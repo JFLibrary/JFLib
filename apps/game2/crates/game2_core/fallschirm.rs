@@ -365,9 +365,10 @@ impl Gefecht {
             }
         }
         let mut unten = Vec::new();
+        let wasser = self.wasser.clone();
         for a in self.schirme.abwuerfe.iter_mut() {
             a.zeit += DT;
-            if matches!(a.phase, Phase::Faellt | Phase::SetztAuf) && a.fallen(sim) {
+            if matches!(a.phase, Phase::Faellt | Phase::SetztAuf) && a.fallen(sim, wasser.as_deref()) {
                 laute.push(Laut { art: LautArt::Aufschlag, ort: a.lage.pos });
                 unten.push((a.wer, a.tempo));
                 if a.aus == self.mein && spieler.is_some() {
@@ -599,7 +600,7 @@ impl Abwurf {
     }
 
     /// a tick in the air or on the platform that gives way -> it is down now
-    fn fallen(&mut self, sim: &mut Simulation) -> bool {
+    fn fallen(&mut self, sim: &mut Simulation, wasser: Option<&crate::munster::Gelaende>) -> bool {
         let l = self.ladung;
         let k = l.koerper;
         let (Some(iso), Some((v, om))) = (sim.iso(k), sim.velocity(k)) else {
@@ -625,6 +626,13 @@ impl Abwurf {
         sim.set_gravity_scale(k, 0.0);
         // ---- is it there?
         let dick = l.hoch + POLSTER * self.polster;
+        // (into the water: it lets go of its canopies there and is the water's, waten.rs)
+        if wasser.and_then(|w| w.spiegel(iso.pos.x, iso.pos.z).filter(|_| w.wasser(iso.pos.x, iso.pos.z) > 0.6)).is_some_and(|s| iso.pos.y - l.hoch < s) {
+            self.tempo = v.length();
+            self.polster = 0.0;
+            self.hergeben(sim, v * 0.6, om);
+            return true;
+        }
         let Some((h, n)) = darunter(sim, iso.pos, dick + 14.0, k) else {
             // (nothing under it, and yet it does not come down: it hangs in something)
             self.haengt = if self.frei > 6.0 && v.length() < 1.0 { self.haengt + 1 } else { 0 };

@@ -668,14 +668,16 @@ impl Spiel {
             }
         }
         for v in g.vorfaelle.iter().filter(|v| v.nr > vorher) {
+            // (water over the ground takes a blast: no crater)
+            let trocken = v.panzer.is_none() && k.wasser(v.ort.x, v.ort.z) < 0.4;
             match v.was {
                 // (a blast fells the trees round it by its charge and digs a crater where it meets the ground; (military wave 2) the player's
                 // grenade only its small one)
                 crate::gefecht::Was::Sprengung if v.zu_fuss && v.ladung < crate::munster::LADUNG_MIN => {
-                    k.granate(v.ort, v.nr, v.panzer.is_none());
+                    k.granate(v.ort, v.nr, trocken);
                 }
                 crate::gefecht::Was::Sprengung => {
-                    k.einschlag(&mut self.sim, v.ort, v.ladung, v.nr, v.panzer.is_none());
+                    k.einschlag(&mut self.sim, v.ort, v.ladung, v.nr, trocken);
                     g.raeumen.boden_neu(v.ort, 5.0);
                 }
                 crate::gefecht::Was::Raeumung => {
@@ -754,6 +756,7 @@ impl Spiel {
         let Ok(bau) = Bauart::alle() else { return };
         let mut g = Gefecht::neu(bau, Arc::new(netz));
         g.luftraum = self.karte.is_some().then_some(crate::flugplatz::LUFTRAUM);
+        g.wasser = self.karte.as_ref().map(|k| k.gelaende.clone());
         if self.karte.is_some() {
             g.raeumen = crate::raeumschnur::Raeumen::neu(crate::raeumbahn::minen());
         }
@@ -895,6 +898,7 @@ impl Spiel {
                     crate::waten::voraus(p, &self.sim, k);
                 }
             }
+            crate::waten::lose(&mut g, &mut self.sim, k);
         }
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
         let am_pult = drin && g.mein().is_some_and(|p| p.am_pult().is_some());
@@ -1060,13 +1064,16 @@ impl Spiel {
         let hinter = im_deck.then_some([(0.0, -ende), (0.0, ende)]);
         for (x, z) in tueren.into_iter().flatten().chain(hinter.into_iter().flatten()).chain(plaetze) {
             let p = l.transform_point(Vec3::new(x, 1.0, z));
-            let Some((_, hit)) = self.sim.world().ray_cast(p + Vec3::new(0.0, 1.5, 0.0), Vec3::new(0.0, -1.0, 0.0), 5.0, &Filter::mask(EBENE_WELT | crate::welt::EBENE_DECK)) else { continue };
-            let st = CharacterState::new(hit.point + Vec3::new(0.0, 0.01, 0.0));
+            let boden = self.sim.world().ray_cast(p + Vec3::new(0.0, 1.5, 0.0), Vec3::new(0.0, -1.0, 0.0), 5.0, &Filter::mask(EBENE_WELT | crate::welt::EBENE_DECK)).map(|(_, h)| h.point);
+            // (into water too deep to stand in: at its surface, waten.rs)
+            let nass = self.schwimmhoehe(p.x, p.z).map(|y| Vec3::new(p.x, y, p.z)).filter(|n| boden.is_none_or(|b| b.y < n.y));
+            let Some(point) = nass.or(boden) else { continue };
+            let st = CharacterState::new(point + Vec3::new(0.0, 0.01, 0.0));
             let mut im = Vec::new();
             self.sim.world().overlap(&self.ctl.capsule(false), &self.ctl.capsule_iso(&st), &Filter::mask(panzer::IM_WEG), &mut im);
             if im.is_empty() {
                 // (at a transport's door towards the door, not towards its middle far away)
-                let d = if tueren.is_some_and(|t| t.contains(&(x, z))) { l.transform_point(Vec3::new(0.0, 0.0, z)) } else { l.pos } - hit.point;
+                let d = if tueren.is_some_and(|t| t.contains(&(x, z))) { l.transform_point(Vec3::new(0.0, 0.0, z)) } else { l.pos } - point;
                 self.figur = st;
                 self.gier = atan2(-d.x, -d.z);
                 self.zu_fuss();

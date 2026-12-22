@@ -12,6 +12,9 @@
 //              the player comes up beside it and swims; the vehicle is lost for the fight, R makes it whole
 //   spieler    he wades slower the deeper it is, swims across the river, the current takes him along, he walks out on the other bank
 //   kampf      crews on both banks: none drives into the water
+//   geschosse  a shot splashes at the surface, a shell with a fuse bursts there and digs nothing; on land beside it both do what they did;
+//              a smoke grenade goes out in the water; a parachutist comes down swimming
+//   lasten     what falls off into the river: a drum floats, a crate goes down after a while, both drift with the current
 //   absturz    a helicopter whose motor fails over the river and a jet that dives into it: they go down in it, nothing burns under water
 
 use alloc::format;
@@ -50,6 +53,8 @@ pub fn run(c: &mut Ctx) {
     lauf("spieler", &mut |c| spieler(c, &g));
     lauf("kampf", &mut |c| kampf(c, &g));
     lauf("absturz", &mut |c| absturz(c, &g));
+    lauf("geschosse", &mut |c| geschosse(c, &g));
+    lauf("lasten", &mut |c| lasten(c, &g));
 }
 
 // ---- vehicles and the player on the training area
@@ -517,5 +522,71 @@ fn angaben(c: &mut Ctx) -> Result<(), String> {
     }
     let bei = |t: f64| zeilen.iter().filter(|z| (z.0 - t).abs() < 1e-9).count();
     c.note(&format!("Wattiefe: {} Fahrzeuge 1,2 m, {} 1,0 m, {} 0,8 m, {} 0,6 m", bei(1.2), bei(1.0), bei(0.8), bei(0.6)));
+    Ok(())
+}
+
+fn geschosse(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use game2_core::gefecht::{Geschoss, Was};
+    let mut s = spiel(g, &[(Art::Leopard, 830.0, 610.0, OST)])?;
+    let waffen: Vec<_> = game2_core::bauart::Bauart::alle()?.iter().flat_map(|b| b.w.waffen.to_vec()).collect();
+    let voll = *waffen.iter().find(|w| w.spreng == 0.0 && w.kaliber > 80.0).ok_or("keine Vollgranate")?;
+    let spreng = *waffen.iter().find(|w| w.ladung >= munster::LADUNG_MIN && w.kaliber > 80.0 && w.flug == game2_core::waffen::Flug::Geschoss).ok_or("keine Sprenggranate")?;
+    // (beside it: the meadow south of the paved place)
+    for (w, x, z, nass) in [(voll, 948.0, 640.0, true), (spreng, 948.0, 640.0, true), (voll, 850.0, 755.0, false), (spreng, 850.0, 755.0, false)] {
+        let vorher = s.gefecht.as_ref().map_or(0, |g| g.vorfaelle.last().map_or(0, |v| v.nr));
+        let tief = g.hoehe(x, z);
+        if let Some(g) = s.gefecht.as_mut() {
+            g.geschosse.push(Geschoss { nr: 9000 + vorher, waffe: w, von: 0, ort: Vec3::new(x - 60.0, 26.0, z), v: Vec3::new(300.0, -90.0, 0.0), weit: 900.0, durchschlag: 500.0, prall: 0, ziel: None, koeder: None, leucht: true });
+        }
+        lauf(&mut s, 60, &NICHTS);
+        let da: Vec<_> = s.gefecht.as_ref().map(|g| g.vorfaelle.iter().filter(|v| v.nr > vorher).copied().collect()).unwrap_or_default();
+        let soll = if w.spreng > 0.0 { Was::Sprengung } else if nass { Was::Wasser } else { Was::Einschlag };
+        let Some(v) = da.iter().find(|v| v.was == soll) else {
+            c.check(false, || format!("Kaliber {} bei x = {x}: kein {soll:?}, sondern {:?}", w.kaliber, da.iter().map(|v| v.was).collect::<Vec<_>>()));
+            continue;
+        };
+        let oben = if nass { fluss::SPIEGEL } else { g.hoehe(v.ort.x, v.ort.z) };
+        c.check(da.len() == 1 && (v.ort.y - oben).abs() < 0.3, || format!("{soll:?} bei {:.2} m statt {oben:.2} m, {} Vorfälle", v.ort.y, da.len()));
+        let loch = s.karte.as_ref().map_or(0.0, |k| g.hoehe(v.ort.x, v.ort.z) - k.hoehe(v.ort.x, v.ort.z));
+        c.check((loch > 0.1) == (w.spreng > 0.0 && !nass), || format!("{soll:?} bei x = {:.0}: ein Loch von {loch:.2} m (Grund {tief:.1})", v.ort.x));
+    }
+    // ---- smoke from a hand: on the bank a cloud, in the river none
+    for (x, wolken) in [(862.0, true), (948.0, false)] {
+        if let Some(g) = s.gefecht.as_mut() {
+            let k = game2_core::wurf::WUERFE.iter().position(|w| w.raucht).ok_or("keine Nebelhandgranate")?;
+            g.werfen(k as u8, Vec3::new(x, 9.5, 560.0), Vec3::new(0.0, 1.0, 0.0));
+        }
+        lauf(&mut s, 60 * 12, &NICHTS);
+        let da = s.gefecht.as_ref().is_some_and(|g| g.nebel.iter().any(|w| (w.ort.x - x).abs() < 25.0));
+        c.check(da == wolken, || format!("Nebelhandgranate bei x = {x}: Wolke {da}"));
+    }
+    Ok(())
+}
+
+fn lasten(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use game2_core::ladung::SORTEN;
+    let mut s = spiel(g, &[(Art::Leopard, 830.0, 610.0, OST)])?;
+    let n = s.gefecht.as_ref().map_or(0, |g| g.ladung.stuecke.len());
+    for (k, _) in SORTEN.iter().enumerate() {
+        if let Some(g) = s.gefecht.as_mut() {
+            g.ladung.dazu(&mut s.sim, k, Vec3::new(948.0, fluss::SPIEGEL + 1.0, 540.0 + 12.0 * k as f64), 0.3);
+        }
+    }
+    let ort = |s: &Spiel, k: usize| s.gefecht.as_ref().and_then(|g| g.ladung.stuecke.get(n + k)).and_then(|x| s.sim.iso(x.koerper)).map_or(Vec3::ZERO, |i| i.pos);
+    lauf(&mut s, 60 * 8, &NICHTS);
+    let frueh: Vec<Vec3> = (0..SORTEN.len()).map(|k| ort(&s, k)).collect();
+    lauf(&mut s, 60 * 80, &NICHTS);
+    for (k, a) in SORTEN.iter().enumerate() {
+        let (f, o) = (frueh[k], ort(&s, k));
+        let dichte = a.masse / (8.0 * a.halb.x * a.halb.y * a.halb.z);
+        c.note(&format!("{}: {dichte:.0} kg/m³, nach 8 s {:.1} m tief, nach 88 s {:.1} m tief, {:.0} m getrieben", a.name, fluss::SPIEGEL - f.y, fluss::SPIEGEL - o.y, o.z - f.z));
+        c.check(o.y > g.hoehe(o.x, o.z) - 0.2, || format!("{} fällt durch den Grund", a.name));
+        if a.rund {
+            c.check(fluss::SPIEGEL - o.y < a.halb.y + 0.1 && o.z - f.z > 5.0, || format!("{} schwimmt nicht davon", a.name));
+        } else if dichte < 700.0 {
+            // (after eight seconds an eighth of it is full)
+            c.check(fluss::SPIEGEL - f.y < a.halb.y + 0.15 && fluss::SPIEGEL - o.y > a.halb.y + 0.5, || format!("{} schwimmt erst und sinkt dann nicht", a.name));
+        }
+    }
     Ok(())
 }

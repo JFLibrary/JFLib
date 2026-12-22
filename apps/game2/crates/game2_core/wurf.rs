@@ -93,12 +93,23 @@ impl Gefecht {
             let Some(mut w) = self.wuerfe[k] else { continue };
             let a = &WUERFE[w.art as usize];
             w.seit += DT;
+            let vorher = w.ort;
             fliegt(&mut w, a, sim, &ziele);
+            // (water: it splashes in, sinks slowly; under it nothing smokes)
+            let spiegel = self.wasser.as_ref().and_then(|g| g.spiegel(w.ort.x, w.ort.z)).filter(|s| *s > w.ort.y);
+            if let Some(s) = spiegel {
+                w.v = w.v * (1.0 - 3.5 * DT);
+                if vorher.y >= s {
+                    self.melden(crate::gefecht::Was::Wasser, Vec3::new(w.ort.x, s, w.ort.z), Vec3::Y, -Vec3::Y, None);
+                    self.gross(0.25);
+                }
+            }
+            let ertrunken = spiegel.is_some_and(|s| s - w.ort.y > 0.12);
             let aus = w.seit >= if a.raucht { a.zuender + RAUCHT } else { a.zuender } || w.ort.y < -200.0;
             if !a.raucht && w.seit >= a.zuender {
                 self.sprengen(sim, w.ort + Vec3::new(0.0, 0.10, 0.0), &HANDGRANATE, ZU_FUSS, None, 0x4847_0000 + w.nr, laute);
             }
-            if a.raucht && w.seit >= a.zuender + WOLKE * w.wolken as f64 && w.seit < a.zuender + RAUCHT - 0.5 * WOLKE {
+            if a.raucht && !ertrunken && w.seit >= a.zuender + WOLKE * w.wolken as f64 && w.seit < a.zuender + RAUCHT - 0.5 * WOLKE {
                 if w.wolken == 0 {
                     laute.push(Laut { art: LautArt::Gedaempft, ort: w.ort });
                 }

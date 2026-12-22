@@ -10,11 +10,11 @@
 //                comes up beside it
 
 use physics::math::{clamp, max, min, sin};
-use physics::{CharacterController, CharacterInput, CharacterParams, CharacterState, Filter, Simulation, Vec3};
+use physics::{BodyId, CharacterController, CharacterInput, CharacterParams, CharacterState, Filter, Simulation, Vec3};
 
 use crate::panzer::{Auftrag, Panzer};
 use crate::spiel::{figur_params, Eingabe, Modus, Spiel, DT};
-use crate::wasser::{rumpf, wirken, Gewaesser, Nass, Rumpf};
+use crate::wasser::{rumpf, wirken, Gewaesser, Kasten, Nass, Rumpf};
 
 /// what a vehicle knows of the water
 #[derive(Clone, Debug, PartialEq)]
@@ -153,6 +153,49 @@ pub fn voraus(p: &mut Panzer, sim: &Simulation, w: &dyn Gewaesser) {
     }
 }
 
+/// where a way from `o` along `d`, so long, goes through the surface of water deeper than a hand -> how far on, the place
+pub fn durchs_wasser(w: &crate::munster::Gelaende, o: Vec3, d: Vec3, lang: f64) -> Option<(f64, Vec3)> {
+    let e = o + d * lang;
+    if d.y >= 0.0 || e.y > crate::fluss::UFER_Y + 60.0 {
+        return None;
+    }
+    let s = w.spiegel(e.x, e.z).or_else(|| w.spiegel(o.x, o.z))?;
+    if o.y <= s || e.y > s {
+        return None;
+    }
+    let t = (o.y - s) / -d.y;
+    let p = o + d * t;
+    (w.wasser(p.x, p.z) > 0.15).then_some((t, p))
+}
+
+/// the loads, the turrets and tails that were blown off: they fall in, float as long as they are not full, sink
+pub fn lose(g: &mut crate::gefecht::Gefecht, sim: &mut Simulation, w: &dyn Gewaesser) {
+    let nass = |sim: &Simulation, k: BodyId| sim.iso(k).is_some_and(|i| w.spiegel(i.pos.x, i.pos.z).is_some_and(|s| i.pos.y < s + 2.0));
+    for s in g.ladung.stuecke.iter_mut().filter(|s| s.halt == crate::ladung::Halt::Frei) {
+        if !nass(sim, s.koerper) {
+            continue;
+        }
+        let a = &crate::ladung::SORTEN[s.sorte];
+        // (its body's origin: the middle of the box)
+        let mut r = Rumpf::neu(alloc::vec![Kasten { mitte: Vec3::ZERO, halb: a.halb, dicht: 0.9 }]).aus_stahl(a.masse);
+        r.voll = s.voll;
+        if wirken(sim, s.koerper, Vec3::ZERO, &r, w, DT).is_some() {
+            // (a crate takes a minute, a tight drum floats on)
+            s.voll = min(s.voll + if a.rund { 0.0 } else { DT / 60.0 }, 1.0);
+        }
+    }
+    for p in g.panzer.iter() {
+        let Some(k) = p.schaden.ende.and_then(|e| e.turm_ab).filter(|k| nass(sim, *k)) else { continue };
+        let halb = match p.bau.luft.as_ref() {
+            Some(f) => f.wrack_halb * 0.88,
+            None => p.bau.turm_halb * 0.94,
+        };
+        let mut r = Rumpf::neu(alloc::vec![Kasten { mitte: Vec3::ZERO, halb, dicht: 0.4 }]).aus_stahl(0.15 * p.bau.w.masse);
+        r.voll = 1.0;
+        wirken(sim, k, Vec3::ZERO, &r, w, DT);
+    }
+}
+
 // ---- the player
 
 /// the feet hang so far under the level while he swims; where he can stand he wades
@@ -180,6 +223,13 @@ fn schwimm_params() -> CharacterParams {
 }
 
 impl Spiel {
+    /// where his feet are when he swims at a place (None: dry, or he can stand there)
+    pub(crate) fn schwimmhoehe(&self, x: f64, z: f64) -> Option<f64> {
+        let k = self.karte.as_ref()?;
+        let s = k.gelaende.spiegel(x, z)?;
+        (s - k.hoehe(x, z) > SCHWIMMTIEFE).then_some(s - SCHWIMMTIEFE)
+    }
+
     /// how much of his pace the water leaves him: 1 dry .. 0.4 up to the chest
     pub(crate) fn waten(&mut self) -> f64 {
         let p = self.figur.position;
