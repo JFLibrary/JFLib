@@ -79,7 +79,7 @@ fn namen() {
 // ---------------------------------------------------------------- was die Seiten eines Hauses deckt (nach Welle 4, S16)
 
 /// (die Welle „Gelände", S38) ob der Auftrag, der gerade entsteht, auf dem Gelände liegt (auftrag: o.gelaende)
-let _lauf = {gelaende: false}
+let _lauf = {gelaende: true}
 /// der Boden bei (x, z), auf dem dieser Auftrag baut (ohne Gelände 0)
 fn grund(x, z) { return _lauf.gelaende ? gel.hoehe(x, z) : 0.0 }
 
@@ -265,7 +265,7 @@ fn deckung(g, seite, eigen, vergeben, fuge) {
     // (ein Nachbar in derselben Richtung: vorn und hinten reicht seine Traufe 0,6 m über seine Wände, so weit keine Fenster,
     // die an ihr anstießen; einer, der nur mit einer Ecke anstößt, deckt nur dort)
     let ue = gleich ? 0.6 : 0.0
-    decken.push({u0: r[0] - ue, u1: r[1] + ue, h: o.ms.T + o.y0 - g.y0, giebel: gb})
+    decken.push({u0: r[0] - ue, u1: r[1] + ue, h: o.ms.T + o.y0 - g.y0, giebel: gb, ue: ue})
   }
   for s in plan.specials {
     let hs = _GEBAUT[s.kind]
@@ -1141,7 +1141,7 @@ fn _am_ring(ring, x, z, r) {
 /// Der Auftrag für den Bereich b {x0, z0, x1, z1}: o {boden (die Zellen, die ihn berühren; boden_rand: auch die bis so viele Meter
 /// daneben), haeuser, hoefe, stilprobe, bahn, moebel, baeume, sonderbauten, bruecken, weiler: true/false; draht_gehalten: der Fahrdraht
 /// nur zwischen den Masten des Bereichs (vor Welle 5, S26); belag: das Pflaster über den Platten (Welle 5); wege, nah: nur diese Häuser;
-/// backen: für das Backen der Welt (das Schloss: die Namen seiner Teile);
+/// backen: für das Backen der Welt (das Schloss: die Namen seiner Teile); gelaende: false für die flache Stadt des Plans;
 /// rand: auch die Häuser und Sonderbauten mit ihrer Front bis so viele Meter um b (die Umgebung der Häuser in b für die
 /// Prüfung der Wände, modeltool --waende: was ihre Wände verdeckt; sie zählen nicht als Häuser des Bereichs)}.  Nur Daten
 /// (model.write_data nimmt sie): stadt_auftrag.ausfuehren baut sie in dieser Reihenfolge
@@ -1150,8 +1150,8 @@ fn auftrag(b, o = {}) {
   let br = rand > 0 ? {x0: b.x0 - rand, z0: b.z0 - rand, x1: b.x1 + rand, z1: b.z1 + rand} : b
   let hoefe = o.hoefe ?? true
   let a = {pflanzen: hoefe || (o.baeume ?? true), anker: []}
-  _lauf.gelaende = o.gelaende ?? false
-  // (die Welle „Gelände") der Boden unter dem Bereich: ohne ihn ist die Stadt flach
+  _lauf.gelaende = o.gelaende ?? true
+  // (die Welle „Gelände") der Boden unter dem Bereich; gelaende: false gibt die flache Stadt des Plans, zum Vergleich
   if _lauf.gelaende {
     a.hoehen = gel.ausschnitt(b, (o.boden_rand ?? 0.0) > 0 ? sp.ZELLE + 64.0 : 64.0)
     // (der Spiegel des Flusses: [z, Höhe] an zwei Orten, dazwischen gerade)

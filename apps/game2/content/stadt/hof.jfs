@@ -86,6 +86,8 @@ fn hangregeln() {
   model.allow(["hofmauer", "hof schuppen sockel", "hof leine pfosten", "hof zaun pfosten", "hof tor pfosten", "hof terrasse", "hof terrasse stufe"], boden, 1.6)
   model.allow(["hof terrasse", "hof terrasse stufe"], ["hof *", "hofmauer", "mauerkrone", "* stamm", "sockel", "erdgeschoss", "pumpe *"])
   model.allow(["hof *", "pumpe *", "* stamm"], boden, 0.07)
+  // (an einer Biegung der Straße lehnt ein Holzstapel an der Mauer des Nachbarn: das Ende seines Bretts 3 cm in ihr)
+  model.allow("hof stapel", "hofmauer", 0.035)
   return nil
 }
 

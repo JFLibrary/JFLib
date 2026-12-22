@@ -30,18 +30,18 @@ Stadt flach auf y = 0, der Fluss 2 m tief in sie eingeschnitten.
 | `bezug.jfs`, `einzel_plan.jfs` | (vor Welle 5, S33) was die bauenden Module ohne den Plan brauchen: die Zellen, die Lage eines Bauplatzes, der Name der Stadt (`NAME`); was die Sonderbauten aus dem Plan brauchen |
 | `boden.jfs` | der Boden je Zelle aus dem Export: Platten nach Art auf ihren Höhen, Bordsteine mit Rinne und Gullys, Ufermauern mit Kante, Wasser und Sohle |
 | `markt.jfs` | **die kleine Szene**: das Marktviertel aus dem Plan (der Boden von vier Zellen, die Häuser am Markt), die Szene der Prüfungen und der dritten Prüfsumme |
-| `stadt.jfs` | **die ganze Stadt**, ein Block von Zellen je Lauf (`--param i0 k0 i1 k1`; die Zellen der Stadt und der Weiler), mit Budgets je Zelle; gebacken mit `--zellen`; `--param rand=M` baut die Häuser bis M Meter um den Block als Hüllen dazu (die Umgebung der Prüfung der Wände) |
+| `stadt.jfs` | **die ganze Stadt**, ein Block von Zellen je Lauf (`--param i0 k0 i1 k1`; die Zellen der Stadt, der Weiler und des Guts), mit Budgets je Zelle; gebacken mit `--zellen`; `--param rand=M` baut die Häuser bis M Meter um den Block als Hüllen dazu (die Umgebung der Prüfung der Wände) |
 | `stadt_zellen.py` | (nach Welle 4) die ganze Stadt, eine Zelle je Lauf, mit der Passung und der Prüfung der kahlen Wände; eine Tabelle je Zelle (Häuser, Dreiecke, Instanzen, Befunde) |
 | `waende.txt` | (nach Welle 4) die Regeln der Prüfung der kahlen Wände (`modeltool --waende`): was Wand ist, welcher Boden öffentlich, wodurch man sieht, die Ausnahmen mit Grund |
 | `hof.jfs` | (nach Welle 4) die Höfe hinter den Häusern: Pflaster am Haus, ein Weg zur Hintertür, Beete, Obstbäume, Schuppen, Holz, Wäsche, Fässer, Wagen, Zaun oder Mauer zum Nachbarn und hinten |
 | `weiler.jfs` | (nach Welle 4) der Weiler Erlenried: Bauernhöfe mit Wohnhaus, Stall und Scheune, Misthaufen, Brunnen; Obstwiesen und Gärten |
 | `einzel.jfs`, `einzelstueck.jfs` | die Sonderbauten des Plans und ein Einzelstück allein zum Ansehen und Prüfen (`--param art=town_hall`, `church`, `station`, `mill`, `bridge`, `footbridge`) |
 | `rathaus.jfs`, `kirche.jfs`, `bahnhof.jfs`, `muehle.jfs`, `bruecke.jfs` | die Einzelstücke: Rathaus, Stadtkirche, Bahnhof mit Bahnsteig und Gleisen, Kalmemühle mit Wasserrad, Brücken aus Stein und Holz |
-| `schloss.jfs`, `schloss_masse.jfs`, `schloss_turm.jfs`, `schloss_fluegel.jfs`, `schloss_hof.jfs` | (Welle 5 Teil 2) Schloss Hohenkalm im eigenen Bezug (y = 0 der Innenhof): die Maße der äußeren Form, Bergfried und Hoher Bau, die Flügel, Hof mit Tor, Rampe, Freitreppe und dem Zimmer des Verwalters |
+| `schloss.jfs`, `schloss_masse.jfs`, `schloss_turm.jfs`, `schloss_fluegel.jfs`, `schloss_hof.jfs` | (Welle 5 Teil 2) Schloss Hohenkalm im eigenen Bezug (y = 0 der Innenhof): die Maße der äußeren Form, Bergfried und Hoher Bau, die Flügel, Hof mit Tor, Rampe, Freitreppe und dem Zimmer des Verwalters; seit der Welle „Gelände" in den Zellen der Stadt (`einzel.jfs`), mit Stützmauern, wo Vorplatz und Rampe in den Hang schneiden (`schloss_masse.umriss`: was der Boden der Stadt ihm frei lässt) |
 | `schloss_werk.jfs`, `schloss_werkstatt.jfs`, `schloss_figuren.jfs`, `schloss_teile.jfs` | (Welle 5 Teil 2) das Uhrwerk, die geheime Werkstatt, die Figuren mit ihrem Tuch; `schloss_teile.jfs`: alles, was sich bewegt, als eigenes Modell |
 | `schloss_farben.jfs`, `schloss_gruen.jfs` | (Welle 5 Teil 2) was das Schloss an Farben und Hecken über die Palette hinaus braucht |
-| `schloss_huegel.jfs`, `schloss_huegel_hoehen.jfs`, `schloss_szene.jfs`, `schloss_probe.jfs` | (Welle 5 Teil 2) der Ersatzhügel bis zum Gelände, die ganze Szene (`tools/schloss_welt.py` backt sie), ein Stück allein zum Ansehen und Prüfen |
-| `gut.jfs`, `gut_szene.jfs` | (Welle 5 Teil 2) Gut Lindenhof mit Gutshaus, Scheune, Stall und Linde, und seine Szene |
+| `schloss_szene.jfs`, `schloss_probe.jfs` | (Welle 5 Teil 2) das Schloss in den vier Zellen der Stadt um es (`--param boden=0`: nur das Schloss), ein Stück allein zum Ansehen und Prüfen; als kleine Welt: `tools/welt.py --stadt --nur "2,-4;3,-4;2,-3;3,-3"` |
+| `gut.jfs`, `gut_szene.jfs` | (Welle 5 Teil 2) Gut Lindenhof mit Gutshaus, Scheune, Stall und Linde, und seine Szene; seit der Welle „Gelände" in der Zelle -7,-6 (`stadtplan.GUT`), das Land ringsum zeichnet das Spiel mit dem Tal |
 | `figurenuhr.jfs`, `figurenuhr_szene.jfs` | (Welle 5 Teil 2) die große Figurenuhr des Rathauses mit beweglichen Teilen, noch nicht eingebaut |
 | `innen.jfs` | Innenräume aus Modulen: Dielen, Decken mit Balken, Täfelung, Putz, Tische, Stühle, Bänke, Theke, Regale, Fässer, Kachelofen, Schrank, Lampen, Treppe; die Halle des Rathauses, die Gaststube des „Goldenen Hirsch", die Offizin der Apotheke |
 | `haus.jfs` | die Grammatik der Häuser: `plan(parzelle)` entscheidet, `bauen(plan)` baut, `pruefe()` prüft |
@@ -57,7 +57,7 @@ Stadt flach auf y = 0, der Fluss 2 m tief in sie eingeschnitten.
 | `haus_einzeln.jfs` | ein Haus der Grammatik allein, aus Parametern |
 | `reihe.jfs` | eine Reihe von Häusern Wand an Wand mit zufälligen Breiten |
 | `maueranker.jfs` | (vor Welle 5, S29) die drei Formen der Maueranker an Beispielen: je Form ein hohes Haus zwischen zwei niedrigen Nachbarn (Putz, Fachwerk, Backstein), die Passung, Nahbilder jeder Form aus drei Richtungen |
-| `importe.txt` | erlaubt den Skripten dieses Ordners, Module aus `../stilprobe` und `../pflanzen` zu laden (modeltool, `run.rs`: `SHARED_FILE`) |
+| `importe.txt` | erlaubt den Skripten dieses Ordners, Module aus `../stilprobe`, `../pflanzen` und `../spiel` (`schloss_orte.jfs`) zu laden (modeltool, `run.rs`: `SHARED_FILE`) |
 
 **Die Stilprobe bleibt, wie sie ist.** Die Stadt lädt ihre Module (`haus_teile.jfs`, `material.jfs`, `eckhaus_bau.jfs`,
 `giebelhaus_bau.jfs`, `ladenhaus_bau.jfs`, `laterne_bau.jfs`) aus dem Ordner daneben; die zweite Prüfsumme von modeltool (die

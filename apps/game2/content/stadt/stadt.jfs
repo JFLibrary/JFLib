@@ -30,8 +30,8 @@ let B = sp.zellen_bereich(i0, k0, i1, k1)
 // (der Boden der Zellen daneben dazu: Häuser an der Grenze stehen mit Stufen und Vorsprüngen auf ihm; er zählt dort)
 let rand = params.get("rand", 0.0) * 1.0
 // (--param hoefe=0: ohne die Höfe hinter den Häusern)
-// (die Welle „Gelände": --param gelaende=1 legt den Block auf sein Gelände wie das Backen der Welt; ohne ist er flach)
-let s = sb.bauen(B, {boden_rand: 8.0, rand: rand, hoefe: params.get("hoefe", 1) == 1, gelaende: params.get("gelaende", 0) == 1})
+// (die Welle „Gelände": der Block liegt auf seinem Gelände wie in der Welt; --param gelaende=0 baut ihn flach wie der Plan, zum Vergleich)
+let s = sb.bauen(B, {boden_rand: 8.0, rand: rand, hoefe: params.get("hoefe", 1) == 1, gelaende: params.get("gelaende", 1) == 1})
 /// eine Kamera, deren Orte über dem flachen Plan gegeben sind, auf dem Gelände: Auge und Ziel um den Boden unter dem Ziel gehoben
 fn kamera(name, auge, ziel, fov, w, h) {
   let y = sb.hoch(ziel[0], ziel[2])

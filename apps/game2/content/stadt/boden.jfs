@@ -306,8 +306,8 @@ fn _pfad(p, y) {
 /// (modeltool --zellen --grenzen-offen): dann ist eine Kante an der Grenze eine Kante zweier Dreiecke, die die Kollision flach
 /// nennt (mit den Seitenflächen waren es vier, rund 80 % der Kanten an den Grenzen waren aktiv)
 fn flaechen(cell, weiler = false, einrasten_an = false) {
-  // (die Welle „Gelände") cell.tal: das Land um die Stadt und die Wiesen und Felder zeichnet das Spiel mit dem Tal (src/tal.rs), aus der
-  // Zelle nimmt es dort nur, worauf man geht
+  // (die Welle „Gelände") cell.tal: das Land um die Stadt, die Wiesen und Felder und den Spiegel des Flusses zeichnet das Spiel mit dem Tal
+  // (src/tal.rs), aus der Zelle nimmt es dort nur, woran man stößt
   let tal = cell.tal ?? false
   let t = []
   for a in cell.flaechen {
@@ -326,7 +326,7 @@ fn flaechen(cell, weiler = false, einrasten_an = false) {
       // das Wasser: der Spiegel und die Sohle (aus Steinen)
       for g in gruppen(ringe) {
         let teich = a.teich ?? false
-        t.push(ht.teil(platte(g, teich ? TEICH : WASSER, 0.04).uv(3), "flusswasser", teich ? "wasser teich" : "wasser fluss"))
+        t.push(ht.teil(platte(g, teich ? TEICH : WASSER, 0.04).uv(3), tal && !teich ? "nur_stoss" : "flusswasser", teich ? "wasser teich" : "wasser fluss"))
         t.push(ht.teil(platte(g, teich ? TEICHBETT : BETT, 0.25).uv(1.5), "flussbett", teich ? "teichbett" : "flussbett"))
       }
     }

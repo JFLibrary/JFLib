@@ -1023,13 +1023,13 @@ fn bauen(pl) {
   }
   t.push(ht.teil(geom.difference(cuts), f.eg, "erdgeschoss"))
   // (am Hang reicht er bis unter den tiefsten Boden um das Haus)
-  let sockel = ht.kiste(nl ? 0.0 : -0.04, unten, -D - 0.04, nr ? W : W + 0.04, sh, 0.04).bevel(0.015, 1)
-  // (die Welle „Gelände") an einer Nachbarseite, die nur zum Teil gedeckt ist, steht er in ihren freien Stücken vor wie sonst
-  // (bündig lag er dort genau in der Wand: ihre Flächen flimmerten ineinander)
+  let sockel = ht.kiste(nl ? 0.01 : -0.04, unten, -D - 0.04, nr ? W - 0.01 : W + 0.04, sh, 0.04).bevel(0.015, 1)
+  // (die Welle „Gelände") an einer gedeckten Seite liegt er 1 cm in der Wand (bündig flimmerten ihre Flächen ineinander, wo man
+  // durch einen Spalt darauf sieht); wo sie nur zum Teil gedeckt ist, steht er in ihren freien Stücken vor wie sonst
   let vor = [sockel]
-  for sd in teil {
+  for sd in seiten {
     if !(sd.seite == "links" ? nl : nr) { continue }
-    for q in sd.iv {
+    for q in sd.offen {
       let za = q[0] <= 0.001 ? 0.04 : -q[0]
       let zb = q[1] >= D - 0.001 ? -D - 0.04 : -q[1]
       vor.push((sd.seite == "links" ? ht.kiste(-0.04, unten, zb, 0.1, sh, za) : ht.kiste(W - 0.1, unten, zb, W + 0.04, sh, za)).bevel(0.015, 1))
@@ -1046,9 +1046,9 @@ fn bauen(pl) {
     let frei = [{seite: "hinten", a: 0.0, b: W, lege: _hinten_s(W, D)}]
     if !nl { frei.push({seite: "links", a: 0.0, b: D, lege: _links_s(D)}) }
     if !nr { frei.push({seite: "rechts", a: 0.0, b: D, lege: _rechts_s(W, 0.0)}) }
-    for sd in teil {
+    for sd in seiten {
       if !(sd.seite == "links" ? nl : nr) { continue }
-      for q in sd.iv { frei.push(sd.seite == "links" ? {seite: "links", a: D - q[1], b: D - q[0], lege: _links_s(D)} : {seite: "rechts", a: q[0], b: q[1], lege: _rechts_s(W, 0.0)}) }
+      for q in sd.offen { frei.push(sd.seite == "links" ? {seite: "links", a: D - q[1], b: D - q[0], lege: _links_s(D)} : {seite: "rechts", a: q[0], b: q[1], lege: _rechts_s(W, 0.0)}) }
     }
     for q in frei {
       let n = int(math.max(1, math.round((q.b - q.a) / 2.5)))
@@ -1272,8 +1272,10 @@ fn bauen(pl) {
   // (eine Reklame ist auf die Brandwand gemalt: ihre Farbe liegt 3 mm vor der Grenze; vor Welle 5, S24: die Maueranker
   // einer Brandwand über einem niedrigeren Nachbarn stehen 2,5 cm vor ihr, über seinem Dach)
   let gemalt = ["reklame", "reklame rand", "reklame schrift", "maueranker"]
-  if nl && !ist_teil("links") { ht.pruefe_breite(t, 0, 99, "Haus ${pl.nummer}", gemalt) }
-  if nr && !ist_teil("rechts") { ht.pruefe_breite(t, -9, W, "Haus ${pl.nummer}", gemalt) }
+  // (der Sockel steht vor, wo zwischen den Häusern ein Spalt bleibt)
+  let mit_spalt = fn(s) { return len([sd for sd in seiten if sd.seite == s && len(sd.offen) > 0]) > 0 ? gemalt + ["sockel"] : gemalt }
+  if nl && !ist_teil("links") { ht.pruefe_breite(t, 0, 99, "Haus ${pl.nummer}", mit_spalt("links")) }
+  if nr && !ist_teil("rechts") { ht.pruefe_breite(t, -9, W, "Haus ${pl.nummer}", mit_spalt("rechts")) }
   // (masse() rechnet die Höhen wie hier: die Nachbarn und die Hüllen am Rand verlassen sich darauf)
   let ms = masse(pl)
   assert(math.abs(ms.T - T) < 1e-9 && math.abs(ms.Jt - Jt) < 1e-9, "Haus ${pl.nummer}: masse() gibt die Krone ${ms.T}, bauen() ${T}")
@@ -1281,7 +1283,27 @@ fn bauen(pl) {
   return {teile: t, info: info}
 }
 
-/// (nach Welle 4, S16) Die Seiten eines Hauses: [{seite: "links" | "rechts", art, iv, decken}].  art: "ecke" (eine Straße
+/// die Stücke von 0 bis D einer Seite, die keine der Decken dk deckt; luft(c): so weit deckt eine über ihre Enden hinaus
+fn _freie_stuecke(dk, D, luft) {
+  let stuecke = [[0.0, D]]
+  for c in dk {
+    let neu = []
+    for s in stuecke {
+      let a = c.u0 - luft(c)
+      let b = c.u1 + luft(c)
+      if b <= s[0] || a >= s[1] {
+        neu.push(s)
+      } else {
+        if a > s[0] { neu.push([s[0], a]) }
+        if b < s[1] { neu.push([b, s[1]]) }
+      }
+    }
+    stuecke = neu
+  }
+  return stuecke
+}
+
+/// (nach Welle 4, S16) Die Seiten eines Hauses: [{seite: "links" | "rechts", art, iv, offen, decken}].  art: "ecke" (eine Straße
 /// an der Seite), "frei" (nichts deckt sie: ausgearbeitet wie vorn), "teil" (ein Nachbar oder ein Haus dicht davor deckt
 /// sie zum Teil: in den freien Stücken iv [[u0, u1], ..] Fenster; u entlang der Seite von der Front nach hinten), "wand"
 /// (gedeckt: eine Brandwand; was über dem Nachbarn frei steht, bekommt _brandwand).  decken: was sie deckt (pl.deckung)
@@ -1290,34 +1312,22 @@ fn _seiten(pl, D) {
   for seite in ["links", "rechts"] {
     let nachbar = seite == "links" ? pl.links : pl.rechts
     if pl.ecke == seite {
-      out.push({seite: seite, art: "ecke", iv: [], decken: []})
+      out.push({seite: seite, art: "ecke", iv: [], offen: [], decken: []})
       continue
     }
     let dk = (pl.deckung ?? {})[seite]
     if dk == nil { dk = nachbar ? [{u0: -9.0, u1: 99.0, h: 999.0, giebel: nil}] : [] }
     if len(dk) == 0 && !nachbar {
-      out.push({seite: seite, art: "frei", iv: [], decken: []})
+      out.push({seite: seite, art: "frei", iv: [], offen: [], decken: []})
       continue
     }
     // die Stücke von 0 bis D, die nichts deckt (10 cm Luft)
-    let stuecke = [[0.0, D]]
-    for c in dk {
-      let neu = []
-      for s in stuecke {
-        let a = c.u0 - 0.1
-        let b = c.u1 + 0.1
-        if b <= s[0] || a >= s[1] {
-          neu.push(s)
-        } else {
-          if a > s[0] { neu.push([s[0], a]) }
-          if b < s[1] { neu.push([b, s[1]]) }
-        }
-      }
-      stuecke = neu
-    }
+    let stuecke = _freie_stuecke(dk, D, fn(c) { return 0.1 })
     // (ein Stück ab 1,05 m nimmt ein Fenster samt Gewänden, ein schmales)
     let iv = [s for s in stuecke if s[1] - s[0] >= 1.05]
-    out.push({seite: seite, art: len(iv) > 0 ? "teil" : "wand", iv: iv, decken: dk})
+    // (der Sockel steht auch in schmalen vor, bis 5 cm an die Wand des Nachbarn: unter seiner Traufe hindurch)
+    let offen = [s for s in _freie_stuecke(dk, D, fn(c) { return 0.05 - (c.ue ?? 0.0) }) if s[1] - s[0] >= 0.05]
+    out.push({seite: seite, art: len(iv) > 0 ? "teil" : "wand", iv: iv, offen: offen, decken: dk})
   }
   return out
 }

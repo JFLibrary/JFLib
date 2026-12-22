@@ -57,12 +57,15 @@ pub struct Options {
     /// `f64::INFINITY` (the default): not looked at, the same bits as before.  (Pieces dropped whole are not counted: pieces()
     /// tells them)
     pub max_distance: f64,
+    /// (GAME2, the terrain wave) the same for the points of a border (an edge of one triangle): two pieces of ground that meet there, each
+    /// simplified on its own, open no wider than this.  `f64::INFINITY` (the default): max_distance holds for them too
+    pub border_distance: f64,
 }
 
 impl Options {
     /// down to `target` triangles, any error, every piece kept, borders and seams sliding along themselves
     pub const fn new(target: usize) -> Options {
-        Options { target, max_error: f64::INFINITY, drop_below: 0.0, lock_border: false, lock_seams: false, max_distance: f64::INFINITY }
+        Options { target, max_error: f64::INFINITY, drop_below: 0.0, lock_border: false, lock_seams: false, max_distance: f64::INFINITY, border_distance: f64::INFINITY }
     }
 }
 
@@ -151,6 +154,13 @@ enum EdgeKind {
 
 /// `m` with fewer triangles (see the module header).  Err for a mesh whose arrays do not fit together.
 pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
+    simplify_fixed(m, o, &[])
+}
+
+/// [`simplify`] with points that never move: `fixed` per point of the mesh, one more or less than it has counts as false (a piece of
+/// ground cut at the border of its block, whose neighbour is simplified on its own: both keep the points of the cut).  An empty
+/// `fixed` gives the same bits as [`simplify`]
+pub fn simplify_fixed(m: &Mesh, o: &Options, fixed: &[bool]) -> Result<Simplified, Error> {
     m.validate()?;
     let nt = m.triangle_count();
     let np = m.point_count();
@@ -262,8 +272,11 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
     }
     // ---- passes of collapses
     // ((S32) with a largest distance: per triangle the points collapses took away that lie nearest to it)
-    let keep_near = o.max_distance < f64::INFINITY;
+    let keep_near = o.max_distance < f64::INFINITY || o.border_distance < f64::INFINITY;
     let far = o.max_distance * o.max_distance;
+    let near = far.min(o.border_distance * o.border_distance);
+    // (the points taken away that lay on a border)
+    let mut am_rand = vec![false; np];
     let mut carried: Vec<Vec<u32>> = if keep_near { vec![Vec::new(); nt] } else { Vec::new() };
     let mut homes: Vec<(u32, u32)> = Vec::new();
     let mut removed = vec![false; np];
@@ -323,7 +336,7 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
             c[b as usize] = c[b as usize].saturating_add(1);
         }
         let kind: Vec<Kind> = (0..np).map(|p| {
-            if removed[p] || first[p] == first[p + 1] {
+            if removed[p] || first[p] == first[p + 1] || fixed.get(p).copied().unwrap_or(false) {
                 return Kind::Locked;
             }
             // the vertices of the point in its triangles
@@ -468,6 +481,7 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
             }
             // ((S32) the point and those its triangles carry: each within max_distance of the triangles that stay around v)
             if keep_near {
+                am_rand[u as usize] = kind[u as usize] == Kind::Border;
                 homes.clear();
                 let moved = |t: u32| -> [Vec3; 3] {
                     let p = pt(&tri, t as usize);
@@ -488,7 +502,7 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
                             }
                         }
                     }
-                    if !(best.0 <= far) {
+                    if !(best.0 <= if am_rand[x as usize] { near } else { far }) {
                         valid = false;
                         break;
                     }
