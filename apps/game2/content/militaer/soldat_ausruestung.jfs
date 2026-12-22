@@ -232,7 +232,8 @@ fn gurttaschen(g, nation) {
   // (DE: dort liegt die Matte des Rucksacks)
   if nation == "de" { return }
   let h = T.satz()
-  for x in [0.118, -0.118] { T.auf(_koerper(nation), "h", x, 1.005, T.tasche(0.092, 0.088, 0.042, {klappe: 0.4}), -0.006, {neig: 0.7}, h) }
+  // (flach: im Hohlkreuz kommt der Kasten auf dem Rücken bis dicht über sie)
+  for x in [0.118, -0.118] { T.auf(_koerper(nation), "h", x, 0.984, T.tasche(0.092, 0.062, 0.04, {klappe: 0.45}), -0.006, {neig: 0.7}, h) }
   T.teile(g, "gurttaschen", h, "fest pelvis", "hinten")
 }
 
@@ -470,6 +471,8 @@ fn beweglichkeit(g) {
 /// was an Schulter, Wange und Kinn nachgibt, wo eine Waffe anliegt: [Teile, wie tief] (soldat.jfs)
 let WEICH = [
   [["aus_traeger weste*", "aus_traeger naht*", "aus_weste weste*", "aus_weste naht*", "s0 * bluse", "s0 * kragen", "s0 * aermel_r", "s0 * aermeltasche_r", "s0 * aermelklappe_r"], 0.02],
+  // der linke Ärmel am Gurtkasten
+  [["s0 * aermel_l"], 0.008],
   // die Bündchen und die Stulpen der Handschuhe an Griff und Handschutz
   [["s0 * buendchen_*", "s0 * riegel_*", "s0 * stulpe_*"], 0.013],
   // der Schutz des rechten Oberarms, neben dem der Schaft sitzt

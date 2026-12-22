@@ -96,7 +96,7 @@ fn munitionsrucksack(g, nation) {
   for e in [1, -1] { T.legen(f, [["rotate_y", 90 * e], ["move", e * 0.1262, -0.02, 0.07]], s) }
   // der Auslass der Gurtführung rechts oben: drei Glieder, mit einer Kappe
   for i in 0..4 { T.rein(s, "metall", T.kl(0.058, 0.0095, 0.03, 0.002).rotate_z(9 * i).move(0.128 + 0.0015 * i * i, 0.112 + 0.0105 * i, 0.075)) }
-  T.teile(g, "munitionsrucksack", _hinten(s, 0, 1.232), RUECKEN)
+  T.teile(g, "munitionsrucksack", _hinten(s, 0, 1.237), RUECKEN)
 }
 
 /// die Rohrtasche: ein Rohr in seiner Hülle neben dem Rucksack, mit Deckeln und zwei Riemen zum Kummerbund
