@@ -1,0 +1,71 @@
+// (Munster) Die zwei Wracks der Mistral 3 (PANZER.md, „Die Wracks“): aus den Teilen der heilen.  Beschädigt: das hintere Bein ist weggeschlagen, sie
+// lehnt auf dem Sitz nach hinten, Löcher, blinde Linsen, der Deckel der Kiste liegt daneben.  Ausgebrannt: vorn links eingeknickt und umgesunken, das
+// Startrohr hinten aufgerissen, auch das zweite Rohr in seiner Kiste verbrannt.
+let W = import("jeep_werkzeug.jfs")
+let B = import("bodenwaffe_teile.jfs")
+let rt = import("rohr_teile.jfs")
+let M = import("mistral_3_masse.jfs")
+let T = import("mistral_3_teile.jfs")
+
+let teil = B.teil
+let bewegt = B.bewegt
+
+fn _bein(name) { return B.am_gelenk(B.finde(M, name), 0.0, T.gelenk(name)) }
+fn _rohr(teile, hoch) { return bewegt(teile, fn(m) { return m.rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
+fn _hin(teile, gier) { return bewegt(teile, fn(m) { return m.rotate_y(gier).move(M.TURM_X, M.DACH, M.TURM_Z) }) }
+fn _zurueck(teile) { return bewegt(teile, fn(m) { return m.move(-M.TURM_X, -M.DACH, -M.TURM_Z) }) }
+fn _im_rohr(teile) { return bewegt(teile, fn(m) { return m.move(M.RAKETEN[0][0], M.RAKETEN[0][1], M.RAKETEN[0][2]) }) }
+fn _kopf(teile) { return [q for q in teile if !q.name.starts_with("gelenk")] }
+
+fn _beschaedigt() {
+  let unten = B.angesengt(T.fuss(), false) + _bein("bein links") + _bein("bein rechts")
+  let oben = B.angesengt(T.turm(), false)
+  oben += _rohr(B.angesengt(T.rohr()) + _im_rohr(B.angesengt(T.rakete())), -6.0)
+  oben += _rohr(W.an_seite(W.durchschuss(0.010, 11, "loch startrohr", B.SENG), 1, T.R + 0.0005, M.ROHR_Y + 0.006, 0.360) + W.an_seite(W.durchschuss(0.009, 12, "loch startrohr", B.SENG), -1, T.R + 0.0005, M.ROHR_Y - 0.006, -0.560) + W.an_seite(W.durchschuss(0.007, 13, "loch zielgeraet", B.SENG), 1, T.X + 0.0585, 0.128, -0.150), -6.0)
+  oben = _hin(oben, -7.0)
+  // um die Linie durch die zwei vorderen Füße nach hinten gesunken, bis der Sitz aufliegt
+  let lage = B.kippt(_kopf(unten) + oben, [0.0, 0.0, 0.441], [1.0, 0.0, 0.0], -70.0)
+  unten = B.gestell_kippt(unten, lage)
+  oben = bewegt(oben, lage)
+  unten += B.liegt(T.gelenk("bein hinten"), 0.440, 0.680, 180.0, -70.0, 0.640, -0.700)
+  // die Kiste steht noch, ihr Deckel liegt daneben, die weiche Seite nach oben
+  unten += bewegt(B.angesengt(T.kiste_unten(), false) + T.kiste_inhalt(), T.an_kiste)
+  unten += B.auf_boden(bewegt(T.kiste_deckel(), fn(m) { return m.rotate_z(90.0).rotate_y(-3.0).move(-1.280, 0.0, 0.050) }))
+  unten.push(teil(B.splitter(18, 0.70, 0.05, -0.10, 21), B.STAHL, "splitter"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn _ausgebrannt() {
+  let unten = B.verbrannt(T.fuss()) + B.verbrannt(_bein("bein hinten")) + B.verbrannt(_bein("bein rechts"))
+  let fort = ["rohr startrohr", "rohr kragen", "rohr baender", "rohr ring", "rohr striche", "rohr okular", "rohr zielgeraet linsen", "rohr griffe tasten"]
+  let r = B.verbrannt(W.ohne(T.rohr(), fort))
+  // das Startrohr: vorn noch da, hinter dem hinteren Sattel zerrissen
+  let hoch = fn(m) { return m.move(0, M.ROHR_Y, 0) }
+  r.push(teil(hoch(rt.mantel(T.R, T.RI, -0.4300, 0.9000, 28)), B.BRAND, "startrohr"))
+  r.push(teil(hoch(B.zacken(T.R, 0.0038, 0.4290, 11, 431, 0.080).mirror("z")), B.BRAND, "startrohr riss"))
+  r.push(teil(hoch(geom.merge(rt.band(T.R, 0.8100, 0.9000, 0.0080, 28), rt.band(T.R, 0.4700, 0.4860, 0.0026, 28), rt.band(T.R, 0.1200, 0.1360, 0.0026, 28))), B.STAHLB, "startrohr baender"))
+  r.push(teil(hoch(rt.dreh([[0, 0.4600], [T.RI + 0.0010, 0.4600], [T.RI + 0.0010, 0.4700], [0, 0.4700]], 0.0, 22)), B.RUSS, "startrohr russ"))
+  let oben = _hin(B.verbrannt(T.turm()) + _rohr(r, 7.0), 14.0)
+  // um die Linie durch die Füße hinten und rechts nach vorn links gesunken
+  let lage = B.kippt(_kopf(unten) + oben, [0.0, 0.0, -0.775], [-0.4353, 0.0, 0.9003], -70.0)
+  unten = B.gestell_kippt(unten, lage)
+  oben = bewegt(oben, lage)
+  unten += B.liegt(B.verbrannt(T.gelenk("bein links")), 0.440, 0.640, 53.130, 20.0, 0.300, 0.620)
+  // das hintere Stück des Rohrs dahinter am Boden
+  let stueck = [teil(geom.merge(rt.mantel(T.R, T.RI, 0.0, 0.3600, 26), rt.band(T.R, 0.0040, 0.0700, 0.0090, 26), rt.band(T.R, 0.2100, 0.2260, 0.0026, 26), B.zacken(T.R, 0.0038, 0.3590, 10, 451, 0.070)), B.BRAND, "startrohr stueck")]
+  unten += B.auf_boden(bewegt(stueck, fn(m) { return m.rotate_y(32.0).move(-0.250, 0.0, -1.350) }))
+  // die Kiste: das Blech steht noch, die Einlage ist fort, das zweite Rohr liegt in der Asche auf ihrem Boden
+  unten += bewegt(B.verbrannt(T.kiste_unten()), T.an_kiste)
+  let zweites = [teil(geom.merge(rt.mantel(T.R, T.RI, -0.9400, 0.2600, 28), rt.band(T.R, -0.9400, -0.8600, 0.0080, 28), rt.band(T.R, -0.4900, -0.4740, 0.0026, 28), B.zacken(T.R, 0.0038, 0.2590, 11, 471, 0.060)), B.BRAND, "kiste rohr"), teil(rt.dreh([[0, 0.0], [T.RI + 0.0010, 0.0], [T.RI + 0.0010, 0.0100], [0, 0.0100]], 0.0, 22), B.RUSS, "kiste rohr russ")]
+  unten += bewegt(zweites, fn(m) { return T.an_kiste(m.rotate_y(1.5).move(0.0100, 0.0240 + T.R + 0.0080, 0)) })
+  unten += B.auf_boden(bewegt(B.verbrannt(T.kiste_deckel()), fn(m) { return m.rotate_z(90.0).rotate_y(11.0).move(-1.300, 0.0, -0.100) }))
+  unten.push(W.asche(0.20, 0.018, 91, 0.0, 0.0, -0.520, B.ASCHE))
+  unten.push(W.asche(0.16, 0.016, 92, -0.200, 0.0, -1.120, B.ASCHE))
+  unten.push(teil(B.splitter(36, 1.10, 0.05, -0.20, 113), B.STAHLB, "splitter"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn wrack(zustand) {
+  let w = zustand == "beschaedigt" ? _beschaedigt() : _ausgebrannt()
+  return {wanne: W.umbenannt(w.wanne, "wanne"), turm: W.umbenannt(w.turm, "turm")}
+}
