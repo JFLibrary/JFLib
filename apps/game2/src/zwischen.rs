@@ -19,6 +19,7 @@ use game2_core::passanten::Haltung;
 use game2_core::spiel::{Modus, Spiel};
 use gfx::{Surface, FMT_PARGB};
 use physics::math::{clamp, sincos, sqrt};
+use physics::Vec3;
 use ui::*;
 
 use crate::app::{text, App2};
@@ -57,6 +58,50 @@ pub fn gestalten(s: &Spiel, leute: &mut Vec<Eins>) {
         };
         Eins { nr: g.nr, art: g.art, aussehen: g.aussehen, ort: g.ort, gier: g.gier, geste, sicht: 1.0 }
     }));
+}
+
+/// (the scripts' `cmd 17 N`) where the player stands before somebody of the story, and the point he looks at: 0.. the people of
+/// kapitel_orte.jfs, 20.. those of orte.jfs, 40.. the things
+pub fn platz(s: &Spiel, n: usize) -> Option<(Vec3, Vec3)> {
+    let k = s.kapitel.as_ref()?;
+    let (ort, gier) = match n {
+        40.. => k.daten.ort(&k.daten.dinge.get(n - 40)?.ort).map(|o| (o.ort, o.gier))?,
+        20.. => s.leute.get(n - 20).map(|p| (p.ort, p.gier))?,
+        _ => k.leute.get(n).filter(|m| m.stelle.is_some()).map(|m| (m.ort, m.grund))?,
+    };
+    let (sn, cs) = sincos(gier);
+    Some((ort + Vec3::new(-sn * 1.35, 0.02, -cs * 1.35), ort + Vec3::new(0.0, 1.4, 0.0)))
+}
+
+/// (the scripts' `cmd 18 N`) 0..99: mark N under the loupe; 100: the cash book is opened; 101: everything the notebook can hold;
+/// 110 + N: the first N chapters are done
+pub fn zustand(s: &mut Spiel, n: u32) {
+    let Some(d) = s.kapitel.as_ref().map(|k| k.daten.clone()) else { return };
+    match n {
+        0..=99 => {
+            let bis = s.takt + game2_core::kapitel::LUPE_TAKTE;
+            if let Some(k) = s.kapitel.as_mut().filter(|_| (n as usize) < d.zeichen.len()) {
+                k.lupe = Some((n as u8, bis));
+            }
+        }
+        100 => s.benutzen("kassenbuch"),
+        101 => {
+            for f in ["onkel.gefragt", "lindner.zeichen", "hinweis.wendt", "hinweis.sommer", "hinweis.liesel", "hinweis.hagedorn", "hinweis.lindner", "schlossuhr.steht", "grabow.gefragt"] {
+                s.story.state.flags.insert(String::from(f));
+            }
+            for z in &d.zeichen {
+                s.story.state.flags.insert(format!("zeichen.{}", z.kunde));
+            }
+            s.story.update();
+        }
+        110..=116 => {
+            for q in game2_core::erzaehlung::KAPITEL.iter().take(n as usize - 110) {
+                s.story.state.quests.insert(String::from(*q), game::story::QuestProgress { state: game::story::QuestState::Done, order: 0, blocked: false });
+            }
+            s.story.update();
+        }
+        _ => {}
+    }
 }
 
 /// a drawn picture and what it was drawn for
@@ -100,6 +145,14 @@ fn schreiben(ui: &mut Ui, x: i32, y: i32, s: &str, px: i32, font: u32, farbe: u3
     ui.draw_text(x, y + px, s, ((px as u32) << 16) | font);
 }
 
+/// what the picture shows as drawn text, for screen readers and scripts
+fn vorlesen(ui: &mut Ui, r: [i32; 4], s: &str, gleich: bool) {
+    let sem = ui.sem_rect(K_TEXT, 0, r, Some(s), 0);
+    if gleich {
+        sem.live(LIVE_POLITE);
+    }
+}
+
 fn dunkel(ui: &mut Ui, w: i32, h: i32, k: f64) {
     if k > 0.0 {
         ui.draw_color(((clamp(k, 0.0, 1.0) * 255.0 + 0.5) as u32) << 24);
@@ -107,7 +160,17 @@ fn dunkel(ui: &mut Ui, w: i32, h: i32, k: f64) {
     }
 }
 
+/// a thing that is told about, not somebody who speaks: its lines stand without quotation marks
+pub fn erzaehlt(sprecher: &str) -> bool {
+    matches!(sprecher, "Das Kassenbuch" | "Die Turmuhr" | "Die Bretterwand" | "Die Kammer hinter der Nische")
+}
+
 impl Zwischen {
+    /// a book lies open over the picture: the money and the aim make room for it
+    pub fn liest(&self, s: &Spiel) -> bool {
+        self.notizbuch || s.kapitel.is_some() && s.kassenbuch_seite().is_some()
+    }
+
     /// once a frame, over the picture -> nothing else of the HUD is shown
     pub fn zeichnen(&mut self, ui: &mut Ui, w: i32, h: i32, s: &Spiel) -> bool {
         let Some(k) = &s.kapitel else { return false };
@@ -139,6 +202,7 @@ impl Zwischen {
                 let klein = px * 3 / 4;
                 let hoch = zeilen.len() as i32 * zh + if name.is_some() { klein * 5 / 4 } else { 0 };
                 let mut y = h - voll + (voll - hoch) / 2;
+                vorlesen(ui, [w / 12, y, w * 5 / 6, hoch], &t(&c.text.text), true);
                 if let Some(n) = name {
                     let x = (w - breite(ui, &n, klein, FONT_SEMI)) / 2;
                     text(ui, x, y + klein, &n, klein, false, 0xFFD9_B878);
@@ -157,6 +221,7 @@ impl Zwischen {
                 let x = w - ui.dp(20) - breite(ui, &z, klein, FONT_REG);
                 let y = ui.dp(14);
                 text(ui, x, y + klein, &z, klein, false, 0xC0E8_E2D6);
+                vorlesen(ui, [x, y, w - ui.dp(20) - x, klein * 5 / 4], &z, false);
                 if f.halten > 0 {
                     ui.draw_color(0xFFD9_B878);
                     ui.draw_rect(x, y + klein * 3 / 2, (w - ui.dp(20) - x) * f.halten.min(HALTEN) as i32 / HALTEN as i32, ui.dp(2).max(1));
@@ -190,6 +255,7 @@ impl Zwischen {
         let x = (w - breite(ui, &name, gross, FONT_REG)) / 2;
         schreiben(ui, x + ui.dp(1), y + klein * 3 / 2 + ui.dp(1), &name, gross, FONT_REG, deck(0, 0.6));
         schreiben(ui, x, y + klein * 3 / 2, &name, gross, FONT_REG, deck(0x00F6_F0E4, 1.0));
+        vorlesen(ui, [w / 2 - halb, y, 2 * halb, klein * 3 / 2 + gross * 5 / 4], &format!("{zahl}: {name}"), true);
         ui.draw_color(deck(0x00D9_B878, 0.8));
         ui.draw_rect(w / 2 - ui.dp(36), y + klein * 3 / 2 + gross * 3 / 2, ui.dp(72), ui.dp(1).max(1));
     }
@@ -238,19 +304,25 @@ impl Zwischen {
                 let z = t(z);
                 let p = px * g;
                 let x = x0 + halb + (halb - breite(ui, &z, p, FONT_REG)) / 2;
-                schreiben(ui, x, y0 + bh / 3 + i as i32 * px * 5 / 2, &z, p, FONT_REG, TINTE);
+                let y = y0 + bh / 3 + i as i32 * px * 5 / 2;
+                schreiben(ui, x, y, &z, p, FONT_REG, TINTE);
+                let b = breite(ui, &z, p, FONT_REG);
+                vorlesen(ui, [x, y, b, p * 5 / 4], &z, false);
             }
             return;
         }
         let titel = t(&seite.monat);
         schreiben(ui, x0 + rand + px * 3, y0 + bh / 14, &titel, px * 5 / 4, FONT_SEMI, TINTE);
         let links = seite.zeilen.len().div_ceil(2);
-        let oben = y0 + bh * 5 / 28;
-        let zeile = (bh - bh * 7 / 28) / links.max(5) as i32;
+        // (the lines of the paper: the first entry on the third, all as far apart, each on a line)
+        let linie = |n: i32| y0 + (bh as f64 * (LINIEN_OBEN + n as f64 / LINIEN) + 0.5) as i32;
+        let zeile = 17 / links.max(5) as i32;
         for (i, e) in seite.zeilen.iter().enumerate() {
             let (sp, r) = if i < links { (0, i) } else { (1, i - links) };
             let x = x0 + sp * halb + rand;
-            let y = oben + r as i32 * zeile;
+            let nr = 1 + r as i32 * zeile;
+            let auf = |n: i32| linie(nr + n) - px * 7 / 6;
+            let y = auf(0);
             schreiben(ui, x + px * 3 / 2, y, &e.tag, px, FONT_REG, BLASS);
             let betrag = if e.ein > 0 { geld(e.ein) } else if e.aus > 0 { format!("− {}", geld(e.aus)) } else { String::new() };
             let bb = breite(ui, &betrag, px, FONT_REG);
@@ -258,14 +330,17 @@ impl Zwischen {
             let tx = x + px * 4;
             let platz = halb - 2 * rand - px * 4 - if bb > 0 { bb + px } else { 0 };
             for (n, z) in umbruch(ui, &t(&e.text), px, FONT_REG, platz).iter().enumerate() {
-                let ty = y + n as i32 * px * 5 / 4;
+                let ty = auf(n as i32);
                 schreiben(ui, tx, ty, z, px, FONT_REG, TINTE);
                 if e.strich {
                     let b = breite(ui, z, px, FONT_REG);
                     ui.draw_color(TINTE);
-                    ui.draw_line(tx, ty + px * 6 / 5, tx + b, ty + px * 6 / 5, 1);
+                    ui.draw_rect(tx, ty + px * 9 / 8, b, 1);
+                    ui.draw_rect(tx + 1, ty + px * 9 / 8 + 2, b - 3, 1);
                 }
             }
+            let laut = if betrag.is_empty() { format!("{} {}", e.tag, t(&e.text)) } else { format!("{} {}, {betrag}", e.tag, t(&e.text)) };
+            vorlesen(ui, [x, y, halb - 2 * rand, px * 5 / 4], &laut, false);
             // (the night's trips: the small tower at the margin)
             if e.nachts {
                 turm(ui, x, y, px);
@@ -508,8 +583,8 @@ fn papier(w: i32, h: i32) -> Rc<Surface> {
         let falz = (x - 0.5 * fw).abs() / fw;
         let l = (1.0 - 0.12 * saum) * (1.0 - 0.42 * stufe(0.055, 0.0, falz) * stufe(0.055, 0.0, falz)) * if falz * fw < 0.8 { 0.45 } else { 1.0 };
         // the ruling
-        let zeile = fh / 24.0;
-        let r = (y - 0.155 * fh) / zeile;
+        let zeile = fh / LINIEN;
+        let r = (y - LINIEN_OBEN * fh) / zeile;
         let linie = r > -0.02 && y < fh * 0.955 && (r - anim::floor(r + 0.5)).abs() * zeile < 0.6;
         if linie {
             c = [c[0] * 0.86, c[1] * 0.90, c[2] * 0.98];
@@ -523,12 +598,17 @@ fn papier(w: i32, h: i32) -> Rc<Surface> {
     })
 }
 
+/// the ruling: so many lines a page's height, the first one so far down
+const LINIEN: f64 = 24.0;
+const LINIEN_OBEN: f64 = 0.155;
+
 /// the small tower at the margin
 fn turm(ui: &mut Ui, x: i32, y: i32, px: i32) {
     let (b, o, m, u) = (px * 5 / 8, y + px / 8, y + px / 2, y + px * 9 / 8);
     ui.draw_color(TINTE);
     for (x0, y0, x1, y1) in [(x, u, x, m), (x, m, x + b / 2, o), (x + b / 2, o, x + b, m), (x + b, m, x + b, u), (x + b, u, x, u)] {
-        ui.draw_line(x0, y0, x1, y1, 1);
+        let f = |v: i32| (v << 8) + 128;
+        ui.draw_line(f(x0), f(y0), f(x1), f(y1), 320);
     }
     ui.draw_rect(x + b / 2 - 1, m + px / 8, 2, 2);
 }

@@ -101,6 +101,9 @@ pub const CMD_ZEIT: u32 = 14;
 pub const CMD_AUFTRAG: u32 = 15;
 /// (Munster) beside the vehicle of that number (its place in arten.rs)
 pub const CMD_PANZER: u32 = 16;
+/// (the story) before the person or thing of that number (zwischen::platz); a state of the story to look at (zwischen::zustand)
+pub const CMD_KAPITEL: u32 = 17;
+pub const CMD_GESCHICHTE: u32 = 18;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
 
@@ -1289,7 +1292,7 @@ impl App2 {
         // (Munster) the training area has no money and no quests: the range's count instead
         if let Some(k) = &s.karte {
             crate::panzer_hud::bahn(ui, w, s, k);
-        } else {
+        } else if !self.zwischen.liest(s) {
         // the money and the pockets
         let mut links = alloc::vec![geld(s.geld())];
         for (name, n) in s.inventar() {
@@ -1485,6 +1488,8 @@ impl App2 {
                 ui.text(TS_BODY_STRONG, &t(&sprecher));
                 // (the quotation marks of the language: „…“ in German, “…” in English)
                 let (auf, zu) = if ui::i18n::language_code() == "de" { ("„", "“") } else { ("“", "”") };
+                // (what a thing shows is told, not said)
+                let (auf, zu) = if crate::zwischen::erzaehlt(&sprecher) { ("", "") } else { (auf, zu) };
                 ui.text(TS_BODY | TX_WRAP, &format!("{auf}{}{zu}", t(&text)));
                 ui.spacer(4);
                 if App2::knopf(ui, ID_ANTWORT, &format!("{}  [E]", t("Weiter"))) {
@@ -1946,6 +1951,18 @@ impl App for App2 {
                     }
                 }
                 self.zustand = Zustand::Spielen;
+                ui.focus(ID_VIEW);
+            }
+            CMD_KAPITEL if self.scripted => {
+                if let Some((p, blick)) = self.spiel.as_ref().and_then(|s| crate::zwischen::platz(s, arg as usize)) {
+                    self.stelle(p, blick);
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_GESCHICHTE if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    crate::zwischen::zustand(s, arg);
+                }
                 ui.focus(ID_VIEW);
             }
             CMD_JET if self.scripted => {

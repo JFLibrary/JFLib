@@ -74,6 +74,7 @@ pub const FENSTER: &[&str] = &[
     "Neues Spiel ohne die Ankunft",
     "Etwas ist hineingeritzt.",
     "{} steht an der Theke.",
+    "{} möchte gern vorbei.",
     "Kundschaft bedienen",
     // (Munster) what a lorry pulls (geschuetz_hud.rs, game2_core/anhaenger.rs)
     "Feldhaubitze",
