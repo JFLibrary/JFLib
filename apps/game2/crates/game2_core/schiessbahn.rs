@@ -770,8 +770,8 @@ pub fn richtung(bahn: usize, ort: Vec3, v: Vec3, faellt: f64, kegel: f64) -> Res
         let vorn = (FANG[1] - ort.z) / e.z;
         let seite = if e.x.abs() > 1e-9 { (if e.x > 0.0 { ost } else { west } - ort.x) / e.x } else { f64::INFINITY };
         let z = ort.z + e.z * seite;
-        // (over a bank before the butt begins)
-        if seite < vorn && (z < WALL_Z + 7.0 || !(kugel && z > FANG[0]) && hoch(seite) > sohle(KRONEN[1], z) + WALL_H - 0.5) {
+        // (over a bank before the butt begins; the land's grid rounds its crest off and its near end, so a metre under it)
+        if seite < vorn && (z < WALL_Z + 10.0 || !(kugel && z > FANG[0]) && hoch(seite) > sohle(KRONEN[1], z) + WALL_H - 1.0) {
             return Err(ZU_WEIT_SEITLICH);
         }
         if hoch(seite.min(vorn)) > sohle(KRONEN[1], FANG[1]) + FANG_H + if kugel { 20.0 } else { -1.0 } {

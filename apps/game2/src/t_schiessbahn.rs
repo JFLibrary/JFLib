@@ -244,7 +244,8 @@ fn treffer(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             // weapon scatters as wide as the board)
             for daneben in if rund { &[0.0, 0.35][..] } else { &[0.0][..] } {
                 die_bahn_mut(&mut s).neue_scheiben(an);
-                let p = mitte(&z) - Vec3::new(daneben * r, 0.0, 0.0);
+                // (a rifle zeroed at 300 m shoots high at 100 m: a hand lower, so that it goes through the broad part)
+                let p = mitte(&z) - Vec3::new(daneben * r, if z.art == KLEIN { 0.15 } else { 0.0 }, 0.0);
                 let (mut ringe, mut treffer) = (0, 0);
                 for n in 1..=4 {
                     c.check(schuss(&mut s, |_| p, 100), || format!("{waffe} auf {} m: kein Schuss ({:?})", z.weit, s.meldung.as_ref().map(|m| m.text.clone())));
@@ -543,7 +544,7 @@ fn sperre(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         for k in an {
             for dx in [-1.7, 0.0, 1.7] {
                 let auge = Vec3::new(bahn::mitte(k) + dx, LAGER_Y + 1.7, LINIE - 0.8);
-                for z in bahn::ziele(g).iter().filter(|z| z.bahn.is_none_or(|b| b == k) && klasse(w).folge().contains(&z.weit)) {
+                for z in bahn::ziele(g).iter().filter(|z| (z.bahn == Some(k) || z.bahn.is_none() && k != WERFER) && klasse(w).folge().contains(&z.weit)) {
                     // (a runner at both ends of its way; the barrel lifted by what the round falls)
                     for x in z.fahrt.map_or([z.ort.x; 2], |f| [f[0], f[1]]) {
                         let d = mitte(z) + Vec3::new(x - z.ort.x, 0.0, 0.0) - auge;

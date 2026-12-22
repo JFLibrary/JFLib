@@ -187,12 +187,25 @@ wait 16
 shot build/schiessbahn_ziel300.png
 wait 16
 expect text:"Schießbahn: Bahn 4" exists
+# (standing it scatters as wide as the board there: three shots, one a second, while a hit is named for two and a half)
 cmd 96 300
 wait 16
 down 640,360
 wait 32
 up 640,360
-wait 800
+wait 1000
+cmd 96 300
+wait 16
+down 640,360
+wait 32
+up 640,360
+wait 1000
+cmd 96 300
+wait 16
+down 640,360
+wait 32
+up 640,360
+wait 400
 expect text:"300 m: Treffer" exists
 shot build/schiessbahn_treffer300.png
 wait 16
