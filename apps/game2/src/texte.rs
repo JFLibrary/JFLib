@@ -789,5 +789,6 @@ pub const FENSTER: &[&str] = &[
     "Die Rampe ist noch nicht unten.",
     "Zu schnell zum Abwerfen: erst langsamer fliegen.",
     "Zum Abwerfen gerade fliegen.",
+    "Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen.",
     "Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.",
 ];
