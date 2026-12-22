@@ -1,0 +1,98 @@
+// (Munster) Was die Rohre auf der Schulter teilen (RGW 90, RPG-29, Igla-S): das hohle Rohr, Bänder, kantige Stoßringe an den Enden, Schellen mit
+// Spannschrauben, der Trageriemen mit seinen Ösen, der farbige Ring, der Kasten eines Zielfernrohrs.  Alles im Bezug des Rohrs: seine Achse liegt
+// auf z, außen einfache, gefaste Formen.
+let ww = import("waffe_werkzeug.jfs")
+
+let kiste = ww.kiste
+let dreh = ww.dreh
+
+/// der gelbe Ring (die Kennfarbe am Rohr) und die weißen Marken: matt, wenig abgenutzt
+fn material() {
+  model.material("waffe_gelb", {texture: "paint", color: "#b08a26", tile: 0.40, wear: 0.10, seed: 531})
+  model.material("waffe_weiss", {texture: "paint", color: "#b9b7a8", tile: 0.40, wear: 0.12, seed: 532})
+}
+
+/// das hohle Rohr mit gefasten Kanten, ra außen, ri innen, von z0 bis z1
+fn mantel(ra, ri, z0, z1, n = 30) {
+  let f = math.min(0.0012, (ra - ri) * 0.4)
+  return dreh([[ri, z0], [ra - f, z0], [ra, z0 + f], [ra, z1 - f], [ra - f, z1], [ri, z1], [ri, z0]], 0.0, n)
+}
+
+/// ein Band d hoch um das Rohr r, von z0 bis z1, beide Kanten gefast
+fn band(r, z0, z1, d, n = 30) {
+  let f = math.min(d * 0.45, (z1 - z0) * 0.3)
+  return dreh([[r - 0.0010, z0], [r + d - f, z0], [r + d, z0 + f], [r + d, z1 - f], [r + d - f, z1], [r - 0.0010, z1], [r - 0.0010, z0]], 0.0, n)
+}
+
+/// eine Platte quer zum Rohr mit rundem Loch ri: Umriss u [[x, y], ...], von z0 bis z1, vorn und hinten gefast
+fn quer(u, ri, z0, z1, fase = 0.003, n = 30) {
+  let h = geom.region([u, profile.circle(ri, n)], (z1 - z0) / 2, {bevel: fase}).move(0, 0, (z0 + z1) / 2)
+  return geom.merge(h, h.move(0, 0, -(z0 + z1) / 2).mirror("z").move(0, 0, (z0 + z1) / 2))
+}
+
+/// ein Quadrat der halben Breite h, dessen Ecken um e abgeschnitten und einmal gebrochen sind
+fn achteck(h, e) {
+  let k = e * 0.29
+  let q = [[h, h - e], [h - k, h - k * 1.0], [h - e, h]]
+  let out = []
+  for i in 0..4 {
+    for p in q { out.push(i == 0 ? [p[0], p[1]] : i == 1 ? [-p[1], p[0]] : i == 2 ? [-p[0], -p[1]] : [p[1], -p[0]]) }
+  }
+  return out
+}
+
+/// ein Stoßring aus Gummi um das Rohr r: dicke, kantige Rippen mit schmalen Fugen dazwischen, von z0 bis z1; an den Enden sieht man sein Loch
+/// (rund), dazwischen steckt er verdeckt in der Wand des Rohrs (wenige Ecken)
+fn stossring(h, r, z0, z1, rippen = 3) {
+  let l = (z1 - z0 - 0.0040 * (rippen - 1)) / rippen
+  let t = [geom.region([achteck(h - 0.0050, h * 0.62), profile.circle(r - 0.0010, 14)], z1 - z0 - 0.0060, {bevel: 0.0}).move(0, 0, z0 + 0.0030)]
+  for i in 0..rippen {
+    let ende = i == 0 || i == rippen - 1
+    t.push(quer(achteck(h, h * 0.62), ende ? r - 0.0002 : r - 0.0010, z0 + i * (l + 0.0040), z0 + i * (l + 0.0040) + l, 0.0030, ende ? 26 : 14))
+  }
+  return geom.merge(t)
+}
+
+/// eine Schelle um das Rohr r von z0 bis z1: das Band, unten links und rechts die Ohren mit der Spannschraube
+fn schelle(r, z0, z1, d = 0.0040, winkel = 0.0) {
+  let m = (z0 + z1) / 2
+  let ohr = geom.merge(kiste(-0.0085, -r - d - 0.0100, z0 + 0.0015, -0.0020, -r + 0.0015, z1 - 0.0015).bevel(0.0012, 1), kiste(0.0020, -r - d - 0.0100, z0 + 0.0015, 0.0085, -r + 0.0015, z1 - 0.0015).bevel(0.0012, 1), ww.walze_x(0.0028, -0.0110, 0.0110, -r - d - 0.0045, m, 6))
+  return geom.merge(band(r, z0, z1, d), winkel == 0.0 ? ohr : ohr.rotate_z(winkel))
+}
+
+/// eine Öse für den Riemen am Rohr r bei z, um winkel aus der Senkrechten nach unten gedreht: der Fuß und der Bügel quer
+fn oese(r, z, winkel) {
+  let fuss = kiste(-0.0110, -r - 0.0040, z - 0.0070, 0.0110, -r + 0.0015, z + 0.0070).bevel(0.0015, 1)
+  let buegel = geom.sweep(profile.circle(0.0016, 7), [[-0.0150, -r - 0.0025, z], [-0.0150, -r - 0.0120, z], [0.0150, -r - 0.0120, z], [0.0150, -r - 0.0025, z], [-0.0150, -r - 0.0025, z]], false, 40)
+  return geom.merge(fuss, buegel).rotate_z(winkel)
+}
+
+/// der Trageriemen zwischen zwei Ösen (z0 vorn, z1 hinten; beide um winkel gedreht): er hängt um tief durch, an den Enden liegt er doppelt
+fn riemen(r, z0, z1, winkel, tief, b = 0.024, n = 14) {
+  let y0 = -r - 0.0120
+  let weg = []
+  for i in 0..n + 1 {
+    let u = 1.0 * i / n
+    let h = 4.0 * u * (1.0 - u)
+    weg.push([0.0, y0 - tief * h, z0 + (z1 - z0) * u])
+  }
+  let g = geom.sweep(profile.rect(b, 0.0022), weg, false, 40)
+  let lasche = fn(z, s) { return kiste(-b / 2 - 0.0015, y0 - 0.0030, z - 0.0040, b / 2 + 0.0015, y0 + 0.0030, z + 0.0040).bevel(0.0010, 1) }
+  return geom.merge(g, lasche(z0, 1.0), lasche(z1, -1.0)).rotate_z(winkel)
+}
+
+/// Rippen quer über eine Seite x (nach außen s = 1 oder -1): n Stück von z0 bis z1 zwischen y0 und y1
+fn rippen(x, s, y0, y1, z0, z1, n, hoch = 0.0016) {
+  let t = (z1 - z0) / n
+  let out = []
+  for i in 0..n {
+    let a = kiste(0.0, y0, z0 + t * i + t * 0.22, hoch + 0.0020, y1, z0 + t * i + t * 0.78).bevel(0.0007, 1).move(-0.0020, 0, 0)
+    out.push((s > 0 ? a : a.mirror("x")).move(x, 0, 0))
+  }
+  return geom.merge(out)
+}
+
+/// kurze weiße Striche rund um das Rohr r bei z: n Stück, je l lang
+fn striche(r, z, n, l = 0.010, b = 0.0030) {
+  return geom.merge([kiste(-b / 2, r - 0.0006, z - l / 2, b / 2, r + 0.0005, z + l / 2).rotate_z(360.0 * i / n) for i in 0..n])
+}
