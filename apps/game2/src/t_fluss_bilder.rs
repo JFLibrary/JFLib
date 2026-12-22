@@ -197,8 +197,10 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
     }
     if f.will("fluss_schwimmt") {
         stellen(&mut st.s, 2)?;
-        for (n, t) in [("waten", 8.0), ("schwimmt", 26.0)] {
-            for _ in 0..(60.0 * t) as usize {
+        for (n, t) in [("waten", 8), ("schwimmt", 26)] {
+            // (drawn are the last seconds: so long lasts what he stirs up)
+            lauf(&mut st.s, 60 * (t - 4), &vor);
+            for _ in 0..60 * 4 {
                 st.tick(&vor, zeit())?;
             }
             let img = st.bild_lesen(1)?;
