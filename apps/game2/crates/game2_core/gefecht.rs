@@ -184,6 +184,9 @@ pub struct Gefecht {
     hilfe: u8,
     /// the clouds of the smoke launchers: where, since when (s)
     pub nebel: Vec<(Vec3, f64)>,
+    /// hand grenades in the air and on the ground (wurf.rs), how many were thrown in all
+    pub wuerfe: [Option<crate::wurf::Geworfen>; crate::wurf::PLAETZE],
+    pub geworfen: u32,
     /// the jets' flares; the air they may use (the training area's: None elsewhere)
     pub fackeln: Vec<Fackel>,
     fackel: u32,
@@ -261,6 +264,8 @@ impl Gefecht {
             ansage: None,
             hilfe: 0,
             nebel: Vec::new(),
+            wuerfe: Default::default(),
+            geworfen: 0,
             fackeln: Vec::new(),
             fackel: 0,
             luftraum: None,
@@ -340,6 +345,7 @@ impl Gefecht {
         }
         self.geschosse.clear();
         self.nebel.clear();
+        self.wuerfe = Default::default();
         self.fackeln.clear();
         self.zielflug = None;
         self.schirme = Default::default();
@@ -487,6 +493,7 @@ impl Gefecht {
         }
         self.fackeln.retain(|f| f.seit < FACKEL_DAUER);
         self.fliegen(sim, laute);
+        self.wuerfe_tick(sim, laute);
         // ---- who is left
         if self.an && self.sieger.is_none() {
             // (an empty jet at its place does not fight, nor does what waits on the park)
@@ -983,7 +990,7 @@ impl Gefecht {
 
     /// a blast: thin steel near by gives way, tyres burst, a track may tear, a sight cracks; thick armour hardly feels it.  `an`: the one it
     /// went off at
-    fn sprengen(&mut self, sim: &mut Simulation, ort: Vec3, w: &Waffe, von: usize, an: Option<usize>, nr: u32, laute: &mut Vec<Laut>) {
+    pub(crate) fn sprengen(&mut self, sim: &mut Simulation, ort: Vec3, w: &Waffe, von: usize, an: Option<usize>, nr: u32, laute: &mut Vec<Laut>) {
         self.melden(Was::Sprengung, ort, Vec3::Y, Vec3::Y, an);
         self.gross(w.spreng);
         if let Some(v) = self.vorfaelle.last_mut() {

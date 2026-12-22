@@ -99,6 +99,7 @@ pub mod weg;
 pub mod wege;
 /// the static world
 pub mod welt;
+pub mod wurf;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

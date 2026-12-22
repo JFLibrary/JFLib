@@ -5,6 +5,7 @@
 //              carried) and its way to fire; the one in the hands light, its bar as far as it is drawn, orange while it is reloaded
 //   absehen    from the hip a cross whose gap is the spread now; through a red dot sight the dot; through a magnifying sight its round
 //              picture over the whole window with its reticle (the world behind it is seen through the sight's narrower view)
+//   granaten   beside the bar the hand grenades he has left (wurf.rs), each with its key
 //   hilfe      the keys, over the bar
 //   (military wave 2, the launchers) the Panzerfaust's range marks in its reticle, the leaf sight's setting at the HK69A1, the Stinger's
 //              seeker: its cone, a mark on what it holds, a bar until it is locked; what the player's shot did (panzer_hud's hit report)
@@ -235,6 +236,23 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
             ui.draw_rect(x, y0 + fh, (fb as f64 * anteil.clamp(0.0, 1.0)) as i32, ui.dp(2));
         }
     }
+    // ---- the hand grenades right of the bar: the key, how many are left (light while one is thrown)
+    let gb = ui.dp(74);
+    if x0 + ganz + 2 * spalt + ui.dp(12) + gb < w {
+        for (k, n) in sch.granaten.iter().enumerate() {
+            let (x, hoch) = (x0 + ganz + ui.dp(12) + spalt, (fh - ui.dp(4)) / 2);
+            let y = y0 + k as i32 * (hoch + ui.dp(4));
+            let wirft = sch.wurf.is_some_and(|z| z.0 as usize == k);
+            ui.draw_color(if wirft { 0xB0C8_C4B8 } else { 0x9014_161C });
+            ui.draw_rrect(x, y, gb, hoch, ui.dp(4));
+            ui.draw_color(if *n > 0 { 0xFFFF_B347 } else { 0x60FF_B347 });
+            ui.draw_rrect(x + ui.dp(3), y + ui.dp(2), ui.dp(18), hoch - ui.dp(4), ui.dp(3));
+            ui.next_rect_px(x + ui.dp(3), y + ui.dp(2), ui.dp(18), hoch - ui.dp(4));
+            ui.text(TS_CAPTION | TX_CENTER, &format!("{}", k + 4));
+            ui.next_rect_px(x + ui.dp(26), y + ui.dp(2), gb - ui.dp(30), hoch - ui.dp(4));
+            ui.text(TS_CAPTION, &fuell(&t(["Splitter {}", "Nebel {}"][k.min(1)]), &[format!("{n}")]));
+        }
+    }
     // ---- the keys
     let mut hilfe: Vec<String> = Vec::new();
     let klapp = sch.klappvisier().is_some();
@@ -251,7 +269,7 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
     } else if st.zielen > 0.5 && sichten > 1 {
         t("Mausrad: anderes Visier  ·  M: Karte")
     } else {
-        t("1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte")
+        t("1 2 3, Mausrad: Waffe  ·  4 5: Granate werfen  ·  F1 F3: Sicht  ·  M: Karte")
     });
     // (one line; two where the window is narrow)
     let zeile = hilfe.join("  ·  ");

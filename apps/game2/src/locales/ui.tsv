@@ -681,7 +681,9 @@ Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehme
 Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart	Left mouse button: fire  ·  right: aim  ·  R: reload  ·  B: fire mode
 Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
 Mausrad: anderes Visier  ·  M: Karte	Mouse wheel: other sight  ·  M: map
-1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte	1 2 3, mouse wheel: weapon  ·  F1 F3: view  ·  M: map
+1 2 3, Mausrad: Waffe  ·  4 5: Granate werfen  ·  F1 F3: Sicht  ·  M: Karte	1 2 3, mouse wheel: weapon  ·  4 5: throw a grenade  ·  F1 F3: view  ·  M: map
+Splitter {}	Frag {}
+Nebel {}	Smoke {}
 waagerecht	level
 öffnet …	opening …
 schließt …	closing …

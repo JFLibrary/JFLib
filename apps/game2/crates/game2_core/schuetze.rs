@@ -33,6 +33,7 @@ use crate::spiel::{Eingabe, Modus, Spiel, DT};
 use crate::waffen::{Flug, Waffe, PATRONE_46, PATRONE_545, PATRONE_556, PATRONE_762, PATRONE_762R, PATRONE_9, SCHROT_12};
 use crate::welt::{EBENE_AUTO, EBENE_PANZER, EBENE_WELT};
 use crate::werfer::{geschoss, Fang};
+use crate::wurf::WUERFE;
 
 /// the eye over the feet, standing (the head is at spiel::KOPF), and ahead of the body's axis
 pub const AUGE: f64 = 1.66;
@@ -172,8 +173,15 @@ pub struct Schuetze {
     pub entfernung: f64,
     pub fang: Option<Fang>,
     pub rueckstrahl: Option<(u32, Vec3, Vec3)>,
+    /// (wurf.rs) the hand grenades he has left of each kind; a throw under way (which kind, since when), the kind that leaves the hand now
+    pub granaten: [u32; WUERFE.len()],
+    pub wurf: Option<(u8, f64)>,
+    pub wirft: Option<u8>,
     pub gesperrt: Option<&'static str>,
 }
+
+/// a throw: the grenade leaves the hand after, the weapon comes up again after (s)
+pub const WURF_ZEIT: [f64; 2] = [0.45, 0.70];
 
 /// the leaf sight's setting at first (m)
 pub const ENTFERNUNG: f64 = 100.0;
@@ -211,6 +219,9 @@ impl Schuetze {
             entfernung: ENTFERNUNG,
             fang: None,
             rueckstrahl: None,
+            granaten: WUERFE.map(|w| w.vorrat),
+            wurf: None,
+            wirft: None,
             gesperrt: None,
         }
     }
@@ -245,7 +256,7 @@ impl Schuetze {
 
     /// up, not reloading: it can fire and be aimed
     pub fn bereit(&self) -> bool {
-        self.fach().is_some() && self.gezogen >= 1.0 && self.laden.is_none()
+        self.fach().is_some() && self.gezogen >= 1.0 && self.laden.is_none() && self.wurf.is_none()
     }
 
     /// the slots one goes through with the wheel: the weapons there are, then the empty hands
@@ -299,7 +310,7 @@ impl Schuetze {
         }
         self.hitze *= 1.0 - DT / HITZE_ZEIT;
         if !zu_fuss {
-            (self.hand, self.soll, self.gezogen, self.zielen, self.laden, self.abzug) = (None, None, 0.0, 0.0, None, false);
+            (self.hand, self.soll, self.gezogen, self.zielen, self.laden, self.abzug, self.wurf) = (None, None, 0.0, 0.0, None, false, None);
             return None;
         }
         // ---- which slot
@@ -307,6 +318,8 @@ impl Schuetze {
         match e.waffe {
             Some(k) if k < 2 && self.faecher[k as usize].is_some() => self.soll = Some(k),
             Some(2) => self.soll = None,
+            // (4, 5: a hand grenade; the weapon goes down for it, not while it is reloaded)
+            Some(k) if k >= 3 && self.wurf.is_none() && self.laden.is_none() && self.granaten.get(k as usize - 3).is_some_and(|&n| n > 0) => self.wurf = Some((k - 3, 0.0)),
             _ => {}
         }
         let rad = clamp(e.zoom, -1.0, 1.0) as i32;
@@ -339,8 +352,20 @@ impl Schuetze {
             if self.hand.is_none() || self.gezogen <= 0.0 {
                 (self.hand, self.gezogen, self.zielen, self.visier, self.laden) = (self.soll, 0.0, 0.0, 0, None);
             }
+        } else if self.wurf.is_some_and(|w| w.1 < WURF_ZEIT[1]) {
+            self.gezogen = (self.gezogen - DT / WURF_ZEIT[0]).max(0.0);
         } else if self.hand.is_some() {
             self.gezogen = (self.gezogen + DT / zeit(self)).min(1.0);
+        }
+        // ---- the throw: the pin, the arm back and forward
+        self.wirft = None;
+        if let Some((k, t)) = self.wurf {
+            let neu = t + DT;
+            if t < WURF_ZEIT[0] && neu >= WURF_ZEIT[0] {
+                self.granaten[k as usize] -= 1;
+                self.wirft = Some(k);
+            }
+            self.wurf = if neu >= WURF_ZEIT[1] { None } else { Some((k, neu)) };
         }
         let waffen = self.waffen.clone();
         let Some(w) = self.fach().map(|f| &waffen[f.waffe]) else {
@@ -585,6 +610,21 @@ impl Spiel {
             _ => None,
         };
         let nr = sch.tick(e, zu_fuss, sperre);
+        // (a hand grenade leaves the right hand, along the view and a little above it, with what speed he has himself)
+        if let Some(k) = sch.wirft.take() {
+            let (fwd, rechts, _) = game::camera::basis(self.kamera.yaw, self.kamera.pitch);
+            let hand = self.auge() + fwd * 0.35 + rechts * 0.22;
+            // (not through a wall he stands at)
+            let frei = self.sim.world().ray_cast(self.auge(), (hand - self.auge()).normalize_or_zero(), 0.45, &Filter::mask(EBENE_WELT | EBENE_AUTO)).is_none();
+            let ort = if frei { hand } else { self.auge() - fwd * 0.05 };
+            let v = (fwd + Vec3::Y * crate::wurf::HOCH).normalize_or_zero() * crate::wurf::TEMPO + self.figur.velocity;
+            if self.gefecht.is_none() {
+                self.gefecht_anlegen();
+            }
+            if let Some(g) = self.gefecht.as_mut() {
+                g.werfen(k, ort, v);
+            }
+        }
         if let Some(h) = sch.gesperrt.take() {
             self.melde(h, Vec::new());
         }

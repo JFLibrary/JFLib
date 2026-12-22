@@ -4858,6 +4858,11 @@ haben die Flugkörper ein eigenes Zeichen (`Zeichen::Panzerabwehr`).
 `OHNE_SCHAFT` (Pistole), `SCHALLDAEMPFER` (leiser, dumpfer Schuss, kein Mündungsfeuer). Der Vorderschaft der M870 geht nach dem Schuss von Hand
 zurück und vor und nimmt den Verschluss mit.
 
+**Handgranaten** (`wurf.rs`): 4 wirft eine Splittergranate, 5 eine Nebelhandgranate (vier und zwei hat er dabei). Die Waffe geht für den Wurf
+herunter und kommt danach wieder hoch. Die Granate fliegt gut 18 m weit, wenn man geradeaus wirft, prallt ab, rollt aus und liegt; vier Sekunden nach
+dem Wurf platzt sie, gegen dünnes Blech und Reifen, nicht gegen Panzerung. Die Nebelhandgranate raucht eine Dreiviertelminute, und die Besatzungen
+sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zünder, Abprallen an einer Wanne, Wolken).
+
 **Der Soldat hält sie.** `tools/soldat_posen.py` sucht für jede Waffe die sechs Haltungen (stehen, hocken, liegen; gehalten und gezielt). Neu ist der
 Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
 unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).

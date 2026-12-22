@@ -674,7 +674,9 @@ pub const FENSTER: &[&str] = &[
     "Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart",
     "Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.",
     "Mausrad: anderes Visier  ·  M: Karte",
-    "1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte",
+    "1 2 3, Mausrad: Waffe  ·  4 5: Granate werfen  ·  F1 F3: Sicht  ·  M: Karte",
+    "Splitter {}",
+    "Nebel {}",
     // (military wave 2) the launchers (handwaffe_hud.rs, schuetze.rs)
     "Rechte Maustaste: zielen und aufschalten  ·  linke: Feuer  ·  R: neues Rohr  ·  B: Feuerart",
     "Linke Maustaste: Feuer  ·  rechte: zielen, die Striche nach der Entfernung  ·  R: neues Rohr  ·  B: Feuerart",
