@@ -48,6 +48,8 @@ pub mod fahrten;
 pub mod griffe;
 pub mod landstrasse;
 pub mod schicht;
+/// (the terrain wave) the valley round the town
+pub mod tal;
 pub mod taxi;
 pub mod wegweiser;
 /// the figure's gait
