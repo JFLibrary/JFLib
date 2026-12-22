@@ -733,7 +733,8 @@ impl Ki {
                 vorher = s;
             }
         }
-        let reise = (0.62 * p.bau.w.vor).min(9.5);
+        // (a scout car is there and gone before the others)
+        let reise = (0.62 * p.bau.w.vor).min(if p.mast.is_some() { 14.0 } else { 9.5 });
         let tempo = (reise / (1.0 + 2.6 * biegt)).max(2.4) * clamp(1.25 - 1.3 * w.abs(), 0.0, 1.0);
         // (what cannot turn standing drives round instead)
         let steht = p.bau.w.kreis == 0.0;

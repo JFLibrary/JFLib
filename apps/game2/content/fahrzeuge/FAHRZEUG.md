@@ -324,6 +324,11 @@ let PRITSCHE = [1.320, -3.500, 3.420, 1.160]   // ein Anhänger für Lasten: Hö
 ```
 
 Ein Gelenk mit `nutzen: "mit"` bewegt niemand: `wie: "heben"` nennt das Gelenk, dem es folgt (der innere Mast dem Gabelträger, der zweite Zinken dem ersten).
+
+Ein Beobachtungskopf auf einem Mast (`game2_core/mast.rs`, Vorbild `fennek*.jfs`): das untere Rohr ist ein Gelenk mit `art: "schub"`, `nutzen: "mast"`, das obere
+folgt ihm mit `nutzen: "mit"`; darauf sitzen zwei Gelenke mit `nutzen: "kopf"`, erst das Drehen (ganz herum), dann das Nicken. `MAST_AUGE = [x, y, z]` in der
+Massendatei nennt das Auge im Rahmen des zweiten. Dazu gehören `BEOBACHTER` (sein Platz, F4) und in der Panzerung ein `optik` der Wanne: der Kopf als Teil im Schaden.
+Taste, Sicht, Karte und Besatzung folgen daraus. `NEBEL_AN = "wanne"`: Die Nebelbecher sitzen an der Wanne und drehen nicht mit dem Turm.
 Drehen sich beide, läuft es im selben Verhältnis: Ist das andere auf halbem Weg, ist es das auch (die Flügel des Pflugs vom Keiler).
 
 Ein Minenräumpanzer hat Werfer für Räumschnüre. Alles daran sind Gelenke mit `nutzen: "schnur"`, die das Spiel bewegt (`raeumschnur.rs`):

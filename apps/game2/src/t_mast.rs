@@ -102,6 +102,13 @@ fn zielen(s: &mut Spiel, ziel: Vec3, n: u32) {
     }
 }
 
+/// no ground and no house between two places (up to five metres before the second)
+fn sicht(s: &Spiel, auge: Vec3, ziel: Vec3) -> bool {
+    let d = ziel - auge;
+    let l = d.length();
+    s.sim.world().ray_cast(auge, d * (1.0 / l), l - 5.0, &physics::Filter::mask(game2_core::welt::EBENE_WELT)).is_none()
+}
+
 fn funde(s: &Spiel) -> usize {
     s.gefecht.as_ref().map_or(0, |g| g.aufklaerung.gemeldet().count())
 }
@@ -227,10 +234,11 @@ fn fahren(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let ab = |s: &Spiel| s.panzer().map_or(9.0, |p| game::camera::wrap_angle(p.turm - mitte));
     let mut n = 0;
     while ab(&s).abs() > 0.5 * halb && n < 900 {
-        let r = ab(&s).clamp(-0.02, 0.02);
-        s.tick(&Eingabe { blick_x: r, ..NICHTS });
+        let r = (3.0 * ab(&s)).clamp(-1.0, 1.0);
+        s.tick(&Eingabe { seite: r, ..NICHTS });
         n += 1;
     }
+    lauf(&mut s, 30, &NICHTS);
     let darueber = ab(&s).abs();
     taste_b(&mut s);
     let mut durch = false;
@@ -239,13 +247,16 @@ fn fahren(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         durch |= da(&s) > 0.02 && ab(&s).abs() < halb - 0.01;
     }
     c.check(darueber < 0.6 * halb && da(&s) == 1.0 && !durch, || format!("das MG stand {darueber:.2} neben dem Mast: draußen {:.2}, hindurch {durch}", da(&s)));
-    for r in [0.03, -0.03] {
-        for _ in 0..420 {
-            s.tick(&Eingabe { blick_x: r, ..NICHTS });
+    // (round to it from both sides: it stops there)
+    let mut an = [false; 2];
+    for r in [1.0, -1.0] {
+        for _ in 0..900 {
+            s.tick(&Eingabe { seite: r, ..NICHTS });
             durch |= ab(&s).abs() < halb - 0.01;
+            an[usize::from(ab(&s) > 0.0)] |= ab(&s).abs() < halb + 0.01;
         }
     }
-    c.check(!durch, || String::from("das MG dreht durch den ausgefahrenen Mast"));
+    c.check(!durch && an == [true; 2], || format!("das MG dreht durch den ausgefahrenen Mast ({durch}) oder kommt nicht bis zu ihm ({an:?})"));
     c.note(&format!("mit dem Mast draußen höchstens {schnell:.2} m/s"));
     Ok(())
 }
@@ -324,13 +335,8 @@ fn kuppe(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // ---- from the roof: nothing
     zielen(&mut s, ziel, 480);
     let unten = funde(&s);
-    let sieht = |s: &Spiel, auge: Vec3, ziel: Vec3| {
-        let d = ziel - auge;
-        let l = d.length();
-        s.sim.world().ray_cast(auge, d * (1.0 / l), l - 5.0, &physics::Filter::mask(game2_core::welt::EBENE_WELT)).is_none()
-    };
     c.check(unten == 0, || String::from("der Panzer hinter der Kuppe wird vom Dach aus gesehen"));
-    c.check(!sieht(&s, s.ansicht().eye, ziel), || String::from("vom Dach aus geht der Blick über die Kuppe: die Stelle prüft nichts"));
+    c.check(!sicht(&s, s.ansicht().eye, ziel), || String::from("vom Dach aus geht der Blick über die Kuppe: die Stelle prüft nichts"));
     // ---- the mast out: on the map after a moment, where it stands, as what it is, and it is said
     taste_b(&mut s);
     warten(&mut s, 1.0);
@@ -348,7 +354,7 @@ fn kuppe(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(s.panzer().and_then(|p| p.mast.as_ref()).and_then(|m| m.weite).is_some_and(|w| (w - weit).abs() < 8.0), || format!("die Entfernung {:?} statt {weit:.0} m", s.panzer().and_then(|p| p.mast.as_ref()).and_then(|m| m.weite)));
     // ---- the tank does not see the car: its sight against the hull's upper edge
     let wagen = s.panzer().map(|p| p.lage(&s.sim).transform_point(Vec3::new(0.0, p.bau.dach, 0.0))).ok_or("kein Fennek")?;
-    c.check(!sieht(&s, ziel + Vec3::new(0.0, 0.3, 0.0), wagen), || String::from("der Panzer sieht das Dach des Fennek"));
+    c.check(!sicht(&s, ziel + Vec3::new(0.0, 0.3, 0.0), wagen), || String::from("der Panzer sieht das Dach des Fennek"));
     // ---- in again: it stays on the map, nothing new is seen
     taste_b(&mut s);
     warten(&mut s, 0.0);
@@ -413,7 +419,7 @@ fn nichts(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 }
 
 fn besatzung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    let (a, b) = paar(g, 640.0, &|h, holz| h < 0.5 && holz == 0.0).ok_or("keine freie Sicht über 640 m")?;
+    let (a, b) = paar(g, 700.0, &|h, holz| h < 0.5 && holz == 0.0).ok_or("keine freie Sicht über 700 m")?;
     // (the car looks fifty degrees past it: only the sweep finds it)
     let (sn, cs) = sincos(richtung(a, b) + 0.87);
     let mut s = neu(g, a, [a[0] + 100.0 * sn, a[1] + 100.0 * cs], &[(Art::T90M, b, 1)])?;
@@ -428,7 +434,8 @@ fn besatzung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         n += 1;
         dreht = dreht.max(s.panzer().and_then(|p| p.mast.as_ref()).map_or(0.0, |m| m.blick[0].abs()));
     }
-    c.check(funde(&s) == 1 && meldung(&s).starts_with("Der Beobachter meldet"), || format!("nach {:.0} s {} Funde, \"{}\", der Kopf drehte sich bis {dreht:.2}", n as f64 * DT, funde(&s), meldung(&s)));
+    let kopf = s.panzer().and_then(|p| { let v = p.ansicht_kopf(&s.sim)?; let d = mitte(&s, 1).map_or(Vec3::ZERO, |z| z - v.eye); Some((sicht(&s, v.eye, v.eye + d), v.forward.dot(d.normalize_or_zero()), p.mast.as_ref().map(|m| (m.besetzt, m.selbst, m.blick)), p.mast_aus())) });
+    c.check(funde(&s) == 1 && meldung(&s).starts_with("Der Beobachter meldet"), || format!("nach {:.0} s {} Funde, \"{}\", der Kopf drehte sich bis {dreht:.2}; freie Sicht, daneben, Mast: {kopf:?}", n as f64 * DT, funde(&s), meldung(&s)));
     // ---- nobody in the car: the head rests
     c.check(s.aussteigen(), || String::from("er kommt nicht heraus"));
     lauf(&mut s, 240, &NICHTS);
@@ -488,8 +495,16 @@ fn gefecht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut lebt = 0u32;
     let start = fennek(&s).ok_or("kein Fennek")?.0;
     let mut weg = 0.0f64;
+    let werte = crate::flag("--werte");
     for n in 0..60 * 150u32 {
         s.tick(&NICHTS);
+        if werte && n % 120 == 0 {
+            if let Some(g) = &s.gefecht {
+                let (p, k) = (&g.panzer[1], &g.ki[1]);
+                let l = p.lage(&s.sim).pos;
+                c.note(&format!("{:.0} s: bei {:.0}, {:.0} mit {:.1} m/s, {:?}, wohin {:?}, dort {:.0} s, geflohen {}, Ziel {:?}, Mast {:.2}, Struktur {:.2}; Gegner {:?}", n as f64 * DT, l.x, l.z, p.tempo(&s.sim), k.tun, k.spaeht.ort, k.spaeht.dort, k.spaeht.floh, k.ziel, p.mast_aus(), p.schaden.struktur, g.panzer[2..].iter().map(|q| (q.lage(&s.sim).pos - l).length() as i32).collect::<alloc::vec::Vec<_>>()));
+            }
+        }
         let Some((ort, mast, hoch, tot)) = fennek(&s) else { break };
         if tot {
             break;

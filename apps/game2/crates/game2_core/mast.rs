@@ -235,6 +235,11 @@ impl Panzer {
         }
     }
 
+    /// the same, whoever sits there (the tests)
+    pub fn ansicht_kopf(&self, sim: &Simulation) -> Option<View> {
+        self.ansicht_mast(&self.lage(sim))
+    }
+
     /// through the head: its picture level
     pub(crate) fn ansicht_mast(&self, l: &Iso) -> Option<View> {
         let t = self.bau.mast?;

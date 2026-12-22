@@ -1,8 +1,8 @@
 // spaeher -- (Munster) how a crew uses a scout car with an observation head on its mast (mast.rs; the Fennek): it looks for the others and keeps away
 // from them.  A part of panzer_ki.rs: the driving, the looking and the gun are the other crews'
 //
-//   a place    some hundred metres off the nearest of the others, where a rise hides the car and the head looks over it; it is worked out a
-//              candidate a tick, from those around him on the side the car is on
+//   a place    not far from where the car is and no nearer to the others than it has to be, where a rise hides the car and the head looks over
+//              it (they come nearer by themselves); it is worked out a candidate a tick
 //   there      the mast goes out, the observer sweeps the head (mast.rs) and reports; as long as he has somebody in the picture they stay, else
 //              they look from somewhere else after a while
 //   seen       as soon as the car itself stands in sight of something that can hurt it, or was hit: the mast in, smoke, away behind the next rise
@@ -13,14 +13,18 @@ use crate::munster::{wald, HALB};
 use crate::waffen::Waffe;
 
 /// it keeps so far from the others (m), goes away from one that has come nearer
-const ABSTAND: [f64; 4] = [480.0, 590.0, 700.0, 820.0];
+const ABSTAND: [f64; 2] = [460.0, 1040.0];
 const ZU_NAH: f64 = 330.0;
-/// the places it thinks about around him
+/// the places it thinks about: so much nearer to him than the car is now, or, going away, so much farther (m); that many to each side, so far
+/// from one to the next (m)
+const NAEHER: [f64; 4] = [0.0, 90.0, 180.0, 280.0];
+const FERNER: [f64; 4] = [90.0, 180.0, 270.0, 380.0];
+const SEITLICH: f64 = 75.0;
 const PLAETZE: u32 = 28;
 /// so long it looks from a place without finding anybody, with somebody in the picture, drives there at most, stays away from where it was seen (s)
 const SCHAUT: f64 = 34.0;
 const BLEIBT: f64 = 110.0;
-const UNTERWEGS: f64 = 80.0;
+const UNTERWEGS: f64 = 110.0;
 const MEIDET: f64 = 25.0;
 /// the car's own height that has to be hidden, the head's (m over the ground)
 const WAGEN: f64 = 2.0;
@@ -143,9 +147,10 @@ impl Ki {
         self.spaeht.naechster += 1;
         // (fan-wise about the line from him to the car, near and far by turns; another fan after every search)
         let mitte = atan2(l.pos.x - g.x, l.pos.z - g.z);
-        let um = (k / 4) as f64 * 0.24 * if k.is_multiple_of(2) { 1.0 } else { -1.0 } + 0.09 * f64::from(self.wurf % 5);
+        let weit = clamp(weite(l.pos, g), ABSTAND[0], ABSTAND[1]);
+        let fern = if self.spaeht.vor.is_some() { weit + FERNER[(k % 4) as usize] } else { (weit - NAEHER[(k % 4) as usize]).max(ABSTAND[0]) };
+        let um = ((k / 4) as f64 * if k.is_multiple_of(2) { 1.0 } else { -1.0 } + 0.3 * f64::from(self.wurf % 5)) * SEITLICH / fern;
         let (s, c) = sincos(mitte + um);
-        let fern = ABSTAND[(k % 4) as usize] + if self.spaeht.vor.is_some() { 120.0 } else { 0.0 };
         let augen = |x: f64, z: f64| -> Option<(bool, bool)> {
             let y = grund(b.sim, x, z)?;
             let q = g + Vec3::new(0.0, 1.7, 0.0);
