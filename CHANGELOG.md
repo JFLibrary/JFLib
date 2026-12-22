@@ -374,6 +374,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** (engine wave L2) Impostors of the style-1 picture are drawn as coverage first and then lit once per pixel (0.85 -> 0.35 ms on the heath of game 2's training area); smoke's sort and its passes over the picture run only with a puff in view (0.17 -> 0.03 ms without); `prepare` allocates nothing per posed figure
 - **gpu:** (engine wave L2) Vulkan: a write to a buffer or texture submits the uploads so far once more than 64 MB are staged, so a world that puts a gigabyte up before its first frame no longer holds all of it in staging buffers at once
 - **game2:** (engine wave L2) game2: the training area's vehicles as version-3 cell files (fertig.cell, exact: pictures and hit triangles unchanged; 884 -> 165 MB, the training area 1.24 -> 0.52 GB on disk; `munster.py --netze` converts a bake from before, fertig.bin still loads); the training area no longer puts the town's workshop, car and bench up and cuts its texture arrays and pools after loading (GPU 2746 -> 2275 MB)
+- **render3d:** Anti-aliasing over time keeps its history while the view turns: what was uncovered is told by the depths, not by the motion on the screen, so thin bars no longer come and go. Smoke marks its own motion. `Scene::set_temporal_cut` also starts the phases anew
+- **game2:** Calmer windows and ground while looking around; the camera turns about the shoulder of the picture's own view; no more holes at the seams of the tram's strip; 82.5 pictures a second on a display of 165 Hz (55 before); the exposure is a number of the place, the time and the weather
 
 ### Deprecated
 
