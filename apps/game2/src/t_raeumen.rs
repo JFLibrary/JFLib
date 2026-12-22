@@ -373,11 +373,15 @@ fn pflug(c: &mut Ctx, g: &Arc<Gelaende>, n: &str, spur: usize) -> Result<(), Str
     einsteigen(&mut s, 0);
     let ganz = bis_wert(&s);
     schild(&mut s, ganz);
-    let (mut schnell, mut takte) = (0.0f64, 0);
+    // (its speed over the ground, second by second: `fahrt` is that of its tracks)
+    let (mut schnell, mut takte, mut dort) = (0.0f64, 0, lage(&s).pos.z);
     while lage(&s).pos.z > feld[1] - 12.0 && takte < 60 * 60 {
         s.tick(&Eingabe { vor: 1.0, ..NICHTS });
-        schnell = schnell.max(p(&s).fahrt);
         takte += 1;
+        if takte % 60 == 0 {
+            schnell = schnell.max(dort - lage(&s).pos.z);
+            dort = lage(&s).pos.z;
+        }
     }
     let k = s.karte.as_ref().ok_or("keine Karte")?;
     let flach = (0..32).map(|i| k.hoehe(x, feld[0] - 6.0 - i as f64) - rb::PLATZ_Y).fold(f64::MIN, f64::max);
