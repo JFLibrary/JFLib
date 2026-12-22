@@ -33,12 +33,14 @@ pub struct Stand {
     /// the clods in the air, the black places of the craters
     pub brocken: Vec<Brocken>,
     pub braende: Vec<Brand>,
+    /// pallets, boxes, drums (bild_ladung.rs)
+    pub ladung: Vec<crate::bild_ladung::Lage>,
 }
 
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone() }
+        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s) }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
@@ -46,6 +48,7 @@ impl Stand {
         for (x, y) in out.scheiben.iter_mut().zip(&a.scheiben) {
             *x = (y.0.lerp(x.0, k), y.1 + (x.1 - y.1) * k);
         }
+        crate::bild_ladung::zwischen(&a.ladung, &mut out.ladung, k);
         // (a clod a part of a tick back on its way)
         let t = DT * (1.0 - k);
         for x in out.brocken.iter_mut() {
@@ -112,6 +115,7 @@ pub struct Teile {
     flugplatz: crate::bild_flugplatz::Teile,
     weite: crate::bild_weite::Weite,
     krater: crate::bild_krater::Krater,
+    ladung: crate::bild_ladung::Teile,
 }
 
 fn fehler(x: gpu::GpuError) -> String {
@@ -580,6 +584,15 @@ impl Teile {
         // ---- heather, grass and flowers as fields, as dense as the GPU can
         let maske = Maske::neu(g);
         let krater = crate::bild_krater::Krater::neu(h.r).map_err(fehler)?;
+        // ---- what a forklift lifts
+        let mut arten = Vec::new();
+        for x in &game2_core::ladung::SORTEN {
+            arten.push(match h.gruppen(x.datei, &[])? {
+                Some(mut g) => g.remove(0),
+                None => crate::bild_ladung::ersatz(h.r, x.halb).map_err(fehler)?,
+            });
+        }
+        let ladung = crate::bild_ladung::Teile::neu(arten);
         let spur = game2_core::bauart::Bauart::alle()?.iter().map(|b| [b.spur, 0.5 * b.breite]).collect();
         // (`--pflanzen aus`: none, for comparisons)
         if q.plants > 0.0 && crate::arg("--pflanzen").as_deref() != Some("aus") {
@@ -590,7 +603,7 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -647,6 +660,7 @@ impl Teile {
     pub fn setzen(&mut self, r: &mut Renderer, s: &mut Scene, st: &Stand, auge: Vec3) -> gpu::Result<()> {
         self.flugplatz.setzen(s, auge)?;
         self.weite.setzen(s, auge)?;
+        self.ladung.setzen(s, &st.ladung)?;
         // ---- the earth that was moved: the ground there anew, nothing grows on it, a black place on it is laid again
         if st.erde.stand != self.quelle.1.stand {
             let alt = if st.erde.stand < self.quelle.1.stand { 0 } else { self.quelle.1.stand };

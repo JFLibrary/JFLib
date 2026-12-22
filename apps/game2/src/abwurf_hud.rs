@@ -6,6 +6,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use game2_core::fallschirm::{hoechstens, Phase, Vorschau, Wer, SICHER, TIEF};
+use game2_core::ladung::SORTEN;
 use game2_core::panzer::Panzer;
 use game2_core::spiel::Spiel;
 use physics::math::sqrt;
@@ -47,7 +48,14 @@ pub fn zeilen(s: &Spiel, p: &Panzer) -> Vec<(String, String, f64, bool)> {
     for (i, l) in drin.iter().take(ZEILEN).enumerate() {
         let name = match l.wer {
             Wer::Fahrzeug(k) => t(g.panzer[k].bau.art.name()),
-            Wer::Stueck(_) => t("Palette"),
+            // (what stands on it is only counted)
+            Wer::Stueck(n) => {
+                let name = t(SORTEN[g.ladung.stuecke[n as usize].sorte].name);
+                match g.ladung.darauf_nr(n as usize) {
+                    0 => name,
+                    k => format!("{name} +{k}"),
+                }
+            }
         };
         v.push((if i == 0 { fuell(&t("Als Nächstes: {}"), &[name]) } else { name }, format!("{:.0} kg", l.ladung.masse), if i == 0 && auf >= 0.999 { 1.0 } else { 0.0 }, false));
     }

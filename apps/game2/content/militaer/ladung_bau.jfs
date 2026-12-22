@@ -1,0 +1,421 @@
+// (Munster) Was ein Stapler hebt: Kisten, Paletten, Fässer, ein Stromaggregat.  Jede Funktion gibt Teile {m, mat, name}, die Mitte des Bodens im
+// Ursprung; die Zinken gehen entlang z hinein.  Die Maße und die Taschen für die Zinken stehen in game2_core/ladung.rs (SORTEN) und müssen dazu
+// passen.  Nur neutrale Nummern und Hinweise als Schablonenschrift.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
+let W = import("../fahrzeuge/jeep_werkzeug.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let stirn = W.stirn
+let runde = wz.runde
+
+/// alle Teile einer Liste verschoben und um y gedreht, die Namen mit einem Vorsatz
+fn hin(liste, x, y, z, gier = 0, vor = "") { return [teil(t.m.rotate_y(gier).move(x, y, z), t.mat, vor + t.name) for t in liste] }
+
+/// Schablonenschrift auf einer Fläche, die nach +z zeigt: die Mitte bei x, y, die Fläche bei z
+fn schrift(s, x, y, z, gross) {
+  let t = geom.text(s, "Inter SemiBold", gross, 0.0016, {tracking: 40, tolerance: 0.003})
+  return t.m.move(x - t.w / 2, y - gross * 0.36, z - 0.0004)
+}
+
+/// ein Gurt zwischen zwei Punkten in einer Ebene (n: die Senkrechte auf ihm), breit und dick
+fn gurt(a, b, n, breit = 0.045, dick = 0.005) {
+  let u = vec(a)
+  let v = vec(b)
+  let l = (v - u).length()
+  let d = (v - u) / l
+  let q = d.cross(vec(n)).normalized()
+  let m = vec(n).normalized()
+  let e = []
+  for p in [u, v] { e.push([[(p + q * (i * breit / 2) + m * (k * dick / 2)).x, (p + q * (i * breit / 2) + m * (k * dick / 2)).y, (p + q * (i * breit / 2) + m * (k * dick / 2)).z] for [i, k] in [[-1, -1], [1, -1], [1, 1], [-1, 1]]]) }
+  return W.zwischen(e[0], e[1])
+}
+
+// ---- Kisten
+
+/// eine Kiste aus Brettern mit Leisten, Beschlägen und Griffen aus Seil, x × h × z, der Boden auf y
+fn holzkiste(x, h, z, nr, o = {}) {
+  let r = []
+  let hx = x / 2
+  let hz = z / 2
+  let n = o.get("bretter", 3)
+  let s = 0.012                                                            // so weit stehen die Leisten vor
+  let ix = hx - s
+  let iz = hz - s
+  // der Kern (dunkel in den Fugen), darauf ringsum die Bretter
+  r.push(teil(kiste(-ix + 0.006, 0.010, -iz + 0.006, ix - 0.006, h - 0.012, iz - 0.006), "ladung_dunkel", "kern"))
+  let b = []
+  let hoch = (h - 0.036) / n
+  for k in 0..n {
+    let y0 = 0.012 + hoch * k + 0.003
+    let y1 = 0.012 + hoch * (k + 1) - 0.003
+    b.push(kiste(-ix, y0, iz - 0.016, ix, y1, iz).bevel(0.003, 1))
+    b.push(kiste(-ix, y0, -iz, ix, y1, -iz + 0.016).bevel(0.003, 1))
+    b.push(kiste(ix - 0.016, y0, -iz + 0.0165, ix, y1, iz - 0.0165).bevel(0.003, 1))
+    b.push(kiste(-ix, y0, -iz + 0.0165, -ix + 0.016, y1, iz - 0.0165).bevel(0.003, 1))
+  }
+  r.push(teil(geom.merge(b), "ladung_holz_oliv", "bretter"))
+  // der Deckel aus Brettern entlang x, der Boden
+  let d = []
+  let nd = math.max(2, int(z / 0.20))
+  for k in 0..nd { d.push(kiste(-hx + 0.004, h - 0.022, -hz + 0.004 + (z - 0.008) * k / nd + 0.002, hx - 0.004, h - 0.002, -hz + 0.004 + (z - 0.008) * (k + 1) / nd - 0.002).bevel(0.003, 1)) }
+  d.push(kiste(-ix, 0.0, -iz, ix, 0.0145, iz))
+  r.push(teil(geom.merge(d), "ladung_holz_oliv_2", "deckel"))
+  // die Leisten: an den Seiten zwei stehende, an den Stirnen ein Rahmen
+  let l = []
+  let bl = math.min(0.075, x * 0.11)
+  let lx = hx - bl - math.min(0.10, x * 0.10)
+  for q in [-1, 1] { for f in [-1, 1] {
+    let a = q > 0 ? lx : -lx - bl
+    l.push(f > 0 ? kiste(a, 0.004, iz - 0.001, a + bl, h - 0.024, hz) : kiste(a, 0.004, -hz, a + bl, h - 0.024, -iz + 0.001))
+  } }
+  for q in [-1, 1] {
+    let x0 = q > 0 ? ix - 0.001 : -hx
+    let x1 = q > 0 ? hx : -ix + 0.001
+    l.push(kiste(x0, 0.004, -iz, x1, h - 0.024, -iz + bl))
+    l.push(kiste(x0, 0.004, iz - bl, x1, h - 0.024, iz))
+    l.push(kiste(x0, h - 0.024 - bl, -iz + bl, x1, h - 0.024, iz - bl))
+    l.push(kiste(x0, 0.004, -iz + bl, x1, 0.004 + bl * 0.8, iz - bl))
+  }
+  r.push(teil(geom.merge([m.bevel(0.0025, 1) for m in l]), "ladung_holz_oliv_2", "leisten"))
+  // die Griffe: Seile durch die obere Leiste der Stirnen, unter ihr hängend
+  let g = []
+  let gy = h - 0.024 - bl * 0.5
+  let gb = math.min(0.09, z * 0.16)
+  for q in [-1, 1] { g.push(wz.rohr_durch(0.008, W.rund([[q * (hx - 0.004), gy, -gb], [q * (hx + 0.006), gy - 0.012, -gb * 0.9], [q * (hx + 0.004), gy - math.min(0.075, h * 0.2), 0], [q * (hx + 0.006), gy - 0.012, gb * 0.9], [q * (hx - 0.004), gy, gb]], 0.03, 3), 7)) }
+  r.push(teil(geom.merge(g), "ladung_seil", "griffe"))
+  // Winkel an den Ecken, zwei Scharniere hinten, zwei Verschlüsse vorn
+  let w = []
+  for q in [-1, 1] { for f in [-1, 1] {
+    let e = geom.merge(kiste(hx - 0.050, h - 0.060, hz - 0.0005, hx + 0.0025, h + 0.0005, hz + 0.0022), kiste(hx - 0.0005, h - 0.060, hz - 0.050, hx + 0.0022, h + 0.0005, hz + 0.0020), kiste(hx - 0.050, h - 0.0025, hz - 0.050, hx + 0.0020, h, hz + 0.0018))
+    let m = q > 0 ? e : e.mirror("x")
+    w.push(f > 0 ? m : m.mirror("z"))
+  } }
+  for q in [-1, 1] {
+    let a = q * (lx + bl / 2)
+    w.push(geom.merge(kiste(a - 0.022, h - 0.105, hz - 0.001, a + 0.022, h - 0.020, hz + 0.004).bevel(0.0015, 1), kiste(a - 0.014, h - 0.085, hz + 0.003, a + 0.014, h - 0.040, hz + 0.011).bevel(0.002, 1)))
+    w.push(kiste(a - 0.018, h - 0.110, -hz - 0.004, a + 0.018, h - 0.012, -hz + 0.001).bevel(0.0015, 1))
+  }
+  r.push(teil(geom.merge(w), "ladung_beschlag", "beschlaege"))
+  let gr = math.min(0.075, h * 0.17)
+  let t = [schrift(nr, 0, h * 0.52, iz, gr), schrift(nr, 0, h * 0.52, iz, gr).rotate_y(180)]
+  r.push(teil(geom.merge(t), "ladung_schrift", "schrift"))
+  return r
+}
+
+/// ein Behälter aus Blech mit Sicken, Kantenschutz, Verschlüssen und Klappgriffen
+fn blechkiste(x, h, z, nr, mat = "ladung_blech") {
+  let r = []
+  let hx = x / 2 - 0.004
+  let hz = z / 2 - 0.004
+  let naht = h * 0.76
+  r.push(teil(geom.merge(kiste(-hx + 0.004, 0.012, -hz + 0.004, hx - 0.004, naht - 0.004, hz - 0.004).bevel(0.012, 2), kiste(-hx + 0.004, naht + 0.004, -hz + 0.004, hx - 0.004, h - 0.004, hz - 0.004).bevel(0.012, 2)), mat, "wanne"))
+  r.push(teil(kiste(-hx + 0.010, naht - 0.020, -hz + 0.010, hx - 0.010, naht + 0.020, hz - 0.010), "ladung_dunkel", "dichtung"))
+  // die Sicken: liegende Rippen an Wand und Deckel
+  let s = []
+  let nx = math.max(2, int(x / 0.17))
+  for k in 0..nx {
+    let a = -hx + 2 * hx * (k + 0.5) / nx
+    let b = math.min(0.030, hx / nx * 0.55)
+    if nx < 4 || k > 0 && k < nx - 1 { for f in [-1, 1] { s.push(kiste(a - b, h * 0.10, hz - 0.006, a + b, naht - h * 0.10, hz + 0.0015).bevel(0.003, 1).scale(1, 1, f)) } }
+    s.push(kiste(a - b, h - 0.007, -hz * 0.80, a + b, h, hz * 0.80).bevel(0.003, 1))
+  }
+  r.push(teil(geom.merge([m.check().outward ? m : m.flip() for m in s]), mat, "sicken"))
+  // die Kanten: Winkel rings um Boden, Naht und Deckel, Kappen an den Ecken
+  let k = []
+  for [y0, y1] in [[0.0, 0.022], [naht - 0.022, naht - 0.004], [naht + 0.004, naht + 0.022]] {
+    for f in [-1, 1] {
+      k.push(f > 0 ? kiste(-hx - 0.001, y0, hz - 0.006, hx + 0.001, y1, hz + 0.0025) : kiste(-hx - 0.001, y0, -hz - 0.0025, hx + 0.001, y1, -hz + 0.006))
+      k.push(f > 0 ? kiste(hx - 0.006, y0, -hz + 0.006, hx + 0.0025, y1, hz - 0.006) : kiste(-hx - 0.0025, y0, -hz + 0.006, -hx + 0.006, y1, hz - 0.006))
+    }
+  }
+  for a in [-1, 1] { for f in [-1, 1] { for y in [0.0, h - 0.034] { k.push(kiste(a * (hx - 0.012) - 0.016, y, f * (hz - 0.012) - 0.016, a * (hx - 0.012) + 0.016, y + 0.034, f * (hz - 0.012) + 0.016).bevel(0.006, 1)) } } }
+  r.push(teil(geom.merge(k), "ladung_beschlag", "kanten"))
+  // vorn zwei Verschlüsse, hinten zwei Scharniere, an den Stirnen Klappgriffe in ihren Mulden
+  let v = []
+  for q in [-1, 1] {
+    let a = q * hx * 0.56
+    v.push(kiste(a - 0.024, naht - 0.050, hz + 0.001, a + 0.024, naht + 0.034, hz + 0.0065).bevel(0.002, 1))
+    v.push(kiste(a - 0.013, naht - 0.040, hz + 0.005, a + 0.013, naht + 0.010, hz + 0.013).bevel(0.003, 1))
+    v.push(um_x([[0, -0.030], [0.007, -0.030], [0.007, 0.030], [0, 0.030]], 8, 40).move(a, naht, -hz - 0.006))
+    v.push(kiste(a - 0.028, naht - 0.034, -hz - 0.005, a + 0.028, naht + 0.034, -hz + 0.001).bevel(0.002, 1))
+    let gy = math.min(naht - 0.055, h * 0.55)
+    v.push(kiste(q * (hx + 0.002) - 0.004, gy - 0.030, -0.075, q * (hx + 0.002) + 0.004, gy + 0.030, 0.075).bevel(0.003, 1))
+    v.push(wz.rohr_durch(0.0055, W.rund([[q * (hx + 0.004), gy + 0.014, -0.058], [q * (hx + 0.013), gy + 0.008, -0.058], [q * (hx + 0.013), gy - 0.020, -0.050], [q * (hx + 0.013), gy - 0.020, 0.050], [q * (hx + 0.013), gy + 0.008, 0.058], [q * (hx + 0.004), gy + 0.014, 0.058]], 0.012, 3), 7))
+  }
+  r.push(teil(geom.merge(v), "ladung_beschlag", "verschluesse"))
+  let gr = math.min(0.055, h * 0.16)
+  r.push(teil(kiste(-gr * 1.9, h * 0.44 - gr * 0.75, hz - 0.006, gr * 1.9, h * 0.44 + gr * 0.75, hz + 0.0022).bevel(0.001, 1), mat, "schild"))
+  r.push(teil(schrift(nr, 0, h * 0.44, hz + 0.0022, gr), "ladung_schrift", "schrift"))
+  return r
+}
+
+/// drei Kufen aus Kantholz entlang z: die mittlere, die äußeren innen bei a, außen bei b
+fn kufen(mitte, a, b, h, z) {
+  let l = [kiste(-mitte, 0, -z, mitte, h, z)]
+  for q in [-1, 1] { l.push(kiste(q > 0 ? a : -b, 0, -z, q > 0 ? b : -a, h, z)) }
+  return teil(geom.merge([m.bevel(0.005, 1) for m in l]), "ladung_kantholz", "kufen")
+}
+
+fn kiste_gross() { return [kufen(0.045, 0.505, 0.592, 0.121, 0.392)] + hin(holzkiste(1.194, 0.680, 0.794, "K 1147", {bretter: 4}), 0, 0.120, 0) }
+fn kiste_mittel() { return [kufen(0.040, 0.440, 0.494, 0.121, 0.342)] + hin(blechkiste(0.994, 0.460, 0.694, "B 208"), 0, 0.120, 0) }
+fn kiste_klein() { return blechkiste(0.580, 0.340, 0.396, "B 36", "ladung_blech_2") }
+
+// ---- die Holzpalette, 1,2 × 1,0 m, 0,144 hoch: die Zinken entlang z zwischen den Klötzen
+
+fn palette() {
+  let l = []
+  for x in [-0.5275, 0.0, 0.5275] {
+    l.push(kiste(x - 0.050, 0.0, -0.500, x + 0.050, 0.0225, 0.500))
+    for z in [-0.4275, 0.0, 0.4275] { l.push(kiste(x - 0.0720, 0.0220, z - 0.0720, x + 0.0720, 0.1005, z + 0.0720)) }
+    l.push(kiste(x - 0.0720, 0.1000, -0.500, x + 0.0720, 0.1225, 0.500))
+  }
+  let d = []
+  for k in 0..7 { let z = -0.500 + 0.143 * k + (k % 2) * 0.002; d.push(kiste(-0.600, 0.1220, z, 0.600, 0.1440, z + 0.125 - (k % 3) * 0.004)) }
+  return [teil(geom.merge([m.bevel(0.003, 1) for m in l]), "ladung_kantholz", "palette kloetze"), teil(geom.merge([m.bevel(0.003, 1) for m in d]), "ladung_palettenholz", "palette deck")]
+}
+
+fn palette_kisten() {
+  let r = palette()
+  let h = 0.3500
+  for k in 0..3 { for i in 0..2 { for j in 0..2 {
+    r = r + hin(holzkiste(0.578, h - 0.001, 0.478, "K ${31 + 7 * k + 2 * i + j}"), -0.297 + 0.594 * i, 0.1435 + h * k, -0.247 + 0.494 * j, j == 0 ? 180 : 0, "k${k}${i}${j} ")
+  } } }
+  // zwei Stahlbänder über alles, durch die Palette
+  let b = []
+  let oben = 0.1435 + 3 * h + 0.0030
+  for x in [-0.150, 0.150] {
+    b.push(kiste(x - 0.010, oben - 0.0010, -0.4935, x + 0.010, oben + 0.0010, 0.4935))
+    for f in [-1, 1] { b.push(kiste(x - 0.010, 0.110, f * 0.4925 - 0.0010, x + 0.010, oben + 0.0010, f * 0.4925 + 0.0010)) }
+    b.push(kiste(x - 0.016, oben + 0.0005, -0.060, x + 0.016, oben + 0.0045, -0.010))
+  }
+  r.push(teil(geom.merge(b), "ladung_beschlag", "baender"))
+  return r
+}
+
+fn palette_kanister() {
+  let r = palette()
+  let k = W.kanister()
+  let l = []
+  for i in 0..3 { for j in 0..6 { l.push(k.rotate_y(180 * ((i + j) % 2)).move(-0.372 + 0.372 * i, 0.1435, -0.4125 + 0.1650 * j)) } }
+  r.push(teil(geom.merge(l), "ladung_kanister", "kanister"))
+  // ein Rahmen aus Latten, der sie zusammenhält, zwei Gurte darüber
+  let h = []
+  for y in [0.220, 0.420] {
+    for f in [-1, 1] { h.push(kiste(-0.590, y, f * 0.5000 - 0.0000 - (f > 0 ? 0.0 : 0.0180), 0.590, y + 0.070, f * 0.5000 + (f > 0 ? 0.0180 : 0.0)).move(0, 0, -f * 0.0185)) }
+    for q in [-1, 1] { h.push(kiste(q > 0 ? 0.5650 : -0.5850, y, -0.4800, q > 0 ? 0.5850 : -0.5650, y + 0.070, 0.4800)) }
+  }
+  for q in [-1, 1] { for f in [-1, 1] { h.push(kiste(q > 0 ? 0.5460 : -0.5640, 0.1440, f > 0 ? 0.4300 : -0.4780, q > 0 ? 0.5640 : -0.5460, 0.5200, f > 0 ? 0.4780 : -0.4300)) } }
+  r.push(teil(geom.merge([m.bevel(0.002, 1) for m in h]), "ladung_palettenholz", "latten"))
+  let g = []
+  for x in [-0.186, 0.186] {
+    g.push(gurt([x, 0.6000, -0.4990], [x, 0.6000, 0.4990], [0, 1, 0]))
+    for f in [-1, 1] { g.push(gurt([x, 0.1300, f * 0.5010], [x, 0.6010, f * 0.5010], [0, 0, 1])) }
+  }
+  r.push(teil(geom.merge(g), "ladung_gurt", "gurte"))
+  return r
+}
+
+// ---- Fässer
+
+/// ein Fass zu 200 l: zwei Rollreifen, die Böden vertieft, zwei Spunde
+fn fass(mat = "ladung_fass", nr = "") {
+  let p = [[0, 0.014], [0.272, 0.014], [0.276, 0.0], [0.288, 0.0], [0.2905, 0.006], [0.2860, 0.016], [0.2860, 0.284], [0.2910, 0.292], [0.2918, 0.302], [0.2910, 0.312], [0.2860, 0.320], [0.2860, 0.560], [0.2910, 0.568], [0.2918, 0.578], [0.2910, 0.588], [0.2860, 0.596], [0.2860, 0.864], [0.2905, 0.874], [0.288, 0.880], [0.276, 0.880], [0.272, 0.862], [0, 0.862]]
+  let r = [teil(geom.lathe(p, 36, 30), mat, "fass")]
+  r.push(teil(geom.merge(geom.cylinder(0.036, 0.014, 14).move(0.185, 0.860, 0), geom.cylinder(0.020, 0.012, 12).move(-0.200, 0.860, 0)), "ladung_beschlag", "spund"))
+  // (jeder Buchstabe für sich auf dem Rund)
+  let s = []
+  for k in 0..len(nr) { if nr[k] != " " { s.push(schrift(nr[k], 0, 0.440, 0.2850, 0.085).rotate_y((k - (len(nr) - 1) / 2.0) * 12.5)) } }
+  if len(s) > 0 { r.push(teil(geom.merge(s), "ladung_schrift", "schrift")) }
+  return r
+}
+
+// ---- die Luftpalette, 2,74 × 2,24 m, aus Aluminium auf drei Kanthölzern
+
+fn luftpalette() {
+  let r = [kufen(0.050, 1.220, 1.365, 0.140, 1.090)]
+  r.push(teil(kiste(-1.300, 0.1395, -1.050, 1.300, 0.1950, 1.050), "ladung_alu", "luftpalette blech"))
+  // die Schiene ringsum mit ihrer Nut und den Rasten
+  let k = []
+  for f in [-1, 1] {
+    for [a, b, y0, y1] in [[1.050, 1.112, 0.1400, 0.1970], [1.110, 1.120, 0.1400, 0.1560]] { k.push(f > 0 ? kiste(-1.370, y0, a, 1.370, y1, b) : kiste(-1.370, y0, -b, 1.370, y1, -a)) }
+    for [a, b, y0, y1] in [[1.300, 1.362, 0.1400, 0.1970], [1.360, 1.370, 0.1400, 0.1560]] { k.push(f > 0 ? kiste(a, y0, -1.050, b, y1, 1.050) : kiste(-b, y0, -1.050, -a, y1, 1.050)) }
+  }
+  r.push(teil(geom.merge(k), "ladung_alu_kante", "luftpalette schiene"))
+  let n = []
+  for f in [-1, 1] {
+    for i in 0..10 { let x = -1.215 + 0.270 * i; n.push(f > 0 ? kiste(x - 0.028, 0.1570, 1.1095, x + 0.028, 0.1870, 1.1135) : kiste(x - 0.028, 0.1570, -1.1135, x + 0.028, 0.1870, -1.1095)) }
+    for i in 0..8 { let z = -0.945 + 0.270 * i; n.push(f > 0 ? kiste(1.3595, 0.1570, z - 0.028, 1.3635, 0.1870, z + 0.028) : kiste(-1.3635, 0.1570, z - 0.028, -1.3595, 0.1870, z + 0.028)) }
+  }
+  r.push(teil(geom.merge(n), "ladung_dunkel", "luftpalette rasten"))
+  return r
+}
+/// die Ringe auf der Schiene, an denen das Netz hängt: bei x (vorn und hinten), bei z (links und rechts)
+fn ringe(xs, zs) {
+  let l = []
+  let o = geom.merge(geom.torus(0.026, 0.006, 16, 7).rotate_x(90).move(0, 0.024, 0), kiste(-0.020, -0.004, -0.010, 0.020, 0.008, 0.010))
+  for x in xs { for f in [-1, 1] { l.push(o.move(x, 0.197, f * 1.084)) } }
+  for z in zs { for f in [-1, 1] { l.push(o.rotate_y(90).move(f * 1.334, 0.197, z)) } }
+  return teil(geom.merge(l), "ladung_beschlag", "ringe")
+}
+
+/// das Netz über einem Quader x0..x1, ±z, vom Deck bis y: Gurte darüber bei xs und zs, liegende bei ys, unten schräg zu den Ringen
+fn netz(x0, x1, z, y, xs, zs, ys, links = true, rechts = true) {
+  let l = []
+  let d = 0.004
+  let fuss = 0.300
+  for x in xs {
+    l.push(gurt([x, y + d, -z - d], [x, y + d, z + d], [0, 1, 0]))
+    for f in [-1, 1] { l.push(gurt([x, fuss, f * (z + d)], [x, y + d, f * (z + d)], [0, 0, 1])); l.push(gurt([x, 0.216, f * 1.076], [x, fuss + 0.006, f * (z + d)], [0, 0.4, 1])) }
+  }
+  for k in zs {
+    l.push(gurt([x0 - d, y + d, k], [x1 + d, y + d, k], [0, 1, 0]))
+    for [an, x, f] in [[links, x1, 1], [rechts, x0, -1]] {
+      if an { l.push(gurt([x + f * d, fuss, k], [x + f * d, y + d, k], [1, 0, 0])); l.push(gurt([f * 1.326, 0.216, k], [x + f * d, fuss + 0.006, k], [1, 0.4, 0])) } else { l.push(gurt([x + f * d, 1.560, k], [x + f * d, y + d, k], [1, 0, 0])) }
+    }
+  }
+  for h in ys {
+    for f in [-1, 1] { l.push(gurt([x0 - d, h, f * (z + 2 * d)], [x1 + d, h, f * (z + 2 * d)], [0, 0, 1])) }
+    for [an, x, f] in [[links, x1, 1], [rechts, x0, -1]] { if an || h > 1.600 { l.push(gurt([x + f * 2 * d, h, -z - d], [x + f * 2 * d, h, z + d], [1, 0, 0])) } }
+  }
+  return geom.merge(l)
+}
+
+fn luftpalette_kisten() {
+  let r = luftpalette()
+  let y0 = 0.1970
+  // unten vier große Kisten, darauf links drei Lagen Blechkisten, rechts eine niedrige Lage unter einer Plane
+  for i in 0..2 { for j in 0..2 { r = r + hin(holzkiste(1.234, 0.780, 0.984, "K ${2040 + 13 * i + 4 * j}", {bretter: 4}), -0.620 + 1.240 * i, y0, -0.495 + 0.990 * j, j == 0 ? 180 : 0, "u${i}${j} ") } }
+  let y1 = y0 + 0.7815
+  for k in 0..3 { for j in 0..3 {
+    let hoch = 0.360
+    if k == 1 { if j < 2 { r = r + hin(blechkiste(1.500, hoch - 0.002, 0.980, "B ${71 + j}", "ladung_blech_2"), 0.480, y1 + hoch * k, -0.494 + 0.988 * j, j == 0 ? 180 : 0, "m${k}${j} ") } }
+    else { r = r + hin(blechkiste(1.500, hoch - 0.002, 0.654, "B ${50 + 3 * k + j}"), 0.480, y1 + hoch * k, -0.660 + 0.660 * j, j == 0 ? 180 : 0, "m${k}${j} ") }
+  } }
+  let p = kiste(-1.232, y1 - 0.004, -0.984, -0.284, y1 + 0.500, 0.984).bevel(0.060, 3)
+  r.push(teil(p, "ladung_plane", "plane"))
+  // die Schnur um die Plane
+  r.push(teil(geom.merge([gurt([-1.236, y1 + 0.060, f * 0.9850], [-0.284, y1 + 0.060, f * 0.9850], [0, 0, 1], 0.018, 0.008) for f in [-1, 1]] + [gurt([-1.2330, y1 + 0.060, -0.984], [-1.2330, y1 + 0.060, 0.984], [1, 0, 0], 0.018, 0.008)]), "ladung_seil", "schnur"))
+  // das Netz: über den hohen Teil, über den niedrigen, unten herum gemeinsam
+  let zs = [-0.810, -0.270, 0.270, 0.810]
+  let hoch = netz(-0.270, 1.238, 0.989, y1 + 1.080, [0.135, 0.675, 1.080], zs, [1.660, 1.930], true, false)
+  let tief = netz(-1.238, -0.290, 0.989, y1 + 0.500, [-1.080, -0.675], zs, [], false, true)
+  let l = [hoch, tief]
+  for h in [0.480, 0.860, 1.240] {
+    for f in [-1, 1] { l.push(gurt([-1.242, h, f * 0.9970], [1.242, h, f * 0.9970], [0, 0, 1])); l.push(gurt([f * 1.2460, h, -0.993], [f * 1.2460, h, 0.993], [1, 0, 0])) }
+  }
+  r.push(teil(geom.merge(l), "ladung_gurt", "netz"))
+  r.push(ringe([-1.080, -0.675, 0.135, 0.675, 1.080], zs))
+  return r
+}
+
+fn luftpalette_fass() {
+  let r = luftpalette()
+  let l = []
+  for i in 0..4 { for j in 0..3 {
+    let hell = (i * 3 + j) % 5 == 2
+    r = r + hin(fass(hell ? "ladung_fass_2" : "ladung_fass", j == 1 ? "" : "F ${12 + 4 * i + j}"), -0.888 + 0.592 * i, 0.1965, -0.592 + 0.592 * j, j == 0 ? 180 : 0, "f${i}${j} ")
+  } }
+  // Bretter darüber, die Gurte darauf, zwei Gurte ringsum
+  let b = []
+  for z in [-0.592, 0.0, 0.592] { b.push(kiste(-1.170, 1.0765, z - 0.060, 1.170, 1.1000, z + 0.060).bevel(0.003, 1)) }
+  r.push(teil(geom.merge(b), "ladung_kantholz", "bretter oben"))
+  let xs = [-1.060, -0.466, 0.466, 1.060]
+  for x in xs {
+    l.push(gurt([x, 1.1030, -0.890], [x, 1.1030, 0.890], [0, 1, 0]))
+    for f in [-1, 1] { l.push(gurt([x, 1.1040, f * 0.8890], [x, 0.216, f * 1.076], [0, 0.3, 1])) }
+  }
+  for h in [0.4985, 0.7745] {
+    for f in [-1, 1] {
+      l.push(gurt([-0.888, h, f * 0.8870], [0.888, h, f * 0.8870], [0, 0, 1]))
+      l.push(gurt([f * 1.1830, h, -0.592], [f * 1.1830, h, 0.592], [1, 0, 0]))
+      // um die vier Ecken, auf dem Rund der Fässer
+      for q in [-1, 1] { for k in 0..6 {
+        let a = [math.sin_deg(15.0 * k) * 0.2950, math.cos_deg(15.0 * k) * 0.2950]
+        let c = [math.sin_deg(15.0 * (k + 1)) * 0.2950, math.cos_deg(15.0 * (k + 1)) * 0.2950]
+        l.push(gurt([q * (0.888 + a[0]), h, f * (0.592 + a[1])], [q * (0.888 + c[0]), h, f * (0.592 + c[1])], [q * (a[0] + c[0]), 0, f * (a[1] + c[1])]))
+      } }
+    }
+  }
+  r.push(teil(geom.merge(l), "ladung_gurt", "netz"))
+  r.push(ringe(xs, []))
+  return r
+}
+
+// ---- das Stromaggregat, 3,0 × 1,9 × 1,7 m, auf einem Rahmen mit Taschen
+
+fn aggregat() {
+  let r = []
+  // der Rahmen: zwei Taschen quer hindurch
+  let u = [[-1.480, 0.0], [1.480, 0.0], [1.500, 0.020], [1.500, 0.230], [1.480, 0.250], [-1.480, 0.250], [-1.500, 0.230], [-1.500, 0.020]]
+  let rahmen = [stirn([u, [[0.180, 0.015], [0.900, 0.015], [0.900, 0.160], [0.180, 0.160]], [[-0.900, 0.015], [-0.180, 0.015], [-0.180, 0.160], [-0.900, 0.160]]], 0.740, 0.090, 0.006)]
+  rahmen.push(rahmen[0].rotate_y(180))
+  for x in [-1.450, -0.940, -0.140, 0.140, 0.940, 1.450] { rahmen.push(kiste(x - 0.036, 0.004, -0.745, x + 0.036, 0.245, 0.745)) }
+  for q in [-1, 1] { rahmen.push(kiste(q * 0.540 - 0.365, 0.1600, -0.745, q * 0.540 + 0.365, 0.1680, 0.745)); rahmen.push(kiste(q * 0.540 - 0.365, 0.0040, -0.745, q * 0.540 + 0.365, 0.0140, 0.745)) }
+  r.push(teil(geom.merge(rahmen), "ladung_blech_2", "rahmen"))
+  // das Gehäuse, sein Dach mit Rand
+  r.push(teil(kiste(-1.440, 0.246, -0.770, 1.440, 1.720, 0.770).bevel(0.030, 2), "ladung_blech", "gehaeuse"))
+  r.push(teil(kiste(-1.460, 1.700, -0.790, 1.460, 1.760, 0.790).bevel(0.016, 2), "ladung_blech_2", "dach"))
+  let t = []
+  let g = []
+  let lam = []
+  let tief = []
+  for f in [1, -1] {
+    let m = []
+    // drei Türen, in der ersten und letzten Gitter mit Lamellen
+    for [x0, x1, gitter] in [[-1.360, -0.500, true], [-0.470, 0.470, false], [0.500, 1.360, true]] {
+      m.push(stirn(gitter ? [runde(x0, 0.340, x1, 1.620, 0.030), runde(x0 + 0.110, 0.860, x1 - 0.110, 1.500, 0.015)] : [runde(x0, 0.340, x1, 1.620, 0.030)], 0.768, 0.018, 0.005))
+      if gitter {
+        tief.push(kiste(x0 + 0.105, 0.855, 0.7700, x1 - 0.105, 1.505, 0.7730).rotate_y(f > 0 ? 0 : 180))
+        for k in 0..12 { lam.push(kiste(x0 + 0.108, -0.004, -0.016, x1 - 0.108, 0.004, 0.016).rotate_x(38).move(0, 0.888 + 0.0535 * k, 0.779).rotate_y(f > 0 ? 0 : 180)) }
+      }
+      let gx = x0 < 0 && x1 < 0 ? x1 - 0.055 : x0 + 0.055
+      g.push(geom.merge(kiste(gx - 0.022, 0.660, 0.784, gx + 0.022, 0.780, 0.794).bevel(0.003, 1), kiste(gx - 0.010, 0.672, 0.792, gx + 0.010, 0.768, 0.808).bevel(0.004, 1)).rotate_y(f > 0 ? 0 : 180))
+      let sx = x0 < 0 && x1 < 0 ? x0 + 0.004 : x1 - 0.004
+      for y in [0.470, 1.460] { g.push(geom.cylinder(0.011, 0.090, 8).move(sx, y, 0.788).rotate_y(f > 0 ? 0 : 180)) }
+    }
+    t.push(f > 0 ? geom.merge(m) : geom.merge(m).rotate_y(180))
+  }
+  r.push(teil(geom.merge(t), "ladung_blech_2", "tueren"))
+  r.push(teil(geom.merge(tief), "ladung_dunkel", "gitter grund"))
+  r.push(teil(geom.merge(lam), "ladung_blech", "lamellen"))
+  // Ösen an den Ecken des Dachs, der Auspuff mit Klappe, der Tankdeckel
+  for q in [-1, 1] { for f in [-1, 1] { g.push(geom.merge(kiste(-0.050, 0, -0.030, 0.050, 0.010, 0.030), geom.torus(0.030, 0.009, 16, 7).rotate_x(90).move(0, 0.036, 0)).move(q * 1.340, 1.7580, f * 0.660)) } }
+  g.push(geom.cylinder(0.060, 0.030, 16).move(0.900, 1.7580, 0.420))
+  r.push(teil(geom.merge(g), "ladung_beschlag", "beschlaege"))
+  r.push(teil(geom.merge(geom.lathe([[0.040, 0.0], [0.050, 0.0], [0.050, 0.110], [0.040, 0.110], [0.040, 0.0]], 18, 30).move(-0.980, 1.7560, 0.300), geom.cylinder(0.055, 0.007, 18).rotate_z(24).move(-0.984, 1.8780, 0.300)), "ladung_dunkel", "auspuff"))
+  // an der rechten Stirn das Schaltfeld hinter Glas, darunter die Steckdosen; links der Kühler
+  let feld = geom.merge(kiste(-0.340, 0.980, 1.4380, 0.340, 1.480, 1.4540).bevel(0.006, 1))
+  r.push(teil(feld.rotate_y(-90), "ladung_dunkel", "schaltfeld"))
+  let s = []
+  for k in 0..4 { s.push(um_z([[0, 1.4530], [0.046, 1.4530], [0.046, 1.4590], [0.040, 1.4610], [0, 1.4590]], 20, 30).move(-0.225 + 0.150 * k, 1.390, 0)) }
+  r.push(teil(geom.merge(s).rotate_y(-90), "ladung_schrift", "uhren"))
+  let kn = []
+  for k in 0..6 { kn.push(um_z([[0, 1.4530], [0.013, 1.4530], [0.013, 1.4650], [0, 1.4650]], 10, 30).move(-0.250 + 0.080 * k, 1.250, 0)) }
+  kn.push(kiste(0.060, 1.040, 1.4530, 0.250, 1.160, 1.4600))
+  r.push(teil(geom.merge(kn).rotate_y(-90), "ladung_beschlag", "schalter"))
+  r.push(teil(um_z([[0, 1.4530], [0.028, 1.4530], [0.028, 1.4660], [0.034, 1.4660], [0.034, 1.4760], [0, 1.4760]], 16, 30).move(-0.200, 1.090, 0).rotate_y(-90), "ladung_rot", "notaus"))
+  let d = []
+  for k in 0..4 { d.push(geom.merge(kiste(-0.310 + 0.160 * k, 0.560, 1.4380, -0.190 + 0.160 * k, 0.720, 1.4560).bevel(0.006, 1), um_z([[0, 1.4550], [0.045, 1.4550], [0.045, 1.4840], [0.038, 1.4900], [0, 1.4900]], 16, 30).move(-0.250 + 0.160 * k, 0.640, 0))) }
+  r.push(teil(geom.merge(d).rotate_y(-90), "ladung_beschlag", "steckdosen"))
+  let kue = [kiste(-0.560, 0.480, 1.4380, 0.560, 1.560, 1.4500)]
+  r.push(teil(geom.merge(kue).rotate_y(90), "ladung_dunkel", "kuehler grund"))
+  let ku = [stirn([runde(-0.600, 0.440, 0.600, 1.600, 0.030), runde(-0.550, 0.490, 0.550, 1.550, 0.015)], 1.4380, 0.020, 0.004)]
+  for k in 0..20 { ku.push(kiste(-0.552, 0.505 + 0.0525 * k, 1.4480, 0.552, 0.517 + 0.0525 * k, 1.4570)) }
+  for k in 0..4 { ku.push(kiste(-0.340 + 0.220 * k, 0.488, 1.4480, -0.328 + 0.220 * k, 1.552, 1.4590)) }
+  r.push(teil(geom.merge(ku).rotate_y(90), "ladung_blech_2", "kuehler"))
+  // Hinweise: die Taschen gelb umrandet, das Gewicht
+  let gelb = []
+  for f in [0, 180] { for q in [-1, 1] { gelb.push(stirn([[[q * 0.540 - 0.410, 0.004], [q * 0.540 + 0.410, 0.004], [q * 0.540 + 0.410, 0.196], [q * 0.540 - 0.410, 0.196]], [[q * 0.540 - 0.360, 0.015], [q * 0.540 + 0.360, 0.015], [q * 0.540 + 0.360, 0.160], [q * 0.540 - 0.360, 0.160]]], 0.8290, 0.002, 0.0).rotate_y(f)) } }
+  r.push(teil(geom.merge(gelb), "ladung_gelb", "taschen"))
+  let sch = []
+  for f in [0, 180] { sch.push(geom.merge(schrift("7400 KG", 0, 1.180, 0.7862, 0.110), schrift("S 17", 0, 0.930, 0.7862, 0.160)).rotate_y(f)) }
+  r.push(teil(geom.merge(sch), "ladung_schrift", "schrift"))
+  return r
+}
+
+let ARTEN = {luftpalette: luftpalette_kisten, luftpalette_fass: luftpalette_fass, palette: palette_kisten, palette_kanister: palette_kanister, kiste_gross: kiste_gross, kiste_mittel: kiste_mittel, kiste_klein: kiste_klein, fass: fn() { return fass("ladung_fass", "F 27") }, aggregat: aggregat}

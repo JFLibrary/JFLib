@@ -34,7 +34,7 @@ use crate::t_panzer::{lage, lauf, neigung, p, GRAD};
 use crate::Ctx;
 
 /// where the plain is, half its side
-const XJ: f64 = 60_000.0;
+pub const XJ: f64 = 60_000.0;
 const WEIT: f64 = 24_000.0;
 
 pub fn run(c: &mut Ctx) {
@@ -43,7 +43,8 @@ pub fn run(c: &mut Ctx) {
         for art in Art::ALLE {
             Bauart::lesen(art).map_err(|e| format!("{}: {e}", art.name()))?;
         }
-        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_some()) {
+        // (the C-5 has a group of its own: t_c5.rs)
+        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_some() && *a != Art::C5) {
             let b = Bauart::lesen(art)?;
             zahlen(c, &b);
             rollen(c, art)?;
@@ -80,7 +81,7 @@ pub fn run(c: &mut Ctx) {
     }
 }
 
-fn zahlen(c: &mut Ctx, b: &Bauart) {
+pub fn zahlen(c: &mut Ctx, b: &Bauart) {
     let n = b.art.name();
     let Some(t) = b.luft.as_ref().and_then(|f| f.jet.as_ref()) else {
         c.check(false, || format!("{n}: JET fehlt in seinen Maßen"));

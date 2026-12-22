@@ -1,0 +1,32 @@
+// (Munster) Die Materialien des Geländestaplers: matter Lack in Dunkeloliv, die Teile des Masts schwarz, blanker Stahl an Zinken und Rollen; für die
+// Wracks verkohlt und verrostet.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["stapler_lack", {texture: "armor_paint", color: "#5a5f3e", tile: 2.2, wear: 0.42, seed: 520}],
+  ["stapler_lack_hell", {texture: "armor_paint", color: "#686d49", tile: 1.8, wear: 0.36, seed: 521}],        // Hauben, Klappen: ein wenig ausgebleicht
+  ["stapler_schwarz", {texture: "armor_paint", color: "#242522", tile: 1.4, wear: 0.38, seed: 522}],
+  ["stapler_gelb", {texture: "armor_paint", color: "#c79a2a", tile: 0.9, wear: 0.40, seed: 523}],             // die Warnfarbe an Ecken und Gabelträger
+  ["stapler_innen", {texture: "paint", color: "#5d6258", tile: 1.2, wear: 0.25, seed: 524}],
+  ["stapler_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.6, wear: 0.40, seed: 525}],
+  ["stapler_gummi", {color: "#1c1c1a", roughness: 0.92}],
+  ["stapler_sitz", {texture: "linen", color: "#33372c", tile: 0.4, wear: 0.40, count: 64, seed: 526}],
+  ["stapler_naht", {texture: "linen", color: "#4a4d3b", tile: 0.2, wear: 0.3, count: 40, seed: 527}],
+  ["stapler_boden", {texture: "rubber", color: "#34332e", tile: 0.5, wear: 0.70, seed: 528}],
+  ["stapler_blank", {texture: "zinc", color: "#a3a5a2", tile: 0.7, wear: 0.55, seed: 529}],                   // Kolbenstangen, die Flanken der Schienen
+  ["stapler_zinken", {texture: "cast_iron", color: "#77756f", tile: 0.6, wear: 0.60, seed: 530}],
+  ["stapler_kette", {texture: "cast_iron", color: "#4b4841", tile: 0.3, wear: 0.65, seed: 531}],
+  ["stapler_motor", {texture: "cast_iron", color: "#5f625f", tile: 0.4, wear: 0.45, seed: 532}],
+  ["stapler_auspuff", {texture: "cast_iron", color: "#54443b", tile: 0.5, wear: 0.80, seed: 533}],
+  ["stapler_scheibe", {color: "#a9bcba", roughness: 0.05, alpha: 0.20}],
+  ["stapler_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
+  ["stapler_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["stapler_orange", {color: "#c96a1e", roughness: 0.3}],
+  ["stapler_rot", {texture: "paint", color: "#a32a20", tile: 0.5, wear: 0.3, seed: 534}],
+  ["stapler_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  // ---- die Wracks
+  ["stapler_verkohlt", {texture: "burnt", color: "#4a4a38", color2: "#54402e", tile: 2.5, wear: 0.86, seed: 535}],
+  ["stapler_rost", {texture: "burnt", color: "#7d5a40", color2: "#6b4a34", tile: 2.1, wear: 1.0, seed: 536}],
+  ["stapler_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 537}],
+  ["stapler_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 538}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

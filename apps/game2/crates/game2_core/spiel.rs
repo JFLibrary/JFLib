@@ -792,9 +792,9 @@ impl Spiel {
         if let Some(j) = g.panzer.get_mut(g.mein).filter(|_| jet).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
             j.abstand = self.kamera.distance;
         }
-        let belegt = drin && g.mein().is_some() && g.rampe_belegt(&self.sim, g.mein);
+        let belegt = drin && g.mein().is_some() && (g.rampe_belegt(&self.sim, g.mein) || g.ladung_belegt(&self.sim, g.mein).is_some());
         if belegt {
-            if e.auf || e.vor > 0.0 { g.ansage = Some("Laderampe freihalten und Fahrzeuge vollständig einparken."); }
+            if e.auf || e.vor > 0.0 { g.ansage = Some(g.ladung_belegt(&self.sim, g.mein).unwrap_or("Laderampe freihalten und Fahrzeuge vollständig einparken.")); }
             b.auf = false;
             b.vor = -1.0;
             b.bremse = true;
@@ -809,7 +809,7 @@ impl Spiel {
         }
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && !belegt && p.am_pult().is_none()) {
             // (a gun on a trailer goes into its place or out of it)
-            if p.zug.is_some() { g.ansage = p.stellung_wechseln() } else { p.offen = !p.offen }
+            g.ansage = if p.bau.lastanhaenger() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
         }
         if let Some(k) = g.an_der_tuer(&self.sim, self.figur.position).filter(|_| !drin && e.auf && self.modus == Modus::ZuFuss) {
             g.panzer[k].offen = !g.panzer[k].offen;
@@ -817,6 +817,8 @@ impl Spiel {
         if !drin && e.auf && self.modus == Modus::ZuFuss {
             if let Some(k) = g.am_heck(&self.sim, self.figur.position) {
                 g.panzer[k].offen = true;
+            } else if let Some(k) = g.am_anhaenger(&self.sim, self.figur.position) {
+                g.ansage = g.bordwaende(&self.sim, k).or(g.ansage.take());
             }
         }
         if !drin && e.kuppeln && self.modus == Modus::ZuFuss {
@@ -995,7 +997,8 @@ impl Spiel {
             let mut im = Vec::new();
             self.sim.world().overlap(&self.ctl.capsule(false), &self.ctl.capsule_iso(&st), &Filter::mask(panzer::IM_WEG), &mut im);
             if im.is_empty() {
-                let d = l.pos - hit.point;
+                // (at a transport's door towards the door, not towards its middle far away)
+                let d = if tueren.is_some_and(|t| t.contains(&(x, z))) { l.transform_point(Vec3::new(0.0, 0.0, z)) } else { l.pos } - hit.point;
                 self.figur = st;
                 self.gier = atan2(-d.x, -d.z);
                 self.zu_fuss();

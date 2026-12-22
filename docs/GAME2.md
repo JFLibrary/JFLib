@@ -4556,10 +4556,8 @@ mit dem Pad); Bilder: `--munster-bilder DIR --nur abwurf_wolf`, `abwurf_boxer`, 
 `menu`, `daten`, die Fensterskripte `a400m`, `fracht`, `jet`, `militaer`, `munster` und `check --quick`; `--sums` der Stadt unverändert; unter Linux (WSL) `abwurf` und
 `jet`, mit derselben Summe des Abwurfs wie unter Windows (`d2afbe37b68f2609`).
 
-**Offen**: Abgeworfen werden bisher nur Fahrzeuge aus dem A400M; Paletten gibt es erst mit der losen Ladung der C-5, dort ist auch der Gabelstapler. Der Weg der Last
-und die Rampen der C-160 und der C-5 sind noch nicht geprüft. Für die C-160 stehen Ende und Dach
-ihrer Öffnung schon in der Prüfung (`oeffnung` in `t_abwurf.rs`), gelaufen ist sie damit noch nicht. Griffe und Löscher am Schott stehen bis 14 cm in den
-Laderaum der A400M hinein: Ein Fahrzeug, das ganz vorn anstößt, steckt im Bild darin. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
+**Offen**: Paletten, Kisten, der Versorgungsanhänger und die C-5 stehen im Abschnitt „Paletten, Kisten und Anhänger am Fallschirm“ unten.
+Griffe und Löscher am Schott stehen bis 14 cm in den Laderaum der A400M hinein: Ein Fahrzeug, das ganz vorn anstößt, steckt im Bild darin. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
 die Last selbst tut das. Wind gibt es nicht. Während eines Gefechts lenkt niemand außer dem Spieler ein Transportflugzeug, die KI wirft nichts ab.
 
 ## Transporter: die Transall C-160 (Stand 22.12.2026)
@@ -4702,6 +4700,124 @@ Pegasus dort gebraucht wird, müsste sie nur Gesehenes zeigen (nicht geändert).
 erscheinen erst näher heran. Die beiden Bildschirme am Tisch der Leitung sind breiter als ihr Bild. In der Luft kann man in der Kabine nicht umhergehen, nur
 die Plätze wechseln.
 
+## Munster: C-5 Super Galaxy, Geländestapler, Paletten und Versorgungsanhänger (Stand 22.12.2026)
+
+Der Wunsch des Nutzers: „US Air Force C5 Super Galaxy Frachtflugzeug. Nicht verkleinert, Originalmaße. Dass man wirklich mit mehreren Fahrzeugen
+reinfahren kann. + Ein Gabelstapler (einer von diesen extra starken Militärstaplern) + Paletten und Militärboxen, die man in das Flugzeug einladen
+und ausladen kann. Und ein Anhänger mit Supplies, den man an den Truck anhängen kann.“
+
+**Das schwere Vorfeld** (`flugplatz.rs`: `SCHWER`, `SCHWER_STAND`, `PARK`, `STAPLER_STAND`, `VERSORGUNG_STAND`): Beton nördlich des alten Vorfelds, x −1021
+bis −900, z 60 bis 330, mit eigenem Rollweg zur Bahn und Wendeflächen an beiden Bahnenden. Die C-5 steht bei (−960, 190) und schaut nach Norden. Hinter ihrer
+Rampe warten zwei Wölfe hintereinander, jeder auf der Seite, auf der er im Laderaum steht, links dahinter ein Lkw mit dem Versorgungsanhänger, rechts der Platz der Lasten mit dem Stapler davor.
+
+### Die C-5 (`content/fahrzeuge/c5*.jfs`)
+
+75,31 m lang, 67,9 m Spannweite, 19,84 m hoch, 28 Räder. Der Laderaum ist 37 m lang, 5,8 m breit und 4,1 m hoch, vorn und hinten offen, 127 t. Keine
+Hoheitszeichen und keine Schrift einer Luftwaffe, nur Nummern und Warnhinweise.
+
+- **T** am Boden: Bugtor und Hecktüren gehen auf, sie kniet 1,15 m tief, dann kommen beide Rampen (`FOLGT` und `KNIET` in `c5_masse.jfs`), zusammen gut 20
+  Sekunden; zu in umgekehrter Folge. Solange etwas auf einer Rampe steht, bleibt sie offen, und der Hinweis sagt es.
+- **Hinein am Heck, hinaus am Bug.** Der Laderaum ist eine Angabe je Art (`fracht.rs`: `Laderaum`, `Bug` für den zweiten Ausgang) statt einer Rechnung nur für die
+  A400M; die Transall steht als `C160` schon darin. Geprüft sind fünf Fahrzeuge mit zusammen 123,5 t, zwei davon nebeneinander. Was zu hoch, zu breit, zu lang oder zu
+  schwer ist, hält eine Sperre am Fuß der Rampe auf, der Hinweis nennt Maß und Grenze.
+- **V** sichert das Fahrzeug, in dem man sitzt, und wechselt ins Cockpit; bei offenem Laderaum übernimmt V das hinterste. Lkw und Anhänger werden zusammen gesichert.
+- **Der Blick** von außen geht beim Hinauffahren nicht in das Heck: `Laderaum::himmel` nennt dessen Unterseite nur für die Kamera, Fahrzeuge stoßen nicht daran.
+- **Wrack**: Birst sie, reißt das Leitwerk ab und liegt hinter ihr auf dem Boden (`WRACK_HECK` in `c5_masse.jfs`, `bauart.rs`; ohne die Angabe lag es 6 m darin).
+- **Fliegen**: vier Triebwerke, Schubumkehr; mit S rollt sie am Boden rückwärts. Leer hebt sie nach 513 m ab, mit 120 t nach 787 m, die Landung braucht 580 bis
+  610 m. Das ist viel kürzer als in Wirklichkeit, damit die Bahn des Platzes reicht.
+
+### Der Geländestapler (`stapler*.jfs`) und die Lasten (`ladung.rs`)
+
+16,8 t, Allradlenkung, geschlossene Kabine, zweistufiger Mast mit 3,5 m Hub, trägt 6 t. **W A S D** fährt. **B** wechselt an die Gabel: **1** heben, **2** neigen, **3**
+Zinkenabstand, **W S** bewegt das gewählte Gelenk, **A D** die Gabel zur Seite, **B** wieder fahren. Vor einer Last sagt der Hinweis, was sie ist und wiegt, wie weit, wie
+hoch und wie weit zur Seite noch fehlt, dann „B: anheben“.
+
+- Eine Last ist ein eigener Starrkörper mit Taschen (`Tasche`). Die Zinken greifen, wenn beide in den Taschen stecken und mindestens 62 % der Tiefe darunter
+  liegen, sonst schieben sie. Angehoben hängt die Last an einem Gelenk, was darauf steht, kommt mit. Mehr als 6 t hebt die Gabel nicht.
+- In der Fahrt steigt die Gabel vor einer Rampe von selbst und sinkt dahinter auf die gewählte Höhe zurück (`vor_der_gabel`, `Panzer::gehoben`).
+- Neun Sorten (`content/militaer/ladung.jfs --param art=NAME`, `SORTEN`): zwei Luftpaletten unter Netz (3 400 und 2 650 kg), zwei Holzpaletten, drei Kisten, Fass, Stromaggregat
+  (7 400 kg, zu schwer für den Stapler). 41 Stück stehen auf dem Platz, gezeichnet als Instanzen; hundert ruhende kosten 0,03 ms im Takt.
+- Im Flugzeug liegt eine Last frei, bis T den Laderaum schließt. Dann ist sie verzurrt und fliegt als Teil des Flugzeugs mit. Wird es zerstört, ist sie weg; **R**
+  stellt alles zurück. Dasselbe gilt für A400M und C-160.
+
+### Paletten, Kisten und Anhänger am Fallschirm
+
+Der Nachtrag des Nutzers: Paletten und Fahrzeuge sollen auch per Fallschirm abgeworfen werden können. Es ist dasselbe System wie für die Fahrzeuge („Lasten am
+Fallschirm“ oben, dieselben Tasten); aus A400M, C-160 und C-5.
+
+- **Eine Last ist, was auf dem Boden des Laderaums steht, mit allem, was darauf steht** (`Ladung::stapel`, `verzurrt`). Der Pilot liest „Palette mit Kisten +2“ und das Gewicht
+  zusammen. In der Luft ist die unterste der Körper am Schirm (`Halt::Schirm`), die anderen folgen ihr (`Halt::Auf`); unten sind alle wieder frei, und der Stapler hebt sie. In der
+  Luft nimmt er nichts.
+- **Zu tief abgeworfen** (härter als 8,5 m/s) werden sie zerdrückt: auf 62 % der Höhe, ohne Taschen für die Gabel, was oben stand, liegt daneben. **R** macht sie wieder heil.
+- **Der Versorgungsanhänger** geht mit seiner Ladung und mit deren Gewicht (11,7 t). Vom Lkw löst er sich dabei; unten hängt der Lkw ihn mit V wieder an.
+- Eine Kiste, die im Laderaum auf einem Fahrzeug steht, geht mit dem Fahrzeug. Im Flugzeug hält der verzurrte Anhänger seine Ladung auch mit offenen Bordwänden: Ohne das
+  fiel sie durch die Pritsche auf den Boden des Laderaums und blieb beim Abwurf an Bord.
+- **Die C-5** wirft nur am Heck ab, der Bug bleibt im Flug zu. Erst schwingen die Hecktüren auf, dann liegt die Rampe eben, nach 13,3 s. Lasten rollen mit 7 m/s hinaus statt
+  mit 5,8 (`Laderaum::rollt`): Ihre Öffnung ist 15 m lang, das Dach darüber fällt nach hinten ab, langsamer käme der Lkw ihm auf 6 cm nahe.
+
+### Der Versorgungsanhänger (`versorgungsanhaenger*.jfs`)
+
+Tandemachser, 4,9 t leer, beladen mit zwei Luftpaletten und einer Holzpalette (6 830 kg). Der Lkw steht einen halben Meter davor: **V** hängt an und ab. Gezogen wird er wie
+die Haubitze (`anhaenger.rs`), auch rückwärts, bis 74 Grad geknickt.
+
+- **T** (zu Fuß daneben oder auf seinem Platz) lässt die drei Bordwände herab, dann lädt der Stapler von beiden Seiten. In der Fahrt gehen sie nicht auf. Steht eine
+  Last über den Rand, gehen sie nicht zu, und der Hinweis sagt es.
+- Geschlossen ist die Ladung mit dem Anhänger verbunden, offen liegt sie frei. Auf den Federn rutschte lose Ladung 14 cm je Sekunde: Die Kräfte der Räder stecken
+  im Tempo des Anhängers, wenn der Löser die Reibung rechnet. Darum wird er mit offenen Wänden festgehalten, und die Last steht auf einem eigenen, unbewegten Boden.
+  Beladen und geschlossen kroch er im Stand; jetzt holen ihn die Bremsen dorthin zurück, wo er stehen blieb. Wird er zerstört, liegt seine Ladung frei.
+
+### Prüfen und Zahlen
+
+```
+build/win/game2.exe --test c5,ladung,versorgung,lasten --welt build/game2-stadt --munster WELT
+python apps/game2/tools/munster.py --skripte c5 stapler lasten --aus WELT --spiel build/win/game2.exe
+build/win/game2.exe --munster-bilder build/bilder --nur ladung --welt build/game2-stadt --munster WELT      # auch: versorgung, fahr_c5, kosten,
+                                                                    # abwurf_palette, abwurf_tief, abwurf_c5, abwurf_neben
+```
+
+`c5.uis` lädt zwei Wölfe nebeneinander und fährt einen am Bug hinaus. `stapler.uis` holt eine Kiste aus der Reihe, setzt sie in der C-5 ab, lässt sie verzurren und holt sie
+wieder heraus. Beide nennen Arten mit ihrer Nummer (`cmd 16 29` die C-5, `cmd 16 31` der Stapler): Kommt in `arten.rs` davor eine Art dazu, müssen sie mit. `cmd 32 N` (nur
+in Skripten) stellt das eigene Fahrzeug samt Last N Meter hinter die Rampe der C-5. `lasten.uis` wirft aus der C-5 einen Stapel ab, liest, was der Pilot liest, hebt ihn unten mit
+dem Stapler an und wirft dann alles nacheinander (`cmd 28 3` die beladene C-5 in der Luft, `cmd 28 4` der Stapler, die Zinken unter der letzten Palette).
+
+**Bildzeit** (`--munster-bilder … --nur kosten`, Release, RTX 2070 SUPER, Median, vorher und nachher abwechselnd je zweimal): am Vorfeld 4,08 und 4,08 ms vorher, 4,58 und
+4,71 ms jetzt (GPU 3,6 und 4,0 ms), am Platz der Lasten 4,36 und 4,14 ms vorher, 4,64 und 4,69 ms jetzt (GPU 3,7 und 4,1 ms), auf der Heide unverändert 7,7 ms. Der Takt der
+Regeln kostet 0,74 bis 0,76 ms statt 0,54 bis 0,80 ms. „Vorher“ ist dasselbe Programm auf der Welt ohne diese Modelle und ohne das neue Vorfeld. Nebenan liefen Builds, einzelne
+Läufe waren davon gestört (Heide einmal 13,8 ms).
+
+**Prüfung der Modelle** (`modeltool --pruefen`): C-5, Stapler und Anhänger 0 Befunde, heil und als beide Wracks, jedes Gelenk an beiden Enden und dazwischen; alle neun Lasten 0 Befunde.
+Die Prüfung erlaubt einem Gelenk 6 cm in dem, woran es hängt. Eine strenge Kopie mit 3 mm zeigt an der C-5 außer Angeln und Wellen nur Kanten von Rampen und Türen, die
+1 bis 5 cm in ihrem Rahmen stecken; durch eine Wand geht nichts.
+
+**Der Abwurf in Zahlen** (`--test lasten`, 295 Prüfungen, 5 s; `abwurf` für die Fahrzeuge):
+
+| | A400M | C-160 | C-5 |
+|---|---|---|---|
+| jede der neun Lasten aus 300 m: Aufsetzen | 6,4 bis 6,6 m/s | 6,4 bis 6,6 m/s | 6,4 bis 6,6 m/s |
+| neben der Vorhersage | 1 bis 2 m | 4 bis 5 m | 4 m |
+| kleinster Abstand im Laderaum und unter dem Heck | 0,12 m | 0,07 m (das Stromaggregat füllt ihn fast) | 0,12 m |
+
+Die 0,12 m sind die Höhe der Rollen über dem Boden, sonst kommt nichts näher. Ein Stapel aus vier (1 458 kg, 2,72 m hoch) verrutscht in der Luft 1 mm und beim Aufsetzen 11 mm. Acht
+Luftpaletten zu zweit nebeneinander, Taste gehalten: eine je Sekunde, nächster Abstand 1,0 m, die C-5 ruckt mit 0,06 g. Der beladene Anhänger (11,7 t) steht unten heil, seine Ladung
+unverrutscht, und der Lkw zieht ihn weg. Aus 45 m sind alle vier eines Stapels zerdrückt. Zweimal derselbe Abwurf gibt dieselbe Summe, unter Windows und Linux (`b2f6d353713f47e4`).
+Neunzehn Regeln sind je einmal gebrochen worden, alle hat `lasten` gefunden.
+
+**Geprüft** (die C-5, vor dem Abwurf): `game2 --test` `jet` (9980), `flug` (289), `panzer` (2108), `munster` (1214), `anhaenger` (98), `militaer` (110), `menu` (3315), `daten` (55), `ladung` (108),
+`c5` (58) und `versorgung` (29) ohne Befund; alle 17 Fensterskripte des Platzes; unter Linux (WSL) `jet`, `c5`, `ladung`, `versorgung`, `anhaenger`; `check --quick`; `--sums` der Stadt
+unverändert (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`). Die neuen Prüfungen sind einmal gebrochen: ohne
+`himmel` steckt der Blick an 7 bis 9 von 48 Stellen im Heck, ohne das Zurücksinken steht die Gabel hinter der Rampe 32 cm hoch und schiebt die Kiste, ein umgesetzter Stapler
+fährt mit den alten Körpern seiner Gabel im Bogen. `tiger.uis` zählte schon vorher zwei Fahrzeuge zu wenig.
+Mit den Fahrzeugen der anderen Transporter steht dort jetzt 35 gegen 15; `anhaenger.uis` stellt den Spieler mit `cmd 16 125` (100 + Art: das letzte dieser Art) an seine Haubitze, statt
+die Fahrzeuge bis zu ihr zu zählen.
+
+**Geprüft** (alles zusammen, mit `claude/mil3` und dem Abwurf, auf einer Welt mit allen Modellen): 35 der 36 Gruppen von `game2 --test` ohne Befund (`tausch` läuft nur
+auf dem Marktviertel und wurde übersprungen), darunter `jet` (10087), `abwurf` (657), `lasten` (295), `ladung` (108), `c5` (70) und `versorgung` (29); alle 22 Fensterskripte des Platzes; `check --quick`; `--sums` der Stadt unverändert;
+unter Linux (WSL) `jet`, `abwurf`, `ladung`, `aufklaerung`, `lasten`, `versorgung` und `c5`. Dabei gefunden und behoben: Neben der Tür der C-160 stand nicht, dass man einsteigen kann.
+
+**Offen**: Niemand ist sie bisher von Hand geflogen oder hat von Hand geladen. Eine Last im Laderaum lässt sich nicht einzeln verzurren, erst T sichert alle.
+Der Stapler stapelt nach Augenmaß, eine Marke für die Stelle, an der eine Last stehen wird, gibt es nicht.
+Zerdrückte Lasten sind dasselbe Modell, flacher und schief gezeichnet. Auf dem Pad liegt die Gabel nicht, sie braucht die Tastatur.
+
 ## Die Modellliste (Stand 22.12.2026, in Arbeit)
 
 Der Wunsch: die Liste der Fahrzeuge, Flugzeuge und Waffen (`31_Modellliste.md`) nacheinander abarbeiten; der Fahrzeugplatz wird dafür nicht breiter,
@@ -4711,7 +4827,7 @@ die Fahrzeuge stehen enger. Modelliert nach `PANZER.md`, `FAHRZEUG.md` und `WAFF
 (`app.rs` `stellplatz`). Der Heliport hat auf derselben Fläche fünfzehn statt acht Landeplätze (47 × 55 m Abstand, `munster.rs` `PADS`). Neue Jets
 stehen auf einer eigenen Flugzeugreihe nördlich des Vorfelds (`flugplatz.rs` `LINIE`), einer neben dem anderen mit 7 m Luft.
 
-**Im Gefecht warten sie.** Was aus der Liste kommt (`Art::aus_der_liste`: alles nach dem Pegasus in der Tabelle), bleibt auch im großen Gefecht auf dem
+**Im Gefecht warten sie.** Was aus der Liste kommt (`Art::aus_der_liste`: alles nach dem Versorgungsanhänger in der Tabelle), bleibt auch im großen Gefecht auf dem
 Platz stehen, ohne eigene Besatzung, und zählt nicht für den Sieg (`Art::wartet`). So bleiben beide Seiten so stark, wie sie waren; fahren und
 fliegen kann der Spieler alles, auch im Gefecht.
 
@@ -4724,11 +4840,24 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | NH90, NH90 Caïman | `nh90`, `nh90_caiman` | Transporthubschrauber ohne Waffen, Kabine mit Klappsitzen, Schiebetüren, Heckrampe |
 | F-35A | `f_35a` | ein Triebwerk, Kanone, zwei Meteor-ähnliche Flugkörper, zwei Lenkbomben hinter Schachttoren |
 | F-35B | `f_35b` | wie die F-35A, ohne Kanone; Hubgebläse und Schwenkdüse sind modelliert, das Schweben fehlt noch |
+| IMR-3 | `imr_3` | Räumpanzer auf der Wanne des T-90: Schild in zwei Flügeln, Teleskoparm auf drehbarer Kabine |
+| Challenger 2 | `challenger_2` | Kampfpanzer, 120 mm mit gezogenem Rohr, zwei Munitionsarten |
+| CRARRV | `crarrv` | Bergepanzer auf der Wanne des Challenger: Kran, Schild, Seil; repariert, was neben ihm steht |
+| Spike LR2, Kornet-EM | `spike_lr2`, `kornet_em` | Flugkörper auf dem Dreibein, ein Mann dahinter, dreht ringsum |
+| Mörser 120 mm | `moerser_120` | auf der Grundplatte, schießt steil (45° bis 80°) über die Feuerleitkarte |
 
 Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
 solange der Suchkopf sein Ziel fasst, und schließen anderthalb Sekunden nach dem Abwurf. Die Nase folgt der Kanone beim Zielen jetzt enger.
 
-**Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD. Neu dafür in den Dateien: `SCHROT`,
+**Was Männer tragen** (`anhaenger.rs` `Gezogen::tragbar`: die Öse näher als 2 m): Dreibeine und Mörser stehen auf ihren Beinen und auf der Mitte, auf
+steifen Federn, ohne Räder; kein Lastwagen hängt sie an. Auf dem Platz stehen sie feuerbereit in einer Linie hinter der ersten Reihe, auf der Karte
+haben die Flugkörper ein eigenes Zeichen (`Zeichen::Panzerabwehr`).
+
+**Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD, RGW 90, RPG-29, Igla-S. Neu dafür in den Dateien: `SCHROT`,
 `SCHROT_STREUUNG` (neun Kugeln um die Mitte der Garbe), `JE_PATRONE` (die Röhre wird Patrone für Patrone gefüllt: nur so lange, wie welche fehlen),
 `OHNE_SCHAFT` (Pistole), `SCHALLDAEMPFER` (leiser, dumpfer Schuss, kein Mündungsfeuer). Der Vorderschaft der M870 geht nach dem Schuss von Hand
 zurück und vor und nimmt den Verschluss mit.
+
+**Der Soldat hält sie.** `tools/soldat_posen.py` sucht für jede Waffe die sechs Haltungen (stehen, hocken, liegen; gehalten und gezielt). Neu ist der
+Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
+unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).

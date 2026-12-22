@@ -516,6 +516,42 @@ T: Laderampe öffnen	T: open cargo ramp
 V: {} zum Ausladen übernehmen	V: take control of {} to unload
 V: Fahrzeug sichern und ins Cockpit wechseln	V: secure vehicle and switch to cockpit
 Gerade auf den Ladeboden fahren und anhalten.	Drive straight into the hold and stop.
+In die C-5 steigen	Board the C-5
+C-5 Super Galaxy	C-5 Super Galaxy
+Fahrzeug in der C-5 gesichert.	Vehicle secured in the C-5.
+In den Geländestapler steigen	Get into the rough-terrain forklift
+Geländestapler	Rough-terrain forklift
+Im Laderaum: {} kg  ·  T: schließen und sichern	In the hold: {} kg  ·  T: close and secure
+Auf der Gabel: {} kg  ·  1, dann S: absetzen  ·  B: fahren	On the forks: {} kg  ·  1, then S: set down  ·  B: drive
+Auf der Gabel: {} kg  ·  B: absetzen	On the forks: {} kg  ·  B: set down
+Zu schwer für die Gabel: {} kg	Too heavy for the forks: {} kg
+Noch {} cm einfahren	Drive in another {} cm
+1, dann W: anheben	1, then W: lift
+B: anheben	B: lift
+gerade davor fahren	line up straight in front of it
+Gabel {} cm höher	forks {} cm higher
+Gabel {} cm tiefer	forks {} cm lower
+{} cm nach links	{} cm to the left
+{} cm nach rechts	{} cm to the right
+noch {} m	{} m to go
+Erst die Last auf der Gabel absetzen.	Set down the load on the forks first.
+Auf der Laderampe steht noch Ladung.	There is still cargo on the ramp.
+Zu viel Ladung für dieses Flugzeug.	Too much cargo for this aircraft.
+Luftpalette mit Kisten	Air cargo pallet with boxes
+Luftpalette mit Fässern	Air cargo pallet with drums
+Palette mit Kisten	Pallet with boxes
+Palette mit Kanistern	Pallet with jerrycans
+Große Kiste	Large box
+Kiste	Box
+Kleine Kiste	Small box
+Fass	Drum
+Stromaggregat	Generator set
+Gabel heben	Lift
+Mast neigen	Tilt mast
+Zinkenabstand	Fork spacing
+Seitenschub	Side shift
+B: Gabel heben, neigen, verschieben	B: lift, tilt, shift the forks
+W S: das gewählte Gelenk  ·  A D: Gabel zur Seite  ·  1: heben  ·  2: neigen  ·  3: Zinken  ·  B: wieder fahren	W S: the chosen joint  ·  A D: forks to the side  ·  1: lift  ·  2: tilt  ·  3: spacing  ·  B: drive again
 Gesichert: {} kg  ·  T: Rampe	Secured: {} kg  ·  T: ramp
 Rampe offen  ·  Bild ab: nächstes Fahrzeug	Ramp open  ·  Page Down: next vehicle
 Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  rechte Maustaste: umsehen  ·  T: Fahrwerk, am Boden Rampe und Türen  ·  B: Anflughilfe  ·  E: aussteigen	Mouse: flight direction  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  right mouse button: look around  ·  T: landing gear, ramp and doors on the ground  ·  B: approach assist  ·  E: get out
@@ -655,7 +691,6 @@ Tempo	Speed
 {} km/h, bis {}	{} km/h, up to {}
 Über Grund	Above ground
 {} m, ab {}	{} m, from {}
-Palette	Pallet
 Als Nächstes: {}	Next: {}
 und {} weitere	and {} more
 Laderaum leer	Hold empty
@@ -777,3 +812,16 @@ Fund {} schweigt gerade. W S: einen anderen wählen.	Contact {} is silent just n
 Fund {} wird abgehört …	Listening to contact {} …
 Fund {}: linke Maustaste halten, um ihn abzuhören.	Contact {}: hold the left mouse button to listen to it.
 1 bis {}: auf einen Fund des Pegasus richten	1 to {}: aim at a contact of the Pegasus
+An den Versorgungsanhänger treten	Step up to the supply trailer
+Versorgungsanhänger	Supply trailer
+Anhänger anhängen	Hitch the trailer
+Anhänger abhängen	Unhitch the trailer
+T: Bordwände öffnen	T: lower the sides
+T: Bordwände schließen	T: raise the sides
+Bordwände offen	sides down
+abgestellt	parked
+geladen: {} kg	loaded: {} kg
+Die Bordwände erst im Stand öffnen.	Stop before lowering the sides.
+Die Ladung steht über den Rand: weiter in die Mitte setzen.	The load hangs over the edge: put it further to the middle.
+T: Bordwände  ·  V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug	T: sides  ·  V: unhitch  ·  Mouse: look around  ·  E: walk away  ·  Page Up, Page Down: another vehicle
+T: Bordwände  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt ihn mit V an	T: sides  ·  Mouse: look around  ·  E: walk away  ·  the lorry hitches it with V

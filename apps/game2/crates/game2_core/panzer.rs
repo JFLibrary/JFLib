@@ -38,7 +38,7 @@ use physics::{BodyId, Filter, Iso, MassProps, Mat3, Quat, RigidBody, Shape, Simu
 
 use crate::anhaenger::Anhaenger;
 pub use crate::bauart::ACHSEN;
-use crate::bauart::{An, Antrieb, Bauart, Bewegung, Nutzen, Stabil, Teil};
+use crate::bauart::{An, Antrieb, Bauart, Bewegung, Gelenk, Nutzen, Stabil, Teil};
 use crate::beschuss::{strahl, Treff, Ziel};
 use crate::flug::Flug;
 use crate::spiel::{DT, REICHWEITE};
@@ -395,9 +395,15 @@ pub struct Panzer {
     /// Carrier and pose of this tied-down vehicle's physics body in the hold.
     pub(crate) fracht: Option<(usize, Iso)>,
     pub zuladung: f64,
+    /// a trailer's: what stands on its bed (kg)
+    pub beladen: f64,
     pub(crate) deck: Vec<physics::BodyId>,
     /// somebody works with its arm (a crane, a blade, a digger): which of those joints the keys move, how fast the two they move go
     pub arbeitet: bool,
+    /// a forklift: what lies on its forks is too heavy, or something is over them (ladung.rs)
+    pub traegt_nicht: bool,
+    /// ... how far its forks rose by themselves before rising ground: so far they sink again behind it (m)
+    pub(crate) gehoben: f64,
     pub griff: usize,
     /// it is towed: its wheels run free; the key for the rope or the bridge in this tick; its bridge lies somewhere; earth in its bucket (m³)
     pub geschleppt: bool,
@@ -450,7 +456,8 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     let mut form = Shape::cuboid(b.halb);
     if let Some(g) = &b.gezogen {
         // (a little of it rests on the hook; its legs are in the way of others, up to the eye)
-        schwer.z = g.last * g.oese.z - b.mitte.z;
+        let achse = b.achsen.iter().sum::<f64>() / b.n() as f64;
+        schwer.z = achse + g.last * (g.oese.z - achse) - b.mitte.z;
         let ecken = (0..8).map(|k| Vec3::new(if k & 1 == 0 { b.halb.x } else { -b.halb.x }, if k & 2 == 0 { b.halb.y } else { -b.halb.y }, if k & 4 == 0 { b.halb.z } else { -b.halb.z }));
         let spitze = [(0.25, -0.12), (-0.25, -0.12), (0.25, 0.10), (-0.25, 0.10)].map(|(x, y)| g.oese + Vec3::new(x, y, -0.75 * g.oese.z.signum()) - b.mitte);
         form = Shape::hull_from_points(&ecken.chain(spitze).collect::<Vec<_>>()).unwrap_or(form);
@@ -476,11 +483,16 @@ impl Panzer {
     pub fn neu(sim: &mut Simulation, dinge: &mut World, bau: &Arc<Bauart>, nr: usize, ort: Vec3, gier: f64) -> Panzer {
         let l = lage_von(ort, gier);
         let koerper = sim.add(drehkoerper(bau, &l)).expect("der Panzer");
-        let kasten = Vec3::new(bau.halb.x + 0.15, bau.halb.y + 0.63, bau.halb.z + 0.1);
+        // (a hull high over the ground, the C-5's, is reached from below it: whoever stands beside it looks under its edge)
+        let unten = bau.mitte.y - bau.halb.y;
+        let tiefer = if unten > 1.6 { unten - 1.3 } else { 0.0 };
+        // (a side door behind the hull's box, the C-160's, belongs to it: from its hinge the door goes 1.4 m back, whoever looks at it stands beside its middle)
+        let tuer = bau.gelenke.iter().filter(|g| g.name.starts_with("tuer ") && bau.art.jet().is_some()).map(|g| bau.mitte.z - bau.halb.z - 0.1 - (g.ort.z - 2.4)).fold(0.0, f64::max);
+        let kasten = Vec3::new(bau.halb.x + 0.15, bau.halb.y + 0.63 + 0.5 * tiefer, bau.halb.z + 0.1 + 0.5 * tuer);
         let mut neu = Panzer {
             zug: Panzer::zug_neu(bau),
             last: 0.0,
-            ding: dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25, 0.0), kasten, bau.art.hinweis(), &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper))),
+            ding: dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25 - 0.5 * tiefer, -0.5 * tuer), kasten, bau.art.hinweis(), &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper))),
             platz: Platz::default(),
             stufe: 0,
             zoom: bau.w.zoom[0],
@@ -516,8 +528,11 @@ impl Panzer {
             offen: false,
             fracht: None,
             zuladung: 0.0,
+            beladen: 0.0,
             deck: Vec::new(),
             arbeitet: false,
+            traegt_nicht: false,
+            gehoben: 0.0,
             griff: 0,
             geschleppt: false,
             kuppelt: false,
@@ -926,10 +941,12 @@ impl Panzer {
             None => false,
         };
         // ---- the springs and the tracks on the ground
+        // (a plane that kneels has drawn its legs in so far)
+        let kniet = self.jet().map_or(0.0, |j| j.kniet) * bau.luft.as_ref().map_or(0.0, |f| f.kniet);
         let n = bau.n();
         let teil = bau.w.masse / (2.0 * n as f64);
         let auf = bau.bolzen_y + bau.auf_rolle;
-        let (rr, ry) = (bau.rolle_r, bau.rolle_y);
+        let (rr, ry) = (bau.rolle_r, bau.rolle_y + kniet);
         let deck = if bau.luft.is_none() { crate::welt::EBENE_DECK } else { 0 };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | deck);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
@@ -954,7 +971,7 @@ impl Panzer {
                 let (mut hoch, mut normal) = (f64::NEG_INFINITY, up);
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
-                    if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + ry + bau.aus + 0.02, &filter) {
+                    if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + bau.rolle_y + bau.aus + 0.02, &filter) {
                         let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz) - platt;
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal) = (y, h.normal);
@@ -1030,7 +1047,8 @@ impl Panzer {
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
         let gegen = soll * self.fahrt < -1e-9 || b.bremse;
         let rate = if gegen {
-            if self.bau.antrieb == Antrieb::Rad { 1.5 * BREMSE } else { BREMSE }
+            // (a forklift brakes so that a box on another stays there)
+            if self.bau.gabel.is_some() { 0.7 * BREMSE } else if self.bau.antrieb == Antrieb::Rad { 1.5 * BREMSE } else { BREMSE }
         } else if soll.abs() > self.fahrt.abs() {
             w.anzug.min(w.kraft / self.fahrt.abs().max(1.0)) * matt
         } else {
@@ -1084,9 +1102,9 @@ impl Panzer {
     /// the seats, what the player's eye and hand do in them
     fn setzen(&mut self, b: Option<&Befehl>) {
         let Some(b) = b else { return };
-        // (an aircraft has one seat)
-        // (but for the desks of the Pegasus)
-        let platz = b.platz.map(|p| if p == Platz::Richtschuetze && self.jet().is_some_and(|j| j.kabine.is_none()) { Platz::Fahrer } else { p });
+        // (an aircraft has one seat but for the desks of the Pegasus, a forklift too; beside a trailer one stands)
+        let einer = self.jet().is_some_and(|j| j.kabine.is_none()) || self.bau.gabel.is_some();
+        let platz = b.platz.map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && einer { Platz::Fahrer } else { p });
         if let Some(p) = platz.filter(|p| *p != self.platz) {
             self.platz = p;
             // (the driver looks ahead, out of his visor)
@@ -1248,7 +1266,8 @@ impl Panzer {
             return;
         };
         let arme = self.arme();
-        if arme.is_empty() || self.platz != Platz::Kommandant {
+        // (a forklift's driver works from his seat too)
+        if arme.is_empty() || self.platz != Platz::Kommandant && !(self.bau.gabel.is_some() && self.platz == Platz::Fahrer) {
             self.arbeitet = false;
             return;
         }
@@ -1262,15 +1281,22 @@ impl Panzer {
             self.griff = k as usize;
         }
         let g = self.bau.clone();
-        // (what turns about the upright goes with left and right, whichever is chosen)
-        let dreht = arme.iter().copied().find(|&k| g.gelenke[k].art != Bewegung::Schub && g.gelenke[k].achse.y.abs() > 0.5);
+        // (what turns about the upright goes with left and right, whichever is chosen; a forklift's forks move to the sides)
+        let dreht = arme.iter().copied().find(|&k| g.gelenke[k].art != Bewegung::Schub && g.gelenke[k].achse.y.abs() > 0.5)
+            .or_else(|| g.gabel.as_ref().map(|b| b.an));
         for (k, will) in [(Some(arme[self.griff.min(arme.len() - 1)]), b.vor), (dreht, -b.seite)] {
             let Some(k) = k.filter(|_| will != 0.0) else { continue };
             let x = &g.gelenke[k];
             let (lo, hi) = (x.von.min(x.bis), x.von.max(x.bis));
             // (an axis may look either way: left is left)
             let sinn = if Some(k) == dreht && x.achse.y < 0.0 { -1.0 } else { 1.0 };
+            let will = if self.traegt_nicht && Some(k) == g.gabel.as_ref().map(|b| b.hub) { will.min(0.0) } else { will };
             self.gelenke[k] = clamp(self.gelenke[k] + sinn * clamp(will, -1.0, 1.0) * x.tempo * DT, lo, hi);
+        }
+        for (k, x) in g.gelenke.iter().enumerate() {
+            if let Some(w) = x.wie {
+                self.gelenke[k] = self.gelenke[w];
+            }
         }
     }
 
@@ -1517,8 +1543,28 @@ impl Panzer {
         let (motor, offen) = (self.drehzahl > 100.0, self.offen);
         let lenkt = self.waffe().flug == Flugart::Lenk && bemannt;
         let hoch = self.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 12.0);
+        // (in the air only the tail, its ramp level: fallschirm.rs)
         let heck = self.laderaum().filter(|_| self.jet().is_some_and(|j| j.heck)).map(|r| r.im_flug().0);
+        let auf = offen || heck.is_some();
+        let wohin = |g: &Gelenk| match heck {
+            Some(eben) => crate::fallschirm::gelenk(g, eben),
+            None => if offen { g.bis } else { g.ruhe },
+        };
+        // (what follows waits until the rest is open, the rest until that is shut again; a plane that kneels does so with its ramps)
+        let paare = || self.bau.gelenke.iter().zip(&self.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Auf);
+        let (frei, zu) = (paare().all(|(g, w)| g.folgt || *w == wohin(g)), paare().all(|(g, w)| !g.folgt || *w == g.ruhe));
+        if let Some((j, _)) = self.flug.as_mut().and_then(|f| f.jet.as_mut()).zip(self.bau.luft.as_ref().map(|l| l.kniet)).filter(|x| x.1 > 0.0) {
+            let soll = if offen && frei && j.boden && j.tempo < 0.6 { 1.0 } else { 0.0 };
+            if j.kniet != soll {
+                j.kniet = hin(j.kniet, soll, KNIEN * DT);
+                // (its springs carry it down, whether somebody is in it or not)
+                self.ruhig = 0;
+            }
+        }
         for (g, w) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()) {
+            if g.nutzen == Nutzen::Auf && (if g.folgt { auf && !frei } else { !auf && !zu }) {
+                continue;
+            }
             let soll = match (g.art, g.nutzen) {
                 (Bewegung::Dauer, Nutzen::Jet) => continue, // propellers follow their own engines
                 (Bewegung::Dauer, _) => {
@@ -1527,8 +1573,7 @@ impl Panzer {
                     }
                     continue;
                 }
-                (_, Nutzen::Auf) if heck.is_some() => crate::fallschirm::gelenk(g, heck.unwrap_or(0.0)),
-                (_, Nutzen::Auf) => if offen { g.bis } else { g.ruhe },
+                (_, Nutzen::Auf) => wohin(g),
                 // (the launcher is up while its missiles are chosen)
                 (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },
                 (_, Nutzen::Fahrwerk) => if hoch { g.bis } else { g.ruhe },
@@ -1826,8 +1871,11 @@ pub struct Stand {
     pub jet: Option<Jetstand>,
 }
 
+/// how fast a transport lets itself down for loading (1/s)
+pub const KNIEN: f64 = 0.1;
+
 /// the most joints a vehicle has
-pub const GELENKE: usize = 32;
+pub const GELENKE: usize = 64;
 
 impl Stand {
     /// between two ticks (k: 0 the first, 1 the second)
@@ -2085,4 +2133,4 @@ pub fn an_iso(b: &Bauart, lage: &Iso, turm: f64, rohr: f64, werte: &[f64], an: A
 }
 
 /// the layers of what stands in the way of somebody getting out
-pub const IM_WEG: u32 = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_LEUTE | EBENE_PANZER | crate::welt::EBENE_DECK;
+pub const IM_WEG: u32 = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_LEUTE | EBENE_PANZER | crate::welt::EBENE_DECK | crate::welt::EBENE_LADUNG;

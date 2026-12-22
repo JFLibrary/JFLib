@@ -1,0 +1,27 @@
+// (Munster) Die Materialien des Versorgungsanhängers: der Fleckentarn des Lkw an Stirn- und Bordwänden, Rahmen und Deichsel in seinem Grün, das
+// Fahrwerk schwarz; für die Wracks verkohlt und verrostet.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["versorger_tarn", {texture: "camo_nato", color: "#586145", color2: "#634f3d", tile: 2.7, wear: 0.46, seed: 640}],
+  ["versorger_lack", {texture: "armor_paint", color: "#555e41", tile: 1.9, wear: 0.36, seed: 641}],
+  ["versorger_schwarz", {texture: "armor_paint", color: "#232421", tile: 1.5, wear: 0.34, seed: 642}],
+  ["versorger_boden", {texture: "oak", color: "#6e5d44", tile: 0.9, wear: 0.65, seed: 643}],                    // die Bohlen der Pritsche
+  ["versorger_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.6, wear: 0.38, seed: 644}],
+  ["versorger_gummi", {color: "#1c1c1a", roughness: 0.92}],
+  ["versorger_plane", {texture: "linen", color: "#585f40", tile: 0.5, wear: 0.42, count: 80, seed: 645}],
+  ["versorger_gurt", {texture: "linen", color: "#8a8158", tile: 0.15, wear: 0.35, count: 48, seed: 646}],
+  ["versorger_blank", {texture: "zinc", color: "#a0a29f", tile: 0.6, wear: 0.55, seed: 647}],
+  ["versorger_rot", {texture: "paint", color: "#a32a20", tile: 0.5, wear: 0.30, seed: 648}],
+  ["versorger_gelb", {texture: "armor_paint", color: "#c39a30", tile: 0.6, wear: 0.38, seed: 649}],
+  ["versorger_weiss", {texture: "paint", color: "#cfcdc0", tile: 0.6, wear: 0.38, seed: 650}],
+  ["versorger_orange", {color: "#c96a1e", roughness: 0.3}],
+  ["versorger_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["versorger_schrift", {color: "#c9c7b4", roughness: 0.85}],
+  // ---- die Wracks
+  ["versorger_verkohlt", {texture: "burnt", color: "#4a4a38", color2: "#54402e", tile: 2.5, wear: 0.86, seed: 651}],
+  ["versorger_rost", {texture: "burnt", color: "#7d5a40", color2: "#6b4a34", tile: 2.1, wear: 1.0, seed: 652}],
+  ["versorger_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 653}],
+  ["versorger_kohle", {texture: "burnt", color: "#2e2720", color2: "#1f1b18", tile: 0.5, wear: 0.0, seed: 654}],         // was von den Bohlen bleibt
+  ["versorger_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 655}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

@@ -179,8 +179,8 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
             c.check(!z.stehen.is_empty() && b.w.masse < 1000.0 && b.w.waffen.iter().all(|w| w.vorrat > 0), || format!("{n}: {} Mann, {:.0} kg", z.stehen.len(), b.w.masse));
             continue;
         }
-        c.check(z.oese.z < -2.0 && z.stehen.len() >= 3 && z.stehen.len() <= 6, || format!("{n}: die Öse bei {:?}, {} Mann", z.oese, z.stehen.len()));
-        c.check(b.w.schwenk < PI && b.w.waffen.iter().all(|w| w.vorrat > 0), || format!("{n}: Schwenkbereich und Vorrat"));
+        c.check(z.oese.z < -2.0 && (b.lastanhaenger() && z.stehen.is_empty() || z.stehen.len() >= 3 && z.stehen.len() <= 6), || format!("{n}: die Öse bei {:?}, {} Mann", z.oese, z.stehen.len()));
+        c.check(b.lastanhaenger() || b.w.schwenk < PI && b.w.waffen.iter().all(|w| w.vorrat > 0), || format!("{n}: Schwenkbereich und Vorrat"));
     }
     let ziehen: Vec<Arc<Bauart>> = Bauart::alle()?.into_iter().filter(|b| b.haken.is_some()).collect();
     c.check(!ziehen.is_empty(), || String::from("niemand hat einen Haken"));
@@ -807,7 +807,7 @@ fn gleich(c: &mut Ctx) -> Result<(), String> {
 /// a picture from a place to a place, with a field of view (degrees)
 pub type Foto<'a> = dyn FnMut(&mut crate::bilder::Studio, &str, Vec3, Vec3, f64) -> Result<(), String> + 'a;
 
-fn hinsetzen(s: &mut Spiel, k: usize, o: Vec3, gier: f64) {
+pub fn hinsetzen(s: &mut Spiel, k: usize, o: Vec3, gier: f64) {
     if let Some((i, m)) = s.gefecht.as_ref().map(|g| (g.panzer[k].koerper, g.panzer[k].bau.mitte)) {
         let l = game2_core::panzer::lage_von(o, gier);
         s.sim.set_iso(i, Iso::new(l.transform_point(m), l.rot));

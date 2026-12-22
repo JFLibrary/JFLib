@@ -102,12 +102,18 @@ pub fn beladen(s: &mut Spiel, art: Art, was: &[Art], o: Vec3, tempo: f64) -> Res
     if s.gefecht.as_ref().is_none_or(|g| g.mein != nr) || s.platz().is_none() {
         s.benutzen(&format!("panzer:{nr}"));
     }
-    let rot = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
     let g = s.gefecht.as_mut().ok_or("kein Gefecht")?;
     for (i, (_, z)) in wer.iter().zip(&steht) {
         g.verzurren(&mut s.sim, *i, nr, *z);
     }
-    let t = &mut g.panzer[nr];
+    in_der_luft(s, nr, o, tempo)?;
+    Ok((nr, wer))
+}
+
+/// plane `nr`, the player at its controls, flies north over `o` from now on
+pub fn in_der_luft(s: &mut Spiel, nr: usize, o: Vec3, tempo: f64) -> Result<(), String> {
+    let rot = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
+    let t = &mut s.gefecht.as_mut().ok_or("kein Gefecht")?.panzer[nr];
     s.sim.set_iso(t.koerper, Iso::new(o + rot.rotate(t.bau.mitte), rot));
     s.sim.set_velocity(t.koerper, Vec3::new(0.0, 0.0, -tempo), Vec3::ZERO);
     if let Some(f) = t.flug.as_mut() {
@@ -119,7 +125,7 @@ pub fn beladen(s: &mut Spiel, art: Art, was: &[Art], o: Vec3, tempo: f64) -> Res
     }
     kurs(s, 0.0, 0.0);
     s.tick(&Eingabe::default());
-    Ok((nr, wer))
+    Ok(())
 }
 
 /// the mark: so many degrees to the right of north, up
@@ -131,7 +137,7 @@ fn kurs(s: &mut Spiel, rechts: f64, hoch: f64) {
     });
 }
 
-fn ueber(art: Art, was: &[Art], h: f64, tempo: f64) -> Result<Spiel, String> {
+pub fn ueber(art: Art, was: &[Art], h: f64, tempo: f64) -> Result<Spiel, String> {
     let mut s = crate::t_spiel::nachbau_spiel()?;
     welt::kiste(&mut s.sim, Vec3::new(XA - WEIT, -1.0, -WEIT), Vec3::new(XA + WEIT, 0.0, WEIT));
     beladen(&mut s, art, was, Vec3::new(XA, h, 6000.0), tempo)?;
@@ -148,10 +154,13 @@ pub fn halten(s: &Spiel, tempo: f64) -> f64 {
     ((tempo - j(s).tempo) * 0.4).clamp(-1.0, 1.0)
 }
 
+/// the longest a tail takes (s): the C-5's doors swing up first, then its ramp comes down
+const DAUERT: u32 = 14;
+
 /// the key, then until the ramp is level
 pub fn auf(s: &mut Spiel) -> bool {
     s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
-    for _ in 0..60 * 12 {
+    for _ in 0..60 * DAUERT {
         if p(s).heck_offen().is_some_and(|a| a >= 0.999) {
             return true;
         }
@@ -186,7 +195,7 @@ fn heck(c: &mut Ctx, art: Art) -> Result<(), String> {
     c.check((lage0(&s).pos.y - vorher).abs() < 25.0 && !p(&s).offen, || format!("{n}: mit offener Rampe von {vorher:.0} auf {:.0} m", lage0(&s).pos.y));
     // shut again by the key, and by itself: too fast, too low
     s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
-    lauf(&mut s, 60 * 12, &Eingabe::default());
+    lauf(&mut s, 60 * DAUERT, &Eingabe::default());
     c.check(p(&s).heck_offen() == Some(0.0) || p(&s).heck_offen().is_some_and(|a| a < 0.01), || format!("{n}: die Rampe geht nicht zu: {:?}", p(&s).heck_offen()));
     let mut s = ueber(art, &[Art::Jeep], 300.0, reise(art))?;
     auf(&mut s);
@@ -209,7 +218,7 @@ fn heck(c: &mut Ctx, art: Art) -> Result<(), String> {
 }
 
 /// what was said last
-fn gesagt(s: &Spiel, was: &str) -> bool {
+pub fn gesagt(s: &Spiel, was: &str) -> bool {
     s.meldung.as_ref().is_some_and(|m| m.text.contains(was))
 }
 
@@ -298,25 +307,26 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.check(schief < 14.0, || format!("{n}, {w}: es pendelt {schief:.1} Grad"));
         c.check(ruck < 3.6, || format!("{n}, {w}: {ruck:.1} g beim Öffnen"));
         c.check(frei > 0.0, || format!("{n}, {w}: es streift das Flugzeug, {frei:.2} m"));
-        c.check(kante > 1.0 && kante <= 6.0, || format!("{n}, {w}: mit {kante:.2} m/s über die Kante der Rampe"));
+        c.check(kante > 1.0 && kante <= raum.rollt + 0.2, || format!("{n}, {w}: mit {kante:.2} m/s über die Kante der Rampe"));
         c.check(konus > 0.15 && konus < 50.0, || format!("{n}, {w}: {konus:.2} m unter dem Heck hindurch"));
         c.check(g.panzer[0].zuladung == 0.0 && g.panzer[0].schaden.struktur > 0.999, || format!("{n}, {w}: danach noch {:.0} kg im Flugzeug", g.panzer[0].zuladung));
         zeile.push(format!("{w} {tempo:.1} m/s {weg:.0} m {schief:.0} Grad {ruck:.1} g frei {frei:.2}, Kante {kante:.1} m/s, Heck {konus:.2} ({:.0} s)", k as f64 * DT));
-        // and it drives
+        // and it drives (what is only pulled stands where it is, and one can step up to it)
         s.benutzen("panzer:1");
         c.check(p(&s).bau.art == *was, || format!("{n}, {w}: man kann nach der Landung nicht einsteigen"));
         lauf(&mut s, 60, &Eingabe::default());
         let o = lage0(&s).pos;
         lauf(&mut s, 60 * 6, &Eingabe { vor: 1.0, ..Eingabe::default() });
         let fuhr = (lage0(&s).pos - o).length();
-        c.check(fuhr > 8.0, || format!("{n}, {w}: in 6 s fährt es {fuhr:.1} m"));
+        let gezogen = p(&s).bau.gezogen.is_some();
+        c.check(if gezogen { fuhr < 0.05 } else { fuhr > 8.0 }, || format!("{n}, {w}: in 6 s fährt es {fuhr:.1} m"));
     }
     c.note(&format!("{n}, aus 300 m: {}", zeile.join("; ")));
     Ok(())
 }
 
 /// a vehicle's hull and its turret as boxes in its body's frame: their middle, half their size
-fn kisten(b: &Bauart) -> [(Vec3, Vec3); 2] {
+pub fn kisten(b: &Bauart) -> [(Vec3, Vec3); 2] {
     [(Vec3::ZERO, b.halb), (Vec3::new(b.turm_x, b.dach, b.turm_z) + b.turm_mitte - b.mitte, b.turm_halb)]
 }
 
@@ -325,6 +335,11 @@ fn oeffnung(plane: &Bauart, raum: &Laderaum) -> (f64, [f64; 3]) {
     if *raum == fracht::C160 {
         // (its door turns on arms about an axis behind the opening and hangs lower the further aft: measured at the model)
         return (-14.40, [-9.88, 4.33, 0.166]);
+    }
+    if *raum == fracht::C5 {
+        // (its two doors hang along the opening's sides and swing up beside it; the roof falls a little to its end: its frames' lower edge,
+        // measured at the model.  The lamps, 4 cm lower, are 1.25 m aside: only what has half a metre of air goes under those)
+        return (-31.42, [-16.0, 6.69, 0.052]);
     }
     // (the door hangs on the opening's end and lies level under the roof)
     let tor = plane.gelenke.iter().filter(|g| g.nutzen == Nutzen::Auf && g.name.starts_with("heck") && g.name != "heckrampe").map(|g| g.ort.z).fold(raum.im_flug().1, f64::min);
@@ -337,7 +352,7 @@ fn dach(d: [f64; 3], z: f64) -> f64 {
 }
 
 /// how much air is over a load behind the hold: under the roof of the opening, behind its end under the tail cone and the tailplane
-fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3, Vec3); 2]) -> f64 {
+pub fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3, Vec3)]) -> f64 {
     let (ende, oben) = oeffnung(plane, raum);
     let mut weit = f64::MAX;
     for (m, halb) in kisten {
@@ -553,7 +568,9 @@ fn platz(c: &mut Ctx, art: Art) -> Result<(), String> {
     for (i, [x, z]) in [[-300.0, 890.0], [350.0, 690.0], [-700.0, 290.0], [500.0, -10.0], [-150.0, -210.0]].into_iter().enumerate() {
         let mut s = crate::t_munster::spiel(&g)?;
         let boden = g.hoehe(x, z);
-        let (_, wer) = beladen(&mut s, art, &[was[i % was.len()]], Vec3::new(x, boden + 260.0, z), reise(art))?;
+        // (the C-5's tail takes longer, and it is a long way aft through its hold: it begins further south)
+        let vorher = if art == Art::C5 { 1300.0 } else { 0.0 };
+        let (_, wer) = beladen(&mut s, art, &[was[i % was.len()]], Vec3::new(x, boden + 260.0, z + vorher), reise(art))?;
         c.check(auf(&mut s), || format!("{n}: Rampe über dem Übungsplatz: {:?}", s.meldung));
         let v0 = s.gefecht.as_ref().and_then(|g| g.schirme.vorschau).ok_or("keine Vorhersage")?;
         s.tick(&Eingabe { feuer: true, ..Eingabe::default() });

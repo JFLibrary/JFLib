@@ -97,7 +97,7 @@ pub const CMD_AUTO: u32 = 12;
 pub const CMD_WERKBANK: u32 = 13;
 pub const CMD_ZEIT: u32 = 14;
 pub const CMD_AUFTRAG: u32 = 15;
-/// (Munster) beside the vehicle of that number (its place in arten.rs)
+/// (Munster) beside the first vehicle of that number (its place in arten.rs), 100 more: beside the last of that kind
 pub const CMD_PANZER: u32 = 16;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
@@ -114,6 +114,8 @@ pub const CMD_ZIELFLUG: u32 = 26;
 pub const CMD_ZIEL: u32 = 27;
 /// (loads by parachute) t_abwurf_bilder::stellen: a transport in the air with vehicles in it, the player in the one that came down
 pub const CMD_ABWURF: u32 = 28;
+/// (Munster) the vehicle the player sits in, with what its forks carry, so many metres behind the C-5's ramp, looking into its hold
+pub const CMD_HECK: u32 = 32;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -252,7 +254,7 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
 
 /// what stands in the two rows on the park's concrete: what drives by itself
 fn auf_dem_hof(a: Art) -> bool {
-    !a.gezogen() && a.jet().is_none() && !a.fliegt()
+    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt()
 }
 
 /// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
@@ -276,10 +278,11 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let boden = Art::ALLE.into_iter().filter(|a| hat(*a) && auf_dem_hof(*a)).count();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !a.aus_der_liste() && !matches!(a, Art::Feldhaubitze | Art::C160 | Art::Pegasus)) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !a.aus_der_liste() && !matches!(a, Art::Feldhaubitze | Art::Versorgungsanhaenger | Art::C160 | Art::Pegasus)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
-            let [x, z, gier] = game2_core::flugplatz::STAND;
+            // (the largest has an apron of its own)
+            let [x, z, gier] = if art == Art::C5 { game2_core::flugplatz::SCHWER_STAND } else { game2_core::flugplatz::STAND };
             // Leave room behind the tail for the chase camera.
             let z = if art == Art::A400M { game2_core::flugplatz::HANGARS[1][1] + 36.0 } else { z };
             let o = (Vec3::new(x, y, z), gier);
@@ -289,10 +292,21 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
                 let stand = (Vec3::new(x + 21.0, y, z), gier);
                 s.panzer_dazu(Art::Jeep, stand, stand);
             }
+            // (two behind the C-5, one behind the other and each on the side it takes in the hold, room for the forklift between them and the ramp)
+            if art == Art::C5 && hat(Art::Jeep) {
+                for (dx, dz) in [(-1.45, 54.0), (1.45, 60.5)] {
+                    let stand = (Vec3::new(x + dx, y, z + dz), gier);
+                    s.panzer_dazu(Art::Jeep, stand, stand);
+                }
+            }
             continue;
         }
         let fliegt = art.fliegt();
-        let steht = if fliegt {
+        let steht = if art == Art::Stapler {
+            // (the forklift waits where there is something for it to lift)
+            let [x, z, gier] = game2_core::flugplatz::STAPLER_STAND;
+            (Vec3::new(x, y, z), gier)
+        } else if fliegt {
             let p = PADS[luft % PADS.len()];
             luft += 1;
             (Vec3::new(p[0], y, p[1]), 0.0)
@@ -331,6 +345,12 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
                 g.partei(1);
             }
         }
+    }
+    if hat(Art::Stapler) {
+        ladung_hinstellen(s);
+    }
+    if hat(Art::Versorgungsanhaenger) {
+        versorgung_hinstellen(s, hat(Art::LkwHx));
     }
     // ---- the guns a lorry pulls: one on the park, its eye three and a half metres behind the lorry's hook (back to it, V), one ready in the
     // heath south of the driving ground
@@ -397,6 +417,33 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             // (all that stands on the park is blue, militaer.rs `seite`)
             g.partei(0);
         }
+    }
+}
+
+/// a lorry of its own on the heavy apron, behind it the supply trailer, loaded, its eye half a metre behind the hook: V, and it goes
+fn versorgung_hinstellen(s: &mut Spiel, lkw: bool) {
+    let [x, z, gier] = game2_core::flugplatz::VERSORGUNG_STAND;
+    let y = game2_core::flugplatz::PLATZ_Y + 0.02;
+    if lkw {
+        let stand = (Vec3::new(x, y, z), gier);
+        s.panzer_dazu(Art::LkwHx, stand, stand);
+    }
+    let stand = (Vec3::new(x, y, z + 4.23 + 0.6 + 6.05), gier + core::f64::consts::PI);
+    s.panzer_dazu(Art::Versorgungsanhaenger, stand, stand);
+    let Some(g) = s.gefecht.as_mut() else { return };
+    let Some(p) = g.panzer.last_mut() else { return };
+    p.hinstellen(false);
+    let (l, bett) = (p.lage(&s.sim), p.bau.pritsche);
+    for (sorte, ort, dreh) in bett.map(game2_core::ladung::auf_pritsche).unwrap_or_default() {
+        g.ladung.dazu(&mut s.sim, sorte, l.transform_point(ort), stand.1 + core::f64::consts::PI + dreh);
+    }
+}
+
+/// what the forklift lifts, beside the heavy apron
+fn ladung_hinstellen(s: &mut Spiel) {
+    let Some(g) = s.gefecht.as_mut() else { return };
+    for (sorte, ort, gier) in game2_core::ladung::aufstellung() {
+        g.ladung.dazu(&mut s.sim, sorte, ort, gier);
     }
 }
 
@@ -2058,7 +2105,11 @@ impl App for App2 {
                     }
                     CMD_TUER => self.stelle(w.welt(Vec3::new(4.15, 0.0, 1.6)), w.welt(Vec3::new(4.15, 1.4, 0.0))),
                     CMD_PANZER => {
-                        let steht = self.spiel.as_ref().and_then(|s| s.gefecht.as_ref()).and_then(|g| g.panzer.iter().find(|p| p.bau.art.nr() == arg as usize).map(|p| (g.aufstellung[p.nr].1, p.bau.halb.x + 1.6)));
+                        let steht = self.spiel.as_ref().and_then(|s| s.gefecht.as_ref()).and_then(|g| {
+                            let mut alle = g.panzer.iter().filter(|p| p.bau.art.nr() == arg as usize % 100);
+                            let p = if arg < 100 { alle.next() } else { alle.next_back() }?;
+                            Some((g.aufstellung[p.nr].1, p.bau.halb.x + if p.bau.art == Art::C5 { 2.1 } else { 1.6 }))
+                        });
                         if let Some(((o, g), weit)) = steht {
                             let (s, c) = physics::math::sincos(g);
                             self.stelle(o + Vec3::new(c, 0.0, -s) * weit, o + Vec3::new(0.0, 1.4, 0.0));
@@ -2114,6 +2165,18 @@ impl App for App2 {
                         (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(p);
                         s.gier = s.kamera.yaw;
                     }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+            }
+            CMD_HECK if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    let [x, z, gier] = game2_core::flugplatz::SCHWER_STAND;
+                    let o = Vec3::new(x, game2_core::flugplatz::PLATZ_Y + 0.05, z - game2_core::fracht::C5.von_bis()[0] + arg as f64);
+                    if let Some(g) = s.gefecht.as_mut() {
+                        g.umsetzen(&mut s.sim, g.mein, o, gier);
+                    }
+                    s.kamera.yaw = gier;
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;
                 }

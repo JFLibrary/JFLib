@@ -7,7 +7,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::flugplatz::{self, AUFSETZEN, BAHN_B, BAHN_X, BAHN_Z, GLEITWEG, PLATZ_Y, QUERWEGE, ROLLWEG_X, STAND, VORFELD};
+use game2_core::flugplatz::{self, AUFSETZEN, BAHN_B, BAHN_X, BAHN_Z, GLEITWEG, PARK, PLATZ_Y, QUERWEGE, ROLLWEG_X, SCHWER_QUER, SCHWER_STAND, STAND, VORFELD, WENDEN};
 use game2_core::munster::wurf;
 use physics::math::{atan2, sincos, sqrt};
 use physics::Vec3;
@@ -182,6 +182,51 @@ fn farbe(y: f64) -> Netz {
     w
 }
 
+/// a quarter of a circle as points: round (x, z), its radius, from one angle to another (0: east, a quarter on: south)
+fn bogen(x: f64, z: f64, r: f64, von: f64, bis: f64) -> Vec<[f64; 2]> {
+    (0..=12).map(|k| { let (s, c) = sincos(von + (bis - von) * k as f64 / 12.0); [x + r * c, z + r * s] }).collect()
+}
+
+/// the heavy apron's lines: from the largest plane's stand north, round to the west and across to the runway; its stand; the places before its
+/// nose and behind its tail that stay free to load; where one turns at the runway's ends
+fn schwere_linien(g: &mut Netz, y: f64) {
+    use core::f64::consts::FRAC_PI_2;
+    let ([x, z, _], q) = (SCHWER_STAND, SCHWER_QUER);
+    let mut weg = vec![[x, z + 42.0]];
+    weg.extend(bogen(x - 20.0, q + 20.0, 20.0, 0.0, -FRAC_PI_2));
+    weg.push([BAHN_X + 20.0, q]);
+    weg.extend(bogen(BAHN_X + 20.0, q - 20.0, 20.0, FRAC_PI_2, 2.0 * FRAC_PI_2));
+    g.band(&weg, 0.30, y);
+    // (where its nose wheel stops, where its legs stand)
+    for (dz, b) in [(-17.0, 2.4), (-1.0, 6.0), (4.8, 6.0)] {
+        g.kasten(x - b, z + dz - 0.15, x + b, z + dz + 0.15, y);
+    }
+    for (a, b) in [(z - 28.6 - 24.0, z - 28.6 + 1.2), (z + 22.0, z + 46.0)] {
+        for s in [-1.0, 1.0] {
+            g.kasten(x + s * 5.2 - 0.1, a, x + s * 5.2 + 0.1, b, y);
+        }
+        for k in 0..5 {
+            let w = a + 1.0 + (b - a - 6.0) * k as f64 / 4.0;
+            for s in [-1.0, 1.0] {
+                g.band(&[[x + s * 5.6, w], [x + s * 9.4, w + 3.8]], 0.2, y);
+            }
+        }
+    }
+    // (the park of the pallets)
+    let [x0, z0, x1, z1] = PARK;
+    g.band(&[[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]], 0.15, y);
+    for (k, w) in WENDEN.iter().enumerate() {
+        let nach = if k == 0 { 1.0 } else { -1.0 };
+        let (mx, mz) = (BAHN_X - 20.0, if k == 0 { w[3] - 62.0 } else { w[1] + 62.0 });
+        let mut rund = vec![[BAHN_X, mz + nach * 60.0]];
+        rund.extend(bogen(mx, mz, 20.0, 0.0, -nach * FRAC_PI_2));
+        rund.extend(bogen(mx, mz, 20.0, -nach * FRAC_PI_2, -nach * 2.0 * FRAC_PI_2));
+        rund.push([mx - 20.0, mz + nach * 14.0]);
+        rund.push([BAHN_X, mz + nach * 60.0]);
+        g.band(&rund, 0.25, y);
+    }
+}
+
 /// the yellow lines of the taxiways, the holding lines, the place the jet stands on
 fn linien(y: f64) -> Netz {
     let mut g = Netz::default();
@@ -203,6 +248,7 @@ fn linien(y: f64) -> Netz {
         g.band(&[[STAND[0] + 22.0, z], [VORFELD[0] + 6.0, z], [ROLLWEG_X + 2.5, z + 10.0], [ROLLWEG_X, z + 18.0]], 0.2, y);
         g.kasten(STAND[0] - 4.9, z - 1.6, STAND[0] - 4.6, z + 1.6, y);
     }
+    schwere_linien(&mut g, y);
     g
 }
 

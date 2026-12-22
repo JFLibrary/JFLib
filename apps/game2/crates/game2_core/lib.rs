@@ -75,6 +75,7 @@ pub mod flug;
 pub mod flugplatz;
 pub mod jet;
 pub mod fracht;
+pub mod ladung;
 pub mod fallschirm;
 /// (Munster) what the Pegasus finds: directions, finds, the desks
 pub mod aufklaerung;

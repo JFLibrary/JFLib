@@ -1,0 +1,54 @@
+// (Munster) Der Geländestapler: ein schwerer Stapler mit vier großen Rädern, geschlossener Kabine und zweistufigem Hubmast für Paletten und
+// Kisten.  FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf, lenkung); besatzung=1: der Fahrer.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let sm = import("stapler_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("stapler_masse.jfs")
+let ge = import("stapler_fahrgestell.jfs")
+let ka = import("stapler_kabine.jfs")
+let fw = import("stapler_fahrwerk.jfs")
+let ma = import("stapler_mast.jfs")
+let wr = import("stapler_wrack.jfs")
+
+mat.all()
+pm.all()
+sm.all()
+
+fn wanne() { return ge.teile() + ka.teile() }
+fn gelenk(name) { return name == "tuer l" ? ka.tuer() : ma.gelenk(name) }
+
+let T = {wanne: wanne, antenne: ka.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: gelenk, wrack: wr.wrack}
+// heben=METER: Träger und innerer Mast zusammen; spreiz=METER: beide Zinken auseinander
+let heben = params.get("heben", nil)
+let spreiz = params.get("spreiz", nil)
+bau.bauen(M, T, "Geländestapler", {antrieb: "rad", stellung: fn(g) {
+  if heben != nil && (g.name == "heben" || g.name == "mast innen") { return float(heben) }
+  if spreiz != nil && g.name.starts_with("zinken") { return float(spreiz) }
+  return nil
+}})
+// bild=NAME,NAME: nur diese Bilder
+let bild = params.get("bild", "")
+if bild == "" { bau.kameras(M, 5.6) }
+let kam = fn(n, a, z, fov) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("vorn_links", [5.2, 2.7, 7.4], [0.0, 1.3, 0.8], 40)
+kam("hinten_rechts", [-4.9, 2.9, -6.6], [0.0, 1.35, -0.3], 40)
+kam("von_links", [11.5, 1.9, 0.8], [0.0, 1.45, 0.8], 36)
+kam("innen", [1.75, 2.75, -0.55], [-0.10, 1.95, 0.25], 52)
+kam("mast", [2.3, 1.9, 5.6], [0.0, 1.35, 2.5], 42)
+kam("gabel", [1.9, 1.35, 4.6], [0.0, 0.45, 3.0], 44)
+kam("heck_nah", [-2.3, 2.2, -5.0], [0.0, 1.15, -2.5], 42)
+kam("tuer", [3.6, 2.1, 0.6], [0.7, 1.6, -0.1], 44)
+kam("mast_hinten", [1.2, 2.6, 0.9], [0.0, 1.3, 2.4], 56)
+kam("rechts", [-6.2, 2.0, 1.2], [0.0, 1.45, 0.3], 44)
+model.budget(400000)
+
+if int(params.get("besatzung", 0)) > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[0]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+}

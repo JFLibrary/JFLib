@@ -1,0 +1,334 @@
+// (Munster) Rahmen, Deichsel und Pritsche des Versorgungsanhängers, was daran hängt (Ersatzrad, Kanister, Kästen, Luftflaschen, Lichter), das
+// Stützbein und die Bordwände.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("versorgungsanhaenger_masse.jfs")
+let F = import("versorgungsanhaenger_fahrwerk.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let runde = wz.runde
+let kreis = wz.kreis
+let seiten = W.seiten
+let flanke = W.flanke
+let stirn = W.stirn
+let rohr = W.rohr
+let walze = W.walze
+let walze_z = W.walze_z
+let STAHL = W.STAHL
+let TARN = "versorger_tarn"
+let LACK = "versorger_lack"
+let SCHWARZ = "versorger_schwarz"
+let GUMMI = "versorger_gummi"
+
+// ---- die Maße
+let AM = (M.ACHSEN_Z[0] + M.ACHSEN_Z[1]) / 2       // die Mitte zwischen den Achsen
+let BODEN = M.PRITSCHE[0]       // die Oberseite der Pritsche
+let VORN = -3.540               // die Stirnwand außen
+let HECK = 3.440
+let RAND = 1.205                // der Randträger außen
+let WAND = 0.520                // so hoch sind die Bordwände über ihrem Scharnier
+let HOCH = 2.300                // die Stirnwand oben
+let SEITE = [[-3.455, -1.185], [-1.125, 1.095], [1.155, 3.395]]       // die drei Felder einer Bordwand
+
+fn links(m, s) { return s > 0 ? m : m.mirror("x") }
+
+/// Schablonenschrift nach +z, die Mitte bei x, y, auf der Fläche z
+fn schrift(s, x, y, z, gross) {
+  let t = geom.text(s, "Inter SemiBold", gross, 0.0016, {tracking: 40, tolerance: 0.003})
+  return t.m.move(x - t.w / 2, y - gross * 0.36, z - 0.0004)
+}
+
+// ---- der Rahmen
+
+fn _rahmen(add) {
+  // zwei Längsträger als I-Profile, die Querträger darüber, über den Rädern flach
+  let l = [kiste(0.405, 0.955, -3.500, 0.420, 1.170, 3.400), kiste(0.365, 1.154, -3.500, 0.460, 1.172, 3.400), kiste(0.365, 0.950, -3.500, 0.460, 0.968, 3.400)]
+  for z in [-2.900, -1.900, -1.180, -0.180, 0.180, 1.180, 1.900, 2.700] { l.push(kiste(0.372, 0.966, z - 0.006, 0.456, 1.156, z + 0.006)) }
+  add(seiten(geom.merge(l)), LACK, "rahmen laengstraeger")
+  let q = []
+  for z in [-3.440, -2.900, -2.400, -1.900, -1.300, -0.680, 0.0, 0.680, 1.300, 1.900, 2.400, 2.900, 3.340] {
+    q.push(kiste(-0.800, 1.171, z - 0.030, 0.800, 1.250, z + 0.030))
+    q.push(kiste(-1.170, 1.246, z - 0.030, 1.170, 1.290, z + 0.030))
+  }
+  // die Konsolen nach außen, wo keine Räder sind
+  for z in [-2.900, -1.900, -0.950, 2.240, 3.260] { for s in [1, -1] { q.push(links(stirn([[[0.458, 0.985], [0.520, 0.985], [1.165, 1.205], [1.165, 1.250], [0.458, 1.250]]], z - 0.006, 0.012, 0.0), s)) } }
+  for z in [-3.300, -1.500, AM, 2.300, 3.200] { q.push(kiste(-0.410, 0.990, z - 0.035, 0.410, 1.120, z + 0.035)) }
+  add(geom.merge(q), SCHWARZ, "rahmen quertraeger")
+  // die Böcke der Federn
+  let b = []
+  for z in M.ACHSEN_Z { for e in [-0.480, 0.480] { for x in [0.372, 0.478] { b.push(zy([[z + e - 0.045, 0.745], [z + e + 0.045, 0.745], [z + e + 0.080, 0.960], [z + e - 0.080, 0.960]], x, x + 0.012)) } b.push(kiste(0.440, 0.936, z + e - 0.074, 0.496, 0.956, z + e + 0.074)) } }
+  add(seiten(geom.merge(b)), LACK, "federboecke")
+}
+
+fn _pritsche(add) {
+  // der Randträger ringsum
+  let hinten = kiste(-1.160, 1.205, HECK - 0.050, 1.160, BODEN, HECK)
+  add(geom.merge(seiten(kiste(1.150, 1.205, VORN + 0.004, RAND, BODEN, HECK - 0.004).bevel(0.005, 1)), hinten.bevel(0.004, 1), kiste(-1.160, 1.205, VORN + 0.004, 1.160, BODEN, VORN + 0.050)), LACK, "pritsche rand")
+  // die Bohlen entlang z, jede für sich; ihre Schrauben über den Querträgern
+  let b = []
+  let n = 12
+  for k in 0..n { let x = -1.150 + 2.300 * k / n; b.push(kiste(x + 0.002, 1.287, VORN + 0.050, x + 2.300 / n - 0.002, BODEN - 0.001 * (k % 3), HECK - 0.050).bevel(0.002, 1)) }
+  add(geom.merge(b), "versorger_boden", "pritsche boden")
+  // drei Stahlschienen darin, auf denen die Paletten gleiten
+  let s = []
+  for x in [-0.760, 0.0, 0.760] { s.push(kiste(x - 0.026, 1.300, VORN + 0.052, x + 0.026, BODEN + 0.0015, HECK - 0.052)) }
+  add(geom.merge(s), STAHL, "pritsche schienen")
+  // die Haken für Gurte und Planenseil unter dem Rand
+  let h = []
+  for k in 0..12 { let z = -3.250 + 0.590 * k; h.push(rohr(0.006, [[1.192, 1.208, z - 0.030], [1.192, 1.172, z - 0.022], [1.192, 1.172, z + 0.022], [1.192, 1.208, z + 0.030]], 0.012, 6)) }
+  add(seiten(geom.merge(h)), STAHL, "gurthaken")
+  // die festen Augen der Scharniere
+  let a = []
+  let g = M.GELENKE[1].ort
+  for f in SEITE { for q in scharniere(f[0], f[1]) { let e = q + 0.0505; a.push(seiten(geom.merge(walze_z(0.0125, e, e + 0.024, g[0], g[1], 8), kiste(RAND - 0.006, g[1] - 0.012, e, g[0], g[1] + 0.012, e + 0.024)))) } }
+  let h2 = M.GELENKE[3].ort
+  for q in scharniere(-1.158, 1.158) { let e = q + 0.0505; a.push(geom.merge(walze(0.0125, e, e + 0.024, h2[1], h2[2], 8), kiste(e, h2[1] - 0.012, HECK - 0.006, e + 0.024, h2[1] + 0.012, h2[2]))) }
+  add(geom.merge(a), LACK, "scharnieraugen")
+  // die Eckrungen hinten
+  add(seiten(geom.merge(kiste(1.163, BODEN - 0.060, 3.402, 1.218, BODEN + WAND - 0.010, 3.450).bevel(0.005, 1), kiste(1.158, BODEN + WAND - 0.060, 3.396, 1.224, BODEN + WAND - 0.030, 3.456).bevel(0.004, 1))), TARN, "eckrungen")
+}
+
+fn _stirnwand(add) {
+  let z = VORN
+  let w = [kiste(-1.200, BODEN - 0.050, z + 0.012, 1.200, HOCH - 0.006, z + 0.034)]
+  for x in [-1.180, -0.590, 0.0, 0.590, 1.180] { w.push(kiste(x - 0.024, BODEN - 0.100, z - 0.012, x + 0.024, HOCH, z + 0.018).bevel(0.004, 1)) }
+  for y in [1.420, 1.580, 1.740, 1.900, 2.060] { w.push(kiste(-1.170, y - 0.022, z + 0.002, 1.170, y + 0.022, z + 0.016).bevel(0.004, 1)) }
+  w.push(kiste(-1.206, HOCH - 0.040, z - 0.014, 1.206, HOCH + 0.004, z + 0.040).bevel(0.006, 1))
+  add(geom.merge(w), TARN, "stirnwand")
+  // die zusammengerollte Plane darauf, mit drei Gurten, auf zwei Auflagen
+  let p = []
+  for k in 0..13 { let a = k / 12.0; let r = 0.088 + 0.005 * math.sin(k * 2.1); p.push([r, -1.050 + 2.100 * a]) }
+  add(um_x([[0, -1.056]] + p + [[0, 1.056]], 18, 60).move(0, HOCH + 0.094, z + 0.016), "versorger_plane", "planenrolle")
+  let u = []
+  let g = []
+  for x in [-0.720, 0.0, 0.720] {
+    g.push(um_x([[0.0935, x - 0.024], [0.0975, x - 0.024], [0.0975, x + 0.024], [0.0935, x + 0.024], [0.0935, x - 0.024]], 20, 50).move(0, HOCH + 0.094, z + 0.016))
+    g.push(kiste(x - 0.030, HOCH + 0.060, z - 0.092, x + 0.030, HOCH + 0.110, z - 0.078).bevel(0.004, 1))
+    u.push(kiste(x - 0.030, HOCH - 0.002, z - 0.070, x + 0.030, HOCH + 0.012, z + 0.100).bevel(0.003, 1))
+    for q in [-0.072, 0.096] { u.push(kiste(x - 0.030, HOCH, z + q - 0.006, x + 0.030, HOCH + 0.060, z + q + 0.006).bevel(0.002, 1)) }
+  }
+  add(geom.merge(g), "versorger_gurt", "planengurte")
+  add(geom.merge(u), SCHWARZ, "planenauflage")
+}
+
+// ---- was an der Stirnwand hängt: links das Ersatzrad, rechts Kanister und ein Löscher
+
+let ERSATZ = [0.560, 1.905, -3.735]
+fn ersatzrad(add, gummi = true) {
+  let hin = fn(m) { return m.rotate_x(9).rotate_y(90).move(ERSATZ[0], ERSATZ[1], ERSATZ[2]) }
+  for p in F.laufrad("a", gummi) { if ["laufrad a reifen", "laufrad a felge", "laufrad a loecher"].contains(p.name) { add(hin(p.m), p.mat, "ersatzrad ${p.name.slice(10, len(p.name))}") } }
+  add(hin(geom.merge(um_x([[0, 0.044], [0.108, 0.044], [0.108, 0.052], [0, 0.052]], 24, 30), kiste(0.050, -0.030, -0.130, 0.066, 0.030, 0.130).bevel(0.004, 1), um_x([[0, 0.060], [0.030, 0.060], [0.030, 0.090], [0.015, 0.092], [0.015, 0.120], [0, 0.120]], 6, 30))), STAHL, "ersatzrad mutter")
+  // die Spindel und ihr Kreuz an der Wand
+  add(geom.merge(walze_z(0.034, ERSATZ[2] - 0.014, VORN - 0.004, ERSATZ[0], ERSATZ[1], 12), kiste(ERSATZ[0] - 0.150, ERSATZ[1] - 0.035, VORN - 0.030, ERSATZ[0] + 0.150, ERSATZ[1] + 0.035, VORN + 0.004).bevel(0.004, 1), kiste(ERSATZ[0] - 0.035, ERSATZ[1] - 0.150, VORN - 0.030, ERSATZ[0] + 0.035, ERSATZ[1] + 0.150, VORN + 0.004).bevel(0.004, 1)), SCHWARZ, "ersatzrad halter")
+}
+fn _kanister(add) {
+  // drei Kanister auf einem Bord, ein Band über jeden
+  let y = 1.400
+  let z = VORN - 0.118
+  let k = []
+  for x in [-0.270, -0.660, -1.050] { k.push(W.kanister().move(x, y, z)) }
+  add(geom.merge(k), LACK, "kanister")
+  let b = [kiste(-1.245, y - 0.020, z - 0.100, -0.075, y, VORN + 0.004).bevel(0.003, 1), kiste(-1.245, y - 0.004, z - 0.100, -0.075, y + 0.045, z - 0.092).bevel(0.002, 1)]
+  for x in [-1.240, -0.856, -0.466, -0.080] { b.push(zy([[VORN + 0.004, y - 0.150], [VORN - 0.012, y - 0.150], [z - 0.098, y - 0.014], [VORN + 0.004, y - 0.014]], x - 0.004, x + 0.004)) }
+  add(geom.merge(b), SCHWARZ, "kanisterbord")
+  let g = []
+  for x in [-0.270, -0.660, -1.050] { g.push(kiste(x - 0.022, y + 0.205, z - 0.092, x + 0.022, y + 0.212, z - 0.080)); g.push(kiste(-0.204 + x, y + 0.180, z - 0.090, x + 0.204, y + 0.225, z - 0.0855)); for q in [-1, 1] { g.push(kiste(x + q * 0.200 - 0.0025, y + 0.180, z - 0.090, x + q * 0.200 + 0.0025, y + 0.225, VORN + 0.004)) } }
+  add(geom.merge(g), "versorger_gurt", "kanisterbaender")
+  // der Löscher liegt auf zwei Bügeln unter der oberen Leiste
+  let lo = [walze(0.062, -1.020, -0.660, 2.130, VORN - 0.095, 18), walze(0.030, -0.665, -0.610, 2.130, VORN - 0.095, 12)]
+  add(geom.merge(lo), "versorger_rot", "loescher")
+  let h = []
+  for x in [-0.940, -0.740] { h.push(geom.region([kreis(0, 0, 0.068, 18), kreis(0, 0, 0.0625, 18)], 0.030, {}).rotate_y(90).move(x, 2.130, VORN - 0.095)); h.push(kiste(x, 2.110, VORN - 0.040, x + 0.030, 2.150, VORN + 0.018)) }
+  add(rohr(0.007, [[-0.625, 2.150, VORN - 0.095], [-0.590, 2.190, VORN - 0.095], [-0.540, 2.170, VORN - 0.095]], 0.02, 6), GUMMI, "loescher schlauch")
+  add(geom.merge(h), SCHWARZ, "loescher halter")
+}
+
+// ---- die Deichsel
+
+fn _balken(s) {
+  // vom Längsträger schräg zur Mitte, ein Kasten
+  let a = [[0.365, 0.900, -3.150], [0.465, 0.900, -3.150], [0.465, 1.060, -3.150], [0.365, 1.060, -3.150]]
+  let b = [[0.010, 0.895, -5.720], [0.110, 0.895, -5.720], [0.110, 1.030, -5.720], [0.010, 1.030, -5.720]]
+  return links(W.zwischen(a, b), s)
+}
+/// die Mitte eines Balkens in x, wo er bei z ist
+fn _bx(z) { return 0.415 - 0.355 * (-3.150 - z) / 2.570 }
+fn _deichsel(add) {
+  let l = [_balken(1), _balken(-1)]
+  for z in [-3.780, -4.500] { l.push(kiste(-_bx(z), 0.925, z - 0.035, _bx(z), 1.020, z + 0.035)) }
+  l.push(kiste(-0.150, 0.880, -5.830, 0.150, 1.045, -5.600).bevel(0.012, 1))
+  add(geom.merge(l), LACK, "deichsel")
+  let o = M.OESE
+  add(geom.merge(W.zwischen([[-0.045, o[1] - 0.030, o[2] + 0.085], [0.045, o[1] - 0.030, o[2] + 0.085], [0.045, o[1] + 0.030, o[2] + 0.085], [-0.045, o[1] + 0.030, o[2] + 0.085]], [[-0.085, o[1] - 0.055, -5.825], [0.085, o[1] - 0.055, -5.825], [0.085, o[1] + 0.055, -5.825], [-0.085, o[1] + 0.055, -5.825]]), kiste(-0.115, o[1] - 0.070, -5.850, 0.115, o[1] + 0.070, -5.826).bevel(0.005, 1)), SCHWARZ, "oesenarm")
+  add(geom.torus(0.066, 0.026, 26, 12).move(o[0], o[1], o[2]), STAHL, "oese")
+  let sch = []
+  for x in [-0.092, 0.092] { for y in [-0.050, 0.050] { sch.push(um_z([[0, -0.012], [0.012, -0.012], [0.012, 0.0], [0, 0.0]], 6, 30).move(x, o[1] + y, -5.850)) } }
+  add(geom.merge(sch), STAHL, "oesenschrauben")
+  // ein Tritt aus Riffelblech auf den Balken
+  let t = []
+  t.push(wz.platte([[[-0.300, -3.600], [0.300, -3.600], [0.200, -4.440], [-0.200, -4.440]]], 1.052, 0.008, 0.002))
+  for k in 0..5 { let z = -3.700 - 0.165 * k; let b = 0.265 - 0.105 * k / 4.0; t.push(kiste(-b, 1.059, z - 0.007, b, 1.064, z + 0.007)) }
+  add(geom.merge(t), SCHWARZ, "deichsel tritt")
+  // das Rohr des Stützbeins, seine Klemme zwischen den Balken, die Kurbel
+  let g = M.GELENKE[0].ort
+  let r = geom.region([kreis(0, 0, 0.052, 20), kreis(0, 0, 0.042, 20)], 0.600, {}).rotate_x(-90).move(0, 0.740, g[2])
+  add(geom.merge(r, geom.cylinder(0.056, 0.030, 20).move(0, 1.330, g[2]), kiste(-0.030, 1.255, g[2] - 0.075, 0.030, 1.315, g[2] - 0.045).bevel(0.006, 1), geom.region([[[-0.170, -0.070], [0.170, -0.070], [0.140, 0.070], [-0.140, 0.070]], kreis(0, 0, 0.0515, 20)], 0.100, {bevel: 0.004}).rotate_x(-90).move(0, 0.920, g[2])), SCHWARZ, "stuetzrohr")
+  add(geom.merge(rohr(0.009, [[0, 1.285, g[2] - 0.070], [0, 1.285, g[2] - 0.110], [0.130, 1.330, g[2] - 0.110], [0.130, 1.330, g[2] - 0.190]], 0.012, 7), walze_z(0.014, g[2] - 0.205, g[2] - 0.130, 0.130, 1.330, 10)), STAHL, "kurbel")
+  // Pfosten mit den Kupplungsköpfen der Bremse und des Lichts, ihre Schläuche in Schlaufen zurück zur Stirnwand
+  add(geom.merge(kiste(-0.022, 1.040, -4.690, 0.022, 1.420, -4.650).bevel(0.004, 1), kiste(-0.250, 1.395, -4.695, 0.250, 1.435, -4.645).bevel(0.005, 1), kiste(-_bx(-4.670), 0.965, -4.700, _bx(-4.670), 1.045, -4.640)), SCHWARZ, "schlauchhalter")
+  for d in [[-0.200, "versorger_rot", "rot"], [0.0, "versorger_gelb", "gelb"], [0.200, GUMMI, "strom"]] {
+    let x = d[0]
+    add(geom.merge(um_z([[0, -0.060], [0.030, -0.060], [0.036, -0.040], [0.036, 0.0], [0.020, 0.010], [0, 0.010]], 16, 35).move(x, 1.460, -4.690), kiste(x - 0.014, 1.430, -4.720, x + 0.014, 1.500, -4.690).bevel(0.004, 1)), d[1], "kupplungskopf ${d[2]}")
+    add(rohr(0.011, [[x, 1.460, -4.690], [x, 1.460, -4.560], [x + 0.015, 1.220, -4.420], [x + 0.010, 1.120, -4.150], [x * 0.8, 1.250, -3.850], [x * 0.6, 1.240, -3.620], [x * 0.6, 1.190, VORN - 0.010], [x * 0.6, 1.190, VORN + 0.030]], 0.10, 8), GUMMI, "schlauch ${d[2]}")
+  }
+}
+
+// ---- unter der Pritsche
+
+/// ein Kasten mit Deckel zur Seite: von z0 bis z1, y0 bis y1, außen bei x; links -> [Kasten, Beschlag]
+fn _staukasten(x0, x, y0, y1, z0, z1) {
+  return [geom.merge(kiste(x0, y0, z0, x, y1, z1).bevel(0.012, 1), flanke([runde(z0 + 0.030, y0 + 0.030, z1 - 0.030, y1 - 0.030, 0.02)], x - 0.004, 0.014, 0.005)),
+    geom.merge([walze_z(0.010, z - 0.045, z + 0.045, x + 0.008, y1 - 0.028, 8) for z in [z0 + 0.12, z1 - 0.12]] + [kiste(x + 0.006, y0 + 0.030, z - 0.020, x + 0.022, y0 + 0.095, z + 0.020).bevel(0.004, 1) for z in [z0 + 0.12, z1 - 0.12]])]
+}
+fn _unten(add) {
+  // links und rechts vorn ein Staukasten, links hinten ein kleiner, rechts hinten die Luftflaschen
+  for d in [[1, "vorn l", -3.050, -1.750], [-1, "vorn r", -3.050, -1.750], [1, "hinten l", 2.360, 3.060]] {
+    let k = _staukasten(0.560, 1.150, 0.640, 1.150, d[2], d[3])
+    add(links(k[0], d[0]), TARN, "staukasten ${d[1]}")
+    add(links(k[1], d[0]), STAHL, "staukasten beschlag ${d[1]}")
+    add(links(geom.merge([kiste(0.416, 1.060, z0 - 0.025, 0.575, 1.120, z0 + 0.025) for z0 in [d[2] + 0.18, d[3] - 0.18]]), d[0]), SCHWARZ, "staukasten halter ${d[1]}")
+  }
+  let fl = []
+  for q in [0.720, 0.965] { fl.push(um_z([[0, 1.960], [0.050, 1.964], [0.094, 1.995], [0.106, 2.040], [0.106, 2.700], [0.094, 2.745], [0.050, 2.776], [0, 2.780]], 20, 40).move(-q, 0.960, 0)) }
+  add(geom.merge(fl).move(0, 0, 0.340), LACK, "luftflaschen")
+  let bh = []
+  for z in [2.140, 2.600] {
+    for q in [0.720, 0.965] { bh.push(geom.region([kreis(0, 0, 0.114, 20), kreis(0, 0, 0.1055, 20)], 0.036, {}).move(-q, 0.960, z - 0.018)) }
+    bh.push(kiste(-1.090, 1.066, z - 0.018, -0.416, 1.084, z + 0.018))
+    bh.push(kiste(-0.866, 1.080, z - 0.018, -0.820, 1.252, z + 0.018))
+  }
+  bh.push(rohr(0.009, [[-0.720, 0.960, 1.965], [-0.720, 0.960, 1.900], [-0.500, 1.000, 1.780], [-0.440, 1.060, 1.700]], 0.05, 6))
+  bh.push(rohr(0.009, [[-0.965, 0.960, 2.775], [-0.965, 0.960, 2.840], [-0.720, 0.960, 2.840], [-0.720, 0.960, 2.775]], 0.04, 6))
+  add(geom.merge(bh).move(0, 0, 0.340), SCHWARZ, "luftflaschen halter")
+  // Spritzlappen vor und hinter den Rädern an ihren Blechen
+  let ko = []
+  let la = []
+  for s in [1, -1] {
+    ko.push(wz.blech([[AM + s * 1.400, 0.800], [AM + s * 1.400, 1.120], [AM + s * 1.330, 1.225]], 0.008, 0.826, 1.186))
+    ko.push(kiste(0.455, 1.090, AM + s * 1.412 - 0.014, 0.840, 1.118, AM + s * 1.412 + 0.014))
+    la.push(kiste(0.830, 0.360, AM + s * 1.410 - 0.005, 1.182, 0.830, AM + s * 1.410 + 0.005))
+  }
+  add(seiten(geom.merge(ko)), SCHWARZ, "kotfluegel")
+  add(seiten(geom.merge(la)), GUMMI, "spritzlappen")
+  // der Seitenschutz unter den vorderen Kästen und hinten: ein Holm auf Stützen, darin die gelben Rückstrahler
+  let r = []
+  for d in [[-3.300, -0.950], [2.160, 3.300]] {
+    r.push(kiste(1.166, 0.515, d[0], 1.196, 0.600, d[1]).bevel(0.008, 1))
+    for z in [d[0] + 0.12, d[1] - 0.12] { r.push(kiste(1.140, 0.500, z - 0.022, 1.168, 1.210, z + 0.022)) }
+  }
+  add(seiten(geom.merge(r)), LACK, "seitenschutz")
+  let o = []
+  for z in [-3.000, -1.250, 2.400, 3.060] { o.push(kiste(1.194, 0.535, z - 0.050, 1.203, 0.580, z + 0.050).bevel(0.003, 1)) }
+  add(seiten(geom.merge(o)), "versorger_orange", "rueckstrahler")
+  // Unterlegkeile in ihren Haltern an den vorderen Stützen
+  let ke = zy([[-0.150, 0.0], [0.150, 0.0], [0.150, 0.170], [0.110, 0.185], [-0.150, 0.030]], 0, 0.110).bevel(0.004, 1)
+  add(seiten(ke.move(0.980, 0.625, -1.110)), "versorger_gelb", "keile")
+  add(seiten(geom.merge(kiste(0.970, 0.605, -1.270, 1.142, 0.626, -0.950).bevel(0.003, 1), kiste(1.096, 0.610, -1.270, 1.142, 0.700, -1.258), kiste(1.128, 0.620, -1.090, 1.142, 0.760, -1.050))), SCHWARZ, "keilhalter")
+}
+
+fn _heck(add) {
+  // der Unterfahrschutz mit seinen Warnstreifen, zwei Streben hinauf
+  add(geom.merge(kiste(-1.140, 0.560, 3.280, 1.140, 0.680, 3.350).bevel(0.008, 1), seiten(zy([[3.290, 0.670], [3.345, 0.670], [3.380, 0.970], [3.250, 0.970]], 0.390, 0.435)), kiste(-1.120, 0.985, 3.350, 1.120, 1.150, 3.395).bevel(0.006, 1)), LACK, "hecktraeger")
+  let w = []
+  let ro = []
+  for k in 0..10 { let x = -1.120 + 0.224 * k; let m = stirn([[[x + 0.020, 0.570], [x + 0.132, 0.570], [x + 0.212, 0.670], [x + 0.100, 0.670]]], 3.3490, 0.0022, 0.0); if k % 2 == 0 { ro.push(m) } else { w.push(m) } }
+  add(geom.merge(ro), "versorger_rot", "warnstreifen rot")
+  add(geom.merge(w), "versorger_weiss", "warnstreifen weiss")
+  for s in [1, -1] {
+    let n = s > 0 ? "l" : "r"
+    let li = fn(m) { return links(m.move(0.880, 1.068, 3.395), s) }
+    add(li(geom.merge(kiste(-0.200, -0.070, -0.010, 0.200, 0.070, 0.022).bevel(0.008, 1), kiste(-0.204, 0.066, -0.010, 0.204, 0.078, 0.034).bevel(0.003, 1))), SCHWARZ, "schlusslicht ${n}")
+    add(li(geom.merge(kiste(0.076, -0.054, 0.018, 0.186, 0.054, 0.030).bevel(0.005, 1), um_z([[0, 0.018], [0.030, 0.018], [0.030, 0.030], [0, 0.030]], 14).move(-0.140, 0.014, 0))), "versorger_rot", "schlusslicht rot ${n}")
+    add(li(kiste(-0.020, -0.054, 0.018, 0.064, 0.054, 0.030).bevel(0.005, 1)), "versorger_orange", "schlusslicht orange ${n}")
+    add(li(kiste(-0.094, -0.054, 0.018, -0.032, 0.054, 0.030).bevel(0.005, 1)), "versorger_licht", "schlusslicht weiss ${n}")
+    // dreieckige Rückstrahler, wie jeder Anhänger sie trägt
+    add(links(stirn([[[0.446, 0.752], [0.606, 0.752], [0.526, 0.890]]], 3.352, 0.010, 0.003), s), "versorger_rot", "dreieck ${n}")
+    add(links(kiste(0.430, 0.740, 3.300, 0.616, 0.900, 3.354).bevel(0.004, 1), s), SCHWARZ, "dreieck halter ${n}")
+  }
+  add(geom.merge(schrift("418", 0.0, 1.066, 3.3950, 0.105)), "versorger_schrift", "nummer heck")
+  // die Nummer auch vorn unter den Kanistern, der Hinweis auf dem Seitenschutz
+  add(geom.merge(schrift("NUTZLAST 12 T", 0, 1.262, 0, 0.050).rotate_y(90).move(RAND + 0.0002, 0, -2.790), schrift("NUTZLAST 12 T", 0, 1.262, 0, 0.050).rotate_y(-90).move(-RAND - 0.0002, 0, -2.790)), "versorger_schrift", "hinweis")
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _rahmen(add)
+  _pritsche(add)
+  _stirnwand(add)
+  ersatzrad(add)
+  _kanister(add)
+  _deichsel(add)
+  _unten(add)
+  _heck(add)
+  return t
+}
+
+// ---- was sich bewegt
+
+/// das Bein im Bezug seines Gelenks: der Fuß bei -0,600 steht auf dem Boden
+fn stuetze() {
+  let g = M.GELENKE[0].ort[1]
+  return [teil(geom.cylinder(0.041, 0.760, 18).move(0, -g + 0.030, 0), "versorger_blank", "gelenk stuetze rohr"),
+    teil(geom.merge(geom.lathe([[0, 0], [0.130, 0], [0.130, 0.012], [0.060, 0.034], [0, 0.034]], 20, 35), geom.cylinder(0.054, 0.050, 16).move(0, 0.028, 0), geom.merge([kiste(0.040, 0.010, -0.005, 0.110, 0.060, 0.005).rotate_y(90.0 * k + 45) for k in 0..4])).move(0, -g, 0), SCHWARZ, "gelenk stuetze fuss")]
+}
+
+/// wo die Scharniere einer Bordwand von z0 bis z1 sitzen
+fn scharniere(z0, z1) { return [z0 + 0.20 + (z1 - z0 - 0.40) * k / 2.0 for k in 0..3] }
+/// eine Bordwand, links: außen bei x = 0, 27 mm dick, von z0 bis z1, aus Stahlblech mit stehenden Sicken in einem Rahmen -> [Blech, Beschlag]
+fn wand(z0, z1) {
+  let d = 0.027
+  let a = 0.022
+  let m = [kiste(-0.018, a, z0 + 0.010, -0.011, WAND - 0.010, z1 - 0.010)]
+  for y in [a, WAND - 0.040] { m.push(kiste(-d, y, z0, 0.0, y + 0.040, z1).bevel(0.004, 1)) }
+  for z in [z0, z1 - 0.040] { m.push(kiste(-d, a, z, 0.0, WAND, z + 0.040).bevel(0.004, 1)) }
+  let n = int((z1 - z0) / 0.23)
+  for k in 1..n { let z = z0 + (z1 - z0) * k / n; m.push(W.zwischen([[-0.014, a + 0.036, z - 0.050], [-0.014, a + 0.036, z + 0.050], [-0.014, WAND - 0.036, z + 0.050], [-0.014, WAND - 0.036, z - 0.050]], [[-0.002, a + 0.060, z - 0.030], [-0.002, a + 0.060, z + 0.030], [-0.002, WAND - 0.060, z + 0.030], [-0.002, WAND - 0.060, z - 0.030]])) }
+  let s = []
+  for q in scharniere(z0, z1) {
+    s.push(walze_z(0.0125, q - 0.050, q + 0.050, 0, 0, 10))
+    s.push(kiste(-0.006, 0.002, q - 0.034, 0.008, 0.110, q + 0.034).bevel(0.003, 1))
+  }
+  // die Verschlüsse oben an beiden Enden
+  for q in [z0 + 0.080, z1 - 0.080] {
+    s.push(kiste(-0.014, WAND - 0.170, q - 0.022, 0.012, WAND - 0.046, q + 0.022).bevel(0.003, 1))
+    s.push(rohr(0.0065, [[0.010, WAND - 0.066, q], [0.022, WAND - 0.080, q], [0.022, WAND - 0.140, q], [0.012, WAND - 0.155, q]], 0.01, 6))
+  }
+  return [geom.merge(m), geom.merge(s)]
+}
+/// eine Seite: drei Felder (ab ist das erste), dazwischen die Steckrungen, die mit hinunterklappen
+fn seitenwand(s, ab = 0) {
+  let n = s > 0 ? "l" : "r"
+  let b = []
+  let h = []
+  for i in ab..3 { let w = wand(SEITE[i][0], SEITE[i][1]); b.push(w[0]); h.push(w[1]) }
+  let r = []
+  for i in 0..2 { let z = (SEITE[i][1] + SEITE[i + 1][0]) / 2; r.push(kiste(-0.034, 0.024, z - 0.0285, 0.010, WAND + 0.012, z + 0.0285).bevel(0.004, 1)) }
+  return [teil(links(geom.merge(b), s), TARN, "gelenk bordwand ${n} blech"), teil(links(geom.merge(h), s), STAHL, "gelenk bordwand ${n} beschlag"), teil(links(geom.merge(r), s), LACK, "gelenk bordwand ${n} rungen")]
+}
+fn heckwand() {
+  let w = wand(-1.156, 1.156)
+  let z = fn(m) { return m.rotate_y(-90) }
+  return [teil(z(w[0]), TARN, "gelenk heckwand blech"), teil(z(w[1]), STAHL, "gelenk heckwand beschlag"), teil(kiste(-0.900, 0.185, -0.014, -0.480, 0.375, -0.0005).bevel(0.003, 1), LACK, "gelenk heckwand schild"), teil(schrift("418", 0.0, 0.0, 0.0, 0.150).move(-0.690, 0.280, -0.0005), "versorger_schrift", "gelenk heckwand nummer")]
+}
+fn gelenk(name) {
+  if name == "stuetze" { return stuetze() }
+  if name == "heckwand" { return heckwand() }
+  return seitenwand(name == "bordwand l" ? 1 : -1)
+}

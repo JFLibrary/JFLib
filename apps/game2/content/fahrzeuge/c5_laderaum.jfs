@@ -1,0 +1,217 @@
+// (Munster) Der Laderaum der C-5, durch den man fährt: der Boden mit Rollenschienen für zwei Reihen Paletten, Zurrmulden, Spanten, Wände, Klappsitze,
+// Lampen, Kabel, die Leiter zum Oberdeck; die Rampen vorn und hinten, die Heckklappen.  Der Raum selbst im Bezug des Rumpfs, was sich bewegt im Bezug
+// seines Gelenks.  Nichts ragt in die 5,8 m Breite und die 4,1 m Höhe hinein (fracht.rs rechnet damit).
+
+let M = import("c5_masse.jfs")
+let F = import("c5_form.jfs")
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let wr = import("luft_wrack.jfs")
+let teil = l.teil
+let kiste = l.kiste
+let rohr = w.rohr_durch
+let B = F.BODEN
+let D = F.DECKE
+let V = F.VORN
+let H = F.HINTEN
+fn zwei(m) { return geom.merge(m, m.mirror("x")) }
+fn zahl(name) { for g in M.GELENKE { if g.name == name { return g } }; assert(false, "${name}: kein Gelenk") }
+
+// die Mitten der zwei Reihen Paletten, darin je vier Schienen
+let REIHE = 1.42
+let SCHIENEN = [-0.98, -0.46, 0.46, 0.98]
+/// die Schienen und ihre Rollen von z0 (vorn) bis z1 auf y = 0, bündig mit dem Boden: ein Reifen merkt sie kaum
+fn schienen(z0, z1, jede = 0.92) {
+  let s = []
+  let r = []
+  let n = int((z0 - z1) / jede)
+  for m in [-REIHE, REIHE] { for q in SCHIENEN {
+    let x = m + q
+    s.push(kiste(x - 0.075, -0.03, z1, x + 0.075, 0.010, z0))
+    for i in 0..n { let z = z0 - (z0 - z1) * (i + 0.5) / n; r.push(kiste(x - 0.045, 0.0, z - 0.045, x + 0.045, 0.020, z + 0.045)) }
+  } }
+  return [teil(geom.merge(s), "c5_stahl", "schienen"), teil(geom.merge(r), "c5_alu", "rollen")]
+}
+/// Zurrmulden: flache Schalen mit einem Ring
+fn mulden(xs, zs, y = 0.0) {
+  let a = []
+  let b = []
+  for x in xs { for z in zs {
+    a.push(kiste(x - 0.085, y - 0.02, z - 0.085, x + 0.085, y + 0.006, z + 0.085))
+    b.push(kiste(x - 0.05, y, z - 0.018, x + 0.05, y + 0.016, z + 0.018))
+  } }
+  return [teil(geom.merge(a), "c5_stahl", "zurrmulden"), teil(geom.merge(b), "c5_gelb", "zurrringe")]
+}
+
+fn laderaum(schaden) {
+  let brand = schaden == 2
+  let t = []
+  t.push(teil(kiste(-2.98, B - 0.15, H + 0.02, 2.98, B, V - 0.02), "c5_boden", "boden"))
+  // die Schwellen
+  t.push(teil(geom.merge(kiste(-2.95, B - 0.24, V - 0.14, 2.95, B - 0.002, V - 0.01).bevel(0.01, 1), kiste(-2.95, B - 0.24, H + 0.01, 2.95, B - 0.002, H + 0.14).bevel(0.01, 1), w.um_x([[0, -2.68], [0.016, -2.68], [0.016, 2.68], [0, 2.68]], 6).move(0, B, V)), "c5_stahl", "schwellen"))
+  let n = 30
+  let zf = [V - 0.35 - (V - H - 0.7) * i / (n - 1.0) for i in 0..n]
+  // die Spanten, brennt es: verzogen
+  let sp = []
+  for i in 0..n {
+    let z = zf[i]
+    let p = [[3.03, B - 0.10, z], [3.03, 5.70, z], [2.80, 6.36, z], [2.38, 6.74, z], [0.0, 6.76, z]]
+    if brand { p = [[q[0] - 0.05 * math.sin(i + q[1] * 2) * (q[1] > 3 ? 1.0 : 0.0), q[1], z + 0.16 * math.sin(q[1] * 1.7 + i) * (q[1] > 3 ? 1.0 : 0.0)] for q in p] }
+    sp.push(geom.sweep(profile.rect(0.16, 0.13), p, false, 30))
+  }
+  t.push(teil(zwei(geom.merge(sp)), "c5_spant", "spanten"))
+  if brand { return t }
+  // die Wand dahinter, die Decke
+  t.push(teil(zwei(F.blech([[[3.13, B - 0.1, z], [3.13, 4.1, z], [3.13, 5.74, z], [2.88, 6.45, z], [2.42, 6.84, z], [0.0, 6.86, z]] for z in [H + 0.3, -6.7, 2.5, 11.7, V - 0.3]], 0.02)), "c5_innen", "wand"))
+  // Längsträger, ein Rammschutz unten, Kabel und Leitungen oben
+  t.push(teil(zwei(geom.merge([kiste(2.925, y, H + 0.3, 3.05, y + 0.07, V - 0.3) for y in [2.95, 4.35, 5.30]])), "c5_spant", "holme"))
+  t.push(teil(zwei(kiste(2.915, B + 0.02, H + 0.25, 3.02, B + 0.20, V - 0.25)), "c5_gelb", "rammschutz"))
+  let ka = []
+  for q in [[2.86, 6.02, 0.045], [2.79, 6.15, 0.035], [2.71, 6.27, 0.045]] { ka.push(zwei(rohr(q[2], [[q[0], q[1], V - 0.4], [q[0], q[1], H + 0.35]], 7))) }
+  t.push(teil(geom.merge(ka), "c5_alu", "leitungen"))
+  t.push(teil(geom.merge([zwei(kiste(1.96, 6.66, H + 0.4, 2.22, 6.75, V - 0.4)), rohr(0.05, [[0.0, 6.69, V - 0.5], [0.0, 6.69, H + 0.5]], 7)]), "c5_tafel", "kabelbahn"))
+  // die Lampen: zwei Reihen
+  let la = []
+  let lr = []
+  for i in 0..15 { let z = V - 1.6 - 2.42 * i; for x in [-1.25, 1.25] { la.push(kiste(x - 0.11, 6.655, z - 0.55, x + 0.11, 6.70, z + 0.55)); lr.push(kiste(x - 0.16, 6.67, z - 0.62, x + 0.16, 6.75, z + 0.62)) } }
+  t.push(teil(geom.merge(lr), "c5_spant", "lampenkaesten"))
+  t.push(teil(geom.merge(la), "c5_licht", "lampen"))
+  // Schienen, Mulden, Linien
+  t = t + l.teile(schienen(V - 0.25, H + 0.25), "boden", fn(m) { return m.move(0, B, 0) })
+  t = t + l.teile(mulden([-2.74, 0.0, 2.74], [V - 0.8 - 1.55 * i for i in 0..24], B), "boden")
+  t.push(teil(zwei(kiste(2.845, B - 0.01, H + 0.2, 2.895, B + 0.004, V - 0.2)), "c5_gelb", "boden linien"))
+  // Klappsitze an der Wand, hochgeklappt, mit ihren Netzen
+  let si = []
+  let ne = []
+  for i in 0..n - 1 {
+    let z = (zf[i] + zf[i + 1]) / 2
+    if z > 15.4 || z < -10.0 && z > -13.2 { continue }
+    for d in [-0.29, 0.29] { si.push(kiste(2.935, 3.01, z + d - 0.25, 3.00, 3.56, z + d + 0.25)) }
+    for y in [3.76, 4.06] { ne.push(kiste(3.03, y, z - 0.55, 3.055, y + 0.05, z + 0.55)) }
+    for d in [-0.40, 0.40] { ne.push(kiste(3.03, 3.55, z + d - 0.022, 3.055, 4.36, z + d + 0.022)) }
+  }
+  t.push(teil(zwei(geom.merge(si)), "c5_sitz", "klappsitze"))
+  t.push(teil(zwei(geom.merge(ne)), "c5_gurt", "sitznetze"))
+  // die Leiter zum Oberdeck, links hinter der Tür, die Luke darüber
+  let le = [rohr(0.022, [[2.86, B, z], [2.86, 6.62, z]], 7) for z in [15.72, 16.18]]
+  for i in 0..12 { le.push(rohr(0.016, [[2.86, 2.85 + 0.31 * i, 15.72], [2.86, 2.85 + 0.31 * i, 16.18]], 6)) }
+  for y in [3.0, 4.4, 5.6] { for z in [15.72, 16.18] { le.push(kiste(2.85, y - 0.02, z - 0.02, 3.06, y + 0.02, z + 0.02)) } }
+  t.push(teil(geom.merge(le), "c5_alu", "leiter"))
+  t.push(teil(kiste(2.10, 6.68, 15.55, 2.84, 6.74, 16.35).bevel(0.01, 1), "c5_gelb", "luke"))
+  // der Platz des Lademeisters vorn rechts und hinten links: ein Pult, ein Telefon, Feuerlöscher
+  for q in [[-1, 19.3], [1, -14.1]] {
+    let s = q[0]
+    let hin = fn(m) { return (s > 0 ? m : m.mirror("x")).move(0, 0, q[1]) }
+    t.push(teil(hin(kiste(2.93, 3.80, -0.30, 3.08, 4.55, 0.30).bevel(0.015, 1)), "c5_tafel", "ladepult"))
+    let kn = []
+    for i in 0..4 { for j in 0..3 { kn.push(kiste(2.915, 3.92 + 0.14 * j, -0.22 + 0.125 * i, 2.94, 3.98 + 0.14 * j, -0.17 + 0.125 * i)) } }
+    t.push(teil(hin(geom.merge(kn)), "c5_weiss", "ladepult knoepfe"))
+    t.push(teil(hin(geom.merge(geom.cylinder(0.075, 0.42, 12).move(2.985, 2.98, 0.62), geom.cylinder(0.03, 0.10, 8).move(2.985, 3.40, 0.62))), "c5_rot", "feuerloescher"))
+    t.push(teil(hin(geom.merge(kiste(2.93, 4.70, -0.09, 3.14, 4.88, 0.09).bevel(0.02, 1))), "c5_lampe_gruen", "ladelampe"))
+  }
+  return t + heckraum()
+}
+/// hinter der Schwelle: die Seiten über der Rampe, die Decke, die bis zum Ende der Öffnung ein wenig fällt, Lampen
+fn heckraum() {
+  let t = []
+  let zs = [-16.05, -20.0, -24.0, -28.0, -31.45]
+  let hoch = fn(z) { return D + 0.12 - (H - z) * 0.052 }
+  t.push(teil(zwei(F.blech([[[F.kante_x(z) + 0.02, F.kante_y(z) + 0.05, z], [3.06 - (H - z) * 0.012, F.kante_y(z) + 0.7, z], [3.08 - (H - z) * 0.014, math.max(F.kante_y(z) + 0.75, 5.55), z], [2.62 - (H - z) * 0.022, hoch(z), z], [0.0, hoch(z) + 0.03, z]] for z in [zs[4 - i] for i in 0..5]], 0.02)), "c5_innen", "heckraum wand"))
+  let sp = []
+  for i in 0..9 {
+    let z = -17.4 - 1.62 * i
+    sp.push(geom.sweep(profile.rect(0.12, 0.12), [[3.05 - (H - z) * 0.012, F.kante_y(z) + 0.12, z], [3.06 - (H - z) * 0.013, math.max(F.kante_y(z) + 0.72, 5.52), z], [2.61 - (H - z) * 0.022, hoch(z) - 0.03, z], [0.0, hoch(z) - 0.01, z]], false, 30))
+  }
+  t.push(teil(zwei(geom.merge(sp)), "c5_spant", "heckraum spanten"))
+  t.push(teil(geom.merge([kiste(x - 0.11, hoch(z) - 0.12, z - 0.5, x + 0.11, hoch(z) + 0.0, z + 0.5) for z in [-18.2, -21.4, -24.7] for x in [-1.25, 1.25]]), "c5_licht", "heckraum lampen"))
+  // die Kante, an der die Klappen hängen, die Hubzylinder der Rampe
+  t.push(teil(zwei(F.balken([F.kante_x(-16.1) - 0.02, F.kante_y(-16.1) + 0.06, -16.1], [F.kante_x(-31.45) - 0.02, F.kante_y(-31.45) + 0.06, -31.45], 0.12, 0.14)), "c5_stahl", "heckkante"))
+  return t
+}
+
+// ---- die Rampen: das Deck mit Rippen gegen das Rutschen, Schienen, Mulden, Warnstreifen; unten Längsträger
+fn _streifen(z, breit = 2.8) { return geom.merge([kiste(-0.075, 0, -0.16, 0.075, 0.008, 0.16).rotate_y(32).move(-breit + 0.31 + 0.62 * i, 0, z) for i in 0..int(breit * 2 / 0.62)]) }
+fn _rippen(z0, z1, jede = 0.42) {
+  let r = []
+  let n = int((z0 - z1) / jede)
+  for i in 0..n { let z = z0 - (z0 - z1) * (i + 0.5) / n; r.push(kiste(-2.84, -0.01, z - 0.02, 2.84, 0.012, z + 0.02)) }
+  return geom.merge(r)
+}
+fn _gedreht(t, f) { return [teil(f(q.m), q.mat, q.name) for q in t] }
+/// die Heckrampe, 7 m lang: zu bildet sie den Bauch hinter der Schwelle; am Ende läuft sie als Keil auf den Platz aus
+fn heckrampe() {
+  let L = 7.0
+  let t = [teil(w.zy([[-0.03, -0.02], [-0.03, -0.36], [-0.40, -0.41], [-4.88, -0.41], [-L, -0.035], [-L, -0.012], [-L + 0.05, -0.002]], -2.90, 2.90), "c5_bauch", "rampe")]
+  t.push(teil(kiste(-2.87, -0.012, -L + 0.10, 2.87, 0.004, -0.04), "c5_boden", "deck"))
+  t.push(teil(_rippen(-0.1, -L + 0.75), "c5_stahl", "rippen"))
+  t = t + schienen(-0.10, -5.3)
+  t.push(teil(_streifen(-L + 0.42), "c5_gelb", "warnstreifen"))
+  t.push(teil(geom.merge(w.um_x([[0, -2.86], [0.060, -2.86], [0.060, 2.86], [0, 2.86]], 12).move(0, -0.08, -0.045), kiste(-2.7, -0.14, -0.14, 2.7, -0.04, -0.03)), "c5_stahl", "scharnier"))
+  // die Schlösser an den Seiten, zu denen die Hubzylinder greifen
+  t.push(teil(zwei(geom.merge([kiste(2.86, -0.30, z - 0.10, 2.94, -0.12, z + 0.10).bevel(0.012, 1) for z in [-1.2, -2.9, -4.6]])), "c5_alu", "schloesser"))
+  return _gedreht(t, fn(m) { return m.rotate_x(12.375) })
+}
+/// die Bugrampe steht zu aufrecht vor dem Raum (ihr Deck nach hinten); hier gebaut liegend nach vorn, dann aufgestellt
+fn bugrampe() {
+  let L = 3.80
+  let t = [teil(w.zy([[0.03, -0.012], [0.03, -0.10], [L - 0.03, -0.10], [L - 0.03, -0.012]], -2.80, 2.80), "c5_gruenlack", "rampe")]
+  t.push(teil(w.zy([[0.10, -0.095], [0.10, -0.15], [0.20, -0.24], [L - 0.10, -0.24], [L - 0.04, -0.17], [L - 0.04, -0.095]], -2.25, 2.25), "c5_gruenlack", "kasten"))
+  t.push(teil(kiste(-2.77, -0.012, 0.05, 2.77, 0.004, L - 0.05), "c5_boden", "deck"))
+  t.push(teil(_rippen(L - 0.1, 0.1), "c5_stahl", "rippen"))
+  t = t + schienen(L - 0.10, 0.12)
+  let sp = []
+  for x in [-2.0, -1.0, 0.0, 1.0, 2.0] { sp.push(kiste(x - 0.05, -0.27, 0.25, x + 0.05, -0.22, L - 0.42)) }
+  t.push(teil(geom.merge(sp), "c5_spant", "traeger"))
+  t.push(teil(geom.merge(w.um_x([[0, -2.70], [0.055, -2.70], [0.055, 2.70], [0, 2.70]], 12).move(0, -0.060, 0.034), kiste(-2.6, -0.13, 0.03, 2.6, -0.03, 0.14)), "c5_stahl", "scharnier"))
+  // die Augen, zwischen denen die Spitze hängt
+  t.push(teil(geom.merge([geom.merge(kiste(x - 0.10, -0.31, L - 0.24, x + 0.10, -0.06, L + 0.02).bevel(0.012, 1)) for x in [-2.5, -0.9, 0.9, 2.5]]), "c5_stahl", "augen"))
+  return _gedreht(t, fn(m) { return m.rotate_x(-90) })
+}
+/// die Spitze der Bugrampe, im Bezug ihres Scharniers unter dem Ende der Rampe, zu nach hinten unten gefaltet
+fn bugspitze() {
+  let L = 3.30
+  // (liegend nach vorn gebaut, das Deck auf y = 0,25: so hoch über dem Scharnier liegt das Deck der Rampe)
+  let y = 0.25
+  let t = [teil(w.zy([[0.02, y - 0.012], [0.06, y - 0.20], [0.20, y - 0.215], [L - 1.10, y - 0.215], [L, y - 0.030], [L, y - 0.012], [L - 0.05, y - 0.002]], -2.76, 2.76), "c5_gruenlack", "rampe")]
+  t.push(teil(kiste(-2.73, y - 0.012, 0.05, 2.73, y + 0.004, L - 0.08), "c5_boden", "deck"))
+  t.push(teil(_rippen(L - 0.75, 0.1).move(0, y, 0), "c5_stahl", "rippen"))
+  t.push(teil(_streifen(L - 0.42, 2.7).move(0, y, 0), "c5_gelb", "warnstreifen"))
+  t.push(teil(geom.merge([geom.merge(w.um_x([[0, -0.28], [0.055, -0.28], [0.055, 0.28], [0, 0.28]], 10).move(x, 0, 0), kiste(x + 0.11, -0.04, -0.03, x + 0.24, y - 0.10, 0.30).bevel(0.012, 1), kiste(x - 0.24, -0.04, -0.03, x - 0.11, y - 0.10, 0.30).bevel(0.012, 1)) for x in [-2.5, -0.9, 0.9, 2.5]]), "c5_stahl", "scharnier"))
+  // offen zeigt sie in der Richtung der Rampe (im Bezug der stehenden Rampe: nach oben), zu ist sie um 180 Grad zurückgeklappt
+  return _gedreht(t, fn(m) { return m.rotate_x(-90).rotate_x(180) })
+}
+/// eine Heckklappe, links, geschlossen: von der Kante des Rumpfs bis zur Mitte, ein wenig nach unten gewölbt
+fn heckklappe(g) {
+  let o = zahl("heckklappe links").ort
+  let z0 = -20.98
+  let z1 = -31.42
+  let reihen = []
+  let innen = []
+  let lauf = [z1 + (z0 - z1) * i / 8.0 for i in 0..9]
+  let woelb = fn(z) { return 0.17 * math.sin(math.pi * (z0 - z) / (z0 - z1)) }
+  let y = fn(z, x) { let k = x / F.kante_x(z); return F.kante_y(z) - woelb(z) * (1 - k * k) }
+  for z in lauf {
+    let b = F.kante_x(z) - 0.03
+    reihen.push([[x, y(z, x), z] for x in [0.008, b * 0.25, b * 0.5, b * 0.75, b]])
+  }
+  let t = [teil(F.blech(reihen, 0.05), "c5_bauch", "haut")]
+  let ri = []
+  for z in lauf { let q = math.clamp(z, z1 + 0.10, z0 - 0.95); let b = F.kante_x(q) - 0.10; for i in 0..3 { ri.push(F.balken([b * i / 3.0 + 0.04, y(q, b * i / 3.0) + 0.10, q], [b * (i + 1) / 3.0 + 0.04, y(q, b * (i + 1) / 3.0) + 0.10, q], 0.10, 0.13)) } }
+  t.push(teil(geom.merge(ri), "c5_innen", "rippen"))
+  let lt = []
+  for f in [0.06, 0.52, 0.95] { for i in 0..8 { let a = lauf[i]; let b = math.min(lauf[i + 1], z0 - 0.80); let xa = (F.kante_x(a) - 0.03) * f; let xb = (F.kante_x(b) - 0.03) * f; lt.push(F.balken([xa, y(a, xa) + 0.09, a + (i == 0 ? 0.02 : 0.0)], [xb, y(b, xb) + 0.09, b - (i == 7 ? 0.02 : 0.0)], 0.07, 0.10)) } }
+  t.push(teil(geom.merge(lt), "c5_spant", "laengstraeger"))
+  let sc = []
+  for f in [0.05, 0.28, 0.52, 0.76, 0.95] {
+    let a = vec(F.kante_x(z0), F.kante_y(z0), z0)
+    let b = vec(F.kante_x(z1), F.kante_y(z1), z1)
+    let p = a.lerp(b, f)
+    let v = (b - a).normalized()
+    sc.push(rohr(0.045, [p - v * 0.22, p + v * 0.22], 8))
+    sc.push(kiste(-0.20, 0.0, -0.10, -0.01, 0.05, 0.10).move(p))
+  }
+  t.push(teil(geom.merge(sc), "c5_stahl", "scharniere"))
+  t.push(teil(F.blech([[[0.0, y(z, 0.0) + 0.02, z], [0.0, y(z, 0.0) + 0.09, z]] for z in [math.min(q, z0 - 0.7) for q in lauf]], 0.016).move(0.016, 0, 0), "c5_gummi", "dichtung"))
+  let r = _gedreht(t, fn(m) { return m.move(-o[0], -o[1], -o[2]) })
+  return g.ort[0] > 0 ? r : l.rechts(r)
+}

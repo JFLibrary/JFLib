@@ -1,0 +1,68 @@
+// (Munster) Die Maße des Versorgungsanhängers, eines zweiachsigen Tandemanhängers mit offener Pritsche für Paletten und Kisten, den der Lkw zieht: was
+// PANZER.md und FAHRZEUG.md („Anhänger“) verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei
+// selbst.  Der Bezug: Boden y = 0, z = 0 die Mitte der Pritsche; gezogen wird er nach hinten, an der Öse bei −z.  Die Achsen
+// liegen ein Stück hinter der Mitte: so ruht immer Last auf der Deichsel, auch wenn nur hinten eine Palette steht.
+let NAME = "Versorgungsanhänger"
+let ANTRIEB = "gezogen"
+
+// ---- zwei Achsen dicht hintereinander, einzelne Reifen
+let ACHSEN_Z = [1.380, 0.020]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.550
+let ROLLE_Y = 0.550
+let AUS = 0.08
+let EIN = 0.10
+let SPUR = 1.000
+let SPUR_JE = [1.000, 1.000]
+let REIFEN = 0.360
+let KETTENBREITE = 0.360
+let LENKEN = [0.0, 0.0]
+let EINSCHLAG = 0
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet
+let DACH = 1.320
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let SEHSCHLITZ = [0.0, 2.700, 3.300]
+let INSASSEN = []
+
+// ---- gezogen: die Öse (Bezug der wanne), wie weit sich das Gespann knickt (Grad), die Last an der Öse als Anteil des Gewichts; worauf er ohne Lkw steht
+let OESE = [0.0, 0.960, -6.050]
+let KNICK = 74
+let STUETZLAST = 0.14
+let STUETZEN = [["stuetze", 0.0, -0.600, 0.0]]
+
+// ---- die Pritsche: so hoch ihr Boden, von z bis z, die halbe Breite; was darauf steht, fährt mit
+let PRITSCHE = [1.320, -3.500, 3.420, 1.160]
+
+// ---- was sich bewegt.  stuetze: das Bein an der Deichsel, unten, solange niemand zieht; die Bordwände klappen nach außen hinunter, wenn geladen wird
+let GELENKE = [
+  {name: "stuetze", an: "wanne", ort: [0.0, 0.600, -5.150], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.420, ruhe: 0.420, tempo: 0.30, nutzen: "stuetzrad"},
+  {name: "bordwand l", an: "wanne", ort: [1.222, 1.305, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand r", an: "wanne", ort: [-1.222, 1.305, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "heckwand", an: "wanne", ort: [0.0, 1.305, 3.457], achse: [1, 0, 0], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+]
+
+// ---- womit er zusammenstößt: der Rahmen bis zur Oberseite der Pritsche (was darauf steht, sind eigene Körper: ladung.rs)
+let WANNE_MITTE = [0.0, 0.960, -0.050]
+let WANNE_HALB = [1.230, 0.360, 3.490]

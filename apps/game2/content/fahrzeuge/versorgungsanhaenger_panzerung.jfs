@@ -1,0 +1,13 @@
+// (Munster) Bleche des Versorgungsanhängers (PANZER.md), in Millimetern, als einfache Kästen.  Er trägt keine Panzerung und nichts, was ausfallen kann,
+// als seine Reifen.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.460, bis: 0.460, punkte: [[-3.500, 0.950], [3.400, 0.950], [3.400, 1.172], [-3.500, 1.172]],
+   platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -1.205, bis: 1.205, punkte: [[-3.540, 1.205], [3.440, 1.205], [3.440, 1.320], [-3.540, 1.320]],
+   platten: ["Pritsche", "Pritsche", "Pritsche", "Pritsche"], dicke: [3, 5, 6, 5], seite: 5, seitenname: "Pritsche"},
+  {gruppe: "wanne", art: "zy", von: -1.200, bis: 1.200, punkte: [[-3.545, 1.320], [-3.500, 1.320], [-3.500, 2.300], [-3.545, 2.300]],
+   platten: ["Stirnwand", "Stirnwand", "Stirnwand", "Stirnwand"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Stirnwand"},
+  {gruppe: "wanne", art: "zy", von: -0.240, bis: 0.240, punkte: [[-5.800, 0.890], [-3.500, 0.940], [-3.500, 1.090], [-5.800, 1.030]],
+   platten: ["Deichsel", "Deichsel", "Deichsel", "Deichsel"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Deichsel"},
+]
+let MODULE = []

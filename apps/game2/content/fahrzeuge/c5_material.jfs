@@ -1,0 +1,31 @@
+// (Munster) Die Materialien nur der C-5: ein mattes, warmes Grau in drei Tönen (kein Blech ist genau wie das daneben), der Bauch heller, das Radom
+// dunkler; der Laderaum hell gestrichen, sein Boden abgefahren; Triebwerke, Fahrwerk, Cockpit; und was ein Absturz davon übrig lässt.
+// Ohne Hoheitszeichen und ohne Schrift, nur eine neutrale Nummer und Warnmarken.
+let _lacke = [
+  ["lack", "#7d8488", 4.6, 0.20], ["lack2", "#767d81", 4.1, 0.26], ["lack3", "#858b8d", 5.0, 0.18],       // Rumpf und Flügel
+  ["bauch", "#8f9596", 4.4, 0.30], ["feld", "#6b7276", 2.6, 0.24], ["radom", "#5c6266", 2.2, 0.16],
+  ["zeichen", "#50575b", 1.0, 0.30], ["weiss", "#dcdcd4", 0.9, 0.28], ["innen", "#b4b9ae", 1.6, 0.20],
+  ["spant", "#9aa196", 1.0, 0.24], ["boden", "#5b6164", 1.5, 0.55], ["tafel", "#2b2f31", 0.7, 0.20],
+  ["gelb", "#dba92e", 0.7, 0.30], ["rot", "#a63226", 0.5, 0.30], ["gruenlack", "#6f7a5c", 1.0, 0.30]]
+fn all() {
+  let i = 0
+  for l in _lacke { model.material("c5_${l[0]}", {texture: "paint", color: l[1], tile: l[2], wear: l[3], seed: 1501 + i}); i += 1 }
+  model.material("c5_fuge", {color: "#565d61", roughness: 0.8})
+  model.material("c5_alu", {texture: "zinc", color: "#b0b4b6", tile: 0.7, wear: 0.35, roughness: 0.38, seed: 1521})
+  model.material("c5_stahl", {texture: "cast_iron", color: "#4d5255", tile: 0.6, wear: 0.35, seed: 1522})
+  model.material("c5_heiss", {texture: "cast_iron", color: "#5f5a53", tile: 0.7, wear: 0.22, seed: 1523})
+  model.material("c5_gummi", {color: "#1b1c1d", roughness: 0.93})
+  model.material("c5_sitz", {texture: "linen", color: "#4d5a45", tile: 0.35, wear: 0.35, count: 46, seed: 1524})
+  model.material("c5_gurt", {texture: "linen", color: "#a34a32", tile: 0.2, wear: 0.3, count: 40, seed: 1525})
+  model.material("c5_scheibe", {color: "#6f8790", roughness: 0.05, alpha: 0.24})
+  model.material("c5_fenster", {color: "#22303a", roughness: 0.10})
+  model.material("c5_licht", {color: "#f3f1e2", roughness: 0.35})
+  model.material("c5_bild", {color: "#78d8a4", roughness: 0.4})
+  model.material("c5_lampe_rot", {color: "#c02a1e", roughness: 0.25})
+  model.material("c5_lampe_gruen", {color: "#259a5c", roughness: 0.25})
+  // ---- nach dem Absturz
+  model.material("c5_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.6})
+  model.material("c5_brand_lack", {texture: "burnt", color: "#5f5b55", color2: "#3b342c", tile: 9.5, wear: 0.20, seed: 1531})
+  model.material("c5_russ", {texture: "burnt", color: "#3f3a35", color2: "#241f1b", tile: 5.5, wear: 0.35, seed: 1532})
+  model.material("c5_blech", {texture: "zinc", color: "#75787a", tile: 0.8, wear: 0.9, roughness: 0.55, seed: 1533})
+}

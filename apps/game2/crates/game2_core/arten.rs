@@ -641,6 +641,41 @@ const PEGASUS: Werte = Werte {
     ..EUROFIGHTER
 };
 
+/// The largest of the transports: fuel for a short way, no gun, 28 wheels.
+const C5: Werte = Werte {
+    masse: 230_000.0,
+    vor: 235.0,
+    anzug: 3.0,
+    kraft: 300.0,
+    drehzahl: [900.0, 3600.0],
+    waffen: &[],
+    ..EUROFIGHTER
+};
+
+/// a rough-terrain forklift: slow, heavy, four driven and steered wheels as high as a man's hip
+const STAPLER: Werte = Werte {
+    masse: 16_800.0,
+    vor: 8.3,
+    zurueck: 6.5,
+    anzug: 1.7,
+    kraft: 6.0,
+    drehzahl: [750.0, 2300.0],
+    waffen: &[],
+    ..JEEP
+};
+
+/// a trailer for supplies (anhaenger.rs, ladung.rs): it only rolls, nobody turns it by hand
+const VERSORGUNGSANHAENGER: Werte = Werte {
+    masse: 4_900.0,
+    vor: 0.0,
+    zurueck: 0.0,
+    wenden: 0.0,
+    drehzahl: [0.0; 2],
+    waffen: &[],
+    loescher: 0,
+    ..JEEP
+};
+
 /// (the model list) the howitzer of the other side: lighter than the PzH 2000, a shorter barrel, a machine gun on its cupola
 const MSTA_S: Werte = Werte {
     masse: 42_000.0,
@@ -778,7 +813,10 @@ arten! {
     Eurofighter "eurofighter" "Eurofighter" "In den Eurofighter steigen" 0 EUROFIGHTER;
     A400M "a400m" "A400M" "In die A400M steigen" 0 A400M;
     C160 "c160" "Transall C-160" "In die Transall C-160 steigen" 0 C160;
+    C5 "c5" "C-5 Super Galaxy" "In die C-5 steigen" 0 C5;
     Pegasus "pegasus" "Pegasus" "In den Pegasus steigen" 0 PEGASUS;
+    Stapler "stapler" "Geländestapler" "In den Geländestapler steigen" 0 STAPLER;
+    Versorgungsanhaenger "versorgungsanhaenger" "Versorgungsanhänger" "An den Versorgungsanhänger treten" 0 VERSORGUNGSANHAENGER;
     MstaS "2s19_msta_s" "2S19 Msta-S" "In die Msta-S steigen" 1 MSTA_S;
     Nh90 "nh90" "NH90" "In den NH90 steigen" 0 NH90;
     Caiman "nh90_caiman" "NH90 Caïman" "In den NH90 Caïman steigen" 0 NH90;
@@ -817,7 +855,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -826,9 +864,9 @@ impl Art {
         self.jet().is_some() || self.aus_der_liste()
     }
 
-    /// everything after the Pegasus in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
+    /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
     pub fn aus_der_liste(self) -> bool {
-        self.nr() > Self::Pegasus.nr()
+        self.nr() > Self::Versorgungsanhaenger.nr()
     }
 
     /// who stops beside it gets ammunition; is mended
@@ -838,7 +876,7 @@ impl Art {
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
     pub fn gezogen(self) -> bool {
-        matches!(self.datei(), "feldhaubitze" | "spike_lr2" | "kornet_em" | "moerser_120")
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "spike_lr2" | "kornet_em" | "moerser_120")
     }
 
     pub fn repariert(self) -> bool {
@@ -856,6 +894,7 @@ impl Art {
             Self::Eurofighter => Some(crate::jet::EUROFIGHTER),
             Self::A400M => Some(crate::jet::A400M),
             Self::C160 => Some(crate::jet::C160),
+            Self::C5 => Some(crate::jet::C5),
             Self::F35A | Self::F35B => Some(crate::jet::F_35A),
             Self::Pegasus => Some(crate::jet::PEGASUS),
             _ => None,
@@ -867,6 +906,7 @@ impl Art {
         match self {
             Self::A400M => Some(&crate::fracht::A400M),
             Self::C160 => Some(&crate::fracht::C160),
+            Self::C5 => Some(&crate::fracht::C5),
             _ => None,
         }
     }

@@ -298,6 +298,19 @@ let WERKZEUGE = [                // was Erde bewegt: das Gelenk, die Mitte der S
 ]
 ```
 
+```js
+let KNIET = 1.15                 // ein Transportflugzeug: so tief kniet es zum Laden (m); der Laderaum selbst steht in game2_core/fracht.rs
+let FOLGT = ["bugrampe", "heckrampe"]   // Gelenke, die erst aufgehen, wenn alles andere offen ist, und zuerst wieder zugehen
+let GABEL = {oben: -0.610, dick: 0.058, von: 0.345, bis: 2.195, halb: 0.085, traegt: 6000, weit: 1.20, kopf: 2.100}
+                                 // ein Stapler: die Zinken im Bezug des Trägers, wie sie auf dem Boden liegen: Oberkante, Dicke, Anfang und Ende (z), halbe Breite;
+                                 // was sie tragen (kg), mit dem Schwerpunkt so weit vor ihrem Rücken; der Kopf des inneren Masts über dessen Bezug
+let PRITSCHE = [1.320, -3.500, 3.420, 1.160]   // ein Anhänger für Lasten: Höhe der Ladefläche, von z bis z, halbe Breite
+```
+
+Ein Gelenk mit `nutzen: "mit"` bewegt niemand: `wie: "heben"` nennt das Gelenk, dem es folgt (der innere Mast dem Gabelträger, der zweite Zinken dem ersten).
+Die Wände eines Anhängers mit `PRITSCHE` sind Gelenke mit `nutzen: "bordwand"`; ein Anhänger ohne Waffe lässt `MARSCH_TURM`, `MARSCH_ROHR` und
+`SCHWENK_ROHR` weg (das Vorbild ist `versorgungsanhaenger*.jfs`).
+
 Die Gelenke mit `nutzen: "arm"` bewegt der Spieler in der Reihenfolge der Liste (Tasten 1 bis 9, W S); das erste, dessen Achse senkrecht steht, dreht
 er mit A D.
 

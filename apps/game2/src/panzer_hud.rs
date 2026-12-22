@@ -17,6 +17,7 @@ use alloc::vec::Vec;
 
 use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
 use game2_core::beschuss::{strahl, Ausgang};
+use game2_core::ladung::Gabelstand;
 use game2_core::panzer::{self, Ende, Flick, Panzer, Platz, Stand};
 use game2_core::spiel::{Spiel, DT};
 use gfx::{Surface, FMT_PARGB};
@@ -462,6 +463,10 @@ fn gelenkname(n: &str) -> String {
         "teleskop" => "Teleskop",
         "loeffel" => "Löffel",
         "haken" => "Haken",
+        "heben" => "Gabel heben",
+        "neigen" => "Mast neigen",
+        "zinken links" => "Zinkenabstand",
+        "seitenschub" => "Seitenschub",
         _ => return String::from(n),
     };
     t(text)
@@ -490,6 +495,9 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         // (a jet has one seat; where the second one's plate would be, its flares)
         if jet && q == Platz::Richtschuetze && !pegasus {
             zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("X  {}", t("Täuschkörper")), &format!("{}", p.nebel), false);
+            continue;
+        }
+        if p.bau.gabel.is_some() && q == Platz::Richtschuetze || p.bau.lastanhaenger() && q != Platz::Kommandant {
             continue;
         }
         zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("F{}  {}", i + 1, t(name)), "", q == platz);
@@ -527,10 +535,14 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         }
     }
     // (a transport in the air: its ramp, what is still in it)
+    let eigene = waffen.len();
     waffen.extend(crate::abwurf_hud::zeilen(s, p));
     y -= ui.dp(12);
-    for (name, wert, g, hell) in waffen.iter().rev() {
+    for (n, (name, wert, g, hell)) in waffen.iter().enumerate().rev() {
         y -= hoch + ui.dp(5);
+        // (what a load is called is long: "Als Nächstes: Palette mit Kanistern +3")
+        let mehr = if n >= eigene { ui.dp(66) } else { 0 };
+        let (x, b) = (x - mehr, b + mehr);
         zeile(ui, [x, y, b, hoch], name, wert, *hell);
         // (how far the loading is)
         ui.draw_color(if *g >= 1.0 { 0xFF8F_A860 } else { 0xFFE0_7A3C });
@@ -562,7 +574,9 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if fliegt && !jet && s.gefecht.as_ref().is_some_and(|g| g.an) {
         hilfe = format!("{hilfe}  ·  {}", t("unter 20 m: erst aus der Nähe zu entdecken"));
     }
-    if !p.arme().is_empty() && aussen_sitz {
+    if p.bau.gabel.is_some() {
+        hilfe = if p.arbeitet { t("W S: das gewählte Gelenk  ·  A D: Gabel zur Seite  ·  1: heben  ·  2: neigen  ·  3: Zinken  ·  B: wieder fahren") } else { format!("{hilfe}  ·  {}", t("B: Gabel heben, neigen, verschieben")) };
+    } else if !p.arme().is_empty() && aussen_sitz {
         hilfe = if p.arbeitet { t("W S: das gewählte Gelenk  ·  A D: drehen  ·  1 bis 9: Gelenk wählen  ·  B: wieder fahren") } else { format!("{hilfe}  ·  {}", t("B: am Arm arbeiten")) };
     }
     if (p.bau.seil.is_some() || p.bau.haken.is_some()) && aussen_sitz {
@@ -614,6 +628,9 @@ pub fn laden(s: &Spiel) -> Option<String> {
         return (!g.panzer[k].offen).then(|| t("T: Laderampe öffnen"));
     }
     let p = g.mein()?;
+    if let Some(stand) = g.gabelstand(&s.sim) {
+        return Some(gabel(p, stand));
+    }
     if let Some(i) = g.ladewechsel(&s.sim) {
         return Some(if p.jet().is_some() {
             fuell(&t("V: {} zum Ausladen übernehmen"), &[t(g.panzer[i].bau.art.name())])
@@ -640,7 +657,43 @@ pub fn laden(s: &Spiel) -> Option<String> {
     if p.zuladung > 0.0 && p.jet().is_some_and(|j| j.boden) {
         return Some(fuell(&t("Gesichert: {} kg  ·  T: Rampe"), &[format!("{:.0}", p.zuladung)]));
     }
+    let k = g.mein;
+    if let Some(satz) = g.ladung_belegt(&s.sim, k) {
+        return Some(t(satz));
+    }
+    let drin = g.ladung_im_raum(&s.sim, k);
+    if drin > 0.0 {
+        return Some(fuell(&t("Im Laderaum: {} kg  ·  T: schließen und sichern"), &[format!("{drin:.0}")]));
+    }
     p.ladebereit(&s.sim).then(|| t("Rampe offen  ·  Bild ab: nächstes Fahrzeug"))
+}
+
+/// The forklift's driver: what is ahead and how the forks have to go, whether they are far enough in, what is on them.
+fn gabel(p: &Panzer, stand: Gabelstand) -> String {
+    let cm = |v: f64| format!("{}", (v.abs() * 100.0 + 0.5) as i64);
+    match stand {
+        Gabelstand::Traegt(kg) => fuell(&t(if p.arbeitet { "Auf der Gabel: {} kg  ·  1, dann S: absetzen  ·  B: fahren" } else { "Auf der Gabel: {} kg  ·  B: absetzen" }), &[format!("{kg:.0}")]),
+        Gabelstand::ZuSchwer(kg) => fuell(&t("Zu schwer für die Gabel: {} kg"), &[format!("{kg:.0}")]),
+        Gabelstand::Drin { fehlt, .. } if fehlt > 0.01 => fuell(&t("Noch {} cm einfahren"), &[cm(fehlt)]),
+        Gabelstand::Drin { .. } => t(if p.arbeitet { "1, dann W: anheben" } else { "B: anheben" }),
+        Gabelstand::Vor { sorte, weit, hoch, seite, gerade } => {
+            let so = &game2_core::ladung::SORTEN[sorte];
+            let mut z = format!("{}, {:.0} kg", t(so.name), so.masse);
+            if !gerade {
+                return format!("{z}  ·  {}", t("gerade davor fahren"));
+            }
+            if hoch.abs() > 0.012 {
+                z = format!("{z}  ·  {}", fuell(&t(if hoch > 0.0 { "Gabel {} cm höher" } else { "Gabel {} cm tiefer" }), &[cm(hoch)]));
+            }
+            if seite.abs() > 0.012 {
+                z = format!("{z}  ·  {}", fuell(&t(if seite > 0.0 { "{} cm nach links" } else { "{} cm nach rechts" }), &[cm(seite)]));
+            }
+            if weit > 0.0 {
+                z = format!("{z}  ·  {}", fuell(&t("noch {} m"), &[format!("{weit:.1}").replace('.', if ui::i18n::language_code() == "de" { "," } else { "." })]));
+            }
+            z
+        }
+    }
 }
 
 /// a part's colour by its health
