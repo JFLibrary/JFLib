@@ -1,0 +1,77 @@
+// (Munster) Die Maße des KamAZ-5350 (6x6, Pritsche mit Bordwänden und Plane, 7,62-mm-MG auf dem Ring über der Dachluke): was PANZER.md und FAHRZEUG.md
+// verlangen.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte des
+// Wagens.  7,90 m lang, 2,50 breit, mit der Plane 3,08 hoch; die Achsen stehen 3,34 und 1,32 m auseinander.
+let NAME = "KamAZ-5350"
+let ANTRIEB = "rad"
+
+// ---- drei angetriebene Achsen, die vordere lenkt; einzelne Reifen 425/85 R 21
+let ACHSEN_Z = [2.600, -0.740, -2.060]
+let ROLLEN_ART = ["a", "a", "a"]
+let ROLLE_R = 0.630
+let ROLLE_Y = 0.630
+let AUS = 0.18
+let EIN = 0.16
+let SPUR = 1.040
+let SPUR_JE = [1.040, 1.040, 1.040]
+let REIFEN = 0.420
+let KETTENBREITE = 0.420
+let LENKEN = [1.0, 0.0, 0.0]
+let EINSCHLAG = 32
+let ANGETRIEBEN = [1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Ring auf der Dachluke rechts im Fahrerhaus: turm der Ring mit der Gabel, rohr die Wiege mit MG und Kasten, lauf der Lauf
+let DACH = 2.998
+let TURM_X = -0.560
+let TURM_Z = 2.740
+let ZAPFEN = [0.300, 0.400]
+let MUENDUNG = 0.605
+let MUENDUNGEN = [[0.0, 0.0, 0.605]]
+let RUECKLAUF = 0.008
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.118, -0.330]
+let NEBEL = []
+
+// ---- der Schütze steht in der Dachluke auf dem Sitz des Beifahrers; die zwei Deckel liegen immer offen auf dem Dach
+let KUPPEL = [0.0, -0.200]
+let KUPPEL_Y = 0.050
+let LUKE = nil
+
+let ANTENNEN = [[0.980, 2.972, 1.930]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt.  Die Plane: drei Stücke mit ihren Spriegeln auf Schienen, jedes über das davor geschoben; alle drei hängen aneinander
+// an "plane" (ohne "plane" ist der Wagen ganz ohne Verdeck)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.243, 1.475, 3.635], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.243, 1.475, 3.635], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "heckklappe", an: "wanne", ort: [0.0, 1.525, -3.922], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 150, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand l", an: "wanne", ort: [1.238, 1.525, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand r", an: "wanne", ort: [-1.238, 1.525, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "plane", an: "wanne", ort: [0.0, 2.120, 0.920], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 2", an: "plane", ort: [0.0, 0.0, -1.570], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.550, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 3", an: "plane 2", ort: [0.0, 0.0, -1.570], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.550, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: der Fahrer, der Beifahrer, je drei auf den Bänken links und rechts (sie sehen zur Mitte)
+let INSASSEN = [[0.640, 1.900, 2.830, 0], [-0.640, 1.900, 2.830, 0], [0.830, 2.026, 0.150, -90], [-0.830, 2.026, 0.150, 90], [0.830, 2.026, -1.300, -90], [-0.830, 2.026, -1.300, 90], [0.830, 2.026, -2.750, -90], [-0.830, 2.026, -2.750, 90]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die linke Frontscheibe
+let SEHSCHLITZ = [0.640, 2.650, 2.900]
+
+// ---- die Ladefläche: Höhe, von z bis z, halbe Breite zwischen den Bänken (bis zu den Bordwänden sind es 1,17).  Nicht PRITSCHE: das liest das Spiel als
+// Ladebett eines Anhängers (ladung.rs)
+let LADEFLAECHE = [1.540, -3.890, 0.960, 0.690]
+
+// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
+let HAKEN = [0.0, 0.968, -3.972]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.890, 0.0]
+let WANNE_HALB = [1.250, 1.090, 3.940]
+let TURM_MITTE = [0.0, 0.280, 0.250]
+let TURM_HALB = [0.400, 0.260, 0.680]

@@ -1,0 +1,30 @@
+// (Munster) Was sich am KamAZ-5350 an Gelenken bewegt (kamaz_5350_masse.jfs, GELENKE): die Türen des Fahrerhauses (kamaz_fahrerhaus.jfs), die Heckklappe,
+// die zwei Bordwände, das Verdeck in drei Stücken.  Jedes im Bezug seines Gelenks, geschlossen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("kamaz_5350_masse.jfs")
+let K = import("kamaz_fahrerhaus.jfs")
+let P = import("kamaz_5350_pritsche.jfs")
+
+let teil = ht.teil
+
+/// die Tür, links (s = 1) oder rechts, im Bezug ihres Scharniers
+fn tuer(s) {
+  let o = M.GELENKE[s > 0 ? 0 : 1].ort
+  return [teil(K.links(p.m, s).move(-o[0], -o[1], M.ACHSEN_Z[0] - o[2]), p.mat, p.name) for p in K.tuer()]
+}
+
+/// die Teile eines Gelenks
+fn gelenk(name) {
+  let t = []
+  if name == "tuer l" { t = tuer(1) }
+  if name == "tuer r" { t = tuer(-1) }
+  if name == "heckklappe" { t = P.heckklappe() }
+  if name == "bordwand l" { t = P.seitenwand(1) }
+  if name == "bordwand r" { t = P.seitenwand(-1) }
+  if name == "plane" { t = P.verdeck(0) }
+  if name == "plane 2" { t = P.verdeck(1) }
+  if name == "plane 3" { t = P.verdeck(2) }
+  assert(len(t) > 0, "kein Gelenk ${name}")
+  return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
+}
