@@ -481,6 +481,11 @@ impl Spiel {
                 let leer = Filmfigur { ort: Vec3::ZERO, gier: 0.0, tempo: 0.0, weg: 0.0, da: false };
                 k.film = Some(Film { nr, lauf: TimelinePlayer::new(), takt: 0, halten: 0, aus: None, figuren: alloc::vec![leer; f.darsteller.len()], kamera: None, feld: 0.0, begonnen: false });
                 k.blende = 0.0;
+                // (the world loads around the figure: it is where the cutscene begins from the first tick on)
+                if let Some(x) = f.tl.sample(0).figures.iter().find(|x| x.figure == "held") {
+                    let b = f.bezug.as_ref().and_then(|b| d.ort(b)).unwrap_or(Ort { ort: Vec3::ZERO, gier: 0.0 });
+                    self.figur = CharacterState::new(b.ort + Quat::from_axis_angle(Vec3::Y, b.gier).rotate(x.pos));
+                }
             }
         }
         self.kapitel = Some(k);
@@ -528,6 +533,10 @@ impl Spiel {
                 return;
             }
             k.film = None;
+            // (a chapter that began with it: its title now)
+            if let Some(t) = k.titel.as_mut() {
+                t.1 = self.takt + HELL_NACH as u64 / 2 + TITEL_TAKTE;
+            }
             k.blende = 1.0;
             k.schnitt = true;
             self.kamera.yaw = self.gier;
@@ -627,7 +636,7 @@ impl Spiel {
         let Some(mut k) = self.kapitel.take() else { return };
         let d = k.daten.clone();
         let takt = self.takt;
-        if k.titel.is_some_and(|t| t.1 <= takt) {
+        if k.film.is_none() && k.titel.is_some_and(|t| t.1 <= takt) {
             k.titel = None;
         }
         if k.lupe.is_some_and(|t| t.1 <= takt) {

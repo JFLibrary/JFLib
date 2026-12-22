@@ -197,6 +197,8 @@ impl Stand {
             }
             st.leute.push(e);
         }
+        // (wave 5, the story) its people, whoever comes into the workshop, a cutscene's figures: their numbers are beyond the town's
+        crate::zwischen::gestalten(s, &mut st.leute);
         st
     }
 

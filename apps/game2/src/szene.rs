@@ -321,11 +321,13 @@ pub struct LebenBild {
     /// (Munster) the tanks
     pub gefecht: crate::bild_panzer::Gefechtsbild,
     pub munster: crate::bild_munster::Stand,
+    /// (wave 5, the story) the arrival's train, the suitcase
+    pub zug: crate::bild_zug::Stand,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s), zug: crate::bild_zug::Stand::von(s) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -337,6 +339,7 @@ impl LebenBild {
             bank: crate::bild_bank::Stand::zwischen(&a.bank, &b.bank, k),
             gefecht: crate::bild_panzer::Gefechtsbild::zwischen(&a.gefecht, &b.gefecht, k),
             munster: crate::bild_munster::Stand::zwischen(&a.munster, &b.munster, k),
+            zug: crate::bild_zug::Stand::zwischen(&a.zug, &b.zug, k),
         }
     }
 }
@@ -553,6 +556,8 @@ struct Gpu {
     panzer: Option<crate::bild_panzer::Teile>,
     /// (engine wave 1) the town's smoke and dust (None: on the training area, in the replica)
     stadtrauch: Option<crate::stadtrauch::Stadtrauch>,
+    /// (wave 5, the story) the arrival's train and the suitcase, where the town's people are
+    zug: Option<crate::bild_zug::Teile>,
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
     /// GPU has none), per place the CPU's time of its picture while its stamps are not read
     uhr: Option<gpu::Timestamps>,
@@ -659,6 +664,9 @@ pub struct Szene {
     /// look cost: the CPU's time from there until they went to the GPU, the GPU's (us)
     pub begonnen: u64,
     pub kosten: Vec<(f64, f64)>,
+    /// (wave 5, the story) the exposure a game that begins on the market gets from its first picture, whatever the first picture is of: one
+    /// that begins at the railway (open fields, a wide sky) would be dark to its end
+    pub markthell: bool,
     /// (2026-12-16) the last picture's eye and where it looked: a view that jumps starts the anti-aliasing over time anew
     auge: Option<(Vec3, Vec3)>,
     /// (engine wave 1) the scene's clock in the town: the last picture's tick, the seconds since the first
@@ -804,7 +812,7 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0) })
+        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, markthell: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -1056,7 +1064,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, stadtrauch: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
+            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1251,7 +1259,7 @@ impl Szene {
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
         let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
+        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1320,7 +1328,11 @@ impl Szene {
         // the light of the time of day and the weather
         if g.zeit != Some((self.bild.zeit, self.bild.wetter)) {
             let ort = if self.gelaende.is_some() { Ort::Heide } else { Ort::Stadt };
-            einstellen(&mut g.s, &g.q, &licht(ort, self.bild.zeit, self.bild.wetter))?;
+            let mut l = licht(ort, self.bild.zeit, self.bild.wetter);
+            if self.markthell {
+                l.spanne = [if self.bild.zeit.abends() { 2.2 } else { 1.12 }; 2];
+            }
+            einstellen(&mut g.s, &g.q, &l)?;
             g.zeit = Some((self.bild.zeit, self.bild.wetter));
         }
         // (the clouds and the mist drift by the scene's clock; on the training area bild_panzer.rs sets it)
@@ -1397,6 +1409,7 @@ impl Szene {
             g.s.set_transform(*id, &transform(&Iso::new(pos, q.mul(r0)), t0.scale))?;
         }
         // the figures
+        let mut griff: Option<Iso> = None;
         if let Some(fg) = g.figuren.as_mut() {
             let sk = &fg.rig.skeleton;
             let base = fg.rig.base;
@@ -1418,6 +1431,16 @@ impl Szene {
             };
             let fuehrer = g.panzer.as_ref().and_then(|p| p.geschuetzfuehrer(&self.bild.leben.gefecht));
             match &self.bild.figur {
+                // (wave 5, the story) the new arrival carries his suitcase
+                Some(fb) if self.bild.leben.zug.koffer && g.zug.is_some() => {
+                    let f = &mut fg.spieler;
+                    let hoch = fb.gang.pose(&fg.gang, sk, &mut f.pose, &mut f.tmp);
+                    crate::bild_zug::tragen(sk, &fg.gang, &fg.fahrer, &mut f.pose, &mut f.tmp[0]);
+                    sk.model(&f.pose, &mut f.model);
+                    let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot));
+                    griff = crate::bild_zug::griff(sk, &f.model, &Iso::new(place.pos, place.rot), fb.gier);
+                    f.fig.update(&mut g.s, &place, &f.model)?;
+                }
                 Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
                 None if self.bild.faehrt => {
                     // (S18) driving: the figure sits at the wheel, its hands where the steering wheel's turn puts them
@@ -1503,7 +1526,11 @@ impl Szene {
             let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
             p.mip_strom(&mut g.r, &leben.gefecht, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6))?;
         }
+        if let Some(z) = g.zug.as_mut() {
+            z.setzen(&mut g.r, &mut g.s, &leben.zug, griff)?;
+        }
         if let Some(r) = g.stadtrauch.as_mut() {
+            r.zug = leben.zug.zug;
             r.setzen(&mut g.s, leben.takt, self.bild.ansicht.eye, &leben.verkehr.wagen, &self.bild.auto)?;
         }
         if let Some(m) = g.munster.as_mut() {

@@ -17,11 +17,11 @@ camera 539 eye -800.5 1.6 -46 target -793.6 2.2 -50 ease in
 text 60 330 "Gerbersheim an der Kalme, im Juni 1912."
 bars 0 1
 # ---- 2: vom Bahnsteig
-camera 540 eye -785.6 2.0 27 target -791 2.2 -40
-camera 1380 eye -785.9 2.0 25 target -791 1.9 2 ease out
+camera 540 eye -788.6 1.9 27.5 target -791.4 2.4 -30
+camera 1380 eye -788.7 1.8 26 target -791.0 2.0 4 ease out
 path brandes 540
-  point -787.6 0.35 17.5 speed 1.2 wait 240
-  point -787.6 0.35 13.0
+  point -788.4 0.35 19.5 speed 1.1 wait 240
+  point -788.5 0.35 14.5
 text 1130 260 "Gerbersheim! Alles aussteigen, wer bleiben will!" speaker brandes
 # ---- 3: die Tür
 camera 1440 eye -786.2 1.75 -5.2 target -790.6 1.35 0.2 fov 46
@@ -34,8 +34,8 @@ path held 1380
   point -789.4 0.35 0.05 speed 1.1 wait 40
   point -787.4 0.35 0.8 speed 1.2
 # ---- 4: vor dem Bahnhof
-camera 2040 eye -764.5 2.1 9.5 target -756 1.5 7.5 fov 55
-camera 2699 eye -768.5 5.2 11.5 target -735 1.5 6.0 ease inout
+camera 2040 eye -763.2 2.0 11.4 target -750 1.6 3.0 fov 55
+camera 2699 eye -761.4 3.0 13.4 target -738 1.7 1.0 ease inout
 path held 2040
   point -760.6 0 7.5 speed 1.2 wait 470
   point -757.0 0 7.4 speed 1.4
@@ -43,7 +43,7 @@ text 2090 290 "„Lieber Großneffe, komm im Juni. Die Werkstatt gehört Dir, de
 text 2400 280 "„Der Schlüssel ist bei Hagedorn. Der Ofen zieht.“"
 # ---- 5: zur Straßenbahn
 camera 2700 eye -729.0 2.6 8.4 target -716 1.5 4.6 fov 50
-camera 3180 eye -712.5 2.4 5.6 target -701.5 1.4 5.2 ease inout
+camera 3180 eye -716.5 2.4 6.2 target -704.5 1.4 5.0 ease inout
 camera 3420 eye -712.0 2.2 5.4 target -701.0 1.4 5.2 fov 60 ease out
 path held 2700
   point -722.0 0 5.2 speed 1.5

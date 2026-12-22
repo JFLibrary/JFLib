@@ -77,6 +77,8 @@ mod bild_jet;
 mod bild_weite;
 mod jet_hud;
 mod kapitel_bilder;
+mod bild_zug;
+mod zwischen;
 mod bild_panzer;
 mod bild_rauch;
 mod bild_verkehr;

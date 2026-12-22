@@ -29,6 +29,8 @@ pub const MASSE_JFS: &str = include_str!("../../content/zug/zug_masse.jfs");
 /// the vehicles: the engine and the carriages behind it
 pub const WAGEN: usize = 2;
 pub const TEILE: usize = 1 + WAGEN;
+/// the door the new arrival gets out of: the vehicle, the compartment from the front
+pub const TUER: (usize, usize) = (1, 2);
 
 /// it comes with this speed, brakes with this much, pulls away with so much up to this speed (m, s)
 const TEMPO: f64 = 11.0;

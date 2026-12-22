@@ -308,6 +308,29 @@ impl Erzaehlung {
         }
     }
 
+    /// every text of it the player can read (the window's catalogue has a row for each): the cutscenes' lines, what the hints say, the
+    /// marks, the cash book, the notebook
+    pub fn texte(&self) -> Vec<String> {
+        let mut v: Vec<String> = Vec::new();
+        for f in &self.filme {
+            v.extend(f.tl.texts.iter().map(|c| c.text.text.clone()));
+        }
+        v.extend(self.leute.iter().map(|l| l.hinweis.clone()));
+        v.extend(self.dinge.iter().map(|d| d.hinweis.clone()));
+        v.push(String::from("Die Zeichen"));
+        v.extend(self.zeichen.iter().map(|z| z.notiz.clone()));
+        for s in &self.seiten {
+            v.push(s.monat.clone());
+            v.extend(s.zeilen.iter().map(|z| z.text.clone()));
+        }
+        for n in &self.notizen {
+            v.push(n.gruppe.clone());
+            v.push(n.text.clone());
+        }
+        v.retain(|t| !t.is_empty());
+        v
+    }
+
     pub fn film(&self, name: &str) -> Option<usize> {
         self.filme.iter().position(|f| f.name == name)
     }
