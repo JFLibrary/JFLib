@@ -343,6 +343,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (military transport) a rough-terrain forklift for 6 t and 41 pallets, boxes, drums and a generator set as bodies of their own (`ladung.rs`): the tines take a load by its pockets, on the ground, on a trailer or in the hold of an aircraft; shut in, loads are strapped down and fly with it
 - **game2:** (military transport) a supply trailer with pallets under their nets, drawn by the lorry forwards and backwards; its sides let down for the forklift
 - **Tests:** (military transport) game2 groups `c5`, `ladung`, `versorgung`; tests/munster/c5.uis and stapler.uis; `--munster-bilder DIR --nur kosten` tells the airfield's frame time
+- **render3d:** (game 2's model list) `Renderer::add_mesh_level(of, &MeshData)`: a detail level over the vertices of the mesh it stands for -- only its indices take room in the pools (16 bits wide when the highest is below 65536), it draws the same pixels as a level with vertices of its own, and the vertices come free with the last mesh that uses them, in whatever order they are removed
 
 ### Changed
 
@@ -398,6 +399,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (training area Munster, transport planes) loads leave a transport plane in the air under parachutes (`game2_core/fallschirm.rs`): V (pad: Y) opens the ramp until it is level, slow and high enough, the fire key (pad: RB) drops the rearmost load, held one a second; small canopy, one main canopy per 5 t, drop platform with cushions, 6 to 8 m/s for every weight, upright and ready to drive; too low it hits hard and is damaged; the pilot reads the ramp, the limits and what is left in the hold and sees on the ground and on the map where a load released now comes down; `--munster-bilder --nur abwurf_wolf|abwurf_boxer|abwurf_drei|wrack_a400m`
 - **game2:** (military transport) pallets, boxes and the loaded supply trailer drop by parachute too, out of the A400M, the C-160 and the C-5 (which drops at its tail only, its nose stays shut): what stands on a pallet stays on it, the pilot reads “Palette mit Kisten +2” and the weight of the whole stack, a forklift lifts it once it is down, too low it is crushed; test group `lasten`, script `lasten.uis`, `--munster-bilder --nur abwurf_palette|abwurf_tief|abwurf_c5|abwurf_neben`
 - **Tests:** (transport planes) game2 group `abwurf` (every vehicle from 300 m, three one after another, the excuses, too low, the same run twice, over the training area, the display) and the window script `tests/munster/abwurf.uis`
+- **game2:** The vehicles' detail levels take the vertices of the full model instead of copies: the training area's meshes 1.95 -> 1.15 GB on the GPU with 65 kinds of vehicles, 0.9 GB less in all, the same pictures byte for byte
 
 ### Deprecated
 
@@ -499,6 +501,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (military wave 2) game2: a shell that went through a target of the range and met the ground behind it in the same tick counts again up to 30 m behind it (6 m before)
 - **game_render3d:** (engine wave L2) With `set_free_uploaded` a cell that came later read the file of every texture it names again, also of those another cell had put up already, and kept it for good: game 2's town held 380 MB of such files after 90 s of walking. A texture that is up needs no file now, and files that came meanwhile are let go; `CellScene::texture_files()` tells what a scene holds
 - **game2:** (engine wave L2) game2: walking or driving through the town no longer makes the heap grow for good (768 -> 285 MB median while walking, private bytes at most 2.5 instead of 3.0 GB)
+- **cas:** The lock of a repository on a server (`cas::remote::lock`: S3, WebDAV, SFTP) is renewed when a renewal is due, not whenever its thread wakes: Windows' WaitOnAddress returns for no reason on a machine with more threads ready than processors, and each such wake-up sent a renewal nobody needed (a listing and a write of the lock object; where it failed, the next write had to renew first). The lock held all the same
+- **Tests:** coretest `cas`: a refresher that wakes for no reason does not renew (many locks on more threads than processors), and a fault of sftpsrv meant for a file's WRITE never hits a lock object's (once under load "a file stored by half is refused" failed: a renewal had taken the fault, the file was stored whole)
 
 ### Security
 
