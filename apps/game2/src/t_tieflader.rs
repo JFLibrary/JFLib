@@ -966,5 +966,8 @@ fn gleich(c: &mut Ctx) -> Result<(), String> {
         werte.push([ZUG, TIEF, LAST].map(|k| { let l = lage(&s, k); [l.pos.x, l.pos.y, l.pos.z, l.rot.x, l.rot.y, l.rot.z].map(f64::to_bits) }));
     }
     c.check(werte[0] == werte[1], || String::from("zwei Läufe, zwei Ergebnisse"));
+    // (FNV-1a over all of it: the same on every target)
+    let summe = werte[0].iter().flatten().fold(0xcbf2_9ce4_8422_2325_u64, |h, x| (h ^ x).wrapping_mul(0x0100_0000_01b3));
+    c.note(&format!("nach 17 s mit dem Tiger: {summe:#018x}"));
     Ok(())
 }
