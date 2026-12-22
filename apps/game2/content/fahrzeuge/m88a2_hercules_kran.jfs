@@ -1,0 +1,106 @@
+// (Munster) Der A-Ausleger des M88A2 Hercules in zwei Gelenken, jedes im Bezug seiner Achse bei Wert 0; dort liegt er auf dem Dach nach hinten (-z):
+//   ausleger    zwei Beine von den Lagern an den Schultern des Aufbaus zum Kopf, zwei Querrohre, die Hubwinde, der Kopf mit zwei Seilrollen.  Er
+//               schwingt nur auf und ab: über die Senkrechte (90) bis vor den Bug (140), zur Seite dreht er nicht
+//   haken       die Unterflasche an vier Strängen, der Ursprung in der Achse der Rollen im Kopf
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("m88a2_hercules_form.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let TARN = F.TARN
+let STAHL = F.STAHL
+let KY = F.KOPF[1]
+let KZ = F.KOPF[2]
+
+/// die Achse des linken Beins bei z: [x, y]
+fn bein(z) { let u = z / KZ; return [F.AX + (F.KX - F.AX) * u, KY * u] }
+/// der Querschnitt des linken Beins bei z, um d dicker
+fn _ring(z, d = 0.0, e = 0.0) {
+  let c = bein(z)
+  let u = z / KZ
+  let b = F.BB * (1.0 - 0.20 * u) + d
+  let h = F.BH * (1.0 - 0.14 * u) + d
+  return [[c[0] - b, c[1] - h, z + e], [c[0] + b, c[1] - h, z + e], [c[0] + b, c[1] + h, z + e], [c[0] - b, c[1] + h, z + e]]
+}
+/// ein Stück des Beins von z0 (vorn) bis z1
+fn stueck(z0, z1, d = 0.0) { return F.zwischen([_ring(z0, d), _ring(z1, d)]) }
+let QUER = [-2.560, -3.860]
+
+fn ausleger() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk ausleger ${name}")) }
+  add(beide(stueck(-0.060, KZ + 0.060).bevel(0.009, 1)), TARN, "beine")
+  // am Fuß das Auge mit seinen Verstärkungen
+  let c = bein(-0.40)
+  add(beide(geom.merge(um_x([[0, 1.2305], [0.070, 1.2305], [0.092, 1.262], [0.092, 1.438], [0, 1.438]], 24, 35), F.zwischen([[[1.286, -0.090, -0.010], [1.434, -0.090, -0.010], [1.434, 0.090, -0.010], [1.286, 0.090, -0.010]], [[c[0] - 0.074, c[1] - 0.082, -0.400], [c[0] + 0.074, c[1] - 0.082, -0.400], [c[0] + 0.074, c[1] + 0.082, -0.400], [c[0] - 0.074, c[1] + 0.082, -0.400]]]))), TARN, "fuesse")
+  // Muffen, wo die Querrohre sitzen, und auf halbem Weg
+  add(beide(geom.merge([stueck(z + 0.075, z - 0.075, 0.010) for z in [-1.350] + QUER])), TARN, "muffen")
+  let sb = []
+  for z in QUER { let k = bein(z); for d in [-0.050, 0.050] { for h in [-0.034, 0.034] { sb.push(schraube(0.012, 0.012).rotate_z(-90).move(k[0] + F.BB * (1.0 - 0.20 * (z + d) / KZ) - (F.KX - F.AX) / KZ * -d + 0.008, k[1] + h, z + d)) } } }
+  add(beide(geom.merge(sb)), STAHL, "muffen schrauben")
+  add(geom.merge([um_x([[0, -bein(z)[0]], [r, -bein(z)[0]], [r, bein(z)[0]], [0, bein(z)[0]]], 16, 35).move(0, bein(z)[1], z) for [z, r] in [[QUER[0], 0.050], [QUER[1], 0.044]]]), TARN, "querrohre")
+  // oben auf den Beinen Ösen zum Anschlagen, unten an der Kante eine Naht
+  add(beide(geom.merge([geom.torus(0.030, 0.009, 14, 6).rotate_x(90).move(bein(v)[0], bein(v)[1] + F.BH * (1.0 - 0.14 * v / KZ) + 0.026, v) for v in [-0.800, -2.000, -3.300]])), STAHL, "oesen")
+  // hinter dem ersten Querrohr die Hubwinde: die Trommel zwischen zwei Böcken, der Motor; das Seil läuft zum Kopf
+  let y = bein(QUER[0])[1] + 0.030
+  let z = QUER[0] - 0.150
+  add(beide(zy([[QUER[0] + 0.070, y - 0.075], [QUER[0] + 0.070, y + 0.030], [z + 0.030, y + 0.120], [z - 0.060, y + 0.120], [z - 0.110, y + 0.020], [z - 0.080, y - 0.075]], 0.172, 0.190).bevel(0.004, 1)), TARN, "winde boecke")
+  let tr = [[0.106, -0.170], [0.106, -0.156]]
+  for k in 0..8 { let u = -0.135 + 0.0386 * k; tr.push([0.066, u - 0.0193]); tr.push([0.077, u]) }
+  tr += [[0.066, 0.156], [0.106, 0.156], [0.106, 0.170]]
+  add(um_x([[0, -0.170]] + tr + [[0, 0.170]], 18, 40).move(0, y + 0.010, z), F.SEIL, "winde trommel")
+  add(geom.merge(um_x([[0, 0.186], [0.066, 0.186], [0.066, 0.300], [0.050, 0.316], [0, 0.316]], 16, 35).move(0, y + 0.010, z), um_x([[0, -0.250], [0.080, -0.250], [0.080, -0.186], [0, -0.186]], 16, 35).move(0, y + 0.010, z)), F.GRUEN, "winde motor")
+  add(rohr_durch(0.0095, [[0.045, y + 0.085, z], [0.045, bein(QUER[1])[1] + 0.066, QUER[1]], [0.045, KY + 0.132, KZ + 0.010]], 7), F.SEIL, "hubseil")
+  add(geom.merge(kiste(-0.030, bein(QUER[1])[1] + 0.030, QUER[1] - 0.012, 0.120, bein(QUER[1])[1] + 0.052, QUER[1] + 0.012)), F.BLANK, "seilfuehrung")
+  // ---- der Kopf: zwei Wangen, oben und unten Bleche, die zwei Rollen auf ihrer Achse
+  let w = geom.region([[[-(KZ + 0.500), KY - 0.130], [-(KZ + 0.500), KY + 0.040], [-(KZ + 0.040), KY + 0.090], [-(KZ - 0.060), KY + 0.075], [-(KZ - 0.105), KY + 0.010], [-(KZ - 0.080), KY - 0.070], [-(KZ + 0.020), KY - 0.110]]], 0.030, {bevel: 0.005}).rotate_y(90)
+  add(geom.merge(w.move(0.150, 0, 0), w.move(-0.180, 0, 0), kiste(-0.156, KY - 0.090, KZ + 0.300, 0.156, KY + 0.030, KZ + 0.330), kiste(-0.156, KY - 0.012, KZ + 0.180, 0.156, KY + 0.012, KZ + 0.310)), TARN, "kopf")
+  add(beide(geom.merge(um_x([[0, 0.176], [0.070, 0.176], [0.070, 0.200], [0.052, 0.212], [0, 0.212]], 18, 35).move(0, KY, KZ), wz.kranz_x(5, 0.044, 0.210, 0.008, 0.009).move(0, KY, KZ))), STAHL, "kopf achse")
+  add(geom.merge([rolle().move(x, KY, KZ) for x in [-0.045, 0.045]] + [um_x([[0, -0.160], [0.030, -0.160], [0.030, 0.160], [0, 0.160]], 12, 35).move(0, KY, KZ)]), F.BLANK, "rollen")
+  add(beide(kiste(0.150, KY - 0.055, KZ - 0.106, 0.180, KY + 0.055, KZ - 0.094).bevel(0.003, 1)), F.GELB, "kopf kante")
+  // links außen am Bein die Leitungen zur Winde, ein Arbeitsscheinwerfer am zweiten Querrohr
+  let lk = fn(v, d) { let k = bein(v); return [k[0] + F.BB * (1.0 - 0.20 * v / KZ) + 0.013, k[1] + d, v] }
+  add(geom.merge([rohr_durch(0.010, [lk(-0.500, d), lk(-1.500, d), lk(QUER[0] + 0.180, d)], 6) for d in [-0.024, 0.006]]), F.GUMMI, "leitungen")
+  add(geom.merge([kiste(lk(v, 0)[0] - 0.040, lk(v, 0)[1] - 0.044, v - 0.014, lk(v, 0)[0] + 0.014, lk(v, 0)[1] + 0.026, v + 0.014).bevel(0.003, 1) for v in [-0.640, -1.060, -1.700, -2.200]]), TARN, "leitungen klammern")
+  let li = [0.250, bein(QUER[1])[1] - 0.100, QUER[1]]
+  add(geom.merge(um_z([[0, -0.050], [0.040, -0.046], [0.060, -0.014], [0.064, 0.026], [0, 0.026]], 14, 40).rotate_x(150).move(li[0], li[1], li[2]), kiste(li[0] - 0.012, li[1] + 0.020, li[2] - 0.012, li[0] + 0.012, li[1] + 0.070, li[2] + 0.012)), F.GRUEN, "licht")
+  add(um_z([[0, 0.022], [0.055, 0.025], [0.050, 0.036], [0, 0.041]], 12, 40).rotate_x(150).move(li[0], li[1], li[2]), "panzer_glas", "licht glas")
+  return t
+}
+
+/// eine Seilrolle um die x-Achse, das Seil liegt auf dem Halbmesser 0,130
+let RS = 0.130
+fn rolle(r = 0.130, b = 0.022) { return um_x([[0, -b], [r + 0.014, -b], [r - 0.006, -0.005], [r - 0.006, 0.005], [r + 0.014, b], [0, b]], 22, 25) }
+
+/// die Unterflasche; lang: so weit reichen die Stränge über die Achse der oberen Rollen
+fn haken(lang = 0.0) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk haken ${name}")) }
+  let y = -0.420
+  add(geom.merge([rohr_durch(0.0095, [[x, lang, z], [x, y, z]], 7) for x in [-0.045, 0.045] for z in [-RS, RS]]), F.SEIL, "straenge")
+  add(geom.merge([rolle().move(x, y, 0) for x in [-0.045, 0.045]] + [um_x([[0, -0.108], [0.032, -0.108], [0.032, 0.108], [0, 0.108]], 14, 35).move(0, y, 0)]), F.BLANK, "rollen")
+  let u = [[0.165, y - 0.040], [0.140, y + 0.070], [0.075, y + 0.130], [-0.075, y + 0.130], [-0.140, y + 0.070], [-0.165, y - 0.040], [-0.070, y - 0.190], [0.070, y - 0.190]]
+  let w = geom.region([u.reverse()], 0.022, {bevel: 0.005}).rotate_y(90)
+  add(geom.merge(w.move(0.072, 0, 0), w.move(-0.094, 0, 0)), F.GELB, "wangen")
+  // (schwarze Bänder, damit man die Flasche schwingen sieht)
+  let s = geom.region([[[-0.088, y - 0.150], [0.088, y - 0.150], [0.112, y - 0.112], [-0.112, y - 0.112]]], 0.002).rotate_y(90)
+  add(geom.merge(s.move(0.0935, 0, 0), s.move(-0.0955, 0, 0)), F.GUMMI, "streifen")
+  add(geom.merge(kiste(-0.074, y - 0.196, -0.052, 0.074, y - 0.120, 0.052).bevel(0.008, 1), geom.cylinder(0.044, 0.050, 16).move(0, y - 0.242, 0), geom.cylinder(0.030, 0.060, 12).move(0, y - 0.290, 0)), STAHL, "traverse")
+  // das Maul nach vorn: ein Bogen, der sich unten verdickt, darüber die Sicherung
+  let c = [0.0, y - 0.362]
+  let p = [[0, y - 0.250, 0], [0, y - 0.280, 0.010], [0, y - 0.304, 0.050]]
+  for k in 0..12 { let a = 22.0 - 19.0 * k; p.push([0, c[1] + 0.082 * math.sin_deg(a), 0.082 * math.cos_deg(a)]) }
+  p.push([0, y - 0.306, -0.110])
+  add(geom.merge(rohr_durch(0.028, p, 10), rohr_durch(0.006, [[0, y - 0.286, -0.004], [0, y - 0.308, -0.064], [0, y - 0.324, -0.104]], 6)), STAHL, "maul")
+  return t
+}
+
+fn gelenk(n) { return n == "ausleger" ? ausleger() : haken() }
