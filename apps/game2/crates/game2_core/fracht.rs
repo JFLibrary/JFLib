@@ -10,7 +10,7 @@ use physics::{Iso, Quat, RigidBody, Shape, Simulation, Vec3};
 use crate::bauart::{Art, Bauart};
 use crate::gefecht::Gefecht;
 use crate::panzer::{Panzer, VORN};
-use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_LADUNG, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_SPERRE_2, EBENE_SPERRE_3, EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_HALS, EBENE_LADUNG, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_SPERRE_2, EBENE_SPERRE_3, EBENE_TUER, EBENE_WELT};
 
 /// a second ramp, at the nose: its joint, its hinge (z), its measures and stops as the tail's
 #[derive(Clone, Debug, PartialEq)]
@@ -245,7 +245,7 @@ impl Laderaum {
     }
 
     pub fn passt(&self, b: &Bauart) -> bool {
-        b.luft.is_none() && (self.gespann || b.gezogen.is_none()) && self.grund(b, 0.0).is_none()
+        b.luft.is_none() && !b.sattel && (self.gespann || b.gezogen.is_none()) && self.grund(b, 0.0).is_none()
     }
 
     /// where on its axis one is inside or on a ramp; where the camera stays low
@@ -261,7 +261,9 @@ impl Laderaum {
 /// what a vehicle's body meets: the stops of every hold it does not fit into
 pub(crate) fn maske(b: &Bauart) -> u32 {
     let normal = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER | EBENE_LADUNG;
-    if b.luft.is_some() {
+    // (a low-loader's neck goes over its tractor; its own deck and neck are no obstacle for it: tieflader.rs)
+    let normal = if b.sattel { normal } else { normal | EBENE_HALS };
+    if b.luft.is_some() || b.tiefbett.is_some() {
         return normal;
     }
     Art::ALLE.iter().filter_map(|a| a.laderaum()).filter(|l| !l.passt(b)).fold(normal | EBENE_DECK, |m, l| m | l.sperre)
@@ -351,7 +353,7 @@ impl Panzer {
 
 impl Gefecht {
     pub(crate) fn zugang(&self, sim: &Simulation, i: usize) -> bool {
-        self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].ladebereit(sim)) && !self.schirme.haelt(self.panzer[i].koerper)
+        self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].tief.is_some() || self.panzer[k].ladebereit(sim)) && !self.schirme.haelt(self.panzer[i].koerper)
     }
 
     /// Whether a vehicle can be tied down where it is: a lorry and what it pulls only together, a forklift without anything on its forks.
@@ -412,7 +414,7 @@ impl Gefecht {
         // (a lorry and its trailer are let go together)
         let anderer = self.gespann(self.mein);
         for i in 0..self.panzer.len() {
-            let Some((k, _)) = self.panzer[i].fracht else { continue };
+            let Some((k, _)) = self.panzer[i].fracht.filter(|f| self.panzer[f.0].tief.is_none()) else { continue };
             if self.panzer[k].zerstoert() || (drin && (self.mein == i || anderer == Some(i)) && self.zugang(sim, i)) {
                 self.panzer[k].zuladung -= self.panzer[i].gewicht();
                 let p = &mut self.panzer[i];
@@ -446,6 +448,9 @@ impl Gefecht {
         for p in &self.panzer {
             let Some((k, rel)) = p.fracht else { continue };
             let t = &self.panzer[k];
+            if t.tief.is_some() {
+                continue;
+            }
             // No suspension or independent movement while tied down.
             sim.set_iso(p.koerper, t.lage(sim).mul(&rel));
             sim.set_velocity(p.koerper, Vec3::ZERO, Vec3::ZERO);

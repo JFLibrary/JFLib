@@ -16,10 +16,10 @@ let SPUR = 1.330
 let SPUR_JE = [1.330, 1.330, 1.330, 1.330, 1.330, 1.330, 1.330]
 let REIFEN = 0.600
 let KETTENBREITE = 0.600
-// (der Anteil: wie weit die Achse hinter der festen liegt, geteilt durch den Weg vom Zapfen bis dorthin; tieflader.rs lenkt danach)
-let LENKEN = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-let LENKT_MIT = -2.720
-let EINSCHLAG = 20
+// (der Anteil: wie weit die Achse hinter der festen liegt, (z + 2,72), geteilt durch den Weg vom Zapfen bis dorthin, 6,28; tieflader.rs lenkt
+// danach: mit dem Tangens des Knicks)
+let LENKEN = [1.0828, 0.8662, 0.6497, 0.4331, 0.2166, 0.0, -0.2166]
+let EINSCHLAG = 32
 let ANGETRIEBEN = [1, 1, 1, 1, 1, 1, 1]
 let BOLZEN_Y = 0
 let AUF_ROLLE = 0
@@ -57,7 +57,8 @@ let SATTEL = true
 
 // ---- das Deck: so hoch, von z bis z, die halbe Breite; was es trägt (kg).  Die Rampen im Bezug ihrer Gelenke: vom Deck bis zum Knick, bis zur
 // Spitze, von x bis x (je Seite); die Fahrbahn so weit über dem Scharnier, wenn sie liegt
-let TIEFBETT = {hoehe: 1.220, von: -4.950, bis: 4.760, halb: 1.650, traegt: 70000}
+// (sinkt: so viel tiefer liegt es, wenn der Tieflader ein Wrack ist, slt_tieflader_wrack.jfs)
+let TIEFBETT = {hoehe: 1.220, von: -4.950, bis: 4.760, halb: 1.650, traegt: 70000, sinkt: 0.180}
 let RAMPEN = {lang: 2.700, fuss: 2.300, von: 0.550, bis: 1.650, dick: 0.100}
 // ---- die Zurrösen im Rand des Decks: so weit außen, so hoch, bei diesen z (je Seite)
 let ZURR = {x: 1.560, y: 1.225}

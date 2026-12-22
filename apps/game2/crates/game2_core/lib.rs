@@ -131,6 +131,8 @@ pub mod wurf;
 pub mod minen;
 pub mod raeumbahn;
 pub mod raeumschnur;
+/// (Munster) the low-loader: its deck, its ramps, what is tied down on it, its winches
+pub mod tieflader;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

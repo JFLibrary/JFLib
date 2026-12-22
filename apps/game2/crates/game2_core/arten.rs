@@ -685,6 +685,24 @@ const STAPLER: Werte = Werte {
     ..JEEP
 };
 
+/// (the heavy transporter, tieflader.rs) a tractor of eight driven wheels with what lies on its saddle by itself: 500 kW before 28 t
+const SLT_MAMMUT: Werte = Werte {
+    masse: 28_000.0,
+    vor: 24.7,
+    zurueck: 5.0,
+    anzug: 2.7,
+    kraft: 17.9,
+    drehzahl: [600.0, 2100.0],
+    waffen: &[],
+    ..JEEP
+};
+
+/// its low-loader: seven axles under a deck for one tank or several smaller vehicles
+const SLT_TIEFLADER: Werte = Werte {
+    masse: 28_000.0,
+    ..VERSORGUNGSANHAENGER
+};
+
 /// a trailer for supplies (anhaenger.rs, ladung.rs): it only rolls, nobody turns it by hand
 const VERSORGUNGSANHAENGER: Werte = Werte {
     masse: 4_900.0,
@@ -1022,6 +1040,8 @@ arten! {
     Mi8Amtsch "mi_8amtsch" "Mi-8AMTSch" "In den Mi-8AMTSch steigen" 1 MI_8;
     Mi8 "mi_8" "Mi-8" "In den Mi-8 steigen" 0 MI_8;
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
+    SltMammut "slt_mammut" "SLT Mammut" "In den SLT Mammut steigen" 0 SLT_MAMMUT;
+    SltTieflader "slt_tieflader" "Tieflader" "An den Tieflader treten" 0 SLT_TIEFLADER;
 }
 
 impl Art {
@@ -1048,18 +1068,23 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "slt_mammut" | "slt_tieflader")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
     /// even as they were). The player can drive every one of them, also in the fight
     pub fn wartet(self) -> bool {
-        self.jet().is_some() || self.aus_der_liste()
+        self.jet().is_some() || self.aus_der_liste() || self.slt()
+    }
+
+    /// the heavy transporter: it has a place of its own (app.rs)
+    pub fn slt(self) -> bool {
+        matches!(self, Self::SltMammut | Self::SltTieflader)
     }
 
     /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
     pub fn aus_der_liste(self) -> bool {
-        self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A
+        self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A && !self.slt()
     }
 
     /// who stops beside it gets ammunition; is mended
@@ -1069,7 +1094,7 @@ impl Art {
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
     pub fn gezogen(self) -> bool {
-        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120")
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120" | "slt_tieflader")
     }
 
     pub fn repariert(self) -> bool {

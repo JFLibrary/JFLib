@@ -9,9 +9,11 @@ let KOERPER = [
    platten: ["Heckträger", "Heckträger", "Heckträger", "Heckträger"], dicke: [10, 10, 10, 10], seite: 10, seitenname: "Heckträger"},
   {gruppe: "wanne", art: "zy", von: -1.640, bis: 1.640, punkte: [[-5.560, 0.780], [-4.950, 0.780], [-4.950, 1.214], [-5.560, 1.214]],
    platten: ["Eckkasten", "Eckkasten", "Eckkasten", "Eckkasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Eckkasten"},
-  // ---- der Hals: das schräge Stück, das gerade
-  {gruppe: "wanne", art: "zy", von: -0.720, bis: 0.720, punkte: [[-5.560, 0.760], [-5.050, 0.760], [-5.050, 1.220], [-5.500, 1.360], [-6.300, 1.950], [-6.300, 1.606]],
-   platten: ["Hals", "Hals", "Hals", "Hals", "Hals", "Hals"], dicke: [14, 14, 14, 14, 14, 14], seite: 14, seitenname: "Hals"},
+  // ---- der Hals: sein Fuß, das schräge Stück, das gerade
+  {gruppe: "wanne", art: "zy", von: -0.720, bis: 0.720, punkte: [[-5.560, 0.760], [-5.050, 0.760], [-5.050, 1.220], [-5.500, 1.360]],
+   platten: ["Hals", "Hals", "Hals", "Hals"], dicke: [14, 14, 14, 14], seite: 14, seitenname: "Hals"},
+  {gruppe: "wanne", art: "zy", von: -0.720, bis: 0.720, punkte: [[-5.560, 0.760], [-5.500, 1.360], [-6.300, 1.950], [-6.300, 1.606]],
+   platten: ["Hals", "Hals", "Hals", "Hals"], dicke: [14, 14, 14, 14], seite: 14, seitenname: "Hals"},
   {gruppe: "wanne", art: "zy", von: -0.720, bis: 0.720, punkte: [[-9.900, 1.606], [-6.300, 1.606], [-6.300, 1.950], [-9.600, 1.950], [-9.900, 1.760]],
    platten: ["Hals", "Hals", "Hals", "Hals", "Hals"], dicke: [14, 14, 14, 14, 14], seite: 14, seitenname: "Hals"},
 ]

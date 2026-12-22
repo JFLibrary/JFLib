@@ -863,7 +863,17 @@ impl Spiel {
                 b.vor = clamp(b.vor, -3.2 / p.bau.w.zurueck.max(3.2), 3.2 / p.bau.w.vor.max(3.2));
             }
         }
-        if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && !belegt && p.am_pult().is_none()) {
+        // (tieflader.rs) a low-loader behind the tractor: its ramps; the chains for whoever stands on it or pulls it
+        let tief = if drin { g.mein_tieflader(&self.sim) } else { None };
+        let rampen = tief.filter(|&k| drin && e.auf && (k == g.mein || g.auflieger(g.mein) == Some(k)));
+        if let Some(k) = rampen {
+            g.ansage = g.rampen(&self.sim, k).or(g.ansage.take());
+        }
+        if let Some(k) = tief.filter(|&k| e.arbeit && (k == g.mein || g.zurrbar(&self.sim, k))) {
+            g.ansage = g.festzurren(&mut self.sim, k).or(g.ansage.take());
+            b.arbeit = false;
+        }
+        if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && rampen.is_none() && !belegt && p.am_pult().is_none()) {
             // (a gun on a trailer goes into its place or out of it)
             g.ansage = if p.bau.lastanhaenger() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
         }
@@ -873,12 +883,17 @@ impl Spiel {
         if !drin && e.auf && self.modus == Modus::ZuFuss {
             if let Some(k) = g.am_heck(&self.sim, self.figur.position) {
                 g.panzer[k].offen = true;
-            } else if let Some(k) = g.am_anhaenger(&self.sim, self.figur.position) {
+            } else if let Some(k) = g.neben_dem_tieflader(&self.sim, self.figur.position).or_else(|| g.am_anhaenger(&self.sim, self.figur.position)) {
                 g.ansage = g.bordwaende(&self.sim, k).or(g.ansage.take());
             }
         }
-        if !drin && e.kuppeln && self.modus == Modus::ZuFuss {
+        if !drin && e.kuppeln && self.modus == Modus::ZuFuss && !g.winde_zu_fuss(&self.sim, self.figur.position) {
             g.kuppeln_anhaenger(&mut self.sim, None, Some(self.figur.position));
+        }
+        if !drin && e.arbeit && self.modus == Modus::ZuFuss && self.schuetze.as_ref().is_none_or(|s| s.gezogen == 0.0) {
+            if let Some(k) = g.neben_dem_tieflader(&self.sim, self.figur.position) {
+                g.ansage = g.festzurren(&mut self.sim, k).or(g.ansage.take());
+            }
         }
         let vorfall = g.vorfaelle.last().map_or(0, |v| v.nr);
         // (the howitzer's map: a digit lays the gun on a find of the Pegasus)
