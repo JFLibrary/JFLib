@@ -1,0 +1,75 @@
+// (Munster) Die Maße des CAESAR (155-mm-Kanone, 52 Kaliber, offen auf einem Lkw 6x6): was PANZER.md und FAHRZEUG.md verlangen.  Nur Zahlen, Texte und
+// Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte des Wagens.  9,98 m lang mit dem Rohr nach
+// vorn über das Fahrerhaus, 2,55 breit, 3,30 hoch; die Achsen stehen 4,80 und 1,40 m auseinander.
+let NAME = "CAESAR"
+let ANTRIEB = "rad"
+
+// ---- drei angetriebene Achsen, die vordere lenkt; einzelne Reifen
+let ACHSEN_Z = [3.050, -1.750, -3.150]
+let ROLLEN_ART = ["a", "a", "a"]
+let ROLLE_R = 0.630
+let ROLLE_Y = 0.630
+let AUS = 0.16
+let EIN = 0.14
+let SPUR = 1.040
+let SPUR_JE = [1.040, 1.040, 1.040]
+let REIFEN = 0.420
+let KETTENBREITE = 0.420
+let LENKEN = [1.0, 0.0, 0.0]
+let EINSCHLAG = 32
+let ANGETRIEBEN = [1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- die Oberlafette über den hinteren Achsen (turm: DACH ist die Ebene ihres Drehkranzes), die Wiege (rohr), das Rohr (lauf).
+// Frei von jeder Berührung (die Rohrstütze umgelegt): Seite -17 bis 17, Höhe 0 bis 66 Grad; die Ladehilfe schwenkt bis Höhe 45 frei, ihre beiden
+// Endlagen sind bei jeder Höhe frei
+let DACH = 1.360
+let TURM_X = 0.0
+let TURM_Z = -2.550
+let ZAPFEN = [1.540, -0.350]
+let MUENDUNG = 7.850
+let MUENDUNGEN = [[0.0, 0.0, 7.850]]
+let RUECKLAUF = 0.500
+let TURM_MG = nil
+let BUG_MG = nil
+// das Zielfernrohr für den direkten Schuss links an der Wiege: am Rohr entlang, über das Fahrerhaus hinweg
+let OPTIK = [0.500, 0.245, 1.800]
+let NEBEL = []
+
+// ---- der Geschützführer steht links neben der Lafette auf dem Kotflügel
+let KUPPEL = [1.000, -0.150]
+let KUPPEL_Y = 1.050
+let LUKE = nil
+
+let ANTENNEN = [[1.190, 1.399, -3.730], [1.190, 1.399, -1.210]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt.  Die Rohrstütze legt sich zwischen die Munitionskästen; der Sporn klappt vom Heck auf den Boden; die Ladehilfe trägt
+// das Geschoss von rechts hinter den Verschluss
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.243, 1.240, 4.235], achse: [0, -1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.243, 1.240, 4.235], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "munitionsklappe l", an: "wanne", ort: [1.262, 2.300, 0.135], achse: [0, 0, 1], art: "dreh", von: 0, bis: 96, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "munitionsklappe r", an: "wanne", ort: [-1.262, 2.300, 0.135], achse: [0, 0, -1], art: "dreh", von: 0, bis: 96, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "rohrstuetze", an: "wanne", ort: [0.0, 1.960, 1.640], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 97, ruhe: 0, tempo: 60, nutzen: "rohrstuetze"},
+  {name: "sporn", an: "wanne", ort: [0.0, 1.020, -4.240], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 115, ruhe: 0, tempo: 30, nutzen: "arm"},
+  {name: "ladehilfe", an: "rohr", ort: [-0.350, -0.060, -1.360], achse: [0, -1, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 75, nutzen: "arm"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: der Fahrer links, der Geschützführer rechts, zwei Mann auf der hinteren Bank
+let INSASSEN = [[0.620, 1.720, 3.560, 0], [-0.620, 1.720, 3.560, 0], [0.620, 1.780, 2.430, 0], [-0.620, 1.780, 2.430, 0]]
+
+// das Auge des Fahrers, eine Handbreit vor dem Kopf: 0,70 m über seiner Hüfte wie die Augen der Figur (bei 0,78 m deckt der Dachrahmen den Horizont zu)
+let SEHSCHLITZ = [0.620, 2.420, 3.620]
+
+// ---- der Bolzen der Anhängerkupplung
+let HAKEN = [0.0, 0.800, -4.250]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.630, 0.180]
+let WANNE_HALB = [1.260, 1.050, 4.380]
+let TURM_MITTE = [0.0, 1.050, -0.150]
+let TURM_HALB = [0.560, 0.950, 1.300]

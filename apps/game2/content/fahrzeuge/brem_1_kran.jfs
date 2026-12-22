@@ -1,0 +1,99 @@
+// (Munster) Der Kran der BREM-1 in vier Gelenken, jedes im Bezug seiner Achse bei Wert 0; dort zeigt der Ausleger nach links (+x):
+//   drehkranz   die runde Säule auf dem Sockel, darauf zwei gegossene Wangen, zwischen denen der Ausleger sitzt
+//   ausleger    der Fischbauchträger von 3,35 m mit Rippen, der Hubwinde unter ihrer Haube und den zwei Hubzylindern des Nachfolgers
+//   teleskop, haken   die des Nachfolgers (brem_1m_kran.jfs)
+
+let F = import("t90_wanne.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let kr = import("brem_1m_kran.jfs")
+
+let teil = wz.teil
+let kiste = wz.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let naht = wz.naht
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let DUNKEL = F.DUNKEL
+let SEIL = F.SEIL
+let paar = kr.paar
+let xy = kr.xy
+let blech = kr.blech
+let kasten_x = kr.kasten_x
+
+// die Drehachse des Auslegers (x, y im Bezug des Drehkranzes)
+let AX = -0.220
+let AY = 0.420
+
+fn drehkranz() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk drehkranz ${name}")) }
+  // der Teller, die runde Säule mit ihrem Wulst
+  add(geom.lathe([[0, -0.002], [0.336, -0.002], [0.346, 0.006], [0.346, 0.034], [0.334, 0.046], [0.296, 0.050], [0.282, 0.070], [0.276, 0.168], [0.262, 0.186], [0, 0.190]], 36, 32), GRUEN, "teller")
+  add(wz.kranz_y(12, 0.318, 0.045, 0.012, 0.012, 15), STAHL, "teller schrauben")
+  // zwei gegossene Wangen, nach hinten hochgezogen, mit Fuß und Randwulst
+  let w = [[0.200, 0.060], [0.236, 0.150], [0.090, 0.330], [0.010, 0.500], [-0.080, 0.572], [-0.210, 0.594], [-0.320, 0.556], [-0.372, 0.450], [-0.352, 0.180], [-0.300, 0.060]]
+  add(paar(blech(w, 0.236, 0.264, 0.006)), TARN, "wangen")
+  add(geom.merge(paar(geom.merge(xy([[-0.330, 0.090], [-0.298, 0.090], [-0.312, 0.420], [-0.344, 0.420]], 0.260, 0.286), xy([[0.150, 0.110], [0.196, 0.140], [-0.060, 0.400], [-0.096, 0.372]], 0.260, 0.286), kiste(-0.250, 0.052, 0.240, 0.160, 0.074, 0.300).bevel(0.005, 1), um_z([[0, 0.258], [0.104, 0.258], [0.104, 0.276], [0.090, 0.290], [0, 0.290]], 24, 32).move(AX, AY, 0))),
+    xy([[-0.374, 0.150], [-0.346, 0.150], [-0.352, 0.470], [-0.372, 0.470]], -0.240, 0.240)), TARN, "verstaerkung")
+  add(paar(geom.merge(um_z([[0, 0.284], [0.050, 0.284], [0.050, 0.302], [0.040, 0.310], [0, 0.310]], 6, 35).move(AX, AY, 0), geom.merge([kiste(x - 0.012, 0.072, 0.262, x + 0.012, 0.084, 0.290) for x in [-0.200, -0.090, 0.030, 0.120]]))), STAHL, "bolzen")
+  // vorn am Teller der Schwenkmotor mit seinem Ritzelkasten, Leitungen hinauf zum Ausleger
+  add(geom.merge(geom.cylinder(0.050, 0.130, 14).move(0, 0.050, 0), geom.cylinder(0.036, 0.070, 12).move(0, 0.180, 0), kiste(-0.070, 0.030, -0.075, 0.070, 0.078, 0.055).bevel(0.008, 1)).move(0.255, 0, 0.140), GRUEN, "schwenkmotor")
+  add(geom.merge([W.rohr(0.0095, [[0.225 - 0.03 * k, 0.215, 0.140], [0.200 - 0.03 * k, 0.290, 0.170], [0.020 - 0.03 * k, 0.310, 0.232], [-0.080 - 0.03 * k, 0.320, 0.234]], 0.03, 6) for k in 0..2]), F.SCHWARZ, "leitungen")
+  return t
+}
+
+// der Kasten: halbe Breite, oben; unten bauchig; sein vorderes Ende
+let AB = 0.125
+let AO = 0.165
+let AL = 3.350
+/// die Unterkante bei x
+fn unten(x) { return x < 0.260 ? -0.125 : x < 1.500 ? -0.125 - 0.080 * (x - 0.260) / 1.240 : x < 1.900 ? -0.205 : -0.205 + 0.063 * (x - 1.900) / (AL - 1.900) }
+
+fn ausleger() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk ausleger ${name}")) }
+  add(xy([[-0.098, -0.050], [0.020, -0.105], [0.260, -0.125], [1.500, -0.205], [1.900, -0.205], [AL - 0.020, unten(AL - 0.020)], [AL - 0.020, AO - 0.010], [0.260, AO - 0.010], [0.020, 0.105], [-0.098, 0.050]], -AB, AB), TARN, "kasten")
+  // oben und unten die Gurte, seitlich überstehend; Rippen dazwischen
+  let g = [kiste(0.230, AO - 0.012, -AB - 0.016, AL - 0.100, AO + 0.004, AB + 0.016)]
+  for q in [[0.260, 1.500], [1.500, 1.900], [1.900, AL - 0.100]] { g.push(xy([[q[0], unten(q[0]) - 0.010], [q[1], unten(q[1]) - 0.010], [q[1], unten(q[1]) + 0.004], [q[0], unten(q[0]) + 0.004]], -AB - 0.016, AB + 0.016)) }
+  add(geom.merge(g), TARN, "gurte")
+  add(paar(geom.merge([kiste(x - 0.007, unten(x) + 0.002, AB - 0.004, x + 0.007, AO - 0.010, AB + 0.013) for x in [0.560, 0.900, 1.640, 2.000, 2.360, 2.720, 3.060]])), TARN, "rippen")
+  add(geom.merge(paar(blech([[-0.098, -0.050], [0.020, -0.105], [0.260, -0.112], [0.480, -0.060], [0.560, 0.040], [0.460, 0.140], [0.260, 0.152], [0.020, 0.105], [-0.098, 0.050]], 0.121, 0.142, 0.004)), um_z([[0, -0.234], [0.078, -0.234], [0.078, 0.234], [0, 0.234]], 20, 35)), TARN, "augen")
+  // der Kragen vorn, in dem das innere Stück gleitet, mit seinen Stellschrauben
+  let ring = fn(x0, x1, d) { return kasten_x([[-AB - d, -0.142 - d], [AB + d, -0.142 - d], [AB + d, AO + d], [-AB - d, AO + d]], x0, x1) }
+  add(geom.difference(ring(AL - 0.110, AL, 0.022), kiste(AL - 0.050, -0.112, -0.099, AL + 0.1, 0.152, 0.099)), TARN, "kragen")
+  add(kiste(AL - 0.056, -0.114, -0.101, AL - 0.047, 0.154, 0.101), DUNKEL, "kragen grund")
+  let s = []
+  for x in [AL - 0.036, AL - 0.082] { for y in [-0.060, 0.090] { s.push(paar(schraube(0.012, 0.012).rotate_x(90).move(x, y, AB + 0.020))) }; for z in [-0.070, 0.070] { s.push(schraube(0.012, 0.012).move(x, AO + 0.020, z)) } }
+  add(geom.merge(s), STAHL, "schrauben")
+  let h = kr.hubzylinder()
+  add(h[0], GRUEN, "zylinder")
+  add(h[1], F.CHROM, "kolbenstangen")
+  add(h[2], TARN, "laschen")
+  // oben die Hubwinde unter ihrer runden Haube, der Motor seitlich; das Seil läuft vorn heraus und auf dem Ausleger zum Kopf
+  let x = 0.420
+  let haube = [[0.262, AO], [0.578, AO], [0.578, 0.215], [0.545, 0.262], [0.490, 0.292], [0.420, 0.302], [0.350, 0.292], [0.295, 0.262], [0.262, 0.215]]
+  add(xy(haube, -0.104, 0.104).bevel(0.006, 1), GRUEN, "winde haube")
+  add(geom.merge(kiste(0.572, 0.176, -0.062, 0.5815, 0.206, 0.062)), DUNKEL, "winde schlitz")
+  add(geom.merge(um_z([[0, 0.100], [0.074, 0.100], [0.074, 0.116], [0.050, 0.122], [0.050, 0.176], [0.036, 0.186], [0, 0.186]], 16, 35).move(x, 0.226, 0), um_z([[0, -0.118], [0.060, -0.118], [0.066, -0.112], [0.066, -0.100], [0, -0.100]], 16, 35).move(x, 0.226, 0)), GRUEN, "winde motor")
+  add(geom.merge([rohr_durch(0.0085, [[0.560, 0.190, z], [AL + 0.010, 0.190, z]], 7) for z in [-0.040, 0.040]]), SEIL, "hubseil")
+  add(geom.merge([kiste(k - 0.010, AO, -0.066, k + 0.010, 0.180, 0.066) for k in [1.150, 2.000, 2.850]] + [geom.merge([kiste(k - 0.010, AO, z - 0.005, k + 0.010, 0.212, z + 0.005) for z in [-0.061, 0.061]]) for k in [1.150, 2.000, 2.850]]), GRUEN, "seilfuehrung")
+  // an der äußeren Seite die Leitungen in Klammern, vorn ein kleines Arbeitslicht
+  add(geom.merge([W.rohr(0.0095, [[0.560, 0.105 - 0.028 * k, AB + 0.026], [AL - 0.230, 0.105 - 0.028 * k, AB + 0.026], [AL - 0.150, 0.090 - 0.028 * k, AB + 0.010]], 0.03, 6) for k in 0..2]), F.SCHWARZ, "leitungen")
+  add(geom.merge([kiste(k - 0.011, 0.056, AB - 0.002, k + 0.011, 0.122, AB + 0.038).bevel(0.004, 1) for k in [0.760, 1.450, 2.180, 2.900]]), GRUEN, "leitungen klammern")
+  add(geom.merge(um_z([[0, -0.040], [0.032, -0.038], [0.048, -0.012], [0.052, 0.024], [0, 0.024]], 14, 40).rotate_y(90).rotate_z(-24).move(AL - 0.190, -0.050, -AB - 0.068), kiste(AL - 0.204, -0.062, -AB - 0.072, AL - 0.176, -0.038, -AB + 0.004)), GRUEN, "licht")
+  add(um_z([[0, 0.020], [0.045, 0.023], [0.041, 0.031], [0, 0.035]], 14, 40).rotate_y(90).rotate_z(-24).move(AL - 0.190, -0.050, -AB - 0.068), "panzer_glas", "licht glas")
+  return t
+}
+
+/// das innere Stück mit dem Kopf; die Kante des Kopfs in der Farbe des Fahrzeugs
+fn teleskop() { return kr.teleskop() }
+/// die Unterflasche, grün mit weißen Streifen
+fn haken(lang = 0.060) { return [teil(t.m, t.name == "gelenk haken streifen" ? "panzer_weiss" : t.mat, t.name) for t in kr.haken(lang)] }
+
+fn gelenk(n) { return n == "drehkranz" ? drehkranz() : n == "ausleger" ? ausleger() : n == "teleskop" ? teleskop() : haken() }

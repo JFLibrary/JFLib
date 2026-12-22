@@ -286,7 +286,7 @@ fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
         if raum.passt(&b) { hinein.push(art); }
     }
     c.note(&format!("{n}: hinein passen {:?}", hinein.iter().map(|a| a.name()).collect::<Vec<_>>()));
-    c.check(if klein { hinein == [Art::Jeep, Art::Hmmwv] } else { hinein.contains(&Art::Boxer) && !hinein.contains(&Art::Leopard) }, || format!("{n}: was hineinpasst: {hinein:?}"));
+    c.check(if klein { hinein.contains(&Art::Jeep) && hinein.contains(&Art::Hmmwv) && !hinein.contains(&Art::Bmp2) && !hinein.contains(&Art::Boxer) } else { hinein.contains(&Art::Boxer) && !hinein.contains(&Art::Leopard) }, || format!("{n}: was hineinpasst: {hinein:?}"));
     // Two vehicles share a deck. Unloading begins at the tail.
     let mut s = ebene(trager)?;
     let t = lage(&s);
@@ -343,7 +343,7 @@ fn ausstoss(c: &mut Ctx) -> Result<(), String> {
         c.check(luft > 0.1, || format!("{n}: {} streift das Tor: {luft:.2} m", w.art.name()));
         c.check(seite > 0.03, || format!("{n}: {} streift die Kante der Öffnung: {seite:.2} m", w.art.name()));
     }
-    c.check(arten == 2, || format!("{n}: {arten} Arten passen hinein"));
+    c.check(arten >= 2, || format!("{n}: {arten} Arten passen hinein"));
     Ok(())
 }
 

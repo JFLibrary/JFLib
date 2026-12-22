@@ -1,0 +1,126 @@
+// (Munster) Was sich am CAESAR an Gelenken bewegt (caesar_masse.jfs, GELENKE): die Türen der Kabine (caesar_kabine.jfs), die Klappen der
+// Munitionskästen, die Rohrstütze, der Sporn am Heck, die Ladehilfe neben dem Verschluss.  Jedes im Bezug seines Gelenks, geschlossen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("caesar_masse.jfs")
+let K = import("caesar_kabine.jfs")
+let F = import("caesar_fahrgestell.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let seiten = W.seiten
+let walze_z = W.walze_z
+let walze = W.walze
+let rohr_durch = wz.rohr_durch
+let TARN = K.TARN
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let GUMMI = K.GUMMI
+let STAHL = K.STAHL
+let BLANK = "kamaz_alu"
+
+/// die Tür, links (s = 1) oder rechts, im Bezug ihres Scharniers
+fn tuer(s) {
+  let o = M.GELENKE[s > 0 ? 0 : 1].ort
+  return [teil(K.links(p.m, s).move(-o[0], -o[1], -o[2]), p.mat, p.name) for p in K.tuer()]
+}
+
+/// die Klappe eines Munitionskastens links: das Scharnier oben entlang z im Ursprung, das Blatt hängt nach unten, außen +x
+fn klappe() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let o = M.GELENKE[2].ort
+  let f = F.OEFFNUNG
+  let z0 = f[0] - 0.040 - o[2]
+  let z1 = f[2] + 0.040 - o[2]
+  let y0 = f[1] - 0.040 - o[1]
+  add(kiste(-0.0100, y0, z0, 0.0060, -0.034, z1).bevel(0.005, 1), TARN, "blatt")
+  // außen zwei Felder mit Rand und das Band in der Mitte, innen der Rahmen
+  let feld = fn(a, b) { return W.flanke([K.runde(a, y0 + 0.070, b, -0.110, 0.030), K.runde(a + 0.022, y0 + 0.092, b - 0.022, -0.132, 0.020)], 0.0050, 0.0075, 0.003) }
+  add(geom.merge(feld(z0 + 0.060, -0.060), feld(0.060, z1 - 0.060), kiste(0.004, y0 + 0.030, -0.030, 0.012, -0.060, 0.030).bevel(0.003, 1)), TARN, "felder")
+  add(geom.merge(kiste(-0.030, y0 + 0.060, z0 + 0.060, -0.009, y0 + 0.090, z1 - 0.060), kiste(-0.030, -0.120, z0 + 0.060, -0.009, -0.090, z1 - 0.060), geom.merge([kiste(-0.030, y0 + 0.080, z - 0.015, -0.009, -0.100, z + 0.015) for z in [z0 + 0.075, 0.0, z1 - 0.075]])), K.INNEN, "rahmen innen")
+  // die Bänder zu den drei Lagern, unten drei Hebelverschlüsse, zwei Griffe
+  let l = []
+  for z in [-0.875, 0.0, 0.875] { for d in [-0.052, 0.052] { l.push(walze_z(0.011, z + d - 0.020, z + d + 0.020, 0, 0, 10)); l.push(kiste(-0.0040, -0.150, z + d - 0.018, 0.0100, 0.0, z + d + 0.018).bevel(0.003, 1)) } }
+  add(geom.merge(l), GRUEN, "baender")
+  let v = []
+  for z in [-0.780, 0.0, 0.780] { v.push(geom.merge(kiste(0.010, y0 + 0.012, z - 0.026, 0.020, y0 + 0.062, z + 0.026).bevel(0.004, 1), kiste(0.004, y0 + 0.014, z - 0.020, 0.013, y0 + 0.058, z + 0.020), kiste(0.018, y0 + 0.020, z - 0.012, 0.026, y0 + 0.120, z + 0.012).bevel(0.003, 1))) }
+  for z in [-0.450, 0.450] { v.push(rohr_durch(0.0085, W.rund([[0.004, y0 + 0.030, z - 0.080], [0.044, y0 + 0.030, z - 0.080], [0.044, y0 + 0.030, z + 0.080], [0.004, y0 + 0.030, z + 0.080]], 0.015, 2), 8)) }
+  add(geom.merge(v), SCHWARZ, "verschluesse")
+  return t
+}
+
+/// die Rohrstütze, aufgerichtet: der Bolzen im Ursprung (entlang x), oben die Gabel, in der das Rohr bei Höhe 0 liegt; offen nach oben, so legt sie
+/// sich unter ihm nach hinten
+let GABEL = M.DACH + M.ZAPFEN[0] - M.GELENKE[4].ort[1]
+fn rohrstuetze() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let halb = fn(r, hoch) { return [[r, GABEL + hoch]] + [[r * math.cos_deg(-15.0 * k), GABEL + r * math.sin_deg(-15.0 * k)] for k in 0..13] + [[-r, GABEL + hoch]] }
+  let zurueck = fn(r, hoch) { return [[-r, GABEL + hoch]] + [[-r * math.cos_deg(15.0 * k), GABEL - r * math.sin_deg(15.0 * k)] for k in 0..13] + [[r, GABEL + hoch]] }
+  add(geom.region([halb(0.200, 0.080) + zurueck(0.1610, 0.080)], 0.120, {bevel: 0.006}).move(0, 0, -0.060), TARN, "gabel")
+  add(geom.region([halb(0.1615, 0.062) + zurueck(0.1500, 0.062)], 0.096, {}).move(0, 0, -0.048), GUMMI, "gabel gummi")
+  add(geom.merge(seiten(rohr_durch(0.033, [[0.142, 0.0, 0], [0.142, 0.140, 0], [0.108, GABEL - 0.150, 0]], 14)), rohr_durch(0.021, [[-0.130, 0.300, 0], [0.130, 0.300, 0]], 12), rohr_durch(0.021, [[-0.115, 0.560, 0], [0.115, 0.560, 0]], 12), rohr_durch(0.015, [[-0.130, 0.300, 0], [0.110, 0.550, 0]], 8), rohr_durch(0.015, [[0.130, 0.300, 0], [-0.110, 0.550, 0]], 8), um_x([[0, -0.150], [0.026, -0.150], [0.026, 0.150], [0, 0.150]], 14, 35)), TARN, "beine")
+  add(seiten(um_x([[0.0235, 0.100], [0.046, 0.100], [0.046, 0.187], [0.0235, 0.187], [0.0235, 0.100]], 18, 30)), STAHL, "buchsen")
+  add(geom.merge(um_z([[0, -0.040], [0.012, -0.040], [0.012, 0.040], [0, 0.040]], 12).move(0.206, GABEL + 0.055, 0), kiste(0.198, GABEL - 0.130, -0.026, 0.214, GABEL + 0.066, 0.026).bevel(0.005, 1), kiste(-0.216, GABEL + 0.005, -0.030, -0.196, GABEL + 0.072, 0.030).bevel(0.006, 1)), STAHL, "spannbacke")
+  return t
+}
+
+/// der Sporn, hochgeklappt: die Achse im Ursprung (entlang x), die zwei Arme und das breite Schild gebaut mit den Armen nach -y (so steht er, wenn er
+/// unten ist, fast), dann nach hinten oben gedreht
+let SPORN = 115.0 - 25.0       // so viel dreht ihn das Aufstellen aus der Lage "Arme senkrecht nach unten" zurück nach oben
+fn _sporn() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // die Arme: Kästen, oben breiter, an der Achse Augen; außen auf der Achse die Drehzylinder, die ihn bewegen
+  let arm = W.flanke([[[-0.070, 0.0], [-0.050, 0.050], [0.0, 0.070], [0.050, 0.050], [0.070, 0.0], [0.075, -0.300], [0.050, -0.800], [-0.055, -0.800], [-0.090, -0.300]]], 0.486, 0.188, 0.008)
+  add(seiten(arm), GRUEN, "arme")
+  add(seiten(geom.merge(um_x([[0, 0.330], [0.034, 0.330], [0.034, 0.812], [0, 0.812]], 14, 35), um_x([[0.030, 0.722], [0.094, 0.722], [0.104, 0.732], [0.104, 0.930], [0.094, 0.940], [0.030, 0.940]], 24, 35), um_x([[0.030, 0.344], [0.076, 0.344], [0.076, 0.436], [0.030, 0.436]], 18, 35))), STAHL, "drehzylinder")
+  add(seiten(wz.kranz_x(8, 0.070, 0.938, 0.010, 0.010)), SCHWARZ, "drehzylinder schrauben")
+  // das Schild: oben die Querkastung, das gewölbte Blech, unten die Schneide mit ihren Zähnen; die Enden angewinkelt
+  let blatt = [[-0.040, -0.640], [-0.066, -0.760], [-0.070, -0.920], [-0.046, -1.060], [0.000, -1.170]]
+  add(wz.blech(blatt, 0.026, -1.090, 1.090), TARN, "schild")
+  add(geom.merge([walze(0.050, -1.080, 1.080, -0.640, 0.010, 16)] + [W.flanke([[[-0.030, -0.640], [0.075, -0.660], [0.090, -0.820], [0.052, -1.040], [0.004, -1.120], [-0.046, -1.040], [-0.066, -0.900], [-0.060, -0.760]]], x - 0.011, 0.022, 0.003) for x in [-1.079, -0.680, -0.480, 0.0, 0.480, 0.680, 1.079]]), GRUEN, "schild rippen")
+  // die Sohle, die ihn nicht zu tief lässt, dahinter ein Rohr
+  add(geom.merge(kiste(-1.066, -1.000, 0.030, 1.066, -0.978, 0.170).bevel(0.005, 1), geom.merge([zy([[0.040, -0.980], [0.160, -0.980], [0.064, -0.820]], x - 0.009, x + 0.009) for x in [-0.860, -0.300, 0.300, 0.860]])), GRUEN, "sohle")
+  add(geom.merge([kiste(-1.090, -1.180, -0.014, 1.090, -1.090, 0.014).bevel(0.005, 1).rotate_x(0)] + [zy([[-0.012, -1.176], [0.012, -1.176], [0.0, -1.235]], x - 0.060, x + 0.060) for x in [-0.960, -0.640, -0.320, 0.0, 0.320, 0.640, 0.960]]), STAHL, "schneide")
+  return t
+}
+fn sporn() { return [teil(p.m.rotate_x(140), p.mat, p.name) for p in _sporn()] }
+
+/// die Ladehilfe in Ruhe: die Schwenkachse im Ursprung (entlang y); der Arm, daran die kurze halbrunde Schale neben dem Verschluss (rechts), nach vorn
+fn ladehilfe() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let x = M.GELENKE[6].ort[0]
+  let y = -M.GELENKE[6].ort[1]
+  let halb = [[0.098 * math.cos_deg(-10.0 - 20.0 * k), 0.098 * math.sin_deg(-10.0 - 20.0 * k)] for k in 0..9] + [[-0.088 * math.cos_deg(10.0 + 20.0 * k), -0.088 * math.sin_deg(10.0 + 20.0 * k)] for k in 0..9]
+  add(geom.extrude(halb, 0.460).move(x, y, 0.170), GRUEN, "schale")
+  let rand = [[0.106 * math.cos_deg(-5.0 - 17.0 * k), 0.106 * math.sin_deg(-5.0 - 17.0 * k)] for k in 0..11] + [[-0.086 * math.cos_deg(5.0 + 17.0 * k), -0.086 * math.sin_deg(5.0 + 17.0 * k)] for k in 0..11]
+  add(geom.merge([geom.extrude(rand, 0.030).move(x, y, z) for z in [-0.045, 0.200, 0.395]]), STAHL, "schale ringe")
+  // der Arm: unten herum unter die Schale, die Nabe auf dem Bolzen, der kleine Zylinder, der ihn schwenkt
+  add(geom.merge(geom.lathe([[0.0185, -0.046], [0.044, -0.046], [0.044, 0.010], [0.034, 0.020], [0.0185, 0.020], [0.0185, -0.046]], 18, 35), kiste(x - 0.030, -0.046, -0.060, -0.030, -0.016, 0.020).bevel(0.008, 1), kiste(x - 0.034, -0.046, -0.035, x + 0.034, y - 0.092, 0.300).bevel(0.004, 1)), GRUEN, "arm")
+  add(geom.merge(geom.cylinder(0.030, 0.090, 14).move(0, 0.050, 0), geom.cylinder(0.026, 0.016, 12).move(0, 0.138, 0)), SCHWARZ, "schwenkmotor")
+  // vorn der Anschlag für den Geschossboden, der Griff
+  add(geom.merge(kiste(x - 0.012, y - 0.104, 0.376, x + 0.012, y - 0.040, 0.402).bevel(0.004, 1), rohr_durch(0.010, W.rund([[x - 0.088, y - 0.030, 0.050], [x - 0.150, y + 0.000, 0.050], [x - 0.150, y + 0.000, 0.170], [x - 0.088, y - 0.030, 0.170]], 0.02, 2), 8)), SCHWARZ, "griff")
+  return t
+}
+
+/// die Teile eines Gelenks
+fn gelenk(name) {
+  let t = []
+  if name == "tuer l" { t = tuer(1) }
+  if name == "tuer r" { t = tuer(-1) }
+  if name == "munitionsklappe l" { t = klappe() }
+  if name == "munitionsklappe r" { t = [teil(p.m.mirror("x"), p.mat, p.name) for p in klappe()] }
+  if name == "rohrstuetze" { t = rohrstuetze() }
+  if name == "sporn" { t = sporn() }
+  if name == "ladehilfe" { t = ladehilfe() }
+  assert(len(t) > 0, "kein Gelenk ${name}")
+  return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
+}
