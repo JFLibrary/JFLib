@@ -850,6 +850,12 @@ const EBG: Werte = Werte { masse: 38_000.0, vor: 18.0, zurueck: 6.0, anzug: 2.4,
 /// a French armoured car: on its roof two missiles that look for what flies, a heavy machine gun beside them
 const SERVAL_MISTRAL: Werte = Werte { masse: 16_000.0, vor: 27.8, anzug: 3.0, kraft: 17.0, drehzahl: [650.0, 2500.0], turm_tempo: 70.0 * GRAD, rohr_tempo: 50.0 * GRAD, rohr: [-10.0 * GRAD, 70.0 * GRAD], waffen: &[M2_127, MISTRAL_2], ..HMMWV };
 
+/// a Ukrainian howitzer on an eight-wheeled lorry: thirty degrees to each side, for the rest the lorry turns
+const BOHDANA: Werte = Werte { masse: 28_000.0, vor: 22.2, zurueck: 4.5, schwenk: 30.0 * GRAD, rohr: [0.0, 65.0 * GRAD], waffen: &[BOHDANA_155], ..CAESAR };
+
+/// a Ukrainian armoured patrol car for ten, a heavy machine gun in its roof hatch
+const KOSAK_2: Werte = Werte { masse: 13_500.0, vor: 30.5, anzug: 2.8, kraft: 16.0, drehzahl: [650.0, 2500.0], rohr: [-15.0 * GRAD, 60.0 * GRAD], waffen: &[M2_127], ..HMMWV };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -959,6 +965,8 @@ arten! {
     Caesar "caesar" "CAESAR" "In den CAESAR steigen" 0 CAESAR;
     Ebg "ebg" "EBG" "In den EBG steigen" 0 EBG;
     ServalMistral "serval_mistral" "Serval Mistral" "In den Serval steigen" 0 SERVAL_MISTRAL;
+    Bohdana "2s22_bohdana" "2S22 Bohdana" "In die Bohdana steigen" 0 BOHDANA;
+    Kosak2 "kosak_2" "Kosak-2" "In den Kosak-2 steigen" 0 KOSAK_2;
 }
 
 impl Art {

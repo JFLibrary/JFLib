@@ -393,3 +393,9 @@ ebg_wrack2 fahrzeuge/ebg.jfs teile=1 zustand=ausgebrannt
 serval_mistral fahrzeuge/serval_mistral.jfs teile=1
 serval_mistral_wrack1 fahrzeuge/serval_mistral.jfs teile=1 zustand=beschaedigt
 serval_mistral_wrack2 fahrzeuge/serval_mistral.jfs teile=1 zustand=ausgebrannt
+2s22_bohdana fahrzeuge/2s22_bohdana.jfs teile=1
+2s22_bohdana_wrack1 fahrzeuge/2s22_bohdana.jfs teile=1 zustand=beschaedigt
+2s22_bohdana_wrack2 fahrzeuge/2s22_bohdana.jfs teile=1 zustand=ausgebrannt
+kosak_2 fahrzeuge/kosak_2.jfs teile=1
+kosak_2_wrack1 fahrzeuge/kosak_2.jfs teile=1 zustand=beschaedigt
+kosak_2_wrack2 fahrzeuge/kosak_2.jfs teile=1 zustand=ausgebrannt

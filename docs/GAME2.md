@@ -4857,6 +4857,8 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | CAESAR | `caesar` | 155-mm-Haubitze auf einem Lastwagen: schwenkt nur 17 Grad zu jeder Seite; der Sporn senkt sich, sobald das besetzte Fahrzeug steht (`nutzen: "sporn"`) |
 | EBG | `ebg` | französischer Pionierpanzer auf der Wanne des AMX-30: Räumschild, Baggerarm mit Löffel |
 | Serval Mistral | `serval_mistral` | gepanzerter Geländewagen: zwei Flugkörper gegen Fliegendes, daneben ein 12,7-mm-MG |
+| 2S22 Bohdana | `2s22_bohdana` | 155-mm-Haubitze auf einem achträdrigen Lastwagen: schwenkt 30 Grad zu jeder Seite, zwei Stützen am Heck senken sich im Stand |
+| Kosak-2 | `kosak_2` | gepanzerter Geländewagen mit acht Sitzen, 12,7-mm-MG in der Dachluke |
 | Panzir-S1 | `panzir_s1` | Flugabwehr auf Rädern: vier 30-mm-Rohre, zwölf Raketen, die nur Fliegendes suchen, zwei Radare |
 | Stormer HVM | `stormer_hvm` | Flugabwehr auf Ketten: acht Starstreak in einem Werfer auf dem Dach, ohne Radar |
 | Foxhound | `foxhound` | leichtes geschütztes Radfahrzeug, L7A2 im Drehring |
