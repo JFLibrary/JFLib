@@ -162,6 +162,8 @@ fn flosse(A, stellen, r, c, n = 8, spalt = 0.0032) {
   let pb_ = vec(b[0]).lerp(b[1], c)
   return {fest: geom.merge(l), ruder: profil(zw(r[0] + 0.0025, r[1] - 0.0025), c + d, 1.0, 4), ort: pa, achse: (pb_ - pa).normalized()}
 }
+/// kurze Stifte auf der Achse eines Ruders (f aus flosse), so weit vom inneren Ende entfernt: sie halten es in jeder Stellung
+fn stifte(f, stellen, r = 0.0024, halb = 0.008) { return geom.merge([rohr_durch(r, [f.ort + f.achse * (d - halb), f.ort + f.achse * (d + halb)], 6) for d in stellen]) }
 /// das Gelenk n aus der Liste der Maße
 fn gelenk_von(M, n) { return [g for g in M.GELENKE if g.name == n][0] }
 /// ein Ruder im Bezug seines Gelenks; prüft, dass die Achse der Maße auf dem Scharnier liegt
@@ -314,7 +316,9 @@ fn kofferdeckel(b, t, d, mat, noppen, rippen = 5) {
   for k in 0..rippen { let x = -b * 0.38 + b * 0.76 * k / (rippen - 1); ri.push(kiste(x - 0.011, d - 0.004, -t * 0.42, x + 0.011, d + 0.006, t * 0.42).bevel(0.003, 1)) }
   l.push(teil(hin(geom.merge(ri)), mat.schale, "deckel rippen"))
   let sch = [wz.platte([rand(-w + 0.001)], d - 0.040, 0.025, 0.0)]
-  let kegel = geom.cone(0.013, 0.017, 6, 0.005).flat().rotate_x(180)
+  // (die Noppen stehen dicht an dicht wie in einem Eierkarton)
+  let g = math.min((b - 0.080) / (noppen[0] - 1.0), (t - 0.080) / (noppen[1] - 1.0))
+  let kegel = geom.cone(g * 0.60, 0.020, 4, g * 0.16).flat().rotate_y(45).rotate_x(180)
   for i in 0..noppen[0] { for j in 0..noppen[1] { sch.push(kegel.move(-b / 2 + 0.040 + (b - 0.080) * i / (noppen[0] - 1.0), d - 0.039, -t / 2 + 0.040 + (t - 0.080) * j / (noppen[1] - 1.0))) } }
   l.push(teil(hin(geom.merge(sch)), mat.schaum, "deckel schaum"))
   l.push(teil(geom.merge([kiste(x - 0.012, 0.004, 0.0045, x + 0.012, 0.030, 0.0150) for x in [-b * 0.30, b * 0.30]] + [W.walze(0.0050, x - 0.046, x - 0.032, 0, 0, 8) for x in [-b * 0.30, b * 0.30]] + [kiste(x - 0.046, -0.002, 0.0, x - 0.034, 0.010, 0.0160) for x in [-b * 0.30, b * 0.30]]), mat.stahl, "deckel scharniere"))

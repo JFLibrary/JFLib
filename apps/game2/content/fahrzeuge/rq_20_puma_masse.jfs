@@ -1,0 +1,24 @@
+// (Munster) Die Maße der kleinen Aufklärungsdrohne RQ-20 Puma, die man aus der Hand wirft.  Sie wird nur angesehen: darum nur, was sie beschreibt, und ihre
+// Gelenke.  Nur Zahlen, Texte und Listen.  Der Bezug der Drohne (Gruppe rumpf): unter dem Flügel in Höhe des Heckrohrs, y nach oben, vorn +z, +x links.
+let NAME = "RQ-20 Puma"
+let LAENGE = 1.38
+let SPANNWEITE = 2.81
+// von der Kamerakugel bis zur Spitze der Seitenflosse
+let HOEHE = 0.46
+
+// ---- wo ihr Bezug steht, wenn sie in den Gurten des Klappständers liegt (Boden y = 0), wie weit die Nase dabei nach oben zeigt (Grad).  Ständer, Koffer und
+// Ladegerät sind eine eigene Gruppe, start: ohne sie ist die Drohne allein.  WRACK: wo sie zerbrochen daneben liegt (x, z, Grad)
+let START = [0.0, 0.520, 0.0]
+let START_NEIGUNG = 3.0
+let WRACK = [-1.62, 0.12, -28.0]
+
+// ---- was sich bewegt: der Propeller zieht vorn; die Kamerakugel schwenkt um ihre senkrechte Achse und neigt sich (0 nach vorn, 90 nach unten); die Ruder: über 0
+// geht die Hinterkante nach unten, beim Seitenruder nach links; der Deckel des Koffers (0 geschlossen)
+let GELENKE = [
+  {name: "propeller", an: "rumpf", ort: [0.0, 0.039, 0.442], achse: [0, 0, 1], art: "dreh", von: 0, bis: 360, ruhe: 62, tempo: 2400},
+  {name: "kamera schwenk", an: "rumpf", ort: [0.0, -0.0755, 0.190], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 24, tempo: 60},
+  {name: "kamera neigung", an: "kamera schwenk", ort: [0.0, -0.050, 0.0], achse: [1, 0, 0], art: "dreh", von: -15, bis: 90, ruhe: 12, tempo: 45},
+  {name: "hoehenruder", an: "rumpf", ort: [-0.29, 0.047, -0.838], achse: [-1.0, 0.0, 0.0], art: "dreh", von: -22, bis: 22, ruhe: 0, tempo: 90},
+  {name: "seitenruder", an: "rumpf", ort: [0.0, 0.084, -0.7661], achse: [0.0, -0.94975, 0.31301], art: "dreh", von: -25, bis: 25, ruhe: 0, tempo: 90},
+  {name: "kofferdeckel", an: "start", ort: [0.980, 0.240, -1.060], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 112, ruhe: 104, tempo: 90},
+]

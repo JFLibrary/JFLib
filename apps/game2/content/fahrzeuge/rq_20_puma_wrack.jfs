@@ -1,0 +1,44 @@
+// (Munster) Die zerbrochene Puma, wie sie nach einem Absturz am Boden liegt: das linke Außenstück des Flügels an seiner Naht abgerissen, das Heckrohr
+// abgebrochen, ein Blatt des Propellers fehlt, das andere ist verbogen, die Kamerakugel ist aus ihrer Gabel gefallen, der Koffer daneben ist heil.
+
+let dw = import("luna_werkzeug.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("rq_20_puma_masse.jfs")
+let T = import("rq_20_puma_teile.jfs")
+
+let teil = dw.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let ohne = W.ohne
+let auf_boden = W.auf_boden
+
+fn wrack() {
+  let r = T.rumpf()
+  let t = []
+  // ---- der Rumpf liegt auf Kinn und Bauch und auf der rechten Flügelspitze
+  let v = nur(r, ["rumpf vorn", "rumpf fluegel mitte", "rumpf fluegel rechts"])
+  let p = dw.an(M, "propeller", T.gelenk_kurz(0.60), 62.0)
+  v += [teil(q.m.soft_move([-0.172, 0.130, 0.458], 0.140, [0.014, 0.004, -0.062]).smooth(40), q.mat, q.name) for q in p]
+  v += dw.an(M, "kamera schwenk", T.gelenk("kamera schwenk"), -31.0)
+  v.push(teil(geom.merge(dw.fasern_rumpf(T.F, T.KNICK + 0.003, -1.0, 5), dw.fasern(T.A, T.NAHT - 0.002, 1.0, 21, 9)), T.KOHLE, "rumpf vorn bruch"))
+  v.push(teil(geom.merge(W.walze(0.0065, 0.420, 0.505, T.Y + 0.004, 0.052, 8), W.walze(0.0045, 0.420, 0.478, T.Y, -0.050, 8)), T.KOHLE, "rumpf vorn holm"))
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate_x(2.0).rotate_z(13.6).rotate_y(-8) }))
+  // ---- das Heck liegt dahinter: auf dem Bruch, der Seitenflosse und einer Hälfte des Höhenleitwerks
+  let h = nur(r, ["rumpf heck", "rumpf leitwerk"])
+  h += dw.an(M, "hoehenruder", T.gelenk("hoehenruder"), 18.0) + dw.an(M, "seitenruder", T.gelenk("seitenruder"), 19.0)
+  h.push(teil(geom.merge(dw.fasern_rumpf(T.F, T.KNICK - 0.004, 1.0, 31), dw.bruchflaeche(T.F, T.KNICK - 0.0020)), T.KOHLE, "rumpf heck bruch"))
+  t += auf_boden(bewegt(h, fn(m) { return m.move(0, 0, 0.600).rotate_z(118).rotate_x(23.0).rotate_y(-38).move(0.200, 0, -0.720) }))
+  // ---- das linke Außenstück für sich
+  let l = nur(r, ["rumpf fluegel links"])
+  l.push(teil(dw.fasern(T.A, T.NAHT + 0.002, -1.0, 47, 9), T.KOHLE, "rumpf fluegel links bruch"))
+  t += auf_boden(bewegt(l, fn(m) { return m.move(-0.900, 0, 0).rotate_z(-7.4).rotate_x(1.0).rotate_y(-64).move(-0.460, 0, 1.080) }))
+  // ---- was einzeln liegt: die Kamerakugel, das Blattende, ein Akku, Splitter
+  t += auf_boden(bewegt(T.gelenk("kamera neigung"), fn(m) { return m.rotate_x(-24).rotate_z(31).rotate_y(20).move(0.260, 0, 0.520) }))
+  t += auf_boden([teil(T.blattende().rotate_x(90).rotate_z(7).rotate_y(140).move(-0.300, 0, 0.560), T.KOHLE, "blatt")])
+  t += auf_boden([teil(dw.akku(0.124, 0.076, 0.136).rotate_y(33).move(0.400, 0, 0.160), T.AKKU, "akku"), teil(dw.kiste(-0.030, 0.0750, -0.006, 0.030, 0.0790, 0.006).rotate_y(33).move(0.400, 0, 0.160), T.KOHLE, "akku griff")])
+  let s = dw.splitter(22, 0.95, 0.10, 0.10, 7)
+  t.push(teil(s[0], T.HAUT, "splitter haut"))
+  t.push(teil(s[1], T.KOHLE, "splitter kohle"))
+  return t
+}
