@@ -275,8 +275,14 @@ Flugwerte in `jet.rs`, Gelenke mit `nutzen: "rampe"` und `nutzen: "tuer"`, einen
 `pegasus_masse.jfs` sagt dem Spiel mehr als die eines Jets: `PULTE` (je Pult `sitz: [x, y, z, Grad]`, die Hüfte dessen, der dort sitzt; `art: "leitung"` für den Platz der
 Leitung), `PULT_AUGE` (das Auge über der Hüfte) und `SCHIRME_PULT`, `SCHIRME_LEITUNG` (je Bildschirm sieben Zahlen im Rahmen des Sitzes: Ort, Drehung, Neigung, Breite,
 Höhe; der erste zeigt die Karte). Das Spiel malt die Bilder selbst (`src/schirme.rs`), im Modell sind die Schirme dunkel.
-Der Laufboden, die Wände, die Tür und die Treppe stehen als Kästen in `game2_core/pegasus.rs` (`KASTEN`, `TUER`, `TREPPE_LANG`, `TREPPE_WINKEL`). Bei Änderungen an der Kabine dort mit anpassen;
-`--test kabine` geht einmal durch und setzt sich auf jeden Platz.
+Der Laufboden, die Wände, die Tür und die Treppe stehen je Art als `Raum` im Kern: `game2_core/pegasus.rs` (`PEGASUS`, `KASTEN`), `game2_core/awacs.rs` (`RAUM`, `KASTEN`; E-3A).
+Der letzte Kasten ist immer die geschlossene Tür. Bei Änderungen an der Kabine dort mit anpassen; `--test kabine` und `--test awacs` gehen einmal durch und setzen sich auf die Plätze.
+
+### E-3A AWACS
+
+Dieselben Schlüssel wie beim Pegasus. Neue Namen von Gelenken, die `jet.rs` von selbst bewegt: `kuppel` (dreht sich dauernd, solange die Triebwerke laufen), `kolben …` (ein Federbein, das ohne Last ausfährt),
+`klappe haupt …` (Klappen unter dem Hauptfahrwerk: nur offen, während sich die Beine bewegen).
+Die Treppe ist mit 47 Grad zu steil für eine Schräge: im Spiel sind es Stufen (`Treppe::Stufen`).
 
 ## Prüfen
 

@@ -502,7 +502,20 @@ fn uebung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut weit: Vec<f64> = f.iter().filter(|f| f.spur.is_some()).map(|f| daneben(&s, f).0).collect();
     weit.sort_by(f64::total_cmp);
     // ---- it stands on its place again: they come down where they are
-    s.tick(&Eingabe { zuruecksetzen: true, ..NICHTS });
+    if let Some((p, o)) = s.gefecht.as_mut().map(|g| (&mut g.panzer[n], g.aufstellung[n].1)) {
+        if let Some(k) = p.kabine_mut() {
+            k.bahn.an = false;
+        }
+        if let Some(f) = p.flug.as_mut() {
+            (f.luft, f.ueber) = (false, 0.0);
+            if let Some(j) = f.jet.as_mut() {
+                (j.boden, j.unten, j.fahrwerk, j.hebel, j.gas) = (true, true, 1.0, 0.0, [0.0; 2]);
+            }
+        }
+        let (k, m, rot) = (p.koerper, p.bau.mitte, Quat::from_axis_angle(Vec3::Y, o.1 + core::f64::consts::PI));
+        s.sim.set_iso(k, Iso::new(o.0 + rot.rotate(m), rot));
+        s.sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
+    }
     lauf(&mut s, 60 * 60, &NICHTS);
     let gf = s.gefecht.as_ref().ok_or("kein Gefecht")?;
     let unten = rot.iter().filter(|&&i| gf.panzer[i].flug.as_ref().is_some_and(|f| !f.luft) && gf.panzer[i].schaden.struktur > 0.99).count();

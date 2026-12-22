@@ -101,6 +101,8 @@ too high, too long, or no room left.
 
 The reconnaissance plane Pegasus stands north of the Eurofighter. T beside its door lets the stairs down; walk in and sit down with E. Fly over the area (V: the autopilot
 circles) and it finds the other side's vehicles by their radio and radar; F2 is a desk where you do it faster yourself. What it found is on the map (M).
+The flying radar E-3A AWACS stands at the northern end of the flight line, by the same keys: its radar sees what flies, also what keeps silent; F2 goes through its ten
+desks, the one at the aisle shows the air.
 The lorry pulls a field gun behind it (V hitches and unhitches it, T sets it up or packs it, B opens its map, A D turn it).
 Nothing of it is in Gerbersheim: its models, their list (`content/modelle_munster.txt`), its folder and its tool are apart from the town's.
 
