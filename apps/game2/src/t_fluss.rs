@@ -18,6 +18,9 @@
 //   absturz    a helicopter whose motor fails over the river and a jet that dives into it: they go down in it, nothing burns under water
 //   bruecken   each bridge layer at each crossing of the test ditch: its bridge lies where it is long enough and nowhere else, and a battle
 //              tank drives over it to the other bank (--art NAME: that one alone)
+//   bruecke    the bridge that always stands: a tank drives over it dry and no crew takes the river under it for water ahead, beside it
+//              every crew does; the player walks over it
+//   wege       none of the ways the computer's crews know goes through water, looked at every half metre
 
 use alloc::format;
 use alloc::string::String;
@@ -58,6 +61,8 @@ pub fn run(c: &mut Ctx) {
     lauf("geschosse", &mut |c| geschosse(c, &g));
     lauf("lasten", &mut |c| lasten(c, &g));
     lauf("bruecken", &mut |c| bruecken(c, &g));
+    lauf("bruecke", &mut |c| bruecke(c, &g));
+    lauf("wege", &mut |c| wege(c, &g));
 }
 
 // ---- vehicles and the player on the training area
@@ -677,4 +682,80 @@ fn ueber(g: &Arc<Gelaende>, art: Art, u: &Uebergang, hier: f64) -> Result<(bool,
         tief = tief.max(panzer(&s, 1).wasser.tiefe);
     }
     Ok((true, false, tief))
+}
+
+fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let [bx, bz, halb] = fluss::BRUECKE;
+    let mut s = spiel(g, &[(Art::Leopard, bx - halb - 14.0, bz, OST)])?;
+    s.benutzen("panzer:0");
+    lauf(&mut s, 20, &NICHTS);
+    let (mut tief, mut gewarnt, mut unten) = (0.0f64, 0, f64::MAX);
+    for _ in 0..60 * 40 {
+        let l = panzer(&s, 0).lage(&s.sim);
+        let v = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
+        let schnell = panzer(&s, 0).tempo(&s.sim);
+        s.tick(&Eingabe { vor: if schnell < 5.0 { 0.8 } else { 0.0 }, seite: (-4.0 * v.z - 0.4 * (l.pos.z - bz)).clamp(-1.0, 1.0), ..NICHTS });
+        let w = &panzer(&s, 0).wasser;
+        tief = tief.max(w.tiefe);
+        gewarnt += u32::from(w.zu_tief[0]);
+        if (l.pos.x - bx).abs() < halb - 4.0 {
+            unten = unten.min(l.pos.y);
+        }
+        if l.pos.x > bx + halb + 6.0 {
+            break;
+        }
+    }
+    let x = wo(&s, 0).x;
+    c.check(x > bx + halb + 5.0 && tief == 0.0 && unten > fluss::BRUECKE_Y - 0.2, || format!("über die feste Brücke bis x = {x:.0}, {tief:.2} m tief, am tiefsten bei {unten:.2}"));
+    c.check(gewarnt == 0, || format!("auf der festen Brücke hält eine Mannschaft das Wasser {gewarnt} Schritte lang für zu tief"));
+    // ---- beside it, its nose to the river
+    let mut s2 = spiel(g, &[(Art::Leopard, bx - halb + 1.0, bz + 40.0, OST)])?;
+    let mut x = bx - halb - 8.0;
+    while g.wasser(x, bz + 40.0) <= 0.0 && x < bx {
+        x += 0.5;
+    }
+    let k = panzer(&s2, 0).koerper;
+    let l = s2.sim.iso(k).ok_or("Körper")?;
+    s2.sim.set_iso(k, Iso::new(Vec3::new(x - 1.0, g.hoehe(x - 1.0, bz + 40.0) + l.pos.y - g.hoehe(l.pos.x, l.pos.z), bz + 40.0), l.rot));
+    lauf(&mut s2, 30, &NICHTS);
+    c.check(panzer(&s2, 0).wasser.zu_tief[0], || String::from("neben der Brücke hält eine Mannschaft das Wasser nicht für zu tief"));
+    // ---- the player on foot
+    let mut s = spiel(g, &[])?;
+    s.figur = physics::CharacterState::new(Vec3::new(bx - halb - 3.0, g.hoehe(bx - halb - 3.0, bz) + 0.02, bz));
+    s.kamera.yaw = OST;
+    s.gier = OST;
+    let mut unten = f64::MAX;
+    for _ in 0..60 * 45 {
+        s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        if (s.figur.position.x - bx).abs() < halb - 2.0 {
+            unten = unten.min(s.figur.position.y);
+        }
+        if s.figur.position.x > bx + halb + 2.0 {
+            break;
+        }
+    }
+    let p = s.figur.position;
+    c.check(p.x > bx + halb + 1.0 && unten > fluss::BRUECKE_Y - 0.1, || format!("der Spieler kommt über die Brücke bis {p:?}, am tiefsten {unten:.2}"));
+    Ok(())
+}
+
+fn wege(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let (knoten, kanten) = munster::wege(g, 40.0);
+    let (mut nass, mut wo, mut am) = (0, None, 0);
+    for &(a, b) in &kanten {
+        let (p, q) = (knoten[a], knoten[b]);
+        if p[0].max(q[0]) < 640.0 {
+            continue;
+        }
+        am += 1;
+        let l = sqrt((q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]));
+        let n = (2.0 * l) as usize;
+        if (0..=n).any(|k| g.wasser(p[0] + (q[0] - p[0]) * k as f64 / n as f64, p[1] + (q[1] - p[1]) * k as f64 / n as f64) > 0.0) {
+            nass += 1;
+            wo = Some((p, q));
+        }
+    }
+    c.check(nass == 0 && am > 20, || format!("{nass} von {am} Wegen im Osten gehen durchs Wasser, zum Beispiel {wo:?}"));
+    c.note(&format!("{} Wegpunkte, {} Wege, {am} im Osten", knoten.len(), kanten.len()));
+    Ok(())
 }

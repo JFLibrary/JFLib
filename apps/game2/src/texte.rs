@@ -27,6 +27,12 @@ pub fn t(s: &str) -> String {
     }
 }
 
+/// a length with one place as the window shows it: "5,5" in German, "5.5" in English
+pub fn meter(v: f64) -> String {
+    let s = alloc::format!("{v:.1}");
+    if ui::i18n::language_code() == "de" { s.replace('.', ",") } else { s }
+}
+
 /// "{}" filled in order
 pub fn fuell(s: &str, werte: &[String]) -> String {
     let mut out = String::new();
@@ -1099,4 +1105,14 @@ pub const FENSTER: &[&str] = &[
     "In den Keiler steigen",
     // ---- (Munster) the display in four corners (ecken.rs, tasten.rs and the marks in the middle)
     "halten: Räumschnur",
+    // (water: the river and the test ditch on the map, the start at the paved bank)
+    "Der Motor ist abgesoffen.",
+    "Wasser dringt ein: zurück ans Ufer!",
+    "Das Fahrzeug sinkt: Du bist ausgestiegen.",
+    "Uferplatz",
+    "Am Fluss: Rampen ins Wasser, daneben der Testgraben",
+    "Testgraben",
+    "Brücke",
+    "Furt {} m",
+    "tief: {} m",
 ];

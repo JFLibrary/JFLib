@@ -462,6 +462,8 @@ pub fn uferplatz(k: usize) -> (Vec3, f64) {
     (Vec3::new(x, UFER_Y, PLATZ[1] - PLATZ[3] + 14.0 + 13.0 * n as f64), -0.5 * core::f64::consts::PI)
 }
 pub const UFER_REIHE: usize = 16;
+/// where a game that begins there puts the player: between the two rows
+pub const FUSS: [f64; 2] = [848.0, 642.0];
 
 /// the wall with the pipes' mouths: how far from the dam's middle, half as long
 pub const ROHR_Z: f64 = 8.0;

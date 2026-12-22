@@ -148,7 +148,12 @@ pub fn voraus(p: &mut Panzer, sim: &Simulation, w: &dyn Gewaesser) {
         let weit = 3.0 + 1.6 * max(s * v, 0.0);
         p.wasser.zu_tief[k] = [0.5, 0.5 * weit, weit].iter().any(|d| {
             let q = l.transform_point(Vec3::new(0.0, 0.0, nase + s * d));
-            w.tiefe(q.x, q.z) > grenze
+            // (over a bridge: it carries)
+            w.tiefe(q.x, q.z) > grenze && {
+                let o = Vec3::new(q.x, l.pos.y + 1.2, q.z);
+                let boden = sim.world().ray_cast(o, -Vec3::Y, 8.0, &Filter::mask(crate::welt::EBENE_WELT)).map_or(f64::MIN, |(_, h)| o.y - h.t);
+                w.spiegel(q.x, q.z).is_some_and(|s| s - boden > grenze)
+            }
         });
     }
 }
