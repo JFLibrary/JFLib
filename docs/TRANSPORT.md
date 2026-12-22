@@ -37,6 +37,9 @@ einen netchan-Server als Rendezvous direkt oder über ihn weitergeleitet (U28c, 
 | Server und Client mit Sockets, ein WebSocket-Typ für alle Ziele | [`server.rs`](../lib/netchan/src/server.rs), [`client.rs`](../lib/netchan/src/client.rs), [`ws.rs`](../lib/netchan/src/ws.rs) |
 | Tests, Fuzzing, Messung, Browser-Test | [`apps/nettest`](../apps/nettest/README.md) |
 
+Was auf dem Kanal fährt, entscheidet die App; in JFLib sind es der Netcode von `lib/game` ([NETCODE.md](NETCODE.md)) und der
+Sprachchat von `lib/voice` ([VOICECHAT.md](VOICECHAT.md)), auch beide zusammen auf einer Verbindung.
+
 ## Ein Beispiel
 
 ```rust

@@ -5737,6 +5737,8 @@ drop(mic);                                        // closes it
   `asking`, `denied`.
 * Not there yet: choosing a microphone in the app (the system's default one is taken; Linux
   `$PULSE_SOURCE`).
+* Several people talking to each other are the next subsection; its `Chat` says when the microphone
+  is needed at all.
 
 Tests: `audiotest --test capture` (fake inputs: the tone at three rates, the ring, pause, the meter,
 the states), `tests/audio_capture_web.mjs` (Chromium's fake device through the real host: the question
@@ -5747,6 +5749,46 @@ server the script makes up: the tone, cork, a source that moves, also to a monit
 refusals).
 **No platform's capture has been heard with a real microphone yet; on Windows, Android, macOS and iOS
 it has only been built.**
+
+### Voice chat
+
+[`lib/voice`](../../../lib/voice/README.md) is what lies between the microphone, the connection and the
+loudspeakers when several people talk: `voice::Chat` in each client, `voice::Relay` in the server. Neither
+has I/O or a clock: samples and messages go in and out of plain functions, so any connection carries them.
+
+```rust
+use voice::{Chat, ChatConfig, Everyone, Relay, RelayConfig, Talk};
+
+let mut chat = Chat::new(ChatConfig { talk: Talk::Voice, ..ChatConfig::DEFAULT }); // or Push, Open
+chat.connect(true);                              // connected; true: the connection is encrypted
+// each step: the server's messages, the microphone, what to send, the loudspeakers
+let own = !chat.message(&data, now_ns);          // not the voice chat's: the app's own message
+chat.record(&microphone);                        // 16 kHz, mono (Capture at voice::RATE)
+while let Some(m) = chat.take_out() { /* m.reliable ? send_reliable(&m.data) : send(&m.data) */ }
+chat.play(&mut loudspeakers);                    // 16 kHz, left and right (Stream at voice::RATE)
+while chat.poll(now_ns).is_some() {}             // who began or ended to speak, the server's word: events to use or drop
+for s in chat.speakers() { /* s.peer, s.speaking, s.level: the list in the window */ }
+
+// the server: who is in which room; the rules who hears whom are a trait (Everyone: all of the room)
+let mut relay = Relay::new(RelayConfig::DEFAULT);
+relay.join(conn, peer, room, true);
+relay.message(conn, &data, now_ns, &mut Everyone);
+while let Some(m) = relay.take_out() { /* to m.conn */ }
+```
+
+* **One connection** carries the voices beside the app's own messages and beside the netcode of
+  `lib/game` (`game::net::link::serve_with`, `NetLink::pump_with`): a voice message begins with `V`.
+* **Per speaker**: `set_volume`, `mute`, `place(peer, left, right)` (the gains of `game::audio::gains` for a
+  figure in a game's world) and `set_filter`.
+* **Keep it going on a thread of its own** when people should hear each other while the window is
+  minimized; [`apps/voicechat`](../../../apps/voicechat/README.md) does that, with the whole room in one file
+  ([`room.rs`](../../../apps/voicechat/src/room.rs)).
+* **Only encrypted**: netchan seals what goes over UDP, a WebSocket needs `wss://`; without, neither side
+  sends speech unless both set `allow_plain`. The server passes speech on without decoding or keeping it, but
+  it is not encrypted end to end.
+
+The model, the codec, the wire format, the limits and the measurements are in
+[VOICECHAT.md](../../../docs/VOICECHAT.md) (German). Tests: `apps/voicetest`, with computed speech.
 
 ## 34. App themes and the style at run time
 

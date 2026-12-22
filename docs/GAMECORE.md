@@ -512,6 +512,8 @@ hinter Handles.
 - **Schleifen** starten neu, wenn der Mischer das Ende meldet (eine Lücke von einem Puffer); eine Entität, die geht, nimmt ihren
   Klang mit (`Drop` hält die Stimme an).
 - **Dieselben Bits** auf jedem Ziel: nur `+ − × ÷` und die Mathematik von `lib/physics` (Wurzel, Sinus, Kosinus von `rt`).
+- **Stimmen im Sprachchat** ([VOICECHAT.md](VOICECHAT.md)) gehen nicht durch `SpatialAudio`: `lib/voice` mischt sie selbst und nimmt je
+  Sprecher, was `gains(&hörer, ort, 1.0, &dämpfung)` liefert (`chat.place(peer, g.left, g.right)`).
 
 ## Tests
 
