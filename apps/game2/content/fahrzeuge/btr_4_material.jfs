@@ -1,0 +1,8 @@
+// (Munster) Die eigenen Materialien des BTR-4E: der Dreifarbtarn (Grün, Sand, Schwarz) in kleineren Flecken, heil und angebrannt.  Alles andere kommt aus
+// kosak_2_material.jfs, bmp_3_material.jfs und boxer_fahrmodul_material.jfs.
+let _defs = [
+  ["btr_4_tarn", {texture: "camo_nato", color: "#4a5a42", color2: "#aa9b70", tile: 3.5, wear: 0.55, seed: 321}],
+  ["btr_4_angebrannt", {texture: "burnt", color: "#4a5a42", color2: "#8c8160", tile: 3.0, wear: 0.46, seed: 322}],
+  ["btr_4_verkohlt", {texture: "burnt", color: "#3f4a37", color2: "#6f664e", tile: 2.7, wear: 0.68, seed: 323}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

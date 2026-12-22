@@ -427,7 +427,7 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
     Some(match a.datei() {
         "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" | "challenger_2" | "leclerc" => Zeichen::Kampfpanzer,
         "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" | "bmp_2" | "vbci" => Zeichen::Schuetzenpanzer,
-        "gtk_boxer" | "btr_82a" | "acv" | "fuchs" => Zeichen::Radpanzer,
+        "gtk_boxer" | "btr_4" | "btr_82a" | "acv" | "fuchs" => Zeichen::Radpanzer,
         "jeep" | "hmmwv" | "foxhound" | "viking_hinten" | "viking" | "tigr_m" | "vbl" | "kosak_2" => Zeichen::Aufklaerung,
         "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" | "stormer_hvm" | "m_shorad" | "serval_mistral" => Zeichen::Flugabwehr,
         "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,

@@ -1,0 +1,25 @@
+// (Munster) Das Fahrwerk des BTR-4E: das Rad mit grobem Profil und großem runden Nabendeckel und was mit ihm auf und ab geht (schwimmer_werkzeug.jfs); fest an der
+// Wanne die Achsgetriebe und die Rohre der Stoßdämpfer.
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let F = import("btr_4_form.jfs")
+let teil = S.teil
+let um_x = wz.um_x
+let kiste = S.kiste
+
+let RAD = {reifen: {r: 0.560, wulst: 0.262, b: 0.166, tief: 0.028, n: 19, lang: 0.080, schraeg: 24}, speichen: 0, mulden: 0, muttern: 12, kreis: 0.216, nabe: [0.186, 0.134], topf: 0.020}
+let laufrad = S.lauf(RAD, F.C)
+let INNEN = -0.430
+fn schwinge() { return S.schwinge(F.C, INNEN, 0.600, "stab") }
+
+fn unten() {
+  let l = []
+  let d = []
+  for z in F.M.ACHSEN_Z {
+    l.push(um_x([[0, -0.830], [0.090, -0.830], [0.120, -0.780], [0.120, 0.780], [0.090, 0.830], [0, 0.830]], 16, 35).move(0, 0.580, z))
+    // (die Rohre der zwei Stoßdämpfer, von der Unterseite des Seitenkastens herab)
+    for w in [-0.190, 0.190] { d.push(geom.cylinder(0.034, 0.330, 14).move(0.880, 0.990, z + w)); d.push(kiste(0.790, 1.010, z + w - 0.030, 0.880, 1.070, z + w + 0.030).bevel(0.006, 1)) }
+  }
+  return [teil(geom.merge(l), F.C.gruen, "wanne achsgetriebe"), teil(wz.beide(geom.merge(d)), F.C.gruen, "wanne stossdaempfer"),
+    teil(geom.merge([wz.naht([[-0.695, F.UNTEN - 0.001, z], [0.695, F.UNTEN - 0.001, z]], 0.006) for z in [1.515, 0.0, -1.515]]), F.C.tarn, "wanne boden naehte")]
+}

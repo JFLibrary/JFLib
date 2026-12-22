@@ -299,6 +299,8 @@ pub const FENSTER: &[&str] = &[
     "Fund {}: Welcher Name passt zum Klangbild rechts?",
     "Fund {} wird abgehört …",
     // (Munster) the vehicles that swim (schwimmen.rs)
+    "In den BTR-4E steigen",
+    "BTR-4E",
     "In den BTR-82A steigen",
     "BTR-82A",
     "Der hintere Wagen hat sich gelöst.",
@@ -611,6 +613,7 @@ pub const FENSTER: &[&str] = &[
     "Igla-S",
     "120-mm-Mörser",
     "Konkurs",
+    "Barjer",
     "4 x 30-mm-Flak",
     "Flugabwehrrakete",
     "L7A2",

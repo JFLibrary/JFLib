@@ -251,6 +251,8 @@ pub const A42_BMP: Waffe = Waffe { v0: 970.0, tempo: 7.0, magazin: 160, nachlade
 
 /// one tube on the roof, the next one put on by hand
 pub const KONKURS: Waffe = Waffe { name: "Konkurs", kaliber: 135.0, durchschlag: 750.0, v0: 208.0, magazin: 1, nachladen: 16.0, vorrat: 4, ..LENK };
+/// the Ukrainian one, two on the station of the BTR-4E
+pub const BARJER: Waffe = Waffe { name: "Barjer", kaliber: 130.0, durchschlag: 800.0, v0: 200.0, magazin: 2, nachladen: 18.0, vorrat: 4, ..LENK };
 
 /// the Panzir's guns: two twin barrels, a cloud of small rounds
 pub const A38_30: Waffe = Waffe { name: "4 x 30-mm-Flak", kaliber: 30.0, durchschlag: 34.0, abfall: 17.0, v0: 960.0, tempo: 32.0, magazin: 240, vorrat: 1400, streut: 0.0030, wirkung: 0.08, spreng: 1.8, ladung: 0.05, rohre: 4, ..KDA_35 };
