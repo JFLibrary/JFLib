@@ -192,6 +192,8 @@ pub enum Nutzen {
     Mit,
     /// a clearing line's launcher, its rocket, its folded line (raeumschnur.rs)
     Schnur,
+    /// a crane's outriggers, its boom's sections, its hook: kran.rs says where they stand
+    Kran,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -241,6 +243,15 @@ impl Gabel {
         let k = |n: &str| gelenke.iter().position(|g| g.name == n).ok_or_else(|| format!("GABEL: das Gelenk {n} gibt es nicht"));
         Ok(Gabel { an: k("seitenschub")?, hub: k("heben")?, zinken: [k("zinken links")?, k("zinken rechts")?], oben: z("oben")?, dick: z("dick")?, von: z("von")?, bis: z("bis")?, halb: z("halb")?, traegt: z("traegt")?, weit: z("weit")?, kopf: z("kopf")? })
     }
+}
+
+/// a lorry's bed (LADEFLAECHE): how high, from z to z, half its width; its tarpaulin pushed together to the front: where that ends, how high the
+/// rails lie on which it runs
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ladeflaeche {
+    pub bett: [f64; 4],
+    pub frei: f64,
+    pub schiene: f64,
 }
 
 /// what only a helicopter has
@@ -369,6 +380,9 @@ pub struct Bauart {
     /// an engineers' tank's clearing lines: its launchers (raeumschnur.rs)
     pub schnur: Vec<crate::raeumschnur::Werfer>,
     pub pritsche: Option<[f64; 4]>,
+    /// a lorry's bed, open to a crane while its sides and its tarpaulin are; a crane's own numbers (kran.rs)
+    pub ladeflaeche: Option<Ladeflaeche>,
+    pub kran: Option<crate::kran::Kranbau>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -451,6 +465,11 @@ impl Bauart {
     /// a trailer that carries (a bed with sides that fold down) instead of a gun
     pub fn lastanhaenger(&self) -> bool {
         self.gezogen.is_some() && self.w.waffen.is_empty()
+    }
+
+    /// the bed loads are held on: a trailer's, a lorry's
+    pub fn bett(&self) -> Option<[f64; 4]> {
+        self.pritsche.or(self.ladeflaeche.map(|l| l.bett))
     }
 
     /// the joints of a bridge in the order they go out (back in the other one): first what puts its pieces together, then what carries
@@ -683,10 +702,11 @@ impl Bauart {
                 "jet" => Nutzen::Jet,
                 "mit" => Nutzen::Mit,
                 "schnur" => Nutzen::Schnur,
+                "kran" => Nutzen::Kran,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
-            gelenke.push(Gelenk { name: String::from(wort("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen, lot: matches!(g.get("lot"), Some(Wert::Bool(true))), hubseil: g.get("hubseil").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<2>()).collect(), folgt: folgen.contains(&wort("name")?), wie: if nutzen == Nutzen::Mit { Some(namen.iter().position(|g| Ok(*g) == wort("wie")).ok_or_else(|| format!("GELENKE {i}: wie: das Gelenk gibt es nicht"))?) } else { None } });
+            gelenke.push(Gelenk { name: String::from(wort("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen, lot: matches!(g.get("lot"), Some(Wert::Bool(true))), hubseil: g.get("hubseil").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<2>()).collect(), folgt: folgen.contains(&wort("name")?), wie: if nutzen == Nutzen::Mit || nutzen == Nutzen::Kran && g.get("wie").is_some() { Some(namen.iter().position(|g| Ok(*g) == wort("wie")).ok_or_else(|| format!("GELENKE {i}: wie: das Gelenk gibt es nicht"))?) } else { None } });
         }
         for (i, g) in gelenke.iter().enumerate() {
             let (mut an, mut n) = (g.an, 0);
@@ -794,6 +814,12 @@ impl Bauart {
         let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let gabel = d.get("GABEL").map(|g| Gabel::lesen(g, &gelenke)).transpose()?;
         let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
+        let kran = crate::kran::Kranbau::lesen(&d, &gelenke)?;
+        let ladeflaeche = d.get("LADEFLAECHE").map(|v| v.zahlen::<4>().ok_or("LADEFLAECHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?.and_then(|bett| {
+            let stueck = |n: &str| gelenke.iter().find(|g| g.name == n).map(|g| g.ort);
+            let (vorn, naechstes) = (stueck("plane")?, stueck("plane 2")?);
+            Some(Ladeflaeche { bett, frei: vorn.z + naechstes.z, schiene: vorn.y })
+        });
         let b = Bauart {
             art,
             w,
@@ -860,6 +886,8 @@ impl Bauart {
             gezogen,
             gabel,
             schnur,
+            ladeflaeche,
+            kran,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {

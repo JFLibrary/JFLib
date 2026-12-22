@@ -44,7 +44,7 @@ pub fn rahmen(b: &Bauart, platz: Platz, kzf: bool) -> Option<Rahmen> {
             Fahrersicht::Weit => Some(Rahmen::Weit),
             _ => None,
         },
-        Platz::Richtschuetze => (b.zielart() == Zielart::Station).then_some(Rahmen::Schirm),
+        Platz::Richtschuetze => (b.zielart() == Zielart::Station && b.kran.is_none()).then_some(Rahmen::Schirm),
         Platz::Kommandant | Platz::Beobachter => None,
     }
 }
@@ -53,7 +53,7 @@ pub fn rahmen(b: &Bauart, platz: Platz, kzf: bool) -> Option<Rahmen> {
 pub fn offen(b: &Bauart, platz: Platz, kzf: bool) -> bool {
     match platz {
         Platz::Fahrer => !kzf && !b.fahrersicht().im_stahl(),
-        Platz::Richtschuetze => matches!(b.zielart(), Zielart::Kimme | Zielart::Luft),
+        Platz::Richtschuetze => b.kran.is_some() || matches!(b.zielart(), Zielart::Kimme | Zielart::Luft),
         Platz::Kommandant | Platz::Beobachter => true,
     }
 }
