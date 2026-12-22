@@ -108,6 +108,8 @@ mod panzer_hud;
 mod ruhe;
 mod ruhe_fenster;
 mod ruhe_maus;
+mod schloss_bilder;
+mod schloss_zeigen;
 mod spielerkarte;
 mod stadtrauch;
 mod stadtplan;
@@ -117,6 +119,7 @@ mod takt;
 mod taktfenster;
 mod t_auto;
 mod t_boden;
+mod t_schloss;
 mod t_daten;
 mod t_fahrten;
 mod t_schicht;
@@ -216,7 +219,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "kapitel", "fahrten"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "kapitel", "fahrten", "schloss"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -266,6 +269,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             }
             // (wave 5, part 2) errands, taxi rides
             "fahrten" => t_fahrten::run(&mut c),
+            // (wave 5 part 2) castle Hohenkalm
+            "schloss" => t_schloss::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -342,6 +347,10 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--ansichten") {
         return ansichten::run(&dir);
+    }
+    // (wave 5 part 2) castle Hohenkalm from fixed places
+    if let Some(dir) = arg("--schloss-bilder") {
+        return schloss_bilder::run(&dir);
     }
     if flag("--speicher") {
         return ledger::run();

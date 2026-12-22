@@ -984,7 +984,7 @@ pub fn tex_of(cx: &mut Cx, f: &str, v: Value, color: [f64; 3], color_given: bool
         return Err(throw(cx, f, &format!("texture muss der Name einer Art sein, nicht {}", s)));
     };
     // ((GAME2 wave 4b) and the plants' kinds)
-    let alle = || texgen::KINDS.iter().chain(crate::texgen_pflanzen::KINDS).chain(crate::texgen_pflaster::KINDS).chain(crate::texgen_munster::KINDS);
+    let alle = || texgen::KINDS.iter().chain(crate::texgen_pflanzen::KINDS).chain(crate::texgen_pflaster::KINDS).chain(crate::texgen_munster::KINDS).chain(crate::texgen_schloss::KINDS);
     if !alle().any(|k| k.0 == kind) {
         let names: Vec<&str> = alle().map(|k| k.0).collect();
         return Err(throw(cx, f, &format!("die Textur \"{}\" gibt es nicht (es gibt: {})", kind, names.join(", "))));

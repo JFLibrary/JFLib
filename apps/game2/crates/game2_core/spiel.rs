@@ -324,6 +324,8 @@ pub struct Spiel {
     pub(crate) notaus: u64,
     /// (wave 5, the story) the chapters (kapitel.rs; None: the game plays without them, erzaehlen turns them on)
     pub kapitel: Option<crate::kapitel::Kapitel>,
+    /// (wave 5 part 2) castle Hohenkalm (schloss.rs; None: the world has none; schloss_dazu puts it up)
+    pub schloss: Option<crate::schloss::Schloss>,
 }
 
 /// the leaves' boxes (half size) and their centres closed, in the house's frame
@@ -492,6 +494,7 @@ impl Spiel {
             schirm: None,
             notaus: 0,
             kapitel: None,
+            schloss: None,
             orte,
             inhalt,
         };
@@ -509,6 +512,13 @@ impl Spiel {
         if self.leben.is_none() {
             let orte = self.orte.clone();
             self.leben = Some(Leben::mit(&orte, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute }, z));
+        }
+    }
+
+    /// (wave 5 part 2) castle Hohenkalm's doors and its clock from now on
+    pub fn schloss_dazu(&mut self, d: Arc<crate::schloss::Daten>) {
+        if self.schloss.is_none() {
+            self.schloss = Some(crate::schloss::Schloss::neu(d, &mut self.sim));
         }
     }
 
@@ -1141,8 +1151,15 @@ impl Spiel {
             let iso = fluegel_iso(&self.orte, k, auf);
             self.sim.move_kinematic(self.tuer.koerper[k], iso, DT);
         }
-        // (4a) the errands, the rides (fahrten.rs)
+        // (4a, wave 5 part 2) the errands, the rides (fahrten.rs)
         self.fahrten_tick();
+        // (wave 5 part 2) the castle's doors and its clock
+        if let Some(h) = self.schloss.as_mut() {
+            let flags = &self.story.state.flags;
+            if h.tick(&mut self.sim, &|n| flags.contains(n)).tuer.is_some() {
+                self.ereignisse.push(Ereignis::TuerAuf);
+            }
+        }
         // (4b) the town's life (before it, wave 5, the story: its people, its train)
         self.kapitel_tick();
         self.leben_tick();

@@ -113,6 +113,9 @@ pub struct Masse {
     pub loch: f64,
     /// ... if they begin this far above the body's foot (a door stays open)
     pub schwelle: f32,
+    /// (GAME2 wave 5 part 2) ... or this far above one of these floors (a castle on foundations 8 m deep, a chamber up in its tower);
+    /// infinite: no floor
+    pub boeden: [f32; 4],
     /// a face is seen when a ray from it goes this far
     pub frei: f32,
     /// simplify's mean error and the farthest a point may go
@@ -477,7 +480,8 @@ fn fuellen(k: &mut Koerper, m: &Masse) -> usize {
             if a2 >= 0.0 || -0.5 * a2 > m.loch || -a2 < 1e-4 {
                 continue;
             }
-            if ring.iter().any(|&i| k.p[i as usize][1] < k.lo[1] + m.schwelle) {
+            let am_boden = |y: f32| y < k.lo[1] + m.schwelle || m.boeden.iter().any(|b| y > b - 0.3 && y < b + m.schwelle);
+            if ring.iter().any(|&i| am_boden(k.p[i as usize][1])) {
                 continue;
             }
             pts.reverse();

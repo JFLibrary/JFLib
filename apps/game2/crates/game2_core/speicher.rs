@@ -320,6 +320,9 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     }
     s.kapitel_uebernehmen(kapitel);
     s.fahrten_uebernehmen(fahrten);
+    if let Some(h) = s.schloss.as_mut() {
+        h.frisch();
+    }
     s.meldung = g.meldung;
     s.gespraech = g.gespraech.map(|mut gs| {
         gs.anzeige = anzeige_jetzt(s, &gs).unwrap_or(gs.anzeige);

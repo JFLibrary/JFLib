@@ -152,6 +152,9 @@ impl Summe {
         if let Some(f) = &s.fahrten {
             f.summe(self);
         }
+        if let Some(h) = &s.schloss {
+            h.summe(self);
+        }
     }
 }
 

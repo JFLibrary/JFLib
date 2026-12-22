@@ -451,5 +451,7 @@ pub fn sums() -> i32 {
     if let Some(h) = crate::t_kapitel::summen() {
         out(&format!("game2 sums kapitel={h:016x}\n"));
     }
+    // (wave 5 part 2) castle Hohenkalm's doors and its clock
+    out(&crate::t_schloss::sums());
     0
 }

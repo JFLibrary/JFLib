@@ -27,6 +27,7 @@ build/win/game2.exe --check                      # every test group without a wi
 build/win/game2.exe --sums                       # the checksums of the scripted play
 build/win/game2.exe --bilder DIR [--res WxH]     # pictures of the scripted play offscreen, morning and evening
 build/win/game2.exe --bankbilder DIR [--nur taschenuhr,laden]   # (wave 5) the bench offscreen: every device closed, opened, running
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-schloss [--nur innenhof]   # (wave 5 part 2) the castle (or, with --gut, the estate) from fixed places
 build/win/game2.exe --klang DIR                  # (wave 5) every sound and scenes of the town as WAV files, with a list (liste.txt)
 build/win/game2.exe --stumm                      # the window without sound
 build/win/game2.exe --kapitel-text FILE          # (wave 5) the story to read: every text in the order of play
@@ -217,6 +218,7 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/bilder.rs` | `--bilder`, `--bankbilder`, the group `bild` |
 | `crates/game2_core/weg.rs`, `netz.rs`, `bahn.rs`, `verkehr.rs` | (wave 5) lines by their length; the lanes and the ways over the junctions (`content/fahrzeuge/netz.jfs`); the tram on line 1 with a driver's interface and the timetable's driver who uses it; the traffic: vehicles on their routes that keep their distance, give way at the junctions, brake for people and go round what is parked. Each shows where it is about to go (`umfeld.rs`, `Absicht`): the people leave that strip of ground or wait beside it (`passanten.rs`, `vor_der_fahrt`) |
 | `src/fuhrpark.rs`, `src/bild_verkehr.rs`, `src/bilder_verkehr.rs` | (wave 5) the vehicles' models merged by what moves, materials shared by name, levels of detail; the tram, the traffic, the horses (skinned, their steps by the way they go) and the reins in the scene; `--verkehr-bilder` and `--bench-teil verkehr` |
+| `game2_core`: `schloss.rs`; `src/schloss_zeigen.rs`, `schloss_bilder.rs`, `t_schloss.rs`, `tools/schloss_welt.py` | (wave 5 part 2) castle Hohenkalm and Gut Lindenhof: the gate, the hidden door, the tower's clock and the cloth by the story's flags (`content/spiel/schloss_orte.jfs`), their pieces on the GPU, the pictures, the tests, the bake of both beside the town until it has its terrain |
 | `src/messung.rs` | `--bench`: per frame the CPU's parts (tick, streamer, the scene's prepare, the wait) and the GPU's passes (render3d's timestamps), the textures and cells put up; the quarter streamed in as in the window (with and without the textures' budget), three views, the scripted play; the slowest frames; `--bench-teil vergleich`: variants of the picture's settings taking turns over the play's pictures |
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
 | `src/locales/ui.tsv` | the texts in German and English (the window's and the story's) |
@@ -287,7 +289,9 @@ tram left standing before a cart that crosses the rails), `kapitel` (wave 5, the
 played from the arrival to its end by a scripted player and by players who take its free parts in random order, a save in
 every chapter, saves from before; with `--welt build/game2-stadt` every person and place against the baked town, every tick of the
 first cutscene, the ways on foot between the people, chapter 1 by inputs alone, customers who walk in, also round a player who
-stands in the way; six random players, `--quick`: two, `--ganz`: 24; `--nur-stadt`, `--teil orte|film|wege|kapitel1|besuch`). The window's
+stands in the way; six random players, `--quick`: two, `--ganz`: 24; `--nur-stadt`, `--teil orte|film|wege|kapitel1|besuch`), `schloss` (wave 5 part 2, with `--schloss build/game2-schloss --gut build/game2-gut`: the
+castle's places, the figure from the tram stop to the workshop and back, the car up the ramp and round the court, no deep fall from any edge; the car and the
+figure at the estate). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
 `auto.uis` (in, drive, handbrake, out), `springen.uis` (the menu, the loading
