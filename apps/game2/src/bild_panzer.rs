@@ -19,6 +19,7 @@ use alloc::vec::Vec;
 
 use game2_core::anhaenger::Mann;
 use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
+use game2_core::fallschirm::{Abwurf, Wer};
 use game2_core::flug::{heckrotor_iso, rotor_iso};
 use game2_core::gefecht::{Vorfall, Was};
 use game2_core::munster::Gelaende;
@@ -79,6 +80,8 @@ pub struct Flieger {
     pub art: usize,
     pub last: Option<usize>,
     pub gleitet: bool,
+    /// (military wave 2) its streak is seen (of the player's bullets only the tracers)
+    pub leucht: bool,
 }
 
 /// what a picture needs of the tanks
@@ -96,9 +99,14 @@ pub struct Gefechtsbild {
     pub leute: Vec<(usize, usize, Mann)>,
     /// the tank the player sits in
     pub mein: Option<usize>,
+    /// (the Pegasus) the desk he sits at
+    pub pult: Option<usize>,
     /// the jets' flares; a jet's pilot under his parachute, the kind he left
     pub fackeln: Vec<game2_core::gefecht::Fackel>,
     pub schirm: Option<(game2_core::schleudersitz::Schirm, usize)>,
+    /// the loads on their way down; those tied down in a plane that flies (they stand on their platforms), half their size
+    pub abwuerfe: Vec<Abwurf>,
+    pub verzurrt: Vec<(Wer, Vec3)>,
 }
 
 impl Gefechtsbild {
@@ -106,15 +114,18 @@ impl Gefechtsbild {
         let Some(g) = &s.gefecht else { return Gefechtsbild::default() };
         Gefechtsbild {
             panzer: g.panzer.iter().map(|p| p.stand(&s.sim)).collect(),
-            geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()), last: g.panzer.get(x.von).filter(|p| p.jet().is_some()).and_then(|p| p.bau.w.waffen.iter().position(|w| w.name == x.waffe.name)), gleitet: x.waffe.gleitet }).collect(),
+            geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()), last: g.panzer.get(x.von).filter(|p| p.jet().is_some()).and_then(|p| p.bau.w.waffen.iter().position(|w| w.name == x.waffe.name)), gleitet: x.waffe.gleitet, leucht: x.leucht }).collect(),
             vorfaelle: g.vorfaelle.clone(),
             nebel: g.nebel.clone(),
             bruecken: g.bruecken.iter().flat_map(|b| b.teile.iter().map(|t| (b.art, t.0, t.1))).collect(),
             seil: g.seil_enden(&s.sim),
             leute: g.panzer.iter().enumerate().flat_map(|(i, p)| p.zug.iter().flat_map(move |z| z.leute.iter().enumerate().map(move |(n, m)| (i, n, *m)))).collect(),
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
+            pult: s.panzer().filter(|_| s.modus == Modus::ImPanzer).and_then(|p| p.am_pult()),
             fackeln: g.fackeln.clone(),
             schirm: s.schirm.map(|p| (p, g.panzer.get(p.jet).map_or(0, |x| x.bau.art.nr()))),
+            abwuerfe: g.schirme.abwuerfe.clone(),
+            verzurrt: g.palettiert(),
         }
     }
 
@@ -135,6 +146,7 @@ impl Gefechtsbild {
                 (y.0, y.1, Mann { ort: x.ort.lerp(y.2.ort, k), gier: x.gier + game::camera::wrap_angle(y.2.gier - x.gier) * k, tempo: m(x.tempo, y.2.tempo), weg: m(x.weg, y.2.weg), fort: y.2.fort })
             }).collect(),
             mein: b.mein,
+            pult: b.pult,
             fackeln: b.fackeln.iter().map(|f| game2_core::gefecht::Fackel { ort: f.ort - f.v * (DT * (1.0 - k)), ..*f }).collect(),
             schirm: b.schirm.map(|(y, art)| {
                 let zurueck = |p: Vec3, q: Vec3| if (p - q).length() < 8.0 { q.lerp(p, k) } else { p };
@@ -144,6 +156,8 @@ impl Gefechtsbild {
                 z.seit = x.seit + (y.seit - x.seit) * k;
                 (z, art)
             }),
+            abwuerfe: b.abwuerfe.iter().map(|y| a.abwuerfe.iter().find(|x| x.nr == y.nr).map_or_else(|| y.clone(), |x| Abwurf::zwischen(x, y, k))).collect(),
+            verzurrt: b.verzurrt.clone(),
         }
     }
 
@@ -299,6 +313,8 @@ pub struct Teile {
     schweife: Vec<(u32, Vec3, [Source; 2])>,
     /// what the jets share
     jet: crate::bild_jet::Teile,
+    /// the canopies and platforms of dropped loads
+    abwurf: crate::bild_fallschirm::Fallschirme,
     /// a rotor at speed: a disc one sees through
     scheibe: Netz,
     /// the clouds of the smoke launchers
@@ -556,6 +572,7 @@ impl Teile {
             scheibe: scheibe(r).map_err(e)?,
             schirme: Vec::new(),
             jet: crate::bild_jet::Teile::neu(r, s).map_err(e)?,
+            abwurf: crate::bild_fallschirm::Fallschirme::neu(r).map_err(e)?,
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
@@ -907,7 +924,9 @@ impl Teile {
         for f in &g.geschosse {
             let r = f.v.normalize_or_zero();
             if f.flug == Flug::Geschoss {
-                s.emit(if f.kaliber < 60.0 { self.streifen.kleine } else { self.streifen.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
+                if f.leucht {
+                    s.emit(if f.kaliber < 60.0 { self.streifen.kleine } else { self.streifen.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
+                }
                 continue;
             }
             // (a bomb falls without a motor)
@@ -989,6 +1008,7 @@ impl Teile {
         }
         let arten = &self.arten;
         self.jet.frei(s, &mut self.rauch, &g.fackeln, g.schirm, dt, &|k, n| arten.get(k).and_then(|a| a.as_ref()).map_or(Vec::new(), |a| a.gruppe(n).to_vec()))?;
+        self.abwurf.setzen(s, &mut self.rauch, &gel, g)?;
         self.rauch.lichter(s, lang, auge.to_array())
     }
 
@@ -1002,6 +1022,18 @@ impl Teile {
         let nah = |d: Dose| if v.ort.y - unten < 2.5 { d.over_ground(unten).tinted(ton) } else { d };
         let mass = v.mass.clamp(0.1, 1.5);
         let fx = &mut self.rauch.fx;
+        // ((military wave 2) a rifle's bullet: a puff and splinters where it meets the ground or a trunk, a few sparks on steel, as the
+        // machine guns' bullets)
+        if v.mass * 88.0 < game2_core::gefecht::GEWEHR {
+            return match v.was {
+                Was::Einschlag => {
+                    let ton = if v.ort.y - unten > 0.4 { [0.62, 0.50, 0.40] } else { ton };
+                    fx.once(s, Effect::Chip, &Dose::towards(o, n).tinted(ton))
+                }
+                Was::Abpraller | Was::Gestoppt | Was::Durchschlag | Was::Austritt => fx.once(s, Effect::Steel, &Dose::towards(o, n).sized(0.30).strong(0.16).smoky(0.3)),
+                _ => Ok(()),
+            };
+        }
         match v.was {
             Was::Einschlag => {
                 // (less of it where it comes in close by: its dust would be as large in the picture as the house)
@@ -1012,9 +1044,10 @@ impl Teile {
                 // (a blast of 7 m is a tank's high explosive shell)
                 let gross = clamp(0.95 * sqrt(sqrt(v.mass / 7.0)) * sqrt(v.mass / 7.0), 0.25, 2.0);
                 // (in the ground the earth it digs out goes up in a sheaf as wide as its crater and hides most of the fire: munster.rs,
-                // Karte::krater)
-                let (r, _) = game2_core::munster::krater_mass(v.ladung);
-                let erde = v.ladung >= game2_core::munster::LADUNG_MIN && v.panzer.is_none() && v.ort.y - unten < 0.6 * r && !gel.beton_da(v.ort.x, v.ort.z);
+                // Karte::krater; (military wave 2) the player's grenade digs the smallest one, Karte::granate)
+                let granate = v.zu_fuss && v.ladung < game2_core::munster::LADUNG_MIN;
+                let (r, _) = game2_core::munster::krater_mass(if granate { game2_core::munster::LADUNG_MIN } else { v.ladung });
+                let erde = (granate || v.ladung >= game2_core::munster::LADUNG_MIN) && v.panzer.is_none() && v.ort.y - unten < 0.6 * r && !gel.beton_da(v.ort.x, v.ort.z);
                 if erde {
                     fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(0.5 * gross).smoky(0.6))?;
                     fx.once(s, Effect::Earth, &Dose::new(o).over_ground(unten).tinted(ton).sized(1.6 * r))
@@ -1304,7 +1337,7 @@ impl Eins {
                     let gross = clamp(x.kaliber / 100.0, 0.7, 1.6) * if optik { 0.8 } else { 1.0 };
                     fx.once(s, Effect::Muzzle, &Dose::towards(m, r.to_array()).sized(gross).smoky(sicht))?;
                     // (a muzzle brake throws a good part of it to the sides)
-                    if !b.w.waffen[0].pfeil() && b.luft.is_none() {
+                    if b.luft.is_none() && b.w.waffen.first().is_some_and(|w| !w.pfeil()) {
                         let quer = rahmen(b, st, Gruppe::Rohr).rot.rotate(Vec3::X);
                         for q in [quer, -quer] {
                             let o = (x.muendung - r * 0.25 + q * 0.15).to_array();
@@ -1482,6 +1515,11 @@ fn deck(b: &Bauart) -> Vec3 {
 }
 
 impl Teile {
+    /// (military wave 2) the smoke and its effects: the player's weapon on foot fires with them too (bild_handwaffe.rs)
+    pub fn rauch(&mut self) -> &mut Rauch {
+        &mut self.rauch
+    }
+
     /// where the player sits in a vehicle one can look into (not while one looks out of it), how far its wheel is turned (-1 .. 1)
     pub fn sitz(&self, g: &Gefechtsbild) -> Option<(Iso, f64)> {
         let st = g.meiner().filter(|st| st.platz == panzer::Platz::Kommandant && st.ende.is_none())?;
@@ -1490,16 +1528,24 @@ impl Teile {
         Some((st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier))), if b.einschlag > 0.0 && b.luft.is_none() { st.lenk / b.einschlag } else { 0.0 }))
     }
 
+    /// (the Pegasus) its desks and their screens
+    pub fn zentrale(&self, art: usize) -> Option<&game2_core::pegasus::Zentrale> {
+        self.bau[art].luft.as_ref()?.zentrale.as_ref()
+    }
+
     /// where the others sit: in the vehicles near by whose motor runs, the player's own place left out
     pub fn sitze(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<Iso> {
         let mut v: Vec<(f64, Iso)> = Vec::new();
         for (i, st) in g.panzer.iter().enumerate() {
             let weit = (st.lage.pos - auge).length();
-            if weit > 80.0 || st.ende.is_some() || !st.laeuft && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
+            // (the Pegasus' crew sits at its desks also while its engines rest; only the player's own seat is his)
+            let kabine = self.zentrale(st.art).is_some();
+            if weit > 80.0 || st.ende.is_some() || !st.laeuft && !kabine && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
                 continue;
             }
+            let eigener = g.pult.map_or(0, |n| 2 + n);
             for (k, &(o, gier)) in self.bau[st.art].insassen.iter().enumerate() {
-                if g.mein == Some(i) && (k == 0 || st.platz != panzer::Platz::Kommandant) {
+                if g.mein == Some(i) && if kabine { k == eigener } else { k == 0 || st.platz != panzer::Platz::Kommandant } {
                     continue;
                 }
                 v.push((weit, st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier)))));
@@ -1531,7 +1577,8 @@ impl Teile {
 
 /// where the figure stands in the hatch (its feet, its yaw); None while the lid is shut
 fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
-    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() {
+    // (a forklift has no hatch: its driver sits in his cab, `sitz`)
+    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() || b.gabel.is_some() {
         return None;
     }
     let t = turm_iso(b, &st.lage, if b.luke_fest { 0.0 } else { st.turm });

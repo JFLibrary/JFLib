@@ -11,11 +11,13 @@ let SICHERUNG = [0, 90]
 let KADENZ = 60                   // nur Einzelfeuer: so viele gezielte Schuss je Minute höchstens
 let V0 = 790
 let NACHLADEN = [3.0, 3.8]
+let VORRAT = 5                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 0.15               // mrad: so weit streut die Waffe selbst, eingespannt
 
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 22
-let HAND_L = [0.0, 0.036, 0.320]
+let HAND_L = [0.0, 0.036, 0.240]  // unten am Handschutz, vor dem Magazin: weiter vorn reicht der Arm nicht, wenn der Schaft in der Schulter liegt
 let SCHULTER = [0.0, 0.025, -0.312]
 let MUENDUNG = [0.0, 0.0667, 0.735]
 let AUSWURF = [-0.0141, 0.0667, 0.0794]

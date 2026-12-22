@@ -46,7 +46,7 @@ fn schaft() {
   let t = []
   let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe schaft ${name}")) }
   add(ww.profil([[-0.190, 0.0915], [-0.190, 0.0455], [-0.212, 0.036], [-0.268, -0.020], [-0.303, -0.049], [-0.303, 0.103], [-0.290, 0.106], [-0.240, 0.100], [-0.215, 0.093]], 0.042, 0.0050), "waffe_sand_kunststoff", "koerper")
-  add(ww.profil([[-0.208, 0.0905], [-0.208, 0.106], [-0.216, 0.117], [-0.284, 0.119], [-0.292, 0.111], [-0.292, 0.101]], 0.034, 0.0040), "waffe_sand_kunststoff", "wange")
+  add(ww.profil([[-0.208, 0.0905], [-0.208, 0.099], [-0.217, 0.108], [-0.284, 0.110], [-0.292, 0.101]], 0.034, 0.0040), "waffe_sand_kunststoff", "wange")
   add(ww.profil([[-0.303, 0.105], [-0.303, -0.050], [-0.311, -0.052], [-0.312, 0.000], [-0.311, 0.107]], 0.045, 0.0025), "panzer_gummi", "polster")
   add(ww.seiten(ww.walze_x(0.0055, 0.0205, 0.0225, 0.060, -0.285, 12)), "waffe_stahl", "buchsen")
   return t
@@ -108,4 +108,4 @@ fn gelenk(n) { return n == "zweibein" ? zweibein() : n == "zielfernrohr" ? zielf
 
 bau.bauen(M, {waffe: waffe, gelenk: gelenk})
 bau.kameras(M)
-model.budget(12000)
+bau.budget(12000)

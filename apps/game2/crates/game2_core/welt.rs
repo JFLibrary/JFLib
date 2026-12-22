@@ -32,6 +32,14 @@ pub const EBENE_LEUTE: u32 = 4;
 pub const EBENE_AUTO: u32 = 8;
 /// (Munster) the tanks' hulls, their turrets on the ground
 pub const EBENE_PANZER: u32 = 16;
+/// The transport's loading surfaces, invisible to its own landing gear.
+pub const EBENE_DECK: u32 = 32;
+pub(crate) const EBENE_RUMPF: u32 = 64;
+pub(crate) const EBENE_SPERRE: u32 = 128;
+pub(crate) const EBENE_SPERRE_2: u32 = 256;
+pub(crate) const EBENE_SPERRE_3: u32 = 512;
+/// pallets, boxes, drums (ladung.rs; that has two more layers of its own, 2048 and 4096)
+pub const EBENE_LADUNG: u32 = 1024;
 
 /// does a box [min, max] of the town touch the box around one of the exception boxes
 fn beruehrt(lo: Vec3, hi: Vec3, ohne: &[Kasten]) -> bool {

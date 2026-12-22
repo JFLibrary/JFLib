@@ -40,6 +40,10 @@ Abgeschlossen.	Locked.
 Die Tür lässt sich nicht schließen, solange jemand in ihr steht.	The door will not close while someone stands in it.
 Erst anhalten.	Stop first.
 Hier kann man nicht aussteigen.	You cannot get out here.
+Hier ist kein Platz zum Aufstehen.	There is no room to stand up here.
+Hier ist kein Platz zum Hinlegen.	There is no room to lie down here.
+Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.	Hold Shift: kneel.  Z: lie down, again: get up.  Ctrl: run.
+Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen.	Pad: press the right stick: kneel and up again.  Cross down: lie down, again: get up.
 Das geht nicht.	That does not work.
 Neuer Auftrag: {}	New job: {}
 Auftrag erledigt: {}	Job done: {}
@@ -477,6 +481,61 @@ T: in Stellung gehen  ·  A D: das Geschütz drehen  ·  Maus: umsehen  ·  E: w
 Maus: umsehen  ·  E: weggehen	mouse: look around  ·  E: step away
 nicht in Stellung	not set up
 In den Eurofighter steigen	Get into the Eurofighter
+In die A400M steigen	Get into the A400M
+A400M	A400M
+Fahrzeug in der A400M gesichert.	Vehicle secured in the A400M.
+In die Transall C-160 steigen	Get into the Transall C-160
+Transall C-160	Transall C-160
+Fahrzeug in der Transall C-160 gesichert.	Vehicle secured in the Transall C-160.
+Zu schwer für die {}: {} t, höchstens {} t.	Too heavy for the {}: {} t, at most {} t.
+Kein Platz mehr in der {}: noch {} t frei, dieses Fahrzeug wiegt {} t.	No room left in the {}: {} t to spare, this vehicle weighs {} t.
+Zu breit für die {}: {} m, höchstens {} m.	Too wide for the {}: {} m, at most {} m.
+Zu hoch für die {}: {} m, höchstens {} m.	Too high for the {}: {} m, at most {} m.
+Zu lang für die {}: {} m, höchstens {} m.	Too long for the {}: {} m, at most {} m.
+Laderampe freihalten und Fahrzeuge vollständig einparken.	Clear the ramp and park vehicles fully inside.
+T: Laderampe öffnen	T: open cargo ramp
+V: {} zum Ausladen übernehmen	V: take control of {} to unload
+V: Fahrzeug sichern und ins Cockpit wechseln	V: secure vehicle and switch to cockpit
+Gerade auf den Ladeboden fahren und anhalten.	Drive straight into the hold and stop.
+In die C-5 steigen	Board the C-5
+C-5 Super Galaxy	C-5 Super Galaxy
+Fahrzeug in der C-5 gesichert.	Vehicle secured in the C-5.
+In den Geländestapler steigen	Get into the rough-terrain forklift
+Geländestapler	Rough-terrain forklift
+Im Laderaum: {} kg  ·  T: schließen und sichern	In the hold: {} kg  ·  T: close and secure
+Auf der Gabel: {} kg  ·  1, dann S: absetzen  ·  B: fahren	On the forks: {} kg  ·  1, then S: set down  ·  B: drive
+Auf der Gabel: {} kg  ·  B: absetzen	On the forks: {} kg  ·  B: set down
+Zu schwer für die Gabel: {} kg	Too heavy for the forks: {} kg
+Noch {} cm einfahren	Drive in another {} cm
+1, dann W: anheben	1, then W: lift
+B: anheben	B: lift
+gerade davor fahren	line up straight in front of it
+Gabel {} cm höher	forks {} cm higher
+Gabel {} cm tiefer	forks {} cm lower
+{} cm nach links	{} cm to the left
+{} cm nach rechts	{} cm to the right
+noch {} m	{} m to go
+Erst die Last auf der Gabel absetzen.	Set down the load on the forks first.
+Auf der Laderampe steht noch Ladung.	There is still cargo on the ramp.
+Zu viel Ladung für dieses Flugzeug.	Too much cargo for this aircraft.
+Luftpalette mit Kisten	Air cargo pallet with boxes
+Luftpalette mit Fässern	Air cargo pallet with drums
+Palette mit Kisten	Pallet with boxes
+Palette mit Kanistern	Pallet with jerrycans
+Große Kiste	Large box
+Kiste	Box
+Kleine Kiste	Small box
+Fass	Drum
+Stromaggregat	Generator set
+Gabel heben	Lift
+Mast neigen	Tilt mast
+Zinkenabstand	Fork spacing
+Seitenschub	Side shift
+B: Gabel heben, neigen, verschieben	B: lift, tilt, shift the forks
+W S: das gewählte Gelenk  ·  A D: Gabel zur Seite  ·  1: heben  ·  2: neigen  ·  3: Zinken  ·  B: wieder fahren	W S: the chosen joint  ·  A D: forks to the side  ·  1: lift  ·  2: tilt  ·  3: spacing  ·  B: drive again
+Gesichert: {} kg  ·  T: Rampe	Secured: {} kg  ·  T: ramp
+Rampe offen  ·  Bild ab: nächstes Fahrzeug	Ramp open  ·  Page Down: next vehicle
+Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  rechte Maustaste: umsehen  ·  T: Fahrwerk, am Boden Rampe und Türen  ·  B: Anflughilfe  ·  E: aussteigen	Mouse: flight direction  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  right mouse button: look around  ·  T: landing gear, ramp and doors on the ground  ·  B: approach assist  ·  E: get out
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
@@ -517,7 +576,7 @@ Ausrüstung	Equipment
 Hauptwaffe	Main weapon
 Zweitwaffe	Second weapon
 keine	none
-Tragen und Schießen zu Fuß kommen mit der nächsten Welle. Die Wahl wird gespeichert.	Carrying and firing on foot come with the next wave. The choice is kept.
+Zu Fuß: 1 und 2 die Waffen, 3 die Hände, R nachladen. Die Wahl wird gespeichert.	On foot: 1 and 2 the weapons, 3 the hands, R reloads. The choice is kept.
 Waffenkammer	Armoury
 Karte	Map
 Lüneburger Heide  ·  2,5 × 2,5 km	Lüneburg Heath  ·  2.5 × 2.5 km
@@ -569,7 +628,6 @@ Präzisionsgewehr	Marksman rifle
 40-mm-Granatwerfer	40 mm grenade launcher
 Panzerabwehr	Anti-tank
 Schulter-Flugabwehr	Shoulder-fired air defence
-Geschoss	projectile
 Flugkörper	missile
 Der Schuldbrief	The deed of debt
 Haberlands Lupe	Haberland's loupe
@@ -1428,3 +1486,166 @@ Sie gehen ans andere Ende.	You are walking to the other end.
 Auf den Schienen steht etwas.	Something is standing on the rails.
 W Kurbel weiter, S zurück und bremsen, Leertaste schnell bremsen	W controller up, S back and brake, Space brakes quickly
 E Gitter, H klingeln, V den Wagen abgeben	E gates, H ring, V hand the car over
+Gefechtskopf	warhead
+Hände	Hands
+Einzelfeuer	Single shot
+Dauerfeuer	Automatic
+gesichert	safe
+lädt nach …	reloading …
+Rechte Maustaste: zielen und aufschalten  ·  linke: Feuer  ·  R: neues Rohr  ·  B: Feuerart	Right mouse button: aim and lock on  ·  left: fire  ·  R: new tube  ·  B: fire mode
+Linke Maustaste: Feuer  ·  rechte: zielen, die Striche nach der Entfernung  ·  R: neues Rohr  ·  B: Feuerart	Left mouse button: fire  ·  right: aim, the marks by the range  ·  R: new tube  ·  B: fire mode
+Linke Maustaste: Feuer  ·  rechte: zielen  ·  Mausrad am Auge: Entfernung  ·  R: nachladen  ·  B: Feuerart	Left mouse button: fire  ·  right: aim  ·  wheel at the eye: range  ·  R: reload  ·  B: fire mode
+Mausrad: Entfernung  ·  M: Karte	Wheel: range  ·  M: map
+Klappvisier {} m	Leaf sight {} m
+Aufgeschaltet	Locked on
+Suchkopf erfasst …	Seeker acquiring …
+Suchkopf: kein Ziel	Seeker: no target
+Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Umschalt) oder stehen.	Not lying down: the back blast would go over your legs. Kneel (Shift) or stand.
+Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehmen und halten, bis „Aufgeschaltet“ steht.	No lock: put a helicopter or an aircraft in the middle and hold it until “Locked on” shows.
+Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart	Left mouse button: fire  ·  right: aim  ·  R: reload  ·  B: fire mode
+Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
+Mausrad: anderes Visier  ·  M: Karte	Mouse wheel: other sight  ·  M: map
+1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte	1 2 3, mouse wheel: weapon  ·  F1 F3: view  ·  M: map
+waagerecht	level
+öffnet …	opening …
+schließt …	closing …
+zu	shut
+Rampe	Ramp
+Tempo	Speed
+{} km/h, bis {}	{} km/h, up to {}
+Über Grund	Above ground
+{} m, ab {}	{} m, from {}
+Als Nächstes: {}	Next: {}
+und {} weitere	and {} more
+Laderaum leer	Hold empty
+außerhalb	outside the area
+zu tief	too low
+Abwurfstelle: {}	Drop point: {}
+V: Rampe  ·  linke Maustaste: die hinterste Last abwerfen, gehalten eine nach der anderen  ·  Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk  ·  M: Karte	V: ramp  ·  left mouse button: drop the rearmost load, held: one after another  ·  mouse: flight direction  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  T: landing gear  ·  M: map
+Die Last ist gelandet.	The load has landed.
+Die Last ist hart aufgeschlagen: zu tief abgeworfen.	The load hit hard: dropped too low.
+Zu tief: Die Rampe schließt.	Too low: the ramp is closing.
+Zu schnell: Die Rampe schließt.	Too fast: the ramp is closing.
+Zu schnell für die Rampe: erst langsamer fliegen.	Too fast for the ramp: slow down first.
+Zu tief für die Rampe: erst höher steigen.	Too low for the ramp: climb first.
+Der Laderaum ist leer.	The hold is empty.
+Zum Abwerfen erst die Rampe öffnen: Taste V.	Open the ramp first: key V.
+Die Rampe ist noch nicht unten.	The ramp is not down yet.
+Zu schnell zum Abwerfen: erst langsamer fliegen.	Too fast to drop: slow down first.
+Zum Abwerfen gerade fliegen.	Fly level to drop.
+Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.	Not here: the load would come down outside the training area.
+In den Pegasus steigen	Board the Pegasus
+Pegasus	Pegasus
+Ins Cockpit setzen	Sit down in the cockpit
+T: Tür und Treppe öffnen	T: open the door and the stairs
+T: Tür und Treppe schließen	T: shut the door and the stairs
+An das Pult setzen	Sit down at the desk
+An den Platz der Leitung setzen	Sit down in the leader's place
+Autopilot ein.	Autopilot on.
+Autopilot vorgewählt: Er übernimmt nach dem Abheben.	Autopilot armed: it takes over after take-off.
+Autopilot aus: Sie fliegen selbst.	Autopilot off: you are flying.
+Autopilot aus: Landehilfe ein.	Autopilot off: landing aid on.
+Der Copilot übernimmt: Autopilot ein.	The copilot takes over: autopilot on.
+Der Autopilot fliegt dorthin.	The autopilot flies there.
+Die neue Bahn gilt nach dem Abheben.	The new path counts after take-off.
+Der Pilot fliegt jetzt einen Kreis.	The pilot now flies a circle.
+Der Pilot fliegt jetzt eine Rennbahn.	The pilot now flies a racetrack.
+Pegasus: neuer Fund auf der Karte (M).	Pegasus: new contact on the map (M).
+Richtig erkannt. Der Fund steht mit Namen auf der Karte.	Correct. The contact is on the map with its name.
+Das passt nicht zur Aufnahme.	That does not match the recording.
+Der Fund steht auf der Karte.	The contact is on the map.
+Noch kein Signal gewählt.	No signal chosen yet.
+Unbekanntes Signal	Unknown signal
+Kettenfahrzeug	Tracked vehicle
+Radfahrzeug	Wheeled vehicle
+Hubschrauber	Helicopter
+Nordwest	Northwest
+Nordost	Northeast
+Südost	Southeast
+Südwest	Southwest
+jetzt	now
+vor {} s	{} s ago
+vor {} min	{} min ago
+Lage	Situation
+Gefecht	Fight
+Übung	Exercise
+am Boden: kein Empfang	on the ground: no reception
+Noch nichts gehört.	Nothing heard yet.
+Die Antennen suchen.	The aerials are searching.
+Hier erscheinen die Funde.	Contacts appear here.
+Fund {}	Contact {}
+Planquadrat	Grid square
+Genauigkeit	Accuracy
+Peilungen	Bearings
+Quelle	Source
+Funk	Radio
+Radar	Radar
+Bewegung	Movement
+fährt	moving
+steht	stationary
+gehört	heard
+Sicherheit	Certainty
+Aufnahme	Recording
+wird abgehört	listening
+1 2 3: nach dem Klangbild benennen	1 2 3: name it by its sound
+linke Maustaste: länger zuhören	left mouse button: listen longer
+steht auf der Karte	is on the map
+B: auf die Karte	B: onto the map
+Funde	Contacts
+W S: wählen	W S: choose
+noch keine	none yet
+auf der Karte	on the map
+Klangbild	Sound picture
+Noch zu undeutlich.	Still too faint.
+Signale	Signals
+Autopilot: Kreis	Autopilot: circle
+Autopilot: Rennbahn	Autopilot: racetrack
+Autopilot wartet	Autopilot armed
+am Boden	on the ground
+von Hand	by hand
+Höhe	Height
+Kurs	Heading
+hört Funk bis	hears radio up to
+Suche	Search
+Funk und Radar	radio and radar
+nur Funk	radio only
+nur Radar	radar only
+ganzer Platz	whole area
+{}, davon {} erkannt	{}, {} identified
+Kreis	Circle
+Rennbahn	Racetrack
+Klick: Dort fliegt der Autopilot	Click: the autopilot flies there
+Pult	Desk
+Pult {}	Desk {}
+Platz der Leitung	Leader's place
+Radius {} m	Radius {} m
+Höhe {} m	Height {} m
+X: Täuschkörper ({})	X: flares ({})
+{} km	{} km
+Beide Triebwerke aus! Gleiten und landen.	Both engines out! Glide and land.
+Flügel verloren!	Wing lost!
+W S: Fund wählen  ·  linke Maustaste halten: abhören  ·  1 2 3: benennen  ·  B: auf die Karte  ·  T: Funk, Radar  ·  A D: Himmelsviertel  ·  V: Kreis, Rennbahn  ·  F2: nächstes Pult	W S: choose a contact  ·  hold the left mouse button: listen  ·  1 2 3: name it  ·  B: onto the map  ·  T: radio, radar  ·  A D: quarter  ·  V: circle, racetrack  ·  F2: next desk
+Autopilot  ·  W S: Höhe  ·  A D: Radius  ·  Maus: umsehen  ·  V: selbst fliegen  ·  F2: ans Pult  ·  M: Kreis auf die Karte setzen	Autopilot  ·  W S: height  ·  A D: radius  ·  mouse: look round  ·  V: fly it yourself  ·  F2: to the desk  ·  M: lay the circle on the map
+Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk, am Boden Tür und Treppe  ·  V: Autopilot  ·  B: Anflughilfe  ·  E: aufstehen	Mouse: where it flies  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  T: gear, on the ground door and stairs  ·  V: autopilot  ·  B: landing aid  ·  E: get up
+Am Boden hören die Antennen nichts: erst starten, dann übernimmt der Autopilot (V).	On the ground the aerials hear nothing: take off first, then the autopilot takes over (V).
+Die Antennen suchen. Ein Kreis um das Gelände bringt Peilungen aus vielen Richtungen.	The aerials are searching. A circle round the area brings bearings from many directions.
+{} Funde auf der Karte (M). Schneller geht es selbst am Pult: F2.	{} contacts on the map (M). It goes faster at the desk yourself: F2.
+Fund {} ist erkannt und steht auf der Karte. W S: der nächste.	Contact {} is identified and on the map. W S: the next one.
+Fund {}: Welcher Name passt zum Klangbild rechts?	Contact {}: which name fits the sound picture on the right?
+Fund {} schweigt gerade. W S: einen anderen wählen.	Contact {} is silent just now. W S: choose another.
+Fund {} wird abgehört …	Listening to contact {} …
+Fund {}: linke Maustaste halten, um ihn abzuhören.	Contact {}: hold the left mouse button to listen to it.
+1 bis {}: auf einen Fund des Pegasus richten	1 to {}: aim at a contact of the Pegasus
+An den Versorgungsanhänger treten	Step up to the supply trailer
+Versorgungsanhänger	Supply trailer
+Anhänger anhängen	Hitch the trailer
+Anhänger abhängen	Unhitch the trailer
+T: Bordwände öffnen	T: lower the sides
+T: Bordwände schließen	T: raise the sides
+Bordwände offen	sides down
+abgestellt	parked
+geladen: {} kg	loaded: {} kg
+Die Bordwände erst im Stand öffnen.	Stop before lowering the sides.
+Die Ladung steht über den Rand: weiter in die Mitte setzen.	The load hangs over the edge: put it further to the middle.
+T: Bordwände  ·  V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug	T: sides  ·  V: unhitch  ·  Mouse: look around  ·  E: walk away  ·  Page Up, Page Down: another vehicle
+T: Bordwände  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt ihn mit V an	T: sides  ·  Mouse: look around  ·  E: walk away  ·  the lorry hitches it with V

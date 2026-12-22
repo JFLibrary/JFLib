@@ -61,6 +61,9 @@ pub struct Visier {
     pub ziel: Vec3,
     /// the game's field of view is divided by this
     pub vergroesserung: f64,
+    /// (military wave 2) its range marks (m, rising): a leaf sight is set to one of them (the HK69A1's), a magnifying sight shows them in its
+    /// reticle under the middle (the Panzerfaust's)
+    pub marken: Vec<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -83,6 +86,10 @@ pub struct Handwaffe {
     pub kadenz: f64,
     pub v0: f64,
     pub nachladen: [f64; 2],
+    /// (military wave 2) magazines (belts, grenades, tubes) carried besides the one in the weapon; how far the weapon itself scatters,
+    /// clamped in a rest (rad; the file says mrad)
+    pub vorrat: u32,
+    pub streuung: f64,
     pub griff_neigung: f64,
     pub hand_l: Vec3,
     pub schulter: Vec3,
@@ -93,6 +100,11 @@ pub struct Handwaffe {
     /// the weapon's origin in the eye's frame when not aimed
     pub halten: Vec3,
     pub gelenke: Vec<Gelenk>,
+    /// (military wave 2) the launchers: how far they reach (m; 0 where the file names none), where the back blast leaves a tube, the seconds the
+    /// Stinger's seeker needs to hold its target (0: it has none)
+    pub reichweite: f64,
+    pub rueckstrahl: Option<Vec3>,
+    pub aufschalten: f64,
 }
 
 fn v3(a: [f64; 3]) -> Vec3 {
@@ -142,9 +154,16 @@ impl Handwaffe {
         let mut visiere = Vec::new();
         for v in wert("VISIERE")?.liste().ok_or("VISIERE: eine Liste erwartet")? {
             let feld = |n: &str| v.get(n).ok_or_else(|| format!("VISIERE: {n} fehlt"));
-            let s = Visier { name: feld("name")?.text().map(String::from).ok_or("VISIERE: name ist kein Text")?, auge: punkt(feld("auge")?, "auge")?, ziel: punkt(feld("ziel")?, "ziel")?, vergroesserung: feld("vergroesserung")?.zahl().ok_or("VISIERE: vergroesserung ist keine Zahl")? };
+            let marken: Vec<f64> = match v.get("marken") {
+                Some(m) => m.liste().ok_or("VISIERE: marken ist keine Liste")?.iter().map(|x| x.zahl().ok_or("VISIERE: marken: nur Zahlen")).collect::<Result<_, _>>()?,
+                None => Vec::new(),
+            };
+            let s = Visier { name: feld("name")?.text().map(String::from).ok_or("VISIERE: name ist kein Text")?, auge: punkt(feld("auge")?, "auge")?, ziel: punkt(feld("ziel")?, "ziel")?, vergroesserung: feld("vergroesserung")?.zahl().ok_or("VISIERE: vergroesserung ist keine Zahl")?, marken };
             if s.ziel.z <= s.auge.z + 0.05 || s.vergroesserung < 1.0 {
                 return Err(format!("{}: das Ziel liegt nicht vor dem Auge, oder es verkleinert", s.name));
+            }
+            if s.marken.first().is_some_and(|&m| m <= 0.0) || s.marken.windows(2).any(|p| p[1] <= p[0]) {
+                return Err(format!("{}: die Marken steigen nicht", s.name));
             }
             visiere.push(s);
         }
@@ -170,6 +189,8 @@ impl Handwaffe {
             kadenz: z("KADENZ")?,
             v0: z("V0")?,
             nachladen: [*nachladen.first().ok_or("NACHLADEN: zwei Zahlen")?, *nachladen.get(1).ok_or("NACHLADEN: zwei Zahlen")?],
+            vorrat: z("VORRAT")? as u32,
+            streuung: z("STREUUNG")? * 1e-3,
             griff_neigung: z("GRIFF_NEIGUNG")?,
             hand_l: p("HAND_L")?,
             schulter: p("SCHULTER")?,
@@ -179,7 +200,14 @@ impl Handwaffe {
             visiere,
             halten: p("HALTEN")?,
             gelenke,
+            reichweite: if d.get("REICHWEITE").is_some() { z("REICHWEITE")? } else { 0.0 },
+            rueckstrahl: if d.get("RUECKSTRAHL").is_some() { Some(p("RUECKSTRAHL")?) } else { None },
+            aufschalten: if d.get("AUFSCHALTEN").is_some() { z("AUFSCHALTEN")? } else { 0.0 },
         };
+        // (a leaf sight is set no farther than the weapon reaches; the back blast leaves behind the shoulder)
+        if w.visiere.iter().any(|v| v.marken.last().is_some_and(|&m| w.reichweite > 0.0 && m > w.reichweite)) || w.rueckstrahl.is_some_and(|r| r.z >= w.schulter.z) || w.aufschalten < 0.0 {
+            return Err(String::from("VISIERE marken, REICHWEITE, RUECKSTRAHL oder AUFSCHALTEN passen nicht"));
+        }
         if p("HAND_R")? != Vec3::ZERO {
             return Err(String::from("HAND_R: die rechte Hand ist der Ursprung"));
         }
@@ -189,8 +217,8 @@ impl Handwaffe {
         if !(0.3..=2.0).contains(&w.laenge) || w.muendung.z <= 0.0 || w.schulter.z >= 0.0 || spanne > w.laenge + 0.01 || spanne < w.laenge * 0.4 {
             return Err(format!("LAENGE {}, MUENDUNG und SCHULTER passen nicht zueinander", w.laenge));
         }
-        if w.masse <= 0.0 || w.magazin == 0 || w.v0 <= 0.0 || w.kadenz < 0.0 || w.nachladen.iter().any(|&s| s <= 0.0) || w.visiere.is_empty() || w.halten.z <= 0.0 || w.halten.y >= 0.0 {
-            return Err(String::from("MASSE, MAGAZIN, V0, KADENZ, NACHLADEN, VISIERE oder HALTEN unmöglich"));
+        if w.masse <= 0.0 || w.magazin == 0 || w.v0 <= 0.0 || w.kadenz < 0.0 || w.nachladen.iter().any(|&s| s <= 0.0) || w.visiere.is_empty() || w.halten.z <= 0.0 || w.halten.y >= 0.0 || !(w.streuung > 0.0 && w.streuung < 0.01) || w.vorrat > 99 {
+            return Err(String::from("MASSE, MAGAZIN, V0, KADENZ, NACHLADEN, VORRAT, STREUUNG, VISIERE oder HALTEN unmöglich"));
         }
         Ok(w)
     }

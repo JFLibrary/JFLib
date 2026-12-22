@@ -1,0 +1,95 @@
+// (Munster) Das Transportflugzeug C-5 Super Galaxy als Modell, in Originalgröße: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt
+// (teile, zustand, gelenk_..., auf=1: Bugtor, Rampen, Heckklappen und Türen offen); dazu
+//   fahrwerk=0..1   das Fahrwerk mit seinen Deckeln (1: ausgefahren), knien=0..1: so tief kniet sie; klappen=0..1 Landeklappen, bremse=0..1 Störklappen
+//   umkehr=0..1     die Hülsen der Schubumkehr; tor=0..1: Bugtor, Rampen und Heckklappen dazwischen
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let pm = import("panzer_material.jfs")
+let cm = import("c5_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("c5_masse.jfs")
+let l = import("luft_werkzeug.jfs")
+let ze = import("c5_zelle.jfs")
+let ra = import("c5_laderaum.jfs")
+let fl = import("c5_fluegel.jfs")
+let tw = import("c5_triebwerk.jfs")
+let fw = import("c5_fahrwerk.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+cm.all()
+
+fn rumpf() {
+  let t = ze.zelle(0) + ra.laderaum(0) + fl.fluegel() + fl.leitwerk() + fw.schaechte()
+  for g in M.GELENKE { if g.name.starts_with("umkehr ") { t = t + l.teile(tw.gondel([math.abs(g.ort[0]), g.ort[1], g.ort[2]]), g.name.replace("umkehr", "triebwerk"), fn(m) { return m.move(vec(g.ort)) }) } }
+  return l.teile(t, "rumpf")
+}
+fn gruppe(g) {
+  let n = g.name
+  if n == "bugtor" { return ze.bugtor() }
+  if n == "bugrampe" { return ra.bugrampe() }
+  if n == "bugrampe spitze" { return ra.bugspitze() }
+  if n == "heckrampe" { return ra.heckrampe() }
+  if n.starts_with("heckklappe") { return ra.heckklappe(g) }
+  if n.starts_with("tuer") { return ze.tuer(g) }
+  if n.starts_with("propeller") { return tw.rad(g.ort[0] > 0 ? 1.0 : -1.0) }
+  if n.starts_with("umkehr") { return tw.huelse() }
+  if n.starts_with("bein") || n.starts_with("rad ") || n.starts_with("klappe") { return fw.gelenk(g) }
+  return fl.gelenk(g)
+}
+fn gelenk(name) {
+  for g in M.GELENKE { if g.name == name { return l.teile(gruppe(g), "gelenk ${name}") } }
+  assert(false, "${name}: kein Gelenk")
+}
+// (im Spiel stellt das jet.rs)
+let f = float(params.get("fahrwerk", 1))
+let kn = float(params.get("knien", 0))
+let tor = float(params.get("tor", int(params.get("auf", 0))))
+// erst das Bugtor und die Heckklappen, dann die Rampen (im Spiel sagt das FOLGT in c5_masse.jfs)
+fn tor_auf(g) { return math.clamp(g.name.contains("rampe") ? tor * 2 - 1 : tor * 2, 0, 1) }
+fn stufe(a, b) { let u = math.clamp((f - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) }
+fn stellung(g) {
+  let n = g.name
+  if n.starts_with("bein") { return g.bis * math.max(1 - stufe(0.28, 1.0), kn * M.KNIET / (n.contains("bug") ? 1.35 : 1.55)) }
+  if n.starts_with("klappe") { return g.ruhe * stufe(0.0, 0.30) }
+  if n.starts_with("propeller") { return float(params.get("propeller", 0)) }
+  if n.starts_with("landeklappe") { return g.bis * float(params.get("klappen", 0)) }
+  if n.starts_with("luftbremse") { return g.bis * float(params.get("bremse", 0)) }
+  if n.starts_with("umkehr") { return g.bis * float(params.get("umkehr", 0)) }
+  if g.nutzen == "rampe" { return g.bis * tor_auf(g) }
+  return g.nutzen == "jet" ? g.ruhe : nil
+}
+let T = {rumpf: rumpf, gelenk: gelenk, wrack: fn(z) { return import("c5_wrack.jfs").wrack(z) }}
+bau.bauen(M, T, "C-5 Super Galaxy", {antrieb: "luft", stellung: stellung})
+// (die Kolben gleiten in ihren Hülsen; die Räder sitzen auf ihren Achsen)
+model.allow("gelenk bein *", ["rumpf federbeinhuelse", "rumpf bughuelse", "gelenk beinhuelse bug *"])
+model.allow("gelenk beinhuelse bug *", "rumpf bughuelse")
+model.allow("gelenk rad *", "gelenk bein *", 0.16)
+// (das Leitwerk eines Wracks legt das Spiel für sich hin)
+model.exempt(["wrack turm *"], ["floats"])
+
+let BILD = params.get("bild", nil)
+fn kam(n, von, nach, fov, b = 1600, h = 1000) { if BILD == nil || BILD.split(",").contains(n) { model.camera(n, von, nach, fov, b, h) } }
+kam("ganz", [50, 17, 62], [0, 6.5, -6], 40, 1800, 1050)
+kam("held", [17, 2.2, 52], [0, 5.6, 6], 44, 1800, 1000)
+kam("seite", [150, 9, -9.0], [0, 9, -9.0], 29, 2000, 700)
+kam("vorne", [0, 8.0, 118], [0, 8.0, 0], 34, 1800, 700)
+kam("oben", [0.01, 160, -9], [0, 0, -9], 28, 1500, 1500)
+kam("hinten", [-46, 13, -74], [0, 7.0, -14], 38, 1800, 1050)
+kam("bug", [11, 5.5, 41], [0, 5.2, 24], 40)
+kam("bugoffen", [6.5, 3.6, 45], [0, 5.2, 22], 46)
+kam("rampe", [5.5, 3.4, -38], [0, 3.2, -15], 46)
+kam("raum", [1.3, 4.6, 17.5], [-0.3, 3.7, -8], 66)
+kam("raumheck", [-1.5, 4.6, -13], [0.4, 3.6, 12], 66)
+kam("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.1, M.PILOT[2] + 6], 66)
+kam("tafel", [0.0, 8.60, 20.0], [0, 7.75, 21.6], 62)
+kam("triebwerk", [19, 3.4, 16.5], [13.0, 5.4, 7.0], 44)
+kam("triebwerk2", [19.5, 3.6, -4.5], [12.6, 5.6, 5.0], 44)
+kam("fahrwerk", [12.5, 1.3, 4.5], [3.8, 1.7, -2.2], 44)
+kam("bugfahrwerk", [5.6, 0.9, 22.5], [0.0, 1.1, 17.0], 38)
+kam("bauch", [9, 0.4, 24], [0, 2.0, 4], 60)
+kam("leitwerk", [22, 20, -62], [0, 14.5, -38], 40)
+kam("fluegel", [30, 14, 12], [15, 7.6, -3], 52)
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(params.get("zustand", "heil") == "heil" ? 110000 : 170000)

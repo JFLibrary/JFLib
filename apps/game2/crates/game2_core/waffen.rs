@@ -67,6 +67,10 @@ pub struct Waffe {
     pub sucht: Sucht,
     pub naehe: f64,
     pub gleitet: bool,
+    /// (military wave 2) it arms so far from the muzzle (m; 0: at once): nearer it meets what it meets and does not burst; what it pushes
+    /// where it meets something (N s; 0: as much as a shell of its calibre, which is a fast one: the player's rounds are slow)
+    pub scharf: f64,
+    pub wucht: f64,
 }
 
 /// what a guided weapon's eye takes for a target
@@ -143,7 +147,7 @@ impl WaffenStand {
     }
 }
 
-const LEER: Waffe = Waffe {
+pub(crate) const LEER: Waffe = Waffe {
     name: "",
     munition: Munition::Voll,
     flug: Flug::Geschoss,
@@ -168,6 +172,8 @@ const LEER: Waffe = Waffe {
     sucht: Sucht::Alles,
     naehe: 0.0,
     gleitet: false,
+    scharf: 0.0,
+    wucht: 0.0,
 };
 
 // ---- the tanks' guns
@@ -203,6 +209,13 @@ pub const YAKB_127: Waffe = Waffe { name: "12,7-mm-Bordkanone", munition: Muniti
 pub const M2_127: Waffe = Waffe { name: "12,7-mm-MG", munition: Munition::Voll, kaliber: 12.7, durchschlag: 22.0, abfall: 13.0, v0: 890.0, tempo: 9.0, magazin: 100, nachladen: 5.0, vorrat: 800, rueckstoss: 40.0, streut: 0.0016, splitter: 0.08, wirkung: 0.05, ..LEER };
 pub const MG5: Waffe = Waffe { name: "MG5", kaliber: 7.62, durchschlag: 9.0, abfall: 9.0, v0: 840.0, tempo: 12.0, magazin: 120, nachladen: 4.5, vorrat: 1200, rueckstoss: 12.0, wirkung: 0.02, ..M2_127 };
 
+// ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
+// A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
+
+pub const PATRONE_556: Waffe = Waffe { name: "5,56 × 45 mm", munition: Munition::Voll, kaliber: 5.56, durchschlag: 7.0, abfall: 5.0, v0: 900.0, splitter: 0.05, wirkung: 0.015, ..LEER };
+pub const PATRONE_46: Waffe = Waffe { name: "4,6 × 30 mm", kaliber: 4.6, durchschlag: 5.0, abfall: 8.0, v0: 720.0, wirkung: 0.01, ..PATRONE_556 };
+pub const PATRONE_762: Waffe = Waffe { name: "7,62 × 51 mm", kaliber: 7.62, durchschlag: 9.0, abfall: 6.0, v0: 820.0, splitter: 0.08, wirkung: 0.02, ..PATRONE_556 };
+
 // ---- rockets and guided missiles
 
 pub const RAKETE_70: Waffe = Waffe { name: "Raketen", munition: Munition::Spreng, flug: Flug::Rakete, kaliber: 70.0, durchschlag: 60.0, abfall: 0.0, v0: 640.0, tempo: 5.0, magazin: 19, nachladen: 9.0, vorrat: 76, rueckstoss: 0.0, streut: 0.0075, splitter: 1.0, wirkung: 0.55, spreng: 6.5, ladung: 1.5, ..LEER };
@@ -226,3 +239,15 @@ pub const METEOR: Waffe = Waffe { name: "Meteor", munition: Munition::Spreng, ka
 /// against what drives: a missile, a bomb that finds its target by itself
 pub const BRIMSTONE: Waffe = Waffe { name: "Brimstone", kaliber: 178.0, durchschlag: 950.0, v0: 380.0, magazin: 6, nachladen: 8.0, vorrat: 6, ladung: 6.0, reichweite: 7_000.0, kegel: 0.94, sucht: Sucht::Boden, ..LENK };
 pub const LENKBOMBE: Waffe = Waffe { name: "Lenkbombe 227 kg", munition: Munition::Spreng, kaliber: 273.0, durchschlag: 120.0, v0: 0.0, magazin: 4, nachladen: 8.0, vorrat: 4, wirkung: 1.9, spreng: 22.0, ladung: 100.0, reichweite: 9_000.0, kegel: 0.92, sucht: Sucht::Boden, gleitet: true, ..LENK };
+
+// ---- (military wave 2) what the player's launchers fire on foot (werfer.rs; the speed at the muzzle is the weapon file's V0).  Slow rounds: each
+// pushes what it meets by its own momentum (wucht), not by its calibre, and arms only some way from the muzzle (scharf)
+
+/// the HK69A1's grenade: a high, slow arc; a small blast that goes through the thin steel of a lorry or a jeep, not through armour.  Its charge
+/// is too small for a crater of its own: on the ground it digs the smallest there is (munster.rs, Karte::granate)
+pub const GRANATE_40: Waffe = Waffe { name: "40-mm-Granate", munition: Munition::Spreng, kaliber: 40.0, durchschlag: 18.0, v0: 76.0, splitter: 0.4, wirkung: 0.22, spreng: 3.5, ladung: 0.04, scharf: 20.0, wucht: 17.0, ..LEER };
+/// the Panzerfaust 3's warhead: a shaped charge on a rocket that flies nearly flat and fast, the same through steel at any distance
+pub const PANZERFAUST_3: Waffe = Waffe { name: "Panzerfaust 3", munition: Munition::Hohl, flug: Flug::Rakete, kaliber: 110.0, durchschlag: 700.0, v0: 160.0, splitter: 0.5, wirkung: 0.95, spreng: 3.0, ladung: 1.0, scharf: 15.0, wucht: 480.0, ..LEER };
+/// the Stinger's missile: it follows the heat its seeker locked on to (schuetze.rs), flares may lure it, it bursts beside what it reaches.  Its
+/// seeker sees within the cone `kegel` (the cosine of 2.5 degrees)
+pub const STINGER: Waffe = Waffe { name: "Stinger", munition: Munition::Spreng, kaliber: 70.0, durchschlag: 20.0, v0: 750.0, wirkung: 1.1, spreng: 5.0, ladung: 1.0, reichweite: 4_800.0, kegel: 0.999_048, sucht: Sucht::Luft, naehe: 1.5, scharf: 100.0, wucht: 200.0, ..LENK };

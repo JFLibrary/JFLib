@@ -35,6 +35,7 @@ use game::worldstate::WorldChange;
 use game::Loading;
 use game2_core::fahrer::{Fahrer, FahrerDaten};
 use game2_core::gang::{Gang, GangDaten, Gangwerk};
+use game2_core::soldat::{Haltungen, Puffer, SoldatDaten, Soldatbild, Soldatwerk};
 use game2_core::orte::Orte;
 use game2_core::spiel::{AUTO_HOCH, RAD_ACHSE, RAD_RADIUS, RAD_SPUR};
 use game2_core::welt::Zellkoerper;
@@ -303,6 +304,8 @@ pub struct Bild {
     pub wetter: Wetter,
     /// (wave 5) the traffic, the tram, the people
     pub leben: LebenBild,
+    /// (military wave 2) the training area's soldier on foot: his stance, weapon and aim, his limbs' playback (None in the town)
+    pub soldat: Option<(Soldatbild, Soldatwerk)>,
 }
 
 /// (wave 5) the town's life as a tick shows it
@@ -323,11 +326,15 @@ pub struct LebenBild {
     pub fahrten: crate::bild_fahrten::Stand,
     /// (wave 5 part 2) castle Hohenkalm
     pub schloss: crate::schloss_zeigen::Stand,
+    /// (the Pegasus) what its desks show, while somebody is there
+    pub lage: Option<alloc::sync::Arc<crate::schirme::Lage>>,
+    /// (military wave 2) the player's weapon on foot
+    pub waffe: crate::bild_handwaffe::Stand,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s), zug: crate::bild_zug::Stand::von(s), fahrten: crate::bild_fahrten::Stand::von(s), schloss: crate::schloss_zeigen::Stand::von(s) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s), zug: crate::bild_zug::Stand::von(s), fahrten: crate::bild_fahrten::Stand::von(s), schloss: crate::schloss_zeigen::Stand::von(s), lage: crate::schirme::Lage::von(s).map(alloc::sync::Arc::new), waffe: crate::bild_handwaffe::Stand::von(s) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -342,6 +349,8 @@ impl LebenBild {
             zug: crate::bild_zug::Stand::zwischen(&a.zug, &b.zug, k),
             fahrten: crate::bild_fahrten::Stand::zwischen(&a.fahrten, &b.fahrten, k),
             schloss: crate::schloss_zeigen::Stand::zwischen(&a.schloss, &b.schloss, k),
+            lage: b.lage.clone(),
+            waffe: crate::bild_handwaffe::Stand::zwischen(&a.waffe, &b.waffe, k),
         }
     }
 }
@@ -366,8 +375,20 @@ impl Bild {
             zeit: Tageszeit::Morgen,
             wetter: Wetter::Klar,
             leben: LebenBild::default(),
+            soldat: None,
         }
     }
+
+    /// (military wave 2) the soldier of the training area as the game has him now (the window calls it after setzen, with the playback
+    /// it steps; the town never)
+    pub fn soldat_setzen(&mut self, s: &game2_core::spiel::Spiel, w: Soldatwerk) {
+        self.soldat = (s.karte.is_some() && s.modus == game2_core::spiel::Modus::ZuFuss).then(|| (soldatbild(s), w));
+    }
+}
+
+/// what a frame shows of the soldier from the game
+pub fn soldatbild(s: &game2_core::spiel::Spiel) -> Soldatbild {
+    Soldatbild { stand: s.haltung, waffe: s.soldat_waffe, zielt: s.soldat_zielt, nick: s.kamera.pitch, tempo: s.tempo(), drehen: s.haltung.dreht }
 }
 
 /// the state of a tick that the frames interpolate between
@@ -391,6 +412,8 @@ pub struct Moment {
     pub feld: f64,
     /// (wave 5) the camera is over the bench: the figure behind it is not in the picture
     pub am_werk: bool,
+    /// (military wave 2) how far the weapon in the hands turns the view [right, up] (rad): its recoil, through the sight its sway
+    pub versatz: [f64; 2],
 }
 
 /// from how far on the picture begins (m)
@@ -402,7 +425,10 @@ impl Moment {
     pub fn von(s: &game2_core::spiel::Spiel) -> Moment {
         let v = s.ansicht();
         let l = s.auto_lage();
-        let schulter = if s.modus == game2_core::spiel::Modus::ZuFuss { s.kamera_seite } else { 0.0 };
+        // (only where the camera hangs over the shoulder: not with it in the eye (a weapon in the hands, a plane's cabin), not at the tram's
+        // controls)
+        let ueber = s.modus == game2_core::spiel::Modus::ZuFuss && !s.ich_sicht() && !s.in_einer_kabine() && !s.am_fahrschalter();
+        let schulter = if ueber { s.kamera_seite } else { 0.0 };
         let mut raeder = [l; 4];
         if let Some(f) = s.sim.vehicle(s.wagen.fahrzeug) {
             for (k, r) in raeder.iter_mut().enumerate() {
@@ -411,7 +437,7 @@ impl Moment {
                 }
             }
         }
-        Moment { kopf: s.kamera.target - game::camera::basis(s.kamera.yaw, 0.0).1 * schulter, schulter, arm: s.kamera_abstand, figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf, feld: s.blickfeld(FELD), am_werk: s.werkbank.as_ref().is_some_and(|b| b.blende > 0.25) }
+        Moment { kopf: s.kamera.target - game::camera::basis(s.kamera.yaw, 0.0).1 * schulter, schulter, arm: s.kamera_abstand, figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf, feld: s.blickfeld(FELD), am_werk: s.werkbank.as_ref().is_some_and(|b| b.blende > 0.25), versatz: s.blick_versatz() }
     }
 }
 
@@ -419,9 +445,11 @@ impl Moment {
     /// (S36) what the camera sees between two ticks (k: the share of the second) with the view turned to (yaw, pitch), and the point it
     /// turns about.  (2026-12-22) That point is the shoulder of this very view: taken from the ticks' views it stood where the shoulder was up
     /// to a tick ago, and as pictures and ticks do not go together (55 pictures of 60 ticks) by another way in each picture: turning by 90
-    /// degrees a second the ground before the feet jumped by up to three pixels
+    /// degrees a second the ground before the feet jumped by up to three pixels.  ((military wave 2) The weapon in the hands turns the
+    /// view about that point: its recoil, through the sight its sway)
     pub fn blick(a: &Moment, b: &Moment, k: f64, yaw: f64, pitch: f64) -> (View, Vec3) {
-        let (forward, _, up) = game::camera::basis(yaw, pitch);
+        let v = [a.versatz[0] + (b.versatz[0] - a.versatz[0]) * k, a.versatz[1] + (b.versatz[1] - a.versatz[1]) * k];
+        let (forward, _, up) = game::camera::basis(yaw - v[0], pitch + v[1]);
         let punkt = a.kopf.lerp(b.kopf, k) + game::camera::basis(yaw, 0.0).1 * (a.schulter + (b.schulter - a.schulter) * k);
         (View { eye: punkt - forward * (a.arm + (b.arm - a.arm) * k), forward, up }, punkt)
     }
@@ -546,11 +574,65 @@ struct Figuren {
     leute: Vec<Figur3>,
     /// (Munster) the men one sees sitting in the vehicles
     besatzung: Vec<Figur3>,
+    /// (military wave 2) the player on the training area, where his model is baked (munster_soldat)
+    soldat: Option<Soldatfigur>,
+}
+
+/// (military wave 2) the soldier: his own model and rig (the skeleton of the town's people), the gait, the seats and the stances on it
+struct Soldatfigur {
+    rig: Rig,
+    gang: Gang,
+    fahrer: Fahrer,
+    haltungen: Haltungen,
+    fig: Figur3,
+    puffer: Puffer,
+}
+
+/// (military wave 2) where the player is, for the soldier
+enum Spielerlage {
+    /// on foot: where, the gait, the stance (None: standing as in the town)
+    Fuss(Figurbild, Option<(Soldatbild, Soldatwerk)>),
+    /// in a seat (its placement, the steering wheel's turn)
+    Sitz(Iso, f64),
+    /// nowhere to be seen
+    Weg,
+}
+
+impl Soldatfigur {
+    /// the soldier into his pose and place -> on foot his placement (soldat::waffe_iso's figure)
+    fn stellen(&mut self, lage: &Spielerlage, s: &mut Scene, fd: &FahrerDaten) -> gpu::Result<Option<Iso>> {
+        let sk = &self.rig.skeleton;
+        let f = &mut self.fig;
+        match lage {
+            Spielerlage::Fuss(fb, soldat) => {
+                let (schub, neig) = match soldat {
+                    Some((b, w)) => self.haltungen.pose(&self.gang, &fb.gang, sk, b, w, &mut f.pose, &mut self.puffer, &mut f.model),
+                    None => {
+                        let mut t = [f.tmp[0].clone(), f.tmp[1].clone()];
+                        let h = fb.gang.pose(&self.gang, sk, &mut f.pose, &mut t);
+                        sk.model(&f.pose, &mut f.model);
+                        (Vec3::new(0.0, h, 0.0), Quat::IDENTITY)
+                    }
+                };
+                let dreh = Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(neig);
+                let place = game::Transform::new(fb.ort + dreh.rotate(schub), dreh.mul(self.rig.base.rot));
+                f.fig.update(s, &place, &f.model)?;
+                Ok(Some(Iso::new(place.pos, place.rot)))
+            }
+            Spielerlage::Sitz(i, lenk) => sitzen(f, &self.fahrer, sk, self.rig.base.rot, s, i, lenk * fd.bereich().1).map(|_| None),
+            Spielerlage::Weg => {
+                sk.model(&sk.rest_pose(), &mut f.model);
+                f.fig.update(s, &game::Transform::at(Vec3::new(0.0, -50.0, 0.0)), &f.model).map(|_| None)
+            }
+        }
+    }
 }
 
 struct Gpu {
     /// (Munster) the training area
     munster: Option<crate::bild_munster::Teile>,
+    /// (Munster) the living screens of the Pegasus (made when somebody comes near)
+    schirme: Option<crate::schirme::Teile>,
     r: Renderer,
     s: Scene,
     q: Quality,
@@ -576,6 +658,8 @@ struct Gpu {
     bank: Option<crate::bild_bank::Teile>,
     /// the training area's vehicles (None: in the town)
     panzer: Option<crate::bild_panzer::Teile>,
+    /// (military wave 2) the player's weapons (None: in the town)
+    handwaffen: Option<crate::bild_handwaffe::Teile>,
     /// (engine wave 1) the town's smoke and dust (None: on the training area, in the replica)
     stadtrauch: Option<crate::stadtrauch::Stadtrauch>,
     /// (wave 5, the story) the arrival's train and the suitcase, where the town's people are
@@ -669,6 +753,8 @@ pub struct Szene {
     fd: FahrerDaten,
     /// the gait's clips without a skeleton: their lengths, speeds and strides (what a Gangwerk steps by)
     takt: Gang,
+    /// (military wave 2) the soldier's stances and weapon poses (game2_core soldat.rs)
+    soldat: SoldatDaten,
     /// how cells and textures load (laden(): threads in the window, in frames offscreen and in scripts)
     laden: Loading,
     /// the cells' textures go up within TEXTUR_BUDGET a frame ((before wave 5) their meshes within MESH_BUDGET) and the
@@ -762,7 +848,7 @@ fn libm_pow(x: f32, y: f32) -> f32 {
 }
 
 /// so many of the crews' men are seen at once
-const BESATZUNG: usize = 6;
+const BESATZUNG: usize = 8;
 
 /// a figure sits: its hips at a place, turned as that is, its hands where a steering wheel's turn puts them
 fn sitzen(f: &mut Figur3, fahrer: &Fahrer, sk: &anim::Skeleton, basis: Quat, s: &mut Scene, platz: &Iso, lenkung: f64) -> gpu::Result<()> {
@@ -833,7 +919,8 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
+        let soldat = SoldatDaten::eingebaut()?;
+        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -862,6 +949,11 @@ impl Szene {
     /// the gait for stepping a Gangwerk
     pub fn gang_takt(&self) -> &Gang {
         &self.takt
+    }
+
+    /// (military wave 2) metres a round of walking crouched and of crawling (what a Soldatwerk steps by)
+    pub fn soldat_schritt(&self) -> [f64; 2] {
+        self.soldat.schritt()
     }
 
     /// what the workshop gives the game (its triangles, things, lamps): taken once
@@ -1089,7 +1181,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, tuer: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
+            return Ok(Gpu { munster: None, schirme: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1216,7 +1308,25 @@ impl Szene {
             }
             leute.push(neu_figur(&mut r, &mut s, ps)?);
         }
-        let figuren = Figuren { rig, gang, fahrer, spieler, leute, besatzung };
+        // ((military wave 2) the soldier: on the training area, where his model is baked; else the figure in olive as before)
+        let soldat = match welt.munster.as_ref().filter(|_| heide && welt.hat_munster("munster_soldat")) {
+            Some(_) => {
+                let ordner = welt.munster_ordner("munster_soldat");
+                let doc = crate::welt::glb_wenn_da(&ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
+                let imp = render3d::gltf::upload_with(&mut r, &doc, None, &mut |k, farbe| crate::welt::bild_in(&ordner, k, farbe)).map_err(|x| e("Soldat", x))?;
+                let skins = render3d::gltf::upload_skins(&mut r, &doc, &imp, None).map_err(|x| e("Soldat", x))?;
+                let srig = Rig::from_skin(&doc, 0).map_err(|x| format!("Soldat: {x:?}"))?;
+                let teile: Vec<SkinnedPart> = skins.nodes.iter().flat_map(|n| n.parts.iter().map(|&(mesh, material)| SkinnedPart { mesh, material })).collect();
+                let pose = srig.skeleton.rest_pose();
+                let mut model = Vec::new();
+                srig.skeleton.model(&pose, &mut model);
+                let fig = SkinnedFigure::add(&mut r, &mut s, teile, skin_bones(&srig, &doc.skins[0]), doc.skins[0].inverse_bind.clone(), &game::Transform::at(Vec3::ZERO), &model).map_err(|x| format!("Soldat: {x}"))?;
+                let fig = Figur3 { fig, pose: pose.clone(), tmp: [pose.clone(), pose.clone()], model };
+                Some(Soldatfigur { gang: Gang::neu(&self.gd, &srig.skeleton)?, fahrer: Fahrer::neu(&self.fd, &srig.skeleton)?, haltungen: Haltungen::neu(&self.soldat, &srig.skeleton)?, puffer: Puffer::neu(&srig.skeleton), fig, rig: srig })
+            }
+            None => None,
+        };
+        let figuren = Figuren { rig, gang, fahrer, spieler, leute, besatzung, soldat };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
         let adoc = &welt.auto;
         let aimp = if schlank { render3d::gltf::Imported::default() } else { render3d::gltf::upload_with(&mut r, adoc, None, &mut |k, farbe| welt.bild("auto", k, farbe)).map_err(|x| e("Auto", x))? };
@@ -1282,26 +1392,28 @@ impl Szene {
         let bank = if schlank { None } else { crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)? };
         crate::ledger::posten(&r, "Werkbank");
         // (the training area's vehicles, then its ground: nothing of them is in the town)
-        let (panzer, munster) = match &self.gelaende {
+        let (panzer, munster, handwaffen) = match &self.gelaende {
             Some(g) => {
                 let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref(), self.sofort())?;
                 crate::ledger::posten(&r, "Fahrzeuge");
                 let munster = crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?;
                 crate::ledger::posten(&r, "Übungsplatz");
+                let waffen = crate::bild_handwaffe::Teile::neu(&mut r, &mut s, &welt)?;
+                crate::ledger::posten(&r, "Waffen");
                 // ((L2, R1) all it draws is up now: what growing by doubling left empty in the texture arrays and the meshes' pools goes,
                 // an eighth more stays for what comes in play (craters))
                 let frei = r.trim().map_err(|x| e("Platz", x))?;
                 crate::ledger::posten(&r, &format!("Zuschnitt ({:.0} MB frei)", frei as f64 / 1e6));
-                (Some(panzer), Some(munster))
+                (Some(panzer), Some(munster), Some(waffen))
             }
-            None => (None, None),
+            None => (None, None, None),
         };
         // (engine wave 1) smoke and dust where the town's life is
         let stadtrauch = if !heide && verkehr.is_some() && !self.fuhrpark { Some(crate::stadtrauch::Stadtrauch::neu(&mut s, q.smoke.as_ref()).map_err(|x| e("Rauch", x))?) } else { None };
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
         let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, fahrten, bank, panzer, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
+        let mut g = Gpu { munster, schirme: None, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1450,17 +1562,21 @@ impl Szene {
             let r0 = Quat::new(t0.rot[0] as f64, t0.rot[1] as f64, t0.rot[2] as f64, t0.rot[3] as f64);
             g.s.set_transform(*id, &transform(&Iso::new(pos, q.mul(r0)), t0.scale))?;
         }
-        // the figures
+        // the figures ((wave 5, the story) where the suitcase hangs; (military wave 2) where the player's right hand is: a weapon over the
+        // shoulder is put there)
         let mut griff: Option<Iso> = None;
+        let mut hand: Option<(Iso, bool)> = None;
         if let Some(fg) = g.figuren.as_mut() {
             let sk = &fg.rig.skeleton;
             let base = fg.rig.base;
-            let setze = |f: &mut Figur3, fb: &Figurbild, s: &mut Scene, gang: &Gang| -> gpu::Result<()> {
+            // (-> how high its pose lifts it)
+            let setze = |f: &mut Figur3, fb: &Figurbild, s: &mut Scene, gang: &Gang| -> gpu::Result<f64> {
                 let hoch = fb.gang.pose(gang, sk, &mut f.pose, &mut f.tmp);
                 sk.model(&f.pose, &mut f.model);
                 let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI));
                 let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
-                f.fig.update(s, &place, &f.model)
+                f.fig.update(s, &place, &f.model)?;
+                Ok(hoch)
             };
             let luke = g.panzer.as_ref().and_then(|p| p.in_der_luke(&self.bild.leben.gefecht));
             // (Munster) the crews beside the guns walk
@@ -1472,7 +1588,28 @@ impl Szene {
                 Figurbild { ort: m.ort, gier: m.gier, gang }
             };
             let fuehrer = g.panzer.as_ref().and_then(|p| p.geschuetzfuehrer(&self.bild.leben.gefecht));
-            match &self.bild.figur {
+            // ((military wave 2) the soldier where he is baked: the player's figure goes under the ground, he takes its place in each case)
+            if let Some(x) = fg.soldat.as_mut() {
+                let sitz = g.panzer.as_ref().and_then(|p| p.sitz(&self.bild.leben.gefecht));
+                let lage = match (&self.bild.figur, luke, fuehrer, sitz) {
+                    (Some(fb), ..) => Spielerlage::Fuss(*fb, self.bild.soldat),
+                    (None, Some((ort, gier)), ..) => Spielerlage::Fuss(Figurbild { ort, gier, gang: Gangwerk::default() }, None),
+                    (None, None, Some(m), _) => Spielerlage::Fuss(mann(&m, &x.gang), None),
+                    (None, None, None, Some((i, lenk))) => Spielerlage::Sitz(i, lenk),
+                    _ => Spielerlage::Weg,
+                };
+                let ort = x.stellen(&lage, &mut g.s, &self.fd)?;
+                // (the weapon over the shoulder in his right hand, by its grip)
+                if let (Some(ort), Spielerlage::Fuss(_, Some((b, _)))) = (ort, &lage) {
+                    hand = b.waffe.and_then(|k| game2_core::soldat::waffe_iso(&ort, &x.fig.model, &x.haltungen, k)).map(|i| (i, true));
+                }
+            }
+            let weg = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
+            let spieler = if fg.soldat.is_some() { None } else { self.bild.figur };
+            match &spieler {
+                _ if fg.soldat.is_some() => {
+                    setze(&mut fg.spieler, &weg, &mut g.s, &fg.gang)?;
+                }
                 // (wave 5, the story) the new arrival carries his suitcase
                 Some(fb) if self.bild.leben.zug.koffer && g.zug.is_some() && !self.bild.leben.fahrten.haelt() => {
                     let f = &mut fg.spieler;
@@ -1496,7 +1633,13 @@ impl Szene {
                         f.fig.update(&mut g.s, &place, &f.model)?;
                     }
                 }
-                Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
+                Some(fb) => {
+                    let hoch = setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?;
+                    if let Some(m) = sk.find("hand_r").and_then(|k| fg.spieler.model.get(k)) {
+                        let ort = Iso::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot));
+                        hand = Some((ort.mul(&Iso::new(m.pos, m.rot)), false));
+                    }
+                }
                 None if self.bild.faehrt => {
                     // (S18) driving: the figure sits at the wheel, its hands where the steering wheel's turn puts them
                     let f = &mut fg.spieler;
@@ -1585,11 +1728,23 @@ impl Szene {
         if let Some(f) = g.fahrten.as_mut() {
             f.setzen(&mut g.s, &leben.fahrten, &self.orte)?;
         }
+        if let Some(h) = g.handwaffen.as_mut() {
+            let fx = g.panzer.as_mut().map(|p| &mut p.rauch().fx);
+            let gel = self.gelaende.clone();
+            if let Some(gel) = gel {
+                h.setzen(&mut g.s, fx, &gel, &leben.waffe, &self.bild.ansicht, hand)?;
+            }
+        }
         if let Some(p) = g.panzer.as_mut() {
+            if let Some(st) = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr)) {
+                p.rauch().eigene.extend(crate::schirme::licht(&st.lage, self.bild.ansicht.eye));
+            }
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
             // ((L1, L2 R2: --mip-strom) the vehicles' textures as large as they are seen)
             let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
             p.mip_strom(&mut g.r, &leben.gefecht, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6))?;
+            let kabine = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr).and_then(|st| Some((&st.lage, p.zentrale(st.art)?, l))));
+            crate::schirme::Teile::setzen(&mut g.schirme, &mut g.r, &mut g.s, kabine, self.gelaende.as_ref(), self.bild.ansicht.eye, !matches!(self.laden, Loading::Background))?;
         }
         if let Some(z) = g.zug.as_mut() {
             z.setzen(&mut g.r, &mut g.s, &leben.zug, griff)?;

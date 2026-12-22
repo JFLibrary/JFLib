@@ -88,12 +88,25 @@ pub mod beschuss;
 pub mod flug;
 pub mod flugplatz;
 pub mod jet;
+pub mod fracht;
+pub mod ladung;
+pub mod fallschirm;
+/// (Munster) what the Pegasus finds: directions, finds, the desks
+pub mod aufklaerung;
+/// (Munster) the reconnaissance plane Pegasus: its cabin and its autopilot
+pub mod pegasus;
 pub mod gefecht;
 pub mod handwaffen;
+/// (military wave 2) the player's weapons on foot
+pub mod schuetze;
+pub mod haltung;
 pub mod panzer;
 pub mod panzer_ki;
 pub mod schleudersitz;
+pub mod soldat;
 pub mod waffen;
+/// (military wave 2) the player's launchers fire: their rounds, the Stinger's seeker, a target that flies over the range
+pub mod werfer;
 /// lines on the ground by their length
 pub mod weg;
 /// the people's ways

@@ -1,0 +1,298 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (military wave 2) the launchers fire, headless.  The HK69A1 before the round target at 150 m (`cmd 24 0`): from the hip, at the eye, the wheel
+# moves the leaf sight down to 50 m, the shot from the hip, its burst some 70 m off, R (the barrel tips, a grenade goes in).  The Panzerfaust 3:
+# through its 2.5-fold sight on the crater, a Leopard 2 100 m before the player (`cmd 27 2`: its side to him, the eye on its turret) with the
+# range marks, over the shoulder (F3) the shot from the hip with its back blast, the hit report, R (the tube off, the next one on).  R with empty
+# hands puts the vehicles back.  The FIM-92 Stinger: the Ka-52 flies across the range 300 m down it (`cmd 26 6`, the eye where it will be), held
+# in the seeker until it is locked, the launch, the hit.  Pictures build/werfer_*.png (eight shots before each one judged: the anti-aliasing over
+# time)
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 24 0
+wait 300
+cmd 25 6
+wait 50
+key 1
+wait 1500
+expect text:"HK69A1" exists
+expect text:"1 / 11" exists
+shot build/werfer_hk69_huefte.png
+wait 16
+shot build/werfer_hk69_huefte.png
+wait 16
+shot build/werfer_hk69_huefte.png
+wait 16
+shot build/werfer_hk69_huefte.png
+wait 16
+shot build/werfer_hk69_huefte.png
+wait 16
+shot build/werfer_hk69_huefte.png
+wait 16
+shot build/werfer_hk69_huefte.png
+wait 16
+shot build/werfer_hk69_huefte.png
+down 640,360 r
+wait 700
+wheel 640,360 -120
+wait 200
+expect text:"Klappvisier 50 m" exists
+expect text:"Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart  ·  Mausrad: Entfernung  ·  M: Karte" exists
+shot build/werfer_hk69_ziel.png
+wait 16
+shot build/werfer_hk69_ziel.png
+wait 16
+shot build/werfer_hk69_ziel.png
+wait 16
+shot build/werfer_hk69_ziel.png
+wait 16
+shot build/werfer_hk69_ziel.png
+wait 16
+shot build/werfer_hk69_ziel.png
+wait 16
+shot build/werfer_hk69_ziel.png
+wait 16
+shot build/werfer_hk69_ziel.png
+# (from the hip with the sight on 50 m: it comes down some 70 m off, below the target)
+up 640,360 r
+wait 600
+down 640,360
+wait 60
+up 640,360
+wait 1250
+shot build/werfer_hk69_einschlag.png
+wait 16
+shot build/werfer_hk69_einschlag.png
+wait 16
+shot build/werfer_hk69_einschlag.png
+wait 16
+shot build/werfer_hk69_einschlag.png
+wait 16
+shot build/werfer_hk69_einschlag.png
+wait 16
+shot build/werfer_hk69_einschlag.png
+wait 16
+shot build/werfer_hk69_einschlag.png
+wait 16
+shot build/werfer_hk69_einschlag.png
+wait 2500
+expect text:"0 / 11" exists
+key r
+wait 900
+expect text:"lädt nach …" exists
+shot build/werfer_hk69_laden.png
+wait 16
+shot build/werfer_hk69_laden.png
+wait 16
+shot build/werfer_hk69_laden.png
+wait 16
+shot build/werfer_hk69_laden.png
+wait 16
+shot build/werfer_hk69_laden.png
+wait 16
+shot build/werfer_hk69_laden.png
+wait 16
+shot build/werfer_hk69_laden.png
+wait 16
+shot build/werfer_hk69_laden.png
+wait 3000
+expect text:"1 / 10" exists
+# ---- the Panzerfaust 3
+key 3
+wait 900
+cmd 25 7
+wait 50
+key 1
+wait 1700
+down 640,360 r
+wait 900
+shot build/werfer_pzf_krater.png
+wait 16
+shot build/werfer_pzf_krater.png
+wait 16
+shot build/werfer_pzf_krater.png
+wait 16
+shot build/werfer_pzf_krater.png
+wait 16
+shot build/werfer_pzf_krater.png
+wait 16
+shot build/werfer_pzf_krater.png
+wait 16
+shot build/werfer_pzf_krater.png
+wait 16
+shot build/werfer_pzf_krater.png
+cmd 27 2
+wait 1500
+shot build/werfer_pzf_ziel.png
+wait 16
+shot build/werfer_pzf_ziel.png
+wait 16
+shot build/werfer_pzf_ziel.png
+wait 16
+shot build/werfer_pzf_ziel.png
+wait 16
+shot build/werfer_pzf_ziel.png
+wait 16
+shot build/werfer_pzf_ziel.png
+wait 16
+shot build/werfer_pzf_ziel.png
+wait 16
+shot build/werfer_pzf_ziel.png
+up 640,360 r
+wait 300
+key f3
+wait 1600
+expect text:"Kamera: hinter der Figur" exists
+shot build/werfer_pzf_schulter.png
+wait 16
+shot build/werfer_pzf_schulter.png
+wait 16
+shot build/werfer_pzf_schulter.png
+wait 16
+shot build/werfer_pzf_schulter.png
+wait 16
+shot build/werfer_pzf_schulter.png
+wait 16
+shot build/werfer_pzf_schulter.png
+wait 16
+shot build/werfer_pzf_schulter.png
+wait 16
+shot build/werfer_pzf_schulter.png
+down 640,360
+wait 60
+up 640,360
+wait 60
+shot build/werfer_pzf_rueckstrahl.png
+wait 16
+shot build/werfer_pzf_rueckstrahl.png
+wait 16
+shot build/werfer_pzf_rueckstrahl.png
+wait 16
+shot build/werfer_pzf_rueckstrahl.png
+wait 16
+shot build/werfer_pzf_rueckstrahl.png
+wait 16
+shot build/werfer_pzf_rueckstrahl.png
+wait 16
+shot build/werfer_pzf_rueckstrahl.png
+wait 16
+shot build/werfer_pzf_rueckstrahl.png
+wait 450
+shot build/werfer_pzf_treffer.png
+wait 16
+shot build/werfer_pzf_treffer.png
+wait 16
+shot build/werfer_pzf_treffer.png
+wait 16
+shot build/werfer_pzf_treffer.png
+wait 16
+shot build/werfer_pzf_treffer.png
+wait 16
+shot build/werfer_pzf_treffer.png
+wait 16
+shot build/werfer_pzf_treffer.png
+wait 16
+shot build/werfer_pzf_treffer.png
+wait 300
+expect text:"0 / 1" exists
+key f1
+wait 300
+key r
+wait 2400
+expect text:"lädt nach …" exists
+shot build/werfer_pzf_laden.png
+wait 16
+shot build/werfer_pzf_laden.png
+wait 16
+shot build/werfer_pzf_laden.png
+wait 16
+shot build/werfer_pzf_laden.png
+wait 16
+shot build/werfer_pzf_laden.png
+wait 16
+shot build/werfer_pzf_laden.png
+wait 16
+shot build/werfer_pzf_laden.png
+wait 16
+shot build/werfer_pzf_laden.png
+wait 6200
+expect text:"1 / 0" exists
+# ---- the vehicles back, the FIM-92 Stinger at the Ka-52 that flies across the range
+key 3
+wait 1200
+key r
+wait 300
+cmd 25 8
+wait 50
+key 1
+wait 1900
+expect text:"FIM-92 Stinger" exists
+cmd 26 6
+wait 50
+down 640,360 r
+wait 3600
+expect text:"Aufgeschaltet" exists
+shot build/werfer_stinger_aufgeschaltet.png
+wait 16
+shot build/werfer_stinger_aufgeschaltet.png
+wait 16
+shot build/werfer_stinger_aufgeschaltet.png
+wait 16
+shot build/werfer_stinger_aufgeschaltet.png
+wait 16
+shot build/werfer_stinger_aufgeschaltet.png
+wait 16
+shot build/werfer_stinger_aufgeschaltet.png
+wait 16
+shot build/werfer_stinger_aufgeschaltet.png
+wait 16
+shot build/werfer_stinger_aufgeschaltet.png
+# (launched; then over the shoulder to see where it went)
+down 640,360
+wait 60
+up 640,360
+wait 60
+up 640,360 r
+expect text:"Aufgeschaltet" missing
+key f3
+wait 250
+shot build/werfer_stinger_start.png
+wait 16
+shot build/werfer_stinger_start.png
+wait 16
+shot build/werfer_stinger_start.png
+wait 16
+shot build/werfer_stinger_start.png
+wait 16
+shot build/werfer_stinger_start.png
+wait 16
+shot build/werfer_stinger_start.png
+wait 16
+shot build/werfer_stinger_start.png
+wait 16
+shot build/werfer_stinger_start.png
+wait 900
+shot build/werfer_stinger_treffer.png
+wait 16
+shot build/werfer_stinger_treffer.png
+wait 16
+shot build/werfer_stinger_treffer.png
+wait 16
+shot build/werfer_stinger_treffer.png
+wait 16
+shot build/werfer_stinger_treffer.png
+wait 16
+shot build/werfer_stinger_treffer.png
+wait 16
+shot build/werfer_stinger_treffer.png
+wait 16
+shot build/werfer_stinger_treffer.png
+wait 300
+expect text:"0 / 1" exists
+key f1
+wait 400
+key 3
+wait 1500
+expect_nowarn

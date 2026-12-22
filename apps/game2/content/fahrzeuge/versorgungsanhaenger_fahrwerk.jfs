@@ -1,0 +1,61 @@
+// (Munster) Das Fahrwerk des Versorgungsanhängers: das Rad und die halbe Achse mit Blattfeder, Bremse und ihrem Zylinder.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("versorgungsanhaenger_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let walze = W.walze
+let walze_z = W.walze_z
+let rohr = W.rohr
+let STAHL = W.STAHL
+let LACK = "versorger_lack"
+let SCHWARZ = "versorger_schwarz"
+let REIFEN = {r: M.ROLLE_R, wulst: 0.286, b: 0.180, tief: 0.018, n: 26, lang: 0.056, schraeg: 11}
+
+fn felge() {
+  return um_x([[0, 0.010], [0.200, 0.004], [0.228, -0.006], [0.246, -0.112], [0.262, -0.126], [0.300, -0.128], [0.300, -0.108], [0.282, -0.098], [0.282, 0.098], [0.300, 0.108], [0.300, 0.128], [0.268, 0.126], [0.254, 0.112], [0.240, 0.044], [0.214, 0.030], [0.182, 0.034], [0.166, 0.050], [0, 0.050]], 40, 32)
+}
+
+/// das ganze Rad: die Achse im Ursprung entlang x, außen +x; gummi = false: nur die Felge; platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "laufrad ${art} ${name}")) }
+  if gummi { add(platt > 0.0 ? W.reifen_platt(REIFEN, platt) : W.reifen(REIFEN), "versorger_reifen", "reifen") }
+  add(felge(), LACK, "felge")
+  let l = um_x([[0, -0.004], [0.017, -0.004], [0.017, 0.0016], [0, 0.0016]], 10).scale(1, 1, 1.4).move(0.0310, 0.206, 0)
+  add(geom.merge([l.rotate_x(45.0 * k + 22.5) for k in 0..8]), W.DUNKEL, "loecher")
+  add(geom.merge(wz.kranz_x(10, 0.140, 0.048, 0.0155, 0.028), wz.kranz_x(16, 0.290, 0.125, 0.007, 0.007)), STAHL, "muttern")
+  // die Nabe mit der Fettkappe, das Ventil
+  add(um_x([[0, 0.044], [0.104, 0.044], [0.104, 0.078], [0.094, 0.092], [0.074, 0.098], [0.070, 0.142], [0.060, 0.154], [0, 0.156]], 24, 35), SCHWARZ, "nabe")
+  add(wz.kranz_x(6, 0.084, 0.093, 0.007, 0.008), STAHL, "nabenschrauben")
+  add(wz.rohr_durch(0.006, [[0.112, 0.262, 0], [0.150, 0.240, 0]], 6), "versorger_blank", "ventil")
+  return t
+}
+
+/// was mit dem Rad auf und ab geht, links, im Bezug der Radmitte (innen -x): die halbe Achse bis zur Mitte, Trommel, Federpaket, Bremszylinder
+fn schwinge() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  add(geom.merge(kiste(-M.SPUR, -0.060, -0.060, -0.200, 0.060, 0.060).bevel(0.012, 1), um_x([[0, -0.210], [0.085, -0.210], [0.085, -0.150], [0, -0.150]], 18, 35)), SCHWARZ, "achse")
+  add(geom.merge(um_x([[0, -0.160], [0.150, -0.160], [0.205, -0.140], [0.212, -0.030], [0.200, -0.016], [0, -0.016]], 28, 35), um_x([[0, -0.020], [0.080, -0.020], [0.080, 0.030], [0, 0.030]], 18)), STAHL, "bremse")
+  // die Blattfeder auf der Achse: fünf Blätter, die Platte, zwei Bügel, die Bolzen an ihren Enden
+  let f = []
+  for k in 0..5 {
+    let l = [0.480, 0.400, 0.310, 0.220, 0.140][k]
+    let p = []
+    for i in 0..9 { let z = l * (i - 4) / 4.0; p.push([-0.570, 0.140 - 0.0140 * k + 0.080 * (z / 0.48) * (z / 0.48), z]) }
+    f.push(geom.sweep(profile.rect(0.076, 0.013), p, false, 50))
+  }
+  f.push(kiste(-0.620, 0.050, -0.085, -0.520, 0.082, 0.085).bevel(0.006, 1))
+  f.push(kiste(-0.615, 0.146, -0.072, -0.525, 0.166, 0.072).bevel(0.006, 1))
+  for z in [-0.052, 0.052] { f.push(rohr(0.010, [[-0.624, -0.086, z], [-0.624, 0.178, z], [-0.516, 0.178, z], [-0.516, -0.086, z]], 0.02, 7)) }
+  for z in [-0.480, 0.480] { f.push(walze(0.022, -0.626, -0.514, 0.222, z, 12)) }
+  add(geom.merge(f), STAHL, "feder")
+  // der Bremszylinder vor der Achse, sein Gestänge
+  add(geom.merge(walze_z(0.070, 0.110, 0.250, -0.350, 0.070, 16), walze_z(0.018, 0.040, 0.120, -0.350, 0.070, 8), kiste(-0.372, -0.020, 0.030, -0.328, 0.100, 0.064).bevel(0.005, 1), walze(0.015, -0.350, -0.190, 0.000, 0.080, 8)), SCHWARZ, "bremszylinder")
+  return t
+}

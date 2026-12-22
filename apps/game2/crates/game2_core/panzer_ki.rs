@@ -165,6 +165,8 @@ pub struct Lagebild<'a> {
     /// the clouds of smoke: their middles, their radii
     pub wolken: &'a [(Vec3, f64)],
     pub uhr: u64,
+    /// what the Pegasus found for this crew's side: whose vehicle, where it probably is (none without it: aufklaerung.rs)
+    pub hinweise: &'a [(usize, Vec3)],
 }
 
 impl Lagebild<'_> {
@@ -324,6 +326,11 @@ impl Ki {
         sim.world().ray_cast(a, w * (1.0 / l), l - luft, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none()
     }
 
+    /// the nearest find of the Pegasus within so many metres (aufklaerung.rs)
+    fn hinweis(&self, b: &Lagebild, hier: Vec3, weit: f64) -> Option<Vec3> {
+        b.hinweise.iter().map(|h| h.1).filter(|q| weite(*q, hier) < weit).min_by(|x, y| weite(*x, hier).total_cmp(&weite(*y, hier)))
+    }
+
     /// whom it sees best: the one it already fights, else the nearest
     fn suchen(&self, b: &Lagebild, auge: Vec3, seite: u8) -> Option<usize> {
         let mut best: Option<(f64, usize)> = None;
@@ -415,7 +422,9 @@ impl Ki {
             if neu != self.ziel {
                 if neu.is_some() {
                     let mut w = self.wuerfel(b.uhr);
-                    self.gesehen = -w.f64() * REAKTION;
+                    // (whom the Pegasus had announced it expects)
+                    let erwartet = neu.is_some_and(|n| b.hinweise.iter().any(|h| h.0 == n));
+                    self.gesehen = -w.f64() * REAKTION * if erwartet { 0.3 } else { 1.0 };
                     self.fehler = [w.f64() * 2.0 - 1.0, w.f64() * 2.0 - 1.0];
                     self.punkt = (Gruppe::Wanne, b.ziele[neu.unwrap_or(0)].bau.mitte);
                 } else {
@@ -448,7 +457,11 @@ impl Ki {
                 (Some((d, _)), _) => Some([im_rumpf(&l, d)[0], 0.0]),
                 // (it keeps the place in its sight for a while)
                 (None, Some(q)) if self.weg_seit < 6.0 => Some([im_rumpf(&l, q - l.pos)[0], 0.01]),
-                _ => Some([0.0, 0.02]),
+                // (the gun waits where the Pegasus heard one of them)
+                _ => match self.hinweis(b, l.pos, 900.0) {
+                    Some(q) => Some([im_rumpf(&l, q - l.pos)[0], 0.01]),
+                    None => Some([0.0, 0.02]),
+                },
             };
         }
         a.nebel = nebel;
@@ -533,7 +546,9 @@ impl Ki {
         let z = &b.ziele[i];
         let (_, _, t) = p.bogen(l, z.lage.pos);
         // (where he will be, if he drives on as he does)
-        let ort = z.lage.pos + z.tempo * (0.7 * t) + Vec3::new(self.fehler[0] * 17.0, 0.0, self.fehler[1] * 17.0);
+        // (nearer where the Pegasus reported him)
+        let streut = if b.hinweise.iter().any(|h| h.0 == i) { 8.0 } else { 17.0 };
+        let ort = z.lage.pos + z.tempo * (0.7 * t) + Vec3::new(self.fehler[0] * streut, 0.0, self.fehler[1] * streut);
         a.bogen = Some(ort);
         let (q, _, _) = p.bogen(l, ort);
         a.feuer = p.geladen() >= 1.0 && game::camera::wrap_angle(q[0] - p.turm).abs() < 0.006 && (q[1] - p.rohr).abs() < 0.006;
@@ -668,9 +683,11 @@ impl Ki {
         if self.neu <= 0.0 {
             self.neu = 9.0;
             let ziel = b.ziele.iter().filter(|z| !z.wrack && z.seite != seite).min_by(|x, y| weite(x.lage.pos, l.pos).total_cmp(&weite(y.lage.pos, l.pos)));
+            // (a find of the Pegasus not too far off goes before)
+            let ziel = self.hinweis(b, l.pos, 1400.0).or(ziel.map(|z| z.lage.pos));
             match ziel {
                 Some(z) => {
-                    self.weg = b.strassen.weg(hier, [z.lage.pos.x, z.lage.pos.z], &self.meiden);
+                    self.weg = b.strassen.weg(hier, [z.x, z.z], &self.meiden);
                     self.am = 0;
                 }
                 None => self.weg.clear(),

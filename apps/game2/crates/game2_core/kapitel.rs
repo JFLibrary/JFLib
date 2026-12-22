@@ -826,7 +826,7 @@ impl Spiel {
             }
             let Some(weg) = (0..d.besuch.wege.len()).find(|&n| !self.gesehen(auge, punkt(n, 0))) else { return };
             let (p, q) = (punkt(weg, 0), punkt(weg, 1));
-            let ort = self.boden_unter(p).unwrap_or(p);
+            let ort = self.boden_unter_punkt(p).unwrap_or(p);
             let v = q - p;
             let koerper = self.sim.add(RigidBody::kinematic(leib(), Iso::at(ort + Vec3::new(0.0, 0.9, 0.0))).with_layers(EBENE_LEUTE, u32::MAX)).ok();
             k.gast = Some(Gast { kunde, weg: weg as u8, i: 1, phase: Gastphase::Kommt, ort, gier: atan2(-v.x, -v.z), tempo: 0.0, strecke: 0.0, wartet: 0, um: [Vec3::ZERO; UM], um_n: 0, koerper, ding: None });
@@ -936,7 +936,7 @@ impl Spiel {
                 }
             }
         }
-        if let Some(b) = self.boden_unter(g.ort) {
+        if let Some(b) = self.boden_unter_punkt(g.ort) {
             g.ort.y += clamp(b.y - g.ort.y, -1.8 * DT, 1.8 * DT);
         }
         if let Some(b) = g.koerper {
@@ -971,13 +971,13 @@ impl Spiel {
     }
 
     /// the ground under a point within a step's height
-    fn boden_unter(&self, p: Vec3) -> Option<Vec3> {
+    fn boden_unter_punkt(&self, p: Vec3) -> Option<Vec3> {
         self.sim.world().ray_cast(p + Vec3::new(0.0, 0.6, 0.0), Vec3::new(0.0, -1.0, 0.0), 1.4, &Filter::mask(EBENE_WELT)).map(|(_, h)| h.point)
     }
 
     /// whether a person fits at a point: the ground no step off, no wall, nobody (each half a metre broad) nearer than `luft`
     fn platz_da(&self, p: Vec3, hoch: f64, luft: f64) -> bool {
-        let Some(b) = self.boden_unter(Vec3::new(p.x, hoch, p.z)).filter(|b| (b.y - hoch).abs() < 0.35) else { return false };
+        let Some(b) = self.boden_unter_punkt(Vec3::new(p.x, hoch, p.z)).filter(|b| (b.y - hoch).abs() < 0.35) else { return false };
         let nah = self.hindernisse_jetzt().iter().filter(|o| o.nr != NR_GAST && (o.ort.y - hoch).abs() < 1.6).any(|o| {
             let (s, c) = sincos(o.gier);
             let (dx, dz) = (p.x - o.ort.x, p.z - o.ort.z);
@@ -1019,7 +1019,7 @@ impl Spiel {
         let kommt = g.phase == Gastphase::Kommt;
         for ziel in (0..3).filter_map(|n| if kommt { Some(i + n).filter(|i| *i <= letzter) } else { i.checked_sub(n) }) {
             let z = punkt(ziel);
-            let z = self.boden_unter(z).unwrap_or(z);
+            let z = self.boden_unter_punkt(z).unwrap_or(z);
             if !self.platz_da(z, z.y, LUFT) {
                 continue;
             }

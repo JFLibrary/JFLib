@@ -1,0 +1,128 @@
+// (Munster) Die vier Triebwerke der A400M: die Gondel mit ihrem Kinneinlauf, den Klappen der Verkleidung und dem Auslass, im Bezug der Nabe; der Propeller
+// mit acht breiten, zur Spitze zurückgezogenen Blättern hinter einer runden Haube.  Die beiden inneren und die beiden äußeren sind Spiegelbilder.
+
+let M = import("a400m_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("a400m_form.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let zwei = fo.zwei
+let G = fo.GONDEL
+
+let A = "a400m_lack"
+let B = "a400m_b_lack"
+let C = "a400m_c_lack"
+let FUGE = "a400m_fuge"
+let STAHL = "a400m_stahl"
+let KANTE = "a400m_kante"
+let DUNKEL = "a400m_dunkel"
+let HITZE = "a400m_hitze"
+
+fn _ring(z, t0 = 0, t1 = 32) { return [lw.punkt(G, z, k * 1.0) for k in t0..t1] }
+/// ein Querschnitt des Kinneinlaufs: breit, unten rund, oben in der Mitte eingedrückt (dort läuft die Haube des Propellers), f: so groß
+fn _kinn(z, f, hoch = 0.0) {
+  let l = []
+  for k in 0..24 {
+    let a = 360.0 * k / 24
+    let c = math.cos_deg(a)
+    let s = math.sin_deg(a)
+    let x = 0.520 * f * (c >= 0 ? 1 : -1) * math.pow(math.abs(c) + 0.0000001, 0.66)
+    let y = (s > 0 ? 0.300 : 0.265) * f * (s >= 0 ? 1 : -1) * math.pow(math.abs(s) + 0.0000001, 0.72)
+    if s > 0 { let q = math.min(1.0, math.abs(x) / 0.46); y = y - 0.150 * (1 - q * q) * math.min(1.0, s * 2.2) }
+    l.push([x, -0.810 + hoch + y, z])
+  }
+  return l
+}
+/// die Gondel; ohne: Bleche, die fehlen ("haube links", "haube rechts", "hinten"), kalt: ohne Schmutz
+fn gondel(ohne = []) {
+  let t = []
+  // vorn der Ring hinter der Haube des Propellers, die Seitenklappen, das Heck unter dem Flügel
+  t.push(teil(fo.koerper([[p * 1.0 for p in _ring(-0.360)], _ring(-0.480), _ring(-0.900), _ring(-1.000)], 45), KANTE, "gondelring"))
+  if !ohne.contains("haube links") { t.push(teil(lw.haut(G, -1.004, -3.560, 0.0, 16.0, 0.030, 0.0, 99, 1, 45), A, "haube links")) }
+  if !ohne.contains("haube rechts") { t.push(teil(lw.haut(G, -1.004, -3.560, 16.0, 32.0, 0.030, 0.0, 99, 1, 45), B, "haube rechts")) }
+  if !ohne.contains("hinten") { t.push(teil(fo.koerper([_ring(z) for z in [-3.564, -4.000, -4.500, -5.000, -5.480]], 45), C, "gondelheck")) }
+  // der Einlauf: Lippe, dunkler Schlund mit Gitter, die Rampe darunter läuft in die Gondel
+  let lippe = cage.loft([_kinn(-0.700, 0.76), _kinn(-0.340, 0.80), _kinn(-0.235, 0.87), _kinn(-0.225, 0.94), _kinn(-0.300, 1.00), _kinn(-0.520, 1.03), _kinn(-1.000, 1.02, 0.010), _kinn(-1.700, 0.92, 0.060), _kinn(-2.500, 0.66, 0.190)], true).solidify(0.012).mesh(0)
+  t.push(teil((lippe.check().outward ? lippe : lippe.flip()).smooth(50), KANTE, "einlauf"))
+  t.push(teil(fo.koerper([_kinn(-0.600, 0.80), _kinn(-0.690, 0.80)], 20), DUNKEL, "einlauf schlund"))
+  t.push(teil(geom.merge([kiste(-0.36 + 0.12 * i - 0.008, -1.00, -0.610, -0.36 + 0.12 * i + 0.008, -0.70, -0.560) for i in 0..7]), STAHL, "einlauf gitter"))
+  // die Welle in der Nabe
+  t.push(teil(um_z([[0, -0.60], [0.300, -0.60], [0.300, -0.330], [0.160, -0.300], [0.160, -0.225], [0, -0.225]], 20), STAHL, "welle"))
+  // der Auslass
+  t.push(teil(um_z([[0.345, -5.300], [0.352, -5.600], [0.392, -5.605], [0.402, -5.560], [0.425, -5.300], [0.440, -5.000], [0.400, -5.000]], 24, 40), HITZE, "auslass"))
+  t.push(teil(um_z([[0, -5.560], [0.120, -5.500], [0.368, -5.495], [0.368, -5.300], [0, -5.300]], 20, 30), DUNKEL, "auslass schlund"))
+  if len(ohne) > 0 { return t }
+  // Fugen: die Teilung der Hauben, Klappen, Spannschlösser
+  let l = [fo.fuge(G, [[-1.002, 0], [-1.002, 32]], 0.0085), fo.fuge(G, [[-3.562, 0], [-3.562, 32]], 0.0085), fo.fuge(G, [[-2.280, 3.4], [-2.280, 28.6]], 0.0075)]
+  for q in [3.4, 28.6] { l.push(fo.fuge(G, [[-1.004, q], [-3.560, q]], 0.0080)) }
+  l.push(fo.fuge(G, [[-1.004, 16], [-2.300, 16]], 0.0080))
+  for s in [1, -1] {
+    let k = fn(z0, z1, t0, t1) { l.push(s > 0 ? fo.klappe(G, z0, z1, t0, t1) : fo.klappe(G, z0, z1, 32 - t0, 32 - t1)) }
+    k(-1.20, -1.75, 6.0, 8.6)
+    k(-2.50, -3.30, 5.4, 8.4)
+    k(-3.75, -4.35, 4.6, 7.4)
+  }
+  t.push(teil(geom.merge(l), FUGE, "gondel fugen"))
+  let sl = []
+  for z in [-1.35, -1.90, -2.65, -3.25] { for q in [3.4, 28.6] { sl.push(lw.auflegen(G, z, q, kiste(-0.075, -0.030, -0.02, 0.075, 0.030, 0.014).bevel(0.008, 1))) } }
+  t.push(teil(geom.merge(sl), STAHL, "gondel schloesser"))
+  let gi = []
+  for s in [6.4, 24.6] { for i in 0..5 { gi.push(lw.haut(G, -2.62 - 0.115 * i, -2.68 - 0.115 * i, s, s + 1.0, 0.006, -0.0045)) } }
+  t.push(teil(geom.merge(gi), DUNKEL, "gondel schlitze"))
+  // zwei kleine Hutzen für die Kühlluft
+  let hu = lw.fluegel([[[0, -0.02, 0.17], [0, -0.02, -0.30], 0.17, [1, 0, 0]], [[0, 0.085, 0.13], [0, 0.085, -0.22], 0.12, [1, 0, 0]]], 5)
+  t.push(teil(geom.merge([lw.auflegen(G, -1.55, q, hu.rotate_x(90).rotate_z(q < 16 ? 90 : -90)) for q in [10.6, 21.4]]), KANTE, "gondel hutzen"))
+  // die Fahne aus Ruß hinter dem Auslass
+  t.push(teil(geom.merge(lw.haut(G, -4.55, -5.44, 6.0, 9.2, 0.006, -0.0040), lw.haut(G, -4.55, -5.44, 22.8, 26.0, 0.006, -0.0040)), "a400m_schmutz_lack", "gondel russ"))
+  return t
+}
+
+// ---- der Propeller: Radius, Tiefe, Anstellwinkel, wie weit die Mitte zurückliegt
+let R = 2.630
+let FORM = [[0.340, 0.170, 63, 0.000], [0.500, 0.250, 59, 0.000], [0.760, 0.385, 53, -0.020], [1.080, 0.480, 47, -0.055], [1.420, 0.525, 41, -0.070], [1.760, 0.515, 36, -0.045],
+  [2.050, 0.465, 32, 0.020], [2.280, 0.385, 29, 0.115], [2.450, 0.285, 27, 0.225], [2.570, 0.170, 26, 0.335], [2.630, 0.060, 25.5, 0.420]]
+fn schnitt(p, zu = 0.0) {
+  let c = math.cos_deg(p[2])
+  let s = math.sin_deg(p[2])
+  let punkt = fn(f, z) { return [p[3] - c * (p[1] * f + z), p[0], s * (p[1] * f + z)] }
+  return [punkt(0.44, zu), punkt(-0.56, -zu), 0.075 * p[1] + 0.016 + 2 * zu, [s, 0, c]]
+}
+fn propeller(g, blaetter = [0, 0, 0, 0, 0, 0, 0, 0], haube = true) {
+  let t = []
+  let sinn = g.achse[2]
+  let start = g.name.starts_with("propeller innen") ? 8 : 26
+  t.push(teil(um_z([[0, -0.270], [0.330, -0.270], [0.455, -0.255], [0.470, -0.225], [0.470, -0.150], [0.400, -0.145], [0.400, 0.130], [0, 0.130]], 26, 35), STAHL, "nabe"))
+  if haube {
+    t.push(teil(um_z([[0, -0.160], [0.462, -0.160], [0.466, -0.020], [0.448, 0.180], [0.402, 0.390], [0.325, 0.590], [0.225, 0.755], [0.120, 0.855], [0.045, 0.892], [0, 0.898]], 26, 50), A, "haube"))
+    t.push(teil(um_z([[0.460, -0.172], [0.473, -0.172], [0.473, -0.152], [0.460, -0.152]], 26), FUGE, "haube fuge"))
+    t.push(teil(um_z([[0.310, 0.600], [0.326, 0.594], [0.318, 0.616], [0.306, 0.622]], 26), FUGE, "haube ring"))
+  }
+  let bl = []
+  let ka = []
+  let sp = []
+  let kr = []
+  for i in 0..8 {
+    let dreh = fn(m) { return (sinn > 0 ? m : m.mirror("x")).rotate_z(45.0 * i + start) }
+    kr.push(dreh(geom.lathe([[0, 0.30], [0.132, 0.30], [0.132, 0.468], [0.112, 0.492], [0, 0.492]], 14, 35)))
+    let was = blaetter[i]
+    if was == 0 {
+      bl.push(dreh(lw.fluegel([schnitt(p) for p in FORM], 5)))
+      ka.push(dreh(lw.nasenleiste([schnitt(FORM[k]) for k in 3..11], 0.10, 0.0030, 3)))
+      sp.push(dreh(lw.fluegel([schnitt(FORM[k], 0.0025) for k in [7, 8]], 5)))
+    } else if was > 0 {
+      // abgebrochen nach so vielen Schnitten, der Stumpf verbogen
+      let q = [schnitt(FORM[k]) for k in 0..was + 1]
+      let e = FORM[was][0]
+      let m = lw.fluegel(q, 5)
+      bl.push(dreh(m.move(0, -0.40, 0).rotate_x(-6 - 5 * (i % 3)).rotate_z(4 - 3 * (i % 4)).move(0, 0.40, 0)))
+    }
+  }
+  t.push(teil(geom.merge(kr), KANTE, "blattlager"))
+  if len(bl) > 0 { t.push(teil(geom.merge(bl), "a400m_blatt", "blaetter")) }
+  if len(ka) > 0 { t.push(teil(geom.merge(ka), "a400m_alu", "blattkanten")) }
+  if len(sp) > 0 { t.push(teil(geom.merge(sp), "a400m_blattspitze", "blattband")) }
+  return t
+}

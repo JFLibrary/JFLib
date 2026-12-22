@@ -151,6 +151,8 @@ pub struct Studio {
     pub vorher: Moment,
     pub gang: Gangwerk,
     pub leute: Vec<Gangwerk>,
+    /// (military wave 2) the training area's soldier: his limbs' playback (t_soldat_bilder.rs steps it)
+    pub soldat: game2_core::soldat::Soldatwerk,
     /// (2026-12-16; ruhe.rs, trials) other settings of the anti-aliasing over time
     pub werte: Option<render3d::Temporal>,
 }
@@ -179,7 +181,7 @@ impl Studio {
         }
         let vorher = Moment::von(&s);
         let leute = vec![Gangwerk::default(); s.leute.len()];
-        Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute, werte: None })
+        Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute, soldat: Default::default(), werte: None })
     }
 
     /// (Munster) the same on the training area
@@ -195,7 +197,7 @@ impl Studio {
         sz.attach_to(&dev).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
         let off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
         let vorher = Moment::von(&s);
-        Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute: Vec::new(), werte: None })
+        Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute: Vec::new(), soldat: Default::default(), werte: None })
     }
 
     /// the picture now from the game's state (the gaits stepped by a tick)

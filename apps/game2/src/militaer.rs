@@ -3,7 +3,8 @@
 // to the start page.  The keyboard: Tab or the arrows up and down from row to row, left and right on a choice, Enter or Space acts, Esc goes
 // back.  A pad: the cross the same, A acts, B goes back, Start starts.
 //
-//   Waffe, waffen   what one can take along (content/militaer/ausruestung.txt); carrying and firing come with the second wave
+//   Waffe, waffen   what one can take along: the weapons' own files (game2_core handwaffen.rs, Handwaffe::alle); carrying and firing them
+//                   on foot: game2_core schuetze.rs (military wave 2)
 //   Wahl            what the player chose, kept in config://militaer.ini (a script's run: mem://) as lines "key=value": haupt and zweit the
 //                   weapons' ids (zweit=keine: none), karte, standort (hof flugplatz heliport waldrand fahrzeug gegenseite), fahrzeug the
 //                   model's name of the vehicle (arten.rs)
@@ -28,51 +29,58 @@ use ui::*;
 
 use crate::texte::{fuell, t};
 
-const AUSRUESTUNG: &str = include_str!("../content/militaer/ausruestung.txt");
-
 /// a weapon one can take along
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Waffe {
+    /// its file's name (content/waffen/ID.jfs)
     pub id: &'static str,
-    pub name: &'static str,
-    /// its kind, its ammunition (texts of the window), its length ("0,89")
-    pub art: &'static str,
-    pub munition: &'static str,
-    pub laenge: &'static str,
+    pub name: String,
+    /// its kind (a text of the window), its calibre ("5,56 × 45 mm", "110 mm (Gefechtskopf)": what is in brackets is a text of the window), its
+    /// length (m)
+    pub art: String,
+    pub munition: String,
+    pub laenge: f64,
 }
 
-/// the weapons of content/militaer/ausruestung.txt in their order
+/// the weapons in the inventory's order, as their files say (none if a file is broken: game2 --test waffen finds that)
 pub fn waffen() -> Vec<Waffe> {
-    AUSRUESTUNG
-        .lines()
-        .filter(|z| !z.trim().is_empty() && !z.starts_with('#'))
-        .filter_map(|z| {
-            let mut s = z.trim_end().split('\t');
-            Some(Waffe { id: s.next()?, name: s.next()?, art: s.next()?, munition: s.next()?, laenge: s.next()? })
-        })
+    game2_core::handwaffen::Handwaffe::alle()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|w| Waffe { id: w.datei, name: w.name, art: w.art, munition: w.kaliber, laenge: w.laenge })
         .collect()
 }
 
-/// a number of the list as the language writes it ("0,89", "0.89")
+/// a number as the language writes it ("0,89", "0.89")
 fn zahl(s: &str) -> String {
     if ui::i18n::language_code() == "de" { String::from(s) } else { s.replace(',', ".") }
+}
+
+/// the calibre and the word in brackets after it ("110 mm", "Gefechtskopf")
+fn kaliber(m: &str) -> (&str, Option<&str>) {
+    match m.split_once(" (") {
+        Some((k, w)) => (k, Some(w.trim_end_matches(')'))),
+        None => (m, None),
+    }
 }
 
 impl Waffe {
     /// what is under its name: kind, ammunition, length
     pub fn zeile(&self) -> String {
-        let m = if self.munition.chars().next().is_some_and(|c| c.is_ascii_digit()) { zahl(self.munition) } else { t(self.munition) };
-        format!("{}  ·  {}  ·  {} m", t(self.art), m, zahl(self.laenge))
+        let (k, w) = kaliber(&self.munition);
+        let m = w.map_or_else(|| zahl(k), |w| format!("{} ({})", zahl(k), t(w)));
+        format!("{}  ·  {}  ·  {} m", t(&self.art), m, zahl(&format!("{:.2}", self.laenge).replace('.', ",")))
     }
 }
 
-/// the texts of the window the list brings: its kinds and the ammunition that is no calibre (texte.rs FENSTER has the others; t_menu asks)
+/// the texts of the window the list brings: its kinds and the words in brackets after the calibres (texte.rs FENSTER has the others;
+/// t_menu asks)
 pub fn texte() -> Vec<String> {
     let mut v: Vec<String> = Vec::new();
     for w in waffen() {
-        v.push(String::from(w.art));
-        if !w.munition.chars().next().is_some_and(|c| c.is_ascii_digit()) {
-            v.push(String::from(w.munition));
+        v.push(w.art.clone());
+        if let (_, Some(x)) = kaliber(&w.munition) {
+            v.push(String::from(x));
         }
     }
     v.sort();
@@ -583,7 +591,7 @@ impl Heim {
             y += ui.dp(20);
             let id_w = if zweit { self.wahl.zweit.clone() } else { self.wahl.haupt.clone() };
             let (titel, zeile) = match self.waffe(&id_w) {
-                Some(w) => (String::from(w.name), w.zeile()),
+                Some(w) => (w.name.clone(), w.zeile()),
                 None => (t("keine"), String::new()),
             };
             let label = format!("{}: {}", t(name), titel);
@@ -595,7 +603,7 @@ impl Heim {
             y += ui.dp(56) + ui.dp(12);
         }
         // the note: what comes next
-        let note = t("Tragen und Schießen zu Fuß kommen mit der nächsten Welle. Die Wahl wird gespeichert.");
+        let note = t("Zu Fuß: 1 und 2 die Waffen, 3 die Hände, R nachladen. Die Wahl wird gespeichert.");
         let nh = ui.dp(54);
         ui.draw_color(0x40FF_B347);
         ui.draw_rect(x0 + pad_x, y + ui.dp(2), ui.dp(3), nh - ui.dp(4));
@@ -615,8 +623,8 @@ impl Heim {
                     ui.draw_rect(x0 + pad_x, yy + ui.dp(2), iw, zh - ui.dp(3));
                     schrift(ui, x0 + pad_x + ui.dp(6), yy + ui.dp(15), marke, ui.dp(12), true, AMBER);
                 }
-                schrift(ui, x0 + pad_x + ui.dp(24), yy + ui.dp(15), wf.name, ui.dp(13), !marke.is_empty(), SCHRIFT);
-                schrift(ui, x0 + pad_x + ui.dp(140).min(iw / 2 - ui.dp(10)), yy + ui.dp(15), &t(wf.art), ui.dp(12), false, SCHRIFT2);
+                schrift(ui, x0 + pad_x + ui.dp(24), yy + ui.dp(15), &wf.name, ui.dp(13), !marke.is_empty(), SCHRIFT);
+                schrift(ui, x0 + pad_x + ui.dp(140).min(iw / 2 - ui.dp(10)), yy + ui.dp(15), &t(&wf.art), ui.dp(12), false, SCHRIFT2);
             }
         }
         // KARTE
@@ -719,8 +727,8 @@ impl Heim {
         if ev & EV_ACT != 0 {
             aktion = Aktion::Starten;
         }
-        let haupt = self.waffe(&self.wahl.haupt).map_or(t("keine"), |w| String::from(w.name));
-        let zweit = self.waffe(&self.wahl.zweit).map_or(t("keine"), |w| String::from(w.name));
+        let haupt = self.waffe(&self.wahl.haupt).map_or(t("keine"), |w| w.name.clone());
+        let zweit = self.waffe(&self.wahl.zweit).map_or(t("keine"), |w| w.name.clone());
         let wo = if im { format!("{} ({})", t(Standort::Fahrzeug.name()), name) } else { t(self.wahl.standort.name()) };
         let mx = x0 + ui.dp(170);
         let mw = breit - ui.dp(170) - sw - ui.dp(20);

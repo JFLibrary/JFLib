@@ -138,3 +138,33 @@ munster_waffe_g28 waffen/g28.jfs teile=1 tex=256
 munster_waffe_hk69a1 waffen/hk69a1.jfs teile=1 tex=256
 munster_waffe_panzerfaust_3 waffen/panzerfaust_3.jfs teile=1 tex=256
 munster_waffe_fim_92_stinger waffen/fim_92_stinger.jfs teile=1 tex=256
+# (military wave 2) the player on foot: the soldier on the skeleton of the town's people (content/militaer/soldat.jfs)
+munster_soldat militaer/soldat.jfs tex=512
+a400m fahrzeuge/a400m.jfs teile=1
+a400m_wrack1 fahrzeuge/a400m.jfs teile=1 zustand=beschaedigt
+a400m_wrack2 fahrzeuge/a400m.jfs teile=1 zustand=ausgebrannt
+c160 fahrzeuge/c160.jfs teile=1
+c160_wrack1 fahrzeuge/c160.jfs teile=1 zustand=beschaedigt
+c160_wrack2 fahrzeuge/c160.jfs teile=1 zustand=ausgebrannt
+pegasus fahrzeuge/pegasus.jfs teile=1
+pegasus_wrack1 fahrzeuge/pegasus.jfs teile=1 zustand=beschaedigt
+pegasus_wrack2 fahrzeuge/pegasus.jfs teile=1 zustand=ausgebrannt
+c5 fahrzeuge/c5.jfs teile=1
+c5_wrack1 fahrzeuge/c5.jfs teile=1 zustand=beschaedigt
+c5_wrack2 fahrzeuge/c5.jfs teile=1 zustand=ausgebrannt
+stapler fahrzeuge/stapler.jfs teile=1
+stapler_wrack1 fahrzeuge/stapler.jfs teile=1 zustand=beschaedigt
+stapler_wrack2 fahrzeuge/stapler.jfs teile=1 zustand=ausgebrannt
+versorgungsanhaenger fahrzeuge/versorgungsanhaenger.jfs teile=1
+versorgungsanhaenger_wrack1 fahrzeuge/versorgungsanhaenger.jfs teile=1 zustand=beschaedigt
+versorgungsanhaenger_wrack2 fahrzeuge/versorgungsanhaenger.jfs teile=1 zustand=ausgebrannt
+# what the forklift lifts (content/militaer/ladung_bau.jfs), small textures
+munster_ladung_luftpalette militaer/ladung.jfs art=luftpalette tex=512
+munster_ladung_luftpalette_fass militaer/ladung.jfs art=luftpalette_fass tex=512
+munster_ladung_palette militaer/ladung.jfs art=palette tex=512
+munster_ladung_palette_kanister militaer/ladung.jfs art=palette_kanister tex=512
+munster_ladung_kiste_gross militaer/ladung.jfs art=kiste_gross tex=512
+munster_ladung_kiste_mittel militaer/ladung.jfs art=kiste_mittel tex=512
+munster_ladung_kiste_klein militaer/ladung.jfs art=kiste_klein tex=512
+munster_ladung_fass militaer/ladung.jfs art=fass tex=512
+munster_ladung_aggregat militaer/ladung.jfs art=aggregat tex=512

@@ -17,6 +17,7 @@ use alloc::vec::Vec;
 
 use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
 use game2_core::beschuss::{strahl, Ausgang};
+use game2_core::ladung::Gabelstand;
 use game2_core::panzer::{self, Ende, Flick, Panzer, Platz, Stand};
 use game2_core::spiel::{Spiel, DT};
 use gfx::{Surface, FMT_PARGB};
@@ -42,7 +43,7 @@ const RADIUS: f64 = 0.44;
 /// one mil (a 6400th of a turn)
 const STRICH: f64 = core::f64::consts::TAU / 6400.0;
 
-fn stufe(a: f64, b: f64, x: f64) -> f64 {
+pub(crate) fn stufe(a: f64, b: f64, x: f64) -> f64 {
     let u = clamp((x - a) / (b - a), 0.0, 1.0);
     u * u * (3.0 - 2.0 * u)
 }
@@ -53,7 +54,7 @@ fn buckel(x: f64, m: f64, breit: f64) -> f64 {
 }
 
 /// a picture of w x h from a colour (0 .. 1) and an opacity per pixel
-fn malen(w: i32, h: i32, f: impl Fn(f64, f64) -> ([f64; 3], f64)) -> Rc<Surface> {
+pub(crate) fn malen(w: i32, h: i32, f: impl Fn(f64, f64) -> ([f64; 3], f64)) -> Rc<Surface> {
     let mut s = Surface::new(w, h, FMT_PARGB);
     let stride = s.stride as usize;
     let mut z = 0x9E37_79B9u32;
@@ -216,7 +217,10 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
     };
     if p.flug.is_some() {
         if !p.zerstoert() {
-            if p.jet().is_some() {
+            crate::pegasus_hud::im_blick(&mut Stift { ui, e }, w, h, s, p, sicht, &punkt);
+            if p.am_pult().is_some() {
+                crate::pegasus_hud::zeichnen(ui, w, h, s, p, e);
+            } else if p.jet().is_some() {
                 crate::jet_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
             } else {
                 crate::flug_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
@@ -231,6 +235,9 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
         tafel(ui, w, h, s, p, platz);
         zustand(ui, w, h, s, p, st);
         return;
+    }
+    if !p.zerstoert() {
+        crate::pegasus_hud::im_blick(&mut Stift { ui, e }, w, h, s, p, sicht, &punkt);
     }
     match platz {
         Platz::Richtschuetze => {
@@ -378,6 +385,7 @@ fn feuerleitkarte(ui: &mut Ui, w: i32, h: i32, e: f64, s: &Spiel, p: &Panzer, zi
                 z.linie([o[0], o[1] + r], [o[0] - r, o[1] - r], breit, f);
             }
         }
+        crate::pegasus_hud::ziele(&mut z, w, h, s, ziel.y, punkt);
         for x in g.geschosse.iter().filter(|x| x.von == p.nr) {
             if let Some(o) = punkt(Vec3::new(x.ort.x, ziel.y, x.ort.z)) {
                 z.kreis(o, 4.0 * e, 0.0, 0xF0FF_D060);
@@ -431,7 +439,7 @@ pub fn kompass(ui: &mut Ui, w: i32, h: i32, e: f64, sicht: &game::View) {
 }
 
 /// a row of the plate at the bottom right: its name and, at its right end, a value
-fn zeile(ui: &mut Ui, r: [i32; 4], name: &str, wert: &str, hell: bool) {
+pub(crate) fn zeile(ui: &mut Ui, r: [i32; 4], name: &str, wert: &str, hell: bool) {
     let [x, y, b, h] = r;
     ui.draw_color(if hell { 0xB0C8_C4B8 } else { 0x9014_161C });
     ui.draw_rrect(x, y, b, h, ui.dp(4));
@@ -455,6 +463,10 @@ fn gelenkname(n: &str) -> String {
         "teleskop" => "Teleskop",
         "loeffel" => "Löffel",
         "haken" => "Haken",
+        "heben" => "Gabel heben",
+        "neigen" => "Mast neigen",
+        "zinken links" => "Zinkenabstand",
+        "seitenschub" => "Seitenschub",
         _ => return String::from(n),
     };
     t(text)
@@ -478,10 +490,14 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let x = w - rand - b;
     let mut y = h - rand - 3 * (hoch + ui.dp(3));
     let jet = p.jet().is_some();
-    for (i, (q, name)) in Platz::ALLE.into_iter().zip(if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else if p.zug.is_some() { ["Geschützführer", "Richtschütze", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] }).enumerate() {
+    let pegasus = p.pegasus().is_some();
+    for (i, (q, name)) in Platz::ALLE.into_iter().zip(if pegasus { crate::pegasus_hud::PLAETZE } else if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else if p.zug.is_some() { ["Geschützführer", "Richtschütze", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] }).enumerate() {
         // (a jet has one seat; where the second one's plate would be, its flares)
-        if jet && q == Platz::Richtschuetze {
+        if jet && q == Platz::Richtschuetze && !pegasus {
             zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("X  {}", t("Täuschkörper")), &format!("{}", p.nebel), false);
+            continue;
+        }
+        if p.bau.gabel.is_some() && q == Platz::Richtschuetze || p.bau.lastanhaenger() && q != Platz::Kommandant {
             continue;
         }
         zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("F{}  {}", i + 1, t(name)), "", q == platz);
@@ -518,9 +534,15 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
             waffen.push((format!("{}  {}", n + 1, gelenkname(&x.name)), wert, ((v - x.von.min(x.bis)) / spanne).clamp(0.0, 1.0), n == p.griff));
         }
     }
+    // (a transport in the air: its ramp, what is still in it)
+    let eigene = waffen.len();
+    waffen.extend(crate::abwurf_hud::zeilen(s, p));
     y -= ui.dp(12);
-    for (name, wert, g, hell) in waffen.iter().rev() {
+    for (n, (name, wert, g, hell)) in waffen.iter().enumerate().rev() {
         y -= hoch + ui.dp(5);
+        // (what a load is called is long: "Als Nächstes: Palette mit Kanistern +3")
+        let mehr = if n >= eigene { ui.dp(66) } else { 0 };
+        let (x, b) = (x - mehr, b + mehr);
         zeile(ui, [x, y, b, hoch], name, wert, *hell);
         // (how far the loading is)
         ui.draw_color(if *g >= 1.0 { 0xFF8F_A860 } else { 0xFFE0_7A3C });
@@ -531,6 +553,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let kmh = (if jet { v.length() } else if fliegt { sqrt(v.x * v.x + v.z * v.z) } else { p.tempo(&s.sim).abs() } * 3.6 + 0.5) as i64;
     let auf = p.bau.gelenke.iter().any(|g| g.nutzen == game2_core::bauart::Nutzen::Auf);
     let tasten = match platz {
+        _ if jet && p.waffen.is_empty() => "Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  rechte Maustaste: umsehen  ·  T: Fahrwerk, am Boden Rampe und Türen  ·  B: Anflughilfe  ·  E: aussteigen",
         _ if jet => "Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen",
         Platz::Richtschuetze if fliegt => "W A S D: Visier  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  Leertaste, Umschalt: steigen, sinken",
         _ if fliegt => "W S: vor, zurück  ·  A D: drehen  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  Maus: zielen  ·  linke Maustaste: Feuer  ·  E: aussteigen",
@@ -551,7 +574,9 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if fliegt && !jet && s.gefecht.as_ref().is_some_and(|g| g.an) {
         hilfe = format!("{hilfe}  ·  {}", t("unter 20 m: erst aus der Nähe zu entdecken"));
     }
-    if !p.arme().is_empty() && aussen_sitz {
+    if p.bau.gabel.is_some() {
+        hilfe = if p.arbeitet { t("W S: das gewählte Gelenk  ·  A D: Gabel zur Seite  ·  1: heben  ·  2: neigen  ·  3: Zinken  ·  B: wieder fahren") } else { format!("{hilfe}  ·  {}", t("B: Gabel heben, neigen, verschieben")) };
+    } else if !p.arme().is_empty() && aussen_sitz {
         hilfe = if p.arbeitet { t("W S: das gewählte Gelenk  ·  A D: drehen  ·  1 bis 9: Gelenk wählen  ·  B: wieder fahren") } else { format!("{hilfe}  ·  {}", t("B: am Arm arbeiten")) };
     }
     if (p.bau.seil.is_some() || p.bau.haken.is_some()) && aussen_sitz {
@@ -573,10 +598,16 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if auf && platz != Platz::Richtschuetze && !jet {
         hilfe = format!("{hilfe}  ·  {}", t("T: Türen und Luken"));
     }
-    let hilfe = crate::geschuetz_hud::hilfe(p).unwrap_or(hilfe);
+    if p.laderaum().is_some() && p.flug.as_ref().is_some_and(|f| f.luft) {
+        hilfe = t("V: Rampe  ·  linke Maustaste: die hinterste Last abwerfen, gehalten eine nach der anderen  ·  Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk  ·  M: Karte");
+    }
+    let hilfe = crate::geschuetz_hud::hilfe(p).or_else(|| crate::pegasus_hud::hilfe(s, p, platz)).unwrap_or(hilfe);
     let mut zeilen = [fuell(&t("{} km/h"), &[format!("{kmh}")]), hilfe];
     if let Some(stand) = crate::geschuetz_hud::stand(p) {
         zeilen[0] = if kmh > 0 { format!("{stand}  ·  {}", zeilen[0]) } else { stand };
+    }
+    if let Some(stand) = crate::pegasus_hud::stand(p, &zeilen[0]) {
+        zeilen[0] = stand;
     }
     let aussen = platz == Platz::Kommandant;
     let breit = ui.dp(if aussen { 560 } else { 300 }).min(w - 3 * rand - b);
@@ -587,6 +618,82 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     ui.text(TS_BODY_STRONG, &zeilen[0]);
     ui.next_rect_px(rand + ui.dp(10), h - rand - hb + ui.dp(27), breit - ui.dp(20), hb - ui.dp(30));
     ui.text(TS_CAPTION | TX_WRAP, &zeilen[1]);
+}
+
+/// At the tail, in a vehicle on the ramp, or in the pilot's seat.
+pub fn laden(s: &Spiel) -> Option<String> {
+    let g = s.gefecht.as_ref()?;
+    if s.modus == game2_core::spiel::Modus::ZuFuss {
+        let k = g.am_heck(&s.sim, s.figur.position)?;
+        return (!g.panzer[k].offen).then(|| t("T: Laderampe öffnen"));
+    }
+    let p = g.mein()?;
+    if let Some(stand) = g.gabelstand(&s.sim) {
+        return Some(gabel(p, stand));
+    }
+    if let Some(i) = g.ladewechsel(&s.sim) {
+        return Some(if p.jet().is_some() {
+            fuell(&t("V: {} zum Ausladen übernehmen"), &[t(g.panzer[i].bau.art.name())])
+        } else {
+            t("V: Fahrzeug sichern und ins Cockpit wechseln")
+        });
+    }
+    // (before an open ramp it cannot go up: why not)
+    if let Some((k, grund)) = g.zu_gross(&s.sim) {
+        use game2_core::fracht::Grund;
+        let name = t(g.panzer[k].bau.art.name());
+        let (tonnen, meter) = (|v: f64| crate::jet_hud::komma(v / 1000.0, 1), |v: f64| crate::jet_hud::komma(v, 2));
+        return Some(match grund {
+            Grund::Schwer(hat, darf) => fuell(&t("Zu schwer für die {}: {} t, höchstens {} t."), &[name, tonnen(hat), tonnen(darf)]),
+            Grund::Voll(hat, frei) => fuell(&t("Kein Platz mehr in der {}: noch {} t frei, dieses Fahrzeug wiegt {} t."), &[name, tonnen(frei), tonnen(hat)]),
+            Grund::Breit(hat, darf) => fuell(&t("Zu breit für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
+            Grund::Hoch(hat, darf) => fuell(&t("Zu hoch für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
+            Grund::Lang(hat, darf) => fuell(&t("Zu lang für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
+        });
+    }
+    if g.im_laderaum(&s.sim) {
+        return Some(t("Gerade auf den Ladeboden fahren und anhalten."));
+    }
+    if p.zuladung > 0.0 && p.jet().is_some_and(|j| j.boden) {
+        return Some(fuell(&t("Gesichert: {} kg  ·  T: Rampe"), &[format!("{:.0}", p.zuladung)]));
+    }
+    let k = g.mein;
+    if let Some(satz) = g.ladung_belegt(&s.sim, k) {
+        return Some(t(satz));
+    }
+    let drin = g.ladung_im_raum(&s.sim, k);
+    if drin > 0.0 {
+        return Some(fuell(&t("Im Laderaum: {} kg  ·  T: schließen und sichern"), &[format!("{drin:.0}")]));
+    }
+    p.ladebereit(&s.sim).then(|| t("Rampe offen  ·  Bild ab: nächstes Fahrzeug"))
+}
+
+/// The forklift's driver: what is ahead and how the forks have to go, whether they are far enough in, what is on them.
+fn gabel(p: &Panzer, stand: Gabelstand) -> String {
+    let cm = |v: f64| format!("{}", (v.abs() * 100.0 + 0.5) as i64);
+    match stand {
+        Gabelstand::Traegt(kg) => fuell(&t(if p.arbeitet { "Auf der Gabel: {} kg  ·  1, dann S: absetzen  ·  B: fahren" } else { "Auf der Gabel: {} kg  ·  B: absetzen" }), &[format!("{kg:.0}")]),
+        Gabelstand::ZuSchwer(kg) => fuell(&t("Zu schwer für die Gabel: {} kg"), &[format!("{kg:.0}")]),
+        Gabelstand::Drin { fehlt, .. } if fehlt > 0.01 => fuell(&t("Noch {} cm einfahren"), &[cm(fehlt)]),
+        Gabelstand::Drin { .. } => t(if p.arbeitet { "1, dann W: anheben" } else { "B: anheben" }),
+        Gabelstand::Vor { sorte, weit, hoch, seite, gerade } => {
+            let so = &game2_core::ladung::SORTEN[sorte];
+            let mut z = format!("{}, {:.0} kg", t(so.name), so.masse);
+            if !gerade {
+                return format!("{z}  ·  {}", t("gerade davor fahren"));
+            }
+            if hoch.abs() > 0.012 {
+                z = format!("{z}  ·  {}", fuell(&t(if hoch > 0.0 { "Gabel {} cm höher" } else { "Gabel {} cm tiefer" }), &[cm(hoch)]));
+            }
+            if seite.abs() > 0.012 {
+                z = format!("{z}  ·  {}", fuell(&t(if seite > 0.0 { "{} cm nach links" } else { "{} cm nach rechts" }), &[cm(seite)]));
+            }
+            if weit > 0.0 {
+                z = format!("{z}  ·  {}", fuell(&t("noch {} m"), &[format!("{weit:.1}").replace('.', if ui::i18n::language_code() == "de" { "," } else { "." })]));
+            }
+            z
+        }
+    }
 }
 
 /// a part's colour by its health
@@ -684,8 +791,10 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
             stift.linie([q[0] - 4.0 * e, q[1]], [q[0] + 4.0 * e, q[1]], 6.0, farbe(hp));
         }
     }
-    let px = ui.dp(12);
     let name = format!("{}  {} %", p.bau.art.name(), (z.struktur * 100.0 + 0.5) as i64);
+    // (a long name smaller, so that it stays on the plate)
+    let platz = b - ui.dp(8);
+    let px = (ui.dp(8)..=ui.dp(12)).rev().find(|px| text_w(&name, *px) <= platz).unwrap_or(ui.dp(8));
     let tb = text_w(&name, px);
     text(ui, x0 + (b - tb) / 2, y0 + h - ui.dp(9), &name, px, true, farbe(z.struktur.max(0.001)));
 }
@@ -788,8 +897,8 @@ pub fn bahn(ui: &mut Ui, w: i32, s: &Spiel, k: &game2_core::munster::Karte) {
     }
 }
 
-/// what the last hit did, for five seconds
-fn treffer(ui: &mut Ui, w: i32, g: &game2_core::gefecht::Gefecht, dt: f64) {
+/// what the last hit did, for five seconds ((military wave 2) on foot too: handwaffe_hud.rs)
+pub(crate) fn treffer(ui: &mut Ui, w: i32, g: &game2_core::gefecht::Gefecht, dt: f64) {
     let Some(m) = &g.meldung else { return };
     let alter = g.uhr.saturating_sub(m.takt) as f64 * dt;
     if alter > 5.0 {

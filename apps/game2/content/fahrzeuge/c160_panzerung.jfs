@@ -1,0 +1,27 @@
+// (Munster) Spielwerte der Transall: eine dünne Haut.  Die beiden Triebwerke stehen in der Reihenfolge der Propellergelenke, links zuerst.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -2.02, bis: 2.02, punkte: [[-5.90, 1.00], [-3.60, 0.76], [7.60, 0.76], [7.60, 4.98], [-5.90, 4.98]], platten: ["Frachtraum", "Frachtraum", "Frachtraum", "Frachtraum", "Frachtraum"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Frachtraum"},
+  {gruppe: "wanne", art: "zy", von: -1.50, bis: 1.50, punkte: [[7.60, 0.76], [10.24, 0.80], [11.80, 1.25], [12.95, 2.20], [12.95, 2.60], [11.80, 3.45], [10.24, 4.40], [7.60, 4.96]], platten: ["Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug"], dicke: [4, 4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Bug"},
+  {gruppe: "wanne", art: "zy", von: -1.60, bis: 1.60, punkte: [[-14.40, 3.15], [-10.00, 2.03], [-5.90, 1.00], [-5.90, 4.98], [-14.40, 4.94]], platten: ["Heckrampe", "Heckrampe", "Heckrampe", "Heckrampe", "Heckrampe"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Heckrampe"},
+  {gruppe: "wanne", art: "zy", von: -0.62, bis: 0.62, punkte: [[-19.30, 4.25], [-16.60, 3.58], [-14.40, 3.15], [-14.40, 4.94], [-19.30, 4.58]], platten: ["Heckkonus", "Heckkonus", "Heckkonus", "Heckkonus", "Heckkonus"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Heckkonus"},
+  {gruppe: "wanne", art: "zy", von: -0.20, bis: 0.20, punkte: [[-19.35, 11.60], [-19.05, 4.95], [-12.90, 4.95], [-16.70, 11.60]], platten: ["Seitenleitwerk", "Seitenleitwerk", "Seitenleitwerk", "Seitenleitwerk"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Seitenleitwerk"},
+  {gruppe: "wanne", art: "xz", von: 4.60, bis: 5.32, punkte: [[2.00, -2.80], [6.60, -2.80], [6.60, 1.96], [2.00, 1.96]], platten: ["Innenflügel", "Innenflügel", "Innenflügel", "Innenflügel"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Innenflügel"},
+  {gruppe: "wanne", art: "xz", von: 4.86, bis: 5.76, punkte: [[6.60, -2.80], [19.95, -0.84], [19.95, 1.50], [6.60, 1.96]], platten: ["Außenflügel", "Außenflügel", "Außenflügel", "Außenflügel"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Außenflügel"},
+  {gruppe: "wanne", art: "xz", von: 4.40, bis: 4.74, punkte: [[0.0, -18.70], [7.10, -18.24], [7.10, -16.30], [0.0, -14.80]], platten: ["Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Höhenleitwerk"},
+  {gruppe: "wanne", art: "zy", von: 4.94, bis: 6.26, punkte: [[-2.60, 3.95], [1.00, 3.78], [3.30, 3.74], [4.70, 3.98], [4.70, 5.12], [3.30, 5.26], [1.00, 5.18], [-2.60, 4.55]], platten: ["Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk"], dicke: [4, 4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Triebwerk"},
+  {gruppe: "wanne", art: "xz", von: 4.60, bis: 5.32, punkte: [[-2.00, 1.96], [-6.60, 1.96], [-6.60, -2.80], [-2.00, -2.80]], platten: ["Innenflügel", "Innenflügel", "Innenflügel", "Innenflügel"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Innenflügel"},
+  {gruppe: "wanne", art: "xz", von: 4.86, bis: 5.76, punkte: [[-6.60, 1.96], [-19.95, 1.50], [-19.95, -0.84], [-6.60, -2.80]], platten: ["Außenflügel", "Außenflügel", "Außenflügel", "Außenflügel"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Außenflügel"},
+  {gruppe: "wanne", art: "xz", von: 4.40, bis: 4.74, punkte: [[0.0, -14.80], [-7.10, -16.30], [-7.10, -18.24], [0.0, -18.70]], platten: ["Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Höhenleitwerk"},
+  {gruppe: "wanne", art: "zy", von: -6.26, bis: -4.94, punkte: [[-2.60, 3.95], [1.00, 3.78], [3.30, 3.74], [4.70, 3.98], [4.70, 5.12], [3.30, 5.26], [1.00, 5.18], [-2.60, 4.55]], platten: ["Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk"], dicke: [4, 4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Triebwerk"},
+]
+let MODULE = [
+  {name: "cockpit", gruppe: "wanne", lo: [-1.15, 2.40, 8.30], hi: [1.15, 4.05, 10.60]},
+  {name: "optik", gruppe: "wanne", lo: [-0.55, 1.95, 12.00], hi: [0.55, 2.85, 12.70]},
+  {name: "ruder", gruppe: "wanne", lo: [-0.15, 6.40, -18.60], hi: [0.15, 10.20, -17.60]},
+  {name: "fluegel", gruppe: "wanne", lo: [2.10, 4.75, -1.30], hi: [13.00, 5.25, 1.40]},
+  {name: "tank", gruppe: "wanne", lo: [6.80, 4.86, -0.80], hi: [11.50, 5.26, 1.00]},
+  {name: "motor", gruppe: "wanne", lo: [5.15, 4.05, 0.10], hi: [6.05, 4.95, 3.90]},
+  {name: "fluegel", gruppe: "wanne", lo: [-13.00, 4.75, -1.30], hi: [-2.10, 5.25, 1.40]},
+  {name: "tank", gruppe: "wanne", lo: [-11.50, 4.86, -0.80], hi: [-6.80, 5.26, 1.00]},
+  {name: "motor", gruppe: "wanne", lo: [-6.05, 4.05, 0.10], hi: [-5.15, 4.95, 3.90]},
+]

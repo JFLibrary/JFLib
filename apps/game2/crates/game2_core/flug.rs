@@ -116,6 +116,17 @@ impl Flug {
 }
 
 impl Panzer {
+    /// dropped by parachute, this fast as its platform met the ground: that takes as much as a pilot's landing gear, the rest is a blow as any
+    pub(crate) fn hart_gelandet(&mut self, tempo: f64) {
+        let k = SCHADEN * (tempo - 2.0 * HART).max(0.0);
+        self.schaden.struktur = (self.schaden.struktur - k).max(0.0);
+        for (m, t) in self.bau.module.iter().zip(self.schaden.teile.iter_mut()) {
+            if matches!(m.teil, Teil::Optik | Teil::Geschuetz) {
+                *t = (*t - 0.8 * k).max(0.0);
+            }
+        }
+    }
+
     /// its heading (as everywhere: -Z at 0)
     pub fn kurs(&self, sim: &Simulation) -> f64 {
         let r = self.lage(sim).rot.rotate(VORN);

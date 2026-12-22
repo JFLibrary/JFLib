@@ -104,15 +104,29 @@ build/win/game2.exe --test takt                                          # the p
 **The training area Munster** (17.12.2026, docs/GAME2.md "Der Übungsplatz Munster"): a part of its own beside the story, in the start menu once its
 models are baked -- a present-day training area on the Lüneburg Heath with 25 vehicles and helicopters, firing ranges and a fight against crews, and an airfield with a
 Eurofighter that one taxis, flies over 27 km of land, fights with and lands again (docs/GAME2.md "Der Flugplatz und der Eurofighter").
+The unarmed A400M transport stands by the second hangar. T opens its ramp, upper cargo door and two rear side doors on the ground and controls the landing gear in flight.
+On foot, press T behind the parked aircraft and walk up the ramp. From the cockpit, open the ramp and press Page Down to drive the Wolf parked in line with it.
+Drive fully onto the flat floor, brake and press V to secure the vehicle and take the pilot's seat. Close the ramp with T. Once landed and stopped, open it again,
+wait for it to lower and press V to take the rearmost vehicle. Reverse down the ramp with S. Cargo counts towards the flight mass and the 37,000 kg payload limit.
+Between the jet and the A400M stands a smaller transport, a Transall C-160 with two turboprops: the same keys, an HMMWV behind its ramp. It carries up to
+16,000 kg and what fits its narrower hold (the Wolf, the HMMWV, both together). A driver before an open ramp reads why a vehicle does not go in: too heavy, too wide,
+too high, too long, or no room left.
+
+The reconnaissance plane Pegasus stands north of the Eurofighter. T beside its door lets the stairs down; walk in and sit down with E. Fly over the area (V: the autopilot
+circles) and it finds the other side's vehicles by their radio and radar; F2 is a desk where you do it faster yourself. What it found is on the map (M).
 The lorry pulls a field gun behind it (V hitches and unhitches it, T sets it up or packs it, B opens its map, A D turn it).
 Nothing of it is in Gerbersheim: its models, their list (`content/modelle_munster.txt`), its folder and its tool are apart from the town's.
 
 ```sh
 python apps/game2/tools/munster.py                        # its models into build/game2-munster, linked beside the program (--munster DIR: another folder)
 python apps/game2/tools/teilen.py build/game2-munster --munster   # (L2) a bake from before: its textures once in texturen/, cut and packed (munster.py does it itself)
+python apps/game2/tools/munster.py a400m c160             # the transports and their wrecks
 python apps/game2/tools/munster.py --skripte              # its window scripts (tests/munster; they need the bake, the suite leaves them out)
+python apps/game2/tools/munster.py --skripte fracht       # drive the Wolf into the A400M, secure it and unload it (c160: the HMMWV into the Transall)
+python apps/game2/tools/munster.py --skripte pegasus      # the reconnaissance plane: its door, cabin, desks, the map with its finds, the howitzer
 build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt   # pictures of the map and of every vehicle from outside and from its seats
 build/release/win/game2.exe --munster-bilder DIR --nur jet --welt build/game2-stadt   # the jet, its airfield, the land from above (jet_kosten: what a frame takes)
+build/release/win/game2.exe --munster-bilder DIR --nur fahr_a400m,fahr_c160 --welt build/game2-stadt   # transports, ramps, cargo holds and seats
 build/release/win/game2.exe --munster-schlacht            # a fight without a picture: who does what to whom
 build/release/win/game2.exe --test jet                    # the jet flown in numbers: run, climb, turn, stall, landing, weapons, damage, the edge of the air
 build/release/win/game2.exe --zeit abend --wetter nebel    # its time of day (morgen, mittag, abend, daemmerung) and weather (klar, dunstig, nebel): also in its
@@ -215,6 +229,7 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/bild_jet.rs`, `bild_weite.rs`, `bild_flugplatz.rs`, `jet_hud.rs`, `t_jet.rs`, `t_jet_bilder.rs`, `tests/munster/jet.uis` | nozzles, flame, stores, parachutes, flares, trails; the land to the horizon (fields, tracks, woods, lakes, roads, villages); runway, markings, lamps; the head-up display; the tests, the pictures, the window script with the head-up display |
 | `game2_core`: `fahrten.rs`, `taxi.rs`, `schicht.rs`, `fahrgaeste.rs`, `wegweiser.rs`, `griffe.rs`, `landstrasse.rs` | (wave 5, part 2) the errands and the people at their ends (`content/spiel/fahrten_orte.jfs`, their talks in `content/spiel/geschichte/fahrten.txt`), the taxi's guests, the shift on the tram, the town's people at its gates, the way over the net in words, the hands' poses (`content/fahrzeuge/griffe.jfs`), the ground of the country road |
 | `src/bild_fahrten.rs`, `fahrten_hud.rs`, `stadtplan.rs`, `bilder_fahrten.rs`, `t_fahrten.rs`, `t_schicht.rs`, `t_tag.rs`, `tests/stadt/fahrten.uis`, `tools/karte.py` | (wave 5, part 2) their picture, the lines in the picture, the town's map (`content/spiel/stadtplan.jfs`, from the plan by `tools/karte.py`), `--fahrten-bilder DIR`, the group `fahrten` (a player made of rules: `--nur orte,fuss,wagen,land,taxi,schicht,tag,summe`), an errand in the window |
+| `game2_core`: `pegasus.rs`, `aufklaerung.rs`; `src/pegasus_hud.rs`, `schirme.rs`, `t_pegasus.rs`, `t_aufklaerung.rs`, `t_pegasus_bilder.rs`, `tests/munster/pegasus.uis` | the reconnaissance plane: its cabin, desks, seats and autopilot; the rule of what it finds (bearings, finds, the operators, the practice); the finds on the map and in the vehicles, the cabin's living screens and lamps |
 | `src/bilder.rs` | `--bilder`, `--bankbilder`, the group `bild` |
 | `crates/game2_core/weg.rs`, `netz.rs`, `bahn.rs`, `verkehr.rs` | (wave 5) lines by their length; the lanes and the ways over the junctions (`content/fahrzeuge/netz.jfs`); the tram on line 1 with a driver's interface and the timetable's driver who uses it; the traffic: vehicles on their routes that keep their distance, give way at the junctions, brake for people and go round what is parked. Each shows where it is about to go (`umfeld.rs`, `Absicht`): the people leave that strip of ground or wait beside it (`passanten.rs`, `vor_der_fahrt`) |
 | `src/fuhrpark.rs`, `src/bild_verkehr.rs`, `src/bilder_verkehr.rs` | (wave 5) the vehicles' models merged by what moves, materials shared by name, levels of detail; the tram, the traffic, the horses (skinned, their steps by the way they go) and the reins in the scene; `--verkehr-bilder` and `--bench-teil verkehr` |

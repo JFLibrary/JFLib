@@ -1,6 +1,7 @@
 // flugplatz -- (Munster) the airfield at the western edge of the training area, the air a jet may use and the land under it
 //
-//   the numbers   the runway 18/36 (1 800 x 45 m, due north), its taxiway, the apron with two hangars, where the jet stands
+//   the numbers   the runway 18/36 (1 800 x 45 m, due north), its taxiway, the apron with two hangars, where the jet stands; the heavy apron
+//                 north of it for the largest plane, with its own way to the runway and a place to turn at each of its ends
 //   eben, beton   what the map's ground has to know (munster.rs asks): where it is level, where concrete lies, what stays free of trees
 //   Luftraum      how far and how high one may fly; the jet turns back by itself at its edge (jet.rs)
 //   land, flur    the land beyond the map: smooth hills, fields, woods, a lake, villages as a mosaic of parcels (a picture draws the same:
@@ -35,8 +36,24 @@ pub const HANGARS: [[f64; 2]; 2] = [[-932.0, 420.0], [-932.0, 500.0]];
 /// the level place with all of it: its middle, its half sides
 pub const PLATZ: [f64; 4] = [-1048.0, -100.0, 124.0, 916.0];
 
+/// the heavy apron: the C-5 stands on it (x, z, yaw: to the north), 45 m and more before and behind it to load; its own way to the runway (from the
+/// taxiway on along z = `SCHWER_QUER`, half its width `SCHWER_QUER_B`); where one turns beyond the runway's western edge at both its ends
+pub const SCHWER: [f64; 4] = [-1021.0, 60.0, -900.0, 330.0];
+pub const SCHWER_STAND: [f64; 3] = [-960.0, 190.0, 0.0];
+pub const SCHWER_QUER: f64 = 100.0;
+pub const SCHWER_QUER_B: f64 = 13.0;
+pub const WENDEN: [[f64; 4]; 2] = [[-1170.5, -1000.0, BAHN_X - BAHN_B, -910.0], [-1170.5, 710.0, BAHN_X - BAHN_B, 800.0]];
+/// where the pallets and boxes wait [x0, z0, x1, z1]
+pub const PARK: [f64; 4] = [-936.0, 240.0, -906.0, 318.0];
+/// the forklift beside it (x, z, yaw: its forks towards the pallets)
+pub const STAPLER_STAND: [f64; 3] = [-945.0, 285.0, -core::f64::consts::FRAC_PI_2];
+/// a lorry with the supply trailer behind it, both looking north, beside the way into the largest plane's tail
+pub const VERSORGUNG_STAND: [f64; 3] = [-985.0, 268.0, 0.0];
+/// its level place: its middle, its half sides
+pub const SCHWER_PLATZ: [f64; 4] = [-960.0, 190.0, 70.0, 140.0];
+
 /// a concrete place: every rectangle [x0, z0, x1, z1] of it
-pub fn flaechen() -> [[f64; 4]; 6] {
+pub fn flaechen() -> [[f64; 4]; 10] {
     let quer = |z: f64| [BAHN_X + BAHN_B, z - QUERWEG_B, ROLLWEG_X - ROLLWEG_B, z + QUERWEG_B];
     [
         [BAHN_X - BAHN_B, BAHN_Z[0], BAHN_X + BAHN_B, BAHN_Z[1]],
@@ -45,12 +62,16 @@ pub fn flaechen() -> [[f64; 4]; 6] {
         quer(QUERWEGE[0]),
         quer(QUERWEGE[1]),
         quer(QUERWEGE[2]),
+        SCHWER,
+        [BAHN_X + BAHN_B, SCHWER_QUER - SCHWER_QUER_B, ROLLWEG_X - ROLLWEG_B, SCHWER_QUER + SCHWER_QUER_B],
+        WENDEN[0],
+        WENDEN[1],
     ]
 }
 
 pub fn beton(x: f64, z: f64) -> bool {
     // (far from it first: the whole map asks)
-    x < VORFELD[2] && x > BAHN_X - BAHN_B && flaechen().iter().any(|f| x > f[0] && x < f[2] && z > f[1] && z < f[3])
+    x < SCHWER[2] && x > WENDEN[0][0] && flaechen().iter().any(|f| x > f[0] && x < f[2] && z > f[1] && z < f[3])
 }
 
 /// inside one of the hangars
@@ -77,9 +98,15 @@ pub fn einflug(x: f64, z: f64, h: f64) -> f64 {
 pub fn frei(x: f64, z: f64) -> bool {
     let (vor, quer) = achse(x, z);
     if vor > 0.0 {
-        return vor < 620.0 && quer < 58.0 + 0.05 * vor;
+        // (where the largest wings turn at the runway's end)
+        return vor < 620.0 && quer < if vor < 44.0 { 118.0 } else { 58.0 + 0.05 * vor };
     }
-    x > BAHN_X - 62.0 && x < PLATZ[0] + PLATZ[2] + 12.0
+    if x > SCHWER[0] && x < SCHWER[2] + 32.0 && z > SCHWER[1] - 40.0 && z < SCHWER[3] + 20.0 {
+        return true;
+    }
+    // (where the largest wings turn)
+    let weg = if vor > -140.0 { 118.0 } else { 62.0 };
+    x > BAHN_X - weg && x < PLATZ[0] + PLATZ[2] + 12.0
 }
 
 // ---- the air

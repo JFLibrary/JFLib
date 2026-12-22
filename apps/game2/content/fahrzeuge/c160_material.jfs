@@ -1,0 +1,48 @@
+// (Munster) Die Materialien nur der Transall: ein matter Fleckentarn aus Graubraun und Grün, darunter ein warmes Grau, das Radom dunkel; der Laderaum hell
+// und abgenutzt, das Cockpit grau; und was nach dem Absturz davon bleibt.  Ohne Hoheitszeichen.
+let _defs = [
+  ["c160_tarn", {texture: "camo_nato", color: "#6a6654", color2: "#4a5541", tile: 11.0, wear: 0.32, count: 2, seed: 1217}],
+  ["c160_unten_lack", {texture: "paint", color: "#8a8b82", tile: 3.6, wear: 0.26, seed: 1202}],
+  ["c160_radom", {texture: "paint", color: "#34373a", tile: 1.6, wear: 0.22, seed: 1203}],
+  ["c160_feld", {texture: "paint", color: "#575a4e", tile: 1.4, wear: 0.26, seed: 1204}],                     // Nasenkanten, Antennenfelder, Beschläge
+  ["c160_fuge", {color: "#35372f", roughness: 0.8}],
+  ["c160_zeichen", {texture: "paint", color: "#23251f", tile: 0.8, wear: 0.30, seed: 1205}],                  // neutrale Nummer, Schablonenschrift
+  ["c160_hell", {texture: "paint", color: "#d8d6c8", tile: 0.8, wear: 0.30, seed: 1206}],                      // Fahrwerk
+  ["c160_schacht", {texture: "paint", color: "#b3b5a2", tile: 0.9, wear: 0.38, seed: 1207}],
+  ["c160_innen", {texture: "paint", color: "#a9ad98", tile: 1.3, wear: 0.30, seed: 1208}],                     // die Wände des Laderaums
+  ["c160_spant", {texture: "paint", color: "#8f9581", tile: 0.9, wear: 0.34, seed: 1209}],
+  ["c160_matte", {texture: "linen", color: "#8c8b78", tile: 0.7, wear: 0.4, count: 30, seed: 1210}],          // die gesteppten Matten dazwischen
+  ["c160_boden", {texture: "paint", color: "#4e5350", tile: 1.5, wear: 0.62, seed: 1211}],
+  ["c160_alu", {texture: "zinc", color: "#a5abac", tile: 0.6, wear: 0.35, roughness: 0.38, seed: 1212}],
+  ["c160_stahl", {texture: "cast_iron", color: "#4b4f50", tile: 0.5, wear: 0.4, seed: 1213}],
+  ["c160_blatt", {texture: "paint", color: "#202224", tile: 0.9, wear: 0.24, seed: 1214}],
+  ["c160_auspuff", {texture: "cast_iron", color: "#4d423a", tile: 0.6, wear: 0.6, seed: 1215}],
+  ["c160_gelb", {texture: "paint", color: "#d9a92f", tile: 0.6, wear: 0.36, seed: 1216}],
+  ["c160_rot", {texture: "paint", color: "#a63426", tile: 0.6, wear: 0.30, seed: 1218}],
+  ["c160_weiss", {texture: "paint", color: "#e6e4da", tile: 0.6, wear: 0.24, seed: 1219}],
+  ["c160_tafel", {texture: "paint", color: "#2a2d2e", tile: 0.7, wear: 0.2, seed: 1220}],
+  ["c160_pult", {texture: "paint", color: "#5d625f", tile: 0.8, wear: 0.26, seed: 1221}],
+  ["c160_polster", {texture: "linen", color: "#5a5a43", tile: 0.35, wear: 0.4, count: 44, seed: 1222}],
+  ["c160_netz", {texture: "linen", color: "#a5402c", tile: 0.25, wear: 0.35, count: 40, seed: 1223}],
+  ["c160_gurt", {texture: "linen", color: "#8d8661", tile: 0.2, wear: 0.3, count: 40, seed: 1224}],
+  ["c160_scheibe", {color: "#8fa4a2", roughness: 0.05, alpha: 0.16}],
+  ["c160_bullauge", {color: "#2a3437", roughness: 0.08}],
+  ["c160_sprung", {color: "#e2eae8", roughness: 0.5, alpha: 0.55}],
+  ["c160_gummi", {color: "#1d1d1c", roughness: 0.93}],
+  ["c160_schirm", {color: "#0d1614", roughness: 0.12}],
+  ["c160_bild", {color: "#d9e2c4", roughness: 0.5}],
+  ["c160_glanz", {color: "#eef2ef", roughness: 0.15}],
+  ["c160_lampe", {color: "#f1ecd4", roughness: 0.3}],
+  ["c160_licht_rot", {color: "#b3261c", roughness: 0.25}],
+  ["c160_licht_gruen", {color: "#2b9160", roughness: 0.25}],
+  ["c160_schmutz", {color: "#1f1c18", roughness: 0.95, alpha: 0.36}],                                          // Ruß der Auslässe, Öl unter den Triebwerken
+  // ---- nach dem Absturz
+  ["c160_blech", {texture: "zinc", color: "#83857f", tile: 0.7, wear: 0.9, roughness: 0.5, seed: 1230}],
+  ["c160_angebrannt_tarn", {texture: "burnt", color: "#6a6654", color2: "#4a5541", tile: 5.5, wear: 0.46, seed: 1231}],
+  ["c160_verkohlt_lack", {texture: "burnt", color: "#4c4a42", color2: "#3a362d", tile: 2.6, wear: 0.56, seed: 1232}],
+  ["c160_gerippe_brand", {texture: "burnt", color: "#7d7a6e", color2: "#66625a", tile: 1.2, wear: 0.08, seed: 1233}],
+  ["c160_russ_duenn", {color: "#1a1714", roughness: 0.97, alpha: 0.42}],                                        // Ruß, der sich auf den Lack gelegt hat
+  ["c160_schmelze", {texture: "zinc", color: "#7e7c76", tile: 0.7, wear: 1.0, roughness: 0.6, seed: 1234}],
+  ["c160_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.9, wear: 0.0, seed: 1235}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

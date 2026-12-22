@@ -42,9 +42,8 @@ fn _stellen(g, wert, m) {
   if g.art == "schub" {
     q = m.move(a[0] * wert, a[1] * wert, a[2] * wert)
   } else {
-    // (die Achse ist x, y oder z, oder ihre Gegenrichtung)
-    let w = wert * (a[0] + a[1] + a[2])
-    q = math.abs(a[0]) > 0.5 ? m.rotate_x(w) : math.abs(a[1]) > 0.5 ? m.rotate_y(w) : m.rotate_z(w)
+    // Flugzeugruder können auch um eine schräge Scharnierlinie drehen.
+    q = m.rotate(wert, vec(a))
   }
   return q.move(g.ort[0], g.ort[1], g.ort[2])
 }

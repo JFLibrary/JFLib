@@ -44,11 +44,11 @@ fn alle(c: &mut Ctx) {
         c.check(a.name == name && (a.laenge - laenge).abs() < 1e-9, || format!("{}: {} {} statt {name} {laenge}", a.datei, a.name, a.laenge));
         let namen: Vec<&str> = a.gelenke.iter().map(|g| g.name.as_str()).collect();
         c.check(namen.len() == teile.len() && teile.iter().all(|t| namen.contains(t)), || format!("{name}: die Gelenke {namen:?} statt {teile:?}"));
-        // (the sight's line runs forward beside the barrel within a hand's breadth; through a scope or a red dot no more than 1 degree off the axis)
+        // (the sight's line runs forward beside the barrel within 12 cm: the Panzerfaust's stands 11 cm beside its tube, so that the helmet has room; through a scope or a red dot no more than 1 degree off the axis)
         for v in &a.visiere {
             let d = (v.ziel - v.auge).normalize_or_zero();
             let schief = if v.name == "Klappvisier" { 0.10 } else { 0.02 };
-            c.check(d.z > 0.99 && physics::math::sqrt(d.x * d.x + d.y * d.y) <= schief && (v.auge.x - a.muendung.x).abs() < 0.10 && v.auge.y > a.muendung.y, || format!("{name}: das Visier {} sieht nicht nach vorn über den Lauf", v.name));
+            c.check(d.z > 0.99 && physics::math::sqrt(d.x * d.x + d.y * d.y) <= schief && (v.auge.x - a.muendung.x).abs() < 0.12 && v.auge.y > a.muendung.y, || format!("{name}: das Visier {} sieht nicht nach vorn über den Lauf", v.name));
         }
         c.check(a.hand_l.z > 0.05 && a.halten.x < 0.0 && a.halten.y < 0.0 && a.halten.z > 0.15, || format!("{name}: die linke Hand liegt nicht vor der rechten, oder sie hält die Waffe nicht unten rechts vor dem Auge"));
         if let Some(m) = a.gelenk("magazin") {
@@ -66,7 +66,7 @@ fn alle(c: &mut Ctx) {
 fn kaputt(c: &mut Ctx) {
     let g95 = DATEIEN[0].1;
     c.check(Handwaffe::aus("g95", g95).is_ok(), || String::from("G95: die heile Datei"));
-    let brueche: [(&str, &str, &str); 7] = [
+    let brueche: [(&str, &str, &str); 9] = [
         ("FEUER ohne sicher", "let FEUER = [\"sicher\", \"einzel\", \"dauer\"]", "let FEUER = [\"einzel\", \"dauer\"]"),
         ("ein Gelenk an einem, das es nicht gibt", "{name: \"fang\", an: \"waffe\"", "{name: \"fang\", an: \"klappe\""),
         ("eine Achse, die kein Einheitsvektor ist", "achse: [0, -1, 0]", "achse: [0, -2, 0]"),
@@ -74,6 +74,9 @@ fn kaputt(c: &mut Ctx) {
         ("das Ziel hinter dem Auge", "ziel: [0.0, 0.1245, 0.087]", "ziel: [0.0, 0.1245, -0.200]"),
         ("zu wenige Stellungen der Sicherung", "let SICHERUNG = [0, 90, 180]", "let SICHERUNG = [0, 90]"),
         ("eine Länge, zu der Mündung und Schulter nicht passen", "let LAENGE = 0.89", "let LAENGE = 0.70"),
+        // ((military wave 2) what is carried, how far it scatters)
+        ("eine Streuung von 20 mrad", "let STREUUNG = 0.35", "let STREUUNG = 20"),
+        ("kein Vorrat", "let VORRAT = 6", "let VORAT = 6"),
     ];
     for (was, alt, neu) in brueche {
         c.check(g95.contains(alt), || format!("G95: \"{alt}\" steht nicht mehr in der Datei"));

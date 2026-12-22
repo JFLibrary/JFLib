@@ -1,0 +1,106 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster) the reconnaissance plane Pegasus: on foot to its door, the stairs down, in, a desk on the ground; then in the air
+# (`cmd 71 N`: t_pegasus_bilder::stellen) a desk at work, what it found on the player's map, the leader's place, the pilot's seat with the
+# autopilot, its way laid on the map, a marker on a find, from outside, the way in with the help
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 71 0
+wait 600
+expect text:"T: Tür und Treppe öffnen" exists
+shot build/pegasus_tuer.png
+key t
+wait 6000
+expect text:"T: Tür und Treppe schließen" exists
+shot build/pegasus_treppe.png
+keydown w
+wait 4600
+keyup w
+wait 300
+expect text:"[E]  An das Pult setzen" exists
+shot build/pegasus_innen.png
+key e
+wait 800
+expect text:"Pegasus: Pult 1" exists
+expect text:"Autopilot: aus" exists
+shot build/pegasus_pult_boden.png
+key e
+wait 600
+expect text:"[E]  An das Pult setzen" exists
+# down the aisle, out of his own eyes
+cmd 71 1
+wait 900
+expect text:"Kamera: nah" exists
+shot build/pegasus_kabine.png
+# in the air, some minutes round the area
+cmd 71 2
+wait 600
+expect text:"Autopilot: Kreis" exists
+expect text:"Pegasus: von außen" missing
+shot build/pegasus_pult.png
+key s
+wait 300
+down 640,360
+wait 2500
+up 640,360
+wait 200
+shot build/pegasus_pult_hoert.png
+key m
+wait 900
+expect text:"Karte: fremde 0" exists
+expect text:"Karte: Funde 0" missing
+expect text:"Karte: Marken 0" exists
+shot build/pegasus_karte.png
+# the autopilot's way elsewhere, its circle drawn there
+click "5  Kreis"
+wait 100
+click 700,300
+wait 600
+expect text:"Karte: Marken 0" exists
+shot build/pegasus_karte_kreis.png
+click "1  Ziel"
+wait 100
+click 640,420
+wait 200
+expect text:"Karte: Marken 1" exists
+key m
+wait 300
+key f1
+wait 800
+expect text:"Pegasus: Pilot" exists
+expect text:"Autopilot: Kreis" exists
+shot build/pegasus_cockpit.png
+key f3
+wait 1200
+shot build/pegasus_aussen.png
+cmd 71 3
+wait 500
+shot build/pegasus_leitung.png
+key v
+wait 300
+expect text:"Autopilot: Rennbahn" exists
+cmd 71 6
+wait 600
+shot build/pegasus_anflug.png
+key f3
+wait 900
+shot build/pegasus_anflug_aussen.png
+# over to the howitzer: its map has the finds, a digit lays the gun on one
+cmd 71 7
+wait 600
+expect text:"In den Pegasus steigen" missing
+key b
+wait 900
+shot build/pegasus_haubitze.png
+key 1
+wait 1200
+shot build/pegasus_haubitze_fund.png
+key b
+wait 300
+key m
+wait 900
+expect text:"Karte: fremde 0" exists
+expect text:"Karte: Funde 0" missing
+expect_nowarn

@@ -23,7 +23,16 @@ pub fn kuppeln(s: &Spiel) -> Option<String> {
         Modus::ImPanzer => None,
         Modus::ImAuto => return None,
     };
-    Some(match g.kuppelhinweis(&s.sim, fuss)? {
+    // (beside its bed, away from its eye: its sides)
+    let wand = || {
+        let k = g.am_anhaenger(&s.sim, fuss?)?;
+        Some(t(if g.panzer[k].offen { "T: Bordwände schließen" } else { "T: Bordwände öffnen" }))
+    };
+    let Some(hinweis) = g.kuppelhinweis(&s.sim, fuss) else { return wand() };
+    let last = g.kuppelt_an(&s.sim, fuss).is_some_and(|k| g.panzer[k].bau.lastanhaenger());
+    Some(match hinweis {
+        Kuppel::Anhaengen if last => format!("[V]  {}", t("Anhänger anhängen")),
+        Kuppel::Abhaengen if last => fuss.map(|_| format!("[V]  {}", t("Anhänger abhängen")))?,
         Kuppel::Anhaengen => format!("[V]  {}", t("Geschütz anhängen")),
         // (who drives reads it in the list of his keys)
         Kuppel::Abhaengen => fuss.map(|_| format!("[V]  {}", t("Geschütz abhängen")))?,
@@ -38,6 +47,8 @@ pub fn kuppeln(s: &Spiel) -> Option<String> {
 pub fn hilfe(p: &Panzer) -> Option<String> {
     let z = p.zug.as_ref()?;
     let tasten = match (p.platz, z.stellung) {
+        _ if p.bau.lastanhaenger() && z.an.is_some() => "T: Bordwände  ·  V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug",
+        _ if p.bau.lastanhaenger() => "T: Bordwände  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt ihn mit V an",
         _ if z.an.is_some() => "V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug",
         (Platz::Richtschuetze, Stellung::Feuer) if p.feuerleit.is_some() => "W A S D: Ziel verschieben  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  B: Karte schließen",
         (Platz::Richtschuetze, Stellung::Feuer) => "W A S D: Rohr richten  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  B: Feuerleitkarte",
@@ -51,6 +62,10 @@ pub fn hilfe(p: &Panzer) -> Option<String> {
 /// how it stands, in place of a speed
 pub fn stand(p: &Panzer) -> Option<String> {
     let z = p.zug.as_ref()?;
+    if p.bau.lastanhaenger() {
+        let wie = t(if p.offen { "Bordwände offen" } else if z.an.is_some() { "am Haken" } else { "abgestellt" });
+        return Some(if p.beladen > 0.0 { format!("{wie}  ·  {}", fuell(&t("geladen: {} kg"), &[format!("{:.0}", p.beladen)])) } else { wie });
+    }
     Some(t(match z.stellung {
         _ if z.an.is_some() => "am Haken",
         _ if z.hebt => "Die Mannschaft dreht das Geschütz …",

@@ -456,7 +456,7 @@ fn fahrt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         }
         out(&format!("  fahrt: {} Hänge\n", strecken.len()));
     }
-    let arten: Vec<Art> = Art::ALLE.into_iter().filter(|a| !a.fliegt() && a.jet().is_none() && *a != Art::Feldhaubitze).filter(|a| nur.as_deref().is_none_or(|n| n.split(',').any(|n| n == a.datei()))).collect();
+    let arten: Vec<Art> = Art::ALLE.into_iter().filter(|a| !a.fliegt() && a.jet().is_none() && !matches!(a, Art::Feldhaubitze | Art::Versorgungsanhaenger)).filter(|a| nur.as_deref().is_none_or(|n| n.split(',').any(|n| n == a.datei()))).collect();
     // (in the suite every vehicle on a sandy way and across the land, and the Boxer with its four front tyres flat, its hull low,
     // on every way: there it stopped before the internal edges went (physics' manifold.rs); `--fahrt NAME,..` drives those on all)
     let mut laeufe: Vec<(Art, usize, u16)> = Vec::new();
@@ -574,7 +574,7 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // with one of 14 m in front of it
     let mut s = zwei(g, (x, gz + 13.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
     umbauen(&mut s, 0, |b| {
-        b.gelenke.push(Gelenk { name: String::from("bruecke"), an: An::Wanne, ort: Vec3::new(0.0, 0.0, 12.6), achse: Vec3::X, art: Bewegung::Dreh, von: 0.0, bis: 0.0, ruhe: 0.0, tempo: 0.1, nutzen: Nutzen::Arm, lot: false, hubseil: Vec::new() });
+        b.gelenke.push(Gelenk { name: String::from("bruecke"), an: An::Wanne, ort: Vec3::new(0.0, 0.0, 12.6), achse: Vec3::X, art: Bewegung::Dreh, von: 0.0, bis: 0.0, ruhe: 0.0, tempo: 0.1, nutzen: Nutzen::Arm, lot: false, hubseil: Vec::new(), folgt: false, wie: None });
         b.bruecke = Some((2.0, alloc::vec![[7.0, 0.05], [5.0, 0.55], [-5.0, 0.55], [-7.0, 0.05]], b.gelenke.len() - 1));
     });
     s.benutzen("panzer:0");
@@ -795,7 +795,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = zwei(g, (x, gz + 13.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
     umbauen(&mut s, 0, |b| {
         let mut dazu = |name: &str, an: An, ort: [f64; 3], achse: Vec3, bis: f64, tempo: f64| {
-            b.gelenke.push(Gelenk { name: String::from(name), an, ort: Vec3::new(ort[0], ort[1], ort[2]), achse, art: Bewegung::Schub, von: 0.0, bis, ruhe: 0.0, tempo, nutzen: Nutzen::Legen, lot: false, hubseil: Vec::new() });
+            b.gelenke.push(Gelenk { name: String::from(name), an, ort: Vec3::new(ort[0], ort[1], ort[2]), achse, art: Bewegung::Schub, von: 0.0, bis, ruhe: 0.0, tempo, nutzen: Nutzen::Legen, lot: false, hubseil: Vec::new(), folgt: false, wie: None });
             b.gelenke.len() - 1
         };
         let z = Vec3::new(0.0, 0.0, 1.0);
@@ -851,7 +851,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 pub fn bilder(dir: &str) -> i32 {
     // (the jet's are in their own file)
-    crate::t_jet_bilder::bilder(dir).unwrap_or_else(|| uebrige(dir))
+    crate::t_pegasus_bilder::bilder(dir).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
 }
 
 pub fn uebrige(dir: &str) -> i32 {
@@ -892,6 +892,10 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         st.sz.bild.fov = alt;
         Ok(())
     };
+    // (only when asked for: nine weapons, some eighty pictures; before the helicopters: there the player sits in one)
+    if nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with("soldat"))) {
+        sitze += crate::t_soldat_bilder::bilder(&mut st, dir, w, h, &|n| nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with(n) || n.starts_with(x.as_str()))), m)?;
+    }
     // where the purple is thickest
     let mut herz = (0u32, [0.0, 0.0]);
     for i in -30..30 {
@@ -952,12 +956,26 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         if !will(&name) {
             continue;
         }
-        let d = 1.15 * lang + 2.2;
+        let gross = lang > 10.0;
+        let d = if gross { 2.3 * lang } else { 1.15 * lang + 2.2 };
         let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
-        foto(&mut st, &name, a(-0.95 * d, 2.3, 1.45 * d), a(0.0, 1.1, 0.0), 48.0)?;
-        foto(&mut st, &format!("{name}_heck"), a(1.1 * d, 2.9, -1.35 * d), a(0.0, 1.1, 0.0), 48.0)?;
+        let ziel = a(0.0, if gross { 5.2 } else { 1.1 }, 0.0);
+        foto(&mut st, &name, a(-0.95 * d, if gross { 12.0 } else { 2.3 }, 1.45 * d), ziel, 48.0)?;
+        foto(&mut st, &format!("{name}_heck"), a(1.1 * d, if gross { 8.0 } else { 2.9 }, -1.35 * d), ziel, 48.0)?;
+        if n == "c160" {
+            // (the apron from above: the jet and both transports side by side)
+            foto(&mut st, &format!("{name}_vorfeld"), a(-26.0, 30.0, 74.0), a(-8.0, 2.0, 0.0), 68.0)?;
+        }
         st.s.benutzen(&format!("panzer:{nr}"));
         lauf(&mut st.s, 60, &Eingabe::default());
+        if n == "a400m" || n == "c160" {
+            st.s.tick(&Eingabe { auf: true, ..Eingabe::default() });
+            lauf(&mut st.s, 360, &Eingabe::default());
+            // (the smaller one from nearer)
+            let [rampe, blick, innen] = if n == "a400m" { [[3.2, 3.1, -21.2], [0.0, 3.0, -9.0], [0.5, 2.8, -9.1]] } else { [[2.9, 2.6, -17.4], [0.0, 2.4, -7.0], [0.4, 2.4, -7.2]] };
+            foto(&mut st, &format!("{name}_rampe"), a(rampe[0], rampe[1], rampe[2]), a(blick[0], blick[1], blick[2]), 44.0)?;
+            foto(&mut st, &format!("{name}_laderaum"), a(innen[0], innen[1], innen[2]), a(0.0, if n == "a400m" { 3.2 } else { 2.6 }, 3.3), 68.0)?;
+        }
         for platz in 0..3 {
             st.s.tick(&Eingabe { platz: Some(platz), ..Eingabe::default() });
             lauf(&mut st.s, 40, &Eingabe::default());
@@ -968,6 +986,25 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         }
         st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
         lauf(&mut st.s, 60, &Eingabe::default());
+    }
+    // ---- (--nur wrack_NAME) a transport plane where it stands: broken, then burnt out, its tail torn off
+    for art in Art::ALLE.into_iter().filter(|a| a.laderaum().is_some()) {
+        let name = format!("wrack_{}", art.datei());
+        if !nur.as_ref().is_some_and(|l| l.iter().any(|x| name.starts_with(x.as_str()))) {
+            continue;
+        }
+        let Some((i, l, lang)) = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().find(|p| p.bau.art == art).map(|p| (p.nr, p.lage(&st.s.sim), p.bau.halb.z))) else { continue };
+        let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
+        for (k, ende, takte) in [(1, game2_core::panzer::Ende::Beschaedigt, 240), (2, game2_core::panzer::Ende::Ausgebrannt, 60 * 45)] {
+            if let Some(g) = st.s.gefecht.as_mut() {
+                g.panzer[i].schaden.ende = None;
+                g.beenden(&mut st.s.sim, i, ende, k == 2);
+            }
+            lauf(&mut st.s, takte, &Eingabe::default());
+            foto(&mut st, &format!("{name}_{k}"), a(-1.5 * lang, 9.0, 1.7 * lang), a(0.0, 2.2, -2.0), 52.0)?;
+            foto(&mut st, &format!("{name}_{k}_heck"), a(1.2 * lang, 5.0, -1.9 * lang), a(0.0, 2.0, -4.0), 52.0)?;
+            foto(&mut st, &format!("{name}_{k}_nah"), a(-7.5, 1.7, 0.75 * lang), a(-0.5, 1.8, 2.0), 60.0)?;
+        }
     }
     // ---- the engineers' vehicles with their arms out (the values of the joints in their order, degrees and metres)
     for (n, x, d, werte) in [("pionierpanzer_dachs", 430.0, 1.0, &[31.0, 0.0, -24.0, 1.8, 0.0][..]), ("bergepanzer_bueffel", 470.0, 1.6, &[0.0, 20.0, 42.0, 2.6, 3.2])] {
@@ -992,6 +1029,12 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     }
     if will("anhaenger") {
         crate::t_anhaenger::bilder(&mut st, &mut foto)?;
+    }
+    if will("ladung") {
+        crate::t_ladung::bilder(&mut st, &mut foto)?;
+    }
+    if will("versorgung") {
+        crate::t_versorgung::bilder(&mut st, &mut foto)?;
     }
     // (--nur krater, or one of its pictures)
     if nur.as_ref().is_none_or(|l| l.iter().any(|x| x.starts_with("krater") || "krater".starts_with(x.as_str()))) {
@@ -1164,8 +1207,9 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         // 30 frames
         type Art = (&'static str, fn(&mut render3d::Air) -> bool);
         let arten: [Art; 4] = [("wie es ist", |_| true), ("ohne Luft", |_| false), ("ohne Wolken", |a| { a.clouds = None; true }), ("ohne Nebel", |a| { a.fog = None; true })];
-        for (n, a, z) in [("Heide", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)), ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)), ("Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0))] {
+        for (n, a, z) in [("Heide", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)), ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)), ("Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0)), ("Vorfeld", auf(-955.0, 345.0, 3.0), auf(-1000.0, 190.0, 4.0)), ("Ladung", auf(-962.0, 326.0, 2.0), auf(-920.0, 262.0, 1.0))] {
             let mut zeiten: [Vec<(u64, u64)>; 4] = Default::default();
+            let mut takte = Vec::with_capacity(480);
             if let Some(sc) = st.sz.scene_mut() {
                 sc.set_stats(true);
             }
@@ -1178,7 +1222,9 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
                         s.set_air(an.then_some(&a)).map_err(|e| format!("{e}"))?;
                     }
                 }
+                let t0 = plat::time_us();
                 st.s.tick(&Eingabe::default());
+                takte.push((plat::time_us() - t0) as f64 / 1000.0);
                 st.bild(m);
                 let weg = Vec3::new(0.10 * (k % 30) as f64, 0.0, 0.0);
                 st.sz.bild.im_panzer = false;
@@ -1222,7 +1268,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             let gut: Vec<_> = bilder.iter().take(30).skip(6).filter_map(|f| f.stamps.map(|s| (s, f))).collect();
             let von = |w: &dyn Fn(&([f64; 4], &render3d::FrameStats)) -> f64| mitte(gut.iter().map(w).collect());
             // (the passes of the first thirty frames: with the air)
-            out(&format!("  {n}: GPU {:.2} ms (Median)\n", von(&|x| x.0[3] - x.0[0])));
+            out(&format!("  {n}: GPU {:.2} ms (Median), ein Takt {:.3} ms (Median)\n", von(&|x| x.0[3] - x.0[0]), mitte(takte)));
             out(&format!(
                 "    Hochladen {:.2}, Sicht {:.2}, Schatten {}, erster Durchgang {:.2}, Pyramide {:.2}, zweite Sicht {:.2}, danach {:.2}; {} Instanzen\n",
                 von(&|x| x.0[1] - x.0[0]),
