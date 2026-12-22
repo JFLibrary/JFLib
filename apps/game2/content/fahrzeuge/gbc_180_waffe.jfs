@@ -1,0 +1,34 @@
+// (Munster) Der Ring über dem Verdeck des GBC 180: turm der Ring mit der Gabel vom Lkw der HX-Reihe (lkw_man_hx_waffe.jfs), rohr die Wiege mit dem
+// 7,62-mm-MG des Leclerc (leclerc_waffe.jfs) und seinem Kasten, lauf das Rohr.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let R = import("lkw_man_hx_waffe.jfs")
+let mg = import("leclerc_waffe.jfs")
+let M = import("gbc_180_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let VOR = M.MUENDUNG - mg.LAENGE              // so weit sitzt das MG vor den Zapfen: neben ihnen ist Platz für den Kasten
+
+let _FARBEN = {lkw_man_hx_tarn: "vbci_tarn", lkw_man_hx_gruen_lack: "vbci_gruen_lack", lkw_man_hx_schwarz_lack: "vbci_schwarz_lack", lkw_man_hx_gurt: "kamaz_5350_gurt", challenger_messing: "kamaz_5350_messing"}
+fn her(liste) { return [teil(p.m, _FARBEN.get(p.mat, p.mat), p.name) for p in liste] }
+fn _um(liste, davor) { return her([teil(p.m.move(0, 0, VOR), p.mat, davor + p.name.slice(3, len(p.name))) for p in liste]) }
+
+fn turm() { return her(R.turm()) }
+fn rohr() {
+  let za = um_x([[0, 0.048], [0.019, 0.048], [0.019, 0.084], [0, 0.084]], 12, 30)
+  let w = geom.merge(kiste(-0.062, -0.090, -0.060, 0.062, -0.066, 0.300).bevel(0.005, 1), kiste(-0.062, -0.090, -0.040, -0.048, 0.024, 0.060).bevel(0.004, 1), kiste(0.048, -0.090, -0.040, 0.062, 0.024, 0.060).bevel(0.004, 1), za, za.mirror("x"))
+  return [teil(w, "vbci_gruen_lack", "rohr zapfen")] + _um(mg.gehaeuse(false) + mg.kasten() + mg.wiege(), "rohr ") + [teil(_kimme(), "leclerc_waffe_lack", "rohr kimme")]
+}
+fn lauf() {
+  // (das hohe Korn zwischen zwei Backen: seine Spitze steht auf der Höhe von OPTIK, die Kerbe der Kimme 7 mm darunter)
+  let z = VOR + mg.LAENGE - 0.135
+  let ko = geom.merge(kiste(-0.014, 0.012, z - 0.012, 0.014, 0.080, z + 0.012).bevel(0.003, 1), kiste(-0.0022, 0.078, z - 0.004, 0.0022, M.OPTIK[1], z + 0.004), kiste(-0.0145, 0.078, z - 0.010, -0.0105, M.OPTIK[1] + 0.006, z + 0.010), kiste(0.0105, 0.078, z - 0.010, 0.0145, M.OPTIK[1] + 0.006, z + 0.010))
+  return _um(mg.rohr(), "lauf ") + [teil(ko, "leclerc_waffe_lack", "lauf korn")]
+}
+fn _kimme() {
+  let y = M.OPTIK[1]
+  return geom.merge(geom.region([[[-0.016, 0.070], [0.016, 0.070], [0.016, y + 0.006], [0.0095, y + 0.006], [0.0060, y - 0.007], [-0.0060, y - 0.007], [-0.0095, y + 0.006], [-0.016, y + 0.006]]], 0.005, {}).move(0, 0, VOR - 0.112), kiste(-0.018, 0.056, VOR - 0.124, 0.018, 0.074, VOR - 0.096).bevel(0.003, 1))
+}
