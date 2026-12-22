@@ -500,7 +500,7 @@ class Tiefen:
 # ---- the soldier's surface as the fit check sees it: how deep the weapon may lie in each part (soldat.jfs declares a little more: 5 mm of
 # the cheek, 1 cm of the chin strap on it, 20 mm of the clothes at the shoulder; the rest nothing, the check's own tolerance is 3 mm); the gloves are the hands' matter
 WANGE = 0.002
-RIEMEN = 0.006
+RIEMEN = 0.003
 STOFF = 0.014
 WEICH = ("s0 weste koerper", "s0 weste riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r")
 
@@ -762,6 +762,8 @@ def arm_ik(pose, dreh, s, hand_w, griff_hand, ziel, um=0.0):
     x_ = np.array([[0.0, -df0[2], df0[1]], [df0[2], 0.0, -df0[0]], [-df0[1], df0[0], 0.0]])
     u2 = unter[:, None] @ (np.eye(3) + np.sin(w_) * x_ + (1.0 - np.cos(w_)) * (x_ @ x_))
     x = ueber_viele("hand" + n_, np.swapaxes(u2, 2, 3) @ hand_w) + ueber_viele("forearm" + n_, np.swapaxes(ober, 1, 2)[:, None] @ u2)
+    # (a twist left to the wrist beyond 15 degrees wrings the glove's cuff)
+    x = x + np.maximum(0.0, np.abs(np.degrees(drall))[:, None] * (1.0 - anteile) - 15.0)
     anteil = np.argmin(x, axis=1)
     kosten = x[np.arange(36), anteil]
     # (never above the shoulder; otherwise the elbow down and out)
@@ -837,7 +839,8 @@ LIEGT_W = _liegt_drehsinn()
 def parameter(name, haltung, zielt, zahm=0):
     rohr = name in ROHRE
     m = masse(name)
-    # (the MG5's sight sits 30 cm before its pad: aiming, the body bends further over it, lying it turns further)
+    # (the MG5's sight sits 30 cm before its pad: aiming, the body bends further over it, lying it turns further; its head and
+    # the G28's turn further to the stock)
     weit_vorn = name == "mg5" and zielt
     p = [("dreh", 15.0, 0.0, 45.0, 0.003), ("links", 0.0, -45.0, 45.0, 0.0005)]
     p += [("ellbogen_r", 0.0, -60.0, 60.0, 0.0004), ("ellbogen_l", 0.0, -60.0, 60.0, 0.0004)]
@@ -852,7 +855,7 @@ def parameter(name, haltung, zielt, zahm=0):
         p += [("beugen", 4.0, 0.0, 22.0 if weit_vorn else 15.0, 0.006), ("becken", 0.0, 0.0, 15.0, 0.004 if haltung == "hocken" else 0.012)]
         nick0 = 0.0
     if zielt:
-        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -20.0, 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 12.0, 0.01), ("vor", 10.0, 0.0, 20.0, 0.003),
+        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -20.0, 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 20.0 if name in ("mg5", "g28") else 12.0, 0.01), ("vor", 10.0, 0.0, 20.0, 0.003),
               ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", 0.05, 0.0, 0.14, 0.0)]
     else:
         p += [("nick", nick0 + 4.0, nick0 - 5.0, nick0 + 12.0, 0.01), ("roll", 0.0, 0.0, 0.0, 0.0)]
@@ -998,7 +1001,8 @@ def suchen(name, haltung, zielt, zahm=0, eng=0):
         starts = [{"becken": 15.0, "beugen": 9.0, "hinten": 0.04}, {"becken": 30.0, "beugen": 15.0, "hinten": 0.13}]
     elif zielt:
         starts = [{"dreh": 20.0, "beugen": 8.0, "nick": 12.0, "hinten": 0.04}, {"dreh": 40.0, "beugen": 10.0, "nick": 10.0, "hinten": 0.13},
-                  {"dreh": 35.0, "beugen": 12.0, "becken": 10.0, "nick": 17.0, "roll": 24.0, "gier": 10.0, "vor": 17.0, "hinten": 0.13}]
+                  {"dreh": 35.0, "beugen": 12.0, "becken": 10.0, "nick": 17.0, "roll": 24.0, "gier": 10.0, "vor": 17.0, "hinten": 0.13},
+                  {"dreh": 41.0, "beugen": 22.0, "becken": 6.0, "nick": 6.0, "roll": 25.0, "gier": 11.0, "vor": 18.0, "hinten": 0.13}]
     else:
         starts = [{"dreh": 10.0}, {"dreh": 35.0}]
     los = [p for p in ps if p[3] > p[2]]
