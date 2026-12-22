@@ -58,6 +58,23 @@ pub fn geld(p: i64) -> String {
 
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
+    // (wave 5) the story: chapters, cutscenes, the notebook, the cash book, the customers in person (zwischen.rs, app.rs, game2_core/kapitel.rs)
+    "Erstes Kapitel",
+    "Zweites Kapitel",
+    "Drittes Kapitel",
+    "Viertes Kapitel",
+    "Fünftes Kapitel",
+    "Sechstes Kapitel",
+    "Leertaste halten: überspringen",
+    "Kassenbuch",
+    "E. Haberland, Uhrmacher",
+    "Hafnergasse, Gerbersheim",
+    "Notizbuch",
+    "Zuklappen",
+    "Neues Spiel ohne die Ankunft",
+    "Etwas ist hineingeritzt.",
+    "{} steht an der Theke.",
+    "Kundschaft bedienen",
     // (Munster) what a lorry pulls (geschuetz_hud.rs, game2_core/anhaenger.rs)
     "Feldhaubitze",
     "An die Feldhaubitze treten",
