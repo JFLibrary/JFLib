@@ -1,0 +1,48 @@
+// (Munster) Die Materialien der F-35 (A und B): ein mattes dunkles Grau, die Ränder der Bleche und Klappen etwas heller, das Radom dazwischen; Scheiben,
+// Cockpit, Düse, Fahrwerk, Schächte; und was nach dem Absturz davon bleibt.  Ohne Hoheitszeichen und ohne Schrift.  Was sie trägt, ist das des
+// Eurofighters (eurofighter_waffen.jfs), darum sind auch dessen Materialien da.
+let em = import("eurofighter_material.jfs")
+let _defs = [
+  ["f35_lack", {texture: "paint", color: "#62696d", tile: 2.8, wear: 0.15, roughness: 0.62, seed: 1201}],
+  ["f35_unten_lack", {texture: "paint", color: "#666d71", tile: 2.8, wear: 0.18, roughness: 0.62, seed: 1202}],
+  ["f35_radom", {texture: "paint", color: "#6b7276", tile: 1.6, wear: 0.12, roughness: 0.60, seed: 1203}],
+  ["f35_kante", {texture: "paint", color: "#757c80", tile: 1.0, wear: 0.16, roughness: 0.62, seed: 1204}],       // die Ränder der Bleche, Vorder- und Hinterkanten
+  ["f35_fuge", {color: "#3a4043", roughness: 0.8}],
+  ["f35_zeichen", {texture: "paint", color: "#8b9296", tile: 0.8, wear: 0.30, seed: 1205}],                       // eine neutrale Nummer, Warnzeichen
+  ["f35_warnung", {texture: "paint", color: "#8d6a62", tile: 0.8, wear: 0.30, seed: 1206}],                      // matte rote Warnzeichen
+  ["f35_weiss", {texture: "paint", color: "#dfe0d9", tile: 0.7, wear: 0.25, seed: 1207}],                        // Fahrwerk, Schächte
+  ["f35_schacht", {texture: "paint", color: "#c9cbc2", tile: 0.8, wear: 0.32, seed: 1208}],
+  ["f35_kanal", {texture: "paint", color: "#50565a", tile: 1.0, wear: 0.15, seed: 1209}],                        // der Einlauf innen
+  ["f35_blank", {texture: "zinc", color: "#a7abad", tile: 0.4, wear: 0.3, roughness: 0.30, seed: 1210}],
+  ["f35_stahl", {texture: "cast_iron", color: "#565a5c", tile: 0.4, wear: 0.35, seed: 1211}],
+  ["f35_duese", {texture: "cast_iron", color: "#4a4744", tile: 0.5, wear: 0.40, seed: 1212}],                    // die Lamellen
+  ["f35_hitze", {texture: "cast_iron", color: "#393633", tile: 0.6, wear: 0.5, seed: 1213}],
+  ["f35_keramik", {texture: "cast_iron", color: "#6d6961", tile: 0.7, wear: 0.35, seed: 1214}],                      // die Düse innen
+  ["f35_gummi", {color: "#1c1c1c", roughness: 0.92}],
+  ["f35_scheibe", {color: "#8f8a72", roughness: 0.04, alpha: 0.16}],                                             // die Haube, leicht golden getönt
+  ["f35_sensor", {color: "#2a2620", roughness: 0.05}],                                                           // die Fenster der Wärmebilder
+  ["f35_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["f35_innen", {texture: "paint", color: "#4c5255", tile: 0.7, wear: 0.22, seed: 1215}],
+  ["f35_tafel", {texture: "paint", color: "#212527", tile: 0.6, wear: 0.2, seed: 1216}],
+  ["f35_schirm", {color: "#0c1718", roughness: 0.10}],
+  ["f35_bild", {color: "#7fc6d6", roughness: 0.5}],
+  ["f35_polster", {texture: "linen", color: "#474b42", tile: 0.3, wear: 0.4, count: 48, seed: 1217}],
+  ["f35_gurt", {texture: "linen", color: "#7d7c62", tile: 0.2, wear: 0.3, count: 40, seed: 1218}],
+  ["f35_gelb", {texture: "paint", color: "#c9a23a", tile: 0.6, wear: 0.35, seed: 1219}],
+  ["f35_rot", {color: "#a3241c", roughness: 0.35}],
+  ["f35_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  ["f35_licht", {color: "#98a288", roughness: 0.6}],                                                              // die Streifen fürs Fliegen im Verband
+  ["f35_blatt", {texture: "zinc", color: "#6f7678", tile: 0.4, wear: 0.4, roughness: 0.35, seed: 1220}],         // die Schaufeln
+  // ---- nach dem Absturz
+  ["f35_blech", {texture: "zinc", color: "#6c6f71", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 1221}],
+  ["f35_grundierung", {texture: "paint", color: "#7c8468", tile: 0.9, wear: 0.4, seed: 1222}],
+  ["f35_faser", {texture: "linen", color: "#26282a", tile: 0.25, wear: 0.5, count: 40, seed: 1223}],             // Kohlefaser an einem Bruch
+  ["f35_angebrannt_lack", {texture: "burnt", color: "#6b7174", color2: "#57524a", tile: 2.6, wear: 0.22, seed: 1224}],
+  ["f35_verkohlt_lack", {texture: "burnt", color: "#3f4141", color2: "#322e28", tile: 1.9, wear: 0.30, seed: 1225}],
+  ["f35_gerippe_brand", {texture: "burnt", color: "#7c786f", color2: "#69645b", tile: 1.0, wear: 0.06, seed: 1226}],
+  ["f35_alu", {texture: "zinc", color: "#7b7974", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 1227}],
+]
+fn all() {
+  em.all()
+  for d in _defs { model.material(d[0], d[1]) }
+}

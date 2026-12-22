@@ -1,0 +1,323 @@
+// (Munster) Die Form der F-35 (A und B): Vorderrumpf und Mittelrumpf als Verläufe von Querschnitten mit scharfer Kante an der Seite, die Haube, der
+// Flügel über seinem Grundriss.  Was darauf liegt, holt sich seine Punkte hier; die Haut selbst: luft_werkzeug.haut oder blatt (Bleche mit gezackten Enden).
+//
+//   formen(b)   b: true für die F-35B (der Buckel hinter der Haube, kürzere Schächte) -> eine Map:
+//     V    der Vorderrumpf mit dem Rücken bis über den Flügel, t = 0 unten in der Mitte, 10 die Kante, 20 oben in der Mitte
+//     R    der Mittelrumpf mit den Einläufen und dem Heck bis zur Düse, ebenso
+//     KZ   die Haube, t = 0 ihre Kante auf dem Vorderrumpf, 8 oben in der Mitte
+//     b    welche der beiden
+// Der Abstand von der Nase steht in den Tabellen als s; z = NASE - s.
+
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let teil = lw.teil
+
+let NASE = 8.600
+let N = 10          // so viele Schritte von unten bis zur Kante, und von dort bis oben
+
+// ---- ein Querschnitt: [s, die Kante x, y; unten y, sein Eckpunkt x, wie eckig; oben y, sein Eckpunkt x, wie eckig]
+let _V = [
+  [0.000, 0.012, 2.020, 2.010, 0.010, 1.00, 2.030, 0.008, 1.00],
+  [0.060, 0.050, 2.021, 1.984, 0.036, 1.00, 2.058, 0.034, 1.00],
+  [0.200, 0.120, 2.024, 1.930, 0.082, 0.95, 2.118, 0.080, 0.95],
+  [0.500, 0.244, 2.030, 1.838, 0.166, 0.92, 2.222, 0.156, 0.92],
+  [1.000, 0.398, 2.044, 1.726, 0.278, 0.92, 2.354, 0.244, 0.92],
+  [1.600, 0.542, 2.064, 1.624, 0.390, 0.93, 2.486, 0.318, 0.92],
+  [2.200, 0.654, 2.088, 1.544, 0.484, 0.95, 2.606, 0.362, 0.91],
+  [2.600, 0.712, 2.106, 1.496, 0.540, 1.00, 2.682, 0.382, 0.90],
+  [3.200, 0.790, 2.134, 1.430, 0.614, 1.05, 2.806, 0.404, 0.92],
+  [4.000, 0.868, 2.176, 1.354, 0.700, 1.10, 2.960, 0.436, 0.95],
+  [4.800, 0.914, 2.224, 1.294, 0.760, 1.15, 3.120, 0.470, 1.00],
+  [5.350, 0.930, 2.260, 1.266, 0.790, 1.20, 3.232, 0.500, 1.10],
+  [6.200, 0.930, 2.310, 1.262, 0.800, 1.30, 3.218, 0.540, 1.10],
+  [7.200, 0.920, 2.340, 1.300, 0.800, 1.40, 3.150, 0.560, 1.10],
+  [8.400, 0.880, 2.340, 1.340, 0.800, 1.40, 3.004, 0.560, 1.10],
+]
+// (B: hinter der Haube breiter und höher, darunter steckt das Gebläse)
+let _VB = [
+  [4.800, 0.914, 2.224, 1.294, 0.760, 1.15, 3.120, 0.480, 1.00],
+  [5.350, 0.940, 2.270, 1.266, 0.790, 1.20, 3.250, 0.570, 1.25],
+  [5.900, 0.960, 2.310, 1.262, 0.800, 1.25, 3.290, 0.720, 1.60],
+  [6.600, 0.960, 2.340, 1.270, 0.800, 1.30, 3.286, 0.760, 1.70],
+  [7.400, 0.940, 2.360, 1.300, 0.800, 1.40, 3.220, 0.740, 1.60],
+  [8.200, 0.920, 2.360, 1.330, 0.800, 1.40, 3.120, 0.700, 1.40],
+  [9.200, 0.880, 2.340, 1.360, 0.800, 1.40, 2.990, 0.640, 1.20],
+]
+let _R = [
+  [5.350, 1.560, 2.318, 1.300, 1.300, 4.00, 2.480, 1.060, 1.50],
+  [5.700, 1.606, 2.316, 1.284, 1.308, 3.60, 2.560, 1.060, 1.35],
+  [6.200, 1.660, 2.312, 1.258, 1.318, 3.40, 2.690, 1.060, 1.20],
+  [6.800, 1.706, 2.306, 1.238, 1.326, 3.20, 2.826, 1.060, 1.10],
+  [7.600, 1.740, 2.302, 1.224, 1.330, 3.00, 2.950, 1.070, 1.05],
+  [8.400, 1.756, 2.300, 1.218, 1.326, 3.00, 3.020, 1.074, 1.05],
+  [9.400, 1.756, 2.298, 1.218, 1.310, 2.90, 3.034, 1.066, 1.05],
+  [10.400, 1.736, 2.290, 1.232, 1.262, 2.70, 3.006, 1.040, 1.05],
+  [11.300, 1.660, 2.276, 1.282, 1.150, 2.30, 2.950, 0.990, 1.08],
+  [12.200, 1.420, 2.250, 1.360, 1.010, 1.80, 2.884, 0.910, 1.10],
+  [12.900, 1.120, 2.200, 1.424, 0.890, 1.30, 2.832, 0.830, 1.05],
+  [13.500, 0.850, 2.150, 1.466, 0.780, 0.95, 2.796, 0.750, 0.90],
+  [14.040, 0.670, 2.130, 1.480, 0.655, 0.72, 2.780, 0.655, 0.72],
+]
+// die Haube: [s, die Höhe ihres Scheitels, wie rund]
+let _KANZEL = [[2.550, 2.676, 2.00], [2.750, 2.782, 2.00], [3.000, 2.916, 2.00], [3.300, 3.062, 2.05], [3.650, 3.198, 2.10], [4.000, 3.292, 2.15], [4.300, 3.336, 2.20], [4.600, 3.346, 2.20], [4.900, 3.324, 2.15], [5.150, 3.280, 2.05], [5.350, 3.234, 2.00]]
+let HAUBE_VORN = 2.550
+let HAUBE_HINTEN = 5.350
+let KANTE = 15.10      // das t der Haubenkante auf dem Vorderrumpf
+
+/// der Wert jeder Spalte einer Tabelle bei s (Catmull und Rom, nie über die Nachbarn hinaus)
+fn werte(T, s) {
+  let n = len(T)
+  if s <= T[0][0] { return T[0] }
+  if s >= T[n - 1][0] { return T[n - 1] }
+  let i = 0
+  while s > T[i + 1][0] { i += 1 }
+  let b = T[i]
+  let c = T[i + 1]
+  let a = T[math.max(0, i - 1)]
+  let d = T[math.min(n - 1, i + 2)]
+  let h = c[0] - b[0]
+  let u = (s - b[0]) / h
+  let u2 = u * u
+  let u3 = u2 * u
+  let l = [s]
+  for k in 1..len(b) {
+    let m0 = i > 0 ? (c[k] - a[k]) / (c[0] - a[0]) * h : c[k] - b[k]
+    let m1 = i < n - 2 ? (d[k] - b[k]) / (d[0] - b[0]) * h : c[k] - b[k]
+    let v = b[k] * (2 * u3 - 3 * u2 + 1) + m0 * (u3 - 2 * u2 + u) + c[k] * (3 * u2 - 2 * u3) + m1 * (u3 - u2)
+    let lo = math.min(b[k], c[k])
+    let hi = math.max(b[k], c[k])
+    l.push(math.clamp(v, lo - 0.12 * (hi - lo), hi + 0.12 * (hi - lo)))
+  }
+  return l
+}
+fn _bogen(a, b, w, c, u) {
+  let p = (1 - u) * (1 - u)
+  let q = 2 * w * u * (1 - u)
+  let r = u * u
+  let n = p + q + r
+  return [(a[0] * p + b[0] * q + c[0] * r) / n, (a[1] * p + b[1] * q + c[1] * r) / n]
+}
+/// ein Querschnitt: 2 N + 1 Punkte von unten über die Kante nach oben
+fn querschnitt(w) {
+  let l = []
+  let k = [w[1], w[2]]
+  for i in 0..N { l.push(_bogen([0.0, w[3]], [w[4], w[3]], w[5], k, 1.0 * i / N)) }
+  for i in 0..N + 1 { l.push(_bogen(k, [w[7], w[6]], w[8], [0.0, w[6]], 1.0 * i / N)) }
+  l[2 * N] = [0.0, w[6]]
+  return l
+}
+/// Werte von a nach b (fallend oder steigend) mit den festen dazwischen, kein Schritt über schritt
+fn staffel(a, b, feste, schritt) {
+  let l = [a]
+  let v = a
+  let r = b > a ? 1 : -1
+  for f in feste + [b] {
+    if (f - v) * r <= 0.0001 || (b - f) * r < 0 { continue }
+    let n = math.max(1, int(math.ceil((f - v) * r / schritt - 0.001)))
+    for k in 1..n + 1 { l.push(v + (f - v) * 1.0 * k / n) }
+    v = f
+  }
+  return l
+}
+fn _glocke(u) { let q = math.clamp(1 - u * u, 0, 1); return q * q }
+/// die Beule vor und in jedem Einlauf: sie drückt die langsame Luft zur Seite, eine Trennkante braucht es nicht
+fn _beule(s, p) {
+  let f = _glocke((s - 5.080) / (s < 5.080 ? 0.900 : 1.500)) * _glocke((p[1] - 1.860) / 0.540)
+  return [p[0] + 0.170 * f * (p[0] > 0.45 ? 1.0 : 0.0) * math.clamp((p[0] - 0.45) / 0.30, 0, 1), p[1]]
+}
+/// die Lippe des Einlaufs: oben und innen steht sie weiter vorn als unten außen
+fn _lippe(s, p) {
+  let k = math.clamp((6.300 - s) / 0.950, 0, 1)
+  let h = math.clamp((p[1] - 1.300) / 1.020, 0, 1.2)
+  return k * k * (0.400 * h + 0.260 * h * math.clamp((1.560 - p[0]) / 0.640, 0, 1.2))
+}
+fn formen(b) {
+  let TV = _V
+  if b { TV = [q for q in _V if q[0] < 4.7] + _VB }
+  let ende = TV[len(TV) - 1][0]
+  let V = []
+  for s in staffel(0.0, ende, [0.03, 0.06, 0.12, 0.20, 0.34, 0.50, 1.00, 1.90, 2.55, 2.60, 4.18, 4.40, 5.35, 5.45, 6.60, 6.95, 7.05, 8.15], 0.280) { V.push([NASE - s, [_beule(s, p) for p in querschnitt(werte(TV, s))]]) }
+  let R = []
+  for s in staffel(5.350, 14.040, [5.48, 5.70, 6.20, 6.60, 7.35, 7.45, 8.40, 9.65, 10.70, 12.35, 12.60, 13.90], 0.340) {
+    let q = querschnitt(werte(_R, s))
+    R.push([NASE - s, q, [_lippe(s, p) for p in q]])
+  }
+  // die Haube auf der Kante; hinten geht sie in den Rücken über
+  let KZ = []
+  for s in staffel(HAUBE_VORN, HAUBE_HINTEN, [3.30, 3.52, 3.58, 5.27], 0.160) {
+    let z = NASE - s
+    let w = werte(_KANZEL, s)
+    let t0 = kante(z)
+    let e = lw.punkt(V, z, t0)
+    let g = math.clamp((s - 4.750) / 0.600, 0, 1)
+    g = g * g * (3 - 2 * g)
+    let l = []
+    for k in 0..9 {
+      let a = 11.25 * k
+      let x = k == 8 ? 0.0 : e.x * math.pow(math.cos_deg(a), 2.0 / w[2])
+      let y = e.y + math.max(0.004, w[1] - e.y) * (k == 0 ? 0.0 : math.pow(math.sin_deg(a), 2.0 / w[2]))
+      let r = lw.punkt(V, z, t0 + (2 * N - t0) * k / 8.0)
+      l.push([x + (r.x - x) * g, y + (r.y - y) * g])
+    }
+    KZ.push([z, l])
+  }
+  return {b: b, V: V, R: R, KZ: KZ}
+}
+/// das t der Haubenkante bei z: vorn läuft sie von der Mitte zur Seite
+fn kante(z) {
+  let s = NASE - z
+  let u = math.clamp((s - HAUBE_VORN) / 0.900, 0, 1)
+  return 2 * N - (2 * N - KANTE) * math.pow(u, 0.50)
+}
+
+// ---- Bleche mit Enden nach eigener Linie
+
+fn _aussen(c, d, glatt) { let m = c.solidify(d).mesh(0); return (m.check().outward ? m : m.flip()).smooth(glatt) }
+/// das t auf der unteren Hälfte der Form bei x
+fn t_bei(F, z, x) {
+  let a = 0.0
+  for k in 0..N {
+    let c = lw.punkt(F, z, k + 1.0).x
+    if x <= c || k == N - 1 { return k + math.clamp((x - a) / math.max(0.0001, c - a), 0, 1) }
+    a = c
+  }
+  return 1.0 * N
+}
+/// ein Blech zwischen den Linien za(x) vorn und zb(x) hinten über die Stellen xs der Unterseite (x von innen nach außen)
+fn bodenblatt(F, xs, za, zb, d = 0.010, tief = 0.0, sz = 0.40, glatt = 40) {
+  let weit = 0.0
+  for x in xs { weit = math.max(weit, za(x) - zb(x)) }
+  let n = math.max(1, int(math.ceil(weit / sz - 0.001)))
+  let reihen = []
+  for i in 0..n + 1 {
+    let r = []
+    for x in xs { let z = zb(x) + (za(x) - zb(x)) * 1.0 * i / n; r.push(lw.unter(F, z, x < 0 ? -t_bei(F, z, -x) : t_bei(F, z, x), tief)) }
+    reihen.push(r)
+  }
+  return _aussen(cage.loft(reihen, false), d, glatt)
+}
+/// ein Blech zwischen za(t) und zb(t) und den Linien ta(z), tb(z); ts: Anteile von 0 bis 1 dazwischen
+fn blatt(F, za, zb, ta, tb, ts, d = 0.010, tief = 0.0, sz = 0.40, glatt = 40) {
+  let weit = 0.0
+  for q in ts { weit = math.max(weit, za(q) - zb(q)) }
+  let n = math.max(1, int(math.ceil(weit / sz - 0.001)))
+  let reihen = []
+  for i in 0..n + 1 {
+    let r = []
+    for q in ts { let z = zb(q) + (za(q) - zb(q)) * 1.0 * i / n; r.push(lw.unter(F, z, ta(z) + (tb(z) - ta(z)) * q, tief)) }
+    reihen.push(r)
+  }
+  return _aussen(cage.loft(reihen, false), d, glatt)
+}
+fn fest(z) { return fn(x) { return z } }
+/// eine gezackte Linie: z über x, gerade zwischen den Punkten [[x, z], ...]
+fn zacke(p) {
+  return fn(x) {
+    if x <= p[0][0] { return p[0][1] }
+    for i in 0..len(p) - 1 { if x <= p[i + 1][0] { return p[i][1] + (p[i + 1][1] - p[i][1]) * (x - p[i][0]) / (p[i + 1][0] - p[i][0]) } }
+    return p[len(p) - 1][1]
+  }
+}
+fn auf_beiden(m) { return geom.merge(m, m.mirror("x")) }
+
+// ---- Fugen und die helleren Streifen darüber: Punkte und ihre Normalen auf einer Fläche
+
+/// ein Band der Breite b entlang der Punkte [[Punkt, Normale], ...], h über der Fläche
+fn band(p, breit, h = 0.0026) {
+  let b = breit >= 0.034 && h < 0.003 ? breit * 1.45 : breit
+  let ringe = []
+  for i in 0..len(p) {
+    let a = p[math.max(0, i - 1)][0]
+    let c = p[math.min(len(p) - 1, i + 1)][0]
+    let n = p[i][1]
+    let v = (c - a).normalized()
+    let q = n.cross(v).normalized()
+    // (an einer Ecke breiter, damit die Ränder gerade laufen)
+    let k = 1.0
+    if i > 0 && i < len(p) - 1 { let e = (p[i][0] - a).normalized(); k = math.min(1.8, 1.0 / math.max(0.4, math.abs(e.dot(v)))) }
+    let o = p[i][0]
+    ringe.push([o - q * (b / 2 * k) - n * 0.004, o - q * (b / 2 * k) + n * h, o + q * (b / 2 * k) + n * h, o + q * (b / 2 * k) - n * 0.004])
+  }
+  let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).flat()
+}
+/// die Punkte einer Linie [[z, t], ...] auf einer Form, dicht genug für ihre Wölbung
+fn weg(F, p, schritt = 0.18) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let n = math.max(1, int(math.ceil(math.max(lw.punkt(F, a[0], a[1]).distance(lw.punkt(F, b[0], b[1])) / schritt, math.abs(a[1] - b[1]) / 0.8))))
+    for k in 0..n { let z = a[0] + (b[0] - a[0]) * k / n; let t = a[1] + (b[1] - a[1]) * k / n; l.push([lw.punkt(F, z, t), lw.normale(F, z, t)]) }
+  }
+  let e = p[len(p) - 1]
+  l.push([lw.punkt(F, e[0], e[1]), lw.normale(F, e[0], e[1])])
+  return l
+}
+/// dasselbe für eine Linie [[z, x], ...] auf der Unterseite
+fn weg_unten(F, p, schritt = 0.18) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let n = math.max(1, int(math.ceil(math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])) / schritt)))
+    for k in 0..n + (i == len(p) - 2 ? 1 : 0) {
+      let z = a[0] + (b[0] - a[0]) * k / n
+      let x = a[1] + (b[1] - a[1]) * k / n
+      let t = x < 0 ? -t_bei(F, z, -x) : t_bei(F, z, x)
+      l.push([lw.punkt(F, z, t), lw.normale(F, z, t)])
+    }
+  }
+  return l
+}
+/// eine dunkle Fuge entlang derselben Punkte
+fn fuge(p, r = 0.0030) { return geom.sweep(profile.circle(r, 4), [q[0] + q[1] * 0.0022 for q in p], false, 60) }
+
+// ---- der Flügel: Vorderkante, Hinterkante, Mitte und Dicke über x
+let FL_INNEN = 1.605
+let FL_AUSSEN = 5.300
+fn vorderkante(x) { return 3.000 - 0.677 * x }
+fn hinterkante(x) { return -3.490 + 0.2586 * x }
+fn mitte(x) { return 2.290 - 0.0100 * (x - 1.5) }
+fn dicke(x) { return 0.262 - 0.0490 * (x - 1.5) }
+/// das Scharnier der Vorflügel, das der Flaperons
+fn nase_z(x) { return vorderkante(x) - 0.600 + 0.0750 * (x - 1.950) }
+fn klappe_z(x) { return -2.026 + 0.1800 * (x - 1.850) }
+let NASE_X = [1.960, 5.180]
+let KLAPPE_X = [1.830, 4.060]
+/// die halbe Dicke bei x, z (die Nase scharf, die größte Dicke bei 45 Prozent)
+fn profil(c) { return 0.5 * math.pow(math.max(0.0, math.sin_deg(180.0 * math.pow(math.clamp(c, 0, 1), 0.86))), 0.80) }
+fn auf_fluegel(x, z, seite, mehr = 0.0) {
+  let v = vorderkante(x)
+  let c = math.clamp((v - z) / (v - hinterkante(x)), 0, 1)
+  return vec(x, mitte(x) + seite * (math.max(0.006, profil(c) * dicke(x)) + mehr), z)
+}
+/// ein Stück des Flügels zwischen den Linien vorn(x) und hinten(x) über die Stellen xs; art "ganz", "oben" (nur die obere Schale) oder "unten"
+fn fluegelstueck(xs, vorn, hinten, art = "ganz", n = 8, glatt = 35, mehr = 0.0) {
+  let ringe = []
+  for x in xs {
+    let a = vorn(x)
+    let b = hinten(x)
+    let nase = math.abs(a - vorderkante(x)) < 0.0005
+    let zs = [a + (b - a) * (nase ? math.pow(1.0 * k / n, 1.5) : 1.0 * k / n) for k in 0..n + 1]
+    let o = [auf_fluegel(x, z, 1, mehr) for z in zs]
+    let u = [auf_fluegel(x, z, -1, mehr) for z in zs]
+    if art == "oben" { u = [vec(p.x, p.y - 0.026, p.z) for p in o] }
+    if art == "unten" { o = [vec(p.x, p.y + 0.026, p.z) for p in u] }
+    ringe.push([o[n - k] for k in 0..n + 1] + u)
+  }
+  let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(glatt)
+}
+fn stellen(a, b, schritt = 0.42) { let n = math.max(1, int(math.ceil((b - a) / schritt))); return [a + (b - a) * 1.0 * k / n for k in 0..n + 1] }
+/// die Punkte einer Linie [[x, z], ...] auf dem Flügel mit ihren Normalen
+fn weg_fl(p, seite, schritt = 0.30) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let n = math.max(1, int(math.ceil(math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])) / schritt)))
+    for k in 0..n + (i == len(p) - 2 ? 1 : 0) { l.push([auf_fluegel(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, seite), vec(0, seite, 0)]) }
+  }
+  return l
+}
