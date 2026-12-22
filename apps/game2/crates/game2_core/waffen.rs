@@ -209,6 +209,15 @@ pub const YAKB_127: Waffe = Waffe { name: "12,7-mm-Bordkanone", munition: Muniti
 pub const M2_127: Waffe = Waffe { name: "12,7-mm-MG", munition: Munition::Voll, kaliber: 12.7, durchschlag: 22.0, abfall: 13.0, v0: 890.0, tempo: 9.0, magazin: 100, nachladen: 5.0, vorrat: 800, rueckstoss: 40.0, streut: 0.0016, splitter: 0.08, wirkung: 0.05, ..LEER };
 pub const MG5: Waffe = Waffe { name: "MG5", kaliber: 7.62, durchschlag: 9.0, abfall: 9.0, v0: 840.0, tempo: 12.0, magazin: 120, nachladen: 4.5, vorrat: 1200, rueckstoss: 12.0, wirkung: 0.02, ..M2_127 };
 
+// ---- (the model list, 2026-12-22)
+pub const MSTA_152: Waffe = Waffe { name: "152-mm-Haubitze", kaliber: 152.0, durchschlag: 68.0, v0: 810.0, nachladen: 8.0, vorrat: 50, rueckstoss: 40_000.0, ..PZH_155 };
+
+/// the F-35A's gun; its bays hold two missiles and two bombs
+pub const GAU_22: Waffe = Waffe { name: "25-mm-Bordkanone", kaliber: 25.0, durchschlag: 52.0, v0: 1040.0, tempo: 50.0, magazin: 180, vorrat: 180, ..BK_27 };
+
+pub const METEOR_2: Waffe = Waffe { magazin: 2, vorrat: 2, ..METEOR };
+pub const LENKBOMBE_2: Waffe = Waffe { magazin: 2, vorrat: 2, ..LENKBOMBE };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

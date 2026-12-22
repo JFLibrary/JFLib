@@ -416,7 +416,7 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "gtk_boxer" => Zeichen::Radpanzer,
         "jeep" | "hmmwv" => Zeichen::Aufklaerung,
         "skyranger_35" | "flakpanzer_gepard" => Zeichen::Flugabwehr,
-        "pzh_2000" | "feldhaubitze" => Zeichen::Artillerie,
+        "pzh_2000" | "feldhaubitze" | "2s19_msta_s" => Zeichen::Artillerie,
         "pionierpanzer_dachs" | "brueckenleger_leguan" => Zeichen::Pionier,
         "bergepanzer_bueffel" => Zeichen::Bergung,
         "lkw_man_hx" => Zeichen::Versorgung,

@@ -641,6 +641,37 @@ const PEGASUS: Werte = Werte {
     ..EUROFIGHTER
 };
 
+/// (the model list) the howitzer of the other side: lighter than the PzH 2000, a shorter barrel, a machine gun on its cupola
+const MSTA_S: Werte = Werte {
+    masse: 42_000.0,
+    vor: 16.7,
+    zurueck: 2.2,
+    anzug: 2.2,
+    kraft: 13.2,
+    wenden: 0.60,
+    drehzahl: [800.0, 2000.0],
+    turm_tempo: 11.0 * GRAD,
+    rohr_tempo: 5.0 * GRAD,
+    rohr: [-4.0 * GRAD, 68.0 * GRAD],
+    waffen: &[MSTA_152],
+    ..PZH_2000
+};
+
+/// a transport helicopter: no weapon, heavy, a cabin with a ramp
+const NH90: Werte = Werte {
+    masse: 8_800.0,
+    vor: 83.0,
+    zurueck: 15.0,
+    anzug: 5.4,
+    kraft: 10.5,
+    wenden: 0.95,
+    waffen: &[],
+    ..UH_TIGER
+};
+
+/// one engine, everything in two bays: a gun in its shoulder, two missiles against what flies, two bombs
+const F_35A: Werte = Werte { masse: 21_500.0, vor: 390.0, anzug: 9.0, waffen: &[GAU_22, METEOR_2, LENKBOMBE_2], ..EUROFIGHTER };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -707,6 +738,10 @@ arten! {
     A400M "a400m" "A400M" "In die A400M steigen" 0 A400M;
     C160 "c160" "Transall C-160" "In die Transall C-160 steigen" 0 C160;
     Pegasus "pegasus" "Pegasus" "In den Pegasus steigen" 0 PEGASUS;
+    MstaS "2s19_msta_s" "2S19 Msta-S" "In die Msta-S steigen" 1 MSTA_S;
+    Nh90 "nh90" "NH90" "In den NH90 steigen" 0 NH90;
+    Caiman "nh90_caiman" "NH90 Caïman" "In den NH90 Caïman steigen" 0 NH90;
+    F35A "f_35a" "F-35A" "In die F-35A steigen" 0 F_35A;
 }
 
 impl Art {
@@ -767,6 +802,7 @@ impl Art {
             Self::Eurofighter => Some(crate::jet::EUROFIGHTER),
             Self::A400M => Some(crate::jet::A400M),
             Self::C160 => Some(crate::jet::C160),
+            Self::F35A => Some(crate::jet::F_35A),
             Self::Pegasus => Some(crate::jet::PEGASUS),
             _ => None,
         }

@@ -81,6 +81,23 @@ pub const EUROFIGHTER: Jetwerte = Jetwerte {
     fahrwerk: 150.0,
 };
 
+/// (the model list) one engine of 125 kN, 191 kN with the afterburner (half of it on each side here), 43 m² of wing; it stops with its brakes alone
+pub const F_35A: Jetwerte = Jetwerte {
+    flaeche: 42.7,
+    auftrieb: [3.3, 2.2],
+    alpha: 30.0 * GRAD,
+    induziert: 0.15,
+    cw: 0.0205,
+    schirm: 0.0,
+    schub: 62_500.0,
+    schub_nb: 95_500.0,
+    rollen: 3.3,
+    nicken: 0.90,
+    abheben: 72.0,
+    anflug: 80.0,
+    ..EUROFIGHTER
+};
+
 /// Four turboprops. Game tuning for a lightly loaded aircraft, no afterburner or braking chute.
 pub const A400M: Jetwerte = Jetwerte {
     flaeche: 221.5,

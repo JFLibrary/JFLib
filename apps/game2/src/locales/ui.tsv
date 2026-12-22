@@ -317,6 +317,8 @@ Zieloptik	Gun sight
 Splitter	Blast
 Sprenggranate	HE shell
 125-mm-Kanone	125 mm gun
+152-mm-Haubitze	152 mm howitzer
+25-mm-Bordkanone	25 mm aircraft cannon
 155-mm-Haubitze	155 mm howitzer
 30-mm-Maschinenkanone	30 mm autocannon
 25-mm-Maschinenkanone	25 mm autocannon
@@ -480,6 +482,10 @@ B: Feuerleitkarte  ·  A D: das Geschütz drehen  ·  T: fahrbereit machen  ·  
 T: in Stellung gehen  ·  A D: das Geschütz drehen  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt es mit V an	T: set up  ·  A D: turn the gun  ·  mouse: look around  ·  E: step away  ·  the lorry hitches it with V
 Maus: umsehen  ·  E: weggehen	mouse: look around  ·  E: step away
 nicht in Stellung	not set up
+In die Msta-S steigen	Get into the Msta-S
+In den NH90 steigen	Get into the NH90
+In den NH90 Caïman steigen	Get into the NH90 Caïman
+In die F-35A steigen	Get into the F-35A
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -500,6 +506,10 @@ Gerade auf den Ladeboden fahren und anhalten.	Drive straight into the hold and s
 Gesichert: {} kg  ·  T: Rampe	Secured: {} kg  ·  T: ramp
 Rampe offen  ·  Bild ab: nächstes Fahrzeug	Ramp open  ·  Page Down: next vehicle
 Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  rechte Maustaste: umsehen  ·  T: Fahrwerk, am Boden Rampe und Türen  ·  B: Anflughilfe  ·  E: aussteigen	Mouse: flight direction  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  right mouse button: look around  ·  T: landing gear, ramp and doors on the ground  ·  B: approach assist  ·  E: get out
+2S19 Msta-S	2S19 Msta-S
+NH90	NH90
+NH90 Caïman	NH90 Caïman
+F-35A	F-35A
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
