@@ -916,8 +916,10 @@ impl Spiel {
         }
         let zieht = drin && g.mein().is_some_and(|p| p.last > 0.0);
         if zieht != self.zieht && drin {
-            self.kamera.max_distance = if zieht { 34.0 } else { 22.0 };
-            self.kamera.distance = if zieht { kamera::ABSTAND_GESPANN } else { kamera::ABSTAND_PANZER };
+            // (a tractor with a low-loader is 24 m long)
+            let lang = zieht && g.auflieger(g.mein).is_some();
+            self.kamera.max_distance = if lang { 48.0 } else if zieht { 34.0 } else { 22.0 };
+            self.kamera.distance = if lang { kamera::ABSTAND_SATTELZUG } else if zieht { kamera::ABSTAND_GESPANN } else { kamera::ABSTAND_PANZER };
         }
         self.zieht = zieht;
         let jetzt = g.mein().map_or(Platz::Kommandant, |p| p.platz);

@@ -36,9 +36,9 @@ use crate::Ctx;
 
 const PI: f64 = core::f64::consts::PI;
 /// the tractor, the low-loader, what is to go on it
-const ZUG: usize = 0;
-const TIEF: usize = 1;
-const LAST: usize = 2;
+pub(crate) const ZUG: usize = 0;
+pub(crate) const TIEF: usize = 1;
+pub(crate) const LAST: usize = 2;
 
 type Pruefung = fn(&mut Ctx) -> Result<(), String>;
 pub const ALLE: &[(&str, Pruefung)] = &[
@@ -67,27 +67,27 @@ pub fn run(c: &mut Ctx) {
 
 // ---- what the tests look at
 
-fn g(s: &Spiel) -> &Gefecht {
+pub(crate) fn g(s: &Spiel) -> &Gefecht {
     s.gefecht.as_ref().unwrap_or_else(|| unreachable!())
 }
 
-fn p(s: &Spiel, k: usize) -> &Panzer {
+pub(crate) fn p(s: &Spiel, k: usize) -> &Panzer {
     &g(s).panzer[k]
 }
 
-fn lage(s: &Spiel, k: usize) -> Iso {
+pub(crate) fn lage(s: &Spiel, k: usize) -> Iso {
     p(s, k).lage(&s.sim)
 }
 
-fn tempo(s: &Spiel, k: usize) -> f64 {
+pub(crate) fn tempo(s: &Spiel, k: usize) -> f64 {
     s.sim.velocity(p(s, k).koerper).map_or(0.0, |v| v.0.length())
 }
 
-fn text(s: &Spiel) -> String {
+pub(crate) fn text(s: &Spiel) -> String {
     s.meldung.as_ref().map(|m| m.text.clone()).unwrap_or_default()
 }
 
-fn haengt(s: &Spiel) -> bool {
+pub(crate) fn haengt(s: &Spiel) -> bool {
     g(s).auflieger(ZUG) == Some(TIEF)
 }
 
@@ -100,34 +100,34 @@ fn knick(s: &Spiel) -> (f64, f64) {
 }
 
 /// something done to the fight itself
-fn mit<T>(s: &mut Spiel, f: impl FnOnce(&mut Gefecht, &mut physics::Simulation) -> T) -> Option<T> {
+pub(crate) fn mit<T>(s: &mut Spiel, f: impl FnOnce(&mut Gefecht, &mut physics::Simulation) -> T) -> Option<T> {
     let mut g = s.gefecht.take()?;
     let t = f(&mut g, &mut s.sim);
     s.gefecht = Some(g);
     Some(t)
 }
 
-fn ruhe() -> Eingabe {
+pub(crate) fn ruhe() -> Eingabe {
     Eingabe::default()
 }
 
-fn gas(vor: f64) -> Eingabe {
+pub(crate) fn gas(vor: f64) -> Eingabe {
     Eingabe { vor, ..ruhe() }
 }
 
-fn bremse() -> Eingabe {
+pub(crate) fn bremse() -> Eingabe {
     Eingabe { bremse: true, ..ruhe() }
 }
 
-fn taste_v(s: &mut Spiel) {
+pub(crate) fn taste_v(s: &mut Spiel) {
     s.tick(&Eingabe { kuppeln: true, ..ruhe() });
 }
 
-fn taste_t(s: &mut Spiel) {
+pub(crate) fn taste_t(s: &mut Spiel) {
     s.tick(&Eingabe { auf: true, ..ruhe() });
 }
 
-fn taste_b(s: &mut Spiel) {
+pub(crate) fn taste_b(s: &mut Spiel) {
     s.tick(&Eingabe { arbeit: true, ..ruhe() });
 }
 
@@ -159,7 +159,7 @@ fn hof(last: &[(Art, f64, f64)]) -> Result<Spiel, String> {
 }
 
 /// the ramps where they are to be -> the seconds
-fn klappen(s: &mut Spiel, unten: bool) -> f64 {
+pub(crate) fn klappen(s: &mut Spiel, unten: bool) -> f64 {
     taste_t(s);
     let mut n = 0;
     while n < 60 * 20 && if unten { !p(s, TIEF).rampen_liegen() } else { !p(s, TIEF).rampen_oben() } {
@@ -170,7 +170,7 @@ fn klappen(s: &mut Spiel, unten: bool) -> f64 {
 }
 
 /// into vehicle `i`, up the ramps to where it stands best -> the seconds, how steep it stood, how high its front rose
-fn hinauf(s: &mut Spiel, i: usize) -> Result<(f64, f64), String> {
+pub(crate) fn hinauf(s: &mut Spiel, i: usize) -> Result<(f64, f64), String> {
     s.benutzen(&format!("panzer:{i}"));
     lauf(s, 20, &ruhe());
     let (mut n, mut steil) = (0, 0.0f64);
@@ -211,12 +211,12 @@ fn beladen(art: Art) -> Result<Spiel, String> {
     Ok(s)
 }
 
-fn fest(s: &Spiel, i: usize) -> bool {
+pub(crate) fn fest(s: &Spiel, i: usize) -> bool {
     g(s).auf_deck(&s.sim, TIEF).iter().any(|x| x.0 == i && x.2)
 }
 
 /// where `i` stands on the deck
-fn auf(s: &Spiel, i: usize) -> Iso {
+pub(crate) fn auf(s: &Spiel, i: usize) -> Iso {
     lage(s, TIEF).inv_mul(&lage(s, i))
 }
 
@@ -517,6 +517,15 @@ fn reise(c: &mut Ctx) -> Result<(), String> {
         c.note(&format!("{}: 30 km/h nach {:.0} s, Bremsweg {weg:.1} m, {f}", if voll { "mit Leopard" } else { "leer" }, n as f64 * DT));
     }
     c.check(werte[1].0 > 1.8 * werte[0].0 && werte[1].1 > 1.25 * werte[0].1, || format!("beladen ist er nicht träger: {werte:.1?}"));
+    // ---- the load is a part of the trailer: its weight, its height, what the neck lays on the tractor; let go it is its own again
+    let mut s = beladen(Art::Leopard)?;
+    let traegt = |s: &Spiel| s.sim.mass(p(s, TIEF).koerper).map_or((0.0, 0.0, 0.0), |m| (m.mass, m.center.y, g(s).sattellast(&s.sim, TIEF)));
+    let voll = traegt(&s);
+    let last = p(&s, LAST).gewicht();
+    taste_b(&mut s);
+    lauf(&mut s, 30, &ruhe());
+    let leer = traegt(&s);
+    c.check((voll.0 - leer.0 - last).abs() < 1.0 && voll.1 > leer.1 + 0.5 && voll.2 > leer.2 * 0.8 && leer.2 > 50_000.0, || format!("der Tieflader mit dem Leopard {voll:.1?}, nach dem Lösen {leer:.1?}, der Leopard {last:.0} kg"));
     // ---- the top speed on a road, straight and calm
     let mut s = beladen(Art::Leopard)?;
     let mut f = Fahrt::default();
@@ -606,27 +615,35 @@ fn reise(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
-/// over the heath along its sandy ways, up and down, a Leopard on it
-fn gelaende(c: &mut Ctx) -> Result<(), String> {
-    let gel = crate::app::munster_gelaende();
+/// a game on the training area with nothing in it but the train, coupled, at `a` and looking towards `nach`, and what is to go on it: each `weit`
+/// behind the ramps' feet, turned about by `dreh`; the player in the tractor
+pub(crate) fn heide(gel: &Arc<game2_core::munster::Gelaende>, a: [f64; 2], nach: [f64; 2], last: &[(Art, f64, f64)]) -> Result<Spiel, String> {
     let orte = game2_core::orte::Orte::eingebaut()?;
     let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), gel.clone())?;
-    let a = [-20.0, 240.0];
-    let punkte = [[-60.0, 130.0], [-90.0, 60.0], [-60.0, -140.0], [-150.0, -330.0]];
-    let gier = atan2(a[0] - punkte[0][0], a[1] - punkte[0][1]);
+    let gier = atan2(a[0] - nach[0], a[1] - nach[1]);
     let r = Quat::from_axis_angle(Vec3::Y, gier);
     let am_boden = |z: f64| {
         let q = Vec3::new(a[0], 0.0, a[1]) + r.rotate(Vec3::new(0.0, 0.0, z));
         gel.ort(q.x, q.z) + Vec3::new(0.0, 0.15, 0.0)
     };
     let mitte = hinter(&Bauart::lesen(Art::SltMammut)?, &Bauart::lesen(Art::SltTieflader)?).ok_or("kein Sattel")?;
-    for (art, z, g) in [(Art::SltMammut, 0.0, gier), (Art::SltTieflader, -mitte.z, gier + PI), (Art::Leopard, -mitte.z + 18.0, gier)] {
-        s.panzer_dazu(art, (am_boden(z), g), (am_boden(z), g));
+    let zug = [(Art::SltMammut, 0.0, 0.0), (Art::SltTieflader, -mitte.z, PI)];
+    for (art, z, dreh) in zug.into_iter().chain(last.iter().map(|x| (x.0, -mitte.z + 9.9 + x.1, x.2))) {
+        s.panzer_dazu(art, (am_boden(z), gier + dreh), (am_boden(z), gier + dreh));
     }
     mit(&mut s, |g, sim| g.aufsatteln(sim, ZUG, TIEF));
     lauf(&mut s, 180, &ruhe());
     s.benutzen("panzer:0");
     lauf(&mut s, 10, &ruhe());
+    Ok(s)
+}
+
+/// over the heath along its sandy ways, up and down, a Leopard on it
+fn gelaende(c: &mut Ctx) -> Result<(), String> {
+    let gel = crate::app::munster_gelaende();
+    let a = [-20.0, 240.0];
+    let punkte = [[-60.0, 130.0], [-90.0, 60.0], [-60.0, -140.0], [-150.0, -330.0]];
+    let mut s = heide(&gel, a, punkte[0], &[(Art::Leopard, 8.1, 0.0)])?;
     klappen(&mut s, true);
     c.check(p(&s, TIEF).rampen_liegen(), || format!("Heide: die Rampen liegen nicht: {}", text(&s)));
     hinauf(&mut s, LAST)?;
@@ -728,10 +745,10 @@ fn nein(c: &mut Ctx) -> Result<(), String> {
     taste_b(&mut s);
     c.check(!fest(&s, LAST) && text(&s).contains("nicht ganz"), || format!("halb auf dem Deck verzurrt: {} (z {:.1})", text(&s), auf(&s, LAST).pos.z));
     // ---- a Leopard that is made too heavy, too wide, too long: the hint before the ramps, no chains; two that are too heavy together
-    for (was, wort, aendern) in [
-        ("zu schwer", "zu schwer", (|b: &mut Bauart| b.w.masse = 74_000.0) as fn(&mut Bauart)),
-        ("zu breit", "zu breit", |b| b.halb.x = 2.2),
-        ("zu lang", "zu lang", |b| b.halb.z = 4.9),
+    for (was, wort, aendern, wie) in [
+        ("zu schwer", "Nicht verzurrt: zu schwer", (|b: &mut Bauart| b.w.masse = 74_000.0) as fn(&mut Bauart), (|n: &Nein| matches!(n, Nein::Schwer(..))) as fn(&Nein) -> bool),
+        ("zu breit", "Nicht verzurrt: zu breit", |b| b.halb.x = 2.2, |n| matches!(n, Nein::Breit(..))),
+        ("zu lang", "Nicht verzurrt: zu lang", |b| b.halb.z = 4.9, |n| matches!(n, Nein::Lang(..))),
     ] {
         let mut s = hof(&[(Art::Leopard, 6.0, 0.0)])?;
         klappen(&mut s, true);
@@ -741,7 +758,7 @@ fn nein(c: &mut Ctx) -> Result<(), String> {
         aendern(&mut b);
         mit(&mut s, |g, _| g.panzer[LAST].bau = Arc::new(b));
         let grund = g(&s).faehrt_auf(&s.sim).and_then(|x| x.3);
-        c.check(grund.is_some(), || format!("{was}: kein Hinweis vor den Rampen"));
+        c.check(grund.as_ref().is_some_and(wie), || format!("{was}: der Hinweis vor den Rampen: {grund:?}"));
         // (put there by a crane)
         let (l, k, m) = (lage(&s, TIEF), p(&s, LAST).koerper, p(&s, LAST).bau.mitte);
         let auf_deck = l.mul(&Iso::new(Vec3::new(0.0, 1.26, 0.0), Quat::from_axis_angle(Vec3::Y, PI)));
@@ -751,6 +768,21 @@ fn nein(c: &mut Ctx) -> Result<(), String> {
         taste_b(&mut s);
         c.check(!fest(&s, LAST) && text(&s).contains(wort), || format!("{was}: {} ({:?})", text(&s), auf(&s, LAST).pos));
     }
+    // ---- two that are too heavy together: one of them is tied down, the other one not
+    let mut s = hof(&[(Art::Jeep, 6.0, 0.0), (Art::Jeep, 14.0, 0.0)])?;
+    let l = lage(&s, TIEF);
+    for (i, z) in [(LAST, -2.4), (LAST + 1, 2.4)] {
+        let mut b = (*p(&s, i).bau).clone();
+        b.w.masse = 40_000.0;
+        let (k, m) = (p(&s, i).koerper, b.mitte);
+        mit(&mut s, |g, _| g.panzer[i].bau = Arc::new(b));
+        let o = l.mul(&Iso::at(Vec3::new(0.0, 1.35, z)));
+        s.sim.set_iso(k, Iso::new(o.transform_point(m), o.rot));
+        s.sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
+    }
+    lauf(&mut s, 120, &ruhe());
+    taste_b(&mut s);
+    c.check(fest(&s, LAST) != fest(&s, LAST + 1) && text(&s).contains("zusammen zu schwer"), || format!("zweimal 40 t: verzurrt {} und {}: {}", fest(&s, LAST), fest(&s, LAST + 1), text(&s)));
     // ---- what the crane puts there (upright, standing still) is tied down as well, by somebody on foot
     let mut s = hof(&[(Art::Jeep, 6.0, 0.0)])?;
     let (l, k, m) = (lage(&s, TIEF), p(&s, LAST).koerper, p(&s, LAST).bau.mitte);
@@ -771,14 +803,14 @@ fn nein(c: &mut Ctx) -> Result<(), String> {
 }
 
 /// the player on foot at `ort`
-fn zu_fuss(s: &mut Spiel, ort: Vec3) {
+pub(crate) fn zu_fuss(s: &mut Spiel, ort: Vec3) {
     s.tick(&Eingabe { benutzen: true, ..ruhe() });
     lauf(s, 30, &ruhe());
     hinstellen(s, ort);
     lauf(s, 10, &ruhe());
 }
 
-fn hinstellen(s: &mut Spiel, ort: Vec3) {
+pub(crate) fn hinstellen(s: &mut Spiel, ort: Vec3) {
     s.figur = physics::CharacterState::new(ort);
 }
 

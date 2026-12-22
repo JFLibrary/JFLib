@@ -887,10 +887,19 @@ impl Gefecht {
         })
     }
 
+    /// near enough to what the rope hangs on, to the trailer or its tractor to work the winches
+    pub fn am_seil(&self, sim: &Simulation, ort: Vec3) -> bool {
+        let Some(w) = self.winde else { return false };
+        [w.last, w.auf, w.zug].iter().any(|&i| self.panzer.get(i).is_some_and(|p| {
+            let a = p.lage(sim).inverse_transform_point(ort) - p.bau.mitte;
+            a.x.abs() < p.bau.halb.x + 6.0 && a.z.abs() < p.bau.halb.z + 6.0
+        }))
+    }
+
     /// the key for the hook on foot: the rope on, the winches on and off -> whether it was meant for them
     pub fn winde_zu_fuss(&mut self, sim: &Simulation, ort: Vec3) -> bool {
-        if let Some(w) = self.winde {
-            let nah = [w.last, w.auf, w.zug].iter().any(|&i| self.panzer.get(i).is_some_and(|p| { let a = p.lage(sim).inverse_transform_point(ort) - p.bau.mitte; a.x.abs() < p.bau.halb.x + 6.0 && a.z.abs() < p.bau.halb.z + 6.0 }));
+        if self.winde.is_some() {
+            let nah = self.am_seil(sim, ort);
             if nah {
                 self.winde_taste(sim);
             }

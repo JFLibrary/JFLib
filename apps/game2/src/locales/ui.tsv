@@ -1966,3 +1966,83 @@ Eine Übungsmine: Ein Reifen ist platt.	A practice mine: a tyre is flat.
 Keiler	Keiler
 In den Keiler steigen	Get into the Keiler
 halten: Räumschnur	hold: clearing line
+SLT Mammut	SLT Mammut
+In den SLT Mammut steigen	Get into the SLT Mammut
+Tieflader	Low-loader
+An den Tieflader treten	Step up to the low-loader
+Zum Aufsatteln rückwärts gerade unter den Hals des Tiefladers fahren.	To couple up, reverse straight under the low-loader's neck.
+Auf dem Tieflader steht nichts.	There is nothing on the low-loader.
+Auf den Rampen steht noch etwas: ganz auf das Deck fahren oder herunter.	Something is still on the ramps: drive right onto the deck, or off.
+Dafür ist der Tieflader nicht gebaut.	The low-loader is not built for that.
+Das Seil ist ausgehängt.	The rope has come off.
+Das Seil ist zu kurz: den Tieflader näher heranfahren.	The rope is too short: bring the low-loader closer.
+Das Seil läuft nach hinten: den Tieflader davor stellen.	The rope runs to the rear: put the low-loader in front of it.
+Die Ladung ist nicht verzurrt: Sie kann herunterrutschen.	The load is not tied down: it can slide off.
+Die Rampen erst im Stand herunterklappen.	Lower the ramps only when standing still.
+Die Rampen klappen herunter.	The ramps are coming down.
+Die Rampen klappen hoch.	The ramps are going up.
+Die Winden halten.	The winches hold.
+Die Winden lassen es herunter.	The winches are letting it down.
+Die Winden schaffen es nicht: Etwas hält es fest.	The winches cannot do it: something is holding it.
+Die Winden sitzen auf der Zugmaschine: erst ankuppeln.	The winches are on the tractor: couple it up first.
+Die Winden ziehen es hinauf.	The winches are pulling it up.
+Erst die Rampen herunterklappen: am Tieflader oder in der Zugmaschine T.	Lower the ramps first: T at the low-loader or in the tractor.
+Erst die Rampen hochklappen: T.	Raise the ramps first: T.
+Es kommt zu schräg an die Rampen: den Tieflader gerade davor stellen.	It reaches the ramps at an angle: put the low-loader straight in front of it.
+Es steht oben. B: verzurren.	It is up. B: tie it down.
+Es steht unten, das Seil ist ausgehängt.	It is down, the rope is off.
+Hinter dem Tieflader ist kein Platz für die Rampen.	There is no room for the ramps behind the low-loader.
+Ketten gelöst.	Chains off.
+Nicht verzurrt: Es steht nicht ganz auf dem Deck.	Not tied down: it is not fully on the deck.
+Nicht verzurrt: Luftfahrzeuge gehören nicht auf den Tieflader.	Not tied down: aircraft do not belong on the low-loader.
+Nicht verzurrt: zu breit für den Tieflader.	Not tied down: too wide for the low-loader.
+Nicht verzurrt: zu lang für den Tieflader.	Not tied down: too long for the low-loader.
+Nicht verzurrt: zu schwer für den Tieflader.	Not tied down: too heavy for the low-loader.
+Nicht verzurrt: zusammen zu schwer, der Tieflader trägt 70 Tonnen.	Not tied down: too heavy together, the low-loader carries 70 tonnes.
+Seil ausgehängt.	Rope off.
+Seil eingehängt. V: die Winden ziehen.	Rope on. V: the winches pull.
+Verzurrt: Die Ladung ist fest.	Tied down: the load is secure.
+Zu schräg für die Winden: den Tieflader gerade davor stellen.	Too much of an angle for the winches: put the low-loader straight in front of it.
+Zum Verzurren erst anhalten.	Stop before tying down.
+Zum Verzurren muss das Fahrzeug stehen.	The vehicle has to stand still to be tied down.
+Überladen: Der Tieflader trägt höchstens 70 Tonnen.	Overloaded: the low-loader carries 70 tonnes at most.
+{} ist zu schwer für den Tieflader: {} t, höchstens {} t.	{} is too heavy for the low-loader: {} t, at most {} t.
+Zusammen zu schwer für den Tieflader: {} t, höchstens {} t.	Too heavy together for the low-loader: {} t, at most {} t.
+{} ist zu breit für den Tieflader: {} m, höchstens {} m.	{} is too wide for the low-loader: {} m, at most {} m.
+{} ist zu lang für den Tieflader: {} m, höchstens {} m.	{} is too long for the low-loader: {} m, at most {} m.
+Luftfahrzeuge gehören nicht auf den Tieflader.	Aircraft do not belong on the low-loader.
+verzurren	tie down
+losmachen	untie
+verzurren, losmachen	tie down, untie
+Rampen	Ramps
+Rampen hoch	ramps up
+Rampen herunter	ramps down
+Rampen unten	ramps down
+Die Rampen klappen	The ramps are moving
+Winden anhalten	stop the winches
+Winden an	start the winches
+Winden ziehen lassen	let the winches pull
+Das Seil hängt: erst die Rampen herunterklappen.	The rope is on: lower the ramps first.
+Seil aushängen	take the rope off
+Seil der Winden einhängen	hook on the winch rope
+Die Ladung ist nicht verzurrt	The load is not tied down
+Halt, hier steht es gut.	Stop, it stands well here.
+Zug: {} t	Train: {} t
+ohne Tieflader	no low-loader
+Rundumleuchten	Beacons
+Rundumleuchten an	Beacons on
+aufgesattelt	coupled up
+geladen: {} t	loaded: {} t
+{} von {} t	{} of {} t
+nichts geladen	nothing loaded
+verzurrt	tied down
+lose	loose
+klappen	moving
+oben	up
+unten	down
+Tieflader aufsatteln	couple up the low-loader
+Tieflader absatteln	uncouple the low-loader
+Sattelzapfen noch {} m hinter der Kupplung	Kingpin {} m behind the fifth wheel
+absatteln	uncouple
+aufsatteln, absatteln	couple up, uncouple
+Zum Aufsatteln mit der Zugmaschine rückwärts darunterfahren, dann V.	To couple up, reverse the tractor under it, then V.

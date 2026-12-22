@@ -51,7 +51,7 @@ fn drei(p: &Panzer) -> [&'static str; 3] {
         return ["Geschützführer", "Richtschütze", "Von außen"];
     }
     // (who has no gun to lay sees it from outside, and nobody is a commander there)
-    if p.bau.gabel.is_some() {
+    if p.bau.gabel.is_some() || p.bau.sattel {
         return ["Fahrer", "", "Von außen"];
     }
     ["Fahrer", "Richtschütze", "Kommandant"]
@@ -218,9 +218,10 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         let weg = Griff::neu("E", "A", "weggehen");
         kurz = match art {
             " pritsche" => {
-                let mut v = alloc::vec![Griff::neu("T", "LS_drücken", "Bordwände")];
+                let tief = p.tief.is_some();
+                let mut v = if tief { crate::slt_hud::tasten(s, p) } else { alloc::vec![Griff::neu("T", "LS_drücken", "Bordwände")] };
                 if z.an.is_some() {
-                    v.push(Griff::neu("V", "Y", "abhängen"));
+                    v.push(Griff::neu("V", "Y", if tief { "absatteln" } else { "abhängen" }));
                 }
                 v
             }
@@ -240,7 +241,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             alle.push(weg);
         }
         if z.an.is_none() && matches!(art, " pritsche" | " fahrt") {
-            alle.push(Griff::wort(t("Zum Anhängen mit einem Lkw davor fahren, dann V.")));
+            alle.push(Griff::wort(t(if p.tief.is_some() { "Zum Aufsatteln mit der Zugmaschine rückwärts darunterfahren, dann V." } else { "Zum Anhängen mit einem Lkw davor fahren, dann V." })));
         }
     } else if p.arbeitet {
         art = " arm";
@@ -299,15 +300,22 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             alle.push(Griff::neu("V", "Y", "halten: Räumschnur"));
         }
         if p.bau.seil.is_some() || p.bau.haken.is_some() {
-            alle.push(Griff::neu("V", "Y", "anhängen, abhängen"));
+            alle.push(Griff::neu("V", "Y", if p.bau.sattel { "aufsatteln, absatteln" } else { "anhängen, abhängen" }));
         }
+        let tief = crate::slt_hud::tasten(s, p);
+        let rampen = tief.iter().any(|g| g.tasten == "T");
+        // (on a low-loader's deck the key is for the chains, whatever it does elsewhere)
+        for l in [&mut kurz, &mut alle] {
+            l.retain(|g| !tief.iter().any(|x| x.tasten == g.tasten));
+        }
+        alle.extend(tief);
         if p.bau.bruecke.is_some() {
             alle.push(Griff::neu("V", "Y", "Brücke ablegen, aufnehmen"));
         }
         if p.bau.w.haubitze {
             alle.push(Griff::neu("B", "", "Feuerleitkarte"));
         }
-        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) {
+        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) && !rampen {
             // (the observer's stick is for the field glasses)
             alle.push(Griff::neu("T", if platz == Platz::Beobachter { "" } else { "LS_drücken" }, "Türen und Luken"));
         }
