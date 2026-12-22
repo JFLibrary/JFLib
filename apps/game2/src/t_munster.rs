@@ -1133,6 +1133,10 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     if will("versorgung") {
         crate::t_versorgung::bilder(&mut st, &mut foto)?;
     }
+    // (--nur kran, or one of its pictures)
+    if nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with("kran"))) {
+        sitze += crate::t_kran::bilder(&mut st, &mut foto, dir, (w, h), m, &will)?;
+    }
     // (--nur kaserne, or one of its pictures)
     if nur.as_ref().is_none_or(|l| l.iter().any(|x| x.starts_with("kaserne") || "kaserne".starts_with(x.as_str()))) {
         crate::t_kaserne::bilder(&mut st, &mut foto)?;

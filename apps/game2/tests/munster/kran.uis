@@ -1,0 +1,70 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster, military round 3) the crane lorry on the yard behind the workshop (`cmd 16 86`: its number in arten.rs), by its keys and hints: as its
+# driver, out onto its pads, over to the row on its right (the third place from the south: two crates), the hook down, slung, up, round, down again,
+# off the hook, folded up, away
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 86
+wait 800
+expect text:"[E]  In den Kranwagen steigen" exists
+key e
+wait 1200
+key f1
+wait 800
+expect text:"F1  Fahrer" exists
+shot build/kran_fahrer.png
+key f2
+wait 600
+expect text:"F2  Kranführer" exists
+expect text:"nicht abgestützt" exists
+expect text:"B: Stützen ausfahren" exists
+# ---- without its pads it lifts nothing
+keydown w
+wait 500
+keyup w
+expect text:"Erst die Stützen ausfahren (B)." exists
+key b
+wait 14000
+expect text:"steht fest" exists
+shot build/kran_steht.png
+# ---- up with the boom, round to the right
+keydown w
+wait 15000
+keyup w
+wait 1500
+keydown d
+wait 9500
+keyup d
+wait 4000
+shot build/kran_ueber.png
+key tab
+expect text:"Ausladung" exists
+expect text:"Haken über Grund" exists
+# ---- the driver's pedal does nothing now, and says why
+key f1
+wait 500
+expect text:"F2: zum Kran  ·  B: einpacken" exists
+keydown w
+wait 600
+keyup w
+expect text:"Er fährt nicht an: Der Ausleger ist noch oben (B packt ein)." exists
+key f3
+wait 600
+shot build/kran_aussen.png
+key f2
+wait 400
+# ---- folded up by itself
+key b
+wait 60000
+expect text:"nicht abgestützt" exists
+shot build/kran_eingepackt.png
+key f1
+wait 500
+keydown w
+wait 4000
+keyup w
+shot build/kran_faehrt.png
+expect_nowarn
