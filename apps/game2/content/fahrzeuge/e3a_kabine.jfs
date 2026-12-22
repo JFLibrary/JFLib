@@ -387,7 +387,9 @@ fn cockpit() {
   // die Tafel über den Köpfen
   let y = 5.160
   t.push(teil(kiste(-0.320, y - 0.030, 17.95, 0.320, y, 18.75).bevel(0.006, 1), TAFEL, "cockpit deckentafel"))
-  t.push(teil(geom.merge([kiste(x - 0.03, y - 0.002, z - 0.03, x + 0.03, 5.36, z + 0.03) for x in [-0.26, 0.26] for z in [18.02]] + [kiste(x - 0.03, y - 0.002, z - 0.03, x + 0.03, 5.20, z + 0.03) for x in [-0.26, 0.26] for z in [18.68]]), PULT, "cockpit deckenhalter"))
+  // (ein geschlossener Kasten bis an die Verkleidung: offen lag darüber ein schwarzes Loch)
+  let dk = cage.loft([[[-0.290, y - 0.002, q[0]], [0.290, y - 0.002, q[0]], [0.290, q[1], q[0]], [0.150, q[1] + 0.017, q[0]], [0, q[1] + 0.023, q[0]], [-0.150, q[1] + 0.017, q[0]], [-0.290, q[1], q[0]]] for q in [[17.980, 5.368], [18.720, 5.192]]], true, "ngon", "ngon").mesh(0)
+  t.push(teil((dk.check().outward ? dk : dk.flip()).smooth(30), PULT, "cockpit deckenkasten"))
   let ob = []
   for i in 0..9 { for j in 0..7 { if (i * 5 + j * 3) % 7 == 0 { continue }; ob.push(kiste(-0.292 + 0.066 * i, y - 0.044, 17.990 + 0.106 * j, -0.256 + 0.066 * i, y - 0.028, 18.030 + 0.106 * j)) } }
   t.push(teil(geom.merge(ob), "pegasus_feld", "cockpit deckentasten"))
