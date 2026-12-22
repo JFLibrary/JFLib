@@ -1667,7 +1667,7 @@ impl Panzer {
             motor: self.teil(|t| t == Teil::Motor),
             brennt: self.schaden.brennt > 0.0,
             ende: e,
-            turm_ab: e.and_then(|e| e.turm_ab).and_then(|k| sim.iso(k)).map(|i| Iso::new(i.transform_point(-self.bau.luft.as_ref().map_or(self.bau.turm_mitte, |f| f.heck_mitte)), i.rot)),
+            turm_ab: e.and_then(|e| e.turm_ab).and_then(|k| sim.iso(k)).map(|i| Iso::new(i.transform_point(-self.bau.luft.as_ref().map_or(self.bau.turm_mitte, |f| f.wrack_mitte)), i.rot)),
             lenk: self.lenk,
             gelenke: core::array::from_fn(|k| self.gelenke.get(k).copied().unwrap_or(0.0)),
             rotor: self.flug.as_ref().map_or([0.0; 2], |f| [f.winkel, f.dreht]),

@@ -263,5 +263,17 @@ fn lauf_bilder(dir: &str, nur: &[String]) -> Result<u32, String> {
         let o = iso(&st.s, i);
         f.von(&mut st, "peg_landung_seite", a(&o, 24.0, 2.0, 22.0), a(&o, 0.0, 2.6, 0.0), 50.0)?;
     }
+    // (the last: it is broken then)
+    if f.will("peg_wrack") {
+        for (k, ende, sekunden) in [(1, game2_core::panzer::Ende::Beschaedigt, 5), (2, game2_core::panzer::Ende::Ausgebrannt, 60)] {
+            if let Some(g) = st.s.gefecht.as_mut() {
+                g.panzer[i].schaden.ende = None;
+                g.beenden(&mut st.s.sim, i, ende, k == 2);
+            }
+            lauf(&mut st.s, 60 * sekunden);
+            let o = iso(&st.s, i);
+            f.von(&mut st, &format!("peg_wrack_{k}"), a(&o, 24.0, 7.0, -24.0), a(&o, 0.0, 2.0, -3.0), 55.0)?;
+        }
+    }
     Ok(f.fehler)
 }

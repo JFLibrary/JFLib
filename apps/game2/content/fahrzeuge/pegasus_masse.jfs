@@ -107,3 +107,5 @@ let WANNE_MITTE = [0.0, 2.550, 3.700]
 let WANNE_HALB = [1.340, 1.340, 9.700]
 let HECK_MITTE = [0.0, 5.600, -11.400]
 let HECK_HALB = [0.220, 1.900, 2.200]
+// im ausgebrannten Wrack sitzt es tiefer; abgerissen steht es auf seiner Wurzel, das Höhenleitwerk hält es
+let WRACK_HECK = [[-0.390, 4.760, -10.520], [4.800, 2.590, 4.600]]

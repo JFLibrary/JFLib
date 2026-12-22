@@ -1233,7 +1233,7 @@ fn turm_werfen(sim: &mut Simulation, p: &Panzer, l: &Iso, uhr: u64) -> Option<ph
 fn heck_werfen(sim: &mut Simulation, p: &Panzer, l: &Iso, uhr: u64) -> Option<physics::BodyId> {
     let f = p.bau.luft.as_ref()?;
     let mut w = Pcg32::derive(0x6865_636B, uhr.wrapping_mul(8).wrapping_add(p.nr as u64));
-    let halb = f.heck_halb * 0.88;
+    let halb = f.wrack_halb * 0.88;
     let i = Iso::new(l.transform_point(f.heck_mitte + Vec3::new(0.0, 0.15, -0.35)), l.rot);
     let masse = 0.08 * p.bau.w.masse;
     let k = masse / 3.0;

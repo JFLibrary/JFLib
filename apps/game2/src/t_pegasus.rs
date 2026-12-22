@@ -46,7 +46,8 @@ pub fn run_kabine(c: &mut Ctx) {
         kabine(c)?;
         sitze(c)?;
         let g = crate::app::munster_gelaende();
-        platz(c, &g)
+        platz(c, &g)?;
+        wrack(c, &g)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
@@ -201,6 +202,24 @@ fn hinunter(s: &mut Spiel, x: f64, z0: f64, y0: f64) -> (Vec3, f64, f64) {
         }
     }
     (o, -sinkt, (lage(s).pos - o).length())
+}
+
+/// blown up on its stand: the tail torn off comes to rest on the ground, not in it (WRACK_HECK: where the burnt wreck's model has it)
+fn wrack(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let mut s = crate::t_munster::spiel(g)?;
+    let n = s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art == ART)).ok_or("kein Pegasus auf dem Platz")?;
+    if let Some(g) = s.gefecht.as_mut() {
+        g.beenden(&mut s.sim, n, game2_core::panzer::Ende::Ausgebrannt, true);
+    }
+    lauf(&mut s, 60 * 30, &NICHTS);
+    let heck = peg(&s, n).stand(&s.sim).turm_ab.ok_or("sein Heck reißt nicht ab")?;
+    // (the root of the fin, the lowest of the tail in the wreck's model)
+    let fuss = heck.transform_point(Vec3::new(0.0, 2.48, -9.0));
+    let ueber = fuss.y - g.hoehe(fuss.x, fuss.z);
+    let steht = heck.rot.rotate(Vec3::Y).y;
+    c.check(ueber.abs() < 0.35 && steht > 0.95, || format!("das abgerissene Heck liegt {ueber:.2} m über dem Boden, geneigt um {steht:.2}"));
+    c.note(&format!("das abgerissene Heck: {ueber:.2} m über dem Boden, {steht:.3}"));
+    Ok(())
 }
 
 fn landung(c: &mut Ctx) -> Result<(), String> {

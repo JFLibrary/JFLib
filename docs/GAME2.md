@@ -4467,12 +4467,16 @@ python apps/game2/tools/munster.py pegasus                # das Flugzeug und sei
 ```
 
 **Geprüft**: `modeltool pegasus.jfs --pruefen` 0 Befunde in 17 Stellungen (Ruhe, Fahrwerk in zehn Stufen, Tür und Treppe, Ruder an beiden Anschlägen) und in beiden
-Wracks (intakt 111 744 Dreiecke). `--test pegasus` 22, `kabine` 49 (Start nach 651 m, Kreis 40 m daneben, Landung mit 0,1 m/s Sinken; über die Treppe
+Wracks (intakt 111 744 Dreiecke). `--test pegasus` 22, `kabine` 50 (Start nach 651 m, Kreis 40 m daneben, Landung mit 0,1 m/s Sinken; über die Treppe
 hinein, auf jeden Platz, hinaus), `aufklaerung` 73, dazu `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `militaer`, `menu`, `daten` ohne Befund; unter Linux
 (WSL) `jet`, `pegasus`, `kabine`, `aufklaerung` mit derselben Summe der Funde (`0xf72ad4cf419c9913`). Fensterskripte `pegasus`, `karte`, `haubitze`,
 `a400m`, `fracht`, `jet`, `militaer`, `munster`. `--sums` der Stadt unverändert, `check --quick`. Absichtlich gebrochen und gefunden: Kreis 400 m daneben,
 kein Vergessen, der Spieler langsamer als die Besatzung, Funde für die falsche Seite, ein Wrack, das im Gefecht sendet, Marken, die nicht einrasten, die Kamera in
 der Kabine hinter der Figur. Ein Bildschirm neu kostet den Faden 6 bis 50 ms (Entwicklungsbau), das Bild des Spiels nur das Hochladen.
+
+Zwei Hinweise der C-160 nachgeprüft: mit einer strengen Kopie der Passprüfung (Gelenke dürfen nur 3 mm in ihren Träger) ragte die Strebe des Bugfahrwerks
+eingefahren 33 mm in die Konsole des Cockpits, sie ist jetzt kürzer; übrig sind Bolzen, Scharniere und anliegende Kanten bis 13 mm. `WRACK_HECK`: nach einer
+Explosion steht das abgerissene Leitwerk auf dem Boden (vorher rund 1,4 m darin), `--munster-bilder DIR --nur peg_wrack`.
 
 **Offen**: Von Hand geflogen und gespielt hat es noch niemand. Die Karte der Haubitzen zeigt wie bisher auch ohne Pegasus alle Fahrzeuge als Dreiecke; damit der
 Pegasus dort gebraucht wird, müsste sie nur Gesehenes zeigen (nicht geändert). Auf der Übersicht liegen dicht stehende Funde übereinander, ihre Namen
