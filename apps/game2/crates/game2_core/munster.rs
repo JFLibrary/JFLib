@@ -478,6 +478,10 @@ impl Gelaende {
     /// the surface vehicles stand on (each cell in two faces along the diagonal from (x, z) to (x + 1, z + 1), as the picture's)
     pub fn hoehe(&self, x: f64, z: f64) -> f64 {
         let Some((i, k, a, b)) = Self::index(x, z) else { return fern(x, z) };
+        // (the river's ditch: on the walls of its crossings)
+        if x > 720.0 && fluss::mauer(x, z) {
+            return fluss::UFER_Y;
+        }
         let q = |i: usize, k: usize| self.h[k * N + i] as f64;
         let (p, d) = (q(i, k), q(i + 1, k + 1));
         if a >= b {
@@ -628,8 +632,9 @@ impl Gelaende {
             self.hin(art, x, z, g);
         }
         // the river: its crossings, its bridge
-        for (art, x, z, g) in fluss::bauten() {
-            self.hin(art, x, z, g);
+        for (art, o, g) in fluss::bauten() {
+            let ort = if o.y.is_nan() { self.ort(o.x, o.z) } else { o };
+            self.bauten.push(Bau { art, ort, gier: g * core::f64::consts::PI / 180.0 });
         }
         // steel hedgehogs on the driving ground, boulders of the ice age in the heath
         for (x, z, g) in [(380.0, 150.0, 20.0), (405.0, 140.0, 70.0), (430.0, 156.0, 110.0), (655.0, -70.0, 40.0), (676.0, -82.0, 10.0), (638.0, -92.0, 75.0)] {
@@ -684,7 +689,7 @@ impl Gelaende {
                     && !((x - BAHN_X).abs() < BAHN_B + 12.0 && z < BAHN_Z + 70.0 && z > BAHN_ENDE - 30.0)
                     && !(x > gx0 - 8.0 && x < gx1 + 8.0 && (z - gz).abs() < 22.0)
                     && furt_d(x, z) > 1.5
-                    && !self.bauten.iter().any(|b| (b.ort.x - x).abs() < 14.0 && (b.ort.z - z).abs() < 14.0);
+                    && !self.bauten.iter().any(|b| { let r = fluss::klein(b.art).unwrap_or(14.0); (b.ort.x - x).abs() < r && (b.ort.z - z).abs() < r });
                 if frei {
                     self.baeume.push(Baum { art, ort: self.ort(x, z), gier, gross: if art == 2 { 0.7 + 0.6 * gr } else { 0.72 + 0.46 * gr } });
                 }
@@ -1218,7 +1223,7 @@ impl Karte {
         }
         let g = &self.gelaende;
         let (x, z) = (stelle(i), stelle(k));
-        if g.platte[k * N + i] != 0 || g.bauten.iter().any(|b| (b.ort.x - x).abs() < if kaserne::klein(b.art) { 4.0 } else { 14.0 } && (b.ort.z - z).abs() < if kaserne::klein(b.art) { 4.0 } else { 12.0 } && !(matches!(b.art, "igel" | "findling") || b.art.starts_with("raeum"))) {
+        if g.platte[k * N + i] != 0 || g.bauten.iter().filter(|b| fluss::klein(b.art).is_none_or(|r| (b.ort.x - x).abs() < r && (b.ort.z - z).abs() < r)).any(|b| (b.ort.x - x).abs() < if kaserne::klein(b.art) { 4.0 } else { 14.0 } && (b.ort.z - z).abs() < if kaserne::klein(b.art) { 4.0 } else { 12.0 } && !(matches!(b.art, "igel" | "findling") || b.art.starts_with("raeum"))) {
             return 0.0;
         }
         // (nobody digs to the middle of the earth nor builds a mountain)
@@ -1545,7 +1550,7 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
             && !(x > gx0 - 6.0 && x < gx1 + 6.0 && (z - gz).abs() < gb + 4.0)
             && furt_d(x, z) > 1.2
             && schiessbahn::abstand(x, z) > 8.0
-            && !g.bauten.iter().any(|b| !matches!(b.art, "findling" | "igel" | "lampe" | "bahnschild" | "windsack" | "drohne") && (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 14.0)
+            && !g.bauten.iter().any(|b| !matches!(b.art, "findling" | "igel" | "lampe" | "bahnschild" | "windsack" | "drohne") && !b.art.starts_with("fluss") && (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 14.0)
             && !g.bauten.iter().any(|b| (b.ort.x - x).abs() < 4.0 && (b.ort.z - z).abs() < 4.0)
     };
     let mut nummer = alloc::vec![usize::MAX; (n * n) as usize];
@@ -1580,7 +1585,9 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
                     let t = s as f64 / m as f64;
                     gut(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
                 });
-                if frei {
+                // (the ditch is narrow at its head: looked at every two metres)
+                let nass = p[0].max(q[0]) > 690.0 && (1..4 * m).any(|s| { let t = s as f64 / (4 * m) as f64; g.wasser(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t) > 0.0 });
+                if frei && !nass {
                     kanten.push((a, b));
                 }
             }

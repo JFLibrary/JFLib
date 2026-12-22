@@ -1,6 +1,7 @@
 // kraut -- (engine wave 1) what grows on the ground as fields (render3d's plants): the small plants' meshes, made here blade by blade, and the
 // mask that says where nothing grows and what vehicles have trodden flat
 //
+//   schilf      (water) a clump of reeds
 //   halme, blume, busch   a tuft of grass, a flower on its stalks, a small bush of heather: the foot at y = 0, +y up
 //   Maske                 a sample a metre over the training area: the share that grows, how flat it lies; its changed rectangles
 
@@ -74,6 +75,43 @@ pub fn halme(r: &mut Renderer, zahl: usize, weit: f64, hoch: f64, breit: f64, st
     m.hoch(r)
 }
 
+/// (water) a clump of reeds within `weit` metres, `hoch` high: stalks, each with long leaves that hang over, on some a plume (`fein`; else the
+/// leaves alone, broader)
+pub fn schilf(r: &mut Renderer, zahl: usize, weit: f64, hoch: f64, fein: bool, samen: u64) -> gpu::Result<MeshId> {
+    let mut w = Pcg32::derive(samen, 43);
+    let mut m = Netz::default();
+    for k in 0..zahl {
+        let (s, c) = sincos((k as f64 + 0.7 * w.f64()) * 2.399_963);
+        let d = weit * sqrt((k as f64 + 0.5) / zahl as f64);
+        let fuss = [c * d, s * d];
+        let h = hoch * (0.72 + 0.28 * w.f64());
+        let neig = [(w.f64() - 0.5) * 0.30 * h, (w.f64() - 0.5) * 0.30 * h];
+        // (the stalk)
+        m.halm(fuss, neig, h, if fein { 0.016 } else { 0.05 }, if fein { 3 } else { 2 });
+        // (its leaves: from half way up on, to all sides)
+        let n = if fein { 5 } else { 2 };
+        for b in 0..n {
+            let t = 0.22 + 0.62 * (b as f64 + 0.5 * w.f64()) / n as f64;
+            let (s2, c2) = sincos(core::f64::consts::TAU * (0.38 * b as f64 + w.f64()));
+            let lang = h * (0.30 + 0.16 * w.f64());
+            let an = m.p.len();
+            m.halm([fuss[0] + neig[0] * t * t, fuss[1] + neig[1] * t * t], [c2 * lang * 0.75, s2 * lang * 0.75], lang, if fein { 0.034 } else { 0.075 }, if fein { 3 } else { 2 });
+            for p in &mut m.p[an..] {
+                p[1] += (h * t) as f32;
+            }
+        }
+        // (the plume)
+        if fein && w.f64() < 0.6 {
+            let an = m.p.len();
+            m.halm([fuss[0] + neig[0], fuss[1] + neig[1]], [neig[0] * 0.5 + 0.05, neig[1] * 0.5], 0.30, 0.07, 2);
+            for p in &mut m.p[an..] {
+                p[1] += (h * 0.93) as f32;
+            }
+        }
+    }
+    m.hoch(r)
+}
+
 /// the heads of `zahl` flowers on their stalks: a rosette of petals each, `gross` across (the stalks are blades of grass: halme)
 pub fn blueten(r: &mut Renderer, zahl: usize, weit: f64, hoch: f64, gross: f64, blaetter: usize, samen: u64) -> gpu::Result<(MeshId, MeshId)> {
     let mut w = Pcg32::derive(samen, 42);
@@ -132,6 +170,8 @@ impl Maske {
                 let sport = x > game2_core::kaserne::SPORT[0] - 1.0 && x < game2_core::kaserne::SPORT[2] + 1.0 && z > game2_core::kaserne::SPORT[1] - 1.0 && z < game2_core::kaserne::SPORT[3] + 1.0;
                 // (the infantry's range: short; bare under its stands)
                 let (platz, v) = (platz || game2_core::schiessbahn::kurz(x, z), if game2_core::schiessbahn::kahl(x, z) { 0.0 } else { v });
+                // ((water) nothing in it but reeds at its edge, and none of them where one drives in: fluss.rs)
+                let v = if x > 690.0 && g.spiegel(x, z).is_some() { v * munster::stufe(0.55, 0.42, g.wasser(x, z)) * game2_core::fluss::natur(x, z) } else { v };
                 d.push([(255.0 * v * if sport { 0.08 } else if platz { 0.35 } else { 1.0 }) as u8, if platz { 150 } else { 0 }]);
             }
         }
@@ -149,6 +189,7 @@ impl Maske {
                 "findling" | "igel" | "drohne" => 1.2,
                 "lampe" | "bahnschild" | "windsack" => 0.6,
                 "schiessaufsicht" => 2.6,
+                s if s.starts_with("fluss") => 0.6,
                 s if s.starts_with("schiess") => 0.6,
                 _ => 8.0,
             };

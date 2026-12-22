@@ -835,6 +835,16 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
     (a.size, a.sway, a.foot, a.soft) = ([0.55, 1.1], 0.12, 0.6, 0.5);
     (a.tints, a.through, a.ground, a.seed) = ([[0.36, 0.14, 0.24], [0.52, 0.24, 0.36]], 0.35, 0.9, 61);
     out.push(a);
+    // ((water) reeds: in stands along the river's edge, a foot deep in it up to a foot above it; not on the walls of a ditch)
+    let (nah, weit) = (kraut::schilf(h.r, 9, 0.30, 2.1, true, 3).map_err(fehler)?, kraut::schilf(h.r, 5, 0.32, 2.1, false, 4).map_err(fehler)?);
+    let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, gruen)], 24.0), PlantLevel::new(&[(weit, gruen)], 0.0)], 2.2);
+    (a.spacing, a.density, a.full, a.reach, a.grow) = (0.42, 0.95, 60.0, 420.0, 2.4);
+    (a.layers, a.from, a.to, a.steepest) = ([1.0; 4], -1.0, 0.0, 0.9);
+    a.heights = [(game2_core::fluss::SPIEGEL - 0.36) as f32, (game2_core::fluss::SPIEGEL + 0.34) as f32];
+    (a.size, a.sway, a.foot, a.soft, a.upright, a.lies) = ([0.62, 1.1], 0.55, 0.55, 0.25, 1.0, 0.9);
+    (a.patch, a.patches, a.through, a.ground, a.shadow, a.seed) = (26.0, 0.62, 0.45, 0.35, Some(1), 71);
+    a.tints = [[0.100, 0.150, 0.045], [0.235, 0.225, 0.095]];
+    out.push(a);
     for (k, farbe) in [(0u32, gelb), (1, weiss)] {
         let (kopf, stiel) = kraut::blueten(h.r, 5, 0.14, 0.36, 0.05, 5, 7 + k as u64).map_err(fehler)?;
         let mut a = PlantKind::new(vec![PlantLevel::new(&[(kopf, farbe), (stiel, stiele)], 0.0)], 0.36);

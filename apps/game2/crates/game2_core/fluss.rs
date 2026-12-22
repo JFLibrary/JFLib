@@ -276,7 +276,7 @@ fn auf_rampe(r: &([f64; 2], f64), x: f64, z: f64) -> (f64, f64) {
 pub const RAMPE_L: f64 = (UFER_Y - SPIEGEL + RAMPE_TIEF) / RAMPE_FALL;
 
 /// 0 beside what men built .. 1 where the bank is as the river made it
-fn natur(x: f64, z: f64) -> f64 {
+pub fn natur(x: f64, z: f64) -> f64 {
     let mut n = stufe(2.0, 16.0, kasten(PLATZ, x, z)) * stufe(0.0, 9.0, kasten([DAMM[0], DAMM[1], 20.0, 13.0], x, z)) * stufe(14.0, 30.0, (z - FURT[1]).abs()) * stufe(14.0, 30.0, (z - BRUECKE[1]).abs());
     for u in &UEBERGAENGE {
         let (l, s) = u.von(x, z);
@@ -361,7 +361,11 @@ pub fn hoehe(x: f64, z: f64, h: f64) -> f64 {
     // ---- the road's dam over the ditch
     let (u, v) = ((x - DAMM[0]).abs(), (z - DAMM[1]).abs());
     if u < 24.0 && v < 16.0 {
-        y = max(y, UFER_Y - max(v - DAMM_B, 0.0) / 1.6 - max(u - 18.0, 0.0));
+        // (before the pipes' mouths the ditch keeps its bed: a wall holds the dam there)
+        let hang = UFER_Y - max(v - DAMM_B, 0.0) / 1.6 - max(u - 18.0, 0.0);
+        if !(u < ROHR_B && v > ROHR_Z - 0.5) {
+            y = max(y, hang);
+        }
     }
     // ---- the bridge's dams
     let (u, v) = ((x - BRUECKE[0]).abs(), (z - BRUECKE[1]).abs());
@@ -380,7 +384,8 @@ pub fn hoehe(x: f64, z: f64, h: f64) -> f64 {
         if s > WAND + 8.0 || l > halb + VORPLATZ + 14.0 {
             continue;
         }
-        let soll = if l < halb - 1e-6 { SPIEGEL - SOHLE } else { UFER_Y };
+        // (the ground's grid falls within the metre behind the edge: there the wall of concrete stands, `mauer`)
+        let soll = if l < halb + 1.0 - 1e-6 { SPIEGEL - SOHLE } else { UFER_Y };
         // (beside it the bed keeps its own way down)
         y = misch(y, soll, stufe(WAND + 8.0, WAND, s) * stufe(halb + VORPLATZ + 14.0, halb + VORPLATZ, l));
     }
@@ -458,10 +463,92 @@ pub fn uferplatz(k: usize) -> (Vec3, f64) {
 }
 pub const UFER_REIHE: usize = 16;
 
-/// how far the pipes under the road's dam reach to both sides of its middle
-pub const ROHR: f64 = 11.0;
+/// the wall with the pipes' mouths: how far from the dam's middle, half as long
+pub const ROHR_Z: f64 = 8.0;
+const ROHR_B: f64 = 6.0;
 
-/// what stands there: the model after `munster_`, x, z, turned by so many degrees to the left (its front is +z, to the south)
-pub fn bauten() -> Vec<(&'static str, f64, f64, f64)> {
-    Vec::new()
+/// the top of a crossing's wall: concrete, a metre broad, level with the place behind it
+pub fn mauer(x: f64, z: f64) -> bool {
+    x > 720.0
+        && UEBERGAENGE.iter().any(|u| {
+            let (l, s) = u.von(x, z);
+            let l = l.abs() - 0.5 * u.weite;
+            s.abs() <= WAND + 0.6 && (0.0..1.0).contains(&l)
+        })
+}
+
+/// what stands there: the model after `munster_`, where (its y NAN: on the ground), turned by so many degrees to the left (its front is +z,
+/// to the south)
+pub fn bauten() -> Vec<(&'static str, Vec3, f64)> {
+    let am_boden = |x: f64, z: f64| Vec3::new(x, f64::NAN, z);
+    let mut v = Vec::new();
+    // ---- the crossings: their walls, a board with the width for those who come from either side, a gauge in the water
+    for (u, schild) in UEBERGAENGE.iter().zip(["flussschild8", "flussschild12", "flussschild16", "flussschild21", "flussschild24", "flussschild32"]) {
+        let halb = 0.5 * u.weite;
+        for s in [-1.0, 1.0] {
+            let grad = if u.quer { -90.0 * s } else { 90.0 + 90.0 * s };
+            let [x, z] = u.ort(s * halb, 0.0);
+            v.push(("flusswand", Vec3::new(x, UFER_Y, z), grad));
+            // (on the right of those who drive towards it)
+            let rechts = if u.quer { -s } else { s };
+            let [x, z] = u.ort(s * (halb + 9.0), rechts * (WAND + 1.8));
+            v.push((schild, am_boden(x, z), if u.quer { 90.0 } else { 0.0 }));
+        }
+        let [x, z] = u.ort(-halb + 0.4, WAND - 1.2);
+        v.push(("flusspegel", Vec3::new(x, SPIEGEL, z), if u.quer { 90.0 } else { 0.0 }));
+    }
+    // ---- the paved place, its ramps, the deep place, the dam's pipes, the bridge
+    v.push(("flussufer", am_boden(803.0, 694.5), 90.0));
+    for (o, hin) in RAMPEN {
+        v.push(("flussrampe", am_boden(o[0] - 1.5 * hin, o[1] + RAMPE_B + 2.0), 90.0));
+        v.push(("flusspegel", Vec3::new(o[0] + 18.0 * hin, SPIEGEL, o[1] + RAMPE_B + 1.0), 90.0 * hin));
+    }
+    v.push(("flusstief", am_boden(TIEF_SCHILD[0], TIEF_SCHILD[1]), 90.0));
+    v.push(("flussrohr", Vec3::new(DAMM[0], UFER_Y, DAMM[1]), 0.0));
+    v.push(("flussbruecke", Vec3::new(BRUECKE[0], BRUECKE_Y, BRUECKE[1]), 0.0));
+    // ---- the ford: poles to both sides of the lane, boards at both banks
+    for x in [-13.0, -4.5, 4.5, 13.0] {
+        for z in [-FURT_LANG, FURT_LANG] {
+            v.push(("flussstange", Vec3::new(FURT[0] + x, SPIEGEL, FURT[1] + z), 0.0));
+        }
+    }
+    for s in [-1.0, 1.0] {
+        v.push(("flussfurt", am_boden(FURT[0] + 27.0 * s, FURT[1] - (FURT_LANG + 2.0) * s), 90.0));
+    }
+    // ---- stones: at the ford's lower side, where they break the current, and here and there along the banks
+    for (k, x) in [-11.0, -6.5, -1.0, 3.5, 9.0, 14.0].into_iter().enumerate() {
+        v.push((STEINE[k % 3], am_boden(FURT[0] + x, FURT[1] + FURT_LANG + 4.5 + 2.5 * rausch(x, 0.0, 3.0, 72)), 67.0 * k as f64));
+    }
+    for (n, w) in FLUSS.windows(2).enumerate() {
+        for s in [-1.0, 1.0] {
+            let wurf = |k: u64| crate::munster::wurf(n as i64, s as i64, 73 + k);
+            let t = wurf(0);
+            let (e, l) = ([w[1][0] - w[0][0], w[1][1] - w[0][1]], 0.0);
+            let l = l + sqrt(e[0] * e[0] + e[1] * e[1]);
+            let (mx, mz) = (w[0][0] + e[0] * t, w[0][1] + e[1] * t);
+            if wurf(1) < 0.42 || mz.abs() > 1250.0 {
+                continue;
+            }
+            // (from the middle outwards to the edge as the finished ground has it: a foot of water .. just dry)
+            let d = 0.5 * w[0][2] + 9.0 * (wurf(2) - 0.5);
+            let (x, z) = (mx - s * d * e[1] / l, mz + s * d * e[0] / l);
+            let y = hoehe(x, z, UFER_Y);
+            if natur(x, z) > 0.97 && y > SPIEGEL - 0.55 && y < SPIEGEL + 0.5 {
+                v.push((STEINE[(wurf(3) * 2.999) as usize], am_boden(x, z), 360.0 * wurf(4)));
+            }
+        }
+    }
+    v
+}
+pub const STEINE: [&str; 3] = ["flusssteine1", "flusssteine2", "flusssteine3"];
+/// the board that warns of the deep place, on the west bank
+const TIEF_SCHILD: [f64; 2] = [906.0, 742.0];
+/// it is small: trees and craters keep but this far from it (m)
+pub fn klein(art: &str) -> Option<f64> {
+    match art {
+        "flusswand" | "flussbruecke" | "flussrohr" => None,
+        a if a.starts_with("flusssteine") => Some(1.5),
+        a if a.starts_with("fluss") => Some(3.0),
+        _ => None,
+    }
 }
