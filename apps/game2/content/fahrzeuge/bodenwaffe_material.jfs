@@ -4,6 +4,7 @@
 let _defs = [
   ["boden_oliv", {texture: "armor_paint", color: "#4f5636", tile: 1.2, wear: 0.05, seed: 551}],             // die Rohre
   ["boden_gruen", {texture: "armor_paint", color: "#3b4130", tile: 1.0, wear: 0.06, seed: 552}],            // Gestell, Geräte
+  ["boden_ost", {texture: "armor_paint", color: "#48533a", tile: 1.1, wear: 0.07, seed: 558}],              // Startrohr und Wiege der Kornet: kühler
   ["boden_schwarz", {texture: "paint", color: "#2c2d2a", tile: 0.40, wear: 0.08, seed: 553}],
   ["boden_kunststoff", {texture: "paint", color: "#262724", tile: 0.30, wear: 0.08, seed: 554}],
   ["boden_stahl", {texture: "cast_iron", color: "#383936", tile: 0.50, wear: 0.0, seed: 555}],

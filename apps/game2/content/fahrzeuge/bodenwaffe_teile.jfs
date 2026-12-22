@@ -10,6 +10,7 @@ let dreh = rt.dreh
 
 let GRUEN = "boden_gruen"
 let OLIV = "boden_oliv"
+let OST = "boden_ost"
 let SCHWARZ = "boden_schwarz"
 let KUNST = "boden_kunststoff"
 let STAHL = "boden_stahl"
@@ -81,6 +82,14 @@ fn bein(name, h, r, winkel, d = 0.0140, fuss = 0.036) {
   return t
 }
 
+/// ein Sattel unter einem Rohr (Halbmesser r, die Achse auf ya): unten auf y0 b halb breit, oben folgt er dem Rohr; von z0 bis z1
+fn sattel(r, ya, y0, b, z0, z1, fase = 0.0020) {
+  let w = math.asin(b / (r - 0.0010)) * 180.0 / math.pi
+  let u = [[-b, y0], [b, y0]]
+  for i in 0..13 { let a = w - 2.0 * w * i / 12; u.push([(r - 0.0010) * math.sin_deg(a), ya - (r - 0.0010) * math.cos_deg(a)]) }
+  return geom.region([u], z1 - z0, {bevel: fase}).move(0, 0, z0)
+}
+
 // ---- für die Wracks
 
 let bewegt = W.bewegt
@@ -91,7 +100,7 @@ fn am_gelenk(g, w, teile) { return bewegt(teile, fn(m) { return (g.art == "schub
 fn finde(M, name) { for g in M.GELENKE { if g.name == name { return g } }; assert(false, "kein Gelenk ${name}") }
 
 /// was der Brand übrig lässt: Gummi, Kunststoff, Gurt und Farbe verschwinden, Metall wird rostig und rußig
-let _BRAND = {boden_gruen: BRAND, boden_oliv: BRAND, boden_schwarz: STAHLB, boden_stahl: STAHLB, boden_blank: STAHLB, boden_guss: STAHLB, boden_erde: BRAND, panzer_dunkel: RUSS, panzer_optik: RUSS, waffe_gelb: BRAND, waffe_weiss: BRAND}
+let _BRAND = {boden_gruen: BRAND, boden_oliv: BRAND, boden_ost: BRAND, boden_schwarz: STAHLB, boden_stahl: STAHLB, boden_blank: STAHLB, boden_guss: STAHLB, boden_erde: BRAND, panzer_dunkel: RUSS, panzer_optik: RUSS, waffe_gelb: BRAND, waffe_weiss: BRAND}
 fn verbrannt(liste) {
   let l = []
   for t in liste { let m = _BRAND.get(t.mat, ""); if m != "" { l.push(teil(t.m, m, t.name)) } }
@@ -99,7 +108,7 @@ fn verbrannt(liste) {
 }
 /// blind geworden: Glas dunkel, die gelben und weißen Marken angesengt, das Grün rußig
 fn angesengt(liste, auch_gruen = true) {
-  return [teil(t.m, t.mat == OPTIK ? DUNKEL : auch_gruen && (t.mat == GRUEN || t.mat == OLIV) ? ANGEBRANNT : t.mat, t.name) for t in liste]
+  return [teil(t.m, t.mat == OPTIK ? DUNKEL : auch_gruen && (t.mat == GRUEN || t.mat == OLIV || t.mat == OST) ? ANGEBRANNT : t.mat, t.name) for t in liste]
 }
 
 /// der aufgerissene Rand eines Rohrs bei z: n Zungen, nach außen gebogen (nach +z; für das andere Ende spiegeln)
