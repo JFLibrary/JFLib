@@ -25408,13 +25408,14 @@ Split), each frame shifted by a part of a pixel; after its passes and before the
   motion     the instances that moved since the last frame once more: where each point was (their transform of the last frame,
              a posed mesh's vertices of the last frame) minus where it is, into an Rg16Float image
   resolve    the frame averaged with the history, which is taken where the pixel's surface was (from the depth and the last
-             camera, or from the motion image), drawn towards the colours around the pixel where it does not belong
+             camera, or from the motion image), drawn towards the colours around the pixel where it does not belong; and how far
+             away the nearest of the 3 x 3 pixels is, into an R16Float image: the next frame's resolve sees by it what was uncovered
   sharpen    into the scene's image, which the passes after it read as before
 
 The scene keeps (SceneTemporal): the last frame's camera, the transforms of what moved (set_transform notes the old one of an
 instance that takes another), whose joints changed (set_joints), a copy of the posed meshes' vertices of the last frame (copied
 at the start of the frame, before the skinning pass writes the new ones).  The renderer keeps the pipelines (Post) and per
-depth attachment the images (Set, in hdr.rs's node): two histories that take turns, the motion.  A history belongs to one
+depth attachment the images (Set, in hdr.rs's node): two histories and two distances that take turns, the motion.  A history belongs to one
 scene and its frame before: another scene, a frame that never went out, another size, set_temporal_cut start a new one.
 ```
 
@@ -25450,7 +25451,7 @@ scene and its frame before: another scene, a frame that never went out, another 
 - **`fn temporal(&self) -> Temporal`**
 - **`fn set_temporal_cut(&mut self)`**
   (GAME2 wave 5) the next frame shows something else (the camera jumped, another place): it starts a new history instead of
-  blending out of the old picture
+  blending out of the old picture, from the first of its phases on: the same frames after it give the same picture whatever was drawn before
 - **`fn temporal_stats(&self) -> TemporalStats`**
   (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing
 - **`fn set_subpixel(&mut self, p: Option<[f64; 2]>)`**

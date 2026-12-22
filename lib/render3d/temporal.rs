@@ -724,9 +724,10 @@ impl Scene {
     }
 
     /// (GAME2 wave 5) the next frame shows something else (the camera jumped, another place): it starts a new history instead of
-    /// blending out of the old picture
+    /// blending out of the old picture, from the first of its phases on: the same frames after it give the same picture whatever was drawn before
     pub fn set_temporal_cut(&mut self) {
-        self.temporal.cut = true;
+        // ((2026-12-22) the phases went on where they were)
+        (self.temporal.cut, self.temporal.index) = (true, 0);
     }
 
     /// (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing
