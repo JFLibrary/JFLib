@@ -830,7 +830,7 @@ LIEGT_W = _liegt_drehsinn()
 #   beugen  the spine bent forward; lying raised (the chest up)
 #   nick    the head pitched down; roll  rolled to the right (onto the stock)
 #   gier    aiming, the head turned to the right; ellbogen_r, ellbogen_l   the elbow round the line from shoulder to hand (degrees)
-#   hinten  aiming: how far the eye is behind the sight's auge (m; a sight far before the pad, the MG5's, needs more)
+#   hinten  aiming: how far the eye is behind the sight's auge (m)
 #   links   the left hand turned about the handguard (degrees)
 #   senken, seitlich, tief, vorn   holding: the muzzle down and to the left (degrees), the pad below the pocket and before it (m: the
 #           stock's toe comes back as the muzzle goes down)
@@ -851,7 +851,7 @@ def parameter(name, haltung, zielt, zahm=0):
         nick0 = 0.0
     if zielt:
         p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -20.0, 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 12.0, 0.01), ("vor", 10.0, 0.0, 20.0, 0.003),
-              ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", 0.05, 0.0, max(0.14, m["auge"][2] - m["schulter"][2] - 0.1), 0.0)]
+              ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", 0.05, 0.0, 0.14, 0.0)]
     else:
         p += [("nick", nick0 + 4.0, nick0 - 5.0, nick0 + 12.0, 0.01), ("roll", 0.0, 0.0, 0.0, 0.0)]
         if rohr:
@@ -990,12 +990,13 @@ def suchen(name, haltung, zielt, zahm=0, eng=0):
         WAFFE_FORM[name] = Waffe(name)
     PARAM[(name, haltung, zielt)] = parameter(name, haltung, zielt, zahm)
     ps, _ = PARAM[(name, haltung, zielt)]
-    # (the starts: a little, half and fully turned; aiming with the body bent and the head bowed to match, lying the body turned less or more;
+    # (the starts: a little and half turned; aiming with the body bent and the head bowed to match, lying the body turned less or more;
     # the eye near the sight or well behind it: the MG5's sits 30 cm before its pad)
     if haltung == "liegen":
         starts = [{"becken": 15.0, "beugen": 9.0, "hinten": 0.04}, {"becken": 30.0, "beugen": 15.0, "hinten": 0.13}]
     elif zielt:
-        starts = [{"dreh": 20.0, "beugen": 8.0, "nick": 12.0, "hinten": 0.04}, {"dreh": 40.0, "beugen": 10.0, "nick": 10.0, "hinten": 0.13}]
+        starts = [{"dreh": 20.0, "beugen": 8.0, "nick": 12.0, "hinten": 0.04}, {"dreh": 40.0, "beugen": 10.0, "nick": 10.0, "hinten": 0.13},
+                  {"dreh": 35.0, "beugen": 12.0, "becken": 10.0, "nick": 17.0, "roll": 24.0, "gier": 10.0, "vor": 17.0, "hinten": 0.13}]
     else:
         starts = [{"dreh": 10.0}, {"dreh": 35.0}]
     los = [p for p in ps if p[3] > p[2]]
