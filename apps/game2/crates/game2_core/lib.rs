@@ -23,6 +23,7 @@
 //   gesten     (wave 5) how the people of the town move: their walks and gestures as lib/anim clips, a pose from a state
 //   reparatur  (wave 5) repairs at the workshop's bench, the customers; geraete their devices and data
 //   schloss    (wave 5 part 2) castle Hohenkalm: its places, what the story's flags open there, its tower clock
+//   container  (Munster) containers and flat racks; hakenlader the lorry that takes them up; aufsatz_speicher both in a save
 //   speicher   a saved game as bytes (lib/game's save)
 //   ablauf     a scripted play (steps -> each tick's input), the checksum
 #![no_std]
@@ -92,6 +93,7 @@ pub mod flugplatz;
 pub mod jet;
 pub mod fracht;
 pub mod ladung;
+pub(crate) mod aufsatz_speicher;
 pub mod container;
 pub mod hakenlader;
 pub mod fallschirm;

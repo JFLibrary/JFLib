@@ -24,7 +24,7 @@ use physics::{BodyId, Filter, Iso, MassProps, Quat, Shape, Simulation, Vec3};
 
 use crate::bauart::{Bauart, Gelenk};
 use crate::daten::Wert;
-use crate::container::{drehung, gier, nase, schief, Aufsaetze, Halt, Stelle, BREIT, BUEGEL, BUEGEL_ORT, LANG, STEIL};
+use crate::container::{gier, nase, schief, Aufsaetze, Halt, Stelle, BREIT, BUEGEL, BUEGEL_ORT, LANG, STEIL};
 use crate::gefecht::Gefecht;
 use crate::panzer::Befehl;
 use crate::spiel::DT;
@@ -827,6 +827,26 @@ impl Gefecht {
         self.ansage = Some(if fest { "Die Paletten sind verzurrt." } else { "Die Paletten sind losgebunden." });
     }
 
+    /// somebody on foot at one: what he can do there, and he does it (`tut`)
+    pub(crate) fn aufsatz_von_hand(&mut self, sim: &mut Simulation, figur: Vec3, tut: bool) -> Option<(&'static str, Vec3)> {
+        if self.aufsaetze.alle.is_empty() {
+            return None;
+        }
+        let (n, text, ort) = self.aufsaetze.von_hand(figur, |n| {
+            let a = &self.aufsaetze.alle[n];
+            self.ladung.auf_dem_aufsatz(sim, n, &a.lage, a.art()).0 > 0.0
+        })?;
+        if tut {
+            if self.aufsaetze.alle[n].art().tueren {
+                self.aufsaetze.alle[n].offen = !self.aufsaetze.alle[n].offen;
+            } else {
+                self.aufsatz_verzurren(sim, n, None);
+            }
+            return None;
+        }
+        Some((text, ort))
+    }
+
     /// what the player's lorry has to say
     pub fn hakenstand(&self, sim: &Simulation) -> Option<Hakenstand> {
         let k = self.mein;
@@ -877,7 +897,37 @@ impl Ablauf {
     }
 }
 
-/// a lorry's yaw that would set a load down facing `g` (for the tests and the map)
-pub fn richtung(g: f64) -> Quat {
-    drehung(g)
+// ---- in a save (aufsatz_speicher.rs)
+
+impl Ablauf {
+    pub(crate) fn schreiben(&self, w: &mut game::save::Writer) {
+        use crate::aufsatz_speicher::iso;
+        let g = &self.weg;
+        w.u32(self.k as u32);
+        w.u32(self.n as u32);
+        iso(w, &g.leer);
+        iso(w, &g.ruhe);
+        iso(w, &Iso::new(Vec3::ZERO, g.schraeg));
+        w.u8(g.sorte as u8);
+        for x in g.fuesse.iter().chain(&g.auflage).chain(&g.buegel).chain(&g.dran).chain(&g.davor).chain(&g.zeit).chain(&[g.masse, g.dazu, g.quer, g.walze, self.t, self.auf, self.tempo, self.versatz.1]) {
+            w.f64(*x);
+        }
+        iso(w, &self.versatz.0);
+        w.bool(self.haelt);
+        w.bool(self.fertig);
+    }
+
+    pub(crate) fn lesen(r: &mut game::save::Reader<'_>) -> Result<Ablauf, game::save::SaveError> {
+        use crate::aufsatz_speicher::{lies_iso, zahlen};
+        let (k, n) = (r.u32()? as usize, r.u32()? as usize);
+        let (leer, ruhe, schraeg, sorte) = (lies_iso(r)?, lies_iso(r)?, lies_iso(r)?.rot, r.u8()? as usize);
+        let (fuesse, auflage, buegel, dran, davor, zeit) = (zahlen(r)?, zahlen(r)?, zahlen(r)?, zahlen(r)?, zahlen(r)?, zahlen::<5>(r)?);
+        let [masse, dazu, quer, walze, t, auf, tempo, rest] = zahlen(r)?;
+        let (versatz, haelt, fertig) = (lies_iso(r)?, r.bool()?, r.bool()?);
+        if sorte >= crate::container::SORTEN.len() || zeit.windows(2).any(|z| z[0] >= z[1]) || zeit[0] <= 0.0 || !(0.0..=zeit[4]).contains(&t) || auf.abs() != 1.0 || !(0.0..1.0).contains(&walze) || walze == 0.0 {
+            return Err(r.malformed("ein Hakenarm"));
+        }
+        let weg = Weg { leer, ruhe, fuesse, masse, dazu, sorte, auflage, buegel, quer, dran, davor, schraeg, zeit, walze };
+        Ok(Ablauf { k, n, weg, t, auf, haelt, tempo, grund: None, fertig, versatz: (versatz, rest) })
+    }
 }

@@ -639,6 +639,7 @@ impl Panzer {
             wrack: e.is_some(),
             geparkt: self.steht_leer(),
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
+            last: None,
         }
     }
 

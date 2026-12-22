@@ -495,6 +495,42 @@ impl Ladung {
     }
 }
 
+impl Gefecht {
+    /// (aufsatz_speicher.rs) all that is on a rack: which, of what kind, on which one it is tied down, where
+    pub(crate) fn auf_pritschen(&self, sim: &Simulation) -> Vec<(usize, usize, Option<usize>, Iso)> {
+        let mut v = Vec::new();
+        for (i, s) in self.ladung.stuecke.iter().enumerate() {
+            let auf = match s.halt {
+                Halt::Aufsatz { n, .. } => Some(n),
+                Halt::Frei if self.aufsaetze.alle.iter().any(|a| !a.art().tueren && self.ladung.liegt_auf(sim, s, &a.lage, a.art())) => None,
+                _ => continue,
+            };
+            if let Some(l) = sim.iso(s.koerper) {
+                v.push((i, s.sorte, auf, l));
+            }
+        }
+        v
+    }
+
+    /// one of them out of a save, unless it is another one now
+    pub(crate) fn last_wieder_da(&mut self, sim: &mut Simulation, i: usize, sorte: usize, auf: Option<usize>, l: Iso) {
+        if self.ladung.stuecke.get(i).is_none_or(|s| s.sorte != sorte || !matches!(s.halt, Halt::Frei | Halt::Aufsatz { .. })) {
+            return;
+        }
+        let k = self.ladung.stuecke[i].koerper;
+        sim.set_iso(k, l);
+        sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
+        if let Some(n) = auf {
+            let rel = self.aufsaetze.alle[n].lage.inv_mul(&l);
+            self.ladung.mit(sim, i, Halt::Aufsatz { n, rel });
+        }
+    }
+
+    pub(crate) fn lasten_los(&mut self, sim: &mut Simulation, n: usize) {
+        self.ladung.vom_aufsatz(sim, n);
+    }
+}
+
 // ---- out of a plane in the air (fallschirm.rs)
 
 impl Ladung {

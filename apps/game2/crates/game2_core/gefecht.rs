@@ -318,8 +318,8 @@ impl Gefecht {
         self.ladung.hinstellen(sim, |s| match s.halt {
             crate::ladung::Halt::Frei => kampf,
             crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
-            // (one in the air has nothing that carries it down any more)
             crate::ladung::Halt::Aufsatz { n, .. } => bleibt_dran[n],
+            // (one in the air has nothing that carries it down any more)
             crate::ladung::Halt::Weg | crate::ladung::Halt::Schirm | crate::ladung::Halt::Auf { .. } => false,
         });
         for i in 0..self.panzer.len() {
@@ -393,7 +393,14 @@ impl Gefecht {
 
     /// the tanks as the others see them
     pub fn ziele(&self, sim: &Simulation) -> Vec<Ziel> {
-        self.panzer.iter().map(|p| p.als_ziel(sim)).collect()
+        let mut v: Vec<Ziel> = self.panzer.iter().map(|p| p.als_ziel(sim)).collect();
+        // (a container on a lorry has no body a shot would meet)
+        for a in &self.aufsaetze.alle {
+            if let crate::container::Halt::Fahrzeug { k } | crate::container::Halt::Haken { k } = a.halt {
+                v[k].last = Some(a.kasten());
+            }
+        }
+        v
     }
 
     /// the number of the last thing that happened

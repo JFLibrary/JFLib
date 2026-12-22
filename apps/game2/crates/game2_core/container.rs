@@ -259,6 +259,12 @@ impl Aufsatz {
         MassProps::new(m, Vec3::new(0.0, y, 0.0), Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (b * b + l * l), k * (b * b + h * h))))
     }
 
+    /// the box it fills: its middle, half its size (a rack: its deck)
+    pub fn kasten(&self) -> (Iso, Vec3) {
+        let hoch = if self.art().tueren { self.art().hoch } else { self.art().boden };
+        (self.lage.mul(&Iso::at(Vec3::new(0.0, 0.5 * hoch, 0.0))), Vec3::new(BREIT, 0.5 * hoch, LANG))
+    }
+
     /// where its bodies are in its frame
     fn kaesten(&self) -> Vec<(Iso, Vec3)> {
         let s = self.art();
@@ -718,6 +724,61 @@ impl Aufsaetze {
         self.alle = neu.alle;
     }
 
+    /// none left
+    pub(crate) fn leeren(&mut self, sim: &mut Simulation) {
+        for a in &mut self.alle {
+            a.koerper_weg(sim);
+        }
+        self.alle.clear();
+        self.haken.clear();
+    }
+
+    /// one out of a save, as that has it (`halt`: but for what holds it)
+    pub(crate) fn wieder_da(&mut self, sim: &mut Simulation, a: Aufsatz, halt: Option<Halt>, v: [Vec3; 2]) {
+        let n = self.alle.len();
+        let (soll, still, alt) = (halt.unwrap_or(a.halt), a.still, a.alt);
+        self.alle.push(a);
+        match soll {
+            Halt::Steht { .. } => self.alle[n].koerper_her(sim, EBENE_WELT),
+            Halt::Haken { .. } | Halt::Rahmen { .. } => self.alle[n].koerper_her(sim, EBENE_DECK),
+            Halt::Fahrzeug { .. } | Halt::Flugzeug { .. } => {}
+            Halt::Frei => {
+                self.fallen(sim, n, v[0], v[1], 0.0);
+                (self.alle[n].still, self.alle[n].alt) = (still, alt);
+            }
+        }
+        self.alle[n].halt = soll;
+    }
+
+    // ---- by hand
+
+    /// what somebody on foot can do to one here: its doors, the straps of a rack with something on it -> which, what (German key), where
+    pub fn von_hand(&self, figur: Vec3, beladen: impl Fn(usize) -> bool) -> Option<(usize, &'static str, Vec3)> {
+        let mut best: Option<(f64, usize, &'static str, Vec3)> = None;
+        for (n, a) in self.alle.iter().enumerate().filter(|(_, a)| matches!(a.halt, Halt::Steht { .. })) {
+            let q = a.lage.inverse_transform_point(figur);
+            if q.y < -1.2 || q.y > a.art().hoch - 0.6 {
+                continue;
+            }
+            let (text, ort) = if a.art().tueren {
+                if q.x.abs() > 1.5 || q.z > -LANG + 1.2 || q.z < -LANG - 1.7 {
+                    continue;
+                }
+                (if a.offen { "Türen schließen" } else { "Türen öffnen" }, Vec3::new(0.0, 1.2, -LANG))
+            } else {
+                if q.x.abs() > BREIT + 0.9 || q.z.abs() > LANG + 0.9 || !beladen(n) {
+                    continue;
+                }
+                (if a.verzurrt { "Paletten losbinden" } else { "Paletten verzurren" }, Vec3::new(q.x.clamp(-BREIT, BREIT), 0.6, q.z.clamp(-LANG, LANG)))
+            };
+            let weit = (a.lage.transform_point(ort) - figur).length();
+            if best.is_none_or(|b| weit < b.0) {
+                best = Some((weit, n, text, a.lage.transform_point(ort)));
+            }
+        }
+        best.map(|b| (b.1, b.2, b.3))
+    }
+
     /// a number for all they are, for the sums the tests compare
     pub fn summe(&self) -> u64 {
         let mut s = 0xcbf2_9ce4_8422_2325u64;
@@ -741,6 +802,58 @@ impl Aufsaetze {
 }
 
 impl Aufsatz {
+    // ---- in a save (aufsatz_speicher.rs)
+
+    pub(crate) fn schreiben(&self, w: &mut game::save::Writer) {
+        use crate::aufsatz_speicher::iso;
+        iso(w, &self.lage);
+        for x in self.fuesse.iter().chain(&self.tueren) {
+            w.f64(*x);
+        }
+        w.bool(self.offen);
+        w.bool(self.verzurrt);
+        w.vec3(self.start.0);
+        w.f64(self.start.1);
+        w.bool(self.start_verzurrt);
+        w.u32(self.still);
+        iso(w, &self.alt);
+        w.u32(self.stuetze.map_or(u32::MAX, |s| s.0 as u32));
+        iso(w, &self.stuetze.map_or(Iso::IDENTITY, |s| s.1));
+    }
+
+    pub(crate) fn lesen(r: &mut game::save::Reader<'_>, sorte: usize, inhalt: usize) -> Result<Aufsatz, game::save::SaveError> {
+        use crate::aufsatz_speicher::{lies_iso, zahlen};
+        let (lage, fuesse, tueren) = (lies_iso(r)?, zahlen(r)?, zahlen::<2>(r)?);
+        let (offen, verzurrt, ort, um, start_verzurrt) = (r.bool()?, r.bool()?, r.vec3()?, r.finite()?, r.bool()?);
+        let (still, alt, stuetze, dort) = (r.u32()?, lies_iso(r)?, r.u32()?, lies_iso(r)?);
+        Ok(Aufsatz {
+            sorte,
+            inhalt,
+            halt: Halt::Frei,
+            lage,
+            fuesse,
+            tueren: tueren.map(|t| t.clamp(0.0, TUER_AUF)),
+            offen,
+            verzurrt,
+            start: (ort, um),
+            start_verzurrt,
+            koerper: Vec::new(),
+            ebene: 0,
+            still,
+            alt,
+            stuetze: (stuetze != u32::MAX).then_some((stuetze as usize, dort)),
+        })
+    }
+
+    pub(crate) fn koerper_eins(&self) -> Option<BodyId> {
+        self.koerper.first().copied()
+    }
+
+    /// the vehicle it came to lie on
+    pub(crate) fn stuetze(&self) -> Option<usize> {
+        self.stuetze.map(|s| s.0)
+    }
+
     /// its bodies stand still where they are (only where one still has a speed)
     fn koerper_hin_leise(&mut self, sim: &mut Simulation) {
         if self.koerper.first().and_then(|k| sim.velocity(*k)).is_some_and(|(v, w)| v != Vec3::ZERO || w != Vec3::ZERO) {

@@ -11,7 +11,9 @@
 //   im_weg      a man, a vehicle, a post, a load where it goes: it waits, and goes on
 //   pritsche    pallets on a rack: tied down they stay, loose they slide
 //   wrack       the lorry blows up on the way
-//   tueren      the doors, somebody in them; its room; what is in it
+//   tueren      the doors, somebody in them; its room; what is in it; by hand on foot
+//   speichern   saved and loaded at any time, into this game and into a new one: it goes on to the same end
+//   beschuss    shells and blasts at one that stands, that is carried, that hangs
 
 use alloc::format;
 use alloc::string::String;
@@ -60,7 +62,7 @@ const ANSAGEN: [&str; 24] = [
 ];
 
 type Gruppe = (&'static str, fn(&mut Ctx) -> Result<(), String>);
-const GRUPPEN: [Gruppe; 11] = [
+const GRUPPEN: [Gruppe; 13] = [
     ("geometrie", geometrie),
     ("hundert", hundert),
     ("fahren", fahren),
@@ -72,6 +74,8 @@ const GRUPPEN: [Gruppe; 11] = [
     ("pritsche", pritsche),
     ("wrack", wrack),
     ("tueren", tueren),
+    ("speichern", speichern),
+    ("beschuss", beschuss),
 ];
 
 pub fn run(c: &mut Ctx) {
@@ -705,6 +709,35 @@ fn tueren(c: &mut Ctx) -> Result<(), String> {
     if let Some(m) = m {
         s.sim.remove(m);
     }
+    // ---- by hand: at the doors, not at the front; the hint says what the key does
+    let mut t = crate::t_spiel::nachbau_spiel()?;
+    game2_core::welt::kiste(&mut t.sim, Vec3::new(X0 - 50.0, -1.0, -50.0), Vec3::new(X0 + 50.0, 0.0, 50.0));
+    t.panzer_dazu(Art::ContainerLkw, (Vec3::new(X0 + 30.0, 0.0, 0.0), 0.0), (Vec3::new(X0 + 30.0, 0.0, 0.0), 0.0));
+    if let Some(g) = t.gefecht.as_mut() {
+        g.aufsaetze.dazu(&mut t.sim, CONTAINER, 0, Vec3::new(X0, 0.0, 0.0), 0.0);
+    }
+    t.figur.position = Vec3::new(X0 + 0.3, 0.02, -LANG - 0.9);
+    lauf(&mut t, 20, &NICHTS);
+    let hin = |t: &Spiel| t.hinweis.as_ref().map(|h| h.text.clone());
+    c.check(hin(&t).as_deref() == Some("Türen öffnen"), || format!("hinter ihm: {:?}", hin(&t)));
+    t.tick(&Eingabe { benutzen: true, ..NICHTS });
+    // (the leaf waits for who stands in its way)
+    lauf(&mut t, 60, &NICHTS);
+    let halb = t.gefecht.as_ref().map_or([9.0; 2], |g| g.aufsaetze.alle[0].tueren);
+    t.figur.position = Vec3::new(X0, 0.02, -LANG - 2.6);
+    lauf(&mut t, 60 * 4, &NICHTS);
+    let ganz = t.gefecht.as_ref().is_some_and(|g| g.aufsaetze.stand(0).offen);
+    c.check(halb[1] < 1.0 && ganz, || format!("von Hand: {halb:?} vor ihm, dann offen {ganz}"));
+    // ---- in he goes, on foot, over the sill, up to the front wall
+    t.gier = core::f64::consts::PI;
+    t.kamera.yaw = core::f64::consts::PI;
+    for _ in 0..60 * 6 {
+        t.tick(&Eingabe { vor: 1.0, ..NICHTS });
+    }
+    let q = t.figur.position;
+    c.check((q.y - 0.16).abs() < 0.03 && q.z > 1.9 && q.z < 2.95, || format!("hinein kommt er bis {q:?}"));
+    lauf(&mut t, 5, &NICHTS);
+    c.check(hin(&t).is_none(), || format!("vorn in ihm: {:?}", hin(&t)));
     // ---- its room, what is in it
     let g = s.gefecht.as_mut().unwrap_or_else(|| unreachable!());
     let (i, h) = g.aufsaetze.innen(n);
@@ -714,5 +747,121 @@ fn tueren(c: &mut Ctx) -> Result<(), String> {
     let mitte = strahl(&s, Vec3::new(0.0, 1.4, -2.5), Vec3::Z);
     let seite = strahl(&s, Vec3::new(0.8, 1.4, -2.5), Vec3::Z);
     c.check(mitte.is_some_and(|t| t > 5.0) && seite.is_some_and(|t| t < 1.2), || format!("die Kisten darin: Gang {mitte:?}, Seite {seite:?}"));
+    Ok(())
+}
+
+/// all that a save of it has to bring back
+fn bild(s: &Spiel, n: usize) -> (Halt, Iso, [f64; 4], Vec<u64>, Option<Iso>) {
+    (halt(s, n), wo(s, n), fuesse(s, n), p(s).gelenke.iter().map(|g| g.to_bits()).collect(), s.sim.iso(p(s).koerper))
+}
+
+fn speichern(c: &mut Ctx) -> Result<(), String> {
+    let neu = |sorte: usize| -> Result<(Spiel, usize, Vec<usize>), String> {
+        let mut s = mit_lkw(Art::ContainerLkw, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+        let n = dahinter(&mut s, sorte, sorte ^ 1, 1.5, 0.1, -0.04);
+        let mut paletten = Vec::new();
+        if sorte == LADEPRITSCHE {
+            paletten = [("ladung_luftpalette", 0.0, 1.55), ("ladung_luftpalette_fass", 0.0, -1.25)].map(|(a, x, z)| palette(&mut s, a, n, x, z)).to_vec();
+        }
+        // (a second one, stacked on a third: nothing to do with it)
+        let g = s.gefecht.as_mut().unwrap_or_else(|| unreachable!());
+        g.aufsaetze.dazu(&mut s.sim, CONTAINER, 0, Vec3::new(X0 + 20.0, 0.0, 0.0), 0.4);
+        g.aufsaetze.dazu(&mut s.sim, CONTAINER, 1, Vec3::new(X0 + 20.0, 2.591, 0.0), 0.4);
+        lauf(&mut s, 60, &NICHTS);
+        Ok((s, n, paletten))
+    };
+    for sorte in [CONTAINER, LADEPRITSCHE] {
+        // ---- the whole way without a save; on it at some times: out, a save, on in this game and in a new one
+        for sekunden in [0, 3, 6, 9, 10, 14, 18, 22, 26, 27, 30] {
+            let (mut s, n, paletten) = neu(sorte)?;
+            s.tick(&V);
+            lauf(&mut s, 60 * sekunden, &NICHTS);
+            let b = game2_core::speicher::speichern(&s);
+            let vorher = bild(&s, n);
+            let lasten = |s: &Spiel| s.gefecht.as_ref().map(|g| { let l = g.ladung.lagen(&s.sim); paletten.iter().map(|k| l[*k]).collect::<Vec<_>>() });
+            let last = lasten(&s);
+            let (mut t, _, _) = neu(sorte)?;
+            // (the other game is somewhere else by then)
+            t.tick(&V);
+            lauf(&mut t, 700 + 37 * sekunden, &NICHTS);
+            for (wer, x) in [("dasselbe", &mut s), ("ein neues", &mut t)] {
+                if let Err(e) = game2_core::speicher::laden(x, &b) {
+                    c.check(false, || format!("{sorte} nach {sekunden} s, {wer} Spiel: {e}"));
+                    continue;
+                }
+                let d = bild(x, n);
+                c.check(d == vorher && lasten(x) == last, || format!("{sorte} nach {sekunden} s, {wer} Spiel: geladen {:?} statt {:?}", d, vorher));
+                let g = x.gefecht.as_ref().map(|g| (g.aufsaetze.alle.len(), g.aufsaetze.stand(n + 2).gestapelt));
+                c.check(g == Some((3, true)), || format!("{sorte} nach {sekunden} s, {wer} Spiel: die anderen: {g:?}"));
+                // ---- in again, on: it ends where it would have ended
+                if x.modus != game2_core::spiel::Modus::ImPanzer {
+                    x.benutzen("panzer:0");
+                }
+                lauf(x, 60, &NICHTS);
+                let gut = fertig(x, 60);
+                let [y, z] = p(x).bau.auflage.unwrap_or_default();
+                let soll = lage(x).mul(&Iso::at(Vec3::new(0.0, y, z)));
+                let oben = sekunden == 30 || halt(x, n) == (Halt::Fahrzeug { k: 0 });
+                c.check(gut && oben && ab(&wo(x, n), &soll).0 < 1e-9, || format!("{sorte} nach {sekunden} s, {wer} Spiel: es geht nicht zu Ende: {:?}, {:?}", halt(x, n), stand(x)));
+                let m = x.sim.mass(p(x).koerper).map_or(0.0, |m| m.mass);
+                let last = x.gefecht.as_ref().map_or(0.0, |g| g.als_was(&x.sim, n).masse);
+                c.check((m - 17_500.0 - last).abs() < 1.0 && last > 7_000.0, || format!("{sorte} nach {sekunden} s, {wer} Spiel: er wiegt {m} mit {last} darauf"));
+                c.check(auf_oder_ab(x) && halt(x, n) == (Halt::Steht { auf: None }), || format!("{sorte} nach {sekunden} s, {wer} Spiel: er setzt nicht ab: {:?}", stand(x)));
+            }
+        }
+    }
+    // ---- a save cut off or spoilt is refused, the game stays as it was; one without containers leaves them
+    let (mut s, n, _) = neu(CONTAINER)?;
+    s.tick(&V);
+    lauf(&mut s, 60 * 15, &NICHTS);
+    let b = game2_core::speicher::speichern(&s);
+    let vorher = bild(&s, n);
+    let mut nein = 0;
+    for k in 0..40 {
+        let mut x = b.clone();
+        let i = x.len() - 1 - k * 61 % (x.len() / 2);
+        x[i] ^= 0x41;
+        nein += i32::from(game2_core::speicher::laden(&mut s, &x).is_err());
+    }
+    c.check(nein == 40 && bild(&s, n) == vorher, || format!("{nein} von 40 verdorbenen Spielständen abgelehnt"));
+    let leer = mit_lkw(Art::ContainerLkw, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+    let l = game2_core::speicher::laden(&mut s, &game2_core::speicher::speichern(&leer));
+    c.check(l.is_ok() && s.gefecht.as_ref().is_some_and(|g| g.aufsaetze.alle.len() == 3), || format!("ein Spielstand ohne Container: {l:?}"));
+    Ok(())
+}
+
+fn beschuss(c: &mut Ctx) -> Result<(), String> {
+    use game2_core::beschuss::strahl;
+    let mut s = mit_lkw(Art::ContainerLkw, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+    let n = dahinter(&mut s, CONTAINER, 1, 1.6, 0.0, 0.0);
+    lauf(&mut s, 30, &NICHTS);
+    // ---- a shot from the side at its middle, high up on it: it stops there whatever holds it
+    let trifft = |s: &Spiel| {
+        let m = wo(s, n).transform_point(Vec3::new(0.0, 2.0, 0.0));
+        let g = s.gefecht.as_ref()?;
+        strahl(&s.sim, &g.ziele(&s.sim), None, m + Vec3::new(40.0, 0.0, 0.0), -Vec3::X, 80.0).map(|t| (t.t, t.panzer))
+    };
+    let soll = |t: Option<(f64, Option<usize>)>| t.is_some_and(|t| (t.0 - 40.0 + 1.219).abs() < 0.12 && t.1.is_none());
+    c.check(soll(trifft(&s)), || format!("am Boden: {:?}", trifft(&s)));
+    // ---- blasts beside another one, heavy ones, and on it: it does not move
+    let fern = {
+        let g = s.gefecht.as_mut().unwrap_or_else(|| unreachable!());
+        g.aufsaetze.dazu(&mut s.sim, CONTAINER, 0, Vec3::new(X0 + 90.0, 0.0, 40.0), 0.7)
+    };
+    let start = wo(&s, fern);
+    let waffe = game2_core::bauart::Bauart::lesen(Art::Pzh2000)?.w.waffen[0];
+    for (x, z) in [(2.0, 0.0), (-1.6, 2.0), (0.0, 5.0), (1.3, -3.3), (0.0, 0.5)] {
+        let o = start.transform_point(Vec3::new(x, 0.2, z));
+        if let Some(g) = s.gefecht.as_mut() {
+            g.abfeuern(waffe, o + Vec3::new(0.0, 12.0, 0.0), Vec3::new(0.0, -120.0, 0.0), true, None);
+        }
+        lauf(&mut s, 30, &NICHTS);
+    }
+    let k = s.gefecht.as_ref().map_or(0, |g| g.geschosse.len());
+    c.check(wo(&s, fern) == start && k == 0 && !p(&s).zerstoert(), || format!("neben Einschlägen: {:?} weiter, {k} Geschosse fliegen noch", ab(&wo(&s, fern), &start)));
+    s.tick(&V);
+    lauf(&mut s, 60 * 15, &NICHTS);
+    c.check(matches!(halt(&s, n), Halt::Haken { .. }) && trifft(&s).is_some_and(|t| t.0 < 39.0), || format!("am Haken: {:?}, {:?}", halt(&s, n), trifft(&s)));
+    c.check(fertig(&mut s, 60) && soll(trifft(&s)), || format!("auf dem Wagen: {:?}", trifft(&s)));
     Ok(())
 }

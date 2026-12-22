@@ -1383,6 +1383,9 @@ impl Spiel {
                         } else {
                             self.hinweis = Some(Hinweis { text, anker });
                         }
+                    } else if let Some(g) = self.gefecht.as_mut() {
+                        // (a container's doors, a rack's straps)
+                        self.hinweis = g.aufsatz_von_hand(&mut self.sim, self.figur.position, e.benutzen).map(|(text, anker)| Hinweis { text: String::from(text), anker });
                     }
                 }
                 Modus::ImPanzer => {
