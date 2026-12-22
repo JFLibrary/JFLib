@@ -1,0 +1,20 @@
+// (Munster) Die kleine Aufklärungsdrohne Desert Hawk III in den Gabeln eines niedrigen Ständers, daneben ihr offener Tragkoffer und die Bodenantenne.  Gruppen:
+// rumpf und die Gelenke (Bezug der Drohne), start (Ständer, Koffer, Antenne, Bezug des Bodens); die Maße: desert_hawk_iii_masse.jfs.  Die Parameter stehen
+// bei bauen in luna_werkzeug.jfs (start=0, teile=1, gelenk_NAME=WERT, zustand=beschaedigt).
+let dw = import("luna_werkzeug.jfs")
+let om = import("desert_hawk_iii_material.jfs")
+let M = import("desert_hawk_iii_masse.jfs")
+let te = import("desert_hawk_iii_teile.jfs")
+let wr = import("desert_hawk_iii_wrack.jfs")
+
+om.all()
+dw.bauen(M, te, wr.wrack, "Desert Hawk III")
+dw.kameras(M, M.SPANNWEITE, [
+  ["nase", [0.42, 0.52, 0.90], [0.0, 0.38, 0.18], 34],
+  ["kamera", [-0.34, 0.16, 0.46], [0.0, 0.28, 0.08], 34],
+  ["ruecken", [-0.52, 0.86, 0.42], [0.0, 0.42, -0.02], 38],
+  ["leitwerk", [0.44, 0.62, -0.92], [0.0, 0.40, -0.40], 34],
+  ["ende", [1.02, 0.66, 0.44], [0.52, 0.48, 0.0], 34],
+  ["koffer", [1.25, 0.95, 0.42], [0.82, 0.22, -0.56], 38],
+  ["antenne", [-1.35, 0.62, 0.55], [-0.62, 0.26, -0.22], 38],
+])

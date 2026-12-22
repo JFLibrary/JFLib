@@ -1,0 +1,24 @@
+// (Munster) Die Materialien nur der LUNA, ihres Katapults und des Anhängers: ein sehr helles mattes Grau, der Bauch und die Ruder dunkler; das Katapult
+// schwarz mit gelben Kanten, der Anhänger im Grün der Truppe.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["luna_hell_lack", {texture: "paint", color: "#bcc0be", tile: 0.8, wear: 0.14, seed: 821}],
+  ["luna_grau_lack", {texture: "paint", color: "#979d9d", tile: 0.7, wear: 0.18, seed: 822}],
+  ["luna_dunkel_lack", {texture: "armor_paint", color: "#34383a", tile: 0.6, wear: 0.25, seed: 823}],
+  ["luna_kohle", {color: "#1f2122", roughness: 0.55}],
+  ["luna_schrift", {color: "#2f3437", roughness: 0.9}],
+  ["luna_warn", {texture: "paint", color: "#a8402c", tile: 0.3, wear: 0.3, seed: 824}],
+  ["luna_linse", {color: "#1b2b3d", roughness: 0.04}],
+  ["luna_ir", {color: "#5a3a34", roughness: 0.08}],
+  ["luna_zylinder", {texture: "cast_iron", color: "#8c8d8a", tile: 0.2, wear: 0.2, seed: 825}],
+  ["luna_rohr", {texture: "cast_iron", color: "#6d5a4b", tile: 0.2, wear: 0.5, seed: 826}],
+  // ---- Katapult und Anhänger
+  ["luna_schwarz_lack", {texture: "armor_paint", color: "#2b2e2f", tile: 0.8, wear: 0.35, seed: 831}],
+  ["luna_gelb_lack", {texture: "paint", color: "#c49a2a", tile: 0.5, wear: 0.35, seed: 832}],
+  ["luna_gruen_lack", {texture: "armor_paint", color: "#4c5540", tile: 0.9, wear: 0.40, seed: 833}],
+  ["luna_alu_lack", {texture: "paint", color: "#858a87", tile: 0.5, wear: 0.30, seed: 834}],
+  ["luna_gummi", {texture: "rubber", color: "#242423", tile: 0.5, wear: 0.4, seed: 835}],
+  ["luna_seil", {texture: "linen", color: "#8f8566", tile: 0.1, wear: 0.4, count: 32, seed: 836}],
+  ["luna_licht", {color: "#b0582a", roughness: 0.3}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
