@@ -30,7 +30,6 @@ use game2_core::kamera::HOEHE;
 use game2_core::munster::Gelaende;
 use game2_core::spiel::{Eingabe, Modus, Spiel, KOPF};
 use physics::{CharacterState, Vec3};
-use ui::plat;
 
 use crate::t_panzer::lauf;
 use crate::Ctx;
