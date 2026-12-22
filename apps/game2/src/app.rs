@@ -133,6 +133,8 @@ pub const CMD_TAGESZEIT: u32 = 97;
 pub const CMD_UEBUNG: u32 = 98;
 /// (military round 3) t_raeumen_bilder::stellen: a tank that clears mines on its lane, the player in it
 pub const CMD_RAEUMEN: u32 = 90;
+/// (water) t_schwimmbruecke_bilder::stellen: the player at the ramp, beside another link, before the bridge, on the ferry
+pub const CMD_SCHWIMMBRUECKE: u32 = 89;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -2508,6 +2510,16 @@ impl App for App2 {
                 if let Some(s) = self.spiel.as_mut() {
                     crate::t_hud::stellen(s, arg as usize);
                 }
+            }
+            CMD_SCHWIMMBRUECKE if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Err(e) = crate::t_schwimmbruecke_bilder::stellen(s, arg as usize) {
+                        panic!("cmd {id} {arg}: {e}");
+                    }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
             }
             CMD_RAEUMEN if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {
