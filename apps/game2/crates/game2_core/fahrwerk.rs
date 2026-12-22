@@ -45,6 +45,8 @@ const SCHWER: [f64; 2] = [5_000.0, 24_000.0];
 /// fast it asks for a little less: so much less from the second speed on (m/s)
 const ZAHM: f64 = 0.20;
 const SCHNELL: [f64; 2] = [16.0, 32.0];
+/// backing up it is steered as if it were so much faster (m/s)
+const ZURUECK: f64 = 1.5;
 /// from which slide of the tail on the driver steers against it, how much of the rest (radians)
 const GEGEN: [f64; 2] = [0.055, 0.8];
 /// the part of the weight's height at which the tyres pull on level ground, light and heavy; from which slope on they pull at the ground
@@ -146,14 +148,15 @@ impl Panzer {
 
     /// the steering follows the hand: `seite` -1 left .. 1 right, `v` the speed ahead
     pub(crate) fn einschlagen(&mut self, seite: f64, v: f64) {
-        let ganz = self.einschlag(v);
+        // (backing up the steered wheels run behind: the wheels go back before the speed asks for it)
+        let ganz = self.einschlag(if v < 0.0 { v - ZURUECK * clamp(-v, 0.0, 1.0) } else { v });
         let rutscht = self.schraeg - clamp(self.schraeg, -GEGEN[0], GEGEN[0]);
         let gegen = if self.handbremse > 0.0 || v < 2.5 { 0.0 } else { GEGEN[1] * rutscht };
         let soll = clamp(-clamp(seite, -1.0, 1.0) * ganz + gegen, -self.bau.einschlag, self.bau.einschlag);
         let ganz = ganz.max(gegen.abs());
         // (out to its stop in a third of a second and more, the faster it drives the longer; back sooner)
         let zurueck = soll.abs() < self.lenk.abs() || soll * self.lenk < 0.0;
-        let zeit = (0.30 + 0.012 * v.abs()) * (1.0 + 0.5 * schwer(&self.bau)) * if zurueck { 0.6 } else { 1.0 };
+        let zeit = (0.30 + 0.012 * v.abs()) * (1.0 + 0.5 * schwer(&self.bau)) * if !zurueck { 1.0 } else if v < -0.5 { 0.35 } else { 0.6 };
         let schritt = (ganz / zeit).min(1.1) * DT;
         // (the last bit softly)
         let rest = soll - self.lenk;
@@ -224,7 +227,9 @@ impl Panzer {
             let tief = |s: usize| raeder[s][i].map_or(0.0, |r| r.druck);
             let sinkt = |s: usize| raeder[s][i].map_or(0.0, |r| r.v.dot(up));
             let gegen = stabil * feder * (tief(0) - tief(1)) - DAEMPFT[0] * b.daempfer * (sinkt(0) - sinkt(1)) * f64::from(u8::from(raeder[0][i].is_some() && raeder[1][i].is_some()));
-            let k = usize::from(b.achsen[i] < halb);
+            // (backing up the front ones run behind: whatever runs behind holds more, or it would come round)
+            let k = usize::from((b.achsen[i] < halb) != (mitte < -1.0));
+            let heck = b.achsen[i] < halb;
             for s in 0..2 {
                 let Some(r) = raeder[s][i] else { continue };
                 let mut kraft = feder * r.druck - daempfer * r.v.dot(up) + if s == 0 { gegen } else { -gegen };
@@ -247,7 +252,7 @@ impl Panzer {
                 let haelt = HAELT * self.griff_boden * schwerer * grenze;
                 let kriecht = 1.0 - anteil(KRIECHT[0], KRIECHT[1], vf.abs());
                 let zieht = halt(atan2(vq.abs(), vf.abs().max(0.5)), PEAK[k]);
-                let hinten = if k == 0 { 0.0 } else { self.handbremse };
+                let hinten = if heck { self.handbremse } else { 0.0 };
                 let quer = haelt * VORN_HINTEN[k] * (zieht + (1.0 - zieht) * kriecht) * (1.0 - (1.0 - HANDBREMSE) * hinten);
                 // (what stops its slide at once is the most: both wheels of an axle push at the same roll)
                 let jq = clamp(-(vq - faellt.dot(q)) * teil * 0.6, -quer, quer);

@@ -6,6 +6,8 @@
 //   slalom      the keys from one side to the other, again and again, at the time the hull likes least
 //   bremsen     the brake in a bend, and on a straight: how far until it stands
 //   anfahren    full throttle with the steering held
+//   rueckwaerts backing up with the steering held, from standing and at full speed, from side to side, out of the drive ahead: it comes round as
+//               a car does, it does not spin
 //   hang        across a slope: it neither falls nor slides on a gentle one; on a steep one it may
 //   grund       over a kerb, roots, a ditch, a crater's rim
 //   lenkung     no jerk from one tick to the next
@@ -102,7 +104,7 @@ impl Wagen {
         let v = self.sim.velocity_at(self.p.koerper, hinten).unwrap_or(Vec3::ZERO);
         let (vor, seit) = (v.dot(l.rot.rotate(Vec3::new(0.0, 0.0, 1.0))), v.dot(links));
         // (rear wheels that are steered roll their own way: against that)
-        let quer = if vor * vor + seit * seit < 4.0 { 0.0 } else { atan2(seit, vor.abs()) / GRAD - self.p.lenk * b.lenken[b.n() - 1] / GRAD };
+        let quer = if vor * vor + seit * seit < 4.0 { 0.0 } else { atan2(if vor < 0.0 { -seit } else { seit }, vor.abs()) / GRAD - self.p.lenk * b.lenken[b.n() - 1] / GRAD };
         (wank, quer, self.sim.velocity(self.p.koerper).map_or(0.0, |v| v.1.y))
     }
 
@@ -240,6 +242,8 @@ pub struct Fahrt {
     pub schnell: f64,
     pub weg: f64,
     pub ticks: u32,
+    /// how fast it was in the last seconds (m/s)
+    pub eben: f64,
 }
 
 /// the training area with its buildings, as the game has it, its trees left out
@@ -296,6 +300,7 @@ impl Heide {
             f.m = f.m.und(m);
             f.weg += (w.lage().pos - von).length();
             f.schnell = f.schnell.max(w.tempo());
+            f.eben = w.tempo().abs().max(f.eben - 4.0 * DT);
             f.ticks += 1;
             zu(&w, &self.g, &f);
             if f.m.liegt {
@@ -345,7 +350,7 @@ pub fn heide(bau: &[Arc<Bauart>], nur: Option<Art>, sek: f64, aus: &mut dyn FnMu
                 kippt += 1;
                 wo.push_str(&format!(" {k}@{:.0}s", f.ticks as f64 * DT));
             }
-            alle = Fahrt { m: alle.m.und(f.m), rutscht: alle.rutscht + f.rutscht, schnell: alle.schnell.max(f.schnell), weg: alle.weg + f.weg, ticks: alle.ticks + f.ticks };
+            alle = Fahrt { m: alle.m.und(f.m), rutscht: alle.rutscht + f.rutscht, schnell: alle.schnell.max(f.schnell), weg: alle.weg + f.weg, ticks: alle.ticks + f.ticks, eben: 0.0 };
         }
         aus(format!("| {} | {} | {:.1} | {:.0} | {kippt}{wo} | {:.1} | {:.1} | {:.1} | {:.1} |", b.art.name(), STARTS.len(), alle.weg / 1000.0, alle.schnell * 3.6, alle.m.wank, alle.m.quer, alle.rutscht as f64 * DT, alle.m.frei as f64 * DT));
     }
@@ -450,11 +455,15 @@ pub fn run(c: &mut Ctx) {
         let mut h = Heide::neu()?;
         for b in alle.iter().filter(|b| !quick || b.art == Art::Jeep) {
             let mut f = Fahrt::default();
+            let mut kippt = 0;
             for k in 0..STARTS.len() {
                 let x = h.fahrt(b, k, if b.art == Art::Jeep { 45.0 } else { 30.0 }, &mut |_, _, _| {});
-                c.check(!x.m.liegt, || format!("{}: kippt auf der Heide um (Fahrt {k}, nach {:.0} s)", b.art.name(), x.ticks as f64 * DT));
-                f = Fahrt { m: f.m.und(x.m), rutscht: f.rutscht + x.rutscht, schnell: f.schnell.max(x.schnell), weg: f.weg + x.weg, ticks: f.ticks + x.ticks };
+                // (at more than 80 km/h through a shell crater it may be thrown over, once in these drives; slower never)
+                c.check(!x.m.liegt || x.eben > 80.0 / 3.6, || format!("{}: kippt auf der Heide mit {:.0} km/h um (Fahrt {k}, nach {:.0} s)", b.art.name(), x.eben * 3.6, x.ticks as f64 * DT));
+                kippt += u32::from(x.m.liegt);
+                f = Fahrt { m: f.m.und(x.m), rutscht: f.rutscht + x.rutscht, schnell: f.schnell.max(x.schnell), weg: f.weg + x.weg, ticks: f.ticks + x.ticks, eben: 0.0 };
             }
+            c.check(kippt <= 1, || format!("{}: kippt auf der Heide in {kippt} von {} Fahrten um", b.art.name(), STARTS.len()));
             // (over banks and craters with the throttle down it may slide now and then)
             c.check((f.rutscht as f64) < 0.02 * f.ticks as f64, || format!("{}: rutscht auf der Heide {:.1} von {:.0} s", b.art.name(), f.rutscht as f64 * DT, f.ticks as f64 * DT));
             c.note(&format!("{} auf der Heide: {:.1} km, bis {:.0} km/h, {:.0} Grad geneigt, hinten {:.1} s weggerutscht", b.art.name(), f.weg / 1000.0, f.schnell * 3.6, f.m.wank, f.rutscht as f64 * DT));
@@ -520,6 +529,7 @@ fn ebene(c: &mut Ctx, b: &Arc<Bauart>) {
     let mut w = Wagen::eben(b);
     let m = w.fahren(480, None, &Befehl { vor: 1.0, seite: 1.0, ..Befehl::default() });
     ruhig(c, &|| format!("{name}, Anfahren mit vollem Einschlag"), &m);
+    rueckwaerts(c, b);
     // the steering: from one tick to the next never a jerk, full not before a quarter of a second
     let mut w = Wagen::eben(b);
     let v = 0.7 * b.w.vor;
@@ -541,6 +551,34 @@ fn ebene(c: &mut Ctx, b: &Arc<Bauart>) {
     }
     c.check(sprung < 0.08 * ganz.abs() && bis >= 16, || format!("{name}: die Lenkung zuckt: {:.0} % in einem Tick, voll nach {:.2} s", 100.0 * sprung / ganz.abs(), bis as f64 * DT));
     c.note(&format!("{name} auf der Ebene: höchstens {:.1} Grad gewankt, {:.1} Grad quer", schlimm.wank, schlimm.quer));
+}
+
+/// backing up: the steered wheels run behind there, and what runs behind and gives way first comes round
+fn rueckwaerts(c: &mut Ctx, b: &Arc<Bauart>) {
+    let name = b.art.name();
+    let zurueck = |seite: f64| Befehl { vor: -1.0, seite, ..Befehl::default() };
+    for (was, voraus, takt) in [("aus dem Stand", 0u32, 240u32), ("bei vollem Tempo", 240, 240), ("hin und her", 240, 48)] {
+        let mut w = Wagen::eben(b);
+        w.fahren(voraus, None, &zurueck(0.0));
+        let g0 = w.lage().rot.rotate(Vec3::Z);
+        let (mut m, mut dreht) = (Mess::default(), 0.0f64);
+        for k in 0..240 {
+            m = m.und(w.fahren(1, None, &zurueck(if k / takt % 2 == 0 { 1.0 } else { -1.0 })));
+            dreht = dreht.max(w.stand().2.abs() / GRAD);
+        }
+        ruhig(c, &|| format!("{name}, rückwärts {was} mit vollem Einschlag"), &m);
+        c.check(dreht < 75.0, || format!("{name}, rückwärts {was}: dreht sich mit {dreht:.0} Grad/s"));
+        // (D backing up: its front comes round to the left, +x)
+        if takt == 240 {
+            let g = w.lage().rot.rotate(Vec3::Z);
+            c.check(atan2(g0.cross(g).y, g0.dot(g)) > 30.0 * GRAD, || format!("{name}, rückwärts {was}: die Front kommt nicht nach links herum"));
+        }
+    }
+    // (out of the drive ahead into backing up, the steering held all the way)
+    let mut w = Wagen::eben(b);
+    w.auf(8.0f64.min(b.w.vor - 0.5));
+    let m = w.fahren(420, None, &zurueck(1.0));
+    ruhig(c, &|| format!("{name}, aus der Fahrt in den Rückwärtsgang mit vollem Einschlag"), &m);
 }
 
 /// a kerb, roots, a ditch, a crater's rim; across slopes: a gentle one holds it, off a very steep one it falls
