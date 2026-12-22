@@ -777,6 +777,9 @@ const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.
 /// the Abrams's hull with a plough across its whole width and two launchers for clearing lines
 const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, waffen: &[M2_127], ..DIENST };
 
+/// the British infantry fighting vehicle: a gun loaded by clips of three, slow and exact
+const WARRIOR: Werte = Werte { masse: 28_000.0, vor: 20.8, zurueck: 11.0, anzug: 3.0, kraft: 15.5, wenden: 0.90, turm_tempo: 45.0 * GRAD, rohr_tempo: 35.0 * GRAD, rohr: [-10.0 * GRAD, 45.0 * GRAD], waffen: &[RARDEN_30], mg_vorrat: 2000, ..BRADLEY };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -863,6 +866,7 @@ arten! {
     Trojan "trojan" "Trojan" "In den Trojan steigen" 0 TROJAN;
     Titan "titan" "Titan" "In den Titan steigen" 0 TITAN;
     M1150Abv "m1150_abv" "M1150 ABV" "In den M1150 ABV steigen" 0 M1150_ABV;
+    Warrior "fv510_warrior" "FV510 Warrior" "In den Warrior steigen" 0 WARRIOR;
 }
 
 impl Art {
