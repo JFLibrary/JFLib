@@ -551,7 +551,8 @@ impl Bot<'_> {
             if let Some(d) = self.vor_dem_wagen(&l, &linie[i..(i + 26).min(linie.len())]) {
                 soll = soll.min(sqrt(2.0 * 2.0 * (d - 2.4).max(0.0)));
             }
-            let vor = if v > soll + 0.7 { -((v - soll) * 0.35).min(1.0) } else if v < soll - 0.2 { ((soll - v) * 0.5).clamp(0.15, 0.8) } else { 0.0 };
+            // (at the end of its way the foot stays on the brake: downhill the car would roll on past the place)
+            let vor = if v > soll + 0.7 || soll < 0.15 && v >= 0.4 { -((v - soll) * 0.35).clamp(0.15, 1.0) } else if v < soll - 0.2 { ((soll - v) * 0.5).clamp(0.15, 0.8) } else { 0.0 };
             // (uphill more of it: what the slope takes)
             let vor = if vor > 0.0 { (vor + 7.0 * l.transform_vector(Vec3::new(0.0, 0.0, -1.0)).y).clamp(0.05, 1.0) } else { vor };
             let vor = if soll < 0.15 && v < 0.4 { 0.0 } else { vor };
