@@ -4214,9 +4214,9 @@ Bewiesen: `--ansichten` (Markt, morgens und abends) und `--munster-bilder` (Heid
 
 ## Welle 5, Teil 2: die Geschichte (Stand 22.12.2026)
 
-Aus dem Umriss (S34) ist ein spielbarer Anfang geworden: ein Rahmen für Kapitel und Zwischensequenzen, die Kapitel 1 bis 3 ganz, die Kapitel 4 bis 6 bis an das
-Schloss, das es noch nicht gibt. Ihre Gespräche, Dinge und Zwischensequenzen stehen als Dateien da und laufen im Kern durch; im Fenster beginnen sie, sobald die Orte des
-Schlosses einen Punkt haben. Die ganze Geschichte zum Lesen schreibt `game2 --kapitel-text DATEI` (rund 7200 Wörter, in der Reihenfolge des Spiels).
+Aus dem Umriss (S34) ist ein spielbarer Anfang geworden: ein Rahmen für Kapitel und Zwischensequenzen, die Kapitel 1 bis 3 ganz, Kapitel 4 bis
+vor das Schloss. Das Schloss ist gebaut (Abschnitt „Schloss Hohenkalm“ unten), steht aber bis zur Welle des Geländes in einer eigenen Welt. Die Gespräche, Dinge und
+Zwischensequenzen der Kapitel 4 bis 6 stehen als Dateien da und laufen im Kern durch; im Fenster beginnen sie, sobald die Orte des Schlosses einen Punkt haben. Die ganze Geschichte zum Lesen schreibt `game2 --kapitel-text DATEI` (rund 7200 Wörter, in der Reihenfolge des Spiels).
 
 ### Was man spielt
 
@@ -4273,7 +4273,8 @@ build/win/game2.exe --kapitel 4                                              # e
 
 ### Was das Schloss für die Geschichte braucht
 
-Fünf Punkte in `kapitel_orte.jfs`, je Ort und Blick; mehr Code braucht es nicht, bis auf das Tuch und das Bild der Turmuhr.
+Fünf Punkte in `kapitel_orte.jfs`, je Ort und Blick; mehr Code braucht es nicht, bis auf das Tuch und das Bild der Turmuhr. Gebaut ist alles aus der Tabelle; die
+Punkte liegen in `content/spiel/schloss_orte.jfs` bereit und gelten, sobald das Schloss mit dem Gelände in der Stadt steht.
 
 | Ort | Was dort steht | Was man dort tut |
 | --- | --- | --- |
@@ -4336,8 +4337,8 @@ Der Unterschied liegt unter dem, was die Läufe untereinander streuen.
 
 ### Nicht gebaut
 
-- Das Schloss und die Figurenuhr (oben); in der dritten Sequenz fehlen Uhr, Abendlicht, Gelächter und Feuerwerk im Bild und im Ton.
-- Fuhren und Schicht gehören zu den Fahrten und Schichten: Ohne sie wartet Kapitel 3 im Fenster auf die erste Fuhre.
+- Das Schloss steht noch nicht in der Stadt: Kapitel 4 endet im Fenster nach der Schicht vor seinem Tor. Die Figurenuhr ist als Modell gebaut, hängt aber noch nicht im
+  Rathaus; in der dritten Sequenz fehlen Uhr, Abendlicht, Gelächter und Feuerwerk im Bild und im Ton.
 - Während der Sequenz am Rathaus stehen die Leute, die in ihr vorkommen, nicht zugleich an ihrem Platz, aber Hagedorn und Lindner (Figuren aus Welle 4) stehen weiter vor der Werkstatt und am Brunnen.
 - Die Flügel des Rathausportals sind gebacken und zu: Die Kammer hinter der Nische benutzt man vor ihm. Der Koffer verschwindet, wenn die Werkstatt aufgeschlossen ist.
 - Wie lange ein Mensch braucht, ist nicht gemessen. Der Spieler der Prüfung, der nichts liest und zwischen den Leuten versetzt wird, braucht gut 8 Minuten; dazu kommen das Lesen (7200 Wörter),
@@ -4346,7 +4347,7 @@ Der Unterschied liegt unter dem, was die Läufe untereinander streuen.
 ## Welle 5, Teil 2: Botengänge, Fahrgäste und die Schicht auf der Straßenbahn (Stand 22.12.2026)
 
 Drei Arten Arbeit außerhalb der Werkstatt, jede von Anfang bis Ende spielbar, in der ganzen Stadt mit ihren Leuten, dem Verkehr und der Bahn. Sie öffnen mit den
-Marken `fahrten.frei` und `schicht.frei` der Geschichte, bis dahin auch mit der fertigen Taschenuhr des Kutschers.
+Marken der Geschichte: `fahrten.frei` am Ende von Kapitel 1, `schicht.frei` bei Brandes in Kapitel 4. Zum Ausprobieren: `--kapitel 2` und `--kapitel 4`.
 
 ### Botengänge
 
