@@ -1,0 +1,84 @@
+// (Munster) Die Maße des Bergepanzers BREM-1 auf dem Fahrgestell des T-72: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das
+// Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der
+// aufliegenden Kette.  Das Vorbild: 41 t, 7,98 m lang mit Schild, 3,46 m breit, 2,43 m hoch ohne MG; Kran bis 4,40 m Ausladung, Schild 3,10 m breit.
+let NAME = "BREM-1"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk (t72_fahrwerk.jfs prüft, dass es seine Zahlen sind)
+let ACHSEN_Z = [2.135, 1.170, 0.365, -0.440, -1.290, -2.135]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.375
+let ROLLE_Y = 0.450
+let AUS = 0.09
+let EIN = 0.20
+let SPUR = 1.395
+let ARM = 0.250
+let ARM_X = 1.120
+let ARM_Y = 0.580
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 98 Glieder zu 137 mm mit einem Bolzen, 580 mm breit
+let GLIEDER = 98
+let TEILUNG = 0.137
+let KETTENBREITE = 0.580
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.010
+let ZAEHNE = 14
+let TRIEB = [-2.845, 0.720]
+let LEIT = [2.850, 0.770]
+let LEIT_R = 0.250
+let STUETZROLLEN = [[1.650, 0.900, 0.100], [-0.040, 0.900, 0.100], [-1.715, 0.900, 0.100]]
+
+// ---- die Kuppel des Kommandanten rechts im Dach des Aufbaus (t72_kuppel.jfs): turm der Ring mit Winkelspiegeln und Gabel, rohr die Wiege mit dem
+// 7,62-mm-MG, lauf sein Lauf
+let DACH = 1.930
+let TURM_X = -0.480
+let TURM_Z = 0.240
+let ZAPFEN = [0.500, 0.590]
+let MUENDUNG = 0.605
+let MUENDUNGEN = [[0.0, 0.0, 0.605]]
+let RUECKLAUF = 0.008
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.118, -0.330]
+let KUPPEL = [0.0, -0.020]
+let KUPPEL_Y = 0.120
+let LUKE = [0.0, 0.122, -0.330, 0, 100]
+
+let ANTENNEN = [[-0.920, 1.934, -0.660]]
+let ANTENNEN_AM_TURM = false
+
+// ---- Nebelwurfbecher trägt er keine
+let NEBEL = []
+
+// ---- was sich sonst bewegt.  Der Schild: bei 0 hoch getragen, ganz unten 0,14 m unter dem Boden.  Der Drehkranz des Krans links vorn: bei 0 zeigt
+// der Ausleger nach links, bei 90 (Fahrstellung) nach hinten, bei -90 nach vorn, bei -130 quer über den Bug.  Der Haken hängt am Seil (lot, hubseil:
+// siehe bergepanzer_bueffel_masse.jfs)
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.0, 0.470, 2.800], achse: [1, 0, 0], art: "dreh", von: 0, bis: 40, ruhe: 0, tempo: 12, nutzen: "arm"},
+  {name: "drehkranz", an: "wanne", ort: [1.310, 1.600, 1.260], achse: [0, 1, 0], art: "dreh", von: -130, bis: 90, ruhe: 90, tempo: 15, nutzen: "arm"},
+  {name: "ausleger", an: "drehkranz", ort: [-0.220, 0.420, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 60, ruhe: 0, tempo: 7, nutzen: "arm"},
+  {name: "teleskop", an: "ausleger", ort: [3.350, 0.020, 0.0], achse: [1, 0, 0], art: "schub", von: 0, bis: 0.72, ruhe: 0, tempo: 0.25, nutzen: "arm"},
+  {name: "haken", an: "teleskop", ort: [0.550, -0.050, 0.0], achse: [0, -1, 0], art: "schub", von: 0, bis: 6.0, ruhe: 0, tempo: 0.5, nutzen: "arm", lot: true, hubseil: [[-0.115, -0.040], [0.115, -0.040], [-0.115, 0.040], [0.115, 0.040]]},
+  {name: "bordwand", an: "wanne", ort: [0.0, 1.592, -2.316], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 60, nutzen: "bordwand"},
+  {name: "fahrerluke", an: "wanne", ort: [0.340, 1.954, 0.560], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 174, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [0.340, 1.954, -0.560], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// ---- wo das Seil der Hauptwinde vorn aus dem Seilfenster läuft, und was Erde schiebt
+let SEIL = [0.0, 1.372, 2.380]
+let WERKZEUGE = [{gelenk: "schild", kante: [0.0, 0.048, 1.022], breite: 3.10, art: "schild"}]
+
+// das Auge des Fahrers: vor seinem mittleren Winkelspiegel
+let SEHSCHLITZ = [0.340, 1.985, 1.250]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.160, 0.000]
+let WANNE_HALB = [1.770, 0.770, 3.940]
+let TURM_MITTE = [0.0, 0.300, 0.300]
+let TURM_HALB = [0.430, 0.300, 0.780]

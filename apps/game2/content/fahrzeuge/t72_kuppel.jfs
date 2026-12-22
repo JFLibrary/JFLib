@@ -1,0 +1,80 @@
+// (Munster) Die Kuppel des Kommandanten der Fahrzeuge auf dem Fahrgestell des T-72 (BREM-1, IMR-2): turm der drehende Ring mit Winkelspiegeln, Gabel und
+// Gegengewicht, rohr die Wiege mit dem 7,62-mm-MG (die Waffe des KamAZ, kamaz_5350_waffe.jfs, hier ohne Schaft, dafür mit zwei Griffen) und seinem
+// Kasten, lauf der Lauf, luke der Deckel.  Der Bezug: PANZER.md; ZAPFEN, LUKE und OPTIK stehen in NAME_masse.jfs und müssen die Zahlen hier sein.
+
+let F = import("t90_wanne.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let KW = import("kamaz_5350_waffe.jfs")
+
+let teil = wz.teil
+let kiste = wz.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let rohr_durch = wz.rohr_durch
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let SCHWARZ = F.SCHWARZ
+
+let ZAPFEN = [0.500, 0.590]
+let MUENDUNG = 0.605
+let OPTIK = [0.0, 0.118, -0.330]
+let LUKE = [0.0, 0.122, -0.330, 0, 100]
+let ZY = ZAPFEN[0]
+let ZZ = ZAPFEN[1]
+fn pruefe(M) {
+  assert("${M.ZAPFEN}" == "${ZAPFEN}" && "${M.MUENDUNG}" == "${MUENDUNG}" && "${M.OPTIK}" == "${OPTIK}" && "${M.LUKE}" == "${LUKE}", "ZAPFEN, MUENDUNG, OPTIK, LUKE: nicht wie in t72_kuppel.jfs")
+}
+
+/// die Waffe des KamAZ mit den Namen der Farben, die t90_wanne_schaden.jfs kennt
+let _farbe = {kamaz_gruen_lack: GRUEN, kamaz_5350_waffe: SCHWARZ, kamaz_brett: SCHWARZ, kamaz_5350_messing: "t_90m_messing", kamaz_5350_plane: F.PLANE, kamaz_alu: F.CHROM, kamaz_gummi: F.GUMMI}
+fn _um(liste) { return [teil(t.m, _farbe.get(t.mat, t.mat), t.name) for t in liste] }
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  // der Ring: ein niedriger gegossener Kegel, in ihm sitzen fünf Winkelspiegel, oben der Rand für den Deckel
+  add(geom.lathe([[0.286, -0.020], [0.286, 0.098], [0.296, 0.108], [0.322, 0.108], [0.334, 0.098], [0.408, 0.050], [0.424, 0.034], [0.424, -0.006], [0.396, -0.020], [0.286, -0.020]], 36, 30), TARN, "ring")
+  add(wz.kranz_y(9, 0.396, 0.056, 0.009, 0.010, 20), STAHL, "ring schrauben")
+  let w = P.winkelspiegel(0.160, 0.074, 0.084)
+  let a = [48, 100, 150, -48, -100, -150]
+  add(geom.merge([w[0].move(0, 0.052, 0.376).rotate_y(q) for q in a]), TARN, "winkelspiegel")
+  add(geom.merge([w[1].move(0, 0.052, 0.376).rotate_y(q) for q in a]), F.OPTIK, "winkelspiegel glas")
+  // vorn das große Doppelglas des Kommandanten im Gehäuse, daneben links der Scheinwerfer auf seinem Halter
+  add(geom.merge(kiste(-0.110, 0.040, 0.318, 0.110, 0.132, 0.404).bevel(0.012, 1), kiste(-0.120, 0.126, 0.320, 0.120, 0.136, 0.424).bevel(0.004, 1)), TARN, "sehkasten")
+  add(beide(kiste(0.016, 0.062, 0.400, 0.096, 0.114, 0.4085)), F.OPTIK, "sehkasten glas")
+  add(geom.merge(um_z([[0, -0.060], [0.036, -0.056], [0.066, -0.018], [0.074, 0.026], [0.078, 0.028], [0.078, 0.046], [0.070, 0.046], [0.070, 0.030], [0, 0.028]], 18, 35).move(0.225, 0.196, 0.400), geom.cylinder(0.014, 0.090, 10).move(0.225, 0.050, 0.386), kiste(0.205, 0.040, 0.346, 0.245, 0.070, 0.412).bevel(0.004, 1)), GRUEN, "scheinwerfer")
+  add(um_z([[0, 0.026], [0.069, 0.030], [0.066, 0.040], [0, 0.047]], 18, 40).move(0.225, 0.196, 0.400), "panzer_glas", "scheinwerfer glas")
+  // der Kragarm aus zwei Blechen und einem Querrohr, darauf der Drehzapfen mit der Gabel um die Wiege
+  add(geom.merge(beide(zy([[0.396, 0.010], [ZZ + 0.050, 0.128], [ZZ + 0.050, 0.172], [ZZ - 0.050, 0.180], [0.398, 0.074]], 0.128, 0.142)), um_x([[0, -0.130], [0.016, -0.130], [0.016, 0.130], [0, 0.130]], 10, 35).move(0, 0.092, 0.470), kiste(-0.142, 0.158, ZZ - 0.052, 0.142, 0.180, ZZ + 0.050).bevel(0.005, 1),
+    geom.lathe([[0, 0.170], [0.064, 0.170], [0.064, 0.196], [0.040, 0.214], [0.036, ZY - 0.180], [0.058, ZY - 0.166], [0.058, ZY - 0.150], [0, ZY - 0.150]], 18, 35).move(0, 0, ZZ)), GRUEN, "bock")
+  let arm = zy([[ZZ - 0.042, ZY - 0.156], [ZZ + 0.042, ZY - 0.156], [ZZ + 0.030, ZY - 0.020], [ZZ + 0.030, ZY + 0.016], [ZZ + 0.015, ZY + 0.032], [ZZ - 0.015, ZY + 0.032], [ZZ - 0.030, ZY + 0.016], [ZZ - 0.030, ZY - 0.020]], 0.082, 0.097)
+  let lager = um_x([[0, 0.078], [0.026, 0.078], [0.026, 0.102], [0.019, 0.108], [0, 0.108]], 14, 35).move(0, ZY, ZZ)
+  add(geom.merge(beide(geom.merge(arm, lager)), kiste(-0.097, ZY - 0.162, ZZ - 0.042, 0.097, ZY - 0.142, ZZ + 0.042).bevel(0.004, 1)), GRUEN, "gabel")
+  add(rohr_durch(0.0065, [[0.090, ZY - 0.080, ZZ], [0.132, ZY - 0.080, ZZ - 0.010], [0.132, ZY - 0.080, ZZ - 0.080]], 6), STAHL, "gabel hebel")
+  // hinten die Augen des Deckels, seitlich zwei Handgriffe
+  add(beide(kiste(0.070, 0.044, -0.376, 0.106, 0.142, -0.304).bevel(0.005, 1)), GRUEN, "scharnieraugen")
+  add(geom.merge([wz.griff(0.120, 0.040, 0.008).move(0, 0.050, 0.396).rotate_y(q) for q in [74, -74]]), STAHL, "griffe")
+  return t
+}
+
+/// der Deckel, geschlossen; das Scharnier hinten im Ursprung (entlang x), seine Mitte bei z = 0,330
+fn luke() {
+  let t = []
+  t.push(teil(geom.lathe([[0, 0.0], [0.312, 0.0], [0.312, 0.016], [0.290, 0.030], [0.220, 0.036], [0.210, 0.050], [0.120, 0.060], [0, 0.062]], 32, 40).move(0, -0.012, 0.330), TARN, "luke deckel"))
+  t.push(teil(geom.lathe([[0, -0.030], [0.240, -0.030], [0.258, -0.022], [0.258, 0.001], [0, 0.001]], 24, 35).move(0, -0.012, 0.330), "leder_schwarz", "luke polster"))
+  t.push(teil(geom.merge(geom.cylinder(0.015, 0.232, 12).rotate_z(-90).move(-0.116, 0.0, 0), kiste(-0.052, -0.006, -0.005, 0.052, 0.026, 0.13).bevel(0.005, 1), wz.griff(0.15, 0.036).move(0, 0.030, 0.480)), STAHL, "luke beschlag"))
+  return t
+}
+
+/// die Wiege und die Waffe ohne ihren Lauf: statt des Schafts hinten ein Bügel mit zwei Griffen und dem Abzug
+fn rohr() {
+  let t = [p for p in _um(KW.rohr()) if !p.name.starts_with("rohr schaft")]
+  let y = 0.0
+  t.push(teil(geom.merge(kiste(-0.030, -0.052, -0.306, 0.030, 0.020, -0.290).bevel(0.003, 1), rohr_durch(0.0085, [[-0.026, -0.010, -0.300], [-0.076, -0.010, -0.330], [-0.080, -0.016, -0.340]], 7), rohr_durch(0.0085, [[0.026, -0.010, -0.300], [0.076, -0.010, -0.330], [0.080, -0.016, -0.340]], 7), beide(geom.cylinder(0.0150, 0.104, 10).move(0.080, -0.096, -0.340)), kiste(-0.012, -0.034, -0.330, 0.012, 0.000, -0.300).bevel(0.003, 1)), SCHWARZ, "rohr griffe"))
+  return t
+}
+fn lauf() { return _um(KW.lauf()) }
