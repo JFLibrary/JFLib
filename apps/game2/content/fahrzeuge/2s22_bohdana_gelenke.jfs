@@ -1,0 +1,61 @@
+// (Munster) Was sich an der 2S22 Bohdana an Gelenken bewegt (2s22_bohdana_masse.jfs, GELENKE): die Rohrstütze, die vier Türen, die Klappen der
+// Munitionskästen, die Trittflächen, die Stützen am Heck, die Ladehilfe.  Jedes im Bezug seines Gelenks, in Ruhe.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("2s22_bohdana_masse.jfs")
+let F = import("2s22_bohdana_material.jfs")
+let K = import("2s22_bohdana_kabine.jfs")
+let G = import("2s22_bohdana_fahrgestell.jfs")
+let R = import("2s22_bohdana_rohr.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+
+/// die Gabel, in der das Rohr auf dem Marsch liegt: die Nabe, der Hals, der Bügel, innen Gummi
+fn rohrstuetze() {
+  let o = M.GELENKE[0].ort
+  let mitte = M.DACH + M.ZAPFEN[0] - o[1]            // die Achse des Rohrs über dem Gelenk
+  let r = R.dick(o[2] - M.TURM_Z - M.ZAPFEN[1]) + 0.012
+  let bogen = fn(q, oben) {
+    let l = [[-q, oben]]
+    for k in 0..11 { let a = 180.0 + 18.0 * k; l.push([q * math.cos_deg(a), mitte + q * math.sin_deg(a)]) }
+    l.push([q, oben])
+    return l
+  }
+  let aussen = bogen(r + 0.034, mitte + 0.110)
+  let innen = bogen(r, mitte + 0.110)
+  let ring = fn(a, b) { return a + [b[len(b) - 1 - k] for k in 0..len(b)] }
+  let gabel = geom.region([ring(aussen, innen)], 0.076, {bevel: 0.006}).move(0, 0, -0.038)
+  let gummi = geom.extrude(ring(bogen(r + 0.001, mitte + 0.090), bogen(r - 0.0105, mitte + 0.090)), 0.066)
+  let hals = W.zwischen([[-0.150, 0.0, -0.026], [0.150, 0.0, -0.026], [0.150, 0.0, 0.026], [-0.150, 0.0, 0.026]], [[-0.100, mitte - r - 0.020, -0.030], [0.100, mitte - r - 0.020, -0.030], [0.100, mitte - r - 0.020, 0.030], [-0.100, mitte - r - 0.020, 0.030]])
+  let ohren = [kiste(s * (r + 0.050) - 0.018, mitte + 0.050, -0.026, s * (r + 0.050) + 0.018, mitte + 0.112, 0.026).bevel(0.005, 1) for s in [1, -1]]
+  return [teil(geom.merge([gabel, hals, W.walze(0.034, -0.184, 0.184, 0, 0, 14)] + ohren), F.GRUEN, "gabel"), teil(gummi, F.GUMMI, "gummi"), teil(geom.merge(W.walze(0.016, -0.290, 0.290, 0, 0, 10), W.walze(0.030, 0.262, 0.286, 0, 0, 6), W.walze(0.030, -0.286, -0.262, 0, 0, 6)), F.STAHL, "bolzen")]
+}
+
+fn _tuer(i, v, s) {
+  let o = M.GELENKE[i].ort
+  return [teil(K.links(p.m, s).move(-o[0], -o[1], -o[2]), p.mat, p.name) for p in K.tuer(v)]
+}
+fn _beidseits(liste, s) { return [teil(K.links(p.m, s), p.mat, p.name) for p in liste] }
+/// die Nummer außen auf der Klappe, auf beiden Seiten lesbar
+fn _nummer(s) { return [teil(G.ziffern(0.240).rotate_y(90 * s).move(s * 0.0125, -0.560, 0.560), F.WEISS, "nummer")] }
+
+/// die Teile eines Gelenks
+fn gelenk(name) {
+  let t = []
+  if name == "rohrstuetze" { t = rohrstuetze() }
+  if name == "tuer vl" { t = _tuer(1, true, 1) }
+  if name == "tuer vr" { t = _tuer(2, true, -1) }
+  if name == "tuer hl" { t = _tuer(3, false, 1) }
+  if name == "tuer hr" { t = _tuer(4, false, -1) }
+  if name == "munition l" { t = G.klappe() + _nummer(1) }
+  if name == "munition r" { t = _beidseits(G.klappe(), -1) + _nummer(-1) }
+  if name == "plattform l" { t = G.plattform() }
+  if name == "plattform r" { t = _beidseits(G.plattform(), -1) }
+  if name == "sporn" { t = G.sporn() }
+  if name == "ladehilfe" { t = R.ladehilfe() }
+  assert(len(t) > 0, "kein Gelenk ${name}")
+  return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
+}

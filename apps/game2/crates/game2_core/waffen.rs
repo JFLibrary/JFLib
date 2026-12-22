@@ -274,6 +274,18 @@ pub const KORD: Waffe = Waffe { v0: 840.0, tempo: 11.0, magazin: 50, nachladen: 
 /// eight in their tubes, faster than anything else that is guided
 pub const STARSTREAK: Waffe = Waffe { name: "Starstreak", kaliber: 130.0, durchschlag: 60.0, v0: 1000.0, magazin: 8, nachladen: 45.0, vorrat: 16, wirkung: 1.2, spreng: 4.0, ladung: 2.0, reichweite: 6_500.0, kegel: 0.96, naehe: 3.0, ..IRIS_T };
 
+/// the French 25 mm gun, faster than the American one
+pub const M811: Waffe = Waffe { tempo: 6.7, magazin: 75, vorrat: 450, ..M242 };
+
+/// the American machine gun of the same calibre
+pub const M240B: Waffe = Waffe { name: "M240B", v0: 853.0, tempo: 10.8, magazin: 200, ..MG5 };
+
+/// the M-SHORAD's gun: slow, small rounds that burst near what flies
+pub const XM914: Waffe = Waffe { name: "30-mm-Kanone", kaliber: 30.0, durchschlag: 45.0, abfall: 0.0, v0: 805.0, tempo: 3.4, magazin: 115, nachladen: 12.0, vorrat: 460, streut: 0.0016, wirkung: 0.14, spreng: 2.4, ladung: 0.06, rohre: 1, ..KDA_35 };
+
+/// its four small missiles
+pub const STINGER_4: Waffe = Waffe { magazin: 4, nachladen: 30.0, vorrat: 8, kegel: 0.96, naehe: 2.5, ..STINGER };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

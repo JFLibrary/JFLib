@@ -1,0 +1,66 @@
+// (Munster) Der Serval Mistral, die Flugabwehr auf dem leichten Radpanzer Serval des französischen Heeres: ein unbemannter Werfer auf dem Dach mit zwei
+// Flugkörpern, der Optik und einem 12,7-mm-MG.  FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf, lenkung); dazu luke=GRAD: der Deckel des Kommandanten offen, besatzung=N: die Figur des Spiels auf Platz N,
+// nur=a,b: nur diese Kameras; alles drei nur für die Bilder.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let vm = import("vbci_material.jfs")
+let sm = import("serval_mistral_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("serval_mistral_masse.jfs")
+let an = import("serval_mistral_anbau.jfs")
+let fw = import("serval_mistral_fahrwerk.jfs")
+let ge = import("serval_mistral_gelenke.jfs")
+let we = import("serval_mistral_werfer.jfs")
+let wr = import("serval_mistral_wrack.jfs")
+
+mat.all()
+pm.all()
+vm.all()
+sm.all()
+
+let T = {wanne: wr.wanne, turm: we.turm, rohr: we.rohr, lauf: we.lauf, rakete: we.rakete, luke: luke, antenne: an.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+let offen = float(params.get("luke", 0))
+fn luke() { return [{m: t.m.rotate_x(-offen), mat: t.mat, name: t.name} for t in ge.luke()] }
+
+model.allow("luke *", "wanne *", 0.03)
+bau.bauen(M, T, "Serval Mistral", {antrieb: "rad", luke_an: "wanne"})
+let nur = params.get("nur", "")
+if nur == "" { bau.kameras(M, 6.6) }
+let kam = fn(n, a, z, fov) { if nur == "" || nur.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("flanke", [11.5, 1.6, 0.0], [0.0, 1.60, 0.0], 32)
+kam("flanke_r", [-11.5, 1.6, 0.0], [0.0, 1.60, 0.0], 32)
+kam("innen", [3.2, 2.3, 1.5], [0.0, 1.50, 0.4], 42)
+kam("innen_r", [-3.2, 2.3, 1.5], [0.0, 1.50, 0.4], 42)
+kam("raum", [0.10, 2.15, -4.3], [0.0, 1.60, -1.2], 46)
+kam("fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 0.5, M.SEHSCHLITZ[2] + 9.0], 60)
+kam("motor", [2.1, 3.1, 1.2], [0.0, 1.1, 2.2], 42)
+kam("heck", [2.8, 2.4, -6.6], [0.0, 1.50, -2.6], 42)
+kam("heck_r", [-3.2, 2.7, -6.2], [-0.1, 1.50, -2.4], 42)
+kam("dach", [3.0, 5.4, -4.4], [0.0, 2.4, -0.9], 40)
+kam("werfer", [2.3, 4.0, 1.9], [0.0, 2.95, -0.8], 36)
+kam("werfer_r", [-2.3, 3.8, 1.6], [0.0, 2.95, -0.8], 36)
+kam("werfer_h", [-2.0, 3.9, -3.8], [0.0, 2.95, -0.9], 36)
+kam("visier", [0.085, 3.170, -0.755], [0.085, 3.170, 3.0], 50)
+kam("kommandant", [M.KUPPEL[0], M.DACH + M.KUPPEL_Y + 0.45, M.TURM_Z + M.KUPPEL[1]], [M.KUPPEL[0], M.DACH, 9.0], 60)
+kam("unten", [3.4, 0.25, 5.0], [0.0, 0.85, 0.8], 46)
+kam("rad", [3.0, 1.0, 4.2], [1.05, 0.80, 2.0], 34)
+kam("auge5", [4.2, 1.7, 4.9], [0.1, 1.60, 0.2], 54)
+kam("daneben", [6.6, 2.0, 1.8], [4.2, 0.35, -0.6], 34)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1 bis 4), wie das Spiel sie setzt: die Hüfte auf INSASSEN, die Pose aus ../spiel/fahrer.jfs
+let nr = int(params.get("besatzung", 0))
+if nr > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[nr - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  let sk = f.skelett
+  fig.skin(sk, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr)
+  model.pose(sk, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz", [p[0] + 2.2, p[1] + 0.45, p[2] + 0.35], [p[0], p[1] + 0.05, p[2] + 0.25], 40, 1600, 1000)
+  model.camera("platz_oben", [p[0] - 0.9, p[1] + 1.6, p[2] - 0.9], [p[0], p[1] + 0.1, p[2] + 0.3], 40, 1600, 1000)
+}

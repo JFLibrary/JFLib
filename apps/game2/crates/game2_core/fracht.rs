@@ -35,6 +35,8 @@ pub struct Laderaum {
     pub nutzlast: f64,
     /// how high a vehicle may be; how high over the ground its gun's muzzle still is inside
     pub hoch: f64,
+    /// how high it may be to leave in the air: it tips over the ramp's edge, and the open tail hangs above that
+    pub hoch_abwurf: f64,
     pub decke: f64,
     /// the ramp: how far it points up when closed, how far it turns down, half its length, half its thickness
     rampe: [f64; 4],
@@ -71,6 +73,7 @@ pub const A400M: Laderaum = Laderaum {
     breite: 2.046,
     nutzlast: 37_000.0,
     hoch: 3.78,
+    hoch_abwurf: 3.78,
     decke: 5.32,
     rampe: [22.0, 36.0, 3.0, 0.07],
     fest: [
@@ -104,6 +107,7 @@ pub const C160: Laderaum = Laderaum {
     breite: 1.575,
     nutzlast: 16_000.0,
     hoch: 2.95,
+    hoch_abwurf: 2.95,
     decke: 4.16,
     rampe: [14.0, 29.9, 2.1, 0.06],
     fest: [
@@ -138,6 +142,7 @@ pub const C5: Laderaum = Laderaum {
     breite: 2.90,
     nutzlast: 127_000.0,
     hoch: 4.05,
+    hoch_abwurf: 3.60,
     decke: 6.65,
     rampe: [12.4, 23.9, 3.5, 0.07],
     fest: [
@@ -192,15 +197,23 @@ pub enum Grund {
     Lang(f64, f64),
 }
 
+/// what a vehicle needs beside it on each side to roll in and out (a BMP-2 of 3 m went into the C-160's 3.15 m and scraped its opening)
+const LUFT_SEITE: f64 = 0.10;
+
+/// a vehicle's height, its turret included
+pub fn hoehe(b: &Bauart) -> f64 {
+    (b.mitte.y + b.halb.y).max(b.dach + b.turm_mitte.y + b.turm_halb.y)
+}
+
 impl Laderaum {
     /// what keeps a vehicle out, `drin` kg being in there (None: it goes in)
     pub fn grund(&self, b: &Bauart, drin: f64) -> Option<Grund> {
-        let hoch = (b.mitte.y + b.halb.y).max(b.dach + b.turm_mitte.y + b.turm_halb.y);
+        let hoch = hoehe(b);
         let (lang, platz) = (2.0 * b.halb.z, self.schott - self.heck);
         if b.w.masse > self.nutzlast {
             Some(Grund::Schwer(b.w.masse, self.nutzlast))
-        } else if b.halb.x >= self.breite {
-            Some(Grund::Breit(2.0 * b.halb.x, 2.0 * self.breite))
+        } else if b.halb.x + LUFT_SEITE >= self.breite {
+            Some(Grund::Breit(2.0 * b.halb.x, 2.0 * (self.breite - LUFT_SEITE)))
         } else if hoch >= self.hoch {
             Some(Grund::Hoch(hoch, self.hoch))
         } else if lang >= platz {

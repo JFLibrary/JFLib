@@ -31,6 +31,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 engine wave 1) The sun's shadows beyond the cascades: `Scene::set_far_shadows(Option<&FarShadows>)`, `Renderer::set_far_caster(mesh, on)`, `invalidate_far_shadows`, `far_shadow_stats`: hills, woods and houses throw their shadows as far as two maps of the shadows' height reach (2 km to each side), made anew only when the camera or the sun went far enough or a caster came or went, a part of them per frame; `Quality::far_shadows`. `Scene::take_pass_times` (`PassTimes`): the GPU time of plants and far shadows
 - (engine wave L2) `Ktx2::write_zstd(level)`; `Ktx2::read` reads KTX2 files packed with Zstandard (supercompression scheme 2), files without as before. render3d depends on compress
 - (engine wave L2) `Renderer::trim()` (texture arrays and mesh pools cut to what they hold and an eighth more, for a world that puts all it draws up at once) and `Renderer::replace_texture_levels(id, levels)` (a texture's levels changed in place, its id and the materials that name it stay); `Scene::set_cpu_clock`, `Scene::cpu_parts` (prepare's CPU time by part)
+- (game 2's model list) `Renderer::add_mesh_level(of, &MeshData)`: a detail level over the vertices of the mesh it stands for -- only its indices take room in the pools (16 bits wide when the highest is below 65536), it draws the same pixels as a level with vertices of its own, and the vertices come free with the last mesh that uses them, in whatever order they are removed
 
 ### Changed
 

@@ -75,7 +75,7 @@ expect text:"Bug-MG  ·  bereit" missing
 # the fight
 key g
 wait 1500
-expect text:"Gefecht: 65 gegen 16  ·  R: alle neu aufstellen" exists
+expect text:"Gefecht: 70 gegen 16  ·  R: alle neu aufstellen" exists
 shot build/tiger_gefecht_0.png
 wait 25000
 shot build/tiger_gefecht_1.png

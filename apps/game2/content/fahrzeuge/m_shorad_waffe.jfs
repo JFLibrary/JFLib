@@ -1,0 +1,174 @@
+// (Munster) Was sich am Turm des M-SHORAD hebt (rohr, um die Zapfen, von -20 bis 60 Grad): die 30-mm-Kanone XM914 in ihrer Wiege, rechts daneben das
+// MG M240, darüber die Sichtkugel, außen rechts der Kasten mit den vier Rohren der kleinen Flugkörper, links die Schiene mit den zwei großen.
+// lauf ist das Rohr der Kanone, rakete ein kleiner Flugkörper.  Der Bezug: die Zapfen, das Rohr entlang +z.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let mg = import("challenger_waffe.jfs")
+let M = import("m_shorad_masse.jfs")
+let K = import("m_shorad_wanne.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let stirn = W.stirn
+let rohr_w = W.rohr
+let walze = W.walze
+let walze_z = W.walze_z
+let runde = wz.runde
+let schraube = wz.schraube
+let TARN = K.TARN
+let SAND = K.SAND
+let SCHWARZ = K.SCHWARZ
+let STAHL = K.STAHL
+let DUNKEL = K.DUNKEL
+let GUMMI = K.GUMMI
+let OPTIK = K.OPTIK
+let WAFFE = "hmmwv_waffe"
+let FLUG = "m_shorad_flugkoerper"
+
+/// ein Drehkörper entlang z an x, y
+fn _z(p, x, y, n = 20, g = 30) { return um_z(p, n, g).move(x, y, 0) }
+
+// ---- die Kanone in ihrer Wiege
+fn _kanone(add) {
+  add(geom.merge(walze(0.066, -0.470, 0.470, 0, 0, 22), kiste(-0.124, -0.150, -0.180, 0.124, -0.090, 0.420).bevel(0.010, 1), kiste(-0.124, -0.140, -0.120, -0.100, 0.105, 0.340).bevel(0.006, 1), kiste(0.100, -0.140, -0.120, 0.124, 0.105, 0.340).bevel(0.006, 1),
+    kiste(-0.118, 0.095, -0.110, 0.118, 0.120, 0.160).bevel(0.006, 1), kiste(-0.110, -0.120, 0.330, 0.110, 0.090, 0.430).bevel(0.016, 1)), TARN, "wiege")
+  add(geom.merge([um_x([[0, 0.122], [0.010, 0.122], [0.010, 0.131], [0, 0.131]], 6, 40).move(0, y, z) for y in [-0.110, 0.075] for z in [-0.080, 0.110, 0.300]] + [um_x([[0, -0.131], [0.010, -0.131], [0.010, -0.122], [0, -0.122]], 6, 40).move(0, y, z) for y in [-0.110, 0.075] for z in [-0.080, 0.300]]), STAHL, "wiege schrauben")
+  // das Gehäuse: hinten der Antriebskopf mit dem Motor, oben die Zuführung, vorn die Hülse der Rücklaufbremse
+  add(geom.merge(kiste(-0.088, -0.086, -0.400, 0.088, 0.086, 0.320).bevel(0.012, 1), kiste(-0.070, -0.075, -0.450, 0.070, 0.055, -0.395).bevel(0.014, 1), _z([[0, -0.420], [0.044, -0.420], [0.050, -0.405], [0.050, -0.200], [0, -0.200]], 0.0, 0.118, 16), kiste(-0.060, 0.080, -0.190, 0.060, 0.100, -0.120).bevel(0.006, 1),
+    _z([[0, 0.425], [0.062, 0.425], [0.062, 0.500], [0.054, 0.512], [0.054, 0.590], [0.046, 0.604], [0.030, 0.604], [0, 0.604]], 0, 0, 20)), WAFFE, "kanone gehaeuse")
+  add(geom.merge([kiste(-0.092, -0.070, z, 0.092, 0.070, z + 0.016).bevel(0.003, 1) for z in [-0.340, -0.270, -0.200]] + [kiste(0.084, -0.030, -0.140, 0.180, 0.050, -0.020).bevel(0.008, 1), kiste(-0.106, -0.050, -0.380, -0.084, 0.030, -0.300).bevel(0.005, 1)] + [_z([[0.060, z], [0.066, z], [0.066, z + 0.010], [0.060, z + 0.010], [0.060, z]], 0, 0, 20) for z in [0.445, 0.475]]), STAHL, "kanone beschlag")
+  add(rohr_w(0.009, [[0.030, 0.140, -0.410], [0.060, 0.170, -0.450], [0.070, 0.090, -0.480], [0.060, 0.0, -0.450]], 0.03, 6), GUMMI, "kanone kabel")
+}
+fn lauf() {
+  let v = M.MUENDUNG
+  // das Rohr mit seinen Längsnuten, vorn die Mündungsbremse mit zwei Reihen Schlitzen
+  let r = [um_z([[0.015, 0.560], [0.030, 0.560], [0.030, 0.760], [0.026, 0.800], [0.023, v - 0.170], [0.015, v - 0.170]], 16, 30)]
+  for k in 0..6 { r.push(kiste(-0.0045, 0.0235, 0.800, 0.0045, 0.0290, 1.180).rotate_z(60.0 * k)) }
+  let b = [um_z([[0.016, v - 0.200], [0.029, v - 0.200], [0.036, v - 0.185], [0.036, v - 0.006], [0.033, v], [0.021, v], [0.016, v - 0.030], [0.016, v - 0.200]], 18, 35)]
+  let s = []
+  for z in [v - 0.150, v - 0.100, v - 0.050] { for w in [90.0, -90.0] { s.push(kiste(-0.016, 0.0335, z - 0.012, 0.016, 0.0370, z + 0.012).rotate_z(w)) }; s.push(kiste(-0.010, 0.0335, z - 0.010, 0.010, 0.0370, z + 0.010)) }
+  return [teil(geom.merge(r), WAFFE, "lauf rohr"), teil(geom.merge(b), SCHWARZ, "lauf bremse"), teil(geom.merge(s), DUNKEL, "lauf schlitze"), teil(um_z([[0, v - 0.040], [0.0165, v - 0.040], [0.0165, v - 0.032], [0, v - 0.032]], 14), DUNKEL, "lauf seele")]
+}
+
+// ---- das MG
+fn _mg(add) {
+  let x = M.TURM_MG[0]
+  let hin = fn(m) { return m.move(x, M.TURM_MG[1], M.TURM_MG[2] - mg.LAENGE) }
+  for p in mg.gehaeuse(false) + mg.rohr() { if !p.name.contains("griff") { add(hin(p.m), p.mat == "challenger_waffe_lack" ? WAFFE : p.mat, p.name) } }
+  add(geom.merge(kiste(x - 0.044, -0.078, -0.060, -0.110, -0.052, 0.240).bevel(0.005, 1), kiste(x - 0.044, -0.060, 0.020, x - 0.034, 0.020, 0.090).bevel(0.003, 1), _z([[0.022, 0.330], [0.040, 0.330], [0.040, 0.370], [0.022, 0.370], [0.022, 0.330]], x, M.TURM_MG[1], 14), kiste(x + 0.030, -0.020, 0.334, -0.100, 0.030, 0.366).bevel(0.004, 1)), SAND, "mg halter")
+}
+
+// ---- die Sichtkugel auf ihrem Hals: die Kugel dreht sich nicht, sie hebt sich mit der Kanone
+let KU = [0.0, 0.490, 0.020, 0.165]
+/// die Kugel, vorn abgeflacht für die Fenster; so weit vorn liegt die Fläche
+let KV = KU[2] + 0.142
+fn kugel() {
+  let l = []
+  for k in 0..15 { let w = -90.0 + 180.0 * k / 14.0; l.push([math.max(0.0, KU[3] * math.cos_deg(w)), math.min(KU[3] * math.sin_deg(w), KV - KU[2])]) }
+  return um_z(l, 28, 25).move(KU[0], KU[1], KU[2])
+}
+fn _sicht(add) {
+  let y = KU[1]
+  let z = KU[2]
+  // der Fuß auf der Wiege, der Teller, die Gabel zu beiden Seiten der Kugel
+  let arm = zy([[z - 0.075, 0.262], [z + 0.075, 0.262], [z + 0.062, y - 0.02], [z + 0.040, y + 0.046], [z, y + 0.062], [z - 0.040, y + 0.046], [z - 0.062, y - 0.02]], 0.164, 0.198).bevel(0.007, 1)
+  add(geom.merge(geom.lathe([[0, 0.115], [0.110, 0.115], [0.110, 0.140], [0.092, 0.158], [0.092, 0.222], [0.140, 0.240], [0.198, 0.246], [0.198, 0.276], [0.180, 0.286], [0, 0.286]], 30, 35).move(0, 0, z), arm, arm.mirror("x")), TARN, "sicht gabel")
+  add(geom.merge(wz.kranz_y(10, 0.101, 0.139, 0.006, 0.007).move(0, 0, z), W.seiten(geom.merge(wz.kranz_x(6, 0.034, 0.197, 0.006, 0.006).move(0, y, z), walze(0.020, 0.150, 0.206, y, z, 14)))), STAHL, "sicht schrauben")
+  add(kugel(), SAND, "sicht kugel")
+  // vorn die dunkle Platte mit dem großen Fenster, dem breiten darunter und dem kleinen des Entfernungsmessers
+  let auf = fn(m, x, h) { return m.move(x, y + h, KV) }
+  add(geom.merge(auf(geom.region([runde(-0.080, -0.082, 0.080, 0.082, 0.045, 5)], 0.012, {bevel: 0.004}), 0, 0).move(0, 0, -0.002), auf(um_z([[0.046, 0.006], [0.055, 0.006], [0.055, 0.020], [0.050, 0.024], [0.046, 0.018], [0.046, 0.006]], 26, 30), 0.017, 0.020), auf(geom.region([runde(-0.052, -0.017, 0.052, 0.017, 0.010, 3), runde(-0.045, -0.011, 0.045, 0.011, 0.006, 3)], 0.010, {bevel: 0.002}).move(0, 0, 0.008), 0.004, -0.056)), SCHWARZ, "sicht platte")
+  add(geom.merge(auf(um_z([[0, 0.006], [0.0465, 0.006], [0.0465, 0.012], [0.030, 0.015], [0, 0.016]], 24, 40), 0.017, 0.020), auf(kiste(-0.0455, -0.0115, 0.006, 0.0455, 0.0115, 0.013), 0.004, -0.056), auf(um_z([[0, 0.006], [0.014, 0.006], [0.014, 0.013], [0, 0.014]], 14, 40), -0.057, 0.026)), OPTIK, "sicht glas")
+  add(rohr_w(0.010, [[0.060, 0.150, -0.070], [0.075, 0.200, -0.140], [0.060, 0.262, -0.130], [0.050, 0.262, -0.080]], 0.03, 6), GUMMI, "sicht kabel")
+}
+
+// ---- rechts: der Kasten der kleinen Flugkörper
+let KASTEN = [-0.945, -0.505, -0.225, 0.225, -0.560, 0.790]      // x0, x1, y0, y1, z0, z1
+let RR = 0.070
+/// ein Rohr des Kastens (vorn offen, hinten der Deckel); seine Mitte entlang z -> [Rohr, Deckel]
+fn startrohr(vorn = 0.925, hinten = -0.620) { return [um_z([[RR - 0.009, vorn], [RR, vorn], [RR, hinten + 0.010], [RR - 0.006, hinten], [0, hinten - 0.004], [0, hinten + 0.012], [RR - 0.009, hinten + 0.012], [RR - 0.009, vorn]], 18, 35), um_z([[RR - 0.004, vorn - 0.055], [RR + 0.006, vorn - 0.050], [RR + 0.006, vorn - 0.012], [RR - 0.004, vorn - 0.006]], 18, 35)] }
+fn kasten_rechts() {
+  let k = KASTEN
+  // die Wände, vorn und hinten offen: die Rohre stehen in zwei Schotten
+  let e = 0.012
+  let a = [[k[0] + 0.030, k[2]], [k[1] - 0.030, k[2]], [k[1], k[2] + 0.030], [k[1], k[3] - 0.030], [k[1] - 0.030, k[3]], [k[0] + 0.030, k[3]], [k[0], k[3] - 0.030], [k[0], k[2] + 0.030]]
+  let i = [[k[0] + 0.034, k[2] + e], [k[1] - 0.034, k[2] + e], [k[1] - e, k[2] + 0.034], [k[1] - e, k[3] - 0.034], [k[1] - 0.034, k[3] - e], [k[0] + 0.034, k[3] - e], [k[0] + e, k[3] - 0.034], [k[0] + e, k[2] + 0.034]]
+  return geom.region([a, i], k[5] - k[4], {}).move(0, 0, k[4])
+}
+fn _rechts(add) {
+  let k = KASTEN
+  add(kasten_rechts(), TARN, "werfer kasten")
+  let loch = [wz.kreis(p[0], p[1], RR - 0.001, 16) for p in M.RAKETEN]
+  let sch = [[k[0] + 0.006, k[2] + 0.006], [k[1] - 0.006, k[2] + 0.006], [k[1] - 0.006, k[3] - 0.006], [k[0] + 0.006, k[3] - 0.006]]
+  sch = [[k[0] + 0.036, k[2] + 0.006], [k[1] - 0.036, k[2] + 0.006], [k[1] - 0.006, k[2] + 0.036], [k[1] - 0.006, k[3] - 0.036], [k[1] - 0.036, k[3] - 0.006], [k[0] + 0.036, k[3] - 0.006], [k[0] + 0.006, k[3] - 0.036], [k[0] + 0.006, k[2] + 0.036]]
+  add(geom.merge(geom.region([sch] + loch, 0.014, {}).move(0, 0, k[5] - 0.034), geom.region([sch] + loch, 0.014, {}).move(0, 0, k[4] + 0.020)), SAND, "werfer schotten")
+  let ro = []
+  let ba = []
+  for p in M.RAKETEN { let r = startrohr(); ro.push(r[0].move(p[0], p[1], 0)); ba.push(r[1].move(p[0], p[1], 0)) }
+  add(geom.merge(ro), K.GRUEN, "werfer rohre")
+  add(geom.merge(ba), SCHWARZ, "werfer raender")
+  // außen: Bänder, Deckel mit Verschlüssen, der Griff; innen der Arm zum Zapfen
+  let mx = (k[0] + k[1]) / 2
+  let bo = []
+  for z in [-0.400, 0.120, 0.640] { bo.push(stirn([[[k[0] - 0.006, k[2] - 0.006], [k[1] + 0.006, k[2] - 0.006], [k[1] + 0.006, k[3] + 0.006], [k[0] - 0.006, k[3] + 0.006]], [[k[0] + 0.004, k[2] + 0.004], [k[1] - 0.004, k[2] + 0.004], [k[1] - 0.004, k[3] - 0.004], [k[0] + 0.004, k[3] - 0.004]]], z - 0.018, 0.036, 0.003)) }
+  add(geom.merge(bo), SAND, "werfer baender")
+  let r = fn(m) { return m.mirror("x") }
+  add(geom.merge(r(W.flanke([runde(-0.350, -0.150, 0.070, 0.150, 0.03, 3)], -k[0] - 0.002, 0.012, 0.004)), r(W.flanke([runde(0.170, -0.150, 0.590, 0.150, 0.03, 3)], -k[0] - 0.002, 0.012, 0.004)), wz.platte([runde(mx - 0.150, -0.340, mx + 0.150, 0.060, 0.03, 3)], k[3] - 0.002, 0.012, 0.004), wz.platte([runde(mx - 0.150, 0.180, mx + 0.150, 0.580, 0.03, 3)], k[3] - 0.002, 0.012, 0.004)), TARN, "werfer deckel")
+  add(geom.merge([r(kiste(-k[0] + 0.008, 0.108, z - 0.014, -k[0] + 0.020, 0.160, z + 0.014).bevel(0.003, 1)) for z in [-0.270, -0.010, 0.250, 0.510]] + [schraube(0.008, 0.008).move(mx + s * 0.125, k[3] + 0.009, z) for s in [1, -1] for z in [-0.310, 0.030, 0.210, 0.550]] + [wz.griff(0.13, 0.036).rotate_y(90).move(mx, k[3] + 0.004, 0.120)]), STAHL, "werfer beschlag")
+  add(geom.merge(kiste(-0.514, -0.120, -0.150, -0.440, 0.120, 0.190).bevel(0.010, 1), walze(0.095, -0.470, -0.436, 0, 0, 22)), SAND, "werfer arm")
+  // hinten die Leitungen zu den Rohren
+  add(geom.merge([rohr_w(0.008, [[p[0], p[1], -0.615], [p[0], p[1], -0.645], [(p[0] + mx) / 2, p[1] * 0.4, -0.650], [mx, 0.0, -0.600], [mx, 0.0, -0.540]], 0.02, 5) for p in M.RAKETEN]), GUMMI, "werfer kabel")
+}
+
+// ---- links: die Schiene mit den zwei großen Flugkörpern
+let GX = [0.618, 0.862]
+let GY = -0.052
+/// ein großer Flugkörper bei x: der Rumpf mit seinen Bändern, vorn der Suchkopf, vier kleine und vier große Flossen -> Teile
+fn flugkoerper(x) {
+  let hin = fn(m) { return m.move(x, GY, 0) }
+  let r = 0.086
+  let fl = fn(z0, z1, z2, z3, h) { return [zy([[z0, r - 0.004], [z1, r - 0.004], [z2, h], [z3, h]], -0.004, 0.004).rotate_z(45.0 + 90.0 * k) for k in 0..4] }
+  return [teil(hin(um_z([[0, -0.560], [0.060, -0.560], [0.074, -0.552], [r, -0.530], [r, 0.700], [0.082, 0.790], [0.066, 0.870], [0, 0.870]], 22, 30)), FLUG, "flugkoerper"),
+    teil(hin(um_z([[0, 0.866], [0.064, 0.868], [0.056, 0.920], [0.040, 0.954], [0.018, 0.972], [0, 0.976]], 18, 40)), OPTIK, "flugkoerper suchkopf"),
+    teil(hin(geom.merge(fl(-0.530, -0.250, -0.330, -0.530, 0.160) + fl(0.560, 0.690, 0.650, 0.590, 0.128))), SCHWARZ, "flugkoerper flossen"),
+    teil(hin(geom.merge([um_z([[r - 0.002, z], [r + 0.0025, z], [r + 0.0025, z + w], [r - 0.002, z + w]], 22, 30) for q in [[0.480, 0.035], [0.180, 0.030]] for z in [q[0]] for w in [q[1]]])), "hmmwv_messing", "flugkoerper baender")]
+}
+fn schiene() {
+  let l = [kiste(0.500, 0.100, -0.300, 0.968, 0.160, 0.420).bevel(0.010, 1), kiste(0.440, -0.110, -0.140, 0.510, 0.150, 0.180).bevel(0.010, 1), walze(0.095, 0.436, 0.470, 0, 0, 22)]
+  for x in GX { l.push(kiste(x - 0.036, 0.040, -0.420, x + 0.036, 0.104, 0.500).bevel(0.006, 1)); l.push(kiste(x - 0.024, 0.030, -0.360, x + 0.024, 0.044, -0.300)); l.push(kiste(x - 0.024, 0.030, 0.200, x + 0.024, 0.044, 0.260)) }
+  return geom.merge(l)
+}
+fn _links(add) {
+  add(schiene(), TARN, "schiene")
+  add(geom.merge([schraube(0.009, 0.009).move(x, 0.158, z) for x in [0.540, 0.740, 0.930] for z in [-0.260, 0.060, 0.380]] + [kiste(x - 0.030, 0.050, 0.496, x + 0.030, 0.096, 0.520).bevel(0.005, 1) for x in GX]), STAHL, "schiene schrauben")
+  add(geom.merge(kiste(0.640, 0.156, -0.200, 0.840, 0.206, 0.020).bevel(0.008, 1), rohr_w(0.009, [[0.660, 0.180, -0.196], [0.600, 0.180, -0.260], [0.540, 0.130, -0.330], [GX[0], 0.075, -0.430]], 0.03, 6), rohr_w(0.009, [[0.820, 0.180, -0.196], [0.880, 0.180, -0.260], [0.900, 0.130, -0.340], [GX[1], 0.075, -0.430]], 0.03, 6)), SCHWARZ, "schiene elektronik")
+  let n = {}
+  for x in GX { for p in flugkoerper(x) { if !n.has(p.name) { n[p.name] = {mat: p.mat, m: []} }; n[p.name].m.push(p.m) } }
+  for k in n.keys() { add(geom.merge(n[k].m), n[k].mat, k) }
+}
+
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  _kanone(add)
+  _mg(add)
+  _sicht(add)
+  _rechts(add)
+  _links(add)
+  return t
+}
+
+/// ein kleiner Flugkörper: seine Mitte im Ursprung, die Spitze nach +z; vorn der Suchkopf, die Flossen angelegt
+fn rakete() {
+  let l = 0.750
+  let f = [kiste(-0.0015, 0.030, 0.480, 0.0015, 0.050, 0.545).rotate_z(45.0 + 90.0 * k) for k in 0..4] + [kiste(-0.0015, 0.030, -0.735, 0.0015, 0.054, -0.620).rotate_z(45.0 + 90.0 * k) for k in 0..4]
+  return [teil(um_z([[0, -l], [0.030, -l], [0.035, -l + 0.012], [0.035, l - 0.130], [0.028, l - 0.050], [0, l - 0.050]], 14, 40), FLUG, "rakete koerper"),
+    teil(um_z([[0, l - 0.052], [0.0275, l - 0.050], [0.022, l - 0.018], [0.010, l - 0.003], [0, l]], 14, 40), OPTIK, "rakete suchkopf"),
+    // (die Dichtringe, mit denen er im Rohr sitzt)
+    teil(geom.merge(geom.merge(f), um_z([[0.034, -0.420], [0.0605, -0.420], [0.0605, -0.395], [0.034, -0.395]], 14, 30), um_z([[0.034, 0.250], [0.0605, 0.250], [0.0605, 0.275], [0.034, 0.275]], 14, 30)), STAHL, "rakete flossen")]
+}
