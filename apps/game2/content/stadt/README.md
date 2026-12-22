@@ -16,8 +16,9 @@ build/win/gamecad.exe --export apps/gamecad/plans/entwurf_2.citymap apps/game2/c
 
 (`gamecad --check`, Gruppe `town`, prüft, dass die Datei hier der Export des Entwurfs ist.) Was die Grammatik darüber hinaus
 braucht, leitet GameCAD beim Export ab: die Bauplätze der Häuser, Hausnummern, den Boden je Zelle von 128 m, Bordsteine und
-Ufer, die Masten der Straßenbahn, die Schilder der Haltestellen, Bäume. Das Gelände (GC5) kommt später: bis dahin liegt die
-Stadt flach auf y = 0, der Fluss 2 m tief in sie eingeschnitten.
+Ufer, die Masten der Straßenbahn, die Schilder der Haltestellen, Bäume. Der Plan ist flach (y = 0 ist der Gehweg); die Höhen
+stehen daneben in `gelaende_daten.jfs`, und beim Bauen kommt beides zusammen (`hang.jfs`, `ufer.jfs`). `--param gelaende=0` baut die
+flache Stadt zum Vergleich.
 
 ## Was hier ist
 

@@ -4585,11 +4585,11 @@ Dann gibt der Boden so wenig wie möglich nach, bis jede Straße quer waagrecht 
 
 **Beim Bauen** bekommt jede Zelle mit ihrem Auftrag ihren Ausschnitt des Rasters (`planen.jfs`, `a.hoehen`). `stadt_auftrag.setze()` legt damit Boden,
 Kanten und Schienen an (`GELEGT`), lässt Fahrdraht und Höfe Punkt für Punkt folgen (`GEFOLGT`) und hebt alles andere als Ganzes auf die Höhe
-seines Orts. Ändert sich ein Hügel, bauen nur die Zellen neu, unter denen er liegt. `modeltool stadt.jfs --param gelaende=1` zeigt einen Block
-auf seinem Gelände, ohne ist er flach.
+seines Orts. Ändert sich ein Hügel, bauen nur die Zellen neu, unter denen er liegt. `modeltool stadt.jfs` baut auf dem Gelände,
+`--param gelaende=0` flach zum Vergleich.
 
-**Roh, und Arbeit der drei Teile dieser Welle**: Häuser stehen als Ganzes auf der Höhe ihrer Front (Sockel und Stufen am Hang fehlen), das Wasser
-liegt noch 2 m unter dem Boden statt auf seinem Spiegel, Schloss und Gut stehen nicht in der Stadt; im Spiel gehen Verkehr, Straßenbahn und
+**Im Fundament noch roh, und Arbeit der drei Teile dieser Welle**: Häuser, Höfe, Ufer, Schloss und Gut (fertig:
+[die Stadt am Hang gebaut](#gelände-die-stadt-am-hang-gebaut-stand-22122026)); im Spiel gehen Verkehr, Straßenbahn und
 Leute noch auf y = 0; das Tal ringsum, die Wälder am Rand und die Tunnel fehlen (an ihrer Stelle eine graue Platte 12 m unter dem Markt).
 
 **Höhen ändern**: `hoehenpunkte.jfs`, dann `gelaende.py --release`, `welt.py --stadt --release`, `wege.py --release`. In GameCAD lassen sie sich noch nicht
