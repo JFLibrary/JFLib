@@ -59,8 +59,10 @@ pub(crate) struct Wache {
 impl Wache {
     pub(crate) fn sehen(&mut self, s: &Spiel) {
         self.takte += 1;
-        self.tiefster = self.tiefster.min(s.ort().y);
-        if s.ort().y < -1.5 && self.falsch.len() < 3 {
+        // (over the flat plan: the town has hills)
+        let tief = s.orte.gelaende.ueber(s.ort());
+        self.tiefster = self.tiefster.min(tief);
+        if tief < -1.5 && self.falsch.len() < 3 {
             self.falsch.push(format!("Takt {}: die Figur bei {:?}", self.takte, s.ort()));
         }
         let hoch = s.auto_lage().transform_vector(Vec3::Y).y;

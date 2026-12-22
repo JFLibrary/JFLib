@@ -141,6 +141,7 @@ mod t_daten;
 mod t_fahrten;
 mod t_schicht;
 mod t_tag;
+mod t_gelaende;
 mod t_grenzen;
 mod t_kamera;
 mod t_kapitel;
@@ -246,7 +247,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "gelaende"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -267,6 +268,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "menu" => t_menu::run(&mut c),
             // ((before wave 5, S31) the figure and the car across the cells' borders)
             "grenzen" => t_grenzen::run(&mut c),
+            // (terrain wave) the town's hills and what moves on them
+            "gelaende" => t_gelaende::run(&mut c),
             // ((before wave 5, S33) a freshly baked cell in the running game)
             "tausch" => t_tausch::run(&mut c),
             // (wave 5)

@@ -507,7 +507,8 @@ fn _tuerblatt(x0, x1, hoch, z0, z1, glas, mat, griff, bogen = nil) {
 ///   fluegel 1 oder 2; glas: oben verglast (false)
 ///   bogen   false: oben gerade, h ist die Höhe der Öffnung; true: h ist die Höhe des Kämpfers, darüber ein Halbkreis mit
 ///           dem Radius w/2 (ein Vieleck aus 24 Ecken wie geom.cylinder(w / 2, d, 24)); Zarge und Blätter folgen ihm
-///   stufe   das Material der Stufen (nil: keine); sockel: wie hoch die Schwelle über dem Boden davor liegt
+///   stufe   das Material der Stufen (nil: keine); sockel: wie hoch die Schwelle über dem Boden davor liegt; tief: wie viel
+///           weiter die unterste Stufe hinunterreicht (0; ein Boden, der vor der Tür quer fällt)
 ///   raum    wie tief hinter der Außenseite der Wand der Flur endet (die dunkle Platte, 6 mm stark, liegt davor)
 /// Teile.  Geprüft: lichte Höhe und Breite, die Stufen (gleiche Steigung bis STUFE_HOCH, Auftritt), die Höhe des Griffs,
 /// dass jedes Blatt ganz aufgeht, bevor es die Platte erreicht, und dass es seine Öffnung ohne Fuge füllt
@@ -574,7 +575,7 @@ fn tuer(w, h, o = {}) {
     let s = sockel / n
     assert(s <= STUFE_HOCH + 1e-9 && STUFE_AUF >= 0.28, "Tür: Stufen ${s} m hoch, ${STUFE_AUF} m tief")
     for k in 0..n {
-      let ya = k == n - 1 ? -sockel - 0.02 : -(k + 1) * s
+      let ya = k == n - 1 ? -sockel - 0.02 - (o.tief ?? 0.0) : -(k + 1) * s
       let seite = 0.15 + 0.1 * k
       t.push(teil(kiste(-seite, ya, 0, w + seite, -k * s, PODEST + k * STUFE_AUF).bevel(0.015, 1).uv(1), o.stufe, "stufe"))
     }
@@ -686,8 +687,8 @@ fn rinne(L) {
 /// Ein Fallrohr bei x = 0: oben im Stutzen der Rinne (Oberkante y0, Mitte z0), im Schwanenhals zur obersten Wand, an den
 /// Wänden hinunter (w: [[y_unten, z_wand], ...] von oben nach unten; jede Wand reicht von oben bis y_unten, ihre
 /// Außenseite bei z_wand), unter jeder Auskragung schräg zur nächsten, unten ein Auslauf nach vorn; Schellen mit
-/// Haltern in der Wand.  Teile
-fn fallrohr(y0, z0, w) {
+/// Haltern in der Wand.  unten: der Boden, über dem der Auslauf endet (am Hang nicht 0).  Teile
+fn fallrohr(y0, z0, w, unten = 0.0) {
   let a = 0.1                              // die Mitte des Rohrs vor der Wand
   let z = w[0][1] + a
   let y = y0 - 0.16 - math.abs(z0 - z)
@@ -696,13 +697,14 @@ fn fallrohr(y0, z0, w) {
   let k = 0
   while k < len(w) {
     let letzte = k == len(w) - 1
-    let y_end = letzte ? 0.4 : w[k][0] - 0.24
-    // Schellen auf dem geraden Stück, je höchstens 1,6 m auseinander
-    let lang = y - y_end
+    let y_end = letzte ? unten + 0.4 : w[k][0] - 0.24
+    // Schellen auf dem geraden Stück, je höchstens 1,6 m auseinander (am Hang keine vor dem Sockel, der vor der Wand steht)
+    let ab = letzte && unten < 0.0 ? math.max(y_end, 0.5) : y_end
+    let lang = y - ab
     if lang > 0.5 {
       let ns = int(math.ceil(lang / 1.6))
       for s in 0..ns {
-        let ys = y_end + lang * (s + 0.5) / ns
+        let ys = ab + lang * (s + 0.5) / ns
         schellen.push(geom.torus(0.056, 0.011, 12, 6).move(0, ys - 0.011, z))
         schellen.push(kiste(-0.008, ys - 0.01, w[k][1] - 0.02, 0.008, ys + 0.01, z - 0.066))
       }
@@ -716,8 +718,8 @@ fn fallrohr(y0, z0, w) {
     }
     k += 1
   }
-  pfad.push([0, 0.16, z + 0.08])
-  pfad.push([0, 0.1, z + 0.2])
+  pfad.push([0, unten + 0.16, z + 0.08])
+  pfad.push([0, unten + 0.1, z + 0.2])
   let rohr = geom.sweep(profile.circle(0.045, 12), pfad, false, 40)
   return [teil(rohr, "zink", "fallrohr"), teil(geom.merge(schellen), "zink", "rohrschelle")]
 }

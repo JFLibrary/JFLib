@@ -439,6 +439,7 @@ fn gang(st: &mut Studio) {
     for (name, vor, n, wo) in [("Stehen", 0.0, 180, None), ("Gehen über den Markt", 1.0, 300, None), ("Gehen die Hohe Straße hinab", 1.0, 1500, gehen([-318.0, -9.0], [-380.0, -3.0])),
                               ("Gehen über die Gleise und auf den Gehweg", 1.0, 420, gehen([-345.0, -4.0], [-350.0, -20.0]))] {
         if let Some((von, nach)) = wo {
+            let (von, nach) = (st.s.orte.gelaende.welt(von), st.s.orte.gelaende.welt(nach));
             st.s.figur = physics::CharacterState::new(von);
             st.s.kamera_setzen();
             let (gier, nick) = st.s.blick_auf(nach);

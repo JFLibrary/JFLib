@@ -16,6 +16,7 @@ let ep = import("einzel_plan.jfs")
 let pf = import("../pflanzen/pflanzen.jfs")
 let weiler = import("weiler.jfs")
 let gel = import("gelaende.jfs")
+let hang = import("hang.jfs")
 
 let plan = sp.plan
 
@@ -76,23 +77,34 @@ fn namen() {
 
 // ---------------------------------------------------------------- was die Seiten eines Hauses deckt (nach Welle 4, S16)
 
+/// (die Welle „Gelände", S38) ob der Auftrag, der gerade entsteht, auf dem Gelände liegt (auftrag: o.gelaende)
+let _lauf = {gelaende: false}
+/// der Boden bei (x, z), auf dem dieser Auftrag baut (ohne Gelände 0)
+fn grund(x, z) { return _lauf.gelaende ? gel.hoehe(x, z) : 0.0 }
+
 /// je Bauplatz ("PARZELLE_I") der Grundriss seines Hauses und seine Maße, ohne es zu bauen: {ecken [vorn links, vorn
-/// rechts, hinten rechts, hinten links] ([x, z]), l (stadtplan.lage), ms (haus.masse), W, D, dach}
+/// rechts, hinten rechts, hinten links] ([x, z]), l (stadtplan.lage), ms (haus.masse), W, D, dach, hang (das Profil des Bodens um
+/// ihn, hang.jfs; nil: eben auf der Höhe 0), y0 (der Fuß seines Erdgeschosses in der Welt)}
 let _grund = {}
 fn _grundriss(p, i, vergeben) {
-  let key = "${p.id}_${i}"
+  let key = "${p.id}_${i}${_lauf.gelaende ? "" : "_flach"}"
   let g = _grund[key]
   if g != nil { return g }
   let hp = sp.haus(p, i, vergeben)
   let lot = sp.versetzt(p.lots[i], hp.rueck)
   let pl = haus.plan(hp)
-  let ms = haus.masse(pl)
   let l = sp.lage(lot)
   let a = [lot.a[0] + l.dx * hp.x0, lot.a[1] + l.dz * hp.x0]
+  if _lauf.gelaende {
+    let h = hang.profil(pl, haus.elemente(pl), fn(x, z) { return gel.hoehe(a[0] + l.dx * x + l.nx * z, a[1] + l.dz * x + l.nz * z) })
+    // (eben auf der Höhe des Markts: nichts zu sagen, das Haus ist das des flachen Plans)
+    if h.vorn != nil || h.y0 != 0.0 { pl.hang = h }
+  }
+  let ms = haus.masse(pl)
   let b = [a[0] + l.dx * pl.W, a[1] + l.dz * pl.W]
   let D = pl.D
   // (vor Welle 5: auch der versetzte Bauplatz, für die Suche nach dem Nachbarn eines Zwickels wie in haeuser())
-  g = {ecken: [a, b, [b[0] - l.nx * D, b[1] - l.nz * D], [a[0] - l.nx * D, a[1] - l.nz * D]], l: l, ms: ms, W: pl.W, D: D, dach: pl.dach, lot: lot}
+  g = {ecken: [a, b, [b[0] - l.nx * D, b[1] - l.nz * D], [a[0] - l.nx * D, a[1] - l.nz * D]], l: l, ms: ms, W: pl.W, D: D, dach: pl.dach, lot: lot, hang: pl.hang, y0: hang.fuss(pl)}
   _grund[key] = g
   return g
 }
@@ -126,6 +138,17 @@ fn _bauplaetze_bei(x, z) {
 /// die Sonderbauten, die gebaut werden, mit der Höhe, bis zu der sie eine Wand neben sich decken (der Ring als Grundriss;
 /// Schloss, Post, Schule, Kapelle, Gut und Tore stehen noch nicht)
 let _GEBAUT = {church: 11.0, town_hall: 10.0, station: 9.0, mill: 7.0, clock_workshop: 10.5}
+
+/// die Höhe, auf der ein Sonderbau steht: der Boden unter der Mitte seines Rings
+fn _fuss_sonderbau(s) {
+  let x = 0.0
+  let z = 0.0
+  for q in s.ring {
+    x += q[0] / len(s.ring)
+    z += q[1] / len(s.ring)
+  }
+  return grund(x, z)
+}
 
 /// ein konvexes Vieleck [[u, w], ..] auf den Streifen w0 <= w <= w1 beschnitten: [u_min, u_max] oder nil
 fn _streifen(poly, w0, w1) {
@@ -203,15 +226,17 @@ fn deckung(g, seite, eigen, vergeben, fuge) {
     biegung = math.abs(fuge.winkel) > 2.0
     // (vor Welle 5, S23: wie zwickel() auch, wenn die Häuser vorn aneinanderstoßen und erst hinten auseinanderlaufen; vorher
     // fehlte dieser Zwickel hier, und Fenster und Läden standen hinter ihm)
+    // (die Höhen des Nachbarn über dem Fuß dieses Hauses: am Hang steht er höher oder tiefer)
+    let krone = math.min(g.ms.T, o.ms.T + o.y0 - g.y0)
     let d = math.min(g.D, o.D) - 0.4
     let a2 = uw([ec[0] - o.l.nx * d, ec[1] - o.l.nz * d])
     let hinten = math.sqrt((a2[0] - d) * (a2[0] - d) + a2[1] * a2[1])
-    if (biegung || spalt >= 0.06 || hinten >= 0.06) && d >= 1.0 && math.min(g.ms.T, o.ms.T) - 0.35 >= 2.5 {
+    if (biegung || spalt >= 0.06 || hinten >= 0.06) && d >= 1.0 && krone - 0.35 >= 2.5 {
       // (vor Welle 5, S23) seine Rückseite läuft vom Ende an dieser Wand schräg zur Wand des Nachbarn: 12 cm vor der Wand (wo
       // die Läden der Fenster liegen) reicht er an einer Biegung weiter nach hinten als an ihr
       let u1 = d
       if a2[0] > d { u1 = a2[1] > 0.12 ? d + (a2[0] - d) * 0.12 / a2[1] : a2[0] }
-      decken.push({u0: 0.0, u1: u1, h: math.min(g.ms.T, o.ms.T) - 0.35, giebel: nil})
+      decken.push({u0: 0.0, u1: u1, h: krone - 0.35, giebel: nil})
     }
   }
   for e in _bauplaetze_bei(F[0], F[1]) {
@@ -239,7 +264,7 @@ fn deckung(g, seite, eigen, vergeben, fuge) {
     // (ein Nachbar in derselben Richtung: vorn und hinten reicht seine Traufe 0,6 m über seine Wände, so weit keine Fenster,
     // die an ihr anstießen; einer, der nur mit einer Ecke anstößt, deckt nur dort)
     let ue = gleich ? 0.6 : 0.0
-    decken.push({u0: r[0] - ue, u1: r[1] + ue, h: o.ms.T, giebel: gb})
+    decken.push({u0: r[0] - ue, u1: r[1] + ue, h: o.ms.T + o.y0 - g.y0, giebel: gb})
   }
   for s in plan.specials {
     let hs = _GEBAUT[s.kind]
@@ -256,7 +281,7 @@ fn deckung(g, seite, eigen, vergeben, fuge) {
     if wmax < 0.2 || wmin < -0.6 || wmin > 1.1 { continue }
     let r = _streifen(poly, -0.3, 1.1)
     if r == nil || r[1] < -1.0 || r[0] > g.D + 0.5 { continue }
-    decken.push({u0: r[0], u1: r[1], h: hs, giebel: nil})
+    decken.push({u0: r[0], u1: r[1], h: hs + _fuss_sonderbau(s) - g.y0, giebel: nil})
   }
   return decken
 }
@@ -374,6 +399,7 @@ fn haeuser(b, wege = nil, nah = nil, kern = nil, hoefe = true) {
       }
       // (nach Welle 4, S16) was seine Seiten deckt: die Nachbarn, Häuser dicht vor ihnen, Sonderbauten
       let gr = _grundriss(p, i, vergeben)
+      if gr.hang != nil { hp.hang = gr.hang }
       let fu = sp.fugen()["${p.id}_${i}"]
       let e = {
         id: p.id, i: i, weg: p.front.way, lot: lot,
@@ -767,6 +793,254 @@ fn baeume(b) {
 
 // ---------------------------------------------------------------- der Auftrag eines Bereichs
 
+// ---------------------------------------------------------------- die Ufer (die Welle „Gelände", S38)
+
+let UFER_Z = [-270.0, 230.0]      // zwischen Ufermauern liegt der Fluss von z bis z (gelaende_daten.wasser.stadt); davor und dahinter im Tal
+let BAHN_Z = -412.0               // nördlich davon liegt die Bahn in ihrem Tunnel: kein Schotter in den Zellen
+let UFERMAUER = 6.0               // so tief reichen die Mauern unter den Boden (die Sohle liegt höchstens 5,9 m unter ihm)
+/// wo eine Treppe zum Wasser hinunterführt: bei einem Punkt an der Kante, nach Norden (-1) oder Süden (1), mit Steg und Kahn?
+let UFERTREPPEN = [
+  {at: [14.0, -72.0], hin: -1, steg: true}, {at: [16.0, -14.0], hin: 1, steg: false},
+  {at: [22.3, 86.0], hin: 1, steg: true}, {at: [48.2, -62.0], hin: -1, steg: false},
+]
+
+/// die Stücke des Zugs p, an denen ja(x, z) gilt, auf den Millimeter
+fn _stuecke(p, ja) {
+  let out = []
+  let cur = []
+  for i in 0..(len(p) - 1) {
+    let a = p[i]
+    let b = p[i + 1]
+    let L = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let n = int(math.max(1, math.ceil(L / 0.4)))
+    let ort = fn(t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] }
+    let vor = ja(a[0], a[1])
+    if vor && len(cur) == 0 { cur.push(a) }
+    for k in 1..(n + 1) {
+      let q = ort(1.0 * k / n)
+      let nun = ja(q[0], q[1])
+      if nun != vor {
+        let lo = (k - 1.0) / n
+        let hi = 1.0 * k / n
+        while (hi - lo) * L > 0.001 {
+          let m = ort((lo + hi) / 2)
+          if ja(m[0], m[1]) == vor { lo = (lo + hi) / 2 } else { hi = (lo + hi) / 2 }
+        }
+        cur.push(ort(vor ? lo : hi))
+        if vor {
+          if len(cur) > 1 { out.push(cur) }
+          cur = []
+        }
+      }
+      vor = nun
+    }
+    if vor { cur.push(b) }
+  }
+  if len(cur) > 1 { out.push(cur) }
+  return out
+}
+
+/// ein Ring, von z0 bis z1 beschnitten ([] ganz außerhalb)
+fn _zwischen(ring, z0, z1) {
+  let r = ring
+  for s in [[z0, 1.0], [z1, -1.0]] {
+    let neu = []
+    let n = len(r)
+    for i in 0..n {
+      let a = r[i]
+      let b = r[(i + 1) % n]
+      let da = (a[1] - s[0]) * s[1]
+      let db = (b[1] - s[0]) * s[1]
+      if da >= 0 { neu.push(a) }
+      if (da > 0 && db < 0) || (da < 0 && db > 0) {
+        let t = da / (da - db)
+        neu.push([a[0] + (b[0] - a[0]) * t, s[0]])
+      }
+    }
+    r = neu
+  }
+  return len(r) >= 3 ? r : []
+}
+
+let _bruecken_breit = []
+/// die Brücken mit ihren Maßen (einzel_plan.bruecke) und ihrer Lage, einmal für den Lauf
+fn _bruecken() {
+  if len(_bruecken_breit) == 0 { for q in plan.bridges { _bruecken_breit.push({l: sp.lage({a: q.a, b: q.b}), a: q.a, br: ep.bruecke(q)}) } }
+  return _bruecken_breit
+}
+
+/// der Kasten um Punkte, r weiter: [x0, z0, x1, z1]
+fn _kasten(p, r) {
+  let k = [1e9, 1e9, -1e9, -1e9]
+  for q in p { k = [math.min(k[0], q[0] - r), math.min(k[1], q[1] - r), math.max(k[2], q[0] + r), math.max(k[3], q[1] + r)] }
+  return k
+}
+
+/// die Brücken, die dem Zug p nahe kommen
+fn _bruecken_an(p) {
+  let k = _kasten(p, 0.0)
+  let out = []
+  for q in _bruecken() {
+    let r = q.l.w + 8.0
+    if q.a[0] > k[0] - r && q.a[0] < k[2] + r && q.a[1] > k[1] - r && q.a[1] < k[3] + r { out.push(q) }
+  }
+  return out
+}
+
+/// ob (x, z) unter einer der Brücken bn liegt (stein: nur die steinernen; r: so viel über ihren Rand)
+fn _unter_bruecke(bn, x, z, stein, r) {
+  for q in bn {
+    if stein && q.br.kind != "stone" { continue }
+    let u = (x - q.a[0]) * q.l.dx + (z - q.a[1]) * q.l.dz
+    let w = (x - q.a[0]) * q.l.nx + (z - q.a[1]) * q.l.nz
+    if u > -1.0 && u < q.l.w + 1.0 && math.abs(w) < (q.br.kind == "stone" ? (q.br.breite + 0.9) / 2 : q.br.width / 2) + r { return true }
+  }
+  return false
+}
+
+/// der Zug eines Ufers (l: aus boden.nach_zellen) als Liste seiner Punkte
+fn _uferzug(l) {
+  let p = [q for q in l.points]
+  if l.closed { p.push(l.points[0]) }
+  return p
+}
+
+/// die Treppen, deren Zugang auf dem Zug p liegt: {at, dx, dz, nx, nz, steg}
+fn _ufertreppen(p) {
+  let out = []
+  for t in UFERTREPPEN {
+    for i in 0..(len(p) - 1) {
+      let dx = p[i + 1][0] - p[i][0]
+      let dz = p[i + 1][1] - p[i][1]
+      let L = math.sqrt(dx * dx + dz * dz)
+      if L < 1e-6 { continue }
+      let u = ((t.at[0] - p[i][0]) * dx + (t.at[1] - p[i][1]) * dz) / L
+      let w = ((t.at[0] - p[i][0]) * dz - (t.at[1] - p[i][1]) * dx) / L
+      if u < 0 || u > L || math.abs(w) > 4.0 { continue }
+      let sg = dz * t.hin > 0 ? 1.0 : -1.0
+      // (das Wasser links der Richtung des Zugs: (dz, -dx))
+      out.push({at: [p[i][0] + dx * u / L, p[i][1] + dz * u / L], dx: sg * dx / L, dz: sg * dz / L, nx: dz / L, nz: -dx / L, steg: t.steg})
+    }
+  }
+  return out
+}
+
+// (die Ufer einer Zelle, je Linie einmal für den Lauf: das Backen plant jede Zelle neunmal, für sich und für ihre Nachbarn)
+let _ufer_linien = {}
+
+/// der Boden einer Zelle (boden.geplant) auf dem Gelände: das Wasser des Flusses nur zwischen den Ufermauern, seine Mauern mit ihrer Tiefe und
+/// ohne die Brücken, der Teich des Schlosses als Teich, die Bahn ohne den Tunnel, tal: das Land zeichnet das Spiel
+fn _gelegt(e, tal) {
+  e.tal = tal
+  let fl = []
+  for f in e.flaechen {
+    if f.kind == "water" {
+      if grund(f.rings[0][0][0], f.rings[0][0][1]) > 0.0 {
+        f.teich = true
+      } else {
+        f.rings = [r for r in [_zwischen(q, UFER_Z[0], UFER_Z[1]) for q in f.rings] if len(r) > 0]
+      }
+    }
+    if f.kind == "rail" { f.rings = [r for r in [_zwischen(q, BAHN_Z, 1e6) for q in f.rings] if len(r) > 0] }
+    if len(f.rings) > 0 { fl.push(f) }
+  }
+  e.flaechen = fl
+  for l in e.linien {
+    if l.kind != "bank" || len(l.points) < 2 { continue }
+    let p = _uferzug(l)
+    if grund(p[0][0], p[0][1]) > 0.0 {
+      l.tief = 1.75
+      continue
+    }
+    let name = "${e.zelle[0]},${e.zelle[1]}: ${len(p)} ${p[0]} ${p[len(p) - 1]}"
+    let da = _ufer_linien[name]
+    if da != nil {
+      l.tief = UFERMAUER
+      l.stuecke = da.stuecke
+      l.kronen = da.kronen
+      continue
+    }
+    let bn = _bruecken_an(p)
+    l.tief = UFERMAUER
+    let im = fn(x, z) { return z >= UFER_Z[0] && z <= UFER_Z[1] }
+    let tr = _ufertreppen(p)
+    let zugang = fn(x, z) {
+      for t in tr { if (x - t.at[0]) * (x - t.at[0]) + (z - t.at[1]) * (z - t.at[1]) < 0.49 { return true } }
+      return false
+    }
+    l.stuecke = _stuecke(p, fn(x, z) { return im(x, z) && !_unter_bruecke(bn, x, z, true, -0.1) })
+    l.kronen = _stuecke(p, fn(x, z) { return im(x, z) && !_unter_bruecke(bn, x, z, true, -0.1) && !_unter_bruecke(bn, x, z, false, 0.03) && !zugang(x, z) })
+    _ufer_linien[name] = {stuecke: l.stuecke, kronen: l.kronen}
+  }
+  return e
+}
+
+/// was zu den Ufern im Bereich b gehört (ufer.jfs): {fuss, gelaender, pfeiler, treppen}, nil ohne Ufer; haeuser: die des Auftrags
+fn ufer_plan(b, haeuser) {
+  let u = {fuss: [], gelaender: [], pfeiler: [], treppen: [], mitte: [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]}
+  let muehle = sp.sonderbau("mill")
+  let ringe = [muehle.ring]
+  for h in haeuser ?? [] {
+    let g = _grund["${h.id}_${h.i}"]
+    if g != nil { ringe.push(g.ecken) }
+  }
+  // (jeder mit seinem Kasten, 75 cm weiter)
+  ringe = [{ring: r, k: _kasten(r, 0.75)} for r in ringe]
+  // (vor dem Rad der Mühle kein Mauerfuß)
+  let r = ep.rahmen(muehle)
+  let rad = r.ort(r.W + 1.0, 0.0, -r.D / 2)
+  let zl = _boden()
+  for k in zl.keys() {
+    let c = zl[k]
+    if !sp.zelle_im(b, c.zelle) { continue }
+    for l in c.linien {
+      if l.kind != "bank" || len(l.points) < 2 { continue }
+      let p = _uferzug(l)
+      if grund(p[0][0], p[0][1]) > 0.0 { continue }
+      let tr = _ufertreppen(p)
+      let bn = _bruecken_an(p)
+      for t in tr { u.treppen.push(t) }
+      let mauer = _stuecke(p, fn(x, z) { return z >= UFER_Z[0] && z <= UFER_Z[1] && !_unter_bruecke(bn, x, z, true, -0.1) })
+      for m in mauer {
+        for q in [m[0], m[len(m) - 1]] {
+          if math.abs(q[1] - UFER_Z[0]) < 0.01 || math.abs(q[1] - UFER_Z[1]) < 0.01 { u.pfeiler.push([q[0], q[1], 0.0]) }
+        }
+      }
+      for q in _stuecke(p, fn(x, z) { return z >= UFER_Z[0] && z <= UFER_Z[1] && !_unter_bruecke(bn, x, z, true, -0.1) && (x - rad[0]) * (x - rad[0]) + (z - rad[2]) * (z - rad[2]) > 12.0 }) { u.fuss.push(q) }
+      // das Geländer: auf dem Ufer der Stadt und am Mühlgraben überall, wo kein Haus steht; am Ufer der Wiesen nur an der Brücke
+      let pk = _kasten(p, 0.0)
+      let nah = [q for q in ringe if q.k[0] < pk[2] && q.k[2] > pk[0] && q.k[1] < pk[3] && q.k[3] > pk[1]]
+      let gel_ja = fn(x, z) {
+        if z < UFER_Z[0] + 0.6 || z > UFER_Z[1] - 0.6 { return false }
+        if x > 40.0 && math.abs(z + 46.0) > 17.0 { return false }
+        if _unter_bruecke(bn, x, z, true, 0.05) || _unter_bruecke(bn, x, z, false, 0.1) { return false }
+        for t in tr { if (x - t.at[0]) * (x - t.at[0]) + (z - t.at[1]) * (z - t.at[1]) < 0.64 { return false } }
+        for q in nah { if x > q.k[0] && x < q.k[2] && z > q.k[1] && z < q.k[3] && _am_ring(q.ring, x, z, 0.75) { return false } }
+        return true
+      }
+      for q in _stuecke(p, gel_ja) { u.gelaender.push(q) }
+    }
+  }
+  return len(u.fuss) + len(u.gelaender) + len(u.treppen) > 0 ? u : nil
+}
+
+/// ob (x, z) in einem Ring liegt oder höchstens r Meter vor ihm
+fn _am_ring(ring, x, z, r) {
+  if boden.im_ring(ring, x, z) { return true }
+  let n = len(ring)
+  for i in 0..n {
+    let a = ring[i]
+    let b = ring[(i + 1) % n]
+    let dx = b[0] - a[0]
+    let dz = b[1] - a[1]
+    let t = math.max(0.0, math.min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / math.max(1e-9, dx * dx + dz * dz)))
+    let ex = a[0] + dx * t - x
+    let ez = a[1] + dz * t - z
+    if ex * ex + ez * ez < r * r { return true }
+  }
+  return false
+}
+
 /// Der Auftrag für den Bereich b {x0, z0, x1, z1}: o {boden (die Zellen, die ihn berühren; boden_rand: auch die bis so viele Meter
 /// daneben), haeuser, hoefe, stilprobe, bahn, moebel, baeume, sonderbauten, bruecken, weiler: true/false; draht_gehalten: der Fahrdraht
 /// nur zwischen den Masten des Bereichs (vor Welle 5, S26); belag: das Pflaster über den Platten (Welle 5); wege, nah: nur diese Häuser;
@@ -778,8 +1052,13 @@ fn auftrag(b, o = {}) {
   let br = rand > 0 ? {x0: b.x0 - rand, z0: b.z0 - rand, x1: b.x1 + rand, z1: b.z1 + rand} : b
   let hoefe = o.hoefe ?? true
   let a = {pflanzen: hoefe || (o.baeume ?? true), anker: []}
+  _lauf.gelaende = o.gelaende ?? false
   // (die Welle „Gelände") der Boden unter dem Bereich: ohne ihn ist die Stadt flach
-  if o.gelaende ?? false { a.hoehen = gel.ausschnitt(b, (o.boden_rand ?? 0.0) > 0 ? sp.ZELLE + 64.0 : 64.0) }
+  if _lauf.gelaende {
+    a.hoehen = gel.ausschnitt(b, (o.boden_rand ?? 0.0) > 0 ? sp.ZELLE + 64.0 : 64.0)
+    // (der Spiegel des Flusses: [z, Höhe] an zwei Orten, dazwischen gerade)
+    a.spiegel = [[-1000.0, gel.spiegel(-1000.0)], [1000.0, gel.spiegel(1000.0)]]
+  }
   if o.boden ?? true {
     // (o.boden_rand: auch der Boden der Zellen daneben, auf dem die Häuser an der Grenze mit Stufen und Vorsprüngen stehen)
     let r = o.boden_rand ?? 0.0
@@ -793,6 +1072,7 @@ fn auftrag(b, o = {}) {
         // ((Welle 5) o.belag false: nur die Platten, auf denen man geht: was die Nachbarzellen von ihnen brauchen)
         let e = boden.geplant(c, plan.bridges, (o.belag ?? true) ? _wege() : [])
         e.weiler = im_weiler((c.zelle[0] + 0.5) * sp.ZELLE, (c.zelle[1] + 0.5) * sp.ZELLE)
+        if _lauf.gelaende { e = _gelegt(e, o.tal ?? false) }
         a.boden.push(e)
       }
     }
@@ -813,6 +1093,11 @@ fn auftrag(b, o = {}) {
     }
   }
   if o.haeuser ?? true { a.haeuser = haeuser(br, o.wege, o.nah, rand > 0 ? b : nil, hoefe) }
+  // (nicht für die Umgebung einer Zelle, nur ihr Boden: planen.jfs)
+  if _lauf.gelaende && (o.boden ?? true) && (o.haeuser ?? true) {
+    let u = ufer_plan(b, a.haeuser)
+    if u != nil { a.ufer = u }
+  }
   if o.weiler ?? true { a.weiler = weiler_plan(b) }
   if o.sonderbauten ?? true {
     a.sonderbauten = []

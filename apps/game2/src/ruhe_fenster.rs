@@ -316,13 +316,13 @@ fn fest(k: &Kamera, lage: &Iso, jetzt: Option<Iso>, t: f64) -> Option<View> {
 }
 
 /// the car of a drive at the time t (s) of its run, and the view of it
-fn fahrt(k: &Kamera, t: f64) -> Option<(Iso, View)> {
+fn fahrt(g: &game2_core::gelaende::Gelaende, k: &Kamera, t: f64) -> Option<(Iso, View)> {
     let Kamera::Fahrt { von, nach, ab, tempo, seite } = *k else { return None };
     let (a, b) = (Vec3::new(von[0], 0.0, von[1]), Vec3::new(nach[0], 0.0, nach[1]));
     let weg = (b - a).normalize_or_zero();
     let p = a + weg * (ab + tempo * t);
-    let auto = Iso::new(p + Vec3::new(0.0, game2_core::spiel::AUTO_HOCH + 2.0 * game2_core::verkehr::FAHRBAHN, 0.0), physics::Quat::from_axis_angle(Vec3::Y, physics::math::atan2(-weg.x, -weg.z)));
-    let v = |a: [f64; 3]| Vec3::new(a[0], a[1], a[2]);
+    let auto = game2_core::spiel::auto_auf(g, p.x, p.z, physics::math::atan2(-weg.x, -weg.z), 2.0 * game2_core::verkehr::FAHRBAHN);
+    let v = |a: [f64; 3]| g.welt(Vec3::new(a[0], a[1], a[2]));
     let sicht = match seite {
         Some((e, z)) => ansicht(v(e), v(z)),
         None => ansicht(p - weg * 7.0 + Vec3::new(0.0, 2.3, 0.0), p + weg * 20.0 + Vec3::new(0.0, 0.6, 0.0)),
@@ -335,7 +335,7 @@ fn setzen_fest(st: &mut Studio, k: &Kamera, lage: &Iso, t: f64) {
     if let Some(v) = fest(k, lage, bahn_lage(&st.sz.bild), t) {
         st.sz.bild.ansicht = v;
     }
-    if let Some((auto, v)) = fahrt(k, t) {
+    if let Some((auto, v)) = fahrt(&st.s.orte.gelaende.clone(), k, t) {
         st.sz.bild.auto = auto;
         st.sz.bild.ansicht = v;
     }
@@ -490,15 +490,17 @@ fn laufen(st: &mut Studio, p: &Platz, rate: f64, streifen: bool) -> Result<Lauf,
             let flach = |p: Vec3| (Vec3::new(p.x, 0.0, p.z) - markt).length();
             let k = crate::stadtrauch::rauchende().into_iter().min_by(|a, b| flach(*a).total_cmp(&flach(*b))).ok_or("kein Schornstein raucht")?;
             let zu = (markt - Vec3::new(k.x, 0.0, k.z)).normalize_or_zero() * abstand;
-            Kamera::Spiel { fuss: [k.x + zu.x, -0.15, k.z + zu.z], ziel: [k.x, k.y + 2.0, k.z], vor: 0.6 }
+            Kamera::Spiel { fuss: [k.x + zu.x, -0.15, k.z + zu.z], ziel: [k.x, st.s.orte.gelaende.ueber(k) + 2.0, k.z], vor: 0.6 }
         }
         k => k,
     };
     let (eingabe, boden) = match kamera {
         Kamera::Spiel { fuss, ziel, vor } => {
-            st.s.figur = physics::CharacterState::new(Vec3::new(fuss[0], fuss[1], fuss[2]));
+            // (the places count over the flat plan)
+            let g = st.s.orte.gelaende.clone();
+            st.s.figur = physics::CharacterState::new(g.welt(Vec3::new(fuss[0], fuss[1], fuss[2])));
             st.s.kamera_setzen();
-            let (gier, nick) = st.s.blick_auf(Vec3::new(ziel[0], ziel[1], ziel[2]));
+            let (gier, nick) = st.s.blick_auf(g.welt(Vec3::new(ziel[0], ziel[1], ziel[2])));
             (st.s.kamera.yaw, st.s.kamera.pitch, st.s.gier) = (gier, nick, gier);
             st.s.kamera_setzen();
             // (a few ticks standing: the figure settles on the ground, the camera's arm and pivot take their places)

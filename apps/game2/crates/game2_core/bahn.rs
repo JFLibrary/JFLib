@@ -12,6 +12,10 @@
 //   Bahn         the car on the line.  Both axles lie on the rails; the body is a kinematic body of the Simulation within VOLL of the
 //                focus, so it carries the figure that stands on it and stops a car; farther away only its place moves
 //
+// (the terrain wave) The line climbs up to 5.8 % with the ground (gelaende.rs): the car lies on it with all four wheels, a slope pulls
+// it back or on with g, the driver gives more notches uphill and brakes against the slope downhill.  A car that stands is held by its
+// brake until a notch is given: it never rolls away.
+//
 // The timetable's driver: he drives as fast as the line allows, brakes in time for a slower piece, a stop and whatever stands on the
 // rails (Umfeld::hindernisse; as hard as the car can when it is late), rings for it, stands at a stop for HALT with the gates of the
 // right side open, closes them when nobody is in them, rings twice and goes.  At an end of the line he walks through the car to the
@@ -32,6 +36,7 @@ use physics::{BodyId, Iso, Quat, RigidBody, Shape, TriMesh, Vec3};
 
 use crate::ablauf::Summe;
 use crate::daten::Daten;
+use crate::gelaende::Gelaende;
 use crate::leben::{Hand, Teil};
 use crate::orte::Orte;
 use crate::spiel::{DT, TAKTE};
@@ -55,19 +60,21 @@ pub struct Halt {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Linie {
     pub weg: Weg,
-    /// [length, height of the rails' top]
+    /// [length, height of the rails' top over the flat plan]
     pub hoehe: Vec<[f64; 2]>,
+    /// the ground under it
+    pub gelaende: Arc<Gelaende>,
     /// [from, speed allowed]
     pub tempo: Vec<[f64; 2]>,
     pub halte: Vec<Halt>,
 }
 
 impl Linie {
-    pub fn eingebaut() -> Result<Linie, String> {
-        Linie::lesen(LINIE_JFS)
+    pub fn eingebaut(gelaende: &Arc<Gelaende>) -> Result<Linie, String> {
+        Linie::lesen(LINIE_JFS, gelaende)
     }
 
-    pub fn lesen(src: &str) -> Result<Linie, String> {
+    pub fn lesen(src: &str, gelaende: &Arc<Gelaende>) -> Result<Linie, String> {
         let d = Daten::lesen(src).map_err(|e| format!("linie.jfs: {e}"))?;
         let paare = |n: &str| -> Result<Vec<[f64; 2]>, String> {
             let l = d.get(n).and_then(|v| v.liste()).ok_or_else(|| format!("linie.jfs: {n} fehlt"))?;
@@ -83,11 +90,25 @@ impl Linie {
         if halte.len() < 2 || hoehe.is_empty() || tempo.is_empty() || halte.windows(2).any(|w| w[0].s >= w[1].s) {
             return Err(String::from("linie.jfs: zwei Haltestellen in ihrer Folge, Höhen und Geschwindigkeiten erwartet"));
         }
-        Ok(Linie { weg, hoehe, tempo, halte })
+        Ok(Linie { weg, hoehe, tempo, halte, gelaende: gelaende.clone() })
     }
 
     /// the height of the rails' top at a length
     pub fn hoch(&self, s: f64) -> f64 {
+        let (p, _) = self.weg.bei(s);
+        self.gelaende.hoehe(p[0], p[1]) + self.flach(s)
+    }
+
+    /// how the rails rise there to the castle (metres a metre), between two axles
+    pub fn steigung(&self, s: f64, radstand: f64) -> f64 {
+        let ([x, z], gier) = self.weg.achsen(s, radstand);
+        let (si, co) = sincos(gier);
+        let h = |v: f64| self.gelaende.hoehe(x - si * v, z - co * v);
+        (h(0.5 * radstand) - h(-0.5 * radstand)) / radstand
+    }
+
+    /// the height of the rails' top over the flat plan
+    pub fn flach(&self, s: f64) -> f64 {
         let h = &self.hoehe;
         for w in h.windows(2) {
             if s < w[1][0] {
@@ -271,6 +292,10 @@ const RUCK: f64 = 1.6;
 /// rolling on the rails (m/s2), and the air (per m/s squared)
 const ROLLEN: f64 = 0.035;
 const LUFT: f64 = 0.0011;
+/// what a slope pulls with (m/s2 for a rise of a metre a metre)
+const G: f64 = 9.81;
+/// half the rails' gauge
+const SPUR: f64 = 0.5;
 
 /// the pull of a notch at a speed (m/s2): the series motors pull hardest from rest and fade as they turn faster
 pub fn zug(stufe: u8, v: f64) -> f64 {
@@ -281,6 +306,21 @@ pub fn zug(stufe: u8, v: f64) -> f64 {
     // (full notch: 0.85 m/s2 up to 3 m/s, then the power's 2.6 W per kg)
     let voll = if v < 3.0 { 0.85 } else { 2.55 / v };
     voll * k
+}
+
+/// the notch that pulls on a slope as `stufe` does on the level (`hang`: what the slope takes, Bahn::hang); 0: it rolls by itself
+fn am_hang(stufe: u8, v: f64, hang: f64) -> u8 {
+    let soll = zug(stufe, v) + hang;
+    if soll <= 0.0 {
+        // (a notch lets go of the brake)
+        return u8::from(v < 0.3);
+    }
+    (1..STUFEN).find(|&n| zug(n, v) >= soll - 0.1).unwrap_or(STUFEN)
+}
+
+/// the notch that pulls no more than that (0: none does)
+fn hoechstens(soll: f64, v: f64) -> u8 {
+    (1..=STUFEN).rev().find(|&n| zug(n, v) <= soll).unwrap_or(0)
 }
 
 /// what a hand at the controls does (the notch 0 .. STUFEN, the brake 0 .. 1, the gates, the bell, the driver to the other end)
@@ -373,7 +413,13 @@ impl Bahn {
     /// the car's placement for a place along the line: its frame (+z to the castle) in the world
     pub fn lage(&self, s: f64) -> Iso {
         let (p, gier) = self.linie.weg.achsen(s, self.masse.radstand);
-        Iso::new(Vec3::new(p[0], self.linie.hoch(s), p[1]), Quat::from_axis_angle(Vec3::Y, gier + core::f64::consts::PI))
+        let l = self.linie.gelaende.aufgesetzt(p, gier, [0.5 * self.masse.radstand, 0.5 * self.masse.radstand, SPUR], self.linie.flach(s));
+        Iso::new(l.pos, l.rot.mul(Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI)))
+    }
+
+    /// what the slope takes from the car where it stands, in its direction (m/s2; downhill it is negative: it pushes)
+    pub fn hang(&self) -> f64 {
+        G * self.linie.steigung(self.s, self.masse.radstand) * self.richtung as f64
     }
 
     /// the yaw of the car's end towards the castle
@@ -455,7 +501,7 @@ impl Bahn {
             }
             let (dx, dz) = (h.ort.x - hier[0], h.ort.z - hier[1]);
             let reich = m.puffer + 62.0 + h.halb[1];
-            if dx * dx + dz * dz > reich * reich || h.ort.y > l.hoch(self.s) + m.stufe - 0.05 {
+            if dx * dx + dz * dz > reich * reich || l.gelaende.ueber(h.ort) > l.flach(self.s) + m.stufe - 0.05 {
                 continue;
             }
             // (now, and where it will be in a second: a person who walks towards the rails)
@@ -539,6 +585,7 @@ impl Bahn {
         let lage = self.lage(self.s);
         let (frei, nah) = self.voraus(u);
         let r = self.richtung as f64;
+        let hang = self.hang();
         let letzter = self.linie.halte.len() - 1;
         match self.phase {
             Phase::Fahrt => {
@@ -576,16 +623,24 @@ impl Bahn {
                 if luecke < 0.4 && self.v < 0.3 {
                     f.bremse = 1.0;
                 } else if muss > 0.0 || not > 0.0 {
-                    f.bremse = (muss.max(not) / BREMSE_MAX).min(1.0);
+                    // (against the slope as well: uphill it helps the brake, downhill the brake holds it, too)
+                    let b = muss.max(not) - hang;
+                    f.bremse = clamp(b / BREMSE_MAX, 0.0, 1.0);
+                    // (a steep rise slows it more than he wants before a stop: it would stand short of it)
+                    f.stufe = hoechstens(0.05 - b, self.v);
                 } else if self.v > soll + 0.15 {
-                    f.bremse = ((self.v - soll) * 0.9 / BREMSE_MAX).min(0.55);
+                    f.bremse = clamp((self.v - soll) * 0.9 / BREMSE_MAX, 0.0, 0.55) - (hang / BREMSE_MAX).min(0.0);
                 } else if self.v < soll - 0.12 {
                     // one notch after the other with the speed, at the top only what holds it; into the last metres slowly
                     let kurz = sqrt(sanft * 0.6 * bis.min(luecke)).max(0.5);
                     if self.v < kurz {
                         let mehr = ((soll.min(kurz) - self.v) * 4.0) as u8;
-                        f.stufe = (2 + mehr).min(STUFEN).min(2 + (self.v * 2.0) as u8);
+                        f.stufe = am_hang((2 + mehr).min(STUFEN).min(2 + (self.v * 2.0) as u8), self.v, hang);
                     }
+                }
+                // (rolling downhill at the speed he wants: the brake holds it there)
+                if f.stufe == 0 && f.bremse == 0.0 && self.v > soll - 0.12 {
+                    f.bremse = clamp((-hang - ROLLEN - LUFT * self.v * self.v) / BREMSE_MAX, 0.0, 1.0);
                 }
                 // he rings for what is in the way: while he comes nearer again and again, standing before it now and then
                 if nah && self.v > 0.4 || luecke < 0.6 && self.v < 0.3 {
@@ -650,12 +705,14 @@ impl Bahn {
         let luecke = (frei - ABSTAND).min(schiene - 0.4).max(0.0);
         let muss = self.v * self.v / (2.0 * luecke.max(0.05));
         let zuviel = self.v - (self.linie.erlaubt(self.s) * 1.25 + 0.4);
+        // (downhill the brake has to hold the car as well: earlier, and harder)
+        let ab = (-self.hang()).max(0.0);
         if luecke < 0.4 && self.v < 0.3 {
             (f.stufe, f.bremse) = (0, 1.0);
-        } else if muss > SCHUTZ {
-            (f.stufe, f.bremse) = (0, f.bremse.max(muss / BREMSE_MAX).min(1.0));
+        } else if muss > SCHUTZ * (1.0 - ab / BREMSE_MAX) {
+            (f.stufe, f.bremse) = (0, f.bremse.max((muss + ab) / BREMSE_MAX).min(1.0));
         } else if zuviel > 0.0 {
-            (f.stufe, f.bremse) = (0, f.bremse.max((0.25 + zuviel * 0.8).min(0.7)));
+            (f.stufe, f.bremse) = (0, f.bremse.max(((0.25 + zuviel * 0.8).min(0.7) + ab / BREMSE_MAX).min(1.0)));
         }
         // (he stands before something: said, and rung for by his own foot)
         self.gewartet = if frei < ABSTAND + 0.6 && self.v < 0.3 { self.gewartet.saturating_add(1) } else { 0 };
@@ -707,7 +764,9 @@ impl Bahn {
             }
         }
         // the motion: the pull of the notch, the brake, the rails and the air; the notches and the brake come on over a moment
-        let soll = if offen || self.platz.abs() < 1.0 { -BREMSE_MAX } else { zug(f.stufe, self.v) - f.bremse.clamp(0.0, 1.0) * BREMSE_MAX - ROLLEN - LUFT * self.v * self.v };
+        // (and the slope; a car that stands without a notch is held by its brake)
+        let gehalten = offen || self.platz.abs() < 1.0 || steht && f.stufe == 0;
+        let soll = if gehalten { -BREMSE_MAX } else { zug(f.stufe, self.v) - f.bremse.clamp(0.0, 1.0) * BREMSE_MAX - ROLLEN - LUFT * self.v * self.v - self.hang() };
         // (the brake's valve answers faster than the motors)
         let ruck = if soll < self.a { 4.0 * RUCK } else { RUCK } * DT;
         self.a += clamp(soll - self.a, -ruck, ruck);
@@ -834,10 +893,10 @@ impl Teil for Bahn {
     const VERSION: u16 = 1;
     type Stand = Option<Stand>;
 
-    fn neu(_orte: &Orte, h: &mut Hand<'_>) -> Bahn {
+    fn neu(orte: &Orte, h: &mut Hand<'_>) -> Bahn {
         // (the figure is carried by what moves from now on: lib/physics reports the bodies' motion to its World)
         h.sim.set_world_motion(true);
-        let linie = Arc::new(Linie::eingebaut().unwrap_or_else(|e| panic!("{e}")));
+        let linie = Arc::new(Linie::eingebaut(&orte.gelaende).unwrap_or_else(|e| panic!("{e}")));
         let masse = Arc::new(Masse::eingebaut().unwrap_or_else(|e| panic!("{e}")));
         let mut formen: [Option<Shape>; 9] = Default::default();
         for (i, o) in [Offen::Keine, Offen::Links, Offen::Rechts].into_iter().enumerate() {

@@ -349,6 +349,13 @@ impl Taxi {
         Ok(Gelesen { fahrt, pause, zufall, tuer, sagt })
     }
 
+    /// (a save from before the hills) the passenger's place from the flat plan onto the ground
+    pub fn heben(g: &mut Gelesen, gelaende: &crate::gelaende::Gelaende) {
+        if let Some(f) = g.fahrt.as_mut() {
+            f.ort = gelaende.welt(f.ort);
+        }
+    }
+
     pub fn uebernehmen(&mut self, g: Gelesen, sim: &mut Simulation) {
         self.weg(sim);
         (self.fahrt, self.pause, self.zufall, self.tuer, self.sagt) = (g.fahrt, g.pause, g.zufall, g.tuer, g.sagt);
@@ -523,7 +530,7 @@ impl Spiel {
                         let stand = f.steht > 30;
                         let rest = weit(lage.pos, halt.ort);
                         if f.jetzt > 0.45 && takt > f.klage + 9 * 60 {
-                            let auf_dem_weg = lage.pos.y - AUTO_HOCH > -0.09;
+                            let auf_dem_weg = self.orte.gelaende.ueber(lage.pos) - AUTO_HOCH > -0.09;
                             f.klage = takt;
                             f.jetzt = 0.0;
                             let k = wuerfel(&mut t.zufall) % 3;

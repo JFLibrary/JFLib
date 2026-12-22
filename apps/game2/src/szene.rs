@@ -1590,10 +1590,26 @@ impl Szene {
         if let Some(fg) = g.figuren.as_mut() {
             let sk = &fg.rig.skeleton;
             let base = fg.rig.base;
+            // ((terrain wave) in the town the feet stand on the slope, the body stays upright: every joint as much higher as the ground is
+            // under it (bild_leute.rs does the same for the people); not in the air and not on an upper floor)
+            let (gelaende, stadt) = (&self.orte.gelaende, g.panzer.is_none());
+            let am_hang = |m: &mut [anim::Transform], fb: &Figurbild| {
+                let hoch = gelaende.ueber(fb.ort);
+                let anteil = if stadt && hoch > -1.0 { 1.0 - physics::math::clamp((hoch - 0.4) / 0.4, 0.0, 1.0) } else { 0.0 };
+                if anteil == 0.0 {
+                    return;
+                }
+                let zurueck = Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot).conjugate();
+                let (auf, n) = (zurueck.rotate(Vec3::Y), zurueck.rotate(crate::bild_leute::neigung(gelaende, fb.ort, fb.gier) * anteil));
+                for t in m {
+                    t.pos += auf * n.dot(t.pos);
+                }
+            };
             // (-> how high its pose lifts it)
             let setze = |f: &mut Figur3, fb: &Figurbild, s: &mut Scene, gang: &Gang| -> gpu::Result<f64> {
                 let hoch = fb.gang.pose(gang, sk, &mut f.pose, &mut f.tmp);
                 sk.model(&f.pose, &mut f.model);
+                am_hang(&mut f.model, fb);
                 let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI));
                 let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
                 f.fig.update(s, &place, &f.model)?;
@@ -1637,6 +1653,7 @@ impl Szene {
                     let hoch = fb.gang.pose(&fg.gang, sk, &mut f.pose, &mut f.tmp);
                     crate::bild_zug::tragen(sk, &fg.gang, &fg.fahrer, &mut f.pose, &mut f.tmp[0]);
                     sk.model(&f.pose, &mut f.model);
+                    am_hang(&mut f.model, fb);
                     let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot));
                     griff = crate::bild_zug::griff(sk, &f.model, &Iso::new(place.pos, place.rot), fb.gier);
                     f.fig.update(&mut g.s, &place, &f.model)?;
@@ -1648,6 +1665,7 @@ impl Szene {
                     if let Some(t) = &mut g.fahrten {
                         t.halten(st, sk, &mut f.pose);
                         sk.model(&f.pose, &mut f.model);
+                        am_hang(&mut f.model, fb);
                         let rot = Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot);
                         let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), rot);
                         t.gehalten(st, &Iso::new(place.pos, rot), &f.model);

@@ -11,11 +11,13 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use physics::math::{atan2, sqrt};
 
 use crate::daten::{Daten, Wert};
+use crate::gelaende::Gelaende;
 use crate::weg::Weg;
 
 pub const NETZ_JFS: &str = include_str!("../../content/fahrzeuge/netz.jfs");
@@ -113,6 +115,8 @@ pub struct Netz {
     /// ... the town's last lane and the way from it onto them (a vehicle at the town's edge that somebody follows drives on there,
     /// turns in the village and comes back; an errand's way leads there)
     pub ueber_land: Option<(u16, u16)>,
+    /// the ground under it
+    pub gelaende: Arc<Gelaende>,
 }
 
 /// the country road beyond the town's net: its middle from the net's edge to Erlenried's square (citymap.jfs: Landstraße nach Erlenried,
@@ -172,11 +176,11 @@ fn bogen(w: &Weg) -> Vec<f64> {
 }
 
 impl Netz {
-    pub fn eingebaut() -> Result<Netz, String> {
-        Netz::lesen(NETZ_JFS)
+    pub fn eingebaut(gelaende: &Arc<Gelaende>) -> Result<Netz, String> {
+        Netz::lesen(NETZ_JFS, gelaende)
     }
 
-    pub fn lesen(src: &str) -> Result<Netz, String> {
+    pub fn lesen(src: &str, gelaende: &Arc<Gelaende>) -> Result<Netz, String> {
         let d = Daten::lesen(src).map_err(|e| format!("netz.jfs: {e}"))?;
         let liste = |n: &str| d.get(n).and_then(|v| v.liste()).ok_or_else(|| format!("netz.jfs: {n} fehlt"));
         let z = |w: &Wert, n: &str| w.get(n).and_then(|v| v.zahl()).ok_or_else(|| format!("netz.jfs: {n} fehlt"));
@@ -262,7 +266,7 @@ impl Netz {
         }
         let gebaut = d.get("gebaut").and_then(|v| v.zahlen::<4>()).ok_or("netz.jfs: gebaut fehlt")?;
         let stadt = spuren.len();
-        let mut n = Netz { knoten, spuren, wege, gebaut, stadt, ueber_land: None };
+        let mut n = Netz { knoten, spuren, wege, gebaut, stadt, ueber_land: None, gelaende: gelaende.clone() };
         n.land();
         Ok(n)
     }

@@ -5,6 +5,9 @@
 //                 hoehenpunkte.jfs): the town, Erlenried and Gut Lindenhof every 4 m, the valley every 8 m
 //   hoehe         metres over the market's pavement: where a pavement, a lane, a yard lies; a roadway 15 cm lower, as in the flat town
 //   neigung       the ground's rise a metre along x and z, without a step between the grid's triangles
+//   ueber         how high a point lies over the flat plan (over the pavement of the flat town, whatever the hill under it)
+//   aufgesetzt    how something with four wheels (or a horse on its hooves) stands there
+//   gleis         the railway's ground beside z (it is not the ground's grid: the line has its own even slopes)
 //   wasser        the river's surface
 //
 // The ground is the surface of the grid's triangles (each cell cut from (i, j) to (i + 1, j + 1)): the baked ground is cut along the same
@@ -15,13 +18,15 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use geom::height::Heightfield;
+use physics::math::{atan2, sincos};
+use physics::{Iso, Quat, Vec3};
 
 use crate::daten::{Daten, Wert};
 
 pub const GELAENDE_JFS: &str = include_str!("../../content/stadt/gelaende_daten.jfs");
 
 /// a grid of the ground
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Raster {
     pub name: String,
     pub feld: Heightfield,
@@ -30,7 +35,7 @@ pub struct Raster {
 }
 
 /// the ground of the town and its valley
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Gelaende {
     /// the finest first; the last holds all of the valley
     pub raster: Vec<Raster>,
@@ -94,6 +99,40 @@ impl Gelaende {
     /// how the ground rises there: metres a metre along x, along z
     pub fn neigung(&self, x: f64, z: f64) -> [f64; 2] {
         self.raster_bei(x, z).feld.slope(x, z)
+    }
+
+    /// how high a point lies over the flat plan: 0 on a pavement, -0.15 on a roadway, on every hill
+    pub fn ueber(&self, p: Vec3) -> f64 {
+        p.y - self.hoehe(p.x, p.z)
+    }
+
+    /// a point given over the flat plan, in the world
+    pub fn welt(&self, p: Vec3) -> Vec3 {
+        Vec3::new(p.x, p.y + self.hoehe(p.x, p.z), p.z)
+    }
+
+    /// what stands at (x, z) on wheels `vorn` before and `hinten` behind that place and `quer` to both sides, looking along `gier` (-z at
+    /// 0), on ground that lies `flach` over the flat plan: its placement, tilted with the ground under the wheels
+    pub fn aufgesetzt(&self, [x, z]: [f64; 2], gier: f64, [vorn, hinten, quer]: [f64; 3], flach: f64) -> Iso {
+        let (s, c) = sincos(gier);
+        // (ahead: (-s, -c); to the right: (c, -s))
+        let h = |v: f64, r: f64| self.hoehe(x - s * v + c * r, z - c * v - s * r);
+        let (vr, vl, hr, hl) = (h(vorn, quer), h(vorn, -quer), h(-hinten, quer), h(-hinten, -quer));
+        let (hv, hh) = (0.5 * (vr + vl), 0.5 * (hr + hl));
+        let nick = atan2(hv - hh, vorn + hinten);
+        let roll = atan2(vr + hr - vl - hl, 4.0 * quer);
+        let rot = Quat::from_axis_angle(Vec3::Y, gier).mul(Quat::from_axis_angle(Vec3::X, nick)).mul(Quat::from_axis_angle(Vec3::Z, roll));
+        Iso::new(Vec3::new(x, hh + (hv - hh) * hinten / (vorn + hinten) + flach, z), rot)
+    }
+
+    /// the ground of the railway's line at z (it runs from north to south; content/welt/gleise.jfs lays rails and sleepers on the same)
+    pub fn gleis(&self, z: f64) -> f64 {
+        let b = &self.bahn;
+        let i = b.partition_point(|p| p[1] <= z).clamp(1, b.len().max(2) - 1);
+        match (b.get(i - 1), b.get(i)) {
+            (Some(p), Some(q)) => p[2] + (q[2] - p[2]) * (z - p[1]) / (q[1] - p[1]),
+            _ => 0.0,
+        }
     }
 
     /// the river's surface beside z

@@ -30,6 +30,11 @@ let RI = 0.42             // Rinne
 let GULLY = 18.0          // Abstand der Gullys
 let WASSER = -2.0         // der Wasserspiegel
 let BETT = -3.4           // die Sohle
+// (die Welle „Gelände") auf dem Gelände liegt der Fluss auf seinem eigenen Spiegel, 3 bis 4 m unter den Straßen: Wasser und Sohle legt
+// stadt_auftrag.setze dorthin, die Ufermauern reichen vom Boden so tief hinunter (l.tief, stadt_planen.ufer).  Ein Teich (a.teich)
+// liegt dicht unter dem Boden um ihn
+let TEICH = -0.45
+let TEICHBETT = -1.5
 let MAUER = 0.6           // die Ufermauer
 let UEBER = 0.0005        // (Welle 5) so weit liegt der Belag über seiner Platte
 let GLEIS = 1.75          // der Streifen der Straßenbahn auf einem Platz: halbe Breite
@@ -42,7 +47,7 @@ let NAHT_TIEF = 0.002
 // die Regeln der Passung: alle Böden liegen an- und ineinander wie die Platten von strassen.jfs; die Ufermauer steht im
 // Boden an ihrer Seite, das Wasser an ihr, die Sohle unter ihr
 let BOEDEN = ["gehweg", "bordstein", "fahrbahn", "platz", "rinne", "gully", "hof", "gasse", "pfad", "gruen", "land", "gleisbett", "ufermauer",
-              "uferkante", "flussbett", "wasser fluss", "bankett"]
+              "uferkante", "flussbett", "wasser fluss", "bankett", "wasser teich", "teichbett"]
 model.allow(BOEDEN, BOEDEN)
 // (Welle 5) der Belag liegt auf seiner Platte: was auf ihr steht, steht auch in ihm, und er schwebt nicht
 model.sheet(["belag *"])
@@ -301,6 +306,9 @@ fn _pfad(p, y) {
 /// (modeltool --zellen --grenzen-offen): dann ist eine Kante an der Grenze eine Kante zweier Dreiecke, die die Kollision flach
 /// nennt (mit den Seitenflächen waren es vier, rund 80 % der Kanten an den Grenzen waren aktiv)
 fn flaechen(cell, weiler = false, einrasten_an = false) {
+  // (die Welle „Gelände") cell.tal: das Land um die Stadt und die Wiesen und Felder zeichnet das Spiel mit dem Tal (src/tal.rs), aus der
+  // Zelle nimmt es dort nur, worauf man geht
+  let tal = cell.tal ?? false
   let t = []
   for a in cell.flaechen {
     let w = _wie(a, weiler)
@@ -310,14 +318,16 @@ fn flaechen(cell, weiler = false, einrasten_an = false) {
     } else if w != nil {
       for g in gruppen(ringe) {
         let b = belag_teile(a, g, cell.wege ?? [], w)
-        t.push(ht.teil(platte(g, w.oben, w.dicke).uv(1), b == nil ? w.mat : "nur_stoss", w.name))
+        let unsichtbar = b != nil || (tal && (w.name == "land" || (w.name == "gruen" && w.mat != "rasen" && w.mat != "kies")))
+        t.push(ht.teil(platte(g, w.oben, w.dicke).uv(1), unsichtbar ? "nur_stoss" : w.mat, w.name))
         for q in b ?? [] { t.push(q) }
       }
     } else {
       // das Wasser: der Spiegel und die Sohle (aus Steinen)
       for g in gruppen(ringe) {
-        t.push(ht.teil(platte(g, WASSER, 0.04).uv(3), "flusswasser", "wasser fluss"))
-        t.push(ht.teil(platte(g, BETT, 0.25).uv(1.5), "flussbett", "flussbett"))
+        let teich = a.teich ?? false
+        t.push(ht.teil(platte(g, teich ? TEICH : WASSER, 0.04).uv(3), "flusswasser", teich ? "wasser teich" : "wasser fluss"))
+        t.push(ht.teil(platte(g, teich ? TEICHBETT : BETT, 0.25).uv(1.5), "flussbett", teich ? "teichbett" : "flussbett"))
       }
     }
   }
@@ -396,8 +406,15 @@ fn kanten(cell, bruecken = [], weiler = false) {
       // 2 cm unter den Boden, darauf eine Kante aus Sandstein, 6 cm über dem Wasser vorstehend
       for z in l.stuecke ?? _ohne_bruecken(p, bruecken) {
         let pf = _pfad(z, 0)
-        mauern.push(geom.sweep([[-MAUER, BETT - 0.25], [0, BETT - 0.25], [0, -0.02], [-MAUER, -0.02]], pf, false, 25))
-        kronen.push(geom.sweep([[-0.45, -0.02], [0.06, -0.02], [0.06, 0.09], [0.03, 0.12], [-0.45, 0.12]], pf, false, 25))
+        let tief = l.tief ?? (0.25 - BETT)
+        // (am Gelände 5 cm vor der Kante: das Pflaster eines Hofs darüber folgt einer Biegung nur ungefähr)
+        let vor = l.tief != nil ? 0.05 : 0.0
+        mauern.push(geom.sweep([[-MAUER, -tief], [vor, -tief], [vor, -0.02], [-MAUER, -0.02]], pf, false, 25))
+      }
+      for z in l.kronen ?? (l.stuecke ?? _ohne_bruecken(p, bruecken)) {
+        let pf = _pfad(z, 0)
+        let vor = l.tief != nil ? 0.13 : 0.06
+        kronen.push(geom.sweep([[-0.45, -0.02], [vor, -0.02], [vor, 0.09], [vor - 0.03, 0.12], [-0.45, 0.12]], pf, false, 25))
       }
     }
   }

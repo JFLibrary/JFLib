@@ -140,6 +140,7 @@ python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,tal
 build/win/game2.exe --test tal                                             # (the terrain wave) the valley round the town in numbers, its collision, its sum
 build/win/game2.exe --kapitel-bilder DIR --blicke 'NAME:ex,ey,ez,zx,zy,zz[,fov];..' --welt build/game2-stadt [--zeit T] [--wetter W] [--messen N [--teile]]   # any view, what it costs
 build/win/game2.exe --test fahrten --welt build/game2-stadt                # all of it played by the core's input (six minutes; --nur schicht: one part)
+build/win/game2.exe --test gelaende --welt build/game2-stadt               # (the terrain wave) the hills: heights, slopes, tram, traffic, people, car and an old save on them; the baked ground
 build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt   # an errand in the window, without showing one (the suite leaves it out)
 build/win/game2.exe --fahrten-bilder DIR --welt build/game2-stadt          # its pictures
 ```
@@ -225,6 +226,7 @@ the pause, without the window's focus, in every script and test, and where there
 | `game2_core`: `kapitel.rs`, `erzaehlung.rs`, `zug.rs` | (wave 5, the story) the chapters: what starts them, the people of the story and where they stand, customers who come into the shop, the notebook, the cash book, the cutscenes tick by tick, their share of the save and the checksum; the reader of their data; the arrival's train on its track |
 | `src/zwischen.rs`, `src/bild_zug.rs` | (wave 5, the story) the cutscenes' bars, subtitles and titles, the notebook, the cash book's pages, the loupe; the train, the suitcase, smoke and steam |
 | `src/t_kapitel.rs`, `t_kapitel_stadt.rs`, `kapitel_text.rs`, `kapitel_bilder.rs` | (wave 5, the story) its tests in the replica and in the whole town, `--kapitel-text FILE` (every text in the order of play), `--kapitel-bilder DIR --blicke "NAME:ex,ey,ez,zx,zy,zz;.."` (the town from free places) |
+| `src/t_gelaende.rs` | (the terrain wave) the group `gelaende`: the built-in heights, the tram, the traffic, the people and the car on the slopes, the baked town's collision against `Gelaende::hoehe` |
 | `src/klang.rs`, `src/klang/` | (wave 5) the sound: `synth.rs` (the bank of computed sounds), `quellen.rs` (what sounds on: motors, wheels, wind, water, clocks, birds, murmur), `misch.rs` (the desk: voices by importance, the room, the ceiling), `karte.rs` (what is under the foot, from `content/klang/boden.karte`; the town's places from `orte.txt`), `regie.rs` (what is to be heard now), `dateien.rs` (`--klang`) |
 | `src/bild_bank.rs` | (wave 5) the bench in the scene: the devices' parts from one baked model (`modelle/geraete`), tools, spare parts, the counter and the shelf |
 | `game2_core`: `munster.rs`, `arten.rs`, `bauart.rs`, `panzer.rs`, `anhaenger.rs`, `flug.rs`, `waffen.rs`, `beschuss.rs`, `gefecht.rs`, `panzer_ki.rs` | the training area: its ground and ranges; the kinds of vehicles with their numbers, what their model's data files say, one of them driving (tracks, wheels, joints) and flying, what a lorry pulls (the hook, the gun, its crew), weapons, what a shell does to armour, the fight, the crews |
@@ -304,7 +306,7 @@ and runs through them and is ringed in, on a square, a pavement, before a door, 
 middle plays on the same; with `--welt build/game2-stadt` every half metre of the ways against the town's baked collision),
 `leben` (wave 5: the traffic, the tram and the people together as in the window, a figure at four places in the morning and the
 evening, five minutes each, `--quick`: one, `--ganz`: twenty: nobody in a vehicle, no vehicle, nobody on foot and no tram waits for minutes; a
-tram left standing before a cart that crosses the rails), `kapitel` (wave 5, the story: the content without findings; the story
+tram left standing before a cart that crosses the rails), `gelaende` (the terrain wave: every kind of its checks broken once), `kapitel` (wave 5, the story: the content without findings; the story
 played from the arrival to its end by a scripted player and by players who take its free parts in random order, a save in
 every chapter, saves from before; with `--welt build/game2-stadt` every person and place against the baked town, every tick of the
 first cutscene, the ways on foot between the people, chapter 1 by inputs alone, customers who walk in, also round a player who

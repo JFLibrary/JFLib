@@ -39,9 +39,9 @@ fn mit_schloss(d: &mut Erzaehlung) {
 /// a game of the story in the replica: one ground under everything, the bench, the chapters
 pub fn spiel(schloss: bool) -> Result<Spiel, String> {
     let mut s = nachbau_spiel()?;
-    welt::kiste(&mut s.sim, Vec3::new(-1000.0, -3.0, -600.0), Vec3::new(900.0, -0.2, 900.0));
+    welt::gelaende_boden(&mut s.sim, &s.orte.gelaende.clone(), -0.2);
     s.einrichten(Arc::new(game2_core::geraete::Daten::eingebaut()?));
-    let mut d = Erzaehlung::eingebaut()?;
+    let mut d = Erzaehlung::eingebaut(&s.orte.gelaende)?;
     if schloss {
         mit_schloss(&mut d);
     }
@@ -626,7 +626,8 @@ pub fn weiter(h: &mut Held<'_>, ab: usize, marke: &mut dyn FnMut(usize, &mut Hel
 }
 
 fn inhalt(c: &mut Ctx) {
-    match (game2_core::inhalt::Inhalt::eingebaut(), Erzaehlung::eingebaut()) {
+    let e = game2_core::gelaende::Gelaende::eingebaut().and_then(|g| Erzaehlung::eingebaut(&Arc::new(g)));
+    match (game2_core::inhalt::Inhalt::eingebaut(), e) {
         (Ok(i), Ok(e)) => {
             let mut p = i.probleme();
             p.extend(e.probleme(&i.anfang(), &i.dialoge));
