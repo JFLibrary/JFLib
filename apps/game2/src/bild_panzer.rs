@@ -1202,9 +1202,12 @@ impl Eins {
         leg(s, &self.bugmg, &bug_iso(b, &l, st.bug))?;
         let turm = rahmen(b, st, Gruppe::Turm);
         let rohr = turm.mul(&rohr_iso(b, st.rohr));
-        leg(s, &self.turm, &turm)?;
-        leg(s, &self.rohr, &rohr)?;
-        leg(s, &self.lauf, &if optik { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else { rohr.mul(&Iso::at(Vec3::new(0.0, 0.0, -st.zurueck))) })?;
+        // (the round turret under an aircraft's nose hangs right beside its sight: it is left out as well)
+        let weg = Iso::at(Vec3::new(0.0, -60.0, 0.0));
+        let nase = optik && b.luft.is_some();
+        leg(s, &self.turm, if nase { &weg } else { &turm })?;
+        leg(s, &self.rohr, if nase { &weg } else { &rohr })?;
+        leg(s, &self.lauf, &if optik { weg } else { rohr.mul(&Iso::at(Vec3::new(0.0, 0.0, -st.zurueck))) })?;
         // (the lid swings up over its hinge)
         let u = st.luke * st.luke * (3.0 - 2.0 * st.luke);
         let (angel, gier, auf) = b.luke;

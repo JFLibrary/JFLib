@@ -77,6 +77,8 @@ pub const WEIT: f64 = 2000.0;
 /// would leave it askew); an aircraft's weapons hang wide apart
 const NAECHSTES: f64 = 7.0;
 const NAECHSTES_LUFT: f64 = 30.0;
+/// so far off its rail (a cosine) a guided missile still turns to where the sight looks
+const SCHIENE: f64 = 0.80;
 
 /// seconds to put a new belt into a machine gun, its spread (rad), how far it fires
 pub const GURTZEIT: f64 = 4.5;
@@ -929,9 +931,10 @@ impl Panzer {
         let w = self.waffe();
         // (a howitzer fires at its place only once it is laid)
         let gerichtet = self.feuerleit.is_none_or(|p| { let (q, _, _) = self.bogen(&l, p); game::camera::wrap_angle(q[0] - self.turm).abs() < 0.006 && (q[1] - self.rohr).abs() < 0.006 });
-        let frei = !self.versperrt() && (b.is_none() || self.rohr_folgt(sim));
-        if !frei && druck && b.is_some() && self.flug.is_none() {
-            self.sagt = Some("Das eigene Fahrzeug steht vor dem Rohr");
+        let (zu, reicht) = (self.versperrt(), b.is_none() || self.reicht(sim));
+        let frei = !zu && reicht;
+        if druck && b.is_some() && !frei {
+            self.sagt = Some(if zu { "Das eigene Fahrzeug steht vor dem Rohr" } else { "So weit zur Seite reicht die Waffe nicht" });
         }
         if gerichtet && frei && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
             self.feuern(sim, ziele, b.is_some());
@@ -1263,9 +1266,21 @@ impl Panzer {
         self.schussfeld_gilt() && self.bau.frei(self.turm).is_none_or(|q| self.rohr < q[0] - 0.012 || self.rohr > q[1] + 0.012)
     }
 
-    /// an aircraft's gun points to where its sight looks (else its shots would go elsewhere)
-    fn rohr_folgt(&self, sim: &Simulation) -> bool {
-        self.flug.is_none() || self.jet().is_some() || !self.waffe().rohrwaffe() || self.zielblick(sim).is_none_or(|v| v.forward.dot(self.bohrung(sim).1) > 0.995)
+    /// the weapon can go where the sight looks: an aircraft's gun has turned there, a guided missile sees that way from its rail (the
+    /// rockets go as far as their pods give, the display shows where)
+    pub fn reicht(&self, sim: &Simulation) -> bool {
+        let w = self.waffe();
+        if self.jet().is_some() {
+            return true;
+        }
+        match w.flug {
+            Flugart::Geschoss => self.flug.as_ref().is_none_or(|f| f.folgt),
+            Flugart::Lenk => {
+                let schiene = an_iso(&self.bau, &self.lage(sim), self.turm, self.rohr, &self.gelenke, self.bau.raketen_an).rot.rotate(VORN);
+                self.zielblick(sim).is_none_or(|v| v.forward.dot(schiene) > SCHIENE)
+            }
+            _ => true,
+        }
     }
 
     /// a guided missile needs its target before it leaves: the tank nearest to the middle of the sight, in sight, for a moment
@@ -1470,7 +1485,7 @@ impl Panzer {
         };
         // (a pod's rockets leave it nearly straight, a missile has to see its target)
         let d = match (w.flug, self.flug.is_some()) {
-            (Flugart::Lenk, _) => if d.dot(r) > 0.80 { d } else { r },
+            (Flugart::Lenk, _) => if d.dot(r) > SCHIENE { d } else { r },
             _ => self.raketen_richtung(&l, d),
         };
         let d = streuen(d, self.schuss.map_or(0, |s| s.nr) + 977, w.streut);
@@ -1519,7 +1534,7 @@ impl Panzer {
         // (a tank so near that the barrel reaches into it is hit all the same: the shell begins before it)
         let o = m - r * (self.bau.muendung - 0.8);
         let davor = ziele.iter().enumerate().filter(|(i, _)| *i != self.nr).filter_map(|(_, z)| z.strahl(o, r)).map(|x| x.0).fold(f64::INFINITY, f64::min);
-        self.abschuss = Some(if davor < self.bau.muendung - 0.8 { (o + r * (davor - 0.1), r, None) } else { (m - r * 1.5, d, None) });
+        self.abschuss = Some(if davor < self.bau.muendung - 0.8 { (o + r * (davor - 0.1), r, None) } else { (m - d * 1.5, d, None) });
         self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: m, richtung: d, kaliber: w.kaliber, flug: w.flug });
         self.laute.push(Laut { art: if w.kaliber >= 60.0 && w.rohrwaffe() { LautArt::Kanone } else if w.rohrwaffe() { LautArt::Maschinenkanone } else { LautArt::Raketenstart }, ort: m });
     }

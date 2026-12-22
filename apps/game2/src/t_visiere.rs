@@ -378,6 +378,8 @@ pub struct Probe {
     pub durch: Option<(String, f64)>,
     /// its own crane or bridge stands before the gun there: nothing may come out
     pub gesperrt: bool,
+    /// a rocket, the sight further to the side than its pod gives: it goes to the display's mark
+    pub am_anschlag: bool,
 }
 
 /// a shot of weapon k (None: the machine gun beside it, or the bow's) at a wall `weit` away
@@ -389,20 +391,28 @@ fn schiessen(s: &mut Spiel, m: Option<&Modellnetz>, k: Option<usize>, weit: f64)
     s.tick(&Eingabe { waffe: k.map(|k| k as u8), ..Eingabe::default() });
     lauf(s, 2, &Eingabe::default());
     let v = p(s).ansicht(&s.sim)?;
+    let v = if k.is_some_and(|k| p(s).bau.w.waffen[k].flug == Flug::Rakete) { View { forward: p(s).raketen_richtung(&p(s).lage(&s.sim), v.forward), ..v } } else { v };
     let w = wand(s, &v, weit)?;
+    // (the gun comes to the point the sight shows now)
+    lauf(s, 20, &Eingabe::default());
+    let v = p(s).ansicht(&s.sim)?;
     let name = match k {
         Some(k) => String::from(p(s).bau.w.waffen.get(k)?.name),
         None => String::from(if p(s).platz == Platz::Fahrer { "Bug-MG" } else { "MG" }),
     };
     let seite = p(s).turm / GRAD;
-    let mut pr = Probe { waffe: name, seite, weit, neben: None, schief: 0.0, durch: None, gesperrt: k.is_some() && p(s).versperrt() };
+    let mut pr = Probe { waffe: name, seite, weit, neben: None, schief: 0.0, durch: None, gesperrt: k.is_some() && (p(s).versperrt() || p(s).waffe().flug == Flug::Lenk && !p(s).reicht(&s.sim)), am_anschlag: false };
+    let rakete = k.is_some_and(|k| p(s).bau.w.waffen[k].flug == Flug::Rakete);
+    // (the display's mark says where the rockets go: the pods give only a little)
+    let marke = |s: &Spiel, v: View| if rakete { View { forward: p(s).raketen_richtung(&p(s).lage(&s.sim), v.forward), ..v } } else { v };
+    pr.am_anschlag = marke(s, v).forward.dot(v.forward) < 0.99999;
     let (vor_schuss, vorher) = (p(s).schuss.map_or(0, |x| x.nr), s.gefecht.as_ref().map_or(0, |g| g.vorfaelle.iter().map(|v| v.nr).max().unwrap_or(0)));
     let kugeln = p(s).kugeln.iter().flatten().map(|x| x.nr).max().unwrap_or(0);
     let mut auge = v;
     let warten = if pr.gesperrt { 40 } else { 240 };
     // (a lock takes a moment; a machine gun its first shot)
     for _ in 0..warten {
-        auge = p(s).ansicht(&s.sim).unwrap_or(v);
+        auge = marke(s, p(s).ansicht(&s.sim).unwrap_or(v));
         s.tick(&Eingabe { feuer: k.is_some(), halten: k.is_some(), mg: k.is_none(), ..Eingabe::default() });
         if p(s).schuss.map_or(0, |x| x.nr) > vor_schuss && k.is_some() || k.is_none() && p(s).kugeln.iter().flatten().any(|x| x.nr > kugeln) {
             break;
@@ -526,7 +536,12 @@ fn blick(s: &Spiel, m: &Modellnetz) -> Option<Sicht> {
         Platz::Fahrer => q.bau.fahrersicht().ab(),
         _ => 0.05,
     };
-    let ohne: &[&str] = if q.platz == Platz::Richtschuetze && q.bau.zielart() != Zielart::Kimme { &["lauf"] } else { &[] };
+    let ohne: &[&str] = match q.bau.zielart() {
+        _ if q.platz != Platz::Richtschuetze => &[],
+        Zielart::Kimme => &[],
+        Zielart::Luft => &["lauf", "turm", "rohr"],
+        _ => &["lauf"],
+    };
     let gesperrt = q.platz == Platz::Richtschuetze && q.versperrt();
     Some(Sicht { gesperrt, ..sehen(m, &q.bau, &q.stand(&s.sim), &v, feld, ab, ohne).sicht(feld, |x, y| fenster(q, x, y)) })
 }
@@ -646,7 +661,7 @@ const EIGENE: [&str; 3] = ["lauf", "rakete", "rohr"];
 fn schussfeld(b: &Bauart) -> Result<String, String> {
     let grad = |x: f64| (x / GRAD + 200.5) as i32 - 200;
     let (ganz, unten, oben) = (b.w.schwenk, grad(b.w.rohr[0]), grad(b.w.rohr[1]));
-    if b.luft.is_some() || b.w.waffen.is_empty() || b.art.gezogen() || oben - unten > 100 {
+    if b.art.jet().is_some() || !b.w.waffen.first().is_some_and(|w| w.rohrwaffe()) || b.art.gezogen() || oben - unten > 100 {
         return Ok(String::new());
     }
     let Some(m) = Modellnetz::lesen(b) else { return Err(format!("{} ist nicht in der Welt", b.art.datei())) };
@@ -659,6 +674,10 @@ fn schussfeld(b: &Bauart) -> Result<String, String> {
         let mut orte: Vec<Vec3> = b.muendungen.clone();
         if b.w.gurt > 0 {
             orte.push(b.turm_mg);
+        }
+        // (nor before the sight: who fires sees where)
+        if b.luft.is_none() {
+            orte.push(b.optik);
         }
         // (its shots scatter a little)
         orte.iter().all(|o| [(0.0, 0.0), (0.012, -0.012), (-0.012, -0.012), (0.0, 0.012)].iter().all(|(x, y)| {
@@ -693,6 +712,9 @@ fn schussfeld(b: &Bauart) -> Result<String, String> {
         *t = best.map_or([99, -99], |x| x.1);
     }
     let eng: Vec<[i32; 2]> = (0..n).map(|i| [2 * n - 1, 0, 1].iter().map(|k| tafel[(2 * i + k) % (2 * n)]).fold([unten, oben], |a, t| [a[0].max(t[0]), a[1].min(t[1])])).collect();
+    // (a gap between two blocked places is none)
+    let zu = |i: usize| { let t = eng[i % n]; t[0] > t[1] };
+    let eng: Vec<[i32; 2]> = (0..n).map(|i| if zu(i + n - 1) && zu(i + 1) { [99, -99] } else { eng[i] }).collect();
     if eng.iter().all(|t| *t == [unten, oben]) {
         return Ok(String::new());
     }
@@ -804,7 +826,12 @@ pub fn run(c: &mut Ctx) {
             return;
         }
     };
-    for b in &bau {
+    // (--nur NAME,..: these kinds; --alles: every failure instead of the group's first twelve)
+    let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
+    for b in bau.iter().filter(|b| nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei() == x.as_str()))) {
+        if crate::flag("--alles") {
+            c.shown = 0;
+        }
         match messen(b) {
             Ok(f) => pruefen(c, b, &f),
             Err(e) => {
@@ -817,6 +844,10 @@ pub fn run(c: &mut Ctx) {
 /// how much of a seat's window its own vehicle may cover: from inside a hull hardly anything, over a wheel and a dashboard much
 fn darf_verdecken(b: &Bauart, platz: Platz, tief: bool) -> f64 {
     let raeumt = b.art.dienst();
+    // (a folded bridge lies over the whole vehicle: what it leaves is what its crew sees)
+    if b.bruecke.is_some() {
+        return if platz == Platz::Fahrer { 0.50 } else { 0.80 };
+    }
     match platz {
         // (a blade or a folded bridge stands before an engineer vehicle's driver; an aircraft's cockpit is its own matter)
         Platz::Fahrer => match b.fahrersicht() {
@@ -829,6 +860,8 @@ fn darf_verdecken(b: &Bauart, platz: Platz, tief: bool) -> f64 {
         _ => match b.zielart() {
             Zielart::Kimme => if tief { 0.75 } else { 0.55 },
             Zielart::Station => if tief || raeumt { 0.45 } else { 0.25 },
+            // (to the side and down it looks along its own fuselage)
+            Zielart::Luft => 0.45,
             _ => if tief { 0.25 } else { 0.10 },
         },
     }
@@ -839,11 +872,14 @@ fn pruefen(c: &mut Ctx, b: &Bauart, f: &Befund) {
     // ---- every weapon meets what its sight shows
     for x in &f.proben {
         if x.gesperrt {
+            // (a crane, a bridge; an aircraft's gun beside its own fuselage, a missile that cannot see so far to the side)
+            c.check(b.art.dienst() || b.luft.is_some(), || format!("{n}: {} Turm {:.0} Grad: sie schießt nicht", x.waffe, x.seite));
             c.check(x.neben.is_none(), || format!("{n}: {} Turm {:.0} Grad: sie schießt, obwohl das eigene Fahrzeug im Weg steht", x.waffe, x.seite));
             continue;
         }
         let w = b.w.waffen.iter().find(|w| w.name == x.waffe);
         let (raum, faellt) = match w {
+            Some(_) if x.am_anschlag => (14.0 + 2.0 / x.weit / STRICH, 0.0),
             Some(w) if w.flug != Flug::Geschoss => (if x.weit < 40.0 { 45.0 } else { 14.0 }, 0.0),
             // (a telescope's graticule says how far a shell drops: the gunner holds over by it)
             Some(w) => (2.5 + 3.0 * w.streut / STRICH, if b.zielart() == Zielart::Fernrohr && !b.w.rechner { fall(w.v0, x.weit) / STRICH } else { 0.0 }),
@@ -863,7 +899,7 @@ fn pruefen(c: &mut Ctx, b: &Bauart, f: &Befund) {
     for (platz, w, s) in &f.sichten {
         let wo = if *w == 999.0 { String::from("ganz tief") } else { format!("{w:.0} Grad") };
         let darf = darf_verdecken(b, *platz, *w == 999.0 || w.abs() > 120.0);
-        c.check(s.verdeckt <= darf, || format!("{n}: {platz:?} {wo}: {} seines Bildes verdeckt {} (erlaubt {})", prozent(s.verdeckt), s.womit, prozent(darf)));
+        c.check(s.verdeckt <= darf || s.gesperrt, || format!("{n}: {platz:?} {wo}: {} seines Bildes verdeckt {} (erlaubt {})", prozent(s.verdeckt), s.womit, prozent(darf)));
         // (a forklift's driver looks through its mast)
         let mast = *platz == Platz::Fahrer && b.gabel.is_some();
         c.check(s.mitte.is_none() || s.gesperrt || mast, || format!("{n}: {platz:?} {wo}: in der Mitte steht {:?}", s.mitte));

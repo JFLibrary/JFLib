@@ -299,6 +299,13 @@ impl Panzer {
             _ => None,
         };
         let drehkranz = l.transform_point(Vec3::new(self.bau.turm_x, self.bau.dach, self.bau.turm_z));
+        // (the sight stands a few metres from the gun: near by the two do not look the same way)
+        let punkt = match hand {
+            Hand::Spieler(_) if blick.is_none() => self.zielblick(sim).map(|v| self.blickpunkt(sim, ziele, &v, crate::panzer::WEIT)),
+            _ => None,
+        };
+        let zapfen = drehkranz + l.rot.rotate(Vec3::Y) * self.bau.zapfen[0];
+        let zu = self.versperrt();
         let Some(mut f) = self.flug.take() else { return };
         match hand {
             Hand::Niemand => f.visier = [hin(f.visier[0], 0.0, DT), hin(f.visier[1], 0.0, DT)],
@@ -331,10 +338,11 @@ impl Panzer {
         // (near the ground no lower than its muzzle stays out of the earth)
         let (hoch, lang) = ((self.bau.dach + self.bau.zapfen[0] + f.ueber.max(0.0) - 0.22).max(0.0), self.bau.muendung);
         let tief = if hoch < lang { w.rohr[0].max(-atan2(hoch, sqrt(lang * lang - hoch * hoch))) } else { w.rohr[0] };
-        let soll = [clamp(f.visier[0], -w.schwenk, w.schwenk), clamp(f.visier[1], tief, w.rohr[1])];
+        let ziel = punkt.map_or(f.visier, |p| im_rumpf(l, einheit(p - zapfen, VORN)));
+        let soll = [clamp(ziel[0], -w.schwenk, w.schwenk), clamp(ziel[1], tief, w.rohr[1])];
         self.turm = clamp(hin(self.turm, soll[0], w.turm_tempo * k * DT), -w.schwenk, w.schwenk);
         self.rohr = if self.kanone_ganz() { hin(self.rohr, soll[1], w.rohr_tempo * k * DT) } else { hin(self.rohr, tief, 0.5 * DT) };
-        f.folgt = (self.turm - f.visier[0]).abs() < 0.035 && (self.rohr - f.visier[1]).abs() < 0.035;
+        f.folgt = !zu && (self.turm - ziel[0]).abs() < 0.035 && (self.rohr - ziel[1]).abs() < 0.035;
         self.flug = Some(f);
     }
 }
