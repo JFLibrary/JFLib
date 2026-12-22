@@ -888,6 +888,7 @@ impl Spiel {
         if let Some(k) = &self.karte {
             g.panzer.iter_mut().filter(|p| p.bau.antrieb == crate::bauart::Antrieb::Rad).for_each(|p| crate::fahrwerk::am_boden(p, &k.gelaende, p.lage(&self.sim).pos));
         }
+        g.aufsaetze.figur = (self.modus == Modus::ZuFuss).then_some(self.figur.position);
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
         let am_pult = drin && g.mein().is_some_and(|p| p.am_pult().is_some());
         if let Some(w) = g.aufklaeren(&self.sim, self.karte.as_ref().map(|k| &*k.gelaende), am_pult.then_some(&b)) {

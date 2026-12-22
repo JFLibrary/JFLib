@@ -184,6 +184,8 @@ pub struct Gefecht {
     pub bruecken: Vec<Bruecke>,
     /// pallets, boxes, drums (ladung.rs)
     pub ladung: crate::ladung::Ladung,
+    /// containers and flat racks (container.rs)
+    pub aufsaetze: crate::container::Aufsaetze,
     /// clearing lines on their way, the practice mines (raeumschnur.rs, minen.rs)
     pub raeumen: crate::raeumschnur::Raeumen,
     pub ansage: Option<&'static str>,
@@ -262,6 +264,7 @@ impl Gefecht {
             seil: None,
             bruecken: Vec::new(),
             ladung: crate::ladung::Ladung::default(),
+            aufsaetze: Default::default(),
             raeumen: Default::default(),
             ansage: None,
             hilfe: 0,
@@ -311,10 +314,12 @@ impl Gefecht {
         // (the loads: those on or in what is put somewhere else, or all of them, are back at their places too)
         let bleibt = |i: usize| Some(i) == ausser || Some(i) == mit || self.panzer.get(i).and_then(|p| p.fracht).is_some_and(|(k, _)| Some(k) == ausser);
         let bleibt: Vec<bool> = (0..self.panzer.len()).map(bleibt).collect();
+        let bleibt_dran = self.aufsaetze_hinstellen(sim, &bleibt);
         self.ladung.hinstellen(sim, |s| match s.halt {
             crate::ladung::Halt::Frei => kampf,
             crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
             // (one in the air has nothing that carries it down any more)
+            crate::ladung::Halt::Aufsatz { n, .. } => bleibt_dran[n],
             crate::ladung::Halt::Weg | crate::ladung::Halt::Schirm | crate::ladung::Halt::Auf { .. } => false,
         });
         for i in 0..self.panzer.len() {
@@ -520,6 +525,8 @@ impl Gefecht {
         }
         self.kuppeln(sim);
         self.laden(sim, spieler.is_some());
+        self.haken_tick(sim, spieler);
+        self.aufsaetze.tueren_tick(sim, DT);
         self.legen(sim);
         self.schnur_tick(sim, laute);
         self.minen_tick(sim, laute);
@@ -550,6 +557,9 @@ impl Gefecht {
     /// the key at a recovery vehicle: the rope to the next one or off again; at a bridge layer: the bridge down or up
     fn kuppeln(&mut self, sim: &mut Simulation) {
         let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert() && p.laderaum().is_none()) else { return };
+        if self.haken_taste(sim, i) {
+            return;
+        }
         if self.panzer[i].bau.haken.is_some() || self.panzer[i].zug.is_some() {
             if !self.kuppeln_anhaenger(sim, Some(i), None) {
                 self.ansage = Some("Hier ist nichts zum Anhängen.");
@@ -1247,6 +1257,11 @@ impl Gefecht {
     pub fn nach_schritt(&mut self, sim: &mut Simulation, dinge: &mut World, drin: bool) {
         self.fracht_folgen(sim);
         self.abwurf_folgen(sim);
+        self.haken_folgen(sim);
+        if self.aufsaetze.unruhig() {
+            let wagen: Vec<_> = self.panzer.iter().map(|p| (p.koerper, p.lage(sim))).collect();
+            self.aufsaetze.folgen(sim, &wagen);
+        }
         self.ladung_folgen(sim);
         for (i, p) in self.panzer.iter_mut().enumerate() {
             let ich = drin && i == self.mein;

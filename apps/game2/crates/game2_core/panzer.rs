@@ -417,6 +417,9 @@ pub struct Panzer {
     /// a trailer's: what stands on its bed (kg)
     pub beladen: f64,
     pub(crate) deck: Vec<physics::BodyId>,
+    /// its hook or its frame is at work: it is held where it stands (hakenlader.rs, containerheber.rs); its mass with nothing on it
+    pub(crate) belegt: bool,
+    pub(crate) leer: Option<MassProps>,
     /// somebody works with its arm (a crane, a blade, a digger): which of those joints the keys move, how fast the two they move go
     pub arbeitet: bool,
     /// a forklift: what lies on its forks is too heavy, or something is over them (ladung.rs)
@@ -485,6 +488,8 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     }
     if b.antrieb == Antrieb::Rad && b.gezogen.is_none() {
         form = crate::fahrwerk::wanne(b).unwrap_or(form);
+        // (one that takes containers onto its back is only as high as its frame: hakenlader.rs)
+        form = crate::hakenlader::form(b, None).unwrap_or(form);
     }
     RigidBody::dynamic(form, o)
         .with_mass(MassProps::new(b.w.masse, schwer, Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
@@ -557,6 +562,8 @@ impl Panzer {
             zuladung: 0.0,
             beladen: 0.0,
             deck: Vec::new(),
+            belegt: false,
+            leer: None,
             arbeitet: false,
             traegt_nicht: false,
             gehoben: 0.0,
@@ -903,7 +910,7 @@ impl Panzer {
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some() || self.am_pult().is_some() && self.jet().is_some_and(|j| j.boden), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)
-            Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts || self.raeumt.an.is_some() => Some(Befehl { bremse: true, ..Befehl::default() }),
+            Hand::Spieler(_) if self.arbeitet || self.belegt || self.legen != Legen::Nichts || self.raeumt.an.is_some() => Some(Befehl { bremse: true, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
             Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };

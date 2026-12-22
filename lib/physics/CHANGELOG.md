@@ -18,6 +18,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 after wave 4) `TriMesh::with_tree` and `TriMesh::tree_order`: a mesh from the tree a build made, checked in linear time instead of built (the same mesh bit for bit); `TriMesh` derives `PartialEq`
 - (game 2 wave 5) `Simulation::set_moved(id, from, to)`: a kinematic body set to a place together with the motion of its last tick (a loaded save: what stands on it is carried on as before)
 - (game 2 engine wave 1) `TriMesh::from_heights(nx, nz, spacing, heights)` and `from_heights_with`: a ground as a grid of heights, a second inner form of the mesh without a tree or stored triangles (`HeightGrid`, `TriMesh::heights`, `MAX_GRID`) that answers every query bit for bit as the equal mesh does; `World::set_heights` and `Simulation::set_heights` change a rectangle of it while the simulation runs. A 2.5 km land of 2 m is ready in 2.5 ms and 6.6 MB (as meshes 4 s and 182 MB)
+- (game 2, the heavy transporter) `Simulation::set_mass(id, MassProps)`: a dynamic body's mass, centre of mass and inertia changed while the simulation runs; every point of the body keeps its velocity
+- (game 2, containers) `Simulation::set_shape(id, Shape)`: a body's shape changed while the simulation runs; its place, velocity and mass stay, the contacts of the old shape are forgotten
 
 ### Changed
 

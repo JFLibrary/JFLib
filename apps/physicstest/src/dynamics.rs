@@ -111,7 +111,72 @@ fn tonon(p: [Vec3; 4], density: f64) -> (f64, Vec3, Mat3) {
     (mass, c, i)
 }
 
+/// a body that is loaded while it moves (Simulation::set_mass)
+fn set_mass(c: &mut Ctx) {
+    let mut sim = Simulation::with_params(no_gravity());
+    let half = Vec3::new(0.5, 0.4, 2.0);
+    let rot = Quat::from_axis_angle(Vec3::new(0.3, 0.8, -0.5).normalize_or_zero(), 0.9);
+    let id = sim.add(RigidBody::dynamic(Shape::cuboid(half), Iso::new(Vec3::new(3.0, 1.0, -2.0), rot))).expect("box");
+    let boden = floor(&mut sim, 5.0);
+    let (v, w) = (Vec3::new(1.0, -2.0, 0.5), Vec3::new(0.4, 1.1, -0.7));
+    sim.set_velocity(id, v, w);
+    let m = sim.mass(id).expect("mass");
+    // a load as heavy as itself, a metre behind and above its middle
+    let last = Shape::cuboid(Vec3::splat(0.5)).mass_properties(m.mass).expect("load").transformed(&Iso::at(Vec3::new(0.0, 1.0, 1.0)));
+    let ganz = m.mass + last.mass;
+    let mitte = (m.center * m.mass + last.center * last.mass) * (1.0 / ganz);
+    let neu = MassProps::new(ganz, mitte, m.inertia_about(mitte).add(&last.inertia_about(mitte)));
+    let orte = [Vec3::ZERO, half, Vec3::new(-0.5, 1.4, -2.0)].map(|p| sim.iso(id).expect("iso").transform_point(p));
+    let vorher = orte.map(|p| sim.velocity_at(id, p).expect("v"));
+    let iso = sim.iso(id).expect("iso");
+    c.check(sim.set_mass(id, neu), || "set_mass: refused".into());
+    let d = orte.iter().zip(&vorher).map(|(p, v)| (sim.velocity_at(id, *p).expect("v") - *v).length()).fold(0.0, f64::max);
+    let s = sim.state(id).expect("state");
+    c.check(d < 1e-12 && sim.iso(id) == Some(iso) && (s.center - iso.transform_point(mitte)).length() < 1e-12, || format!("set_mass: a point's velocity changes by {d:e}, centre {:?}", s.center));
+    // a push through the new centre moves it by J / m and does not turn it; a twist turns it by the new inertia
+    let j = Vec3::new(100.0, 40.0, -60.0);
+    let (a, wa) = sim.velocity(id).expect("v");
+    sim.apply_impulse(id, j, s.center);
+    let (b, wb) = sim.velocity(id).expect("v");
+    c.check((b - a - j * (1.0 / ganz)).length() < 1e-12 && (wb - wa).length() < 1e-12, || format!("set_mass: a push of {j:?} gives {:?}", b - a));
+    sim.apply_angular_impulse(id, j);
+    let dw = sim.velocity(id).expect("v").1 - wb;
+    let l = neu.inertia.rotated(iso.rot).mul_vec(dw);
+    c.check((l - j).length() < 1e-9, || format!("set_mass: a twist of {j:?} turns it by {dw:?}: {l:?}"));
+    // not for the ground, not a mass of nothing
+    c.check(!sim.set_mass(boden, neu) && !sim.set_mass(id, MassProps::new(0.0, Vec3::ZERO, m.inertia)) && sim.mass(id).is_some_and(|x| x.mass == ganz), || "set_mass: takes what is not valid".into());
+}
+
+/// a body that gets another shape while it lies there (Simulation::set_shape)
+fn set_shape(c: &mut Ctx) {
+    let mut sim = Simulation::new();
+    let boden = floor(&mut sim, 20.0);
+    let half = Vec3::new(1.0, 0.5, 2.0);
+    let id = sim.add(RigidBody::dynamic(Shape::cuboid(half), Iso::at(Vec3::new(0.0, 0.5, 0.0)))).expect("box");
+    let oben = sim.add(RigidBody::dynamic(Shape::cuboid(Vec3::splat(0.25)), Iso::at(Vec3::new(0.0, 1.25, 0.0)))).expect("box on it");
+    for _ in 0..240 {
+        sim.step(1.0 / 60.0);
+    }
+    let (a, m) = (sim.iso(id).expect("iso"), sim.mass(id));
+    c.check(!sim.is_awake(id) && !sim.is_awake(oben), || "set_shape: does not sleep before".into());
+    // flatter by half: what stood on it falls onto it, it itself stays where it is (its bottom is now a quarter over the floor and falls)
+    c.check(sim.set_shape(id, Shape::cuboid(Vec3::new(1.0, 0.25, 2.0))), || "set_shape: refused".into());
+    c.check(sim.is_awake(id) && sim.is_awake(oben) && sim.iso(id) == Some(a) && sim.mass(id) == m, || "set_shape: place, mass or sleep".into());
+    for _ in 0..300 {
+        sim.step(1.0 / 60.0);
+    }
+    let (u, o) = (sim.iso(id).expect("iso").pos, sim.iso(oben).expect("iso").pos);
+    c.check((u.y - 0.25).abs() < 0.01 && (o.y - 0.75).abs() < 0.02, || format!("set_shape: lies at {}, {} instead of 0.25, 0.75", u.y, o.y));
+    // a mesh is for what does not move, a dead body has no shape
+    let netz = physics::TriMesh::new(&[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], &[0, 1, 2]).expect("mesh");
+    c.check(!sim.set_shape(id, Shape::mesh(netz)) && sim.set_shape(boden, Shape::cuboid(Vec3::new(20.0, 0.5, 20.0))), || "set_shape: a mesh for a moving body".into());
+    sim.remove(oben);
+    c.check(!sim.set_shape(oben, Shape::sphere(1.0)), || "set_shape: a dead one".into());
+}
+
 pub fn mass_tests(c: &mut Ctx) {
+    set_mass(c);
+    set_shape(c);
     let rho = 750.0;
     // sphere and box in closed form
     let m = Shape::sphere(0.4).mass_properties(rho).expect("sphere");

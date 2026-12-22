@@ -168,6 +168,8 @@ pub enum Halt {
     Auf { n: usize, rel: Iso },
     /// lost with the plane that carried it
     Weg,
+    /// tied down on a flat rack, or held on it while a lorry drives with it (container.rs): on which, where in its frame
+    Aufsatz { n: usize, rel: Iso },
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -380,7 +382,7 @@ impl Ladung {
             Halt::Gabel { gelenk, .. } | Halt::Anhaenger { gelenk: Some(gelenk), .. } => {
                 sim.remove_joint(gelenk);
             }
-            Halt::Flugzeug { .. } | Halt::Anhaenger { .. } => {
+            Halt::Flugzeug { .. } | Halt::Anhaenger { .. } | Halt::Aufsatz { .. } => {
                 sim.set_gravity_scale(s.koerper, 1.0);
             }
             _ => {}
@@ -418,6 +420,78 @@ impl Ladung {
         }
         alle.remove(0);
         alle
+    }
+}
+
+// ---- on a flat rack (container.rs)
+
+impl Ladung {
+    /// whether it lies on (or in) what is at `lage`, or hangs over its edge
+    fn liegt_auf(&self, sim: &Simulation, s: &Stueck, lage: &Iso, art: &crate::container::Sorte) -> bool {
+        sim.iso(s.koerper).is_some_and(|i| {
+            let q = lage.inverse_transform_point(i.pos);
+            q.y > art.boden - 0.05 && q.y < 4.0 && q.x.abs() < art.raum[0] + 0.35 && q.z > art.raum[2] - 0.45 && q.z < art.raum[3] + 0.1
+        })
+    }
+
+    /// what is on load `n`: its weight (kg), how high it reaches in that one's frame
+    pub fn auf_dem_aufsatz(&self, sim: &Simulation, n: usize, lage: &Iso, art: &crate::container::Sorte) -> (f64, f64) {
+        let (mut m, mut hoch) = (0.0, 0.0f64);
+        if art.tueren {
+            return (m, hoch);
+        }
+        for s in &self.stuecke {
+            let q = match s.halt {
+                Halt::Aufsatz { n: w, rel } if w == n => rel,
+                Halt::Frei if self.liegt_auf(sim, s, lage, art) => match sim.iso(s.koerper) {
+                    Some(i) => lage.inv_mul(&i),
+                    None => continue,
+                },
+                _ => continue,
+            };
+            m += SORTEN[s.sorte].masse;
+            hoch = hoch.max(q.pos.y + ausmass(q.rot, s.halb()).y);
+        }
+        (m, hoch)
+    }
+
+    /// the bodies that belong to load `n`: tied down on it, or free on it
+    pub(crate) fn koerper_auf(&self, sim: &Simulation, n: usize, lage: &Iso, art: &crate::container::Sorte) -> Vec<BodyId> {
+        let dran = |s: &&Stueck| matches!(s.halt, Halt::Aufsatz { n: w, .. } if w == n) || !art.tueren && s.halt == Halt::Frei && self.liegt_auf(sim, s, lage, art);
+        self.stuecke.iter().filter(dran).map(|s| s.koerper).collect()
+    }
+
+    /// all that is free on it is tied down
+    pub(crate) fn auf_den_aufsatz(&mut self, sim: &mut Simulation, n: usize, lage: &Iso, art: &crate::container::Sorte) {
+        if art.tueren {
+            return;
+        }
+        for i in 0..self.stuecke.len() {
+            let s = &self.stuecke[i];
+            if s.halt == Halt::Frei && self.liegt_auf(sim, s, lage, art) {
+                if let Some(o) = sim.iso(s.koerper) {
+                    self.mit(sim, i, Halt::Aufsatz { n, rel: lage.inv_mul(&o) });
+                }
+            }
+        }
+    }
+
+    /// ... and free again
+    pub(crate) fn vom_aufsatz(&mut self, sim: &mut Simulation, n: usize) {
+        for i in 0..self.stuecke.len() {
+            if matches!(self.stuecke[i].halt, Halt::Aufsatz { n: w, .. } if w == n) {
+                self.frei(sim, i);
+            }
+        }
+    }
+
+    /// what lies loose on it feels that it moves
+    pub(crate) fn wecken(&self, sim: &mut Simulation, lage: &Iso, art: &crate::container::Sorte) {
+        for s in self.stuecke.iter().filter(|s| s.halt == Halt::Frei) {
+            if self.liegt_auf(sim, s, lage, art) {
+                sim.wake(s.koerper);
+            }
+        }
     }
 }
 
@@ -976,7 +1050,7 @@ impl Gefecht {
         for n in 0..self.ladung.stuecke.len() {
             let s = &self.ladung.stuecke[n];
             match (s.halt, self.im_laderaum_von(sim, k, n).0) {
-                (Halt::Weg | Halt::Flugzeug { .. } | Halt::Anhaenger { .. } | Halt::Schirm | Halt::Auf { .. }, _) | (_, Ort::Draussen) => {}
+                (Halt::Weg | Halt::Flugzeug { .. } | Halt::Anhaenger { .. } | Halt::Schirm | Halt::Auf { .. } | Halt::Aufsatz { .. }, _) | (_, Ort::Draussen) => {}
                 (Halt::Gabel { .. }, _) => return Some("Erst die Last auf der Gabel absetzen."),
                 (Halt::Frei, Ort::Halb) => return Some("Auf der Laderampe steht noch Ladung."),
                 (Halt::Frei, Ort::Drin) => masse += SORTEN[s.sorte].masse,
@@ -1179,6 +1253,7 @@ impl Gefecht {
         for s in &self.ladung.stuecke {
             let soll = match s.halt {
                 Halt::Flugzeug { k, rel } | Halt::Anhaenger { k, rel, gelenk: None } => self.panzer[k].lage(sim).mul(&rel),
+                Halt::Aufsatz { n, rel } => self.aufsaetze.alle[n].lage.mul(&rel),
                 Halt::Auf { n, rel } => match sim.iso(self.ladung.stuecke[n].koerper) {
                     Some(i) => i.mul(&rel),
                     None => continue,
