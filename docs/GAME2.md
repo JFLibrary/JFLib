@@ -5353,6 +5353,12 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | H145M | `h145m` | leichter Hubschrauber auf Kufen, der Heckrotor in einem Ring: Schiebetüren, Hecktüren, 8 Sitze |
 | UH-60M Black Hawk | `uh_60m_black_hawk` | amerikanischer Transporthubschrauber: zwei Schiebetüren, keine Rampe, 12 Sitze; der Heckrotor liegt 20 Grad schräg (`HECKROTOR_NEIGUNG`) |
 | Mi-8AMTSch, Mi-8 | `mi_8amtsch`, `mi_8` | Transporthubschrauber mit 18 Sitzen: der eine mit Heckrampe und Raketenbehältern zum Ansehen, der andere mit zwei Hecktoren |
+| C-130J | `c_130j` | viermotoriges Transportflugzeug, sechsblättrige Propeller: Laderaum 12,3 m lang, 3,0 m breit, 2,74 m hoch für leichte Fahrzeuge, Abwurf durch das Heck |
+| An-26 | `an_26` | kleines Transportflugzeug mit zwei Propellern: Laderaum zum Hineingehen, mit 1,85 m zu niedrig für jedes Fahrzeug im Spiel; seine Rampe schwenkt nur (beim Vorbild gleitet sie zum Abwerfen auch unter den Rumpf) |
+| Rafale | `rafale` | zwei Triebwerke, Deltaflügel mit Entenflügeln: Kanone, zwei und vier Flugkörper gegen Luftziele, vier Lenkbomben, Bremsschirm |
+| Il-76MD | `il_76md` | vierstrahliges Transportflugzeug: Laderaum 20 m lang, 3,45 m breit, 3,4 m hoch für 47 t, Rampe mit klappbaren Auffahrten, Schubumkehr, Abwurf durch das Heck |
+| Su-35S | `su_35s` | zwei weit auseinander liegende Triebwerke, Doppelleitwerk: Kanone, sechs Flugkörper gegen Luftziele, vier Lenkbomben; bremst mit beiden Seitenrudern |
+| F-16AM | `f_16am` | ein Triebwerk mit Einlauf unter dem Bauch: Kanone, vier Flugkörper gegen Luftziele, vier Lenkbomben, fester Tank unter dem Rumpf |
 | F-35A | `f_35a` | ein Triebwerk, Kanone, zwei Meteor-ähnliche Flugkörper, zwei Lenkbomben hinter Schachttoren |
 | F-35B | `f_35b` | wie die F-35A, ohne Kanone; schwebt (V) auf Hubgebläse und Schwenkdüse |
 | IMR-3 | `imr_3` | Räumpanzer auf der Wanne des T-90: Schild in zwei Flügeln, Teleskoparm auf drehbarer Kabine |
@@ -5383,6 +5389,13 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | KamAZ-5350 | `kamaz_5350` | Lkw mit drei Achsen: Plane, Bordwände, Bänke, PKP über dem Fahrerhaus; bringt Munition und zieht Anhänger |
 | CRARRV | `crarrv` | Bergepanzer auf der Wanne des Challenger: Kran, Schild, Seil; repariert, was neben ihm steht |
 | Spike LR2, Kornet-EM | `spike_lr2`, `kornet_em` | Flugkörper auf dem Dreibein, ein Mann dahinter, dreht ringsum |
+| Stugna-P, Akeron MP, Mistral 3 | `stugna_p`, `akeron_mp`, `mistral_3` | die der Ukraine (der Richtschütze ein paar Schritte daneben am Bildschirm) und Frankreichs; die Mistral 3 auf ihrem Mast gegen das, was fliegt |
+| Pickup, Doppelkabine | `pickup_doppel` | ziviler Pickup, unbewaffnet: vier Türen, Haube und Heckklappe gehen auf, kurze Pritsche, Überrollbügel |
+| Pickup, Einzelkabine | `pickup_einzel` | der alte Pickup: zwei Türen, lange Pritsche, nur die Hinterräder treiben |
+| Schwerer Pickup | `pickup_schwer` | Zwillingsreifen hinten, Werkstattaufbau mit sechs Klappen, offene Mitte mit Heckklappe |
+| Kastenwagen | `kastenwagen` | hohes Dach, drei Sitze, Laderaum mit Schiebetür rechts und zwei Hecktüren |
+| Kleinbus | `kleinbus` | Fenster rundum, neun Sitze, Schiebetür rechts, Laderaum unter der Heckklappe am Dach |
+| Geländebus | `gelaendebus` | kastig, der Fahrer über der Vorderachse, runde Scheinwerfer, Allrad, zwei Seiten- und zwei Hecktüren |
 | Mörser 120 mm | `moerser_120` | auf der Grundplatte, schießt steil (45° bis 80°) über die Feuerleitkarte |
 | 35-mm-Zwillingsflak | `flak_35_gdf` | am Haken eines Lastwagens, zwei Rohre, dreht ringsum, mit Radar wie der Gepard |
 | MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
@@ -5394,6 +5407,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | M88A2 Hercules | `m88a2_hercules` | Bergepanzer: Bockkran, der über den Bug schwenkt, Räumschild, Winde |
 | Leclerc DNG | `leclerc_dng` | Bergepanzer auf der Wanne des Leclerc: Kran, Räumschild, Winde |
 | Orlan-10 | `orlan_10` | kleine Aufklärungsdrohne auf ihrer Startschiene am Rand des Vorfelds; nur zum Ansehen (`munster.rs`, Bau `drohne`) |
+| LUNA, Spy'Ranger 330, Leleka-100, RQ-20 Puma, Desert Hawk III, Bayraktar TB2, Mavic 3, Lancet-3, FPV-Drohne | `luna`, `spy_ranger_330`, `leleka_100`, `rq_20_puma`, `desert_hawk_iii`, `bayraktar_tb2`, `mavic_3`, `lancet_3`, `fpv_drohne` | neun weitere Drohnen auf ihren Gestellen in derselben Reihe; nur zum Ansehen (`munster.rs`, `DROHNEN`) |
 
 Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
 solange der Suchkopf sein Ziel fasst, und schließen anderthalb Sekunden nach dem Abwurf. Die Nase folgt der Kanone beim Zielen jetzt enger.
@@ -5413,8 +5427,12 @@ Patronen und Hülsen, große Hülsen, Geschosse, Ausrüstung), daneben auf Böck
 liegt, steht in der Tabelle `GERAET` (Modell `munster_lag_…`, Ort, Drehung); was nicht gebacken ist, fehlt einfach. Bilder: `--nur ausgabe`.
 
 **Der Soldat** hat eine Rolle, gewählt auf dem Militär-Schirm (`militaer.rs` `ROLLEN`): Schütze, MG- und Panzerabwehrschütze, Präzisionsschütze, Pionier,
-Sanitäter, Führer, Panzerbesatzung. Die Uniform folgt der Seite (blau deutsch, rot russisch); geladen wird `munster_soldat_SEITE_ROLLE`, ungebacken
+Sanitäter, Führer, Panzerbesatzung. Geladen wird `munster_soldat_NATION_ROLLE`, ungebacken
 `munster_soldat`. Die Rolle ändert das Aussehen, nicht die Fähigkeiten.
+
+**Uniformen** (`militaer.rs` `NATIONEN`): Wer Blau spielt, wählt neben „Soldat“ zwischen Deutschland, USA, Großbritannien, Frankreich und Ukraine; Rot trägt immer die russische. Keine Abzeichen, keine Flaggen, nur Muster, Farben und Form von
+Helm und Weste. Dazu zwei weitere Rollen, Hubschrauber- und Jetpilot (`rolle=pilot`, `helm=jet`). Das Modell heißt `munster_soldat_NATION_ROLLE`, geladen wird nur das gewählte. Der Sanitäter hat ein weißes Kreuz auf grünem Feld an
+Tasche und Rucksack. Prüfen: `--test militaer` (zu jeder Wahl gibt es ein Modell), Bilder `--nur soldat_WAFFE --uniform us_mg`.
 
 **Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD, RGW 90, RPG-29, Igla-S. Neu dafür in den Dateien: `SCHROT`,
 `SCHROT_STREUUNG` (neun Kugeln um die Mitte der Garbe), `JE_PATRONE` (die Röhre wird Patrone für Patrone gefüllt: nur so lange, wie welche fehlen),
@@ -5429,6 +5447,53 @@ sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zün
 **Der Soldat hält sie.** `tools/soldat_posen.py` sucht für jede Waffe die sechs Haltungen (stehen, hocken, liegen; gehalten und gezielt). Neu ist der
 Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
 unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).
+
+## Munster: Drohnen in Kisten (Stand 22.12.2026)
+Eine Kiste ist eine ganze Drohne mit allem, was dazugehört. Acht Arten: Mavic 3, FPV, Desert Hawk III, Leleka-100, RQ-20 Puma, Lancet-3, Orlan-10, Spy'Ranger 330. LUNA und TB2 bleiben am Flugplatz, sie passen in keine Kiste, die jemand trägt.
+
+| Was | Wo |
+|---|---|
+| Regeln: tragen, abstellen, stapeln, einladen, Umriss, aufstellen, einpacken, das Regal | `game2_core/drohnenkiste.rs` |
+| die Kisten als Lasten (fallen, stapeln, festzurren) | `ladung.rs` SORTEN ab `ERSTE` |
+| Maße, Massen, Griffe, Mulden | `content/geraet/drohnenkiste_masse.jfs`; Regal: `content/munster/kistenregal_masse.jfs` |
+| Modelle | `content/geraet/drohnenkiste.jfs` (`art=NAME offen=0/1`), `content/munster/kistenregal.jfs` |
+| Haltung des Soldaten | `content/militaer/kistenhaltung.jfs`, geschrieben von `tools/kisten_posen.py`, geprüft mit `--pruefen` (0 Befunde) |
+| Bild, Umriss am Boden | `src/bild_drohnen.rs`; Tastenblatt in `tasten.rs` |
+
+- **Tragen.** `E` an der Kiste, beide Hände sind voll: keine Waffe, kein Rennen, kein Springen, kein Hinlegen; knien geht. Die zwei kleinen hängen an ihren Griffen, die langen liegen auf den Handflächen (ihre Griffe sind weiter auseinander, als seine
+  Arme reichen). Wo die Kiste vor ihm ist, steht in der Haltungsdatei; die Arme greifen in jedem Schritt nach ihr (`anim::ik::two_bone`), der Gang bewegt die Schultern, nicht die Kiste. Wer in ein Fahrzeug steigt, stellt sie vorher ab.
+- **Abstellen und stapeln.** `E` stellt sie vor ihn. Auf einer gleichen Kiste rückt sie in deren Mulden. In Wände und Fahrzeuge geht sie nicht.
+- **Einladen.** Hinter einem Fahrzeug mit `LADEFLAECHE` in seinen Daten kommt sie auf den nächsten freien Platz (so weit vorn wie möglich, quer vor längs, erst der Boden, dann darauf) und ist dort fest. `E` am Heck mit leeren Händen nimmt die zuletzt
+  geladene heraus.
+- **Pickups und Vans.** Sie stehen im westlichen Unterstand der Kaserne (`kaserne.rs` `REIHEN[1]`, `Art::zivil`), nicht auf dem Hof. Ihre Heckklappe muss zum Laden offen sein: `E` am Heck öffnet sie, leer schließt `E` sie wieder, beim Losfahren geht
+  sie von selbst zu (`Panzer::klappe`, `Ladeflaeche::tore`; eine Tür „… r“ nimmt ihre linke Hälfte mit).
+- **Aufstellen.** Linke Maustaste zeigt den Umriss vor ihm, das Rad dreht ihn, noch einmal links stellt auf (2,4 s, ein Schritt bricht ab). Rot mit dem Grund, wo es nicht geht: zu steil, Wasser, etwas steht dort. Dann steht der Platz wie am Flugplatz da,
+  fest für alles, was dagegen fährt, die offene Kiste daneben. `E` packt wieder ein.
+- **Das Regal** neben der Waffenausgabe hält je Art eine Kiste und gibt noch drei nach, wenn seine weg ist. `R` stellt alles zurück.
+
+Prüfen: `game2 --test drohnenkisten` (Daten, Laderaum, Regal, Hände in jedem Schritt, tragen, stapeln, laden und 14 s Fahrt in Kurven, aufstellen und einpacken, Hang, zurück), Fensterskript `tests/munster/kisten.uis`, Bilder
+`--munster-bilder DIR --nur kiste` (Regal, jede Kiste in der Hand mit allen drei Blicken, jeder Platz, Stapel, Lkw). Gespeichert wird nichts davon: Der Übungsplatz hat keinen Spielstand.
+
+## Munster: Aufklärungsdrohnen (Stand 22.12.2026)
+Acht Drohnen fliegen und sehen nach: Mavic 3, Desert Hawk III, Leleka-100, RQ-20 Puma, Orlan-10, Spy'Ranger 330, LUNA und TB2. **Die FPV-Drohne und die Lancet fliegen nicht** (Entscheidung vom 22.12.2026): Sie
+lassen sich tragen, einladen und aufstellen, mehr nicht (`Form::Steht`).
+
+| Was | Wo |
+|---|---|
+| Regeln: Start, Flug, Heimweg, Landung, Akku, Funk, Kamera, Absturz | `game2_core/drohnenflug.rs` (`ARTEN`: Tempo, Kreis, Höhe, Akku, Funk, Zoom) |
+| Suchen und Erkennen mit der Kamera | `fernglas.rs` `absuchen`, dieselbe Regel wie beim Fernglas; Funde stehen auf der Karte (`aufklaerung.rs`) |
+| Besatzungen bemerken und beschießen sie | `panzer_ki.rs`, `gefecht.rs` `Luftziel` |
+| Bild, Anzeige, Ton | `src/bild_drohnen.rs`, `src/drohnen_hud.rs`, `src/klang/` (`Art::Drohne`) |
+
+- **Starten.** `E` an der aufgestellten Drohne: Er steht still mit der Fernsteuerung, das Bild kommt aus der Kamera. `E` gibt die Steuerung ab, die Drohne macht allein weiter; `E` am Platz nimmt sie wieder.
+- **Die Mavic schwebt.** `W A S D` fliegt, Leertaste und Umschalt steigen und sinken, ohne Tasten steht sie. Vor einer Wand hält sie an.
+- **Die Flächendrohnen kreisen von selbst.** Links ins Bild geklickt: dort kreisen. `W` und `S` ändern das Tempo, `A` und `D` kurven von Hand. Bei hohem Tempo wird der Kreis so weit, wie die Schräglage es verlangt (`Geraet::radius`).
+- **Start.** Die Mavic hebt ab, die sechs Flächendrohnen gehen mit einem Stoß von 0,4 s in Richtung ihres Gestells los und steigen geradeaus. Die TB2 rollt zur Startbahn, startet dort und landet wieder auf ihr.
+- **Heim.** `R` holt sie zurück. Von selbst kommt sie, wenn der Akku gerade noch reicht oder der Funk abreißt. Die Mavic und die TB2 kommen auf ihren Platz, die anderen Flächendrohnen landen daneben und werden geholt.
+- **Verloren.** Abgeschossen oder abgestürzt bleibt sie liegen. Ihre Kiste ist dann leer und wird am Regal getauscht, am Flugplatz wird eine neue aufgelegt.
+
+Prüfen: `game2 --test drohnenflug` (Daten; je Drohne Start, Kreis bei Reise- und Höchsttempo, Erkennen, Heimweg, Landung; Fernsteuerung, Akku, Funk, Wand, Absturz, Kiste, zweimal gleich), Fensterskript
+`tests/munster/drohnenflug.uis`, Bilder `--munster-bilder DIR --nur drohne` (Stand, in der Luft, Kamerabild).
 
 ## Munster: Fahrwerk der Radfahrzeuge, Beobachter und Fernglas (Stand 22.12.2026)
 

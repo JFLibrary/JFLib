@@ -1,0 +1,30 @@
+// (Munster) Die Materialien nur der Bayraktar TB2 und dessen, was bei ihr am Boden steht: ein mattes Hellgrau, die Nase und die Ruder eine Spur dunkler,
+// Kohlefaser, die schlichten Lasten, der Bodenwagen, Leiter, Löscher.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["bayraktar_tb2_lack", {texture: "paint", color: "#a6adaf", tile: 2.2, wear: 0.15, seed: 2101}],
+  ["bayraktar_tb2_ruder_lack", {texture: "paint", color: "#979fa2", tile: 1.6, wear: 0.18, seed: 2102}],
+  ["bayraktar_tb2_nase_lack", {texture: "paint", color: "#8b9396", tile: 1.2, wear: 0.16, seed: 2103}],
+  ["bayraktar_tb2_dunkel_lack", {texture: "armor_paint", color: "#45494b", tile: 0.7, wear: 0.24, seed: 2104}],
+  ["bayraktar_tb2_kohle", {color: "#202223", roughness: 0.52}],
+  ["bayraktar_tb2_fuge", {color: "#565d60", roughness: 0.85}],
+  ["bayraktar_tb2_schrift", {color: "#3a4043", roughness: 0.9}],
+  ["bayraktar_tb2_warn", {texture: "paint", color: "#ab3a2a", tile: 0.4, wear: 0.25, seed: 2105}],
+  ["bayraktar_tb2_band", {texture: "linen", color: "#b23a2a", tile: 0.12, wear: 0.2, count: 40, seed: 2106}],
+  ["bayraktar_tb2_metall", {texture: "zinc", color: "#a3a7a8", tile: 0.4, wear: 0.3, roughness: 0.38, seed: 2107}],
+  ["bayraktar_tb2_gummi", {color: "#1d1d1c", roughness: 0.92}],
+  ["bayraktar_tb2_last_lack", {texture: "paint", color: "#6e7467", tile: 0.6, wear: 0.20, seed: 2108}],
+  ["bayraktar_tb2_gelb", {texture: "paint", color: "#c9a23c", tile: 0.4, wear: 0.3, seed: 2109}],
+  ["bayraktar_tb2_licht_rot", {color: "#a3241c", roughness: 0.25}],
+  ["bayraktar_tb2_licht_gruen", {color: "#2f8a4a", roughness: 0.25}],
+  ["bayraktar_tb2_licht_weiss", {color: "#e4e6e0", roughness: 0.2}],
+  ["bayraktar_tb2_auspuff", {texture: "cast_iron", color: "#62564c", tile: 0.3, wear: 0.5, seed: 2110}],
+  ["bayraktar_tb2_schaum", {color: "#2e3234", roughness: 0.95}],
+  // ---- am Boden
+  ["bayraktar_tb2_wagen_lack", {texture: "paint", color: "#565f46", tile: 0.9, wear: 0.34, seed: 2121}],
+  ["bayraktar_tb2_alu_lack", {texture: "paint", color: "#8d9290", tile: 0.6, wear: 0.30, seed: 2122}],
+  ["bayraktar_tb2_loescher", {texture: "paint", color: "#a42a20", tile: 0.6, wear: 0.18, seed: 2123}],
+  ["bayraktar_tb2_haube", {texture: "linen", color: "#c07a35", tile: 0.3, wear: 0.25, count: 56, seed: 2124}],
+  ["bayraktar_tb2_seil", {texture: "linen", color: "#b9a35c", tile: 0.1, wear: 0.4, count: 32, seed: 2125}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

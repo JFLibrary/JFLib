@@ -1,0 +1,58 @@
+// (Munster) Die Form des alten Pickups mit Einzelkabine: die Tabellen für zivil_kabine.jfs.  Karosserie, Türen, Innenraum und Wracks nehmen dieselben Zahlen.
+
+let Z = import("zivil_teile.jfs")
+let ZK = import("zivil_kabine.jfs")
+let M = import("pickup_einzel_masse.jfs")
+
+let AV = M.ACHSEN_Z[0]
+let AH = M.ACHSEN_Z[1]
+let LACK = "pickup_einzel_lack"
+let KOT_V = 2.262              // so weit nach vorn reicht der Kotflügel
+let SCHWELLER = 0.315          // die Unterkante der Kabine
+let TUER_U = 0.395             // die Unterkante der Türen
+let TUER = [0.800, -0.300]     // die Tür von z bis z
+let BODEN = 0.300              // der Boden des Innenraums (Oberseite)
+let LADEN = M.LADEFLAECHE.boden
+
+let K = ZK.form({
+  // (eine Sicke in Höhe der Griffe, darüber fast gerade Seiten)
+  breite: [[0.29, 0.785], [0.35, 0.815], [0.46, 0.838], [0.66, 0.850], [0.86, 0.861], [0.905, 0.866], [0.935, 0.858], [1.02, 0.846], [1.075, 0.828], [1.30, 0.772], [1.50, 0.718], [1.59, 0.690], [1.66, 0.655], [1.72, 0.620]],
+  einzug: [[1.95, 0.0], [2.10, 0.001], [2.17, 0.007], [2.225, 0.024], [2.262, 0.062], [2.280, 0.122]],
+  gurt: [[-0.60, 1.066], [-0.20, 1.064], [0.80, 1.058]],
+  rinne: [[-0.58, 1.580], [-0.30, 1.590], [0.0, 1.594], [0.290, 1.585]],
+  bug: [[0.0, 2.300], [0.30, 2.299], [0.60, 2.292], [0.74, 2.280], [0.80, 2.262], [0.838, 2.225], [0.855, 2.170], [0.861, 2.100], [0.862, 2.000]],
+  bug_breite: 0.862,
+  bug_neig: [[0.30, 0.050], [0.42, 0.012], [0.54, 0.0], [0.72, 0.0], [0.90, 0.006], [0.97, 0.014], [1.05, 0.040]],
+  rand_y: [[0.80, 1.080], [1.30, 1.060], [1.80, 1.022], [2.10, 0.992], [2.30, 0.968]],
+  rand_x: [[0.80, 0.745], [1.70, 0.742], [2.00, 0.735], [2.15, 0.722], [2.30, 0.690]],
+  // (flach, zwei Kanten nahe am Rand)
+  ruecken: [[0.0, 0.034], [0.45, 0.031], [0.70, 0.027], [0.80, 0.014], [0.90, 0.010], [1.0, 0.0]],
+  haube: [0.938, 0.826, 0.966, 0.016, 1.045],
+  scheibe_u: [0.735, 1.078, 0.850, 0.010, 0.110],
+  scheibe_o: [0.612, 1.640, 0.385, 0.070],
+  scheibe_b: 0.014,
+  saeule: [[0.735, 1.060], [0.290, 1.585]],
+  first: [[-0.60, 1.668], [-0.45, 1.696], [-0.15, 1.715], [0.10, 1.713], [0.30, 1.690], [0.40, 1.668]],
+  heck: [[0.0, -0.575], [0.40, -0.574], [0.66, -0.570], [0.765, -0.558], [0.812, -0.532], [0.830, -0.495], [0.834, -0.450], [0.834, -0.240]],
+  heck_neig: [[0.30, 0.0], [1.06, 0.0], [1.60, 0.035]],
+  heck_breite: 0.834,
+  lauf: [0.420, 0.800, 2.2],
+  lauf_u: 0.350,
+})
+
+let RAND = 1.065               // die Oberkante der Bordwände
+let P = ZK.pritsche_form({
+  seite: [[0.29, 0.785], [0.35, 0.815], [0.46, 0.838], [0.66, 0.850], [0.86, 0.861], [0.905, 0.866], [0.935, 0.860], [1.02, 0.855], [1.08, 0.850]],
+  heck: [[0.0, -2.770], [0.45, -2.770], [0.74, -2.768], [0.815, -2.760], [0.848, -2.735], [0.860, -2.690], [0.862, -2.620], [0.862, -2.540]],
+  breite: 0.862, rand: RAND,
+})
+let PRITSCHE_V = -0.602        // die Stirnwand der Pritsche
+let TOR = -2.716               // die Innenseite der geschlossenen Heckklappe
+let KLAPPE = 0.700             // ihre halbe Breite
+let LAMPE_H = [0.716, 0.806, 0.690, 0.935]   // die Schlussleuchte: von s bis s, von y bis y
+
+/// der Fensterrahmen der Tür: die Ecken [z, y] (vorn unten, vorn oben, hinten oben, hinten unten)
+let FENSTER = [[0.735, 1.062], [0.290, 1.585], [-0.268, 1.5904], [-0.300, 1.066]]
+/// wo die Bänder der Haube sitzen: x, und [y, z] für zivil_kabine.haubenband
+let BAND_X = 0.640
+let BAND = [K.haube(BAND_X, 0.922)[1] + 0.047, 0.826]

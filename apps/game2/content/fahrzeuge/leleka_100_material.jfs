@@ -1,0 +1,21 @@
+// (Munster) Die Materialien nur der Leleka-100 und ihrer Startschiene: ein helles Blaugrau, der Bauch etwas dunkler, die Schiene oliv mit einem Schlitten aus
+// Sperrholz und schwarzen Gummiseilen.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["leleka_100_hell_lack", {texture: "paint", color: "#a0adb4", tile: 0.7, wear: 0.18, seed: 861}],
+  ["leleka_100_bauch_lack", {texture: "paint", color: "#83919a", tile: 0.6, wear: 0.24, seed: 862}],
+  ["leleka_100_dunkel_lack", {texture: "armor_paint", color: "#33383c", tile: 0.5, wear: 0.25, seed: 863}],
+  ["leleka_100_kohle", {color: "#1e2022", roughness: 0.48}],
+  ["leleka_100_schrift", {color: "#28303a", roughness: 0.9}],
+  ["leleka_100_warn", {texture: "paint", color: "#b8501f", tile: 0.3, wear: 0.3, seed: 864}],
+  ["leleka_100_linse", {color: "#1a2b3e", roughness: 0.04}],
+  ["leleka_100_ir", {color: "#5a3a34", roughness: 0.08}],
+  // ---- die Startschiene
+  ["leleka_100_oliv_lack", {texture: "armor_paint", color: "#5b5f42", tile: 0.7, wear: 0.35, seed: 871}],
+  ["leleka_100_alu_lack", {texture: "zinc", color: "#a2a7a6", tile: 0.4, wear: 0.2, seed: 872}],
+  ["leleka_100_holz", {texture: "oak", color: "#a78f69", tile: 0.14, wear: 0.2, seed: 873}],
+  ["leleka_100_gummi", {color: "#1b1b1a", roughness: 0.92}],
+  ["leleka_100_seil", {color: "#a99a72", roughness: 0.95}],
+  ["leleka_100_schirm", {color: "#16242b", roughness: 0.10}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

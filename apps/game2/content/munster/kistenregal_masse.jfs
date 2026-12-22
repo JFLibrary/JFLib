@@ -1,0 +1,25 @@
+// (Munster) Das Regal der Drohnenkisten neben der Waffenausgabe (kistenregal.jfs).  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.
+// Der Bezug: der Ursprung in der Mitte auf dem Boden (y = 0), x die Länge, +z vorn (von dort nimmt man die Kisten).  Meter, Grad.
+let LAENGE = 5.4
+let TIEFE = 0.75
+// die Oberseiten der zwei Böden, und so viel Platz ist über jedem mindestens
+let BOEDEN = [0.15, 1.05]
+let FREI = 0.80
+// sechs Stützen [x, z], je 5 cm im Quadrat, vom Beton (y = 0.06) bis unter das Dach
+let STUETZEN = [[-2.665, 0.350], [0.0, 0.350], [2.665, 0.350], [-2.665, -0.350], [0.0, -0.350], [2.665, -0.350]]
+// die Wand aus Brettern hinter den Kisten: von z bis z
+let WAND = [-0.325, -0.300]
+// das Dach steht über: sein Quader mit der Rinne [x0, y0, z0, x1, y1, z1]; der Beton darunter ebenso (boden=0 lässt ihn weg)
+let DACH = [-2.88, 1.89, -0.70, 2.88, 2.28, 0.73]
+let BETON = [-2.95, -0.40, -0.66, 2.95, 0.06, 0.90]
+// ---- die acht Plätze: ort ist der Ursprung der Kiste (die Mitte ihres Bodens), gier dreht sie um y (0: die Verschlüsse nach vorn)
+let PLAETZE = [
+  {art: "orlan_10", ort: [-1.925, 0.15, 0.02], gier: 0},
+  {art: "leleka_100", ort: [-0.650, 0.15, 0.02], gier: 0},
+  {art: "spy_ranger_330", ort: [0.800, 0.15, 0.02], gier: 0},
+  {art: "desert_hawk_iii", ort: [2.050, 0.15, 0.02], gier: 0},
+  {art: "lancet_3", ort: [-1.725, 1.05, 0.02], gier: 0},
+  {art: "mavic_3", ort: [-0.550, 1.05, 0.02], gier: 0},
+  {art: "rq_20_puma", ort: [0.920, 1.05, 0.02], gier: 0},
+  {art: "fpv_drohne", ort: [2.080, 1.05, 0.02], gier: 0},
+]

@@ -93,6 +93,8 @@ pub mod jet;
 pub mod fracht;
 pub mod ladung;
 pub mod kran;
+pub mod drohnenflug;
+pub mod drohnenkiste;
 pub mod fallschirm;
 pub mod fernglas;
 /// (Munster) a scout car's observation head on its mast

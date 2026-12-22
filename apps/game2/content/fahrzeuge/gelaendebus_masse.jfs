@@ -1,0 +1,72 @@
+// (Munster) Die Maße des Geländebusses, eines kastenförmigen Allradbusses älterer Bauart: der Fahrer sitzt über der Vorderachse, der Motor unter einer
+// Haube zwischen den Vordersitzen; unbewaffnet.  Was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte,
+// Listen und Maps: das Spiel liest die Datei selbst.
+// Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen den Achsen.  4,40 m lang (mit Ersatzrad), 1,95 m breit (ohne Spiegel), 2,10 m hoch.
+let NAME = "Geländebus"
+let ANTRIEB = "rad"
+
+// ---- zwei Achsen, beide angetrieben, die vordere lenkt; Radstand 2,30 m, grobe Reifen 8.40-15
+let ACHSEN_Z = [1.150, -1.150]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.380
+let ROLLE_Y = 0.380
+let AUS = 0.10
+let EIN = 0.08
+let SPUR = 0.800
+let SPUR_JE = [0.800, 0.800]
+let REIFEN = 0.205
+let KETTENBREITE = 0.205
+let LENKEN = [1.0, 0.0]
+// (Wendekreis etwa 10,6 m von Bordstein zu Bordstein)
+let EINSCHLAG = 30
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet
+let DACH = 2.098
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[0.900, 1.440, 1.905]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt: die zwei Vordertüren, die zwei Flügel der Seitentür rechts, die zwei Hecktüren (links mit dem Ersatzrad)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [0.966, 0.565, 1.452], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-0.966, 0.565, 1.452], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "seitentuer vorn", an: "wanne", ort: [-0.979, 0.565, 0.415], achse: [0, 1, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "seitentuer hinten", an: "wanne", ort: [-0.979, 0.565, -0.616], achse: [0, -1, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "hecktuer l", an: "wanne", ort: [0.817, 0.600, -1.958], achse: [0, -1, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "hecktuer r", an: "wanne", ort: [-0.817, 0.600, -1.958], achse: [0, 1, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "tuer"},
+]
+
+// (von jedem Paar geht der Flügel mit der Deckleiste zuerst auf und zuletzt zu, der andere folgt ihm)
+let FOLGT = ["seitentuer hinten", "hecktuer l"]
+
+// ---- der Laderaum hinter der letzten Bank: die Höhe seines Bodens, von z bis z, die halbe Breite, die freie Höhe; die rechte Hecktür muss offen sein
+let LADEFLAECHE = {boden: 0.645, von: -1.880, bis: -1.300, halb: 0.660, hoch: 1.000, tor: "hecktuer r"}
+
+// ---- die Hüften: der Fahrer, der Beifahrer, zwei links in der Mitte, zwei hinten; der Boden 0,46 m darunter
+let INSASSEN = [[0.500, 1.100, 0.950, 0], [-0.500, 1.100, 0.950, 0], [0.575, 1.100, -0.020, 0], [0.125, 1.100, -0.020, 0], [0.310, 1.100, -0.840, 0], [-0.310, 1.100, -0.840, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte
+let SEHSCHLITZ = [0.500, 1.850, 0.900]
+
+// ---- womit er zusammenstößt
+let WANNE_MITTE = [0.0, 1.270, 0.0]
+let WANNE_HALB = [0.960, 0.800, 2.150]

@@ -1,0 +1,68 @@
+// (Munster) Die L22A2 als Modell, die kurze Schwester der L85A3: dasselbe Gehäuse, Zielfernrohr und Magazin (l85_teile.jfs, l85a3.jfs), aber vorn nur
+// ein kurzer Stummel von Handschutz mit Schienen an den Seiten, darunter der senkrechte Vordergriff, gleich davor die Mündung.  WAFFE.md und
+// waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let sd = import("sd_teile.jfs")   // (zuerst: danach setzt das Skript der Schwester nichts selbst ins Modell)
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let lt = import("l85_teile.jfs")
+let A = import("l85a3.jfs")
+let M = import("l22a2_masse.jfs")
+
+pm.all()
+wm.all()
+lt.materialien()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let S = lt.SEELE
+let SCHIENE = lt.OBEN + 0.0095    // die Oberkante der Schiene
+let HG = 0.158                    // das Ende des Handschutzes
+
+/// der Handschutz: ein kurzes Achteck, hinten die Fassung, links und rechts eine Schiene mit schwarzer Schale, unten der Schuh des Vordergriffs
+fn handschutz() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe handschutz ${name}")) }
+  let c = 0.0515
+  let q = [[-0.0205, 0.0390], [-0.0140, 0.0270], [0.0140, 0.0270], [0.0205, 0.0390], [0.0205, 0.0650], [0.0135, lt.OBEN], [-0.0135, lt.OBEN], [-0.0205, 0.0650]]
+  let weit = fn(a, b) { return [[p[0] * a, c + (p[1] - c) * b] for p in q] }
+  add(ww.laengs(q, 0.0840, HG, 0.0026), lt.BRAUN, "rohr")
+  add(ww.laengs(weit(0.80, 0.80), HG - 0.0010, HG + 0.0006), "panzer_dunkel", "innen")
+  add(ww.laengs(weit(1.08, 1.04), 0.0780, 0.0920, 0.0016), lt.BRAUN, "fassung")
+  add(ww.seiten(ww.schiene(0.0960, HG - 0.0040, 0).rotate_z(-90).move(0.0200, 0.0520, 0)), lt.SCHWARZ, "schienen")
+  add(ww.seiten(geom.merge([ww.langloch(0.0, 0.0, 0.0980 + i * 0.0290, 0.1190 + i * 0.0290, 0.0060).rotate_z(-32).move(0.0173, 0.0330, 0) for i in 0..2])), "panzer_dunkel", "langloecher")
+  add(ww.schiene(0.0940, HG - 0.0020, 0).rotate_z(180).move(0, 0.0275, 0), lt.SCHWARZ, "schiene unten")
+  return t
+}
+
+/// der senkrechte Vordergriff an der unteren Schiene: der Klemmschuh mit seiner Schraube, der runde Griff mit Ringen, unten die Kappe
+fn vordergriff() {
+  let z = 0.1220
+  let steh = fn(p) { return geom.lathe(p, 14, 35).move(0, 0, z) }
+  let ringe = []
+  for i in 0..6 { let y = -0.0160 - i * 0.0095; ringe.push([0.0136, y + 0.0030]); ringe.push([0.0146, y + 0.0016]); ringe.push([0.0146, y - 0.0016]); ringe.push([0.0136, y - 0.0030]) }
+  let unten_hinauf = [ringe[len(ringe) - 1 - i] for i in 0..len(ringe)]
+  return [teil(geom.merge(kiste(-0.0155, 0.0080, z - 0.0190, 0.0155, 0.0235, z + 0.0190).bevel(0.0024, 1), kiste(-0.0120, -0.0010, z - 0.0150, 0.0120, 0.0100, z + 0.0150).bevel(0.0026, 1)), lt.SCHWARZ, "waffe vordergriff schuh"),
+    teil(ww.walze_x(0.0042, -0.0190, 0.0176, 0.0150, z, 10), lt.STAHL, "waffe vordergriff schraube"),
+    teil(steh([[0, -0.0720], [0.0134, -0.0720]] + unten_hinauf + [[0.0128, 0.0020], [0, 0.0020]]), "waffe_kunststoff", "waffe vordergriff"),
+    teil(steh([[0, -0.0830], [0.0130, -0.0830], [0.0152, -0.0808], [0.0152, -0.0734], [0.0140, -0.0715], [0, -0.0715]]), "waffe_kunststoff", "waffe vordergriff kappe")]
+}
+
+fn waffe() {
+  let t = lt.gehaeuse() + handschutz() + vordergriff() + lt.zielfernrohr(-0.120, SCHIENE, M.VISIERE[0].auge[1], M.VISIERE[1].auge[1])
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  add(ww.schiene(-0.160, HG, lt.OBEN - 0.0002), lt.BRAUN, "schiene")
+  add(geom.merge(ww.klappvisier(0.126, 0.026, SCHIENE), ww.klappvisier(-0.158, 0.026, SCHIENE)), lt.SCHWARZ, "klappvisiere")
+  // der kurze Lauf mit seinem Ring, der Feuerdämpfer
+  add(ww.dreh([[0, 0.090], [0.0095, 0.090], [0.0095, 0.1780], [0, 0.1780]], S, 16), lt.STAHL, "lauf")
+  add(ww.dreh([[0, 0.1620], [0.0120, 0.1620], [0.0126, 0.1630], [0.0126, 0.1690], [0.0120, 0.1700], [0, 0.1700]], S, 18), lt.STAHL, "laufring")
+  let fd = ww.feuerdaempfer(0.0112, 0.1750, M.MUENDUNG[2], S, 5)
+  add(fd[0], lt.STAHL, "feuerdaempfer")
+  add(fd[1], "panzer_dunkel", "feuerdaempfer schlitze")
+  return t
+}
+let gelenk = A.gelenk
+
+sd.bauen(M, {waffe: waffe, gelenk: gelenk}, A.M)
+sd.kameras(M)
+sd.budget(14000)

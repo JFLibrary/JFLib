@@ -171,6 +171,8 @@ pub struct Lagebild<'a> {
     pub uhr: u64,
     /// what the Pegasus found for this crew's side: whose vehicle, where it probably is (none without it: aufklaerung.rs)
     pub hinweise: &'a [(usize, Vec3)],
+    /// the small drones in the air (drohnenflug.rs)
+    pub drohnen: &'a [crate::gefecht::Luftziel],
 }
 
 impl Lagebild<'_> {
@@ -271,6 +273,8 @@ pub struct Ki {
     dabei: f64,
     /// (a scout car's) where it looks from
     pub spaeht: spaeher::Spaeher,
+    /// the small drone it shoots at, for how long (s)
+    pub drohne: Option<(u32, f64)>,
 }
 
 /// a fight of so many is the tanks' for this long (s)
@@ -306,6 +310,7 @@ impl Ki {
             heil: 1.0,
             winkel: nr as f64 * 2.4,
             dabei: 0.0,
+            drohne: None,
             dort: 0.0,
             spaeht: spaeher::Spaeher::default(),
         }
@@ -459,6 +464,10 @@ impl Ki {
                 self.zielpunkt(b, p, z, muendung);
             }
             a = self.schiessen(b, p, z, &l, i);
+            self.drohne = None;
+        } else if let Some(auf) = self.drohne(b, p, &l, auge, muendung) {
+            self.weg_seit += DT;
+            a = auf;
         } else {
             self.weg_seit += DT;
             a.richten = match (self.blick, self.zuletzt) {
@@ -483,6 +492,38 @@ impl Ki {
             self.tun = if self.ziel.is_some() { Tun::Kaempft } else { Tun::Steht };
         }
         a
+    }
+
+    /// nobody else is there: a small drone of the other side near by.  It is heard only from close, a flak finds it from farther; then the machine
+    /// gun or an automatic cannon at it, wide at first
+    fn drohne(&mut self, b: &Lagebild, p: &Panzer, l: &physics::Iso, auge: Vec3, muendung: Vec3) -> Option<Auftrag> {
+        if b.drohnen.is_empty() {
+            self.drohne = None;
+            return None;
+        }
+        let mal = if self.radar { 3.0 } else { 1.0 };
+        let z = b.drohnen.iter().filter(|z| z.seite != p.seite && (z.ort - auge).length() < z.laut * mal && b.frei(auge, z.ort, z.halb + 0.3))
+            .min_by(|x, y| (x.ort - auge).length().total_cmp(&(y.ort - auge).length()))?;
+        let seit = self.drohne.filter(|d| d.0 == z.nr).map_or(0.0, |d| d.1) + DT;
+        self.drohne = Some((z.nr, seit));
+        // (which of its weapons is for that: the first that fires fast and straight, else the machine gun beside the gun)
+        let kanone = p.bau.w.waffen.iter().position(|w| w.tempo > 0.0 && w.flug == Flug::Geschoss && w.kaliber < 60.0);
+        let v0 = kanone.map_or(900.0, |k| p.bau.w.waffen[k].v0);
+        let weit = (z.ort - muendung).length();
+        let t = weit / v0;
+        let (s, c) = sincos(0.9 * seit + self.nr as f64);
+        let um = (0.55 + 0.010 * weit) * if self.radar { 0.4 } else { 1.0 } / (1.0 + 0.12 * seit);
+        let ziel = z.ort + z.v * t + Vec3::new(c * um, 0.5 * 9.81 * t * t + s * um, 0.0);
+        let soll = im_rumpf(l, ziel - muendung);
+        let mut a = Auftrag { richten: Some(soll), waffe: kanone.map(|k| k as u8), ..Auftrag::default() };
+        let liegt = game::camera::wrap_angle(soll[0] - p.turm).abs() < 0.012 && (soll[1] - p.rohr).abs() < 0.012;
+        if liegt && seit > REAKTION && (b.uhr + 11 * self.nr as u64) % 100 < 55 {
+            match kanone {
+                Some(_) => a.feuer = p.geladen() >= 1.0 && p.granaten() > 0 && p.kanone_ganz(),
+                None => a.mg = true,
+            }
+        }
+        Some(a)
     }
 
     /// the gun on the target: ahead of where it is, above it for the drop; the shot when it rests there

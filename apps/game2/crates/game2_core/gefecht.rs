@@ -209,6 +209,11 @@ pub struct Gefecht {
     pub schirme: crate::fallschirm::Fallschirme,
     /// what a Pegasus in the air found for the player's side (aufklaerung.rs)
     pub aufklaerung: crate::aufklaerung::Aufklaerung,
+    /// (drohnenflug.rs) the small drones in the air in this tick, which of them were hit in it
+    pub drohnen: Vec<Luftziel>,
+    pub(crate) drohne_getroffen: Vec<u32>,
+    /// the last bullet of each vehicle that was looked at for them
+    kugel_nr: Vec<u32>,
     /// the crews are awake
     pub an: bool,
     /// the side that is left over
@@ -224,6 +229,26 @@ pub struct Gefecht {
     pub uhr: u64,
     /// how fast a flying turret fell in the tick before
     faellt: Vec<f64>,
+}
+
+/// a small drone in the air, as a crew sees it and a shell meets it (drohnenflug.rs)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Luftziel {
+    pub nr: u32,
+    pub ort: Vec3,
+    pub v: Vec3,
+    /// how large it is, whose, from how near a crew notices it (m)
+    pub halb: f64,
+    pub seite: u8,
+    pub laut: f64,
+}
+
+impl Luftziel {
+    /// a way from `o` along `d` for `l` metres comes nearer to it than `rand`: where (m)
+    pub fn auf_dem_weg(&self, o: Vec3, d: Vec3, l: f64, rand: f64) -> Option<f64> {
+        let t = (self.ort - o).dot(d).clamp(0.0, l);
+        ((o + d * t - self.ort).length() < self.halb + rand).then_some(t)
+    }
 }
 
 /// flames for so long before the turret flies; a burning tank burns out after
@@ -281,6 +306,9 @@ impl Gefecht {
             zielflug: None,
             schirme: Default::default(),
             aufklaerung: Default::default(),
+            drohnen: Vec::new(),
+            drohne_getroffen: Vec::new(),
+            kugel_nr: Vec::new(),
             an: false,
             sieger: None,
             aufstellung: Vec::new(),
@@ -329,7 +357,7 @@ impl Gefecht {
             }
         }
         self.ladung.hinstellen(sim, |s| match s.halt {
-            crate::ladung::Halt::Frei => kampf,
+            crate::ladung::Halt::Frei | crate::ladung::Halt::Hand | crate::ladung::Halt::Aufgebaut => kampf,
             crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Kran { wer: k } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
             // (one in the air has nothing that carries it down any more)
             crate::ladung::Halt::Weg | crate::ladung::Halt::Schirm | crate::ladung::Halt::Auf { .. } => false,
@@ -472,6 +500,9 @@ impl Gefecht {
         self.nebeln(sim, &ziele);
         let wolken = self.nebelbild.clone();
         let hinweise = self.hinweise();
+        if !self.drohnen.is_empty() {
+            self.kugel_nr.resize(self.panzer.len(), 0);
+        }
         for i in 0..self.panzer.len() {
             let ich = spieler.filter(|_| i == self.mein);
             // (tied down on a low-loader: whoever sits in it stays there, a fire burns on)
@@ -491,7 +522,7 @@ impl Gefecht {
                 }
                 // (no crew of its own flies a jet or takes what only waits on the park)
                 None if self.an && !self.panzer[i].zerstoert() && !self.panzer[i].bau.art.wartet() => {
-                    let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
+                    let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr, drohnen: &self.drohnen, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
                     Some(self.ki[i].tick(&bild))
                 }
                 None if !self.an => self.uebungsfahrt(sim, i),
@@ -509,6 +540,15 @@ impl Gefecht {
             }
             p.wolken = wolken.clone();
             p.vor_schritt(sim, &ziele, hand);
+            // (the machine guns' bullets of this tick on the drones)
+            if !self.drohnen.is_empty() {
+                let neu = p.kugeln.iter().flatten().filter(|k| k.nr > self.kugel_nr[i]);
+                for k in neu.clone() {
+                    let trifft = self.drohnen.iter().find(|z| z.auf_dem_weg(k.von, k.richtung, k.weit, 0.05).is_some());
+                    self.drohne_getroffen.extend(trifft.map(|z| z.nr));
+                }
+                self.kugel_nr[i] = neu.map(|k| k.nr).max().unwrap_or(self.kugel_nr[i]);
+            }
             if p.wirft && p.jet().is_some() {
                 // (a group of them out of both dispensers, down and to the sides)
                 let l = p.lage(sim);
@@ -884,6 +924,18 @@ impl Gefecht {
                     return false;
                 }
             }
+            // (a small drone on its way: a fuse goes off beside it too)
+            if !self.drohnen.is_empty() {
+                let bis = erster.as_ref().map_or(grenze, |x| x.0);
+                let rand = if w.naehe > 0.0 { w.naehe } else if scharf && w.kaliber < 60.0 && g.von != ZU_FUSS { 0.4 + 0.5 * w.spreng } else { 0.06 };
+                if let Some((nr, t)) = self.drohnen.iter().find_map(|z| z.auf_dem_weg(g.ort, d, bis, rand).map(|t| (z.nr, t))) {
+                    self.drohne_getroffen.push(nr);
+                    if scharf {
+                        self.sprengen(sim, g.ort + d * t, &w, g.von, None, g.nr, laute);
+                        return false;
+                    }
+                }
+            }
             if let Some((_, i, e)) = erster {
                 self.treffen(sim, i, &e, g, d, laute);
                 if scharf && e.ausgang != Ausgang::Kette {
@@ -1086,6 +1138,7 @@ impl Gefecht {
         }
         laute.push(Laut { art: LautArt::Sprengung, ort });
         self.ladung_wirft(sim, ort, w.spreng);
+        self.drohne_getroffen.extend(self.drohnen.iter().filter(|z| (z.ort - ort).length() < 0.9 * w.spreng + z.halb).map(|z| z.nr));
         for i in 0..self.panzer.len() {
             let p = &mut self.panzer[i];
             if p.zerstoert() {

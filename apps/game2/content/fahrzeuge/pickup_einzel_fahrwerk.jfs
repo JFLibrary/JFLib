@@ -1,0 +1,15 @@
+// (Munster) Das Fahrwerk des alten Pickups mit Einzelkabine: Stahlräder mit Chromkappen, Blattfedern, Trommelbremsen, Leiterrahmen, Tank, Auspuff, Ersatzrad.
+
+let Z = import("zivil_teile.jfs")
+let M = import("pickup_einzel_masse.jfs")
+
+/// das Rad; gummi: false ohne Reifen, platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0) { return Z.rad({gruppe: "laufrad ${art}", r: M.ROLLE_R, felge: 0.190, b: 0.1025, art: "stahl", kappe: true, schuessel: 0.02, tief: 0.007, n: 34, lang: 0.034, schraeg: 10, gummi: gummi, platt: platt}) }
+fn schwinge() { return Z.achse({spur: M.SPUR, feder: "blatt", bremse: "trommel", x: 0.335, hoch: 0.215, dick: 1.0, lang: 0.48}) }
+fn unten(add) {
+  Z.unterbau(add, {x: [0.335, 0.405], profil: [[2.200, 0.440], [2.200, 0.520], [1.850, 0.570], [1.180, 0.570], [0.800, 0.279], [-0.520, 0.279], [-0.800, 0.592], [-2.000, 0.592], [-2.720, 0.592], [-2.720, 0.515], [-2.000, 0.500], [-0.830, 0.500], [-0.585, 0.205], [0.830, 0.205], [1.210, 0.490], [1.850, 0.490]],
+    quer: [[2.050, 0.450, 0.345, 0.080], [0.500, 0.212, 0.345, 0.060], [-0.350, 0.212, 0.345, 0.060], [-1.100, 0.505, 0.345, 0.075], [-1.950, 0.505, 0.345, 0.075], [-2.660, 0.518, 0.345, 0.070]],
+    getriebe: [0.000, 0.790, 0.300], wellen: [[0.030, 0.270, -1.420, 0.350]], tank: [-0.720, 0.335, -1.030, -0.440, 0.592, -0.640],
+    auspuff: [[0.180, 0.520, 1.350], [0.230, 0.320, 0.980], [0.235, 0.232, 0.600], [0.235, 0.232, -0.500], [0.235, 0.440, -0.850], [0.235, 0.480, -1.150], [0.235, 0.480, -1.850], [0.520, 0.420, -2.250], [0.600, 0.360, -2.620]], topf: [-0.400, 0.100, 0.235, 0.232, 0.056],
+    ersatzrad: [-2.290, 0.416, 0.335, 0.085]})
+}

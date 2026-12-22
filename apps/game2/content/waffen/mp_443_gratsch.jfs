@@ -1,0 +1,73 @@
+// (Munster) Die Pistole MP-443 Gratsch als Modell, ganz aus Stahl und kantig: der schmale Schlitten mit breiten Schrägen und groben Riefen hinten,
+// der Rahmen aus demselben Stahl mit glatten Flanken, der eckige Abzugsbügel mit dem Haken vorn; am Griff links und rechts eine schwarze
+// Schale, hinten das Schlagstück.  Die Teile der Familie stehen in pistole_teile.jfs.  WAFFE.md und waffe_bau.jfs sagen, welche Parameter
+// es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let pi = import("pistole_teile.jfs")
+let M = import("mp_443_gratsch_masse.jfs")
+
+pm.all()
+wm.all()
+pi.material()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let BLANK = "waffe_blank"
+let KUNST = "waffe_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let S = M.MUENDUNG[1]
+let LINIE = M.VISIERE[0].auge[1]
+let FUGE = 0.0130
+let OBEN = 0.0400
+let ORT = M.GELENKE[5].ort
+let A = M.GELENKE[5].achse
+let H = 0.0880                    // so lang ist der Griff
+
+fn waffe() {
+  let t = pi.lauf(S, 0.0300, 0.0610, OBEN - 0.0014, M.MUENDUNG[2], 0.1392, 0.0166, 0.0062, 0.0338)
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  // ---- der Rahmen: glatt, vorn unten gerade abgeschrägt; hinten der kurze Sporn
+  add(ww.profil([[-0.0390, FUGE - 0.0001], [0.1240, FUGE - 0.0001], [0.1240, 0.0040], [0.1180, -0.0040], [-0.0360, -0.0040]], 0.0288, 0.0016), BLANK, "rahmen")
+  add(ww.profil([[-0.0340, FUGE - 0.0010], [-0.0440, FUGE - 0.0014], [-0.0510, 0.0092], [-0.0510, 0.0062], [-0.0430, 0.0020], [-0.0400, -0.0070], [-0.0310, -0.0070]], 0.0236, 0.0014), BLANK, "sporn")
+  // die flache Mulde der Flanke über dem Abzug, vorn die Kante der Führung
+  add(ww.seiten(ww.flanke([[[0.0560, -0.0016], [0.1140, -0.0016], [0.1190, 0.0050], [0.1190, 0.0072], [0.0560, 0.0072]]], 0.0142, 0.0008, 0.0004)), BLANK, "flanke")
+  // ---- der Griff: der Stahl vorn und hinten, quer gerieft; die Schalen mit ihrem Feld aus Riefen
+  add(ww.griff([[0.0205, -0.0036]] + pi.griff_umriss(ORT, A, H, [[0.016, 0.0245], [0.034, 0.0250], [0.088, 0.0258], [0.088, -0.0258], [0.066, -0.0262], [0.036, -0.0252], [0.016, -0.0222]]) + [[-0.0340, -0.0036]], 0.0250, 0.0030), BLANK, "griff")
+  let q = fn(p) { return pi.griff_umriss(ORT, A, H, p) }
+  add(ww.seiten(ww.flanke([q([[0.0130, -0.0150], [0.0130, 0.0060], [0.0220, 0.0170], [0.0860, 0.0190], [0.0860, -0.0225], [0.0600, -0.0228], [0.0340, -0.0212]])], 0.0118, 0.0036, 0.0014)), KUNST, "griff schale")
+  add(ww.seiten(geom.merge([ww.flanke([q([[0.0300 + i * 0.0056, -0.0165], [0.0300 + i * 0.0056, 0.0135], [0.0328 + i * 0.0056, 0.0135], [0.0328 + i * 0.0056, -0.0165]])], 0.0150, 0.0010, 0.0005) for i in 0..9])), KUNST, "griff riefen")
+  let r = fn(s, t) { let p = pi.am_griff(ORT, A, s - H, t); return p }
+  add(ww.seiten(ww.walze_x(0.0032, 0.0140, 0.0160, r(0.0225, -0.0030)[1], r(0.0225, -0.0030)[0], 12)), STAHL, "griff schraube")
+  add(ww.profil(q([[0.0826, 0.0272], [0.0884, 0.0274], [0.0884, -0.0268], [0.0826, -0.0268]]), 0.0300, 0.0014), BLANK, "griff rand")
+  // der Bügel: eckig, vorn unten der Haken, vorn gerieft
+  add(ww.buegel([[0.0150, -0.0030], [0.0180, -0.0205], [0.0240, -0.0285], [0.0650, -0.0300], [0.0765, -0.0310], [0.0735, -0.0200], [0.0770, -0.0030]], 0.0120, 0.0040), BLANK, "buegel")
+  add(geom.merge([kiste(-0.0050, -0.0262 + k * 0.0034, 0.0762 - k * 0.0007, 0.0050, -0.0246 + k * 0.0034, 0.0776 - k * 0.0007) for k in 0..3]), BLANK, "buegel riefen")
+  add(ww.seiten(ww.flanke([ww.runde(0.0090, -0.0200, 0.0180, -0.0120, 0.0022, 3)], 0.0100, 0.0050, 0.0010)), SCHWARZ, "magazinknopf")
+  add(geom.merge(ww.walze_x(0.0018, -0.0150, 0.0150, 0.0030, 0.0440, 8), ww.walze_x(0.0018, -0.0150, 0.0150, 0.0010, 0.0040, 8), ww.walze_x(0.0032, -0.0154, -0.0140, 0.0070, 0.0450, 12)), STAHL, "bolzen")
+  return t
+}
+
+/// der Schlitten: schmal, oben die breiten Schrägen und der flache Rücken; hinten sieben grobe Riefen
+fn verschluss() {
+  let t = pi.schlitten({s: S, q: [[-0.0126, FUGE], [0.0126, FUGE], [0.0126, 0.0300], [0.0062, OBEN], [-0.0062, OBEN], [-0.0126, 0.0300]], hinten: -0.0415, vorn: 0.1392, mat: BLANK, fenster: [0.0310, 0.0605, 0.0250], nut: true,
+    riefen: [[-0.0365, 7, 0.0040, 0.0022, 0.0155, 0.0292, 0]], fase: 0.0009})
+  t.push(teil(geom.merge([kiste(-0.0048, OBEN - 0.0006, z, 0.0048, OBEN + 0.0002, z + 0.0008) for z in [0.0680 + i * 0.0080 for i in 0..7]]).move(0, -S, 0), "panzer_dunkel", "verschluss ruecken"))
+  return t + pi.visiere(S, -0.0350, 0.1290, OBEN, LINIE, SCHWARZ, 0.0086)
+}
+
+fn gelenk(n) {
+  if n == "verschluss" { return verschluss() }
+  if n == "fang" { return pi.fang(0.0320, STAHL) }
+  if n == "sicherung" { return pi.sicherung(0.0180, STAHL, 0.0292) }
+  if n == "abzug" { return pi.abzug(STAHL) }
+  if n == "schlagstueck" { return pi.schlagstueck(STAHL) }
+  return pi.magazin(A, {l: 0.0800, mat: STAHL, boden: KUNST, vor: 0.0280, zurueck: 0.0258, b: 0.0280, h: 0.0075})
+}
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(8000)

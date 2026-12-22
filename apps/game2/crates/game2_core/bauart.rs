@@ -255,7 +255,7 @@ impl Gabel {
 /// a lorry's bed (LADEFLAECHE): how high, from z to z, half its width; its tarpaulin pushed together to the front: where that ends, how high the
 /// rails lie on which it runs
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Ladeflaeche {
+pub struct Lkwbett {
     pub bett: [f64; 4],
     pub frei: f64,
     pub schiene: f64,
@@ -397,8 +397,10 @@ pub struct Bauart {
     pub schnur: Vec<crate::raeumschnur::Werfer>,
     pub pritsche: Option<[f64; 4]>,
     /// a lorry's bed, open to a crane while its sides and its tarpaulin are; a crane's own numbers (kran.rs)
-    pub ladeflaeche: Option<Ladeflaeche>,
+    pub lkwbett: Option<Lkwbett>,
     pub kran: Option<crate::kran::Kranbau>,
+    /// where a man puts boxes (LADEFLAECHE: drohnenkiste.rs)
+    pub ladeflaeche: Option<crate::drohnenkiste::Ladeflaeche>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -485,7 +487,7 @@ impl Bauart {
 
     /// the bed loads are held on: a trailer's, a lorry's
     pub fn bett(&self) -> Option<[f64; 4]> {
-        self.pritsche.or(self.ladeflaeche.map(|l| l.bett))
+        self.pritsche.or(self.lkwbett.map(|l| l.bett))
     }
 
     /// the joints of a bridge in the order they go out (back in the other one): first what puts its pieces together, then what carries
@@ -834,11 +836,13 @@ impl Bauart {
         let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let gabel = d.get("GABEL").map(|g| Gabel::lesen(g, &gelenke)).transpose()?;
         let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
+        let ladeflaeche = d.get("LADEFLAECHE").map(|w| crate::drohnenkiste::Ladeflaeche::lesen(w, |n| gelenke.iter().position(|g| g.name == n))).transpose()?;
         let kran = crate::kran::Kranbau::lesen(&d, &gelenke)?;
-        let ladeflaeche = d.get("LADEFLAECHE").map(|v| v.zahlen::<4>().ok_or("LADEFLAECHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?.and_then(|bett| {
+        // (a lorry's four numbers with a tarpaulin that opens; a pickup's or a van's names are the line above alone)
+        let lkwbett = d.get("LADEFLAECHE").and_then(|v| v.zahlen::<4>()).and_then(|bett| {
             let stueck = |n: &str| gelenke.iter().find(|g| g.name == n).map(|g| g.ort);
             let (vorn, naechstes) = (stueck("plane")?, stueck("plane 2")?);
-            Some(Ladeflaeche { bett, frei: vorn.z + naechstes.z, schiene: vorn.y })
+            Some(Lkwbett { bett, frei: vorn.z + naechstes.z, schiene: vorn.y })
         });
         let winden = reihe("WINDEN", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect();
         let tiefbett = crate::tieflader::Tiefbett::lesen(&d, &gelenke)?;
@@ -913,8 +917,9 @@ impl Bauart {
             tiefbett,
             gabel,
             schnur,
-            ladeflaeche,
+            lkwbett,
             kran,
+            ladeflaeche,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {

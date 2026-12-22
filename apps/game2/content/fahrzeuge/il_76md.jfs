@@ -1,0 +1,100 @@
+// (Munster) L21 · Das Transportflugzeug Il-76MD als Modell, in Originalgröße: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt
+// (teile, zustand, gelenk_..., auf=1: Rampe, Auffahrten, Hecktor, Heckklappen und Türen offen); dazu
+//   fahrwerk=0..1   das Fahrwerk mit seinen Deckeln (1: ausgefahren), klappen=0..1 Landeklappen, vor=0..1 Vorflügel, bremse=0..1 Störklappen
+//   umkehr=0..1     die Schalen der Schubumkehr; tor=0..1: das Heck dazwischen
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let pm = import("panzer_material.jfs")
+let cm = import("il_76md_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("il_76md_masse.jfs")
+let F = import("il_76md_form.jfs")
+let l = import("luft_werkzeug.jfs")
+let ze = import("il_76md_zelle.jfs")
+let ra = import("il_76md_laderaum.jfs")
+let fl = import("il_76md_fluegel.jfs")
+let tw = import("il_76md_triebwerk.jfs")
+let fw = import("il_76md_fahrwerk.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+cm.all()
+
+fn rumpf() {
+  let t = ze.zelle(0) + ra.laderaum(0) + fl.fluegel() + fl.leitwerk() + fw.schaechte()
+  for i in 0..2 { for s in [1, -1] {
+    let o = F.TRIEBWERK[i]
+    let g = tw.gondel(o)
+    t = t + l.teile(g, "triebwerk ${i == 0 ? "innen" : "aussen"} ${s > 0 ? "links" : "rechts"}", fn(m) { return (s > 0 ? m : m.mirror("x")).move(s * o[0], o[1], o[2]) })
+  } }
+  return l.teile(t, "rumpf")
+}
+fn gruppe(g) {
+  let n = g.name
+  if n == "rampe" { return ra.rampe() }
+  if n == "rampe spitze" { return ra.spitze() }
+  if n == "hecktor" { return ra.hecktor() }
+  if n.starts_with("heckklappe") { return ra.heckklappe(g) }
+  if n.starts_with("tuer") { return ze.tuer(g) }
+  if n.starts_with("propeller") { return tw.rad(g.ort[0] > 0 ? 1.0 : -1.0) }
+  if n.starts_with("umkehr") { return tw.schale(n.contains(" oben ")) }
+  if n.starts_with("bein") || n.starts_with("rad ") || n.starts_with("klappe") { return fw.gelenk(g) }
+  return fl.gelenk(g)
+}
+fn gelenk(name) {
+  for g in M.GELENKE { if g.name == name { return l.teile(gruppe(g), "gelenk ${name}") } }
+  assert(false, "${name}: kein Gelenk")
+}
+// (im Spiel stellt das jet.rs)
+let f = float(params.get("fahrwerk", 1))
+let tor = float(params.get("tor", int(params.get("auf", 0))))
+// erst Rampe, Tor und Klappen, dann die Auffahrten (im Spiel sagt das FOLGT in il_76md_masse.jfs)
+fn tor_auf(g) { return math.clamp(g.name == "rampe spitze" ? tor * 2 - 1 : tor * 2, 0, 1) }
+fn stufe(a, b) { let u = math.clamp((f - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) }
+fn stellung(g) {
+  let n = g.name
+  if n.starts_with("bein") { return g.bis * (1 - stufe(0.28, 1.0)) }
+  if n.starts_with("klappe") { return g.bis + (g.ruhe - g.bis) * stufe(0.0, 0.30) }
+  if n.starts_with("propeller") { return float(params.get("propeller", 0)) }
+  if n.starts_with("landeklappe") { return g.bis * float(params.get("klappen", 0)) }
+  if n.starts_with("vorfluegel") { return g.bis * float(params.get("vor", 0)) }
+  if n.starts_with("luftbremse") { return g.bis * float(params.get("bremse", 0)) }
+  if n.starts_with("umkehr") { return g.bis * float(params.get("umkehr", 0)) }
+  if g.nutzen == "rampe" { return g.bis * tor_auf(g) }
+  return g.nutzen == "jet" ? g.ruhe : nil
+}
+let T = {rumpf: rumpf, gelenk: gelenk, wrack: fn(z) { return import("il_76md_wrack.jfs").wrack(z) }}
+bau.bauen(M, T, "Il-76MD", {antrieb: "luft", stellung: stellung})
+// (die Kolben gleiten in ihren Hülsen; die Räder sitzen auf ihren Achsen)
+model.allow("gelenk bein *", ["rumpf federbeinhuelse", "rumpf buglager"])
+model.allow("gelenk rad *", "gelenk bein *", 0.16)
+// (das Leitwerk eines Wracks legt das Spiel für sich hin)
+model.exempt(["wrack turm *"], ["floats"])
+
+let BILD = params.get("bild", nil)
+fn kam(n, von, nach, fov, b = 1600, h = 1000) { if BILD == nil || BILD.split(",").contains(n) { model.camera(n, von, nach, fov, b, h) } }
+kam("ganz", [33, 12, 40], [0, 4.6, -3.5], 40, 1800, 1050)
+kam("held", [11, 2.0, 34], [0, 4.2, 4], 44, 1800, 1000)
+kam("seite", [95, 6.5, -5.0], [0, 6.5, -5.0], 29, 2000, 700)
+kam("vorne", [0, 6.2, 85], [0, 6.2, 0], 36, 1800, 700)
+kam("oben", [0.01, 105, -5], [0, 0, -5], 30, 1500, 1500)
+kam("hinten", [-30, 9, -48], [0, 5.2, -9], 38, 1800, 1050)
+kam("bug", [7.0, 3.2, 25.5], [0, 3.5, 15.5], 40)
+kam("auge", [6.5, 1.75, 22.5], [0, 3.2, 14.5], 58)
+kam("rampe", [4.5, 2.6, -23.5], [0, 2.8, -9], 50)
+kam("raum", [0.6, 3.75, 10.4], [-0.1, 3.2, -8], 72)
+kam("raumheck", [-0.7, 3.8, -8.0], [0.2, 3.1, 8], 72)
+kam("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 0.9, M.PILOT[2] + 6], 66)
+kam("tafel", [0.0, 5.30, 13.35], [0, 4.62, 14.9], 66)
+kam("navigator", [0.0, 3.75, 15.45], [0, 3.10, 17.6], 74)
+kam("triebwerk", [10.2, 2.9, 11.6], [6.9, 4.1, 5.0], 42)
+kam("triebwerk2", [12.8, 3.0, -3.6], [7.8, 4.3, 3.4], 44)
+kam("fahrwerk", [9.0, 1.2, 4.2], [3.0, 1.5, -1.8], 44)
+kam("bugfahrwerk", [4.2, 0.9, 17.6], [0.0, 1.2, 12.9], 38)
+kam("bauch", [6.0, 0.35, 14.5], [0, 1.5, 0], 60)
+kam("leitwerk", [15, 14, -40], [0, 10.0, -23], 40)
+kam("heckstand", [3.6, 4.6, -29.5], [0, 5.0, -24.4], 34)
+kam("fluegel", [21, 10, 9], [11, 5.2, -1], 52)
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(params.get("zustand", "heil") == "heil" ? 125000 : 125000)

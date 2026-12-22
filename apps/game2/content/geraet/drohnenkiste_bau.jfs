@@ -1,0 +1,310 @@
+// (Munster) Die Kiste einer kleinen Drohne aus den Zahlen von drohnenkiste_masse.jfs: Schale mit Rand, Rippen und Füßen, Griffe an den Enden, Verschlüsse vorn (+z),
+// Scharniere hinten; der Deckel mit vier Mulden zum Stapeln, dem erhabenen Bild der Drohne und dem leeren Namensschild; offen der Schaumstoff mit der leeren Mulde in der
+// Form der Drohne (die Flügel neben dem Rumpf), darunter eine helle Lage: man sieht, was hineingehört.
+//
+//   materialien()            die Materialien der Kisten
+//   kiste(art, offen)        die Teile {m, mat, name}: "koerper ..." fest, "deckel ..." dreht um das Scharnier, "verschluss ..." die Hebel
+//   daten(art)               ihre Zeile aus KISTEN
+
+let B = import("geraet_bau.jfs")
+let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
+let M = import("drohnenkiste_masse.jfs")
+let U = import("drohnenkiste_umrisse.jfs")
+let teil = B.teil
+
+// ---- wie jede aussieht: lack; rippen: die Mitten der Rippen vorn und hinten, rb ihre Breite; verschluss: die Mitten der Verschlüsse, klein: die kleinen Beschläge; ecken:
+// Stahlwinkel an den Ecken; gurte: wo die Riemen liegen; bild: [Maßstab, Versatz x, Versatz z] der Drohne auf dem Deckel, liegt: die Nase nach +x (sonst nach hinten),
+// front: der Maßstab ihres kleinen Bilds an der Vorderseite; schaum: {s: Maßstab, x: wo längs = 0 liegt, xf: wo die Wurzeln der Flügel liegen, tief: die Mulde des Rumpfs,
+// faecher: [x0, z0, x1, z1] für das Zubehör}
+let ARTEN = {
+  mavic_3: {lack: "schwarz", rippen: [-0.165, 0.165], rb: 0.014, verschluss: [-0.125, 0.125], klein: true, bild: [0.47, 0.0, -0.022], front: 0.225,
+    schaum: {s: 0.92, x: 0.004, tief: 0.065, faecher: [[-0.046, 0.058, 0.036, 0.128], [-0.046, -0.128, 0.036, -0.058]]}},
+  fpv_drohne: {lack: "schwarz", rippen: [-0.205, 0.205], rb: 0.034, verschluss: [-0.145, 0.145], klein: true, bild: [0.62, 0.0, -0.022], front: 0.40,
+    schaum: {s: 1.0, x: -0.062, tief: 0.090, faecher: [[0.108, 0.012, 0.190, 0.152], [0.108, -0.152, 0.190, -0.012]]}},
+  desert_hawk_iii: {lack: "sand", rippen: [-0.385, -0.170, 0.170, 0.385], rb: 0.026, verschluss: [-0.275, 0.275], bild: [0.355, 0.0, -0.028], front: 0.145,
+    schaum: {s: 0.52, x: 0.185, xf: 0.392, tief: 0.100, faecher: [[-0.390, -0.170, -0.270, 0.170], [-0.250, 0.010, -0.132, 0.170], [-0.250, -0.170, -0.132, -0.010]]}},
+  leleka_100: {lack: "oliv", rippen: [-0.440, -0.170, 0.170, 0.440], rb: 0.022, verschluss: [-0.260, 0.260], bild: [0.305, 0.0, -0.034], front: 0.122,
+    schaum: {s: 0.55, x: 0.185, xf: 0.466, tief: 0.105, faecher: [[-0.466, 0.075, -0.250, 0.186], [-0.466, -0.055, -0.250, 0.055], [-0.466, -0.186, -0.250, -0.075]]}},
+  rq_20_puma: {lack: "sand", rippen: [-0.490, -0.370, -0.170, 0.170, 0.370, 0.490], rb: 0.030, verschluss: [-0.270, 0.270], bild: [0.268, 0.0, -0.054], front: 0.108,
+    schaum: {s: 0.55, x: 0.170, xf: 0.516, tief: 0.110, faecher: [[-0.516, 0.012, -0.355, 0.186], [-0.516, -0.186, -0.355, -0.012]]}},
+  lancet_3: {lack: "gruen", rippen: [-0.460, -0.215, 0.215, 0.460], rb: 0.020, verschluss: [-0.330, 0.330], ecken: true, bild: [0.550, -0.026, 0.0], liegt: true, front: 0.245,
+    schaum: {s: 0.56, x: 0.076, tief: 0.120, faecher: [[-0.566, 0.010, -0.395, 0.194], [-0.566, -0.194, -0.395, -0.010], [-0.080, 0.085, 0.170, 0.170], [-0.080, -0.170, 0.170, -0.085]]}},
+  orlan_10: {lack: "oliv", rippen: [-0.555, -0.175, 0.175, 0.555], rb: 0.030, verschluss: [-0.270, 0.270], gurte: [-0.420, 0.420], bild: [0.232, 0.0, -0.066], front: 0.100,
+    schaum: {s: 0.62, x: 0.176, xf: 0.556, tief: 0.130, faecher: []}},
+  spy_ranger_330: {lack: "braun", rippen: [-0.420, -0.180, 0.180, 0.420], rb: 0.026, verschluss: [-0.290, 0.290], ecken: true, bild: [0.222, 0.0, -0.066], front: 0.096,
+    schaum: {s: 0.52, x: 0.092, xf: 0.558, tief: 0.120, faecher: [[0.450, -0.048, 0.558, 0.048]]}},
+}
+
+// der Lack jeder Farbe, daneben der hellere Ton des Bilds
+let _defs = [
+  ["kiste_schwarz", {texture: "paint", color: "#2f302f", tile: 0.45, wear: 0.34, seed: 2201}],
+  ["kiste_sand", {texture: "paint", color: "#a3916a", tile: 0.70, wear: 0.40, seed: 2202}],
+  ["kiste_oliv", {texture: "paint", color: "#535840", tile: 0.70, wear: 0.40, seed: 2203}],
+  ["kiste_gruen", {texture: "paint", color: "#33433a", tile: 0.70, wear: 0.40, seed: 2204}],
+  ["kiste_braun", {texture: "paint", color: "#5d543d", tile: 0.70, wear: 0.40, seed: 2205}],
+  ["kiste_schwarz_hell", {texture: "paint", color: "#c4c6c1", tile: 0.45, wear: 0.24, seed: 2211}],
+  ["kiste_sand_hell", {texture: "paint", color: "#e9dfc2", tile: 0.45, wear: 0.24, seed: 2212}],
+  ["kiste_oliv_hell", {texture: "paint", color: "#cdca9f", tile: 0.45, wear: 0.24, seed: 2213}],
+  ["kiste_gruen_hell", {texture: "paint", color: "#b9cbaa", tile: 0.45, wear: 0.24, seed: 2214}],
+  ["kiste_braun_hell", {texture: "paint", color: "#d9cba0", tile: 0.45, wear: 0.24, seed: 2215}],
+  ["kiste_schaum", {texture: "wool", color: "#3f4346", tile: 0.09, wear: 0.10, roughness: 0.96, seed: 2221}],
+  ["kiste_schaum_hell", {texture: "wool", color: "#bb9448", tile: 0.09, wear: 0.10, roughness: 0.96, seed: 2222}],
+]
+fn materialien() {
+  B.materialien()
+  for d in _defs { model.material(d[0], d[1]) }
+}
+
+fn daten(art) {
+  for k in M.KISTEN { if k.art == art { return k } }
+  assert(false, "eine Kiste ${art} gibt es nicht")
+}
+
+// ---- Formen
+
+fn _mine(l) { let m = l[0]; for v in l { m = math.min(m, v) }; return m }
+fn _maxe(l) { let m = l[0]; for v in l { m = math.max(m, v) }; return m }
+
+fn _aussen(m, glatt = 35) { return (m.check().outward ? m : m.flip()).smooth(glatt) }
+/// ein Rechteck mit runden Ecken [x, z], um e nach innen gerückt
+fn _rr(hx, hz, r, e = 0.0, n = 3) { return wz.runde(-hx + e, -hz + e, hx - e, hz - e, math.max(0.004, r - e), n) }
+/// ein Körper aus Ringen [[einwärts, y], ...]
+fn _ringe(hx, hz, r, l, glatt = 35) { return _aussen(cage.loft([[[p[0], q[1], p[1]] for p in _rr(hx, hz, r, q[0])] for q in l], true, "ngon", "ngon").mesh(0), glatt) }
+/// ein Klotz auf einer Fläche bei z0, nach +z bis z1, vorn um f schmaler (zwölf Dreiecke)
+fn _klotz(x0, y0, x1, y1, z0, z1, f = 0.003) {
+  let g = math.min(f, 0.35 * math.min(x1 - x0, y1 - y0))
+  return _aussen(cage.loft([[[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], [[x0 + g, y0 + g, z1], [x1 - g, y0 + g, z1], [x1 - g, y1 - g, z1], [x0 + g, y1 - g, z1]]], true, "ngon", "ngon").mesh(0), 5)
+}
+fn _hinten(m) { return m.rotate_y(180) }
+/// was vorn an der Wand z = 0 gebaut ist, an das Ende bei x = a (d = 1) oder x = -a
+fn _ende(m, a, d) { return m.rotate_y(d > 0 ? 90 : -90).move(d * a, 0, 0) }
+/// ein Umriss ohne die Punkte, die weniger als t neben der Geraden zwischen ihren Nachbarn liegen (an einem kleinen Bild sieht man sie nicht)
+fn _duenn(u, t) {
+  let l = [p for p in u]
+  let i = 0
+  while i < len(l) && len(l) > 4 {
+    let a = l[(i + len(l) - 1) % len(l)]
+    let b = l[(i + 1) % len(l)]
+    let d = [b[0] - a[0], b[1] - a[1]]
+    let n = vec.len(d)
+    let weg = n < 0.0000001 ? 0.0 : math.abs(d[0] * (l[i][1] - a[1]) - d[1] * (l[i][0] - a[0])) / n
+    if weg < t { l = [l[k] for k in 0..len(l) if k != i] } else { i += 1 }
+  }
+  return l
+}
+/// eine flache Form aus einem Umriss [[x, z], ...] von y an, h hoch, oben gefast
+fn _flach(u, y, h, f = 0.0012) { return wz.platte([u], y, h, f) }
+
+// ---- die Maße aller Kisten: die Wand steht an den Enden EX, vorn und hinten EZ hinter dem äußeren Quader; der Rand 8 mm vor ihr
+let EX = 0.050
+let EZ = 0.022
+let UNTEN = 0.026       // so hoch über dem Boden beginnt die Schale
+let WAND = 0.010
+
+fn _bild(D, A, y, t) {
+  // das Bild auf dem Deckel: die Nase nach hinten (von den Verschlüssen her gesehen oben), bei liegt nach +x
+  let l = []
+  for q in U.deckel(D.art) {
+    let u = [A.get("liegt", false) ? [A.bild[1] + A.bild[0] * p[0], A.bild[2] + A.bild[0] * p[1]] : [A.bild[1] + A.bild[0] * p[1], A.bild[2] - A.bild[0] * p[0]] for p in q.u]
+    l.push(_flach(_duenn(u, 0.0013), y - 0.001, 0.001 + 0.006 * q.h, q.h > 0.9 ? 0.0014 : 0.0))
+  }
+  t.push(teil(geom.merge(l), "kiste_${A.lack}_hell", "deckel bild"))
+}
+
+fn _deckel(D, A, offen) {
+  let t = []
+  let LACK = "kiste_${A.lack}"
+  let hx = D.laenge / 2 - EX
+  let hz = D.breite / 2 - EZ
+  let H = D.hoehe
+  let S = D.scharnier[1]
+  let R = A.get("klein", false) ? 0.030 : 0.042
+  let huelle = [[-0.006, S + 0.002], [-0.008, S + 0.004], [-0.008, S + 0.024], [0.0, S + 0.029], [0.0, H - 0.034], [0.012, H - 0.020]]
+  t.push(teil(_ringe(hx, hz, R, (offen ? [[0.013, H - 0.030], [WAND, S + 0.002]] : []) + huelle), LACK, "deckel schale"))
+  // die Platte darauf mit den vier Mulden, um jede ein Rahmen bis zur Oberkante
+  let rand = A.get("klein", false) ? 0.006 : 0.008
+  let mx = D.fuss[0] / 2 + rand
+  let mz = D.fuss[1] / 2 + rand
+  let loch = fn(m, e) { return [[m[0] - mx - e, m[2] - mz - e], [m[0] + mx + e, m[2] - mz - e], [m[0] + mx + e, m[2] + mz + e], [m[0] - mx - e, m[2] + mz + e]] }
+  t.push(teil(wz.platte([_rr(hx, hz, R, 0.0135)] + [loch(m, 0.002) for m in D.mulden], H - 0.0205, 0.0105, 0.0015), LACK, "deckel platte"))
+  t.push(teil(geom.merge([wz.platte([wz.runde(m[0] - mx - 0.009, m[2] - mz - 0.009, m[0] + mx + 0.009, m[2] + mz + 0.009, 0.010, 1), loch(m, 0.0)], H - 0.0202, 0.0202, 0.0) for m in D.mulden]), LACK, "deckel mulden"))
+  // Rippen vorn und hinten, wo Platz ist
+  if H - 0.036 - (S + 0.031) > 0.030 {
+    let r = [_klotz(x - A.rb / 2, S + 0.027, x + A.rb / 2, H - 0.037, hz - 0.001, hz + 0.0055, 0.0035) for x in A.rippen]
+    let e = A.get("ecken", false) ? [] : [_ende(_klotz(z - A.rb / 2, S + 0.027, z + A.rb / 2, H - 0.037, 0.0, 0.0065, 0.0035), hx - 0.001, d) for z in [-0.42 * hz, 0.42 * hz] for d in [1, -1]]
+    t.push(teil(geom.merge(r + (A.get("ecken", false) ? [] : [_hinten(m) for m in r]) + e), LACK, "deckel rippen"))
+  }
+  _bild(D, A, H - 0.010, t)
+  // das leere Schild, zwei Nieten
+  let sb = A.get("klein", false) ? [0.050, 0.011] : [0.070, 0.022]
+  let sx = D.schild[0]
+  let sz = D.schild[2]
+  t.push(teil(_flach([[sx - sb[0], sz - sb[1]], [sx + sb[0], sz - sb[1]], [sx + sb[0], sz + sb[1]], [sx - sb[0], sz + sb[1]]], H - 0.011, 0.0030, 0.0010), "geraet_blank", "deckel schild"))
+  t.push(teil(geom.merge([geom.box(0.0048, 0.0024, 0.0048).move(sx + d * (sb[0] - 0.007), H - 0.0085, sz) for d in [-1, 1]]), "geraet_stahl", "deckel nieten"))
+  // die Haken der Verschlüsse, die oberen Blätter der Scharniere
+  let g = A.get("klein", false) ? 0.80 : 1.0
+  t.push(teil(geom.merge([_klotz(x - 0.022 * g, S + 0.006, x + 0.022 * g, S + 0.006 + 0.034 * g, hz - 0.001, hz + 0.0120, 0.003) for x in A.verschluss]), "geraet_schwarz", "deckel haken"))
+  t.push(teil(geom.merge([_hinten(_klotz(x - 0.034 * g, S + 0.003, x + 0.034 * g, S + 0.022, hz + 0.0070, hz + 0.0105, 0.001)) for x in _scharniere(D)]), "geraet_stahl", "deckel scharniere"))
+  if A.get("ecken", false) { t.push(teil(_winkel(hx, hz, R, S + 0.032, H - 0.036), "geraet_stahl", "deckel ecken")) }
+  if offen {
+    // innen: der Schaumstoff mit Noppen
+    t.push(teil(geom.prism(_rr(hx, hz, R, WAND + 0.002), H - 0.029 - (S + 0.018)).move(0, S + 0.018, 0), "kiste_schaum", "deckel schaum"))
+    let p = D.laenge > 1.0 ? 0.072 : 0.058
+    let nx = int((2 * hx - 0.050) / p)
+    let nz = int((2 * hz - 0.050) / p)
+    let noppe = geom.cone(0.60 * p, 0.0150, 4).rotate_y(45).rotate_x(180)
+    t.push(teil(geom.merge([noppe.move((i - (nx - 1) / 2.0) * p, S + 0.0185, (k - (nz - 1) / 2.0) * p) for i in 0..nx for k in 0..nz]), "kiste_schaum", "deckel noppen"))
+  }
+  return t
+}
+
+// (bei der Orlan liegen dort, wo sie sonst säßen, die Riemen)
+fn _scharniere(D) { let x = D.laenge < 0.7 ? 0.120 : D.art == "orlan_10" ? 0.325 : 0.31 * D.laenge; return [-x, x] }
+
+/// vier Stahlwinkel um die Ecken der Wand, von y0 bis y1
+fn _winkel(hx, hz, r, y0, y1) {
+  let q = []
+  for [e, s] in [[-0.0040, 1], [0.0014, -1]] {
+    let a = [[hx - e, hz - 0.075]]
+    for k in 0..3 { a.push([hx - r + (r - e) * math.cos_deg(45.0 * k), hz - r + (r - e) * math.sin_deg(45.0 * k)]) }
+    a.push([hx - 0.075, hz - e])
+    for k in 0..len(a) { q.push(a[s > 0 ? k : len(a) - 1 - k]) }
+  }
+  let m = _aussen(geom.prism(q, y1 - y0).move(0, y0, 0), 50)
+  return geom.merge(m, m.mirror("x"), m.mirror("z"), m.mirror("x").mirror("z"))
+}
+
+fn _griff(D, d) {
+  let g = d > 0 ? D.griffe[0] : D.griffe[1]
+  let a = D.laenge / 2 - EX
+  let z = M.GRIFF_LANG / 2 + 0.014
+  let stange = B.draht(0.0062, [[d * (a - 0.001), g[1], -z], [g[0], g[1], -z], [g[0], g[1], z], [d * (a - 0.001), g[1], z]], 0.012, 6, 2)
+  let huelse = B.walze_z(0.0105, g[2] - M.GRIFF_LANG / 2, g[2] + M.GRIFF_LANG / 2, g[0], g[1], 8, 0.0025)
+  let fuss = geom.merge([_ende(_klotz(s * z - 0.014, g[1] - 0.024, s * z + 0.014, g[1] + 0.024, 0.0, 0.0085, 0.003), a - 0.001, d) for s in [-1, 1]])
+  return [teil(stange, "geraet_stahl", "koerper griff stange"), teil(huelse, "geraet_gummi", "koerper griff huelse"), teil(fuss, "geraet_schwarz", "koerper griff halter")]
+}
+
+fn _koerper(D, A, offen) {
+  let t = []
+  let LACK = "kiste_${A.lack}"
+  let hx = D.laenge / 2 - EX
+  let hz = D.breite / 2 - EZ
+  let S = D.scharnier[1]
+  let R = A.get("klein", false) ? 0.030 : 0.042
+  let T = S - 0.008                      // die Oberseite des Schaumstoffs
+  let boden = offen ? T - A.schaum.tief - 0.012 : 0.0
+  let huelle = [[0.014, UNTEN], [0.0, UNTEN + 0.014], [0.0, S - 0.029], [-0.008, S - 0.024], [-0.008, S - 0.004], [-0.006, S - 0.002]]
+  t.push(teil(_ringe(hx, hz, R, huelle + (offen ? [[WAND, S - 0.002], [WAND, boden]] : [])), LACK, "koerper schale"))
+  // die Dichtung im Spalt
+  t.push(teil(offen ? wz.platte([_rr(hx, hz, R, -0.0030), _rr(hx, hz, R, 0.0030)], S - 0.0025, 0.0045, 0.0010) : _ringe(hx, hz, R, [[-0.0030, S - 0.003], [-0.0030, S + 0.003]]), "geraet_gummi", "koerper dichtung"))
+  // die Füße
+  let fx = D.fuss[0] / 2
+  let fz = D.fuss[1] / 2
+  t.push(teil(geom.merge([_aussen(cage.loft([[[p[0] + f[0], q[1], p[1] + f[2]] for p in [[-fx - q[0], -fz - q[0]], [fx + q[0], -fz - q[0]], [fx + q[0], fz + q[0]], [-fx - q[0], fz + q[0]]]] for q in [[-0.0015, 0.0], [0.0030, UNTEN + 0.001]]], true, "ngon", "ngon").mesh(0), 30) for f in D.fuesse]), "geraet_gummi", "koerper fuesse"))
+  // Rippen rundum
+  let r = [_klotz(x - A.rb / 2, UNTEN + 0.012, x + A.rb / 2, S - 0.027, hz - 0.001, hz + 0.0055, 0.0035) for x in A.rippen]
+  let e = A.get("ecken", false) ? [] : [_ende(_klotz(z - A.rb / 2, UNTEN + 0.012, z + A.rb / 2, S - 0.027, 0.0, 0.0065, 0.0035), hx - 0.001, d) for z in [-0.62 * hz, 0.62 * hz] for d in [1, -1]]
+  t.push(teil(geom.merge(r + [_hinten(m) for m in r] + e), LACK, "koerper rippen"))
+  if A.get("ecken", false) { t.push(teil(_winkel(hx, hz, R, UNTEN + 0.016, S - 0.034), "geraet_stahl", "koerper ecken")) }
+  t += _griff(D, 1) + _griff(D, -1)
+  // vorn das kleine Bild der Drohne, die Nase nach oben (bei liegt zur Seite)
+  let ym = 0.5 * (UNTEN + 0.014 + S - 0.029)
+  let u = U.deckel(D.art)[0].u
+  let lo = _mine([p[0] for p in u])
+  let hi = _maxe([p[0] for p in u])
+  let v = [A.get("liegt", false) ? [A.front * (p[0] - 0.5 * (lo + hi)), ym + A.front * p[1]] : [A.front * p[1], ym + A.front * (p[0] - 0.5 * (lo + hi))] for p in u]
+  t.push(teil(geom.region([_duenn(v, A.get("klein", false) ? 0.0007 : 0.0016)], 0.0035, {}).move(0, 0, hz - 0.001), "kiste_${A.lack}_hell", "koerper bild"))
+  // die Böcke der Verschlüsse, die Scharniere
+  let g = A.get("klein", false) ? 0.80 : 1.0
+  t.push(teil(geom.merge([_klotz(x - 0.022 * g, S - 0.078 * g, x + 0.022 * g, S - 0.028, hz - 0.001, hz + 0.0100, 0.003) for x in A.verschluss]), "geraet_schwarz", "koerper bock"))
+  t.push(teil(geom.merge([geom.merge(wz.um_x([[0, x - 0.034 * g], [0.0075, x - 0.034 * g], [0.0075, x + 0.034 * g], [0, x + 0.034 * g]], 6, 65).rotate_x(30).move(0, S, D.scharnier[2]), _hinten(_klotz(x - 0.034 * g, S - 0.022, x + 0.034 * g, S - 0.003, hz + 0.0070, hz + 0.0105, 0.001))) for x in _scharniere(D)]), "geraet_stahl", "koerper scharniere"))
+  if offen { t += _schaum(D, A, hx, hz, R, T) }
+  return t
+}
+
+fn _schaum(D, A, hx, hz, R, T) {
+  let F = A.schaum
+  let s = F.s
+  let tief = F.tief
+  let rand = _rr(hx, hz, R, WAND + 0.001)
+  let rumpf = [[F.x + s * p[0], s * p[1]] for p in U.rumpf(D.art)]
+  let fach = [wz.runde(q[0], q[1], q[2], q[3], 0.014, 2) for q in F.faecher]
+  // die Flügel neben dem Rumpf, die Wurzel vorn, die Nase nach außen
+  let fl = []
+  let f = U.fluegel(D.art)
+  if f != nil {
+    let lo = _mine([p[0] for p in f])
+    let hi = _maxe([p[0] for p in f])
+    let zc = hz - WAND - 0.017 - s * hi
+    for d in [1.0, -1.0] { fl.push([[F.xf - s * p[1], d * (zc + s * p[0])] for p in f]) }
+    let innen = zc + s * lo
+    let bauch = U.bauch(D.art)
+    assert(innen > s * bauch + 0.006, "${D.art}: Flügel und Rumpf laufen ineinander (${innen}, ${s * bauch})")
+  }
+  let t = []
+  let oben = 0.034                      // die dunkle Lage, so tief liegen die Flügel
+  t.push(teil(wz.platte([rand, rumpf] + fl + fach, T - oben, oben, 0.0025), "kiste_schaum", "koerper schaum"))
+  t.push(teil(wz.platte([rand, rumpf] + fach, T - tief, tief - oben + 0.0002, 0.0), "kiste_schaum_hell", "koerper schaum unten"))
+  t.push(teil(geom.prism(rand, 0.0140).move(0, T - tief - 0.0135, 0), "kiste_schaum_hell", "koerper schaum boden"))
+  return t
+}
+
+/// die Hebel der Verschlüsse: zu über den Haken gelegt, offen hängen sie herab
+fn _hebel(D, A, offen) {
+  let hz = D.breite / 2 - EZ
+  let S = D.scharnier[1]
+  let g = A.get("klein", false) ? 0.80 : 1.0
+  let l = []
+  for x in A.verschluss {
+    let m = geom.merge(_klotz(x - 0.0175 * g, S - 0.068 * g, x + 0.0175 * g, S + 0.018 * g, hz + 0.0095, hz + 0.0180, 0.0030), _klotz(x - 0.0110 * g, S - 0.058 * g, x + 0.0110 * g, S + 0.008 * g, hz + 0.0175, hz + 0.0220, 0.0025))
+    let y = S - 0.064 * g
+    l.push(offen ? m.move(0, -y, -hz - 0.0110).rotate_x(150).move(0, y, hz + 0.0160) : m)
+  }
+  return [teil(geom.merge(l), A.lack == "schwarz" ? "geraet_stahl" : "geraet_schwarz", "verschluss hebel")]
+}
+
+/// die Riemen: zu stramm um die Kiste, offen liegen sie unter ihr auf dem Boden
+fn _gurte(D, A, offen) {
+  let hz = D.breite / 2 - EZ
+  let H = D.hoehe
+  let S = D.scharnier[1]
+  let l = []
+  let s = []
+  for x in A.gurte {
+    if offen {
+      let z = D.breite / 2
+      l.push(B.band([[-z - 0.150, 0.0012], [-z - 0.080, 0.0060], [-z - 0.020, 0.0012], [z + 0.030, 0.0012], [z + 0.090, 0.0080], [z + 0.160, 0.0014]], 0.038, 0.0024, x))
+      s.push(geom.region([[[-0.026, -0.016], [0.026, -0.016], [0.026, 0.016], [-0.026, 0.016]], [[-0.020, -0.009], [0.020, -0.009], [0.020, 0.009], [-0.020, 0.009]]], 0.0050, {bevel: 0.001}).rotate_x(-90).move(x, 0.0, z + 0.166))
+    } else {
+      let h = [[hz - 0.013, UNTEN - 0.0010], [hz + 0.0012, UNTEN + 0.0135], [hz + 0.0092, S - 0.024], [hz + 0.0092, S + 0.024], [hz + 0.0012, H - 0.0335], [hz - 0.0125, H - 0.0088]]
+      l.push(B.schlaufe(h + [[-h[len(h) - 1 - i][0], h[len(h) - 1 - i][1]] for i in 0..len(h)], 0.038, 0.0024, x))
+      // vorn die Schnalle und das lose Ende
+      s.push(_klotz(x - 0.025, S - 0.110, x + 0.025, S - 0.076, hz + 0.0030, hz + 0.0110, 0.003))
+      l.push(_klotz(x - 0.018, S - 0.190, x + 0.018, S - 0.105, hz + 0.0020, hz + 0.0066, 0.001))
+    }
+  }
+  return [teil(geom.merge(l), "geraet_gurt_schwarz", "gurt riemen"), teil(geom.merge(s), "geraet_stahl", "gurt schnallen")]
+}
+
+/// zwei Bänder halten den offenen Deckel
+fn _halter(D) {
+  let l = []
+  let S = D.scharnier[1]
+  let q = D.scharnier[2]
+  let a = 0.150
+  let c = math.cos_deg(M.OFFEN)
+  let s = math.sin_deg(M.OFFEN)
+  for d in [-1, 1] {
+    let x = d * (D.laenge / 2 - EX - 0.002)
+    l.push(geom.sweep(profile.rect(0.0110, 0.0016), [[x, S - 0.0020, q + a + 0.012], [x, S - 0.0008, q + a], [x, S + s * a - c * 0.0008, q + c * a + s * 0.0008], [x, S + s * (a + 0.012), q + c * (a + 0.012)]], false, 40))
+  }
+  return [teil(geom.merge(l), "geraet_gurt_schwarz", "band halter")]
+}
+
+fn kiste(art, offen) {
+  let D = daten(art)
+  let A = ARTEN[art]
+  let d = _deckel(D, A, offen)
+  if offen { let o = D.scharnier; d = B.hin(d, fn(m) { return m.move(-o[0], -o[1], -o[2]).rotate(M.OFFEN, vec(M.DECKEL_ACHSE)).move(o[0], o[1], o[2]) }) }
+  return _koerper(D, A, offen) + d + _hebel(D, A, offen) + (A.get("gurte") != nil ? _gurte(D, A, offen) : []) + (offen ? _halter(D) : [])
+}

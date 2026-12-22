@@ -57,7 +57,7 @@ pub fn hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
         s.panzer_dazu(art, o, o);
         if let Some(g) = s.gefecht.as_mut() {
             g.partei(0);
-            if let Some(p) = g.panzer.last_mut().filter(|p| p.bau.ladeflaeche.is_some()) {
+            if let Some(p) = g.panzer.last_mut().filter(|p| p.bau.lkwbett.is_some()) {
                 (p.offen, p.offen_da) = (true, true);
             }
         }

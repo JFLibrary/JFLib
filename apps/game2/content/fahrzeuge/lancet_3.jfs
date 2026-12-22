@@ -1,0 +1,80 @@
+// (Munster) Die Lancet-3 auf ihrer Startschiene, nur von außen.  Gruppen: rumpf und die Gelenke (Bezug der Drohne), start (Schiene, Transportkiste; Bezug des
+// Bodens); die Maße: lancet_3_masse.jfs.  Parameter: start=0 die Drohne allein in ihrem Bezug (wie im Flug), teile=1 jede Gruppe in ihrem Bezug,
+// gelenk_NAME=WERT ein Gelenk gestellt (Leerzeichen als _), zustand=beschaedigt zerbrochen am Boden, bild=a,b nur diese Kameras, passung=0.5 die Passung der
+// Gelenke in Millimetern, fein=1 die Prüfung auf so viele Millimeter (nur mit start=0 sinnvoll).
+let pm = import("panzer_material.jfs")
+let pb = import("panzer_bau.jfs")
+let om = import("lancet_3_material.jfs")
+let M = import("lancet_3_masse.jfs")
+let te = import("lancet_3_teile.jfs")
+let ti = import("lancet_3_schiene.jfs")
+let wr = import("lancet_3_wrack.jfs")
+
+pm.all()
+om.all()
+model.name("Lancet-3")
+
+let teile = int(params.get("teile", 0)) == 1
+let mit_start = int(params.get("start", 1)) == 1
+let zustand = params.get("zustand", "heil")
+
+// ---- die Passung: jede Gruppe in sich; ein Gelenk sitzt in dem, woran es hängt; die Röhre liegt in den Sätteln
+pb.passung()
+let P = float(params.get("passung", 1)) / 1000.0
+let alle = ["rumpf *", "start *"]
+for g in M.GELENKE { alle.push("gelenk ${g.name} *") }
+for a in alle { model.allow(a, a) }
+for g in M.GELENKE { model.allow("gelenk ${g.name} *", ["rumpf", "start"].contains(g.an) ? "${g.an} *" : "gelenk ${g.an} *", g.an == "start" ? 0.003 : P) }
+model.allow("start *", "rumpf *", 0.001)
+model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+let fein = float(params.get("fein", 0)) / 1000.0
+if fein > 0 { model.expect_fit(fein, fein) }
+
+let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
+let hier = fn(m) { return m }
+let lage = teile || !mit_start ? hier : fn(m) { return m.rotate_x(-M.START_NEIGUNG).move(M.START[0], M.START[1], M.START[2]) }
+if zustand != "heil" {
+  assert(zustand == "beschaedigt", "zustand: die Lancet-3 gibt es nur heil und beschaedigt")
+  setze(wr.wrack(), hier)
+} else {
+  setze(te.rumpf(), lage)
+  for g in M.GELENKE {
+    let q = g
+    let kette = [g]
+    while q.an != "rumpf" && q.an != "start" { q = [k for k in M.GELENKE if k.name == q.an][0]; kette.push(q) }
+    if q.an == "start" && !mit_start { continue }
+    let wo = q.an == "start" ? hier : lage
+    setze(q.an == "start" ? ti.deckel() : te.gelenk(g.name), fn(m) {
+      if teile { return m }
+      let r = m
+      for k in kette { let w = float(params.get("gelenk_${k.name.replace(" ", "_")}", k.ruhe)); r = r.rotate(w, vec(k.achse)).move(k.ort[0], k.ort[1], k.ort[2]) }
+      return wo(r)
+    })
+  }
+  if mit_start { setze(ti.start(), hier) }
+}
+
+let nur = params.get("bild", "")
+let hoehe = mit_start || zustand != "heil" ? 0.0 : -M.START[1]
+let kam = fn(n, a, z, fov) { if nur == "" || ",${nur},".contains(",${n},") { model.camera(n, [a[0], a[1] + hoehe, a[2]], [z[0], z[1] + hoehe, z[2]], fov, 1600, 1000) } }
+if zustand == "heil" {
+  kam("schraeg", [2.6, 1.9, 2.9], [0.15, 0.58, 0.15], 38)
+  kam("spieler", [3.2, 1.7, 3.8], [0.20, 0.62, 0.20], 34)
+  kam("seite", [-8.0, 0.9, 0.30], [0.0, 0.68, 0.30], 18)
+  kam("vorn", [0.1, 1.2, 6.0], [0.25, 0.68, 0.0], 24)
+  kam("oben", [0.16, 6.0, 0.25], [0.15, 0.0, 0.25], 30)
+  kam("hinten", [-2.0, 1.5, -2.5], [0.05, 0.60, 0.0], 38)
+  kam("nase", [0.42, 1.12, 1.42], [0.0, 0.98, 0.70], 30)
+  kam("motor", [-0.62, 0.72, -1.30], [0.0, 0.52, -0.60], 34)
+  kam("fluegel", [0.95, 1.35, 0.95], [0.10, 0.82, 0.22], 36)
+  kam("schlitten", [-0.72, 0.72, 0.42], [0.0, 0.64, -0.02], 34)
+  kam("schiene", [1.05, 1.05, 2.45], [0.0, 0.85, 1.35], 38)
+  kam("fuss", [-0.95, 0.65, -1.25], [0.0, 0.16, -0.62], 38)
+  kam("kiste", [0.25, 1.25, 1.10], [0.92, 0.18, 0.05], 42)
+} else {
+  kam("schraeg", [1.7, 1.2, 1.9], [0.0, 0.10, 0.0], 40)
+  kam("spieler", [2.9, 1.7, 3.6], [0.0, 0.10, 0.0], 28)
+  kam("nah", [-0.95, 0.60, 1.25], [0.0, 0.10, 0.35], 40)
+  kam("oben", [0.01, 4.2, 0.0], [0.0, 0.0, 0.0], 36)
+}
+model.budget(60000)

@@ -1,0 +1,166 @@
+// (Munster) Die Form der F-16AM: der Rumpf mit der spitzen Nase, dem Rücken hinter der Haube und den scharfen Kanten, die neben dem Cockpit beginnen und in
+// den Flügel laufen; darunter der Einlauf, der in den Bauch und das Triebwerk übergeht; hinten die flachen Absätze mit den Bremsklappen; der Wulst unter dem
+// Seitenleitwerk; die Haube aus einem Stück; Flügel und Leitwerk.  In den Tabellen steht vorn der Abstand s von der Nase; z = NASE - s.
+//
+//   formen() -> eine Map:
+//     R    der Rumpf, t = 0 unten in der Mitte, 10 die Kante, 20 oben in der Mitte
+//     G    Einlauf, Bauch und Triebwerk um x = 0, ebenso; die Lippe ist schräg geschnitten: oben steht sie weiter vorn
+//     B    der Absatz neben der Düse um x = 0 (er steht bei x = +-BX); sein Ende sind die Bremsklappen
+//     D    der Wulst am Fuß des Seitenleitwerks, hinten darin der Bremsschirm
+//     KZ   die Haube, t = 0 ihre Kante auf dem Rumpf, 8 oben in der Mitte
+
+let lw = import("luft_werkzeug.jfs")
+let f3 = import("f35_form.jfs")
+let jw = import("su_35s_werkzeug.jfs")
+
+let NASE = 8.100
+let BX = 0.810
+fn z(s) { return NASE - s }
+
+// ---- der Flügel: vorn 40 Grad gepfeilt, hinten gerade
+fn fl_vorn(x) { return 2.744 - 0.8391 * x }
+fn fl_hinten(x) { return -2.220 }
+fn fl_mitte(x) { return 2.080 }
+fn fl_dicke(x) { return 0.170 - 0.0322 * (x - 1.150) }
+let WURZEL = 1.150
+let ENDE = 4.572
+let FL = {T: [[x, fl_vorn(x), fl_hinten(x), fl_dicke(x)] for x in [1.000, 4.600]], hin: fn(d, h, zz) { return vec(h, fl_mitte(h) + d, zz) }}
+/// die Scharniere des Vorflügels und des Flaperons
+fn nase_z(x) { return fl_vorn(x) - 0.460 + 0.066 * (x - 1.300) }
+fn klappe_z(x) { return -1.420 - 0.100 * (x - 1.200) }
+let NASE_X = [1.300, 4.470]
+let KLAPPE_X = [1.200, 3.220]
+
+// ---- das Leitwerk: das Seitenleitwerk (h ist die Höhe über dem Boden), das Höhenleitwerk (es dreht sich als Ganzes, seine hintere Ecke ist
+// abgeschnitten), die zwei kleinen Flossen unter dem Heck
+let FI = {T: [[2.900, -2.855, -5.385, 0.150], [4.980, -5.125, -6.395, 0.056], [5.080, -5.265, -6.430, 0.040]], hin: fn(d, h, zz) { return vec(d, h, zz) }}
+fn ruder_z(h) { return -4.800 - 0.6488 * (h - 3.060) }
+let RUDER_H = [3.060, 4.740]
+let HOEHE_Y = 2.060
+let HO = {T: [[1.070, -3.980, -6.420, 0.110], [2.460, -5.146, -6.420, 0.062], [2.790, -5.423, -5.960, 0.044]], hin: fn(d, h, zz) { return vec(h, HOEHE_Y - 0.1763 * (h - 1.070) + d, zz) }}
+// (eine Flosse unten: h läuft von der Wurzel schräg nach außen und unten)
+let BF = {T: [[0.000, -3.300, -4.700, 0.060], [0.540, -3.780, -4.640, 0.030], [0.570, -3.830, -4.620, 0.020]], hin: fn(d, h, zz) { return vec(0.440 + 0.309 * h + 0.951 * d, 1.480 - 0.951 * h + 0.309 * d, zz) }}
+
+// ---- der Rumpf: [s, Kante x, y; unten y, Griff x, Griff an der Kante x, y; oben Griff an der Kante x, y, Griff x, y]
+let _R = [
+  [0.000, 0.012, 1.970, 1.959, 0.007, 0.00, 0.006, 0.00, 0.006, 0.007, 1.981],
+  [0.060, 0.050, 1.970, 1.921, 0.027, 0.00, 0.027, 0.00, 0.027, 0.027, 2.019],
+  [0.200, 0.104, 1.971, 1.868, 0.057, 0.00, 0.057, 0.00, 0.057, 0.057, 2.074],
+  [0.500, 0.190, 1.974, 1.787, 0.105, 0.00, 0.103, 0.00, 0.104, 0.105, 2.163],
+  [1.000, 0.296, 1.980, 1.699, 0.163, 0.00, 0.155, 0.00, 0.162, 0.163, 2.274],
+  [1.500, 0.372, 1.988, 1.645, 0.205, 0.00, 0.190, 0.00, 0.205, 0.205, 2.360],
+  [1.900, 0.418, 1.996, 1.620, 0.230, 0.00, 0.208, 0.00, 0.230, 0.230, 2.416],
+  [2.300, 0.452, 2.004, 1.606, 0.250, 0.00, 0.220, 0.00, 0.250, 0.250, 2.462],
+  [2.750, 0.482, 2.014, 1.600, 0.272, 0.00, 0.230, 0.00, 0.275, 0.268, 2.510],
+  [3.300, 0.512, 2.026, 1.600, 0.300, 0.02, 0.225, 0.00, 0.290, 0.290, 2.540],
+  [3.800, 0.556, 2.036, 1.604, 0.330, 0.07, 0.185, 0.03, 0.270, 0.310, 2.565],
+  [4.300, 0.630, 2.044, 1.612, 0.360, 0.15, 0.125, 0.10, 0.210, 0.330, 2.595],
+  [4.800, 0.735, 2.052, 1.625, 0.380, 0.27, 0.085, 0.22, 0.150, 0.345, 2.625],
+  [5.300, 0.865, 2.060, 1.645, 0.400, 0.40, 0.062, 0.36, 0.105, 0.350, 2.655],
+  [5.800, 1.005, 2.068, 1.680, 0.450, 0.50, 0.050, 0.49, 0.080, 0.355, 2.680],
+  [6.320, 1.150, 2.076, 1.720, 0.500, 0.55, 0.050, 0.60, 0.070, 0.360, 2.700],
+  [7.000, 1.150, 2.080, 1.760, 0.600, 0.35, 0.060, 0.60, 0.070, 0.360, 2.712],
+  [8.000, 1.150, 2.080, 1.800, 0.600, 0.30, 0.050, 0.58, 0.070, 0.360, 2.712],
+  [9.000, 1.150, 2.080, 1.840, 0.600, 0.30, 0.040, 0.56, 0.070, 0.360, 2.700],
+  [10.320, 1.150, 2.080, 1.880, 0.600, 0.30, 0.030, 0.54, 0.070, 0.360, 2.680],
+  [10.800, 1.090, 2.080, 1.900, 0.600, 0.26, 0.030, 0.48, 0.070, 0.360, 2.670],
+  [11.600, 1.045, 2.080, 1.910, 0.600, 0.22, 0.040, 0.42, 0.080, 0.360, 2.655],
+  [12.600, 1.030, 2.076, 1.920, 0.550, 0.20, 0.050, 0.38, 0.080, 0.350, 2.632],
+  [13.150, 1.020, 2.075, 1.930, 0.500, 0.20, 0.050, 0.36, 0.080, 0.330, 2.612],
+]
+let R_ENDE = 13.150
+/// die halbe Dicke der Kante: vorn ein dünner Grat, dann so dick wie die Wurzel des Flügels, hinten die Seite des Absatzes
+fn _kantendicke(s) {
+  if s < 6.320 { return 0.006 }
+  let zz = z(s)
+  return zz > fl_hinten(WURZEL) ? math.max(0.006, jw.halb(FL, WURZEL, zz)) : 0.008 + 0.034 * math.clamp((s - 10.35) / 1.2, 0, 1)
+}
+fn _rumpf(s) { return jw.schnitt(f3.werte(_R, s), _kantendicke(s)) }
+
+// ---- Einlauf, Bauch, Triebwerk: [s, halbe Breite, unten, oben, wie kantig]
+let _G = [
+  [3.900, 0.612, 0.950, 1.530, 3.4],
+  [4.250, 0.632, 0.946, 1.560, 3.7],
+  [4.700, 0.654, 0.948, 1.680, 4.1],
+  [5.200, 0.682, 0.958, 1.860, 4.5],
+  [6.000, 0.732, 0.985, 2.060, 5.0],
+  [6.700, 0.774, 1.018, 2.200, 5.2],
+  [7.600, 0.794, 1.045, 2.320, 5.2],
+  [8.600, 0.784, 1.075, 2.340, 4.6],
+  [9.600, 0.756, 1.130, 2.380, 3.8],
+  [10.600, 0.720, 1.210, 2.430, 3.1],
+  [11.600, 0.674, 1.302, 2.500, 2.6],
+  [12.500, 0.628, 1.376, 2.565, 2.2],
+  [13.100, 0.596, 1.412, 2.586, 2.0],
+  [13.550, 0.570, 1.430, 2.570, 2.0],
+]
+let G_ENDE = 13.550
+/// so weit steht die Lippe oben vor: am Rand bei s = 3.90 um 0.25 m, bis s = 4.40 verliert es sich
+fn lippe(s, y) { let k = math.clamp((4.400 - s) / 0.500, 0, 1); return 0.250 * k * math.clamp((y - 0.950) / 0.580, 0, 1) }
+
+// ---- der Absatz neben der Düse, der Wulst am Fuß des Seitenleitwerks
+let _B = [[12.700, 0.150, 1.995, 2.155, 4.0], [13.000, 0.200, 1.985, 2.165, 5.0], [13.160, 0.205, 1.985, 2.165, 5.0], [13.600, 0.200, 2.010, 2.148, 4.6], [14.000, 0.188, 2.045, 2.120, 4.0], [14.100, 0.176, 2.062, 2.104, 3.4]]
+let B_FEST = 13.150
+let _D = [
+  [9.050, 0.016, 2.620, 2.708, 2.0], [9.400, 0.050, 2.580, 2.764, 2.0], [9.900, 0.086, 2.540, 2.850, 2.1], [10.500, 0.112, 2.520, 2.930, 2.2], [11.300, 0.132, 2.520, 2.985, 2.3],
+  [12.300, 0.150, 2.530, 3.014, 2.4], [13.100, 0.162, 2.580, 3.024, 2.4], [13.600, 0.162, 2.640, 3.010, 2.3], [13.900, 0.142, 2.686, 2.974, 2.2], [14.040, 0.096, 2.732, 2.920, 2.0], [14.080, 0.046, 2.782, 2.870, 2.0],
+]
+// ---- die Haube: [s, die Höhe ihres Scheitels, wie rund], [s, ihre halbe Breite unten]
+let _KANZEL = [[2.700, 2.515, 2.00], [2.900, 2.606, 2.00], [3.150, 2.706, 2.00], [3.450, 2.804, 2.05], [3.750, 2.874, 2.10], [4.050, 2.914, 2.15], [4.350, 2.926, 2.20], [4.650, 2.920, 2.20], [5.000, 2.898, 2.15],
+  [5.350, 2.864, 2.10], [5.650, 2.826, 2.05], [5.950, 2.782, 2.00], [6.150, 2.746, 2.00], [6.300, 2.716, 2.00]]
+let _BREIT = [[2.700, 0.000], [2.720, 0.060], [2.780, 0.130], [2.950, 0.240], [3.200, 0.345], [3.500, 0.424], [3.900, 0.472], [4.400, 0.486], [4.900, 0.468], [5.400, 0.418], [5.900, 0.340], [6.300, 0.262]]
+let HAUBE_VORN = 2.700
+let BOGEN = 5.040              // hier endet der bewegliche Teil, dahinter die feste Scheibe
+let HAUBE_HINTEN = 6.300
+
+fn _reihe(fs, ende) {
+  let l = []
+  for s in fs { l.push([z(s), _rumpf(s)]) }
+  return l
+}
+let R_FORM = _reihe(f3.staffel(0.0, R_ENDE, [0.03, 0.08, 0.20, 0.34, 0.55, 1.00, 1.80, 2.70, 3.50, 4.40, 5.04, 5.80, 6.30, 6.32, 6.60, 7.10, 8.40, 9.60, 10.32, 10.60, 11.60, 12.60], 0.420), R_ENDE)
+let _K = [[s, s <= 2.7001 ? 20.0 : jw.t_oben(R_FORM, z(s), f3.werte(_BREIT, s)[1])] for s in f3.staffel(HAUBE_VORN, HAUBE_HINTEN, [2.710, 2.725, 2.75, 2.80, 2.87, 2.95, 3.05], 0.120)]
+/// das t der Haubenkante auf dem Rumpf bei z: vorn läuft sie von der Mitte zur Seite, hinten wieder nach innen
+fn kante(zz) {
+  let s = math.clamp(NASE - zz, HAUBE_VORN, HAUBE_HINTEN)
+  let i = 0
+  while i < len(_K) - 2 && s > _K[i + 1][0] { i += 1 }
+  return _K[i][1] + (_K[i + 1][1] - _K[i][1]) * (s - _K[i][0]) / (_K[i + 1][0] - _K[i][0])
+}
+fn _ovale(T, stellen, vor = nil) {
+  let l = []
+  for s in stellen {
+    let w = f3.werte(T, s)
+    let q = jw.oval(w[1], w[2], w[3], w[4])
+    l.push(vor == nil ? [z(s), q] : [z(s), q, [vor(s, p[1]) for p in q]])
+  }
+  return l
+}
+fn formen() {
+  let R = R_FORM
+  let G = _ovale(_G, f3.staffel(3.900, G_ENDE, [4.10, 4.40, 5.90, 6.74, 8.60, 9.60, 10.90, 12.00, 12.90], 0.700), lippe)
+  let B = _ovale(_B, f3.staffel(12.700, 14.100, [13.15, 13.16], 0.320))
+  let D = _ovale(_D, f3.staffel(9.050, 14.080, [13.60, 13.90, 14.04], 0.560))
+  // die Haube auf der Kante; hinten geht sie in den Rücken über
+  let KZ = []
+  for s in f3.staffel(HAUBE_VORN, HAUBE_HINTEN, [2.74, 2.80, 2.90, 4.990, 5.036, 5.044, 5.090, 6.160], 0.170) {
+    let zz = z(s)
+    let w = f3.werte(_KANZEL, s)
+    let t0 = kante(zz)
+    let e = lw.punkt(R, zz, t0)
+    let g = math.clamp((s - 5.900) / 0.400, 0, 1)
+    g = g * g * (3 - 2 * g)
+    let l = []
+    for k in 0..9 {
+      let a = 11.25 * k
+      let x = k == 8 ? 0.0 : e.x * math.pow(math.cos_deg(a), 2.0 / w[2])
+      let y = e.y + math.max(0.004, w[1] - e.y) * (k == 0 ? 0.0 : math.pow(math.sin_deg(a), 2.0 / w[2]))
+      let r = lw.punkt(R, zz, t0 + (20.0 - t0) * k / 8.0)
+      l.push([x + (r.x - x) * g, y + (r.y - y) * g])
+    }
+    KZ.push([zz, l])
+  }
+  return {R: R, G: G, B: B, D: D, KZ: KZ}
+}
+/// ein Netz im Bezug des Absatzes an beide Plätze
+fn an_absatz(m) { let q = m.move(BX, 0, 0); return geom.merge(q, q.mirror("x")) }

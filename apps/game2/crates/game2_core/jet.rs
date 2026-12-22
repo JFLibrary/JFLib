@@ -191,6 +191,125 @@ pub const C160: Jetwerte = Jetwerte {
     schwebt: false,
 };
 
+/// (the model list) four turboprops of 3.5 MW under a long straight wing
+pub const C130J: Jetwerte = Jetwerte {
+    flaeche: 162.1,
+    auftrieb: [5.6, 1.7],
+    induziert: 0.044,
+    cw: 0.022,
+    cw_klappe: 0.068,
+    schub: 100_000.0,
+    schub_nb: 100_000.0,
+    propeller: Some(6_200_000.0),
+    rollen: 0.70,
+    nicken: 0.39,
+    abheben: 60.0,
+    anflug: 68.0,
+    fahrwerk: 118.0,
+    ..A400M
+};
+
+/// two turboprops of 2.1 MW: the smallest of the transports
+pub const AN26: Jetwerte = Jetwerte {
+    flaeche: 75.0,
+    auftrieb: [5.6, 1.6],
+    induziert: 0.039,
+    cw: 0.029,
+    cw_fahrwerk: 0.026,
+    schub: 36_000.0,
+    schub_nb: 36_000.0,
+    propeller: Some(1_950_000.0),
+    rollen: 0.85,
+    nicken: 0.48,
+    abheben: 53.0,
+    heck: 12.5 * GRAD,
+    ..C160
+};
+
+/// two engines, canards; a braking parachute
+pub const RAFALE: Jetwerte = Jetwerte {
+    flaeche: 45.7,
+    auftrieb: [2.7, 2.05],
+    alpha: 28.0 * GRAD,
+    induziert: 0.17,
+    cw: 0.018,
+    schub: 50_000.0,
+    schub_nb: 75_000.0,
+    rollen: 3.8,
+    nicken: 0.85,
+    abheben: 62.0,
+    anflug: 75.0,
+    fahrwerk: 150.0,
+    kreis: 6.0,
+    ..EUROFIGHTER
+};
+
+/// Four jet engines, the outer two with reversers.  Game tuning for a lightly loaded aircraft.
+pub const IL_76MD: Jetwerte = Jetwerte {
+    flaeche: 300.0,
+    auftrieb: [5.7, 2.2],
+    alpha: 16.0 * GRAD,
+    induziert: 0.048,
+    cw: 0.040,
+    cw_fahrwerk: 0.022,
+    cw_klappe: 0.055,
+    schirm: 0.0,
+    schub: 190_000.0,
+    schub_nb: 190_000.0,
+    propeller: None,
+    g: 2.3,
+    rollen: 0.50,
+    nicken: 0.30,
+    abheben: 62.0,
+    anflug: 68.0,
+    fahrwerk: 115.0,
+    kreis: 12.0,
+    // (its tail cover touches at 9.7 degrees)
+    heck: 8.5 * GRAD,
+    umkehr: 100_000.0,
+    schwebt: false,
+};
+
+/// two engines, 62 m² of wing and body, twin fins; a braking parachute in the tail boom.  Less afterburner than the real 142 kN: it stays inside the
+/// airspace
+pub const SU_35S: Jetwerte = Jetwerte {
+    flaeche: 62.0,
+    auftrieb: [3.1, 2.2],
+    alpha: 31.0 * GRAD,
+    induziert: 0.14,
+    cw: 0.0235,
+    schirm: 20.0,
+    schub: 86_000.0,
+    schub_nb: 130_000.0,
+    rollen: 3.3,
+    nicken: 0.90,
+    abheben: 66.0,
+    anflug: 75.0,
+    kreis: 7.0,
+    // (its nozzles touch at 13 degrees)
+    heck: 12.0 * GRAD,
+    ..EUROFIGHTER
+};
+
+/// one engine (half of it on each side here), 28 m² of wing with sharp roots
+pub const F_16AM: Jetwerte = Jetwerte {
+    flaeche: 27.9,
+    auftrieb: [3.3, 2.2],
+    alpha: 26.0 * GRAD,
+    induziert: 0.14,
+    cw: 0.0190,
+    schirm: 9.5,
+    schub: 32_500.0,
+    schub_nb: 53_000.0,
+    rollen: 4.2,
+    nicken: 0.95,
+    abheben: 67.0,
+    anflug: 76.0,
+    // (its fins under the tail touch at 13 degrees)
+    heck: 12.0 * GRAD,
+    ..EUROFIGHTER
+};
+
 /// Two turbofans at the tail of a business jet with long wings: gentle, it glides far, no afterburner, no braking chute.
 pub const PEGASUS: Jetwerte = Jetwerte {
     flaeche: 94.9,
@@ -1081,6 +1200,8 @@ impl Panzer {
         let bein = |n: &str| bau.gelenke.iter().find(|g| g.name == n).map_or(1.0, |g| g.bis);
         let umkehr = self.jet().map_or(0.0, |j| j.schubumkehr);
         let s = self.jet().map_or(0.0, |j| j.senkrecht);
+        // (two rudders and no brake beside them: these turn outwards against each other)
+        let ruder_bremst = bau.gelenke.iter().any(|g| g.name == "seitenruder links") && !bau.gelenke.iter().any(|g| g.name.starts_with("luftbremse"));
         let mut motoren = bau.module.iter().zip(&self.schaden.teile).filter(|(m, _)| m.teil == Teil::Motor);
         // (weapon bays: their doors open while the seeker takes its target, and for the moment after something fell out of them)
         let schacht = !self.waffen.is_empty() && !self.waffe().rohrwaffe() && self.flug.as_ref().is_some_and(|f| f.luft) && (self.jet().is_some_and(|j| j.schacht > 0.0) || self.fang.is_some_and(|f| f.1 >= 0.2 * crate::panzer::FANG));
@@ -1132,7 +1253,7 @@ impl Panzer {
             } else if n.starts_with("vorfluegel") {
                 g.bis * stufe(0.06, 0.30, alpha)
             } else if n.starts_with("seitenruder") {
-                g.bis * gier
+                g.bis * if ruder_bremst { clamp(gier + 0.8 * links * klappe, -1.0, 1.0) } else { gier }
             } else if n.starts_with("luftbremse") {
                 g.bis * klappe
             } else if n.starts_with("schachttor ") {

@@ -1,0 +1,100 @@
+// (Munster) Die Teile der Gewehre der L85-Familie (L85A3; die kurze L22A2 kann sie auch nehmen): das lange Gehäuse mit dem Magazin hinter dem
+// Griff, Wangenauflage und Polster, der Griff mit dem Bügel, das Zielfernrohr mit dem kleinen Rotpunktvisier darauf, der Verschluss mit dem
+// Hebel rechts.  Abzug, Wahlhebel, Fang und Magazin leihen sie von ar_teile.jfs.  Nur das Äußere, wie überall hier.
+//
+// Die Lage (Meter, der Bezug wie in WAFFE.md): die Unterkante des Gehäuses am Griff y = 0,002, die Fuge der beiden Hälften 0,033, die
+// Seelenachse 0,050, die Oberkante (der Fuß der Schiene) 0,078; das Gehäuse von z = -0,345 bis 0,080, der Schacht von -0,193 bis -0,117.
+let ww = import("waffe_werkzeug.jfs")
+
+let teil = ww.teil
+let kiste = ww.kiste
+let profil = ww.profil
+let flanke = ww.flanke
+let dreh = ww.dreh
+let seiten = ww.seiten
+let walze_x = ww.walze_x
+
+let SEELE = 0.050
+let OBEN = 0.078
+let VORN = 0.080
+let HALB = 0.0170
+let BRAUN = "waffe_braun"
+let BRAUN_K = "waffe_braun_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+
+/// die Farben der L85A3: matt braun lackiert, die Kunststoffteile etwas dunkler
+fn materialien() {
+  model.material(BRAUN, {texture: "paint", color: "#736550", tile: 0.40, wear: 0.06, seed: 521})
+  model.material(BRAUN_K, {texture: "paint", color: "#605544", tile: 0.30, wear: 0.08, seed: 522})
+}
+
+/// die festen Teile des Gehäuses (Gruppe waffe) mit Griff, Bügel, Wange und Polster
+fn gehaeuse() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  // ---- die obere Hälfte: ein langer Kasten aus Blech; rechts das Auswurffenster und darüber der Schlitz des Hebels, dahinter dunkel
+  let fenster = [[[-0.152, 0.0385], [-0.090, 0.0385], [-0.090, 0.0600], [-0.058, 0.0600], [-0.058, 0.0685], [-0.152, 0.0685]]]
+  add(profil([[-0.345, 0.0345], [-0.345, 0.0720], [-0.339, OBEN], [0.074, OBEN], [VORN, 0.0720], [VORN, 0.0345]], 2 * HALB, 0.0017, fenster), BRAUN, "gehaeuse oben")
+  add(kiste(-0.0013, 0.0380, -0.1525, 0.0003, 0.0690, -0.0575), "panzer_dunkel", "fenster innen")
+  add(kiste(-0.0150, 0.0300, -0.3430, 0.0150, 0.0362, 0.0770), "panzer_dunkel", "fuge")
+  // die Prägungen: eine lange Sicke je Seite, der verstärkte Rand vorn, der Abweiser hinter dem Fenster
+  add(flanke([ww.runde(-0.186, 0.0520, 0.064, 0.0600, 0.0036, 3)], HALB - 0.0003, 0.0012, 0.0006), BRAUN, "sicke links")
+  add(flanke([ww.runde(-0.048, 0.0430, 0.064, 0.0510, 0.0036, 3)], HALB - 0.0003, 0.0012, 0.0006).mirror("x"), BRAUN, "sicke rechts")
+  add(kiste(-HALB - 0.0050, 0.0400, -0.1660, -HALB + 0.0010, 0.0640, -0.1540).bevel(0.0018, 1), BRAUN, "abweiser")
+  // ---- die untere Hälfte mit Abzug und Schacht, hinten fällt sie zur Schulter ab; zwei Steckbolzen halten beide zusammen
+  add(profil([[0.078, 0.0330], [0.078, 0.0140], [0.070, 0.0020], [-0.205, 0.0020], [-0.235, -0.0040], [-0.318, -0.0380], [-0.345, -0.0450], [-0.345, 0.0330]], 2 * HALB - 0.0012, 0.0030), BRAUN, "gehaeuse unten")
+  add(geom.merge(ww.bolzen(0.0040, 2 * HALB, 0.0260, 0.0640, 0.0012), ww.bolzen(0.0040, 2 * HALB, 0.0260, -0.2550, 0.0012), ww.bolzen(0.0024, 2 * HALB, 0.0130, 0.0100, 0.0002), ww.bolzen(0.0024, 2 * HALB, 0.0130, -0.0760, 0.0002), ww.bolzen(0.0040, 2 * HALB, 0.0150, 0.0540, 0.0024)), STAHL, "bolzen")
+  // der Schacht mit seiner Lippe, links der Halter des Magazins
+  add(profil([[-0.193, 0.0080], [-0.117, 0.0080], [-0.117, -0.0260], [-0.122, -0.0310], [-0.188, -0.0310], [-0.193, -0.0260]], 0.0310, 0.0022), BRAUN, "schacht")
+  add(profil([[-0.195, -0.0240], [-0.115, -0.0240], [-0.115, -0.0290], [-0.120, -0.0345], [-0.190, -0.0345], [-0.195, -0.0290]], 0.0335, 0.0018), BRAUN, "schacht lippe")
+  add(geom.merge(kiste(0.0150, -0.0200, -0.1890, 0.0186, 0.0000, -0.1790).bevel(0.0012, 1), kiste(0.0180, -0.0190, -0.1885, 0.0200, -0.0100, -0.1795).bevel(0.0008, 1)), STAHL, "magazinhalter")
+  // ---- der Bügel, der Griff
+  add(ww.buegel([[0.0080, 0.0040], [0.0110, -0.0200], [0.0220, -0.0300], [0.0600, -0.0300], [0.0720, -0.0200], [0.0740, 0.0060]], 0.0140, 0.0045), BRAUN_K, "buegel")
+  add(profil([[0.0260, 0.0040], [0.0200, -0.0040], [-0.0460, -0.0040], [-0.0560, 0.0040]], 0.0300, 0.0016), BRAUN_K, "griff fuss")
+  add(ww.griff([[0.0140, 0.0000], [0.0170, -0.0130], [0.0090, -0.0370], [0.0040, -0.0560], [-0.0040, -0.0820], [-0.0100, -0.1020], [-0.0480, -0.1000], [-0.0530, -0.0890], [-0.0420, -0.0480], [-0.0360, -0.0180], [-0.0420, 0.0000]], 0.0320, 0.0055), BRAUN_K, "griff")
+  // (quer gerippt, wo die Hand anliegt)
+  let rippe = fn(y) { return flanke([[[0.0055 + (y + 0.026) * 0.29, y + 0.0022], [0.0055 + (y + 0.026) * 0.29, y - 0.0022], [-0.0310 + (y + 0.026) * 0.25, y - 0.0022], [-0.0310 + (y + 0.026) * 0.25, y + 0.0022]]], 0.0156, 0.0014, 0.0006) }
+  add(seiten(geom.merge([rippe(-0.0240 - i * 0.0095) for i in 0..8])), BRAUN_K, "griff rippen")
+  add(profil([[-0.0080, -0.1010], [-0.0090, -0.1060], [-0.0470, -0.1040], [-0.0500, -0.0985]], 0.0300, 0.0016), BRAUN_K, "griff kappe")
+  // ---- die Wange oben auf dem hinteren Ende, das Polster, die Ösen für den Riemen
+  add(ww.laengs([[-0.0196, 0.0560], [0.0196, 0.0560], [0.0202, 0.0730], [0.0145, 0.0822], [-0.0145, 0.0822], [-0.0202, 0.0730]], -0.3400, -0.2050, 0.0030), BRAUN_K, "wange")
+  add(profil([[-0.344, 0.0800], [-0.344, -0.0470], [-0.3530, -0.0495], [-0.3565, -0.0200], [-0.3580, 0.0180], [-0.3570, 0.0550], [-0.3530, 0.0825]], 0.0385, 0.0028), "panzer_gummi", "polster")
+  add(geom.sweep(profile.circle(0.0017, 6), [[0.0150, 0.0100, -0.3180], [0.0240, 0.0100, -0.3180], [0.0240, -0.0120, -0.3180], [0.0150, -0.0120, -0.3180]], false, 40), STAHL, "oese")
+  return t
+}
+
+/// das Zielfernrohr auf der Schiene (y ihre Oberkante): das Okular bei z0, die Achse auf y = c, obenauf das kleine Rotpunktvisier mit der
+/// Achse auf y = d
+fn zielfernrohr(z0, y, c, d) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe zielfernrohr ${name}")) }
+  // der Fuß mit seinen zwei Klemmhebeln rechts
+  add(geom.merge(kiste(-0.0150, y - 0.0045, z0 + 0.032, 0.0150, y + 0.0080, z0 + 0.126).bevel(0.0022, 1), kiste(-0.0110, y + 0.0070, z0 + 0.040, 0.0110, c - 0.0100, z0 + 0.118).bevel(0.0022, 1)), SCHWARZ, "fuss")
+  add(geom.merge([geom.merge(walze_x(0.0050, -0.0185, -0.0140, y + 0.0015, z0 + z, 10), kiste(-0.0200, y - 0.0020, z0 + z - 0.022, -0.0165, y + 0.0040, z0 + z + 0.003).bevel(0.0010, 1)) for z in [0.060, 0.112]]), STAHL, "hebel")
+  // der Körper: hinten die Muschel, die Taille, der kantige Kasten mit der Verstellung, vorn die Glocke
+  add(dreh([[0, z0], [0.0150, z0], [0.0186, z0 + 0.003], [0.0190, z0 + 0.016], [0.0168, z0 + 0.021], [0, z0 + 0.021]], c, 20), "panzer_gummi", "muschel")
+  add(dreh([[0, z0 + 0.019], [0.0165, z0 + 0.019], [0.0165, z0 + 0.044], [0.0150, z0 + 0.050], [0, z0 + 0.050]], c, 20), SCHWARZ, "okular")
+  add(ww.laengs([[-0.0170, c - 0.0110], [-0.0110, c - 0.0170], [0.0110, c - 0.0170], [0.0170, c - 0.0110], [0.0170, c + 0.0110], [0.0110, c + 0.0170], [-0.0110, c + 0.0170], [-0.0170, c + 0.0110]], z0 + 0.046, z0 + 0.108, 0.0024), SCHWARZ, "kasten")
+  add(dreh([[0, z0 + 0.100], [0.0165, z0 + 0.100], [0.0200, z0 + 0.112], [0.0205, z0 + 0.140], [0.0215, z0 + 0.142], [0.0215, z0 + 0.152], [0.0195, z0 + 0.153], [0, z0 + 0.153]], c, 22), SCHWARZ, "glocke")
+  add(geom.merge(walze_x(0.0070, 0.0160, 0.0225, c, z0 + 0.074, 14), walze_x(0.0058, -0.0215, -0.0160, c + 0.0010, z0 + 0.088, 12), ww.walze(0.0062, 0.0, 0.0040, 0, 12).rotate_x(-90).move(0, c - 0.0205, z0 + 0.074)), STAHL, "verstellung")
+  add(geom.merge(dreh([[0, z0 - 0.0006], [0.0130, z0 - 0.0006], [0.0130, z0 + 0.0008], [0, z0 + 0.0008]], c, 16), dreh([[0, z0 + 0.1520], [0.0170, z0 + 0.1520], [0.0170, z0 + 0.1538], [0, z0 + 0.1538]], c, 18)), "panzer_optik", "linsen")
+  // das kleine Rotpunktvisier: ein Fuß auf dem Kasten, davor der offene Rahmen
+  add(geom.merge(kiste(-0.0105, c + 0.0150, z0 + 0.060, 0.0105, c + 0.0215, z0 + 0.104).bevel(0.0016, 1), kiste(-0.0120, c + 0.0200, z0 + 0.062, 0.0120, d - 0.0095, z0 + 0.102).bevel(0.0018, 1), geom.region([[[-0.0140, -0.0105], [0.0140, -0.0105], [0.0140, 0.0080], [0.0095, 0.0115], [-0.0095, 0.0115], [-0.0140, 0.0080]], [[-0.0108, -0.0080], [0.0108, -0.0080], [0.0108, 0.0065], [0.0080, 0.0088], [-0.0080, 0.0088], [-0.0108, 0.0065]]], 0.0100, {bevel: 0.0008}).move(0, d, z0 + 0.092)), SCHWARZ, "rotpunkt")
+  add(kiste(-0.0110, d - 0.0082, z0 + 0.0965, 0.0110, d + 0.0086, z0 + 0.0977), "waffe_scheibe", "rotpunkt fenster")
+  return t
+}
+
+// ---- die Gruppen, die sich bewegen, jede in ihrem Bezug (WAFFE.md):
+
+/// der Verschlussträger im Fenster rechts: der Ursprung vorn an ihm auf der Seelenachse; oben die Leiste, die den Schlitz des Hebels deckt; läuft
+/// nach hinten
+fn verschluss() {
+  return [teil(geom.merge(kiste(-0.0150, -0.0105, -0.0790, -0.0020, 0.0095, -0.0010).bevel(0.0012, 1), kiste(-0.0146, 0.0090, -0.0640, -0.0020, 0.0178, 0.0310).bevel(0.0008, 1)), STAHL, "verschluss traeger"),
+    teil(geom.merge(kiste(-0.0156, -0.0035, -0.0560, -0.0140, 0.0035, -0.0300), walze_x(0.0040, -0.0156, -0.0140, 0.0030, -0.0160, 10)), "panzer_dunkel", "verschluss nut")]
+}
+
+/// der Ladehebel rechts am Verschlussträger (das Gelenk ladehebel hängt an verschluss): der Schaft, außen der gebogene Knauf nach hinten oben
+fn ladehebel() {
+  return [teil(geom.merge(kiste(-0.0090, -0.0032, -0.0040, 0.0010, 0.0032, 0.0040).bevel(0.0008, 1), flanke([[[-0.0150, 0.0075], [-0.0190, 0.0045], [-0.0170, -0.0010], [-0.0060, -0.0050], [0.0040, -0.0052], [0.0062, -0.0010], [0.0040, 0.0040], [-0.0060, 0.0050]]], 0.0, 0.0100, 0.0018).mirror("x").move(-0.0085, 0, 0)), STAHL, "ladehebel knauf")]
+}

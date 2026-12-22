@@ -1,0 +1,12 @@
+// (Munster) Das HK416 F mit Schalldämpfer als Modell: das HK416 F (hk416_f.jfs) mit einem Schalldämpfer auf dem Lauf, an der Stelle des
+// Feuerdämpfers.  sd_teile.jfs setzt es zusammen und sagt, wie; die Parameter sind die jeder Waffe (teile, gelenk_NAME, auf, halb).
+let sd = import("sd_teile.jfs")
+let A = import("hk416_f.jfs")
+let M = import("hk416_f_sd_masse.jfs")
+
+fn waffe() { return sd.ohne(A.waffe(), "waffe feuerdaempfer") + sd.daempfer(0.5300, M.MUENDUNG[2], 0.0190, M.MUENDUNG[1], "waffe_schwarz") }
+let gelenk = A.gelenk
+
+sd.bauen(M, {waffe: waffe, gelenk: gelenk}, A.M)
+sd.kameras(M)
+sd.budget(14000)

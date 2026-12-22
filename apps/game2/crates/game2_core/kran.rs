@@ -480,7 +480,7 @@ impl Gefecht {
             p.gas = hin(p.gas, 0.5, 6.0 * DT);
         }
         let l = k.steht.unwrap_or(l);
-        self.am_seil(sim, i, bau, kb, k, &l, b);
+        self.am_kranseil(sim, i, bau, kb, k, &l, b);
     }
 
     /// the key for the outriggers
@@ -788,12 +788,12 @@ impl Gefecht {
     fn darunter(&self, sim: &Simulation, von: Vec3, weit: f64, ausser: BodyId) -> Option<RayHit> {
         let mut v = Vec::new();
         sim.world().ray_cast_all(von, -Vec3::Y, weit, &Filter::mask(FEST | EBENE_SCHUB).excluding(ausser), &mut v);
-        v.into_iter().find(|(id, _)| !self.panzer.iter().any(|p| p.koerper == *id && p.bau.ladeflaeche.is_some() && !p.deck.is_empty())).map(|(_, h)| h)
+        v.into_iter().find(|(id, _)| !self.panzer.iter().any(|p| p.koerper == *id && p.bau.lkwbett.is_some() && !p.deck.is_empty())).map(|(_, h)| h)
     }
 
     /// the hook, what hangs on it, the key that slings and lets go
     #[allow(clippy::too_many_arguments)]
-    fn am_seil(&mut self, sim: &mut Simulation, i: usize, bau: &Bauart, kb: &Kranbau, k: &mut Kran, l: &Iso, b: Option<&Befehl>) {
+    fn am_kranseil(&mut self, sim: &mut Simulation, i: usize, bau: &Bauart, kb: &Kranbau, k: &mut Kran, l: &Iso, b: Option<&Befehl>) {
         let p = &self.panzer[i];
         let s = p.kranlage(kb);
         let lang = p.gelenke[kb.haken] + kb.flasche;

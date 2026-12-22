@@ -1,0 +1,122 @@
+// (Munster) Die Akeron MP in Teilen: das kleine Dreibein (wanne), Drehteller und Bock (turm), Wiege, Startrohr mit den dicken dunklen Puffern und das
+// Gerät mit dem Bildschirm (rohr), der Flugkörper (rakete) und die drei Beine (gelenk).  Jede Gruppe in ihrem Bezug (PANZER.md).
+let rt = import("rohr_teile.jfs")
+let B = import("bodenwaffe_teile.jfs")
+let S = import("bodenwaffe_schirm.jfs")
+let M = import("akeron_mp_masse.jfs")
+
+let teil = B.teil
+let kiste = rt.kiste
+let SAND = "akeron_sand"
+let GESTELL = "akeron_gestell"
+let SCHWARZ = B.SCHWARZ
+let KUNST = B.KUNST
+let STAHL = B.STAHL
+let GUSS = B.GUSS
+let GUMMI = B.GUMMI
+let R = 0.0720                    // das Startrohr außen, innen
+let RI = 0.0675
+let RP = 0.0980                   // die Puffer an den Enden
+let Y = M.ROHR_Y                  // die Achse des Rohrs über dem Bolzen der Wiege
+let X = M.OPTIK[0]                // die Mitte des Geräts
+let BEINE = [["bein vorn", 0.440, 0.0], ["bein links", 0.460, 143.130], ["bein rechts", 0.460, -143.130]]
+
+/// der Kopf des Dreibeins: ein flacher, dreieckiger Block mit den drei Gabeln, oben der Ring mit den Strichen, unten der Haken
+fn wanne() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  // (region steht auf z: hingelegt zeigt ihr y nach hinten)
+  let ecke = fn(r, w) { return [r * math.sin_deg(w), -r * math.cos_deg(w)] }
+  let u = []
+  for b in BEINE { for d in [-24.0, 24.0] { u.push(ecke(0.0660, b[2] + d)) } }
+  add(geom.region([u], 0.0560, {bevel: 0.0060}).rotate_x(-90).move(0, 0.1880, 0), GESTELL, "block")
+  add(B.stehend([[0, 0.2400], [0.0560, 0.2400], [0.0620, 0.2460], [0.0680, 0.2520], [0.0680, 0.2660], [0.0640, 0.2700], [0, 0.2700]], 28), GESTELL, "kopf")
+  add(geom.merge([B.gabel(0.215, 0.080, b[2], 0.0128) for b in BEINE]), GESTELL, "gabeln")
+  add(B.stehend([[0, 0.2680], [0.0590, 0.2680], [0.0615, 0.2710], [0.0615, 0.2920], [0.0590, 0.2950], [0, 0.2950]], 28), STAHL, "ring")
+  add(geom.merge([kiste(-0.0007, 0.2740, 0.0611, 0.0007, i % 3 == 0 ? 0.2890 : 0.2830, 0.0620).rotate_y(10.0 * i) for i in 0..36]), "waffe_weiss", "teilung")
+  add(geom.merge(kiste(-0.0100, 0.2510, 0.0620, 0.0100, 0.2690, 0.0820).bevel(0.0022, 1), rt.walze(0.0045, 0.0780, 0.1020, 0.2600, 10), kiste(-0.0180, 0.2550, 0.0960, 0.0180, 0.2650, 0.1040).bevel(0.0022, 1)).rotate_y(-78.0), SCHWARZ, "klemme")
+  add(geom.merge(B.stehend([[0, 0.1700], [0.0100, 0.1700], [0.0120, 0.1740], [0.0120, 0.1900], [0, 0.1900]], 14), geom.sweep(profile.circle(0.0024, 7), [[0.0, 0.1720, 0.0], [0.0, 0.1580, 0.0], [0.0090, 0.1510, 0.0], [0.0, 0.1430, 0.0], [-0.0080, 0.1500, 0.0]], false, 40)), STAHL, "haken")
+  let l = B.libelle(0.0, 0.0, 0.0)
+  let hin = fn(m) { return m.move(0.0700, 0.2560, 0.0200) }
+  add(geom.merge(hin(l[0]), kiste(0.0560, 0.2470, 0.0060, 0.0840, 0.2570, 0.0340).bevel(0.0020, 1)), SCHWARZ, "libelle")
+  add(hin(l[1]), "waffe_gelb", "libelle glas")
+  return t
+}
+
+fn gelenk(n) {
+  // (die Beine der anderen Gestelle sind grün, diese sandgrau)
+  for b in BEINE { if b[0] == n { return [teil(q.m, q.mat == B.GRUEN ? GESTELL : q.mat, q.name) for q in B.bein("gelenk ${n}", 0.215, b[1], b[2], 0.0125, 0.034)] } }
+  assert(false, "kein Gelenk ${n}")
+}
+
+/// der Drehteller, darauf der kleine Bock mit zwei Backen, rechts und links ein geriffelter Knopf
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  let h = M.ZAPFEN[0]
+  add(B.stehend([[0, -0.0100], [0.0480, -0.0100], [0.0480, 0.0005], [0.0660, 0.0005], [0.0690, 0.0035], [0.0690, 0.0140], [0.0630, 0.0210], [0, 0.0210]], 30), SCHWARZ, "teller")
+  add(rt.laengs([[-0.0460, 0.0180], [0.0460, 0.0180], [0.0460, 0.0600], [0.0360, 0.0740], [-0.0360, 0.0740], [-0.0460, 0.0600]], -0.0520, 0.0520, 0.0045), GESTELL, "bock")
+  let backe = rt.flanke([[[-0.0420, 0.0460], [0.0420, 0.0460], [0.0360, 0.0820], [0.0210, h + 0.0040], [0.0110, h + 0.0180], [-0.0110, h + 0.0180], [-0.0210, h + 0.0040], [-0.0360, 0.0820]]], 0.0340, 0.0140, 0.0022)
+  add(rt.seiten(backe), GESTELL, "backen")
+  add(rt.seiten(geom.merge([rt.walze_x(0.0125, 0.0460, 0.0540, h, 0.0, 6), rt.walze_x(0.0036, 0.0450, 0.0500, 0.0560, -0.0280, 6), rt.walze_x(0.0036, 0.0450, 0.0500, 0.0560, 0.0280, 6)])), STAHL, "bolzen")
+  add(geom.merge(B.knopf(0.0230, 0.0460, 0.0340, 0.0380, 0.0, 1), B.knopf(0.0230, 0.0460, 0.0340, 0.0380, 0.0, -1)), SCHWARZ, "knoepfe")
+  add(kiste(-0.0010, 0.0040, 0.0680, 0.0010, 0.0140, 0.0700), "waffe_weiss", "zeiger")
+  return t
+}
+
+/// was kippt: die Wiege, das Startrohr mit den Puffern und dem Tragegriff, links das Gerät mit Fenster, Bildschirm und zwei Handgriffen
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  // ---- die Wiege
+  add(rt.seiten(rt.flanke([[[-0.0280, 0.0060], [0.0280, 0.0060], [0.0180, -0.0110], [0.0100, -0.0170], [-0.0100, -0.0170], [-0.0180, -0.0110]]], 0.0, 0.0310, 0.0018)), GUSS, "auge")
+  add(rt.walze_x(0.0080, -0.0470, 0.0470, 0.0, 0.0, 14), STAHL, "bolzen")
+  add(geom.merge(kiste(-0.0280, 0.0040, -0.3000, 0.0280, 0.0220, 0.2200).bevel(0.0040, 1), geom.merge([kiste(-0.0320, 0.0070, z - 0.0080, 0.0320, 0.0190, z + 0.0080).bevel(0.0016, 1) for z in [-0.2700, -0.2350, -0.0900, 0.0800, 0.1150]])), GESTELL, "traeger")
+  add(geom.merge(B.sattel(R, Y, 0.0190, 0.0420, -0.2100, -0.1600), B.sattel(R, Y, 0.0190, 0.0420, 0.1400, 0.1900)), GESTELL, "saettel")
+  let schelle = fn(z) { return geom.merge(rt.band(R, z, z + 0.0240, 0.0042, 32), kiste(-0.0150, R + 0.0020, z + 0.0020, 0.0150, R + 0.0130, z + 0.0220).bevel(0.0028, 1), kiste(-0.0045, R + 0.0100, z - 0.0160, 0.0045, R + 0.0170, z + 0.0200).bevel(0.0018, 1)).rotate_z(78.0) }
+  add(geom.merge(schelle(-0.1970), schelle(0.1530)).move(0, Y, 0), SCHWARZ, "schellen")
+  // ---- das Startrohr: kurz und sandfarben, an beiden Enden ein dicker, runder Puffer mit Rillen und acht Stegen
+  add(rt.mantel(R, RI, -0.6900, 0.6900, 32).move(0, Y, 0), SAND, "startrohr")
+  let puffer = rt.dreh([[R - 0.0010, 0.5500], [0.0800, 0.5500], [0.0900, 0.5580], [RP, 0.5740], [RP, 0.6080], [0.0930, 0.6120], [0.0930, 0.6180], [RP, 0.6220], [RP, 0.6480], [0.0930, 0.6520], [0.0930, 0.6580], [RP, 0.6620], [RP, 0.6860], [0.0930, 0.6960], [0.0850, 0.7000], [RI, 0.7000], [RI, 0.6890], [R - 0.0010, 0.6890], [R - 0.0010, 0.5500]], 0.0, 32)
+  let stege = geom.merge([kiste(-0.0110, 0.0880, 0.5720, 0.0110, RP + 0.0040, 0.6880).bevel(0.0035, 1).rotate_z(22.5 + 45.0 * i) for i in 0..8])
+  let ende = geom.merge(puffer, stege)
+  add(geom.merge(ende, ende.mirror("z")).move(0, Y, 0), KUNST, "puffer")
+  add(geom.merge(rt.band(R, 0.3700, 0.3860, 0.0028, 32), rt.band(R, 0.5300, 0.5520, 0.0040, 32), rt.band(R, -0.5520, -0.5300, 0.0040, 32), rt.band(R, -0.3860, -0.3700, 0.0028, 32)).move(0, Y, 0), GESTELL, "baender")
+  add(rt.band(R, 0.4700, 0.4840, 0.0009, 32).move(0, Y, 0), "waffe_gelb", "ring")
+  add(rt.striche(R, 0.4250, 4, 0.0300, 0.0056).move(0, Y, 0), "waffe_weiss", "striche")
+  add(geom.merge(kiste(-0.0120, R - 0.0020, -0.0150, 0.0120, R + 0.0100, 0.0150).bevel(0.0030, 1), kiste(-0.0120, R - 0.0020, 0.2250, 0.0120, R + 0.0100, 0.2550).bevel(0.0030, 1), geom.sweep(profile.circle(0.0080, 10), [[0.0, R + 0.0020, 0.0], [0.0, R + 0.0330, 0.0180], [0.0, R + 0.0380, 0.0420], [0.0, R + 0.0380, 0.1980], [0.0, R + 0.0330, 0.2220], [0.0, R + 0.0020, 0.2400]], false, 40)).move(0, Y, 0), KUNST, "tragegriff")
+  add(kiste(-0.0140, R - 0.0030, -0.3300, 0.0140, R + 0.0120, -0.2600).bevel(0.0035, 1).move(0, Y, 0), SCHWARZ, "dose")
+  // ---- das Gerät: zwei Ausleger, der gedrungene Kasten mit abgeschrägten Kanten, oben die Platte mit Rippen
+  add(geom.merge(kiste(0.0250, 0.0050, -0.2850, 0.1300, 0.0210, -0.2490).bevel(0.0028, 1), kiste(0.0250, 0.0050, -0.1300, 0.1300, 0.0210, -0.0940).bevel(0.0028, 1)), GESTELL, "ausleger")
+  add(rt.laengs([[X - 0.0640, -0.0120], [X - 0.0480, -0.0280], [X + 0.0480, -0.0280], [X + 0.0640, -0.0120], [X + 0.0640, 0.1420], [X + 0.0480, 0.1600], [X - 0.0480, 0.1600], [X - 0.0640, 0.1420]], -0.2900, -0.0400, 0.0050), GESTELL, "geraet")
+  add(geom.merge(kiste(X - 0.0420, 0.1570, -0.2700, X + 0.0420, 0.1670, -0.0560).bevel(0.0035, 1), geom.merge([kiste(X - 0.0350, 0.1650, -0.2580 + 0.0260 * i, X + 0.0350, 0.1700, -0.2470 + 0.0260 * i).bevel(0.0013, 1) for i in 0..8])), SCHWARZ, "geraet deckel")
+  add(geom.merge(rt.rippen(X + 0.0640, 1.0, 0.0100, 0.0760, -0.1500, -0.0560, 7, 0.0046), rt.flanke([rt.runde(-0.2720, 0.0040, -0.1720, 0.0800, 0.0070)], X + 0.0630, 0.0042, 0.0014)), SCHWARZ, "geraet seite")
+  add(rt.flanke([rt.runde(-0.2720, 0.0960, -0.0560, 0.1320, 0.0060)], X + 0.0630, 0.0040, 0.0014), SAND, "geraet schild")
+  add(geom.merge([rt.walze_x(0.0032, X + 0.0660, X + 0.0688, y, z, 6) for y in [0.0120, 0.0720] for z in [-0.2640, -0.1800]]), STAHL, "geraet schrauben")
+  // vorn: ein breites Fenster unter dem Schirm, darunter eine Linse und ein kleines Fenster
+  add(geom.merge(geom.region([rt.runde(X - 0.0520, 0.0620, X + 0.0520, 0.1420, 0.0100), rt.runde(X - 0.0430, 0.0710, X + 0.0430, 0.1330, 0.0070)], 0.0280, {bevel: 0.0026}).move(0, 0, -0.0420), kiste(X - 0.0540, 0.1380, -0.0440, X + 0.0540, 0.1440, 0.0020).bevel(0.0018, 1), rt.dreh([[0.0190, -0.0420], [0.0250, -0.0420], [0.0250, -0.0240], [0.0230, -0.0200], [0.0190, -0.0200], [0.0190, -0.0420]], 0.0230, 20, X + 0.0220)), SCHWARZ, "geraet schirm")
+  add(geom.merge(kiste(X - 0.0440, 0.0700, -0.0420, X + 0.0440, 0.1340, -0.0350), rt.dreh([[0, -0.0420], [0.0194, -0.0420], [0.0194, -0.0330], [0, -0.0300]], 0.0230, 20, X + 0.0220), kiste(X - 0.0480, 0.0060, -0.0420, X - 0.0160, 0.0400, -0.0374).bevel(0.0010, 1)), B.OPTIK, "geraet linsen")
+  // hinten: der Bildschirm in seiner Blende unter einer Haube, darunter Tasten; unten zwei Handgriffe
+  let hinten = -0.2900
+  let ys = 0.0960
+  add(geom.region([rt.runde(-0.0560, 0.0460, 0.0560, 0.1500, 0.0080), rt.runde(-0.0410, 0.0660, 0.0410, 0.1260, 0.0030)], 0.0110, {bevel: 0.0024}).rotate_y(180).move(X, 0, hinten + 0.0010), S.RAHMEN, "schirm blende")
+  for q in S.bild(0.0830, 0.0610, "rohr schirm") { t.push(teil(q.m.move(X, ys, hinten - 0.0030), q.mat, q.name)) }
+  add(geom.merge(kiste(X - 0.0580, 0.1480, hinten - 0.0420, X + 0.0580, 0.1530, hinten + 0.0020).bevel(0.0016, 1), kiste(X - 0.0600, 0.1000, hinten - 0.0260, X - 0.0555, 0.1520, hinten + 0.0020).bevel(0.0014, 1), kiste(X + 0.0555, 0.1000, hinten - 0.0260, X + 0.0600, 0.1520, hinten + 0.0020).bevel(0.0014, 1)), SCHWARZ, "schirm haube")
+  add(geom.merge([kiste(X - 0.0400 + 0.0180 * i, 0.0510, hinten - 0.0130, X - 0.0280 + 0.0180 * i, 0.0590, hinten - 0.0060).bevel(0.0014, 1) for i in 0..5]), SCHWARZ, "schirm tasten")
+  let griff = fn(x) { return rt.profil([[-0.2820, -0.0260], [-0.2420, -0.0260], [-0.2480, -0.0560], [-0.2560, -0.0940], [-0.2660, -0.1140], [-0.2920, -0.1100], [-0.2940, -0.0920], [-0.2880, -0.0580]], 0.0280, 0.0060).move(x, 0, 0) }
+  add(geom.merge(griff(X - 0.0420), griff(X + 0.0420)), "boden_griff", "griffe")
+  add(geom.merge(kiste(X - 0.0600, -0.0380, -0.2940, X + 0.0600, -0.0240, -0.2280).bevel(0.0030, 1), rt.walze(0.0068, -0.3020, -0.2860, -0.0500, 12, X - 0.0420), rt.walze(0.0068, -0.3020, -0.2860, -0.0500, 12, X + 0.0420), B.knopf(0.0120, X + 0.0630, 0.0160, -0.0010, -0.2500, 1)), SCHWARZ, "griffe fuss")
+  // das Kabel vom Gerät zur Dose auf dem Rohr
+  add(geom.merge(rt.walze(0.0100, hinten - 0.0180, hinten + 0.0020, 0.0180, 12, X - 0.0360), B.kabel([[X - 0.0360, 0.0180, hinten - 0.0100], [X - 0.0360, 0.0180, hinten - 0.0480], [0.1100, 0.0700, -0.3900], [0.0700, Y + 0.0700, -0.4000], [0.0100, Y + R + 0.0080, -0.3800], [0.0, Y + R + 0.0050, -0.3260]], 0.0046, 0.03)), GUMMI, "kabel")
+  return t
+}
+
+/// der Flugkörper, nur seine Hülle: die Mitte im Ursprung, die Spitze nach +z
+fn rakete() {
+  let r = 0.0580
+  let v = 0.5400
+  return [teil(rt.dreh([[0, -v], [0.0500, -v], [r, -v + 0.0120], [r, v - 0.0900], [0.0550, v - 0.0600], [0, v - 0.0600]], 0.0, 26), GESTELL, "rakete rumpf"),
+    teil(rt.dreh([[0, v - 0.0640], [0.0540, v - 0.0640], [0.0520, v - 0.0400], [0.0420, v - 0.0180], [0.0240, v - 0.0040], [0, v]], 0.0, 24), B.OPTIK, "rakete nase"),
+    teil(geom.merge([rt.dreh([[r - 0.0010, z], [RI - 0.0004, z + 0.0020], [RI - 0.0004, z + 0.0140], [r - 0.0010, z + 0.0160], [r - 0.0010, z]], 0.0, 26) for z in [-0.3600, 0.2800]]), SCHWARZ, "rakete ringe"),
+    teil(geom.merge([kiste(-0.0012, 0.0520, -v + 0.0300, 0.0012, 0.0664, -v + 0.1700).bevel(0.0005, 1).rotate_z(45.0 + 90.0 * i) for i in 0..4]), STAHL, "rakete fluegel")]
+}
