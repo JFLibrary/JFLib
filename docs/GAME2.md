@@ -4849,6 +4849,10 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | FV510 Warrior | `fv510_warrior` | Schützenpanzer: 30-mm-Kanone mit zwei Ladestreifen zu drei Schuss, langsam und genau |
 | BMP-2 | `bmp_2` | Schützenpanzer: 30-mm-Kanone, ein Lenkflugkörper auf dem Turmdach |
 | VBCI | `vbci` | Schützenpanzer auf acht Rädern: 25-mm-Kanone, Ein-Mann-Turm, Heckrampe |
+| BREM-1 | `brem_1` | Bergepanzer auf der Wanne des T-72: Kran links, Schild, Seil; repariert, was neben ihm steht |
+| IMR-2 | `imr_2` | Räumpanzer auf der Wanne des T-72: Schild in zwei Flügeln, Teleskoparm mit Greifer neben der Kabine |
+| FMTV M1083 | `fmtv_m1083` | amerikanischer Lastwagen, drei Achsen, Plane und Bordwände; füllt Munition auf |
+| M-SHORAD | `m_shorad` | Flugabwehr auf acht Rädern: 30-mm-Kanone, vier kleine Flugkörper (die zwei großen sind nur zum Ansehen), vier Radare |
 | Panzir-S1 | `panzir_s1` | Flugabwehr auf Rädern: vier 30-mm-Rohre, zwölf Raketen, die nur Fliegendes suchen, zwei Radare |
 | Stormer HVM | `stormer_hvm` | Flugabwehr auf Ketten: acht Starstreak in einem Werfer auf dem Dach, ohne Radar |
 | Foxhound | `foxhound` | leichtes geschütztes Radfahrzeug, L7A2 im Drehring |

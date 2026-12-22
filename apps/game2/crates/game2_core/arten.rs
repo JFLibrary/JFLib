@@ -504,7 +504,8 @@ const KA_52: Werte = Werte {
     mg_vorrat: 0,
 };
 
-/// whether a masse file is a helicopter's (a const look for its key)
+/// whether a masse file is a helicopter's (a const look for its key; it stands near the top, and the look ends there: read to their ends, some
+/// seventy files were more than a const may take)
 const fn luft(t: &str) -> bool {
     let (t, k) = (t.as_bytes(), b"let ANTRIEB = \"luft\"");
     let mut i = 0;
@@ -515,6 +516,9 @@ const fn luft(t: &str) -> bool {
         }
         if j == k.len() {
             return true;
+        }
+        if j > 11 {
+            return false;
         }
         i += 1;
     }
@@ -822,6 +826,18 @@ const STORMER_HVM: Werte = Werte { masse: 13_500.0, vor: 22.0, zurueck: 6.0, anz
 /// the French infantry fighting vehicle: eight wheels, one man in its turret
 const VBCI: Werte = Werte { masse: 28_000.0, vor: 27.8, anzug: 3.0, kraft: 19.0, turm_tempo: 50.0 * GRAD, rohr_tempo: 40.0 * GRAD, rohr: [-7.0 * GRAD, 45.0 * GRAD], stabil: Stabil::Ganz, zoom: [2.5, 5.0, 10.0], zoom_tempo: [0.40, 0.18, 0.07], rechner: true, waffen: &[M811], mg_tempo: 14.0, gurt: 200, mg_vorrat: 1000, ..BOXER };
 
+/// (the model list) the older recovery vehicle, on the T-72's hull: a crane on its left, a blade that props it
+const BREM_1: Werte = Werte { masse: 41_000.0, vor: 16.7, zurueck: 1.6, anzug: 2.3, kraft: 13.0, wenden: 0.64, waffen: &[PKP], ..BUEFFEL };
+
+/// the older engineers' vehicle, on the T-72's hull: a blade in two wings, an arm with a grab beside its operator's cabin
+const IMR_2: Werte = Werte { masse: 44_300.0, vor: 15.3, zurueck: 1.6, anzug: 2.1, kraft: 13.0, wenden: 0.60, waffen: &[PKP], ..DIENST };
+
+/// the American lorry: three axles, all driven, a canvas over its bed
+const FMTV_M1083: Werte = Werte { masse: 13_000.0, vor: 26.0, anzug: 2.7, kraft: 15.0, waffen: &[M240B], ..LKW_HX };
+
+/// eight wheels, four radars, an unmanned turret with a light gun and four small missiles (the two big ones on its rail are only to look at)
+const M_SHORAD: Werte = Werte { masse: 20_500.0, vor: 26.9, zurueck: 6.0, anzug: 2.9, kraft: 17.0, turm_tempo: 57.0 * GRAD, rohr_tempo: 50.0 * GRAD, rohr: [-20.0 * GRAD, 60.0 * GRAD], waffen: &[XM914, STINGER_4], ..SKYRANGER_35 };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -923,6 +939,10 @@ arten! {
     TigrM "tigr_m" "Tigr-M" "In den Tigr steigen" 1 TIGR_M;
     StormerHvm "stormer_hvm" "Stormer HVM" "In den Stormer steigen" 0 STORMER_HVM;
     Vbci "vbci" "VBCI" "In den VBCI steigen" 0 VBCI;
+    Brem1 "brem_1" "BREM-1" "In die BREM-1 steigen" 0 BREM_1;
+    Imr2 "imr_2" "IMR-2" "In den IMR-2 steigen" 0 IMR_2;
+    FmtvM1083 "fmtv_m1083" "FMTV M1083" "In den FMTV steigen" 0 FMTV_M1083;
+    MShorad "m_shorad" "M-SHORAD" "In den M-SHORAD steigen" 0 M_SHORAD;
 }
 
 impl Art {
@@ -949,7 +969,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -965,7 +985,7 @@ impl Art {
 
     /// who stops beside it gets ammunition; is mended
     pub fn bringt_munition(self) -> bool {
-        matches!(self.datei(), "lkw_man_hx" | "man_sv" | "kamaz_5350")
+        matches!(self.datei(), "lkw_man_hx" | "man_sv" | "kamaz_5350" | "fmtv_m1083")
     }
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
@@ -974,7 +994,7 @@ impl Art {
     }
 
     pub fn repariert(self) -> bool {
-        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng")
+        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" | "brem_1")
     }
 
     /// a helicopter, a jet

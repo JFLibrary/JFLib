@@ -369,3 +369,15 @@ stormer_hvm_wrack2 fahrzeuge/stormer_hvm.jfs teile=1 zustand=ausgebrannt
 vbci fahrzeuge/vbci.jfs teile=1
 vbci_wrack1 fahrzeuge/vbci.jfs teile=1 zustand=beschaedigt
 vbci_wrack2 fahrzeuge/vbci.jfs teile=1 zustand=ausgebrannt
+brem_1 fahrzeuge/brem_1.jfs teile=1
+brem_1_wrack1 fahrzeuge/brem_1.jfs teile=1 zustand=beschaedigt
+brem_1_wrack2 fahrzeuge/brem_1.jfs teile=1 zustand=ausgebrannt
+imr_2 fahrzeuge/imr_2.jfs teile=1
+imr_2_wrack1 fahrzeuge/imr_2.jfs teile=1 zustand=beschaedigt
+imr_2_wrack2 fahrzeuge/imr_2.jfs teile=1 zustand=ausgebrannt
+fmtv_m1083 fahrzeuge/fmtv_m1083.jfs teile=1
+fmtv_m1083_wrack1 fahrzeuge/fmtv_m1083.jfs teile=1 zustand=beschaedigt
+fmtv_m1083_wrack2 fahrzeuge/fmtv_m1083.jfs teile=1 zustand=ausgebrannt
+m_shorad fahrzeuge/m_shorad.jfs teile=1
+m_shorad_wrack1 fahrzeuge/m_shorad.jfs teile=1 zustand=beschaedigt
+m_shorad_wrack2 fahrzeuge/m_shorad.jfs teile=1 zustand=ausgebrannt
