@@ -1,0 +1,37 @@
+// (Munster) Die Panzerabwehr AT4 CS: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.  Der
+// Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Abzugsgriffs.  Die Gruppe waffe ist das schlichte Griffstück mit der
+// Schulterstütze; das Rohr mit Geschoss, Visier und Riemen ist nach einem Schuss leer und wird weggeworfen (im Spiel: Rohr ab, Rohr an).
+let NAME = "AT4 CS"
+let ART = "Panzerabwehr"
+let KALIBER = "84 mm (Gefechtskopf)"
+let LAENGE = 1.02
+let MASSE = 7.5                   // kg, mit Geschoss
+let MAGAZIN = 1
+let FEUER = ["sicher", "einzel"]
+let KADENZ = 0                    // ein Schuss, dann das nächste Rohr
+let V0 = 220
+let NACHLADEN = [6.0, 6.0]        // s: das leere Rohr weg, das nächste an
+let VORRAT = 1                    // Rohre mit Geschoss am Mann außer dem in der Waffe
+let STREUUNG = 1.7                // mrad: so weit streut die Waffe selbst, eingespannt
+let REICHWEITE = 300
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 14
+let HAND_L = [0.0, 0.026, 0.215]  // vorn unter dem Griffstück, an der Auflage für die Hand
+let SCHULTER = [0.0, 0.022, -0.220] // die Schulterstütze unter dem Rohr
+let MUENDUNG = [0.0, 0.102, 0.410]  // vorn am Rohr auf seiner Achse
+let RUECKSTRAHL = [0.0, 0.102, -0.610] // hinten am Rohr
+let AUSWURF = [0.0, 0.102, -0.060]  // das leere Rohr fällt nach dem Abnehmen
+let AUSWURF_RICHTUNG = [0.0, -1.0, 0.0]
+// über die Lochkimme und das Korn links am Rohr
+let VISIERE = [{name: "Kimme und Korn", auge: [0.096, 0.146, -0.140], ziel: [0.096, 0.146, 0.210], vergroesserung: 1.0}]
+let HALTEN = [-0.150, -0.200, 0.250]
+
+// ---- was sich bewegt (WAFFE.md); Geschoss und Visier hängen am Rohr, das Visier klappt nach oben an das Rohr
+let GELENKE = [
+  {name: "rohr", an: "waffe", ort: [0.0, 0.102, 0.000], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2},
+  {name: "geschoss", an: "rohr", ort: [0.0, 0.0, 0.330], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.040, tempo: 0.2, tief: 0.003},
+  {name: "visier", an: "rohr", ort: [0.0495, 0.0270, 0.080], achse: [0, 0, 1], art: "dreh", von: 0, bis: 80, tempo: 180, tief: 0.008},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.030], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+]
