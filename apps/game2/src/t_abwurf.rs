@@ -62,7 +62,7 @@ fn mit(s: &mut Spiel, f: impl FnOnce(&mut Jet)) {
 /// the vehicles a plane carries and drops, the lightest first
 pub fn ladungen(art: Art) -> Vec<Art> {
     let Some(raum) = art.laderaum() else { return Vec::new() };
-    let mut v: Vec<Art> = Art::ALLE.into_iter().filter(|a| game2_core::bauart::Bauart::lesen(*a).is_ok_and(|b| raum.passt(&b) && game2_core::fracht::hoehe(&b) <= raum.hoch_abwurf)).collect();
+    let mut v: Vec<Art> = Art::ALLE.into_iter().filter(|a| game2_core::bauart::Bauart::lesen(*a).is_ok_and(|b| raum.passt(&b) && raum.faellt_frei(&b))).collect();
     v.sort_by(|a, b| a.werte().masse.total_cmp(&b.werte().masse));
     v
 }
@@ -233,7 +233,7 @@ fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
     let mut n = 0;
     for w in Art::ALLE {
         let b = game2_core::bauart::Bauart::lesen(w)?;
-        if !raum.passt(&b) || game2_core::fracht::hoehe(&b) <= raum.hoch_abwurf {
+        if !raum.passt(&b) || raum.faellt_frei(&b) {
             continue;
         }
         n += 1;
@@ -329,7 +329,8 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.check(ruck < 3.6, || format!("{n}, {w}: {ruck:.1} g beim Öffnen"));
         c.check(frei > 0.0, || format!("{n}, {w}: es streift das Flugzeug, {frei:.2} m"));
         c.check(kante > 1.0 && kante <= raum.rollt + 0.2, || format!("{n}, {w}: mit {kante:.2} m/s über die Kante der Rampe"));
-        c.check(konus > 0.15 && konus < 50.0, || format!("{n}, {w}: {konus:.2} m unter dem Heck hindurch"));
+        // (`faellt_frei` keeps 15 cm; the way it rolls and tips adds or takes a centimetre)
+        c.check(konus > 0.13 && konus < 50.0, || format!("{n}, {w}: {konus:.2} m unter dem Heck hindurch"));
         c.check(g.panzer[0].zuladung == 0.0 && g.panzer[0].schaden.struktur > 0.999, || format!("{n}, {w}: danach noch {:.0} kg im Flugzeug", g.panzer[0].zuladung));
         zeile.push(format!("{w} {tempo:.1} m/s {weg:.0} m {schief:.0} Grad {ruck:.1} g frei {frei:.2}, Kante {kante:.1} m/s, Heck {konus:.2} ({:.0} s)", k as f64 * DT));
         // and it drives (what is only pulled stands where it is, and one can step up to it)

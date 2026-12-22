@@ -255,6 +255,8 @@ pub struct Luftteile {
     pub rotor_2: Option<Vec3>,
     pub heckrotor: Option<Vec3>,
     pub heckrotor_r: f64,
+    /// how far its axle is tilted (its upper end to the left)
+    pub heckrotor_neigung: f64,
     pub pilot: Vec3,
     /// how far the pilot bends forward (m) for the sine of how far the nose is down (flug::pilotenauge)
     pub kopf_vor: f64,
@@ -752,6 +754,7 @@ impl Bauart {
                 rotor_2: nabe("ROTOR_2"),
                 heckrotor: d.get("HECKROTOR").and_then(|v| v.zahlen::<3>()).map(v3),
                 heckrotor_r: sonst("HECKROTOR_R", 1.0),
+                heckrotor_neigung: sonst("HECKROTOR_NEIGUNG", 0.0) * GRAD,
                 pilot: z3("PILOT")?,
                 kopf_vor: sonst("KOPF_VOR", 0.27),
                 schuetze: z3("SCHUETZE")?,

@@ -6,7 +6,7 @@ let NAME = "UH-60M Black Hawk"
 let ANTRIEB = "luft"
 
 // ---- die Rotoren: von oben gesehen gegen den Uhrzeiger, vier Blätter; der Heckrotor (vier Blätter) sitzt rechts an der Finne.  Beim Vorbild liegt seine Ebene um
-// HECKROTOR_NEIGUNG Grad schräg (oben nach links, unten nach rechts); das Spiel dreht ihn um x: dort steht er senkrecht, das Modell im Bild zeigt ihn schräg
+// HECKROTOR_NEIGUNG Grad schräg (oben nach links, unten nach rechts); so dreht ihn auch das Spiel
 let ROTOR = [3.500, 0.0]
 let ROTOR_R = 8.180
 let ROTOR_SINN = 1
