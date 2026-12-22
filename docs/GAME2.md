@@ -4556,10 +4556,8 @@ mit dem Pad); Bilder: `--munster-bilder DIR --nur abwurf_wolf`, `abwurf_boxer`, 
 `menu`, `daten`, die Fensterskripte `a400m`, `fracht`, `jet`, `militaer`, `munster` und `check --quick`; `--sums` der Stadt unverändert; unter Linux (WSL) `abwurf` und
 `jet`, mit derselben Summe des Abwurfs wie unter Windows (`d2afbe37b68f2609`).
 
-**Offen**: Abgeworfen werden bisher nur Fahrzeuge aus dem A400M; Paletten gibt es erst mit der losen Ladung der C-5, dort ist auch der Gabelstapler. Der Weg der Last
-und die Rampen der C-160 und der C-5 sind noch nicht geprüft. Für die C-160 stehen Ende und Dach
-ihrer Öffnung schon in der Prüfung (`oeffnung` in `t_abwurf.rs`), gelaufen ist sie damit noch nicht. Griffe und Löscher am Schott stehen bis 14 cm in den
-Laderaum der A400M hinein: Ein Fahrzeug, das ganz vorn anstößt, steckt im Bild darin. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
+**Offen**: Paletten, Kisten, der Versorgungsanhänger und die C-5 stehen im Abschnitt „Paletten, Kisten und Anhänger am Fallschirm“ unten.
+Griffe und Löscher am Schott stehen bis 14 cm in den Laderaum der A400M hinein: Ein Fahrzeug, das ganz vorn anstößt, steckt im Bild darin. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
 die Last selbst tut das. Wind gibt es nicht. Während eines Gefechts lenkt niemand außer dem Spieler ein Transportflugzeug, die KI wirft nichts ab.
 
 ## Transporter: die Transall C-160 (Stand 22.12.2026)
@@ -4742,6 +4740,21 @@ hoch und wie weit zur Seite noch fehlt, dann „B: anheben“.
 - Im Flugzeug liegt eine Last frei, bis T den Laderaum schließt. Dann ist sie verzurrt und fliegt als Teil des Flugzeugs mit. Wird es zerstört, ist sie weg; **R**
   stellt alles zurück. Dasselbe gilt für A400M und C-160.
 
+### Paletten, Kisten und Anhänger am Fallschirm
+
+Der Nachtrag des Nutzers: Paletten und Fahrzeuge sollen auch per Fallschirm abgeworfen werden können. Es ist dasselbe System wie für die Fahrzeuge („Lasten am
+Fallschirm“ oben, dieselben Tasten); aus A400M, C-160 und C-5.
+
+- **Eine Last ist, was auf dem Boden des Laderaums steht, mit allem, was darauf steht** (`Ladung::stapel`, `verzurrt`). Der Pilot liest „Palette mit Kisten +2“ und das Gewicht
+  zusammen. In der Luft ist die unterste der Körper am Schirm (`Halt::Schirm`), die anderen folgen ihr (`Halt::Auf`); unten sind alle wieder frei, und der Stapler hebt sie. In der
+  Luft nimmt er nichts.
+- **Zu tief abgeworfen** (härter als 8,5 m/s) werden sie zerdrückt: auf 62 % der Höhe, ohne Taschen für die Gabel, was oben stand, liegt daneben. **R** macht sie wieder heil.
+- **Der Versorgungsanhänger** geht mit seiner Ladung und mit deren Gewicht (11,7 t). Vom Lkw löst er sich dabei; unten hängt der Lkw ihn mit V wieder an.
+- Eine Kiste, die im Laderaum auf einem Fahrzeug steht, geht mit dem Fahrzeug. Im Flugzeug hält der verzurrte Anhänger seine Ladung auch mit offenen Bordwänden: Ohne das
+  fiel sie durch die Pritsche auf den Boden des Laderaums und blieb beim Abwurf an Bord.
+- **Die C-5** wirft nur am Heck ab, der Bug bleibt im Flug zu. Erst schwingen die Hecktüren auf, dann liegt die Rampe eben, nach 13,3 s. Lasten rollen mit 7 m/s hinaus statt
+  mit 5,8 (`Laderaum::rollt`): Ihre Öffnung ist 15 m lang, das Dach darüber fällt nach hinten ab, langsamer käme der Lkw ihm auf 6 cm nahe.
+
 ### Der Versorgungsanhänger (`versorgungsanhaenger*.jfs`)
 
 Tandemachser, 4,9 t leer, beladen mit zwei Luftpaletten und einer Holzpalette (6 830 kg). Der Lkw steht einen halben Meter davor: **V** hängt an und ab. Gezogen wird er wie
@@ -4756,14 +4769,16 @@ die Haubitze (`anhaenger.rs`), auch rückwärts, bis 74 Grad geknickt.
 ### Prüfen und Zahlen
 
 ```
-build/win/game2.exe --test c5,ladung,versorgung --welt build/game2-stadt --munster WELT
-python apps/game2/tools/munster.py --skripte c5 stapler --aus WELT --spiel build/win/game2.exe
-build/win/game2.exe --munster-bilder build/bilder --nur ladung --welt build/game2-stadt --munster WELT      # auch: versorgung, fahr_c5, kosten
+build/win/game2.exe --test c5,ladung,versorgung,lasten --welt build/game2-stadt --munster WELT
+python apps/game2/tools/munster.py --skripte c5 stapler lasten --aus WELT --spiel build/win/game2.exe
+build/win/game2.exe --munster-bilder build/bilder --nur ladung --welt build/game2-stadt --munster WELT      # auch: versorgung, fahr_c5, kosten,
+                                                                    # abwurf_palette, abwurf_tief, abwurf_c5, abwurf_neben
 ```
 
 `c5.uis` lädt zwei Wölfe nebeneinander und fährt einen am Bug hinaus. `stapler.uis` holt eine Kiste aus der Reihe, setzt sie in der C-5 ab, lässt sie verzurren und holt sie
-wieder heraus. Beide nennen Arten mit ihrer Nummer (`cmd 16 28` die C-5, `cmd 16 29` der Stapler): Kommt in `arten.rs` davor eine Art dazu, müssen sie mit. `cmd 32 N` (nur
-in Skripten) stellt das eigene Fahrzeug samt Last N Meter hinter die Rampe der C-5.
+wieder heraus. Beide nennen Arten mit ihrer Nummer (`cmd 16 29` die C-5, `cmd 16 31` der Stapler): Kommt in `arten.rs` davor eine Art dazu, müssen sie mit. `cmd 32 N` (nur
+in Skripten) stellt das eigene Fahrzeug samt Last N Meter hinter die Rampe der C-5. `lasten.uis` wirft aus der C-5 einen Stapel ab, liest, was der Pilot liest, hebt ihn unten mit
+dem Stapler an und wirft dann alles nacheinander (`cmd 28 3` die beladene C-5 in der Luft, `cmd 28 4` der Stapler, die Zinken unter der letzten Palette).
 
 **Bildzeit** (`--munster-bilder … --nur kosten`, Release, RTX 2070 SUPER, Median, vorher und nachher abwechselnd je zweimal): am Vorfeld 4,08 und 4,08 ms vorher, 4,58 und
 4,71 ms jetzt (GPU 3,6 und 4,0 ms), am Platz der Lasten 4,36 und 4,14 ms vorher, 4,64 und 4,69 ms jetzt (GPU 3,7 und 4,1 ms), auf der Heide unverändert 7,7 ms. Der Takt der
@@ -4774,11 +4789,31 @@ Läufe waren davon gestört (Heide einmal 13,8 ms).
 Die Prüfung erlaubt einem Gelenk 6 cm in dem, woran es hängt. Eine strenge Kopie mit 3 mm zeigt an der C-5 außer Angeln und Wellen nur Kanten von Rampen und Türen, die
 1 bis 5 cm in ihrem Rahmen stecken; durch eine Wand geht nichts.
 
-**Geprüft**: `game2 --test` `jet` (9980), `flug` (289), `panzer` (2108), `munster` (1214), `anhaenger` (98), `militaer` (110), `menu` (3315), `daten` (55), `ladung` (108), `c5` (58)
-und `versorgung` (29) ohne Befund; alle 17 Fensterskripte des Platzes; unter Linux (WSL) `jet`, `c5`, `ladung`, `versorgung`, `anhaenger`; `check --quick`; `--sums` der Stadt
+**Der Abwurf in Zahlen** (`--test lasten`, 295 Prüfungen, 5 s; `abwurf` für die Fahrzeuge):
+
+| | A400M | C-160 | C-5 |
+|---|---|---|---|
+| jede der neun Lasten aus 300 m: Aufsetzen | 6,4 bis 6,6 m/s | 6,4 bis 6,6 m/s | 6,4 bis 6,6 m/s |
+| neben der Vorhersage | 1 bis 2 m | 4 bis 5 m | 4 m |
+| kleinster Abstand im Laderaum und unter dem Heck | 0,12 m | 0,07 m (das Stromaggregat füllt ihn fast) | 0,12 m |
+
+Die 0,12 m sind die Höhe der Rollen über dem Boden, sonst kommt nichts näher. Ein Stapel aus vier (1 458 kg, 2,72 m hoch) verrutscht in der Luft 1 mm und beim Aufsetzen 11 mm. Acht
+Luftpaletten zu zweit nebeneinander, Taste gehalten: eine je Sekunde, nächster Abstand 1,0 m, die C-5 ruckt mit 0,06 g. Der beladene Anhänger (11,7 t) steht unten heil, seine Ladung
+unverrutscht, und der Lkw zieht ihn weg. Aus 45 m sind alle vier eines Stapels zerdrückt. Zweimal derselbe Abwurf gibt dieselbe Summe, unter Windows und Linux (`b2f6d353713f47e4`).
+Neunzehn Regeln sind je einmal gebrochen worden, alle hat `lasten` gefunden.
+
+**Geprüft** (die C-5, vor dem Abwurf): `game2 --test` `jet` (9980), `flug` (289), `panzer` (2108), `munster` (1214), `anhaenger` (98), `militaer` (110), `menu` (3315), `daten` (55), `ladung` (108),
+`c5` (58) und `versorgung` (29) ohne Befund; alle 17 Fensterskripte des Platzes; unter Linux (WSL) `jet`, `c5`, `ladung`, `versorgung`, `anhaenger`; `check --quick`; `--sums` der Stadt
 unverändert (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`). Die neuen Prüfungen sind einmal gebrochen: ohne
 `himmel` steckt der Blick an 7 bis 9 von 48 Stellen im Heck, ohne das Zurücksinken steht die Gabel hinter der Rampe 32 cm hoch und schiebt die Kiste, ein umgesetzter Stapler
-fährt mit den alten Körpern seiner Gabel im Bogen. `tiger.uis` zählte schon vorher zwei Fahrzeuge zu wenig; jetzt steht dort 32 gegen 15.
+fährt mit den alten Körpern seiner Gabel im Bogen. `tiger.uis` zählte schon vorher zwei Fahrzeuge zu wenig.
+Mit den Fahrzeugen der anderen Transporter steht dort jetzt 35 gegen 15; `anhaenger.uis` stellt den Spieler mit `cmd 16 125` (100 + Art: das letzte dieser Art) an seine Haubitze, statt
+die Fahrzeuge bis zu ihr zu zählen.
+
+**Geprüft** (alles zusammen, mit `claude/mil3` und dem Abwurf, auf einer Welt mit allen Modellen): alle 36 Gruppen von `game2 --test` ohne Befund (`tausch` hat ohne Zellen nichts zu
+prüfen), darunter `jet` (10087), `abwurf` (657), `lasten` (295), `ladung` (108), `c5` (70) und `versorgung` (29); alle 22 Fensterskripte des Platzes; `check --quick`; `--sums` der Stadt unverändert;
+unter Linux (WSL) `jet`, `abwurf`, `ladung`, `aufklaerung`, `lasten`, `versorgung` und `c5`. Dabei gefunden und behoben: Neben der Tür der C-160 stand nicht, dass man einsteigen kann.
 
 **Offen**: Niemand ist sie bisher von Hand geflogen oder hat von Hand geladen. Eine Last im Laderaum lässt sich nicht einzeln verzurren, erst T sichert alle.
-Der Stapler stapelt nach Augenmaß, eine Marke für die Stelle, an der eine Last stehen wird, gibt es nicht. Auf dem Pad liegt die Gabel nicht, sie braucht die Tastatur.
+Der Stapler stapelt nach Augenmaß, eine Marke für die Stelle, an der eine Last stehen wird, gibt es nicht.
+Zerdrückte Lasten sind dasselbe Modell, flacher und schief gezeichnet. Auf dem Pad liegt die Gabel nicht, sie braucht die Tastatur.
