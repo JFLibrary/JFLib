@@ -793,7 +793,7 @@ pub const FENSTER: &[&str] = &[
     "Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.",
     // (military round 3: clearing mines: raeum_hud.rs, raeumschnur.rs, minen.rs)
     "Räumbahn",
-    "Zwischen den Minenräumpanzern, vor sich zwei Felder mit Übungsminen",
+    "Zwei Felder mit Übungsminen, die Räumpanzer bereit",
     "Räumschnur",
     "Die Räumschnur fliegt über das Feld …",
     "Räumschnur zündet in {} s",

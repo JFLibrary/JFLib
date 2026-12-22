@@ -134,7 +134,7 @@ impl Standort {
             "Zu Fuß am Rand eines Kiefernwalds",
             "Gleich in dem Fahrzeug, das unten gewählt ist",
             "Bei den roten Fahrzeugen im Norden: Sie spielen Rot",
-            "Zwischen den Minenräumpanzern, vor sich zwei Felder mit Übungsminen",
+            "Zwei Felder mit Übungsminen, die Räumpanzer bereit",
         ][self as usize]
     }
 }
@@ -488,12 +488,25 @@ const ID_HAUPT: u32 = 200;
 const ID_ZWEIT: u32 = 201;
 const ID_KARTE: u32 = 202;
 const ID_ROLLE: u32 = 203;
-const ID_ORT: u32 = 210;
+pub const ID_ORT: u32 = 210;
 const ID_FAHRZEUG: u32 = 220;
 pub const ID_STARTEN: u32 = 230;
 const ID_ZURUECK: u32 = 231;
 /// the rows in their order for the arrows and the pad's cross
-const REIHE: [u32; 13] = [ID_ROLLE, ID_HAUPT, ID_ZWEIT, ID_KARTE, ID_ORT, ID_ORT + 1, ID_ORT + 2, ID_ORT + 3, ID_ORT + 4, ID_ORT + 5, ID_FAHRZEUG, ID_ZURUECK, ID_STARTEN];
+pub const REIHE: [u32; 7 + Standort::ALLE.len()] = reihe();
+
+/// (every place of the list has its row)
+const fn reihe() -> [u32; 7 + Standort::ALLE.len()] {
+    let n = Standort::ALLE.len();
+    let mut r = [0; 7 + Standort::ALLE.len()];
+    [r[0], r[1], r[2], r[3], r[4 + n], r[5 + n], r[6 + n]] = [ID_ROLLE, ID_HAUPT, ID_ZWEIT, ID_KARTE, ID_FAHRZEUG, ID_ZURUECK, ID_STARTEN];
+    let mut i = 0;
+    while i < n {
+        r[4 + i] = ID_ORT + i as u32;
+        i += 1;
+    }
+    r
+}
 
 /// what the home screen asks of the window
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -707,7 +720,7 @@ impl Heim {
                 let r = if an { 6.5 } else { 4.5 } * e;
                 ui.draw_color(0xFF10_1410);
                 ui.draw_circle((q[0] * 256.0) as i32, (q[1] * 256.0) as i32, ((r + 2.0 * e) * 256.0) as i32, 0);
-                ui.draw_color(if an { AMBER } else if i == 5 { 0xFFE0_6050 } else { 0xFFE8_E8DE });
+                ui.draw_color(if an { AMBER } else if Standort::ALLE[i] == Standort::Gegenseite { 0xFFE0_6050 } else { 0xFFE8_E8DE });
                 ui.draw_circle((q[0] * 256.0) as i32, (q[1] * 256.0) as i32, (r * 256.0) as i32, 0);
                 if an {
                     let name = t(Standort::ALLE[i].name());
@@ -830,7 +843,7 @@ impl Heim {
                     self.wahl.standort = Standort::Fahrzeug;
                     geaendert = true;
                 }
-                f if (ID_ORT..ID_ORT + 6).contains(&f) => {
+                f if (ID_ORT..ID_ORT + Standort::ALLE.len() as u32).contains(&f) => {
                     self.wahl.standort = Standort::ALLE[(f - ID_ORT) as usize];
                     geaendert = true;
                 }

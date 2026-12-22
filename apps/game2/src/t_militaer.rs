@@ -126,6 +126,12 @@ fn orte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 c.note(&format!("der Waldrand: ({:.0}, {:.0}), {baeume} Kiefern 30 m vor ihm", f.x, f.z));
             }
             Standort::Raeumbahn => {
+                // (the last of the list: the arrows and the pad reach it, its line fits its row)
+                c.check((0..Standort::ALLE.len() as u32).all(|i| militaer::REIHE.contains(&(militaer::ID_ORT + i))), || String::from("nicht jeder Standort hat seine Zeile in der Reihe der Pfeiltasten"));
+                for o in Standort::ALLE {
+                    let n = o.text().chars().count();
+                    c.check(n <= 52, || format!("{}: seine Zeile hat {n} Zeichen, 52 passen", o.name()));
+                }
                 let g = s.gefecht.as_ref();
                 let da = |n: &str| g.is_some_and(|gf| gf.panzer.iter().any(|p| p.bau.art.datei() == n && (p.lage(&s.sim).pos - f).length() < 20.0));
                 let minen = g.map_or(0, |gf| gf.raeumen.minen.len());
