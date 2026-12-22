@@ -25,6 +25,8 @@
 //   game2 --klasse hoch|mittel|niedrig|software   (engine wave 1) drawn as on a GPU of that class
 //   game2 --zeit morgen|mittag|abend|daemmerung, --wetter klar|dunstig|nebel   (engine wave 1) the training area's time of day and weather
 //                                  (its pause menu changes them; also with --munster-bilder) (src/luft.rs)
+//   game2 --belichtung X           (engine wave 1) this exposure instead of the light's own (src/luft.rs, Licht::stufe)
+//   game2 --lade-bremse N          (2026-12-22) a slow machine, played: only every Nth picture looks for new cells (offscreen, for tests)
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
@@ -68,6 +70,7 @@ extern crate alloc;
 
 mod ansichten;
 mod app;
+mod belichtung;
 mod bild_bank;
 mod bild_leute;
 mod bild_munster;
@@ -100,6 +103,7 @@ mod militaer;
 mod panzer_hud;
 mod ruhe;
 mod ruhe_fenster;
+mod ruhe_maus;
 mod spielerkarte;
 mod stadtrauch;
 mod szene;

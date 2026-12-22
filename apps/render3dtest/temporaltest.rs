@@ -4,7 +4,10 @@
 //   temporal   a still picture of thin bars and a textured floor settles to the mean of 64 samples a pixel (nearer than FXAA
 //              and than no anti-aliasing); while the camera walks, what its error changes from frame to frame (the flicker) is
 //              at most 0.6 of FXAA's, and standing still the bars do not shimmer; a box that crosses the picture leaves nothing behind and stays as sharp as a still one
-//              (and without its motion it does not: the test can tell); a swinging wire stays whole and single; the sky that a near post uncovers is clean; a posed figure likewise, with its joints; a cut starts
+//              (and without its motion it does not: the test can tell); a swinging wire stays whole and single;
+//              thin bars stay while the view turns by several pixels a frame (2026-12-22: they came and went, all that moved on the screen
+//              was taken for uncovered); the sky that a near post uncovers is clean; what breathes (some hundredths of a pixel a frame) has a
+//              calm outline, and what it uncovers as the eye goes by it is as clean as behind what stands still; a posed figure likewise, with its joints; a cut starts
 //              anew; another scene in between, a lost frame and another size do not mix histories; what the API refuses
 //   filter     a floor seen at a slant: with 8 samples along it the stripes far away keep their contrast as the mean of many
 //              samples has it; a normal map's far levels reflect as much of the sun as its near ones with set_normal_spread
@@ -118,8 +121,10 @@ fn plain(sharpness: f32) -> Temporal {
 pub fn temporal(t: &mut T) {
     on_levels(t, &mut |t, dev, level| {
         still_and_walk(t, dev, level);
+        turning(t, dev, level);
         moving(t, dev, level);
         passing(t, dev, level);
+        breathing(t, dev, level);
         wire(t, dev, level);
         posed(t, dev, level);
         histories(t, dev, level);
@@ -193,6 +198,43 @@ fn still_and_walk(t: &mut T, dev: &Device, level: &str) {
         flicker.push(f / (steps - 2) as f64 / errs[0].len() as f64);
     }
     t.ok(flicker[1] < 0.6 * flicker[0], &format!("{level}: walking, the flicker beside the mean of 25 samples: {:.3} steps, FXAA {:.3} (at most 0.6 of it)", flicker[1], flicker[0]));
+}
+
+/// the view turns by five pixels a frame, by a part of a pixel more or less each time as a hand's does: bars a third of a pixel wide are
+/// there in every picture, though each picture's samples miss half of them
+fn turning(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    let look = |k: i32| {
+        let a = 0.0303 * k as f64 + 0.0011 * (k * 7 % 5) as f64;
+        let (x, z) = (a - 0.5 * a * a * a / 3.0, 1.0 - 0.5 * a * a);
+        Camera::look_at([0.1, 1.6, 1.0], [0.1 + 10.0 * x, 1.7, 1.0 - 10.0 * z], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY)
+    };
+    let steps = 10usize;
+    let mut refs = Vec::new();
+    for k in 0..steps {
+        w.s.set_camera(&look(k as i32 - 5));
+        let Some(m) = mean(t, dev, &mut w, 5) else { return };
+        refs.push(m);
+    }
+    // the bars' dark, summed up over the columns of a stretch of the picture above the floor: how much of the reference's is there
+    let part = |g: &[f64]| (0..H as usize / 2 - 4).flat_map(|y| (60..W as usize - 60).map(move |x| y * W as usize + x)).map(|i| g[i]).collect::<Vec<f64>>();
+    let mut ways = Vec::new();
+    for aa in [Antialias::Fxaa, Antialias::Temporal] {
+        w.s.set_antialias(aa);
+        t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+        w.s.set_temporal_cut();
+        let mut errs: Vec<Vec<f64>> = Vec::new();
+        for k in -16i32..steps as i32 {
+            w.s.set_camera(&look(k - 5));
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "turning") else { return };
+            if k >= 0 {
+                errs.push(means(&greys(&i).iter().zip(&refs[k as usize]).map(|(a, b)| a - b).collect::<Vec<f64>>(), 2));
+            }
+        }
+        let n = part(&errs[0]).len() as f64;
+        ways.push(errs.iter().map(|e| part(e).iter().map(|v| v.abs()).sum::<f64>() / n).sum::<f64>() / steps as f64);
+    }
+    t.ok(ways[1] < 0.7 * ways[0], &format!("{level}: turning, thin bars {:.3} steps from the mean of 25 samples in squares of 5 pixels, FXAA {:.3} (at most 0.7 of it; 0.79 when all that moves on the screen counted as uncovered)", ways[1], ways[0]));
 }
 
 /// the means over squares of 2 r + 1 pixels (at the borders over what is there)
@@ -295,6 +337,81 @@ fn passing(t: &mut T, dev: &Device, level: &str) {
     // the rows above the bars, where there is nothing but the post and the sky
     let n = (0..28 * W as usize).filter(|&i| (pictures[0][i] - pictures[1][i]).abs() > 24.0).count();
     t.ok(n <= 28, &format!("{level}: the sky beside a near post one walks by: {n} pixels off by more than 24 steps (at most one a row)"));
+}
+
+/// (2026-12-22) a board that breathes before the floor, by some hundredths of a pixel a frame: its outline is as calm as a still one's (at the
+/// outline the nearest of the 3 x 3 pixels was the board in one frame and the floor in the next, and each change threw the pixel's history
+/// away); and the floor it uncovers as the eye goes by is as near to a settled picture as behind a still one
+fn breathing(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+    let at = |k: i32, much: f64| {
+        let x = 0.35 + 0.002 * much * crate::cpu::sincos(0.2 * k as f64).0;
+        Transform { pos: [x, 0.7, -1.4], rot: quat([0.0, 0.0, 1.0], 0.13), scale: [0.3, 0.7, 0.05] }
+    };
+    let Some(id) = t.res(w.s.add(Instance { mesh: w.cube, material: w.red, transform: at(0, 0.0) }), "board") else { return };
+    let red = |p: &[u8]| p[0] as i32 > 2 * p[1] as i32 + 20;
+    // what lies within two pixels outside of the board, and within twelve
+    let around = |b: &[bool], n: i32| -> Vec<bool> {
+        (0..(W * H) as i32).map(|i| {
+            let (x, y) = (i % W as i32, i / W as i32);
+            !b[i as usize] && y > 70 && (-n..=n).any(|j| (-n..=n).any(|l| {
+                let (u, v) = (x + l, y + j);
+                (0..W as i32).contains(&u) && (0..H as i32).contains(&v) && b[(v * W as i32 + u) as usize]
+            }))
+        }).collect()
+    };
+    let mut calm = Vec::new();
+    for much in [0.0, 1.0] {
+        w.s.set_temporal_cut();
+        let mut rows: Vec<Vec<f64>> = Vec::new();
+        let mut boxed = vec![false; (W * H) as usize];
+        for k in -48..34 {
+            t.res(w.s.set_transform(id, &at(k, much)), "set_transform");
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "breathing") else { return };
+            if k >= 0 {
+                for (b, p) in boxed.iter_mut().zip(i.chunks_exact(4)) {
+                    *b |= red(p);
+                }
+                rows.push(greys(&i));
+            }
+        }
+        let ring = around(&boxed, 2);
+        let (mut sum, mut n) = (0.0, 0.0);
+        for f in rows.windows(3) {
+            for i in (0..ring.len()).filter(|&i| ring[i]) {
+                sum += (0.5 * (f[0][i] + f[2][i]) - f[1][i]).abs();
+                n += 1.0;
+            }
+        }
+        calm.push(sum / f64::max(n, 1.0));
+    }
+    t.ok(calm[1] < 1.5 * calm[0] + 0.05, &format!("{level}: beside a board that breathes a pixel changes by {:.3} steps a frame, beside a still one by {:.3} (at most half as much again and 0.05)", calm[1], calm[0]));
+    // the eye goes by
+    let side = |k: i32| {
+        let x = 0.1 + 0.02 * k as f64;
+        Camera::look_at([x, 1.6, 1.0], [x, 1.0, -5.0], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY)
+    };
+    t.res(w.s.set_transform(id, &at(0, 0.0)), "set_transform");
+    w.s.set_camera(&side(0));
+    w.s.set_temporal_cut();
+    let Some(want) = mean(t, dev, &mut w, 5) else { return };
+    let mut off = Vec::new();
+    for much in [0.0, 1.0] {
+        w.s.set_temporal_cut();
+        let mut img = Vec::new();
+        for k in -32..=0 {
+            t.res(w.s.set_transform(id, &at(k, much)), "set_transform");
+            w.s.set_camera(&side(k));
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "going by") else { return };
+            img = i;
+        }
+        let boxed: Vec<bool> = img.chunks_exact(4).map(red).collect();
+        let ring = around(&boxed, 12);
+        off.push(off_by(&greys(&img), &want, &|i| ring[i]));
+    }
+    t.ok(off[1] < 1.1 * off[0], &format!("{level}: what a breathing board uncovers is {:.3} steps from the mean of 25 samples, behind a still one {:.3}", off[1], off[0]));
 }
 
 /// a wire of 2.4 cm before the sky, a pixel wide, swinging by a pixel and a half a frame: neither smeared nor doubled

@@ -69,7 +69,7 @@ build/release/win/game2.exe --speicher                     # what the game holds
 build/release/win/game2.exe --ansichten DIR [--gegen DIR2] # sixteen places, morning and evening, offscreen; compared with the pictures of another run
 build/release/win/game2.exe --bench --bench-teil horizont --bench-bilder DIR   # what the exchange of near and far changes in the picture
 build/release/win/game2.exe --nah 120                      # full detail farther out (metres)
-build/release/win/game2.exe --rate 60                      # at most so many pictures a second in the window (src/takt.rs: 80; 0: as many as the display shows)
+build/release/win/game2.exe --rate 60                      # at most so many pictures a second in the window (src/takt.rs: 80, or 82.5 where the display has 165 Hz; 0: as many as the display shows)
 ```
 
 **The calm picture, the even frames** (16.12.2026, docs/GAME2.md "Grundlagenrunde"). The picture is anti-aliased over time and its textures
@@ -86,6 +86,16 @@ build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil fens
                                                                          # window draws it: the game's camera, ticks shown at 72 and 80 pictures a
                                                                          # second, clock, clouds, smoke, people, traffic, tram; fenster-ursachen: one
                                                                          # part off at a time; fenster-verlauf: a long walk (src/ruhe_fenster.rs)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil fenster --nur umsehen --ruhe-rate 55,82.5   # (2026-12-22) the view
+                                                                         # turning as a hand turns it, by whole counts of a mouse (no real input):
+                                                                         # ground and windows apart, holes in the ground; --ruhe-schnell: few pictures;
+                                                                         # --ruhe-lupe "x,y;..": strips; fenster-ursachen while it turns;
+                                                                         # fenster-schritte: how evenly the camera goes (src/ruhe_maus.rs)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil figur   # the player's figure and the strip beside it (it goes with the camera,
+                                                                         # the other parts follow the town)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil belichtung   # what the automatic exposure would take for each light
+                                                                         # (src/belichtung.rs; the game's are numbers: src/luft.rs, Licht::stufe);
+                                                                         # --lade-bremse N: only every Nth picture may load
 build/win/game2.exe --test takt                                          # the pacing on 60, 120, 144, 165 Hz, played in numbers
 ```
 

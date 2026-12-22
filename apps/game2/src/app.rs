@@ -115,7 +115,7 @@ const DESC: AppDesc = AppDesc { title: NAME, flags: AF_RESIZABLE | AF_GPU_3D | A
 const DREH_TASTEN: f64 = 1.8;
 const DREH_MAUS: f64 = 0.005;
 /// (S36) the caught mouse: rad per count of its own (800 counts an inch: 100 degrees), times the player's setting in percent
-const DREH_ZAEHLER: f64 = 0.0022;
+pub(crate) const DREH_ZAEHLER: f64 = 0.0022;
 /// the pad: the right stick's turn at full deflection (rad/s; the deflection squared, so small moves aim finely), the
 /// sticks' dead zone
 const DREH_PAD: f64 = 2.8;
@@ -660,7 +660,6 @@ impl App2 {
                 l.passanten.phase = if self.zeit == Tageszeit::Abend { game2_core::passanten::Phase::Abend } else { game2_core::passanten::Phase::Morgen };
             }
             // (wave 5, the story) its chapters, in the town that has all its places
-            self.szene.borrow_mut().markthell = true;
             s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut().unwrap_or_else(|e| panic!("{e}"))));
         }
         // the cells already in (a second game): their collision again
@@ -1016,8 +1015,7 @@ impl App2 {
             kam.yaw -= self.kam_rest[0] * (1.0 - k);
             kam.pitch -= self.kam_rest[1] * (1.0 - k);
             kam.look(self.blick.0, self.blick.1);
-            let (forward, _, up) = game::camera::basis(kam.yaw, kam.pitch);
-            bild.ansicht = game::View { eye: a.ziel.lerp(b.ziel, k) - forward * (a.arm + (b.arm - a.arm) * k), forward, up };
+            bild.ansicht = Moment::blick(&a, &b, k, kam.yaw, kam.pitch).0;
         }
         // (Munster) a shot shakes the picture for a moment, a blow on the armour and an explosion near by too
         let mut stoss = 0.0f64;

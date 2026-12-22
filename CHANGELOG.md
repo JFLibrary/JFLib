@@ -374,6 +374,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** (engine wave L2) Impostors of the style-1 picture are drawn as coverage first and then lit once per pixel (0.85 -> 0.35 ms on the heath of game 2's training area); smoke's sort and its passes over the picture run only with a puff in view (0.17 -> 0.03 ms without); `prepare` allocates nothing per posed figure
 - **gpu:** (engine wave L2) Vulkan: a write to a buffer or texture submits the uploads so far once more than 64 MB are staged, so a world that puts a gigabyte up before its first frame no longer holds all of it in staging buffers at once
 - **game2:** (engine wave L2) game2: the training area's vehicles as version-3 cell files (fertig.cell, exact: pictures and hit triangles unchanged; 884 -> 165 MB, the training area 1.24 -> 0.52 GB on disk; `munster.py --netze` converts a bake from before, fertig.bin still loads); the training area no longer puts the town's workshop, car and bench up and cuts its texture arrays and pools after loading (GPU 2746 -> 2275 MB)
+- **render3d:** Anti-aliasing over time keeps its history while the view turns: what was uncovered is told by the depths, not by the motion on the screen, so thin bars no longer come and go. Smoke marks its own motion. `Scene::set_temporal_cut` also starts the phases anew
+- **game2:** Calmer windows and ground while looking around; the camera turns about the shoulder of the picture's own view; no more holes at the seams of the tram's strip; 82.5 pictures a second on a display of 165 Hz (55 before); the exposure is a number of the place, the time and the weather
 
 ### Deprecated
 
@@ -474,6 +476,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (GAME2 fix round) game2: far people walk every tick at their own pace, to their place and through their door; nobody stands still and jumps far away any more; poses are made by the distance from the eye (every frame up to 20 m). The tram's corner strips no longer flicker through the end walls' posts
 - **game_render3d:** (engine wave L2) With `set_free_uploaded` a cell that came later read the file of every texture it names again, also of those another cell had put up already, and kept it for good: game 2's town held 380 MB of such files after 90 s of walking. A texture that is up needs no file now, and files that came meanwhile are let go; `CellScene::texture_files()` tells what a scene holds
 - **game2:** (engine wave L2) game2: walking or driving through the town no longer makes the heap grow for good (768 -> 285 MB median while walking, private bytes at most 2.5 instead of 3.0 GB)
+- **render3d:** The outline of a figure that stands and only breathes no longer flickers: a thing counts as moving by itself from a quarter of a pixel a frame on; what still things uncover starts anew, told by the depths
 
 ### Security
 

@@ -772,7 +772,7 @@ fn fs_over(@builtin(position) at: vec4f) -> @location(0) vec4f {
 
 // the motion of the puffs where they are more than a veil, as temporal.wgsl's fs_motion gives a mover's.  What stands before them at their
 // edge says its own motion too, the camera's: the pixels beside it take theirs from the nearest one around them, and what has none of its
-// own there is drawn into its history only slowly
+// own there is drawn into its history only slowly.  z 1: smoke's own motion (what stands behind it shows through and goes another way)
 @fragment
 fn fs_moved(@builtin(position) at: vec4f) -> @location(0) vec4f {
     let k = smoke.size.z / smoke.size.x;
@@ -787,7 +787,7 @@ fn fs_moved(@builtin(position) at: vec4f) -> @location(0) vec4f {
     }
     let z = along_of(textureLoad(depth, vec2i(at.xy), 0));
     if z >= 0.9 * v.z / v.w {
-        return vec4f(v.xy / v.w, 0.0, 1.0);
+        return vec4f(v.xy / v.w, 1.0, 1.0);
     }
     if z <= 0.0 {
         // the viewmodel goes with the camera
