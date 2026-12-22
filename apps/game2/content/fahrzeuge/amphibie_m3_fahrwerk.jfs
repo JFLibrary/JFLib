@@ -1,0 +1,87 @@
+// (Munster) Räder und Achsen der Amphibie M3: ein großer Reifen mit groben Stollen auf einer tiefen Felge mit Planetennabe; die halbe Achse mit
+// Portalgetriebe, Bremse und Federbein in ihrem Radhaus.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("amphibie_m3_masse.jfs")
+let R = import("amphibie_m3_rumpf.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let walze = W.walze
+let GRUEN = R.GRUEN
+let SCHWARZ = R.SCHWARZ
+let GUMMI = "lkw_man_hx_reifen"
+let STAHL = R.STAHL
+let DUNKEL = R.DUNKEL
+
+let REIFEN = {r: M.ROLLE_R, wulst: 0.345, b: 0.250, tief: 0.040, n: 15, lang: 0.120, schraeg: 28}
+let _FELGE = [[0, 0.020], [0.180, 0.020], [0.215, 0.010], [0.262, -0.030], [0.300, -0.044], [0.318, -0.060], [0.318, -0.170], [0.345, -0.186], [0.368, -0.194], [0.364, -0.176], [0.334, -0.164], [0.334, 0.164], [0.364, 0.176], [0.366, 0.200], [0.342, 0.196], [0.318, 0.170], [0.318, 0.000], [0.300, 0.012], [0.262, 0.000], [0.215, 0.036], [0.180, 0.044], [0, 0.044]]
+let _FELGE_EINFACH = [[0, 0.020], [0.180, 0.020], [0.262, -0.030], [0.318, -0.060], [0.318, -0.170], [0.368, -0.194], [0.334, -0.164], [0.334, 0.164], [0.366, 0.200], [0.318, 0.170], [0.318, 0.000], [0.262, 0.000], [0.180, 0.044], [0, 0.044]]
+
+/// der Reifen für das Wrack: wie W.reifen und W.reifen_platt (h: so hoch steht die Achse ohne Luft, 0: er hält sie), mit weniger Dreiecken
+fn _reifen_einfach(o, h) {
+  let rk = o.r - o.tief
+  let platt = h > 0.0
+  let pr = [[0.0, -0.76], [0.30, -0.97], [0.74, -0.97], [0.970, -0.70], [0.970, 0.70], [0.74, 0.97], [0.30, 0.97], [0.0, 0.76]]
+  let ringe = []
+  for j in 0..31 {
+    let a = 360.0 * (j % 30) / 30
+    let aussen = platt && math.cos_deg(a) > 0.01 ? math.max(o.wulst + 0.012, math.min(rk, (h - o.tief * 0.7) / math.cos_deg(a))) : rk
+    let v = 1.0 - (aussen - o.wulst) / (rk - o.wulst)
+    ringe.push([[o.b * e[1] * (1.0 + 0.75 * v * math.sin(math.pi * math.min(e[0] * 1.1, 1.0))), -(o.wulst + (aussen - o.wulst) * e[0]) * math.cos_deg(a), (o.wulst + (aussen - o.wulst) * e[0]) * math.sin_deg(a)] for e in pr])
+  }
+  let k = cage.loft(ringe, true).weld(0.00001).mesh(0)
+  let m = [(k.check().outward ? k : k.flip()).smooth(50)]
+  let b = o.b
+  let t = o.tief
+  let s0 = geom.extrude([[0.06 * b, -t * 2.1], [0.80 * b, -t * 2.1], [1.01 * b, -t * 3.1], [0.93 * b, -t * 0.37], [0.06 * b, 0]], o.lang).move(-0.5 * b, 0, 0).rotate_y(o.schraeg).move(0.5 * b, 0, 0)
+  for i in 0..o.n * 2 {
+    let w = 360.0 * i / (o.n * 2)
+    if w > 180 { w -= 360.0 }
+    let flach = platt && math.cos_deg(w) * o.r > h
+    let q = flach ? 0.0 : platt ? math.min((math.abs(w) - math.acos(h / o.r) * 180 / math.pi) * 10.0, math.abs(w)) : math.abs(w)
+    m.push((i % 2 == 0 ? s0 : s0.mirror("x")).rotate_x(180.0 - (w < 0 ? -q : q)).move(0, flach ? -h : -o.r * math.cos_deg(w), flach ? h * math.tan_deg(w) : o.r * math.sin_deg(w)))
+  }
+  return geom.merge(m)
+}
+/// das ganze Rad: die Achse im Ursprung entlang x, außen +x; gummi = false: nur die Felge; platt: so hoch steht die Achse ohne Luft; fein = false: für das Wrack
+fn laufrad(art = "a", gummi = true, platt = 0.0, fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "laufrad ${art} ${name}")) }
+  if gummi { add(!fein ? _reifen_einfach(REIFEN, platt) : platt > 0.0 ? W.reifen_platt(REIFEN, platt) : W.reifen(REIFEN), GUMMI, "reifen") }
+  add(fein ? um_x(_FELGE, 32, 32) : um_x(_FELGE_EINFACH, 18, 32), GRUEN, "felge")
+  let l = um_x([[0, 0.0], [0.026, 0.0], [0.026, 0.0040], [0, 0.0040]], fein ? 10 : 6).scale(1, 1, 1.5).rotate_z(-38).move(0.0150, 0.240, 0)
+  add(geom.merge([l.rotate_x(36.0 * k + 18) for k in 0..10]), DUNKEL, "loecher")
+  add(wz.kranz_x(fein ? 12 : 8, 0.1960, 0.038, 0.0155, 0.028), STAHL, "muttern")
+  add(um_x([[0, 0.030], [0.156, 0.030], [0.156, 0.070], [0.138, 0.100], [0.130, 0.150], [0.104, 0.172], [0, 0.176]], fein ? 24 : 14, 35), GRUEN, "nabe")
+  if fein {
+    add(geom.merge(wz.kranz_x(10, 0.116, 0.158, 0.0085, 0.010, 18), um_x([[0, 0.172], [0.036, 0.172], [0.032, 0.190], [0, 0.191]], 6, 30)), STAHL, "nabenschrauben")
+    add(wz.rohr_durch(0.0070, [[0.160, 0.052, 0.0], [0.166, 0.126, 0.0], [0.120, 0.222, 0.0], [0.060, 0.284, 0.0], [0.110, 0.322, 0.004]], 6), SCHWARZ, "ventil")
+  }
+  return t
+}
+
+/// was mit dem Rad auf und ab geht, links, im Bezug der Radmitte (innen -x)
+fn schwinge(fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  let i = R.HAUS[2] - M.SPUR
+  let n = fein ? 20 : 10
+  // die Welle aus der Wand des Radhauses, das Portalgetriebe am Rad, die Bremse
+  add(geom.merge(um_x([[0, i - 0.004], [0.150, i - 0.004], [0.150, i + 0.050], [0.080, i + 0.110], [0.080, -0.230], [0, -0.230]], n, 35).move(0, 0.150, 0), geom.extrude([[-0.250, -0.150], [-0.110, -0.150], [-0.110, 0.270], [-0.150, 0.300], [-0.230, 0.300], [-0.250, 0.270]], 0.280).bevel(0.030, fein ? 2 : 1, "x")), SCHWARZ, "achse")
+  add(geom.merge(um_x([[0, -0.200], [0.240, -0.200], [0.250, -0.180], [0.250, -0.050], [0, -0.050]], n, 35), um_x([[0, -0.055], [0.120, -0.055], [0.120, 0.024], [0, 0.024]], n)), STAHL, "bremse")
+  if !fein { return t }
+  // das Federbein steht auf dem Getriebe und steckt oben in der Decke des Radhauses, davor der Lenkzylinder
+  add(geom.merge(geom.lathe([[0, 0.280], [0.072, 0.280], [0.078, 0.292], [0.078, 0.560], [0.060, 0.575], [0, 0.575]], 16, 35).move(-0.330, 0, -0.080), kiste(-0.390, 0.180, -0.150, -0.200, 0.290, -0.010).bevel(0.012, 1)), GRUEN, "federbein")
+  add(geom.cylinder(0.036, 0.420, 12).move(-0.330, 0.560, -0.080), STAHL, "kolbenstange")
+  add(geom.merge(walze(0.036, i - 0.002, i + 0.230, -0.020, 0.240, 12), walze(0.020, i + 0.200, -0.190, -0.020, 0.240, 10), kiste(-0.240, -0.050, 0.120, -0.180, 0.010, 0.270).bevel(0.008, 1), walze(0.024, i - 0.002, -0.180, -0.110, -0.120, 10)), STAHL, "lenkung")
+  return t
+}
+
+fn antenne() {
+  let a = W.antenne(1.900)
+  return [teil(a[0], "lkw_man_hx_gummi", "antenne fuss"), teil(a[1], SCHWARZ, "antenne stab")]
+}

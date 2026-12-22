@@ -900,6 +900,10 @@ const UH_60M: Werte = Werte { masse: 8_000.0, vor: 81.7, zurueck: 15.0, anzug: 6
 /// the Russian ones: round, heavy, slower than the western transports (the rocket pods are only to look at)
 const MI_8: Werte = Werte { masse: 10_500.0, vor: 69.4, zurueck: 13.0, anzug: 5.0, kraft: 9.5, wenden: 0.80, ..NH90 };
 
+/// the amphibious bridging vehicle (schwimmbruecke.rs): four tall wheels, a boat's hull, its floats folded on top; British and German crews
+/// have the same one
+const AMPHIBIE_M3: Werte = Werte { masse: 28_000.0, vor: 22.2, zurueck: 4.5, anzug: 1.9, kraft: 11.0, drehzahl: [600.0, 2200.0], waffen: &[], ..JEEP };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1022,6 +1026,7 @@ arten! {
     Mi8Amtsch "mi_8amtsch" "Mi-8AMTSch" "In den Mi-8AMTSch steigen" 1 MI_8;
     Mi8 "mi_8" "Mi-8" "In den Mi-8 steigen" 0 MI_8;
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
+    AmphibieM3 "amphibie_m3" "Amphibie M3" "In die Amphibie M3 steigen" 0 AMPHIBIE_M3;
 }
 
 impl Art {
@@ -1048,7 +1053,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "amphibie_m3")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as

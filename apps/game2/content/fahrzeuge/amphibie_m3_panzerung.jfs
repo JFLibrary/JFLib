@@ -1,0 +1,20 @@
+// (Munster) Bleche und innere Teile der Amphibie M3 (PANZER.md), in Millimetern.  Der Rumpf ist ein geschweißtes Boot aus Aluminium, die Kabine hält
+// Splitter und Gewehrkugeln ab, die Schwimmkörper sind dünnes Blech.  Die Körper beschreiben sie zusammengeklappt; ausgeklappt deckt der Rumpf allein.
+let KOERPER = [
+  // ---- der Rumpf: das Boot bis zum Deck
+  {gruppe: "wanne", art: "zy", von: -1.675, bis: 1.675, punkte: [[-6.710, 1.450], [-6.050, 0.930], [4.560, 0.900], [5.700, 1.130], [6.330, 2.090], [4.700, 2.330], [-6.710, 2.330]],
+   platten: ["Heckboden", "Unterseite", "Unterseite", "Bugschild", "Kabinenboden", "Deck", "Heck"], dicke: [8, 8, 8, 8, 4, 8, 8], seite: 8, seitenname: "Bordwand"},
+  // ---- die Kabine
+  {gruppe: "wanne", art: "zy", von: -1.660, bis: 1.660, punkte: [[4.720, 2.100], [6.330, 2.090], [6.110, 2.850], [4.720, 2.850]],
+   platten: ["Kabinenboden", "Frontscheibe", "Kabinendach", "Kabine"], dicke: [4, 30, 8, 8], seite: 8, seitenname: "Kabine"},
+  // ---- die Schwimmkörper, einer links und einer rechts auf dem Deck
+  {gruppe: "wanne", art: "zy", von: 0.060, bis: 1.640, punkte: [[-6.000, 2.900], [5.300, 2.900], [6.300, 3.300], [4.900, 3.900], [-5.600, 3.900], [-6.400, 3.300]],
+   platten: ["Schwimmkörper", "Schwimmkörper", "Schwimmkörper", "Schwimmkörper", "Schwimmkörper", "Schwimmkörper"], dicke: [5, 5, 5, 5, 5, 5], seite: 5, seitenname: "Schwimmkörper"},
+  {gruppe: "wanne", art: "zy", von: -1.640, bis: -0.060, punkte: [[-6.000, 2.900], [5.300, 2.900], [6.300, 3.300], [4.900, 3.900], [-5.600, 3.900], [-6.400, 3.300]],
+   platten: ["Schwimmkörper", "Schwimmkörper", "Schwimmkörper", "Schwimmkörper", "Schwimmkörper", "Schwimmkörper"], dicke: [5, 5, 5, 5, 5, 5], seite: 5, seitenname: "Schwimmkörper"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.700, 1.150, -5.500], hi: [0.700, 2.150, -4.300]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.400, 1.000, -4.150], hi: [0.400, 1.600, -3.000]},
+  {name: "tank", gruppe: "wanne", lo: [0.700, 1.050, 0.200], hi: [1.550, 1.800, 1.900]},
+]

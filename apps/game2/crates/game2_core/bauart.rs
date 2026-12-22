@@ -192,6 +192,8 @@ pub enum Nutzen {
     Mit,
     /// a clearing line's launcher, its rocket, its folded line (raeumschnur.rs)
     Schnur,
+    /// a floating bridge's: floats, ramps, the crane that lays them, bolts, jets (schwimmbruecke.rs)
+    Ponton,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -683,6 +685,7 @@ impl Bauart {
                 "jet" => Nutzen::Jet,
                 "mit" => Nutzen::Mit,
                 "schnur" => Nutzen::Schnur,
+                "ponton" => Nutzen::Ponton,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };

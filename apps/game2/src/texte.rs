@@ -1099,4 +1099,7 @@ pub const FENSTER: &[&str] = &[
     "In den Keiler steigen",
     // ---- (Munster) the display in four corners (ecken.rs, tasten.rs and the marks in the middle)
     "halten: Räumschnur",
+    // (Munster, water) the floating bridges (schwimmbruecke.rs)
+    "Amphibie M3",
+    "In die Amphibie M3 steigen",
 ];
