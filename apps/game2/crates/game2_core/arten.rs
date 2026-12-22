@@ -627,6 +627,20 @@ const A400M: Werte = Werte {
     ..EUROFIGHTER
 };
 
+/// The small transport: 29 t empty, with fuel for a short flight. No gun, stores or ammunition.
+const C160: Werte = Werte { masse: 42_000.0, vor: 180.0, anzug: 2.6, drehzahl: [500.0, 860.0], ..A400M };
+
+/// (Munster) the reconnaissance plane: a big business jet, light for its thrust, no weapon (what it finds: aufklaerung.rs)
+const PEGASUS: Werte = Werte {
+    masse: 40_000.0,
+    vor: 250.0,
+    anzug: 3.4,
+    kraft: 130.0,
+    drehzahl: [3000.0, 8200.0],
+    waffen: &[],
+    ..EUROFIGHTER
+};
+
 /// The largest of the transports: fuel for a short way, no gun, 28 wheels.
 const C5: Werte = Werte {
     masse: 230_000.0,
@@ -726,7 +740,9 @@ arten! {
     Feldhaubitze "feldhaubitze" "Feldhaubitze" "An die Feldhaubitze treten" 0 FELDHAUBITZE;
     Eurofighter "eurofighter" "Eurofighter" "In den Eurofighter steigen" 0 EUROFIGHTER;
     A400M "a400m" "A400M" "In die A400M steigen" 0 A400M;
+    C160 "c160" "Transall C-160" "In die Transall C-160 steigen" 0 C160;
     C5 "c5" "C-5 Super Galaxy" "In die C-5 steigen" 0 C5;
+    Pegasus "pegasus" "Pegasus" "In den Pegasus steigen" 0 PEGASUS;
     Stapler "stapler" "Geländestapler" "In den Geländestapler steigen" 0 STAPLER;
     Versorgungsanhaenger "versorgungsanhaenger" "Versorgungsanhänger" "An den Versorgungsanhänger treten" 0 VERSORGUNGSANHAENGER;
 }
@@ -777,7 +793,9 @@ impl Art {
         match self {
             Self::Eurofighter => Some(crate::jet::EUROFIGHTER),
             Self::A400M => Some(crate::jet::A400M),
+            Self::C160 => Some(crate::jet::C160),
             Self::C5 => Some(crate::jet::C5),
+            Self::Pegasus => Some(crate::jet::PEGASUS),
             _ => None,
         }
     }
@@ -786,6 +804,7 @@ impl Art {
     pub fn laderaum(self) -> Option<&'static crate::fracht::Laderaum> {
         match self {
             Self::A400M => Some(&crate::fracht::A400M),
+            Self::C160 => Some(&crate::fracht::C160),
             Self::C5 => Some(&crate::fracht::C5),
             _ => None,
         }

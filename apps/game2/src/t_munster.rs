@@ -851,7 +851,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 pub fn bilder(dir: &str) -> i32 {
     // (the jet's are in their own file)
-    crate::t_jet_bilder::bilder(dir).unwrap_or_else(|| uebrige(dir))
+    crate::t_pegasus_bilder::bilder(dir).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
 }
 
 pub fn uebrige(dir: &str) -> i32 {
@@ -892,6 +892,10 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         st.sz.bild.fov = alt;
         Ok(())
     };
+    // (only when asked for: nine weapons, some eighty pictures; before the helicopters: there the player sits in one)
+    if nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with("soldat"))) {
+        sitze += crate::t_soldat_bilder::bilder(&mut st, dir, w, h, &|n| nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with(n) || n.starts_with(x.as_str()))), m)?;
+    }
     // where the purple is thickest
     let mut herz = (0u32, [0.0, 0.0]);
     for i in -30..30 {
@@ -958,13 +962,19 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         let ziel = a(0.0, if gross { 5.2 } else { 1.1 }, 0.0);
         foto(&mut st, &name, a(-0.95 * d, if gross { 12.0 } else { 2.3 }, 1.45 * d), ziel, 48.0)?;
         foto(&mut st, &format!("{name}_heck"), a(1.1 * d, if gross { 8.0 } else { 2.9 }, -1.35 * d), ziel, 48.0)?;
+        if n == "c160" {
+            // (the apron from above: the jet and both transports side by side)
+            foto(&mut st, &format!("{name}_vorfeld"), a(-26.0, 30.0, 74.0), a(-8.0, 2.0, 0.0), 68.0)?;
+        }
         st.s.benutzen(&format!("panzer:{nr}"));
         lauf(&mut st.s, 60, &Eingabe::default());
-        if n == "a400m" {
+        if n == "a400m" || n == "c160" {
             st.s.tick(&Eingabe { auf: true, ..Eingabe::default() });
             lauf(&mut st.s, 360, &Eingabe::default());
-            foto(&mut st, &format!("{name}_rampe"), a(3.2, 3.1, -21.2), a(0.0, 3.0, -9.0), 44.0)?;
-            foto(&mut st, &format!("{name}_laderaum"), a(0.5, 2.8, -9.1), a(0.0, 3.2, 3.3), 68.0)?;
+            // (the smaller one from nearer)
+            let [rampe, blick, innen] = if n == "a400m" { [[3.2, 3.1, -21.2], [0.0, 3.0, -9.0], [0.5, 2.8, -9.1]] } else { [[2.9, 2.6, -17.4], [0.0, 2.4, -7.0], [0.4, 2.4, -7.2]] };
+            foto(&mut st, &format!("{name}_rampe"), a(rampe[0], rampe[1], rampe[2]), a(blick[0], blick[1], blick[2]), 44.0)?;
+            foto(&mut st, &format!("{name}_laderaum"), a(innen[0], innen[1], innen[2]), a(0.0, if n == "a400m" { 3.2 } else { 2.6 }, 3.3), 68.0)?;
         }
         for platz in 0..3 {
             st.s.tick(&Eingabe { platz: Some(platz), ..Eingabe::default() });
@@ -976,6 +986,25 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         }
         st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
         lauf(&mut st.s, 60, &Eingabe::default());
+    }
+    // ---- (--nur wrack_NAME) a transport plane where it stands: broken, then burnt out, its tail torn off
+    for art in Art::ALLE.into_iter().filter(|a| a.laderaum().is_some()) {
+        let name = format!("wrack_{}", art.datei());
+        if !nur.as_ref().is_some_and(|l| l.iter().any(|x| name.starts_with(x.as_str()))) {
+            continue;
+        }
+        let Some((i, l, lang)) = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().find(|p| p.bau.art == art).map(|p| (p.nr, p.lage(&st.s.sim), p.bau.halb.z))) else { continue };
+        let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
+        for (k, ende, takte) in [(1, game2_core::panzer::Ende::Beschaedigt, 240), (2, game2_core::panzer::Ende::Ausgebrannt, 60 * 45)] {
+            if let Some(g) = st.s.gefecht.as_mut() {
+                g.panzer[i].schaden.ende = None;
+                g.beenden(&mut st.s.sim, i, ende, k == 2);
+            }
+            lauf(&mut st.s, takte, &Eingabe::default());
+            foto(&mut st, &format!("{name}_{k}"), a(-1.5 * lang, 9.0, 1.7 * lang), a(0.0, 2.2, -2.0), 52.0)?;
+            foto(&mut st, &format!("{name}_{k}_heck"), a(1.2 * lang, 5.0, -1.9 * lang), a(0.0, 2.0, -4.0), 52.0)?;
+            foto(&mut st, &format!("{name}_{k}_nah"), a(-7.5, 1.7, 0.75 * lang), a(-0.5, 1.8, 2.0), 60.0)?;
+        }
     }
     // ---- the engineers' vehicles with their arms out (the values of the joints in their order, degrees and metres)
     for (n, x, d, werte) in [("pionierpanzer_dachs", 430.0, 1.0, &[31.0, 0.0, -24.0, 1.8, 0.0][..]), ("bergepanzer_bueffel", 470.0, 1.6, &[0.0, 20.0, 42.0, 2.6, 3.2])] {

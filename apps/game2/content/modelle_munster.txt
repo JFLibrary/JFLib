@@ -143,6 +143,12 @@ munster_soldat militaer/soldat.jfs tex=512
 a400m fahrzeuge/a400m.jfs teile=1
 a400m_wrack1 fahrzeuge/a400m.jfs teile=1 zustand=beschaedigt
 a400m_wrack2 fahrzeuge/a400m.jfs teile=1 zustand=ausgebrannt
+c160 fahrzeuge/c160.jfs teile=1
+c160_wrack1 fahrzeuge/c160.jfs teile=1 zustand=beschaedigt
+c160_wrack2 fahrzeuge/c160.jfs teile=1 zustand=ausgebrannt
+pegasus fahrzeuge/pegasus.jfs teile=1
+pegasus_wrack1 fahrzeuge/pegasus.jfs teile=1 zustand=beschaedigt
+pegasus_wrack2 fahrzeuge/pegasus.jfs teile=1 zustand=ausgebrannt
 c5 fahrzeuge/c5.jfs teile=1
 c5_wrack1 fahrzeuge/c5.jfs teile=1 zustand=beschaedigt
 c5_wrack2 fahrzeuge/c5.jfs teile=1 zustand=ausgebrannt

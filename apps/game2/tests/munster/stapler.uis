@@ -1,12 +1,12 @@
 #!args --welt build/game2-stadt
 #!timeout 900
-# (Munster) the forklift beside the heavy apron (`cmd 16 29`, the C-5 `cmd 16 28`: their numbers in arten.rs): a large box out of the row, by its
+# (Munster) the forklift beside the heavy apron (`cmd 16 31`, the C-5 `cmd 16 29`: their numbers in arten.rs): a large box out of the row, by its
 # hints, into the open C-5 (`cmd 32 12`: 12 m behind its ramp), set down, lashed when the ramps shut, taken out again
 click "Militär"
 wait 300
 click "Starten"
 wait 9000
-cmd 16 28
+cmd 16 29
 wait 800
 key e
 wait 800
@@ -15,7 +15,7 @@ wait 26000
 expect text:"Rampe offen  ·  Bild ab: nächstes Fahrzeug" exists
 key e
 wait 800
-cmd 16 29
+cmd 16 31
 wait 800
 expect text:"[E]  In den Geländestapler steigen" exists
 key e

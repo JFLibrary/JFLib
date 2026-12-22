@@ -4152,6 +4152,7 @@ angesehen, auch in einem Fenster von 800 × 450 (die Zeile der Tasten bricht dan
 Klicken ist stumm); das Zweibein und der Laufwechsel des MG5; ein Magazin, das fällt und liegen bleibt (es geht nach unten aus dem Bild); Glieder des
 Gurts; Hülsen, die an etwas anderem als dem Boden abprallen; Treffer an Häusern und Bauten des Platzes (sie sind Kästen ohne Bild der Einschläge). Die Figur
 über der Schulter hält die Waffe nicht, sie hängt an ihrer Hand.
+
 ## Militär-Welle 2: der Soldat (Stand 21.12.2026)
 
 Der Wunsch des Nutzers: „Der Spieler soll sich ducken und hinlegen können (Shift und Z für hinlegen)", dazu Strg zum Laufen; und weil der Spieler jetzt Waffen
@@ -4414,6 +4415,292 @@ lösten das (beides nicht gebaut: das Gelenk `zweibein` stellt `Schuetze::gelenk
 Mustersuchen aus wenigen Starts, kein globales Optimum; das Körpermodell aus Ellipsoiden ist grob, die Wahrheit sagt die Prüfung mit der Waffe.
 Die Zeile mit den Tasten des Pads erscheint nur mit leeren Händen: die Leiste der Waffen (`handwaffe_hud.rs`) nennt sie nicht. Die Besatzungen
 tragen weiter die olivgrüne Figur; liegend stoßen Arme und Waffe weiter nicht an.
+
+## Militär-Welle 2: die Waffe am Körper (Stand 22.12.2026)
+
+Keine Waffe steckt mehr im Soldaten: Mit jeder der neun Waffen in der Hand finden Passungs- und Bewegungsprüfung in allen 54 Posen (stehend, kniend,
+liegend, gehalten und gezielt) nichts mehr; vorher waren es 180 und 62 Stellen. Damit ist der erste offene Punkt des Abschnitts davor erledigt, der
+mit der Zeile des Pads auch: Sie steht jetzt auch mit einer Waffe in der Hand da, über der Leiste der Waffen.
+
+**Die Suche** (`tools/soldat_posen.py`) misst mit dem, was die Prüfung sieht: mit der Oberfläche des Soldaten, durch sein Skelett in die Pose
+gebracht, gegen die der Waffe – nicht mehr mit Ellipsoiden. Gesucht wird mit einer Evolutionsstrategie (CMA-ES) aus mehreren Starts statt mit einem
+Mustersuchen. Eine Pose, in der `modeltool` etwas findet, wird noch einmal gesucht, zahmer oder weiter vom Körper. Teile, deren Kanten sich vier Flächen
+teilen (eine gefaltete Fase), gelten jetzt auch als geschlossen; vorher sah die Suche Schäfte, Griffe und Magazine nicht.
+
+**An den Waffen** änderte sich, was keine Pose richten kann: beim MG5 liegt `HAND_L` näher am Gehäuse und der Schaft oben 13 mm tiefer, beim G28 die
+Wangenauflage 1 cm tiefer und `HAND_L` näher, das Visier der Panzerfaust 3 steht 11 cm neben dem Rohr (vorher 8), damit der Helm Platz hat. Gezielt
+neigt der Soldat den Kopf bis 26 Grad und nimmt ihn bis 14 cm zurück. Die Prüfung ist dabei strenger geworden: Der Schaft darf 5 mm in die Wange
+drücken (vorher 2,5 cm) und 1 cm in den Kinnriemen (vorher 2 cm).
+
+**Wer eine Waffe ändert**, lässt die Posen neu suchen: `waffenhaltung.jfs` merkt sich je Waffe ihre Punkte und die Prüfsumme ihres Skripts (`fuer`),
+`game2 --test soldat` schlägt sonst an und nennt den Befehl.
+
+```sh
+python apps/game2/tools/soldat_posen.py --pruefen --jobs 8           # nur prüfen, alle 54 Posen (Ausgang 1 bei Befunden)
+python apps/game2/tools/soldat_posen.py --nur mg5,g28 --jobs 8       # diese Waffen neu; alle neun dauern etwa anderthalb Stunden
+build/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur soldat         # jede Waffe im Spiel von außen und durchs Visier
+build/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur soldat_mg5     # nur eine
+python apps/game2/tools/munster.py --skripte soldat tragen --spiel build/win/game2.exe
+```
+
+`--nur soldat` (`t_soldat_bilder.rs`) zeigt, was das Spiel selbst nie zeigt: den zielenden Soldaten von außen (gezielt ist die Kamera sein Auge).
+`tests/munster/tragen.uis` geht mit jeder Waffe über der Schulter. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\mil2-hand\`.
+
+**Nach dem Übernehmen neu backen**: `munster_soldat`, `munster_waffe_g28`, `munster_waffe_mg5`, `munster_waffe_panzerfaust_3` (alte Modelle laden
+weiter, passen aber nicht genau zu den Posen).
+
+**Geprüft**: `soldat_posen.py --pruefen`: 0 Befunde in 54 Posen; jede Waffe für sich und der Soldat ohne Waffe `--pruefen` und `--bewegung`: 0.
+`game2 --test soldat,handwaffen,werfer,waffen,munster,jet,militaer,menu,spiel,kamera,daten,gang`: 14 888 Prüfungen ohne Fehler. Gebrochen: `HAND_L` des
+G36 um 3 cm und ein Quader der M4A1 um 0,2 mm verändert fand `soldat` („waffenhaltung.jfs ist für eine andere Waffe geschrieben“), die Zeile des Pads
+nur ohne Waffe fand `soldat.uis`. Die 14 Fensterskripte des Platzes (ohne Fenster), `check --quick`, `--sums` der Stadt unverändert. `t_waffen.rs`
+lässt ein Visier jetzt bis 12 cm (vorher 10) neben dem Lauf zu, wegen der Panzerfaust. Unter Linux nicht geprüft.
+
+**Offen**: Die Posen der sieben anderen Waffen stammen aus dem Lauf vor der Änderung an den geschlossenen Teilen, nur MG5 und G28 aus dem danach;
+geprüft sind alle gleich. Das Zweibein klappt weiter nicht aus, liegend stoßen Arme und Waffe weiter nicht an der Umgebung an. Ausgenommen von der Passung
+ist, was sein muss: die Waffe in der Hand (`AUSNAHMEN` in `waffe_bau.jfs`) und der Zug am Fach der
+Weste, der sich beim Beugen einen Millimeter abhebt.
+
+## Transportflugzeuge: der A400M neu modelliert (Stand 22.12.2026)
+
+Der Wunsch des Nutzers: Das Transportflugzeug behält seine Funktion (hineinfahren, sichern, fliegen, ausladen), sieht aber aus wie die anderen
+Fahrzeuge. Neu sind nur die Dateien `content/fahrzeuge/a400m*.jfs`; am Programm des Spiels ist nichts geändert. Namen, Zweck, Reihenfolge und
+Drehsinn der Gelenke, der Laderaum aus `fracht.rs`, Gewichte und Flugwerte sind dieselben.
+
+**Die Form** steht einmal als Tabelle in `a400m_form.jfs`: Querschnitte des Rumpfs mit hängender Nase, das Heck mit seiner Öffnung, der Heckkonus, der
+Sattel über dem Flügel, die Fahrwerkswulst, die Gondel. Jedes Blech ist ein Stück dieser Fläche, 4 cm dick, mit Fuge zum nächsten. Spanten,
+Verkleidung und Türen innen lesen dieselbe Fläche, darum passt innen zu außen, auch wenn sich eine Zahl der Tabelle ändert.
+
+- **Außen**: 45 m lang, 42,4 m Spannweite, 14,9 m hoch. Bleche in drei Grautönen, Fugen, Nietreihen, Klappen, Tritte, Lüftungsschlitze, Lichter, Antennen,
+  Tanksonde, Leuchtstreifen, der rote Propellerstrich, neutrale Nummer 41 und Warnschrift; keine Hoheitszeichen, keine Marken.
+- **Cockpit**: Die Scheiben liegen in der Haut, dahinter Tafel mit Schirmen, Konsolen, Deckentafel und drei Sitze; die Besatzung setzt das Spiel wie bei den anderen auf `INSASSEN`.
+- **Flügel und Antrieb**: Landeklappen mit Schienenverkleidungen, Störklappen, Enteisungskante; je Propeller acht Säbelblätter mit hellen Bändern,
+  Gondeln mit Einlauf, Gitter, Hauben und Auslass.
+- **Fahrwerk**: Schächte mit Spanten und Leitungen, sechs Beine mit Zwillingsrädern, Klappen, die eingefahren bündig in der Wulst liegen.
+- **Laderaum**: Spanten, Dämmmatten, Sitze und Netze, Rollenbahnen, Zurrpunkte, gelbe Linien, Lampen, Kabelbühnen und Luftrohre unter der Decke,
+  Schott mit Tür und Leiter, Warnstreifen an der Rampe.
+- **Beschädigt**: auf dem Bauch gelandet. Radom ab, die Seite aufgerissen bis auf die Spanten, ein Triebwerk ohne Hauben, der rechte Außenflügel und das
+  Leitwerk abgebrochen, Räder, Hauben und Bleche liegen herum. **Ausgebrannt**: Spanten und Holme, verkohlte Hautreste, Triebwerkskerne, Asche und
+  erstarrtes Aluminium.
+
+**Was sich an den Maßen bewegt hat**: Das Hecktor hängt an der Hinterkante der Öffnung (vorher vorn über der Rampe) und klappt 20 statt 49 Grad, nach oben in den
+Rumpf; die Bugklappen sitzen 5 cm höher, weil der Bauch dort jetzt flach ist; die Trefferfläche des Heckkonus ist so breit wie das neue Heck (zwei Kästen
+statt eines). Diese Zahlen übersetzt das Spiel mit, das Programm muss also neu gebaut werden, nicht nur das Modell neu gebacken.
+
+**Was es kostet**: 214 178 Dreiecke heil, 174 470 beschädigt, 80 542 ausgebrannt; das Budget der Flugzeuge (110 000 und 170 000) ist für dieses eine
+auf 220 000 und 230 000 angehoben, weil es 45 m lang ist und man hineingeht. Gemessen an vier Orten vor dem Flugzeug (vorn, Augenhöhe, dicht davor, 270 m weg),
+RTX 2070 SUPER, 1920 × 1080, je Ort 180 Bilder, altes und neues Modell je zweimal, einmal in jeder Reihenfolge (der ferne Ort beim alten nur einmal), während andere Programme die Karte
+mitbenutzten: Bild auf der GPU im Median alt 5,3 bis 9,4 ms, neu 4,6 bis 9,3 ms. Der Unterschied liegt im Rauschen. Die Kamera zeichnet vorn 1 121 000
+statt 1 008 000 Dreiecke, die Schatten je Kaskade rund 100 000 mehr. Die Orte standen nur für die Messung im Programm und sind nicht eingecheckt.
+
+**Geprüft**: Passungsprüfung mit 0 Befunden heil (Räder draußen, bei 0,8, 0,6, 0,5, 0,3, 0,15 und drin, alles offen, Türen und Rampe halb, Ruder an beiden
+Anschlägen, Propeller gedreht) und in beiden Wracks. `game2 --test` `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `militaer`, `menu`, `daten`; die
+Fensterskripte `a400m`, `fracht`, `jet`, `militaer`, `munster`; `check --quick`; `--sums` der Stadt unverändert (`welt=c403816dac1bf0a1`,
+`nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`).
+
+Beide Wracks sind seither auch im Spiel angesehen (`--munster-bilder DIR --nur wrack_a400m`).
+
+**Offen**: Von Hand geflogen ist das neue Modell nicht. Die Fahrwerkswulst hat keine eigene Trefferfläche (wie vorher). In einem Lauf von `fracht`
+blieb das erste Bild leer (nur die Anzeige, kein Gelände), während ein zweites Spiel lief. Der wahrscheinliche Grund: Für ein Bild liest `lib/ui` die Ansicht von der
+Karte zurück und wartet höchstens 5 s (`gpu_view.rs`, `read_back`); danach zeichnet es ohne ein Wort den grauen Grund. Das erste Bild nach dem Laden braucht allein
+rund 0,6 s, alle danach 0,2 s. Mit einer probeweise auf 0,3 s verkürzten Grenze sieht das Bild genauso aus wie das leere von damals; dass damals wirklich 5 s
+vergingen, ist nicht gemessen. An `lib/ui` ist nichts geändert: Ein Skript sollte an dieser Stelle einen Fehler melden, statt ein leeres Bild zu schreiben.
+
+## Transportflugzeuge: Lasten am Fallschirm (Stand 22.12.2026)
+
+Der Wunsch des Nutzers: Paletten und Fahrzeuge sollen aus allen Transportflugzeugen auch am Fallschirm abgeworfen werden können. Es gibt dafür ein
+gemeinsames System (`game2_core/fallschirm.rs`); das erste Flugzeug damit ist der A400M, jedes andere mit einem Laderaum in `fracht.rs` kann es ohne
+weiteren Code.
+
+**So geht es**: In der Luft öffnet **V** (Pad: Y) die Rampe, bis sie waagerecht liegt, nie bis zur Stellung am Boden. Das geht bis zum 1,4-fachen der
+Anfluggeschwindigkeit (A400M: 360 km/h) und ab 40 m über Grund; sonst sagt ein Hinweis, warum nicht. Offen darf sie bleiben, sie bremst etwas; 12 %
+darüber oder unter 14 m schließt sie von selbst. Die **linke Maustaste** (Pad: RB) wirft die hinterste Last ab, gehalten eine nach der anderen im
+Abstand von einer Sekunde. Bei geschlossener oder halb offener Rampe, zu schnell, in Schräglage über 26 Grad, mit leerem Laderaum oder wenn die Last außerhalb
+des Platzes herunterkäme, löst sich nichts, und es steht da, warum.
+
+**Der Weg nach unten**: Ein kleiner Schirm zieht die Last über die Rampe, die Bremsen der Rollen halten sie dabei unter 6 m/s; an der Kante kippt sie und ist frei. Schneller
+darf sie nicht sein: Bei 8 m/s streift ein HMMWV den Heckkegel der C-160 (dort am Modell gemessen). Nach 1,2 s öffnen die großen Schirme
+nacheinander, einer je 5 t, höchstens zehn. Sie sind zusammen immer so groß, wie die Last es braucht; darum fällt jede nach demselben Gesetz, egal wie
+schwer sie ist, und der Ort lässt sich vorausrechnen (dieselbe Rechnung ohne die Körper). Fahrzeuge stehen auf einer Plattform mit Luftkissen, die beim
+Aufsetzen nachgeben. Danach sinken die Schirme daneben zusammen, liegen 50 s und verschwinden. Das Fahrzeug steht aufrecht auf dem Boden, wie der gerade
+liegt, und fährt sofort. Unter etwa 90 m füllen sich die Schirme nicht mehr ganz: Dann schlägt es hart auf und nimmt Schaden nach den Regeln
+für harte Landungen. Abgeworfene Fahrzeuge sind leer. Das Flugzeug wird um die Last leichter und steigt ein wenig.
+
+**Was der Pilot sieht** (`abwurf_hud.rs`): rechts die Rampe, Tempo und Höhe mit der erlaubten Grenze, darunter der Laderaum mit der nächsten Last zuerst;
+am Boden ein Ring mit einem Strich darüber, wo eine jetzt abgeworfene Last landet (grün; orange: zu tief; rot: außerhalb), unter dem Bild ein Pfeil dorthin. Auf der
+Karte (M) steht derselbe Ring, außerhalb des Ausschnitts ein Pfeil am Rand, und ein kleiner Schirm für jede Last in der Luft.
+
+**Wie es aussieht** (`bild_fallschirm.rs`): Alles ist gerechnet, nichts gebacken: Kappen aus 28 Bahnen mit 8 Feldern in vier ausgeblichenen Stofftönen und
+Nähten, Leinen, Gurte, der kleine Schirm des Schleudersitzes (Bremsschirm des Eurofighters), die Holzplatte mit Aluminiumschienen, Kissen, Zurrgurte, das
+liegende Tuch in Falten nach dem Boden darunter. Staub beim Aufsetzen, das Heidekraut unter der Plattform liegt flach.
+
+**Für andere Lasten** (Paletten, Kisten): Ein neuer Arm von `Wer` in den drei Funktionen am Ende von `fallschirm.rs` (`verzurrt`, `losbinden`, `aufgesetzt`);
+solange `Fallschirme::haelt(koerper)` wahr ist, fasst niemand sonst den Körper an.
+
+**Geprüft** (`game2 --test abwurf`, 166 Prüfungen, 17 s): jedes Fahrzeug, das hineinpasst, aus 300 m:
+
+| Last | Aufsetzen | neben der Vorhersage | Pendeln | Luft im Laderaum | Luft unter dem Heck |
+|---|---|---|---|---|---|
+| Wolf (2,35 t) | 6,5 m/s | 3 m | 6 Grad | 0,54 m | 1,56 m |
+| HMMWV | 6,5 m/s | 3 m | 6 Grad | 0,56 m | 1,19 m |
+| BMP-3 | 7,0 m/s | 1 m | 5 Grad | 0,41 m | 1,50 m |
+| LKW HX | 7,0 m/s | 2 m | 5 Grad | 0,26 m | 0,16 m |
+| Bradley | 7,3 m/s | unter 1 m | 5 Grad | 0,25 m | 1,11 m |
+| Sherman | 7,4 m/s | unter 1 m | 5 Grad | 0,55 m | 1,09 m |
+| Boxer | 7,5 m/s | unter 1 m | 5 Grad | 0,55 m | 0,80 m |
+
+Die Luft ist mit Quadern für Wanne und Turm gerechnet, Tor offen. Dieselben Bahnen einmal am gebauten Modell nachgemessen (Zellen von 3 cm): Auf dem Weg hinaus kommt keine der
+sieben Lasten an das Heck; nur die Peitschenantennen streifen das Dach, wie schon im Stehen. Alle stehen aufrecht, unbeschädigt und fahren; unten sind sie nach etwa 40 s. Drei Lasten nacheinander: 29 m Abstand, das Flugzeug ruckt mit 0,07 g. Aus 45 m
+sind Wolf und Boxer zerstört, aus 100 m heil. Über dem Übungsplatz (Heide und Wald, uneben) höchstens 4,9 m neben der Vorhersage. Zweimal derselbe Abwurf gibt dieselbe Summe.
+Jede Art der Prüfung ist einmal gebrochen worden, fünfzehn Brüche, alle gefunden. Fensterskript `tests/munster/abwurf.uis` (Rampe, Abwurf, Karte, Landung, Losfahren, dann dasselbe
+mit dem Pad); Bilder: `--munster-bilder DIR --nur abwurf_wolf`, `abwurf_boxer`, `abwurf_drei`. Dazu ohne Befund `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `militaer`,
+`menu`, `daten`, die Fensterskripte `a400m`, `fracht`, `jet`, `militaer`, `munster` und `check --quick`; `--sums` der Stadt unverändert; unter Linux (WSL) `abwurf` und
+`jet`, mit derselben Summe des Abwurfs wie unter Windows (`d2afbe37b68f2609`).
+
+**Offen**: Abgeworfen werden bisher nur Fahrzeuge aus dem A400M; Paletten gibt es erst mit der losen Ladung der C-5, dort ist auch der Gabelstapler. Der Weg der Last
+und die Rampen der C-160 und der C-5 sind noch nicht geprüft. Für die C-160 stehen Ende und Dach
+ihrer Öffnung schon in der Prüfung (`oeffnung` in `t_abwurf.rs`), gelaufen ist sie damit noch nicht. Griffe und Löscher am Schott stehen bis 14 cm in den
+Laderaum der A400M hinein: Ein Fahrzeug, das ganz vorn anstößt, steckt im Bild darin. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
+die Last selbst tut das. Wind gibt es nicht. Während eines Gefechts lenkt niemand außer dem Spieler ein Transportflugzeug, die KI wirft nichts ab.
+
+## Transporter: die Transall C-160 (Stand 22.12.2026)
+
+Neben der A400M steht ein zweiter, kleinerer Transporter: zwei Propellerturbinen, ein hoher gerader Flügel, 32,4 m lang, 40 m Spannweite. Er kann, was die
+A400M kann: Rampe und Türen öffnen (T), hineingehen, hineinfahren, sichern (V), fliegen, landen, ausladen, zerschossen und ausgebrannt daliegen.
+
+**Der Laderaum gehört zur Art** (`game2_core/fracht.rs`): Was vorher als Konstanten der A400M dastand, ist ein `Laderaum` (Boden, Scharnier, Schott, Rampe,
+feste Körper, Sperren, Nutzlast). Jede Stelle, die nach `Art::A400M` fragte, fragt jetzt `Art::laderaum()`. Die Werte der A400M sind dieselben, ihre Zahlen in
+`--test jet` auch. Die Sperren am Scharnier und am Fuß der Rampe haben je Transporter eine eigene Ebene (`welt.rs`: `EBENE_SPERRE`, `EBENE_SPERRE_2`),
+denn was in den einen passt, muss nicht in den anderen passen.
+
+| | A400M | Transall C-160 |
+|---|---|---|
+| Laderaum (lang, breit, hoch) | 17,6 × 4,09 × 3,78 m | 13,5 × 3,15 × 2,95 m |
+| Nutzlast im Spiel | 37 t | 16 t |
+| was hineinpasst | Wolf, HMMWV, LKW HX, Boxer, BMP-3, Bradley, Sherman | Wolf, HMMWV (auch beide zusammen) |
+| Masse im Spiel | 98 t | 42 t |
+| Spitze unten | 684 km/h, 627 mit den Triebwerken einer Seite | 510 km/h, 443 mit einem Triebwerk |
+| hebt ab nach | 676 m bei 62 m/s | 641 m bei 62 m/s, mit einem HMMWV 722 m |
+| steigt mit | 9,8 m/s | 7,8 m/s |
+
+**Warum es nicht passt**: Wer mit einem Fahrzeug vor einer offenen Rampe steht, die er nicht hinaufkommt, liest den Grund mit Zahlen: „Zu breit für die Transall
+C-160: 3,40 m, höchstens 3,15 m.“ (`fracht::Grund`: zu schwer, kein Platz mehr, zu breit, zu hoch, zu lang; `panzer_hud::laden`). Das gilt auch für die A400M,
+die bisher schwieg.
+
+**Wo sie steht**: auf dem Vorfeld zwischen dem Eurofighter und der A400M (x −981, z 475, Nase nach Westen, eine eigene gelbe Linie), ein HMMWV auf der Linie
+ihrer Rampe. Beide stehen am Ende der Liste (`munster_hinstellen`), die Art am Ende von `Art::ALLE` (Nummer 28, `cmd 16 28`): so behalten alle anderen
+ihre Nummern, in Spielständen, Skripten und Tests.
+
+**Der Weg hinaus in der Luft** (für Lasten am Fallschirm): Im Flug steht die Rampe eben mit dem Boden (`rampe`: 14 von 29,9 Grad), das obere Tor ganz offen,
+die Seitentüren zu. Zuerst streifte der Schild eines HMMWV dabei das Tor. Jetzt dreht es an zwei gekröpften Armen um eine Achse hinter der Öffnung (y 3,63,
+z −15,55; 22 Grad) und geht vorn auf 4,33 m und hinten auf 3,60 m hinauf. Nachgerechnet an den gebauten Modellen (alle Punkte der Fahrzeuge ohne ihre
+Antennen, eine Plattform 0,1 m breiter je Seite, vorwärts und rückwärts geladen, über die Kante kippend): bis 6 m/s über die Kante bleiben Wolf und HMMWV
+mindestens 15 cm frei, auf einer 10 cm hohen Plattform 12 cm. Bei 8 m/s sind es für den HMMWV noch 3 cm, auf der Plattform streift er: schneller als
+6 m/s soll nichts hinausrollen. `--test jet` bewacht Rampe, Tor und Kanten für jede Art, die hineinpasst (`ausstoss`).
+
+**Was `--pruefen` bei Gelenken nicht sieht**: `fahrzeug_bau.jfs` erlaubt jedem Gelenk 6 cm in dem, woran es hängt. Ein Blech ist dünner; ein Tor mitten in
+der Rumpfwand hat darum 0 Befunde. Tor und Rampe der C-160 sind deshalb mit einer Kopie geprüft, die nur 3 mm erlaubt: frei auf ihrem ganzen Weg.
+
+**Das Modell** (`content/fahrzeuge/c160*.jfs`, `FAHRZEUG.md`): 109 950 Dreiecke ganz, ein Laderaum mit Spanten, Matten, Sitzen, Netzen, Zurrpunkten
+und Leuchten, das Cockpit mit 3 Plätzen. `modeltool --pruefen`: 0 Befunde in 21 Stellungen (ganz: 19, mit Fahrwerk ein, aus und dazwischen, Rudern an beiden
+Anschlägen, Rampe und Türen halb und ganz, die Rampe eben wie im Flug; beide Wracks). Beschädigt liegt sie auf dem Bauch, das Heck hängt abgeknickt am Rücken, der rechte Außenflügel
+liegt daneben; ausgebrannt stehen Cockpit und Spanten, der Flügel ist hindurchgefallen, das Leitwerk steht für sich.
+
+**`WRACK_HECK`** (`bauart.rs`, freiwillig in `NAME_masse.jfs`): Birst ein Flugzeug, fliegt sein Heck als eigener Körper davon. Dessen Quader war immer der des
+heilen Hecks; liegt das Heck im Wrack-Modell am Boden, versank es damit nach dem Aufschlag. Der Schlüssel sagt, wo es im Wrack liegt. Ohne ihn bleibt alles wie vorher.
+
+**`camo_nato` mit zwei Farben**: `count: 2` lässt die schwarzen Flecken weg (`texgen_munster.rs`); ohne die Angabe dieselben Bilder wie vorher.
+
+**`FEDER_JE`** (`bauart.rs`, freiwillig in `NAME_masse.jfs`): Die Last eines Flugzeugs liegt nicht mitten zwischen seinen Achsen; gleich harte Federn lassen
+es vorn hoch stehen, und der Fuß der Rampe schwebte 23 cm über dem Boden. Der Schlüssel sagt, wie hart jede Achse gefedert ist. Die C-160 steht damit auf
+0,12 Grad genau gerade. Ohne ihn bleibt alles wie vorher.
+
+```bash
+python -u apps/game2/tools/munster.py --aus build/mil-c160-bake munster_boden c160 --spiel build/win/game2.exe   # Modell und beide Wracks
+build/win/game2.exe --test jet
+build/win/game2.exe --script apps/game2/tests/munster/c160.uis --welt build/game2-stadt --munster WELT
+build/win/game2.exe --munster-bilder ORDNER --nur fahr_c160,wrack_c160 --welt build/game2-stadt --munster WELT   # wrack_ nur auf Nachfrage
+```
+
+**Geprüft**: `modeltool --pruefen` 0 Befunde in allen 21 Stellungen; `game2 --test jet` 10 072 Prüfungen (Start, Flug, Landung, hineingehen, ein Flug mit
+gesichertem Wolf, was von allen Arten hineinpasst, beide Transporter nebeneinander mit je einem Fahrzeug, der Weg hinaus über die ebene Rampe, Triebwerke einzeln aus, das Heck nach dem Brand),
+die Zeilen von Eurofighter und A400M wie vorher; `flug`, `panzer`, `munster`, `anhaenger`, `militaer`, `menu`, `daten` ohne Befund; die Fensterskripte `c160`,
+`a400m`, `fracht`, `jet`, `militaer`, `munster`; `--munster-schlacht` Zeile für Zeile wie vorher bis auf die beiden neuen Fahrzeuge; `--sums` der Stadt
+unverändert (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`); `check --quick`; `jet` unter
+Linux (WSL). Gebrochen, und die Tests fanden es: Laderaum zu breit und zu tragfähig, beide Sperren auf einer Ebene (LKW HX, Boxer, Bradley und Sherman bleiben
+vor der A400M hängen), der Hinweis stumm, ein Propeller steht, das Tor an seinem alten Scharnier (der HMMWV 26 cm zu hoch), `FEDER_JE` weg (0,58 Grad schief, die Rampe zu hoch), zu viel Leistung (576 km/h),
+`WRACK_HECK` weg (das Heck 3,2 m im Boden; der erste Test dazu maß mit denselben Zahlen wie das Spiel und fand nichts, jetzt misst er am Wrack-Modell).
+
+**Offen**: Von Hand geflogen hat sie noch niemand. Im Gefecht fährt der HMMWV hinter ihrer Rampe los und bleibt neben ihr stehen, wie der Wolf neben der A400M:
+die Fahrer weichen abgestellten Flugzeugen nicht aus. A400M ohne `WRACK_HECK` und `FEDER_JE`: ihr abgerissenes Heck ist nicht nachgemessen. Ein Triebwerk
+aus dreht sie im Flug nicht zur Seite (wie bei der A400M). Den Klang teilt sie mit der A400M.
+
+## Das Aufklärungsflugzeug Pegasus (Stand 22.12.2026)
+
+Der Wunsch: „Und den Pegasus-Aufklärungsflieger. Mit Kommandozentrale im Inneren. Das Flugzeug soll dann auch wirklich aufklären können.“ Vorbild ist
+ein zweistrahliges Geschäftsreiseflugzeug mit Antennenverkleidungen, das Funk und Radar anhört. Es steht auf dem alten Vorfeld (x = -981, z = 365).
+
+**Das Flugzeug** (`content/fahrzeuge/pegasus*.jfs`): 30,3 m lang, 28,7 m Spannweite, 7,8 m hoch; gepfeilter Tiefdecker mit Winglets, T-Leitwerk, zwei
+Triebwerke am Heck, Fahrwerk zum Einziehen, die lange flache Verkleidung unter dem Rumpf, Wülste an den Seiten, Blattantennen auf Rücken und Bauch.
+Mattes Grau mit Platten und Gebrauchsspuren, nur eine Nummer. Die Tür klappt mit ihrer Treppe herunter. Zwei Wracks (beschädigt, ausgebrannt).
+
+**Innen** (Kabine etwa 13 m lang): Cockpit mit zwei Piloten, Teeküche an der Tür, vier Pulte an den Wänden, Gestelle mit Geräten, der Platz der Leitung
+mit dem großen Lagebild, eine Ruheecke, Lampen in kühlem Licht (`schirme::licht`: fünf Punktlichter ohne Schatten, nur wenn das Auge nah ist). Die Pulte,
+ihre Augen und Bildschirme stehen als Zahlen in `pegasus_masse.jfs` (`PULTE`, `PULT_AUGE`, `SCHIRME_PULT`, `SCHIRME_LEITUNG`); der Laufboden und
+seine Wände sind Kästen in `pegasus.rs` (`KASTEN`): wer das Modell ändert, passt sie an. Zu Fuß schaut man in der Kabine aus den eigenen Augen: hinter
+der Figur ist dort nur Wand.
+
+**Die Bildschirme leben** (`src/schirme.rs`): fünf Bilder (Lage, Funde, Klangbild, Signale, Flug), gemalt aus dem Zustand des Spiels, höchstens alle
+sieben Bilder des Spiels eines davon, gemalt und nach BC7 gepackt (eigener schneller Packer, nur Modus 6) von einem Faden im Hintergrund.
+
+**Die Regel der Aufklärung** (`game2_core/aufklaerung.rs`, ohne Bild): eine Spielregel, keine Nachbildung echter Technik.
+- Wer spricht, kann gefunden werden. Fahrzeuge der anderen Seite senden ab und zu Funk, fahrend öfter, im Gefecht noch öfter; wer ein Radar hat, auch damit.
+  Ein stilles Fahrzeug und ein Wrack hört niemand.
+- Jede Sekunde einer Sendung gibt eine **Peilung**: eine Richtung mit Fehler, keine Entfernung (nur grob, wie laut es ist). Peilungen von verschiedenen Orten
+  kreuzen sich. 150 s um einen stehenden Panzer: Ellipse 165 m, 30 m daneben. Dieselbe Zeit gerade auf ihn zu: 1402 m, 1302 m daneben.
+- Ein **Fund** wächst von „Signal“ über „Kettenfahrzeug“ zum Fahrzeug, geht mit ihm mit, solange man ihn hört, wird mit dem Alter größer und blasser und
+  ist nach 180 s vergessen. Höhe hilft, Wald und Hügel dazwischen dämpfen.
+- Die Besatzung arbeitet allein (erster Name nach etwa 65 s), der Spieler am Pult schneller (35 s). Nach vier Minuten um den Platz sind 11 von 11
+  gefunden und erkannt, in der Mitte 22 m daneben.
+- **Übung** ohne Gefecht: Die Fahrzeuge der anderen Seite, die auf dem Platz stehen, senden ab und zu, einige fahren eine kleine Runde.
+- Die Funde gehören der Seite des Spielers, auch der roten. Der Pegasus fliegt für den, der einsteigt.
+
+**Am Pult** (F2, noch einmal F2: das nächste): W S Fund wählen, linke Maustaste halten: abhören, 1 2 3 den Namen nach dem Klangbild, B auf die Karte,
+T Funk oder Radar, A D ein Himmelsviertel, V Kreis oder Rennbahn. E: aufstehen (nur am Boden). **Fliegen** (F1): wie der Jet, sanfter; V schaltet den
+Autopiloten (W S Höhe, A D Radius), B die Anflughilfe, T am Boden Tür und Treppe, in der Luft das Fahrwerk, X Täuschkörper im Gefecht. Verlässt der
+Spieler das Flugzeug mit Bild ab in der Luft, kreist die Besatzung weiter und findet weiter.
+
+**Wo man die Funde sieht**: auf der Karte (M) mit Ellipse, Raute, Zeichen, Sicherheit und Alter; ein Klick nahe einem Fund setzt die Marke darauf. Aus dem
+Pegasus geht sie mit dem ganzen Platz auf und hat zwei Knöpfe mehr: Kreis und Rennbahn legen die Bahn des Autopiloten. In den anderen
+Fahrzeugen stehen die sechs nächsten Funde klein im Bild und als Striche am Kompass. Auf der Karte der Haubitzen richtet eine Ziffer das Rohr auf den Fund.
+Im Gefecht drehen Besatzungen ohne Ziel den Turm zu einem Fund in 900 m, und wer einen neuen Weg sucht, nimmt einen Fund in 1400 m zuerst
+(`panzer_ki.rs`, `hinweis`). Fliegt kein Pegasus, gibt es keine Funde, und die Schlacht (`--munster-schlacht`) läuft Zahl für Zahl wie vorher.
+
+**Neue Marken auf der Karte**: `spielerkarte.rs` hat `MARKEN` (für alle) und `BAHNEN` (nur im Pegasus), `arten()` zählt, was jetzt geht. Eine weitere Art von
+Marke kommt als eigene Liste daneben; gezeichnet wird, was ein Flugzeug weiß, in seiner eigenen Datei (`pegasus_hud::karte`).
+
+```sh
+build/win/game2.exe --test pegasus       # weiter, kreisen, Start, Landung (dazu kabine, aufklaerung)
+build/win/game2.exe --munster-bilder DIR --nur peg_kabine,peg_pult --welt build/game2-stadt   # auch peg_stand, peg_leitung, peg_flug, peg_landung
+python apps/game2/tools/munster.py --skripte pegasus --spiel build/win/game2.exe
+python apps/game2/tools/munster.py pegasus                # das Flugzeug und seine Wracks backen
+```
+
+**Geprüft**: `modeltool pegasus.jfs --pruefen` 0 Befunde in 17 Stellungen (Ruhe, Fahrwerk in zehn Stufen, Tür und Treppe, Ruder an beiden Anschlägen) und in beiden
+Wracks (intakt 111 744 Dreiecke). `--test pegasus` 22, `kabine` 50 (Start nach 651 m, Kreis 40 m daneben, Landung mit 0,1 m/s Sinken; über die Treppe
+hinein, auf jeden Platz, hinaus), `aufklaerung` 73, dazu `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `militaer`, `menu`, `daten` ohne Befund; unter Linux
+(WSL) `jet`, `pegasus`, `kabine`, `aufklaerung` mit derselben Summe der Funde (`0xf72ad4cf419c9913`). Fensterskripte `pegasus`, `karte`, `haubitze`,
+`a400m`, `fracht`, `jet`, `militaer`, `munster`. `--sums` der Stadt unverändert, `check --quick`. Absichtlich gebrochen und gefunden: Kreis 400 m daneben,
+kein Vergessen, der Spieler langsamer als die Besatzung, Funde für die falsche Seite, ein Wrack, das im Gefecht sendet, Marken, die nicht einrasten, die Kamera in
+der Kabine hinter der Figur. Ein Bildschirm neu kostet den Faden 6 bis 50 ms (Entwicklungsbau), das Bild des Spiels nur das Hochladen.
+
+Zwei Hinweise der C-160 nachgeprüft: mit einer strengen Kopie der Passprüfung (Gelenke dürfen nur 3 mm in ihren Träger) ragte die Strebe des Bugfahrwerks
+eingefahren 33 mm in die Konsole des Cockpits, sie ist jetzt kürzer; übrig sind Bolzen, Scharniere und anliegende Kanten bis 13 mm. `WRACK_HECK`: nach einer
+Explosion steht das abgerissene Leitwerk auf dem Boden (vorher rund 1,4 m darin), `--munster-bilder DIR --nur peg_wrack`.
+
+**Offen**: Von Hand geflogen und gespielt hat es noch niemand. Die Karte der Haubitzen zeigt wie bisher auch ohne Pegasus alle Fahrzeuge als Dreiecke; damit der
+Pegasus dort gebraucht wird, müsste sie nur Gesehenes zeigen (nicht geändert). Auf der Übersicht liegen dicht stehende Funde übereinander, ihre Namen
+erscheinen erst näher heran. Die beiden Bildschirme am Tisch der Leitung sind breiter als ihr Bild. In der Luft kann man in der Kabine nicht umhergehen, nur
+die Plätze wechseln.
 
 ## Munster: C-5 Super Galaxy, Geländestapler, Paletten und Versorgungsanhänger (Stand 22.12.2026)
 

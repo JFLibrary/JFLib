@@ -69,7 +69,7 @@ fn rund(v: f64, auf: f64) -> i64 {
     (if n < 0.0 { n - 0.5 } else { n + 0.5 }) as i64 * auf as i64
 }
 
-fn komma(v: f64, stellen: usize) -> String {
+pub fn komma(v: f64, stellen: usize) -> String {
     let s = format!("{v:.stellen$}");
     if ui::i18n::language_code() == "de" { s.replace('.', ",") } else { s }
 }
@@ -139,6 +139,9 @@ pub fn zeichnen(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand, 
     if !p.waffen.is_empty() {
         waffe(&mut z, &b, s, p, j, &ziele, v);
     }
+    if !j.boden && p.laderaum().is_some() {
+        crate::abwurf_hud::marke(&mut z, &|q| b.punkt(q), b.gross, s, p);
+    }
     if j.anflug || !j.boden && s.karte.is_some() {
         anflug(&mut z, &b, st.lage.pos, vorn, j, innen);
     }
@@ -180,11 +183,15 @@ pub fn zeichnen(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand, 
     if j.anflug {
         lampen.push((t("Anflughilfe"), GRUEN));
     }
+    crate::pegasus_hud::lampen(p, &mut lampen);
     for (i, (name, farbe)) in lampen.iter().enumerate() {
         wort(&mut z, cx - seite - 52.0 * e, cy + halb + (20.0 + 16.0 * i as f64) * e, name, 12.0, *farbe, true);
     }
     if let Some((x, farbe)) = warnung(s, p, j) {
         wort(&mut z, cx, cy - 0.20 * h as f64, &t(x), 18.0, farbe, true);
+    }
+    if j.kabine.is_some() {
+        crate::pegasus_hud::zeichnen(ui, w, h, s, p, e);
     }
     kompass(ui, w, h, e, sicht);
 }
@@ -338,10 +345,10 @@ fn warnung(s: &Spiel, p: &Panzer, j: &Jet) -> Option<(&'static str, u32)> {
         return Some(("Hochziehen!", ROT));
     }
     if links(true) && links(false) && !j.boden {
-        return Some(("Beide Triebwerke aus! Gleiten und landen, oder zweimal E.", ROT));
+        return Some((if j.kabine.is_some() { "Beide Triebwerke aus! Gleiten und landen." } else { "Beide Triebwerke aus! Gleiten und landen, oder zweimal E." }, ROT));
     }
     if !j.boden && p.teil(|t| t == Teil::Fluegel) <= 0.0 {
-        return Some(("Flügel verloren! Zweimal E: Schleudersitz.", ROT));
+        return Some((if j.kabine.is_some() { "Flügel verloren!" } else { "Flügel verloren! Zweimal E: Schleudersitz." }, ROT));
     }
     if j.umkehr {
         return Some(("Rand des Luftraums: Das Flugzeug dreht um.", WARM));

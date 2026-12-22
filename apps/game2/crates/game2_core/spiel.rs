@@ -608,7 +608,9 @@ impl Spiel {
             let nass = k.wasser(l.pos.x, l.pos.z);
             let fliegt = p.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 3.0);
             let tempo = sqrt(v.x * v.x + v.z * v.z);
-            if fliegt || tempo < 0.8 {
+            // (a load under its canopies: neither the pond nor the trees far below it reach it)
+            let hoch = l.pos.y - k.hoehe(l.pos.x, l.pos.z) > 3.0;
+            if fliegt || hoch || tempo < 0.8 {
                 continue;
             }
             // (the water holds it back)
@@ -805,9 +807,12 @@ impl Spiel {
                 b.vor = clamp(b.vor, -3.2 / p.bau.w.zurueck.max(3.2), 3.2 / p.bau.w.vor.max(3.2));
             }
         }
-        if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf && !belegt) {
+        if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && !belegt && p.am_pult().is_none()) {
             // (a gun on a trailer goes into its place or out of it)
             g.ansage = if p.bau.lastanhaenger() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
+        }
+        if let Some(k) = g.an_der_tuer(&self.sim, self.figur.position).filter(|_| !drin && e.auf && self.modus == Modus::ZuFuss) {
+            g.panzer[k].offen = !g.panzer[k].offen;
         }
         if !drin && e.auf && self.modus == Modus::ZuFuss {
             if let Some(k) = g.am_heck(&self.sim, self.figur.position) {
@@ -820,7 +825,15 @@ impl Spiel {
             g.kuppeln_anhaenger(&mut self.sim, None, Some(self.figur.position));
         }
         let vorfall = g.vorfaelle.last().map_or(0, |v| v.nr);
+        // (the howitzer's map: a digit lays the gun on a find of the Pegasus)
+        if drin && b.waffe.is_some_and(|n| g.auf_fund_richten(n, self.karte.as_ref().map(|k| &*k.gelaende))) {
+            b.waffe = None;
+        }
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
+        let am_pult = drin && g.mein().is_some_and(|p| p.am_pult().is_some());
+        if let Some(w) = g.aufklaeren(&self.sim, self.karte.as_ref().map(|k| &*k.gelaende), am_pult.then_some(&b)) {
+            g.ansage = Some(w.text());
+        }
         self.karte_tick(&mut g, vorfall);
         // (the camera behind a helicopter turns with it)
         if let (Some(a), Some(p)) = (kurs, g.mein().filter(|p| p.flug.is_some())) {
@@ -900,10 +913,15 @@ impl Spiel {
         if let Some(g) = self.gefecht.as_mut() {
             let voll = !g.an;
             let n = g.mein;
+            let seite = g.seite;
             if let Some(p) = g.panzer.get_mut(n) {
                 let (_, r) = p.bohrung(&self.sim);
                 self.kamera.yaw = atan2(-r.x, -r.z);
                 p.platz = Platz::Kommandant;
+                // (the Pegasus flies for whoever sits in it)
+                if p.pegasus().is_some() {
+                    p.seite = seite;
+                }
                 // (in a fight what was fired is gone)
                 if voll {
                     p.auffuellen();
@@ -923,7 +941,9 @@ impl Spiel {
         }
         let Some(g) = self.gefecht.as_ref().filter(|g| !g.panzer.is_empty()) else { return };
         let (n, hier) = (g.panzer.len() as i64, g.mein as i64);
-        if drin && !g.an && g.mein().is_some_and(|p| p.flug.as_ref().is_some_and(|f| f.luft) && !p.zerstoert()) {
+        // (the Pegasus' crew flies on without him)
+        let bleibt = g.mein().is_some_and(|p| p.pegasus().is_some() && p.hoch_genug());
+        if drin && !g.an && !bleibt && g.mein().is_some_and(|p| p.flug.as_ref().is_some_and(|f| f.luft) && !p.zerstoert()) {
             self.melde("Erst landen.", Vec::new());
             return;
         }
@@ -933,12 +953,13 @@ impl Spiel {
         let von = if drin { i64::from(vor) } else { 0 };
         let neu = (0..n).map(|k| ((hier + von + k * i64::from(vor)) % n + n) % n).find(|&k| {
             let p = &g.panzer[k as usize];
-            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite) && g.zugang(&self.sim, k as usize)
+            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite || p.pegasus().is_some()) && g.zugang(&self.sim, k as usize)
         });
         let Some(k) = neu.filter(|&k| !drin || k != hier) else { return };
         if let Some(g) = self.gefecht.as_mut() {
             if let Some(p) = g.panzer.get_mut(hier as usize) {
                 (p.arbeitet, p.platz) = (false, Platz::Kommandant);
+                p.fliegt_weiter(&self.sim);
             }
             g.mein = k as usize;
         }
@@ -956,6 +977,11 @@ impl Spiel {
         if tempo.abs() > 1.0 || self.panzer().is_some_and(|p| p.flug.as_ref().is_some_and(|f| f.luft)) {
             self.melde(if self.panzer().is_some_and(|p| p.flug.is_some()) { "Erst landen." } else { "Erst anhalten." }, Vec::new());
             return false;
+        }
+        // (out of a seat of the Pegasus one stands in its cabin)
+        if self.aufstehen() {
+            self.zu_fuss();
+            return true;
         }
         // A transport is wider than all the usual stepping-off points. Get out beside a side door, clear of the gear.
         let tueren = self.panzer().filter(|p| p.jet().is_some()).and_then(|p| p.bau.gelenke.iter().find(|g| g.name.starts_with("tuer ")))
@@ -975,21 +1001,26 @@ impl Spiel {
                 let d = if tueren.is_some_and(|t| t.contains(&(x, z))) { l.transform_point(Vec3::new(0.0, 0.0, z)) } else { l.pos } - hit.point;
                 self.figur = st;
                 self.gier = atan2(-d.x, -d.z);
-                self.modus = Modus::ZuFuss;
-                self.kamera.min_distance = kamera::ARM_MIN;
-                self.kamera.max_distance = kamera::ARM_MAX;
-                self.kamera.distance = kamera::ARM;
-                self.kamera.pitch = kamera::NICK;
-                self.kamera.pitch_min = kamera::NICK_MIN;
-                self.kamera.pitch_max = kamera::NICK_MAX;
-                self.kamera.yaw = self.gier;
-                self.kamera_setzen();
-                self.ereignisse.push(Ereignis::Ausgestiegen);
+                self.zu_fuss();
                 return true;
             }
         }
         self.melde("Hier kann man nicht aussteigen.", Vec::new());
         false
+    }
+
+    /// on foot again where the figure stands now, the camera behind it
+    fn zu_fuss(&mut self) {
+        self.modus = Modus::ZuFuss;
+        self.kamera.min_distance = kamera::ARM_MIN;
+        self.kamera.max_distance = kamera::ARM_MAX;
+        self.kamera.distance = kamera::ARM;
+        self.kamera.pitch = kamera::NICK;
+        self.kamera.pitch_min = kamera::NICK_MIN;
+        self.kamera.pitch_max = kamera::NICK_MAX;
+        self.kamera.yaw = self.gier;
+        self.kamera_setzen();
+        self.ereignisse.push(Ereignis::Ausgestiegen);
     }
 
     // ---- (wave 5, klang) the bench
@@ -1232,6 +1263,7 @@ impl Spiel {
         }
         // (6) use
         self.hinweis = None;
+        self.kabine_hinweis();
         let prompt = if !self.tuer.aufgeschlossen { "Werkstatt aufschließen" } else if self.tuer.offen { "Tür schließen" } else { "Tür öffnen" };
         if let Some(mut u) = self.dinge.get_mut::<Usable>(self.e_tuer) {
             if u.prompt != prompt {
@@ -1356,9 +1388,13 @@ impl Spiel {
         } else if aktion == "auto" {
             self.einsteigen();
         } else if let Some(n) = aktion.strip_prefix("panzer:").and_then(|n| n.parse::<usize>().ok()) {
+            let sitz = self.sitz_in_der_kabine(n);
             if let Some(g) = self.gefecht.as_mut().filter(|g| n < g.panzer.len() && g.zugang(&self.sim, n)) {
                 g.mein = n;
                 self.panzer_einsteigen();
+                if let Some(k) = sitz {
+                    self.hinsetzen(k);
+                }
             }
         } else if let Some(name) = aktion.strip_prefix("rede:") {
             self.reden(name);

@@ -50,6 +50,10 @@ pub struct Laderaum {
     am_heck: [f64; 2],
     dahinter: f64,
     pub blick: f64,
+    /// (loads by parachute) the rollers' brakes: a load never goes aft faster than this (m/s).  One that is faster has not tipped far enough when it
+    /// passes under the tail: at 13 m/s a truck touches the A400M's, at 8 m/s a HMMWV the C-160's.  One that is slower has tipped further while it
+    /// is still under the opening's roof: the C-5's is 8.4 m long behind the ramp
+    pub rollt: f64,
     /// the stops' own layer: what goes into one hold need not go into the other
     sperre: u32,
     /// what is said when a vehicle was tied down (German key)
@@ -84,6 +88,7 @@ pub const A400M: Laderaum = Laderaum {
     am_heck: [-19.0, -4.9],
     dahinter: -23.0,
     blick: 2.85,
+    rollt: 5.8,
     sperre: EBENE_SPERRE,
     gesichert: "Fahrzeug in der A400M gesichert.",
     gelenk: "rampe",
@@ -116,6 +121,7 @@ pub const C160: Laderaum = Laderaum {
     am_heck: [-15.4, -3.1],
     dahinter: -19.4,
     blick: 2.3,
+    rollt: 5.8,
     sperre: EBENE_SPERRE_2,
     gesichert: "Fahrzeug in der Transall C-160 gesichert.",
     gelenk: "rampe",
@@ -159,6 +165,7 @@ pub const C5: Laderaum = Laderaum {
     am_heck: [-34.0, -15.5],
     dahinter: -30.0,
     blick: 2.9,
+    rollt: 7.0,
     sperre: EBENE_SPERRE_3,
     gesichert: "Fahrzeug in der C-5 gesichert.",
     gelenk: "heckrampe",
@@ -203,6 +210,12 @@ impl Laderaum {
         } else {
             None
         }
+    }
+
+    /// in the air: at which share of its way the ramp lies level with the floor, where its edge is then (z)
+    pub fn im_flug(&self) -> (f64, f64) {
+        let [zu, weg, lang, _] = self.rampe;
+        (zu / weg, self.heck - 2.0 * lang)
     }
 
     pub fn passt(&self, b: &Bauart) -> bool {
@@ -312,7 +325,7 @@ impl Panzer {
 
 impl Gefecht {
     pub(crate) fn zugang(&self, sim: &Simulation, i: usize) -> bool {
-        self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].ladebereit(sim))
+        self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].ladebereit(sim)) && !self.schirme.haelt(self.panzer[i].koerper)
     }
 
     /// Whether a vehicle can be tied down where it is: a lorry and what it pulls only together, a forklift without anything on its forks.

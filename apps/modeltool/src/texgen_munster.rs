@@ -39,7 +39,7 @@ pub const KINDS: &[(&str, &str)] = &[
     ("shotmarks", "Einschläge im Beton, ausgeschnitten: dunkle Löcher in abgeplatzten Rändern; count: so dicht (6)"),
     ("wiremesh", "Maschendraht, ausgeschnitten; count: Maschen je Kachel (12)"),
     ("camo", "gespritzter Tarnanstrich: breite Bänder in color2 und Rotbraun auf color, Staub und abgestoßene Stellen"),
-    ("camo_nato", "Dreifarb-Fleckentarn mit klaren Rändern: color die Grundfarbe, color2 die zweite, dazu Schwarz"),
+    ("camo_nato", "Dreifarb-Fleckentarn mit klaren Rändern: color die Grundfarbe, color2 die zweite, dazu Schwarz (count 2: nur die beiden Farben)"),
     ("armor_paint", "einfarbiger Anstrich auf gewalztem oder gegossenem Panzerstahl, mit Staub und weichen dunkleren Stellen"),
     ("burnt", "ausgebrannter Panzerstahl: Rost, Asche, Ruß; wear 1 ganz verbrannt, 0.3 noch viel Farbe (color, color2 als Flecken) unter Ruß"),
 ];
@@ -1130,14 +1130,14 @@ fn armor_paint(s: &TexSpec, u: f64, v: f64) -> Px {
     stahlanstrich(s, u, v, s.color.unwrap_or([0.30, 0.31, 0.20]))
 }
 
-/// large patches with clear edges: the ground colour, the second, black
+/// large patches with clear edges: the ground colour, the second, black (`count` 2: without the black)
 fn camo_nato(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let grund = s.color.unwrap_or([0.27, 0.32, 0.22]);
     let zwei = s.color2.unwrap_or([0.35, 0.24, 0.18]);
     let z = 0.012 * (vnoise(u * 40.0, v * 40.0, 40, 40, seed ^ 7) - 0.5);
     let a = smoothstep(0.540, 0.552, fbm(u, v, 3, 3, 2, seed ^ 11) + z);
-    let b = smoothstep(0.575, 0.587, fbm(u, v, 4, 4, 2, seed ^ 12) + z);
+    let b = if s.count == 2 { 0.0 } else { smoothstep(0.575, 0.587, fbm(u, v, 4, 4, 2, seed ^ 12) + z) };
     let c = mix(mix(grund, zwei, a), [0.085, 0.085, 0.08], b);
     stahlanstrich(s, u, v, c)
 }

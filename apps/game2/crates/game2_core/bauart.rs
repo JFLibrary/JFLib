@@ -267,6 +267,8 @@ pub struct Luftteile {
     pub kniet: f64,
     /// it has wings instead of a rotor (jet.rs)
     pub jet: Option<crate::jet::Jetteile>,
+    /// desks in its cabin (pegasus.rs)
+    pub zentrale: Option<crate::pegasus::Zentrale>,
 }
 
 #[derive(Clone, Debug)]
@@ -730,6 +732,7 @@ impl Bauart {
                 sinn: if starr { 1.0 } else { z("ROTOR_SINN")? },
                 neigung: if starr { 0.0 } else { z("ROTOR_NEIGUNG")? * GRAD },
                 jet,
+                zentrale: crate::pegasus::Zentrale::lesen(&d)?,
                 rotor_2: nabe("ROTOR_2"),
                 heckrotor: d.get("HECKROTOR").and_then(|v| v.zahlen::<3>()).map(v3),
                 heckrotor_r: sonst("HECKROTOR_R", 1.0),
@@ -762,6 +765,11 @@ impl Bauart {
             for (f, z) in feder_je.iter_mut().zip(z) {
                 *f = (1.0 + k * (z - m)).clamp(0.4, 1.6);
             }
+        }
+        // (an aircraft's weight does not lie between its axles: its file may say how stiff each one's springs are, so that it stands level)
+        let je = if d.get("FEDER_JE").is_some() { zahlen("FEDER_JE")? } else { Vec::new() };
+        for (f, k) in feder_je.iter_mut().zip(je) {
+            *f = k;
         }
         let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let gabel = d.get("GABEL").map(|g| Gabel::lesen(g, &gelenke)).transpose()?;

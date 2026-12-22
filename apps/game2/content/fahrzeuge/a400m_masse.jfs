@@ -49,7 +49,7 @@ let LUKE = nil
 
 let GELENKE = [
   {name: "rampe", an: "rumpf", ort: [0, 1.5, -7.7], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 36, ruhe: 0, tempo: 7, nutzen: "rampe"},
-  {name: "hecktor", an: "rumpf", ort: [0, 5.43, -14.65], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 49, ruhe: 0, tempo: 15, nutzen: "rampe"},
+  {name: "hecktor", an: "rumpf", ort: [0, 5.30, -18.20], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 20, ruhe: 0, tempo: 6.5, nutzen: "rampe"},
   {name: "tuer links", an: "rumpf", ort: [2.83, 0, -5.7], achse: [0, -1, 0], art: "dreh", von: 0, bis: 99, ruhe: 0, tempo: 32, nutzen: "tuer"},
   {name: "propeller innen links", an: "rumpf", ort: [6.25, 5.25, 5.05], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 726, nutzen: "jet"},
   {name: "propeller aussen links", an: "rumpf", ort: [12.45, 4.89, 3.02], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 726, nutzen: "jet"},
@@ -62,7 +62,7 @@ let GELENKE = [
   {name: "rad hinten links", an: "bein links", ort: [0, 0, -1.32], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
   {name: "klappe innen links", an: "rumpf", ort: [2.64, 0.94, -1.65], achse: [0, 0, -1], art: "dreh", von: 89, bis: 0, ruhe: 89, tempo: 45, nutzen: "jet"},
   {name: "klappe aussen links", an: "rumpf", ort: [3.86, 0.94, -1.65], achse: [0, 0, 1], art: "dreh", von: 89, bis: 0, ruhe: 89, tempo: 45, nutzen: "jet"},
-  {name: "klappe bug links", an: "rumpf", ort: [0.52, 0.925, 12.58], achse: [0, 0, 1], art: "dreh", von: 91, bis: 0, ruhe: 91, tempo: 45, nutzen: "jet"},
+  {name: "klappe bug links", an: "rumpf", ort: [0.52, 0.975, 12.58], achse: [0, 0, 1], art: "dreh", von: 91, bis: 0, ruhe: 91, tempo: 45, nutzen: "jet"},
   {name: "tuer rechts", an: "rumpf", ort: [-2.83, 0, -5.7], achse: [0, 1, 0], art: "dreh", von: 0, bis: 99, ruhe: 0, tempo: 32, nutzen: "tuer"},
   {name: "propeller innen rechts", an: "rumpf", ort: [-6.25, 5.25, 5.05], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 726, nutzen: "jet"},
   {name: "propeller aussen rechts", an: "rumpf", ort: [-12.45, 4.89, 3.02], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 726, nutzen: "jet"},
@@ -75,7 +75,7 @@ let GELENKE = [
   {name: "rad hinten rechts", an: "bein rechts", ort: [0, 0, -1.32], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
   {name: "klappe innen rechts", an: "rumpf", ort: [-2.64, 0.94, -1.65], achse: [0, 0, 1], art: "dreh", von: 89, bis: 0, ruhe: 89, tempo: 45, nutzen: "jet"},
   {name: "klappe aussen rechts", an: "rumpf", ort: [-3.86, 0.94, -1.65], achse: [0, 0, -1], art: "dreh", von: 89, bis: 0, ruhe: 89, tempo: 45, nutzen: "jet"},
-  {name: "klappe bug rechts", an: "rumpf", ort: [-0.52, 0.925, 12.58], achse: [0, 0, -1], art: "dreh", von: 91, bis: 0, ruhe: 91, tempo: 45, nutzen: "jet"},
+  {name: "klappe bug rechts", an: "rumpf", ort: [-0.52, 0.975, 12.58], achse: [0, 0, -1], art: "dreh", von: 91, bis: 0, ruhe: 91, tempo: 45, nutzen: "jet"},
   {name: "bein bug", an: "rumpf", ort: [0, 0.41, 12.58], achse: [0, 1, 0], art: "schub", von: 0, bis: 1.06, ruhe: 0, tempo: 0.6, nutzen: "jet"},
   {name: "rad bug", an: "bein bug", ort: [0, 0, 0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
   {name: "seitenruder", an: "rumpf", ort: [0, 7.15, -19.85], achse: [0, -0.954146488, 0.299340075], art: "dreh", von: -22, bis: 22, ruhe: 0, tempo: 45, nutzen: "jet"},

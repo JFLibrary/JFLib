@@ -97,10 +97,12 @@ pub const CMD_AUTO: u32 = 12;
 pub const CMD_WERKBANK: u32 = 13;
 pub const CMD_ZEIT: u32 = 14;
 pub const CMD_AUFTRAG: u32 = 15;
-/// (Munster) beside the vehicle of that number (its place in arten.rs)
+/// (Munster) beside the first vehicle of that number (its place in arten.rs), 100 more: beside the last of that kind
 pub const CMD_PANZER: u32 = 16;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
+/// (Munster) the Pegasus and the player, as t_pegasus_bilder::stellen puts them
+pub const CMD_PEGASUS: u32 = 71;
 /// (military wave 2) on foot on the range's firing line before its target of that number (munster.rs scheiben; 5 m beside it: the lane's sign
 /// stands before it), the eye on it; the main weapon is the one of that number (handwaffen.rs DATEIEN), full, in no hand yet
 pub const CMD_BAHN: u32 = 24;
@@ -110,6 +112,8 @@ pub const CMD_WAFFE: u32 = 25;
 /// enough without a mouse; the vehicle of that number 100 m before the player down the range, its side to him, the eye on its turret
 pub const CMD_ZIELFLUG: u32 = 26;
 pub const CMD_ZIEL: u32 = 27;
+/// (loads by parachute) t_abwurf_bilder::stellen: a transport in the air with vehicles in it, the player in the one that came down
+pub const CMD_ABWURF: u32 = 28;
 /// (Munster) the vehicle the player sits in, with what its forks carry, so many metres behind the C-5's ramp, looking into its hold
 pub const CMD_HECK: u32 = 32;
 
@@ -156,6 +160,8 @@ struct PadEingabe {
     feuer: bool,
     mg: bool,
     zoom: i8,
+    /// (a transport's loads) the right shoulder held
+    haelt: bool,
     /// (the bench) the next thing or the one before, the next tool or the one before, the drawers, getting up
     weiter: i8,
     werkzeug: i8,
@@ -183,6 +189,7 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         kreuz: (down(plat::PAD_RIGHT) as i8 - down(plat::PAD_LEFT) as i8, down(plat::PAD_DOWN) as i8 - down(plat::PAD_UP) as i8),
         zurueck: down(plat::PAD_BACK),
         feuer: down(plat::PAD_RB),
+        haelt: held(plat::PAD_RB),
         mg: held(plat::PAD_LB),
         zoom: down(plat::PAD_UP) as i8 - down(plat::PAD_DOWN) as i8,
         weiter: down(plat::PAD_RIGHT) as i8 + down(plat::PAD_DOWN) as i8 - down(plat::PAD_LEFT) as i8 - down(plat::PAD_UP) as i8,
@@ -256,7 +263,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::Versorgungsanhaenger)) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::Versorgungsanhaenger | Art::C160 | Art::Pegasus)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
             // (the largest has an apron of its own)
@@ -342,6 +349,22 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
                 p.hinstellen(bereit);
             }
         }
+    }
+    // ---- the second transport between the jet and the A400M, an HMMWV behind its ramp (last, so that the numbers of the others stay)
+    if hat(Art::C160) {
+        let [x, z, gier] = game2_core::flugplatz::STAND;
+        let o = (Vec3::new(x, y, z + 55.0), gier);
+        s.panzer_dazu(Art::C160, o, o);
+        if hat(Art::Hmmwv) {
+            let stand = (Vec3::new(x + 21.0, y, z + 55.0), gier);
+            s.panzer_dazu(Art::Hmmwv, stand, stand);
+        }
+    }
+    // the reconnaissance plane, last: so the others keep their numbers (a fight without it is the same as before)
+    if hat(Art::Pegasus) {
+        let [x, _, gier] = game2_core::flugplatz::STAND;
+        let o = (Vec3::new(x, y, game2_core::pegasus::STAND_Z), gier);
+        s.panzer_dazu(Art::Pegasus, o, o);
     }
 }
 
@@ -943,7 +966,8 @@ impl App2 {
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
         // ((military wave 2) on foot the pad's right trigger fires, its left one aims)
-        let halten = (self.gedrueckt || !im_auto && p.gas > 0.5) && self.zustand == Zustand::Spielen;
+        let transporter = self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|p| p.laderaum().is_some());
+        let halten = (self.gedrueckt || !im_auto && p.gas > 0.5 || transporter && p.haelt) && self.zustand == Zustand::Spielen;
         let mg = self.mg || !im_auto && p.bremse > 0.5 && self.zustand == Zustand::Spielen;
         let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: self.heide && (umschalt || self.pad_knien), hinlegen: self.heide && self.hinlegen };
         self.blick = (0.0, 0.0);
@@ -1424,17 +1448,20 @@ impl App2 {
         if s.gespraech.is_none() {
             if let Some(hw) = &s.hinweis {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
-            } else if s.karte.is_some() && s.modus == Modus::ZuFuss && s.schuetze.is_none() {
+            } else if s.karte.is_some() && s.modus == Modus::ZuFuss {
                 // (Munster) the training area is wide, its vehicles many
                 // ((military wave 2) and how he kneels, lies and runs)
-                let mut zeilen = vec![t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.")];
+                // (with a weapon in his hands its bar names its keys: here only the pad's stances, above it)
+                let mut zeilen = if s.schuetze.is_some() { Vec::new() } else { vec![t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.")] };
                 if self.pad_da {
                     zeilen.push(t("Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen."));
                 }
-                App2::block(ui, w / 2, unten, 1, &zeilen, false);
+                if !zeilen.is_empty() {
+                    App2::block(ui, w / 2, unten, 1, &zeilen, false);
+                }
             }
             // (Munster) the hook of a lorry, the eye of what it pulls
-            if let Some(z) = s.karte.as_ref().and_then(|_| crate::panzer_hud::laden(s).or_else(|| crate::geschuetz_hud::kuppeln(s))) {
+            if let Some(z) = s.karte.as_ref().and_then(|_| crate::panzer_hud::laden(s).or_else(|| crate::pegasus_hud::tuer(s)).or_else(|| crate::geschuetz_hud::kuppeln(s))) {
                 App2::block(ui, w / 2, unten - ui.dp(if s.modus == Modus::ZuFuss { 44 } else { 100 }), 1, &[z], true);
             }
         }
@@ -1446,6 +1473,7 @@ impl App2 {
         if self.scripted {
             let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE || self.gefangen { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
             App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s)), String::from(zeiger)], false);
+            App2::block(ui, w - m, m + ui.dp(120), 2, &crate::pegasus_hud::skript(s), false);
         }
     }
 
@@ -1880,6 +1908,10 @@ impl App for App2 {
         if karte_offen && self.spielerkarte.offen {
             let p = self.pad;
             self.spielerkarte.eingabe(&inp, p.rechts, p.zoom, p.benutzen, p.schublade, dt, ui.dp(100) as f64 / 100.0);
+            // (the Pegasus: the autopilot's way laid on the map)
+            if let (Some((o, form)), Some(s)) = (self.spielerkarte.bahn.take(), self.spiel.as_mut()) {
+                s.bahn_legen(o, form);
+            }
             (self.pad.benutzen, self.pad.schublade, self.pad.zoom, self.pad.feuer, self.pad.mg, self.pad.rechts) = (false, false, 0, false, false, (0.0, 0.0));
         }
         if self.zustand == Zustand::Spielen && self.pad.benutzen {
@@ -1887,6 +1919,8 @@ impl App for App2 {
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
         self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
+        // (a transport has no horn: Y is its ramp in the air, on the ground the vehicle at the ramp)
+        self.kuppeln |= self.pad.hupe && self.zustand == Zustand::Spielen && self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|p| p.laderaum().is_some());
         // ((military wave 2) on foot on the training area the pad's Y is the next weapon, as the wheel)
         if self.pad.hupe && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ZuFuss && s.schuetze.is_some()) {
             self.zoom -= 1.0;
@@ -2019,7 +2053,11 @@ impl App for App2 {
                     }
                     CMD_TUER => self.stelle(w.welt(Vec3::new(4.15, 0.0, 1.6)), w.welt(Vec3::new(4.15, 1.4, 0.0))),
                     CMD_PANZER => {
-                        let steht = self.spiel.as_ref().and_then(|s| s.gefecht.as_ref()).and_then(|g| g.panzer.iter().find(|p| p.bau.art.nr() == arg as usize).map(|p| (g.aufstellung[p.nr].1, p.bau.halb.x + if p.bau.art == Art::C5 { 2.1 } else { 1.6 })));
+                        let steht = self.spiel.as_ref().and_then(|s| s.gefecht.as_ref()).and_then(|g| {
+                            let mut alle = g.panzer.iter().filter(|p| p.bau.art.nr() == arg as usize % 100);
+                            let p = if arg < 100 { alle.next() } else { alle.next_back() }?;
+                            Some((g.aufstellung[p.nr].1, p.bau.halb.x + if p.bau.art == Art::C5 { 2.1 } else { 1.6 }))
+                        });
                         if let Some(((o, g), weit)) = steht {
                             let (s, c) = physics::math::sincos(g);
                             self.stelle(o + Vec3::new(c, 0.0, -s) * weit, o + Vec3::new(0.0, 1.4, 0.0));
@@ -2094,6 +2132,24 @@ impl App for App2 {
             CMD_JET if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {
                     crate::t_jet_bilder::stellen(s, arg as usize);
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_ABWURF if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Err(e) = crate::t_abwurf_bilder::stellen(s, arg as usize) {
+                        panic!("cmd {id} {arg}: {e}");
+                    }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_PEGASUS if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    crate::t_pegasus_bilder::stellen(s, arg as usize);
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;
                 }

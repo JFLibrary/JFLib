@@ -38,7 +38,7 @@ use physics::{BodyId, Filter, Iso, MassProps, Mat3, Quat, RigidBody, Shape, Simu
 
 use crate::anhaenger::Anhaenger;
 pub use crate::bauart::ACHSEN;
-use crate::bauart::{An, Antrieb, Bauart, Bewegung, Nutzen, Stabil, Teil};
+use crate::bauart::{An, Antrieb, Bauart, Bewegung, Gelenk, Nutzen, Stabil, Teil};
 use crate::beschuss::{strahl, Treff, Ziel};
 use crate::flug::Flug;
 use crate::spiel::{DT, REICHWEITE};
@@ -375,6 +375,8 @@ pub struct Panzer {
     pub wolken: Vec<(Vec3, f64)>,
     /// what is heard of this tick
     pub laute: Vec<Laut>,
+    /// what the Pegasus' crew tells the player in this tick (pegasus.rs)
+    pub(crate) sagt: Option<&'static str>,
     pub koerper: BodyId,
     pub ding: Entity,
     /// a helicopter's flying (flug.rs); the camera behind it: its gun points where that looks
@@ -514,6 +516,7 @@ impl Panzer {
             wirft: false,
             wolken: Vec::new(),
             laute: Vec::new(),
+            sagt: None,
             koerper,
             ketten: [Kette::default(); 2],
             fahrt: 0.0,
@@ -552,6 +555,9 @@ impl Panzer {
             flug: bau.luft.as_ref().map(|f| {
                 let mut x = Flug::neu();
                 x.jet = bau.art.jet().filter(|_| f.jet.is_some()).map(|w| alloc::boxed::Box::new(crate::jet::Jet::neu(w)));
+                if let Some(j) = x.jet.as_mut().filter(|_| f.zentrale.is_some()) {
+                    j.kabine = Some(crate::pegasus::Kabine::default());
+                }
                 x
             }),
             auge: None,
@@ -742,6 +748,8 @@ impl Panzer {
         match self.platz {
             Platz::Kommandant => feld,
             // (a jet's cockpit a little wider: its panel is in the picture)
+            // (at a desk of the Pegasus he leans to the screen)
+            Platz::Richtschuetze if self.am_pult().is_some() => feld + 0.10 - 0.42 * self.pegasus().map_or(0.0, |p| p.1.nah),
             _ if self.jet().is_some() => feld + 0.14,
             Platz::Fahrer if self.flug.is_some() || self.zug.is_some() => feld,
             Platz::Richtschuetze if self.feuerleit.is_some() => 45.0 * GRAD,
@@ -832,6 +840,7 @@ impl Panzer {
         let up = l.rot.rotate(Vec3::Y);
         let v_vor = v.dot(ahead);
         self.laute.clear();
+        self.sagt = self.kabine_tick(b, &l);
         self.setzen(b);
         self.leiten(hand, &l);
         self.stellung_tick(sim, &hand, &l);
@@ -841,7 +850,7 @@ impl Panzer {
         let faehrt = match hand {
             Hand::Niemand => None,
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
-            Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some(), sinken: b.sinken, ..Befehl::default() }),
+            Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some() || self.am_pult().is_some() && self.jet().is_some_and(|j| j.boden), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)
             Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts => Some(Befehl { bremse: true, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
@@ -1090,8 +1099,9 @@ impl Panzer {
     /// the seats, what the player's eye and hand do in them
     fn setzen(&mut self, b: Option<&Befehl>) {
         let Some(b) = b else { return };
-        // (an aircraft has one seat, a forklift too; beside a trailer one stands)
-        let platz = b.platz.map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && (self.jet().is_some() || self.bau.gabel.is_some()) { Platz::Fahrer } else { p });
+        // (an aircraft has one seat but for the desks of the Pegasus, a forklift too; beside a trailer one stands)
+        let einer = self.jet().is_some_and(|j| j.kabine.is_none()) || self.bau.gabel.is_some();
+        let platz = b.platz.map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && einer { Platz::Fahrer } else { p });
         if let Some(p) = platz.filter(|p| *p != self.platz) {
             self.platz = p;
             // (the driver looks ahead, out of his visor)
@@ -1527,9 +1537,16 @@ impl Panzer {
         let (motor, offen) = (self.drehzahl > 100.0, self.offen);
         let lenkt = self.waffe().flug == Flugart::Lenk && bemannt;
         let hoch = self.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 12.0);
+        // (in the air only the tail, its ramp level: fallschirm.rs)
+        let heck = self.laderaum().filter(|_| self.jet().is_some_and(|j| j.heck)).map(|r| r.im_flug().0);
+        let auf = offen || heck.is_some();
+        let wohin = |g: &Gelenk| match heck {
+            Some(eben) => crate::fallschirm::gelenk(g, eben),
+            None => if offen { g.bis } else { g.ruhe },
+        };
         // (what follows waits until the rest is open, the rest until that is shut again; a plane that kneels does so with its ramps)
         let paare = || self.bau.gelenke.iter().zip(&self.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Auf);
-        let (frei, zu) = (paare().all(|(g, w)| g.folgt || *w == g.bis), paare().all(|(g, w)| !g.folgt || *w == g.ruhe));
+        let (frei, zu) = (paare().all(|(g, w)| g.folgt || *w == wohin(g)), paare().all(|(g, w)| !g.folgt || *w == g.ruhe));
         if let Some((j, _)) = self.flug.as_mut().and_then(|f| f.jet.as_mut()).zip(self.bau.luft.as_ref().map(|l| l.kniet)).filter(|x| x.1 > 0.0) {
             let soll = if offen && frei && j.boden && j.tempo < 0.6 { 1.0 } else { 0.0 };
             if j.kniet != soll {
@@ -1539,7 +1556,7 @@ impl Panzer {
             }
         }
         for (g, w) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()) {
-            if g.nutzen == Nutzen::Auf && (if g.folgt { offen && !frei } else { !offen && !zu }) {
+            if g.nutzen == Nutzen::Auf && (if g.folgt { auf && !frei } else { !auf && !zu }) {
                 continue;
             }
             let soll = match (g.art, g.nutzen) {
@@ -1550,7 +1567,7 @@ impl Panzer {
                     }
                     continue;
                 }
-                (_, Nutzen::Auf) => if offen { g.bis } else { g.ruhe },
+                (_, Nutzen::Auf) => wohin(g),
                 // (the launcher is up while its missiles are chosen)
                 (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },
                 (_, Nutzen::Fahrwerk) => if hoch { g.bis } else { g.ruhe },

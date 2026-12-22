@@ -1,0 +1,209 @@
+// (Munster) Die zwei Wracks des Pegasus (FAHRZEUG.md), gebaut aus den Teilen des heilen: beschädigt (auf dem Bauch liegend, die flache Wanne abgerissen, das
+// Fahrwerk weg, der rechte Flügel außen abgebrochen, die Tür daneben, das Leitwerk schief, Einschüsse, Beulen, Ruß) und ausgebrannt (das Gerippe, unten
+// verkohlte Haut, innen die Gestelle der Kabine, die Triebwerke abgesackt, die Flügel eingesunken, Pfützen aus Aluminium, Asche).  Zwei Gruppen im Bezug
+// des Rumpfs: wanne (alles, was an ihm liegt), turm (das Leitwerk; das Spiel legt es für sich).  Niemand sitzt mehr darin.
+
+let M = import("pegasus_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let lw = import("luft_werkzeug.jfs")
+let wr = import("luft_wrack.jfs")
+let fo = import("pegasus_form.jfs")
+let ze = import("pegasus_zelle.jfs")
+let fl = import("pegasus_fluegel.jfs")
+let tw = import("pegasus_triebwerk.jfs")
+let fw = import("pegasus_fahrwerk.jfs")
+let tu = import("pegasus_tuer.jfs")
+let ka = import("pegasus_kabine.jfs")
+
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let ohne = wr.ohne
+let nur = wr.nur
+let bewegt = wr.bewegt
+let zufall = wr.zufall
+let zwei = fo.zwei
+let R = fo.RUMPF
+let B = fo.BAUCH
+let W = fo.WANNE
+let F = fo.FLUEGEL
+let RUSS = "panzer_russ"
+let BLECH = "pegasus_blech"
+let GRUND = "pegasus_grundierung"
+let TIEF = 0.980        // so viel liegt es tiefer: der Bauch am Boden
+
+fn _namen(liste, wort) { return [teil(t.m, t.mat, "${wort} ${t.name.replace("gelenk ", "")}") for t in liste] }
+/// ein Durchschuss auf einer Form bei (z, t)
+fn _loch(F, z, t, r, saat, name) { return bewegt(pw.treffer(r, saat, BLECH, name), fn(m) { return lw.auflegen(F, z, t, m, 0.0012) }) }
+fn _russ(F, z, t, r, saat, name) { return teil(lw.auflegen(F, z, t, pw.fleck(r, saat, 0.010, 1.5), -0.004), RUSS, name) }
+/// die Teile eines Gelenks an seinem Platz, um grad gedreht
+fn _an(name, liste, grad = 0.0) {
+  let g = ze.zahl(name)
+  return bewegt(liste, fn(m) { return m.rotate(grad, vec(g.achse)).move(g.ort[0], g.ort[1], g.ort[2]) })
+}
+/// das Leitwerk mit seinen Rudern (ohne den Übergang am Rücken)
+fn _leitwerk() { return fl.leitwerkteile() + _an("hoehenruder links", fl.gelenk("hoehenruder links"), 9) + _an("hoehenruder rechts", fl.gelenk("hoehenruder rechts"), 9) + _an("seitenruder", fl.gelenk("seitenruder"), 12) }
+
+// ---- beschädigt
+let BEULEN = {
+  "nase": [[[0.10, 2.05, 15.20], 1.05, [0.05, 0.16, -0.34]], [[-0.45, 1.75, 14.55], 0.45, [0.10, 0.08, -0.05]]],
+  "mitte dach": [[[0.25, 3.85, 5.80], 0.95, [-0.03, -0.13, 0]]],
+  "heck b oben": [[[0.60, 3.60, -6.20], 0.95, [-0.10, -0.12, 0]]],
+  "vorn seite": [[[-1.33, 2.45, 8.30], 0.85, [0.13, 0.0, 0]]],
+  "heck c oben": [[[-0.55, 3.40, -9.10], 0.90, [0.09, -0.07, 0]]],
+}
+fn beschaedigt() {
+  let t = []
+  for q in ze.BLECHE {
+    let b = BEULEN.get(q[0], nil)
+    let x = ze.verzogen(R, q, b == nil ? 99.0 : 0.20, b == nil ? 1.0 : 0.75)
+    if b != nil { let m = x.m; for e in b { m = m.soft_move(e[0], e[1], e[2]) }; x = teil(m.smooth(34), x.mat, x.name) }
+    t.push(x)
+  }
+  t += [ze.bugseiten(), ze.tuerfalz()] + ze.fensterbleche() + ze.schaechte()
+  t.push(teil(ze.fugen().m, ze.FUGE, "fugen"))
+  let ba = ze.bauch()
+  t.push(teil(ba[0].m.soft_move([0.7, 0.98, 3.3], 0.9, [0, 0.14, 0]).soft_move([-0.8, 0.98, -2.6], 0.7, [0, 0.10, 0]).smooth(34), ba[0].mat, "bauch"))
+  // die Wülste: rechts eine abgerissen, darunter die Grundierung; der Buckel
+  let em = nur(ze.empfaenger(), ["buckel", "wuelste heck"])
+  t += em
+  t.push(teil(fo.aufsatz(R, 9.350, 2.250, 5.60, 11.20, 0.190, 1.90, 2.20, 2.4, 16, 12), ze.RADOM, "wulst links"))
+  t.push(teil(wr.fetzen(R, 5.10, 2.70, fn(z) { return 6.0 }, fn(z) { return 10.4 + 0.5 * math.sin_deg(z * 230) }, 9, 6, 91, 0.05, 0.010, -0.004).mirror("x"), ze.RADOM, "wulst rest"))
+  t.push(teil(geom.merge([geom.lathe([[0, -0.02], [0.120, -0.02], [0.120, 0.012], [0.090, 0.030], [0, 0.036]], 20, 40).move(0, lw.punkt(R, z, 18.0).y, z) for z in [7.45, 3.95, -3.05]]), ze.RADOM, "scheibenantennen"))
+  t += ohne(ze.kleinteile(), ["fuehler", "nasenspitze", "wischer", "blitzlichter", "gitter"])
+  // die Blätter auf dem Rücken, die noch stehen, zwei geknickt
+  let bl = []
+  for q in [[8.30, 0.34, 0.42, 0], [6.55, 0.24, 0.30, 38], [3.30, 0.22, 0.28, 0], [-2.10, 0.34, 0.42, -46], [-4.10, 0.24, 0.30, 0]] { bl.push(ze.blatt(q[1], q[2]).rotate_z(q[3]).move(0, lw.punkt(R, q[0], 18.0).y - (q[3] == 0 ? 0.0 : 0.006), q[0])) }
+  t.push(teil(geom.merge(bl), ze.FELD, "blattantennen"))
+  // innen steht noch alles
+  t += ohne(ka.kabinenteile(), ["kueche becher", "ruhe becher", "papier", "kabine leuchten"])
+  // die Triebwerke mit ihren Bläsern
+  t += tw.teile() + _an("propeller links", tw.gelenk("propeller links"), 11) + bewegt(_an("propeller rechts", tw.gelenk("propeller rechts"), 27), fn(m) { return m })
+  // ---- die Flügel: links die Spitze hochgebogen, rechts außen abgebrochen
+  let fest = fn(z) { return fn(x) { return z } }
+  let l = fl.fluegel_fest()
+  t.push(teil(l.soft_move([13.6, 2.06, -4.9], 5.0, [-0.30, 0.95, 0.05]).smooth(35), ze.L, "fluegel links"))
+  let bis = 8.300
+  let h = fn(x) { return fo.schnitt(F, x)[3] }
+  let te = fn(x) { return fo.schnitt(F, x)[4] }
+  let S = fl.SCHLITZ
+  let re = geom.merge([fo.fest(F, 1.000, S[0] + 0.001, nil, fest(-0.340), "ganz", 9), fo.fest(F, 1.000, S[0] + 0.001, fest(-1.500), h, "ganz", 2), fo.fest(F, S[0], S[1] + 0.001, nil, fest(S[2]), "ganz", 9), fo.fest(F, S[0], S[1] + 0.001, fest(S[2] + 0.001), fest(S[3] - 0.001), "oben", 3), fo.fest(F, S[0], S[1] + 0.001, fest(S[3]), h, "ganz", 2), fo.fest(F, S[1], bis, nil, nil, "ganz", 10), fo.fest(F, 1.000, 1.754, fn(x) { return h(x) + 0.001 }, te, "ganz", 4), fo.fest(F, 4.256, 4.334, fn(x) { return h(x) + 0.001 }, te, "ganz", 4)])
+  t.push(teil(re.mirror("x"), ze.L, "fluegel rechts"))
+  let bruch = []
+  for k in 0..7 { let z = -1.15 - 0.36 * k; let y = fo.schnitt(F, bis)[1]; bruch.push(kiste(-bis - 0.12 - 0.34 * zufall(k + 5), y - 0.050, z - 0.12, -bis + 0.10, y + 0.050 * zufall(k + 40, 0.2, 1.0), z + 0.15).jitter(0.010, k + 3).smooth(28)) }
+  t.push(teil(geom.merge(bruch), BLECH, "fluegel rechts bruch"))
+  let na = []
+  for q in [[2.05, 4.28], [4.32, 7.38]] { na.push(zwei(fo.nase(F, q[0], q[1], 0.060, 0.004))) }
+  t.push(teil(geom.merge(na), ze.BLANK, "fluegelnase"))
+  // die Klappen: links ausgefahren, eine rechts hängt
+  t += _an("landeklappe innen links", fl.gelenk("landeklappe innen links"), 24) + _an("landeklappe innen rechts", fl.gelenk("landeklappe innen rechts"), 32) + _an("luftbremse links", fl.gelenk("luftbremse links"), 26)
+  // ---- Einschüsse und Ruß
+  t += _loch(R, 8.70, 25.4, 0.040, 1, "treffer a") + _loch(R, 7.90, 24.2, 0.034, 2, "treffer b") + _loch(R, 6.60, 11.8, 0.042, 3, "treffer c") + _loch(R, 3.20, 13.0, 0.038, 4, "treffer d") + _loch(R, -4.20, 10.2, 0.044, 5, "treffer e") + _loch(R, 11.10, 25.6, 0.036, 6, "treffer f")
+  t += [_russ(R, -4.10, 13.0, 0.34, 6, "russ a"), _russ(R, -7.95, 11.6, 0.34, 7, "russ b"), _russ(R, -8.30, 24.6, 0.38, 8, "russ c"), _russ(R, 3.10, 23.0, 0.30, 9, "russ d")]
+  // ---- alles liegt auf dem Bauch, auf der linken Seite
+  let liegt = fn(m) { return m.move(0, -TIEF, 0).rotate_z(-3.0).rotate_x(0.6) }
+  let tief = wr.unten(bewegt(t, liegt))
+  let hin = fn(m) { return liegt(m).move(0, -tief - 0.012, 0) }
+  t = bewegt(t, hin)
+  // ---- daneben: das Flügelende, die Tür, ein Bein mit seinen Rädern, Stücke der Wanne, Bleche
+  let hier = fn(liste) { return wr.auf_boden(liste, -0.012) }
+  let wn = fl.SPITZE
+  let aussen = geom.merge(fo.fest(F, bis + 0.35, 13.600, nil, nil, "ganz", 9), lw.fluegel(wn, 8, 45))
+  t += hier([teil(aussen.move(-11.0, -1.95, 4.6).rotate_z(-6).rotate_y(-52).move(-10.4, 0.1, 3.4), ze.L, "boden fluegel")])
+  for k in 1..3 { t += hier([teil(kiste(-0.2 * k, 0, -0.10, 0.16, 0.030, 0.12).jitter(0.012, k).smooth(28).move(-8.4 - 0.7 * k, 0, 6.4 + 0.5 * k), BLECH, "boden splitter ${k}")]) }
+  t += hier(bewegt(tu.tuer(), fn(m) { return m.rotate_z(118).rotate_y(24).move(3.6, 0, 11.6) }))
+  let bein = [x for x in fw.bein_haupt() if x.name != "verkleidung" && x.name != "verkleidung rahmen" && x.name != "halter"]
+  t += hier(bewegt(bein, fn(m) { return m.rotate_z(88).rotate_y(34).move(4.6, 0, 4.4) }))
+  t += hier(bewegt([teil(x.m, x.mat, "boden rad ${x.name}") for x in fw.rad_haupt()] + [teil(wz.um_x([[0, -0.290], [0.045, -0.290], [0.045, 0.290], [0, 0.290]], 14), ze.WEISS, "boden rad achse")], fn(m) { return m.rotate_z(90).move(5.9, 0, 6.4) }))
+  t += hier([teil(wr.fetzen(W, 6.6, 4.4, fn(z) { return -8.4 }, fn(z) { return 8.8 + 0.7 * math.sin_deg(z * 260) }, 8, 14, 71, 0.05, 0.010).center().rotate_z(16).rotate_y(28).move(3.6, 0, 7.4), ze.RADOM, "boden wanne")])
+  for k in 0..4 { t += hier([teil(wr.fetzen(R, 6.9 - k, 5.7 - k, fn(z) { return 6.0 }, fn(z) { return 9.4 }, 3, 4, 60 + k, 0.06, 0.006).center().rotate_z(78).rotate_y(70.0 * k).move(-3.2 - 1.2 * k, 0.0, 9.0 - 3.1 * k), k % 2 == 0 ? ze.L : BLECH, "boden blech ${k}")]) }
+  // das Leitwerk: an der Wurzel angerissen, es neigt sich nach links
+  let um = fn(m) { return hin(m.move(0, -3.70, 0).rotate_z(-8).move(-0.03, 3.68, 0)) }
+  return {wanne: t, turm: bewegt(_leitwerk(), um) + [teil(hin(_riss()), BLECH, "bruch")]}
+}
+fn _riss() { return geom.merge([kiste(-0.13, 3.72 - 0.02 * k, -8.3 - 0.75 * k, 0.13, 3.82 - 0.02 * k, -8.0 - 0.75 * k).jitter(0.03, k + 1).smooth(28) for k in 0..5]) }
+
+// ---- ausgebrannt
+let BRAND = "panzer_stahl_brand"
+let GERIPPE = "pegasus_gerippe_brand"
+let VERKOHLT = "pegasus_verkohlt_lack"
+let ANGEBRANNT = "pegasus_angebrannt_lack"
+let NACH = {"pegasus_lack": ANGEBRANNT, "pegasus_unten_lack": ANGEBRANNT, "pegasus_radom": VERKOHLT, "pegasus_feld": VERKOHLT, "pegasus_fuge": "", "pegasus_weiss": BRAND, "pegasus_schacht": BRAND, "pegasus_blank": BRAND, "pegasus_stahl": BRAND,
+  "pegasus_heiss": BRAND, "pegasus_gummi": "", "pegasus_scheibe": "", "pegasus_rot": "", "pegasus_gruen": "", "pegasus_porzellan": "", "panzer_dunkel": "panzer_dunkel", "panzer_glas": "", "pegasus_pult": VERKOHLT, "pegasus_platte": BRAND, "pegasus_geraet": VERKOHLT,
+  "pegasus_griff": BRAND, "pegasus_polster": VERKOHLT, "pegasus_leder": VERKOHLT, "pegasus_gurt": "", "pegasus_tafel": VERKOHLT}
+fn ausgebrannt() {
+  let t = []
+  let hoch = fn(z) { return 8.4 + 2.0 * math.sin_deg(z * 61) + 0.9 * math.sin_deg(z * 173) }
+  // unten steht die Haut noch, verkohlt; oben ragen die Spanten
+  t.push(teil(wr.fetzen(R, 14.60, 9.55, fn(z) { return 0.02 }, fn(z) { return hoch(z) }, 14, 9, 11, 0.07, 0.009), VERKOHLT, "haut bug links"))
+  t.push(teil(wr.fetzen(R, 14.60, 9.55, fn(z) { return 0.02 }, fn(z) { return hoch(z + 1.4) + 1.2 }, 14, 9, 17, 0.07, 0.009).mirror("x"), ANGEBRANNT, "haut bug rechts"))
+  t.push(teil(wr.fetzen(R, 9.50, -3.55, fn(z) { return 0.02 }, fn(z) { return hoch(z) }, 26, 9, 21, 0.08, 0.009), ANGEBRANNT, "haut links"))
+  t.push(teil(wr.fetzen(R, 9.50, -3.55, fn(z) { return 0.02 }, fn(z) { return hoch(z + 1.7) + 0.9 }, 26, 9, 41, 0.08, 0.009).mirror("x"), VERKOHLT, "haut rechts"))
+  t.push(teil(zwei(wr.fetzen(B, 5.60, -5.40, fn(z) { return 0.02 }, fn(z) { return 11.2 + 0.7 * math.sin_deg(z * 161) }, 20, 8, 61, 0.05, 0.009)), VERKOHLT, "haut bauch"))
+  // das Heck hält noch zusammen
+  t += [teil(x.m.jitter(0.006, 5).smooth(34), x.mat, x.name) for x in wr.getauscht([ze.verzogen(R, q) for q in ze.BLECHE if q[0].starts_with("heck")], NACH)]
+  t.push(teil(wr.zacken(R, -3.62, 9.0, 27.0, 15, 0.34, 0.07, 12, 0.010), VERKOHLT, "heck zacken"))
+  let sp = []
+  for z in [14.40, 13.46, 12.52, 11.46, 10.70, 9.50, 8.30, 7.10, 5.80, 4.50, 3.25, 2.00, 0.82, -0.36, -1.48, -2.55, -3.55] {
+    let a = zufall(int(z * 100) + 5000, -0.9, 0.7)
+    let ob = z > 13 ? 13.6 : z > 9 ? 16.6 : 17.7
+    let m = lw.haut(R, z + 0.024, z - 0.024, -ob - a * 0.3, ob - 1.6 * zufall(int(z * 10) + 900), 0.060, 0.007, 99.0, 0.6)
+    sp.push(m.soft_move([0.5, 3.9, z], 1.1, [0.12 * a, -0.34 - 0.16 * a, 0.20 * a]))
+  }
+  t.push(teil(geom.merge(sp).smooth(30), GERIPPE, "spanten"))
+  let lh = []
+  for q in [[7.4, 14.2, -3.5], [10.4, 13.3, -3.5], [13.4, 11.2, -3.5], [4.2, 9.4, -3.5]] { lh.push(zwei(lw.haut(R, q[1], q[2], q[0] - 0.12, q[0] + 0.12, 0.034, 0.011, 0.9, 0.12).soft_move([1.2, 3.3, 5.0], 2.4, [0.02, -0.12, 0]))) }
+  t.push(teil(geom.merge(lh).smooth(30), GERIPPE, "laengsspanten"))
+  // innen: der Boden in Stücken, die Kästen der Gestelle, die Füße der Stühle, die Tafel des Cockpits
+  let bo = []
+  for q in [[13.0, 11.3], [11.2, 8.7], [8.6, 5.4], [5.3, 2.2], [2.1, -0.6], [-0.7, -3.5]] { bo.push(kiste(-0.92 + (q[0] > 11.25 ? 0.22 : 0), 1.762, q[1], 0.92 - (q[0] > 11.25 ? 0.22 : 0), 1.818, q[0]).jitter(0.012, int(q[0] * 10) + 40).smooth(28)) }
+  // (die Querträger unter ihm sitzen in den Spanten)
+  for z in [12.52, 11.46, 10.70, 9.50, 8.30, 7.10, 5.80, 4.50, 3.25, 2.00, 0.82, -0.36, -1.48, -2.55, -3.50] { let b = z > 12 ? 0.80 : z > 11 ? 0.94 : 1.02; bo.push(kiste(-b, 1.700, z - 0.020, b, 1.775, z + 0.020).jitter(0.005, int(z * 10) + 60).smooth(28)) }
+  t.push(teil(geom.merge(bo), GERIPPE, "boden"))
+  // die Pulte: Platte und Wangen, durchgesackt
+  let pu = []
+  for i in 0..4 { let q = M.PULTE[i].sitz; pu.push(geom.merge(kiste(-0.64, 0.150, 0.33, 0.64, 0.190, 0.80), kiste(-0.62, -0.52, 0.40, -0.58, 0.170, 0.62), kiste(0.56, -0.52, 0.40, 0.60, 0.170, 0.62), kiste(-0.20, 0.17, 0.62, 0.22, 0.62, 0.68)).jitter(0.012, i + 3).smooth(28).rotate_y(q[3]).move(q[0], q[1], q[2])) }
+  pu.push(kiste(-1.00, 2.30, 0.40, -0.82, 2.70, 0.50).jitter(0.006, 9).smooth(28))
+  t.push(teil(geom.merge(pu), VERKOHLT, "pulte"))
+  t += wr.getauscht([teil(x.m.jitter(0.008, 6).smooth(28), x.mat, x.name) for x in nur(ka.gestelle(), ["gestell kasten", "gestell holm", "gestell front"])], NACH)
+  t += wr.getauscht([x for x in ka.kabinenteile() if x.name == "pultstuehle gestell" || x.name == "pilotensitze gestell" || x.name == "pilotensitze schienen" || x.name == "cockpit tafel" || x.name == "cockpit konsole" || x.name == "cockpit konsole sockel" || x.name == "pultstuehle polster" || x.name == "pilotensitze polster" || x.name == "schraenke rechts" || x.name == "liege kasten"], NACH)
+  t += wr.getauscht(ze.schaechte(), NACH)
+  // die Triebwerke: von ihren Stielen gesackt, sie liegen neben dem Heck
+  let ab = fn(m) { return m.move(0, -2.574 - 0.012, 0) }
+  let tr = bewegt(wr.getauscht(ohne(tw.teile(), ["triebwerk stiel", "triebwerk hutzen", "triebwerk klinken"]) + _an("propeller links", nur(tw.blaeser(), ["haube"]) + [teil(x.m, x.mat, "schaufeln") for x in nur(tw.blaeser(), ["schaufeln"])]) + _an("propeller rechts", [teil(x.m, x.mat, "rechts ${x.name}") for x in ohne(tw.blaeser(), ["spirale"])]), NACH), ab)
+  t.push(teil(zwei(lw.fluegel([[[0.940, 3.250, -4.380], [0.940, 3.250, -7.560], 0.330, [0, 1, 0]], [[1.420, 3.250, -4.600], [1.420, 3.200, -7.100], 0.250, [0, 1, 0]]], 9, 42).jitter(0.014, 8).smooth(32)), VERKOHLT, "stiel rest"))
+  // ---- die Flügel: verkohlt, eingesunken, außen abgeschmolzen
+  let fest = fn(z) { return fn(x) { return z } }
+  let h = fn(x) { return fo.schnitt(F, x)[3] }
+  let fluegel = fn(bis, saat, sinkt) { return geom.merge(fo.fest(F, 1.000, 4.300, nil, h, "ganz", 9), fo.fest(F, 4.302, bis, nil, h, "ganz", 9)).soft_move([bis, 1.8, -2.6], 6.0, [0, -sinkt, 0]).jitter(0.014, saat).smooth(40) }
+  t.push(teil(fluegel(10.4, 9, 0.62), VERKOHLT, "fluegel links"))
+  t.push(teil(fluegel(8.2, 12, 0.46).mirror("x"), ANGEBRANNT, "fluegel rechts"))
+  let ho = []
+  for k in 0..5 { let z = -2.35 - 0.32 * k; ho.push(kiste(10.15, 1.215, z - 0.05, 10.75 + 0.6 * zufall(k), 1.315, z + 0.05).jitter(0.02, k).smooth(28)) }
+  for k in 0..5 { let z = -0.90 - 0.42 * k; ho.push(kiste(-8.55 - 0.6 * zufall(k + 9), 1.260, z - 0.05, -8.00, 1.360, z + 0.05).jitter(0.02, k + 9).smooth(28)) }
+  t.push(teil(geom.merge(ho), GERIPPE, "holme"))
+  // ---- alles am Boden, nach rechts geneigt
+  let liegt = fn(m) { return m.move(0, -TIEF, 0).rotate_z(1.2).rotate_x(-0.3) }
+  let tief = wr.unten(bewegt(t, liegt))
+  let hin = fn(m) { return liegt(m).move(0, -tief - 0.012, 0) }
+  t = bewegt(t, hin) + tr
+  let pf = []
+  for q in [[0.3, -5.2, 1.9, 1.3, 3], [-2.6, 0.8, 1.4, 1.1, 5], [2.5, 1.4, 1.2, 1.5, 8], [0.5, 9.8, 1.3, 1.0, 13], [-3.4, -5.0, 1.3, 1.0, 17], [3.2, -6.0, 1.2, 1.4, 19], [6.2, -2.4, 1.5, 0.9, 23]] { pf.push(wr.pfuetze(q[2], q[3], q[4], 0.026).move(q[0], -0.012, q[1])) }
+  t.push(teil(geom.merge(pf), "pegasus_alu", "pfuetzen"))
+  t.push(teil(geom.merge([wr.asche(1.5, 0.18, 2).move(2.1, -0.012, 5.6), wr.asche(1.7, 0.16, 6).move(-2.2, -0.012, 4.6), wr.asche(1.2, 0.13, 9).move(-0.5, -0.012, -11.4), wr.asche(1.1, 0.15, 11).move(0.3, -0.012, 14.4), wr.asche(1.3, 0.14, 15).move(-1.9, -0.012, 11.0)]), "panzer_asche", "asche"))
+  let bein = [x for x in fw.bein_haupt() if x.name != "verkleidung" && x.name != "verkleidung rahmen" && x.name != "halter" && x.name != "leitungen"]
+  for s in [1, -1] {
+    t += wr.auf_boden([teil(x.m.rotate_z(s * 87).rotate_y(s * 30).move(s * 4.4, 0.090, 3.0 - s * 0.9), x.mat, "${s > 0 ? "bein a" : "bein b"} ${x.name}") for x in wr.getauscht(bein, NACH)], -0.012)
+    t += wr.auf_boden([teil(x.m.rotate_z(90).move(s * 5.2 - 0.4, 0.3, 5.4 + s * 0.8), x.mat, "${s > 0 ? "felge a" : "felge b"} ${x.name}") for x in wr.getauscht([y for y in lw.rad(M.ROLLE_R, M.REIFEN, 0.215, ze.GUMMI, ze.WEISS, ze.BLANK, 18) if y.name != "reifen"], NACH)], -0.012)
+  }
+  t.push(teil(geom.merge([kiste(-0.30 - 0.14 * zufall(k), 0, -0.20, 0.32, 0.024, 0.26 + 0.3 * zufall(k + 7)).jitter(0.007, k + 2).smooth(28).rotate_y(61.0 * k).place(5.6 * math.cos_deg(33.0 * k + 12), -0.012, 11.5 * math.sin_deg(33.0 * k + 12)) for k in 0..11]), VERKOHLT, "stuecke"))
+  // das Leitwerk steht noch, verkohlt und ein wenig schief
+  let um = fn(m) { return hin(m.move(0, -3.70, 0).rotate_z(4).move(0.02, 3.66, 0)) }
+  return {wanne: t, turm: bewegt(wr.getauscht(ohne(_leitwerk(), ["leitwerk fugen"]), NACH) + [teil(_riss(), GERIPPE, "bruch")], um)}
+}
+
+fn wrack(zustand) {
+  let w = zustand == "beschaedigt" ? beschaedigt() : ausgebrannt()
+  return {wanne: _namen(w.wanne, "wrack wanne"), turm: _namen(w.turm, "wrack turm")}
+}

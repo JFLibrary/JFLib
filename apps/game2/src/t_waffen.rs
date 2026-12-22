@@ -44,11 +44,11 @@ fn alle(c: &mut Ctx) {
         c.check(a.name == name && (a.laenge - laenge).abs() < 1e-9, || format!("{}: {} {} statt {name} {laenge}", a.datei, a.name, a.laenge));
         let namen: Vec<&str> = a.gelenke.iter().map(|g| g.name.as_str()).collect();
         c.check(namen.len() == teile.len() && teile.iter().all(|t| namen.contains(t)), || format!("{name}: die Gelenke {namen:?} statt {teile:?}"));
-        // (the sight's line runs forward beside the barrel within a hand's breadth; through a scope or a red dot no more than 1 degree off the axis)
+        // (the sight's line runs forward beside the barrel within 12 cm: the Panzerfaust's stands 11 cm beside its tube, so that the helmet has room; through a scope or a red dot no more than 1 degree off the axis)
         for v in &a.visiere {
             let d = (v.ziel - v.auge).normalize_or_zero();
             let schief = if v.name == "Klappvisier" { 0.10 } else { 0.02 };
-            c.check(d.z > 0.99 && physics::math::sqrt(d.x * d.x + d.y * d.y) <= schief && (v.auge.x - a.muendung.x).abs() < 0.10 && v.auge.y > a.muendung.y, || format!("{name}: das Visier {} sieht nicht nach vorn über den Lauf", v.name));
+            c.check(d.z > 0.99 && physics::math::sqrt(d.x * d.x + d.y * d.y) <= schief && (v.auge.x - a.muendung.x).abs() < 0.12 && v.auge.y > a.muendung.y, || format!("{name}: das Visier {} sieht nicht nach vorn über den Lauf", v.name));
         }
         c.check(a.hand_l.z > 0.05 && a.halten.x < 0.0 && a.halten.y < 0.0 && a.halten.z > 0.15, || format!("{name}: die linke Hand liegt nicht vor der rechten, oder sie hält die Waffe nicht unten rechts vor dem Auge"));
         if let Some(m) = a.gelenk("magazin") {

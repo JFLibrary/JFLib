@@ -8,6 +8,7 @@
 //   Grund        what the drawing takes of the ground once: the roads and ways as segments, the buildings' boxes, the trees by squares
 //   malen        a rectangle of the map at one zoom as pixels; the squares of 256 px it is cut in (kacheln) are made on all cores as the view
 //                needs them, kept (the oldest go first) and drawn one to one: every zoom has its own, so it is sharp at each of them
+//   (the Pegasus) what it found is drawn too (pegasus_hud.rs): that is all the map ever shows of the other side
 //   einheiten    what of the game is on it: one's own side's vehicles and the player (game2_core's Gefecht::seite says which side that is)
 //   Spielerkarte the map in a game: open, where it looks, how near, the markers, what it drew in the last frame (the tests read it)
 
@@ -18,6 +19,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
+use game2_core::pegasus::Form;
 use game2_core::munster::{self, Gelaende, BAHN_B, BAHN_ENDE, BAHN_X, BAHN_Z, FURT, GRABEN, HALB, STRASSE_B, ZAUN};
 use game2_core::spiel::{Modus, Spiel};
 use gfx::{Surface, FMT_XRGB};
@@ -487,6 +489,11 @@ pub fn einheiten(s: &Spiel) -> Vec<Einheit> {
 /// the kinds of marker: name, colour
 pub const MARKEN: [(&str, u32); 4] = [("Ziel", 0xFFD9_4A33), ("Sammelpunkt", 0xFF3E_9A4A), ("Gefahr", 0xFFE0_A526), ("Wegpunkt", 0xFFF4_F2EA)];
 
+/// (the Pegasus) two more kinds while the player is in it: a click lays the autopilot's way about that place
+pub const BAHNEN: [(&str, Form, u32); 2] = [("Kreis", Form::Kreis, 0xFF1F_6FB0), ("Rennbahn", Form::Rennbahn, 0xFF1F_6FB0)];
+/// a click so near to a find sets the marker on it (px)
+const RASTET: f64 = 18.0;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Marke {
     pub art: u8,
@@ -537,6 +544,13 @@ pub struct Spielerkarte {
     pub art: u8,
     zug: Option<Zug>,
     pub gezeichnet: Vec<Gezeichnet>,
+    /// (the Pegasus) the finds it drew: their numbers and places; the player is in the plane; where he wants the autopilot to fly (app.rs
+    /// takes it)
+    pub funde: Vec<(u32, [f64; 2])>,
+    pub fliegt: bool,
+    /// opened from the Pegasus: the whole area, as near as it fits
+    ganz: bool,
+    pub bahn: Option<([f64; 2], Form)>,
     /// the map's rectangle in the last frame (px), the bar of buttons under it
     pub flaeche: [i32; 4],
     leiste: [i32; 4],
@@ -544,7 +558,7 @@ pub struct Spielerkarte {
 
 impl Default for Spielerkarte {
     fn default() -> Spielerkarte {
-        Spielerkarte { offen: false, mitte: [0.0; 2], stufe: 7, grund: None, kacheln: Vec::new(), grob: None, uhr: 0, ver: 0, marken: Vec::new(), art: 0, zug: None, gezeichnet: Vec::new(), flaeche: [0; 4], leiste: [0; 4] }
+        Spielerkarte { offen: false, mitte: [0.0; 2], stufe: 7, grund: None, kacheln: Vec::new(), grob: None, uhr: 0, ver: 0, marken: Vec::new(), art: 0, zug: None, gezeichnet: Vec::new(), funde: Vec::new(), fliegt: false, ganz: false, bahn: None, flaeche: [0; 4], leiste: [0; 4] }
     }
 }
 
@@ -557,14 +571,24 @@ impl Spielerkarte {
         (self.offen, self.zug, self.art) = (false, None, 0);
         self.marken.clear();
         self.gezeichnet.clear();
+        self.funde.clear();
+        (self.fliegt, self.bahn) = (false, None);
+    }
+
+    /// how many kinds a click can set now
+    fn arten(&self) -> usize {
+        MARKEN.len() + if self.fliegt { BAHNEN.len() } else { 0 }
     }
 
     /// open over the player
     pub fn oeffnen(&mut self, s: &Spiel) {
         self.offen = true;
         self.zug = None;
+        self.fliegt = crate::pegasus_hud::drin(s).is_some();
+        self.art = self.art.min(self.arten() as u8 - 1);
         let f = s.fokus();
         self.mitte = [f.x.clamp(-HALB, HALB), f.z.clamp(-HALB, HALB)];
+        self.ganz = self.fliegt;
     }
 
     pub fn grund(&mut self, g: &Arc<Gelaende>) -> Arc<Grund> {
@@ -588,7 +612,7 @@ impl Spielerkarte {
             self.zoomen(if plus { 1 } else { -1 }, None);
             return true;
         }
-        if (plat::KC_1..plat::KC_1 + MARKEN.len() as u32).contains(&code) {
+        if (plat::KC_1..plat::KC_1 + self.arten() as u32).contains(&code) {
             self.art = (code - plat::KC_1) as u8;
             return true;
         }
@@ -638,8 +662,15 @@ impl Spielerkarte {
         [(f[0] + f[2] / 2) as f64 + (o[0] - self.mitte[0]) / m, (f[1] + f[3] / 2) as f64 + (o[1] - self.mitte[1]) / m]
     }
 
-    /// a marker of the chosen kind at a place
+    /// a marker of the chosen kind at a place (on the find that lies there), or the autopilot's way
     pub fn setzen(&mut self, ort: [f64; 2]) {
+        if let Some(b) = (self.art as usize).checked_sub(MARKEN.len()).and_then(|k| BAHNEN.get(k)) {
+            self.bahn = Some((ort, b.1));
+            return;
+        }
+        let weit = RASTET * mpp(self.stufe);
+        let d = |o: &[f64; 2]| (o[0] - ort[0]) * (o[0] - ort[0]) + (o[1] - ort[1]) * (o[1] - ort[1]);
+        let ort = self.funde.iter().map(|f| f.1).filter(|o| d(o) < weit * weit).min_by(|a, b| d(a).total_cmp(&d(b))).unwrap_or(ort);
         let nr = self.marken.iter().filter(|m| m.art == self.art).map(|m| m.nr).max().unwrap_or(0) + 1;
         self.marken.push(Marke { art: self.art, ort, nr });
     }
@@ -707,7 +738,7 @@ impl Spielerkarte {
             self.setzen(self.mitte);
         }
         if pad_art {
-            self.art = (self.art + 1) % MARKEN.len() as u8;
+            self.art = (self.art + 1) % self.arten() as u8;
         }
     }
 
@@ -752,6 +783,10 @@ impl Spielerkarte {
         ui.draw_color(0x6A8C_9670);
         ui.draw_frame(px, py, pw, ph, ui.dp(8), ui.dp(1).max(1));
         self.flaeche = [px + rand, py + kopf, pw - 2 * rand, ph - kopf - fuss];
+        if core::mem::take(&mut self.ganz) {
+            self.mitte = [0.0; 2];
+            self.stufe = (0..STUFEN).rev().find(|&k| 2.0 * HALB / mpp(k) < f64::from(self.flaeche[3])).unwrap_or(0);
+        }
         self.begrenzen();
         let f = self.flaeche;
         // the head: the name, the player's grid square
@@ -836,6 +871,10 @@ impl Spielerkarte {
             let p = self.punkt([x, z]);
             hell_schrift(ui, p[0], p[1], &t(name), (13.0 * e) as i32, true, 0xFF26_2A22, 1);
         }
+        // ---- what the Pegasus found
+        self.fliegt = crate::pegasus_hud::drin(s).is_some();
+        self.art = self.art.min(self.arten() as u8 - 1);
+        self.funde = crate::pegasus_hud::karte(ui, self, s, e);
         // ---- one's own side (wrecks under the others), the markers over them, the player over everything
         self.gezeichnet.clear();
         let mut alle = einheiten(s);
@@ -843,6 +882,7 @@ impl Spielerkarte {
         let (selbst, andere): (Vec<Einheit>, Vec<Einheit>) = alle.into_iter().partition(|u| u.meiner);
         for (schicht, liste) in [andere, selbst].iter().enumerate() {
             if schicht == 1 {
+                crate::abwurf_hud::karte(ui, &|o| self.punkt(o), f, s, e);
                 for mk in &self.marken {
                     let p = self.punkt(mk.ort);
                     marke(ui, p, mk.art, e);
@@ -886,7 +926,8 @@ impl Spielerkarte {
         x += ui.dp(62);
         let l0 = x;
         let mut zu = false;
-        for (k, (name, farbe)) in MARKEN.iter().enumerate() {
+        let arten: Vec<(&str, u32)> = MARKEN.into_iter().chain(BAHNEN.into_iter().map(|b| (b.0, b.2))).take(self.arten()).collect();
+        for (k, (name, farbe)) in arten.iter().enumerate() {
             let text = format!("{}  {}", k + 1, t(name));
             ui.ts_font(TS_BODY);
             let bw = ui.text.width(&text) + ui.dp(34);
@@ -902,8 +943,9 @@ impl Spielerkarte {
             zu = true;
         }
         self.leiste = [l0, y, zx + zw - l0, ui.dp(32)];
-        let hilfe = t("Klick: Marke setzen  ·  Rechtsklick: entfernen  ·  Ziehen: verschieben  ·  Rad oder + und -: Zoom");
-        if x + ui.dp(20) < zx {
+        let hilfe = t(if self.art as usize >= MARKEN.len() { "Klick: Dort fliegt der Autopilot" } else { "Klick: Marke setzen  ·  Rechtsklick: entfernen  ·  Ziehen: verschieben  ·  Rad oder + und -: Zoom" });
+        // (as long as it finds room: with the Pegasus' two kinds only in a wide window)
+        if crate::app::text_w(&hilfe, ui.dp(12)) < 2 * (zx - x - ui.dp(40)) {
             ui.next_rect_px(x + ui.dp(10), y, zx - x - ui.dp(20), ui.dp(32));
             ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &hilfe);
         }
@@ -911,7 +953,7 @@ impl Spielerkarte {
         if scripted {
             let fremd = self.gezeichnet.iter().filter(|z| z.seite != meine_seite(s) && !z.meiner).count();
             let eigen = self.gezeichnet.len() - fremd;
-            crate::app::App2::block(ui, f[0] + f[2] - ui.dp(8), f[1] + f[3] - ui.dp(112), 2, &[format!("Karte: fremde {fremd}"), format!("Karte: eigene {eigen}"), format!("Karte: Marken {}", self.marken.len()), format!("Karte: Zoom {}", self.stufe)], false);
+            crate::app::App2::block(ui, f[0] + f[2] - ui.dp(8), f[1] + f[3] - ui.dp(134), 2, &[format!("Karte: fremde {fremd}"), format!("Karte: eigene {eigen}"), format!("Karte: Marken {}", self.marken.len()), format!("Karte: Zoom {}", self.stufe), format!("Karte: Funde {}", self.funde.len())], false);
         }
         zu
     }
@@ -919,7 +961,7 @@ impl Spielerkarte {
 
 /// a text with a light halo, readable on the map; `ax` 0 left, 1 centred
 #[allow(clippy::too_many_arguments)]
-fn hell_schrift(ui: &mut Ui, x: f64, y: f64, s: &str, px: i32, fett: bool, farbe: u32, ax: u8) {
+pub(crate) fn hell_schrift(ui: &mut Ui, x: f64, y: f64, s: &str, px: i32, fett: bool, farbe: u32, ax: u8) {
     let b = if ax == 1 { crate::app::text_w(s, px) / 2 } else { 0 };
     let (x, y) = (x as i32 - b, y as i32);
     let font = ((px as u32) << 16) | if fett { FONT_BOLD } else { FONT_REG };
@@ -935,12 +977,12 @@ fn fx(v: f64) -> i32 {
     (v * 256.0) as i32
 }
 
-fn linie(ui: &mut Ui, a: [f64; 2], b: [f64; 2], breit: f64, farbe: u32) {
+pub(crate) fn linie(ui: &mut Ui, a: [f64; 2], b: [f64; 2], breit: f64, farbe: u32) {
     ui.draw_color(farbe);
     ui.draw_line(fx(a[0]), fx(a[1]), fx(b[0]), fx(b[1]), fx(breit));
 }
 
-fn kreis(ui: &mut Ui, m: [f64; 2], r: f64, dick: f64, farbe: u32) {
+pub(crate) fn kreis(ui: &mut Ui, m: [f64; 2], r: f64, dick: f64, farbe: u32) {
     ui.draw_color(farbe);
     ui.draw_circle(fx(m[0]), fx(m[1]), fx(r), fx(dick));
 }
@@ -993,7 +1035,7 @@ fn marke(ui: &mut Ui, p: [f64; 2], art: u8, e: f64) {
 }
 
 /// the colours of a side's frame and filling: blue, red
-fn farben(seite: u8) -> (u32, u32) {
+pub(crate) fn farben(seite: u8) -> (u32, u32) {
     if seite == 0 { (0xFF1F_4E8C, 0xF0A9_C8EE) } else { (0xFF8E_2620, 0xF0F0_B4AC) }
 }
 
@@ -1033,7 +1075,21 @@ fn einheit(ui: &mut Ui, p: [f64; 2], u: &Einheit, e: f64) {
     ui.draw_rect(x0 as i32, y0 as i32, bw as i32, bh as i32);
     ui.draw_color(rahmen);
     ui.draw_frame(x0 as i32, y0 as i32, bw as i32, bh as i32, 0, (1.6 * e).max(1.0) as i32);
+    zeichen_in(ui, p, bw, bh, art, e);
+    if u.wrack {
+        let (x1, y1) = (x0 + bw, y0 + bh);
+        linie(ui, [x0 - 2.0, y0 - 2.0], [x1 + 2.0, y1 + 2.0], 2.0 * e, 0xFF50_504C);
+        linie(ui, [x0 - 2.0, y1 + 2.0], [x1 + 2.0, y0 - 2.0], 2.0 * e, 0xFF50_504C);
+    }
+}
+
+/// a kind's sign in a frame of this size about `p`
+pub(crate) fn zeichen_in(ui: &mut Ui, p: [f64; 2], bw: f64, bh: f64, art: Art, e: f64) {
+    let dunkel = 0xFF10_141Au32;
+    let (x0, y0) = (p[0] - 0.5 * bw, p[1] - 0.5 * bh);
     let (x1, y1) = (x0 + bw, y0 + bh);
+    // (a find's frame is smaller: what is in it too)
+    let e = e * (bw / (24.0 * e)).min(1.0);
     let d = 1.3 * e;
     let ellipse = |ui: &mut Ui| {
         ui.draw_color(dunkel);
@@ -1095,10 +1151,6 @@ fn einheit(ui: &mut Ui, p: [f64; 2], u: &Einheit, e: f64) {
             linie(ui, [p[0] - 3.5 * e, p[1] + 4.5 * e], [p[0] + 3.5 * e, p[1] + 4.5 * e], d, dunkel);
         }
         None => {}
-    }
-    if u.wrack {
-        linie(ui, [x0 - 2.0, y0 - 2.0], [x1 + 2.0, y1 + 2.0], 2.0 * e, 0xFF50_504C);
-        linie(ui, [x0 - 2.0, y1 + 2.0], [x1 + 2.0, y0 - 2.0], 2.0 * e, 0xFF50_504C);
     }
 }
 

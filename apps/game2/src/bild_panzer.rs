@@ -19,6 +19,7 @@ use alloc::vec::Vec;
 
 use game2_core::anhaenger::Mann;
 use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
+use game2_core::fallschirm::{Abwurf, Wer};
 use game2_core::flug::{heckrotor_iso, rotor_iso};
 use game2_core::gefecht::{Vorfall, Was};
 use game2_core::munster::Gelaende;
@@ -98,9 +99,14 @@ pub struct Gefechtsbild {
     pub leute: Vec<(usize, usize, Mann)>,
     /// the tank the player sits in
     pub mein: Option<usize>,
+    /// (the Pegasus) the desk he sits at
+    pub pult: Option<usize>,
     /// the jets' flares; a jet's pilot under his parachute, the kind he left
     pub fackeln: Vec<game2_core::gefecht::Fackel>,
     pub schirm: Option<(game2_core::schleudersitz::Schirm, usize)>,
+    /// the loads on their way down; those tied down in a plane that flies (they stand on their platforms), half their size
+    pub abwuerfe: Vec<Abwurf>,
+    pub verzurrt: Vec<(Wer, Vec3)>,
 }
 
 impl Gefechtsbild {
@@ -115,8 +121,11 @@ impl Gefechtsbild {
             seil: g.seil_enden(&s.sim),
             leute: g.panzer.iter().enumerate().flat_map(|(i, p)| p.zug.iter().flat_map(move |z| z.leute.iter().enumerate().map(move |(n, m)| (i, n, *m)))).collect(),
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
+            pult: s.panzer().filter(|_| s.modus == Modus::ImPanzer).and_then(|p| p.am_pult()),
             fackeln: g.fackeln.clone(),
             schirm: s.schirm.map(|p| (p, g.panzer.get(p.jet).map_or(0, |x| x.bau.art.nr()))),
+            abwuerfe: g.schirme.abwuerfe.clone(),
+            verzurrt: g.palettiert(),
         }
     }
 
@@ -137,6 +146,7 @@ impl Gefechtsbild {
                 (y.0, y.1, Mann { ort: x.ort.lerp(y.2.ort, k), gier: x.gier + game::camera::wrap_angle(y.2.gier - x.gier) * k, tempo: m(x.tempo, y.2.tempo), weg: m(x.weg, y.2.weg), fort: y.2.fort })
             }).collect(),
             mein: b.mein,
+            pult: b.pult,
             fackeln: b.fackeln.iter().map(|f| game2_core::gefecht::Fackel { ort: f.ort - f.v * (DT * (1.0 - k)), ..*f }).collect(),
             schirm: b.schirm.map(|(y, art)| {
                 let zurueck = |p: Vec3, q: Vec3| if (p - q).length() < 8.0 { q.lerp(p, k) } else { p };
@@ -146,6 +156,8 @@ impl Gefechtsbild {
                 z.seit = x.seit + (y.seit - x.seit) * k;
                 (z, art)
             }),
+            abwuerfe: b.abwuerfe.iter().map(|y| a.abwuerfe.iter().find(|x| x.nr == y.nr).map_or_else(|| y.clone(), |x| Abwurf::zwischen(x, y, k))).collect(),
+            verzurrt: b.verzurrt.clone(),
         }
     }
 
@@ -301,6 +313,8 @@ pub struct Teile {
     schweife: Vec<(u32, Vec3, [Source; 2])>,
     /// what the jets share
     jet: crate::bild_jet::Teile,
+    /// the canopies and platforms of dropped loads
+    abwurf: crate::bild_fallschirm::Fallschirme,
     /// a rotor at speed: a disc one sees through
     scheibe: Netz,
     /// the clouds of the smoke launchers
@@ -558,6 +572,7 @@ impl Teile {
             scheibe: scheibe(r).map_err(e)?,
             schirme: Vec::new(),
             jet: crate::bild_jet::Teile::neu(r, s).map_err(e)?,
+            abwurf: crate::bild_fallschirm::Fallschirme::neu(r).map_err(e)?,
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
@@ -993,6 +1008,7 @@ impl Teile {
         }
         let arten = &self.arten;
         self.jet.frei(s, &mut self.rauch, &g.fackeln, g.schirm, dt, &|k, n| arten.get(k).and_then(|a| a.as_ref()).map_or(Vec::new(), |a| a.gruppe(n).to_vec()))?;
+        self.abwurf.setzen(s, &mut self.rauch, &gel, g)?;
         self.rauch.lichter(s, lang, auge.to_array())
     }
 
@@ -1512,16 +1528,24 @@ impl Teile {
         Some((st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier))), if b.einschlag > 0.0 && b.luft.is_none() { st.lenk / b.einschlag } else { 0.0 }))
     }
 
+    /// (the Pegasus) its desks and their screens
+    pub fn zentrale(&self, art: usize) -> Option<&game2_core::pegasus::Zentrale> {
+        self.bau[art].luft.as_ref()?.zentrale.as_ref()
+    }
+
     /// where the others sit: in the vehicles near by whose motor runs, the player's own place left out
     pub fn sitze(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<Iso> {
         let mut v: Vec<(f64, Iso)> = Vec::new();
         for (i, st) in g.panzer.iter().enumerate() {
             let weit = (st.lage.pos - auge).length();
-            if weit > 80.0 || st.ende.is_some() || !st.laeuft && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
+            // (the Pegasus' crew sits at its desks also while its engines rest; only the player's own seat is his)
+            let kabine = self.zentrale(st.art).is_some();
+            if weit > 80.0 || st.ende.is_some() || !st.laeuft && !kabine && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
                 continue;
             }
+            let eigener = g.pult.map_or(0, |n| 2 + n);
             for (k, &(o, gier)) in self.bau[st.art].insassen.iter().enumerate() {
-                if g.mein == Some(i) && (k == 0 || st.platz != panzer::Platz::Kommandant) {
+                if g.mein == Some(i) && if kabine { k == eigener } else { k == 0 || st.platz != panzer::Platz::Kommandant } {
                     continue;
                 }
                 v.push((weit, st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier)))));

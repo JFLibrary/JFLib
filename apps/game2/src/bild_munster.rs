@@ -617,10 +617,22 @@ impl Teile {
             return Ok(());
         }
         self.gewesen.resize(g.panzer.len(), None);
+        // (a drop platform presses down what grows under it)
+        for a in g.abwuerfe.iter().filter(|a| a.ladung.plattform && a.phase == game2_core::fallschirm::Phase::Liegt && a.zeit < 0.3) {
+            let (b, l) = (a.ladung.halb.x, a.ladung.halb.z);
+            for k in 0..=(2.0 * l) as usize {
+                for x in [-b, 0.0, b] {
+                    let o = a.platte.transform_point(Vec3::new(x, 0.0, k as f64 - l));
+                    self.maske.setzen(o.x, o.z, 0.9, |q| q[1] = q[1].max(250));
+                }
+            }
+            self.maske.nachsenden(s)?;
+        }
         for (p, gewesen) in g.panzer.iter().zip(&mut self.gewesen) {
             let [aussen, halb] = self.spur.get(p.art).copied().unwrap_or_default();
             let hier = p.lage.transform_point(Vec3::ZERO);
-            if aussen <= 0.0 || p.luft {
+            // (nor what is carried or falls under its canopies)
+            if aussen <= 0.0 || p.luft || hier.y > self.quelle.0.hoehe(hier.x, hier.z) + 1.2 {
                 *gewesen = None;
                 continue;
             }

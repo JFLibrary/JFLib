@@ -8,6 +8,7 @@ let bau = import("fahrzeug_bau.jfs")
 let M = import("a400m_masse.jfs")
 let l = import("luft_werkzeug.jfs")
 let z = import("a400m_zelle.jfs")
+let co = import("a400m_cockpit.jfs")
 let fl = import("a400m_fluegel.jfs")
 let tr = import("a400m_triebwerk.jfs")
 let fw = import("a400m_fahrwerk.jfs")
@@ -20,11 +21,9 @@ pm.all()
 am.all()
 
 fn rumpf() {
-  let t = z.zelle(0) + ra.laderaum(false) + fl.fluegel() + fl.leitwerk() + fw.schaechte()
+  let t = z.zellenteile() + co.cockpit() + ra.laderaumteile() + fl.fluegelteile() + fl.leitwerkteile() + fw.fahrwerkteile()
   for g in M.GELENKE {
-    if g.name.starts_with("propeller ") {
-      t = t + l.teile(tr.gondel(), g.name, fn(m) { return m.move(vec(g.ort)) })
-    }
+    if g.name.starts_with("propeller ") { t = t + l.teile(tr.gondel(), g.name, fn(m) { return m.move(vec(g.ort)) }) }
   }
   return l.teile(t, "rumpf")
 }
@@ -72,4 +71,8 @@ kam("tafel", [0.0, 4.97, 13.31], [0, 4.00, 15.05], 63)
 kam("bug", [10, 7.5, 23], [0, 3.4, 14.25], 36)
 kam("antrieb", [12.26, 4.29, 13.42], [9.18, 5.03, 1.52], 42)
 kam("fahrwerk", [10.33, 1.01, 1.43], [3.28, 1.23, -1.52], 34)
-model.budget(params.get("zustand", "heil") == "heil" ? 110000 : 170000)
+kam("auge", [8.5, 1.7, 21.5], [0.4, 3.2, 11.0], 52)
+kam("unten", [3.6, 1.7, -27.0], [0.0, 3.4, -12.0], 58)
+kam("nachhinten", [-0.6, 3.2, 8.6], [0.2, 2.9, -6.0], 68)
+// (45 m Flugzeug mit begehbarem Laderaum: mehr als bei den kleinen, siehe FAHRZEUG.md)
+model.budget(params.get("zustand", "heil") == "heil" ? 220000 : 230000)

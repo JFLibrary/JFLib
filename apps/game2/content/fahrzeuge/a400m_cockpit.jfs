@@ -1,0 +1,146 @@
+// (Munster) Das Cockpit der A400M: Boden, Verkleidung und Rückwand, die Tafel mit ihren Bildschirmen unter dem Blendschutz, Mittelkonsole mit vier
+// Schubhebeln, Seitenkonsolen mit den Steuergriffen, das Feld über den Köpfen, zwei Sitze für die Piloten und einer dahinter.  Die Piloten setzt das
+// Spiel auf ihre Plätze (INSASSEN).  Alles im Bezug des Rumpfs.
+
+let M = import("a400m_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("a400m_form.jfs")
+let ze = import("a400m_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let um_x = wz.um_x
+let rohr_durch = wz.rohr_durch
+let zwei = fo.zwei
+let R = fo.RUMPF
+
+let INNEN = "a400m_cockpit"
+let TAFEL = "a400m_tafel"
+let STAHL = "a400m_stahl"
+let ALU = "a400m_alu"
+let DUNKEL = "a400m_dunkel"
+let BODEN = 3.42
+let HINTEN = 11.00
+
+/// wie breit der Rumpf innen bei z in der Höhe y ist
+fn _breit(z, y, ab) { return lw.punkt(R, z, fo.t_bei(R, z, y, 0, 16)).x - ab }
+/// eine Platte zwischen y0 und y1, deren Umriss der Wand folgt: zs von vorn nach hinten, höchstens x breit
+fn _platte(zs, y0, y1, ab, hoechstens = 9.0) {
+  let ring = fn(y) {
+    let l = [vec(math.min(hoechstens, _breit(z, y, ab)), y, z) for z in zs]
+    let r = [vec(-l[len(l) - 1 - i].x, y, l[len(l) - 1 - i].z) for i in 0..len(l)]
+    return l + r
+  }
+  return fo.koerper([ring(y0), ring(y1)], 20)
+}
+fn huelle() {
+  let t = []
+  t.push(teil(_platte([16.30, 15.80, 15.20, 14.50, 13.60, 12.50, HINTEN], BODEN - 0.08, BODEN, 0.045), "a400m_boden", "cockpit boden"))
+  // die Verkleidung: unter den Scheiben, um sie herum und unter dem Dach
+  let zu = [z for z in fo.staffel(16.300, HINTEN, [14.680, 13.300], 0.45)]
+  let tb = fn(z) { return fo.t_bei(R, z, BODEN - 0.02, 0, 16) }
+  let to = fn(z) { return z > 13.299 ? fo.linie_bei(ze.L, z) : 16.0 }
+  let vorn = [z for z in zu if z > 13.299]
+  let hinten = [z for z in zu if z < 13.301]
+  let l = [zwei(fo.streifen(R, vorn, tb, to, 3, 0.008, 0.070)), zwei(fo.streifen(R, hinten, tb, to, 7, 0.008, 0.070)), zwei(fo.streifen(R, fo.staffel(14.790, 13.300, [14.480, 14.060], 0.5), fn(z) { return fo.linie_bei(ze.D, z) }, fn(z) { return 16.0 }, 3, 0.008, 0.070))]
+  for i in 0..3 { l.push(zwei(fo.fenster(R, ze.RAHMEN[i], fo.enger(ze.SCHEIBEN[i], -0.03), 0.11, 0.008, 0.066, 5, 3, 50))) }
+  t.push(teil(geom.merge(l), INNEN, "cockpit wand"))
+  // Spanten über Seite und Dach hinter den Scheiben
+  let sp = []
+  for z in [13.22, 12.45, 11.70] { sp.push(zwei(geom.sweep(profile.rect(0.060, 0.050), [lw.unter(R, z, tb(z) + (16.0 - tb(z)) * k / 9.0, 0.105) for k in 0..10], false, 50))) }
+  t.push(teil(geom.merge(sp), "a400m_spant", "cockpit spanten"))
+  // die Rückwand mit Tür, Feuerlöscher, Kästen
+  let ring = fn(z) { return [lw.unter(R, z, fo.t_bei(R, z, BODEN - 0.05, 0, 16) + (16.0 - fo.t_bei(R, z, BODEN - 0.05, 0, 16)) * k / 8.0, 0.06) for k in 0..9] }
+  let halb = ring(HINTEN)
+  let u = [[p.x, p.y] for p in halb] + [[-halb[8 - k].x, halb[8 - k].y] for k in 1..9]
+  t.push(teil(geom.region([u], 0.05, {}).move(0, 0, HINTEN - 0.05), INNEN, "cockpit rueckwand"))
+  t.push(teil(geom.region([wz.runde(-0.40, BODEN + 0.10, 0.40, 5.45, 0.12)], 0.030, {bevel: 0.010}).move(0, 0, HINTEN - 0.005), "a400m_innen", "cockpit tuer"))
+  t.push(teil(geom.merge(kiste(0.27, 4.38, HINTEN + 0.01, 0.33, 4.56, HINTEN + 0.055).bevel(0.008, 1), rohr_durch(0.012, [[-0.43, 3.8, HINTEN - 0.01], [-0.46, 3.8, HINTEN + 0.05], [-0.46, 5.1, HINTEN + 0.05], [-0.43, 5.1, HINTEN - 0.01]], 6)), STAHL, "cockpit griffe"))
+  t.push(teil(geom.lathe([[0, 0], [0.070, 0], [0.075, 0.03], [0.075, 0.34], [0.045, 0.41], [0.022, 0.42], [0.022, 0.48], [0, 0.48]], 14, 35).move(0.72, 3.62, HINTEN + 0.070), "a400m_rot", "loescher"))
+  t.push(teil(geom.merge([kiste(x, y, HINTEN - 0.01, x + 0.62, y + 0.44, HINTEN + 0.34).bevel(0.020, 1) for q in [[-1.60, 3.44], [-1.60, 3.92], [0.98, 3.44], [0.98, 3.92]] for x in [q[0]] for y in [q[1]]]), "a400m_innen", "cockpit kaesten"))
+  t.push(teil(geom.merge([kiste(x + 0.24, y + 0.18, HINTEN + 0.32, x + 0.38, y + 0.21, HINTEN + 0.355) for q in [[-1.60, 3.44], [-1.60, 3.92], [0.98, 3.44], [0.98, 3.92]] for x in [q[0]] for y in [q[1]]]), STAHL, "kastengriffe"))
+  return t
+}
+fn _tasten(x0, z0, x1, z1, spalten, zeilen, y, b = 0.011) {
+  // (Knöpfe auf einer waagerechten Fläche)
+  let l = []
+  for i in 0..spalten { for j in 0..zeilen { let x = x0 + (x1 - x0) * (i + 0.5) / spalten; let z = z0 + (z1 - z0) * (j + 0.5) / zeilen; l.push(kiste(x - b, y - 0.004, z - b, x + b, y + 0.010, z + b)) } }
+  return geom.merge(l)
+}
+fn tafel(gesprungen = false) {
+  let t = []
+  let m = {tafel: TAFEL, rahmen: DUNKEL, schirm: "a400m_schirm", bild: "a400m_bild"}
+  let sch = [[s * x, 0.285, 0.39, 0.33] for x in [0.245, 0.690, 1.135] for s in [1, -1]]
+  let i = lw.instrumente([[-1.52, 0], [1.52, 0], [1.40, 0.53], [-1.40, 0.53]], gesprungen ? [] : sch, [[0.0, 0.41, 0.055], [0.0, 0.27, 0.055]], [[-1.32, 0.035, -0.14, 0.085, 22, 2], [0.14, 0.035, 1.32, 0.085, 22, 2]], m)
+  t += lw.teile(i, "flugdeck", fn(q) { return q.rotate_x(12).move(0, 3.720, 15.12) })
+  // der Blendschutz, dahinter dunkel bis unter die Scheiben
+  let schirm = []
+  for q in [[14.98, 1.44, 4.265], [15.10, 1.50, 4.285], [15.50, 1.42, 4.285], [15.90, 1.10, 4.270], [16.22, 0.72, 4.250]] {
+    schirm.push([[q[1], q[2] - 0.050, q[0]], [q[1] - 0.03, q[2] - 0.010, q[0]], [q[1] * 0.6, q[2] + 0.012, q[0]], [0, q[2] + 0.018, q[0]], [-q[1] * 0.6, q[2] + 0.012, q[0]], [-q[1] + 0.03, q[2] - 0.010, q[0]], [-q[1], q[2] - 0.050, q[0]]])
+  }
+  t.push(teil(fo.koerper(schirm, 30), TAFEL, "blendschutz"))
+  t.push(teil(kiste(-1.36, BODEN, 15.24, 1.36, 4.22, 15.62), TAFEL, "tafel kasten"))
+  // je zwei Pedale
+  let p = []
+  for s in [1, -1] { for d in [-0.13, 0.13] { p.push(kiste(s * 0.69 + d - 0.055, 3.60, 15.06, s * 0.69 + d + 0.055, 3.80, 15.085).bevel(0.008, 1)); p.push(rohr_durch(0.012, [[s * 0.69 + d, 3.70, 15.08], [s * 0.69 + d, 3.62, 15.26]], 6)) } }
+  t.push(teil(geom.merge(p), STAHL, "pedale"))
+  return t
+}
+fn konsolen() {
+  let t = []
+  // die Mittelkonsole: ein Kasten mit schräger Fläche, darauf Schubhebel, kleine Schirme, Tasten
+  t.push(teil(wz.zy([[15.16, BODEN], [15.16, 3.90], [14.95, 3.90], [13.72, 3.80], [13.62, 3.72], [13.62, BODEN]], -0.235, 0.235).bevel(0.012, 1), TAFEL, "mittelkonsole"))
+  let hin = fn(q) { return q.rotate_x(-4.65).move(0, 3.8425, 14.24) }
+  let hebel = []
+  let griff = []
+  for x in [-0.108, -0.036, 0.036, 0.108] {
+    hebel.push(kiste(-0.010, -0.02, -0.014, 0.010, 0.150, 0.014).rotate_x(16).move(x, 0, 0.150))
+    griff.push(kiste(-0.027, 0.0, -0.034, 0.027, 0.046, 0.034).bevel(0.012, 2).move(0, 0.142, 0).rotate_x(16).move(x, 0, 0.150))
+  }
+  t.push(teil(hin(geom.merge(geom.merge(hebel), kiste(-0.150, -0.01, -0.02, 0.150, 0.012, 0.36).bevel(0.005, 1), kiste(-0.215, -0.01, -0.02, -0.170, 0.075, 0.03).bevel(0.008, 1), kiste(0.170, -0.01, 0.10, 0.215, 0.090, 0.15).bevel(0.008, 1))), STAHL, "schubhebel"))
+  t.push(teil(hin(geom.merge(griff)), "a400m_weiss", "schubhebel griffe"))
+  t.push(teil(hin(geom.merge(_tasten(-0.20, -0.56, 0.20, -0.36, 9, 5, 0.0), _tasten(-0.20, 0.44, 0.20, 0.60, 10, 4, 0.0), kiste(-0.205, -0.01, -0.32, -0.015, 0.006, -0.10), kiste(0.015, -0.01, -0.32, 0.205, 0.006, -0.10))), DUNKEL, "konsole tasten"))
+  let bi = [kiste(s * 0.110 - 0.075, 0.0, -0.140 - 0.035 * i, s * 0.110 - 0.075 + 0.05 + 0.02 * (i * 3 % 5), 0.0075, -0.132 - 0.035 * i) for i in 0..5 for s in [1, -1]]
+  t.push(teil(hin(geom.merge(bi)), "a400m_bild", "konsole bild"))
+  // die Seitenkonsolen mit Steuergriff und Karte
+  for s in [1, -1] {
+    let k = kiste(1.135, BODEN, 13.45, 1.62, 3.985, 15.10).bevel(0.018, 1)
+    t.push(teil(s > 0 ? k : k.mirror("x"), INNEN, "seitenkonsole"))
+    let q = geom.merge(_tasten(1.18, 13.60, 1.56, 13.96, 7, 6, 3.985), _tasten(1.18, 14.86, 1.56, 15.04, 8, 3, 3.985), kiste(1.17, 3.97, 14.02, 1.58, 3.990, 14.30))
+    t.push(teil(s > 0 ? q : q.mirror("x"), DUNKEL, "seitenkonsole tasten"))
+    t += lw.teile(lw.knueppel(0.27, STAHL, DUNKEL, "a400m_rotlicht"), "steuergriff", fn(m) { return m.move(s * 1.300, 3.980, 14.58) })
+    let kl = kiste(1.40, 3.985, 14.34, 1.58, 3.995, 14.60)
+    t.push(teil(s > 0 ? kl : kl.mirror("x"), "a400m_weiss", "karte"))
+  }
+  // das Feld über den Köpfen
+  let ueber = fn(q) { return q.rotate_x(24).move(0, 5.385, 14.38) }
+  t.push(teil(ueber(kiste(-0.44, 0.0, -0.38, 0.44, 0.075, 0.34).bevel(0.012, 1)), TAFEL, "deckenfeld"))
+  // (vier Streben halten es am Dach)
+  let st = []
+  for z in [0.26, -0.28] {
+    let a = ueber(kiste(-0.01, 0.05, z - 0.01, 0.01, 0.07, z + 0.01)).bounds().center
+    let zd = 14.38 + z * 0.91
+    let d = lw.unter(R, zd, fo.t_breit(R, zd, 0.41, 16, 8), 0.068)
+    st.push(rohr_durch(0.012, [[0.36, a.y, a.z], [d.x, d.y, d.z]], 6))
+  }
+  t.push(teil(fo.zwei(geom.merge(st)), STAHL, "deckenfeld streben"))
+  let ta = []
+  for i in 0..14 { for j in 0..9 { if (i * 5 + j * 3) % 7 < 5 { ta.push(kiste(-0.40 + 0.06 * i, -0.012, -0.34 + 0.075 * j, -0.374 + 0.06 * i, 0.004, -0.308 + 0.075 * j)) } } }
+  t.push(teil(ueber(geom.merge(ta)), DUNKEL, "deckenfeld tasten"))
+  t.push(teil(ueber(geom.merge([kiste(-0.34 + 0.24 * i, -0.014, 0.30, -0.30 + 0.24 * i, 0.004, 0.325) for i in 0..4])), "a400m_gelb", "deckenfeld griffe"))
+  return t
+}
+fn sitze() {
+  let t = []
+  let m = {panzer: INNEN, polster: "a400m_sitz", stahl: ALU, gurt: "a400m_gurt"}
+  let platz = [[q[0], q[1], q[2]] for q in M.INSASSEN] + [[0.0, 4.04, 12.55]]
+  for p in platz {
+    t += lw.teile(lw.panzersitz(m), "platz", fn(q) { return q.move(p[0], p[1], p[2]) })
+    t.push(teil(geom.merge(kiste(p[0] - 0.17, BODEN - 0.01, p[2] - 0.15, p[0] + 0.17, p[1] - 0.17, p[2] + 0.19).bevel(0.015, 1), zwei(kiste(0.13, BODEN - 0.01, -0.36, 0.17, BODEN + 0.03, 0.46)).move(p[0], 0, p[2])), STAHL, "platz sockel"))
+    // Armlehnen
+    t.push(teil(zwei(kiste(0.235, 0.115, -0.16, 0.290, 0.150, 0.18).bevel(0.012, 1)).move(p[0], p[1], p[2]), "a400m_sitz", "platz lehnen"))
+  }
+  return t
+}
+fn cockpit() { return huelle() + tafel() + konsolen() + sitze() }

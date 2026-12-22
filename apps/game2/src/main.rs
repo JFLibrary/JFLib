@@ -19,6 +19,7 @@
 //   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py; (L2) fertig.cell,
 //                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
+//   game2 --munster-bilder DIR --nur soldat[_WAFFE]                  (military wave 2) the soldier with each weapon (src/t_soldat_bilder.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
 //   game2 --abend                  the evening light instead of the morning's
@@ -74,6 +75,7 @@ mod bild_munster;
 mod bild_krater;
 mod bild_ladung;
 mod bild_flugplatz;
+mod bild_fallschirm;
 mod bild_jet;
 mod bild_weite;
 mod jet_hud;
@@ -99,9 +101,14 @@ mod militaer;
 mod panzer_hud;
 mod ruhe;
 mod ruhe_fenster;
+mod pegasus_hud;
+mod schirme;
 mod spielerkarte;
 mod stadtrauch;
 mod szene;
+mod abwurf_hud;
+mod t_abwurf;
+mod t_abwurf_bilder;
 mod t_anhaenger;
 mod t_c5;
 mod t_ladung;
@@ -120,6 +127,10 @@ mod t_militaer;
 mod t_flug;
 mod t_jet;
 mod t_jet_bilder;
+/// (Munster) the reconnaissance plane: its flight, its cabin, its desks
+mod t_aufklaerung;
+mod t_pegasus;
+mod t_pegasus_bilder;
 mod t_krater;
 mod t_gefecht;
 mod t_handwaffen;
@@ -133,6 +144,7 @@ mod t_takt;
 mod t_tausch;
 mod t_verkehr;
 mod t_soldat;
+mod t_soldat_bilder;
 mod t_waffen;
 mod t_werfer;
 mod texte;
@@ -207,7 +219,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "c5", "ladung", "versorgung"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "c5", "ladung", "versorgung"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -245,6 +257,9 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "flug" => t_flug::run(&mut c),
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),
+            "pegasus" => t_pegasus::run(&mut c),
+            "kabine" => t_pegasus::run_kabine(&mut c),
+            "aufklaerung" => t_aufklaerung::run(&mut c),
             "anhaenger" => t_anhaenger::run(&mut c),
             // (military wave 1) the home screen's choice, the places, the player's map
             "militaer" => t_militaer::run(&mut c),
@@ -255,6 +270,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "soldat" => t_soldat::run(&mut c),
             // (military wave 2) the launchers fire
             "werfer" => t_werfer::run(&mut c),
+            // (the transport planes) loads dropped by parachute
+            "abwurf" => t_abwurf::run(&mut c),
             // (Munster) the largest transport: rolling, flying, loading
             "c5" => t_c5::run(&mut c),
             "ladung" => t_ladung::run(&mut c),

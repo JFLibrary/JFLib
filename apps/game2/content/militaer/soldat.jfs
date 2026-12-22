@@ -5,8 +5,9 @@
 // gezielt (waffenhaltung.jfs), dazu die Testposen der Leute.
 //   modeltool soldat.jfs --pruefen --bewegung --no-images      Passung und Bewegung, 0 Befunde
 //   modeltool soldat.jfs --param waffen=1 --bewegung --no-images      die Bewegung in den Haltungen der Waffen, 0 Befunde
-//   modeltool soldat.jfs --param waffe=g95 --bewegung          dasselbe mit der Waffe in der Hand (die Prüfbögen zeigen sie), 0 Befunde
-//   modeltool soldat.jfs --param pose=waffe_g95_liegen_zielen --cameras     eine Pose mit der Waffe ansehen
+//   modeltool soldat.jfs --param waffe=g95 --pruefen --bewegung      dasselbe mit der Waffe in der Hand (die Prüfbögen zeigen sie), 0 Befunde
+//   modeltool soldat.jfs --param pose=waffe_g95_liegen_zielen --pruefen --cameras     eine Pose mit der Waffe ansehen, ihre Passung in dieser
+//                                                              Pose, 0 Befunde (alle 54: tools/soldat_posen.py --pruefen)
 //   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
 //   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
 let M = import("../leute/mensch.jfs")
@@ -42,11 +43,13 @@ for c in clips {
 }
 // ---- mit --param waffen=1 statt der Haltungen jede Waffe in jeder Haltung, gehalten und gezielt (waffenhaltung.jfs: der Oberkörper; Beine
 // und Wurzel aus dem ersten Schlüssel der Haltung): waffe_NAME_HALTUNG_ART.  Mit --param waffe=NAME (oder einer Pose waffe_NAME_...) nur die
-// sechs dieser Waffe, und die Waffe selbst liegt in seiner rechten Hand, wie das Spiel sie legt (soldat.rs: waffe_iso)
+// sechs dieser Waffe, und die Waffe selbst liegt in seiner rechten Hand, wie das Spiel sie legt (soldat.rs: waffe_iso).  Ohne Pose steht er
+// dann und hält sie: in der Ruhe, die Arme zur Seite gestreckt, trägt sie niemand, die Passung mäße dort eine Lage, die es nicht gibt
 let WAFFE = "${params.get("waffe", "")}"
 for w in W.posen.keys() {
   if POSE.starts_with("waffe_${w}_") { WAFFE = w }
 }
+if WAFFE != "" && POSE == "" { POSE = "waffe_${WAFFE}_stehen_halten" }
 assert(WAFFE == "" || W.posen.has(WAFFE), "soldat.jfs: die Waffe \"${WAFFE}\" gibt es nicht")
 let WAFFEN = "${params.get("waffen", "")}" == "1" || WAFFE != ""
 let grund = {stehen: {pose: {}, wurzel: [0, 0, 0]}, hocken: H.clips["hocken"].keys[0], liegen: H.clips["liegen"].keys[0]}
@@ -80,13 +83,19 @@ if WAFFE != "" {
   model.skin(sk, teile, {bone: "hand_r"})
   // was die Waffe am Soldaten berühren darf: die rechte Hand hält den Griff; die linke den Handschutz, ihre Finger gekrümmt wie die des
   // Fahrers um den Kranz des Lenkrads (3 cm), um Handschutze von 4 bis 6 cm; das Polster des Schafts (die Stütze eines Rohrs) drückt in
-  // Weste, Riemen, Bluse und Ärmel an der Schulter; die Wange liegt auf dem Schaft (das Gesicht der Leute ist rund, wo sich das eines
-  // Mannes zum Kiefer verjüngt).  Alles andere ist ein Befund: die Waffe im Körper, in den Beinen, im Helm, in Mund oder Nase
+  // Weste, Riemen, Bluse und Ärmel an der Schulter; die Wange liegt auf dem Schaft (5 mm, so weit gibt sie nach), der Kinnriemen
+  // dazwischen (4 mm dick, 1 cm).  Alles andere ist ein
+  // Befund: die Waffe im Körper, in den Beinen, im Helm, in Kiefer, Mund oder Nase
   model.allow(teile, teile)
   model.allow(teile, "s0 handschuh hand_r")
   model.allow(teile, "s0 handschuh hand_l", 0.03)
-  model.allow(teile, ["s0 weste koerper", "s0 weste riemen_r", "s0 gurt riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r"], 0.02)
-  model.allow(teile, "s0 haut kopf", 0.025)
+  model.allow(teile, ["s0 weste koerper", "s0 weste riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r"], 0.02)
+  model.allow(teile, "s0 haut kopf", 0.005)
+  model.allow(teile, "s0 gurt riemen_r", 0.01)
+  // (was die Waffe an sich selbst darf, sagt waffe_bau.jfs auch für die Hand)
+  model.exempt(teile, WB.AUSNAHMEN)
+  // (der flache Zug am Fach hebt sich, wo sich der Rumpf beugt, um einen Millimeter von ihm ab: 0,15 m Schnalle, an der Waffe liegt es nicht)
+  model.exempt("s0 schnalle fach_zug", "free_end")
   // (die Querschnitte misst die Prüfung ohne die Waffe, --param waffen=1: hier lägen ihre Teile in den Ringen um Handgelenk, Finger und
   // Wirbel, die sie misst, und sind keine Haut)
   model.motion_allow("*", "collapse")

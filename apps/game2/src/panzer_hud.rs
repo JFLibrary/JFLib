@@ -217,7 +217,10 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
     };
     if p.flug.is_some() {
         if !p.zerstoert() {
-            if p.jet().is_some() {
+            crate::pegasus_hud::im_blick(&mut Stift { ui, e }, w, h, s, p, sicht, &punkt);
+            if p.am_pult().is_some() {
+                crate::pegasus_hud::zeichnen(ui, w, h, s, p, e);
+            } else if p.jet().is_some() {
                 crate::jet_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
             } else {
                 crate::flug_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
@@ -232,6 +235,9 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
         tafel(ui, w, h, s, p, platz);
         zustand(ui, w, h, s, p, st);
         return;
+    }
+    if !p.zerstoert() {
+        crate::pegasus_hud::im_blick(&mut Stift { ui, e }, w, h, s, p, sicht, &punkt);
     }
     match platz {
         Platz::Richtschuetze => {
@@ -379,6 +385,7 @@ fn feuerleitkarte(ui: &mut Ui, w: i32, h: i32, e: f64, s: &Spiel, p: &Panzer, zi
                 z.linie([o[0], o[1] + r], [o[0] - r, o[1] - r], breit, f);
             }
         }
+        crate::pegasus_hud::ziele(&mut z, w, h, s, ziel.y, punkt);
         for x in g.geschosse.iter().filter(|x| x.von == p.nr) {
             if let Some(o) = punkt(Vec3::new(x.ort.x, ziel.y, x.ort.z)) {
                 z.kreis(o, 4.0 * e, 0.0, 0xF0FF_D060);
@@ -483,9 +490,10 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let x = w - rand - b;
     let mut y = h - rand - 3 * (hoch + ui.dp(3));
     let jet = p.jet().is_some();
-    for (i, (q, name)) in Platz::ALLE.into_iter().zip(if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else if p.zug.is_some() { ["Geschützführer", "Richtschütze", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] }).enumerate() {
+    let pegasus = p.pegasus().is_some();
+    for (i, (q, name)) in Platz::ALLE.into_iter().zip(if pegasus { crate::pegasus_hud::PLAETZE } else if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else if p.zug.is_some() { ["Geschützführer", "Richtschütze", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] }).enumerate() {
         // (a jet has one seat; where the second one's plate would be, its flares)
-        if jet && q == Platz::Richtschuetze {
+        if jet && q == Platz::Richtschuetze && !pegasus {
             zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("X  {}", t("Täuschkörper")), &format!("{}", p.nebel), false);
             continue;
         }
@@ -526,6 +534,8 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
             waffen.push((format!("{}  {}", n + 1, gelenkname(&x.name)), wert, ((v - x.von.min(x.bis)) / spanne).clamp(0.0, 1.0), n == p.griff));
         }
     }
+    // (a transport in the air: its ramp, what is still in it)
+    waffen.extend(crate::abwurf_hud::zeilen(s, p));
     y -= ui.dp(12);
     for (name, wert, g, hell) in waffen.iter().rev() {
         y -= hoch + ui.dp(5);
@@ -584,10 +594,16 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if auf && platz != Platz::Richtschuetze && !jet {
         hilfe = format!("{hilfe}  ·  {}", t("T: Türen und Luken"));
     }
-    let hilfe = crate::geschuetz_hud::hilfe(p).unwrap_or(hilfe);
+    if p.laderaum().is_some() && p.flug.as_ref().is_some_and(|f| f.luft) {
+        hilfe = t("V: Rampe  ·  linke Maustaste: die hinterste Last abwerfen, gehalten eine nach der anderen  ·  Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk  ·  M: Karte");
+    }
+    let hilfe = crate::geschuetz_hud::hilfe(p).or_else(|| crate::pegasus_hud::hilfe(s, p, platz)).unwrap_or(hilfe);
     let mut zeilen = [fuell(&t("{} km/h"), &[format!("{kmh}")]), hilfe];
     if let Some(stand) = crate::geschuetz_hud::stand(p) {
         zeilen[0] = if kmh > 0 { format!("{stand}  ·  {}", zeilen[0]) } else { stand };
+    }
+    if let Some(stand) = crate::pegasus_hud::stand(p, &zeilen[0]) {
+        zeilen[0] = stand;
     }
     let aussen = platz == Platz::Kommandant;
     let breit = ui.dp(if aussen { 560 } else { 300 }).min(w - 3 * rand - b);
@@ -616,6 +632,19 @@ pub fn laden(s: &Spiel) -> Option<String> {
             fuell(&t("V: {} zum Ausladen übernehmen"), &[t(g.panzer[i].bau.art.name())])
         } else {
             t("V: Fahrzeug sichern und ins Cockpit wechseln")
+        });
+    }
+    // (before an open ramp it cannot go up: why not)
+    if let Some((k, grund)) = g.zu_gross(&s.sim) {
+        use game2_core::fracht::Grund;
+        let name = t(g.panzer[k].bau.art.name());
+        let (tonnen, meter) = (|v: f64| crate::jet_hud::komma(v / 1000.0, 1), |v: f64| crate::jet_hud::komma(v, 2));
+        return Some(match grund {
+            Grund::Schwer(hat, darf) => fuell(&t("Zu schwer für die {}: {} t, höchstens {} t."), &[name, tonnen(hat), tonnen(darf)]),
+            Grund::Voll(hat, frei) => fuell(&t("Kein Platz mehr in der {}: noch {} t frei, dieses Fahrzeug wiegt {} t."), &[name, tonnen(frei), tonnen(hat)]),
+            Grund::Breit(hat, darf) => fuell(&t("Zu breit für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
+            Grund::Hoch(hat, darf) => fuell(&t("Zu hoch für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
+            Grund::Lang(hat, darf) => fuell(&t("Zu lang für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
         });
     }
     if g.im_laderaum(&s.sim) {
@@ -758,8 +787,10 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
             stift.linie([q[0] - 4.0 * e, q[1]], [q[0] + 4.0 * e, q[1]], 6.0, farbe(hp));
         }
     }
-    let px = ui.dp(12);
     let name = format!("{}  {} %", p.bau.art.name(), (z.struktur * 100.0 + 0.5) as i64);
+    // (a long name smaller, so that it stays on the plate)
+    let platz = b - ui.dp(8);
+    let px = (ui.dp(8)..=ui.dp(12)).rev().find(|px| text_w(&name, *px) <= platz).unwrap_or(ui.dp(8));
     let tb = text_w(&name, px);
     text(ui, x0 + (b - tb) / 2, y0 + h - ui.dp(9), &name, px, true, farbe(z.struktur.max(0.001)));
 }

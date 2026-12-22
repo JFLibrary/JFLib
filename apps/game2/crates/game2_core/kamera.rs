@@ -132,7 +132,8 @@ impl Spiel {
         let filter = self.kamera_filter();
         // ((military wave 2) with a weapon in the hands the camera is the eye: no pivot, no arm, the figure out of the picture; the arm
         // eases out of the head again when the weapon goes away)
-        if self.ich_sicht() {
+        // ((the Pegasus) in its narrow cabin too: behind the figure there is only a wall)
+        if self.ich_sicht() || self.in_einer_kabine() {
             self.kamera_hoehe = self.figur.position.y;
             self.kamera.target = self.auge();
             (self.kamera_abstand, self.kamera_halten, self.kamera_nah) = (0.0, 0, true);

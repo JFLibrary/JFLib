@@ -138,6 +138,54 @@ pub const C5: Jetwerte = Jetwerte {
     umkehr: 190_000.0,
 };
 
+/// Two turboprops, a high straight wing: slower and lighter than the A400M, off the ground sooner, a little quicker to turn.
+pub const C160: Jetwerte = Jetwerte {
+    flaeche: 160.0,
+    auftrieb: [5.55, 1.6],
+    alpha: 16.0 * GRAD,
+    induziert: 0.045,
+    cw: 0.0307,
+    cw_fahrwerk: 0.024,
+    cw_klappe: 0.070,
+    schirm: 0.0,
+    schub: 74_000.0,
+    schub_nb: 74_000.0,
+    propeller: Some(4_550_000.0),
+    g: 2.5,
+    rollen: 0.75,
+    nicken: 0.42,
+    abheben: 52.0,
+    anflug: 60.0,
+    fahrwerk: 104.0,
+    kreis: 6.0,
+    heck: 14.5 * GRAD,
+    umkehr: 0.0,
+};
+
+/// Two turbofans at the tail of a business jet with long wings: gentle, it glides far, no afterburner, no braking chute.
+pub const PEGASUS: Jetwerte = Jetwerte {
+    flaeche: 94.9,
+    auftrieb: [5.2, 1.8],
+    alpha: 15.0 * GRAD,
+    induziert: 0.055,
+    cw: 0.026,
+    cw_fahrwerk: 0.026,
+    cw_klappe: 0.060,
+    schirm: 0.0,
+    schub: 65_600.0,
+    schub_nb: 65_600.0,
+    propeller: None,
+    g: 2.5,
+    rollen: 0.80,
+    nicken: 0.42,
+    abheben: 60.0,
+    anflug: 66.0,
+    fahrwerk: 118.0,
+    kreis: 6.0,
+    heck: 14.5 * GRAD,
+    umkehr: 0.0,
+};
+
 /// something that hangs under it: which weapon of Werte::waffen, where, the model's group
 #[derive(Clone, Debug, PartialEq)]
 pub struct Last {
@@ -182,9 +230,13 @@ pub struct Jet {
     pub ziel: Vec3,
     pub oben: Vec3,
     pub umsehen: [f64; 2],
+    /// (the Pegasus on its autopilot) where the view looks: it follows the autopilot's direction calmly
+    schau: Vec3,
     /// the gear 0 up .. 1 down, wanted down; seconds in which it does not move by itself (a key was pressed)
     pub fahrwerk: f64,
     pub unten: bool,
+    /// (a transport) its tail is to be open in the air, the ramp level (fallschirm.rs)
+    pub heck: bool,
     von_hand: f64,
     /// the airbrake 0 .. 1, the wheels' brakes, the braking parachute: 0 packed .. 1 open, whether it can still be used
     pub klappe: f64,
@@ -235,6 +287,10 @@ pub struct Jet {
     /// the wheels' turn, for the picture; how far behind it the camera is
     pub rad: f64,
     pub abstand: f64,
+    /// the autopilot flies it in this tick (pegasus.rs)
+    pub selbst: bool,
+    /// what only the Pegasus has: its desks, its autopilot (pegasus.rs)
+    pub kabine: Option<crate::pegasus::Kabine>,
 }
 
 impl Jet {
@@ -248,8 +304,10 @@ impl Jet {
             ziel: Vec3::ZERO,
             oben: Vec3::Y,
             umsehen: [0.0; 2],
+            schau: VORN,
             fahrwerk: 1.0,
             unten: true,
+            heck: false,
             von_hand: 0.0,
             klappe: 0.0,
             bremst: false,
@@ -283,6 +341,8 @@ impl Jet {
             vorher: (Vec3::ZERO, Vec3::ZERO),
             rad: 0.0,
             abstand: crate::kamera::ABSTAND_JET,
+            selbst: false,
+            kabine: None,
         }
     }
 
@@ -434,9 +494,12 @@ impl Panzer {
             return;
         }
         let b = b.filter(|_| !tot && !j.leer);
-        let leer = Befehl::default();
-        let da = b.is_some();
-        let c = b.unwrap_or(&leer);
+        // (the Pegasus on its autopilot: it flies with nobody at its controls, and nobody's keys move them)
+        let bahn = j.kabine.map(|k| k.bahn).filter(|b| b.an && !tot && !j.leer && !j.boden && (f.ueber > crate::pegasus::FREI || j.selbst));
+        j.selbst = bahn.is_some();
+        let leer = Befehl { blick: b.map_or([0.0; 2], |b| b.blick), ..Befehl::default() };
+        let da = b.is_some() || j.selbst;
+        let c = b.filter(|_| !j.selbst).unwrap_or(&leer);
         // ---- what is below, what is ahead
         let (vorn, up) = (l.rot.rotate(VORN), l.rot.rotate(Vec3::Y));
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
@@ -455,8 +518,14 @@ impl Panzer {
         let laeuft = da && motor[0].max(motor[1]) > 0.0;
         f.dreht = hin(f.dreht, if laeuft { 1.0 } else { 0.0 }, DT / if laeuft { 5.0 } else { 7.0 });
         f.winkel = 0.0;
-        if da {
+        if let Some(b) = bahn {
+            j.schauen(if self.platz == Platz::Richtschuetze { [0.0; 2] } else { c.blick }, true, vorn);
+            (j.ziel, j.oben, j.anflug) = (b.kurs(l.pos, v), Vec3::Y, false);
+            j.schau = einheit(j.schau + (j.ziel - j.schau) * (1.6 * DT), j.ziel);
+            j.hebel = hin(j.hebel.min(VOLL), clamp(0.40 + 0.055 * (crate::pegasus::REISE - tempo) - 0.09 * j.laengs, 0.0, VOLL), 0.7 * DT);
+        } else if da {
             j.schauen(c.blick, c.mg && self.platz != Platz::Richtschuetze, vorn);
+            j.schau = j.ziel;
             if c.vor != 0.0 || !j.anflug {
                 j.hebeln(c.vor);
             }
@@ -490,7 +559,7 @@ impl Panzer {
             j.unten = true;
         } else if da {
             let faehrt_aus = j.anflug && tempo < w.fahrwerk - 8.0 || tempo < 1.35 * w.anflug && f.ueber < 260.0 && v.y < -0.5 && j.hebel < 0.75;
-            let einziehen = if w.propeller.is_some() { w.abheben } else { 1.15 * w.anflug };
+            let einziehen = if w.schub_nb <= w.schub { w.abheben } else { 1.15 * w.anflug };
             if c.auf {
                 (j.unten, j.von_hand) = (!j.unten && tempo < w.fahrwerk, 12.0);
             } else if tempo > w.fahrwerk || j.von_hand == 0.0 && f.ueber > 18.0 && (tempo > 1.5 * w.anflug || v.y > 3.0 && tempo > einziehen) && !j.anflug {
@@ -525,6 +594,7 @@ impl Panzer {
         let (sa, _) = sincos(alpha);
         let abriss = if alpha.abs() > 0.6 { 1.6 * sa * sa } else { 0.0 };
         let cw = w.cw + welle + w.cw_fahrwerk * j.fahrwerk + w.cw_klappe * j.klappe + 0.004 * (1.0 - ganz) * 8.0 + w.induziert * ca * ca * (1.0 - 0.22 * nah) + abriss;
+        let cw = if j.heck { cw + crate::fallschirm::WIDERSTAND } else { cw };
         let wind = q * cw + 0.5 * rho * tempo * tempo * w.schirm * j.schirm;
         let dicht = rho / 1.225;
         let druck = sqrt(sqrt(dicht)) * sqrt(dicht) * (1.0 + 0.26 * j.mach * j.mach).min(1.75);
@@ -913,12 +983,16 @@ impl Panzer {
     pub(crate) fn ansicht_jet(&self, sim: &Simulation) -> Option<game::View> {
         let j = self.jet()?;
         let l = self.lage(sim);
+        if let Some(v) = self.ansicht_pult(&l) {
+            return Some(v);
+        }
         let vorn = l.rot.rotate(VORN);
-        let (ziel, oben) = if j.ziel == Vec3::ZERO { (einheit(Vec3::new(vorn.x, 0.0, vorn.z), VORN), Vec3::Y) } else { (j.ziel, j.oben) };
+        let (ziel, oben) = if j.ziel == Vec3::ZERO { (einheit(Vec3::new(vorn.x, 0.0, vorn.z), VORN), Vec3::Y) } else { (if j.selbst { j.schau } else { j.ziel }, j.oben) };
         if self.platz != Platz::Kommandant {
             let eye = l.transform_point(self.bau.luft.as_ref().map_or(Vec3::ZERO, |f| f.pilot));
             // (in the cockpit's own frame: his head goes as far as a head goes)
-            let w = crate::panzer::im_rumpf(&l, ziel);
+            // (the autopilot flies: he looks ahead, only a little where it turns)
+            let w = crate::panzer::im_rumpf(&l, ziel).map(|w| if j.selbst { 0.3 * w } else { w });
             let (gier, hoch) = (clamp(w[0] + j.umsehen[0], -2.3, 2.3), clamp(w[1] + j.umsehen[1], -0.75, 1.25));
             // (a little down: the glass in the middle, the panel below)
             let hoch = hoch - 0.06;

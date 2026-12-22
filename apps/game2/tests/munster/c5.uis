@@ -1,12 +1,12 @@
 #!args --welt build/game2-stadt
 #!timeout 900
-# (Munster) board the C-5 on the heavy apron (`cmd 16 28`: its number in arten.rs), open it at both ends, load the two Wolves that wait behind it
+# (Munster) board the C-5 on the heavy apron (`cmd 16 29`: its number in arten.rs), open it at both ends, load the two Wolves that wait behind it
 # side by side, shut it, open it again, drive one out through the nose
 click "Militär"
 wait 300
 click "Starten"
 wait 9000
-cmd 16 28
+cmd 16 29
 wait 800
 expect text:"[E]  In die C-5 steigen" exists
 key e
