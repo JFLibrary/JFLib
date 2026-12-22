@@ -1,0 +1,65 @@
+// (Munster) Der Transporthubschrauber Mi-8 in der einfachen Ausführung als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
+// rotor, gelenk_..., auf).  Zelle, Kabine, Anbauten, Rotoren und Wracks teilt sie mit der Mi-8AMTSch (mi_8amtsch_*.jfs); eigen sind der Anstrich (mi_8_material.jfs),
+// die Maße (mi_8_masse.jfs) und die Ausführung V: hinten zwei Hecktore, nur links eine Schiebetür, nichts an den Seiten außer den Tanks, Uhren im Cockpit.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let um = import("uh_tiger_material.jfs")
+let nm = import("nh90_material.jfs")
+let m24 = import("mi_24_material.jfs")
+let am = import("mi_8amtsch_material.jfs")
+let em = import("mi_8_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("mi_8_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("mi_8amtsch_form.jfs")
+let ze = import("mi_8amtsch_zelle.jfs")
+let ka = import("mi_8amtsch_kabine.jfs")
+let an = import("mi_8amtsch_anbau.jfs")
+let ro = import("mi_8amtsch_rotor.jfs")
+let wr = import("mi_8amtsch_wrack.jfs")
+let lt = import("luft_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+um.gemeinsame()
+nm.all()
+m24.all()
+am.all()
+em.all()
+
+/// die Ausführung (mi_8amtsch_form.jfs)
+let V = {F: fo.MIT_TOREN, hinten: M.KABINE_HINTEN, rampe: false, tuer_rechts: false, mischer: false, ausleger: false, panzer: false, kugel: false, schirme: false, bauch: fo.B, nummer: "17", nummer_mat: "mi_8amtsch_nummer"}
+/// die gemeinsamen Teile tragen den Anstrich der Mi-8AMTSch: hier bekommen sie den eigenen
+fn fr(liste) { return lt.getauscht(liste, em.ANSTRICH) }
+fn rumpf() { return fr(lw.teile(ze.zellenteile(V) + ka.kabinenteile(V) + an.anbauteile(V), "rumpf")) }
+let T = {rumpf: rumpf, rotor1: fn() { return fr(ro.rotor1()) }, heckrotor: fn() { return fr(ro.heckrotor()) }, gelenk: fn(name) { return fr(ze.gelenk(V, name)) }, laufrad: fn(art) { return fr(an.laufrad(art)) },
+  wrack: fn(zustand) { let w = wr.wrack(V, zustand); return {wanne: fr(w.wanne), turm: fr(w.turm)} }}
+bau.bauen(M, T, "Mi-8", {antrieb: "luft"})
+// (bild=name,name: nur diese der eigenen Kameras; frei: eine Kamera mit --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+let bild = params.get("bild", nil)
+fn kam(n, von, nach, fov, b = 1600, h = 1000) { if bild == nil || bild.split(",").contains(n) { model.camera(n, von, nach, fov, b, h) } }
+if bild == nil { bau.luft_kameras(M, 18.4) }
+kam("profil", [42, 2.8, -3.6], [0, 2.8, -3.6], 25, 1900, 800)
+kam("front", [0, 2.6, 28], [0, 2.6, 0], 16, 1200, 900)
+kam("auge", [6.4, 1.70, 9.0], [0.2, 2.0, 0.4], 56)
+kam("nase", [2.9, 1.9, 8.4], [0.1, 1.75, 4.2], 42)
+kam("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.6, M.PILOT[2] + 6], 66)
+kam("haube", [3.6, 5.2, 4.6], [0.3, 3.3, 0.6], 46)
+kam("auspuff", [4.4, 3.9, -2.6], [0.9, 3.1, 0.2], 40)
+kam("heck", [4.6, 3.0, -15.4], [0, 3.0, -11.2], 42)
+kam("heck_rechts", [-5.2, 3.6, -15.2], [-0.2, 2.9, -10.8], 42)
+kam("heckklappe", [4.4, 2.0, -8.4], [0.0, 1.7, -3.0], 50)
+kam("fahrwerk", [4.4, 1.1, 1.6], [1.6, 1.10, -0.7], 46)
+kam("bugrad", [1.9, 0.75, 5.3], [0.0, 0.5, 3.4], 46)
+kam("kabine", [0.0, 2.05, -2.20], [0.0, 1.55, 2.4], 78)
+kam("kabine_zurueck", [0.0, 2.15, 2.75], [0.0, 1.55, -1.4], 78)
+kam("tuer", [4.0, 1.9, 2.9], [0.9, 1.65, 2.3], 56)
+kam("unten", [2.8, 0.30, 5.4], [0.0, 0.75, 1.0], 60)
+kam("cockpit_innen", [0.0, 2.25, 3.00], [0.0, 1.55, 4.8], 82)
+kam("wrack_links", [11.0, 4.2, 8.0], [0.3, 1.2, -1.4], 48)
+kam("wrack_rechts", [-10.6, 4.0, -11.5], [-0.2, 1.1, -3.4], 52)
+kam("wrack_nah", [5.2, 2.4, 2.4], [0.4, 1.6, -1.0], 56)
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(400000)
