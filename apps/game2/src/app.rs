@@ -705,7 +705,9 @@ impl App2 {
 
     /// the scene of one map or the other (None: the town): made anew when it changes
     fn karte(&mut self, g: Option<Arc<game2_core::munster::Gelaende>>) {
-        if g.is_some() == self.heide {
+        // (another uniform on the training area: its figure is loaded with the scene)
+        let uniform = if g.is_some() { self.heim.wahl.uniform() } else { String::new() };
+        if g.is_some() == self.heide && (g.is_none() || uniform == self.szene.borrow().uniform) {
             return;
         }
         self.heide = g.is_some();
@@ -714,6 +716,7 @@ impl App2 {
             _ => Szene::neu(self.welt.clone(), self.orte.clone(), None),
         };
         let mut sz = sz.unwrap_or_else(|e| panic!("{e}"));
+        sz.uniform = uniform;
         (sz.bild.zeit, sz.bild.wetter) = self.himmel();
         self.szene = Rc::new(RefCell::new(sz));
         // (the gaits of the people there are)

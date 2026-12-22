@@ -222,3 +222,45 @@ flak_35_gdf_wrack2 fahrzeuge/flak_35_gdf.jfs teile=1 zustand=ausgebrannt
 mtu_90 fahrzeuge/mtu_90.jfs teile=1
 mtu_90_wrack1 fahrzeuge/mtu_90.jfs teile=1 zustand=beschaedigt
 mtu_90_wrack2 fahrzeuge/mtu_90.jfs teile=1 zustand=ausgebrannt
+trojan fahrzeuge/trojan.jfs teile=1
+trojan_wrack1 fahrzeuge/trojan.jfs teile=1 zustand=beschaedigt
+trojan_wrack2 fahrzeuge/trojan.jfs teile=1 zustand=ausgebrannt
+# (the model list) hand gear and ammunition: thrown by the soldier, laid out in the armoury's shelter (waffenausgabe.rs)
+munster_dm51a1 geraet/granaten.jfs art=dm51a1 zustand=geworfen tex=256
+munster_nebelhandgranate geraet/granaten.jfs art=nebelhandgranate zustand=geworfen tex=256
+munster_lag_dm51a1 geraet/granaten.jfs art=dm51a1 tex=256
+munster_lag_rgd_5 geraet/granaten.jfs art=rgd_5 tex=256
+munster_lag_nebelhandgranate geraet/granaten.jfs art=nebelhandgranate tex=256
+munster_lag_m67 geraet/granaten.jfs art=m67 tex=256
+munster_lag_f_1 geraet/granaten.jfs art=f_1 tex=256
+munster_lag_l109a2 geraet/granaten.jfs art=l109a2 tex=256
+munster_lag_df_37 geraet/granaten.jfs art=df_37 tex=256
+munster_lag_patrone_46 geraet/patronen.jfs art=patrone_46 tex=128
+munster_lag_huelse_46 geraet/patronen.jfs art=huelse_46 tex=128
+munster_lag_patrone_545 geraet/patronen.jfs art=patrone_545 tex=128
+munster_lag_huelse_545 geraet/patronen.jfs art=huelse_545 tex=128
+munster_lag_patrone_556 geraet/patronen.jfs art=patrone_556 tex=128
+munster_lag_huelse_556 geraet/patronen.jfs art=huelse_556 tex=128
+munster_lag_patrone_762x51 geraet/patronen.jfs art=patrone_762x51 tex=128
+munster_lag_huelse_762x51 geraet/patronen.jfs art=huelse_762x51 tex=128
+munster_lag_patrone_762x54 geraet/patronen.jfs art=patrone_762x54 tex=128
+munster_lag_huelse_762x54 geraet/patronen.jfs art=huelse_762x54 tex=128
+munster_lag_patrone_9 geraet/patronen.jfs art=patrone_9 tex=128
+munster_lag_huelse_9 geraet/patronen.jfs art=huelse_9 tex=128
+munster_lag_patrone_12_70 geraet/patronen.jfs art=patrone_12_70 tex=128
+munster_lag_huelse_12_70 geraet/patronen.jfs art=huelse_12_70 tex=128
+munster_lag_patrone_127x99 geraet/patronen.jfs art=patrone_127x99 tex=128
+munster_lag_huelse_127x99 geraet/patronen.jfs art=huelse_127x99 tex=128
+munster_lag_patrone_127x108 geraet/patronen.jfs art=patrone_127x108 tex=128
+munster_lag_huelse_127x108 geraet/patronen.jfs art=huelse_127x108 tex=128
+munster_lag_gurt_762 geraet/patronen.jfs art=gurt_762 tex=128
+munster_lag_patrone_25 geraet/huelsen_gross.jfs art=patrone_25 tex=256
+munster_lag_huelse_25 geraet/huelsen_gross.jfs art=huelse_25 tex=256
+munster_lag_patrone_30 geraet/huelsen_gross.jfs art=patrone_30 tex=256
+munster_lag_huelse_30 geraet/huelsen_gross.jfs art=huelse_30 tex=256
+munster_lag_patrone_35 geraet/huelsen_gross.jfs art=patrone_35 tex=256
+munster_lag_huelse_35 geraet/huelsen_gross.jfs art=huelse_35 tex=256
+munster_lag_boden_120 geraet/huelsen_gross.jfs art=boden_120 tex=256
+munster_lag_boden_125 geraet/huelsen_gross.jfs art=boden_125 tex=256
+munster_lag_huelse_152 geraet/huelsen_gross.jfs art=huelse_152 tex=256
+munster_lag_treibladung_155 geraet/huelsen_gross.jfs art=treibladung_155 tex=256

@@ -55,7 +55,7 @@ fn liste(c: &mut Ctx) {
 
 fn wahl(c: &mut Ctx) {
     for (k, o) in Standort::ALLE.into_iter().enumerate() {
-        let w = Wahl { haupt: String::from(["g36", "mg5", "fim_92_stinger"][k % 3]), zweit: if k % 2 == 0 { String::new() } else { String::from("mp7a2") }, karte: String::from("munster"), standort: o, fahrzeug: String::from(Art::ALLE[k * 3].datei()) };
+        let w = Wahl { rolle: String::from(crate::militaer::ROLLEN[k % 7].0), haupt: String::from(["g36", "mg5", "fim_92_stinger"][k % 3]), zweit: if k % 2 == 0 { String::new() } else { String::from("mp7a2") }, karte: String::from("munster"), standort: o, fahrzeug: String::from(Art::ALLE[k * 3].datei()) };
         let zurueck = Wahl::lesen(&w.schreiben());
         c.check(zurueck == w, || format!("{o:?}: {:?} statt {w:?}", zurueck));
     }

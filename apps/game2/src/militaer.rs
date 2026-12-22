@@ -8,6 +8,7 @@
 //   Wahl            what the player chose, kept in config://militaer.ini (a script's run: mem://) as lines "key=value": haupt and zweit the
 //                   weapons' ids (zweit=keine: none), karte, standort (hof flugplatz heliport waldrand fahrzeug gegenseite), fahrzeug the
 //                   model's name of the vehicle (arten.rs)
+//   ROLLEN          (the model list) what he is: his outfit (content/militaer/soldat.jfs rolle=); the uniform is his side's
 //   Standort        where a game begins: the barracks yard, beside the jet on the airfield, between the helicopters, at a forest's edge, in a
 //                   vehicle, with the red side in the north (then the player plays red: switching vehicles stays on it, the map shows red)
 //   Heim            the home screen: its state and its drawing
@@ -88,6 +89,17 @@ pub fn texte() -> Vec<String> {
     v
 }
 
+/// (the model list) what the player is on foot: the file's word (soldat.jfs rolle=), its name, what one sees
+pub const ROLLEN: [(&str, &str, &str); 7] = [
+    ("schuetze", "Schütze", "Helm, Weste, Magazintaschen"),
+    ("mg", "MG- und Panzerabwehrschütze", "Gurttaschen, Rucksack für Munition"),
+    ("praezision", "Präzisionsschütze", "Entfernungsmesser, Funkgerät"),
+    ("pionier", "Pionier", "Werkzeug, Drahtrolle"),
+    ("sanitaeter", "Sanitäter", "Sanitätsrucksack"),
+    ("fuehrer", "Führer", "Funkgerät mit Antenne, Kartentasche"),
+    ("panzer", "Panzerbesatzung", "Kombination, Sprechhaube"),
+];
+
 /// where a game on the training area begins
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Standort {
@@ -130,6 +142,8 @@ pub struct Wahl {
     pub haupt: String,
     /// "": none
     pub zweit: String,
+    /// (the model list) one of ROLLEN
+    pub rolle: String,
     pub karte: String,
     pub standort: Standort,
     pub fahrzeug: String,
@@ -141,6 +155,7 @@ impl Default for Wahl {
         Wahl {
             haupt: String::from(w.first().map_or("", |w| w.id)),
             zweit: String::from(w.get(7).map_or("", |w| w.id)),
+            rolle: String::from(ROLLEN[0].0),
             karte: String::from("munster"),
             standort: Standort::Hof,
             fahrzeug: String::from("leopard"),
@@ -161,6 +176,7 @@ impl Wahl {
                 "haupt" if gibt(v) => w.haupt = String::from(v),
                 "zweit" if v == "keine" => w.zweit.clear(),
                 "zweit" if gibt(v) => w.zweit = String::from(v),
+                "rolle" if ROLLEN.iter().any(|r| r.0 == v) => w.rolle = String::from(v),
                 "karte" if v == "munster" => w.karte = String::from(v),
                 "standort" => w.standort = Standort::ALLE.into_iter().find(|s| s.wort() == v).unwrap_or(w.standort),
                 "fahrzeug" if Art::ALLE.iter().any(|a| a.datei() == v) => w.fahrzeug = String::from(v),
@@ -174,12 +190,17 @@ impl Wahl {
     }
 
     pub fn schreiben(&self) -> String {
-        format!("haupt={}\nzweit={}\nkarte={}\nstandort={}\nfahrzeug={}\n", self.haupt, if self.zweit.is_empty() { "keine" } else { &self.zweit }, self.karte, self.standort.wort(), self.fahrzeug)
+        format!("haupt={}\nzweit={}\nrolle={}\nkarte={}\nstandort={}\nfahrzeug={}\n", self.haupt, if self.zweit.is_empty() { "keine" } else { &self.zweit }, self.rolle, self.karte, self.standort.wort(), self.fahrzeug)
     }
 
     /// what the file says (none: a new player's)
     pub fn laden(datei: &str) -> Wahl {
         plat::read_file(datei).map_or_else(Wahl::default, |b| Wahl::lesen(&String::from_utf8_lossy(&b)))
+    }
+
+    /// the soldier's model: his side's uniform, his outfit (munster_soldat_…)
+    pub fn uniform(&self) -> String {
+        format!("{}_{}", if wahl_seite(self) == 1 { "ru" } else { "de" }, self.rolle)
     }
 
     /// the vehicle chosen
@@ -459,12 +480,13 @@ pub fn tafel(ui: &mut Ui, r: [i32; 4]) {
 const ID_HAUPT: u32 = 200;
 const ID_ZWEIT: u32 = 201;
 const ID_KARTE: u32 = 202;
+const ID_ROLLE: u32 = 203;
 const ID_ORT: u32 = 210;
 const ID_FAHRZEUG: u32 = 220;
 pub const ID_STARTEN: u32 = 230;
 const ID_ZURUECK: u32 = 231;
 /// the rows in their order for the arrows and the pad's cross
-const REIHE: [u32; 12] = [ID_HAUPT, ID_ZWEIT, ID_KARTE, ID_ORT, ID_ORT + 1, ID_ORT + 2, ID_ORT + 3, ID_ORT + 4, ID_ORT + 5, ID_FAHRZEUG, ID_ZURUECK, ID_STARTEN];
+const REIHE: [u32; 13] = [ID_ROLLE, ID_HAUPT, ID_ZWEIT, ID_KARTE, ID_ORT, ID_ORT + 1, ID_ORT + 2, ID_ORT + 3, ID_ORT + 4, ID_ORT + 5, ID_FAHRZEUG, ID_ZURUECK, ID_STARTEN];
 
 /// what the home screen asks of the window
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -549,6 +571,11 @@ impl Heim {
         if zweit { self.wahl.zweit = neu } else { self.wahl.haupt = neu }
     }
 
+    fn rolle_weiter(&mut self, um: i32) {
+        let k = ROLLEN.iter().position(|r| r.0 == self.wahl.rolle).unwrap_or(0) as i32;
+        self.wahl.rolle = String::from(ROLLEN[(k + um).rem_euclid(ROLLEN.len() as i32) as usize].0);
+    }
+
     fn fahrzeug_weiter(&mut self, um: i32) {
         let n = self.fahrzeuge.len() as i32;
         if n == 0 {
@@ -585,6 +612,18 @@ impl Heim {
         let k = [x0, oben, kb, kh];
         let mut y = karte(ui, k, &t("Ausrüstung"));
         let iw = kb - 2 * pad_x;
+        // (what he is; the uniform is the side's he plays)
+        ui.next_rect_px(x0 + pad_x, y, iw, ui.dp(18));
+        ui.text(TS_CAPTION | TX_SECONDARY, &t("Soldat"));
+        y += ui.dp(20);
+        let r = ROLLEN.iter().find(|r| r.0 == self.wahl.rolle).unwrap_or(&ROLLEN[0]);
+        let (titel, was) = (t(r.1), format!("{}  ·  {}", t(if wahl_seite(&self.wahl) == 1 { "Russland" } else { "Deutschland" }), t(r.2)));
+        let (_, um) = waehler(ui, ID_ROLLE, &format!("{}: {}", t("Soldat"), titel), [x0 + pad_x, y, iw, ui.dp(56)], &titel, &was, false);
+        if um != 0 {
+            self.rolle_weiter(um);
+            geaendert = true;
+        }
+        y += ui.dp(56) + ui.dp(12);
         for (zweit, id, name) in [(false, ID_HAUPT, "Hauptwaffe"), (true, ID_ZWEIT, "Zweitwaffe")] {
             ui.next_rect_px(x0 + pad_x, y, iw, ui.dp(18));
             ui.text(TS_CAPTION | TX_SECONDARY, &t(name));
@@ -611,20 +650,26 @@ impl Heim {
         ui.text(TS_CAPTION | TX_WRAP, &note);
         y += nh + ui.dp(14);
         // every weapon at a glance, the chosen ones marked
-        let zh = ui.dp(22);
-        if y + ui.dp(20) + zh * self.liste.len() as i32 <= oben + kh - ui.dp(10) {
+        // (in as many columns as it takes; more than one: the names alone)
+        let zh = ui.dp(20);
+        let zeilen = ((oben + kh - ui.dp(10) - y - ui.dp(20)) / zh).max(0) as usize;
+        let spalten = if zeilen == 0 { 9 } else { self.liste.len().div_ceil(zeilen) };
+        if spalten <= 3 {
+            let sb = iw / spalten as i32;
             schrift(ui, x0 + pad_x, y + ui.dp(13), &t("Waffenkammer"), ui.dp(12), true, SCHRIFT2);
             y += ui.dp(20);
             for (i, wf) in self.liste.iter().enumerate() {
-                let yy = y + i as i32 * zh;
+                let (yy, xx) = (y + (i % zeilen) as i32 * zh, x0 + pad_x + (i / zeilen) as i32 * sb);
                 let marke = if wf.id == self.wahl.haupt { "1" } else if wf.id == self.wahl.zweit { "2" } else { "" };
                 if !marke.is_empty() {
                     ui.draw_color(0x30FF_B347);
-                    ui.draw_rect(x0 + pad_x, yy + ui.dp(2), iw, zh - ui.dp(3));
-                    schrift(ui, x0 + pad_x + ui.dp(6), yy + ui.dp(15), marke, ui.dp(12), true, AMBER);
+                    ui.draw_rect(xx, yy + ui.dp(2), sb - ui.dp(4), zh - ui.dp(3));
+                    schrift(ui, xx + ui.dp(4), yy + ui.dp(15), marke, ui.dp(12), true, AMBER);
                 }
-                schrift(ui, x0 + pad_x + ui.dp(24), yy + ui.dp(15), &wf.name, ui.dp(13), !marke.is_empty(), SCHRIFT);
-                schrift(ui, x0 + pad_x + ui.dp(140).min(iw / 2 - ui.dp(10)), yy + ui.dp(15), &t(&wf.art), ui.dp(12), false, SCHRIFT2);
+                schrift(ui, xx + ui.dp(if spalten == 1 { 24 } else { 16 }), yy + ui.dp(15), &wf.name, ui.dp(if spalten < 3 { 13 } else { 12 }), !marke.is_empty(), SCHRIFT);
+                if spalten == 1 {
+                    schrift(ui, x0 + pad_x + ui.dp(140).min(iw / 2 - ui.dp(10)), yy + ui.dp(15), &t(&wf.art), ui.dp(12), false, SCHRIFT2);
+                }
             }
         }
         // KARTE
@@ -755,18 +800,23 @@ impl Heim {
         if pad.quer != 0 {
             match fokus {
                 ID_HAUPT | ID_ZWEIT => self.weiter(fokus == ID_ZWEIT, pad.quer as i32),
+                ID_ROLLE => self.rolle_weiter(pad.quer as i32),
                 ID_FAHRZEUG => {
                     self.fahrzeug_weiter(pad.quer as i32);
                     self.wahl.standort = Standort::Fahrzeug;
                 }
                 _ => {}
             }
-            geaendert |= matches!(fokus, ID_HAUPT | ID_ZWEIT | ID_FAHRZEUG);
+            geaendert |= matches!(fokus, ID_HAUPT | ID_ZWEIT | ID_ROLLE | ID_FAHRZEUG);
         }
         if pad.a {
             match fokus {
                 ID_HAUPT | ID_ZWEIT => {
                     self.weiter(fokus == ID_ZWEIT, 1);
+                    geaendert = true;
+                }
+                ID_ROLLE => {
+                    self.rolle_weiter(1);
                     geaendert = true;
                 }
                 ID_FAHRZEUG => {
