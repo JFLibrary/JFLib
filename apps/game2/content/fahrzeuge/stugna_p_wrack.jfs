@@ -1,0 +1,75 @@
+// (Munster) Die zwei Wracks der Stugna-P (PANZER.md, „Die Wracks“): aus den Teilen der heilen.  Beschädigt: das rechte Bein ist weggeschlagen, sie ist
+// zur Seite gesunken, Löcher, blinde Linsen, der Deckel des Koffers liegt daneben.  Ausgebrannt: nach hinten auf die Kappe gesunken, das Startrohr
+// vorn aufgerissen, vom Koffer nur noch die Platte und der Rahmen in der Asche.
+let W = import("jeep_werkzeug.jfs")
+let B = import("bodenwaffe_teile.jfs")
+let rt = import("rohr_teile.jfs")
+let S = import("bodenwaffe_schirm.jfs")
+let M = import("stugna_p_masse.jfs")
+let T = import("stugna_p_teile.jfs")
+
+let teil = B.teil
+let bewegt = B.bewegt
+
+fn _bein(name) { return B.am_gelenk(B.finde(M, name), 0.0, T.gelenk(name)) }
+fn _rohr(teile, hoch) { return bewegt(teile, fn(m) { return m.rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
+fn _hin(teile, gier) { return bewegt(teile, fn(m) { return m.rotate_y(gier).move(M.TURM_X, M.DACH, M.TURM_Z) }) }
+fn _zurueck(teile) { return bewegt(teile, fn(m) { return m.move(-M.TURM_X, -M.DACH, -M.TURM_Z) }) }
+fn _im_rohr(teile) { return bewegt(teile, fn(m) { return m.move(M.RAKETEN[0][0], M.RAKETEN[0][1], M.RAKETEN[0][2]) }) }
+fn _kopf(teile) { return [q for q in teile if !q.name.starts_with("gelenk")] }
+/// die graue Blende im Koffer brennt aus wie das Gestell
+fn _koffer_verbrannt(teile) { return B.verbrannt([teil(q.m, q.mat == T.RAHMEN ? B.GRUEN : q.mat, q.name) for q in teile]) }
+
+fn _beschaedigt() {
+  let unten = B.angesengt(T.stativ(), false) + _bein("bein links") + _bein("bein hinten")
+  let oben = B.angesengt(T.turm(), false)
+  oben += _rohr(B.angesengt(T.rohr()) + _im_rohr(B.angesengt(T.rakete())), 5.0)
+  oben += _rohr(W.an_seite(W.durchschuss(0.011, 11, "loch startrohr", B.SENG), 1, T.R + 0.0005, M.ROHR_Y + 0.008, 0.410) + W.an_seite(W.durchschuss(0.009, 12, "loch startrohr", B.SENG), -1, T.R + 0.0005, M.ROHR_Y - 0.010, -0.180) + W.an_seite(W.durchschuss(0.008, 13, "loch zielgeraet", B.SENG), 1, T.X + 0.0785, 0.126, -0.240), 5.0)
+  oben = _hin(oben, 12.0)
+  // um die Linie durch die Füße links und hinten nach rechts gesunken, bis etwas aufliegt
+  let lage = B.kippt(_kopf(unten) + oben, [0.0, 0.0, -0.835], [0.4362, 0.0, 0.8998], 70.0)
+  unten = B.gestell_kippt(unten, lage)
+  oben = bewegt(oben, lage)
+  unten += B.liegt(T.gelenk("bein rechts"), 0.270, 0.700, -53.130, 35.0, -0.780, -0.300)
+  // der Koffer: unten steht er noch, der Deckel liegt mit dem dunklen Schirm nach oben daneben
+  unten += bewegt(T.koffer_unten(), fn(m) { return T.im_koffer(m.rotate_y(-9.0)) })
+  let schirm = bewegt(S.blind(0.3300, 0.2240, "koffer schirm", W.spruenge), T.an_schirm)
+  unten += B.auf_boden(bewegt(T.koffer_deckel(false) + schirm, fn(m) { return m.rotate_x(90.0).rotate_y(38.0).move(1.700, 0.0, -1.400) }))
+  unten.push(teil(B.splitter(18, 0.65, 0.05, -0.05, 21), B.STAHL, "splitter"))
+  unten.push(teil(B.splitter(10, 0.35, 1.45, -1.50, 27), B.KUNST, "splitter koffer"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn _ausgebrannt() {
+  let unten = B.verbrannt(T.stativ()) + B.verbrannt(_bein("bein links")) + B.verbrannt(_bein("bein rechts"))
+  let fort = ["rohr startrohr", "rohr kragen", "rohr kragen riegel", "rohr muffen", "rohr ring", "rohr striche", "rohr zielgeraet linsen", "rohr zielgeraet griff", "rohr kabel"]
+  let r = B.verbrannt(W.ohne(T.rohr(), fort))
+  // das Startrohr: hinten noch da, vor dem vorderen Sattel zerrissen
+  let hoch = fn(m) { return m.move(0, M.ROHR_Y, 0) }
+  r.push(teil(hoch(rt.mantel(T.R, T.RI, -0.7000, 0.3000, 32)), B.BRAND, "startrohr"))
+  r.push(teil(hoch(B.zacken(T.R, 0.0048, 0.2990, 13, 231, 0.095)), B.BRAND, "startrohr riss"))
+  r.push(teil(hoch(geom.merge(rt.band(T.R, -0.4800, -0.4540, 0.0036, 32), rt.band(T.R, -0.6500, -0.6400, 0.0022, 32))), B.STAHLB, "startrohr baender"))
+  r.push(teil(hoch(rt.dreh([[0, -0.2100], [T.RI + 0.0010, -0.2100], [T.RI + 0.0010, -0.2000], [0, -0.2000]], 0.0, 24)), B.RUSS, "startrohr russ"))
+  let oben = _hin(B.verbrannt(T.turm()) + _rohr(r, 9.0), -16.0)
+  let lage = B.kippt(_kopf(unten) + oben, [0.0, 0.0, 0.477], [1.0, 0.0, 0.0], -70.0)
+  unten = B.gestell_kippt(unten, lage)
+  oben = bewegt(oben, lage)
+  unten += B.liegt(B.verbrannt(T.gelenk("bein hinten")), 0.270, 0.740, 180.0, 62.0, 0.560, -0.420)
+  // das vordere Stück des Rohrs davor am Boden
+  let stueck = [teil(geom.merge(rt.mantel(T.R, T.RI, 0.0, 0.3000, 28), rt.band(T.R, 0.2300, 0.2960, 0.0110, 28), B.zacken(T.R, 0.0048, 0.0010, 12, 251, 0.075).mirror("z")), B.BRAND, "startrohr stueck")]
+  unten += B.auf_boden(bewegt(stueck, fn(m) { return m.rotate_y(-52.0).move(-0.350, 0.0, 1.150) }))
+  // vom Koffer: die Platte mit dem, was darin aus Metall war, schief in der Asche; der Rahmen des Schirms flach dahinter
+  unten += B.auf_boden(bewegt(_koffer_verbrannt(W.nur(T.koffer_unten(), ["koffer platte", "koffer tasten", "koffer taster ringe", "koffer schrauben", "koffer knoepfe"])), fn(m) { return T.im_koffer(m.rotate_x(6.0).rotate_z(5.0)) }))
+  unten += B.auf_boden(bewegt(_koffer_verbrannt(W.nur(T.koffer_deckel(false), ["koffer schirm rahmen", "koffer schirm tasten"])), fn(m) { return m.rotate_x(86.0).rotate_y(-14.0).move(1.200, 0.0, -1.330) }))
+  unten.push(W.asche(0.24, 0.022, 93, 1.250, 0.0, -1.560, B.ASCHE))
+  unten.push(W.asche(0.20, 0.018, 91, 0.060, 0.0, 0.350, B.ASCHE))
+  unten.push(W.asche(0.15, 0.015, 92, -0.300, 0.0, 1.020, B.ASCHE))
+  unten.push(teil(B.splitter(34, 1.05, 0.0, 0.25, 113), B.STAHLB, "splitter"))
+  unten.push(teil(B.splitter(12, 0.42, 1.25, -1.50, 131), B.STAHLB, "splitter koffer"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn wrack(zustand) {
+  let w = zustand == "beschaedigt" ? _beschaedigt() : _ausgebrannt()
+  return {wanne: W.umbenannt(w.wanne, "wanne"), turm: W.umbenannt(w.turm, "turm")}
+}
