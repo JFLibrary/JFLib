@@ -26,7 +26,7 @@ use game::interact::Usable;
 use game::save::{Reader, SaveError, Writer};
 use game::story::{CounterOp, Effect, Effects, Facts, Story};
 use game::{Entity, Pose, Transform, World};
-use physics::math::{atan2, clamp};
+use physics::math::{atan2, clamp, sincos};
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, Vec3};
 
 use crate::ablauf::Summe;
@@ -34,6 +34,7 @@ use crate::daten::{Daten as Datei, Wert};
 use crate::netz::Netz;
 use crate::orte::{gier_von, Orte};
 use crate::passanten::Art;
+use crate::schicht::Schicht;
 use crate::spiel::{gier_von_iso, Ereignis, Modus, Spiel, AUTO_HOCH, DT, KOPF, REICHWEITE};
 use crate::taxi::Taxi;
 use crate::umfeld::{Art as Hinderart, Hindernis};
@@ -104,6 +105,8 @@ pub struct Daten {
     pub stellen: Vec<Stelle>,
     pub boten: Vec<Botengang>,
     pub halte: Vec<Halt>,
+    /// (schicht.rs) the man who sets the trams off at the station, at the castle: his place among `stellen`
+    pub aufsicht: [usize; 2],
 }
 
 /// the words for the kinds of people in the data files
@@ -172,7 +175,12 @@ impl Daten {
         if halte.len() > 200 || stellen.len() > 200 || boten.is_empty() || boten.len() > 100 {
             return Err(format!("{F}: zu viele Orte oder keine Botengänge"));
         }
-        Ok(Daten { tafel, waren, stellen, boten, halte })
+        let mut aufsicht = [0; 2];
+        let namen = liste("aufsicht")?;
+        for (k, a) in aufsicht.iter_mut().enumerate() {
+            *a = namen.get(k).and_then(|w| w.text()).and_then(|n| stellen.iter().position(|s| s.name == n)).ok_or_else(|| format!("{F}: aufsicht: zwei Namen aus stellen"))?;
+        }
+        Ok(Daten { tafel, waren, stellen, boten, halte, aufsicht })
     }
 
     /// an errand over land: one of its two places lies outside the town
@@ -295,6 +303,8 @@ pub struct Fahrten {
     pub lauf: Option<Lauf>,
     pub leute: Vec<Person>,
     pub taxi: Taxi,
+    /// the shift on the tram (schicht.rs)
+    pub schicht: Schicht,
     e_ware: Entity,
 }
 
@@ -306,6 +316,7 @@ pub struct Gelesen {
     lauf: Option<Lauf>,
     leute: Vec<(u8, f64, u64)>,
     taxi: crate::taxi::Gelesen,
+    schicht: Schicht,
 }
 
 fn weit2(a: Vec3, b: Vec3) -> f64 {
@@ -323,7 +334,7 @@ impl Fahrten {
         // (before the car's own box, which holds it)
         u.priority = 1;
         let e_ware = dinge.spawn_with((Pose::at(Vec3::ZERO), u));
-        let mut f = Fahrten { folge: Vec::new(), begonnen: false, zufall: 0x1912_0708, lauf: None, leute: Vec::new(), taxi: Taxi::neu(), e_ware, netz, daten };
+        let mut f = Fahrten { folge: Vec::new(), begonnen: false, zufall: 0x1912_0708, lauf: None, leute: Vec::new(), taxi: Taxi::neu(), schicht: Schicht::neu(), e_ware, netz, daten };
         f.mischen();
         f
     }
@@ -382,7 +393,7 @@ impl Fahrten {
     }
 
     /// the people of this part in the order of their numbers
-    pub fn gestalten(&self, auto: &Iso, takt: u64) -> Vec<Gestalt> {
+    pub fn gestalten(&self, auto: &Iso, bahn: Option<&crate::bahn::Masse>, takt: u64) -> Vec<Gestalt> {
         let mut out: Vec<Gestalt> = Vec::new();
         for p in &self.leute {
             let s = &self.daten.stellen[p.stelle as usize];
@@ -390,6 +401,9 @@ impl Fahrten {
             out.push(Gestalt { nr: NUMMER + p.stelle as u32, art: s.art, aussehen: s.aussehen, ort: s.ort, gier: p.gier, tut: if gruesst { Tut::Gruesst(p.gruss) } else { Tut::Steht } });
         }
         self.taxi.gestalten(auto, takt, &mut out);
+        if let Some(m) = bahn {
+            self.schicht.gestalten(m, &mut out);
+        }
         out.sort_by_key(|g| g.nr);
         out
     }
@@ -465,6 +479,7 @@ impl Fahrten {
             w.u64(p.gruss);
         }
         self.taxi.schreiben(w);
+        self.schicht.schreiben(w);
     }
 
     pub fn lesen(r: &mut Reader<'_>, d: &Daten) -> Result<Gelesen, SaveError> {
@@ -508,7 +523,8 @@ impl Fahrten {
             leute.push((s, r.finite()?, r.u64()?));
         }
         let taxi = Taxi::lesen(r, d)?;
-        Ok(Gelesen { begonnen, zufall, folge, lauf, leute, taxi })
+        let schicht = Schicht::lesen(r)?;
+        Ok(Gelesen { begonnen, zufall, folge, lauf, leute, taxi, schicht })
     }
 
     /// a save's state laid over it; None: as a new game has it
@@ -523,12 +539,14 @@ impl Fahrten {
                     self.hinstellen(s, Some(gier), gruss, sim, dinge);
                 }
                 self.taxi.uebernehmen(g.taxi, sim);
+                self.schicht = g.schicht;
             }
             None => {
                 (self.begonnen, self.zufall, self.lauf) = (false, 0x1912_0708, None);
                 self.mischen();
                 self.taxi.weg(sim);
                 self.taxi = Taxi::neu();
+                self.schicht = Schicht::neu();
             }
         }
     }
@@ -547,6 +565,7 @@ impl Fahrten {
             s.u(p.gruss);
         }
         self.taxi.summe(s);
+        self.schicht.summe(s);
     }
 }
 
@@ -577,6 +596,29 @@ fn setze(dinge: &mut World, e: Entity, enabled: bool, prompt: &str, action: Opti
 }
 
 impl Spiel {
+    /// (the window's scripts) where one stands before the board (0), before whoever has the goods of the errand taken (1) or gets
+    /// them (2), before the tramway's man at the station (3), and what one looks at there; both kinds of work are open then
+    pub fn fahrten_vor(&mut self, was: u32) -> Option<(Vec3, Vec3)> {
+        for m in ["fahrten.frei", "schicht.frei"] {
+            self.story.state.flags.insert(String::from(m));
+        }
+        let f = self.fahrten.as_ref()?;
+        let st = match was {
+            0 => {
+                let (o, t) = (&self.orte.werkstatt, f.daten.tafel);
+                return Some((o.welt(Vec3::new(t.x, 0.0, 1.5)), o.welt(t)));
+            }
+            1 | 2 => {
+                let b = &f.daten.boten[f.lauf?.bote as usize];
+                if was == 1 { b.von } else { b.nach }
+            }
+            _ => f.daten.aufsicht[0] as u8,
+        };
+        let p = &f.daten.stellen[st as usize];
+        let (si, co) = sincos(p.gier);
+        Some((p.ort + Vec3::new(-si, 0.0, -co) * 1.3, p.ort + Vec3::new(0.0, 1.35, 0.0)))
+    }
+
     /// (wave 5, part 2) the errands and the taxi rides from now on (in the whole town)
     pub fn fahrten_an(&mut self, daten: Arc<Daten>, netz: Arc<Netz>) {
         if self.fahrten.is_none() {
@@ -603,9 +645,17 @@ impl Spiel {
         let zu_fuss = self.modus == Modus::ZuFuss;
         let ich = self.fokus();
         let v = self.ansicht();
-        // ---- the people: they turn to the player, greet, go when nobody sees it
+        let frei = Fahrten::frei(&self.story);
+        // ---- the people: they turn to the player, greet, go when nobody sees it; the two of the tram are there as the player comes
+        let bahn_frei = f.schicht.stand != crate::schicht::Stand::Keine || Schicht::frei(&self.story);
+        let an_der_bahn = |f: &Fahrten, s: u8| bahn_frei && f.daten.aufsicht.contains(&(s as usize)) && weit2(ich, f.daten.stellen[s as usize].ort) < crate::schicht::AUFSICHT_WEIT * crate::schicht::AUFSICHT_WEIT;
+        for k in f.daten.aufsicht {
+            if an_der_bahn(&f, k as u8) {
+                f.hinstellen(k as u8, None, 0, &mut self.sim, &mut self.dinge);
+            }
+        }
         let gebraucht = |f: &Fahrten, s: u8| {
-            f.lauf.is_some_and(|l| {
+            an_der_bahn(f, s) || f.lauf.is_some_and(|l| {
                 let b = &f.daten.boten[l.bote as usize];
                 b.nach == s || b.von == s && l.wo == Wo::Dort
             })
@@ -637,7 +687,9 @@ impl Spiel {
         let lage = self.auto_lage();
         let ware = f.lauf.map(|l| worte(&f.daten.waren[f.daten.boten[l.bote as usize].ware as usize].name));
         for p in &f.leute {
-            let was = f.lauf.zip(ware).and_then(|(l, w)| {
+            let abrechnen = f.schicht.stand == crate::schicht::Stand::Fertig;
+            let bahn = (f.daten.aufsicht.contains(&(p.stelle as usize)) && (bahn_frei || abrechnen)).then_some(if abrechnen { "Abrechnen" } else { "Ansprechen" });
+            let was = bahn.or_else(|| f.lauf.zip(ware).and_then(|(l, w)| {
                 let b = &f.daten.boten[l.bote as usize];
                 match l.wo {
                     Wo::Dort if b.von == p.stelle => Some(w[0]),
@@ -645,7 +697,7 @@ impl Spiel {
                     Wo::Wagen if b.nach == p.stelle => Some("Ansprechen"),
                     _ => None,
                 }
-            });
+            }));
             setze(&mut self.dinge, p.ding, was.is_some(), was.unwrap_or("Ansprechen"), None);
         }
         let (hand, geladen) = (f.lauf.is_some_and(|l| l.wo == Wo::Hand), f.lauf.is_some_and(|l| l.wo == Wo::Wagen));
@@ -660,9 +712,10 @@ impl Spiel {
             }
         }
         // ---- the taxi rides
-        let frei = Fahrten::frei(&self.story);
+        let in_schicht = f.schicht.laeuft();
         self.fahrten = Some(f);
-        self.taxi_tick(frei);
+        self.taxi_tick(frei && !in_schicht);
+        self.schicht_tick();
         // (who comes to the workshop's door for the first time since the board has notes)
         if frei && zu_fuss && takt % 30 == 0 && self.gespraech.is_none() && self.meldung.is_none() && !self.story.flag("tafel.gesehen") {
             let t = self.orte.werkstatt.welt(self.fahrten.as_ref().map_or(Vec3::ZERO, |f| f.daten.tafel));
@@ -715,6 +768,9 @@ impl Spiel {
             return;
         }
         let Some(s) = aktion.strip_prefix("person:").and_then(|s| s.parse::<u8>().ok()) else { return };
+        if f.daten.aufsicht.contains(&(s as usize)) {
+            return self.schicht_reden(s as usize);
+        }
         let Some(l) = f.lauf else { return };
         let b = &f.daten.boten[l.bote as usize];
         let nr = (l.bote as i64 + 1) * 10;
@@ -728,7 +784,7 @@ impl Spiel {
     }
 
     /// the dialog of fahrten.txt at the place its counter says; the figure turns to who speaks
-    fn fahrten_reden(&mut self, rede: i64, ort: Option<Vec3>) {
+    pub(crate) fn fahrten_reden(&mut self, rede: i64, ort: Option<Vec3>) {
         self.story_tun(alloc::vec![Effect::Counter(String::from("bote.rede"), CounterOp::Set, rede)]);
         self.reden("fahrten");
         if let Some(o) = ort {
@@ -739,6 +795,9 @@ impl Spiel {
 
     /// an event of the dialog
     pub fn fahrten_ereignis(&mut self, name: &str) {
+        if let Some(was) = name.strip_prefix("schicht.") {
+            return self.schicht_ereignis(was);
+        }
         let Some(was) = name.strip_prefix("bote.") else { return };
         let Some(mut f) = self.fahrten.take() else { return };
         match (was, f.lauf) {

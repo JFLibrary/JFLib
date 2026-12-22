@@ -834,3 +834,51 @@ Umdrehen, wo Platz ist	Turn round where there is room
 {} m	{} m
 Plan von Gerbersheim	Map of Gerbersheim
 M: den Plan zusammenfalten	M: fold the map away
+Straßenbahn, Fahrmeister am Bahnhof	Tramway, inspector at the station
+Straßenbahn, Fahrmeister am Schloß	Tramway, inspector at the castle
+Der Fahrmeister	The inspector
+Die Straßenbahn sucht eine Aushilfe.	The tramway is looking for a stand-in.
+Linie 1 sucht einen besonnenen Herrn als Aushilfe an der Kurbel, für eine Runde oder den halben Weg.	Line 1 seeks a level-headed gentleman as a stand-in at the controls, for a round or half the way.
+Zu melden beim Fahrmeister, am Bahnhof oder am Schloß.	Apply to the inspector, at the station or at the castle.
+Sie sind doch der aus der Uhrmacherei Haberland. Mein Wagenführer hat sich die Hand geklemmt.	You are the one from Haberland's clock shop, aren't you? My driver has jammed his hand.
+Wer eine Uhr aufzieht, dreht auch eine Kurbel. Trauen Sie sich eine Schicht zu?	Whoever winds a clock can turn a crank. Do you trust yourself with a shift?
+Da sind Sie wieder. Der Wagen fährt, die Hand ist noch dick.	There you are again. The car runs, the hand is still swollen.
+Acht Mark die Runde, zwölf, wenn alles stimmt. Die Hälfte für den halben Weg.	Eight marks a round, twelve if everything is right. Half of it for half the way.
+Eine ganze Runde, hin und zurück.	A whole round, there and back.
+Nur bis ans andere Ende der Linie.	Only to the other end of the line.
+Wie fährt man das?	How does one drive it?
+Links die Kurbel, sechs Stufen. Rechts das Bremsrad. Immer nur eines von beiden.	On the left the controller, six notches. On the right the brake. Only ever one of the two.
+Halten Sie, wo die Leute stehen. Gitter auf, warten, Gitter zu, zweimal klingeln, fahren.	Stop where the people stand. Gates open, wait, gates shut, ring twice, go.
+In den Bögen langsam. Und sacht bremsen, es sitzen alte Damen im Wagen.	Slowly through the bends. And brake gently, there are old ladies in the car.
+Erst die Fuhre, dann die Bahn. Der Wagen läuft nicht weg, er hat Schienen.	First your delivery, then the tram. The car won't run away, it has rails.
+Am Schloß haben sie nach Ihnen gefragt. Die Uhr hat einen großen Vorsprung.	They were asking after you at the castle. The clock is a long way ahead of you.
+Auf die Minute. Man merkt, wo Sie herkommen.	To the minute. One can tell where you come from.
+Ein wenig spät, aber das sind wir hier gewohnt.	A little late, but we are used to that here.
+Eine Dame hat ihren Hut im Wagen gesucht. Bremsen Sie das nächste Mal früher.	A lady was looking for her hat in the car. Brake earlier next time.
+Und niemand hat geklagt. Das kommt selten vor.	And nobody complained. That is rare.
+Gebremst wird später noch sachter. Aber alle sind heil angekommen.	The braking will get gentler yet. But everybody arrived in one piece.
+An der Haltestelle blieben Leute stehen. Die haben mir das schon erzählt.	People were left standing at the stop. They have told me about it already.
+Hier ist Ihr Geld. Der Wagen braucht jeden Tag einen.	Here is your money. The car needs somebody every day.
+Abrechnen	Settle up
+An der Haltestelle {} stehen noch Leute.	There are still people waiting at the stop {}.
+Hinten hält sich jemand fest. Sachter bremsen.	Somebody is holding on in the back. Brake more gently.
+Der Wagen legt sich in den Bogen. Langsamer.	The car leans into the bend. Slower.
+Die Leute im Wagen sehen auf ihre Uhren.	The people in the car look at their watches.
+Der Wagenführer übernimmt wieder.	The driver takes over again.
+Die Gitter öffnen	Open the gates
+Die Gitter schließen	Shut the gates
+Die Stange umlegen, ans andere Ende gehen	Swing the pole round, go to the other end
+Aussteigen und abrechnen	Get off and settle up
+Haltestelle {}	Stop: {}
+Vorbei an {}	Past {}
+Nächste Haltestelle: {}	Next stop: {}
+Kurbel auf Stufe {}	Controller on notch {}
+Kurbel auf null	Controller at zero
+Bremse fest	Brake fully on
+Bremse halb angezogen	Brake half on
+Bremse leicht angezogen	Brake lightly on
+Der Wagen rollt	The car is coasting
+Sie gehen ans andere Ende.	You are walking to the other end.
+Auf den Schienen steht etwas.	Something is standing on the rails.
+W Kurbel weiter, S zurück und bremsen, Leertaste schnell bremsen	W controller up, S back and brake, Space brakes quickly
+E Gitter, H klingeln, V den Wagen abgeben	E gates, H ring, V hand the car over

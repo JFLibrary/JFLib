@@ -111,6 +111,8 @@ mod t_auto;
 mod t_boden;
 mod t_daten;
 mod t_fahrten;
+mod t_schicht;
+mod t_tag;
 mod t_grenzen;
 mod t_kamera;
 mod t_klang;

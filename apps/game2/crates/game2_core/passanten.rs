@@ -37,6 +37,10 @@ use game::{Entity, Pose, Transform};
 use physics::math::{atan2, sincos, sqrt};
 use physics::{BodyId, Iso, RigidBody, Shape, Vec3};
 
+/// (wave 5, part 2) the tram the player drives
+#[path = "fahrgaeste.rs"]
+pub mod fahrgaeste;
+
 use crate::ablauf::Summe;
 use crate::leben::{Hand, Teil};
 use crate::orte::Orte;
@@ -281,6 +285,8 @@ pub struct Passanten {
     /// the tick (what benutzen needs)
     takt: u64,
     figur: Option<Vec3>,
+    /// the gates of the tram the player drives (fahrgaeste.rs; None: there is no such)
+    pub tore: Option<fahrgaeste::Tore>,
 }
 
 /// so many who stand where a crossing ends: nobody more goes over
@@ -743,6 +749,9 @@ impl Passanten {
                 // (over the roadway between the stop and the rails, straight)
                 let z = &self.netz.ziele[m.ziel as usize];
                 nimm(z.ort, z.frei.max(0.1));
+                if let Some((c, r)) = self.vor_dem_wagen(m.ziel, p) {
+                    nimm(c, r);
+                }
                 let d = z.tuer - z.ort;
                 let q = d.x * d.x + d.z * d.z;
                 let t = if q > 1e-9 { (((p.x - z.ort.x) * d.x + (p.z - z.ort.z) * d.z) / q).clamp(0.0, 1.0) } else { 0.0 };
@@ -1678,6 +1687,9 @@ impl Passanten {
         if z.art != Zielart::Haltestelle {
             return None;
         }
+        if let Some(t) = &self.tore {
+            return self.tor_da(t, ziel).then_some(0.0);
+        }
         let x = g.iter().find(|x| x.h.art == umfeld::Art::Bahn && x.tempo < 0.1 && x.abstand(z.tuer) < 0.6)?;
         // (along the line to the rails until an arm's length is left to its side)
         let d = z.tuer - z.ort;
@@ -1687,6 +1699,9 @@ impl Passanten {
 
     /// the point that far from a stop's place toward the rails
     fn am_gleis(&self, ziel: u16, weit: f64) -> Vec3 {
+        if let Some(t) = &self.tore {
+            return self.tor_bei(t, ziel);
+        }
         let z = &self.netz.ziele[ziel as usize];
         let d = z.tuer - z.ort;
         let l = sqrt(d.x * d.x + d.z * d.z).max(1e-6);
@@ -1705,6 +1720,9 @@ impl Passanten {
             let ort = self.netz.ziele[z as usize].ort;
             let Some(platz) = self.frei_bei(z).filter(|_| (ort - m.ort).length_sq() >= 80.0 * 80.0) else { continue };
             let Some(weit) = self.bahn_da(z, g) else { continue };
+            if !self.durchs_tor(z, takt) {
+                return false;
+            }
             (m.ziel, m.platz, m.faehrt, m.fest) = (z, platz, false, 0);
             self.belegt[z as usize] |= 1 << platz;
             m.ort = self.am_gleis(z, weit);
@@ -1960,8 +1978,8 @@ impl Passanten {
     pub fn sichtbar(&self, m: &Passant, takt: f64) -> f64 {
         match m.tun {
             Tun::Drin { .. } => 0.0,
-            Tun::Heraus { seit } => ((takt - seit as f64) / TUER_TAKTE as f64).clamp(0.0, 1.0),
-            Tun::Hinein { seit } => 1.0 - ((takt - seit as f64) / TUER_TAKTE as f64).clamp(0.0, 1.0),
+            Tun::Heraus { seit } => ((takt - seit as f64) / self.tuer_takte(m) as f64).clamp(0.0, 1.0),
+            Tun::Hinein { seit } => 1.0 - ((takt - seit as f64) / self.tuer_takte(m) as f64).clamp(0.0, 1.0),
             _ => 1.0,
         }
     }
@@ -2036,10 +2054,10 @@ impl Teil for Passanten {
                 }
             }
             match m.tun {
-                Tun::Drin { bis } if u.takt >= bis && m.faehrt => {
+                Tun::Drin { bis } if m.faehrt && (u.takt >= bis || (u.takt + i as u64) % 30 == 0 && self.tore.is_some_and(|t| t.offen && t.alle_heraus)) => {
                     if !self.aussteigen(m, u.takt, &g) {
-                        m.tun = Tun::Drin { bis: u.takt + 30 };
-                        m.fest += 1;
+                        m.tun = Tun::Drin { bis: bis.max(u.takt + 30) };
+                        m.fest += u16::from(self.tore.is_none());
                         // (no tram for three minutes: it got home some other way)
                         if m.fest > 360 {
                             (m.faehrt, m.fest) = (false, 0);
@@ -2048,16 +2066,16 @@ impl Teil for Passanten {
                     }
                 }
                 Tun::Drin { bis } if u.takt >= bis => m.tun = Tun::Heraus { seit: u.takt },
-                Tun::Heraus { seit } if u.takt >= seit + TUER_TAKTE => m.tun = if self.netz.ziele[m.ziel as usize].art == Zielart::Haltestelle { Tun::Aus } else { Tun::Los },
+                Tun::Heraus { seit } if u.takt >= seit + self.tuer_takte(m) => m.tun = if self.netz.ziele[m.ziel as usize].art == Zielart::Haltestelle { Tun::Aus } else { Tun::Los },
                 // (a tram stands at the stop: one after the other gets in)
-                Tun::Steht { haltung: Haltung::Wartet, .. } if nah && !g.is_empty() && (u.takt + i as u64) % 8 == 0 && self.bahn_da(m.ziel, &g).is_some() => {
+                Tun::Steht { haltung: Haltung::Wartet, .. } if nah && !g.is_empty() && (u.takt + i as u64) % 8 == 0 && self.tore.is_none_or(|t| t.herein) && self.bahn_da(m.ziel, &g).is_some() => {
                     let faehrt_etwas = g.iter().any(|x| x.tempo > 0.5 && x.abstand(m.ort) < 14.0);
                     if !faehrt_etwas && bruch(&mut m.zufall) < 0.12 {
                         m.tun = Tun::Ein;
                         m.seit = u.takt;
                     }
                 }
-                Tun::Hinein { seit } if u.takt >= seit + TUER_TAKTE => self.drin(m, u.takt),
+                Tun::Hinein { seit } if u.takt >= seit + self.tuer_takte(m) => self.drin(m, u.takt),
                 Tun::Steht { haltung, bis } if u.takt >= bis && u.takt >= m.gruss => {
                     let _ = haltung;
                     m.tun = Tun::Los;
@@ -2119,8 +2137,9 @@ impl Teil for Passanten {
                 let ziel = match m.tun {
                     Tun::Geht => self.umweg(m, self.voraus(m), &g),
                     Tun::Ab => {
+                        // (round what stands in the way there: the player's car at the kerb)
                         let z = &self.netz.ziele[m.her as usize];
-                        self.netz.lage(z.kante, z.s).ort
+                        self.umweg(m, self.netz.lage(z.kante, z.s).ort, &g)
                     }
                     // (the tram left without it: back to its place)
                     Tun::Ein => self.bahn_da(m.ziel, &g).map_or(self.netz.ziele[m.ziel as usize].ort, |w| self.am_gleis(m.ziel, w)),
@@ -2211,7 +2230,7 @@ impl Teil for Passanten {
                     Some(w) => {
                         let p = self.am_gleis(m.ziel, w);
                         let (ax, az) = (p.x - m.ort.x, p.z - m.ort.z);
-                        if ax * ax + az * az < 0.3 * 0.3 {
+                        if ax * ax + az * az < (if self.tore.is_some() { 0.45 * 0.45 } else { 0.3 * 0.3 }) && self.durchs_tor(m.ziel, u.takt) {
                             m.tun = Tun::Hinein { seit: u.takt };
                         }
                     }

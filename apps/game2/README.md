@@ -106,6 +106,15 @@ build/release/win/game2.exe --zeit abend --wetter nebel    # its time of day (mo
                                                           # pause menu, and with --munster-bilder
 ```
 
+The errands, the taxi and the tram shift (wave 5, part 2) need the whole town (`welt.py --stadt`):
+
+```sh
+python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,landstrasse,bahn   # only these models into the baked town (a minute)
+build/win/game2.exe --test fahrten --welt build/game2-stadt                # all of it played by the core's input (three minutes; --nur schicht: one part)
+build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt   # an errand in the window, without showing one (the suite leaves it out)
+build/win/game2.exe --fahrten-bilder DIR --welt build/game2-stadt          # its pictures
+```
+
 **Change something in the town and see it in the running game** (before wave 5, S33):
 
 ```sh
@@ -158,6 +167,14 @@ X the drawers, Y winds, the right stick turns, B gets up. After the coachman's w
 counter while nobody is in the shop; repaired, it stands on the shelf until it is fetched and paid (some pay later, one in honey);
 after the last named customer the passing trade goes on with devices and faults the game's seed picks.
 
+**Errands, guests, the tram** (wave 5, part 2; the whole town only: `--welt build/game2-stadt`). The board beside the workshop's door
+offers errands: take a note, fetch the goods, bring them, on foot in the hands (nobody runs with them) or on the car's back seat
+(put them in from the side). In the car people at the kerb raise an arm: stop beside them, they get in, say where to, pay there; a
+calm ride pays a tip. M (a pad's Back) unfolds the town's map with one's own place and the goal; in the car a line tells the next
+turn, a guest says it. The tramway's man at the station or the castle gives a shift on line 1: W the controller a notch up, S down and
+then the brake, Space brakes hard, E the gates (at the line's end: swing the pole and walk to the other end, then settle up), H the
+bell, V hands the car back to its driver.
+
 **Sound** (wave 5). The pause menu has three volumes (all, the surroundings, the sounds), kept in the settings. The game is silent in
 the pause, without the window's focus, in every script and test, and where there is no sound device.
 
@@ -180,6 +197,8 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/bild_munster.rs`, `bild_panzer.rs`, `panzer_hud.rs`, `geschuetz_hud.rs`, `flug_hud.rs`, `t_munster.rs`, `t_panzer.rs`, `t_anhaenger.rs`, `t_gefecht.rs`, `t_flug.rs`, `tools/munster.py`, `content/munster/` | its picture, its HUD, its tests and pictures, its bake, the things of its map; the vehicles are in `content/fahrzeuge` beside the town's (`PANZER.md`, `FAHRZEUG.md`) |
 | `game2_core`: `jet.rs`, `flugplatz.rs`, `schleudersitz.rs` | the jet: its wings, engines and controller (where the pilot's mark is, it flies), gear, brakes, landing aid; the airfield, the glide path, how far one may fly, what lies beyond the map; the ejection seat and the parachute |
 | `src/bild_jet.rs`, `bild_weite.rs`, `bild_flugplatz.rs`, `jet_hud.rs`, `t_jet.rs`, `t_jet_bilder.rs`, `tests/munster/jet.uis` | nozzles, flame, stores, parachutes, flares, trails; the land to the horizon (fields, tracks, woods, lakes, roads, villages); runway, markings, lamps; the head-up display; the tests, the pictures, the window script with the head-up display |
+| `game2_core`: `fahrten.rs`, `taxi.rs`, `schicht.rs`, `fahrgaeste.rs`, `wegweiser.rs`, `griffe.rs`, `landstrasse.rs` | (wave 5, part 2) the errands and the people at their ends (`content/spiel/fahrten_orte.jfs`, their talks in `content/spiel/geschichte/fahrten.txt`), the taxi's guests, the shift on the tram, the town's people at its gates, the way over the net in words, the hands' poses (`content/fahrzeuge/griffe.jfs`), the ground of the country road |
+| `src/bild_fahrten.rs`, `fahrten_hud.rs`, `stadtplan.rs`, `bilder_fahrten.rs`, `t_fahrten.rs`, `t_schicht.rs`, `t_tag.rs`, `tests/stadt/fahrten.uis`, `tools/karte.py` | (wave 5, part 2) their picture, the lines in the picture, the town's map (`content/spiel/stadtplan.jfs`, from the plan by `tools/karte.py`), `--fahrten-bilder DIR`, the group `fahrten` (a player made of rules: `--nur orte,fuss,wagen,land,taxi,schicht,tag,summe`), an errand in the window |
 | `src/bilder.rs` | `--bilder`, `--bankbilder`, the group `bild` |
 | `crates/game2_core/weg.rs`, `netz.rs`, `bahn.rs`, `verkehr.rs` | (wave 5) lines by their length; the lanes and the ways over the junctions (`content/fahrzeuge/netz.jfs`); the tram on line 1 with a driver's interface and the timetable's driver who uses it; the traffic: vehicles on their routes that keep their distance, give way at the junctions, brake for people and go round what is parked. Each shows where it is about to go (`umfeld.rs`, `Absicht`): the people leave that strip of ground or wait beside it (`passanten.rs`, `vor_der_fahrt`) |
 | `src/fuhrpark.rs`, `src/bild_verkehr.rs`, `src/bilder_verkehr.rs` | (wave 5) the vehicles' models merged by what moves, materials shared by name, levels of detail; the tram, the traffic, the horses (skinned, their steps by the way they go) and the reins in the scene; `--verkehr-bilder` and `--bench-teil verkehr` |

@@ -439,6 +439,10 @@ pub fn sums() -> i32 {
             }
         }
     }
+    // (wave 5, part 2) the errands and the shift, in the whole town
+    if let Some(z) = crate::welt::ordner().and_then(|d| crate::welt::Welt::laden(&d).ok()).and_then(|w| crate::t_tag::zeile(&w)) {
+        out(&z);
+    }
     // (wave 5) the play of the workshop's bench, in the replica
     if let Some(z) = crate::t_reparatur::summe() {
         out(&z);

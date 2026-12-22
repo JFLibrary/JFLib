@@ -99,6 +99,8 @@ pub const CMD_ZEIT: u32 = 14;
 pub const CMD_AUFTRAG: u32 = 15;
 /// (Munster) beside the vehicle of that number (its place in arten.rs)
 pub const CMD_PANZER: u32 = 16;
+/// (wave 5, part 2) before the errands' board (0), before whoever has the goods (1) or gets them (2), before the tramway's man (3)
+pub const CMD_FAHRT: u32 = 17;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
 
@@ -1914,6 +1916,12 @@ impl App for App2 {
                     }
                 }
                 self.zustand = Zustand::Spielen;
+                ui.focus(ID_VIEW);
+            }
+            CMD_FAHRT if self.scripted => {
+                if let Some((p, ziel)) = self.spiel.as_mut().and_then(|s| s.fahrten_vor(arg)) {
+                    self.stelle(p, ziel);
+                }
                 ui.focus(ID_VIEW);
             }
             CMD_JET if self.scripted => {

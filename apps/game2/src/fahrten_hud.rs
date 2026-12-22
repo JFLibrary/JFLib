@@ -3,6 +3,7 @@
 //   zeichnen   the errand that runs and what comes next of it, under the quest; what the passenger says; the next turn of the way in the
 //              car, a small arrow with the street it leads into; the name of the street one has just come into, on an enamelled sign as
 //              it hangs at its corners, for a few seconds
+//   schicht    at the tram's controls: the next stop, the notch or the brake, the keys until the first start; the dark moments
 //   ziel       where it goes, for the town's plan (stadtplan.rs)
 //
 // No meters: how content the passenger is they say themselves.
@@ -73,6 +74,47 @@ fn pfeil(ui: &mut Ui, art: Richtung, x: f64, y: f64, g: f64, farbe: u32) {
     }
 }
 
+/// at the tram's controls (see the module header)
+fn schicht(ui: &mut Ui, h: i32, s: &Spiel) {
+    let (Some(f), Some(l), Some((name, weit, _))) = (&s.fahrten, &s.leben, s.schicht_halt()) else { return };
+    let (b, x) = (&l.bahn, &f.schicht);
+    let rand = ui.dp(16);
+    let halt = if b.v == 0.0 && weit.abs() <= game2_core::schicht::HALT_NAH {
+        fuell(&t("Haltestelle {}"), &[t(name)])
+    } else if weit < -game2_core::schicht::HALT_NAH {
+        fuell(&t("Vorbei an {}"), &[t(name)])
+    } else {
+        let m = if weit >= 25.0 { ((weit / 10.0 + 0.5) as i64) * 10 } else { weit.max(0.0) as i64 };
+        format!("{}  ·  {}", fuell(&t("Nächste Haltestelle: {}"), &[t(name)]), fuell(&t("{} m"), &[format!("{m}")]))
+    };
+    let g = &b.fuehrung;
+    let kurbel = if b.platz.abs() < 1.0 {
+        t("Sie gehen ans andere Ende.")
+    } else if g.stufe > 0 {
+        fuell(&t("Kurbel auf Stufe {}"), &[format!("{}", g.stufe)])
+    } else if g.bremse > 0.66 {
+        t("Bremse fest")
+    } else if g.bremse > 0.33 {
+        t("Bremse halb angezogen")
+    } else if g.bremse > 0.0 {
+        t("Bremse leicht angezogen")
+    } else if b.v > 0.0 {
+        t("Der Wagen rollt")
+    } else {
+        t("Kurbel auf null")
+    };
+    let mut zeilen = alloc::vec![halt, kurbel];
+    if b.gewartet > 40 {
+        zeilen.push(t("Auf den Schienen steht etwas."));
+    }
+    if x.faengt_an() {
+        zeilen.push(t("W Kurbel weiter, S zurück und bremsen, Leertaste schnell bremsen"));
+        zeilen.push(t("E Gitter, H klingeln, V den Wagen abgeben"));
+    }
+    let hoch = zeilen.len() as i32 * ui.dp(22) + ui.dp(16);
+    App2::block(ui, rand, h - rand - hoch, 0, &zeilen, true);
+}
+
 /// over the picture (see the module header); `oben`: below what is at the top right already
 pub fn zeichnen(ui: &mut Ui, w: i32, h: i32, s: &Spiel, plan: &Plan, m: &mut Merk, oben: i32) {
     let Some(f) = &s.fahrten else { return };
@@ -87,6 +129,7 @@ pub fn zeichnen(ui: &mut Ui, w: i32, h: i32, s: &Spiel, plan: &Plan, m: &mut Mer
         let satz = if x.werte.is_empty() { t(&x.text) } else { fuell(&t(&x.text), &x.werte) };
         App2::block(ui, w / 2, h - rand - ui.dp(154), 1, &[format!("„{satz}“")], false);
     }
+    schicht(ui, h, s);
     // ---- the way: in the car, with somebody or something in it to bring
     let unterwegs = s.modus == Modus::ImAuto && (f.taxi.ziel().is_some() && f.taxi.besetzt() || f.zettel().is_some_and(|_| f.lauf.is_some_and(|l| l.wo != Wo::Hand)));
     if !unterwegs {
@@ -133,7 +176,7 @@ pub fn zeichnen(ui: &mut Ui, w: i32, h: i32, s: &Spiel, plan: &Plan, m: &mut Mer
     if !m.strasse.is_empty() && alter < SCHILD && s.takt >= m.seit && s.gespraech.is_none() {
         let k = (alter as f64 / BLENDE).min((SCHILD - alter) as f64 / BLENDE).clamp(0.0, 1.0);
         let px = ui.dp(20);
-        let (bw, bh) = (text_w(&m.strasse, px) + ui.dp(36), ui.dp(38));
+        let (bw, bh) = ((m.strasse.chars().count() as f64 * px as f64 * 0.53) as i32 + ui.dp(40), ui.dp(38));
         let (x, y) = ((w - bw) / 2, rand);
         ui.draw_color(blasser(0x7000_0000, k));
         ui.draw_rrect(x + ui.dp(2), y + ui.dp(3), bw, bh, ui.dp(5));
@@ -141,6 +184,12 @@ pub fn zeichnen(ui: &mut Ui, w: i32, h: i32, s: &Spiel, plan: &Plan, m: &mut Mer
         ui.draw_rrect(x, y, bw, bh, ui.dp(5));
         ui.draw_color(blasser(0xFFF3_F1E8, k));
         ui.draw_frame(x + ui.dp(3), y + ui.dp(3), bw - ui.dp(6), bh - ui.dp(6), ui.dp(3), ui.dp(1).max(1));
-        ui.draw_text(x + ui.dp(18), y + ui.dp(6), &m.strasse, ((px as u32) << 16) | FONT_BOLD);
+        ui.draw_text(x + ui.dp(20), y + ui.dp(26), &m.strasse, ((px as u32) << 16) | FONT_BOLD);
+    }
+    // ---- the dark before a shift and after it
+    let dunkel = f.schicht.dunkel();
+    if dunkel > 0.0 {
+        ui.draw_color(((dunkel * 255.0) as u32) << 24);
+        ui.draw_rect(0, 0, w, h);
     }
 }

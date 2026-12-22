@@ -38,7 +38,7 @@ fn glatt(x: f64) -> f64 {
 pub fn leute(s: &Spiel) -> Vec<Eins> {
     let Some(f) = &s.fahrten else { return Vec::new() };
     let takt = s.takt as f64;
-    f.gestalten(&s.auto_lage(), s.takt)
+    f.gestalten(&s.auto_lage(), s.leben.as_ref().map(|l| &*l.bahn.masse), s.takt)
         .into_iter()
         .filter(|g| (g.ort - s.fokus()).length_sq() < 130.0 * 130.0)
         .map(|g| {
@@ -75,6 +75,8 @@ pub struct Stand {
     tafel: Option<(usize, Vec3)>,
     /// the taxi's rear doors, right and left: 0 shut .. 1 open
     pub tuer: [f64; 2],
+    /// at the tram's controls (schicht.rs): the turn of the two cranks (degrees), how far the hands are on them (0 .. 1)
+    schicht: Option<[f64; 3]>,
 }
 
 impl Stand {
@@ -88,7 +90,7 @@ impl Stand {
                 Wo::Wagen => Ware::Wagen(f.ware_im_wagen(&s.auto_lage())),
             })
         });
-        Stand { ware, tafel: Some((f.zettel_an().len(), f.daten.tafel)), tuer: f.taxi.tuer }
+        Stand { ware, tafel: Some((f.zettel_an().len(), f.daten.tafel)), tuer: f.taxi.tuer, schicht: f.schicht.dran().then_some([f.schicht.hebel[0], f.schicht.hebel[1], f.schicht.griff]) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -97,10 +99,20 @@ impl Stand {
         for i in 0..2 {
             s.tuer[i] = a.tuer[i] + (b.tuer[i] - a.tuer[i]) * k;
         }
+        if let (Some(x), Some(y)) = (&a.schicht, &mut s.schicht) {
+            for i in 0..3 {
+                y[i] = x[i] + (y[i] - x[i]) * k;
+            }
+        }
         if let (Some((_, Ware::Wagen(x))), Some((_, Ware::Wagen(y)))) = (&a.ware, &mut s.ware) {
             *y = Iso::new(x.pos.lerp(y.pos, k), game::nlerp(x.rot, y.rot, k));
         }
         s
+    }
+
+    /// do its hands hold something: goods, the tram's cranks
+    pub fn haelt(&self) -> bool {
+        self.in_haenden().is_some() || self.schicht.is_some()
     }
 
     /// what the figure on foot holds: the name of its pose (griffe.jfs)
@@ -125,6 +137,8 @@ pub struct Teile {
     /// the bone the arms hang from: what is held moves with it, its place at rest
     brust: usize,
     brust0: Iso,
+    /// the trunk's bones, from the root to the breast
+    rumpf: Vec<usize>,
     /// this frame: where the thing in the hands is (the world)
     haende: Option<Iso>,
 }
@@ -153,13 +167,27 @@ impl Teile {
         let brust = sk.find("spine_03").ok_or("die Figur hat keinen Knochen spine_03")?;
         let mut m = Vec::new();
         sk.model(&sk.rest_pose(), &mut m);
-        Ok(Teile { waren, griffe: Griffe::neu(&GriffeDaten::eingebaut()?, sk)?, tmp: sk.rest_pose(), brust, brust0: Iso::new(m[brust].pos, m[brust].rot), haende: None })
+        Ok(Teile { waren, griffe: Griffe::neu(&GriffeDaten::eingebaut()?, sk)?, tmp: sk.rest_pose(), brust, brust0: Iso::new(m[brust].pos, m[brust].rot), rumpf: ["root", "pelvis", "spine_01", "spine_02", "spine_03"].iter().filter_map(|n| sk.find(n)).collect(), haende: None })
     }
 
     /// the arms of the figure on foot around what it holds
     pub fn halten(&mut self, st: &Stand, sk: &Skeleton, pose: &mut Pose) {
         if let Some(n) = st.in_haenden() {
             self.griffe.legen(n, 0.0, sk, &mut self.tmp, pose);
+        }
+        // (the cranks do not breathe with him: the trunk as the pose has it, the head and the legs stay the figure's own)
+        if let Some([fahr, brems, k]) = st.schicht.filter(|x| x[2] > 0.0) {
+            let vor = pose.clone();
+            self.griffe.legen("bremsen", brems, sk, &mut self.tmp, pose);
+            self.griffe.legen("fahren", fahr, sk, &mut self.tmp, pose);
+            for &b in &self.rumpf {
+                pose.local[b] = self.tmp.local[b];
+            }
+            let k = k * k * (3.0 - 2.0 * k);
+            for (p, v) in pose.local.iter_mut().zip(&vor.local) {
+                p.rot = game::nlerp(v.rot, p.rot, k);
+                p.pos = v.pos.lerp(p.pos, k);
+            }
         }
     }
 

@@ -1437,7 +1437,7 @@ impl Szene {
             let fuehrer = g.panzer.as_ref().and_then(|p| p.geschuetzfuehrer(&self.bild.leben.gefecht));
             match &self.bild.figur {
                 // (wave 5, part 2) with something in the hands: the arms around it, and it goes where they are
-                Some(fb) if self.bild.leben.fahrten.in_haenden().is_some() && g.fahrten.is_some() => {
+                Some(fb) if self.bild.leben.fahrten.haelt() && g.fahrten.is_some() => {
                     let (st, f) = (&self.bild.leben.fahrten, &mut fg.spieler);
                     let hoch = fb.gang.pose(&fg.gang, sk, &mut f.pose, &mut f.tmp);
                     if let Some(t) = &mut g.fahrten {

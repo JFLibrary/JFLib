@@ -617,7 +617,7 @@ impl Spiel {
 }
 
 /// is there room for a person on the ground there
-fn platz(sim: &Simulation, ort: Vec3, wer: Option<BodyId>) -> bool {
+pub(crate) fn platz(sim: &Simulation, ort: Vec3, wer: Option<BodyId>) -> bool {
     let Some((_, h)) = sim.world().ray_cast(ort + Vec3::new(0.0, 1.2, 0.0), Vec3::new(0.0, -1.0, 0.0), 2.4, &Filter::mask(EBENE_WELT)) else { return false };
     let mut im = Vec::new();
     let schau = Filter { mask: EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_PANZER, exclude: wer };

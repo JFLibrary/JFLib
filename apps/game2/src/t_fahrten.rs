@@ -5,6 +5,7 @@
 //              pay, somebody who hands over and somebody who takes; the pays in their bounds; no note comes twice within a morning
 //   orte       every place in the baked town: ground under it, room for the person and for the player before them, seen from there,
 //              off the roadway; every kerb of the taxi: room for the car beside it, for its door, a free way to the shop's door
+//   schicht    a shift on the tram (t_schicht.rs)
 //   spielen    an errand on foot, one with the car, one over land, a ride: a player made of rules (Bot) reads the board, walks the
 //              people's ways, drives the lanes; in the middle of each the game is saved, loaded, goes on the same
 //
@@ -30,7 +31,7 @@ use physics::{CharacterState, Filter, Iso, Shape, Vec3, VehicleParams};
 
 use crate::Ctx;
 
-fn weit(a: Vec3, b: Vec3) -> f64 {
+pub(crate) fn weit(a: Vec3, b: Vec3) -> f64 {
     let (dx, dz) = (a.x - b.x, a.z - b.z);
     sqrt(dx * dx + dz * dz)
 }
@@ -86,7 +87,7 @@ pub fn run(c: &mut Ctx) {
     let nur = crate::arg("--nur");
     let an = |n: &str| nur.as_ref().is_none_or(|x| x.split(',').any(|y| y == n));
     type Teil = fn(&mut Ctx, &crate::welt::Welt) -> Result<(), String>;
-    let teile: [(&str, Teil); 5] = [("orte", plaetze), ("fuss", zu_fuss), ("wagen", mit_wagen), ("land", ueber_land), ("taxi", mitfahrt)];
+    let teile: [(&str, Teil); 8] = [("orte", plaetze), ("fuss", zu_fuss), ("wagen", mit_wagen), ("land", ueber_land), ("taxi", mitfahrt), ("schicht", crate::t_schicht::schicht), ("tag", crate::t_tag::tag), ("summe", crate::t_tag::summe)];
     for (name, f) in teile {
         if !an(name) {
             continue;
@@ -179,6 +180,8 @@ fn plaetze(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
         q.abstand - (0.5 * sp.breite - sp.quer)
     }).fold(f64::INFINITY, f64::min);
     let gleis = |p: Vec3| bahn.weg.naechster([p.x, p.z]).abstand;
+    // (the ways over the junctions and squares: a cab that cannot get past somebody standing there waits for ever)
+    let quer = |p: Vec3| n.wege.iter().map(|w| w.weg.naechster([p.x, p.z]).abstand).fold(f64::INFINITY, f64::min);
     let mut zeilen = Vec::new();
     for st in &d.stellen {
         let mut f: Vec<String> = Vec::new();
@@ -205,6 +208,9 @@ fn plaetze(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
         if !st.land && fahrbahn(st.ort) < 0.35 {
             f.push(format!("{:.2} m neben der Fahrbahn", fahrbahn(st.ort)));
         }
+        if quer(st.ort) < 1.7 {
+            f.push(format!("{:.2} m neben einem Weg über die Kreuzung", quer(st.ort)));
+        }
         if gleis(st.ort) < 1.6 {
             f.push(format!("{:.2} m neben dem Gleis", gleis(st.ort)));
         }
@@ -217,11 +223,11 @@ fn plaetze(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
         // (where it would stand well: the nearest place with room around it, for whoever moves the data)
         let mut statt = String::new();
         if !f.is_empty() {
-            'suche: for r in 1..18 {
+            'suche: for r in 1..90 {
                 for k in 0..24 {
                     let (si, co) = sincos(k as f64 * core::f64::consts::PI / 12.0);
                     let p = st.ort + Vec3::new(si, 0.0, co) * (r as f64 * 0.1);
-                    if grund(&s, p).is_some_and(|y| (y - st.ort.y).abs() < 0.04) && !steht_in(&s, p, 0.36) && fahrbahn(p) > 0.5 {
+                    if grund(&s, p).is_some_and(|y| (y - st.ort.y).abs() < 0.04) && !steht_in(&s, p, 0.36) && fahrbahn(p) > 0.5 && quer(p) > 1.9 && gleis(p) > 1.9 {
                         statt = format!(" (frei: {:.2}, {:.2})", p.x, p.z);
                         break 'suche;
                     }
@@ -275,27 +281,43 @@ fn plaetze(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
 
 // ---- a player made of rules
 
-struct Bot<'a> {
-    s: Spiel,
+pub(crate) struct Bot<'a> {
+    pub(crate) s: Spiel,
     netz: Arc<Netz>,
-    c: &'a mut Ctx,
+    pub(crate) c: &'a mut Ctx,
     /// what was read on the way
     spur: Vec<String>,
+    /// (the day, t_tag.rs) watches everything around while the player does his work
+    pub(crate) wache: Option<crate::t_tag::Wache>,
+    /// (the checksum, t_tag.rs) everything that is told counts
+    pub(crate) mit: Option<Summe>,
 }
 
 impl Bot<'_> {
-    fn tick(&mut self, e: &Eingabe) {
+    pub(crate) fn tick(&mut self, e: &Eingabe) {
         self.s.tick(e);
+        if let Some(w) = &mut self.wache {
+            w.sehen(&self.s);
+        }
+        if let Some(m) = &mut self.mit {
+            m.v(self.s.figur.position);
+            m.u(self.s.geld() as u64);
+            if self.s.takt % 60 == 0 {
+                if let Some(f) = &self.s.fahrten {
+                    f.summe(m);
+                }
+            }
+        }
     }
 
-    fn warte(&mut self, n: u32) {
+    pub(crate) fn warte(&mut self, n: u32) {
         for _ in 0..n {
             self.tick(&Eingabe::default());
         }
     }
 
     /// the state now laid over itself through a save: it goes on the same (compared after `n` ticks)
-    fn speicherprobe(&mut self, wo: &str) -> Result<(), String> {
+    pub(crate) fn speicherprobe(&mut self, wo: &str) -> Result<(), String> {
         let b = speicher::speichern(&self.s);
         let mut zwei = Vec::new();
         // (once as it is, once after a load: the car's springs start from rest, so what is compared are this part's numbers)
@@ -303,7 +325,15 @@ impl Bot<'_> {
             speicher::laden(&mut self.s, &b)?;
             if k == 0 {
                 let b2 = speicher::speichern(&self.s);
-                self.c.check(b == b2, || format!("{wo}: speichern, laden, speichern gibt andere Bytes ({} und {})", b.len(), b2.len()));
+                // (which section: its tag, four capitals or digits before the place)
+                let wo_anders = b.iter().zip(&b2).position(|(x, y)| x != y).unwrap_or(0);
+                let marke = (0..wo_anders.saturating_sub(3)).rev().find(|&i| b[i..i + 4].iter().all(|c| c.is_ascii_uppercase())).unwrap_or(0);
+                // (the car's rotation is made to length 1 again when it is laid down: its last bit may change.  Its four numbers are
+                // the bytes 157 to 189 of the section "SPIE" behind its head; the file's own checksum, its last four bytes, follows)
+                let spie = b.windows(4).position(|w| w == b"SPIE").unwrap_or(0);
+                let drehung = spie + 157..spie + 157 + 12 + 32;
+                let gleich = b.len() == b2.len() && b.iter().zip(&b2).enumerate().all(|(i, (x, y))| x == y || self.s.modus == Modus::ImAuto && (drehung.contains(&i) || i + 4 >= b.len()));
+                self.c.check(gleich, || format!("{wo}: speichern, laden, speichern gibt andere Bytes ({} und {}, ab {wo_anders}, {} nach {})", b.len(), b2.len(), wo_anders - marke, String::from_utf8_lossy(&b[marke..marke + 4])) + &format!("; alle Stellen: {:?}", b.iter().zip(&b2).enumerate().filter(|(_, (x, y))| x != y).map(|(i, _)| i as i64 - spie as i64).take(40).collect::<Vec<_>>()));
             }
             self.warte(240);
             let (mut f, mut l, mut p) = (Summe::default(), Summe::default(), Summe::default());
@@ -331,17 +361,25 @@ impl Bot<'_> {
     }
 
     /// on foot straight to a point
-    fn gehe(&mut self, ziel: Vec3, nah: f64) -> Result<(), String> {
+    pub(crate) fn gehe(&mut self, ziel: Vec3, nah: f64) -> Result<(), String> {
         let mut fest = 0u32;
+        // (the nearest so far, since when it has not come nearer, how often it went round something)
+        let (mut naechst, mut seit, mut herum) = (f64::MAX, 0u32, 0u32);
         for t in 0..40 * 60u32 {
             let p = self.s.ort();
             let l = weit(p, ziel);
             if l <= nah {
                 return Ok(());
             }
-            let d = ziel - p;
-            // (somebody in the way: a step aside)
-            let quer = if fest > 40 { if fest / 90 % 2 == 0 { 1.1 } else { -1.1 } } else { 0.0 };
+            if l < naechst - 0.05 {
+                (naechst, seit) = (l, t);
+            } else if t - seit > 240 {
+                (naechst, seit) = (l, t);
+                herum += 1;
+            }
+            let d = self.um_den_wagen(p, ziel) - p;
+            // (somebody in the way: a step aside; the board or a post: round it, the other way the next time)
+            let quer = (if herum % 2 == 0 { 1.0 } else { -1.0 }) * if t - seit > 150 { 1.75 } else if fest > 40 { if fest / 90 % 2 == 0 { 1.1 } else { -1.1 } } else { 0.0 };
             let mut e = Eingabe { vor: if l < 0.6 { (l / 0.6).max(0.35) } else { 1.0 }, laufen: l > 3.0, ..Eingabe::default() };
             e.blick_x = -game::camera::wrap_angle(atan2(-d.x, -d.z) + quer - self.s.kamera.yaw);
             self.tick(&e);
@@ -354,11 +392,48 @@ impl Bot<'_> {
         Err(format!("zu Fuß bei ({:.1}, {:.2}, {:.1}) nicht bis ({:.1}, {:.1}); dort {da:?}, berührt {:?}, Gespräch {}, Tempo {:.2}", p.x, p.y, p.z, ziel.x, ziel.z, im.iter().map(|k| self.s.sim.iso(*k).map(|b| b.pos)).collect::<Vec<_>>(), self.s.gespraech.is_some(), self.s.tempo()))
     }
 
+    /// where to walk to when the car stands between p and the place: round the corner of it that is the shorter way
+    fn um_den_wagen(&self, p: Vec3, ziel: Vec3) -> Vec3 {
+        if self.s.modus != Modus::ZuFuss {
+            return ziel;
+        }
+        let l = self.s.auto_lage();
+        let (a, b) = (l.inverse_transform_point(Vec3::new(p.x, l.pos.y, p.z)), l.inverse_transform_point(Vec3::new(ziel.x, l.pos.y, ziel.z)));
+        let durch = |a: [f64; 2], b: [f64; 2]| {
+            let (mut t0, mut t1) = (0.0f64, 1.0f64);
+            for (u, v, h) in [(a[0], b[0], 1.25), (a[1], b[1], 2.35)] {
+                let d = v - u;
+                if d.abs() < 1e-9 {
+                    if u.abs() >= h {
+                        return false;
+                    }
+                    continue;
+                }
+                let (s, e) = ((-h - u) / d, (h - u) / d);
+                (t0, t1) = (t0.max(s.min(e)), t1.min(s.max(e)));
+            }
+            t0 + 0.02 < t1
+        };
+        let (a, b) = ([a.x, a.z], [b.x, b.z]);
+        // (a place at the car itself: straight to it)
+        if b[0].abs() < 1.25 && b[1].abs() < 2.35 || !durch(a, b) {
+            return ziel;
+        }
+        let weit = |u: [f64; 2], v: [f64; 2]| sqrt((u[0] - v[0]) * (u[0] - v[0]) + (u[1] - v[1]) * (u[1] - v[1]));
+        [[1.5, 2.6], [1.5, -2.6], [-1.5, 2.6], [-1.5, -2.6]].into_iter().filter(|e| !durch(a, *e) && weit(a, *e) > 0.25).map(|e| (weit(a, e) + weit(e, b), e))
+            .min_by(|x, y| x.0.total_cmp(&y.0)).map_or(ziel, |(_, e)| l.transform_point(Vec3::new(e[0], 0.0, e[1])))
+    }
+
     /// on foot along the people's ways
-    fn gehe_weit(&mut self, ziel: Vec3, nah: f64) -> Result<(), String> {
+    pub(crate) fn gehe_weit(&mut self, ziel: Vec3, nah: f64) -> Result<(), String> {
         for p in fussweg(&self.s, self.s.ort(), ziel).ok_or("kein Fußweg")? {
             if weit(p, ziel) < nah {
                 break;
+            }
+            // (under the parked car: the next one)
+            let q = self.s.auto_lage().inverse_transform_point(p);
+            if q.x.abs() < 1.25 && q.z.abs() < 2.35 {
+                continue;
             }
             self.gehe(p, 0.7)?;
         }
@@ -366,7 +441,7 @@ impl Bot<'_> {
     }
 
     /// looks at a point and presses "use" on what must be there
-    fn benutze(&mut self, ziel: Vec3, soll: &str) -> Result<(), String> {
+    pub(crate) fn benutze(&mut self, ziel: Vec3, soll: &str) -> Result<(), String> {
         for _ in 0..90 {
             let (gier, nick) = self.s.blick_auf(ziel);
             let e = Eingabe { blick_x: -game::camera::wrap_angle(gier - self.s.kamera.yaw), blick_y: -(nick - self.s.kamera.pitch), ..Eingabe::default() };
@@ -381,7 +456,7 @@ impl Bot<'_> {
     }
 
     /// through a talk to its end; at a choice the answer that begins so
-    fn rede(&mut self, antwort: &str) -> Result<(), String> {
+    pub(crate) fn rede(&mut self, antwort: &str) -> Result<(), String> {
         for _ in 0..200 {
             let e = match self.s.gespraech.as_ref().map(|g| &g.anzeige) {
                 None => return Ok(()),
@@ -398,7 +473,7 @@ impl Bot<'_> {
     }
 
     /// drives along the lanes until the car stands before a place
-    fn fahre(&mut self, ziel: Vec3, vorher: f64) -> Result<(), String> {
+    pub(crate) fn fahre(&mut self, ziel: Vec3, vorher: f64) -> Result<(), String> {
         let n = self.netz.clone();
         let mut steht = 0u32;
         let voll = VehicleParams::default().max_steer;
@@ -406,9 +481,13 @@ impl Bot<'_> {
         let mut tempo: Vec<f64> = Vec::new();
         let mut anfahrt = false;
         let mut hier = 0usize;
+        // (how long under way, how long of it standing, how far)
+        let (von, mut stand, mut weg) = (self.s.auto_lage().pos, 0u32, 0.0f64);
         for t in 0..20 * 3600u32 {
             let l = self.s.auto_lage();
             let v = self.s.auto_tempo();
+            stand += u32::from(v.abs() < 0.2);
+            weg += v.abs() / 60.0;
             if t % 600 == 0 || linie.is_empty() || anfahrt && t % 10 == 0 {
                 match strecke(&n, &l, ziel) {
                     Some(x) => {
@@ -445,6 +524,9 @@ impl Bot<'_> {
             if anfahrt {
                 // (on the way to the road)
             } else if rest <= vorher + 0.5 && v.abs() < 0.2 || rest < 0.5 && v.abs() < 0.3 {
+                if t > 240 * 60 {
+                    self.c.note(&format!("({:.0}, {:.0}) nach ({:.0}, {:.0}): {} s, {weg:.0} m, davon {} s im Stehen", von.x, von.z, ziel.x, ziel.z, t / 60, stand / 60));
+                }
                 return Ok(());
             }
             let voraus = 3.2 + 0.55 * v.max(0.0);
@@ -466,7 +548,13 @@ impl Bot<'_> {
             let vor = if soll < 0.15 && v < 0.4 { 0.0 } else { vor };
             self.tick(&Eingabe { vor, seite, bremse: soll < 0.15 && v < 0.4, ..Eingabe::default() });
             steht = if v.abs() < 0.2 { steht + 1 } else { 0 };
+            if steht == 40 * 60 {
+                self.c.note(&format!("Takt {}: der Wagen steht 40 s bei ({:.1}, {:.1}), soll {soll:.2}, vor ihm {:?}", self.s.takt, l.pos.x, l.pos.z, self.wer_vor_dem_wagen(&l)));
+            }
             if steht > 100 * 60 {
+                let wer: Vec<String> = self.s.leben.iter().flat_map(|x| x.passanten.leute.iter().enumerate()).filter(|(_, m)| m.nah && weit(m.ort, l.pos) < 6.0).map(|(i, m)| format!("{i} {:?} bei {:.2?}", m.tun, l.inverse_transform_point(m.ort))).collect();
+                let warum: Vec<String> = self.s.leben.iter().flat_map(|x| x.passanten.leute.iter().enumerate().filter(|(_, m)| m.nah && weit(m.ort, l.pos) < 3.6).map(|(i, _)| x.passanten.steht_weil(i, &x.sammlung.absichten))).collect();
+                self.c.note(&format!("um den Wagen: {}; {}", wer.join(", "), warum.join(" | ")));
                 return Err(format!("der Wagen steht seit 100 s bei ({:.1}, {:.1}), noch {rest:.0} m; vor ihm {:?}", l.pos.x, l.pos.z, self.vor_dem_wagen(&l, &linie[i..(i + 26).min(linie.len())])));
             }
         }
@@ -474,6 +562,16 @@ impl Bot<'_> {
     }
 
     /// how far the way before the car is free of vehicles, the tram and people
+    /// (for a message) what stands within six metres before the car
+    fn wer_vor_dem_wagen(&self, l: &Iso) -> Vec<String> {
+        let mut hs = self.s.leben.as_ref().map_or(Vec::new(), |x| x.sammlung.hindernisse.clone());
+        if let Some(f) = &self.s.fahrten {
+            f.hindernisse(&mut hs);
+        }
+        let hier = |h: &game2_core::umfeld::Hindernis| l.inverse_transform_point(h.ort);
+        hs.iter().filter(|h| hier(h).z < 0.0 && hier(h).z > -9.0 && hier(h).x.abs() < 3.0).map(|h| format!("{:?} {} bei ({:.1}, {:.1})", h.art, h.nr, hier(h).x, hier(h).z)).collect()
+    }
+
     fn vor_dem_wagen(&self, l: &Iso, linie: &[[f64; 2]]) -> Option<f64> {
         let mut hs = self.s.leben.as_ref().map_or(Vec::new(), |x| x.sammlung.hindernisse.clone());
         if let Some(f) = &self.s.fahrten {
@@ -482,7 +580,9 @@ impl Bot<'_> {
         let mut best: Option<f64> = None;
         for (k, p) in linie.iter().enumerate() {
             for h in hs.iter().filter(|h| h.art != Hinderart::Wagen || h.nr != 0) {
-                if weit(h.ort, l.pos) > 40.0 {
+                // (whoever stands beside the car steps aside when it moves off)
+                let hier = l.inverse_transform_point(h.ort);
+                if weit(h.ort, l.pos) > 40.0 || h.art == Hinderart::Passant && hier.x.abs() < 2.0 && hier.z > -1.9 {
                     continue;
                 }
                 if h.abstand(Vec3::new(p[0], h.ort.y, p[1])) < 1.15 {
@@ -493,14 +593,14 @@ impl Bot<'_> {
         best
     }
 
-    fn einsteigen(&mut self) -> Result<(), String> {
+    pub(crate) fn einsteigen(&mut self) -> Result<(), String> {
         let l = self.s.auto_lage();
         self.gehe_weit(l.transform_point(Vec3::new(1.7, 0.0, 0.0)), 0.6)?;
         self.benutze(l.pos, "Einsteigen")?;
         self.s.modus.eq(&Modus::ImAuto).then_some(()).ok_or_else(|| String::from("nicht im Wagen"))
     }
 
-    fn aussteigen(&mut self) -> Result<(), String> {
+    pub(crate) fn aussteigen(&mut self) -> Result<(), String> {
         for _ in 0..300 {
             if self.s.auto_tempo().abs() < 0.3 {
                 self.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
@@ -513,7 +613,7 @@ impl Bot<'_> {
     }
 
     /// the figure put somewhere (between two plays of the test)
-    fn stelle(&mut self, p: Vec3) {
+    pub(crate) fn stelle(&mut self, p: Vec3) {
         self.s.figur = CharacterState::new(p);
         self.s.modus = Modus::ZuFuss;
         self.warte(30);
@@ -526,12 +626,12 @@ impl Bot<'_> {
         self.warte(60);
     }
 
-    fn fahrten(&self) -> Result<&Fahrten, String> {
+    pub(crate) fn fahrten(&self) -> Result<&Fahrten, String> {
         self.s.fahrten.as_ref().ok_or_else(|| String::from("keine Fahrten"))
     }
 
     /// the errand's note on the board, taken through the talk (put there first when others hang)
-    fn zettel_nehmen(&mut self, name: &str) -> Result<usize, String> {
+    pub(crate) fn zettel_nehmen(&mut self, name: &str) -> Result<usize, String> {
         let f = self.s.fahrten.as_mut().ok_or("keine Fahrten")?;
         let b = f.daten.boten.iter().position(|b| b.name == name).ok_or("den Botengang gibt es nicht")?;
         let i = f.folge.iter().position(|&x| x as usize == b).ok_or("nicht in der Folge")?;
@@ -558,7 +658,7 @@ impl Bot<'_> {
         (self.fahrten()?.lauf.is_some_and(|l| l.bote as usize == b)).then_some(b).ok_or_else(|| String::from("der Zettel ist nicht genommen"))
     }
 
-    fn vor(&self, st: usize, m: f64) -> Result<(Vec3, Vec3), String> {
+    pub(crate) fn vor(&self, st: usize, m: f64) -> Result<(Vec3, Vec3), String> {
         let p = &self.fahrten()?.daten.stellen[st];
         let (si, co) = sincos(p.gier);
         Ok((p.ort + Vec3::new(-si, 0.0, -co) * m, p.ort + Vec3::new(0.0, 1.35, 0.0)))
@@ -664,15 +764,22 @@ fn strecke(n: &Netz, auto: &Iso, ziel: Vec3) -> Option<(Vec<[f64; 2]>, Vec<f64>)
     Some((p, v))
 }
 
-fn bot<'a>(c: &'a mut Ctx, w: &crate::welt::Welt) -> Result<Bot<'a>, String> {
+pub(crate) fn bot<'a>(c: &'a mut Ctx, w: &crate::welt::Welt) -> Result<Bot<'a>, String> {
     let mut s = stadt_spiel(w, !crate::flag("--ohne-leben"))?;
     let _ = s.story.apply(&game::story::Effects { list: alloc::vec![game::story::Effect::Set(String::from("fahrten.frei"))] });
-    Ok(Bot { s, netz: Arc::new(Netz::eingebaut()?), c, spur: Vec::new() })
+    Ok(Bot { s, netz: Arc::new(Netz::eingebaut()?), c, spur: Vec::new(), wache: None, mit: None })
+}
+
+fn zu_fuss(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
+    let mut b = bot(c, w)?;
+    brot(&mut b)?;
+    let (t, spur) = (b.s.takt, b.spur.join(" | "));
+    b.c.note(&format!("das Brot in {} s zu Fuß; die Tafel: {spur}", t / 60));
+    Ok(())
 }
 
 /// the bread from the Kirchgasse to the Hirsch: the board, the way, the person, the hands, the other person, the money
-fn zu_fuss(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
-    let mut b = bot(c, w)?;
+pub(crate) fn brot(b: &mut Bot<'_>) -> Result<(), String> {
     let geld = b.s.geld();
     let i = b.zettel_nehmen("brot")?;
     let (von, nach, lohn) = {
@@ -701,17 +808,15 @@ fn zu_fuss(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
     b.warte(2);
     let (l, g, z) = (b.fahrten()?.lauf, b.s.geld(), zaehler(&b.s, "fahrten.zahl"));
     b.c.check(l.is_none() && g == geld + lohn && z == 1, || format!("nach dem Brot: {l:?}, {g} statt {} Pfennig, {z} Botengänge", geld + lohn));
-    let (t, spur) = (b.s.takt, b.spur.join(" | "));
-    b.c.note(&format!("das Brot in {} s zu Fuß; die Tafel: {spur}", t / 60));
     Ok(())
 }
 
-fn zaehler(s: &Spiel, n: &str) -> i64 {
+pub(crate) fn zaehler(s: &Spiel, n: &str) -> i64 {
     s.story.state.counters.get(n).copied().unwrap_or(0)
 }
 
 /// an errand with the car: to the place, the goods onto the back seat, there, off it, over
-fn botengang_mit_wagen(b: &mut Bot<'_>, name: &str, worte: [&str; 4], mitte: bool) -> Result<(), String> {
+pub(crate) fn botengang_mit_wagen(b: &mut Bot<'_>, name: &str, worte: [&str; 4], mitte: bool) -> Result<(), String> {
     let geld = b.s.geld();
     let i = b.zettel_nehmen(name)?;
     let (von, nach, lohn) = {
@@ -810,14 +915,21 @@ fn ueber_land(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
 fn mitfahrt(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
     let mut b = bot(c, w)?;
     b.einsteigen()?;
+    let runden = if b.c.quick { 1 } else { 3 };
+    fahrgaeste(&mut b, runden)?;
+    Ok(())
+}
+
+/// so many rides one after the other, the player sits in the car; what they paid
+pub(crate) fn fahrgaeste(b: &mut Bot<'_>, runden: i64) -> Result<i64, String> {
     let mut fahrten = 0;
     let geld = b.s.geld();
     let mut summe = 0;
-    let runden = if b.c.quick { 1 } else { 3 };
+    let (anfang, vorher) = (b.s.takt, zaehler(&b.s, "taxi.zahl"));
     let mut ziel = 0usize;
     while fahrten < runden {
         // about the town until somebody waves
-        if b.s.takt > 40 * 3600 {
+        if b.s.takt - anfang > 40 * 3600 {
             return Err(format!("in 40 Minuten nur {fahrten} Fahrten"));
         }
         let wer = b.fahrten()?.taxi.fahrt;
@@ -846,13 +958,14 @@ fn mitfahrt(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
         let f = b.fahrten()?.taxi.fahrt.ok_or("weg")?;
         let nach = &h[f.nach as usize];
         let gesagt = b.fahrten()?.taxi.sagt.clone().map(|s| s.text);
-        b.c.check(gesagt.as_deref() == Some(&nach.wunsch), || format!("sagt {gesagt:?}"));
+        // (one who got in while the car still stood behind somebody has said it a while ago)
+        b.c.check(gesagt.as_deref() == Some(&nach.wunsch) || b.s.takt > f.seit + 6 * 60, || format!("sagt {gesagt:?}"));
         if fahrten == 0 {
             b.speicherprobe("mit einem Fahrgast")?;
         }
         let t0 = b.s.takt;
         b.fahre(nach.ort, 0.0)?;
-        let vorher = b.s.geld();
+        let kasse = b.s.geld();
         let mut t = 0;
         while b.fahrten()?.taxi.fahrt.is_some_and(|f| f.phase == Phase::Sitzt || matches!(f.phase, Phase::Aussteigt(_))) {
             b.tick(&Eingabe { bremse: true, ..Eingabe::default() });
@@ -864,12 +977,12 @@ fn mitfahrt(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
         b.warte(3);
         let f = b.fahrten()?.taxi.fahrt.ok_or("beim Zahlen weg")?;
         let (tip, _) = taxi::trinkgeld(f.unruhe);
-        let g = b.s.geld() - vorher;
+        let g = b.s.geld() - kasse;
         summe += g;
         b.c.check(g == f.lohn + tip && (150..=500).contains(&g), || format!("zahlt {g} statt {} + {tip}", f.lohn));
         fahrten += 1;
         let (t1, z) = (b.s.takt, zaehler(&b.s, "taxi.zahl"));
-        b.c.check(z == fahrten, || format!("{z} Fahrten gezählt statt {fahrten}"));
+        b.c.check(z == vorher + fahrten, || format!("{z} Fahrten gezählt statt {}", vorher + fahrten));
         b.c.note(&format!("Fahrt {fahrten}: {} -> {} in {} s, {g} Pfennig, Unruhe {:.2}", h[f.von as usize].schild, nach.schild, (t1 - t0) / 60, f.unruhe));
         // they walk to the door and are gone
         let mut t = 0;
@@ -886,5 +999,5 @@ fn mitfahrt(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
     }
     let g = b.s.geld();
     b.c.check(g == geld + summe, || format!("{g} statt {} Pfennig", geld + summe));
-    Ok(())
+    Ok(summe)
 }

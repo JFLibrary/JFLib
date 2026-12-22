@@ -19,7 +19,7 @@ use physics::math::{sincos, sqrt};
 use physics::Vec3;
 use ui::*;
 
-use crate::app::{text_w, App2};
+use crate::app::App2;
 use crate::texte::t;
 
 const STADTPLAN_JFS: &str = include_str!("../content/spiel/stadtplan.jfs");
@@ -345,6 +345,11 @@ pub struct Stadtplan {
     ver: u32,
 }
 
+/// how wide a name is on the plan (near enough to place it)
+fn breite(s: &str, px: i32, fett: bool) -> f64 {
+    s.chars().count() as f64 * px as f64 * if fett { 0.52 } else { 0.465 }
+}
+
 fn fx(v: f64) -> i32 {
     (v * 256.0) as i32
 }
@@ -395,8 +400,10 @@ impl Stadtplan {
         let mut belegt: Vec<[f64; 4]> = Vec::new();
         let titel = t("Plan von Gerbersheim");
         let tpx = (22.0 * e) as i32;
-        let tb = text_w(&titel, tpx) as f64;
+        let tb = breite(&titel, tpx, true);
         belegt.push([f[0] as f64, f[1] as f64, tb + 40.0 * e, 46.0 * e]);
+        // (the line that says how to fold it)
+        belegt.push([(f[0] + f[2]) as f64 - 250.0 * e, (f[1] + f[3]) as f64 - 48.0 * e, 250.0 * e, 48.0 * e]);
         let ich = punkt(hier.x, hier.z);
         belegt.push([ich[0] - 13.0 * e, ich[1] - 13.0 * e, 26.0 * e, 26.0 * e]);
         let zielpunkt = ziel.as_ref().map(|z| (punkt(z.0.x, z.0.z), z.1.clone()));
@@ -408,7 +415,7 @@ impl Stadtplan {
         let mut worte: Vec<(String, [f64; 4], i32, bool, u32)> = Vec::new();
         if let Some((p, name)) = &zielpunkt {
             let px = (14.0 * e) as i32;
-            let (bw, bh) = (text_w(name, px) as f64 + 10.0 * e, 20.0 * e);
+            let (bw, bh) = (breite(name, px, true) + 12.0 * e, 20.0 * e);
             belegt.push([p[0] - 9.0 * e, p[1] - 26.0 * e, 18.0 * e, 30.0 * e]);
             let k = [[12.0 * e, -26.0 * e], [-12.0 * e - bw, -26.0 * e], [-0.5 * bw, 8.0 * e], [-0.5 * bw, -48.0 * e]].map(|d| [p[0] + d[0], p[1] + d[1], bw, bh]);
             let k = k.into_iter().find(|k| frei(&belegt, *k)).unwrap_or(k[0]);
@@ -417,7 +424,7 @@ impl Stadtplan {
         }
         let mut dazu = |name: &str, stellen: &[[f64; 2]], px: f64, fett: bool| {
             let n = (px * e) as i32;
-            let (bw, bh) = (text_w(name, n) as f64 + 6.0 * e, 1.35 * px * e);
+            let (bw, bh) = (breite(name, n, fett) + 6.0 * e, 1.35 * px * e);
             if let Some(k) = stellen.iter().map(|q| {
                 let p = punkt(q[0], q[1]);
                 [p[0] - 0.5 * bw, p[1] - 0.5 * bh, bw, bh]
@@ -465,10 +472,21 @@ impl Stadtplan {
             dazu(&x.name, &[mitte(&x.ring)], 11.0, false);
         }
         for (name, k, px, fett, farbe) in &worte {
-            ui.draw_color(if *farbe == TINTE { 0x90F6_EFDC } else { 0xF0FB_F6E8 });
-            ui.draw_rrect(k[0] as i32, k[1] as i32, k[2] as i32, k[3] as i32, ui.dp(3));
+            let schrift = ((*px as u32) << 16) | if *fett { FONT_BOLD } else { FONT_REG };
+            // (the text's place is its line: a third of its size below the middle)
+            let (x, y) = ((k[0] + 0.5 * (k[2] - breite(name, *px, *fett))) as i32, (k[1] + 0.5 * k[3] + 0.35 * *px as f64) as i32);
+            if *farbe == TINTE {
+                // (the paper's colour around the letters, so that a street under them does not disturb)
+                ui.draw_color(0xB0F8_F2E0);
+                for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (1, -1), (-1, 1)] {
+                    ui.draw_text(x + dx, y + dy, name, schrift);
+                }
+            } else {
+                ui.draw_color(0xF0FB_F6E8);
+                ui.draw_rrect(k[0] as i32, k[1] as i32, k[2] as i32, k[3] as i32, ui.dp(3));
+            }
             ui.draw_color(*farbe);
-            ui.draw_text((k[0] + 3.0 * e) as i32, (k[1] + 0.5 * (k[3] - 1.3 * *px as f64)) as i32, name, ((*px as u32) << 16) | if *fett { FONT_BOLD } else { FONT_REG });
+            ui.draw_text(x, y, name, schrift);
         }
         // ---- the goal: a pin
         if let Some((p, _)) = &zielpunkt {
@@ -496,9 +514,9 @@ impl Stadtplan {
         ui.draw_color(0xE0FB_F6E8);
         ui.draw_rect(f[0], f[1], (tb + 30.0 * e) as i32, (40.0 * e) as i32);
         ui.draw_color(TINTE);
-        ui.draw_text(f[0] + ui.dp(12), f[1] + ui.dp(6), &titel, ((tpx as u32) << 16) | FONT_BOLD);
+        ui.draw_text(f[0] + ui.dp(14), f[1] + ui.dp(27), &titel, ((tpx as u32) << 16) | FONT_BOLD);
         ui.draw_unclip();
-        App2::block(ui, w / 2, f[1] + f[3] + ui.dp(14), 1, &[t("M: den Plan zusammenfalten")], false);
+        App2::block(ui, f[0] + f[2] - ui.dp(10), f[1] + f[3] - ui.dp(42), 2, &[t("M: den Plan zusammenfalten")], false);
     }
 }
 

@@ -1127,6 +1127,7 @@ impl Spiel {
         self.fahrten_tick();
         // (4b) the town's life
         self.leben_tick();
+        self.schicht_folgen();
         // (4c)
         self.panzer_tick(e);
         // (5) the physics; the steering wheel follows the vehicle's steering
@@ -1164,6 +1165,7 @@ impl Spiel {
         }
         if !reden {
             match self.modus {
+                Modus::ZuFuss if self.in_schicht() => self.hinweis = self.schicht_hinweis(),
                 Modus::ZuFuss => {
                     let kopf = self.figur.position + Vec3::new(0.0, KOPF, 0.0);
                     let gaze = Gaze::third_person(self.ansicht(), kopf);
@@ -1208,6 +1210,10 @@ impl Spiel {
     fn gehen(&mut self, e: &Eingabe) {
         if self.schirm.is_some() {
             return self.schirm_tick(e);
+        }
+        // (wave 5, part 2) at the tram's controls (schicht.rs)
+        if self.in_schicht() {
+            return self.schicht_fahren(e);
         }
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
         let input = CharacterInput { wish, run: e.laufen && !self.haende_voll(), jump: e.springen && self.luft == 0 && !self.haende_voll(), crouch: false };

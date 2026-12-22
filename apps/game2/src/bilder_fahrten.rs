@@ -110,9 +110,10 @@ fn bilder(dir: &str) -> Result<(), String> {
             ("land_weiler", [360.0, 2.2, 680.0], [440.0, 0.0, 760.0]),
             ("land_oben", [250.0, 40.0, 470.0], [330.0, 0.0, 650.0]),
         ] {
-            let e = Vec3::new(eye[0], eye[1], eye[2]);
-            a.hin(e)?;
-            a.schuss(name, Some((e, Vec3::new(ziel[0], ziel[1], ziel[2]), 55.0)))?;
+            let (e, z) = (Vec3::new(eye[0], eye[1], eye[2]), Vec3::new(ziel[0], ziel[1], ziel[2]));
+            // (the figure behind the eye, not in the picture)
+            a.hin(e + (e - z).normalize_or_zero() * 6.0)?;
+            a.schuss(name, Some((e, z, 55.0)))?;
         }
     }
     // ---- the board
@@ -172,6 +173,9 @@ fn bilder(dir: &str) -> Result<(), String> {
     if gewaehlt("taxi") {
         a.taxi()?;
     }
+    if gewaehlt("schicht") {
+        a.schicht()?;
+    }
     if gewaehlt("plan") {
         let p = crate::stadtplan::Plan::lesen()?;
         let t0 = plat::time_us();
@@ -185,6 +189,128 @@ fn bilder(dir: &str) -> Result<(), String> {
 }
 
 impl Atelier {
+    /// the shift: the man at the station, the start seen from ahead, from the game's camera in the street, in bends, under trees; the
+    /// hands on the cranks close by; people at the gates and on the benches; the walk to the other end
+    fn schicht(&mut self) -> Result<(), String> {
+        self.st.s.story.state.flags.insert("schicht.frei".into());
+        let (ort, gier) = {
+            let d = &self.st.s.fahrten.as_ref().ok_or("keine Fahrten")?.daten;
+            let s = &d.stellen[d.aufsicht[0]];
+            (s.ort, s.gier)
+        };
+        let vor = |p: Vec3, g: f64, weit: f64, quer: f64, hoch: f64| {
+            let (s, c) = sincos(g);
+            p + Vec3::new(-s * weit + c * quer, hoch, -c * weit - s * quer)
+        };
+        self.hin(vor(ort, gier, 2.2, 0.8, 0.02))?;
+        self.ticken(100, &Eingabe::default());
+        self.schuss("schicht_fahrmeister", Some((vor(ort, gier, 3.0, -1.2, 1.6), ort + Vec3::new(0.0, 1.0, 0.0), 50.0)))?;
+        self.st.s.fahrten_ereignis("schicht.ganz");
+        self.ticken(120, &Eingabe::default());
+        self.schuss("schicht_anfang", None)?;
+        let schicht = |s: &Spiel| s.fahrten.as_ref().map(|f| f.schicht.hebel).unwrap_or_default();
+        // (the hands: at rest, at half, at the highest notch; the brake loose, half, fast)
+        for (n, stufe, bremse) in [("null", 0u8, 0.0), ("halb", 3, 0.0), ("voll", 6, 0.0), ("bremse", 0, 0.55), ("fest", 0, 1.0)] {
+            if let Some(l) = self.st.s.leben.as_mut() {
+                l.bahn.fuehrung.stufe = stufe;
+                l.bahn.fuehrung.bremse = bremse;
+                l.bahn.fuehrung.tueren = false;
+            }
+            for _ in 0..90 {
+                // (the car stays: its gates have just been shut)
+                if let Some(l) = self.st.s.leben.as_mut() {
+                    (l.bahn.s, l.bahn.s_vor, l.bahn.v, l.bahn.a) = (5.2, 5.2, 0.0, 0.0);
+                }
+                self.ticken(1, &Eingabe::default());
+            }
+            let l = self.st.s.leben.as_ref().map(|l| l.bahn.lage(l.bahn.s_vor)).ok_or("kein Leben")?;
+            let m = |p: [f64; 3]| l.transform_point(Vec3::new(p[0], p[1], p[2]));
+            out(&format!("  Kurbeln {n}: {:?}\n", schicht(&self.st.s)));
+            self.schuss(&format!("schicht_hand_{n}"), Some((m([0.75, 2.35, 5.05]), m([0.0, 1.55, 3.75]), 48.0)))?;
+            if n == "halb" || n == "bremse" {
+                self.schuss(&format!("schicht_hand_{n}_oben"), Some((m([-0.15, 2.75, 4.3]), m([0.0, 1.45, 3.85]), 55.0)))?;
+                self.schuss(&format!("schicht_hand_{n}_hinten"), Some((m([0.75, 2.45, 2.55]), m([0.0, 1.45, 3.9]), 55.0)))?;
+            }
+        }
+        // ---- from the game's camera at places along the line, the view swung back behind the car
+        for (n, s) in [("strasse", 60.0), ("ulmen", 170.0), ("bogen", 246.0), ("westtor", 262.0), ("bogen2", 510.0), ("markt", 430.0), ("bruecke", 690.0), ("allee", 880.0), ("berg", 1010.0), ("schloss", 1140.0)] {
+            if let Some(l) = self.st.s.leben.as_mut() {
+                (l.bahn.s, l.bahn.s_vor, l.bahn.v, l.bahn.a) = (s, s, 0.0, 0.0);
+                l.bahn.fuehrung.bremse = 0.0;
+            }
+            if let Some(f) = self.st.s.fahrten.as_mut() {
+                f.schicht.halt = self.st.s.leben.as_ref().and_then(|l| l.bahn.linie.halte.iter().position(|h| h.s > s)).unwrap_or(7) as u32;
+            }
+            let p = self.st.s.leben.as_ref().map(|l| l.bahn.lage(s).pos).ok_or("kein Leben")?;
+            self.hin(p)?;
+            self.ticken(1, &Eingabe { vor: 1.0, ..Eingabe::default() });
+            self.st.s.kamera.yaw = self.st.s.leben.as_ref().map_or(0.0, |l| l.bahn.fahrtgier());
+            self.st.s.kamera.pitch = -0.17;
+            self.ticken(200, &Eingabe { vor: 0.0, ..Eingabe::default() });
+            self.schuss(&format!("schicht_{n}"), None)?;
+        }
+        // ---- a stop with people: at the gates from the pavement, from above; who sits in the saloon; a look back at himself
+        if let Some(l) = self.st.s.leben.as_mut() {
+            l.bahn.bereitstellen(0, &mut self.st.s.sim);
+            let s = l.bahn.linie.halte[3].s;
+            (l.bahn.s, l.bahn.s_vor) = (s, s);
+        }
+        if let Some(f) = self.st.s.fahrten.as_mut() {
+            f.schicht.halt = 3;
+            f.schicht.offen = 0;
+        }
+        let p = self.st.s.leben.as_ref().map(|l| l.bahn.lage(l.bahn.s).pos).ok_or("kein Leben")?;
+        self.hin(p)?;
+        self.ticken(1, &Eingabe::default());
+        // (some wait here, some ride already)
+        if let (Some(l), Some(_)) = (self.st.s.leben.as_mut(), self.st.s.fahrten.as_ref()) {
+            let lage = l.bahn.lage(l.bahn.s);
+            let mut z = 7u64;
+            l.passanten.warten_lassen("Markt", lage.pos, lage.transform_vector(Vec3::new(-1.0, 0.0, 0.0)), 6, &mut z);
+        }
+        for k in 0..5 {
+            self.ticken(if k == 0 { 60 } else { 75 }, &Eingabe::default());
+            let l = self.st.s.leben.as_ref().map(|l| l.bahn.lage(l.bahn.s_vor)).ok_or("kein Leben")?;
+            let m = |p: [f64; 3]| l.transform_point(Vec3::new(p[0], p[1], p[2]));
+            self.schuss(&format!("schicht_halt{k}"), Some((m([-6.5, 2.4, 6.5]), m([-1.2, 1.0, 1.2]), 50.0)))?;
+        }
+        self.ticken(500, &Eingabe::default());
+        let l = self.st.s.leben.as_ref().map(|l| l.bahn.lage(l.bahn.s_vor)).ok_or("kein Leben")?;
+        let m = |p: [f64; 3]| l.transform_point(Vec3::new(p[0], p[1], p[2]));
+        self.schuss("schicht_saal", Some((m([0.0, 2.35, 2.1]), m([0.0, 1.35, -1.5]), 75.0)))?;
+        self.schuss("schicht_saal_aussen", Some((m([-4.5, 2.2, 0.8]), m([0.0, 1.7, 0.0]), 45.0)))?;
+        self.st.s.kamera.yaw = self.st.s.leben.as_ref().map_or(0.0, |l| l.bahn.fahrtgier()) + 2.6;
+        self.st.s.kamera.pitch = -0.1;
+        self.ticken(2, &Eingabe { umsehen: true, ..Eingabe::default() });
+        self.schuss("schicht_umgesehen", None)?;
+        // ---- the end of the line: through the car
+        if let Some(l) = self.st.s.leben.as_mut() {
+            l.bahn.bereitstellen(0, &mut self.st.s.sim);
+            let s = l.bahn.linie.halte[7].s;
+            (l.bahn.s, l.bahn.s_vor) = (s, s);
+            (l.bahn.gitter, l.bahn.fuehrung.tueren, l.bahn.fuehrung.wechsel) = ([0.0; 2], false, true);
+        }
+        if let Some(f) = self.st.s.fahrten.as_mut() {
+            (f.schicht.halt, f.schicht.offen) = (7, 600);
+        }
+        let p = self.st.s.leben.as_ref().map(|l| l.bahn.lage(l.bahn.s).pos).ok_or("kein Leben")?;
+        self.hin(p)?;
+        for k in 0..4 {
+            if k == 0 {
+                self.ticken(1, &Eingabe { benutzen: true, ..Eingabe::default() });
+                if let Some(l) = self.st.s.leben.as_mut() {
+                    l.bahn.fuehrung.wechsel = true;
+                }
+            }
+            self.ticken(if k == 0 { 110 } else { 140 }, &Eingabe::default());
+            let l = self.st.s.leben.as_ref().map(|l| l.bahn.lage(l.bahn.s_vor)).ok_or("kein Leben")?;
+            let m = |p: [f64; 3]| l.transform_point(Vec3::new(p[0], p[1], p[2]));
+            self.schuss(&format!("schicht_gang{k}"), None)?;
+            self.schuss(&format!("schicht_gang{k}_aussen"), Some((m([-6.5, 3.4, 2.0]), m([0.0, 2.2, 0.0]), 60.0)))?;
+        }
+        Ok(())
+    }
+
     /// somebody waves, gets in, sits, gets out: the taxi's state set to it
     fn taxi(&mut self) -> Result<(), String> {
         self.st.s.story.state.flags.insert("fahrten.frei".into());

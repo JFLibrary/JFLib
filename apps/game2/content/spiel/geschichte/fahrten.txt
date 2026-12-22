@@ -32,10 +32,14 @@ speaker schuster "Fräulein Schuster"
 speaker kuehn "Herr Kühn"
 speaker erlenried "Die Bäuerin Brandl"
 speaker lindenhof "Der Verwalter vom Vorwerk"
+speaker fahrmeister "Der Fahrmeister"
 
 node start
   if counter(bote.rede) == 1 -> tasche
   if counter(bote.rede) == 2 -> unterwegs
+  if counter(bote.rede) == 3 -> schicht
+  if counter(bote.rede) == 4 -> abrechnung
+  if counter(bote.rede) == 5 -> schicht_voll
   if counter(bote.rede) == 11 -> brot_holen
   if counter(bote.rede) == 12 -> brot_bringen
   if counter(bote.rede) == 21 -> ratsbuecher_holen
@@ -96,7 +100,13 @@ node frei
   answer "Über Land: Hufeisen vom Schmied Mohr für Gut Lindenhof. 12 Mark." if flag(tafel.hufeisen) do event bote.hufeisen -> end
   answer "Über Land: Saatkorn vom Bahnhof für Gut Lindenhof. 13,50 Mark." if flag(tafel.saatkorn) do event bote.saatkorn -> end
   answer "Über Land: Wolle von Gut Lindenhof zum Tuchhändler Jäger. 12 Mark." if flag(tafel.wolle) do event bote.wolle -> end
+  answer "Die Straßenbahn sucht eine Aushilfe." if flag(schicht.frei) or done(taschenuhr) -> tafel_bahn
   answer "Heute nicht." -> end
+
+node tafel_bahn
+  tafel: "Linie 1 sucht einen besonnenen Herrn als Aushilfe an der Kurbel, für eine Runde oder den halben Weg."
+  tafel: "Zu melden beim Fahrmeister, am Bahnhof oder am Schloß."
+  end
 
 node tasche
   tafel: "Ein Zettel steckt schon in Ihrer Tasche."
@@ -268,3 +278,73 @@ node wolle_bringen
   jaeger: "Vom Lindenhof? Lassen Sie sehen. Nun ja. Nicht schlecht, aber teuer."
   do event bote.fertig
   jaeger: "Er schlägt es vorher auf, ich weiß. So hat jeder seine Freude."
+
+# ---- die Schicht auf der Straßenbahn (schicht.rs).  Die Ereignisse "schicht.ganz", "schicht.halb" beginnen sie, "schicht.lohn"
+# zahlt; vor dem Abrechnen stehen in den Zählern: schicht.zeit und schicht.ruhe (2 gut, 1 es geht, 0 nicht), schicht.aus (an so
+# vielen Haltestellen blieben Leute stehen)
+node schicht
+  if counter(schicht.zahl) > 0 -> schicht_wieder
+  if flag(schicht.gehoert) -> schicht_wieder
+  fahrmeister: "Sie sind doch der aus der Uhrmacherei Haberland. Mein Wagenführer hat sich die Hand geklemmt."
+  fahrmeister: "Wer eine Uhr aufzieht, dreht auch eine Kurbel. Trauen Sie sich eine Schicht zu?"
+  do set schicht.gehoert
+  -> schicht_angebot
+
+node schicht_wieder
+  fahrmeister: "Da sind Sie wieder. Der Wagen fährt, die Hand ist noch dick."
+  -> schicht_angebot
+
+node schicht_angebot
+  fahrmeister: "Acht Mark die Runde, zwölf, wenn alles stimmt. Die Hälfte für den halben Weg."
+  answer "Eine ganze Runde, hin und zurück." do event schicht.ganz -> end
+  answer "Nur bis ans andere Ende der Linie." do event schicht.halb -> end
+  answer "Wie fährt man das?" -> schicht_wie
+  answer "Heute nicht." -> end
+
+node schicht_wie
+  fahrmeister: "Links die Kurbel, sechs Stufen. Rechts das Bremsrad. Immer nur eines von beiden."
+  fahrmeister: "Halten Sie, wo die Leute stehen. Gitter auf, warten, Gitter zu, zweimal klingeln, fahren."
+  fahrmeister: "In den Bögen langsam. Und sacht bremsen, es sitzen alte Damen im Wagen."
+  -> schicht_angebot
+
+node schicht_voll
+  fahrmeister: "Erst die Fuhre, dann die Bahn. Der Wagen läuft nicht weg, er hat Schienen."
+  end
+
+node abrechnung
+  if counter(schicht.zeit) == 2 -> zeit_gut
+  if counter(schicht.zeit) == 1 -> zeit_mittel
+  fahrmeister: "Am Schloß haben sie nach Ihnen gefragt. Die Uhr hat einen großen Vorsprung."
+  -> abrechnung_ruhe
+
+node zeit_gut
+  fahrmeister: "Auf die Minute. Man merkt, wo Sie herkommen."
+  -> abrechnung_ruhe
+
+node zeit_mittel
+  fahrmeister: "Ein wenig spät, aber das sind wir hier gewohnt."
+  -> abrechnung_ruhe
+
+node abrechnung_ruhe
+  if counter(schicht.ruhe) == 2 -> ruhe_gut
+  if counter(schicht.ruhe) == 1 -> ruhe_mittel
+  fahrmeister: "Eine Dame hat ihren Hut im Wagen gesucht. Bremsen Sie das nächste Mal früher."
+  -> abrechnung_aus
+
+node ruhe_gut
+  fahrmeister: "Und niemand hat geklagt. Das kommt selten vor."
+  -> abrechnung_aus
+
+node ruhe_mittel
+  fahrmeister: "Gebremst wird später noch sachter. Aber alle sind heil angekommen."
+  -> abrechnung_aus
+
+node abrechnung_aus
+  if counter(schicht.aus) == 0 -> abrechnung_geld
+  fahrmeister: "An der Haltestelle blieben Leute stehen. Die haben mir das schon erzählt."
+  -> abrechnung_geld
+
+node abrechnung_geld
+  do event schicht.lohn
+  fahrmeister: "Hier ist Ihr Geld. Der Wagen braucht jeden Tag einen."
+  end

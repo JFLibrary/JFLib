@@ -50,7 +50,13 @@ let stellen = [
   {name: "kuehn", schild: "Haushaltwaren Kühn, Bahnhofstraße", ort: [-480.31, 0.0, -1.65], blick: [-0.278, 0.960], wer: "buerger", aussehen: 7, land: false},
   {name: "erlenried", schild: "Hof Brandl, Erlenried", ort: [503.0, 0.0, 796.55], blick: [0.0, 1.0], wer: "magd", aussehen: 31, land: true},
   {name: "lindenhof", schild: "Vorwerk des Guts Lindenhof, Erlenried", ort: [586.0, 0.0, 804.3], blick: [0.0, -1.0], wer: "arbeiter", aussehen: 50, land: true},
+  // der Fahrmeister der Straßenbahn an den beiden Enden der Linie 1 (schicht.rs)
+  {name: "linie_bahnhof", schild: "Straßenbahn, Fahrmeister am Bahnhof", ort: [-703.6, -0.15, 5.9], blick: [0.97, 0.25], wer: "buerger", aussehen: 21, land: false},
+  {name: "linie_schloss", schild: "Straßenbahn, Fahrmeister am Schloß", ort: [364.6, -0.15, -265.0], blick: [-0.95, -0.3], wer: "buerger", aussehen: 21, land: false},
 ]
+
+// wer die Schichten auf der Straßenbahn vergibt: am Bahnhof, am Schloß
+let aufsicht = ["linie_bahnhof", "linie_schloss"]
 
 // Die Botengänge.  titel: der Zettel; ware, von, nach; lohn: in Pfennig (in der Stadt 3 bis 6 Mark, über Land 8 bis 15).  Der
 // Anschlag der Tafel und die Worte der Leute: geschichte/fahrten.txt, in derselben Reihenfolge (die Nummer ist der Platz in

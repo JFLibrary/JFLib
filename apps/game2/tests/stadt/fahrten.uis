@@ -1,0 +1,86 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (wave 5, part 2) an errand and the start of a tram shift in the window of the whole town, played from beginning to end with keys and
+# clicks; between the places `cmd 17` puts the figure there (0 the board at the workshop, 1 whoever has the goods, 2 whoever gets
+# them, 3 the tramway's man at the station).  The board's note is taken, the goods come into the hands, M unfolds the town's map and
+# folds it away, whoever gets them says something and pays; then the man at the station, the controls, the gates, the bell, the
+# first notch, the brake, the car handed back.
+click "Neues Spiel"
+wait 3000
+cmd 17 0
+wait 4000
+expect text:"[E]  Die Tafel lesen" exists
+shot build/fahrten_tafel.png
+key e
+wait 600
+expect text:"Die Tafel" exists
+key e
+wait 600
+shot build/fahrten_zettel.png
+key 1
+wait 600
+key m
+wait 600
+expect text:"M: den Plan zusammenfalten" exists
+shot build/fahrten_plan.png
+key m
+wait 600
+expect text:"M: den Plan zusammenfalten" missing
+cmd 17 1
+wait 6000
+shot build/fahrten_holen.png
+key e
+wait 600
+key e
+wait 600
+key e
+wait 900
+shot build/fahrten_hand.png
+cmd 17 2
+wait 6000
+key e
+wait 600
+key e
+wait 600
+key e
+wait 900
+shot build/fahrten_lohn.png
+cmd 17 3
+wait 6000
+expect text:"[E]  Ansprechen" exists
+key e
+wait 600
+expect text:"Der Fahrmeister" exists
+key e
+wait 600
+key e
+wait 600
+shot build/fahrten_meister.png
+key e
+wait 600
+expect "1. Eine ganze Runde, hin und zurück." exists
+click "1. Eine ganze Runde, hin und zurück."
+wait 9000
+expect text:"[E]  Die Gitter schließen" exists
+shot build/fahrten_schicht.png
+wait 9000
+shot build/fahrten_schicht_offen.png
+key e
+wait 2500
+expect text:"[E]  Die Gitter schließen" missing
+key h
+wait 600
+keydown w
+wait 1500
+keyup w
+wait 6000
+shot build/fahrten_schicht_fahrt.png
+keydown space
+wait 4000
+keyup space
+key v
+wait 600
+expect text:"Der Wagenführer übernimmt wieder." exists
+wait 3000
+shot build/fahrten_schicht_ende.png
+expect_nowarn

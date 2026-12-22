@@ -41,6 +41,7 @@ pub mod fahrer;
 pub mod fahrten;
 pub mod griffe;
 pub mod landstrasse;
+pub mod schicht;
 pub mod taxi;
 pub mod wegweiser;
 /// the figure's gait
