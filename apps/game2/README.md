@@ -68,7 +68,7 @@ build/release/win/game2.exe --speicher                     # what the game holds
 build/release/win/game2.exe --ansichten DIR [--gegen DIR2] # sixteen places, morning and evening, offscreen; compared with the pictures of another run
 build/release/win/game2.exe --bench --bench-teil horizont --bench-bilder DIR   # what the exchange of near and far changes in the picture
 build/release/win/game2.exe --nah 120                      # full detail farther out (metres)
-build/release/win/game2.exe --rate 60                      # at most so many pictures a second in the window (src/takt.rs: 80; 0: as many as the display shows)
+build/release/win/game2.exe --rate 60                      # at most so many pictures a second in the window (src/takt.rs: 80, or 82.5 where the display has 165 Hz; 0: as many as the display shows)
 ```
 
 **The calm picture, the even frames** (16.12.2026, docs/GAME2.md "Grundlagenrunde"). The picture is anti-aliased over time and its textures
