@@ -1795,7 +1795,7 @@ impl Szene {
         g.r.set_size(w, h)?;
         g.s.set_camera(&cam);
         if let Some(t) = g.tal.as_mut() {
-            t.boden(&mut g.s, self.bild.ansicht.eye)?;
+            t.boden(&mut g.s, self.bild.ansicht.eye, self.bild.wetter)?;
         }
         if let Some(m) = g.munster.as_mut() {
             m.boden(&mut g.s)?;

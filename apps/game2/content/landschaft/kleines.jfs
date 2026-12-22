@@ -45,7 +45,7 @@ if was == "garben" {
   for k in 0..10 {
     // zwei Reihen zu fünf, oben aneinandergelehnt
     let s = k % 2 == 0 ? -1.0 : 1.0
-    let z = (math.floor(k / 2) - 2.0) * 0.36 + 0.05 * (los(k) - 0.5)
+    let z = (int(k / 2) - 2.0) * 0.36 + 0.05 * (los(k) - 0.5)
     for m in [[eine, halme], [band, baender]] {
       m[1].push(m[0].rotate_y(40 * k).rotate_z(s * (17 + 5 * los(k + 20))).move(s * 0.44, -0.06, z))
     }

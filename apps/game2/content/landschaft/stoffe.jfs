@@ -1,12 +1,11 @@
-// Die Stoffe der Bänder, die das Spiel selbst über den Boden des Tals legt (Geländewelle, src/bild_tal.rs): Kies der Landstraßen,
-// Schotter, Schwellen und Schienen der Bahn, das Wasser der Kalme.  Je eine Platte, ihre UV in Kacheln des Materials: das Spiel nimmt
-// nur die Materialien und teilt seine Meter durch die Kachel (KACHEL in bild_tal.rs steht hier dieselbe).
+// Die Stoffe der Schwellen und Schienen, die das Spiel selbst auf den Schotter der Bahn legt (Geländewelle, src/bild_tal.rs, gleise).  Je eine
+// Platte, das Spiel nimmt nur ihr Material.  Kies, Schotter und Wasser rechnet das Spiel beim Laden (src/bild_belag.rs).
 let mat = import("material.jfs")
 model.name("Stoffe des Tals")
-let ARTEN = ["kies", "schotter", "schwelle", "schiene", "flusswasser"]
+let ARTEN = ["schwelle", "schiene"]
 for k in 0..len(ARTEN) {
   mat.nimm([ARTEN[k]])
-  model.add(geom.box(2.0, 0.05, 2.0).move(1.0, -0.05, -1.0).uv(1.0).move(2.2 * (k - 2.0) - 1.0, 0, 1.0), ARTEN[k], "stoff ${ARTEN[k]}")
+  model.add(geom.box(2.0, 0.05, 2.0).move(1.0, -0.05, -1.0).uv(1.0).move(2.2 * (k - 0.5) - 1.0, 0, 1.0), ARTEN[k], "stoff ${ARTEN[k]}")
 }
 model.exempt("stoff *", ["floats"])
 model.expect_fit()

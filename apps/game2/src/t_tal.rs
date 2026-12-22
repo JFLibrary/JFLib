@@ -22,7 +22,7 @@ use physics::{Filter, Simulation, Vec3};
 use crate::Ctx;
 
 /// the sum of the valley as it is meant to be (a change of tal.rs, of the heights or of land.bin changes it: look at the pictures, then here)
-const SUMME: u64 = 0xe128_b559_8026_0931;
+const SUMME: u64 = 0xe5bf_f286_1d00_94b5;
 
 fn in_zelle(x: f64, z: f64, rand: f64) -> bool {
     ZELLEN.iter().any(|k| x > k[0] - rand && z > k[1] - rand && x < k[2] + rand && z < k[3] + rand)
@@ -203,7 +203,7 @@ fn gewaechse(c: &mut Ctx, t: &Arc<Tal>) {
         wasser += (b.art != Art::Schilf && w.ufer_ab(x, z) < 0.0) as u32;
         haus += matches!(w.stadt(x, z), Some(tal::GEBAUT | tal::FAHRBAHN | tal::BAHN)) as u32;
     }
-    c.note(&format!("{} Gewächse: {}", t.gewaechse.len(), Art::ALLE.iter().zip(zahl).map(|(a, n)| format!("{a:?} {n}")).collect::<Vec<_>>().join(", ")));
+    c.note(&format!("{} Gewächse, dahinter {} Waldstücke: {}", t.gewaechse.len(), w.waldstuecke().len(), Art::ALLE.iter().zip(zahl).map(|(a, n)| format!("{a:?} {n}")).collect::<Vec<_>>().join(", ")));
     c.check(weg + gleis + wasser + haus == 0, || format!("Gewächse: {weg} auf einer Straße, {gleis} am Gleis, {wasser} im Fluss, {haus} in der Stadt"));
     // (a road that leaves the world is closed there)
     let hinaus = w.wege.iter().filter(|w| w.art == Wegart::Strasse && w.punkte.iter().any(|p| p[0].abs().max(p[1].abs()) > GRENZE)).count();

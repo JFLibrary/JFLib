@@ -194,7 +194,6 @@ pub enum Art {
     Weide,
     Pappel,
     Busch,
-    Hecke,
     Schilf,
     /// a piece of wood as one sees it from afar
     Waldstueck,
@@ -209,7 +208,7 @@ pub enum Art {
 }
 
 impl Art {
-    pub const ALLE: [Art; 22] = [Art::Buche, Art::Eiche, Art::Hochbuche, Art::Hocheiche, Art::Hochfichte, Art::Fichte, Art::Birke, Art::Linde, Art::Apfel, Art::Birne, Art::Weide, Art::Pappel, Art::Busch, Art::Hecke, Art::Schilf, Art::Waldstueck, Art::Heuhaufen, Art::Garben, Art::Mast, Art::Schranke, Art::Haus, Art::Kirche];
+    pub const ALLE: [Art; 21] = [Art::Buche, Art::Eiche, Art::Hochbuche, Art::Hocheiche, Art::Hochfichte, Art::Fichte, Art::Birke, Art::Linde, Art::Apfel, Art::Birne, Art::Weide, Art::Pappel, Art::Busch, Art::Schilf, Art::Waldstueck, Art::Heuhaufen, Art::Garben, Art::Mast, Art::Schranke, Art::Haus, Art::Kirche];
 
     /// half the thickness of its trunk (0: one walks through); a haycock and a stook are in one's way too
     fn stamm(self) -> f64 {
@@ -1117,7 +1116,8 @@ impl Werk {
         // ---- the world's border: thicket and thorn, two deep, where one cannot get on
         raster(2.1, 571, &mut |i, k, x, z| {
             let d = GRENZE - x.abs().max(z.abs());
-            if !(-3.4..0.4).contains(&d) || !self.platz(x, z, 0.6) {
+            // (beside the road's barrier none hangs over its post)
+            if !(-3.4..0.4).contains(&d) || !self.platz(x, z, 0.6) || self.strasse_ab(x, z) < 1.8 {
                 return;
             }
             let l = |n: u64| wurf(i, k, 573 + n);
