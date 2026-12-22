@@ -1,0 +1,11 @@
+// (Munster) Die Materialien nur des Brückenlegers MTU-90: das Aluminium seiner Brücke.  Sein Anstrich steht in t90_wanne_material.jfs, das Übrige in
+// panzer_material.jfs.
+let _defs = [
+  ["mtu_90_fahrbahn", {texture: "armor_paint", color: "#74766a", tile: 1.4, wear: 0.85, seed: 431}],                  // die Platten der Fahrbahn: der Anstrich abgefahren
+  ["mtu_90_rippen", {texture: "cast_iron", color: "#8a897f", tile: 0.4, wear: 0.55, seed: 432}],                   // ihre Querrippen, von Ketten blank
+  ["mtu_90_alu_brand", {texture: "armor_paint", color: "#4b4944", tile: 1.9, wear: 0.95, seed: 433}],
+  ["mtu_90_alu_russ", {texture: "armor_paint", color: "#2f2c29", tile: 1.5, wear: 0.80, seed: 435}],                 // ... und verrußt    // verbranntes Aluminium: grau, fleckig
+  ["mtu_90_schmelze", {texture: "plaster", color: "#807f7a", tile: 0.7, wear: 0.8, seed: 434}],                     // geschmolzen und wieder erstarrt
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

@@ -1,0 +1,11 @@
+// (Munster) Der Ring des Kommandanten auf dem Deck des MTU-90 mit dem 12,7-mm-MG: es ist der der BREM-1M (brem_1m_waffe.jfs), er passt genau unter den
+// Spalt der gefalteten Brücke.
+let w = import("brem_1m_waffe.jfs")
+let B = import("brem_1m_masse.jfs")
+let M = import("mtu_90_masse.jfs")
+
+fn pruefe() { for n in ["ZAPFEN", "MUENDUNG", "OPTIK", "KUPPEL", "KUPPEL_Y", "LUKE"] { assert("${M.get(n)}" == "${B.get(n)}", "${n}: nicht wie an der BREM-1M") } }
+fn turm() { return w.turm() }
+fn rohr() { return w.rohr() }
+fn lauf() { return w.lauf() }
+fn luke() { return w.luke() }
