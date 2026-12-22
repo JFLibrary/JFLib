@@ -1,0 +1,67 @@
+// (Munster) Die Form des Geländebusses: ein Kasten mit runden Kanten.  Die Tabellen für zivil_kabine.jfs; „bug“ ist die ganze Stirnseite, eine Haube
+// gibt es nicht (ihre Tabellen stehen nur da, weil die Form sie verlangt).
+
+let ZK = import("zivil_kabine.jfs")
+let B = import("zivil_bus_teile.jfs")
+let M = import("gelaendebus_masse.jfs")
+
+let AV = M.ACHSEN_Z[0]
+let AH = M.ACHSEN_Z[1]
+let LACK = "gelaendebus_lack"
+let UNTEN = 0.520              // die Unterkante der Seitenwände
+let GURT = 1.345               // die der Fenster
+let TUER_U = 0.565             // die der Türen
+let TUER_V = [1.452, 0.470]    // die vordere Tür von z bis z; unten folgt sie dem Radlauf
+let SEITE = [0.399, -0.1005, -0.600]   // die zwei Flügel der Seitentür: von, Mitte, bis
+let TUER_O = 1.934
+let BUG_Z = 1.800              // davor ist die Haut die Stirnseite
+let BRUST = 1.338              // ihre Oberkante unter der Scheibe
+let BODEN = 0.640
+
+let K = ZK.form({
+  breite: [[0.30, 0.930], [0.50, 0.944], [0.62, 0.956], [0.80, 0.963], [1.20, 0.963], [1.345, 0.958], [1.60, 0.934], [1.90, 0.898], [1.95, 0.890], [2.10, 0.862]],
+  einzug: [[1.740, 0.0], [1.815, 0.003], [1.895, 0.015], [1.980, 0.051], [2.055, 0.123], [2.112, 0.263]],
+  gurt: [[-2.10, GURT], [2.10, GURT]],
+  rinne: [[-2.10, 1.930], [-1.70, 1.943], [1.30, 1.943], [1.55, 1.935], [1.775, 1.912]],
+  bug: [[0.0, 2.150], [0.45, 2.142], [0.70, 2.112], [0.84, 2.055], [0.912, 1.980], [0.948, 1.895], [0.960, 1.815], [0.963, 1.740]],
+  bug_breite: 0.963,
+  bug_neig: [[0.40, 0.012], [0.60, 0.0], [1.10, 0.0], [1.25, 0.008], [1.345, 0.022], [1.45, 0.050]],
+  rand_y: [[1.00, 1.30], [1.50, 1.30], [2.00, 1.30]],
+  rand_x: [[1.00, 0.90], [2.00, 0.90]],
+  ruecken: [[0.0, 0.0], [1.0, 0.0]],
+  haube: [2.00, 2.00, 1.20, 0.0, 1.20],
+  scheibe_u: [0.872, 1.365, 2.110, 0.012, 0.100],
+  scheibe_o: [0.835, 1.980, 1.880, 0.085],
+  scheibe_b: 0.010,
+  saeule: [[1.990, 1.347], [1.775, 1.912]],
+  first: [[-2.10, 2.030], [-1.80, 2.068], [-1.20, 2.092], [0.00, 2.098], [1.00, 2.094], [1.50, 2.066], [1.75, 2.022], [1.88, 1.992], [2.00, 1.955]],
+  heck: [[0.0, -1.955], [0.50, -1.953], [0.76, -1.940], [0.86, -1.910], [0.925, -1.855], [0.954, -1.790], [0.962, -1.720], [0.963, -1.650]],
+  heck_neig: [[0.40, 0.0], [1.30, 0.0], [2.10, 0.018]],
+  heck_breite: 0.963,
+  heck_ecke: [0.82, 0.16],
+  lauf: [0.435, 0.880, 2.6],
+  lauf_u: 0.490,
+})
+
+/// die Unterkante der Vordertür (oder was ihr folgt), e um den Radlauf, u hinter ihm
+fn bogen(z, e, u) { return math.max(u, K.lauf(z, AV, e)) }
+/// die Ecken der Türöffnung bis zur Höhe o(z), ringsum d kleiner: vorn unten, vorn oben, hinten oben, hinten unten, dann der Bogen
+fn tuerecken(o, e = 0.036, u = TUER_U) {
+  let zv = TUER_V[0]
+  let zh = TUER_V[1]
+  let l = [[zv, bogen(zv, e, u)], [zv, o(zv)], [zh, o(zh)], [zh, u]]
+  let a = AV - K.o.lauf[0] - e
+  for q in [0.0, 0.010, 0.036, 0.080, 0.140, 0.220, 0.310, 0.400, 0.480, 0.560, 0.640, 0.710] { if a + q < zv - 0.03 { l.push([a + q, bogen(a + q, e, u)]) } }
+  return l
+}
+/// der Fensterrahmen der Vordertür, das feste Fenster davor
+let FENSTER = [[1.452, GURT + 0.003], [1.452, K.rinne(1.452) - 0.006], [0.470, TUER_O + 0.003], [0.470, GURT + 0.003]]
+let FENSTER_B = [0.036, 0.036, 0.046, 0.006]
+let ECKFENSTER = [[1.458, GURT + 0.0005], [1.984, GURT + 0.0005], [1.770, 1.904], [1.458, K.rinne(1.458) + 0.002]]
+
+// ---- hinten: die Türen von der Mitte bis s, die Ecke
+let HTUER_U = 0.600
+let HTUER_O = 1.892
+let HTUER_S = B.s_bei(K, 0.801, 1.0)
+let ECKE_Z = -1.720
+let ECKE_S = K.hinten_z(ECKE_Z)
