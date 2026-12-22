@@ -130,12 +130,24 @@ fn _mit(a, l) {
   return out
 }
 
+/// die Höhe des Dachs von unten bei x (die Wölbung von _dach)
+fn _woelbung(x) {
+  let u = x / (H + 0.09)
+  return YT + 0.010 + (M.dach - YT - 0.03) * (1.0 - u * u * (0.75 + 0.25 * u * u))
+}
+
 /// die Stirnwände, der Boden, die Wände zwischen den Abteilen, die Bänke, die Decke
 fn _innen(t, lack, klasse) {
   let st = []
+  // (eine Stirnwand reicht bis unter die Wölbung des Dachs)
+  let giebel = [[-H + 0.006, B - 0.12], [H - 0.006, B - 0.12]]
+  for k in 0..15 {
+    let x = (H - 0.006) * (1.0 - 2.0 * k / 14)
+    giebel.push([x, _woelbung(x)])
+  }
   for s in [1, -1] {
-    st.push(kiste(-H + 0.006, B - 0.12, math.min(s * K, s * (K - 0.05)), H - 0.006, YT + 0.16, math.max(s * K, s * (K - 0.05))))
-    for x in [-H + 0.01, -0.46, 0.42, H - 0.05] { st.push(kiste(x, B - 0.10, math.min(s * (K - 0.01), s * (K + 0.014)), x + 0.04, YT + 0.14, math.max(s * (K - 0.01), s * (K + 0.014))).bevel(0.004, 1)) }
+    st.push(geom.extrude(giebel, 0.05).move(0, 0, s * (K - 0.025)))
+    for x in [-H + 0.01, -0.46, 0.42, H - 0.05] { st.push(kiste(x, B - 0.10, math.min(s * (K - 0.01), s * (K + 0.014)), x + 0.04, math.min(_woelbung(x), _woelbung(x + 0.04)) - 0.01, math.max(s * (K - 0.01), s * (K + 0.014))).bevel(0.004, 1)) }
     for y in [B - 0.10, YF - 0.07, YT - 0.07] { st.push(kiste(-H + 0.01, y, math.min(s * (K - 0.01), s * (K + 0.013)), H - 0.01, y + 0.04, math.max(s * (K - 0.01), s * (K + 0.013))).bevel(0.004, 1)) }
   }
   t.push(teil(geom.merge(st).uv(1), lack, "kasten stirn"))

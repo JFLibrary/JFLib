@@ -29,6 +29,7 @@ build/win/game2.exe --bilder DIR [--res WxH]     # pictures of the scripted play
 build/win/game2.exe --bankbilder DIR [--nur taschenuhr,laden]   # (wave 5) the bench offscreen: every device closed, opened, running
 build/win/game2.exe --klang DIR                  # (wave 5) every sound and scenes of the town as WAV files, with a list (liste.txt)
 build/win/game2.exe --stumm                      # the window without sound
+build/win/game2.exe --kapitel-text FILE          # (wave 5) the story to read: every text in the order of play
 build/win/game2.exe --leute 600 --autos 30,20    # (g2fix) so many people in the town, vehicles by day and in the evening (450; 30, 14)
 build/release/win/game2.exe --bench              # every frame's time at 1920 x 1080: the quarter loading, three views, the play
 build/release/win/game2.exe --bench --bench-teil vergleich --bench-bilder DIR   # the picture's settings compared on the play
@@ -174,6 +175,9 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/leute_bilder.rs` | (wave 5) `--leute-bilder DIR --welt build/game2-stadt [--nur NAME]`: every kind of person, their walks and gestures, the market, a street, a lane with their people; `--messen`: what they cost |
 | `src/app.rs` | the window: start menu, ticks from the clock (none until the cells around the focus are in), the HUD (text widgets on dark plates), the dialog box, the pause menu with save and load, scripted commands for the tests |
 | `game2_core`: `reparatur.rs`, `geraete.rs` | (wave 5) the bench's state and hands, the customers; the devices' data (`content/spiel/geraete/geraete.jfs`: parts with what lies over them and their tool, wheels with their teeth, faults with their spare parts' notes) and the customers' (`kunden.jfs`) |
+| `game2_core`: `kapitel.rs`, `erzaehlung.rs`, `zug.rs` | (wave 5, the story) the chapters: what starts them, the people of the story and where they stand, customers who come into the shop, the notebook, the cash book, the cutscenes tick by tick, their share of the save and the checksum; the reader of their data; the arrival's train on its track |
+| `src/zwischen.rs`, `src/bild_zug.rs` | (wave 5, the story) the cutscenes' bars, subtitles and titles, the notebook, the cash book's pages, the loupe; the train, the suitcase, smoke and steam |
+| `src/t_kapitel.rs`, `t_kapitel_stadt.rs`, `kapitel_text.rs`, `kapitel_bilder.rs` | (wave 5, the story) its tests in the replica and in the whole town, `--kapitel-text FILE` (every text in the order of play), `--kapitel-bilder DIR` |
 | `src/klang.rs`, `src/klang/` | (wave 5) the sound: `synth.rs` (the bank of computed sounds), `quellen.rs` (what sounds on: motors, wheels, wind, water, clocks, birds, murmur), `misch.rs` (the desk: voices by importance, the room, the ceiling), `karte.rs` (what is under the foot, from `content/klang/boden.karte`; the town's places from `orte.txt`), `regie.rs` (what is to be heard now), `dateien.rs` (`--klang`) |
 | `src/bild_bank.rs` | (wave 5) the bench in the scene: the devices' parts from one baked model (`modelle/geraete`), tools, spare parts, the counter and the shelf |
 | `game2_core`: `munster.rs`, `arten.rs`, `bauart.rs`, `panzer.rs`, `anhaenger.rs`, `flug.rs`, `waffen.rs`, `beschuss.rs`, `gefecht.rs`, `panzer_ki.rs` | the training area: its ground and ranges; the kinds of vehicles with their numbers, what their model's data files say, one of them driving (tracks, wheels, joints) and flying, what a lorry pulls (the hook, the gun, its crew), weapons, what a shell does to armour, the fight, the crews |
@@ -194,6 +198,8 @@ the pause, without the window's focus, in every script and test, and where there
 | `tools/welt.py` | bakes the world: first `lage.jfs` (orte.jfs against the plan), then the market's cells (`content/stadt/markt.jfs`), the workshop's furniture, the figure in its rest pose, the car; the town's anchors as the bake printed them into `welt.txt` |
 | `content/fahrzeuge/` | (wave 5) the vehicles: the tram (`bahn_bau.jfs`, its measures for the model and the collision in `bahn_masse.jfs`), the open tourer, the delivery van, the cab and the cart (`gespann_bau.jfs`), the horse in its harness (`pferd_bau.jfs`) and its gaits (`pferd_gang.jfs`, computed; `pferd_gang_probe.jfs`: their fit and motion check), the drivers (`fahrer_bau.jfs`); `linie.jfs` and `netz.jfs` from `tools/netz.py` |
 | `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `fahrer.jfs` (the seated poses at the wheel per turn of the steering wheel, data the game reads), `fahrer_probe.jfs` (computes them from the car's measures, compares them with fahrer.jfs and checks the figure in the car in every position by fit and motion), `geschichte/` (items, quest, dialogs, use rules), `geraete/` (wave 5: the bench's five devices, their data, the tools, the customers) |
+| `content/spiel/geschichte/` | the story: the first jobs and talks, (wave 5) the six chapters (`kapitel.txt`), their people and places (`kapitel_orte.jfs`; a place that does not exist yet is `nil` and the story waits there), their talks (`k_*.txt`), the cutscenes (`film_*.txt`), the signs in the clocks (`zeichen.jfs`), the cash book (`kassenbuch.jfs`, `.txt`), the things (`dinge.txt`) |
+| `content/zug/` | (wave 5, the story) the arrival's train (`lok_bau.jfs`, `wagen_bau.jfs`, their measures in `zug_masse.jfs`) and the suitcase (`koffer.jfs`) |
 | `content/leute/` | (wave 5) the town's people: `mensch.jfs` (a person from measures: the style sample's head, hands and skeleton, clothes as shells of their own, three levels of detail), `leute.jfs` (a workman, a citizen, a lady, a maid, an old man, a boy, a girl, with what only some wear; `--param art=dame --param stufe=0 --pruefen --bewegung`), `bewegungen.jfs` (the walk in a long skirt, of the old, talking, listening, looking, waiting, sitting, sweeping, greeting: data the game reads), `pruefung.jfs` (which of them each makes, what the motion check lets pass), `tueren.jfs` (where the town's houses have their doors and shop windows), `wege.bin` (the ways, made by `tools/wege.py`) |
 
 The places in the town come from one data file (`content/spiel/orte.jfs`): the start, the workshop's frame in the town (the
@@ -247,13 +253,17 @@ and runs through them and is ringed in, on a square, a pavement, before a door, 
 middle plays on the same; with `--welt build/game2-stadt` every half metre of the ways against the town's baked collision),
 `leben` (wave 5: the traffic, the tram and the people together as in the window, a figure at four places in the morning and the
 evening, five minutes each, `--quick`: one, `--ganz`: twenty: nobody in a vehicle, no vehicle, nobody on foot and no tram waits for minutes; a
-tram left standing before a cart that crosses the rails). The window's
+tram left standing before a cart that crosses the rails), `kapitel` (wave 5, the story: the content without findings; the story
+played from the arrival to its end by a scripted player and by players who take its free parts in random order, a save in
+every chapter, saves from before; with `--welt build/game2-stadt` every person and place against the baked town, every tick of the
+first cutscene, the ways on foot between the people, chapter 1 by inputs alone, customers who walk in, also round a player who
+stands in the way; `--quick`, `--nur-stadt`, `--teil orte|film|wege|kapitel1|besuch`). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
 `auto.uis` (in, drive, handbrake, out), `springen.uis` (the menu, the loading
 screen, a jump), `kamera.uis` (the mouse and the pad's right stick turn the view, the view stays, W turns the figure into it, Esc
 frees the pointer and pauses, a dialog frees it, in the car the swing back; a script's run shows where the camera looks and
-whether the game holds the pointer in lines of their own), `werkbank.uis` (wave 5: one whole repair with the keys, the pointer and the pad by turns), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
+whether the game holds the pointer in lines of their own), `geschichte/ankunft.uis` and `geschichte/anfang.uis` (wave 5, by hand, they need the whole town: `game2 --welt build/game2-stadt --script FILE`: the arrival watched, the arrival skipped and the story's beginning), `werkbank.uis` (wave 5: one whole repair with the keys, the pointer and the pad by turns), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
 workshop's fit, with the inspection sheet), `figur_gang.uis` (the gait's key poses through the motion check), `fahrer_passung.uis` (the figure at the wheel in five
 positions of the steering wheel, fit and motion), (wave 5) `geraet_*.uis` (each device of the bench in eight tooth positions, whole and broken
-by turns, and the tools: their fit).
+by turns, and the tools: their fit), `zug_*.uis` (the arrival's engine, carriage and suitcase: their fit).
