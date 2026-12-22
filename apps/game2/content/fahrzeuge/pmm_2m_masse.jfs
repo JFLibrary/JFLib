@@ -102,8 +102,8 @@ let PONTON = {
   // erst der obere, dann der untere
   folge: 1,
   auf: [
-    {gelenk: "ponton l", kasten: [1.690, 1.120, -5.600, 4.950, 1.900, 3.800, 0.88]},
-    {gelenk: "ponton r", kasten: [-4.950, 1.120, -3.950, -1.690, 1.900, 5.450, 0.88]},
+    {gelenk: "ponton l", kasten: [1.690, 1.000, -5.600, 4.950, 1.910, 3.800, 0.95]},
+    {gelenk: "ponton r", kasten: [-4.950, 1.000, -3.950, -1.690, 1.910, 5.450, 0.95]},
   ],
   strahlen: [],
   riegel: [],
@@ -118,6 +118,8 @@ let PONTON = {
   ],
   gehoben: 82,
   tempo: [2.700, 1.600, 1.400],
-  traegt: 50000,
+  traegt: 58000,
+  // die Pontons sind dicht: erst wenn die Kante so weit unter Wasser liegt, läuft eines voll
+  ueberspuelt: 0.150,
   umriss: [4.980, 6.100, 0.250],
 }

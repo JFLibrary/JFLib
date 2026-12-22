@@ -248,6 +248,31 @@ pub fn mass_tests(c: &mut Ctx) {
 // ---------------------------------------------------------------- motion
 
 pub fn motion_tests(c: &mut Ctx) {
+    // other mass properties on the way: the body goes on moving as it did, from then on it is the one that had them from the start
+    {
+        let (at, box_) = (Iso::new(Vec3::new(1.0, 5.0, -2.0), Quat::from_axis_angle(Vec3::new(0.0, 0.6, 0.8), 0.7)), Shape::cuboid(Vec3::new(0.5, 0.3, 0.8)));
+        let old = MassProps::new(3.0, Vec3::new(0.1, 0.0, -0.2), Mat3::diagonal(Vec3::new(0.7, 0.9, 0.4)));
+        let new = MassProps::new(8.0, Vec3::new(-0.2, 0.1, 0.3), Mat3::diagonal(Vec3::new(2.0, 5.0, 4.0)));
+        let mut sim = Simulation::with_params(no_gravity());
+        let a = sim.add(RigidBody::dynamic(box_.clone(), at).with_mass(old).with_velocity(Vec3::new(1.0, -2.0, 0.5)).with_angular_velocity(Vec3::new(0.4, 1.5, -0.8))).expect("a");
+        let points = [Vec3::new(0.5, 5.2, -2.3), Vec3::new(1.7, 4.0, -1.0)];
+        let before = points.map(|p| sim.velocity_at(a, p).unwrap_or(Vec3::ZERO));
+        let set = sim.set_mass(a, new);
+        let off = points.iter().zip(before).map(|(&p, v)| (sim.velocity_at(a, p).unwrap_or(Vec3::ZERO) - v).length()).fold(0.0, f64::max);
+        let place = sim.iso(a).map_or(9.0, |i| (i.pos - at.pos).length());
+        c.check(set && sim.mass(a) == Some(new) && off < 1e-12 && place < 1e-12, || format!("set_mass moves the body: {off:e} m/s, {place:e} m"));
+        let (v, w) = sim.velocity(a).unwrap_or((Vec3::ZERO, Vec3::ZERO));
+        let mut fresh = Simulation::with_params(no_gravity());
+        let b = fresh.add(RigidBody::dynamic(box_, at).with_mass(new).with_velocity(v).with_angular_velocity(w)).expect("b");
+        for (s, k) in [(&mut sim, a), (&mut fresh, b)] {
+            s.apply_impulse(k, Vec3::new(4.0, 1.0, -3.0), points[1]);
+            run(s, 90);
+        }
+        let far = sim.iso(a).zip(fresh.iso(b)).map_or(9.0, |(x, y)| (x.pos - y.pos).length());
+        c.check(far < 1e-9, || format!("after set_mass it flies {far:e} m beside the body made with that mass"));
+        let still = sim.add(RigidBody::fixed(Shape::sphere(1.0), Iso::at(Vec3::new(9.0, 0.0, 0.0)))).expect("still");
+        c.check(!sim.set_mass(still, new) && !sim.set_mass(a, MassProps::new(-1.0, Vec3::ZERO, Mat3::ZERO)) && sim.mass(a) == Some(new), || "set_mass took a fixed body or a mass below zero".into());
+    }
     let p = SimParams::default();
     let n = p.substeps as f64;
     let h = DT / n;

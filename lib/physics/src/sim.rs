@@ -809,6 +809,27 @@ impl Simulation {
         self.rb(id).map(|r| r.mass)
     }
 
+    /// give a dynamic body other mass properties where it is (its shape stays: a load taken up, a part folded out).  It
+    /// goes on moving as it did, its new centre of mass with the velocity of that point.  -> false when the id is dead,
+    /// the body is not dynamic or the properties are not valid ([`MassProps::is_valid`])
+    pub fn set_mass(&mut self, id: BodyId, mass: MassProps) -> bool {
+        let Some(shape) = self.world.body(id).map(|b| b.shape.clone()) else {
+            return false;
+        };
+        let Some(r) = self.rb_mut(id).filter(|r| r.dynamic() && mass.is_valid()) else {
+            return false;
+        };
+        let center = r.iso().transform_point(mass.center);
+        r.v += r.w.cross(center - r.center);
+        r.center = center;
+        r.inv_mass = 1.0 / mass.mass;
+        r.inv_inertia = if r.fixed_rotation { Mat3::ZERO } else { mass.inertia.inverse().unwrap_or(Mat3::ZERO) };
+        r.mass = mass;
+        (r.extent_max, r.extent_min) = extents(&shape, mass.center);
+        self.wake_slot(id.index());
+        true
+    }
+
     /// is it awake (a static body never is)
     pub fn is_awake(&self, id: BodyId) -> bool {
         self.rb(id).is_some_and(|r| r.awake)

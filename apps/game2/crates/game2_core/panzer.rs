@@ -473,15 +473,25 @@ pub fn lage_von(ort: Vec3, gier: f64) -> Iso {
     Iso::new(ort, Quat::from_axis_angle(Vec3::Y, gier + core::f64::consts::PI))
 }
 
+/// how heavily a box of its height, so wide and so long, with its weight turns
+pub(crate) fn traegheit(b: &Bauart, m: f64, l: f64) -> Mat3 {
+    let (h, k) = (2.0 * b.halb.y + 0.96, b.w.masse / 12.0);
+    Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))
+}
+
+/// its hull alone (nothing folded out)
+pub(crate) fn traegheit_wanne(b: &Bauart) -> Mat3 {
+    // (a trailer is as long as from its eye to its axle)
+    traegheit(b, 2.0 * b.halb.x - 0.2, b.gezogen.as_ref().map_or(2.0 * b.halb.z, |g| 1.1 * g.oese.z.abs()))
+}
+
 fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     let mut o = *iso;
     o.pos = iso.transform_point(b.mitte);
-    // (a trailer is as long as from its eye to its axle)
-    let (h, l, m) = (2.0 * b.halb.y + 0.96, b.gezogen.as_ref().map_or(2.0 * b.halb.z, |g| 1.1 * g.oese.z.abs()), 2.0 * b.halb.x - 0.2);
-    let k = b.w.masse / 12.0;
     // (a helicopter's weight hangs under its rotor, between its wheels)
     // (and what stands on wheels has its weight so low that its tyres slide before it falls over)
-    let tief = if b.antrieb == Antrieb::Rad { crate::fahrwerk::schwerpunkt(b) } else { -0.12 };
+    // (hollow floats on a tracked hull: its weight lies in the hull below them, or it would turn over afloat)
+    let tief = if b.antrieb == Antrieb::Rad { crate::fahrwerk::schwerpunkt(b) } else if b.ponton.is_some() { 1.25 - b.mitte.y } else { -0.12 };
     let mut schwer = Vec3::new(0.0, tief, b.luft.as_ref().map_or(0.0, |f| f.rotor.z - b.mitte.z));
     let mut form = Shape::cuboid(b.halb);
     if let Some(g) = &b.gezogen {
@@ -496,7 +506,7 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
         form = crate::fahrwerk::wanne(b).unwrap_or(form);
     }
     RigidBody::dynamic(form, o)
-        .with_mass(MassProps::new(b.w.masse, schwer, Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
+        .with_mass(MassProps::new(b.w.masse, schwer, traegheit_wanne(b)))
         .with_friction(0.35)
         .with_layers(EBENE_PANZER, crate::fracht::maske(b))
 }

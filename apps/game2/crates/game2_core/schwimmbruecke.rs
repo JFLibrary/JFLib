@@ -21,7 +21,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use physics::math::{atan2, clamp, max, min, sincos, sqrt};
-use physics::{BodyId, Filter, Iso, Joint, JointId, JointKind, Quat, RigidBody, Shape, Simulation, Spring, Vec3};
+use physics::{BodyId, Filter, Iso, Joint, JointId, JointKind, MassProps, Mat3, Quat, RigidBody, Shape, Simulation, Spring, Vec3};
 
 use crate::bauart::{An, Gelenk};
 use crate::daten::{Daten, Wert};
@@ -45,7 +45,8 @@ pub struct Stueck {
 }
 
 /// a ramp that folds out by joints of its own: the end it belongs to, the joint that lets it down (its angle where the ramp lies level, which
-/// way it goes down), what unfolds before that; the float it is folded under, how far that is raised for it to come out (hebt, hoch)
+/// way it goes down), what unfolds before that; what unfolds on its way, while it stands so far up (ab, nachher); the float it is folded
+/// under, how far that is raised for it to come out (hebt, hoch); what hangs on that float and only swings while float and ramp make room
 #[derive(Clone, Debug)]
 pub struct Klappe {
     pub ende: usize,
@@ -54,6 +55,17 @@ pub struct Klappe {
     pub sinn: f64,
     pub vorher: Vec<usize>,
     pub hebt: Option<(usize, f64)>,
+    pub ab: f64,
+    pub nachher: Vec<usize>,
+    pub raum: Option<Raum>,
+}
+
+/// (raum) those joints swing while the float stands at `bei`, the ramp at `auf`
+#[derive(Clone, Debug)]
+pub struct Raum {
+    pub gelenke: Vec<usize>,
+    pub bei: f64,
+    pub auf: f64,
 }
 
 /// what a link's file says of it (PONTON)
@@ -73,6 +85,8 @@ pub struct Angaben {
     pub enden: [Vec<(Vec3, Vec3)>; 2],
     /// the joints that fold the floats out, what floats of each once it is out (and only while another joint is at rest)
     pub schwimmer: Vec<usize>,
+    /// each waits for the one before it (on the way in for the one after it)
+    pub folge: bool,
     pub auf: Vec<(usize, Option<usize>, Kasten)>,
     pub strahlen: Vec<usize>,
     /// a bolt into the neighbour: the joint, at which end
@@ -84,6 +98,8 @@ pub struct Angaben {
     pub spuren: Vec<f64>,
     pub stuecke: Vec<Stueck>,
     pub klappen: Vec<Klappe>,
+    /// how far up the ramps are held over the water (degrees)
+    pub gehoben: f64,
     /// what takes the place of the piece without an end
     pub hubboden: Option<usize>,
     /// the crane's five joints (turn, lift, two that draw out, the hook) and its shortest reach
@@ -92,8 +108,17 @@ pub struct Angaben {
     pub tempo: [f64; 3],
     /// how much stands on one alone (kg; the display)
     pub traegt: f64,
+    /// so far its deck's edge may go under before water runs in (m; less than nothing: that much must stay over it)
+    pub ueberspuelt: f64,
     /// half its size on the water folded out (x, z), the middle of that along z
     pub umriss: [f64; 3],
+}
+
+impl Raum {
+    /// all of them are where they shall be
+    fn da(&self, bau: &[Gelenk], w: &[f64], aus: bool) -> bool {
+        self.gelenke.iter().all(|&k| w[k] == if aus { bau[k].bis } else { bau[k].ruhe })
+    }
 }
 
 impl Angaben {
@@ -131,9 +156,20 @@ impl Angaben {
         }
         let mut klappen = Vec::new();
         for s in liste(p.get("klappen")) {
-            let vorher = liste(s.get("vorher")).iter().map(|v| g(Some(v), "klappen")).collect::<Result<Vec<_>, _>>()?;
+            let gelenke = |n: &str| liste(s.get(n)).iter().map(|v| g(Some(v), "klappen")).collect::<Result<Vec<_>, _>>();
             let zahl = |n: &str, sonst: f64| s.get(n).and_then(|v| v.zahl()).unwrap_or(sonst);
-            klappen.push(Klappe { ende: ende(s.get("ende")).ok_or("PONTON: klappen: ende 0 oder 1")?, gelenk: g(s.get("gelenk"), "klappen")?, eben: zahl("eben", 180.0) * GRAD, sinn: zahl("sinn", 1.0), vorher, hebt: s.get("hebt").map(|v| g(Some(v), "klappen")).transpose()?.map(|h| (h, zahl("hoch", 90.0) * GRAD)) });
+            let raum = gelenke("raum")?;
+            klappen.push(Klappe {
+                ende: ende(s.get("ende")).ok_or("PONTON: klappen: ende 0 oder 1")?,
+                gelenk: g(s.get("gelenk"), "klappen")?,
+                eben: zahl("eben", 180.0) * GRAD,
+                sinn: zahl("sinn", 1.0),
+                vorher: gelenke("vorher")?,
+                hebt: s.get("hebt").map(|v| g(Some(v), "klappen")).transpose()?.map(|h| (h, zahl("hoch", 90.0) * GRAD)),
+                ab: zahl("ab", 90.0) * GRAD,
+                nachher: gelenke("nachher")?,
+                raum: if raum.is_empty() { None } else { Some(Raum { gelenke: raum, bei: zahl("raum_bei", 110.0) * GRAD, auf: zahl("raum_auf", 90.0) * GRAD }) },
+            });
         }
         let mut riegel = Vec::new();
         for s in liste(p.get("riegel")) {
@@ -158,6 +194,7 @@ impl Angaben {
             deck: kaesten(p.get("deck"))?,
             enden: [kaesten(enden.first())?, kaesten(enden.get(1))?],
             schwimmer: namen("schwimmer")?,
+            folge: z("folge").unwrap_or(0.0) != 0.0,
             auf,
             strahlen: namen("strahlen")?,
             riegel,
@@ -167,10 +204,12 @@ impl Angaben {
             spuren: p.get("spuren").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahl()).collect(),
             stuecke,
             klappen,
+            gehoben: z("gehoben").unwrap_or(HOCH),
             hubboden: p.get("hubboden").map(|v| g(Some(v), "hubboden")).transpose()?,
             kran,
             tempo: p.get("tempo").and_then(|v| v.zahlen::<3>()).ok_or("PONTON: tempo: [vor, zurück, quer] erwartet")?,
             traegt: z("traegt")?,
+            ueberspuelt: z("ueberspuelt").unwrap_or(-0.06),
             umriss: p.get("umriss").and_then(|v| v.zahlen::<3>()).ok_or("PONTON: umriss: [halbe Breite, halbe Länge, Mitte] erwartet")?,
         };
         if a.teilung < 1.0 || a.lang < 1.0 {
@@ -194,7 +233,7 @@ impl Angaben {
     /// how deep it reaches at a place of its outline (the vehicle's frame): one that lies across the stream is shallow at its ends, and an
     /// end that is raised does not reach down at all (None)
     fn tiefe(&self, kaesten: &[Kasten], x: f64, z: f64) -> Option<f64> {
-        let da = |k: &&Kasten| self.quer || (x - k.mitte.x).abs() < k.halb.x + 0.4 && (z - k.mitte.z).abs() < k.halb.z + 0.4;
+        let da = |k: &&Kasten| (x - k.mitte.x).abs() < k.halb.x + 0.4 && (z - k.mitte.z).abs() < k.halb.z + 0.4;
         kaesten.iter().filter(da).map(|k| k.mitte.y - k.halb.y).reduce(f64::min)
     }
 
@@ -203,8 +242,16 @@ impl Angaben {
         ziel.clear();
         ziel.extend_from_slice(fest);
         let weg = |k: usize| (gelenke[k] - bau[k].ruhe) / (bau[k].bis - bau[k].ruhe);
+        // (one after the other: the first one carries itself until the last one is down too, or it would push the vehicle over)
+        let alle = if self.folge { self.schwimmer.iter().map(|&k| weg(k)).fold(1.0, f64::min) } else { 1.0 };
+        let alle = clamp((alle - 0.6) / 0.4, 0.0, 1.0);
         for (k, ohne, kasten) in &self.auf {
-            let u = clamp((weg(*k) - 0.6) / 0.4, 0.0, 1.0) * ohne.map_or(1.0, |o| clamp(1.0 - 4.0 * weg(o), 0.0, 1.0));
+            // (what hangs on another float is only down with it)
+            let an = match bau[*k].an {
+                An::Gelenk(e) if self.schwimmer.contains(&e) => clamp((weg(e) - 0.6) / 0.4, 0.0, 1.0),
+                _ => 1.0,
+            };
+            let u = alle * an * clamp((weg(*k) - 0.6) / 0.4, 0.0, 1.0) * ohne.map_or(1.0, |o| clamp(1.0 - 4.0 * weg(o), 0.0, 1.0));
             if u > 0.0 {
                 ziel.push(Kasten { dicht: kasten.dicht * u, ..*kasten });
             }
@@ -438,6 +485,8 @@ const ZU_LANGE: f64 = 16.0;
 /// so long (m) is a ferry: it puts out the ramps at both its ends
 const FAEHRE: core::ops::RangeInclusive<f64> = 9.0..=24.0;
 /// where a link whose road runs along it feels for the ground (shares of half its size on the water): its ends, its sides, its hull's ends
+/// (one that lies along the stream: its sides, its ends, its hull's sides)
+const QUER: [(f64, f64); 10] = [(1.0, 0.8), (1.0, 0.0), (1.0, -0.8), (-1.0, 0.8), (-1.0, 0.0), (-1.0, -0.8), (0.0, 0.95), (0.0, -0.95), (0.35, 0.0), (-0.35, 0.0)];
 const LAENGS: [(f64, f64); 10] = [(1.0, 0.8), (1.0, 0.0), (1.0, -0.8), (-1.0, 0.8), (-1.0, 0.0), (-1.0, -0.8), (0.0, 1.0), (0.0, -1.0), (0.0, 0.5), (0.0, -0.5)];
 /// how far a hinge between two bends (degrees)
 const KNICK: f64 = 0.9;
@@ -447,9 +496,11 @@ const STEIL: [f64; 2] = [11.0, 9.0];
 /// how hard they prop up their end (N per metre it dips, N at most); longer links than this (m) are heavier, their rams as much stronger
 const STUETZE: [f64; 2] = [130_000.0, 90_000.0];
 const STUETZE_BIS: f64 = 9.0;
-/// how far up they are held over the water (degrees)
+/// how far up they are held over the water (degrees; where the file says nothing else)
 const HOCH: f64 = 5.0;
 const RAMPE_NASS: f64 = 0.45;
+/// where the crane's boom stands while the road is there: along its edge, to the vehicle's left
+const KRAN_STEHT: f64 = -90.0 * GRAD;
 /// the hook goes so fast (m/s), hangs so far over what it holds
 const HAKEN: f64 = 2.6;
 const GEHAENGE: f64 = 0.45;
@@ -859,7 +910,7 @@ impl Gefecht {
             let p = &self.panzer[k];
             let Some(a) = p.bau.ponton.as_ref() else { continue };
             let l = p.lage(sim);
-            for &(x, z) in if a.quer { &[(1.0, 0.8), (1.0, 0.0), (1.0, -0.8), (-1.0, 0.8), (-1.0, 0.0), (-1.0, -0.8), (0.0, 1.0), (0.0, -1.0)][..] } else { &LAENGS } {
+            for &(x, z) in if a.quer { &QUER[..] } else { &LAENGS } {
                 let Some(unten) = a.tiefe(&p.wasser.rumpf.kaesten, x * a.umriss[0], z * a.umriss[1]) else { continue };
                 let ort = l.transform_point(Vec3::new(x * a.umriss[0], unten, a.umriss[2] + z * a.umriss[1]));
                 if (ort - l.pos).dot(hin) < 0.0 {
@@ -912,16 +963,33 @@ impl Gefecht {
         // (one a ramp is folded under is that ramp's while it goes out and in)
         let rampen = q.rampen;
         let gehoben = |k: usize| a.klappen.iter().any(|x| x.hebt.is_some_and(|h| h.0 == k) && rampen[x.ende].legt > 0.0);
-        for &k in a.schwimmer.iter().filter(|&&k| tuer && !gehoben(k)) {
-            // (what hangs on another float follows it out, and goes in before it)
+        let weg = |w: &[f64], k: usize| (w[k] - bau.gelenke[k].ruhe) / (bau.gelenke[k].bis - bau.gelenke[k].ruhe);
+        for (n, &k) in a.schwimmer.iter().enumerate().filter(|&(_, &k)| tuer && !gehoben(k)) {
             let g = &bau.gelenke[k];
-            let frei = if q.aus {
-                !matches!(g.an, An::Gelenk(e) if a.schwimmer.contains(&e) && (p.gelenke[e] - bau.gelenke[e].ruhe) / (bau.gelenke[e].bis - bau.gelenke[e].ruhe) < 0.6)
+            let mut ziel = if q.aus { g.bis } else { g.ruhe };
+            // (what hangs on another float follows it out, and goes in before it)
+            let mut frei = if q.aus {
+                !matches!(g.an, An::Gelenk(e) if a.schwimmer.contains(&e) && weg(&p.gelenke, e) < 0.6)
             } else {
                 a.schwimmer.iter().all(|&c| bau.gelenke[c].an != An::Gelenk(k) || p.gelenke[c] == bau.gelenke[c].ruhe)
             };
+            // (first the crane's boom out of the way of the floats that come in)
+            frei &= q.aus || q.haken.is_none() && a.kran.is_none_or(|c| p.gelenke[c.0[0]] == bau.gelenke[c.0[0]].ruhe);
+            // (one over the other: the next one waits until the one before it is out of its way)
+            if a.folge {
+                frei &= if q.aus { n == 0 || weg(&p.gelenke, a.schwimmer[n - 1]) > 0.45 } else { a.schwimmer.get(n + 1).is_none_or(|&c| weg(&p.gelenke, c) < 0.55) };
+            }
+            // (in the way of the ramp folded beneath it: the float waits half-way, the ramp opens, it swings, the ramp closes, the float goes on)
+            for x in &a.klappen {
+                let (Some((h, _)), Some(raum)) = (x.hebt, &x.raum) else { continue };
+                if h == k && !(raum.da(&bau.gelenke, &p.gelenke, q.aus) && p.gelenke[x.gelenk] == bau.gelenke[x.gelenk].ruhe) {
+                    (ziel, frei) = (raum.bei, true);
+                } else if raum.gelenke.contains(&k) {
+                    frei = p.gelenke[h] == raum.bei && p.gelenke[x.gelenk] == raum.auf || p.gelenke[k] == ziel;
+                }
+            }
             if frei {
-                p.gelenke[k] = hin(p.gelenke[k], if q.aus { g.bis } else { g.ruhe }, g.tempo * DT);
+                p.gelenke[k] = hin(p.gelenke[k], ziel, g.tempo * DT);
             }
         }
         let offen = q.schwimmt || q.offen;
@@ -938,7 +1006,7 @@ impl Gefecht {
         // (corner by corner: heeled over, one side goes under first)
         let ueber = if q.schwimmt && q.offen {
             let (h, lang) = (Vec3::new(a.umriss[0], a.hoehe, 0.0), 0.68 * a.umriss[1]);
-            let ecke = |x: f64, z: f64| clamp((0.06 + spiegel - l.transform_point(Vec3::new(x * h.x, h.y, a.umriss[2] + z * lang)).y) / 0.35, 0.0, 1.0);
+            let ecke = |x: f64, z: f64| clamp((spiegel - a.ueberspuelt - l.transform_point(Vec3::new(x * h.x, h.y, a.umriss[2] + z * lang)).y) / 0.35, 0.0, 1.0);
             0.25 * (ecke(1.0, 1.0) + ecke(1.0, -1.0) + ecke(-1.0, 1.0) + ecke(-1.0, -1.0))
         } else {
             0.0
@@ -987,12 +1055,12 @@ impl Gefecht {
     /// how the ramps at an end point: down to the ground there, or held up -> whether there is ground for them
     fn neigen(sim: &Simulation, a: &Angaben, l: &Iso, r: &mut Rampe, ende: usize) -> bool {
         let ziel = if r.angehoben { None } else { rampe_lage(sim, a, l, ende) };
-        let neigung = if r.angehoben { Some(-HOCH * GRAD) } else { ziel.as_ref().map(|r| r.neigung) };
+        let neigung = if r.angehoben { Some(-a.gehoben * GRAD) } else { ziel.as_ref().map(|r| r.neigung) };
         r.unten = false;
         if let Some(w) = neigung {
             // (it follows the ground softly while the link rises and sinks; up and down its rams take their time)
             let weit = (w - r.neigung).abs();
-            r.neigung = if r.legt < 1.0 { w } else { hin(r.neigung, w, if r.angehoben || weit > 0.03 { 0.045 } else { 0.25 } * DT) };
+            r.neigung = if r.legt < 1.0 { w } else { hin(r.neigung, w, if weit > 0.30 { 0.16 } else if r.angehoben || weit > 0.03 { 0.045 } else { 0.25 } * DT) };
             r.unten = !r.angehoben && (w - r.neigung).abs() < 0.015;
         }
         r.angehoben || ziel.is_some_and(|r| r.reicht)
@@ -1004,13 +1072,21 @@ impl Gefecht {
         let p = &mut self.panzer[i];
         let an = (0..2).find(|&e| q.rampen[e].legt > 0.0).or_else(|| (0..2).find(|&e| q.rampen[e].soll));
         let Some(ende) = an.or(q.haken.map(|_| 0)) else {
-            // (the crane back into its place, last its boom)
+            // (the crane back into its place; its boom stands off the road while there is one)
             q.teile = [None; STUECKE];
             for k in a.kran.iter().flat_map(|k| &k.0).chain(&a.hubboden) {
-                p.gelenke[*k] = hin(p.gelenke[*k], bau.gelenke[*k].ruhe, bau.gelenke[*k].tempo * DT);
+                let ziel = if q.offen && q.aus && a.kran.is_some_and(|c| c.0[0] == *k) { KRAN_STEHT } else { bau.gelenke[*k].ruhe };
+                p.gelenke[*k] = hin(p.gelenke[*k], ziel, bau.gelenke[*k].tempo * DT);
             }
             return;
         };
+        if let (Some((k, _)), None) = (a.kran, q.haken) {
+            // (from there it begins)
+            p.gelenke[k[0]] = hin(p.gelenke[k[0]], KRAN_STEHT, bau.gelenke[k[0]].tempo * DT);
+            if p.gelenke[k[0]] != KRAN_STEHT {
+                return;
+            }
+        }
         let ab = q.rampen[ende].soll;
         let boden = Self::neigen(sim, a, l, &mut q.rampen[ende], ende);
         let legt = q.rampen[ende].legt;
@@ -1047,7 +1123,7 @@ impl Gefecht {
             if let (Some((k, kurz)), Some(ziel)) = (&a.kran, haken) {
                 let fuss = l.inverse_transform_point(gelenk_iso(&bau, l, p.turm, p.rohr, &p.gelenke, k[1]).pos);
                 let fertig = if ab { legt >= 1.0 } else { legt <= 0.0 };
-                let heim = fuss + Vec3::new(0.0, 0.0, -*kurz);
+                let heim = fuss + Vec3::new(*kurz, 0.0, 0.0);
                 let jetzt = q.haken.unwrap_or(heim);
                 let soll = if fertig { heim } else { ziel };
                 let d = soll - jetzt;
@@ -1079,9 +1155,12 @@ impl Gefecht {
         };
         if !ab && r.legt <= 0.0 {
             // (at rest)
-            for n in k.vorher.iter().chain(core::iter::once(&k.gelenk)) {
-                geht(w, *n, g[*n].ruhe);
+            for &n in &k.vorher {
+                geht(w, n, g[n].ruhe);
             }
+            // (it makes room for what swings past it)
+            let platz = k.raum.as_ref().zip(k.hebt).filter(|(m, h)| w[h.0] == m.bei && !m.da(g, w, q.aus)).map(|(m, _)| m.auf);
+            geht(w, k.gelenk, platz.unwrap_or(g[k.gelenk].ruhe));
             return;
         }
         let boden = Self::neigen(sim, a, l, r, k.ende);
@@ -1106,7 +1185,16 @@ impl Gefecht {
                         geht(w, k.gelenk, liegt)
                     }
                 }
-                None if frei => geht(w, k.gelenk, liegt),
+                None if frei && k.nachher.iter().all(|&n| w[n] == g[n].bis) => geht(w, k.gelenk, liegt),
+                // (up first; standing it unfolds)
+                None if frei => {
+                    if geht(w, k.gelenk, k.ab) {
+                        for &n in &k.nachher {
+                            geht(w, n, g[n].bis);
+                        }
+                    }
+                    false
+                }
                 _ => false,
             }
         } else {
@@ -1120,7 +1208,15 @@ impl Gefecht {
                     }
                 }
                 Some((h, _)) => zu = geht(w, h, g[h].bis),
-                None => zu = geht(w, k.gelenk, g[k.gelenk].ruhe),
+                None if k.nachher.iter().all(|&n| w[n] == g[n].ruhe) => zu = geht(w, k.gelenk, g[k.gelenk].ruhe),
+                None => {
+                    zu = false;
+                    if geht(w, k.gelenk, k.ab) {
+                        for &n in &k.nachher {
+                            geht(w, n, g[n].ruhe);
+                        }
+                    }
+                }
             }
             if zu {
                 for &v in &k.vorher {
@@ -1151,6 +1247,7 @@ impl Gefecht {
                 q.weg(sim);
                 q.platten.clear();
                 sim.set_layers(koerper, EBENE_PANZER, crate::fracht::maske(&bau));
+                schwer(sim, koerper, crate::panzer::traegheit_wanne(&bau));
             }
             return;
         }
@@ -1158,6 +1255,8 @@ impl Gefecht {
             // (its box reaches over the road: from now on the plates stand for it)
             sim.set_layers(koerper, EBENE_RUMPF, EBENE_WELT | EBENE_TUER | EBENE_AUTO);
             sim.set_world_motion(true);
+            // (its floats lie far out, and the water beside them moves along: it rolls and turns that much more slowly)
+            schwer(sim, koerper, crate::panzer::traegheit(&bau, 2.0 * a.umriss[0], 2.0 * a.umriss[1]));
         }
         let (v, w) = sim.velocity(koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         // (its middle goes on with its speed, it turns on)
@@ -1175,7 +1274,8 @@ impl Gefecht {
         let gelenke = &self.panzer[i].gelenke;
         let da = [0, 1].map(|e| match a.klappen.iter().find_map(|k| k.hebt.filter(|_| k.ende == e)) {
             Some((h, _)) => gelenke[h] == bau.gelenke[h].bis,
-            None => !rampen[e].ausgelegt(),
+            // (one of its own joints: it is hinged at the deck's edge)
+            None => !rampen[e].ausgelegt() || a.klappen.iter().any(|k| k.ende == e),
         });
         let enden = enden.filter(|&(e, _, _)| da[e]).map(|(e, m, h)| (1 + e, dann.mul(&Iso::at(m)), h));
         let soll: Vec<(usize, Iso, Vec3)> = teile.chain(enden).chain((0..2).filter(|&e| rampen[e].ausgelegt()).map(rampe)).collect();
@@ -1474,6 +1574,13 @@ fn rampe_lage(sim: &Simulation, a: &Angaben, l: &Iso, ende: usize) -> Option<Ram
         unten = Vec3::new(q.x, y, q.z);
     }
     Some(Rampenlage { neigung: clamp(w, -STEIL[1] * GRAD, STEIL[0] * GRAD), ende: unten, reicht: w < STEIL[0] * GRAD && w > -STEIL[1] * GRAD })
+}
+
+/// another resistance against turning, everything else as it was
+fn schwer(sim: &mut Simulation, k: BodyId, traegheit: Mat3) {
+    if let Some(m) = sim.mass(k) {
+        sim.set_mass(k, MassProps::new(m.mass, m.center, traegheit));
+    }
 }
 
 /// the ramps' frame in the world: its beginning at the hinge, +z out along them, y up from them

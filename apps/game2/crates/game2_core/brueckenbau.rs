@@ -76,19 +76,27 @@ struct Baustelle {
     z: f64,
     gasse: f64,
     hinten: f64,
+    /// the lane before the row at the water
+    vorn: f64,
     /// the row's end they turn round at (z)
     ecke: f64,
 }
 
 /// on the west bank: the paved place's third ramp, the river's wide place upstream of it (behind the row: clear of the sign at x = 803)
-const WEST: Baustelle = Baustelle { rampe: 2, z: 655.0, gasse: 846.0, hinten: 810.5, ecke: 715.0 };
+const WEST: Baustelle = Baustelle { rampe: 2, z: 655.0, gasse: 846.0, hinten: 810.5, vorn: 882.0, ecke: 715.0 };
 
+/// the first place in the row at the water, between those that swim (and clear of the ramps' heads)
+const VORN: usize = fluss::UFER_REIHE;
 /// what stands on the bank: the kind, its places (platz); as many as reach over the river
-pub const STEHEN: [(crate::arten::Art, &[usize]); 2] = [(crate::arten::Art::AmphibieM3, &[13, 12, 11, 10, 9, 8, 7, 6, 5, 4]), (crate::arten::Art::Efa, &[3, 2, 1, 0])];
+pub const STEHEN: [(crate::arten::Art, &[usize]); 3] = [
+    (crate::arten::Art::AmphibieM3, &[13, 12, 11, 10, 9, 8, 7, 6, 5, 4]),
+    (crate::arten::Art::Efa, &[3, 2, 1, 0]),
+    (crate::arten::Art::Pmm2m, &[VORN + 15, VORN + 12, VORN + 11, VORN + 10, VORN + 6, VORN + 5, VORN + 4]),
+];
 
-/// a place for them and the yaw there: the second row of the paved bank
+/// a place for them and the yaw there: the second row of the paved bank, then the first one
 pub fn platz(k: usize) -> (Vec3, f64) {
-    fluss::uferplatz(fluss::UFER_REIHE + k)
+    fluss::uferplatz((fluss::UFER_REIHE + k) % (2 * fluss::UFER_REIHE))
 }
 
 /// how fast they drive over land, down a ramp, swim, come alongside (m/s)
@@ -495,6 +503,27 @@ impl Gefecht {
         let s = &WEST;
         let (r, sinn) = fluss::RAMPEN[b.rampe];
         let [x, z] = b.heim[k].0;
+        if x > s.gasse {
+            // ---- the row at the water: out along the bank, home by the lane behind it
+            let nach = if z < r[1] { 1.0 } else { -1.0 };
+            if heim {
+                let mut w = alloc::vec![([r[0] - 26.0 * sinn, r[1] - 2.0 * nach], 4.0)];
+                if (z - r[1]).abs() > 24.0 {
+                    w.push(([s.gasse + 6.0, r[1] - 12.0 * nach], 4.0));
+                    w.push(([s.gasse + 4.0, z + 12.0 * nach], LAND));
+                } else {
+                    w.push(([s.gasse + 6.0, 0.5 * (z + r[1])], 3.0));
+                }
+                w.extend([([x - 11.0, z], 2.6), ([x + 1.0, z], 1.8)]);
+                return w;
+            }
+            let mut w = alloc::vec![([s.vorn, z + 5.0 * nach], 2.6)];
+            if (z - r[1]).abs() > 20.0 {
+                w.push(([s.vorn, r[1] - 12.0 * nach], LAND));
+            }
+            w.push(([r[0] - 3.0 * sinn, r[1]], 2.6));
+            return w;
+        }
         if heim {
             let nach = if s.ecke > z { -1.0 } else { 1.0 };
             return alloc::vec![

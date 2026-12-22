@@ -912,7 +912,9 @@ let a = welt.vehicle(auto).unwrap();
   `set_vehicle_input(id, VehicleInput { throttle, brake, steer, gear, handbrake })` (außerhalb des Bereichs begrenzt, NaN
   als 0; eine geänderte Eingabe weckt das Fahrgestell), `set_world_motion(bool)`, `world_motion()`, `set_moved(id, von,
   nach)` (seit Spiel 2, Welle 5: setzt einen Körper dorthin, wo ihn ein Schritt ließ, samt dessen Bewegung; für Stände, die
-  zwischen zwei Schritten gespeichert werden, wenn eine Figur auf dem Körper mitfährt). Wer das Fahrgestell
+  zwischen zwei Schritten gespeichert werden, wenn eine Figur auf dem Körper mitfährt), `set_mass(id, MassProps)` (seit den
+  Schwimmbrücken: andere Masse, anderer Schwerpunkt, andere Trägheit an Ort und Stelle, die Bewegung geht weiter; für eine
+  Last, die dazukommt, ein Teil, das ausklappt). Wer das Fahrgestell
   entfernt, entfernt sein Fahrzeug mit. Eine Kopie der `Simulation` enthält ihre Fahrzeuge und rechnet zu denselben Bits
   weiter.
 - **`VehicleParams`**: `wheels` (1 bis `MAX_WHEELS` = 16 `WheelParams`), `engine: Engine { torque: Vec<(U/min, N m)>,

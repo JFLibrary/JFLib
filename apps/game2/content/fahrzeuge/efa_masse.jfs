@@ -113,13 +113,14 @@ let PONTON = {
   ],
   strahlen: ["strahl v", "strahl h"],
   riegel: [],
-  // die äußeren Hälften als Rampen, eingehängt am Ende der inneren; vorher hebt sich die innere
+  // die äußeren Hälften als Rampen, eingehängt am Ende der inneren; vorher hebt sich die innere.  Beim Ausklappen hält die innere auf halbem Weg, die
+  // äußere macht den Schläuchen Platz (raum)
   scharnier: 11.800,
   lang: 5.480,
   halb: 2.000,
   klappen: [
-    {ende: 0, gelenk: "rampe v", eben: 180, sinn: -1, hebt: "fluegel v", hoch: 92},
-    {ende: 1, gelenk: "rampe h", eben: 180, sinn: -1, hebt: "fluegel h", hoch: 92},
+    {ende: 0, gelenk: "rampe v", eben: 180, sinn: -1, hebt: "fluegel v", hoch: 92, raum: ["schlauch vl", "schlauch vr"], raum_bei: 108, raum_auf: 60},
+    {ende: 1, gelenk: "rampe h", eben: 180, sinn: -1, hebt: "fluegel h", hoch: 92, raum: ["schlauch hl", "schlauch hr"], raum_bei: 108, raum_auf: 60},
   ],
   tempo: [2.600, 1.900, 1.300],
   traegt: 70000,
