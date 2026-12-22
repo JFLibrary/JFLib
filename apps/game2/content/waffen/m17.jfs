@@ -1,0 +1,70 @@
+// (Munster) Die Pistole M17 als Modell, in Sand mit schwarzen Hebeln: der hohe Schlitten mit schrägen Schultern, Riefen hinten und vorn und der
+// schwarzen Platte für ein Rotpunktvisier vor der Kimme; das Griffstück aus Kunststoff mit rundem Bügel und Schiene, an seiner Oberkante die Reihe
+// der schwarzen Hebel (Zerlegehebel, Schlittenfang, Sicherung).  Die Teile der Familie stehen in pistole_teile.jfs.  WAFFE.md und
+// waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let pi = import("pistole_teile.jfs")
+let M = import("m17_masse.jfs")
+
+pm.all()
+wm.all()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let SAND = "waffe_sand"
+let KUNST = "waffe_sand_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let S = M.MUENDUNG[1]
+let LINIE = M.VISIERE[0].auge[1]
+let FUGE = 0.0125
+let OBEN = 0.0430
+let ORT = M.GELENKE[4].ort
+let A = M.GELENKE[4].achse
+let H = 0.0880                    // so lang ist der Griff
+
+fn waffe() {
+  let t = pi.lauf(S, 0.0300, 0.0625, OBEN - 0.0014, M.MUENDUNG[2], 0.1396)
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  // ---- das Griffstück: der Rahmen, hinten der Sporn über der Hand, vorn die Schiene
+  add(ww.profil([[-0.0400, FUGE - 0.0001], [0.1300, FUGE - 0.0001], [0.1300, 0.0010], [0.1270, -0.0052], [0.0860, -0.0060], [0.0700, -0.0044], [-0.0360, -0.0040]], 0.0276, 0.0018), KUNST, "rahmen")
+  add(ww.profil([[-0.0330, FUGE - 0.0006], [-0.0460, FUGE - 0.0006], [-0.0515, 0.0092], [-0.0520, 0.0064], [-0.0450, 0.0014], [-0.0410, -0.0070], [-0.0310, -0.0070]], 0.0230, 0.0018), KUNST, "sporn")
+  t += pi.nuten(0.0900, 0.1298, 0.0137, 0.0018, -0.0056, [0.0930, 0.1030, 0.1130, 0.1220])
+  // der Griff: vorn leicht gewölbt, hinten mit einem Bauch, unten der Rand des Schachts; an den Seiten Noppen
+  add(ww.griff([[0.0205, -0.0036]] + pi.griff_umriss(ORT, A, H, [[0.016, 0.0245], [0.034, 0.0248], [0.056, 0.0240], [0.088, 0.0262], [0.088, -0.0262], [0.074, -0.0268], [0.050, -0.0272], [0.030, -0.0248], [0.016, -0.0218]]) + [[-0.0338, -0.0036]], 0.0305, 0.0050), KUNST, "griff")
+  add(ww.profil(pi.griff_umriss(ORT, A, H, [[0.0820, 0.0274], [0.0884, 0.0278], [0.0884, -0.0272], [0.0820, -0.0274]]), 0.0318, 0.0020), KUNST, "griff rand")
+  t += pi.noppen(ORT, A, H, 0.0151, 0.0200, 0.0740, -0.0160, 0.0150, 0.0062, KUNST)
+  // der Bügel: rund, unter dem Abzug hochgezogen
+  add(ww.buegel([[0.0150, -0.0030], [0.0170, -0.0170], [0.0230, -0.0255], [0.0340, -0.0295], [0.0600, -0.0300], [0.0710, -0.0262], [0.0760, -0.0170], [0.0800, -0.0030]], 0.0118, 0.0042), KUNST, "buegel")
+  // ---- die schwarze Reihe an der Oberkante: links der Zerlegehebel, rechts seine Welle; der Knopf des Magazins, die Bolzen
+  add(geom.merge(ww.walze_x(0.0052, -0.0152, 0.0158, 0.0058, 0.0600, 16), ww.flanke([[[0.0570, 0.0026], [0.0790, 0.0036], [0.0800, 0.0056], [0.0790, 0.0080], [0.0570, 0.0090]]], 0.0136, 0.0024, 0.0007), kiste(0.0156, 0.0036, 0.0690, 0.0170, 0.0080, 0.0780).bevel(0.0006, 1)), SCHWARZ, "zerlegehebel")
+  add(ww.seiten(ww.flanke([ww.runde(0.0085, -0.0190, 0.0185, -0.0110, 0.0026, 3)], 0.0118, 0.0040, 0.0010)), SCHWARZ, "magazinknopf")
+  add(geom.merge(ww.walze_x(0.0017, -0.0144, 0.0144, 0.0030, 0.0440, 8), ww.walze_x(0.0017, -0.0144, 0.0144, 0.0010, 0.0060, 8)), STAHL, "bolzen")
+  return t
+}
+
+/// der Schlitten: unten breit, darüber schräge Schultern; vor der Kimme die Platte mit ihren zwei Schrauben
+fn verschluss() {
+  let t = pi.schlitten({s: S, q: [[-0.0132, FUGE], [0.0132, FUGE], [0.0132, 0.0275], [0.0100, 0.0405], [0.0078, OBEN], [-0.0078, OBEN], [-0.0100, 0.0405], [-0.0132, 0.0275]], hinten: -0.0430, vorn: 0.1392, mat: SAND, fenster: [0.0310, 0.0620, 0.0245],
+    riefen: [[-0.0375, 6, 0.0046, 0.0022, 0.0150, 0.0282, 12], [0.0960, 6, 0.0046, 0.0022, 0.0150, 0.0282, 12]]})
+  let add = fn(m, mat, name) { t.push(teil(m.move(0, -S, 0), mat, "verschluss ${name}")) }
+  add(kiste(-0.0084, OBEN - 0.0030, -0.0240, 0.0084, OBEN + 0.0016, 0.0240).bevel(0.0010, 1), SCHWARZ, "platte")
+  add(geom.merge([ww.walze(0.0022, 0.0, 0.0006, 0, 6).rotate_x(-90).move(x, OBEN + 0.0014, 0.0120) for x in [-0.0045, 0.0045]]), STAHL, "platte schrauben")
+  add(kiste(-0.0092, FUGE + 0.0030, -0.0438, 0.0092, 0.0330, -0.0420).bevel(0.0006, 1), SCHWARZ, "rueckplatte")
+  return t + pi.visiere(S, -0.0370, 0.1290, OBEN, LINIE)
+}
+
+fn gelenk(n) {
+  if n == "verschluss" { return verschluss() }
+  if n == "fang" { return pi.fang(0.0270, SCHWARZ, 0.0280) }
+  if n == "sicherung" { return pi.sicherung(0.0190, SCHWARZ, 0.0280) }
+  if n == "abzug" { return pi.abzug(SCHWARZ) }
+  return pi.magazin(A, {l: 0.0800, mat: SCHWARZ, boden: KUNST, vor: 0.0290, zurueck: 0.0262})
+}
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(8000)
