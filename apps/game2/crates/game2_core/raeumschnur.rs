@@ -38,6 +38,8 @@ pub const PUNKTE: usize = VORLAUF + LADUNG + HALTESEIL + 1;
 /// how far the rocket flies over the ground (a little less than the line is long: it comes down slack), in how many seconds
 pub const WEIT: f64 = 69.0;
 pub const FLUGZEIT: f64 = 2.9;
+/// this part of its way it needs to come before the vehicle's middle from its launcher at the side
+const SCHWENK: f64 = 0.22;
 /// how fast it is at the end of its rail (m/s), how hard it is pushed on it (m/s²)
 const RAMPE: f64 = 120.0;
 /// from lying to going off (s), how fast that runs along the line (m/s), every how many points something is heard and seen of it
@@ -231,6 +233,8 @@ pub struct Leine {
     /// where the arc begins, which way over the ground, its rise there; how far it is on it (0 .. 1)
     ab: Vec3,
     pub richtung: Vec3,
+    /// from its launcher to before the vehicle's middle
+    quer: Vec3,
     steigt: f64,
     ziel_y: f64,
     u: f64,
@@ -247,14 +251,26 @@ fn unter(sim: &Simulation, p: Vec3, hoch: f64, tief: f64) -> Option<f64> {
     sim.world().ray_cast(p + Vec3::new(0.0, hoch, 0.0), -Vec3::Y, hoch + tief, &Filter::mask(EBENE_WELT | EBENE_PANZER)).map(|(_, h)| h.point.y)
 }
 
+/// a vehicle's way forward on the level
+fn voraus(l: &Iso) -> Vec3 {
+    let v = l.rot.rotate(crate::panzer::VORN);
+    crate::panzer::einheit(Vec3::new(v.x, 0.0, v.z), crate::panzer::VORN)
+}
+
+/// from a place to the line straight ahead of a vehicle's middle: its launchers stand left and right of that, the lane is to lie before it
+fn zur_mitte(l: &Iso, voraus: Vec3, von: Vec3) -> Vec3 {
+    let d = Vec3::new(l.pos.x - von.x, 0.0, l.pos.z - von.z);
+    d - voraus * d.dot(voraus)
+}
+
 /// where a line of this vehicle would lie: from the near end of its charge to the far one on the level, the way over the ground
 pub fn vorschau(p: &Panzer, sim: &Simulation) -> Option<[Vec3; 2]> {
     let s = p.raeumt.an.or_else(|| (0..p.bau.schnur.len()).find(|&s| !p.raeumt.weg[s]))?;
     let w = &p.bau.schnur[s];
     let l = p.lage(sim);
-    let v = l.rot.rotate(crate::panzer::VORN);
-    let v = crate::panzer::einheit(Vec3::new(v.x, 0.0, v.z), crate::panzer::VORN);
+    let v = voraus(&l);
     let a = l.transform_point(w.austritt);
+    let a = a + zur_mitte(&l, v, a);
     let ort = |weit: f64| {
         let q = a + v * weit;
         Vec3::new(q.x, unter(sim, Vec3::new(q.x, a.y, q.z), 12.0, 60.0).unwrap_or(a.y), q.z)
@@ -273,13 +289,13 @@ impl Leine {
         let l = p.lage(sim);
         let rakete = gelenk_iso(&p.bau, &l, p.turm, p.rohr, &p.gelenke, w.rakete);
         let d0 = crate::panzer::einheit(rakete.rot.rotate(p.bau.gelenke[w.rakete].achse), Vec3::Y);
-        let vorn = l.rot.rotate(crate::panzer::VORN);
-        let flach = crate::panzer::einheit(Vec3::new(vorn.x, 0.0, vorn.z), crate::panzer::VORN);
+        let flach = voraus(&l);
         let ab = rakete.transform_point(w.heck);
-        let ziel = l.transform_point(w.austritt) + flach * WEIT;
+        let quer = zur_mitte(&l, flach, ab);
+        let ziel = l.transform_point(w.austritt) + quer + flach * WEIT;
         let ziel_y = unter(sim, Vec3::new(ziel.x, ab.y, ziel.z), 30.0, 90.0).unwrap_or(ab.y - 2.0);
         let steigt = clamp(d0.y / sqrt(d0.x * d0.x + d0.z * d0.z).max(0.2), 0.45, 1.25);
-        Leine { nr, von: p.nr, werfer, phase: Phase::Flug, seit: 0.0, rakete, unten: false, punkte: alloc::vec![ab, ab], alt: alloc::vec![ab, ab], ab, richtung: flach, steigt, ziel_y, u: 0.0, rot: rakete.rot, d0, heck: w.heck, geraeumt: 0 }
+        Leine { nr, von: p.nr, werfer, phase: Phase::Flug, seit: 0.0, rakete, unten: false, punkte: alloc::vec![ab, ab], alt: alloc::vec![ab, ab], ab, richtung: flach, quer, steigt, ziel_y, u: 0.0, rot: rakete.rot, d0, heck: w.heck, geraeumt: 0 }
     }
 
     /// the arc: where the rocket's tail is, where it points
@@ -287,7 +303,10 @@ impl Leine {
         let x = WEIT * u;
         let y = self.steigt * x * (1.0 - u) + (self.ziel_y - self.ab.y) * u;
         let dy = self.steigt * (1.0 - 2.0 * u) + (self.ziel_y - self.ab.y) / WEIT;
-        (self.ab + self.richtung * x + Vec3::new(0.0, y, 0.0), crate::panzer::einheit(self.richtung + Vec3::new(0.0, dy, 0.0), Vec3::Y))
+        // (on its first metres it swings before the vehicle's middle)
+        let t = (u / SCHWENK).min(1.0);
+        let (s, ds) = (t * t * (3.0 - 2.0 * t), 6.0 * t * (1.0 - t) / (SCHWENK * WEIT));
+        (self.ab + self.richtung * x + self.quer * s + Vec3::new(0.0, y, 0.0), crate::panzer::einheit(self.richtung + self.quer * ds + Vec3::new(0.0, dy, 0.0), Vec3::Y))
     }
 
     /// the charge's points: their numbers from its near end to its far one

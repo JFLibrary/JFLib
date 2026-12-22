@@ -42,19 +42,22 @@ fn art(name: &str) -> Result<Art, String> {
 
 pub fn run(c: &mut Ctx) {
     let g = crate::app::munster_gelaende();
-    let mut tests: Vec<(&str, Result<(), String>)> = Vec::new();
-    tests.push(("bahn", bahn(c, &g)));
-    tests.push(("ohne", ohne(c, &g)));
-    for (k, n) in RAEUMER.into_iter().enumerate() {
-        tests.push((n, schnur(c, &g, n, k)));
-        tests.push((n, pflug(c, &g, n, k)));
-    }
-    tests.push(("nah", nah(c, &g)));
-    for (n, r) in tests {
-        if let Err(e) = r {
-            c.check(false, || format!("{n}: {e}"));
+    // (`--teil NAME`: only one of them, so that they can run side by side)
+    let teil = crate::arg("--teil");
+    let mut lauf = |n: &str, f: &mut dyn FnMut(&mut Ctx) -> Result<(), String>| {
+        if teil.as_deref().is_none_or(|t| t == n) {
+            if let Err(e) = f(c) {
+                c.check(false, || format!("{n}: {e}"));
+            }
         }
+    };
+    lauf("bahn", &mut |c| bahn(c, &g));
+    lauf("ohne", &mut |c| ohne(c, &g));
+    for (k, n) in RAEUMER.into_iter().enumerate() {
+        lauf(&format!("{n}_schnur"), &mut |c| schnur(c, &g, n, k));
+        lauf(&format!("{n}_pflug"), &mut |c| pflug(c, &g, n, k));
     }
+    lauf("nah", &mut |c| nah(c, &g));
 }
 
 /// the training area with these kinds alone: where, which way (0: north)
@@ -154,12 +157,17 @@ fn ohne(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         for x in rb::SPUREN {
             let mut s = spiel(g, &[(leopard, x, feld[0] + 9.0)])?;
             einsteigen(&mut s, 0);
-            strecke(&mut s, [x, feld[0] + 9.0], [x, feld[1] - 5.0], 4.0);
-            let q = &p(&s).schaden;
-            c.check(q.kette.iter().any(|k| *k > 0.0) && r(&s).ausgeloest > 0, || format!("ein Leopard fährt ungeräumt über das Feld bei x {x}, z {}: Ketten {:?}, {} Minen", feld[0], q.kette, r(&s).ausgeloest));
-            c.check(!p(&s).zerstoert(), || format!("eine Übungsmine zerstört ihn: Struktur {:.2}", q.struktur));
-            let vorn = lage(&s).pos.z;
-            c.check(vorn > feld[1], || format!("er fährt mit gerissener Kette bis z {vorn:.0}"));
+            let t0 = s.takt;
+            while r(&s).ausgeloest == 0 && s.takt - t0 < 60 * 30 {
+                s.tick(&Eingabe { vor: if p(&s).tempo(&s.sim) < 4.0 { 1.0 } else { 0.0 }, ..NICHTS });
+            }
+            let (da, q) = (lage(&s).pos.z, &p(&s).schaden);
+            c.check(q.kette.iter().any(|k| *k > 0.0) && r(&s).ausgeloest > 0 && da > feld[1], || format!("ein Leopard fährt ungeräumt über das Feld bei x {x}, z {}: Ketten {:?}, {} Minen, bis z {da:.0}", feld[0], q.kette, r(&s).ausgeloest));
+            // (his crew mends it after a while: until then he does not get on)
+            lauf(&mut s, 60 * 5, &Eingabe { vor: 1.0, ..NICHTS });
+            let (q, weit) = (&p(&s).schaden, da - lage(&s).pos.z);
+            c.check(weit < 5.0 && q.kette.iter().any(|k| *k > 0.0), || format!("mit gerissener Kette fährt er in 5 s noch {weit:.1} m, Ketten {:?}", q.kette));
+            c.check(!p(&s).zerstoert() && q.struktur < 0.999, || format!("eine Übungsmine: Struktur {:.2}", q.struktur));
         }
     }
     // ---- wheels
@@ -262,12 +270,13 @@ fn schnur(c: &mut Ctx, g: &Arc<Gelaende>, n: &str, spur: usize) -> Result<(), St
     let (nah, fern) = (l.punkte[i], l.punkte[k]);
     let neben = |a: Vec3, b: Vec3| sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
     c.note(&format!("{n}: die Rakete geht nach {:.1} s, steigt auf {:.1} m, die Schnur liegt {:.1} s später von z {:.1} bis {:.1} (gezeigt {:.1} bis {:.1}), hängt bis {:.1} m durch", a.los, a.hoch - rb::PLATZ_Y, a.liegt, nah.z, fern.z, a.soll[0].z, a.soll[1].z, a.haengt));
+    c.check((nah.x - x).abs() < 0.4 && (fern.x - x).abs() < 0.4, || format!("{n}: die Schnur liegt nicht vor seiner Mitte: x {:.2} und {:.2} statt {x}", nah.x, fern.x));
     c.check(neben(nah, a.soll[0]) < 1.5 && neben(fern, a.soll[1]) < 1.5, || format!("{n}: die Schnur liegt {:.1} und {:.1} m neben der Vorschau", neben(nah, a.soll[0]), neben(fern, a.soll[1])));
     c.check(a.haengt > 1.0 && a.hoch - rb::PLATZ_Y > 8.0 && l.punkte.len() == PUNKTE, || format!("{n}: die Schnur hängt nur {:.2} m durch, {} Punkte, {:.1} m hoch", a.haengt, l.punkte.len(), a.hoch - rb::PLATZ_Y));
     c.check(a.liegt > FLUGZEIT && a.liegt < FLUGZEIT + 3.0, || format!("{n}: sie fliegt und fällt {:.1} s", a.liegt));
     let ueber = l.punkte.iter().skip(i.min(k)).take(LADUNG + 1).map(|q| (q.y - s.karte.as_ref().map_or(0.0, |k| k.hoehe(q.x, q.z)) - 0.05).abs()).fold(0.0, f64::max);
     c.check(ueber < 0.06, || format!("{n}: die Ladung schwebt {ueber:.2} m über dem Boden"));
-    c.check(nah.z > rb::SCHNUR[0] && nah.z < rb::SCHNUR[0] + 4.0 && fern.z < rb::SCHNUR[1] && fern.z > rb::SCHNUR[1] - 8.0, || format!("{n}: von der Haltelinie aus reicht sie nicht über das Feld: z {:.1} bis {:.1}", nah.z, fern.z));
+    c.check(nah.z > rb::SCHNUR[0] && nah.z < rb::SCHNUR[0] + 5.0 && fern.z < rb::SCHNUR[1] && fern.z > rb::SCHNUR[1] - 8.0, || format!("{n}: von der Haltelinie aus reicht sie nicht über das Feld: z {:.1} bis {:.1}", nah.z, fern.z));
     let t = zuenden(&mut s);
     c.check((t - WARNUNG - LADUNG as f64 / 60.0).abs() < 0.3, || format!("{n}: sie zündet nach {t:.1} s"));
     let uebrig = drin(&s, x, GASSE - 0.3, rb::SCHNUR);

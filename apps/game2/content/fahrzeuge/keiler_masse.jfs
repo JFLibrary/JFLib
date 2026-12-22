@@ -57,7 +57,7 @@ let ANTENNEN_AM_TURM = false
 let NEBEL = [[1.640, -0.170, 1.160, 22, 28], [1.660, -0.170, 1.010, 42, 28], [1.670, -0.170, 0.860, 62, 28], [1.670, -0.170, 0.710, 82, 28],
   [-1.640, -0.170, 1.160, -22, 28], [-1.660, -0.170, 1.010, -42, 28], [-1.670, -0.170, 0.860, -62, 28], [-1.670, -0.170, 0.710, -82, 28]]
 
-// ---- was sich sonst bewegt.  Der Minenräumpflug: bei 0 hoch getragen, bei 36 in der Arbeit (die Streichbleche 4 cm, die Zinken 28 cm im Boden, die drei
+// ---- was sich sonst bewegt.  Der Minenräumpflug: bei 0 hoch getragen, bei 36 in der Arbeit (die Schneiden 6 cm, die Zinken 30 cm im Boden, die drei
 // Gleiter auf ihm); fluegel: seine äußeren Teile, bei 0 nach hinten an die Seiten geklappt, bei 66 gestreckt (5,5 m breit); sie gehen im selben
 // Verhältnis mit dem Pflug (nutzen "mit", wie "schild": Schild 18, Flügel 33).  Der Kran: bei Drehkranz 0 zeigt der Ausleger nach rechts, bei -90
 // (Fahrstellung) nach hinten, bei 80 am Aufbau entlang nach vorn; der Haken hängt am Seil (lot, hubseil wie beim Bergepanzer Büffel).  Die zwei

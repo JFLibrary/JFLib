@@ -49,7 +49,7 @@ fn kasten(o = {}) {
   let k = [geom.difference(kiste(X0, YB, Z0, X1, YO, Z1).bevel(0.010, 1), kiste(X0 + 0.020, YB + 0.022, Z0 + 0.020, X1 - 0.020, YO + 0.3, Z1 - 0.020))]
   for z in [-3.300, -2.930, -2.560, -2.190, -1.820, -1.430] { k.push(kiste(X1 - 0.004, YB + 0.060, z - 0.022, X1 + 0.014, YO - 0.075, z + 0.022).bevel(0.005, 1)) }
   for x in [0.330, 0.585, 0.840] { for q in [[Z0 - 0.014, Z0 + 0.004], [Z1 - 0.004, Z1 + 0.014]] { k.push(kiste(x - 0.022, YB + 0.060, q[0], x + 0.022, YO - 0.075, q[1])) } }
-  for x in [X0, X1] { for z in [Z0, Z1] { k.push(kiste(x - 0.018, YB - 0.004, z - 0.018, x + 0.018, YB + 0.075, z + 0.018)); k.push(kiste(x - 0.016, YO - 0.075, z - 0.016, x + 0.016, YO - 0.004, z + 0.016)) } }
+  for x in [X0, X1] { for z in [Z0, Z1] { k.push(kiste(x - 0.018, YB - 0.004, z - 0.018, x + 0.018, YB + 0.075, z + 0.018)); k.push(kiste(x - 0.016, YO - 0.075, z - 0.016, x + 0.016, YO - 0.043, z + 0.016)) } }
   add(geom.merge(k), TARN, "")
   add(geom.merge(platte([runde(X0 - 0.004, Z0 - 0.004, X1 + 0.004, Z1 + 0.004, 0.012, 2), runde(X0 + 0.040, Z0 + 0.036, X1 - 0.036, Z1 - 0.036, 0.020, 2)], YO - 0.010, 0.0165, 0.003), kiste(X0, YO - 0.004, Z0 + 0.010, X0 + 0.026, YO + 0.016, Z1 - 0.010)), GRUEN, "rahmen")
   add(platte([runde(X0 + 0.012, Z0 + 0.010, X1 - 0.010, Z1 - 0.010, 0.012, 2), runde(X0 + 0.032, Z0 + 0.028, X1 - 0.028, Z1 - 0.028, 0.016, 2)], YO + 0.0040, 0.0035, 0.0), GUMMI, "dichtung")

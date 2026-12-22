@@ -181,7 +181,7 @@ fn _schild(falten = 7) {
   // ---- (von hier im Bezug des Gelenks) das Querrohr mit den Laschen, die Kolbenstangen: Bögen um den Drehpunkt in Faltenbälgen
   let da = fn(m, mat, name) { t.push(teil(m, mat, "gelenk schild ${name}")) }
   let m0 = [R * math.cos_deg(W0), R * math.sin_deg(W0)]
-  da(W.walze(0.046, -0.735, 0.735, m0[1], m0[0], 16), TARN, "querrohr")
+  da(W.walze(0.046, -0.746, 0.746, m0[1], m0[0], 16), TARN, "querrohr")
   da(beide(zy([[0.020, 0.050], [0.090, -0.010], [m0[0] + 0.040, m0[1] - 0.020], [m0[0] - 0.010, m0[1] + 0.046]], 0.740, 0.820)), TARN, "querrohr laschen")
   let fa = []
   let falte = um_z([[0, -0.0184], [0.034, -0.0184], [0.047, 0.0], [0.034, 0.0184], [0, 0.0184]], falten, 25)
