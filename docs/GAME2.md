@@ -4911,7 +4911,8 @@ zur selben Zeit. In der Stadt weht es schwächer; ihre Schornsteine ziehen etwas
 
 **Was es gibt** (`bild_panzer.rs`): Über einem Wrack steht eine Säule (`Effect::Pyre`), die sich umbiegt und eine Fahne zieht, je nach Größe des Fahrzeugs, eine
 Minute voll und danach drei Minuten schwächer. Einschläge und Sprengungen lassen eine Wolke stehen (`Pall`), das Geschütz eine vor der Mündung (`Fume`), Ketten und
-Räder eine lange Staubfahne (`Wake`). Nebelgranaten geben Wolken (`Wall`), die mit dem Wind ziehen und in der zweiten Hälfte ihrer Zeit aufreißen.
+Räder eine lange Staubfahne (`Wake`). Nebelgranaten geben Wolken (`Wall`), die mit dem Wind ziehen; jede brennt ungleichmäßig und verschieden lang (11 bis 18 s), also
+reißt eine Wand nach gut dreizehn Sekunden hier auf, während sie dort noch steht. Durch die eigene Optik sieht man vom eigenen Schuss wie bisher keinen Rauch.
 
 **Eine Salve** (`nebel::salve`): Wer Rohre nach beiden Seiten hat, wirft acht Wolken gleichmäßig über den Bogen, den sie erreichen, höchstens 45 Grad nach jeder
 Seite. Vorher flogen sie, wohin die Rohre gerade zeigten, und bei manchem Fahrzeug blieb genau vorn eine Lücke.
@@ -4923,6 +4924,12 @@ Säulen der Wracks. Kurzer Rauch (Schuss, Einschlag, Staub) verdeckt nur im Bild
 
 **Was ihn rührt** (`Wirbelfeld`): Unter einem Rotor öffnet sich ein Loch, ein Fahrzeug zieht eine Gasse; beides schließt sich, wenn die Luft sich legt. Auch das gilt
 für Bild und Regel.
+
+**Was es kostet** (RTX 2070 SUPER, 1080p, das ruhigste Zehntel der Bilder, vorher -> nachher): acht Nebelwolken von außen 0,58 -> 1,24 ms, mitten darin 0,52 -> 0,34;
+zehn Wracks und sechzehn Wolken um die Kamera 1,39 -> 1,26, quer dazu 1,27 -> 1,09, aus 200 m 0,33 -> 0,45; eine große Schlacht 0,25 bis 0,33 -> 0,46 bis 0,78, in ihrem dichtesten
+Augenblick 1,71 -> 1,91; die Stadt 0,25 wie vorher. Die Regel rechnet im schlimmsten Fall (24 Säulen, 40 Wolken, 24 Wirbel) eine halbe Millisekunde im Takt, ein Blick
+0,6 µs. Der Platz für Teilchen (`bild_panzer.rs` `TEILCHEN`) ist sechsmal so groß (31 MB mehr auf der GPU): In einer großen Schlacht werden bis 6600 in der Sekunde geboren, mit dem alten Platz
+wären die Säulen nach wenigen Sekunden abgerissen.
 
 **Geprüft** in `--test nebel` (für den Vergleich mit dem Bild zusätzlich `--munster WELT --welt STADT`): die Formeln gegen die von render3d; eine Wand, die verdeckt und aufreißt;
 jede Salve gegen den Blick von vorn; Rotor und Durchfahrt; zwei Besatzungen mit einer Wand dazwischen; und das Bild selbst: Vor einer Schachbrettwand wird gemessen, wie viel an
