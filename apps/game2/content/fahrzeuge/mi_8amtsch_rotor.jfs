@@ -1,0 +1,26 @@
+// (Munster) Die Rotoren der Mi-8, von der Mi-8AMTSch und der Mi-8 geteilt: der Hauptrotor (rotor 1) mit fünf langen Blättern an einem Kopf mit Schlag- und
+// Schwenkgelenken und Dämpfern, der Heckrotor mit drei breiten Blättern.  Kopf und Heckrotor sind im Vorbild dieselben wie bei der Mi-24 (mi_werk.jfs,
+// mi_24_rotor.jfs).  Der Bezug: die Mitte der Nabe, die Drehachse y (beim Heckrotor x), ein Blatt nach +z (beim Heckrotor nach +y).
+
+let M = import("mi_8amtsch_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let r24 = import("mi_24_rotor.jfs")
+let teil = lw.teil
+let MATS = r24.MATS
+let KOPF = r24.KOPF
+let BLANK = r24.BLANK
+let BLATT = r24.BLATT
+let NASE = r24.NASE
+let GRIFF = r24.GRIFF
+let KOPFMASS = r24.KOPFMASS
+
+/// die Werte eines Blatts (luft_werkzeug.blatt): gerade, in Ruhe hängt es zur Spitze hin durch
+fn werte() { return {R: M.ROTOR_R, wurzel: 2.150, tiefe: 0.520, dicke: 0.105, sinn: M.ROTOR_SINN, anstell: 8, schraenkung: 6, durchhang: 0.460, pfeil_ab: 10.420, pfeil: 0.0} }
+fn hals() { return r24.hals() }
+fn kopf() { return r24.kopf() }
+/// Leisten an der Hinterkante, vor der Spitze die Trimmbleche
+fn rotor1() { return lw.teile(mi.fuenf(mi.rotorblatt(werte(), GRIFF, MATS) + hals()) + kopf(), "rotor 1") }
+fn heckblatt(r1 = 0.0) { return r24.heckblatt(r1) }
+fn heckkopf() { return r24.heckkopf() }
+fn heckrotor() { return r24.heckrotor() }

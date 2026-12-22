@@ -1,0 +1,131 @@
+// (Munster) Die Form der Mi-8, von der Mi-8AMTSch und der Mi-8 geteilt: die Querschnitte des runden Rumpfs mit seinem verglasten Bug, der Verkleidung über Triebwerken
+// und Getriebe, der Endträger, die Tanks; und was alle Dateien der zwei Hubschrauber davon brauchen.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem
+// Hauptrotor.  Hinten gibt es zwei Formen: flach geschnitten mit einer Rampe (Mi-8AMTSch) oder rund mit zwei Hecktoren wie Muschelschalen (Mi-8).
+// V (die Ausführung, von den Hauptskripten) sagt, was gebaut wird: {rampe, tuer_rechts, ausleger, panzer, mischer, kugel, schirme, nummer}.
+
+let M = import("mi_8amtsch_masse.jfs")
+let MP = import("mi_8_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let teil = lw.teil
+let punkt = lw.punkt
+
+let L = "mi_8amtsch_lack"
+let B = "mi_8amtsch_bauch_lack"
+let K = "mi_8amtsch_teile_lack"
+let STAHL = "mi_24_kopf"
+let BLANK = "mi_24_blank"
+let DUNKEL = "panzer_dunkel"
+let GUMMI = "mi_24_gummi"
+let GLAS = "mi_24_scheibe"
+let RADOM = "mi_24_radom"
+let TAFEL = "mi_24_tafel"
+let INNEN = "mi_24_innen"
+let OPTIK = "panzer_optik"
+let IN = "mi_8amtsch_kabine"
+let SP = "mi_8amtsch_spant"
+let MATTE = "mi_8amtsch_matte"
+let ALU = "nh90_alu"
+let WARN = "nh90_warn"
+
+/// die Zahlen eines Gelenks (die Hecktore stehen nur bei der Mi-8, die Rampe nur bei der Mi-8AMTSch)
+fn zahl(name) { for g in M.GELENKE + MP.GELENKE { if g.name == name { return g } }; return nil }
+fn zwei(m) { return geom.merge(m, m.mirror("x")) }
+let tarn = mi.tarn
+
+// ---- der Rumpf: elf Punkte je Hälfte: t = 0 unten in der Mitte, 5 kurz unter der breitesten Stelle, 10 oben in der Mitte; das Feld zwischen 5 und 6 ist höher als
+// die anderen, in ihm liegen die runden Fenster
+let WINKEL = [0.0, 18.0, 36.0, 54.0, 71.0, 87.0, 108.0, 126.0, 144.0, 162.0, 180.0]
+/// ein Querschnitt: halbe Breite, unten, oben, wie eckig er unten und oben ist (2: eine Ellipse)
+fn _rund(a, yu, yo, eu, eo) {
+  let l = []
+  let m = (yu + yo) / 2.0
+  let b = (yo - yu) / 2.0
+  for k in 0..11 {
+    let e = k <= 5 ? eu : eo
+    let c = math.cos_deg(WINKEL[k])
+    let s = k == 0 || k == 10 ? 0.0 : math.sin_deg(WINKEL[k])
+    l.push([a * math.pow(s, 2.0 / e), m - (c < 0 ? -1 : 1) * b * math.pow(math.abs(c), 2.0 / e)])
+  }
+  return l
+}
+/// dasselbe mit einem flachen Boden, w die halbe Breite der Rampe darin
+fn _flach(a, yu, yo, w, eo) {
+  let o = _rund(a, yu, yo, 2.3, eo)
+  let m = (yu + yo) / 2.0
+  let u = [[0, yu], [w * 0.5, yu], [w, yu], [w + (a - w) * 0.60, yu + (m - yu) * 0.20], [w + (a - w) * 0.93, yu + (m - yu) * 0.56]]
+  return [k < 5 ? u[k] : o[k] for k in 0..11]
+}
+let VORN = [
+  [5.280, _rund(0.475, 1.140, 1.675, 2.0, 2.0)],
+  [5.100, _rund(0.690, 0.980, 1.900, 2.1, 2.1)],
+  [4.900, _rund(0.850, 0.860, 2.140, 2.15, 2.2)],
+  [4.600, _rund(1.015, 0.760, 2.465, 2.2, 2.25)],
+  [4.300, _rund(1.125, 0.710, 2.755, 2.25, 2.25)],
+  [3.950, _rund(1.205, 0.680, 3.005, 2.35, 2.2)],
+  [3.600, _rund(1.240, 0.655, 3.090, 2.4, 2.15)],
+  [3.100, _rund(1.250, 0.600, 3.100, 2.45, 2.15)],
+  [-2.100, _rund(1.250, 0.600, 3.100, 2.45, 2.15)],
+]
+let AUSLEGER = [
+  [-5.600, _rund(0.570, 2.005, 3.050, 2.0, 2.0)],
+  [-8.500, _rund(0.430, 2.175, 2.995, 2.0, 2.0)],
+  [-11.200, _rund(0.300, 2.340, 2.935, 2.0, 2.0)],
+  [-11.700, _rund(0.150, 2.465, 2.875, 2.0, 2.0)],
+]
+let MIT_RAMPE = VORN + [
+  [-2.550, _flach(1.245, 0.855, 3.100, 0.900, 2.15)],
+  [-3.350, _flach(1.170, 1.3945, 3.098, 0.760, 2.12)],
+  [-4.150, _flach(0.960, 1.934, 3.090, 0.590, 2.05)],
+  [-4.600, _rund(0.820, 1.970, 3.080, 2.25, 2.0)],
+] + AUSLEGER
+let MIT_TOREN = VORN + [
+  [-2.600, _rund(1.240, 0.675, 3.100, 2.40, 2.15)],
+  [-3.100, _rund(1.205, 0.845, 3.099, 2.35, 2.13)],
+  [-3.800, _rund(1.100, 1.165, 3.095, 2.25, 2.10)],
+  [-4.500, _rund(0.915, 1.525, 3.082, 2.12, 2.05)],
+  [-5.100, _rund(0.700, 1.835, 3.065, 2.05, 2.0)],
+] + AUSLEGER
+fn rumpf(V) { return V.rampe ? MIT_RAMPE : MIT_TOREN }
+/// der gerade Querschnitt der Kabine ohne Ende (vorn und in der Mitte sind beide Formen gleich)
+let GERADE = MIT_RAMPE
+/// die Querschnitte, an denen Bug und Rumpf knicken: Rahmen von Fenstern bekommen dort Punkte
+let KNICKE = [q[0] for q in VORN]
+
+// ---- die Verkleidung über Triebwerken und Getriebe: t = 0 an der Seite auf dem Rumpf, 6 oben in der Mitte
+let HAUBE = [
+  [2.720, [[0.840, 2.790], [0.850, 2.940], [0.845, 3.270], [0.790, 3.520], [0.600, 3.675], [0.300, 3.695], [0, 3.660]]],
+  [2.350, [[0.870, 2.765], [0.905, 2.940], [0.905, 3.260], [0.830, 3.540], [0.620, 3.710], [0.310, 3.750], [0, 3.745]]],
+  [1.250, [[0.880, 2.755], [0.940, 2.940], [0.940, 3.240], [0.860, 3.550], [0.640, 3.740], [0.320, 3.805], [0, 3.815]]],
+  [0.450, [[0.870, 2.765], [0.890, 2.940], [0.885, 3.230], [0.800, 3.540], [0.600, 3.730], [0.300, 3.810], [0, 3.830]]],
+  [-0.600, [[0.830, 2.800], [0.820, 2.950], [0.805, 3.210], [0.725, 3.490], [0.545, 3.690], [0.280, 3.780], [0, 3.800]]],
+  [-1.600, [[0.700, 2.895], [0.680, 3.000], [0.655, 3.170], [0.585, 3.380], [0.435, 3.540], [0.220, 3.610], [0, 3.630]]],
+  [-2.600, [[0.460, 3.005], [0.440, 3.060], [0.415, 3.130], [0.365, 3.225], [0.270, 3.310], [0.135, 3.350], [0, 3.360]]],
+  [-3.350, [[0.190, 3.060], [0.180, 3.070], [0.165, 3.095], [0.140, 3.120], [0.105, 3.145], [0.055, 3.158], [0, 3.162]]],
+]
+// ---- der Endträger (Schnitte über y: Nase, Hinterkante, Dicke, oben): schräg hinauf zum Getriebe des Heckrotors, hinten seine feste Verkleidung
+let FINNE = [
+  [[0, 2.270, -11.180], [0, 2.270, -11.830], 0.150, [1, 0, 0]], [[0, 2.500, -10.960], [0, 2.500, -12.180], 0.400, [1, 0, 0]], [[0, 2.850, -11.060], [0, 2.850, -12.440], 0.420, [1, 0, 0]],
+  [[0, 3.270, -11.560], [0, 3.270, -12.730], 0.360, [1, 0, 0]], [[0, 3.700, -12.050], [0, 3.700, -12.950], 0.310, [1, 0, 0]], [[0, 3.900, -12.260], [0, 3.900, -12.990], 0.230, [1, 0, 0]], [[0, 3.970, -12.400], [0, 3.970, -12.950], 0.090, [1, 0, 0]],
+]
+
+/// ein Blech a mit einem Fenster i, seine Außenseite tief unter der Fläche, die Dicke nach innen
+fn rahmen(F, a, i, rz, rt, d, tief, glatt = 40, zk = []) {
+  let voll = lw.haut(F, a[0], a[1], a[2], a[3], d, tief).bounds().center
+  let m = lw.rahmen(F, a, i, rz, rt, d, tief, glatt, zk)
+  let n = lw.rahmen(F, a, i, rz, rt, d, tief + d, glatt, zk)
+  return m.bounds().center.distance(voll) <= n.bounds().center.distance(voll) ? m : n
+}
+
+let FUGE = 0.0018      // so weit endet jede Schale vor ihrer Grenze: die Fuge zwischen zweien
+/// eine Schale: [Name, z vorn, z hinten, t unten, t oben, "m" (geht über die Mitte) | "s" (links und rechts) | "l" | "r", Farbe]
+fn blech(F, b, sz = 0.90, st = 1.0, glatt = 42) {
+  let ft = FUGE * 2.6
+  let m = lw.haut(F, b[1] - FUGE, b[2] + FUGE, b[3] + ft, b[4] - ft, 0.008, 0.0, sz, st, glatt)
+  if b[5] == "m" { return [teil(tarn(m), b[6], b[0])] }
+  let t = []
+  if b[5] != "r" { t.push(teil(tarn(m), b[6], "${b[0]} links")) }
+  if b[5] != "l" { t.push(teil(tarn(m.mirror("x")), b[6], "${b[0]} rechts")) }
+  return t
+}

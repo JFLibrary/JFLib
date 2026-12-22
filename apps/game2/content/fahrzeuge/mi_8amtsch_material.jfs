@@ -1,0 +1,21 @@
+// (Munster) Die Materialien der Mi-8AMTSch: zwei Farben in großen Flecken, Graugrün und Braun, der Bauch in staubigem Blaugrau; die Kabine in hellem Graugrün, gesteppte
+// Matten.  Scheiben, Cockpit, Rotor, Reifen und was nach einem Absturz bleibt, teilt sie mit der Mi-24 (mi_24_material.jfs), Boden und Sitze mit dem NH90
+// (nh90_material.jfs).  Die Mi-8 hat ihren eigenen Anstrich (mi_8_material.jfs).
+let _defs = [
+  ["mi_8amtsch_lack", {texture: "camo_nato", color: "#5d6852", color2: "#6b5a45", tile: 7.0, wear: 0.34, count: 2, seed: 1701}],
+  ["mi_8amtsch_bauch_lack", {texture: "armor_paint", color: "#77838a", tile: 2.6, wear: 0.38, seed: 1702}],
+  ["mi_8amtsch_teile_lack", {texture: "armor_paint", color: "#525b48", tile: 1.5, wear: 0.38, seed: 1703}],        // Kleinteile, Beschläge, Träger
+  ["mi_8amtsch_topf_lack", {texture: "armor_paint", color: "#646a5b", tile: 1.6, wear: 0.36, seed: 1704}],         // die Behälter unter den Auslegern
+  ["mi_8amtsch_nummer", {texture: "paint", color: "#d8d5c8", tile: 0.6, wear: 0.4, seed: 1705}],
+  ["mi_8amtsch_angebrannt_lack", {texture: "burnt", color: "#5d6852", color2: "#6b5a45", tile: 2.8, wear: 0.24, seed: 1706}],
+  ["mi_8amtsch_bauch_angebrannt_lack", {texture: "burnt", color: "#747f85", color2: "#646e73", tile: 2.6, wear: 0.26, seed: 1707}],
+  ["mi_8amtsch_verkohlt_lack", {texture: "burnt", color: "#38362e", color2: "#2b2b25", tile: 1.9, wear: 0.34, seed: 1708}],
+]
+let _kabine = [
+  ["mi_8amtsch_kabine", {texture: "paint", color: "#929d92", tile: 1.1, wear: 0.32, seed: 1711}],
+  ["mi_8amtsch_spant", {texture: "paint", color: "#76827a", tile: 0.9, wear: 0.36, seed: 1712}],
+  ["mi_8amtsch_matte", {texture: "linen", color: "#7f887b", tile: 0.6, wear: 0.4, count: 30, seed: 1713}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) }; kabine() }
+/// was auch die Mi-8 braucht
+fn kabine() { for d in _kabine { model.material(d[0], d[1]) } }

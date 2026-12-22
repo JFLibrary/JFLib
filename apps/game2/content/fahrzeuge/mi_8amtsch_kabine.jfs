@@ -1,0 +1,197 @@
+// (Munster) Die Kabine der Mi-8, von der Mi-8AMTSch und der Mi-8 geteilt: ein runder Raum, 1,80 m hoch, von der Wand mit dem Durchgang zum Cockpit bis zur Rampe
+// (oder den Hecktoren), gesteppte Matten zwischen den Spanten, runde Fenster, an beiden Wänden eine lange Bank aus Klappsitzen, oben die Kanäle der Heizung, im
+// Boden Zurrösen und die Luke des Lasthakens.  Die Maße: BODEN, KABINE_..., KLAPPSITZE.  V: die Ausführung (mi_8amtsch_form.jfs), V.hinten ihr KABINE_HINTEN.
+
+let M = import("mi_8amtsch_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("mi_8amtsch_form.jfs")
+let ze = import("mi_8amtsch_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let haut = lw.haut
+let unter = lw.unter
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let zwei = fo.zwei
+let G = fo.GERADE
+let B = M.BODEN
+let VO = M.KABINE_VORN
+let IN = fo.IN
+let SP = fo.SP
+let ALU = fo.ALU
+let WARN = fo.WARN
+let STAHL = fo.STAHL
+let MATTE = fo.MATTE
+let DUNKEL = fo.DUNKEL
+let GUMMI = fo.GUMMI
+
+let TIEF = 0.0400        // so tief liegt die Innenhaut (davor sind die Spanten der Zelle)
+let UNTEN = 2.63         // t ihrer Unterkante: am Rand des Bodens
+fn _ring(F, z, t0, t1, b = 0.020) { return haut(F, z + b, z - b, t0, t1, 0.022, TIEF + 0.0065, 99.0, 1.0, 24) }
+/// ein Stück Innenhaut
+fn _in(F, z0, z1, t0, t1, sz, st, d = 0.005) { return haut(F, z0, z1, t0, t1, d, TIEF, sz, st) }
+/// sz, st: wie fein die Bleche geteilt sind (die Wracks verbeulen sie)
+fn waende(V, brand = false, sz = 99.0, st = 1.0) {
+  let F = V.F
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // Spanten vor der Haut
+  let s = [_ring(F, z, UNTEN + 0.02, 20 - UNTEN - 0.02) for z in ze.FENSTER_B]
+  s += V.rampe ? [_ring(F, z, UNTEN + 0.02, 20 - UNTEN - 0.02) for z in [-2.700, -3.350, -4.050]] : [_ring(F, z, ze.TOR_T + 0.25, 19.75 - ze.TOR_T) for z in [-2.800, -3.800]]
+  add(geom.merge(s), SP, "kabine spanten")
+  if brand { return t }
+  // zwischen ihnen: unten und über den Fenstern die gesteppten Matten, das Feld der Fenster aus Blech, die Decke
+  let b = ze.FENSTER_B
+  let bl = []
+  let la = []
+  for k in 0..5 {
+    let i = ze.rund_fenster(ze.FENSTER_Z[k])
+    bl.push(fo.rahmen(F, [b[k], b[k + 1], 5.0, 6.0], i, ze.FR, ze.FRT, 0.005, TIEF, 40))
+    la.push(ze.laibung(F, [b[k], b[k + 1], 5.0, 6.0], i, ze.FR, ze.FRT, 0.0105, TIEF + 0.012))
+  }
+  add(zwei(geom.merge(bl)), IN, "kabine fensterbleche")
+  add(zwei(geom.merge(la)), GUMMI, "kabine laibungen")
+  add(zwei(geom.merge(_in(F, 2.110, -2.100, UNTEN, 5.0, sz, st), _in(F, 2.110, -2.100, 6.0, 8.1, sz, st))), MATTE, "kabine matten")
+  add(zwei(_in(F, 3.095, 2.110, 6.55, 8.1, sz, st)), IN, "kabine bleche vorn")
+  add(_in(F, 3.095, -2.100, 8.1, 11.9, sz, st), IN, "kabine himmel")
+  if !V.tuer_rechts {
+    let i = ze.rund_fenster(2.605)
+    let r = geom.merge(_in(F, 3.095, 2.110, UNTEN, 5.0, sz, st), _in(F, 3.095, 2.110, 6.0, 6.55, sz, st))
+    add(r.mirror("x"), MATTE, "kabine matten rechts")
+    add(fo.rahmen(F, [3.095, 2.110, 5.0, 6.0], i, ze.FR, ze.FRT, 0.005, TIEF, 40).mirror("x"), IN, "kabine fensterblech rechts")
+    add(ze.laibung(F, [3.095, 2.110, 5.0, 6.0], i, ze.FR, ze.FRT, 0.0105, TIEF + 0.012).mirror("x"), GUMMI, "kabine laibung rechts")
+  }
+  if V.rampe {
+    add(zwei(_in(F, -2.100, -4.600, 4.2, 8.1, sz, st)), IN, "heckraum bleche")
+    add(zwei(_in(F, -2.100, -4.120, 2.30, 4.2, sz, st)), MATTE, "heckraum matten")
+    add(_in(F, -2.100, -5.530, 8.1, 11.9, sz, st), IN, "heckraum himmel")
+    add(geom.merge(_in(F, -4.600, -5.530, 4.2, 8.1, sz, st), _in(F, -4.600, -5.530, 4.2, 8.1, sz, st).mirror("x"), _in(F, -4.235, -5.530, -4.2, 4.2, sz, st)), IN, "heckraum hals")
+  } else {
+    add(zwei(_in(F, -2.100, -5.330, ze.TOR_T + 0.20, 8.1, sz, st)), IN, "heckraum bleche")
+    add(_in(F, -2.100, -5.330, 8.1, 11.9, sz, st), IN, "heckraum himmel")
+  }
+  return t
+}
+/// innen um die Öffnungen der Schiebetüren: das Futter, die Gummidichtung, Griffe
+fn tuerleibung(V) {
+  let F = V.F
+  let a = [3.094, 2.132, 2.60, 6.52]
+  let o = ze.OEFFNUNG
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(V.tuer_rechts ? zwei(m) : m, mat, name)) }
+  add(fo.rahmen(F, a, o[1], o[2], o[3], 0.028, 0.0100, 24), SP, "tuerfutter")
+  add(ze.dichtung(F, a, o[1], o[2], o[3], 0.011, 0.004), GUMMI, "tuerdichtung")
+  add(geom.merge([rohr_durch(0.012, [unter(F, 2.085, q[0], 0.060), unter(F, 2.085, q[0], 0.125), unter(F, 2.085, q[1], 0.125), unter(F, 2.085, q[1], 0.060)], 8) for q in [[4.00, 4.75]]]), WARN, "tuergriffe")
+  return t
+}
+fn boden(V, brand = false) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let H = V.hinten
+  add(kiste(-0.955, B - 0.030, H + (V.rampe ? 0.0325 : 0.022), 0.955, B, 3.104), "nh90_boden", "kabine boden")
+  // hinten: der Träger des Scharniers der Rampe oder die Schwelle vor den Toren, bis zum Bauch hinab
+  if V.rampe {
+    add(geom.merge(kiste(-0.900, B - 0.085, H + 0.024, 0.900, B - 0.032, H + 0.100).bevel(0.006, 1), zwei(kiste(0.876, B - 0.030, H - 0.014, 0.960, B - 0.0005, H + 0.034))), SP, "kabine schwelle")
+    add(zwei(geom.merge([kiste(x, B - 0.030, H - 0.003, x + 0.018, B - 0.007, H + 0.060) for x in [0.1675, 0.3345, 0.6275, 0.7945]])), STAHL, "kabine rampenlager")
+  } else {
+    add(geom.region([ze.querschnitt(V.F, -2.165, 0.0, 2.68, 0.040, 8)], 0.020, {}).move(0, 0, -2.178), SP, "kabine schwelle")
+    add(kiste(-0.930, B - 0.034, H - 0.004, 0.930, B + 0.003, H + 0.021), WARN, "kabine schwelle kante")
+  }
+  if brand { return t }
+  add(geom.merge([kiste(-0.930, B - 0.003, z - 0.005, 0.930, B + 0.0020, z + 0.005) for z in [2.110, 1.100, 0.100, -0.900, -1.900]]), DUNKEL, "kabine bodenfugen")
+  add(zwei(kiste(0.585, B - 0.003, H + 0.060, 0.610, B + 0.0025, 2.060)), WARN, "kabine linien")
+  // die Luke des Lasthakens in der Mitte
+  add(geom.region([wz.runde(-0.330, -0.330, 0.330, 0.330, 0.050, 3), wz.runde(-0.305, -0.305, 0.305, 0.305, 0.036, 3)], 0.004, {}).rotate_x(-90).move(0, B - 0.001, 0), ALU, "kabine luke")
+  add(geom.merge([wz.griff(0.110, 0.022, 0.007).move(0, B - 0.002, z) for z in [0.240, -0.240]]), STAHL, "kabine luke griffe")
+  // Zurrösen: eine dunkle Mulde, darin der Bügel
+  let mu = []
+  let bu = []
+  for k in 0..5 { let z = 1.600 - 0.780 * k; mu.push(kiste(0.395, B - 0.004, z - 0.042, 0.505, B + 0.0012, z + 0.042)); bu.push(kiste(0.410, B, z - 0.009, 0.490, B + 0.011, z + 0.009)) }
+  add(zwei(geom.merge(mu)), DUNKEL, "kabine zurrmulden")
+  add(zwei(geom.merge(bu)), ALU, "kabine zurroesen")
+  return t
+}
+/// die Bänke an den Wänden: je Platz ein Polster, ein Stück Lehne und der Gurt, darunter die Beine, die sich mit hochklappen; die Rohre gehen durch
+/// weg: die Nummern der Plätze, die fehlen
+fn sitze(gewebe = true, weg = []) {
+  let q = [[], [], [], []]
+  for k in 0..len(M.KLAPPSITZE) {
+    if weg.contains(k) { continue }
+    let s = M.KLAPPSITZE[k]
+    let u = B - s[1]
+    let hin = fn(m) { return m.rotate_y(s[3]).move(s[0], s[1], s[2]) }
+    q[0].push(hin(geom.merge(rohr_durch(0.010, [[0.0, u - 0.004, 0.165], [0.0, -0.036, 0.165]], 6), rohr_durch(0.009, [[0.0, -0.040, 0.158], [0.0, -0.225, -0.262]], 6), kiste(-0.028, u - 0.002, 0.135, 0.028, u + 0.008, 0.195))))
+    q[1].push(hin(geom.merge(kiste(-0.224, -0.042, -0.190, 0.224, 0.002, 0.200).bevel(0.014, 1), kiste(-0.224, 0.090, -0.262, 0.224, 0.360, -0.236).bevel(0.010, 1))))
+    let g = []
+    for x in [-0.085, 0.085] { g.push(geom.sweep([[-0.021, -0.0022], [0.021, -0.0022], [0.021, 0.0022], [-0.021, 0.0022]], [[x, 0.340, -0.2340], [x * 1.1, 0.120, -0.2340], [x * 1.3, 0.0040, -0.170], [x * 1.4, 0.0040, 0.040]], false, 30)) }
+    q[2].push(hin(geom.merge(g)))
+    q[3].push(hin(kiste(-0.050, 0.0010, -0.010, 0.050, 0.0220, 0.050)))
+  }
+  let t = [teil(geom.merge(q[0]), ALU, "sitze gestell")]
+  for s in [1, -1] {
+    if len([k for k in 0..8 if weg.contains(s > 0 ? k : k + 8)]) > 2 { continue }
+    let r = [rohr_durch(0.012, [[s * 0.648, 1.395, 1.945], [s * 0.648, 1.395, -1.905]], 8), rohr_durch(0.012, [[s * 1.075, 1.395, 1.945], [s * 1.075, 1.395, -1.905]], 8), rohr_durch(0.010, [[s * 1.101, 1.740, 1.945], [s * 1.101, 1.740, -1.905]], 8)]
+    for z in [1.920, 0.980, 0.020, -0.940, -1.880] { r.push(rohr_durch(0.008, [[s * 1.101, 1.740, z], [s * 1.186, 1.752, z]], 6)); r.push(rohr_durch(0.008, [[s * 1.075, 1.395, z], [s * 1.158, 1.402, z]], 6)) }
+    t.push(teil(geom.merge(r), STAHL, s > 0 ? "sitze rohre links" : "sitze rohre rechts"))
+  }
+  if gewebe { t += [teil(geom.merge(q[1]), "nh90_sitz", "sitze polster"), teil(geom.merge(q[2]), "nh90_gurt", "sitze gurte"), teil(geom.merge(q[3]), STAHL, "sitze schloesser")] }
+  return t
+}
+fn decke(V) {
+  let F = V.F
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // die Kanäle der Heizung rechts und links, ihre Schellen, Kabel, das Seil der Fallschirmspringer
+  add(zwei(rohr_durch(0.046, [[0.720, 2.715, 3.060], [0.720, 2.715, -2.060]], 10)), ALU, "decke kanal")
+  let s = []
+  for z in ze.FENSTER_B { s.push(kiste(0.668, 2.660, z - 0.010, 0.772, 2.672, z + 0.010)); s.push(kiste(0.668, 2.660, z - 0.010, 0.676, 2.830, z + 0.010)); s.push(kiste(0.764, 2.660, z - 0.010, 0.772, 2.790, z + 0.010)) }
+  add(zwei(geom.merge(s)), STAHL, "decke schellen")
+  add(zwei(geom.merge([rohr_durch(0.007, [[0.850 + 0.022 * j, 2.690 - 0.018 * j, 3.060], [0.850 + 0.022 * j, 2.690 - 0.018 * j, -2.060]], 4) for j in 0..3])), GUMMI, "decke kabel")
+  add(geom.merge([rohr_durch(0.006, [[-0.420, 2.740, 2.900], [-0.420, 2.740, -2.000]], 5)] + [rohr_durch(0.007, [[-0.420, 2.734, z], [-0.420, 3.005, z]], 5) for z in [2.860, 1.340, -0.150, -1.960]]), WARN, "decke seil")
+  // Lampen in der Mitte, daneben die roten für die Nacht
+  let la = []
+  let lf = []
+  let lr = []
+  for z in [2.500, 1.340, 0.200, -0.900, -1.800] {
+    let y = unter(F, z, 10.0, TIEF + 0.010).y
+    lf.push(kiste(-0.110, y - 0.030, z - 0.150, 0.110, y + 0.004, z + 0.150).bevel(0.006, 1))
+    la.push(kiste(-0.085, y - 0.040, z - 0.125, 0.085, y - 0.028, z + 0.070))
+    lr.push(kiste(-0.050, y - 0.038, z + 0.086, 0.050, y - 0.028, z + 0.130))
+  }
+  add(geom.merge(lf), SP, "lampen fassung")
+  add(geom.merge(la), "nh90_lampe", "lampen")
+  add(geom.merge(lr), "nh90_rot", "lampen nacht")
+  // neben dem Durchgang die Kästen der Elektrik, ein Feuerlöscher, der Anschluss der Sprechanlage
+  add(zwei(geom.merge(kiste(0.440, 1.620, 2.960, 0.760, 2.320, 3.108).bevel(0.010, 1), kiste(0.440, 1.180, 2.990, 0.700, 1.560, 3.108).bevel(0.008, 1))), IN, "schraenke")
+  add(zwei(geom.merge([kiste(0.470, 1.660 + 0.160 * j, 2.950, 0.730, 1.790 + 0.160 * j, 2.964) for j in 0..4])), fo.TAFEL, "schraenke einschuebe")
+  add(geom.lathe([[0, 0], [0.050, 0], [0.056, 0.010], [0.056, 0.290], [0.030, 0.330], [0.018, 0.334], [0.018, 0.370], [0, 0.370]], 14, 40).move(-0.840, B + 0.150, 3.020), "nh90_rot", "feuerloescher")
+  add(geom.merge(kiste(-0.900, B + 0.210, 3.000, -0.780, B + 0.235, 3.108).bevel(0.003, 1), kiste(-0.870, B + 0.518, 2.960, -0.810, B + 0.542, 3.030).bevel(0.004, 1)), STAHL, "feuerloescher halter")
+  let k = lw.auflegen(F, -1.960, 6.50, kiste(-0.060, -0.080, -TIEF - 0.055, 0.060, 0.080, -TIEF - 0.002).bevel(0.008, 1))
+  add(zwei(k), STAHL, "sprechkasten")
+  return t
+}
+/// hinter dem Scharnier der Rampe: neben ihrem Deck je ein schräger Absatz und die Wange hinab zur Kante der Öffnung, der Schluss zum Ausleger, die Zylinder; bei den
+/// Hecktoren nur der Schluss
+let WANGE = [[-2.560, [[0.896, 0.868], [0.876, 0.965]]], [-3.350, [[0.756, 1.404], [0.728, 1.500]]], [-4.090, [[0.601, 1.900], [0.590, 1.995]]]]
+fn heckraum(V) {
+  let F = V.F
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  if V.rampe {
+    let H = V.hinten
+    add(zwei(geom.merge(geom.prism([[0.872, -0.012], [0.985, -0.012], [0.915, -0.965], [0.795, -1.858], [0.588, -1.858]], 0.012).move(0, -0.012, 0).rotate_x(M.RAMPE_ZU).move(0, B, H), haut(WANGE, -2.562, -4.088, 0, 1, 0.006))), SP, "rampe wangen")
+    add(zwei(geom.prism([[0.874, -0.030], [0.900, -0.030], [0.620, -1.840], [0.594, -1.840]], 0.003).move(0, -0.001, 0).rotate_x(M.RAMPE_ZU).move(0, B, H)), WARN, "rampe rand")
+    add(geom.region([ze.querschnitt(F, -5.536, 0.0, 9.98, 0.044)], 0.006, {}).move(0, 0, -5.539), IN, "heckabschluss")
+    let o = [1.075, 2.420, -2.820]
+    let u = [0.880, 1.930, -3.620]
+    let m = [o[k] + (u[k] - o[k]) * 0.62 for k in 0..3]
+    add(zwei(geom.merge(rohr_durch(0.034, [o, m], 12), kiste(1.045, 2.370, -2.870, 1.160, 2.470, -2.770).bevel(0.010, 1), kiste(0.850, 1.880, -3.670, 0.985, 1.970, -3.570).bevel(0.010, 1))), STAHL, "rampenzylinder")
+    add(zwei(rohr_durch(0.019, [m, u], 10)), fo.BLANK, "rampenkolben")
+  } else {
+    add(geom.region([ze.querschnitt(F, -5.500, 0.0, 9.98, 0.040)], 0.006, {}).move(0, 0, -5.503), IN, "heckabschluss")
+  }
+  return t
+}
+fn kabinenteile(V, sz = 99.0, st = 1.0) { return waende(V, false, sz, st) + tuerleibung(V) + boden(V) + sitze() + decke(V) + heckraum(V) }
