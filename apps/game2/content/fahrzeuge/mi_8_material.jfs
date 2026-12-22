@@ -1,0 +1,14 @@
+// (Munster) Der Anstrich der Mi-8: Oliv mit hellem blaugrauem Bauch, graue Räder und Kleinteile in dunklerem Oliv, und was der Brand daraus macht.  Alles andere teilt
+// sie mit der Mi-8AMTSch (mi_8amtsch_material.jfs) und der Mi-24.
+let _defs = [
+  ["mi_8_lack", {texture: "armor_paint", color: "#5b6047", tile: 3.0, wear: 0.42, seed: 1721}],
+  ["mi_8_bauch_lack", {texture: "armor_paint", color: "#93a5ae", tile: 2.8, wear: 0.36, seed: 1722}],
+  ["mi_8_teile_lack", {texture: "armor_paint", color: "#4c513d", tile: 1.5, wear: 0.40, seed: 1723}],
+  ["mi_8_nummer", {texture: "paint", color: "#dfdccf", tile: 0.6, wear: 0.4, seed: 1724}],
+  ["mi_8_angebrannt_lack", {texture: "burnt", color: "#5b6047", color2: "#4e533e", tile: 2.8, wear: 0.24, seed: 1725}],
+  ["mi_8_bauch_angebrannt_lack", {texture: "burnt", color: "#8c9da5", color2: "#75848b", tile: 2.6, wear: 0.26, seed: 1726}],
+]
+/// was die gemeinsamen Teile im Anstrich der Mi-8AMTSch tragen -> das Eigene
+let ANSTRICH = {"mi_8amtsch_lack": "mi_8_lack", "mi_8amtsch_bauch_lack": "mi_8_bauch_lack", "mi_8amtsch_teile_lack": "mi_8_teile_lack", "mi_8amtsch_nummer": "mi_8_nummer", "mi_8amtsch_angebrannt_lack": "mi_8_angebrannt_lack",
+  "mi_8amtsch_bauch_angebrannt_lack": "mi_8_bauch_angebrannt_lack", "mi_24_waffe_lack": "mi_8_teile_lack"}
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

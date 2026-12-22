@@ -190,7 +190,7 @@ fn heckraum(V) {
     add(zwei(geom.merge(rohr_durch(0.034, [o, m], 12), kiste(1.045, 2.370, -2.870, 1.160, 2.470, -2.770).bevel(0.010, 1), kiste(0.850, 1.880, -3.670, 0.985, 1.970, -3.570).bevel(0.010, 1))), STAHL, "rampenzylinder")
     add(zwei(rohr_durch(0.019, [m, u], 10)), fo.BLANK, "rampenkolben")
   } else {
-    add(geom.region([ze.querschnitt(F, -5.500, 0.0, 9.98, 0.040)], 0.006, {}).move(0, 0, -5.503), IN, "heckabschluss")
+    add(geom.region([ze.querschnitt(F, -5.462, 0.0, 9.98, 0.034)], 0.006, {}).move(0, 0, -5.465), IN, "heckabschluss")
   }
   return t
 }

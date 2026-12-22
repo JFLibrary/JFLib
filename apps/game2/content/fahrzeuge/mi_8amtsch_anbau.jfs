@@ -98,7 +98,7 @@ fn auspuffe(V) {
   let r = fn(s, zu, e = 2.3) { return ring(c + d * s, d, 0.265 + zu, 0.190 + zu, e, 24) }
   add(huelle([r(-0.080, 0.0), r(0.170, 0.0), r(0.310, -0.004), r(0.334, -0.010), r(0.330, -0.024), r(0.160, -0.016), r(-0.040, -0.016)], 35), HITZE, "auspuff")
   add(huelle([r(-0.010, 0.010), r(-0.010, 0.052), r(0.095, 0.046), r(0.112, 0.032), r(0.112, 0.010)], 35), K, "auspuff kragen")
-  add(huelle([r(0.034, -0.012), r(0.028, -0.012)]), RUSS, "auspuff grund")
+  add(huelle([r(0.166, -0.010), r(0.160, -0.010)]), RUSS, "auspuff grund")
   return t
 }
 fn mast(m) { return m.rotate_x(M.ROTOR_NEIGUNG).move(0, M.ROTOR[0], M.ROTOR[1]) }
@@ -388,7 +388,8 @@ fn anbauten(V, wo = "alles", nummer = true) {
     let m = mi.melder(1.0)
     add(zwei(auf(-10.950, 4.6, m[0])), STAHL, "melder heck")
     add(zwei(auf(-10.950, 4.6, m[1])), fo.OPTIK, "melder heck glas")
-    if nummer { t += mi.nummer(F, V.nummer, -7.050, 5.60, 0.360, V.nummer_mat) }
+    if nummer { t += mi.nummer(F, V.nummer, V.rampe ? -7.050 : -7.500, 5.60, 0.360, V.nummer_mat) }
+    if !V.rampe { for s in [1, -1] { for x in werferplatte(0.585, 2.480, -6.450, 84) { t.push(teil(s > 0 ? x.m : x.m.mirror("x"), x.mat, "${x.name} ${s > 0 ? "links" : "rechts"}")) } } }
   }
   if wo == "heck" { return t }
   // Nieten an den Rändern der Schalen
@@ -445,7 +446,7 @@ fn anbauten(V, wo = "alles", nummer = true) {
     add(zwei(geom.merge(auf(5.080, 5.35, mi.melder(0.8)[0]), auf(-2.350, 5.60, m[0]))), STAHL, "melder")
     add(zwei(geom.merge(auf(5.080, 5.35, mi.melder(0.8)[1]), auf(-2.350, 5.60, m[1]))), fo.OPTIK, "melder glas")
   }
-  for s in [1, -1] { let w = V.rampe ? werferplatte(1.252, 2.205, -2.900, 86) : werferplatte(0.585, 2.480, -6.450, 84); for x in w { t.push(teil(s > 0 ? x.m : x.m.mirror("x"), x.mat, "${x.name} ${s > 0 ? "links" : "rechts"}")) } }
+  if V.rampe { for s in [1, -1] { for x in werferplatte(1.252, 2.205, -2.900, 86) { t.push(teil(s > 0 ? x.m : x.m.mirror("x"), x.mat, "${x.name} ${s > 0 ? "links" : "rechts"}")) } } }
   return t
 }
 /// der Störsender gegen Suchköpfe: eine gerippte Laterne auf einem Sockel hinter der Haube

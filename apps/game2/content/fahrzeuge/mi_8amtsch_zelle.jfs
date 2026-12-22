@@ -319,7 +319,7 @@ fn rampe(V, brand = false) {
   return lw.teile(t, "gelenk rampe")
 }
 let TOR = [-2.224, -5.386, 0.035, TOR_T - 0.045]
-let TOR_SCHARNIERE = [1.155, 1.855, 2.335]
+let TOR_SCHARNIERE = [1.380, 1.790, 2.200]
 fn _tor(V, brand = false) {
   let F = V.F
   let t = []
@@ -333,15 +333,15 @@ fn _tor(V, brand = false) {
   // die Scharniere an der vorderen Kante
   let g = fo.zahl("hecktor links").ort
   let s = []
-  for y in TOR_SCHARNIERE { let q = _t_bei(F, -2.260, y); let x = punkt(F, -2.260, q).x; s.push(geom.prism([[x - 0.006, -2.330], [x - 0.012, -2.250], [g[0] - 0.012, -2.227], [g[0] + 0.013, -2.220], [g[0] + 0.012, -2.206], [x + 0.014, -2.330]], 0.050).move(0, y - 0.025, 0)) }
+  for y in TOR_SCHARNIERE { let q = _t_bei(F, -2.260, y); let x = punkt(F, -2.260, q).x; s.push(geom.prism([[x - 0.006, -2.330], [x - 0.006, -2.258], [g[0] - 0.014, -2.246], [g[0] - 0.012, -2.206], [g[0] + 0.012, -2.206], [g[0] + 0.014, -2.258], [x + 0.030, -2.330]], 0.050).move(0, y - 0.025, 0)) }
   add(geom.merge(s), STAHL, "scharniere")
   if brand { return t }
   add(geom.merge(haut(F, -2.270, -3.780, 2.60, 4.30, 0.005, 0.0430), haut(F, -2.270, -3.780, 4.50, 6.10, 0.005, 0.0430), haut(F, -3.820, -5.340, 2.60, 4.30, 0.005, 0.0430), haut(F, -3.820, -5.340, 4.50, 6.10, 0.005, 0.0430)), IN, "innenblech")
   add(haut(F, -2.270, -5.340, 0.30, 2.40, 0.005, 0.0430), IN, "innenboden")
   add(geom.merge(haut(F, TOR[0] - 0.002, TOR[0] - 0.022, 0.05, TOR[3] - 0.02, 0.014, -0.0040), haut(F, -2.26, -5.36, 0.046, 0.150, 0.014, -0.0040)), GUMMI, "dichtung")
   // das runde Fenster im Tor (von innen und außen aufgesetzt), der Griff an der Naht, zwei Deckel
-  add(auflegen(F, -3.000, 5.20, um_z([[0, -0.052], [0.150, -0.052], [0.150, 0.004], [0, 0.004]], 20)), fo.OPTIK, "fenster")
-  add(auflegen(F, -3.000, 5.20, um_z([[0.146, -0.056], [0.172, -0.056], [0.172, 0.008], [0.162, 0.013], [0.146, 0.008]], 20, 35)), GUMMI, "fensterring")
+  add(auflegen(F, -3.000, 5.20, um_z([[0, -0.076], [0.150, -0.076], [0.150, 0.004], [0, 0.004]], 20)), fo.OPTIK, "fenster")
+  add(auflegen(F, -3.000, 5.20, um_z([[0.146, -0.080], [0.172, -0.080], [0.172, 0.008], [0.162, 0.013], [0.146, 0.008]], 20, 35)), GUMMI, "fensterring")
   add(geom.merge(auflegen(F, -2.420, 0.80, wz.griff(0.150, 0.034, 0.009).rotate_x(90)), auflegen(F, -2.420, 0.80, kiste(-0.095, -0.028, -0.002, 0.095, 0.028, 0.008).bevel(0.003, 1))), STAHL, "griff")
   let n = []
   for q in [[-3.450, 3.40, 0.40, 0.26], [-4.200, 5.20, 0.34, 0.22]] { let k = mi.deckel(q[2], q[3]); n.push(auflegen(F, q[0], q[1], geom.merge(k[0], k[1]), -0.001)) }

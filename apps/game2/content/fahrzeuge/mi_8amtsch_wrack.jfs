@@ -136,8 +136,8 @@ fn _beschaedigt_rumpf(V) {
   // ---- der Rotor: ein Blatt noch ganz, die anderen gebrochen, eines am Hals abgerissen
   t += mi.wrackrotor({kopf: ro.kopf(), hals: ro.hals, werte: ro.werte(), griff: ro.GRIFF, blaetter: [[4.20, [[2.5, 9]]], [M.ROTOR_R, [[2.7, 3], [6.2, 6]]], [6.60, [[2.6, 6], [4.6, 11]]], nil, [3.10, [[2.4, -5]]]], dreh: 8, mats: BLATT, nach: nil, weg: [], hin: an.mast})
   // ---- Einschüsse
-  t += bewegt(mi.einschuesse(F, [[3.700, 3.40, 0.026], [0.420, 3.80, 0.028], [-0.300, 6.50, 0.030], [-1.900, 4.70, 0.034], [-3.900, 5.60, 0.034]], RAND, "treffer"), _beule)
-  t += bewegt(mi.einschuesse(F, [[1.900, 4.60, 0.028], [-0.700, 6.40, 0.034], [-1.100, 4.60, 0.030], [-2.700, 5.40, 0.030], [-5.050, 5.40, 0.032]], RAND, "treffer rechts", true), _beule)
+  t += bewegt(mi.einschuesse(F, [[3.700, 3.40, 0.026], [0.420, 3.80, 0.028], [-0.300, 6.50, 0.030], [-1.900, 4.70, 0.034], [-3.900, V.rampe ? 5.60 : 7.30, 0.034]], RAND, "treffer"), _beule)
+  t += bewegt(mi.einschuesse(F, [[1.900, 4.60, 0.028], [-0.700, 6.40, 0.034], [-1.100, 4.60, 0.030], [-2.700, V.rampe ? 5.40 : 7.20, 0.030], [-4.950, V.rampe ? 5.40 : 7.60, 0.032]], RAND, "treffer rechts", true), _beule)
   t += mi.einschuesse(H, [[-0.300, 1.60, 0.034], [-1.500, 1.80, 0.030]], RAND, "treffer haube") + mi.einschuesse(H, [[-0.700, 1.40, 0.034], [2.150, 1.70, 0.028]], RAND, "treffer haube rechts", true)
   return t
 }
@@ -188,7 +188,7 @@ fn _beschaedigt_boden(V) {
   let hin = fn(name, m) { let o = fo.zahl(name).ort; return m.move(-o[0], -o[1], -o[2]) }
   let glas = fn(name, saat) { return teil(hin(name, wr.scherben(G, ze.TUER, ze.TUERFENSTER, ze.FR, ze.FRT, saat, -0.0360, 0.5).mirror("x")), GLAS, "gelenk ${name} scherben") }
   if V.tuer_rechts { t += auf_boden(bewegt(_um(ze.gelenk(V, "tuer rechts", {glas: false}) + [glas("tuer rechts", 33)], "gelenk tuer rechts", "tuer am boden"), fn(m) { return m.rotate_z(-87).rotate_x(1.0).rotate_y(21).move(-4.60, 0, 2.60) })) }
-  else { t += auf_boden(bewegt(_um(ze.gelenk(V, "hecktor rechts"), "gelenk hecktor rechts", "hecktor am boden"), fn(m) { return m.rotate_z(-76).rotate_x(-14).rotate_y(24).move(-3.60, 0, -2.80) })) }
+  else { t += auf_boden(bewegt(_um(ze.gelenk(V, "hecktor rechts"), "gelenk hecktor rechts", "hecktor am boden"), fn(m) { return m.rotate_z(-76).rotate_x(-14).rotate_y(24).rotate_x(5.75).rotate_z(-53).move(-3.90, 0, -2.90) })) }
   // die Klappe der linken Haube, die Kuppel des linken Staubabscheiders
   let h = lw.haut(H, 2.716, 1.902, 0.1, 3.95, 0.008, 0.0, 0.25, 0.5).move(-0.80, -3.20, -2.30).soft_move([0.0, 0.2, 0.3], 0.40, [0.08, 0, 0]).soft_move([0.0, -0.2, -0.3], 0.40, [-0.05, -0.03, 0])
   t += auf_boden([teil(hart(fo.tarn(h)).rotate_z(66).rotate_y(37).move(3.10, 0, 4.60), L, "verkleidung am boden")])
@@ -246,7 +246,7 @@ fn _gerippe_brand(V) {
   let q = [[5.200, -10, 10], [4.880, -9, 8], [4.560, -10, 6.5], [4.200, -8, 9], [3.900, -10, 10], [3.500, -4.6, 3.6], [3.080, -10, 10], [2.600, -2.9, 2.9], [2.110, -10, 9], [1.720, -5.0, 4.6], [1.340, -10, 10], [0.960, -4.7, 5.0], [0.580, -10, 7.5], [0.200, -5.0, 4.8],
     [-0.150, -6.7, 7.2], [-0.500, -4.8, 5.0], [-0.900, -7.5, 10], [-1.300, -5.0, 4.5], [-1.700, -10, 6.2], [-2.080, -10, 10]]
   q += V.rampe ? [[-2.560, 2, 18], [-3.000, 2, 8], [-3.000, 13, 18], [-3.350, 2, 18], [-3.800, 2, 6.5], [-3.800, 11.5, 18], [-4.170, -10, 10], [-4.600, -10, 10], [-5.100, -10, 7], [-5.550, -10, 10]]
-    : [[-2.700, 6.4, 13.6], [-3.250, 6.4, 11.0], [-3.800, 6.4, 13.6], [-4.400, 7.4, 13.6], [-4.950, 6.4, 13.6], [-5.420, -10, 10], [-5.560, -10, 10]]
+    : [[-2.150, -10, 10], [-2.700, 6.4, 13.6], [-3.250, 6.4, 11.0], [-3.800, 6.4, 13.6], [-4.400, 7.4, 13.6], [-4.950, 6.4, 13.6], [-5.420, -10, 10], [-5.560, -10, 10]]
   let l = [_rippe(V.F, x[0], x[1], x[2]) for x in q]
   // Stringer: t, z vorn, z hinten
   let s = [[1, 4.54, -2.06], [-1, 4.54, -2.06], [2.5, 4.86, -2.06], [-2.5, 4.86, -2.06], [4.2, 2.09, -2.06], [-4.2, 2.09, -2.06], [4.6, 5.18, 3.52], [-4.6, 5.18, 3.10], [6.7, 3.06, -0.17], [-6.7, 2.09, -2.06], [7.8, 4.86, 3.10], [-7.8, 4.18, 3.10], [8.3, 3.06, 1.36], [-8.3, 1.32, -0.88], [8.3, -0.92, -2.06]]
@@ -373,7 +373,7 @@ fn _ausgebrannt_boden(V) {
     let m = nur(ze.gelenk(V, n, {glas: false}), ["gelenk ${n} blech", "gelenk ${n} rand", "gelenk ${n} innenblech", "gelenk ${n} rippen"])
     t += auf_boden([teil(x.m, x.name.ends_with(" blech") ? (s > 0 ? LB : VL) : x.name.ends_with("innenblech") ? STAHLB : RIPPE, x.name.replace("gelenk ${n}", "${n} am boden")) for x in bewegt(m, fn(q) { return hart(q.soft_move([0, -0.6, 0.3], 0.8, [0.10 * s, 0.06, 0]).soft_move([0, 0.6, -0.4], 0.7, [-0.08 * s, -0.05, 0]), 30).rotate_z(86 * s).rotate_y(s > 0 ? -16 : 22).move(s > 0 ? 3.05 : -3.10, 0, s > 0 ? 5.40 : 3.90) })])
   }
-  if !V.rampe { t += auf_boden(_verbrannt(bewegt(_um(ze.gelenk(V, "hecktor rechts", {brand: true}), "gelenk hecktor rechts", "hecktor am boden"), fn(m) { return m.rotate_z(-76).rotate_x(-14).rotate_y(24).move(-3.60, 0, -2.80) }))) }
+  if !V.rampe { t += auf_boden(_verbrannt(bewegt(_um(ze.gelenk(V, "hecktor rechts", {brand: true}), "gelenk hecktor rechts", "hecktor am boden"), fn(m) { return m.rotate_z(-76).rotate_x(-14).rotate_y(24).rotate_x(5.75).rotate_z(-53).move(-3.90, 0, -2.90) }))) }
   let o = mi.schmal(ro.werte())
   t += auf_boden(_name(bewegt(wr.blattstueck(o, 3.0, 8.4, [[4.8, 4], [6.0, -6]], 25, VERKOHLT), fn(m) { return m.rotate_z(176).rotate_y(70).move(-9.90, 0, 0.10) }), "streifen a"))
   t += auf_boden(_name(bewegt(wr.blattstueck(o, 4.8, 9.3, [[6.4, 6]], 29, VERKOHLT), fn(m) { return m.rotate_z(3).rotate_y(-50).move(8.30, 0, -5.40) }), "streifen b"))
