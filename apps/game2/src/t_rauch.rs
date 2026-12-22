@@ -344,8 +344,10 @@ fn kosten_hier(l: &mut Lauf, name: &str, k: Kamera) -> Result<(), String> {
         }
     }
     l.st.sz.rauch_fein(Some(fein)).map_err(e)?;
-    let [ohne, halb, ganz] = ms.map(|mut v| { v.sort_by(f64::total_cmp); (v[v.len() / 2], v[v.len() * 95 / 100]) });
-    out(&format!("  {name}: ohne {:.2} ms, Rauch +{:.2} (95 %: {:.2} gegen {:.2}), die Schicht in voller Größe +{:.2} (95 %: {:.2})\n", ohne.0, halb.0 - ohne.0, halb.1, ohne.1, ganz.0 - ohne.0, ganz.1));
+    // (the quietest tenth: what other programs have the GPU do at the same time counts in none of it)
+    let [ohne, halb, ganz] = ms.map(|mut v| { v.sort_by(f64::total_cmp); (v[v.len() / 2], v[v.len() * 95 / 100], v[v.len() / 10]) });
+    out(&format!("  {name}: ohne {:.2} ms, Rauch +{:.2} (95 %: {:.2} gegen {:.2}), die Schicht in voller Größe +{:.2} (95 %: {:.2}); das ruhigste Zehntel: ohne {:.2}, Rauch +{:.2}, voll +{:.2}\n",
+        ohne.0, halb.0 - ohne.0, halb.1, ohne.1, ganz.0 - ohne.0, ganz.1, ohne.2, halb.2 - ohne.2, ganz.2 - ohne.2));
     Ok(())
 }
 
