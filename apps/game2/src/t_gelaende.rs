@@ -357,6 +357,7 @@ fn verkehr(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 fn leute(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = crate::t_verkehr::platte()?;
     let (mut unter, mut ueber, mut stufe) = (f64::INFINITY, f64::NEG_INFINITY, 0.0f64);
+    let mut wer = String::new();
     let mut wo = [Vec3::ZERO; 2];
     let mut tempo = [[0.0f64; 2]; 2];
     for (x, z) in [(-560.0, 14.2), (-62.0, -38.0), (150.0, -60.0), (-400.0, -110.0)] {
@@ -380,8 +381,10 @@ fn leute(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 let d = sqrt(dx * dx + dz * dz);
                 if t > 2 && d < 0.2 {
                     // (over a kerb the feet take their time; far away nobody sees them)
-                    if m.nah {
-                        stufe = stufe.max((g.ueber(m.ort) - g.ueber(*v)).abs());
+                    let auf = (g.ueber(m.ort) - g.ueber(*v)).abs();
+                    if m.nah && auf > stufe {
+                        stufe = auf;
+                        wer = format!("{:?} {:?} bei {:?}, vorher {:?}", m.wer.art, m.tun, m.ort, v);
                     }
                     if matches!(m.tun, game2_core::passanten::Tun::Geht) {
                         let k = usize::from(!m.nah);
@@ -395,7 +398,7 @@ fn leute(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.note(&format!("die Füße der Leute zwischen {unter:.3} und {ueber:.3} m über dem flachen Plan, höchstens {:.1} cm Stufe in einem Takt; ihr Tempo nah {:.3}, fern {:.3} ihres eigenen", stufe * 100.0, tempo[0][0] / tempo[0][1].max(1.0), tempo[1][0] / tempo[1][1].max(1.0)));
     c.check(unter > -0.20, || format!("jemand geht {unter:.2} m unter dem flachen Plan, bei {:?}", wo[0]));
     c.check(ueber < 0.70, || format!("jemand geht {ueber:.2} m über dem flachen Plan, bei {:?}", wo[1]));
-    c.check(stufe < 0.03, || format!("jemandes Füße springen um {stufe:.3} m"));
+    c.check(stufe < 0.03, || format!("jemandes Füße springen um {stufe:.3} m: {wer}"));
     // ---- the benches and the doors: over the place itself
     let Some(l) = s.leben.as_ref() else { return Err(String::from("kein Leben")) };
     let n = &l.passanten.netz;
