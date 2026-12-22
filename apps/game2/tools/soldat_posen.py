@@ -1187,7 +1187,8 @@ def argument(name, sonst):
 
 def schreiben_waffen(schreiben_ok):
     """the file of the weapons' poses: the searches side by side (--jobs N, default 6); then modeltool's checks, and the poses they find
-    something in searched again, at most three times each: tamer where the skin suffers, further from the body where the weapon is in it.
+    something in searched again, at most three times each: tamer where the skin suffers, further from the body where the weapon is in it;
+    of a pose's tries the one with the least depth found stays.
     --nur NAME,NAME: only these weapons, the others as the last run left them (build/soldat_posen/stand.json)"""
     import json
     from concurrent.futures import ProcessPoolExecutor
@@ -1205,6 +1206,13 @@ def schreiben_waffen(schreiben_ok):
     stufe = {a: (0, 0) for a in aufgaben}
     offen = list(aufgaben)
     texte = []
+    beste = {}
+
+    def schwere(a):
+        """what the checks find in a pose: the millimetres they name, one more for each finding"""
+        import re
+        meine = [t for t in texte if t.startswith(" ".join(a) + ":") or f"waffe_{'_'.join(a)}:" in t]
+        return sum(1.0 + max([float(m) for m in re.findall(r"([\d.]+) mm", t)] or [5.0]) for t in meine)
     while offen:
         with ProcessPoolExecutor(max_workers=jobs) as ex:
             for a, f in zip(offen, ex.map(aufgabe, [a + stufe[a] for a in offen])):
@@ -1216,11 +1224,20 @@ def schreiben_waffen(schreiben_ok):
         merk.write_text(json.dumps({" ".join(a): v for a, v in fertig.items()}, ensure_ascii=False), encoding="utf-8")
         haut, tief, texte = pruefen(aufgaben, jobs)
         print("\n".join(texte), flush=True)
+        for a in aufgaben:
+            if a not in beste or schwere(a) < beste[a][0]:
+                beste[a] = (schwere(a), fertig[a])
         neu = {a: (stufe[a][0] + (a in haut), stufe[a][1] + (a in tief)) for a in aufgaben if a in haut or a in tief}
         offen = [a for a in aufgaben if a in neu and max(neu[a]) <= 3]
         for a in offen:
             stufe[a] = neu[a]
             print(f"die Prüfung findet etwas in {' '.join(a)}: noch einmal (zahm {stufe[a][0]}, eng {stufe[a][1]})", flush=True)
+    if any(fertig[a] is not beste[a][1] for a in beste):
+        fertig.update({a: b[1] for a, b in beste.items()})
+        ZIEL_W.write_text(datei(fertig), encoding="utf-8", newline="\n")
+        merk.write_text(json.dumps({" ".join(a): v for a, v in fertig.items()}, ensure_ascii=False), encoding="utf-8")
+        texte = pruefen(aufgaben, jobs)[2]
+        print("\n".join(texte), flush=True)
     print(f"{len(texte)} Befunde")
 
 

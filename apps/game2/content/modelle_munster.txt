@@ -152,6 +152,21 @@ munster_waffe_rpg_29 waffen/rpg_29.jfs teile=1 tex=256
 munster_waffe_9k338_igla_s waffen/9k338_igla_s.jfs teile=1 tex=256
 # (military wave 2) the player on foot: the soldier on the skeleton of the town's people (content/militaer/soldat.jfs)
 munster_soldat militaer/soldat.jfs tex=512
+# (the model list) the soldier in his side's uniform with his outfit (militaer.rs ROLLEN)
+munster_soldat_de_schuetze militaer/soldat.jfs nation=de rolle=schuetze gesicht=0 tex=512
+munster_soldat_de_mg militaer/soldat.jfs nation=de rolle=mg gesicht=1 tex=512
+munster_soldat_de_praezision militaer/soldat.jfs nation=de rolle=praezision gesicht=2 tex=512
+munster_soldat_de_pionier militaer/soldat.jfs nation=de rolle=pionier gesicht=3 tex=512
+munster_soldat_de_sanitaeter militaer/soldat.jfs nation=de rolle=sanitaeter gesicht=1 tex=512
+munster_soldat_de_fuehrer militaer/soldat.jfs nation=de rolle=fuehrer gesicht=2 tex=512
+munster_soldat_de_panzer militaer/soldat.jfs nation=de rolle=panzer gesicht=3 tex=512
+munster_soldat_ru_schuetze militaer/soldat.jfs nation=ru rolle=schuetze gesicht=2 tex=512
+munster_soldat_ru_mg militaer/soldat.jfs nation=ru rolle=mg gesicht=3 tex=512
+munster_soldat_ru_praezision militaer/soldat.jfs nation=ru rolle=praezision gesicht=0 tex=512
+munster_soldat_ru_pionier militaer/soldat.jfs nation=ru rolle=pionier gesicht=1 tex=512
+munster_soldat_ru_sanitaeter militaer/soldat.jfs nation=ru rolle=sanitaeter gesicht=3 tex=512
+munster_soldat_ru_fuehrer militaer/soldat.jfs nation=ru rolle=fuehrer gesicht=0 tex=512
+munster_soldat_ru_panzer militaer/soldat.jfs nation=ru rolle=panzer gesicht=1 tex=512
 a400m fahrzeuge/a400m.jfs teile=1
 a400m_wrack1 fahrzeuge/a400m.jfs teile=1 zustand=beschaedigt
 a400m_wrack2 fahrzeuge/a400m.jfs teile=1 zustand=ausgebrannt
@@ -303,3 +318,15 @@ munster_lag_drahtrolle geraet/pioniergeraet.jfs art=drahtrolle tex=256
 munster_lag_trage geraet/sanitaet.jfs art=trage tex=512
 munster_lag_trage_gefaltet geraet/sanitaet.jfs art=trage zustand=gefaltet tex=512
 munster_lag_drahtrolle_ausgelegt geraet/pioniergeraet.jfs art=drahtrolle zustand=ausgelegt tex=512
+titan fahrzeuge/titan.jfs teile=1
+titan_wrack1 fahrzeuge/titan.jfs teile=1 zustand=beschaedigt
+titan_wrack2 fahrzeuge/titan.jfs teile=1 zustand=ausgebrannt
+m1150_abv fahrzeuge/m1150_abv.jfs teile=1
+m1150_abv_wrack1 fahrzeuge/m1150_abv.jfs teile=1 zustand=beschaedigt
+m1150_abv_wrack2 fahrzeuge/m1150_abv.jfs teile=1 zustand=ausgebrannt
+fv510_warrior fahrzeuge/fv510_warrior.jfs teile=1
+fv510_warrior_wrack1 fahrzeuge/fv510_warrior.jfs teile=1 zustand=beschaedigt
+fv510_warrior_wrack2 fahrzeuge/fv510_warrior.jfs teile=1 zustand=ausgebrannt
+m1074_jab fahrzeuge/m1074_jab.jfs teile=1
+m1074_jab_wrack1 fahrzeuge/m1074_jab.jfs teile=1 zustand=beschaedigt
+m1074_jab_wrack2 fahrzeuge/m1074_jab.jfs teile=1 zustand=ausgebrannt

@@ -236,6 +236,9 @@ pub const IGLA_S: Waffe = Waffe { name: "Igla-S", kaliber: 72.0, v0: 600.0, wirk
 
 pub const MOERSER_120: Waffe = Waffe { name: "120-mm-Mörser", kaliber: 120.0, durchschlag: 40.0, v0: 320.0, nachladen: 6.0, vorrat: 40, rueckstoss: 200.0, wirkung: 1.0, spreng: 13.0, ladung: 3.5, ..PZH_155 };
 
+/// the Warrior's gun: two clips of three
+pub const RARDEN_30: Waffe = Waffe { kaliber: 30.0, durchschlag: 100.0, abfall: 22.0, v0: 1175.0, tempo: 1.5, magazin: 6, nachladen: 3.5, vorrat: 250, streut: 0.0008, ..A72_30 };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

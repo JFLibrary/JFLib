@@ -1,0 +1,86 @@
+// (Munster) Der amerikanische Brückenleger M1074 JAB (auf der Wanne des Abrams) als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt
+// (teile, zustand, turm, rohr, gelenk_..., auf).  Dazu:
+//   bruecke=fort      das Fahrzeug ohne seine Brücke (sie liegt irgendwo)
+//   bruecke=allein    nur die ausgeklappte Brücke, auf dem Boden
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let am = import("abrams_material.jfs")
+let em = import("m1150_abv_material.jfs")
+let jm = import("m1074_jab_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("m1074_jab_masse.jfs")
+let f = import("abrams_fahrwerk.jfs")
+let wa = import("abrams_wanne.jfs")
+let au = import("m1074_jab_aufbau.jfs")
+let av = import("m1150_abv_aufbau.jfs")
+let vl = import("m1074_jab_verlegung.jfs")
+let br = import("m1074_jab_bruecke.jfs")
+let wr = import("m1074_jab_wrack.jfs")
+let wf = import("m1150_abv_waffe.jfs")           // die Kuppel mit dem MG ist die des ABV
+
+mat.all()
+fm.all()
+pm.all()
+am.all()
+em.all()
+jm.all()
+
+let nur_mit = params.get("bruecke", "ja")
+let BRUECKE = ["nah 1", "fern 1", "nah 2", "fern 2", "nah 3", "fern 3"]
+
+fn gelenk(n) {
+  if n == "fahrerluke" { return av.gelenk(n) }
+  if BRUECKE.contains(n) { return nur_mit == "fort" ? [] : br.gelenk(n) }
+  return vl.gelenk(n)
+}
+
+// was mit Absicht ineinander steckt: die Bolzen des Scherengelenks in den Laschen der anderen Hälfte
+model.allow("gelenk nah 3 bolzen", "gelenk fern 3 laschen")
+model.allow("gelenk fern 3 bolzen", "gelenk nah 3 laschen")
+
+let T = {wanne: au.wanne, turm: wf.turm, rohr: wf.rohr, lauf: wf.lauf, luke: wf.luke, antenne: wa.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge,
+  gelenk: gelenk, wrack: wr.wrack}
+if nur_mit == "allein" {
+  // (die Mitte der Brücke über dem Ursprung)
+  model.name("M1074 JAB: die Brücke")
+  let H = br.HINGE
+  for n in BRUECKE {
+    let fern = n.starts_with("fern")
+    for t in br.gelenk(n) { model.add(fern ? t.m.move(0, 0.100, 0) : t.m.move(0, 0.100 - H[1], -H[2]), t.mat, t.name) }
+    model.exempt("gelenk ${n} *", ["free_end", "hidden", "coincident", "open"])
+  }
+  model.allow("gelenk *", "gelenk *", 0.06)
+} else {
+  bau.bauen(M, T, "M1074 JAB", {antrieb: "kette"})
+}
+bau.kameras(M, 8.3)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [23.0, 2.1, 1.6], [0.0, 1.9, 1.6], 36)
+kam("schraeg_weit", [9.6, 4.2, 14.2], [0.0, 1.9, 1.4], 42)
+kam("schraeg_r", [-8.4, 3.6, 12.4], [-0.2, 1.8, 1.6], 44)
+kam("schraeg_hinten", [-8.6, 5.2, -13.0], [0.0, 2.2, 0.0], 42)
+kam("front", [2.6, 1.6, 12.6], [0.0, 1.7, 4.0], 42)
+kam("nase", [-3.0, 2.0, 7.6], [-0.1, 1.4, 3.6], 50)
+kam("kabine", [4.8, 2.4, 3.6], [0.4, 1.8, 0.4], 44)
+kam("unterstapel", [5.2, 2.25, -0.6], [0.0, 1.9, -0.6], 46)
+kam("unterstapel_r", [-5.2, 2.25, 0.6], [0.0, 1.9, -0.2], 46)
+kam("gelenk_hinten", [2.8, 4.6, -5.2], [0.2, 3.0, -1.6], 44)
+kam("waffe", [1.9, 2.2, 0.9], [0.0, 2.05, -0.7], 52)
+kam("fahrer", [0.0, 1.445, 2.430], [0.0, 1.385, 9.0], 70)
+kam("weit", [17.0, 8.0, 30.0], [0.0, 3.0, 10.0], 50)
+kam("weit_s", [38.0, 6.0, 9.5], [0.0, 5.4, 9.5], 42)
+kam("arm", [3.6, 2.4, 8.2], [0.0, 1.1, 4.6], 44)
+kam("schere", [4.2, 3.0, 11.0], [0.4, 0.5, 14.2], 40)
+kam("boden", [4.5, 1.7, 19.0], [0.0, 0.4, 11.0], 46)
+kam("rampe", [3.6, 1.9, 2.4], [0.6, 0.2, 6.6], 48)
+kam("deck_frei", [3.0, 5.6, -3.4], [0.0, 1.7, 0.2], 50)
+kam("spieler", [5.8, 1.7, 6.9], [0.4, 1.9, 1.6], 70)
+kam("wrack_vl", [9.5, 4.6, 11.5], [0.6, 1.2, 1.6], 46)
+kam("wrack_vr", [-9.0, 4.4, 11.0], [0.2, 1.2, 1.6], 46)
+kam("wrack_hl", [9.5, 5.0, -10.0], [0.4, 1.3, 0.2], 46)
+kam("wrack_hr", [-8.5, 4.6, -10.0], [0.2, 1.3, 0.2], 46)
+kam("wrack_l", [15.5, 3.6, 1.2], [0.0, 1.5, 1.6], 46)
+kam("wrack_dach", [-5.0, 6.4, -4.6], [0.0, 1.8, 0.4], 48)
+kam("wrack_nah", [4.6, 1.7, 7.4], [0.4, 1.5, 2.4], 56)
+model.budget(700000)
