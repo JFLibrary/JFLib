@@ -4,6 +4,7 @@
 //   einer       every vehicle a plane carries, dropped from 300 m: free of the plane, upright, 6 to 8 m/s, undamaged, near the place foretold; it drives
 //   mehrere     three one after another with the key held: they touch neither each other nor the plane, which gets lighter and does not jerk
 //   nicht       ramp shut or on its way, too fast, an empty hold, banked: nothing leaves, and it is said why
+//   anzeige     what the pilot reads: the ramp, the speed and the height with what is allowed, what is still in the hold, the next one first
 //   tief        too low for the canopies: it hits hard and is damaged
 //   gleich      the same run twice: the same sums
 //   platz       over the training area: on its ground, the place foretold, nothing beyond the edge
@@ -34,6 +35,7 @@ pub fn run(c: &mut Ctx) {
             einer(c, art)?;
             mehrere(c, art)?;
             nicht(c, art)?;
+            anzeige(c, art)?;
             tief(c, art)?;
             gleich(c, art)?;
             platz(c, art)?;
@@ -264,6 +266,7 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
                 tempo = a.tempo;
             }
         }
+        c.check(gesagt(&s, "Die Last ist gelandet."), || format!("{n}, {w}: die Landung wird nicht gemeldet: {:?}", s.meldung));
         lauf(&mut s, 60 * 3, &Eingabe::default());
         let g = s.gefecht.as_ref().ok_or("weg")?;
         let f = &g.panzer[1];
@@ -387,6 +390,35 @@ fn nicht(c: &mut Ctx, art: Art) -> Result<(), String> {
     Ok(())
 }
 
+/// the rows beside the picture (abwurf_hud.rs): shut, open, one gone, on the ground
+fn anzeige(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
+    let was = drei(art);
+    let mut s = ueber(art, &was, 300.0, reise(art))?;
+    let zeilen = |s: &Spiel| crate::abwurf_hud::zeilen(s, p(s));
+    // (the last of them stands at the ramp)
+    let soll = |v: &[Art]| -> Vec<(String, String)> {
+        let t = crate::texte::t;
+        v.iter().rev().enumerate().map(|(i, a)| (if i == 0 { crate::texte::fuell(&t("Als Nächstes: {}"), &[t(a.name())]) } else { t(a.name()) }, format!("{:.0} kg", a.werte().masse))).collect()
+    };
+    let ladung = |z: &[(String, String, f64, bool)]| -> Vec<(String, String)> { z.iter().skip(3).map(|z| (z.0.clone(), z.1.clone())).collect() };
+    let z = zeilen(&s);
+    let bis = format!("{:.0}", hoechstens(j(&s)) * 3.6);
+    c.check(z.len() == 3 + was.len() && z[0].1 == crate::texte::t("zu") && z[0].2 == 0.0 && !z[0].3, || format!("{n}: die geschlossene Rampe: {z:?}"));
+    c.check(z.len() > 3 && z[1].1.contains(&bis) && z[2].1.contains("300") && z[2].1.contains("40"), || format!("{n}: Tempo und Höhe: {z:?}"));
+    c.check(ladung(&z) == soll(&was), || format!("{n}: der Laderaum: {z:?}"));
+    auf(&mut s);
+    let z = zeilen(&s);
+    c.check(z.len() > 3 && z[0].1 == crate::texte::t("waagerecht") && z[0].3 && z[2].1.contains(&format!("{SICHER:.0}")), || format!("{n}: die offene Rampe: {z:?}"));
+    s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
+    s.tick(&Eingabe::default());
+    let z = zeilen(&s);
+    c.check(ladung(&z) == soll(&was[..was.len() - 1]), || format!("{n}: nach dem ersten Abwurf: {z:?}"));
+    let steht = crate::t_munster::spiel(&crate::app::munster_gelaende())?;
+    c.check(steht.gefecht.iter().flat_map(|g| g.panzer.iter()).all(|p| crate::abwurf_hud::zeilen(&steht, p).is_empty()), || format!("{n}: am Boden steht etwas vom Abwurf da"));
+    Ok(())
+}
+
 fn tief(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
     let mut zeile = Vec::new();
@@ -398,9 +430,12 @@ fn tief(c: &mut Ctx, art: Art) -> Result<(), String> {
             let sicher = s.gefecht.as_ref().and_then(|g| g.schirme.vorschau).is_some_and(|v| v.sicher());
             c.check(sicher == heil, || format!("{n}: aus {h:.0} m gilt als sicher: {sicher}"));
             s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
+            let mut hart = false;
             for _ in 0..60 * 60 {
                 s.tick(&Eingabe::default());
+                hart |= gesagt(&s, "hart aufgeschlagen");
             }
+            c.check(hart != heil, || format!("{n}: aus {h:.0} m hart gemeldet: {hart}"));
             let g = s.gefecht.as_ref().ok_or("weg")?;
             let f = &g.panzer[1];
             c.check((f.schaden.struktur > 0.999) == heil, || format!("{n}: {} aus {h:.0} m: heil {:.2}", a.name(), f.schaden.struktur));

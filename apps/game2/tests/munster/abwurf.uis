@@ -37,4 +37,26 @@ keydown w
 wait 6000
 shot build/abwurf_faehrt.png
 keyup w
+# the pad: Y opens and shuts the ramp, the right shoulder drops, held one after another
+cmd 28 0
+wait 600
+pad connect 0 xbox Testpad
+wait 50
+pad press 0 y
+wait 100
+pad release 0 y
+wait 5000
+expect text:"waagerecht" exists
+pad press 0 rb
+wait 2500
+pad release 0 rb
+wait 200
+expect text:"Laderaum leer" exists
+# (it stays open until the last one is out)
+wait 4000
+pad press 0 y
+wait 100
+pad release 0 y
+wait 300
+expect text:"schließt …" exists
 expect_nowarn
