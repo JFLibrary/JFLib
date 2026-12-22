@@ -5424,7 +5424,7 @@ Patronen und Hülsen, große Hülsen, Geschosse, Ausrüstung), daneben auf Böck
 liegt, steht in der Tabelle `GERAET` (Modell `munster_lag_…`, Ort, Drehung); was nicht gebacken ist, fehlt einfach. Bilder: `--nur ausgabe`.
 
 **Der Soldat** hat eine Rolle, gewählt auf dem Militär-Schirm (`militaer.rs` `ROLLEN`): Schütze, MG- und Panzerabwehrschütze, Präzisionsschütze, Pionier,
-Sanitäter, Führer, Panzerbesatzung. Die Uniform folgt der Seite (blau deutsch, rot russisch); geladen wird `munster_soldat_SEITE_ROLLE`, ungebacken
+Sanitäter, Führer, Panzerbesatzung. Geladen wird `munster_soldat_NATION_ROLLE`, ungebacken
 `munster_soldat`. Die Rolle ändert das Aussehen, nicht die Fähigkeiten.
 
 **Uniformen** (`militaer.rs` `NATIONEN`): Wer Blau spielt, wählt neben „Soldat“ zwischen Deutschland, USA, Großbritannien, Frankreich und Ukraine; Rot trägt immer die russische. Keine Abzeichen, keine Flaggen, nur Muster, Farben und Form von
