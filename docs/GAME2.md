@@ -4685,6 +4685,9 @@ den Sitzen; die Besatzungen bleiben, wie sie waren.
 - **Strg wird gehalten, nicht umgeschaltet**: eine Hocke ist meist kurz (hinter einer Mauer, unter einem Ast, ein Blick über Deckung). Lässt man unter
   etwas Niedrigem los, bleibt er unten, bis Platz ist, und ein Hinweis sagt es.
   Liegen ist ein Ort, an dem man bleibt: Z schaltet.
+- **Z ist die Taste, auf der Z steht** (`app.rs` `liege_taste`): die Tasten des Spiels gehen nach ihrem Ort, auf einer deutschen Tastatur liegt am Ort des
+  amerikanischen Z aber das Y. Dort tauschen die beiden, Y tut nichts. Jede andere Belegung bleibt beim Ort: auf einer französischen ist Z die Taste zum
+  Vorwärtsgehen, dort legt W hin. Wo das System kein Zeichen nennt (Browser, Android), gilt der Ort.
 - **Hinlegen** dauert 1 s, **Aufstehen** 1,15 s (aus dem Knien 0,75 und 0,8 s, Knien 0,3 s); solange geht er nicht. Springen nur stehend. Aufstehen geht nur, wo
   die Kapsel der Haltung Platz hat (unter 0,9 m bleibt er liegen, unter 1,5 m kniet er, steht aber nicht auf), Hinlegen nur, wo der Leib Platz hat.
 - **Liegen**: ein eigener Controller mit niedriger Kapsel um die Hüfte und **der Leib** (`Spiel::leib`: eine Kapsel von den Stiefeln bis zum Kopf, 1,8 m) gegen

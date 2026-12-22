@@ -549,6 +549,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **Tests:** a script with the line `#!independent` among its first five runs beside its app's others (tools: build_rs.py test); game2's `--check` is seven scripts (`--check --teil NAME`) instead of one, which had come to need more than its 15 minutes
 - **game2:** no key stays held when another window gets the keyboard while the map is open, nor after both Shifts; on macOS the wheel changes the weapon with Shift held too (it comes sideways there)
 - **game2:** (training area Munster) A helicopter's pilot (F1) sees the horizon through the windscreen while the nose is down to gather speed: his head bends forward under the edge of the roof (`flug::pilotenauge`), in all six kinds; the gunner's sight and the view from outside are as before. Group flug sends rays through the baked cockpit
+- **game2:** on the training area the key that says Z lies down on a German keyboard too (before the key that says Y, where a US keyboard has its Z); other layouts as before
 
 ### Security
 

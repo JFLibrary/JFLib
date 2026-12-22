@@ -1,7 +1,8 @@
 // t_soldat -- (military wave 2) game2 --test soldat: the soldier on the training area, without a window
 //
-//   tasten      Shift runs in the town and on the training area, Ctrl crouches there and does nothing in the town (app.rs lauf_tasten; the
-//               window's keys with Ctrl and Shift held, and Ctrl+Q: tests/munster/tasten.uis)
+//   tasten      Shift runs in the town and on the training area, Ctrl crouches there and does nothing in the town; the key that says Z lies
+//               down on a German, a US and a French keyboard (app.rs lauf_tasten, liege_taste; the window's keys
+//               with Ctrl and Shift held, and Ctrl+Q: tests/munster/tasten.uis)
 //   stadt       in the town crouching and Z do nothing: the same bits with them as without, standing, the head where it was
 //   hoehen      each stance's collision and head (the camera's pivot): standing, crouched, lying, and back
 //   wechsel     lying down and getting up take their time and nothing walks meanwhile; crouching is held: let go, it stands up
@@ -29,6 +30,7 @@ use game2_core::kamera::HOEHE;
 use game2_core::munster::Gelaende;
 use game2_core::spiel::{Eingabe, Modus, Spiel, KOPF};
 use physics::{CharacterState, Vec3};
+use ui::plat;
 
 use crate::t_panzer::lauf;
 use crate::Ctx;
@@ -68,6 +70,23 @@ fn tasten(c: &mut Ctx) {
     ] {
         let ist = crate::app::lauf_tasten(heide, umschalt, strg);
         c.check(ist == soll, || format!("Platz {heide}, Umschalt {umschalt}, Strg {strg}: laufen, ducken {ist:?} statt {soll:?}"));
+    }
+    // (the key's place, its character: with Ctrl held the same, with Shift or Caps Lock the capital)
+    for (was, code, ch, soll) in [
+        ("US Z", plat::KC_Z, 'z', true),
+        ("US Umschalt+Z", plat::KC_Z, 'Z', true),
+        ("US Y", plat::KC_Y, 'y', false),
+        ("deutsch Z", plat::KC_Y, 'z', true),
+        ("deutsch Umschalt+Z", plat::KC_Y, 'Z', true),
+        ("deutsch Y", plat::KC_Z, 'y', false),
+        ("deutsch Umschalt+Y", plat::KC_Z, 'Y', false),
+        ("französisch W", plat::KC_Z, 'w', true),
+        ("französisch Z (vorwärts)", plat::KC_W, 'z', false),
+        ("russisch", plat::KC_Z, 'я', true),
+        ("ohne Zeichen, der Ort Z", plat::KC_Z, '\0', true),
+        ("ohne Zeichen, der Ort Y", plat::KC_Y, '\0', false),
+    ] {
+        c.check(crate::app::liege_taste(code, ch as u32) == soll, || format!("{was}: legt sich hin statt {soll}"));
     }
 }
 

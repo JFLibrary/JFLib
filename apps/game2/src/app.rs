@@ -246,6 +246,15 @@ pub(crate) fn lauf_tasten(heide: bool, umschalt: bool, strg: bool) -> (bool, boo
     (umschalt, heide && strg)
 }
 
+/// whether a key is the one to lie down with, the key that says Z: where it sits (`code`, plat::KC_*) and the character the keyboard's
+/// layout gives it (`ch`, 0 where the platform does not tell). The game's keys go by their place; a German keyboard has its Z at the
+/// US layout's Y and the Y at its Z, there the two change places. Every other layout stays with the place: a French one has its Z on
+/// the key to walk forward
+pub(crate) fn liege_taste(code: u32, ch: u32) -> bool {
+    let zeichen = char::from_u32(ch).map_or('\0', |c| c.to_ascii_lowercase());
+    code == plat::KC_Y && zeichen == 'z' || code == plat::KC_Z && zeichen != 'y'
+}
+
 /// (military wave 2) the pad's stances on foot: the right stick pressed (`stick`), the cross down pressed (`runter`), whether he lies and
 /// whether the pad kneels now -> (the pad kneels, Z's press: lie down or get up).  The stick kneels and stands up; lying it gets him up onto
 /// the knee; the cross lies down and gets up, standing
@@ -2142,7 +2151,7 @@ impl App for App2 {
                             c if c == plat::KC_A + 23 => self.nebel = true,
                             c if c == plat::KC_A + 1 => self.arbeit = true,
                             c if c == plat::KC_A + 21 => self.kuppeln = true,
-                            plat::KC_Z if self.heide => self.hinlegen = true,
+                            c if self.heide && liege_taste(c, k.ch) => self.hinlegen = true,
                             // ((military wave 3) N: the field glasses)
                             c if c == plat::KC_A + 13 => self.fernglas = self.heide,
                             c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => {
