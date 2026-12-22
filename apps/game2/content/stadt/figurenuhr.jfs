@@ -176,8 +176,8 @@ fn fest() {
   // das Lager der Welle oben und unten
   t.push(_t(geom.merge([geom.cylinder(0.09, 0.05, 16).move(0, K.y0 + 0.05, KRANZ.z), geom.cylinder(0.09, 0.05, 16).move(0, K.y1 - 0.09, KRANZ.z)]), "eisen", "fu lager"))
   // zwei Haken und die Stange, an der bis zum Fest das Tuch hängt
-  let hk = [geom.cylinder(0.018, 3.9, 12).rotate_z(90).move(0, 10.36, 0.74).move(1.95, 0, 0)]
-  for s in [-1, 1] { hk.push(geom.extrude([[-0.02, -0.02], [0.76, -0.02], [0.76, 0.02], [-0.02, 0.02]], 0.03).rotate_y(-90).move(s * 1.75, 10.35, 0)) }
+  let hk = [geom.cylinder(0.018, 4.3, 12).rotate_z(90).move(0, 10.36, 0.74).move(2.15, 0, 0)]
+  for s in [-1, 1] { hk.push(geom.extrude([[-0.02, -0.02], [0.76, -0.02], [0.76, 0.02], [-0.02, 0.02]], 0.03).rotate_y(-90).move(s * 1.95, 10.35, 0)) }
   t.push(_t(geom.merge(hk), "eisen", "fu stange"))
   return t
 }
@@ -278,7 +278,7 @@ fn tuch() {
       let f = math.sin(u * 23.0 + 0.7 * math.sin(v * 3.0 + u * 2.0)) * 0.7 + math.sin(u * 41.0 + 1.0 + v * 1.4) * 0.3
       // (unten bauscht es sich ein wenig vor, der Saum hängt in der Mitte tiefer)
       let y = oben + (unten - oben) * v - 0.1 * v * (1 - u * u)
-      reihe.push(vec(u * (1.86 - 0.05 * math.sin(v * math.pi)), y, 0.752 + tief * f + 0.05 * math.sin(v * math.pi)))
+      reihe.push(vec(u * (2.06 - 0.05 * math.sin(v * math.pi)), y, 0.752 + tief * f + 0.05 * math.sin(v * math.pi)))
     }
     reihen.push(reihe)
   }
