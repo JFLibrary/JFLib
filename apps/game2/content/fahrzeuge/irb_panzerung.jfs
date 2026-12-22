@@ -1,0 +1,19 @@
+// (Munster) Bleche der Faltbrücke IRB (PANZER.md), in Millimetern: leichte, dichte Kästen aus dünnem Blech.  Die ersten vier Körper sind das gefaltete
+// Paket, die drei weiteren das ausgeklappte Glied (PONTON: ausgeklappt zählen nur die unter der Fahrbahn, gefaltet nur die darüber).
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: 0.012, bis: 0.772, punkte: [[-3.450, 0.784], [3.450, 0.784], [3.450, 3.052], [-3.450, 3.052]],
+   platten: ["Fahrbahnponton", "Fahrbahnponton", "Fahrbahnponton", "Fahrbahnponton"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Fahrbahnponton"},
+  {gruppe: "wanne", art: "zy", von: 0.796, bis: 1.636, punkte: [[-3.450, 1.032], [3.450, 1.032], [3.450, 3.052], [-3.450, 3.052]],
+   platten: ["Bugponton", "Bugponton", "Bugponton", "Bugponton"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Bugponton"},
+  {gruppe: "wanne", art: "zy", von: -0.772, bis: -0.012, punkte: [[-3.450, 0.784], [3.450, 0.784], [3.450, 3.052], [-3.450, 3.052]],
+   platten: ["Fahrbahnponton", "Fahrbahnponton", "Fahrbahnponton", "Fahrbahnponton"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Fahrbahnponton"},
+  {gruppe: "wanne", art: "zy", von: -1.636, bis: -0.796, punkte: [[-3.450, 1.032], [3.450, 1.032], [3.450, 3.052], [-3.450, 3.052]],
+   platten: ["Bugponton", "Bugponton", "Bugponton", "Bugponton"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Bugponton"},
+  {gruppe: "wanne", art: "zy", von: -2.280, bis: 2.280, punkte: [[-3.450, 0.160], [-3.170, 0.000], [3.170, 0.000], [3.450, 0.160], [3.450, 0.750], [-3.450, 0.750]],
+   platten: ["Fahrbahnponton", "Fahrbahnponton", "Fahrbahnponton", "Fahrbahnponton", "Fahrbahn", "Fahrbahnponton"], dicke: [4, 4, 4, 4, 8, 4], seite: 4, seitenname: "Fahrbahnponton"},
+  {gruppe: "wanne", art: "zy", von: 2.300, bis: 4.300, punkte: [[-3.450, 0.160], [-3.170, 0.000], [3.170, 0.000], [3.450, 0.160], [3.450, 0.750], [-3.450, 0.750]],
+   platten: ["Bugponton", "Bugponton", "Bugponton", "Bugponton", "Fahrbahn", "Bugponton"], dicke: [4, 4, 4, 4, 8, 4], seite: 4, seitenname: "Bugponton"},
+  {gruppe: "wanne", art: "zy", von: -4.300, bis: -2.300, punkte: [[-3.450, 0.160], [-3.170, 0.000], [3.170, 0.000], [3.450, 0.160], [3.450, 0.750], [-3.450, 0.750]],
+   platten: ["Bugponton", "Bugponton", "Bugponton", "Bugponton", "Fahrbahn", "Bugponton"], dicke: [4, 4, 4, 4, 8, 4], seite: 4, seitenname: "Bugponton"},
+]
+let MODULE = []

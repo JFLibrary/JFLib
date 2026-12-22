@@ -1,0 +1,87 @@
+// (Munster) Die Maße des Bootes BMK-130M (Ukraine; 7,8 m lang, 2,1 m breit, zwei Schrauben in Tunneln, ein offener Stand unter einer Plane, an den Seiten
+// die hochgeschwenkten Räder, auf denen es zum Wasser rollt): es schiebt die Glieder der Faltbrücke PMP zusammen.  Was PANZER.md und FAHRZEUG.md
+// verlangen, dazu PONTON.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: y = 0 der Kiel, vorn +z, +x links, die Mitte im
+// Ursprung.
+let NAME = "BMK-130M"
+let ANTRIEB = "rad"
+
+// ---- keine Räder: es liegt im Wasser.  Zwei Achsen gibt es nur auf dem Papier, über dem Kiel (sie berühren nie den Grund)
+let ACHSEN_Z = [1.500, -1.500]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.050
+let ROLLE_Y = 0.500
+let AUS = 0.020
+let EIN = 0.020
+let SPUR = 0.700
+let SPUR_JE = [0.700, 0.700]
+let REIFEN = 0.050
+let KETTENBREITE = 0.050
+let LENKEN = [0.0, 0.0]
+let EINSCHLAG = 0
+let ANGETRIEBEN = [0, 0]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+let DACH = 1.02
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let GELENKE = []
+
+// ---- die Hüfte des Bootsführers und seines Gehilfen; sein Auge hinter der Scheibe
+let INSASSEN = [[0.400, 0.930, 0.250, 0], [-0.400, 0.930, 0.250, 0]]
+let SEHSCHLITZ = [0.400, 1.710, 0.500]
+
+// ---- die Maße für das Modell (schubboot.jfs): halbe Breite, halbe Länge, das Deck (y), so hoch läuft der Boden am Bug auf; der Stand: halbe Breite, von bis (z), sein Boden, die Plane
+let BOOT = {b: 1.05, hl: 3.9, deck: 1.02, kiel: 0.56, kabine: [0.820, -0.700, 1.250, 0.260, 2.080], raeder: 1}
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 0.625, 0.0]
+let WANNE_HALB = [1.05, 0.625, 3.9]
+
+let WASSER = {
+  watet: 1.000,
+  rumpf: [[-0.980, 0.060, -3.850, 0.980, 1.020, 2.600, 0.80], [-0.880, 0.320, 2.600, 0.880, 1.120, 3.750, 0.72]],
+  antrieb: "schraube",
+  tempo: [4.600, 1.900],
+}
+
+// ---- es schiebt die Glieder der Faltbrücke derselben Bauart (FAHRZEUG.md, "Schwimmbrücken"): sein Bug fasst eine Seite eines Glieds
+let PONTON = {
+  bauart: "pmp",
+  boot: 1,
+  quer: 0,
+  gleich: 0,
+  teilung: 7.800,
+  hoehe: 1.02,
+  mitte: 0.0,
+  deck: [],
+  schwimmer: [],
+  auf: [],
+  strahlen: [],
+  riegel: [],
+  scharnier: 3.9,
+  lang: 1.000,
+  halb: 1.000,
+  klappen: [],
+  tempo: [4.200, 1.900, 0.800],
+  traegt: 0,
+  ueberspuelt: 0.050,
+  umriss: [1.05, 3.9, 0.0],
+}

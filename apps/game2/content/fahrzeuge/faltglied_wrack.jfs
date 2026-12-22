@@ -1,0 +1,54 @@
+// (Munster) Die zwei Wracks eines Glieds einer Faltbrücke (PANZER.md, "Die Wracks"), ohne Turm: alles in der Gruppe wanne.  Es bleibt ein Paket, wie es auf
+// dem Lastwagen liegt und wie es sinkt.  Beschädigt: Einschläge, rechts ist der Riegel gebrochen, das äußere Ponton steht ab.  Ausgebrannt: verkohlt, links
+// halb aufgegangen, ein Loch in das äußere Ponton gerissen, eine Rampe hängt aus ihrer Mulde, eine fehlt.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let X = import("schwimm_wrack.jfs")
+let fg = import("faltglied.jfs")
+
+let teil = ht.teil
+let bewegt = W.bewegt
+
+fn wrack(M, N, zustand) {
+  let g = fg.machen(M, N)
+  let G = M.GLIED
+  let brand = zustand == "ausgebrannt"
+  let S = X.SENG
+  let B = {}
+  for q in [[N.lack, N.verkohlt], [N.rahmen, "panzer_brand"], [N.deck, "lkw_man_hx_rost_brand"], [N.spur, "lkw_man_hx_rost_brand"], [N.boden, "panzer_brand"], [N.stahl, W.STAHLB], [N.dunkel, W.STAHLB]] { B[q[0]] = q[1] }
+  let an_mitte = fn(m, s, w) { return m.move(0, -G.ha, 0).rotate_z(s > 0 ? -w : w).move(0, G.ha, 0) }
+  let ax = G.ha - G.yb
+  let ay = G.ha + G.xb
+  let an_bug = fn(m, s, w) { return m.move(-s * ax, -ay, 0).rotate_z(s > 0 ? w : -w).move(s * ax, ay, 0) }
+  let farbe = fn(l) { return brand ? X.verbrannt(l, B) : l }
+  let t = farbe(g.wanne())
+  /// eine Hälfte: das innere um wi Grad geöffnet, das äußere um wb; rampen: {name: [Grad der Rampe, der Spitze]}; weg: was aus dem äußeren fehlt
+  let haelfte = fn(s, wi, wb, rampen, weg, locher) {
+    let n = s > 0 ? "l" : "r"
+    let l = bewegt(farbe(g.stueck("innen ${n}", [], false)), fn(m) { return g.an(m, "innen ${n}", 0) })
+    for e in ["v", "h"] {
+      l += bewegt(farbe(g.stueck("boden ${e}${n}", [], false)), fn(m) { return g.an(g.an(m, "boden ${e}${n}", 0), "innen ${n}", 0) })
+      let r = rampen.get(e, nil)
+      if r == nil { continue }
+      let hin = fn(m) { return g.an(g.an(m, "rampe ${e}${n}", r[0]), "innen ${n}", 0) }
+      l += bewegt(farbe(g.stueck("rampe ${e}${n}", [], false)), hin)
+      l += bewegt(farbe(g.stueck("spitze ${e}${n}", [], false)), fn(m) { return hin(g.an(m, "spitze ${e}${n}", r[1])) })
+    }
+    let b = bewegt(farbe(g.stueck("bug ${n}", weg, false)), fn(m) { return g.an(g.an(m, "bug ${n}", 0), "innen ${n}", 0) })
+    for q in locher { b += X.loch(q[2], q[3], s, ax + G.hb + 0.0006, q[0], q[1], "loch ponton", brand) }
+    if !brand { b += W.an_seite(W.russ(0.420, 6 + s, "russ ponton", S, 1.1), s, ax + G.hb + 0.0012, 2.150, 0.800 * s) }
+    l += bewegt(b, fn(m) { return an_bug(m, s, wb) })
+    return bewegt(l, fn(m) { return an_mitte(m, s, wi) })
+  }
+  if !brand {
+    t += haelfte(1, 0.6, 0.0, {v: [0, 0], h: [0, 0]}, [], [[2.420, 1.900, 0.022, 81], [2.080, 0.250, 0.020, 83], [2.600, -1.700, 0.021, 86], [1.700, -2.500, 0.019, 88]])
+    t += haelfte(-1, 0.6, 17.0, {v: [0, 0], h: [0, 0]}, [], [[2.300, 1.100, 0.022, 91], [1.900, -1.400, 0.020, 93]])
+    return {wanne: W.umbenannt(t, "wanne"), turm: []}
+  }
+  let RA = G.wi + G.wb
+  let riss = geom.extrude(X.zacken(0.520, 0.860, 5), 0.900).rotate_x(90).move(RA - 0.950, G.hb, -0.900)
+  t += haelfte(1, 33.0, 4.0, {h: [0, 0]}, [riss], [[2.500, 2.200, 0.022, 71]])
+  t += haelfte(-1, 1.0, 9.0, {v: [38, 0], h: [0, 0]}, [], [[2.350, 1.500, 0.022, 73], [1.850, -0.600, 0.024, 75], [2.550, -2.300, 0.020, 77]])
+  return {wanne: W.umbenannt(t, "wanne"), turm: []}
+}

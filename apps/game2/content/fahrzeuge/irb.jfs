@@ -1,0 +1,31 @@
+// (Munster) Ein Glied der Faltbrücke IRB (USA): FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf); dazu
+//   schwimmt=1                         ausgeklappt, wie es auf dem Wasser liegt
+//   rampen=vorn | hinten | beide        dazu die Rampen dort ausgelegt; neigung=GRAD (82: sie stehen, wie auf der Fähre)
+// Die Form steht in faltglied.jfs, die Maße in irb_masse.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let lm = import("lkw_man_hx_material.jfs")
+let am = import("amphibie_m3_material.jfs")
+let fm = import("faltglied_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("irb_masse.jfs")
+let fg = import("faltglied.jfs")
+
+mat.all()
+pm.all()
+lm.all()
+am.all()
+fm.all()
+
+let N = fm.namen("irb")
+let g = fg.machen(M, N)
+fn wrack(z) { return import("faltglied_wrack.jfs").wrack(M, N, z) }
+// was mit Absicht ineinander steckt: der Bolzen der Rampen in seinen Böcken, die Spitze in ihrer Rampe, die Rampe im Glied
+for s in ["l", "r"] {
+  model.allow("gelenk rampe v${s} achsen", "gelenk innen ${s} rampenboecke", 0.03)
+  model.allow("gelenk rampe h${s} achsen", "gelenk innen ${s} rampenboecke", 0.03)
+}
+
+bau.bauen(M, {wanne: g.wanne, gelenk: g.gelenk, wrack: wrack}, "IRB", {antrieb: "rad", stellung: fg.stellung})
+fg.kameras(M)
+model.budget(900000)

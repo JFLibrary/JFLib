@@ -1,0 +1,124 @@
+// (Munster) Die Maße eines Glieds der Faltbrücke IRB (USA): vier Pontons, auf dem Lastwagen zu einem Paket gefaltet (6,9 m lang, 3,3 m breit, 2,3 m hoch),
+// auf dem Wasser 8,6 m breit; an beiden Enden Rampen in der Fahrbahn.  Was PANZER.md und FAHRZEUG.md verlangen, dazu PONTON.  Nur Zahlen, Texte und
+// Listen: das Spiel liest die Datei selbst.  Der Bezug: y = 0 der Boden des ausgeklappten Glieds, z längs der Fahrbahn, +x links, die Mitte im Ursprung.
+let NAME = "IRB"
+let ANTRIEB = "gezogen"
+
+// ---- keine Räder: es liegt auf dem Lastwagen oder schwimmt.  Die eine Achse gibt es nur auf dem Papier (es rollt nie)
+let ACHSEN_Z = [0.0]
+let ROLLEN_ART = ["a"]
+let ROLLE_R = 0.050
+let ROLLE_Y = 0.81
+let AUS = 0.050
+let EIN = 0.050
+let SPUR = 0.700
+let SPUR_JE = [0.700]
+let REIFEN = 0.050
+let KETTENBREITE = 0.050
+let LENKEN = [0.0]
+let EINSCHLAG = 0
+let ANGETRIEBEN = [0]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+let DACH = 0.96
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let SEHSCHLITZ = [0.0, 3.702, 0.0]
+let INSASSEN = []
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- niemand zieht es (die Öse so nah, dass kein Haken sie nimmt)
+let OESE = [0.0, 1.06, -0.800]
+let KNICK = 5
+let STUETZLAST = 0.0
+let STUETZEN = [["innen l", 0.300, 0.012, 0.0], ["innen r", -0.300, 0.012, 0.0]]
+let STEHEN = []
+
+// ---- die Maße für das Modell (faltglied.jfs), ausgeklappt: halbe Länge; das innere Ponton: breit, tief; das äußere: breit, hoch; die Achsen in der
+// Mitte (y), zwischen innen und außen (x, y), der Rampe am Ende (z, y)
+let GLIED = {hl: 3.45, wi: 2.28, wb: 2.02, h: 0.76, hb: 0.84, ha: 0.772, xb: 2.292, yb: -0.012, rz: 3.405, ry: 0.6275}
+
+// ---- was sich bewegt.  innen: die zwei Fahrbahnpontons, um die Achse in der Mitte; sie stehen aneinander, Fahrbahn an Fahrbahn, und senken sich nach
+// außen.  bug: die äußeren, darunter gefaltet.  rampe: an jedem Ende (v, h) in jeder Spur eine, sie ruht umgedreht in ihrer Mulde; spitze: ihr äußerer
+// Teil, in sie hineingefaltet; boden: das Blech, das sich in die leere Mulde hebt
+let GELENKE = [
+  {name: "innen l", an: "wanne", ort: [0.0, 0.772, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 14, nutzen: "ponton"},
+  {name: "innen r", an: "wanne", ort: [0.0, 0.772, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 14, nutzen: "ponton"},
+  {name: "bug l", an: "innen l", ort: [0.784, 2.292, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 24, nutzen: "ponton"},
+  {name: "bug r", an: "innen r", ort: [-0.784, 2.292, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 24, nutzen: "ponton"},
+  {name: "rampe vl", an: "innen l", ort: [0.1445, 0.0, 3.405], achse: [0, 1, 0], art: "dreh", von: 0, bis: 200, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "spitze vl", an: "rampe vl", ort: [-0.0025, 0.0, -2.965], achse: [0, -1, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 30, nutzen: "ponton"},
+  {name: "boden vl", an: "innen l", ort: [0.0, 0.0, 0.0], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.28, ruhe: 0, tempo: 0.06, nutzen: "ponton"},
+  {name: "rampe vr", an: "innen r", ort: [-0.1445, 0.0, 3.405], achse: [0, -1, 0], art: "dreh", von: 0, bis: 200, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "spitze vr", an: "rampe vr", ort: [0.0025, 0.0, -2.965], achse: [0, 1, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 30, nutzen: "ponton"},
+  {name: "boden vr", an: "innen r", ort: [0.0, 0.0, 0.0], achse: [1, 0, 0], art: "schub", von: 0, bis: 0.28, ruhe: 0, tempo: 0.06, nutzen: "ponton"},
+  {name: "rampe hl", an: "innen l", ort: [0.1445, 0.0, -3.405], achse: [0, -1, 0], art: "dreh", von: 0, bis: 200, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "spitze hl", an: "rampe hl", ort: [-0.0025, 0.0, 2.965], achse: [0, 1, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 30, nutzen: "ponton"},
+  {name: "boden hl", an: "innen l", ort: [0.0, 0.0, 0.0], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.28, ruhe: 0, tempo: 0.06, nutzen: "ponton"},
+  {name: "rampe hr", an: "innen r", ort: [-0.1445, 0.0, -3.405], achse: [0, 1, 0], art: "dreh", von: 0, bis: 200, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "spitze hr", an: "rampe hr", ort: [0.0025, 0.0, 2.965], achse: [0, -1, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 30, nutzen: "ponton"},
+  {name: "boden hr", an: "innen r", ort: [0.0, 0.0, 0.0], achse: [1, 0, 0], art: "schub", von: 0, bis: 0.28, ruhe: 0, tempo: 0.06, nutzen: "ponton"},
+]
+
+// ---- womit es zusammenstößt: das gefaltete Paket
+let WANNE_MITTE = [0.0, 1.937, 0.0]
+let WANNE_HALB = [1.624, 1.165, 3.45]
+
+// ---- das Wasser: gefaltet trägt das Paket, ausgeklappt tragen die vier Pontons (PONTON); die Achse in der Mitte kaum
+let WASSER = {
+  watet: 1.200,
+  rumpf: [[-0.060, 0.7, -3.45, 0.060, 0.78, 3.45, 0.5]],
+  antrieb: "schraube",
+  tempo: [0.300, 0.300],
+}
+
+// ---- ein Glied einer schwimmenden Brücke (FAHRZEUG.md, "Schwimmbrücken"): die Fahrbahn läuft längs, gekoppelt liegen sie hintereinander; ein Boot schiebt es
+let PONTON = {
+  bauart: "irb",
+  quer: 0,
+  gleich: 0,
+  teilung: 6.95,
+  hoehe: 0.76,
+  mitte: 0.0,
+  deck: [[-2.28, 0.36, -3.45, 2.28, 0.76, 3.45], [2.28, 0.36, -3.45, 4.3, 0.84, 3.45], [-4.3, 0.36, -3.45, -2.28, 0.84, 3.45]],
+  schwimmer: ["innen l", "innen r", "bug l", "bug r"],
+  // gefaltet schwimmt das Paket
+  zu: [{gelenk: "innen l", kasten: [0.012, 0.784, -3.45, 1.624, 3.052, 3.45, 0.80]}, {gelenk: "innen r", kasten: [-1.624, 0.784, -3.45, -0.012, 3.052, 3.45, 0.80]}],
+  auf: [
+    {gelenk: "innen l", kasten: [0.012, 0.000, -3.45, 2.28, 0.76, 3.45, 0.95]}, {gelenk: "bug l", kasten: [2.292, 0.000, -3.45, 4.3, 0.84, 3.45, 0.85]},
+    {gelenk: "innen r", kasten: [-2.28, 0.000, -3.45, -0.012, 0.76, 3.45, 0.95]}, {gelenk: "bug r", kasten: [-4.3, 0.000, -3.45, -2.292, 0.84, 3.45, 0.85]},
+  ],
+  strahlen: [],
+  riegel: [],
+  // die Rampen: sie heben sich aus ihrer Mulde, stehend klappen sie ihre Spitze aus, dann senken sie sich; links und rechts zugleich
+  scharnier: 3.405,
+  lang: 5.450,
+  halb: 2.060,
+  klappen: [
+    {ende: 0, gelenk: "rampe vl", mit: ["rampe vr"], eben: 180, sinn: 1, ab: 90, nachher: ["spitze vl", "spitze vr", "boden vl", "boden vr"]},
+    {ende: 1, gelenk: "rampe hl", mit: ["rampe hr"], eben: 180, sinn: 1, ab: 90, nachher: ["spitze hl", "spitze hr", "boden hl", "boden hr"]},
+  ],
+  gehoben: 82,
+  // so schnell schiebt es ein Boot (vor, zurück, quer)
+  tempo: [2.000, 1.300, 1.000],
+  traegt: 34000,
+  ueberspuelt: 0.050,
+  umriss: [4.3, 3.45, 0.0],
+}

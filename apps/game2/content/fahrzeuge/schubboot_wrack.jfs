@@ -1,0 +1,86 @@
+// (Munster) Die zwei Wracks eines Schubboots (schubboot.jfs; PANZER.md, "Die Wracks"), ohne Turm: alles in der Gruppe wanne.  Beschädigt: Einschläge in
+// Bordwand und Stand, eine Scheibe voller Sprünge, die andere heraus, die Reling verbogen.  Ausgebrannt: verkohlt, in die linke Bordwand ein Loch gerissen,
+// Scheiben, Gummi, Plane, Tau und Sitze verbrannt, der Motor unter einer aufgeworfenen Klappe.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let X = import("schwimm_wrack.jfs")
+let sb = import("schubboot.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let bewegt = W.bewegt
+let SPRUNG = "lkw_man_hx_sprung"
+let ROST = "lkw_man_hx_rost_brand"
+let BRAND = "panzer_brand"
+
+/// ein Teil verbeulen: um den Punkt p im Umkreis r um d
+fn _beule(liste, namen, p, r, d) { return [namen.contains(q.name) ? teil(q.m.soft_move(p, r, d), q.mat, q.name) : q for q in liste] }
+
+fn wrack(M, N, zustand) {
+  let b = sb.machen(M, N)
+  let G = M.BOOT
+  let K = G.kabine
+  let fest = K[4] > 2.3
+  let S = X.SENG
+  let B = G.b
+  let HL = G.hl
+  let D = G.deck
+  if zustand == "beschaedigt" {
+    let t = b.wanne([], ["frontscheiben", "seitenscheiben", "uhren zeiger", "rettungsring", "schubknie gummi"])
+    t = _beule(t, ["wanne reling"], [-B, D + 0.460, -HL + 1.0], 0.80, [-0.060, -0.100, 0.050])
+    let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+    // vorn hängt nur noch ein Gummi
+    let x = B * 0.76 - 0.230
+    add(kiste(x - 0.095, G.kiel + 0.120, HL + 0.066, x + 0.095, D + 0.510, HL + 0.130).bevel(0.018, 2), N.gummi, "schubknie gummi")
+    // ---- die Einschläge: im Rumpf links und rechts, am Stand
+    for q in [[0.780, 1.300, 1, 81], [0.660, -0.300, 1, 83], [0.820, -2.450, 1, 86], [0.700, 0.700, -1, 91], [0.800, 1.150, -1, 93]] { t += X.loch(0.020, q[3], q[2], B + 0.0006, q[0], q[1], "loch bordwand") }
+    t += W.an_seite(W.russ(0.300, 6, "russ bordwand", S, 1.1), 1, B + 0.0012, 0.760, 0.100)
+    if fest {
+      let u = K[1] - 0.050 + 0.060
+      for z in [u + 0.10, u + 0.72] { t += X.loch(0.017, 40 + int(z * 10), 1, K[0] + 0.0506, D + 0.300, z, "loch kabine") }
+    }
+    // ---- die Scheiben: links voller Sprünge, rechts nur noch Scherben im Rahmen
+    if fest {
+      let e = b.fenster[0]
+      let c = b.fenster[1]
+      add(b.glasfront(e), "lkw_man_hx_scheibe", "scheibe l")
+      add(b.front(geom.merge(W.spruenge(e[0], e[1], e[2], e[3], 0.460, 0.420, 3, 17).move(0, 0, -0.0175), W.spruenge(e[0], e[1], e[2], e[3], 0.760, 0.300, 11, 11).move(0, 0, -0.0172))), SPRUNG, "spruenge")
+      for q in [[0.460, 0.420, 0.019, 4], [0.760, 0.300, 0.016, 9]] { t += bewegt(X.schuss(q[2], q[3], "einschlag front"), fn(m) { return b.front(m.move(q[0], q[1], -0.0170)) }) }
+      add(b.front(W.scherben(c[0] - 0.002, c[1] - 0.002, c[2] + 0.002, c[3] + 0.002, 21, 0.005, 26).move(0, 0, -0.018)), "lkw_man_hx_scheibe", "scherben")
+    }
+    return {wanne: W.umbenannt(t, "wanne"), turm: []}
+  }
+
+  // ---- ausgebrannt: was aus jedem Material wird; was fehlt, ist verbrannt
+  let Q = {lkw_man_hx_innen_lack: W.RUSS, panzer_auspuff: W.STAHLB, pmm_messing: W.STAHLB}
+  for q in [[N.lack, N.verkohlt], [N.rahmen, BRAND], [N.deck, ROST], [N.stahl, W.STAHLB], [N.dunkel, W.STAHLB]] { Q[q[0]] = q[1] }
+  let weg = ["wanne ${n}" for n in ["schalter", "uhren ringe", "steuersaeule", "wischer", "windenseil", "sitz fuehrer gestell", "sitz gehilfe gestell", "motorklappen", "motorgitter", "scheinwerfer glas"]]
+  let riss = geom.extrude(X.zacken(0.420, 0.300, 5), 0.500).rotate_y(90).move(B - 0.060, 0.720, 0.200)
+  let t = [q for q in X.verbrannt(b.wanne([riss], ["pult"]), Q) if !weg.contains(q.name)]
+  t = _beule(t, ["wanne reling"], [B, D + 0.460, -HL + 1.2], 0.90, [0.100, -0.160, 0.0])
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // innen: das Pult eingesunken, der Draht des Steuerrads, zwei Sitzgestelle mit ihren Federn, Asche
+  let F = M.INSASSEN[0]
+  let y = F[1] + 0.380
+  let z = K[2] - 0.420
+  let bi = K[0] - 0.014
+  add(W.hart(cage.box(2 * bi, y - K[3] - 0.140, 0.300, 9, 3, 2).mesh(0).move(0.0, K[3] + 0.012, K[2] - 0.170).soft_move([0.3, y - 0.05, z + 0.2], 0.55, [0, -0.120, -0.03])), W.RUSS, "pult")
+  add(wz.rohr_durch(0.0055, [[0.190 * math.cos_deg(q * 15.0), 0, 0.190 * math.sin_deg(q * 15.0)] for q in 0..22], 6).rotate_x(-28).move(F[0], K[3] + 0.150, z - 0.060), W.STAHLB, "steuerrad draht")
+  for q in [[M.INSASSEN[0], "fuehrer", 0.0], [M.INSASSEN[1], "gehilfe", -9.0]] {
+    let h = [q[0][0], q[0][1], q[0][2]]
+    let hin = fn(m) { return m.soft_move([h[0], h[1] + 0.36, h[2] - 0.26], 0.40, [0.02, -0.020, q[2] * 0.004]).smooth(40) }
+    add(hin(W.sitz(h, 0.420, K[3] + 0.012, 0.44, 8, false)[0]), W.STAHLB, "sitz ${q[1]} gestell")
+    add(hin(W.sitzfedern(h, 0.420, 0.44, 8)), W.STAHLB, "sitz ${q[1]} federn")
+  }
+  t.push(W.asche(0.24, 0.045, 95, 0.050, K[3] + 0.012, K[1] + 0.350, X.ASCHE))
+  // die Klappen über den Motoren: eine liegt, die andere hat es aufgeworfen
+  let z0 = -HL + 0.650
+  let z1 = K[1] - 0.350
+  add(kiste(-B * 0.62, D - 0.004, z0, -0.040, D + 0.040, z1).bevel(0.010, 1), BRAND, "motorklappen")
+  add(kiste(0, -0.020, z0, B * 0.62 - 0.040, 0.020, z1).bevel(0.010, 1).rotate_z(-24).move(0.070, D + (B * 0.62 - 0.040) * 0.4067 + 0.012, 0), BRAND, "motorklappe offen")
+  add(kiste(0.045, D - 0.004, z0 + 0.100, B * 0.62 - 0.020, D + 0.004, z1 - 0.100), W.RUSS, "motorraum")
+  for q in [[0.780, 1.500, 1, 71], [0.640, -1.900, 1, 73], [0.760, 0.500, -1, 75], [0.700, 1.200, -1, 77]] { t += X.loch(0.021, q[3], q[2], B + 0.0006, q[0], q[1], "loch bordwand", true) }
+  return {wanne: W.umbenannt(t, "wanne"), turm: []}
+}

@@ -1,0 +1,10 @@
+// (Munster) Bleche und innere Teile des Boots BMK-130M (PANZER.md), in Millimetern: ein Rumpf aus dünnem Blech, nichts daran ist gepanzert.
+let KOERPER = [
+  // ---- der Rumpf bis zum Deck, vorn höher
+  {gruppe: "wanne", art: "zy", von: -1.050, bis: 1.050, punkte: [[-3.900, 0.060], [-3.650, 0.000], [2.200, 0.000], [3.200, 0.235], [3.900, 0.560], [3.900, 1.220], [1.500, 1.020], [-3.900, 1.020]],
+   platten: ["Boden", "Boden", "Boden", "Boden", "Bug", "Deck", "Deck", "Heck"], dicke: [5, 5, 5, 5, 6, 5, 5, 5], seite: 5, seitenname: "Bordwand"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.630, 0.200, -3.100], hi: [0.630, 0.870, -1.150]},
+  {name: "tank", gruppe: "wanne", lo: [-0.630, 0.120, 1.600], hi: [0.630, 0.700, 2.200]},
+]

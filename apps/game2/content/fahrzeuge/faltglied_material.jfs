@@ -1,0 +1,21 @@
+// (Munster) Die Materialien der Faltbrücken IRB und PMP und ihrer Boote: je ein grüner Anstrich, die Decks, die blank gefahrenen Spuren; verkohlt für die
+// Wracks.  Glas, Gummi, Leuchten: lkw_man_hx_material.jfs und amphibie_m3_material.jfs; das Übrige: panzer_material.jfs.
+let _defs = [
+  ["irb_lack", {texture: "armor_paint", color: "#4a5240", tile: 2.2, wear: 0.44, seed: 561}],
+  ["irb_dunkel_lack", {texture: "armor_paint", color: "#3b4233", tile: 1.8, wear: 0.40, seed: 562}],
+  ["irb_deck", {texture: "armor_paint", color: "#50564a", tile: 1.5, wear: 0.64, seed: 563}],
+  ["irb_spur", {texture: "armor_paint", color: "#686656", tile: 1.3, wear: 0.84, seed: 564}],
+  ["irb_verkohlt", {texture: "burnt", color: "#414739", color2: "#47392c", tile: 2.4, wear: 0.80, seed: 565}],
+  ["pmp_lack", {texture: "armor_paint", color: "#535a3d", tile: 2.4, wear: 0.56, seed: 571}],
+  ["pmp_dunkel_lack", {texture: "armor_paint", color: "#434930", tile: 1.8, wear: 0.50, seed: 572}],
+  ["pmp_deck", {texture: "armor_paint", color: "#5a5f45", tile: 1.5, wear: 0.72, seed: 573}],
+  ["pmp_spur", {texture: "armor_paint", color: "#6f6852", tile: 1.3, wear: 0.90, seed: 574}],
+  ["pmp_verkohlt", {texture: "burnt", color: "#484c37", color2: "#4a392a", tile: 2.4, wear: 0.82, seed: 575}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
+
+/// die Namen für faltglied.jfs und schubboot.jfs: die Farbe a ("irb", "pmp"), alles Übrige gemeinsam
+fn namen(a) {
+  return {lack: "${a}_lack", rahmen: "${a}_dunkel_lack", deck: "${a}_deck", spur: "${a}_spur", boden: "m3_boden_nass", verkohlt: "${a}_verkohlt", stahl: "panzer_stahl", dunkel: "lkw_man_hx_schwarz_lack", gummi: "lkw_man_hx_gummi", weiss: "m3_weiss", plane: "m3_plane", seil: "m3_seil"}
+}

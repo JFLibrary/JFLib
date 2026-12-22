@@ -1,0 +1,275 @@
+// (Munster) Ein Glied einer Faltbrücke aus vier Pontons (irb.jfs, pmp.jfs): die Maße stehen in GLIED der Datei NAME_masse.jfs, hier die Form.  Gebaut ist
+// alles ausgeklappt und links im Bezug des Glieds (die Rampen vorn); rechts ist es gespiegelt, hinten auch.  in_...: aus dieser Lage in den Bezug des
+// Gelenks, das gefaltet ruht (das innere Ponton steht dann hochkant, das äußere hängt außen daran, die Rampe liegt umgedreht in ihrer Mulde).
+//
+//   machen(M, N)   M das Modul der Maße, N die Namen der Materialien {lack, rahmen, deck, spur, boden, stahl, dunkel, weiss, plane}
+//                  -> {wanne(), gelenk(name), stueck(name, weg, fein), an(m, name, wert)}
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let runde = wz.runde
+let rohr = W.rohr
+let walze = W.walze
+let walze_z = W.walze_z
+
+// die Spur einer Rampe: ihre Mitte (x), die halbe Breite der Rampe und der Mulde, wie lang der erste Teil ist, der zweite
+let CX = 1.240
+let SB = 0.810
+let MB = 0.825
+let L1 = 2.965
+let L2 = 2.485
+let TIEF = 0.310
+
+/// Stäbe quer zur Fahrt, entlang x von x0 bis x1, im Schritt von z0 bis z1, oben auf y
+fn staebe(x0, x1, z0, z1, y, schritt = 0.170, h = 0.012, b = 0.034) {
+  let l = []
+  let n = math.max(int((z1 - z0 - b) / schritt), 0)
+  let a = (z1 - z0 - b - n * schritt) / 2
+  for i in 0..n + 1 { l.push(kiste(x0, y - h, z0 + a + schritt * i, x1, y, z0 + a + schritt * i + b)) }
+  return geom.merge(l)
+}
+/// ein runder Deckel auf einem Deck (y), flach
+fn deckel(r, x, y, z, n = 22) { return geom.lathe([[0, -0.004], [r, -0.004], [r, 0.005], [r - 0.012, 0.009], [r - 0.045, 0.009], [r - 0.055, 0.004], [0, 0.004]], n, 30).move(x, y, z) }
+
+fn machen(M, N) {
+  let G = M.GLIED
+  let H = G.h
+  let HL = G.hl
+  let WI = G.wi
+  let RA = WI + G.wb
+  // der Querschnitt des äußeren Pontons: innen gerade, außen unten hoch wie ein Bug, oben der Laufsteg
+  let BUGFORM = [[WI + 0.016, 0.0], [RA - 0.800, 0.0], [RA - 0.090, 0.420], [RA, 0.560], [RA, G.hb - 0.050], [RA - 0.030, G.hb - 0.012], [WI + 0.016, G.hb - 0.012]]
+  let MULDE = [G.rz - L1 - 0.110, HL + 0.2]
+
+  let falte = fn(m) { return m.rotate_z(90) }
+  let in_innen = fn(m) { return falte(m.move(0, -G.ha, 0)) }
+  let in_bug = fn(m) { return falte(m.move(-G.xb, -G.yb, 0).rotate_z(180)) }
+  let in_rampe = fn(m) { return falte(m.move(0, -G.ry, -G.rz).rotate_x(180)) }
+  let in_spitze = fn(m) { return falte(m.move(0, -G.ry + 0.0025, -G.rz - L1)) }
+
+  let klappe_boden = fn(m) { return in_innen(m) }
+
+  /// ein inneres Ponton: ein flacher Kasten, unten an den Enden schräg, oben an jedem Ende die Mulde einer Rampe
+  let innen = fn(weg, fein, rechts) {
+    let t = []
+    let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+    let k = wz.zy([[-HL, H - 0.012], [-HL, 0.160], [-HL + 0.260, 0.0], [HL - 0.260, 0.0], [HL, 0.160], [HL, H - 0.012]], 0.012, WI)
+    let l = []
+    for s in [1, -1] { let m = kiste(CX - MB, H - TIEF, MULDE[0], CX + MB, H + 0.3, MULDE[1]); l.push(s > 0 ? m : m.mirror("z")) }
+    add(geom.difference([k] + l + weg), N.lack, "koerper")
+    // ---- die Fahrbahn zwischen und neben den Mulden
+    let sp = [staebe(CX - MB + 0.010, CX + MB - 0.010, -MULDE[0] + 0.015, MULDE[0] - 0.015, H, 0.110)]
+    for x in [[0.030, CX - MB - 0.012], [CX + MB + 0.012, WI - 0.016]] { sp.push(staebe(x[0], x[1], -HL + 0.030, HL - 0.030, H, fein ? 0.150 : 0.300)) }
+    add(geom.merge(sp), N.spur, "fahrbahn")
+    // die Ränder der Mulden, die Böcke der Rampen
+    let r = []
+    let b = []
+    for s in [1, -1] {
+      let z = fn(m) { return s > 0 ? m : m.mirror("z") }
+      r.push(z(geom.merge([kiste(CX + q * (MB + 0.004) - 0.012, H - 0.030, MULDE[0], CX + q * (MB + 0.004) + 0.012, H - 0.001, HL - 0.110) for q in [1, -1]])))
+      for q in [1, -1] { let c = CX + q * (MB + 0.030); b.push(z(geom.merge(walze(0.050, c - 0.026, c + 0.026, G.ry, G.rz, 14), kiste(c - 0.026, G.ry - 0.070, HL - 0.110, c + 0.026, H - 0.004, HL + 0.004)))) }
+    }
+    add(geom.merge(r), N.rahmen, "muldenraender")
+    add(geom.merge(b), N.stahl, "rampenboecke")
+    // ---- unten: Kufen, Sicken, Ablassschrauben
+    let ku = []
+    for x in [0.300, (0.300 + WI - 0.300) / 2, WI - 0.300] { ku.push(kiste(x - 0.040, -0.010, -HL + 0.330, x + 0.040, 0.004, HL - 0.330).bevel(0.004, 1)) }
+    add(geom.merge(ku), N.boden, "kufen")
+    let si = []
+    let n = 9
+    for i in 0..n { let z = -HL + 0.500 + (2 * HL - 1.0) * i / (n - 1); for x in [[0.360, WI / 2 - 0.060], [WI / 2 + 0.060, WI - 0.360]] { si.push(kiste(x[0], -0.008, z - 0.030, x[1], 0.004, z + 0.030).bevel(0.003, 1)) } }
+    add(geom.merge(si), N.lack, "bodensicken")
+    let ab = []
+    for z in [-HL + 0.850, HL - 0.850] { ab.push(deckel(0.090, 0.700, 0, z, fein ? 16 : 10).mirror("y")) }
+    add(geom.merge(ab), N.rahmen, "ablass")
+    // ---- die Enden: Sicken, die Taschen und Zapfen, mit denen sich zwei Glieder fassen, oben die Riegel
+    let e = []
+    let kl = []
+    for s in [1, -1] {
+      let z = fn(m) { return s > 0 ? m : m.mirror("z") }
+      for x in [0.180, 2.090 * WI / 2.280] { e.push(z(kiste(x - 0.032, 0.190, HL - 0.004, x + 0.032, H - 0.060, HL + 0.012).bevel(0.004, 1))) }
+      e.push(z(kiste(CX - MB + 0.060, 0.240, HL - 0.004, CX + MB - 0.060, 0.300, HL + 0.010).bevel(0.004, 1)))
+      for x in [0.520, 1.960 * WI / 2.280] {
+        // (vorn der Zapfen, hinten die Tasche)
+        if s > 0 { kl.push(geom.merge(walze_z(0.045, HL - 0.010, HL + 0.022, x, 0.330, 14), kiste(x - 0.080, 0.250, HL - 0.004, x + 0.080, 0.410, HL + 0.010).bevel(0.006, 1))) }
+        else { kl.push(geom.difference(kiste(x - 0.090, 0.240, -HL - 0.018, x + 0.090, 0.420, -HL + 0.004).bevel(0.006, 1), walze_z(0.052, -HL - 0.1, -HL - 0.004, x, 0.330, 14))) }
+      }
+    }
+    add(geom.merge(e), N.rahmen, "endsicken")
+    add(geom.merge(kl), N.stahl, "klauen")
+    // ---- die Scharniere: innen in der Mitte, außen unten; dazwischen die Riegel, die es ausgeklappt halten
+    let h = []
+    for i in 0..5 { let z = -HL + 0.700 + (2 * HL - 1.4) * i / 4; let c = z - (rechts ? 0.075 : 0.150); h.push(geom.merge(walze_z(0.020, c, c + 0.071, 0, G.ha, 12), kiste(0.004, H - 0.016, c, 0.160, H + 0.004, c + 0.071).bevel(0.003, 1))) }
+    for i in 0..4 { let z = -HL + 0.500 + (2 * HL - 1.0) * i / 3; h.push(geom.merge(walze_z(0.018, z - 0.120, z - 0.004, G.xb, G.yb, 12), kiste(WI - 0.120, G.yb - 0.004, z - 0.120, G.xb, 0.004, z - 0.004))) }
+    add(geom.merge(h), N.stahl, "scharniere")
+    return t
+  }
+
+  /// ein äußeres Ponton: außen läuft der Boden hoch, oben ein Laufsteg mit Klampen, umgelegtem Geländer, einer Leiste zur Fahrbahn
+  let bug = fn(weg, fein) {
+    let t = []
+    let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+    let k = geom.extrude(BUGFORM, 2 * HL)
+    // (auch die Enden sind unten schräg)
+    let von_oben = wz.zy([[-HL, 1.5], [-HL, 0.200], [-HL + 0.300, -0.2], [HL - 0.300, -0.2], [HL, 0.200], [HL, 1.5]], 0.5, RA + 1)
+    add(len(weg) == 0 ? geom.intersection(k, von_oben) : geom.difference([geom.intersection(k, von_oben)] + weg), N.lack, "koerper")
+    // ---- der Laufsteg
+    let st = G.hb
+    let x0 = WI + 0.150
+    let x1 = RA - 0.140
+    let ri = []
+    for i in 0..4 { let a = -HL + 0.120 + (2 * HL - 0.24) * i / 4; ri.push(staebe(x0, x1, a + 0.030, a + (2 * HL - 0.24) / 4 - 0.030, st - 0.003, fein ? 0.110 : 0.250, 0.010, 0.020)) }
+    add(geom.merge(ri), N.deck, "laufsteg")
+    let le = [kiste(WI + 0.030, st - 0.016, -HL + 0.020, WI + 0.110, st + 0.022, HL - 0.020).bevel(0.008, 1), kiste(RA - 0.110, st - 0.016, -HL + 0.020, RA - 0.050, st + 0.006, HL - 0.020).bevel(0.005, 1)]
+    add(geom.merge(le), N.rahmen, "leisten")
+    // zwei Luken, Klampen, das Geländer: vier Stützen liegen auf dem Steg, das Seil aufgeschossen
+    add(geom.merge([deckel(0.230, (x0 + x1) / 2, st - 0.012, z, fein ? 24 : 12) for z in [-HL * 0.52, HL * 0.52]]), N.rahmen, "luken")
+    let kl = []
+    for z in [-HL + 0.420, 0.0, HL - 0.420] { kl.push(geom.merge(kiste(RA - 0.330, st - 0.014, z - 0.070, RA - 0.230, st + 0.010, z + 0.070).bevel(0.004, 1), walze_z(0.017, z - 0.045, z - 0.015, RA - 0.280, st + 0.025, 8), walze_z(0.017, z + 0.015, z + 0.045, RA - 0.280, st + 0.025, 8), walze_z(0.015, z - 0.120, z + 0.120, RA - 0.280, st + 0.046, 8))) }
+    add(geom.merge(kl), N.stahl, "klampen")
+    let ge = []
+    for i in 0..4 { let z = -HL + 0.700 + (2 * HL - 1.4) * i / 3 - 0.35; ge.push(geom.merge(walze_z(0.016, z, z + 0.700, RA - 0.165, st + 0.010, 8), kiste(RA - 0.200, st - 0.014, z - 0.030, RA - 0.130, st + 0.028, z + 0.030).bevel(0.004, 1))) }
+    add(geom.merge(ge), N.dunkel, "gelaender")
+    // ---- die Bordwand: Scheuerleiste, die zwei Schilde, gegen die das Boot drückt, Ringe, Tiefgangsmarken
+    let b = [kiste(RA - 0.004, G.hb - 0.170, -HL + 0.040, RA + 0.020, G.hb - 0.110, HL - 0.040).bevel(0.008, 1)]
+    let q = []
+    for z in [-1.050, 1.050] { q.push(kiste(RA - 0.006, 0.570, z - 0.130, RA + 0.028, G.hb - 0.060, z + 0.130).bevel(0.010, 1)) }
+    add(geom.merge(b), N.rahmen, "scheuerleiste")
+    add(geom.merge(q), N.gummi, "schilde")
+    let ri2 = []
+    for z in [-HL + 0.700, -0.550, 0.550, HL - 0.700] { ri2.push(geom.merge(geom.torus(0.046, 0.011, fein ? 14 : 9, 6).rotate_z(90).move(RA + 0.012, 0.600, z), kiste(RA - 0.004, 0.625, z - 0.030, RA + 0.024, 0.665, z + 0.030).bevel(0.004, 1))) }
+    // die Rippen an der Schräge
+    let w = math.atan2(0.420, 0.710) * 180 / math.pi
+    let rp = []
+    for i in 0..8 { let z = -HL + 0.500 + (2 * HL - 1.0) * i / 7; rp.push(kiste(-0.330, -0.010, z - 0.022, 0.330, 0.004, z + 0.022).bevel(0.003, 1).rotate_z(w).move(RA - 0.445, 0.210, 0)) }
+    add(geom.merge(ri2), N.stahl, "ringe")
+    add(geom.merge(rp), N.rahmen, "bodenrippen")
+    let ma = []
+    for i in 0..5 { ma.push(kiste(RA - 0.002, 0.570 + 0.040 * i, HL - 0.420, RA + 0.0025, 0.585 + 0.040 * i, HL - (i % 2 == 0 ? 0.330 : 0.370))) }
+    add(geom.merge(ma), N.weiss, "marken")
+    // ---- die Enden: Sicken, Griffe
+    let e = []
+    let gr = []
+    for s in [1, -1] {
+      let z = fn(m) { return s > 0 ? m : m.mirror("z") }
+      for x in [WI + 0.360, WI + 0.860] { e.push(z(kiste(x - 0.030, 0.230, HL - 0.004, x + 0.030, G.hb - 0.080, HL + 0.010).bevel(0.004, 1))) }
+      gr.push(z(rohr(0.011, [[WI + 0.500, G.hb - 0.180, HL - 0.004], [WI + 0.500, G.hb - 0.180, HL + 0.020], [WI + 0.720, G.hb - 0.180, HL + 0.020], [WI + 0.720, G.hb - 0.180, HL - 0.004]], 0.02, fein ? 7 : 5)))
+    }
+    add(geom.merge(e), N.rahmen, "endsicken")
+    add(geom.merge(gr), N.stahl, "griffe")
+    // ---- das Scharnier zum inneren, die Riegel
+    let h = []
+    for i in 0..4 { let z = -HL + 0.500 + (2 * HL - 1.0) * i / 3; h.push(geom.merge(walze_z(0.018, z + 0.004, z + 0.120, G.xb, G.yb, 12), kiste(G.xb, G.yb - 0.004, z + 0.004, WI + 0.140, 0.004, z + 0.120))) }
+    add(geom.merge(h), N.stahl, "scharniere")
+    return t
+  }
+
+  /// eine Rampe, nach vorn ausgelegt: eine Platte auf Querträgern zwischen zwei hohen Wangen, an beiden Enden Augen
+  let rampe = fn(fein) {
+    let t = []
+    let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+    let z0 = G.rz
+    let z1 = G.rz + L1
+    let y = G.ry
+    let pl = [kiste(CX - SB + 0.050, H - 0.034, z0 + 0.050, CX + SB - 0.050, H - 0.0095, z1 - 0.036)]
+    for i in 0..9 { let z = z0 + 0.180 + 0.330 * i; pl.push(kiste(CX - SB + 0.050, H - 0.1255, z - 0.022, CX + SB - 0.050, H - 0.032, z + 0.022)) }
+    // (unten am Scharnier ein Blech: in der Mulde liegt sie umgedreht, dann schließt es die Fahrbahn zwischen der Spitze und dem Ende)
+    pl.push(kiste(CX - SB + 0.050, H - 0.258, z0 + 0.056, CX + SB - 0.050, H - 0.240, z0 + 0.466))
+    pl.push(geom.merge([kiste(CX - SB + 0.075, H - 0.2645, z0 + 0.110 + 0.150 * i, CX + SB - 0.075, H - 0.256, z0 + 0.144 + 0.150 * i) for i in 0..3]))
+    add(geom.merge(pl), N.rahmen, "platte")
+    add(staebe(CX - SB + 0.075, CX + SB - 0.075, z0 + 0.060, z1 - 0.045, H, fein ? 0.160 : 0.320), N.spur, "fahrbahn")
+    let w = [[z0 + 0.006, y - 0.036], [z0 + 0.060, H - 0.248], [z0 + 0.300, H - 0.263], [z1 - 0.700, H - 0.263], [z1 - 0.080, H - 0.212], [z1 + 0.012, y - 0.0425], [z1 + 0.038, y - 0.0125], [z1 + 0.030, y + 0.0275], [z1 - 0.020, H - 0.070], [z1 - 0.034, H - 0.002], [z0 + 0.050, H - 0.002], [z0 + 0.012, y + 0.060]]
+    let wa = []
+    for r in [1, -1] {
+      wa.push(wz.zy(w, CX + r * (SB - 0.026) - 0.025, CX + r * (SB - 0.026) + 0.025))
+      if fein { for i in 0..5 { let x = CX + r * (SB + 0.0015); wa.push(wz.zy(runde(z0 + 0.300 + 0.500 * i, H - 0.220, z0 + 0.700 + 0.500 * i, H - 0.050, 0.03, 2), x - 0.003, x + 0.003)) } }
+    }
+    add(geom.merge(wa), N.lack, "wangen")
+    let au = [walze(0.030, CX - SB + 0.045, CX + SB - 0.045, y, z0, 14), walze(0.020, CX - SB - 0.026, CX + SB + 0.026, y, z0, 12), walze(0.022, CX - SB - 0.004, CX + SB + 0.004, y - 0.0025, z1, 12)]
+    for x in [-0.420, 0.420] { au.push(geom.merge(walze(0.044, CX + x - 0.040, CX + x + 0.040, y, z0, 14), kiste(CX + x - 0.040, H - 0.120, z0, CX + x + 0.040, H - 0.070, z0 + 0.070))) }
+    add(geom.merge(au), N.stahl, "achsen")
+    return t
+  }
+
+  /// ihre Spitze: eine schlanke Platte, die zum Ufer hin ausläuft
+  let spitze = fn(fein) {
+    let t = []
+    let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+    let z = G.rz + L1
+    let e = z + L2
+    let y = G.ry - 0.0025
+    add(wz.zy([[z + 0.050, H - 0.123], [z + 0.050, H - 0.012], [e - 0.130, H - 0.012], [e - 0.010, H - 0.030], [e, H - 0.044], [e - 0.020, H - 0.056], [e - 0.420, H - 0.075], [z + 0.500, H - 0.123]], CX - 0.735, CX + 0.735), N.lack, "platte")
+    add(staebe(CX - 0.700, CX + 0.700, z + 0.060, e - 0.150, H, fein ? 0.160 : 0.320), N.spur, "fahrbahn")
+    let au = []
+    for x in [-0.560, 0.0, 0.560] { au.push(geom.merge(walze(0.038, CX + x - 0.050, CX + x + 0.050, y, z, 12), wz.zy([[z, y - 0.010], [z + 0.070, H - 0.123], [z + 0.070, H - 0.060], [z, y + 0.036]], CX + x - 0.050, CX + x + 0.050))) }
+    for i in 0..2 { au.push(kiste(CX - 0.690, H - 0.129, z + 0.560 + 0.560 * i, CX + 0.690, H - 0.090, z + 0.600 + 0.560 * i)) }
+    add(geom.merge(au), N.stahl, "augen")
+    return t
+  }
+
+  /// das Blech in der Mulde, unten liegend: ist die Rampe draußen, hebt es sich bündig mit dem Deck
+  let boden = fn(fein) {
+    let y = H - TIEF
+    return [teil(kiste(CX - SB + 0.006, y + 0.0003, MULDE[0] + 0.0015, CX + SB - 0.006, y + 0.020, G.rz - 0.165), N.rahmen, "blech"),
+      teil(staebe(CX - SB + 0.040, CX + SB - 0.040, MULDE[0] + 0.030, G.rz - 0.175, y + 0.030, fein ? 0.170 : 0.340), N.spur, "fahrbahn")]
+  }
+
+  /// ein Teil im Bezug seines Gelenks; weg: Körper, die es verliert (ausgeklappt, links)
+  let stueck = fn(name, weg = [], fein = true) {
+    let rechts = name.ends_with("r")
+    let hinten = name.contains(" h")
+    let q = name.starts_with("innen") ? [innen(weg, fein, rechts), in_innen] : name.starts_with("bug") ? [bug(weg, fein), in_bug] : name.starts_with("rampe") ? [rampe(fein), in_rampe] : name.starts_with("spitze") ? [spitze(fein), in_spitze] : [boden(fein), klappe_boden]
+    return [teil((fn(m) { let a = hinten ? m.mirror("z") : m; return rechts ? a.mirror("x") : a })(q[1](p.m)), p.mat, p.name) for p in q[0]]
+  }
+
+  /// die Achse in der Mitte, um die sich die zwei inneren Pontons legen; an ihren Enden die Haken der Riegel
+  let wanne = fn() {
+    let t = []
+    let a = []
+    for i in 0..5 { let z = -HL + 0.700 + (2 * HL - 1.4) * i / 4; a.push(walze_z(0.021, z + 0.004, z + 0.140, 0, G.ha, 12)) }
+    a.push(walze_z(0.011, -HL + 0.500, HL - 0.500, 0, G.ha, 10))
+    t.push(teil(geom.merge(a), N.stahl, "achse"))
+    return t
+  }
+  return {
+    wanne: fn() { return [teil(p.m, p.mat, "wanne ${p.name}") for p in wanne()] },
+    gelenk: fn(name) { return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in stueck(name)] },
+    stueck: stueck,
+    an: fn(m, name, wert) { let g = [q for q in M.GELENKE if q.name == name][0]; return (g.art == "schub" ? m.move(g.achse[0] * wert, g.achse[1] * wert, g.achse[2] * wert) : m.rotate(wert, vec(g.achse))).move(g.ort[0], g.ort[1], g.ort[2]) },
+  }
+}
+
+/// die Stellungen für Bilder und Prüfung: schwimmt=1 ausgeklappt; rampen=vorn|hinten|beide samt neigung=GRAD (80: sie stehen, wie auf der Fähre)
+fn stellung(g) {
+  let rampen = params.get("rampen", "nein")
+  let neigung = float(params.get("neigung", 6.0))
+  if int(params.get("schwimmt", 0)) != 1 && rampen == "nein" { return nil }
+  if g.name.starts_with("innen") || g.name.starts_with("bug") { return g.bis }
+  if rampen == "beide" || rampen == "vorn" && g.name.contains(" v") || rampen == "hinten" && g.name.contains(" h") {
+    if g.name.starts_with("rampe") { return 180.0 + (neigung > 30.0 ? -neigung : neigung) }
+    return g.bis
+  }
+  return nil
+}
+
+fn kameras(M) {
+  let bild = params.get("bild", "")
+  let kam = fn(n, a, z, fov) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+  let H = M.GLIED.h
+  kam("flanke", [16.0, 2.6, 0.0], [0.0, 1.6, 0.0], 30)
+  kam("paket", [6.2, 3.6, 7.4], [0.0, 1.8, 0.0], 44)
+  kam("paket_h", [-6.0, 4.4, -7.0], [0.0, 1.8, 0.0], 44)
+  kam("lang", [11.0, 7.0, 9.5], [0.4, 0.3, 0.0], 46)
+  kam("deck", [3.4, 3.6, 6.8], [0.4, 0.5, 0.6], 52)
+  kam("seite", [8.6, 1.6, 3.0], [3.6, 0.5, 0.0], 48)
+  kam("front", [1.2, 2.0, 12.0], [0.0, 0.8, 0.0], 46)
+  kam("rampe", [6.2, 2.6, 10.6], [0.6, 0.4, 4.6], 50)
+  kam("unten", [7.0, -2.4, 6.0], [0.6, 0.2, 0.0], 48)
+  kam("auge", [0.9, H + 1.70, -3.2], [0.4, H + 0.2, 5.0], 65)
+  kam("wrack_l", [7.4, 4.4, 7.0], [0.4, 1.6, 0.0], 48)
+  kam("wrack_r", [-7.6, 4.6, -6.6], [-0.4, 1.6, 0.0], 48)
+}

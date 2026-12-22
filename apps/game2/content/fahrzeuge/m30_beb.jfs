@@ -1,0 +1,38 @@
+// (Munster) Das Schubboot M30 BEB (USA, für die IRB): FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand); dazu
+//   besatzung=1, 2      die Figur des Spiels auf dem Platz des Bootsführers, des Gehilfen
+// Die Form steht in schubboot.jfs, die Maße in m30_beb_masse.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let lm = import("lkw_man_hx_material.jfs")
+let am = import("amphibie_m3_material.jfs")
+let fm = import("faltglied_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("m30_beb_masse.jfs")
+let sb = import("schubboot.jfs")
+
+mat.all()
+pm.all()
+lm.all()
+am.all()
+fm.all()
+
+let N = fm.namen("irb")
+let b = sb.machen(M, N)
+fn wrack(z) { return import("schubboot_wrack.jfs").wrack(M, N, z) }
+
+bau.bauen(M, {wanne: b.wanne, antenne: b.antenne, wrack: wrack}, "M30 BEB", {antrieb: "rad"})
+sb.kameras(M)
+model.budget(900000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1, 2), wie das Spiel sie setzt (szene.rs, sitzen).  Nur für die Bilder
+let platz = int(params.get("besatzung", 0))
+if platz > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let F = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[platz - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  model.pose(f.skelett, F.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz", [p[0] + 1.7, p[1] + 0.90, p[2] + 0.75], [p[0], p[1] + 0.25, p[2] + 0.20], 40, 1600, 1000)
+}
