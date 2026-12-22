@@ -37,7 +37,9 @@ fn schaum(g: &Gelaende, hindernisse: &[Hindernis], x: f64, z: f64, tief: f64, v:
     let mut s = 0.0f64;
     // fast and shallow: white water over the stones
     if v > 0.55 && tief > 0.0 {
-        s = s.max(0.42 * munster::stufe(1.5, 0.7, tief) * munster::stufe(0.55, 1.2, v));
+        // (in patches: some stones lie higher than others)
+        let stelle = munster::stufe(0.35, 0.75, munster::rausch(x, z, 6.0, 71));
+        s = s.max((0.06 + 0.40 * stelle) * munster::stufe(1.5, 0.7, tief) * munster::stufe(0.55, 1.2, v));
     }
     for &(p, lang_um, breit, hell) in hindernisse {
         // (a wake of flecks behind each pier and stone, along the current)

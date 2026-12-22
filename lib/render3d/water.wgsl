@@ -368,7 +368,7 @@ fn foam_lace(p: vec2f, m: f32, blurred: vec2f, dx: vec2f, dz: vec2f) -> f32 {
     let n2 = mix(1.0 - min(abs(h2 - 0.5) * 3.0 + 0.12, 1.0), 0.50, blurred.y);
     let net = mix(max(n1, n2), 0.70, blurred.y);
     let soft = 0.11 * max(blurred.x, blurred.y);
-    let thread = smoothstep(0.78 - 0.42 * m - soft, 0.98 - 0.22 * m + soft, 0.42 * spots + 0.58 * net) * min(0.45 + 0.7 * m, 1.0);
+    let thread = smoothstep(0.78 - 0.42 * m - soft, 0.98 - 0.22 * m + soft, 0.42 * spots + 0.58 * net) * min(0.26 + 0.85 * m, 1.0);
     let cover = smoothstep(1.02 - 0.62 * m, 1.42 - 0.62 * m, 0.40 * spots + 0.45 * h1 + 0.25 * h2 + 0.30 * net);
     return 1.0 - (1.0 - thread) * (1.0 - cover);
 }
