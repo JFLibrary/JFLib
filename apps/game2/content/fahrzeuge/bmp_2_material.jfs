@@ -1,0 +1,21 @@
+// (Munster) Die Materialien nur des BMP-2: der neutrale grüne Anstrich, heil und angebrannt; das Grün der Kleinteile; die Kette; Gummi; das helle
+// Innere; was nach dem Brand bleibt.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["bmp_2_tarn", {texture: "armor_paint", color: "#555b3f", tile: 4.0, wear: 0.95, seed: 211}],
+  ["bmp_2_gruen_lack", {texture: "armor_paint", color: "#4a5037", tile: 2.0, wear: 0.55, seed: 212}],
+  ["bmp_2_auspuff", {texture: "cast_iron", color: "#453931", tile: 0.5, wear: 0.7, seed: 213}],
+  ["bmp_2_kette", {texture: "cast_iron", color: "#463f38", tile: 0.4, wear: 0.7, seed: 214}],
+  ["bmp_2_gummi", {texture: "armor_paint", color: "#2b2a27", tile: 2.6, wear: 0.6, roughness: 0.95, seed: 215}],   // Lappen, Kappen, Dichtungen
+  ["bmp_2_innen_lack", {texture: "armor_paint", color: "#8d9484", tile: 3.6, wear: 0.14, seed: 216}],               // der Kampfraum
+  ["bmp_2_sitz", {texture: "leather", color: "#33302a", tile: 0.5, wear: 0.4, seed: 217}],
+  ["bmp_2_plane", {texture: "linen", color: "#62604a", tile: 0.4, wear: 0.5, count: 48, seed: 218}],
+  ["bmp_2_holz", {texture: "oak", color: "#75623f", tile: 0.7, wear: 0.6, seed: 219}],
+  // ---- nach dem Treffer, nach dem Brand
+  ["bmp_2_angebrannt_tarn", {texture: "burnt", color: "#4d523b", color2: "#5b5040", tile: 3.0, wear: 0.46, seed: 221}],
+  ["bmp_2_ausgebrannt_tarn", {texture: "burnt", color: "#414533", color2: "#6a5a47", tile: 2.7, wear: 0.72, seed: 222}],
+  ["bmp_2_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 223}],
+  ["bmp_2_asche", {texture: "plaster", color: "#3e3a34", tile: 0.4, wear: 0.9, seed: 224}],
+  ["bmp_2_schmelze", {texture: "plaster", color: "#5a5751", tile: 0.5, wear: 0.4, seed: 225}],                       // geflossenes Aluminium der Rollen
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

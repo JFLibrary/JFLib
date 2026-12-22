@@ -1,0 +1,76 @@
+// (Munster) Die Maße des Schützenpanzers BMP-2: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: 6,735 m lang, 3,15 m breit, 2,45 m hoch (der Scheinwerfer des Kommandanten), Spur 2,55 m, Auflage der Kette 3,60 m, Kette 300 mm breit,
+// Bodenfreiheit 0,42 m.
+let NAME = "BMP-2"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: sechs breite, hohle Laufrollen je Seite, das Triebrad vorn, das Leitrad hinten, drei Stützrollen
+let ACHSEN_Z = [1.800, 1.080, 0.360, -0.360, -1.080, -1.800]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.315
+let ROLLE_Y = 0.385
+let AUS = 0.12
+let EIN = 0.17
+let SPUR = 1.275
+let ARM = 0.300
+let ARM_X = 1.135
+let ARM_Y = 0.560
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: zwei Reihen Führungszähne, zwischen ihnen laufen die Rollen
+let GLIEDER = 85
+let TEILUNG = 0.144
+let KETTENBREITE = 0.300
+let BOLZEN_Y = 0.040
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.012
+let ZAEHNE = 12
+let TRIEB = [2.560, 0.715]
+let LEIT = [-2.560, 0.690]
+let LEIT_R = 0.262
+let STUETZROLLEN = [[1.460, 0.872, 0.090], [-0.040, 0.872, 0.090], [-1.500, 0.872, 0.090]]
+
+// ---- Wanne, Turm, Rohr: der flache Turm für zwei Mann sitzt hinter der Mitte, der Richtschütze links, der Kommandant rechts
+let DACH = 1.660
+let TURM_X = 0.0
+let TURM_Z = -0.520
+let ZAPFEN = [0.270, 0.620]
+let MUENDUNG = 2.400
+let MUENDUNGEN = [[0.0, 0.0, 2.400]]
+let RUECKLAUF = 0.045
+let KUPPEL = [-0.450, -0.270]
+let KUPPEL_Y = 0.585
+let LUKE = [-0.450, 0.590, -0.545, 0, 105]
+let ANTENNEN = [[0.780, 0.300, -0.560]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.620, 1.720, 1.372]
+// (das Visier sitzt fest auf dem Dach, das Auge dreht sich mit dem Rohr: so weit vor dem Fenster bleibt es bis 74 Grad davor und hat freie Sicht)
+let OPTIK = [0.420, 0.420, 0.260]
+let TURM_MG = [0.105, 0.030, 0.560]
+let BUG_MG = nil
+let WANNE_MITTE = [0.0, 1.065, 0.020]
+let WANNE_HALB = [1.500, 0.595, 3.240]
+let TURM_MITTE = [0.0, 0.290, 0.0]
+let TURM_HALB = [1.040, 0.250, 1.040]
+
+// ---- die Gelenke: die zwei gewölbten Türen im Heck (in ihnen steckt Kraftstoff), die zwei langen Dachluken über dem Kampfraum, die Luken von Fahrer,
+// Schütze (hinter ihm) und Richtschütze (die des Kommandanten ist luke), der Starter auf dem Turm: er hebt die Nase, wenn der Lenkflugkörper gewählt ist
+let GELENKE = [
+  {name: "tuer links", an: "wanne", ort: [0.800, 0.700, -3.240], achse: [0, -1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "tuer rechts", an: "wanne", ort: [-0.800, 0.700, -3.240], achse: [0, 1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "dachluke links", an: "wanne", ort: [0.822, 1.684, -2.360], achse: [0, 0, -1], art: "dreh", von: 0, bis: 98, ruhe: 0, tempo: 75, nutzen: "luke"},
+  {name: "dachluke rechts", an: "wanne", ort: [-0.822, 1.684, -2.360], achse: [0, 0, 1], art: "dreh", von: 0, bis: 98, ruhe: 0, tempo: 75, nutzen: "luke"},
+  {name: "luke fahrer", an: "wanne", ort: [0.892, 1.684, 1.030], achse: [0, 0, -1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke schuetze", an: "wanne", ort: [1.202, 1.684, 0.535], achse: [0, 0, -1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke richtschuetze", an: "turm", ort: [0.450, 0.524, -0.545], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "starter", an: "turm", ort: [0.0, 0.650, -0.230], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 8, ruhe: 0, tempo: 12, nutzen: "werfer"},
+]
+let RAKETEN = [[0.0, 0.085, 0.060]]
+let RAKETEN_AN = "starter"
+let NEBEL = [[0.785, 0.400, 0.813, 44, 40], [0.902, 0.400, 0.680, 53, 40], [0.998, 0.400, 0.531, 62, 40], [-0.785, 0.400, 0.813, -44, 40], [-0.902, 0.400, 0.680, -53, 40], [-0.998, 0.400, 0.531, -62, 40]]
+let INSASSEN = []
+
+// ---- nur für das Modell: x der beiden Zahnkränze neben der Mitte der Kette
+let KRANZ = 0.123
