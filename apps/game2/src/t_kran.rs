@@ -1,5 +1,5 @@
 // t_kran -- (Munster) game2 --test kran: the three crane lorries, without a window, worked with the game's own input; `--nur NAME`: one of them
-// (kranwagen, kran_mittel, kran_leicht)
+// (kranwagen, kran_mittel, kran_leicht); `--bruch WAS`: something is wrong on purpose (see `brechen`), then the checks have to fail
 //
 //   fahren     it drives, stops and turns without tipping, its boom stowed; on its outriggers it does not move off and says why
 //   stuetzen   up on its pads and level, on the flat and across a slope; not where it is too steep, not beside a wall; folded up it drives again
@@ -13,6 +13,7 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
@@ -79,9 +80,40 @@ fn mit_kran(art: Art) -> Result<Spiel, String> {
 fn hinein(s: &mut Spiel, art: Art, o: Vec3) {
     let k = s.gefecht.as_ref().map_or(0, |g| g.panzer.len());
     s.panzer_dazu(art, (o, 0.0), (o, 0.0));
+    brechen(s, k);
     lauf(s, 60, &RUHE);
     s.benutzen(&format!("panzer:{k}"));
     lauf(s, 60, &RUHE);
+}
+
+fn bruch(was: &str) -> bool {
+    crate::arg("--bruch").is_some_and(|b| b == was)
+}
+
+/// what is wrong with the crane when one asks for it: `lahm` a third of its speed (fahren), `flach` it does not rise on its pads (stuetzen), `schief` its
+/// hook hangs beside the boom (umladen, versetzen), `stark` ten times the table (grenzen), `geist` its boom feels nothing (anstossen); `zittert`
+/// (ruhig) and `anders` (gleich) are in their exercises
+fn brechen(s: &mut Spiel, k: usize) {
+    let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(k)) else { return };
+    let mut b = (*p.bau).clone();
+    if bruch("lahm") {
+        b.w.vor /= 3.0;
+    }
+    if let Some(kb) = b.kran.as_mut() {
+        if bruch("flach") {
+            kb.hebt = 0.02;
+        }
+        if bruch("schief") {
+            kb.kopf.x += 2.0;
+        }
+        if bruch("stark") {
+            kb.tragkraft.iter_mut().for_each(|t| t[1] *= 10.0);
+        }
+        if bruch("geist") {
+            kb.ausleger[2] += 500.0;
+        }
+    }
+    p.bau = Arc::new(b);
 }
 
 /// another vehicle on the plain -> its number
@@ -540,7 +572,13 @@ fn ruhig(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     lauf(&mut s, 60, &RUHE);
     let weit = |s: &mut Spiel, n: u32| {
         let (mut lo, mut hi) = (mitte(s), mitte(s));
-        for _ in 0..n {
+        for i in 0..n {
+            if bruch("zittert") {
+                let h = p(s).bau.kran.as_ref().map_or(0, |k| k.haken);
+                if let Some(g) = s.gefecht.as_mut() {
+                    g.panzer[g.mein].gelenke[h] += if i % 2 == 0 { 0.02 } else { -0.02 };
+                }
+            }
             s.tick(&RUHE);
             let q = mitte(s);
             (lo, hi) = (lo.min(q), hi.max(q));
@@ -567,8 +605,11 @@ fn ruhig(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
 fn gleich(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     let mut summen = Vec::new();
     let mut ende = None;
-    for _ in 0..2 {
+    for i in 0..2 {
         let mut s = mit_kran(u.art)?;
+        if i == 1 && bruch("anders") {
+            lauf(&mut s, 7, &Eingabe { vor: 0.3, ..RUHE });
+        }
         let n = last(&mut s, "ladung_palette", 7.0, 0.0, 0.0);
         aufbauen(&mut s);
         let o = wo(&s, n).pos;
