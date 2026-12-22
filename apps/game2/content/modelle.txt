@@ -60,3 +60,11 @@ tal_busch2 landschaft/talbaum.jfs art=busch samen=2
 tal_busch3 landschaft/talbaum.jfs art=busch samen=3
 tal_wald1 landschaft/talbaum.jfs art=waldstueck samen=1
 tal_wald2 landschaft/talbaum.jfs art=waldstueck samen=2
+tal_heu landschaft/kleines.jfs was=heu
+tal_garben landschaft/kleines.jfs was=garben
+tal_mast landschaft/kleines.jfs was=mast
+tal_haus1 landschaft/kleines.jfs was=haus nr=1
+tal_haus2 landschaft/kleines.jfs was=haus nr=2
+tal_haus3 landschaft/kleines.jfs was=haus nr=3
+tal_haus4 landschaft/kleines.jfs was=haus nr=4
+tal_kirche landschaft/kleines.jfs was=kirche

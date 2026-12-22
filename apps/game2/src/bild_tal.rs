@@ -18,7 +18,7 @@ use game2_core::tal::{self, Art, Band, Bandstoff, Boden, Tal, Werk, HALB, N, RAS
 use physics::math::sincos;
 use physics::{Quat, Vec3};
 use render3d::impostor::ImpostorBake;
-use render3d::{Instance, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, PlantMask, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, Transform};
+use render3d::{Detail, Instance, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, PlantMask, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, TextureData, TextureId, Transform};
 
 use crate::bild_munster::{fernbild, Netz};
 use crate::fuhrpark::{Gruppierung, Lader, Modell, Vorrat};
@@ -78,14 +78,14 @@ pub struct Teile {
 
 /// the ground's layers: their names in tal_boden, metres a tile, what their colours are multiplied by, plain colours without a bake
 const SCHICHTEN: [(&str, f32, [f32; 3]); 4] = [
-    ("boden wiese", 5.0, [0.150, 0.215, 0.055]),
+    ("boden wiese", 5.0, [0.170, 0.235, 0.075]),
     ("boden korn", 5.0, [0.420, 0.310, 0.125]),
     ("boden acker", 5.0, [0.205, 0.150, 0.098]),
-    ("boden wald", 6.0, [0.085, 0.068, 0.038]),
+    ("boden wald", 6.0, [0.160, 0.125, 0.070]),
 ];
 
 /// metres a tile of the bands' materials (content/landschaft/material.jfs)
-const KACHEL: [(&str, f64); 5] = [("kies", 0.6), ("schotter", 0.4), ("schwelle", 1.0), ("schiene", 1.0), ("flusswasser", 3.0)];
+const KACHEL: [(&str, f64); 5] = [("kies", 0.6), ("schotter", 0.4), ("schwelle", 1.0), ("schiene", 1.0), ("flusswasser", 7.0)];
 
 /// a kind of tree: its models, the colours its leaves come in, below which share of the view's height its far picture takes over, how
 /// much darker that is than its leaves (what a crown shades itself)
@@ -109,6 +109,24 @@ const SORTEN: [Sorte; 10] = [
     Sorte { art: Art::Pappel, name: "pappel", toene: &[[1.0, 1.0, 1.0]], fern: 0.16, dunkel: [0.56, 0.60, 0.54] },
     Sorte { art: Art::Busch, name: "busch", toene: &[[1.0, 1.0, 1.0], [0.82, 0.90, 0.80], [1.16, 1.04, 0.80]], fern: 0.09, dunkel: [0.62, 0.64, 0.58] },
 ];
+
+/// the coarser models a broadleaved tree brings along (content/landschaft/baeume.jfs: their parts' names begin so), below which share of the
+/// view's height each takes over
+const STUFEN: [(&str, f32); 2] = [("m1 ", 0.40), ("m2 ", 0.26)];
+const NAH: &str = "nah";
+
+/// what people have set up (content/landschaft/kleines.jfs): its models' names, how many there are (0: one without a number), below which
+/// share of the view's height its far picture takes over (0: it has none), how dark that is
+const GESTELLT: [(Art, &str, usize, f32, [f32; 3]); 5] = [
+    (Art::Heuhaufen, "heu", 0, 0.05, [0.92, 0.92, 0.92]),
+    (Art::Garben, "garben", 0, 0.08, [0.80, 0.80, 0.80]),
+    (Art::Mast, "mast", 0, 0.0, [1.0; 3]),
+    (Art::Haus, "haus", 4, 0.0, [1.0; 3]),
+    (Art::Kirche, "kirche", 0, 0.0, [1.0; 3]),
+];
+
+/// the groups of a tree's model
+const BAUM: &[&str] = &[NAH, STUFEN[0].0, STUFEN[1].0];
 
 /// models a kind has at most
 const MODELLE: usize = 3;
@@ -134,12 +152,29 @@ impl Holer<'_> {
         if !self.welt.hat_modell(&voll) {
             return Ok(None);
         }
-        let g: Gruppierung = Arc::new(move |n: &str| if gruppen.is_empty() { Some(String::from("alles")) } else { gruppen.iter().find(|g| n.starts_with(**g)).map(|g| String::from(*g)) });
+        let g: Gruppierung = Arc::new(move |n: &str| if gruppen.is_empty() { Some(String::from("alles")) } else if gruppen == BAUM {
+            Some(String::from(STUFEN.iter().find(|s| n.starts_with(s.0)).map_or(NAH, |s| s.0)))
+        } else { gruppen.iter().find(|g| n.starts_with(**g)).map(|g| String::from(*g)) });
         let mut l = Lader::neu(vec![(self.welt.modell_ordner(&voll), Some(g))]);
         let Some(f) = l.naechstes()? else { return Ok(None) };
         let m = Modell::neu(self.r, &mut self.v, &f)?;
         let aus = if gruppen.is_empty() { &["alles"][..] } else { gruppen }.iter().map(|g| m.gruppen.iter().filter(|x| x.name == *g).flat_map(|x| x.teile.iter().copied()).collect()).collect();
         Ok(Some((f.doc, aus)))
+    }
+
+    /// the coarser models take over by and by: each part of the near one has its like in them by its material
+    fn stufen(&mut self, g: &[Vec<(MeshId, usize)>]) -> Result<(), String> {
+        let radius = |r: &Renderer, m: MeshId| r.cull_sphere(m).map_or(0.0, |x| x.1);
+        let gross = g[0].iter().map(|x| radius(self.r, x.0)).fold(0.0, f64::max).max(1e-6);
+        for &(mesh, stoff) in &g[0] {
+            // (all its parts at the same distance)
+            let anteil = (radius(self.r, mesh) / gross) as f32;
+            let l: Vec<Lod> = STUFEN.iter().zip(&g[1..]).filter_map(|(s, teile)| teile.iter().find(|t| t.1 == stoff).map(|t| Lod { mesh: Some(t.0), below: s.1 * anteil })).collect();
+            if !l.is_empty() {
+                self.r.set_lods(mesh, &l).map_err(fehler)?;
+            }
+        }
+        Ok(())
     }
 
     fn stoff(&mut self, doc: &gltf::Document, k: usize, ton: [f32; 3]) -> Result<MaterialId, String> {
@@ -171,23 +206,14 @@ impl Holer<'_> {
 fn fernbild_von(ordner: &str, dunkel: [f32; 3]) -> Option<ImpostorBake> {
     const TEXEL: u32 = 256;
     let mut doc = gltf::load(&plat::read_file(&format!("{ordner}/model.glb"))?, &mut |_| None, &gltf::Limits::DEFAULT).ok()?;
+    // (its near model alone: not the coarser ones beside it)
+    doc.meshes.retain(|m| !STUFEN.iter().any(|s| m.name.starts_with(s.0)));
     let welche: Vec<usize> = doc.materials.iter().filter_map(|m| doc.textures.get(m.base_color_texture?.texture)?.image).collect();
     for k in welche {
         let Some(b) = crate::welt::bild_in(ordner, k, true) else { continue };
         let l = (0..b.levels.len()).find(|&l| b.size >> l <= TEXEL)?;
         let n = b.size >> l;
-        let mut px = vec![0u8; (n * n * 4) as usize];
-        if b.format == render3d::TexelFormat::Rgba8 {
-            px.copy_from_slice(&b.levels[l]);
-        } else {
-            if img_dds::dec::decode_to(&b.levels[l], 7, &mut px, 4 * n as usize, n, n, None) != 0 {
-                return None;
-            }
-            // (it writes blue first)
-            for p in px.chunks_exact_mut(4) {
-                p.swap(0, 2);
-            }
-        }
+        let px = if b.format == render3d::TexelFormat::Rgba8 { b.levels[l].clone() } else { render3d::bc7_to_rgba(&b.levels[l], n)? };
         let i = doc.images.get_mut(k)?;
         (i.width, i.height, i.rgba) = (n, n, px);
     }
@@ -253,6 +279,48 @@ fn band(r: &mut Renderer, s: &mut Scene, b: &Band, stoff: MaterialId, kachel: f6
         von = bis;
     }
     Ok(())
+}
+
+/// the ripples of slow water as a normal map that joins itself on every side: many small waves, most of them across the stream
+fn wellen(r: &mut Renderer) -> gpu::Result<TextureId> {
+    const GROSS: usize = 256;
+    let mut rng = base::rng::Pcg32::derive(41, 77);
+    let mut wellen = Vec::new();
+    for _ in 0..30 {
+        // (whole waves over the tile: along the stream more of them than across)
+        let (a, b) = ((rng.f64() * 13.0) as i64 - 6, (rng.f64() * 17.0) as i64 + 2);
+        let l = physics::math::sqrt((a * a + b * b) as f64);
+        wellen.push((a as f64, b as f64, 0.55 / physics::math::sqrt(l) / l, rng.f64() * core::f64::consts::TAU));
+    }
+    let mut px = Vec::with_capacity(GROSS * GROSS * 4);
+    for y in 0..GROSS {
+        for x in 0..GROSS {
+            let (u, v) = (x as f64 / GROSS as f64, y as f64 / GROSS as f64);
+            let (mut du, mut dv) = (0.0, 0.0);
+            for &(a, b, hoch, phase) in &wellen {
+                let c = sincos(core::f64::consts::TAU * (a * u + b * v) + phase).1 * hoch;
+                (du, dv) = (du + a * c, dv + b * c);
+            }
+            let n = Vec3::new(-0.10 * du, -0.10 * dv, 1.0).normalize_or_zero();
+            px.extend([n.x, n.y, n.z].map(|c| (127.5 + 127.5 * c + 0.5) as u8));
+            px.push(255);
+        }
+    }
+    r.add_texture(&TextureData { width: GROSS as u32, height: GROSS as u32, rgba: &px, srgb: false, nearest: false })
+}
+
+/// the river: dark clear water over its bed, the sky in its ripples
+fn flusswasser(r: &mut Renderer) -> gpu::Result<MaterialId> {
+    let t = wellen(r)?;
+    let kachel = render3d::TextureRef { texture: t, sampling: render3d::Sampling::LINEAR };
+    let mut m = Material::color(0.034, 0.046, 0.034);
+    (m.base_color[3], m.roughness, m.normal_texture, m.normal_scale) = (0.86, 0.09, Some(kachel), 0.8);
+    let mut d = MaterialDesc::new(m);
+    d.blend = true;
+    let mut fein = Detail::new(3.37);
+    (fein.normal, fein.normal_scale, fein.fade) = (Some(kachel), 0.6, [10.0, 45.0]);
+    d.detail = Some(fein);
+    r.add_material_desc(&d)
 }
 
 /// boxes and prisms laid out as one mesh about a place
@@ -370,8 +438,8 @@ fn kraut_arten(r: &mut Renderer) -> gpu::Result<Vec<PlantKind>> {
     let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, weiss)], 9.0), PlantLevel::new(&[(weit, weiss)], 0.0)], 0.24);
     (a.spacing, a.density, a.full, a.reach, a.grow) = (0.24, 1.0, 14.0, 110.0, 2.8);
     (a.layers, a.from, a.to) = ([1.0, 0.0, 0.10, 0.22], 0.10, 0.75);
-    (a.size, a.sway, a.foot, a.soft) = ([0.65, 1.35], 0.13, 0.50, 0.65);
-    (a.tints, a.through, a.ground, a.land, a.seed) = ([[0.105, 0.165, 0.040], [0.20, 0.235, 0.070]], 0.5, 0.92, 1.0, 211);
+    (a.size, a.sway, a.foot, a.soft) = ([0.65, 1.35], 0.13, 0.36, 0.65);
+    (a.tints, a.through, a.ground, a.land, a.seed) = ([[0.165, 0.245, 0.080], [0.29, 0.335, 0.130]], 0.6, 0.92, 1.0, 211);
     out.push(a);
     // ---- the hay that is not cut yet: taller, in patches, with its panicles
     let nah = kraut::halme(r, 18, 0.22, 0.62, 0.009, 4, 103)?;
@@ -379,8 +447,8 @@ fn kraut_arten(r: &mut Renderer) -> gpu::Result<Vec<PlantKind>> {
     let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, weiss)], 12.0), PlantLevel::new(&[(weit, weiss)], 0.0)], 0.62);
     (a.spacing, a.density, a.full, a.reach, a.grow) = (0.52, 0.95, 18.0, 150.0, 2.4);
     (a.layers, a.from, a.to) = ([1.0, 0.0, 0.0, 0.0], 0.55, 0.95);
-    (a.size, a.sway, a.foot, a.soft, a.patch, a.patches) = ([0.6, 1.2], 0.30, 0.55, 0.6, 26.0, 0.55);
-    (a.tints, a.through, a.ground, a.land, a.seed) = ([[0.15, 0.19, 0.055], [0.33, 0.29, 0.13]], 0.5, 0.92, 1.0, 212);
+    (a.size, a.sway, a.foot, a.soft, a.patch, a.patches) = ([0.6, 1.2], 0.30, 0.42, 0.6, 26.0, 0.55);
+    (a.tints, a.through, a.ground, a.land, a.seed) = ([[0.22, 0.28, 0.10], [0.44, 0.39, 0.20]], 0.6, 0.92, 1.0, 212);
     out.push(a);
     // ---- daisies and buttercups
     for (k, farbe, hoch, gross, blaetter) in [(0u32, creme, 0.34, 0.045, 7), (1, gelb, 0.30, 0.035, 5)] {
@@ -419,7 +487,7 @@ fn kraut_arten(r: &mut Renderer) -> gpu::Result<Vec<PlantKind>> {
     (a.spacing, a.density, a.full, a.reach, a.grow) = (0.46, 0.97, 34.0, 200.0, 2.0);
     (a.layers, a.from, a.to) = ([0.0, 0.0, 1.0, 0.0], 0.75, 0.95);
     (a.size, a.sway, a.foot, a.soft, a.upright) = ([0.7, 1.2], 0.06, 0.55, 0.45, 0.8);
-    (a.tints, a.through, a.ground, a.seed) = ([[0.075, 0.150, 0.045], [0.13, 0.215, 0.065]], 0.35, 0.8, 251);
+    (a.tints, a.through, a.ground, a.seed) = ([[0.115, 0.215, 0.075], [0.19, 0.30, 0.105]], 0.45, 0.8, 251);
     out.push(a);
     // ---- ferns under the trees
     let nah = kraut::halme(r, 9, 0.12, 0.62, 0.13, 4, 141)?;
@@ -428,7 +496,7 @@ fn kraut_arten(r: &mut Renderer) -> gpu::Result<Vec<PlantKind>> {
     (a.spacing, a.density, a.full, a.reach, a.grow) = (1.15, 0.75, 34.0, 110.0, 1.5);
     (a.layers, a.from, a.to) = ([0.0, 0.0, 0.0, 1.0], 0.6, 0.95);
     (a.size, a.sway, a.foot, a.soft, a.patch, a.patches, a.upright) = ([0.6, 1.25], 0.10, 0.45, 0.5, 19.0, 0.42, 0.6);
-    (a.tints, a.through, a.ground, a.seed) = ([[0.070, 0.135, 0.035], [0.13, 0.20, 0.055]], 0.45, 0.6, 261);
+    (a.tints, a.through, a.ground, a.seed) = ([[0.12, 0.22, 0.065], [0.21, 0.31, 0.095]], 0.55, 0.6, 261);
     out.push(a);
     Ok(out)
 }
@@ -449,6 +517,9 @@ impl Teile {
                     // (its texture's own mean taken out: from afar it is the colour that is meant)
                     let roh = h.stoff(&doc, n[0].1, [1.0; 3])?;
                     let m = h.r.mean_color(roh);
+                    if crate::flag("--tal-farben") {
+                        crate::out(&format!("  {}: Mittel {m:.3?}, gemeint {:.3?}\n", x.0, x.2));
+                    }
                     stoffe.push(h.stoff(&doc, n[0].1, core::array::from_fn(|k| (x.2[k] / m[k].max(0.01)).clamp(0.2, 4.0)))?);
                 }
             }
@@ -483,6 +554,7 @@ impl Teile {
                 }
             }
         }
+        baender[4] = flusswasser(h.r).map_err(fehler)?;
         for b in t.baender() {
             let k = match b.stoff {
                 Bandstoff::Kies => 0,
@@ -505,7 +577,8 @@ impl Teile {
         zeit("Wege, Bahn, Fluss");
         // ---- trees and bushes: per kind, model and colour its parts
         let ohne = crate::arg("--baeume").as_deref() == Some("aus");
-        let namen: Vec<(String, [f32; 3])> = SORTEN.iter().flat_map(|so| (1..=MODELLE).map(move |k| (format!("{}{k}", so.name), so.dunkel))).chain((1..=2).map(|k| (format!("wald{k}"), WALDDUNKEL))).collect();
+        let namen: Vec<(String, [f32; 3])> = SORTEN.iter().flat_map(|so| (1..=MODELLE).map(move |k| (format!("{}{k}", so.name), so.dunkel))).chain((1..=2).map(|k| (format!("wald{k}"), WALDDUNKEL)))
+            .chain(GESTELLT.iter().filter(|g| g.3 > 0.0).map(|g| (String::from(g.1), g.4))).collect();
         let mut bilder = if ohne { Vec::new() } else { fernbilder(welt, &namen) };
         let mut fernbild = |r: &mut Renderer, name: &str| -> Result<Option<MeshId>, String> {
             namen.iter().position(|n| n.0 == name).and_then(|k| bilder.get_mut(k)?.take()).map(|b| r.add_impostor_tinted(&b).map_err(fehler)).transpose()
@@ -516,8 +589,9 @@ impl Teile {
             let mut modelle = Vec::new();
             for k in 1..=MODELLE {
                 let name = format!("{}{k}", so.name);
-                let Some((doc, g)) = h.modell(&name, &[])? else { break };
+                let Some((doc, g)) = h.modell(&name, BAUM)? else { break };
                 let meshes: Vec<MeshId> = g[0].iter().map(|x| x.0).collect();
+                h.stufen(&g)?;
                 if let Some(imp) = fernbild(h.r, &name)? {
                     h.fern(&meshes, imp, so.fern)?;
                 }
@@ -539,6 +613,31 @@ impl Teile {
                 sorten[so.art as usize] = Some(modelle);
             }
         }
+        for &(art, was, zahl, unter, _) in GESTELLT.iter().filter(|_| !ohne) {
+            let mut modelle = Vec::new();
+            for k in 0..zahl.max(1) {
+                let name = if zahl == 0 { String::from(was) } else { format!("{was}{}", k + 1) };
+                let Some((doc, g)) = h.modell(&name, &[])? else { break };
+                let meshes: Vec<MeshId> = g[0].iter().map(|x| x.0).collect();
+                match if unter > 0.0 { fernbild(h.r, &name)? } else { None } {
+                    Some(imp) => h.fern(&meshes, imp, unter)?,
+                    None => {
+                        for &m in &meshes {
+                            h.r.set_lods(m, &[Lod { mesh: None, below: if unter > 0.0 { WEG } else { 0.0008 } }]).map_err(fehler)?;
+                        }
+                    }
+                }
+                let mut n = Netz::new();
+                for &(mesh, k) in &g[0] {
+                    h.r.set_far_caster(mesh, true).map_err(fehler)?;
+                    n.push((mesh, h.stoff(&doc, k, [1.0; 3])?));
+                }
+                modelle.push(vec![n]);
+            }
+            if !modelle.is_empty() {
+                sorten[art as usize] = Some(modelle);
+            }
+        }
         // (the reeds: clumps of tall blades, brown heads on some)
         let mut schilf = Vec::new();
         for (k, c) in [[0.20, 0.25, 0.075], [0.27, 0.27, 0.10], [0.16, 0.22, 0.07]].into_iter().enumerate() {
@@ -555,7 +654,7 @@ impl Teile {
         }
         zeit("Modelle der Bäume");
         let mut zahl = 0usize;
-        for b in &t.gewaechse {
+        for b in t.gewaechse.iter().chain(&t.werk.doerfer()) {
             let Some(m) = &sorten[b.art as usize] else { continue };
             let toene = &m[aus(b.los, 1.0, m.len())];
             let n = &toene[aus(b.los, 37.0, toene.len())];

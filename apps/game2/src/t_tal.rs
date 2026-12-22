@@ -129,7 +129,7 @@ fn strassen(c: &mut Ctx, t: &Arc<Tal>, g: &Gelaende, sim: &Simulation) {
         let (mut n, mut weit, mut sprung) = (0u32, 0.0f64, 0.0f64);
         let mut vor: Option<(f64, f64)> = None;
         for p in &w.punkte {
-            if p[0].abs().max(p[1].abs()) > HALB - 2.0 || in_zelle(p[0], p[1], 0.0) {
+            if p[0].abs().max(p[1].abs()) > HALB - 2.0 || in_zelle(p[0], p[1], 0.0) || (p[0] - tal::TOR[0]).abs().max((p[1] - tal::TOR[1]).abs()) < 9.0 {
                 vor = None;
                 continue;
             }
@@ -144,6 +144,20 @@ fn strassen(c: &mut Ctx, t: &Arc<Tal>, g: &Gelaende, sim: &Simulation) {
         }
         c.check(n > 5 && weit < 0.03 && sprung < 0.03, || format!("{}: {n} Punkte, {weit:.3} m neben der Fahrbahn, Sprung {sprung:.3} m", w.name));
     }
+    // ---- the railway's bed under its rails
+    let (mut n, mut weit) = (0u32, 0.0f64);
+    let mut z = 262.0;
+    while z < 974.0 {
+        let (x, soll) = t.werk.gleis(z);
+        for q in [-4.0, -2.0, 0.3, 2.0, 4.0] {
+            if let Some(y) = herab(sim, x + q, z) {
+                n += 1;
+                weit = weit.max((y - soll).abs());
+            }
+        }
+        z += 3.0;
+    }
+    c.check(n > 1000 && weit < 0.03, || format!("Schotter: {n} Strahlen, {weit:.3} m neben dem Bett"));
     let kies = t.baender().iter().filter(|b| b.stoff == Bandstoff::Kies).count();
     c.check(kies >= 4, || format!("nur {kies} Bänder der Straßen"));
 }
@@ -240,7 +254,7 @@ fn summe(c: &mut Ctx, t: &Arc<Tal>) {
             dazu(v.to_bits());
         }
     }
-    for b in t.werk.waldstuecke() {
+    for b in t.werk.waldstuecke().iter().chain(&t.werk.doerfer()) {
         dazu(b.ort.y.to_bits());
     }
     for q in [-9000i64, -4096, -1552, 1552, 3200, 12800] {

@@ -40,8 +40,6 @@ geom.workspace = true
 gfx.workspace = true
 # --bilder (src/bilder.rs)
 img_png.workspace = true
-# the far pictures of the valley's trees from their baked textures (src/bild_tal.rs)
-img_dds.workspace = true
 ui.workspace = true
 # the group "menu": the texts' characters in the app's fonts
 text.workspace = true
