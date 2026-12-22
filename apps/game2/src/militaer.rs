@@ -8,7 +8,8 @@
 //   Wahl            what the player chose, kept in config://militaer.ini (a script's run: mem://) as lines "key=value": haupt and zweit the
 //                   weapons' ids (zweit=keine: none), karte, standort (hof flugplatz heliport waldrand fahrzeug gegenseite raeumbahn), fahrzeug the
 //                   model's name of the vehicle (arten.rs)
-//   ROLLEN          (the model list) what he is: his outfit (content/militaer/soldat.jfs rolle=); the uniform is his side's
+//   ROLLEN          (the model list) what he is: his outfit (content/militaer/soldat.jfs rolle=)
+//   NATIONEN        whose uniform he wears on the blue side (nation=); the red side has its own
 //   Standort        where a game begins: the barracks yard, beside the jet on the airfield, between the helicopters, at a forest's edge, in a
 //                   vehicle, with the red side in the north (then the player plays red: switching vehicles stays on it, the map shows red)
 //   Heim            the home screen: its state and its drawing
@@ -93,7 +94,7 @@ pub fn texte() -> Vec<String> {
 }
 
 /// (the model list) what the player is on foot: the file's word (soldat.jfs rolle=), its name, what one sees
-pub const ROLLEN: [(&str, &str, &str); 7] = [
+pub const ROLLEN: [(&str, &str, &str); 9] = [
     ("schuetze", "Schütze", "Helm, Weste, Magazintaschen"),
     ("mg", "MG- und Panzerabwehrschütze", "Gurttaschen, Rucksack für Munition"),
     ("praezision", "Präzisionsschütze", "Entfernungsmesser, Funkgerät"),
@@ -101,7 +102,12 @@ pub const ROLLEN: [(&str, &str, &str); 7] = [
     ("sanitaeter", "Sanitäter", "Sanitätsrucksack"),
     ("fuehrer", "Führer", "Funkgerät mit Antenne, Kartentasche"),
     ("panzer", "Panzerbesatzung", "Kombination, Sprechhaube"),
+    ("pilot", "Hubschrauberpilot", "Fliegerkombination, Kniebrett"),
+    ("pilot_jet", "Jetpilot", "Helm mit Visier, Sauerstoffmaske"),
 ];
+
+/// whose uniform the blue side's soldier wears: the file's word (soldat.jfs nation=), its name
+pub const NATIONEN: [(&str, &str); 5] = [("de", "Deutschland"), ("us", "USA"), ("gb", "Großbritannien"), ("fr", "Frankreich"), ("ua", "Ukraine")];
 
 /// where a game on the training area begins
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,8 +156,9 @@ pub struct Wahl {
     pub haupt: String,
     /// "": none
     pub zweit: String,
-    /// (the model list) one of ROLLEN
+    /// (the model list) one of ROLLEN, of NATIONEN
     pub rolle: String,
+    pub nation: String,
     pub karte: String,
     pub standort: Standort,
     pub fahrzeug: String,
@@ -164,6 +171,7 @@ impl Default for Wahl {
             haupt: String::from(w.first().map_or("", |w| w.id)),
             zweit: String::from(w.get(7).map_or("", |w| w.id)),
             rolle: String::from(ROLLEN[0].0),
+            nation: String::from(NATIONEN[0].0),
             karte: String::from("munster"),
             standort: Standort::Hof,
             fahrzeug: String::from("leopard"),
@@ -185,6 +193,7 @@ impl Wahl {
                 "zweit" if v == "keine" => w.zweit.clear(),
                 "zweit" if gibt(v) => w.zweit = String::from(v),
                 "rolle" if ROLLEN.iter().any(|r| r.0 == v) => w.rolle = String::from(v),
+                "nation" if NATIONEN.iter().any(|n| n.0 == v) => w.nation = String::from(v),
                 "karte" if v == "munster" => w.karte = String::from(v),
                 "standort" => w.standort = Standort::ALLE.into_iter().find(|s| s.wort() == v).unwrap_or(w.standort),
                 "fahrzeug" if Art::ALLE.iter().any(|a| a.datei() == v) => w.fahrzeug = String::from(v),
@@ -198,7 +207,7 @@ impl Wahl {
     }
 
     pub fn schreiben(&self) -> String {
-        format!("haupt={}\nzweit={}\nrolle={}\nkarte={}\nstandort={}\nfahrzeug={}\n", self.haupt, if self.zweit.is_empty() { "keine" } else { &self.zweit }, self.rolle, self.karte, self.standort.wort(), self.fahrzeug)
+        format!("haupt={}\nzweit={}\nrolle={}\nnation={}\nkarte={}\nstandort={}\nfahrzeug={}\n", self.haupt, if self.zweit.is_empty() { "keine" } else { &self.zweit }, self.rolle, self.nation, self.karte, self.standort.wort(), self.fahrzeug)
     }
 
     /// what the file says (none: a new player's)
@@ -206,9 +215,9 @@ impl Wahl {
         plat::read_file(datei).map_or_else(Wahl::default, |b| Wahl::lesen(&String::from_utf8_lossy(&b)))
     }
 
-    /// the soldier's model: his side's uniform, his outfit (munster_soldat_…)
+    /// the soldier's model: his uniform (the red side has one), his outfit (munster_soldat_…)
     pub fn uniform(&self) -> String {
-        format!("{}_{}", if wahl_seite(self) == 1 { "ru" } else { "de" }, self.rolle)
+        format!("{}_{}", if wahl_seite(self) == 1 { "ru" } else { &self.nation }, self.rolle)
     }
 
     /// the vehicle chosen
@@ -498,6 +507,7 @@ const ID_ZWEIT: u32 = 201;
 const ID_KARTE: u32 = 202;
 const ID_ROLLE: u32 = 203;
 const ID_FACH: u32 = 204;
+const ID_NATION: u32 = 205;
 pub const ID_ORT: u32 = 210;
 const ID_FAHRZEUG: u32 = 220;
 pub const ID_STARTEN: u32 = 230;
@@ -505,16 +515,16 @@ const ID_ZURUECK: u32 = 231;
 /// the armoury's weapons, by their number in the list
 const ID_WAFFE: u32 = 400;
 /// the rows in their order for the arrows and the pad's cross
-pub const REIHE: [u32; 7 + Standort::ALLE.len()] = reihe();
+pub const REIHE: [u32; 8 + Standort::ALLE.len()] = reihe();
 
 /// (every place of the list has its row)
-const fn reihe() -> [u32; 7 + Standort::ALLE.len()] {
+const fn reihe() -> [u32; 8 + Standort::ALLE.len()] {
     let n = Standort::ALLE.len();
-    let mut r = [0; 7 + Standort::ALLE.len()];
-    [r[0], r[1], r[2], r[3], r[4 + n], r[5 + n], r[6 + n]] = [ID_ROLLE, ID_HAUPT, ID_ZWEIT, ID_KARTE, ID_FAHRZEUG, ID_ZURUECK, ID_STARTEN];
+    let mut r = [0; 8 + Standort::ALLE.len()];
+    [r[0], r[1], r[2], r[3], r[4], r[5 + n], r[6 + n], r[7 + n]] = [ID_NATION, ID_ROLLE, ID_HAUPT, ID_ZWEIT, ID_KARTE, ID_FAHRZEUG, ID_ZURUECK, ID_STARTEN];
     let mut i = 0;
     while i < n {
-        r[4 + i] = ID_ORT + i as u32;
+        r[5 + i] = ID_ORT + i as u32;
         i += 1;
     }
     r
@@ -675,6 +685,14 @@ impl Heim {
         self.wahl.rolle = String::from(ROLLEN[(k + um).rem_euclid(ROLLEN.len() as i32) as usize].0);
     }
 
+    /// (the red side has its own: nothing to choose there)
+    fn nation_weiter(&mut self, um: i32) {
+        if wahl_seite(&self.wahl) == 0 {
+            let k = NATIONEN.iter().position(|n| n.0 == self.wahl.nation).unwrap_or(0) as i32;
+            self.wahl.nation = String::from(NATIONEN[(k + um).rem_euclid(NATIONEN.len() as i32) as usize].0);
+        }
+    }
+
     fn fahrzeug_weiter(&mut self, um: i32) {
         let n = self.fahrzeuge.len() as i32;
         if n == 0 {
@@ -711,12 +729,20 @@ impl Heim {
         let k = [x0, oben, kb, kh];
         let mut y = karte(ui, k, &t("Ausrüstung"));
         let iw = kb - 2 * pad_x;
-        // (what he is; the uniform is the side's he plays)
-        ui.next_rect_px(x0 + pad_x, y, iw, ui.dp(18));
+        // (whose uniform, in the line of the heading; what he is)
+        let links = ui.dp(78);
+        ui.next_rect_px(x0 + pad_x, y + ui.dp(4), links, ui.dp(18));
         ui.text(TS_CAPTION | TX_SECONDARY, &t("Soldat"));
-        y += ui.dp(20);
+        let rot = wahl_seite(&self.wahl) == 1;
+        let nation = t(if rot { "Russland" } else { NATIONEN.iter().find(|n| n.0 == self.wahl.nation).unwrap_or(&NATIONEN[0]).1 });
+        let (_, um) = waehler(ui, ID_NATION, &format!("{}: {}", t("Uniform"), nation), [x0 + pad_x + links, y, iw - links, ui.dp(26)], &nation, "", rot);
+        if um != 0 {
+            self.nation_weiter(um);
+            geaendert = true;
+        }
+        y += ui.dp(30);
         let r = ROLLEN.iter().find(|r| r.0 == self.wahl.rolle).unwrap_or(&ROLLEN[0]);
-        let (titel, was) = (t(r.1), format!("{}  ·  {}", t(if wahl_seite(&self.wahl) == 1 { "Russland" } else { "Deutschland" }), t(r.2)));
+        let (titel, was) = (t(r.1), t(r.2));
         let (_, um) = waehler(ui, ID_ROLLE, &format!("{}: {}", t("Soldat"), titel), [x0 + pad_x, y, iw, ui.dp(56)], &titel, &was, false);
         if um != 0 {
             self.rolle_weiter(um);
@@ -879,13 +905,14 @@ impl Heim {
             match fokus {
                 ID_HAUPT | ID_ZWEIT => self.weiter(fokus == ID_ZWEIT, pad.quer as i32),
                 ID_ROLLE => self.rolle_weiter(pad.quer as i32),
+                ID_NATION => self.nation_weiter(pad.quer as i32),
                 ID_FAHRZEUG => {
                     self.fahrzeug_weiter(pad.quer as i32);
                     self.wahl.standort = Standort::Fahrzeug;
                 }
                 _ => {}
             }
-            geaendert |= matches!(fokus, ID_HAUPT | ID_ZWEIT | ID_ROLLE | ID_FAHRZEUG);
+            geaendert |= matches!(fokus, ID_HAUPT | ID_ZWEIT | ID_ROLLE | ID_NATION | ID_FAHRZEUG);
         }
         if pad.a {
             match fokus {
@@ -895,6 +922,10 @@ impl Heim {
                 }
                 ID_ROLLE => {
                     self.rolle_weiter(1);
+                    geaendert = true;
+                }
+                ID_NATION => {
+                    self.nation_weiter(1);
                     geaendert = true;
                 }
                 ID_FAHRZEUG => {

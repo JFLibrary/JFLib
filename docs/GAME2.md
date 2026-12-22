@@ -5427,6 +5427,10 @@ liegt, steht in der Tabelle `GERAET` (Modell `munster_lag_…`, Ort, Drehung); w
 Sanitäter, Führer, Panzerbesatzung. Die Uniform folgt der Seite (blau deutsch, rot russisch); geladen wird `munster_soldat_SEITE_ROLLE`, ungebacken
 `munster_soldat`. Die Rolle ändert das Aussehen, nicht die Fähigkeiten.
 
+**Uniformen** (`militaer.rs` `NATIONEN`): Wer Blau spielt, wählt neben „Soldat“ zwischen Deutschland, USA, Großbritannien, Frankreich und Ukraine; Rot trägt immer die russische. Keine Abzeichen, keine Flaggen, nur Muster, Farben und Form von
+Helm und Weste. Dazu zwei weitere Rollen, Hubschrauber- und Jetpilot (`rolle=pilot`, `helm=jet`). Das Modell heißt `munster_soldat_NATION_ROLLE`, geladen wird nur das gewählte. Der Sanitäter hat ein weißes Kreuz auf grünem Feld an
+Tasche und Rucksack. Prüfen: `--test militaer` (zu jeder Wahl gibt es ein Modell), Bilder `--nur soldat_WAFFE --uniform us_mg`.
+
 **Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD, RGW 90, RPG-29, Igla-S. Neu dafür in den Dateien: `SCHROT`,
 `SCHROT_STREUUNG` (neun Kugeln um die Mitte der Garbe), `JE_PATRONE` (die Röhre wird Patrone für Patrone gefüllt: nur so lange, wie welche fehlen),
 `OHNE_SCHAFT` (Pistole), `SCHALLDAEMPFER` (leiser, dumpfer Schuss, kein Mündungsfeuer). Der Vorderschaft der M870 geht nach dem Schuss von Hand

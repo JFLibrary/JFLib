@@ -55,12 +55,21 @@ fn liste(c: &mut Ctx) {
 
 fn wahl(c: &mut Ctx) {
     for (k, o) in Standort::ALLE.into_iter().enumerate() {
-        let w = Wahl { rolle: String::from(crate::militaer::ROLLEN[k % 7].0), haupt: String::from(["g36", "mg5", "fim_92_stinger"][k % 3]), zweit: if k % 2 == 0 { String::new() } else { String::from("mp7a2") }, karte: String::from("munster"), standort: o, fahrzeug: String::from(Art::ALLE[k * 3].datei()) };
+        let w = Wahl { rolle: String::from(crate::militaer::ROLLEN[k % 9].0), nation: String::from(crate::militaer::NATIONEN[k % 5].0), haupt: String::from(["g36", "mg5", "fim_92_stinger"][k % 3]), zweit: if k % 2 == 0 { String::new() } else { String::from("mp7a2") }, karte: String::from("munster"), standort: o, fahrzeug: String::from(Art::ALLE[k * 3].datei()) };
         let zurueck = Wahl::lesen(&w.schreiben());
         c.check(zurueck == w, || format!("{o:?}: {:?} statt {w:?}", zurueck));
     }
     let w = Wahl::lesen("haupt=bogen\nzweit=g95\nstandort=mond\nfahrzeug=kutsche\nkarte=gerbersheim\n");
     c.check(w.haupt == "g95" && w.zweit.is_empty() && w.standort == Standort::Hof && w.fahrzeug == "leopard" && w.karte == "munster", || format!("Unbekanntes in der Datei: {w:?}"));
+    // ---- every uniform one can choose is a model of the training area
+    let modelle = include_str!("../content/modelle_munster.txt");
+    for r in &militaer::ROLLEN {
+        for (nation, standort) in militaer::NATIONEN.iter().map(|n| (n.0, Standort::Hof)).chain([("us", Standort::Gegenseite)]) {
+            let w = Wahl { rolle: String::from(r.0), nation: String::from(nation), standort, ..Wahl::default() };
+            let u = w.uniform();
+            c.check(modelle.lines().any(|z| z.starts_with(&format!("munster_soldat_{u} "))) && u.starts_with("ru") == (standort == Standort::Gegenseite), || format!("{nation} {}: {u} ist kein Modell", r.0));
+        }
+    }
     c.check(militaer::seite(Art::T90M) == 1 && militaer::seite(Art::Leopard) == 0 && militaer::seite(Art::Abrams) == 0, || String::from("die Seiten der Arten"));
 }
 
