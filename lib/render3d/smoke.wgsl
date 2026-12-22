@@ -559,9 +559,13 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
         r.move_by = vec4f(0.0, 0.0, f32(first) + f, f32(p.sheet >> 16u) / 65536.0 + 2.0 * floor(large * 255.0));
     }
     // ---- its motion on the screen
-    let b = smoke.before * vec4f(was, 1.0);
-    if b.w > 0.0 && clip.w > 0.0 {
-        let m = (b.xy / b.w - clip.xy / clip.w) * vec2f(0.5, -0.5);
+    // (that of its middle; with the eye in it or close by, that of what is seen of it, about its radius ahead: a middle just before the eye
+    // crosses the whole picture in a frame, and the history of the anti-aliasing would come from anywhere)
+    let ahead = smoke.fwd.xyz * select(max(half - along, 0.0), 0.0, ortho || streak);
+    let b = smoke.before * vec4f(was + ahead, 1.0);
+    let c1 = smoke.plain * vec4f(now + ahead, 1.0);
+    if b.w > 0.0 && c1.w > 0.0 {
+        let m = (b.xy / b.w - c1.xy / c1.w) * vec2f(0.5, -0.5);
         r.move_by = vec4f(clamp(m, vec2f(-1.0), vec2f(1.0)), r.move_by.zw);
     }
     ready_out[i] = r;

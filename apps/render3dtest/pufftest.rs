@@ -142,6 +142,7 @@ pub fn smoke(t: &mut T) {
         let _ = nothing_on(t, dev, level);
         let _ = limit_on(t, dev, level);
         let _ = history_on(t, dev, level);
+        let _ = inside_on(t, dev, level);
         let _ = effects_on(t, dev, level);
         let _ = refusals_on(t, dev, level);
     });
@@ -742,6 +743,58 @@ fn history_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let left = clean.iter().zip(&after).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(255);
     t.ok(n > 2000.0 && off < 2.5 && left <= 3, &format!("{level}: smoke at 5 m/s with the anti-aliasing over time: {off:.2} of 255 off the mean of 16 shifted pictures of the same moment over its {n:.0} pixels; \
                                                         a quarter of a second after it died at most {left} of it left"));
+    Some(())
+}
+
+/// the eye in the smoke: a puff's motion on the screen is that of what is seen of it.  Its middle may lie a hand's breadth before the eye or
+/// behind it, where its own motion crosses the picture in a frame or is none
+fn inside_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
+    let mut x = set(t, dev)?;
+    // (without a history nothing asks for a motion)
+    x.s.set_antialias(Antialias::Temporal);
+    x.s.set_camera(&Camera::look_at([0.0, 3.0, 10.0], [0.0, 3.0, 0.0], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.1, f64::INFINITY));
+    x.s.set_wind([4.0, 1.0]);
+    let mut e = Emitter::new(83);
+    (e.life, e.speed, e.radius, e.size, e.color, e.drag) = ([9.0, 9.0], [0.0, 0.0], 0.0, [4.0, 4.0], [[0.5, 0.5, 0.5, 0.4]; 2], 50.0);
+    let mut p = Puff::new(Sheet::Smoke);
+    p.fade = [0.0, 1.0];
+    e.puff = Some(p);
+    let id = t.res(x.s.add_emitter(&e), "add_emitter")?;
+    x.s.set_time(1.0);
+    // (how far ahead of the eye their middles are)
+    for k in 0..24 {
+        let ahead = -1.6 + 0.35 * k as f64;
+        t.res(x.s.emit(id, [-1.0 + 0.05 * k as f64, 2.4 + 0.05 * k as f64, 10.0 - ahead], [0.0, 1.0, 0.0], 1), "emit")?;
+    }
+    x.s.set_time(1.5);
+    shot(t, dev, &mut x, "the frame before")?;
+    let a = seen(t, dev, &x.s)?;
+    x.s.set_time(1.5 + 1.0 / 60.0);
+    shot(t, dev, &mut x, "in the smoke")?;
+    let z = seen(t, dev, &x.s)?;
+    let f = 1.0 / { let (si, co) = cpu::sincos(0.5); si / co };
+    let on = |q: &[f32; 40], deep: f64| [0.5 * f * H as f64 / W as f64 * q[0] as f64 / deep, -0.5 * f * (q[1] as f64 - 3.0) / deep];
+    let (mut worst, mut most, mut own, mut around, mut n) = (0.0f64, 0.0f64, 0.0f64, 0, 0);
+    for l in &z.list {
+        let k = l[1] as usize;
+        let (was, is) = (&a.ready[k], &z.ready[k]);
+        let half = is[3] as f64;
+        let (d0, d1) = (10.0 - was[2] as f64, 10.0 - is[2] as f64);
+        let more = (half - d1).max(0.0);
+        let (p0, p1) = (on(was, d0 + more), on(is, d1 + more));
+        for c in 0..2 {
+            let m = is[24 + c] as f64;
+            worst = worst.max((m - (p0[c] - p1[c])).abs());
+            most = most.max(m.abs());
+            if d1 > 0.02 && d0 > 0.02 {
+                own = own.max((on(was, d0)[c] - on(is, d1)[c]).abs());
+            }
+        }
+        around += u32::from(more > 0.0);
+        n += 1;
+    }
+    t.ok(n >= 20 && around >= 6 && worst < 2e-4 && most < 0.03 && own > 4.0 * most,
+         &format!("{level}: the eye in the smoke: {n} puffs, {around} of them around it: their motion on the screen at most {worst:.5} of the picture off that of what is seen of them, at most {most:.3} (their middles': up to {own:.2})"));
     Some(())
 }
 

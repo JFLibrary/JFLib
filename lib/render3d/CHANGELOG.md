@@ -46,6 +46,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Fixed
 
 - Temporal anti-aliasing behind thin smoke: what lies behind it no longer turns soft along a visible border (the smoke's own motion is taken pixel by pixel by its cover, not from one threshold on)
+- Temporal anti-aliasing with the eye inside smoke: no more angular outlines in it (a puff around the eye moves on the screen as what is seen of it does, not as its middle)
 - Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
 - A growing buffer pool waits for compute writes as well as for draws before it copies (skinning writes posed meshes from a compute pass)
 - (game 2 before wave 5) the mesh pools grow at most to `Limits::max_storage_binding` (the scenes bind each pool whole as a storage buffer): a pool past it failed the scene's bind group ("bind group: buffer range", game 2's market with the reservation on WSL's device); a need beyond it is "the mesh pool is full"
