@@ -1,0 +1,31 @@
+// Gut Lindenhof auf ebenem Land (Spiel 2, Welle 5 Teil 2): die Szene für Bilder, Prüfungen und das Backen neben der Stadt.
+//   modeltool --szene gut_szene.jfs --out DIR [--views einfahrt,hof] [--light morgen,abend]
+//   --param ort=stadt    an seinem Platz in der Stadt (23 m über dem Markt) statt im eigenen Bezug
+//   --param land=0, --param baeume=0   ohne das Land, ohne die Bäume
+let F = import("schloss_farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let gut = import("gut.jfs")
+let pf = import("../pflanzen/pflanzen.jfs")
+
+model.name("Gut Lindenhof")
+F.all()
+let o = str(params.get("ort", "gut")) == "stadt" ? [gut.ORT[0], gut.HOEHE, gut.ORT[1]] : [0, 0, 0]
+let hin = fn(m) { return m.move(o[0], o[1], o[2]) }
+ht.add(gut.bauen().teile, hin)
+if int(params.get("baeume", 1)) != 0 {
+  pf.materialien()
+  ht.add(gut.baeume(), hin)
+}
+if int(params.get("land", 1)) != 0 { ht.add(gut.land(), hin) }
+model.budget(4000000)
+let kam = fn(name, a, b, fov) { model.camera(name, [a[0] + o[0], a[1] + o[1], a[2] + o[2]], [b[0] + o[0], b[1] + o[1], b[2] + o[2]], fov, 1920, 1080) }
+kam("einfahrt", [52, 1.7, 2.5], [0, 3.5, -6], 60)
+kam("hof", [24, 1.7, 18], [-8, 3.5, -30], 68)
+kam("haus", [6, 1.7, -14], [0, 5.0, -33], 70)
+kam("scheune", [-8, 1.7, 12], [-31, 3.5, -4], 70)
+kam("stall", [-6, 1.7, 10], [3, 2.5, 31], 70)
+kam("garten", [18, 1.7, -66], [0, 4.5, -46], 62)
+kam("feldweg", [-52, 1.7, -44], [-10, 4.0, -30], 62)
+kam("sued", [30, 1.7, 62], [0, 4.0, 36], 62)
+kam("oben", [66, 46, 62], [0, 0, -6], 45)
+model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)
