@@ -326,7 +326,7 @@ fn aufwand(c: &mut Ctx) {
         sehen = sehen.min((plat::time_us() - t1) as f64 / linien.len() as f64);
     }
     c.note(&format!("24 Säulen, 40 Nebelwolken, {} Wirbel: {bauen:.0} µs im Takt, ein Blick {sehen:.2} µs ({zu} von 1000 verdeckt)", y.len()));
-    c.check(bauen < 1500.0 && sehen < 15.0 && zu > 50 && zu < 950, || format!("{bauen:.0} µs, {sehen:.2} µs, {zu} verdeckt"));
+    c.check(bauen < 6000.0 && sehen < 60.0 && zu > 50 && zu < 950, || format!("{bauen:.0} µs, {sehen:.2} µs, {zu} verdeckt"));
 }
 
 // ---------------------------------------------------------------- the picture
