@@ -4921,6 +4921,45 @@ sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zün
 Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
 unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).
 
+## Munster: Fahrwerk der Radfahrzeuge, Beobachter und Fernglas (Stand 22.12.2026)
+
+**Warum sie umfielen.** Gemessen auf einer eigenen Ebene (`game2 --fahrwerk NAME|alle` schreibt die Tabelle, `--test fahrwerk` hält sie fest): Die
+Lenkung verlangte in drei Takten so viel Querkraft, wie die Reifen höchstens halten; die Kraft griff am Boden an, gut 0,7 m unter dem Schwerpunkt, und nur die
+Federn standen dagegen; und ein Reifen hielt gegen jedes Rutschen voll, bis er gar nicht mehr hielt, vorn und hinten im selben Augenblick. Der Wolf
+wankte in der Kurve um 19° und stand danach quer.
+
+**Was jetzt gilt** (`game2_core/fahrwerk.rs`, nur Räder; Ketten, Anhänger und Lafetten sind unberührt):
+
+- Der Reifen hält nach seinem Schräglauf (`halt`, `PEAK`), die hinteren etwas mehr als die vorderen: Zu schnell schiebt er über die Vorderräder nach außen,
+  das Heck bleibt, wo es ist. Rückwärts läuft die gelenkte Achse hinterher, dann ist es umgekehrt. Was der Reifen längs schiebt oder bremst, fehlt ihm quer.
+- Ein Stabilisator verbindet die Räder einer Achse (`STABIL`, schwere Laster haben keinen und wanken mehr), und auf ebenem Boden greift die Querkraft
+  näher am Schwerpunkt an (`HEBEL`). Am steilen Hang bleibt sie am Boden: Dort kann ein Fahrzeug noch umfallen.
+- Die Tasten kennen nur ganz oder gar nicht. `einschlagen` lenkt so weit, wie es das Tempo erlaubt (`ZUG`), braucht dafür ein Drittel einer Sekunde und mehr,
+  geht schneller zurück als hinaus und lenkt gegen, wenn das Heck kommt.
+- Mit Absicht rutscht es weiter: die Leertaste (Handbremse) bei eingeschlagenen Rädern.
+- Die Unterseite der Wanne steigt vor der ersten und hinter der letzten Achse an (`wanne`): Ein Trichterrand hält ihn nicht mehr mit der Kante auf. Hinter einem Haken
+  (`HAKEN`) bleibt sie unter ihm, sonst rutscht eine Zugöse unter das Heck, statt anzustoßen.
+
+Neue Radfahrzeuge brauchen dafür keine neuen Zahlen; alles folgt aus Masse, Achsen, Spur und Federn ihrer Datei. Die Gruppe `fahrwerk` nimmt jedes, das
+auf eigenen Rädern fährt, von selbst auf und wird rot, wenn es auf ebenem Boden durch Lenken oder Bremsen kippt, eine Seite hebt, mehr als 5° wankt oder hinten
+mehr als 9° wegrutscht, vorwärts wie rückwärts. Unter 13 km/h zählt statt des Winkels, wie schnell das Heck zur Seite geht (`SCHRITT`): Ein Vierachser dreht
+beim Bremsen um die Achse, auf der sein Gewicht liegt, die Mitte der hinteren wandert dabei langsam, ohne dass er rutscht. Auf der Heide darf eines von acht Rennen mit einem Überschlag enden, wenn es schneller als 80 km/h war.
+
+**Der Beobachter** (`Platz::Beobachter`, F4): ein vierter Platz für Fahrzeuge, deren Datei `BEOBACHTER = [x, y, z]` nennt, den Ort seiner Augen; bisher der
+Wolf. Er steht hinten, sieht sich ganz um, die Besatzung fährt nach seinen Tasten (W A S D) wie beim Kommandanten.
+
+**Das Fernglas** (`game2_core/fernglas.rs`; N, am Pad der linke Stick gedrückt) gehört dem Soldaten: zu Fuß auf dem Platz und am Beobachterplatz, nicht in der
+Stadt von 1912. Die Waffe geht erst weg, dann kommt das Glas ans Auge, nach dem Weglegen ist sie wieder da. 8- und 15-fach mit dem Mausrad, die Maus dreht so viel
+langsamer, wie das Bild näher ist. Die Hände zittern: im Liegen am wenigsten, kniend mehr, stehend mehr, im Gehen und im fahrenden Wagen am meisten. Laufen, Springen
+und die Zifferntasten nehmen es herunter; beim Hinlegen und Kriechen senkt er es und hebt es danach wieder. F3 zeigt ihn von außen, F1 geht zurück. Unter dem
+Strichkreuz (Tausendstel) stehen die Entfernung und die Vergrößerung. Ein Fahrzeug der anderen Seite, das er im Bild hält und das kein Hügel, Haus oder Wald
+verdeckt, steht nach ein bis zwei Sekunden mit Namen auf der Karte, wie ein Fund des Pegasus (`aufklaerung.rs` `gesehen`); wie weit das geht, hängt an der Größe des
+Fahrzeugs und an der Vergrößerung.
+
+Das Modell ist `content/geraet/fernglas.jfs` (`munster_fernglas`; ohne es gebacken arbeitet das Glas, man sieht es nur nicht). Wie er es hält, sucht
+`tools/glas_posen.py` und schreibt es nach `content/militaer/glashaltung.jfs`; geprüft mit `modeltool soldat.jfs --param glas=1 --pruefen --bewegung`. Für das Spiel ist es
+die Nummer nach der letzten Waffe (`soldat::GLAS`). Bild davor und hindurch: `src/bild_fernglas.rs`, `src/fernglas_hud.rs`. Geprüft in `--test fernglas`,
+Fensterskript `tests/munster/fernglas.uis`.
 ## Munster: Die Anzeige (Stand 22.12.2026)
 
 Der Nutzer fand die Anzeige im Spiel „furchtbar und verbuggt“ und wollte alles neu. Aus drei Entwürfen (`Documents\JFLib-wip-archiv\hud-entwuerfe`) hat er C „Vier Ecken“

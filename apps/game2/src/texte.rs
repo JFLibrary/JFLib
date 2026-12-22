@@ -568,6 +568,8 @@ pub const FENSTER: &[&str] = &[
     "76-mm-Kanone",
     "120-mm-Kanone",
     "zerstört",
+    // (military wave 3) the observer's place, the field glasses
+    "Entdeckt und auf der Karte: {} in {} m.",
     "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu.",
     "{}: ausgebrannt",
     "{}: außer Gefecht",
@@ -594,6 +596,7 @@ pub const FENSTER: &[&str] = &[
     "Fahrer",
     "Richtschütze",
     "Kommandant",
+    "Beobachter",
     "8,8-cm-Kanone",
     "Turm-MG",
     "Bug-MG",
@@ -742,6 +745,7 @@ pub const FENSTER: &[&str] = &[
     "Arm",
     "Auf der Gabel: {} kg",
     "Autopilot",
+    "Bild auf",
     "Bild ab",
     "Bordwände",
     "Bordwände schließen",
@@ -897,7 +901,6 @@ pub const FENSTER: &[&str] = &[
     "Das Triebwerk läuft hoch.",
     "{} Triebwerke ausgefallen.",
     // ---- (Munster) the display in four corners (ecken.rs, tasten.rs and the marks in the middle)
-    "Bild auf",
     "Düse nach hinten",
     "Es schwebt.",
     "Granate werfen",
@@ -908,4 +911,9 @@ pub const FENSTER: &[&str] = &[
     "senkrecht steigen",
     "weiterfliegen",
     "wohin die Nase zeigt",
+    // ---- (Munster) the display in four corners (ecken.rs, tasten.rs and the marks in the middle)
+    "8- oder 15-fach",
+    "Fernglas",
+    "Fernglas weg",
+    "Kniend und liegend ist das Fernglas ruhiger.",
 ];

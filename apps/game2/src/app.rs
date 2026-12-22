@@ -493,6 +493,8 @@ pub struct App2 {
     /// presses since the last tick ((military wave 2) hinlegen: Z on the training area)
     benutzen: bool,
     hinlegen: bool,
+    /// (military wave 3) N: the field glasses, for the next tick
+    fernglas: bool,
     /// (military wave 2) the pad kneels until its right stick is pressed again (a stick pressed is not held while it aims); a pad is there
     /// (the hint names its keys too)
     pad_knien: bool,
@@ -533,6 +535,7 @@ pub struct App2 {
     ecken: crate::ecken::Ecken,
     /// the pad was used last (the display names its buttons), not the keys or the mouse
     pad_zuletzt: bool,
+    fernglasbild: crate::fernglas_hud::Bild,
     antwort: Option<u8>,
     blick: (f64, f64),
     zoom: f64,
@@ -636,6 +639,7 @@ impl App2 {
             tasten: Vec::new(),
             benutzen: false,
             hinlegen: false,
+            fernglas: false,
             pad_knien: false,
             pad_da: false,
             springen: false,
@@ -662,6 +666,7 @@ impl App2 {
             kuppeln: false,
             ecken: crate::ecken::Ecken::default(),
             pad_zuletzt: false,
+            fernglasbild: crate::fernglas_hud::Bild::default(),
             antwort: None,
             blick: (0.0, 0.0),
             zoom: 0.0,
@@ -1051,7 +1056,8 @@ impl App2 {
         let transporter = self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|p| p.laderaum().is_some());
         let halten = (self.gedrueckt || !im_auto && p.gas > 0.5 || transporter && p.haelt) && self.zustand == Zustand::Spielen;
         let mg = self.mg || !im_auto && p.bremse > 0.5 && self.zustand == Zustand::Spielen;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C) || p.mg, nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: duckt || self.heide && self.pad_knien, hinlegen: self.heide && self.hinlegen };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C) || p.mg, nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: duckt || self.heide && self.pad_knien, hinlegen: self.heide && self.hinlegen, fernglas: self.heide && self.fernglas };
+        self.fernglas = false;
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -1557,6 +1563,8 @@ impl App2 {
             tab: self.tasten.contains(&plat::KC_TAB),
             warten: self.scripted,
         };
+        // ((military wave 3) through the field glasses, on foot and at an observer's place: under everything else)
+        crate::fernglas_hud::zeichnen(ui, &mut self.fernglasbild, w, h, s, &sz.bild.leben.waffe.glas, &sz.bild.ansicht, sz.bild.fov);
         self.ecken.zeichnen(ui, w, h, u);
     }
 
@@ -1801,7 +1809,7 @@ fn taste(k: &KeyEvent) -> u32 {
         VK_CONTROL => plat::KC_CONTROL_LEFT,
         VK_PRIOR => plat::KC_PAGE_UP,
         VK_NEXT => plat::KC_PAGE_DOWN,
-        v if (VK_F1..VK_F1 + 3).contains(&v) => plat::KC_F1 + (v - VK_F1),
+        v if (VK_F1..VK_F1 + 4).contains(&v) => plat::KC_F1 + (v - VK_F1),
         _ => 0,
     }
 }
@@ -1953,6 +1961,7 @@ impl App for App2 {
                             plat::KC_F1 => self.platz = Some(0),
                             plat::KC_F2 => self.platz = Some(1),
                             plat::KC_F3 => self.platz = Some(2),
+                            plat::KC_F4 => self.platz = Some(3),
                             plat::KC_G => self.gefecht = true,
                             plat::KC_PAGE_DOWN => self.wechsel = 1,
                             plat::KC_PAGE_UP => self.wechsel = -1,
@@ -1962,6 +1971,8 @@ impl App for App2 {
                             c if c == plat::KC_A + 1 => self.arbeit = true,
                             c if c == plat::KC_A + 21 => self.kuppeln = true,
                             plat::KC_Z if self.heide => self.hinlegen = true,
+                            // ((military wave 3) N: the field glasses)
+                            c if c == plat::KC_A + 13 => self.fernglas = self.heide,
                             c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => {
                                 self.antwort = Some((c - plat::KC_1) as u8);
                                 self.waffe = self.antwort;
@@ -2029,7 +2040,14 @@ impl App for App2 {
         // (Munster: a vehicle there has no horn: Y is V, the hook, the ramp, the autopilot; the cross to the sides the next weapon or joint, the
         // sticks pressed X and T)
         if self.heide && self.zustand == Zustand::Spielen && !karte_offen {
-            self.auf |= self.pad.tuer;
+            // (the left stick pressed: T, or the field glasses where they are at hand and nothing there has a door, a ramp or side boards)
+            if let Some(s) = self.spiel.as_ref().filter(|_| self.pad.tuer) {
+                let ort = s.figur.position;
+                let tuer = s.gefecht.as_ref().is_some_and(|g| g.an_der_tuer(&s.sim, ort).or_else(|| g.am_heck(&s.sim, ort)).or_else(|| g.am_anhaenger(&s.sim, ort)).is_some());
+                let glas = s.platz() == Some(game2_core::panzer::Platz::Beobachter) || s.modus == Modus::ZuFuss && !tuer;
+                self.fernglas |= glas;
+                self.auf |= !glas;
+            }
             if let Some(p) = self.spiel.as_ref().filter(|s| s.modus == Modus::ImPanzer).and_then(|s| s.panzer()) {
                 self.kuppeln |= self.pad.hupe;
                 self.nebel |= self.pad.knien;
@@ -2056,7 +2074,8 @@ impl App for App2 {
         self.mg = self.zustand == Zustand::Spielen && (inp.btn & (1 << BTN_RIGHT) != 0 && !karte_offen || self.pad.mg);
         if let Some(p) = self.spiel.as_ref().and_then(|s| s.platz()) {
             if self.pad.schublade {
-                self.platz = Some((p.nr() as u8 + 1) % 3);
+                let n = 3 + u8::from(self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|q| q.hat_platz(game2_core::panzer::Platz::Beobachter)));
+                self.platz = Some((p.nr() as u8 + 1) % n);
             }
             self.zoom += self.pad.zoom as f64;
         }
@@ -2144,6 +2163,7 @@ impl App for App2 {
                 let hand = s.schuetze.as_ref().and_then(|x| x.waffe()).map_or("leer", |w| w.datei);
                 ui.sem_rect(K_TEXT, 0, [0, 0, w, h], Some(soldat_lage(s)), 0);
                 ui.sem_rect(K_TEXT, 0, [0, 0, w, h], Some(&format!("Hand: {hand}")), 0);
+                ui.sem_rect(K_TEXT, 0, [0, 0, w, h], Some(if s.glas.am_auge() { "Fernglas: am Auge" } else { "Fernglas: weg" }), 0);
                 ui.sem_rect(K_TEXT, 0, [0, 0, w, h], Some(if self.beendet { "Spiel: beendet" } else { "Spiel: läuft" }), 0);
             }
         }

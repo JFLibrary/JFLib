@@ -146,7 +146,7 @@ impl Optik {
             Platz::Fahrer if p.zug.is_some() => return,
             Platz::Fahrer if p.bau.art == Art::Tiger => (&mut self.schlitz, schlitz),
             Platz::Fahrer => (&mut self.spiegel, spiegel),
-            Platz::Kommandant => return,
+            Platz::Kommandant | Platz::Beobachter => return,
         };
         if !fach.as_ref().is_some_and(|f| (f.0, f.1) == (w, h)) {
             self.ver += 1;
@@ -232,7 +232,7 @@ pub fn mitte(h: &mut Hud, s: &Spiel, p: &Panzer, st: &Stand, platz: Platz, b: &B
             }
         }
         // (from outside nothing is aimed at in a tank: the middle stays free)
-        Platz::Kommandant => {}
+        Platz::Kommandant | Platz::Beobachter => {}
     }
 }
 

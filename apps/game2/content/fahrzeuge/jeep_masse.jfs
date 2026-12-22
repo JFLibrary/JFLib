@@ -57,6 +57,10 @@ let RAKETEN_AN = "turm"
 // ---- die Hüften: der Fahrer, der Beifahrer, zwei auf der Bank hinten; vor jedem sind 0,45 m frei für die Knie, 0,46 m darunter der Boden
 let INSASSEN = [[0.360, 0.930, -0.120, 0], [-0.360, 0.930, -0.120, 0], [0.290, 1.035, -1.560, 0], [-0.290, 1.035, -1.560, 0]]
 
+// das Auge des Beobachters, der rechts hinter dem Drehzapfen auf dem Boden steht (0,575 m) und sich umsieht (F4); so weit rechts, dass er
+// auch durch das Fernglas am Schild des MG vorbei nach vorn sieht
+let BEOBACHTER = [-0.460, 2.215, -1.150]
+
 // das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die Windschutzscheibe
 let SEHSCHLITZ = [0.360, 1.680, -0.170]
 

@@ -1,7 +1,8 @@
 # (military wave 2) die Ordner daneben, aus denen die Skripte hier laden dürfen (modeltool, run.rs: SHARED_FILE): der Mensch der Leute
-# und die Figur der Stilprobe (dasselbe Skelett), die Materialien der Fahrzeuge, die Waffen des Spielers, die Bewegungen des Spiels
+# und die Figur der Stilprobe (dasselbe Skelett), die Materialien der Fahrzeuge, die Waffen des Spielers, die Bewegungen des Spiels, sein Fernglas
 ../leute
 ../stilprobe
 ../fahrzeuge
 ../waffen
 ../spiel
+../geraet

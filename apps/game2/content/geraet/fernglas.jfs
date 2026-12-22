@@ -1,0 +1,85 @@
+// (Munster) Das Fernglas des Soldaten und des Beobachters im Wolf: ein Doppelglas mit versetzten Rohren (Prismen), oliv gummiert, in der Mitte der
+// Entfernungsmesser mit seinem kleinen Fenster.  Es gehört dem Mann, nicht dem Auto (../../crates/game2_core/fernglas.rs).
+//   modeltool fernglas.jfs --param zustand=liegt --out DIR --cameras --tex 256 --pruefen
+// Vorn +z (die Objektive), +x links, der tiefste Punkt auf y = 0.  zustand=...
+//   hand (sonst): wie man es an die Augen hebt    liegt: auf dem Tisch, die Kappen auf den Objektiven, der Riemen darum
+//
+// Gruppen und ihre Gelenke (Orte im Bezug der Funktion; dazu der Versatz, den der Lauf ausgibt):
+//   koerper            die zwei Hälften, die Brücke mit dem Scharnier, der Entfernungsmesser
+//   okular1, okular2   (links, rechts) drehen um z durch [±0.0325, 0, 0], je -30 bis 30 Grad: die Schärfe
+//   taste              Schub entlang -y, 0 bis 0,0012 m: misst die Entfernung (rechts oben, unter dem Zeigefinger)
+//   riemen, kappe1, kappe2   nur bei liegt, liegen fest
+let B = import("geraet_bau.jfs")
+let teil = B.teil
+let block = B.block
+let zustand = params.get("zustand", "hand")
+let liegt = zustand == "liegt"
+B.materialien()
+
+// die Achsen der Okulare und der Objektive neben der Mitte
+let OK = 0.0325
+let OB = 0.0530
+
+/// eine Hälfte: s = 1 links, -1 rechts
+fn haelfte(s) {
+  let n = s > 0 ? "links" : "rechts"
+  // das Gehäuse der Prismen: ein Körper mit runden Ecken, hinten schmal am Okular, vorn breit am Objektiv
+  let umriss = fn(x0, x1, y, r) {
+    let l = []
+    for [cx, cy, w] in [[x1 - r, y - r, 0], [x0 + r, y - r, 90], [x0 + r, r - y, 180], [x1 - r, r - y, 270]] {
+      for k in 0..3 { l.push([cx + r * math.cos_deg(w + 45 * k), cy + r * math.sin_deg(w + 45 * k)]) }
+    }
+    return l
+  }
+  let ring = fn(z, x0, x1, y, r) { return [[s * p[0], p[1], z] for p in umriss(x0, x1, y, r)] }
+  let t = [teil(B.huelle([ring(-0.0430, 0.0150, 0.0560, 0.0190, 0.0120), ring(-0.0390, 0.0125, 0.0660, 0.0235, 0.0130), ring(-0.0300, 0.0115, 0.0790, 0.0265, 0.0140),
+    ring(-0.0060, 0.0115, 0.0825, 0.0275, 0.0150), ring(0.0050, 0.0150, 0.0825, 0.0270, 0.0160), ring(0.0120, 0.0230, 0.0800, 0.0250, 0.0200)], 40), "geraet_oliv", "koerper gehaeuse ${n}")]
+  // die Griffrippen außen auf dem Gummi, oben wie unten
+  let rippe = fn(x, b, y0, y1) { return B.kiste(math.min(s * x, s * (x + b)), y0, -0.0270, math.max(s * x, s * (x + b)), y1, -0.0040) }
+  t.push(teil(geom.merge([rippe(0.0330 + 0.0085 * i, 0.0032, -0.0284, -0.0258) for i in 0..(liegt ? 1 : 5)] + [rippe(0.0585 + 0.0060 * i, 0.0026, 0.0258, 0.0284) for i in 0..3]), "geraet_kunststoff", "koerper rippen ${n}"))
+  // das Rohr des Objektivs, vorn der Wulst aus Gummi, innen dunkel, die Linse zurückgesetzt
+  t.push(teil(B.dreh_z([[0, 0.0080], [0.0246, 0.0080], [0.0246, 0.0400], [0.0258, 0.0440], [0.0258, 0.0640], [0.0245, 0.0650], [0.0225, 0.0650], [0.0222, 0.0560], [0, 0.0560]], 0, 18, s * OB), "geraet_oliv", "koerper rohr ${n}"))
+  t.push(teil(B.dreh_z([[0.0212, 0.0580], [0.0256, 0.0600], [0.0274, 0.0612], [0.0280, 0.0640], [0.0280, 0.0700], [0.0266, 0.0722], [0.0238, 0.0722], [0.0212, 0.0600], [0.0212, 0.0580]], 0, 18, s * OB), "geraet_kunststoff", "koerper wulst ${n}"))
+  // (unter der Kappe sieht man sie nicht)
+  if !liegt { t.push(teil(B.dreh_z([[0, 0.0580], [0.0216, 0.0580], [0.0216, 0.0604], [0.0150, 0.0622], [0.0075, 0.0631], [0, 0.0634]], 0, 18, s * OB, 60), "geraet_linse", "koerper linse ${n}")) }
+  t.push(teil(geom.merge([B.dreh_z([[0.0240, z], [0.0253, z + 0.0011], [0.0240, z + 0.0022]], 0, 18, s * OB) for z in [0.0200, 0.0260, 0.0320]]), "geraet_kunststoff", "koerper ringe ${n}"))
+  // der Stutzen des Okulars, die Öse des Riemens
+  t.push(teil(B.walze_z(0.0165, -0.0520, -0.0400, s * OK, 0, 18, 0.0010), "geraet_schwarz", "koerper stutzen ${n}"))
+  t.push(teil(geom.merge(block(math.min(s * 0.0780, s * 0.0850), -0.0045, -0.0290, math.max(s * 0.0780, s * 0.0850), 0.0095, -0.0170, 0.0012), B.draht(0.0013, [[s * 0.0835, 0.0060, -0.0280], [s * 0.0905, 0.0060, -0.0290], [s * 0.0905, 0.0060, -0.0170], [s * 0.0835, 0.0060, -0.0180]], 0.003, 6, 3)), "geraet_schwarz", "koerper oese ${n}"))
+  // das Okular: der geriffelte Ring, die Muschel aus Gummi, die Linse
+  let o = s > 0 ? "okular1" : "okular2"
+  t.push(teil(geom.merge(B.walze_z(0.0178, -0.0640, -0.0522, s * OK, 0, 18, 0.0010), geom.merge([geom.box(0.0018, 0.0012, 0.0090).move(0, 0.0174, -0.0626).rotate_z((liegt ? 30.0 : 20.0) * i).move(s * OK, 0, 0) for i in 0..(liegt ? 12 : 18)])), "geraet_schwarz", "${o} ring"))
+  t.push(teil(B.dreh_z([[0.0100, -0.0640], [0.0100, -0.0700], [0.0122, -0.0772], [0.0160, -0.0800], [0.0182, -0.0790], [0.0190, -0.0750], [0.0180, -0.0690], [0.0170, -0.0640], [0.0100, -0.0640]], 0, 18, s * OK), "geraet_kunststoff", "${o} muschel"))
+  t.push(teil(B.dreh_z([[0, -0.0712], [0.0060, -0.0709], [0.0104, -0.0698], [0.0104, -0.0636], [0, -0.0636]], 0, 20, s * OK, 60), "geraet_linse", "${o} linse"))
+  return t
+}
+
+fn fernglas() {
+  let t = haelfte(1) + haelfte(-1)
+  // die Brücke: das Scharnier mit seinen Laschen, darunter der Kasten des Entfernungsmessers mit dem Fenster vorn
+  t.push(teil(geom.merge([B.walze_z(0.0074, -0.0400, 0.0180, 0, 0.0130, 18, 0.0010), B.walze_z(0.0046, -0.0424, 0.0204, 0, 0.0130, 12, 0.0008)] + [block(-0.0190, 0.0060, z, 0.0190, 0.0170, z + 0.0110, 0.0016) for z in [-0.0350, 0.0010]]), "geraet_schwarz", "koerper scharnier"))
+  t.push(teil(block(-0.0165, -0.0205, -0.0300, 0.0165, 0.0040, 0.0400, 0.0030), "geraet_oliv", "koerper messer"))
+  t.push(teil(B.dreh_z([[0.0076, 0.0392], [0.0100, 0.0392], [0.0100, 0.0440], [0.0092, 0.0450], [0.0080, 0.0450], [0.0076, 0.0440], [0.0076, 0.0392]], -0.0082, 18), "geraet_schwarz", "koerper fassung"))
+  t.push(teil(B.dreh_z([[0, 0.0390], [0.0080, 0.0390], [0.0080, 0.0420], [0.0040, 0.0427], [0, 0.0429]], -0.0082, 18, 0, 60), "geraet_linse_rot", "koerper fenster"))
+  // das Fach der Batterie unten hinten: ein Deckel mit Schlitz
+  t.push(teil(B.walze(0.0080, -0.0216, -0.0195, 0, -0.0160, 16, 0.0006), "geraet_schwarz", "koerper batteriefach"))
+  t.push(teil(block(-0.0060, -0.0220, -0.0168, 0.0060, -0.0212, -0.0152, 0.0002), "geraet_dunkel", "koerper schlitz"))
+  // die Taste rechts oben: der Rahmen auf dem Gummi, darin der Knopf
+  t.push(teil(block(-0.0530, 0.0262, -0.0240, -0.0330, 0.0288, -0.0040, 0.0010), "geraet_schwarz", "koerper tastenfeld"))
+  t.push(teil(B.walze(0.0068, 0.0280, 0.0310, -0.0430, -0.0140, 18, 0.0008), "geraet_grau", "taste knopf"))
+  if liegt {
+    for [s, n] in [[1, "kappe1"], [-1, "kappe2"]] {
+      t.push(teil(B.dreh_z([[0, 0.0726], [0.0230, 0.0726], [0.0288, 0.0704], [0.0288, 0.0744], [0.0270, 0.0762], [0, 0.0762]], 0, 18, s * OB), "geraet_kunststoff", "${n} deckel"))
+    }
+    // der Riemen: von einer Öse hinten herum zur anderen, hinten das breite Nackenstück, alles auf dem Tisch
+    let y = -0.0262
+    let p = B.rund([[0.0880, 0.0060, -0.0230], [0.0960, 0.0000, -0.0240], [0.1080, y, -0.0320], [0.1100, y, -0.0800], [0.0820, y, -0.1230], [0.0300, y, -0.1360], [-0.0300, y, -0.1330], [-0.0840, y, -0.1200], [-0.1090, y, -0.0780], [-0.1070, y, -0.0320], [-0.0960, 0.0000, -0.0240], [-0.0880, 0.0060, -0.0230]], 0.016, 3)
+    t.push(teil(geom.sweep(profile.rect(0.0100, 0.0014), p, false, 40), "geraet_gurt_schwarz", "riemen band"))
+    t.push(teil(geom.sweep(profile.rect(0.0230, 0.0034), B.rund([[0.0560, y + 0.0004, -0.1295], [0.0300, y + 0.0004, -0.1360], [-0.0300, y + 0.0004, -0.1330], [-0.0580, y + 0.0004, -0.1262]], 0.012, 3), false, 40), "geraet_gummi", "riemen polster"))
+  }
+  return t
+}
+
+// (../militaer/soldat.jfs legt sie dem Soldaten in die Hände)
+let TEILE = fernglas()
+B.fertig("Fernglas ${zustand}", TEILE, {budget: 6000, blick: [0.75, 0.62, 1.0], mitte: false, tief: {okular1: 0.006, okular2: 0.006, taste: 0.004, riemen: 0.004, kappe1: 0.004, kappe2: 0.004}})

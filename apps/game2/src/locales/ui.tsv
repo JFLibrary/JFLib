@@ -266,6 +266,7 @@ In den Tiger steigen	Climb into the Tiger
 Fahrer	Driver
 Richtschütze	Gunner
 Kommandant	Commander
+Beobachter	Observer
 8,8-cm-Kanone	8.8 cm gun
 Turm-MG	Turret MG
 Bug-MG	Bow MG
@@ -278,6 +279,7 @@ In den Abrams steigen	Climb into the Abrams
 76-mm-Kanone	76 mm gun
 120-mm-Kanone	120 mm gun
 zerstört	destroyed
+Entdeckt und auf der Karte: {} in {} m.	Spotted and on the map: {} at {} m.
 Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu.	The fight begins. Climb into a tank, or watch.
 {}: ausgebrannt	{}: burnt out
 {}: außer Gefecht	{}: knocked out
@@ -1001,7 +1003,6 @@ zweimal: Schleudersitz	twice: ejection seat
 {}: fertig in {} s	{}: ready in {} s
 Alle Triebwerke aus! Gleiten und landen.	All engines out! Glide and land.
 {} Triebwerke ausgefallen.	{} engines out.
-Bild auf	PgUp
 Düse nach hinten	nozzle back
 Es schwebt.	It is hovering.
 Granate werfen	throw a grenade
@@ -1014,3 +1015,8 @@ Handgranate	Hand grenade
 Nebelhandgranate	Smoke hand grenade
 Triebwerk aus! Gleiten und landen, oder zweimal E.	Engine out! Glide and land, or press E twice.
 Das Triebwerk läuft hoch.	The engine spools up.
+8- oder 15-fach	8 or 15 times
+Fernglas	Field glasses
+Fernglas weg	put the glasses away
+Kniend und liegend ist das Fernglas ruhiger.	Kneeling and lying the field glasses are steadier.
+Bild auf	PgUp

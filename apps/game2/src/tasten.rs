@@ -29,7 +29,11 @@ fn ziffern(n: usize) -> &'static str {
 
 /// what a vehicle's seats are called in the order of their keys (F1, F2, F3, ...; "" where there is none)
 pub fn plaetze(p: &Panzer) -> Vec<&'static str> {
-    drei(p).to_vec()
+    let mut v = drei(p).to_vec();
+    if p.hat_platz(Platz::Beobachter) {
+        v.push("Beobachter");
+    }
+    v
 }
 
 /// the three every vehicle may have
@@ -73,6 +77,11 @@ pub fn blatt(s: &Spiel) -> Blatt {
     b
 }
 
+/// ((military wave 3) what the keys do while the field glasses are up)
+fn am_glas() -> Vec<Griff> {
+    alloc::vec![Griff::neu("maus-rad", "kreuz-v", "8- oder 15-fach"), Griff::neu("N", "LS_drücken", "Fernglas weg")]
+}
+
 fn zu_fuss(s: &Spiel) -> Blatt {
     let waffe = s.schuetze.as_ref().and_then(|w| w.waffe());
     let mut alle = alloc::vec![Griff::neu("W A S D", "LS", "gehen"), Griff::neu("maus", "RS", "umsehen"), Griff::neu("Umschalt", "", "laufen"), Griff::neu("Strg", "RS_drücken", "knien"), Griff::neu("Z", "kreuz-u", "hinlegen, aufstehen"), Griff::neu("Leertaste", "B", "springen")];
@@ -95,6 +104,14 @@ fn zu_fuss(s: &Spiel) -> Blatt {
         alle.push(Griff::neu("1 2 3", "Y", "Waffe wechseln"));
         alle.push(Griff::neu("4 5", "", "Granate werfen"));
         alle.push(Griff::neu("F1 F3", "", "Sicht: Auge, Schulter"));
+    }
+    let (mut rolle, mut kurz) = (rolle, kurz);
+    if s.glas.gewollt {
+        (rolle, kurz) = (String::from("fernglas"), am_glas());
+        alle.extend(kurz.iter().cloned());
+        alle.push(Griff::wort(t("Kniend und liegend ist das Fernglas ruhiger.")));
+    } else {
+        alle.push(Griff::neu("N", "LS_drücken", "Fernglas"));
     }
     alle.push(Griff::neu("E", "A", "einsteigen, benutzen"));
     alle.push(ein);
@@ -257,6 +274,15 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if platz == Platz::Fahrer && p.bau.bug_mg.is_some() {
             kurz.push(Griff::neu("maus-r", "LB", "Bug-MG"));
         }
+        if platz == Platz::Beobachter {
+            if s.glas.gewollt {
+                art = " fernglas";
+                kurz = am_glas();
+                kurz.insert(0, Griff::neu("W A S D", "RT LT LS", "fahren"));
+            } else {
+                kurz.push(Griff::neu("N", "LS_drücken", "Fernglas"));
+            }
+        }
         kurz.push(raus);
         alle.extend(kurz.iter().cloned());
         alle.push(Griff::neu("Leertaste", "B", "bremsen"));
@@ -279,7 +305,8 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             alle.push(Griff::neu("B", "", "Feuerleitkarte"));
         }
         if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) {
-            alle.push(Griff::neu("T", "LS_drücken", "Türen und Luken"));
+            // (the observer's stick is for the field glasses)
+            alle.push(Griff::neu("T", if platz == Platz::Beobachter { "" } else { "LS_drücken" }, "Türen und Luken"));
         }
     }
     // ---- what of it every seat has

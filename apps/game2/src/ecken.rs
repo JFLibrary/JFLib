@@ -658,6 +658,7 @@ pub fn sitzplatz(p: &Panzer, platz: Platz) -> Option<([f64; 2], bool)> {
         Platz::Richtschuetze => Some(b.luft.as_ref().map_or(([b.optik.x, b.zapfen[1]], true), |l| ([l.schuetze.x, l.schuetze.z], false))),
         Platz::Kommandant if p.flug.is_some() || b.gabel.is_some() => None,
         Platz::Kommandant => Some((b.kuppel, !b.luke_fest)),
+        Platz::Beobachter => b.beobachter.map(|o| ([o.x, o.z], false)),
     }
 }
 
@@ -1143,8 +1144,10 @@ fn handwaffen(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, s: &Spiel, 
             bild: Zeichen::Ohne,
         });
     }
+    // ((military wave 3) the field glasses)
+    l.push(Bewaffnung { griff: Some(Griff::mit("N", "LS_drücken", String::new())), name: t("Fernglas"), zahl: String::new(), rest: None, stand: String::new(), zeigt: None, laedt: None, bild: Zeichen::Ohne });
     // (which one he takes up is lit at once, while it still comes up)
-    let an = sch.wurf.map(|w| w.0 + 3).or(sch.soll).map_or(usize::MAX, |k| l.iter().position(|b| b.griff.as_ref().is_some_and(|g| g.tasten == ZIFFER[k as usize % 9])).unwrap_or(usize::MAX));
+    let an = if s.glas.gewollt { l.len() - 1 } else { sch.wurf.map(|w| w.0 + 3).or(sch.soll).map_or(usize::MAX, |k| l.iter().position(|b| b.griff.as_ref().is_some_and(|g| g.tasten == ZIFFER[k as usize % 9])).unwrap_or(usize::MAX)) };
     eck(h, &l, an, None);
     // ---- the weapon itself from the side
     if let (Some(Bewaffnung { bild: Zeichen::Modell(q), laedt: None, rest, zahl, .. }), Some(welt)) = (l.get(an), welt) {

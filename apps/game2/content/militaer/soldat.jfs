@@ -8,6 +8,8 @@
 //   modeltool soldat.jfs --param waffe=g95 --pruefen --bewegung      dasselbe mit der Waffe in der Hand (die Prüfbögen zeigen sie), 0 Befunde
 //   modeltool soldat.jfs --param pose=waffe_g95_liegen_zielen --pruefen --cameras     eine Pose mit der Waffe ansehen, ihre Passung in dieser
 //                                                              Pose, 0 Befunde (alle 54: tools/soldat_posen.py --pruefen)
+//   modeltool soldat.jfs --param glas=1 --pruefen --bewegung    das Fernglas in seinen Händen, vor der Brust und an den Augen, stehend, kniend
+//                                                              und liegend (glashaltung.jfs), 0 Befunde; --param pose=glas_liegen_augen zeigt eine Pose
 //   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
 //   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
 //   --param nation=de|ru --param rolle=schuetze|mg|praezision|pionier|sanitaeter|fuehrer|panzer --param gesicht=0..3
@@ -122,9 +124,46 @@ if WAFFE != "" {
   // Wirbel, die sie misst, und sind keine Haut)
   model.motion_allow("*", "collapse")
 }
+// ---- (Militär-Welle 3) mit --param glas=1 (oder einer Pose glas_HALTUNG_ART) das Fernglas in seinen Händen, ebenso
+let GLAS = "${params.get("glas", "")}" == "1" || POSE.starts_with("glas_")
+if GLAS {
+  let F = import("glashaltung.jfs")
+  if POSE == "" { POSE = "glas_stehen_augen" }
+  for h in ["stehen", "hocken", "liegen"] {
+    for art in ["brust", "augen"] {
+      let name = "glas_${h}_${art}"
+      let pose = grund[h].pose.merge(F.posen[h][art])
+      model.motion_pose(name, sk, pose, grund[h].wurzel)
+      if name == POSE {
+        model.pose(sk, pose, grund[h].wurzel)
+        gezeigt = true
+      }
+    }
+  }
+  namen = ["glas_*"]
+  let GB = import("../geraet/geraet_bau.jfs")
+  GB.in_die_hand()
+  let A = import("../geraet/fernglas.jfs")
+  let g = F.griff
+  let h = sk.head("hand_r")
+  let hoch = -GB.grenzen(A.TEILE)[0][1]
+  let teile = []
+  for t in A.TEILE {
+    model.add(t.m.move(0, hoch, 0).rotate_x(g.dreh[0]).rotate_y(g.dreh[1]).rotate_z(g.dreh[2]).move(h.x + g.ort[0], h.y + g.ort[1], h.z + g.ort[2]), t.mat, "hand ${t.name}")
+    teile.push("hand ${t.name}")
+  }
+  model.skin(sk, teile, {bone: "hand_r"})
+  // was es am Soldaten berühren darf: die Handschuhe, die es halten, und um die Augen die weichen Muscheln der Okulare
+  model.allow(teile, teile)
+  model.allow(teile, ["s0 handschuh hand_r", "s0 handschuh hand_l"])
+  model.allow(["hand okular1 muschel", "hand okular2 muschel"], "s0 haut *", 0.006)
+  model.exempt(teile, ["free_end", "hidden", "coincident", "open"])
+  if !NEU { model.exempt("s0 schnalle fach_zug", "free_end") }
+  model.motion_allow("*", "collapse")
+}
 assert(POSE == "" || gezeigt, "soldat.jfs: die Pose \"${POSE}\" gibt es nicht")
 if NEU { AR.beweglichkeit(g) } else { S.beweglichkeit() }
-if WAFFEN {
+if WAFFEN || GLAS {
   // an den Griffen der Panzerfaust 3 und der Stinger ist der rechte Arm so eng gebeugt, wie die Waffe es verlangt (bis 131 Grad: der Griff
   // liegt eine Handbreit vor der Schulter, auf der das Rohr liegt); Linear Blend Skinning hält dort die Hälfte des Querschnitts
   model.motion_allow("forearm_r", "collapse", 0.7)
@@ -135,7 +174,7 @@ if WAFFEN {
 }
 model.expect_fit()
 // (mit der Waffe in der Hand nur ihre Posen: in den Testposen der Leute schwänge sie durch den Körper)
-model.expect_motion(poses: (WAFFE != "" ? ["rest"] : ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"]) + namen)
+model.expect_motion(poses: (WAFFE != "" || GLAS ? ["rest"] : ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"]) + namen)
 model.budget(120000)
 // (mit Ausrüstung etwas weiter: das hochgeklappte Nachtsichtgerät)
 let weit = NEU ? 41 : 36
