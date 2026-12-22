@@ -1,0 +1,83 @@
+// (Munster) Die Maße des leichten Mehrzweckhubschraubers H145M: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.
+// Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
+// Das Vorbild (die Ausführung mit vier Blättern): Rumpf 11,69 m, mit drehendem Rotor 13,64 m, Hauptrotor 11,00 m, Höhe 4,00 m über der Finne, 2,40 m über
+// die Kufen; die Heckschraube läuft als Gebläse mit zehn Blättern in einer Öffnung der Finne.
+let NAME = "H145M"
+let ANTRIEB = "luft"
+
+// ---- die Rotoren: von oben gesehen gegen den Uhrzeiger, vier Blätter; das Gebläse mitten in der Finne
+let ROTOR = [3.420, 0.0]
+let ROTOR_R = 5.500
+let ROTOR_SINN = 1
+let ROTOR_NEIGUNG = 3
+let ROTOR_2 = nil
+let HECKROTOR = [0.030, 1.960, -7.280]
+let HECKROTOR_R = 0.575
+
+// ---- er steht auf Kufen: keine Räder, die Kufen gehören zum Rumpf
+let ACHSEN_Z = []
+let ROLLEN_ART = []
+let SPUR_JE = []
+let LENKEN = []
+let ROLLE_R = 0.300
+let ROLLE_Y = 0.300
+let ROLLE_R_B = 0.300
+let AUS = 0.02
+let EIN = 0.02
+
+// ---- die Augen: der Pilot rechts, links der zweite; die Kugel mit dem Wärmebildgerät hängt unter dem Bug; die Plätze der zwei im Cockpit
+let PILOT = [-0.400, 1.660, 1.900]
+let SCHUETZE = [0.400, 1.660, 1.900]
+let OPTIK = [0.0, 0.430, 3.265]
+let INSASSEN = [[-0.400, 0.990, 1.800, 0], [0.400, 0.990, 1.800, 0]]
+
+// ---- unbewaffnet
+let TURM_X = 0
+let TURM_Z = 0
+let DACH = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "rumpf"
+let BEHAELTER = []
+// die Werfer der Täuschkörper an den Seiten des Auslegers: x, y, z, Gier und Höhe in Grad
+let NEBEL = [[0.425, 1.805, -2.985, 90, 0], [-0.425, 1.805, -2.985, -90, 0]]
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- wo das Abgas austritt: zwei Rohre hinten an der Verkleidung, nach außen gebogen
+let TRIEBWERK = [[0.620, 2.435, -2.240], [-0.620, 2.435, -2.240]]
+
+// ---- die Kabine: der Boden, seine Enden (vorn die Rücken der zwei Sitze im Cockpit, hinten die Kante vor den Hecktüren), halbe Breite, Decke
+let BODEN = 0.640
+let KABINE_VORN = 1.300
+let KABINE_HINTEN = -1.400
+let KABINE_HALB = 0.830
+let KABINE_DECKE = 1.950
+// die Klappsitze (hochgeklappt gebaut): x, y der heruntergeklappten Sitzfläche, z, die Blickrichtung in Grad (180: nach hinten)
+let KLAPPSITZE = [
+  [0.585, 1.030, 0.980, 180], [0.195, 1.030, 0.980, 180], [-0.195, 1.030, 0.980, 180], [-0.585, 1.030, 0.980, 180],
+  [0.585, 1.030, -0.840, 0], [0.195, 1.030, -0.840, 0], [-0.195, 1.030, -0.840, 0], [-0.585, 1.030, -0.840, 0],
+]
+
+// ---- was sich bewegt: die zwei Türen des Cockpits schwingen um ihre Vorderkante nach außen, die Schiebetüren laufen nach hinten; die zwei Hecktüren
+// (Muschelhälften unter dem hohen Ausleger) schwingen um ihre Außenkante nach außen
+let GELENKE = [
+  {name: "tuer links", an: "rumpf", ort: [0.960, 1.250, 0.700], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.300, ruhe: 0, tempo: 1.1, nutzen: "tuer"},
+  {name: "tuer rechts", an: "rumpf", ort: [-0.960, 1.250, 0.700], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.300, ruhe: 0, tempo: 1.1, nutzen: "tuer"},
+  {name: "tuer cockpit links", an: "rumpf", ort: [0.862, 1.100, 2.412], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "tuer cockpit rechts", an: "rumpf", ort: [-0.862, 1.100, 2.412], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "hecktuer links", an: "rumpf", ort: [0.948, 1.200, -1.420], achse: [0, -1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "rampe"},
+  {name: "hecktuer rechts", an: "rumpf", ort: [-0.948, 1.200, -1.420], achse: [0, 1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "rampe"},
+]
+
+// ---- womit er zusammenstößt: der Rumpf mit den Triebwerken, der Heckausleger mit dem Leitwerk
+let WANNE_MITTE = [0.0, 1.580, 0.550]
+let WANNE_HALB = [0.940, 1.080, 2.950]
+let HECK_MITTE = [0.0, 2.050, -5.250]
+let HECK_HALB = [0.400, 0.700, 2.850]

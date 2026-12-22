@@ -1,0 +1,11 @@
+// (Munster) Die Materialien nur des H145M: der Dreifarb-Fleckentarn in kleineren Flecken, die graue Kabine mit schwarzen Matten und Sitzen.  Scheiben, Cockpit,
+// Blätter, Beschläge und was nach einem Absturz bleibt, teilt er mit dem Tiger (uh_tiger_material.jfs), Lampen, Boden und Gurte mit dem NH90.
+let _defs = [
+  ["h145m_tarn", {texture: "camo_nato", color: "#4b543a", color2: "#574536", tile: 4.4, wear: 0.32, seed: 9}],
+  ["h145m_zahl", {texture: "paint", color: "#9aa08c", tile: 0.6, wear: 0.42, seed: 1901}],                         // die Nummer, die Schablonen
+  ["h145m_innen", {texture: "paint", color: "#8b8f8a", tile: 1.0, wear: 0.26, seed: 1902}],
+  ["h145m_matte", {texture: "linen", color: "#4b4f4b", tile: 0.6, wear: 0.4, count: 30, seed: 1903}],
+  ["h145m_sitz", {texture: "linen", color: "#454a3d", tile: 0.3, wear: 0.4, count: 46, seed: 1904}],
+  ["h145m_trittbelag", {texture: "paint", color: "#33372f", tile: 0.8, wear: 0.55, seed: 1905}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
