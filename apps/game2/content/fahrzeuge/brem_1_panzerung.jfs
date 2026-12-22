@@ -1,0 +1,64 @@
+// (Munster) Panzerung und innere Teile des Bergepanzers BREM-1 (PANZER.md), in Millimetern: die Wanne des T-72 aus gewalztem Stahl ohne Zusatzpanzerung,
+// der Aufbau gegen schwere Maschinengewehre von vorn und Splitter von überall.  Der Ausleger, der Schild, die Ladefläche und das Schnorchelrohr zählen
+// nicht.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.
+let KOERPER = [
+  // ---- die Wanne zwischen den Ketten (so für jedes Fahrzeug auf t90_wanne.jfs)
+  {gruppe: "wanne", art: "zy", von: -1.060, bis: 1.060, punkte: [[-3.360, 0.800], [-3.060, 0.480], [2.600, 0.480], [3.300, 0.880], [1.960, 1.426], [-1.500, 1.400], [-3.360, 1.300], [-3.420, 1.200]],
+   platten: ["Heck unten", "Wannenboden", "Unterbug", "Oberbug", "Wannendach", "Motordeck", "Heck", "Heck"], dicke: [20, 20, 70, 100, 20, 15, 40, 40], seite: 70, seitenname: "Wannenseite"},
+  // die Kettenbleche (Schürzen trägt er keine)
+  {gruppe: "wanne", art: "zy", von: 1.060, bis: 1.760, punkte: [[-3.270, 1.105], [2.560, 1.105], [2.560, 1.167], [-3.270, 1.167]],
+   platten: ["Kettenblech", "Kettenblech", "Kettenblech", "Kettenblech"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Kettenblech"},
+  {gruppe: "wanne", art: "zy", von: 1.060, bis: 1.760, punkte: [[2.560, 1.105], [3.240, 0.950], [3.300, 0.970], [2.960, 1.120], [2.560, 1.167]],
+   platten: ["Kettenblech", "Kettenblech", "Kettenblech", "Kettenblech", "Kettenblech"], dicke: [3, 3, 3, 3, 3], seite: 3, seitenname: "Kettenblech"},
+  {gruppe: "wanne", art: "zy", von: -1.760, bis: -1.060, punkte: [[-3.270, 1.105], [2.560, 1.105], [2.560, 1.167], [-3.270, 1.167]],
+   platten: ["Kettenblech", "Kettenblech", "Kettenblech", "Kettenblech"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Kettenblech"},
+  {gruppe: "wanne", art: "zy", von: -1.760, bis: -1.060, punkte: [[2.560, 1.105], [3.240, 0.950], [3.300, 0.970], [2.960, 1.120], [2.560, 1.167]],
+   platten: ["Kettenblech", "Kettenblech", "Kettenblech", "Kettenblech", "Kettenblech"], dicke: [3, 3, 3, 3, 3], seite: 3, seitenname: "Kettenblech"},
+  // ---- der Aufbau (seine rechte Wand ist schräg: zwei Stufen), das Seilfenster der Winde davor
+  {gruppe: "wanne", art: "zy", von: -1.130, bis: 0.810, punkte: [[-0.830, 1.385], [1.760, 1.385], [1.240, 1.930], [-0.790, 1.930]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 45, 20, 25], seite: 30, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: -1.245, bis: -1.130, punkte: [[-0.830, 1.385], [1.760, 1.385], [1.500, 1.657], [-0.810, 1.657]],
+   platten: ["Kettenblech", "Aufbaufront", "Aufbauseite", "Aufbauheck"], dicke: [10, 45, 30, 25], seite: 30, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: -0.220, bis: 0.220, punkte: [[1.560, 1.220], [2.360, 1.220], [2.360, 1.448], [2.280, 1.500], [1.560, 1.500]],
+   platten: ["Oberbug", "Seilfenster", "Seilfenster", "Seilfenster", "Seilfenster"], dicke: [20, 30, 20, 20, 30], seite: 25, seitenname: "Seilfenster"},
+  // ---- links: der Sockel des Krans, seine Säule, die zwei Kästen, dahinter Auspuff und Hakentrog
+  {gruppe: "wanne", art: "xz", von: 1.163, bis: 1.600, punkte: [[1.144, 0.859], [1.476, 0.859], [1.711, 1.094], [1.711, 1.426], [1.476, 1.661], [1.144, 1.661], [0.909, 1.426], [0.909, 1.094]],
+   platten: ["Kransockel", "Kransockel", "Kransockel", "Kransockel", "Kransockel", "Kransockel", "Kransockel", "Kransockel"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 20, seitenname: "Kransockel"},
+  {gruppe: "wanne", art: "xz", von: 1.600, bis: 2.190, punkte: [[1.166, 0.912], [1.454, 0.912], [1.625, 1.116], [1.625, 1.404], [1.454, 1.608], [1.166, 1.608], [0.995, 1.404], [0.995, 1.116]],
+   platten: ["Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 15, seitenname: "Kransäule"},
+  {gruppe: "wanne", art: "zy", von: 1.110, bis: 1.720, punkte: [[-0.360, 1.163], [0.790, 1.163], [0.790, 1.640], [-0.360, 1.640]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: 1.110, bis: 1.720, punkte: [[-1.430, 1.163], [-0.400, 1.163], [-0.400, 1.450], [-1.430, 1.450]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: 1.060, bis: 1.715, punkte: [[-3.190, 1.163], [-1.470, 1.163], [-1.470, 1.345], [-2.220, 1.335], [-3.190, 1.250]],
+   platten: ["Kettenblech", "Auspuff", "Auspuff", "Hakentrog", "Hakentrog"], dicke: [4, 5, 5, 4, 4], seite: 5, seitenname: "Auspuff"},
+  // ---- rechts: vorn der flache Kasten, neben dem Aufbau zwei Kästen und dazwischen die Kanister, dahinter die Tanks
+  {gruppe: "wanne", art: "zy", von: -1.720, bis: -1.120, punkte: [[1.740, 1.163], [2.480, 1.163], [2.480, 1.330], [1.740, 1.330]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.720, bis: -1.300, punkte: [[0.170, 1.163], [1.690, 1.163], [1.690, 1.600], [0.170, 1.590]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Kanister"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.720, bis: -1.300, punkte: [[-0.830, 1.163], [0.150, 1.163], [0.150, 1.500], [-0.830, 1.500]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.700, bis: -1.060, punkte: [[-3.190, 1.163], [-0.880, 1.163], [-0.880, 1.380], [-3.190, 1.372]],
+   platten: ["Kettenblech", "Kraftstofftank", "Kraftstofftank", "Kraftstofftank"], dicke: [4, 5, 5, 5], seite: 5, seitenname: "Kraftstofftank"},
+  // ---- der Ring des Kommandanten mit seinem Deckel, das MG in seiner Gabel mit dem Kasten rechts
+  {gruppe: "turm", art: "xz", von: -0.020, bis: 0.140, punkte: [[-0.170, -0.410], [0.170, -0.410], [0.410, -0.170], [0.410, 0.170], [0.170, 0.410], [-0.170, 0.410], [-0.410, 0.170], [-0.410, -0.170]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 20, seitenname: "Kuppel"},
+  {gruppe: "rohr", art: "zy", von: -0.056, bis: 0.092, punkte: [[-0.300, -0.060], [-0.140, -0.100], [0.140, -0.092], [0.340, -0.050], [0.340, 0.024], [0.020, 0.044], [-0.300, 0.034]],
+   platten: ["Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr"], dicke: [4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Maschinengewehr"},
+  {gruppe: "rohr", art: "zy", von: -0.242, bis: -0.096, punkte: [[-0.217, -0.160], [-0.019, -0.160], [-0.019, 0.028], [-0.217, 0.028]],
+   platten: ["Gurtkasten", "Gurtkasten", "Gurtkasten", "Gurtkasten"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Gurtkasten"},
+]
+let MODULE = [
+  // ---- in der Wanne
+  {name: "motor", gruppe: "wanne", lo: [-0.850, 0.560, -2.450], hi: [0.850, 1.280, -1.550]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.980, 0.560, -3.050], hi: [0.980, 1.080, -2.560]},
+  {name: "tank", gruppe: "wanne", lo: [-1.680, 1.185, -1.920], hi: [-1.130, 1.360, -0.900]},
+  {name: "tank", gruppe: "wanne", lo: [-1.680, 1.185, -3.170], hi: [-1.130, 1.360, -2.000]},
+  {name: "tank", gruppe: "wanne", lo: [-1.000, 0.540, 1.600], hi: [-0.450, 1.160, 2.400]},
+  // ---- im Aufbau: die Gurtkästen des MGs, die Winkelspiegel des Fahrers; der Ring, das MG
+  {name: "munition", gruppe: "wanne", lo: [-1.050, 1.480, -0.560], hi: [-0.720, 1.760, -0.160], abblasen: true},
+  {name: "optik", gruppe: "wanne", lo: [0.130, 1.850, 1.080], hi: [0.550, 1.925, 1.230]},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.285, -0.015, -0.285], hi: [0.285, 0.050, 0.285]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.030, -0.052, -0.290], hi: [0.030, 0.022, 0.320]},
+]

@@ -1,0 +1,134 @@
+// (Munster) Der unbemannte Turm des M-SHORAD: turm der flache Sockel auf dem Kugelkranz, zwei Wangen, hinten der Kasten der Elektronik, vorn die
+// Nebelbecher.  Was sich hebt (rohr, lauf, die Flugkörper): m_shorad_waffe.jfs.  Der Bezug: PANZER.md.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let f = import("boxer_fahrmodul.jfs")
+let M = import("m_shorad_masse.jfs")
+let K = import("m_shorad_wanne.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let seiten = W.seiten
+let rohr = W.rohr
+let walze = W.walze
+let runde = wz.runde
+let platte = wz.platte
+let schraube = wz.schraube
+let griff = wz.griff
+let naht = wz.naht
+let TARN = K.TARN
+let SAND = K.SAND
+let SCHWARZ = K.SCHWARZ
+let STAHL = K.STAHL
+let DUNKEL = K.DUNKEL
+let GUMMI = K.GUMMI
+let OPTIK = K.OPTIK
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+
+/// ein Grundriss mit schrägen Ecken: halbe Breite b, von z0 bis z1, die Ecken um e (vorn um v) gekappt
+fn _riss(b, z0, z1, e, v, y) { return [[-b + e, y, z0], [b - e, y, z0], [b, y, z0 + e], [b, y, z1 - v], [b - v * 0.8, y, z1], [-b + v * 0.8, y, z1], [-b, y, z1 - v], [-b, y, z0 + e]] }
+
+/// der Sockel: flach, so dass Rohre und Flugkörper bei 60 Grad noch über ihn schwingen; seine Oberkante SO
+let SO = 0.150
+fn sockel() { return [f.zwischen(_riss(0.730, -0.900, 0.560, 0.200, 0.260, 0.030), _riss(0.760, -0.930, 0.600, 0.200, 0.260, 0.105)), f.zwischen(_riss(0.760, -0.930, 0.600, 0.200, 0.260, 0.105), _riss(0.715, -0.885, 0.550, 0.200, 0.260, SO))] }
+/// der Körper zwischen den Wangen: vorn die schräge Stirn über der Zuführung
+fn mitte() { return geom.merge(zy([[-0.560, SO - 0.01], [0.660, SO - 0.01], [0.600, 0.300], [-0.560, 0.300]], -0.300, 0.300).bevel(0.010, 1), zy([[0.260, 0.290], [0.595, 0.290], [0.560, 0.330], [0.440, 0.385], [0.310, 0.385]], -0.220, 0.220).bevel(0.010, 1)) }
+/// eine Wange, links: außen gekantet
+let WANGE = [[-0.470, SO - 0.01], [0.580, SO - 0.01], [0.420, 0.560], [0.260, 0.900], [0.180, 0.940], [-0.080, 0.940], [-0.170, 0.890], [-0.370, 0.560]]
+let WANGE_A = [[-0.440, SO - 0.01], [0.545, SO - 0.01], [0.390, 0.550], [0.238, 0.872], [0.168, 0.906], [-0.068, 0.906], [-0.145, 0.865], [-0.340, 0.550]]
+fn wange() {
+  let r = fn(p, x) { return [[x, q[1], q[0]] for q in p] }
+  return geom.merge(f.zwischen(r(WANGE, 0.298), r(WANGE, 0.378)), f.zwischen(r(WANGE, 0.378), r(WANGE_A, 0.408)))
+}
+/// der Kasten der Elektronik hinter der Kanone
+let KA = [-0.900, -0.545, 0.660]
+fn kasten() { return zy([[KA[0], SO - 0.01], [KA[1], SO - 0.01], [KA[1], KA[2]], [KA[0] + 0.070, KA[2]], [KA[0], KA[2] - 0.070]], -0.400, 0.400) }
+
+/// ein Becher der Nebelanlage: seine Mündung im Ursprung, er zeigt nach +z
+fn _becher() { return um_z([[0.024, 0.0], [0.031, 0.0], [0.034, -0.006], [0.034, -0.120], [0.026, -0.135], [0, -0.138], [0, -0.030], [0.024, -0.030], [0.024, 0.0]], 10, 35) }
+fn _nebel(add) {
+  let b = []
+  let k = []
+  for p in M.NEBEL {
+    let hin = fn(m) { return m.rotate_x(-p[4]).rotate_y(p[3]).move(p[0], p[1], p[2]) }
+    b.push(hin(_becher()))
+    k.push(hin(um_z([[0, -0.032], [0.0245, -0.032], [0.0245, -0.010], [0, -0.002]], 10, 35)))
+  }
+  add(geom.merge(b), SCHWARZ, "nebelbecher")
+  add(geom.merge(k), GUMMI, "nebelbecher kappen")
+  // der Halter vor jeder Wange
+  add(seiten(geom.merge(zy([[0.540, 0.140], [0.625, 0.140], [0.670, 0.200], [0.650, 0.330], [0.600, 0.345], [0.480, 0.300]], 0.302, 0.462).bevel(0.006, 1))), SAND, "nebel halter")
+}
+
+fn _sockel(add) {
+  add(geom.merge(geom.lathe([[0, -0.012], [0.640, -0.012], [0.640, 0.012], [0.610, 0.036], [0, 0.036]], 44, 30)), STAHL, "kranz")
+  let s = sockel()
+  add(geom.merge(s[0], s[1]), TARN, "sockel")
+  add(geom.merge([K.kopf(0.015).move(q[0], SO - 0.001, q[1]) for q in [[0.655, 0.180], [-0.655, 0.180], [0.655, -0.060], [-0.655, -0.060], [0.655, -0.560], [-0.655, -0.560], [0.460, -0.840], [-0.460, -0.840], [0.520, 0.360], [-0.520, 0.360], [0.655, -0.310], [-0.655, -0.310]]]), SAND, "sockel bolzen")
+  // die Deckel zu den Antrieben, flach auf den Schultern des Sockels
+  add(seiten(platte([runde(0.440, -0.240, 0.625, 0.140, 0.025, 3)], SO - 0.004, 0.014, 0.003)), TARN, "sockel deckel")
+  add(seiten(geom.merge([schraube(0.008, 0.007).move(x, SO + 0.009, z) for x in [0.460, 0.605] for z in [-0.215, 0.115]])), STAHL, "sockel deckel schrauben")
+}
+
+fn _koerper(add) {
+  add(mitte(), TARN, "mitte")
+  add(seiten(wange()), TARN, "wangen")
+  // die Lager der Zapfen außen an den Wangen; Bolzen und Deckel, innen der Zahnbogen des Höhenantriebs
+  add(seiten(um_x([[0, 0.400], [0.128, 0.400], [0.128, 0.418], [0.118, 0.426], [0.085, 0.426], [0.085, 0.432], [0, 0.432]], 22, 30).move(0, ZY, ZZ)), SAND, "zapfenlager")
+  add(seiten(wz.kranz_x(8, 0.105, 0.424, 0.008, 0.008).move(0, ZY, ZZ)), STAHL, "zapfenlager schrauben")
+  add(seiten(geom.merge([um_x([[0, -0.003], [0.017, -0.003], [0.017, 0.004], [0.011, 0.006], [0.011, 0.014], [0, 0.015]], 8, 30).move(0.408, q[0], q[1]) for q in [[0.230, -0.360], [0.230, 0.430], [0.500, -0.270], [0.500, 0.350]]] + [K.kopf(0.014).move(0.345, 0.939, z) for z in [-0.040, 0.140]])), SAND, "wangen bolzen")
+  add(seiten(W.flanke([runde(-0.200, 0.240, 0.260, 0.480, 0.03, 3)], 0.405, 0.012, 0.004)), TARN, "wangen deckel")
+  // links läuft die Zuführung des Gurts vom Sockel herauf zum Zapfen
+  let w = [[0.225, 0.290, -0.330], [0.225, 0.420, -0.290], [0.225, 0.560, -0.180], [0.225, 0.690, -0.060], [0.225, 0.790, 0.030]]
+  add(geom.sweep(profile.rect(0.070, 0.105), w, false, 60), SAND, "zufuehrung")
+  let g = []
+  for k in 0..9 {
+    let t = k / 8.0 * 3.96
+    let i = int(t)
+    let a = vec(w[i]).lerp(w[i + 1], t - i)
+    let d = vec(w[i + 1]) - vec(w[i])
+    g.push(geom.box(0.078, 0.113, 0.012).move(0, -0.0565, 0).rotate_x(-math.atan2(d.y, d.z) * 180 / math.pi).move(a))
+  }
+  add(geom.merge(g), SCHWARZ, "zufuehrung rippen")
+  add(geom.merge(kiste(-0.298, 0.290, -0.180, -0.236, 0.520, 0.060).bevel(0.008, 1), um_x([[0, -0.299], [0.050, -0.299], [0.050, -0.236], [0, -0.236]], 16).move(0, 0.540, -0.060)), SAND, "hoehenantrieb")
+}
+
+fn _hinten(add) {
+  add(kasten().bevel(0.012, 1), TARN, "elektronik")
+  // hinten die Tür mit Bändern und Hebel, oben der Lüfter und die Deckel, an den Seiten Kühlrippen
+  let hin = fn(m) { return m.rotate_y(180).move(0, 0, KA[0]) }
+  add(hin(geom.region([runde(-0.330, 0.210, 0.330, 0.560, 0.03, 3)], 0.016, {bevel: 0.005}).move(0, 0, -0.003)), TARN, "elektronik tuer")
+  add(hin(geom.merge([walze(0.010, x - 0.05, x + 0.05, 0.566, 0.010, 8) for x in [-0.20, 0.20]] + [kiste(x - 0.018, 0.216, 0.010, x + 0.018, 0.272, 0.028).bevel(0.004, 1) for x in [-0.24, 0.24]] + [griff(0.14, 0.032).rotate_x(90).move(0, 0.390, 0.012)])), STAHL, "elektronik tuer beschlag")
+  add(platte([runde(-0.350, -0.800, -0.050, -0.575, 0.025, 3)], KA[2] - 0.004, 0.016, 0.004), TARN, "elektronik deckel")
+  add(geom.merge([schraube(0.008, 0.008).move(x, KA[2] + 0.011, z) for x in [-0.325, -0.075] for z in [-0.775, -0.600]] + [griff(0.08, 0.024, 0.006).move(-0.200, KA[2] + 0.010, -0.690)]), STAHL, "elektronik deckel schrauben")
+  let j = f.jalousie(0.290, 0.220, 5)
+  let her = fn(m) { return m.move(0.200, KA[2] - 0.002, -0.690) }
+  add(her(j[0]), TARN, "elektronik luefter rahmen")
+  add(her(j[1]), DUNKEL, "elektronik luefter grund")
+  add(her(j[2]), SCHWARZ, "elektronik luefter lamellen")
+  add(seiten(geom.merge([kiste(0.396, 0.230 + 0.042 * k, -0.860, 0.424, 0.240 + 0.042 * k, -0.580) for k in 0..9])), SAND, "elektronik rippen")
+  // neben ihm auf dem Sockel: links der Umformer, rechts die Druckflasche zum Kühlen der Suchköpfe; Kabel
+  add(kiste(0.445, SO - 0.006, -0.800, 0.640, 0.430, -0.590).bevel(0.012, 1), SAND, "umformer")
+  add(geom.merge([kiste(0.480, 0.424, -0.780 + 0.034 * k, 0.605, 0.448, -0.770 + 0.034 * k) for k in 0..6]), SAND, "umformer rippen")
+  add(geom.lathe([[0, 0.150], [0.070, 0.150], [0.078, 0.162], [0.078, 0.380], [0.060, 0.430], [0.024, 0.446], [0.024, 0.480], [0, 0.482]], 18, 40).move(-0.545, 0, -0.690), K.GRUEN, "kuehlflasche")
+  add(geom.merge([geom.region([wz.kreis(-0.545, -0.690, 0.086, 16), wz.kreis(-0.545, -0.690, 0.077, 16)], 0.024, {}).rotate_x(90).move(0, y, 0) for y in [0.240, 0.360]] + [kiste(-0.480, 0.216, -0.700, -0.420, 0.240, -0.680), kiste(-0.480, 0.336, -0.700, -0.420, 0.360, -0.680)]), SCHWARZ, "kuehlflasche schellen")
+  add(geom.merge([rohr(0.010, [[-0.545, 0.470, -0.690], [-0.545, 0.560, -0.690], [-0.500, 0.600, -0.560], [-0.440, 0.700, -0.300], [-0.420, 0.720, -0.180]], 0.05, 6), rohr(0.011, [[0.560, 0.440, -0.620], [0.560, 0.520, -0.580], [0.470, 0.600, -0.440], [0.425, 0.640, -0.200]], 0.05, 6)]), GUMMI, "kabel")
+  // der Windmesser auf seinem Mast, der Warnsensor
+  add(geom.merge(geom.cylinder(0.026, 0.020, 12).move(0.350, KA[2] - 0.002, -0.840 + 0.030), geom.cylinder(0.009, 0.36, 8).move(0.350, KA[2], -0.810), geom.cylinder(0.034, 0.012, 14).move(0.350, KA[2] + 0.330, -0.810), geom.cylinder(0.034, 0.012, 14).move(0.350, KA[2] + 0.365, -0.810), geom.cylinder(0.020, 0.060, 10).move(0.350, KA[2] + 0.320, -0.810)), SCHWARZ, "windmesser")
+}
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  _sockel(add)
+  _koerper(add)
+  _hinten(add)
+  _nebel(add)
+  return t
+}

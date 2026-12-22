@@ -1,0 +1,63 @@
+// (Munster) Der M-SHORAD des US-Heeres als Modell (Flugabwehr auf dem achträdrigen Stryker): FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter
+// es gibt (teile, zustand, turm, rohr, gelenk_..., auf, lenkung).  Die Wanne (m_shorad_wanne, _ausbau, _rad) kommt ohne den Turm aus.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let am = import("abrams_material.jfs")
+let hm = import("hmmwv_material.jfs")
+let sm = import("m_shorad_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("m_shorad_masse.jfs")
+let wa = import("m_shorad_wanne.jfs")
+let au = import("m_shorad_ausbau.jfs")
+let ra = import("m_shorad_rad.jfs")
+let tu = import("m_shorad_turm.jfs")
+let wf = import("m_shorad_waffe.jfs")
+let wr = import("m_shorad_wrack.jfs")
+
+mat.all()
+pm.all()
+am.all()
+hm.all()
+sm.all()
+
+// der Deckel des Kommandanten liegt auf seinem Ring im Dach
+model.allow("luke *", "wanne *", 0.03)
+
+let T = {wanne: fn() { return wa.teile() + au.teile() }, turm: tu.turm, rohr: wf.rohr, lauf: wf.lauf, rakete: wf.rakete, luke: au.luke, antenne: wa.antenne, laufrad: ra.laufrad, schwinge: ra.schwinge, gelenk: au.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "M-SHORAD", {antrieb: "rad", luke_an: "wanne"})
+bau.kameras(M, 7.0)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [11.0, 1.7, 0.0], [0.0, 1.65, 0.0], 40)
+kam("flanke_r", [-11.0, 1.7, 0.0], [0.0, 1.65, 0.0], 40)
+kam("front", [0.0, 1.8, 9.6], [0.0, 1.70, 3.3], 32)
+kam("bug", [3.0, 2.7, 6.0], [0.1, 1.55, 2.4], 42)
+kam("bug_r", [-3.0, 2.9, 5.6], [-0.2, 1.60, 2.0], 44)
+kam("fahrer", [2.4, 3.3, 3.7], [0.62, 1.95, 1.70], 34)
+kam("dach", [2.6, 5.0, 3.4], [0.0, 2.1, 0.2], 42)
+kam("dach_h", [-2.6, 5.0, -5.4], [0.0, 2.1, -2.0], 42)
+kam("turm_l", [3.4, 3.9, 1.0], [0.25, 2.75, -0.80], 38)
+kam("turm_r", [-3.4, 3.9, 1.0], [-0.25, 2.75, -0.80], 38)
+kam("turm_v", [0.9, 3.4, 3.2], [0.0, 2.70, -0.60], 36)
+kam("turm_h", [-1.6, 4.2, -4.6], [0.0, 2.65, -1.10], 36)
+kam("seite_l", [4.4, 1.5, -0.2], [0.9, 1.35, -0.4], 52)
+kam("seite_r", [-4.4, 1.7, 0.6], [-0.9, 1.45, 0.2], 52)
+kam("rad", [3.4, 0.9, 3.4], [1.1, 0.70, 1.6], 44)
+kam("heck", [-2.2, 2.3, -7.2], [0.0, 1.45, -3.2], 42)
+kam("licht", [1.9, 1.5, -5.3], [0.8, 1.35, -3.4], 40)
+kam("innen", [0.10, 1.75, -4.10], [-0.05, 1.35, -1.0], 60)
+kam("unten", [3.0, 0.25, 5.2], [0.0, 0.85, 1.2], 50)
+kam("auge5", [5.0, 1.7, 5.2], [0.1, 1.70, 0.4], 56)
+kam("daneben", [6.8, 1.9, 1.6], [4.2, 0.4, -0.6], 34)
+// die Augen des Spiels, zum Prüfen: die Zieloptik (mit turm und rohr), der Fahrer, der Kommandant in seiner Luke
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let auge = fn(p) {
+  let q = [p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]
+  return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z]
+}
+kam("auge_optik", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 40)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("auge_kommandant", [M.KUPPEL[0], M.DACH + M.KUPPEL_Y + 0.45, M.TURM_Z + M.KUPPEL[1]], [M.KUPPEL[0], M.DACH + 0.3, 12.0], 60)
+kam("muendung_nah", auge([0.45, 0.30, M.MUENDUNG + 0.7]), auge([0, 0, M.MUENDUNG - 0.3]), 34)
+kam("werfer_vorn", auge([-1.5, 0.35, 2.1]), auge([-0.6, 0, 0.6]), 34)
+model.budget(700000)

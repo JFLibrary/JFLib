@@ -522,10 +522,78 @@ fn punkte(p: &[[f32; 3]]) -> Vec<u32> {
 /// which group a part belongs to, by its name (None: the part is left out)
 pub type Gruppierung = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
-/// a group's triangles of one material with their levels of detail (shown below which share of the view)
+/// a group's triangles of one material with their levels of detail: each a list of triangles over the full level's vertices
+/// (lib/geom's simplify collapses onto vertices that are there), and below which share of the view it is shown
 struct FertigTeil {
     voll: Roh,
-    stufen: Vec<(Roh, f32)>,
+    stufen: Vec<(Vec<u32>, f32)>,
+    /// how many vertices of the levels the full one did not have (added to it; none so far)
+    fremd: usize,
+}
+
+impl FertigTeil {
+    /// from levels with vertices of their own: each is looked up in the full level by its bits
+    fn aus(mut voll: Roh, stufen: &[(Roh, f32)]) -> FertigTeil {
+        let key = |r: &Roh, i: usize| -> Option<[u32; 8]> {
+            let (p, n, t) = (r.p.get(i)?, r.n.get(i)?, r.uv.get(i)?);
+            Some([p[0], p[1], p[2], n[0], n[1], n[2], t[0], t[1]].map(f32::to_bits))
+        };
+        let mut nach: Vec<([u32; 8], u32)> = if stufen.is_empty() { Vec::new() } else { (0..voll.p.len()).filter_map(|i| Some((key(&voll, i)?, i as u32))).collect() };
+        nach.sort_unstable();
+        let (mut neu, mut fremd) = (Vec::with_capacity(stufen.len()), 0);
+        for (z, unter) in stufen {
+            let ix = z.ix.iter().filter_map(|&i| {
+                let k = key(z, i as usize)?;
+                Some(match nach.binary_search_by(|x| x.0.cmp(&k)) {
+                    Ok(at) => nach[at].1,
+                    Err(at) => {
+                        fremd += 1;
+                        let j = voll.p.len() as u32;
+                        voll.p.push(z.p[i as usize]);
+                        voll.n.push(z.n[i as usize]);
+                        voll.uv.push(z.uv[i as usize]);
+                        nach.insert(at, (k, j));
+                        j
+                    }
+                })
+            });
+            neu.push((ix.collect(), *unter));
+        }
+        FertigTeil { voll, stufen: neu, fremd }
+    }
+
+    /// the vertices in the order in which the levels need them, the coarsest first: a level's lie together, and a level
+    /// that uses fewer than 65536 has indices of 16 bits whatever the full one has.  The triangles stay as they are
+    fn ordnen(&mut self) {
+        const JETZT: u32 = u32::MAX - 1;
+        let n = self.voll.p.len();
+        let (mut nach, mut von) = (vec![u32::MAX; n], Vec::with_capacity(n));
+        let listen = self.stufen.iter().rev().map(|s| &s.0[..]).chain([&self.voll.ix[..]]);
+        for ix in listen {
+            // (within a level in the order they had: marked first, then taken in one go)
+            for &i in ix {
+                if let Some(z) = nach.get_mut(i as usize).filter(|z| **z == u32::MAX) {
+                    *z = JETZT;
+                }
+            }
+            for (i, z) in nach.iter_mut().enumerate().filter(|x| *x.1 == JETZT) {
+                *z = von.len() as u32;
+                von.push(i);
+            }
+        }
+        // (what no triangle uses, at the end: the mesh's sphere holds it too)
+        for (i, z) in nach.iter_mut().enumerate().filter(|x| *x.1 == u32::MAX) {
+            *z = von.len() as u32;
+            von.push(i);
+        }
+        let v = &mut self.voll;
+        v.p = von.iter().map(|&i| v.p[i]).collect();
+        v.n = von.iter().map(|&i| v.n[i]).collect();
+        v.uv = von.iter().map(|&i| v.uv[i]).collect();
+        for i in v.ix.iter_mut().chain(self.stufen.iter_mut().flat_map(|s| &mut s.0)) {
+            *i = nach[*i as usize];
+        }
+    }
 }
 
 /// a model's file read and its groups made, without the GPU: what a thread does
@@ -549,14 +617,15 @@ impl Fertig {
     /// (Munster) another group: one's mirror image, front to back
     pub fn spiegeln(&mut self, von: &str, name: &str) {
         let Some(g) = self.gruppen.iter().find(|g| g.0 == von) else { return };
+        let dreh = |ix: &[u32]| -> Vec<u32> { ix.chunks_exact(3).flat_map(|i| [i[0], i[2], i[1]]).collect() };
         let um = |r: &Roh| Roh {
             stoff: r.stoff,
             p: r.p.iter().map(|p| [p[0], p[1], -p[2]]).collect(),
             n: r.n.iter().map(|p| [p[0], p[1], -p[2]]).collect(),
             uv: r.uv.clone(),
-            ix: r.ix.chunks_exact(3).flat_map(|i| [i[0], i[2], i[1]]).collect(),
+            ix: dreh(&r.ix),
         };
-        let teile = g.1.iter().map(|t| FertigTeil { voll: um(&t.voll), stufen: t.stufen.iter().map(|(r, u)| (um(r), *u)).collect() }).collect();
+        let teile = g.1.iter().map(|t| FertigTeil { voll: um(&t.voll), stufen: t.stufen.iter().map(|(r, u)| (dreh(r), *u)).collect(), fremd: 0 }).collect();
         self.gruppen.push((String::from(name), teile));
     }
 }
@@ -618,7 +687,7 @@ fn fertig_lesen(ordner: &str) -> Option<Vec<(String, Vec<FertigTeil>)>> {
 
 /// (L2) the groups of a fertig.cell
 fn fertig3_lesen(b: &[u8]) -> Option<Vec<(String, Vec<FertigTeil>)>> {
-    let lc = game::cellfile::LeveledCell::decode(b).ok()?;
+    let mut lc = game::cellfile::LeveledCell::decode(b).ok()?;
     let mut netze: Vec<Option<game::cellfile::CellMesh>> = lc.cell.meshes.into_iter().map(Some).collect();
     let mut gruppen = Vec::with_capacity(lc.groups.len());
     for g in lc.groups {
@@ -626,13 +695,15 @@ fn fertig3_lesen(b: &[u8]) -> Option<Vec<(String, Vec<FertigTeil>)>> {
         for p in g.parts {
             // (each mesh in one part)
             let m = netze.get_mut(p.mesh as usize)?.take()?;
-            let stoff = p.material as usize;
-            let mut stufen = Vec::new();
-            for l in lc.levels.get(p.mesh as usize)? {
-                let s = l.mesh(&m)?;
-                stufen.push((Roh { stoff, p: s.positions, n: s.normals, uv: s.uvs, ix: s.indices }, l.below));
+            let n = m.positions.len();
+            if m.normals.len() != n || m.uvs.len() != n {
+                return None;
             }
-            teile.push(FertigTeil { voll: Roh { stoff, p: m.positions, n: m.normals, uv: m.uvs, ix: m.indices }, stufen });
+            let stufen: Vec<(Vec<u32>, f32)> = lc.levels.get_mut(p.mesh as usize)?.drain(..).map(|l| (l.indices, l.below)).collect();
+            if m.indices.iter().chain(stufen.iter().flat_map(|s| &s.0)).any(|&i| i as usize >= n) {
+                return None;
+            }
+            teile.push(FertigTeil { voll: Roh { stoff: p.material as usize, p: m.positions, n: m.normals, uv: m.uvs, ix: m.indices }, stufen, fremd: 0 });
         }
         gruppen.push((g.name, teile));
     }
@@ -645,38 +716,13 @@ fn fertig3_bytes(gruppen: &[(String, Vec<FertigTeil>)]) -> Result<(Vec<u8>, usiz
     use game::cellfile::{CellCodec, CellData, CellMesh, CompactOptions, GroupPart, LevelOptions, LeveledCell, MeshLevel, ModelGroup};
     let mut lc = LeveledCell::new(CellData::new(game::cells::CellId::new(0, 0), 1.0));
     let mut fremd = 0usize;
-    let key = |p: &[f32; 3], n: &[f32; 3], t: &[f32; 2]| -> [u32; 8] { [p[0], p[1], p[2], n[0], n[1], n[2], t[0], t[1]].map(f32::to_bits) };
     for (name, teile) in gruppen {
         let mut parts = Vec::new();
         for t in teile {
             let v = &t.voll;
-            let mut voll = CellMesh { positions: v.p.clone(), normals: v.n.clone(), uvs: v.uv.clone(), indices: v.ix.clone() };
-            // the full level's vertices by their bits
-            let mut nach: Vec<([u32; 8], u32)> = (0..v.p.len()).map(|i| (key(&v.p[i], &v.n[i], &v.uv[i]), i as u32)).collect();
-            nach.sort_unstable();
-            let mut levels = Vec::new();
-            for (s, unter) in &t.stufen {
-                let mut ix = Vec::with_capacity(s.ix.len());
-                for &i in &s.ix {
-                    let i = i as usize;
-                    let (p, n, uv) = (*s.p.get(i).ok_or("Stufe")?, *s.n.get(i).ok_or("Stufe")?, *s.uv.get(i).ok_or("Stufe")?);
-                    let k = key(&p, &n, &uv);
-                    let j = match nach.binary_search_by(|x| x.0.cmp(&k)) {
-                        Ok(at) => nach[at].1,
-                        Err(at) => {
-                            fremd += 1;
-                            let j = voll.positions.len() as u32;
-                            voll.positions.push(p);
-                            voll.normals.push(n);
-                            voll.uvs.push(uv);
-                            nach.insert(at, (k, j));
-                            j
-                        }
-                    };
-                    ix.push(j);
-                }
-                levels.push(MeshLevel { below: *unter, indices: ix });
-            }
+            let voll = CellMesh { positions: v.p.clone(), normals: v.n.clone(), uvs: v.uv.clone(), indices: v.ix.clone() };
+            let levels = t.stufen.iter().map(|(ix, unter)| MeshLevel { below: *unter, indices: ix.clone() }).collect();
+            fremd += t.fremd;
             parts.push(GroupPart { mesh: lc.cell.meshes.len() as u32, material: v.stoff as u32 });
             lc.cell.meshes.push(voll);
             lc.levels.push(levels);
@@ -706,7 +752,7 @@ fn fertig_bin_lesen(ordner: &str) -> Option<Vec<(String, Vec<FertigTeil>)>> {
                 let unter = f32::from_bits(l.u()?);
                 stufen.push((l.roh()?, unter));
             }
-            teile.push(FertigTeil { voll, stufen });
+            teile.push(FertigTeil::aus(voll, &stufen));
         }
         gruppen.push((name, teile));
     }
@@ -743,9 +789,16 @@ pub fn fertig_bin_schreiben(ordner: &str, gruppe: &Gruppierung) -> Result<usize,
         for t in teile {
             roh_schreiben(&t.voll, &mut o);
             o.extend((t.stufen.len() as u32).to_le_bytes());
-            for (r, unter) in &t.stufen {
+            for (ix, unter) in &t.stufen {
                 o.extend(unter.to_bits().to_le_bytes());
-                roh_schreiben(r, &mut o);
+                // (there each level has vertices of its own)
+                let v = &t.voll;
+                let mut da = ix.clone();
+                da.sort_unstable();
+                da.dedup();
+                let von = |i: &u32| *i as usize;
+                let nach = |i: &u32| da.binary_search(i).unwrap_or(0) as u32;
+                roh_schreiben(&Roh { stoff: v.stoff, p: da.iter().map(|i| v.p[von(i)]).collect(), n: da.iter().map(|i| v.n[von(i)]).collect(), uv: da.iter().map(|i| v.uv[von(i)]).collect(), ix: ix.iter().map(nach).collect() }, &mut o);
             }
         }
     }
@@ -803,7 +856,9 @@ impl Lader {
                         }
                         let gelesen = crate::welt::bilder_in(&pfad, &welche);
                         let bilder = SpinLock::new(welche.into_iter().zip(gelesen).collect());
-                        Fertig { gruppen: gruppe.as_ref().map_or(Vec::new(), |g| fertig_lesen(&pfad).unwrap_or_else(|| Modell::rechnen(&doc, g))), doc, ordner: pfad.clone(), bilder }
+                        let mut gruppen = gruppe.as_ref().map_or(Vec::new(), |g| fertig_lesen(&pfad).unwrap_or_else(|| Modell::rechnen(&doc, g)));
+                        gruppen.iter_mut().flat_map(|g| &mut g.1).for_each(FertigTeil::ordnen);
+                        Fertig { gruppen, doc, ordner: pfad.clone(), bilder }
                     })
                 });
                 *f.lock() = Some(d);
@@ -916,7 +971,7 @@ impl Modell {
                     stufen.push((Roh { stoff: z.stoff, p: s.mesh.positions_f32(), n: s.mesh.normals_f32(), uv: s.mesh.uvs_f32(), ix: s.mesh.indices.clone() }, unter));
                     vor = n;
                 }
-                teile.push(FertigTeil { voll: z, stufen });
+                teile.push(FertigTeil::aus(z, &stufen));
             }
             gruppen.push((name, teile));
         }
@@ -944,11 +999,13 @@ impl Modell {
                     }
                 }
                 v.dreiecke += t.voll.ix.len() as u64 / 3;
-                let mut netz = |z: &Roh| r.add_mesh(&MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: &z.ix }).map_err(e);
-                let voll = netz(&t.voll)?;
+                // (the levels take the full one's vertices: half of what the vehicles' meshes took were copies of them)
+                let z = &t.voll;
+                let netz = |ix| MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: ix };
+                let voll = r.add_mesh(&netz(&z.ix)).map_err(e)?;
                 let mut lods: Vec<Lod> = Vec::new();
-                for (z, unter) in &t.stufen {
-                    lods.push(Lod { mesh: Some(netz(z)?), below: *unter * massstab });
+                for (ix, unter) in &t.stufen {
+                    lods.push(Lod { mesh: Some(r.add_mesh_level(voll, &netz(ix)).map_err(e)?), below: *unter * massstab });
                 }
                 lods.push(Lod { mesh: None, below: WEG * massstab });
                 r.set_lods(voll, &lods).map_err(e)?;

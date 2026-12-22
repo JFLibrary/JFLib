@@ -1,0 +1,9 @@
+// (Munster) Die Materialien nur des M-SHORAD: die helle Verkleidung der Radarfelder, die Flugkörper; heil und verbrannt.  Das Übrige kommt von
+// abrams_material.jfs, hmmwv_material.jfs und panzer_material.jfs.
+let _defs = [
+  ["m_shorad_radom", {texture: "paint", color: "#a3987d", tile: 1.6, wear: 0.15, seed: 431}],
+  ["m_shorad_flugkoerper", {texture: "armor_paint", color: "#5b6048", tile: 0.9, wear: 0.25, seed: 432}],
+  ["m_shorad_radom_brand", {texture: "burnt", color: "#6a6052", color2: "#4a4138", tile: 0.8, wear: 0.4, seed: 433}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

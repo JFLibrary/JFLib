@@ -1,0 +1,71 @@
+// (Munster) Das Rad des achträdrigen Stryker (M-SHORAD) und was mit ihm auf und ab geht: der Reifen 12.00 R 20, die Felge aus Stahl mit der Nabe, der
+// Radträger mit dem Dreieckslenker, dem Federbein und der Welle.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let f = import("boxer_fahrmodul.jfs")
+let M = import("m_shorad_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let SAND = "hmmwv_sand_lack"
+let SCHWARZ = "hmmwv_schwarz_lack"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let REIFEN = {r: M.ROLLE_R, wulst: 0.268, b: 0.152, tief: 0.022, n: 24, lang: 0.056, schraeg: 22}
+
+fn felge() {
+  return um_x([[0, 0.030], [0.170, 0.024], [0.214, 0.010], [0.232, 0.000], [0.240, -0.100], [0.254, -0.122], [0.284, -0.124], [0.284, -0.104], [0.270, -0.092], [0.270, 0.092], [0.284, 0.104], [0.284, 0.124], [0.256, 0.122], [0.244, 0.104], [0.232, 0.052], [0.214, 0.040], [0.170, 0.052], [0, 0.056]], 34, 32)
+}
+/// das ganze Rad: die Achse im Ursprung entlang x, außen +x; gummi = false: nur die Felge; platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0, stollen = 24) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "laufrad ${art} ${name}")) }
+  let o = {r: REIFEN.r, wulst: REIFEN.wulst, b: REIFEN.b, tief: REIFEN.tief, n: stollen, lang: REIFEN.lang, schraeg: REIFEN.schraeg}
+  if gummi { add(platt > 0.0 ? W.reifen_platt(o, platt) : W.reifen(o), "hmmwv_reifen", "reifen") }
+  add(felge(), SAND, "felge")
+  // acht Löcher in der Schüssel, zehn Muttern, die Schrauben des geteilten Rings
+  let l = um_x([[0, 0.036], [0.017, 0.036], [0.017, 0.0445], [0, 0.0445]], 10).scale(1, 1, 1.35).move(0, 0.200, 0)
+  add(geom.merge([l.rotate_x(45.0 * k + 22.5) for k in 0..8]), DUNKEL, "loecher")
+  add(geom.merge(wz.kranz_x(10, 0.140, 0.050, 0.0150, 0.022), wz.kranz_x(16, 0.263, 0.121, 0.0075, 0.008)), STAHL, "muttern")
+  add(um_x([[0, 0.050], [0.108, 0.050], [0.108, 0.082], [0.096, 0.100], [0.070, 0.106], [0.062, 0.132], [0.048, 0.142], [0, 0.144]], 22, 35), SAND, "nabe")
+  add(geom.merge(wz.kranz_x(8, 0.083, 0.102, 0.007, 0.007, 11), wz.kranz_x(5, 0.036, 0.142, 0.005, 0.005)), STAHL, "nabenschrauben")
+  // die Leitung der Reifendruckregelung
+  add(geom.merge(rohr_durch(0.0065, [[0.092, 0.084, 0.026], [0.104, 0.130, 0.038], [0.078, 0.190, 0.054], [0.078, 0.232, 0.064], [0.108, 0.250, 0.070]], 5), kiste(0.090, 0.236, 0.052, 0.128, 0.258, 0.090).bevel(0.005, 1)), SCHWARZ, "luftleitung")
+  return t
+}
+
+/// was mit dem Rad auf und ab geht, links, im Bezug der Radmitte (innen -x): Radträger, zwei Lenker, Federbein, Antriebswelle, Spurstange;
+/// feder = false (für die Wracks): statt der Wendel eine Walze mit Rillen
+fn schwinge(feder = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  let I = -0.535                 // hier beginnt die Wanne
+  let lenker = fn(y0, y1, b) {
+    let blatt = fn(x, u) { let y = y0 + (y1 - y0) * u; let h = 0.022 + (b - 0.022) * u; return [[x, y - 0.009, -h], [x, y - 0.009, h], [x, y + 0.009, h], [x, y + 0.009, -h]] }
+    let x1 = I
+    return geom.merge(rohr_durch(0.026, [[-0.215, y0, 0.018], [x1, y1, b]], 9), rohr_durch(0.026, [[-0.215, y0, -0.018], [x1, y1, -b]], 9), um_z([[0, -0.052], [0.038, -0.052], [0.038, 0.052], [0, 0.052]], 12).move(-0.210, y0, 0),
+      f.zwischen(blatt(-0.215 + (x1 + 0.215) * 0.10, 0.10), blatt(-0.215 + (x1 + 0.215) * 0.50, 0.50)))
+  }
+  add(geom.merge(um_x([[0, -0.230], [0.095, -0.230], [0.128, -0.195], [0.198, -0.170], [0.198, -0.104], [0.150, -0.090], [0.105, 0.027], [0, 0.027]], 22, 35), kiste(-0.245, -0.168, -0.046, -0.168, 0.180, 0.046).bevel(0.012, 1), kiste(-0.224, -0.016, 0.036, -0.194, 0.016, 0.185).bevel(0.005, 1)), SCHWARZ, "radtraeger")
+  add(geom.merge(lenker(-0.135, -0.060, 0.190), lenker(0.148, 0.190, 0.140)), SAND, "lenker")
+  add(geom.merge(um_x([[0, I], [0.030, I], [0.030, -0.22], [0, -0.22]], 10), um_x([[0, I], [0.054, I], [0.050, -0.46], [0.036, -0.44], [0, -0.44]], 12, 40)), STAHL, "welle")
+  // das Federbein: unten auf dem Lenker, oben am Anschlag der Wanne
+  let fe = [geom.cylinder(0.026, 0.52, 10), geom.cylinder(0.038, 0.30, 12), geom.cylinder(0.060, 0.018, 14).move(0, 0.120, 0), geom.cylinder(0.060, 0.020, 14).move(0, 0.480, 0)]
+  if feder {
+  let wi = []
+  for k in 0..43 { wi.push([0.047 * math.cos_deg(k * 51.43), 0.130 + 0.358 * k / 42.0, 0.047 * math.sin_deg(k * 51.43)]) }
+  fe.push(geom.sweep(profile.circle(0.0095, 5), wi, false, 80))
+  } else {
+    let u = [[0, 0.126]]
+    for k in 0..7 { u.push([0.040, 0.130 + 0.051 * k]); u.push([0.057, 0.1555 + 0.051 * k]) }
+    fe.push(geom.lathe(u + [[0, 0.485]], 9, 20))
+  }
+  add(geom.merge(fe).rotate_z(6).move(-0.372, -0.120, 0), STAHL, "federbein")
+  add(rohr_durch(0.012, [[-0.200, 0.0, 0.170], [I, 0.018, 0.235]], 7), STAHL, "spurstange")
+  return t
+}

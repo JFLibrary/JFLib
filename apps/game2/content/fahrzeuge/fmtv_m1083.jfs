@@ -1,0 +1,68 @@
+// (Munster) Der FMTV M1083 des US-Heeres (6x6, 5 t, Pritsche mit Bordwänden und Plane, MG M240B auf dem Dachring): FAHRZEUG.md und fahrzeug_bau.jfs
+// sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_..., auf, lenkung); dazu besatzung=N: die Figur des Spiels auf Platz N.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let am = import("abrams_material.jfs")
+let hm = import("hmmwv_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("fmtv_m1083_masse.jfs")
+let ka = import("fmtv_m1083_kabine.jfs")
+let inn = import("fmtv_m1083_innen.jfs")
+let fw = import("fmtv_m1083_fahrwerk.jfs")
+let pr = import("fmtv_m1083_pritsche.jfs")
+let ge = import("fmtv_m1083_gelenke.jfs")
+let wa = import("fmtv_m1083_waffe.jfs")
+let wr = import("fmtv_m1083_wrack.jfs")
+
+mat.all()
+pm.all()
+am.all()
+hm.all()
+
+fn wanne() { return ka.teile() + inn.teile() + fw.teile() + pr.teile() }
+
+let T = {wanne: wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, antenne: fw.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "FMTV M1083", {antrieb: "rad"})
+bau.kameras(M, 7.0)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [11.0, 1.7, 0.0], [0.0, 1.5, 0.0], 40)
+kam("flanke_r", [-11.0, 1.7, 0.0], [0.0, 1.5, 0.0], 40)
+kam("front", [0.0, 1.8, 9.2], [0.0, 1.55, 3.3], 32)
+kam("kabine", [3.2, 2.1, 6.4], [0.2, 1.6, 2.5], 42)
+kam("kabine_r", [-4.0, 2.4, 3.9], [-0.4, 1.6, 2.0], 46)
+kam("tuer", [3.9, 1.8, 2.9], [1.0, 1.6, 2.4], 46)
+kam("innen", [0.10, 2.40, 1.62], [0.15, 1.70, 3.2], 78)
+kam("fahrer", [0.62, 2.340, 2.40], [0.62, 2.05, 4.3], 70)
+kam("zwischen", [3.8, 2.4, 1.1], [0.0, 1.6, 1.1], 40)
+kam("zwischen_r", [-3.8, 2.4, 1.1], [0.0, 1.6, 1.1], 40)
+kam("seite_l", [3.8, 1.1, 0.4], [0.6, 0.9, 0.4], 46)
+kam("seite_r", [-3.8, 1.1, 0.4], [-0.6, 0.9, 0.4], 46)
+kam("heck", [-2.4, 2.0, -6.6], [0.0, 1.4, -3.0], 44)
+kam("licht", [1.6, 1.4, -5.0], [0.6, 1.05, -3.4], 40)
+kam("pritsche", [0.0, 2.65, -4.6], [0.0, 1.9, -0.8], 56)
+kam("pritsche_oben", [3.4, 4.8, -4.4], [0.0, 1.7, -1.2], 50)
+kam("waffe", [1.15, 3.40, 3.5], [-0.2, 2.86, 2.3], 38)
+kam("waffe_r", [-1.55, 3.55, 0.9], [-0.2, 2.82, 2.2], 40)
+kam("visier", [-0.220, 3.115, 2.340], [-0.220, 3.10, 6.0], 50)
+kam("dach", [2.2, 4.5, 4.8], [0.0, 2.6, 2.2], 40)
+kam("unten", [3.4, 0.22, 5.4], [0.0, 0.85, 0.9], 52)
+kam("rad", [3.2, 0.85, 3.2], [1.0, 0.60, 2.1], 42)
+kam("auge5", [4.6, 1.7, 5.3], [0.1, 1.50, 0.7], 56)
+kam("daneben", [7.0, 1.9, 1.6], [4.2, 0.3, -0.6], 30)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1 oder 2), wie das Spiel sie setzt (szene.rs, sitzen): die Hüfte auf INSASSEN, die Pose aus
+// ../spiel/fahrer.jfs.  Nur für die Bilder
+let platz = int(params.get("besatzung", 0))
+if platz > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[platz - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr)
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz_vorn", [p[0] + 0.95, p[1] + 0.5, p[2] + 1.65], [p[0], p[1] + 0.1, p[2]], 46, 1600, 1000)
+  model.camera("platz", [p[0] + 2.2, p[1] + 0.45, p[2] + 0.35], [p[0], p[1] + 0.05, p[2] + 0.25], 40, 1600, 1000)
+}
