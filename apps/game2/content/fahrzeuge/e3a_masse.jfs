@@ -132,4 +132,4 @@ let WANNE_HALB = [1.880, 2.160, 14.200]
 let HECK_MITTE = [0.0, 8.400, -19.200]
 let HECK_HALB = [0.320, 4.300, 3.900]
 // im ausgebrannten Wrack liegt es für sich (Mitte, halbe Größe)
-let WRACK_HECK = [[0.000, 7.250, -18.420], [6.900, 4.960, 5.700]]
+let WRACK_HECK = [[0.000, 7.250, -18.420], [6.900, 5.636, 5.700]]

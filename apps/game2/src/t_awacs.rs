@@ -43,9 +43,13 @@ const ART: Art = Art::E3A;
 /// its floor
 const BODEN: f64 = 3.2;
 
-fn alle(c: &mut Ctx, teile: &[fn(&mut Ctx, &Arc<Gelaende>) -> Result<(), String>]) {
+type Teil = (&'static str, fn(&mut Ctx, &Arc<Gelaende>) -> Result<(), String>);
+
+/// (`--teil NAME`: only that one)
+fn alle(c: &mut Ctx, teile: &[Teil]) {
     let g = crate::app::munster_gelaende();
-    for f in teile {
+    let nur = crate::arg("--teil");
+    for (_, f) in teile.iter().filter(|t| nur.as_ref().is_none_or(|n| n == t.0)) {
         if let Err(e) = f(c, &g) {
             c.check(false, || e);
         }
@@ -53,12 +57,12 @@ fn alle(c: &mut Ctx, teile: &[fn(&mut Ctx, &Arc<Gelaende>) -> Result<(), String>
 }
 
 pub fn run(c: &mut Ctx) {
-    alle(c, &[start, autopilot, landung, kabine, sitze, platz, wrack]);
+    alle(c, &[("start", start), ("autopilot", autopilot), ("landung", landung), ("kabine", kabine), ("sitze", sitze), ("platz", platz), ("wrack", wrack)]);
 }
 
 /// game2 --test luftlage
 pub fn run_luftlage(c: &mut Ctx) {
-    alle(c, &[fliegt, radar, uebung, zusammen, gefecht, schirme]);
+    alle(c, &[("fliegt", fliegt), ("radar", radar), ("uebung", uebung), ("zusammen", zusammen), ("gefecht", gefecht), ("schirme", schirme)]);
 }
 
 fn start(c: &mut Ctx, _: &Arc<Gelaende>) -> Result<(), String> {
@@ -369,6 +373,8 @@ fn fliegt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             let x = x0 + tempo * t;
             hubschrauber(&mut s, i, g, Vec3::new(x, g.hoehe(x, z) + 90.0, z), Vec3::new(tempo, 0.0, 0.0));
         }
+        // (held down: it would take off for the practice)
+        hubschrauber(&mut s, 3, g, Vec3::new(300.0, g.hoehe(300.0, -600.0) + 0.02, -600.0), Vec3::ZERO);
         s.tick(&NICHTS);
         if let Some(f) = a(&s).funde.iter().find(|f| f.gemeldet && f.spur.is_some()) {
             erst.get_or_insert(t);
@@ -395,7 +401,9 @@ fn fliegt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let x = x0 + tempo * f64::from(sekunden);
     for k in 0..(60.0 * (VERLOREN + 15.0)) as i32 {
         kreisen(&mut s, 1, 2.0 + 0.05 * f64::from(k) * DT);
-        hubschrauber(&mut s, 1, g, Vec3::new(x, g.hoehe(x, -500.0) + 0.02, -500.0), Vec3::ZERO);
+        for (i, x, z) in [(1, x, -500.0), (3, 300.0, -600.0)] {
+            hubschrauber(&mut s, i, g, Vec3::new(x, g.hoehe(x, z) + 0.02, z), Vec3::ZERO);
+        }
         s.tick(&NICHTS);
     }
     c.check(a(&s).funde.iter().all(|f| f.spur.is_none()), || String::from("gelandet ist sie nach einer Minute noch auf dem Radar"));
@@ -465,19 +473,24 @@ fn radar(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 /// what it finds on the whole area in four minutes: the same on Windows and Linux.  (A vehicle's radio goes by its number: it changes when app.rs
 /// puts others before it)
-const SUMME: u64 = 0;
+const SUMME: u64 = 0x7F2C_24F5_BEE5_6E9A;
 
 fn uebung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = crate::t_munster::spiel(g)?;
     let n = s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art == ART)).ok_or("keine E-3A")?;
     s.benutzen(&format!("panzer:{n}"));
     s.tick(&NICHTS);
-    let kreis = |s: &mut Spiel, sekunden: u32, w: &mut f64, weg: f64| {
-        for _ in 0..60 * sekunden {
+    // (how far off the marks of the aircraft are, once a second)
+    let mut weit: Vec<f64> = Vec::new();
+    let mut kreis = |s: &mut Spiel, sekunden: u32, w: &mut f64, weg: f64| {
+        for k in 0..60 * sekunden {
             *w += 115.0 * DT / 2300.0;
             let (sn, cs) = sincos(*w);
             fuehren_nr(s, n, Vec3::new(2300.0 * sn, 1700.0, weg + 2300.0 * cs), Vec3::new(cs, 0.0, -sn));
             s.tick(&NICHTS);
+            if k % 60 == 0 {
+                weit.extend(a(s).funde.iter().filter(|f| f.gemeldet && f.spur.is_some()).map(|f| daneben(s, f).0));
+            }
         }
     };
     let mut w = 0.0;
@@ -498,9 +511,9 @@ fn uebung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(gf.panzer.iter().all(|p| !p.zerstoert() && p.schaden.struktur > 0.99), || String::from("in der Übung geht etwas zu Bruch"));
     let z = summe(a(&s));
     c.check(z == SUMME, || format!("die Funde haben die Summe {z:#018x} statt {SUMME:#018x}"));
-    let f = a(&s).funde.clone();
-    let mut weit: Vec<f64> = f.iter().filter(|f| f.spur.is_some()).map(|f| daneben(&s, f).0).collect();
     weit.sort_by(f64::total_cmp);
+    let teil = |x: usize| weit.get(weit.len() * x / 10).copied().unwrap_or(999.0);
+    c.check(teil(5) < 160.0 && teil(9) < 320.0, || format!("die Luftziele liegen {:.0} m daneben, jedes zehnte Mal über {:.0} m", teil(5), teil(9)));
     // ---- it stands on its place again: they come down where they are
     if let Some((p, o)) = s.gefecht.as_mut().map(|g| (&mut g.panzer[n], g.aufstellung[n].1)) {
         if let Some(k) = p.kabine_mut() {
@@ -523,28 +536,34 @@ fn uebung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     for z in zeilen {
         c.note(&z);
     }
-    c.note(&format!("Luftziele in der Mitte {:.0} m daneben; {unten} von {} wieder gelandet; Summe {z:#018x}", weit.get(weit.len() / 2).copied().unwrap_or(0.0), rot.len()));
+    c.note(&format!("Luftziele meist {:.0} m daneben, jedes zehnte Mal über {:.0} m; {unten} von {} wieder gelandet; Summe {z:#018x}", teil(5), teil(9), rot.len()));
     Ok(())
 }
 
 fn zusammen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let andere = [(Art::T90M, 150.0, -450.0), (Art::Bmp3, -400.0, 100.0), (Art::Gepard, 500.0, -800.0), (Art::Leopard, -700.0, -700.0), (Art::Puma, 700.0, 100.0)];
-    // (the E-3A is number 1 in the game with both: munster_hinstellen puts it up last)
+    // (always both, the E-3A is number 1; who does not fly stands on its place and hears nothing. A vehicle talks by its number: the same game)
     let mut werte = Vec::new();
-    for flieger in [&[Art::Pegasus][..], &[ART][..], &[Art::Pegasus, ART][..]] {
-        let mut s = spiel_mit(g, flieger, &andere)?;
+    for flieger in [&[0][..], &[1][..], &[0, 1][..]] {
+        let mut s = spiel_mit(g, &[Art::Pegasus, ART], &andere)?;
+        // (over the second minute, once a second: how large the ellipses are, how far off the finds really are)
+        let (mut gross, mut ab, mut n) = (0.0, 0.0, 0.0);
         for k in 0..60 * 120 {
             let w = 0.05 * f64::from(k) * DT;
-            for i in 0..flieger.len() {
+            for &i in flieger {
                 let (sn, cs) = sincos(w + 1.6 * i as f64);
-                let (r, h) = if flieger[i] == ART { (2300.0, 1700.0) } else { (1700.0, 900.0) };
+                let (r, h) = if i == 1 { (2300.0, 1700.0) } else { (1700.0, 900.0) };
                 fuehren_nr(&mut s, i, Vec3::new(r * sn, h, r * cs), Vec3::new(cs, 0.0, -sn));
             }
             s.tick(&NICHTS);
+            if k >= 60 * 60 && k % 60 == 0 {
+                for (d, e) in a(&s).funde.iter().map(|f| daneben(&s, f)) {
+                    (gross, ab, n) = (gross + e, ab + d, n + 1.0);
+                }
+            }
         }
         let f = &a(&s).funde;
-        let gross = f.iter().map(|f| f.ellipse().0[0]).sum::<f64>() / f.len().max(1) as f64;
-        werte.push((f.len(), f.iter().map(|f| f.peilungen).sum::<u32>(), gross));
+        werte.push((f.len(), f.iter().map(|f| f.peilungen).sum::<u32>(), gross / f64::max(n, 1.0), ab / f64::max(n, 1.0)));
     }
     let [p, e, b] = werte[..] else { return Err(String::from("drei Läufe")) };
     c.check(b.0 == 5 && b.1 > p.1.max(e.1) && b.2 < p.2.min(e.2), || format!("zusammen {b:?}, der Pegasus {p:?}, die E-3A {e:?} (Funde, Peilungen, Ellipse)"));
@@ -565,7 +584,7 @@ fn zusammen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     let wer: Vec<usize> = a(&s).funde.iter().filter(|f| f.spur.is_some()).map(Fund::wessen).collect();
     c.check(wer == [2], || format!("für Rot sieht das Radar {wer:?} statt den Tiger"));
-    c.note(&format!("nach zwei Minuten (Funde, Peilungen, Ellipse in m): Pegasus {} {} {:.0}, E-3A {} {} {:.0}, beide {} {} {:.0}", p.0, p.1, p.2, e.0, e.1, e.2, b.0, b.1, b.2));
+    c.note(&format!("nach zwei Minuten (Funde, Peilungen, Ellipse, Abstand in m): Pegasus {} {} {:.0} {:.0}, E-3A {} {} {:.0} {:.0}, beide {} {} {:.0} {:.0}", p.0, p.1, p.2, p.3, e.0, e.1, e.2, e.3, b.0, b.1, b.2, b.3));
     Ok(())
 }
 

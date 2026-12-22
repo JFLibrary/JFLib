@@ -707,10 +707,12 @@ impl Gefecht {
                         }
                     };
                     let f = &mut a.funde[k];
-                    if f.peilungen > 0 {
+                    // (one on the radar is where the radar has it: its radio only says who it is)
+                    if f.peilungen > 0 && f.spur.is_none() {
                         f.peilen(von, winkel, fehler, sqrt(d[0] * d[0] + d[1] * d[1]));
                     }
-                    f.verwischen(40.0);
+                    // (so much a second: two planes that hear it in the same second do not blur it twice)
+                    f.verwischen(if f.peilungen == 0 || f.alter > 0.9 { 40.0 } else { 40.0 * f.alter });
                     f.peilungen += 1;
                     (f.alter, f.faehrt, f.band) = (0.0, tempo > 0.8, band);
                     f.aufnahme = (f.aufnahme + 0.4 + 0.6 * staerke).min(BAND_LANG);

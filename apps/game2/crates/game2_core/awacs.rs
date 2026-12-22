@@ -146,7 +146,7 @@ pub(crate) fn abtasten(a: &mut Aufklaerung, panzer: &[Panzer], sim: &Simulation,
             // (onto what was measured, most of the way; the difference says how fast it goes)
             Some(t) => {
                 let e = [mess[0] - x.ort[0], mess[1] - x.ort[1]];
-                let schnell = if t.treffer == 1 { 1.0 } else { 0.5 };
+                let schnell = if t.treffer == 1 { 1.0 } else { 0.8 };
                 for c in 0..2 {
                     x.ort[c] += 0.7 * e[c];
                     t.v[c] = clamp(t.v[c] + schnell * e[c] / t.seit.max(3.0), -400.0, 400.0);
@@ -174,9 +174,9 @@ pub(crate) fn uebung(p: &Panzer, l: &Iso, mitte: Vec3) -> Auftrag {
     let Some(f) = p.flug.as_ref() else { return a };
     let (dx, dz) = (l.pos.x - mitte.x, l.pos.z - mitte.z);
     let d = sqrt(dx * dx + dz * dz);
-    // (onto the circle of 320 m and along it)
+    // (onto the circle of 480 m and along it)
     let n = if d > 1.0 { [dx / d, dz / d] } else { [0.0, 1.0] };
-    let e = clamp((d - 320.0) / 160.0, -1.0, 1.0);
+    let e = clamp((d - 480.0) / 200.0, -1.0, 1.0);
     let hin = Vec3::new(-n[1] - e * n[0], 0.0, n[0] - e * n[1]);
     a.hoch = if f.ueber < 38.0 { 1 } else if f.ueber > 58.0 { -1 } else { 0 };
     if f.ueber > 15.0 {
@@ -208,10 +208,12 @@ pub static RAUM: Raum = Raum {
     bahn: Bahn { an: false, form: Form::Rennbahn, mitte: [0.0, 500.0], radius: 2300.0, schenkel: 2200.0, achse: 0.25 * TAU, hoehe: 1700.0, sinn: 1.0 },
 };
 
-static KASTEN: [[[f64; 3]; 2]; 49] = [
+static KASTEN: [[[f64; 3]; 2]; 50] = [
     // ---- the hull: floor, sill, belly, sides (left with the door), ceiling, nose, tail
     [[-1.62, 2.90, -8.62], [1.62, 3.20, 20.00]],
-    [[1.50, 2.90, 14.92], [1.80, 3.20, 15.78]],
+    // (the sill is a step of its own: right behind the stairs' last one the floor would be 40 cm up at once, more than anybody steps)
+    [[1.50, 2.90, 14.92], [1.655, 3.20, 15.78]],
+    [[1.655, 2.90, 14.92], [1.80, 3.10, 15.78]],
     [[-1.50, 1.70, -8.62], [1.50, 2.90, 20.00]],
     [[-1.90, 2.90, -8.62], [-1.57, 5.60, 20.00]],
     [[1.57, 2.90, -8.62], [1.90, 5.60, 14.92]],
