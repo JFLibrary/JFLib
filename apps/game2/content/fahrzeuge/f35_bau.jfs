@@ -16,7 +16,7 @@ let fw = import("f35_fahrwerk.jfs")
 let wa = import("f35_waffen.jfs")
 
 /// die Kameras; bild=a,b: nur diese
-fn _kameras(M) {
+fn _kameras(M, b) {
   let BILD = params.get("bild", nil)
   let kam = fn(n, von, nach, fov, w = 1600, h = 1000) { if BILD == nil || BILD.split(",").contains(n) { model.camera(n, von, nach, fov, w, h) } }
   if BILD == nil { bau.luft_kameras(M, 16.0) }
@@ -31,6 +31,11 @@ fn _kameras(M) {
   kam("bauch", [2.4, 0.1, 4.0], [0.2, 1.5, -0.4], 62)
   kam("duese", [2.4, 2.9, -9.4], [0.0, 2.2, -5.4], 38)
   kam("leitwerk", [-5.2, 4.6, -10.6], [0.0, 2.7, -4.4], 40)
+  if b {
+    kam("geblaese", [2.6, 5.2, 5.0], [0.0, 2.9, 1.9], 40)
+    kam("auslass", [2.0, 0.25, 4.4], [0.1, 1.4, 2.2], 46)
+    kam("schwenkduese", [3.6, 1.1, -7.6], [0.0, 1.8, -4.7], 40)
+  }
   kam("ganz", [12.5, 5.6, 13.5], [0.0, 1.8, 0.2], 42, 1800, 1000)
   kam("auge", [5.2, 1.75, 6.9], [0.2, 1.9, 2.2], 70, 1800, 1000)
   kam("silhouette", [60.0, 2.6, 0.8], [0.0, 2.6, 0.8], 8.4, 1800, 700)
@@ -50,7 +55,7 @@ fn bauen(M, b, hub, wr) {
   let C = fo.formen(b)
   if b { C.LOCH = M.LOCH }
   let rumpf = fn() {
-    let t = ze.zellenteile(C, M) + co.cockpit(C, M) + fl.fluegelteile() + fl.finnenteile() + wa.schachtteile(C, M)
+    let t = ze.zellenteile(C, M) + co.cockpit(C, M) + fl.fluegelteile(b ? M.LOCH.roll : nil) + fl.finnenteile() + wa.schachtteile(C, M)
     return lw.teile(b ? t + hub.hubteile(C, M) : t + wa.duese_fest(C, M), "rumpf")
   }
   let gelenk = fn(name) {
@@ -80,16 +85,18 @@ fn bauen(M, b, hub, wr) {
     if g.name.starts_with("bein") { return g.bis * (1 - stufe(0.28, 1.0, f)) }
     if g.name.starts_with("klappe") { return g.bis * (1 - stufe(0.0, 0.30, f)) }
     if g.name.starts_with("schachttor") { return g.bis * s }
-    if b { for q in ["geblaesetor", "hilfstor", "bodentor", "duesentor", "rolltor", "duese"] { if g.name.starts_with(q) { return g.bis * schweben } } }
+    if b { let q = hub.anteil(g.name, schweben); if q != nil { return g.bis * q } }
     return nil
   }
   bau.bauen(M, T, M.NAME, {antrieb: "luft", stellung: stellung})
-  for n in ["duesenblatt *", "last *"] { model.allow(n, n); model.allow(n, ["rumpf *", "gelenk duese *"], 0.05); model.exempt([n], ["free_end", "hidden", "coincident", "open"]) }
+  for n in ["duesenblatt *", "last *"] { model.allow(n, n); model.allow(n, "rumpf *", 0.05); model.exempt([n], ["free_end", "hidden", "coincident", "open"]) }
+  // (die Lamellen der B hängen im Ring der schwenkbaren Düse)
+  if b { model.allow("duesenblatt *", "gelenk duese 3 *", 0.12) }
   // (die Räder sitzen auf ihren Achsen; die Hutze der Kanone in der Schulter)
   model.allow("gelenk rad *", "gelenk bein *", 0.12)
   model.allow("turm *", "rumpf *", 0.20)
   // (das Leitwerk eines Wracks legt das Spiel für sich hin)
   model.exempt(["wrack turm *"], ["floats"])
-  _kameras(M)
+  _kameras(M, b)
   model.budget(420000)
 }

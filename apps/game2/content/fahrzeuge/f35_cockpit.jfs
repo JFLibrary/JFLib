@@ -107,7 +107,7 @@ fn haube(C, M, glas = true) {
   let b = []
   for k in 0..17 { let q = k * 1.0; let n = 0.060 * math.sin_deg(180.0 * k / 16); b.push(lw.unter(KZ, z(3.560) + n, q == 0 ? 0.1 : q == 16 ? 15.9 : q, 0.034)) }
   t.push(teil(hin(geom.sweep(profile.rounded(0.026, 0.054, 0.008, 2), b, false, 60)), ze.TAFEL, "bogen"))
-  if glas { t.push(teil(hin(_bogen(C, 2.565, 5.270, 0.55, 15.45, 0.012, 0.005)), "f35_scheibe", "glas")) }
+  if glas { t.push(teil(hin(haut(C.KZ, z(2.565), z(5.270), 0.55, 15.45, 0.012, 0.005, 0.17, 1.0, 45)), "f35_scheibe", "glas")) }
   t.push(teil(hin(zwei(geom.sweep(profile.circle(0.005, 6), [lw.unter(KZ, zz, 0.64, -0.001) for zz in fo.staffel(z(2.660), z(5.255), [], 0.16)], false, 60))), ze.GUMMI, "dichtung"))
   // die Sprengschnur im Glas, der Spiegel und die Griffe am Bogen, die Riegel
   if glas { t.push(teil(hin(geom.merge([geom.sweep(profile.rect(0.009, 0.003), [lw.unter(KZ, zz, 8 + s * 0.30, 0.020) for zz in fo.staffel(z(3.70), z(5.17), [], 0.16)], false, 60) for s in [-1, 1]])), "f35_weiss", "sprengschnur")) }

@@ -1,0 +1,6 @@
+// (Munster) Das Jagdflugzeug F-35B als Modell, das senkrecht landen kann; die Teile teilt es mit der F-35A (f35_*.jfs), was nur sie hat, baut f35_hub.jfs.
+// Die Parameter: f35_bau.jfs.
+let bau = import("f35_bau.jfs")
+let wr = import("f35_wrack.jfs")
+let hub = import("f35_hub.jfs")
+bau.bauen(import("f_35b_masse.jfs"), true, hub, wr)
