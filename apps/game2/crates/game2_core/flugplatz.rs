@@ -47,6 +47,8 @@ pub const WENDEN: [[f64; 4]; 2] = [[-1170.5, -1000.0, BAHN_X - BAHN_B, -910.0], 
 pub const PARK: [f64; 4] = [-936.0, 240.0, -906.0, 318.0];
 /// the forklift beside it (x, z, yaw: its forks towards the pallets)
 pub const STAPLER_STAND: [f64; 3] = [-945.0, 285.0, -core::f64::consts::FRAC_PI_2];
+/// a lorry with the supply trailer behind it, both looking north, beside the way into the largest plane's tail
+pub const VERSORGUNG_STAND: [f64; 3] = [-985.0, 268.0, 0.0];
 /// its level place: its middle, its half sides
 pub const SCHWER_PLATZ: [f64; 4] = [-960.0, 190.0, 70.0, 140.0];
 

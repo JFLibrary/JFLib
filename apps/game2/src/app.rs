@@ -254,7 +254,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && *a != Art::Feldhaubitze) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::Versorgungsanhaenger)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
             // (the largest has an apron of its own)
@@ -318,6 +318,9 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     if hat(Art::Stapler) {
         ladung_hinstellen(s);
     }
+    if hat(Art::Versorgungsanhaenger) {
+        versorgung_hinstellen(s, hat(Art::LkwHx));
+    }
     // ---- the guns a lorry pulls: one on the park, its eye three and a half metres behind the lorry's hook (back to it, V), one ready in the
     // heath south of the driving ground
     if hat(Art::Feldhaubitze) {
@@ -330,6 +333,25 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
                 p.hinstellen(bereit);
             }
         }
+    }
+}
+
+/// a lorry of its own on the heavy apron, behind it the supply trailer, loaded, its eye half a metre behind the hook: V, and it goes
+fn versorgung_hinstellen(s: &mut Spiel, lkw: bool) {
+    let [x, z, gier] = game2_core::flugplatz::VERSORGUNG_STAND;
+    let y = game2_core::flugplatz::PLATZ_Y + 0.02;
+    if lkw {
+        let stand = (Vec3::new(x, y, z), gier);
+        s.panzer_dazu(Art::LkwHx, stand, stand);
+    }
+    let stand = (Vec3::new(x, y, z + 4.23 + 0.6 + 6.05), gier + core::f64::consts::PI);
+    s.panzer_dazu(Art::Versorgungsanhaenger, stand, stand);
+    let Some(g) = s.gefecht.as_mut() else { return };
+    let Some(p) = g.panzer.last_mut() else { return };
+    p.hinstellen(false);
+    let (l, bett) = (p.lage(&s.sim), p.bau.pritsche);
+    for (sorte, ort, dreh) in bett.map(game2_core::ladung::auf_pritsche).unwrap_or_default() {
+        g.ladung.dazu(&mut s.sim, sorte, l.transform_point(ort), stand.1 + core::f64::consts::PI + dreh);
     }
 }
 

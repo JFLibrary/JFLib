@@ -807,11 +807,13 @@ impl Spiel {
         }
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf && !belegt) {
             // (a gun on a trailer goes into its place or out of it)
-            if p.zug.is_some() { g.ansage = p.stellung_wechseln() } else { p.offen = !p.offen }
+            g.ansage = if p.bau.lastanhaenger() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
         }
         if !drin && e.auf && self.modus == Modus::ZuFuss {
             if let Some(k) = g.am_heck(&self.sim, self.figur.position) {
                 g.panzer[k].offen = true;
+            } else if let Some(k) = g.am_anhaenger(&self.sim, self.figur.position) {
+                g.ansage = g.bordwaende(&self.sim, k).or(g.ansage.take());
             }
         }
         if !drin && e.kuppeln && self.modus == Modus::ZuFuss {

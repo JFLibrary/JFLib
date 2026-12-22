@@ -650,6 +650,18 @@ const STAPLER: Werte = Werte {
     ..JEEP
 };
 
+/// a trailer for supplies (anhaenger.rs, ladung.rs): it only rolls, nobody turns it by hand
+const VERSORGUNGSANHAENGER: Werte = Werte {
+    masse: 4_900.0,
+    vor: 0.0,
+    zurueck: 0.0,
+    wenden: 0.0,
+    drehzahl: [0.0; 2],
+    waffen: &[],
+    loescher: 0,
+    ..JEEP
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -716,6 +728,7 @@ arten! {
     A400M "a400m" "A400M" "In die A400M steigen" 0 A400M;
     C5 "c5" "C-5 Super Galaxy" "In die C-5 steigen" 0 C5;
     Stapler "stapler" "Geländestapler" "In den Geländestapler steigen" 0 STAPLER;
+    Versorgungsanhaenger "versorgungsanhaenger" "Versorgungsanhänger" "An den Versorgungsanhänger treten" 0 VERSORGUNGSANHAENGER;
 }
 
 impl Art {
@@ -742,7 +755,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan" | "stapler")
+        matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan" | "stapler" | "versorgungsanhaenger")
     }
 
     /// who stops beside it gets ammunition; is mended

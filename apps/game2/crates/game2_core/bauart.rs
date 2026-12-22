@@ -427,6 +427,11 @@ fn jetteile(j: &Wert) -> Result<crate::jet::Jetteile, String> {
 }
 
 impl Bauart {
+    /// a trailer that carries (a bed with sides that fold down) instead of a gun
+    pub fn lastanhaenger(&self) -> bool {
+        self.gezogen.is_some() && self.w.waffen.is_empty()
+    }
+
     /// the joints of a bridge in the order they go out (back in the other one): first what puts its pieces together, then what carries
     /// it, each in the list's order; the last one lets it down
     pub fn legen_reihe(&self) -> Vec<usize> {
@@ -739,7 +744,8 @@ impl Bauart {
         let feder = w.masse * 9.81 / (2.0 * n * ruhe);
         let daempfer = 0.758 * sqrt(feder * w.masse / (2.0 * n));
         let mut feder_je = [1.0; ACHSEN];
-        if antrieb != Antrieb::Luft && achsen.len() > 1 {
+        // (a trailer's hook carries what its axles do not)
+        if antrieb != Antrieb::Luft && achsen.len() > 1 && !gezogen {
             let z = &achsen[..n as usize];
             let m = z.iter().sum::<f64>() / n;
             let k = n * (z3("WANNE_MITTE")?.z - m) / z.iter().map(|z| (z - m) * (z - m)).sum::<f64>();

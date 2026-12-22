@@ -403,13 +403,14 @@ fn flug(c: &mut Ctx) -> Result<(), String> {
 /// on the training area itself, on its own ground: everything stands still, the plane kneels on its apron
 fn auf_dem_platz(c: &mut Ctx) -> Result<(), String> {
     let mut s = crate::t_munster::spiel(&crate::app::munster_gelaende())?;
-    let viele = game2_core::ladung::aufstellung().len();
+    // (and what the supply trailer brings along)
+    let viele = game2_core::ladung::aufstellung().len() + game2_core::bauart::Bauart::lesen(Art::Versorgungsanhaenger)?.pritsche.map_or(0, |b| game2_core::ladung::auf_pritsche(b).len());
     let wo = |s: &Spiel| s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.lagen(&s.sim));
     lauf(&mut s, 60, &NICHTS);
     let a = wo(&s);
     lauf(&mut s, 60 * 10, &NICHTS);
-    let weit = a.iter().zip(wo(&s)).map(|(a, b)| a.zip(b).map_or(99.0, |(a, b)| (a.pos - b.pos).length().max(1.0 - b.rot.rotate(Vec3::Y).y))).fold(0.0, f64::max);
-    c.check(a.len() == viele && viele >= 35 && weit < 0.01, || format!("{} von {viele} Lasten stehen auf dem Platz, sie rutschen {weit:.3} m", a.len()));
+    let (weit, wer) = a.iter().zip(wo(&s)).map(|(a, b)| a.zip(b).map_or(99.0, |(a, b)| (a.pos - b.pos).length().max(1.0 - b.rot.rotate(Vec3::Y).y))).enumerate().fold((0.0, 0), |m, (k, w)| if w > m.0 { (w, k) } else { m });
+    c.check(a.len() == viele && viele >= 35 && weit < 0.01, || format!("{} von {viele} Lasten stehen auf dem Platz, Nummer {wer} rutscht {weit:.3} m", a.len()));
     let c5 = s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art == Art::C5)).ok_or("keine C-5")?;
     s.benutzen(&format!("panzer:{c5}"));
     lauf(&mut s, 60, &NICHTS);

@@ -1553,7 +1553,8 @@ impl Teile {
 
 /// where the figure stands in the hatch (its feet, its yaw); None while the lid is shut
 fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
-    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() {
+    // (a forklift has no hatch: its driver sits in his cab, `sitz`)
+    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() || b.gabel.is_some() {
         return None;
     }
     let t = turm_iso(b, &st.lage, if b.luke_fest { 0.0 } else { st.turm });

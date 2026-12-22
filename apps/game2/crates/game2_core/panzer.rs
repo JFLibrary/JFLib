@@ -452,7 +452,8 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     let mut form = Shape::cuboid(b.halb);
     if let Some(g) = &b.gezogen {
         // (a little of it rests on the hook; its legs are in the way of others, up to the eye)
-        schwer.z = g.last * g.oese.z - b.mitte.z;
+        let achse = b.achsen.iter().sum::<f64>() / b.n() as f64;
+        schwer.z = achse + g.last * (g.oese.z - achse) - b.mitte.z;
         let ecken = (0..8).map(|k| Vec3::new(if k & 1 == 0 { b.halb.x } else { -b.halb.x }, if k & 2 == 0 { b.halb.y } else { -b.halb.y }, if k & 4 == 0 { b.halb.z } else { -b.halb.z }));
         let spitze = [(0.25, -0.12), (-0.25, -0.12), (0.25, 0.10), (-0.25, 0.10)].map(|(x, y)| g.oese + Vec3::new(x, y, -0.75 * g.oese.z.signum()) - b.mitte);
         form = Shape::hull_from_points(&ecken.chain(spitze).collect::<Vec<_>>()).unwrap_or(form);
@@ -1083,8 +1084,8 @@ impl Panzer {
     /// the seats, what the player's eye and hand do in them
     fn setzen(&mut self, b: Option<&Befehl>) {
         let Some(b) = b else { return };
-        // (an aircraft has one seat, a forklift too)
-        let platz = b.platz.map(|p| if p == Platz::Richtschuetze && (self.jet().is_some() || self.bau.gabel.is_some()) { Platz::Fahrer } else { p });
+        // (an aircraft has one seat, a forklift too; beside a trailer one stands)
+        let platz = b.platz.map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && (self.jet().is_some() || self.bau.gabel.is_some()) { Platz::Fahrer } else { p });
         if let Some(p) = platz.filter(|p| *p != self.platz) {
             self.platz = p;
             // (the driver looks ahead, out of his visor)

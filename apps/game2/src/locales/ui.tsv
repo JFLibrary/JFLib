@@ -641,3 +641,16 @@ Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart	Le
 Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
 Mausrad: anderes Visier  ·  M: Karte	Mouse wheel: other sight  ·  M: map
 1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte	1 2 3, mouse wheel: weapon  ·  F1 F3: view  ·  M: map
+An den Versorgungsanhänger treten	Step up to the supply trailer
+Versorgungsanhänger	Supply trailer
+Anhänger anhängen	Hitch the trailer
+Anhänger abhängen	Unhitch the trailer
+T: Bordwände öffnen	T: lower the sides
+T: Bordwände schließen	T: raise the sides
+Bordwände offen	sides down
+abgestellt	parked
+geladen: {} kg	loaded: {} kg
+Die Bordwände erst im Stand öffnen.	Stop before lowering the sides.
+Die Ladung steht über den Rand: weiter in die Mitte setzen.	The load hangs over the edge: put it further to the middle.
+T: Bordwände  ·  V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug	T: sides  ·  V: unhitch  ·  Mouse: look around  ·  E: walk away  ·  Page Up, Page Down: another vehicle
+T: Bordwände  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt ihn mit V an	T: sides  ·  Mouse: look around  ·  E: walk away  ·  the lorry hitches it with V

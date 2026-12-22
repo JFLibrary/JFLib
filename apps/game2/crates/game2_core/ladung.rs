@@ -80,6 +80,23 @@ pub fn sorte_nr(datei: &str) -> Option<usize> {
     SORTEN.iter().position(|s| s.datei == datei)
 }
 
+/// what a supply trailer brings along: two aluminium pallets one behind the other, behind them a wooden one, all in its middle (nothing beside
+/// them: the tines are longer than a wooden pallet); the pockets look to its sides, where the forklift comes from; in its own frame, on its bed
+pub fn auf_pritsche([boden, von, bis, _]: [f64; 4]) -> Vec<(usize, Vec3, f64)> {
+    let mut v = Vec::new();
+    let mut z = von + 0.03;
+    for n in ["ladung_luftpalette", "ladung_luftpalette_fass", "ladung_palette"] {
+        let Some(s) = sorte_nr(n) else { continue };
+        let h = SORTEN[s].halb;
+        if z + 2.0 * h.x > bis {
+            break;
+        }
+        v.push((s, Vec3::new(0.0, boden + 0.004, z + h.x), core::f64::consts::FRAC_PI_2));
+        z += 2.0 * h.x + 0.03;
+    }
+    v
+}
+
 /// where they wait on the training area (kind, the middle of the bottom, yaw), in rows on `flugplatz::PARK`, their pockets to the west, where the
 /// forklift comes from
 pub fn aufstellung() -> Vec<(usize, Vec3, f64)> {
@@ -793,6 +810,24 @@ impl Gefecht {
             let Some([boden, von, bis, halb]) = self.panzer[k].bau.pritsche else { continue };
             let l = self.panzer[k].lage(sim);
             let (offen, aus, fracht) = (self.panzer[k].offen, self.panzer[k].zerstoert(), self.panzer[k].fracht.is_some());
+            // (with its sides down it is held, and what stands on it stands on a floor of its own, as in a plane: on its springs it would creep.
+            // Whoever pulls it away takes both from it)
+            let an = self.panzer[k].zug.as_ref().and_then(|z| z.an);
+            let gezogen = an.is_some_and(|i| self.panzer[i].gas > 0.3 || self.panzer[i].fahrt.abs() > 0.3);
+            let langsam = self.panzer[k].fahrt.abs() < 0.25;
+            let p = &mut self.panzer[k];
+            if !offen || aus || fracht || gezogen {
+                for id in p.deck.drain(..) {
+                    sim.remove(id);
+                }
+            } else if p.deck.is_empty() && langsam {
+                let mitte = l.mul(&Iso::at(Vec3::new(0.0, boden + 0.002 - 0.09, 0.5 * (von + bis))));
+                let b = RigidBody::kinematic(Shape::cuboid(Vec3::new(halb, 0.09, 0.5 * (bis - von))), mitte).with_layers(EBENE_DECK, EBENE_LADUNG);
+                p.deck.extend(sim.add(b));
+                if let Some(z) = p.zug.as_mut() {
+                    z.steht = Some(l);
+                }
+            }
             let mut schwer = 0.0;
             for n in 0..self.ladung.stuecke.len() {
                 let s = self.ladung.stuecke[n];
@@ -831,6 +866,21 @@ impl Gefecht {
                 self.panzer[k].ruhig = 0;
             }
         }
+    }
+
+    /// something on its bed is in the way of its sides
+    pub(crate) fn steht_ueber(&self, sim: &Simulation, k: usize) -> bool {
+        let Some([boden, von, bis, halb]) = self.panzer[k].bau.pritsche else { return false };
+        let l = self.panzer[k].lage(sim);
+        self.ladung.stuecke.iter().filter(|s| s.halt == Halt::Frei).any(|s| {
+            let Some(o) = sim.iso(s.koerper).filter(|o| (o.pos - l.pos).length() < 12.0) else { return false };
+            let rel = l.inv_mul(&o);
+            let h = ausmass(rel.rot, SORTEN[s.sorte].halb);
+            let (x, z) = (rel.pos.x.abs(), rel.pos.z);
+            let hoch = (boden - 0.10..boden + 0.45).contains(&(rel.pos.y - h.y));
+            // (it touches the bed, but does not stand within it)
+            hoch && x - h.x < halb && z + h.z > von && z - h.z < bis && (x + h.x > halb + 0.035 || z - h.z < von - 0.01 || z + h.z > bis + 0.01)
+        })
     }
 
     fn anbinden(&mut self, sim: &mut Simulation, k: usize, n: usize, rel: Iso) {
@@ -936,12 +986,12 @@ impl Gefecht {
             let so = &SORTEN[s.sorte];
             let Some(u) = sim.iso(s.koerper).filter(|o| (o.pos - f.pos).length() < 9.0).map(|o| o.mul(&unten(so.halb))) else { continue };
             let Some(b) = blick(so, g, &u.inv_mul(&f), x) else { continue };
-            // (ahead of the tines, not beside them; of a stack the one whose pocket is nearest in height)
+            // (ahead of the tines, not beside them; of two side by side the one they point at, of a stack the one whose pocket is nearest in height)
             let q = f.inverse_transform_point(u.pos);
             if q.x.abs() > so.halb.x + 0.6 || q.z < g.von || b.tief < -5.0 {
                 continue;
             }
-            let rang = if s.drin { -10.0 } else { b.tief.abs() + 2.0 * b.fehlt.abs() };
+            let rang = if s.drin { -10.0 } else { b.tief.abs() + 2.0 * b.fehlt.abs() + 4.0 * (q.x.abs() - 0.3).max(0.0) };
             if best.is_some_and(|b| b.0 <= rang) {
                 continue;
             }

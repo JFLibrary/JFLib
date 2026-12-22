@@ -489,7 +489,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
             zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("X  {}", t("Täuschkörper")), &format!("{}", p.nebel), false);
             continue;
         }
-        if p.bau.gabel.is_some() && q == Platz::Richtschuetze {
+        if p.bau.gabel.is_some() && q == Platz::Richtschuetze || p.bau.lastanhaenger() && q != Platz::Kommandant {
             continue;
         }
         zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("F{}  {}", i + 1, t(name)), "", q == platz);

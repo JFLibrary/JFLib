@@ -30,7 +30,7 @@ use crate::gefecht::{Gefecht, Was};
 use crate::panzer::{dreh, gelenk_iso, hin, Befehl, Hand, Panzer, Platz, GRAD, VORN};
 use crate::spiel::DT;
 use crate::umfeld::{Laut, LautArt};
-use crate::welt::{EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_DECK, EBENE_TUER, EBENE_WELT};
 
 /// what a trailer's file says of it (FAHRZEUG.md)
 #[derive(Clone, Debug)]
@@ -120,11 +120,13 @@ pub struct Anhaenger {
     weiss: u32,
     /// steel on steel: the eye on the pin, off it
     klirrt: bool,
+    /// where it stopped with something on it, where it stood as its sides went down
+    pub(crate) steht: Option<Iso>,
 }
 
 impl Anhaenger {
     fn neu() -> Anhaenger {
-        Anhaenger { stellung: Stellung::Fahrt, bereit: false, von_anfang: false, fest: false, an: None, gelenk: None, hebt_an: None, bremse: 0.0, wende: 0.0, hebt: false, daneben: false, leute: Vec::new(), schreck: 0.0, weiss: 0, klirrt: false }
+        Anhaenger { stellung: Stellung::Fahrt, bereit: false, von_anfang: false, fest: false, an: None, gelenk: None, hebt_an: None, bremse: 0.0, wende: 0.0, hebt: false, daneben: false, leute: Vec::new(), schreck: 0.0, weiss: 0, klirrt: false, steht: None }
     }
 
     /// the eye is on the hook
@@ -220,7 +222,7 @@ impl Panzer {
     pub(crate) fn stellung_tick(&mut self, sim: &Simulation, hand: &Hand, l: &Iso) {
         let b = self.bau.clone();
         let (Some(g), Some(mut z)) = (&b.gezogen, self.zug.take()) else { return };
-        if matches!(hand, Hand::Besatzung(_)) && z.an.is_none() {
+        if matches!(hand, Hand::Besatzung(_)) && z.an.is_none() && !b.lastanhaenger() {
             z.bereit = true;
         }
         let bereit = z.bereit;
@@ -236,7 +238,7 @@ impl Panzer {
             z.daneben = q.abs() > if z.daneben { 0.3 } else { 0.98 } * b.w.schwenk;
             will = if z.daneben { clamp(q / (8.0 * GRAD), -1.0, 1.0) } else { 0.0 };
         }
-        if z.an.is_some() || z.stellung == Stellung::Wechselt || bereit != (z.stellung == Stellung::Feuer) {
+        if z.an.is_some() || b.w.wenden == 0.0 || z.stellung == Stellung::Wechselt || bereit != (z.stellung == Stellung::Feuer) {
             will = 0.0;
         }
         z.hebt = will != 0.0 || z.wende != 0.0;
@@ -318,7 +320,7 @@ impl Panzer {
     /// its wheels on the ground, its legs where they stand, the crew's hands on it
     pub(crate) fn rollen(&mut self, sim: &mut Simulation, l: &Iso) {
         let b = self.bau.clone();
-        let (Some(g), Some(z)) = (&b.gezogen, self.zug.as_ref()) else { return };
+        let (Some(g), Some(z)) = (&b.gezogen, self.zug.as_mut()) else { return };
         // (on a recovery vehicle's rope it rolls too, unless its legs are down)
         let frei = z.an.is_some() || self.geschleppt && z.stellung == Stellung::Fahrt;
         let haengt = z.haengt();
@@ -327,9 +329,17 @@ impl Panzer {
         let up = l.rot.rotate(Vec3::Y);
         self.fahrt = v.0.dot(ahead);
         self.lenk = 0.0;
-        // ---- at rest it is held, whoever stands beside it
-        if self.ruhig > 60 && !frei && z.wende == 0.0 && self.beladen == 0.0 {
+        // ---- at rest it is held, whoever stands beside it; with its sides down whatever stands on it (ladung.rs: `pritschen`)
+        let offen = !self.deck.is_empty();
+        if self.ruhig > 60 && !frei && z.wende == 0.0 && self.beladen == 0.0 || offen {
             sim.set_gravity_scale(self.koerper, 0.0);
+            if offen {
+                // (on a hook the pin pushes at it in every step: back to where it was)
+                let s = *z.steht.get_or_insert(*l);
+                if (s.pos - l.pos).length() > 1e-4 {
+                    sim.set_iso(self.koerper, Iso::new(s.transform_point(b.mitte), s.rot));
+                }
+            }
             sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
             for k in self.ketten.iter_mut() {
                 k.tempo = 0.0;
@@ -351,7 +361,12 @@ impl Panzer {
         // (what stands on its bed is on its springs: they are as much stiffer as it is heavier, air springs do that)
         let schwer = self.beladen / b.w.masse;
         let teil = (b.w.masse + self.beladen) / (2.0 * n as f64);
-        let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
+        // (loaded it cannot be held as one at rest is, what stands on it pulls at it: its brakes bring it back to where it stopped, until something
+        // pushes it away)
+        z.steht = if frei || z.wende != 0.0 || self.beladen == 0.0 { None } else { z.steht.filter(|s| flach(s.pos - l.pos).length() < 0.05).or_else(|| (v.0.length() < 0.10).then_some(*l)) };
+        let steht = z.steht;
+        let ab = |p: Vec3| steht.map_or(Vec3::ZERO, |s| flach(p - s.transform_point(l.inverse_transform_point(p))) * 3.0);
+        let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_DECK);
         let (rr, ry) = (b.rolle_r, b.rolle_y);
         let (dz, dx) = (0.675 * rr, 0.234 * b.breite);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * n + g.stuetzen.len());
@@ -383,7 +398,7 @@ impl Panzer {
                 let vp = sim.velocity_at(self.koerper, p).unwrap_or(Vec3::ZERO);
                 let mut kraft = b.feder * (1.0 + schwer) * b.feder_je[i] * druck.min(b.ein + b.ruhe) - b.daempfer * (1.0 + schwer) * vp.dot(up);
                 // (what the step's gravity will do down a slope is held already)
-                let vp = vp - Vec3::Y * (9.81 * DT);
+                let vp = vp - Vec3::Y * (9.81 * DT) + ab(p);
                 if hoch > b.ein {
                     kraft += 4.25 * b.feder * (1.0 + schwer) * (hoch - b.ein);
                 }
@@ -417,7 +432,7 @@ impl Panzer {
                 let Some((_, h)) = sim.world().ray_cast(o + up * 0.8, -up, 1.1, &filter) else { continue };
                 let v = sim.velocity_at(self.koerper, o).unwrap_or(Vec3::ZERO);
                 let kraft = clamp(feder * (0.8 - h.t) - daempfer * v.dot(up), 0.0, 0.8 * m) * anteil;
-                let quer = v - Vec3::Y * (9.81 * DT);
+                let quer = v - Vec3::Y * (9.81 * DT) + ab(o);
                 let quer = quer - up * quer.dot(up);
                 // (dug in it holds whatever comes, on its small wheels its weight does, in the crew's hands nothing)
                 let haelt = if frei || z.wende != 0.0 { 0.0 } else if z.fest { 0.4 * m * DT } else { 0.6 * kraft * DT };
@@ -505,6 +520,35 @@ impl Gefecht {
         } else {
             (d[0] < SEHEN && fuss.is_none()).then_some(Kuppel::Fern(d[0]))
         }
+    }
+
+    /// the trailer the key for the hook would take now
+    pub fn kuppelt_an(&self, sim: &Simulation, fuss: Option<Vec3>) -> Option<usize> {
+        let wer = if fuss.is_none() { Some(self.mein) } else { None };
+        self.angehaengt(sim, wer, fuss).or_else(|| self.naechstes_paar(sim, wer, fuss).map(|x| x.1))
+    }
+
+    /// the trailer with a bed somebody on foot stands beside
+    pub fn am_anhaenger(&self, sim: &Simulation, ort: Vec3) -> Option<usize> {
+        self.panzer.iter().position(|p| {
+            let a = p.lage(sim).inverse_transform_point(ort) - p.bau.mitte;
+            p.bau.lastanhaenger() && !p.zerstoert() && a.x.abs() < p.bau.halb.x + 1.6 && a.z.abs() < p.bau.halb.z + 1.6 && a.y.abs() < 2.5
+        })
+    }
+
+    /// its sides down, up again -> why not
+    pub(crate) fn bordwaende(&mut self, sim: &Simulation, k: usize) -> Option<&'static str> {
+        let p = self.panzer.get(k)?;
+        if !p.offen && sim.velocity(p.koerper).is_some_and(|v| v.0.length() > 0.7) {
+            return Some("Die Bordwände erst im Stand öffnen.");
+        }
+        if p.offen && self.steht_ueber(sim, k) {
+            return Some("Die Ladung steht über den Rand: weiter in die Mitte setzen.");
+        }
+        let p = &mut self.panzer[k];
+        p.offen = !p.offen;
+        p.laute.push(Laut { art: LautArt::Gurt, ort: p.lage(sim).pos });
+        None
     }
 
     /// the trailer this one pulls or is, or the one whose eye is at somebody's feet
@@ -606,7 +650,7 @@ impl Gefecht {
     /// the player wants the map or a shot before the gun is ready
     pub(crate) fn noch_nicht(&mut self, b: &Befehl) {
         let Some(p) = self.panzer.get(self.mein).filter(|p| !p.zerstoert() && (b.arbeit || b.feuer)) else { return };
-        if let Some(z) = p.zug.as_ref().filter(|_| !p.bereit()) {
+        if let Some(z) = p.zug.as_ref().filter(|_| !p.bereit() && !p.bau.lastanhaenger()) {
             self.ansage = Some(if z.an.is_some() { "Zum Feuern erst abhängen." } else if z.bereit { "Noch nicht in Stellung." } else { "Erst in Stellung gehen: T." });
         }
     }
