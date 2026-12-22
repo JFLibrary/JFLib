@@ -326,9 +326,10 @@ impl Ki {
         sim.world().ray_cast(a, w * (1.0 / l), l - luft, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none()
     }
 
-    /// the nearest find of the Pegasus within so many metres (aufklaerung.rs)
-    fn hinweis(&self, b: &Lagebild, hier: Vec3, weit: f64) -> Option<Vec3> {
-        b.hinweise.iter().map(|h| h.1).filter(|q| weite(*q, hier) < weit).min_by(|x, y| weite(*x, hier).total_cmp(&weite(*y, hier)))
+    /// the nearest find of the Pegasus within so many metres (aufklaerung.rs); `luft`: of those that the E-3A's radar sees in the air
+    /// (their height is known: awacs.rs)
+    fn hinweis(&self, b: &Lagebild, hier: Vec3, weit: f64, luft: bool) -> Option<Vec3> {
+        b.hinweise.iter().map(|h| h.1).filter(|q| (q.y > 0.0) == luft && weite(*q, hier) < weit).min_by(|x, y| weite(*x, hier).total_cmp(&weite(*y, hier)))
     }
 
     /// whom it sees best: the one it already fights, else the nearest
@@ -458,7 +459,7 @@ impl Ki {
                 // (it keeps the place in its sight for a while)
                 (None, Some(q)) if self.weg_seit < 6.0 => Some([im_rumpf(&l, q - l.pos)[0], 0.01]),
                 // (the gun waits where the Pegasus heard one of them)
-                _ => match self.hinweis(b, l.pos, 900.0) {
+                _ => match self.hinweis(b, l.pos, 2400.0, true).filter(|_| p.bau.w.radar).or(self.hinweis(b, l.pos, 900.0, false)) {
                     Some(q) => Some([im_rumpf(&l, q - l.pos)[0], 0.01]),
                     None => Some([0.0, 0.02]),
                 },
@@ -684,7 +685,7 @@ impl Ki {
             self.neu = 9.0;
             let ziel = b.ziele.iter().filter(|z| !z.wrack && z.seite != seite).min_by(|x, y| weite(x.lage.pos, l.pos).total_cmp(&weite(y.lage.pos, l.pos)));
             // (a find of the Pegasus not too far off goes before)
-            let ziel = self.hinweis(b, l.pos, 1400.0).or(ziel.map(|z| z.lage.pos));
+            let ziel = self.hinweis(b, l.pos, 1400.0, false).or(ziel.map(|z| z.lage.pos));
             match ziel {
                 Some(z) => {
                     self.weg = b.strassen.weg(hier, [z.x, z.z], &self.meiden);

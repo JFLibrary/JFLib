@@ -8,6 +8,9 @@
 //              then one picture every few frames, in turn, only while he is there: a thread paints and packs it (the map takes some
 //              milliseconds), the frame only puts it up.  Before that they cost nothing
 //
+// The E-3A has the same five and a sixth, the air (`luftbild`): the beam that goes round, the aircraft of the other side its radar follows, one's own,
+// their heights and speeds.  Its middle column of desks and the leader's wall show that one large.
+//
 // Nothing of a vehicle that was not found is on them: what is drawn comes from Aufklaerung::funde alone.
 
 use alloc::boxed::Box;
@@ -16,9 +19,11 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use game2_core::aufklaerung::{klangbild, Band, Fund, Kenntnis, Peilung, Signal, Suche, NENNEN_AB, REICHWEITE, TOENE, VIERTEL};
+use game2_core::aufklaerung::{klangbild, Band, Fund, Kenntnis, Peilung, Signal, Suche, NENNEN_AB, TOENE, VIERTEL};
+use game2_core::awacs::{gehoer, Spur};
+use game2_core::bauart::Art;
 use game2_core::munster::Gelaende;
-use game2_core::pegasus::{Bahn, Form, Schirm, Zentrale};
+use game2_core::pegasus::{raum, Bahn, Form, Schirm, Zentrale};
 use game2_core::spiel::Spiel;
 use gfx::{Dc, Surface, FMT_XRGB};
 use physics::math::{atan2, sincos, sqrt};
@@ -37,8 +42,9 @@ const UNTEN: Transform = Transform { pos: [0.0, -900.0, 0.0], rot: [0.0, 0.0, 0.
 /// what the screens show
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lage {
-    /// the plane's number
+    /// the plane's number, its kind
     pub nr: usize,
+    pub art: Art,
     pub uhr: u64,
     pub ort: Vec3,
     /// 0 north, clockwise (radians); m/s; m above the ground
@@ -55,24 +61,49 @@ pub struct Lage {
     pub hoert: bool,
     pub an: bool,
     pub uebung: bool,
+    /// (the E-3A) its radar looks, where its beam points (0 north, clockwise; radians)
+    pub radar: bool,
+    pub strahl: f64,
     /// one's own side's vehicles: where, whether whole
     pub eigene: Vec<([f64; 2], bool)>,
+    /// (the E-3A) one's own aircraft in the air: they answer with their names
+    pub flieger: Vec<Flieger>,
+}
+
+/// one's own aircraft in the air
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Flieger {
+    pub art: Art,
+    pub ort: [f64; 2],
+    pub hoehe: f64,
+    pub v: [f64; 2],
+}
+
+/// one's own side's aircraft in the air, while an E-3A's radar looks (without `ohne`: the plane itself)
+pub fn eigene_flieger(s: &Spiel, ohne: Option<usize>) -> Vec<Flieger> {
+    let Some(g) = s.gefecht.as_ref().filter(|g| g.aufklaerung.radar) else { return Vec::new() };
+    g.panzer
+        .iter()
+        .filter(|p| p.seite == g.seite && !p.zerstoert() && Some(p.nr) != ohne && p.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 3.0))
+        .map(|p| {
+            let (o, v) = (p.lage(&s.sim).pos, s.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0));
+            Flieger { art: p.bau.art, ort: [o.x, o.z], hoehe: o.y, v: [v.x, v.z] }
+        })
+        .collect()
 }
 
 impl Lage {
-    /// (None: nobody is in or beside a Pegasus: nobody would see it)
+    /// (None: nobody is in or beside a Pegasus or an E-3A: nobody would see it; the nearer of two)
     pub fn von(s: &Spiel) -> Option<Lage> {
         let g = s.gefecht.as_ref()?;
-        let p = g.panzer.iter().find(|p| p.pegasus().is_some() && !p.zerstoert())?;
-        let l = p.lage(&s.sim);
-        if (l.pos - s.fokus()).length() > 40.0 {
-            return None;
-        }
+        let auge = s.fokus();
+        let (_, l, p) = g.panzer.iter().filter(|p| p.pegasus().is_some() && !p.zerstoert()).map(|p| { let l = p.lage(&s.sim); ((l.pos - auge).length(), l, p) }).filter(|x| x.0 <= 40.0).min_by(|a, b| a.0.total_cmp(&b.0))?;
         let a = &g.aufklaerung;
         let v = s.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
         let vorn = l.rot.rotate(Vec3::Z);
         Some(Lage {
             nr: p.nr,
+            art: p.bau.art,
             uhr: g.uhr,
             ort: l.pos,
             kurs: atan2(vorn.x, -vorn.z),
@@ -88,6 +119,9 @@ impl Lage {
             hoert: a.hoert,
             an: a.an,
             uebung: a.uebung,
+            radar: a.radar,
+            strahl: a.strahl,
+            flieger: if gehoer(p.bau.art).radar { eigene_flieger(s, Some(p.nr)) } else { Vec::new() },
             eigene: g.panzer.iter().filter(|q| q.seite == g.seite && q.nr != p.nr && q.jet().is_none()).map(|q| { let o = q.lage(&s.sim).pos; ([o.x, o.z], !q.zerstoert()) }).collect(),
         })
     }
@@ -219,7 +253,14 @@ pub struct Maler {
 }
 
 /// the pictures: how large each is painted; the texture it lies in is the square of the width
-const GROSS: [[i32; 2]; 5] = [[1024, 640], [512, 512], [512, 512], [512, 288], [512, 288]];
+const GROSS: [[i32; 2]; 6] = [[1024, 640], [512, 512], [512, 512], [512, 288], [512, 288], [1024, 640]];
+/// the picture of the air: only where there is a radar
+const LUFT: usize = 5;
+
+/// how many of the pictures a kind's desks show
+pub fn bilder(a: Art) -> usize {
+    if gehoer(a).radar { GROSS.len() } else { LUFT }
+}
 /// half the map's side (m): the plane circles round the area
 const KARTE: f64 = 1900.0;
 
@@ -281,6 +322,7 @@ impl Maler {
             1 => liste(&mut z, l),
             2 => klang(&mut z, l),
             3 => band(&mut z, l),
+            LUFT => luftbild(&mut z, l),
             _ => stand(&mut z, l),
         }
         z.sf
@@ -345,6 +387,10 @@ fn karte(z: &mut Tafel, l: &Lage, hinten: Option<Vec<u8>>) {
     for f in &l.funde {
         let mein = Some(f.nr) == l.gewaehlt;
         let c = farbe(f, mein);
+        // (what flies goes on that way: where it will be in fifteen seconds)
+        if let Some(x) = &f.spur {
+            z.linie(p(f.ort), p([f.ort[0] + 15.0 * x.v[0], f.ort[1] + 15.0 * x.v[1]]), 1.8, c);
+        }
         let q: Vec<[f64; 2]> = rund(f, 40).into_iter().map(p).collect();
         z.zug(&q, true, if mein { 2.6 } else { 1.7 }, c);
         let m = p(f.ort);
@@ -381,14 +427,18 @@ fn karte(z: &mut Tafel, l: &Lage, hinten: Option<Vec<u8>>) {
     z.schrift(x, 88, &fuell(&t("Fund {}"), &[format!("{}", f.nr)]), 20, true, AMBER, 0);
     z.schrift(x, 122, &t(f.kenntnis().name()), 27, true, TEXT, 0);
     let ([a, b], _) = f.ellipse();
-    let zeilen = [
-        (t("Planquadrat"), planquadrat(f.ort[0], f.ort[1])),
-        (t("Genauigkeit"), format!("{} × {} m", (a / 5.0 + 0.5) as i64 * 5, (b / 5.0 + 0.5) as i64 * 5)),
-        (t("Peilungen"), format!("{}", f.peilungen)),
-        (t("Quelle"), t(if f.band == Band::Radar { "Radar" } else { "Funk" })),
-        (t("Bewegung"), t(if f.faehrt { "fährt" } else { "steht" })),
-        (t("gehört"), alter(f.alter)),
-    ];
+    let genau = (t("Genauigkeit"), format!("{} × {} m", (a / 5.0 + 0.5) as i64 * 5, (b / 5.0 + 0.5) as i64 * 5));
+    let zeilen = match &f.spur {
+        Some(x) => [(t("Planquadrat"), quadrat(f.ort)), genau, (t("Höhe"), hoch(x.hoehe)), (t("Kurs"), grad(x.kurs().0)), (t("Tempo"), kmh(x.kurs().1)), (t("Radarkontakt"), alter(f.alter))],
+        None => [
+            (t("Planquadrat"), planquadrat(f.ort[0], f.ort[1])),
+            genau,
+            (t("Peilungen"), format!("{}", f.peilungen)),
+            (t("Quelle"), t(if f.band == Band::Radar { "Radar" } else { "Funk" })),
+            (t("Bewegung"), t(if f.faehrt { "fährt" } else { "steht" })),
+            (t("gehört"), alter(f.alter)),
+        ],
+    };
     for (i, (n, v)) in zeilen.iter().enumerate() {
         let y = 164 + 32 * i as i32;
         z.schrift(x, y, n, 19, false, LEISE, 0);
@@ -411,6 +461,137 @@ fn karte(z: &mut Tafel, l: &Lage, hinten: Option<Vec<u8>>) {
         z.schrift(x, y + 30, &t(tun), 18, false, AMBER, 0);
     }
     z.schrift(x, y + 58, &t(if f.gemeldet { "steht auf der Karte" } else { "B: auf die Karte" }), 18, false, if f.gemeldet { GRUEN } else { TEXT }, 0);
+}
+
+/// the square of the map, for what flies: it may be beyond them
+pub fn quadrat(o: [f64; 2]) -> String {
+    if o[0].abs().max(o[1].abs()) > game2_core::munster::HALB { t("außerhalb") } else { planquadrat(o[0], o[1]) }
+}
+
+pub fn hoch(y: f64) -> String {
+    fuell(&t("{} m"), &[format!("{}", (y.max(0.0) / 10.0 + 0.5) as i64 * 10)])
+}
+
+fn grad(kurs: f64) -> String {
+    format!("{:03}°", ((kurs / GRAD + 360.5) as i64) % 360)
+}
+
+pub fn kmh(v: f64) -> String {
+    fuell(&t("{} km/h"), &[format!("{}", (v * 0.36 + 0.5) as i64 * 10)])
+}
+
+// ---- the air
+
+/// half the side of what the picture of the air shows (m)
+const LUFT_HALB: f64 = 5600.0;
+
+/// an aircraft on it: the sign (one's own a half circle over its place, the other side's a roof), where it will be in half a minute, its height
+fn luftzeichen(z: &mut Tafel, q: [f64; 2], hin: [f64; 2], feind: bool, breit: f64, farbe: u32) {
+    z.linie(q, hin, 1.6, farbe);
+    let r = 9.0;
+    let p: Vec<[f64; 2]> = if feind {
+        alloc::vec![[q[0] - r, q[1] + 3.0], [q[0], q[1] - r], [q[0] + r, q[1] + 3.0]]
+    } else {
+        (0..=10).map(|i| { let (s, c) = sincos(core::f64::consts::PI * f64::from(i) / 10.0); [q[0] - r * c, q[1] + 3.0 - r * s] }).collect()
+    };
+    z.zug(&p, false, breit, farbe);
+    z.rect(q[0] as i32 - 1, q[1] as i32 - 1, 3, 3, farbe);
+}
+
+/// what the radar sees: its beam, rings about the plane, the area's square and the runway, the tracks; beside it all of them one below the other
+fn luftbild(z: &mut Tafel, l: &Lage) {
+    let n = GROSS[LUFT][1];
+    z.rect(0, 0, n, n, 0xFF08_1118);
+    let m = 2.0 * LUFT_HALB / f64::from(n);
+    let p = |o: [f64; 2]| [(o[0] + LUFT_HALB) / m, (o[1] + LUFT_HALB) / m];
+    let ich = [l.ort.x, l.ort.z];
+    z.dc.clip_push(0, 0, n, n);
+    // ---- the area and its runway
+    let h = game2_core::munster::HALB;
+    let q = [p([-h, -h]), p([h, h])];
+    z.rect(q[0][0] as i32, q[0][1] as i32, (q[1][0] - q[0][0]) as i32, (q[1][1] - q[0][1]) as i32, 0xFF0E_1D27);
+    z.rahmen(q[0][0] as i32, q[0][1] as i32, (q[1][0] - q[0][0]) as i32, (q[1][1] - q[0][1]) as i32, 0xFF35_4E5E);
+    let (bx, bz) = (game2_core::flugplatz::BAHN_X, game2_core::flugplatz::BAHN_Z);
+    z.linie(p([bx, bz[0]]), p([bx, bz[1]]), 2.6, 0xFF5E_7B8C);
+    // ---- the rings about the plane, two kilometres from one to the next
+    for k in 1..=5 {
+        let r = 2000.0 * f64::from(k);
+        let kreis: Vec<[f64; 2]> = (0..72).map(|i| { let (s, c) = sincos(core::f64::consts::TAU * f64::from(i) / 72.0); p([ich[0] + r * s, ich[1] - r * c]) }).collect();
+        z.zug(&kreis, true, 1.0, 0x4A6F_B4E0);
+        let o = p([ich[0], ich[1] - r]);
+        z.schrift(o[0] as i32, o[1] as i32 - 3, &format!("{}", 2 * k), 13, false, LEISE, 1);
+    }
+    // ---- the beam, and what it leaves behind it
+    if l.radar {
+        for k in 0..36 {
+            let (s, c) = sincos(l.strahl - 0.018 * f64::from(k));
+            let a = 150 / (1 + k as u32);
+            z.linie(p(ich), p([ich[0] + 14_000.0 * s, ich[1] - 14_000.0 * c]), if k == 0 { 1.8 } else { 3.0 }, a.max(6) << 24 | 0x008F_C880);
+        }
+    }
+    if l.bahn.an {
+        let q: Vec<[f64; 2]> = l.bahn.linie(72).into_iter().map(p).collect();
+        for k in (0..q.len()).step_by(2) {
+            z.linie(q[k], q[(k + 1) % q.len()], 1.3, 0x806F_B4E0);
+        }
+    }
+    // ---- one's own, the others
+    for f in &l.flieger {
+        luftzeichen(z, p(f.ort), p([f.ort[0] + 30.0 * f.v[0], f.ort[1] + 30.0 * f.v[1]]), false, 2.0, BLAU);
+        let q = p(f.ort);
+        z.schrift(q[0] as i32 + 13, q[1] as i32 + 5, f.art.name(), 14, true, BLAU, 0);
+    }
+    let spuren: Vec<(&Fund, &Spur)> = l.funde.iter().filter_map(|f| f.spur.as_ref().map(|x| (f, x))).collect();
+    for (f, x) in &spuren {
+        let mein = Some(f.nr) == l.gewaehlt;
+        let c = farbe(f, mein);
+        let q = p(f.ort);
+        luftzeichen(z, q, p([f.ort[0] + 30.0 * x.v[0], f.ort[1] + 30.0 * x.v[1]]), true, if mein { 3.0 } else { 2.2 }, c);
+        z.schrift(q[0] as i32 + 13, q[1] as i32 + 1, &format!("{}", f.nr), 15, true, c, 0);
+        z.schrift(q[0] as i32 + 13, q[1] as i32 + 15, &hoch(x.hoehe), 13, false, c, 0);
+    }
+    // ---- the plane itself
+    let (s, c) = sincos(l.kurs);
+    let o = p(ich);
+    let d = |a: f64, b: f64| [o[0] + a * c + b * s, o[1] + a * s - b * c];
+    for (a, b) in [(d(0.0, 11.0), d(0.0, -9.0)), (d(-11.0, -3.0), d(0.0, 3.0)), (d(11.0, -3.0), d(0.0, 3.0)), (d(-4.0, -9.0), d(4.0, -9.0))] {
+        z.linie(a, b, 2.6, 0xFFF2_F6F8);
+    }
+    z.dc.clip_pop();
+    // ---- beside it: the list
+    let (x, w) = (n + 18, GROSS[LUFT][0] - n - 36);
+    z.rect(n, 0, 2, n, RAND);
+    z.schrift(x, 34, &t("Luftlage"), 24, true, TEXT, 0);
+    z.schrift(x + w, 34, &t(if l.radar { "Radar ein" } else if l.an { "Radar gestört" } else { "am Boden: Radar aus" }), 18, false, if l.radar { GRUEN } else { AMBER }, 2);
+    z.rect(x, 48, w, 1, RAND);
+    let mut y = 80;
+    z.schrift(x, y, &t("Gegner"), 18, true, ROT, 0);
+    z.schrift(x + w, y, &format!("{}", spuren.len()), 18, true, TEXT, 2);
+    for (f, s) in spuren.iter().take(5) {
+        let mein = Some(f.nr) == l.gewaehlt;
+        if mein {
+            z.rect(x - 8, y + 10, w + 16, 54, 0xFF22_3645);
+            z.rect(x - 8, y + 10, 5, 54, AMBER);
+        }
+        z.schrift(x + 8, y + 34, &format!("{}  {}", f.nr, t(f.kenntnis().name())), 20, true, if mein { AMBER } else { TEXT }, 0);
+        z.schrift(x + w, y + 34, &alter(f.alter), 16, false, if f.alter < 3.0 { GRUEN } else { LEISE }, 2);
+        let (kurs, v) = s.kurs();
+        z.schrift(x + 8, y + 56, &format!("{}  ·  {}  ·  {}", hoch(s.hoehe), kmh(v), grad(kurs)), 16, false, LEISE, 0);
+        y += 58;
+    }
+    if spuren.is_empty() {
+        z.schrift(x + 8, y + 32, &t(if l.radar { "kein Flugzeug zu sehen" } else { "–" }), 18, false, LEISE, 0);
+        y += 34;
+    }
+    y += 40;
+    z.schrift(x, y, &t("Eigene"), 18, true, BLAU, 0);
+    z.schrift(x + w, y, &format!("{}", l.flieger.len()), 18, true, TEXT, 2);
+    for f in l.flieger.iter().take(((n - y - 20) / 46).max(0) as usize) {
+        z.schrift(x + 8, y + 28, f.art.name(), 18, true, TEXT, 0);
+        let v = sqrt(f.v[0] * f.v[0] + f.v[1] * f.v[1]);
+        z.schrift(x + 8, y + 47, &format!("{}  ·  {}  ·  {}", hoch(f.hoehe), kmh(v), grad(atan2(f.v[0], -f.v[1]))), 15, false, LEISE, 0);
+        y += 46;
+    }
 }
 
 /// a find's ellipse as points of the ground
@@ -446,7 +627,7 @@ fn liste(z: &mut Tafel, l: &Lage) {
         }
         z.schrift(56, y + 24, &format!("{}", f.nr), 20, true, if mein { AMBER } else { LEISE }, 2);
         z.schrift(70, y + 24, &t(f.kenntnis().name()), 20, mein, if matches!(f.kenntnis(), Kenntnis::Signal) { LEISE } else { TEXT }, 0);
-        z.schrift(488, y + 24, &planquadrat(f.ort[0], f.ort[1]), 20, true, TEXT, 2);
+        z.schrift(488, y + 24, &quadrat(f.ort), 20, true, TEXT, 2);
         z.balken([70, y + 34, 200, 6], f.wissen, if f.erkannt() { GRUEN } else { AMBER });
         z.schrift(488, y + 44, &alter(f.alter), 16, false, if f.alter < 5.0 { BLAU } else { LEISE }, 2);
         if f.gemeldet {
@@ -544,27 +725,29 @@ fn band(z: &mut Tafel, l: &Lage) {
 
 /// the plane and where it is looked
 fn stand(z: &mut Tafel, l: &Lage) {
-    z.schrift(14, 27, "Pegasus", 20, true, TEXT, 0);
+    z.schrift(14, 27, l.art.name(), 20, true, TEXT, 0);
     let was = if l.kreist { t(if l.bahn.form == Form::Kreis { "Autopilot: Kreis" } else { "Autopilot: Rennbahn" }) } else if l.ueber < 2.0 { t("am Boden") } else { t("von Hand") };
     z.schrift(500, 27, &was, 18, true, if l.kreist { GRUEN } else { AMBER }, 2);
     z.rect(14, 38, 486, 2, RAND);
-    let grad = l.kurs / GRAD + if l.kurs < 0.0 { 360.0 } else { 0.0 };
-    for (i, (n, v)) in [(t("Höhe"), format!("{} m", (l.ort.y / 10.0 + 0.5) as i64 * 10)), (t("Tempo"), fuell(&t("{} km/h"), &[format!("{}", (l.tempo * 3.6 + 0.5) as i64)])), (t("Kurs"), format!("{:03}°", (grad + 0.5) as i64 % 360))].into_iter().enumerate() {
+    for (i, (n, v)) in [(t("Höhe"), format!("{} m", (l.ort.y / 10.0 + 0.5) as i64 * 10)), (t("Tempo"), fuell(&t("{} km/h"), &[format!("{}", (l.tempo * 3.6 + 0.5) as i64)])), (t("Kurs"), grad(l.kurs))].into_iter().enumerate() {
         let x = 14 + 164 * i as i32;
         z.schrift(x, 68, &n, 16, false, LEISE, 0);
         z.schrift(x, 98, &v, 25, true, TEXT, 0);
     }
     // (how far it hears from this height)
+    let ohr = gehoer(l.art);
     let k = (0.30 + l.ueber / 850.0).clamp(0.30, 1.0);
     z.schrift(14, 134, &t("hört Funk bis"), 17, false, LEISE, 0);
-    z.schrift(256, 134, &if l.an { format!("{} km", format!("{:.1}", REICHWEITE[0] * k / 1000.0).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." })) } else { String::from("–") }, 18, true, TEXT, 0);
+    z.schrift(256, 134, &if l.an { format!("{} km", format!("{:.1}", ohr.reichweite[0] * k / 1000.0).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." })) } else { String::from("–") }, 18, true, TEXT, 0);
     z.balken([330, 122, 170, 12], if l.an { k } else { 0.0 }, BLAU);
     z.rect(14, 150, 486, 1, RAND);
     z.schrift(14, 180, &t("Suche"), 17, false, LEISE, 0);
     let b = match l.suche.band {
+        None if ohr.radar => t("Boden und Luft"),
         None => t("Funk und Radar"),
         Some(Band::Funk) => t("nur Funk"),
         Some(Band::Radar) => t("nur Radar"),
+        Some(Band::Luft) => t("nur Luftziele"),
     };
     z.schrift(120, 180, &b, 19, true, TEXT, 0);
     z.schrift(120, 206, &t(l.suche.viertel.map_or("ganzer Platz", |v| VIERTEL[v as usize % 4])), 19, true, TEXT, 0);
@@ -757,31 +940,36 @@ impl Werk {
     }
 }
 
-/// the screens in the scene
+/// the screens of one kind of plane in the scene
 pub struct Teile {
+    art: Art,
     werk: Werk,
     texturen: Vec<TextureId>,
     stuecke: Vec<Tafelstueck>,
     /// which picture comes next, the frame of the last one; the clock and the state they show
     naechstes: usize,
     bilder: u64,
-    gezeigt: [Option<u64>; 5],
+    gezeigt: [Option<u64>; GROSS.len()],
     da: bool,
 }
 
 /// which picture a desk's screens show, in the order of SCHIRME_PULT; the leader's
 const AM_PULT: [usize; 5] = [0, 1, 2, 3, 4];
 const AN_DER_LEITUNG: [usize; 3] = [0, 1, 3];
+/// (the E-3A) the middle one of three desks abreast looks at the air; its leader has it on the wall, the ground on the table
+const LUFTPULT: [usize; 5] = [LUFT, 1, 2, 3, 4];
+const LEITUNG_E3A: [usize; 3] = [LUFT, 0, 3];
 /// a new picture every so many frames
 const JE_BILDER: u64 = 7;
 
 impl Teile {
-    fn neu(r: &mut Renderer, s: &mut Scene, z: &Zentrale) -> gpu::Result<Teile> {
+    fn neu(r: &mut Renderer, s: &mut Scene, z: &Zentrale, art: Art) -> gpu::Result<Teile> {
+        let luft = gehoer(art).radar;
         let bc7 = r.compressed_textures();
         let mut texturen = Vec::new();
         let mut stoffe = Vec::new();
         let mut netze: Vec<MeshId> = Vec::new();
-        for gross in &GROSS {
+        for gross in &GROSS[..bilder(art)] {
             let id = hinauf(r, None, gross[0] as usize, bc7, &leer(gross[0] as usize, bc7))?;
             texturen.push(id);
             // (it shines by itself: a calm light, the picture's own colours; rough, so that no lamp is mirrored in it)
@@ -794,8 +982,13 @@ impl Teile {
             netze.push(r.add_mesh(&MeshData { positions: &[[0.5, 0.5, 0.0], [-0.5, 0.5, 0.0], [-0.5, -0.5, 0.0], [0.5, -0.5, 0.0]], normals: &[[0.0, 0.0, -1.0]; 4], uvs: &[[0.0, 0.0], [1.0, 0.0], [1.0, v], [0.0, v]], indices: &[0, 2, 1, 0, 3, 2] })?);
         }
         let mut stuecke = Vec::new();
-        for p in &z.pulte {
-            let (schirme, was): (&[Schirm], &[usize]) = if p.leitung { (&z.schirme[1], &AN_DER_LEITUNG) } else { (&z.schirme[0], &AM_PULT) };
+        for (k, p) in z.pulte.iter().enumerate() {
+            let (schirme, was): (&[Schirm], &[usize]) = match (p.leitung, luft) {
+                (true, false) => (&z.schirme[1], &AN_DER_LEITUNG),
+                (true, true) => (&z.schirme[1], &LEITUNG_E3A),
+                (false, true) if k % 3 == 1 => (&z.schirme[0], &LUFTPULT),
+                _ => (&z.schirme[0], &AM_PULT),
+            };
             for (c, &n) in schirme.iter().zip(was) {
                 let inst = s.add(Instance { mesh: netze[n], material: stoffe[n], transform: UNTEN })?;
                 // (as large as fits without stretching it)
@@ -804,35 +997,36 @@ impl Teile {
                 stuecke.push(Tafelstueck { inst, ort: p.iso().mul(&c.iso()).mul(&Iso::at(Vec3::new(0.0, 0.0, -0.0025))), gross: [b, b * form] });
             }
         }
-        Ok(Teile { werk: Werk::default(), texturen, stuecke, naechstes: 0, bilder: 0, gezeigt: [None; 5], da: false })
+        Ok(Teile { art, werk: Werk::default(), texturen, stuecke, naechstes: 0, bilder: 0, gezeigt: [None; GROSS.len()], da: false })
     }
 
     /// once a frame: the quads where the aircraft is, one picture anew (`alle`: every one at once, for a single still picture)
-    pub fn setzen(teile: &mut Option<Teile>, r: &mut Renderer, s: &mut Scene, stand: Option<(&Iso, &Zentrale, &Lage)>, g: Option<&Arc<Gelaende>>, auge: Vec3, alle: bool) -> gpu::Result<()> {
-        let nah = stand.filter(|(l, ..)| {
+    pub fn setzen(teile: &mut Vec<Teile>, r: &mut Renderer, s: &mut Scene, stand: Option<(&Iso, &Zentrale, &Lage)>, g: Option<&Arc<Gelaende>>, auge: Vec3, alle: bool) -> gpu::Result<()> {
+        let nah = stand.filter(|(l, _, lage)| {
             let a = l.inverse_transform_point(auge);
-            a.x.abs() < 9.0 && a.y > -1.0 && a.y < 7.0 && a.z > -9.0 && a.z < 19.0
+            // (some metres round it: whoever comes near its door has them there)
+            let (y, z) = (raum(lage.art).map_or(7.0, |r| r.boden + 5.2), nah_dabei(lage.art));
+            a.x.abs() < 9.0 && a.y > -1.0 && a.y < y && a.z > z[0] && a.z < z[1]
         });
-        let Some((l, z, lage)) = nah else {
-            if let Some(t) = teile.as_mut().filter(|t| t.da) {
-                t.da = false;
-                for x in &t.stuecke {
-                    s.set_transform(x.inst, &UNTEN)?;
-                }
+        // ---- those of the other kind, or all of them, out of the way
+        for t in teile.iter_mut().filter(|t| t.da && nah.is_none_or(|n| n.2.art != t.art)) {
+            t.da = false;
+            for x in &t.stuecke {
+                s.set_transform(x.inst, &UNTEN)?;
             }
-            return Ok(());
-        };
-        if teile.is_none() {
-            *teile = Some(Teile::neu(r, s, z)?);
         }
-        let Some(t) = teile else { return Ok(()) };
+        let Some((l, z, lage)) = nah else { return Ok(()) };
+        if !teile.iter().any(|t| t.art == lage.art) {
+            teile.push(Teile::neu(r, s, z, lage.art)?);
+        }
+        let Some(t) = teile.iter_mut().find(|t| t.art == lage.art) else { return Ok(()) };
         t.da = true;
         for x in &t.stuecke {
             s.set_transform(x.inst, &transform(&l.mul(&x.ort), [x.gross[0] as f32, x.gross[1] as f32, 1.0]))?;
         }
         let bc7 = r.compressed_textures();
         if alle {
-            for n in 0..GROSS.len() {
+            for n in 0..t.texturen.len() {
                 if t.gezeigt[n] != Some(lage.uhr) {
                     hinauf(r, Some(t.texturen[n]), GROSS[n][0] as usize, bc7, &t.werk.sofort(n, lage, g, bc7))?;
                     t.gezeigt[n] = Some(lage.uhr);
@@ -851,7 +1045,7 @@ impl Teile {
             return Ok(());
         }
         let n = t.naechstes;
-        t.naechstes = (n + 1) % GROSS.len();
+        t.naechstes = (n + 1) % t.texturen.len();
         if t.gezeigt[n] != Some(lage.uhr) {
             t.werk.beginnen(n, lage, g, bc7);
         }
@@ -859,16 +1053,33 @@ impl Teile {
     }
 }
 
+/// how far fore and aft of its middle one is near the plane (m)
+fn nah_dabei(a: Art) -> [f64; 2] {
+    if a == Art::E3A { [-14.0, 27.0] } else { [-9.0, 19.0] }
+}
+
+/// the lamps of a kind's cabin: their height, how far down and up and fore and aft one is in it, their places along the aisle
+struct Lampen {
+    y: f64,
+    innen: [f64; 4],
+    z: &'static [f64],
+    weit: f32,
+}
+
+static LAMPEN_PEGASUS: Lampen = Lampen { y: 3.22, innen: [1.6, 3.95, -4.6, 11.4], z: &[9.6, 6.6, 3.5, 0.3, -2.4], weit: 4.2 };
+static LAMPEN_E3A: Lampen = Lampen { y: 4.92, innen: [3.0, 5.6, -9.0, 16.3], z: &[15.3, 11.9, 9.8, 7.9, 4.6, 0.7, -2.9, -6.4], weit: 4.6 };
+
 /// how strong one of the cabin's lamps is
 const LAMPE: f64 = 1.2;
 
 /// the lamps of the cabin: a calm light, bluish, along the aisle; only for an eye in it or on its way in (render3d's lights know no walls)
-pub fn licht(l: &Iso, auge: Vec3) -> impl Iterator<Item = Light> {
+pub fn licht(art: Art, l: &Iso, auge: Vec3) -> impl Iterator<Item = Light> {
+    let x = if art == Art::E3A { &LAMPEN_E3A } else { &LAMPEN_PEGASUS };
     let a = l.inverse_transform_point(auge);
-    let innen = a.y > 1.6 && a.y < 3.95 && a.z > -4.6 && a.z < 11.4;
+    let innen = a.y > x.innen[0] && a.y < x.innen[1] && a.z > x.innen[2] && a.z < x.innen[3];
     let k = if innen { (2.8 - a.x.abs()).clamp(0.0, 1.0) } else { 0.0 };
     let l = *l;
-    [9.6, 6.6, 3.5, 0.3, -2.4].into_iter().filter(move |_| k > 0.0).map(move |z| Light::point(l.transform_point(Vec3::new(0.0, 3.22, z)).to_array(), [0.74, 0.87, 1.0], (LAMPE * k) as f32, Some(4.2)))
+    x.z.iter().filter(move |_| k > 0.0).map(move |&z| Light::point(l.transform_point(Vec3::new(0.0, x.y, z)).to_array(), [0.74, 0.87, 1.0], (LAMPE * k) as f32, Some(x.weit)))
 }
 
 /// a screen that shows nothing yet: the levels of a dark texture

@@ -11,6 +11,9 @@
 // and goes on listening (aufklaerung.rs).  While it flies, W and S change the height and A and D the radius.
 //
 // The plane takes the side of whoever flies it: what it finds is his.
+//
+// The flying radar E-3A (awacs.rs) goes by the same rules; what differs between the two, their cabins and how high, wide and fast they circle, is a
+// table each (Raum).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -123,17 +126,21 @@ pub struct Bahn {
     pub sinn: f64,
 }
 
-/// how fast it circles (m/s); the limits of the radius and the height (m) and how fast the keys change them (m/s)
+/// how fast the Pegasus circles (m/s)
 pub const REISE: f64 = 95.0;
-pub const RADIUS: [f64; 2] = [1100.0, 3200.0];
-pub const HOEHE: [f64; 2] = [350.0, 3000.0];
+/// how fast the keys change the radius and the height (m/s)
 const STELLT: [f64; 2] = [260.0, 160.0];
 /// lower than this the autopilot takes nothing over (m above the ground)
 pub const FREI: f64 = 60.0;
 
+impl Bahn {
+    /// the Pegasus' way before anybody chose one: round the training area
+    pub const PEGASUS: Bahn = Bahn { an: false, form: Form::Kreis, mitte: [0.0; 2], radius: 1700.0, schenkel: 1300.0, achse: 0.5 * core::f64::consts::PI, hoehe: 900.0, sinn: 1.0 };
+}
+
 impl Default for Bahn {
     fn default() -> Bahn {
-        Bahn { an: false, form: Form::Kreis, mitte: [0.0; 2], radius: 1700.0, schenkel: 1300.0, achse: 0.5 * core::f64::consts::PI, hoehe: 900.0, sinn: 1.0 }
+        Bahn::PEGASUS
     }
 }
 
@@ -221,6 +228,11 @@ impl Default for Kabine {
 }
 
 impl Kabine {
+    /// a new one's: its autopilot's way is the one of its kind
+    pub fn neu(a: Art) -> Kabine {
+        Kabine { bahn: raum(a).map_or(Bahn::PEGASUS, |r| r.bahn), ..Kabine::default() }
+    }
+
     fn ans_pult(&mut self, z: &Zentrale, n: usize) {
         self.pult = n % z.pulte.len();
         self.kopf = if z.pulte[self.pult].leitung { KOPF_LEITUNG } else { KOPF };
@@ -232,6 +244,11 @@ impl Panzer {
     /// its command centre, with the state of its cabin (None: another vehicle)
     pub fn pegasus(&self) -> Option<(&Zentrale, &Kabine)> {
         self.bau.luft.as_ref()?.zentrale.as_ref().zip(self.jet()?.kabine.as_ref())
+    }
+
+    /// the numbers of its cabin and its autopilot
+    pub fn raum(&self) -> &'static Raum {
+        raum(self.bau.art).unwrap_or(&PEGASUS)
     }
 
     pub fn kabine_mut(&mut self) -> Option<&mut Kabine> {
@@ -260,6 +277,7 @@ impl Panzer {
         let (hoch, am_pult) = (self.hoch_genug(), self.platz == Platz::Richtschuetze);
         let ueber = self.flug.as_ref().map_or(0.0, |f| f.ueber);
         let ganz = !self.zerstoert();
+        let r = self.raum();
         let k = self.kabine_mut()?;
         let mut sagt = None;
         let Some(b) = b.filter(|_| ganz) else {
@@ -285,11 +303,11 @@ impl Panzer {
                 _ => "Autopilot aus: Sie fliegen selbst.",
             });
             if k.bahn.an && hoch {
-                k.bahn.hoehe = clamp(l.pos.y, HOEHE[0], HOEHE[1]);
+                k.bahn.hoehe = clamp(l.pos.y, r.hoehe[0], r.hoehe[1]);
             }
         } else if hoch && !k.bahn.an && (b.platz == Some(Platz::Richtschuetze) || am_pult && geht.is_none()) {
             (k.bahn.an, sagt) = (true, Some("Der Copilot übernimmt: Autopilot ein."));
-            k.bahn.hoehe = clamp(l.pos.y.max(l.pos.y - ueber + 500.0), HOEHE[0], HOEHE[1]);
+            k.bahn.hoehe = clamp(l.pos.y.max(l.pos.y - ueber + 500.0), r.hoehe[0], r.hoehe[1]);
         }
         if b.arbeit && !am_pult && k.bahn.an && hoch {
             (k.bahn.an, sagt) = (false, Some("Autopilot aus: Landehilfe ein."));
@@ -304,8 +322,8 @@ impl Panzer {
             }
         } else if k.bahn.an && hoch {
             // ---- the way changed by the keys that would fly it
-            k.bahn.hoehe = clamp(k.bahn.hoehe + STELLT[1] * clamp(b.vor, -1.0, 1.0) * DT, HOEHE[0], HOEHE[1]);
-            k.bahn.radius = clamp(k.bahn.radius + STELLT[0] * clamp(b.seite, -1.0, 1.0) * DT, RADIUS[0], RADIUS[1]);
+            k.bahn.hoehe = clamp(k.bahn.hoehe + STELLT[1] * clamp(b.vor, -1.0, 1.0) * DT, r.hoehe[0], r.hoehe[1]);
+            k.bahn.radius = clamp(k.bahn.radius + STELLT[0] * clamp(b.seite, -1.0, 1.0) * DT, r.radius[0], r.radius[1]);
         }
         k.nah = hin(k.nah, k.nah_will, 3.0 * DT);
         // (on the ground nobody rolls while the pilot sits at a desk)
@@ -317,9 +335,9 @@ impl Panzer {
 
     /// the player leaves it in the air: its crew flies on
     pub(crate) fn fliegt_weiter(&mut self, sim: &Simulation) {
-        let y = self.lage(sim).pos.y;
+        let (y, r) = (self.lage(sim).pos.y, self.raum());
         if let Some(k) = Some(self.hoch_genug()).filter(|h| *h).and_then(|_| self.kabine_mut()).filter(|k| !k.bahn.an) {
-            (k.bahn.an, k.bahn.hoehe) = (true, clamp(y, HOEHE[0], HOEHE[1]));
+            (k.bahn.an, k.bahn.hoehe) = (true, clamp(y, r.hoehe[0], r.hoehe[1]));
         }
     }
 
@@ -357,38 +375,35 @@ impl Panzer {
         let l = self.lage(sim);
         let unten = self.treppe() > 0.98;
         let neu = self.deck.is_empty();
+        let r = self.raum();
+        let kasten = r.kasten;
         if neu {
-            for [a, b] in KASTEN {
-                let halb = Vec3::new(0.5 * (b[0] - a[0]), 0.5 * (b[1] - a[1]), 0.5 * (b[2] - a[2]));
+            let stufen = (0..r.treppe.teile()).map(|k| r.treppe.teil(r, k).1);
+            for halb in kasten.iter().map(|[a, b]| Vec3::new(0.5 * (b[0] - a[0]), 0.5 * (b[1] - a[1]), 0.5 * (b[2] - a[2]))).chain(stufen) {
                 if let Ok(id) = sim.add(RigidBody::kinematic(Shape::cuboid(halb), l).with_layers(EBENE_DECK, EBENE_PANZER)) {
                     self.deck.push(id);
                 }
             }
-            let halb = Vec3::new(0.5 * TREPPE_LANG, 0.05, 0.37);
-            if let Ok(id) = sim.add(RigidBody::kinematic(Shape::cuboid(halb), l).with_layers(EBENE_DECK, EBENE_PANZER)) {
-                self.deck.push(id);
-            }
         }
         sim.set_layers(self.koerper, EBENE_RUMPF, EBENE_WELT | EBENE_TUER | EBENE_AUTO);
         // (it stands: they are put where it is when it has moved)
-        if !neu && sim.iso(self.deck[0]).is_some_and(|i| (i.pos - l.transform_point(mitte(&KASTEN[0]))).length() < 1.0e-4) && self.pegasus().is_some_and(|p| p.1.stufen == unten) {
+        if !neu && sim.iso(self.deck[0]).is_some_and(|i| (i.pos - l.transform_point(mitte(&kasten[0]))).length() < 1.0e-4) && self.pegasus().is_some_and(|p| p.1.stufen == unten) {
             return;
         }
         if let Some(k) = self.kabine_mut() {
             k.stufen = unten;
         }
-        for (id, k) in self.deck.iter().zip(&KASTEN) {
+        for (id, k) in self.deck.iter().zip(kasten) {
             sim.set_iso(*id, l.mul(&Iso::new(mitte(k), Quat::IDENTITY)));
         }
-        // (the last two: the shut door; the stairs)
-        let n = KASTEN.len();
-        if let (Some(&tuer), Some(&treppe)) = (self.deck.get(n - 1), self.deck.get(n)) {
+        // (after the last box, the shut door, the stairs)
+        let n = kasten.len();
+        if let Some(&tuer) = self.deck.get(n - 1) {
             sim.set_layers(tuer, if unten { 0 } else { EBENE_DECK }, if unten { 0 } else { EBENE_PANZER });
-            sim.set_layers(treppe, if unten { EBENE_DECK } else { 0 }, if unten { EBENE_PANZER } else { 0 });
-            let q = Quat::from_axis_angle(Vec3::Z, -TREPPE_WINKEL);
-            let (s, c) = sincos(TREPPE_WINKEL);
-            let m = Vec3::new(TUER[0] + 0.5 * TREPPE_LANG * c - 0.05 * s, 1.8 - 0.5 * TREPPE_LANG * s - 0.05 * c, TUER[1]);
-            sim.set_iso(treppe, l.mul(&Iso::new(m, q)));
+        }
+        for (k, &teil) in self.deck.iter().skip(n).enumerate() {
+            sim.set_layers(teil, if unten { EBENE_DECK } else { 0 }, if unten { EBENE_PANZER } else { 0 });
+            sim.set_iso(teil, l.mul(&r.treppe.teil(r, k).0));
         }
     }
 
@@ -399,13 +414,13 @@ impl Panzer {
             return None;
         }
         let a = self.lage(sim).inverse_transform_point(ort);
-        (a.x.abs() < 1.3 && a.y > 1.6 && a.y < 2.6 && a.z > -3.8 && a.z < 13.1).then_some(a)
+        self.raum().drinnen(a).then_some(a)
     }
 
     /// the seat nearest to a place in the cabin: 0 the pilot's, 1 .. the desks
     pub fn naechster_sitz(&self, a: Vec3) -> usize {
         let Some((z, _)) = self.pegasus() else { return 0 };
-        if a.z > 10.76 {
+        if a.z > self.raum().cockpit {
             return 0;
         }
         let d = |p: &Pult| (p.ort.x - a.x) * (p.ort.x - a.x) + (p.ort.z - a.z) * (p.ort.z - a.z);
@@ -414,25 +429,118 @@ impl Panzer {
 
     /// where one stands who gets up from a seat: in the aisle beside it (the aircraft's frame)
     fn neben_sitz(&self) -> Vec3 {
+        let r = self.raum();
+        let y = r.boden + 0.03;
         match self.am_pult().and_then(|k| self.pegasus()?.0.pulte.get(k).copied()) {
-            Some(p) if p.leitung => Vec3::new(-0.32, 1.83, p.ort.z),
-            Some(p) => Vec3::new(if p.ort.x < 0.0 { 0.37 } else { -0.37 }, 1.83, p.ort.z),
-            None => Vec3::new(0.0, 1.83, 11.2),
+            Some(p) if p.leitung => Vec3::new(r.gang[0], y, p.ort.z),
+            Some(p) => Vec3::new(if p.ort.x < 0.0 { r.gang[1] } else { r.gang[2] }, y, p.ort.z),
+            None => Vec3::new(r.vorn[0], y, r.vorn[1]),
         }
     }
 }
 
-/// the door's hinge (x) and its middle (z), the stairs' length and slope
-const TUER: [f64; 2] = [1.116, 10.1];
-const TREPPE_LANG: f64 = 2.86;
-const TREPPE_WINKEL: f64 = 0.6737;
+/// a cabin one walks into and what its pilots fly by themselves: one kind's numbers, in the aircraft's frame (x to the left, z ahead)
+#[derive(Debug)]
+pub struct Raum {
+    /// its floor; the door: its sill (x) and its middle (z), the stairs before it
+    pub boden: f64,
+    pub tuer: [f64; 2],
+    pub treppe: Treppe,
+    /// what one walks on and against: [low corner, high corner].  The last one is the shut door
+    pub kasten: &'static [[[f64; 3]; 2]],
+    /// who is in it; who reaches the door's lever, inside and from the ground: [low corner, high corner] of his feet
+    pub innen: [[f64; 3]; 2],
+    pub am_hebel: [[f64; 3]; 2],
+    /// ahead of this the pilot's seat is the nearest
+    pub cockpit: f64,
+    /// where one stands who gets up: x beside the leader's place, beside a desk on the right, on the left; x and z behind the pilots
+    pub gang: [f64; 3],
+    pub vorn: [f64; 2],
+    /// the autopilot: how fast it circles (m/s), the limits of the radius and the height (m), its way before anybody chose one
+    pub reise: f64,
+    pub radius: [f64; 2],
+    pub hoehe: [f64; 2],
+    pub bahn: Bahn,
+}
+
+/// the stairs as bodies
+#[derive(Debug)]
+pub enum Treppe {
+    /// not steeper than one walks up: a slope from the sill down, its length, its angle, half its width
+    Schraege { lang: f64, winkel: f64, halb: f64 },
+    /// steeper: its steps, one below the other: the first one's middle (x) and top (y), how far the next one is out and down, how many, half a
+    /// step's depth and width
+    Stufen { oben: [f64; 2], weiter: [f64; 2], zahl: usize, halb: [f64; 2] },
+}
+
+impl Treppe {
+    /// how many bodies
+    fn teile(&self) -> usize {
+        match self {
+            Treppe::Schraege { .. } => 1,
+            Treppe::Stufen { zahl, .. } => *zahl,
+        }
+    }
+
+    /// body k: where it is in the aircraft, half its size
+    fn teil(&self, r: &Raum, k: usize) -> (Iso, Vec3) {
+        match *self {
+            Treppe::Schraege { lang, winkel, halb } => {
+                let (s, c) = sincos(winkel);
+                let m = Vec3::new(r.tuer[0] + 0.5 * lang * c - 0.05 * s, r.boden - 0.5 * lang * s - 0.05 * c, r.tuer[1]);
+                (Iso::new(m, Quat::from_axis_angle(Vec3::Z, -winkel)), Vec3::new(0.5 * lang, 0.05, halb))
+            }
+            Treppe::Stufen { oben, weiter, halb, .. } => {
+                let dick = 0.5 * weiter[1];
+                (Iso::at(Vec3::new(oben[0] + weiter[0] * k as f64, oben[1] - weiter[1] * k as f64 - dick, r.tuer[1])), Vec3::new(halb[0], dick, halb[1]))
+            }
+        }
+    }
+}
+
+fn im_kasten(a: Vec3, k: &[[f64; 3]; 2]) -> bool {
+    a.x > k[0][0] && a.x < k[1][0] && a.y > k[0][1] && a.y < k[1][1] && a.z > k[0][2] && a.z < k[1][2]
+}
+
+impl Raum {
+    /// feet at this place are in the cabin
+    pub fn drinnen(&self, a: Vec3) -> bool {
+        im_kasten(a, &self.innen)
+    }
+}
+
+/// a kind's cabin (None: it has none)
+pub fn raum(a: Art) -> Option<&'static Raum> {
+    match a {
+        Art::Pegasus => Some(&PEGASUS),
+        Art::E3A => Some(&crate::awacs::RAUM),
+        _ => None,
+    }
+}
+
+/// the Pegasus
+pub static PEGASUS: Raum = Raum {
+    boden: 1.8,
+    tuer: [1.116, 10.1],
+    treppe: Treppe::Schraege { lang: 2.86, winkel: 0.6737, halb: 0.37 },
+    kasten: &KASTEN,
+    innen: [[-1.3, 1.6, -3.8], [1.3, 2.6, 13.1]],
+    am_hebel: [[-0.7, -0.6, 7.9], [5.2, 2.6, 12.3]],
+    cockpit: 10.76,
+    gang: [-0.32, 0.37, -0.37],
+    vorn: [0.0, 11.2],
+    reise: REISE,
+    radius: [1100.0, 3200.0],
+    hoehe: [350.0, 3000.0],
+    bahn: Bahn::PEGASUS,
+};
 
 fn mitte(k: &[[f64; 3]; 2]) -> Vec3 {
     Vec3::new(0.5 * (k[0][0] + k[1][0]), 0.5 * (k[0][1] + k[1][1]), 0.5 * (k[0][2] + k[1][2]))
 }
 
-/// what one walks on and against in the aircraft (its frame, x to the left): [low corner, high corner].  The last one is the shut door
-const KASTEN: [[[f64; 3]; 2]; 41] = [
+/// what one walks on and against in the Pegasus (Raum::kasten)
+static KASTEN: [[[f64; 3]; 2]; 41] = [
     // ---- the hull: floor, belly, sides (left with the door), ceiling, nose, tail
     [[-1.20, 1.50, -3.67], [1.20, 1.80, 13.05]],
     [[-0.95, 1.21, -5.90], [0.95, 1.50, 13.05]],
@@ -484,20 +592,19 @@ const KASTEN: [[[f64; 3]; 2]; 41] = [
 ];
 
 impl Gefecht {
-    /// the Pegasus whose door somebody on foot can reach: beside its stairs, on them or inside at the door
+    /// the Pegasus (or the E-3A) whose door somebody on foot can reach: beside its stairs, on them or inside at the door
     pub fn an_der_tuer(&self, sim: &Simulation, ort: Vec3) -> Option<usize> {
         self.panzer.iter().position(|p| {
             if p.pegasus().is_none() || !p.kabine_steht(sim) {
                 return false;
             }
-            let a = p.lage(sim).inverse_transform_point(ort);
-            (a.z - TUER[1]).abs() < 2.2 && a.x > -0.7 && a.x < 5.2 && a.y > -0.6 && a.y < 2.6
+            im_kasten(p.lage(sim).inverse_transform_point(ort), &p.raum().am_hebel)
         })
     }
 
-    /// the howitzer's map is open: a digit lays the gun on that find of the Pegasus -> whether it was for this
+    /// the howitzer's map is open: a digit lays the gun on that find on the ground -> whether it was for this
     pub(crate) fn auf_fund_richten(&mut self, n: u8, boden: Option<&crate::munster::Gelaende>) -> bool {
-        let Some([x, z]) = self.aufklaerung.gemeldet().nth(n as usize).map(|f| f.ort) else { return false };
+        let Some([x, z]) = self.aufklaerung.am_boden().nth(n as usize).map(|f| f.ort) else { return false };
         let Some(q) = self.panzer.get_mut(self.mein).and_then(|p| p.feuerleit.as_mut()) else { return false };
         *q = Vec3::new(x, boden.map_or(q.y, |g| g.hoehe(x, z)), z);
         true
@@ -570,11 +677,6 @@ pub fn seitlich(a: Vec3, b: Vec3) -> f64 {
 pub fn flach(a: Vec3, b: Vec3) -> f64 {
     let (x, z) = (a.x - b.x, a.z - b.z);
     sqrt(x * x + z * z)
-}
-
-/// whether a kind is this aircraft
-pub fn ist(a: Art) -> bool {
-    a == Art::Pegasus
 }
 
 impl Spiel {

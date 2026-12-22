@@ -652,6 +652,17 @@ const C5: Werte = Werte {
     ..EUROFIGHTER
 };
 
+/// (Munster) the flying radar: a four-engined airliner with a dome on its back, fuel for some hours, no weapon (awacs.rs)
+const E_3A: Werte = Werte {
+    masse: 108_000.0,
+    vor: 235.0,
+    anzug: 3.0,
+    kraft: 240.0,
+    drehzahl: [2600.0, 6800.0],
+    waffen: &[],
+    ..EUROFIGHTER
+};
+
 /// a rough-terrain forklift: slow, heavy, four driven and steered wheels as high as a man's hip
 const STAPLER: Werte = Werte {
     masse: 16_800.0,
@@ -923,6 +934,7 @@ arten! {
     TigrM "tigr_m" "Tigr-M" "In den Tigr steigen" 1 TIGR_M;
     StormerHvm "stormer_hvm" "Stormer HVM" "In den Stormer steigen" 0 STORMER_HVM;
     Vbci "vbci" "VBCI" "In den VBCI steigen" 0 VBCI;
+    E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
 }
 
 impl Art {
@@ -960,7 +972,7 @@ impl Art {
 
     /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
     pub fn aus_der_liste(self) -> bool {
-        self.nr() > Self::Versorgungsanhaenger.nr()
+        self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A
     }
 
     /// who stops beside it gets ammunition; is mended
@@ -992,6 +1004,7 @@ impl Art {
             Self::F35A => Some(crate::jet::F_35A),
             Self::F35B => Some(crate::jet::F_35B),
             Self::Pegasus => Some(crate::jet::PEGASUS),
+            Self::E3A => Some(crate::jet::E_3A),
             _ => None,
         }
     }

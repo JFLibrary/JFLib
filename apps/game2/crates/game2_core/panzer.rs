@@ -558,7 +558,7 @@ impl Panzer {
                 let mut x = Flug::neu();
                 x.jet = bau.art.jet().filter(|_| f.jet.is_some()).map(|w| alloc::boxed::Box::new(crate::jet::Jet::neu(w)));
                 if let Some(j) = x.jet.as_mut().filter(|_| f.zentrale.is_some()) {
-                    j.kabine = Some(crate::pegasus::Kabine::default());
+                    j.kabine = Some(crate::pegasus::Kabine::neu(bau.art));
                 }
                 x
             }),

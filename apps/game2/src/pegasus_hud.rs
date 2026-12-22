@@ -1,4 +1,4 @@
-// pegasus_hud -- (Munster) what the player sees of the Pegasus over the picture, and of what it found
+// pegasus_hud -- (Munster) what the player sees of the Pegasus and of the E-3A over the picture, and of what they found
 //
 //   karte      the finds, the directions and the autopilot's way on the player's map (spielerkarte.rs), in its style: the other side's colour, the
 //              kind's sign once it is known, a question mark before, how sure it is, how long ago; only what the crew put on the map
@@ -6,13 +6,15 @@
 //   lampen     the autopilot in the pilot's glass
 //   hilfe      the keys of a seat
 //   im_blick   in every vehicle: a small mark where a find is, its name, how far; ticks on the compass
-//   ziele      on the howitzer's map: the finds with the digit that lays the gun on them
+//   ziele      on the howitzer's map: the finds on the ground with the digit that lays the gun on them
+//   flieger    (while an E-3A's radar looks) one's own aircraft in the air on the map
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use game2_core::aufklaerung::{Aufklaerung, Fund, Kenntnis, NENNEN_AB};
+use game2_core::bauart::Art;
 use game2_core::panzer::{Panzer, Platz};
 use game2_core::pegasus::{Form, Kabine};
 use game2_core::spiel::{Modus, Spiel};
@@ -35,7 +37,7 @@ fn funde(s: &Spiel) -> Option<&Aufklaerung> {
     s.gefecht.as_ref().map(|g| &g.aufklaerung)
 }
 
-/// the player sits in the Pegasus
+/// the player sits in the Pegasus, in the E-3A
 pub fn drin(s: &Spiel) -> Option<(&Panzer, &Kabine)> {
     let p = s.panzer().filter(|p| s.modus == Modus::ImPanzer && !p.zerstoert())?;
     p.pegasus().map(|k| (p, k.1))
@@ -76,7 +78,12 @@ pub fn karte(ui: &mut Ui, k: &Spielerkarte, s: &Spiel, e: f64) -> Vec<(u32, [f64
     // ---- the finds: the ellipse, the sign in its middle, what is known (where two texts would lie on one another only the first: nearer all)
     let mut da = Vec::new();
     let mut texte: Vec<[f64; 4]> = Vec::new();
+    flieger(ui, k, s, e);
     for f in a.gemeldet() {
+        // (what flies: where it will be in fifteen seconds)
+        if let Some(x) = &f.spur {
+            linie(ui, k.punkt(f.ort), k.punkt([f.ort[0] + 15.0 * x.v[0], f.ort[1] + 15.0 * x.v[1]]), 2.4 * e, blass(rahmen, f));
+        }
         let l: Vec<[f64; 2]> = rund(f, 44).into_iter().map(|p| k.punkt(p)).collect();
         for i in 0..l.len() {
             linie(ui, l[i], l[(i + 1) % l.len()], 3.6 * e, blass(0x50F4_F2EA, f));
@@ -104,7 +111,7 @@ pub fn karte(ui: &mut Ui, k: &Spielerkarte, s: &Spiel, e: f64) -> Vec<(u32, [f64
             }
         }
         let dunkel = blass(0xFF3A_1512, f);
-        let zeilen = [format!("{}  {}", f.nr, t(f.kenntnis().name())), format!("{} %  ·  {}", sicher(f.wissen), alter(f.alter))];
+        let zeilen = [format!("{}  {}", f.nr, t(f.kenntnis().name())), f.spur.as_ref().map_or_else(|| format!("{} %  ·  {}", sicher(f.wissen), alter(f.alter)), |x| format!("{}  ·  {}", crate::schirme::hoch(x.hoehe), crate::schirme::kmh(x.kurs().1)))];
         let x = p[0] + r + 4.0 * e;
         let b = text_w(&zeilen[0], (12.0 * e) as i32).max(text_w(&zeilen[1], (11.0 * e) as i32));
         let feld = [x, p[1] - 12.0 * e, x + f64::from(b), p[1] + 15.0 * e];
@@ -118,15 +125,26 @@ pub fn karte(ui: &mut Ui, k: &Spielerkarte, s: &Spiel, e: f64) -> Vec<(u32, [f64
     da
 }
 
+/// (an E-3A looks) one's own aircraft in the air that the map does not show as a vehicle's sign already: where each goes, how high it is
+fn flieger(ui: &mut Ui, k: &Spielerkarte, s: &Spiel, e: f64) {
+    let ich = s.gefecht.as_ref().map(|g| g.mein);
+    for f in crate::schirme::eigene_flieger(s, ich) {
+        let p = k.punkt(f.ort);
+        linie(ui, p, k.punkt([f.ort[0] + 15.0 * f.v[0], f.ort[1] + 15.0 * f.v[1]]), 2.4 * e, 0xD01F_6FB0);
+        hell_schrift(ui, p[0] + 14.0 * e, p[1] - 9.0 * e, &crate::schirme::hoch(f.hoehe), (11.0 * e) as i32, false, 0xFF1A_3A58, 0);
+    }
+}
+
 // ---- the seats
 
 /// the names of the seats' plates
 pub const PLAETZE: [&str; 3] = ["Pilot", "Pult", "Von außen"];
 
-/// the keys of a seat of the Pegasus
+/// the keys of a seat of it
 pub fn hilfe(s: &Spiel, p: &Panzer, platz: Platz) -> Option<String> {
     let (_, k) = p.pegasus()?;
     let mut z = t(match platz {
+        Platz::Richtschuetze if game2_core::awacs::gehoer(p.bau.art).radar => "W S: Fund wählen  ·  linke Maustaste halten: abhören  ·  1 2 3: benennen  ·  B: auf die Karte  ·  T: Funk, Radar, Luftziele  ·  A D: Himmelsviertel  ·  V: Kreis, Rennbahn  ·  F2: nächstes Pult",
         Platz::Richtschuetze => "W S: Fund wählen  ·  linke Maustaste halten: abhören  ·  1 2 3: benennen  ·  B: auf die Karte  ·  T: Funk, Radar  ·  A D: Himmelsviertel  ·  V: Kreis, Rennbahn  ·  F2: nächstes Pult",
         _ if p.kreist() => "Autopilot  ·  W S: Höhe  ·  A D: Radius  ·  Maus: umsehen  ·  V: selbst fliegen  ·  F2: ans Pult  ·  M: Kreis auf die Karte setzen",
         _ => "Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk, am Boden Tür und Treppe  ·  V: Autopilot  ·  B: Anflughilfe  ·  E: aufstehen",
@@ -153,7 +171,7 @@ pub fn skript(s: &Spiel) -> Vec<String> {
         _ => String::from("von außen"),
     };
     let bahn = if !k.bahn.an { "aus" } else if !p.kreist() { "wartet" } else if k.bahn.form == Form::Kreis { "Kreis" } else { "Rennbahn" };
-    alloc::vec![format!("Pegasus: {sitz}"), format!("Autopilot: {bahn}")]
+    alloc::vec![format!("{}: {sitz}", if p.bau.art == Art::E3A { "E-3A" } else { "Pegasus" }), format!("Autopilot: {bahn}")]
 }
 
 /// the first line of the plate at the bottom left
@@ -184,6 +202,9 @@ fn rat(a: &Aufklaerung, p: &Panzer, pult: bool) -> Option<(String, u32)> {
         return pult.then(|| (t("Am Boden hören die Antennen nichts: erst starten, dann übernimmt der Autopilot (V)."), WARM));
     }
     let Some(f) = a.wahl() else {
+        if a.radar {
+            return Some((t("Das Radar sieht, was fliegt; wer am Boden funkt, wird angepeilt."), GRUEN));
+        }
         return Some((t("Die Antennen suchen. Ein Kreis um das Gelände bringt Peilungen aus vielen Richtungen."), GRUEN));
     };
     if !pult {
@@ -198,6 +219,9 @@ fn rat(a: &Aufklaerung, p: &Panzer, pult: bool) -> Option<(String, u32)> {
         let n = f.namen();
         let namen: Vec<String> = n.iter().enumerate().filter(|(i, _)| f.falsch >> i & 1 == 0).map(|(i, a)| format!("{} {}", i + 1, t(a.name()))).collect();
         return Some((format!("{}   {}", fund("Fund {}: Welcher Name passt zum Klangbild rechts?"), namen.join("   ")), WARM));
+    }
+    if f.aufnahme < 0.3 && f.spur.is_some() {
+        return Some((fund("Fund {} ist auf dem Radar: alle zehn Sekunden ein neues Echo."), GRUEN));
     }
     if f.aufnahme < 0.3 && f.alter > 3.0 {
         return Some((fund("Fund {} schweigt gerade. W S: einen anderen wählen."), WARM));
@@ -248,7 +272,7 @@ pub fn im_blick(z: &mut Stift, w: i32, h: i32, s: &Spiel, p: &Panzer, sicht: &ga
                 z.linie([x, y], [x + 4.0 * e, y + 7.0 * e], 1.8, farbe);
             }
         }
-        let Some(q) = punkt(Vec3::new(f.ort[0], boden + 5.0, f.ort[1])).filter(|q| q[0] > 20.0 && q[1] > 20.0 && q[0] < f64::from(w) - 20.0 && q[1] < f64::from(h) - 60.0 * e) else { continue };
+        let Some(q) = punkt(Vec3::new(f.ort[0], f.spur.as_ref().map_or(boden + 5.0, |x| x.hoehe), f.ort[1])).filter(|q| q[0] > 20.0 && q[1] > 20.0 && q[0] < f64::from(w) - 20.0 && q[1] < f64::from(h) - 60.0 * e) else { continue };
         let r = 5.0 * e;
         for (breit, c) in [(3.4, 0x7000_0000u32), (1.5, farbe)] {
             for (x, y) in [(-1.0, 0.0), (1.0, 0.0)] {
@@ -273,7 +297,7 @@ pub fn ziele(z: &mut Stift, w: i32, h: i32, s: &Spiel, hoehe: f64, punkt: &dyn F
     let drin = |q: &[f64; 2]| q[0] > -300.0 && q[1] > -300.0 && q[0] < f64::from(w) + 300.0 && q[1] < f64::from(h) + 300.0;
     let mut n = 0;
     let mut texte: Vec<[f64; 4]> = Vec::new();
-    for (i, f) in a.gemeldet().enumerate() {
+    for (i, f) in a.am_boden().enumerate() {
         n += 1;
         let farbe = blass(0xF0FF_8A6A, f);
         let l: Vec<Option<[f64; 2]>> = rund(f, 32).into_iter().map(|p| punkt(Vec3::new(p[0], hoehe, p[1])).filter(drin)).collect();
@@ -298,7 +322,7 @@ pub fn ziele(z: &mut Stift, w: i32, h: i32, s: &Spiel, hoehe: f64, punkt: &dyn F
         }
     }
     if n > 0 {
-        let hilfe = fuell(&t("1 bis {}: auf einen Fund des Pegasus richten"), &[format!("{}", n.min(ZIFFERN))]);
+        let hilfe = fuell(&t("1 bis {}: auf einen Fund der Aufklärer richten"), &[format!("{}", n.min(ZIFFERN))]);
         wort(z, 0.5 * f64::from(w), 0.5 * f64::from(h) + 100.0 * e, &hilfe, 13.0, 0xE0FF_8A6A, true);
     }
 }
