@@ -1,0 +1,177 @@
+// (Munster) Die Teile der drei westlichen Maschinengewehre einer Familie (M240B, L7A2, MAG 58): das lange kantige Gehäuse mit Nieten, der Deckel
+// über der Zuführung, der Gurt links hinein, der Spannhebel rechts, das Gasrohr unter dem Lauf, der Wechsellauf mit dem Tragegriff und dem hohen
+// Korn, das Zweibein vorn am Gasrohr, der volle Schaft.  Nur das Äußere und was man sich bewegen sieht, wie überall hier.
+//
+//   o  {schwarz (Gehäuse), griff, schaft, trage (Material von Griff, Schaft und Walze des Tragegriffs), breite (für den Abzug aus ar_teile.jfs)}
+//
+// Die Lage (Meter, der Bezug wie in WAFFE.md): die Unterkante des Gehäuses y = -0,002, der Boden des Trogs 0,064, die Oberkante der Wände 0,078, die
+// Oberkante des Deckels 0,098; die Seelenachse 0,052, das Gasrohr 0,018; das Gehäuse von z = -0,100 bis 0,245, die Zuführung von 0,104 bis 0,186.
+let ww = import("waffe_werkzeug.jfs")
+let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
+let jw = import("../fahrzeuge/jeep_werkzeug.jfs")
+
+let teil = ww.teil
+let kiste = ww.kiste
+let profil = ww.profil
+let flanke = ww.flanke
+let dreh = ww.dreh
+let walze_x = ww.walze_x
+let seiten = ww.seiten
+let STAHL = "waffe_stahl"
+let DUNKEL = "panzer_dunkel"
+
+let S = 0.052
+let GAS = 0.018
+let TROG = 0.064
+let WAND = 0.078
+let HOCH = 0.098                  // die Oberkante des Deckels
+let B = 0.0265                    // halb so breit ist das Gehäuse
+let VORN = 0.245
+/// das Scharnier des Deckels und das des Zweibeins, wie sie in NAME_masse.jfs stehen
+let DECKEL = [0.0, 0.078, 0.205]
+let ZWEIBEIN = [0.0, 0.0, 0.600]
+
+/// das Gehäuse (Gruppe waffe): der Kasten bis zum Trog, die Wände (links die Öffnung für den Gurt, rechts die für die leeren Glieder), hinten der
+/// geschlossene Rücken, Zuführung, Führung des Spannhebels, Nieten, Felder, Griff und Bügel, das Gasrohr mit der Schelle des Zweibeins
+fn gehaeuse(o) {
+  let G = o.schwarz
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  add(profil([[-0.100, 0.0120], [-0.100, TROG], [VORN, TROG], [VORN, 0.0060], [0.236, -0.0020], [0.054, -0.0020], [-0.046, 0.0000], [-0.084, 0.0050]], 2 * B, 0.0028), G, "gehaeuse")
+  let w = fn(x0, y0, z0, x1, y1, z1) { return kiste(x0, y0, z0, x1, y1, z1).bevel(0.0010, 1) }
+  let u = TROG - 0.0005
+  add(geom.merge(w(-B, u, -0.022, -0.0195, WAND, 0.112), w(-B, u, 0.178, -0.0195, WAND, VORN), w(0.0195, u, -0.022, B, WAND, 0.104), w(0.0195, u, 0.186, B, WAND, VORN), w(-0.0200, u, 0.192, 0.0200, WAND, VORN)), G, "waende")
+  add(profil([[-0.100, u], [-0.100, 0.0760], [-0.094, 0.0820], [-0.024, 0.0820], [-0.018, WAND], [-0.018, u]], 2 * B, 0.0020), G, "ruecken")
+  add(geom.merge(kiste(-0.0195, u, 0.104, 0.0195, TROG + 0.0025, 0.186), w(0.0190, 0.0590, 0.106, 0.0390, 0.0630, 0.184), w(0.0360, 0.0500, 0.108, 0.0390, 0.0610, 0.182), kiste(-0.0340, 0.0600, 0.114, -0.0190, 0.0630, 0.176)), STAHL, "zufuehrung")
+  // rechts der lange Schlitz des Spannhebels zwischen seinen Leisten, unten der Auswurf mit seinem Rahmen
+  add(geom.merge(flanke([ww.runde(0.036, 0.0395, 0.184, 0.0465, 0.0025)], -B - 0.0005, 0.0008, 0.0), kiste(-0.0110, -0.0026, 0.106, 0.0110, 0.0004, 0.170)), DUNKEL, "schlitze")
+  add(geom.merge(kiste(-B - 0.0022, 0.0475, 0.030, -B + 0.0005, 0.0508, 0.190).bevel(0.0008, 1), kiste(-B - 0.0022, 0.0352, 0.030, -B + 0.0005, 0.0385, 0.190).bevel(0.0008, 1), seiten(kiste(0.0115, -0.0060, 0.098, 0.0150, 0.0010, 0.178).bevel(0.0009, 1))), G, "fuehrung")
+  // die Felder und Nieten der Bleche, vorn der Knopf, der den Lauf freigibt
+  let feld = fn(z0, y0, z1, y1) { return flanke([ww.runde(z0, y0, z1, y1, 0.0035)], B - 0.0004, 0.0014, 0.0008) }
+  add(geom.merge(feld(-0.084, 0.0230, 0.020, 0.0540), feld(0.036, 0.0100, 0.180, 0.0300), feld(0.036, 0.0380, 0.096, 0.0540), feld(-0.084, 0.0230, 0.016, 0.0540).mirror("x"), feld(0.036, 0.0080, 0.180, 0.0290).mirror("x")), G, "felder")
+  let niete = fn(y, z) { return walze_x(0.0027, B - 0.0006, B + 0.0013, y, z, 8).bevel(0.0004, 1) }
+  add(seiten(geom.merge([niete(0.0140, -0.0900), niete(0.0700, -0.0880), niete(0.0700, -0.0340), niete(0.0140, 0.0260), niete(0.0590, 0.0260), niete(0.0060, 0.0460), niete(0.0060, 0.1720), niete(0.0140, 0.2000), niete(0.0340, 0.2000), niete(0.0560, 0.2000), niete(0.0140, 0.2340), niete(0.0560, 0.2340)])), STAHL, "nieten")
+  add(geom.merge(walze_x(0.0062, B - 0.0010, B + 0.0052, 0.0300, 0.2180, 12).bevel(0.0008, 1), ww.bolzen(0.0040, 2 * B, 0.0070, -0.0600, 0.0018)), STAHL, "knopf")
+  add(seiten(walze_x(0.0052, 0.0190, B + 0.0008, DECKEL[1] + 0.0010, DECKEL[2] + 0.0160, 12)), G, "deckel lager")
+  // ---- Griff und Bügel
+  add(ww.griff([[0.0130, 0.0020], [0.0180, -0.0110], [0.0100, -0.0350], [0.0050, -0.0580], [-0.0030, -0.0820], [-0.0080, -0.1040], [-0.0520, -0.1020], [-0.0570, -0.0920], [-0.0450, -0.0500], [-0.0360, -0.0160], [-0.0420, 0.0020]], 0.0340, 0.0055), o.griff, "griff")
+  add(ww.buegel([[0.0120, 0.0000], [0.0150, -0.0230], [0.0270, -0.0340], [0.0560, -0.0340], [0.0700, -0.0240], [0.0760, 0.0000]], 0.0150, 0.0042), G, "buegel")
+  // ---- das Gasrohr unter dem Lauf, sein Ring am Gehäuse, vorn die Schelle mit den Ohren des Zweibeins
+  add(geom.merge(dreh([[0, 0.240], [0.0150, 0.240], [0.0150, 0.250], [0.0135, 0.253], [0, 0.253]], GAS, 16), ww.walze(0.0105, 0.250, 0.655, GAS, 16)), STAHL, "gasrohr")
+  let zb = ZWEIBEIN
+  add(geom.merge(dreh([[0.0100, zb[2] - 0.0130], [0.0142, zb[2] - 0.0130], [0.0142, zb[2] + 0.0130], [0.0100, zb[2] + 0.0130]], GAS, 16), seiten(kiste(0.0092, zb[1] - 0.0060, zb[2] - 0.0080, 0.0135, GAS - 0.0010, zb[2] + 0.0080).bevel(0.0012, 1))), G, "schelle")
+  return t
+}
+
+/// die offene Kimme auf dem Rücken des Gehäuses, aufgestellt: der Sockel, die Leiter mit ihrem Schieber, die Kerbe auf y = linie; umgelegt = true:
+/// sie liegt flach
+fn kimme(o, linie, umgelegt = false) {
+  let y = 0.0820
+  let z = -0.0560
+  let fuss = geom.merge(kiste(-0.0150, y - 0.0010, z - 0.0120, 0.0150, y + 0.0050, z + 0.0320).bevel(0.0014, 1), seiten(kiste(0.0110, y, z - 0.0080, 0.0140, y + 0.0110, z + 0.0080).bevel(0.0010, 1)))
+  if umgelegt {
+    return [teil(fuss, o.schwarz, "waffe kimme sockel"), teil(geom.merge(kiste(-0.0095, y + 0.0040, z - 0.0040, 0.0095, y + 0.0080, z + 0.0290).bevel(0.0010, 1), walze_x(0.0030, -0.0155, 0.0155, y + 0.0070, z, 10)), STAHL, "waffe kimme blatt")]
+  }
+  let leiter = geom.region([[[-0.0105, y + 0.0030], [0.0105, y + 0.0030], [0.0105, linie + 0.0004], [0.0026, linie + 0.0004], [0.0017, linie - 0.0044], [-0.0017, linie - 0.0044], [-0.0026, linie + 0.0004], [-0.0105, linie + 0.0004]]], 0.0032, {bevel: 0.0005}).move(0, 0, z - 0.0016)
+  return [teil(fuss, o.schwarz, "waffe kimme sockel"), teil(geom.merge(leiter, walze_x(0.0030, -0.0155, 0.0155, y + 0.0070, z, 10)), STAHL, "waffe kimme blatt"),
+    teil(geom.merge(kiste(-0.0125, y + 0.0130, z - 0.0032, 0.0125, y + 0.0180, z + 0.0032).bevel(0.0009, 1), walze_x(0.0036, 0.0120, 0.0160, y + 0.0155, z, 10)), o.schwarz, "waffe kimme schieber")]
+}
+
+/// ein voller Schaft aus seinem Umriss [[z, y], ...] (die vordere Kante bei z = -0,100), b breit; hinten die Platte (von oben y1 bis unten y0 bei z)
+fn schaft(umriss, b, mat, z, y0, y1, platte) {
+  return [teil(profil(umriss, b, 0.0062), mat, "waffe schaft"),
+    teil(profil([[z + 0.0020, y1], [z + 0.0020, y0], [z - 0.0070, y0 - 0.0010], [z - 0.0100, y0 * 0.6 + y1 * 0.4], [z - 0.0095, y1 * 0.8 + y0 * 0.2], [z - 0.0070, y1 + 0.0015]], b + 0.0030, 0.0024), platte, "waffe schaft platte"),
+    teil(geom.merge(seiten(kiste(0.0120, 0.0160, -0.1080, b / 2 + 0.0024, 0.0580, -0.0970).bevel(0.0012, 1)), seiten(walze_x(0.0036, b / 2 - 0.0010, b / 2 + 0.0012, 0.0380, -0.1240, 10))), STAHL, "waffe schaft beschlag"),
+    teil(geom.sweep(profile.circle(0.0020, 6), [[0.0100, y0 + 0.0240, z + 0.0480], [0.0100, y0 + 0.0020, z + 0.0480], [-0.0100, y0 + 0.0020, z + 0.0480], [-0.0100, y0 + 0.0240, z + 0.0480]], false, 40), STAHL, "waffe schaft riemenbuegel")]
+}
+
+// ---- die Gruppen, die sich bewegen, jede in ihrem Bezug (WAFFE.md); wo ihr Gelenk sitzt, sagt NAME_masse.jfs:
+
+/// der Deckel: das Scharnier vorn im Ursprung (DECKEL), er reicht nach hinten; links der Einlauf, hinten die Klinke mit zwei Knöpfen; mit schiene eine
+/// Schiene obenauf, sonst geprägte Rippen
+fn deckel(o, schiene = false) {
+  let add = fn(m, mat, name) { return teil(m, mat, "deckel ${name}") }
+  let hinten = schiene ? [[-0.150, 0.0200], [-0.214, 0.0200], [-0.219, 0.0150]] : [[-0.150, 0.0200], [-0.166, 0.0150], [-0.214, 0.0130], [-0.219, 0.0090]]
+  let t = [add(profil([[-0.219, 0.0], [0.006, 0.0], [0.006, 0.0110], [-0.006, 0.0200]] + hinten, 0.0520, 0.0026), o.schwarz, "platte"),
+    add(geom.merge(kiste(0.0240, 0.0004, -0.1020, 0.0345, 0.0120, -0.0180).bevel(0.0018, 1), kiste(-0.0320, 0.0004, -0.0920, -0.0240, 0.0100, -0.0280).bevel(0.0016, 1)), o.schwarz, "einlauf"),
+    add(geom.merge(kiste(-0.0120, -0.0030, -0.2245, 0.0120, 0.0080, -0.2170).bevel(0.0014, 1), walze_x(0.0048, -0.0300, 0.0300, 0.0060, -0.2080, 12), walze_x(0.0040, -0.0205, 0.0205, 0.0040, 0.0010, 12)), STAHL, "klinke")]
+  if schiene {
+    t.push(add(ww.schiene(-0.214, -0.012, 0.0198), o.schwarz, "schiene"))
+  } else {
+    let rippe = fn(x, z0, z1, y) { return kiste(x - 0.0022, y - 0.0010, z0, x + 0.0022, y + 0.0014, z1).bevel(0.0008, 1) }
+    t.push(add(geom.merge(rippe(-0.013, -0.142, -0.016, 0.0194), rippe(0.0, -0.142, -0.016, 0.0194), rippe(0.013, -0.142, -0.016, 0.0194), rippe(-0.010, -0.206, -0.176, 0.0136), rippe(0.010, -0.206, -0.176, 0.0136)), o.schwarz, "rippen"))
+  }
+  return t
+}
+
+/// der Verschluss im Trog hinter der Zuführung (sichtbar bei offenem Deckel); läuft nach hinten
+fn verschluss() {
+  return [teil(geom.merge(kiste(-0.0125, 0.0115, -0.1000, 0.0125, 0.0225, -0.0500).bevel(0.0015, 1), kiste(-0.0045, 0.0220, -0.0900, 0.0045, 0.0245, -0.0600).bevel(0.0008, 1)), STAHL, "verschluss block")]
+}
+
+/// der Spannhebel rechts: der Schlitten in seiner Führung, der Hebel mit dem Knauf nach hinten außen
+fn ladehebel() {
+  return [teil(geom.merge(kiste(-0.0048, -0.0032, -0.0160, 0.0012, 0.0032, 0.0140).bevel(0.0010, 1), geom.sweep(profile.circle(0.0036, 8), [[-0.0030, 0, 0.0020], [-0.0130, 0, 0.0010], [-0.0210, 0, -0.0060]], false, 50), ww.walze(0.0062, -0.0330, -0.0030, 0, 12, -0.0215).bevel(0.0012, 1)), STAHL, "ladehebel griff")]
+}
+
+/// die Sicherung: ein Knopf quer durch das Gehäuse über dem Bügel, den man nach rechts durchdrückt
+fn sicherung() {
+  return [teil(walze_x(0.0044, -B - 0.0006, B + 0.0052, 0, 0, 12).bevel(0.0006, 1), STAHL, "sicherung knopf")]
+}
+
+/// der Gurt: die erste Patrone liegt auf der Zuführung (ihr Boden im Ursprung), der Gurt läuft nach links hinaus und hängt herab
+fn gurt() {
+  let g = jw.gurt([[0.0, 0.0], [0.026, 0.0], [0.041, -0.005], [0.051, -0.017], [0.055, -0.035], [0.055, -0.062], [0.050, -0.092], [0.043, -0.124]], 14, 0.0060, 0.064, 0.0)
+  return [teil(g[0], "waffe_messing", "gurt huelsen"), teil(g[1], "waffe_kupfer", "gurt geschosse"), teil(g[2], STAHL, "gurt glieder")]
+}
+
+/// der Wechsellauf ohne Mündung: der Ursprung auf der Seelenachse an der Vorderseite des Gehäuses; hinten der Bund, der Tragegriff (nach links geneigt,
+/// die Visierlinie bleibt frei), der Gasblock mit dem Rad des Reglers um das Gasrohr, das hohe Korn bei zk (im Bezug der Waffe, seine Spitze auf y =
+/// linie), bis zm
+fn lauf(o, zk, zm, linie) {
+  let t = []
+  let l = -VORN                   // (aus dem Bezug der Waffe in den des Laufs)
+  let add = fn(m, mat, name) { t.push(teil(m.move(0, -S, l), mat, "lauf ${name}")) }
+  add(dreh([[0, 0.205], [0.0150, 0.205], [0.0150, 0.262], [0.0136, 0.266], [0.0128, 0.480], [0.0118, 0.640], [0.0106, 0.652], [0.0106, zm], [0, zm]], S, 18), STAHL, "rohr")
+  // der Bund mit den Kerben, der Tragegriff: ein Arm, die Walze liegt längs
+  add(geom.merge([dreh([[0.0140, 0.256], [0.0185, 0.256], [0.0198, 0.258], [0.0198, 0.284], [0.0185, 0.286], [0.0130, 0.286]], S, 20)] + [kiste(-0.0014, 0.0190, 0.2595, 0.0014, 0.0206, 0.2825).rotate_z(30.0 * i).move(0, S, 0) for i in 0..12]), o.schwarz, "bund")
+  let arm = geom.merge(wz.rohr_durch(0.0050, [[0, 0.0170, 0.271], [0, 0.0480, 0.274], [0, 0.0580, 0.286], [0, 0.0580, 0.392]], 8), kiste(-0.0070, 0.0160, 0.262, 0.0070, 0.0290, 0.281).bevel(0.0014, 1), ww.walze(0.0074, 0.388, 0.394, 0.0580, 12))
+  add(arm.rotate_z(-46).move(0, S, 0), STAHL, "tragegriff")
+  add(dreh([[0, 0.294], [0.0098, 0.294], [0.0116, 0.298], [0.0122, 0.330], [0.0122, 0.352], [0.0114, 0.384], [0.0096, 0.388], [0, 0.388]], 0.0580, 14).rotate_z(-46).move(0, S, 0), o.trage, "tragegriff walze")
+  // der Gasblock zwischen Lauf und Gasrohr, davor der Regler
+  add(ww.laengs([[-0.0150, GAS - 0.0050], [-0.0095, GAS - 0.0130], [0.0095, GAS - 0.0130], [0.0150, GAS - 0.0050], [0.0150, S + 0.0040], [0.0095, S + 0.0145], [-0.0095, S + 0.0145], [-0.0150, S + 0.0040]], 0.628, 0.664, 0.0022), o.schwarz, "gasblock")
+  add(geom.merge([dreh([[0, 0.662], [0.0118, 0.662], [0.0126, 0.664], [0.0126, 0.680], [0.0110, 0.682], [0.0075, 0.683], [0.0075, 0.694], [0, 0.694]], GAS, 16)] + [kiste(-0.0010, 0.0120, 0.6655, 0.0010, 0.0134, 0.6785).rotate_z(30.0 * i).move(0, GAS, 0) for i in 0..12] + [ww.bolzen(0.0018, 0.0300, GAS + 0.0170, 0.646, 0.0008)]), STAHL, "gasregler")
+  // das hohe Korn: der Ring, der schlanke Turm, die Spitze zwischen zwei Backen
+  let z = zk
+  add(geom.merge(dreh([[0.0100, z], [0.0150, z], [0.0156, z + 0.0010], [0.0156, z + 0.0250], [0.0150, z + 0.0260], [0.0100, z + 0.0260]], S, 16), profil([[z + 0.0010, S + 0.0110], [z + 0.0250, S + 0.0110], [z + 0.0200, linie - 0.0130], [z + 0.0050, linie - 0.0130]], 0.0124, 0.0014),
+    seiten(flanke([[[z + 0.0040, linie - 0.0145], [z + 0.0210, linie - 0.0145], [z + 0.0190, linie + 0.0030], [z + 0.0155, linie + 0.0060], [z + 0.0095, linie + 0.0060], [z + 0.0060, linie + 0.0030]]], 0.0058, 0.0024, 0.0006))), o.schwarz, "kornhalter")
+  add(ww.walze(0.0012, 0.0, 0.0150, 0, 8).rotate_x(-90).move(0, linie - 0.0150, z + 0.0125), STAHL, "korn")
+  return t
+}
+
+/// Teile aus dem Bezug der Waffe in den des Laufs, mit dem Namen "lauf ..."
+fn am_lauf(liste) { return [teil(t.m.move(0, -S, -VORN), t.mat, "lauf ${t.name}") for t in liste] }
+
+/// das Zweibein: das Joch am Scharnier im Ursprung, die Beine aus gepresstem Blech nach hinten unter das Gasrohr angelegt, unten die Schuhe
+fn zweibein(o) {
+  let r = []
+  let f = []
+  for s in [1, -1] {
+    let bein = [[s * 0.0100, -0.0050, -0.0060], [s * 0.0170, -0.0080, -0.0700], [s * 0.0300, -0.0090, -0.2440]]
+    r.push(geom.sweep(profile.rect(0.0105, 0.0080), bein, false, 30))
+    r.push(geom.sweep(profile.rect(0.0045, 0.0100), [[s * 0.0176, -0.0084, -0.0800], [s * 0.0290, -0.0090, -0.2300]], false, 30))
+    f.push(profil([[-0.2660, -0.0160], [-0.2660, -0.0010], [-0.2580, 0.0010], [-0.2380, -0.0030], [-0.2380, -0.0150], [-0.2480, -0.0190]], 0.0170, 0.0020).move(s * 0.0310, 0, 0))
+  }
+  return [teil(geom.merge(kiste(-0.0088, -0.0100, -0.0140, 0.0088, 0.0050, 0.0070).bevel(0.0016, 1), walze_x(0.0034, -0.0155, 0.0155, 0, 0, 10)), o.schwarz, "zweibein joch"),
+    teil(geom.merge(r), o.schwarz, "zweibein beine"), teil(geom.merge(f), STAHL, "zweibein schuhe")]
+}
+
+/// alle Gelenke der Familie; deckel, lauf und abzug gibt die Waffe selbst
+fn gelenk(n, o) {
+  if n == "zweibein" { return zweibein(o) }
+  if n == "gurt" { return gurt() }
+  if n == "verschluss" { return verschluss() }
+  if n == "ladehebel" { return ladehebel() }
+  if n == "sicherung" { return sicherung() }
+  return nil
+}
