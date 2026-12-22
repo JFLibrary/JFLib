@@ -1,0 +1,11 @@
+// (Munster) Die Materialien nur des Bergepanzers CRARRV; sein Anstrich ist der der Challenger-Familie (challenger_material.jfs), das Übrige: panzer_material.jfs.
+let _defs = [
+  ["crarrv_schild_lack", {texture: "armor_paint", color: "#4d5139", tile: 1.1, wear: 0.95, seed: 451}],        // die Schar: bis auf den Stahl zerkratzt
+  ["crarrv_schneide", {texture: "cast_iron", color: "#8a8780", tile: 0.5, wear: 0.35, seed: 452}],             // die Schneide: blank geschliffen
+  ["crarrv_gelb_lack", {texture: "armor_paint", color: "#a07f2c", tile: 0.7, wear: 0.65, seed: 453}],          // Hakenflasche, Umlenkrollen
+  ["crarrv_rohr", {texture: "zinc", color: "#9da09d", tile: 0.4, wear: 0.15, seed: 454}],                       // verchromte Kolbenstangen
+  ["crarrv_holz", {texture: "oak", color: "#5c4d3a", tile: 0.7, wear: 0.7, seed: 455}],                         // die Unterleghölzer, grau von Wetter und Öl
+  ["crarrv_schild_brand", {texture: "burnt", color: "#6d5b47", color2: "#54473a", tile: 1.6, wear: 0.95, seed: 456}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
