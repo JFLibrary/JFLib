@@ -1,0 +1,35 @@
+// (Munster) Die zwei Wracks des Kranwagens (PANZER.md, „Die Wracks“): aus den Teilen des heilen.
+
+let W = import("jeep_werkzeug.jfs")
+let M = import("kranwagen_masse.jfs")
+let K = import("kranwagen_kabine.jfs")
+let I = import("kranwagen_innen.jfs")
+let F = import("kranwagen_fahrwerk.jfs")
+let O = import("kranwagen_oberwagen.jfs")
+let A = import("kranwagen_ausleger.jfs")
+let G = import("kranwagen_gelenke.jfs")
+
+let bewegt = W.bewegt
+
+/// ein Gelenk bei seinem Wert, durch alle seine Träger bis zur Gruppe
+fn _gelenk(name, teile, werte) {
+  let an = name
+  let t = teile
+  while an != "wanne" && an != "turm" && an != "rohr" {
+    let g = [q for q in M.GELENKE if q.name == an][0]
+    let w = werte.get(an, g.ruhe)
+    let a = g.achse
+    t = bewegt(t, fn(m) { return (g.art == "schub" ? m.move(a[0] * w, a[1] * w, a[2] * w) : m.rotate(w, vec(a))).move(g.ort[0], g.ort[1], g.ort[2]) })
+    an = g.an
+  }
+  return t
+}
+fn wrack(zustand) {
+  let w = F.teile() + K.teile(M.GELENKE[13].ort) + I.teile()
+  for g in M.GELENKE { if g.name.starts_with("stuetze") || g.name.starts_with("stempel") || g.name.starts_with("tuer") { w += _gelenk(g.name, G.teile(g.name), {}) } }
+  for i in 0..4 { for s in [1, -1] { w += bewegt(F.laufrad("a"), fn(m) { return (s > 0 ? m : m.rotate_y(180)).move(s * M.SPUR, M.ROLLE_Y, M.ACHSEN_Z[i]) }) } }
+  let r = A.rohr_teile()
+  for g in M.GELENKE { if g.name.starts_with("teleskop") || g.name == "haken" { r += _gelenk(g.name, G.teile(g.name), {}) } }
+  let t = O.teile() + _gelenk("krantuer", G.teile("krantuer"), {}) + bewegt(r, fn(m) { return m.move(0, M.ZAPFEN[0], M.ZAPFEN[1]) })
+  return {wanne: W.umbenannt(w, "wanne"), turm: W.umbenannt(t, "turm")}
+}

@@ -1,0 +1,101 @@
+// (Munster) Die Maße des Kranwagens (geländegängiger Autokran, vier Achsen, geschützte Kabine, Teleskopausleger): was PANZER.md und FAHRZEUG.md
+// verlangen, dazu KRAN (game2_core/kran.rs) und ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei
+// selbst.  Der Bezug: Boden y = 0, vorn +z, +x links; der Wagen reicht von z -5,05 bis 5,45, mit dem Ausleger bis 6,6 (11,7 m lang, 2,75 m
+// breit, 3,85 m hoch).  Der Oberwagen ist die Gruppe "turm" (Ursprung: die Mitte des Drehkranzes auf dem Rahmen), der Grundkasten des Auslegers
+// die Gruppe "rohr" (Ursprung: der Bolzen am Fuß, der Ausleger zeigt nach +z und hebt sich um ihn): so bewegt das Spiel beide.
+let NAME = "Kranwagen"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die beiden vorderen lenken; einzelne Reifen 16.00 R 25
+let ACHSEN_Z = [3.000, 0.650, -1.500, -3.150]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.720
+let ROLLE_Y = 0.720
+let AUS = 0.16
+let EIN = 0.13
+let SPUR = 1.135
+let SPUR_JE = [1.135, 1.135, 1.135, 1.135]
+let REIFEN = 0.440
+let KETTENBREITE = 0.440
+let LENKEN = [1.0, 0.56, 0.0, 0.0]
+let EINSCHLAG = 36
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Oberwagen auf dem Drehkranz (turm), der Fuß des Auslegers darin (rohr)
+let DACH = 1.550
+let TURM_X = 0.0
+let TURM_Z = -1.750
+let ZAPFEN = [1.550, -1.750]
+
+// ---- er hat keine Waffe
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let LUKE = nil
+
+let ANTENNEN = [[-1.050, 2.900, 3.420]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt.  Die vier Schüsse des Auslegers stecken ineinander: jeder hängt am vorigen und fährt so weit wie der erste.  Ihr
+// Ursprung ist ihr Kragen vorn, auf der Mittellinie des Auslegers.  Der Haken hängt am Seil (FAHRZEUG.md, lot und hubseil): sein Ursprung ist
+// oben an der Hakenflasche, wo die Stränge in sie laufen, so weit unter den Rollen im Kopf, wie sein Weg sagt.  Die Stützen: der Träger fährt
+// zur Seite aus dem Rahmen, sein Ursprung ist die Achse des Zylinders an seinem Ende; der Stempel mit dem Teller fährt daraus nach unten
+let GELENKE = [
+  {name: "teleskop 1", an: "rohr", ort: [0.0, 0.320, 9.000], achse: [0, 0, 1], art: "schub", von: 0, bis: 7.0, ruhe: 0, tempo: 0.35, nutzen: "kran"},
+  {name: "teleskop 2", an: "teleskop 1", ort: [0.0, 0.0, 0.120], achse: [0, 0, 1], art: "schub", von: 0, bis: 7.0, ruhe: 0, tempo: 0.35, nutzen: "kran", wie: "teleskop 1"},
+  {name: "teleskop 3", an: "teleskop 2", ort: [0.0, 0.0, 0.120], achse: [0, 0, 1], art: "schub", von: 0, bis: 7.0, ruhe: 0, tempo: 0.35, nutzen: "kran", wie: "teleskop 1"},
+  {name: "teleskop 4", an: "teleskop 3", ort: [0.0, 0.0, 0.120], achse: [0, 0, 1], art: "schub", von: 0, bis: 7.0, ruhe: 0, tempo: 0.35, nutzen: "kran", wie: "teleskop 1"},
+  {name: "haken", an: "teleskop 4", ort: [0.0, -0.360, 0.490], achse: [0, -1, 0], art: "schub", von: 0.40, bis: 44.0, ruhe: 1.05, tempo: 1.0, nutzen: "kran", lot: true, hubseil: [[-0.110, -0.150], [0.110, -0.150], [-0.110, 0.150], [0.110, 0.150]]},
+  {name: "stuetze vl", an: "wanne", ort: [1.160, 0.950, 1.960], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.95, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stuetze vr", an: "wanne", ort: [-1.160, 0.950, 1.690], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.95, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stuetze hl", an: "wanne", ort: [1.160, 0.950, -4.500], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.95, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stuetze hr", an: "wanne", ort: [-1.160, 0.950, -4.770], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.95, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stempel vl", an: "stuetze vl", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 1.00, ruhe: 0, tempo: 0.30, nutzen: "kran"},
+  {name: "stempel vr", an: "stuetze vr", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 1.00, ruhe: 0, tempo: 0.30, nutzen: "kran"},
+  {name: "stempel hl", an: "stuetze hl", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 1.00, ruhe: 0, tempo: 0.30, nutzen: "kran"},
+  {name: "stempel hr", an: "stuetze hr", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 1.00, ruhe: 0, tempo: 0.30, nutzen: "kran"},
+  {name: "tuer l", an: "wanne", ort: [1.372, 1.900, 4.560], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.372, 1.900, 4.560], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "krantuer", an: "turm", ort: [1.400, 0.900, 1.300], achse: [0, -1, 0], art: "dreh", von: 0, bis: 85, ruhe: 0, tempo: 100, nutzen: "tuer"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+
+// ---- der Kran (game2_core/kran.rs).  stuetzen: je Träger, Stempel und die Unterseite des Tellers unter dem Ursprung des Stempels; hebt: so hoch
+// steht der Wagen auf den Stützen über seiner Lage auf den Rädern.  flasche: vom Ursprung des Hakens bis ins Maul, ihre Masse (kg).  sitz: das Auge
+// des Kranführers im Oberwagen.  ausleger: [halbe Breite, halbe Höhe, y der Mitte, von z, bis z (Kopf)] im Bezug des Rohrs, eingefahren; oberwagen:
+// [Mitte, halbe Größe] dessen, was hinten herumschwenkt; winde, rolle: wo das Seil von der Winde kommt (turm) und über die Rolle oben im Kopf läuft
+// (teleskop 4).  tempo: Drehen und Heben in Grad je Sekunde.  tragkraft: [Ausladung in m vom Drehkranz, kg], runde Zahlen des Spiels
+let KRAN = {
+  stuetzen: [["stuetze vl", "stempel vl"], ["stuetze vr", "stempel vr"], ["stuetze hl", "stempel hl"], ["stuetze hr", "stempel hr"]],
+  fuss: 0.620, teller: 0.210, hebt: 0.260,
+  teleskop: "teleskop 1", haken: "haken", flasche: [1.050, 420],
+  sitz: [0.975, 1.330, 0.420],
+  ausleger: [0.310, 0.430, 0.320, 0.400, 10.050],
+  oberwagen: [[0.0, 1.050, -2.350], [1.250, 0.500, 1.000]],
+  winde: [0.0, 2.340, -2.500], rolle: [0.0, 0.560, 0.330],
+  steigt: 82, tempo: [10.0, 4.5],
+  tragkraft: [[3, 70000], [4, 56000], [5, 45000], [6, 37000], [8, 25000], [10, 18000], [12, 14000], [15, 10000], [20, 6500], [25, 4500], [30, 3200], [35, 2400], [40, 1800]],
+}
+
+// ---- die Hüften des Fahrers und des Beifahrers in der geschützten Kabine; der Boden 0,46 m darunter
+let INSASSEN = [[0.720, 1.660, 4.300, 0], [-0.720, 1.660, 4.300, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die linke der zwei Frontscheiben
+let SEHSCHLITZ = [0.720, 2.410, 4.350]
+
+// ---- der Bolzen der Anhängerkupplung am Heck
+let HAKEN = [0.0, 0.900, -5.060]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.750, 0.200]
+let WANNE_HALB = [1.375, 1.200, 5.250]
+let TURM_MITTE = [0.0, 0.950, -0.900]
+let TURM_HALB = [1.300, 0.850, 2.450]

@@ -1,0 +1,38 @@
+// (Munster) Die Materialien des Kranwagens: überall derselbe matte Olivlack, die Trittbleche und Leisten dunkel, blanker Stahl an Kolben und Rollen;
+// für die Wracks verkohlt und verrostet.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["kranwagen_lack", {texture: "armor_paint", color: "#4f533d", tile: 2.4, wear: 0.24, seed: 610}],
+  ["kranwagen_kran_lack", {texture: "armor_paint", color: "#4a503c", tile: 2.4, wear: 0.22, seed: 611}],         // Ausleger und Oberwagen
+  ["kranwagen_rad_lack", {texture: "armor_paint", color: "#3d4032", tile: 1.0, wear: 0.42, seed: 629}],          // die Felgen: Lack unter Staub
+  ["kranwagen_deck_lack", {texture: "armor_paint", color: "#4a4c40", tile: 1.0, wear: 0.62, seed: 612}],         // das Riffelblech, abgetreten
+  ["kranwagen_schwarz_lack", {texture: "armor_paint", color: "#232421", tile: 1.4, wear: 0.34, seed: 613}],
+  ["kranwagen_innen_lack", {texture: "paint", color: "#6b6e63", tile: 1.2, wear: 0.18, seed: 614}],
+  ["kranwagen_brett", {texture: "paint", color: "#2a2c2d", tile: 0.6, wear: 0.22, seed: 615}],
+  ["kranwagen_leiste", {texture: "rubber", color: "#4b4c48", tile: 0.5, wear: 0.55, seed: 616}],                 // die geriffelten Streifen über den Rädern
+  ["kranwagen_reifen", {texture: "plaster", color: "#2c2b28", tile: 0.6, wear: 0.38, seed: 617}],
+  ["kranwagen_gummi", {color: "#1c1c1a", roughness: 0.92}],
+  ["kranwagen_boden", {texture: "rubber", color: "#34332e", tile: 0.5, wear: 0.65, seed: 618}],
+  ["kranwagen_sitz", {texture: "linen", color: "#33372c", tile: 0.4, wear: 0.35, count: 64, seed: 619}],
+  ["kranwagen_naht", {texture: "linen", color: "#4a4d3b", tile: 0.2, wear: 0.3, count: 40, seed: 620}],
+  ["kranwagen_blank", {texture: "zinc", color: "#a3a5a2", tile: 0.7, wear: 0.45, seed: 621}],                    // Kolbenstangen
+  ["kranwagen_alu", {texture: "zinc", color: "#8b8e8a", tile: 0.6, wear: 0.5, seed: 622}],
+  ["kranwagen_auspuff", {texture: "zinc", color: "#a08c76", tile: 0.5, wear: 0.65, seed: 623}],                  // Edelstahl, angelaufen
+  ["kranwagen_seil", {texture: "cast_iron", color: "#5c5a55", tile: 0.12, wear: 0.5, seed: 624}],
+  ["kranwagen_haken", {texture: "cast_iron", color: "#2f2a27", tile: 0.4, wear: 0.6, seed: 625}],
+  ["kranwagen_weiss", {texture: "paint", color: "#e4e0d2", tile: 0.6, wear: 0.35, seed: 626}],
+  ["kranwagen_rot", {texture: "paint", color: "#b02a22", tile: 0.6, wear: 0.35, seed: 627}],
+  ["kranwagen_gelb", {texture: "paint", color: "#cf9f24", tile: 0.6, wear: 0.35, seed: 628}],
+  ["kranwagen_scheibe", {color: "#a9bcba", roughness: 0.05, alpha: 0.20}],
+  ["kranwagen_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
+  ["kranwagen_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["kranwagen_orange", {color: "#d4701c", roughness: 0.3}],
+  ["kranwagen_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["kranwagen_schirm", {color: "#1d3a44", roughness: 0.12}],
+  // ---- die Wracks
+  ["kranwagen_verkohlt_tarn", {texture: "burnt", color: "#4a4a38", color2: "#54402e", tile: 2.5, wear: 0.86, seed: 635}],
+  ["kranwagen_rost_brand", {texture: "burnt", color: "#7d5a40", color2: "#6b4a34", tile: 2.1, wear: 1.0, seed: 636}],
+  ["kranwagen_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 637}],
+  ["kranwagen_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 638}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
