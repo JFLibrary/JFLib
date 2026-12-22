@@ -39,7 +39,7 @@ use crate::welt::Welt;
 const GRUPPEN: [&str; 21] = ["rumpf", "rotor 1", "rotor 2", "heckrotor", "rakete", "wrack wanne", "wrack turm", "wanne", "bugmg", "turm", "rohr", "laufrad a", "laufrad b", "lauf", "luke", "antenne", "treibrad", "leitrad", "stuetzrolle", "kette", "schwinge"];
 
 /// a kind's own: its joints besides ("gelenk NAME")
-fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
+pub(crate) fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
     let mut namen: Vec<String> = b.gelenke.iter().map(|g| alloc::format!("gelenk {}", g.name)).collect();
     // (the longer names first: "bein links" before "bein")
     namen.sort_by_key(|n| core::cmp::Reverse(n.len()));
@@ -780,9 +780,10 @@ impl Teile {
             return Ok(());
         }
         for (i, st) in g.panzer.iter().enumerate() {
-            // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there)
-            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze;
             let b = self.bau[st.art].clone();
+            // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there; over iron sights it
+            // carries the front one)
+            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme;
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt)?;
         }
         // ---- the bridges that lie
@@ -1540,12 +1541,14 @@ impl Teile {
             let weit = (st.lage.pos - auge).length();
             // (the Pegasus' crew sits at its desks also while its engines rest; only the player's own seat is his)
             let kabine = self.zentrale(st.art).is_some();
+            // (in a car one sees who sits beside the driver from every seat)
+            let luft = self.bau[st.art].luft.is_some();
             if weit > 80.0 || st.ende.is_some() || !st.laeuft && !kabine && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
                 continue;
             }
             let eigener = g.pult.map_or(0, |n| 2 + n);
             for (k, &(o, gier)) in self.bau[st.art].insassen.iter().enumerate() {
-                if g.mein == Some(i) && if kabine { k == eigener } else { k == 0 || st.platz != panzer::Platz::Kommandant } {
+                if g.mein == Some(i) && if kabine { k == eigener } else if luft { k == 0 || st.platz != panzer::Platz::Kommandant } else { k == 0 && st.platz != panzer::Platz::Richtschuetze } {
                     continue;
                 }
                 v.push((weit, st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier)))));
@@ -1571,7 +1574,7 @@ impl Teile {
 
     /// where the figure stands in the hatch of the player's tank
     pub fn in_der_luke(&self, g: &Gefechtsbild) -> Option<(Vec3, f64)> {
-        g.meiner().and_then(|st| kommandant(&self.bau[st.art], st))
+        g.meiner().filter(|st| st.platz == panzer::Platz::Kommandant).and_then(|st| kommandant(&self.bau[st.art], st))
     }
 }
 

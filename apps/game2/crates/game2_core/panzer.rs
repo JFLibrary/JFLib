@@ -61,21 +61,20 @@ const SCHLUPF: f64 = 1.1;
 /// how far a tyre holds across (its share of the weight)
 const RAD_QUER: f64 = 0.80;
 
-/// the driver turns his head this far behind the visor; the bow machine gun's ball; its barrel in front of the ball's middle
-pub const KOPF_SEITE: f64 = 26.0 * GRAD;
-pub const KOPF_HOCH: [f64; 2] = [-12.0 * GRAD, 12.0 * GRAD];
+/// the bow machine gun's ball; its barrel in front of the ball's middle (how far a driver turns his head: sicht.rs)
 pub const BUG_SEITE: f64 = 19.0 * GRAD;
 pub const BUG_HOCH: [f64; 2] = [-10.0 * GRAD, 15.0 * GRAD];
 const BUG_TEMPO: f64 = 1.5;
 pub const BUG_ROHR: f64 = 0.30;
-/// the height of the picture in the visor, in that gun's own telescope (the real one shows 18 degrees, 1.8 times as large)
-pub const SCHLITZ_FELD: f64 = 34.0 * GRAD;
+/// the height of the picture in that gun's own telescope (the real one shows 18 degrees, 1.8 times as large)
 pub const KZF_FELD: f64 = 20.0 * GRAD;
 
 /// how far a shell is followed
 pub const WEIT: f64 = 2000.0;
-/// what is nearer is fired at as if it were here (the sight stands 45 cm beside the gun)
-const NAECHSTES: f64 = 30.0;
+/// what is nearer than this before the muzzles is fired at as if it were there (the sight stands up to a metre beside the gun: the shot
+/// would leave it askew); an aircraft's weapons hang wide apart
+const NAECHSTES: f64 = 7.0;
+const NAECHSTES_LUFT: f64 = 30.0;
 
 /// seconds to put a new belt into a machine gun, its spread (rad), how far it fires
 pub const GURTZEIT: f64 = 4.5;
@@ -740,7 +739,7 @@ impl Panzer {
                 let s = bug_iso(&self.bau, &l, self.bug);
                 (s.transform_point(Vec3::new(-0.06, 0.05, 0.10)), s.rot)
             }
-            Platz::Fahrer => (l.transform_point(self.bau.sehschlitz), l.rot.mul(dreh(self.kopf))),
+            Platz::Fahrer => (l.transform_point(self.bau.fahrerauge(self.kopf[0])), l.rot.mul(dreh(self.kopf))),
         };
         Some(View { eye: auge, forward: rot.rotate(VORN), up: rot.rotate(Vec3::Y) })
     }
@@ -753,9 +752,9 @@ impl Panzer {
             // (at a desk of the Pegasus he leans to the screen)
             Platz::Richtschuetze if self.am_pult().is_some() => feld + 0.10 - 0.42 * self.pegasus().map_or(0.0, |p| p.1.nah),
             _ if self.jet().is_some() => feld + 0.14,
-            Platz::Fahrer if self.flug.is_some() || self.zug.is_some() => feld,
+            Platz::Fahrer if self.kzf => KZF_FELD,
             Platz::Richtschuetze if self.feuerleit.is_some() => 45.0 * GRAD,
-            Platz::Fahrer => if self.kzf { KZF_FELD } else { SCHLITZ_FELD },
+            Platz::Fahrer => self.bau.fahrersicht().feld(feld),
             Platz::Richtschuetze => {
                 let (s, c) = sincos(0.5 * feld);
                 2.0 * atan2(s, c * self.zoom)
@@ -803,10 +802,10 @@ impl Panzer {
         t[k] + (t[k + 1] - t[k]) * u
     }
 
-    /// what the middle of a view shows, at least NAECHSTES away
+    /// what the middle of a view shows, at least NAECHSTES before the muzzles
     pub fn blickpunkt(&self, sim: &Simulation, ziele: &[Ziel], v: &View, weit: f64) -> Vec3 {
         let t = strahl(sim, ziele, Some(self.nr), v.eye, v.forward, weit).map_or(weit, |h| h.t);
-        v.eye + v.forward * t.max(NAECHSTES)
+        v.eye + v.forward * t.max(if self.flug.is_some() { NAECHSTES_LUFT } else { self.bau.muendung + NAECHSTES })
     }
 
     /// what the bow machine gun would hit now, whether the driver's view is within its ball's reach
@@ -881,8 +880,9 @@ impl Panzer {
             (self.nebel, self.nebel_laedt, self.wirft) = (self.nebel - 1, if self.jet().is_some() { crate::jet::FACKEL_PAUSE } else { NEBEL_PAUSE }, true);
             self.laute.push(Laut { art: LautArt::Raketenstart, ort: l.transform_point(Vec3::new(0.0, self.bau.dach, 0.0)) });
         }
-        // (the hatch is open while the commander stands in it)
-        self.luke = hin(self.luke, if b.is_some() && self.platz == Platz::Kommandant { 1.0 } else { 0.0 }, DT / LUKE_ZEIT);
+        // (the hatch is open while the commander stands in it, or who aims over an open machine gun's sights)
+        let steht = self.platz == Platz::Kommandant || self.platz == Platz::Richtschuetze && self.bau.zielart() == crate::sicht::Zielart::Kimme;
+        self.luke = hin(self.luke, if b.is_some() && steht { 1.0 } else { 0.0 }, DT / LUKE_ZEIT);
         let wahl = match hand {
             Hand::Spieler(b) => b.waffe,
             Hand::Besatzung(a) => a.waffe,
@@ -907,7 +907,11 @@ impl Panzer {
         let w = self.waffe();
         // (a howitzer fires at its place only once it is laid)
         let gerichtet = self.feuerleit.is_none_or(|p| { let (q, _, _) = self.bogen(&l, p); game::camera::wrap_angle(q[0] - self.turm).abs() < 0.006 && (q[1] - self.rohr).abs() < 0.006 });
-        if gerichtet && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
+        let frei = !self.versperrt() && (b.is_none() || self.rohr_folgt(sim));
+        if !frei && druck && b.is_some() && self.flug.is_none() {
+            self.sagt = Some("Das eigene Fahrzeug steht vor dem Rohr");
+        }
+        if gerichtet && frei && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
             self.feuern(sim, ziele, b.is_some());
         }
         self.maschinengewehre(sim, ziele, &l, &hand);
@@ -1125,7 +1129,7 @@ impl Panzer {
                     self.kzf = b.zoom > 0.0;
                     self.kopf = self.bug;
                 }
-                let (seite, hoch) = if self.flug.is_some() || self.zug.is_some() { (115.0 * GRAD, [-62.0 * GRAD, 45.0 * GRAD]) } else if self.kzf { (BUG_SEITE, BUG_HOCH) } else { (KOPF_SEITE, KOPF_HOCH) };
+                let (seite, hoch) = if self.kzf { (BUG_SEITE, BUG_HOCH) } else { self.bau.fahrersicht().kopf() };
                 // (the telescope is turned with the gun: slower, as its picture is larger)
                 let fein = if self.kzf { 0.55 } else { 1.0 };
                 self.kopf[0] = clamp(self.kopf[0] - b.blick[0] * fein, -seite, seite);
@@ -1152,7 +1156,7 @@ impl Panzer {
                 self.turm = game::camera::wrap_angle(self.turm + dt);
             }
             if (q[1] - self.rohr).abs() < 0.05 {
-                self.rohr = clamp(q[1], self.rohr_tief(), w.rohr[1]);
+                self.rohr = clamp(q[1], self.rohr_tief(), self.rohr_hoch());
             }
         }
         let k = self.kranz();
@@ -1162,7 +1166,7 @@ impl Panzer {
                 // (as fast as it may still stop in time)
                 let hin_zu = |d: f64, tempo: f64, auf: f64| clamp(d.signum() * (sqrt(1.6 * auf * d.abs()) - 0.5 * auf * DT).max(0.0), -tempo, tempo);
                 let dt = game::camera::wrap_angle(soll[0] - self.turm);
-                let dr = clamp(soll[1], self.rohr_tief(), w.rohr[1]) - self.rohr;
+                let dr = clamp(soll[1], self.rohr_tief(), self.rohr_hoch()) - self.rohr;
                 self.turm_tempo = hin(self.turm_tempo, hin_zu(dt, w.turm_tempo * k, w.turm_auf), 2.0 * w.turm_auf * DT);
                 self.rohr_tempo = hin(self.rohr_tempo, hin_zu(dr, w.rohr_tempo * k.min(1.0), w.rohr_auf), 2.0 * w.rohr_auf * DT);
                 // (the last bit in one go)
@@ -1183,13 +1187,26 @@ impl Panzer {
                 self.rohr_tempo = hin(self.rohr_tempo, hoch * w.rohr_tempo * fein * if k > 0.0 { 1.0 } else { 0.4 }, w.rohr_auf * fein * DT);
             }
         }
+        let vorher = self.turm;
         self.turm = game::camera::wrap_angle(self.turm + self.turm_tempo * DT);
         if w.schwenk < core::f64::consts::PI {
             self.turm = clamp(self.turm, -w.schwenk, w.schwenk);
         }
+        // (its own crane or bridge in the way: the gun climbs over it first, the turret waits; where nothing is free it does not get in)
+        let steigt = w.rohr_tempo * DT;
+        if self.schussfeld_gilt() && self.turm != vorher && self.bau.frei(vorher).is_some() {
+            match self.bau.frei(self.turm) {
+                None => (self.turm, self.turm_tempo) = (vorher, 0.0),
+                Some(q) if self.rohr + 0.5 * steigt < q[0] || self.rohr - 0.5 * steigt > q[1] => {
+                    (self.turm, self.turm_tempo) = (vorher, 0.0);
+                    self.rohr = hin(self.rohr, clamp(self.rohr, q[0], q[1]), steigt);
+                }
+                _ => {}
+            }
+        }
         // (a gun knocked off its trunnions sinks)
         let r = if self.kanone_ganz() { self.rohr + self.rohr_tempo * DT } else { hin(self.rohr, 0.7 * w.rohr[0], 0.12 * DT) };
-        self.rohr = clamp(r, self.rohr_tief(), w.rohr[1]);
+        self.rohr = clamp(r, self.rohr_tief(), self.rohr_hoch());
         if self.rohr != r {
             self.rohr_tempo = 0.0;
         }
@@ -1199,11 +1216,33 @@ impl Panzer {
     /// how low the gun goes where it points now: over its own engine deck a tank's barrel stays up
     pub fn rohr_tief(&self) -> f64 {
         let w = &self.bau.w;
+        let frei = if self.schussfeld_gilt() { self.bau.frei(self.turm).map_or(w.rohr[0], |q| q[0]) } else { w.rohr[0] };
         if self.bau.antrieb != Antrieb::Kette || self.bau.art.dienst() {
-            return w.rohr[0];
+            return frei;
         }
         let hinten = clamp((self.turm.abs() - 105.0 * GRAD) / (25.0 * GRAD), 0.0, 1.0);
-        w.rohr[0] * (1.0 - 0.65 * hinten)
+        frei.max(w.rohr[0] * (1.0 - 0.65 * hinten))
+    }
+
+    /// how high (under its own bridge a machine gun stays down)
+    pub fn rohr_hoch(&self) -> f64 {
+        let ganz = self.bau.w.rohr[1];
+        if self.schussfeld_gilt() { self.bau.frei(self.turm).map_or(ganz, |q| q[1]).max(self.rohr_tief()) } else { ganz }
+    }
+
+    /// what stands on the hull stands where the table was reckoned: its bridge is on it, its crane at rest
+    fn schussfeld_gilt(&self) -> bool {
+        !self.bruecke_weg
+    }
+
+    /// its own hull is before the muzzle
+    pub fn versperrt(&self) -> bool {
+        self.schussfeld_gilt() && self.bau.frei(self.turm).is_none_or(|q| self.rohr < q[0] - 0.012 || self.rohr > q[1] + 0.012)
+    }
+
+    /// an aircraft's gun points to where its sight looks (else its shots would go elsewhere)
+    fn rohr_folgt(&self, sim: &Simulation) -> bool {
+        self.flug.is_none() || self.jet().is_some() || !self.waffe().rohrwaffe() || self.zielblick(sim).is_none_or(|v| v.forward.dot(self.bohrung(sim).1) > 0.995)
     }
 
     /// a guided missile needs its target before it leaves: the tank nearest to the middle of the sight, in sight, for a moment
@@ -1393,7 +1432,15 @@ impl Panzer {
         };
         // (to the point its sight shows)
         let d = match self.zielblick(sim).filter(|_| spieler) {
-            Some(v) => (self.blickpunkt(sim, ziele, &v, 900.0) - o).normalize_or_zero(),
+            Some(v) => {
+                let mut p = self.blickpunkt(sim, ziele, &v, WEIT);
+                // (an unguided one sinks a little on its way: the sight has reckoned with it)
+                if w.flug != Flugart::Lenk {
+                    let t = (p - o).length() / w.v0.max(1.0);
+                    p.y += 0.5 * crate::gefecht::schwere(w) * t * t;
+                }
+                (p - o).normalize_or_zero()
+            }
             // (a crew of its own lays the pods and the rails with the gun)
             None if self.flug.is_some() => self.visier_richtung(&l),
             None => r,
@@ -1417,7 +1464,8 @@ impl Panzer {
             return;
         }
         let w = self.waffe();
-        let rechner = self.bau.w.rechner;
+        // (only a telescope with its graticule leaves the drop to the gunner: its marks say how far to hold over)
+        let rechner = self.bau.w.rechner || self.bau.zielart() != crate::sicht::Zielart::Fernrohr;
         let (m, r) = self.muendung_von(sim, w);
         // to what the sight's middle shows; a tank that measures the distance lifts the gun for the shell's drop
         let d = match self.zielblick(sim).filter(|_| spieler && self.jet().is_none()) {

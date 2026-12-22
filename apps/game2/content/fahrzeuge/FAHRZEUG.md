@@ -318,3 +318,24 @@ Eine Brücke (`nutzen: "legen"`) besteht aus ihren Stücken, die am Gelenk `BRUE
 Gelenk nach dem anderen von `ruhe` nach `bis`: zuerst die Stücke (die vordere Hälfte schiebt sich vor, die hintere senkt sich in ihre Linie), dann die übrigen in der
 Reihenfolge der Liste (der Schlitten fährt hinaus, **als letztes** senkt ein Gelenk die Brücke, bis ein Ende aufliegt). Dann liegt sie: das Spiel legt beide Enden auf
 den Boden, die Stücke bleiben dort, der Träger fährt allein heim. Aufgenommen wird sie von jedem der beiden Enden aus; darum sieht sie von beiden gleich aus.
+
+## Blick und Zielen (`game2_core/sicht.rs`, `src/visier.rs`)
+
+Was ein Fahrer und ein Richtschütze sehen, leitet das Spiel aus den Maßen ab; beides lässt sich nennen, wenn das nicht passt:
+
+```js
+let FAHRERSICHT = "weit"         // "schlitz" (Tiger), "winkelspiegel" (Kette: drei schmale Spiegel, Kopf ±12 Grad), "weit" (gepanzertes Radfahrzeug: drei breite,
+                                 // Kopf ±28 Grad), "kabine" (Rad mit INSASSEN oder GABEL: die eigenen Augen, ringsum, ohne Rahmen)
+let ZIELART = "kimme"            // "fernrohr" (Strichbild mit Fallmarken), "rechner" (die Kanone hält selbst vor), "kimme" (offenes MG über Kimme und Korn),
+                                 // "station" (Kamera einer Waffenstation auf dem Bildschirm)
+```
+
+- `SEHSCHLITZ` ist beim Winkelspiegel dessen Glas; das Auge sitzt von selbst 25 cm dahinter im Fahrzeug. In einer Kabine ist es das Auge des Fahrers: 0,78 m
+  über seiner Hüfte (`INSASSEN[0]`), etwa 6 cm vor dem Kopf. Nichts Eigenes darf in der Mitte des Bildes stehen.
+- `OPTIK` eines offenen MGs liegt **hinter der Kimme auf der Höhe der Kornspitze** (x = 0; daran erkennt das Spiel die `kimme`): dann steht die Spitze in der Mitte
+  des Bildes, und dorthin geht der Schuss. Die Kimme bleibt mit dem Grund ihrer Kerbe 5 bis 10 mm darunter, der Deckel und das Gehäuse tiefer. Eine Station oder
+  Turmoptik sitzt daneben (|x| über 0,04), knapp vor ihrem Fenster.
+- Was am eigenen Fahrzeug vor das Rohr kommen kann (Kran, Brücke, Plane, Luke), steht in `schussfeld.txt`, ausgerechnet aus den gebackenen Modellen:
+  `game2 --schussfeld DATEI --munster WELT [--nur NAME,..]`. Dort hebt sich das Rohr von selbst darüber. Nach einer Änderung an solchen Teilen neu rechnen.
+- Geprüft wird alles in `game2 --test visiere --munster WELT`; `game2 --visiere DATEI --munster WELT --nur NAME` schreibt die Zahlen eines Fahrzeugs: ob jede Waffe in
+  14 bis 1200 m ihr Visier trifft, ob der Schuss durchs eigene Fahrzeug geht, was das Bild verdeckt.

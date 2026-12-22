@@ -32,6 +32,8 @@ type Rahmenbild = Option<(i32, i32, Rc<Surface>)>;
 
 #[derive(Default)]
 pub struct Optik {
+    /// (visier.rs) the frames built into a hull, a weapon station's screen
+    visier: crate::visier::Visier,
     rund: Rahmenbild,
     schlitz: Rahmenbild,
     spiegel: Rahmenbild,
@@ -140,6 +142,9 @@ fn fenster(w: i32, h: i32, hx: f64, hy: f64, rad: f64) -> Rc<Surface> {
 impl Optik {
     /// the frame of a seat over the whole window
     fn rahmen(&mut self, ui: &mut Ui, w: i32, h: i32, p: &Panzer, platz: Platz) {
+        if self.visier.zeichnen(ui, w, h, p, platz) {
+            return;
+        }
         let (fach, bau): (&mut Rahmenbild, fn(i32, i32) -> Rc<Surface>) = match platz {
             Platz::Richtschuetze => (&mut self.rund, rund),
             Platz::Fahrer if p.kzf => (&mut self.rund, rund),
@@ -242,11 +247,14 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
     match platz {
         Platz::Richtschuetze => {
             let r = RADIUS * h as f64;
+            // (visier.rs) over iron sights one's own eye is all, a weapon station's screen has its marks
+            let eigen = crate::visier::mitte(ui, w, h, s, p, st, sicht);
             let mut z = Stift { ui, e };
             // ---- the graticule (its mils are true; at the lowest magnification it stays as large as one can read)
             let m = (k * STRICH).max(3.0 * e);
             let stufen = b.w.zoom;
-            if b.w.rechner {
+            if eigen {
+            } else if b.w.rechner {
                 // (a cross with a gap, a dot where the shell goes: the tank lifts the gun by itself)
                 for (breit, farbe) in [(4.0, 0xA010_1010u32), (1.8, 0xF0FF_B347)] {
                     for (x, y) in [(-1.0, 0.0), (1.0, 0.0), (0.0, 1.0)] {
@@ -267,9 +275,10 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
                         z.dreieck([cx + v * (4.0 * i as f64 + 1.0) * m, cy + 2.0 * m], 2.0 * m, 2.0 * m);
                     }
                 }
-                // ---- the drop of the shell: dashes for the distances (from 2.5 times on, below they would lie on each other)
-                if st.zoom > 0.5 * (stufen[0] + stufen[1]) {
-                    for (i, weit) in [400.0, 800.0, 1200.0, 1600.0, 2000.0].into_iter().enumerate() {
+                // ---- the drop of the shell: dashes for the distances (below 2.5 times every other one, they would lie on each other)
+                let klein = st.zoom < 0.5 * (stufen[0] + stufen[1]);
+                {
+                    for (i, weit) in [400.0, 800.0, 1200.0, 1600.0, 2000.0].into_iter().enumerate().filter(|(i, _)| !klein || i % 2 == 1) {
                         let y = cy + k * panzer::fall(p.waffe().v0, weit);
                         let lang = if i % 2 == 1 { 5.0 } else { 3.0 };
                         for v in [-1.0, 1.0] {
@@ -298,6 +307,7 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
                 }
             }
             // ---- the hull under the turret: the dial at the bottom of the sight
+            if !eigen {
             let (zx, zy, zr) = (cx, cy + 0.79 * r, 0.115 * r);
             for i in 0..24 {
                 let (a, b) = sincos(i as f64 * core::f64::consts::TAU / 24.0);
@@ -311,12 +321,15 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
             z.linie(vorn(0.40, -0.16), vorn(0.40, 0.16), 2.0, 0xE020_2020);
             z.kreis([zx, zy], 0.17 * zr, 0.0, 0xFFF4_F4F0);
             z.linie([zx, zy], [zx, zy - 0.74 * zr], 2.6, 0xFFF4_F4F0);
+            }
             // ---- what a guided missile has before it
             let ziele = s.gefecht.as_ref().map_or(Vec::new(), |g| g.ziele(&s.sim));
             crate::flug_hud::ziel_kasten(&mut z, p, &ziele, &punkt, &|q| q[0] > 0.0 && q[0] < w as f64 && q[1] > 0.0 && q[1] < h as f64);
-            let zoom = format!("{}×", p.bau.w.zoom[p.stufe]).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." });
-            let px = ui.dp(15);
-            text(ui, (cx + 0.70 * r) as i32, (cy + 0.70 * r) as i32, &zoom, px, true, 0xE0F0_ECE0);
+            if !eigen {
+                let zoom = format!("{}×", p.bau.w.zoom[p.stufe]).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." });
+                let px = ui.dp(15);
+                text(ui, (cx + 0.70 * r) as i32, (cy + 0.70 * r) as i32, &zoom, px, true, 0xE0F0_ECE0);
+            }
             kompass(ui, w, h, e, sicht);
         }
         Platz::Fahrer => {

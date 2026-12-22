@@ -64,6 +64,11 @@ pub struct Flug {
 }
 
 impl Flug {
+    /// the sight there at once, at rest
+    pub fn richten(&mut self, visier: [f64; 2]) {
+        (self.visier, self.visier_tempo, self.halten) = (visier, [0.0; 2], None);
+    }
+
     pub fn neu() -> Flug {
         Flug {
             dreht: 0.0,
