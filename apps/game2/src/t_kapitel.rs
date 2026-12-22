@@ -443,8 +443,7 @@ impl<'a> Held<'a> {
 
 /// a speaker's name as the window shows it
 fn sprecher(s: &Spiel, id: &str) -> String {
-    let q = s.inhalt.dialoge.iter().flat_map(|d| &d.1.speakers).find(|q| q.id == id).and_then(|q| q.name.as_ref());
-    q.map_or_else(|| String::from(if id == "held" { "Sie" } else { id }), |n| n.text.clone())
+    String::from(s.kapitel.as_ref().and_then(|k| k.daten.sprecher(&s.inhalt.dialoge, id)).unwrap_or(id))
 }
 
 /// the story as it is played, written down to be read (Markdown)
@@ -631,6 +630,13 @@ fn inhalt(c: &mut Ctx) {
         (Ok(i), Ok(e)) => {
             let mut p = i.probleme();
             p.extend(e.probleme(&i.anfang(), &i.dialoge));
+            // (at the workshop's counter `rat` is the usher: the mayor must not speak under his name)
+            for (id, name) in [("rat", "Bürgermeister Overbeck"), ("wendt", "Frau Wendt"), ("liesel", "Liesel"), ("onkel", "Emil Haberland"), ("held", "Sie")] {
+                let da = e.sprecher(&i.dialoge, id);
+                if da != Some(name) {
+                    p.push(format!("in a cutscene {id} is called {da:?}, not {name}"));
+                }
+            }
             c.check(p.is_empty(), || format!("die Texte der Kapitel: {}", p.join("\n    ")));
             // every mark's part is one that comes out in that customer's repair
             if let Ok(d) = game2_core::geraete::Daten::eingebaut() {

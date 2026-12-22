@@ -331,6 +331,15 @@ impl Erzaehlung {
         v
     }
 
+    /// the name over a cutscene's line: that of the person's own talk.  (An id may mean somebody else in another file: at the workshop's
+    /// counter `rat` is the town hall's usher, in the story the mayor.)  The player's figure is „Sie“; None: nobody has this id
+    pub fn sprecher<'a>(&self, dialoge: &'a [(String, game::story::Dialog)], id: &str) -> Option<&'a str> {
+        let id = if id == "held" { "du" } else { id };
+        let eigen = self.leute.iter().find(|m| m.name == id).map_or("", |m| m.dialog.as_str());
+        let von = |d: &'a game::story::Dialog| d.speakers.iter().find(|q| q.id == id).and_then(|q| q.name.as_ref()).map(|n| n.text.as_str());
+        dialoge.iter().find(|(n, _)| n == eigen).and_then(|(_, d)| von(d)).or_else(|| dialoge.iter().find_map(|(_, d)| von(d)))
+    }
+
     pub fn film(&self, name: &str) -> Option<usize> {
         self.filme.iter().position(|f| f.name == name)
     }
@@ -351,6 +360,11 @@ impl Erzaehlung {
         for f in &self.filme {
             for p in f.tl.problems(&known) {
                 out.push(format!("film_{}.txt: {p}", f.name));
+            }
+            for n in f.tl.texts.iter().filter_map(|c| c.speaker.as_ref()) {
+                if self.sprecher(dialoge, n).is_none() {
+                    out.push(format!("film_{}.txt: niemand heißt „{n}“", f.name));
+                }
             }
             for d in &f.darsteller {
                 if !f.tl.figures.contains(&d.figur) {

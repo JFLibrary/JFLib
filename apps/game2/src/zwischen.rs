@@ -206,7 +206,7 @@ impl Zwischen {
         if f.aus.is_none() {
             for c in &b.texts {
                 let zeilen = umbruch(ui, &t(&c.text.text), px, FONT_REG, w * 5 / 6);
-                let name = c.speaker.as_ref().and_then(|n| s.inhalt.dialoge.iter().flat_map(|d| &d.1.speakers).find(|q| q.id == *n)).and_then(|q| q.name.as_ref()).map(|n| t(&n.text));
+                let name = c.speaker.as_ref().and_then(|n| k.daten.sprecher(&s.inhalt.dialoge, n)).map(t);
                 let klein = px * 3 / 4;
                 let hoch = zeilen.len() as i32 * zh + if name.is_some() { klein * 5 / 4 } else { 0 };
                 let mut y = h - voll + (voll - hoch) / 2;
