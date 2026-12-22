@@ -178,6 +178,8 @@ pub enum Nutzen {
     Radar,
     Fahrwerk,
     Rohrstuetze,
+    /// a gun's spade or legs: on the ground while the manned vehicle stands, up as soon as it drives
+    Sporn,
     /// a bridge going out (Bauart::legen_reihe)
     Legen,
     /// a trailer (anhaenger.rs): from its way to its place and back, a leg that comes down to the ground, the small wheel it stands on alone
@@ -659,6 +661,7 @@ impl Bauart {
                 "radar" => Nutzen::Radar,
                 "fahrwerk" => Nutzen::Fahrwerk,
                 "rohrstuetze" => Nutzen::Rohrstuetze,
+                "sporn" => Nutzen::Sporn,
                 "legen" => Nutzen::Legen,
                 "spreizen" => Nutzen::Spreizen,
                 "senken" => Nutzen::Senken,

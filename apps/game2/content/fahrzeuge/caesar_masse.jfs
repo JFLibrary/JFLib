@@ -53,7 +53,7 @@ let GELENKE = [
   {name: "munitionsklappe l", an: "wanne", ort: [1.262, 2.300, 0.135], achse: [0, 0, 1], art: "dreh", von: 0, bis: 96, ruhe: 0, tempo: 60, nutzen: "haube"},
   {name: "munitionsklappe r", an: "wanne", ort: [-1.262, 2.300, 0.135], achse: [0, 0, -1], art: "dreh", von: 0, bis: 96, ruhe: 0, tempo: 60, nutzen: "haube"},
   {name: "rohrstuetze", an: "wanne", ort: [0.0, 1.960, 1.640], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 97, ruhe: 0, tempo: 60, nutzen: "rohrstuetze"},
-  {name: "sporn", an: "wanne", ort: [0.0, 1.020, -4.240], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 115, ruhe: 0, tempo: 30, nutzen: "arm"},
+  {name: "sporn", an: "wanne", ort: [0.0, 1.020, -4.240], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 115, ruhe: 0, tempo: 30, nutzen: "sporn"},
   {name: "ladehilfe", an: "rohr", ort: [-0.350, -0.060, -1.360], achse: [0, -1, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 75, nutzen: "arm"},
 ]
 let RAKETEN = []

@@ -1543,6 +1543,7 @@ impl Panzer {
         let (motor, offen) = (self.drehzahl > 100.0, self.offen);
         let lenkt = self.waffe().flug == Flugart::Lenk && bemannt;
         let hoch = self.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 12.0);
+        let steht = bemannt && self.fahrt.abs() < 0.2;
         // (in the air only the tail, its ramp level: fallschirm.rs)
         let heck = self.laderaum().filter(|_| self.jet().is_some_and(|j| j.heck)).map(|r| r.im_flug().0);
         let auf = offen || heck.is_some();
@@ -1579,6 +1580,7 @@ impl Panzer {
                 (_, Nutzen::Fahrwerk) => if hoch { g.bis } else { g.ruhe },
                 // (the barrel's rest lies down as soon as somebody is in it)
                 (_, Nutzen::Rohrstuetze) => if bemannt { g.bis } else { g.ruhe },
+                (_, Nutzen::Sporn) => if steht { g.bis } else { g.ruhe },
                 _ => continue,
             };
             *w = hin(*w, soll, g.tempo * DT);

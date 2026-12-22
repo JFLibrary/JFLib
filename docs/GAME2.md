@@ -4853,6 +4853,10 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | IMR-2 | `imr_2` | Räumpanzer auf der Wanne des T-72: Schild in zwei Flügeln, Teleskoparm mit Greifer neben der Kabine |
 | FMTV M1083 | `fmtv_m1083` | amerikanischer Lastwagen, drei Achsen, Plane und Bordwände; füllt Munition auf |
 | M-SHORAD | `m_shorad` | Flugabwehr auf acht Rädern: 30-mm-Kanone, vier kleine Flugkörper (die zwei großen sind nur zum Ansehen), vier Radare |
+| VBL | `vbl` | kleiner französischer Spähwagen, 12,7-mm-MG offen über der Dachluke |
+| CAESAR | `caesar` | 155-mm-Haubitze auf einem Lastwagen: schwenkt nur 17 Grad zu jeder Seite; der Sporn senkt sich, sobald das besetzte Fahrzeug steht (`nutzen: "sporn"`) |
+| EBG | `ebg` | französischer Pionierpanzer auf der Wanne des AMX-30: Räumschild, Baggerarm mit Löffel |
+| Serval Mistral | `serval_mistral` | gepanzerter Geländewagen: zwei Flugkörper gegen Fliegendes, daneben ein 12,7-mm-MG |
 | Panzir-S1 | `panzir_s1` | Flugabwehr auf Rädern: vier 30-mm-Rohre, zwölf Raketen, die nur Fliegendes suchen, zwei Radare |
 | Stormer HVM | `stormer_hvm` | Flugabwehr auf Ketten: acht Starstreak in einem Werfer auf dem Dach, ohne Radar |
 | Foxhound | `foxhound` | leichtes geschütztes Radfahrzeug, L7A2 im Drehring |

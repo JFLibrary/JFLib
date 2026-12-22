@@ -333,6 +333,7 @@ PKP	PKP
 Starstreak	Starstreak
 M240B	M240B
 30-mm-Kanone	30 mm gun
+Mistral	Mistral
 155-mm-Haubitze	155 mm howitzer
 30-mm-Maschinenkanone	30 mm autocannon
 25-mm-Maschinenkanone	25 mm autocannon
@@ -533,6 +534,10 @@ In die BREM-1 steigen	Get into the BREM-1
 In den IMR-2 steigen	Get into the IMR-2
 In den FMTV steigen	Get into the FMTV
 In den M-SHORAD steigen	Get into the M-SHORAD
+In den VBL steigen	Get into the VBL
+In den CAESAR steigen	Get into the CAESAR
+In den EBG steigen	Get into the EBG
+In den Serval steigen	Get into the Serval
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -625,6 +630,10 @@ BREM-1	BREM-1
 IMR-2	IMR-2
 FMTV M1083	FMTV M1083
 M-SHORAD	M-SHORAD
+VBL	VBL
+CAESAR	CAESAR
+EBG	EBG
+Serval Mistral	Serval Mistral
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.

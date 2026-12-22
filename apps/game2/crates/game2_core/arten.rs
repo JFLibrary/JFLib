@@ -838,6 +838,18 @@ const FMTV_M1083: Werte = Werte { masse: 13_000.0, vor: 26.0, anzug: 2.7, kraft:
 /// eight wheels, four radars, an unmanned turret with a light gun and four small missiles (the two big ones on its rail are only to look at)
 const M_SHORAD: Werte = Werte { masse: 20_500.0, vor: 26.9, zurueck: 6.0, anzug: 2.9, kraft: 17.0, turm_tempo: 57.0 * GRAD, rohr_tempo: 50.0 * GRAD, rohr: [-20.0 * GRAD, 60.0 * GRAD], waffen: &[XM914, STINGER_4], ..SKYRANGER_35 };
 
+/// the small French scout car: low, light, quick
+const VBL: Werte = Werte { masse: 3_600.0, vor: 26.4, anzug: 3.6, kraft: 21.0, drehzahl: [750.0, 4000.0], waffen: &[M2_127], ..HMMWV };
+
+/// a howitzer on a lorry's bed: it only swings a little to each side, the lorry turns for the rest, its spade goes down when it stands
+const CAESAR: Werte = Werte { masse: 17_700.0, vor: 25.0, zurueck: 5.0, anzug: 2.5, kraft: 14.0, drehzahl: [600.0, 2300.0], schwenk: 17.0 * GRAD, turm_tempo: 8.0 * GRAD, rohr_tempo: 8.0 * GRAD, rohr: [0.0, 66.0 * GRAD], waffen: &[CAESAR_155], gurt: 0, mg_vorrat: 0, ..PZH_2000 };
+
+/// the French engineers' vehicle on the AMX-30's hull: a wide blade, an arm with a bucket on its right
+const EBG: Werte = Werte { masse: 38_000.0, vor: 18.0, zurueck: 6.0, anzug: 2.4, kraft: 14.0, wenden: 0.66, waffen: &[MAG_58], ..DIENST };
+
+/// a French armoured car: on its roof two missiles that look for what flies, a heavy machine gun beside them
+const SERVAL_MISTRAL: Werte = Werte { masse: 16_000.0, vor: 27.8, anzug: 3.0, kraft: 17.0, drehzahl: [650.0, 2500.0], turm_tempo: 70.0 * GRAD, rohr_tempo: 50.0 * GRAD, rohr: [-10.0 * GRAD, 70.0 * GRAD], waffen: &[M2_127, MISTRAL_2], ..HMMWV };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -943,6 +955,10 @@ arten! {
     Imr2 "imr_2" "IMR-2" "In den IMR-2 steigen" 0 IMR_2;
     FmtvM1083 "fmtv_m1083" "FMTV M1083" "In den FMTV steigen" 0 FMTV_M1083;
     MShorad "m_shorad" "M-SHORAD" "In den M-SHORAD steigen" 0 M_SHORAD;
+    Vbl "vbl" "VBL" "In den VBL steigen" 0 VBL;
+    Caesar "caesar" "CAESAR" "In den CAESAR steigen" 0 CAESAR;
+    Ebg "ebg" "EBG" "In den EBG steigen" 0 EBG;
+    ServalMistral "serval_mistral" "Serval Mistral" "In den Serval steigen" 0 SERVAL_MISTRAL;
 }
 
 impl Art {
@@ -969,7 +985,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as

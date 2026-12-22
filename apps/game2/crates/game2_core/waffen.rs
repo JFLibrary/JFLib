@@ -286,6 +286,12 @@ pub const XM914: Waffe = Waffe { name: "30-mm-Kanone", kaliber: 30.0, durchschla
 /// its four small missiles
 pub const STINGER_4: Waffe = Waffe { magazin: 4, nachladen: 30.0, vorrat: 8, kegel: 0.96, naehe: 2.5, ..STINGER };
 
+/// the CAESAR's: loaded by hand from the boxes behind the cab, its spade takes most of the kick
+pub const CAESAR_155: Waffe = Waffe { nachladen: 10.0, vorrat: 18, rueckstoss: 12_000.0, ..PZH_155 };
+
+/// the Serval's two missiles, four more inside
+pub const MISTRAL_2: Waffe = Waffe { name: "Mistral", kaliber: 90.0, durchschlag: 30.0, v0: 860.0, magazin: 2, nachladen: 25.0, vorrat: 6, wirkung: 1.2, spreng: 6.0, ladung: 3.0, reichweite: 6_000.0, kegel: 0.96, naehe: 3.0, ..STINGER };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

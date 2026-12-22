@@ -1166,6 +1166,10 @@ seit L2 Listen von Dreiecken über den vollen Ecken; erst beim Laden bekam jede 
 | Grafikkarte zusammen | 4 126 MB | **3 213 MB** |
 | private Bytes des Prozesses | 4 760 bis 4 819 MB | 3 835 bis 3 846 MB |
 | geladen in | 11,0 bis 12,0 s | 9,0 bis 11,6 s |
+| ein Bild am Markt (Grafikkarte), bester von neun Läufen | 9,7 ms | 9,1 ms |
+
+Die Bildzeiten sind auf einem von anderen Läufen belegten Rechner gemessen (abwechselnd alt und neu, Ausreißer bis 50 ms auf beiden Seiten); darum zählt nur
+der beste Lauf, und er sagt: nicht langsamer, nicht: schneller.
 
 **Das Bild**: 47 Bilder (Übersichten mit fernen Fahrzeugen, vier Fahrzeuge aus der Nähe und von jedem Sitz, Wracks, Hubschrauber) **alle Byte
 für Byte gleich** mit denen des alten Programms. render3dtest `remove` (`shared_levels`) prüft es für jede Entfernung, für 32-Bit-Netze, das

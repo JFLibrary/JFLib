@@ -381,3 +381,15 @@ fmtv_m1083_wrack2 fahrzeuge/fmtv_m1083.jfs teile=1 zustand=ausgebrannt
 m_shorad fahrzeuge/m_shorad.jfs teile=1
 m_shorad_wrack1 fahrzeuge/m_shorad.jfs teile=1 zustand=beschaedigt
 m_shorad_wrack2 fahrzeuge/m_shorad.jfs teile=1 zustand=ausgebrannt
+vbl fahrzeuge/vbl.jfs teile=1
+vbl_wrack1 fahrzeuge/vbl.jfs teile=1 zustand=beschaedigt
+vbl_wrack2 fahrzeuge/vbl.jfs teile=1 zustand=ausgebrannt
+caesar fahrzeuge/caesar.jfs teile=1
+caesar_wrack1 fahrzeuge/caesar.jfs teile=1 zustand=beschaedigt
+caesar_wrack2 fahrzeuge/caesar.jfs teile=1 zustand=ausgebrannt
+ebg fahrzeuge/ebg.jfs teile=1
+ebg_wrack1 fahrzeuge/ebg.jfs teile=1 zustand=beschaedigt
+ebg_wrack2 fahrzeuge/ebg.jfs teile=1 zustand=ausgebrannt
+serval_mistral fahrzeuge/serval_mistral.jfs teile=1
+serval_mistral_wrack1 fahrzeuge/serval_mistral.jfs teile=1 zustand=beschaedigt
+serval_mistral_wrack2 fahrzeuge/serval_mistral.jfs teile=1 zustand=ausgebrannt
