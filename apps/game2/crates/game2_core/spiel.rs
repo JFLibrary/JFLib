@@ -575,7 +575,7 @@ impl Spiel {
                     e.y = e.y.min(k.gelaende.hoehe(e.x, e.z) - 0.75 * crate::munster::FURCHE);
                     let zu_viel = clamp((v.dot(hin) - crate::munster::PFLUGTEMPO) / 0.8, 0.0, 2.0);
                     if let (true, Some((v, w))) = (zu_viel > 0.0, self.sim.velocity(p.koerper)) {
-                        let b = 1.0 - 0.012 * zu_viel;
+                        let b = 1.0 - 0.03 * zu_viel;
                         self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
                     }
                 }
