@@ -96,6 +96,7 @@ mod militaer;
 mod panzer_hud;
 mod ruhe;
 mod ruhe_fenster;
+mod schloss_bilder;
 mod spielerkarte;
 mod stadtrauch;
 mod szene;
@@ -307,6 +308,10 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--ansichten") {
         return ansichten::run(&dir);
+    }
+    // (wave 5 part 2) castle Hohenkalm from fixed places
+    if let Some(dir) = arg("--schloss-bilder") {
+        return schloss_bilder::run(&dir);
     }
     if flag("--speicher") {
         return ledger::run();

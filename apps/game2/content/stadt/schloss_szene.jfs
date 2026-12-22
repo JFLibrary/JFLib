@@ -1,0 +1,36 @@
+// Schloss Hohenkalm auf seinem Ersatzhügel (Spiel 2, Welle 5 Teil 2): die Szene für Bilder, Prüfungen und das Backen neben der Stadt.
+//   modeltool --szene schloss_szene.jfs --out DIR [--views tor,hof] [--light morgen,abend]
+//   --param ort=stadt     an seinem Platz in der Stadt (x, z der Stadt, 20 m über dem Markt) statt im eigenen Bezug
+//   --param huegel=0      ohne den Hügel
+//   --param weit=M        so weit reicht der Hügel (150)
+let F = import("farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("schloss_masse.jfs")
+let schloss = import("schloss.jfs")
+let huegel = import("schloss_huegel.jfs")
+
+model.name("Schloss Hohenkalm")
+F.all()
+let stadt = str(params.get("ort", "schloss")) == "stadt"
+let ort = stadt ? [M.ORT[0], M.HOEHE, M.ORT[1]] : [0, 0, 0]
+let hin = fn(m) { return stadt ? m.move(ort[0], ort[1], ort[2]) : m }
+let s = schloss.bauen()
+ht.add(s.teile, hin)
+if int(params.get("huegel", 1)) != 0 {
+  ht.add(huegel.bauen(float(params.get("weit", 150))), hin)
+}
+model.budget(6000000)
+let kam = fn(name, a, b, fov) {
+  model.camera(name, [a[0] + ort[0], a[1] + ort[1], a[2] + ort[2]], [b[0] + ort[0], b[1] + ort[1], b[2] + ort[2]], fov, 1920, 1080)
+}
+kam("haltestelle", [-52, -4.3, 81], [-12, 6, 15], 60)
+kam("vorhof", [-14, -4.3, 74], [-10, 7, 10], 62)
+kam("rampe", [6, -4.3, 60], [-6, 4, 20], 60)
+kam("tor", [-15.5, 1.7, 29.4], [-15, 3.2, 14], 62)
+kam("innenhof", [5.5, 1.7, 15.5], [-14, 6.5, -4], 70)
+kam("innenhof_ost", [-18.5, 1.7, -6], [6, 5.5, 8], 70)
+kam("park", [62, -4.0, -78], [0, 8, -10], 50)
+kam("park_west", [-88, -6.0, -30], [-15, 10, 0], 50)
+kam("oben", [-62, 52, 98], [-2, 2, 6], 45)
+kam("oben_nord", [70, 48, -90], [0, 2, -2], 45)
+model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)
