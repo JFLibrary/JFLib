@@ -1,0 +1,91 @@
+// (Munster) Die Maße des britischen Pionierpanzers Trojan (auf dem Fahrgestell des Challenger 2): was PANZER.md und FAHRZEUG.md verlangen, dazu ein
+// paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links,
+// z = 0 die Mitte der aufliegenden Kette.  Wirklich: die Wanne 8,3 m lang, 3,5 m breit, 2,5 m bis zum Dach; mit Pflug und Faschine gut 9 m.
+let NAME = "Trojan"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des Challenger 2 (challenger_fahrwerk.jfs prüft, dass es dieselben Zahlen sind)
+let ACHSEN_Z = [2.395, 1.437, 0.479, -0.479, -1.437, -2.395]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.400
+let ROLLE_Y = 0.490
+let AUS = 0.16
+let EIN = 0.21
+let SPUR = 1.385
+let ARM = 0.440
+let ARM_X = 1.080
+let ARM_Y = 0.680
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 82 Glieder zu 190 mm, 650 mm breit, mit Gummipolstern
+let GLIEDER = 82
+let TEILUNG = 0.190
+let KETTENBREITE = 0.650
+let BOLZEN_Y = 0.055
+let AUF_ROLLE = 0.035
+let DURCHHANG = 0.012
+let ZAEHNE = 12
+let TRIEB = [-3.300, 0.800]
+let LEIT = [3.352, 0.720]
+let LEIT_R = 0.300
+let STUETZROLLEN = [[1.050, 1.020, 0.100], [-1.050, 1.020, 0.100]]
+
+// ---- die ferngerichtete Waffenstation vorn auf dem Dach des Aufbaus: turm der drehende Fuß, rohr die Wiege mit MG und Optik, lauf das Rohr
+let DACH = 2.420
+let TURM_X = 0.300
+let TURM_Z = 0.660
+let ZAPFEN = [0.420, 0.050]
+let MUENDUNG = 0.780
+let MUENDUNGEN = [[0.0, 0.0, 0.780]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+// vor dem großen Fenster des Sensorkastens rechts neben dem MG
+let OPTIK = [-0.250, 0.030, 0.205]
+
+// ---- die Luke des Kommandanten links im Dach; sie dreht sich nicht mit (LUKE_AN), ihre Zahlen stehen im Bezug der Waffenstation in Ruhe
+let LUKE_AN = "wanne"
+let KUPPEL = [0.590, -0.640]
+let KUPPEL_Y = 0.030
+let LUKE = [0.590, 0.034, -0.985, 0, 100]
+
+let ANTENNEN = [[1.120, 2.420, -1.230], [-0.330, 2.420, -1.230]]
+let ANTENNEN_AM_TURM = false
+
+// ---- vier Nebelwurfbecher an jeder vorderen Ecke des Aufbaudachs; ihre Zahlen im Bezug der Waffenstation, wenn sie nach vorn steht
+let NEBEL = [[0.545, 0.020, 0.430, 20, 35], [0.625, 0.020, 0.345, 38, 35], [0.705, 0.020, 0.260, 56, 35], [0.785, 0.020, 0.175, 74, 35],
+  [-0.480, 0.020, 0.560, -10, 35], [-0.550, 0.020, 0.480, -28, 35], [-0.620, 0.020, 0.400, -46, 35], [-0.690, 0.020, 0.320, -64, 35]]
+
+// ---- was sich sonst bewegt.  Der Minenräumpflug: bei 0 hoch getragen, bei 30 stehen seine Zinken 0,28 m im Boden.  Der Bagger: bei Drehkranz 0 zeigt sein
+// Arm nach vorn, bei -90 nach rechts, bei -180 liegt er in Fahrstellung über der rechten Seite, der Stiel unter den Ausleger geklappt, der Löffel davor auf
+// dem Deck (so geht er frei bis nach vorn herum).  stiel: 0 gestreckt, -90 quer zum Ausleger, mehr reicht weiter hinaus; loeffel: 0 quer zum Stiel, -90 gestreckt, 50 eingezogen.
+// Er gräbt neben dem Fahrzeug mit drehkranz -85, ausleger -8, stiel -60, loeffel 0, vor ihm über den gesenkten Pflug hinweg mit drehkranz 0,
+// ausleger -2, stiel -45, loeffel -25
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.0, 0.520, 3.420], achse: [1, 0, 0], art: "dreh", von: 0, bis: 30, ruhe: 0, tempo: 13, nutzen: "arm"},
+  {name: "drehkranz", an: "wanne", ort: [-1.130, 1.690, 1.400], achse: [0, 1, 0], art: "dreh", von: -180, bis: 15, ruhe: -180, tempo: 24, nutzen: "arm"},
+  {name: "ausleger", an: "drehkranz", ort: [0.0, 0.660, 0.0], achse: [-1, 0, 0], art: "dreh", von: -30, bis: 55, ruhe: 13, tempo: 14, nutzen: "arm"},
+  {name: "stiel", an: "ausleger", ort: [0.0, 0.0, 3.560], achse: [-1, 0, 0], art: "dreh", von: -169.6, bis: -40, ruhe: -169.6, tempo: 24, nutzen: "arm"},
+  {name: "loeffel", an: "stiel", ort: [0.0, 0.0, 1.840], achse: [1, 0, 0], art: "dreh", von: -100, bis: 50, ruhe: -78.6, tempo: 40, nutzen: "arm"},
+  {name: "fahrerluke", an: "wanne", ort: [-0.365, 1.4152, 2.6382], achse: [0, 0.952187, 0.305516], art: "dreh", von: 0, bis: 145, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [0.180, 2.436, -0.960], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// ---- was Erde bewegt: die Schar des Pflugs, die Zahnspitzen des Löffels (beide im Bezug ihres Gelenks bei Wert 0)
+let WERKZEUGE = [
+  {gelenk: "schild", kante: [0.0, 0.010, 1.300], breite: 3.600, art: "schild"},
+  {gelenk: "loeffel", kante: [0.0, -1.225, -0.150], breite: 1.000, art: "loeffel"},
+]
+
+// das Auge des Fahrers vor seinem Winkelspiegel auf dem Bugdach
+let SEHSCHLITZ = [0.0, 1.408, 2.905]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.450, 0.050]
+let WANNE_HALB = [1.780, 0.950, 4.050]
+let TURM_MITTE = [0.0, 0.330, 0.100]
+let TURM_HALB = [0.360, 0.300, 0.500]

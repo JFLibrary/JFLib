@@ -1,0 +1,51 @@
+// (Munster) Der britische Pionierpanzer Trojan (auf dem Fahrgestell des Challenger 2) als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche
+// Parameter es gibt (teile, zustand, turm, rohr, gelenk_..., auf).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let cm = import("challenger_material.jfs")
+let em = import("trojan_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("trojan_masse.jfs")
+let f = import("challenger_fahrwerk.jfs")
+let wa = import("challenger_wanne.jfs")
+let au = import("trojan_aufbau.jfs")
+let sc = import("trojan_schild.jfs")
+let ar = import("trojan_arm.jfs")
+let wf = import("trojan_waffe.jfs")
+let wr = import("trojan_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+cm.all()
+em.all()
+f.pruefe(M)
+
+fn gelenk(n) {
+  if n == "schild" { return sc.gelenk() }
+  if n == "fahrerluke" || n == "dachluke" { return au.gelenk(n) }
+  return ar.gelenk(n)
+}
+
+// was mit Absicht ineinander steckt: die Faltenbälge des Pflugs in ihren Zylindern im Bug
+model.allow("gelenk schild faltenbaelge", "wanne *")
+
+let T = {wanne: au.wanne, turm: wf.turm, rohr: wf.rohr, lauf: wf.lauf, luke: wf.luke, antenne: wa.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge,
+  gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Trojan", {antrieb: "kette", luke_an: "wanne"})
+bau.kameras(M, 8.3)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("schraeg_r", [-6.6, 3.3, 8.4], [-0.2, 1.4, 0.6], 40)
+kam("schild", [3.2, 1.9, 8.4], [0.2, 0.9, 4.4], 40)
+kam("aufbau", [5.2, 3.7, 3.4], [0.8, 1.9, 0.4], 38)
+kam("arm", [-5.6, 3.9, 3.8], [-1.1, 2.3, 0.0], 40)
+kam("loeffel", [-3.9, 2.7, 1.9], [-1.1, 2.0, 0.4], 40)
+kam("kopf", [-4.6, 3.6, -5.2], [-0.8, 2.3, -2.2], 40)
+kam("waffe", [2.6, 3.7, 2.9], [0.45, 2.6, 0.5], 34)
+kam("dach", [1.4, 6.6, 3.0], [0.2, 2.4, -0.1], 42)
+kam("heck", [3.8, 2.9, -7.4], [0.2, 1.9, -2.8], 40)
+kam("spieler", [5.3, 1.7, 5.6], [0.4, 1.5, 0.8], 62)
+kam("weit", [-15.0, 5.5, 15.0], [-1.5, 2.6, 1.0], 44)
+kam("unten", [3.6, 0.22, 7.6], [0.0, 0.9, 2.4], 52)
+model.budget(700000)
