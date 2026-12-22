@@ -2,6 +2,7 @@
 //
 //   stellen     puts the player beside it, into its cabin, to a desk in the air, into the pilot's seat (the window script: `cmd 71 N`, N from 20)
 //   bilder      the pictures without the window: the plane outside, its cabin, its desks at work, the plane in the air
+//   messen      `--nur awacs_zeit`: what a frame costs the GPU and a tick the rules, with and without it
 
 use alloc::format;
 use alloc::string::String;
@@ -105,6 +106,39 @@ pub fn bilder(dir: &str) -> Option<i32> {
     })
 }
 
+/// a view's frame on the GPU, a tick of the rules (ms, the middle of 90)
+fn messen(st: &mut Studio, name: &str, sicht: Option<(Vec3, Vec3)>) -> Result<(), String> {
+    let mut takte = Vec::with_capacity(90);
+    for k in 0..100 {
+        if k == 10 {
+            if let Some(sc) = st.sz.scene_mut() {
+                sc.set_stats(true);
+            }
+        }
+        let t0 = plat::time_us();
+        st.s.tick(&Eingabe::default());
+        takte.push((plat::time_us() - t0) as f64 / 1000.0);
+        st.bild(crate::t_pegasus_bilder::zeit());
+        if let Some((auge, ziel)) = sicht {
+            st.sz.bild.im_panzer = false;
+            st.sz.bild.ansicht = crate::bilder::ansicht(auge, ziel);
+        }
+        st.off.frame(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
+    }
+    let mut gpu: Vec<f64> = st.sz.scene_mut().map_or(Vec::new(), |sc| {
+        sc.collect_stats();
+        let f = sc.take_stats();
+        sc.set_stats(false);
+        f.iter().filter_map(|f| f.stamps.map(|s| s[3] - s[0])).collect()
+    });
+    for x in [&mut takte, &mut gpu] {
+        x.sort_unstable_by(f64::total_cmp);
+    }
+    let mitte = |x: &[f64]| x.get(x.len() / 2).copied().unwrap_or(0.0);
+    out(&format!("  {name}: GPU {:.2} ms, ein Takt {:.3} ms\n", mitte(&gpu), mitte(&takte)));
+    Ok(())
+}
+
 fn lauf_bilder(dir: &str, nur: &[String]) -> Result<u32, String> {
     let gross = aufloesung();
     let mut st = Studio::munster(gross.0, gross.1)?;
@@ -170,6 +204,23 @@ fn lauf_bilder(dir: &str, nur: &[String]) -> Result<u32, String> {
         f.spiel(&mut st, "awacs_landung_cockpit", [0.0, 0.0], 0.0)?;
         let o = iso(&st.s, i);
         f.von(&mut st, "awacs_landung_seite", a(&o, 34.0, 1.0, 30.0), a(&o, 0.0, 4.0, 0.0), 52.0)?;
+    }
+    if f.will("awacs_zeit") {
+        crate::t_awacs::auf_den_platz(&mut st.s, i);
+        lauf(&mut st.s, 60);
+        let o = iso(&st.s, i);
+        let platz = (a(&o, 21.0, 3.6, 38.0), a(&o, 0.0, 4.6, 5.0));
+        messen(&mut st, "vor ihrem Platz", Some(platz))?;
+        // (the same view, the plane far off beyond the map)
+        if let Some(k) = st.s.gefecht.as_ref().map(|g| g.panzer[i].koerper) {
+            st.s.sim.set_iso(k, Iso::new(o.pos + Vec3::new(-40_000.0, 0.0, 0.0), o.rot));
+            messen(&mut st, "dort ohne sie", Some(platz))?;
+            crate::t_awacs::auf_den_platz(&mut st.s, i);
+        }
+        stellen(&mut st.s, 1);
+        messen(&mut st, "in der Kabine", None)?;
+        stellen(&mut st.s, 2);
+        messen(&mut st, "am Pult in der Luft", None)?;
     }
     // (the last: it is broken then)
     if f.will("awacs_wrack") {
