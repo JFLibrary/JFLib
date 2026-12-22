@@ -4926,7 +4926,8 @@ zurück. Sechs Sekunden später läuft die Zündung an ihr entlang und räumt ei
 und verliert nichts. Zwei Schnüre hat jedes Fahrzeug; neben einem Versorgungs-Lkw kommt alle acht Sekunden eine neue. Ein Streifen auf dem Boden zeigt vorher,
 wohin sie fällt, danach die Sekunden bis zur Zündung. Wer daneben steht, nimmt Schaden wie von einer Sprengladung.
 
-**Der Pflug** ist das Gelenk `schild` (B, dann W senken, S heben, B fahren). Beim Keiler klappen die äußeren Schare beim Senken von selbst aus
+**Der Pflug** ist das Gelenk `schild` (B, dann W senken, S heben, B fahren). Unten läuft er auf seinen Gleitern: Er hält seine Tiefe, auch wenn sich
+der Bug beim Anfahren hebt, und bremst das Fahrzeug auf etwa 14 km/h. Beim Keiler klappen die äußeren Schare beim Senken von selbst aus
 (`nutzen: "mit"`: Drehen sich beide Gelenke, läuft das zweite im selben Verhältnis). Welche Fahrzeuge räumen, steht nur in ihrer `NAME_masse.jfs` (`RAEUMSCHNUR`).
 
 Geprüft in `--test raeumen` (Bahn, Schaden ohne Räumen, Schnur und Pflug beider Fahrzeuge, danach ein Leopard ohne Schaden, Abstand, Neuauflegen),

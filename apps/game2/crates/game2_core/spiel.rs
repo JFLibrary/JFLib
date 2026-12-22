@@ -565,9 +565,19 @@ impl Spiel {
             let v = self.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
             for &(gelenk, ort, breite, schild) in &p.bau.clone().werkzeuge {
                 let i = panzer::gelenk_iso(&p.bau, &l, p.turm, p.rohr, &p.gelenke, gelenk);
-                let e = i.transform_point(ort);
+                let mut e = i.transform_point(ort);
                 let q = i.rot.rotate(Vec3::X);
                 let boden = k.hoehe(e.x, e.z);
+                // (a mine plough that is down rides on its skids: it keeps its depth when the hull rises on starting or over a bump, and it
+                // holds the vehicle at a walking pace)
+                if schild && p.raeumt() && e.y < boden + crate::munster::GLEITER {
+                    e.y = e.y.min(k.gelaende.hoehe(e.x, e.z) - 0.75 * crate::munster::FURCHE);
+                    let zu_viel = clamp((v.dot(hin) - crate::munster::PFLUGTEMPO) / 0.8, 0.0, 2.0);
+                    if let (true, Some((v, w))) = (zu_viel > 0.0, self.sim.velocity(p.koerper)) {
+                        let b = 1.0 - 0.012 * zu_viel;
+                        self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
+                    }
+                }
                 if schild {
                     // (it works while the vehicle pushes it forwards)
                     if e.y < boden + 0.05 && v.dot(hin) > 0.15 {

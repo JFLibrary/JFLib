@@ -368,7 +368,23 @@ fn pflug(c: &mut Ctx, g: &Arc<Gelaende>, n: &str, spur: usize) -> Result<(), Str
     einsteigen(&mut s, 0);
     strecke(&mut s, von, bis, 3.0);
     c.check(p(&s).schaden.kette.iter().any(|k| *k > 0.0), || format!("{n}: mit gehobenem Pflug kommt er heil durch das Minenfeld"));
-    // ---- down
+    // ---- down, the throttle open from the start: the hull rises, the plough stays in the ground
+    let mut s = spiel(g, &[(art(n)?, x, feld[0] + 24.0)])?;
+    einsteigen(&mut s, 0);
+    let ganz = bis_wert(&s);
+    schild(&mut s, ganz);
+    let (mut schnell, mut takte) = (0.0f64, 0);
+    while lage(&s).pos.z > feld[1] - 12.0 && takte < 60 * 60 {
+        s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        schnell = schnell.max(p(&s).fahrt);
+        takte += 1;
+    }
+    let k = s.karte.as_ref().ok_or("keine Karte")?;
+    let flach = (0..32).map(|i| k.hoehe(x, feld[0] - 6.0 - i as f64) - rb::PLATZ_Y).fold(f64::MIN, f64::max);
+    c.check(heil(&s, 0) && r(&s).ausgeloest == 0 && lage(&s).pos.z < feld[1] - 10.0, || format!("{n}: mit Vollgas gepflügt: {:?}, {} Minen gehen hoch, er kommt bis z {:.0}", p(&s).schaden, r(&s).ausgeloest, lage(&s).pos.z));
+    c.check(flach < -0.08 && schnell > 2.5 && schnell < 6.0, || format!("{n}: mit Vollgas ist die Furche stellenweise nur {flach:.2} m tief, er fährt bis {schnell:.1} m/s"));
+    c.note(&format!("{n}: mit Vollgas {schnell:.1} m/s, die Furche überall unter {flach:.2} m"));
+    // ---- slowly
     let mut s = spiel(g, &[(art(n)?, von[0], von[1]), (art("leopard")?, x + 60.0, 760.0)])?;
     einsteigen(&mut s, 0);
     let vorher = drin(&s, x, 14.0, feld);

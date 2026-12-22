@@ -1450,6 +1450,9 @@ impl Karte {
 
 /// how deep a mine plough goes at most (m)
 pub const FURCHE: f64 = 0.28;
+/// so near the ground (m) its skids carry it; faster than this (m/s) it does not let the vehicle go
+pub const GLEITER: f64 = 0.25;
+pub const PFLUGTEMPO: f64 = 3.6;
 /// the bank beside its furrow: half its width, how far behind the blade it still grows, how high it is to be (m)
 const WALL: [f64; 3] = [1.5, 4.5, 0.42];
 
