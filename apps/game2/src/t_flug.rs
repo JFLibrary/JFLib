@@ -49,6 +49,9 @@ pub fn run(c: &mut Ctx) {
         for art in Art::ALLE.into_iter().filter(|a| a.werte().radar && !a.wartet()) {
             flak(c, art)?;
         }
+        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_none() && !a.fliegt()) {
+            rakete(c, art)?;
+        }
         Ok(())
     };
     if let Err(e) = alle() {
@@ -374,6 +377,53 @@ fn flak(c: &mut Ctx, art: Art) -> Result<(), String> {
     let schuesse = g.panzer[1].schuss.map_or(0, |x| x.nr);
     c.note(&format!("{n} gegen {} im Vorbeiflug: der erste Schuss nach {:.1} s, der erste Treffer nach {:.1} s, am Ende ({:.1} s) {:.0} %, {schuesse} Schüsse", opfer.name(), erster as f64 * DT, getroffen as f64 * DT, t as f64 * DT, 100.0 * g.panzer[0].schaden.struktur));
     c.check(getroffen > 0 && g.panzer[0].zerstoert(), || format!("{n}: es holt den Hubschrauber nicht herunter"));
+    Ok(())
+}
+
+/// (the model list) a vehicle with missiles against what flies: its gunner holds the sight on a helicopter a kilometre away until it is
+/// locked on, and one missile brings it down
+fn rakete(c: &mut Ctx, art: Art) -> Result<(), String> {
+    use game2_core::waffen::Sucht;
+    let n = art.name();
+    let Some(k) = art.werte().waffen.iter().position(|w| w.sucht == Sucht::Luft) else { return Ok(()) };
+    let Some(opfer) = Art::ALLE.into_iter().find(|a| a.fliegt() && a.jet().is_none() && a.seite() != art.seite()) else { return Ok(()) };
+    let mut s = ebene()?;
+    let o = (Vec3::new(X, 0.0, 0.0), 0.0);
+    s.panzer_dazu(art, o, o);
+    let f = (Vec3::new(X + 120.0, 70.0, -1000.0), 0.5 * core::f64::consts::PI);
+    s.panzer_dazu(opfer, f, f);
+    if let Some(f) = s.gefecht.as_mut().and_then(|g| g.panzer[1].flug.as_mut()) {
+        f.in_der_luft();
+    }
+    lauf(&mut s, 60, &Eingabe::default());
+    s.benutzen("panzer:0");
+    lauf(&mut s, 10, &Eingabe::default());
+    s.tick(&Eingabe { platz: Some(1), waffe: Some(k as u8), ..Eingabe::default() });
+    let (mut t, mut gefangen, mut geschossen, mut getroffen) = (0u32, 0u32, 0u32, 0u32);
+    while t < 60 * 25 && getroffen == 0 {
+        t += 1;
+        let v = s.ansicht();
+        let g = s.gefecht.as_ref().ok_or("rakete")?;
+        let d = g.panzer[1].lage(&s.sim).transform_point(g.panzer[1].bau.mitte) - v.eye;
+        let gier = physics::math::atan2(v.forward.x * d.z - v.forward.z * d.x, v.forward.x * d.x + v.forward.z * d.z);
+        let hoch = |a: Vec3| physics::math::atan2(a.y, Vec3::new(a.x, 0.0, a.z).length());
+        let fest = g.panzer[0].fang.is_some_and(|f| f.0 == 1 && f.1 >= game2_core::panzer::FANG - 0.01);
+        if fest && gefangen == 0 {
+            gefangen = t;
+        }
+        let feuer = fest && geschossen == 0;
+        if feuer {
+            geschossen = t;
+        }
+        s.tick(&Eingabe { blick_x: gier.clamp(-0.05, 0.05), blick_y: -(hoch(d) - hoch(v.forward)).clamp(-0.05, 0.05), feuer, ..Eingabe::default() });
+        if s.gefecht.as_ref().is_some_and(|g| g.panzer[1].schaden.struktur < 1.0) {
+            getroffen = t;
+        }
+    }
+    let g = s.gefecht.as_ref().ok_or("rakete")?;
+    c.note(&format!("{n}: Rakete gegen {} auf 1000 m: gefangen nach {:.1} s, getroffen nach {:.1} s, danach {:.0} %", opfer.name(), gefangen as f64 * DT, getroffen as f64 * DT, 100.0 * g.panzer[1].schaden.struktur));
+    c.check(gefangen > 0, || format!("{n}: die Rakete fängt nichts"));
+    c.check(getroffen > geschossen && geschossen > 0, || format!("{n}: die Rakete trifft nicht"));
     Ok(())
 }
 
