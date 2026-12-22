@@ -70,13 +70,13 @@ fn _stachel(p, l, r, w) {
 fn drahtrolle() {
   if zustand == "ausgelegt" {
     let R = 0.4500
-    let n = 9
+    let n = 13
     let je = 16
     let p = []
     for i in 0..n * je + 1 { let w = 360.0 * i / je; let k = 1 + 0.035 * math.sin_deg(w * 0.37 + 40); p.push([R * k * math.cos_deg(w), R + R * k * math.sin_deg(w), -1.200 + 2.400 * i / (n * je)]) }
     let s = []
-    for i in 0..n * je { if i % 2 == 0 { let a = vec(p[i]); let b = vec(p[i + 1]); let m = a.lerp(b, 0.5); s.push(_stachel([m.x, m.y, m.z], 0.0260, 0.0030, 40.0 * i)) } }
-    return [teil(geom.sweep(profile.circle(0.0030, 4), p, false, 60), "geraet_stahl", "koerper draht"), teil(geom.merge(s), "geraet_blank", "koerper stacheln")]
+    for i in 0..n * je { if i % 2 == 0 { let a = vec(p[i]); let b = vec(p[i + 1]); let m = a.lerp(b, 0.5); s.push(_stachel([m.x, m.y, m.z], 0.0480, 0.0056, 40.0 * i)) } }
+    return [teil(geom.sweep(profile.circle(0.0062, 4), p, false, 60), "geraet_blank", "koerper draht"), teil(geom.merge(s), "geraet_blank", "koerper stacheln")]
   }
   let Y = 0.1700
   let t = []

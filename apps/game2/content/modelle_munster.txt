@@ -279,3 +279,27 @@ munster_lag_aim_9x geraet/geschosse.jfs art=aim_9x tex=512
 munster_lag_aim_120c geraet/geschosse.jfs art=aim_120c tex=512
 munster_lag_rakete_70mm_werfer geraet/geschosse.jfs art=rakete_70mm_werfer tex=512
 munster_lag_rakete_70mm geraet/geschosse.jfs art=rakete_70mm tex=512
+munster_lag_klappspaten geraet/ausruestung.jfs art=klappspaten tex=256
+munster_lag_klappspaten_gefaltet geraet/ausruestung.jfs art=klappspaten zustand=gefaltet tex=256
+munster_lag_rotpunkt geraet/ausruestung.jfs art=rotpunkt tex=256
+munster_lag_rotpunkt_kasten geraet/ausruestung.jfs art=rotpunkt_kasten tex=256
+munster_lag_zielfernrohr geraet/ausruestung.jfs art=zielfernrohr tex=256
+munster_lag_lasermodul geraet/ausruestung.jfs art=lasermodul tex=256
+munster_lag_nachtsichtgeraet geraet/ausruestung.jfs art=nachtsichtgeraet tex=256
+munster_lag_nachtsichtgeraet_oben geraet/ausruestung.jfs art=nachtsichtgeraet zustand=oben tex=256
+munster_lag_entfernungsmesser geraet/ausruestung.jfs art=entfernungsmesser tex=256
+munster_lag_handfunkgeraet geraet/ausruestung.jfs art=handfunkgeraet tex=256
+munster_lag_drohnensteuerung geraet/ausruestung.jfs art=drohnensteuerung tex=256
+munster_lag_feldflasche geraet/ausruestung.jfs art=feldflasche tex=256
+munster_lag_tourniquet geraet/sanitaet.jfs art=tourniquet tex=256
+munster_lag_druckverband geraet/sanitaet.jfs art=druckverband tex=256
+munster_lag_brustverschluss geraet/sanitaet.jfs art=brustverschluss tex=256
+munster_lag_schiene geraet/sanitaet.jfs art=schiene tex=256
+munster_lag_schmerzmittel geraet/sanitaet.jfs art=schmerzmittel tex=256
+munster_lag_sprengladung geraet/pioniergeraet.jfs art=sprengladung tex=256
+munster_lag_sprengladung_scharf geraet/pioniergeraet.jfs art=sprengladung zustand=scharf tex=256
+munster_lag_landmine geraet/pioniergeraet.jfs art=landmine tex=256
+munster_lag_drahtrolle geraet/pioniergeraet.jfs art=drahtrolle tex=256
+munster_lag_trage geraet/sanitaet.jfs art=trage tex=512
+munster_lag_trage_gefaltet geraet/sanitaet.jfs art=trage zustand=gefaltet tex=512
+munster_lag_drahtrolle_ausgelegt geraet/pioniergeraet.jfs art=drahtrolle zustand=ausgelegt tex=512

@@ -140,6 +140,13 @@ impl Maske {
                 _ => 8.0,
             };
             m.setzen(b.ort.x, b.ort.z, r, |q| q[0] = 0);
+            // (its slab goes on beside the roof, for the bombs: content/munster/waffenausgabe.jfs)
+            if b.art == "waffenausgabe" {
+                let (sin, cos) = sincos(b.gier);
+                for u in [8.0, 12.0] {
+                    m.setzen(b.ort.x + u * cos, b.ort.z - u * sin, 4.0, |q| q[0] = 0);
+                }
+            }
         }
         m.neu = None;
         m
