@@ -1,0 +1,84 @@
+// (Munster) Die Maße des Brückenlegers MTU-20 auf dem Fahrgestell des T-55: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das
+// Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden
+// Kette.  Das Vorbild: die Brücke 20 m lang, 3,3 m breit, ihre zwei Enden auf die Mitte geklappt; so 11,6 m lang und 3,4 m hoch, 37 t schwer.
+let NAME = "MTU-20"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk (t55_fahrwerk.jfs prüft, dass es dieselben Zahlen sind): nach der ersten Rolle die Lücke, keine Stützrollen
+let ACHSEN_Z = [1.920, 0.780, -0.120, -1.020, -1.920]
+let ROLLEN_ART = ["a", "a", "a", "a", "a"]
+let ROLLE_R = 0.405
+let ROLLE_Y = 0.480
+let AUS = 0.08
+let EIN = 0.14
+let SPUR = 1.320
+let ARM = 0.250
+let ARM_X = 1.030
+let ARM_Y = 0.600
+let ARM_NACH = [1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 94 Glieder zu 137 mm mit einem Bolzen, 580 mm breit
+let GLIEDER = 94
+let TEILUNG = 0.137
+let KETTENBREITE = 0.580
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.012
+let ZAEHNE = 14
+let TRIEB = [-2.740, 0.700]
+let LEIT = [2.640, 0.690]
+let LEIT_R = 0.290
+let STUETZROLLEN = []
+
+// ---- der Ring des Kommandanten in der Mitte des Decks, wo beim T-55 der Turm sitzt: turm der Ring mit Winkelspiegeln und Bock, rohr die Wiege mit dem
+// 7,62-mm-MG, lauf sein Rohr.  Es dreht sich unter Brücke und Verlegezunge einmal herum, heben kann es sich dort nur um wenige Grad
+let DACH = 1.470
+let TURM_X = 0.0
+let TURM_Z = 0.250
+let ZAPFEN = [0.360, 0.500]
+let MUENDUNG = 0.605
+let MUENDUNGEN = [[0.0, 0.0, 0.605]]
+let RUECKLAUF = 0.008
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.0590, -0.310]
+let ZIELART = "kimme"
+let KUPPEL = [0.0, -0.020]
+let KUPPEL_Y = 0.080
+let LUKE = [0.0, 0.092, -0.300, 0, 100]
+
+// die Antenne rechts hinten auf dem Kasten, nach hinten gebunden: sie bleibt unter der Brücke
+let ANTENNEN = [[-1.420, 1.383, -2.060]]
+let ANTENNEN_AM_TURM = false
+let NEBEL = []
+
+// ---- was sich bewegt.  Die Brücke liegt mit der Mitte auf dem Träger, ihre zwei Enden sind auf die Mitte geklappt.  Sie fährt aus: das hintere und das
+// vordere Ende schwingen auf (rampe hinten, rampe vorn), nun ist sie 20 m lang; sie rollt auf der Verlegezunge 7,85 m vor (bruecke mitte), zwei Stützen am
+// Mast gehen zum Boden (stuetzen), der Schlitten schiebt alles vor den Bug, und die Zunge fährt am schrägen Mast hinab (senken).  Eingefahren wird
+// umgekehrt.  Liegt die Brücke, fahren Zunge, Schlitten und Stützen zugleich heim: darum ist die Zunge viel schneller, sie ist über dem Bug, ehe der
+// Schlitten sie dorthin zurückzieht
+let GELENKE = [
+  {name: "stuetzen", an: "wanne", ort: [0.0, 0.395, 3.700], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.390, ruhe: 0, tempo: 0.2, nutzen: "legen"},
+  {name: "schlitten", an: "wanne", ort: [0.0, 2.100, -3.400], achse: [0, 0, 1], art: "schub", von: 0, bis: 6.600, ruhe: 0, tempo: 0.5, nutzen: "legen"},
+  {name: "senken", an: "schlitten", ort: [0.0, 0.0, 0.0], achse: [0, -0.906308, 0.422618], art: "schub", von: 0, bis: 2.360, ruhe: 0, tempo: 1.2, nutzen: "legen"},
+  {name: "rampe hinten", an: "bruecke mitte", ort: [0.0, 0.650, 0.0], achse: [-1, 0, 0], art: "dreh", von: -187.728, bis: 0, ruhe: -187.728, tempo: 24, nutzen: "legen"},
+  {name: "rampe vorn", an: "bruecke mitte", ort: [0.0, 0.650, 11.600], achse: [1, 0, 0], art: "dreh", von: -187.728, bis: 0, ruhe: -187.728, tempo: 24, nutzen: "legen"},
+  {name: "bruecke mitte", an: "senken", ort: [0.0, 0.0, -3.500], achse: [0, 0, 1], art: "schub", von: 0, bis: 7.850, ruhe: 0, tempo: 1.0, nutzen: "legen"},
+  {name: "fahrerluke", an: "wanne", ort: [0.915, 1.420, 1.275], achse: [0, -1, 0], art: "dreh", von: 0, bis: 135, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+// die Fahrbahn der ausgefahrenen Brücke im Bezug von senken (Bezug: die Unterkante der Brücke, die Mitte des Schuhs)
+let BRUECKE = {breite: 3.300, gelenk: "senken", profil: [[20.150, 0.030], [15.950, 0.600], [4.350, 0.600], [0.150, 0.030]]}
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// der Fahrer links vorn: das Glas seines linken Winkelspiegels, links am Mast vorbei
+let SEHSCHLITZ = [0.760, 1.490, 1.945]
+let FAHRERSICHT = "winkelspiegel"
+
+// ---- womit es zusammenstößt (die Brücke, die vorn und hinten übersteht, zählt nicht)
+let WANNE_MITTE = [0.0, 1.150, 0.300]
+let WANNE_HALB = [1.640, 0.700, 3.500]
+let TURM_MITTE = [0.0, 0.250, 0.300]
+let TURM_HALB = [0.400, 0.250, 0.750]

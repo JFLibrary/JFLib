@@ -1,0 +1,10 @@
+// (Munster) Die Farben des KrAZ-6322: das neutrale Olivgrün der T-64BV und des BREM-1, leicht ungleich abgenutzt; Plane, Holz und Gurte, für die Wracks
+// angebrannt und verrostet.  Alles Übrige (schwarz, innen, Glas, Gummi, Motor) kommt aus kamaz_fahrerhaus.jfs, das MG aus kamaz_5350_material.jfs.
+let _defs = [
+  ["kraz_6322_tarn", {texture: "armor_paint", color: "#5a5f43", tile: 4.0, wear: 0.95, seed: 691}],
+  ["kraz_6322_gruen_lack", {texture: "armor_paint", color: "#4f553b", tile: 2.0, wear: 0.50, seed: 692}],
+  ["kraz_6322_plane", {texture: "linen", color: "#67634a", tile: 0.5, wear: 0.5, count: 72, seed: 693}],
+  ["kraz_6322_verkohlt_tarn", {texture: "burnt", color: "#4b4e3b", color2: "#55473a", tile: 2.6, wear: 0.70, seed: 694}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
