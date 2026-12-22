@@ -330,12 +330,14 @@ def faust():
 
 
 FAUST = faust()
-WAFFEN = ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger"]
+WAFFEN = ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger",
+          # (the model list; the P8 waits for a case without a stock at the shoulder)
+          "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd"]
 ZIEL_W = ROOT / "apps/game2/content/militaer/waffenhaltung.jfs"
 AUGE_R = np.array([-0.034, 1.664 - DK, 0.095])
 ROHRE = ("panzerfaust_3", "fim_92_stinger")
 # (the left hand round a grip that stands down from the weapon, not under a handguard)
-SENKRECHT = ("mp7a2", "panzerfaust_3")
+SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3")
 # aiming the stock's pad lies here, on the vest before the right shoulder's joint; a tube's support on top of the shoulder (spine_03)
 TASCHE = np.array([-0.115, 1.425, 0.095])
 SCHULTER_OBEN = np.array([-0.165, 1.49, -0.005])
