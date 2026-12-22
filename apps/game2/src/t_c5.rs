@@ -34,6 +34,7 @@ pub fn run(c: &mut Ctx) {
     e.push(durch(c));
     e.push(abgerissen(c));
     e.push(platz(c, &g));
+    e.push(daneben(c));
     for r in e {
         if let Err(e) = r {
             c.check(false, || e);
@@ -103,6 +104,27 @@ fn rollen(c: &mut Ctx) -> Result<(), String> {
     let zu = s.hinweis.as_ref().map_or(String::new(), |h| h.text.clone());
     s.tick(&Eingabe { benutzen: true, ..NICHTS });
     c.check(zu == "In die C-5 steigen" && s.panzer().is_some_and(|p| p.bau.art == Art::C5), || format!("C-5: neben ihr bei {:?} heißt es „{zu}“", lage(&s).inverse_transform_point(s.figur.position)));
+    Ok(())
+}
+
+/// Beside each transport, its doors shut or open, whoever gets out is told how to get in again, and does.
+fn daneben(c: &mut Ctx) -> Result<(), String> {
+    for art in [Art::A400M, Art::C160, Art::C5] {
+        for offen in [false, true] {
+            let mut s = ebene(art)?;
+            let n = art.name();
+            if offen {
+                s.tick(&Eingabe { auf: true, ..NICHTS });
+                lauf(&mut s, 60 * 40, &NICHTS);
+            }
+            c.check(s.panzer_aussteigen(), || format!("{n}: am Boden kann man nicht aussteigen, Türen offen: {offen}"));
+            lauf(&mut s, 60, &NICHTS);
+            let zu = s.hinweis.as_ref().map_or(String::new(), |h| h.text.clone());
+            let bei = lage(&s).inverse_transform_point(s.figur.position);
+            s.tick(&Eingabe { benutzen: true, ..NICHTS });
+            c.check(zu == art.hinweis() && s.modus == game2_core::spiel::Modus::ImPanzer, || format!("{n}: neben ihr bei {bei:?}, Türen offen: {offen}, heißt es „{zu}“"));
+        }
+    }
     Ok(())
 }
 

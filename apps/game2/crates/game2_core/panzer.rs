@@ -486,11 +486,13 @@ impl Panzer {
         // (a hull high over the ground, the C-5's, is reached from below it: whoever stands beside it looks under its edge)
         let unten = bau.mitte.y - bau.halb.y;
         let tiefer = if unten > 1.6 { unten - 1.3 } else { 0.0 };
-        let kasten = Vec3::new(bau.halb.x + 0.15, bau.halb.y + 0.63 + 0.5 * tiefer, bau.halb.z + 0.1);
+        // (a side door behind the hull's box, the C-160's, belongs to it: from its hinge the door goes 1.4 m back, whoever looks at it stands beside its middle)
+        let tuer = bau.gelenke.iter().filter(|g| g.name.starts_with("tuer ") && bau.art.jet().is_some()).map(|g| bau.mitte.z - bau.halb.z - 0.1 - (g.ort.z - 2.4)).fold(0.0, f64::max);
+        let kasten = Vec3::new(bau.halb.x + 0.15, bau.halb.y + 0.63 + 0.5 * tiefer, bau.halb.z + 0.1 + 0.5 * tuer);
         let mut neu = Panzer {
             zug: Panzer::zug_neu(bau),
             last: 0.0,
-            ding: dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25 - 0.5 * tiefer, 0.0), kasten, bau.art.hinweis(), &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper))),
+            ding: dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25 - 0.5 * tiefer, -0.5 * tuer), kasten, bau.art.hinweis(), &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper))),
             platz: Platz::default(),
             stufe: 0,
             zoom: bau.w.zoom[0],

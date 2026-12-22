@@ -35,6 +35,8 @@ keyup space
 key v
 wait 700
 expect text:"Abgehängt." exists
+key e
+wait 800
 cmd 16 125
 wait 800
 expect text:"[E]  An die Feldhaubitze treten" exists
