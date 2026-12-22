@@ -30,7 +30,7 @@ pub const STEIGT: f64 = 0.03;
 pub const BOEEN: f64 = 1.0;
 
 /// a grenade's pieces burn so long (s), the smoke of the last of them is gone after so long
-pub const BRENNT: f64 = 15.0;
+pub const BRENNT: f64 = 18.0;
 pub const DAUER: f64 = BRENNT + LEBEN;
 
 /// how large the picture draws a grenade's smoke (Effect::Wall)
