@@ -113,7 +113,7 @@ fn verwehung(c: &mut Ctx) {
     c.note(&format!("eine Wolke zieht in zehn Sekunden {:.1} m mit dem Wind, {:.1} m quer dazu, {:.1} m hoch", weg.dot(hin), weg.dot(hin.cross(Vec3::Y)).abs(), weg.y));
     c.check(weg.dot(hin) > 6.0 && weg.dot(hin.cross(Vec3::Y)).abs() < 0.4 * weg.dot(hin), || format!("die Wolke zieht {weg:?}"));
     // ---- the wall, looked at across it: closed where it burns, open here and there downwind, gone in the end
-    let (mut zu, mut alle, mut loch, mut erstes) = (0, 0, 0, f64::MAX);
+    let (mut zu, mut alle, mut loch, mut erstes) = (0, 0, 0, 99.9);
     let linien: Vec<(Vec3, Vec3)> = (0..15).map(|i| { let x = 3.0 * i as f64 - 21.0; (Vec3::new(x, 2.2, 80.0), Vec3::new(x + 3.0, 1.8, -60.0)) }).collect();
     for k in 0..60 * 14 {
         let seit = 3.0 + k as f64 * DT;

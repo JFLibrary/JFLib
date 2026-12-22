@@ -251,7 +251,7 @@ impl Nebelbild {
             let quelle = w.ort + Vec3::new(0.0, f.hoch, 0.0);
             let t = uhr - verzug(quelle);
             let bis_jetzt = boeen(t);
-            let n = (BRENNT / SCHRITT) as usize;
+            let n = (BRENNT / SCHRITT + 0.999) as usize;
             for k in 0..n {
                 // (the smoke of the seconds from k to k + 1; of those that are not over yet what has come)
                 let (von, bis) = (k as f64 * SCHRITT, ((k + 1) as f64 * SCHRITT).min(w.seit));
