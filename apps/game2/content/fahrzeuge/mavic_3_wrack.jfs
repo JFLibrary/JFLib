@@ -1,0 +1,68 @@
+// (Munster) Die abgestürzte Mavic 3 am Boden, ohne Tisch und Zubehör: der linke vordere Arm abgebrochen, die Kamera aus ihrem Halter gerissen, Blätter und ein
+// Bein ab, die Schale eingedrückt und gerissen; sie liegt auf den hinteren Füßen und der Nase.  Kein Feuer.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("mavic_3_masse.jfs")
+let T = import("mavic_3_teile.jfs")
+
+let teil = ht.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let ohne = W.ohne
+let auf_boden = W.auf_boden
+
+/// eine Zahl zwischen a und b, zu jeder Saat dieselbe
+fn _zahl(saat, a, b) { let q = math.sin_deg(saat * 78.233 + 11.0) * 437.58; return a + (b - a) * (q - math.floor(q)) }
+/// ein Splitter: ein flaches, schiefes Dreieck in der xz-Ebene
+fn _splitter(saat, r) { return wz.platte([[[-r * _zahl(saat, 0.5, 1.0), -r * 0.45], [r * _zahl(saat + 1, 0.4, 1.0), -r * _zahl(saat + 2, 0.1, 0.6)], [r * _zahl(saat + 3, -0.5, 0.5), r * _zahl(saat + 4, 0.5, 1.1)]]], 0, 0.0012, 0.0) }
+/// ein Gelenk an seinem Platz am Rumpf, um w gedreht
+fn _an(n, teile, w) { let g = [q for q in M.GELENKE if q.name == n][0]; return bewegt(teile, fn(m) { return m.rotate(w, vec(g.achse)).move(g.ort[0], g.ort[1], g.ort[2]) }) }
+fn _propeller(n, sinn, b1, b2, w) { return _an(n, [teil(t.m, t.mat, "gelenk ${n} ${t.name}") for t in T.propeller(sinn, b1, b2)], w) }
+
+fn wrack() {
+  let r = T.rumpf()
+  let t = []
+  // ---- was zusammenhängt; die Beule vorn links geht durch alles, was dort sitzt
+  let fort = ["rumpf arm vorn links topf", "rumpf arm vorn links staender", "rumpf arm vorn links wicklung", "rumpf arm vorn links schrauben", "rumpf arm vorn links traeger", "rumpf arm vorn links fugen", "rumpf arm vorn links bein", "rumpf arm vorn links fuss", "rumpf arm vorn links licht", "rumpf arm vorn rechts bein", "rumpf arm vorn rechts fuss"]
+  let beule = fn(q) { return q.name.starts_with("rumpf schale") ? teil(q.m.soft_move([0.034, 0.080, 0.128], 0.052, [-0.011, -0.007, -0.012]).smooth(40), q.mat, q.name) : q }
+  let v = [beule(q) for q in ohne(r, fort)]
+  // der Stumpf des Arms im Gelenk, seine Adern
+  v.push(teil(T.strang([[[0.0440, 0.0672, 0.0705], 0.0076, 0.0118], [[0.0530, 0.0670, 0.0746], 0.0073, 0.0110], [[0.0570, 0.0650, 0.0766], 0.0050, 0.0062]], 14, 3.2), T.ARM, "rumpf arm vorn links stumpf"))
+  let ad = []
+  for k in 0..3 { ad.push(wz.rohr_durch(0.0007, W.rund([[0.0545, 0.0640 + 0.0022 * k, 0.0755], [0.0660, 0.0630 + 0.0040 * k, 0.0790 + 0.0020 * k], [0.0740 + 0.0030 * k, 0.0540, 0.0850 - 0.0050 * k], [0.0760 + 0.0050 * k, 0.0440 - 0.0030 * k, 0.0830 - 0.0050 * k]], 0.008, 3), 4)) }
+  v.push(teil(geom.merge(ad), T.SPITZE, "rumpf arm vorn links adern"))
+  // Risse der Schale
+  let ri = fn(p) { return lw.linie(T.F, p, 0.0006, 0.0, 4) }
+  v.push(teil(geom.merge(ri([[0.0700, 9.8], [0.0560, 10.3], [0.0490, 9.4], [0.0370, 9.9], [0.0250, 9.5]]), ri([[0.0560, 10.3], [0.0520, 11.2], [0.0430, 11.7], [0.0400, 12.6]]), ri([[-0.0600, 7.0], [-0.0520, 7.8], [-0.0410, 7.6], [-0.0330, 8.4]])), T.FUGE, "rumpf schale risse"))
+  v += _propeller("propeller vorn rechts", -1, 0.0520, 0.1195, 40.0) + _propeller("propeller hinten links", -1, 0.1195, 0.0740, 128.0) + _propeller("propeller hinten rechts", 1, 0.0380, 0.0620, 74.0)
+  // der Halter der Kamera, verbogen, das Band daran abgerissen
+  v += bewegt(_an("kamera schwenk", [q for q in T.gelenk("kamera schwenk") if !q.name.ends_with("kabel")], 0.0), fn(m) { return m.soft_move([-0.030, 0.036, 0.131], 0.034, [0.007, 0.009, -0.006]).smooth(40) })
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate_x(13.4).rotate_y(-12) }))
+  // ---- der Arm mit seinem Motor und dem Bein, auf der Seite
+  let a = nur(r, [q for q in fort if !q.contains("rechts") && !q.ends_with("traeger") && !q.ends_with("fugen")])
+  a.push(teil(T.strang([[[0.0610, 0.0672, 0.0785], 0.0048, 0.0060], [[0.0650, 0.0670, 0.0808], 0.0071, 0.0100], [[0.0820, 0.0665, 0.0905], 0.0066, 0.0088], [[0.1040, 0.0650, 0.1055], 0.0066, 0.0078], [[0.1210, 0.0640, 0.1180], 0.0080, 0.0074]], 14, 3.2), T.ARM, "rumpf arm vorn links traeger"))
+  a += _propeller("propeller vorn links", 1, 0.1195, 0.0320, 150.0)
+  t += auf_boden(bewegt(a, fn(m) { return m.move(-0.100, -0.060, -0.105).rotate_z(96).rotate_x(8).rotate_y(38).move(0.205, 0, 0.100) }))
+  // ---- der Kopf der Kamera, das Band daneben; das rechte Bein; Stücke der Blätter; Splitter
+  t += auf_boden(bewegt(T.gelenk("kamera neigung"), fn(m) { return m.rotate_x(-90).rotate_y(35).move(0.020, 0, 0.245) }))
+  t.push(teil(geom.sweep(profile.rect(0.0050, 0.0005), [[-0.018, 0.0003, 0.218], [-0.034, 0.0003, 0.205], [-0.046, 0.0045, 0.196], [-0.058, 0.0003, 0.190], [-0.070, 0.0003, 0.176]], false, 60), T.FUGE, "kamera band"))
+  t += auf_boden(bewegt(nur(r, ["rumpf arm vorn rechts bein", "rumpf arm vorn rechts fuss"]), fn(m) { return m.move(0.129, 0, -0.124).rotate_x(90).rotate_y(64).move(-0.215, 0, 0.130) }))
+  let st = fn(sinn, r0, w, x, z) {
+    let l = [T.dw.blattwert(T.PB, r0)] + [q for q in T.PB if q[0] > r0 + 0.001]
+    return auf_boden([teil(T.dw.blatt(l, sinn, 5, 0.0, 0.03).rotate_x(-90).move(0, 0, 0.085).rotate_y(w).move(x, 0, z), T.BLATT, "blatt")])
+  }
+  t += st(-1, 0.0540, 200, -0.260, 0.020) + st(1, 0.0640, 75, 0.215, -0.130) + st(1, 0.0400, 310, -0.150, -0.265)
+  let s1 = []
+  let s2 = []
+  for k in 0..20 {
+    let w = 360.0 * _zahl(k * 3 + 1, 0.0, 1.0)
+    let e = _zahl(k * 5 + 2, 0.10, 0.34)
+    let m = _splitter(k * 7, _zahl(k + 90, 0.0035, 0.0100)).rotate_y(w).move(e * math.sin_deg(w), 0.0, e * math.cos_deg(w) + 0.030)
+    if k % 3 == 0 { s2.push(m) } else { s1.push(m) }
+  }
+  t.push(teil(geom.merge(s1), T.LACK, "splitter schale"))
+  t.push(teil(geom.merge(s2), T.BLATT, "splitter blatt"))
+  return [teil(q.m, q.mat, "wrack ${q.name}") for q in t]
+}

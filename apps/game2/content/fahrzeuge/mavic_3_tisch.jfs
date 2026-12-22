@@ -1,0 +1,262 @@
+// (Munster) Worauf die Mavic 3 steht und was dabei liegt (Gruppe start): ein Klapptisch aus Aluminium, die runde Landematte, der offene Koffer mit seinem
+// Schaumstoff, Fernsteuerung, Ladeschale mit Akku und Netzteil, Ersatzpropeller, unter dem Tisch eine Kiste.  Der Bezug des Bodens; H die Höhe der Tischplatte.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let M = import("mavic_3_masse.jfs")
+let T = import("mavic_3_teile.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let seiten = W.seiten
+let rohr = W.rohr
+let walze = W.walze
+let runde = wz.runde
+
+let PLATTE = "mavic_3_platte_lack"
+let ALU = "mavic_3_alu"
+let PLASTIK = "mavic_3_kunststoff"
+let KOFFER = "mavic_3_koffer_lack"
+let SCHAUM = "mavic_3_schaum"
+let KABEL = "mavic_3_kabel"
+let METALL = "mavic_3_metall"
+let GUMMI = "mavic_3_gummi"
+let SCHIRM = "mavic_3_schirm"
+let ANZEIGE = "mavic_3_anzeige"
+let WARN = "mavic_3_warn"
+
+let H = 0.780
+/// halbe Länge und halbe Tiefe der Platte
+let LX = 0.700
+let LZ = 0.330
+
+/// eine Schale mit runden Ecken, oben offen: außen w x d (halbe Maße), Wand e, Höhe h, der Boden b dick; unten um s schmaler
+fn schale(w, d, h, r, e, b, s = 0.006, n = 4) {
+  let ring = fn(q, y, u) { return [[p[0], y, p[1]] for p in runde(-w + q, -d + q, w - q, d - q, math.max(0.002, r - q * u), n)] }
+  return dw.aussen(cage.loft([ring(s + 0.004, 0.0, 0.5), ring(s, 0.004, 0.5), ring(0.0, h - 0.002, 1.0), ring(0.0012, h, 1.0), ring(e, h, 1.0), ring(e + s, b, 0.8)], true, "ngon", "ngon").mesh(0), 35)
+}
+
+// ---- der Tisch: zwei Hälften mit Rahmen, in der Mitte Scharniere, an jeder Seite ein Bügel mit zwei Beinen, die sich ausziehen lassen
+
+fn _tisch(add) {
+  for s in [1, -1] {
+    let n = s > 0 ? "links" : "rechts"
+    let x0 = s > 0 ? 0.0015 : -LX
+    let x1 = s > 0 ? LX : -0.0015
+    add(geom.prism(runde(x0 + 0.005, -LZ + 0.005, x1 - 0.005, LZ - 0.005, 0.012, 3), 0.018).move(0, H - 0.018, 0), PLATTE, "tisch platte ${n}")
+    add(wz.platte([runde(x0, -LZ, x1, LZ, 0.016, 4), runde(x0 + 0.006, -LZ + 0.006, x1 - 0.006, LZ - 0.006, 0.011, 4)], H - 0.026, 0.0275, 0.0015), ALU, "tisch rahmen ${n}")
+    // Ecken aus Kunststoff, außen
+    let e = []
+    for z in [1, -1] { e.push(geom.prism([[s * p[0], z * p[1]] for p in [[LX - 0.040, LZ + 0.0025], [LX - 0.012, LZ + 0.0025], [LX - 0.0015, LZ - 0.0015], [LX + 0.0025, LZ - 0.012], [LX + 0.0025, LZ - 0.040], [LX - 0.0030, LZ - 0.040], [LX - 0.0050, LZ - 0.014], [LX - 0.014, LZ - 0.0050], [LX - 0.040, LZ - 0.0030]]], 0.030).move(0, H - 0.0275, 0)) }
+    add(geom.merge([dw.aussen(m, 30) for m in e]), PLASTIK, "tisch ecken ${n}")
+    // die Beine: oben ein Querrohr in zwei Lagern, zwei Rohre, unten ausgezogene dünnere mit Knopf, ein Quersteg
+    let x = s * 0.560
+    let xu = s * 0.620
+    let ym = 0.330
+    let xm = x + (xu - x) * (H - 0.050 - ym) / (H - 0.050)
+    let be = []
+    let au = []
+    let ka = []
+    let kn = []
+    for z in [-0.255, 0.255] {
+      be.push(wz.rohr_durch(0.0135, [[x, H - 0.040, z], [xm, ym, z]], 12))
+      au.push(wz.rohr_durch(0.0105, [[xm - (xu - x) * 0.05, ym + 0.030, z], [xu, 0.014, z]], 10))
+      ka.push(dw.aussen(geom.lathe([[0, 0.0], [0.0155, 0.0], [0.0165, 0.004], [0.0150, 0.030], [0.0110, 0.034], [0, 0.034]], 12, 35), 35).move(xu, 0, z))
+      kn.push(walze(0.0055, -0.0170, 0.0, 0, 0, 8).rotate_y(s > 0 ? 180 : 0).move(xm - s * 0.0062, ym + 0.050, z))
+      ka.push(wz.rohr_durch(0.0158, [[xm - (xu - x) * 0.010, ym + 0.014, z], [xm + (xu - x) * 0.018, ym - 0.012, z]], 12))
+    }
+    add(geom.merge(be + [wz.rohr_durch(0.0135, [[x, H - 0.040, -0.268], [x, H - 0.040, 0.268]], 12), wz.rohr_durch(0.0090, [[x + (xu - x) * 0.40, H - 0.050 - 0.40 * (H - 0.050), -0.255], [x + (xu - x) * 0.40, H - 0.050 - 0.40 * (H - 0.050), 0.255]], 10)]), ALU, "tisch beine ${n}")
+    add(geom.merge(au), METALL, "tisch beine ${n} auszug")
+    add(geom.merge(ka), PLASTIK, "tisch beine ${n} kappen")
+    add(geom.merge(kn), WARN, "tisch beine ${n} knoepfe")
+    add(geom.merge([kiste(x - 0.022, H - 0.060, z - 0.012, x + 0.022, H - 0.0175, z + 0.012).bevel(0.004, 1) for z in [-0.200, 0.200]]), PLASTIK, "tisch lager ${n}")
+    // die Strebe von der Mitte der Platte zum Quersteg
+    let xq = x + (xu - x) * 0.40
+    let yq = 0.60 * (H - 0.050)
+    add(geom.merge([wz.rohr_durch(0.0050, [[s * 0.060, H - 0.034, z], [xq, yq, z]], 8) for z in [-0.060, 0.060]]), METALL, "tisch strebe ${n}")
+    add(kiste(s * 0.060 - 0.016, H - 0.044, -0.076, s * 0.060 + 0.016, H - 0.0175, 0.076).bevel(0.004, 1), PLASTIK, "tisch strebe lager ${n}")
+  }
+  // die Scharniere der Mitte, die Schnappverschlüsse und der Tragegriff an der Vorderkante
+  add(geom.merge([wz.rohr_durch(0.0045, [[0, H - 0.0285, z - 0.035], [0, H - 0.0285, z + 0.035]], 8) for z in [-0.220, 0.220]] + [kiste(-0.026, H - 0.0285, z - 0.030, 0.026, H - 0.0255, z + 0.030) for z in [-0.220, 0.220]]), METALL, "tisch scharniere")
+  add(geom.merge([geom.merge(kiste(-0.022, H - 0.022, LZ - 0.001, -0.004, H - 0.006, LZ + 0.006).bevel(0.0015, 1), kiste(0.004, H - 0.020, LZ - 0.001, 0.018, H - 0.008, LZ + 0.005).bevel(0.0015, 1), kiste(-0.018, H - 0.0165, LZ + 0.0045, 0.015, H - 0.0115, LZ + 0.0075).bevel(0.001, 1)).move(x, 0, 0) for x in [0]]), METALL, "tisch verschluss")
+  add(geom.merge([rohr(0.0060, [[0.260, H - 0.0125, LZ - 0.002], [0.260, H - 0.0125, LZ + 0.022], [0.360, H - 0.0125, LZ + 0.022], [0.360, H - 0.0125, LZ - 0.002]], 0.018, 8)] + [kiste(x - 0.010, H - 0.0205, LZ - 0.001, x + 0.010, H - 0.0045, LZ + 0.005).bevel(0.002, 1) for x in [0.260, 0.360]]), PLASTIK, "tisch griff")
+}
+
+// ---- die Matte: rund, ein Federring im Saum, Ringe und vier Striche
+
+fn _matte(add) {
+  let q = fn(m) { return m.move(M.START[0], H, M.START[2]) }
+  let ring = fn(r0, r1, y = 0.0040, n = 40) { return geom.lathe([[r0, 0.0004], [r1, 0.0004], [r1, y], [r0, y], [r0, 0.0004]], n, 30) }
+  let R = 0.285
+  add(q(geom.merge(geom.lathe([[0, 0.0004], [0.090, 0.0004], [0.090, 0.0040], [0, 0.0040]], 40, 30), ring(0.114, 0.190))), "mavic_3_matte_grau", "matte mitte")
+  add(q(geom.merge(ring(0.090, 0.114), ring(0.190, 0.202))), "mavic_3_matte_weiss", "matte ringe")
+  add(q(ring(0.202, R)), "mavic_3_matte", "matte rand")
+  add(q(geom.torus(R, 0.0036, 40, 5).move(0, 0.0001, 0)), "mavic_3_matte_grau", "matte saum")
+  add(q(geom.merge([wz.platte([[[-0.008, 0.216], [0.008, 0.216], [0.008, 0.262], [-0.008, 0.262]]], 0.0038, 0.0008, 0.0).rotate_y(90.0 * k) for k in 0..4])), "mavic_3_matte_weiss", "matte striche")
+  add(q(geom.merge([geom.merge(kiste(-0.010, 0.0010, R - 0.006, 0.010, 0.0062, R + 0.006), geom.region([runde(-0.0100, -0.016, 0.0100, 0.0040, 0.0040, 2), runde(-0.0065, -0.0125, 0.0065, 0.0005, 0.0030, 2)], 0.0016, {}).rotate_x(-90).move(0, 0.0014, R + 0.0060)).rotate_y(45.0 + 90.0 * k) for k in 0..4])), PLASTIK, "matte oesen")
+}
+
+// ---- der Koffer: Schale und Deckel mit Rippen, Einlagen aus Schaumstoff; KX, KZ seine Mitte, KW, KD seine halben Maße
+
+let KX = 0.420
+let KZ = -0.080
+let KW = 0.215
+let KD = 0.155
+let KH = 0.115
+
+/// die Einlage: ein Block mit Ausschnitten für Drohne, Akkus, Fernsteuerung, Netzteil
+fn _einlage() {
+  let loch = [runde(-0.192, -0.022, 0.040, 0.128, 0.022, 4), runde(0.058, 0.076, 0.186, 0.128, 0.008, 3), runde(0.058, 0.012, 0.186, 0.064, 0.008, 3), runde(-0.192, -0.130, 0.010, -0.036, 0.016, 4), runde(0.052, -0.130, 0.186, -0.004, 0.014, 3)]
+  return wz.platte([runde(-KW + 0.0095, -KD + 0.0095, KW - 0.0095, KD - 0.0095, 0.018, 4)] + loch, 0.050, 0.058, 0.0)
+}
+fn _koffer(add) {
+  let q = fn(m) { return m.move(KX, H, KZ) }
+  add(q(schale(KW, KD, KH, 0.028, 0.006, 0.006).move(0, 0.004, 0)), KOFFER, "koffer schale")
+  add(q(geom.merge([geom.prism(runde(x - 0.022, z - 0.022, x + 0.022, z + 0.022, 0.008, 3), 0.0060) for x in [-0.170, 0.170] for z in [-0.112, 0.112]])), GUMMI, "koffer fuesse")
+  // die Rippen außen und der verstärkte Rand
+  add(q(geom.merge([kiste(x - 0.007, 0.012, KD - 0.0075, x + 0.007, 0.100, KD + 0.0030).bevel(0.002, 1) for x in [-0.172, -0.060, 0.060, 0.172]] + [kiste(x - 0.007, 0.012, -KD - 0.0030, x + 0.007, 0.090, -KD + 0.0075).bevel(0.002, 1) for x in [-0.172, 0.0, 0.172]] + [kiste(-KW - 0.0030, 0.012, z - 0.007, -KW + 0.0075, 0.100, z + 0.007).bevel(0.002, 1) for z in [-0.080, 0.080]] + [kiste(KW - 0.0075, 0.012, z - 0.007, KW + 0.0030, 0.100, z + 0.007).bevel(0.002, 1) for z in [-0.080, 0.080]])), KOFFER, "koffer rippen")
+  add(q(wz.platte([runde(-KW - 0.004, -KD - 0.004, KW + 0.004, KD + 0.004, 0.032, 5), runde(-KW + 0.004, -KD + 0.004, KW - 0.004, KD - 0.004, 0.024, 5)], 0.105, 0.0128, 0.0012)), KOFFER, "koffer rand")
+  add(q(wz.platte([runde(-KW + 0.0005, -KD + 0.0005, KW - 0.0005, KD - 0.0005, 0.0275, 5), runde(-KW + 0.0035, -KD + 0.0035, KW - 0.0035, KD - 0.0035, 0.0245, 5)], 0.1160, 0.0030, 0.0)), GUMMI, "koffer dichtung")
+  // der Schaumstoff: unten eine Lage, darüber die mit den Ausschnitten
+  add(q(geom.prism(runde(-KW + 0.013, -KD + 0.013, KW - 0.013, KD - 0.013, 0.016, 4), 0.045).move(0, 0.0098, 0)), "mavic_3_fuge", "koffer schaum boden")
+  add(q(_einlage()), SCHAUM, "koffer schaum")
+  // vorn zwei Verschlüsse (offen, die Bügel hängen), der Griff, ein Druckventil
+  for x in [-0.115, 0.115] {
+    add(q(geom.merge(kiste(x - 0.020, 0.070, KD - 0.0035, x + 0.020, 0.098, KD + 0.009).bevel(0.002, 1), walze(0.0030, x - 0.021, x + 0.021, 0.076, KD + 0.0095, 8))), PLASTIK, "koffer verschluss sockel")
+    add(q(kiste(-0.017, -0.040, -0.0025, 0.017, 0.002, 0.0025).bevel(0.0015, 1).rotate_x(-16).move(x, 0.075, KD + 0.0125)), PLASTIK, "koffer verschluss buegel")
+  }
+  add(q(geom.merge([rohr(0.0070, [[-0.052, 0.062, KD - 0.002], [-0.052, 0.052, KD + 0.026], [0.052, 0.052, KD + 0.026], [0.052, 0.062, KD - 0.002]], 0.018, 7)] + [kiste(x - 0.010, 0.050, KD - 0.002, x + 0.010, 0.074, KD + 0.007).bevel(0.002, 1) for x in [-0.052, 0.052]])), PLASTIK, "koffer griff")
+  add(q(geom.lathe([[0, -0.002], [0.009, -0.002], [0.009, 0.003], [0.007, 0.005], [0, 0.005]], 14, 30).rotate_x(90).move(0.0, 0.028, KD - 0.001)), METALL, "koffer ventil")
+  add(q(geom.merge([walze(0.0052, x - 0.026, x + 0.026, KH + 0.004, -KD - 0.0085, 10) for x in [-0.110, 0.110]] + [kiste(x - 0.024, 0.085, -KD - 0.0095, x + 0.024, KH + 0.002, -KD + 0.001) for x in [-0.110, 0.110]])), PLASTIK, "koffer scharniere")
+  // was darin steckt: ein Akku in seinem Fach, das andere leer, ein Netzkabel im Fach vorn rechts
+  for t in akku() { add(q(t.m.rotate_y(90).rotate_z(0).move(0.122, 0.0560, 0.102)), t.mat, "koffer akku ${t.name}") }
+  let ka = []
+  for k in 0..4 { ka.push(geom.torus(0.030 - 0.0012 * (k % 2), 0.0032, 16, 4).scale(1.35, 1.0, 1.0).move(0.118, 0.0545 + 0.0050 * k, -0.067)) }
+  add(q(geom.merge(ka)), KABEL, "koffer netzkabel")
+  add(q(geom.merge([geom.box(0.0070, 0.024, 0.016).bevel(0.002, 1).move(x, 0.0535, -0.067) for x in [0.0775, 0.1585]])), WARN, "koffer netzkabel band")
+}
+/// der Deckel des Koffers im Bezug seines Scharniers: zu liegt er in +z
+fn deckel() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, "gelenk koffer deckel ${name}")) }
+  let zm = KD + 0.0085                                                     // von der Achse zur Mitte des Koffers
+  let auf = fn(m) { return m.rotate_x(180).move(0, 0.0480, zm) }           // die Schale steht kopf: ihr Boden ist oben
+  add(auf(schale(KW, KD, 0.048, 0.028, 0.006, 0.006)), KOFFER, "schale")
+  add(auf(wz.platte([runde(-KW - 0.004, -KD - 0.004, KW + 0.004, KD + 0.004, 0.032, 5), runde(-KW + 0.004, -KD + 0.004, KW - 0.004, KD - 0.004, 0.024, 5)], 0.0355, 0.0125, 0.0012)), KOFFER, "rand")
+  add(auf(geom.merge([kiste(x - 0.007, 0.0060, KD - 0.0075, x + 0.007, 0.0370, KD + 0.0030).bevel(0.002, 1) for x in [-0.172, -0.060, 0.060, 0.172]] + [kiste(x - 0.007, -0.0025, -0.105, x + 0.007, 0.0030, 0.105).bevel(0.002, 1) for x in [-0.110, 0.0, 0.110]])), KOFFER, "rippen")
+  // Noppenschaum
+  let no = []
+  for i in 0..8 { for j in 0..5 { no.push(geom.cone(0.0235, 0.0125, 6, 0.0080).move(-0.175 + 0.050 * i, 0.0345, -0.104 + 0.052 * j)) } }
+  add(auf(geom.prism(runde(-KW + 0.0095, -KD + 0.0095, KW - 0.0095, KD - 0.0095, 0.018, 4), 0.0300).move(0, 0.0058, 0)), SCHAUM, "schaum")
+  add(auf(geom.merge(no)), SCHAUM, "schaum noppen")
+  add(geom.merge([kiste(x + d - 0.0065, 0.0005, -0.0010, x + d + 0.0065, 0.0050, 0.0120) for x in [-0.110, 0.110] for d in [-0.0330, 0.0330]] + [walze(0.0052, x + d - 0.0070, x + d + 0.0070, 0.0, 0.0, 10) for x in [-0.110, 0.110] for d in [-0.0330, 0.0330]]), PLASTIK, "scharniere")
+  add(geom.merge([kiste(x - 0.018, 0.0100, 2 * KD + 0.0070, x + 0.018, 0.0220, 2 * KD + 0.0150).bevel(0.002, 1) for x in [-0.115, 0.115]]), PLASTIK, "haken")
+  return l
+}
+
+// ---- Akku, Ladeschale, Netzteil, Fernsteuerung, Ersatzpropeller
+
+/// ein Akku der Drohne: er liegt mit seiner Unterseite auf y = 0, längs z (0,105 lang); vorn die Kontakte
+fn akku() {
+  let l = []
+  let S = [[[0, 0.0175, 0.0525], 0.0290, 0.0130], [[0, 0.0175, 0.0490], 0.0335, 0.0165], [[0, 0.0175, 0.0], 0.0345, 0.0175], [[0, 0.0175, -0.0480], 0.0335, 0.0168], [[0, 0.0175, -0.0525], 0.0280, 0.0125]]
+  l.push(teil(T.strang(S, 16, 5.0, 45), T.LACK, "koerper"))
+  l.push(teil(kiste(-0.0200, 0.0120, 0.0520, 0.0200, 0.0200, 0.0530), T.FUGE, "kontakte"))
+  l.push(teil(geom.merge([kiste(-0.0172 + 0.0060 * k, 0.0130, 0.0522, -0.0150 + 0.0060 * k, 0.0190, 0.0533) for k in 0..6]), METALL, "kontakte stifte"))
+  l.push(teil(T.scheibe(0.0055, 0.0340, 0.0356, 16).move(0, 0, -0.0100), T.SCHALE, "taster"))
+  l.push(teil(geom.merge([T.scheibe(0.0010, 0.0340, 0.0353, 8, 0.0002).move(-0.0060 + 0.0040 * k, 0, 0.0040) for k in 0..4]), T.GRUEN, "lampen"))
+  l.push(teil(geom.merge(geom.region([[[-0.0065, -0.0038], [0.0065, -0.0038], [0.0, 0.0075]], [[-0.0036, -0.0020], [0.0, 0.0041], [0.0036, -0.0020]]], 0.0006, {}).rotate_x(-90).move(0, 0.0347, -0.0300)), WARN, "marke"))
+  return l
+}
+fn _laden(add) {
+  let q = fn(m) { return m.rotate_y(-8).move(0.300, H, 0.205) }
+  // die Schale: drei Mulden, in der ersten steckt ein Akku, die Lampen vorn
+  add(q(geom.box(0.150, 0.0215, 0.112).bevel(0.004, 2)), PLASTIK, "ladeschale")
+  add(q(geom.merge([geom.region([runde(x - 0.0190, -0.046, x + 0.0190, 0.046, 0.005, 2), runde(x - 0.0165, -0.0435, x + 0.0165, 0.0435, 0.004, 2)], 0.0045, {}).rotate_x(-90).move(0, 0.0212, -0.003) for x in [-0.046, 0.0, 0.046]])), T.SCHALE, "ladeschale mulden")
+  add(q(geom.merge([kiste(x - 0.0060, 0.0205, -0.032, x + 0.0060, 0.0235, 0.026) for x in [0.0, 0.046]])), METALL, "ladeschale kontakte")
+  add(q(geom.merge([T.scheibe(0.0020, 0, 0.0016, 10, 0.0003).rotate_x(90).move(x, 0.0115, 0.0555) for x in [-0.052, -0.046, -0.040]])), T.GRUEN, "ladeschale lampen")
+  add(q(geom.merge([T.scheibe(0.0020, 0, 0.0016, 10, 0.0003).rotate_x(90).move(x, 0.0115, 0.0555) for x in [-0.004, 0.002, 0.042, 0.048]])), T.FUGE, "ladeschale lampen aus")
+  for t in akku() { add(q(t.m.rotate_z(-90).rotate_y(0).scale(0.86, 1.0, 0.80).move(-0.0610, 0.0555, -0.003)), t.mat, "ladeschale akku ${t.name}") }
+  // das Netzteil, sein Kabel zur Schale und das zum Netz, das über die Tischkante hinabhängt
+  let z = fn(m) { return m.rotate_y(12).move(0.500, H, 0.215) }
+  add(z(geom.box(0.062, 0.0322, 0.108).bevel(0.005, 2)), PLASTIK, "netzteil")
+  add(z(T.scheibe(0.0022, 0.0, 0.0014, 10, 0.0003).move(0, 0.0315, 0.040)), T.GRUEN, "netzteil lampe")
+  add(z(kiste(-0.018, 0.0318, -0.034, 0.018, 0.0326, 0.018)), T.FUGE, "netzteil schild")
+  let a = fn(p) { let v = _punkt(p, 12, 0.500, 0.215); return v }
+  let b = fn(p) { return _punkt(p, -8, 0.300, 0.205) }
+  add(rohr(0.0026, [b([0.0740, 0.0110, 0.012]), b([0.0900, 0.0110, 0.012]), [0.412, H + 0.0030, 0.200], [0.420, H + 0.0030, 0.285], a([-0.045, 0.0030, 0.080]), a([-0.010, 0.0120, 0.074]), a([-0.004, 0.0160, 0.0530])], 0.030, 7), KABEL, "netzteil kabel")
+  add(geom.merge(q(T.strang([[[0.0730, 0.0110, 0.012], 0.0060, 0.0036], [[0.0860, 0.0110, 0.012], 0.0055, 0.0034], [[0.0900, 0.0110, 0.012], 0.0032, 0.0030]], 8, 3.0)), z(T.strang([[[-0.004, 0.0160, 0.0520], 0.0060, 0.0050], [[-0.0060, 0.0155, 0.0660], 0.0040, 0.0038]], 8, 3.0))), PLASTIK, "netzteil stecker")
+  add(rohr(0.0034, [a([0.004, 0.0160, -0.0520]), a([0.006, 0.0150, -0.0720]), [0.560, H + 0.0036, 0.122], [0.640, H + 0.0036, 0.150], [0.690, H + 0.0050, 0.170], [0.7070, H + 0.0040, 0.176], [0.7120, H - 0.040, 0.178], [0.7140, 0.400, 0.170], [0.7060, 0.030, 0.150], [0.6700, 0.0036, 0.160], [0.5500, 0.0036, 0.130], [0.5400, 0.0036, 0.020], [0.6400, 0.0036, 0.010], [0.6700, 0.0036, 0.100], [0.6200, 0.0100, 0.1500], [0.5000, 0.0036, 0.190], [0.4700, 0.0100, 0.2340], [0.4860, 0.0166, 0.2620], [0.5054, 0.0166, 0.2730]], 0.050, 6), KABEL, "netzkabel")
+  add(z(T.strang([[[0.004, 0.0160, -0.0530], 0.0090, 0.0070], [[0.005, 0.0156, -0.0700], 0.0078, 0.0060], [[0.006, 0.0152, -0.0760], 0.0042, 0.0040]], 8, 3.0)), PLASTIK, "netzkabel stecker")
+  add(geom.merge(geom.lathe([[0, 0], [0.0130, 0], [0.0165, 0.004], [0.0165, 0.018], [0.0100, 0.032], [0.0045, 0.040], [0, 0.040]], 12, 35).rotate_z(90).rotate_y(-30).move(0.5400, 0.0166, 0.2930)), PLASTIK, "netzkabel netzstecker")
+  add(geom.merge([walze(0.0024, 0.0, 0.0190, 0.0166, 0, 8).move(0, 0, 0.0092 * k).rotate_y(-30).move(0.5400, 0, 0.2930) for k in [-1, 1]]), METALL, "netzkabel stifte")
+}
+/// ein Punkt im Bezug eines Dings, das um w gedreht bei (x, H, z) liegt
+fn _punkt(p, w, x, z) { let c = math.cos_deg(w); let s = math.sin_deg(w); return [p[0] * c + p[2] * s + x, p[1] + H, -p[0] * s + p[2] * c + z] }
+
+/// die Fernsteuerung: ein flacher Körper mit Griffen, der Schirm nach oben, zwei Hebel, hinten zwei flache Antennen; sie liegt auf y = 0, ihre Unterkante nach +z
+fn fernsteuerung() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, name)) }
+  let u = [[-0.0920, 0.0300], [-0.0900, 0.0560], [-0.0760, 0.0660], [-0.0560, 0.0640], [-0.0420, 0.0520], [0.0420, 0.0520], [0.0560, 0.0640], [0.0760, 0.0660], [0.0900, 0.0560], [0.0920, 0.0300], [0.0900, -0.0420], [0.0800, -0.0520], [-0.0800, -0.0520], [-0.0900, -0.0420]]
+  let ring = fn(f, y) { return [[p[0] * f, y, p[1] * f] for p in u] }
+  add(dw.aussen(cage.loft([ring(0.90, 0.0040), ring(0.97, 0.0070), ring(1.0, 0.0130), ring(1.0, 0.0230), ring(0.985, 0.0262), ring(0.955, 0.0275)], true, "ngon", "ngon").mesh(0), 40), T.LACK, "koerper")
+  // die Griffe unten
+  add(geom.merge([T.strang([[[s * 0.066, 0.0080, -0.030], 0.0140, 0.0060], [[s * 0.068, 0.0060, 0.000], 0.0165, 0.0062], [[s * 0.069, 0.0066, 0.045], 0.0130, 0.0060]], 10, 3.0) for s in [1, -1]]), GUMMI, "griffe")
+  add(geom.region([runde(-0.0560, -0.0440, 0.0560, 0.0420, 0.0040, 3)], 0.0014, {bevel: 0.0005}).rotate_x(-90).move(0, 0.0272, 0), T.SCHALE, "schirm rand")
+  add(geom.region([runde(-0.0520, -0.0385, 0.0520, 0.0380, 0.0020, 2)], 0.0006, {}).rotate_x(-90).move(0, 0.0284, 0), SCHIRM, "schirm")
+  // auf dem Schirm nur Striche: der Horizont, ein Kreuz in der Mitte, Balken am Rand
+  let st = [kiste(-0.0300, 0.0289, -0.0002, -0.0080, 0.0293, 0.0002), kiste(0.0080, 0.0289, -0.0002, 0.0300, 0.0293, 0.0002), kiste(-0.0040, 0.0289, -0.0002, 0.0040, 0.0293, 0.0002), kiste(-0.0002, 0.0289, -0.0040, 0.0002, 0.0293, 0.0040)]
+  for k in 0..4 { st.push(kiste(0.0360 + 0.0030 * k, 0.0289, -0.0330, 0.0380 + 0.0030 * k, 0.0293, -0.0330 + 0.0014 * (k + 1))) }
+  for k in 0..5 { st.push(kiste(-0.0480, 0.0289, 0.0220 - 0.0070 * k, -0.0480 + (k == 2 ? 0.0060 : 0.0035), 0.0293, 0.0224 - 0.0070 * k)) }
+  add(geom.merge(st), ANZEIGE, "schirm striche")
+  for s in [1, -1] {
+    let n = s > 0 ? "links" : "rechts"
+    add(geom.lathe([[0, 0.0], [0.0130, 0.0], [0.0125, 0.0022], [0.0085, 0.0026], [0.0070, 0.0010], [0, 0.0010]], 20, 30).move(s * 0.0730, 0.0268, -0.0160), T.SCHALE, "hebel sockel ${n}")
+    add(geom.lathe([[0, 0.0], [0.0062, 0.0], [0.0050, 0.0040], [0.0022, 0.0060], [0.0022, 0.0130], [0.0046, 0.0145], [0.0050, 0.0170], [0.0040, 0.0176], [0, 0.0170]], 12, 35).rotate_x(-6).move(s * 0.0730, 0.0276, -0.0160), METALL, "hebel ${n}")
+    add(geom.merge([T.scheibe(0.0038, 0.0, 0.0016, 12).move(s * 0.0730, 0.0268, 0.0060 + 0.0120 * k) for k in 0..3]), T.SCHALE, "knoepfe ${n}")
+    // die Antennen, hochgeklappt um 20 Grad
+    add(kiste(-0.0190, -0.0030, -0.0560, 0.0190, 0.0030, 0.0).bevel(0.0020, 2).rotate_x(20).move(s * 0.0420, 0.0165, -0.0535), T.SCHALE, "antenne ${n}")
+    add(walze(0.0045, s * 0.0420 - 0.0160, s * 0.0420 + 0.0160, 0.0165, -0.0525, 10), PLASTIK, "antenne ${n} gelenk")
+    add(walze(0.0070, s * 0.0760 - 0.0050, s * 0.0760 + 0.0050, 0.0180, -0.0490, 14), METALL, "raendelrad ${n}")
+  }
+  add(T.scheibe(0.0040, 0, 0.0014, 12).move(0.0, 0.0270, 0.0470), WARN, "taste rot")
+  return l
+}
+fn _kleines(add) {
+  let q = fn(m) { return m.rotate_y(9).move(0.045, H, 0.205) }
+  for t in fernsteuerung() { add(q(t.m), t.mat, "fernsteuerung ${t.name}") }
+  // zwei Ersatzpropeller, gefaltet, einer auf dem anderen verdreht
+  let pr = fn(sinn, w, x, z, y) {
+    let b = T.blaetter(sinn)
+    let l = []
+    for k in 0..2 { for i in 0..2 { l.push(teil(b[i].move(-0.0100, 0, 0).rotate_y((k == 0 ? 4 : -4)).move(0.0, 0.0048 + y, k == 0 ? 0.0100 : -0.0100).rotate_y(w).move(x, H, z), i == 0 ? T.BLATT : T.SPITZE, i == 0 ? "ersatzpropeller blatt" : "ersatzpropeller spitze")) } }
+    l.push(teil(geom.merge(geom.prism(runde(-0.0060, -0.0150, 0.0060, 0.0150, 0.0055, 3), 0.0030).move(0, 0.0002, 0), geom.prism(runde(-0.0060, -0.0150, 0.0060, 0.0150, 0.0055, 3), 0.0024).move(0, 0.0064, 0), geom.merge([geom.cylinder(0.0028, 0.0095, 10).move(0, 0.0002, z1) for z1 in [-0.0100, 0.0100]])).move(0, y, 0).rotate_y(w).move(x, H, z), T.SCHALE, "ersatzpropeller nabe"))
+    return l
+  }
+  for t in pr(1, 24, 0.580, 0.290, 0.0) + pr(-1, 31, 0.6300, 0.225, 0.0) { add(t.m, t.mat, t.name) }
+}
+// ---- unter dem Tisch: eine Kiste mit Deckel, Griffen und Schnallen
+
+fn _kiste(add) {
+  let q = fn(m) { return m.rotate_y(6).move(0.120, 0, -0.050) }
+  add(q(geom.box(0.520, 0.230, 0.330).bevel(0.010, 2)), "mavic_3_kiste_lack", "kiste unten")
+  add(q(geom.box(0.540, 0.050, 0.350).bevel(0.010, 2).move(0, 0.232, 0)), "mavic_3_kiste_lack", "kiste deckel")
+  add(q(geom.box(0.514, 0.006, 0.324).move(0, 0.2275, 0)), GUMMI, "kiste fuge")
+  add(q(geom.merge([kiste(x - 0.016, 0.010, 0.163, x + 0.016, 0.224, 0.170).bevel(0.002, 1) for x in [-0.215, 0.0, 0.215]] + [kiste(x - 0.016, 0.010, -0.170, x + 0.016, 0.224, -0.163).bevel(0.002, 1) for x in [-0.215, 0.215]])), "mavic_3_kiste_lack", "kiste rippen")
+  add(q(geom.merge([geom.merge(kiste(x - 0.018, 0.186, 0.164, x + 0.018, 0.216, 0.172).bevel(0.002, 1), kiste(x - 0.012, 0.198, 0.170, x + 0.012, 0.268, 0.1755).bevel(0.0015, 1), kiste(x - 0.018, 0.252, 0.173, x + 0.018, 0.270, 0.180).bevel(0.002, 1)) for x in [-0.130, 0.130]])), METALL, "kiste schnallen")
+  add(q(seiten(geom.merge(rohr(0.0060, [[0.258, 0.165, -0.050], [0.284, 0.160, -0.050], [0.284, 0.160, 0.050], [0.258, 0.165, 0.050]], 0.012, 6), kiste(0.257, 0.150, -0.060, 0.264, 0.182, -0.040).bevel(0.0015, 1), kiste(0.257, 0.150, 0.040, 0.264, 0.182, 0.060).bevel(0.0015, 1)))), METALL, "kiste griffe")
+}
+
+fn start() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, "start ${name}")) }
+  _tisch(add)
+  _matte(add)
+  _koffer(add)
+  _laden(add)
+  _kleines(add)
+  _kiste(add)
+  return l
+}
