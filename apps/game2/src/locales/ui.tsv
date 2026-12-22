@@ -436,6 +436,7 @@ In den LKW steigen	Get into the lorry
 Fertig: weiter geht es.	Done: on you go.
 Munition wird aufgefüllt …	Taking on ammunition …
 Die Besatzung des Bergepanzers repariert …	The recovery vehicle's crew is mending it …
+Die Werkstatt repariert …	The workshop is mending it …
 BMP-3	BMP-3
 In den BMP-3 steigen	Get into the BMP-3
 Mi-24	Mi-24
@@ -710,6 +711,7 @@ Tab, Pfeile, Enter  ·  Pad: Kreuz, A, B  ·  Esc: zurück	Tab, arrows, Enter  �
 Das Gefecht beginnt: Die anderen kommen von Süden.	The fight begins: the others come from the south.
 Planquadrat {}	Grid square {}
 Kaserne	Barracks
+Werkstatt	Workshop
 Heliport	Heliport
 Panzergelände	Driving ground
 Furt	Ford

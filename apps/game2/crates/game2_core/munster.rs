@@ -23,7 +23,7 @@ use core::f64::consts::TAU;
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
 use crate::daten::{Daten, Wert};
-use crate::flugplatz;
+use crate::{flugplatz, kaserne};
 use crate::welt::EBENE_WELT;
 
 /// half the side of the area one can be in, the grid's spacing, its samples a side
@@ -34,7 +34,7 @@ pub const N: usize = 2561;
 pub const PLATTE: f64 = 0.06;
 
 /// the middles and half sides of the places that are level: the barracks with the vehicle park, the heliport, the village; their height
-pub const LAGER: [f64; 4] = [0.0, 830.0, 330.0, 150.0];
+pub const LAGER: [f64; 4] = [0.0, 900.0, 330.0, 220.0];
 pub const HELI: [f64; 4] = [520.0, 800.0, 130.0, 120.0];
 pub const DORF: [f64; 4] = [700.0, -600.0, 120.0, 100.0];
 pub const LAGER_Y: f64 = 12.0;
@@ -370,7 +370,7 @@ impl Reihe {
         let huegel = 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5);
         let mut y = gross(x, z) + huegel * (1.0 - glatt) * misch(1.0, 0.35, stufe(5.5, 2.0, dw));
         y -= 0.34 * stufe(4.4, 2.4, dw) * (1.0 - glatt);
-        y += gegraben(x, z);
+        y += gegraben(x, z) + kaserne::wall(x, z);
         // ---- the pool: its rim level, its ends slope gently: one drives in
         let d = furt_d(x, z);
         if d < 1.6 {
@@ -418,7 +418,7 @@ impl Reihe {
         self.h.push(y as f32);
         // (nothing grows in the airfield's hangars)
         self.g.push(if flugplatz::halle(x, z) { [0, 0, 255, 0] } else { [b8(hd), b8(gr), b8(sa), b8(er)] });
-        self.platte.push(u8::from(ds < STRASSE_B || hof || pad || flugplatz::beton(x, z)));
+        self.platte.push(u8::from(ds < STRASSE_B || hof || pad || flugplatz::beton(x, z) || kaserne::platte(x, z)));
     }
 }
 
@@ -439,6 +439,9 @@ impl Gelaende {
         }
         m.bauen();
         m.pflanzen(&v.strasse, &v.weg);
+        for (art, x, z, gross) in kaserne::BAEUME {
+            m.baeume.push(Baum { art, ort: m.ort(x, z), gier: 1.7 * (x + z), gross });
+        }
         m.zaun();
         m
     }
@@ -495,7 +498,7 @@ impl Gelaende {
         let n = b as usize * N + a as usize;
         // (the plate's edge: nothing of the ground comes through it)
         let unter = [(0i64, 0i64), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1)].iter().any(|(dx, dz)| self.platte[(b + dz).clamp(0, o) as usize * N + (a + dx).clamp(0, o) as usize] != 0);
-        (self.h[n] - if unter { PLATTE as f32 } else { 0.0 }, self.g[n])
+        (self.h[n] - if unter { (PLATTE + kaserne::grube(i as f64 * RASTER, k as f64 * RASTER)) as f32 } else { 0.0 }, self.g[n])
     }
 
     /// concrete lies there
@@ -517,6 +520,7 @@ impl Gelaende {
                 && !self.baeume.iter().any(|b| (b.ort.x - x).abs() < 9.0 && (b.ort.z - z).abs() < 12.0)
                 && !self.bauten.iter().any(|b| (b.ort.x - x).abs() < 30.0 && (b.ort.z - z).abs() < 22.0)
                 && furt_d(x, z) > 1.4
+                && !kaserne::drin(x, z)
         };
         for k in 0..400 {
             // (a spiral outwards)
@@ -542,9 +546,9 @@ impl Gelaende {
         for k in 0..4 {
             self.hin("halle", -156.0 + 104.0 * k as f64, 884.0, 180.0);
         }
-        // the quarters behind, the guard at the gate, the fuel
-        for k in 0..4 {
-            self.hin("kaserne", -138.0 + 92.0 * k as f64, 940.0, 180.0);
+        // the barracks behind them (kaserne.rs), the guard at the gate, the fuel
+        for (art, x, z, g) in kaserne::bauten() {
+            self.hin(art, x, z, g);
         }
         self.hin("wache", 24.0, 700.0, -90.0);
         self.hin("tanklager", -246.0, 792.0, 90.0);
@@ -645,16 +649,10 @@ impl Gelaende {
     /// the fence round the barracks, piece by piece, open where a road goes through
     fn zaun(&mut self) {
         const L: f64 = 2.5;
-        let (x, z) = (LAGER[2] - 8.0, LAGER[3] - 8.0);
-        for (a, b, gier) in [([-x, -z], [x, -z], 0.0), ([-x, z], [x, z], 0.0), ([-x, -z], [-x, z], core::f64::consts::FRAC_PI_2), ([x, -z], [x, z], core::f64::consts::FRAC_PI_2)] {
-            let lang = (b[0] - a[0]) + (b[1] - a[1]);
-            for k in 0..(lang / L) as usize {
-                let t = (k as f64 + 0.5) * L / lang;
-                let (px, pz) = (LAGER[0] + a[0] + (b[0] - a[0]) * t, LAGER[1] + a[1] + (b[1] - a[1]) * t);
-                let offen = [(0.0, 0.0), (4.0, 0.0), (-4.0, 0.0), (0.0, 4.0), (0.0, -4.0)].iter().any(|d| self.beton_da(px + d.0, pz + d.1));
-                if !offen {
-                    self.baeume.push(Baum { art: ZAUN, ort: self.ort(px, pz), gier, gross: 1.0 });
-                }
+        for ([x, z], gier) in kaserne::zaun(L) {
+            let offen = [(0.0, 0.0), (4.0, 0.0), (-4.0, 0.0), (0.0, 4.0), (0.0, -4.0)].iter().any(|d| self.beton_da(x + d.0, z + d.1));
+            if !offen {
+                self.baeume.push(Baum { art: ZAUN, ort: self.ort(x, z), gier, gross: 1.0 });
             }
         }
     }
@@ -1142,7 +1140,7 @@ impl Karte {
         }
         let g = &self.gelaende;
         let (x, z) = (stelle(i), stelle(k));
-        if g.platte[k * N + i] != 0 || g.bauten.iter().any(|b| (b.ort.x - x).abs() < 14.0 && (b.ort.z - z).abs() < 12.0 && !matches!(b.art, "igel" | "findling")) {
+        if g.platte[k * N + i] != 0 || g.bauten.iter().any(|b| (b.ort.x - x).abs() < if kaserne::klein(b.art) { 4.0 } else { 14.0 } && (b.ort.z - z).abs() < if kaserne::klein(b.art) { 4.0 } else { 12.0 } && !matches!(b.art, "igel" | "findling")) {
             return 0.0;
         }
         // (nobody digs to the middle of the earth nor builds a mountain)
@@ -1379,6 +1377,9 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
     let n = (2.0 * rand / je) as i64 + 1;
     let ort = |i: i64| i as f64 * je - rand;
     let gut = |x: f64, z: f64| -> bool {
+        if let Some(v) = kaserne::weg(x, z) {
+            return v;
+        }
         let [gx0, gx1, gz, gb, _] = GRABEN;
         g.steil(x, z) < 0.42
             && wald(x, z) < 0.55

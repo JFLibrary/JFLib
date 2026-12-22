@@ -109,7 +109,7 @@ impl Grund {
         let masse = munster::Kollision::eingebaut().unwrap_or_default();
         let mut kaesten = Vec::new();
         // (what only stands about is no building)
-        for b in g.bauten.iter().filter(|b| b.art != "drohne") {
+        for b in g.bauten.iter().filter(|b| b.art != "drohne" && (!b.art.starts_with("k_") || b.art == "k_huette")) {
             let rot = Quat::from_axis_angle(Vec3::Y, b.gier);
             let (u, v) = (rot.rotate(Vec3::X), rot.rotate(Vec3::Z));
             for &[x0, _, z0, x1, _, z1] in masse.von(b.art) {
@@ -859,8 +859,9 @@ impl Spielerkarte {
             ui.draw_image(&q.bild, q.ver, ox + q.i * KANTE as i32, oy + q.k * KANTE as i32, KANTE as i32, KANTE as i32);
         }
         // ---- the names of the places
-        let namen: [(&str, f64, f64); 9] = [
-            ("Kaserne", 0.0, 990.0),
+        let namen: [(&str, f64, f64); 10] = [
+            ("Kaserne", 0.0, 1004.0),
+            ("Werkstatt", 7.0, 929.0),
             ("Heliport", 545.0, 905.0),
             ("Flugplatz", -985.0, 700.0),
             ("Schießbahn 7", BAHN_X, -200.0),

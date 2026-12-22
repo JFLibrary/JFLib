@@ -4901,3 +4901,35 @@ sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zün
 **Der Soldat hält sie.** `tools/soldat_posen.py` sucht für jede Waffe die sechs Haltungen (stehen, hocken, liegen; gehalten und gezielt). Neu ist der
 Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
 unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).
+
+## Militär-Runde 3: die Kaserne hinter dem Hof (Stand 22.12.2026)
+
+Der Wunsch des Nutzers: „Die Kaserne und Garagen Stellplätze wird generell nach hinten ein wenig ausgebaut. Neue Gebäude wie z.B. eine Werkstatt."
+Der Hof und die vier Hallen an seiner Südseite bleiben, wie sie waren; dahinter liegt bis z = 1112 ein Kasernengelände mit eigenem Zaun und Westtor.
+
+**Wo was steht** (`crates/game2_core/kaserne.rs`, alles in Tabellen; x nach Osten, z nach Süden):
+
+| Tabelle | Inhalt |
+|---|---|
+| `FLAECHEN`, `ECKEN` | Straßen, Höfe und Wege als Rechtecke, die sich berühren und nie überlappen; die Innenkurven dazwischen mit ihrem Radius (meist 9 m) |
+| `HAEUSER` | siebzehn Bauten mit Front und Grundfläche: Werkstatt, zwei Unterstände, Garagen, Waschplatte, Lagerhaus, Heizhaus, Trafo, Stab, vier Unterkünfte (drei Bauformen), Kantine, Sanitätsgebäude, Munitionsbunker, Westtor |
+| `REIHEN` | die freien Stellplätze: 16 für Laster mit Anhänger (5 × 18 m), je zwölf in den beiden Unterständen (6,6 × 11 m) |
+| `KLEIN`, `BAEUME` | Lampen, Bänke, Fahrradständer, Müllnischen, Hecken, Wegweiser, Schaukästen, Sportplatz mit zwei Toren, Hindernisbahn, Grillhütte; Birken, Kiefern, Wacholder |
+| `WALL`, `GRUBE` | der Erdwall über dem Munitionsbunker (5 m, man kann hinauf); die Arbeitsgrube der Werkstatt, mit Rosten abgedeckt |
+
+`munster.rs` fragt dort nur nach: `platte` (Beton, nichts wächst, niemand gräbt), `wall`, `grube`, `weg` (die Besatzungen fahren hinten nur auf den
+Betonstraßen), `zaun`, `bauten`. Die Kästen für die Kollision stehen in `content/munster/masse.jfs`. Auf der Karte des Spielers erscheinen Straßen und
+Häuser von selbst, dazu die Namen „Kaserne" und „Werkstatt".
+
+**Die Werkstatt** (`content/munster/werkstatt.jfs`): fünf Spuren, jede mit offenem Tor nach Norden; hinter den Spuren 1 und 2 steht auch das Südtor offen, dort
+fährt man durch. Was auf einer Spur steht und nicht rollt, wird instand gesetzt, gleich welcher Seite es gehört (`gefecht.rs` `versorgen`, nach denselben Regeln wie beim
+Bergepanzer: `panzer.rs` `reparieren`). Ein Wrack bleibt ein Wrack.
+
+**Das Bild** (`src/bild_kaserne.rs`): Straßen, Bordsteine, Striche und die Linien des Sportplatzes werden aus den Tabellen gebaut, in Stücken; die Stoffe kommen aus
+`belag.jfs`. `lichter` stellt Lampen ans Auge: sechs in der Werkstatt, auch bei Tag, und in der Dämmerung die acht nächsten Laternen; sie werden mit dem Abstand
+weich ein- und ausgeblendet. Die Bauten teilen sich zwei Bibliotheken: `kasernenbau.jfs` (Einrichtung, Mauern, Dächer) und `kasernenklein.jfs` (alle
+Kleinteile, `art=`). Neu im `modeltool` sind die Texturen `clinker`, `pantile`, `asphalt` und `paver`.
+
+**Prüfen:** `--test kaserne` (`src/t_kaserne.rs`, `--teil lage,fahren,hallen,gehen,werkstatt`): nichts steht ineinander, auf einer Straße oder schwebt; ein Leopard und ein
+Lkw mit Anhänger fahren durch alle Straßen, in die Hallen hinein und wieder heraus, ohne etwas zu berühren; zu Fuß ist alles zu erreichen und man bleibt nirgends
+hängen; die Werkstatt repariert, daneben nicht. Jeder Prüfung wird auch etwas Falsches gezeigt, das sie finden muss. Bilder: `--munster-bilder ORDNER --nur kaserne`.

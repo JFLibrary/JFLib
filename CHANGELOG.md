@@ -343,6 +343,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (military transport) a rough-terrain forklift for 6 t and 41 pallets, boxes, drums and a generator set as bodies of their own (`ladung.rs`): the tines take a load by its pockets, on the ground, on a trailer or in the hold of an aircraft; shut in, loads are strapped down and fly with it
 - **game2:** (military transport) a supply trailer with pallets under their nets, drawn by the lorry forwards and backwards; its sides let down for the forklift
 - **Tests:** (military transport) game2 groups `c5`, `ladung`, `versorgung`; tests/munster/c5.uis and stapler.uis; `--munster-bilder DIR --nur kosten` tells the airfield's frame time
+- **game2:** (training area Munster, military round 3) the barracks behind the vehicle park: streets of concrete and asphalt with a fence and a gate of their own, a workshop with five lanes, a pit, a lifting platform and a bridge crane that mends what stands in it, two open sheds, garages, a place for lorries with trailers and a washing place, headquarters, canteen, medical building, warehouse with a loading ramp, boiler house, a magazine under earth, four quarters of three kinds, a sports ground, an obstacle course and the small things between them (game2_core kaserne.rs, content/munster; docs/GAME2.md „Militär-Runde 3: die Kaserne hinter dem Hof“)
+- **modeltool:** textures `clinker` (hard-burnt bricks), `pantile` (interlocking tiles), `asphalt` and `paver` (concrete blocks)
+- **Tests:** (training area Munster) game2 group `kaserne` (`--teil lage,fahren,hallen,gehen,werkstatt`): nothing stands in another, on a street or over the ground; a tank and a lorry with a trailer through every street and into the halls and out again; every place within reach on foot; the workshop mends; each check is shown something wrong too
 
 ### Changed
 

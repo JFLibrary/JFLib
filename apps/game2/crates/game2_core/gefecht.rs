@@ -582,8 +582,17 @@ impl Gefecht {
                 }
             }
         }
+        // (the barracks' workshop mends who stands on one of its lanes, of whichever side: kaserne.rs)
+        for (k, q) in self.panzer.iter_mut().enumerate() {
+            let hier = q.lage(sim).pos;
+            let steht = !q.zerstoert() && q.fahrt.abs() < 0.6 && !q.flug.as_ref().is_some_and(|f| f.luft);
+            if steht && crate::kaserne::werkstatt(hier.x, hier.z).is_some() && q.reparieren() && k == self.mein {
+                mein |= 4;
+            }
+        }
         match (self.hilfe, mein) {
             (a, b) if a == b => {}
+            (_, b) if b & 4 != 0 => self.ansage = Some("Die Werkstatt repariert …"),
             (_, 0) => self.ansage = Some("Fertig: weiter geht es."),
             (_, 1) => self.ansage = Some("Munition wird aufgefüllt …"),
             _ => self.ansage = Some("Die Besatzung des Bergepanzers repariert …"),
