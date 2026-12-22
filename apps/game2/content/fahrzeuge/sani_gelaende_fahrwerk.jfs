@@ -1,0 +1,51 @@
+// (Munster) Das Fahrwerk des Sanitätsgeländewagens: Räder und Lenker aus sani_rad.jfs, darunter Rahmen, Getriebe, Wellen, Tank und Auspuff.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let R = import("sani_rad.jfs")
+let V = import("sani_werkzeug.jfs")
+let M = import("sani_gelaende_masse.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+let seiten = W.seiten
+let laufrad = R.laufrad
+fn schwinge() { return R.schwinge(M.SPUR) }
+
+/// die Rahmen und was daran hängt, für Achsen bei achsen (z), von hinten bis vorn
+fn unterbau(achsen, hinten, vorn, oben, spur) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  let i = spur - (spur - 0.430)
+  let q = [seiten(kiste(0.330, oben - 0.170, hinten, 0.430, oben, vorn).bevel(0.008, 1))]
+  for z in achsen { for e in [-0.230, 0.230] { q.push(kiste(-0.440, 0.440, z + e - 0.045, 0.440, 0.520, z + e + 0.045)); q.push(seiten(kiste(0.340, 0.430, z + e - 0.050, 0.445, 0.800, z + e + 0.050))) }; q.push(seiten(kiste(0.340, 0.640, z - 0.240, 0.460, 0.790, z + 0.240).bevel(0.008, 1))) }
+  for z in [hinten + 0.060, vorn - 0.060] { q.push(kiste(-0.430, oben - 0.150, z - 0.050, 0.430, oben - 0.020, z + 0.050)) }
+  add(geom.merge(q), V.SCHWARZ, "rahmen")
+  let d = []
+  for z in achsen { d.push(geom.merge(geom.sphere(0.165, 18, 12).scale(1.0, 0.85, 1.0).move(0, 0.400, z), W.walze(0.075, -0.440, 0.440, 0.542, z, 14))) }
+  add(geom.merge(d), V.STAHL, "ausgleichsgetriebe")
+  let g = (achsen[0] + achsen[1]) / 2
+  add(geom.merge(kiste(-0.180, 0.470, g + 0.240, 0.180, oben - 0.020, g + 1.050).bevel(0.040, 2), kiste(-0.210, 0.440, g - 0.330, 0.200, 0.650, g + 0.060).bevel(0.040, 2), kiste(-0.150, 0.540, g + 0.040, 0.150, 0.640, g + 0.260)), "lkw_man_hx_motor", "getriebe")
+  let w = []
+  let vorne = achsen[0]
+  w.push(wz.rohr_durch(0.036, [[0.080, 0.540, g + 0.020], [0, 0.540, vorne - 0.120]], 12))
+  w.push(wz.rohr_durch(0.036, [[0, 0.540, g - 0.300], [0, 0.540, achsen[1] + 0.120]], 12))
+  for k in 2..len(achsen) { w.push(wz.rohr_durch(0.036, [[0, 0.560, achsen[k - 1] - 0.120], [0, 0.560, achsen[k] + 0.120]], 12)) }
+  add(geom.merge(w), V.STAHL, "wellen")
+  return t
+}
+fn teile() {
+  let t = unterbau(M.ACHSEN_Z, -2.640, 2.520, 0.664, M.SPUR)
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  // vorn der Motor auf seinen Böcken, davor der Kühler
+  add(geom.merge(kiste(-0.230, 0.720, 1.360, 0.230, 1.240, 2.240).bevel(0.030, 2), kiste(-0.170, 1.236, 1.420, 0.170, 1.330, 2.180).bevel(0.030, 2), kiste(-0.360, 0.600, 1.700, 0.360, 0.740, 1.800), kiste(-0.480, 0.600, 2.380, 0.480, 1.340, 2.450)), "lkw_man_hx_motor", "motor")
+  // links der Tank, rechts der Schalldämpfer mit dem Rohr vor dem Hinterrad
+  add(geom.extrude(wz.runde(0.470, 0.420, 0.800, 0.650, 0.050, 4), 0.920).bevel(0.010, 1, "x").move(0, 0, -0.100), V.GRUEN, "tank")
+  add(geom.merge([kiste(0.462, 0.412, z - 0.025, 0.808, 0.668, z + 0.025).bevel(0.010, 1) for z in [-0.380, 0.180]]), V.SCHWARZ, "tankbaender")
+  add(geom.merge(geom.extrude(wz.runde(-0.820, 0.430, -0.480, 0.630, 0.080, 4), 0.700).bevel(0.010, 1, "x").move(0, 0, 0.060), W.rohr(0.034, [[-0.660, 0.520, -0.270], [-0.660, 0.520, -0.420], [-0.700, 0.500, -0.800], [-1.040, 0.470, -0.930]], 0.10, 10), W.rohr(0.034, [[-0.620, 0.520, 0.390], [-0.560, 0.540, 0.760], [-0.300, 0.620, 1.000]], 0.10, 10)), "lkw_man_hx_auspuff", "auspuff")
+  add(geom.merge([kiste(-0.660, 0.610, z - 0.020, -0.600, 0.668, z + 0.020) for z in [-0.180, 0.300]]), V.STAHL, "auspuff halter")
+  return t
+}
+fn antenne() {
+  let a = W.antenne(1.30)
+  return [teil(a[0], V.GUMMI, "antenne fuss"), teil(a[1], V.STAHL, "antenne stab")]
+}

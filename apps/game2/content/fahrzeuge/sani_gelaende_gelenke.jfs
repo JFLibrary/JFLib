@@ -1,0 +1,51 @@
+// (Munster) Was sich am Sanitätsgeländewagen an Gelenken bewegt: vier Türen, die Hecktür mit Gerätekasten, der Schlitten, die Trage.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let S = import("sani_teile.jfs")
+let V = import("sani_werkzeug.jfs")
+let M = import("sani_gelaende_masse.jfs")
+let K = import("sani_gelaende_karosse.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+let stirn = W.stirn
+let runde = wz.runde
+
+/// die linke Seitentür i (0 vorn, 1 hinten) im Bezug der Wanne
+fn tuer(i, glas = true) { let o = K.tuerplan(i); o["glas"] = glas; return V.tuer(o) }
+
+/// die Hecktür im Bezug der Wanne; sie ist am Knick geneigt wie das Heck
+fn hecktuer() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let h = K.HTUER
+  let innen = fn(e) { return kiste(h[0] + e, h[2] + e, K.HECK - 0.3, h[1] - e, h[3] - e, K.HECK + 0.35) }
+  add(geom.intersection(geom.difference(K.huelle(), K.huelle(0.046)), innen(0.006)), V.TARN, "blatt")
+  add(geom.intersection(geom.difference(K.huelle(0.0455), K.huelle(0.062)), innen(0.030)), V.GRUEN, "innen")
+  let o = M.GELENKE[4].ort
+  let s = []
+  for y in [1.130, 1.560, 2.060] { let z = K.HECK + (y > K.KNICK ? (y - K.KNICK) * 0.150 / (K.DACH - K.KNICK) : 0.0); s.push(geom.cylinder(0.0150, 0.100, 12).move(o[0], y - 0.050, o[2])); s.push(kiste(o[0] - 0.190, y - 0.038, z - 0.014, o[0] - 0.040, y + 0.038, z + 0.020).bevel(0.004, 1)); s.push(kiste(o[0] - 0.050, y - 0.038, o[2] - 0.006, o[0] + 0.004, y + 0.038, z + 0.010)) }
+  add(geom.merge(s), V.GRUEN, "scharnier")
+  // außen Griff und Riegel, zwei Sicken; innen der Kasten mit dem Funkgerät, die Zugstange, die Riegelstangen
+  add(geom.merge(kiste(h[0] + 0.040, 1.380, K.HECK - 0.012, h[0] + 0.140, 1.480, K.HECK + 0.002).bevel(0.004, 1), W.rohr(0.010, [[h[0] + 0.060, 1.430, K.HECK - 0.006], [h[0] + 0.060, 1.430, K.HECK - 0.046], [h[0] + 0.220, 1.430, K.HECK - 0.046], [h[0] + 0.220, 1.430, K.HECK + 0.002]], 0.015, 8)), V.SCHWARZ, "griff")
+  add(stirn([runde(h[0] + 0.090, 1.010, h[1] - 0.110, 1.330, 0.020, 2)], -0.002, 0.012, 0.005).mirror("z").move(0, 0, K.HECK), V.TARN, "sicken")
+  let zi = K.HECK + 0.060
+  // (oben liegt der Kasten an der geneigten Fläche)
+  let schraeg = fn(m) { return m.rotate_x(math.atan2(0.150, K.DACH - K.KNICK) * 180 / math.pi).move(0, 1.750, K.HECK + (1.750 - K.KNICK) * 0.150 / (K.DACH - K.KNICK) + 0.0630) }
+  add(geom.merge(schraeg(kiste(-0.060, 0.0, -0.002, 0.380, 0.290, 0.180).bevel(0.010, 1)), kiste(-0.040, 1.520, zi - 0.004, 0.300, 1.700, zi + 0.080).bevel(0.010, 1)), V.SCHWARZ, "geraet")
+  add(geom.merge(schraeg(kiste(-0.030, 0.040, 0.178, 0.350, 0.250, 0.190).bevel(0.004, 1)), kiste(-0.010, 1.550, zi + 0.078, 0.270, 1.670, zi + 0.090).bevel(0.004, 1)), S.GRAU, "geraet blende")
+  add(geom.merge(W.rohr(0.010, [[-0.200, 1.180, zi - 0.004], [-0.200, 1.180, zi + 0.048], [-0.200, 1.520, zi + 0.048], [-0.200, 1.520, zi - 0.004]], 0.03, 8), geom.cylinder(0.009, 0.500, 8).move(-0.330, 1.020, zi + 0.014), kiste(-0.350, 1.390, zi - 0.004, -0.310, 1.450, zi + 0.030).bevel(0.004, 1), kiste(-0.350, 1.070, zi - 0.004, -0.310, 1.110, zi + 0.030)), S.GRAU, "riegel innen")
+  return t
+}
+fn gelenk(name) {
+  let ab = fn(o, l) { return [teil(p.m.move(-o[0], -o[1], -o[2]), p.mat, "gelenk ${name} ${p.name}") for p in l] }
+  let g = [q for q in M.GELENKE if q.name == name][0]
+  if name == "tuer l" { return ab(g.ort, tuer(0)) }
+  if name == "tuer r" { return ab(g.ort, V.spiegeln(tuer(0))) }
+  if name == "tuer hl" { return ab(g.ort, tuer(1)) }
+  if name == "tuer hr" { return ab(g.ort, V.spiegeln(tuer(1))) }
+  if name == "hecktuer" { return ab(g.ort, hecktuer()) }
+  if name == "auszug" { return ab([0, 0, 0], S.schlitten()) }
+  if name == "trage" { return ab([0, 0, 0], S.holme(true, "sani_tuch_grau")) }
+  assert(false, "kein Gelenk ${name}")
+}
