@@ -38,6 +38,11 @@ let _defs = [
   ["geraet_messing", {texture: "brass", color: "#cfa552", tile: 0.08, wear: 0.25, seed: 715}],
   ["geraet_kupfer", {texture: "brass", color: "#a5653f", tile: 0.08, wear: 0.22, seed: 716}],
   ["geraet_stahlhuelse", {texture: "paint", color: "#5b5f4b", tile: 0.08, wear: 0.14, seed: 717}],       // lackierter Stahl: die Hülsen des Ostens
+  // ---- für Großes (Bomben, Flugkörper): weiter gekachelt
+  ["geraet_gross_oliv", {texture: "armor_paint", color: "#4f5638", tile: 0.9, wear: 0.22, seed: 730}],
+  ["geraet_gross_gruen", {texture: "armor_paint", color: "#46543f", tile: 0.9, wear: 0.22, seed: 731}],
+  ["geraet_gross_grau", {texture: "paint", color: "#767d7c", tile: 0.6, wear: 0.24, seed: 732}],
+  ["geraet_gross_weiss", {texture: "paint", color: "#c3c7c5", tile: 0.6, wear: 0.16, seed: 733}],
   // ---- Stoff, Gummi, Papier
   ["geraet_gummi", {texture: "rubber", color: "#262624", tile: 0.12, wear: 0.10, seed: 720}],
   ["geraet_gurt", {texture: "linen", color: "#575b3c", tile: 0.05, wear: 0.30, count: 24, seed: 721}],
@@ -124,6 +129,10 @@ fn schraube(r = 0.002, h = 0.001) { return geom.cylinder(r, h, 8) }
 /// Riefen: n Rippen rings um eine senkrechte Walze vom Halbmesser r
 fn riefen(r, y0, y1, n = 16, b = 0.0012, h = 0.0006) { return geom.merge([kiste(-b / 2, y0, r - h, b / 2, y1, r + h).rotate_y(360.0 * i / n) for i in 0..n]) }
 
+/// n Flossen rings um die Achse z, die erste in Richtung ab (0: +x, Grad): der Umriss [[z, r], ...] (konvex), d dick, die Kanten gefast
+fn flosse(u, d) { return geom.extrude([[p[1], p[0]] for p in u], d).bevel(d * 0.30, 1).rotate_x(90) }
+fn flossen(n, ab, u, d) { return geom.merge([flosse(u, d).rotate_z(ab + 360.0 * i / n) for i in 0..n]) }
+
 /// Schablonenschrift, die Mitte im Ursprung, in der xy-Ebene, nach +z; h die Versalhöhe
 fn schrift(s, h, d = 0.0003) {
   let t = geom.text(s, "Inter SemiBold", h, d, {tracking: 60, tolerance: h / 25})
@@ -144,6 +153,10 @@ fn schrift_rund(s, h, r, y, w = 0) {
   }
   return geom.merge(l)
 }
+
+/// Schrift längs auf einer liegenden Walze vom Halbmesser r um (0, 0), gelesen von +x her, die Mitte bei z; w: so weit nach oben gedreht; neig: so
+/// viel Grad läuft die Fläche dort nach vorn zusammen
+fn schrift_laengs(s, h, r, z, w = 35, neig = 0) { return schrift(s, h, h * 0.05).rotate_y(90 - neig).move(r + h * 0.012, 0, z).rotate_z(w) }
 
 // ---- Listen von Teilen {m, mat, name}
 
@@ -196,5 +209,13 @@ fn fertig(name, teile, o = {}) {
   let s = o.get("seite", [1.0, 0.06, 0.02])
   kam("seite", s[0], s[1], s[2])
   model.camera("tisch", vec.add(c, vec.mul(vec.norm([0.35, 0.75, 0.75]), math.max(0.5, r * 2.4))), c, 45, 800, 600)
+  // lange Dinge auch von nahem: die Spitze und das Ende
+  let lang = b[2] - a[2]
+  if lang > 3.2 * math.max(h, b[0] - a[0]) {
+    for [n, s] in [["spitze", 1], ["ende", -1]] {
+      let ziel = [c[0], c[1], c[2] + s * lang * 0.40]
+      model.camera(n, vec.add(ziel, vec.mul(vec.norm([0.8, 0.45, s * 0.9]), math.max(lang * 0.42, 0.12))), ziel, 32, 800, 600)
+    }
+  }
   return nil
 }
