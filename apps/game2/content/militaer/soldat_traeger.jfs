@@ -134,7 +134,7 @@ fn traeger(g, nation, k, p) {
     T.schlaufen(s, HUELLE, "v", [1.208], -0.106, 0.106, 0.0)
     T.schlaufen(s, HUELLE, "h", [1.095, 1.14, 1.185], -0.106, 0.106, 0.0)
     // glatt darüber: ein Fach hinter einem Reißverschluss, eine quere Naht
-    T.rein(s, "naht", T.gurt([[x, 1.262, T.weit(HUELLE, "v", x, 1.262) - 0.0032] for x in list.linspace(-0.108, 0.108, 9)], 0.0026, 0.0026))
+    T.rein(s, "naht", T.streifen(HUELLE, "v", 1.262, -0.108, 0.108, 0.0028, -0.0018, 0.008, 6))
     T.rein(s, "metall", T.streifen(HUELLE, "v", 1.306, -0.07, 0.046, 0.0045, -0.0015, 0.006, 5))
     T.auf(HUELLE, "v", 0.046, 1.306, T.eins("schnalle", T.kl(0.007, 0.019, 0.006, 0.001).move(0, -0.006, 0.002)), 0.003, {}, s)
     // die Seiten geschnürt: zwei Blätter, dazwischen die Schnur im Zickzack

@@ -285,8 +285,12 @@ fn _helm_fr(g) {
   T.rein(s, "tarn", k.m)
   T.rein(s, "naht", _randschnur(k, 0.0024, 0.0))
   // der Zug des Bezugs, zwei Finger über dem Rand; zwei Nähte von vorn nach hinten
+  let ueber = fn(x, w) {
+    let q = k.m.closest([[x, 1.7235 + 0.112 * math.sin_deg(w), 0.13 * math.cos_deg(w)]])[0]
+    return q.point + q.normal * 0.0008
+  }
   T.rein(s, "naht", geom.sweep(profile.circle(0.0014, 5), [k.am(15.0 * i, k.rand(15.0 * i) + 0.024, 0.0002) for i in 0..24], true, 60))
-  for x in [-0.05, 0.05] { T.rein(s, "naht", T.schnur([k.m.closest([[x, 1.7235 + 0.112 * math.sin_deg(w), 0.13 * math.cos_deg(w)]])[0].point for w in list.linspace(50, 172, 12)], 0.0014, 5)) }
+  for x in [-0.05, 0.05] { T.rein(s, "naht", T.schnur([ueber(x, w) for w in list.linspace(-16, 208, 20)], 0.0016, 3)) }
   T.rein(s, "schnalle", T.kl(0.014, 0.016, 0.01, 0.003).move(k.am(180, 1.668, 0.003)))
   _innen(s, k)
   _halter(s)
@@ -373,7 +377,7 @@ fn _schale_dazu(s, nation, m) {
     T.rein(s, "naht", T.schnur([m.closest([[0, 1.7235 + 0.12 * math.sin_deg(w), 0.135 * math.cos_deg(w)]])[0].point for w in list.linspace(12, 168, 13)], 0.0016, 5))
     T.rein(s, "gurt", T.gurt([am(w, 1.735, 0.001) for w in list.linspace(110, 250, 11)], 0.003, 0.018))
   }
-  if nation == "fr" { T.rein(s, "haube", M.schlauch([am(w, 1.712 + 0.004 * math.cos_deg(w), 0.001) for w in list.linspace(-68, 68, 11)], [[0.0085, 0.0105] for i in 0..11], 8).mesh(1)) }
+  if nation == "fr" { T.rein(s, "haube", T.schnur([[0.1118 * math.sin_deg(w), 1.712 + 0.004 * math.cos_deg(w), 0.1252 * math.cos_deg(w)] for w in list.linspace(-66, 66, 13)], 0.0085, 8)) }
 }
 
 /// die Sprechhaube der Panzerbesatzung, mit Hörern und Arm des Mikrofons: DE eine harte Schale mit ausgeschnittenen Ohren über einer weichen Haube
