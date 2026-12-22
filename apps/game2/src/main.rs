@@ -188,6 +188,7 @@ mod t_fluss;
 mod t_schwimmbruecke;
 mod t_schwimmbruecke_bilder;
 mod ponton_hud;
+mod ponton_spuren;
 mod t_panzer;
 mod t_fahrwerk;
 mod t_fernglas;

@@ -54,6 +54,11 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> Result<(), String> {
     let m = alle(s, art);
     let (Some(&a), Some(&b)) = (m.first(), m.get(1)) else { return Err(format!("{} steht nicht am Ufer", art.datei())) };
     let ruhe = Eingabe::default();
+    // (what the one before left: every link back on its place)
+    if s.gefecht.as_ref().is_some_and(|g| !g.schwimm.kupplungen.is_empty() || g.schwimm.plan.is_some()) {
+        s.tick(&Eingabe { zuruecksetzen: true, ..ruhe });
+        lauf(s, 60, &ruhe);
+    }
     let r = fluss::RAMPEN[2].0;
     let w = ufer(s, true);
     let teilung = panzer(s, a).bau.ponton.as_ref().map_or(0.0, |p| p.teilung);

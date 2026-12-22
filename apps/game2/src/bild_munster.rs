@@ -124,6 +124,8 @@ pub struct Teile {
     /// into the grass
     spur: Vec<[f64; 2]>,
     gewesen: Vec<Option<Vec3>>,
+    /// ((water) under the links of a floating bridge the reeds lie flat)
+    ponton: crate::ponton_spuren::Spuren,
     flugplatz: crate::bild_flugplatz::Teile,
     weite: crate::bild_weite::Weite,
     krater: crate::bild_krater::Krater,
@@ -646,7 +648,7 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung, wuerfe, schiessbahn, raeumen, wasser: Default::default(), takt: 0 })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), ponton: crate::ponton_spuren::Spuren::neu()?, krater, ladung, wuerfe, schiessbahn, raeumen, wasser: Default::default(), takt: 0 })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -671,6 +673,8 @@ impl Teile {
             }
             self.maske.nachsenden(s)?;
         }
+        self.ponton.tick(&mut self.maske, g);
+        self.maske.nachsenden(s)?;
         for (p, gewesen) in g.panzer.iter().zip(&mut self.gewesen) {
             let [aussen, halb] = self.spur.get(p.art).copied().unwrap_or_default();
             let hier = p.lage.transform_point(Vec3::ZERO);

@@ -1,0 +1,218 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster, water) the floating bridges, headless: the start screen's place "Uferplatz"; the M3 before the ramp (`cmd 89 0`) drives in, B unfolds
+# its floats; two of them (`cmd 89 1`): the hint says how far they are apart, V couples, V lets go; the ferry with the Leopard 2 on it (`cmd 89 3`):
+# T lifts the ramps, Shift and D take it over the river; the crews' bridge (`cmd 89 2`), the tank before it drives onto it; the PMM-2M's ferry
+# with its ramps upright (`cmd 89 23`).  Pictures build/schwimmbruecke_*.png (eight shots before each one judged: the anti-aliasing over time)
+click "Militär"
+wait 300
+click "Uferplatz"
+wait 100
+click "Starten"
+wait 9000
+cmd 89 0
+wait 800
+expect text:"1: Brücke bauen lassen  ·  selbst: über die Rampe ins Wasser" exists
+shot build/schwimmbruecke_rampe.png
+wait 16
+shot build/schwimmbruecke_rampe.png
+wait 16
+shot build/schwimmbruecke_rampe.png
+wait 16
+shot build/schwimmbruecke_rampe.png
+wait 16
+shot build/schwimmbruecke_rampe.png
+wait 16
+shot build/schwimmbruecke_rampe.png
+wait 16
+shot build/schwimmbruecke_rampe.png
+wait 16
+shot build/schwimmbruecke_rampe.png
+wait 16
+# ---- into the water, the floats out
+keydown w
+wait 24000
+keyup w
+wait 2500
+expect text:"B: Schwimmkörper ausklappen" exists
+key b
+wait 6000
+expect text:"Die Schwimmkörper klappen aus …" exists
+shot build/schwimmbruecke_auf.png
+wait 16
+shot build/schwimmbruecke_auf.png
+wait 16
+shot build/schwimmbruecke_auf.png
+wait 16
+shot build/schwimmbruecke_auf.png
+wait 16
+shot build/schwimmbruecke_auf.png
+wait 16
+shot build/schwimmbruecke_auf.png
+wait 16
+shot build/schwimmbruecke_auf.png
+wait 16
+shot build/schwimmbruecke_auf.png
+wait 16
+wait 12000
+expect text:"Die Schwimmkörper klappen aus …" gone
+shot build/schwimmbruecke_offen.png
+wait 16
+shot build/schwimmbruecke_offen.png
+wait 16
+shot build/schwimmbruecke_offen.png
+wait 16
+shot build/schwimmbruecke_offen.png
+wait 16
+shot build/schwimmbruecke_offen.png
+wait 16
+shot build/schwimmbruecke_offen.png
+wait 16
+shot build/schwimmbruecke_offen.png
+wait 16
+shot build/schwimmbruecke_offen.png
+wait 16
+# ---- two of them
+cmd 89 1
+wait 1200
+expect text:"V: koppeln" exists
+shot build/schwimmbruecke_nah.png
+wait 16
+shot build/schwimmbruecke_nah.png
+wait 16
+shot build/schwimmbruecke_nah.png
+wait 16
+shot build/schwimmbruecke_nah.png
+wait 16
+shot build/schwimmbruecke_nah.png
+wait 16
+shot build/schwimmbruecke_nah.png
+wait 16
+shot build/schwimmbruecke_nah.png
+wait 16
+shot build/schwimmbruecke_nah.png
+wait 16
+key v
+wait 9000
+expect text:"V: koppeln" gone
+shot build/schwimmbruecke_gekoppelt.png
+wait 16
+shot build/schwimmbruecke_gekoppelt.png
+wait 16
+shot build/schwimmbruecke_gekoppelt.png
+wait 16
+shot build/schwimmbruecke_gekoppelt.png
+wait 16
+shot build/schwimmbruecke_gekoppelt.png
+wait 16
+shot build/schwimmbruecke_gekoppelt.png
+wait 16
+shot build/schwimmbruecke_gekoppelt.png
+wait 16
+shot build/schwimmbruecke_gekoppelt.png
+wait 16
+# ---- the ferry, the tank on it
+cmd 89 3
+wait 1200
+expect text:"T: Rampen heben" exists
+shot build/schwimmbruecke_faehre.png
+wait 16
+shot build/schwimmbruecke_faehre.png
+wait 16
+shot build/schwimmbruecke_faehre.png
+wait 16
+shot build/schwimmbruecke_faehre.png
+wait 16
+shot build/schwimmbruecke_faehre.png
+wait 16
+shot build/schwimmbruecke_faehre.png
+wait 16
+shot build/schwimmbruecke_faehre.png
+wait 16
+shot build/schwimmbruecke_faehre.png
+wait 16
+key t
+wait 7000
+keydown shift
+keydown d
+wait 14000
+keyup d
+keyup shift
+wait 1500
+shot build/schwimmbruecke_ueber.png
+wait 16
+shot build/schwimmbruecke_ueber.png
+wait 16
+shot build/schwimmbruecke_ueber.png
+wait 16
+shot build/schwimmbruecke_ueber.png
+wait 16
+shot build/schwimmbruecke_ueber.png
+wait 16
+shot build/schwimmbruecke_ueber.png
+wait 16
+shot build/schwimmbruecke_ueber.png
+wait 16
+shot build/schwimmbruecke_ueber.png
+wait 16
+# ---- the crews' bridge
+cmd 89 2
+wait 1500
+shot build/schwimmbruecke_bruecke.png
+wait 16
+shot build/schwimmbruecke_bruecke.png
+wait 16
+shot build/schwimmbruecke_bruecke.png
+wait 16
+shot build/schwimmbruecke_bruecke.png
+wait 16
+shot build/schwimmbruecke_bruecke.png
+wait 16
+shot build/schwimmbruecke_bruecke.png
+wait 16
+shot build/schwimmbruecke_bruecke.png
+wait 16
+shot build/schwimmbruecke_bruecke.png
+wait 16
+keydown w
+wait 9000
+keyup w
+wait 1500
+shot build/schwimmbruecke_darauf.png
+wait 16
+shot build/schwimmbruecke_darauf.png
+wait 16
+shot build/schwimmbruecke_darauf.png
+wait 16
+shot build/schwimmbruecke_darauf.png
+wait 16
+shot build/schwimmbruecke_darauf.png
+wait 16
+shot build/schwimmbruecke_darauf.png
+wait 16
+shot build/schwimmbruecke_darauf.png
+wait 16
+shot build/schwimmbruecke_darauf.png
+wait 16
+# ---- the Russian one's ramps stand while it drives
+cmd 89 23
+wait 1200
+expect text:"T: Rampen heben" exists
+key t
+wait 15000
+shot build/schwimmbruecke_pmm.png
+wait 16
+shot build/schwimmbruecke_pmm.png
+wait 16
+shot build/schwimmbruecke_pmm.png
+wait 16
+shot build/schwimmbruecke_pmm.png
+wait 16
+shot build/schwimmbruecke_pmm.png
+wait 16
+shot build/schwimmbruecke_pmm.png
+wait 16
+shot build/schwimmbruecke_pmm.png
+wait 16
+shot build/schwimmbruecke_pmm.png
+wait 16

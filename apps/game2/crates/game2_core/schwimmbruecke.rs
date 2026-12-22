@@ -452,6 +452,8 @@ pub struct Bild {
     pub teile: [Option<Iso>; STUECKE],
     pub schub: [f64; 2],
     pub schwimmt: bool,
+    /// how steep the ramps lie that are on the ground
+    pub rampen: [Option<f64>; 2],
 }
 
 impl Bild {
@@ -462,7 +464,7 @@ impl Bild {
                 *t = Some(Iso::new(x.pos.lerp(y.pos, k), game::nlerp(x.rot, y.rot, k)));
             }
         }
-        Bild { teile, schub: [a.schub[0] + (b.schub[0] - a.schub[0]) * k, a.schub[1] + (b.schub[1] - a.schub[1]) * k], schwimmt: b.schwimmt }
+        Bild { teile, schub: [a.schub[0] + (b.schub[0] - a.schub[0]) * k, a.schub[1] + (b.schub[1] - a.schub[1]) * k], schwimmt: b.schwimmt, rampen: b.rampen }
     }
 }
 
@@ -1584,7 +1586,7 @@ fn schwer(sim: &mut Simulation, k: BodyId, traegheit: Mat3) {
 }
 
 /// the ramps' frame in the world: its beginning at the hinge, +z out along them, y up from them
-fn rampe_iso(a: &Angaben, l: &Iso, ende: usize, neigung: f64) -> Iso {
+pub fn rampe_iso(a: &Angaben, l: &Iso, ende: usize, neigung: f64) -> Iso {
     let r = l.rot.rotate(a.raus(ende));
     let rot = Quat::from_axis_angle(Vec3::Y, atan2(r.x, r.z)).mul(Quat::from_axis_angle(Vec3::X, neigung));
     Iso::new(l.transform_point(a.bahn(ende, a.scharnier)), rot)
