@@ -180,7 +180,9 @@ pub(crate) fn aufbauen(s: &mut Spiel) -> f64 {
 pub(crate) fn uebungslast(s: &Spiel) -> Option<usize> {
     let (g, o) = (s.gefecht.as_ref()?, lage(s).pos);
     let weit = |n: usize| (wo(s, n).pos - o).length();
-    (0..g.ladung.stuecke.len()).filter(|&n| ["ladung_palette", "ladung_palette_kanister"].contains(&SORTEN[g.ladung.stuecke[n].sorte].datei) && weit(n) < 14.0).min_by(|&a, &b| weit(a).total_cmp(&weit(b)))
+    // (not one with something on it)
+    let frei = |n: usize| (0..g.ladung.stuecke.len()).map(|m| wo(s, m).pos - wo(s, n).pos).all(|d| d.y < 0.1 || d.x * d.x + d.z * d.z > 0.25);
+    (0..g.ladung.stuecke.len()).filter(|&n| ["ladung_palette", "ladung_palette_kanister"].contains(&SORTEN[g.ladung.stuecke[n].sorte].datei) && weit(n) < 14.0 && frei(n)).min_by(|&a, &b| weit(a).total_cmp(&weit(b)))
 }
 
 /// the levers until the crane stands so: turned towards a place, at this angle, its hook over the place.  false: it did not get there

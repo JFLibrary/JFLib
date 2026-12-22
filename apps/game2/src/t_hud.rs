@@ -441,11 +441,12 @@ fn kran(c: &mut Ctx, b: &mut Buehne) -> Result<(), String> {
     b.setzen(nr, Platz::Richtschuetze);
     let l = b.bild();
     c.check(sagt(&l, "nicht abgestützt") && sagt(&l, "Stützen ausfahren"), || String::from("Kran auf seinen Rädern: es fehlt, dass er auf die Stützen muss"));
-    let last = {
+    let (last, schwer) = {
         let mut da = b.da.borrow_mut();
         crate::t_kran::aufbauen(&mut da.s);
         let n = crate::t_kran::uebungslast(&da.s).ok_or("keine Last am Kran")?;
-        crate::t_ladung::wo(&da.s, n).pos
+        let sorte = da.s.gefecht.as_ref().map_or(0, |g| g.ladung.stuecke[n].sorte);
+        (crate::t_ladung::wo(&da.s, n).pos, format!("{} t", crate::hud::komma(game2_core::ladung::SORTEN[sorte].masse / 1000.0, 2)))
     };
     for (haengt, was) in [(false, "auf den Stützen"), (true, "mit Last")] {
         if haengt {
@@ -466,7 +467,8 @@ fn kran(c: &mut Ctx, b: &mut Buehne) -> Result<(), String> {
     }
     b.da.borrow_mut().fenster = FENSTER[1];
     let l = b.bild();
-    c.check(sagt(&l, "0,78 t") && sagt(&l, "Last über Grund") && sagt(&l, "%") && sagt(&l, "Ausladung"), || String::from("die Anzeige nennt Gewicht, Ausladung, Auslastung und Höhe der Last nicht"));
+    let fehlt: Vec<&str> = [schwer.as_str(), "Last über Grund", "%", "Ausladung"].into_iter().filter(|w| !sagt(&l, w)).collect();
+    c.check(fehlt.is_empty(), || format!("am Kran mit Last fehlt in der Anzeige: {fehlt:?}"));
     Ok(())
 }
 

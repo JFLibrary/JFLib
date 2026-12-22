@@ -901,16 +901,16 @@ const UH_60M: Werte = Werte { masse: 8_000.0, vor: 81.7, zurueck: 15.0, anzug: 6
 const MI_8: Werte = Werte { masse: 10_500.0, vor: 69.4, zurueck: 13.0, anzug: 5.0, kraft: 9.5, wenden: 0.80, ..NH90 };
 
 /// (military round 3) the cranes on three and on two axles: lighter, livelier
-const KRAN_MITTEL: Werte = Werte { masse: 29_000.0, anzug: 1.9, turm_tempo: 12.0 * GRAD, rohr_tempo: 5.5 * GRAD, rohr: [0.0, 80.0 * GRAD], drehzahl: [600.0, 2100.0], ..KRANWAGEN };
-const KRAN_LEICHT: Werte = Werte { masse: 16_100.0, anzug: 2.3, kraft: 11.0, turm_tempo: 15.0 * GRAD, rohr_tempo: 6.5 * GRAD, rohr: [0.0, 78.0 * GRAD], drehzahl: [600.0, 2300.0], ..KRANWAGEN };
+const KRAN_MITTEL: Werte = Werte { masse: 29_000.0, vor: 21.0, anzug: 2.1, kraft: 10.0, turm_tempo: 12.0 * GRAD, rohr_tempo: 5.5 * GRAD, rohr: [0.0, 80.0 * GRAD], drehzahl: [600.0, 2100.0], ..KRANWAGEN };
+const KRAN_LEICHT: Werte = Werte { masse: 16_100.0, vor: 22.0, anzug: 2.4, kraft: 11.0, turm_tempo: 15.0 * GRAD, rohr_tempo: 6.5 * GRAD, rohr: [0.0, 78.0 * GRAD], drehzahl: [600.0, 2300.0], ..KRANWAGEN };
 
 /// (military round 3) the crane on four axles: heavy, slow to start; what its crane does is in its own file (KRAN) and in kran.rs
 const KRANWAGEN: Werte = Werte {
     masse: 44_000.0,
-    vor: 22.0,
+    vor: 20.0,
     zurueck: 4.0,
-    anzug: 1.6,
-    kraft: 8.5,
+    anzug: 1.7,
+    kraft: 9.4,
     drehzahl: [600.0, 1900.0],
     turm_tempo: 10.0 * GRAD,
     rohr_tempo: 4.5 * GRAD,

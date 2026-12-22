@@ -7,7 +7,7 @@ use game2_core::ladung::{sorte_nr, SORTEN};
 use game2_core::spiel::Spiel;
 use physics::Vec3;
 
-/// from the west to the east: the heavy crane, the lorry on its left, the car on its right; the middle one and the light one, a lorry between them
+/// from the west to the east: (they look to the north) the heavy crane, the car on its left, the lorry on its right; the middle one and the light one, a lorry between them
 /// (x, z, yaw).  In front of the workshop's lanes the yard stays free
 pub const WAGEN: [(Art, [f64; 3]); 6] = [
     (Art::Kranwagen, [-24.0, 956.0, 0.0]),
@@ -18,7 +18,7 @@ pub const WAGEN: [(Art, [f64; 3]); 6] = [
     (Art::KranLeicht, [19.6, 960.4, 0.0]),
 ];
 
-/// what waits on each crane's right, the light one's on its left (x, z, from below)
+/// what waits on each crane's left, the light one's on its right (x, z, from below)
 const LASTEN: [(f64, f64, &[&str]); 13] = [
     (-31.4, 952.6, &["ladung_palette"]),
     (-31.4, 954.7, &["ladung_palette_kanister", "ladung_palette_kanister"]),
@@ -34,6 +34,11 @@ const LASTEN: [(f64, f64, &[&str]); 13] = [
     (26.6, 959.2, &["ladung_kiste_mittel", "ladung_kiste_mittel"]),
     (26.4, 961.2, &["ladung_fass"]),
 ];
+
+/// how many loads that are
+pub fn lasten() -> usize {
+    LASTEN.iter().map(|l| l.2.len()).sum()
+}
 
 /// it stands here and nowhere else: not on the park
 pub fn nur_dort(a: Art) -> bool {
