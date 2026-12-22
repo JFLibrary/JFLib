@@ -5024,7 +5024,8 @@ darüber oder unter 14 m schließt sie von selbst. Die **linke Maustaste** (Pad:
 Abstand von einer Sekunde. Bei geschlossener oder halb offener Rampe, zu schnell, in Schräglage über 26 Grad, mit leerem Laderaum oder wenn die Last außerhalb
 des Platzes herunterkäme, löst sich nichts, und es steht da, warum. Ebenso, was das offene Heck streifen würde (`Laderaum::faellt_frei`):
 Der Panzir-S1 (3,83 m) fliegt in der C-5 mit, ist zum Kippen über die Kante aber zu hoch. Der SPRAT (3,49 m) auch: Sein Mast ragt 5 m hinter die
-Mitte, und das Dach des Hecks fällt nach hinten ab. Beide müssen am Boden heraus.
+Mitte, und das Dach des Hecks fällt nach hinten ab. Beide müssen am Boden heraus. Der schwere Pickup (6,4 m lang, 2,4 m breit) fährt in die
+Transall hinein, fällt dort aber nicht: Ihr Heck wird nach hinten schmal (`oeffnung`).
 
 **Der Weg nach unten**: Ein kleiner Schirm zieht die Last über die Rampe, die Bremsen der Rollen halten sie dabei unter 6 m/s; an der Kante kippt sie und ist frei. Schneller
 darf sie nicht sein: Bei 8 m/s streift ein HMMWV den Heckkegel der C-160 (dort am Modell gemessen). Nach 1,2 s öffnen die großen Schirme

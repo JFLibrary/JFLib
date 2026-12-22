@@ -450,7 +450,7 @@ impl Gefecht {
         if let (Some(Wer::Fahrzeug(i)), Some(raum)) = (was.map(|v| v.wer), p.laderaum())
             && !raum.faellt_frei(&self.panzer[i].bau)
         {
-            return Some("Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen.");
+            return Some("Zu groß zum Abwerfen: Es streift das Heck. Landen und ausladen.");
         }
         if self.schirme.vorschau.is_some_and(|v| !v.drin) {
             return Some("Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.");
