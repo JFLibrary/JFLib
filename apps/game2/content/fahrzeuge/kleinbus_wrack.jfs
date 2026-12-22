@@ -1,0 +1,61 @@
+// (Munster) Die zwei Wracks des Kleinbusses (zivil_wrack.jfs).  Beschädigt steht die Schiebetür halb offen und ein Seitenfenster ist zerschossen, ausgebrannt
+// steht sie fast ganz offen und die Heckklappe hoch.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let ZW = import("zivil_wrack.jfs")
+let M = import("kleinbus_masse.jfs")
+let F = import("kleinbus_form.jfs")
+let ka = import("kleinbus_karosse.jfs")
+let inn = import("kleinbus_innen.jfs")
+let fw = import("kleinbus_fahrwerk.jfs")
+let ge = import("kleinbus_gelenke.jfs")
+let teil = ht.teil
+let K = F.K
+
+/// (die Batterie ist verbrannt)
+fn _unten(brand) {
+  let t = []
+  let add = fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) }
+  fw.unten(add)
+  inn.motor(add)
+  return brand ? W.ohne(t, ["wanne batterie"]) : t
+}
+/// die Karosserie: beschädigt mit einem Loch im hinteren Fenster links, das vordere voller Sprünge
+fn _teile(brand) {
+  let t = ka.teile()
+  if brand { return t }
+  t = W.ohne(t, ["wanne fenster l hinten scheibe"])
+  let p = fn(z0, z1) { return Z.versetzt([[z1, F.GURT + 0.036], [z1, K.rinne(z1) - 0.034], [z0, K.rinne(z0) - 0.034], [z0, F.GURT + 0.036]], 0.006) }
+  let h = p(F.ECKE_Z + 0.046, F.SCHIEB[1] - 0.049)
+  let v = p(F.SCHIEB[1] + 0.049, F.SCHIEB[0] - 0.046)
+  t.push(teil(ZW.scheibe_loch(K.flanke, h, [-1.660, 1.480], [1.0, 1.0], 0.10, 0.26, 61, {tief: 0.004}), "zivil_scheibe", "wanne fenster scherben"))
+  t.push(teil(geom.merge(ZW.risse(K.flanke, h, [-1.660, 1.480], [1.0, 1.0], 65, 15, 0.7, 0.0035), ZW.risse(K.flanke, v, [-0.360, 1.420], [1.0, 1.0], 41, 13, 0.5, 0.0035)), "zivil_sprung", "wanne fenster spruenge"))
+  return t
+}
+/// (zivil_wrack dreht nur: die Schiebetür steht schon da, wo sie im Wrack steht)
+fn _am_wagen(brand) {
+  return fn(name) {
+    let t = ge.am_wagen(name)
+    let z = brand ? -0.900 : -0.480
+    if name == "laufwagen" { return W.bewegt(t, fn(m) { return m.move(0, 0, z) }) }
+    if name == "schiebetuer" { return W.bewegt(t, fn(m) { return m.move(-0.085, 0, z) }) }
+    return t
+  }
+}
+fn wrack(zustand) {
+  let H = M.INSASSEN
+  let brand = zustand != "beschaedigt"
+  // (der Teppich ist verbrannt: Asche und Sitzgestelle stehen auf dem Blech)
+  let L = M.LADEFLAECHE
+  let N = {GELENKE: M.GELENKE, ANTENNEN: M.ANTENNEN, ACHSEN_Z: M.ACHSEN_Z, ROLLEN_ART: M.ROLLEN_ART, ROLLE_R: M.ROLLE_R, ROLLE_Y: M.ROLLE_Y, SPUR_JE: M.SPUR_JE, INSASSEN: H, LADEFLAECHE: {boden: brand ? L.boden - 0.015 : L.boden, von: L.von, bis: L.bis}}
+  return ZW.wrack(zustand, {M: N, K: K, lack: "kleinbus", teile: fn() { return _teile(brand) }, innen: fn() { return brand ? W.ohne(inn.teile(), ["wanne haltegriffe", "wanne schiebetuer schienen"]) : inn.teile() }, unten: fn() { return _unten(brand) }, antenne: ka.antenne, am_wagen: _am_wagen(brand), laufrad: fw.laufrad, schwinge: fw.schwinge,
+    tueren: [{name: "tuer l", s: 1, b: 57.0, a: 42.0, glas: "scherben", fenster: F.FENSTER}, {name: "tuer r", s: -1, b: 0.0, a: 0.0, glas: "risse", fenster: F.FENSTER}],
+    andere: [{name: "motorhaube", b: 8.0, a: 30.0, schief: 1.5}, {name: "laufwagen", b: 0.0, a: 0.0}, {name: "schiebetuer", b: 0.0, a: 0.0}, {name: "heckklappe", b: 0.0, a: 71.0}],
+    haube: "motorhaube", felge: 0.206,
+    scheibe: [0.42, 0.50], treffer: [[1, 0.860, -0.560, 0.012], [1, 0.980, -0.180, 0.010], [1, 0.900, -0.950, 0.012], [-1, 0.830, 0.850, 0.012], [-1, 0.950, -1.740, 0.012]],
+    beulen: [[[0.70, 0.70, 2.20], 0.40, [-0.050, 0.015, -0.100]], [[-0.93, 0.80, -2.20], 0.36, [0.050, 0.0, 0.0]]],
+    ohne_b: ["wanne nebellampe", "wanne scheinwerfer leiste"], ohne_a: ["wanne innenleuchte", "wanne schutzleiste"], sitze: [[H[0], 0.470], [[-0.330, H[1][1], H[1][2]], 0.860], [H[4], 1.200], [H[7], 1.240]], boden: brand ? F.BODEN - 0.007 : F.BODEN,
+    haengt: fn(m) { return m.rotate_x(0.9).rotate_z(-2.2).move(0, -0.030, 0) }, gesackt: fn(m) { return m.rotate_x(-0.3).rotate_z(0.4).move(0, -(M.ROLLE_R - 0.206), 0) }})
+}

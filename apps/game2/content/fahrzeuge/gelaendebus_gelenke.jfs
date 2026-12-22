@@ -1,0 +1,105 @@
+// (Munster) Was sich am Geländebus an Gelenken bewegt (gelaendebus_masse.jfs, GELENKE), jedes im Bezug seines Gelenks, geschlossen: zwei Vordertüren, die
+// zwei Flügel der Seitentür rechts, zwei Hecktüren, links mit dem Ersatzrad.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let B = import("zivil_bus_teile.jfs")
+let F = import("gelaendebus_form.jfs")
+let M = import("gelaendebus_masse.jfs")
+let ka = import("gelaendebus_karosse.jfs")
+let teil = ht.teil
+let K = F.K
+let LACK = F.LACK
+let G = F.GURT
+let KU = "zivil_kunststoff"
+
+/// die linke Vordertür: unten folgt sie dem Radlauf
+fn _tuer(add) {
+  let FF = K.flanke
+  let zv = F.TUER_V[0]
+  let zh = F.TUER_V[1]
+  let d = 0.060
+  let zs = [zh, zh + 0.03, zh + 0.12]
+  for q in [0.0, 0.004, 0.014, 0.036, 0.080, 0.140, 0.220, 0.310, 0.400, 0.480, 0.560, 0.640, 0.710] { let z = F.AV - K.o.lauf[0] - 0.036 + q; if z < zv - 0.02 { zs.push(z) } }
+  zs.push(zv)
+  add(Z.feld(FF, [[z, F.bogen(z, 0.036, F.TUER_U), G] for z in zs], 8, 0.012, {ein: 0.004}), LACK, "blech")
+  let e = Z.versetzt(F.tuerecken(fn(z) { return G + 0.006 }), 0.012)
+  let q = Z.paar(e, Z.versetzt(e, 0.040), 0.14)
+  add(Z.rahmen(FF, q[0], q[1], d - 0.012, {tief: 0.0115, ein: 0.012}), LACK, "kante")
+  add(Z.flaeche(FF, Z.versetzt(e, 0.026), 0.10, 5, 0.008, {tief: d - 0.010, fase: 0.002}), "zivil_brett_hell", "verkleidung")
+  // das Blech unter dem Fensterschacht hält Tür und Rahmen zusammen
+  add(Z.stueck(FF, zh + 0.030, zv - 0.030, G - 0.016, G + 0.007, 3, 1, 0.010, {tief: 0.011}), LACK, "schachtblech")
+  // innen ein Haltegriff, der Öffner, die Fensterkurbel
+  let innen = fn(z, y, m) { return Z.auf(FF, z, y, m.rotate_y(180), {vor: -d + 0.0005}) }
+  add(geom.merge(innen(0.780, 1.180, W.rohr(0.010, [[-0.110, 0, 0.0], [-0.100, 0, 0.040], [0.100, 0, 0.040], [0.110, 0, 0.0]], 0.02, 8)), innen(1.150, 1.130, geom.merge(Z.knopf(0.024, 0.030), Z.klotz(0.110, 0.020, 0.010, 0.048, 0, 0.032, 0.003).rotate_z(35), Z.knopf(0.012, 0.040).move(0.078, 0.055, 0.030)))), KU, "tuer beschlaege")
+  add(innen(0.620, 1.240, geom.merge(Z.tafel(0.090, 0.036, 0.004, 0.010, 0.001), Z.klotz(0.080, 0.016, 0.014, 0.010, 0, 0.010, 0.004))), "zivil_chrom", "oeffner")
+  Z.griff(add, fn(m) { return Z.auf(FF, 0.600, 1.165, m) }, "griff", {art: "alt", farbe: "zivil_chrom", l: 0.150})
+  // der Fensterrahmen
+  let i = Z.versetzt(F.FENSTER, F.FENSTER_B)
+  add(Z.rahmen(FF, Z.umriss(F.FENSTER, 0.02, 5), Z.umriss(i, 0.055, 5), 0.040, {ein: 0.012, fase: 0.003}), LACK, "fensterrahmen")
+  add(Z.rahmen(FF, Z.umriss(Z.versetzt(i, -0.006), 0.055, 5), Z.umriss(Z.versetzt(i, 0.012), 0.055, 5), 0.020, {tief: 0.004, fase: 0.002}), "zivil_gummi", "fensterdichtung")
+  add(Z.flaeche(FF, Z.umriss(Z.versetzt(i, 0.004), 0.055, 5), 0.14, 3, 0.004, {tief: 0.014, fase: 0.0}), "zivil_scheibe", "scheibe")
+  add(Z.leiste(FF, [[zh + 0.02 + (zv - zh - 0.04) * k / 6.0, G + 0.002] for k in 0..7], 0.022, 0.007), "zivil_gummi", "schachtleiste")
+  add(ka.ringsicke(FF, zh + 0.012, zv - 0.012, 4), LACK, "sicke")
+  B.tuerbolzen(add, M.GELENKE[0].ort[0] - 0.003, zv + 0.002, [0.990, 1.270])
+}
+/// die Leiste über dem Spalt zwischen zwei Flügeln bei u, am Flügel mit den größeren u; sie steht 3 mm über dem anderen
+fn _leiste(add, FF, u, v0, v1) {
+  add(geom.merge(Z.stueck(FF, u - 0.009, u + 0.015, v0 + 0.010, v1 - 0.010, 1, 6, 0.004, {tief: -0.007, fase: 0.001}), Z.stueck(FF, u + 0.005, u + 0.014, v0 + 0.012, v1 - 0.012, 1, 6, 0.006, {tief: -0.0045, fase: 0.0})), LACK, "deckleiste")
+}
+/// ein Flügel der Seitentür: vorn oder hinten angeschlagen
+fn _fluegel(add, vorn) {
+  let S = F.SEITE
+  let u = vorn ? [S[1] + 0.003, S[0]] : [S[2], S[1] - 0.003]
+  B.flugtuer(add, K.flanke, {u: u, v: [F.TUER_U, F.TUER_O], dick: 0.050, gurt: G, lack: LACK, innen: "zivil_brett_hell", breiten: [0.050, 0.044, 0.050, 0.044], r: 0.065, nu: 3, nv: 7, ein: [vorn ? 0.014 : 0.006, 0.008, vorn ? 0.006 : 0.014, 0.008],
+    sicken: [[u[0] + 0.070, 0.680, u[1] - 0.070, 1.150]], sicke_r: 0.05})
+  let g = M.GELENKE[vorn ? 2 : 3].ort
+  let a = vorn ? S[0] - 0.050 : S[2] + 0.050
+  B.baender(add, -g[0], g[2], [0.720, 1.200, 1.700], fn(y) { return [K.breite(y, 0.0) + 0.001, a] }, false, "baender", LACK)
+  add(ka.ringsicke(K.flanke, u[0] + 0.010, u[1] - 0.010, 2), LACK, "sicke")
+  if vorn {
+    _leiste(add, K.flanke, S[1], F.TUER_U, F.TUER_O)
+    Z.griff(add, fn(m) { return Z.auf(K.flanke, S[1] + 0.100, 1.195, m) }, "griff", {art: "alt", farbe: "zivil_chrom", l: 0.150})
+    add(Z.auf(K.flanke, S[1] + 0.100, 1.180, geom.merge(Z.tafel(0.090, 0.036, 0.004, 0.010, 0.001), Z.klotz(0.080, 0.016, 0.014, 0.010, 0, 0.010, 0.004)).rotate_y(180), {vor: -0.0495}), "zivil_chrom", "oeffner")
+  }
+}
+/// die linke Hecktür mit dem Ersatzrad, die rechte mit Griff und Kennzeichen (beide links gebaut)
+fn _hecktuer(add, links) {
+  let s = F.HTUER_S
+  B.flugtuer(add, K.hinten, {u: [0.003, s], v: [F.HTUER_U, F.HTUER_O], dick: 0.050, gurt: G + 0.040, lack: LACK, breiten: [0.085, 0.060, 0.070, 0.040], r: 0.070, nu: 5, nv: 7, ein: [0.014, 0.008, 0.004, 0.008]})
+  let g = M.GELENKE[4].ort
+  B.baender(add, g[0], g[2], [0.740, 1.200, 1.700], fn(y) { return [0.750, K.hinten(s - 0.050, y)[2] + 0.003] }, false, "baender", LACK)
+  add(Z.auf(K.hinten, 0.100, 1.290, geom.merge(Z.tafel(0.050, 0.200, 0.014, 0.012, 0.004), Z.klotz(0.110, 0.022, 0.018, 0.026, 0.030, 0.022, 0.005)).rotate_y(180), {vor: -0.0500}), KU, "schloss")
+  if links {
+    // das Rad auf seinem Halter: ein Bock aus Blech, drei Muttern
+    let x = 0.400
+    let y = 1.010
+    let z = K.hinten(x, y)[2]
+    let fw = import("gelaendebus_fahrwerk.jfs")
+    for t in fw.laufrad("a") { add(t.m.rotate_y(90).move(x, y, z - 0.131), t.mat, "ersatzrad ${t.name.replace("laufrad a ", "")}") }
+    add(geom.merge(geom.cone(0.110, 0.130, 16, 0.070).rotate_x(-90).move(x, y, z + 0.004), Z.klotz(0.300, 0.060, 0.012, x, y, z - 0.004, 0.003)), "zivil_schwarz_lack", "ersatzradhalter")
+  } else {
+    _leiste(add, K.hinten, 0.0, F.HTUER_U, F.HTUER_O)
+    Z.schild(add, fn(m) { return Z.auf(K.hinten, s / 2 + 0.010, 0.880, m.mirror("x"), {vor: 0.001}) }, "kennzeichen hinten")
+    add(Z.auf(K.hinten, s / 2 + 0.010, 0.972, Z.klotz(0.220, 0.030, 0.034, 0, 0, 0.014, 0.008)), KU, "kennzeichenleuchte")
+    Z.griff(add, fn(m) { return Z.auf(K.hinten, 0.115, 1.290, m) }, "griff", {art: "alt", farbe: "zivil_chrom", l: 0.150})
+    add(ka.ringsicke(K.hinten, 0.250, s - 0.012, 3), LACK, "sicke")
+  }
+}
+
+/// die Teile eines Gelenks im Bezug des Wagens, geschlossen
+fn am_wagen(name) {
+  let t = []
+  let add = fn(m, mat, n) { t.push(teil(m, mat, n)) }
+  if name == "tuer l" || name == "tuer r" { _tuer(add) }
+  if name == "seitentuer vorn" { _fluegel(add, true) }
+  if name == "seitentuer hinten" { _fluegel(add, false) }
+  if name == "hecktuer l" { _hecktuer(add, true) }
+  if name == "hecktuer r" { _hecktuer(add, false) }
+  return name.ends_with(" l") ? t : W.bewegt(t, fn(m) { return m.mirror("x") })
+}
+fn gelenk(name) {
+  let o = [g for g in M.GELENKE if g.name == name][0].ort
+  return [teil(t.m.move(-o[0], -o[1], -o[2]), t.mat, "gelenk ${name} ${t.name}") for t in am_wagen(name)]
+}

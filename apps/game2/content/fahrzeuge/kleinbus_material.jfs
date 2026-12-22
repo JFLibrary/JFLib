@@ -1,0 +1,6 @@
+// (Munster) Der Anstrich des Kleinbusses: dunkles Grün; das Übrige aus zivil_material.jfs
+let zm = import("zivil_material.jfs")
+fn all() {
+  zm.all()
+  zm.lack("kleinbus", "#2b3d2d", 6, {farbe2: "#243326"})
+}
