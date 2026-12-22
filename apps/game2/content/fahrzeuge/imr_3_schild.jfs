@@ -1,0 +1,201 @@
+// (Munster) Der Räumschild der IMR-3 in drei Gelenken: "schild" der Schubrahmen (Arme, Kasten, der Pfosten in der Mitte), "fluegel links" und
+// "fluegel rechts" die zwei Hälften an der senkrechten Achse des Pfostens: gerade, schräg oder als Keil.  Gebaut wird alles so, wie es ganz unten
+// steht (dann ist die Achse des Pfostens senkrecht), und um HUB Grad zurückgedreht: so trägt ihn das Fahrzeug bei Wert 0.
+//
+// Was zwei Teile verbindet: die Stellzylinder der Flügel sind Bögen um die Achse des Pfostens in Faltenbälgen und verschwinden im Kasten; die zwei
+// Hubzylinder enden zwischen den Wangen ihrer Böcke am Bug, dicht am Drehpunkt.
+
+let F = import("t90_wanne.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let M = import("imr_3_masse.jfs")
+
+let teil = wz.teil
+let kiste = wz.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let rohr_durch = wz.rohr_durch
+let naht = wz.naht
+
+let O = M.GELENKE[0].ort
+let HUB = 60.0
+// die Achse des Pfostens im tiefsten Stand, vom Drehpunkt aus: z, die Höhe der Schneide
+let AZ = 1.590
+let AY = -0.920
+fn zurueck(m) { return m.rotate_x(-HUB) }
+
+// ---- ein Flügel (der linke): der Ursprung auf der Achse in Höhe der Schneide, x nach außen, vorn +z
+
+// so weit lehnt er nach hinten, seine Höhe, von x bis x, wie hohl er ist; seine Schneide steht VOR vor der Achse
+let LEHNE = 8.0
+let H = 1.000
+let XI = 0.100
+let XA = 2.060
+let TIEF = 0.080
+let VOR = 0.070
+
+/// ein Punkt: h die Höhe entlang der Sehne, d der Abstand davor -> [z, y]
+fn p(h, d) { let s = math.sin_deg(LEHNE); let c = math.cos_deg(LEHNE); return [VOR - s * h + c * d, c * h + s * d] }
+fn hohl(h) { let u = (h - H / 2) / (H / 2); return -TIEF * (1.0 - u * u) }
+fn _profil(h0, h1, d0, d1, n = 8) {
+  let l = []
+  for k in 0..n + 1 { let h = h0 + (h1 - h0) * k / n; l.push(p(h, hohl(h) + d1)) }
+  for k in 0..n + 1 { let h = h1 - (h1 - h0) * k / n; l.push(p(h, hohl(h) + d0)) }
+  return l
+}
+fn q(x, h, d) { let a = p(h, d); return [x, a[1], a[0]] }
+/// etwas aus der xy-Ebene (nach +z) auf die Vorderseite bei x, h
+fn auf(m, x, h, d = 0.0) {
+  let u = (h - H / 2) / (H / 2)
+  let w = math.atan2(2 * TIEF * u / (H / 2), 1.0) * 180 / math.pi
+  let a = p(h, hohl(h) + d)
+  return m.rotate_x(-LEHNE + w).move(x, a[1], a[0])
+}
+/// das Blech von x0 bis x1 (die Wracks biegen es)
+fn schar(x0 = XI, x1 = XA) { return zy(_profil(0.020, H, -0.022, 0.0), x0, x1) }
+
+/// die Schneide: vier Messer mit ihren Schrauben, außen das Eckmesser -> [Messer, Schrauben]
+fn messer() {
+  let l = []
+  let b = []
+  let n = 4
+  let a = 0.102
+  let breit = (XA - 0.130 - a) / n
+  for i in 0..n {
+    let x0 = a + breit * i + 0.003
+    let x1 = x0 + breit - 0.006
+    l.push(zy([p(-0.012, -0.004), p(0.018, 0.012), p(0.150, hohl(0.150) + 0.018), p(0.150, hohl(0.150) - 0.004), p(0.010, -0.030)], x0, x1))
+    for k in 0..3 { b.push(auf(F.bolzen(0.022).rotate_x(90), x0 + breit * (0.17 + 0.33 * k), 0.095, 0.0165)) }
+  }
+  l.push(zy([p(-0.014, -0.006), p(0.010, 0.026), p(0.260, hohl(0.260) + 0.030), p(0.260, hohl(0.260) - 0.004), p(0.010, -0.028)], XA - 0.128, XA + 0.022))
+  for h in [0.100, 0.200] { b.push(auf(F.bolzen(0.022).rotate_x(90), XA - 0.055, h, 0.0285)) }
+  return [geom.merge(l), geom.merge(b)]
+}
+
+// die Laschen am Pfosten: links und rechts auf verschiedenen Höhen (y0, y1)
+let LASCHEN = {l: [[0.205, 0.290], [0.715, 0.785]], r: [[0.115, 0.200], [0.790, 0.860]]}
+// die Bögen der Stellzylinder: ihr Halbmesser um die Achse, ihre Höhen
+let RB = 0.620
+let HB = {l: 0.440, r: 0.600}
+fn _bogenpunkt(g, r = RB) { return [r * math.sin_deg(g), -r * math.cos_deg(g)] }
+
+/// die Teile des Flügels, noch im tiefsten Stand; k: "l" oder "r" (der rechte wird erst zum Schluss gespiegelt) -> Teile ohne Gruppe
+fn fluegelteile(k) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(schar(), F.SCHAR, "schar")
+  let m = messer()
+  add(m[0], F.SCHNEIDE, "schneide")
+  add(m[1], F.STAHL, "schneide schrauben")
+  // der Rand: oben ein Rohr und ein nach vorn gekantetes Blech, außen und innen die Wangen
+  let w = []
+  for h in [0.0, 0.17, 0.34, 0.50, 0.66, 0.83, H] { w.push(p(h, hohl(h) - 0.004)) }
+  let wange = fn(x0, x1, tief) { return zy([p(0.02, tief), p(H, tief)] + [w[6 - i] for i in 0..6], x0, x1) }
+  add(geom.merge(rohr_durch(0.022, [q(XI + 0.004, H - 0.004, -0.014), q(XA - 0.004, H - 0.004, -0.014)], 10), zy([p(H - 0.012, -0.010), p(H + 0.052, 0.052), p(H + 0.062, 0.044), p(H + 0.004, -0.024)], XI + 0.060, XA - 0.010), wange(XA - 0.004, XA + 0.014, 0.0)), F.SCHAR, "rand")
+  // hinten zwei Kastenträger und Rippen
+  let tr = []
+  for h in [0.230, 0.690] { tr.push(zy([p(h - 0.045, hohl(h) - 0.125), p(h - 0.080, hohl(h - 0.080) - 0.014), p(h, hohl(h) - 0.014), p(h + 0.080, hohl(h + 0.080) - 0.014), p(h + 0.045, hohl(h) - 0.125)], 0.460, XA - 0.030)) }
+  add(geom.merge(tr), F.TARN, "traeger")
+  let ri = []
+  for x in [0.520, 0.880, 1.260, 1.660, 2.000] { ri.push(zy([p(0.080 + 0.880 * k / 7, hohl(0.080 + 0.880 * k / 7) - 0.014) for k in 0..8] + [p(0.760, hohl(0.760) - 0.135), p(0.180, hohl(0.180) - 0.135)], x - 0.009, x + 0.009)) }
+  add(geom.merge(ri), F.TARN, "rippen")
+  // zum Pfosten hin die Laschen, sie greifen von hinten um ihn
+  let g = []
+  for y in LASCHEN[k] {
+    let z = p((y[0] + y[1]) / 2, hohl((y[0] + y[1]) / 2))[0]
+    g.push(_plan([[0.014, -0.100], [0.060, -0.114], [0.130, z - 0.100], [0.560, z - 0.110], [0.560, z - 0.010], [0.112, z - 0.010], [0.092, -0.070], [0.090, -0.004], [0.014, -0.004]], y[0], y[1]))
+  }
+  add(geom.merge(g), F.GRUEN, "laschen")
+  // der Stellzylinder: das Auge am Träger, der Bogen seiner Stange im Faltenbalg
+  let y = HB[k]
+  let a = _bogenpunkt(70.0)
+  let ende = p(y, hohl(y) - 0.012)[0]
+  add(geom.merge(kiste(a[0] - 0.050, y - 0.085, a[1] - 0.050, a[0] - 0.026, y + 0.085, ende).bevel(0.004, 1), kiste(a[0] + 0.026, y - 0.085, a[1] - 0.050, a[0] + 0.050, y + 0.085, ende).bevel(0.004, 1), um_x([[0, -0.062], [0.024, -0.062], [0.024, 0.062], [0, 0.062]], 12, 35).move(a[0], y, a[1])), F.STAHL, "stellauge")
+  let fa = []
+  let falte = um_z([[0, -0.0130], [0.032, -0.0130], [0.044, 0.0], [0.032, 0.0130], [0, 0.0130]], 10, 25)
+  for i in 0..26 { let v = 65.5 - 2.45 * i; let b = _bogenpunkt(v); fa.push(falte.rotate_y(90.0 - v).move(b[0], y, b[1])) }
+  add(geom.merge(fa), F.GUMMI, "faltenbalg")
+  // eine Zugöse vorn, außen die Peilstange des Fahrers, Nähte
+  let oese = geom.region([[[-0.070, 0.0], [0.070, 0.0], [0.050, 0.100], [0.022, 0.124], [-0.022, 0.124], [-0.050, 0.100]], wz.kreis(0, 0.070, 0.030, 14)], 0.034, {bevel: 0.004})
+  add(auf(oese.rotate_y(90).move(-0.017, 0, 0).rotate_x(90), 1.050, 0.520, -0.004), F.SCHAR, "zugoese")
+  add(geom.merge(rohr_durch(0.008, [q(XA - 0.050, H - 0.020, -0.034), [XA - 0.050, p(H, 0)[1] + 0.300, p(H, -0.034)[0]]], 8), geom.sphere(0.018, 10, 6).move(XA - 0.050, p(H, 0)[1] + 0.300, p(H, -0.034)[0])), "panzer_weiss", "peilstange")
+  add(geom.merge([naht([q(0.464, h - 0.082, hohl(h - 0.082) - 0.022), q(XA - 0.034, h - 0.082, hohl(h - 0.082) - 0.022)], 0.006) for h in [0.230, 0.690]]), F.TARN, "naehte")
+  return t
+}
+fn fluegel(k) {
+  let n = k == "l" ? "gelenk fluegel links" : "gelenk fluegel rechts"
+  return [teil(zurueck(k == "l" ? p.m : p.m.mirror("x")), p.mat, "${n} ${p.name}") for p in fluegelteile(k)]
+}
+
+// ---- der Rahmen im tiefsten Stand, vom Drehpunkt aus
+
+/// ein Grundriss [[x, z], ...] von y0 bis y1
+fn _plan(pts, y0, y1) { return geom.prism(pts, y1 - y0).move(0, y0, 0) }
+// die Hubzylinder: x, ihr Ende zwischen den Böcken [z, y], am Kasten [z, y]
+let ZX = 0.470
+let ZH = [0.080, 0.110]
+let ZK = [0.800, -0.360]
+
+fn rahmenteile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let u = AY
+  // der Pfosten, vor ihm der Bugkeil über die ganze Höhe, unten das Mittelmesser, oben die Kappe
+  add(geom.lathe([[0, u + 0.020], [0.052, u + 0.020], [0.052, u + 0.960], [0.040, u + 0.976], [0, u + 0.980]], 20, 30).move(0, 0, AZ), F.GRUEN, "pfosten")
+  let ring = fn(y, z, vor, b) { return [[-b + 0.008, u + y, AZ + z - 0.050], [-b, u + y, AZ + z], [0.0, u + y, AZ + z + vor], [b, u + y, AZ + z], [b - 0.008, u + y, AZ + z - 0.050]] }
+  add(geom.merge(P.zwischen([ring(0.116, 0.044, 0.140, 0.066), ring(0.955, -0.014, 0.090, 0.068)]), P.zwischen([ring(0.948, -0.012, 0.096, 0.074), ring(0.966, -0.013, 0.094, 0.074)])), F.SCHAR, "keil")
+  add(_plan([[-0.050, AZ - 0.010], [-0.062, AZ + 0.060], [0.0, AZ + 0.226], [0.062, AZ + 0.060], [0.050, AZ - 0.010]], u - 0.012, u + 0.106).bevel(0.005, 1), F.SCHNEIDE, "mittelmesser")
+  // der Kasten hinter ihm, die Lasche zwischen ihnen, Deckel mit Schrauben
+  // (hinten offen wie ein Y: unter dem hoch getragenen Schild sieht der Fahrer zwischen den Armen hindurch nach vorn)
+  let ka = [[0.150, AZ - 0.240], [0.420, AZ - 0.680], [0.340, AZ - 0.860], [0.260, AZ - 0.800], [0.100, AZ - 0.450], [0.050, AZ - 0.300]]
+  let kb = [[-0.150, AZ - 0.240], [0.150, AZ - 0.240], [0.290, AZ - 0.470], [0.230, AZ - 0.500], [-0.230, AZ - 0.500], [-0.290, AZ - 0.470]]
+  let kd = [[0.150, AZ - 0.330], [0.350, AZ - 0.660], [0.300, AZ - 0.780], [0.170, AZ - 0.500]]
+  add(geom.merge(_plan(kb, u + 0.362, u + 0.688).bevel(0.012, 1), beide(_plan(ka, u + 0.360, u + 0.690).bevel(0.012, 1)), beide(_plan(kd, u + 0.686, u + 0.701).bevel(0.004, 1)), kiste(-0.022, u + 0.375, AZ - 0.270, 0.022, u + 0.680, AZ - 0.020).bevel(0.008, 1)), F.TARN, "kasten")
+  let s = []
+  for e in [[0.170, AZ - 0.390], [0.310, AZ - 0.640], [0.290, AZ - 0.740], [0.190, AZ - 0.520]] { for x in [-e[0], e[0]] { s.push(F.bolzen(0.016).move(x, u + 0.700, e[1])) } }
+  s.push(wz.griff(0.180, 0.045, 0.009).move(0, u + 0.687, AZ - 0.440))
+  // die Kragen, in denen die Bögen der Flügel verschwinden
+  let kr = []
+  for e in [["l", 1], ["r", -1]] {
+    let b = _bogenpunkt(30.5)
+    let m = um_z([[0.049, -0.024], [0.070, -0.024], [0.070, 0.030], [0.049, 0.030], [0.049, -0.024]], 16, 35).rotate_y(90.0 - 30.5).move(b[0], 0, b[1])
+    kr.push((e[1] > 0 ? m : m.mirror("x")).move(0, u + HB[e[0]], AZ))
+  }
+  add(geom.merge(s + kr), F.STAHL, "kasten beschlag")
+  // die Arme: vom Drehpunkt nach unten, dann schräg zum Kasten
+  let arm = geom.merge(
+    zy([[-0.080, -0.030], [-0.020, -0.086], [0.060, -0.080], [0.330, -0.600], [0.560, -0.600], [0.560, -0.250], [0.360, -0.180], [0.080, 0.040], [0.020, 0.086], [-0.050, 0.070]], 0.800, 0.910),
+    _plan([[0.910, 0.330], [0.910, 0.560], [0.380, 0.960], [0.300, 0.800], [0.700, 0.330]], -0.590, -0.270).bevel(0.012, 1),
+    um_x([[0, 0.792], [0.098, 0.792], [0.098, 0.918], [0, 0.918]], 24, 35))
+  add(beide(arm), F.TARN, "arme")
+  add(beide(geom.merge(um_x([[0, 0.758], [0.044, 0.758], [0.044, 0.952], [0.036, 0.960], [0, 0.960]], 16, 35), wz.kranz_x(6, 0.070, 0.916, 0.009, 0.009))), F.STAHL, "bolzen")
+  // die Hubzylinder: am Kasten das Auge, die Stange zu den Böcken hin
+  let pz = fn(v) { return [ZX, ZH[1] + (ZK[1] - ZH[1]) * v, ZH[0] + (ZK[0] - ZH[0]) * v] }
+  add(beide(geom.merge(rohr_durch(0.052, [pz(0.36), pz(0.93)], 18), rohr_durch(0.060, [pz(0.34), pz(0.40)], 18), rohr_durch(0.060, [pz(0.88), pz(0.94)], 18))), F.GRUEN, "hubzylinder")
+  add(beide(geom.merge(rohr_durch(0.029, [pz(0.0), pz(0.40)], 14))), F.CHROM, "hubstange")
+  add(beide(geom.merge(um_x([[0, ZX - 0.030], [0.050, ZX - 0.030], [0.050, ZX + 0.030], [0, ZX + 0.030]], 16, 35).move(0, ZK[1], ZK[0]), um_x([[0, ZX - 0.066], [0.024, ZX - 0.066], [0.024, ZX + 0.066], [0, ZX + 0.066]], 12, 35).move(0, ZK[1], ZK[0]), geom.merge([zy([[ZK[0] - 0.060, ZK[1] - 0.010], [ZK[0], ZK[1] + 0.060], [ZK[0] + 0.080, ZK[1] - 0.010], [ZK[0] + 0.110, ZK[1] - 0.120], [ZK[0] - 0.110, ZK[1] - 0.120]], ZX + e - 0.009, ZX + e + 0.009) for e in [-0.045, 0.045]]))), F.GRUEN, "hubauge")
+  // Schläuche: vom Hubzylinder über den Kasten zu den Kragen
+  add(beide(geom.merge([rohr_durch(0.011, [[ZX - 0.02 + 0.03 * i, pz(0.44)[1] + 0.058, pz(0.44)[2]], [ZX - 0.04 + 0.03 * i, pz(0.50)[1] + 0.110, pz(0.50)[2] + 0.030], [0.360 + 0.03 * i, u + 0.735, AZ - 0.850 + 0.02 * i], [0.290 + 0.03 * i, u + 0.722, AZ - 0.770 + 0.02 * i], [0.270 + 0.03 * i, u + 0.696, AZ - 0.700 + 0.02 * i]], 7) for i in 0..2])), F.SCHWARZ, "schlaeuche")
+  add(geom.merge(beide(naht([[0.905, -0.268, 0.560], [0.384, -0.268, 0.954]], 0.007)), beide(naht([[0.154, u + 0.680, AZ - 0.250], [0.414, u + 0.680, AZ - 0.674]], 0.006))), F.TARN, "naehte")
+  return t
+}
+
+fn gelenk(n) {
+  if n == "fluegel links" { return fluegel("l") }
+  if n == "fluegel rechts" { return fluegel("r") }
+  return [teil(zurueck(p.m), p.mat, "gelenk schild ${p.name}") for p in rahmenteile()]
+}
+
+/// an der Wanne: vorn auf der Nase die Lager der Arme und die Böcke, zwischen deren Wangen die Hubstangen enden
+fn halter() {
+  let t = []
+  let b = fn(x0, x1) { return F.w.aussen([[2.980, 0.985], [3.130, 0.780], [3.300, 0.700], [3.420, 0.712], [3.462, 0.800], [3.420, 0.886], [3.300, 0.965], [3.120, 1.030]], x0, x1 - x0, 0.005) }
+  t.push(teil(beide(geom.merge(b(0.764, 0.790), b(0.920, 0.946))), F.TARN, "schildlager"))
+  // (rund um den Drehpunkt: dort wandert das Ende der Stange)
+  let c = [[2.900, 1.010], [3.060, 0.800], [3.240, 0.690], [3.400, 0.690], [3.510, 0.760], [3.530, 0.880], [3.480, 0.970], [3.380, 1.020], [3.260, 1.030], [3.080, 1.050]]
+  t.push(teil(beide(geom.merge(F.w.aussen(c, ZX + 0.044, 0.022, 0.004), F.w.aussen(c, ZX - 0.066, 0.022, 0.004), kiste(ZX - 0.050, 0.700, 3.250, ZX + 0.050, 0.718, 3.400))), F.TARN, "hubboecke"))
+  t.push(teil(beide(geom.merge([um_x([[0, x - 0.008], [0.034, x - 0.008], [0.034, x + 0.006], [0.026, x + 0.012], [0, x + 0.012]], 14, 35).move(0, O[1], O[2]) for x in [ZX + 0.070]])), F.STAHL, "hubboecke bolzen"))
+  return t
+}
