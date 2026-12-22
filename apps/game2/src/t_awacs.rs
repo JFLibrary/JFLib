@@ -410,6 +410,7 @@ fn fliegt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let ab = daneben(&s, &f).0;
     let auf = (t.hoehe - hoehe_von(&s, 1)).abs();
     let (kurs, v) = t.kurs();
+    c.check((2..=5).contains(&t.treffer), || format!("in {sekunden} s, vier Umläufen, hat der Strahl sie {} Mal getroffen", t.treffer));
     c.check(erst < 25.0, || format!("nach {erst:.0} s ist sie erst auf der Karte"));
     c.check(ab < 130.0 && auf < 60.0, || format!("{ab:.0} m daneben, die Höhe um {auf:.0} m"));
     c.check((v - tempo).abs() < 14.0 && (kurs - 0.5 * core::f64::consts::PI).abs() < 0.35, || format!("Tempo {v:.0} statt {tempo:.0} m/s, Kurs {:.0} statt 90 Grad", kurs / GRAD));
@@ -425,14 +426,14 @@ fn fliegt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     c.check(a(&s).funde.iter().all(|f| f.spur.is_none()), || String::from("gelandet ist sie nach einer Minute noch auf dem Radar"));
     // ---- how often the beam finds one: high, low and slow, behind the hills far off, beyond its reach
-    let quote = |weit: f64, ueber: f64, v: f64| -> Result<f64, String> {
+    let quote = |weit: f64, hoch: f64, ueber: f64, v: f64| -> Result<f64, String> {
         let mut s = spiel_mit(g, &[ART], &[(Art::Mi28N, 100.0, -700.0)])?;
         let q = Vec3::new(100.0, g.hoehe(100.0, -700.0) + ueber, -700.0);
         let (mut treffer, mut vorher) = (0, 0);
         for k in 0..60 * 100 {
             let w = 0.03 * f64::from(k) * DT;
             let (sn, cs) = sincos(w);
-            fuehren_nr(&mut s, 0, Vec3::new(q.x + weit * sn, 1700.0, q.z + weit * cs), Vec3::new(cs, 0.0, -sn));
+            fuehren_nr(&mut s, 0, Vec3::new(q.x + weit * sn, hoch, q.z + weit * cs), Vec3::new(cs, 0.0, -sn));
             hubschrauber(&mut s, 1, g, q, Vec3::new(v, 0.0, 0.0));
             s.tick(&NICHTS);
             let n = a(&s).funde.iter().filter_map(|f| f.spur).map(|x| x.treffer).sum::<u32>();
@@ -442,7 +443,10 @@ fn fliegt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         }
         Ok(f64::from(treffer) / 10.0)
     };
-    let q = [quote(3000.0, 120.0, 40.0)?, quote(3000.0, 5.0, 0.0)?, quote(12_500.0, 5.0, 0.0)?, quote(15_500.0, 120.0, 40.0)?];
+    let q = [quote(3000.0, 1700.0, 120.0, 40.0)?, quote(3000.0, 1700.0, 5.0, 0.0)?, quote(12_500.0, 1700.0, 5.0, 0.0)?, quote(15_500.0, 1700.0, 120.0, 40.0)?];
+    // (the same aircraft twice, once with the radar so low that the woods and hills are between them)
+    let tief = [quote(4000.0, 1700.0, 15.0, 40.0)?, quote(4000.0, 130.0, 15.0, 40.0)?];
+    c.check(tief[0] >= 0.8 && tief[1] < 0.8 * tief[0], || format!("über die Hügel hinweg findet er {:.1} je Umlauf, durch sie hindurch {:.1}", tief[0], tief[1]));
     c.check(q[0] >= 0.9 && q[1] < 0.6 * q[0] && q[2] <= 0.2 && q[3] == 0.0, || format!("der Strahl findet so oft: hoch {:.1}, tief und langsam {:.1}, dabei weit weg {:.1}, außer Reichweite {:.1}", q[0], q[1], q[2], q[3]));
     c.note(&format!("ein Hubschrauber: nach {erst:.0} s auf der Karte, {ab:.0} m daneben, Höhe {auf:.0} m, Tempo {v:.0} statt {tempo:.0} m/s; je Umlauf gefunden: hoch {:.1}, tief und langsam {:.1}, dabei weit weg {:.1}", q[0], q[1], q[2]));
     Ok(())
