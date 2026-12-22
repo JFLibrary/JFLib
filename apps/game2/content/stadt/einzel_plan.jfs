@@ -34,6 +34,28 @@ fn mit_plan(s) {
   return t
 }
 
+// (Welle 5, Geschichte) die Mitten der beiden Gleise links der Linie des Plans (die von Norden nach Süden läuft): das östliche 1,7 m vor
+// der Kante des Bahnsteigs an ihrer nächsten Stelle, das westliche 4,5 m daneben
+let GLEISE = [3.3, -1.2]
+
+/// (Welle 5, Geschichte) die Gleise der Bahnlinien im Bereich b, als Sonderbauten der Art gleise: durch die ganze Stadt.  Bis dahin
+/// lagen sie nur am Bahnhof und dort nur südlich der Mitte (mit_plan nimmt die Punkte der Linie bis 400 m, der nächste nördliche liegt
+/// 407 m weit weg): ein Zug fuhr auf dem Schotter ein
+fn gleise(b) {
+  let out = []
+  for l in sp.plan.railways {
+    let p = l.points
+    // (wo die Linie den Bereich quert: seine Mitte in x muss in ihm liegen)
+    let zm = (b.z0 + b.z1) / 2
+    for i in 0..(len(p) - 1) {
+      if zm < p[i][1] || zm >= p[i + 1][1] { continue }
+      let x = p[i][0] + (p[i + 1][0] - p[i][0]) * (zm - p[i][1]) / (p[i + 1][1] - p[i][1])
+      if x >= b.x0 && x < b.x1 { out.push({kind: "gleise", linie: p, mitten: GLEISE, z0: b.z0, z1: b.z1, mitte: [x, zm]}) }
+    }
+  }
+  return out
+}
+
 /// ob (x, z) im Wasser liegt (die Flächen der Art water des Plans in der Zelle des Punkts)
 fn _nass(x, z) {
   let c = sp.zelle(x, z)

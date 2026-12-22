@@ -84,6 +84,8 @@ fn rahmen(s) {
 /// Ein Sonderbau des Plans in der Stadt: {teile (an ihrem Platz), mitte [x, z], anker [{name, at, gier}], innen}; nil:
 /// (noch) kein Einzelstück dieser Art
 fn bauen(s) {
+  // (Welle 5, Geschichte) die Gleise der Bahnlinie in einer Zelle (einzel_plan.gleise)
+  if s.kind == "gleise" { return {teile: bahnhof.gleise_zwischen(s.linie, s.mitten, s.z0, s.z1), mitte: s.mitte, anker: []} }
   let r = rahmen(s)
   let m = r.ort(r.W / 2, 0, -r.D / 2)
   if s.kind == "town_hall" {
@@ -122,7 +124,8 @@ fn bauen(s) {
     let teile = ht.platz(b.teile, r.welt)
     // die Gleise entlang der Bahn des Plans, 110 m vor und hinter der Mitte des Bahnhofs: das nahe 1,7 m vor der Kante
     // des Bahnsteigs, das zweite 4,5 m weiter
-    // (s.bahnen: die Linien in seiner Nähe, einzel_plan.mit_plan)
+    // (s.bahnen: die Linien in seiner Nähe, einzel_plan.mit_plan; (Welle 5, Geschichte) nur für die Bilder des Einzelstücks: in der
+    // Stadt legt sie jede Zelle selbst, einzel_plan.gleise)
     for linie in s.bahnen {
       let stueck = _schneide(linie, m[2] - 110, m[2] + 110)
       if len(stueck) >= 2 {
