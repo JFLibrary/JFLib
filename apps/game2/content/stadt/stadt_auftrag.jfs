@@ -259,17 +259,29 @@ fn weiler_bauen(liste) {
     let p = a.p
     let mx = (p.front.a[0] + p.front.b[0]) / 2
     let mz = (p.front.a[1] + p.front.b[1]) / 2
-    let w = a.hof ? weiler.hof_bauen(p, {}, a.baeume, a.zaun) : weiler.wiese_bauen(p, a.baeume, a.zaun)
+    let bo = nil
+    if _gel.da != nil {
+      let rr = weiler.rahmen(p)
+      bo = fn(x, z) { return hoch(rr.a[0] + rr.l.dx * x + rr.l.nx * z, rr.a[1] + rr.l.dz * x + rr.l.nz * z) }
+    }
+    let w = a.hof ? weiler.hof_bauen(p, {}, a.baeume, a.zaun, bo) : weiler.wiese_bauen(p, a.baeume, a.zaun, bo)
     let welt = w.r.welt
     let l = w.r.l
     let ort = fn(x, z) { return [w.r.a[0] + l.dx * x + l.nx * z, w.r.a[1] + l.dz * x + l.nz * z] }
     // (die Instanzen eines Hofs gehören wie ein Haus der Stadt zu der Zelle, in der die Mitte der Front liegt: zu dem Lauf,
     // der ihn baut)
     for bt in w.bauten {
-      setze(bt.teile, welt, mx, mz, bt.name)
+      setze(bt.teile, welt, mx, mz, bt.name, 0.0)
       weiler_stat.bauten += 1
     }
-    if len(w.teile) > 0 { setze(w.teile, welt, mx, mz, "hof") }
+    if len(w.teile) + len(w.liegt) > 0 {
+      let teile = ht.platz(w.teile, welt)
+      for q in ht.platz(w.liegt, welt) {
+        q.m = _gel.da.drape(q.m)
+        teile.push(q)
+      }
+      setze(teile, fn(m) { return m }, mx, mz, "hof", 0.0)
+    }
     for bm in w.baeume {
       let ma = pf.masse(bm.art)
       let s = math.min(1.0, bm.r / (1.08 * ma.krone_r))

@@ -895,6 +895,7 @@ fn _ufertreppen(p) {
       let dx = p[i + 1][0] - p[i][0]
       let dz = p[i + 1][1] - p[i][1]
       let L = math.sqrt(dx * dx + dz * dz)
+      if L < 1e-6 { continue }
       let u = ((t.at[0] - p[i][0]) * dx + (t.at[1] - p[i][1]) * dz) / L
       let w = ((t.at[0] - p[i][0]) * dz - (t.at[1] - p[i][1]) * dx) / L
       if u < 0 || u > L || math.abs(w) > 4.0 { continue }

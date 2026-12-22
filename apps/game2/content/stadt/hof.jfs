@@ -54,9 +54,32 @@ model.exempt(["hof zaun latten", "hof zaun pfosten", "hof leine pfosten", "hof w
 // die Reifen der Fässer sind Ringe: ihre Öffnung ist das Fass
 model.exempt(["hof fass reif", "hof tonne reif"], "open")
 
+/// (die Welle „Gelände") der Boden auf(x, z) unter einem Rechteck: {tief, hoch, mitte, sx, sz (seine Steigung entlang x und z)}
+fn boden_unter(auf, rr) {
+  let e = [auf(rr[0], rr[1]), auf(rr[2], rr[1]), auf(rr[2], rr[3]), auf(rr[0], rr[3])]
+  let lo = math.min(math.min(e[0], e[1]), math.min(e[2], e[3]))
+  let hi = math.max(math.max(e[0], e[1]), math.max(e[2], e[3]))
+  return {tief: lo, hoch: hi, mitte: auf((rr[0] + rr[2]) / 2, (rr[1] + rr[3]) / 2), sx: (e[1] + e[2] - e[0] - e[3]) / 2 / (rr[2] - rr[0]), sz: (e[2] + e[3] - e[0] - e[1]) / 2 / (rr[3] - rr[1])}
+}
+
+/// ein Ding (Teile auf y = 0) bei (x, z) auf dem Boden auf(x, z) unter seinem Rechteck rr: wie "steht" (aufrecht auf dem Boden unter seiner
+/// Mitte), "hoch" (auf seinem höchsten Boden: sein Sockel gleicht aus), "neigt" (mit dem Hang geneigt)
+fn gestellt(teile, x, z, rr, wie, auf) {
+  let u = boden_unter(auf, rr)
+  if wie == "neigt" && u.hoch - u.tief > 0.02 {
+    let mx = (rr[0] + rr[2]) / 2
+    let mz = (rr[1] + rr[3]) / 2
+    let gx = math.atan(u.sx) * 180 / math.pi
+    let gz = math.atan(u.sz) * 180 / math.pi
+    return [ht.teil(p.m.move(x - mx, 0, z - mz).rotate_z(gx).rotate_x(-gz).move(mx, u.mitte, mz), p.mat, p.name) for p in teile]
+  }
+  let y = wie == "hoch" ? u.hoch : u.mitte
+  return [ht.teil(p.m.move(x, y, z), p.mat, p.name) for p in teile]
+}
+
 /// (die Welle „Gelände") die Regeln für Höfe am Hang, erst wenn einer gebaut wird: Mauern, Sockel und Pfosten stehen tiefer im Boden
 let _regeln = {da: false}
-fn _hangregeln() {
+fn hangregeln() {
   if _regeln.da { return nil }
   _regeln.da = true
   let boden = ["hof", "gruen", "land", "gehweg", "gasse", "pfad", "platz", "hof belag", "hof erde", "hof beet", "hof weg", "hof wiese"]
@@ -324,7 +347,7 @@ fn bauen(h) {
     }
   }
   let g = eben ? nil : h.boden
-  if g != nil { _hangregeln() }
+  if g != nil { hangregeln() }
   // die Terrasse: {z0, z1 (über diesen Streifen reicht sie), zm (die Trockenmauer), y (ihre Höhe), hinab (ob es hinter ihr hinabgeht)}
   let ter = nil
   if g != nil && tief >= 9.0 && W >= 4.0 {
@@ -348,15 +371,8 @@ fn bauen(h) {
     let y = g(x, z)
     return ter != nil && z > ter.z0 && z < ter.z1 ? math.max(y, ter.y) : y
   }
-  /// der Boden unter einem Rechteck: {tief, hoch, mitte, sx, sz (seine Steigung entlang x und z)}
-  let unter = fn(rr) {
-    let e = [auf(rr[0], rr[1]), auf(rr[2], rr[1]), auf(rr[2], rr[3]), auf(rr[0], rr[3])]
-    let lo = math.min(math.min(e[0], e[1]), math.min(e[2], e[3]))
-    let hi = math.max(math.max(e[0], e[1]), math.max(e[2], e[3]))
-    return {tief: lo, hoch: hi, mitte: auf((rr[0] + rr[2]) / 2, (rr[1] + rr[3]) / 2), sx: (e[1] + e[2] - e[0] - e[3]) / 2 / (rr[2] - rr[0]), sz: (e[2] + e[3] - e[0] - e[1]) / 2 / (rr[3] - rr[1])}
-  }
-  // wie ein Ding am Hang steht: "steht" (aufrecht auf dem Boden unter seiner Mitte), "hoch" (auf seinem höchsten Boden, sein Sockel gleicht
-  // aus), "neigt" (mit dem Hang geneigt), "liegt" (als Belag auf ihm)
+  let unter = fn(rr) { return boden_unter(auf, rr) }
+  // (wie ein Ding am Hang steht: gestellt; "liegt": als Belag auf ihm)
   let dazu = fn(teile, x, z, rr, name, wie = "steht") {
     // ein Ding an seinen Platz (x, z: seine Ecke links vorn im Bezug des Hauses), rr sein Rechteck
     assert(rr[0] >= RAND - 1e-6 && rr[2] <= x_max + 1e-6 && rr[1] >= z_ende - 1e-6 && rr[3] <= z_haus + 1e-6, "Hof: ${name} steht außerhalb des Hofs (${rr})")
@@ -367,18 +383,11 @@ fn bauen(h) {
       for p in teile { t.push(ht.teil(p.m.move(x, y_eben, z), p.mat, p.name)) }
       return nil
     }
-    let u = unter(rr)
-    let mx = (rr[0] + rr[2]) / 2
     let mz = (rr[1] + rr[3]) / 2
     if wie == "liegt" && (ter == nil || mz < ter.z0 || mz > ter.z1) {
       for p in teile { liegt.push(ht.teil(p.m.move(x, 0, z), p.mat, p.name)) }
-    } else if wie == "neigt" && u.hoch - u.tief > 0.02 {
-      let gx = math.atan(u.sx) * 180 / math.pi
-      let gz = math.atan(u.sz) * 180 / math.pi
-      for p in teile { t.push(ht.teil(p.m.move(x - mx, 0, z - mz).rotate_z(gx).rotate_x(-gz).move(mx, u.mitte, mz), p.mat, p.name)) }
     } else {
-      let y = wie == "hoch" ? u.hoch : u.mitte
-      for p in teile { t.push(ht.teil(p.m.move(x, y, z), p.mat, p.name)) }
+      for p in gestellt(teile, x, z, rr, wie, auf) { t.push(p) }
     }
     return nil
   }
