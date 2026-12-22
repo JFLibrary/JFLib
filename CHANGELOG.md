@@ -332,6 +332,10 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** (engine wave L2) `Renderer::trim()` (texture arrays and mesh pools cut to what they hold and an eighth more, for a world that puts all it draws up at once) and `Renderer::replace_texture_levels(id, levels)` (a texture's levels changed in place, its id and the materials that name it stay); `Scene::set_cpu_clock`, `Scene::cpu_parts` (prepare's CPU time by part)
 - **gpu:** (engine wave L2) `Device::memory_budget() -> Option<MemoryBudget>`: what the system lets the device use now and what the process uses (Vulkan with VK_EXT_memory_budget, Metal on macOS; None in the browser)
 - **game2:** (engine wave L2) game2: `--mip-strom` (the vehicles' textures as large as they are seen, off by default: still pictures differ by a few steps), the bench reports render3d's prepare without its wait for the GPU and by part; `--modell-fertig .. --fertig-bin` writes the format from before
+- **game2:** (military transport) a C-5 Super Galaxy at its real size on a heavy apron of its own: it kneels, opens nose and tail, several vehicles drive in at the back, two abreast, and out at the front; what is too high, wide, long or heavy is stopped at the ramp and told why. A hold is now data per aircraft (`fracht.rs`: `Laderaum`)
+- **game2:** (military transport) a rough-terrain forklift for 6 t and 41 pallets, boxes, drums and a generator set as bodies of their own (`ladung.rs`): the tines take a load by its pockets, on the ground, on a trailer or in the hold of an aircraft; shut in, loads are strapped down and fly with it
+- **game2:** (military transport) a supply trailer with pallets under their nets, drawn by the lorry forwards and backwards; its sides let down for the forklift
+- **Tests:** (military transport) game2 groups `c5`, `ladung`, `versorgung`; tests/munster/c5.uis and stapler.uis; `--munster-bilder DIR --nur kosten` tells the airfield's frame time
 
 ### Changed
 

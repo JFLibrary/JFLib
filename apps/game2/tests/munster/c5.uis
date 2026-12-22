@@ -42,7 +42,7 @@ wait 300
 key pgdn
 wait 800
 keydown w
-wait 7500
+wait 7100
 keyup w
 keydown space
 wait 1500

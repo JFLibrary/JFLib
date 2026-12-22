@@ -270,10 +270,10 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
                 let stand = (Vec3::new(x + 21.0, y, z), gier);
                 s.panzer_dazu(Art::Jeep, stand, stand);
             }
-            // (two behind the C-5, side by side as they stand in its hold, room for the forklift between them and the ramp)
+            // (two behind the C-5, one behind the other and each on the side it takes in the hold, room for the forklift between them and the ramp)
             if art == Art::C5 && hat(Art::Jeep) {
-                for k in [-1.0, 1.0] {
-                    let stand = (Vec3::new(x + 1.45 * k, y, z + 54.0), gier);
+                for (dx, dz) in [(-1.45, 54.0), (1.45, 60.5)] {
+                    let stand = (Vec3::new(x + dx, y, z + dz), gier);
                     s.panzer_dazu(Art::Jeep, stand, stand);
                 }
             }
