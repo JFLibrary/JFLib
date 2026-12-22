@@ -76,7 +76,7 @@ let GELENKE = [
   {name: "tuer rechts", an: "rumpf", ort: [-1.270, 1.600, -0.020], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.620, ruhe: 0, tempo: 1.1, nutzen: "tuer"},
   {name: "tuer cockpit links", an: "rumpf", ort: [1.222, 1.500, 3.700], achse: [0, -1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 60, nutzen: "tuer"},
   {name: "tuer cockpit rechts", an: "rumpf", ort: [-1.222, 1.500, 3.700], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 60, nutzen: "tuer"},
-  {name: "rampe", an: "rumpf", ort: [0, 0.850, -2.900], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 44.8, ruhe: 0, tempo: 9, nutzen: "rampe"},
+  {name: "rampe", an: "rumpf", ort: [0, 0.850, -2.900], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 45.7, ruhe: 0, tempo: 9, nutzen: "rampe"},
   {name: "hecktor", an: "rumpf", ort: [0, 1.900, -5.480], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 36, ruhe: 0, tempo: 9, nutzen: "rampe"},
   {name: "bugbein", an: "rumpf", ort: [0, 0.960, 4.420], achse: [1, 0, 0], art: "dreh", von: 0, bis: 80, ruhe: 0, tempo: 26, nutzen: "fahrwerk"},
   {name: "fahrwerk links", an: "rumpf", ort: [1.600, 0.620, -1.100], achse: [1, 0, 0], art: "dreh", von: 0, bis: 30, ruhe: 0, tempo: 10, nutzen: "fahrwerk"},
