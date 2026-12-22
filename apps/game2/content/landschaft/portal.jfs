@@ -1,0 +1,99 @@
+// Ein Tunnelmund der Bahn (Geländewelle): die Stirnmauer aus Quadern mit dem Bogen für zwei Gleise, seinem Kranz aus Wölbsteinen, dem
+// Schlussstein mit der Jahreszahl, Gesims und Flügeln, die mit der Böschung abfallen; dahinter sieben Meter Gewölbe und dann Dunkel:
+// dort verschwindet der Zug.  Was hinter der Mauer oben liegt, ist Erde mit Gras.
+//
+// Bezug: die Mitte zwischen den Gleisen in der Stirnfläche, y = 0 die Schienenoberkante, der Mund nach +z.  Die Maße stehen auch in
+// crates/game2_core/tal.rs (PORTAL_*, portal_koerper: die Kollision).
+//   modeltool portal.jfs --out DIR --cameras --pruefen
+let mat = import("material.jfs")
+model.name("Tunnelportal")
+mat.nimm(["portal_quader", "portal_glatt", "portal_ziegel", "portal_dunkel", "portal_wiese"])
+
+let HOCH = 7.7            // so hoch liegt die Erde über den Schienen
+let KRONE = HOCH + 0.9
+let TIEF = 7.0
+let DICK = 2.4
+let HALB = 7.0
+let WEIT = 4.4            // die halbe Weite des Bogens
+let KAEMPFER = 1.8        // dort beginnt er; sein Scheitel bei 6,2
+let UNTEN = -1.6
+
+model.allow("portal *", ["portal *"])
+model.exempt("portal *", ["hidden", "coincident", "floats"])
+
+/// ein stehendes Vieleck [[x, y], ...] von z = -d bis 0
+fn _platte(p, d) {
+  // (prism liegt in x, z und steht nach y: aufgerichtet zeigt sein z nach oben)
+  let q = [[a[0], -a[1]] for a in p]
+  let m = geom.prism(q, d)
+  if !m.check().outward {
+    q.reverse()
+    m = geom.prism(q, d)
+  }
+  return m.rotate_x(90).move(0, 0, -d)
+}
+
+/// der Umriss des Mundes mit der halben Weite w, der Bogen aus n Stücken
+fn _mund(w, unten, n) {
+  let p = [[-w, unten], [w, unten]]
+  for k in 0..(n + 1) {
+    let a = 180.0 * k / n
+    p.push([w * math.cos_deg(a), KAEMPFER + w * math.sin_deg(a)])
+  }
+  return p
+}
+
+// ---- die Stirnmauer mit ihren Flügeln
+let umriss = [[-HALB, UNTEN], [HALB, UNTEN], [HALB, KRONE - 0.5], [-HALB, KRONE - 0.5]]
+let mauer = geom.difference(_platte(umriss, DICK), _platte(_mund(WEIT, UNTEN - 1.0, 24), DICK + 1.0).move(0, 0, 0.5))
+model.add(mauer.uv(1.0), "portal_quader", "portal mauer")
+for s in [-1.0, 1.0] {
+  let f = [[s * (HALB - 0.02), UNTEN], [s * 15.6, UNTEN], [s * 15.6, 3.4], [s * (HALB - 0.02), HOCH - 0.2]]
+  model.add(_platte(f, DICK - 0.5).move(0, 0, -0.25).uv(1.0), "portal_quader", "portal fluegel")
+  // die Deckplatte des Flügels: ein schräges Band
+  let l = math.sqrt(8.6 * 8.6 + 4.1 * 4.1)
+  model.add(geom.box(l + 0.2, 0.28, DICK - 0.2).bevel(0.04).move(0, -0.14, 0).rotate_z(-s * math.atan2(4.1, 8.6) * 180.0 / math.pi).move(s * (HALB + 4.32), 5.52, -DICK / 2).uv(1.0), "portal_glatt", "portal deckel")
+  // ein Pfeiler neben dem Mund, etwas vorgesetzt
+  model.add(geom.box(1.25, KRONE - 0.5 - UNTEN, 0.55).bevel(0.05).move(s * 6.35, UNTEN, 0.12).uv(1.0), "portal_glatt", "portal pfeiler")
+  model.add(geom.box(1.55, 0.42, 0.85).bevel(0.06).move(s * 6.35, 0.75, 0.16).uv(1.0), "portal_glatt", "portal pfeiler")
+}
+// ---- das Gesims und die Brüstung
+model.add(geom.box(2 * HALB + 0.5, 0.36, DICK + 0.7).bevel(0.08).move(0, HOCH - 0.45, -DICK / 2 + 0.1).uv(1.0), "portal_glatt", "portal gesims")
+model.add(geom.box(2 * HALB + 0.1, 0.3, DICK + 0.3).bevel(0.05).move(0, KRONE - 0.3, -DICK / 2).uv(1.0), "portal_glatt", "portal bruestung")
+for k in 0..15 {
+  model.add(geom.box(0.34, 0.28, 0.4).bevel(0.03).move((k - 7) * 0.98, HOCH - 0.72, 0.18).uv(1.0), "portal_glatt", "portal konsole")
+}
+// ---- der Kranz aus Wölbsteinen, der Schlussstein größer
+let steine = []
+let N = 19
+for k in 0..N {
+  let mitte = 2 * k == N - 1
+  let a0 = 180.0 * k / N + 0.22
+  let a1 = 180.0 * (k + 1) / N - 0.22
+  let r0 = WEIT - 0.06
+  let r1 = WEIT + (mitte ? 1.15 : (k % 2 == 0 ? 0.88 : 0.72))
+  let p = []
+  for a in [a0, a1] { p.push([r0 * math.cos_deg(a), KAEMPFER + r0 * math.sin_deg(a)]) }
+  for a in [a1, a0] { p.push([r1 * math.cos_deg(a), KAEMPFER + r1 * math.sin_deg(a)]) }
+  steine.push(_platte(p, mitte ? 0.62 : 0.5).bevel(0.03).move(0, 0, mitte ? 0.34 : 0.2).uv(1.0))
+}
+for s in [-1.0, 1.0] {
+  for k in 0..4 {
+    steine.push(geom.box(k % 2 == 0 ? 0.9 : 0.7, 0.83, 0.5).bevel(0.03).move(s * (WEIT - 0.06 + (k % 2 == 0 ? 0.45 : 0.35)), KAEMPFER - 0.84 * (k + 1), -0.05).uv(1.0))
+  }
+}
+model.add(geom.merge(steine), "portal_glatt", "portal kranz")
+// ---- die Jahreszahl über dem Bogen
+model.add(geom.box(2.3, 0.62, 0.12).bevel(0.03).move(0, 6.62 + 0.36, 0.05).uv(1.0), "portal_glatt", "portal tafel")
+let zahl = geom.text("1868", "DejaVu Serif Bold", 0.34, 0.03, {tracking: 60})
+model.add(zahl.m.move(-0.5 * zahl.w, 7.12, 0.105), "portal_dunkel", "portal zahl")
+// ---- das Gewölbe, dahinter Dunkel
+let rohr = geom.difference(_platte([[-5.5, UNTEN], [5.5, UNTEN], [5.5, HOCH - 0.35], [-5.5, HOCH - 0.35]], TIEF + 0.6 - DICK + 0.4), _platte(_mund(WEIT, UNTEN - 1.0, 24), TIEF + 3.0).move(0, 0, 0.6))
+model.add(rohr.move(0, 0, -DICK + 0.4).uv(1.0), "portal_ziegel", "portal gewoelbe")
+model.add(geom.box(10.8, HOCH - 0.6 - UNTEN, 0.12).move(0, UNTEN, -TIEF - 0.06), "portal_dunkel", "portal dunkel")
+// ---- die Erde über dem Schacht
+model.add(geom.box(13.6, 0.42, TIEF + 2.6 - DICK).move(0, HOCH - 0.36, -(TIEF + 2.6 + DICK) / 2).uv(1.0), "portal_wiese", "portal erde")
+model.expect_fit()
+model.camera("vorn", [3.0, 1.7, 26], [0, 3.6, 0], 55, 1400, 900)
+model.camera("schraeg", [13, 2.6, 13], [0, 3.6, -1], 60, 1400, 900)
+model.camera("oben", [14, 17, 16], [0, 4, -3], 55, 1400, 900)

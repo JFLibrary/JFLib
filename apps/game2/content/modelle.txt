@@ -32,3 +32,31 @@ koffer zug/koffer.jfs
 # Botengänge, Droschkendienst, Schicht (Teil 2): die Sachen und die Tafel (src/bild_fahrten.rs), die Landstraße nach Erlenried, wo keine Zelle liegt
 waren fahrzeuge/waren.jfs
 landstrasse spiel/landstrasse.jfs
+# (Geländewelle) das Tal um die Stadt (src/bild_tal.rs): was auf dem Boden liegt, die Stoffe der Wege, Gleise und des Flusses, die Mündungen
+# der Tunnel, die Bäume und Sträucher; tal_wald*: ein Stück Wald, von dem nur das Fernbild gebraucht wird
+tal_boden landschaft/boden.jfs
+tal_stoffe landschaft/stoffe.jfs
+tal_portal landschaft/portal.jfs
+tal_buche1 landschaft/talbaum.jfs art=buche samen=1
+tal_buche2 landschaft/talbaum.jfs art=buche samen=2
+tal_buche3 landschaft/talbaum.jfs art=buche samen=3
+tal_eiche1 landschaft/talbaum.jfs art=eiche samen=1
+tal_eiche2 landschaft/talbaum.jfs art=eiche samen=2
+tal_fichte1 landschaft/talbaum.jfs art=fichte samen=1
+tal_fichte2 landschaft/talbaum.jfs art=fichte samen=2
+tal_fichte3 landschaft/talbaum.jfs art=fichte samen=3
+tal_birke1 landschaft/talbaum.jfs art=birke samen=1
+tal_birke2 landschaft/talbaum.jfs art=birke samen=2
+tal_linde1 landschaft/talbaum.jfs art=linde samen=1
+tal_linde2 landschaft/talbaum.jfs art=linde samen=2
+tal_apfel1 landschaft/talbaum.jfs art=apfel samen=1
+tal_apfel2 landschaft/talbaum.jfs art=apfel samen=2
+tal_birne1 landschaft/talbaum.jfs art=birne samen=1
+tal_weide1 landschaft/talbaum.jfs art=weide samen=1
+tal_weide2 landschaft/talbaum.jfs art=weide samen=2
+tal_pappel1 landschaft/talbaum.jfs art=pappel samen=1
+tal_busch1 landschaft/talbaum.jfs art=busch samen=1
+tal_busch2 landschaft/talbaum.jfs art=busch samen=2
+tal_busch3 landschaft/talbaum.jfs art=busch samen=3
+tal_wald1 landschaft/talbaum.jfs art=waldstueck samen=1
+tal_wald2 landschaft/talbaum.jfs art=waldstueck samen=2

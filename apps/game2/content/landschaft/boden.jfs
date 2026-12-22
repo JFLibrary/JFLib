@@ -1,0 +1,15 @@
+// Der Boden des Tals als Muster (Geländewelle): vier Platten 2 x 2 m nebeneinander, jede mit einem Material, ihre UV von 0 bis 1:
+// Wiese, Korn, Acker, Waldboden.  Das Spiel nimmt nur die Texturen (src/bild_tal.rs) und legt sie auf mehrere Meter.
+//   modeltool boden.jfs --out DIR --cameras --tex 2048
+let mat = import("material.jfs")
+model.name("Boden des Tals")
+let ARTEN = ["wiese", "korn", "acker", "wald"]
+for k in 0..4 {
+  let art = ARTEN[k]
+  mat.nimm(["boden_${art}"])
+  model.add(geom.box(2.0, 0.05, 2.0).move(1.0, -0.05, -1.0).uv(1.0).move(2.2 * (k - 1.5) - 1.0, 0, 1.0), "boden_${art}", "boden ${art}")
+}
+model.exempt("boden *", ["floats"])
+model.expect_fit()
+model.camera("oben", [0, 11.5, 0.01], [0, 0, 0], 45, 2000, 440)
+model.camera("schraeg", [0, 2.4, 6.4], [0, 0, 0.2], 60, 2000, 800)
