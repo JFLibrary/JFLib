@@ -490,7 +490,7 @@ impl Renderer {
 
     /// (record_hdr) the passes over the finished scene's image `comp` (Layout::Sampled before and after); the depth buffer is in
     /// Layout::Sampled.  moved: something of the scene wrote its motion already (Set::motion_target)
-    pub(crate) fn temporal_passes<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene, set: &'a Set, comp: &'a Texture, frag: &'a BindGroup, smoke: Option<&crate::smoke::Now<'a>>, moved: bool) -> Result<()> {
+    pub(crate) fn temporal_passes<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene, set: &'a Set, comp: &'a Texture, frag: &'a BindGroup, (smoke, water): (Option<&crate::smoke::Now<'a>>, Option<&crate::water::Now<'a>>), moved: bool) -> Result<()> {
         let k = &s.temporal;
         let Some(p) = self.look.temporal.as_deref() else { return Err(GpuError::Invalid("record: no temporal pipelines (Scene::prepare comes first)")) };
         let at = |t: &'a Texture, load: Load, before: Layout| ColorAttachment { view: t.view(), load, clear: [STILL, STILL, 0.0, 0.0], store: true, before, after: Layout::Sampled };
@@ -509,6 +509,10 @@ impl Renderer {
                 e.push_constants(0, &[i as u32]);
                 e.draw_indexed(d.indices, 1, d.first_index, d.base_vertex as i32, 0);
             }
+        }
+        // (GAME2, the river) the water's surface, under the smoke over it
+        if let Some(n) = water {
+            self.water_moved(e, n);
         }
         // (engine wave 1) the puffs move by themselves too
         if let Some(n) = smoke {

@@ -197,6 +197,8 @@ pub struct Stueck {
     pub platt: bool,
     /// the body's mask, not to wake it for nothing
     maske: u32,
+    /// (waten.rs) how far it is full of water
+    pub voll: f64,
 }
 
 /// how high a crushed one still is, as a share
@@ -338,7 +340,7 @@ impl Ladung {
     /// another one, at rest: the middle of its bottom, its yaw
     pub fn dazu(&mut self, sim: &mut Simulation, sorte: usize, ort: Vec3, gier: f64) {
         if let Ok(koerper) = sim.add(Ladung::koerper(sorte, ort, gier)) {
-            self.stuecke.push(Stueck { sorte, koerper, start: (ort, gier), halt: Halt::Frei, drin: false, platt: false, maske: FREI | EBENE_ZINKEN });
+            self.stuecke.push(Stueck { sorte, koerper, start: (ort, gier), halt: Halt::Frei, drin: false, platt: false, maske: FREI | EBENE_ZINKEN, voll: 0.0 });
         }
     }
 
@@ -348,7 +350,7 @@ impl Ladung {
         for s in self.stuecke.iter_mut().filter(|s| !bleibt(s)) {
             sim.remove(s.koerper);
             if let Ok(k) = sim.add(Ladung::koerper(s.sorte, s.start.0, s.start.1)) {
-                *s = Stueck { koerper: k, halt: Halt::Frei, drin: false, platt: false, maske: FREI | EBENE_ZINKEN, ..*s };
+                *s = Stueck { koerper: k, halt: Halt::Frei, drin: false, platt: false, maske: FREI | EBENE_ZINKEN, voll: 0.0, ..*s };
             }
         }
     }

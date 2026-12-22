@@ -92,6 +92,7 @@ mod bild_flugplatz;
 mod bild_fallschirm;
 mod bild_jet;
 mod bild_weite;
+mod bild_wasser;
 mod jet_hud;
 mod kapitel_bilder;
 mod kapitel_text;
@@ -151,6 +152,7 @@ mod t_raeumen;
 mod t_abwurf;
 mod t_abwurf_bilder;
 mod t_raeumen_bilder;
+mod t_fluss_bilder;
 mod t_anhaenger;
 mod t_tieflader;
 mod t_tieflader_bilder;
@@ -197,6 +199,7 @@ mod t_kaserne;
 mod t_schiessbahn;
 mod t_schiessbahn_bilder;
 mod t_nebel;
+mod t_fluss;
 mod t_panzer;
 mod t_fahrwerk;
 mod t_fernglas;
@@ -287,7 +290,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
@@ -383,6 +386,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "visiere" => t_visiere::run(&mut c),
             // (2026-12-22) the smoke hides as it looks
             "nebel" => t_nebel::run(&mut c),
+            "fluss" => t_fluss::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

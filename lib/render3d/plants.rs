@@ -111,6 +111,12 @@ pub struct PlantKind {
     pub ground: f32,
     /// how far it lies down where the mask's second channel says so (0 ..= 1)
     pub lies: f32,
+    /// the least and the greatest height of the ground (world y, m) they grow at (-inf and inf: any), thinner in a tenth of the band at
+    /// both ends (at most 25 cm): reeds in shallow water
+    pub heights: [f32; 2],
+    /// so near the eye (m, across the ground; 0 ..= 10) none of it is seen, at twice that all of it (0: it stands there too): what is as
+    /// tall as a man would hide everything
+    pub near: f32,
     /// it casts into the first two cascades of the sun, with this level: with its parts without holes alone when it has such
     /// (None: no shadow)
     pub shadow: Option<u32>,
@@ -123,7 +129,7 @@ impl PlantKind {
     /// 25 m, none beyond 120 m
     pub fn new(levels: Vec<PlantLevel>, height: f32) -> PlantKind {
         PlantKind { levels, height, spacing: 0.5, density: 1.0, full: 25.0, reach: 120.0, grow: 1.5, layers: [1.0; 4], from: 0.0, to: 0.2, steepest: 1.0, upright: 0.5, size: [0.8, 1.2],
-                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, lies: 0.8, shadow: None, seed: 1 }
+                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, lies: 0.8, heights: [f32::NEG_INFINITY, f32::INFINITY], near: 0.0, shadow: None, seed: 1 }
     }
 
     fn check(&self) -> Result<()> {
@@ -137,7 +143,7 @@ impl PlantKind {
             && (0.1..=20.0).contains(&self.grow) && self.layers.iter().all(|v| v.is_finite()) && self.from.is_finite() && self.to.is_finite() && self.from < self.to && pos(self.steepest)
             && part(self.upright) && self.size.iter().all(|v| pos(*v)) && self.size[0] <= self.size[1] && self.tints.iter().flatten().all(|v| (0.0..=4.0).contains(v))
             && (0.0..=10.0).contains(&self.sway) && part(self.through) && part(self.foot) && part(self.soft) && self.patch.is_finite() && self.patch >= 0.0 && part(self.patches)
-            && part(self.ground) && (0.0..=0.98).contains(&self.lies) && self.shadow.is_none_or(|l| (l as usize) < self.levels.len());
+            && part(self.ground) && (0.0..=0.98).contains(&self.lies) && self.heights[0] < self.heights[1] && (0.0..=10.0).contains(&self.near) && self.shadow.is_none_or(|l| (l as usize) < self.levels.len());
         if fine { Ok(()) } else { Err(GpuError::Invalid("PlantKind: a field out of its range")) }
     }
 }
@@ -502,10 +508,10 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
             [b(d.size[0]), b(d.size[1]), b(d.grow), b(d.height)],
             [b(d.tints[0][0]), b(d.tints[0][1]), b(d.tints[0][2]), b(d.sway)],
             [b(d.tints[1][0]), b(d.tints[1][1]), b(d.tints[1][2]), b(d.through)],
-            [d.levels.len() as u32, (k * LISTS_A_KIND) as u32, d.seed, highest(full, reach)],
+            [d.levels.len() as u32 | ((d.near * 100.0 + 0.5) as u32) << 8, (k * LISTS_A_KIND) as u32, d.seed, highest(full, reach)],
             [b(ends[0]), b(ends[1]), b(ends[2]), b(d.ground)],
             [b(if d.patch > 0.0 { 1.0 / d.patch } else { 0.0 }), b(d.patches), b(radius[k] as f32), b(d.soft)],
-            [b(d.foot), b(d.lies), 0, 0],
+            [b(d.foot), b(d.lies), b((d.heights[0] as f64 - f.origin[1]).clamp(-1e9, 1e9) as f32), b((d.heights[1] as f64 - f.origin[1]).clamp(-1e9, 1e9) as f32)],
         ];
         for (i, row) in rows.iter().enumerate() {
             let at = HEAD_WORDS + k * KIND_WORDS + 4 * i;

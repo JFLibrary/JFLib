@@ -486,6 +486,8 @@ pub struct Panzer {
     /// ticks it has stood still without a driver (it is held where it stands then), where it was a tick ago
     pub(crate) ruhig: u32,
     ort: Vec3,
+    /// (waten.rs) how it stands in the water, how far it is flooded
+    pub wasser: crate::waten::ImWasser,
 }
 
 /// the hull's placement in the model's frame for a parking place: the ground point under its middle, the yaw (-Z at 0, as everywhere)
@@ -628,6 +630,7 @@ impl Panzer {
             gas: 0.0,
             ruhig: 0,
             ort,
+            wasser: crate::waten::ImWasser::neu(bau),
             flug: bau.luft.as_ref().map(|f| {
                 let mut x = Flug::neu();
                 x.jet = bau.art.jet().filter(|_| f.jet.is_some()).map(|w| alloc::boxed::Box::new(crate::jet::Jet::neu(w)));
@@ -677,7 +680,7 @@ impl Panzer {
             tempo: sim.velocity(self.koerper).map_or(Vec3::ZERO, |v| v.0),
             turm_da: e.is_none_or(|e| e.turm_ab.is_none()),
             wrack: e.is_some(),
-            geparkt: self.steht_leer(),
+            geparkt: self.steht_leer() || self.wasser.verloren(),
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
         }
     }
@@ -693,9 +696,14 @@ impl Panzer {
         self.schaden.ende.is_some()
     }
 
+    /// it stands without a driver and is held where it stands
+    pub(crate) fn steht_gehalten(&self) -> bool {
+        self.ruhig > 60 && !self.geschleppt
+    }
+
     /// it can drive
     pub fn faehrt(&self) -> bool {
-        !self.zerstoert() && self.schaden.kette == [0.0; 2] && self.teil(|t| matches!(t, Teil::Motor | Teil::Getriebe)) > 0.0
+        !self.zerstoert() && !self.wasser.abgesoffen && self.schaden.kette == [0.0; 2] && self.teil(|t| matches!(t, Teil::Motor | Teil::Getriebe)) > 0.0
     }
 
     /// the share of its speed the turret has left
@@ -1042,7 +1050,7 @@ impl Panzer {
             return;
         }
         // (a parked tank that has come to rest is held there: its springs and tracks would creep on a slope)
-        if self.ruhig > 60 && !self.geschleppt && !self.am_haken {
+        if self.steht_gehalten() && !self.am_haken {
             if !bemannt {
                 sim.set_gravity_scale(self.koerper, 0.0);
                 sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
@@ -1195,6 +1203,11 @@ impl Panzer {
             AUSROLLEN
         };
         self.fahrt = hin(self.fahrt, soll, rate * DT);
+        // (waten.rs) the water before it holds it back, however hard the motor pulls
+        let nass = crate::waten::hoechstens(self);
+        if self.fahrt.abs() > nass {
+            self.fahrt = hin(self.fahrt, clamp(self.fahrt, -nass, nass), 2.0 * BREMSE * DT);
+        }
         // (held up by a wall the tracks slip, but do not race)
         self.fahrt = clamp(self.fahrt, v - 1.4, v + 1.4);
         if self.bau.antrieb == Antrieb::Rad {
@@ -1728,7 +1741,7 @@ impl Panzer {
         if let Some(mut u) = dinge.get_mut::<Usable>(self.ding) {
             // Inside a transport the aircraft's use box surrounds the vehicle.
             u.priority = i32::from(self.fracht.is_some());
-            u.enabled = !ich && !self.zerstoert() && self.fahrt.abs() < 1.5 && !self.flug.as_ref().is_some_and(|f| f.luft);
+            u.enabled = !ich && !self.zerstoert() && !self.wasser.verloren() && self.fahrt.abs() < 1.5 && !self.flug.as_ref().is_some_and(|f| f.luft);
         }
         let (v, _) = sim.velocity(self.koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         if let Some(f) = self.flug.as_mut() {

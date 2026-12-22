@@ -161,7 +161,7 @@ impl Stand {
 }
 
 /// the layers a figure on foot collides with (a transport's hold and ramp too)
-fn masse() -> u32 {
+pub(crate) fn masse() -> u32 {
     crate::panzer::IM_WEG
 }
 
@@ -254,6 +254,14 @@ impl Spiel {
 
     /// on foot on the training area: the stance, then the walk in it
     pub(crate) fn soldat_gehen(&mut self, e: &Eingabe) {
+        // (Munster, water) he swims where he cannot stand (waten.rs); in the water nobody lies down, it holds him back
+        let bremst = self.waten();
+        if self.schwimmen(e) {
+            return;
+        }
+        if self.schwimmer.tiefe > 0.3 {
+            self.haltung.liegen = false;
+        }
         let h = self.haltung.haltung;
         let am_boden = self.figur.grounded;
         // ---- what the player wants: Z lies down or gets up, Space gets up; Ctrl held crouches
@@ -292,7 +300,7 @@ impl Spiel {
         }
         let h = self.haltung.haltung;
         let still = self.haltung.legt_sich();
-        let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
+        let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0)) * bremst;
         let filter = Filter::mask(masse());
         if h == Haltung::Liegen {
             // ---- crawling: the body turns towards the view, then moves along it
