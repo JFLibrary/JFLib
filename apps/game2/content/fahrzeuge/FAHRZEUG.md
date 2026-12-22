@@ -242,7 +242,7 @@ Der kleinere Transporter: 32,4 m lang, 40 m Spannweite, 11,65 m hoch, zwei Prope
 | `c160_masse.jfs`, `c160_panzerung.jfs` | Maße, 29 Gelenke; Hülle und Module. Das Spiel liest sie selbst, darum nur Werte: kein `fn`, kein Aufruf |
 | `c160_form.jfs`, `c160_material.jfs` | die Form von Rumpf, Flügel und Leitwerk, die Fugen; die Farben |
 | `c160_zelle.jfs` | Bleche, Fenster, Cockpit, Türen, alles Kleine außen |
-| `c160_laderaum.jfs` | Wände, Boden, Schott, Sitze und Netze, Decke, Rampe, oberes Tor |
+| `c160_laderaum.jfs` | Wände, Boden, Schott, Sitze und Netze, Decke, Rampe, oberes Tor mit seinen Armen und Lagern im Heckkegel |
 | `c160_fluegel.jfs`, `c160_triebwerk.jfs`, `c160_fahrwerk.jfs` | Flügel, Klappen und Leitwerk; Gondel und Propeller; Verkleidungen, Beine, Räder, Klappen |
 | `c160_wrack.jfs` | beide Wracks |
 
