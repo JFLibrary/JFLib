@@ -512,7 +512,9 @@ fn hallen(c: &mut Ctx, g: &Arc<Gelaende>, k: &Kollision) -> Result<(), String> {
         let von = if x > 0.0 { [x - 45.0, 901.0] } else { [x + 45.0, 901.0] };
         if i < 2 {
             for (a, l) in [(Art::Leopard, false), (Art::LkwHx, true)] {
-                wege.push((format!("Werkstatt, Spur {}", i + 1), a, l, alloc::vec![von, [x, 901.0], [x, 960.0], [x - 40.0, 971.0], [x - 70.0, 972.0]], None));
+                // (a trailer cuts the corner: its lorry keeps to the street's far side)
+                let (von, z) = if l { ([von[0], 899.0], 899.0) } else { (von, 901.0) };
+                wege.push((format!("Werkstatt, Spur {}", i + 1), a, l, alloc::vec![von, [x, z], [x, 960.0], [x - 40.0, 971.0], [x - 70.0, 972.0]], None));
             }
         } else {
             wege.push((format!("Werkstatt, Spur {}", i + 1), Art::Leopard, false, alloc::vec![von, [x, 901.0], [x, 934.5]], Some(902.0)));

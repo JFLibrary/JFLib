@@ -292,7 +292,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if p.bau.gabel.is_some() {
             kurz.insert(2, Griff::neu("B", "", "Gabel bewegen"));
             alle.push(Griff::neu("B", "", "Gabel bewegen"));
-        } else if !p.arme().is_empty() {
+        } else if !p.arme().is_empty() && !p.bau.w.haubitze {
             alle.push(Griff::neu("B", "", "am Arm arbeiten"));
         }
         if p.raeumt() {

@@ -391,6 +391,8 @@ pub struct Probe {
 /// a shot of weapon k (None: the machine gun beside it, or the bow's) at a wall `weit` away
 fn schiessen(s: &mut Spiel, m: Option<&Modellnetz>, k: Option<usize>, weit: f64) -> Option<Probe> {
     if let Some(q) = mein(s) {
+        // (its own shells burst 17 m before it: a lorry's gun with a splinter in it no longer holds its line)
+        while q.reparieren() {}
         q.auffuellen();
         q.nebel = q.nebel_voll();
     }
@@ -884,7 +886,11 @@ fn darf_verdecken(b: &Bauart, platz: Platz, tief: bool) -> f64 {
     let raeumt = b.art.dienst();
     // (a folded bridge lies over the whole vehicle: what it leaves is what its crew sees)
     if b.bruecke.is_some() {
-        return if platz == Platz::Fahrer { 0.50 } else { 0.80 };
+        return match platz {
+            Platz::Fahrer if b.fahrersicht() == Fahrersicht::Kabine => 0.75,
+            Platz::Fahrer => 0.50,
+            _ => 0.80,
+        };
     }
     match platz {
         // (a blade or a folded bridge stands before an engineer vehicle's driver; an aircraft's cockpit is its own matter)
@@ -901,7 +907,8 @@ fn darf_verdecken(b: &Bauart, platz: Platz, tief: bool) -> f64 {
             Zielart::Station => if tief || raeumt { 0.45 } else { 0.25 },
             // (to the side and down it looks along its own fuselage)
             Zielart::Luft => 0.50,
-            _ => if tief { 0.25 } else { 0.10 },
+            // (a gun on a lorry's bed looks over its own cab)
+            _ => if tief || b.w.haubitze && b.antrieb == Antrieb::Rad { 0.25 } else { 0.10 },
         },
     }
 }

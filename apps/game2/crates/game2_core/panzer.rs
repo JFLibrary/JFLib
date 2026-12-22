@@ -1363,8 +1363,8 @@ impl Panzer {
             return;
         };
         let arme = self.arme();
-        // (a forklift's driver works from his seat too)
-        if arme.is_empty() || self.platz != Platz::Kommandant && !(self.bau.gabel.is_some() && self.platz == Platz::Fahrer) {
+        // (a forklift's driver works from his seat too; a howitzer's loading aid is no crane, its key is the map's)
+        if arme.is_empty() || self.bau.w.haubitze || self.platz != Platz::Kommandant && !(self.bau.gabel.is_some() && self.platz == Platz::Fahrer) {
             self.arbeitet = false;
             return;
         }

@@ -67,7 +67,7 @@ let RAKETEN_AN = "rohr"
 let INSASSEN = [[0.580, 1.410, 0.360, 0], [-0.580, 1.410, 0.360, 0], [0.560, 1.410, -0.720, 0], [-0.560, 1.410, -0.720, 0]]
 
 // das Auge des Fahrers, 0,78 m über seiner Hüfte, hinter der linken Frontscheibe
-let SEHSCHLITZ = [0.580, 2.190, 0.420]
+let SEHSCHLITZ = [0.580, 2.190, 0.500]
 
 // ---- womit es zusammenstößt
 let WANNE_MITTE = [0.0, 1.510, -0.170]

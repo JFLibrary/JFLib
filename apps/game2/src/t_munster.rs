@@ -113,9 +113,9 @@ fn boden(c: &mut Ctx, g: &Gelaende, s: &Spiel) -> Result<(), String> {
         let mut ab = 0.0f64;
         for i in -10..=10 {
             for k in -10..=10 {
-                // (the earth over the barracks' magazine is no fault; the infantry's range lies in the camp's western end, with its banks: t_schiessbahn.rs)
+                // (the earth over the barracks' magazine is no fault; the infantry's range lies in the camp's western end, with its banks and the slopes round it: t_schiessbahn.rs)
                 let (x, z) = (q[0] + q[2] * i as f64 / 10.0, q[1] + q[3] * k as f64 / 10.0);
-                if !game2_core::schiessbahn::drin(x, z) {
+                if game2_core::schiessbahn::abstand(x, z) > 60.0 {
                     ab = ab.max((g.hoehe(x, z) - game2_core::kaserne::wall(x, z) - y).abs());
                 }
             }

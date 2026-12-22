@@ -69,7 +69,7 @@ let BRUECKE = {breite: 4.0, gelenk: "senken", profil: [[26.150, 0.030], [22.050,
 let INSASSEN = [[1.100, 1.240, 5.900, 0], [-1.100, 1.240, 5.900, 0]]
 
 // das Auge des Fahrers, 0,78 m über seiner Hüfte: durch seine Frontscheibe
-let SEHSCHLITZ = [1.100, 2.020, 5.990]
+let SEHSCHLITZ = [1.100, 2.020, 6.080]
 
 // ---- womit es zusammenstößt: der Wagen mit Kabine, Stand und Motorraum (die Brücke ragt darüber hinaus: sie liegt höher als 2.5 m)
 let WANNE_MITTE = [0.0, 1.700, -0.100]

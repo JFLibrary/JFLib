@@ -68,7 +68,7 @@ let RAKETEN_AN = "turm"
 let INSASSEN = [[0.620, 1.750, 3.320, 0], [-0.620, 1.750, 3.320, 0], [0.720, 1.860, 2.040, 0], [0.0, 1.860, 2.040, 0], [-0.720, 1.860, 2.040, 0]]
 
 // das eigene Auge des Fahrers, 0,78 m über seiner Hüfte: über das Lenkrad durch die linke Frontscheibe
-let SEHSCHLITZ = [0.620, 2.530, 3.380]
+let SEHSCHLITZ = [0.620, 2.530, 3.450]
 
 // ---- womit es zusammenstößt: der Lkw mit den Kästen, die Kanone
 let WANNE_MITTE = [0.0, 1.700, 0.090]
