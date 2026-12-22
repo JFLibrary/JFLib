@@ -139,7 +139,7 @@ pub fn karte(g: &Gelaende, klasse: GpuClass) -> Water {
         }
         let v = g.stroemung(x, z);
         let schnell = sqrt(v[0] * v[0] + v[1] * v[1]);
-        w.cells[i] = WaterCell { flow: v.map(|v| v as f32), foam: schaum(g, &hindernisse, x, z, tief, schnell) as f32, ..WaterCell::at(y) };
+        w.cells[i] = WaterCell { flow: v.map(|v| v as f32), foam: schaum(g, &hindernisse, x, z, tief, schnell) as f32, deep: max(y - g.hoehe(x, z), 0.0) as f32, ..WaterCell::at(y) };
     }
     // ---- the woods' tops
     let rand = 170.0;

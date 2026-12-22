@@ -108,6 +108,7 @@ pub fn water(t: &mut T) {
         out(&format!(" {level}"));
         depth(t, dev);
         mirror(t, dev);
+        body(t, dev);
         ripples(t, dev);
         under(t, dev);
         if let Some(p) = off(t, dev) {
@@ -234,6 +235,27 @@ fn mirror(t: &mut T, dev: &Device) -> Option<()> {
     let most = off.get(off.len() * 98 / 100).copied().unwrap_or(1.0);
     t.ok(hits > 300 && most < 0.05, &format!("a plate in the water's mirror, {hits} pixels: 98 of 100 within {:.1} % of Fresnel's law, the worst {:.1} %", 100.0 * most, 100.0 * worst));
     t.ok(misses > 300 && stray < 0.004, &format!("where the mirrored ray passes it nothing of it shows: {misses} pixels, at most {stray:.4}"));
+    Some(())
+}
+
+/// a dark body a hand's breadth under black, rough water before a bright wall: with the map's depth its waves mirror the wall as if the body
+/// were not there, without it the body counts as the bank and the waves over it lie calm
+fn body(t: &mut T, dev: &Device) -> Option<()> {
+    let mut most = [0.0f32; 2];
+    for (k, deep) in [3.0, 0.0].into_iter().enumerate() {
+        let mut w = still();
+        (w.look.waves, w.look.wind, w.look.body) = (1.0, 1.0, [0.0; 3]);
+        w.cells.iter_mut().for_each(|c| c.deep = deep);
+        let mut p = pool(t, dev, Some(&w))?;
+        p.l.s.set_camera(&look([0.0, 1.6, 8.0], norm([0.0, -0.22, -1.0]), 45.0, ASPECT));
+        t.res(p.l.s.add(Instance { mesh: p.plate, material: p.bright, transform: upright([0.0, 4.0, -14.0], [40.0, 4.0]) }), "add")?;
+        t.res(p.l.s.add(Instance { mesh: p.plate, material: p.dark, transform: flat([0.0, -3.0, 0.0], [60.0, 60.0]) }), "add")?;
+        let without = p.l.pic(t, "the wall in the waves")?;
+        t.res(p.l.s.add(Instance { mesh: p.plate, material: p.dark, transform: flat([0.0, -0.12, -2.0], [1.5, 3.0]) }), "add")?;
+        let with = p.l.pic(t, "and a body")?;
+        most[k] = with.px.iter().zip(&without.px).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+    }
+    t.ok(most[0] < 0.01 && most[1] > 0.1, &format!("a body just under deep water leaves its waves as they are: {:.4} off at most, {:.4} where nobody says how deep it is", most[0], most[1]));
     Some(())
 }
 
@@ -428,7 +450,7 @@ fn off(t: &mut T, dev: &Device) -> Option<Pic> {
     let bad = |f: &dyn Fn(&mut Water)| { let mut w = still(); f(&mut w); w };
     let all = [bad(&|w| w.size = [0, 64]), bad(&|w| { w.cells.pop(); }), bad(&|w| w.cell = 0.0), bad(&|w| w.corner[1] = f64::NAN), bad(&|w| w.look.absorb[0] = -1.0), bad(&|w| w.look.body[2] = 2.0),
                bad(&|w| w.detail = WaterDetail::new(49, 0)), bad(&|w| w.detail = WaterDetail::new(8, 100)), bad(&|w| w.cells[5].level = f64::INFINITY), bad(&|w| w.cells[5].flow = [f32::NAN, 0.0]),
-               bad(&|w| w.cells[5].foam = -0.1)];
+               bad(&|w| w.cells[5].foam = -0.1), bad(&|w| w.cells[5].deep = f32::NAN)];
     let n = all.iter().filter(|w| ok(p.l.s.set_water(Some(w)))).count();
     t.ok(n == all.len() && p.l.s.has_water(), &format!("waters out of range are refused: {n} of {}", all.len()));
     Some(with)

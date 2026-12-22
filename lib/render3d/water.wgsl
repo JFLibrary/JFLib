@@ -63,7 +63,7 @@ struct Push2 {
 // the waves: their slopes (0.5 is none), the mean of the slopes' squares, the height
 @group(2) @binding(3) var wave_map: texture_2d<f32>;
 @group(2) @binding(4) var wave_smp: sampler;
-// per cell: the current (x, z in m/s), foam, 1 where there is water
+// per cell: the current (x, z in m/s), foam, 1 where there is water and how deep it is besides (0 .. 3 m)
 @group(2) @binding(5) var flow_map: texture_2d<f32>;
 // per cell the sine of the height of what stands around, for eight directions from +x towards +z
 @group(2) @binding(6) var skyline_a: texture_2d<f32>;
@@ -397,7 +397,9 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     // (shallow water at the bank lies calmer)
     let still = air_place(f.position.xy, far_of(d0));
     let deep0 = max(f.p.y - still.y, 0.0);
-    let calm = smoothstep(0.0, 0.45, deep0);
+    // (what stands or swims in deep water is no bank: there the map says how deep it is)
+    let ground = cell.w - 1.0;
+    let calm = smoothstep(0.0, 0.45, mix(deep0, ground, smoothstep(0.3, 0.7, ground - deep0)));
     let g = w.g * mix(0.35, 1.0, calm);
     var n = normalize(vec3f(-g.x, 1.0, -g.y));
     let rough = water.sun.w + w.v;

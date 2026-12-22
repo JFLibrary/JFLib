@@ -33,13 +33,15 @@ pub struct WaterCell {
     pub flow: [f32; 2],
     /// how much it foams by itself: 0 not, 0.3 in flecks, 1 white
     pub foam: f32,
+    /// how deep it is over the ground (m; 0: not said).  Waves lie calmer where it is shallow; with this a body just under the surface is no bank
+    pub deep: f32,
     /// the sine of how high what stands around rises over the surface, for eight directions from +x towards +z (Water::look_around)
     pub skyline: [f32; 8],
 }
 
 impl WaterCell {
     /// no water
-    pub const DRY: WaterCell = WaterCell { level: f64::NAN, flow: [0.0; 2], foam: 0.0, skyline: [0.0; 8] };
+    pub const DRY: WaterCell = WaterCell { level: f64::NAN, flow: [0.0; 2], foam: 0.0, deep: 0.0, skyline: [0.0; 8] };
 
     /// still water at this height
     pub const fn at(level: f64) -> WaterCell {
@@ -177,7 +179,7 @@ impl Water {
         if d.steps > 48 || !(d.ripples == 0 || d.ripples.is_power_of_two() && (64..=1024).contains(&d.ripples)) {
             return bad("Scene::set_water: WaterDetail: at most 48 steps, 0 or 64 ..= 1024 cells (a power of two)");
         }
-        if self.cells.iter().any(|c| c.level.is_infinite() || !fine(&[c.foam], 10.0) || !c.flow.iter().all(|x| x.abs() <= 20.0)) {
+        if self.cells.iter().any(|c| c.level.is_infinite() || !fine(&[c.foam], 10.0) || !fine(&[c.deep], 20_000.0) || !c.flow.iter().all(|x| x.abs() <= 20.0)) {
             return bad("Scene::set_water: a WaterCell has a value out of range");
         }
         Ok(())
@@ -494,7 +496,7 @@ impl SceneWater {
         };
         let all: Vec<WaterCell> = (0..c.len()).map(near).collect();
         let half = |v: f32| crate::to_half(v).to_le_bytes();
-        let flow: Vec<u8> = all.iter().flat_map(|c| [half(c.flow[0]), half(c.flow[1]), half(c.foam), half(if c.level.is_nan() { 0.0 } else { 1.0 })].concat()).collect();
+        let flow: Vec<u8> = all.iter().flat_map(|c| [half(c.flow[0]), half(c.flow[1]), half(c.foam), half(if c.level.is_nan() { 0.0 } else { 1.0 + c.deep.min(3.0) })].concat()).collect();
         let line = |from: usize| -> Vec<u8> { all.iter().flat_map(|c| core::array::from_fn::<u8, 4, _>(|k| (c.skyline[from + k].clamp(0.0, 1.0) * 255.0 + 0.5) as u8)).collect() };
         Ok([texture(dev, &[flow], w, h, Format::Rgba16Float)?, texture(dev, &[line(0)], w, h, Format::Rgba8Unorm)?, texture(dev, &[line(4)], w, h, Format::Rgba8Unorm)?])
     }

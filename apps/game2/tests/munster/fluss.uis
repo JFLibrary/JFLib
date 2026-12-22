@@ -111,9 +111,8 @@ shot build/fluss_rampe.png
 wait 16
 shot build/fluss_rampe.png
 wait 16
-wait 1500
 expect text:"Wasser dringt ein: zurück ans Ufer!" exists
-wait 1500
+wait 3000
 expect text:"Der Motor ist abgesoffen." exists
 shot build/fluss_abgesoffen.png
 wait 16
@@ -131,7 +130,7 @@ shot build/fluss_abgesoffen.png
 wait 16
 shot build/fluss_abgesoffen.png
 wait 16
-wait 9000
+wait 4000
 keyup w
 expect text:"Das Fahrzeug sinkt: Du bist ausgestiegen." exists
 shot build/fluss_gesunken.png
@@ -157,7 +156,7 @@ wait 800
 cmd 62 2
 wait 400
 keydown w
-wait 9000
+wait 14000
 shot build/fluss_waten.png
 wait 16
 shot build/fluss_waten.png

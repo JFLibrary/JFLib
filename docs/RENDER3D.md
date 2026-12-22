@@ -1130,6 +1130,8 @@ scene.set_ripples(&[Ripple::new([x, z], 1.2, 0.8).foaming(1.0)])?;      // je Bi
   samt Wolken, davor die Silhouette aus `look_around` (acht Richtungen je Zelle). Die Sonne glitzert nach der Verteilung der Wellenhänge.
 - **Wellen**: eine Textur aus 64 Wellen, dreimal in verschiedener Größe und Richtung, von der Strömung getragen (zwei Phasen lösen sich ab), dazu die des Windes. Was ferne Texel an Hängen
   weglassen, wird Rauheit: Die Ferne bleibt ruhig.
+- **Am Ufer ruhiger**: über flachem Grund werden die Wellen kleiner. `WaterCell::deep` sagt, wie tief es dort ist; ohne die Angabe zählt auch ein Schwimmer dicht unter der Fläche als Ufer, und die Wellen über ihm liegen still.
+- **Keine Reihen aus der Luft**: eine Störung, die nie wiederkehrt (`wave_drift`, Zellen von 90 m), verschiebt die Kacheln um bis zu 8 m, dieselbe Kachel liegt größer und gedreht noch einmal darunter, und der Wind greift an manchen Stellen stärker als an anderen.
 - **Ringe**: ein Feld von 512 × 512 Zellen zu 0,2 m geht mit dem Auge mit und rechnet sechzigmal in der Sekunde die Wellengleichung (2,3 m/s, neun Punkte). `Ripple` drückt die Fläche und macht
   Schaum; höchstens 128 je Bild, die nächsten zählen.
 - **Schaum**: aus der Karte (`WaterCell::foam`), aus den Ringen und am Rand, mit der Strömung.
