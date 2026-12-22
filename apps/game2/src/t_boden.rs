@@ -180,6 +180,8 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
         })
     };
     let mut vom_tal = 0u32;
+    // (what the plan has where there is none: [built, land, roadway, river, field, railway], places)
+    let mut wo = [0u32; 6];
     let mut sim = physics::Simulation::new();
     let mut zk = Zellkoerper::neu();
     let (mut bytes, mut dreiecke) = (0usize, 0u64);
@@ -207,12 +209,15 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
                     vom_tal += 1;
                 } else if y.is_none_or(|y| y - gelaende.hoehe(x, z) < -4.0) {
                     fehlt.push((x, z, y));
+                    if let Some(a) = tal.as_ref().and_then(|t| t.werk.stadt(x, z)) {
+                        wo[a as usize] += 1;
+                    }
                 }
             }
         }
     }
     c.note(&format!("die ganze Welt: {} Blöcke, {dreiecke} Dreiecke, {:.0} MB Kollision; {n} Strahlen, {vom_tal} mal trägt das Tal, {} ohne Boden", welt.koll.cells.len(), bytes as f64 / 1e6, fehlt.len()));
-    c.check(fehlt.is_empty(), || format!("kein Boden an {} Stellen, zuerst {:?}", fehlt.len(), &fehlt[..fehlt.len().min(8)]));
+    c.check(fehlt.is_empty(), || format!("kein Boden an {} Stellen (gebaut, Land, Fahrbahn, Fluss, Feld, Bahn: {wo:?}), zuerst {:?}", fehlt.len(), &fehlt[..fehlt.len().min(8)]));
     Ok(())
 }
 
