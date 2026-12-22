@@ -1,8 +1,8 @@
 #!args --welt build/game2-stadt
 #!timeout 900
-# (military wave 2) the soldier walks with each weapon in his hands, over the shoulder (F3), headless: `cmd 25 K` gives him the weapon K as his
-# main one, 1 draws it, W walks; build/tragen_NAME.png from behind to the side as he walks (eight shots before each one judged: the
-# anti-aliasing over time)
+# (military wave 2) the soldier walks with each weapon in his hands, over the shoulder, headless: `cmd 25 K` gives him the weapon K as his
+# main one, 1 draws it, F3 looks over the shoulder (each new weapon starts in first person), W walks; build/tragen_NAME.png from behind
+# as he walks (eight shots before each one judged: the anti-aliasing over time)
 click "Militär"
 wait 300
 click "Starten"
@@ -11,14 +11,15 @@ size 1280 720
 wait 100
 key 1
 wait 1500
-key f3
-wait 600
 cmd 25 0
 wait 200
 key 1
 wait 1800
+key f3
+wait 600
 keydown w
 wait 1100
+expect text:"Kamera: nah" missing
 shot build/tragen_g95.png
 wait 16
 shot build/tragen_g95.png
@@ -41,8 +42,11 @@ cmd 25 1
 wait 200
 key 1
 wait 1800
+key f3
+wait 600
 keydown w
 wait 1100
+expect text:"Kamera: nah" missing
 shot build/tragen_g36.png
 wait 16
 shot build/tragen_g36.png
@@ -65,8 +69,11 @@ cmd 25 2
 wait 200
 key 1
 wait 1800
+key f3
+wait 600
 keydown w
 wait 1100
+expect text:"Kamera: nah" missing
 shot build/tragen_m4a1.png
 wait 16
 shot build/tragen_m4a1.png
@@ -89,8 +96,11 @@ cmd 25 3
 wait 200
 key 1
 wait 1800
+key f3
+wait 600
 keydown w
 wait 1100
+expect text:"Kamera: nah" missing
 shot build/tragen_mp7a2.png
 wait 16
 shot build/tragen_mp7a2.png
@@ -113,8 +123,11 @@ cmd 25 4
 wait 200
 key 1
 wait 1800
+key f3
+wait 600
 keydown w
 wait 1100
+expect text:"Kamera: nah" missing
 shot build/tragen_mg5.png
 wait 16
 shot build/tragen_mg5.png
@@ -137,8 +150,11 @@ cmd 25 5
 wait 200
 key 1
 wait 1800
+key f3
+wait 600
 keydown w
 wait 1100
+expect text:"Kamera: nah" missing
 shot build/tragen_g28.png
 wait 16
 shot build/tragen_g28.png
@@ -161,8 +177,11 @@ cmd 25 6
 wait 200
 key 1
 wait 1800
+key f3
+wait 600
 keydown w
 wait 1100
+expect text:"Kamera: nah" missing
 shot build/tragen_hk69a1.png
 wait 16
 shot build/tragen_hk69a1.png
@@ -185,8 +204,11 @@ cmd 25 7
 wait 200
 key 1
 wait 1800
+key f3
+wait 600
 keydown w
 wait 1100
+expect text:"Kamera: nah" missing
 shot build/tragen_panzerfaust_3.png
 wait 16
 shot build/tragen_panzerfaust_3.png
@@ -209,8 +231,11 @@ cmd 25 8
 wait 200
 key 1
 wait 1800
+key f3
+wait 600
 keydown w
 wait 1100
+expect text:"Kamera: nah" missing
 shot build/tragen_fim_92_stinger.png
 wait 16
 shot build/tragen_fim_92_stinger.png

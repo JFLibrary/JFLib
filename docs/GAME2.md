@@ -4414,3 +4414,47 @@ lösten das (beides nicht gebaut: das Gelenk `zweibein` stellt `Schuetze::gelenk
 Mustersuchen aus wenigen Starts, kein globales Optimum; das Körpermodell aus Ellipsoiden ist grob, die Wahrheit sagt die Prüfung mit der Waffe.
 Die Zeile mit den Tasten des Pads erscheint nur mit leeren Händen: die Leiste der Waffen (`handwaffe_hud.rs`) nennt sie nicht. Die Besatzungen
 tragen weiter die olivgrüne Figur; liegend stoßen Arme und Waffe weiter nicht an.
+
+## Militär-Welle 2: die Waffe am Körper (Stand 22.12.2026)
+
+Keine Waffe steckt mehr im Soldaten: Mit jeder der neun Waffen in der Hand finden Passungs- und Bewegungsprüfung in allen 54 Posen (stehend, kniend,
+liegend, gehalten und gezielt) nichts mehr; vorher waren es 180 und 62 Stellen. Damit ist der erste offene Punkt des Abschnitts davor erledigt, der
+mit der Zeile des Pads auch: Sie steht jetzt auch mit einer Waffe in der Hand da, über der Leiste der Waffen.
+
+**Die Suche** (`tools/soldat_posen.py`) misst mit dem, was die Prüfung sieht: mit der Oberfläche des Soldaten, durch sein Skelett in die Pose
+gebracht, gegen die der Waffe – nicht mehr mit Ellipsoiden. Gesucht wird mit einer Evolutionsstrategie (CMA-ES) aus mehreren Starts statt mit einem
+Mustersuchen. Eine Pose, in der `modeltool` etwas findet, wird noch einmal gesucht, zahmer oder weiter vom Körper. Teile, deren Kanten sich vier Flächen
+teilen (eine gefaltete Fase), gelten jetzt auch als geschlossen; vorher sah die Suche Schäfte, Griffe und Magazine nicht.
+
+**An den Waffen** änderte sich, was keine Pose richten kann: beim MG5 liegt `HAND_L` näher am Gehäuse und der Schaft oben 13 mm tiefer, beim G28 die
+Wangenauflage 1 cm tiefer und `HAND_L` näher, das Visier der Panzerfaust 3 steht 11 cm neben dem Rohr (vorher 8), damit der Helm Platz hat. Gezielt
+neigt der Soldat den Kopf bis 26 Grad und nimmt ihn bis 14 cm zurück. Die Prüfung ist dabei strenger geworden: Der Schaft darf 5 mm in die Wange
+drücken (vorher 2,5 cm) und 1 cm in den Kinnriemen (vorher 2 cm).
+
+**Wer eine Waffe ändert**, lässt die Posen neu suchen: `waffenhaltung.jfs` merkt sich je Waffe ihre Punkte und die Prüfsumme ihres Skripts (`fuer`),
+`game2 --test soldat` schlägt sonst an und nennt den Befehl.
+
+```sh
+python apps/game2/tools/soldat_posen.py --pruefen --jobs 8           # nur prüfen, alle 54 Posen (Ausgang 1 bei Befunden)
+python apps/game2/tools/soldat_posen.py --nur mg5,g28 --jobs 8       # diese Waffen neu; alle neun dauern etwa anderthalb Stunden
+build/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur soldat         # jede Waffe im Spiel von außen und durchs Visier
+build/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur soldat_mg5     # nur eine
+python apps/game2/tools/munster.py --skripte soldat tragen --spiel build/win/game2.exe
+```
+
+`--nur soldat` (`t_soldat_bilder.rs`) zeigt, was das Spiel selbst nie zeigt: den zielenden Soldaten von außen (gezielt ist die Kamera sein Auge).
+`tests/munster/tragen.uis` geht mit jeder Waffe über der Schulter. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\mil2-hand\`.
+
+**Nach dem Übernehmen neu backen**: `munster_soldat`, `munster_waffe_g28`, `munster_waffe_mg5`, `munster_waffe_panzerfaust_3` (alte Modelle laden
+weiter, passen aber nicht genau zu den Posen).
+
+**Geprüft**: `soldat_posen.py --pruefen`: 0 Befunde in 54 Posen; jede Waffe für sich und der Soldat ohne Waffe `--pruefen` und `--bewegung`: 0.
+`game2 --test soldat,handwaffen,werfer,waffen,munster,jet,militaer,menu,spiel,kamera,daten,gang`: 14 888 Prüfungen ohne Fehler. Gebrochen: `HAND_L` des
+G36 um 3 cm und ein Quader der M4A1 um 0,2 mm verändert fand `soldat` („waffenhaltung.jfs ist für eine andere Waffe geschrieben“), die Zeile des Pads
+nur ohne Waffe fand `soldat.uis`. Die 14 Fensterskripte des Platzes (ohne Fenster), `check --quick`, `--sums` der Stadt unverändert. `t_waffen.rs`
+lässt ein Visier jetzt bis 12 cm (vorher 10) neben dem Lauf zu, wegen der Panzerfaust. Unter Linux nicht geprüft.
+
+**Offen**: Die Posen der sieben anderen Waffen stammen aus dem Lauf vor der Änderung an den geschlossenen Teilen, nur MG5 und G28 aus dem danach;
+geprüft sind alle gleich. Das Zweibein klappt weiter nicht aus, liegend stoßen Arme und Waffe weiter nicht an der Umgebung an. Ausgenommen von der Passung
+ist, was sein muss: die Waffe in der Hand (`AUSNAHMEN` in `waffe_bau.jfs`) und der Zug am Fach der
+Weste, der sich beim Beugen einen Millimeter abhebt.
