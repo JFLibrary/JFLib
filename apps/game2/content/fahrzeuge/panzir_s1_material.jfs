@@ -1,0 +1,13 @@
+// (Munster) Was der Panzir-S1 über die Farben des KamAZ (kamaz_fahrerhaus.jfs) hinaus braucht: die Verkleidung der Radarantennen, heil und verschmort, die
+// Rohre der Flugkörper, die Flugkörper, der Anstrich innen.
+let _defs = [
+  ["panzir_s1_radom", {texture: "paint", color: "#5b6152", tile: 0.8, wear: 0.22, seed: 321}],
+  ["panzir_s1_radom_brand", {texture: "burnt", color: "#6b6558", color2: "#3a352d", tile: 0.7, wear: 0.55, seed: 322}],
+  ["panzir_s1_koecher", {texture: "armor_paint", color: "#525a3e", tile: 1.4, wear: 0.50, seed: 323}],
+  ["panzir_s1_koecher_brand", {texture: "burnt", color: "#484a3a", color2: "#4e3c2e", tile: 1.3, wear: 0.62, seed: 324}],
+  ["panzir_s1_flugkoerper", {texture: "paint", color: "#a9aba2", tile: 0.6, wear: 0.15, seed: 325}],
+  ["panzir_s1_innen", {texture: "paint", color: "#7b8170", tile: 1.2, wear: 0.20, seed: 326}],
+  ["panzir_s1_schirm", {color: "#2c4a44", roughness: 0.15}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
