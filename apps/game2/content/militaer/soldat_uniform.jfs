@@ -15,8 +15,7 @@ let _alle = [
   ["naht", {color: "#2b2d22", roughness: 0.95}],
   ["sohle", {color: "#1d1b19", roughness: 0.85}],
   ["metall", {color: "#6a6c68", roughness: 0.45}],
-  ["glas", {color: "#141a1c", roughness: 0.08}],
-  ["iris", {color: "#4b3a2a", roughness: 0.3}],
+  ["glas", {color: "#333c3b", roughness: 0.2}],
   ["auge", {color: "#f1ede4", roughness: 0.25}],
   ["weiss", {color: "#e8e6dc", roughness: 0.85}],
   ["zeichen", {color: "#2f8a4a", roughness: 0.8}],            // das grüne Kreuz des Sanitäters

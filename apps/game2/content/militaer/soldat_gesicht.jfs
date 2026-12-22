@@ -41,7 +41,7 @@ fn _voll(g) {
           break
         }
       }
-      let unten = 1.552 + 0.078 * math.pow(a / 86, 2.0)
+      let unten = 1.556 + 0.074 * math.pow(a / 86, 2.0)
       pts.push([0.12 * math.sin_deg(w) * (1 - 0.25 * t), y + (unten - y) * t, 0.13 * math.cos_deg(w) * (1 - 0.2 * t)])
     }
     let dicke = 0.002 + 0.0055 * math.sin_deg(t * 150)
