@@ -119,6 +119,7 @@ pub const FENSTER: &[&str] = &[
     "In den KamAZ steigen",
     "In den Tigr steigen",
     "In den Stormer steigen",
+    "In den VBCI steigen",
     "In den Eurofighter steigen",
     "In die A400M steigen",
     "A400M",
@@ -325,6 +326,7 @@ pub const FENSTER: &[&str] = &[
     "KamAZ-5350",
     "Tigr-M",
     "Stormer HVM",
+    "VBCI",
     "Eurofighter",
     "Noch einmal E: Schleudersitz.",
     "Schleudersitz! Der Fallschirm öffnet sich von selbst.",
@@ -795,5 +797,6 @@ pub const FENSTER: &[&str] = &[
     "Die Rampe ist noch nicht unten.",
     "Zu schnell zum Abwerfen: erst langsamer fliegen.",
     "Zum Abwerfen gerade fliegen.",
+    "Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen.",
     "Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.",
 ];

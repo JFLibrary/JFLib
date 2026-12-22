@@ -4515,7 +4515,8 @@ weiteren Code.
 Anfluggeschwindigkeit (A400M: 360 km/h) und ab 40 m über Grund; sonst sagt ein Hinweis, warum nicht. Offen darf sie bleiben, sie bremst etwas; 12 %
 darüber oder unter 14 m schließt sie von selbst. Die **linke Maustaste** (Pad: RB) wirft die hinterste Last ab, gehalten eine nach der anderen im
 Abstand von einer Sekunde. Bei geschlossener oder halb offener Rampe, zu schnell, in Schräglage über 26 Grad, mit leerem Laderaum oder wenn die Last außerhalb
-des Platzes herunterkäme, löst sich nichts, und es steht da, warum.
+des Platzes herunterkäme, löst sich nichts, und es steht da, warum. Ebenso, was höher ist als `Laderaum::hoch_abwurf`: Der Panzir-S1 (3,83 m)
+fliegt in der C-5 mit, würde beim Kippen über die Kante aber das Heck streifen; er muss am Boden heraus.
 
 **Der Weg nach unten**: Ein kleiner Schirm zieht die Last über die Rampe, die Bremsen der Rollen halten sie dabei unter 6 m/s; an der Kante kippt sie und ist frei. Schneller
 darf sie nicht sein: Bei 8 m/s streift ein HMMWV den Heckkegel der C-160 (dort am Modell gemessen). Nach 1,2 s öffnen die großen Schirme
@@ -4581,7 +4582,7 @@ denn was in den einen passt, muss nicht in den anderen passen.
 | steigt mit | 9,8 m/s | 7,8 m/s |
 
 **Warum es nicht passt**: Wer mit einem Fahrzeug vor einer offenen Rampe steht, die er nicht hinaufkommt, liest den Grund mit Zahlen: „Zu breit für die Transall
-C-160: 3,40 m, höchstens 3,15 m.“ (`fracht::Grund`: zu schwer, kein Platz mehr, zu breit, zu hoch, zu lang; `panzer_hud::laden`). Das gilt auch für die A400M,
+C-160: 3,40 m, höchstens 2,95 m.“ (`fracht::Grund`: zu schwer, kein Platz mehr, zu breit, zu hoch, zu lang; `panzer_hud::laden`). Das gilt auch für die A400M,
 die bisher schwieg.
 
 **Wo sie steht**: auf dem Vorfeld zwischen dem Eurofighter und der A400M (x −981, z 475, Nase nach Westen, eine eigene gelbe Linie), ein HMMWV auf der Linie
@@ -4847,6 +4848,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | Leclerc | `leclerc` | Kampfpanzer: leicht und schnell, 120-mm-Kanone mit Ladeautomat, zwei Mann im Turm |
 | FV510 Warrior | `fv510_warrior` | Schützenpanzer: 30-mm-Kanone mit zwei Ladestreifen zu drei Schuss, langsam und genau |
 | BMP-2 | `bmp_2` | Schützenpanzer: 30-mm-Kanone, ein Lenkflugkörper auf dem Turmdach |
+| VBCI | `vbci` | Schützenpanzer auf acht Rädern: 25-mm-Kanone, Ein-Mann-Turm, Heckrampe |
 | Panzir-S1 | `panzir_s1` | Flugabwehr auf Rädern: vier 30-mm-Rohre, zwölf Raketen, die nur Fliegendes suchen, zwei Radare |
 | Stormer HVM | `stormer_hvm` | Flugabwehr auf Ketten: acht Starstreak in einem Werfer auf dem Dach, ohne Radar |
 | Foxhound | `foxhound` | leichtes geschütztes Radfahrzeug, L7A2 im Drehring |

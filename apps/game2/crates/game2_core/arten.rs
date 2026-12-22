@@ -819,6 +819,9 @@ const TIGR_M: Werte = Werte { masse: 7_800.0, vor: 33.0, anzug: 3.3, kraft: 19.0
 /// eight fast missiles on a small tracked carrier: no radar, its gunner looks for himself
 const STORMER_HVM: Werte = Werte { masse: 13_500.0, vor: 22.0, zurueck: 6.0, anzug: 3.2, kraft: 14.0, wenden: 0.95, turm_tempo: 60.0 * GRAD, rohr_tempo: 40.0 * GRAD, rohr: [-5.0 * GRAD, 60.0 * GRAD], waffen: &[STARSTREAK], gurt: 0, mg_vorrat: 0, ..WARRIOR };
 
+/// the French infantry fighting vehicle: eight wheels, one man in its turret
+const VBCI: Werte = Werte { masse: 28_000.0, vor: 27.8, anzug: 3.0, kraft: 19.0, turm_tempo: 50.0 * GRAD, rohr_tempo: 40.0 * GRAD, rohr: [-7.0 * GRAD, 45.0 * GRAD], stabil: Stabil::Ganz, zoom: [2.5, 5.0, 10.0], zoom_tempo: [0.40, 0.18, 0.07], rechner: true, waffen: &[M811], mg_tempo: 14.0, gurt: 200, mg_vorrat: 1000, ..BOXER };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -919,6 +922,7 @@ arten! {
     Kamaz5350 "kamaz_5350" "KamAZ-5350" "In den KamAZ steigen" 1 KAMAZ_5350;
     TigrM "tigr_m" "Tigr-M" "In den Tigr steigen" 1 TIGR_M;
     StormerHvm "stormer_hvm" "Stormer HVM" "In den Stormer steigen" 0 STORMER_HVM;
+    Vbci "vbci" "VBCI" "In den VBCI steigen" 0 VBCI;
 }
 
 impl Art {

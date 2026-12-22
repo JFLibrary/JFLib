@@ -1,0 +1,116 @@
+// (Munster) Das Laufwerk der Fahrzeuge auf dem Fahrgestell des T-72 für ihre Wracks: dieselben Teile, Maße und Namen wie in t72_fahrwerk.jfs, aber
+// sparsam gebaut.  In einem Wrack liegt jedes Rad und jedes Glied einzeln in den Daten (beim heilen steht eines für alle), dort wären die feinen Teile
+// zwei Drittel aller Dreiecke.  Gespart ist, was man nicht sieht: innen liegende Flächen, Rundungen unter ein paar Millimetern.
+
+let w = import("panzer_werkzeug.jfs")
+let g = import("t72_fahrwerk.jfs")
+let M = import("t_90m_masse.jfs")
+
+let teil = w.teil
+let kiste = w.kiste
+let zy = w.zy
+let um_x = w.um_x
+let kreis = w.kreis
+let GRUEN = g.GRUEN
+let STAHL = g.STAHL
+let KETTE = g.KETTE
+let REIFEN = "panzer_gummi"
+
+/// n einfache Schrauben im Kreis (Halbmesser r) um die x-Achse bei x, je b groß und h hoch
+fn _schrauben(n, r, x, b, h) {
+  let l = []
+  for k in 0..n { l.push(um_x([[0, x], [b, x], [b, x + h], [0, x + h]], 5).move(0, r * math.cos_deg(360.0 * k / n), r * math.sin_deg(360.0 * k / n))) }
+  return geom.merge(l)
+}
+
+fn laufrad(art = "a", gummi = true) {
+  let r = M.ROLLE_R
+  let t = []
+  if gummi {
+    t.push(teil(um_x([[0.318, 0.050], [r, 0.054], [r, 0.194], [r - 0.008, 0.206], [0.318, 0.206]], 30, 40), REIFEN, "reifen"))
+    t.push(teil(um_x([[0.318, 0.050], [r, 0.052], [r, 0.204], [0.318, 0.206]], 22, 40).mirror("x"), REIFEN, "reifen"))
+  }
+  t.push(teil(um_x([[0.0, 0.056], [0.262, 0.074], [0.288, 0.052], [0.320, 0.052], [0.320, 0.204], [0.300, 0.202], [0.272, 0.130], [0.214, 0.112], [0.158, 0.126], [0.0, 0.126]], 30, 28), GRUEN, "scheibe"))
+  t.push(teil(um_x([[0.0, 0.060], [0.320, 0.052], [0.320, 0.204], [0.286, 0.190], [0.262, 0.126], [0.0, 0.126]], 20, 28).mirror("x"), GRUEN, "scheibe"))
+  let ri = []
+  for k in 0..8 { ri.push(geom.extrude([[0.120, 0.100], [0.280, 0.112], [0.296, 0.190], [0.150, 0.146]], 0.040).rotate_y(-90).rotate_z(-90).rotate_x(45 * k)) }
+  t.push(teil(geom.merge(ri), GRUEN, "rippen"))
+  t.push(teil(um_x([[0, 0.110], [0.128, 0.110], [0.128, 0.152], [0.092, 0.170], [0.066, 0.216], [0, 0.224]], 18, 35), GRUEN, "nabe"))
+  t.push(teil(_schrauben(10, 0.106, 0.156, 0.011, 0.018), STAHL, "muttern"))
+  t.push(teil(um_x([[0, -0.262], [0.050, -0.262], [0.050, 0.11], [0, 0.11]], 10, 40), STAHL, "achse"))
+  return [teil(p.m, p.mat, "laufrad ${art} ${p.name}") for p in t]
+}
+
+fn leitrad(gummi = true) {
+  let t = []
+  let r = M.LEIT_R
+  let fenster = []
+  for k in 0..8 { fenster.push(kreis(0.152 * math.cos_deg(45 * k + 22.5), 0.152 * math.sin_deg(45 * k + 22.5), 0.036, 7)) }
+  let s = geom.region([kreis(0, 0, r - 0.030, 20)] + fenster, 0.036, {}).rotate_y(90)
+  let kranz = um_x([[r - 0.036, 0.052], [r, 0.052], [r, 0.174], [r - 0.036, 0.180]], 28, 40)
+  t.push(teil(geom.merge(s.move(0.112, 0, 0), kranz, s.mirror("x").move(-0.112, 0, 0), kranz.mirror("x")), GRUEN, "scheiben"))
+  t.push(teil(um_x([[0, -0.145], [0.098, -0.145], [0.098, 0.150], [0.060, 0.180], [0.050, 0.196], [0, 0.200]], 20, 35), GRUEN, "nabe"))
+  t.push(teil(_schrauben(8, 0.074, 0.168, 0.010, 0.016), STAHL, "nabenschrauben"))
+  t.push(teil(um_x([[0, -0.34], [0.064, -0.34], [0.064, 0.10], [0, 0.10]], 12, 40), STAHL, "achse"))
+  return [teil(p.m, p.mat, "leitrad ${p.name}") for p in t]
+}
+
+fn treibrad() {
+  let t = []
+  let z = g.KETTENZAHLEN.ZAEHNE
+  let um = []
+  for k in 0..z {
+    let a = 360.0 * k / z
+    for q in [[0.266, -8.0], [0.328, -3.2], [0.334, -1.4], [0.334, 1.4], [0.328, 3.2], [0.266, 8.0]] { um.push([q[0] * math.cos_deg(a + q[1]), q[0] * math.sin_deg(a + q[1])]) }
+  }
+  let loch = []
+  for k in 0..6 {
+    let u = []
+    for q in [[0.166, -18.0], [0.164, 0.0], [0.166, 18.0], [0.228, 20.0], [0.238, 0.0], [0.228, -20.0]] { u.push([q[0] * math.cos_deg(60 * k + 30 + q[1]), q[0] * math.sin_deg(60 * k + 30 + q[1])]) }
+    loch.push(u)
+  }
+  let kranz = geom.region([um, kreis(0, 0, 0.120, 16)] + loch, 0.026, {}).rotate_y(90)
+  t.push(teil(geom.merge(kranz.move(0.2325, 0, 0), kranz.mirror("x").move(-0.2325, 0, 0)), STAHL, "kranz"))
+  t.push(teil(um_x([[0, -0.34], [0.134, -0.34], [0.134, -0.255], [0.152, -0.251], [0.152, 0.236], [0, 0.236]], 20, 30), GRUEN, "trommel"))
+  t.push(teil(um_x([[0, 0.226], [0.158, 0.226], [0.158, 0.254], [0.128, 0.262], [0.112, 0.288], [0.060, 0.316], [0, 0.322]], 20, 35), GRUEN, "nabe"))
+  t.push(teil(_schrauben(12, 0.142, 0.252, 0.011, 0.014), STAHL, "kranzmuttern"))
+  return [teil(p.m, p.mat, "treibrad ${p.name}") for p in t]
+}
+
+fn stuetzrolle(gummi = true) {
+  let t = []
+  let r = 0.100
+  if gummi { t.push(teil(um_x([[0.072, -0.205], [r, -0.203], [r, -0.057], [0.072, -0.055]], 16, 40), REIFEN, "reifen")) }
+  t.push(teil(um_x([[0, -0.200], [0.076, -0.200], [0.076, -0.058], [0.046, -0.044], [0, -0.042]], 14, 30), GRUEN, "scheibe"))
+  t.push(teil(um_x([[0, -0.36], [0.050, -0.36], [0.050, -0.250], [0.026, -0.240], [0.026, -0.10], [0, -0.10]], 10, 30), STAHL, "achse"))
+  return [teil(p.m, p.mat, "stuetzrolle ${p.name}") for p in t]
+}
+
+fn schwinge() {
+  let arm = geom.merge(
+    um_x([[0, -0.090], [0.090, -0.090], [0.090, 0.036], [0, 0.040]], 14, 40),
+    um_x([[0, -0.034], [0.066, -0.034], [0.066, 0.038], [0, 0.038]], 12, 40).move(0, 0, -M.ARM),
+    zy([[-M.ARM, -0.056], [0, -0.078], [0, 0.078], [-M.ARM, 0.056]], -0.030, 0.028))
+  return [teil(arm, GRUEN, "schwinge arm")]
+}
+
+/// das Glied: die Platte, die Augen vorn und hinten, außen der Steg, zwei Stollen quer, der Führungszahn; stollen = false: es liegt am Boden, die Platte reicht bis auf ihn
+fn glied(gummi = true, stollen = true) {
+  let T = g.KETTENZAHLEN.TEILUNG
+  let k = []
+  k.push(zy(stollen ? [[0.024, -0.020], [T - 0.024, -0.020], [T - 0.024, 0.018], [0.024, 0.018]] : [[0.040, -0.045], [T - 0.040, -0.045], [T - 0.024, 0.018], [0.024, 0.018]], -0.208, 0.208))
+  let hinten = [[0.034, 0.020], [-0.018, 0.017], [-0.018, -0.018], [0.034, -0.021]]
+  let vorn = [[T - 0.034, -0.021], [T + 0.016, -0.018], [T + 0.016, 0.018], [T - 0.034, 0.020]]
+  k.push(zy([[0.034, 0.020], [-0.017, 0.016], [-0.017, -0.017], [0.034, -0.021]], -0.092, 0.092))
+  for s in [1, -1] {
+    let q = fn(p, x0, x1) { return s > 0 ? zy(p, x0, x1) : zy(p, -x1, -x0) }
+    k.push(q(hinten, 0.158, 0.290))
+    k.push(q(vorn, 0.096, 0.154))
+    k.push(q([[0.036, -0.045], [T - 0.040, -0.045], [T - 0.030, 0.018], [0.030, 0.018]], 0.262, 0.290))
+  }
+  if stollen { k.push(kiste(-0.206, -0.045, 0.040, 0.206, -0.018, 0.058)); k.push(kiste(-0.206, -0.045, 0.084, 0.206, -0.018, 0.100)) }
+  let ring = fn(y, x, z0, z1) { return [[-x, y, z0], [x, y, z0], [x, y, z1], [-x, y, z1]] }
+  let zahn = cage.loft([ring(0.010, 0.029, 0.028, T - 0.032), ring(0.099, 0.015, 0.045, T - 0.052)], true, "ngon", "ngon").mesh(0).flat()
+  k.push(zahn.check().outward ? zahn : zahn.flip())
+  return [teil(geom.merge(k), KETTE, "kette koerper"), teil(kiste(-0.297, -0.0095, -0.0095, 0.297, 0.0095, 0.0095), STAHL, "kette bolzen")]
+}

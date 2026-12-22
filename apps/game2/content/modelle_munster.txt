@@ -318,6 +318,8 @@ munster_lag_drahtrolle geraet/pioniergeraet.jfs art=drahtrolle tex=256
 munster_lag_trage geraet/sanitaet.jfs art=trage tex=512
 munster_lag_trage_gefaltet geraet/sanitaet.jfs art=trage zustand=gefaltet tex=512
 munster_lag_drahtrolle_ausgelegt geraet/pioniergeraet.jfs art=drahtrolle zustand=ausgelegt tex=512
+# (military wave 3) the soldier's field glasses, in his hands (bild_fernglas.rs)
+munster_fernglas geraet/fernglas.jfs zustand=hand tex=256
 titan fahrzeuge/titan.jfs teile=1
 titan_wrack1 fahrzeuge/titan.jfs teile=1 zustand=beschaedigt
 titan_wrack2 fahrzeuge/titan.jfs teile=1 zustand=ausgebrannt
@@ -366,5 +368,6 @@ tigr_m_wrack2 fahrzeuge/tigr_m.jfs teile=1 zustand=ausgebrannt
 stormer_hvm fahrzeuge/stormer_hvm.jfs teile=1
 stormer_hvm_wrack1 fahrzeuge/stormer_hvm.jfs teile=1 zustand=beschaedigt
 stormer_hvm_wrack2 fahrzeuge/stormer_hvm.jfs teile=1 zustand=ausgebrannt
-# (military wave 3) the soldier's field glasses, in his hands (bild_fernglas.rs)
-munster_fernglas geraet/fernglas.jfs zustand=hand tex=256
+vbci fahrzeuge/vbci.jfs teile=1
+vbci_wrack1 fahrzeuge/vbci.jfs teile=1 zustand=beschaedigt
+vbci_wrack2 fahrzeuge/vbci.jfs teile=1 zustand=ausgebrannt
