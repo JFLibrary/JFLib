@@ -242,6 +242,22 @@ fn rand(c: &mut Ctx, t: &Arc<Tal>, sim: &Simulation) {
         }
     }
     c.check(offen == 0, || format!("die Grenze der Welt ist an {offen} Stellen offen"));
+    // ---- and nobody gets into the river outside the town: from its middle both ways there is something before the bank
+    let mut offen = 0;
+    let [ua, ub] = t.werk.gelaende().stadtufer;
+    for i in 0..380 {
+        let z = i as f64 * 7.7 - 1470.0;
+        if (ua - 1.0..ub + 1.0).contains(&z) {
+            continue;
+        }
+        let (x, halb, schraeg) = t.werk.fluss(z);
+        let weit = (halb - 1.3) * physics::math::sqrt(1.0 + schraeg * schraeg) + 0.3;
+        for r in [Vec3::X, Vec3::new(-1.0, 0.0, 0.0)] {
+            let h = sim.world().ray_cast(Vec3::new(x, t.werk.gelaende().wasser(z) + 1.5, z), r, 60.0, &Filter::mask(EBENE_WELT));
+            offen += !h.is_some_and(|(_, h)| (h.point.x - x).abs() < weit) as u32;
+        }
+    }
+    c.check(offen == 0, || format!("in den Fluss kommt man an {offen} Stellen"));
 }
 
 fn summe(c: &mut Ctx, t: &Arc<Tal>) {
