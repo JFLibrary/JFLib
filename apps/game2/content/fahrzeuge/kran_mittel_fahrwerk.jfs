@@ -91,7 +91,9 @@ fn _deck(add) {
   add(seiten(geom.merge(ko)), GRUEN, "kotfluegel")
   // die Schürzen in ihrer Ebene: das V zwischen Achse 1 und 2, die lange zwischen 2 und 3, kleine Ecken vorn und hinten
   let sch = fn(u, f = 0.003) { return flanke([u], 1.352, 0.014, f) }
-  add(seiten(geom.merge(sch([[0.725, 1.250], [1.310, 1.220], [1.452, 1.498], [1.452, 1.545], [0.558, 1.545], [0.558, 1.498]]), sch([[-2.260, 1.036], [-0.760, 1.036], [-0.442, 1.505], [-0.442, 1.545], [-2.560, 1.545], [-2.560, 1.498]]), sch([[2.560, 1.496], [2.642, 1.296], [2.648, 1.296], [2.648, 1.545], [2.560, 1.545]], 0.002))), TARN, "schuerzen seite")
+  // (das V liegt etwas zurück: davor hängen die Keile)
+  add(seiten(flanke([[[0.725, 1.250], [1.310, 1.220], [1.452, 1.498], [1.452, 1.558], [0.558, 1.558], [0.558, 1.498]]], 1.262, 0.014, 0.003)), TARN, "schuerzen vau")
+  add(seiten(geom.merge(sch([[-2.260, 1.036], [-0.760, 1.036], [-0.442, 1.505], [-0.442, 1.545], [-2.560, 1.545], [-2.560, 1.498]]), sch([[2.560, 1.496], [2.642, 1.296], [2.648, 1.296], [2.648, 1.545], [2.560, 1.545]], 0.002))), TARN, "schuerzen seite")
   add(seiten(geom.merge([kiste(1.362, 1.512, z - 0.022, 1.3745, 1.544, z + 0.022).bevel(0.003, 1) for z in [1.980, 0.300, -2.900]])), ORANGE, "seitenleuchten")
 }
 
@@ -121,8 +123,11 @@ fn _seiten(add) {
   add(geom.region([runde(-1.340, 0.620, -0.820, 1.040, 0.07)], 0.640, {bevel: 0.012}).move(0, 0, -2.090), GRUEN, "tank")
   add(geom.merge([geom.region([runde(-1.346, 0.614, -0.814, 1.046, 0.074), runde(-1.338, 0.622, -0.822, 1.038, 0.07)], 0.034, {}).move(0, 0, z) for z in [-1.980, -1.600]] + [um_x([[0, -1.374], [0.044, -1.374], [0.048, -1.364], [0.048, -1.338], [0, -1.338]], 16, 35).move(0, 0.900, -1.780)]), SCHWARZ, "tank baender")
   // am V zwischen Achse 1 und 2 zwei Unterlegkeile in ihrem Halter
-  let ke = zy([[0.850, 1.300], [1.130, 1.300], [1.110, 1.340], [0.960, 1.500], [0.900, 1.500], [0.850, 1.360]], 1.366, 1.3745)
-  add(seiten(geom.merge(zy([[0.880, 1.290], [1.120, 1.290], [1.120, 1.312], [0.940, 1.450], [0.880, 1.450]], 1.300, 1.3745).bevel(0.003, 1), ke)), SCHWARZ, "keile")
+  let ke = [zy([[0.830, 1.285], [1.170, 1.285], [1.170, 1.310], [0.930, 1.500], [0.870, 1.500], [0.830, 1.470]], 1.274, 1.352).bevel(0.005, 1)]
+  for k in 0..4 { ke.push(kiste(1.270, 1.276 + 0.046 * k, 1.168 - 0.060 * k, 1.358, 1.300 + 0.046 * k, 1.190 - 0.060 * k)) }
+  ke.push(kiste(1.350, 1.360, 0.822, 1.360, 1.380, 1.110))
+  ke.push(kiste(1.270, 1.350, 0.812, 1.360, 1.390, 0.832))
+  add(seiten(geom.merge(ke)), SCHWARZ, "keile")
   // vorn unter dem Deck der Luftbehälter quer zwischen den Achsen
   add(seiten(geom.merge(walze(0.105, 0.430, 0.880, 1.330, 1.000, 16), walze(0.108, 0.560, 0.585, 1.330, 1.000, 16), walze(0.108, 0.795, 0.820, 1.330, 1.000, 16))), SCHWARZ, "luftbehaelter")
 }
@@ -151,6 +156,11 @@ fn _aufbau(add) {
   let lr = [1.235, 2.560]
   add(geom.merge(geom.lathe([[0, y], [0.078, y], [0.078, y + 0.020], [0.060, y + 0.030], [0.060, 2.330], [0, 2.330]], 20, 32), geom.lathe([[0, 2.310], [0.074, 2.310], [0.078, 2.320], [0.078, 2.410], [0.060, 2.440], [0, 2.446]], 20, 32), geom.lathe([[0.058, 1.980], [0.068, 1.980], [0.068, 2.010], [0.058, 2.010], [0.058, 1.980]], 20, 32)).move(lr[0], 0, lr[1]), GRUEN, "luftrohr")
   add(rohr(0.040, [[1.235, 1.780, 2.560], [1.235, 1.780, 2.480], [0.700, 1.780, 2.480], [0.440, 1.780, 2.420]], 0.06, 12), GUMMI, "luftrohr schlauch")
+  // rechts hinter dem Kasten auf dem Deck vier Kanthölzer für die Stützen, mit einem Gurt darum
+  let ho = []
+  for i in 0..2 { for k in 0..2 { ho.push(kiste(-1.220 + 0.300 * i, FLACH + 0.004 + 0.092 * k, -0.060, -0.950 + 0.300 * i, FLACH + 0.092 + 0.092 * k, 0.880).bevel(0.006, 1)) } }
+  add(geom.merge(ho), "kran_mittel_holz", "kanthoelzer")
+  add(geom.merge([geom.region([runde(-1.225, FLACH - 0.001, -0.645, FLACH + 0.190, 0.008, 1), runde(-1.219, FLACH + 0.003, -0.651, FLACH + 0.184, 0.006, 1)], 0.045, {}).move(0, 0, z) for z in [0.120, 0.660]]), GUMMI, "kanthoelzer gurte")
   // rechts ein langer Kasten mit drei Klappen, davor der Auspuff mit seinem Schutz
   add(zy([[0.960, y], [2.140, y], [2.140, 1.930], [2.080, 1.985], [0.960, 1.985]], -1.290, -0.560).bevel(0.012, 1), TARN, "kasten rechts")
   add(geom.merge([flanke([runde(z, 1.640, z + 0.350, 1.920, 0.015)], 1.287, 0.010, 0.004) for z in [0.990, 1.365, 1.740]]).mirror("x"), TARN, "kasten rechts klappen")

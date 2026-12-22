@@ -59,16 +59,16 @@ fn an_front(m) { return m.rotate_x(-NEIG_VORN).move(0, PROFIL[3][1], PROFIL[3][0
 /// die Tür in der Ansicht von links, um e kleiner; ihr Fenster, dahinter das feste
 let TUER = [[0.130, 0.150], [0.930, 0.150], [1.018, 0.330], [1.000, 0.740], [0.812, 1.700], [0.130, 1.700]]
 fn ktuer(e = 0.0) { return innen(TUER, e) }
-fn kfenster(e = 0.0) { return gerundet(innen([[0.195, 0.920], [0.905, 0.920], [0.768, 1.640], [0.195, 1.640]], e), 0.060) }
-fn kseite(e = 0.0) { return gerundet(innen([[-0.420, 0.920], [0.070, 0.920], [0.070, 1.640], [-0.420, 1.640]], e), 0.060) }
+fn kfenster(e = 0.0) { return gerundet(innen([[0.195, 0.920], [0.905, 0.920], [0.768, 1.640], [0.195, 1.640]], e), 0.060, 2) }
+fn kseite(e = 0.0) { return gerundet(innen([[-0.420, 0.920], [0.070, 0.920], [0.070, 1.640], [-0.420, 1.640]], e), 0.060, 2) }
 /// die Öffnungen als Körper: vorn, links hinten, im Dach, rechts, hinten; f: um so viel größer
 fn _alle(f = 0.0) {
   return [
-    an_front(geom.region([gerundet(innen([[0.530, 0.045], [1.262, 0.045], [1.150, 0.985], [0.530, 0.985]], -f), 0.070)], 0.30, {}).move(0, 0, -0.15)),
+    an_front(geom.region([gerundet(innen([[0.530, 0.045], [1.262, 0.045], [1.150, 0.985], [0.530, 0.985]], -f), 0.070, 2)], 0.30, {}).move(0, 0, -0.15)),
     zy(kseite(-f), 1.0, 1.6),
     kiste(0.560 - f, 1.75, 0.150 - f, 1.090 + f, 1.95, 0.640 + f),
-    zy(gerundet(innen([[-0.340, 0.950], [0.940, 0.950], [0.800, 1.640], [-0.340, 1.640]], -f), 0.060), 0.3, 0.600),
-    geom.extrude(gerundet(innen([[0.560, 0.980], [1.230, 0.980], [1.150, 1.620], [0.560, 1.620]], -f), 0.060), 0.3).move(0, 0, -0.520)]
+    zy(gerundet(innen([[-0.340, 0.950], [0.940, 0.950], [0.800, 1.640], [-0.340, 1.640]], -f), 0.060, 2), 0.3, 0.600),
+    geom.extrude(gerundet(innen([[0.560, 0.980], [1.230, 0.980], [1.150, 1.620], [0.560, 1.620]], -f), 0.060, 2), 0.3).move(0, 0, -0.520)]
 }
 /// die Scheiben der Krankabine ohne die mit den Nummern in weg (0 vorn, 1 links hinten, 2 Dach, 3 rechts, 4 hinten); loch: aus der vorderen geschnitten
 fn scheiben(weg = [], loch = nil) {
@@ -230,7 +230,7 @@ fn _hinten(add) {
   let g = 12
   let x0 = -0.300
   for i in 0..g { let w = 0.600 / g; r.push([0.162, x0 + w * i + 0.002]); r.push([0.172, x0 + w * (i + 0.5)]) }
-  add(tr(um_x([[0.130, x0]] + r + [[0.162, -x0], [0.130, -x0], [0.130, x0]], 20, 40)), SEIL, "winde seil")
+  add(tr(um_x([[0.130, x0]] + r + [[0.162, -x0], [0.130, -x0], [0.130, x0]], 16, 45)), SEIL, "winde seil")
   add(tr(geom.merge(um_x([[0, 0.350], [0.130, 0.350], [0.130, 0.384], [0.085, 0.410], [0.085, 0.540], [0.055, 0.575], [0, 0.580]], 20, 32), um_x([[0, -0.400], [0.095, -0.400], [0.105, -0.356], [0, -0.356]], 18, 32), walze(0.050, -0.352, 0.352, 0, 0, 12))), SCHWARZ, "winde motor")
   add(tr(wz.kranz_x(8, 0.110, 0.382, 0.010, 0.009)), STAHL, "winde schrauben")
   // das Leitrad oben zwischen den Böcken; das Seil von der Trommel darüber bis zu dem Punkt, von dem das Spiel es weiter zeichnet

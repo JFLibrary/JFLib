@@ -41,7 +41,7 @@ fn _brett(add) {
   let ring = []
   let blatt = []
   let zeiger = []
-  for q in [[0.810, 1.700, 0.054, 70], [0.640, 1.700, 0.054, 35], [0.430, 1.725, 0.030, 20], [0.345, 1.725, 0.030, -40], [0.430, 1.640, 0.030, 60], [0.345, 1.640, 0.030, 0]] {
+  for q in [[0.805, 1.706, 0.056, 70], [0.635, 1.706, 0.056, 35], [0.430, 1.725, 0.030, 20], [0.345, 1.725, 0.030, -40], [0.430, 1.640, 0.030, 60], [0.345, 1.640, 0.030, 0]] {
     let u = W.uhr(q[2], q[3])
     ring.push(_am_brett(u[0], q[0], q[1]))
     blatt.push(_am_brett(u[1], q[0], q[1]))
@@ -66,7 +66,7 @@ fn _brett(add) {
 fn lenkung() {
   let l = W.lenkrad(0.225, 0.420)
   let hin = fn(m) { return m.rotate_x(-55).move(RAD[0], RAD[1], RAD[2]) }
-  return [teil(hin(l[0]), GUMMI, "lenkrad"), teil(geom.merge(hin(l[1]), hin(geom.merge(wz.rohr_durch(0.006, [[0.030, -0.110, 0], [0.165, -0.085, 0.02]], 6), geom.sphere(0.012, 8, 6).move(0.165, -0.097, 0.02))), zy([[3.800, 1.480], [3.950, 1.420], [3.950, 1.600], [3.870, 1.700], [3.810, 1.680]], RAD[0] - 0.055, RAD[0] + 0.055).bevel(0.010, 1)), SCHWARZ, "lenksaeule")]
+  return [teil(hin(l[0]), GUMMI, "lenkrad"), teil(geom.merge(hin(l[1].rotate_y(180)), hin(geom.merge(wz.rohr_durch(0.006, [[0.030, -0.110, 0], [0.165, -0.085, 0.02]], 6), geom.sphere(0.012, 8, 6).move(0.165, -0.097, 0.02))), zy([[3.800, 1.480], [3.950, 1.420], [3.950, 1.600], [3.870, 1.700], [3.810, 1.680]], RAD[0] - 0.055, RAD[0] + 0.055).bevel(0.010, 1)), SCHWARZ, "lenksaeule")]
 }
 
 fn _bedienung(add) {
