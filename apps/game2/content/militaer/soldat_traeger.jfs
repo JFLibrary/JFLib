@@ -110,7 +110,7 @@ fn traeger(g, nation, k, p) {
     g.rumpf = T.teil(g, "traeger", "weste", k.k.mesh(1), "rumpf", "koerper")
     _platten(s, p, "weste")
     T.schlaufen(s, HUELLE, "v", [1.21, 1.252, 1.294], -0.122, 0.122, 0.0)
-    T.schlaufen(s, HUELLE, "h", [1.08, 1.135, 1.19, 1.245, 1.3], -0.12, 0.12, 0.0)
+    T.schlaufen(s, HUELLE, "h", [1.1, 1.18, 1.26], -0.12, 0.12, 0.0)
     // die Rückenschiene
     T.rein(s, "tasche", T.blatt(HUELLE, "h", [{y: 1.058, x0: -0.021, x1: 0.021}, {y: 1.2, x0: -0.021, x1: 0.021}, {y: 1.375, x0: -0.021, x1: 0.021}], 0.0055, 0.008, 2))
     // die Seiten im Muster, an der Vorderkante zwei Riemen mit Schnallen

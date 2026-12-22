@@ -92,7 +92,7 @@ let _nation = {
     ["stiefel", {texture: "leather", color: "#4d3422", tile: 0.2, wear: 0.25, seed: 777}],
     ["handschuh", {texture: "leather", color: "#6a6146", tile: 0.12, wear: 0.1, seed: 778}],
     ["lack", {texture: "armor_paint", color: "#525a3b", tile: 0.3, wear: 0.3, relief: 0.3, seed: 779}],
-    ["overall", {texture: "linen", color: "#48523c", tile: 0.14, wear: 0.25, count: 48, seed: 780}],
+    ["overall", {texture: "linen", color: "#545947", tile: 0.14, wear: 0.25, count: 48, seed: 780}],
   ],
   // große Flecken in Braun, Oliv und Dunkelgrün auf Sand; Weste und Taschen in Erdbraun
   fr: [
