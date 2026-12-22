@@ -34,7 +34,7 @@ if int(params.get("teile", 0)) != 0 {
     let m = q.m
     // die Geste: erst das Glied um seinen Punkt, dann die ganze Figur um ihren Fußpunkt
     let w = q.name.split(" ")
-    if geste != 0 && u.GESTEN[w[1]] != nil && len(w) == 3 {
+    if geste != 0 && len(w) == 3 && u.GESTEN[w[1]] != nil && u.vorn(w[1], dreh) {
       let g = u.GESTEN[w[1]]
       for h in g { if h[0] == w[2] && h[0] != "ganz" { m = um(m, q.ort, q.um, h[1] * geste) } }
       for h in g { if h[0] == "ganz" && w[2] != "fest" { m = um(m, fuss[w[1]].ort, fuss[w[1]].um, h[1] * geste) } }

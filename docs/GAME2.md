@@ -4050,3 +4050,104 @@ fahrenden Scheiben der Schießbahn folgen dem Boden ohne Krater.
 **Volle Testreihe** über der zusammengeführten Militär-Welle 1 (18.12.2026, Windows und Linux): 1761 von 1769 Skripten, 749 Unit-Tests, die Crates wie von
 crates.io. Offen wie schon auf `main` sind die vier von jfWord und `render2dtest/window.uis` (Linux). `spelltest/hostile` und `audiotest/silent` (Linux) und
 `updatetest/apply` (Windows) rissen unter der Last ihre Zeitgrenzen und bestehen allein. Die Prüfsummen der Stadt sind unverändert.
+
+## Welle 5 Teil 2: Schloss Hohenkalm, Gut Lindenhof, die Figurenuhr (Stand 22.12.2026)
+
+Das Schloss, sein Turm mit der geheimen Werkstatt und das Gut stehen als Modelle fertig und begehbar da, dazu die große Figurenuhr des
+Rathauses mit beweglichen Teilen. **Noch nicht in der Stadt**: Schloss und Gut liegen dort auf Höhen (+20 und +23 m), die erst das Gelände
+bringt. Bis dahin backt ein eigenes Werkzeug beide als kleine Welten, jede auf einem Ersatzhügel, an ihrem Platz im Bezug der Stadt. An der
+Stadt selbst ändert sich keine Zelle.
+
+```sh
+python build_rs.py app modeltool --target win --release
+python apps/game2/tools/schloss_welt.py --release              # das Schloss nach build/game2-schloss (15 bis 45 s)
+python apps/game2/tools/schloss_welt.py --release --ort gut    # das Gut nach build/game2-gut
+build/win/game2.exe --test schloss --schloss build/game2-schloss --gut build/game2-gut
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-schloss [--nur innenhof,werkstatt] [--zeiten morgen,abend] [--stand auf|zu|fest]
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-gut --gut       # DIR muss es schon geben
+build/win/game2.exe --schloss-bilder DIR --welt … --eye X,Y,Z --ziel X,Y,Z  # ein eigener Blick im Bezug des Schlosses
+```
+
+### Das Schloss
+
+Der Bezug ist ein eigener: y = 0 ist der Innenhof, der Vorhof liegt 6 m tiefer, Mauern und Fels reichen 8 m unter den Hof. Alle Maße der äußeren
+Form stehen in `schloss_masse.jfs`; am 22.12.2026 anhand von Bildern abgenommen.
+
+- **Gewachsen, nicht entworfen**: ein runder Bergfried (30 m bis zur Traufe, Bruchstein in unregelmäßigen Lagen, behauen nur Ecken, Öffnungen und
+  Kanten, später eine geschweifte Schieferhaube und vier Zifferblätter), daneben der schmale Hohe Bau, im Norden der Renaissanceflügel mit
+  Treppengiebeln, Zwerchhäusern und Treppenturm, im Osten der schlichte Barockflügel, im Süden Ringmauer und Torhaus. Der Innenhof misst
+  etwa 25 × 25 m und hat weißen Kies.
+- **Der Aufgang**: eine Fahrrampe mit einer Kehre, 4,4 m breit, und eine Freitreppe mit 36 Stufen und Absatz, beide zwischen Brüstungen.
+  Für die Füße ist eine Brüstung eine glatte, unsichtbare Wand bis 1,8 m (an der Treppe 2,4 m): Man fällt nicht aus Versehen 6 m tief.
+- **Der Turm**: 112 Stufen; auf der 90. in einer Nische der Stuhl mit dem leeren Teller; oben die Uhrkammer mit dem Uhrwerk (vier große Räder, zwei
+  Gewichte, Pendel). Hinter der Bretterwand liegt auf demselben Boden, unter dem Dach des Hohen Baus, die **Werkstatt**: der Stuhl mit Blick zur
+  Tür, links elf Figuren und das Pferd unter dem Tuch, rechts Fenster und Werkbank, die vier Glocken, die Kiste für das Bein. Beides in den Bergfried zu
+  legen hätte ihn 15 m dick gemacht.
+- **Das Zimmer des Verwalters** neben dem Tor. Die Halle des Renaissanceflügels ist nicht gebaut; sein Portal ist zu.
+
+**Was sich bewegt**, liegt in einem eigenen Modell (`schloss_teile.jfs`; ein Knoten heißt `NAME|Punkt|Achse`) und folgt den Zeichen der Geschichte;
+einen eigenen Spielstand braucht es nicht:
+
+| Zeichen | Was geschieht |
+| --- | --- |
+| `thiele.auftrag` | die Torflügel gehen auf |
+| `turmuhr.pendel` | das Pendel schwingt zweimal und bleibt hängen |
+| `turmuhr.heil` | der Keil ist fort, Räder, Pendel und die Zeiger draußen gehen; vorher stehen sie auf zehn nach vier |
+| `onkel.gefunden` | die Tür in der Bretterwand steht offen |
+| `tuch.ab` | das Tuch über den Figuren ist fort |
+
+Die Orte der Geschichte mit Blickrichtung stehen in `content/spiel/schloss_orte.jfs` (`schloss_tor`, `schloss_hof`, `turm_uhr`, `turm_wand`, `turm_werkstatt`,
+dazu Zimmer, Stufe 90, Turmtür, Treppe, Vorhof, Portal), im Bezug des Schlosses.
+
+### Gut Lindenhof
+
+`gut.jfs`: ein Gutshaus mit Mittelgiebel und grünen Läden, Scheune, Stall, Remise und Taubenhaus um einen Hof von 60 × 60 m, in der Mitte die Linde mit
+einer Bank rundum; Mauer, Tor mit dem Namen, gepflasterte Fahrt, Brunnen, Trog, Misthaufen, Wagen, hinten der Garten. Die Häuser sind nicht begehbar.
+
+### Die Figurenuhr
+
+`figurenuhr.jfs`: das Gehäuse aus Sandstein mit der Nische von 2,40 × 1,90 m (Sims auf 5,5 m), der Spruch *Tempora labuntur* in Gold, das Zifferblatt und vier Glocken
+unter einem Schieferdach. Auf dem Kranz stehen Bäcker, Overbeck, Frau Wendt, der Hirschwirt, Lehrer Sommer, Brandes, Pfeiffer, Grabow, Hagedorn, Lindner mit Lotte und
+Droschke und Liesel mit dem Reifen. Kranz, Figuren, Köpfe, Arme, Zeiger, Hämmer und das Tuch sind eigene Teile mit Drehpunkt;
+`GESTEN` nennt je Figur, welches Glied sich wie weit dreht, `VORN`, wie nah an der Mitte das geht (`--param geste=1` zeigt es; der Bäcker stieße sonst an Pfeiler und Vorhang). **Es fehlt** der Ablauf selbst (`uhr.zwoelf`,
+32 s, die Gesten) und der Einbau: Sie ersetzt am Rathaus die mittleren Fenster beider Obergeschosse, `schnitt()` nennt die Öffnung. Der Kranz ist starr; dass
+Liesel als Letzte kommt und als Erste geht, kann er nicht.
+
+### Was dafür neu ist
+
+- **modeltool**: die Texturen `rubble` (Bruchstein) und `gravel` (heller Kies); `--boden Y[,Y]` sagt dem Backen, auf welchen Höhen man geht (sonst gelten 0 und die Tiefe der
+  Stadt); die Prüfung der kahlen Wände kennt den Boden eines Hangs. Das Gelände braucht beides.
+- **`turm.aufrecht(profil, weg)`** in `schloss_turm.jfs`: ein Profil entlang eines steigenden Wegs mit Biegung, dessen Querschnitte senkrecht bleiben. `geom.sweep` dreht
+  sie nach einer Kehre um seine Achse, die Rampe lag damit 13° schief.
+- **`schloss_gruen.jfs`**: geschnittene Hecken und Buchskugeln mit Laub.
+
+### Geprüft
+
+- **`game2 --test schloss`** mit beiden Welten: 57 Prüfungen. Gespielt wird allein über die Eingabe des Kerns: von der Haltestelle über die Freitreppe ans Tor (23 s im
+  Laufschritt), die 112 Stufen hinauf (24 s), durch die Tür in der Bretterwand in die Werkstatt und zurück bis zur Haltestelle (58 s); das Auto des Onkels die Rampe hinauf,
+  im Hof herum und hinunter (113 s, höchstens 2,4 m neben der Linie); 408 Läufe mit Sprung über jede Kante, keiner fällt tief; am Gut mit dem Auto hinein, um die
+  Linde und hinaus (67 s). Prüfsumme ohne gebackene Welt `schloss=9fa026d03821427b`, auch in `--sums`; unter Windows und Linux gleich, ebenso alle Zahlen hier.
+- **Passung** ohne Befund: das ganze Schloss (23.776 Stücke, 895.584 Dreiecke, 427.140 nahe Paare), jedes Teil allein, das Gut (6457 Stücke), die Figurenuhr in Ruhe und in 21 Stellungen des Kranzes, jede Figur vorn am
+  Ende ihrer Geste. Drei davon bleiben als Skripte in `apps/modeltool/tests` (`schloss_passung`, `gut_passung`, `figurenuhr_passung`). `--waende`: 0 Befunde für beide Orte.
+- **Kosten** (RTX 2070 SUPER, 1920 × 1080, GPU je Bild, Median aus 240 Bildern, ohne Leute und Verkehr, zwei Durchgänge; andere Sitzungen
+  rechneten mit, davon sichtbar gestörte Messungen fehlen hier: einmal 69 ms im Innenhof, 8 ms in der Werkstatt, sechsmal 8 bis 33 ms am Markt):
+
+| Blick | Morgen | Abend |
+| --- | --- | --- |
+| Innenhof, drei Richtungen | 3,9 bis 5,0 ms | 3,4 bis 4,7 ms |
+| Vorhof, Park | 3,6 bis 4,8 ms | 3,8 bis 4,7 ms |
+| Werkstatt | 4,1 ms | 4,0 bis 5,2 ms |
+| Markt der Stadt, vier Richtungen, zum Vergleich | 4,9 bis 5,6 ms | 5,4 bis 6,9 ms |
+
+- **Der Gang durch die Stadt** (`--bench --bench-teil stadt --nur gehen`, abwechselnd mit dem Stand davor, drei Paare): GPU 7,4 / 6,4 / 6,3 ms davor, 7,2 / 6,3 / 6,2 ms jetzt. Die CPU
+  schwankte unter der Last der anderen Sitzungen zu stark für einen Vergleich auf 0,2 ms (davor 2,5 bis 4,1 ms, jetzt 3,3 bis 4,2 ms).
+- **Nicht geprüft**: das Schloss zusammen mit Leuten, Verkehr und Straßenbahn; das geht erst, wenn es in der Stadt liegt.
+
+### Offen
+
+- Das Gelände, danach beide Orte in die Zellen der Stadt (`content/modelle.txt` braucht dann `schloss_teile stadt/schloss_teile.jfs`).
+- `kapitel_orte.jfs` auf die Orte aus `schloss_orte.jfs` zeigen lassen; der Film muss `tuch.ab` setzen.
+- Der Ablauf der Figurenuhr und ihr Einbau ins Rathaus; die Halle des Renaissanceflügels.
+- Kies und Rasen der Stadt wiederholen sich auf großen Flächen sichtbar (Vorhof, Hof des Guts). Das sind die Texturen der Stadt, hier nicht geändert.
+- Eine Figur, die in der Luft gegen eine geneigte überhängende Kante gedrückt wird, gleitet an ihr entlang, statt zu fallen (`lib/physics`). Die glatten Wände der Brüstungen
+  umgehen das; der Fehler selbst ist nicht behoben.

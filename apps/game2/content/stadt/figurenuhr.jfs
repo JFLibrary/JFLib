@@ -26,8 +26,10 @@ let GY = 11.32                       // so hoch hängen sie
 let GZ = 0.3
 
 // was jede Figur tut, wenn sie vorn ist: Glied, wie weit (Grad um die Achse des Glieds; der Ablauf im Spiel macht die Zeiten dazu):
+// (nur vorn, höchstens VORN Grad neben der Mitte der Nische: hinten stieße der Bäcker beim Verneigen an den Vorhang, am Rand an den Pfeiler)
 // der Bäcker verneigt sich, Overbeck lässt sich in seinen Sessel fallen, Frau Wendt dreht sich, der Hirschwirt hebt den Krug, Sommer den
 // Zeigefinger, Brandes die Kelle und sieht auf die Uhr, Pfeiffer läutet, Grabow hobelt, Hagedorn zieht, Lindner lüftet den Hut, Lotte nickt
+let VORN = 30.0
 let GESTEN = {
   baecker: [["ganz", 24]], overbeck: [["ganz", -12]], wendt: [["ganz", 360]], hirschwirt: [["arm_r", -42], ["kopf", -10]], sommer: [["arm_r", -30]],
   brandes: [["arm_r", -28], ["kopf", 16]], pfeiffer: [["arm_r", -32]], grabow: [["arm_r", -10], ["arm_l", -10]], hagedorn: [["arm_r", -14], ["kopf", 14]],
@@ -48,6 +50,15 @@ model.allow(["fu hammer*"], ["fu hammer*", "fu joch"])
 model.allow(["fu tuch"], ["fu stange"])
 model.exempt(["fig *", "fu *"], "free_end")
 
+/// steht die Figur vorn, wenn der Kranz um dreh Grad gedreht ist?
+fn vorn(name, dreh) {
+  for p in PLATZ { if p[0] == name {
+    let a = p[1] + dreh
+    a = a - 360 * math.floor((a + 180) / 360)
+    return math.abs(a) <= VORN + 0.001
+  } }
+  return false
+}
 fn _t(m, mat, name) { return ht.teil(m, mat, name) }
 fn _und(a, b) {
   let r = [x for x in a]
