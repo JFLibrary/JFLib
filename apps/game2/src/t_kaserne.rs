@@ -152,6 +152,23 @@ fn eckige(ecken: &[[f64; 5]]) -> Vec<P> {
     out
 }
 
+/// the rounded corners whose kerb would run over a street or into another corner
+fn gekreuzt(ecken: &[[f64; 5]]) -> Vec<P> {
+    let mut out = Vec::new();
+    for e in ecken {
+        // (just beside the arc there is green)
+        let d = e[4] - 0.03;
+        let da = |x: f64, z: f64| FLAECHEN.iter().any(|f| x > f.0[0] && x < f.0[2] && z > f.0[1] && z < f.0[3]) || ecken.iter().any(|o| {
+            let (u, v, r) = ((x - o[0]) * o[2], (z - o[1]) * o[3], o[4]);
+            o != e && u >= 0.0 && v >= 0.0 && u < r && v < r && (r - u) * (r - u) + (r - v) * (r - v) > r * r
+        });
+        if (1..40).any(|i| { let (s, k) = sincos(core::f64::consts::FRAC_PI_2 * i as f64 / 40.0); da(e[0] + e[2] * (e[4] - d * s), e[1] + e[3] * (e[4] - d * k)) }) {
+            out.push([e[0], e[1]]);
+        }
+    }
+    out
+}
+
 fn lage(c: &mut Ctx, g: &Gelaende, k: &Kollision) {
     let d = dinge(g);
     let wild: Vec<(u8, f64, f64, f64)> = g.baeume.iter().filter(|b| b.art != ZAUN && b.ort.z > 866.0 && b.ort.z < BEREICH[3] && b.ort.x > BEREICH[0] && b.ort.x < BEREICH[2]).map(|b| (b.art, b.ort.x, b.ort.z, b.gross)).collect();
@@ -160,6 +177,15 @@ fn lage(c: &mut Ctx, g: &Gelaende, k: &Kollision) {
     c.check(d.len() == kaserne::bauten().count() + 4 && wild.len() >= BAEUME.len(), || format!("{} Bauten, {} Bäume", d.len(), wild.len()));
     let e = eckige(&ECKEN);
     c.check(e.is_empty(), || format!("eckige Kurven bei {e:?}"));
+    let e = gekreuzt(&ECKEN);
+    c.check(e.is_empty(), || format!("Bordsteine laufen über die Straße bei {e:?}"));
+    // ---- everything stands on the level, and in the magazine's gateways (45 cm deep) and before them the ground is level too
+    let hoch: Vec<_> = g.bauten.iter().filter(|b| kaserne::drin(b.ort.x, b.ort.z) && (b.ort.y - LAGER_Y).abs() > 0.03).map(|b| (b.art, b.ort.y - LAGER_Y)).collect();
+    c.check(hoch.is_empty(), || format!("nicht auf dem Boden: {hoch:?}"));
+    let b = HAEUSER.iter().find(|h| h.art == "bunker").map_or([0.0; 4], |h| h.boden());
+    let vorn = (0..=20).map(|i| g.hoehe(b[2] - 0.45, b[1] + (b[3] - b[1]) * f64::from(i) / 20.0) - LAGER_Y).fold(0.0, f64::max);
+    let hinten = g.hoehe(b[0] - 0.3, 0.5 * (b[1] + b[3])) - LAGER_Y;
+    c.check(vorn < 0.05 && hinten > 4.0, || format!("in den Toren des Bunkers liegt die Erde {vorn:.2} m hoch, dahinter {hinten:.2} m"));
     c.note(&format!("{} Häuser und Hallen, {} Kleinteile, {} Bäume, {} Flächen", HAEUSER.len() + 4, d.len() - HAEUSER.len() - 4, wild.len(), FLAECHEN.len()));
     // ---- something wrong is found: each kind once
     for (was, art, dx, dz) in [("steht in", "kantine", 112.0, 2.0), ("steht auf der Straße", "stab", 0.0, -20.0), ("daneben", "trafo", 215.0, 58.0)] {
@@ -174,6 +200,12 @@ fn lage(c: &mut Ctx, g: &Gelaende, k: &Kollision) {
     c.check(f.len() == 2, || format!("Gegenprobe Bäume: {f:?}"));
     let e = eckige(&ECKEN[1..]);
     c.check(e.len() == 1, || format!("Gegenprobe Ecken: {e:?}"));
+    let mut weit = ECKEN;
+    if let Some(e) = weit.iter_mut().find(|e| e[0] == 120.0) {
+        e[4] = 9.0;
+    }
+    let e = gekreuzt(&weit);
+    c.check(e.len() == 2, || format!("Gegenprobe Bögen: {e:?}"));
 }
 
 // ---- driving
@@ -369,8 +401,8 @@ fn alle_kaesten(g: &Gelaende, k: &Kollision) -> Vec<(Ding, [f64; 6])> {
 /// round all streets, in both senses
 const RUNDEN: [&[P]; 4] = [
     &[[-100.0, 815.0], [-100.0, 1056.0], [-220.0, 1056.0], [-220.0, 902.0], [300.0, 902.0], [300.0, 1056.0], [100.0, 1056.0], [100.0, 815.0]],
-    &[[100.0, 815.0], [100.0, 972.0], [220.0, 972.0], [220.0, 902.0], [-100.0, 902.0], [-100.0, 972.0], [-220.0, 972.0], [-220.0, 1056.0], [220.0, 1056.0], [220.0, 972.0], [300.0, 972.0], [300.0, 902.0], [-279.5, 902.0], [-279.5, 752.0]],
-    &[[-279.5, 752.0], [-279.5, 902.0], [-220.0, 902.0], [-220.0, 972.0], [300.0, 972.0], [300.0, 1056.0], [220.0, 1056.0], [220.0, 902.0], [100.0, 902.0], [100.0, 1056.0], [-100.0, 1056.0], [-100.0, 815.0]],
+    &[[100.0, 815.0], [100.0, 972.0], [220.0, 972.0], [220.0, 902.0], [-100.0, 902.0], [-100.0, 972.0], [-220.0, 972.0], [-220.0, 1056.0], [220.0, 1056.0], [220.0, 972.0], [300.0, 972.0], [300.0, 902.0], [-279.9, 902.0], [-279.9, 752.0]],
+    &[[-279.9, 752.0], [-279.9, 902.0], [-220.0, 902.0], [-220.0, 972.0], [300.0, 972.0], [300.0, 1056.0], [220.0, 1056.0], [220.0, 902.0], [100.0, 902.0], [100.0, 1056.0], [-100.0, 1056.0], [-100.0, 815.0]],
     // (over the strips before the second row)
     &[[-216.0, 902.0], [-190.0, 902.0], [-178.0, 910.5], [-132.0, 910.5], [-118.0, 902.0], [-92.0, 902.0], [-78.0, 910.5], [22.0, 910.5], [38.0, 902.0], [118.0, 902.0], [132.0, 910.5], [178.0, 910.5], [192.0, 902.0], [290.0, 902.0]],
 ];

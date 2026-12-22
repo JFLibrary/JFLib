@@ -547,8 +547,9 @@ impl Gelaende {
             self.hin("halle", -156.0 + 104.0 * k as f64, 884.0, 180.0);
         }
         // the barracks behind them (kaserne.rs), the guard at the gate, the fuel
+        // (all on the level: the magazine's front too, against which the earth lies)
         for (art, x, z, g) in kaserne::bauten() {
-            self.hin(art, x, z, g);
+            self.bauten.push(Bau { art, ort: Vec3::new(x, LAGER_Y, z), gier: g * core::f64::consts::PI / 180.0 });
         }
         self.hin("wache", 24.0, 700.0, -90.0);
         self.hin("tanklager", -246.0, 792.0, 90.0);

@@ -1,6 +1,6 @@
 // (Munster) Der Eingang des Munitionsbunkers: eine Stirnwand aus Beton vor dem Erdwall (den hebt das Gelände: crates/game2_core/kaserne.rs WALL),
 // 12 m breit und 5,6 m hoch, die Flügel fallen zu den Seiten ab bis 15 m; darin zwei Stahltore und eine Tür, davor Poller.  Die Wand steht mittig
-// auf z = 0, vorn +z, 1,2 m dick.  Die Kästen in masse.jfs.
+// auf z = 0, vorn +z (0,6), nach hinten bis -1,1: der Abhang des Walls verschwindet ganz in ihr.  Die Kästen in masse.jfs.
 //   modeltool bunker.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")
 let b = import("bau.jfs")
@@ -12,9 +12,9 @@ mat.nimm(["sichtbeton", "zink", "stahl", "stahl_gelb", "stahl_gruen", "stahl_dun
 let s = b.neu()
 let u = [[-15.0, -0.5], [15.0, -0.5], [15.0, 0.9], [9.0, 4.6], [6.0, 5.6], [-6.0, 5.6], [-9.0, 4.6], [-15.0, 0.9]]
 let loch = fn(x, l, h) { return [[x - l / 2, 0.0], [x + l / 2, 0.0], [x + l / 2, h], [x - l / 2, h]] }
-b.dazu(s, "wand", "sichtbeton", geom.region([u, loch(-3.2, 3.4, 3.4), loch(2.2, 3.4, 3.4), loch(5.2, 1.2, 2.2)], 1.2).move(0, 0, -0.6))
-b.dazu(s, "rueckseite", "stahl_dunkel", kasten(-5.2, -0.1, -0.58, 6.0, 3.6, -0.5))
-b.dazu(s, "kappe", "sichtbeton", geom.sweep(profile.rect(1.36, 0.16), [[-15.05, 0.93, 0], [-9.0, 4.68, 0], [-6.0, 5.68, 0], [6.0, 5.68, 0], [9.0, 4.68, 0], [15.05, 0.93, 0]]))
+b.dazu(s, "wand", "sichtbeton", geom.region([u, loch(-3.2, 3.4, 3.4), loch(2.2, 3.4, 3.4), loch(5.2, 1.2, 2.2)], 1.7).move(0, 0, -1.1))
+b.dazu(s, "rueckseite", "stahl_dunkel", kasten(-5.2, -0.1, -1.08, 6.0, 3.6, -1.0))
+b.dazu(s, "kappe", "sichtbeton", geom.sweep(profile.rect(1.86, 0.16), [[-15.05, 0.93, -0.25], [-9.0, 4.68, -0.25], [-6.0, 5.68, -0.25], [6.0, 5.68, -0.25], [9.0, 4.68, -0.25], [15.05, 0.93, -0.25]]))
 // ---- die Tore: je zwei schwere Flügel mit Rippen, Bändern, Riegel und Vorhängeschloss
 for x in [-3.2, 2.2] {
   for q in [-1, 1] {
