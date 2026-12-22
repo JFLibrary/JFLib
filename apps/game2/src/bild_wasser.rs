@@ -219,7 +219,7 @@ impl Stand {
             if schnell > 0.25 && !unter {
                 let hin = if v > 0.0 { 1.0 } else { -1.0 };
                 let kraft = min(schnell, 6.0);
-                for (weit, push, foam) in [(0.86, 0.9, 0.14), (-0.92, -0.75, 0.27)] {
+                for (weit, push, foam) in [(0.86, 0.9, 0.11), (-0.92, -0.75, 0.18)] {
                     for seite in [-0.5, 0.5] {
                         let a = hin * weit * halb.z - mitte.z;
                         let o = [l.pos.x + vorn.x * a + quer[0] * seite * halb.x, l.pos.z + vorn.z * a + quer[1] * seite * halb.x];

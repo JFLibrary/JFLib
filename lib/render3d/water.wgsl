@@ -351,7 +351,29 @@ fn mirror(p: vec3f, r: vec3f, noise: f32) -> Mirror {
     return out;
 }
 
-// the foam's pattern: 0 .. 1 where there is so much of it (0 .. 1)
+// a height of the waves' tile, `k` of it a metre, turned
+fn foam_tap(p: vec2f, k: f32, turn: vec2f, dx: vec2f, dz: vec2f) -> f32 {
+    let m = mat2x2f(turn.x, -turn.y, turn.y, turn.x) * k;
+    return textureSampleGrad(wave_map, wave_smp, m * p, m * dx, m * dz).w;
+}
+
+// the foam at a place that goes with the current: threads around holes (where the tiles' heights pass their middle), and where there is much of it
+// a cover with holes; blurred: how many pixels wide the threads are not any more, for either tile (0 .. 1)
+fn foam_lace(p: vec2f, m: f32, blurred: vec2f, dx: vec2f, dz: vec2f) -> f32 {
+    let spots = foam_tap(p, 0.083, vec2f(0.8, 0.6), dx, dz);
+    let h1 = foam_tap(p, 0.37, vec2f(0.28, 0.96), dx, dz);
+    let h2 = foam_tap(p, 0.94, vec2f(0.96, -0.28), dx, dz);
+    // (0.54, 0.5, 0.7: their means, what is left of them far away)
+    let n1 = mix(1.0 - min(abs(h1 - 0.5) * 3.4, 1.0), 0.54, blurred.x);
+    let n2 = mix(1.0 - min(abs(h2 - 0.5) * 3.0 + 0.12, 1.0), 0.50, blurred.y);
+    let net = mix(max(n1, n2), 0.70, blurred.y);
+    let soft = 0.11 * max(blurred.x, blurred.y);
+    let thread = smoothstep(0.78 - 0.42 * m - soft, 0.98 - 0.22 * m + soft, 0.42 * spots + 0.58 * net) * min(0.45 + 0.7 * m, 1.0);
+    let cover = smoothstep(1.02 - 0.62 * m, 1.42 - 0.62 * m, 0.40 * spots + 0.45 * h1 + 0.25 * h2 + 0.30 * net);
+    return 1.0 - (1.0 - thread) * (1.0 - cover);
+}
+
+// the foam's pattern: 0 .. 1 where there is so much of it (0 .. 1.5)
 fn foam_at(p: vec2f, flow: vec2f, much: f32, dx: vec2f, dz: vec2f) -> f32 {
     if much <= 0.004 {
         return 0.0;
@@ -359,16 +381,13 @@ fn foam_at(p: vec2f, flow: vec2f, much: f32, dx: vec2f, dz: vec2f) -> f32 {
     let a = water.absorb.w;
     let b = fract(a + 0.5);
     let ka = 1.0 - abs(2.0 * a - 1.0);
-    let qa = p - flow * ((a - 0.5) * water.body.w);
-    let qb = p - flow * ((b - 0.5) * water.body.w);
-    // (two scales: patches and their holes)
-    let k = 0.62;
-    let l = 2.3;
-    let ta = textureSampleGrad(wave_map, wave_smp, qa * k, dx * k, dz * k).w * 0.6 + textureSampleGrad(wave_map, wave_smp, qa.yx * l, dx * l, dz * l).w * 0.4;
-    let tb = textureSampleGrad(wave_map, wave_smp, qb * k + 0.31, dx * k, dz * k).w * 0.6 + textureSampleGrad(wave_map, wave_smp, qb.yx * l + 0.57, dx * l, dz * l).w * 0.4;
-    let t = mix(tb, ta, ka);
-    let m = clamp(much, 0.0, 1.5);
-    return clamp(smoothstep(0.72 - 0.62 * m, 0.92 - 0.42 * m, t) * min(0.35 + m, 1.0), 0.0, 1.0);
+    let m = min(much, 1.5);
+    let texels = log2(max(max(length(dx), length(dz)) * 256.0, 1.0e-4)) + log2(vec2f(0.37, 0.94));
+    let blurred = smoothstep(vec2f(1.5), vec2f(4.5), texels);
+    let fa = foam_lace(p - flow * ((a - 0.5) * water.body.w), m, blurred, dx, dz);
+    let fb = foam_lace(p - flow * ((b - 0.5) * water.body.w) + vec2f(5.3, 2.1), m, blurred, dx, dz);
+    // (nothing of it at the edge of where there is some)
+    return mix(fb, fa, ka) * smoothstep(0.0, 0.08, much);
 }
 
 fn sun_light(p: vec3f) -> vec3f {
