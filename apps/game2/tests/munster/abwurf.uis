@@ -53,7 +53,7 @@ pad release 0 rb
 wait 200
 expect text:"Laderaum leer" exists
 # (it stays open until the last one is out)
-wait 4000
+wait 7500
 pad press 0 y
 wait 100
 pad release 0 y

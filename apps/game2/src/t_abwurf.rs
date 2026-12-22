@@ -13,8 +13,9 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::bauart::{Art, Nutzen};
+use game2_core::bauart::{Art, Bauart, Nutzen};
 use game2_core::fallschirm::{hoechstens, sinkt, Phase, Wer, SICHER};
+use game2_core::fracht::Laderaum;
 use game2_core::jet::Jet;
 use game2_core::spiel::{Eingabe, Spiel, DT};
 use game2_core::welt;
@@ -238,9 +239,9 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
         };
         s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
         c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.len() == 1), || format!("{n}, {w}: es löst sich nicht: {:?}", s.meldung));
-        let halb = s.gefecht.as_ref().map_or(Vec3::ZERO, |g| g.panzer[1].bau.halb);
+        let kisten = s.gefecht.as_ref().map_or([(Vec3::ZERO, Vec3::ZERO); 2], |g| kisten(&g.panzer[1].bau));
         let (mut k, mut schief, mut tempo, mut ruck, mut frei) = (0, 0.0f64, -1.0, 0.0f64, f64::MAX);
-        let mut alt = None;
+        let (mut alt, mut vorher, mut kante, mut konus) = (None, None, 0.0f64, f64::MAX);
         while k < 60 * 120 && tempo < 0.0 {
             let vor = halten(&s, reise(art));
             s.tick(&Eingabe { vor, ..Eingabe::default() });
@@ -248,15 +249,24 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
             let g = s.gefecht.as_ref().ok_or("weg")?;
             let a = &g.schirme.abwuerfe[0];
             let (l, t) = (s.sim.iso(a.ladung.koerper).ok_or("kein Körper")?, g.panzer[0].lage(&s.sim));
-            // (its eight corners against what hangs over the way out: the roof ahead of the hinge, the tail behind it)
-            for i in 0..8 {
-                let e = Vec3::new(if i & 1 == 0 { halb.x } else { -halb.x }, if i & 2 == 0 { halb.y } else { -halb.y }, if i & 4 == 0 { halb.z } else { -halb.z });
-                let q = t.inverse_transform_point(l.transform_point(e));
-                if q.z > raum.heck {
-                    frei = frei.min(raum.breite - q.x.abs()).min(raum.decke - q.y).min(q.y - raum.boden + 0.12);
-                } else if q.z > raum.im_flug().1 {
-                    frei = frei.min(raum.decke + 0.4 * (raum.heck - q.z) - q.y);
+            // (the corners of its hull and of its turret against the hold)
+            for (m, halb) in kisten {
+                for i in 0..8 {
+                    let e = Vec3::new(if i & 1 == 0 { halb.x } else { -halb.x }, if i & 2 == 0 { halb.y } else { -halb.y }, if i & 4 == 0 { halb.z } else { -halb.z });
+                    let q = t.inverse_transform_point(l.transform_point(m + e));
+                    if q.z > raum.heck {
+                        frei = frei.min(raum.breite - q.x.abs()).min(raum.decke - q.y).min(q.y - raum.boden + 0.12);
+                    }
                 }
+            }
+            // (how fast it goes aft past the plane until its middle is over the ramp's edge; points all over it against what is behind the hold)
+            let q = t.inverse_transform_point(l.pos);
+            if let Some(z) = vorher.filter(|z| *z > raum.im_flug().1) {
+                kante = kante.max((z - q.z) / DT);
+            }
+            vorher = Some(q.z);
+            if q.z > raum.heck - 40.0 {
+                konus = konus.min(luft_dahinter(&g.panzer[0].bau, &raum, &t.inv_mul(&l), &kisten));
             }
             let v = s.sim.velocity(a.ladung.koerper).map_or(Vec3::ZERO, |v| v.0);
             if a.phase == Phase::Faellt {
@@ -285,8 +295,10 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.check(schief < 14.0, || format!("{n}, {w}: es pendelt {schief:.1} Grad"));
         c.check(ruck < 3.6, || format!("{n}, {w}: {ruck:.1} g beim Öffnen"));
         c.check(frei > 0.0, || format!("{n}, {w}: es streift das Flugzeug, {frei:.2} m"));
+        c.check(kante > 1.0 && kante <= 6.0, || format!("{n}, {w}: mit {kante:.2} m/s über die Kante der Rampe"));
+        c.check(konus > 0.15 && konus < 50.0, || format!("{n}, {w}: {konus:.2} m unter dem Heck hindurch"));
         c.check(g.panzer[0].zuladung == 0.0 && g.panzer[0].schaden.struktur > 0.999, || format!("{n}, {w}: danach noch {:.0} kg im Flugzeug", g.panzer[0].zuladung));
-        zeile.push(format!("{w} {tempo:.1} m/s {weg:.0} m {schief:.0} Grad {ruck:.1} g frei {frei:.2} ({:.0} s)", k as f64 * DT));
+        zeile.push(format!("{w} {tempo:.1} m/s {weg:.0} m {schief:.0} Grad {ruck:.1} g frei {frei:.2}, Kante {kante:.1} m/s, Heck {konus:.2} ({:.0} s)", k as f64 * DT));
         // and it drives
         s.benutzen("panzer:1");
         c.check(p(&s).bau.art == *was, || format!("{n}, {w}: man kann nach der Landung nicht einsteigen"));
@@ -298,6 +310,32 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
     }
     c.note(&format!("{n}, aus 300 m: {}", zeile.join("; ")));
     Ok(())
+}
+
+/// a vehicle's hull and its turret as boxes in its body's frame: their middle, half their size
+fn kisten(b: &Bauart) -> [(Vec3, Vec3); 2] {
+    [(Vec3::ZERO, b.halb), (Vec3::new(b.turm_x, b.dach, b.turm_z) + b.turm_mitte - b.mitte, b.turm_halb)]
+}
+
+/// how much air is over a load behind the hold: as far as the tail's door reaches (it is up) the hold's roof goes on, behind its hinge are the
+/// tail cone and the tailplane
+fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3, Vec3); 2]) -> f64 {
+    let tor = plane.gelenke.iter().filter(|g| g.nutzen == Nutzen::Auf && g.name.starts_with("heck") && g.name != "heckrampe").map(|g| g.ort.z).fold(raum.im_flug().1, f64::min);
+    let mut weit = f64::MAX;
+    for (m, halb) in kisten {
+        for i in 0..5 * 5 * 13 {
+            let u = Vec3::new((i % 5) as f64 / 2.0 - 1.0, (i / 5 % 5) as f64 / 2.0 - 1.0, (i / 25) as f64 / 6.0 - 1.0);
+            let q = rel.transform_point(*m + Vec3::new(u.x * halb.x, u.y * halb.y, u.z * halb.z));
+            if q.z > tor && q.z < raum.heck {
+                weit = weit.min(raum.decke - q.y);
+            } else if q.z <= tor {
+                for b in plane.koerper.iter().filter(|b| b.hi.z < tor + 0.1) {
+                    weit = weit.min(b.strahl(q, Vec3::Y).map_or(f64::MAX, |d| d.ein));
+                }
+            }
+        }
+    }
+    weit
 }
 
 /// the light ones that go in one behind the other
@@ -489,7 +527,7 @@ fn platz(c: &mut Ctx, art: Art) -> Result<(), String> {
     let g = crate::app::munster_gelaende();
     let was = ladungen(art);
     let mut zeile = Vec::new();
-    for (i, [x, z]) in [[-300.0, 700.0], [350.0, 500.0], [-700.0, 100.0], [500.0, -200.0], [-150.0, -400.0]].into_iter().enumerate() {
+    for (i, [x, z]) in [[-300.0, 890.0], [350.0, 690.0], [-700.0, 290.0], [500.0, -10.0], [-150.0, -210.0]].into_iter().enumerate() {
         let mut s = crate::t_munster::spiel(&g)?;
         let boden = g.hoehe(x, z);
         let (_, wer) = beladen(&mut s, art, &[was[i % was.len()]], Vec3::new(x, boden + 260.0, z), reise(art))?;

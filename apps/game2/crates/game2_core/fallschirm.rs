@@ -53,6 +53,9 @@ const GERADE: f64 = 0.90;
 /// the small canopy: it is out after (s), then it pulls the load aft (m/s²); what it holds in the air (1/m)
 const ANRISS: f64 = 0.7;
 const ZUG: f64 = 4.6;
+/// the rollers' brakes: it never goes aft faster than this (m/s).  A load that is faster has not tipped far enough when it passes under the
+/// tail: at 13 m/s a truck touches the A400M's, at 8 m/s a HMMWV the C-160's
+const ROLLT: f64 = 5.8;
 const KLEIN: f64 = 0.001_45;
 /// the plane has given a load's weight away so long after that passed the edge (s)
 const ENTLASTET: f64 = 0.6;
@@ -168,7 +171,7 @@ impl Rollen {
     fn tick(&mut self) -> bool {
         self.seit += DT;
         if self.seit > ANRISS {
-            self.tempo += ZUG * DT;
+            self.tempo += ZUG * (1.0 - self.tempo * self.tempo / (ROLLT * ROLLT)).max(0.0) * DT;
         }
         self.weg += self.tempo * DT;
         if self.weg > 0.0 {

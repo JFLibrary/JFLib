@@ -4472,11 +4472,12 @@ darüber oder unter 14 m schließt sie von selbst. Die **linke Maustaste** (Pad:
 Abstand von einer Sekunde. Bei geschlossener oder halb offener Rampe, zu schnell, in Schräglage über 26 Grad, mit leerem Laderaum oder wenn die Last außerhalb
 des Platzes herunterkäme, löst sich nichts, und es steht da, warum.
 
-**Der Weg nach unten**: Ein kleiner Schirm zieht die Last über die Rampe, an der Kante kippt sie und ist frei. Nach 1,2 s öffnen die großen Schirme
+**Der Weg nach unten**: Ein kleiner Schirm zieht die Last über die Rampe, die Bremsen der Rollen halten sie dabei unter 6 m/s; an der Kante kippt sie und ist frei. Schneller
+darf sie nicht sein: Bei 8 m/s streift ein HMMWV den Heckkegel der C-160 (dort am Modell gemessen). Nach 1,2 s öffnen die großen Schirme
 nacheinander, einer je 5 t, höchstens zehn. Sie sind zusammen immer so groß, wie die Last es braucht; darum fällt jede nach demselben Gesetz, egal wie
 schwer sie ist, und der Ort lässt sich vorausrechnen (dieselbe Rechnung ohne die Körper). Fahrzeuge stehen auf einer Plattform mit Luftkissen, die beim
 Aufsetzen nachgeben. Danach sinken die Schirme daneben zusammen, liegen 50 s und verschwinden. Das Fahrzeug steht aufrecht auf dem Boden, wie der gerade
-liegt, und fährt sofort. Unter etwa 80 m füllen sich die Schirme nicht mehr ganz: Dann schlägt es hart auf und nimmt Schaden nach den Regeln
+liegt, und fährt sofort. Unter etwa 90 m füllen sich die Schirme nicht mehr ganz: Dann schlägt es hart auf und nimmt Schaden nach den Regeln
 für harte Landungen. Abgeworfene Fahrzeuge sind leer. Das Flugzeug wird um die Last leichter und steigt ein wenig.
 
 **Was der Pilot sieht** (`abwurf_hud.rs`): rechts die Rampe, Tempo und Höhe mit der erlaubten Grenze, darunter der Laderaum mit der nächsten Last zuerst;
@@ -4490,25 +4491,27 @@ liegende Tuch in Falten nach dem Boden darunter. Staub beim Aufsetzen, das Heide
 **Für andere Lasten** (Paletten, Kisten): Ein neuer Arm von `Wer` in den drei Funktionen am Ende von `fallschirm.rs` (`verzurrt`, `losbinden`, `aufgesetzt`);
 solange `Fallschirme::haelt(koerper)` wahr ist, fasst niemand sonst den Körper an.
 
-**Geprüft** (`game2 --test abwurf`, 150 Prüfungen, 19 s): jedes Fahrzeug, das hineinpasst, aus 300 m:
+**Geprüft** (`game2 --test abwurf`, 164 Prüfungen, 17 s): jedes Fahrzeug, das hineinpasst, aus 300 m:
 
-| Last | Aufsetzen | neben der Vorhersage | Pendeln | Abstand zum Flugzeug |
-|---|---|---|---|---|
-| Wolf (2,35 t) | 6,5 m/s | unter 1 m | 5 Grad | 0,54 m |
-| HMMWV | 6,5 m/s | unter 1 m | 5 Grad | 0,56 m |
-| BMP-3 | 7,0 m/s | 1 m | 5 Grad | 0,41 m |
-| LKW HX | 7,0 m/s | 1 m | 5 Grad | 0,80 m |
-| Bradley | 7,3 m/s | 1 m | 5 Grad | 0,25 m |
-| Sherman | 7,4 m/s | 1 m | 5 Grad | 0,55 m |
-| Boxer | 7,5 m/s | 1 m | 5 Grad | 0,55 m |
+| Last | Aufsetzen | neben der Vorhersage | Pendeln | Luft im Laderaum | Luft unter dem Heck |
+|---|---|---|---|---|---|
+| Wolf (2,35 t) | 6,5 m/s | 3 m | 6 Grad | 0,54 m | 1,56 m |
+| HMMWV | 6,5 m/s | 3 m | 6 Grad | 0,56 m | 1,19 m |
+| BMP-3 | 7,0 m/s | 1 m | 5 Grad | 0,41 m | 1,50 m |
+| LKW HX | 7,0 m/s | 2 m | 5 Grad | 0,26 m | 0,16 m |
+| Bradley | 7,3 m/s | unter 1 m | 5 Grad | 0,25 m | 1,11 m |
+| Sherman | 7,4 m/s | unter 1 m | 5 Grad | 0,55 m | 1,09 m |
+| Boxer | 7,5 m/s | unter 1 m | 5 Grad | 0,55 m | 0,80 m |
 
-Alle stehen aufrecht, unbeschädigt und fahren; unten sind sie nach etwa 40 s. Drei Lasten nacheinander: 24 m Abstand, das Flugzeug ruckt mit 0,07 g. Aus 45 m
-sind Wolf und Boxer zerstört, aus 100 m heil. Über dem Übungsplatz (Heide und Wald, uneben) höchstens 2,2 m neben der Vorhersage. Zweimal derselbe Abwurf gibt dieselbe Summe.
-Jede Art der Prüfung ist einmal gebrochen worden, zwölf Brüche, alle gefunden. Fensterskript `tests/munster/abwurf.uis` (Rampe, Abwurf, Karte, Landung, Losfahren, dann dasselbe
+Die Luft ist mit Quadern für Wanne und Turm gerechnet, Tor offen. Dieselben Bahnen einmal am gebauten Modell nachgemessen (Zellen von 3 cm): Auf dem Weg hinaus kommt keine der
+sieben Lasten an das Heck; nur die Peitschenantennen streifen das Dach, wie schon im Stehen. Alle stehen aufrecht, unbeschädigt und fahren; unten sind sie nach etwa 40 s. Drei Lasten nacheinander: 29 m Abstand, das Flugzeug ruckt mit 0,07 g. Aus 45 m
+sind Wolf und Boxer zerstört, aus 100 m heil. Über dem Übungsplatz (Heide und Wald, uneben) höchstens 4,9 m neben der Vorhersage. Zweimal derselbe Abwurf gibt dieselbe Summe.
+Jede Art der Prüfung ist einmal gebrochen worden, vierzehn Brüche, alle gefunden. Fensterskript `tests/munster/abwurf.uis` (Rampe, Abwurf, Karte, Landung, Losfahren, dann dasselbe
 mit dem Pad); Bilder: `--munster-bilder DIR --nur abwurf_wolf`, `abwurf_boxer`, `abwurf_drei`. Dazu ohne Befund `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `militaer`,
 `menu`, `daten`, die Fensterskripte `a400m`, `fracht`, `jet`, `militaer`, `munster` und `check --quick`; `--sums` der Stadt unverändert; unter Linux (WSL) `abwurf` und
-`jet`, mit derselben Summe des Abwurfs wie unter Windows (`1cda88a7d518c198`).
+`jet`, mit derselben Summe des Abwurfs wie unter Windows (`d2afbe37b68f2609`).
 
 **Offen**: Abgeworfen werden bisher nur Fahrzeuge aus dem A400M; Paletten gibt es erst mit der losen Ladung der C-5, dort ist auch der Gabelstapler. Der Weg der Last
-und die Rampen der C-160 und der C-5 sind noch nicht geprüft. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
+und die Rampen der C-160 und der C-5 sind noch nicht geprüft. Griffe und Löscher am Schott stehen bis 14 cm in den
+Laderaum der A400M hinein: Ein Fahrzeug, das ganz vorn anstößt, steckt im Bild darin. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
 die Last selbst tut das. Wind gibt es nicht. Während eines Gefechts lenkt niemand außer dem Spieler ein Transportflugzeug, die KI wirft nichts ab.
