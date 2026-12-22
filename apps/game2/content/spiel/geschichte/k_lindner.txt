@@ -60,11 +60,11 @@ node worueber
 
 node zeichen
   lindner: "Ein Turm und ein Tag. Fragen Sie mich nicht. Ich fahre nur."
-  lindner: "Aber er hat's in der Woche in jede Uhr geritzt, die auf dem Tisch lag. Gepfiffen hat er dabei."
+  lindner: "Aber er hat’s in der Woche in jede Uhr geritzt, die auf dem Tisch lag. Gepfiffen hat er dabei."
   -> worueber
 
 node nachts
-  lindner: "Steht das da? Dann hat er's selber hingeschrieben, und ich hab nichts gesagt."
+  lindner: "Steht das da? Dann hat er’s selber hingeschrieben, und ich hab nichts gesagt."
   lindner: "Pferd und Wagen hat er geliehen, gefahren ist er allein. Um vier stand Lotte wieder im Stall, trocken gerieben."
   lindner: "In den Hufen hatte sie weißen Kies. Den gibt es unten in der Stadt nicht."
   -> worueber

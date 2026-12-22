@@ -73,7 +73,8 @@ pub fn platz(s: &Spiel, n: usize) -> Option<(Vec3, Vec3)> {
     Some((ort + Vec3::new(-sn * 1.35, 0.02, -cs * 1.35), ort + Vec3::new(0.0, 1.4, 0.0)))
 }
 
-/// (the scripts' `cmd 18 N`) 0..99: mark N under the loupe; 100: the cash book is opened; 101: everything the notebook can hold;
+/// (the scripts' `cmd 18 N`) 0..99: mark N under the loupe; 100: the cash book is opened; 101: everything the notebook can hold; 102: the
+/// next customer comes for his piece;
 /// 110 + N: the first N chapters are done
 pub fn zustand(s: &mut Spiel, n: u32) {
     let Some(d) = s.kapitel.as_ref().map(|k| k.daten.clone()) else { return };
@@ -93,6 +94,13 @@ pub fn zustand(s: &mut Spiel, n: u32) {
                 s.story.state.flags.insert(format!("zeichen.{}", z.kunde));
             }
             s.story.update();
+        }
+        102 => {
+            s.tuer.aufgeschlossen = true;
+            if let Some(b) = s.werkbank.as_mut() {
+                b.kunde = b.kunde.max(1);
+                b.laden = game2_core::reparatur::Laden::Regal(0);
+            }
         }
         110..=116 => {
             for q in game2_core::erzaehlung::KAPITEL.iter().take(n as usize - 110) {

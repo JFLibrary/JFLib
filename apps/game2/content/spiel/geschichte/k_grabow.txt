@@ -15,7 +15,7 @@ node start
 node fremd
   grabow: "Erlenried."
   grabow: "Wer aus der Stadt kommt und nichts bringt, der will was."
-  grabow: "An Ihrer Tafel hängt immer was für uns. Bringen Sie's mit. Dann reden wir."
+  grabow: "An Ihrer Tafel hängt immer was für uns. Bringen Sie’s mit. Dann reden wir."
   -> end
 
 node bringer

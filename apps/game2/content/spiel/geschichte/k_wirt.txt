@@ -7,7 +7,7 @@ node start
   if done(kapitel6) -> danach
   if flag(onkel.plan) and not flag(teil.winde) -> winde
   if flag(hinweis.wirt) -> bekannt
-  wirt: "Hereinspaziert! Ach, Sie sind's, der Uhrmacher. Mein Kuckuck pfeift auf dem letzten Loch! Auf dem vorletzten eigentlich, eins geht noch."
+  wirt: "Hereinspaziert! Ach, Sie sind’s, der Uhrmacher. Mein Kuckuck pfeift auf dem letzten Loch! Auf dem vorletzten eigentlich, eins geht noch."
   -> end
 
 node bekannt

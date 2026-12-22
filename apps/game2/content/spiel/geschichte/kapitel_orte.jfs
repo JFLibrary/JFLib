@@ -42,7 +42,7 @@ let leute = [
   {name: "grabow", hinweis: "Mit Stellmacher Grabow sprechen", dialog: "k_grabow", art: "alter", aussehen: 1207, haltung: "steht",
     stellen: [{ort: [584.6, 0.0, 794.8], blick: [0.3, 0.95]}]},
   {name: "achenbach", hinweis: "Mit Frau Achenbach sprechen", dialog: "k_achenbach", art: "dame", aussehen: 1208, haltung: "steht",
-    stellen: [{ort: [664.0, 0.02, 794.8], blick: [0.0, 1.0]}]},
+    stellen: [{ort: [656.6, 0.0, 793.4], blick: [0.25, 0.97]}]},
   {name: "thiele", hinweis: "Mit dem Verwalter sprechen", dialog: "k_thiele", art: "alter", aussehen: 1209, haltung: "wartet",
     stellen: [{bei: "schloss_tor"}]},
   {name: "onkel", hinweis: "Mit dem Großonkel sprechen", dialog: "k_onkel", art: "alter", aussehen: 1210, haltung: "sitzt",

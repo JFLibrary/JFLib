@@ -258,34 +258,53 @@ pub struct Dampf {
     ventil: Source,
     zylinder: [Source; 2],
     orte: Option<([Vec3; 3], f64)>,
+    /// where the chimney was a frame ago
+    vorher: Option<Vec3>,
 }
 
 impl Dampf {
     pub fn neu() -> Dampf {
         let orte = Masse::lesen().ok().map(|m| ([m.schornstein, m.ventil, m.zylinder], m.lok_rad));
-        Dampf { rauch: Source::new(Effect::Chimney), stoss: Source::new(Effect::Steam), ventil: Source::new(Effect::Steam), zylinder: [Source::new(Effect::Steam); 2], orte }
+        Dampf { rauch: Source::new(Effect::Chimney), stoss: Source::new(Effect::Steam), ventil: Source::new(Effect::Steam), zylinder: [Source::new(Effect::Steam); 2], orte, vorher: None }
     }
 
     /// a frame's: it works (four beats a turn of its wheels), it rolls, it stands and blows off
     pub fn setzen(&mut self, s: &mut Scene, fx: &mut Effects, z: Option<&ZugBild>, dt: f64) -> gpu::Result<()> {
-        let (Some(z), Some((orte, rad))) = (z, self.orte) else { return Ok(()) };
+        let (Some(z), Some((orte, rad))) = (z, self.orte) else {
+            self.vorher = None;
+            return Ok(());
+        };
         let [schorn, ventil, zyl] = orte;
         let welt = |p: Vec3| z.lage[0].transform_point(p).to_array();
-        let zieht = !z.steht && z.a > -0.05 && z.v > 0.01;
-        // the coal's smoke: always a little, more when it works
-        fx.run(s, &mut self.rauch, &Dose::new(welt(schorn)).sized(2.6).strong(if z.steht { 0.6 } else { 1.0 }).tinted([0.60, 0.60, 0.62]), dt)?;
+        let faehrt = !z.steht && z.v > 0.01;
+        let zieht = faehrt && z.a > -0.05;
+        // (out of the chimney along the way it went since the last picture, and a part of its speed with it: a plume, no dots)
+        let oben = z.lage[0].transform_point(schorn);
+        let her = self.vorher.replace(oben).filter(|v| (*v - oben).length() < 2.0);
+        let mit = z.lage[0].rot.rotate(Vec3::new(0.0, 0.0, 0.35 * z.v)).to_array();
+        let fahne = |d: Dose| {
+            let mut d = d;
+            (d.from, d.carried) = (her.map(|v| v.to_array()), mit);
+            d
+        };
+        // the coal's smoke: always, more when it works
+        fx.run(s, &mut self.rauch, &fahne(Dose::new(oben.to_array()).sized(2.8).strong(if z.steht { 0.9 } else { 1.7 }).tinted([0.62, 0.62, 0.64])), dt)?;
+        if faehrt && !zieht {
+            // (it runs out with the steam shut off: the blower alone keeps the fire's draught)
+            fx.run(s, &mut self.stoss, &fahne(Dose::new(oben.to_array()).sized(1.5).strong(0.9).tinted([0.90, 0.90, 0.92])), dt)?;
+        }
         if zieht {
             // a beat of the used steam at every quarter of a turn; fast they run into one
             let (si, _) = sincos(2.0 * z.weg / rad);
             let schlag = si * si;
             let schnell = clamp(z.v / 6.0, 0.0, 1.0);
-            fx.run(s, &mut self.stoss, &Dose::new(welt(schorn)).sized(1.7).strong(0.25 + 0.9 * (schlag * (1.0 - schnell) + 0.5 * schnell)).tinted([0.86, 0.86, 0.88]), dt)?;
+            fx.run(s, &mut self.stoss, &fahne(Dose::new(oben.to_array()).sized(1.9).strong(0.4 + 1.6 * (schlag * (1.0 - schnell) + 0.5 * schnell)).tinted([0.90, 0.90, 0.92])), dt)?;
         }
         if z.steht {
-            fx.run(s, &mut self.ventil, &Dose::new(welt(ventil)).sized(0.5).strong(0.5), dt)?;
+            fx.run(s, &mut self.ventil, &Dose::new(welt(ventil)).sized(0.6).strong(0.8), dt)?;
         }
-        // it starts with open cocks: the water out of the cylinders, to both sides
-        if zieht && z.v < 2.2 {
+        // it starts and stops with open cocks: the water out of the cylinders, to both sides
+        if faehrt && z.v < 2.2 {
             for (k, q) in self.zylinder.iter_mut().enumerate() {
                 let x = if k == 0 { 1.0 } else { -1.0 };
                 let mut d = Dose::new(welt(Vec3::new(x * (zyl.x + 0.25), zyl.y - 0.25, zyl.z))).sized(0.8).strong(0.8 * (1.0 - z.v / 2.2));
