@@ -491,6 +491,8 @@ impl Bot<'_> {
             // (not on the last metres: a step past the place would be a way round the whole block)
             if t % 600 == 0 && linie.len() > hier + 12 || linie.is_empty() || anfahrt && t % 10 == 0 {
                 match strecke(&n, &l, ziel) {
+                    // (in the middle of a turning the lane found beside the car may be the one straight on: who is on the way stays on it)
+                    Some(x) if !anfahrt && linie.get(hier).is_some_and(|p| x.0.len() > linie.len() - hier + 60 && weit(Vec3::new(p[0], 0.0, p[1]), Vec3::new(l.pos.x, 0.0, l.pos.z)) < 2.0) => {}
                     Some(x) => {
                         // (a turning missed: worth a line)
                         if !anfahrt && !linie.is_empty() && x.0.len() > linie.len() - hier + 60 {
