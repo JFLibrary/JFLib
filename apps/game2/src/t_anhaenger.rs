@@ -180,7 +180,7 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
             continue;
         }
         c.check(z.oese.z < -2.0 && (b.lastanhaenger() && z.stehen.is_empty() || z.stehen.len() >= 3 && z.stehen.len() <= 6), || format!("{n}: die Öse bei {:?}, {} Mann", z.oese, z.stehen.len()));
-        c.check(b.lastanhaenger() || b.w.schwenk < PI && b.w.waffen.iter().all(|w| w.vorrat > 0), || format!("{n}: Schwenkbereich und Vorrat"));
+        c.check(b.lastanhaenger() || (b.w.schwenk < PI || b.w.radar) && b.w.waffen.iter().all(|w| w.vorrat > 0), || format!("{n}: Schwenkbereich und Vorrat"));
     }
     let ziehen: Vec<Arc<Bauart>> = Bauart::alle()?.into_iter().filter(|b| b.haken.is_some()).collect();
     c.check(!ziehen.is_empty(), || String::from("niemand hat einen Haken"));

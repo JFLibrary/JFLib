@@ -748,6 +748,23 @@ const MOERSER: Werte = Werte {
 /// the Challenger 2's hull with a crane, a blade and a winch
 const CRARRV: Werte = Werte { masse: 61_200.0, vor: 16.4, zurueck: 8.0, anzug: 2.4, kraft: 18.5, wenden: 0.60, waffen: &[MG5], ..BUEFFEL };
 
+/// two barrels against what flies on a cross carriage a lorry pulls: it turns all round by its own current, a radar beside it leads it
+const FLAK_35: Werte = Werte {
+    masse: 6_700.0,
+    turm_tempo: 95.0 * GRAD,
+    turm_auf: 5.0,
+    rohr_tempo: 60.0 * GRAD,
+    rohr_auf: 5.0,
+    schwenk: PI,
+    rohr: [-5.0 * GRAD, 85.0 * GRAD],
+    zoom: [1.5, 4.0, 10.0],
+    zoom_tempo: [0.55, 0.22, 0.08],
+    radar: true,
+    haubitze: false,
+    waffen: &[GDF_35],
+    ..FELDHAUBITZE
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -829,6 +846,7 @@ arten! {
     Kornet "kornet_em" "Kornet-EM" "An die Kornet-EM treten" 1 KORNET_EM;
     Moerser120 "moerser_120" "Mörser 120 mm" "An den Mörser treten" 0 MOERSER;
     Crarrv "crarrv" "CRARRV" "In den CRARRV steigen" 0 CRARRV;
+    Flak35 "flak_35_gdf" "35-mm-Zwillingsflak" "An die Zwillingsflak treten" 0 FLAK_35;
 }
 
 impl Art {
@@ -876,7 +894,7 @@ impl Art {
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
     pub fn gezogen(self) -> bool {
-        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "spike_lr2" | "kornet_em" | "moerser_120")
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120")
     }
 
     pub fn repariert(self) -> bool {

@@ -395,8 +395,10 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
         }
         // (what stands on the ground, ready to fire: in a line behind the first row, on the park's concrete)
         if art.gezogen() {
-            let o = (Vec3::new(30.0 + stellung, y, HOF[1] + 11.0), 0.0);
-            stellung += 9.0;
+            // (a gun on wheels needs room for its arms and for the lorry before its eye)
+            let breit = if s.gefecht.as_ref().is_some_and(|g| g.bau[art.nr()].gezogen.as_ref().is_some_and(|z| z.tragbar())) { 9.0 } else { 18.0 };
+            let o = (Vec3::new(30.0 + stellung + 0.5 * (breit - 9.0), y, HOF[1] + 11.0), 0.0);
+            stellung += breit;
             s.panzer_dazu(art, o, o);
             if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.last_mut()) {
                 p.hinstellen(true);

@@ -214,3 +214,6 @@ moerser_120_wrack2 fahrzeuge/moerser_120.jfs teile=1 zustand=ausgebrannt
 crarrv fahrzeuge/crarrv.jfs teile=1
 crarrv_wrack1 fahrzeuge/crarrv.jfs teile=1 zustand=beschaedigt
 crarrv_wrack2 fahrzeuge/crarrv.jfs teile=1 zustand=ausgebrannt
+flak_35_gdf fahrzeuge/flak_35_gdf.jfs teile=1
+flak_35_gdf_wrack1 fahrzeuge/flak_35_gdf.jfs teile=1 zustand=beschaedigt
+flak_35_gdf_wrack2 fahrzeuge/flak_35_gdf.jfs teile=1 zustand=ausgebrannt

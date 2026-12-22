@@ -197,6 +197,8 @@ pub const M242: Waffe = Waffe { name: "25-mm-Maschinenkanone", kaliber: 25.0, du
 pub const A72_30: Waffe = Waffe { name: "30-mm-Maschinenkanone", munition: Munition::Voll, durchschlag: 60.0, abfall: 22.0, v0: 1120.0, tempo: 5.5, magazin: 100, nachladen: 5.0, vorrat: 500, rueckstoss: 800.0, wirkung: 0.22, ..MK30 };
 pub const A70_100: Waffe = Waffe { name: "100-mm-Kanone", munition: Munition::Spreng, kaliber: 100.0, durchschlag: 40.0, abfall: 0.0, v0: 355.0, nachladen: 6.0, vorrat: 40, rueckstoss: 8_000.0, splitter: 1.0, wirkung: 0.9, spreng: 7.5, ladung: 2.0, muendung: 1, ..LEER };
 pub const KDA_35: Waffe = Waffe { name: "2 x 35-mm-Flak", munition: Munition::Spreng, kaliber: 35.0, durchschlag: 40.0, abfall: 14.0, v0: 1175.0, tempo: 18.0, magazin: 120, nachladen: 6.0, vorrat: 680, rueckstoss: 700.0, streut: 0.0022, splitter: 0.3, wirkung: 0.10, spreng: 2.4, ladung: 0.11, rohre: 2, ..LEER };
+/// the towed twin gun: a magazine of drums on each side of its platform
+pub const GDF_35: Waffe = Waffe { magazin: 112, nachladen: 7.0, vorrat: 448, streut: 0.0020, ..KDA_35 };
 pub const KDG_35: Waffe = Waffe { name: "35-mm-Flak", tempo: 16.0, magazin: 60, nachladen: 5.0, vorrat: 252, streut: 0.0016, spreng: 2.8, rohre: 1, ..KDA_35 };
 /// the helicopters' cannons
 pub const M230: Waffe = Waffe { name: "30-mm-Bordkanone", munition: Munition::Hohl, kaliber: 30.0, durchschlag: 50.0, abfall: 0.0, v0: 805.0, tempo: 10.4, magazin: 60, nachladen: 3.0, vorrat: 1200, rueckstoss: 200.0, streut: 0.0040, splitter: 0.3, wirkung: 0.16, spreng: 1.8, ladung: 0.03, ..LEER };
