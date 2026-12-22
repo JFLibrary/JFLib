@@ -597,6 +597,10 @@ impl SceneWater {
                 mine.sort_by(|a, b| a.0.total_cmp(&b.0));
                 mine.truncate(RIPPLES_MAX);
             }
+            // (only a step moves what is in the field: without one it stays where it was, more than sixty frames a second would tear the waves away)
+            if let (0, Some((_, was))) = (rip.steps, rip.at) {
+                rip.now = was;
+            }
         }
         self.pushed = mine.len() as u32;
         // ---- the block

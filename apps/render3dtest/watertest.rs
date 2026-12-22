@@ -324,24 +324,25 @@ fn ripples(t: &mut T, dev: &Device) -> Option<()> {
     w.detail = WaterDetail::new(0, 256);
     // (in the middle of a cell of 0.2 m, so that both sides are the same)
     let at = [0.1, 0.1];
-    let go = |t: &mut T, moves: f64, until: f64| -> Option<Vec<Field>> {
+    let go = |t: &mut T, moves: f64, until: f64, twice: u32| -> Option<Vec<Field>> {
         let mut p = pool(t, dev, Some(&w))?;
         let (mut fields, n) = (Vec::new(), (until * 60.0) as u32);
-        for k in 0..=n {
-            let time = f64::from(k) / 60.0;
+        // (`twice` frames a step: some of them move the eye and step nothing)
+        for i in 0..=n * twice {
+            let (k, time) = (i.div_ceil(twice), f64::from(i) / f64::from(60 * twice));
             p.l.s.set_time(time);
             p.l.s.set_camera(&look([moves * time, 9.0, 0.0], [0.0, -1.0, 0.0], 40.0, ASPECT));
             // (pushed for a tenth of a second, after a first frame that sets the field down)
             let push = [Ripple::new(at, 0.7, 1.0)];
             t.res(p.l.s.set_ripples(if (1..=6).contains(&k) { &push } else { &[] }), "set_ripples")?;
             p.l.pic(t, "rings")?;
-            if [60, 240, n].contains(&k) {
+            if i % twice == 0 && [60, 240, n].contains(&k) {
                 fields.push(Field::read(t, &p)?);
             }
         }
         Some(fields)
     };
-    let f = go(t, 0.0, 30.0)?;
+    let f = go(t, 0.0, 30.0, 1)?;
     let [early, later, last] = &f[..] else { t.ok(false, "ripples: three fields"); return None };
     // ---- the same to all four sides
     let (mut apart, mut front) = (0.0f64, [0.0f64; 2]);
@@ -362,18 +363,20 @@ fn ripples(t: &mut T, dev: &Device) -> Option<()> {
     t.ok((speed - 2.3).abs() < 0.25, &format!("their front goes {speed:.2} m/s (2.3)"));
     t.ok(last.most() < 0.02 * early.most(), &format!("after half a minute they are gone: {:.2} % left", 100.0 * last.most() / early.most()));
     // ---- the eye goes 4 m/s: the field with it, the rings stay
-    let g = go(t, 4.0, 4.0)?;
-    let m = g.get(1)?;
-    let (mut n, mut most) = (0, 0.0f64);
-    // (the field's edge, five metres of it where the rings die away, has come close on one side)
-    for k in -25..=40 {
-        for j in -40..=40 {
-            let (x, z) = (at[0] + 0.2 * f64::from(k), at[1] + 0.2 * f64::from(j));
-            most = most.max((m.height(x, z) - later.height(x, z)).abs());
-            n += 1;
+    for (twice, name) in [(1, "60"), (2, "120")] {
+        let g = go(t, 4.0, 4.0, twice)?;
+        let m = g.get(1)?;
+        let (mut n, mut most) = (0, 0.0f64);
+        // (the field's edge, five metres of it where the rings die away, has come close on one side)
+        for k in -25..=40 {
+            for j in -40..=40 {
+                let (x, z) = (at[0] + 0.2 * f64::from(k), at[1] + 0.2 * f64::from(j));
+                most = most.max((m.height(x, z) - later.height(x, z)).abs());
+                n += 1;
+            }
         }
+        t.ok(m.at != later.at && most < 0.01 * later.most(), &format!("{name} frames a second: the field went from {:?} to {:?} with the eye, the rings stayed: {n} cells at most {:.2} % apart", later.at, m.at, 100.0 * most / later.most()));
     }
-    t.ok(m.at != later.at && most < 0.01 * later.most(), &format!("the field went from {:?} to {:?} with the eye, the rings stayed: {n} cells at most {:.2} % apart", later.at, m.at, 100.0 * most / later.most()));
     Some(())
 }
 

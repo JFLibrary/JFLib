@@ -1559,7 +1559,7 @@ impl Eins {
             let y = gel.hoehe(x, z);
             // (water) over it: spray
             if let Some(y) = gel.spiegel(x, z).filter(|w| w - y > 0.15) {
-                let d = Dose::towards([x, y + 0.2, z], [co, 0.12, si]).sized(1.2).strong(1.1 * k).over_ground(y);
+                let d = Dose::towards([x, y + 0.2, z], [co, 0.12, si]).sized(1.35).strong(1.7 * k).over_ground(y);
                 rauch.fx.run(s, &mut q.spruehen[i], &d, blick.dt)?;
                 continue;
             }
