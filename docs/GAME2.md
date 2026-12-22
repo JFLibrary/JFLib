@@ -4933,7 +4933,7 @@ Rampe, Tür und Fahrwerk, LB lässt den Hubschrauber sinken.
 
 **Dabei behoben** (unter anderem): Die Anzeige wuchs nicht mit dem Fenster, bei 4K war sie winzig, bei 1280 × 720 verdeckte sie das halbe rechte Bild. Die Hilfe lief aus ihrem Kasten,
 weil Breiten geschätzt waren. Tempo und Höhe standen im Flugzeug mehrmals da und widersprachen sich. Fahrzeuge nur mit MG nannten eine „Kanone“. Die Abwurfmarke lag auf dem Kompass. Bei Flugzeugen mit vier Triebwerken hieß es „Beide Triebwerke aus“, sobald links und
-rechts je eines fehlte; jetzt wird gezählt. Der Stapler hatte einen „Kommandanten“.
+rechts je eines fehlte; jetzt wird gezählt, auch bei der F-35 mit ihrem einen. Beim Schweben warnt nichts mehr „Zu langsam!“. Der Stapler hatte einen „Kommandanten“.
 
 **Platz für mehr.** Drei Stellen nehmen ohne Umbau weitere Zeilen auf. Bis zu vier Sitze: Was `tasten.rs` `plaetze` nennt, steht in der Reihe über der Ecke unten links (F1 bis F4). Was ein
 Fahrzeug außer seinen Waffen mitführt (`ecken.rs` `vorrat`: Nebel, Täuschkörper, später Räumschnüre), steht am Fuß dieser Ecke, eine Zeile je Art. Was der Spieler zu Fuß außer den zwei

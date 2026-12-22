@@ -16,7 +16,7 @@ use alloc::vec::Vec;
 use core::cell::RefCell;
 
 use game::View;
-use game2_core::bauart::{Antrieb, Art};
+use game2_core::bauart::{Antrieb, Art, Teil};
 use game2_core::beschuss::Ausgang;
 use game2_core::gefecht::Treffermeldung;
 use game2_core::munster::Gelaende;
@@ -315,7 +315,7 @@ fn schwebt(s: &mut Spiel, an: bool, boden: bool) -> bool {
     true
 }
 
-/// what a plane that hangs on its nozzle is told, and one that never does is not
+/// what a plane that hangs on its nozzle is told, and one that never does is not; how many engines are out
 fn schweben(c: &mut Ctx, b: &mut Buehne) {
     let mut mal = 0;
     let da = arten(&b.da.borrow().s);
@@ -327,6 +327,33 @@ fn schweben(c: &mut Ctx, b: &mut Buehne) {
             continue;
         }
         let v = |s: &Spiel| blatt(s).alle.iter().find(|g| g.tasten == "V").map(|g| g.wort.clone());
+        // ---- its engines
+        let langsam = |s: &mut Spiel, wie: bool| {
+            let Some(j) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(g.mein)).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) else { return };
+            (j.grenze, j.tempo, j.steigt, j.bis_boden) = (wie, if wie { 1.0 } else { 150.0 }, 0.0, 1234.0);
+        };
+        let warnt = |s: &Spiel| s.panzer().and_then(|p| crate::jet_hud::warnung(s, p)).map_or(String::new(), |w| w.text);
+        langsam(&mut da.s, false);
+        c.check(warnt(&da.s).is_empty(), || format!("{n}: warnt im ruhigen Flug: {}", warnt(&da.s)));
+        let mein = da.s.gefecht.as_ref().map_or(0, |g| g.mein);
+        if let Some(p) = da.s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(mein)) {
+            let motoren: Vec<usize> = (0..p.bau.module.len()).filter(|&k| p.bau.module[k].teil == Teil::Motor).collect();
+            let soll = [t("Triebwerk aus! Gleiten und landen, oder zweimal E."), t("Beide Triebwerke aus! Gleiten und landen, oder zweimal E."), t("Alle Triebwerke aus! Gleiten und landen.")];
+            let soll = &soll[if p.jet().is_some_and(|j| j.kabine.is_some()) { 2 } else { motoren.len().clamp(1, 2) - 1 }];
+            for k in &motoren {
+                p.schaden.teile[*k] = 0.0;
+            }
+            let ist = warnt(&da.s);
+            c.check(ist == *soll, || format!("{n} mit {} Triebwerken, alle aus: {ist}", motoren.len()));
+            if let Some(p) = da.s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(mein)) {
+                for k in &motoren {
+                    p.schaden.teile[*k] = 1.0;
+                }
+            }
+        }
+        // ---- too slow: when it flies, not when it hangs there
+        langsam(&mut da.s, true);
+        c.check(warnt(&da.s) == t("Zu langsam! Schub geben, Nase senken."), || format!("{n}: fällt gleich, gesagt wird {:?}", warnt(&da.s)));
         let kann = schwebt(&mut da.s, false, false);
         c.check((v(&da.s).as_ref() == Some(&t("schweben"))) == kann, || format!("{n}: V tut im Flug {:?}, schweben kann es {kann}", v(&da.s)));
         if kann {
@@ -334,12 +361,14 @@ fn schweben(c: &mut Ctx, b: &mut Buehne) {
             for boden in [false, true] {
                 schwebt(&mut da.s, true, boden);
                 blatt_pruefen(c, &da.s, &format!("{n}, schwebt, am Boden {boden}"));
+                c.check(warnt(&da.s).is_empty(), || format!("{n}: warnt beim Schweben: {}", warnt(&da.s)));
                 c.check(v(&da.s) == Some(t("weiterfliegen")), || format!("{n}: V tut beim Schweben {:?}", v(&da.s)));
                 let rat = da.s.panzer().and_then(crate::jet_hud::boden).unwrap_or_default();
                 c.check(rat.iter().any(|g| g.tasten == "V"), || format!("{n}: unten steht nicht, wie es weiterfliegt ({} Griffe)", rat.len()));
             }
             schwebt(&mut da.s, false, false);
         }
+        langsam(&mut da.s, false);
         zustand(&mut da.s, false, false);
     }
     c.check(mal > 0, || String::from("kein Flugzeug, das schwebt"));

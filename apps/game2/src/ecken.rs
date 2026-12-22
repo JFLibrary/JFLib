@@ -773,7 +773,7 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
         let hoehe = f.ueber.max(0.0);
         let hoehe = if hoehe < 100.0 { (hoehe + 0.5) as i64 } else { crate::jet_hud::rund(hoehe, 10.0) };
         let knapp = jet.is_some_and(|j| j.bis_boden < 4.0 && !j.boden && j.fahrwerk < 0.5);
-        let langsam = jet.is_some_and(|j| j.grenze && j.tempo < 95.0 && !j.boden);
+        let langsam = jet.is_some_and(|j| j.grenze && j.tempo < 95.0 && !j.boden && j.senkrecht == 0.0);
         let je = if m.klein { 84.0 } else { 92.0 };
         let gross = Schrift::neu(38.0, HELL).fett();
         let a = h.passend(&tempo, je - 8.0, Schrift { farbe: if langsam { GELB } else { HELL }, ..gross });
@@ -1129,6 +1129,7 @@ fn handwaffen(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, s: &Spiel, 
             bild: Zeichen::Modell(Quelle::Waffe(w.clone())),
         });
     }
+    l.push(Bewaffnung { griff: Some(Griff::mit("3", "", String::new())), name: t("Hände"), zahl: String::new(), rest: None, stand: String::new(), zeigt: None, laedt: None, bild: Zeichen::Ohne });
     // ---- the hand grenades; the one he throws is what he has in his hand
     for (k, (w, n)) in WUERFE.iter().zip(sch.granaten).enumerate() {
         l.push(Bewaffnung {
@@ -1144,7 +1145,6 @@ fn handwaffen(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, s: &Spiel, 
     }
     // (which one he takes up is lit at once, while it still comes up)
     let an = sch.wurf.map(|w| w.0 + 3).or(sch.soll).map_or(usize::MAX, |k| l.iter().position(|b| b.griff.as_ref().is_some_and(|g| g.tasten == ZIFFER[k as usize % 9])).unwrap_or(usize::MAX));
-    l.push(Bewaffnung { griff: Some(Griff::mit("3", "", String::new())), name: t("Hände"), zahl: String::new(), rest: None, stand: String::new(), zeigt: None, laedt: None, bild: Zeichen::Ohne });
     eck(h, &l, an, None);
     // ---- the weapon itself from the side
     if let (Some(Bewaffnung { bild: Zeichen::Modell(q), laedt: None, rest, zahl, .. }), Some(welt)) = (l.get(an), welt) {

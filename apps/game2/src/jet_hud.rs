@@ -175,7 +175,7 @@ pub fn warnung(s: &Spiel, p: &Panzer) -> Option<Warnung> {
         return sag("Hochziehen!", true);
     }
     if aus > 0 && aus == alle && !j.boden {
-        return sag(if j.kabine.is_some() { "Alle Triebwerke aus! Gleiten und landen." } else { "Beide Triebwerke aus! Gleiten und landen, oder zweimal E." }, true);
+        return sag(if j.kabine.is_some() { "Alle Triebwerke aus! Gleiten und landen." } else if alle == 1 { "Triebwerk aus! Gleiten und landen, oder zweimal E." } else { "Beide Triebwerke aus! Gleiten und landen, oder zweimal E." }, true);
     }
     if !j.boden && p.teil(|t| t == Teil::Fluegel) <= 0.0 {
         return sag(if j.kabine.is_some() { "Flügel verloren!" } else { "Flügel verloren! Zweimal E: Schleudersitz." }, true);
@@ -183,7 +183,8 @@ pub fn warnung(s: &Spiel, p: &Panzer) -> Option<Warnung> {
     if j.umkehr {
         return sag("Rand des Luftraums: Das Flugzeug dreht um.", false);
     }
-    if !j.boden && j.grenze && j.tempo < w.anflug * 0.92 && ueber > 4.0 {
+    // (on its nozzle it stands in the air as it should)
+    if !j.boden && j.senkrecht == 0.0 && j.grenze && j.tempo < w.anflug * 0.92 && ueber > 4.0 {
         return sag("Zu langsam! Schub geben, Nase senken.", true);
     }
     if !j.boden && j.raum.is_some_and(|r| p.lage(&s.sim).pos.y > r.decke - 60.0) {
@@ -216,7 +217,8 @@ pub fn boden(p: &Panzer) -> Option<Vec<Griff>> {
         return None;
     }
     if p.flug.as_ref().map_or(0.0, |f| f.dreht) < 0.95 {
-        return Some(alloc::vec![Griff::neu("", "", "Die Triebwerke laufen hoch.")]);
+        let eins = p.bau.module.iter().filter(|m| m.teil == Teil::Motor).count() == 1;
+        return Some(alloc::vec![Griff::neu("", "", if eins { "Das Triebwerk läuft hoch." } else { "Die Triebwerke laufen hoch." })]);
     }
     if j.tempo > j.w.abheben && j.hebel > 0.5 && j.ziel.y < 0.035 {
         return Some(alloc::vec![Griff::neu("maus", "RS", "hoch: abheben")]);

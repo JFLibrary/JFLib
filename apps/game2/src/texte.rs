@@ -860,6 +860,8 @@ pub const FENSTER: &[&str] = &[
     "{}: fertig in {} s",
     // ---- (Munster) the display in four corners (ecken.rs, tasten.rs and the marks in the middle)
     "Alle Triebwerke aus! Gleiten und landen.",
+    "Triebwerk aus! Gleiten und landen, oder zweimal E.",
+    "Das Triebwerk läuft hoch.",
     "{} Triebwerke ausgefallen.",
     // ---- (Munster) the display in four corners (ecken.rs, tasten.rs and the marks in the middle)
     "Bild auf",
