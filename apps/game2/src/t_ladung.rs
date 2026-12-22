@@ -192,14 +192,15 @@ fn gabel(c: &mut Ctx) -> Result<(), String> {
         lauf(&mut s, 60, &NICHTS);
         arm(&mut s, 0, -1.0, |_| false);
         c.check(matches!(s.gefecht.as_ref().and_then(|g| g.gabelstand(&s.sim)), None | Some(Gabelstand::Vor { .. })), || format!("{}: von weitem meldet die Gabel etwas anderes", so.name));
-        // ---- until the carriage is at it; with the forks at their lower stop nobody is told to lower them
+        // ---- until the carriage is at it; it nods as it starts and brakes, and the tines point over the pocket: with the forks at their lower
+        // stop nobody is told to lower them
         let mut tiefer = 0;
-        for z in [6.4, 5.6, 4.8] {
-            fahren(&mut s, 0.0, z + so.halb.z, 0.8);
-            s.tick(&Eingabe { bremse: true, ..NICHTS });
+        for t in 0..60 * 12 {
+            let da = lage(&s).pos.z < 5.4 + so.halb.z;
+            s.tick(&Eingabe { vor: f64::from(u8::from(!da && t % 90 < 45)), bremse: da || t % 90 >= 45, ..NICHTS });
             tiefer += i32::from(matches!(s.gefecht.as_ref().and_then(|g| g.gabelstand(&s.sim)), Some(Gabelstand::Vor { hoch, .. }) if hoch < 0.0));
         }
-        c.check(tiefer == 0, || format!("{}: die Gabel ist ganz unten und soll noch tiefer", so.name));
+        c.check(tiefer == 0, || format!("{}: die Gabel ist ganz unten und soll in {tiefer} Takten noch tiefer", so.name));
         fahren(&mut s, 0.0, 2.75 + so.halb.z, 0.8);
         let da = wo(&s, n);
         c.check(da.pos.z.abs() < 0.25 && s.gefecht.as_ref().is_some_and(|g| g.ladung.stuecke[n].drin), || format!("{}: die Zinken gehen nicht hinein, sie steht bei {:.2}", so.name, da.pos.z));

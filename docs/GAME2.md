@@ -4414,3 +4414,80 @@ lösten das (beides nicht gebaut: das Gelenk `zweibein` stellt `Schuetze::gelenk
 Mustersuchen aus wenigen Starts, kein globales Optimum; das Körpermodell aus Ellipsoiden ist grob, die Wahrheit sagt die Prüfung mit der Waffe.
 Die Zeile mit den Tasten des Pads erscheint nur mit leeren Händen: die Leiste der Waffen (`handwaffe_hud.rs`) nennt sie nicht. Die Besatzungen
 tragen weiter die olivgrüne Figur; liegend stoßen Arme und Waffe weiter nicht an.
+
+## Munster: C-5 Super Galaxy, Geländestapler, Paletten und Versorgungsanhänger (Stand 22.12.2026)
+
+Der Wunsch des Nutzers: „US Air Force C5 Super Galaxy Frachtflugzeug. Nicht verkleinert, Originalmaße. Dass man wirklich mit mehreren Fahrzeugen
+reinfahren kann. + Ein Gabelstapler (einer von diesen extra starken Militärstaplern) + Paletten und Militärboxen, die man in das Flugzeug einladen
+und ausladen kann. Und ein Anhänger mit Supplies, den man an den Truck anhängen kann.“
+
+**Das schwere Vorfeld** (`flugplatz.rs`: `SCHWER`, `SCHWER_STAND`, `PARK`, `STAPLER_STAND`, `VERSORGUNG_STAND`): Beton nördlich des alten Vorfelds, x −1021
+bis −900, z 60 bis 330, mit eigenem Rollweg zur Bahn und Wendeflächen an beiden Bahnenden. Die C-5 steht bei (−960, 190) und schaut nach Norden. Hinter ihrer
+Rampe warten zwei Wölfe hintereinander, jeder auf der Seite, auf der er im Laderaum steht, links dahinter ein Lkw mit dem Versorgungsanhänger, rechts der Platz der Lasten mit dem Stapler davor.
+
+### Die C-5 (`content/fahrzeuge/c5*.jfs`)
+
+75,31 m lang, 67,9 m Spannweite, 19,84 m hoch, 28 Räder. Der Laderaum ist 37 m lang, 5,8 m breit und 4,1 m hoch, vorn und hinten offen, 127 t. Keine
+Hoheitszeichen und keine Schrift einer Luftwaffe, nur Nummern und Warnhinweise.
+
+- **T** am Boden: Bugtor und Hecktüren gehen auf, sie kniet 1,15 m tief, dann kommen beide Rampen (`FOLGT` und `KNIET` in `c5_masse.jfs`), zusammen gut 20
+  Sekunden; zu in umgekehrter Folge. Solange etwas auf einer Rampe steht, bleibt sie offen, und der Hinweis sagt es.
+- **Hinein am Heck, hinaus am Bug.** Der Laderaum ist eine Angabe je Art (`fracht.rs`: `Laderaum`, `Bug` für den zweiten Ausgang) statt einer Rechnung nur für die
+  A400M; die Transall steht als `C160` schon darin. Geprüft sind fünf Fahrzeuge mit zusammen 123,5 t, zwei davon nebeneinander. Was zu hoch, zu breit, zu lang oder zu
+  schwer ist, hält eine Sperre am Fuß der Rampe auf, der Hinweis nennt Maß und Grenze.
+- **V** sichert das Fahrzeug, in dem man sitzt, und wechselt ins Cockpit; bei offenem Laderaum übernimmt V das hinterste. Lkw und Anhänger werden zusammen gesichert.
+- **Der Blick** von außen geht beim Hinauffahren nicht in das Heck: `Laderaum::himmel` nennt dessen Unterseite nur für die Kamera, Fahrzeuge stoßen nicht daran.
+- **Fliegen**: vier Triebwerke, Schubumkehr; mit S rollt sie am Boden rückwärts. Leer hebt sie nach 513 m ab, mit 120 t nach 787 m, die Landung braucht 580 bis
+  610 m. Das ist viel kürzer als in Wirklichkeit, damit die Bahn des Platzes reicht.
+
+### Der Geländestapler (`stapler*.jfs`) und die Lasten (`ladung.rs`)
+
+16,8 t, Allradlenkung, geschlossene Kabine, zweistufiger Mast mit 3,5 m Hub, trägt 6 t. **W A S D** fährt. **B** wechselt an die Gabel: **1** heben, **2** neigen, **3**
+Zinkenabstand, **W S** bewegt das gewählte Gelenk, **A D** die Gabel zur Seite, **B** wieder fahren. Vor einer Last sagt der Hinweis, was sie ist und wiegt, wie weit, wie
+hoch und wie weit zur Seite noch fehlt, dann „B: anheben“.
+
+- Eine Last ist ein eigener Starrkörper mit Taschen (`Tasche`). Die Zinken greifen, wenn beide in den Taschen stecken und mindestens 62 % der Tiefe darunter
+  liegen, sonst schieben sie. Angehoben hängt die Last an einem Gelenk, was darauf steht, kommt mit. Mehr als 6 t hebt die Gabel nicht.
+- In der Fahrt steigt die Gabel vor einer Rampe von selbst und sinkt dahinter auf die gewählte Höhe zurück (`vor_der_gabel`, `Panzer::gehoben`).
+- Neun Sorten (`content/militaer/ladung_*.jfs`, `SORTEN`): zwei Luftpaletten unter Netz (3 400 und 2 650 kg), zwei Holzpaletten, drei Kisten, Fass, Stromaggregat
+  (7 400 kg, zu schwer für den Stapler). 41 Stück stehen auf dem Platz, gezeichnet als Instanzen; hundert ruhende kosten 0,03 ms im Takt.
+- Im Flugzeug liegt eine Last frei, bis T den Laderaum schließt. Dann ist sie verzurrt und fliegt als Teil des Flugzeugs mit. Wird es zerstört, ist sie weg; **R**
+  stellt alles zurück. Dasselbe gilt für A400M und C-160.
+
+### Der Versorgungsanhänger (`versorgungsanhaenger*.jfs`)
+
+Tandemachser, 4,9 t leer, beladen mit zwei Luftpaletten und einer Holzpalette (6 830 kg). Der Lkw steht einen halben Meter davor: **V** hängt an und ab. Gezogen wird er wie
+die Haubitze (`anhaenger.rs`), auch rückwärts, bis 74 Grad geknickt.
+
+- **T** (zu Fuß daneben oder auf seinem Platz) lässt die drei Bordwände herab, dann lädt der Stapler von beiden Seiten. In der Fahrt gehen sie nicht auf. Steht eine
+  Last über den Rand, gehen sie nicht zu, und der Hinweis sagt es.
+- Geschlossen ist die Ladung mit dem Anhänger verbunden, offen liegt sie frei. Auf den Federn rutschte lose Ladung 14 cm je Sekunde: Die Kräfte der Räder stecken
+  im Tempo des Anhängers, wenn der Löser die Reibung rechnet. Darum wird er mit offenen Wänden festgehalten, und die Last steht auf einem eigenen, unbewegten Boden.
+  Beladen und geschlossen kroch er im Stand; jetzt holen ihn die Bremsen dorthin zurück, wo er stehen blieb. Wird er zerstört, liegt seine Ladung frei.
+
+### Prüfen und Zahlen
+
+```
+build/win/game2.exe --test c5,ladung,versorgung --welt build/game2-stadt --munster WELT
+python apps/game2/tools/munster.py --skripte c5 stapler --aus WELT --spiel build/win/game2.exe
+build/win/game2.exe --munster-bilder build/bilder --nur ladung --welt build/game2-stadt --munster WELT      # auch: versorgung, fahr_c5, kosten
+```
+
+`c5.uis` lädt zwei Wölfe nebeneinander und fährt einen am Bug hinaus. `stapler.uis` holt eine Kiste aus der Reihe, setzt sie in der C-5 ab, lässt sie verzurren und holt sie
+wieder heraus. Beide nennen Arten mit ihrer Nummer (`cmd 16 28` die C-5, `cmd 16 29` der Stapler): Kommt in `arten.rs` davor eine Art dazu, müssen sie mit. `cmd 32 N` (nur
+in Skripten) stellt das eigene Fahrzeug samt Last N Meter hinter die Rampe der C-5.
+
+**Bildzeit** (`--munster-bilder … --nur kosten`, Release, RTX 2070 SUPER, Median): am Vorfeld 4,72 ms vorher und 4,82 ms jetzt (GPU 3,93 und 4,16), am Platz der
+Lasten 4,52 und 4,67 ms (GPU 3,99 und 4,02), auf der Heide beide Male 7,89 ms. „Vorher“ ist dasselbe Programm auf der Welt ohne diese Modelle und ohne das neue
+Vorfeld. Der Takt der Regeln blieb unter 0,8 ms. Hof und Luft schwankten stärker als jeder Unterschied, weil nebenan gebaut wurde.
+
+**Prüfung der Modelle** (`modeltool --pruefen`): C-5, Stapler und Anhänger 0 Befunde, heil und als beide Wracks, jedes Gelenk an beiden Enden und dazwischen.
+
+**Geprüft**: `game2 --test` `jet` (9980), `flug` (289), `panzer` (2108), `munster` (1214), `anhaenger` (98), `militaer` (110), `menu` (3315), `daten` (55), `ladung` (108), `c5` (57)
+und `versorgung` (29) ohne Befund; alle 17 Fensterskripte des Platzes; unter Linux (WSL) `jet`, `c5`, `ladung`, `versorgung`, `anhaenger`; `check --quick`; `--sums` der Stadt
+unverändert (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`). Die neuen Prüfungen sind einmal gebrochen: ohne
+`himmel` steckt der Blick an 7 bis 9 von 48 Stellen im Heck, ohne das Zurücksinken steht die Gabel hinter der Rampe 32 cm hoch und schiebt die Kiste, ein umgesetzter Stapler
+fährt mit den alten Körpern seiner Gabel im Bogen. `tiger.uis` zählte schon vorher zwei Fahrzeuge zu wenig; jetzt steht dort 32 gegen 15.
+
+**Offen**: Niemand ist sie bisher von Hand geflogen oder hat von Hand geladen. Eine Last im Laderaum lässt sich nicht einzeln verzurren, erst T sichert alle.
+Der Stapler stapelt nach Augenmaß, eine Marke für die Stelle, an der eine Last stehen wird, gibt es nicht. Auf dem Pad liegt die Gabel nicht, sie braucht die Tastatur.
