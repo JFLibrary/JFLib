@@ -420,7 +420,7 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" => Zeichen::Artillerie,
         "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" => Zeichen::Pionier,
-        "bergepanzer_bueffel" | "brem_1m" => Zeichen::Bergung,
+        "bergepanzer_bueffel" | "brem_1m" | "crarrv" => Zeichen::Bergung,
         "lkw_man_hx" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
         _ if a.fliegt() => Zeichen::Hubschrauber,

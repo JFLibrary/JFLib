@@ -710,6 +710,9 @@ const MOERSER: Werte = Werte {
     ..FELDHAUBITZE
 };
 
+/// the Challenger 2's hull with a crane, a blade and a winch
+const CRARRV: Werte = Werte { masse: 61_200.0, vor: 16.4, zurueck: 8.0, anzug: 2.4, kraft: 18.5, wenden: 0.60, waffen: &[MG5], ..BUEFFEL };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -787,6 +790,7 @@ arten! {
     SpikeLr2 "spike_lr2" "Spike LR2" "An die Spike LR2 treten" 0 SPIKE_LR2;
     Kornet "kornet_em" "Kornet-EM" "An die Kornet-EM treten" 1 KORNET_EM;
     Moerser120 "moerser_120" "Mörser 120 mm" "An den Mörser treten" 0 MOERSER;
+    Crarrv "crarrv" "CRARRV" "In den CRARRV steigen" 0 CRARRV;
 }
 
 impl Art {
@@ -838,7 +842,7 @@ impl Art {
     }
 
     pub fn repariert(self) -> bool {
-        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m")
+        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv")
     }
 
     /// a helicopter, a jet
