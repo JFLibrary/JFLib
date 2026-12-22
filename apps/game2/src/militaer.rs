@@ -266,7 +266,7 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
             hinstellen(s, boden(x + 4.0, z + 14.0), auge(boden(x, z)));
         }
         Standort::Heliport => {
-            let (a, b) = (PADS[1], PADS[6]);
+            let (a, b) = (PADS[1], PADS[7]);
             let m = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
             hinstellen(s, boden(m[0], m[1]), auge(boden(PADS[2][0], PADS[2][1])));
         }
@@ -295,7 +295,7 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
 /// where each place is on the map (in a vehicle: the barracks, where the vehicles stand), for the home screen's picture
 pub fn orte(g: &Gelaende) -> [[f64; 2]; 6] {
     let [x, z, _] = game2_core::flugplatz::STAND;
-    let (a, b) = (PADS[1], PADS[6]);
+    let (a, b) = (PADS[1], PADS[7]);
     [[-8.0, 742.0], [x + 4.0, z + 14.0], [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])], waldrand(g).0, [0.5 * (HOF[0] + HOF[2]), 0.5 * (HOF[1] + HOF[3])], [100.0, -936.0]]
 }
 
