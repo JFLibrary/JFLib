@@ -1,0 +1,88 @@
+// (Munster) Die Maße des französischen Pionierpanzers EBG: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: 7,9 m lang mit dem Schild, dieses 3,5 m breit, 2,8 m hoch bis zum gefalteten Arm, auf dem Fahrgestell des AMX-30.
+let NAME = "EBG"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des AMX-30 (wörtlich wie MASSE in amx30_fahrwerk.jfs): fünf Doppelrollen, 79 cm im Durchmesser, auf 4,12 m
+let ACHSEN_Z = [2.060, 1.030, 0.0, -1.030, -2.060]
+let ROLLEN_ART = ["a", "a", "a", "a", "a"]
+let ROLLE_R = 0.395
+let ROLLE_Y = 0.479
+let AUS = 0.14
+let EIN = 0.13
+let SPUR = 1.265
+let ARM = 0.420
+let ARM_X = 1.000
+let ARM_Y = 0.600
+let ARM_NACH = [1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 83 Glieder zu 160 mm, 570 mm breit, mit Gummipolstern
+let GLIEDER = 83
+let TEILUNG = 0.160
+let KETTENBREITE = 0.570
+let BOLZEN_Y = 0.052
+let AUF_ROLLE = 0.032
+let DURCHHANG = 0.012
+let ZAEHNE = 11
+let TRIEB = [-2.830, 0.740]
+let LEIT = [2.760, 0.700]
+let LEIT_R = 0.300
+let STUETZROLLEN = [[2.360, 0.930, 0.075], [1.330, 0.930, 0.075], [0.300, 0.930, 0.075], [-0.730, 0.930, 0.075], [-1.760, 0.930, 0.075]]
+
+// ---- der Ring des Kommandanten auf dem Dach des festen Aufbaus: turm der Ring mit Winkelspiegeln und Lafette, rohr die Wiege mit dem 7,62-mm-MG, lauf
+// sein Rohr.  Das MG zielt über Kimme und Korn: OPTIK liegt hinter der Kimme auf der Höhe der Kornspitze
+let DACH = 2.120
+let TURM_X = 0.300
+let TURM_Z = 0.080
+let ZAPFEN = [0.420, 0.520]
+let MUENDUNG = 0.780
+let MUENDUNGEN = [[0.0, 0.0, 0.780]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.1175, -0.380]
+let ZIELART = "kimme"
+let KUPPEL = [0.0, -0.020]
+let KUPPEL_Y = 0.080
+let LUKE = [0.0, 0.092, -0.345, 0, 100]
+
+let ANTENNEN = [[0.930, 2.120, -0.500], [-0.480, 2.120, -0.500]]
+let ANTENNEN_AM_TURM = false
+
+// ---- vier Nebelwurfbecher in einer Reihe oben an der linken Wand des Aufbaus; ihre Zahlen im Bezug des Rings, wenn er nach vorn steht
+let NEBEL = [[0.860, -0.200, 1.330, 20, 35], [0.860, -0.200, 1.200, 40, 35], [0.860, -0.200, 1.070, 60, 35], [0.860, -0.200, 0.940, 80, 35]]
+
+// ---- was sich sonst bewegt.  Das Räumschild: bei 0 hoch getragen, ganz unten 0,15 m unter dem Boden.  Der Bagger: bei Drehkranz 0 zeigt sein Arm nach
+// vorn, bei -90 nach rechts, bei -180 liegt er in Fahrstellung über der rechten Seite, der Stiel unter den Ausleger geklappt, der Löffel davor auf seinem
+// Lager.  stiel: 0 gestreckt, -90 quer zum Ausleger, mehr reicht weiter hinaus; loeffel: 0 quer zum Stiel, -90 gestreckt, 50 eingezogen
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.0, 0.560, 3.060], achse: [1, 0, 0], art: "dreh", von: 0, bis: 31, ruhe: 0, tempo: 13, nutzen: "arm"},
+  {name: "drehkranz", an: "wanne", ort: [-1.080, 1.600, 1.480], achse: [0, 1, 0], art: "dreh", von: -180, bis: 10, ruhe: -180, tempo: 24, nutzen: "arm"},
+  {name: "ausleger", an: "drehkranz", ort: [0.0, 0.620, 0.0], achse: [-1, 0, 0], art: "dreh", von: -32, bis: 55, ruhe: 5, tempo: 14, nutzen: "arm"},
+  {name: "stiel", an: "ausleger", ort: [0.0, 0.0, 3.250], achse: [-1, 0, 0], art: "dreh", von: -170, bis: -35, ruhe: -170, tempo: 24, nutzen: "arm"},
+  {name: "loeffel", an: "stiel", ort: [0.0, 0.0, 1.700], achse: [1, 0, 0], art: "dreh", von: -100, bis: 50, ruhe: -78, tempo: 40, nutzen: "arm"},
+  {name: "fahrerluke", an: "wanne", ort: [0.740, 2.136, 0.930], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [-0.250, 2.136, 0.640], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// ---- was Erde bewegt: die Schneide des Schilds, die Zahnspitzen des Löffels (beide im Bezug ihres Gelenks bei Wert 0)
+let WERKZEUGE = [
+  {gelenk: "schild", kante: [0.0, 0.010, 1.394], breite: 3.500, art: "schild"},
+  {gelenk: "loeffel", kante: [0.0, -1.004, -0.120], breite: 0.730, art: "loeffel"},
+]
+// wo das Seil der Winde aus dem Bug läuft
+let SEIL = [0.0, 1.200, 3.120]
+
+// das Glas des mittleren Winkelspiegels des Fahrers, an der Kante von Dach und Front
+let SEHSCHLITZ = [0.740, 2.166, 1.690]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.280, 0.250]
+let WANNE_HALB = [1.600, 0.840, 3.650]
+let TURM_MITTE = [0.0, 0.300, 0.300]
+let TURM_HALB = [0.420, 0.300, 0.700]
