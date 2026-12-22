@@ -1503,6 +1503,7 @@ impl Panzer {
         let (motor, offen) = (self.drehzahl > 100.0, self.offen);
         let lenkt = self.waffe().flug == Flugart::Lenk && bemannt;
         let hoch = self.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 12.0);
+        let heck = self.laderaum().filter(|_| self.jet().is_some_and(|j| j.heck)).map(|r| r.im_flug().0);
         for (g, w) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()) {
             let soll = match (g.art, g.nutzen) {
                 (Bewegung::Dauer, Nutzen::Jet) => continue, // propellers follow their own engines
@@ -1512,6 +1513,7 @@ impl Panzer {
                     }
                     continue;
                 }
+                (_, Nutzen::Auf) if heck.is_some() => crate::fallschirm::gelenk(g, heck.unwrap_or(0.0)),
                 (_, Nutzen::Auf) => if offen { g.bis } else { g.ruhe },
                 // (the launcher is up while its missiles are chosen)
                 (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },

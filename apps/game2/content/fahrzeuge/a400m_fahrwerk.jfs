@@ -1,72 +1,248 @@
-// (Munster) Drei Federbeine je Hauptschacht mit je einem Zwillingsrad. Im Modell fährt der ganze Satz gemeinsam nach oben.
-// Die beiden Hälften eines Schachtdeckels klappen erst nach den Rädern zu.
-let l = import("luft_werkzeug.jfs")
-let w = import("panzer_werkzeug.jfs")
-let zelle = import("a400m_zelle.jfs")
-let teil = l.teil
-let kiste = l.kiste
-let hell = "a400m_innen"
-let alu = "a400m_alu"
-let stahl = "a400m_stahl"
-fn schaechte() {
-  let t = []
-  // Die Wülste seitlich am Bauch haben vorne und hinten eine geschlossene Spitze und dazwischen ein offenes Fach.
-  let p = [[2.10, 0.94], [2.41, 0.82], [3.47, 0.82], [3.92, 0.94], [4.08, 1.24], [4.11, 1.96], [3.97, 2.41], [3.50, 2.73], [2.65, 2.86], [2.36, 2.45]]
-  let ring = fn(z, x, y, f) { return [[x + (q[0] - 2.36) * f, y + (q[1] - 1.8) * f, z] for q in p] }
-  for s in [1, -1] {
-    let v = -1.65 + s * 2.08
-    let r = [ring(v, 2.36, 1.80, 1.0), ring(v + s * 0.84, 2.36, 1.8, 0.94), ring(v + s * (s == 1 ? 3.09 : 1.61), 2.28, 1.75, 0.52),
-      ring(v + s * (s == 1 ? 5.88 : 1.89), 2.39, 1.98, 0.10)]
-    t.push(teil(zelle.ringe_zu(r, 48), "a400m_bauch_lack", "verkleidung"))
+// (Munster) Das Fahrwerk der A400M: die zwei Wülste am Bauch mit ihren Schächten, je drei Beine hintereinander mit Zwillingsrädern, vorn das Bugrad.
+// Die Beine fahren senkrecht ein (das Spiel schiebt sie), ihre Kolben gleiten in den festen Hülsen (rumpf federbeinhuelse, rumpf bughuelse).  Die Klappen
+// sind aus derselben Haut geschnitten wie die Wülste und der Bauch: zu liegen sie bündig.  Im Modell gilt für sie 0 Grad als zu.
+
+let M = import("a400m_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("a400m_form.jfs")
+let ze = import("a400m_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let zwei = fo.zwei
+let W = fo.WULST
+let R = fo.RUMPF
+
+let A = ze.A
+let B = ze.B
+let C = ze.C
+let U = ze.U
+let FELD = "a400m_feld"
+let FUGE = "a400m_fuge"
+let STAHL = "a400m_stahl"
+let ALU = "a400m_alu"
+let WEISS = "a400m_weiss"
+let SCHACHT = "a400m_schacht"
+let DUNKEL = "a400m_dunkel"
+let LEITUNG = "a400m_leitung"
+
+let SPUR = M.SPUR_JE[1]
+let BEINE = [M.ACHSEN_Z[1], M.ACHSEN_Z[2], M.ACHSEN_Z[3]]
+let BUG_Z = M.ACHSEN_Z[0]
+// der Schacht im Wulst: x innen und außen, z vorn und hinten, Höhe; der Schacht am Bug
+let SX = [2.530, 3.970]
+let SZ = [0.460, -3.760]
+let SY = 2.440
+let BZ = [13.300, 11.900]
+let BY = 2.300
+fn _t(x) { return fo.t_breit(W, -1.65, x, 0, 8) }
+let T0 = _t(SX[0])
+let T1 = _t(SX[1])
+
+// ---- die Bleche des Wulstes (links): Name, z vorn, z hinten, t unten, t oben, Farbe
+let BLECHE = [
+  ["wulst 1", 7.300, 4.600, 0, 16, B],
+  ["wulst 2", 4.600, 2.400, 0, 16, A],
+  ["wulst 3", 2.400, 0.460, 0, 16, C],
+  ["wulst innen", 0.460, -3.760, 0, T0, U],
+  ["wulst 4", 0.460, -1.650, T1, 16, A],
+  ["wulst 5", -1.650, -3.760, T1, 16, B],
+  ["wulst 6", -3.760, -5.300, 0, 16, C],
+  ["wulst 7", -5.300, -7.560, 0, 16, A],
+]
+fn blech(q, sz = 99.0, st = 1.0) { return teil(zwei(lw.haut(W, q[1] - 0.004, q[2] + 0.004, q[3], q[4], 0.030, 0.0, sz, st, 45)), q[5], q[0]) }
+fn wulstbleche(ohne = []) { return [blech(q) for q in BLECHE if !ohne.contains(q[0])] }
+
+/// die Wände eines Schachts als Kasten, unten offen
+fn _wanne(x0, x1, y0, y1, z0, z1, d = 0.022) {
+  return geom.merge([kiste(x0 - d, y1, z1 - d, x1 + d, y1 + d, z0 + d), kiste(x0 - d, y0, z1 - d, x0, y1, z0 + d), kiste(x1, y0, z1 - d, x1 + d, y1, z0 + d), kiste(x0, y0, z1 - d, x1, y1, z1), kiste(x0, y0, z0, x1, y1, z0 + d)])
+}
+// wo die Klappen an ihren Bändern hängen (z), und das feste Lager eines Bandes: ein Winkel vom Bolzen über die Klappe hinweg zur Wand des Schachts
+let BAND = [0.15, -0.90, -2.40, -3.45]
+let BAND_BUG = [13.10, 12.08]
+fn _lager(x, y, wand, z) {
+  let a = math.min(x - 0.014, wand)
+  let b = math.max(x + 0.014, wand)
+  return geom.merge(kiste(x - 0.014, y + 0.004, z - 0.030, x + 0.014, y + 0.110, z + 0.030), kiste(a, y + 0.090, z - 0.030, b, y + 0.125, z + 0.030))
+}
+fn schacht_haupt() {
+  let t = [teil(zwei(_wanne(SX[0], SX[1], 0.905, SY, SZ[0], SZ[1])), SCHACHT, "schacht")]
+  // Spanten an Decke und Wänden, der Träger der drei Hülsen, Leitungen, Kästen
+  let r = []
+  for z in [0.330, -0.990, -2.310, -3.630] {
+    r.push(kiste(SX[0], SY - 0.055, z - 0.030, SX[1], SY + 0.004, z + 0.030))
+    r.push(kiste(SX[0], 1.000, z - 0.026, SX[0] + 0.055, SY, z + 0.026))
+    r.push(kiste(SX[1] - 0.055, 1.020, z - 0.026, SX[1], SY, z + 0.026))
   }
-  let a = [[3.86, 0.94], [4.08, 1.23], [4.11, 1.96], [3.97, 2.41], [3.5, 2.73], [2.65, 2.86], [2.41, 2.43],
-    [3.78, 2.43], [3.87, 2.36], [3.89, 1.27], [3.80, 1.05]]
-  t.push(teil(geom.extrude(a, 4.16).move(0, 0, -1.65).smooth(38), "a400m_bauch_lack", "radkasten"))
-  t.push(teil(kiste(2.11, 0.89, -3.73, 2.64, 1.13, 0.43), "a400m_feld", "innenkante"))
-  for z in [-2.97, -1.65, -0.33] {
-    t.push(teil(geom.cylinder(0.095, 1.33, 14).move(3.25, 1.14, z), hell, "federbeinhuelse"))
-    t.push(teil(kiste(3.89, 1.31, z - 0.59, 4.115, 2.04, z + 0.59).bevel(0.09, 2), "a400m_feld", "wartungsdeckel"))
-    t.push(teil(kiste(4.09, 1.81, z - 0.15, 4.13, 1.88, z + 0.15), stahl, "riegel"))
+  for y in [1.40, 1.95] { r.push(kiste(SX[0], y, SZ[1], SX[0] + 0.035, y + 0.045, SZ[0])); r.push(kiste(SX[1] - 0.035, y, SZ[1], SX[1], y + 0.045, SZ[0])) }
+  t.push(teil(zwei(geom.merge(r)), "a400m_spant", "schacht spanten"))
+  let l = []
+  for q in [[2.600, 2.300, 0.016], [2.640, 2.330, 0.012], [2.575, 1.700, 0.014], [3.900, 2.200, 0.016], [3.925, 1.620, 0.012]] { l.push(rohr_durch(q[2], [[q[0], q[1], SZ[0] - 0.01], [q[0], q[1], SZ[1] + 0.01]], 5)) }
+  for z in BEINE { l.push(rohr_durch(0.012, [[2.600, 2.300, z + 0.20], [2.900, 2.400, z + 0.16], [SPUR - 0.05, 2.405, z + 0.10]], 5)) }
+  t.push(teil(zwei(geom.merge(l)), LEITUNG, "schacht leitungen"))
+  // die Hülsen mit ihren Kragen und der Strebe nach hinten
+  let h = []
+  let s = []
+  for z in BEINE {
+    h.push(geom.lathe([[0, 1.135], [0.086, 1.135], [0.094, 1.150], [0.094, 1.235], [0.084, 1.250], [0.084, 2.300], [0.115, 2.330], [0.115, 2.520], [0, 2.520]], 14, 35).move(SPUR, 0, z))
+    s.push(kiste(SPUR - 0.40, SY - 0.045, z - 0.090, SPUR + 0.40, SY + 0.030, z + 0.090).bevel(0.012, 1))
   }
-  t.push(teil(kiste(0.52, 0.94, 11.84, 0.58, 2.28, 13.32), hell, "bugschacht"))
-  t = t + l.rechts(t)
-  t.push(teil(kiste(-0.57, 2.20, 11.84, 0.57, 2.28, 13.32), hell, "bugschacht oben"))
-  t.push(teil(geom.cylinder(0.095, 1.25, 14).move(0, 1.01, 12.58), hell, "bughuelse"))
+  t.push(teil(zwei(geom.merge(h)), WEISS, "federbeinhuelse"))
+  t.push(teil(zwei(geom.merge(s)), STAHL, "beintraeger"))
+  t.push(teil(zwei(geom.merge([_lager(2.640, 0.940, SX[0] - 0.01, z) for z in BAND] + [_lager(3.860, 0.940, SX[1] + 0.01, z) for z in BAND])), STAHL, "klappenlager"))
   return t
 }
-fn bein(bug) {
-  let stangen = []
-  let bolzen = []
-  let h = 0.636
-  for z in (bug ? [0] : [1.32, 0, -1.32]) {
-    bolzen.push(w.um_x([[0, -0.32], [0.072, -0.32], [0.072, 0.32], [0, 0.32]], 12).move(0, 0, z))
-    bolzen.push(geom.cylinder(0.071, h, 12).move(0, 0.018, z))
-    stangen.push(geom.cylinder(0.087, h * 0.38, 12).move(0, -0.04, z))
-    stangen.push(w.rohr_durch(0.044, [[0, 0.04, z], [0, 0.29, z - 0.31], [0, h * 0.69, z]], 8))
+fn schacht_bug() {
+  let x = ze.BUG_X
+  let t = [teil(_wanne(-x, x, 1.000, BY, BZ[0], BZ[1]), SCHACHT, "bugschacht")]
+  // (die Längsträger, auf denen er an der Haut sitzt)
+  t.push(teil(zwei(fo.streifen(R, [13.290, 12.600, 11.910], fn(z) { return fo.t_breit(R, z, x + 0.004, 0, 3) }, fn(z) { return fo.t_breit(R, z, x + 0.050, 0, 3) }, 1, 0.095, 0.022)), "a400m_spant", "bugschacht traeger"))
+  let r = []
+  for z in [13.130, 12.600, 12.070] {
+    r.push(kiste(-x, BY - 0.050, z - 0.024, x, BY + 0.004, z + 0.024))
+    r.push(zwei(kiste(x - 0.045, 1.040, z - 0.022, x, BY, z + 0.022)))
   }
-  return [teil(geom.merge(bolzen), alu, "achse"), teil(geom.merge(stangen), hell, "schere")]
+  t.push(teil(geom.merge(r), "a400m_spant", "bugschacht spanten"))
+  t.push(teil(geom.merge([rohr_durch(q[1], [[q[0], q[2], BZ[0] - 0.01], [q[0], q[2], BZ[1] + 0.01]], 5) for q in [[0.552, 0.014, 2.18], [0.553, 0.011, 1.72], [-0.552, 0.014, 2.18], [-0.553, 0.010, 1.60]]]), LEITUNG, "bugschacht leitungen"))
+  t.push(teil(geom.lathe([[0, 1.005], [0.088, 1.005], [0.096, 1.020], [0.096, 1.100], [0.086, 1.115], [0.086, 2.180], [0.120, 2.210], [0.120, 2.380], [0, 2.380]], 14, 35).move(0, 0, BUG_Z), WEISS, "bughuelse"))
+  t.push(teil(zwei(geom.merge([_lager(0.520, 0.975, x + 0.01, z) for z in BAND_BUG])), STAHL, "klappenlager bug"))
+  t.push(teil(geom.merge(rohr_durch(0.040, [[0, 1.980, BUG_Z + 0.07], [0, 2.160, 13.260]], 10), kiste(-0.110, 2.080, 13.180, 0.110, 2.240, 13.296).bevel(0.014, 1)), STAHL, "bugstrebe"))
+  return t
 }
+
+// ---- was auf den Wülsten sitzt: Fugen, Klappen, der Hilfsantrieb links, die Betankung rechts, Lüfter, Tritte
+fn wulstteile() {
+  let t = []
+  let l = []
+  for z in [4.600, 2.400, 0.460, -3.760, -5.300] { l.push(fo.fuge(W, [[z, z == 0.460 || z == -3.760 ? 0.2 : 0.2], [z, 15.8]])) }
+  l.push(fo.fuge(W, [[-1.650, T1 + 0.1], [-1.650, 15.8]]))
+  for z in [[6.600, 4.600], [4.600, -4.300]] { l.push(fo.fuge(W, [[z[0], 11.6], [z[1], 11.6]], 0.0080, 1.2)) }
+  let k = fn(z0, z1, t0, t1) { l.push(fo.klappe(W, z0, z1, t0, t1)) }
+  k(4.30, 3.60, 7.0, 10.4)
+  k(3.40, 2.70, 7.0, 10.4)
+  k(1.90, 0.95, 6.8, 10.6)
+  k(-0.30, -1.10, 7.2, 10.4)
+  k(-2.20, -3.10, 7.2, 10.4)
+  k(-3.95, -4.35, 6.6, 9.6)
+  k(1.90, 0.95, 1.4, 4.0)
+  k(4.10, 3.00, 1.4, 4.0)
+  k(3.30, 2.60, 12.4, 14.4)
+  k(-0.60, -1.40, 12.4, 14.4)
+  t.push(teil(zwei(geom.merge(l)), FUGE, "wulst fugen"))
+  let s = []
+  for q in [[4.18, 7.5], [3.72, 7.5], [3.28, 7.5], [2.82, 7.5], [1.75, 7.3], [1.10, 7.3], [-0.42, 7.7], [-0.98, 7.7], [-2.34, 7.7], [-2.96, 7.7]] { s.push(lw.auflegen(W, q[0], q[1], kiste(-0.050, -0.022, -0.02, 0.050, 0.022, 0.012).bevel(0.007, 1))) }
+  t.push(teil(zwei(geom.merge(s)), STAHL, "wulst riegel"))
+  // dunkle Schlitze
+  let d = []
+  for i in 0..8 { d.push(zwei(lw.haut(W, 5.60 - 0.085 * i, 5.555 - 0.085 * i, 8.2, 10.2, 0.006, -0.0045))) }
+  // (links der Einlass des Hilfsantriebs: ein Rost)
+  for i in 0..6 { d.push(lw.haut(W, 3.92 - 0.075 * i, 3.88 - 0.075 * i, 7.8, 9.8, 0.006, -0.0045)) }
+  t.push(teil(geom.merge(d), DUNKEL, "wulst schlitze"))
+  // sein Auslass: ein Rohr nach oben außen, dahinter Ruß
+  t.push(teil(lw.auflegen(W, 2.05, 12.2, um_z([[0.100, -0.10], [0.128, -0.10], [0.135, 0.040], [0.118, 0.060], [0.100, 0.050]], 18)), "a400m_hitze", "hilfsantrieb auslass"))
+  t.push(teil(lw.auflegen(W, 2.05, 12.2, um_z([[0, -0.02], [0.106, -0.02], [0.106, 0.000], [0, 0.000]], 18)), DUNKEL, "hilfsantrieb schlund"))
+  t.push(teil(lw.haut(W, 1.90, 0.60, 11.4, 13.0, 0.006, -0.0045), "a400m_schmutz_lack", "hilfsantrieb russ"))
+  // rechts die Klappe der Betankung mit ihrem gelben Rahmen
+  let m = fo.klappe(W, -2.30, -2.80, 8.2, 10.0, 0.013)
+  t.push(teil(m.mirror("x"), "a400m_gelb", "betankung"))
+  // zwei Tritte und ein Griff vor der Springertür
+  t.push(teil(zwei(geom.merge([lw.auflegen(W, -4.14, 7.0 + 1.6 * i, kiste(-0.140, -0.050, -0.02, 0.140, 0.050, 0.006).bevel(0.004, 1)) for i in 0..2])), DUNKEL, "wulst tritte"))
+  // ein Scheinwerfer in jeder Nase
+  t.push(teil(zwei(lw.auflegen(W, 6.10, 7.6, um_z([[0, -0.04], [0.120, -0.04], [0.120, 0.008], [0.090, 0.022], [0, 0.028]], 18))), "a400m_linse", "wulst scheinwerfer"))
+  t.push(teil(zwei(lw.auflegen(W, 6.10, 7.6, um_z([[0.112, -0.03], [0.145, -0.03], [0.140, 0.014], [0.112, 0.016]], 18))), STAHL, "wulst scheinwerfer rand"))
+  t.push(ze.schrift(W, "NICHT BETRETEN", 0.085, -2.60, 13.4, ze.ZEICHEN, "warnung wulst", 1))
+  return t
+}
+fn fahrwerkteile() { return wulstbleche() + schacht_haupt() + schacht_bug() + wulstteile() }
+
+// ---- die Beine, im Bezug ihres Gelenks (die Achse des mittleren Rads)
+fn _bein_teile(orte, x, kolben, schere) {
+  let k = []
+  let w = []
+  for z in orte {
+    k.push(geom.lathe([[0, -0.02], [0.062, -0.02], [0.062, kolben], [0, kolben]], 14, 35).move(0, 0, z))
+    k.push(um_x([[0, -x], [0.052, -x], [0.052, x], [0, x]], 12).move(0, 0, z))
+    // die Gabel um die Achse, das Auge der Schere
+    w.push(geom.lathe([[0, -0.075], [0.070, -0.075], [0.082, -0.050], [0.082, 0.120], [0.070, 0.150], [0, 0.150]], 14, 35).move(0, 0, z))
+    w.push(kiste(-0.036, -0.030, z - 0.150, 0.036, 0.050, z - 0.060).bevel(0.008, 1))
+    w.push(geom.prism([[-0.034, z - 0.090], [0.034, z - 0.090], [0.020, z - schere], [-0.020, z - schere]], 0.030).move(0, 0.0, 0).rotate(0, [1, 0, 0]))
+    w.push(rohr_durch(0.022, [[0, 0.020, z - 0.120], [0, kolben * 0.46, z - schere], [0, kolben * 0.88, z - 0.100]], 7))
+  }
+  return [teil(geom.merge(k), ALU, "achse"), teil(geom.merge(w), WEISS, "gabel")]
+}
+fn bein(bug) {
+  let t = _bein_teile(bug ? [0.0] : [z - BEINE[1] for z in BEINE], bug ? 0.300 : 0.330, bug ? 0.640 : 0.610, bug ? 0.250 : 0.260)
+  if bug {
+    // der Rollscheinwerfer vorn am Bein
+    let la = []
+    let gl = []
+    for x in [-0.056, 0.056] {
+      la.push(um_z([[0, -0.06], [0.030, -0.055], [0.052, 0.000], [0.052, 0.022], [0.044, 0.022], [0, 0.010]], 12, 40).move(x, 0.400, 0.150))
+      gl.push(um_z([[0, 0.008], [0.044, 0.014], [0.036, 0.026], [0, 0.030]], 12, 40).move(x, 0.400, 0.150))
+    }
+    la.push(kiste(-0.070, 0.385, 0.040, 0.070, 0.415, 0.110).bevel(0.006, 1))
+    t.push(teil(geom.merge(la), STAHL, "lampen"))
+    t.push(teil(geom.merge(gl), "a400m_linse", "lampen glas"))
+    // die Stellglieder der Lenkung
+    t.push(teil(zwei(rohr_durch(0.026, [[0.070, 0.300, 0.060], [0.074, 0.300, -0.130]], 8)), STAHL, "lenkung"))
+  }
+  let sl = []
+  for z in (bug ? [0.0] : [q - BEINE[1] for q in BEINE]) { sl.push(rohr_durch(0.010, [[0.050, 0.030, z + 0.075], [0.066, 0.200, z + 0.100], [0.040, 0.420, z + 0.085], [0.030, 0.560, z + 0.070]], 5)) }
+  t.push(teil(geom.merge(sl), LEITUNG, "bremsleitung"))
+  return t
+}
+/// ein Zwillingsrad, die Achse entlang x
 fn paar(bug) {
-  let x = bug ? 0.258 : 0.296
-  let r = bug ? 0.41 : 0.56
-  let h = bug ? 0.15 : 0.196
-  let g = r * 0.52
-  let reifen = w.um_x([[g, -h * 0.87], [r * 0.83, -h], [r * 0.97, -h * 0.8], [r, -h * 0.47], [r, -0.018], [r - 0.018, 0], [r, 0.018], [r, h * 0.47], [r * 0.97, h * 0.80], [r * 0.83, h], [g, h * 0.87]], 24, 46)
-  let felge = w.um_x([[0, -h * 0.8], [g, -h * 0.86], [g, h * 0.9], [g * 0.84, h * 0.9], [g * 0.78, h * 0.52], [g * 0.41, h * 0.52], [g * 0.34, h], [0, h]], 20, 38)
-  let t = [teil(reifen.move(x, 0, 0), "a400m_gummi", "reifen"), teil(felge.move(x, 0, 0), hell, "felge"),
-    teil(w.kranz_x(8, g * 0.59, x + h * 0.49, 0.021, 0.035), stahl, "schrauben")]
-  return t + l.rechts(t)
+  let x = bug ? 0.250 : 0.296
+  let r = bug ? M.ROLLE_R_B : M.ROLLE_R
+  let h = bug ? 0.135 : 0.190
+  let f = r * 0.54
+  let n = bug ? 20 : 24
+  // zwei Rillen im Reifen, die Flanken gewölbt
+  let p = [[f, -h * 0.80], [f + (r - f) * 0.45, -h], [r * 0.950, -h * 0.80], [r, -h * 0.44], [r * 0.972, -h * 0.40], [r * 0.972, -h * 0.26], [r, -h * 0.22], [r, h * 0.22], [r * 0.972, h * 0.26], [r * 0.972, h * 0.40], [r, h * 0.44], [r * 0.950, h * 0.80], [f + (r - f) * 0.45, h], [f, h * 0.80]]
+  let reifen = um_x(p, n, 40)
+  let felge = um_x([[0, -h * 0.55], [f * 1.02, -h * 0.80], [f * 1.02, h * 0.84], [f * 0.90, h * 0.84], [f * 0.82, h * 0.42], [f * 0.46, h * 0.36], [f * 0.40, h * 0.74], [f * 0.20, h * 0.84], [0, h * 0.84]], n - 4, 35)
+  let loecher = geom.merge([um_x([[0, h * 0.370], [f * 0.075, h * 0.370], [f * 0.075, h * 0.425], [0, h * 0.425]], 8).move(0, f * 0.64 * math.cos_deg(45.0 * k), f * 0.64 * math.sin_deg(45.0 * k)) for k in 0..8])
+  let schrauben = wz.kranz_x(8, f * 0.30, h * 0.79, f * 0.040, 0.012, 22.5)
+  let hin = fn(m) { return zwei(m.move(x, 0, 0)) }
+  return [teil(hin(reifen), "a400m_gummi", "reifen"), teil(hin(felge), WEISS, "felge"), teil(hin(loecher), DUNKEL, "felge loecher"), teil(hin(schrauben), STAHL, "schrauben")]
+}
+
+// ---- die Klappen (links), zu, im Bezug ihres Scharniers
+fn _spant(F, z, t0, t1, tief, b) { return geom.sweep(profile.rect(0.030, b), [lw.unter(F, z, t0 + (t1 - t0) * k / 4.0, tief) for k in 0..5], false, 50) }
+fn klappe(name) {
+  let o = ze.zahl(name.replace("rechts", "links")).ort
+  let t = []
+  if name.starts_with("klappe bug") {
+    // (die Haut des Rumpfs, von der Mitte bis über das Scharnier hinaus)
+    let zs = fo.staffel(BZ[0] - 0.020, BZ[1] + 0.024, [], 0.35)
+    let a = fn(z) { return fo.t_breit(R, z, 0.006, 0, 3) }
+    let b = fn(z) { return fo.t_breit(R, z, 0.572, 0, 3) }
+    t.push(teil(fo.streifen(R, zs, a, b, 3, 0.026), U, "klappe"))
+    t.push(teil(geom.merge([_spant(R, z, a(z) + 0.06, b(z) - 0.14, 0.036, 0.040) for z in [13.130, 12.760, 12.400, 12.040]]), WEISS, "klappe spanten"))
+  } else {
+    let innen = name.contains("innen")
+    let x = innen ? [2.572, SPUR - 0.006] : [SPUR + 0.006, 3.928]
+    let a = _t(x[0])
+    let b = _t(x[1])
+    t.push(teil(lw.haut(W, SZ[0] - 0.020, SZ[1] + 0.020, a, b, 0.026, 0.0, 2.2, 0.5, 45), innen ? U : B, "klappe"))
+    t.push(teil(geom.merge([_spant(W, z, innen ? a + 0.22 : a + 0.06, innen ? b - 0.06 : b - 0.22, 0.036, 0.045) for z in [0.300, -0.350, -1.000, -1.650, -2.300, -2.950, -3.600]]), WEISS, "klappe spanten"))
+  }
+  let b = um_z([[0, -0.050], [0.022, -0.050], [0.022, 0.050], [0, 0.050]], 8).move(o[0], o[1], 0)
+  let bug = name.starts_with("klappe bug")
+  let F = bug ? R : W
+  let arm = fn(z) { let p = lw.unter(F, z, bug ? fo.t_breit(R, z, o[0], 0, 3) : _t(o[0]), 0.012); return kiste(o[0] - 0.018, p.y, z - 0.040, o[0] + 0.018, o[1], z + 0.040) }
+  t.push(teil(geom.merge([geom.merge(b.move(0, 0, z), arm(z)) for z in (bug ? BAND_BUG : BAND)]), STAHL, "klappe baender"))
+  return lw.teile(t, "luke", fn(m) { return m.move(-o[0], -o[1], -o[2]) })
 }
 fn gelenk(g) {
   let n = g.name
-  let bug = n.ends_with("bug") || n.starts_with("klappe bug")
+  let bug = n.contains("bug")
   if n.starts_with("rad ") { return paar(bug) }
   if n.starts_with("bein ") { return bein(bug) }
-  let b = bug ? 0.511 : 0.603
-  let h = bug ? 0.73 : 2.056
-  let m = kiste(-b, -0.036, -h, -0.006, 0.024, h).bevel(0.014, 1)
-  let a = kiste(-b + 0.06, 0.018, -h + 0.084, -0.069, 0.05, h - 0.084)
-  let lager = w.um_z([[0, -0.105], [0.032, -0.105], [0.032, 0.105], [0, 0.105]], 10)
-  let t = [teil(m, "a400m_bauch_lack", "deckel"), teil(a, hell, "futter"), teil(geom.merge(lager.move(0, 0, h * 0.7), lager.move(0, 0, -h * 0.7)), stahl, "band")]
-  return g.achse[2] == 1 ? t : l.rechts(t)
+  let t = klappe(n)
+  return n.ends_with("rechts") ? lw.rechts(t) : t
 }

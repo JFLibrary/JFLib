@@ -74,7 +74,8 @@ pub mod beschuss;
 pub mod flug;
 pub mod flugplatz;
 pub mod jet;
-mod fracht;
+pub mod fracht;
+pub mod fallschirm;
 pub mod gefecht;
 pub mod handwaffen;
 /// (military wave 2) the player's weapons on foot

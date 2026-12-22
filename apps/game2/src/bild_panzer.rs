@@ -19,6 +19,7 @@ use alloc::vec::Vec;
 
 use game2_core::anhaenger::Mann;
 use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
+use game2_core::fallschirm::{Abwurf, Wer};
 use game2_core::flug::{heckrotor_iso, rotor_iso};
 use game2_core::gefecht::{Vorfall, Was};
 use game2_core::munster::Gelaende;
@@ -101,6 +102,9 @@ pub struct Gefechtsbild {
     /// the jets' flares; a jet's pilot under his parachute, the kind he left
     pub fackeln: Vec<game2_core::gefecht::Fackel>,
     pub schirm: Option<(game2_core::schleudersitz::Schirm, usize)>,
+    /// the loads on their way down; those tied down in a plane that flies (they stand on their platforms), half their size
+    pub abwuerfe: Vec<Abwurf>,
+    pub verzurrt: Vec<(Wer, Vec3)>,
 }
 
 impl Gefechtsbild {
@@ -117,6 +121,8 @@ impl Gefechtsbild {
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
             fackeln: g.fackeln.clone(),
             schirm: s.schirm.map(|p| (p, g.panzer.get(p.jet).map_or(0, |x| x.bau.art.nr()))),
+            abwuerfe: g.schirme.abwuerfe.clone(),
+            verzurrt: g.palettiert(),
         }
     }
 
@@ -146,6 +152,8 @@ impl Gefechtsbild {
                 z.seit = x.seit + (y.seit - x.seit) * k;
                 (z, art)
             }),
+            abwuerfe: b.abwuerfe.iter().map(|y| a.abwuerfe.iter().find(|x| x.nr == y.nr).map_or_else(|| y.clone(), |x| Abwurf::zwischen(x, y, k))).collect(),
+            verzurrt: b.verzurrt.clone(),
         }
     }
 
@@ -301,6 +309,8 @@ pub struct Teile {
     schweife: Vec<(u32, Vec3, [Source; 2])>,
     /// what the jets share
     jet: crate::bild_jet::Teile,
+    /// the canopies and platforms of dropped loads
+    abwurf: crate::bild_fallschirm::Fallschirme,
     /// a rotor at speed: a disc one sees through
     scheibe: Netz,
     /// the clouds of the smoke launchers
@@ -558,6 +568,7 @@ impl Teile {
             scheibe: scheibe(r).map_err(e)?,
             schirme: Vec::new(),
             jet: crate::bild_jet::Teile::neu(r, s).map_err(e)?,
+            abwurf: crate::bild_fallschirm::Fallschirme::neu(r).map_err(e)?,
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
@@ -993,6 +1004,7 @@ impl Teile {
         }
         let arten = &self.arten;
         self.jet.frei(s, &mut self.rauch, &g.fackeln, g.schirm, dt, &|k, n| arten.get(k).and_then(|a| a.as_ref()).map_or(Vec::new(), |a| a.gruppe(n).to_vec()))?;
+        self.abwurf.setzen(s, &mut self.rauch, &gel, g)?;
         self.rauch.lichter(s, lang, auge.to_array())
     }
 

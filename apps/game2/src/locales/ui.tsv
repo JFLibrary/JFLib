@@ -605,3 +605,32 @@ Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart	Le
 Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
 Mausrad: anderes Visier  ·  M: Karte	Mouse wheel: other sight  ·  M: map
 1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte	1 2 3, mouse wheel: weapon  ·  F1 F3: view  ·  M: map
+waagerecht	level
+öffnet …	opening …
+schließt …	closing …
+zu	shut
+Rampe	Ramp
+Tempo	Speed
+{} km/h, bis {}	{} km/h, up to {}
+Über Grund	Above ground
+{} m, ab {}	{} m, from {}
+Palette	Pallet
+Als Nächstes: {}	Next: {}
+und {} weitere	and {} more
+Laderaum leer	Hold empty
+außerhalb	outside the area
+zu tief	too low
+Abwurfstelle: {}	Drop point: {}
+V: Rampe  ·  linke Maustaste: die hinterste Last abwerfen, gehalten eine nach der anderen  ·  Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk  ·  M: Karte	V: ramp  ·  left mouse button: drop the rearmost load, held: one after another  ·  mouse: flight direction  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  T: landing gear  ·  M: map
+Die Last ist gelandet.	The load has landed.
+Die Last ist hart aufgeschlagen: zu tief abgeworfen.	The load hit hard: dropped too low.
+Zu tief: Die Rampe schließt.	Too low: the ramp is closing.
+Zu schnell: Die Rampe schließt.	Too fast: the ramp is closing.
+Zu schnell für die Rampe: erst langsamer fliegen.	Too fast for the ramp: slow down first.
+Zu tief für die Rampe: erst höher steigen.	Too low for the ramp: climb first.
+Der Laderaum ist leer.	The hold is empty.
+Zum Abwerfen erst die Rampe öffnen: Taste V.	Open the ramp first: key V.
+Die Rampe ist noch nicht unten.	The ramp is not down yet.
+Zu schnell zum Abwerfen: erst langsamer fliegen.	Too fast to drop: slow down first.
+Zum Abwerfen gerade fliegen.	Fly level to drop.
+Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.	Not here: the load would come down outside the training area.

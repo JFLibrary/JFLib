@@ -139,6 +139,9 @@ pub fn zeichnen(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand, 
     if !p.waffen.is_empty() {
         waffe(&mut z, &b, s, p, j, &ziele, v);
     }
+    if !j.boden && p.laderaum().is_some() {
+        crate::abwurf_hud::marke(&mut z, &|q| b.punkt(q), b.gross, s, p);
+    }
     if j.anflug || !j.boden && s.karte.is_some() {
         anflug(&mut z, &b, st.lage.pos, vorn, j, innen);
     }

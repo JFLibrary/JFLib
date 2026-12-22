@@ -149,6 +149,8 @@ pub struct Jet {
     /// the gear 0 up .. 1 down, wanted down; seconds in which it does not move by itself (a key was pressed)
     pub fahrwerk: f64,
     pub unten: bool,
+    /// (a transport) its tail is to be open in the air, the ramp level (fallschirm.rs)
+    pub heck: bool,
     von_hand: f64,
     /// the airbrake 0 .. 1, the wheels' brakes, the braking parachute: 0 packed .. 1 open, whether it can still be used
     pub klappe: f64,
@@ -209,6 +211,7 @@ impl Jet {
             umsehen: [0.0; 2],
             fahrwerk: 1.0,
             unten: true,
+            heck: false,
             von_hand: 0.0,
             klappe: 0.0,
             bremst: false,
@@ -475,6 +478,7 @@ impl Panzer {
         let (sa, _) = sincos(alpha);
         let abriss = if alpha.abs() > 0.6 { 1.6 * sa * sa } else { 0.0 };
         let cw = w.cw + welle + w.cw_fahrwerk * j.fahrwerk + w.cw_klappe * j.klappe + 0.004 * (1.0 - ganz) * 8.0 + w.induziert * ca * ca * (1.0 - 0.22 * nah) + abriss;
+        let cw = if j.heck { cw + crate::fallschirm::WIDERSTAND } else { cw };
         let wind = q * cw + 0.5 * rho * tempo * tempo * w.schirm * j.schirm;
         let dicht = rho / 1.225;
         let druck = sqrt(sqrt(dicht)) * sqrt(dicht) * (1.0 + 0.26 * j.mach * j.mach).min(1.75);

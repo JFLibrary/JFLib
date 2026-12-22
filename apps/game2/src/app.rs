@@ -110,6 +110,8 @@ pub const CMD_WAFFE: u32 = 25;
 /// enough without a mouse; the vehicle of that number 100 m before the player down the range, its side to him, the eye on its turret
 pub const CMD_ZIELFLUG: u32 = 26;
 pub const CMD_ZIEL: u32 = 27;
+/// (loads by parachute) t_abwurf_bilder::stellen: a transport in the air with vehicles in it, the player in the one that came down
+pub const CMD_ABWURF: u32 = 28;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -154,6 +156,8 @@ struct PadEingabe {
     feuer: bool,
     mg: bool,
     zoom: i8,
+    /// (a transport's loads) the right shoulder held
+    haelt: bool,
     /// (the bench) the next thing or the one before, the next tool or the one before, the drawers, getting up
     weiter: i8,
     werkzeug: i8,
@@ -181,6 +185,7 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         kreuz: (down(plat::PAD_RIGHT) as i8 - down(plat::PAD_LEFT) as i8, down(plat::PAD_DOWN) as i8 - down(plat::PAD_UP) as i8),
         zurueck: down(plat::PAD_BACK),
         feuer: down(plat::PAD_RB),
+        haelt: held(plat::PAD_RB),
         mg: held(plat::PAD_LB),
         zoom: down(plat::PAD_UP) as i8 - down(plat::PAD_DOWN) as i8,
         weiter: down(plat::PAD_RIGHT) as i8 + down(plat::PAD_DOWN) as i8 - down(plat::PAD_LEFT) as i8 - down(plat::PAD_UP) as i8,
@@ -896,7 +901,8 @@ impl App2 {
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
         // ((military wave 2) on foot the pad's right trigger fires, its left one aims)
-        let halten = (self.gedrueckt || !im_auto && p.gas > 0.5) && self.zustand == Zustand::Spielen;
+        let transporter = self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|p| p.laderaum().is_some());
+        let halten = (self.gedrueckt || !im_auto && p.gas > 0.5 || transporter && p.haelt) && self.zustand == Zustand::Spielen;
         let mg = self.mg || !im_auto && p.bremse > 0.5 && self.zustand == Zustand::Spielen;
         let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: self.heide && (umschalt || self.pad_knien), hinlegen: self.heide && self.hinlegen };
         self.blick = (0.0, 0.0);
@@ -1843,6 +1849,8 @@ impl App for App2 {
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
         self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
+        // (a transport has no horn: Y is its ramp in the air, on the ground the vehicle at the ramp)
+        self.kuppeln |= self.pad.hupe && self.zustand == Zustand::Spielen && self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|p| p.laderaum().is_some());
         // ((military wave 2) on foot on the training area the pad's Y is the next weapon, as the wheel)
         if self.pad.hupe && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ZuFuss && s.schuetze.is_some()) {
             self.zoom -= 1.0;
@@ -2038,6 +2046,16 @@ impl App for App2 {
             CMD_JET if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {
                     crate::t_jet_bilder::stellen(s, arg as usize);
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_ABWURF if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Err(e) = crate::t_abwurf_bilder::stellen(s, arg as usize) {
+                        panic!("cmd {id} {arg}: {e}");
+                    }
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;
                 }

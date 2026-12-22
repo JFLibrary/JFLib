@@ -188,6 +188,8 @@ pub struct Gefecht {
     pub luftraum: Option<crate::flugplatz::Luftraum>,
     /// (military wave 2) an aircraft that flies a line over the range for the player's launchers (werfer.rs; the scripts' `cmd 26`)
     pub zielflug: Option<crate::werfer::Zielflug>,
+    /// loads on their way down out of a transport plane
+    pub schirme: crate::fallschirm::Fallschirme,
     /// the crews are awake
     pub an: bool,
     /// the side that is left over
@@ -258,6 +260,7 @@ impl Gefecht {
             fackel: 0,
             luftraum: None,
             zielflug: None,
+            schirme: Default::default(),
             an: false,
             sieger: None,
             aufstellung: Vec::new(),
@@ -323,6 +326,7 @@ impl Gefecht {
         self.nebel.clear();
         self.fackeln.clear();
         self.zielflug = None;
+        self.schirme = Default::default();
         self.seil = None;
         for b in self.bruecken.drain(..) {
             sim.remove(b.koerper);
@@ -371,6 +375,7 @@ impl Gefecht {
         self.uhr += 1;
         self.gespanne(sim);
         self.fracht_sichern(sim, spieler.is_some());
+        self.abwerfen(sim, spieler, laute);
         if let Some(b) = spieler {
             self.noch_nicht(b);
         }
@@ -381,7 +386,7 @@ impl Gefecht {
         self.nebel.retain(|w| w.1 < NEBEL_DAUER);
         let wolken: Vec<(Vec3, f64)> = self.nebel.iter().map(|w| (w.0 + Vec3::new(0.0, 2.2, 0.0), nebel_radius(w.1))).collect();
         for i in 0..self.panzer.len() {
-            if self.panzer[i].fracht.is_some() { continue; }
+            if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
             let ich = spieler.filter(|_| i == self.mein);
             let auftrag = match ich {
                 Some(_) => None,
@@ -472,7 +477,7 @@ impl Gefecht {
 
     /// the key at a recovery vehicle: the rope to the next one or off again; at a bridge layer: the bridge down or up
     fn kuppeln(&mut self, sim: &mut Simulation) {
-        let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert()) else { return };
+        let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert() && p.laderaum().is_none()) else { return };
         if self.panzer[i].bau.haken.is_some() || self.panzer[i].zug.is_some() {
             if !self.kuppeln_anhaenger(sim, Some(i), None) {
                 self.ansage = Some("Hier ist nichts zum Anhängen.");
@@ -1158,13 +1163,14 @@ impl Gefecht {
     /// after the physics' step
     pub fn nach_schritt(&mut self, sim: &mut Simulation, dinge: &mut World, drin: bool) {
         self.fracht_folgen(sim);
+        self.abwurf_folgen(sim);
         for (i, p) in self.panzer.iter_mut().enumerate() {
             let ich = drin && i == self.mein;
             p.nach_schritt(sim, dinge, ich, ich || self.an);
         }
         self.mannschaften(sim);
         for p in &mut self.panzer {
-            if p.bau.art == Art::A400M { p.frachtboden(sim); }
+            p.frachtboden(sim);
         }
     }
 }

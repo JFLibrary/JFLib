@@ -518,6 +518,8 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
             waffen.push((format!("{}  {}", n + 1, gelenkname(&x.name)), wert, ((v - x.von.min(x.bis)) / spanne).clamp(0.0, 1.0), n == p.griff));
         }
     }
+    // (a transport in the air: its ramp, what is still in it)
+    waffen.extend(crate::abwurf_hud::zeilen(s, p));
     y -= ui.dp(12);
     for (name, wert, g, hell) in waffen.iter().rev() {
         y -= hoch + ui.dp(5);
@@ -573,6 +575,9 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     }
     if auf && platz != Platz::Richtschuetze && !jet {
         hilfe = format!("{hilfe}  ·  {}", t("T: Türen und Luken"));
+    }
+    if p.laderaum().is_some() && p.flug.as_ref().is_some_and(|f| f.luft) {
+        hilfe = t("V: Rampe  ·  linke Maustaste: die hinterste Last abwerfen, gehalten eine nach der anderen  ·  Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk  ·  M: Karte");
     }
     let hilfe = crate::geschuetz_hud::hilfe(p).unwrap_or(hilfe);
     let mut zeilen = [fuell(&t("{} km/h"), &[format!("{kmh}")]), hilfe];
