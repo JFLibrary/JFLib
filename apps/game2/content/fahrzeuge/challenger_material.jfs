@@ -1,0 +1,26 @@
+// (Munster) Die Materialien der Fahrzeuge auf dem Fahrgestell des Challenger 2 (challenger_*.jfs): das britische Grün mit breiten schwarzen
+// Flecken, etwas verstaubt; seine Farben allein (Räder, Kleinteile, Rohre); die Kette; was nach einem Brand bleibt.  Das Übrige:
+// panzer_material.jfs.  Ein Fahrzeug nimmt sie mit all() und braucht nur für seine Besonderheiten eigene.
+let _defs = [
+  ["challenger_tarn", {texture: "camo_nato", color: "#4a4f38", color2: "#23241f", tile: 4.4, wear: 0.85, count: 2, seed: 418}],
+  ["challenger_gruen_lack", {texture: "armor_paint", color: "#4a4f38", tile: 2.0, wear: 0.60, seed: 402}],
+  ["challenger_schwarz_lack", {texture: "armor_paint", color: "#23241f", tile: 2.0, wear: 0.40, seed: 403}],
+  ["challenger_innen_lack", {texture: "armor_paint", color: "#a9ad9d", tile: 2.0, wear: 0.35, seed: 404}],                     // innen: hell gestrichen
+  ["challenger_kette", {texture: "cast_iron", color: "#46403a", tile: 0.4, wear: 0.65, seed: 405}],
+  ["challenger_gummi", {color: "#1d1d1b", roughness: 0.92}],                                                                   // Lappen, Polster, Schürzenstreifen
+  ["challenger_orange", {color: "#c96a1e", roughness: 0.3}],                                                                   // Blinker
+  ["challenger_waffe_lack", {texture: "armor_paint", color: "#2a2b28", tile: 0.8, wear: 0.20, seed: 406}],                     // Maschinengewehre
+  ["challenger_messing", {texture: "brass", color: "#c79a4a", tile: 0.2, wear: 0.3, seed: 407}],
+  ["challenger_seil", {texture: "cast_iron", color: "#6b6862", tile: 0.2, wear: 0.5, seed: 408}],
+  ["challenger_plane", {texture: "linen", color: "#5f6444", tile: 0.4, wear: 0.5, count: 48, seed: 409}],                      // Planen und Tarnnetze
+  ["challenger_ruck", {texture: "linen", color: "#5a563f", tile: 0.3, wear: 0.6, count: 40, seed: 410}],                       // Rucksäcke
+  ["challenger_rot_lack", {texture: "paint", color: "#8d2a20", tile: 0.5, wear: 0.4, seed: 411}],                              // Feuerlöscher und ihre Griffe
+  // ---- angebrannt und ausgebrannt
+  ["challenger_angebrannt_tarn", {texture: "burnt", color: "#4a4f38", color2: "#2b2c25", tile: 3.2, wear: 0.42, seed: 412}],
+  ["challenger_ausgebrannt_tarn", {texture: "burnt", color: "#3c4030", color2: "#33342b", tile: 2.6, wear: 0.74, seed: 413}],  // fast ganz verbrannt
+  ["challenger_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 414}],          // der Rand eines Rußflecks
+  ["challenger_asche", {texture: "plaster", color: "#57534d", tile: 0.4, wear: 0.9, seed: 415}],
+  ["challenger_keramik", {texture: "plaster", color: "#5e584b", tile: 0.4, wear: 1.0, seed: 416}],                             // das Innere aufgerissener Verbundpanzerung
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
