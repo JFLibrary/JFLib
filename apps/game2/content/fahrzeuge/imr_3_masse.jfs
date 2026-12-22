@@ -60,7 +60,7 @@ let NEBEL = [[1.620, -1.245, 2.050, 50, 40], [1.500, -1.245, 2.090, 38, 40], [1.
 // Kabine und Arm: bei 0 zeigt der Arm nach vorn, bei 180 (Fahrstellung) liegt er über dem Heck.  Vor dem gesenkten Schild gräbt er mit drehkranz 0,
 // ausleger -14, teleskop 2.6, loeffel 5, greifer 55; neben dem Fahrzeug mit drehkranz 90, ausleger -16, teleskop 1.6, loeffel 10, greifer 55
 let GELENKE = [
-  {name: "schild", an: "wanne", ort: [0.0, 0.800, 3.360], achse: [1, 0, 0], art: "dreh", von: 0, bis: 60, ruhe: 0, tempo: 15, nutzen: "arm"},
+  {name: "schild", an: "wanne", ort: [0.0, 0.800, 3.360], achse: [1, 0, 0], art: "dreh", von: 0, bis: 60, ruhe: 15, tempo: 15, nutzen: "arm"},
   {name: "fluegel links", an: "schild", ort: [0.0, 0.916980, 1.591743], achse: [0, 0.5, -0.866025], art: "dreh", von: -25, bis: 31, ruhe: 31, tempo: 12, nutzen: "arm"},
   {name: "fluegel rechts", an: "schild", ort: [0.0, 0.916980, 1.591743], achse: [0, -0.5, 0.866025], art: "dreh", von: -25, bis: 31, ruhe: 31, tempo: 12, nutzen: "arm"},
   {name: "drehkranz", an: "wanne", ort: [0.0, 1.470, 0.250], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 180, tempo: 24, nutzen: "arm"},
@@ -80,8 +80,9 @@ let RAKETEN = []
 let RAKETEN_AN = "wanne"
 let INSASSEN = []
 
-// das Auge des Fahrers: vor seinem mittleren Winkelspiegel, unter dem hoch getragenen Schild hindurch
-let SEHSCHLITZ = [0.0, 1.470, 2.010]
+// das Auge des Fahrers: er fährt mit dem Kopf aus seiner Luke und sieht über den Schild (deshalb steht der in der Fahrstellung auf 15 statt 0 Grad)
+let FAHRERSICHT = "luke"
+let SEHSCHLITZ = [0.0, 2.060, 1.600]
 
 // ---- womit es zusammenstößt
 let WANNE_MITTE = [0.0, 1.450, 0.300]

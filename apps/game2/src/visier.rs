@@ -161,20 +161,20 @@ fn stahl(r: Rahmen, w: i32, h: i32, je: f64) -> Rc<Surface> {
         let g = f.iter().min_by(|a, b| a.abstand(u, v).total_cmp(&b.abstand(u, v))).unwrap_or(&f[0]);
         let (x0, unten) = ((u - g.u) / g.hu, v / g.hv);
         // the light that comes in lies on the sill and the cheeks; the lintel is dark
-        let mut hell = 0.030 * physics::math::exp(-d / 0.16);
+        let mut hell = 0.070 * { let x = d.max(0.0) / 0.16; 1.0 / (1.0 + x + 0.5 * x * x) };
         if d < rand {
             let kante = 1.0 - stufe(0.0, rand * 0.42, d);
-            hell += kante * (0.020 + 0.150 * stufe(0.2, 1.0, unten) + 0.050 * stufe(0.7, 1.0, x0.abs()));
+            hell += kante * (0.035 + 0.210 * stufe(0.2, 1.0, unten) + 0.080 * stufe(0.7, 1.0, x0.abs()));
         }
         // the housing's outer edge
-        hell += 0.055 * (1.0 - stufe(0.0, 0.0035, (d - rand).abs())) * (0.35 + 0.65 * stufe(-1.5, 1.5, -unten));
+        hell += 0.110 * (1.0 - stufe(0.0, 0.0035, (d - rand).abs())) * (0.35 + 0.65 * stufe(-1.5, 1.5, -unten));
         let mut farbe = [0.86, 0.95, 0.82];
         // screws at the housing's corners
         for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
             let (px, py) = (u - g.u - sx * (g.hu + 0.55 * rand), v - sy * (g.hv + 0.55 * rand));
             let q = sqrt(px * px + py * py);
             if q < 0.0085 {
-                hell = 0.030 + 0.060 * stufe(-0.008, 0.008, -(px + py) * 0.7) + 0.02 * stufe(0.0050, 0.0085, q);
+                hell = 0.065 + 0.110 * stufe(-0.008, 0.008, -(px + py) * 0.7) + 0.02 * stufe(0.0050, 0.0085, q);
             }
         }
         // the head pad: dark leather, round, a seam along it
@@ -182,13 +182,13 @@ fn stahl(r: Rahmen, w: i32, h: i32, je: f64) -> Rc<Surface> {
             let q = kasten(u, v + oben, halb, dick, dick);
             if q < 0.0 {
                 let hoch = clamp((v + oben) / dick, -1.0, 1.0);
-                hell = 0.020 + 0.055 * stufe(-0.2, 1.0, hoch) * (1.0 - stufe(-0.010, 0.0, q)) - 0.012 * (1.0 - stufe(0.0, 0.05, (hoch - 0.25).abs()));
+                hell = 0.050 + 0.095 * stufe(-0.2, 1.0, hoch) * (1.0 - stufe(-0.010, 0.0, q)) - 0.025 * (1.0 - stufe(0.0, 0.05, (hoch - 0.25).abs()));
                 farbe = [1.0, 0.86, 0.70];
             } else if q < 0.02 {
                 hell *= 0.55 + 0.45 * stufe(0.0, 0.02, q);
             }
         }
-        let hell = hell.max(0.004);
+        let hell = hell.max(0.010);
         (farbe.map(|f| f * hell), a)
     })
 }

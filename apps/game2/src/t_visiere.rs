@@ -806,6 +806,7 @@ fn darf_verdecken(b: &Bauart, platz: Platz, tief: bool) -> f64 {
         Platz::Fahrer => match b.fahrersicht() {
             Fahrersicht::Schlitz | Fahrersicht::Winkelspiegel | Fahrersicht::Weit => if raeumt { 0.35 } else { 0.12 },
             Fahrersicht::Kabine => 0.75,
+            Fahrersicht::Luke => 0.55,
             Fahrersicht::Kanzel => 1.0,
             Fahrersicht::Freien => 0.35,
         },

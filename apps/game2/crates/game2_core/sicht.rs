@@ -28,6 +28,8 @@ pub enum Fahrersicht {
     Winkelspiegel,
     /// an armoured wheeled one's: larger, side by side
     Weit,
+    /// an engineer vehicle whose blade stands before its periscopes: he drives with his head out of his hatch
+    Luke,
     /// a cab or an open car: his own eyes, over the wheel through the windscreen, round about as he likes
     Kabine,
     /// an aircraft's cockpit
@@ -58,6 +60,7 @@ impl Fahrersicht {
             "winkelspiegel" => Fahrersicht::Winkelspiegel,
             "weit" => Fahrersicht::Weit,
             "kabine" => Fahrersicht::Kabine,
+            "luke" => Fahrersicht::Luke,
             _ => return None,
         })
     }
@@ -68,7 +71,7 @@ impl Fahrersicht {
             Fahrersicht::Schlitz => (10.0 * GRAD, [-5.0 * GRAD, 5.0 * GRAD]),
             Fahrersicht::Winkelspiegel => (12.0 * GRAD, [-5.0 * GRAD, 5.0 * GRAD]),
             Fahrersicht::Weit => (28.0 * GRAD, [-7.0 * GRAD, 7.0 * GRAD]),
-            Fahrersicht::Kabine | Fahrersicht::Kanzel | Fahrersicht::Freien => (115.0 * GRAD, [-62.0 * GRAD, 45.0 * GRAD]),
+            Fahrersicht::Luke | Fahrersicht::Kabine | Fahrersicht::Kanzel | Fahrersicht::Freien => (115.0 * GRAD, [-62.0 * GRAD, 45.0 * GRAD]),
         }
     }
 
@@ -81,12 +84,12 @@ impl Fahrersicht {
         }
     }
 
-    /// nothing nearer than this is drawn (m)
+    /// nothing nearer than this is drawn (m): behind a periscope its own housing would stand before the eye (`fahrerauge`)
     pub fn ab(self) -> f64 {
         match self {
             Fahrersicht::Schlitz => 0.40,
-            Fahrersicht::Winkelspiegel | Fahrersicht::Weit => 0.16,
-            Fahrersicht::Kanzel => 0.10,
+            Fahrersicht::Winkelspiegel | Fahrersicht::Weit => 0.42,
+            Fahrersicht::Kanzel | Fahrersicht::Luke => 0.10,
             Fahrersicht::Kabine | Fahrersicht::Freien => 0.05,
         }
     }
@@ -137,7 +140,7 @@ impl Bauart {
             return z;
         }
         // (its first weapon a machine gun: on a mount one stands behind, or on a station with its camera beside it)
-        let mg = self.w.waffen.first().is_some_and(|w| w.ist_mg());
+        let mg = self.w.waffen.first().is_some_and(|w| w.rohrwaffe() && w.kaliber < 14.0);
         if self.luft.is_some() {
             Zielart::Luft
         } else if mg {
@@ -153,7 +156,7 @@ impl Bauart {
     /// hull, a good hand's breadth behind its glass (SEHSCHLITZ is the glass)
     pub fn fahrerauge(&self, gier: f64) -> Vec3 {
         match self.fahrersicht() {
-            Fahrersicht::Kabine => {}
+            Fahrersicht::Kabine | Fahrersicht::Luke => {}
             Fahrersicht::Winkelspiegel | Fahrersicht::Weit => return self.sehschlitz - Vec3::Z * 0.25,
             _ => return self.sehschlitz,
         }

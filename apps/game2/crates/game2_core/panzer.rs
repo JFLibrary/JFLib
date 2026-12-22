@@ -1624,6 +1624,8 @@ impl Panzer {
             Some(eben) => crate::fallschirm::gelenk(g, eben),
             None => if offen { g.bis } else { g.ruhe },
         };
+        // (who drives with his head out of his hatch has it open)
+        let draussen = bemannt && self.platz == Platz::Fahrer && self.bau.fahrersicht() == crate::sicht::Fahrersicht::Luke;
         // (what follows waits until the rest is open, the rest until that is shut again; a plane that kneels does so with its ramps)
         let paare = || self.bau.gelenke.iter().zip(&self.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Auf);
         let (frei, zu) = (paare().all(|(g, w)| g.folgt || *w == wohin(g)), paare().all(|(g, w)| !g.folgt || *w == g.ruhe));
@@ -1647,6 +1649,7 @@ impl Panzer {
                     }
                     continue;
                 }
+                (_, Nutzen::Auf) if draussen && g.name == "fahrerluke" => g.bis,
                 (_, Nutzen::Auf) => wohin(g),
                 // (the launcher is up while its missiles are chosen)
                 (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },
