@@ -332,14 +332,14 @@ fn _fahrer(add) {
 // ---- das Dach
 
 /// der Ring einer runden Luke mit seinen Winkelspiegeln; der Deckel ist eine eigene Gruppe -> Teile
-fn kuppel(x, spiegel_bei, name) {
-  let o = fn(m) { return m.move(x, DACH, KZ) }
+fn kuppel(s, spiegel_bei, name) {
+  let o = fn(m) { return m.move(s * KX, DACH, KZ) }
   let y = M.KUPPEL_Y
   let w = f.winkelspiegel(0.160, 0.090, 0.075)
   return [teil(o(geom.lathe([[LR - 0.001, -0.050], [0.385, -0.050], [0.385, 0.014], [0.336, 0.026], [0.330, y - 0.010], [0.322, y], [LR - 0.001, y], [LR - 0.001, -0.050]], 36, 35)), TARN, "${name} ring"),
     teil(o(geom.merge([w[0].move(0, 0.010, 0.362).rotate_y(k) for k in spiegel_bei])), SAND, "${name} winkelspiegel"),
     teil(o(geom.merge([w[1].move(0, 0.010, 0.362).rotate_y(k) for k in spiegel_bei])), OPTIK, "${name} glas"),
-    teil(o(geom.merge([kiste(s * 0.090 - 0.022, -0.004, -0.372, s * 0.090 + 0.022, y + 0.020, -0.318).bevel(0.005, 1) for s in [1, -1]])), SAND, "${name} scharnier")]
+    teil(o(geom.merge([kiste(q * 0.090 - 0.022, -0.004, -0.372, q * 0.090 + 0.022, y + 0.020, -0.318).bevel(0.005, 1) for q in [1, -1]]).rotate_y(s * M.LUKE[3])), SAND, "${name} scharnier")]
 }
 
 /// ein Radarfeld: die flache runde Dose mit acht Ecken, vorn die Verkleidung, hinten Kühlrippen; seine Mitte im Ursprung, es strahlt nach +z -> Teile
@@ -376,7 +376,7 @@ fn _radar(add) {
 }
 
 fn _dach(add) {
-  for p in kuppel(KX, [0, 52, 104, -52, -104], "kuppel l") + kuppel(-KX, [0, 52, 104, -52, -104], "kuppel r") { add(p.m, p.mat, p.name) }
+  for p in kuppel(1, [0, 40, 110, -52, -104], "kuppel l") + kuppel(-1, [0, -40, -110, 52, 104], "kuppel r") { add(p.m, p.mat, p.name) }
   // unter dem Turm die Platte mit dem Kugelkranz
   add(geom.lathe([[0, -0.01], [0.690, -0.01], [0.690, 0.006], [0.672, 0.0145], [0, 0.0145]], 44, 30).move(M.TURM_X, DACH - 0.0145, M.TURM_Z), TARN, "turmplatte")
   add(wz.kranz_y(20, 0.655, DACH - 0.001, 0.011, 0.010).move(M.TURM_X, 0, M.TURM_Z), STAHL, "turmplatte schrauben")

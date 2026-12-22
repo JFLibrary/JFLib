@@ -203,6 +203,6 @@ fn dachluke() {
 fn gelenk(n) {
   if n == "rampe" { return rampe() }
   if n == "fahrerluke" { return fahrerluke() }
-  if n == "schuetzenluke" { return deckel("gelenk schuetzenluke") }
+  if n == "schuetzenluke" { return [teil(p.m.rotate_y(-M.LUKE[3]), p.mat, p.name) for p in deckel("gelenk schuetzenluke")] }
   return dachluke()
 }

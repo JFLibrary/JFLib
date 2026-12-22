@@ -41,11 +41,12 @@ let NEBEL = [[0.335, 0.345, 0.740, 8, 32], [0.430, 0.345, 0.725, 24, 32], [0.335
   [-0.335, 0.345, 0.740, -8, 32], [-0.430, 0.345, 0.725, -24, 32], [-0.335, 0.245, 0.750, -40, 32], [-0.430, 0.245, 0.735, -56, 32]]
 
 // ---- die Luke des Kommandanten links im Dach, vor dem Turm.  Sie dreht sich nicht mit (LUKE_AN); ihre Zahlen stehen trotzdem im Bezug des Turms,
-// wie er in Ruhe steht
+// wie er in Ruhe steht.  Beide Luken im Dach haben ihr Scharnier außen, etwas nach vorn (75 Grad zur Seite): offen stehen ihre Deckel weiter weg,
+// als die Mündung reicht, und das gesenkte Rohr schwenkt frei an ihnen vorbei
 let LUKE_AN = "wanne"
 let KUPPEL = [0.420, 1.780]
 let KUPPEL_Y = 0.080
-let LUKE = [0.420, 0.086, 1.440, 0, 100]
+let LUKE = [0.748, 0.086, 1.868, -105, 100]
 
 let ANTENNEN = [[0.520, 2.066, -3.260], [-0.520, 2.066, -3.260]]
 let ANTENNEN_AM_TURM = false
@@ -54,7 +55,7 @@ let ANTENNEN_AM_TURM = false
 let GELENKE = [
   {name: "rampe", an: "wanne", ort: [0.000, 0.700, -3.430], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 121, ruhe: 0, tempo: 30, nutzen: "rampe"},
   {name: "fahrerluke", an: "wanne", ort: [0.945, 2.066, 1.690], achse: [0, 0, -1], art: "dreh", von: 0, bis: 110, ruhe: 0, tempo: 80, nutzen: "luke"},
-  {name: "schuetzenluke", an: "wanne", ort: [-0.420, 2.126, 0.490], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "schuetzenluke", an: "wanne", ort: [-0.748, 2.126, 0.918], achse: [0.2588, 0, 0.9659], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
   {name: "dachluke", an: "wanne", ort: [0.000, 2.076, -2.960], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 80, nutzen: "luke"},
 ]
 // ---- die vier kleinen Flugkörper in ihren Rohren, zwei über zwei: ihre Mitte
@@ -68,8 +69,8 @@ let SEHSCHLITZ = [0.620, 2.110, 2.130]
 // ---- womit es zusammenstößt
 let WANNE_MITTE = [0.0, 1.300, 0.0]
 let WANNE_HALB = [1.360, 0.740, 3.475]
-let TURM_MITTE = [0.0, 0.700, 0.120]
-let TURM_HALB = [1.000, 0.680, 0.980]
+let TURM_MITTE = [0.0, 0.740, 0.075]
+let TURM_HALB = [1.000, 0.720, 1.028]
 
 // ---- nur für das Modell: die zwei Sitze unter den vorderen Luken (Hüfte x, y, z, Gier)
 let SITZE = [[0.420, 1.180, 0.640, 0], [-0.420, 1.180, 0.640, 0]]

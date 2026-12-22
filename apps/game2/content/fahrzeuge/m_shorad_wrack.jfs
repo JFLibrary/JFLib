@@ -48,7 +48,8 @@ fn _gelenk(name, teile, grad, schief = 0.0) {
   let w = grad * (g.achse[0] + g.achse[1] + g.achse[2])
   return bewegt(teile, fn(m) { let q = m.rotate_y(schief); return (g.achse[0] != 0 ? q.rotate_x(w) : q.rotate_z(w)).move(g.ort[0], g.ort[1], g.ort[2]) })
 }
-fn _luke(teile, grad) { return bewegt(teile, fn(m) { return m.rotate_x(-grad).move(M.LUKE[0] + M.TURM_X, M.LUKE[1] + DACH, M.LUKE[2] + M.TURM_Z) }) }
+/// ein runder Deckel über dem Kommandanten (s 1) oder dem Richtschützen (s -1)
+fn _luke(teile, grad, s = 1, schief = 0.0) { return bewegt(teile, fn(m) { return m.rotate_y(schief).rotate_x(-grad).rotate_y(s * M.LUKE[3]).move(s * M.LUKE[0] + M.TURM_X, M.LUKE[1] + DACH, M.LUKE[2] + M.TURM_Z) }) }
 fn _rohr(teile, hoch, zurueck = 0.0) { return bewegt(teile, fn(m) { return m.move(0, 0, -zurueck).rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
 /// ein Rad an der Achse i, der Seite s, seine Mitte auf der Höhe y, um w eingeschlagen; die Federung dazu
 fn _rad(teile, i, s, y, w, dreh) { return bewegt(teile, fn(m) { let q = m.rotate_x(dreh); return (s > 0 ? q : q.rotate_y(180)).rotate_y(w).move(s * M.SPUR, y, M.ACHSEN_Z[i]) }) }
@@ -120,7 +121,7 @@ fn _beschaedigt_wanne() {
   add(A.schale(), K.INNEN, "innen schale")
   // ---- offen: die Rampe, die Luken; der Kanister ist fort
   t += _gelenk("rampe", A.rampe(), 117)
-  t += _gelenk("fahrerluke", A.fahrerluke(), 104) + _gelenk("schuetzenluke", A.gelenk("schuetzenluke"), 0) + _gelenk("dachluke", A.dachluke(), 0) + _luke(A.luke(), 97)
+  t += _gelenk("fahrerluke", A.fahrerluke(), 104) + _luke(A.deckel("gelenk schuetzenluke"), 0, -1) + _gelenk("dachluke", A.dachluke(), 0) + _luke(A.luke(), 97)
   t += gefaerbt(nur(k, ["wanne kuppel l glas", "wanne scheinwerfer glas r"]), DUNKEL)
   // ---- vorn rechts: das Rad ist ab, die Tafel aufgebogen, die der Ecke hängt; Ruß im Radkasten und am Bug
   add(links(hart(bw.blechtafel(BT, 0.034, 1.330, 1.584, 1.965, 2.648, 5, 10).soft_move([BT, 1.33, 2.60], 0.62, [0.170, 0.060, 0.020]).soft_move([BT, 1.33, 2.00], 0.32, [0.060, 0.020, 0.0])), -1), K.TARN, "tafel r0")
@@ -296,7 +297,7 @@ fn _ausgebrannt_wanne() {
   t.push(W.asche(0.30, 0.050, 94, 0.900, 1.358, -1.500, ASCHE))
   add(W.truemmer(20, 0.44, 0.0, -1.90, 95).move(0, 0.676, 0), STAHLB, "innen splitter")
   // ---- die Luken: zwei stehen offen, der Deckel des Fahrers liegt unten; der rechte Korb ohne Gepäck, der linke ist fort
-  t += _gelenk("schuetzenluke", verbrannt(A.gelenk("schuetzenluke")), 97, 3.0) + _luke(verbrannt(A.luke(), {"luke deckel": VERKOHLT}), 0)
+  t += _luke(verbrannt(A.deckel("gelenk schuetzenluke")), 97, -1, 3.0) + _luke(verbrannt(A.luke(), {"luke deckel": VERKOHLT}), 0)
   add(A.korb(-0.420, -2.640).mirror("x"), STAHLB, "korb r")
   // ---- die Radarfelder: vorn links offen, vorn rechts verschmort, hinten rechts nur der Bock; das vierte liegt am Boden
   let q = K.RADAR
