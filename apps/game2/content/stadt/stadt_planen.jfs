@@ -1153,7 +1153,10 @@ fn auftrag(b, o = {}) {
   _lauf.gelaende = o.gelaende ?? true
   // (die Welle „Gelände") der Boden unter dem Bereich; gelaende: false gibt die flache Stadt des Plans, zum Vergleich
   if _lauf.gelaende {
-    a.hoehen = gel.ausschnitt(b, (o.boden_rand ?? 0.0) > 0 ? sp.ZELLE + 64.0 : 64.0)
+    // (der Boden kommt in ganzen Zellen, auch wenn der Bereich nur ein Stück von ihnen ist)
+    let Z = sp.ZELLE
+    let bz = {x0: math.floor(b.x0 / Z) * Z, z0: math.floor(b.z0 / Z) * Z, x1: math.ceil(b.x1 / Z) * Z, z1: math.ceil(b.z1 / Z) * Z}
+    a.hoehen = gel.ausschnitt(bz, (o.boden_rand ?? 0.0) > 0 ? Z + 64.0 : 64.0)
     // (der Spiegel des Flusses: [z, Höhe] an zwei Orten, dazwischen gerade)
     a.spiegel = [[-1000.0, gel.spiegel(-1000.0)], [1000.0, gel.spiegel(1000.0)]]
   }
