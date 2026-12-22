@@ -369,7 +369,7 @@ fn skelett() -> anim::Skeleton {
 }
 
 /// the weapons' scripts, for their shape (in the order of soldat::WAFFEN)
-const GESTALTEN: [&str; 16] = [
+const GESTALTEN: [&str; 19] = [
     include_str!("../content/waffen/g95.jfs"),
     include_str!("../content/waffen/g36.jfs"),
     include_str!("../content/waffen/m4a1.jfs"),
@@ -386,6 +386,9 @@ const GESTALTEN: [&str; 16] = [
     include_str!("../content/waffen/g95sd.jfs"),
     include_str!("../content/waffen/mp7sd.jfs"),
     include_str!("../content/waffen/p8.jfs"),
+    include_str!("../content/waffen/rgw_90.jfs"),
+    include_str!("../content/waffen/rpg_29.jfs"),
+    include_str!("../content/waffen/9k338_igla_s.jfs"),
 ];
 
 /// a weapon's script as a number: FNV-1a of its lines without comments (tools/soldat_posen.py: gestalt)

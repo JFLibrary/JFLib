@@ -332,12 +332,12 @@ def faust():
 FAUST = faust()
 WAFFEN = ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger",
           # (the model list)
-          "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd", "p8"]
+          "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd", "p8", "rgw_90", "rpg_29", "9k338_igla_s"]
 ZIEL_W = ROOT / "apps/game2/content/militaer/waffenhaltung.jfs"
 AUGE_R = np.array([-0.034, 1.664 - DK, 0.095])
-ROHRE = ("panzerfaust_3", "fim_92_stinger")
+ROHRE = ("panzerfaust_3", "fim_92_stinger", "rgw_90", "rpg_29", "9k338_igla_s")
 # (the left hand round a grip that stands down from the weapon, not under a handguard)
-SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3")
+SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90")
 # (no stock: before the eye with the arms stretched, both hands round the grip; not aimed before the belly, the muzzle down)
 PISTOLEN = ("p8",)
 VORM_BAUCH = np.array([-0.01, 1.20, 0.29])
@@ -1078,6 +1078,11 @@ def evolution(f, m, sigma, runden, wuerfel):
     return beste[1], beste[0]
 
 
+def feld(name):
+    """a weapon's name as a field's: in quotes where it begins with a digit"""
+    return f'"{name}"' if name[0].isdigit() else name
+
+
 def aufgabe(a):
     """one pose of the file (a worker's task): (weapon, stance, way, how tame, how close to the check's limits) -> its lines and what the search reached"""
     name, haltung, art, zahm, eng = a
@@ -1085,7 +1090,7 @@ def aufgabe(a):
     oben = {b: v for b, v in eulers(pose).items() if not b.startswith(("thigh", "calf", "foot", "toe", "root"))}
     zeile = f"      {art}: {{" + ", ".join(f"{b}: [{', '.join(zahl(v) for v in e)}]" for b, e in oben.items()) + "},"
     hw, hk, o, r_w = t["waffe"]
-    griff = f"  {name}: {{ort: [{', '.join(f'{v:.4f}' for v in hw.T @ (o - hk))}], dreh: [{', '.join(zahl(v) for v in euler_von(hw.T @ r_w))}]}},"
+    griff = f"  {feld(name)}: {{ort: [{', '.join(f'{v:.4f}' for v in hw.T @ (o - hk))}], dreh: [{', '.join(zahl(v) for v in euler_von(hw.T @ r_w))}]}},"
     bericht = (f"{name} {haltung} {art}: Hände {t['fehl_r'] * 1000:.0f} / {t['fehl_l'] * 1000:.0f} mm, Gelenke {t['aussen']:.1f}°, Ellbogen {t['ellbogen']:.0f}°, "
                f"Waffe im Körper {t['rein'] * 1000:.0f} / {t['haut'] * 1000:.0f} mm, Arm am Kopf {t['arm_kopf'] * 1000:.0f} mm"
                + (f", Polster {', '.join(f'{v * 100:.1f}' for v in t['polster'])} cm" if "polster" in t else "")
@@ -1147,7 +1152,7 @@ def fuer(name):
     """what the poses of a weapon were searched with: the points of its file and its shape"""
     m = masse(name)
     v = lambda p: "[" + ", ".join(f"{x:g}" for x in p) + "]"
-    return f"  {name}: {{hand_l: {v(m['hand_l'])}, schulter: {v(m['schulter'])}, auge: {v(m['auge'])}, ziel: {v(m['ziel'])}, neigung: {m['neig']:g}, gestalt: \"{gestalt(name)}\"}},"
+    return f"  {feld(name)}: {{hand_l: {v(m['hand_l'])}, schulter: {v(m['schulter'])}, auge: {v(m['auge'])}, ziel: {v(m['ziel'])}, neigung: {m['neig']:g}, gestalt: \"{gestalt(name)}\"}},"
 
 
 def datei(fertig):
@@ -1163,7 +1168,7 @@ def datei(fertig):
     z += [fertig[(n, "stehen", "halten")][1] for n in WAFFEN]
     z += ["}", "", "let posen = {"]
     for n in WAFFEN:
-        z.append(f"  {n}: {{")
+        z.append(f"  {feld(n)}: {{")
         for h in BASIS:
             z += [f"    {h}: {{", fertig[(n, h, "halten")][0], fertig[(n, h, "zielen")][0], "    },"]
         z.append("  },")
