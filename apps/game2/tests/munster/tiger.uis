@@ -83,7 +83,7 @@ expect text:"Bug-MG  ·  bereit" missing
 # the fight
 key g
 wait 1500
-expect text:"Gefecht: 101 gegen 16" exists
+expect text:"Gefecht: 104 gegen 16" exists
 shot build/tiger_gefecht_0.png
 wait 25000
 shot build/tiger_gefecht_1.png

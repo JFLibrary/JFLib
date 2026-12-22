@@ -5393,6 +5393,9 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | Pickup, Doppelkabine | `pickup_doppel` | ziviler Pickup, unbewaffnet: vier Türen, Haube und Heckklappe gehen auf, kurze Pritsche, Überrollbügel |
 | Pickup, Einzelkabine | `pickup_einzel` | der alte Pickup: zwei Türen, lange Pritsche, nur die Hinterräder treiben |
 | Schwerer Pickup | `pickup_schwer` | Zwillingsreifen hinten, Werkstattaufbau mit sechs Klappen, offene Mitte mit Heckklappe |
+| Kastenwagen | `kastenwagen` | hohes Dach, drei Sitze, Laderaum mit Schiebetür rechts und zwei Hecktüren |
+| Kleinbus | `kleinbus` | Fenster rundum, neun Sitze, Schiebetür rechts, Laderaum unter der Heckklappe am Dach |
+| Geländebus | `gelaendebus` | kastig, der Fahrer über der Vorderachse, runde Scheinwerfer, Allrad, zwei Seiten- und zwei Hecktüren |
 | Mörser 120 mm | `moerser_120` | auf der Grundplatte, schießt steil (45° bis 80°) über die Feuerleitkarte |
 | 35-mm-Zwillingsflak | `flak_35_gdf` | am Haken eines Lastwagens, zwei Rohre, dreht ringsum, mit Radar wie der Gepard |
 | MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
@@ -5462,7 +5465,7 @@ Eine Kiste ist eine ganze Drohne mit allem, was dazugehört. Acht Arten: Mavic 3
 - **Abstellen und stapeln.** `E` stellt sie vor ihn. Auf einer gleichen Kiste rückt sie in deren Mulden. In Wände und Fahrzeuge geht sie nicht.
 - **Einladen.** Hinter einem Fahrzeug mit `LADEFLAECHE` in seinen Daten kommt sie auf den nächsten freien Platz (so weit vorn wie möglich, quer vor längs, erst der Boden, dann darauf) und ist dort fest. `E` am Heck mit leeren Händen nimmt die zuletzt
   geladene heraus.
-- **Pickups.** Sie stehen im westlichen Unterstand der Kaserne (`kaserne.rs` `REIHEN[1]`, `Art::zivil`), nicht auf dem Hof. Ihre Heckklappe muss zum Laden offen sein: `E` am Heck öffnet sie, leer schließt `E` sie wieder, beim Losfahren geht
+- **Pickups und Vans.** Sie stehen im westlichen Unterstand der Kaserne (`kaserne.rs` `REIHEN[1]`, `Art::zivil`), nicht auf dem Hof. Ihre Heckklappe muss zum Laden offen sein: `E` am Heck öffnet sie, leer schließt `E` sie wieder, beim Losfahren geht
   sie von selbst zu (`Panzer::klappe`, `Ladeflaeche::tore`; eine Tür „… r“ nimmt ihre linke Hälfte mit).
 - **Aufstellen.** Linke Maustaste zeigt den Umriss vor ihm, das Rad dreht ihn, noch einmal links stellt auf (2,4 s, ein Schritt bricht ab). Rot mit dem Grund, wo es nicht geht: zu steil, Wasser, etwas steht dort. Dann steht der Platz wie am Flugplatz da,
   fest für alles, was dagegen fährt, die offene Kiste daneben. `E` packt wieder ein.

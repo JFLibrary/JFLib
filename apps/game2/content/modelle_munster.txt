@@ -657,3 +657,12 @@ pickup_einzel_wrack2 fahrzeuge/pickup_einzel.jfs teile=1 zustand=ausgebrannt
 pickup_schwer fahrzeuge/pickup_schwer.jfs teile=1
 pickup_schwer_wrack1 fahrzeuge/pickup_schwer.jfs teile=1 zustand=beschaedigt
 pickup_schwer_wrack2 fahrzeuge/pickup_schwer.jfs teile=1 zustand=ausgebrannt
+kastenwagen fahrzeuge/kastenwagen.jfs teile=1
+kastenwagen_wrack1 fahrzeuge/kastenwagen.jfs teile=1 zustand=beschaedigt
+kastenwagen_wrack2 fahrzeuge/kastenwagen.jfs teile=1 zustand=ausgebrannt
+kleinbus fahrzeuge/kleinbus.jfs teile=1
+kleinbus_wrack1 fahrzeuge/kleinbus.jfs teile=1 zustand=beschaedigt
+kleinbus_wrack2 fahrzeuge/kleinbus.jfs teile=1 zustand=ausgebrannt
+gelaendebus fahrzeuge/gelaendebus.jfs teile=1
+gelaendebus_wrack1 fahrzeuge/gelaendebus.jfs teile=1 zustand=beschaedigt
+gelaendebus_wrack2 fahrzeuge/gelaendebus.jfs teile=1 zustand=ausgebrannt

@@ -936,6 +936,15 @@ const PICKUP_EINZEL: Werte = Werte { masse: 1_300.0, vor: 38.9, zurueck: 8.3, an
 /// the heavy one: twin tyres behind, a service body with lids
 const PICKUP_SCHWER: Werte = Werte { masse: 4_200.0, vor: 40.3, zurueck: 6.9, anzug: 4.0, kraft: 52.0, drehzahl: [650.0, 3200.0], waffen: &[], ..JEEP };
 
+/// a panel van: high roof, the rear wheels drive
+const KASTENWAGEN: Werte = Werte { masse: 2_300.0, vor: 43.0, zurueck: 8.5, anzug: 3.4, kraft: 40.0, drehzahl: [750.0, 4000.0], waffen: &[], ..JEEP };
+
+/// a minibus with nine seats, the front wheels drive
+const KLEINBUS: Werte = Werte { masse: 2_000.0, vor: 45.8, zurueck: 9.0, anzug: 3.5, kraft: 42.0, drehzahl: [750.0, 4200.0], waffen: &[], ..JEEP };
+
+/// the boxy off-road bus: slow, all four wheels driven
+const GELAENDEBUS: Werte = Werte { masse: 1_900.0, vor: 29.2, zurueck: 7.0, anzug: 3.6, kraft: 28.0, drehzahl: [800.0, 4200.0], waffen: &[], ..JEEP };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1070,6 +1079,9 @@ arten! {
     PickupDoppel "pickup_doppel" "Pickup, Doppelkabine" "In den Pickup steigen" 0 PICKUP_DOPPEL;
     PickupEinzel "pickup_einzel" "Pickup, Einzelkabine" "In den Pickup steigen" 0 PICKUP_EINZEL;
     PickupSchwer "pickup_schwer" "Schwerer Pickup" "In den Pickup steigen" 0 PICKUP_SCHWER;
+    Kastenwagen "kastenwagen" "Kastenwagen" "In den Kastenwagen steigen" 0 KASTENWAGEN;
+    Kleinbus "kleinbus" "Kleinbus" "In den Kleinbus steigen" 0 KLEINBUS;
+    Gelaendebus "gelaendebus" "Geländebus" "In den Geländebus steigen" 0 GELAENDEBUS;
 }
 
 impl Art {
@@ -1096,7 +1108,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -1112,7 +1124,7 @@ impl Art {
 
     /// a civilian car of the motor pool: they stand in the barracks' west shelter (kaserne.rs REIHEN[1]), not in the park's two rows
     pub fn zivil(self) -> bool {
-        matches!(self.datei(), "pickup_doppel" | "pickup_einzel" | "pickup_schwer")
+        matches!(self.datei(), "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus")
     }
 
     /// who stops beside it gets ammunition; is mended

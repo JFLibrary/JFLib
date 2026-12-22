@@ -1683,8 +1683,10 @@ impl Panzer {
         // (the tail gate alone; it shuts when the car drives off)
         self.klappe &= self.fahrt.abs() < 0.8 && !self.zerstoert();
         let tore = self.bau.ladeflaeche.filter(|_| self.klappe).map_or([None; 2], |f| f.tore);
+        // (of a pair of doors the one with the strip over the gap waits for the other, as with all doors open)
+        let erste = tore.iter().flatten().all(|&k| self.bau.gelenke[k].folgt || self.gelenke[k] == self.bau.gelenke[k].bis);
         for (k, (g, w)) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()).enumerate() {
-            if g.nutzen == Nutzen::Auf && (if g.folgt { auf && !frei } else { !auf && !zu }) {
+            if g.nutzen == Nutzen::Auf && (if g.folgt { auf && !frei || !auf && tore.contains(&Some(k)) && !erste } else { !auf && !zu }) {
                 continue;
             }
             let soll = match (g.art, g.nutzen) {
