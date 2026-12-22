@@ -9,17 +9,18 @@
 // fs_resolve: per pixel
 //   - the colour of now from its 3 x 3 pixels, weighted by how far their shifted samples lie from the pixel's middle
 //   - the motion of the nearest of the 3 x 3 (a thing's edge takes the thing's motion, not the background's)
-//   - the history there (Catmull-Rom, five taps), drawn towards the colours around the pixel when it lies outside them (what it
+//   - the history there (a cubic a little sharper than Catmull-Rom's, five taps), drawn towards the colours around the pixel when it lies outside them (what it
 //     showed is gone: no ghosts), in a range compressed by x / (1 + x) so a glint does not outweigh the rest
 //   - the mean of both: alpha counts the frames a pixel has seen (1, 2, ... up to a limit), a fresh pixel takes the new frame
 //     whole, then half, a third ...; below 0 when the pixel showed something that moves by itself: where that has gone on, what
 //     it uncovered starts anew (the colours of its edge would stay as faint lines)
-//   - a wire thinner than a pixel is missed by some frames' samples: the colours around the pixel then say that it is gone.  Where
-//     things hardly move on the screen (standing, or moving by themselves no faster than half a pixel a frame) the history is drawn
-//     in only when they say so several frames in a row: wires and glazing bars do not shimmer, and a shadow that has gone is gone
-//     after a tenth of a second.  What a near mast uncovers as one walks
-//     by is drawn in at once: alpha's fraction keeps both, in sixteenths: how often in a row (0 ..= 7), 8 for a place whose
-//     thing moved on the screen
+//   - a wire thinner than a pixel is missed by some frames' samples: the colours around the pixel then say that it is gone.  So the
+//     history is drawn in only when they say so several frames in a row: wires and glazing bars do not shimmer, and a shadow that has
+//     gone is gone after a tenth of a second.  Drawn in at once is what was uncovered: where something nearer stood in the last frame
+//     and went another way since (the second image keeps how far away the nearest around each pixel was).  (GAME2, 2026-12-22) Before, that was guessed from the motion on the
+//     screen, everything that moved by more than half a pixel a frame counted as uncovered: with the view turning, that is the whole
+//     picture, and the glazing bars came and went.  alpha's fraction keeps both, in sixteenths: how often in a row (0 ..= 7), 8 for a
+//     place uncovered in the last frame
 // fs_sharpen: what the resampling softens comes back: a sharpening that never leaves the range of the pixel's neighbours (AMD's
 //   RCAS, FidelityFX FSR 1, MIT licence, after its formulas), back into the scene's image for the passes after it.
 
@@ -83,12 +84,19 @@ struct Push {
 @group(0) @binding(6) var motion: texture_2d<f32>;
 @group(0) @binding(7) var depth: texture_depth_2d;
 @group(0) @binding(8) var smp: sampler;
+// how far away the nearest of the 3 x 3 pixels around each was in the last frame, along its view (fs_resolve's second target)
+@group(0) @binding(9) var stood: texture_2d<f32>;
 // (hdr.wgsl's group 1 of fs_down0 and fs_final: the exposure)
 @group(1) @binding(2) var<storage, read> expo: ExpoRead;
 var<immediate> pc: Push;
 
 // the motion image's clear: nothing that moved by itself
 const STILL: f32 = 64.0;
+// the distances kept from frame to frame end here (an R16Float's largest is 65504; the sky is farther)
+const FARTHEST: f32 = 60000.0;
+// so much nearer (a share of the distance, and metres) than what is seen now stood what covered it
+const NEARER: f32 = 0.03;
+const NEARER_BY: f32 = 0.02;
 
 // ---------------------------------------------------------------- what moved
 
@@ -166,16 +174,23 @@ fn from_ycocg(c: vec3f) -> vec3f {
     return vec3f(g + c.y, c.x + c.z, g - c.y);
 }
 
-// Catmull-Rom over 4 x 4 texels in five bilinear taps (the corners left out, the weights made to sum to 1); alpha: the count of
+// the history is read once a frame, and what each reading takes from the finest detail adds up: a cubic with the slope -0.55 at its
+// neighbours (Catmull-Rom's is -0.5) takes less.  Measured against pictures of 16 samples a pixel with the view turning (without the
+// bound at the end of `history`, which takes two percent back): 93 % of the ground's fine detail instead of 90, 84 of the windows'
+// instead of 81.5, as far from them as before
+const SLOPE: f32 = -0.55;
+
+// a cubic over 4 x 4 texels in five bilinear taps (the corners left out, the weights made to sum to 1); alpha: the count of
 // the nearest texel
 fn history(uv: vec2f) -> vec4f {
     let pos = uv * t.size.xy;
     let mid = floor(pos - 0.5) + 0.5;
     let f = pos - mid;
-    let w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
-    let w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
-    let w2 = f * (0.5 + f * (2.0 - 1.5 * f));
-    let w3 = f * f * (-0.5 + 0.5 * f);
+    let g = 1.0 - f;
+    let w0 = SLOPE * f * g * g;
+    let w1 = 1.0 + f * f * ((SLOPE + 2.0) * f - (SLOPE + 3.0));
+    let w2 = 1.0 + g * g * ((SLOPE + 2.0) * g - (SLOPE + 3.0));
+    let w3 = SLOPE * g * f * f;
     let w12 = w1 + w2;
     let p0 = (mid - 1.0) * t.size.zw;
     let p3 = (mid + 2.0) * t.size.zw;
@@ -188,12 +203,27 @@ fn history(uv: vec2f) -> vec4f {
     sum += textureSampleLevel(old, smp, vec2f(p0.x, p12.y), 0.0).xyz * k.y;
     sum += textureSampleLevel(old, smp, vec2f(p3.x, p12.y), 0.0).xyz * k.z;
     sum += textureSampleLevel(old, smp, vec2f(p12.x, p3.y), 0.0).xyz * k.w;
-    let count = textureLoad(old, clamp(vec2i(pos), vec2i(0), vec2i(t.size.xy) - 1), 0).w;
-    return vec4f(max(sum / (kc + k.x + k.y + k.z + k.w), vec3f(0.0)), count);
+    // (not beyond the four texels around the place: what the cubic overshoots at a hard edge would add up to a dark and a bright line)
+    let i = vec2i(mid);
+    let top = vec2i(t.size.xy) - 1;
+    let q0 = textureLoad(old, clamp(i, vec2i(0), top), 0);
+    let q1 = textureLoad(old, clamp(i + vec2i(1, 0), vec2i(0), top), 0);
+    let q2 = textureLoad(old, clamp(i + vec2i(0, 1), vec2i(0), top), 0);
+    let q3 = textureLoad(old, clamp(i + 1, vec2i(0), top), 0);
+    let lo = min(min(q0.xyz, q1.xyz), min(q2.xyz, q3.xyz));
+    let hi = max(max(q0.xyz, q1.xyz), max(q2.xyz, q3.xyz));
+    let count = select(select(q0.w, q1.w, f.x >= 0.5), select(q2.w, q3.w, f.x >= 0.5), f.y >= 0.5);
+    return vec4f(clamp(sum / (kc + k.x + k.y + k.z + k.w), lo, hi), count);
+}
+
+struct Resolved {
+    @location(0) color: vec4f,
+    // how far away the nearest of the 3 x 3 pixels is, along the view: the next frame's `stood`
+    @location(1) distance: vec4f,
 }
 
 @fragment
-fn fs_resolve(@builtin(position) at: vec4f) -> @location(0) vec4f {
+fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     let p = vec2i(at.xy);
     let top = vec2i(t.size.xy) - 1;
     let e = exposure();
@@ -229,13 +259,17 @@ fn fs_resolve(@builtin(position) at: vec4f) -> @location(0) vec4f {
         }
     }
     let now = sum / wsum;
+    let distance = min(along(near), FARTHEST);
+    let stands = vec4f(distance, 0.0, 0.0, 1.0);
     // where the nearest of them was
     var move_by = textureLoad(motion, at_near, 0).xy;
     let moves = move_by.x < 0.5 * STILL;
     let mark = select(1.0, -1.0, moves);
     if pc.x == 0u {
-        return vec4f(unsqueeze(from_ycocg(now), e), mark);
+        return Resolved(vec4f(unsqueeze(from_ycocg(now), e), mark), stands);
     }
+    // how far away it was in the last frame (what moves by itself: as far as now)
+    var stand = distance;
     if !moves {
         move_by = vec2f(0.0);
         if !(t.shift.z != 0.0 && near > 0.5) {
@@ -244,13 +278,15 @@ fn fs_resolve(@builtin(position) at: vec4f) -> @location(0) vec4f {
             // (behind the last frame's eye: nowhere)
             move_by = vec2f(STILL);
             if was.w > 0.0 {
+                // (was: times 1 / z of now)
+                stand = min(was.w * stand, FARTHEST);
                 move_by = vec2f(was.x, -was.y) / was.w * 0.5 + 0.5 - uv;
             }
         }
     }
     let uv = at.xy * t.size.zw + move_by;
     if !(all(uv > vec2f(0.0)) && all(uv < vec2f(1.0))) {
-        return vec4f(unsqueeze(from_ycocg(now), e), mark);
+        return Resolved(vec4f(unsqueeze(from_ycocg(now), e), mark), stands);
     }
     let h = history(uv);
     var was = ycocg(squeeze(h.xyz * t.gain.y, e));
@@ -266,20 +302,30 @@ fn fs_resolve(@builtin(position) at: vec4f) -> @location(0) vec4f {
     let pixels = length(move_by * t.size.xy);
     let seen = floor(abs(h.w));
     let kept = floor((abs(h.w) - seen) * 16.0 + 0.5);
-    // ((GAME2 fix round after engine wave 1) by its motion on the screen, whether it moves by itself or with the camera: a tram ridden on,
-    // one coming slowly into its stop, a figure standing, hardly move on the screen; drawn in at once, their thin parts flickered and
-    // the noise of their shadows and occlusion stood in them unaveraged)
-    let fast = pixels > 0.5;
+    // what the history shows is what is seen now, unless something nearer stood there, or a pixel beside it (its edge has coloured this one
+    // too), and has moved off: then this has just been uncovered.
+    // (Something nearer that goes with it is still there: a wire this frame's samples missed.)
+    let foot = vec2i(floor(uv * t.size.xy - 0.5));
+    var front = 1e9;
+    for (var j = 0; j <= 1; j++) {
+        for (var i = 0; i <= 1; i++) {
+            front = min(front, textureLoad(stood, clamp(foot + vec2i(i, j), vec2i(0), top), 0).x);
+        }
+    }
+    var bare = 0.0;
+    if front < stand * (1.0 - NEARER) - NEARER_BY {
+        // where a thing standing so near, seen at this pixel now, was then: how far that is from where this was, in pixels
+        let here = at.xy * t.size.zw - vec2f(t.shift.x, -t.shift.y) * 0.5;
+        let z = select(t.lens.x + t.lens.y / front, t.lens.x + t.lens.y * front, t.shift.w != 0.0);
+        let then = t.reproject * vec4f(here.x * 2.0 - 1.0, 1.0 - here.y * 2.0, z, 1.0);
+        let gone = (vec2f(then.x, -then.y) / max(then.w, 1e-6) * 0.5 + 0.5 - here - move_by) * t.size.xy;
+        bare = clamp(4.0 * length(gone) - 1.0, 0.0, 1.0);
+    }
     var outside = 0.0;
     var drawn = 0.0;
     if far > 1.0 {
         outside = min(select(kept, kept - 8.0, kept >= 8.0) + 1.0, 7.0);
-        drawn = 1.0;
-        if !fast {
-            if kept < 8.0 {
-                drawn = mix(outside * outside / 49.0, 1.0, clamp(4.0 * pixels - 1.0, 0.0, 1.0));
-            }
-        }
+        drawn = select(mix(outside * outside / 49.0, 1.0, bare), 1.0, kept >= 8.0);
         was = mix(was, mid + off / far, drawn);
     }
     // how many frames the mean holds: fewer while the pixel moves (each resampling softens it), fewer when the history lay
@@ -293,7 +339,7 @@ fn fs_resolve(@builtin(position) at: vec4f) -> @location(0) vec4f {
     }
     n = max(floor(n), 1.0);
     let c = mix(was, now, 1.0 / n);
-    return vec4f(unsqueeze(from_ycocg(c), e), (n + (outside + select(0.0, 8.0, fast)) / 16.0) * mark);
+    return Resolved(vec4f(unsqueeze(from_ycocg(c), e), (n + (outside + select(0.0, 8.0, bare > 0.5)) / 16.0) * mark), stands);
 }
 
 // ---------------------------------------------------------------- sharpening

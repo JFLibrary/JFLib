@@ -5,13 +5,14 @@
 //   motion     the instances that moved since the last frame once more: where each point was (their transform of the last frame,
 //              a posed mesh's vertices of the last frame) minus where it is, into an Rg16Float image
 //   resolve    the frame averaged with the history, which is taken where the pixel's surface was (from the depth and the last
-//              camera, or from the motion image), drawn towards the colours around the pixel where it does not belong
+//              camera, or from the motion image), drawn towards the colours around the pixel where it does not belong; and how far
+//              away the nearest of the 3 x 3 pixels is, into an R16Float image: the next frame's resolve sees by it what was uncovered
 //   sharpen    into the scene's image, which the passes after it read as before
 //
 // The scene keeps (SceneTemporal): the last frame's camera, the transforms of what moved (set_transform notes the old one of an
 // instance that takes another), whose joints changed (set_joints), a copy of the posed meshes' vertices of the last frame (copied
 // at the start of the frame, before the skinning pass writes the new ones).  The renderer keeps the pipelines (Post) and per
-// depth attachment the images (Set, in hdr.rs's node): two histories that take turns, the motion.  A history belongs to one
+// depth attachment the images (Set, in hdr.rs's node): two histories and two distances that take turns, the motion.  A history belongs to one
 // scene and its frame before: another scene, a frame that never went out, another size, set_temporal_cut start a new one.
 
 use alloc::vec::Vec;
@@ -366,11 +367,11 @@ impl Post {
                                                            b(3, BindingKind::StorageBufferRead, vs)])?;
         let depth_layout = dev.create_bind_group_layout(&[b(0, BindingKind::Texture, fs)])?;
         let image_layout = dev.create_bind_group_layout(&[b(0, BindingKind::UniformBuffer, fs), b(4, BindingKind::Texture, fs), b(5, BindingKind::Texture, fs), b(6, BindingKind::Texture, fs),
-                                                          b(7, BindingKind::Texture, fs), b(8, BindingKind::Sampler, fs)])?;
+                                                          b(7, BindingKind::Texture, fs), b(8, BindingKind::Sampler, fs), b(9, BindingKind::Texture, fs)])?;
         let pl = |g: &[&BindGroupLayout]| dev.create_pipeline_layout(&PipelineLayoutDesc { groups: g, push_constants: 4 });
         let (pm, pi) = (pl(&[&motion_layout, &depth_layout])?, pl(&[&image_layout, frag1])?);
         // (both faces: a double-sided mesh moves too, and the depth says what is seen)
-        let pipe = |layout: &PipelineLayout, v: ShaderStage, k: usize, format: Format| dev.create_render_pipeline(&RenderPipelineDesc {
+        let pipe = |layout: &PipelineLayout, v: ShaderStage, k: usize, formats: &[Format]| dev.create_render_pipeline(&RenderPipelineDesc {
             layout,
             vertex: v,
             fragment: Some(ShaderStage::new(&m[k], ENTRIES[k])),
@@ -378,13 +379,13 @@ impl Post {
             topology: Topology::Triangles,
             cull: Cull::None,
             front_cw: false,
-            targets: &[ColorTarget { format, blend: None, write_mask: 0xF }],
+            targets: &formats.iter().map(|&format| ColorTarget { format, blend: None, write_mask: 0xF }).collect::<Vec<_>>(),
             depth: None,
         });
-        let motion = pipe(&pm, ShaderStage::new(&m[0], ENTRIES[0]), 1, Format::Rg16Float)?;
+        let motion = pipe(&pm, ShaderStage::new(&m[0], ENTRIES[0]), 1, &[Format::Rg16Float])?;
         let full = ShaderStage::new(vs_full, crate::look::HDR_ENTRIES[0]);
-        let resolve = pipe(&pi, full, 2, Format::Rgba16Float)?;
-        let sharpen = pipe(&pi, full, 3, Format::Rgba16Float)?;
+        let resolve = pipe(&pi, full, 2, &[Format::Rgba16Float, Format::R16Float])?;
+        let sharpen = pipe(&pi, full, 3, &[Format::Rgba16Float])?;
         let smp = dev.create_sampler(&SamplerDesc { mip: Filter::Nearest, ..SamplerDesc::LINEAR })?;
         let ubo = dev.create_buffer(&BufferDesc { size: BLOCK_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?;
         let none = dev.create_buffer(&BufferDesc { size: 32, usage: BufferUsage::STORAGE, memory: MemoryKind::Device })?;
@@ -400,6 +401,8 @@ fn tex(binding: u32, t: &Texture) -> BindEntry<'_> {
 /// from the other; the sharpening from history k)
 pub(crate) struct Set {
     hist: [Texture; 2],
+    /// how far away the nearest around each pixel was, with either history
+    stood: [Texture; 2],
     motion: Texture,
     g_depth: BindGroup,
     g_first: BindGroup,
@@ -415,18 +418,19 @@ impl Set {
         let (w, h) = depth.size();
         let image = |f| dev.create_texture(&TextureDesc::d2(w, h, f, TextureUsage::COLOR_TARGET | TextureUsage::SAMPLED));
         let hist = [image(Format::Rgba16Float)?, image(Format::Rgba16Float)?];
+        let stood = [image(Format::R16Float)?, image(Format::R16Float)?];
         let motion = image(Format::Rg16Float)?;
-        let group = |src: &Texture, old: &Texture| {
-            // (`old` and `motion` of the sharpening are not read; they are in Layout::Sampled then)
+        let group = |src: &Texture, old: &Texture, stood: &Texture| {
+            // (`old`, `motion` and `stood` of the sharpening are not read, nor the first frame's `old` and `stood`; they are in Layout::Sampled then)
             dev.create_bind_group(&BindGroupDesc { layout: &p.image_layout, entries: &[BindEntry { binding: 0, resource: Resource::Buffer { buffer: &p.ubo, offset: 0, size: 0 } }, tex(4, src),
                                                                                        tex(5, old), tex(6, &motion), BindEntry { binding: 7, resource: Resource::Texture(depth) },
-                                                                                       BindEntry { binding: 8, resource: Resource::Sampler(&p.smp) }] })
+                                                                                       BindEntry { binding: 8, resource: Resource::Sampler(&p.smp) }, tex(9, stood)] })
         };
         let g_depth = dev.create_bind_group(&BindGroupDesc { layout: &p.depth_layout, entries: &[BindEntry { binding: 0, resource: Resource::Texture(depth) }] })?;
-        let g_first = group(comp, comp)?;
-        let g_resolve = [group(comp, &hist[1])?, group(comp, &hist[0])?];
-        let g_sharpen = [group(&hist[0], &hist[0])?, group(&hist[1], &hist[1])?];
-        Ok(Set { hist, motion, g_depth, g_first, g_resolve, g_sharpen, last: Cell::new(0), of: Cell::new((0, 0)) })
+        let g_first = group(comp, comp, &motion)?;
+        let g_resolve = [group(comp, &hist[1], &stood[1])?, group(comp, &hist[0], &stood[0])?];
+        let g_sharpen = [group(&hist[0], &hist[0], &motion)?, group(&hist[1], &hist[1], &motion)?];
+        Ok(Set { hist, stood, motion, g_depth, g_first, g_resolve, g_sharpen, last: Cell::new(0), of: Cell::new((0, 0)) })
     }
 }
 
@@ -486,7 +490,7 @@ impl Renderer {
         let to = 1 - set.last.get();
         set.last.set(to);
         set.of.set((k.uid, s.frame_number()));
-        e.begin_render(&RenderPassDesc { color: &[at(&set.hist[to], Load::Discard, Layout::Undefined)], depth: None });
+        e.begin_render(&RenderPassDesc { color: &[at(&set.hist[to], Load::Discard, Layout::Undefined), at(&set.stood[to], Load::Discard, Layout::Undefined)], depth: None });
         e.set_render_pipeline(&p.resolve);
         e.set_bind_group(0, if kept { &set.g_resolve[to] } else { &set.g_first });
         e.set_bind_group(1, frag);

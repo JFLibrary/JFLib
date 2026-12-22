@@ -4,7 +4,9 @@
 //   temporal   a still picture of thin bars and a textured floor settles to the mean of 64 samples a pixel (nearer than FXAA
 //              and than no anti-aliasing); while the camera walks, what its error changes from frame to frame (the flicker) is
 //              at most 0.6 of FXAA's, and standing still the bars do not shimmer; a box that crosses the picture leaves nothing behind and stays as sharp as a still one
-//              (and without its motion it does not: the test can tell); a swinging wire stays whole and single; the sky that a near post uncovers is clean; a posed figure likewise, with its joints; a cut starts
+//              (and without its motion it does not: the test can tell); a swinging wire stays whole and single;
+//              thin bars stay while the view turns by several pixels a frame (2026-12-22: they came and went, all that moved on the screen
+//              was taken for uncovered); the sky that a near post uncovers is clean; a posed figure likewise, with its joints; a cut starts
 //              anew; another scene in between, a lost frame and another size do not mix histories; what the API refuses
 //   filter     a floor seen at a slant: with 8 samples along it the stripes far away keep their contrast as the mean of many
 //              samples has it; a normal map's far levels reflect as much of the sun as its near ones with set_normal_spread
@@ -118,6 +120,7 @@ fn plain(sharpness: f32) -> Temporal {
 pub fn temporal(t: &mut T) {
     on_levels(t, &mut |t, dev, level| {
         still_and_walk(t, dev, level);
+        turning(t, dev, level);
         moving(t, dev, level);
         passing(t, dev, level);
         wire(t, dev, level);
@@ -193,6 +196,43 @@ fn still_and_walk(t: &mut T, dev: &Device, level: &str) {
         flicker.push(f / (steps - 2) as f64 / errs[0].len() as f64);
     }
     t.ok(flicker[1] < 0.6 * flicker[0], &format!("{level}: walking, the flicker beside the mean of 25 samples: {:.3} steps, FXAA {:.3} (at most 0.6 of it)", flicker[1], flicker[0]));
+}
+
+/// the view turns by five pixels a frame, by a part of a pixel more or less each time as a hand's does: bars a third of a pixel wide are
+/// there in every picture, though each picture's samples miss half of them
+fn turning(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    let look = |k: i32| {
+        let a = 0.0303 * k as f64 + 0.0011 * (k * 7 % 5) as f64;
+        let (x, z) = (a - 0.5 * a * a * a / 3.0, 1.0 - 0.5 * a * a);
+        Camera::look_at([0.1, 1.6, 1.0], [0.1 + 10.0 * x, 1.7, 1.0 - 10.0 * z], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY)
+    };
+    let steps = 10usize;
+    let mut refs = Vec::new();
+    for k in 0..steps {
+        w.s.set_camera(&look(k as i32 - 5));
+        let Some(m) = mean(t, dev, &mut w, 5) else { return };
+        refs.push(m);
+    }
+    // the bars' dark, summed up over the columns of a stretch of the picture above the floor: how much of the reference's is there
+    let part = |g: &[f64]| (0..H as usize / 2 - 4).flat_map(|y| (60..W as usize - 60).map(move |x| y * W as usize + x)).map(|i| g[i]).collect::<Vec<f64>>();
+    let mut ways = Vec::new();
+    for aa in [Antialias::Fxaa, Antialias::Temporal] {
+        w.s.set_antialias(aa);
+        t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+        w.s.set_temporal_cut();
+        let mut errs: Vec<Vec<f64>> = Vec::new();
+        for k in -16i32..steps as i32 {
+            w.s.set_camera(&look(k - 5));
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "turning") else { return };
+            if k >= 0 {
+                errs.push(means(&greys(&i).iter().zip(&refs[k as usize]).map(|(a, b)| a - b).collect::<Vec<f64>>(), 2));
+            }
+        }
+        let n = part(&errs[0]).len() as f64;
+        ways.push(errs.iter().map(|e| part(e).iter().map(|v| v.abs()).sum::<f64>() / n).sum::<f64>() / steps as f64);
+    }
+    t.ok(ways[1] < 0.7 * ways[0], &format!("{level}: turning, thin bars {:.3} steps from the mean of 25 samples in squares of 5 pixels, FXAA {:.3} (at most 0.7 of it; 0.79 when all that moves on the screen counted as uncovered)", ways[1], ways[0]));
 }
 
 /// the means over squares of 2 r + 1 pixels (at the borders over what is there)
