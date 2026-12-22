@@ -1131,4 +1131,18 @@ pub const FENSTER: &[&str] = &[
     "Brücke",
     "Furt {} m",
     "tief: {} m",
+    // (vehicles that swim: wasser_hud.rs, schwimmen.rs)
+    "schwimmbereit machen",
+    "wieder fahrbereit machen",
+    "schwimmen",
+    "schwimmbereit",
+    "wird schwimmbereit",
+    "nicht schwimmbereit",
+    "Wasser im Rumpf {} %",
+    "{} Lecks im Rumpf",
+    "Wird schwimmbereit …",
+    "Wird schwimmbereit: noch nicht ins Wasser fahren.",
+    "Schwimmbereit machen: Schwallbrett hoch, Lenzpumpen an.",
+    "Schwallbrett runter, Lenzpumpen aus.",
+    "Schwallbrett runter: So läuft Wasser hinein!",
 ];

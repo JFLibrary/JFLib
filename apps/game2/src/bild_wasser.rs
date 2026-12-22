@@ -11,6 +11,9 @@ use game2_core::munster::{self, Gelaende, PFLANZEN, ZAUN};
 use game2_core::spiel::Spiel;
 use physics::Vec3;
 use physics::math::{clamp, max, min, sincos, sqrt};
+use game2_core::bauart::Bauart;
+use game2_core::panzer::Stand as PanzerStand;
+use render3d::effects::{Dose, Effects, Source};
 use render3d::{GpuClass, Ripple, Scene, Water, WaterCell, WaterDetail, WaterLook};
 
 /// a cell's edge (m), how far the map reaches (x0, z0, x1, z1): the river's whole course
@@ -168,6 +171,13 @@ impl Stand {
                     }
                 }
             }
+            // (schwimmen.rs: the water its screws or jets drive back)
+            for (o, k) in p.bau.wasser.punkte.iter().map(|o| (l.transform_point(*o - Vec3::new(0.0, 0.0, 0.9)), usize::from(o.x < -0.05))) {
+                let g = p.schwimmen.schub[k];
+                if g.abs() > 0.05 && gel.wasser(o.x, o.z) > 0.3 {
+                    out.stoesse.push(Ripple::new([o.x, o.z], 0.75, (1.6 * g) as f32).foaming((2.6 * g.abs()) as f32));
+                }
+            }
             // it comes down on the water, goes under, or lies in it and rocks: up and down
             if n.fahrt.y.abs() > 0.12 && l.pos.y - mitte.y - halb.y < y {
                 let push = clamp(-1.4 * n.fahrt.y, -5.0, 5.0);
@@ -195,6 +205,26 @@ impl Stand {
         }
         out
     }
+}
+
+/// a vehicle that swims (schwimmen.rs): the water its screws or jets throw back at the stern, the bilge pumps' jets to its sides
+pub fn schwimmt(s: &mut Scene, fx: &mut Effects, gel: &Gelaende, b: &Bauart, st: &PanzerStand, [heck, lenz]: [&mut [Source; 2]; 2], dt: f64) -> gpu::Result<()> {
+    let l = st.lage;
+    for (o, q) in b.wasser.punkte.iter().zip(heck.iter_mut()) {
+        let g = st.wasserschub[usize::from(o.x < -0.05)];
+        let p = l.transform_point(*o - Vec3::new(0.0, 0.0, 0.35));
+        let Some(y) = gel.spiegel(p.x, p.z).filter(|y| g.abs() > 0.05 && y - gel.hoehe(p.x, p.z) > 0.3 && p.y < y + 0.3) else { continue };
+        let hin = l.rot.rotate(Vec3::new(0.0, 0.0, -g.signum()));
+        let d = Dose::towards([p.x, y + 0.02, p.z], [hin.x, 0.42, hin.z]).over_ground(y).sized(0.62 + 0.35 * g.abs());
+        fx.run(s, q, &d.strong(0.35 + 0.95 * g.abs()), dt)?;
+    }
+    if st.pumpt > 0.02 {
+        for (o, q) in b.wasser.lenz.iter().zip(lenz.iter_mut()) {
+            let hin = l.rot.rotate(Vec3::new(o.x.signum(), 0.10, 0.0));
+            fx.run(s, q, &Dose::towards(l.transform_point(*o).to_array(), hin.to_array()).sized(0.34).strong(1.9 * st.pumpt), dt)?;
+        }
+    }
+    Ok(())
 }
 
 /// what of it goes on from picture to picture

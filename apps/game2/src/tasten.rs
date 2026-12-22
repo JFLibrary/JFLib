@@ -283,6 +283,17 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
                 kurz.push(Griff::neu("N", "LS_drücken", "Fernglas"));
             }
         }
+        // (it swims: other keys come first)
+        if p.bau.wasser.schwimmt() && platz != Platz::Beobachter {
+            let treibt = p.treibt();
+            if treibt {
+                art = " schwimmt";
+                kurz[0] = Griff::neu("W A S D", "RT LT LS", "schwimmen");
+            }
+            if !p.schwimmen.bereit || !treibt {
+                kurz.push(Griff::neu("Z", "Y", if p.schwimmen.bereit { "wieder fahrbereit machen" } else { "schwimmbereit machen" }));
+            }
+        }
         kurz.push(raus);
         alle.extend(kurz.iter().cloned());
         alle.push(Griff::neu("Leertaste", "B", "bremsen"));

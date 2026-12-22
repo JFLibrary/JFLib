@@ -275,6 +275,9 @@ struct Quellen {
     wirbel: [Source; 6],
     /// (water) what the tracks throw up out of it, what a rotor drives off it
     gischt: [Source; 2],
+    /// (schwimmen.rs) behind the screws or jets, out of the bilge pumps' pipes
+    heck: [Source; 2],
+    lenz: [Source; 2],
     spruehen: [Source; 6],
 }
 
@@ -289,6 +292,8 @@ impl Quellen {
         strahl: [Source::new(Effect::Flare); 2],
         wirbel: [Source::new(Effect::Wash); 6],
         gischt: [Source::new(Effect::Churn); 2],
+        heck: [Source::new(Effect::Churn); 2],
+        lenz: [Source::new(Effect::Churn); 2],
         spruehen: [Source::new(Effect::Mist); 6],
     };
 }
@@ -1580,6 +1585,9 @@ impl Eins {
             for (quelle, x) in q.auspuff.iter_mut().zip([-x, x]) {
                 fx.run(s, quelle, &Dose::towards(l.transform_point(Vec3::new(x, y, z)).to_array(), hinten).sized(1.1).strong(0.45 + 1.1 * st.gas), dt)?;
             }
+        }
+        if b.wasser.schwimmt() && blick.weit < AUSPUFF_WEIT {
+            crate::bild_wasser::schwimmt(s, fx, gel, b, st, [&mut q.heck, &mut q.lenz], dt)?;
         }
         let ende = b.achsen[0] + 0.5;
         for (k, quelle) in q.staub.iter_mut().enumerate() {

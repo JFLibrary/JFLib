@@ -476,7 +476,7 @@ impl Bild {
         self.im_panzer = s.modus == game2_core::spiel::Modus::ImPanzer;
         self.ab = match s.panzer().filter(|_| s.platz() == Some(game2_core::panzer::Platz::Fahrer)) {
             Some(p) if p.kzf => 0.25,
-            Some(p) => p.bau.fahrersicht().ab(),
+            Some(p) => p.fahrersicht().ab(),
             None => AB,
         };
         self.lenkrad = a.lenkrad + (b.lenkrad - a.lenkrad) * k;

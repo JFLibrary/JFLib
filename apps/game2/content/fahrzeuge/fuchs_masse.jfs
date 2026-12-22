@@ -73,12 +73,13 @@ let GELENKE = [
   {name: "propeller l", an: "ruder l", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1500, nutzen: "propeller"},
   {name: "propeller r", an: "ruder r", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1500, nutzen: "propeller"},
 ]
-// im Wasser: es schwimmt mit fast überspültem Deck, zwei Propeller schieben und lenken; schub: wo sie schieben, lenz: wo die Pumpen es hinauswerfen
+// im Wasser: es schwimmt mit fast überspültem Deck, zwei Propeller schieben und lenken; auge: der Kopf des Fahrers in der offenen Luke, solange das Schwallbrett steht; schub: wo sie schieben, lenz: wo die Pumpen es hinauswerfen
 let WASSER = {
   watet: 1.2,
   rumpf: [[-0.780, 0.460, -2.750, 0.780, 1.120, 3.000, 0.96], [-1.470, 1.120, -3.300, 1.470, 1.660, 3.420, 0.82], [-1.240, 1.660, -3.190, 1.240, 2.290, 2.850, 0.94]],
   antrieb: "schraube", tempo: [2.8, 1.2],
   schub: [[1.060, 0.830, -3.080], [-1.060, 0.830, -3.080]], lenz: [[1.010, 2.525, -0.200], [-1.010, 2.525, -0.200]],
+  auge: [0.520, 2.620, 1.950],
 }
 let RAKETEN = []
 let RAKETEN_AN = "turm"

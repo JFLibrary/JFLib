@@ -63,7 +63,7 @@ impl ImWasser {
 
 /// one vehicle in this tick, before its own step: how deep it stands, what runs in, what the water pushes
 pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
-    p.wasser.nass = None;
+    let vorher = p.wasser.nass.take();
     if p.fracht.is_some() {
         return;
     }
@@ -87,7 +87,8 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
     let je = if tot && p.wasser.tiefe > 0.3 {
         0.2
     } else if schwimmt {
-        if p.wasser.tiefe > 0.3 { p.wasser.leck / max(raum, 1e-6) } else { -0.04 }
+        let q = crate::schwimmen::zulauf(p, &l, vorher);
+        if p.wasser.tiefe > 0.3 { q / max(raum, 1e-6) } else { -0.04 }
     } else if zu_tief > 0.05 {
         clamp(0.05 + 0.12 * zu_tief, 0.05, 0.25)
     } else if zu_tief < -0.2 {
@@ -108,7 +109,8 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
     if p.schaden.brennt > 0.0 && p.wasser.tiefe > bau.mitte.y {
         p.schaden.brennt = 0.0;
     }
-    p.wasser.nass = wirken(sim, p.koerper, -bau.mitte, &p.wasser.rumpf, w, DT);
+    let wellig = crate::schwimmen::wellig(p, w);
+    p.wasser.nass = wirken(sim, p.koerper, -bau.mitte, &p.wasser.rumpf, &wellig, DT);
 }
 
 /// how fast it can drive in the water it stands in (m/s): up to its hull's middle it pushes a wave before it, deeper it crawls

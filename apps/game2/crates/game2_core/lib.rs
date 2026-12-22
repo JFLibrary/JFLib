@@ -135,6 +135,7 @@ pub mod welt;
 pub mod wurf;
 /// (military round 3) the clearing line, the practice mines, the lane they lie on
 pub mod minen;
+pub mod schwimmen;
 pub mod raeumbahn;
 pub mod raeumschnur;
 

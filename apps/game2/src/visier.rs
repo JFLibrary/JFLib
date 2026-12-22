@@ -225,6 +225,10 @@ fn schirm(w: i32, h: i32) -> Rc<Surface> {
 impl Visier {
     /// the frame of a seat over the whole window.  false: it has none of these, a telescope's tube is wanted
     pub fn zeichnen(&mut self, ui: &mut Ui, w: i32, h: i32, p: &Panzer, platz: Platz) -> bool {
+        // (his head is out of the hatch: schwimmen.rs)
+        if platz == Platz::Fahrer && !p.kzf && p.schaut_heraus().is_some() {
+            return true;
+        }
         let Some(art) = rahmen(&p.bau, platz, p.kzf) else { return offen(&p.bau, platz, p.kzf) };
         if art == Rahmen::Schirm {
             let (bild, ver) = self.bild(art, [w, h], || schirm(w, h));

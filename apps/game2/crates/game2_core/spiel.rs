@@ -177,6 +177,7 @@ pub struct Eingabe {
     /// (military wave 2, on foot on the training area only: haltung.rs) crouch while held (Ctrl); lie down or get up (Z, a press)
     pub ducken: bool,
     pub hinlegen: bool,
+    /// (schwimmen.rs: in a vehicle that swims `hinlegen` makes it ready for the water, or puts all that away again)
     /// (military wave 3: fernglas.rs) the field glasses to the eyes, or down again (N, a press)
     pub fernglas: bool,
 }
@@ -752,11 +753,14 @@ impl Spiel {
 
     /// the fight without a vehicle yet: the kinds, the roads of the map, its air (the first vehicle, the player's first shot on foot)
     pub(crate) fn gefecht_anlegen(&mut self) {
-        let netz = self.karte.as_ref().map(|k| Strassen::offen(crate::munster::wege(&k.gelaende, 40.0))).unwrap_or_default();
+        let wege = self.karte.as_ref().map(|k| crate::munster::wege(&k.gelaende, 40.0));
+        let ueber_den_fluss = self.karte.as_ref().zip(wege.clone()).map(|(k, w)| Arc::new(Strassen::offen(crate::schwimmen::netz(w, &|a, b| crate::munster::trocken(&k.gelaende, a, b)))));
+        let netz = wege.map(Strassen::offen).unwrap_or_default();
         let Ok(bau) = Bauart::alle() else { return };
         let mut g = Gefecht::neu(bau, Arc::new(netz));
         g.luftraum = self.karte.is_some().then_some(crate::flugplatz::LUFTRAUM);
         g.wasser = self.karte.as_ref().map(|k| k.gelaende.clone());
+        g.wasserwege = ueber_den_fluss;
         if self.karte.is_some() {
             g.raeumen = crate::raeumschnur::Raeumen::neu(crate::raeumbahn::minen());
         }
@@ -869,6 +873,10 @@ impl Spiel {
             // (a gun on a trailer goes into its place or out of it)
             g.ansage = if p.bau.lastanhaenger() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
         }
+        // (Z on foot lies down)
+        if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.hinlegen) {
+            g.ansage = p.schwimmbereit_machen().or(g.ansage.take());
+        }
         if let Some(k) = g.an_der_tuer(&self.sim, self.figur.position).filter(|_| !drin && e.auf && self.modus == Modus::ZuFuss) {
             g.panzer[k].offen = !g.panzer[k].offen;
         }
@@ -896,8 +904,10 @@ impl Spiel {
                 crate::waten::tick(p, &mut self.sim, k);
                 if g.an {
                     crate::waten::voraus(p, &self.sim, k);
+                    crate::schwimmen::voraus(p, &p.lage(&self.sim), k);
                 }
             }
+            crate::schwimmen::wellengang(&mut g);
             crate::waten::lose(&mut g, &mut self.sim, k);
         }
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);

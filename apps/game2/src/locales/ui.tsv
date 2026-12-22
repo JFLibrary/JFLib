@@ -1989,3 +1989,16 @@ Am Fluss: Rampen ins Wasser, daneben der Testgraben	At the river: ramps into the
 Testgraben	Test ditch
 Furt {} m	Ford {} m
 tief: {} m	deep: {} m
+schwimmbereit machen	make ready to swim
+wieder fahrbereit machen	make ready to drive again
+schwimmen	swim
+schwimmbereit	ready to swim
+wird schwimmbereit	getting ready to swim
+nicht schwimmbereit	not ready to swim
+Wasser im Rumpf {} %	Water in the hull {} %
+{} Lecks im Rumpf	{} leaks in the hull
+Wird schwimmbereit …	Getting ready to swim …
+Wird schwimmbereit: noch nicht ins Wasser fahren.	Getting ready to swim: do not drive into the water yet.
+Schwimmbereit machen: Schwallbrett hoch, Lenzpumpen an.	Getting ready to swim: trim vane up, bilge pumps on.
+Schwallbrett runter, Lenzpumpen aus.	Trim vane down, bilge pumps off.
+Schwallbrett runter: So läuft Wasser hinein!	Trim vane down: water runs in like this!

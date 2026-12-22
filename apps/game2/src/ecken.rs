@@ -182,7 +182,7 @@ impl Ecken {
             return;
         }
         let benutzen = s.hinweis.as_ref().map(|x| (alloc::vec![Griff::neu("E", "A", &x.text)], Some(format!("[E]  {}", t(&x.text)))));
-        let hier = || crate::panzer_hud::laden(s).or_else(|| crate::pegasus_hud::tuer(s).or_else(|| crate::geschuetz_hud::kuppeln(s)).map(|g| alloc::vec![g]));
+        let hier = || crate::panzer_hud::laden(s).or_else(|| crate::pegasus_hud::tuer(s).or_else(|| crate::geschuetz_hud::kuppeln(s)).map(|g| alloc::vec![g])).or_else(|| crate::wasser_hud::hinweis(s));
         let neu = || {
             // (told a few times only; with a pad what it has)
             let oft = erklaert.iter().find(|e| e.0 == *rolle).map_or(0, |e| e.1);
@@ -715,6 +715,7 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
         let text = if !f.luft { t("am Boden") } else if steigt == 0 { t("hält die Höhe") } else { fuell(&t(if v.y > 0.0 { "steigt {} m/s" } else { "sinkt {} m/s" }), &[format!("{steigt}")]) };
         zeilen.push(Zeile::sagt(text, LEISE));
     }
+    zeilen.extend(crate::wasser_hud::zeilen(p).into_iter().map(|(text, farbe, anteil)| Zeile { anteil, ..Zeile::sagt(text, farbe) }));
     if schaeden.is_empty() {
         if zeilen.is_empty() && p.zug.is_none() {
             zeilen.push(Zeile::sagt(t("alles heil"), LEISE));

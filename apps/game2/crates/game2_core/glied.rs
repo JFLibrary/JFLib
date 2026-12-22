@@ -85,6 +85,9 @@ impl Gefecht {
             let wende = if vorn.fahrt.abs() > 0.08 { wende } else { 0.0 };
             let zieht = [1.0, -1.0].map(|x| vorn.fahrt - wende * x * hinten.bau.spur * SCHLUPF);
             let (ruht, schleppt, offen) = (vorn.ruhig > 60, vorn.geschleppt, vorn.offen);
+            // (in the water: schwimmen.rs)
+            let (vor, nach) = self.panzer.split_at_mut(k);
+            crate::schwimmen::mit_dem_vorderen(&vor[i], &mut nach[0], dreht, &a, &b);
             let q = &mut self.panzer[k];
             // (at rest it is held as every parked one is, but not before the front one)
             if !ruht {

@@ -651,7 +651,8 @@ impl Ki {
             return;
         }
         // ---- a target in sight: it stands and shows it its front; from afar, or where its shells do nothing, it goes on nearer
-        if let Some(i) = self.ziel {
+        // (schwimmen.rs: who swims goes on to the other bank first)
+        if let Some(i) = self.ziel.filter(|_| !p.treibt()) {
             let z = &b.ziele[i];
             let d = weite(z.lage.pos, l.pos);
             let naeher = d > NAH * 1.6 || !self.durch && d > 45.0 && self.gesehen > 6.0;
@@ -781,7 +782,7 @@ impl Ki {
         }
         a.vor = vor;
         // ---- stuck on something
-        if !halt && vor > 0.12 && v < 0.35 {
+        if !halt && vor > 0.12 && v < 0.35 && !p.wartet_am_ufer() {
             self.klemmt += DT;
             if self.klemmt > 2.2 {
                 self.stecken(b, hier);

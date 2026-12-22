@@ -459,6 +459,7 @@ pub struct Panzer {
     ort: Vec3,
     /// (waten.rs) how it stands in the water, how far it is flooded
     pub wasser: crate::waten::ImWasser,
+    pub schwimmen: crate::schwimmen::Schwimmwerk,
 }
 
 /// the hull's placement in the model's frame for a parking place: the ground point under its middle, the yaw (-Z at 0, as everywhere)
@@ -585,6 +586,7 @@ impl Panzer {
             ruhig: 0,
             ort,
             wasser: crate::waten::ImWasser::neu(bau),
+            schwimmen: crate::schwimmen::Schwimmwerk::neu(bau),
             flug: bau.luft.as_ref().map(|f| {
                 let mut x = Flug::neu();
                 x.jet = bau.art.jet().filter(|_| f.jet.is_some()).map(|w| alloc::boxed::Box::new(crate::jet::Jet::neu(w)));
@@ -778,7 +780,7 @@ impl Panzer {
                 let s = bug_iso(&self.bau, &l, self.bug);
                 (s.transform_point(Vec3::new(-0.06, 0.05, 0.10)), s.rot)
             }
-            Platz::Fahrer => (l.transform_point(self.bau.fahrerauge(self.kopf[0])), l.rot.mul(dreh(self.kopf))),
+            Platz::Fahrer => (l.transform_point(self.fahrerauge(self.kopf[0])), l.rot.mul(dreh(self.kopf))),
             Platz::Beobachter => return self.ansicht_beobachter(&l),
         };
         Some(View { eye: auge, forward: rot.rotate(VORN), up: rot.rotate(Vec3::Y) })
@@ -810,7 +812,7 @@ impl Panzer {
             _ if self.jet().is_some() => feld + 0.14,
             Platz::Fahrer if self.kzf => KZF_FELD,
             Platz::Richtschuetze if self.feuerleit.is_some() => 45.0 * GRAD,
-            Platz::Fahrer => self.bau.fahrersicht().feld(feld),
+            Platz::Fahrer => self.fahrersicht().feld(feld),
             Platz::Richtschuetze => {
                 let (s, c) = sincos(0.5 * feld);
                 2.0 * atan2(s, c * self.zoom)
@@ -917,6 +919,7 @@ impl Panzer {
         };
         self.handbremse = b.filter(|_| self.platz != Platz::Richtschuetze).map_or(0.0, |b| if b.bremse { b.seite.abs().min(1.0) } else { 0.0 });
         self.lenken(faehrt.as_ref(), v_vor);
+        crate::schwimmen::antreiben(self, sim, faehrt.as_ref(), &l);
         self.auge = b.and_then(|b| b.auge).filter(|_| self.flug.is_some() && self.platz == Platz::Kommandant);
         if self.flug.is_some() {
             self.zielen_luft(sim, ziele, &hand, &l);
@@ -1201,7 +1204,7 @@ impl Panzer {
                     self.kzf = b.zoom > 0.0;
                     self.kopf = self.bug;
                 }
-                let (seite, hoch) = if self.kzf { (BUG_SEITE, BUG_HOCH) } else { self.bau.fahrersicht().kopf() };
+                let (seite, hoch) = if self.kzf { (BUG_SEITE, BUG_HOCH) } else { self.fahrersicht().kopf() };
                 // (the telescope is turned with the gun: slower, as its picture is larger)
                 let fein = if self.kzf { 0.55 } else { 1.0 };
                 self.kopf[0] = clamp(self.kopf[0] - b.blick[0] * fein, -seite, seite);
@@ -1688,7 +1691,7 @@ impl Panzer {
             None => if offen { g.bis } else { g.ruhe },
         };
         // (who drives with his head out of his hatch has it open)
-        let draussen = bemannt && self.platz == Platz::Fahrer && self.bau.fahrersicht() == crate::sicht::Fahrersicht::Luke;
+        let draussen = self.luke_offen(bemannt);
         // (what follows waits until the rest is open, the rest until that is shut again; a plane that kneels does so with its ramps)
         let paare = || self.bau.gelenke.iter().zip(&self.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Auf);
         let (frei, zu) = (paare().all(|(g, w)| g.folgt || *w == wohin(g)), paare().all(|(g, w)| !g.folgt || *w == g.ruhe));
@@ -1712,7 +1715,7 @@ impl Panzer {
                     }
                     continue;
                 }
-                (_, Nutzen::Auf) if draussen && g.name == "fahrerluke" => g.bis,
+                (_, Nutzen::Auf) if draussen && (g.name == "fahrerluke" || g.name == "luke fahrer") => g.bis,
                 (_, Nutzen::Auf) => wohin(g),
                 // (the launcher is up while its missiles are chosen)
                 (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },
@@ -1725,6 +1728,7 @@ impl Panzer {
             *w = hin(*w, soll, g.tempo * DT);
         }
         self.legen_tick();
+        self.schwimmen_tick();
         self.schnur_tick();
         // a torn track falls, a mended one comes up again
         for (l, k) in self.schaden.liegt.iter_mut().zip(self.schaden.kette) {
@@ -1780,6 +1784,7 @@ impl Panzer {
             *k = 0.0;
             fehlt = true;
         }
+        fehlt |= self.schwimmen.flicken();
         if s.reifen != 0 {
             // (a wheel a second)
             s.reifen &= s.reifen - 1;
@@ -1877,6 +1882,8 @@ impl Panzer {
             raketen: self.bau.w.waffen.iter().zip(&self.waffen).find(|(w, _)| w.flug == Flugart::Lenk).map_or(0, |(_, s)| s.drin),
             reifen: self.schaden.reifen,
             bruecke_weg: self.bruecke_weg,
+            wasserschub: self.schwimmen.schub,
+            pumpt: self.schwimmen.pumpt,
             jet: self.jet().map(|j| Jetstand { senkrecht: j.senkrecht, nb: j.nb, gas: j.gas, schirm: j.schirm, tempo: j.tempo, last: j.last, alpha: j.alpha, leer: j.leer, boden: j.boden, traegt: core::array::from_fn(|k| self.waffen.get(k).map_or(0, |s| s.drin)) }),
         }
     }
@@ -2011,6 +2018,9 @@ pub struct Stand {
     /// its bridge lies somewhere else
     pub bruecke_weg: bool,
     pub jet: Option<Jetstand>,
+    /// (schwimmen.rs) how hard its left and right drive push in the water, how much the bilge pumps throw out
+    pub wasserschub: [f64; 2],
+    pub pumpt: f64,
 }
 
 /// how fast a transport lets itself down for loading (1/s)
