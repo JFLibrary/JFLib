@@ -172,7 +172,7 @@ fn gross(x: f64, z: f64) -> f64 {
     let r = uebung_r(x, z);
     h = misch(h, 9.0 + 3.0 * (rausch(x, z, 120.0, 14) - 0.5), stufe(UEBUNG[2] + 90.0, UEBUNG[2] - 40.0, r));
     // ---- the level places
-    for (q, y, weich) in [(LAGER, LAGER_Y, 110.0), (HELI, LAGER_Y, 90.0), (DORF, DORF_Y, 90.0), (flugplatz::PLATZ, flugplatz::PLATZ_Y, 52.0)] {
+    for (q, y, weich) in [(LAGER, LAGER_Y, 110.0), (HELI, LAGER_Y, 90.0), (DORF, DORF_Y, 90.0), (flugplatz::PLATZ, flugplatz::PLATZ_Y, 52.0), (flugplatz::SCHWER_PLATZ, flugplatz::PLATZ_Y, 52.0)] {
         h = misch(h, y, stufe(weich, 6.0, kasten(q, x, z)));
     }
     flugplatz::einflug(x, z, h)
@@ -354,7 +354,7 @@ impl Vorarbeit {
 impl Reihe {
     /// one sample of the grid; `ds`, `dw`: how far the concrete, the sandy ways are
     fn messen(&mut self, x: f64, z: f64, ds: f64, dw: f64) {
-        let platz = kasten(LAGER, x, z).min(kasten(HELI, x, z)).min(kasten(DORF, x, z)).min(kasten(flugplatz::PLATZ, x, z));
+        let platz = kasten(LAGER, x, z).min(kasten(HELI, x, z)).min(kasten(DORF, x, z)).min(kasten(flugplatz::PLATZ, x, z)).min(kasten(flugplatz::SCHWER_PLATZ, x, z));
         let eben = 1.0 - stufe(4.0, 26.0, platz);
         let glatt = (1.0 - stufe(STRASSE_B + 0.6, STRASSE_B + 7.0, ds)).max(eben);
         // ---- the small humps; a sandy way runs a little sunk
@@ -556,6 +556,9 @@ impl Gelaende {
         self.hin("windsack", flugplatz::BAHN_X + 52.0, flugplatz::BAHN_Z[1] - 190.0, 0.0);
         for z in [345.0, 460.0, 555.0] {
             self.hin("lampe", flugplatz::VORFELD[2] + 2.5, z, 0.0);
+        }
+        for z in [90.0, 190.0, 290.0] {
+            self.hin("lampe", flugplatz::SCHWER[2] + 2.5, z, 0.0);
         }
         // the range: the tower behind the firing line, the posts with the numbers of the lanes
         self.hin("leitstand", BAHN_X + 96.0, BAHN_Z + 62.0, 180.0);

@@ -205,6 +205,8 @@ pub struct Gelenk {
     /// a crane's hook: it hangs plumb from where it begins, on ropes at these places [x, z]
     pub lot: bool,
     pub hubseil: Vec<[f64; 2]>,
+    /// it opens only when everything else is open, and shuts before the rest (a ramp behind a nose door)
+    pub folgt: bool,
 }
 
 /// what only a helicopter has
@@ -228,6 +230,8 @@ pub struct Luftteile {
     pub heck_halb: Vec3,
     /// the radius of the second kind of wheel
     pub rolle_r_b: f64,
+    /// so far it lets itself down on its legs while it is loaded (m)
+    pub kniet: f64,
     /// it has wings instead of a rotor (jet.rs)
     pub jet: Option<crate::jet::Jetteile>,
 }
@@ -585,6 +589,7 @@ impl Bauart {
         }
         // ---- the joints
         let mut gelenke: Vec<Gelenk> = Vec::new();
+        let folgen: Vec<&str> = d.get("FOLGT").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.text()).collect();
         for (i, g) in d.get("GELENKE").and_then(|v| v.liste()).unwrap_or(&[]).iter().enumerate() {
             let fehlt = |n: &str| format!("GELENKE {i}: {n} fehlt");
             let wort = |n: &str| g.get(n).and_then(|v| v.text()).ok_or_else(|| fehlt(n));
@@ -617,7 +622,7 @@ impl Bauart {
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
-            gelenke.push(Gelenk { name: String::from(wort("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen, lot: matches!(g.get("lot"), Some(Wert::Bool(true))), hubseil: g.get("hubseil").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<2>()).collect() });
+            gelenke.push(Gelenk { name: String::from(wort("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen, lot: matches!(g.get("lot"), Some(Wert::Bool(true))), hubseil: g.get("hubseil").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<2>()).collect(), folgt: folgen.contains(&wort("name")?) });
         }
         let mut werkzeuge = Vec::new();
         for w in d.get("WERKZEUGE").and_then(|v| v.liste()).unwrap_or(&[]) {
@@ -677,6 +682,7 @@ impl Bauart {
                 heck_mitte: z3("HECK_MITTE")?,
                 heck_halb: z3("HECK_HALB")?,
                 rolle_r_b: sonst("ROLLE_R_B", rolle_r),
+                kniet: sonst("KNIET", 0.0),
             })
         } else {
             None

@@ -627,6 +627,17 @@ const A400M: Werte = Werte {
     ..EUROFIGHTER
 };
 
+/// The largest of the transports: fuel for a short way, no gun, 28 wheels.
+const C5: Werte = Werte {
+    masse: 230_000.0,
+    vor: 235.0,
+    anzug: 3.0,
+    kraft: 300.0,
+    drehzahl: [900.0, 3600.0],
+    waffen: &[],
+    ..EUROFIGHTER
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -691,6 +702,7 @@ arten! {
     Feldhaubitze "feldhaubitze" "Feldhaubitze" "An die Feldhaubitze treten" 0 FELDHAUBITZE;
     Eurofighter "eurofighter" "Eurofighter" "In den Eurofighter steigen" 0 EUROFIGHTER;
     A400M "a400m" "A400M" "In die A400M steigen" 0 A400M;
+    C5 "c5" "C-5 Super Galaxy" "In die C-5 steigen" 0 C5;
 }
 
 impl Art {
@@ -739,6 +751,7 @@ impl Art {
         match self {
             Self::Eurofighter => Some(crate::jet::EUROFIGHTER),
             Self::A400M => Some(crate::jet::A400M),
+            Self::C5 => Some(crate::jet::C5),
             _ => None,
         }
     }
@@ -747,6 +760,7 @@ impl Art {
     pub fn laderaum(self) -> Option<&'static crate::fracht::Laderaum> {
         match self {
             Self::A400M => Some(&crate::fracht::A400M),
+            Self::C5 => Some(&crate::fracht::C5),
             _ => None,
         }
     }

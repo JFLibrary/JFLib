@@ -257,7 +257,8 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     for art in Art::ALLE.into_iter().filter(|a| hat(*a) && *a != Art::Feldhaubitze) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
-            let [x, z, gier] = game2_core::flugplatz::STAND;
+            // (the largest has an apron of its own)
+            let [x, z, gier] = if art == Art::C5 { game2_core::flugplatz::SCHWER_STAND } else { game2_core::flugplatz::STAND };
             // Leave room behind the tail for the chase camera.
             let z = if art == Art::A400M { game2_core::flugplatz::HANGARS[1][1] + 36.0 } else { z };
             let o = (Vec3::new(x, y, z), gier);

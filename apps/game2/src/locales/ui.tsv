@@ -489,6 +489,9 @@ T: Laderampe öffnen	T: open cargo ramp
 V: {} zum Ausladen übernehmen	V: take control of {} to unload
 V: Fahrzeug sichern und ins Cockpit wechseln	V: secure vehicle and switch to cockpit
 Gerade auf den Ladeboden fahren und anhalten.	Drive straight into the hold and stop.
+In die C-5 steigen	Board the C-5
+C-5 Super Galaxy	C-5 Super Galaxy
+Fahrzeug in der C-5 gesichert.	Vehicle secured in the C-5.
 Gesichert: {} kg  ·  T: Rampe	Secured: {} kg  ·  T: ramp
 Rampe offen  ·  Bild ab: nächstes Fahrzeug	Ramp open  ·  Page Down: next vehicle
 Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  rechte Maustaste: umsehen  ·  T: Fahrwerk, am Boden Rampe und Türen  ·  B: Anflughilfe  ·  E: aussteigen	Mouse: flight direction  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  right mouse button: look around  ·  T: landing gear, ramp and doors on the ground  ·  B: approach assist  ·  E: get out

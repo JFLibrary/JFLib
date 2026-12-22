@@ -916,10 +916,12 @@ impl Panzer {
             None => false,
         };
         // ---- the springs and the tracks on the ground
+        // (a plane that kneels has drawn its legs in so far)
+        let kniet = self.jet().map_or(0.0, |j| j.kniet) * bau.luft.as_ref().map_or(0.0, |f| f.kniet);
         let n = bau.n();
         let teil = bau.w.masse / (2.0 * n as f64);
         let auf = bau.bolzen_y + bau.auf_rolle;
-        let (rr, ry) = (bau.rolle_r, bau.rolle_y);
+        let (rr, ry) = (bau.rolle_r, bau.rolle_y + kniet);
         let deck = if bau.luft.is_none() { crate::welt::EBENE_DECK } else { 0 };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | deck);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
@@ -944,7 +946,7 @@ impl Panzer {
                 let (mut hoch, mut normal) = (f64::NEG_INFINITY, up);
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
-                    if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + ry + bau.aus + 0.02, &filter) {
+                    if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + bau.rolle_y + bau.aus + 0.02, &filter) {
                         let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz) - platt;
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal) = (y, h.normal);
@@ -1503,7 +1505,21 @@ impl Panzer {
         let (motor, offen) = (self.drehzahl > 100.0, self.offen);
         let lenkt = self.waffe().flug == Flugart::Lenk && bemannt;
         let hoch = self.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 12.0);
+        // (what follows waits until the rest is open, the rest until that is shut again; a plane that kneels does so with its ramps)
+        let paare = || self.bau.gelenke.iter().zip(&self.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Auf);
+        let (frei, zu) = (paare().all(|(g, w)| g.folgt || *w == g.bis), paare().all(|(g, w)| !g.folgt || *w == g.ruhe));
+        if let Some((j, _)) = self.flug.as_mut().and_then(|f| f.jet.as_mut()).zip(self.bau.luft.as_ref().map(|l| l.kniet)).filter(|x| x.1 > 0.0) {
+            let soll = if offen && frei && j.boden && j.tempo < 0.6 { 1.0 } else { 0.0 };
+            if j.kniet != soll {
+                j.kniet = hin(j.kniet, soll, KNIEN * DT);
+                // (its springs carry it down, whether somebody is in it or not)
+                self.ruhig = 0;
+            }
+        }
         for (g, w) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()) {
+            if g.nutzen == Nutzen::Auf && (if g.folgt { offen && !frei } else { !offen && !zu }) {
+                continue;
+            }
             let soll = match (g.art, g.nutzen) {
                 (Bewegung::Dauer, Nutzen::Jet) => continue, // propellers follow their own engines
                 (Bewegung::Dauer, _) => {
@@ -1810,8 +1826,11 @@ pub struct Stand {
     pub jet: Option<Jetstand>,
 }
 
+/// how fast a transport lets itself down for loading (1/s)
+pub const KNIEN: f64 = 0.1;
+
 /// the most joints a vehicle has
-pub const GELENKE: usize = 32;
+pub const GELENKE: usize = 64;
 
 impl Stand {
     /// between two ticks (k: 0 the first, 1 the second)

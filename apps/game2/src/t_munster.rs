@@ -574,7 +574,7 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // with one of 14 m in front of it
     let mut s = zwei(g, (x, gz + 13.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
     umbauen(&mut s, 0, |b| {
-        b.gelenke.push(Gelenk { name: String::from("bruecke"), an: An::Wanne, ort: Vec3::new(0.0, 0.0, 12.6), achse: Vec3::X, art: Bewegung::Dreh, von: 0.0, bis: 0.0, ruhe: 0.0, tempo: 0.1, nutzen: Nutzen::Arm, lot: false, hubseil: Vec::new() });
+        b.gelenke.push(Gelenk { name: String::from("bruecke"), an: An::Wanne, ort: Vec3::new(0.0, 0.0, 12.6), achse: Vec3::X, art: Bewegung::Dreh, von: 0.0, bis: 0.0, ruhe: 0.0, tempo: 0.1, nutzen: Nutzen::Arm, lot: false, hubseil: Vec::new(), folgt: false });
         b.bruecke = Some((2.0, alloc::vec![[7.0, 0.05], [5.0, 0.55], [-5.0, 0.55], [-7.0, 0.05]], b.gelenke.len() - 1));
     });
     s.benutzen("panzer:0");
@@ -795,7 +795,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = zwei(g, (x, gz + 13.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
     umbauen(&mut s, 0, |b| {
         let mut dazu = |name: &str, an: An, ort: [f64; 3], achse: Vec3, bis: f64, tempo: f64| {
-            b.gelenke.push(Gelenk { name: String::from(name), an, ort: Vec3::new(ort[0], ort[1], ort[2]), achse, art: Bewegung::Schub, von: 0.0, bis, ruhe: 0.0, tempo, nutzen: Nutzen::Legen, lot: false, hubseil: Vec::new() });
+            b.gelenke.push(Gelenk { name: String::from(name), an, ort: Vec3::new(ort[0], ort[1], ort[2]), achse, art: Bewegung::Schub, von: 0.0, bis, ruhe: 0.0, tempo, nutzen: Nutzen::Legen, lot: false, hubseil: Vec::new(), folgt: false });
             b.gelenke.len() - 1
         };
         let z = Vec3::new(0.0, 0.0, 1.0);
