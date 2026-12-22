@@ -1,0 +1,203 @@
+// (Munster) Die Scherenbrücke des Titan: eine Hälfte, 13 m lang, 4 m breit, 0,80 m hoch.  Beide Hälften sind dieses eine Modell; die andere steht um 180
+// Grad gedreht.  Zwei Fahrbahnen von 1,40 m mit einem Spalt von 1,20 m dazwischen, jede ein Kasten aus zwei durchbrochenen Stegen mit Steifen, außen
+// eine Rampe bis auf den Boden, innen unten die Scherengelenke: auf der einen Seite (+x) Laschen, auf der anderen (-x) Gabeln; gedreht passt es ineinander.
+//
+// Der Bezug: z = 0, y = 0 die Achse des Scherengelenks, z = 13 die Spitze der Rampe, y = 0 die Unterkante, x = 0 die Mitte des Spalts.  Ausgefahren steht
+// jede Hälfte um ALFA Grad geneigt, so liegt die Mitte 14 cm höher; gefaltet liegen die zwei Unterseiten aufeinander.
+//   haelfte(von, bis)   die Teile der Felder von bis bis (0 bis FELDER; ohne Angabe alle), für das Wrack: so lässt sie sich brechen und knicken
+//   fahr(z)             die Höhe der Fahrbahn bei z
+// In den Spalt ragt nur: die Querträger (z aus QUER) und nahe der Spitze die Pfannen für die Welle des Verlegearms (z = 11.4, |x| über 0.52): dazwischen und
+// bis 1 m davor ist oben Platz für die zwei Arme.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("challenger_fahrwerk.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let beide = wz.beide
+let schraube = wz.schraube
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let STAHL = f.STAHL
+let BAHN = "titan_fahrbahn"
+let RIPPE = "titan_rippen"
+let BLANK = "titan_blank"
+let GELB = "titan_gelb_lack"
+
+let L = 13.0
+let XI = 0.600        // die Fahrbahn: innen, außen
+let XA = 2.000
+let HD = 0.800        // ihre Höhe, an der Spitze der Rampe
+let HE = 0.035
+let RZ = 8.600        // ab hier fällt die Rampe
+let DP = 0.050        // die Dicke der Platte
+let WI = 0.640        // die Stege: innen von hier bis + WD, außen bis WA
+let WA = 1.944
+let WD = 0.014
+let ALFA = 0.617
+/// die Knoten: hier sitzen die Querträger, dazwischen liegen die Felder
+let KNOTEN = [0.0, 1.500, 3.000, 4.500, 6.000, 7.300, 8.600, 9.900, 11.100, 13.000]
+let FELDER = len(KNOTEN) - 1
+let QUER = [0.300, 1.600, 3.600, 5.700, 8.400, 9.800]
+let STEIG = math.atan2(HD - HE, L - RZ) * 180 / math.pi
+let ENDE = 12.600     // so weit reichen die Stege unter der Rampe
+let PF = [11.397, 0.2328]     // die Welle des Verlegearms [z, y]
+
+fn fahr(z) { return z <= RZ ? HD : HD - (z - RZ) * (HD - HE) / (L - RZ) }
+/// die Unterseite der Platte
+fn unter(z) { return z <= RZ ? HD - DP : fahr(z) - DP - 0.001 }
+/// die Endfläche am Gelenk: ausgefahren stehen beide senkrecht, 3 mm voneinander
+fn stirn(y) { return 0.0015 - y * math.tan_deg(ALFA) }
+
+/// ein Band entlang der Fahrbahn zwischen z0 und z1: oben um o über ihr, unten um u unter ihr, aber nie tiefer als tief
+fn band(z0, z1, o, u, x0, x1, tief = 0.006) {
+  if z0 < RZ && z1 > RZ { return geom.merge(band(z0, RZ, o, u, x0, x1), band(RZ, z1, o, u, x0, x1, tief)) }
+  let un = fn(z) { return math.max(tief, fahr(z) - u) }
+  return zy([[z0, un(z0)], [z1, un(z1)], [z1, math.max(un(z1) + 0.004, fahr(z1) + o)], [z0, fahr(z0) + o]], x0, x1)
+}
+
+/// ein Loch im Steg um (z, y), halb a breit, b hoch: ein Achteck
+fn _loch(z, y, a, b) { return [[z - a, y - b * 0.45], [z - a * 0.5, y - b], [z + a * 0.5, y - b], [z + a, y - b * 0.45], [z + a, y + b * 0.45], [z + a * 0.5, y + b], [z - a * 0.5, y + b], [z - a, y + b * 0.45]] }
+/// der Steg eines Felds zwischen za und ze: das Blech, je Meterhälfte ein Loch; Steifen dazwischen von sx0 bis sx1 -> [Blech, Steifen]
+fn _steg(za, ze, x0, sx0, sx1, loecher) {
+  let e = math.min(ze, ENDE)
+  let a = math.max(za, 0.110)
+  // (am Gelenk reicht er über den Laschen bis an die Stirn)
+  let um = [za > 0 ? [[a, 0.030], [e, 0.030], [e, unter(e) + 0.004], [a, unter(a) + 0.004]] : [[a, 0.030], [e, 0.030], [e, unter(e) + 0.004], [0.012, unter(a) + 0.004], [0.012, 0.215], [a, 0.175]]]
+  let n = za < RZ ? 2 : 1
+  let st = []
+  for i in 0..n {
+    let m = a + (e - a) * (i + 0.5) / n
+    let h = unter(m)
+    if loecher && za < 10.5 { um.push(_loch(m, 0.050 + h * 0.46, 0.200, h * 0.235)) }
+    let z = za + (ze - za) * i / n
+    if z > 0.2 && unter(z) > 0.24 { st.push(kiste(sx0, 0.040, z - 0.024, sx1, unter(z) - 0.030, z + 0.024)) }
+  }
+  let m = geom.region(um, WD).rotate_y(-90)
+  return [m.move(x0 + WD - m.bounds().max.x, 0, 0), st]
+}
+
+/// das Gelenk eines Stegs mit der Mitte bei x: eine Lasche, die über die Achse reicht, oder eine Gabel aus zwei Wangen
+let _LASCHE = [[0.420, 0.010], [0.420, 0.170], [0.300, 0.180], [0.050, 0.078], [0.000, 0.088], [-0.052, 0.070], [-0.082, 0.028], [-0.084, -0.020], [-0.060, -0.062], [-0.010, -0.086], [0.045, -0.076], [0.080, -0.036], [0.110, 0.010]]
+fn _lasche(x) { return zy(_LASCHE, x - 0.022, x + 0.022) }
+fn _gabel(x) { return geom.merge(zy(_LASCHE, x + 0.0235, x + 0.047), zy(_LASCHE, x - 0.047, x - 0.0235)) }
+
+/// die Teile einer Hälfte
+fn haelfte(von = 0, bis = FELDER) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let za = KNOTEN[von]
+  let ze = KNOTEN[bis]
+  let an = von == 0
+  // ---- die Fahrbahnplatten, die Querleisten darauf
+  let a = an ? 0.040 : za
+  let d = [band(a, math.min(ze, 12.700), 0.0, DP, XI + 0.043, XA - 0.043)]
+  if an { d.push(zy([[stirn(HD - 0.150), HD - 0.150], [0.042, HD - 0.150], [0.042, HD], [stirn(HD), HD]], XI + 0.043, XA - 0.043)) }
+  add(beide(geom.merge(d)), BAHN, "fahrbahn")
+  let r = []
+  for k in 0..int((ze - za) / 0.25) + 1 {
+    let z = za + 0.125 + 0.25 * k
+    if z > ze - 0.05 || z > 12.60 { break }
+    let s = zy([[-0.018, -0.002], [0.018, -0.002], [0.0, 0.009]], XI + 0.060, XA - 0.060)
+    r.push((z > RZ ? s.rotate_x(STEIG) : s).move(0, fahr(z), z))
+  }
+  add(beide(geom.merge(r)), RIPPE, "rippen")
+  // ---- die Ränder: außen ein Schrammbord, innen ein schmalerer; außen darauf gelbe und weiße Marken für den Einweiser
+  let zb = math.min(ze, 12.700)
+  add(beide(band(math.max(za, 0.004), zb, 0.040, 0.110, XA - 0.044, XA)), TARN, "rand")
+  add(beide(band(math.max(za, 0.004), zb, 0.040, 0.090, XI, XI + 0.044)), GRUEN, "rand innen")
+  let e = []
+  for k in von..bis { if k % 2 == 0 { let w = KNOTEN[k] + 0.700; e.push(zy([[w - 0.060, fahr(w - 0.060) - 0.075], [w + 0.060, fahr(w + 0.060) - 0.075], [w + 0.060, fahr(w + 0.060) - 0.025], [w - 0.060, fahr(w - 0.060) - 0.025]], XA - 0.002, XA + 0.004)) } }
+  if len(e) > 0 { add(beide(geom.merge(e)), f.WEISS, "leuchtflecken") }
+  // ---- die Stege mit Gurten unten und oben
+  let w = []
+  let wi = []
+  let st = []
+  for k in von..bis {
+    let q = _steg(KNOTEN[k], KNOTEN[k + 1], WA - WD, WA - 0.002, XA - 0.012, true)
+    w.push(q[0])
+    st += q[1]
+    let p = _steg(KNOTEN[k], KNOTEN[k + 1], WI, XI + 0.006, WI + 0.002, false)
+    wi.push(p[0])
+    st += p[1]
+  }
+  let ga = math.max(za, 0.110)
+  let ge = math.min(ze, ENDE)
+  w.push(kiste(WA - 0.110, 0.006, ga, XA - 0.004, 0.044, ge))
+  w.push(band(ga, math.min(ge, 11.100), -DP + 0.001, DP + 0.050, WA - 0.070, XA - 0.030))
+  wi.push(kiste(XI + 0.004, 0.006, ga, WI + 0.110, 0.044, ge))
+  add(beide(geom.merge(w)), TARN, "steg")
+  add(beide(geom.merge(wi)), GRUEN, "steg innen")
+  if len(st) > 0 { add(beide(geom.merge(st)), TARN, "steifen") }
+  // ---- zwischen den Stegen einer Bahn: Querträger unter der Platte und unten, Schrägen
+  let q = []
+  for k in von..bis + 1 {
+    let z = KNOTEN[k]
+    if k > 8 { break }
+    let c = k == 0 ? 0.075 : z
+    let y = unter(c + 0.03)
+    if y > 0.20 { q.push(kiste(WI + WD - 0.004, y - math.min(0.150, y * 0.4), c - 0.026, WA - WD + 0.004, y + 0.002, c + 0.026)) }
+    q.push(kiste(WI + 0.100, 0.012, c + (k == 0 ? 0.070 : 0.0) - 0.030, WA - 0.100, 0.040, c + (k == 0 ? 0.070 : 0.0) + 0.030))
+    if k < bis && k < 7 { let g = k % 2 == 0; let c1 = KNOTEN[k + 1]; let c0 = k == 0 ? 0.145 : z; let x0 = WI + 0.090; let x1 = WA - 0.090; q.push(geom.prism([[g ? x0 : x1 - 0.050, c0], [g ? x0 + 0.050 : x1, c0], [g ? x1 : x0 + 0.050, c1], [g ? x1 - 0.050 : x0, c1]], 0.020).move(0, 0.016, 0)) }
+  }
+  add(beide(geom.merge(q)), GRUEN, "quertraeger")
+  // Gummikissen unten: auf ihnen liegen die gefalteten Hälften aufeinander
+  let gk = []
+  for z in [2.250, 6.650, 10.500] { if z > za && z < ze { for x in [WI + 0.050, WA - 0.050] { gk.push(kiste(x - 0.045, -0.0005, z - 0.110, x + 0.045, 0.010, z + 0.110)) } } }
+  if len(gk) > 0 { add(beide(geom.merge(gk)), f.GUMMI, "kissen") }
+  // ---- über dem Spalt: die Träger, die die zwei Bahnen verbinden, mit Fußblechen an den inneren Stegen
+  let m = []
+  for z in QUER {
+    if z < za || z > ze { continue }
+    let o = math.min(0.620, unter(z + 0.07) - 0.030)
+    m.push(geom.extrude([[-0.060, -0.160], [0.060, -0.160], [0.060, -0.140], [0.012, -0.140], [0.012, -0.020], [0.060, -0.020], [0.060, 0.0], [-0.060, 0.0], [-0.060, -0.020], [-0.012, -0.020], [-0.012, -0.140], [-0.060, -0.140]], 2 * WI + 0.004).rotate_y(90).move(0, o, z))
+    for s in [1, -1] { m.push(kiste(s * 0.627 - 0.014, o - 0.210, z - 0.110, s * 0.627 + 0.014, o + 0.020, z + 0.110)) }
+  }
+  if len(m) > 0 { add(geom.merge(m), GRUEN, "spalttraeger") }
+  // ---- die Scherengelenke: Laschen links, Gabeln mit den Bolzen rechts, Druckstücke oben an der Stirn
+  let gx = [WI + 0.040, WA - 0.030]
+  if an {
+    add(geom.merge([_lasche(x) for x in gx]), STAHL, "laschen")
+    add(geom.merge([_gabel(-x) for x in gx]), STAHL, "gabeln")
+    add(geom.merge([geom.merge(um_x([[0, -0.052], [0.034, -0.052], [0.034, 0.052], [0, 0.052]], 14, 35), um_x([[0, -0.060], [0.046, -0.060], [0.046, -0.0475], [0, -0.0475]], 14, 35)).move(-x, 0, 0) for x in gx]), BLANK, "bolzen")
+    let h = []
+    for x in gx { for z in [0.200, 0.280, 0.360] { h.push(schraube(0.014, 0.010).rotate_z(-90).move(x + 0.0215, 0.080, z)); h.push(schraube(0.014, 0.010).rotate_z(90).move(-x - 0.0465, 0.080, z)) } }
+    add(geom.merge(h), STAHL, "gelenkschrauben")
+  }
+  // ---- im Spalt am Gelenk der Motor, der die Schere öffnet (jede Hälfte bringt einen mit), an seinem Querträger; außen Ösen zum Heben und Verankern
+  if an {
+    add(geom.merge(um_x([[0, 0.400], [0.080, 0.400], [0.092, 0.412], [0.092, 0.540], [0.074, 0.552], [0.074, 0.590], [0, 0.590]], 22, 32), um_x([[0.088, 0.462], [0.102, 0.462], [0.102, 0.486], [0.088, 0.486], [0.088, 0.462]], 22, 32),
+      zy([[0.050, -0.040], [0.110, -0.030], [0.350, 0.460], [0.350, 0.560], [0.250, 0.560], [0.020, 0.080]], 0.440, 0.458), zy([[0.050, -0.040], [0.110, -0.030], [0.350, 0.460], [0.350, 0.560], [0.250, 0.560], [0.020, 0.080]], 0.500, 0.518), kiste(0.430, 0.445, 0.230, 0.530, 0.466, 0.372)), GRUEN, "scherenmotor")
+    add(geom.merge(um_x([[0, 0.588], [0.034, 0.588], [0.034, 0.617], [0, 0.617]], 14, 35), wz.kranz_x(6, 0.056, 0.589, 0.009, 0.008)), BLANK, "scherenmotor welle")
+  }
+  let oe = []
+  let op = []
+  for z in [2.350, 7.050, 10.700] { if z > za && z < ze { let y = 0.120; op.push(kiste(XA - 0.060, y - 0.050, z - 0.075, XA - 0.036, y + 0.050, z + 0.075).bevel(0.005, 1)); oe.push(geom.region([[[-0.032, 0.0], [0.032, 0.0], [0.032, 0.022], [0.016, 0.036], [-0.016, 0.036], [-0.032, 0.022]], [[-0.012, 0.004], [0.012, 0.004], [0.012, 0.018], [0.006, 0.024], [-0.006, 0.024], [-0.012, 0.018]]], 0.018).rotate_x(90).rotate_z(-90).move(XA - 0.037, y + 0.009, z)) } }
+  if len(oe) > 0 {
+    add(beide(geom.merge(op)), GRUEN, "ankerplatten")
+    add(beide(geom.merge(oe)), STAHL, "ankeroesen")
+  }
+  // ---- an der Rampe: die stählerne Spitze, die Pfannen für die Welle des Verlegearms mit ihren gelben Riegeln (oben offen)
+  if bis == FELDER {
+    add(beide(zy([[12.600, 0.0], [L, 0.0], [L, HE], [12.600, fahr(12.600) + 0.010], [12.580, fahr(12.580) - 0.030]], XI + 0.051, XA - 0.051)), BLANK, "spitze")
+    let u = [[PF[0] - 0.260, 0.030], [PF[0] + 0.260, 0.030], [PF[0] + 0.200, PF[1] + 0.060], [PF[0] + 0.052, PF[1] + 0.080], [PF[0] + 0.0445, PF[1]]]
+    for k in 1..8 { let w = -22.5 * k; u.push([PF[0] + 0.0445 * math.cos_deg(w), PF[1] + 0.0445 * math.sin_deg(w)]) }
+    u += [[PF[0] - 0.0445, PF[1]], [PF[0] - 0.052, PF[1] + 0.080], [PF[0] - 0.200, PF[1] + 0.095]]
+    let pf = zy(u, 0.520, 0.560)
+    let fuss = [kiste(0.545, 0.034, PF[0] + v - 0.030, WI + 0.004, PF[1] - 0.060, PF[0] + v + 0.030) for v in [-0.170, 0.0, 0.170]]
+    add(beide(geom.merge([pf] + fuss)), STAHL, "pfannen")
+    add(beide(geom.merge(zy([[PF[0] - 0.190, PF[1] + 0.020], [PF[0] - 0.070, PF[1] + 0.020], [PF[0] - 0.070, PF[1] + 0.060], [PF[0] - 0.110, PF[1] + 0.135], [PF[0] - 0.150, PF[1] + 0.125], [PF[0] - 0.150, PF[1] + 0.060], [PF[0] - 0.190, PF[1] + 0.055]], 0.505, 0.521), um_x([[0, 0.500], [0.018, 0.500], [0.018, 0.522], [0, 0.522]], 10, 35).move(0, PF[1] + 0.036, PF[0] - 0.150))), GELB, "riegel")
+  }
+  return t
+}
+
+// ---- die zwei Gelenke: bruecke trägt die Hälfte über dem Fahrzeug, haelfte die, die aufklappt
+
+let G = import("titan_masse.jfs").GELENKE
+let HINGE = G[4].ort
+fn nah(m) { return m.rotate_y(180).rotate_x(-ALFA).move(HINGE[0], HINGE[1], HINGE[2]) }
+fn fern(m) { return m.rotate_x(ALFA) }
+fn gelenk(n) { return [teil(n == "bruecke" ? nah(p.m) : fern(p.m), p.mat, "gelenk ${n} ${p.name}") for p in haelfte()] }
