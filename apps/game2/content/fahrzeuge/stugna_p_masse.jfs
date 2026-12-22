@@ -1,0 +1,79 @@
+// (Munster) Die Maße der Stugna-P auf ihrem niedrigen, breiten Dreibein: was PANZER.md und FAHRZEUG.md („Anhänger“) verlangen, dazu ein paar Zahlen
+// nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, der Ursprung unter der Säule des
+// Dreibeins, vorn +z, wohin das Startrohr zeigt.  Ein Mann bedient sie aus zwei Schritten Entfernung am Koffer mit dem Bildschirm, links hinten.
+let NAME = "Stugna-P"
+// (sie steht am Boden wie die Feldhaubitze in Stellung; niemand zieht sie: OESE, KNICK und MARSCH_ stehen nur da, weil das Spiel sie verlangt)
+let ANTRIEB = "gezogen"
+
+// ---- keine Räder: eine gedachte Achse unter der Mitte, winzig und nicht zu sehen; darauf ruht die Physik, die Füße halten sie eben
+let ACHSEN_Z = [0.0]
+let ROLLEN_ART = ["a"]
+let ROLLE_R = 0.050
+let ROLLE_Y = 0.050
+let AUS = 0.120
+let EIN = 0.140
+let SPUR = 0.300
+let SPUR_JE = [0.300]
+let REIFEN = 0.050
+let KETTENBREITE = 0.050
+let LENKEN = [0.0]
+let EINSCHLAG = 0
+let ANGETRIEBEN = [0]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- turm: Drehteller und Antrieb; rohr: Wiege, Startrohr und das kantige Zielgerät, sie kippen um den Bolzen unter dem Rohr (das Rohr liegt
+// ROHR_Y darüber); rakete: der Flugkörper im Rohr
+let DACH = 0.380
+let TURM_X = 0.0
+let TURM_Z = 0.0
+let ZAPFEN = [0.170, 0.0]
+let ROHR_Y = 0.115
+let MUENDUNG = 0.720
+let MUENDUNGEN = [[0.0, 0.115, 0.720]]
+let RUECKLAUF = 0.0
+let TURM_MG = nil
+let BUG_MG = nil
+// der Blick des Zielgeräts links neben dem Rohr (auf dem Bildschirm im Koffer), erst vor dessen Ende: dahinter stünde es rechts im Bild
+let OPTIK = [0.200, 0.125, 0.760]
+let NEBEL = []
+let KUPPEL = [0.300, -0.900]
+let KUPPEL_Y = 0.420
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let SEHSCHLITZ = [0.500, 1.200, -1.600]
+let INSASSEN = []
+
+// ---- die Schlüssel eines Anhängers
+let OESE = [0.0, 0.300, -0.850]
+let KNICK = 60
+// (0: der Schwerpunkt liegt genau unter der Säule, sonst lehnt sie sich auf ihren Federn nach hinten)
+let STUETZLAST = 0.0
+// die drei Füße: ein Gelenk und der Punkt darin, der auf den Boden kommt
+let STUETZEN = [["bein links", 0.560, -0.270, 0.420], ["bein rechts", -0.560, -0.270, 0.420], ["bein hinten", 0.0, -0.270, -0.740]]
+let MARSCH_TURM = 0
+let MARSCH_ROHR = 0.0
+let SCHWENK_ROHR = 0.0
+
+// ---- der eine Mann, der sie bedient: er kniet hinter dem offenen Koffer (x, z, wohin er schaut in Grad)
+let STEHEN = [[1.360, -2.170, -10]]
+
+// ---- was sich bewegt: die drei Beine; beim Wert 0 stehen die Füße auf ebenem Boden, ruhe hebt sie an, damit er sie drehen kann
+let GELENKE = [
+  {name: "bein links", an: "wanne", ort: [0.076, 0.270, 0.057], achse: [0.6, 0, -0.8], art: "dreh", von: -4, bis: 12, ruhe: -2, tempo: 12, nutzen: "senken"},
+  {name: "bein rechts", an: "wanne", ort: [-0.076, 0.270, 0.057], achse: [0.6, 0, 0.8], art: "dreh", von: -4, bis: 12, ruhe: -2, tempo: 12, nutzen: "senken"},
+  {name: "bein hinten", an: "wanne", ort: [0.0, 0.270, -0.095], achse: [-1, 0, 0], art: "dreh", von: -4, bis: 12, ruhe: -2, tempo: 12, nutzen: "senken"},
+]
+let RAKETEN = [[0.0, 0.115, 0.020]]
+let RAKETEN_AN = "rohr"
+
+// ---- womit sie zusammenstößt: Kopf und Beine des Dreibeins; Rohr und Zielgerät (der Koffer nicht: über ihn steigt man hinweg)
+// (der Schwerpunkt liegt 12 cm unter der Mitte dieses Kastens: tief, damit sie am Hang nicht kippelt)
+let WANNE_MITTE = [0.0, 0.170, 0.0]
+let WANNE_HALB = [0.260, 0.110, 0.300]
+let TURM_MITTE = [0.060, 0.270, -0.030]
+let TURM_HALB = [0.190, 0.170, 0.640]
+
+// ---- nur für das Modell: der Koffer am Boden (x, z, wohin er gedreht ist: seine offene Seite zeigt nach hinten)
+let KOFFER = [1.250, -1.560, -10]

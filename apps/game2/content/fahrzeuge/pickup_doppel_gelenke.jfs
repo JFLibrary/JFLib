@@ -1,0 +1,59 @@
+// (Munster) Was sich am Pickup mit Doppelkabine an Gelenken bewegt (pickup_doppel_masse.jfs, GELENKE), jedes im Bezug seines Gelenks, geschlossen:
+// vier Türen, die Motorhaube, die Heckklappe.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let ZK = import("zivil_kabine.jfs")
+let F = import("pickup_doppel_form.jfs")
+let M = import("pickup_doppel_masse.jfs")
+let teil = ht.teil
+let K = F.K
+let LACK = F.LACK
+
+/// eine linke Tür in den Maßen des Wagens
+fn tuer(vorn) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let q = {u: F.TUER_U, gurt: K.gurt, lack: LACK, ein: 0.014}
+  if vorn {
+    q["z"] = F.TUER_V
+    q["rahmen"] = F.FENSTER_V
+    q["breiten"] = [0.040, 0.044, 0.056, 0.004]
+    q["griff"] = [0.045, 1.030]
+  } else {
+    q["z"] = F.TUER_H
+    q["rahmen"] = F.FENSTER_H
+    q["breiten"] = [0.050, 0.044, 0.050, 0.004]
+    q["griff"] = [-0.830, 1.035]
+  }
+  Z.tuer(add, K.flanke, q)
+  if vorn { Z.spiegel(add, {ort: [0.905, 1.205, 0.765], arm: 0.050, w: 9}) }
+  return t
+}
+fn motorhaube() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  ZK.haube(add, K, LACK, F.KOT_V)
+  ZK.haubenband(add, K, 0.700, F.HAUBE)
+  return t
+}
+fn heckklappe() {
+  let t = []
+  ZK.heckklappe(fn(m, mat, name) { t.push(teil(m, mat, name)) }, F.P, {s: F.KLAPPE, u: 0.736, o: 1.272, innen: F.TOR, lack: LACK, material: "zivil_ladewanne", griff: 1.195})
+  return t
+}
+
+/// die Teile eines Gelenks im Bezug des Wagens, geschlossen
+fn am_wagen(name) {
+  if name == "tuer vl" { return tuer(true) }
+  if name == "tuer vr" { return W.bewegt(tuer(true), fn(m) { return m.mirror("x") }) }
+  if name == "tuer hl" { return tuer(false) }
+  if name == "tuer hr" { return W.bewegt(tuer(false), fn(m) { return m.mirror("x") }) }
+  if name == "motorhaube" { return motorhaube() }
+  return heckklappe()
+}
+fn gelenk(name) {
+  let o = [g for g in M.GELENKE if g.name == name][0].ort
+  return [teil(t.m.move(-o[0], -o[1], -o[2]), t.mat, "gelenk ${name} ${t.name}") for t in am_wagen(name)]
+}

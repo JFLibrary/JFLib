@@ -1,0 +1,80 @@
+// (Munster) Das Sturmgewehr AK-74M als Modell: das Gehäuse der Kalaschnikow (ak_teile.jfs) mit geripptem Deckel, alles schwarz; der gerippte
+// Handschutz in zwei Schalen, Kimme und Korn weit auseinander, das glatte gebogene Magazin, die zweikammerige Mündungsbremse
+// (ak74_teile.jfs), links die Montageschiene, der Schaft aus Kunststoff, der nach links klappt.  WAFFE.md und waffe_bau.jfs sagen, welche
+// Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let ak = import("ak_teile.jfs")
+let a74 = import("ak74_teile.jfs")
+let M = import("ak_74m_masse.jfs")
+
+pm.all()
+wm.all()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let KUNST = "waffe_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let o = {mat: SCHWARZ, kunst: KUNST, deckel: "rippen", daumen: false}
+let S = ak.SEELE
+let KORN = M.VISIERE[0].auge[1]   // die Linie über Kimme und Korn
+
+/// der Handschutz: unten die bauchige Schale, oben die Schale um das Gasrohr, beide mit Rippen der Länge nach, vorn die Kappe aus Blech
+fn handschutz() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe handschutz ${name}")) }
+  let unten = fn(a) { return [[-0.0135 - a, 0.0050 - a], [0.0135 + a, 0.0050 - a], [0.0205 + a, 0.0120 - a], [0.0222 + a, 0.0260], [0.0210 + a, 0.0395], [-0.0210 - a, 0.0395], [-0.0222 - a, 0.0260], [-0.0205 - a, 0.0120 - a]] }
+  add(geom.merge(ww.laengs(unten(0.0), 0.166, 0.344, 0.0028), ww.laengs(unten(0.0014), 0.182, 0.322, 0.0024)), KUNST, "schale unten")
+  add(ww.laengs([[-0.0200, 0.0410], [0.0200, 0.0410], [0.0196, 0.0550], [0.0120, 0.0685], [-0.0120, 0.0685], [-0.0196, 0.0550]], 0.207, 0.338, 0.0024), KUNST, "schale oben")
+  let rippe = fn(y, x, w, z0, z1) { return geom.merge([kiste(-0.0002, -0.0016, z0, 0.0016, 0.0016, z1).bevel(0.0005, 1)]).rotate_z(w).move(x, y, 0) }
+  add(ww.seiten(geom.merge(rippe(0.0165, 0.0222, -8, 0.188, 0.316), rippe(0.0225, 0.0230, -8, 0.188, 0.316), rippe(0.0285, 0.0234, 4, 0.188, 0.316), rippe(0.0345, 0.0228, 6, 0.188, 0.316), rippe(0.0465, 0.0198, 0, 0.213, 0.332), rippe(0.0520, 0.0196, 0, 0.213, 0.332), rippe(0.0585, 0.0176, 29, 0.213, 0.332), rippe(0.0635, 0.0148, 29, 0.213, 0.332))), KUNST, "rippen")
+  add(kiste(-0.0180, 0.0370, 0.170, 0.0180, 0.0430, 0.336), "panzer_dunkel", "fuge")
+  add(ww.laengs([[-0.0140, 0.0040], [0.0140, 0.0040], [0.0212, 0.0112], [0.0228, 0.0260], [0.0205, 0.0420], [-0.0205, 0.0420], [-0.0228, 0.0260], [-0.0212, 0.0112]], 0.3420, 0.3510, 0.0018), SCHWARZ, "kappe")
+  return t
+}
+
+fn waffe() {
+  let t = ak.gehaeuse(o) + ak.lauf(0.150, 0.392, 0.556, 0.362) + a74.gasblock(0.358, SCHWARZ) + a74.kimme(0.146, KORN, SCHWARZ) + a74.korn(0.520, KORN, SCHWARZ) + a74.bremse(0.5520, M.MUENDUNG[2]) + handschutz()
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  // ---- der Putzstock unter dem Lauf, die Montageschiene links am Gehäuse mit ihren Nieten
+  add(geom.merge(ww.walze(0.0026, 0.345, 0.560, S - 0.0180, 8), ww.walze(0.0036, 0.556, 0.566, S - 0.0180, 8)), STAHL, "putzstock")
+  add(ww.laengs([[0.0163, 0.0095], [0.0200, 0.0095], [0.0200, 0.0075], [0.0240, 0.0090], [0.0240, 0.0230], [0.0200, 0.0245], [0.0200, 0.0225], [0.0163, 0.0225]], -0.034, 0.046, 0.0), SCHWARZ, "montageschiene")
+  add(geom.merge([ww.walze_x(0.0027, 0.0235, 0.0249, 0.0160, z, 8) for z in [-0.024, 0.006, 0.036]]), STAHL, "montageschiene nieten")
+  // ---- der Griff
+  add(ww.griff([[0.0125, 0.0010], [0.0155, -0.0110], [0.0070, -0.0380], [-0.0020, -0.0680], [-0.0100, -0.0940], [-0.0480, -0.0920], [-0.0520, -0.0820], [-0.0420, -0.0460], [-0.0370, -0.0180], [-0.0430, 0.0010]], 0.0300, 0.0050), "waffe_griff", "griff")
+  add(ww.profil([[-0.0085, -0.0920], [-0.0100, -0.0975], [-0.0465, -0.0955], [-0.0495, -0.0900]], 0.0280, 0.0014), KUNST, "griff kappe")
+  // ---- hinten das Scharnier des Schafts: der Block am Gehäuse, links zwei Laschen um den Stift, der Knopf der Raste
+  let g = M.GELENKE[5].ort
+  let lasche = fn(y0, y1) { return geom.merge(kiste(0.0100, y0, -0.0835, g[0], y1, -0.0740), ww.walze(0.0052, 0.0, y1 - y0, 0, 12).rotate_x(-90).move(g[0], y0, g[2])) }
+  add(geom.merge(kiste(-0.0150, 0.0040, -0.0835, 0.0150, 0.0400, -0.0735).bevel(0.0016, 1), lasche(0.0050, 0.0115), lasche(0.0305, 0.0370)), SCHWARZ, "scharnier")
+  add(geom.merge(ww.walze(0.0024, 0.0, 0.0350, 0, 8).rotate_x(-90).move(g[0], 0.0035, g[2]), ww.walze_x(0.0036, -0.0168, -0.0145, 0.0210, -0.0785, 10)), STAHL, "scharnier stift")
+  return t
+}
+
+/// der Klappschaft: der Ursprung im Stift links hinten am Gehäuse (die Achse senkrecht); ein voller Schaft aus Kunststoff, oben leicht, unten
+/// stark geneigt, beidseits ein erhabenes Feld, hinten die geriffelte Platte, links die Öse
+fn schaft() {
+  let g = M.GELENKE[5].ort
+  let r = fn(m) { return m.move(-g[0], -g[1], -g[2]) }
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(r(m), mat, "schaft ${name}")) }
+  add(ww.profil([[-0.0850, 0.0370], [-0.0850, 0.0050], [-0.1080, 0.0010], [-0.1500, -0.0180], [-0.2600, -0.0800], [-0.2900, -0.0900], [-0.2900, 0.0210]], 0.0310, 0.0050), KUNST, "koerper")
+  add(ww.seiten(geom.merge(ww.flanke([[[-0.1220, 0.0225], [-0.1220, 0.0080], [-0.2720, 0.0010], [-0.2720, 0.0135]]], 0.0150, 0.0018, 0.0008), ww.flanke([[[-0.1500, -0.0040], [-0.2720, -0.0105], [-0.2720, -0.0720], [-0.2620, -0.0680]]], 0.0150, 0.0018, 0.0008))), KUNST, "felder")
+  add(ww.profil([[-0.2890, 0.0225], [-0.2890, -0.0920], [-0.2960, -0.0930], [-0.2995, -0.0500], [-0.3000, -0.0200], [-0.2985, 0.0230]], 0.0350, 0.0022), KUNST, "platte")
+  add(geom.merge([kiste(-0.0150, -0.0835 + i * 0.0120, -0.3006, 0.0150, -0.0805 + i * 0.0120, -0.2960).bevel(0.0005, 1) for i in 1..8]), "panzer_gummi", "riffeln")
+  // der Beschlag vorn mit dem Auge um den Stift
+  add(geom.merge(kiste(0.0040, 0.0130, -0.1010, g[0], 0.0290, -0.0856).bevel(0.0008, 1), ww.walze(0.0050, 0.0, 0.0160, 0, 12).rotate_x(-90).move(g[0], 0.0130, g[2])), SCHWARZ, "auge")
+  add(geom.sweep(profile.circle(0.0016, 6), [[0.0140, -0.0200, -0.2560], [0.0225, -0.0200, -0.2560], [0.0225, -0.0420, -0.2560], [0.0140, -0.0420, -0.2560]], false, 40), STAHL, "oese")
+  return t
+}
+
+let G = {schaft: schaft, verschluss: ak.verschluss, ladehebel: ak.ladehebel}
+let GO = {abzug: ak.abzug, sicherung: ak.sicherung}
+fn gelenk(n) { return n == "magazin" ? a74.magazin(KUNST) : G.has(n) ? G[n]() : GO[n](o) }
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(14000)

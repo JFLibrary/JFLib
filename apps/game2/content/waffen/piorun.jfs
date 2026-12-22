@@ -1,0 +1,67 @@
+// (Munster) Die Schulter-Flugabwehr Piorun als Modell: ein schlankes, langes grünes Startrohr, vorn sanft weiter mit glattem Kopf, darunter das ganz grüne
+// Griffstück mit schmalem Kasten und vorn unten der Kugel der Batterie.  Flugkörper, Batterie, Klappvisier und die Schellen kommen von ihrer Schwester
+// (9k338_igla_s.jfs), Griffstück und Rohr sind eigen.  Die Parameter sind die jeder Waffe (teile, gelenk_NAME, auf, halb).
+let sd = import("sd_teile.jfs")
+let S = import("9k338_igla_s.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let rt = import("../fahrzeuge/rohr_teile.jfs")
+let M = import("piorun_masse.jfs")
+
+let teil = ww.teil
+let kiste = ww.kiste
+let GRUEN = "waffe_gruen"
+let OLIV = "waffe_oliv"
+let KUNST = "waffe_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let GUMMI = "panzer_gummi"
+let A = M.GELENKE[0].ort[1]      // die Achse des Rohrs
+let R = 0.0400                    // sein Halbmesser außen, innen (wie bei der Schwester: ihre Schellen passen)
+let RI = 0.0372
+
+/// das Griffstück: ein schmaler Träger, der vorn in den Kasten der Elektronik übergeht, beide grün wie das Rohr; der gerade Griff
+fn waffe() {
+  let von = ["waffe sattel", "waffe huelse", "waffe schellen", "waffe lager", "waffe hebel"]
+  let t = [x for x in S.waffe() if von.contains(x.name)]
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  add(ww.profil([[-0.0800, 0.0240], [-0.0800, 0.0480], [0.3060, 0.0480], [0.3060, 0.0140], [0.2860, -0.0040], [0.1500, -0.0100], [0.1200, 0.0000], [-0.0560, 0.0000]], 0.0440, 0.0060), GRUEN, "traeger")
+  add(ww.laengs([[-0.0300, 0.0060], [-0.0220, -0.0060], [0.0220, -0.0060], [0.0300, 0.0060], [0.0300, 0.0380], [0.0240, 0.0450], [-0.0240, 0.0450], [-0.0300, 0.0380]], 0.1400, 0.2560, 0.0040), GRUEN, "kasten")
+  add(ww.profil([[0.2520, 0.0460], [0.3080, 0.0460], [0.3080, 0.0220], [0.2860, -0.0060], [0.2520, -0.0060]], 0.0540, 0.0050), GRUEN, "stirn")
+  add(ww.seiten(ww.flanke([ww.runde(0.1520, 0.0100, 0.2440, 0.0360, 0.0050)], 0.0292, 0.0024, 0.0010)), KUNST, "kasten deckel")
+  add(geom.merge([ww.bolzen(0.0030, 0.0640, p[1], p[0], 0.0010) for p in [[0.1570, 0.0150], [0.1570, 0.0310], [0.2390, 0.0150], [0.2390, 0.0310]]] + [ww.bolzen(0.0040, 0.0440, y, z, 0.0012) for y in [0.0120, 0.0360] for z in [-0.0600, 0.1000]]), STAHL, "bolzen")
+  // rechts der Stecker mit dem kurzen Kabel zum Rohr, links der Drehschalter mit seiner Marke
+  add(geom.merge(kiste(-0.0400, 0.0140, 0.1000, -0.0200, 0.0360, 0.1300).bevel(0.0040, 1), geom.sweep(profile.circle(0.0040, 8), [[-0.0340, 0.0300, 0.1150], [-0.0480, 0.0360, 0.1150], [-0.0540, 0.0560, 0.1150], [-0.0500, 0.0800, 0.1150], [-0.0380, 0.0900, 0.1150]], false, 60)), SCHWARZ, "stecker")
+  add(geom.merge(ww.walze_x(0.0090, 0.0210, 0.0260, 0.0240, 0.0940, 16), ww.flanke([[[0.0860, 0.0225], [0.1040, 0.0215], [0.1040, 0.0265], [0.0860, 0.0255]]], 0.0256, 0.0030, 0.0008)), SCHWARZ, "schalter")
+  add(ww.walze_x(0.0017, 0.0214, 0.0226, 0.0370, 0.0940, 8), "waffe_weiss", "marke")
+  // ---- der Griff, glatt und fast gerade, mit Rillen vorn, Fuß und Bügel
+  add(ww.griff([[0.0140, 0.0010], [0.0190, -0.0140], [0.0150, -0.0400], [0.0090, -0.0800], [0.0030, -0.1080], [-0.0040, -0.1140], [-0.0420, -0.1100], [-0.0460, -0.1020], [-0.0380, -0.0500], [-0.0320, -0.0140], [-0.0390, 0.0010]], 0.0340, 0.0070), GRUEN, "griff")
+  add(geom.merge([kiste(-0.0120, -0.0400 - 0.0100 * i, 0.0110 - 0.0021 * i, 0.0120, -0.0350 - 0.0100 * i, 0.0166 - 0.0021 * i).bevel(0.0012, 1) for i in 0..7]), KUNST, "griff rillen")
+  add(ww.buegel([[0.0120, -0.0020], [0.0160, -0.0320], [0.0300, -0.0420], [0.0760, -0.0420], [0.0900, -0.0300], [0.0940, 0.0010]], 0.0140, 0.0052), GRUEN, "buegel")
+  return t
+}
+
+/// das Startrohr: hohl; vorn der lange Kegel zum glatten Kopf, hinten ein schmaler Ring, Bänder, Kabelkanal unten rechts, Riemen; vorn und hinten Kappen
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  add(rt.mantel(R, RI, -0.7560, 0.6960), GRUEN, "rohr")
+  add(ww.dreh([[R - 0.0008, 0.5300], [R + 0.0010, 0.5300], [0.0470, 0.6080], [0.0480, 0.6160], [0.0480, 0.6880], [0.0465, 0.6920], [R - 0.0008, 0.6920], [R - 0.0008, 0.5300]], 0.0, 30), GRUEN, "kopf")
+  add(geom.merge(rt.band(0.0480, 0.6220, 0.6300, 0.0018), rt.band(0.0480, 0.6720, 0.6800, 0.0018)), SCHWARZ, "kopf ringe")
+  add(ww.dreh([[R - 0.0008, -0.7540], [0.0440, -0.7540], [0.0455, -0.7520], [0.0455, -0.7260], [0.0440, -0.7240], [R - 0.0008, -0.7200], [R - 0.0008, -0.7540]], 0.0, 30), GRUEN, "ring hinten")
+  add(geom.merge(rt.band(R, -0.6400, -0.6300, 0.0022), rt.band(R, -0.4200, -0.4100, 0.0022), rt.band(R, 0.3600, 0.3700, 0.0022), rt.band(R, 0.4800, 0.4940, 0.0026)), OLIV, "baender")
+  add(geom.merge(rt.band(R, 0.5060, 0.5120, 0.0008), rt.band(R, 0.5180, 0.5240, 0.0008)), "waffe_gelb", "ringe")
+  // rechts die Buchse des Steckers, oben der flache Kabelkanal zum Kopf mit zwei Klammern
+  add(kiste(-0.0460, -0.0120, 0.1000, -0.0376, 0.0120, 0.1300).bevel(0.0024, 1), SCHWARZ, "buchse")
+  add(geom.merge([kiste(-0.0050, R - 0.0015, 0.1500, 0.0050, R + 0.0036, 0.5500).bevel(0.0014, 1)] + [kiste(-0.0090, R - 0.0030, z, 0.0090, R + 0.0056, z + 0.0120).bevel(0.0018, 1) for z in [0.1500, 0.3000, 0.4300]]), KUNST, "kabelkanal")
+  add(geom.merge(ww.dreh([[0, 0.6700], [RI - 0.0006, 0.6700], [RI - 0.0006, 0.6955], [0.0490, 0.6955], [0.0505, 0.6975], [0.0505, 0.7120], [0.0470, 0.7180], [0.0180, 0.7200], [0, 0.7200]], 0.0, 30), kiste(-0.0080, 0.0470, 0.6990, 0.0080, 0.0600, 0.7110).bevel(0.0024, 1)), GUMMI, "kappe vorn")
+  add(ww.dreh([[0, -0.7800], [0.0400, -0.7800], [0.0470, -0.7760], [0.0480, -0.7730], [0.0480, -0.7560], [RI - 0.0006, -0.7560], [RI - 0.0006, -0.7430], [0, -0.7430]], 0.0, 30), GUMMI, "kappe hinten")
+  add(geom.merge(rt.oese(R, 0.4400, -84.0), rt.oese(R, -0.5400, -84.0)), STAHL, "oesen")
+  add(rt.riemen(R, 0.4400, -0.5400, -84.0, 0.0400, 0.024, 18), "waffe_band", "riemen")
+  return t
+}
+
+fn gelenk(n) { return n == "rohr" ? rohr() : S.gelenk(n) }
+
+sd.bauen(M, {waffe: waffe, gelenk: gelenk}, S.M)
+sd.kameras(M)
+sd.budget(14000)

@@ -1,0 +1,40 @@
+// (Munster) Die Schulter-Flugabwehr Starstreak HVM: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die
+// Datei selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Griffs.  Die Gruppe waffe ist das kastige
+// Zielgerät unter dem Rohr, das bleibt; das dicke Startrohr mit dem Flugkörper wird nach dem Schuss abgenommen, die Batterie gewechselt.
+let NAME = "Starstreak HVM"
+let ART = "Schulter-Flugabwehr"
+let KALIBER = "130 mm (Flugkörper)"
+let LAENGE = 1.40
+let MASSE = 23.0                  // kg, bereit zum Schuss
+let MAGAZIN = 1
+let FEUER = ["sicher", "einzel"]
+let KADENZ = 0                    // ein Schuss, dann ein neues Rohr
+let V0 = 1100                     // m/s, die Geschwindigkeit des Flugkörpers nach dem Start
+let NACHLADEN = [18.0, 18.0]      // s: Rohr ab, das nächste an, eine frische Batterie
+let VORRAT = 1                    // Startrohre am Mann außer dem in der Waffe
+let STREUUNG = 1.0                // mrad: so weit streut die Waffe selbst, eingespannt
+let REICHWEITE = 7000
+let AUFSCHALTEN = 1.5             // s, bis das Zielgerät ein Ziel hält (der Ton wird hoch)
+let BATTERIE = 40                 // s, so lange speist eine Batterie das Zielgerät
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 14
+let HAND_L = [0.030, -0.030, 0.185] // vorn unter dem Kasten
+let SCHULTER = [0.0, 0.054, -0.280] // das Polster unter dem Rohr liegt auf der rechten Schulter
+let MUENDUNG = [0.0, 0.130, 0.630]
+let RUECKSTRAHL = [0.0, 0.130, -0.770]
+let AUSWURF = [0.0, 0.130, -0.050] // das leere Rohr fällt nach dem Abnehmen
+let AUSWURF_RICHTUNG = [0.0, -1.0, 0.0]
+// durch das einäugige Fernrohr links oben auf dem Kasten
+let VISIERE = [{name: "Fernrohr", auge: [0.115, 0.162, -0.150], ziel: [0.115, 0.162, 0.110], vergroesserung: 3.0}]
+let HALTEN = [-0.160, -0.215, 0.250]
+
+// ---- was sich bewegt (WAFFE.md); der Flugkörper steckt im Rohr; das Fernrohr klappt nach außen weg, die Batterie kommt rechts aus dem Kasten
+let GELENKE = [
+  {name: "rohr", an: "waffe", ort: [0.0, 0.130, 0.000], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2},
+  {name: "rakete", an: "rohr", ort: [0.0, 0.0, -0.735], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.003, tempo: 0.5, tief: 0.003},
+  {name: "visier", an: "waffe", ort: [0.0720, 0.0500, 0.0900], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, tempo: 180, tief: 0.010},
+  {name: "batterie", an: "waffe", ort: [-0.0640, 0.0080, 0.1950], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.2, tief: 0.05},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.030], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+]

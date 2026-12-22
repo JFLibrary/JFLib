@@ -1,0 +1,30 @@
+// (Munster) Die zwei Wracks des schweren Pickups (zivil_wrack.jfs)
+let ZW = import("zivil_wrack.jfs")
+let M = import("pickup_schwer_masse.jfs")
+let F = import("pickup_schwer_form.jfs")
+let ka = import("pickup_schwer_karosse.jfs")
+let auf = import("pickup_schwer_aufbau.jfs")
+let inn = import("pickup_schwer_innen.jfs")
+let fw = import("pickup_schwer_fahrwerk.jfs")
+let ge = import("pickup_schwer_gelenke.jfs")
+
+fn _unten() {
+  let t = []
+  let add = fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) }
+  fw.unten(add)
+  inn.motor(add)
+  return t
+}
+fn _teile() { return ka.teile() + auf.teile() }
+fn wrack(zustand) {
+  let H = M.INSASSEN
+  return ZW.wrack(zustand, {M: M, K: F.K, P: F.P, lack: "pickup_schwer", teile: _teile, innen: inn.teile, unten: _unten, antenne: ka.antenne, am_wagen: ge.am_wagen, laufrad: fw.laufrad, schwinge: fw.schwinge, zwilling: fw.ZWILLING,
+    tueren: [{name: "tuer vl", s: 1, b: 57.0, a: 52.0, glas: "scherben", fenster: F.FENSTER_V}, {name: "tuer vr", s: -1, b: 0.0, a: 0.0, glas: "risse", fenster: F.FENSTER_V},
+      {name: "tuer hl", s: 1, b: 0.0, a: 27.0, glas: "heil", fenster: F.FENSTER_H}, {name: "tuer hr", s: -1, b: 0.0, a: nil, glas: "risse", fenster: F.FENSTER_H}],
+    andere: [{name: "motorhaube", b: 8.0, a: 30.0, schief: 1.4}, {name: "heckklappe", b: 64.0, a: 90.0}, {name: "kasten vl", b: 0.0, a: 71.0}, {name: "kasten vr", b: 40.0, a: 12.0}, {name: "kasten ml", b: 100.0, a: 38.0},
+      {name: "kasten mr", b: 0.0, a: 0.0}, {name: "kasten hl", b: 23.0, a: 90.0}, {name: "kasten hr", b: 0.0, a: 0.0}], haube: "motorhaube", felge: 0.234,
+    scheibe: [0.38, 0.52], treffer: [[1, 0.820, -0.380, 0.012, "tuer hl"], [1, 0.980, 0.060, 0.012, "tuer hl"], [1, 1.130, 1.560, 0.012], [-1, 0.980, 0.900, 0.012, "tuer vr"], [-1, 0.840, 0.560, 0.010, "tuer vr"], [1, 1.440, -2.050, 0.012]],
+    beulen: [[[0.78, 1.00, 2.80], 0.44, [-0.045, 0.012, -0.110]]],
+    ohne_b: ["wanne arbeitslampe l", "wanne nebellampe", "wanne scheinwerfer leiste"], ohne_a: ["wanne arbeitslampe", "wanne dachlampen", "wanne koffer griffe"], sitze: [[H[0], 0.510], [H[1], 0.510]], bank: [[H[2], 0.46], [H[3], 0.44], [H[4], 0.46]], boden: F.BODEN,
+    haengt: fn(m) { return m.rotate_x(0.8).rotate_z(-1.9).move(0, -0.034, 0) }, gesackt: fn(m) { return m.rotate_x(-0.3).rotate_z(0.4).move(0, -(M.ROLLE_R - 0.234), 0) }})
+}

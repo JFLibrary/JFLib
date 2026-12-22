@@ -1,0 +1,17 @@
+// (Munster) Bleche und innere Teile der Mistral 3 (PANZER.md), in Millimetern, als einfache Kästen.  Nichts daran hält etwas auf.  Sie hat weder
+// Motor noch Tank; ihr einziger Flugkörper steckt im Rohr und zählt nicht als Munition im Fahrzeug.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.070, bis: 0.070, punkte: [[-0.070, 0.180], [0.070, 0.180], [0.070, 0.620], [-0.070, 0.620]],
+   platten: ["Dreibein", "Dreibein", "Dreibein", "Dreibein"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Dreibein"},
+  {gruppe: "turm", art: "zy", von: -0.045, bis: 0.045, punkte: [[-0.045, 0.000], [0.045, 0.000], [0.045, 0.715], [-0.045, 0.715]],
+   platten: ["Säule", "Säule", "Säule", "Säule"], dicke: [6, 6, 6, 6], seite: 6, seitenname: "Säule"},
+  {gruppe: "rohr", art: "zy", von: -0.060, bis: 0.060, punkte: [[-0.950, 0.035], [0.910, 0.035], [0.910, 0.155], [-0.950, 0.155]],
+   platten: ["Startrohr", "Startrohr", "Startrohr", "Startrohr"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Startrohr"},
+  {gruppe: "rohr", art: "zy", von: 0.132, bis: 0.250, punkte: [[-0.310, -0.006], [-0.080, -0.006], [-0.080, 0.184], [-0.310, 0.184]],
+   platten: ["Zielgerät", "Zielgerät", "Zielgerät", "Zielgerät"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Zielgerät"},
+]
+let MODULE = [
+  {name: "turmkranz", gruppe: "turm", lo: [-0.060, -0.020, -0.060], hi: [0.060, 0.040, 0.060]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.048, 0.047, -0.850], hi: [0.048, 0.143, 0.800]},
+  {name: "optik", gruppe: "rohr", lo: [0.140, 0.004, -0.300], hi: [0.242, 0.174, -0.090]},
+]

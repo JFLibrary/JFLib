@@ -104,7 +104,17 @@ munster_leitstand munster/leitstand.jfs
 munster_lampe munster/lampe.jfs
 munster_windsack munster/windsack.jfs
 munster_drohne fahrzeuge/orlan_10.jfs
+munster_drohne_luna fahrzeuge/luna.jfs
+munster_drohne_spy_ranger fahrzeuge/spy_ranger_330.jfs
+munster_drohne_leleka fahrzeuge/leleka_100.jfs
+munster_drohne_puma fahrzeuge/rq_20_puma.jfs
+munster_drohne_desert_hawk fahrzeuge/desert_hawk_iii.jfs
+munster_drohne_tb2 fahrzeuge/bayraktar_tb2.jfs
+munster_drohne_mavic fahrzeuge/mavic_3.jfs
+munster_drohne_lancet fahrzeuge/lancet_3.jfs
+munster_drohne_fpv fahrzeuge/fpv_drohne.jfs
 munster_waffenausgabe munster/waffenausgabe.jfs
+munster_waffenkammer munster/waffenausgabe.jfs art=kammer
 munster_igel munster/igel.jfs
 munster_zaun munster/zaun.jfs
 munster_uebungshaus_a munster/uebungshaus_a.jfs
@@ -220,9 +230,48 @@ munster_waffe_mp7sd waffen/mp7sd.jfs teile=1 tex=256
 munster_waffe_rgw_90 waffen/rgw_90.jfs teile=1 tex=256
 munster_waffe_rpg_29 waffen/rpg_29.jfs teile=1 tex=256
 munster_waffe_9k338_igla_s waffen/9k338_igla_s.jfs teile=1 tex=256
+munster_waffe_hk416_f waffen/hk416_f.jfs teile=1 tex=256
+munster_waffe_ak_74m waffen/ak_74m.jfs teile=1 tex=256
+munster_waffe_l85a3 waffen/l85a3.jfs teile=1 tex=256
+munster_waffe_hk416_f_sd waffen/hk416_f_sd.jfs teile=1 tex=256
+munster_waffe_m4a1_sd waffen/m4a1_sd.jfs teile=1 tex=256
+munster_waffe_ak_12_sd waffen/ak_12_sd.jfs teile=1 tex=256
+munster_waffe_l85a3_sd waffen/l85a3_sd.jfs teile=1 tex=256
+munster_waffe_maljuk_sd waffen/maljuk_sd.jfs teile=1 tex=256
+munster_waffe_mk_18_cqbr waffen/mk_18_cqbr.jfs teile=1 tex=256
+munster_waffe_pp_2000 waffen/pp_2000.jfs teile=1 tex=256
+munster_waffe_aks_74u waffen/aks_74u.jfs teile=1 tex=256
+munster_waffe_l22a2 waffen/l22a2.jfs teile=1 tex=256
+munster_waffe_hk416_f_c waffen/hk416_f_c.jfs teile=1 tex=256
+munster_waffe_m240b waffen/m240b.jfs teile=1 tex=256
+munster_waffe_pkm waffen/pkm.jfs teile=1 tex=256
+munster_waffe_l7a2_gpmg waffen/l7a2_gpmg.jfs teile=1 tex=256
+munster_waffe_mag_58 waffen/mag_58.jfs teile=1 tex=256
+munster_waffe_m110a1 waffen/m110a1.jfs teile=1 tex=256
+munster_waffe_swdm waffen/swdm.jfs teile=1 tex=256
+munster_waffe_uar_10 waffen/uar_10.jfs teile=1 tex=256
+munster_waffe_l129a1 waffen/l129a1.jfs teile=1 tex=256
+munster_waffe_scar_h_pr waffen/scar_h_pr.jfs teile=1 tex=256
+munster_waffe_saiga_12k waffen/saiga_12k.jfs teile=1 tex=256
+munster_waffe_m17 waffen/m17.jfs teile=1 tex=256
+munster_waffe_mp_443_gratsch waffen/mp_443_gratsch.jfs teile=1 tex=256
+munster_waffe_fort_17 waffen/fort_17.jfs teile=1 tex=256
+munster_waffe_l131a1 waffen/l131a1.jfs teile=1 tex=256
+munster_waffe_glock_17_fr waffen/glock_17_fr.jfs teile=1 tex=256
+munster_waffe_m320_glm waffen/m320_glm.jfs teile=1 tex=256
+munster_waffe_l123a3 waffen/l123a3.jfs teile=1 tex=256
+munster_waffe_hk269_f waffen/hk269_f.jfs teile=1 tex=256
+munster_waffe_gp_34 waffen/gp_34.jfs teile=1 tex=256
+munster_waffe_gp_25 waffen/gp_25.jfs teile=1 tex=256
+munster_waffe_at4_cs waffen/at4_cs.jfs teile=1 tex=256
+munster_waffe_fgm_148_javelin waffen/fgm_148_javelin.jfs teile=1 tex=256
+munster_waffe_rpg_7w waffen/rpg_7w.jfs teile=1 tex=256
+munster_waffe_nlaw waffen/nlaw.jfs teile=1 tex=256
+munster_waffe_piorun waffen/piorun.jfs teile=1 tex=256
+munster_waffe_starstreak_hvm waffen/starstreak_hvm.jfs teile=1 tex=256
 # (military wave 2) the player on foot: the soldier on the skeleton of the town's people (content/militaer/soldat.jfs)
 munster_soldat militaer/soldat.jfs tex=512
-# (the model list) the soldier in his side's uniform with his outfit (militaer.rs ROLLEN)
+# (the model list) the soldier in his side's uniform with his outfit (militaer.rs ROLLEN, NATIONEN)
 munster_soldat_de_schuetze militaer/soldat.jfs nation=de rolle=schuetze gesicht=0 tex=512
 munster_soldat_de_mg militaer/soldat.jfs nation=de rolle=mg gesicht=1 tex=512
 munster_soldat_de_praezision militaer/soldat.jfs nation=de rolle=praezision gesicht=2 tex=512
@@ -237,6 +286,46 @@ munster_soldat_ru_pionier militaer/soldat.jfs nation=ru rolle=pionier gesicht=1 
 munster_soldat_ru_sanitaeter militaer/soldat.jfs nation=ru rolle=sanitaeter gesicht=3 tex=512
 munster_soldat_ru_fuehrer militaer/soldat.jfs nation=ru rolle=fuehrer gesicht=0 tex=512
 munster_soldat_ru_panzer militaer/soldat.jfs nation=ru rolle=panzer gesicht=1 tex=512
+munster_soldat_us_schuetze militaer/soldat.jfs nation=us rolle=schuetze gesicht=0 tex=512
+munster_soldat_us_mg militaer/soldat.jfs nation=us rolle=mg gesicht=1 tex=512
+munster_soldat_us_praezision militaer/soldat.jfs nation=us rolle=praezision gesicht=2 tex=512
+munster_soldat_us_pionier militaer/soldat.jfs nation=us rolle=pionier gesicht=3 tex=512
+munster_soldat_us_sanitaeter militaer/soldat.jfs nation=us rolle=sanitaeter gesicht=0 tex=512
+munster_soldat_us_fuehrer militaer/soldat.jfs nation=us rolle=fuehrer gesicht=2 tex=512
+munster_soldat_us_panzer militaer/soldat.jfs nation=us rolle=panzer gesicht=1 tex=512
+munster_soldat_ua_schuetze militaer/soldat.jfs nation=ua rolle=schuetze gesicht=0 tex=512
+munster_soldat_ua_mg militaer/soldat.jfs nation=ua rolle=mg gesicht=2 tex=512
+munster_soldat_ua_praezision militaer/soldat.jfs nation=ua rolle=praezision gesicht=0 tex=512
+munster_soldat_ua_pionier militaer/soldat.jfs nation=ua rolle=pionier gesicht=3 tex=512
+munster_soldat_ua_sanitaeter militaer/soldat.jfs nation=ua rolle=sanitaeter gesicht=2 tex=512
+munster_soldat_ua_fuehrer militaer/soldat.jfs nation=ua rolle=fuehrer gesicht=0 tex=512
+munster_soldat_ua_panzer militaer/soldat.jfs nation=ua rolle=panzer gesicht=1 tex=512
+munster_soldat_gb_schuetze militaer/soldat.jfs nation=gb rolle=schuetze gesicht=0 tex=512
+munster_soldat_gb_mg militaer/soldat.jfs nation=gb rolle=mg gesicht=3 tex=512
+munster_soldat_gb_praezision militaer/soldat.jfs nation=gb rolle=praezision gesicht=0 tex=512
+munster_soldat_gb_pionier militaer/soldat.jfs nation=gb rolle=pionier gesicht=2 tex=512
+munster_soldat_gb_sanitaeter militaer/soldat.jfs nation=gb rolle=sanitaeter gesicht=3 tex=512
+munster_soldat_gb_fuehrer militaer/soldat.jfs nation=gb rolle=fuehrer gesicht=0 tex=512
+munster_soldat_gb_panzer militaer/soldat.jfs nation=gb rolle=panzer gesicht=1 tex=512
+munster_soldat_fr_schuetze militaer/soldat.jfs nation=fr rolle=schuetze gesicht=2 tex=512
+munster_soldat_fr_mg militaer/soldat.jfs nation=fr rolle=mg gesicht=3 tex=512
+munster_soldat_fr_praezision militaer/soldat.jfs nation=fr rolle=praezision gesicht=0 tex=512
+munster_soldat_fr_pionier militaer/soldat.jfs nation=fr rolle=pionier gesicht=1 tex=512
+munster_soldat_fr_sanitaeter militaer/soldat.jfs nation=fr rolle=sanitaeter gesicht=2 tex=512
+munster_soldat_fr_fuehrer militaer/soldat.jfs nation=fr rolle=fuehrer gesicht=3 tex=512
+munster_soldat_fr_panzer militaer/soldat.jfs nation=fr rolle=panzer gesicht=0 tex=512
+munster_soldat_de_pilot militaer/soldat.jfs nation=de rolle=pilot gesicht=0 tex=512
+munster_soldat_de_pilot_jet militaer/soldat.jfs nation=de rolle=pilot helm=jet gesicht=0 tex=512
+munster_soldat_ru_pilot militaer/soldat.jfs nation=ru rolle=pilot gesicht=2 tex=512
+munster_soldat_ru_pilot_jet militaer/soldat.jfs nation=ru rolle=pilot helm=jet gesicht=2 tex=512
+munster_soldat_us_pilot militaer/soldat.jfs nation=us rolle=pilot gesicht=3 tex=512
+munster_soldat_us_pilot_jet militaer/soldat.jfs nation=us rolle=pilot helm=jet gesicht=0 tex=512
+munster_soldat_ua_pilot militaer/soldat.jfs nation=ua rolle=pilot gesicht=2 tex=512
+munster_soldat_ua_pilot_jet militaer/soldat.jfs nation=ua rolle=pilot helm=jet gesicht=2 tex=512
+munster_soldat_gb_pilot militaer/soldat.jfs nation=gb rolle=pilot gesicht=1 tex=512
+munster_soldat_gb_pilot_jet militaer/soldat.jfs nation=gb rolle=pilot helm=jet gesicht=0 tex=512
+munster_soldat_fr_pilot militaer/soldat.jfs nation=fr rolle=pilot gesicht=0 tex=512
+munster_soldat_fr_pilot_jet militaer/soldat.jfs nation=fr rolle=pilot helm=jet gesicht=2 tex=512
 a400m fahrzeuge/a400m.jfs teile=1
 a400m_wrack1 fahrzeuge/a400m.jfs teile=1 zustand=beschaedigt
 a400m_wrack2 fahrzeuge/a400m.jfs teile=1 zustand=ausgebrannt
@@ -265,6 +354,24 @@ munster_ladung_kiste_mittel militaer/ladung.jfs art=kiste_mittel tex=512
 munster_ladung_kiste_klein militaer/ladung.jfs art=kiste_klein tex=512
 munster_ladung_fass militaer/ladung.jfs art=fass tex=512
 munster_ladung_aggregat militaer/ladung.jfs art=aggregat tex=512
+# the small drones in their boxes (game2_core drohnenkiste.rs), closed and open, their shelf beside the armoury
+munster_drohnenkiste_mavic_3 geraet/drohnenkiste.jfs art=mavic_3 tex=256
+munster_drohnenkiste_mavic_3_offen geraet/drohnenkiste.jfs art=mavic_3 offen=1 tex=256
+munster_drohnenkiste_fpv_drohne geraet/drohnenkiste.jfs art=fpv_drohne tex=256
+munster_drohnenkiste_fpv_drohne_offen geraet/drohnenkiste.jfs art=fpv_drohne offen=1 tex=256
+munster_drohnenkiste_desert_hawk_iii geraet/drohnenkiste.jfs art=desert_hawk_iii tex=512
+munster_drohnenkiste_desert_hawk_iii_offen geraet/drohnenkiste.jfs art=desert_hawk_iii offen=1 tex=512
+munster_drohnenkiste_leleka_100 geraet/drohnenkiste.jfs art=leleka_100 tex=512
+munster_drohnenkiste_leleka_100_offen geraet/drohnenkiste.jfs art=leleka_100 offen=1 tex=512
+munster_drohnenkiste_rq_20_puma geraet/drohnenkiste.jfs art=rq_20_puma tex=512
+munster_drohnenkiste_rq_20_puma_offen geraet/drohnenkiste.jfs art=rq_20_puma offen=1 tex=512
+munster_drohnenkiste_lancet_3 geraet/drohnenkiste.jfs art=lancet_3 tex=512
+munster_drohnenkiste_lancet_3_offen geraet/drohnenkiste.jfs art=lancet_3 offen=1 tex=512
+munster_drohnenkiste_orlan_10 geraet/drohnenkiste.jfs art=orlan_10 tex=512
+munster_drohnenkiste_orlan_10_offen geraet/drohnenkiste.jfs art=orlan_10 offen=1 tex=512
+munster_drohnenkiste_spy_ranger_330 geraet/drohnenkiste.jfs art=spy_ranger_330 tex=512
+munster_drohnenkiste_spy_ranger_330_offen geraet/drohnenkiste.jfs art=spy_ranger_330 offen=1 tex=512
+munster_kistenregal munster/kistenregal.jfs
 2s19_msta_s fahrzeuge/2s19_msta_s.jfs teile=1
 2s19_msta_s_wrack1 fahrzeuge/2s19_msta_s.jfs teile=1 zustand=beschaedigt
 2s19_msta_s_wrack2 fahrzeuge/2s19_msta_s.jfs teile=1 zustand=ausgebrannt
@@ -514,9 +621,85 @@ mi_8_wrack2 fahrzeuge/mi_8.jfs teile=1 zustand=ausgebrannt
 e3a fahrzeuge/e3a.jfs teile=1
 e3a_wrack1 fahrzeuge/e3a.jfs teile=1 zustand=beschaedigt
 e3a_wrack2 fahrzeuge/e3a.jfs teile=1 zustand=ausgebrannt
+kranwagen fahrzeuge/kranwagen.jfs teile=1
+kranwagen_wrack1 fahrzeuge/kranwagen.jfs teile=1 zustand=beschaedigt
+kranwagen_wrack2 fahrzeuge/kranwagen.jfs teile=1 zustand=ausgebrannt
+kran_mittel fahrzeuge/kran_mittel.jfs teile=1
+kran_mittel_wrack1 fahrzeuge/kran_mittel.jfs teile=1 zustand=beschaedigt
+kran_mittel_wrack2 fahrzeuge/kran_mittel.jfs teile=1 zustand=ausgebrannt
+kran_leicht fahrzeuge/kran_leicht.jfs teile=1
+kran_leicht_wrack1 fahrzeuge/kran_leicht.jfs teile=1 zustand=beschaedigt
+kran_leicht_wrack2 fahrzeuge/kran_leicht.jfs teile=1 zustand=ausgebrannt
 slt_mammut fahrzeuge/slt_mammut.jfs teile=1
 slt_mammut_wrack1 fahrzeuge/slt_mammut.jfs teile=1 zustand=beschaedigt
 slt_mammut_wrack2 fahrzeuge/slt_mammut.jfs teile=1 zustand=ausgebrannt
 slt_tieflader fahrzeuge/slt_tieflader.jfs teile=1
 slt_tieflader_wrack1 fahrzeuge/slt_tieflader.jfs teile=1 zustand=beschaedigt
 slt_tieflader_wrack2 fahrzeuge/slt_tieflader.jfs teile=1 zustand=ausgebrannt
+fennek fahrzeuge/fennek.jfs teile=1
+fennek_wrack1 fahrzeuge/fennek.jfs teile=1 zustand=beschaedigt
+fennek_wrack2 fahrzeuge/fennek.jfs teile=1 zustand=ausgebrannt
+c_130j fahrzeuge/c_130j.jfs teile=1
+c_130j_wrack1 fahrzeuge/c_130j.jfs teile=1 zustand=beschaedigt
+c_130j_wrack2 fahrzeuge/c_130j.jfs teile=1 zustand=ausgebrannt
+an_26 fahrzeuge/an_26.jfs teile=1
+an_26_wrack1 fahrzeuge/an_26.jfs teile=1 zustand=beschaedigt
+an_26_wrack2 fahrzeuge/an_26.jfs teile=1 zustand=ausgebrannt
+rafale fahrzeuge/rafale.jfs teile=1
+rafale_wrack1 fahrzeuge/rafale.jfs teile=1 zustand=beschaedigt
+rafale_wrack2 fahrzeuge/rafale.jfs teile=1 zustand=ausgebrannt
+il_76md fahrzeuge/il_76md.jfs teile=1
+il_76md_wrack1 fahrzeuge/il_76md.jfs teile=1 zustand=beschaedigt
+il_76md_wrack2 fahrzeuge/il_76md.jfs teile=1 zustand=ausgebrannt
+su_35s fahrzeuge/su_35s.jfs teile=1
+su_35s_wrack1 fahrzeuge/su_35s.jfs teile=1 zustand=beschaedigt
+su_35s_wrack2 fahrzeuge/su_35s.jfs teile=1 zustand=ausgebrannt
+f_16am fahrzeuge/f_16am.jfs teile=1
+f_16am_wrack1 fahrzeuge/f_16am.jfs teile=1 zustand=beschaedigt
+f_16am_wrack2 fahrzeuge/f_16am.jfs teile=1 zustand=ausgebrannt
+stugna_p fahrzeuge/stugna_p.jfs teile=1
+stugna_p_wrack1 fahrzeuge/stugna_p.jfs teile=1 zustand=beschaedigt
+stugna_p_wrack2 fahrzeuge/stugna_p.jfs teile=1 zustand=ausgebrannt
+akeron_mp fahrzeuge/akeron_mp.jfs teile=1
+akeron_mp_wrack1 fahrzeuge/akeron_mp.jfs teile=1 zustand=beschaedigt
+akeron_mp_wrack2 fahrzeuge/akeron_mp.jfs teile=1 zustand=ausgebrannt
+mistral_3 fahrzeuge/mistral_3.jfs teile=1
+mistral_3_wrack1 fahrzeuge/mistral_3.jfs teile=1 zustand=beschaedigt
+mistral_3_wrack2 fahrzeuge/mistral_3.jfs teile=1 zustand=ausgebrannt
+pickup_doppel fahrzeuge/pickup_doppel.jfs teile=1
+pickup_doppel_wrack1 fahrzeuge/pickup_doppel.jfs teile=1 zustand=beschaedigt
+pickup_doppel_wrack2 fahrzeuge/pickup_doppel.jfs teile=1 zustand=ausgebrannt
+pickup_einzel fahrzeuge/pickup_einzel.jfs teile=1
+pickup_einzel_wrack1 fahrzeuge/pickup_einzel.jfs teile=1 zustand=beschaedigt
+pickup_einzel_wrack2 fahrzeuge/pickup_einzel.jfs teile=1 zustand=ausgebrannt
+pickup_schwer fahrzeuge/pickup_schwer.jfs teile=1
+pickup_schwer_wrack1 fahrzeuge/pickup_schwer.jfs teile=1 zustand=beschaedigt
+pickup_schwer_wrack2 fahrzeuge/pickup_schwer.jfs teile=1 zustand=ausgebrannt
+kastenwagen fahrzeuge/kastenwagen.jfs teile=1
+kastenwagen_wrack1 fahrzeuge/kastenwagen.jfs teile=1 zustand=beschaedigt
+kastenwagen_wrack2 fahrzeuge/kastenwagen.jfs teile=1 zustand=ausgebrannt
+kleinbus fahrzeuge/kleinbus.jfs teile=1
+kleinbus_wrack1 fahrzeuge/kleinbus.jfs teile=1 zustand=beschaedigt
+kleinbus_wrack2 fahrzeuge/kleinbus.jfs teile=1 zustand=ausgebrannt
+gelaendebus fahrzeuge/gelaendebus.jfs teile=1
+gelaendebus_wrack1 fahrzeuge/gelaendebus.jfs teile=1 zustand=beschaedigt
+gelaendebus_wrack2 fahrzeuge/gelaendebus.jfs teile=1 zustand=ausgebrannt
+# (water) what stands at the river and the test ditch (fluss.rs)
+munster_flusswand munster/fluss.jfs art=wand tex=512
+munster_flussschild8 munster/fluss.jfs art=schild weite=8 tex=256
+munster_flussschild12 munster/fluss.jfs art=schild weite=12 tex=256
+munster_flussschild16 munster/fluss.jfs art=schild weite=16 tex=256
+munster_flussschild21 munster/fluss.jfs art=schild weite=21 tex=256
+munster_flussschild24 munster/fluss.jfs art=schild weite=24 tex=256
+munster_flussschild32 munster/fluss.jfs art=schild weite=32 tex=256
+munster_flussfurt munster/fluss.jfs art=tafel wort=furt tex=256
+munster_flusstief munster/fluss.jfs art=tafel wort=tief tex=256
+munster_flussrampe munster/fluss.jfs art=tafel wort=rampe tex=256
+munster_flussufer munster/fluss.jfs art=tafel wort=ufer tex=256
+munster_flusspegel munster/fluss.jfs art=pegel tex=256
+munster_flussstange munster/fluss.jfs art=stange tex=128
+munster_flussbruecke munster/fluss.jfs art=bruecke tex=512
+munster_flussrohr munster/fluss.jfs art=rohr tex=512
+munster_flusssteine1 munster/fluss.jfs art=steine variante=1 tex=512
+munster_flusssteine2 munster/fluss.jfs art=steine variante=2 tex=512
+munster_flusssteine3 munster/fluss.jfs art=steine variante=3 tex=512

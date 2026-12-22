@@ -72,3 +72,4 @@ let INSASSEN = []
 // ---- nur für das Modell: die Mitte der beiden Zahnkränze neben der Mitte der Kette; die Sitze des Schützentrupps (Hüfte x, y, z, Gier)
 let KRANZ = 0.221
 let SITZE = [[-0.640, 1.110, -1.400, 90], [-0.640, 1.110, -1.920, 90], [-0.640, 1.110, -2.440, 90], [-0.640, 1.110, -2.960, 90], [0.640, 1.110, -2.440, -90], [0.640, 1.110, -2.960, -90]]
+let WASSER = {watet: 1.5}    // so tief (m) durch Wasser, ohne Vorbereitung (öffentliche Angabe)

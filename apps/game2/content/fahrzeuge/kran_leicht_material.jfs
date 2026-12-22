@@ -1,0 +1,10 @@
+// (Munster) Die Materialien des leichten Kranwagens: sein eigener Fleckentarn (dunkler und mit mehr Rotbraun als der des mittleren), der helle
+// Schalldämpfer und das rostbraune Rohr darauf.  Lacke, Holz und Innenlack sind die des mittleren (kran_mittel_material.jfs), das Übrige die des
+// schweren (kranwagen_material.jfs).
+let _defs = [
+  ["kran_leicht_tarn", {texture: "camo_nato", color: "#48523f", color2: "#553e37", tile: 3.1, wear: 0.44, seed: 42}],
+  ["kran_leicht_topf", {texture: "zinc", color: "#c4c2b8", tile: 0.6, wear: 0.45, seed: 660}],
+  ["kran_leicht_rohr", {texture: "paint", color: "#5c3a34", tile: 0.7, wear: 0.55, seed: 661}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

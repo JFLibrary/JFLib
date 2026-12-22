@@ -1,0 +1,36 @@
+// (Munster) Die Panzerabwehr RPG-7W: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.  Der
+// Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Abzugsgriffs.  Das Rohr bleibt und wird von vorn neu geladen: die Gruppe
+// waffe ist das ganze Rohr mit Griffen und Holz, das Geschoss steckt vorn darin.
+let NAME = "RPG-7W"
+let ART = "Panzerabwehr"
+let KALIBER = "85 mm (Gefechtskopf)"
+let LAENGE = 1.31                 // m, mit dem Geschoss vorn; das Rohr allein 0,95
+let MASSE = 9.0                   // kg, mit Geschoss und Zielfernrohr
+let MAGAZIN = 1
+let FEUER = ["sicher", "einzel"]
+let KADENZ = 5
+let V0 = 180                      // m/s
+let NACHLADEN = [6.5, 6.5]        // s: das nächste Geschoss von vorn hinein
+let VORRAT = 3                    // Geschosse am Mann außer dem in der Waffe
+let STREUUNG = 2.4                // mrad: so weit streut die Waffe selbst, eingespannt
+let REICHWEITE = 500
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 14
+let HAND_L = [0.0, 0.034, 0.165]  // vorn unter dem Rohr
+let SCHULTER = [0.0, 0.026, -0.255] // das Holz um das Rohr liegt auf der rechten Schulter
+let MUENDUNG = [0.0, 0.062, 0.300]  // vorn am Rohr auf seiner Achse: dort verlässt das Geschoss es
+let RUECKSTRAHL = [0.0, 0.062, -0.650] // hinten am Rohr
+let AUSWURF = [0.0, 0.062, 0.300]  // keine Hülse: hier geht das nächste Geschoss hinein
+let AUSWURF_RICHTUNG = [0.0, 0.0, 1.0]
+// durch das Zielfernrohr links (Kimme und Korn stehen auf dem Rohr); marken: die Entfernungsstriche im Absehen
+let VISIERE = [{name: "Zielfernrohr", auge: [0.096, 0.126, -0.150], ziel: [0.096, 0.126, 0.080], vergroesserung: 2.7, marken: [100, 200, 300, 400, 500]}]
+let HALTEN = [-0.150, -0.180, 0.260]
+
+// ---- was sich bewegt (WAFFE.md); das Zielfernrohr geht nach hinten von seiner Schiene
+let GELENKE = [
+  {name: "geschoss", an: "waffe", ort: [0.0, 0.062, 0.300], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.040, tempo: 0.4, tief: 0.003},
+  {name: "visier", an: "waffe", ort: [0.0340, 0.062, 0.005], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.050, tempo: 0.2},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.030], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+]

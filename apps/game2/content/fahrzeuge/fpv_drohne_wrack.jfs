@@ -1,0 +1,75 @@
+// (Munster) Die abgestürzte FPV-Drohne am Boden, ohne Tisch und Zubehör: der linke vordere Arm gebrochen, der Akku aus seinen Gurten gerutscht, Blätter ab, die
+// Antenne geknickt; die Walze liegt geschlossen und unversehrt daneben, ihre Gurte sind gerissen.  Kein Feuer.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let mv = import("mavic_3_teile.jfs")
+let M = import("fpv_drohne_masse.jfs")
+let T = import("fpv_drohne_teile.jfs")
+
+let teil = ht.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let ohne = W.ohne
+let auf_boden = W.auf_boden
+
+/// eine Zahl zwischen a und b, zu jeder Saat dieselbe
+fn _zahl(saat, a, b) { let q = math.sin_deg(saat * 78.233 + 11.0) * 437.58; return a + (b - a) * (q - math.floor(q)) }
+/// ein Splitter: ein flaches, schiefes Dreieck in der xz-Ebene
+fn _splitter(saat, r) { return wz.platte([[[-r * _zahl(saat, 0.5, 1.0), -r * 0.45], [r * _zahl(saat + 1, 0.4, 1.0), -r * _zahl(saat + 2, 0.1, 0.6)], [r * _zahl(saat + 3, -0.5, 0.5), r * _zahl(saat + 4, 0.5, 1.1)]]], 0, 0.0012, 0.0) }
+/// ein Gelenk an seinem Platz am Rumpf, um w gedreht
+fn _an(n, teile, w) { let g = [q for q in M.GELENKE if q.name == n][0]; return bewegt(teile, fn(m) { return m.rotate(w, vec(g.achse)).move(g.ort[0], g.ort[1], g.ort[2]) }) }
+fn _propeller(n, sinn, b, w) { return _an(n, [teil(t.m, t.mat, "gelenk ${n} ${t.name}") for t in T.propeller(sinn, b)], w) }
+/// ein Stück des gebrochenen Arms (längs +x von a bis b), an der Seite s ausgefranst
+fn _armstueck(a, b, s) {
+  let z = [[0.0, 0.0068], [0.0090, 0.0040], [0.0020, 0.0016], [0.0130, -0.0010], [0.0040, -0.0034], [0.0070, -0.0052], [-0.0010, -0.0068]]
+  let e = s > 0 ? b : a
+  let r = [[e + s * p[0], p[1]] for p in z]
+  let o = s > 0 ? a : b
+  return wz.platte([[[o, 0.0068]] + r + [[o, -0.0068]]], 0.0, 0.0060, 0.0)
+}
+
+fn wrack() {
+  let r = T.rumpf()
+  let t = []
+  let voll = 0.1016
+  // ---- was zusammenhängt: ohne den Arm vorn links, ohne Akku, Walze und deren Gurte; die Antenne geknickt
+  let v = ohne(r, ["rumpf arm vorn links", "rumpf motor vorn links", "rumpf akku", "rumpf walze", "rumpf antenne stab", "rumpf antenne kopf"])
+  v += nur(r, ["rumpf akku unterlage", "rumpf walze unterlage"])
+  v += bewegt(nur(r, ["rumpf antenne stab", "rumpf antenne kopf"]), fn(m) { return m.move(0, -0.0560, 0.1070).rotate_z(52).rotate_y(20).move(0, 0.0560, -0.1070) })
+  v.push(teil(_armstueck(0.0115, 0.0560, 1.0).rotate_y(-42.0), T.PLATTE, "rumpf arm vorn links stumpf"))
+  let ad = []
+  for k in 0..3 { ad.push(wz.rohr_durch(0.0011, W.rund([[0.0300, 0.0100, -0.0022 + 0.0022 * k], [0.0480, 0.0100, -0.0022 + 0.0022 * k], [0.0680 + 0.0040 * k, 0.0180 - 0.0050 * k, -0.0060 + 0.0060 * k], [0.0860 + 0.0050 * k, 0.0060 - 0.0040 * k, -0.0120 + 0.0110 * k]], 0.008, 3), 5)) }
+  v.push(teil(geom.merge(ad).rotate_y(-42.0), T.SCHWARZ, "rumpf arm vorn links adern"))
+  v += _propeller("propeller vorn rechts", 1, [0.0340, voll, 0.0580], 40.0) + _propeller("propeller hinten links", 1, [voll, 0.0460, voll], 20.0) + _propeller("propeller hinten rechts", -1, [voll, voll, 0.0700], 74.0)
+  v += _an("kamera neigung", T.gelenk("kamera neigung"), -20.0)
+  // die losen Enden der Gurte an den Platten
+  v.push(teil(T.band([[0.0230, 0.0375, 0.0480], [0.0265, 0.0362, 0.0480], [0.0330, 0.0250, 0.0490], [0.0420, 0.0060, 0.0500], [0.0560, -0.0040, 0.0500]], 0.0150, 0.0012, [0, 0, 1]), T.GURT, "rumpf gurt ende"))
+  v.push(teil(T.band([[-0.0200, 0.0375, -0.0200], [-0.0265, 0.0368, -0.0200], [-0.0350, 0.0300, -0.0200], [-0.0440, 0.0160, -0.0210], [-0.0480, 0.0020, -0.0210]], 0.0150, 0.0012, [0, 0, 1]), T.GURT, "rumpf gurt ende hinten"))
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate(8.6, vec(0.669, 0, -0.743)).rotate_y(-14).move(-0.030, 0, -0.030) }))
+  // ---- der Arm mit seinem Motor, zur Seite gekippt
+  let a = nur(r, ["rumpf arm vorn links fuss", "rumpf arm vorn links schrauben", "rumpf motor vorn links"])
+  let en = [[T.L + 0.0178 * math.cos_deg(90.0 - 18.0 * k), 0.0178 * math.sin_deg(90.0 - 18.0 * k)] for k in 0..11]
+  a.push(teil(geom.merge(_armstueck(0.0760, T.L - 0.0240, -1.0), wz.platte([[[T.L - 0.0245, 0.0068], [T.L - 0.0130, 0.0122]] + en + [[T.L - 0.0130, -0.0122], [T.L - 0.0245, -0.0068]]], 0.0, 0.0060, 0.0005)).rotate_y(-42.0), T.PLATTE, "rumpf arm vorn links platte"))
+  a += _propeller("propeller vorn links", -1, [voll, 0.0300, 0.0520], 100.0)
+  t += auf_boden(bewegt(a, fn(m) { return m.move(-0.1249, 0, -0.1124).rotate_y(42).rotate_x(-98).rotate_y(24).move(0.2350, 0, 0.1450) }))
+  // ---- der Akku mit seinen Kabeln, die Folie zerkratzt und an einer Ecke eingedrückt
+  let ak = [teil(q.name.ends_with("koerper") ? q.m.soft_move([0.0225, 0.0400, 0.0680], 0.040, [-0.0070, -0.0060, -0.0080]).smooth(40) : q.m, q.mat, "akku ${q.name}") for q in T.akku(T.FOLIE) if !q.name.starts_with("feld")]
+  let ka = T.adern([[0.0050, 0.0288, -0.0670], [0.0060, 0.0270, -0.0840], [0.0160, 0.0100, -0.0960], [0.0330, 0.0060, -0.0900], [0.0420, 0.0060, -0.0780], [0.0480, 0.0060, -0.0780]], 0.0019, [0.0, 0.0, 0.0024], 0.010)
+  ak += [teil(ka[0], T.ROT, "akku kabel rot"), teil(ka[1], T.SCHWARZ, "akku kabel schwarz"), teil(T.stecker()[0].m.move(0.0610, 0.0060, -0.0780), T.GELB, "akku stecker")]
+  t += auf_boden(bewegt(ak, fn(m) { return m.rotate_y(58).move(0.0700, 0, 0.2350) }))
+  // ---- die Walze, geschlossen; daneben ein Gurt
+  t += auf_boden(bewegt(T.walze(), fn(m) { return m.rotate_y(68).move(-0.1900, 0, 0.1850) }))
+  t += auf_boden([teil(T.band([[-0.330, 0.0076, 0.0800], [-0.300, 0.0076, 0.0880], [-0.270, 0.0120, 0.0860], [-0.245, 0.0076, 0.0760], [-0.215, 0.0076, 0.0800]], 0.0140, 0.0012), T.OLIV, "walze gurt")])
+  // ---- Stücke der Blätter, Splitter
+  let st = fn(sinn, r0, w, x, z) { return auf_boden([teil(T.blattstueck(sinn, r0).move(-0.080, 0, 0).rotate_y(w).move(x, 0, z), T.BLATT, "blatt")]) }
+  t += st(-1, 0.0340, 130, 0.090, 0.120) + st(-1, 0.0560, 20, 0.260, -0.060) + st(1, 0.0380, 250, -0.080, 0.290) + st(1, 0.0500, 310, -0.275, -0.060)
+  let s1 = []
+  for k in 0..20 {
+    let w = 360.0 * _zahl(k * 3 + 1, 0.0, 1.0)
+    let e = _zahl(k * 5 + 2, 0.06, 0.30)
+    s1.push(_splitter(k * 7, _zahl(k + 90, 0.004, 0.011)).rotate_y(w).move(e * math.sin_deg(w) + 0.03, 0.0, e * math.cos_deg(w) + 0.05))
+  }
+  t.push(teil(geom.merge(s1), T.PLATTE, "splitter"))
+  return [teil(q.m, q.mat, "wrack ${q.name}") for q in t]
+}

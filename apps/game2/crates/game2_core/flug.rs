@@ -140,7 +140,7 @@ impl Panzer {
 
     /// it can stay in the air
     pub fn traegt(&self) -> bool {
-        !self.zerstoert() && self.teil(|t| matches!(t, Teil::Motor | Teil::Getriebe | Teil::Rotor)) > 0.0
+        !self.zerstoert() && !self.wasser.abgesoffen && self.teil(|t| matches!(t, Teil::Motor | Teil::Getriebe | Teil::Rotor)) > 0.0
     }
 
     /// where the sight in the nose looks
@@ -162,7 +162,9 @@ impl Panzer {
         let bau = self.bau.clone();
         let (w, Some(teile)) = (bau.w, bau.luft.as_ref()) else { return };
         let Some((v, om)) = sim.velocity(self.koerper) else { return };
-        let tot = self.zerstoert();
+        let tot = self.zerstoert() || self.wasser.abgesoffen;
+        // (over water its surface is what is below)
+        let wasser = self.wasser.spiegel;
         let motor = self.teil(|t| t == Teil::Motor).min(self.teil(|t| t == Teil::Getriebe));
         let rotor = self.teil(|t| t == Teil::Rotor);
         let heck = self.teil(|t| t == Teil::Heckrotor) > 0.0 || teile.heckrotor.is_none();
@@ -178,6 +180,7 @@ impl Panzer {
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
         let fuss = l.transform_point(Vec3::new(0.0, 0.6, 0.0));
         f.ueber = sim.world().ray_cast(fuss, -Vec3::Y, 600.0, &filter).map_or(600.0, |(_, h)| h.t - 0.6);
+        f.ueber = wasser.map_or(f.ueber, |s| f.ueber.min(fuss.y - 0.6 - s));
         let hoch = b.map_or(0.0, |b| f64::from(u8::from(b.bremse)) - f64::from(u8::from(b.sinken)));
         if !f.luft {
             f.hoehe = None;

@@ -30,8 +30,8 @@ pub fn wuerfe(s: &Spiel) -> Vec<Lage> {
 pub fn zwischen(a: &[Lage], b: &mut [Lage], k: f64) {
     for (x, y) in a.iter().zip(b) {
         let (Some(p), Some(q)) = (x.1, y.1) else { continue };
-        // (put somewhere else: it does not glide there)
-        if p == q || (p.pos - q.pos).length() > 8.0 {
+        // (put somewhere else, or another thing: it does not glide there)
+        if p == q || x.0 != y.0 || (p.pos - q.pos).length() > 8.0 {
             continue;
         }
         let (r, o) = (p.rot, q.rot);

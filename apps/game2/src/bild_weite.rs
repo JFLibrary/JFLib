@@ -14,6 +14,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use game2_core::flugplatz::{art, feld, land, stelle, Flur, DOERFER, FLUR_AB, KRONEN, SEEN};
+use game2_core::fluss;
 use game2_core::munster::{self, hoehe_fern, rausch, stufe, wurf, Gelaende};
 use physics::math::{clamp, sincos, sqrt};
 use physics::Vec3;
@@ -180,6 +181,130 @@ fn draussen(p: Umriss) -> Vec<Umriss> {
     let unten = schneiden(&mitte, [0.0, -1.0], -r, RAND);
     let oben = schneiden(&mitte, [0.0, 1.0], -r, RAND);
     [rechts, links, unten, oben].into_iter().filter(|p| p.len() > 2).collect()
+}
+
+/// (water) the river's meadow cut out of an outline: what is left of it, whether it was cut
+fn ohne_fluss(p: Umriss) -> (Vec<Umriss>, bool) {
+    let (mut x, mut z) = ([f64::MAX, f64::MIN], [f64::MAX, f64::MIN]);
+    for (q, _) in &p {
+        (x, z) = ([x[0].min(q[0]), x[1].max(q[0])], [z[0].min(q[1]), z[1].max(q[1])]);
+    }
+    let (mut teile, mut da) = (vec![p], false);
+    for w in fluss::NORD.windows(2).chain(fluss::SUED.windows(2)) {
+        let (a, b, r) = (w[0], w[1], fluss::AUE);
+        if a[0].min(b[0]) - r > x[1] || a[0].max(b[0]) + r < x[0] || a[1].min(b[1]) - r > z[1] || a[1].max(b[1]) + r < z[0] {
+            continue;
+        }
+        let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+        let l = sqrt(dx * dx + dz * dz).max(1e-6);
+        let (e, q) = ([dx / l, dz / l], [dz / l, -dx / l]);
+        let lage = |n: [f64; 2], p: &[f64; 3]| n[0] * p[0] + n[1] * p[1];
+        // (its two long sides, then before and behind it: a little longer than the piece is, for the bends)
+        let kanten = [(q, lage(q, &a) + r), ([-q[0], -q[1]], r - lage(q, &a)), (e, lage(e, &b) + 9.0), ([-e[0], -e[1]], 9.0 - lage(e, &a))];
+        let mut neu = Vec::with_capacity(teile.len() + 3);
+        for t in teile {
+            if kanten.iter().any(|(n, d)| t.iter().all(|c| n[0] * c.0[0] + n[1] * c.0[1] >= *d)) {
+                neu.push(t);
+                continue;
+            }
+            da = true;
+            let mut rest = t;
+            for (n, d) in kanten {
+                let aussen = schneiden(&rest, [-n[0], -n[1]], -d, RAND);
+                if aussen.len() > 2 && inhalt(&aussen) > 6.0 {
+                    neu.push(aussen);
+                }
+                rest = schneiden(&rest, n, d, RAND);
+                if rest.len() < 3 {
+                    break;
+                }
+            }
+        }
+        teile = neu;
+    }
+    (teile, da)
+}
+
+/// how large an outline is (m²)
+fn inhalt(p: &Umriss) -> f64 {
+    let mut s = 0.0;
+    for i in 0..p.len() {
+        let (a, b) = (p[i].0, p[(i + 1) % p.len()].0);
+        s += a[0] * b[1] - a[1] * b[0];
+    }
+    0.5 * s.abs()
+}
+
+/// (water) the river beyond the map's own ground: its meadow, its banks, its water; the bushes along it
+fn strom(linie: &[[f64; 3]], samen: i64) -> [Netz; 4] {
+    let mut netze: [Netz; 4] = core::array::from_fn(|_| Netz::default());
+    // (from where the parcels begin; each piece in two)
+    let mut p: Vec<[f64; 3]> = Vec::new();
+    for w in linie.windows(2) {
+        for t in [0.0, 0.5] {
+            let q: [f64; 3] = core::array::from_fn(|k| w[0][k] + (w[1][k] - w[0][k]) * t);
+            let v: [f64; 3] = core::array::from_fn(|k| w[0][k] + (w[1][k] - w[0][k]) * (t + 0.5));
+            if q[1].abs() >= FLUR_AB {
+                p.push(q);
+            } else if v[1].abs() > FLUR_AB {
+                // (ten metres on it is as high as it stays: before that it lies under the map's own water, bild_wasser.rs)
+                for mehr in [0.0, 10.0] {
+                    let t = (FLUR_AB + mehr - q[1].abs()) / (v[1].abs() - q[1].abs());
+                    p.push(core::array::from_fn(|k| q[k] + (v[k] - q[k]) * t));
+                }
+            }
+        }
+    }
+    let quer = |s: usize| {
+        let (a, b) = (p[s.saturating_sub(1)], p[(s + 1).min(p.len() - 1)]);
+        let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+        let l = sqrt(dx * dx + dz * dz).max(1e-6);
+        [dz / l, -dx / l]
+    };
+    const W: f64 = fluss::SPIEGEL;
+    for s in 0..p.len() {
+        let (n, b) = (quer(s), 0.5 * p[s][2]);
+        let b = b + 2.5 * (wurf(s as i64, samen, 151) - 0.5);
+        let u = if s == 0 { 2.5 } else { 0.0 };
+        // meadow, bank, water: so far from the middle, so high (the meadow's edge goes under the parcels')
+        let streifen: [(usize, &[(f64, f64)]); 4] = [
+            (0, &[(-fluss::AUE - 9.0, W - 0.6), (-fluss::AUE + 1.0, W + 1.15), (-b - 6.0, W + 1.1), (-b - 5.0, W + 0.9)]),
+            (0, &[(b + 5.0, W + 0.9), (b + 6.0, W + 1.1), (fluss::AUE - 1.0, W + 1.15), (fluss::AUE + 9.0, W - 0.6)]),
+            (1, &[(-b - 5.0, W + 0.9), (-b + 1.5, W - 0.5 - u), (b - 1.5, W - 0.5 - u), (b + 5.0, W + 0.9)]),
+            (2, &[(-b - 2.0, W - u), (b + 2.0, W - u)]),
+        ];
+        for (welches, punkte) in streifen {
+            let m = &mut netze[welches];
+            // (the meadow has two strips: this one's points begin after the other's)
+            for &(q, y) in punkte {
+                let (x, z) = (p[s][0] + n[0] * q, p[s][1] + n[1] * q);
+                m.0.push([x as f32, y as f32, z as f32]);
+                m.1.push([0.0, 1.0, 0.0]);
+                m.2.push([(x / 48.0) as f32, (z / 48.0) as f32]);
+            }
+        }
+    }
+    for (welches, je, luecke) in [(0, 8u32, 3), (1, 4, 9), (2, 2, 9)] {
+        for s in 0..p.len().max(1) as u32 - 1 {
+            for e in (0..je - 1).filter(|e| *e != luecke) {
+                let i = je * s + e;
+                netze[welches].3.extend([i, i + 1, i + je, i + 1, i + je + 1, i + je]);
+            }
+        }
+    }
+    // the bushes and trees on its banks, here and there
+    for s in 0..p.len().max(1) - 1 {
+        for (j, seite) in [-1.0, 1.0].into_iter().enumerate() {
+            if wurf(s as i64 / 3, samen + j as i64, 152) < 0.55 {
+                let ort = |s: usize| { let (n, d) = (quer(s), seite * (0.5 * p[s][2] + 9.0)); [p[s][0] + n[0] * d, p[s][1] + n[1] * d] };
+                baumreihe(&mut netze[3], [ort(s), ort(s + 1)], [0.0; 2], samen * 977 + 2 * s as i64 + j as i64);
+            }
+        }
+    }
+    for m in &mut netze {
+        richten(m);
+    }
+    netze
 }
 
 /// the height of a parcel's surface
@@ -421,7 +546,10 @@ fn strassen() -> Netz {
             let d = sqrt(dx * dx + dz * dz).max(1e-6);
             for u in [-4.0, 4.0] {
                 let (x, z) = (punkte[s][0] + dz / d * u, punkte[s][1] - dx / d * u);
-                m.0.push([x as f32, (hoehe_fern(x, z) + 0.55) as f32, z as f32]);
+                // (over the river: a bridge)
+                let am = fluss::draussen(x, z).is_some_and(|u| u.d < 12.0);
+                let y = if am { hoehe_fern(x, z).max(fluss::SPIEGEL + 1.2) } else { hoehe_fern(x, z) };
+                m.0.push([x as f32, (y + 0.55) as f32, z as f32]);
                 m.1.push([0.0, 1.0, 0.0]);
                 m.2.push([0.0; 2]);
             }
@@ -581,9 +709,13 @@ fn quadrat(qx: i64, qz: i64) -> ([f64; 2], Vec<Netz>) {
                 }
             }
             for p in draussen(u) {
-                if p.iter().any(|q| q.0[0].abs().max(q.0[1].abs()) > FLUR_AB + 0.01) {
+                let (teile, am_fluss) = ohne_fluss(p);
+                for p in teile.into_iter().filter(|p| p.iter().any(|q| q.0[0].abs().max(q.0[1].abs()) > FLUR_AB + 0.01)) {
                     let quer = wurf(i, k, 97) < 0.35;
-                    if offen {
+                    if offen && am_fluss {
+                        // (at the river meadows)
+                        stueck(&mut netze[nummer(Flur::Wiese)], Flur::Wiese, &p, quer, mitte, &nachbarn);
+                    } else if offen {
                         acker(&mut netze, a, &p, quer, mitte, [i, k]);
                     } else {
                         let nr = match a {
@@ -703,6 +835,13 @@ pub fn neu(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<Weite> 
     }
     for d in &SEEN {
         dreiecke += hin(r, s, &see(d), stoffe[nummer(Flur::See)], [d[0], d[1]])?;
+    }
+    // (as the map's own water looks from high up, waves and all: bild_wasser.rs)
+    let wasser = r.add_material(&Material { roughness: 0.30, ..Material::color(0.092, 0.098, 0.070) })?;
+    for (nr, l) in [&fluss::NORD, &fluss::SUED].into_iter().enumerate() {
+        for (m, stoff) in strom(l, 7 + nr as i64).iter().zip([stoffe[nummer(Flur::Wiese)], stoffe[WEG], wasser, stoffe[LAUB_JUNG]]) {
+            dreiecke += hin(r, s, m, stoff, [0.0; 2])?;
+        }
     }
     let asphalt = r.add_material(&Material { roughness: 0.95, ..Material::color(0.125, 0.12, 0.112) })?;
     dreiecke += hin(r, s, &strassen(), asphalt, [0.0; 2])?;

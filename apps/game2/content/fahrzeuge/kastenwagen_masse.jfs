@@ -1,0 +1,71 @@
+// (Munster) Die Maße des Kastenwagens, eines heutigen Transporters mit Hochdach, Schiebetür rechts und zwei Hecktüren, unbewaffnet: was PANZER.md und
+// FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.
+// Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen den Achsen.  5,95 m lang, 2,00 m breit (ohne Spiegel), 2,55 m hoch.
+let NAME = "Kastenwagen"
+let ANTRIEB = "rad"
+
+// ---- zwei Achsen, die vordere lenkt, die hintere treibt an; Radstand 3,65 m, Reifen 225/65 R 16
+let ACHSEN_Z = [1.825, -1.825]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.350
+let ROLLE_Y = 0.350
+let AUS = 0.11
+let EIN = 0.09
+let SPUR = 0.850
+let SPUR_JE = [0.850, 0.842]
+let REIFEN = 0.220
+let KETTENBREITE = 0.220
+let LENKEN = [1.0, 0.0]
+// (Wendekreis etwa 13,6 m von Bordstein zu Bordstein)
+let EINSCHLAG = 36
+let ANGETRIEBEN = [0, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet
+let DACH = 2.545
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[0.0, 2.272, 0.950]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt: die zwei Vordertüren, die Schiebetür rechts (ihr Blatt tritt erst 8,5 cm heraus, dann fährt der Laufwagen mit ihm nach hinten:
+// FOLGT), die Motorhaube, die zwei Hecktüren (außen angeschlagen)
+let FOLGT = ["laufwagen"]
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [0.990, 0.480, 1.375], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-0.990, 0.480, 1.375], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "laufwagen", an: "wanne", ort: [-0.980, 1.220, -0.325], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.150, ruhe: 0, tempo: 1.1, nutzen: "tuer"},
+  {name: "schiebetuer", an: "laufwagen", ort: [0.0, 0.0, 0.0], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.085, ruhe: 0, tempo: 0.25, nutzen: "tuer"},
+  {name: "motorhaube", an: "wanne", ort: [0.0, 1.340, 1.990], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 50, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "hecktuer l", an: "wanne", ort: [0.822, 0.620, -3.066], achse: [0, -1, 0], art: "dreh", von: 0, bis: 115, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "hecktuer r", an: "wanne", ort: [-0.822, 0.620, -3.066], achse: [0, 1, 0], art: "dreh", von: 0, bis: 115, ruhe: 0, tempo: 100, nutzen: "tuer"},
+]
+
+// ---- der Laderaum: die Höhe seines Bodens, von z bis z, die halbe Breite zwischen den Radkästen, die freie Höhe; dieses Gelenk muss offen sein, um zu laden
+let LADEFLAECHE = {boden: 0.700, von: -2.960, bis: 0.290, halb: 0.660, hoch: 1.540, tor: "hecktuer r"}
+
+// ---- die Hüften: der Fahrer, zwei auf der Doppelbank; der Boden 0,46 m darunter
+let INSASSEN = [[0.470, 1.120, 0.770, 0], [-0.095, 1.130, 0.750, 0], [-0.545, 1.130, 0.750, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte
+let SEHSCHLITZ = [0.470, 1.870, 0.720]
+
+// ---- womit er zusammenstößt
+let WANNE_MITTE = [0.0, 1.420, -0.150]
+let WANNE_HALB = [0.985, 1.040, 2.930]

@@ -1,0 +1,41 @@
+// (Munster) Bleche und innere Teile des Kleinbusses (PANZER.md), in Millimetern.  Nichts davon ist Panzerung: 1 bis 1,5 mm Karosserieblech und viel Glas;
+// der Motor und die Längsträger halten das eine oder andere auf.
+let KOERPER = [
+  // ---- der Vorbau: der Motorraum zwischen den Radhäusern, die Kotflügel darüber, die Ecken am Bug
+  {gruppe: "wanne", art: "zy", von: -0.475, bis: 0.475, punkte: [[1.395, 0.340], [2.340, 0.290], [2.400, 0.470], [2.400, 0.660], [2.280, 0.890], [1.720, 1.090], [1.395, 1.100]],
+   platten: ["Unterseite", "Stoßfänger", "Stoßfänger", "Kühlergrill", "Motorhaube", "Windlauf", "Spritzwand"], dicke: [1, 1.5, 1.5, 1, 1, 1, 1.2], seite: 1.2, seitenname: "Radhaus"},
+  {gruppe: "wanne", art: "zy", von: 0.475, bis: 0.910, punkte: [[1.125, 0.700], [2.080, 0.700], [2.150, 0.760], [2.100, 0.900], [1.720, 1.040], [1.125, 1.108]],
+   platten: ["Radhaus", "Stoßfänger", "Scheinwerfer", "Kotflügel", "Kotflügel", "Kotflügel"], dicke: [1, 1.5, 0.5, 1, 1, 1], seite: 1, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.910, bis: -0.475, punkte: [[1.125, 0.700], [2.080, 0.700], [2.150, 0.760], [2.100, 0.900], [1.720, 1.040], [1.125, 1.108]],
+   platten: ["Radhaus", "Stoßfänger", "Scheinwerfer", "Kotflügel", "Kotflügel", "Kotflügel"], dicke: [1, 1.5, 0.5, 1, 1, 1], seite: 1, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: 0.475, bis: 0.880, punkte: [[1.930, 0.290], [2.130, 0.290], [2.180, 0.470], [2.150, 0.700], [1.900, 0.700]],
+   platten: ["Unterseite", "Stoßfänger", "Stoßfänger", "offen", "Radhaus"], dicke: [1, 1.5, 1.5, 0.1, 1], seite: 1, seitenname: "Stoßfänger"},
+  {gruppe: "wanne", art: "zy", von: -0.880, bis: -0.475, punkte: [[1.930, 0.290], [2.130, 0.290], [2.180, 0.470], [2.150, 0.700], [1.900, 0.700]],
+   platten: ["Unterseite", "Stoßfänger", "Stoßfänger", "offen", "Radhaus"], dicke: [1, 1.5, 1.5, 0.1, 1], seite: 1, seitenname: "Stoßfänger"},
+  // ---- die Kabine: unten die Türen, darüber Scheiben und Dach
+  {gruppe: "wanne", art: "zy", von: -0.932, bis: 0.932, punkte: [[-1.140, 0.320], [1.125, 0.320], [1.125, 1.110], [-1.140, 1.110]],
+   platten: ["Boden", "Radhaus", "offen", "offen"], dicke: [1.2, 1.2, 0.1, 0.1], seite: 1.2, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -0.840, bis: 0.840, punkte: [[-2.500, 1.110], [1.700, 1.110], [0.985, 1.770], [0.800, 1.840], [-2.480, 1.840]],
+   platten: ["offen", "Frontscheibe", "Dach", "offen", "Heckscheibe"], dicke: [0.1, 0.5, 1, 0.1, 0.5], seite: 0.5, seitenname: "Seitenscheibe"},
+  {gruppe: "wanne", art: "zy", von: -0.720, bis: 0.720, punkte: [[-2.480, 1.840], [0.800, 1.840], [0.500, 1.920], [-0.300, 1.965], [-1.500, 1.965], [-2.480, 1.910]],
+   platten: ["offen", "Dach", "Dach", "Dach", "Dach", "Heck"], dicke: [0.1, 1, 1, 1, 1, 1], seite: 1, seitenname: "Dach"},
+  // ---- das Heck: über und hinter den Hinterrädern
+  {gruppe: "wanne", art: "zy", von: -0.930, bis: 0.930, punkte: [[-2.560, 0.770], [-1.140, 0.770], [-1.140, 1.110], [-2.560, 1.110]],
+   platten: ["Radhaus", "offen", "offen", "Heckklappe"], dicke: [1, 0.1, 0.1, 1.2], seite: 1, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -0.915, bis: 0.915, punkte: [[-2.560, 0.400], [-1.980, 0.320], [-1.900, 0.770], [-2.560, 0.770]],
+   platten: ["Ladeboden", "Radhaus", "offen", "Heckklappe"], dicke: [1.2, 1, 0.1, 1.2], seite: 1, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -0.665, bis: 0.665, punkte: [[-1.980, 0.446], [-1.140, 0.446], [-1.140, 0.770], [-1.980, 0.770]],
+   platten: ["Boden", "offen", "offen", "offen"], dicke: [1.2, 0.1, 0.1, 0.1], seite: 1, seitenname: "Radkasten"},
+  {gruppe: "wanne", art: "zy", von: -0.890, bis: 0.890, punkte: [[-2.625, 0.270], [-2.480, 0.270], [-2.480, 0.400], [-2.560, 0.525], [-2.625, 0.525]],
+   platten: ["Stoßfänger", "Stoßfänger", "Stoßfänger", "Stoßfänger", "Stoßfänger"], dicke: [2, 2, 2, 2, 2], seite: 2, seitenname: "Stoßfänger"},
+  // ---- die Längsträger unter dem Boden
+  {gruppe: "wanne", art: "zy", von: 0.395, bis: 0.455, punkte: [[-1.000, 0.347], [1.200, 0.347], [1.200, 0.443], [-1.000, 0.443]],
+   platten: ["Längsträger", "Längsträger", "Längsträger", "Längsträger"], dicke: [2.5, 2.5, 2.5, 2.5], seite: 2.5, seitenname: "Längsträger"},
+  {gruppe: "wanne", art: "zy", von: -0.455, bis: -0.395, punkte: [[-1.000, 0.347], [1.200, 0.347], [1.200, 0.443], [-1.000, 0.443]],
+   platten: ["Längsträger", "Längsträger", "Längsträger", "Längsträger"], dicke: [2.5, 2.5, 2.5, 2.5], seite: 2.5, seitenname: "Längsträger"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.262, 0.320, 1.632], hi: [0.245, 0.835, 1.900]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.150, 0.270, 1.420], hi: [0.130, 0.510, 1.800]},
+  {name: "tank", gruppe: "wanne", lo: [0.452, 0.230, -0.950], hi: [0.804, 0.444, -0.050]},
+]

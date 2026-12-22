@@ -1,6 +1,6 @@
 // t_waffen -- (Munster) game2 --test waffen: the player's weapons as their files describe them (game2_core handwaffen.rs, content/waffen/WAFFE.md)
 //
-//   alle      the nine read, in the inventory's order, with the names and lengths of the user's list and the moving parts it names for each;
+//   alle      all of them read, in the inventory's order, with the names and lengths of the user's list and the moving parts it names for each;
 //             what the game needs of them: a sight that looks forward along the barrel's side, the muzzle on the axis it fires along, the left
 //             hand ahead of the right, the hold below the eye, the magazine's joint where a magazine is
 //   kaputt    the checks of reading fail on broken copies of the G95's file (each break by itself), so they can find a wrong file
@@ -35,6 +35,45 @@ const LISTE: &[(&str, f64, &[&str])] = &[
     ("RGW 90", 0.90, &["rohr", "geschoss", "visier", "abzug", "vordergriff"]),
     ("RPG-29", 1.85, &["rohr", "geschoss", "visier", "abzug"]),
     ("9K338 Igla-S", 1.50, &["rohr", "rakete", "visier", "batterie", "abzug"]),
+    ("HK416 F", 0.90, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("AK-74M", 0.94, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "schaft"]),
+    ("L85A3", 0.78, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin"]),
+    ("HK416 F SD", 1.05, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("M4A1 SD", 1.00, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("AK-12 SD", 1.10, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "schaft"]),
+    ("L85A3 SD", 0.95, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin"]),
+    ("Maljuk SD", 0.90, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin"]),
+    ("Mk 18 CQBR", 0.68, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("PP-2000", 0.58, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("AKS-74U", 0.73, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "schaft"]),
+    ("L22A2", 0.59, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin"]),
+    ("HK416 F-C", 0.75, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("M240B", 1.26, &["verschluss", "ladehebel", "deckel", "gurt", "abzug", "sicherung", "lauf", "zweibein"]),
+    ("PKM", 1.19, &["verschluss", "ladehebel", "deckel", "gurt", "magazin", "abzug", "sicherung", "lauf", "zweibein"]),
+    ("L7A2 GPMG", 1.23, &["verschluss", "ladehebel", "deckel", "gurt", "abzug", "sicherung", "lauf", "zweibein"]),
+    ("MAG 58", 1.26, &["verschluss", "ladehebel", "deckel", "gurt", "abzug", "sicherung", "lauf", "zweibein"]),
+    ("M110A1", 1.03, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "zweibein", "zielfernrohr"]),
+    ("SWDM", 1.14, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "zweibein", "zielfernrohr"]),
+    ("UAR-10", 1.05, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "zweibein", "zielfernrohr"]),
+    ("L129A1", 0.99, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "zweibein", "zielfernrohr"]),
+    ("SCAR-H PR", 1.07, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "zweibein", "zielfernrohr"]),
+    ("Saiga-12K", 0.91, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "schaft"]),
+    ("M17", 0.203, &["verschluss", "fang", "abzug", "sicherung", "magazin"]),
+    ("MP-443 Gratsch", 0.198, &["verschluss", "fang", "abzug", "schlagstueck", "sicherung", "magazin"]),
+    ("Fort-17", 0.180, &["verschluss", "fang", "abzug", "schlagstueck", "sicherung", "magazin"]),
+    ("L131A1", 0.203, &["verschluss", "fang", "abzug", "magazin"]),
+    ("Glock 17 FR", 0.203, &["verschluss", "fang", "abzug", "magazin"]),
+    ("M320 GLM", 0.67, &["lauf", "geschoss", "vordergriff", "visier", "abzug", "sicherung", "schaft"]),
+    ("L123A3", 0.67, &["lauf", "geschoss", "visier", "abzug", "sicherung", "schaft"]),
+    ("HK269 F", 0.67, &["lauf", "geschoss", "visier", "vordergriff", "abzug", "sicherung", "schaft"]),
+    ("GP-34", 0.94, &["geschoss", "visier", "abzug", "sicherung"]),
+    ("GP-25", 0.94, &["geschoss", "visier", "abzug", "sicherung"]),
+    ("AT4 CS", 1.02, &["rohr", "geschoss", "visier", "abzug"]),
+    ("FGM-148 Javelin", 1.20, &["rohr", "rakete", "batterie", "visier", "abzug"]),
+    ("RPG-7W", 1.31, &["geschoss", "visier", "abzug"]),
+    ("NLAW", 1.02, &["rohr", "geschoss", "visier", "abzug"]),
+    ("Piorun", 1.50, &["rohr", "rakete", "visier", "batterie", "abzug"]),
+    ("Starstreak HVM", 1.40, &["rohr", "rakete", "visier", "batterie", "abzug"]),
 ];
 
 pub fn run(c: &mut Ctx) {
@@ -66,7 +105,7 @@ fn alle(c: &mut Ctx) {
             c.check(m.an == "waffe" && m.bewegung == Bewegung::Schub && m.achse.y < -0.9 && a.magazin > 1, || format!("{name}: das Magazin fällt nicht nach unten heraus"));
         }
         c.check(a.gurt == a.art.starts_with("Maschinengewehr"), || format!("{name}: gegurtet sind nur die Maschinengewehre"));
-        c.check((a.schrot > 0) == (a.je_patrone > 0.0) && (a.schrot > 0) == (a.art == "Flinte") && a.ohne_schaft == (a.art == "Pistole"), || format!("{name}: Schrot, Röhre oder Schaft passen nicht zu {}", a.art));
+        c.check((a.schrot > 0 && a.gelenk("magazin").is_none()) == (a.je_patrone > 0.0) && (a.schrot > 0) == (a.art == "Flinte") && a.ohne_schaft == (a.art == "Pistole"), || format!("{name}: Schrot, Röhre oder Schaft passen nicht zu {}", a.art));
     }
     let mut dateien: Vec<&str> = w.iter().map(|a| a.datei).collect();
     dateien.sort_unstable();

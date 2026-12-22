@@ -1,0 +1,106 @@
+// (Munster) Die Bayraktar TB2 nach einer Bruchlandung, ohne das, was sonst bei ihr steht: der linke Flügel außen abgerissen, das rechte Bein weggeknickt, sie liegt
+// auf dem linken Rad, dem Bugrad und der rechten Flügelspitze; ein Blatt des Propellers ab, das andere verbogen.  Kein Feuer.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let O = import("bayraktar_tb2_form.jfs")
+let M = import("bayraktar_tb2_masse.jfs")
+let T = import("bayraktar_tb2_teile.jfs")
+let fw = import("bayraktar_tb2_fahrwerk.jfs")
+
+let teil = ht.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let ohne = W.ohne
+let auf_boden = W.auf_boden
+
+let LACK = "bayraktar_tb2_lack"
+let KOHLE = "bayraktar_tb2_kohle"
+let METALL = "bayraktar_tb2_metall"
+let DUNKEL = "bayraktar_tb2_dunkel_lack"
+
+/// eine Zahl zwischen a und b, zu jeder Saat dieselbe
+fn _zahl(saat, a, b) { let q = math.sin_deg(saat * 78.233 + 11.0) * 437.58; return a + (b - a) * (q - math.floor(q)) }
+/// ein Splitter der Haut: ein flaches, schiefes Dreieck in der xz-Ebene
+fn _splitter(saat, r) { return wz.platte([[[-r * _zahl(saat, 0.5, 1.0), -r * 0.45], [r * _zahl(saat + 1, 0.4, 1.0), -r * _zahl(saat + 2, 0.1, 0.6)], [r * _zahl(saat + 3, -0.5, 0.5), r * _zahl(saat + 4, 0.5, 1.1)]]], 0, 0.0040, 0.0) }
+/// ein Gelenk an seinem Platz am Rumpf, um w gedreht
+fn _an(n, teile, w) { let g = [q for q in M.GELENKE if q.name == n][0]; return bewegt(teile, fn(m) { return m.rotate(w, vec(g.achse)).move(g.ort[0], g.ort[1], g.ort[2]) }) }
+/// der Bruch des Flügels bei x: eine dunkle Fläche, zwei Holme (Rohre) und zerrissene Zungen der Haut, die in die Richtung s (1: nach außen) abstehen
+fn _bruch(x, s, saat, name) {
+  let a = O.A(x)
+  let t = []
+  let rand = [dw.profilpunkt(a, c, h, O.WOELB) for h in [1.0] for c in [0.02, 0.08, 0.18, 0.32, 0.48, 0.64, 0.80, 0.95]] + [dw.profilpunkt(a, c, -1.0, O.WOELB) for c in [0.95, 0.80, 0.64, 0.48, 0.32, 0.18, 0.08, 0.02]]
+  let m = vec(0, 0, 0)
+  for p in rand { m = m + p / len(rand) }
+  t.push(teil(dw.aussen(cage.loft([[m + (p - m) * 0.93 + vec(s * d, 0, 0) for p in rand] for d in [-0.004, 0.0022]], true, "ngon", "ngon").mesh(0), 20), "panzer_dunkel", "${name} bruchflaeche"))
+  let zu = []
+  for i in 0..len(rand) {
+    let p = m + (rand[i] - m) * 0.975
+    let q = m + (rand[(i + 1) % len(rand)] - m) * 0.975
+    let l = _zahl(saat + i, 0.020, 0.120)
+    let o = _zahl(saat + i * 3, -0.025, 0.030)
+    let mi = p.lerp(q, _zahl(saat + i * 7, 0.2, 0.8)) + vec(s * l, o, 0)
+    let d = (q - p).cross(mi - p).normalized() * 0.0035
+    let v = vec(-s * 0.012, 0, 0)
+    zu.push(dw.aussen(cage.loft([[p + v, q + v, mi], [p + v + d, q + v + d, mi + d * 0.4]], true, "ngon", "ngon").mesh(0), 20))
+  }
+  t.push(teil(geom.merge(zu), LACK, "${name} bruch haut"))
+  let ho = []
+  for c in [0.26, 0.62] { let p = dw.profilpunkt(a, c, 0.0, O.WOELB); let l = _zahl(saat + c * 40, 0.09, 0.20); ho.push(wz.rohr_durch(c < 0.4 ? 0.019 : 0.013, [[p.x - s * 0.02, p.y, p.z], [p.x + s * l * 0.7, p.y - 0.004, p.z + 0.004], [p.x + s * l, p.y + 0.022, p.z - 0.010]], 9)) }
+  t.push(teil(geom.merge(ho), KOHLE, "${name} bruch holme"))
+  let ka = []
+  for k in 0..4 { let p = dw.profilpunkt(a, 0.36 + 0.06 * k, 0.0, O.WOELB); let l = _zahl(saat + k * 11 + 5, 0.10, 0.26); ka.push(W.rohr(0.0032, [[p.x - s * 0.02, p.y, p.z], [p.x + s * l * 0.5, p.y + 0.008, p.z + 0.010 * k], [p.x + s * l * 0.8, p.y - 0.050 - 0.012 * k, p.z + 0.02], [p.x + s * l * 0.86, p.y - 0.13 - 0.02 * k, p.z + 0.02 - 0.012 * k]], 0.04, 5)) }
+  t.push(teil(geom.merge(ka), "bayraktar_tb2_band", "${name} bruch kabel"))
+  return t
+}
+
+fn wrack() {
+  let r = T.rumpf()
+  let t = []
+  // ---- was zusammenhängt: Rumpf, Träger, Leitwerk, der rechte Flügel.  Drei Punkte liegen auf: linkes Rad, Bugrad, rechte Spitze; ihre Ebene wird der Boden
+  let a = vec(0.850, 0.004, -0.330) - vec(0.0, 0.0, 1.190)
+  let b = vec(-5.960, 1.415, -0.060) - vec(0.0, 0.0, 1.190)
+  let n = a.cross(b).normalized()
+  let w = math.acos(n.y) * 180 / math.pi
+  let kippt = fn(m) { return m.rotate(w, vec(-n.z, 0, n.x)) }
+  let v = ohne(r, ["rumpf fluegel links", "rumpf bein rechts", "rumpf vorn"])
+  // die Nase eingedrückt, ein Staurohr verbogen
+  for q in ohne(nur(r, ["rumpf vorn"]), ["rumpf vorn staurohre"]) { v.push(teil(q.m.soft_move([0.110, 0.760, 3.000], 0.270, [-0.060, 0.075, -0.130]), q.mat, q.name)) }
+  for q in nur(r, ["rumpf vorn staurohre"]) { v.push(teil(q.m.soft_move([-0.290, 1.140, 3.000], 0.180, [-0.080, -0.130, -0.030]), q.mat, q.name)) }
+  v += _bruch(O.X1 - 0.001, 1.0, 5, "rumpf fluegel innen")
+  // das rechte Bein nach außen weggeknickt, sein Rad ab
+  v += bewegt(nur(r, ["rumpf bein rechts"]), fn(m) { return m.move(0.160, -0.630, 0.155).rotate_x(12).rotate_z(-31).move(-0.160, 0.630, -0.155) })
+  // die Ruder hängen, wie sie wollen; das linke Querruder ging mit dem Flügel
+  v += _an("landeklappe links", T.gelenk("landeklappe links"), 27.0) + _an("landeklappe rechts", T.gelenk("landeklappe rechts"), 9.0)
+  v += _an("querruder rechts", T.gelenk("querruder rechts"), 17.0) + _an("leitwerk links", T.gelenk("leitwerk links"), 19.0) + _an("leitwerk rechts", T.gelenk("leitwerk rechts"), -8.0)
+  v += _an("bugrad lenkung", T.gelenk("bugrad lenkung") + bewegt(T.gelenk("bugrad"), fn(m) { let o = M.GELENKE[5].ort; return m.move(o[0], o[1], o[2]) }), 27.0)
+  v += _an("rad links", T.gelenk("rad links"), 0.0)
+  let o = M.GELENKE[2].ort
+  v += _an("kamera schwenk", T.gelenk("kamera schwenk") + bewegt(T.gelenk("kamera neigung"), fn(m) { return m.rotate_x(58).move(o[0], o[1], o[2]) }), -48.0)
+  // der Propeller: ein Blatt fast an der Wurzel ab, das andere nach hinten gebogen
+  let pr = [teil(q.name.ends_with("blaetter") || q.name.ends_with("spitzen") ? q.m.soft_move([0.0, 0.900, -0.075], 0.720, [0.120, -0.050, -0.400]) : q.m, q.mat, q.name) for q in fw.propeller(0.300)]
+  v += _an("propeller", pr, 28.0)
+  v = bewegt(v, kippt)
+  t += auf_boden(v)
+  // ---- der linke Flügel liegt für sich, sein Querruder hängt daran
+  let l = nur(r, ["rumpf fluegel links"]) + _an("querruder links", T.gelenk("querruder links"), 14.0) + _bruch(O.X1 + 0.003, -1.0, 23, "rumpf fluegel links")
+  t += auf_boden(bewegt(l, fn(m) { return m.move(-2.600, -1.300, 0).rotate_z(-1.6).rotate_x(-4.0).rotate_y(24).move(2.950, 0, -0.700) }))
+  // ---- was einzeln liegt: das rechte Rad, der Deckel des Gerätefachs, das Ende des Blatts, Splitter
+  t += auf_boden(bewegt(T.gelenk("rad rechts"), fn(m) { return m.rotate_z(84).rotate_y(40).move(-1.750, 0, -1.150) }))
+  t += auf_boden(bewegt(T.gelenk("deckel"), fn(m) { return m.rotate_z(180).rotate_y(38).move(1.250, 0, 1.650) }))
+  t += auf_boden([teil(fw.blattstueck(0.310, 0.800).rotate_x(90).rotate_z(24).rotate_y(70).move(-0.600, 0, -2.500), KOHLE, "blatt")])
+  let s1 = []
+  let s2 = []
+  for k in 0..34 {
+    let g = 360.0 * _zahl(k * 3 + 1, 0.0, 1.0)
+    let e = _zahl(k * 5 + 2, 0.10, 1.15)
+    // (die meisten dort, wo der Flügel brach, die übrigen um den Propeller)
+    let wo = k % 4 == 0 ? [-0.300, -1.700] : [2.750, -0.100]
+    let m = _splitter(k * 7, _zahl(k + 90, 0.022, 0.075)).rotate_y(g).move(e * math.sin_deg(g) + wo[0], 0.0, e * math.cos_deg(g) * 0.9 + wo[1])
+    if k % 4 == 0 || k % 5 == 0 { s2.push(m) } else { s1.push(m) }
+  }
+  t.push(teil(geom.merge(s1), LACK, "splitter haut"))
+  t.push(teil(geom.merge(s2), KOHLE, "splitter kohle"))
+  return [teil(q.m, q.mat, "wrack ${q.name}") for q in t]
+}

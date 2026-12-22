@@ -1,0 +1,38 @@
+// (Munster) Die PP-2000, die kleine Waffe der Besatzungen: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel
+// liest die Datei selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs (in ihm steckt das
+// Magazin).
+let NAME = "PP-2000"
+let ART = "Kurzwaffe der Besatzungen"
+let KALIBER = "9 × 19 mm"
+let LAENGE = 0.58                 // m, mit dem zweiten Magazin hinten als Schulterstütze (ohne es 0,34 m)
+let MASSE = 1.8                   // kg, mit Visier und leeren Magazinen
+let MAGAZIN = 44
+let FEUER = ["sicher", "einzel", "dauer"]
+let SICHERUNG = [0, 90, 180]      // so steht das Gelenk sicherung für jede Art zu feuern (Grad)
+let KADENZ = 700
+let V0 = 460
+let NACHLADEN = [2.0, 2.6]        // s: mit einer Patrone im Lauf, leergeschossen
+let VORRAT = 4                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 1.3                // mrad: so weit streut die Waffe selbst, eingespannt
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 12
+let HAND_L = [0.0, -0.034, 0.142] // vorn um den Steg des großen Bügels
+let SCHULTER = [0.0, 0.017, -0.345]
+let MUENDUNG = [0.0, 0.037, 0.235]
+let AUSWURF = [-0.019, 0.037, 0.034]
+let AUSWURF_RICHTUNG = [-0.85, 0.35, -0.15]
+let VISIERE = [{name: "Rotpunkt", auge: [0.0, 0.0985, -0.160], ziel: [0.0, 0.0985, 0.012], vergroesserung: 1.0}]
+let HALTEN = [-0.100, -0.140, 0.300]
+
+// ---- was sich bewegt (WAFFE.md); der Schaft ist das zweite Magazin, es zieht sich nach hinten aus seiner Halterung
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.037, 0.064], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.048, tempo: 0.5, tief: 0.10},
+  {name: "ladehebel", an: "waffe", ort: [0.0, 0.0640, 0.146], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.040, tempo: 0.5, tief: 0.012},
+  {name: "fang", an: "waffe", ort: [0.0195, 0.024, 0.062], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120, tief: 0.024},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.008, 0.032], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.014},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.014, -0.026], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, tempo: 600, tief: 0.025},
+  {name: "magazin", an: "waffe", ort: [0.0, -0.098, -0.028], achse: [0, -0.9798, -0.2000], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.07},
+  {name: "schaft", an: "waffe", ort: [0.0, 0.0330, -0.108], achse: [0, -0.0698, -0.9976], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.05},
+]

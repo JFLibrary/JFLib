@@ -323,13 +323,19 @@ M240B	M240B
 30-mm-Kanone	30 mm gun
 Mistral	Mistral
 PKM	PKM
+MICA	MICA
+R-73	R-73
+R-77	R-77
+20-mm-Bordkanone	20 mm cannon
+AIM-9	AIM-9
+AIM-120	AIM-120
 155-mm-Haubitze	155 mm howitzer
 30-mm-Maschinenkanone	30 mm autocannon
 25-mm-Maschinenkanone	25 mm autocannon
 100-mm-Kanone	100 mm gun
 2 x 35-mm-Flak	2 x 35 mm AA guns
 35-mm-Flak	35 mm AA gun
-30-mm-Bordkanone	30 mm chin gun
+30-mm-Bordkanone	30 mm cannon
 12,7-mm-Bordkanone	12.7 mm chin gun
 12,7-mm-MG	12.7 mm MG
 MG5	MG5
@@ -517,6 +523,20 @@ In die H145M steigen	Get into the H145M
 In den Black Hawk steigen	Get into the Black Hawk
 In den Mi-8AMTSch steigen	Get into the Mi-8AMTSh
 In den Mi-8 steigen	Get into the Mi-8
+In den Kranwagen steigen	Get into the mobile crane
+In die C-130J steigen	Get into the C-130J
+In die An-26 steigen	Get into the An-26
+In die Rafale steigen	Get into the Rafale
+In die Il-76MD steigen	Get into the Il-76MD
+In die Su-35S steigen	Get into the Su-35S
+In die F-16AM steigen	Get into the F-16AM
+An die Stugna-P treten	Step up to the Stugna-P
+An die Akeron MP treten	Step up to the Akeron MP
+An die Mistral 3 treten	Step up to the Mistral 3
+In den Pickup steigen	Get into the pickup
+In den Kastenwagen steigen	Get into the panel van
+In den Kleinbus steigen	Get into the minibus
+In den Geländebus steigen	Get into the off-road bus
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -524,6 +544,9 @@ Fahrzeug in der A400M gesichert.	Vehicle secured in the A400M.
 In die Transall C-160 steigen	Get into the Transall C-160
 Transall C-160	Transall C-160
 Fahrzeug in der Transall C-160 gesichert.	Vehicle secured in the Transall C-160.
+Fahrzeug in der C-130J gesichert.	Vehicle secured in the C-130J.
+Fahrzeug in der An-26 gesichert.	Vehicle secured in the An-26.
+Fahrzeug in der Il-76 gesichert.	Vehicle secured in the Il-76.
 Zu schwer für die {}: {} t, höchstens {} t.	Too heavy for the {}: {} t, at most {} t.
 Kein Platz mehr in der {}: noch {} t frei, dieses Fahrzeug wiegt {} t.	No room left in the {}: {} t to spare, this vehicle weighs {} t.
 Zu breit für die {}: {} m, höchstens {} m.	Too wide for the {}: {} m, at most {} m.
@@ -611,6 +634,24 @@ H145M	H145M
 UH-60M Black Hawk	UH-60M Black Hawk
 Mi-8AMTSch	Mi-8AMTSch
 Mi-8	Mi-8
+Kranwagen, schwer	Mobile crane, heavy
+Kranwagen, mittel	Mobile crane, medium
+Kranwagen, leicht	Mobile crane, light
+C-130J	C-130J
+An-26	An-26
+Rafale	Rafale
+Il-76MD	Il-76MD
+Su-35S	Su-35S
+F-16AM	F-16AM
+Stugna-P	Stugna-P
+Akeron MP	Akeron MP
+Mistral 3	Mistral 3
+Pickup, Doppelkabine	Pickup, crew cab
+Pickup, Einzelkabine	Pickup, single cab
+Schwerer Pickup	Heavy pickup
+Kastenwagen	Panel van
+Kleinbus	Minibus
+Geländebus	Off-road bus
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
@@ -651,6 +692,9 @@ Zweitwaffe	Second weapon
 keine	none
 Zu Fuß: 1 und 2 die Waffen, 3 die Hände, R nachladen. Die Wahl wird gespeichert.	On foot: 1 and 2 the weapons, 3 the hands, R reloads. The choice is kept.
 Waffenkammer	Armoury
+Mit Schalldämpfer	Suppressed
+ein Klick: als Hauptwaffe	a click: as main weapon
+ein Klick: als Zweitwaffe	a click: as second weapon
 Soldat	Soldier
 Schütze	Rifleman
 Helm, Weste, Magazintaschen	Helmet, vest, magazine pouches
@@ -666,6 +710,15 @@ Führer	Leader
 Funkgerät mit Antenne, Kartentasche	Radio with aerial, map case
 Panzerbesatzung	Tank crew
 Kombination, Sprechhaube	Overall, crew helmet
+Hubschrauberpilot	Helicopter pilot
+Fliegerkombination, Kniebrett	Flight overall, kneeboard
+Jetpilot	Jet pilot
+Helm mit Visier, Sauerstoffmaske	Helmet with a visor, oxygen mask
+USA	USA
+Großbritannien	Great Britain
+Frankreich	France
+Ukraine	Ukraine
+Uniform	Uniform
 Deutschland	Germany
 Russland	Russia
 Karte	Map
@@ -1712,6 +1765,24 @@ In die E-3A steigen	Board the E-3A
 E-3A AWACS	E-3A AWACS
 E-3A: neuer Fund auf der Karte (M).	E-3A: new contact on the map (M).
 E-3A: Luftziel auf dem Radar, es steht auf der Karte (M).	E-3A: aircraft on the radar, it is on the map (M).
+Fennek	Fennek
+In den Fennek steigen	Get into the Fennek
+Zum Ausfahren des Masts langsamer fahren.	Drive more slowly to raise the mast.
+Der Mast fährt aus.	The mast is going up.
+Der Mast fährt ein.	The mast is coming down.
+Der Beobachter meldet: {} in {} m.	The observer reports: {} at {} m.
+Der Fennek meldet: {}. Auf der Karte (M).	The Fennek reports: {}. On the map (M).
+Kein Bild: Der Kopf ist zerstört.	No picture: the head is destroyed.
+Wärmebild	Thermal picture
+Tagbild	Day picture
+Mast {} m	Mast {} m
+Mast draußen	Mast up
+Mast fährt aus	Mast going up
+Mast fährt ein	Mast coming down
+Mit dem Mast draußen nur im Schritt.	At a walk only while the mast is up.
+Mast einfahren	lower the mast
+Mast ausfahren	raise the mast
+Kopf schwenken	turn the head
 Flugzeug	Aircraft
 Radarkontakt	Radar contact
 Luftlage	Air picture
@@ -1966,6 +2037,71 @@ Eine Übungsmine: Ein Reifen ist platt.	A practice mine: a tyre is flat.
 Keiler	Keiler
 In den Keiler steigen	Get into the Keiler
 halten: Räumschnur	hold: clearing line
+Kran	Crane
+Kranführer	Crane operator
+packt ein	stowing
+steht fest	standing firm
+stützt sich ab	extending outriggers
+senkt sich	lowering
+nicht abgestützt	not on its outriggers
+höchstens {}	at most {}
+ausgelastet	of its limit
+Ausladung	Radius
+Last über Grund	Load above ground
+Haken über Grund	Hook above ground
+Am Haken hängt eine Last.	There is a load on the hook.
+Der Kran ist abgestützt.	The crane stands on its outriggers.
+zum Kran	to the crane
+einpacken	stow
+Stützen ausfahren	extend outriggers
+lösen	release
+anschlagen	sling
+Haken noch {} m daneben	Hook still {} m off
+Haken senken	lower the hook
+Ausleger heben, senken	raise, lower the boom
+aus-, einfahren	extend, retract
+Haken hoch, tief	hook up, down
+Last lösen	release the load
+Last anschlagen	sling the load
+Last drehen	turn the load
+Nah am Kran hebt er viel, weit draußen wenig.	Close in it lifts a lot, far out only a little.
+Er fährt nicht an: Der Ausleger ist noch oben (B packt ein).	It does not move off: the boom is still up (B stows it).
+Er fährt nicht an: Die Stützen sind noch draußen (B packt ein).	It does not move off: the outriggers are still out (B stows them).
+Erst die Stützen ausfahren (B).	Extend the outriggers first (B).
+Angehalten. Der Kran bleibt, wie er steht.	Stopped. The crane stays as it is.
+Zum Abstützen erst anhalten.	Stop before extending the outriggers.
+Erst den Anhänger abhängen.	Unhitch the trailer first.
+Die Stützen fahren aus …	The outriggers are extending …
+Erst die Last absetzen und lösen (V).	Set the load down and release it first (V).
+Die Stützen fahren ein …	The outriggers are retracting …
+Der Kran packt ein …	The crane is stowing itself …
+Der Kran steht fest und gerade.	The crane stands firm and level.
+Beim Einpacken steht etwas im Weg.	Something is in the way of stowing it.
+Der Ausleger stößt an.	The boom touches something.
+Die Tragkraft ist erreicht: Der Kran hält an.	The load limit is reached: the crane stops.
+Diese Last ist noch auf der Gabel.	This load is still on the forks.
+Die Last ist verzurrt: Erst die Bordwände öffnen (T).	The load is lashed: open the side boards first (T).
+Die Last liegt auf der Seite.	The load lies on its side.
+Auf dieser Last steht noch etwas.	Something still stands on this load.
+In diesem Fahrzeug sitzt noch jemand.	Somebody is still sitting in this vehicle.
+Das Fahrzeug rollt noch.	The vehicle is still rolling.
+Erst die Bordwände schließen (T).	Close the side boards first (T).
+Dieser Kranwagen steht auf seinen Stützen.	This crane stands on its outriggers.
+Das Fahrzeug liegt auf der Seite.	The vehicle lies on its side.
+Angeschlagen. Langsam anheben.	Slung. Lift it slowly.
+Der Haken muss über der Mitte der Last hängen.	The hook has to hang over the middle of the load.
+Den Haken tiefer lassen.	Lower the hook further.
+Den Haken höher ziehen.	Raise the hook.
+Unter dem Haken ist nichts zum Anheben.	There is nothing to lift under the hook.
+Gelöst.	Released.
+Die Last hängt noch am Seil: Erst absetzen.	The load still hangs on the rope: set it down first.
+Neben dem Kranwagen ist kein Platz für die Stützen.	There is no room for the outriggers beside the crane.
+Der Boden trägt hier nicht.	The ground does not carry it here.
+Unter einer Stütze fehlt der Boden.	There is no ground under one of the outriggers.
+Der Boden ist hier zu schräg für die Stützen.	The ground is too steep for the outriggers here.
+Erst die Last am Kran absetzen.	Set down the load on the crane first.
+LS quer	LS left, right
+LS hoch	LS up, down
 SLT Mammut	SLT Mammut
 In den SLT Mammut steigen	Get into the SLT Mammut
 Tieflader	Low-loader
@@ -2046,3 +2182,102 @@ Sattelzapfen noch {} m hinter der Kupplung	Kingpin {} m behind the fifth wheel
 absatteln	uncouple
 aufsatteln, absatteln	couple up, uncouple
 Zum Aufsatteln mit der Zugmaschine rückwärts darunterfahren, dann V.	To couple up, reverse the tractor under it, then V.
+Mavic 3 aufheben	Pick up the Mavic 3
+FPV-Drohne aufheben	Pick up the FPV drone
+Desert Hawk III aufheben	Pick up the Desert Hawk III
+Leleka-100 aufheben	Pick up the Leleka-100
+RQ-20 Puma aufheben	Pick up the RQ-20 Puma
+Lancet-3 aufheben	Pick up the Lancet-3
+Orlan-10 aufheben	Pick up the Orlan-10
+Spy'Ranger 330 aufheben	Pick up the Spy'Ranger 330
+Mavic 3	Mavic 3
+FPV-Drohne	FPV drone
+Desert Hawk III	Desert Hawk III
+Leleka-100	Leleka-100
+RQ-20 Puma	RQ-20 Puma
+Lancet-3	Lancet-3
+Orlan-10	Orlan-10
+Spy'Ranger 330	Spy'Ranger 330
+Drohnenkiste Mavic 3	Drone box Mavic 3
+Drohnenkiste FPV-Drohne	Drone box FPV drone
+Drohnenkiste Desert Hawk III	Drone box Desert Hawk III
+Drohnenkiste Leleka-100	Drone box Leleka-100
+Drohnenkiste RQ-20 Puma	Drone box RQ-20 Puma
+Drohnenkiste Lancet-3	Drone box Lancet-3
+Drohnenkiste Orlan-10	Drone box Orlan-10
+Drohnenkiste Spy'Ranger 330	Drone box Spy'Ranger 330
+Eine neue Kiste holen	Get another box
+Drohne einpacken	Pack the drone
+Drohne aufstellen	Set up the drone
+Klappe schließen	Shut the tailgate
+Klappe öffnen	Open the tailgate
+Kiste ausladen	Unload a box
+Kiste einladen	Load the box
+Kiste abstellen	Put the box down
+Umriss weg	Hide the outline
+Erst aufstehen.	Get up first.
+Hier ist kein Platz für die Kiste.	There is no room for the box here.
+Hier ist kein ebener Boden.	The ground is not level here.
+Nicht im Wasser.	Not in the water.
+Hier ist es zu steil.	It is too steep here.
+Hier ist kein Platz.	There is no room here.
+Dort ist kein Platz mehr.	There is no room left there.
+aufstellen	set up
+Platz zeigen	show the place
+abstellen, einladen	put down, load
+Mit der Kiste in den Händen geht kein Rennen und keine Waffe.	With the box in both hands there is no running and no weapon.
+Drohne auflegen	Put the drone on its stand
+Drohne starten	Start the drone
+Drohne steuern	Take the drone's controls
+Drohne holen und auflegen	Fetch the drone and put it on its stand
+Neue Drohne auflegen	Put a new drone on the stand
+LUNA	LUNA
+Bayraktar TB2	Bayraktar TB2
+rollt zur Startbahn	rolls to the runway
+rollt an ihren Platz	rolls back to its place
+startet	taking off
+kreist	circling
+schwebt	hovering
+fliegt	flying
+kommt zurück	coming back
+landet	landing
+gelandet	landed
+stürzt ab	crashing
+kein Bild	no picture
+Kein Signal	No signal
+Akku	Battery
+bis zum Platz	to its stand
+Funk schwach: höher oder näher an den Platz	Weak signal: higher, or nearer to the stand
+Steuerung abgeben	give the controls back
+steigen, sinken	up, down
+zurückholen	call it back
+fliegen	fly
+drehen, Kamera neigen	turn, tilt the camera
+dort kreisen	circle there
+schneller, langsamer	faster, slower
+von Hand kurven	turn by hand
+Ohne Tasten kreist sie von selbst.	Without a key it circles by itself.
+{} startet.	{} takes off.
+{} ist getroffen.	{} has been hit.
+{}: Der Akku ist leer.	{}: the battery is empty.
+{}: Signal weg, sie kommt von selbst zurück.	{}: signal lost, it comes back by itself.
+{}: Der Akku reicht gerade noch für den Heimweg.	{}: the battery is just enough for the way back.
+{} kommt zurück.	{} is coming back.
+{} ist abgestürzt.	{} has crashed.
+{} ist gelandet.	{} has landed.
+{} liegt neben ihrem Platz.	{} lies beside its stand.
+{} steht wieder an ihrem Platz.	{} is back at its place.
+Dort ist kein Boden im Bild.	There is no ground in the picture there.
+Diese Drohne ist verloren. Im Regal tauschen Sie die leere Kiste.	This drone is lost. Change the empty box at the shelf.
+Die Drohne ist noch in der Luft.	The drone is still in the air.
+Die Kiste ist leer. Im Regal tauschen Sie sie gegen eine volle.	The box is empty. Change it for a full one at the shelf.
+Getauscht: In der Kiste liegt wieder eine Drohne.	Changed: there is a drone in the box again.
+Leere Kiste gegen eine volle tauschen	Change the empty box for a full one
+Der Motor ist abgesoffen.	The engine is drowned.
+Wasser dringt ein: zurück ans Ufer!	Water is coming in: back to the bank!
+Das Fahrzeug sinkt: Du bist ausgestiegen.	The vehicle is sinking: you got out.
+Uferplatz	River bank
+Am Fluss: Rampen ins Wasser, daneben der Testgraben	At the river: ramps into the water, the test ditch
+Testgraben	Test ditch
+Furt {} m	Ford {} m
+tief: {} m	deep: {} m

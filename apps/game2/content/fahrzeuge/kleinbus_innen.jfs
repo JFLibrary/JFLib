@@ -1,0 +1,92 @@
+// (Munster) Das Innere des Kleinbusses: Armaturenbrett, neun Sitze in drei Reihen, helle Verkleidung ringsum, hinten der Laderaum mit Teppich; der Motor.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let B = import("zivil_bus_teile.jfs")
+let F = import("kleinbus_form.jfs")
+let M = import("kleinbus_masse.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+let seiten = W.seiten
+let H = M.INSASSEN
+let K = F.K
+let LACK = F.LACK
+let HELL = "zivil_brett_hell"
+let XK = 0.681                 // die Innenseite der Radkästen
+let ZR = [-1.985, -1.115]
+
+fn _vorn(add) {
+  B.kabinenboden(add, K, LACK, {tuer: [1.114, 0.156], u: F.UNTEN, o: F.TUER_U - 0.006, stufe: 0.385, boden: F.BODEN, x: 0.745, hinten: 0.080, rad: 1.130, x_rad: 0.477, wand: 1.390, oben: 1.095, rad_oben: 0.795})
+  B.radhausteppich(add, K, F.AV, 0.475, 1.045, 1.390, F.BODEN)
+  B.brett(add, {halb: 0.835, vorn: 1.530, hinten: 1.150, oben: 1.220, fahrer: H[0][0], boden: F.BODEN, automatik: true, pedale: 1.255, hebel_x: 0.060, bremse: [0.138, 0.400]})
+  Z.lenkrad(add, {ort: [H[0][0], H[0][1] + 0.315, H[0][2] + 0.400], r: 0.190, saeule: 0.40})
+  B.sitzkasten(add, 0.230, 0.630, H[0][2], F.BODEN, 0.752, "sitz fahrer kasten")
+  Z.sitz(add, {h: H[0], b: 0.490, boden: F.BODEN, name: "sitz fahrer"})
+  Z.bank(add, {x0: -0.770, x1: 0.105, h: [H[1][1], H[1][2]], boden: F.BODEN, l: 0.55, w: 12, plaetze: 2, name: "sitz bank"})
+  Z.gurt(add, [0.795, 1.560, 0.112], [0.845, 0.620, 0.112], [0.1745, 0.885, 0.370], "gurt fahrer")
+  Z.gurt(add, [-0.795, 1.560, 0.112], [-0.845, 0.620, 0.112], [-0.330, 0.895, 0.350], "gurt beifahrer")
+}
+
+fn _hinten(add) {
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  let re = fn(m, mat, name) { add(m.mirror("x"), mat, name) }
+  let b = F.BODEN
+  let S = F.SCHIEB
+  let xa = 0.900
+  let xs = 0.745
+  // der Boden: ein Blech, darauf Teppich; im Laderaum etwas höher
+  add(geom.merge(kiste(-XK, b - 0.026, -2.535, XK, b - 0.004, 0.082), seiten(kiste(XK, b - 0.026, -2.480, xa, b - 0.004, ZR[0])), kiste(XK, b - 0.026, ZR[1], xa, b - 0.004, 0.082), kiste(-xa, b - 0.026, ZR[1], -XK, b - 0.004, S[1] - 0.004), kiste(-xs, b - 0.026, S[1] - 0.006, -XK, b - 0.004, 0.082)), LACK, "boden hinten blech")
+  add(geom.merge(kiste(-XK, b - 0.005, -1.660, XK, b, 0.086), kiste(XK, b - 0.005, ZR[1], xa - 0.03, b, 0.086), kiste(-xa + 0.03, b - 0.005, ZR[1], -XK, b, S[1] - 0.004), kiste(-xs + 0.004, b - 0.005, S[1] - 0.006, -XK, b, 0.086)), "zivil_teppich", "boden hinten")
+  add(geom.merge(kiste(-XK, b - 0.005, -2.500, XK, F.LADEN, -1.655), seiten(kiste(XK, b - 0.005, -2.440, xa - 0.03, F.LADEN, ZR[0]))), "zivil_teppich", "laderaum boden")
+  add(kiste(-0.735, b - 0.004, -2.545, 0.735, 0.548, -2.498).bevel(0.008, 1), "zivil_kunststoff", "ladekante")
+  add(kiste(-xs - 0.001, b - 0.010, S[1] + 0.02, -xs + 0.030, b + 0.003, S[0] - 0.02), "zivil_riffel", "einstiegskante")
+  // die Trittstufe an der Schiebetür, unten und oben die Schienen
+  re(geom.merge(kiste(xs - 0.002, 0.365, S[1] + 0.004, 0.905, 0.385, S[0] - 0.004), kiste(xs - 0.004, 0.365, S[1] + 0.004, xs + 0.006, b - 0.010, S[0] - 0.004), kiste(xs - 0.002, 0.365, S[1] - 0.004, 0.905, b - 0.010, S[1] + 0.006), kiste(xs - 0.002, 0.365, S[0] - 0.006, 0.905, b - 0.010, S[0] + 0.004), kiste(0.895, 0.365, S[1], 0.909, F.SCHIEB_U - 0.007, S[0])), LACK, "trittstufe rechts")
+  re(geom.merge([kiste(0.790 + 0.022 * k, 0.383, S[1] + 0.04, 0.800 + 0.022 * k, 0.388, S[0] - 0.12) for k in 0..4]), "zivil_gummi", "trittstufe rechts rillen")
+  let o = F.SCHIEB_O
+  let x = K.breite(o - 0.03, 0.0) - 0.055
+  re(geom.merge(kiste(x - 0.076, o - 0.032, S[1] + 0.01, x - 0.072, o, S[0] - 0.004), kiste(x - 0.031, o - 0.022, S[1] + 0.01, x - 0.027, o, S[0] - 0.004), kiste(x - 0.076, o - 0.004, S[1] - 0.004, x + 0.029, o + 0.004, S[0] + 0.008)), "zivil_blank", "schiebetuer schienen")
+  // die Verkleidung: unter den Fenstern, um sie herum, die Radkästen, der Himmel
+  let v = {tief: 0.060, fase: 0.004}
+  let g = F.GURT + 0.030
+  add(Z.stueck(K.flanke, ZR[1] - 0.02, 0.070, b, g, 4, 6, 0.012, v), HELL, "verkleidung l")
+  re(Z.stueck(K.flanke, ZR[1] - 0.02, S[1] - 0.045, b, g, 1, 6, 0.012, v), HELL, "verkleidung r")
+  l(geom.merge(Z.stueck(K.flanke, ZR[0] - 0.02, ZR[1] + 0.02, 0.780, g, 3, 3, 0.012, v), Z.stueck(K.flanke, -2.425, ZR[0] + 0.02, b, g, 2, 6, 0.012, v)), HELL, "verkleidung hinten")
+  let ob = K.rinne(-1.0) - 0.004
+  add(Z.stueck(K.flanke, S[1] - 0.052, S[1] + 0.049, g - 0.01, ob, 1, 6, 0.014, {tief: 0.026, fase: 0.004}), HELL, "saeule innen l")
+  re(Z.stueck(K.flanke, S[1] - 0.052, S[1] - 0.012, g - 0.01, ob, 1, 6, 0.014, {tief: 0.026, fase: 0.004}), HELL, "saeule innen r")
+  l(geom.merge(Z.stueck(K.flanke, -2.425, F.ECKE_Z + 0.046, g - 0.01, ob - 0.01, 1, 6, 0.014, {tief: 0.026, fase: 0.004})), HELL, "saeulen innen")
+  l(Z.stueck(K.flanke, 0.066, 0.170, b, ob, 1, 10, 0.020, {tief: 0.072, fase: 0.005}), HELL, "b-saeule")
+  add(Z.stueck(K.flanke, -2.42, 0.075, ob - 0.050, ob + 0.004, 5, 1, 0.014, {tief: 0.030, fase: 0.004}), HELL, "dachholm l")
+  re(Z.stueck(K.flanke, -2.42, S[1] - 0.045, ob - 0.050, ob + 0.004, 3, 1, 0.014, {tief: 0.030, fase: 0.004}), HELL, "dachholm r")
+  l(Z.stueck(K.flanke, 0.140, 0.850, fn(z) { return K.rinne(z) - 0.064 }, fn(z) { return K.rinne(z) - 0.006 }, 5, 1, 0.014, {tief: 0.074, fase: 0.004}), HELL, "dachholm vorn")
+  l(B.radkasten(K, XK, ZR[0], ZR[1], b - 0.02, 0.800), HELL, "radkasten")
+  B.himmel(add, K, 0.290, 0.930, 6, 0.955)
+  B.himmel(add, K, -2.440, 0.295, 6, 0.955)
+  // zwei Leuchten im Himmel, Haltegriffe über den Fenstern
+  for z in [-0.300, -1.500] {
+    let y = K.dach(0.0, z)[1]
+    add(kiste(-0.110, y - 0.046, z - 0.045, 0.110, y - 0.020, z + 0.045).bevel(0.008, 1), "zivil_behaelter", "innenleuchte")
+    add(kiste(-0.090, y - 0.052, z - 0.032, 0.090, y - 0.042, z + 0.032).bevel(0.003, 1), "zivil_licht", "innenleuchte glas")
+  }
+  let xg = K.breite(ob - 0.03, 0.0) - 0.040
+  l(geom.merge([W.rohr(0.008, [[xg + 0.004, ob - 0.024, z - 0.09], [xg - 0.035, ob - 0.034, z - 0.075], [xg - 0.035, ob - 0.034, z + 0.075], [xg + 0.004, ob - 0.024, z + 0.09]], 0.02, 6) for z in [-1.300]]), "zivil_kunststoff", "haltegriffe")
+  // die Sitze: in der Mitte drei links neben dem Durchgang, hinten drei zwischen den Radkästen
+  Z.bank(add, {x0: -0.430, x1: 0.800, h: [H[3][1], H[3][2]], boden: b, l: 0.55, w: 12, plaetze: 3, name: "sitz mitte"})
+  Z.bank(add, {x0: -0.640, x1: 0.640, h: [H[6][1], H[6][2]], boden: b, l: 0.55, w: 12, plaetze: 3, name: "sitz hinten"})
+  // die Gurte der äußeren Plätze: links an der Säule, hinten vom Dachholm hinunter zum Radkasten
+  let gurt = fn(s, h, z, yo, yu, xu, name) { Z.gurt(add, [s * (K.breite(yo, 0.0) - 0.052), yo, z], [s * xu, yu, z], [h[0] - s * 0.200, h[1] - 0.035, h[2] - 0.130], name) }
+  gurt(1.0, H[3], S[1] - 0.002, 1.590, 0.560, K.breite(0.56, 0.0) - 0.069, "gurt mitte l")
+  gurt(1.0, H[6], -1.720, 1.775, 0.795, 0.790, "gurt hinten l")
+  gurt(-1.0, H[8], -1.720, 1.775, 0.795, 0.790, "gurt hinten r")
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _vorn(add)
+  _hinten(add)
+  return t
+}
+fn motor(add) { B.motor(add, {z: [1.402, 2.090], y: 0.420, h: 0.950, b: 0.700, ablage: 0.788, fahrer: 1}) }

@@ -1,0 +1,60 @@
+// (Munster) Die Kisten der kleinen Drohnen: je Kiste eine ganze Drohne (die Modelle: drohnenkiste.jfs art=NAME offen=0|1).  Nur Zahlen, Texte und Listen: das
+// Spiel liest die Datei selbst, und das Modell baut Griffe, Füße, Mulden und Scharnier aus denselben Zahlen.
+//
+// Der Bezug jeder Kiste: der Ursprung in der Mitte ihres Bodens (die Füße stehen auf y = 0), x die Länge, y nach oben, +z die Seite mit den Verschlüssen.
+//   laenge, breite, hoehe   der äußere Quader (x, z, y): Griffe, Verschlüsse, Scharniere und Füße liegen darin
+//   masse       kg im Spiel, voll
+//   griffe      die Mitte jeder Griffstange (sie läuft entlang z und ist GRIFF_LANG lang); erst +x, dann -x
+//   fuesse      die Mitten der vier Füße auf y = 0; fuss ihre Größe [x, z] am Boden
+//   mulden      die Mitten der vier Mulden, wo ein Fuß der nächsten Kiste aufsitzt: MULDE_TIEF unter der Oberkante
+//   stapel      so hoch über der unteren steht eine gleich große Kiste (hoehe - MULDE_TIEF)
+//   scharnier   die Achse des Deckels; offen steht er OFFEN Grad (rechtshändig um DECKEL_ACHSE)
+//   offen_z, offen_y   mit offenem Deckel reicht sie nach hinten bis z = offen_z und bis zur Höhe offen_y
+//   schild      die Mitte des leeren Namensschilds auf dem Deckel
+// Diese Drohnen haben keine Kiste: LUNA, Bayraktar TB2 (sie bleiben am Flugplatz)
+let MULDE_TIEF = 0.02
+let GRIFF_LANG = 0.09
+let DECKEL_ACHSE = [-1, 0, 0]
+let OFFEN = 105
+let KISTEN = [
+  {art: "mavic_3", name: "Mavic 3", masse: 6, laenge: 0.50, breite: 0.36, hoehe: 0.22,
+    griffe: [[0.2395, 0.090, 0.0], [-0.2395, 0.090, 0.0]],
+    fuesse: [[0.142, 0.0, 0.104], [-0.142, 0.0, 0.104], [0.142, 0.0, -0.104], [-0.142, 0.0, -0.104]], fuss: [0.040, 0.030],
+    mulden: [[0.142, 0.200, 0.104], [-0.142, 0.200, 0.104], [0.142, 0.200, -0.104], [-0.142, 0.200, -0.104]], stapel: 0.200,
+    scharnier: [0.0, 0.145, -0.1725], offen_z: -0.325, offen_y: 0.474, schild: [0.0, 0.212, 0.122]},
+  {art: "fpv_drohne", name: "FPV-Drohne", masse: 8, laenge: 0.55, breite: 0.42, hoehe: 0.28,
+    griffe: [[0.2645, 0.125, 0.0], [-0.2645, 0.125, 0.0]],
+    fuesse: [[0.166, 0.0, 0.134], [-0.166, 0.0, 0.134], [0.166, 0.0, -0.134], [-0.166, 0.0, -0.134]], fuss: [0.040, 0.030],
+    mulden: [[0.166, 0.260, 0.134], [-0.166, 0.260, 0.134], [0.166, 0.260, -0.134], [-0.166, 0.260, -0.134]], stapel: 0.260,
+    scharnier: [0.0, 0.185, -0.2025], offen_z: -0.390, offen_y: 0.572, schild: [0.0, 0.272, 0.150]},
+  {art: "desert_hawk_iii", name: "Desert Hawk III", masse: 14, laenge: 0.95, breite: 0.45, hoehe: 0.34,
+    griffe: [[0.4645, 0.160, 0.0], [-0.4645, 0.160, 0.0]],
+    fuesse: [[0.355, 0.0, 0.140], [-0.355, 0.0, 0.140], [0.355, 0.0, -0.140], [-0.355, 0.0, -0.140]], fuss: [0.056, 0.038],
+    mulden: [[0.355, 0.320, 0.140], [-0.355, 0.320, 0.140], [0.355, 0.320, -0.140], [-0.355, 0.320, -0.140]], stapel: 0.320,
+    scharnier: [0.0, 0.225, -0.2175], offen_z: -0.431, offen_y: 0.641, schild: [0.190, 0.332, 0.100]},
+  {art: "leleka_100", name: "Leleka-100", masse: 16, laenge: 1.10, breite: 0.48, hoehe: 0.36,
+    griffe: [[0.5395, 0.170, 0.0], [-0.5395, 0.170, 0.0]],
+    fuesse: [[0.430, 0.0, 0.155], [-0.430, 0.0, 0.155], [0.430, 0.0, -0.155], [-0.430, 0.0, -0.155]], fuss: [0.056, 0.038],
+    mulden: [[0.430, 0.340, 0.155], [-0.430, 0.340, 0.155], [0.430, 0.340, -0.155], [-0.430, 0.340, -0.155]], stapel: 0.340,
+    scharnier: [0.0, 0.235, -0.2325], offen_z: -0.463, offen_y: 0.680, schild: [0.220, 0.352, 0.110]},
+  {art: "rq_20_puma", name: "RQ-20 Puma", masse: 18, laenge: 1.20, breite: 0.48, hoehe: 0.38,
+    griffe: [[0.5895, 0.185, 0.0], [-0.5895, 0.185, 0.0]],
+    fuesse: [[0.480, 0.0, 0.155], [-0.480, 0.0, 0.155], [0.480, 0.0, -0.155], [-0.480, 0.0, -0.155]], fuss: [0.056, 0.038],
+    mulden: [[0.480, 0.360, 0.155], [-0.480, 0.360, 0.155], [0.480, 0.360, -0.155], [-0.480, 0.360, -0.155]], stapel: 0.360,
+    scharnier: [0.0, 0.250, -0.2325], offen_z: -0.468, offen_y: 0.695, schild: [0.240, 0.372, 0.080]},
+  {art: "lancet_3", name: "Lancet-3", masse: 22, laenge: 1.30, breite: 0.50, hoehe: 0.40,
+    griffe: [[0.6395, 0.200, 0.0], [-0.6395, 0.200, 0.0]],
+    fuesse: [[0.530, 0.0, 0.165], [-0.530, 0.0, 0.165], [0.530, 0.0, -0.165], [-0.530, 0.0, -0.165]], fuss: [0.056, 0.038],
+    mulden: [[0.530, 0.380, 0.165], [-0.530, 0.380, 0.165], [0.530, 0.380, -0.165], [-0.530, 0.380, -0.165]], stapel: 0.380,
+    scharnier: [0.0, 0.265, -0.2425], offen_z: -0.488, offen_y: 0.729, schild: [-0.040, 0.392, 0.115]},
+  {art: "orlan_10", name: "Orlan-10", masse: 24, laenge: 1.30, breite: 0.55, hoehe: 0.45,
+    griffe: [[0.6395, 0.235, 0.0], [-0.6395, 0.235, 0.0]],
+    fuesse: [[0.530, 0.0, 0.190], [-0.530, 0.0, 0.190], [0.530, 0.0, -0.190], [-0.530, 0.0, -0.190]], fuss: [0.056, 0.038],
+    mulden: [[0.530, 0.430, 0.190], [-0.530, 0.430, 0.190], [0.530, 0.430, -0.190], [-0.530, 0.430, -0.190]], stapel: 0.430,
+    scharnier: [0.0, 0.300, -0.2675], offen_z: -0.541, offen_y: 0.812, schild: [0.220, 0.442, 0.095]},
+  {art: "spy_ranger_330", name: "Spy'Ranger 330", masse: 22, laenge: 1.30, breite: 0.55, hoehe: 0.42,
+    griffe: [[0.6395, 0.215, 0.0], [-0.6395, 0.215, 0.0]],
+    fuesse: [[0.530, 0.0, 0.190], [-0.530, 0.0, 0.190], [0.530, 0.0, -0.190], [-0.530, 0.0, -0.190]], fuss: [0.056, 0.038],
+    mulden: [[0.530, 0.400, 0.190], [-0.530, 0.400, 0.190], [0.530, 0.400, -0.190], [-0.530, 0.400, -0.190]], stapel: 0.400,
+    scharnier: [0.0, 0.280, -0.2675], offen_z: -0.531, offen_y: 0.792, schild: [0.220, 0.412, 0.095]},
+]

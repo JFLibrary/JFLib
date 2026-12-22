@@ -1,0 +1,45 @@
+// (Munster) Die zerbrochene LUNA, wie sie nach einem Absturz am Boden liegt: der linke Flügel an seiner Naht abgerissen, das Heckrohr mit dem Leitwerk
+// abgebrochen, ein Blatt des Propellers fehlt, das andere ist verbogen, die Kamera hängt schief in ihrer Bucht.  Kein Feuer.  Das Katapult daneben ist heil.
+
+let dw = import("luna_werkzeug.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("luna_masse.jfs")
+let T = import("luna_teile.jfs")
+
+let teil = dw.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let ohne = W.ohne
+let auf_boden = W.auf_boden
+
+fn wrack() {
+  let r = ohne(T.rumpf(), ["rumpf fluegel links huelle"])
+  let t = []
+  // ---- der Rumpf liegt auf Wulst, Fuß und rechter Flügelspitze
+  let v = ohne(nur(r, ["rumpf vorn", "rumpf mast", "rumpf fluegel rechts", "rumpf fluegel links stumpf"]), ["rumpf mast antenne", "rumpf vorn antenne", "rumpf fluegel links stumpf riegel"])
+  let p = dw.an(M, "propeller", T.gelenk_kurz(0.62), 78.0)
+  v += [teil(q.m.soft_move([0.245, 0.470, -0.205], 0.190, [-0.030, 0.0, -0.085]), q.mat, q.name) for q in p]
+  let nick = fn(m) { return m.rotate(68.0, vec(1, 0, 0)).move(0, -0.080, 0) }
+  v += dw.an(M, "kamera schwenk", bewegt(T.gelenk("kamera schwenk") + bewegt(T.gelenk("kamera neigung"), nick), fn(m) { return m.rotate_z(-13).rotate_x(-9).move(0.004, -0.006, 0.006) }), 38.0)
+  v += dw.an(M, "querruder rechts", T.gelenk("querruder rechts"), 17.0)
+  v.push(teil(geom.merge(dw.fasern_rumpf(T.F, T.KNICK + 0.003, -1.0, 5), dw.fasern(T.A, T.NAHT - 0.002, 1.0, 21, 10)), T.KOHLE, "rumpf vorn bruch"))
+  v.push(teil(geom.merge(W.walze(0.0090, 0.380, 0.505, 0.004, 0.052, 10), W.walze(0.0060, 0.380, 0.452, 0.002, -0.080, 8)), T.KOHLE, "rumpf vorn holm"))
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate_z(7.2).rotate_y(-9) }))
+  // ---- das Heck liegt verkehrt herum dahinter: auf der Seitenflosse, einer Endscheibe und dem Bruch
+  let h = nur(r, ["rumpf heck", "rumpf leitwerk"])
+  h += dw.an(M, "hoehenruder", T.gelenk("hoehenruder"), 20.0) + dw.an(M, "seitenruder", T.gelenk("seitenruder"), -21.0)
+  h.push(teil(geom.merge(dw.fasern_rumpf(T.F, T.KNICK - 0.004, 1.0, 31), dw.bruchflaeche(T.F, T.KNICK - 0.0020)), T.KOHLE, "rumpf heck bruch"))
+  t += auf_boden(bewegt(h, fn(m) { return m.move(0, 0, 0.900).rotate_z(-142.4).rotate_x(13.3).rotate_y(41).move(-0.420, 0, -1.120) }))
+  // ---- der linke Flügel für sich, das Querruder hängt
+  let l = ohne(nur(r, ["rumpf fluegel links"]), ["rumpf fluegel links stumpf"]) + dw.an(M, "querruder links", T.gelenk("querruder links"), 21.0)
+  l.push(teil(dw.fasern(T.A, T.NAHT + 0.002, -1.0, 47, 10), T.KOHLE, "rumpf fluegel links bruch"))
+  t += auf_boden(bewegt(l, fn(m) { return m.move(-1.250, 0, 0).rotate_z(-1.6).rotate_x(2.0).rotate_y(-52).move(1.420, 0, 0.620) }))
+  // ---- was einzeln liegt: das Blattende, die Rahmenantenne, Splitter
+  t += auf_boden([teil(T.blattende().rotate_x(90).rotate_z(8).rotate_y(115).move(0.520, 0, -0.640), T.KOHLE, "blatt")])
+  t += auf_boden(bewegt(nur(r, ["rumpf mast antenne"]), fn(m) { return m.move(0, -0.570, 0).rotate_x(78).rotate_y(30).move(0.260, 0, 1.180) }))
+  let s = dw.splitter(26, 1.35, 0.20, 0.10)
+  t.push(teil(s[0], T.HELL, "splitter haut"))
+  t.push(teil(s[1], T.KOHLE, "splitter kohle"))
+  return t
+}

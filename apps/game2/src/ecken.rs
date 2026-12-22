@@ -134,10 +134,14 @@ impl Ecken {
                 crate::flug_hud::mitte(h, s, p, st, platz, &b);
             } else {
                 crate::raeum_hud::marke(h, s, &b);
+                crate::kran_hud::mitte(h, s, p, &b);
                 crate::panzer_hud::mitte(h, s, p, st, platz, &b);
             }
+        } else if s.drohnen.steuert.is_some() {
+            crate::drohnen_hud::mitte(h, s, &b);
         } else if s.modus == Modus::ZuFuss {
             crate::handwaffe_hud::mitte(h, absehen, s, u.hand, &b);
+            crate::bild_drohnen::umriss(h, s, &b);
         }
         if u.tab {
             tastenblatt(h, &blatt);
@@ -151,9 +155,11 @@ impl Ecken {
             zustand(h, bilder, u.welt, p, platz, st, s, u.warten);
             if p.arbeitet {
                 gelenke(h, p);
-            } else if !crate::slt_hud::ecke(h, bilder, u.welt, s, p, u.warten) && !laderaum(h, bilder, u.welt, s, p, u.warten) {
+            } else if !crate::kran_hud::ecke(h, s) && !crate::slt_hud::ecke(h, bilder, u.welt, s, p, u.warten) && !laderaum(h, bilder, u.welt, s, p, u.warten) {
                 waffen(h, p, platz);
             }
+        } else if s.drohnen.steuert.is_some() {
+            crate::drohnen_hud::ecken(h, s);
         } else if p.is_none() {
             if let Some(k) = &s.karte {
                 crate::schiessbahn_hud::zeichnen(h, s, &k.schiessbahn);
@@ -161,7 +167,7 @@ impl Ecken {
             handwaffen(h, bilder, u.welt, s, u.warten);
         }
         // ---- what one has to know at once, one hint at the bottom
-        let mut rat: Option<Vec<Griff>> = None;
+        let mut rat: Option<Vec<Griff>> = s.gesteuerte().and_then(crate::drohnen_hud::warnung).map(|w| alloc::vec![Griff::wort(w)]);
         if let Some((p, _)) = heil {
             let warnt = if p.jet().is_some() { crate::jet_hud::warnung(s, p) } else { crate::flug_hud::warnung(s, p) };
             let mut y = 0.5 * m.h - 290.0;
@@ -175,7 +181,7 @@ impl Ecken {
                 }
             }
             let kaputt = !p.faehrt() && p.flug.is_none() && p.schaden.flickt.is_none() && p.schaden.brennt == 0.0 && p.tempo(&s.sim).abs() > 0.4;
-            rat = rat.or_else(|| crate::jet_hud::boden(p)).or_else(|| crate::flug_hud::boden(p)).or_else(|| crate::pegasus_hud::rat(s, p)).or_else(|| crate::raeum_hud::hinweis(s)).or_else(|| kaputt.then(|| alloc::vec![Griff::wort(t("Zum Flicken anhalten."))]));
+            rat = rat.or_else(|| crate::jet_hud::boden(p)).or_else(|| crate::flug_hud::boden(p)).or_else(|| crate::pegasus_hud::rat(s, p)).or_else(|| crate::raeum_hud::hinweis(s)).or_else(|| crate::kran_hud::hinweis(s)).or_else(|| crate::mast_hud::rat(p)).or_else(|| kaputt.then(|| alloc::vec![Griff::wort(t("Zum Flicken anhalten."))]));
         }
         if let Some(p) = p.filter(|p| p.zerstoert()) {
             zu_ende(h, p);
@@ -203,7 +209,7 @@ impl Ecken {
                 let g = [Griff::neu("Tab", "", "Tasten")];
                 let f = Schrift::neu(16.0, HELL).rand();
                 // (on foot nothing stands in the corner on the left)
-                if p.is_some() {
+                if p.is_some() || s.drohnen.steuert.is_some() {
                     h.griffe(0.5 * m.w, m.h - m.rand() - 4.0, &g, f.mitte(), None);
                 } else {
                     h.griffe(m.rand(), m.h - m.rand() - 4.0, &g, f, None);
@@ -670,6 +676,8 @@ pub fn sitzplatz(p: &Panzer, platz: Platz) -> Option<([f64; 2], bool)> {
         Platz::Richtschuetze => Some(b.luft.as_ref().map_or(([b.optik.x, b.zapfen[1]], true), |l| ([l.schuetze.x, l.schuetze.z], false))),
         Platz::Kommandant if p.flug.is_some() || b.gabel.is_some() => None,
         Platz::Kommandant => Some((b.kuppel, !b.luke_fest)),
+        // (at the screen of a head on a mast he sits inside, the last of the crew)
+        Platz::Beobachter if b.mast.is_some() => b.insassen.last().map(|o| ([o.0.x, o.0.z], false)),
         Platz::Beobachter => b.beobachter.map(|o| ([o.x, o.z], false)),
     }
 }
@@ -722,6 +730,9 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
         let steigt = (v.y.abs() + 0.5) as i64;
         let text = if !f.luft { t("am Boden") } else if steigt == 0 { t("hält die Höhe") } else { fuell(&t(if v.y > 0.0 { "steigt {} m/s" } else { "sinkt {} m/s" }), &[format!("{steigt}")]) };
         zeilen.push(Zeile::sagt(text, LEISE));
+    }
+    if let Some((text, anteil)) = crate::mast_hud::stand(p) {
+        zeilen.push(Zeile { text, marke: None, farbe: GELB, anteil: Some(anteil), kurz: None });
     }
     if schaeden.is_empty() {
         if zeilen.is_empty() && p.zug.is_none() {

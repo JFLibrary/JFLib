@@ -1,0 +1,25 @@
+// (Munster) Die Kisten der kleinen Drohnen, die ein Soldat mit beiden Händen trägt: art=mavic_3 (die erste), fpv_drohne, desert_hawk_iii, leleka_100, rq_20_puma, lancet_3, orlan_10,
+// spy_ranger_330; offen=1 der Deckel aufgeklappt, innen der Schaumstoff mit der leeren Mulde.  Maße, Griffe, Füße, Mulden und Scharnier: drohnenkiste_masse.jfs.
+//   modeltool drohnenkiste.jfs --param art=orlan_10 --param offen=1 --out DIR --cameras --tex 512 --pruefen
+//
+// Gruppen: koerper fest; deckel dreht um das Scharnier (scharnier in den Maßen, 0 zu bis 105 offen); verschluss die Hebel vorn (offen hängen sie herab); gurt die Riemen der
+// Orlan (offen liegen sie am Boden); band hält den offenen Deckel.
+let B = import("geraet_bau.jfs")
+let K = import("drohnenkiste_bau.jfs")
+let M = import("drohnenkiste_masse.jfs")
+let art = params.get("art", "mavic_3")
+let offen = int(params.get("offen", 0)) == 1
+K.materialien()
+let D = K.daten(art)
+let teile = K.kiste(art, offen)
+B.fertig("Drohnenkiste ${art}", teile, {mitte: false, budget: offen ? 5000 : 2500, tief: {verschluss: 0.004, gurt: 0.003, band: 0.004}})
+// (zu füllt sie genau ihren Quader; offen reicht nur der Deckel nach hinten und oben hinaus)
+if !offen { model.expect_size([D.laenge, D.hoehe, D.breite], 0.0006) } else {
+  let g = B.grenzen([t for t in teile if t.name.starts_with("deckel")])
+  assert(math.abs(g[0][2] - D.offen_z) < 0.002 && math.abs(g[1][1] - D.offen_y) < 0.002, "offen_z, offen_y in den Maßen: ${g[0][2]}, ${g[1][1]}")
+}
+// was jede Kiste zeigt: aus zwei Metern im Stehen, von oben, von vorn
+let h = offen ? 0.25 : D.hoehe / 2
+model.camera("spieler", [0.55, 1.70, 1.95], [0, h, 0], 40, 1000, 700)
+model.camera("oben", [0, 2.4, 0.01], [0, 0, offen ? -0.06 : 0.0], 34, 1000, 560)
+model.camera("vorn", [0, 0.45, 3.0], [0, h, 0], 28, 1000, 560)

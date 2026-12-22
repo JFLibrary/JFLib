@@ -23,7 +23,8 @@ use core::f64::consts::TAU;
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
 use crate::daten::{Daten, Wert};
-use crate::{flugplatz, kaserne, raeumbahn, schiessbahn};
+use crate::{flugplatz, fluss, kaserne, raeumbahn, schiessbahn};
+use crate::wasser::Gewaesser;
 use crate::welt::EBENE_WELT;
 
 /// half the side of the area one can be in, the grid's spacing, its samples a side
@@ -304,7 +305,7 @@ pub fn wald(x: f64, z: f64) -> f64 {
     if z < BAHN_Z + 90.0 && z > BAHN_ENDE - 60.0 {
         w *= stufe(BAHN_B + 14.0, BAHN_B + 36.0, quer);
     }
-    w * stufe(UEBUNG[2] - 30.0, UEBUNG[2] + 60.0, uebung_r(x, z))
+    w * stufe(UEBUNG[2] - 30.0, UEBUNG[2] + 60.0, uebung_r(x, z)) * fluss::wald(x, z)
 }
 
 /// the heather in bloom: 0 none .. 1 all purple
@@ -334,8 +335,8 @@ pub struct Reihe {
 
 impl Vorarbeit {
     pub fn neu() -> Vorarbeit {
-        let beton: Vec<Vec<[f64; 2]>> = BETON.iter().map(|p| runden(p)).collect();
-        let sand: Vec<Vec<[f64; 2]>> = SANDWEGE.iter().map(|p| runden(p)).collect();
+        let beton: Vec<Vec<[f64; 2]>> = BETON.iter().chain(&fluss::STRASSEN).map(|p| runden(p)).collect();
+        let sand: Vec<Vec<[f64; 2]>> = SANDWEGE.iter().chain(&fluss::WEGE).map(|p| runden(p)).collect();
         // ---- how near each place is to a road (only near them is it looked at)
         let mut strasse = alloc::vec![99.0f32; N * N];
         let mut weg = alloc::vec![99.0f32; N * N];
@@ -391,6 +392,8 @@ impl Reihe {
             let hinein = |ab: f64| clamp(0.5 * ab, 0.0, 1.0);
             y = misch(y, GRABEN_Y - gt, hinein(gb + 1.0 - (z - gz).abs()) * hinein(x - gx0) * hinein(gx1 - x));
         }
+        // ---- the river, its valley, what is built at it
+        y = fluss::hoehe(x, z, y);
         let hof = x > HOF[0] && x < HOF[2] && z > HOF[1] && z < HOF[3];
         let pad = PADS.iter().any(|p| (x - p[0]).abs() < PAD - 0.5 && (z - p[1]).abs() < PAD - 0.5);
         // ---- what grows there
@@ -417,6 +420,8 @@ impl Reihe {
         }
         hd *= 1.0 - sa;
         sa *= 1.0 - er;
+        let (am, ufer) = fluss::bewuchs(x, z);
+        [hd, sa, er] = [misch(hd, ufer[0], am), misch(sa, ufer[2].max(sa * f64::from(dw < 4.6)), am), misch(er, ufer[3], am)];
         // (no large surface of one kind: bare spots, moss, stray tufts in it)
         let (f1, f2) = (stufe(0.50, 0.80, 0.6 * rausch(x, z, 24.0, 37) + 0.4 * korn), stufe(0.55, 0.85, rausch(x, z, 47.0, 38)));
         let gr = (1.0 - hd - sa - er).max(0.0);
@@ -426,7 +431,7 @@ impl Reihe {
         self.h.push(y as f32);
         // (nothing grows in the airfield's hangars)
         self.g.push(if flugplatz::halle(x, z) { [0, 0, 255, 0] } else { [b8(hd), b8(gr), b8(sa), b8(er)] });
-        self.platte.push(u8::from(ds < STRASSE_B || hof || pad || flugplatz::beton(x, z) || kaserne::platte(x, z)));
+        self.platte.push(u8::from(ds < STRASSE_B || hof || pad || flugplatz::beton(x, z) || kaserne::platte(x, z) || fluss::platte(x, z)));
     }
 }
 
@@ -473,6 +478,10 @@ impl Gelaende {
     /// the surface vehicles stand on (each cell in two faces along the diagonal from (x, z) to (x + 1, z + 1), as the picture's)
     pub fn hoehe(&self, x: f64, z: f64) -> f64 {
         let Some((i, k, a, b)) = Self::index(x, z) else { return fern(x, z) };
+        // (the river's ditch: on the walls of its crossings)
+        if x > 720.0 && fluss::mauer(x, z) {
+            return fluss::UFER_Y;
+        }
         let q = |i: usize, k: usize| self.h[k * N + i] as f64;
         let (p, d) = (q(i, k), q(i + 1, k + 1));
         if a >= b {
@@ -530,6 +539,7 @@ impl Gelaende {
                 && furt_d(x, z) > 1.4
                 && !kaserne::drin(x, z)
                 && raeumbahn::abstand(x, z) > 12.0
+                && !fluss::frei(x, z)
         };
         for k in 0..400 {
             // (a spiral outwards)
@@ -540,6 +550,21 @@ impl Gelaende {
             }
         }
         [x, z]
+    }
+
+    /// the water's level where water can stand (the pool, the river, the ditch), None elsewhere; the ground may lie higher there
+    pub fn spiegel(&self, x: f64, z: f64) -> Option<f64> {
+        if furt_d(x, z) <= 1.3 { Some(wasserspiegel()) } else { fluss::nass(x, z).then_some(fluss::SPIEGEL) }
+    }
+
+    /// how deep the water stands over a place (0: none; Karte::wasser: with what was dug there)
+    pub fn wasser(&self, x: f64, z: f64) -> f64 {
+        self.spiegel(x, z).map_or(0.0, |s| (s - self.hoehe(x, z)).max(0.0))
+    }
+
+    /// how fast the water goes there (m/s, x and z)
+    pub fn stroemung(&self, x: f64, z: f64) -> [f64; 2] {
+        fluss::stroemung(x, z)
     }
 
     // ---- what stands there
@@ -563,6 +588,8 @@ impl Gelaende {
         self.hin("wache", 24.0, 700.0, -90.0);
         self.hin("tanklager", -246.0, 792.0, 90.0);
         self.hin("waffenausgabe", crate::waffenausgabe::ORT[0], crate::waffenausgabe::ORT[1], crate::waffenausgabe::GIER);
+        self.hin("kistenregal", crate::drohnenkiste::REGAL[0], crate::drohnenkiste::REGAL[1], crate::waffenausgabe::GIER);
+        self.hin("waffenkammer", crate::waffenausgabe::KAMMER[0], crate::waffenausgabe::KAMMER[1], crate::waffenausgabe::GIER);
         for k in 0..9 {
             self.hin("lampe", -200.0 + 50.0 * k as f64, 727.0, 0.0);
         }
@@ -584,8 +611,10 @@ impl Gelaende {
         for z in [90.0, 190.0, 290.0] {
             self.hin("lampe", flugplatz::SCHWER[2] + 2.5, z, 0.0);
         }
-        // the small reconnaissance drone on its rail, at the apron's edge south of the first hangar: to look at
-        self.hin("drohne", -953.0, 372.0, -90.0);
+        // the small reconnaissance drones on their stands, in a row at the apron's edge south of the first hangar, noses to the runway: to look at
+        for (art, z) in DROHNEN {
+            self.hin(art, -953.0, z, -90.0);
+        }
         // the range: the tower behind the firing line, the posts with the numbers of the lanes
         self.hin("leitstand", BAHN_X + 96.0, BAHN_Z + 62.0, 180.0);
         for k in 0..6 {
@@ -605,6 +634,11 @@ impl Gelaende {
         // the clearing lane: its tape, its signs, its boards
         for (art, x, z, g) in raeumbahn::bauten() {
             self.hin(art, x, z, g);
+        }
+        // the river: its crossings, its bridge
+        for (art, o, g) in fluss::bauten() {
+            let ort = if o.y.is_nan() { self.ort(o.x, o.z) } else { o };
+            self.bauten.push(Bau { art, ort, gier: g * core::f64::consts::PI / 180.0 });
         }
         // steel hedgehogs on the driving ground, boulders of the ice age in the heath
         for (x, z, g) in [(380.0, 150.0, 20.0), (405.0, 140.0, 70.0), (430.0, 156.0, 110.0), (655.0, -70.0, 40.0), (676.0, -82.0, 10.0), (638.0, -92.0, 75.0)] {
@@ -627,7 +661,7 @@ impl Gelaende {
                 let (q, a, gr, gier) = (w.f64(), w.f64(), w.f64(), w.f64() * core::f64::consts::TAU);
                 let Some((i, l, _, _)) = Self::index(x, z) else {
                     // (the wood goes on beyond the edge, thinner: one sees only its top)
-                    if q < 0.24 && !flugplatz::frei(x, z) {
+                    if q < 0.24 && !flugplatz::frei(x, z) && !fluss::frei(x, z) {
                         self.ferne.push(Baum { art: u8::from(a > 0.82), ort: self.ort(x, z), gier, gross: 0.80 + 0.40 * gr });
                     }
                     continue;
@@ -653,12 +687,13 @@ impl Gelaende {
                     && kasten(HELI, x, z) > 40.0
                     && kasten(DORF, x, z) > 4.0
                     && raeumbahn::abstand(x, z) > 8.0
+                    && !fluss::frei(x, z)
                     && !flugplatz::frei(x, z)
                     && schiessbahn::abstand(x, z) > 5.0
                     && !((x - BAHN_X).abs() < BAHN_B + 12.0 && z < BAHN_Z + 70.0 && z > BAHN_ENDE - 30.0)
                     && !(x > gx0 - 8.0 && x < gx1 + 8.0 && (z - gz).abs() < 22.0)
                     && furt_d(x, z) > 1.5
-                    && !self.bauten.iter().any(|b| (b.ort.x - x).abs() < 14.0 && (b.ort.z - z).abs() < 14.0);
+                    && !self.bauten.iter().any(|b| { let r = fluss::klein(b.art).unwrap_or(14.0); (b.ort.x - x).abs() < r && (b.ort.z - z).abs() < r });
                 if frei {
                     self.baeume.push(Baum { art, ort: self.ort(x, z), gier, gross: if art == 2 { 0.7 + 0.6 * gr } else { 0.72 + 0.46 * gr } });
                 }
@@ -698,6 +733,31 @@ impl Gelaende {
     }
 }
 
+impl Gewaesser for Gelaende {
+    fn spiegel(&self, x: f64, z: f64) -> Option<f64> {
+        Gelaende::spiegel(self, x, z)
+    }
+    fn stroemung(&self, x: f64, z: f64) -> [f64; 2] {
+        Gelaende::stroemung(self, x, z)
+    }
+    fn grund(&self, x: f64, z: f64) -> f64 {
+        self.hoehe(x, z)
+    }
+}
+
+/// (with the earth that was dug)
+impl Gewaesser for Karte {
+    fn spiegel(&self, x: f64, z: f64) -> Option<f64> {
+        self.gelaende.spiegel(x, z)
+    }
+    fn stroemung(&self, x: f64, z: f64) -> [f64; 2] {
+        self.gelaende.stroemung(x, z)
+    }
+    fn grund(&self, x: f64, z: f64) -> f64 {
+        self.hoehe(x, z)
+    }
+}
+
 /// the ground beyond the map's edge (flugplatz.rs: the land far out)
 pub fn hoehe_fern(x: f64, z: f64) -> f64 {
     fern(x, z)
@@ -705,7 +765,7 @@ pub fn hoehe_fern(x: f64, z: f64) -> f64 {
 
 /// beyond the edge: the same land without what men did to it
 pub(crate) fn fern(x: f64, z: f64) -> f64 {
-    flugplatz::uebergang(x, z, gross(x, z) + 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5))
+    fluss::tal(x, z, flugplatz::uebergang(x, z, fluss::hoehe(x, z, gross(x, z) + 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5))))
 }
 
 fn boden_fern(x: f64, z: f64) -> [u8; 4] {
@@ -714,7 +774,14 @@ fn boden_fern(x: f64, z: f64) -> [u8; 4] {
         return [0, 205, 50, 0];
     }
     let g = (40.0 * rausch(x, z, 60.0, 36)) as u8;
-    [g, 70, 0, 185 - g]
+    // (at the river the same banks as on the map)
+    let (am, ufer) = if z.abs() < 1960.0 { fluss::bewuchs(x, z) } else { (0.0, [0.0; 4]) };
+    if am <= 0.0 {
+        return [g, 70, 0, 185 - g];
+    }
+    let (wald, ufer) = ([f64::from(g), 70.0, 0.0, 185.0 - f64::from(g)], ufer.map(|v| 255.0 * v));
+    let k: [u8; 4] = core::array::from_fn(|i| misch(wald[i], ufer[i], am) as u8);
+    k
 }
 
 /// the buildings' boxes [x0, y0, z0, x1, y1, z1] in their own frames (content/munster/masse.jfs)
@@ -967,6 +1034,8 @@ pub struct Karte {
     pub erde: Arc<Erde>,
     /// the ground's body; the rectangles of samples [x, z, x, z] (both ends in them) it does not have yet as they are now
     pub(crate) boden: Option<BodyId>,
+    /// the boxes of what stands about
+    pub(crate) masse: Kollision,
     neu: Vec<[usize; 4]>,
     /// each tree's trunk (None: a bush, or it lies)
     stamm: Vec<Option<BodyId>>,
@@ -1000,7 +1069,8 @@ fn feld(x: f64, z: f64) -> usize {
 
 impl Karte {
     pub fn neu(sim: &mut Simulation, gelaende: Arc<Gelaende>) -> Result<Karte, String> {
-        let boden = gelaende.koerper(sim, &Kollision::eingebaut()?);
+        let masse = Kollision::eingebaut()?;
+        let boden = gelaende.koerper(sim, &masse);
         let mut stamm = Vec::with_capacity(gelaende.baeume.len());
         let mut gitter = alloc::vec![Vec::new(); FELDER * FELDER];
         for (i, b) in gelaende.baeume.iter().enumerate() {
@@ -1011,7 +1081,7 @@ impl Karte {
         let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
         let liegt = alloc::vec![false; stamm.len()];
         let schiessbahn = schiessbahn::Bahn::neu(&gelaende);
-        Ok(Karte { schiessbahn, gelaende, erde: Arc::default(), boden, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7), brocken: Vec::new(), wolken: Vec::new(), braende: Vec::new(), verloren: 0.0 })
+        Ok(Karte { schiessbahn, gelaende, erde: Arc::default(), boden, masse, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7), brocken: Vec::new(), wolken: Vec::new(), braende: Vec::new(), verloren: 0.0 })
     }
 
     /// the trees for which `f` is true in the squares around a place
@@ -1075,6 +1145,20 @@ impl Karte {
             }
         }
         None
+    }
+
+    /// a place in a tree's crown, or in its trunk
+    pub fn im_baum(&self, p: Vec3) -> bool {
+        !self.finden(p.x, p.z, 3.4, |b| {
+            let (_, stamm, hoch) = PFLANZEN[b.art as usize];
+            let (hoch, ueber) = (hoch * b.gross, p.y - b.ort.y);
+            // (a pine's crown begins high up, a birch's lower, a juniper's at the ground)
+            let (ab, breit) = [(0.45, 2.0), (0.28, 1.7), (0.0, 0.75), (0.0, 0.0)][b.art as usize];
+            let k = ueber / hoch;
+            let r = if !(0.0..1.0).contains(&k) { 0.0 } else if k < ab { stamm } else { (breit * b.gross * (1.0 - k) / (1.0 - ab) * 1.25).min(breit * b.gross) };
+            let (x, z) = (p.x - b.ort.x, p.z - b.ort.z);
+            x * x + z * z < r * r
+        }).is_empty()
     }
 
     /// a tick: what falls falls, the targets go up and down and to and fro
@@ -1167,7 +1251,7 @@ impl Karte {
         }
         let g = &self.gelaende;
         let (x, z) = (stelle(i), stelle(k));
-        if g.platte[k * N + i] != 0 || g.bauten.iter().any(|b| (b.ort.x - x).abs() < if kaserne::klein(b.art) { 4.0 } else { 14.0 } && (b.ort.z - z).abs() < if kaserne::klein(b.art) { 4.0 } else { 12.0 } && !(matches!(b.art, "igel" | "findling") || b.art.starts_with("raeum"))) {
+        if g.platte[k * N + i] != 0 || g.bauten.iter().filter(|b| fluss::klein(b.art).is_none_or(|r| (b.ort.x - x).abs() < r && (b.ort.z - z).abs() < r)).any(|b| (b.ort.x - x).abs() < if kaserne::klein(b.art) { 4.0 } else { 14.0 } && (b.ort.z - z).abs() < if kaserne::klein(b.art) { 4.0 } else { 12.0 } && !(matches!(b.art, "igel" | "findling") || b.art.starts_with("raeum"))) {
             return 0.0;
         }
         // (nobody digs to the middle of the earth nor builds a mountain)
@@ -1455,7 +1539,7 @@ impl Karte {
 
     /// how deep the water stands over a place (0: none)
     pub fn wasser(&self, x: f64, z: f64) -> f64 {
-        if furt_d(x, z) > 1.3 { 0.0 } else { (wasserspiegel() - self.hoehe(x, z)).max(0.0) }
+        self.gelaende.spiegel(x, z).map_or(0.0, |s| (s - self.hoehe(x, z)).max(0.0))
     }
 }
 
@@ -1475,6 +1559,20 @@ pub fn wasserspiegel() -> f64 {
     FURT_RAND - FURT_TIEFE + WASSER
 }
 
+/// the drones to look at beside the apron (models munster_NAME, each with its stand) and their places along it (z)
+pub const DROHNEN: [(&str, f64); 10] = [
+    ("drohne", 372.0),
+    ("drohne_luna", 379.0),
+    ("drohne_spy_ranger", 366.0),
+    ("drohne_leleka", 361.0),
+    ("drohne_puma", 356.5),
+    ("drohne_desert_hawk", 352.5),
+    ("drohne_mavic", 348.5),
+    ("drohne_lancet", 344.8),
+    ("drohne_fpv", 341.5),
+    ("drohne_tb2", 394.0),
+];
+
 /// the ways over the open land: the corners of squares of `je` metres where a vehicle can be, two of them joined where it gets from one to the
 /// other
 pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
@@ -1490,10 +1588,11 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
             && wald(x, z) < 0.55
             // (no crew drives over the clearing lane)
             && raeumbahn::abstand(x, z) > 10.0
+            && g.wasser(x, z) <= 0.0
             && !(x > gx0 - 6.0 && x < gx1 + 6.0 && (z - gz).abs() < gb + 4.0)
             && furt_d(x, z) > 1.2
             && schiessbahn::abstand(x, z) > 8.0
-            && !g.bauten.iter().any(|b| !matches!(b.art, "findling" | "igel" | "lampe" | "bahnschild" | "windsack" | "drohne") && (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 14.0)
+            && !g.bauten.iter().any(|b| !matches!(b.art, "findling" | "igel" | "lampe" | "bahnschild" | "windsack") && !b.art.starts_with("drohne") && !b.art.starts_with("fluss") && (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 14.0)
             && !g.bauten.iter().any(|b| (b.ort.x - x).abs() < 4.0 && (b.ort.z - z).abs() < 4.0)
     };
     let mut nummer = alloc::vec![usize::MAX; (n * n) as usize];
@@ -1528,7 +1627,9 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
                     let t = s as f64 / m as f64;
                     gut(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
                 });
-                if frei {
+                // (the ditch is narrow at its head: looked at every two metres)
+                let nass = p[0].max(q[0]) > 690.0 && (1..4 * m).any(|s| { let t = s as f64 / (4 * m) as f64; g.wasser(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t) > 0.0 });
+                if frei && !nass {
                     kanten.push((a, b));
                 }
             }
