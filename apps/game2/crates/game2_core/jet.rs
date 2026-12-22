@@ -191,6 +191,41 @@ pub const C160: Jetwerte = Jetwerte {
     schwebt: false,
 };
 
+/// (the model list) four turboprops of 3.5 MW under a long straight wing
+pub const C130J: Jetwerte = Jetwerte {
+    flaeche: 162.1,
+    auftrieb: [5.6, 1.7],
+    induziert: 0.044,
+    cw: 0.022,
+    cw_klappe: 0.068,
+    schub: 100_000.0,
+    schub_nb: 100_000.0,
+    propeller: Some(6_200_000.0),
+    rollen: 0.70,
+    nicken: 0.39,
+    abheben: 60.0,
+    anflug: 68.0,
+    fahrwerk: 118.0,
+    ..A400M
+};
+
+/// two turboprops of 2.1 MW: the smallest of the transports
+pub const AN26: Jetwerte = Jetwerte {
+    flaeche: 75.0,
+    auftrieb: [5.6, 1.6],
+    induziert: 0.039,
+    cw: 0.029,
+    cw_fahrwerk: 0.026,
+    schub: 36_000.0,
+    schub_nb: 36_000.0,
+    propeller: Some(1_950_000.0),
+    rollen: 0.85,
+    nicken: 0.48,
+    abheben: 53.0,
+    heck: 12.5 * GRAD,
+    ..C160
+};
+
 /// Two turbofans at the tail of a business jet with long wings: gentle, it glides far, no afterburner, no braking chute.
 pub const PEGASUS: Jetwerte = Jetwerte {
     flaeche: 94.9,

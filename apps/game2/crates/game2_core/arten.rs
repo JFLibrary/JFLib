@@ -891,6 +891,12 @@ const UH_60M: Werte = Werte { masse: 8_000.0, vor: 81.7, zurueck: 15.0, anzug: 6
 /// the Russian ones: round, heavy, slower than the western transports (the rocket pods are only to look at)
 const MI_8: Werte = Werte { masse: 10_500.0, vor: 69.4, zurueck: 13.0, anzug: 5.0, kraft: 9.5, wenden: 0.80, ..NH90 };
 
+/// four turboprops, a hold for light vehicles
+const C130J: Werte = Werte { masse: 60_000.0, vor: 180.0, anzug: 2.6, ..A400M };
+
+/// two turboprops, a low hold: no vehicle goes in
+const AN26: Werte = Werte { masse: 21_000.0, vor: 145.0, anzug: 2.4, drehzahl: [500.0, 860.0], ..A400M };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1012,6 +1018,8 @@ arten! {
     Mi8Amtsch "mi_8amtsch" "Mi-8AMTSch" "In den Mi-8AMTSch steigen" 1 MI_8;
     Mi8 "mi_8" "Mi-8" "In den Mi-8 steigen" 0 MI_8;
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
+    C130J "c_130j" "C-130J" "In die C-130J steigen" 0 C130J;
+    An26 "an_26" "An-26" "In die An-26 steigen" 0 AN26;
 }
 
 impl Art {
@@ -1077,6 +1085,8 @@ impl Art {
             Self::Eurofighter => Some(crate::jet::EUROFIGHTER),
             Self::A400M => Some(crate::jet::A400M),
             Self::C160 => Some(crate::jet::C160),
+            Self::C130J => Some(crate::jet::C130J),
+            Self::An26 => Some(crate::jet::AN26),
             Self::C5 => Some(crate::jet::C5),
             Self::F35A => Some(crate::jet::F_35A),
             Self::F35B => Some(crate::jet::F_35B),
@@ -1091,6 +1101,8 @@ impl Art {
         match self {
             Self::A400M => Some(&crate::fracht::A400M),
             Self::C160 => Some(&crate::fracht::C160),
+            Self::C130J => Some(&crate::fracht::C130J),
+            Self::An26 => Some(&crate::fracht::AN26),
             Self::C5 => Some(&crate::fracht::C5),
             _ => None,
         }

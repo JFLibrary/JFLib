@@ -550,6 +550,8 @@ In die H145M steigen	Get into the H145M
 In den Black Hawk steigen	Get into the Black Hawk
 In den Mi-8AMTSch steigen	Get into the Mi-8AMTSh
 In den Mi-8 steigen	Get into the Mi-8
+In die C-130J steigen	Get into the C-130J
+In die An-26 steigen	Get into the An-26
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -557,6 +559,8 @@ Fahrzeug in der A400M gesichert.	Vehicle secured in the A400M.
 In die Transall C-160 steigen	Get into the Transall C-160
 Transall C-160	Transall C-160
 Fahrzeug in der Transall C-160 gesichert.	Vehicle secured in the Transall C-160.
+Fahrzeug in der C-130J gesichert.	Vehicle secured in the C-130J.
+Fahrzeug in der An-26 gesichert.	Vehicle secured in the An-26.
 Zu schwer für die {}: {} t, höchstens {} t.	Too heavy for the {}: {} t, at most {} t.
 Kein Platz mehr in der {}: noch {} t frei, dieses Fahrzeug wiegt {} t.	No room left in the {}: {} t to spare, this vehicle weighs {} t.
 Zu breit für die {}: {} m, höchstens {} m.	Too wide for the {}: {} m, at most {} m.
@@ -657,6 +661,8 @@ H145M	H145M
 UH-60M Black Hawk	UH-60M Black Hawk
 Mi-8AMTSch	Mi-8AMTSch
 Mi-8	Mi-8
+C-130J	C-130J
+An-26	An-26
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.

@@ -1022,11 +1022,15 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         }
         st.s.benutzen(&format!("panzer:{nr}"));
         lauf(&mut st.s, 60, &Eingabe::default());
-        if n == "a400m" || n == "c160" {
+        if matches!(n, "a400m" | "c160" | "c_130j" | "an_26") {
             st.s.tick(&Eingabe { auf: true, ..Eingabe::default() });
             lauf(&mut st.s, 360, &Eingabe::default());
             // (the smaller one from nearer)
-            let [rampe, blick, innen] = if n == "a400m" { [[3.2, 3.1, -21.2], [0.0, 3.0, -9.0], [0.5, 2.8, -9.1]] } else { [[2.9, 2.6, -17.4], [0.0, 2.4, -7.0], [0.4, 2.4, -7.2]] };
+            let [rampe, blick, innen] = match n {
+                "a400m" => [[3.2, 3.1, -21.2], [0.0, 3.0, -9.0], [0.5, 2.8, -9.1]],
+                "an_26" => [[2.6, 1.9, -15.4], [0.0, 2.1, -6.0], [0.3, 2.6, -5.7]],
+                _ => [[2.9, 2.6, -17.4], [0.0, 2.4, -7.0], [0.4, 2.4, -7.2]],
+            };
             foto(&mut st, &format!("{name}_rampe"), a(rampe[0], rampe[1], rampe[2]), a(blick[0], blick[1], blick[2]), 44.0)?;
             foto(&mut st, &format!("{name}_laderaum"), a(innen[0], innen[1], innen[2]), a(0.0, if n == "a400m" { 3.2 } else { 2.6 }, 3.3), 68.0)?;
         }

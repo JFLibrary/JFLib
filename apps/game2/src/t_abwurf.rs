@@ -31,7 +31,7 @@ const WEIT: f64 = 12_000.0;
 
 pub fn run(c: &mut Ctx) {
     let mut alle = || -> Result<(), String> {
-        for art in Art::ALLE.into_iter().filter(|a| a.laderaum().is_some() && a.jet().is_some()) {
+        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_some() && wirft_ab(*a) && crate::arg("--art").is_none_or(|n| n == a.datei())) {
             heck(c, art)?;
             einer(c, art)?;
             zu_hoch(c, art)?;
@@ -65,6 +65,11 @@ pub fn ladungen(art: Art) -> Vec<Art> {
     let mut v: Vec<Art> = Art::ALLE.into_iter().filter(|a| game2_core::bauart::Bauart::lesen(*a).is_ok_and(|b| raum.passt(&b) && raum.faellt_frei(&b))).collect();
     v.sort_by(|a, b| a.werte().masse.total_cmp(&b.werte().masse));
     v
+}
+
+/// does anything go into it that could leave again in the air (the An-26's hold is lower than every vehicle there is, the forklift too)
+pub fn wirft_ab(art: Art) -> bool {
+    !ladungen(art).is_empty()
 }
 
 /// so many of them behind one another in its hold: where each stands (z), the first at the bulkhead
@@ -358,6 +363,9 @@ fn oeffnung(plane: &Bauart, raum: &Laderaum) -> (f64, [f64; 3]) {
         // (its door turns on arms about an axis behind the opening and hangs lower the further aft: measured at the model)
         return (-14.40, [-9.88, 4.33, 0.166]);
     }
+    if *raum == fracht::C130J {
+        return (-11.50, [-7.88, 4.30, 0.168]);
+    }
     if *raum == fracht::C5 {
         // (its two doors hang along the opening's sides and swing up beside it; the roof falls a little to its end: its frames' lower edge,
         // measured at the model.  The lamps, 4 cm lower, are 1.25 m aside: only what has half a metre of air goes under those)
@@ -393,9 +401,9 @@ pub fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3
     weit
 }
 
-/// how many vehicles go into its hold one behind the other: the C-160 takes the two light ones
+/// how many vehicles go into its hold one behind the other: the C-160 and the C-130J take the two light ones
 fn hintereinander(art: Art) -> usize {
-    if art == Art::C160 { 2 } else { 3 }
+    if matches!(art, Art::C160 | Art::C130J) { 2 } else { 3 }
 }
 
 /// the light ones that go in one behind the other

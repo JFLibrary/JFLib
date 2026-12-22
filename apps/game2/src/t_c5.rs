@@ -109,7 +109,7 @@ fn rollen(c: &mut Ctx) -> Result<(), String> {
 
 /// Beside each transport, its doors shut or open, whoever gets out is told how to get in again, and does.
 fn daneben(c: &mut Ctx) -> Result<(), String> {
-    for art in [Art::A400M, Art::C160, Art::C5] {
+    for art in [Art::A400M, Art::C160, Art::C5, Art::C130J, Art::An26] {
         for offen in [false, true] {
             let mut s = ebene(art)?;
             let n = art.name();

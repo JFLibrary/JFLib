@@ -429,3 +429,9 @@ mi_8_wrack2 fahrzeuge/mi_8.jfs teile=1 zustand=ausgebrannt
 e3a fahrzeuge/e3a.jfs teile=1
 e3a_wrack1 fahrzeuge/e3a.jfs teile=1 zustand=beschaedigt
 e3a_wrack2 fahrzeuge/e3a.jfs teile=1 zustand=ausgebrannt
+c_130j fahrzeuge/c_130j.jfs teile=1
+c_130j_wrack1 fahrzeuge/c_130j.jfs teile=1 zustand=beschaedigt
+c_130j_wrack2 fahrzeuge/c_130j.jfs teile=1 zustand=ausgebrannt
+an_26 fahrzeuge/an_26.jfs teile=1
+an_26_wrack1 fahrzeuge/an_26.jfs teile=1 zustand=beschaedigt
+an_26_wrack2 fahrzeuge/an_26.jfs teile=1 zustand=ausgebrannt

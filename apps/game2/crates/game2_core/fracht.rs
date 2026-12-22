@@ -10,7 +10,7 @@ use physics::{Iso, Quat, RigidBody, Shape, Simulation, Vec3};
 use crate::bauart::{Art, Bauart};
 use crate::gefecht::Gefecht;
 use crate::panzer::{Panzer, VORN};
-use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_LADUNG, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_SPERRE_2, EBENE_SPERRE_3, EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_LADUNG, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_SPERRE_2, EBENE_SPERRE_3, EBENE_SPERRE_4, EBENE_SPERRE_5, EBENE_TUER, EBENE_WELT};
 
 /// a second ramp, at the nose: its joint, its hinge (z), its measures and stops as the tail's
 #[derive(Clone, Debug, PartialEq)]
@@ -133,6 +133,77 @@ pub const C160: Laderaum = Laderaum {
     rollt: 5.8,
     sperre: EBENE_SPERRE_2,
     gesichert: "Fahrzeug in der Transall C-160 gesichert.",
+    gelenk: "rampe",
+    bug: None,
+    gespann: false,
+};
+
+/// 12.3 m long, 3.0 m wide, 2.74 m high, 19 t: light vehicles, two behind one another
+pub const C130J: Laderaum = Laderaum {
+    boden: 1.04,
+    heck: -5.05,
+    schott: 7.25,
+    breite: 1.50,
+    nutzlast: 19_000.0,
+    hoch: 2.74,
+    hoch_abwurf: 2.74,
+    abfall: 0.0,
+    decke: 3.90,
+    rampe: [15.5, 34.2, 1.55, 0.06],
+    fest: [
+        (Vec3::new(0.0, 1.04 - 0.20, 1.16), Vec3::new(2.02, 0.20, 6.21)),
+        (Vec3::new(0.0, 4.36, 1.16), Vec3::new(2.02, 0.42, 6.21)),
+        (Vec3::new(0.0, 2.90, 7.25 + 2.6), Vec3::new(1.95, 2.10, 2.6)),
+        (Vec3::new(-1.785, 2.50, 1.865), Vec3::new(0.25, 1.50, 5.505)),
+        (Vec3::new(-1.785, 2.50, -4.865), Vec3::new(0.25, 1.50, 0.185)),
+        (Vec3::new(1.785, 2.50, 1.865), Vec3::new(0.25, 1.50, 5.505)),
+        (Vec3::new(1.785, 2.50, -4.865), Vec3::new(0.25, 1.50, 0.185)),
+    ],
+    himmel: &[],
+    stopp: [(Vec3::new(0.0, 2.42, -5.05), Vec3::new(1.50, 1.46, 0.10)), (Vec3::new(0.0, 1.45, -8.07), Vec3::new(1.50, 1.45, 0.12))],
+    fuss: -7.99,
+    am_heck: [-12.8, -2.3],
+    dahinter: -16.8,
+    blick: 2.15,
+    // (a HMMWV with its gun, 2.63 m high, tips sooner this way: 0.17 m under the tail; slower still, and it is safe only from 100 m up)
+    rollt: 4.0,
+    sperre: EBENE_SPERRE_4,
+    gesichert: "Fahrzeug in der C-130J gesichert.",
+    gelenk: "rampe",
+    bug: None,
+    gespann: false,
+};
+
+/// 11.5 m long, 2.4 m wide, 1.85 m high, 5.5 t: every vehicle there is stands taller, one walks in
+pub const AN26: Laderaum = Laderaum {
+    boden: 1.40,
+    heck: -5.90,
+    schott: 5.60,
+    breite: 1.20,
+    nutzlast: 5_500.0,
+    hoch: 1.85,
+    hoch_abwurf: 0.85,
+    abfall: 0.0,
+    decke: 3.25,
+    rampe: [16.4, 40.3, 1.665, 0.06],
+    fest: [
+        (Vec3::new(0.0, 1.40 - 0.19, -0.09), Vec3::new(1.46, 0.19, 5.81)),
+        (Vec3::new(0.0, 3.68, -0.09), Vec3::new(1.46, 0.42, 5.81)),
+        (Vec3::new(0.0, 2.38, 5.60 + 1.85), Vec3::new(1.40, 1.36, 1.85)),
+        (Vec3::new(-1.36, 2.22, 0.70), Vec3::new(0.13, 1.18, 5.02)),
+        (Vec3::new(-1.36, 2.22, -5.54), Vec3::new(0.13, 1.18, 0.36)),
+        (Vec3::new(1.36, 2.22, 0.70), Vec3::new(0.13, 1.18, 5.02)),
+        (Vec3::new(1.36, 2.22, -5.54), Vec3::new(0.13, 1.18, 0.36)),
+    ],
+    himmel: &[],
+    stopp: [(Vec3::new(0.0, 2.27, -5.90), Vec3::new(1.20, 1.03, 0.10)), (Vec3::new(0.0, 1.45, -9.02), Vec3::new(1.20, 1.45, 0.12))],
+    fuss: -8.94,
+    am_heck: [-13.0, -3.1],
+    dahinter: -14.25,
+    blick: 1.45,
+    rollt: 5.8,
+    sperre: EBENE_SPERRE_5,
+    gesichert: "Fahrzeug in der An-26 gesichert.",
     gelenk: "rampe",
     bug: None,
     gespann: false,
