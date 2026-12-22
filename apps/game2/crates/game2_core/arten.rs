@@ -685,6 +685,24 @@ const STAPLER: Werte = Werte {
     ..JEEP
 };
 
+/// (the heavy transporter, tieflader.rs) a tractor of eight driven wheels with what lies on its saddle by itself: 500 kW before 28 t
+const SLT_MAMMUT: Werte = Werte {
+    masse: 28_000.0,
+    vor: 24.7,
+    zurueck: 5.0,
+    anzug: 2.7,
+    kraft: 17.9,
+    drehzahl: [600.0, 2100.0],
+    waffen: &[],
+    ..JEEP
+};
+
+/// its low-loader: seven axles under a deck for one tank or several smaller vehicles
+const SLT_TIEFLADER: Werte = Werte {
+    masse: 28_000.0,
+    ..VERSORGUNGSANHAENGER
+};
+
 /// a trailer for supplies (anhaenger.rs, ladung.rs): it only rolls, nobody turns it by hand
 const VERSORGUNGSANHAENGER: Werte = Werte {
     masse: 4_900.0,
@@ -900,6 +918,20 @@ const UH_60M: Werte = Werte { masse: 8_000.0, vor: 81.7, zurueck: 15.0, anzug: 6
 /// the Russian ones: round, heavy, slower than the western transports (the rocket pods are only to look at)
 const MI_8: Werte = Werte { masse: 10_500.0, vor: 69.4, zurueck: 13.0, anzug: 5.0, kraft: 9.5, wenden: 0.80, ..NH90 };
 
+/// the recovery lorry: heavy, strong for its weight, it drives with a lorry behind it as well (abschleppen.rs), its crane is small and quick (kran.rs)
+const BISON: Werte = Werte {
+    masse: 36_000.0,
+    vor: 23.5,
+    zurueck: 4.5,
+    anzug: 2.0,
+    kraft: 12.0,
+    drehzahl: [600.0, 1900.0],
+    turm_tempo: 16.0 * GRAD,
+    rohr_tempo: 8.0 * GRAD,
+    rohr: [0.0, 76.0 * GRAD],
+    ..KRANWAGEN
+};
+
 /// (military round 3) the cranes on three and on two axles: lighter, livelier
 const KRAN_MITTEL: Werte = Werte { masse: 29_000.0, vor: 21.0, anzug: 2.1, kraft: 10.0, turm_tempo: 12.0 * GRAD, rohr_tempo: 5.5 * GRAD, rohr: [0.0, 80.0 * GRAD], drehzahl: [600.0, 2100.0], ..KRANWAGEN };
 const KRAN_LEICHT: Werte = Werte { masse: 16_100.0, vor: 22.0, anzug: 2.4, kraft: 11.0, turm_tempo: 15.0 * GRAD, rohr_tempo: 6.5 * GRAD, rohr: [0.0, 78.0 * GRAD], drehzahl: [600.0, 2300.0], ..KRANWAGEN };
@@ -1048,6 +1080,9 @@ arten! {
     Kranwagen "kranwagen" "Kranwagen, schwer" "In den Kranwagen steigen" 0 KRANWAGEN;
     KranMittel "kran_mittel" "Kranwagen, mittel" "In den Kranwagen steigen" 0 KRAN_MITTEL;
     KranLeicht "kran_leicht" "Kranwagen, leicht" "In den Kranwagen steigen" 0 KRAN_LEICHT;
+    SltMammut "slt_mammut" "SLT Mammut" "In den SLT Mammut steigen" 0 SLT_MAMMUT;
+    SltTieflader "slt_tieflader" "Tieflader" "An den Tieflader treten" 0 SLT_TIEFLADER;
+    Bison "bison" "Bison" "In den Bison steigen" 0 BISON;
 }
 
 impl Art {
@@ -1074,18 +1109,23 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
     /// even as they were). The player can drive every one of them, also in the fight
     pub fn wartet(self) -> bool {
-        self.jet().is_some() || self.aus_der_liste()
+        self.jet().is_some() || self.aus_der_liste() || self.slt()
+    }
+
+    /// the heavy transporter: it has a place of its own (app.rs)
+    pub fn slt(self) -> bool {
+        matches!(self, Self::SltMammut | Self::SltTieflader)
     }
 
     /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
     pub fn aus_der_liste(self) -> bool {
-        self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A
+        self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A && !self.slt()
     }
 
     /// who stops beside it gets ammunition; is mended
@@ -1095,11 +1135,11 @@ impl Art {
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
     pub fn gezogen(self) -> bool {
-        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120")
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120" | "slt_tieflader")
     }
 
     pub fn repariert(self) -> bool {
-        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" | "brem_1")
+        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" | "brem_1" | "bison")
     }
 
     /// a helicopter, a jet

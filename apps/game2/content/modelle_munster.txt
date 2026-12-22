@@ -523,3 +523,12 @@ kran_mittel_wrack2 fahrzeuge/kran_mittel.jfs teile=1 zustand=ausgebrannt
 kran_leicht fahrzeuge/kran_leicht.jfs teile=1
 kran_leicht_wrack1 fahrzeuge/kran_leicht.jfs teile=1 zustand=beschaedigt
 kran_leicht_wrack2 fahrzeuge/kran_leicht.jfs teile=1 zustand=ausgebrannt
+slt_mammut fahrzeuge/slt_mammut.jfs teile=1
+slt_mammut_wrack1 fahrzeuge/slt_mammut.jfs teile=1 zustand=beschaedigt
+slt_mammut_wrack2 fahrzeuge/slt_mammut.jfs teile=1 zustand=ausgebrannt
+slt_tieflader fahrzeuge/slt_tieflader.jfs teile=1
+slt_tieflader_wrack1 fahrzeuge/slt_tieflader.jfs teile=1 zustand=beschaedigt
+slt_tieflader_wrack2 fahrzeuge/slt_tieflader.jfs teile=1 zustand=ausgebrannt
+bison fahrzeuge/bison.jfs teile=1
+bison_wrack1 fahrzeuge/bison.jfs teile=1 zustand=beschaedigt
+bison_wrack2 fahrzeuge/bison.jfs teile=1 zustand=ausgebrannt

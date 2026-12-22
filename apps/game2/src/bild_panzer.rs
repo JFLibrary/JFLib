@@ -114,6 +114,9 @@ pub struct Gefechtsbild {
     pub raketen: Vec<crate::bild_raeumen::Rakete>,
     /// the cranes' blocks, ropes and slings (kran.rs)
     pub kraene: Vec<game2_core::kran::Kranbild>,
+    /// the chains on low-loaders: whose, both ends in its frame; the ropes of the winches (bild_tieflader.rs)
+    pub ketten: Vec<(usize, [Vec3; 2])>,
+    pub windenseile: Vec<(Vec3, Vec3)>,
 }
 
 impl Gefechtsbild {
@@ -137,6 +140,8 @@ impl Gefechtsbild {
             verzurrt: g.palettiert(),
             raketen: crate::bild_raeumen::Rakete::alle(s),
             kraene: g.kranbilder(&s.sim),
+            ketten: g.panzer.iter().enumerate().flat_map(|(k, p)| p.tief.iter().flat_map(move |t| t.ketten.iter().map(move |x| (k, *x)))).collect(),
+            windenseile: g.windenseile(&s.sim),
         }
     }
 
@@ -173,6 +178,8 @@ impl Gefechtsbild {
             verzurrt: b.verzurrt.clone(),
             raketen: crate::bild_raeumen::Rakete::zwischen(&a.raketen, &b.raketen, k),
             kraene: b.kraene.iter().map(|y| a.kraene.iter().find(|x| x.wer == y.wer).map_or_else(|| y.clone(), |x| game2_core::kran::Kranbild::zwischen(x, y, k))).collect(),
+            ketten: b.ketten.clone(),
+            windenseile: if a.windenseile.len() == b.windenseile.len() { a.windenseile.iter().zip(&b.windenseile).map(|(x, y)| (x.0.lerp(y.0, k), x.1.lerp(y.1, k))).collect() } else { b.windenseile.clone() },
         }
     }
 
@@ -346,6 +353,8 @@ pub struct Teile {
     tau: Netz,
     bruecken: Vec<(usize, usize, Stueck)>,
     seile: Vec<Stueck>,
+    /// (the SLT) chains, winch ropes, beacons
+    geschirr: crate::bild_tieflader::Geschirr,
     /// (L1; L2 R2, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two
     /// wrecks
     vorrat: Vorrat,
@@ -601,6 +610,7 @@ impl Teile {
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
+            geschirr: crate::bild_tieflader::Geschirr::neu(r).map_err(e)?,
             marken: Vec::new(),
             naechste: 0,
             vorrat: v,
@@ -869,6 +879,10 @@ impl Teile {
             for &id in stueck {
                 s.set_transform(id, &t)?;
             }
+        }
+        self.geschirr.setzen(s, g, &self.bau, auge)?;
+        for st in g.panzer.iter().filter(|st| st.leuchtet) {
+            self.rauch.eigene.extend(crate::bild_tieflader::lichter(&self.bau[st.art], st, auge));
         }
         self.marken_setzen(s, g)?;
         self.wolken_setzen(s, g, takt, innen, auge)

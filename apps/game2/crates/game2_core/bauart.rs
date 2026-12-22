@@ -194,6 +194,10 @@ pub enum Nutzen {
     Schnur,
     /// a crane's outriggers, its boom's sections, its hook: kran.rs says where they stand
     Kran,
+    /// a beacon's mirror: it runs while the beacons are on
+    Leuchte,
+    /// a low-loader's ramps and their feet (tieflader.rs)
+    Auffahrt,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -375,6 +379,11 @@ pub struct Bauart {
     /// the pin a trailer's eye hangs on; what only a trailer has
     pub haken: Option<Vec3>,
     pub gezogen: Option<crate::anhaenger::Gezogen>,
+    /// (tieflader.rs) the pin is a saddle, or goes on one: only such two go together; where its winches' ropes leave the tractor; the
+    /// low-loader's deck, ramps and eyes
+    pub sattel: bool,
+    pub winden: Vec<Vec3>,
+    pub tiefbett: Option<crate::tieflader::Tiefbett>,
     /// a forklift's forks; a trailer's bed for pallets: how high, from z to z, half its width
     pub gabel: Option<Gabel>,
     /// an engineers' tank's clearing lines: its launchers (raeumschnur.rs)
@@ -703,6 +712,8 @@ impl Bauart {
                 "mit" => Nutzen::Mit,
                 "schnur" => Nutzen::Schnur,
                 "kran" => Nutzen::Kran,
+                "leuchte" => Nutzen::Leuchte,
+                "auffahrt" => Nutzen::Auffahrt,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -820,6 +831,8 @@ impl Bauart {
             let (vorn, naechstes) = (stueck("plane")?, stueck("plane 2")?);
             Some(Ladeflaeche { bett, frei: vorn.z + naechstes.z, schiene: vorn.y })
         });
+        let winden = reihe("WINDEN", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect();
+        let tiefbett = crate::tieflader::Tiefbett::lesen(&d, &gelenke)?;
         let b = Bauart {
             art,
             w,
@@ -884,6 +897,9 @@ impl Bauart {
             werkzeuge,
             haken: d.get("HAKEN").and_then(|v| v.zahlen::<3>()).map(v3),
             gezogen,
+            sattel: ja("SATTEL").unwrap_or(false),
+            winden,
+            tiefbett,
             gabel,
             schnur,
             ladeflaeche,
