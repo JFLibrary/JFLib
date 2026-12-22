@@ -15,6 +15,7 @@
 //                              every second and on the next change
 //   system_sound(kind)         PlaySoundW(alias, SND_ALIAS | SND_ASYNC | SND_NODEFAULT |
 //                              SND_SYSTEM): the sound scheme's own sound (none assigned: false)
+//   input                      the microphone (win_capture.rs)
 //   Loopback                   (tests) the default render device's mix captured
 //                              (AUDCLNT_STREAMFLAGS_LOOPBACK) on a thread of its own
 //
@@ -29,7 +30,9 @@ use core::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
 
 use super::{AudioError, D_LOST, D_RUNNING, Feed, SOUND_ERROR, SOUND_INFO, SOUND_NOTIFY, SOUND_QUESTION, SOUND_WARNING};
 use crate::{Sem, Thread, thread_spawn};
-pub(crate) use super::capture::none as input;
+
+#[path = "win_capture.rs"]
+pub(crate) mod input;
 
 #[link(name = "ole32", kind = "raw-dylib")]
 unsafe extern "system" {
@@ -180,13 +183,13 @@ fn enumerator() -> Result<usize, i32> {
     if hr < 0 || p == 0 { Err(hr) } else { Ok(p) }
 }
 
-/// the default render device (console role)
-fn default_device(en: usize) -> Result<usize, i32> {
+/// the default device of a data flow (E_RENDER) and a role (E_CONSOLE)
+fn default_device(en: usize, flow: u32, role: u32) -> Result<usize, i32> {
     let mut dev = 0usize;
     // SAFETY: GetDefaultAudioEndpoint(flow, role, IMMDevice**) on a live enumerator.
     let hr = unsafe {
         let f: unsafe extern "system" fn(usize, u32, u32, *mut usize) -> i32 = core::mem::transmute(vfn(en, EN_GET_DEFAULT));
-        f(en, E_RENDER, E_CONSOLE, &mut dev)
+        f(en, flow, role, &mut dev)
     };
     if hr < 0 || dev == 0 { Err(if hr < 0 { hr } else { E_NOTFOUND }) } else { Ok(dev) }
 }
@@ -279,12 +282,14 @@ struct NotifyVtbl {
     property_changed: unsafe extern "system" fn(*mut Notify, *const u16, *const u8) -> i32,
 }
 
-/// our IMMNotificationClient: the default render device changed -> `changed`, the event set
+/// our IMMNotificationClient: the default device of flow and role changed -> `changed`, the event set
 #[repr(C)]
 struct Notify {
     vtbl: *const NotifyVtbl,
     refs: AtomicU32,
     event: isize,
+    flow: u32,
+    role: u32,
     changed: AtomicBool,
 }
 
@@ -325,9 +330,9 @@ unsafe extern "system" fn n_ignore(_this: *mut Notify, _id: *const u16) -> i32 {
 }
 
 unsafe extern "system" fn n_default(this: *mut Notify, flow: u32, role: u32, _id: *const u16) -> i32 {
-    if flow == E_RENDER && role == E_CONSOLE {
-        // SAFETY: `this` is our live Notify; its event handle lives as long as it does.
-        unsafe {
+    // SAFETY: `this` is our live Notify; its event handle lives as long as it does.
+    unsafe {
+        if flow == (*this).flow && role == (*this).role {
             (*this).changed.store(true, Ordering::Release);
             SetEvent((*this).event);
         }
@@ -382,15 +387,20 @@ fn map_err(hr: i32) -> AudioError {
 }
 
 pub(crate) fn open(feed: Feed, _name: &str) -> Result<Dev, AudioError> {
+    start(move |c| run(feed, c)).map_err(map_err)
+}
+
+// a thread doing work, once it answered through Ctl::result -> Err: its HRESULT (-1: no thread, no answer)
+fn start(work: impl FnOnce(Arc<Ctl>) + Send + 'static) -> Result<Dev, i32> {
     // SAFETY: an unnamed auto-reset event.
     let event = unsafe { CreateEventW(0, 0, 0, 0) };
     if event == 0 {
-        return Err(AudioError::Failed(-1));
+        return Err(-1);
     }
-    let ready = Sem::new(0).ok_or(AudioError::Failed(-1))?;
+    let ready = Sem::new(0).ok_or(-1)?;
     let ctl = Arc::new(Ctl { event, closing: AtomicBool::new(false), result: AtomicI32::new(1), ready });
     let c = ctl.clone();
-    let thread = thread_spawn(256 * 1024, Box::new(move || run(feed, c))).ok_or(AudioError::Failed(-1))?;
+    let thread = thread_spawn(256 * 1024, Box::new(move || work(c))).ok_or(-1)?;
     ctl.ready.wait(10_000);
     match ctl.result.load(Ordering::Acquire) {
         0 => Ok(Dev { ctl, thread: Some(thread) }),
@@ -399,7 +409,7 @@ pub(crate) fn open(feed: Feed, _name: &str) -> Result<Dev, AudioError> {
             // SAFETY: our event.
             unsafe { SetEvent(ctl.event) };
             thread.join();
-            Err(if r == 1 { AudioError::Failed(-1) } else { map_err(r) })
+            Err(if r == 1 { -1 } else { r })
         }
     }
 }
@@ -429,7 +439,7 @@ struct Client {
 impl Client {
     fn open(en: usize, feed: &Feed, audio_event: isize) -> Result<Client, i32> {
         let core = &feed.core;
-        let dev = default_device(en)?;
+        let dev = default_device(en, E_RENDER, E_CONSOLE)?;
         core.set_device(&device_name(dev));
         let client = activate_client(dev);
         release(dev);
@@ -532,8 +542,9 @@ impl Drop for Client {
     }
 }
 
-// the stream's thread
-fn run(mut feed: Feed, ctl: Arc<Ctl>) {
+// what a stream's thread needs around its work, undone after it: COM, the "Audio" MMCSS class, the engine's event, the
+// enumerator (else its HRESULT) and our notification client for the default device of flow and role
+fn audio_thread(ctl: &Ctl, flow: u32, role: u32, work: impl FnOnce(Result<usize, i32>, &Notify, isize)) {
     // SAFETY: COM for this thread (multithreaded apartment), undone at the end.
     unsafe { CoInitializeEx(0, COINIT_MULTITHREADED) };
     let task = wide("Audio");
@@ -543,35 +554,17 @@ fn run(mut feed: Feed, ctl: Arc<Ctl>) {
     // SAFETY: an unnamed auto-reset event for the engine.
     let audio_event = unsafe { CreateEventW(0, 0, 0, 0) };
     let en = enumerator();
-    let notify = Box::new(Notify { vtbl: &NOTIFY_VTBL, refs: AtomicU32::new(1), event: ctl.event, changed: AtomicBool::new(false) });
+    let notify = Box::new(Notify { vtbl: &NOTIFY_VTBL, refs: AtomicU32::new(1), event: ctl.event, flow, role, changed: AtomicBool::new(false) });
     let notify_ptr = &*notify as *const Notify as usize;
     let mut registered = false;
-    let first = match en {
-        Ok(en) => {
-            // SAFETY: RegisterEndpointNotificationCallback(client) with our live Notify.
-            registered = unsafe {
-                let f: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(vfn(en, EN_REGISTER));
-                f(en, notify_ptr) >= 0
-            };
-            Client::open(en, &feed, audio_event)
-        }
-        Err(hr) => Err(hr),
-    };
-    let core = feed.core.clone();
-    match first {
-        Ok(client) => {
-            ctl.result.store(0, Ordering::Release);
-            ctl.ready.post(1);
-            core.dev.store(D_RUNNING, Ordering::Release);
-            if let Ok(en) = en {
-                stream_loop(&mut feed, &ctl, &notify, en, audio_event, Some(client));
-            }
-        }
-        Err(hr) => {
-            ctl.result.store(hr, Ordering::Release);
-            ctl.ready.post(1);
-        }
+    if let Ok(en) = en {
+        // SAFETY: RegisterEndpointNotificationCallback(client) with our live Notify.
+        registered = unsafe {
+            let f: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(vfn(en, EN_REGISTER));
+            f(en, notify_ptr) >= 0
+        };
     }
+    work(en, &notify, audio_event);
     if let Ok(en) = en {
         if registered {
             // SAFETY: the same enumerator and client as registered.
@@ -591,6 +584,24 @@ fn run(mut feed: Feed, ctl: Arc<Ctl>) {
         }
         CoUninitialize();
     }
+}
+
+// the stream's thread
+fn run(mut feed: Feed, ctl: Arc<Ctl>) {
+    audio_thread(&ctl, E_RENDER, E_CONSOLE, |en, notify, audio_event| {
+        match en.and_then(|en| Client::open(en, &feed, audio_event).map(|c| (en, c))) {
+            Ok((en, client)) => {
+                ctl.result.store(0, Ordering::Release);
+                ctl.ready.post(1);
+                feed.core.dev.store(D_RUNNING, Ordering::Release);
+                stream_loop(&mut feed, &ctl, notify, en, audio_event, Some(client));
+            }
+            Err(hr) => {
+                ctl.result.store(hr, Ordering::Release);
+                ctl.ready.post(1);
+            }
+        }
+    });
 }
 
 fn stream_loop(feed: &mut Feed, ctl: &Ctl, notify: &Notify, en: usize, audio_event: isize, mut client: Option<Client>) {
@@ -676,11 +687,16 @@ fn stream_loop(feed: &mut Feed, ctl: &Ctl, notify: &Notify, en: usize, audio_eve
 }
 
 pub(crate) fn available() -> bool {
+    has_default(E_RENDER, E_CONSOLE)
+}
+
+// whether there is a default device of flow and role
+fn has_default(flow: u32, role: u32) -> bool {
     // SAFETY: COM for this thread if it has none (an existing apartment stays).
     let hr = unsafe { CoInitializeEx(0, COINIT_MULTITHREADED) };
     let ok = match enumerator() {
         Ok(en) => {
-            let r = default_device(en);
+            let r = default_device(en, flow, role);
             if let Ok(d) = r {
                 release(d);
             }
@@ -780,7 +796,7 @@ fn capture(ctl: &LoopCtl) {
 
 fn capture_run(ctl: &LoopCtl) -> Result<(), i32> {
     let en = enumerator()?;
-    let dev = default_device(en);
+    let dev = default_device(en, E_RENDER, E_CONSOLE);
     release(en);
     let dev = dev?;
     let client = activate_client(dev);
