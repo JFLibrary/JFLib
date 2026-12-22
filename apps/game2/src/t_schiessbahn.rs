@@ -705,10 +705,19 @@ fn munition(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = spiel(g, "g95", "m870", 1)?;
     let voll = sch(&s).faecher;
     let p = Vec3::new(bahn::mitte(1), 13.0, LINIE + 90.0);
-    for _ in 0..12 {
+    // (nine shots, a new magazine, three more: both the weapon and the pouches have less; one hand grenade goes to waste)
+    for k in 0..12 {
+        if k == 9 {
+            s.tick(&Eingabe { nachladen: true, ..Eingabe::default() });
+            lauf(&mut s, 6 * 60, &Eingabe::default());
+        }
         schuss(&mut s, |_| p, 8);
     }
-    c.check(sch(&s).faecher[0].map(|f| f.geladen()) != voll[0].map(|f| f.geladen()), || String::from("es wurde nichts verschossen"));
+    if let Some(x) = s.schuetze.as_mut() {
+        x.granaten[0] -= 1;
+    }
+    let (nun, alle) = (sch(&s).faecher[0], voll[0]);
+    c.check(nun.zip(alle).is_some_and(|(n, a)| n.magazin < a.magazin && n.vorrat < a.vorrat), || format!("verschossen und nachgeladen: {nun:?}, vorher {alle:?}"));
     // ---- by hand: to the table, the eye on it, E
     let [x, z] = bahn::MUNITION[0];
     hin(&mut s, x, z + 1.3);
@@ -718,7 +727,7 @@ fn munition(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(s.hinweis.as_ref().is_some_and(|h| h.text == "Munition auffüllen"), || format!("am Tisch steht {:?}", s.hinweis.as_ref().map(|h| &h.text)));
     s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
     let nun = sch(&s).faecher;
-    c.check((0..2).all(|k| nun[k].map(|f| (f.magazin, f.lauf, f.vorrat)) == voll[k].map(|f| (f.magazin, f.lauf, f.vorrat))), || format!("aufgefüllt: {nun:?}"));
+    c.check((0..2).all(|k| nun[k].map(|f| (f.magazin, f.lauf, f.vorrat)) == voll[k].map(|f| (f.magazin, f.lauf, f.vorrat))) && sch(&s).granaten == wurf::WUERFE.map(|w| w.vorrat), || format!("aufgefüllt: {nun:?}, Granaten {:?}", sch(&s).granaten));
     // ---- the screen and the button of a lane, from where one stands to shoot
     for (an, was, ziel) in [(1, "Übung beginnen oder abbrechen", bahn::schirm(1)), (WERFER, "Übung beginnen oder abbrechen", bahn::schirm(WERFER))] {
         hin(&mut s, bahn::mitte(an), LINIE - 0.8);

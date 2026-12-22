@@ -113,7 +113,11 @@ fn boden(c: &mut Ctx, g: &Gelaende, s: &Spiel) -> Result<(), String> {
         let mut ab = 0.0f64;
         for i in -10..=10 {
             for k in -10..=10 {
-                ab = ab.max((g.hoehe(q[0] + q[2] * i as f64 / 10.0, q[1] + q[3] * k as f64 / 10.0) - y).abs());
+                // (the infantry's range lies in the camp's western end, with its banks: t_schiessbahn.rs)
+                let (x, z) = (q[0] + q[2] * i as f64 / 10.0, q[1] + q[3] * k as f64 / 10.0);
+                if !game2_core::schiessbahn::drin(x, z) {
+                    ab = ab.max((g.hoehe(x, z) - y).abs());
+                }
             }
         }
         c.check(ab < 0.02, || format!("{n} ist bis {ab:.2} m uneben"));
