@@ -1530,7 +1530,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 60] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 61] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1569,7 +1569,9 @@ pub fn run() -> i32 {
                                           // (engine wave 1) smoke, dust and fire (pufftest.rs)
                                           ("smoke", crate::pufftest::smoke),
                                           // (engine wave 1) sky, haze, fog, clouds (airtest.rs)
-                                          ("air", crate::airtest::air)];
+                                          ("air", crate::airtest::air),
+                                          // (GAME2, the river) water (watertest.rs)
+                                          ("water", crate::watertest::water)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();

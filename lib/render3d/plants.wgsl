@@ -361,9 +361,9 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     if !ground.ok {
         return;
     }
-    if ground.h < kind.foot.z || ground.h > kind.foot.w {
-        return;
-    }
+    // (the band of heights it keeps to, thinner towards its edges: the land under it moves by millimetres as the camera comes near)
+    let soft = min(0.1 * (kind.foot.w - kind.foot.z), 0.25);
+    grows *= clamp((ground.h - kind.foot.z) / soft, 0.0, 1.0) * clamp((kind.foot.w - ground.h) / soft, 0.0, 1.0);
     let rise = length(ground.slope);
     grows *= smoothstep(kind.grows.x, kind.grows.y, dot(ground.weights, kind.layers)) * (1.0 - smoothstep(0.75 * kind.grows.z, kind.grows.z, rise));
     if luck >= grows {

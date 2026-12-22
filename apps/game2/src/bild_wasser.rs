@@ -28,22 +28,25 @@ pub fn aussehen() -> WaterLook {
     l
 }
 
+/// what stands in the current: where, how far its wake goes, half its width, how white it is
+type Hindernis = ([f64; 2], f64, f64, f64);
+
 /// how much it foams by itself: over the ford, at the bridge's piers, where the pipes under the dam let the ditch out
-fn schaum(g: &Gelaende, x: f64, z: f64, tief: f64, v: f64) -> f64 {
+fn schaum(g: &Gelaende, hindernisse: &[Hindernis], x: f64, z: f64, tief: f64, v: f64) -> f64 {
     let mut s = 0.0f64;
     // fast and shallow: white water over the stones
     if v > 0.55 && tief > 0.0 {
         s = s.max(0.42 * munster::stufe(1.5, 0.7, tief) * munster::stufe(0.55, 1.2, v));
     }
-    for p in fluss::PFEILER {
-        // (a wake of flecks behind each pier, along the current)
+    for &(p, lang_um, breit, hell) in hindernisse {
+        // (a wake of flecks behind each pier and stone, along the current)
         let f = g.stroemung(p[0], p[1]);
         let l = (f[0] * f[0] + f[1] * f[1]).max(1e-6);
         let k = sqrt(l);
         let (dx, dz) = (x - p[0], z - p[1]);
         let (lang, quer) = ((dx * f[0] + dz * f[1]) / k, (dx * f[1] - dz * f[0]) / k);
-        if lang > -2.0 && lang < 16.0 && quer.abs() < 1.6 + 0.12 * lang.max(0.0) {
-            s = s.max(0.5 * munster::stufe(16.0, 1.0, lang));
+        if lang > -breit && lang < lang_um && quer.abs() < breit + 0.12 * lang.max(0.0) {
+            s = s.max(hell * munster::stufe(lang_um, 0.06 * lang_um, lang));
         }
     }
     s
@@ -55,6 +58,15 @@ pub fn karte(g: &Gelaende, klasse: GpuClass) -> Water {
     let mut w = Water::new([x0, z0], ZELLE, [((x1 - x0) / ZELLE) as u32, ((z1 - z0) / ZELLE) as u32]);
     w.look = aussehen();
     w.detail = WaterDetail::for_class(klasse);
+    // (the piers; the stones that lie in a current)
+    let mut hindernisse: Vec<Hindernis> = fluss::PFEILER.iter().map(|&p| (p, 16.0, 1.6, 0.5)).collect();
+    for b in g.bauten.iter().filter(|b| b.art.starts_with("flusssteine") && g.wasser(b.ort.x, b.ort.z) > 0.15) {
+        let v = g.stroemung(b.ort.x, b.ort.z);
+        let schnell = sqrt(v[0] * v[0] + v[1] * v[1]);
+        if schnell > 0.25 {
+            hindernisse.push(([b.ort.x, b.ort.z], 7.0, 1.3, 0.5 * munster::stufe(0.2, 0.9, schnell)));
+        }
+    }
     for i in 0..w.cells.len() {
         let [x, z] = w.middle(i);
         let Some(y) = g.spiegel(x, z) else { continue };
@@ -66,7 +78,7 @@ pub fn karte(g: &Gelaende, klasse: GpuClass) -> Water {
         }
         let v = g.stroemung(x, z);
         let schnell = sqrt(v[0] * v[0] + v[1] * v[1]);
-        w.cells[i] = WaterCell { flow: v.map(|v| v as f32), foam: schaum(g, x, z, tief, schnell) as f32, ..WaterCell::at(y) };
+        w.cells[i] = WaterCell { flow: v.map(|v| v as f32), foam: schaum(g, &hindernisse, x, z, tief, schnell) as f32, ..WaterCell::at(y) };
     }
     // ---- the woods' tops
     let rand = 170.0;

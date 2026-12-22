@@ -684,6 +684,13 @@ fn ueber(g: &Arc<Gelaende>, art: Art, u: &Uebergang, hier: f64) -> Result<(bool,
     Ok((true, false, tief))
 }
 
+/// would a crew take the water ahead of the first vehicle for too deep (they look only while a fight is on)
+fn zu_tief(s: &mut Spiel) -> bool {
+    let (Some(g), Some(k)) = (s.gefecht.as_mut(), s.karte.as_ref()) else { return false };
+    game2_core::waten::voraus(&mut g.panzer[0], &s.sim, k);
+    g.panzer[0].wasser.zu_tief[0]
+}
+
 fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let [bx, bz, halb] = fluss::BRUECKE;
     let mut s = spiel(g, &[(Art::Leopard, bx - halb - 14.0, bz, OST)])?;
@@ -695,9 +702,8 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let v = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
         let schnell = panzer(&s, 0).tempo(&s.sim);
         s.tick(&Eingabe { vor: if schnell < 5.0 { 0.8 } else { 0.0 }, seite: (-4.0 * v.z - 0.4 * (l.pos.z - bz)).clamp(-1.0, 1.0), ..NICHTS });
-        let w = &panzer(&s, 0).wasser;
-        tief = tief.max(w.tiefe);
-        gewarnt += u32::from(w.zu_tief[0]);
+        tief = tief.max(panzer(&s, 0).wasser.tiefe);
+        gewarnt += u32::from(zu_tief(&mut s));
         if (l.pos.x - bx).abs() < halb - 4.0 {
             unten = unten.min(l.pos.y);
         }
@@ -718,7 +724,7 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let l = s2.sim.iso(k).ok_or("Körper")?;
     s2.sim.set_iso(k, Iso::new(Vec3::new(x - 1.0, g.hoehe(x - 1.0, bz + 40.0) + l.pos.y - g.hoehe(l.pos.x, l.pos.z), bz + 40.0), l.rot));
     lauf(&mut s2, 30, &NICHTS);
-    c.check(panzer(&s2, 0).wasser.zu_tief[0], || String::from("neben der Brücke hält eine Mannschaft das Wasser nicht für zu tief"));
+    c.check(zu_tief(&mut s2), || String::from("neben der Brücke hält eine Mannschaft das Wasser nicht für zu tief"));
     // ---- the player on foot
     let mut s = spiel(g, &[])?;
     s.figur = physics::CharacterState::new(Vec3::new(bx - halb - 3.0, g.hoehe(bx - halb - 3.0, bz) + 0.02, bz));
