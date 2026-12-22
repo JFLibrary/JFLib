@@ -357,14 +357,14 @@ fn heck(c: &mut Ctx) -> Result<(), String> {
     }
     lauf(&mut s, 60 * 20, &NICHTS);
     let ab = p(&s).stand(&s.sim).turm_ab.ok_or_else(|| format!("C-160: ihr Heck reißt nicht ab: {:?}", p(&s).schaden.ende))?;
-    let luft = p(&s).bau.luft.as_ref().ok_or("Luftteile")?;
+    // (where the tail lies in the model of the wreck, measured there: not what the game was told)
+    let (mitte, h) = (Vec3::new(1.35, 1.29, -17.10), Vec3::new(1.60, 1.50, 4.40));
     let tief = (0..8).map(|k| {
         let seite = |b: usize| if k >> b & 1 == 0 { 1.0 } else { -1.0 };
-        let h = luft.wrack_halb;
-        ab.transform_point(luft.wrack_mitte + Vec3::new(seite(0) * h.x, seite(1) * h.y, seite(2) * h.z) * 0.88).y
+        ab.transform_point(mitte + Vec3::new(seite(0) * h.x, seite(1) * h.y, seite(2) * h.z) * 0.88).y
     }).fold(f64::MAX, f64::min);
     c.check(tief > -0.15 && tief < 0.25, || format!("C-160: das abgerissene Heck liegt {tief:.2} m über dem Boden"));
-    c.note(&format!("C-160: ausgebrannt, ihr Heck bei {:.1?}, sein tiefster Punkt {tief:.2} m über dem Boden", ab.transform_point(luft.wrack_mitte)));
+    c.note(&format!("C-160: ausgebrannt, ihr Heck bei {:.1?}, sein tiefster Punkt {tief:.2} m über dem Boden", ab.transform_point(mitte)));
     Ok(())
 }
 
