@@ -101,7 +101,7 @@ pub const CMD_AUFTRAG: u32 = 15;
 pub const CMD_PANZER: u32 = 16;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
-/// (Munster) the Pegasus and the player, as t_pegasus_bilder::stellen puts them
+/// (Munster) the Pegasus (from 20 on the E-3A) and the player, as t_pegasus_bilder::stellen puts them
 pub const CMD_PEGASUS: u32 = 71;
 /// (military wave 2) on foot on the range's firing line before its target of that number (munster.rs scheiben; 5 m beside it: the lane's sign
 /// stands before it), the eye on it; the main weapon is the one of that number (handwaffen.rs DATEIEN), full, in no hand yet
@@ -279,7 +279,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let boden = Art::ALLE.into_iter().filter(|a| hat(*a) && auf_dem_hof(*a)).count();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !a.aus_der_liste() && !matches!(a, Art::Feldhaubitze | Art::Versorgungsanhaenger | Art::C160 | Art::Pegasus)) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !a.aus_der_liste() && !matches!(a, Art::Feldhaubitze | Art::Versorgungsanhaenger | Art::C160 | Art::Pegasus | Art::E3A)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
             // (the largest has an apron of its own)
@@ -421,6 +421,11 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             // (all that stands on the park is blue, militaer.rs `seite`)
             g.partei(0);
         }
+    }
+    // the flying radar at the northern end of the flight line, last of all for the same reason
+    if hat(Art::E3A) {
+        let o = (Vec3::new(game2_core::flugplatz::LINIE_X, y, game2_core::awacs::STAND_Z), game2_core::flugplatz::STAND[2]);
+        s.panzer_dazu(Art::E3A, o, o);
     }
 }
 

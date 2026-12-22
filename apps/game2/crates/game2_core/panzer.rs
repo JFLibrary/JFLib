@@ -558,7 +558,7 @@ impl Panzer {
                 let mut x = Flug::neu();
                 x.jet = bau.art.jet().filter(|_| f.jet.is_some()).map(|w| alloc::boxed::Box::new(crate::jet::Jet::neu(w)));
                 if let Some(j) = x.jet.as_mut().filter(|_| f.zentrale.is_some()) {
-                    j.kabine = Some(crate::pegasus::Kabine::default());
+                    j.kabine = Some(crate::pegasus::Kabine::neu(bau.art));
                 }
                 x
             }),
@@ -602,6 +602,7 @@ impl Panzer {
             tempo: sim.velocity(self.koerper).map_or(Vec3::ZERO, |v| v.0),
             turm_da: e.is_none_or(|e| e.turm_ab.is_none()),
             wrack: e.is_some(),
+            geparkt: self.steht_leer(),
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
         }
     }

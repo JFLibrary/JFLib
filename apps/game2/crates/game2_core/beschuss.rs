@@ -36,6 +36,8 @@ pub struct Ziel {
     /// its turret still sits on it
     pub turm_da: bool,
     pub wrack: bool,
+    /// it stands about with nobody in it, no crew goes for it (the E-3A on its place)
+    pub geparkt: bool,
     /// flares and foil hang behind it: a radar loses it for a moment
     pub stoert: bool,
 }

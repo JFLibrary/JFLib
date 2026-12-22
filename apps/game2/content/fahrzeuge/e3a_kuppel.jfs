@@ -1,0 +1,91 @@
+// (Munster) Die Kuppel der E-3A: die dunkle Linse mit dem hellen Band quer über ihre Mitte, darin nichts zu sehen; sie dreht sich auf einem Zapfen (Gelenk
+// "kuppel").  Darunter die zwei Stelzen, die sich nach oben zueinander neigen, mit ihren Hutzen und Leitungen.
+
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let pf = import("pegasus_form.jfs")
+let fo = import("e3a_form.jfs")
+let ze = import("e3a_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let zwei = pf.zwei
+let K = fo.KUPPEL
+
+/// halb so breit wie das Band
+let BAND = 0.780
+/// ein Punkt auf der Linse, oben (1) oder unten (-1), etwas darüber
+fn _auf(x, z, s, mehr = 0.0) { return vec(x, s * (fo.linse(math.sqrt(x * x + z * z)) + mehr), z) }
+/// was sich dreht, im Bezug der Mitte
+fn kuppel() {
+  let t = []
+  // die Linse: am Rand enger
+  let n = 14
+  let p = []
+  for k in 0..n + 1 { let u = math.sin_deg(90.0 * k / n); p.push([K.r * u, -fo.linse(K.r * u)]) }
+  for k in 1..n + 1 { let u = math.sin_deg(90.0 * (n - k) / n); p.push([k == n ? 0.0 : K.r * u, fo.linse(K.r * u)]) }
+  t.push(teil(geom.lathe(p, 72, 50), "e3a_kuppel", "linse"))
+  // das Band: oben und unten eine dünne Schale, an den Enden ein Bogen um den Rand
+  let b = []
+  let xs = [-BAND, -BAND * 0.5, 0.0, BAND * 0.5, BAND]
+  for s in [1, -1] {
+    let reihen = []
+    for k in 0..25 {
+      let v = math.sin_deg(-90 + 180.0 * k / 24)
+      reihen.push([_auf(x, v * math.sqrt(K.r * K.r - x * x) * 0.9985, s, 0.006) for x in xs])
+    }
+    let m = cage.loft(reihen, false).solidify(0.010).mesh(0)
+    // (die Vorderseite nach außen)
+    b.push((m.check().outward ? m : m.flip()).smooth(45))
+  }
+  for s in [1, -1] {
+    let reihen = []
+    for h in [0.170, 0.0, -0.170] { reihen.push([vec(x, h, s * (math.sqrt(K.r * K.r - x * x) + (h == 0.0 ? 0.010 : -0.020))) for x in xs]) }
+    let m = cage.loft(reihen, false).solidify(0.014).mesh(0)
+    b.push((m.check().outward ? m : m.flip()).smooth(50))
+  }
+  t.push(teil(geom.merge(b), "e3a_band", "band"))
+  // Fugen: beiderseits des Bands, ein Ring, Felder
+  let f = []
+  for s in [1, -1] {
+    for x in [BAND + 0.012, -BAND - 0.012] {
+      let w = math.sqrt(K.r * K.r - x * x)
+      f.push(geom.sweep(profile.circle(0.0052, 3), [_auf(x, w * 0.995 * math.sin_deg(-90 + 180.0 * k / 20), s, 0.0005) for k in 0..21], false, 60))
+    }
+    for r in [2.300, 3.700] { for q in [[-76, 76], [104, 256]] { let a0 = math.asin(BAND / r) * 180 / math.pi; let von = q[0] < 0 ? -90 + a0 : 90 + a0; let bis = q[0] < 0 ? 90 - a0 : 270 - a0; f.push(geom.sweep(profile.circle(0.0046, 3), [_auf(r * math.cos_deg(von + (bis - von) * k / 18), r * math.sin_deg(von + (bis - von) * k / 18), s, 0.0005) for k in 0..19], false, 60)) } }
+    for w in [-45, 0, 45, 135, 180, 225] { f.push(geom.sweep(profile.circle(0.0046, 3), [_auf(math.cos_deg(w) * r, math.sin_deg(w) * r, s, 0.0005) for r in [1.20, 1.90, 2.60, 3.30, 3.90, 4.35]], false, 60)) }
+  }
+  t.push(teil(geom.merge(f), ze.FUGE, "fugen"))
+  // auf dem Band Deckel und Schrauben, an seinem einen Ende eine Marke: am Drehen zu sehen
+  let d = []
+  for q in [[0.0, 2.7], [0.0, -2.7], [0.36, 0.9], [-0.36, -0.9]] { for s in [1, -1] { let y = fo.linse(math.sqrt(q[0] * q[0] + q[1] * q[1])); d.push(geom.cylinder(0.210, 0.022, 18).move(q[0], s * (y + 0.004), q[1])) } }
+  t.push(teil(geom.merge(d), ze.FELD, "deckel"))
+  t.push(teil(kiste(-0.40, -0.050, K.r + 0.016, 0.40, 0.050, K.r + 0.034).bevel(0.004, 1), "e3a_zeichen", "marke"))
+  // der Zapfen unten
+  t.push(teil(geom.lathe([[0, -1.020], [0.420, -1.020], [0.440, -0.990], [0.440, -0.880], [0.520, -0.800], [0, -0.800]], 28, 40), ze.STAHL, "zapfen"))
+  return t
+}
+/// die zwei Stelzen: unten breit auf dem Rücken, oben im Lager unter der Linse
+fn stelzen() {
+  let t = []
+  let S = [
+    // (der Fuß liegt zwischen der Haut und der Verkleidung der Kabine)
+    [[1.111, 5.367, -3.960], [1.111, 5.367, -7.480], 0.450, [0.787, -0.617, 0]],
+    [[1.080, 5.900, -4.060], [1.080, 5.900, -7.460], 0.400, [0.97, 0.13, 0]],
+    [[0.860, 7.500, -4.420], [0.860, 7.500, -7.360], 0.360, [0.99, 0.13, 0]],
+    [[0.660, 8.960, -4.760], [0.660, 8.960, -7.260], 0.320, [0.99, 0.13, 0]],
+  ]
+  t.push(teil(zwei(lw.fluegel(S, 10, 45)), ze.L, "stelzen"))
+  t.push(teil(zwei(lw.nasenleiste(S, 0.07, 0.005, 4)), ze.BLANK, "stelzen nase"))
+  // die Schuhe auf dem Rücken: ein flacher Wulst um jeden Fuß
+  t.push(teil(zwei(pf.aufsatz(fo.RUMPF, -3.550, -7.950, 13.70, 16.10, 0.075, 0.55, 0.80, 0.8, 14, 8)), ze.L, "stelzen schuh"))
+  // das Lager: ein Querträger und der Teller, auf dem sie sich dreht
+  t.push(teil(kiste(-0.820, 8.800, -7.160, 0.820, 9.020, -4.840).bevel(0.090, 2).smooth(40), ze.L, "lager"))
+  t.push(teil(geom.lathe([[0, 8.990], [0.700, 8.990], [0.700, 9.050], [0.580, 9.078], [0, 9.078]], 32, 40).move(0, 0, -6.000), ze.STAHL, "lager teller"))
+  // Kühlluft und Leitungen: eine Hutze innen an jeder Stelze, Rohre hinten hinauf, Tritte außen
+  t.push(teil(zwei(geom.merge([wz.rohr_durch(0.030, [[1.080 - 0.1379 * (y - 5.9), y, -7.420 + 0.0632 * (y - 5.9)] for y in [5.70, 6.60, 7.60, 8.82]], 8)])), ze.FELD, "stelzen leitungen"))
+  let g = []
+  for k in 0..6 { let y = 6.35 + 0.40 * k; let x = 1.080 - 0.1379 * (y - 5.9) + 0.165; g.push(wz.rohr_durch(0.012, [[x - 0.05, y, -6.05], [x + 0.085, y, -6.05], [x + 0.085, y, -6.35], [x - 0.05, y, -6.35]], 6)) }
+  t.push(teil(zwei(geom.merge(g)), ze.STAHL, "stelzen tritte"))
+  return t
+}
+fn gelenk(name) { return lw.teile(kuppel(), "gelenk ${name}") }

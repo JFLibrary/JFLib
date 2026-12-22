@@ -81,6 +81,8 @@ pub mod fallschirm;
 pub mod aufklaerung;
 /// (Munster) the reconnaissance plane Pegasus: its cabin and its autopilot
 pub mod pegasus;
+/// (Munster) the flying radar E-3A: its cabin, its ears, its radar
+pub mod awacs;
 pub mod gefecht;
 pub mod handwaffen;
 /// (military wave 2) the player's weapons on foot

@@ -1,0 +1,129 @@
+// (Munster) Der Eingang der E-3A, links vorn: die Tür schwenkt nach vorn vor den Rumpf; unter ihr öffnet sich eine Klappe, die Treppe fährt aus ihrem
+// Schacht unter dem Boden heraus, kippt und klappt ihre untere Hälfte aus.  Die Treppe ist gebaut, wie sie am Boden steht, und dann in den Bezug ihrer
+// (geschlossenen) Gelenke gedreht.
+
+let M = import("e3a_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("e3a_form.jfs")
+let ze = import("e3a_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let R = fo.RUMPF
+let G = ze.zahl("tuer vorn")
+let K = ze.zahl("klappe treppe")
+let A = ze.zahl("treppe")
+let O = ze.zahl("treppe oben")
+let U = ze.zahl("treppe unten")
+let Z = A.ort[2]
+
+/// eine Schale mit runden Ecken im Fenster q, tief unter der Haut, d dick, an allen Kanten um rand kleiner (in Metern); m die Länge von einem t
+fn _schale(q, m, rz, ecke, tief, d, rand) {
+  let rt = rand / m
+  let t0 = q[2] + rt
+  let t1 = q[3] - rt
+  let hb = (q[0] - q[1]) / 2 - rand
+  let zm = (q[0] + q[1]) / 2
+  let ts = [t0 + ecke * (1 - math.cos_deg(90.0 * k / 4)) for k in 0..5] + [t0 + ecke + (t1 - t0 - 2 * ecke) * k / 8 for k in 1..8] + [t1 - ecke * (1 - math.cos_deg(90.0 * (4 - k) / 4)) for k in 0..5]
+  let r = []
+  for t in ts {
+    let u = math.min(t - t0, t1 - t) / ecke
+    let b = u >= 1 ? hb : hb - rz * (1 - math.sqrt(math.max(0.0, 1 - (1 - u) * (1 - u))))
+    r.push([lw.unter(R, zm - b + 2 * b * k / 3, t, tief) for k in 0..4])
+  }
+  let s = cage.loft(r, false).solidify(d).mesh(0)
+  return (s.check().outward ? s : s.flip()).smooth(40)
+}
+fn tuer() {
+  let t = []
+  let q = ze.TUER
+  let o = fn(m) { return m.move(-G.ort[0], -G.ort[1], -G.ort[2]) }
+  t.push(teil(o(_schale(q, 0.330, 0.11, 0.50, 0.0, 0.012, 0.008)), ze.L, "haut"))
+  t.push(teil(o(_schale(q, 0.330, 0.10, 0.45, 0.092, 0.014, 0.026)), "pegasus_wand", "innenhaut"))
+  // der Rand dazwischen, die Dichtung
+  let a = [q[0] + 0.1, q[1] - 0.1, q[2] - 0.3, q[3] + 0.3]
+  let u = lw.umriss_fenster(R, a, [q[0] - 0.018, q[1] + 0.018, q[2] + 0.055, q[3] - 0.055], 0.10, 0.46)
+  let ring = fn(tief) { return [lw.unter(R, p[0], p[1], tief) for p in u] }
+  let m = cage.loft([ring(0.008), ring(0.098)], true).solidify(0.010).mesh(0)
+  t.push(teil(o((m.check().outward ? m : m.flip()).smooth(35)), "pegasus_wand", "rand"))
+  t.push(teil(o(geom.sweep(profile.circle(0.009, 6), ring(0.052), true, 60)), ze.GUMMI, "dichtung"))
+  // das Fenster in ihr: außen die Scheibe in der Dichtung, innen dasselbe
+  let f = [15.44, 15.26, 10.75, 11.55]
+  t.push(teil(o(haut_rund(f, -0.003, 0.010)), ze.GLAS, "fenster"))
+  t.push(teil(o(geom.sweep(profile.circle(0.011, 6), [lw.unter(R, p[0], p[1], 0.000) for p in lw.umriss_fenster(R, a, f, 0.07, 0.30)], true, 60)), ze.GUMMI, "fenster dichtung"))
+  // der große Hebel innen, außen der Griff in seiner Mulde; der Arm, an dem sie schwenkt
+  let hebel = lw.auflegen(R, 15.35, 9.35, geom.merge(um_z([[0, -0.142], [0.050, -0.142], [0.050, -0.084], [0, -0.084]], 14), kiste(-0.030, -0.018, -0.166, 0.300, 0.018, -0.142).bevel(0.006, 1)))
+  t.push(teil(o(hebel), ze.STAHL, "hebel"))
+  t.push(teil(o(geom.merge([lw.auflegen(R, z, q, kiste(-0.040, -0.030, -0.100, 0.040, 0.030, -0.006)) for z in [15.62, 15.08] for q in [8.4, 10.0, 11.9]])), ze.WEISS, "spanten"))
+  let e = lw.umriss_fenster(R, a, [15.52, 15.18, 9.20, 9.80], 0.03, 0.10)
+  t.push(teil(o(geom.merge(geom.sweep(profile.circle(0.0045, 5), [lw.unter(R, p[0], p[1], -0.001) for p in e], true, 60), lw.auflegen(R, 15.35, 9.50, kiste(-0.12, -0.024, -0.004, 0.12, 0.024, 0.012).bevel(0.006, 1)))), ze.STAHL, "griff"))
+  t.push(teil(geom.merge([geom.cylinder(0.020, 0.160, 10).move(0, y, 0) for y in [3.62, 4.42]] + [o(rohr_durch(0.014, [[G.ort[0], y, G.ort[2]], lw.unter(R, 15.70, y < 4 ? 8.6 : 11.0, 0.004)], 8)) for y in [3.70, 4.50]]), ze.STAHL, "scharniere"))
+  return t
+}
+fn haut_rund(f, tief, d) { return lw.haut(R, f[0] - 0.004, f[1] + 0.004, f[2] + 0.03, f[3] - 0.03, d, tief, 0.09, 0.4, 45) }
+/// die Klappe vor dem Schacht der Treppe, unten angeschlagen
+fn klappe() {
+  let o = fn(m) { return m.move(-K.ort[0], -K.ort[1], -K.ort[2]) }
+  let t = [teil(o(_schale(ze.LUKE, 0.400, 0.03, 0.10, 0.0, 0.012, 0.006)), ze.U, "haut"), teil(o(_schale(ze.LUKE, 0.400, 0.03, 0.10, 0.013, 0.022, 0.030)), ze.WEISS, "rahmen")]
+  t.push(teil(geom.merge([um_z([[0, z - 0.050], [0.013, z - 0.050], [0.013, z + 0.050], [0, z + 0.050]], 10) for z in [-0.26, 0.26]]), ze.STAHL, "scharnier"))
+  return t
+}
+
+// ---- die Treppe, wie sie steht: s an ihr hinab, n senkrecht darauf nach oben
+let P = [A.ort[0] + A.bis, A.ort[1]]
+let CO = math.cos_deg(O.bis)
+let SI = math.sin_deg(O.bis)
+fn _p(s, n) { return [P[0] + CO * s + SI * n, P[1] - SI * s + CO * n] }
+let _hin_oben = fn(m) { return m.move(-P[0], -P[1], -Z).rotate_z(O.bis) }
+let _hin_unten = fn(m) { return _hin_oben(m).move(-U.ort[0], -U.ort[1], 0).rotate_z(-U.bis) }
+fn _wange(p, z0, z1) { return geom.extrude(p, z1 - z0).move(0, 0, (z0 + z1) / 2) }
+/// eine Stufe auf der Höhe y, b halb breit: ein Trittblech mit Riffeln und gelber Kante
+fn _stufe(y, b) {
+  let n = -0.040
+  let x = _p((P[1] + CO * n - y) / SI, n)[0]
+  let r = []
+  for k in 0..5 { r.push(kiste(x - 0.082 + 0.034 * k, y - 0.001, Z - b + 0.02, x - 0.071 + 0.034 * k, y + 0.004, Z + b - 0.02)) }
+  return [kiste(x - 0.096, y - 0.024, Z - b, x + 0.096, y, Z + b).bevel(0.005, 1), geom.merge(r), kiste(x + 0.070, y - 0.004, Z - b + 0.01, x + 0.098, y + 0.004, Z + b - 0.01)]
+}
+fn _stufen(t, ys, b, hin) {
+  let q = [_stufe(y, b) for y in ys]
+  t.push(teil(hin(geom.merge([v[0] for v in q])), ze.FELD, "stufen"))
+  t.push(teil(hin(geom.merge([v[1] for v in q])), ze.DUNKEL, "riffel"))
+  t.push(teil(hin(geom.merge([v[2] for v in q])), "pegasus_gelb", "stufenkanten"))
+}
+/// der Schlitten, der aus dem Schacht fährt: zwei Rollen, die Achse der Treppe, die oberste Stufe
+fn schlitten() {
+  let t = []
+  t.push(teil(geom.merge(um_z([[0, -0.350], [0.022, -0.350], [0.022, 0.350], [0, 0.350]], 14), um_z([[0, -0.372], [0.012, -0.372], [0.012, 0.372], [0, 0.372]], 10).move(-0.135, -0.012, 0), kiste(-0.150, -0.040, -0.350, 0.012, -0.010, 0.350).bevel(0.006, 1), kiste(-0.150, -0.012, -0.340, -0.130, 0.024, 0.340)), ze.STAHL, "achse"))
+  t.push(teil(geom.merge([um_z([[0, s * 0.368 - 0.012], [0.034, s * 0.368 - 0.012], [0.034, s * 0.368 + 0.012], [0, s * 0.368 + 0.012]], 14).move(-0.135, -0.012, 0) for s in [1, -1]]), ze.GUMMI, "rollen"))
+  t.push(teil(kiste(-0.150, 0.016, -0.340, 0.056, 0.040, 0.340).bevel(0.005, 1), ze.FELD, "stufe"))
+  t.push(teil(kiste(0.030, 0.036, -0.330, 0.058, 0.044, 0.330), "pegasus_gelb", "stufenkante"))
+  return t
+}
+fn treppe_oben() {
+  let t = []
+  let p = [_p(q[0], q[1]) for q in [[-0.030, -0.036], [0.040, -0.110], [2.000, -0.110], [2.040, -0.080], [2.010, 0.0], [0.030, 0.0], [-0.030, -0.010]]]
+  t.push(teil(_hin_oben(geom.merge([_wange(p, Z + s * 0.336 - 0.011, Z + s * 0.336 + 0.011) for s in [1, -1]])), ze.L, "wangen"))
+  _stufen(t, [2.8 - 0.2 * k for k in 0..7], 0.326, _hin_oben)
+  // die Laschen des Gelenks in der Mitte
+  let o = _p(U.ort[0], U.ort[1])
+  t.push(teil(_hin_oben(geom.merge([um_z([[0, Z + s * 0.336 - 0.024], [0.026, Z + s * 0.336 - 0.024], [0.026, Z + s * 0.336 + 0.024], [0, Z + s * 0.336 + 0.024]], 12).move(o[0], o[1], 0) for s in [1, -1]])), ze.STAHL, "gelenk"))
+  return t
+}
+fn treppe_unten() {
+  let t = []
+  let p = [_p(q[0], q[1]) for q in [[2.052, -0.110], [3.860, -0.110], [3.950, -0.070], [3.940, -0.020], [3.880, 0.0], [2.052, 0.0]]]
+  t.push(teil(_hin_unten(geom.merge([_wange(p, Z + s * 0.336 - 0.011, Z + s * 0.336 + 0.011) for s in [1, -1]])), ze.L, "wangen"))
+  _stufen(t, [1.4 - 0.2 * k for k in 0..7], 0.326, _hin_unten)
+  t.push(teil(geom.merge([_kl(s) for s in [1, -1]]), ze.STAHL, "laschen"))
+  let f = _p(3.915, -0.052)
+  t.push(teil(_hin_unten(geom.merge([um_z([[0, Z + s * 0.336 - 0.030], [0.062, Z + s * 0.336 - 0.030], [0.062, Z + s * 0.336 + 0.030], [0, Z + s * 0.336 + 0.030]], 16).move(f[0], f[1], 0) for s in [1, -1]])), ze.GUMMI, "rollen"))
+  return t
+}
+fn _kl(s) { return kiste(-0.080, -0.030, s * 0.312 - 0.008, 0.016, 0.016, s * 0.312 + 0.008).bevel(0.004, 1) }
+fn gelenk(name) {
+  let l = name == "tuer vorn" ? tuer() : (name == "klappe treppe" ? klappe() : (name == "treppe" ? schlitten() : (name == "treppe oben" ? treppe_oben() : treppe_unten())))
+  return lw.teile(l, "gelenk ${name}")
+}
