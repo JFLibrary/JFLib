@@ -7,7 +7,7 @@
 //   fest()       das Gehäuse, die Kammer, das Zifferblatt, die Glocken
 //   bewegt()     was sich bewegt: [{m, mat, name, ort, um}]
 //                  fu kranz             der Kranz mit seiner Welle, um sie
-//                  fu FIGUR ganz        eine Figur mit ihrem Teller, um ihren Fußpunkt; fu FIGUR kopf, arm_r, arm_l um Hals und Schulter:
+//                  fu FIGUR ganz        eine Figur, um ihren Fußpunkt; fu FIGUR kopf, arm_r, arm_l, hut um Hals, Schulter, Hutrand (und mit ganz):
 //                                       jedes erst um den eigenen Punkt, dann mit seiner Figur, dann mit dem Kranz (figurenuhr.rs im Kern)
 //                  fu stunde, fu minute die Zeiger; fu hammer1 .. 4; fu tuch das Tuch
 //   schnitt()    was im Mauerwerk frei sein muss: die Nische, die Kammer
@@ -25,11 +25,27 @@ let GLOCKEN = [{x: -0.72, r: 0.2}, {x: -0.18, r: 0.16}, {x: 0.3, r: 0.12}, {x: 0
 let GY = 11.32                       // so hoch hängen sie
 let GZ = 0.3
 
-// wer wo auf dem Kranz steht: Grad vom Markt (+z) nach rechts (+x); der Kranz dreht so, dass vorn alles von rechts nach links zieht
-let PLATZ = [["baecker", 61.0], ["overbeck", 86.0], ["wendt", 111.0], ["hirschwirt", 136.0], ["sommer", 161.0], ["brandes", 186.0], ["pfeiffer", 211.0], ["grabow", 238.5], ["hagedorn", 266.0], ["lindner", 324.0], ["liesel", 23.0]]
+// was jede Figur tut, wenn sie vorn ist: Glied, wie weit (Grad um die Achse des Glieds; der Ablauf im Spiel macht die Zeiten dazu):
+// der Bäcker verneigt sich, Overbeck lässt sich in seinen Sessel fallen, Frau Wendt dreht sich, der Hirschwirt hebt den Krug, Sommer den
+// Zeigefinger, Brandes die Kelle und sieht auf die Uhr, Pfeiffer läutet, Grabow hobelt, Hagedorn zieht, Lindner lüftet den Hut, Lotte nickt
+let GESTEN = {
+  baecker: [["ganz", 24]], overbeck: [["ganz", -12]], wendt: [["ganz", 360]], hirschwirt: [["arm_r", -42], ["kopf", -10]], sommer: [["arm_r", -30]],
+  brandes: [["arm_r", -28], ["kopf", 16]], pfeiffer: [["arm_r", -32]], grabow: [["arm_r", -10], ["arm_l", -10]], hagedorn: [["arm_r", -14], ["kopf", 14]],
+  lindner: [["arm_r", -118], ["hut", -24], ["lotte", 15]], liesel: [["kopf", -8]],
+}
 
-model.allow(["fu *"], ["fu *", "fig *"])
-model.allow(["fig *"], ["fig *"])
+// wer wo auf dem Kranz steht: Grad vom Markt (+z) nach rechts (+x); der Kranz dreht so, dass vorn alles von rechts nach links zieht
+let PLATZ = [["baecker", 61.0], ["overbeck", 86.0], ["wendt", 111.0], ["hirschwirt", 136.0], ["sommer", 161.0], ["brandes", 186.0], ["pfeiffer", 211.0], ["grabow", 238.5], ["hagedorn", 266.0], ["lindner", 324.0], ["liesel", 25.0]]
+
+// die Regeln der Passung: eine Figur darf nur sich selbst und den Kranz berühren, das Gehäuse nur sich selbst.  Was sich sonst trifft
+// (zwei Figuren, eine Figur und die Kulisse, der Pfeiler, das Tuch), ist ein Befund, in jeder Stellung des Kranzes und der Gesten
+for n in fi.NAMEN { model.allow(["fu ${n} *"], ["fu ${n} *", "fu kranz"]) }
+let _FEST = ["fu stein", "fu feld", "fu schrift", "fu blatt", "fu rand", "fu ziffern", "fu glockenhaus", "fu dach", "fu knauf", "fu glocke", "fu joch", "fu kammer", "fu vorhang", "fu kulisse", "fu stern", "fu lager", "fu stange"]
+model.allow(_FEST, _FEST)
+model.allow(["fu kranz"], ["fu kranz", "fu lager", "fu kammer"])
+model.allow(["fu stunde", "fu minute"], ["fu stunde", "fu minute", "fu blatt"])
+model.allow(["fu hammer*"], ["fu hammer*", "fu joch"])
+model.allow(["fu tuch"], ["fu stange"])
 model.exempt(["fig *", "fu *"], "free_end")
 
 fn _t(m, mat, name) { return ht.teil(m, mat, name) }
@@ -196,7 +212,7 @@ fn figuren() {
       for q in _auf_kranz(teile, p[1], 1.0, -90.0) { t.push({q: q, name: n}) }
       continue
     }
-    for q in f.teile { teile.push({m: q.m, mat: q.mat, glied: q.glied == "leib" ? "ganz" : q.glied, ort: q.ort, um: q.um}) }
+    for q in f.teile { teile.push({m: q.m, mat: q.mat, glied: q.glied == "leib" ? "ganz" : q.glied, ort: q.ort, um: n == "wendt" && q.glied != "arm_l" && q.glied != "arm_r" ? [0, 1, 0] : q.um}) }
     let r = n == "hagedorn" ? 1.0 : KRANZ.r
     for q in _auf_kranz(teile, p[1], r) { t.push({q: q, name: n}) }
   }

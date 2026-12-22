@@ -3,7 +3,7 @@
 // them.  --eye X,Y,Z --ziel X,Y,Z [--name NAME]: one place of one's own, in the castle's frame (y = 0 the inner court).  The world
 // is the castle's own (tools/schloss_welt.py) or one with the town around it ("markt" and "bruecke" are only worth a look in that).
 // --stand auf (as it is after the uncle was found: the gate and the hidden door open, the clock stands, the cloth lies), zu (all is
-// shut), fest (the clock goes, the cloth is off).  --gut: Gut Lindenhof instead (--welt build/game2-gut), in its frame.
+// shut), fest (the clock goes, the cloth is off).  --messen: what the GPU needs at each place (the median of 240 frames).  --gut: Gut Lindenhof instead (--welt build/game2-gut), in its frame.
 
 use alloc::format;
 use alloc::string::String;
@@ -109,6 +109,16 @@ fn laufen(dir: &str) -> Result<(), String> {
             let img = off.frame(&dev, &mut sz, true).map_err(|e| format!("{e}"))?.ok_or("kein Bild")?;
             speichern(dir, &format!("{name}_{z}"), &img, w, h);
             out(&format!("    {n} Bilder bis alles da war\n"));
+            if crate::flag("--messen") {
+                if let Some(sc) = sz.scene_mut() {
+                    sc.set_stats(true);
+                    let _ = sc.take_stats();
+                }
+                for _ in 0..240 {
+                    off.frame(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
+                }
+                crate::messung::ein_bild(&mut sz);
+            }
         }
     }
     Ok(())

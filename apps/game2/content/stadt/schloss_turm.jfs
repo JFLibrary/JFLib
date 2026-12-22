@@ -34,9 +34,10 @@ model.allow(["schloss gelaender"], ["schloss gelaender", "schloss stufe", "schlo
 model.allow(["innen *"], ["schloss dielen", "schloss boden", "schloss mauer", "schloss ringmauer", "schloss stufe", "dachraum", "schloss balken"], 0.021)
 model.allow(["schloss kram"], ["schloss kram", "innen *"], 0.021)
 model.allow(["schloss gelaender"], _MAUER)
-model.allow(["schloss kram"], ["schloss kram"])
+// (Zapfen der Möbel, das Kissen im Bett)
+model.allow(["schloss kram"], ["schloss kram"], 0.061)
 model.allow(["schloss kram"], _MAUER, 0.03)
-model.exempt(["schloss gelaender", "schloss balken", "schloss kram", "schloss bretter", "gewaende"], "free_end")
+model.exempt(["schloss gelaender", "schloss balken", "schloss kram", "schloss bretter", "gewaende", "schloss gesims"], "free_end")
 // (die Gesimse laufen als Ringe um den Turm, die Dielen haben die Öffnung für die Gewichte)
 model.exempt(["schloss gesims", "schloss dielen"], "open")
 // die Haube: Schiefer auf dem Gesims, Grate in ihm, die Laterne auf der Haube, Knauf und Fahne auf der Spitze; die Zifferblätter

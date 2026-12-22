@@ -1,6 +1,6 @@
 // Die Figurenuhr des Rathauses allein vor einem Stück seiner Front (Spiel 2, Welle 5 Teil 2): zum Ansehen und für die Prüfbögen.
 //   modeltool figurenuhr_szene.jfs --pruefen --out DIR
-//   modeltool --szene figurenuhr_szene.jfs --out DIR [--param tuch=0] [--param dreh=GRAD]
+//   modeltool --szene figurenuhr_szene.jfs --out DIR [--param tuch=0] [--param dreh=GRAD] [--param geste=0..1]
 //   --param teile=1   nur, was sich bewegt, mit den Namen NAME|x,y,z|ax,ay,az (der Drehpunkt, die Achse): das Modell für das Spiel
 let F = import("schloss_farben.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
@@ -16,10 +16,29 @@ if int(params.get("teile", 0)) != 0 {
   model.name("Die Figurenuhr des Rathauses")
   let mitTuch = int(params.get("tuch", 1)) != 0
   let dreh = float(params.get("dreh", 0))
+  let geste = float(params.get("geste", 0))
+  let fuss = {}
+  for q in u.bewegt() { if q.name.ends_with(" ganz") { fuss[q.name.split(" ")[1]] = q } }
+  // um die Achse a durch den Punkt p: die Achse liegt waagerecht oder senkrecht
+  let um = fn(m, p, a, grad) {
+    let v = m.move(-p[0], -p[1], -p[2])
+    if math.abs(a[1]) > 0.5 { v = v.rotate_y(grad * a[1]) } else {
+      let h = math.atan2(-a[2], a[0]) * 180 / math.pi
+      v = v.rotate_y(-h).rotate_x(grad).rotate_y(h)
+    }
+    return v.move(p[0], p[1], p[2])
+  }
   ht.add(u.fest(), fn(m) { return m })
   for q in u.bewegt() {
     if q.name == "fu tuch" && !mitTuch { continue }
     let m = q.m
+    // die Geste: erst das Glied um seinen Punkt, dann die ganze Figur um ihren Fußpunkt
+    let w = q.name.split(" ")
+    if geste != 0 && u.GESTEN[w[1]] != nil && len(w) == 3 {
+      let g = u.GESTEN[w[1]]
+      for h in g { if h[0] == w[2] && h[0] != "ganz" { m = um(m, q.ort, q.um, h[1] * geste) } }
+      for h in g { if h[0] == "ganz" && w[2] != "fest" { m = um(m, fuss[w[1]].ort, fuss[w[1]].um, h[1] * geste) } }
+    }
     let figur = q.name.starts_with("fu ") && !q.name.starts_with("fu stunde") && !q.name.starts_with("fu minute") && !q.name.starts_with("fu hammer") && !q.name.starts_with("fu tuch")
     if figur && dreh != 0 { m = m.move(0, 0, -u.KRANZ.z).rotate_y(dreh).move(0, 0, u.KRANZ.z) }
     model.add(m, q.mat, q.name)

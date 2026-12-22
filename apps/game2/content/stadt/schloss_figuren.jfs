@@ -2,15 +2,17 @@
 // Hüten, so hoch wie ein Kind.  Der Großonkel hat sie in der geheimen Werkstatt von Schloss Hohenkalm geschnitzt; dort stehen sie unter
 // einem Tuch, später auf dem Kranz der Figurenuhr.
 //
-//   figur(k)     die Figur k: {name, hoch, teile: [{m, mat, name, glied, ort, um}]}, sie steht auf y = 0 und sieht nach +z.  glied: "leib"
-//                (fest), "arm_r", "arm_l", "kopf", "ganz" ...; ort und um der Drehpunkt und die Achse des Glieds
+//   figur(k)     die Figur k: {name, hoch, teile: [{m, mat, name, glied, ort, um}]}, sie steht auf y = 0 und sieht nach +z.  glied: "leib",
+//                "fest" (Teller, Sessel), "arm_r", "arm_l", "kopf", "hut"; ort und um der Drehpunkt und die Achse des Glieds
 //   lotte()      das Pferd, ebenso
 //   droschke()   der Wagen dahinter, auf dem der Kutscher sitzt
 //   aufstellung()  wo sie in der Werkstatt stehen: [{k, x, z, dreh}]; tuch(..) das Tuch darüber, tuch_haufen(..) dasselbe am Boden
 let ht = import("../stilprobe/haus_teile.jfs")
 
 let NAMEN = ["baecker", "overbeck", "wendt", "hirschwirt", "sommer", "brandes", "pfeiffer", "grabow", "hagedorn", "lindner", "liesel"]
-model.allow(["fig *"], ["fig *"])
+for n in ["baecker", "overbeck", "wendt", "hirschwirt", "sommer", "brandes", "pfeiffer", "grabow", "hagedorn", "lindner", "liesel", "lotte", "droschke"] { model.allow(["fig ${n}"], ["fig ${n}"]) }
+// (der Kutscher sitzt auf dem Bock)
+model.allow(["fig lindner"], ["fig droschke"], 0.005)
 model.exempt(["fig *"], "free_end")
 
 /// zwei Listen hintereinander
@@ -43,7 +45,7 @@ fn _bauen(name, d) {
   let weit = d.get("weit", 1.0)
   let sitzt = d.get("sitzt", false)
   let y0 = sitzt ? -0.16 : 0.0
-  if !d.get("ohne_teller", false) { dazu("leib", "lindenholz", _dreh([[0, 0], [0.185, 0], [0.185, 0.022], [0.17, 0.035], [0, 0.035]], 28)) }
+  if !d.get("ohne_teller", false) { dazu("fest", "lindenholz", _dreh([[0, 0], [0.185, 0], [0.185, 0.022], [0.17, 0.035], [0, 0.035]], 28)) }
   if d.rock != nil {
     // ein Rock wie eine Glocke, darunter die Schuhspitzen
     dazu("leib", d.rock, _dreh([[0, 0.05], [0.18 * weit, 0.05], [0.185 * weit, 0.07], [0.165 * weit, 0.2], [0.13 * weit, 0.4], [0.092 * weit, 0.56], [0.082 * weit, 0.6], [0, 0.6]], 28, 30))
@@ -112,6 +114,8 @@ fn _bauen(name, d) {
     gross: [[0, 0.01], [0.21, -0.012], [0.225, 0.0], [0.21, 0.012], [0.1, 0.03], [0.095, 0.08], [0.06, 0.105], [0, 0.11]],
     schleife: nil,
   }[d.hut]
+  // (der Kutscher lüftet seinen: er kippt um den hinteren Rand)
+  if d.lueftet == true { kk = fn(mat, m) { dazu("hut", mat, m, [0, hy + 0.06, -0.13], [1, 0, 0]) } }
   if hut != nil { kk("blattgold", _dreh(hut, 28, 35).rotate_x(-6).move(0, hy + 0.045, -0.006)) }
   if hut != nil && (d.hut == "zylinder" || d.hut == "melone" || d.hut == "gross") { kk(d.get("band", "schild_rot"), _dreh([[0.07, 0.032], [0.1015, 0.032], [0.0985, 0.056], [0.07, 0.056], [0.07, 0.032]], 28).rotate_x(-6).move(0, hy + 0.045, -0.006)) }
   if d.hut == "muetze" { kk("schrift_dunkel", geom.sphere(0.1, 18).scale(0.85, 0.1, 0.6).rotate_x(14).move(0, hy + 0.05, 0.082)) }
@@ -130,7 +134,7 @@ fn _bauen(name, d) {
     let w = s > 0 ? d.in_l : d.in_r
     if w != nil { for q in w(hand) { dazu(gl, q[0], q[1], sch, [1, 0, 0]) } }
   }
-  if d.dabei != nil { for q in d.dabei() { dazu("leib", q[0], q[1]) } }
+  if d.dabei != nil { for q in d.dabei() { dazu(len(q) > 2 ? q[2] : "leib", q[0], q[1]) } }
   let f = H / d.get("roh", 1.15)
   return {name: name, hoch: H, teile: [{m: q.m.scale(f), mat: q.mat, name: q.name, glied: q.glied, ort: [q.ort[0] * f, q.ort[1] * f, q.ort[2] * f], um: q.um} for q in t]}
 }
@@ -152,8 +156,8 @@ fn figur(k) {
     return _bauen(n, {hoch: 1.18, weit: 1.42, hose: "bemalt_grau", jacke: "schrift_dunkel", hut: "zylinder", bart: "voll", haar: "waesche_weiss", kragen: "schild_hell",
       arm_r: _HAENGT, arm_l: [[0.2, 0.68, 0.03], [0.13, 0.64, 0.19]],
       dabei: fn() { return [["blattgold", geom.merge(_und([_kugel(0.085 * math.sin_deg(18 * j), 0.79 - 0.09 * math.cos_deg(18 * j), 0.113 - 0.02 * math.abs(j) / 5.0, 0.014, 8) for j in -4..5], [geom.cylinder(0.03, 0.03, 16).rotate_x(90).move(0, 0.695, 0.110)]))],
-        ["eiche", geom.merge(_und([ht.kiste(-0.17, 0.3, -0.38, 0.17, 0.34, -0.12), ht.kiste(-0.17, 0.33, -0.38, 0.17, 0.72, -0.345)], [ht.kiste(sx * 0.15 - 0.018, 0.034, z, sx * 0.15 + 0.018, 0.31, z + 0.035) for sx in [-1, 1] for z in [-0.375, -0.16]]))],
-        ["schild_rot", ht.kiste(-0.14, 0.335, -0.34, 0.14, 0.365, -0.13).bevel(0.012, 2)], ["lindenholz", ht.kiste(-0.19, 0.0, -0.4, 0.19, 0.034, -0.1)]] }})
+        ["eiche", geom.merge(_und([ht.kiste(-0.17, 0.3, -0.38, 0.17, 0.34, -0.12), ht.kiste(-0.17, 0.33, -0.38, 0.17, 0.72, -0.345)], [ht.kiste(sx * 0.15 - 0.018, 0.034, z, sx * 0.15 + 0.018, 0.31, z + 0.035) for sx in [-1, 1] for z in [-0.375, -0.16]])), "fest"],
+        ["schild_rot", ht.kiste(-0.14, 0.335, -0.34, 0.14, 0.365, -0.13).bevel(0.012, 2), "fest"], ["lindenholz", ht.kiste(-0.19, 0.0, -0.4, 0.19, 0.034, -0.1), "fest"]] }})
   }
   if n == "wendt" {
     return _bauen(n, {hoch: 1.16, rock: "bemalt_violett", jacke: "bemalt_violett", hut: "gross", haar: "eiche", kragen: "schild_hell",
@@ -202,7 +206,7 @@ fn figur(k) {
   }
   if n == "lindner" {
     // der Kutscher: er sitzt auf dem Bock der Droschke, die Leine in der Hand
-    return _bauen(n, {hoch: 0.98, roh: 1.15, sitzt: true, ohne_teller: true, hose: "bemalt_grau", jacke: "bemalt_gruen", hut: "zylinder", band: "schrift_dunkel", bart: "schnauz", haar: "schild_rot",
+    return _bauen(n, {hoch: 0.98, roh: 1.15, sitzt: true, lueftet: true, ohne_teller: true, hose: "bemalt_grau", jacke: "bemalt_gruen", hut: "zylinder", band: "schrift_dunkel", bart: "schnauz", haar: "schild_rot",
       arm_r: [[0.18, 0.72, 0.05], [0.12, 0.68, 0.19]], arm_l: _VORN})
   }
   // Liesel mit dem Reifen
