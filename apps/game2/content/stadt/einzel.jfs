@@ -85,15 +85,24 @@ fn rahmen(s) {
 /// Ein Sonderbau des Plans in der Stadt: {teile (an ihrem Platz), mitte [x, z], anker [{name, at, gier}], innen}; nil:
 /// (noch) kein Einzelstück dieser Art.  boden (die Welle „Gelände"): fn(x, z), der Boden der Stadt; ohne ihn liegt er auf 0.  fuss: so
 /// hoch steht sein Boden y = 0 in der Welt (an den Teilen und Ankern noch nicht eingerechnet)
-fn bauen(s, boden = nil) {
+fn bauen(s, boden = nil, spiegel = nil) {
   let r = rahmen(s)
   let m = r.ort(r.W / 2, 0, -r.D / 2)
-  let e = _bauen(s, boden, r, m)
+  let e = _bauen(s, boden, r, m, spiegel)
   if e != nil && e.fuss == nil { e.fuss = boden != nil ? boden(e.mitte[0], e.mitte[1]) : 0.0 }
   return e
 }
 
-fn _bauen(s, boden, r, m) {
+/// der Boden um ihn (hang.um), wenn er auf der Höhe seines Bodens bei (x, z) in seinem Bezug steht
+fn _um(boden, r, x, z) {
+  let hoehe = fn(a, b) {
+    let q = r.ort(a, 0.0, b)
+    return boden(q[0], q[2])
+  }
+  return hang.um(hoehe, r.W, r.D, hoehe(x, z))
+}
+
+fn _bauen(s, boden, r, m, spiegel) {
   if s.kind == "town_hall" {
     let b = rh.bauen(r.W, r.D - 0.05)
     let h = b.halle
@@ -110,14 +119,7 @@ fn _bauen(s, boden, r, m) {
   if s.kind == "church" {
     // (die Welle „Gelände") am Hang steht sie auf der Höhe vor ihrem Turm; der Sockel reicht unter den tiefsten Boden, die Stufen
     // der Portale bis auf den Platz
-    let g = nil
-    if boden != nil {
-      let hoehe = fn(x, z) {
-        let q = r.ort(x, 0.0, z)
-        return boden(q[0], q[2])
-      }
-      g = hang.um(hoehe, r.W, r.D, hoehe(0.0, -r.D / 2))
-    }
+    let g = boden != nil ? _um(boden, r, 0.0, -r.D / 2) : nil
     let b = kirche.bauen(r.W, r.D, g)
     return {
       teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]], fuss: g != nil ? g.y0 : 0.0,
@@ -128,11 +130,13 @@ fn _bauen(s, boden, r, m) {
     }
   }
   if s.kind == "mill" {
-    let b = muehle.bauen(r.W, r.D)
-    return {teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]], anker: [{name: "muehle_tuer", at: r.ort(b.tuer.x, b.tuer.y, 0.0), gier: r.gier}]}
+    // (die Welle „Gelände") auf der Höhe vor ihrer Haustür, das Rad im Mühlgraben 4 m tiefer
+    let g = boden != nil ? _um(boden, r, 3.6, 0.3) : nil
+    let b = muehle.bauen(r.W, r.D, g, g != nil ? spiegel(m[2]) - g.y0 : nil)
+    return {teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]], fuss: g != nil ? g.y0 : 0.0, anker: [{name: "muehle_tuer", at: r.ort(b.tuer.x, b.tuer.y, 0.0), gier: r.gier}]}
   }
   if s.kind == "bridge" {
-    return bruecke_bauen(s.bruecke)
+    return bruecke_bauen(s.bruecke, boden, spiegel)
   }
   if s.kind == "station" {
     // (vor Welle 5, S30) mit dem Namen der Stadt am Fries und auf den Tafeln am Bahnsteig
@@ -229,19 +233,29 @@ fn bruecken_kameras(b) {
 }
 
 /// Eine Brücke über ihr Wasser: b aus dem Plan mit dem, was einzel_plan.bruecke() dazu fand (nass: [x0, x1] das Wasser entlang der
-/// Achse, nil: keins; fahrbahn und breite des Wegs auf ihr)
-fn bruecke_bauen(b) {
+/// Achse, nil: keins; fahrbahn und breite des Wegs auf ihr).  boden, spiegel (die Welle „Gelände"): fn(x, z) der Boden, fn(z) das Wasser
+/// in der Welt; dann liegt sie auf der Höhe ihrer Enden (fuss)
+fn bruecke_bauen(b, boden = nil, spiegel = nil) {
   let l = bz.lage({a: b.a, b: b.b})
   if b.nass == nil { return nil }
   let xw0 = b.nass[0]
   let xw1 = b.nass[1]
   let x0 = xw0 - 0.85
   let x1 = xw1 + 0.85
-  let teile = b.kind == "wood" ? bruecke.holz(x0, x1, b.width) : bruecke.stein(x0, x1, b.breite + 0.9, xw0 - 0.25, xw1 + 0.25, b.fahrbahn)
+  let fuss = 0.0
+  let teile = []
+  if boden == nil {
+    teile = b.kind == "wood" ? bruecke.holz(x0, x1, b.width) : bruecke.stein(x0, x1, b.breite + 0.9, xw0 - 0.25, xw1 + 0.25, b.fahrbahn)
+  } else {
+    let an = fn(x) { return boden(b.a[0] + l.dx * x, b.a[1] + l.dz * x) }
+    fuss = (an(x0) + an(x1)) / 2
+    let w = spiegel(b.a[1] + l.dz * (xw0 + xw1) / 2) - fuss
+    teile = b.kind == "wood" ? bruecke.holz(x0, x1, b.width, w - 1.4) : bruecke.stein(x0, x1, b.breite + 0.9, xw0 - 0.25, xw1 + 0.25, b.fahrbahn, w)
+  }
   // der Bezug: x entlang von a nach b, z quer (die Normale der Lage), die Mitte bei z = 0
   let welt = fn(m) { return m.transform([["rotate_y", l.grad], ["move", b.a[0], 0, b.a[1]]]) }
   let mx = b.a[0] + l.dx * (x0 + x1) / 2
   let mz = b.a[1] + l.dz * (x0 + x1) / 2
-  return {teile: ht.platz(teile, welt), mitte: [mx, mz], anker: [{name: "bruecke_${b.id}", at: [mx, 0.0, mz], gier: -l.grad}],
+  return {teile: ht.platz(teile, welt), mitte: [mx, mz], fuss: fuss, anker: [{name: "bruecke_${b.id}", at: [mx, 0.0, mz], gier: -l.grad}],
           kameras: bruecken_kameras(b)}
 }

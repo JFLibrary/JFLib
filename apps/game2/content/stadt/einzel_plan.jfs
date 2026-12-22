@@ -5,6 +5,9 @@ let sp = import("stadtplan.jfs")
 let boden = import("boden.jfs")
 let einzel = import("einzel.jfs")
 
+/// der Bezug eines Sonderbaus (einzel.rahmen)
+fn rahmen(s) { return einzel.rahmen(s) }
+
 /// der Sonderbau einer Art im Plan (die Brücken: "bridge" die erste von Hand, "footbridge" der erste abgeleitete Steg
 /// aus Holz), als Sonderbau {kind, ring, front}
 fn finden(art) {

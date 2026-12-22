@@ -1767,7 +1767,7 @@ fn pruefe(pl, t, info) {
   let grund = hang.schraeg(pl) ? math.min(0.0, pl.hang.min) : 0.0
   for p in t {
     let b = p.m.bounds()
-    let tief = grund + (p.name == "stufe" || p.name == "prellstein" ? (grund < 0.0 ? -0.1401 : -0.0201) : (p.name == "sockel" && grund < 0.0 ? -0.301 : -1e-6))
+    let tief = grund + (p.name == "stufe" || p.name == "prellstein" ? (hang.schraeg(pl) ? -0.1401 : -0.0201) : (p.name == "sockel" && hang.schraeg(pl) ? -0.301 : -1e-6))
     assert(b.min.y >= tief, "${was}: ${p.name} reicht bis y = ${b.min.y} unter den Gehweg")
   }
   // das Dach deckt den Grundriss des obersten Geschosses: die Deckung reicht über ihn hinaus, der Körper unter ihm steht
