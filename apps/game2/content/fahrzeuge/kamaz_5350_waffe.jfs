@@ -1,0 +1,140 @@
+// (Munster) Die Waffe des KamAZ-5350 auf der Dachluke seines Fahrerhauses: rand der feste Rand der Luke mit den zwei Deckeln (gehört zur wanne), turm der
+// drehende Ring mit der Gabel, rohr die Wiege mit dem 7,62-mm-MG (nach ../waffen/pkp_petscheneg.jfs) und seinem Kasten, lauf der Lauf (PANZER.md sagt, in
+// welchem Bezug).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("kamaz_5350_masse.jfs")
+let K = import("kamaz_fahrerhaus.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let seiten = W.seiten
+let walze = W.walze
+let walze_z = W.walze_z
+let runde = wz.runde
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let STAHL = K.STAHL
+let WAFFE = "kamaz_5350_waffe"
+let KUNST = "kamaz_brett"
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+
+// ---- fest im Dach: der Rand der Luke, auf dem der Ring läuft, davor und dahinter die zwei halben Deckel, umgeklappt
+
+/// ein halber Deckel, wie er offen liegt: das Scharnier im Ursprung entlang x, er reicht nach +z, das Polster oben -> [Blech, Polster, Beschlag]
+fn _halbdeckel() {
+  let halb = fn(r, a) { let l = []; for k in 0..13 { l.push([r * math.cos_deg(15.0 * k), a + r * math.sin_deg(15.0 * k)]) }; return l }
+  let liegt = fn(u, y, h, f) { return wz.platte([u], y, h, f) }
+  return [geom.merge(liegt(halb(0.325, 0.010), 0.001, 0.010, 0.003), seiten(kiste(0.120, 0.000, -0.018, 0.180, 0.022, 0.030).bevel(0.004, 1))), liegt(halb(0.292, 0.022), 0.0105, 0.016, 0.005),
+    geom.merge(seiten(walze(0.0095, 0.108, 0.192, 0.014, -0.006, 8)), wz.griff(0.110, 0.030, 0.007).rotate_y(0).move(0, 0.026, 0.130))]
+}
+fn rand() {
+  let o = [M.TURM_X, K.DACH, M.TURM_Z]
+  let r = K.LUKE[3]
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne luke ${name}")) }
+  add(geom.lathe([[r - 0.002, -0.052], [r - 0.002, 0.018], [r + 0.022, 0.018], [r + 0.082, 0.010], [r + 0.082, -0.006], [r + 0.010, -0.006], [r + 0.010, -0.052], [r - 0.002, -0.052]], 30, 30).move(o[0], o[1], o[2]), GRUEN, "rand")
+  let d = _halbdeckel()
+  for s in [1, -1] {
+    let hin = fn(m) { return (s > 0 ? m : m.rotate_y(180)).move(o[0], o[1], o[2] + s * 0.410) }
+    let n = s > 0 ? "vorn" : "hinten"
+    add(hin(d[0]), K.TARN, "deckel ${n}")
+    add(hin(d[1]), K.GUMMI, "deckel ${n} polster")
+    add(hin(d[2]), STAHL, "deckel ${n} beschlag")
+  }
+  return t
+}
+
+/// der drehende Ring auf y = 0
+fn ring() { return geom.lathe([[0.304, 0.000], [0.304, 0.046], [0.312, 0.054], [0.352, 0.054], [0.362, 0.046], [0.362, 0.034], [0.350, 0.026], [0.350, 0.014], [0.374, 0.008], [0.374, 0.000], [0.304, 0.000]], 32, 30) }
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(ring(), GRUEN, "ring")
+  // die Handgriffe innen am Ring, die Klemme der Bremse, Schrauben
+  let g = [wz.kranz_y(12, 0.334, 0.053, 0.007, 0.007, 9)]
+  for a in [78, -78, 180] { g.push(wz.rohr_durch(0.009, [[-0.080, 0.050, 0.326], [-0.076, 0.086, 0.320], [-0.062, 0.094, 0.320], [0.062, 0.094, 0.320], [0.076, 0.086, 0.320], [0.080, 0.050, 0.326]], 6).rotate_y(a)) }
+  g.push(geom.merge(kiste(0.296, 0.050, -0.028, 0.376, 0.070, 0.028).bevel(0.005, 1), rohr_durch(0.008, [[0.340, 0.068, 0.0], [0.350, 0.106, -0.026], [0.350, 0.116, -0.096]], 7), geom.sphere(0.013, 10, 8).move(0.350, 0.103, -0.104)).rotate_y(-30))
+  add(geom.merge(g), STAHL, "ring beschlag")
+  // der Schlitten vorn auf dem Ring, sein Ausleger, darauf der Drehkopf mit den zwei Armen der Gabel
+  add(geom.merge(kiste(-0.120, 0.046, 0.276, 0.120, 0.076, 0.446).bevel(0.008, 1), zy([[0.300, 0.030], [0.390, 0.030], [0.446, 0.050], [0.446, 0.070], [0.300, 0.070]], -0.050, 0.050), geom.lathe([[0, 0.070], [0.074, 0.070], [0.066, 0.100], [0, 0.100]], 20, 35).move(0, 0, ZZ), kiste(-0.106, 0.092, ZZ - 0.046, 0.106, 0.114, ZZ + 0.046).bevel(0.005, 1)), GRUEN, "schlitten")
+  for s in [1, -1] {
+    let arm = zy([[ZZ - 0.044, 0.108], [ZZ + 0.044, 0.108], [ZZ + 0.034, ZY - 0.030], [ZZ + 0.034, ZY + 0.018], [ZZ + 0.017, ZY + 0.034], [ZZ - 0.017, ZY + 0.034], [ZZ - 0.034, ZY + 0.018], [ZZ - 0.034, ZY - 0.030]], 0.082, 0.097)
+    let rippe = zy([[ZZ - 0.009, 0.110], [ZZ + 0.009, 0.110], [ZZ + 0.007, ZY - 0.028], [ZZ - 0.007, ZY - 0.028]], 0.095, 0.107)
+    let lager = um_x([[0, 0.078], [0.028, 0.078], [0.028, 0.102], [0.021, 0.108], [0, 0.108]], 16, 35).move(0, ZY, ZZ)
+    add(K.links(geom.merge(arm, rippe, lager), s), GRUEN, "arm ${s > 0 ? "l" : "r"}")
+  }
+  add(geom.merge(walze(0.008, -0.088, 0.088, 0.152, ZZ + 0.010, 8), wz.kranz_x(6, 0.017, 0.105, 0.005, 0.006).move(0, ZY, ZZ), walze(0.011, 0.094, 0.120, 0.215, ZZ, 10), rohr_durch(0.0065, [[0.116, 0.215, ZZ], [0.142, 0.215, ZZ - 0.010], [0.142, 0.215, ZZ - 0.076]], 6)), STAHL, "strebe")
+  // der Rückengurt des Schützen hinten am Ring
+  add(geom.merge(geom.sweep(profile.rect(0.004, 0.070), [[-0.190, 0.105, -0.265], [-0.100, 0.096, -0.306], [0, 0.092, -0.318], [0.100, 0.096, -0.306], [0.190, 0.105, -0.265]], false, 60), seiten(rohr_durch(0.009, [[0.194, 0.046, -0.276], [0.194, 0.148, -0.262]], 7))), "kamaz_5350_gurt", "rueckengurt")
+  return t
+}
+
+// ---- die Waffe: die Achse des Laufs auf y = 0, der Zapfen 0,20 m vor dem Griff
+
+let G = [0.0, -0.052, -0.200]            // der Bezug des Modells zu Fuß (../waffen/pkp_petscheneg.jfs) hier
+fn _w(m) { return m.move(G[0], G[1], G[2]) }
+/// das Gehäuse mit dem Deckel, dem Griff, dem Rahmenschaft und der Kimme -> [[mesh, material, name], ...]
+fn mg() {
+  let gh = geom.merge(zy([[-0.095, 0.012], [-0.095, 0.074], [0.215, 0.074], [0.215, 0.010], [0.202, 0.0], [-0.042, 0.0], [-0.072, 0.004]], -0.025, 0.025).bevel(0.002, 1, "x"),
+    seiten(geom.merge(W.flanke([runde(-0.080, 0.022, 0.018, 0.048, 0.004, 1)], 0.0245, 0.0018, 0.001), W.flanke([runde(0.120, 0.008, 0.196, 0.026, 0.004, 1)], 0.0245, 0.0018, 0.001))),
+    kiste(-0.050, 0.044, 0.036, -0.022, 0.060, 0.128).bevel(0.0015, 1), kiste(0.022, 0.054, 0.050, 0.034, 0.060, 0.110).bevel(0.0015, 1),
+    W.flanke([[[0.004, 0.004], [0.050, 0.004], [0.046, -0.030], [0.034, -0.036], [0.014, -0.028]], [[0.010, 0.000], [0.044, 0.000], [0.041, -0.026], [0.033, -0.031], [0.018, -0.024]]], -0.007, 0.014, 0.0))
+  let d = geom.merge(zy([[-0.002, 0.0735], [0.150, 0.0735], [0.150, 0.082], [0.134, 0.090], [0.010, 0.092], [-0.002, 0.086]], -0.0245, 0.0245).bevel(0.002, 1, "x"), zy([[-0.090, 0.0735], [0.000, 0.0735], [0.000, 0.085], [-0.084, 0.084], [-0.090, 0.081]], -0.0235, 0.0235), kiste(-0.043, 0.0735, 0.034, -0.023, 0.085, 0.122).bevel(0.002, 1),
+    kiste(-0.014, 0.0905, 0.022, -0.009, 0.0945, 0.128), kiste(0.009, 0.0905, 0.022, 0.014, 0.0945, 0.128), kiste(-0.013, 0.074, 0.164, 0.013, 0.087, 0.212).bevel(0.002, 1),
+    zy([[0.164, 0.094], [0.210, 0.084], [0.210, 0.089], [0.166, 0.099]], -0.0095, 0.0095), geom.region([[[-0.0105, 0.094], [0.0105, 0.094], [0.0105, 0.1115], [0.0021, 0.1115], [0.0016, 0.1080], [-0.0016, 0.1080], [-0.0021, 0.1115], [-0.0105, 0.1115]]], 0.003, {}).move(0, 0, 0.1630))
+  let griff = W.flanke([[[0.013, 0.002], [0.018, -0.011], [0.006, -0.056], [-0.007, -0.100], [-0.050, -0.099], [-0.056, -0.090], [-0.036, -0.016], [-0.041, 0.002]]], -0.0160, 0.0320, 0.004)
+  let schaft = geom.merge(W.flanke([[[-0.092, 0.046], [-0.092, 0.008], [-0.130, -0.004], [-0.322, -0.062], [-0.374, -0.086], [-0.374, 0.041], [-0.330, 0.043]], [[-0.165, 0.029], [-0.318, 0.025], [-0.350, 0.023], [-0.350, -0.054], [-0.318, -0.040], [-0.165, 0.006]]], -0.019, 0.038, 0.003))
+  let st = geom.merge(zy([[-0.373, 0.043], [-0.373, -0.089], [-0.385, -0.088], [-0.387, -0.040], [-0.386, 0.044]], -0.0215, 0.0215).bevel(0.002, 1, "x"))
+  let hebel = geom.merge(kiste(-0.030, 0.033, -0.020, -0.024, 0.041, 0.030), rohr_durch(0.0045, [[-0.027, 0.037, 0.0], [-0.060, 0.037, 0.004]], 7), kiste(0.0245, 0.034, 0.060, 0.0265, 0.054, 0.108))
+  return [teil(_w(gh), WAFFE, "gehaeuse"), teil(_w(d), WAFFE, "deckel"), teil(_w(geom.merge(griff, schaft)), KUNST, "schaft"), teil(_w(st), K.GUMMI, "schaft polster"), teil(_w(hebel), STAHL, "spannhebel")]
+}
+
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  // die Wiege: der Trog unter der Waffe, die Wangen mit den Zapfen, vorn die Auflage unter dem Gasrohr
+  let za = um_x([[0, 0.046], [0.017, 0.046], [0.017, 0.082], [0, 0.082]], 12, 30)
+  add(geom.merge(kiste(-0.056, -0.092, -0.150, 0.056, -0.070, 0.140).bevel(0.004, 1), seiten(kiste(0.044, -0.092, -0.052, 0.056, 0.016, 0.052).bevel(0.003, 1)), za, za.mirror("x"), kiste(-0.020, -0.074, -0.140, 0.020, -0.050, -0.110), kiste(-0.026, -0.074, 0.096, 0.026, -0.056, 0.132)), GRUEN, "wiege")
+  for p in mg() { add(p.m, p.mat, p.name) }
+  // rechts der Kasten mit 250 Schuss auf seinem Halter, der Gurt; links der Sack für Hülsen und Glieder
+  let bl = []
+  for z in [-0.170, -0.118, -0.066] { bl.push(kiste(-0.2425, -0.130, z - 0.010, -0.2380, -0.010, z + 0.010).bevel(0.002, 1)) }
+  add(geom.merge([kiste(-0.240, -0.160, -0.215, -0.098, 0.020, -0.021).bevel(0.007, 1), kiste(-0.244, 0.013, -0.219, -0.094, 0.028, -0.017).bevel(0.003, 1)] + bl), GRUEN, "kasten")
+  add(geom.merge(kiste(-0.112, -0.092, -0.140, -0.050, -0.076, -0.056).bevel(0.003, 1), kiste(-0.180, -0.030, -0.223, -0.156, 0.034, -0.214).bevel(0.002, 1)), STAHL, "kasten halter")
+  let g = W.gurt([[-0.168, 0.020], [-0.166, 0.044], [-0.146, 0.062], [-0.112, 0.056], [-0.080, 0.034], [-0.050, 0.014], [-0.022, 0.0115]], 13, 0.0060, 0.052, -0.146)
+  add(g[0], "kamaz_5350_messing", "gurt huelsen")
+  add(g[1], K.ALU, "gurt geschosse")
+  add(g[2], STAHL, "gurt glieder")
+  add(zy([[-0.162, 0.002], [-0.076, 0.002], [-0.078, -0.070], [-0.088, -0.150], [-0.146, -0.166], [-0.164, -0.120]], 0.030, 0.092).bevel(0.016, 2).soft_move([0.09, -0.13, -0.11], 0.08, [0.016, -0.010, 0]).smooth(50), "kamaz_5350_plane", "huelsensack")
+  add(geom.merge(kiste(0.027, -0.004, -0.166, 0.094, 0.005, -0.072).bevel(0.002, 1)), WAFFE, "huelsensack rahmen")
+  return t
+}
+
+/// der Lauf mit seinen Rippen und Ringen, dem Gasrohr, dem angelegten Zweibein, Korn und Feuerdämpfer
+fn lauf() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "lauf ${name}")) }
+  let y = 0.052
+  let gas = 0.020
+  add(_w(geom.merge([um_z([[0, 0.205], [0.0135, 0.205], [0.0135, 0.500], [0.0112, 0.506], [0.0112, 0.728], [0, 0.728]], 14, 35).move(0, y, 0)] + [kiste(-0.0013, 0.0125, 0.234, 0.0013, 0.0190, 0.496).rotate_z(36.0 * i + 18).move(0, y, 0) for i in 0..10] + [walze_z(0.0085, 0.205, 0.515, 0, gas, 10), um_z([[0, 0.515], [0.0080, 0.515], [0.0080, 0.557], [0.0055, 0.560], [0, 0.566]], 10, 35).move(0, gas, 0)])), STAHL, "rohr")
+  let ring = fn(z0, z1, r) { return um_z([[0.0120, z0], [r, z0], [r, z1], [0.0120, z1], [0.0120, z0]], 14, 35).move(0, y, 0) }
+  add(_w(geom.merge(ring(0.2145, 0.240, 0.0215), ring(0.300, 0.316, 0.0205), ring(0.404, 0.420, 0.0205), ring(0.484, 0.502, 0.0208), kiste(-0.0125, gas - 0.010, 0.512, 0.0125, y + 0.0135, 0.552).bevel(0.003, 1), ring(0.640, 0.670, 0.0165), ring(0.690, 0.716, 0.0160),
+    zy([[0.691, y + 0.011], [0.715, y + 0.011], [0.711, 0.099], [0.694, 0.099]], -0.006, 0.006), seiten(kiste(0.0055, 0.097, 0.695, 0.0078, 0.1165, 0.710)), rohr_durch(0.0040, [[0, 0.0185, 0.308], [0, 0.0560, 0.304], [0, 0.0580, 0.316], [0, 0.0580, 0.404], [0, 0.0560, 0.416], [0, 0.0185, 0.412]], 6).rotate_z(-62).move(0, y, 0))), WAFFE, "beschlag")
+  add(_w(geom.merge(kiste(-0.0012, 0.098, 0.7010, 0.0012, 0.1110, 0.7040), um_z([[0, 0.722], [0.0128, 0.722], [0.0145, 0.732], [0.0145, 0.800], [0.0125, 0.805], [0.0070, 0.805], [0.0070, 0.780], [0, 0.780]], 12, 35).move(0, y, 0))), STAHL, "feuerdaempfer")
+  add(_w(geom.merge(kiste(-0.021, -0.008, 0.216, 0.021, 0.028, 0.350).bevel(0.005, 1), walze_z(0.0095, 0.316, 0.402, 0, 0.058, 10).rotate_z(-62).move(0, y, 0))), KUNST, "schale")
+  let z = []
+  for s in [1, -1] { z.push(rohr_durch(0.0058, [[s * 0.010, 0.029, 0.655], [s * 0.020, 0.024, 0.545], [s * 0.027, 0.021, 0.385]], 7)); z.push(kiste(s * 0.027 - 0.007, 0.012, 0.368, s * 0.027 + 0.007, 0.030, 0.392).bevel(0.002, 1)) }
+  z.push(kiste(-0.013, 0.022, 0.644, 0.013, 0.038, 0.666).bevel(0.002, 1))
+  add(_w(geom.merge(z)), WAFFE, "zweibein")
+  add(_w(geom.merge([kiste(-0.0010, 0.0130, 0.740, 0.0010, 0.0149, 0.792).rotate_z(72.0 * i).move(0, y, 0) for i in 0..5])), K.DUNKEL, "feuerdaempfer schlitze")
+  return t
+}
