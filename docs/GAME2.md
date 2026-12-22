@@ -4960,6 +4960,7 @@ Das Modell ist `content/geraet/fernglas.jfs` (`munster_fernglas`; ohne es geback
 `tools/glas_posen.py` und schreibt es nach `content/militaer/glashaltung.jfs`; geprüft mit `modeltool soldat.jfs --param glas=1 --pruefen --bewegung`. Für das Spiel ist es
 die Nummer nach der letzten Waffe (`soldat::GLAS`). Bild davor und hindurch: `src/bild_fernglas.rs`, `src/fernglas_hud.rs`. Geprüft in `--test fernglas`,
 Fensterskript `tests/munster/fernglas.uis`.
+
 ## Munster: Die Anzeige (Stand 22.12.2026)
 
 Der Nutzer fand die Anzeige im Spiel „furchtbar und verbuggt“ und wollte alles neu. Aus drei Entwürfen (`Documents\JFLib-wip-archiv\hud-entwuerfe`) hat er C „Vier Ecken“
@@ -5005,6 +5006,7 @@ selbst. `tests/munster/anzeige.uis` prüft im laufenden Spiel Tab, Karte, Pause,
 1 beschädigt, 2 eben getroffen und in Brand, 3 alles ausgefallen, 4 verloren).
 
 **Zeit:** Die ganze Anzeige kostet 20 bis 50 µs CPU je Bild (Prüfgruppe `hud`, Leopard 2, nebenan liefen andere Programme).
+
 ## Militär-Welle 3: Visiere, Fahrersichten und das Zielen (Stand 22.12.2026)
 
 Vorher sah jeder Fahrer durch denselben Panzerspiegel mit einem Kopf, der sich um 26 Grad drehte, auch im Wolf und im Lastwagen; jedes Dach-MG hatte die runde
@@ -5057,3 +5059,49 @@ gesenkter Nase genauso weit wie im Schweben. Die Gruppe hat 355 Prüfungen. Blei
 | Mi-28N | 35° | 15 cm | 100 % |
 
 „Frei“ ist der schlechteste Augenblick des Flugs. Verlangt sind 60 %, denn die Streben der Scheiben stehen weiter im Bild.
+
+## Militär-Runde 3: die Kaserne hinter dem Hof (Stand 22.12.2026)
+
+Der Wunsch des Nutzers: „Die Kaserne und Garagen Stellplätze wird generell nach hinten ein wenig ausgebaut. Neue Gebäude wie z.B. eine Werkstatt."
+Der Hof und die vier Hallen an seiner Südseite bleiben, wie sie waren; dahinter liegt bis z = 1112 ein Kasernengelände mit eigenem Zaun und Westtor. Vor dem Tor führt eine Straße außen am Zaun entlang nach
+Norden zur Schießbahn der Infanterie; wo deren Sandweg den Zaun kreuzt (z = 739), hat er eine Lücke.
+
+**Wo was steht** (`crates/game2_core/kaserne.rs`, alles in Tabellen; x nach Osten, z nach Süden):
+
+| Tabelle | Inhalt |
+|---|---|
+| `FLAECHEN`, `ECKEN` | Straßen, Höfe und Wege als Rechtecke, die sich berühren und nie überlappen; die Innenkurven dazwischen mit ihrem Radius (meist 9 m) |
+| `HAEUSER` | siebzehn Bauten mit Front und Grundfläche: Werkstatt, zwei Unterstände, Garagen, Waschplatte, Lagerhaus, Heizhaus, Trafo, Stab, vier Unterkünfte (drei Bauformen), Kantine, Sanitätsgebäude, Munitionsbunker, Westtor |
+| `REIHEN` | die freien Stellplätze: 16 für Laster mit Anhänger (5 × 18 m), je zwölf in den beiden Unterständen (6,6 × 11 m) |
+| `KLEIN`, `BAEUME` | Lampen, Bänke, Fahrradständer, Müllnischen, Hecken, Wegweiser, Schaukästen, Sportplatz mit zwei Toren, Hindernisbahn, Grillhütte; Birken, Kiefern, Wacholder |
+| `WALL`, `GRUBE` | der Erdwall über dem Munitionsbunker (5 m, man kann hinauf); die Arbeitsgrube der Werkstatt, mit Rosten abgedeckt |
+
+`munster.rs` fragt dort nur nach: `platte` (Beton, nichts wächst, niemand gräbt), `wall`, `grube`, `weg` (die Besatzungen fahren hinten nur auf den
+Betonstraßen), `zaun`, `bauten`. Die Kästen für die Kollision stehen in `content/munster/masse.jfs`. Auf der Karte des Spielers erscheinen Straßen und
+Häuser von selbst, dazu die Namen „Kaserne" und „Werkstatt".
+
+**Die Werkstatt** (`content/munster/werkstatt.jfs`): fünf Spuren, jede mit offenem Tor nach Norden; hinter den Spuren 1 und 2 steht auch das Südtor offen, dort
+fährt man durch. Was auf einer Spur steht und nicht rollt, wird instand gesetzt, gleich welcher Seite es gehört (`gefecht.rs` `versorgen`, nach denselben Regeln wie beim
+Bergepanzer: `panzer.rs` `reparieren`). Ein Wrack bleibt ein Wrack.
+
+**Das Bild** (`src/bild_kaserne.rs`): Straßen, Bordsteine, Striche und die Linien des Sportplatzes werden aus den Tabellen gebaut, in Stücken; die Stoffe kommen aus
+`belag.jfs`. `lichter` stellt Lampen ans Auge: sechs in der Werkstatt, auch bei Tag, und in der Dämmerung die acht nächsten Laternen an Straßen und Wegen; sie werden mit dem Abstand
+weich ein- und ausgeblendet. Die Bauten teilen sich zwei Bibliotheken: `kasernenbau.jfs` (Einrichtung, Mauern, Dächer) und `kasernenklein.jfs` (alle
+Kleinteile, `art=`). Neu im `modeltool` sind die Texturen `clinker`, `pantile`, `asphalt` und `paver`.
+
+**Prüfen:** `--test kaserne` (`src/t_kaserne.rs`, `--teil lage,fahren,hallen,gehen,werkstatt`): nichts steht ineinander, auf einer Straße oder schwebt, kein Bordstein kreuzt eine Straße, der Zaun ist nur an Straßen, Tor und Pforte offen; ein Leopard und ein
+Lkw mit Anhänger fahren durch alle Straßen, in die Hallen hinein und wieder heraus, ohne etwas zu berühren; zu Fuß ist alles zu erreichen und man bleibt nirgends
+hängen; die Werkstatt repariert, daneben nicht. Jeder Prüfung wird auch etwas Falsches gezeigt, das sie finden muss. Bilder: `--munster-bilder ORDNER --nur kaserne`.
+
+**Was es kostet** (RTX 2070 SUPER, Stufe Voll, Median über 180 Bilder; gemessen wurde nur, wenn die Karte vorher ruhig war, „vorher" zweimal, „nachher" der
+eine Lauf, den kein anderes Programm störte; Stand vor dem Zusammenführen, also mit denselben Fahrzeugen):
+
+| Ort | GPU vorher | GPU nachher | Dreiecke der Kamera (Tausend) | Zeichenbefehle |
+|---|---|---|---|---|
+| Hof, Blick nach hinten von oben | 5,04 / 4,95 ms | 5,03 ms | 2442 → 2596 | 2793 → 3059 |
+| Hof, vom Boden | 5,08 / 5,01 ms | 5,27 ms | 2929 → 3039 | 3531 → 3686 |
+| Heide am Boden | 7,47 / 7,62 ms | 7,50 ms | gleich | gleich |
+| Kaserne, vom Tor nach Osten | – | 4,39 ms | 1065 | 1477 |
+| Kaserne, in der Werkstatt | – | 4,48 ms | 328 | 542 |
+
+Dazu 232 000 Dreiecke in den Modellen des Platzes und 18 MB Texturen. Die beiden Gefechtsbilder derselben Messung taugen nicht zum Vergleich: ihre Kamera folgt dem nächsten Paar, und das Gefecht verläuft anders.

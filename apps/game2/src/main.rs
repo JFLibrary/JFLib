@@ -76,6 +76,7 @@ mod bild_bank;
 mod bild_leute;
 mod bild_munster;
 mod bild_krater;
+mod bild_kaserne;
 mod bild_ladung;
 mod bild_flugplatz;
 mod bild_fallschirm;
@@ -146,6 +147,7 @@ mod t_krater;
 mod t_gefecht;
 mod t_handwaffen;
 mod t_munster;
+mod t_kaserne;
 mod t_panzer;
 mod t_fahrwerk;
 mod t_fernglas;
@@ -234,7 +236,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "visiere", "hud"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "kaserne", "visiere", "hud"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -274,6 +276,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "flug" => t_flug::run(&mut c),
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),
+            // (military round 3) the back of the barracks
+            "kaserne" => t_kaserne::run(&mut c),
             "pegasus" => t_pegasus::run(&mut c),
             "kabine" => t_pegasus::run_kabine(&mut c),
             "aufklaerung" => t_aufklaerung::run(&mut c),

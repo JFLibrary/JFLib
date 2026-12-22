@@ -1,0 +1,16 @@
+// (Munster) Die Beläge der Kaserne als Muster, wie boden.jfs: fünf Platten 2 x 2 m nebeneinander, jede mit einem Material, ihre UV von 0 bis 1.
+// Das Spiel nimmt nur die Texturen (src/bild_kaserne.rs): Asphalt auf 8 m gelegt, Verbundpflaster auf 3,2 m, Gehwegplatten auf 4 m, der
+// Bordstein auf 4 m, die Farbe der Striche auf 1 m.
+//   modeltool belag.jfs --out DIR --cameras --tex 2048
+let mat = import("material.jfs")
+model.name("Beläge der Kaserne")
+let ARTEN = ["asphalt", "pflaster", "platten", "bord", "strich"]
+for k in 0..5 {
+  let art = ARTEN[k]
+  mat.nimm(["belag_${art}"])
+  model.add(geom.box(2.0, 0.05, 2.0).move(1.0, -0.05, -1.0).uv(1.0).move(2.2 * (k - 2) - 1.0, 0, 1.0), "belag_${art}", "belag ${art}")
+}
+model.exempt("belag *", ["floats"])
+model.expect_fit()
+model.camera("oben", [0, 13.5, 0.01], [0, 0, 0], 45, 2000, 440)
+model.camera("schraeg", [0, 2.4, 6.4], [0, 0, 0.2], 60, 2000, 800)

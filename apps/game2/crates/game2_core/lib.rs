@@ -51,6 +51,8 @@ pub mod leben;
 pub mod orte;
 /// the roads the traffic drives on
 pub mod munster;
+/// the barracks of the training area
+pub mod kaserne;
 pub mod netz;
 /// the people of the town
 pub mod passanten;

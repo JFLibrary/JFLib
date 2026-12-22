@@ -1649,6 +1649,9 @@ impl Szene {
             if let Some(st) = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr)) {
                 p.rauch().eigene.extend(crate::schirme::licht(&st.lage, self.bild.ansicht.eye));
             }
+            if let Some(gel) = self.gelaende.as_deref() {
+                p.rauch().eigene.extend(crate::bild_kaserne::lichter(gel, self.bild.ansicht.eye, self.bild.zeit == Tageszeit::Daemmerung));
+            }
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
             // ((L1, L2 R2: --mip-strom) the vehicles' textures as large as they are seen)
             let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);

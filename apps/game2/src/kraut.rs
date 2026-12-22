@@ -122,16 +122,25 @@ impl Maske {
                 let (x, z) = (i as f64 - HALB, k as f64 - HALB);
                 // (a little beyond the slabs' edge too: nothing grows through a joint)
                 let beton = [(0.0, 0.0), (0.9, 0.0), (-0.9, 0.0), (0.0, 0.9), (0.0, -0.9)].iter().any(|(a, b)| g.beton_da(x + a, z + b));
+                // (in the back of the barracks paths of 2 m lie in the grass: the tufts keep clear of them)
+                let beton = beton || game2_core::kaserne::drin(x, z) && (0..8).any(|i| { let (s, c) = sincos(core::f64::consts::FRAC_PI_4 * i as f64); g.beton_da(x + 1.5 * c, z + 1.5 * s) });
                 let wald = munster::wald(x, z);
                 let v = if beton { 0.0 } else { 1.0 - 0.8 * munster::stufe(0.55, 0.9, wald) };
                 // (mown where men look after it)
-                let platz = (x.abs() < 345.0 && (z - 830.0).abs() < 165.0) || ((x - 520.0).abs() < 140.0 && (z - 800.0).abs() < 130.0);
-                d.push([(255.0 * v * if platz { 0.35 } else { 1.0 }) as u8, if platz { 150 } else { 0 }]);
+                let platz = (x.abs() < 345.0 && (z - 900.0).abs() < 235.0) || ((x - 520.0).abs() < 140.0 && (z - 800.0).abs() < 130.0);
+                // (the sports ground is played on)
+                let sport = x > game2_core::kaserne::SPORT[0] - 1.0 && x < game2_core::kaserne::SPORT[2] + 1.0 && z > game2_core::kaserne::SPORT[1] - 1.0 && z < game2_core::kaserne::SPORT[3] + 1.0;
+                d.push([(255.0 * v * if sport { 0.08 } else if platz { 0.35 } else { 1.0 }) as u8, if platz { 150 } else { 0 }]);
             }
         }
         let mut m = Maske { n, d, neu: None };
         // the buildings: nothing under them
         for b in &g.bauten {
+            // (the barracks' things: what stands on slabs has nothing under it already, kaserne.rs)
+            if game2_core::kaserne::bauten().any(|k| k.0 == b.art && (k.1 - b.ort.x).abs() < 0.1 && (k.2 - b.ort.z).abs() < 0.1) {
+                m.setzen(b.ort.x, b.ort.z, 0.6, |q| q[0] = 0);
+                continue;
+            }
             let r = match b.art {
                 "halle" | "hangar" => 16.0,
                 "kaserne" => 12.0,

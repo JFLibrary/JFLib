@@ -481,6 +481,11 @@ impl Teile {
         // ---- the concrete, the pads
         let pad = h.gruppen("hpad", &[])?;
         beton(h.r, s, g, stoffe[4], pad.is_none()).map_err(fehler)?;
+        // ---- the streets of the barracks (bild_kaserne.rs)
+        h.v.verblassen = true;
+        let belag = h.gruppen("belag", &crate::bild_kaserne::TEILE)?.filter(|g| g.iter().all(|n| !n.is_empty()));
+        h.v.verblassen = false;
+        crate::bild_kaserne::neu(h.r, s, stoffe[4], belag.map(|g| g.iter().map(|n| n[0].1).collect())).map_err(fehler)?;
         let stelle = |s: &mut Scene, n: &Netz, i: &Iso, gross: f32| -> Result<Vec<InstanceId>, String> {
             n.iter().map(|&(mesh, material)| s.add(Instance { mesh, material, transform: transform(i, [gross; 3]) }).map_err(fehler)).collect()
         };

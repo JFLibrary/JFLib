@@ -1,0 +1,83 @@
+// (Munster) Die Garagen der Kaserne, 46 x 10 m, 5,4 m hoch: acht Boxen von 5,6 m hinter Pfeilern aus Klinker, ein flaches Pultdach nach hinten;
+// Rolltore von 4,4 x 4,2 m, drei davon offen (die 2., die 5. und die 7. von +x aus gezählt), dahinter leer bis auf das, was an der Rückwand steht.
+// Die Kästen in masse.jfs.
+//   modeltool garagen.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let k = import("kasernenbau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Garagen")
+mat.nimm(["hallenboden", "sichtbeton", "klinker", "putz_innen", "putz_grau", "blech_tor", "dachpappe", "stahl", "stahl_gelb", "stahl_rot", "stahl_blau", "stahl_dunkel", "stahl_weiss", "zink", "leuchte", "farbe_weiss", "farbe_schwarz",
+  "farbe_rot", "holz", "gummi", "karton", "scheibe_oliv", "fensterrahmen", "fensterglas"])
+let s = b.neu()
+let OFFEN = [1, 4, 6]
+let H = 4.95
+let xm = fn(i) { return 20.125 - 5.75 * i }
+b.dazu(s, "boden", "hallenboden", kasten(-23, -0.5, -5, 23, 0.0, 5))
+// ---- vorn: neun Pfeiler, darüber ein Sturz; Rückwand und Giebel; zwischen den Boxen Wände
+for i in 0..9 {
+  let x = 23.0 - 5.75 * i
+  let a = i == 0 ? x - 0.675 : x - 0.675
+  b.dazu(s, "pfeiler", "klinker", kasten(i == 8 ? -23.0 : x - 0.675, 0.0, 4.6, i == 0 ? 23.0 : x + 0.675, H, 5.0))
+}
+b.dazu(s, "sturz", "sichtbeton", kasten(-23.02, 4.2, 4.56, 23.02, H, 5.02))
+let hf = []
+for i in 0..8 { hf.push({x: 20.125 - 5.75 * i, y: 3.0, b: 2.4, h: 0.8, art: "fenster", fl: 3}) }
+b.fassade(s, b.hinten(-5.0), 46.0, H, 0.24, "klinker", hf, "rueckwand")
+for q in [-1, 1] { b.dazu(s, "giebel", "klinker", kasten(math.min(q * 23.0, q * 22.76), 0.0, -4.76, math.max(q * 23.0, q * 22.76), H, 4.6)) }
+for i in 1..8 { b.dazu(s, "zwischenwand", "putz_innen", kasten(23.0 - 5.75 * i - 0.10, 0.0, -4.76, 23.0 - 5.75 * i + 0.10, H, 4.6)) }
+// ---- das Dach: eine Platte mit Pappe, vorn eine Blende, hinten die Rinne
+b.dazu(s, "decke", "sichtbeton", kasten(-23.3, H, -5.35, 23.3, H + 0.18, 5.5))
+b.dazu(s, "dach", "dachpappe", geom.extrude([[-5.35, H + 0.18], [5.45, H + 0.18], [5.45, H + 0.40], [-5.35, H + 0.22]], 46.6).rotate_y(-90))
+b.dazu(s, "blende", "stahl_weiss", kasten(-23.34, H - 0.02, 5.5, 23.34, H + 0.44, 5.53))
+b.rinne(s, -23.3, 23.3, H + 0.18, -5.352, -1)
+for x in [-22.6, -5.75, 11.5] {
+  b.fallrohr(s, x, -5.054, 0.02, H - 0.42)
+  b.dazu(s, "fallrohr", "zink", geom.sweep(profile.circle(0.05, 10), [[x, H + 0.13, -5.428], [x, H - 0.05, -5.40], [x, H - 0.32, -5.09], [x, H - 0.48, -5.054]]))
+}
+// ---- die Tore, ihre Schienen, Nummern, Lampen
+for i in 0..8 {
+  let x = xm(i)
+  for q in [-1, 1] { b.dazu(s, "torschiene", "stahl_dunkel", kasten(x + q * 2.20 - 0.06, 0.0, 4.48, x + q * 2.20 + 0.06, 4.32, 4.6)) }
+  b.dazu(s, "torkasten", "stahl_dunkel", kasten(x - 2.4, 4.30, 4.16, x + 2.4, 4.80, 4.56))
+  if !OFFEN.contains(i) {
+    b.dazu(s, "tor", "blech_tor", kasten(x - 2.19, 0.012, 4.52, x + 2.19, 4.32, 4.56))
+    b.dazu(s, "tor griff", "zink", kasten(x - 0.12, 0.95, 4.56, x + 0.12, 1.0, 4.60))
+  } else {
+    b.dazu(s, "tor", "blech_tor", kasten(x - 2.19, 4.08, 4.52, x + 2.19, 4.32, 4.56))
+    b.leuchte(s, x, H, 1.5, 1.6, true)
+    b.leuchte(s, x, H, -2.0, 1.6, true)
+  }
+  b.dazu(s, "nummer tafel", "farbe_weiss", kasten(x - 0.30, 4.32, 5.02, x + 0.30, 4.84, 5.04))
+  b.dazu(s, "nummer", "farbe_schwarz", b.ziffer("${i + 1}", 0.36, 0.006).move(x, 4.40, 5.04))
+}
+for x in [17.25, 5.75, -5.75, -17.25] {
+  b.dazu(s, "wandlampe", "stahl_dunkel", kasten(x - 0.16, 3.7, 5.0, x + 0.16, 3.84, 5.12))
+  b.dazu(s, "wandlampe glas", "leuchte", kasten(x - 0.13, 3.67, 5.02, x + 0.13, 3.7, 5.11))
+}
+// ---- in den offenen Boxen an der Rückwand
+k.werkbank(s, xm(1) + 0.9, -4.3, 0)
+k.schrank(s, xm(1) - 1.2, -4.46, 0, "stahl_blau")
+k.regal(s, xm(4) + 0.6, -4.36, 0)
+k.faesser(s, xm(4) - 1.7, -4.28, 0)
+k.reifenstapel(s, xm(6) + 1.6, -4.1, 3)
+k.kisten(s, xm(6) + 0.2, -4.2, 0)
+k.schrank(s, xm(6) - 1.3, -4.46, 0, "stahl")
+for i in OFFEN { b.loescher(s, fn(m) { return m.rotate_y(-90).move(xm(i) + 2.775, 0, 0) }, 2.6, 0.0) }
+b.fertig(s)
+b.regeln()
+k.regeln()
+model.allow("pfeiler", ["sturz", "pfeiler", "zwischenwand", "giebel", "boden", "wandlampe", "torschiene", "torkasten"], 0.5)
+model.allow("sturz", ["zwischenwand", "giebel", "torkasten", "nummer*", "torschiene"], 0.3)
+model.allow("torkasten", ["tor", "torschiene", "zwischenwand"], 0.5)
+model.allow("tor*", ["tor*"], 0.3)
+model.allow("dach", ["blende", "decke", "rinne"], 0.05)
+model.allow("fallrohr", ["decke", "rueckwand", "sturz"], 0.06)
+model.allow("rinne", ["decke", "dach"], 0.08)
+model.exempt(["fallrohr", "rinne", "blende", "loescher*"], ["free_end", "floats"])
+model.expect_fit()
+model.budget(24000)
+model.camera("vorn", [14, 1.75, 22], [2, 2.4, 0], 66, 1800, 900)
+model.camera("schraeg", [30, 9, 24], [4, 2, 0], 48, 1600, 900)
+model.camera("box", [14.4, 1.7, 8.5], [14.3, 1.9, -4], 65, 1400, 1000)
