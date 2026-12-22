@@ -404,7 +404,15 @@ pub fn hoehe(x: f64, z: f64, h: f64) -> f64 {
 
 /// nothing stands or grows there: the water, its banks, the level ground at the ditch
 pub fn frei(x: f64, z: f64) -> bool {
-    x > 660.0 && (kasten(TERRASSE, x, z) < 4.0 || kasten(PLATZ, x, z) < 12.0 || ufer(x, z, 6.0).is_some())
+    x > 660.0 && (kasten(TERRASSE, x, z) < 4.0 || kasten(PLATZ, x, z) < 12.0 || ufer(x, z, 6.0).is_some() || am_uebergang(x, z, 2.0))
+}
+
+/// on the level place before a crossing or so near it (m)
+fn am_uebergang(x: f64, z: f64, rand: f64) -> bool {
+    UEBERGAENGE.iter().any(|u| {
+        let (l, s) = u.von(x, z);
+        s.abs() <= WAND + rand && l.abs() <= 0.5 * u.weite + VORPLATZ + rand
+    })
 }
 
 /// how much of the wood is left there: 0 none .. 1 as it was
@@ -417,6 +425,19 @@ pub fn wald(x: f64, z: f64) -> f64 {
         w *= stufe(5.0, 9.0 + 26.0 * rausch(x, z, 48.0, 67), u.d);
     }
     w
+}
+
+/// the slabs of concrete [x0, z0, x1, z1]: the paved place, its ramps, the places before the ditch's crossings behind the tops of their walls
+pub fn platten() -> Vec<[f64; 4]> {
+    let mut v = Vec::from([[PLATZ[0] - PLATZ[2], PLATZ[1] - PLATZ[3], PLATZ[0] + PLATZ[2], PLATZ[1] + PLATZ[3]]]);
+    v.extend(RAMPEN.iter().map(|(o, r)| [min(o[0], o[0] + r * RAMPE_L), o[1] - RAMPE_B, max(o[0], o[0] + r * RAMPE_L), o[1] + RAMPE_B]));
+    for u in &UEBERGAENGE {
+        for r in [-1.0, 1.0] {
+            let (a, b) = (u.ort(r * (0.5 * u.weite + MAUER), -WAND), u.ort(r * (0.5 * u.weite + VORPLATZ), WAND));
+            v.push([min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])]);
+        }
+    }
+    v
 }
 
 /// concrete lies there
@@ -469,13 +490,16 @@ pub const FUSS: [f64; 2] = [848.0, 642.0];
 pub const ROHR_Z: f64 = 8.0;
 const ROHR_B: f64 = 6.0;
 
+/// how broad a wall's top is
+const MAUER: f64 = 1.0;
+
 /// the top of a crossing's wall: concrete, a metre broad, level with the place behind it
 pub fn mauer(x: f64, z: f64) -> bool {
     x > 720.0
         && UEBERGAENGE.iter().any(|u| {
             let (l, s) = u.von(x, z);
             let l = l.abs() - 0.5 * u.weite;
-            s.abs() <= WAND + 0.6 && (0.0..1.0).contains(&l)
+            s.abs() <= WAND + 0.6 && (0.0..MAUER).contains(&l)
         })
 }
 

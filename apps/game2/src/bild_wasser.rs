@@ -52,6 +52,66 @@ fn schaum(g: &Gelaende, hindernisse: &[Hindernis], x: f64, z: f64, tief: f64, v:
     s
 }
 
+/// a plate of slabs, 4 m each, on the ground as it is (a ramp goes down), its edges down into it: the places, their turns in the texture, the
+/// triangles, where it lies
+#[allow(clippy::type_complexity)]
+pub fn platte(g: &Gelaende, [x0, z0, x1, z1]: [f64; 4]) -> (Vec<[f32; 3]>, Vec<[f32; 2]>, Vec<u32>, Vec3) {
+    const TAFEL: f64 = 4.0;
+    let ort = Vec3::new(0.5 * (x0 + x1), 0.0, 0.5 * (z0 + z1));
+    let (mut p, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new());
+    let mut punkt = |x: f64, z: f64, tief: f64, u: f64, v: f64| {
+        // (its height is the ground's just within the plate: beside it the bank falls away)
+        let y = g.hoehe(clamp(x, x0, x1), clamp(z, z0, z1)) - tief;
+        p.push([(x - ort.x) as f32, y as f32, (z - ort.z) as f32]);
+        uv.push([u as f32, v as f32]);
+    };
+    let mut viereck = |o: u32| ix.extend([o, o + 2, o + 1, o, o + 3, o + 2]);
+    let mut o = 0;
+    let (nx, nz) = (((x1 - x0) / TAFEL + 0.999) as i64, ((z1 - z0) / TAFEL + 0.999) as i64);
+    for k in 0..nz {
+        for i in 0..nx {
+            // (each turned or mirrored by its place: no crack comes back in rows)
+            let wurf = (munster::rausch(x0 + i as f64 + 0.5, z0 + k as f64 + 0.5, 1.0, 77) * 4096.0) as u32;
+            for (a, b) in [(0.0f64, 0.0f64), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                let (x, z) = (min(x0 + TAFEL * (i as f64 + a), x1), min(z0 + TAFEL * (k as f64 + b), z1));
+                let (mut u, mut v) = ((x - x0) / TAFEL - i as f64, (z - z0) / TAFEL - k as f64);
+                if wurf & 1 != 0 {
+                    (u, v) = (v, u);
+                }
+                if wurf & 2 != 0 {
+                    u = 1.0 - u;
+                }
+                if wurf & 4 != 0 {
+                    v = 1.0 - v;
+                }
+                punkt(x, z, 0.0, u, v);
+            }
+            viereck(o);
+            o += 4;
+        }
+    }
+    // the edges: 30 cm down, a hand's breadth out
+    let ecken = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+    for k in 0..4 {
+        let (a, b) = (ecken[k], ecken[(k + 1) % 4]);
+        let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+        let lang = sqrt(dx * dx + dz * dz);
+        let aus = [0.06 * dz / lang, -0.06 * dx / lang];
+        let n = (lang / TAFEL + 0.999) as i64;
+        for i in 0..n {
+            let (s, t) = (min(TAFEL * i as f64, lang), min(TAFEL * (i + 1) as f64, lang));
+            for (w, unten) in [(t, false), (s, false), (s, true), (t, true)] {
+                let (x, z) = (a[0] + dx * w / lang, a[1] + dz * w / lang);
+                let (r, tief) = if unten { (1.0, 0.3) } else { (0.0, 0.0) };
+                punkt(x + r * aus[0], z + r * aus[1], tief, 0.02 + 0.07 * r, w / TAFEL);
+            }
+            viereck(o);
+            o += 4;
+        }
+    }
+    (p, uv, ix, ort)
+}
+
 /// the map of Munster's water
 pub fn karte(g: &Gelaende, klasse: GpuClass) -> Water {
     let [x0, z0, x1, z1] = FELD;

@@ -281,6 +281,14 @@ fn absturz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         c.note(&format!("{}: liegt {ein:.1} m unter dem Spiegel bei ({:.0}, {:.0}), {:.0} % voll, Wrack {}", art.name(), l.x, l.z, 100.0 * p.wasser.rumpf.voll, p.zerstoert()));
         c.check(ein > 1.5 && p.wasser.rumpf.voll >= 1.0 && (p.zerstoert() || p.wasser.verloren()), || format!("{} geht im Fluss nicht unter: {ein:.1} m tief", art.name()));
         c.check(p.schaden.brennt == 0.0, || format!("{} brennt unter Wasser", art.name()));
+        // ---- a fire down there goes out at once, one on the bank burns on
+        s.panzer_dazu(Art::Leopard, (Vec3::new(830.0, fluss::UFER_Y + 0.05, 610.0), OST), (Vec3::new(830.0, fluss::UFER_Y + 0.05, 610.0), OST));
+        for p in s.gefecht.iter_mut().flat_map(|g| g.panzer.iter_mut()) {
+            p.schaden.brennt = 0.5;
+        }
+        lauf(&mut s, 5, &NICHTS);
+        let (unten, oben) = (panzer(&s, 0).schaden.brennt, panzer(&s, 1).schaden.brennt);
+        c.check(unten == 0.0 && oben > 0.5, || format!("ein Feuer: unter Wasser {unten:.2} s, am Ufer {oben:.2} s alt"));
     }
     Ok(())
 }
@@ -635,6 +643,13 @@ fn bruecken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     Ok(())
 }
 
+/// how far ahead of a bridge layer its bridge's middle comes to lie (the pictures)
+pub fn bruecke_vorn(b: &Bauart) -> Option<f64> {
+    let (_, profil, an) = b.bruecke.as_ref()?;
+    let aus: Vec<f64> = b.gelenke.iter().map(|g| if g.nutzen == game2_core::bauart::Nutzen::Legen { g.bis } else { g.ruhe }).collect();
+    Some(munster_z(b, &aus, *an) + 0.5 * (profil[0][0] + profil[profil.len() - 1][0]))
+}
+
 /// how far ahead of a vehicle's middle its bridge's own middle lies once all its joints are out
 fn munster_z(b: &Bauart, aus: &[f64], an: usize) -> f64 {
     game2_core::panzer::gelenk_iso(b, &Iso::IDENTITY, 0.0, 0.0, aus, an).pos.z
@@ -763,5 +778,18 @@ fn wege(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     c.check(nass == 0 && am > 20, || format!("{nass} von {am} Wegen im Osten gehen durchs Wasser, zum Beispiel {wo:?}"));
     c.note(&format!("{} Wegpunkte, {} Wege, {am} im Osten", knoten.len(), kanten.len()));
+    // ---- the drawn ways and roads: in the water only at the ford, over it only at the dam and the bridge
+    let mut nass = None;
+    for w in fluss::WEGE.iter().chain(&fluss::STRASSEN).flat_map(|w| w.windows(2)) {
+        for k in 0..=100 {
+            let t = f64::from(k) / 100.0;
+            let (x, z) = (w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t);
+            let nah = |o: [f64; 2], r: f64| (x - o[0]).abs() < r && (z - o[1]).abs() < 4.0;
+            if g.wasser(x, z) > 0.0 && !nah(fluss::FURT, 24.0) && !nah(fluss::DAMM, 14.0) {
+                nass = Some((x, z, g.wasser(x, z)));
+            }
+        }
+    }
+    c.check(nass.is_none(), || format!("ein Weg geht durchs Wasser: {nass:?}"));
     Ok(())
 }

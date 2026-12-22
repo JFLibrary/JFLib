@@ -1,0 +1,197 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster, water) the river, headless: the start screen's place "Uferplatz"; the player there, the map with the river and the ditch; a tank through
+# the ford stays dry (`cmd 62 0`); the same down the ramp into the river (`cmd 62 1`): the water comes in, its motor drowns, the player is out and
+# swims; R puts it back; the player wades and swims (`cmd 62 2`).  Pictures build/fluss_*.png (eight shots before each one judged: the
+# anti-aliasing over time)
+click "Militär"
+wait 300
+click "Uferplatz"
+wait 100
+expect text:"G95 und Panzerfaust 3  ·  Munster  ·  Uferplatz" exists
+shot build/fluss_schirm.png
+click "Starten"
+wait 9000
+shot build/fluss_platz.png
+wait 16
+shot build/fluss_platz.png
+wait 16
+shot build/fluss_platz.png
+wait 16
+shot build/fluss_platz.png
+wait 16
+shot build/fluss_platz.png
+wait 16
+shot build/fluss_platz.png
+wait 16
+shot build/fluss_platz.png
+wait 16
+shot build/fluss_platz.png
+wait 16
+key m
+wait 1200
+expect text:"Karte  ·  Truppenübungsplatz Munster" exists
+shot build/fluss_karte.png
+wait 16
+shot build/fluss_karte.png
+wait 16
+shot build/fluss_karte.png
+wait 16
+shot build/fluss_karte.png
+wait 16
+shot build/fluss_karte.png
+wait 16
+shot build/fluss_karte.png
+wait 16
+shot build/fluss_karte.png
+wait 16
+shot build/fluss_karte.png
+wait 16
+key m
+wait 300
+# ---- through the ford: dry
+cmd 62 0
+wait 400
+keydown w
+wait 7000
+shot build/fluss_furt.png
+wait 16
+shot build/fluss_furt.png
+wait 16
+shot build/fluss_furt.png
+wait 16
+shot build/fluss_furt.png
+wait 16
+shot build/fluss_furt.png
+wait 16
+shot build/fluss_furt.png
+wait 16
+shot build/fluss_furt.png
+wait 16
+shot build/fluss_furt.png
+wait 16
+wait 9000
+keyup w
+expect text:"Wasser dringt ein: zurück ans Ufer!" missing
+expect text:"Der Motor ist abgesoffen." missing
+shot build/fluss_drueben.png
+wait 16
+shot build/fluss_drueben.png
+wait 16
+shot build/fluss_drueben.png
+wait 16
+shot build/fluss_drueben.png
+wait 16
+shot build/fluss_drueben.png
+wait 16
+shot build/fluss_drueben.png
+wait 16
+shot build/fluss_drueben.png
+wait 16
+shot build/fluss_drueben.png
+wait 16
+# ---- down the ramp into the river
+cmd 62 1
+wait 400
+keydown w
+wait 6500
+shot build/fluss_rampe.png
+wait 16
+shot build/fluss_rampe.png
+wait 16
+shot build/fluss_rampe.png
+wait 16
+shot build/fluss_rampe.png
+wait 16
+shot build/fluss_rampe.png
+wait 16
+shot build/fluss_rampe.png
+wait 16
+shot build/fluss_rampe.png
+wait 16
+shot build/fluss_rampe.png
+wait 16
+wait 1500
+expect text:"Wasser dringt ein: zurück ans Ufer!" exists
+wait 1500
+expect text:"Der Motor ist abgesoffen." exists
+shot build/fluss_abgesoffen.png
+wait 16
+shot build/fluss_abgesoffen.png
+wait 16
+shot build/fluss_abgesoffen.png
+wait 16
+shot build/fluss_abgesoffen.png
+wait 16
+shot build/fluss_abgesoffen.png
+wait 16
+shot build/fluss_abgesoffen.png
+wait 16
+shot build/fluss_abgesoffen.png
+wait 16
+shot build/fluss_abgesoffen.png
+wait 16
+wait 9000
+keyup w
+expect text:"Das Fahrzeug sinkt: Du bist ausgestiegen." exists
+shot build/fluss_gesunken.png
+wait 16
+shot build/fluss_gesunken.png
+wait 16
+shot build/fluss_gesunken.png
+wait 16
+shot build/fluss_gesunken.png
+wait 16
+shot build/fluss_gesunken.png
+wait 16
+shot build/fluss_gesunken.png
+wait 16
+shot build/fluss_gesunken.png
+wait 16
+shot build/fluss_gesunken.png
+wait 16
+# ---- all as it was
+key r
+wait 800
+# ---- on foot into the water
+cmd 62 2
+wait 400
+keydown w
+wait 9000
+shot build/fluss_waten.png
+wait 16
+shot build/fluss_waten.png
+wait 16
+shot build/fluss_waten.png
+wait 16
+shot build/fluss_waten.png
+wait 16
+shot build/fluss_waten.png
+wait 16
+shot build/fluss_waten.png
+wait 16
+shot build/fluss_waten.png
+wait 16
+shot build/fluss_waten.png
+wait 16
+wait 16000
+shot build/fluss_schwimmt.png
+wait 16
+shot build/fluss_schwimmt.png
+wait 16
+shot build/fluss_schwimmt.png
+wait 16
+shot build/fluss_schwimmt.png
+wait 16
+shot build/fluss_schwimmt.png
+wait 16
+shot build/fluss_schwimmt.png
+wait 16
+shot build/fluss_schwimmt.png
+wait 16
+shot build/fluss_schwimmt.png
+wait 16
+# ---- he stands still in the current
+keyup w
+wait 500
+expect_nowarn

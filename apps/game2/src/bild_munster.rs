@@ -413,6 +413,11 @@ fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads:
             lege(p, uv, ix, ort)?;
         }
     }
+    // (water: the paved bank, its ramps, the places before the ditch's crossings)
+    for q in game2_core::fluss::platten() {
+        let (p, uv, ix, ort) = crate::bild_wasser::platte(g, q);
+        lege(p, uv, ix, ort)?;
+    }
     let mut platte = |x0: f64, z0: f64, x1: f64, z1: f64| {
         let ort = Vec3::new(0.5 * (x0 + x1), 0.0, 0.5 * (z0 + z1));
         let y = g.hoehe(ort.x, ort.z) as f32;
