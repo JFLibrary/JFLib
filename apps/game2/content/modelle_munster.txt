@@ -312,3 +312,6 @@ m1150_abv_wrack2 fahrzeuge/m1150_abv.jfs teile=1 zustand=ausgebrannt
 fv510_warrior fahrzeuge/fv510_warrior.jfs teile=1
 fv510_warrior_wrack1 fahrzeuge/fv510_warrior.jfs teile=1 zustand=beschaedigt
 fv510_warrior_wrack2 fahrzeuge/fv510_warrior.jfs teile=1 zustand=ausgebrannt
+m1074_jab fahrzeuge/m1074_jab.jfs teile=1
+m1074_jab_wrack1 fahrzeuge/m1074_jab.jfs teile=1 zustand=beschaedigt
+m1074_jab_wrack2 fahrzeuge/m1074_jab.jfs teile=1 zustand=ausgebrannt

@@ -775,10 +775,13 @@ const TROJAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2
 const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, rohr: [-5.0 * GRAD, 3.0 * GRAD], waffen: &[MG5], ..DIENST };
 
 /// the Abrams's hull with a plough across its whole width and two launchers for clearing lines
-const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, waffen: &[M2_127], ..DIENST };
+const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, rohr: [-8.0 * GRAD, 30.0 * GRAD], waffen: &[M2_127], ..DIENST };
 
 /// the British infantry fighting vehicle: a gun loaded by clips of three, slow and exact
 const WARRIOR: Werte = Werte { masse: 28_000.0, vor: 20.8, zurueck: 11.0, anzug: 3.0, kraft: 15.5, wenden: 0.90, turm_tempo: 45.0 * GRAD, rohr_tempo: 35.0 * GRAD, rohr: [-10.0 * GRAD, 45.0 * GRAD], waffen: &[RARDEN_30], mg_vorrat: 2000, ..BRADLEY };
+
+/// the Abrams's hull with a scissors bridge of 19 m
+const M1074_JAB: Werte = Werte { masse: 64_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.60, rohr: [-5.0 * GRAD, 5.0 * GRAD], waffen: &[M2_127], ..DIENST };
 
 struct Eintrag {
     datei: &'static str,
@@ -867,6 +870,7 @@ arten! {
     Titan "titan" "Titan" "In den Titan steigen" 0 TITAN;
     M1150Abv "m1150_abv" "M1150 ABV" "In den M1150 ABV steigen" 0 M1150_ABV;
     Warrior "fv510_warrior" "FV510 Warrior" "In den Warrior steigen" 0 WARRIOR;
+    M1074Jab "m1074_jab" "M1074 JAB" "In den M1074 JAB steigen" 0 M1074_JAB;
 }
 
 impl Art {
@@ -893,7 +897,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
