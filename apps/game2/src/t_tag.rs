@@ -159,7 +159,8 @@ pub(crate) fn tag(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
 /// a checksum of this part's own, the same on every system: the bread brought on foot, a shift driven to its second stop; every tick's
 /// place of the player and everything of the errands' and the shift's state each second
 fn rechnen(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(u64, u64), String> {
-    let mut b = bot(c, w)?;
+    // (without the story, whose people the traffic sees)
+    let mut b = crate::t_fahrten::bot_mit(c, w, false)?;
     let _ = b.s.story.apply(&game::story::Effects { list: alloc::vec![game::story::Effect::Set(String::from("schicht.frei"))] });
     b.mit = Some(Summe::default());
     brot(&mut b)?;

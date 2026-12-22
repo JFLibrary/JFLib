@@ -147,13 +147,13 @@ pub struct Zwischen {
     seite: Fach<(i32, i32)>,
 }
 
-fn breite(ui: &mut Ui, s: &str, px: i32, font: u32) -> i32 {
+pub(crate) fn breite(ui: &mut Ui, s: &str, px: i32, font: u32) -> i32 {
     ui.text.set_font(font, px << 8);
     ui.text.width(s)
 }
 
 /// a text in lines no wider than w
-fn umbruch(ui: &mut Ui, s: &str, px: i32, font: u32, w: i32) -> Vec<String> {
+pub(crate) fn umbruch(ui: &mut Ui, s: &str, px: i32, font: u32, w: i32) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut z = String::new();
     for wort in s.split(' ') {

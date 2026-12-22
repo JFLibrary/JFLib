@@ -1284,7 +1284,7 @@ impl App2 {
         }
         let lh = ui.dp(22);
         let pad = ui.dp(10);
-        let bw = zeilen.iter().map(|z| text_w(z, ui.dp(15))).max().unwrap_or(0) + 2 * pad;
+        let bw = zeilen.iter().enumerate().map(|(i, z)| crate::zwischen::breite(ui, z, ui.dp(15), if i == 0 && stark { ui::FONT_SEMI } else { ui::FONT_REG })).max().unwrap_or(0) + 2 * pad + ui.dp(4);
         let bh = zeilen.len() as i32 * lh + 2 * pad - ui.dp(4);
         let x0 = match ax {
             0 => x,
@@ -1310,6 +1310,7 @@ impl App2 {
         if s.am_werk() {
             return;
         }
+        let mut unter_auftrag = m;
         // (Munster) the training area has no money and no quests: the range's count instead
         if let Some(k) = &s.karte {
             crate::panzer_hud::bahn(ui, w, s, k);
@@ -1320,20 +1321,21 @@ impl App2 {
             links.push(if n > 1 { format!("{} × {}", n, t(&name)) } else { t(&name) });
         }
         App2::block(ui, m, m, 0, &links, true);
-        // the quest
+        // the quest (beside the street's name in the middle)
         if let Some((titel, schritt)) = s.auftrag() {
-            let mut z = alloc::vec![t(&titel), t(&schritt)];
+            let mut z = alloc::vec![t(&titel)];
+            z.extend(crate::zwischen::umbruch(ui, &t(&schritt), ui.dp(15), ui::FONT_REG, w / 2 - m - ui.dp(130)));
             if s.kapitel.is_some() {
                 z.push(format!("[N]  {}", t("Notizbuch")));
             }
+            unter_auftrag += z.len() as i32 * ui.dp(22) + ui.dp(24);
             App2::block(ui, w - m, m, 2, &z, true);
         }
         }
         // (wave 5, part 2) the errands, the passenger, the way
         if s.karte.is_none() {
             let plan = self.stadtplan.plan();
-            let oben = if s.auftrag().is_some() { m + ui.dp(68) } else { m };
-            crate::fahrten_hud::zeichnen(ui, w, h, s, &plan, &mut self.fahrten_merk, oben);
+            crate::fahrten_hud::zeichnen(ui, w, h, s, &plan, &mut self.fahrten_merk, unter_auftrag);
         }
         // the car's speed and gear
         let unten = h - m - ui.dp(44);

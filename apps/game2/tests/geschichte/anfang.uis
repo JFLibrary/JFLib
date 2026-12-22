@@ -41,7 +41,7 @@ key e
 wait 600
 cmd 17 20
 wait 4000
-expect text:"Herr Hagedorn von der Darlehenskasse hat den Schlüssel. Er wartet vor der Werkstatt an der Südseite des Markts." exists
+expect text:"Herr Hagedorn von der Darlehenskasse hat den Schlüssel. Er wartet vor" exists
 key e
 wait 300
 shot build/geschichte_hagedorn.png

@@ -5,7 +5,7 @@
 # them, 3 the tramway's man at the station).  The board's note is taken, the goods come into the hands, M unfolds the town's map and
 # folds it away, whoever gets them says something and pays; then the man at the station, the controls, the gates, the bell, the
 # first notch, the brake, the car handed back.
-click "Neues Spiel"
+click "Neues Spiel ohne die Ankunft"
 wait 3000
 cmd 19 0
 wait 4000

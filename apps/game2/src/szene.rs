@@ -1474,7 +1474,7 @@ impl Szene {
             let fuehrer = g.panzer.as_ref().and_then(|p| p.geschuetzfuehrer(&self.bild.leben.gefecht));
             match &self.bild.figur {
                 // (wave 5, the story) the new arrival carries his suitcase
-                Some(fb) if self.bild.leben.zug.koffer && g.zug.is_some() => {
+                Some(fb) if self.bild.leben.zug.koffer && g.zug.is_some() && !self.bild.leben.fahrten.haelt() => {
                     let f = &mut fg.spieler;
                     let hoch = fb.gang.pose(&fg.gang, sk, &mut f.pose, &mut f.tmp);
                     crate::bild_zug::tragen(sk, &fg.gang, &fg.fahrer, &mut f.pose, &mut f.tmp[0]);

@@ -66,7 +66,7 @@ let neben = fn(s, quer) {
   return {x: a[0] + (b[0] - a[0]) * k - dz * quer, z: a[2] + (b[2] - a[2]) * k + dx * quer, gier: math.atan2(dx, dz) * 180 / math.pi}
 }
 // ---- die Bankette und die Wiese.  Die Bankette laufen an beiden Enden spitz zu, wo die Zellen anfangen (dort liegt die Wiese bis an den
-// Bordstein); darunter 15 mm tiefer noch einmal Wiese
+// Bordstein); darunter etwas tiefer noch einmal Wiese
 let auf = fn(s, y) {
   let p = neben(s, 0.0)
   return [p.x, y, p.z]
@@ -84,7 +84,7 @@ for s in [-1, 1] {
     if !k.check().outward { f.reverse() }
     return geom.prism(f, 1.0).move(0, -0.8, 0)
   }
-  let bankett = q([[3.0, -0.6], [4.4, -0.6], [4.4, -0.012], [3.7, -0.03], [3.0, -0.148]])
+  let bankett = q([[3.0, -0.6], [4.4, -0.6], [4.4, -0.004], [3.7, -0.025], [3.0, -0.148]])
   let weg = [auf(34.0, 0.0)]
   for i in 0..len(mitte) { if laengen[i] > 35.0 && laengen[i] < GANZ - 27.0 { weg.push(mitte[i]) } }
   weg.push(auf(GANZ - 26.0, 0.0))
@@ -92,11 +92,11 @@ for s in [-1, 1] {
   // (die Enden: gerade Stücke, also konvex)
   model.add(geom.difference(geom.sweep(bankett, [auf(12.0, -0.012), auf(34.0, 0.0)]), spitz(12.0, 34.0)), "erde", "strasse bankett ${s} anfang")
   model.add(geom.difference(geom.sweep(bankett, [auf(GANZ - 26.0, 0.0), auf(GANZ - 4.0, -0.012)]), spitz(GANZ - 4.0, GANZ - 26.0)), "erde", "strasse bankett ${s} ende")
-  band(q([[2.98, -0.61], [4.42, -0.61], [4.42, -0.027], [3.7, -0.045], [2.98, -0.163]]), "wiese", "strasse rain ${s}")
-  band(q([[4.38, -0.6], [80.0, -0.6], [80.0, -0.31], [66.0, -0.02], [8.0, -0.014], [4.38, -0.012]]), "wiese", "strasse wiese ${s}")
+  band(q([[2.98, -0.61], [4.42, -0.61], [4.42, -0.006], [3.7, -0.04], [2.98, -0.163]]), "wiese", "strasse rain ${s}")
+  band(q([[4.38, -0.6], [80.0, -0.6], [80.0, -0.31], [66.0, -0.008], [8.0, -0.005], [4.38, -0.004]]), "wiese", "strasse wiese ${s}")
 }
 // der Zwickel zwischen dem Ende des Streifens und dem Rand der ersten Zelle des Weilers (x = 384)
-model.add(geom.prism([[384.5, 715.5], [343.3, 756.7], [384.5, 790.0]], 0.574).move(0, -0.6, 0), "wiese", "strasse zwickel")
+model.add(geom.prism([[384.5, 715.5], [343.3, 756.7], [384.5, 790.0]], 0.582).move(0, -0.6, 0), "wiese", "strasse zwickel")
 // ---- die Telegrafenstangen links, 6,2 m von der Mitte: Stange, Querholz, zwei Glocken; die Drähte hängen dazwischen
 let ABSTAND = 42.0
 let koepfe = []

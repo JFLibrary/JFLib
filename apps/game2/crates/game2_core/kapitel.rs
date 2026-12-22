@@ -1114,7 +1114,7 @@ impl Spiel {
         Some((k.daten.dinge[i].dialog.clone(), o))
     }
 
-    /// (7) an event of the story that is the chapters'; true: it needs no message
+    /// (7) an event of the story that is the chapters'; true: it was theirs, nobody else needs it
     pub(crate) fn kapitel_ereignis(&mut self, e: &StoryEvent) -> bool {
         if self.kapitel.is_none() {
             return false;
@@ -1163,7 +1163,8 @@ impl Spiel {
                         }
                     }
                     "tilgen" => self.tilgen(),
-                    _ => {}
+                    // (the errands', the shift's: fahrten.rs)
+                    _ => return false,
                 }
                 true
             }

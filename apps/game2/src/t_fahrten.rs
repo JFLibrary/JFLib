@@ -803,8 +803,17 @@ fn strecke(n: &Netz, auto: &Iso, ziel: Vec3) -> Option<(Vec<[f64; 2]>, Vec<f64>)
     Some((p, v))
 }
 
+/// a player in the town as the window has it: the story told beside the errands (its events, its people)
 pub(crate) fn bot<'a>(c: &'a mut Ctx, w: &crate::welt::Welt) -> Result<Bot<'a>, String> {
+    bot_mit(c, w, true)
+}
+
+pub(crate) fn bot_mit<'a>(c: &'a mut Ctx, w: &crate::welt::Welt, geschichte: bool) -> Result<Bot<'a>, String> {
     let mut s = stadt_spiel(w, !crate::flag("--ohne-leben"))?;
+    if geschichte {
+        s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut()?));
+        s.am_markt();
+    }
     let _ = s.story.apply(&game::story::Effects { list: alloc::vec![game::story::Effect::Set(String::from("fahrten.frei"))] });
     Ok(Bot { s, netz: Arc::new(Netz::eingebaut()?), c, spur: Vec::new(), wache: None, mit: None })
 }
