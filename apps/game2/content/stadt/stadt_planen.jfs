@@ -817,15 +817,11 @@ fn auftrag(b, o = {}) {
       let c = s.front
       if c == nil || s.kind == "clock_workshop" { continue }
       if sp.im(b, (c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2) {
-        let bau = ep.mit_plan(s)
-        // ((Welle 5, Geschichte) die Gleise legt jede Zelle selbst, unten)
-        if bau.bahnen != nil { bau.bahnen = [] }
-        a.sonderbauten.push({bau: bau})
+        a.sonderbauten.push({bau: ep.mit_plan(s)})
       } else if sp.im(br, (c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2) && _GEBAUT[s.kind] != nil {
         a.sonderbauten.push({front: c, ring: s.ring, huelle: _GEBAUT[s.kind]})
       }
     }
-    for q in ep.gleise(b) { a.sonderbauten.push({bau: q}) }
   }
   if o.bruecken ?? true { a.bruecken = [ep.bruecke(q) for q in plan.bridges if sp.im(b, (q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2)] }
   // (vor Welle 5, S26) draht_gehalten: der Fahrdraht nur zwischen den Masten im Bereich (ein Bereich, der allein eine Welt

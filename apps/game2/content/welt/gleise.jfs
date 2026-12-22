@@ -1,0 +1,77 @@
+// Die Gleise der Bahnlinie durch die ganze Stadt (Spiel 2, Welle 5, Geschichte), Zelle für Zelle.  Bis dahin lagen sie nur am
+// Bahnhof (stadt/einzel.jfs) und dort nur südlich seiner Mitte (einzel_plan.mit_plan nimmt die Punkte der Linie bis 400 m, der
+// nächste nördliche liegt 407 m weit weg): ein Zug fuhr auf dem Schotter ein.  planen.jfs nimmt dem Bahnhof seine Gleise und gibt jeder
+// Zelle ihr Stück als Auftrag, zelle.jfs baut es.  Eine Datei für sich, damit das Marktviertel (modeltool --checksum) nichts davon weiß.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let bh = import("../stadt/bahnhof.jfs")
+
+// die Mitten der beiden Gleise links der Linie des Plans (die von Norden nach Süden läuft): das östliche 1,7 m vor der Kante des
+// Bahnsteigs an ihrer nächsten Stelle, das westliche 4,5 m daneben
+let MITTEN = [3.3, -1.2]
+
+/// der Auftrag der Zelle im Bereich b: die Stücke der Linien des Plans (railways), die sie quert (wo ihre Mitte in z liegt, muss die
+/// Linie in x in ihr liegen)
+fn auftrag(railways, b) {
+  let out = []
+  let zm = (b.z0 + b.z1) / 2
+  for l in railways {
+    let p = l.points
+    for i in 0..(len(p) - 1) {
+      if zm < p[i][1] || zm >= p[i + 1][1] { continue }
+      let x = p[i][0] + (p[i + 1][0] - p[i][0]) * (zm - p[i][1]) / (p[i + 1][1] - p[i][1])
+      if x >= b.x0 && x < b.x1 { out.push({linie: p, z0: b.z0, z1: b.z1, mitte: [x, zm]}) }
+    }
+  }
+  return out
+}
+
+/// die Teile eines Stücks
+fn bauen(q) { return _teile(q.linie, MITTEN, q.z0, q.z1) }
+
+/// die Gleise der Bahnlinie zwischen z0 und z1 (eine Zelle der Stadt): je Gleis die Schienen, an den Grenzen
+/// glatt geschnitten, und die Schwellen, deren Mitte dazwischen liegt (alle 65 cm vom Anfang jedes Stücks der Linie an: die Zellen
+/// passen aneinander).  linie: die ganze Linie des Plans, in z fortschreitend; offs: die Mitten der Gleise links von ihr.  Teile
+fn _teile(linie, offs, z0, z1) {
+  let schw = []
+  let sch = []
+  for off in offs {
+    let p = bh.versetzt(linie, off)
+    for k in 0..(len(p) - 1) {
+      let a = p[k]
+      let b = p[k + 1]
+      if b[1] < z0 || a[1] > z1 { continue }
+      let dx = b[0] - a[0]
+      let dz = b[1] - a[1]
+      let L = math.sqrt(dx * dx + dz * dz)
+      let g = math.atan2(-dz, dx) * 180 / math.pi
+      let n = int(math.floor(L / 0.65))
+      let q0 = math.max(0, int(math.floor((z0 - a[1]) / dz * L / 0.65)) - 1)
+      let q1 = math.min(n, int(math.ceil((z1 - a[1]) / dz * L / 0.65)) + 1)
+      let s = []
+      for q in q0..q1 {
+        let z = a[1] + dz * (q * 0.65 + 0.23) / L
+        if z >= z0 && z < z1 { s.push(ht.kiste(q * 0.65 + 0.1, 0.0, -1.3, q * 0.65 + 0.36, 0.16, 1.3)) }
+      }
+      if len(s) > 0 { schw.push(geom.merge(s).rotate_y(g).move(a[0], 0, a[1])) }
+    }
+    for sg in [-1, 1] {
+      let v = bh.versetzt(linie, off + sg * (1.435 / 2 + 0.035))
+      let pfad = []
+      for k in 0..(len(v) - 1) {
+        let a = v[k]
+        let b = v[k + 1]
+        if b[1] <= z0 || a[1] >= z1 { continue }
+        let t0 = math.max(0.0, (z0 - a[1]) / (b[1] - a[1]))
+        let t1 = math.min(1.0, (z1 - a[1]) / (b[1] - a[1]))
+        if len(pfad) == 0 { pfad.push([a[0] + (b[0] - a[0]) * t0, 0.0, a[1] + (b[1] - a[1]) * t0]) }
+        pfad.push([a[0] + (b[0] - a[0]) * t1, 0.0, a[1] + (b[1] - a[1]) * t1])
+      }
+      let prof = [[-0.035, 0.16], [0.035, 0.16], [0.035, 0.18], [0.01, 0.18], [0.01, 0.3], [0.032, 0.3], [0.032, 0.33], [-0.032, 0.33],
+                  [-0.032, 0.3], [-0.01, 0.3], [-0.01, 0.18], [-0.035, 0.18]]
+      if len(pfad) >= 2 { sch.push(geom.sweep(prof, pfad, false, 20)) }
+    }
+  }
+  if len(schw) == 0 || len(sch) == 0 { return [] }
+  return [ht.teil(geom.merge(schw).uv(1), "eiche_dunkel", "gleis schwelle"), ht.teil(geom.merge(sch).uv(1), "schiene", "gleis schiene")]
+}

@@ -92,7 +92,7 @@ let besuch = {
   ],
 }
 
-// Das Gleis der Ankunft: die Mitte des östlichen Gleises (../../stadt/einzel_plan.jfs: 3,3 m links der Linie des Plans), von Norden nach
+// Das Gleis der Ankunft: die Mitte des östlichen Gleises (../../welt/gleise.jfs: 3,3 m links der Linie des Plans), von Norden nach
 // Süden; marke: das z, an dem die vorderen Puffer am Bahnsteig stehen, von: wo der Zug erscheint, bis: wo er fort ist
 let gleis = {
   weg: [[-896.715, -1536.312], [-826.71, -800.259], [-801.703, -400.144], [-791.699, 0.014], [-801.705, 300.203], [-846.713, 800.296]],
