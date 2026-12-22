@@ -21,6 +21,8 @@
 //   bruecke    the bridge that always stands: a tank drives over it dry and no crew takes the river under it for water ahead, beside it
 //              every crew does; the player walks over it
 //   wege       none of the ways the computer's crews know goes through water, looked at every half metre
+//   weit       the river beyond the map: where the map's own ground ends it goes on in its bed, on to the haze; low banks, nothing to touch
+//              over it, clear of villages and lakes
 
 use alloc::format;
 use alloc::string::String;
@@ -63,6 +65,7 @@ pub fn run(c: &mut Ctx) {
     lauf("bruecken", &mut |c| bruecken(c, &g));
     lauf("bruecke", &mut |c| bruecke(c, &g));
     lauf("wege", &mut |c| wege(c, &g));
+    lauf("weit", &mut |c| weit(c, &g));
 }
 
 // ---- vehicles and the player on the training area
@@ -757,6 +760,58 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     let p = s.figur.position;
     c.check(p.x > bx + halb + 1.0 && unten > fluss::BRUECKE_Y - 0.1, || format!("der Spieler kommt über die Brücke bis {p:?}, am tiefsten {unten:.2}"));
+    Ok(())
+}
+
+/// the river beyond the map, as one sees it from a jet (bild_weite.rs)
+fn weit(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use game2_core::flugplatz::{hindernis, DOERFER, FLUR_AB, SEEN};
+    for (n, l) in [("Norden", &fluss::NORD), ("Süden", &fluss::SUED)] {
+        // ---- both rivers where the one hands over to the other, and a little before that
+        for d in [40.0, 5.0] {
+            let z = l[l.len() - 1][1].signum() * (FLUR_AB - d);
+            let mitte = |wo: &dyn Fn(f64) -> Option<f64>| {
+                let nass: Vec<f64> = (0..1200).map(|k| 800.0 + 0.4 * f64::from(k)).filter(|x| wo(*x).is_some_and(|d| d < 0.0)).collect();
+                (0.5 * (nass.first().copied().unwrap_or(0.0) + nass.last().copied().unwrap_or(0.0)), nass.len())
+            };
+            let (a, na) = mitte(&|x| fluss::ufer(x, z, 1.0).map(|u| u.d));
+            let (b, nb) = mitte(&|x| fluss::draussen(x, z).map(|u| u.d));
+            c.check(na > 40 && nb > 40 && (a - b).abs() < 4.0, || format!("{n}, z = {z}: die Mitte springt von {a:.1} nach {b:.1} ({na}, {nb} Punkte)"));
+        }
+        // ---- on to the haze
+        let (mut hoch, mut flach, mut fest, mut nah) = (f64::MIN, f64::MAX, 0, None);
+        let mut weg = 0.0;
+        for w in l.windows(2) {
+            let (dx, dz) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
+            let lang = sqrt(dx * dx + dz * dz);
+            weg += lang;
+            if w[0][1].abs() < FLUR_AB {
+                continue;
+            }
+            let q = [dz / lang, -dx / lang];
+            hoch = hoch.max(munster::hoehe_fern(w[0][0], w[0][1]));
+            for s in [-1.0, 1.0] {
+                let r = 0.5 * w[0][2] + 12.0;
+                let (x, z) = (w[0][0] + s * r * q[0], w[0][1] + s * r * q[1]);
+                let y = munster::hoehe_fern(x, z);
+                flach = flach.min(y);
+                hoch = hoch.max(y - 3.5);
+                fest += u32::from(hindernis(x, z, y) != y);
+            }
+            for d in SEEN.iter().chain(&DOERFER) {
+                let e = sqrt((d[0] - w[0][0]) * (d[0] - w[0][0]) + (d[1] - w[0][1]) * (d[1] - w[0][1])) - d[2];
+                if e < 250.0 {
+                    nah = Some((d[0], d[1], e));
+                }
+            }
+        }
+        c.check(hoch < fluss::SPIEGEL - 1.0 && flach > fluss::SPIEGEL + 0.3, || format!("{n}: das Bett bis {hoch:.1} m, die Ufer ab {flach:.1} m, der Spiegel {:.1} m", fluss::SPIEGEL));
+        c.check(fest == 0 && nah.is_none(), || format!("{n}: {fest} Stellen am Ufer mit etwas darauf, zu nah {nah:?}"));
+        c.check(weg > 15_000.0 && l[l.len() - 1][1].abs() > 16_000.0, || format!("{n}: nur {weg:.0} m weit"));
+    }
+    // ---- the map itself has none of it
+    let innen = (0..400).map(|k| (640.0 + 1.6 * f64::from(k), -1280.0 + 6.4 * f64::from(k))).all(|(x, z)| fluss::tal(x, z, 3.25) == 3.25);
+    c.check(innen && g.wasser(1135.0, -1270.0) > 1.0, || "das Tal draußen ändert das Gelände".into());
     Ok(())
 }
 

@@ -1079,8 +1079,9 @@ impl Teile {
                 Was::Wasser | Was::Einschlag => return fx.once(s, Effect::Splash, &auf.sized(0.45 + 0.75 * mass)),
                 Was::Sprengung => {
                     let gross = clamp(1.35 * sqrt(v.mass / 7.0), 0.5, 3.2);
-                    fx.once(s, Effect::Explosion, &auf.sized(0.22 * gross).smoky(0.3))?;
-                    return fx.once(s, Effect::Splash, &auf.sized(1.5 * gross).strong(1.5));
+                    // (a flash at the surface, then a column of water as high as a house)
+                    fx.once(s, Effect::Explosion, &auf.sized(0.12 * gross).smoky(0.1))?;
+                    return fx.once(s, Effect::Splash, &auf.sized(2.3 * gross).strong(1.8));
                 }
                 Was::Aufschlag => return fx.once(s, Effect::Splash, &auf.sized(2.0).strong(1.4)),
                 _ => {}
@@ -1375,6 +1376,12 @@ impl Eins {
         if blick.dt <= 0.0 {
             return Ok(());
         }
+        // (water) what lies under it neither burns nor smokes
+        if game2_core::waten::geloescht(gel, b, &st.lage) {
+            self.quellen.saeule = None;
+            self.abblasen = None;
+            return Ok(());
+        }
         if st.ende.is_some() {
             return self.untergang(s, &mut rauch.fx, b, st, blick);
         }
@@ -1554,7 +1561,7 @@ impl Eins {
             let y = gel.hoehe(x, z);
             // (water) over it: spray
             if let Some(y) = gel.spiegel(x, z).filter(|w| w - y > 0.15) {
-                let d = Dose::towards([x, y + 0.2, z], [co, 0.12, si]).sized(1.2).strong(1.1 * k).over_ground(y);
+                let d = Dose::towards([x, y + 0.2, z], [co, 0.12, si]).sized(1.35).strong(1.7 * k).over_ground(y);
                 rauch.fx.run(s, &mut q.spruehen[i], &d, blick.dt)?;
                 continue;
             }

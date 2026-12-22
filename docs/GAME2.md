@@ -5798,6 +5798,7 @@ Am Ostrand des Platzes fließt ein Fluss von Norden nach Süden, daneben liegt a
 - **Der Testgraben** (`UEBERGAENGE`): sechs befestigte Übergänge, 8, 12, 16, 21, 24 und 32 m weit, jeder mit senkrechten Wänden, Vorplatz aus Beton, Schild und Pegel. Über den Damm mit Rohren
   (`DAMM`) führt die Straße vom Landeplatz.
 - **Die Furt** (`FURT`, 1,0 m tief, mit Pfählen ausgesteckt) und **die feste Brücke** (`BRUECKE`, zwei Pfeilerreihen, trägt alles).
+- **Jenseits des Geländes** fließt er weiter bis in den Dunst (`NORD`, `SUED`, je 15 km; `draussen`, `tal`): `bild_weite.rs` schneidet seine Aue, 72 m breit, aus Wäldern und Feldern, zeichnet Ufer, Wasser und Büsche; die Landstraßen gehen auf Brücken darüber. Man sieht das nur aus der Luft; dort ist es einfaches spiegelndes Wasser, das mit Wellen und Tiefe reicht bis 1.690 m.
 - **Die Karte** zeigt den Fluss, die Weiten der Übergänge und die Tiefen von Furt und tiefer Stelle, wenn man heranholt.
 
 **Welche Brücke wie weit reicht** (geprüft an allen Übergängen, danach fährt jedes Mal ein Leopard 2 hinüber):
@@ -5831,7 +5832,7 @@ Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stad
 
 @@KOSTEN@@
 
-**Geprüft** in `--test fluss` (13 Teile, je einzeln mit `--teil NAME`, die Brückenleger mit `--art NAME`), im Fensterskript `fluss` und in `render3dtest --test water` und `plants`. Bilder: `--munster-bilder DIR --nur fluss`
+**Geprüft** in `--test fluss` (14 Teile, je einzeln mit `--teil NAME`, die Brückenleger mit `--art NAME`), im Fensterskript `fluss` und in `render3dtest --test water` und `plants`. Bilder: `--munster-bilder DIR --nur fluss`
 (`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
 schwach, ein vollgelaufener Rumpf trägt, nichts läuft voll, keine Strömung am Schwimmer, Mannschaften sehen das Wasser nicht oder halten die Brücke für Wasser, Geschosse fallen durch, Lasten sinken nie, eine zu kurze
 Brücke liegt, ein Übergang ist zu weit, Wege durchs Wasser, Feuer unter Wasser. Beim letzten fiel ein echter auf: Ein umgekipptes Wrack brannte unter Wasser weiter.

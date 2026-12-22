@@ -63,7 +63,7 @@ struct Push2 {
 // the waves: their slopes (0.5 is none), the mean of the slopes' squares, the height
 @group(2) @binding(3) var wave_map: texture_2d<f32>;
 @group(2) @binding(4) var wave_smp: sampler;
-// per cell: the current (x, z in m/s), foam, 1 where there is water
+// per cell: the current (x, z in m/s), foam, 1 where there is water and how deep it is besides (0 .. 3 m)
 @group(2) @binding(5) var flow_map: texture_2d<f32>;
 // per cell the sine of the height of what stands around, for eight directions from +x towards +z
 @group(2) @binding(6) var skyline_a: texture_2d<f32>;
@@ -182,25 +182,54 @@ fn wave_tap(k: u32, q: vec2f, by: vec2f, dx: vec2f, dz: vec2f, share: f32) -> ve
     return vec4f(vec2f(g.x * r.x - g.y * r.y, g.y * r.x + g.x * r.y), v, s.w) * share;
 }
 
+// two numbers a square (0 .. 1), smooth between them, that never come back: q in squares
+fn wave_drift(q: vec2f) -> vec2f {
+    let i = floor(q);
+    let f = q - i;
+    let w = f * f * (3.0 - 2.0 * f);
+    var s = vec2f(0.0);
+    for (var k = 0u; k < 4u; k++) {
+        let c = vec2u(k & 1u, k >> 1u);
+        let n = vec2u(vec2i(i) + 4096) + c;
+        var h = (n.x * 0x9E3779B1u) ^ (n.y * 0x85EBCA77u);
+        h = (h ^ (h >> 15u)) * 0x2C1B3C6Du;
+        h = (h ^ (h >> 12u)) * 0x297A2D39u;
+        h = h ^ (h >> 15u);
+        let t = mix(1.0 - w, w, vec2f(c));
+        s += t.x * t.y * vec2f(f32(h & 0xFFFFu), f32(h >> 16u)) / 65535.0;
+    }
+    return s;
+}
+
 fn waves_at(p: vec2f, flow: vec2f, dx: vec2f, dz: vec2f) -> Waves {
+    // (from above one would see the tiles come back in rows: over some ninety metres each place takes them from a little beside it, and here the
+    // wind reaches down, there it does not)
+    let m = p - water.map.xy;
+    let bent = (wave_drift(m * 0.011) - 0.5) * 16.0;
+    let gust = wave_drift(m * vec2f(0.021, 0.013) + 31.7).x + 0.5 * wave_drift(m * 0.047 + 7.3).y;
+    let wind = mix(0.55, 1.45, smoothstep(0.35, 1.15, gust));
     // the current carries the pattern a while, then it starts again where it was; two of them take turns, so none is seen to jump
     let a = water.absorb.w;
     let b = fract(a + 0.5);
     let ka = 1.0 - abs(2.0 * a - 1.0);
     let kb = 1.0 - ka;
-    let qa = p - flow * ((a - 0.5) * water.body.w);
-    let qb = p - flow * ((b - 0.5) * water.body.w);
+    let qa = p + bent - flow * ((a - 0.5) * water.body.w);
+    let qb = p + bent - flow * ((b - 0.5) * water.body.w);
     // (the mean of two that have nothing to do with each other is flatter than either)
     let up = 1.0 / sqrt(ka * ka + kb * kb);
     var s = vec4f(0.0);
     let jump = vec2f(0.37, 0.61);
     // the swirls first: they say where it is smooth and where it is rough
-    let big = wave_tap(3u, qa, vec2f(0.0), dx, dz, ka) + wave_tap(3u, qb, jump, dx, dz, kb);
-    let rough = clamp(0.45 + 1.1 * (big.w - 0.5) * up * 2.0 + 0.55 * length(flow), 0.25, 1.6);
+    // (and once more turned and larger, so that the two together do not come back)
+    let l = 0.383;
+    let two = wave_tap(3u, qa.yx * l, jump.yx, dx.yx * l, dz.yx * l, ka) + wave_tap(3u, qb.yx * l, vec2f(0.0), dx.yx * l, dz.yx * l, kb);
+    let one = wave_tap(3u, qa, vec2f(0.0), dx, dz, ka) + wave_tap(3u, qb, jump, dx, dz, kb);
+    let big = vec4f(0.75 * one.xy + 0.65 * two.yx, 0.56 * one.z + 0.42 * two.z, mix(one.w, two.w, 0.5) * 1.35 - 0.175);
+    let rough = clamp(0.45 + 1.1 * (big.w - 0.5) * up * 2.0 + 0.55 * length(flow), 0.25, 1.6) * wind;
     for (var k = 0u; k < 2u; k++) {
         s += wave_tap(k, qa, vec2f(0.0), dx, dz, ka) + wave_tap(k, qb, jump, dx, dz, kb);
     }
-    let w = wave_tap(2u, p, water.turn[2].zw, dx, dz, 1.0);
+    let w = wave_tap(2u, p + bent.yx, water.turn[2].zw, dx, dz, 1.0) * vec4f(wind, wind, wind * wind, 1.0);
     var o: Waves;
     o.g = (s.xy * rough * up + big.xy * up) * water.waves.x + w.xy * water.waves.y;
     o.v = (s.z * rough * rough * up * up + big.z) * water.waves.x * water.waves.x + w.z * water.waves.y * water.waves.y;
@@ -322,7 +351,29 @@ fn mirror(p: vec3f, r: vec3f, noise: f32) -> Mirror {
     return out;
 }
 
-// the foam's pattern: 0 .. 1 where there is so much of it (0 .. 1)
+// a height of the waves' tile, `k` of it a metre, turned
+fn foam_tap(p: vec2f, k: f32, turn: vec2f, dx: vec2f, dz: vec2f) -> f32 {
+    let m = mat2x2f(turn.x, -turn.y, turn.y, turn.x) * k;
+    return textureSampleGrad(wave_map, wave_smp, m * p, m * dx, m * dz).w;
+}
+
+// the foam at a place that goes with the current: threads around holes (where the tiles' heights pass their middle), and where there is much of it
+// a cover with holes; blurred: how many pixels wide the threads are not any more, for either tile (0 .. 1)
+fn foam_lace(p: vec2f, m: f32, blurred: vec2f, dx: vec2f, dz: vec2f) -> f32 {
+    let spots = foam_tap(p, 0.083, vec2f(0.8, 0.6), dx, dz);
+    let h1 = foam_tap(p, 0.37, vec2f(0.28, 0.96), dx, dz);
+    let h2 = foam_tap(p, 0.94, vec2f(0.96, -0.28), dx, dz);
+    // (0.54, 0.5, 0.7: their means, what is left of them far away)
+    let n1 = mix(1.0 - min(abs(h1 - 0.5) * 3.4, 1.0), 0.54, blurred.x);
+    let n2 = mix(1.0 - min(abs(h2 - 0.5) * 3.0 + 0.12, 1.0), 0.50, blurred.y);
+    let net = mix(max(n1, n2), 0.70, blurred.y);
+    let soft = 0.11 * max(blurred.x, blurred.y);
+    let thread = smoothstep(0.78 - 0.42 * m - soft, 0.98 - 0.22 * m + soft, 0.42 * spots + 0.58 * net) * min(0.45 + 0.7 * m, 1.0);
+    let cover = smoothstep(1.02 - 0.62 * m, 1.42 - 0.62 * m, 0.40 * spots + 0.45 * h1 + 0.25 * h2 + 0.30 * net);
+    return 1.0 - (1.0 - thread) * (1.0 - cover);
+}
+
+// the foam's pattern: 0 .. 1 where there is so much of it (0 .. 1.5)
 fn foam_at(p: vec2f, flow: vec2f, much: f32, dx: vec2f, dz: vec2f) -> f32 {
     if much <= 0.004 {
         return 0.0;
@@ -330,16 +381,13 @@ fn foam_at(p: vec2f, flow: vec2f, much: f32, dx: vec2f, dz: vec2f) -> f32 {
     let a = water.absorb.w;
     let b = fract(a + 0.5);
     let ka = 1.0 - abs(2.0 * a - 1.0);
-    let qa = p - flow * ((a - 0.5) * water.body.w);
-    let qb = p - flow * ((b - 0.5) * water.body.w);
-    // (two scales: patches and their holes)
-    let k = 0.62;
-    let l = 2.3;
-    let ta = textureSampleGrad(wave_map, wave_smp, qa * k, dx * k, dz * k).w * 0.6 + textureSampleGrad(wave_map, wave_smp, qa.yx * l, dx * l, dz * l).w * 0.4;
-    let tb = textureSampleGrad(wave_map, wave_smp, qb * k + 0.31, dx * k, dz * k).w * 0.6 + textureSampleGrad(wave_map, wave_smp, qb.yx * l + 0.57, dx * l, dz * l).w * 0.4;
-    let t = mix(tb, ta, ka);
-    let m = clamp(much, 0.0, 1.5);
-    return clamp(smoothstep(0.72 - 0.62 * m, 0.92 - 0.42 * m, t) * min(0.35 + m, 1.0), 0.0, 1.0);
+    let m = min(much, 1.5);
+    let texels = log2(max(max(length(dx), length(dz)) * 256.0, 1.0e-4)) + log2(vec2f(0.37, 0.94));
+    let blurred = smoothstep(vec2f(1.5), vec2f(4.5), texels);
+    let fa = foam_lace(p - flow * ((a - 0.5) * water.body.w), m, blurred, dx, dz);
+    let fb = foam_lace(p - flow * ((b - 0.5) * water.body.w) + vec2f(5.3, 2.1), m, blurred, dx, dz);
+    // (nothing of it at the edge of where there is some)
+    return mix(fb, fa, ka) * smoothstep(0.0, 0.08, much);
 }
 
 fn sun_light(p: vec3f) -> vec3f {
@@ -368,7 +416,9 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     // (shallow water at the bank lies calmer)
     let still = air_place(f.position.xy, far_of(d0));
     let deep0 = max(f.p.y - still.y, 0.0);
-    let calm = smoothstep(0.0, 0.45, deep0);
+    // (what stands or swims in deep water is no bank: there the map says how deep it is)
+    let ground = cell.w - 1.0;
+    let calm = smoothstep(0.0, 0.45, mix(deep0, ground, smoothstep(0.3, 0.7, ground - deep0)));
     let g = w.g * mix(0.35, 1.0, calm);
     var n = normalize(vec3f(-g.x, 1.0, -g.y));
     let rough = water.sun.w + w.v;
