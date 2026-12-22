@@ -845,6 +845,7 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
     let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, gruen)], 24.0), PlantLevel::new(&[(weit, gruen)], 0.0)], 2.2);
     (a.spacing, a.density, a.full, a.reach, a.grow) = (0.42, 0.95, 60.0, 420.0, 2.4);
     (a.layers, a.from, a.to, a.steepest) = ([1.0; 4], -1.0, 0.0, 0.9);
+    a.near = 1.3;
     a.heights = [(game2_core::fluss::SPIEGEL - 0.36) as f32, (game2_core::fluss::SPIEGEL + 0.34) as f32];
     (a.size, a.sway, a.foot, a.soft, a.upright, a.lies) = ([0.62, 1.1], 0.55, 0.55, 0.25, 1.0, 0.9);
     (a.patch, a.patches, a.through, a.ground, a.shadow, a.seed) = (26.0, 0.62, 0.45, 0.35, Some(1), 71);

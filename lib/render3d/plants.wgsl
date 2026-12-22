@@ -30,7 +30,7 @@ struct PlantKind {
     // two colours it varies between; w: how far its tip goes in a wind of 10 m/s (m), w: how much light comes through it
     tint0: vec4f,
     tint1: vec4f,
-    // x: its levels, y: its first list, z: the hash's seed, w: the highest rank
+    // x: its levels, above their 8 bits how near the eye it draws back (cm), y: its first list, z: the hash's seed, w: the highest rank
     info: vec4u,
     // where its levels end (m), w: the share of the ground's colour it has at the reach
     ends: vec4f,
@@ -374,6 +374,12 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     if d >= gone {
         return;
     }
+    // (a tall one right before the eye would hide everything: there it draws back)
+    let near = f32(kind.info.x >> 8u) * 0.01;
+    let clear = smoothstep(near, 2.0 * near + 1e-3, distance(xz, eye.xz));
+    if near > 0.0 && clear <= 0.0 {
+        return;
+    }
     // (a track goes through a cushion: near by each corner of it asks the mask for itself, if there is anything to find)
     var about = trodden;
     if pf.mask.z > 0.0 && d < 90.0 {
@@ -388,7 +394,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     // (at the edge of what it likes it stays smaller, down to nothing: the land under it moves a little as the camera comes near)
     let likes = clamp((grows - luck) / max(kind.place.w, 1e-3), 0.0, 1.0);
     let scale = mix(kind.size.x, kind.size.y, plant_low(h2)) * mix(1.0, kind.size.z, out_there) * min(0.55 + 0.9 * likes, 1.0) * min(16.0 * likes, 1.0)
-        * seen * seen * (3.0 - 2.0 * seen);
+        * seen * seen * (3.0 - 2.0 * seen) * select(1.0, clear, near > 0.0);
     let radius = kind.patches.z * scale + 0.5 * kind.tint0.w;
     if !plant_in_view(pos, radius) {
         return;
@@ -422,7 +428,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     var level = 0u;
     var share = 0.0;
     let dl = d * (0.92 + 0.16 * own);
-    let levels = kind.info.x;
+    let levels = kind.info.x & 0xffu;
     while level + 1u < levels {
         let end = kind.ends[level];
         if dl < end {
