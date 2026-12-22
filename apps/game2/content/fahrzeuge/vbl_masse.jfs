@@ -33,7 +33,8 @@ let MUENDUNGEN = [[0.0, 0.0, 1.120]]
 let RUECKLAUF = 0.025
 let TURM_MG = nil
 let BUG_MG = nil
-let OPTIK = [0.0, 0.140, -0.330]
+// das Auge hinter der Kimme, so hoch wie die Spitze des Korns (hmmwv_waffe.jfs): dorthin geht der Schuss
+let OPTIK = [0.0, 0.1175, -0.370]
 let NEBEL = []
 
 // ---- die Luke sitzt hinten am Ring und dreht sich mit; der Schütze steht zwischen den Sitzen
@@ -61,8 +62,9 @@ let RAKETEN_AN = "turm"
 // ---- die Hüften: links der Fahrer, rechts der Kommandant, hinten der dritte Mann (der Schütze steht im Ring); der Boden 0,45 m darunter
 let INSASSEN = [[0.455, 0.835, -0.085, 0], [-0.455, 0.835, -0.085, 0], [0.230, 0.850, -1.120, 0]]
 
-// das Auge des Fahrers hinter der linken Frontscheibe
-let SEHSCHLITZ = [0.455, 1.520, 0.150]
+// das Auge des Fahrers, eine Handbreit vor dem Kopf: 0,70 m über seiner Hüfte wie die Augen der Figur (bei 0,78 m deckt der niedrige Dachrahmen den
+// Horizont zu)
+let SEHSCHLITZ = [0.455, 1.535, -0.025]
 
 // der Bolzen der Kupplung hinten
 let HAKEN = [0.0, 0.545, -1.900]
