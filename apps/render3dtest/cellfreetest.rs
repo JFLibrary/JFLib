@@ -9,7 +9,9 @@
 //   - a new renderer and scene for the cells that are live (a lost device: game 2 builds its scene again, CellScene::show
 //     for each live cell): the cells read their files again for their meshes and their textures, and draw the same picture;
 //     the streamer's cells stay without meshes;
-//   - every cell hidden: nothing left on the renderer or in the scene.
+//   - every cell hidden: nothing left on the renderer or in the scene;
+//   - (GAME2 L2, R9) a walk to and fro with a short reach, six times: cells come one by one and name textures that are up
+//     already; no texture's file stays held, and the heap in use does not grow from the second lap to the last.
 //   Voll and Basis
 
 use alloc::format;
@@ -218,5 +220,43 @@ fn run(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
     }
     t.ok(r2.mesh_count() == 0 && r2.material_count() == 0 && r2.texture_count() == 0 && s2.len() == 0 && r.mesh_count() == 0 && s.len() == 0,
          &format!("{level}: after hiding {} + {} meshes, {} materials, {} textures, {} instances", r.mesh_count(), r2.mesh_count(), r2.material_count(), r2.texture_count(), s2.len()));
+    walk(t, dev, level, pack)
+}
+
+/// (GAME2 L2, R9) a walk to and fro across the cells with a short reach: cells come one after the other and name textures that
+/// are up already.  No texture's file may stay held (in game 2's town each such cell read the file again and kept it: 380 MB
+/// after 90 s of walking), and the heap may not grow from lap to lap
+fn walk(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
+    let (mut r, mut s) = stage(t, dev)?;
+    let near = StreamParams { load_radius: 12.0, unload_radius: 20.0, ..params() };
+    let mut st = Streamer::new(pack, DIR, near, Loading::Frames { budget_us: u64::MAX });
+    let mut cs = CellScene::new(pack, DIR, Loading::Frames { budget_us: u64::MAX }, &r);
+    cs.set_free_uploaded(true);
+    let (mut held, mut came) = (0u32, 0u32);
+    let mut heap = Vec::new();
+    for lap in 0..6 {
+        for k in 0..80 {
+            // (from x = -20 to 36 and back, along the middle row)
+            let x = if k < 40 { -20.0 + 1.4 * k as f64 } else { 36.0 - 1.4 * (k - 40) as f64 };
+            for e in st.update(&[game::Vec3::new(x, 0.0, 8.0)]) {
+                came += matches!(e, game::cells::CellEvent::Show(_)) as u32;
+                t.res(cs.apply(&e, &st, &mut r, &mut s), "CellScene::apply")?;
+            }
+            let x = t.res(cs.update(&st, &mut r, &mut s), "CellScene::update")?;
+            cs.release_meshes(&mut st);
+            // (a file that is not up yet may be held: those of textures that are up may not)
+            let (h, _, _) = cs.texture_files();
+            if x.loading == 0 && x.waiting == 0 {
+                held = held.max(h);
+            }
+        }
+        let hs = rt::heap::stats();
+        heap.push(hs.small_in_use() + hs.runs);
+        let _ = lap;
+    }
+    t.ok(held == 0 && came > 9, &format!("{level}: walking: {came} cells came; texture files held once their textures were up: {held}"));
+    // (rt's allocator: what is in use after the second lap and after the last; 0 where the program's allocator is another)
+    let grew = heap[5].saturating_sub(heap[1]);
+    t.ok(grew <= 256 << 10, &format!("{level}: walking: the heap in use after lap 2 {} bytes, after lap 6 {} (grew {grew})", heap[1], heap[5]));
     Some(())
 }

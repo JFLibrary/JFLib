@@ -8,6 +8,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- (engine wave L2) `Device::memory_budget() -> Option<MemoryBudget>`: what the system lets the device use now and what the process uses (Vulkan with VK_EXT_memory_budget, Metal on macOS; None in the browser)
+
+### Changed
+
+- (engine wave L2) Vulkan: a write to a buffer or texture submits the uploads so far once more than 64 MB are staged, so a world that puts a gigabyte up before its first frame no longer holds all of it in staging buffers at once
+
 ## [0.2.2] - 2026-12-02
 
 ### Fixed

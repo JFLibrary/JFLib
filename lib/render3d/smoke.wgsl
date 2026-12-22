@@ -3,7 +3,8 @@
 // (smoke_sheet.wgsl), wind, a swirl, the ground, the sun with its shadow, the sky, the lights near by.
 //
 //   cs_smoke       every record: where it is, how large, how it is turned, the light that falls on it from six sides; what can be seen goes
-//                  into the frame's list (sorted by sort.wgsl) and into `ready`; the part of the picture that the large ones cover is summed
+//                  into the frame's list (sorted by sort.wgsl) and into `ready`; the part of the picture that the large ones cover is summed;
+//                  (L2) the first one listed gives the sort and the passes over the picture their work (`after`: none without a puff in view)
 //   fs_distance    the distances of the picture at the layer's size (half), by turns the nearest and the farthest of four pixels
 //   vs_puff, fs_puff   the puffs, back to front, into the layer (premultiplied light, opacity) and what goes with it: their motion on the
 //                  screen and their distance, weighted by their opacity.  No depth attachment: the shader compares the distances and lets a
@@ -178,6 +179,9 @@ struct ListRead {
 @group(0) @binding(11) var<storage, read> measured: array<u32, 4>;
 // the air over the scene (air_over.wgsl, appended: lib.rs SMOKE_WGSL)
 @group(0) @binding(12) var<uniform> air: AirBlock;
+// (L2) the work after cs_smoke, 0 while the list is empty: a dispatch of the list's sort (its groups, 1, 1) and a draw of the passes
+// over the whole picture (3 vertices, 1 instance); the frame's copies put both at 0 before it (smoke.rs SceneSmoke::args)
+@group(0) @binding(13) var<storage, read_write> after: array<u32, 8>;
 
 @group(1) @binding(0) var depth: texture_depth_2d;
 @group(1) @binding(1) var distances: texture_2d<f32>;
@@ -495,6 +499,11 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
     let n = atomicAdd(&list.count, 1u);
     if n < arrayLength(&list.items) {
         list.items[n] = vec4u(key, i, u32(streak), 0u);
+    }
+    // (L2) the first one in the list: the passes after this one have work
+    if n == 0u {
+        after[0] = arrayLength(&list.items) / 512u;
+        after[4] = 3u;
     }
 }
 

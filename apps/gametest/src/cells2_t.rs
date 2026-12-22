@@ -545,11 +545,16 @@ fn fuzz(c: &mut Ctx) {
     let h = file_hash(&v, CELL_HASH_AT);
     v[CELL_HASH_AT..CELL_HASH_AT + 8].copy_from_slice(&h.to_le_bytes());
     c.check(matches!(CellData::decode(&v), Err(FormatError::Version(2))), || format!("version 2 without its length: {:?}", CellData::decode(&v).err()));
+    // ((L2) version 3 is known now: a version-2 file that says 3 is refused as one; a version after it as unknown)
     let mut v = b.clone();
     v[8] = 3;
     let h = file_hash(&v, CELL_HASH_AT);
     v[CELL_HASH_AT..CELL_HASH_AT + 8].copy_from_slice(&h.to_le_bytes());
-    c.check(matches!(CellData::decode(&v), Err(FormatError::Version(3))), || String::from("version 3"));
+    c.check(CellData::decode(&v).is_err(), || String::from("version 2 that says 3"));
+    v[8] = 4;
+    let h = file_hash(&v, CELL_HASH_AT);
+    v[CELL_HASH_AT..CELL_HASH_AT + 8].copy_from_slice(&h.to_le_bytes());
+    c.check(matches!(CellData::decode(&v), Err(FormatError::Version(4))), || String::from("version 4"));
 }
 
 /// (gametest --cells2sum) version 2's bytes as one number: FNV-1a over the files of the landscape's cells (the default

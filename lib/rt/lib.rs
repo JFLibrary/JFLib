@@ -18,6 +18,7 @@
 //   rt::abort_on_unwind(f)  a panic that leaves f ends the program (feature unwind; else f())
 //   rt::panic_take()  (feature unwind) the last panic of the calling thread, as text
 //   rt::Alloc  (feature std, Windows and Linux) rt's allocator for a program with std that wants it
+//   rt::heap::stats()  (GAME2 L2) what rt's allocator holds: small blocks per class, their chunks, page runs (heap.rs)
 //   rt::VERSION, VERSION_MAJOR / _MINOR / _PATCH   the library's version (the root Cargo.toml, SemVer;
 //            docs/VERSIONING.md), also as plat::VERSION and ui::VERSION
 //   rt::app_version!()  the app's own version (version= of apps/NAME/PACKAGE)
@@ -206,6 +207,8 @@ pub mod cpu; // (Intel Macs: CPUID and x87 as on Windows and Linux, docs/INTEL_M
 pub mod crash;
 #[cfg_attr(target_arch = "aarch64", path = "aarch64/fx.rs")] #[cfg_attr(all(not(target_arch = "aarch64"), any(target_arch = "wasm32", target_os = "android")), path = "portable/fx.rs")]
 pub mod fx;
+/// (GAME2 L2) what rt's allocator holds (heap::stats)
+pub mod heap;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub mod kernel;
 // Android and Apple: the system's malloc and memory functions (android.rs, apple.rs)

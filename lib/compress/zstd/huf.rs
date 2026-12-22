@@ -3,7 +3,7 @@
 //   read_table(b) -> (Table, used)   a tree description: weights stored directly (4 bits each)
 //                                    or FSE compressed (two interleaved states); the weight of
 //                                    the last symbol is implied (the code is complete)
-//   decode(table, stream, out, n)    one backward stream of n symbols
+//   decode_into(table, stream, out)  one backward stream of out.len() symbols; (L2) decode4_into: zstd's four side by side
 //   Code::build(hist)                length-limited (11 bits) optimal code by package-merge
 //   Code::build_max(hist, bits)      the same with fewer bits (a dictionary's table)
 //   Code::from_weights(w)            the code of a tree description (a dictionary's)
@@ -14,17 +14,22 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use super::bits::{BackReader, Writer};
+use super::bits::{BackReader, Rev, Writer};
 use super::fse::{self, highbit, CTable, DTable};
 
 pub const MAX_BITS: u32 = 11;
 
-/// a decoding table: entry = symbol | bits << 8
+/// a decoding table: entry = symbol | bits << 8.  ((L2, P5) always 2^MAX_BITS entries, those of a smaller table repeated: the
+/// next MAX_BITS bits of a stream pick the entry whatever the table's log, without a check of the index.  `d`: the same bits
+/// read as up to two symbols, first | second << 8 | their bits << 16 | how many (1, 2) << 24: two where the second's code
+/// fits in what the first leaves of the 11 bits)
 #[derive(Clone)]
 pub struct Table {
-    pub log: u32,
     pub t: Vec<u16>,
+    pub d: Vec<u32>,
 }
+
+const FULL: usize = 1 << MAX_BITS;
 
 /// a tree description -> the table and the bytes it took
 pub fn read_table(b: &[u8]) -> Option<(Table, usize)> {
@@ -127,19 +132,107 @@ pub(super) fn from_weights(w: Vec<u8>) -> Option<Table> {
         }
         start[x as usize] += len;
     }
-    Some(Table { log, t })
+    let t: Vec<u16> = (0..FULL).map(|i| t[i >> (MAX_BITS - log)]).collect();
+    let d = (0..FULL)
+        .map(|i| {
+            let e1 = t[i] as u32;
+            let n1 = e1 >> 8;
+            let e2 = t[(i << n1) & (FULL - 1)] as u32;
+            let n2 = e2 >> 8;
+            if n1 + n2 <= MAX_BITS { (e1 & 0xff) | (e2 & 0xff) << 8 | (n1 + n2) << 16 | 2 << 24 } else { (e1 & 0xff) | n1 << 16 | 1 << 24 }
+        })
+        .collect();
+    Some(Table { t, d })
 }
 
-/// decode one stream of n symbols (the stream must be used up exactly)
-pub fn decode(t: &Table, src: &[u8], out: &mut Vec<u8>, n: usize) -> bool {
-    let Some(mut r) = BackReader::new(src) else { return false };
-    out.reserve(n);
-    for _ in 0..n {
-        let e = t.t[r.peek(t.log) as usize];
-        out.push(e as u8);
+/// the tables of `t` as arrays (their index never checked)
+fn arrays(t: &Table) -> Option<(&[u16; FULL], &[u32; FULL])> {
+    Some((<&[u16; FULL]>::try_from(&t.t[..]).ok()?, <&[u32; FULL]>::try_from(&t.d[..]).ok()?))
+}
+
+/// symbols one at a time into all of `o`, four a refill
+#[inline(always)]
+fn singles(r: &mut Rev, tt: &[u16; FULL], o: &mut [u8]) {
+    let mut chunks = o.chunks_exact_mut(4);
+    for c in &mut chunks {
+        r.refill();
+        for x in c.iter_mut() {
+            let e = tt[r.peek(MAX_BITS) as usize & (FULL - 1)];
+            *x = e as u8;
+            r.skip((e >> 8) as u32);
+        }
+    }
+    r.refill();
+    for x in chunks.into_remainder() {
+        let e = tt[r.peek(MAX_BITS) as usize & (FULL - 1)];
+        *x = e as u8;
         r.skip((e >> 8) as u32);
     }
-    r.pos() == 0
+}
+
+/// one or two symbols at o[j..] from the next 11 bits (both bytes written: o has a byte after them) -> how many
+#[inline(always)]
+fn double(r: &mut Rev, dt: &[u32; FULL], o: &mut [u8], j: usize) -> usize {
+    let e = dt[r.peek(MAX_BITS) as usize & (FULL - 1)];
+    o[j] = e as u8;
+    o[j + 1] = (e >> 8) as u8;
+    r.skip((e >> 16) & 0xff);
+    (e >> 24) as usize
+}
+
+/// (engine wave L2, P5) decode one stream into `out`, a symbol per byte of it (the stream must be used up exactly): one or
+/// two symbols a look into the table, five looks (at most 55 bits) a refill; the last ten or so one at a time
+pub fn decode_into(t: &Table, src: &[u8], out: &mut [u8]) -> bool {
+    let Some(mut r) = Rev::new(src) else { return false };
+    let Some((tt, dt)) = arrays(t) else { return false };
+    rest(&mut r, dt, tt, out, 0);
+    r.left() == 0
+}
+
+/// two streams side by side into their outputs: two looks of each, five times a refill, while each has 11 symbols left; the
+/// rest of each one at a time
+#[inline(always)]
+fn pair(ra: &mut Rev, rb: &mut Rev, dt: &[u32; FULL], tt: &[u16; FULL], oa: &mut [u8], ob: &mut [u8]) {
+    let (mut ja, mut jb) = (0usize, 0usize);
+    while ja + 11 <= oa.len() && jb + 11 <= ob.len() {
+        ra.refill();
+        rb.refill();
+        for _ in 0..5 {
+            ja += double(ra, dt, oa, ja);
+            jb += double(rb, dt, ob, jb);
+        }
+    }
+    rest(ra, dt, tt, oa, ja);
+    rest(rb, dt, tt, ob, jb);
+}
+
+/// the rest of a stream from o[j..] on: two symbols a look while 11 are left, then one at a time
+#[inline(always)]
+fn rest(r: &mut Rev, dt: &[u32; FULL], tt: &[u16; FULL], o: &mut [u8], mut j: usize) {
+    while j + 11 <= o.len() {
+        r.refill();
+        for _ in 0..5 {
+            j += double(r, dt, o, j);
+        }
+    }
+    singles(r, tt, &mut o[j..]);
+}
+
+/// (engine wave L2, P5) four streams side by side into four parts of `out` (zstd's four streams of literals: the first three
+/// `seg` symbols each, the last the rest): the four registers interleaved, two symbols a look where they fit
+pub fn decode4_into(t: &Table, src: [&[u8]; 4], out: &mut [u8], seg: usize) -> bool {
+    let (Some(mut r0), Some(mut r1), Some(mut r2), Some(mut r3)) = (Rev::new(src[0]), Rev::new(src[1]), Rev::new(src[2]), Rev::new(src[3])) else { return false };
+    if out.len() < 3 * seg {
+        return false;
+    }
+    let Some((tt, dt)) = arrays(t) else { return false };
+    let (o0, rest) = out.split_at_mut(seg);
+    let (o1, rest) = rest.split_at_mut(seg);
+    let (o2, o3) = rest.split_at_mut(seg);
+    // (two streams side by side, then the other two: fewer values to hold than four at once)
+    pair(&mut r0, &mut r1, dt, tt, o0, o1);
+    pair(&mut r2, &mut r3, dt, tt, o2, o3);
+    r0.left() == 0 && r1.left() == 0 && r2.left() == 0 && r3.left() == 0
 }
 
 /// a code for compression
