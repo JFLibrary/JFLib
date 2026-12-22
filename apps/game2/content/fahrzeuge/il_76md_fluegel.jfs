@@ -1,0 +1,240 @@
+// (Munster) Die Tragfläche der Il-76MD (gepfeilt, nach außen ein wenig fallend), ihre Vorflügel, Klappen, Querruder und Störklappen, die Verkleidung auf
+// dem Rücken, die Finne und das Höhenleitwerk obenauf.  Die Schnitte stehen in il_76md_form.jfs; beide Seiten entstehen aus demselben Profil.
+
+let M = import("il_76md_masse.jfs")
+let F = import("il_76md_form.jfs")
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let teil = l.teil
+let kiste = l.kiste
+let rohr = w.rohr_durch
+let zwei = F.zwei
+
+// ein Profil von der Hinterkante oben um die Nase nach unten: c, dahinter das Vorzeichen der Seite
+let _C = [1.0, 0.76, 0.52, 0.32, 0.17, 0.09, 0.04, 0.009, 0.0, -0.009, -0.04, -0.09, -0.17, -0.32, -0.52, -0.76, -1.0]
+fn _p(s, c, seite, mehr = 0.0) { return [s[0], s[1] + seite * (s[5] * l.profildicke(c) + mehr), s[2] + c * (s[4] - s[2])] }
+/// der feste Teil: von der Nase bis zum Scharnier; ein Schnitt ist [x, y, Nase, Scharnier, Hinterkante, Dicke]
+fn _fest(schnitte, glatt = 42) {
+  let ringe = []
+  for s in schnitte {
+    let f = (s[2] - s[3]) / (s[2] - s[4])
+    ringe.push([_p(s, math.abs(q) * f, q > 0 ? 1 : q < 0 ? -1 : 0) for q in _C])
+  }
+  return F.ringe_zu(ringe, glatt)
+}
+/// derselbe ohne seine Nase: dort sitzt ein Vorflügel, vor einer dunklen, gewölbten Kante
+let NASE = 0.105
+fn _ohne_nase(schnitte) {
+  let ringe = []
+  for s in schnitte {
+    let f = (s[2] - s[3]) / (s[2] - s[4])
+    let r = [_p(s, NASE + (f - NASE) * q, 1) for q in [1.0, 0.72, 0.46, 0.24, 0.08, 0.0]]
+    let m = [_p(s, NASE - 0.022, 1), _p(s, NASE - 0.022, -1)]
+    r.push([s[0], m[0][1] - 0.35 * (m[0][1] - s[1]), m[0][2] - 0.006])
+    r.push([s[0], m[1][1] - 0.35 * (m[1][1] - s[1]), m[1][2] - 0.006])
+    r = r + [_p(s, NASE + (f - NASE) * q, -1) for q in [0.0, 0.08, 0.24, 0.46, 0.72, 1.0]]
+    ringe.push(r)
+  }
+  return F.ringe_zu(ringe, 40)
+}
+/// das ganze Profil bis zur Hinterkante (zwischen den Rudern)
+fn _voll(schnitte) { return l.fluegel([[[s[0], s[1], s[2]], [s[0], s[1], s[4]], s[5], [0, 1, 0]] for s in schnitte], 8, 42, 0.05) }
+/// was sich hinter dem Scharnier bewegt: seine runde Nase dreht sich in der Kehle des festen Teils
+fn _ruder(schnitte) {
+  let ringe = []
+  for s in schnitte {
+    let d = s[5] * l.profildicke((s[2] - s[3]) / (s[2] - s[4]))
+    let r = []
+    for p in [[0.0, 0.0], [0.42, 0.62], [1.05, 0.88], [1.60, 0.86]] { r.push([s[0], s[1] + d * p[1], s[3] - 0.030 - d * p[0]]) }
+    r.push([s[0], s[1] + 0.014, s[4]])
+    r.push([s[0], s[1] - 0.014, s[4]])
+    for p in [[1.60, -0.86], [1.05, -0.88], [0.42, -0.62]] { r.push([s[0], s[1] + d * p[1], s[3] - 0.030 - d * p[0]]) }
+    ringe.push(r)
+  }
+  return F.ringe_zu(ringe, 50)
+}
+fn _nase(schnitte, c = 0.075, d = 0.008) { return l.nasenleiste([[[s[0], s[1], s[2]], [s[0], s[1], s[4]], s[5], [0, 1, 0]] for s in schnitte], c, d) }
+/// ein Zwischenstück hinter einem durchgehenden Vorflügel: erst ab 12 Prozent der Tiefe
+fn _hinten(schnitte) { return F.ringe_zu([[_p(s, q, 1, q > 0.9 ? 0.012 : 0.0) for q in [1.0, 0.76, 0.52, 0.32, 0.18, 0.12]] + [_p(s, 0.145, 0)] + [_p(s, q, -1, q > 0.9 ? 0.012 : 0.0) for q in [0.12, 0.18, 0.32, 0.52, 0.76, 1.0]] for s in schnitte], 40) }
+/// Zwischenstücke liegen einen Hauch über der Fläche (sonst flimmern beide ineinander)
+fn _dicker(schnitte) { return [[s[0], s[1], s[2] + 0.015, s[3], s[4], s[5] * 1.035] for s in schnitte] }
+/// der Kasten einer Klappenschiene bei x; hinten: das Stück, das an der Klappe hängt und mit ihr schwenkt
+fn _schiene(x, hinten) {
+  let s = F.schnitt(x)
+  let d = s[5] * l.profildicke((s[2] - s[3]) / (s[2] - s[4]))
+  let k = (s[3] - s[4]) / 2.0
+  let oben = fn(dz) { return hinten ? s[1] - (0.90 * d + (0.014 - 0.90 * d) * -dz / (s[3] - s[4])) + 0.03 : F.auf_fluegel(x, (s[2] - s[3] - dz) / (s[2] - s[4]), -1).y + 0.03 }
+  let v = -0.63 * d - 0.03
+  let ringe = []
+  for q in (hinten ? [[-2.15 * k, 0.015, 0.04, 0.0], [-1.65 * k, 0.055, 0.15, 0.0], [-0.95 * k, 0.095, 0.25, 0.0], [v, 0.120, 0.31, -0.20]] : [[0.09, 0.120, 0.31, 0.0], [0.60, 0.110, 0.26, 0.0], [1.15, 0.070, 0.15, 0.0], [1.55, 0.02, 0.04, 0.0]]) {
+    let y = oben(q[0])
+    ringe.push([[x + q[1] * p[0], y - q[2] * p[1], s[3] + q[0] + q[3] * p[1]] for p in [[1.0, 0.0], [1.0, 0.60], [0.50, 1.0], [-0.50, 1.0], [-1.0, 0.60], [-1.0, 0.0]]])
+  }
+  return F.ringe_zu(ringe, 35)
+}
+fn _angel(p) { return kiste(-0.055, -0.04, -0.050, 0.055, 0.04, 0.04).move(p) }
+fn _s(xs) { return [F.schnitt(x) for x in xs] }
+
+// wo die Vorflügel sitzen, die Klappen, die Querruder, die Störklappen (von, bis)
+let VOR = {innen: [3.0, 5.95], mitte: [6.75, 10.20], aussen: [11.0, 24.55]}
+let KLAPPE = {innen: [2.75, 9.15], aussen: [9.45, 17.2]}
+let QUER = [17.5, 24.6]
+let BREMSE = {innen: [3.2, 6.1, 9.0], aussen: [9.6, 13.3, 17.0]}
+let SCHIENEN = [3.6, 5.6, 8.0, 10.6, 13.3, 16.0]
+
+/// links; bis: so weit reicht sie (ein Wrack verliert ihre Spitze)
+fn flaeche(bis = 25.0) {
+  let t = []
+  let ganz = bis > 24.0
+  t.push(teil(_fest(_s([0.0, 2.30, 2.996])), "il76_lack", "fluegelmitte"))
+  let stueck = fn(a, b, nase, mat, name) {
+    if a > bis - 0.3 { return nil }
+    let xs = [a] + [x for x in [9.30] if x > a + 0.05 && x < b - 0.05] + [math.min(b, bis)]
+    t.push(teil(nase ? _fest(_s(xs)) : _ohne_nase(_s(xs)), mat, name))
+  }
+  stueck(2.995, 5.955, false, "il76_lack", "tragflaeche")
+  stueck(5.960, 6.740, true, "il76_lack3", "tragflaeche")
+  stueck(6.745, 10.205, false, "il76_lack", "tragflaeche")
+  stueck(10.210, 10.990, true, "il76_lack3", "tragflaeche")
+  stueck(10.995, 17.345, false, "il76_lack2", "tragflaeche")
+  stueck(17.350, 24.560, false, "il76_lack3", "aussenflaeche")
+  if ganz {
+    t.push(teil(_fest(_s([24.561, 24.72])), "il76_lack3", "aussenrippe"))
+    t.push(teil(_voll(_s([24.70, 25.0]) + [[25.16, 4.80, -5.92, -7.8, -8.60, 0.24], [25.25, 4.795, -6.30, -7.9, -8.58, 0.10]]), "il76_lack3", "randbogen"))
+  }
+  t.push(teil(_voll(_dicker(_s([1.9, 2.72]))), "il76_lack3", "wurzel"))
+  t.push(teil(_hinten(_dicker(_s([9.17, 9.43]))), "il76_lack2", "zwischenstueck"))
+  if ganz { t.push(teil(_hinten(_dicker(_s([17.22, 17.48]))), "il76_lack2", "zwischenstueck")) }
+  // Stöße der Beplankung, oben und unten
+  let fu = []
+  for x in [4.4, 8.0, 11.9, 14.4, 19.2, 21.6, 23.4] { if x < bis { for s in [1, -1] { fu.push(rohr(0.009, [F.auf_fluegel(x, c, s, 0.001) for c in [0.13, 0.20, 0.30, 0.40, 0.49, x > 17.4 ? 0.62 : 0.495]], 3)) } } }
+  for c in [0.20, 0.47] { for s in [1, -1] { let p = ganz ? [3.1, 9.3, 17.3, 24.6] : [3.1, 9.3, bis - 0.1]; fu.push(rohr(0.009, [F.auf_fluegel(x, c, s, 0.001) for x in p], 3)) } }
+  t.push(teil(geom.merge(fu), "il76_fuge", "stoesse"))
+  // Tankdeckel oben, Wartungsdeckel unter der Fläche, die Schienen der Klappen in ihren Verkleidungen
+  let de = []
+  for x in [4.0, 7.4, 9.0, 12.4, 14.8, 18.2, 20.4, 22.4] { if x < bis { de.push(kiste(-0.21, -0.010, -0.14, 0.21, 0.04, 0.14).rotate_z(-3.0).move(F.auf_fluegel(x, 0.34, -1))) } }
+  for x in [5.2, 8.6, 13.4, 19.8] { if x < bis { de.push(geom.cylinder(0.11, 0.05, 12).move(0, -0.040, 0).rotate_z(-3.0).move(F.auf_fluegel(x, 0.30, 1))) } }
+  t.push(teil(geom.merge(de), "il76_feld", "deckel"))
+  for x in SCHIENEN { if x < bis { t.push(teil(_schiene(x, false), "il76_lack2", "klappenschiene")) } }
+  let an = []
+  let aa = []
+  for q in [BREMSE.innen, BREMSE.aussen] { if q[2] < bis { for i in 0..4 { an.push(kiste(-0.04, -0.03, -0.09, 0.04, 0.034, 0.02).move(F.auf_fluegel(q[0] + (q[2] - q[0]) * (i + 0.5) / 4, 0.515, 1, 0.008))) } } }
+  for x in SCHIENEN + [18.6, 21.0, 23.6] { if x < bis { let s = F.schnitt(x); (x > 17.4 ? aa : an).push(_angel(vec(x, s[1], s[3]))) } }
+  // die Arme der Vorflügel an ihrer Achse
+  for x in [3.6, 5.3, 7.4, 9.5, 12.5, 16.0, 19.5, 23.0] { if x < bis { (x > 17.4 ? aa : an).push(kiste(-0.03, 0.005, -0.085, 0.03, 0.075, 0.075).move(F.auf_fluegel(x, 0.10, -1))) } }
+  if len(aa) > 0 { t.push(teil(geom.merge(aa), "il76_stahl", "aussenangeln")) }
+  t.push(teil(geom.merge(an), "il76_stahl", "angeln"))
+  // die Landescheinwerfer in der Nase neben dem inneren Triebwerk, die Ableiter an der Spitze
+  if ganz {
+    t.push(teil(geom.merge([rohr(0.007, [[x, F.schnitt(x)[1], F.schnitt(x)[4] + 0.02], [x, F.schnitt(x)[1], F.schnitt(x)[4] - 0.20]], 5) for x in [24.76, 24.86, 24.96]]), "il76_tafel", "ableiter"))
+    t.push(teil(kiste(25.10, 4.75, -6.24, 25.24, 4.85, -6.00).bevel(0.02, 1), "il76_stahl", "lampensockel"))
+  }
+  return t
+}
+/// die Verkleidung, mit der die Fläche auf dem Rücken sitzt: eine Haut, die vorn und hinten in den Rumpf übergeht
+fn ruecken() {
+  let voll = [[1.93, 4.93], [2.13, 5.30], [2.17, 5.72], [2.02, 6.16], [1.66, 6.52], [1.12, 6.72], [0.56, 6.80], [0.0, 6.82]]
+  let reihen = []
+  for q in [[10.3, 0.0], [9.6, 0.14], [8.7, 0.46], [7.8, 0.78], [6.9, 0.95], [5.8, 1.0], [-1.4, 1.0], [-2.8, 0.88], [-4.2, 0.62], [-5.6, 0.30], [-6.8, 0.08], [-7.6, 0.0]] {
+    let r = []
+    for i in 0..15 {
+      let k = i < 8 ? i : 14 - i
+      let p = voll[k]
+      let a = math.atan2(p[0], p[1] - F.MITTE) * 180 / math.pi
+      let c = [2.385 * math.sin_deg(a), F.MITTE + 2.385 * math.cos_deg(a)]
+      let f = k == 0 ? 0.0 : q[1]
+      r.push([(i < 8 ? 1 : -1) * (c[0] + (p[0] - c[0]) * f), c[1] + (p[1] - c[1]) * f, q[0]])
+    }
+    reihen.push(r)
+  }
+  let t = [teil(F.blech([reihen[11 - i] for i in 0..12], 0.03, 45), "il76_lack3", "fluegelverkleidung")]
+  t.push(teil(geom.merge([kiste(-0.42, 6.79, z - 0.32, 0.42, 6.832, z + 0.32).bevel(0.015, 1) for z in [4.6, 3.2, 0.2]]), "il76_feld", "rueckenluken"))
+  return t
+}
+fn fluegel() {
+  let links = flaeche()
+  let t = links + l.rechts(links) + ruecken()
+  for s in [1, -1] { t.push(teil(geom.sphere(0.065, 12, 8).move(s * 25.20, 4.735, -6.02), s > 0 ? "il76_lampe_rot" : "il76_lampe_gruen", "positionslicht")) }
+  return t
+}
+
+// ---- das Leitwerk
+fn _senkrecht(m) { return m.rotate_z(90) }
+fn _fi(ys) { return [F.finne(y) for y in ys] }
+fn _ho(xs) { return [F.hoehe(x) for x in xs] }
+fn leitwerk() {
+  let t = [teil(_senkrecht(_fest(_fi([5.6, 6.3, 13.80]))), "il76_lack", "finne")]
+  t.push(teil(_senkrecht(_voll(_dicker(_fi([5.60, 6.28])))), "il76_lack2", "finnenfuss"))
+  t.push(teil(_senkrecht(_voll(_dicker(_fi([13.46, 13.95])))), "il76_lack2", "finnenkopf"))
+  t.push(teil(geom.merge([_angel(vec(0, y, F.finne(y)[3])) for y in [7.4, 9.6, 11.8]]), "il76_stahl", "finnenangeln"))
+  t.push(teil(_senkrecht(_nase(_fi([7.2, 13.3]), 0.06)), "il76_blank", "finnennase"))
+  let fu = []
+  for y in [7.6, 9.2, 10.8, 12.4] { let s = F.finne(y); for d in [1, -1] { fu.push(rohr(0.009, [[d * (s[5] * l.profildicke(c) + 0.001), y, s[2] + c * (s[4] - s[2])] for c in [0.08, 0.20, 0.36, 0.52, 0.66]], 3)) } }
+  for d in [1, -1] { fu.push(rohr(0.009, [[d * (s[5] * l.profildicke(0.36) + 0.001), s[0], s[2] + 0.36 * (s[4] - s[2])] for s in _fi([6.4, 13.4])], 3)) }
+  t.push(teil(geom.merge(fu), "il76_fuge", "finnenstoesse"))
+  // eine Rückenflosse führt zur Finne, der Körper auf ihrer Spitze trägt das Höhenleitwerk
+  t.push(teil(F.ringe_zu([[[b, 5.70, z], [b * 0.55, 5.70 + (y - 5.70) * 0.7, z], [0.0, y, z], [-b * 0.55, 5.70 + (y - 5.70) * 0.7, z], [-b, 5.70, z]] for z in [-12.4] for b in [0.04] for y in [5.90]] + [[[b, 5.70, z], [b * 0.55, 5.70 + (y - 5.70) * 0.7, z], [0.0, y, z], [-b * 0.55, 5.70 + (y - 5.70) * 0.7, z], [-b, 5.70, z]] for q in [[-14.2, 0.20, 6.12], [-15.8, 0.34, 6.45], [-17.4, 0.42, 6.95]] for z in [q[0]] for b in [q[1]] for y in [q[2]]], 30), "il76_lack3", "rueckenflosse"))
+  t.push(teil(w.um_z([[0, -4.70], [0.09, -4.35], [0.24, -3.55], [0.38, -2.20], [0.43, -0.60], [0.42, 0.80], [0.33, 1.90], [0.18, 2.70], [0.06, 3.10], [0, 3.16]], 24, 45).move(0, 14.30, -22.95), "il76_lack3", "leitwerkskopf"))
+  t.push(teil(geom.lathe([[0, -0.05], [0.09, -0.05], [0.09, 0.0], [0.07, 0.03], [0.04, 0.045], [0, 0.05]], 12, 45).move(0, 14.71, -23.0), "il76_lampe_rot", "leitwerkslampe"))
+  let h = [teil(_fest(_ho([0.30, 4.4, 8.50])), "il76_lack", "hoehenflosse"), teil(_nase(_ho([0.75, 8.3]), 0.07), "il76_blank", "hoehennase")]
+  h.push(teil(_voll([F.hoehe(8.50), [8.62, 14.20, -26.45, -27.7, -28.29, 0.18], [8.70, 14.20, -26.80, -27.8, -28.27, 0.07]]), "il76_lack3", "hoehenrand"))
+  h.push(teil(geom.merge([_angel(vec(x, F.hoehe(x)[1], F.hoehe(x)[3])) for x in [1.5, 4.4, 7.4]]), "il76_stahl", "hoehenangeln"))
+  let g = []
+  for x in [2.4, 4.4, 6.4] { let s = F.hoehe(x); for d in [1, -1] { g.push(rohr(0.008, [[x, s[1] + d * (s[5] * l.profildicke(c) + 0.001), s[2] + c * (s[4] - s[2])] for c in [0.09, 0.24, 0.45, 0.66]], 3)) } }
+  h.push(teil(geom.merge(g), "il76_fuge", "hoehenstoesse"))
+  return t + h + l.rechts(h)
+}
+
+// ---- was sich bewegt, im Bezug seines Gelenks (gebaut für links)
+fn _hin(g, t) {
+  let o = vec(math.abs(g.ort[0]), g.ort[1], g.ort[2])
+  let r = [teil(q.m.move(-o), q.mat, q.name) for q in t]
+  return g.ort[0] < 0 ? l.rechts(r) : r
+}
+fn stoerklappe(innen) {
+  let grenzen = innen ? BREMSE.innen : BREMSE.aussen
+  let t = []
+  let ri = []
+  for i in 0..2 {
+    let a = grenzen[i] + 0.015
+    let b = grenzen[i + 1] - 0.015
+    t.push(F.blech([[F.auf_fluegel(x, c, 1, 0.012) for x in [a, b]] for c in [0.680, 0.60, 0.520]], 0.018, 30))
+    for x in [a + 0.20, (a + b) / 2, b - 0.20] { ri.push(kiste(-0.04, -0.018, -0.08, 0.04, 0.010, 0.08).move(F.auf_fluegel(x, 0.54, 1, 0.016))) }
+  }
+  return [teil(geom.merge(t), "il76_lack2", "bleche"), teil(geom.merge(ri), "il76_stahl", "baender")]
+}
+/// ein Vorflügel: die Nase des Profils bis zur Kante des festen Teils, innen hohl gewölbt
+fn vorfluegel(q) {
+  let xs = [q[0] + 0.012] + [x for x in [17.35] if x > q[0] && x < q[1]] + [q[1] - 0.012]
+  let ringe = []
+  for s in _s(xs) {
+    let c1 = NASE - 0.006
+    let r = [_p(s, c1 * c, 1, 0.004) for c in [1.0, 0.62, 0.32, 0.10]] + [[s[0], s[1], s[2] + 0.004]] + [_p(s, c1 * c, -1, 0.004) for c in [0.10, 0.32, 0.62, 1.0]]
+    let a = _p(s, c1 - 0.038, -1, -0.010)
+    let b = _p(s, c1 - 0.038, 1, -0.010)
+    r.push([s[0], a[1] + 0.5 * (s[1] - a[1]), a[2]])
+    r.push([s[0], s[1], s[2] + 0.050 * (s[4] - s[2])])
+    r.push([s[0], b[1] + 0.5 * (s[1] - b[1]), b[2]])
+    // (die Achse ist gepfeilt: ausgefahren wandert die Oberkante nach außen; dafür ist das äußere Ende oben zurückgesetzt)
+    if s[0] > q[1] - 0.05 { let u = _p(s, 0.10, -1)[1]; r = [[p[0] - d, p[1] + 0.053 * d, p[2] + 0.50 * d] for p in r for d in [0.125 * math.max(p[1] - u, 0.0)]] }
+    ringe.push(r)
+  }
+  // (die Enden sind hohl: ihre Deckel laufen auf einen Punkt im Blech zu, nicht quer über die Höhlung)
+  let mitte = fn(r) { let c = (vec(r[4]) + vec(r[10])) / 2; return [c + (vec(p) - c) * 0.03 for p in r] }
+  ringe = [mitte(ringe[0])] + ringe + [mitte(ringe[len(ringe) - 1])]
+  let t = [teil(F.ringe_zu(ringe, 42), "il76_blank", "vorfluegel")]
+  return t
+}
+fn gelenk(g) {
+  let n = g.name
+  let innen = n.contains(" innen ")
+  if n.starts_with("luftbremse") { return _hin(g, stoerklappe(innen)) }
+  if n.starts_with("vorfluegel") { return _hin(g, vorfluegel(innen ? VOR.innen : n.contains(" mitte ") ? VOR.mitte : VOR.aussen)) }
+  if n == "seitenruder" { return _hin(g, [teil(_senkrecht(_ruder(_fi([6.33, 13.42]))), "il76_lack3", "ruder")]) }
+  if n.starts_with("hoehenruder") { return _hin(g, [teil(_ruder(_ho([0.56, 8.46])), "il76_lack3", "ruder")]) }
+  if n.starts_with("querruder") { return _hin(g, [teil(_ruder(_s([QUER[0], QUER[1]])), "il76_lack3", "ruder")]) }
+  let q = innen ? KLAPPE.innen : KLAPPE.aussen
+  let t = [teil(_ruder(_s([q[0], q[1]])), "il76_lack2", "klappe")]
+  t.push(teil(geom.merge([_schiene(x, true) for x in SCHIENEN if x > q[0] && x < q[1]]), "il76_lack2", "schienen"))
+  return _hin(g, t)
+}

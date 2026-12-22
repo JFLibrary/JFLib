@@ -1,0 +1,399 @@
+// (Munster) Die Zelle der Il-76MD: die Haut des Rumpfs als Bleche über ihrer Form, der verglaste Bug des Navigators mit der Verkleidung des Radars
+// darunter, das Cockpit darüber, Fugen, Fenster, Wartungsfelder und Antennen, die Wangen des Hecks und der verglaste Stand an seinem Ende.
+// Alles im Bezug des Rumpfs, nur tuer() im Bezug ihres Gelenks.
+
+let M = import("il_76md_masse.jfs")
+let F = import("il_76md_form.jfs")
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let wr = import("luft_wrack.jfs")
+let teil = l.teil
+let kiste = l.kiste
+let haut = l.haut
+let rohr = w.rohr_durch
+let zwei = F.zwei
+let R = F.RUMPF
+let H = F.HECK
+let K = F.KONUS
+let B = F.KINN
+
+let FARBEN = ["il76_lack", "il76_lack2", "il76_lack", "il76_lack3", "il76_lack", "il76_lack2", "il76_lack3"]
+/// kein Blech ist genau wie das daneben: einer der drei Töne, nach seinem Platz
+fn ton(i, j) { return FARBEN[(i * 5 + j * 3) % 7] }
+fn zahl(name) { for g in M.GELENKE { if g.name == name { return g } }; assert(false, "${name}: kein Gelenk") }
+
+// ---- die Schüsse des Rumpfs von vorn nach hinten, die Bänder von unten nach oben
+let SCHUESSE = [[16.62, 15.10], [15.10, 13.66], [13.66, 11.10], [11.10, 9.76], [9.76, 8.44], [8.44, 6.20], [6.20, 3.60], [3.60, 1.00], [1.00, -1.20], [-1.20, -3.60], [-3.60, -5.40], [-5.40, -7.20], [-7.20, -8.905]]
+let BAENDER = [[2.6, 4.6], [4.6, 7.0], [7.0, 9.3], [9.3, 11.6]]
+let TUER = [9.61, 8.67, 4.24, 8.02]
+// die Scheiben: [z vorn, z hinten, t unten, t oben]; die Frontscheiben, die Seitenscheiben des Cockpits
+let SCHEIBEN = [[16.16, 15.20, 12.10, 13.94], [16.16, 15.20, 10.30, 11.98], [15.04, 14.38, 9.62, 11.25], [14.28, 13.74, 9.62, 11.05]]
+
+/// ein Blech, um ein Rechteck herum in vier geteilt
+fn mit_loch(z0, z1, t0, t1, q, d = 0.03) {
+  let r = []
+  if q[0] < z0 - 0.001 { r.push(haut(R, z0, q[0], t0, t1, d)) }
+  if q[1] > z1 + 0.001 { r.push(haut(R, q[1], z1, t0, t1, d)) }
+  if q[2] > t0 + 0.001 { r.push(haut(R, q[0], q[1], t0, q[2], d)) }
+  if q[3] < t1 - 0.001 { r.push(haut(R, q[0], q[1], q[3], t1, d)) }
+  return geom.merge(r)
+}
+/// schaden 1: hinter dem Flügel ist links ein Blech weg; 2: zwischen den Spanten fehlt fast alles
+fn _fehlt(schaden, i, j) { return schaden == 1 && i == 11 && j == 2 || schaden == 2 && i > 2 && i < 12 && j > 0 && (i * 3 + j) % 4 != 1 }
+fn bleche(schaden = 0) {
+  let t = []
+  for i in 0..len(SCHUESSE) {
+    let a = SCHUESSE[i][0] - 0.003
+    let b = SCHUESSE[i][1] + 0.003
+    if i == 2 {
+      // der Bugschacht lässt die Mitte frei
+      t.push(teil(haut(R, a, 13.62, -1.86, 1.86, 0.03), "il76_bauch", "bauch"))
+      t.push(teil(haut(R, 11.14, b, -1.86, 1.86, 0.03), "il76_bauch", "bauch"))
+      t.push(teil(zwei(haut(R, a, b, 1.86, 2.6, 0.03)), "il76_bauch", "bauch"))
+    } else { t.push(teil(haut(R, a, b, -2.6, 2.6, 0.03), "il76_bauch", "bauch")) }
+    for j in 0..4 {
+      let u = BAENDER[j][0] + 0.003
+      let o = BAENDER[j][1] - 0.003
+      let farbe = j == 0 ? "il76_bauch" : ton(i, j)
+      if _fehlt(schaden, i, j) { continue }
+      if i == 4 {
+        // die zwei Türen vorn
+        if j == 0 { t.push(teil(zwei(haut(R, a, b, u, TUER[2] - 0.10, 0.03)), farbe, "rumpfblech")) }
+        if j == 1 { t.push(teil(zwei(mit_loch(a, b, TUER[2] - 0.095, 9.297, TUER)), farbe, "rumpfblech")) }
+        if j == 3 { t.push(teil(zwei(haut(R, a, b, u, o, 0.03)), farbe, "rumpfblech")) }
+        continue
+      }
+      if j == 3 && i == 0 { continue }
+      if j == 3 && i == 1 {
+        t.push(teil(zwei(geom.merge(mit_loch(a, 14.33, u, o, SCHEIBEN[2]), mit_loch(14.33, b, u, o, SCHEIBEN[3]))), farbe, "rumpfblech"))
+        continue
+      }
+      t.push(teil(zwei(haut(R, a, b, u, o, 0.03)), farbe, "rumpfblech"))
+    }
+    if i > 0 && !_fehlt(schaden, i, 5) { t.push(teil(haut(R, a, b, 11.603, 16.397, 0.03), ton(i, 5), "ruecken")) }
+  }
+  // um die Frontscheiben
+  let q = SCHEIBEN[0]
+  let p = SCHEIBEN[1]
+  t.push(teil(geom.merge(haut(R, 16.617, q[0], 9.303, 18.697, 0.035), haut(R, q[1], 15.103, 9.303, 18.697, 0.035), zwei(haut(R, q[0], q[1], 9.303, p[2], 0.035)), zwei(haut(R, q[0], q[1], p[3], q[2], 0.035)), haut(R, q[0], q[1], q[3], 28 - q[3], 0.035)), "il76_lack", "bugblech"))
+  return t
+}
+/// der Rahmen einer Scheibe: eine Leiste rundum
+fn _rand(F_, q, r, tief) {
+  let p = [[q[0], q[2]], [q[1], q[2]]]
+  for k in 0..15 { if k > q[2] + 0.01 && k < q[3] - 0.01 { p.push([q[1], k]) } }
+  p.push([q[1], q[3]])
+  p.push([q[0], q[3]])
+  for i in 0..15 { let k = 14 - i; if k > q[2] + 0.01 && k < q[3] - 0.01 { p.push([q[0], k]) } }
+  p.push([q[0], q[2]])
+  return l.linie(F_, p, r, tief, 6)
+}
+fn scheiben(schaden) {
+  let t = []
+  let ra = []
+  let gl = []
+  for q in SCHEIBEN {
+    ra.push(zwei(_rand(R, q, 0.030, 0.004)))
+    gl.push(zwei(haut(R, q[0], q[1], q[2], q[3], 0.018, 0.008)))
+  }
+  t.push(teil(geom.merge(ra), "il76_stahl", "scheibenrahmen"))
+  if schaden < 2 { t.push(teil(geom.merge(gl), "il76_scheibe", "frontscheibe")) }
+  if schaden == 1 { t.push(teil(l.auflegen(R, 15.6, 13.0, wr.sprung(0.24, 17), -0.010), "il76_sprung", "splitter")) }
+  if schaden < 2 { t.push(teil(geom.merge([zwei(l.linie(R, [[16.20, s], [15.95, s - 0.35], [15.60, s - 0.45]], 0.013, -0.034, 6)) for s in [11.95, 13.80]]), "il76_tafel", "wischer")) }
+  return t
+}
+
+// ---- der verglaste Bug: zwei Reihen Scheiben in einem Gerippe, oben und unten Bleche; dahinter der Platz des Navigators
+let GLAS_T = [1.9, 4.35, 7.0, 9.65]
+let GLAS_Z = [18.12, 17.72, 17.22, 16.62]
+fn bug(schaden) {
+  let t = []
+  let G = GLAS_T
+  let Z = GLAS_Z
+  // die Kappe vorn: ein Ring aus Metall, darin die flache Scheibe des Zielgeräts
+  t.push(teil(haut(R, 18.24, Z[0], -14, 14, 0.03), "il76_lack2", "bugring"))
+  let kr = fn(z, f) { return [[l.punkt(R, z, k * 1.0).x * f, 3.31 + (l.punkt(R, z, k * 1.0).y - 3.31) * f, z] for k in 0..28] }
+  t.push(teil(F.ringe_zu([kr(18.21, 0.90), kr(18.235, 0.90), kr(18.262, 0.72), kr(18.275, 0.30)], 60), "il76_scheibe", "bugscheibe"))
+  t.push(teil(haut(R, Z[0] - 0.002, Z[3] + 0.003, G[3], 28 - G[3], 0.03), "il76_lack", "bugdach"))
+  t.push(teil(haut(R, Z[0] - 0.002, Z[3] + 0.003, -G[0], G[0], 0.03), "il76_bauch", "bugboden"))
+  let ra = []
+  for g in G { ra.push(zwei(l.linie(R, [[z, g] for z in [18.12, 17.95, 17.72, 17.42, 17.05, 16.62]], 0.034, 0.006, 6))) }
+  for z in Z { ra.push(zwei(l.linie(R, [[z, G[0] + (G[3] - G[0]) * k / 8.0] for k in 0..9], z == Z[3] ? 0.045 : 0.034, 0.006, 6))) }
+  // dünnere Streben teilen die vorderen Felder
+  ra.push(zwei(l.linie(R, [[z, 5.68] for z in [18.12, 17.95, 17.72]], 0.020, 0.006, 5)))
+  ra.push(zwei(l.linie(R, [[z, 8.30] for z in [17.72, 17.42, 17.22]], 0.020, 0.006, 5)))
+  t.push(teil(geom.merge(ra), schaden == 2 ? "il76_stahl" : "il76_lack3", "buggerippe"))
+  if schaden < 2 {
+    let gl = []
+    for i in 0..3 { for j in 0..3 { if !(schaden == 1 && i == 1 && j == 1) { gl.push(haut(R, Z[i], Z[i + 1], G[j], G[j + 1], 0.016, 0.010)) } } }
+    let gr = []
+    for i in 0..3 { for j in 0..3 { gr.push(haut(R, Z[i], Z[i + 1], G[j], G[j + 1], 0.016, 0.010).mirror("x")) } }
+    t.push(teil(geom.merge(gl + gr), "il76_scheibe", "bugglas"))
+  }
+  // die Verkleidung des Radars, ihr Rand, zwei Blitzstreifen
+  t.push(teil(haut(B, 17.42, 13.90, -6, 6, 0.03, 0.0, 99, 1, 40), "il76_radom", "radarkinn"))
+  t.push(teil(geom.merge([zwei(l.linie(B, [[z, k] for z in [16.95, 16.4, 15.7, 14.95, 14.3]], 0.012, -0.006, 4)) for k in [2.0, 4.0]]), "il76_feld", "blitzstreifen"))
+  if schaden == 2 { return t }
+  // der Platz des Navigators: Boden, Rückwand, Pult mit Gerät, Karte, sein Sitz
+  let ha = fn(y, f) { return [[F.breit(2.2, y) * 0.78 * f, 15.10], [1.42 * f, 16.50], [1.05 * f, 17.20], [0.62 * f, 17.62]] }
+  let bo = [[p[0], p[1]] for p in ha(2.45, 1.0)]
+  t.push(teil(geom.extrude(bo + [[-bo[3 - k][0], bo[3 - k][1]] for k in 0..4], 0.05).rotate_x(90).move(0, 2.45, 0), "il76_tafel", "navigator boden"))
+  let wa = [[0.0, 2.30], [1.30, 2.40], [1.72, 2.85], [1.88, 3.45], [1.72, 4.05], [0.0, 4.10]]
+  t.push(teil(geom.extrude(wa + [[-wa[4 - k][0], wa[4 - k][1]] for k in 0..4], 0.05).move(0, 0, 15.16), "il76_pult", "navigator wand"))
+  t.push(teil(kiste(-1.18, 2.46, 15.22, -0.52, 3.62, 15.60).bevel(0.03, 1), "il76_pult", "navigator schrank"))
+  t.push(teil(kiste(0.52, 2.46, 15.22, 1.18, 3.10, 15.75).bevel(0.03, 1), "il76_tafel", "navigator geraet"))
+  t.push(teil(geom.merge(kiste(-0.78, 2.46, 17.18, 0.78, 3.04, 17.34).bevel(0.012, 1), kiste(-0.78, 3.03, 16.90, 0.78, 3.09, 17.34).bevel(0.012, 1)), "il76_pult", "navigator pult"))
+  t.push(teil(geom.merge(rohr(0.05, [[0.42, 3.05, 17.16], [0.42, 3.30, 17.14]], 8), kiste(0.24, 3.24, 17.02, 0.60, 3.52, 17.26).bevel(0.03, 1), w.um_z([[0, -0.16], [0.10, -0.16], [0.11, 0.0], [0, 0.0]], 12).rotate_x(-30).move(0.42, 3.42, 17.04)), "il76_tafel", "navigator sicht"))
+  t.push(teil(kiste(-0.55, 3.086, 16.96, 0.10, 3.097, 17.28).rotate_x(0), "il76_weiss", "navigator karte"))
+  t.push(teil(kiste(-0.20, 2.44, 16.10, 0.20, 2.78, 16.48).bevel(0.02, 1), "il76_stahl", "navigator sockel"))
+  t = t + l.teile(l.panzersitz(SITZ), "navigator", fn(m) { return m.move(0, 2.94, 16.28) })
+  return t
+}
+
+// ---- das Cockpit über dem vorderen Ende des Laderaums
+let SITZ = {panzer: "il76_tafel", polster: "il76_sitz", gurt: "il76_gurt", stahl: "il76_alu"}
+let CB = 3.90
+fn cockpit(schaden) {
+  let t = []
+  let y = CB
+  let bo = [[2.295, 11.16], [2.295, 13.2], [2.16, 14.3], [1.92, 15.2], [1.60, 16.05]]
+  t.push(teil(geom.extrude(bo + [[-bo[4 - k][0], bo[4 - k][1]] for k in 0..5], 0.08).rotate_x(90).move(0, y, 0), "il76_tafel", "cockpit boden"))
+  t.push(teil(zwei(haut(R, 15.06, 12.05, 7.95, 9.45, 0.012, 0.028)), "il76_pult", "cockpit wand"))
+  t.push(teil(haut(R, 13.60, 12.05, 11.4, 16.6, 0.012, 0.028), "il76_matte", "cockpit himmel"))
+  // die Rückwand mit ihrer Tür
+  let r = [[F.breit(2.33, v), v] for v in [y - 0.04, 4.30, 4.70, 5.10, 5.45, 5.68, 5.80]] + [[0.0, 5.825]]
+  t.push(teil(geom.extrude(r + [[-r[6 - k][0], r[6 - k][1]] for k in 0..7], 0.05).move(0, 0, 11.98), "il76_pult", "cockpit rueckwand"))
+  t.push(teil(kiste(-0.36, y - 0.01, 12.02, 0.36, 5.62, 12.07).bevel(0.015, 1), "il76_spant", "cockpit tuer"))
+  if schaden == 2 { return t }
+  // Pult, Blendschutz, Mittelkonsole, die Tafel über den Köpfen
+  t.push(teil(w.zy([[14.98, y - 0.01], [15.75, y - 0.01], [15.75, 4.50], [15.16, 4.74], [14.90, 4.40]], -1.34, 1.34).bevel(0.03, 1), "il76_pult", "cockpit pult"))
+  t.push(teil(w.zy([[14.80, 4.785], [15.72, 4.585], [15.72, 4.550], [14.80, 4.745]], -1.36, 1.36), "il76_gummi", "cockpit blende"))
+  t.push(teil(w.zy([[14.02, y - 0.01], [14.98, y - 0.01], [14.98, 4.47], [14.10, 4.42]], -0.24, 0.24).bevel(0.025, 1), "il76_pult", "cockpit konsole"))
+  t.push(teil(kiste(-0.44, 5.60, 13.72, 0.44, 5.66, 14.32).rotate_x(0).bevel(0.012, 1), "il76_pult", "cockpit himmelstafel"))
+  let kn = []
+  for i in 0..7 { for j in 0..4 { kn.push(kiste(-0.385 + 0.12 * i, 5.578, 13.79 + 0.125 * j, -0.335 + 0.12 * i, 5.606, 13.84 + 0.125 * j)) } }
+  t.push(teil(geom.merge(kn), "il76_weiss", "cockpit schalter"))
+  t.push(teil(zwei(geom.merge(rohr(0.018, [[0.38, 5.64, 13.80], [0.38, l.punkt(R, 13.80, 13.0).y - 0.02, 13.76]], 6), rohr(0.018, [[0.38, 5.64, 14.20], [0.38, l.punkt(R, 14.20, 13.0).y - 0.02, 14.20]], 6))), "il76_alu", "cockpit himmelhalter"))
+  let hebel = []
+  for x in [-0.15, -0.05, 0.05, 0.15] { hebel.push(rohr(0.013, [[x, 4.42, 14.50], [x, 4.64, 14.57]], 6)); hebel.push(kiste(x - 0.034, 4.62, 14.53, x + 0.034, 4.68, 14.61).bevel(0.012, 1)) }
+  t.push(teil(geom.merge(hebel), "il76_alu", "cockpit schubhebel"))
+  let tafel = l.instrumente([[-1.32, 0], [1.32, 0], [1.28, 0.40], [-1.28, 0.40]],
+    [[-0.20, 0.22, 0.30, 0.28]],
+    [[x, 0.265, 0.082] for x in [-1.09, -0.84, -0.59, 0.24, 0.59, 0.84, 1.09]] + [[x, 0.09, 0.066] for x in [-1.09, -0.84, -0.59, 0.24, 0.59, 0.84, 1.09]],
+    [[-1.2, 0.365, 1.2, 0.385, 20, 1]], {tafel: "il76_pult", rahmen: "il76_stahl", schirm: "panzer_dunkel", bild: "il76_bild"})
+  t = t + l.teile(tafel, "cockpit", fn(m) { return m.rotate_x(20).move(0, 4.365, 14.875) })
+  for s in [1, -1] {
+    let x = s * 0.58
+    t.push(teil(kiste(x - 0.19, y - 0.01, 13.78, x + 0.19, 4.22, 14.15).bevel(0.02, 1), "il76_stahl", "cockpit sitzsockel"))
+    t = t + l.teile(l.panzersitz(SITZ), "cockpit", fn(m) { return m.move(x, 4.36, 13.97) })
+    // die Steuersäule mit ihrem Horn
+    t.push(teil(geom.merge(rohr(0.024, [[x, y - 0.01, 14.62], [x, 4.46, 14.50]], 8), rohr(0.015, [[x - 0.16, 4.62, 14.43], [x - 0.14, 4.48, 14.46], [x, 4.45, 14.48], [x + 0.14, 4.48, 14.46], [x + 0.16, 4.62, 14.43]], 7)), "il76_tafel", "cockpit steuerhorn"))
+    t.push(teil(kiste(math.min(s * 1.10, s * 1.52), y - 0.01, 13.60, math.max(s * 1.10, s * 1.52), 4.36, 14.86).bevel(0.03, 1), "il76_pult", "cockpit seitenpult"))
+    // dahinter der Bordingenieur und der Funker an ihren Schränken
+    t.push(teil(kiste(s * 0.95 - 0.17, y - 0.01, 12.70, s * 0.95 + 0.17, 4.22, 13.04).bevel(0.02, 1), "il76_stahl", "cockpit sitzsockel"))
+    t = t + l.teile(l.panzersitz(SITZ), "cockpit", fn(m) { return m.move(s * 0.95, 4.36, 12.90) })
+    t.push(teil(kiste(math.min(s * 1.42, s * 1.90), y - 0.01, 12.12, math.max(s * 1.42, s * 1.90), 4.98, 13.10).bevel(0.03, 1), "il76_pult", "cockpit schrank"))
+  }
+  return t
+}
+
+// ---- was auf der Haut liegt: Stöße, Felder, Fenster, Antennen, Lampen, eine Nummer
+fn _fuge(F_, p, r = 0.012) {
+  let q = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    // (die Haut knickt an jedem ganzen t: dort hat auch die Fuge einen Punkt)
+    q.push(a)
+    let d = b[1] - a[1]
+    for k in 1..14 {
+      let t = d > 0 ? k : 14 - k
+      let u = math.abs(d) < 0.001 ? -1.0 : (t - a[1]) / d
+      if u > 0.02 && u < 0.98 { q.push([a[0] + (b[0] - a[0]) * u, float(t)]) }
+    }
+  }
+  q.push(p[len(p) - 1])
+  return l.linie(F_, q, r, -0.002, 3)
+}
+fn _feld(F_, q, r = 0.009) { return _fuge(F_, [[q[0], q[2]], [q[1], q[2]], [q[1], q[3]], [q[0], q[3]], [q[0], q[2]]], r) }
+/// ein Fenster: ein Ring und eine dunkle Scheibe -> [Ring, Scheibe]
+fn bullauge(F_, z, t, r = 0.16) {
+  let ring = w.um_z([[r - 0.004, -0.03], [r + 0.040, 0.004], [r, 0.022]], 14, 40)
+  return [l.auflegen(F_, z, t, ring), l.auflegen(F_, z, t, w.um_z([[0, -0.03], [r + 0.004, -0.004], [0, 0.008]], 14, 40))]
+}
+fn aufgesetzt(schaden) {
+  let t = []
+  let fu = []
+  for q in [[15.10, 2.6], [13.66, 1.86], [11.10, 0.0], [9.76, 0.0], [8.44, 0.0], [6.20, 0.0], [3.60, 7.4], [1.00, 7.4], [-1.20, 7.4], [-3.60, 7.4], [-5.40, 0.0], [-7.20, 0.0]] {
+    fu.push(zwei(_fuge(R, [[q[0], q[1]], [q[0], q[0] < 8 && q[0] > -4 ? 10.6 : 14.0]])))
+  }
+  for p in [[13.7, 9.76], [8.44, -8.9]] { for h in [2.6, 7.0, 9.3] { fu.push(zwei(_fuge(R, [[p[0], h], [p[1], h]]))) } }
+  for p in [[13.7, 9.4], [-7.2, -8.9]] { fu.push(zwei(_fuge(R, [[p[0], 11.6], [p[1], 11.6]]))) }
+  t.push(teil(geom.merge(fu), "il76_fuge", "fugen"))
+  if schaden == 2 { return t }
+  // Wartungsfelder und Klappen
+  let fe = []
+  for q in [[12.9, 11.9, 4.9, 6.2], [12.6, 11.5, 7.4, 8.6], [8.1, 7.1, 7.3, 8.6], [8.0, 6.9, 5.0, 6.3], [5.7, 4.5, 7.4, 8.7], [3.2, 2.0, 7.6, 8.8], [-0.1, -0.9, 7.6, 8.8], [-4.0, -5.0, 7.4, 8.8], [-5.7, -6.8, 7.5, 9.0], [-7.6, -8.5, 7.5, 8.8]] { fe.push(zwei(_feld(R, q))) }
+  // die Notausstiege: ein doppelter Umriss
+  for q in [[6.9, 6.35, 9.5, 11.1], [-6.0, -6.6, 9.5, 11.2]] { fe.push(zwei(_feld(R, q))); fe.push(zwei(_feld(R, [q[0] - 0.05, q[1] + 0.05, q[2] + 0.14, q[3] - 0.14], 0.006))) }
+  t.push(teil(geom.merge(fe), "il76_fuge", "wartungsfelder"))
+  let ka = []
+  for q in [[13.0, 3.5], [12.1, 3.5], [10.7, 3.4], [7.7, 3.4], [6.8, 3.4], [-7.6, 3.6], [-8.3, 3.6]] { ka.push(zwei(l.auflegen(R, q[0], q[1], kiste(-0.20, -0.14, -0.03, 0.20, 0.14, 0.010).bevel(0.010, 1)))) }
+  t.push(teil(geom.merge(ka), "il76_feld", "klappen"))
+  // Lüftungsgitter vorn und die Auslässe der Klimaanlage
+  let gi = []
+  for i in 0..6 { gi.push(zwei(l.auflegen(R, 12.62 - 0.085 * i, 9.0, kiste(-0.022, -0.20, -0.02, 0.022, 0.20, 0.010)))) }
+  t.push(teil(geom.merge(gi), "panzer_dunkel", "gitter"))
+  // die Fenster der Kabine
+  let ri = []
+  let gl = []
+  for q in [[12.75, 9.95], [9.14, 8.75], [7.50, 9.0], [5.05, 9.0], [-4.50, 9.2], [-6.95, 9.2]] { let b = bullauge(R, q[0], q[1]); ri.push(zwei(b[0])); gl.push(zwei(b[1])) }
+  t.push(teil(geom.merge(ri), "il76_feld", "fensterringe"))
+  t.push(teil(geom.merge(gl), "il76_fenster", "fenster"))
+  // Nieten nur dort, wo man nahe herankommt: um die Türen vorn und an der Schwelle hinten
+  t.push(teil(zwei(geom.merge(l.nieten(R, [9.70, 4.2], [9.70, 8.1], 0.20, 0.011, 0.004), l.nieten(R, [8.57, 4.2], [8.57, 8.1], 0.20, 0.011, 0.004), l.nieten(R, [-8.82, 4.4], [-8.82, 9.0], 0.22, 0.012, 0.004))), "il76_feld", "nieten"))
+  // Antennen, Blitzlichter, Fühler am Bug
+  let an = fn(z, h, lang, oben) {
+    let m = l.fluegel([[[0, -0.05, lang / 2], [0, -0.05, -lang / 2], 0.060, [1, 0, 0]], [[0, h, -lang * 0.05], [0, h, -lang * 0.52], 0.028, [1, 0, 0]]], 5)
+    return oben ? m.move(0, l.punkt(R, z, 14.0).y, z) : m.rotate_z(180).move(0, l.punkt(R, z, 0.0).y, z)
+  }
+  t.push(teil(geom.merge(an(12.6, 0.40, 0.55, true), an(10.9, 0.28, 0.42, true), an(-7.9, 0.34, 0.50, true), an(9.2, 0.22, 0.50, false), an(7.4, 0.20, 0.45, false), an(-6.5, 0.20, 0.45, false)), "il76_feld", "antennen"))
+  // die Haube der Satellitenantenne, das Astrodom davor
+  t.push(teil(l.auflegen(R, 11.75, 14.0, geom.lathe([[0, -0.06], [0.30, -0.06], [0.30, 0.02], [0.24, 0.10], [0.13, 0.155], [0, 0.17]], 20, 50).rotate_x(90)), "il76_radom", "antennenhaube"))
+  t.push(teil(geom.merge(geom.lathe([[0.17, -0.06], [0.17, 0.02], [0.12, 0.05], [0, 0.05], [0, -0.06]], 14, 40).move(0, 5.90, 10.2), geom.lathe([[0.17, 0.06], [0.17, -0.02], [0.12, -0.05], [0, -0.05], [0, 0.06]], 14, 40).move(0, 1.10, 8.3)), "il76_stahl", "lampensockel"))
+  t.push(teil(geom.merge(geom.lathe([[0, 0.04], [0.10, 0.04], [0.09, 0.12], [0.05, 0.16], [0, 0.17]], 14, 50).move(0, 5.90, 10.2), geom.lathe([[0, -0.04], [0.10, -0.04], [0.09, -0.12], [0.05, -0.16], [0, -0.17]], 14, 50).move(0, 1.10, 8.3)), "il76_lampe_rot", "blitzlichter"))
+  let fh = []
+  for q in [[14.6, 7.6], [14.3, 6.7]] { let a = l.punkt(R, q[0], q[1]); fh.push(zwei(rohr(0.020, [a - vec(0.05, 0, 0), a + vec(0.14, 0, 0.08), a + vec(0.14, 0, 0.42)], 8))) }
+  t.push(teil(geom.merge(fh), "il76_alu", "fuehler"))
+  // zwei Landescheinwerfer im Bug, vor dem Kinn
+  t.push(teil(zwei(l.auflegen(R, 15.6, 4.1, w.um_z([[0, -0.04], [0.15, -0.04], [0.15, 0.012], [0.125, 0.018], [0.12, 0.004], [0, 0.004]], 18, 40))), "il76_stahl", "landescheinwerfer"))
+  t.push(teil(zwei(l.auflegen(R, 15.6, 4.1, w.um_z([[0, 0.0], [0.118, 0.0], [0.118, 0.008], [0, 0.020]], 18, 40))), "il76_licht", "landescheinwerfer glas"))
+  // Warnmarken: rote Ecken um die Felder, die man im Notfall aufschneidet, ein gelber Pfeil an jeder Tür
+  let ro = []
+  for q in [[-4.1, -5.1, 9.6, 10.7]] {
+    for p in [[q[0], q[2], 1, 1], [q[1], q[2], -1, 1], [q[1], q[3], -1, -1], [q[0], q[3], 1, -1]] { ro.push(zwei(l.linie(R, [[p[0] - p[2] * 0.22, p[1]], [p[0], p[1]], [p[0], p[1] + p[3] * 0.32]], 0.016, -0.010, 4))) }
+  }
+  t.push(teil(geom.merge(ro), "il76_rot", "schnittmarken"))
+  let pf = geom.region([[[-0.14, -0.045], [0.04, -0.045], [0.04, -0.11], [0.18, 0.0], [0.04, 0.11], [0.04, 0.045], [-0.14, 0.045]]], 0.008, {})
+  t.push(teil(zwei(l.auflegen(R, 8.32, 6.6, pf, 0.0)), "il76_gelb", "tuerpfeile"))
+  // die Nummer: neutral, kein Zeichen einer Luftwaffe
+  let nr = geom.text("706", "Inter SemiBold", 0.50, 0.010, {tolerance: 0.03})
+  let q = nr.m.move(-nr.w / 2, -0.24, 0)
+  t.push(teil(geom.merge(l.auflegen(R, 10.42, 9.1, q, 0.0), l.auflegen(R, 10.42, 28 - 9.1, q.rotate_z(180), 0.0)), "il76_zeichen", "nummer"))
+  return t
+}
+
+// ---- das Heck: Wangen und Rücken über der Öffnung, der Konus, der verglaste Stand am Ende
+fn heck(schaden) {
+  let t = []
+  let zs = [-8.90, -12.80, -16.00, -19.20]
+  for i in 0..3 {
+    for q in [[0.0, 3.0], [3.0, 5.0], [5.0, 7.0]] {
+      if schaden == 2 && i == 1 && q[0] > 1 { continue }
+      t.push(teil(zwei(haut(H, zs[i] - 0.003, zs[i + 1] + 0.003, q[0] + (q[0] == 0 ? 0.0 : 0.003), q[1] - 0.003, 0.03)), ton(i + 13, int(q[0])), "heckwange"))
+    }
+    if !(schaden == 2 && i == 1) { t.push(teil(haut(H, zs[i] - 0.003, zs[i + 1] + 0.003, 7.003, 12.997, 0.03), ton(i + 13, 5), "heckruecken")) }
+  }
+  let ks = [-19.20, -21.00, -22.60]
+  for i in 0..2 {
+    t.push(teil(haut(K, ks[i] - 0.003, ks[i + 1] + 0.003, -4.0, 4.0, 0.03), "il76_bauch", "konus unten"))
+    t.push(teil(zwei(haut(K, ks[i] - 0.003, ks[i + 1] + 0.003, 4.004, 8.0, 0.03)), ton(i + 17, 2), "konus"))
+    t.push(teil(haut(K, ks[i] - 0.003, ks[i + 1] + 0.003, 8.004, 13.996, 0.03), ton(i + 17, 4), "konus oben"))
+  }
+  // der Stand am Heck: unten und oben Blech, dazwischen Scheiben in ihren Rahmen; hinten eine große Scheibe
+  let A = -22.60
+  let E = -25.30
+  let GU = 3.9
+  let GO = 8.4
+  t.push(teil(haut(K, A - 0.003, E, -GU, GU, 0.03), "il76_lack2", "heckstand unten"))
+  t.push(teil(haut(K, A - 0.003, E, GO, 22 - GO, 0.03), "il76_lack", "heckstand dach"))
+  let q = [-23.35, -24.05, -24.80]
+  for p in [[A - 0.003, q[0] + 0.03], [E + 0.10, E]] { t.push(teil(zwei(haut(K, p[0], p[1], GU, GO, 0.03)), "il76_lack2", "heckstand seite")) }
+  let ra = []
+  let gl = []
+  for i in 0..2 {
+    let s = [q[i], q[i + 1], GU, GO]
+    ra.push(zwei(l.linie(K, [[z, GU] for z in [s[0], (s[0] + s[1]) / 2, s[1]]], 0.026, 0.004, 6)))
+    ra.push(zwei(l.linie(K, [[z, GO] for z in [s[0], (s[0] + s[1]) / 2, s[1]]], 0.026, 0.004, 6)))
+    gl.push(zwei(haut(K, s[0], s[1], GU, GO, 0.014, 0.008)))
+  }
+  gl.push(zwei(haut(K, q[2], E + 0.10, GU, GO, 0.014, 0.008)))
+  for z in q { ra.push(zwei(l.linie(K, [[z, GU + (GO - GU) * k / 6.0] for k in 0..7], 0.026, 0.004, 6))) }
+  ra.push(zwei(l.linie(K, [[z, GU] for z in [q[2], E + 0.10]], 0.026, 0.004, 6)))
+  ra.push(zwei(l.linie(K, [[z, GO] for z in [q[2], E + 0.10]], 0.026, 0.004, 6)))
+  // die Kappe: ein Rahmen, zwei Scheiben, eine Strebe in der Mitte
+  let um = [vec(l.punkt(K, E, k * 1.0).x, l.punkt(K, E, k * 1.0).y, E) for k in 0..22]
+  let kr = fn(f, z) { return [[p.x * f, 5.02 + (p.y - 5.02) * f, z] for p in um] }
+  let kappe = cage.loft([kr(1.0, E + 0.01), kr(0.985, E - 0.045), kr(0.86, E - 0.085)], true).solidify(0.03).mesh(0)
+  t.push(teil((kappe.check().outward ? kappe : kappe.flip()).smooth(45), "il76_lack2", "heckrahmen"))
+  gl.push(F.ringe_zu([kr(0.87, E - 0.060), kr(0.87, E - 0.074)], 30))
+  ra.push(kiste(-0.022, 4.51, E - 0.10, 0.022, 5.50, E - 0.05))
+  t.push(teil(geom.merge(ra), "il76_stahl", "heckstand rahmen"))
+  if schaden < 2 { t.push(teil(geom.merge(gl), "il76_scheibe", "heckstand glas")) }
+  // darunter der leere Drehkranz unter seiner runden Haube, darüber das Heckradar und ein Licht
+  t.push(teil(geom.merge(w.um_z([[0, -0.62], [0.12, -0.60], [0.25, -0.50], [0.33, -0.33], [0.36, -0.10], [0.36, 0.30], [0, 0.30]], 20, 45).rotate_x(6).move(0, 4.23, -24.90)), "il76_lack3", "heckhaube"))
+  t.push(teil(w.um_z([[0.355, -0.12], [0.372, -0.12], [0.372, -0.06], [0.355, -0.06]], 20).rotate_x(6).move(0, 4.23, -24.90), "il76_feld", "heckhaube ring"))
+  t.push(teil(F.ringe_zu([[[0.34 * math.cos_deg(30.0 * k) * f[1], 5.52 + 0.22 * math.sin_deg(30.0 * k) * f[1], f[0]] for k in 0..12] for f in [[-24.60, 0.75], [-25.10, 1.0], [-25.50, 0.92], [-25.72, 0.60], [-25.80, 0.20]]], 45), "il76_radom", "heckradar"))
+  t.push(teil(geom.sphere(0.055, 10, 8).move(0, 5.46, -25.82), "il76_weiss", "hecklicht"))
+  if schaden < 2 {
+    // innen: Boden, Wand, Pult, ein Sitz nach hinten
+    t.push(teil(kiste(-0.60, 4.50, -25.05, 0.60, 4.55, -22.75), "il76_tafel", "heckstand boden"))
+    t.push(teil(geom.extrude([[l.punkt(K, -22.72, k * 1.0).x * 0.95, 5.05 + (l.punkt(K, -22.72, k * 1.0).y - 5.05) * 0.95] for k in 0..22], 0.03).move(0, 0, -22.74), "il76_pult", "heckstand wand"))
+    t.push(teil(kiste(-0.42, 4.54, -24.98, 0.42, 4.86, -24.72).bevel(0.02, 1), "il76_pult", "heckstand pult"))
+    t.push(teil(geom.merge(kiste(-0.21, 4.54, -24.15, 0.21, 4.72, -23.73).bevel(0.02, 1), kiste(-0.21, 4.70, -23.79, 0.21, 5.32, -23.70).bevel(0.02, 1)), "il76_sitz", "heckstand sitz"))
+  }
+  if schaden < 3 {
+    let fu = []
+    for z in [-12.80, -16.00] { fu.push(zwei(_fuge(H, [[z, 0.0], [z, 10.0]]))) }
+    for h in [3.0, 5.0, 7.0] { fu.push(zwei(_fuge(H, [[-8.90, h], [-19.20, h]]))) }
+    for z in [-19.20, -21.00, -22.60] { fu.push(zwei(_fuge(K, [[z, 0.0], [z, 11.0]]))) }
+    fu.push(zwei(l.linie(R, [[-8.90, k] for k in [4.2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]], 0.012, -0.002, 3)))
+    t.push(teil(geom.merge(fu), "il76_fuge", "heckfugen"))
+    let fe = []
+    for q in (schaden == 2 ? [[-9.6, -10.8, 3.4, 4.6]] : [[-9.6, -10.8, 3.4, 4.6], [-11.2, -12.3, 5.3, 6.5], [-13.4, -14.8, 3.4, 4.7], [-16.6, -17.8, 3.5, 4.7]]) { fe.push(zwei(_feld(H, q))) }
+    t.push(teil(geom.merge(fe), "il76_fuge", "heckfelder"))
+    let b = bullauge(H, -10.2, 5.3)
+    t.push(teil(zwei(b[0]), "il76_feld", "fensterringe"))
+    t.push(teil(zwei(b[1]), "il76_fenster", "fenster"))
+  }
+  return t
+}
+
+/// eine der zwei Türen vorn, im Bezug ihres Gelenks (die Angel vorn, y = 0 der Platz)
+fn tuer(g) {
+  let a = [TUER[0] - 0.012, TUER[1] + 0.012, TUER[2] + 0.02, TUER[3] - 0.02]
+  let t = [teil(haut(R, a[0], a[1], a[2], a[3], 0.045), "il76_lack3", "blatt")]
+  let um = [[a[0] - 0.03, a[2] + 0.06], [a[1] + 0.03, a[2] + 0.06]] + [[a[1] + 0.03, k] for k in [5, 6, 7]] + [[a[1] + 0.03, a[3] - 0.06], [a[0] - 0.03, a[3] - 0.06]] + [[a[0] - 0.03, k] for k in [7, 6, 5]] + [[a[0] - 0.03, a[2] + 0.06]]
+  t.push(teil(l.linie(R, um, 0.014, 0.050, 5), "il76_gummi", "dichtung"))
+  let mz = (a[0] + a[1]) / 2
+  let f = bullauge(R, mz, 7.2, 0.13)
+  t.push(teil(f[0], "il76_feld", "fensterring"))
+  t.push(teil(f[1], "il76_fenster", "fenster"))
+  t.push(teil(l.auflegen(R, a[1] + 0.20, 6.15, kiste(-0.12, -0.06, -0.04, 0.12, 0.06, 0.010).bevel(0.010, 1)), "il76_stahl", "griffmulde"))
+  t.push(teil(l.auflegen(R, a[1] + 0.20, 6.15, w.griff(0.17, 0.045, 0.012).rotate_x(90), 0.010), "il76_gelb", "griff"))
+  // zwei Bänder zur Angel, die Angel selbst
+  let o = vec(math.abs(g.ort[0]), g.ort[1], g.ort[2])
+  let bd = []
+  for y in [2.95, 3.80] {
+    let p = l.punkt(R, a[0] - 0.10, F.t_bei(R, 9.0, y))
+    bd.push(kiste(p.x - 0.035, y - 0.045, a[0] - 0.22, o.x + 0.02, y + 0.045, o.z + 0.012))
+    bd.push(geom.cylinder(0.030, 0.15, 10).move(o.x, y - 0.075, o.z))
+  }
+  t.push(teil(geom.merge(bd), "il76_stahl", "baender"))
+  // innen Rippen und das Rad der Verriegelung
+  t.push(teil(geom.merge([haut(R, a[0] - 0.07, a[1] + 0.07, q, q + 0.14, 0.035, 0.044) for q in [4.45, 5.2, 5.9, 6.5, 7.75]]), "il76_spant", "rippen"))
+  let r = [teil(q.m.move(-o), q.mat, q.name) for q in t]
+  return g.ort[0] > 0 ? r : l.rechts(r)
+}
+/// der Rahmen der Türen am Rumpf, die Laschen der Angeln
+fn tuerrahmen() {
+  let t = []
+  let q = [TUER[0], TUER[1], TUER[2], TUER[3]]
+  t.push(teil(zwei(geom.merge(haut(R, q[0] + 0.07, q[0], q[2] - 0.3, q[3] + 0.3, 0.05, 0.028), haut(R, q[1], q[1] - 0.07, q[2] - 0.3, q[3] + 0.3, 0.05, 0.028), haut(R, q[0], q[1], q[3], q[3] + 0.3, 0.05, 0.028))), "il76_spant", "tuerrahmen"))
+  let la = []
+  for y in [2.95, 3.80] { for d in [-0.115, 0.075] { la.push(kiste(2.30, y + d, 9.60, 2.455, y + d + 0.040, 9.72)) } }
+  t.push(teil(zwei(geom.merge(la)), "il76_stahl", "tuerlaschen"))
+  return t
+}
+
+fn zelle(schaden = 0) { return bleche(schaden) + scheiben(schaden) + bug(schaden) + cockpit(schaden) + aufgesetzt(schaden) + tuerrahmen() + heck(schaden) }
