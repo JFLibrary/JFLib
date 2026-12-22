@@ -3,8 +3,10 @@
 let KOERPER = [
   {gruppe: "wanne", art: "zy", von: -1.72, bis: 1.72, punkte: [[-8.0, 1.52], [15.0, 1.52], [15.0, 5.80], [-8.0, 5.80]],
    platten: ["Kabine", "Kabine", "Kabine", "Kabine"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Kabine"},
-  {gruppe: "wanne", art: "zy", von: -1.25, bis: 1.25, punkte: [[15.0, 1.52], [18.3, 1.60], [20.9, 2.05], [22.2, 2.76], [22.2, 3.10], [20.3, 4.08], [19.1, 5.10], [17.2, 5.62], [15.0, 5.80]],
-   platten: ["Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug"], dicke: [3, 3, 3, 3, 3, 3, 3, 3, 3], seite: 3, seitenname: "Bug"},
+  {gruppe: "wanne", art: "zy", von: -1.25, bis: 1.25, punkte: [[15.0, 1.52], [18.3, 1.60], [20.9, 2.05], [22.2, 2.76], [22.2, 3.10], [20.3, 4.08], [15.0, 4.08]],
+   platten: ["Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug"], dicke: [3, 3, 3, 3, 3, 3, 3], seite: 3, seitenname: "Bug"},
+  {gruppe: "wanne", art: "zy", von: -1.25, bis: 1.25, punkte: [[15.0, 4.08], [20.3, 4.08], [19.1, 5.10], [17.2, 5.62], [15.0, 5.80]],
+   platten: ["Bug", "Bug", "Bug", "Bug", "Bug"], dicke: [3, 3, 3, 3, 3], seite: 3, seitenname: "Bug"},
   {gruppe: "wanne", art: "zy", von: -1.20, bis: 1.20, punkte: [[-21.6, 4.52], [-18.0, 3.31], [-13.0, 2.07], [-10.5, 1.66], [-8.0, 1.52], [-8.0, 5.80], [-15.5, 5.76], [-21.6, 5.24]],
    platten: ["Heck", "Heck", "Heck", "Heck", "Heck", "Heck", "Heck", "Heck"], dicke: [3, 3, 3, 3, 3, 3, 3, 3], seite: 3, seitenname: "Heck"},
   {gruppe: "wanne", art: "zy", von: -2.25, bis: 2.25, punkte: [[-5.4, 1.50], [-4.2, 1.43], [4.0, 1.40], [6.6, 1.44], [5.4, 2.60], [-4.2, 2.70]],
