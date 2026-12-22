@@ -66,6 +66,7 @@ munster_flugleitung munster/flugleitung.jfs
 munster_leitstand munster/leitstand.jfs
 munster_lampe munster/lampe.jfs
 munster_windsack munster/windsack.jfs
+munster_drohne fahrzeuge/orlan_10.jfs
 munster_igel munster/igel.jfs
 munster_zaun munster/zaun.jfs
 munster_uebungshaus_a munster/uebungshaus_a.jfs

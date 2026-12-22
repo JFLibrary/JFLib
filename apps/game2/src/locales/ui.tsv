@@ -600,6 +600,13 @@ Ein Triebwerk ausgefallen.	One engine out.
 Die Triebwerke laufen hoch.	The engines spool up.
 Maus hoch: abheben	Mouse up: take off
 V: Bremsschirm  ·  Leertaste: bremsen	V: braking parachute  ·  Space: brake
+Zum Schweben erst langsamer werden: unter 460 km/h.	Slow down before hovering: below 460 km/h.
+Die Düse schwenkt nach unten …	The nozzle swings down …
+Leertaste: senkrecht steigen  ·  V: Düse nach hinten	Space: rise straight up  ·  V: nozzle back
+Es schwebt  ·  V: weiterfliegen	Hovering  ·  V: fly on
+Es nimmt Fahrt auf …	Gathering speed …
+Maus: wohin die Nase zeigt  ·  W S: vor, zurück  ·  A D: seitwärts  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  T: Fahrwerk, Haube  ·  V: weiterfliegen  ·  E: aussteigen	Mouse: where the nose points  ·  W S: ahead, back  ·  A D: sideways  ·  Space: rise  ·  Shift: sink  ·  T: gear, canopy  ·  V: fly on  ·  E: get out
+Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: schweben  ·  E: aussteigen	Mouse: where it flies  ·  W S: thrust  ·  A D: roll  ·  Space: brake  ·  left mouse button: fire  ·  right: look round  ·  T: gear, canopy  ·  B: landing help  ·  V: hover  ·  E: get out
 W: Schub  ·  A D oder Maus: lenken  ·  die Startbahn liegt im Westen	W: thrust  ·  A D or mouse: steer  ·  the runway lies to the west
 Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen	Mouse: where it flies  ·  W S: thrust  ·  A D: roll  ·  Space: brake  ·  left mouse button: fire  ·  right: look round  ·  T: gear, canopy  ·  B: landing aid  ·  V: braking parachute  ·  E: get out
 Militär	Military

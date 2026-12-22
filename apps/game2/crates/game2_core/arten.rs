@@ -913,7 +913,8 @@ impl Art {
             Self::A400M => Some(crate::jet::A400M),
             Self::C160 => Some(crate::jet::C160),
             Self::C5 => Some(crate::jet::C5),
-            Self::F35A | Self::F35B => Some(crate::jet::F_35A),
+            Self::F35A => Some(crate::jet::F_35A),
+            Self::F35B => Some(crate::jet::F_35B),
             Self::Pegasus => Some(crate::jet::PEGASUS),
             _ => None,
         }

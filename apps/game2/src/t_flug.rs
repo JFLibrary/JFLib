@@ -46,7 +46,7 @@ pub fn run(c: &mut Ctx) {
                 gefecht(c, art)?;
             }
         }
-        for art in Art::ALLE.into_iter().filter(|a| a.werte().radar) {
+        for art in Art::ALLE.into_iter().filter(|a| a.werte().radar && !a.wartet()) {
             flak(c, art)?;
         }
         Ok(())

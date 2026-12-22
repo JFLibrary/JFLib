@@ -108,7 +108,8 @@ impl Grund {
         let teile = |linien: &[Vec<[f64; 2]>]| -> Vec<[f64; 4]> { linien.iter().flat_map(|p| p.windows(2).map(|w| [w[0][0], w[0][1], w[1][0], w[1][1]])).collect() };
         let masse = munster::Kollision::eingebaut().unwrap_or_default();
         let mut kaesten = Vec::new();
-        for b in &g.bauten {
+        // (what only stands about is no building)
+        for b in g.bauten.iter().filter(|b| b.art != "drohne") {
             let rot = Quat::from_axis_angle(Vec3::Y, b.gier);
             let (u, v) = (rot.rotate(Vec3::X), rot.rotate(Vec3::Z));
             for &[x0, _, z0, x1, _, z1] in masse.von(b.art) {

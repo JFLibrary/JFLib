@@ -320,6 +320,14 @@ pub const FENSTER: &[&str] = &[
     "Die Triebwerke laufen hoch.",
     "Maus hoch: abheben",
     "V: Bremsschirm  ·  Leertaste: bremsen",
+    // (the F-35B stands in the air)
+    "Zum Schweben erst langsamer werden: unter 460 km/h.",
+    "Die Düse schwenkt nach unten …",
+    "Leertaste: senkrecht steigen  ·  V: Düse nach hinten",
+    "Es schwebt  ·  V: weiterfliegen",
+    "Es nimmt Fahrt auf …",
+    "Maus: wohin die Nase zeigt  ·  W S: vor, zurück  ·  A D: seitwärts  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  T: Fahrwerk, Haube  ·  V: weiterfliegen  ·  E: aussteigen",
+    "Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: schweben  ·  E: aussteigen",
     "W: Schub  ·  A D oder Maus: lenken  ·  die Startbahn liegt im Westen",
     "Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen",
     // (Munster) the tanks

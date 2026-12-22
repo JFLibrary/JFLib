@@ -1727,7 +1727,7 @@ impl Panzer {
             raketen: self.bau.w.waffen.iter().zip(&self.waffen).find(|(w, _)| w.flug == Flugart::Lenk).map_or(0, |(_, s)| s.drin),
             reifen: self.schaden.reifen,
             bruecke_weg: self.bruecke_weg,
-            jet: self.jet().map(|j| Jetstand { nb: j.nb, gas: j.gas, schirm: j.schirm, tempo: j.tempo, last: j.last, alpha: j.alpha, leer: j.leer, boden: j.boden, traegt: core::array::from_fn(|k| self.waffen.get(k).map_or(0, |s| s.drin)) }),
+            jet: self.jet().map(|j| Jetstand { senkrecht: j.senkrecht, nb: j.nb, gas: j.gas, schirm: j.schirm, tempo: j.tempo, last: j.last, alpha: j.alpha, leer: j.leer, boden: j.boden, traegt: core::array::from_fn(|k| self.waffen.get(k).map_or(0, |s| s.drin)) }),
         }
     }
 }
@@ -1735,6 +1735,8 @@ impl Panzer {
 /// what a picture needs of a jet besides
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Jetstand {
+    /// (the F-35B) how far its nozzle is down (0 .. 1)
+    pub senkrecht: f64,
     /// the engines: the afterburner, the dry push (left, right)
     pub nb: [f64; 2],
     pub gas: [f64; 2],

@@ -365,6 +365,14 @@ fn warnung(s: &Spiel, p: &Panzer, j: &Jet) -> Option<(&'static str, u32)> {
     if links(true) || links(false) {
         return Some(("Ein Triebwerk ausgefallen.", WARM));
     }
+    if j.senkrecht > 0.0 {
+        return Some(match (j.schweben, j.boden) {
+            (true, _) if j.senkrecht < 0.95 => ("Die Düse schwenkt nach unten …", WARM),
+            (true, true) => ("Leertaste: senkrecht steigen  ·  V: Düse nach hinten", GRUEN),
+            (true, false) => ("Es schwebt  ·  V: weiterfliegen", GRUEN),
+            (false, _) => ("Es nimmt Fahrt auf …", WARM),
+        });
+    }
     if j.boden {
         let f = p.flug.as_ref().map_or(0.0, |f| f.dreht);
         if f < 0.95 {

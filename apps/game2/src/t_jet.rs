@@ -13,6 +13,7 @@
 //   platz       on the training area: from its place over the taxiway to the runway, up, round, down again, back; the runway is level, its way in free
 //   rand        the edge of the air turns it back, gently; the land beyond; the woods there
 //   flak        the radar's guns see it and fire
+//   schweben    (the F-35B) out of its flight to a stand in the air, about, down onto its wheels, straight up again and away; the others do not
 
 use alloc::format;
 use alloc::string::String;
@@ -24,6 +25,7 @@ use game2_core::fracht::{Grund, Laderaum};
 use game2_core::flugplatz::{self, BAHN_X, BAHN_Z, LUFTRAUM, PLATZ_Y, STAND};
 use game2_core::jet::Jet;
 use game2_core::munster::Gelaende;
+use game2_core::panzer::VORN;
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
 use game2_core::waffen::Sucht;
 use game2_core::welt;
@@ -43,8 +45,8 @@ pub fn run(c: &mut Ctx) {
         for art in Art::ALLE {
             Bauart::lesen(art).map_err(|e| format!("{}: {e}", art.name()))?;
         }
-        // (the C-5 has a group of its own: t_c5.rs)
-        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_some() && *a != Art::C5) {
+        // (the C-5 has a group of its own: t_c5.rs; --art NAME: only that one)
+        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_some() && *a != Art::C5 && crate::arg("--art").is_none_or(|n| n == a.datei())) {
             let b = Bauart::lesen(art)?;
             zahlen(c, &b);
             rollen(c, art)?;
@@ -68,6 +70,7 @@ pub fn run(c: &mut Ctx) {
             schaden(c, art)?;
             ausstieg(c, art)?;
             flak(c, art)?;
+            schweben(c, art)?;
             let g = crate::app::munster_gelaende();
             platz(c, art, &g)?;
             rand(c, art, &g)?;
@@ -719,6 +722,8 @@ fn landung(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
     let mut notiz = String::new();
     for (hilfe, schirm) in [(true, true), (true, false), (false, true)] {
+        // (one that hovers has none)
+        let schirm = schirm && art.jet().is_some_and(|w| w.schirm > 0.0);
         let mut s = im_anflug(art, 4200.0)?;
         let z0 = lage(&s).pos.z - 4200.0;
         if hilfe {
@@ -1019,10 +1024,100 @@ fn ausstieg(c: &mut Ctx, art: Art) -> Result<(), String> {
     Ok(())
 }
 
+fn schweben(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
+    let v_taste = Eingabe { kuppeln: true, ..NICHTS };
+    if !j_werte(art) {
+        let mut s = oben(art, 200.0, 95.0, 0.6)?;
+        s.tick(&v_taste);
+        lauf(&mut s, 120, &NICHTS);
+        c.check(!j(&s).schweben && j(&s).senkrecht == 0.0, || format!("{n}: es will schweben"));
+        return Ok(());
+    }
+    // ---- too fast: it says so
+    let mut s = oben(art, 300.0, 180.0, 0.6)?;
+    s.tick(&v_taste);
+    c.check(!j(&s).schweben, || format!("{n}: bei 180 m/s schwenkt die Düse"));
+    // ---- out of its flight: slower and slower, about as high as it was
+    let mut s = oben(art, 120.0, 95.0, 0.6)?;
+    let h0 = lage(&s).pos.y;
+    s.tick(&v_taste);
+    let (mut t, mut tief, mut hoch, mut neigt) = (0, 0.0f64, 0.0f64, 1.0f64);
+    while t < 60 * 60 && (v(&s).length() > 0.4 || j(&s).senkrecht < 1.0) {
+        zeigen(&mut s, 0.0, 0.0);
+        s.tick(&NICHTS);
+        t += 1;
+        let l = lage(&s);
+        (tief, hoch) = (tief.max(h0 - l.pos.y), hoch.max(l.pos.y - h0));
+        neigt = neigt.min(l.rot.rotate(Vec3::Y).y);
+    }
+    let umbau = t as f64 * DT;
+    c.check(umbau < 40.0 && tief < 15.0 && hoch < 30.0 && neigt > 0.9, || format!("{n}: bis es steht {umbau:.1} s, {tief:.1} m tiefer, {hoch:.1} m höher, Neigung {neigt:.2}"));
+    // ---- it stands still by itself; the nose goes to the mark; W, A and D
+    let o = lage(&s).pos;
+    lauf(&mut s, 60 * 10, &NICHTS);
+    let weg = (lage(&s).pos - o).length();
+    c.check(weg < 1.0, || format!("{n}: es treibt {weg:.2} m in zehn Sekunden"));
+    let vorher = lage(&s).rot.rotate(VORN);
+    for _ in 0..60 * 5 {
+        zeigen(&mut s, 90.0, 0.0);
+        s.tick(&NICHTS);
+    }
+    let um = lage(&s).rot.rotate(VORN).dot(vorher).clamp(-1.0, 1.0);
+    c.check(um < 0.12, || format!("{n}: die Nase dreht nicht zur Marke ({um:.2})"));
+    let mut tempo = [0.0; 3];
+    for (k, e) in [Eingabe { vor: 1.0, ..NICHTS }, Eingabe { seite: 1.0, ..NICHTS }, Eingabe { vor: -1.0, ..NICHTS }].into_iter().enumerate() {
+        lauf(&mut s, 60 * 9, &e);
+        let (l, v) = (lage(&s), v(&s));
+        tempo[k] = if k == 1 { -v.dot(l.rot.rotate(Vec3::X)) } else { v.dot(l.rot.rotate(VORN)) };
+        lauf(&mut s, 60 * 9, &NICHTS);
+    }
+    c.check((tempo[0] - 26.0).abs() < 2.0 && (tempo[1] - 9.0).abs() < 1.5 && (tempo[2] + 9.0).abs() < 1.5, || format!("{n}: vor, seitwärts, zurück {tempo:.1?} m/s"));
+    // ---- down with Shift onto its wheels
+    let (mut t, mut auf) = (0, 0.0);
+    while !j(&s).boden && t < 60 * 90 {
+        auf = v(&s).y;
+        s.tick(&Eingabe { sinken: true, ..NICHTS });
+        t += 1;
+    }
+    lauf(&mut s, 120, &NICHTS);
+    c.check(j(&s).boden && j(&s).fahrwerk > 0.95 && auf > -2.2 && p(&s).schaden.struktur > 0.99, || format!("{n}: es setzt mit {auf:.1} m/s auf, {:.0} % ganz, Fahrwerk {:.2}", 100.0 * p(&s).schaden.struktur, j(&s).fahrwerk));
+    let o = lage(&s).pos;
+    lauf(&mut s, 60 * 5, &NICHTS);
+    c.check((lage(&s).pos - o).length() < 0.1 && j(&s).boden, || format!("{n}: es steht nicht still"));
+    // ---- straight up with Space, and away with V
+    lauf(&mut s, 60 * 9, &Eingabe { bremse: true, ..NICHTS });
+    let hoch = lage(&s).pos - o;
+    c.check(hoch.y > 20.0 && Vec3::new(hoch.x, 0.0, hoch.z).length() < 1.5, || format!("{n}: senkrecht hinauf {hoch:?}"));
+    lauf(&mut s, 60 * 2, &NICHTS);
+    s.tick(&v_taste);
+    let (h0, mut t, mut tief) = (lage(&s).pos.y, 0, 0.0f64);
+    while t < 60 * 60 && j(&s).senkrecht > 0.0 {
+        zeigen(&mut s, 0.0, 4.0);
+        s.tick(&NICHTS);
+        t += 1;
+        tief = tief.max(h0 - lage(&s).pos.y);
+    }
+    let los = t as f64 * DT;
+    for _ in 0..60 * 10 {
+        zeigen(&mut s, 0.0, 4.0);
+        s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        tief = tief.max(h0 - lage(&s).pos.y);
+    }
+    c.check(los < 45.0 && tief < 3.0 && v(&s).length() > 90.0 && p(&s).schaden.struktur > 0.99, || format!("{n}: weiter nach {los:.1} s, {tief:.1} m tiefer, {:.0} m/s", v(&s).length()));
+    c.note(&format!("{n}: aus 95 m/s steht es nach {umbau:.1} s in der Luft ({tief:.1} m tiefer), setzt mit {:.1} m/s auf, fliegt {los:.1} s nach V wieder auf den Flügeln", -auf));
+    Ok(())
+}
+
+/// whether this kind can stand in the air
+fn j_werte(art: Art) -> bool {
+    art.jet().is_some_and(|w| w.schwebt)
+}
+
 /// a gun with a radar, the jet flies past 900 m away, 350 m up; what it does about it
 fn flak(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
-    for kanone in Art::ALLE.into_iter().filter(|a| a.werte().radar) {
+    for kanone in Art::ALLE.into_iter().filter(|a| a.werte().radar && !a.wartet()) {
         let mut s = oben(art, 350.0, 170.0, 0.6)?;
         let o = lage(&s).pos;
         let q = (Vec3::new(XJ + 700.0, 0.0, o.z - 2600.0), core::f64::consts::PI);
@@ -1172,7 +1267,7 @@ fn platz(c: &mut Ctx, art: Art, g: &Arc<Gelaende>) -> Result<(), String> {
     for i in 0..60 * 40 {
         let o = lage(&s).pos;
         zeigen(&mut s, ((BAHN_X - o.x) * 0.3).clamp(-4.0, 4.0), 0.0);
-        s.tick(&Eingabe { kuppeln: i == 15, bremse: true, vor: -1.0, ..NICHTS });
+        s.tick(&Eingabe { kuppeln: i == 15 && art.jet().is_some_and(|w| w.schirm > 0.0), bremse: true, vor: -1.0, ..NICHTS });
         if v(&s).length() < 0.3 {
             break;
         }
