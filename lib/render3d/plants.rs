@@ -111,7 +111,8 @@ pub struct PlantKind {
     pub ground: f32,
     /// how far it lies down where the mask's second channel says so (0 ..= 1)
     pub lies: f32,
-    /// the least and the greatest height of the ground (world y, m) they grow at (-inf and inf: any): reeds in shallow water
+    /// the least and the greatest height of the ground (world y, m) they grow at (-inf and inf: any), thinner in a tenth of the band at
+    /// both ends (at most 25 cm): reeds in shallow water
     pub heights: [f32; 2],
     /// it casts into the first two cascades of the sun, with this level: with its parts without holes alone when it has such
     /// (None: no shadow)

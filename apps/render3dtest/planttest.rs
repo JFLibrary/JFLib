@@ -137,6 +137,10 @@ fn reference(w: &World, clip: &RefClip, k: usize, cam: &Camera) -> BTreeMap<(i64
             }
             let Some(under) = clip.under(px, pz) else { continue };
             let (y, l) = (under.p[1], under.w);
+            // (the band of heights it keeps to, thinner in a tenth of it at both ends, no more than 25 cm)
+            let [low_y, high_y] = d.heights.map(|v| f64::from(v).clamp(-1e9, 1e9));
+            let soft = (0.1 * (high_y - low_y)).min(0.25);
+            grows *= ((y - low_y) / soft).clamp(0.0, 1.0) * ((high_y - y) / soft).clamp(0.0, 1.0);
             // (the slope: the plane of the triangle, by two steps within it)
             let e = 1e-4;
             let slope = |dx: f64, dz: f64| match (clip.height(px + dx, pz + dz), clip.height(px - dx, pz - dz)) {
@@ -288,6 +292,8 @@ fn kinds(s: &Stuff) -> Vec<PlantKind> {
     (b.layers, b.from, b.to) = ([1.0, 0.0, 0.3, 0.0], 0.15, 0.5);
     let mut c = PlantKind::new(vec![PlantLevel::new(&[(s.foot, s.holes)], 0.0)], 0.12);
     (c.spacing, c.density, c.full, c.reach, c.seed, c.steepest, c.size) = (1.3, 1.0, 40.0, 40.0, 21, 0.35, [1.0, 2.0]);
+    // (the second keeps to a band of heights)
+    b.heights = [-1.5, 9.0];
     vec![a, b, c]
 }
 
@@ -603,6 +609,9 @@ fn pictures(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let mut bad = all[0].clone();
     bad.from = bad.to;
     t.ok(g.s.set_plants(&[bad]).is_err(), &format!("{level}: from = to is refused"));
+    let mut bad = kinds(&g.st).remove(0);
+    bad.heights = [2.0, 2.0];
+    t.ok(g.s.set_plants(&[bad]).is_err(), &format!("{level}: a band of no height is refused"));
     let mut bad = all[0].clone();
     bad.levels[0].parts[0].0 = MeshId(9999);
     t.ok(g.s.set_plants(&[all[0].clone(), bad]).is_err() && g.s.plants().is_empty(), &format!("{level}: a mesh the renderer does not have"));
