@@ -182,6 +182,9 @@ pub struct Gefecht {
     /// a rope: who tows whom; the bridges that lie: whose, where, their bodies; what the player is told
     pub seil: Option<(usize, usize)>,
     pub bruecken: Vec<Bruecke>,
+    /// (tieflader.rs) the rope of a tractor's winches; the trains that stand coupled from the beginning: tractor, low-loader
+    pub winde: Option<crate::tieflader::Winde>,
+    pub paare: Vec<(usize, usize)>,
     /// pallets, boxes, drums (ladung.rs)
     pub ladung: crate::ladung::Ladung,
     /// clearing lines on their way, the practice mines (raeumschnur.rs, minen.rs)
@@ -261,6 +264,8 @@ impl Gefecht {
             meldung: None,
             seil: None,
             bruecken: Vec::new(),
+            winde: None,
+            paare: Vec::new(),
             ladung: crate::ladung::Ladung::default(),
             raeumen: Default::default(),
             ansage: None,
@@ -311,7 +316,18 @@ impl Gefecht {
         self.kraene_leeren(sim, ausser);
         // (the loads: those on or in what is put somewhere else, or all of them, are back at their places too)
         let bleibt = |i: usize| Some(i) == ausser || Some(i) == mit || self.panzer.get(i).and_then(|p| p.fracht).is_some_and(|(k, _)| Some(k) == ausser);
-        let bleibt: Vec<bool> = (0..self.panzer.len()).map(bleibt).collect();
+        let mut bleibt: Vec<bool> = (0..self.panzer.len()).map(bleibt).collect();
+        // (what is tied down on a low-loader, that and its tractor stay together: tieflader.rs)
+        for _ in 0..3 {
+            for i in 0..self.panzer.len() {
+                if let Some((k, _)) = self.panzer[i].fracht.filter(|f| self.panzer[f.0].tief.is_some()) {
+                    let zug = self.gespann(k).unwrap_or(k);
+                    if bleibt[i] || bleibt[k] || bleibt[zug] {
+                        (bleibt[i], bleibt[k], bleibt[zug]) = (true, true, true);
+                    }
+                }
+            }
+        }
         self.ladung.hinstellen(sim, |s| match s.halt {
             crate::ladung::Halt::Frei => kampf,
             crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Kran { wer: k } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
@@ -320,7 +336,7 @@ impl Gefecht {
         });
         for i in 0..self.panzer.len() {
             // (a Pegasus that circles on its autopilot goes on)
-            if kampf && self.panzer[i].kreist() || Some(i) == ausser || Some(i) == mit || self.panzer[i].fracht.is_some_and(|(k, _)| Some(k) == ausser) {
+            if kampf && self.panzer[i].kreist() || bleibt[i] {
                 continue;
             }
             self.panzer[i].weg(sim, dinge);
@@ -359,6 +375,8 @@ impl Gefecht {
         self.schirme = Default::default();
         self.aufklaerung = Default::default();
         self.seil = None;
+        self.winde = None;
+        self.paare_anhaengen(sim);
         self.raeumen.legen();
         for b in self.bruecken.drain(..) {
             sim.remove(b.koerper);
@@ -444,6 +462,7 @@ impl Gefecht {
     pub fn vor_schritt(&mut self, sim: &mut Simulation, spieler: Option<&Befehl>, hindernisse: &[Hindernis], laute: &mut Vec<Laut>) {
         self.uhr += 1;
         self.gespanne(sim);
+        self.tieflader_vor(sim, spieler);
         self.fracht_sichern(sim, spieler.is_some());
         self.abwerfen(sim, spieler, laute);
         if let Some(b) = spieler {
@@ -454,8 +473,15 @@ impl Gefecht {
         let wolken = self.nebelbild.clone();
         let hinweise = self.hinweise();
         for i in 0..self.panzer.len() {
-            if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
             let ich = spieler.filter(|_| i == self.mein);
+            // (tied down on a low-loader: whoever sits in it stays there, a fire burns on)
+            if self.panzer[i].fracht.is_some_and(|f| self.panzer[f.0].tief.is_some()) {
+                self.panzer[i].mitfahren(ich);
+                laute.append(&mut self.panzer[i].laute);
+                self.zustand(sim, i, ich.is_some(), laute);
+                continue;
+            }
+            if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
             let auftrag = match ich {
                 Some(_) => None,
                 // ((military wave 2) the target that flies over the range, whether the crews are awake or not)
@@ -531,6 +557,7 @@ impl Gefecht {
             self.versorgen(sim);
         }
         self.ziehen(sim);
+        self.winden_ziehen(sim);
         for f in self.fackeln.iter_mut() {
             f.ort = f.ort + f.v * DT;
             f.v = f.v * (1.0 - 0.9 * DT) - Vec3::new(0.0, 6.0 * DT, 0.0);
@@ -539,6 +566,7 @@ impl Gefecht {
         self.fackeln.retain(|f| f.seit < FACKEL_DAUER);
         self.fliegen(sim, laute);
         self.wuerfe_tick(sim, laute);
+        self.tieflader_lasten(sim);
         // ---- who is left
         if self.an && self.sieger.is_none() {
             // (an empty jet at its place does not fight, nor does what waits on the park)
@@ -554,6 +582,11 @@ impl Gefecht {
     /// the key at a recovery vehicle: the rope to the next one or off again; at a bridge layer: the bridge down or up
     fn kuppeln(&mut self, sim: &mut Simulation) {
         let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert() && p.laderaum().is_none()) else { return };
+        // (a tractor whose rope is on something: its winches, tieflader.rs)
+        if self.winde.is_some_and(|w| w.zug == i || w.auf == i) {
+            self.winde_taste(sim);
+            return;
+        }
         if self.panzer[i].bau.haken.is_some() || self.panzer[i].zug.is_some() {
             if !self.kuppeln_anhaenger(sim, Some(i), None) {
                 self.ansage = Some("Hier ist nichts zum Anhängen.");
@@ -1250,6 +1283,7 @@ impl Gefecht {
     /// after the physics' step
     pub fn nach_schritt(&mut self, sim: &mut Simulation, dinge: &mut World, drin: bool) {
         self.fracht_folgen(sim);
+        self.tieflader_nach(sim);
         self.abwurf_folgen(sim);
         self.ladung_folgen(sim);
         self.kraene_folgen(sim);

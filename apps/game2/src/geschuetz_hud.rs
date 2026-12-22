@@ -26,12 +26,17 @@ pub fn kuppeln(s: &Spiel) -> Option<Griff> {
     // (beside its bed, away from its eye: its sides)
     let wand = || {
         let k = g.am_anhaenger(&s.sim, fuss?)?;
-        Some(Griff::neu("T", "LS_drücken", if g.panzer[k].offen { "Bordwände schließen" } else { "Bordwände öffnen" }))
+        Some(Griff::neu("T", "LS_drücken", if g.panzer[k].tief.is_some() { "Rampen" } else if g.panzer[k].offen { "Bordwände schließen" } else { "Bordwände öffnen" }))
     };
     let Some(hinweis) = g.kuppelhinweis(&s.sim, fuss) else { return wand() };
-    let last = g.kuppelt_an(&s.sim, fuss).is_some_and(|k| g.panzer[k].bau.lastanhaenger());
+    let an = g.kuppelt_an(&s.sim, fuss);
+    let last = an.is_some_and(|k| g.panzer[k].bau.lastanhaenger());
+    let sattel = an.is_some_and(|k| g.panzer[k].tief.is_some()) || g.mein().is_some_and(|p| p.bau.sattel && fuss.is_none());
     let mit = |s: &str| Griff::neu("V", if fuss.is_some() { "" } else { "Y" }, s);
     Some(match hinweis {
+        Kuppel::Anhaengen if sattel => mit("Tieflader aufsatteln"),
+        Kuppel::Abhaengen if sattel => fuss.map(|_| mit("Tieflader absatteln"))?,
+        Kuppel::Fern(d) if sattel => Griff::wort(fuell(&t("Sattelzapfen noch {} m hinter der Kupplung"), &[komma(d, 1)])),
         Kuppel::Anhaengen if last => mit("Anhänger anhängen"),
         // (who drives finds it among his keys)
         Kuppel::Abhaengen if last => fuss.map(|_| mit("Anhänger abhängen"))?,
@@ -44,6 +49,9 @@ pub fn kuppeln(s: &Spiel) -> Option<Griff> {
 /// how it stands, in place of a speed
 pub fn stand(p: &Panzer) -> Option<String> {
     let z = p.zug.as_ref()?;
+    if p.tief.is_some() {
+        return crate::slt_hud::stand(p);
+    }
     if p.bau.lastanhaenger() {
         let wie = t(if p.offen { "Bordwände offen" } else if z.an.is_some() { "am Haken" } else { "abgestellt" });
         return Some(if p.beladen > 0.0 { format!("{wie}  ·  {}", fuell(&t("geladen: {} kg"), &[format!("{:.0}", p.beladen)])) } else { wie });

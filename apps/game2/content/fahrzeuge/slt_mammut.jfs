@@ -1,0 +1,42 @@
+// (Munster) Die Zugmaschine des SLT Mammut (8x8, geschützte Kabine, Kühlerturm, zwei Winden mit Bühne, Sattelkupplung): FAHRZEUG.md und
+// fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf, lenkung).  Der Tieflader dazu: slt_tieflader.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let sm = import("slt_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("slt_mammut_masse.jfs")
+let ka = import("slt_mammut_kabine.jfs")
+let inn = import("slt_mammut_innen.jfs")
+let fw = import("slt_mammut_fahrwerk.jfs")
+let au = import("slt_mammut_aufbau.jfs")
+let wr = import("slt_mammut_wrack.jfs")
+
+mat.all()
+pm.all()
+sm.all()
+
+fn wanne() { return ka.teile() + inn.teile() + fw.teile() + au.teile() }
+
+let T = {wanne: wanne, antenne: fw.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ka.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "SLT Mammut, Zugmaschine", {antrieb: "rad"})
+// bild=NAME,NAME: nur diese Bilder
+let bild = params.get("bild", "")
+let kam = fn(n, a, z, fov, w = 1600, h = 1000) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, w, h) } }
+// (wie das Foto: von vorn links, tief, mit langer Brennweite)
+kam("foto", [7.6, 1.75, 17.5], [0.55, 1.75, 0.6], 22, 1800, 1000)
+kam("vorn_links", [7.2, 3.4, 9.6], [0.0, 1.8, 0.6], 40)
+kam("hinten_rechts", [-6.8, 4.0, -8.8], [0.0, 1.7, -0.6], 40)
+kam("hinten_links", [6.0, 4.4, -8.2], [0.0, 1.8, -0.8], 40)
+kam("flanke", [16.0, 2.0, 0.1], [0.0, 1.8, 0.1], 38, 1800, 900)
+kam("flanke_r", [-16.0, 2.0, 0.1], [0.0, 1.8, 0.1], 38, 1800, 900)
+kam("front", [0.0, 2.1, 12.0], [0.0, 1.9, 4.0], 30)
+kam("bug", [2.9, 2.2, 7.6], [0.1, 1.7, 4.4], 44)
+kam("mitte", [4.8, 2.7, 0.6], [0.6, 2.0, 0.6], 48)
+kam("mitte_r", [-4.8, 2.7, 0.6], [-0.6, 2.0, 0.6], 48)
+kam("winden", [2.4, 1.9, -4.4], [0.0, 1.7, -0.6], 48)
+kam("innen", [0.05, 2.86, 2.95], [0.15, 2.10, 4.5], 82)
+kam("fahrer", [0.680, 2.735, 3.430], [0.680, 2.45, 5.6], 72)
+kam("beifahrer", [-0.560, 2.735, 3.330], [0.500, 2.35, 5.0], 72)
+kam("oben", [3.0, 9.5, 3.0], [0.0, 1.8, 0.4], 50)
+kam("rad", [2.6, 0.9, 4.2], [1.1, 0.7, 3.17], 40)
+model.budget(500000)

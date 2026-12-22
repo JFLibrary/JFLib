@@ -152,7 +152,7 @@ impl Ecken {
             zustand(h, bilder, u.welt, p, platz, st, s, u.warten);
             if p.arbeitet {
                 gelenke(h, p);
-            } else if !crate::kran_hud::ecke(h, s) && !laderaum(h, bilder, u.welt, s, p, u.warten) {
+            } else if !crate::kran_hud::ecke(h, s) && !crate::slt_hud::ecke(h, bilder, u.welt, s, p, u.warten) && !laderaum(h, bilder, u.welt, s, p, u.warten) {
                 waffen(h, p, platz);
             }
         } else if p.is_none() {
@@ -182,8 +182,16 @@ impl Ecken {
             zu_ende(h, p);
             return;
         }
-        let benutzen = s.hinweis.as_ref().map(|x| (alloc::vec![Griff::neu("E", "A", &x.text)], Some(format!("[E]  {}", t(&x.text)))));
-        let hier = || crate::panzer_hud::laden(s).or_else(|| crate::pegasus_hud::tuer(s).or_else(|| crate::geschuetz_hud::kuppeln(s)).map(|g| alloc::vec![g]));
+        let am_tieflader = crate::slt_hud::hinweis(s);
+        // (beside a low-loader or before what its rope is for: their keys, after them who is to be got into)
+        let benutzen = s.hinweis.as_ref().map(|x| {
+            let e = Griff::neu("E", "A", &x.text);
+            match &am_tieflader {
+                Some(v) => (v.iter().cloned().chain([e]).collect(), None),
+                None => (alloc::vec![e], Some(format!("[E]  {}", t(&x.text)))),
+            }
+        });
+        let hier = || am_tieflader.clone().or_else(|| crate::panzer_hud::laden(s)).or_else(|| crate::pegasus_hud::tuer(s).or_else(|| crate::geschuetz_hud::kuppeln(s)).map(|g| alloc::vec![g]));
         let neu = || {
             // (told a few times only; with a pad what it has)
             let oft = erklaert.iter().find(|e| e.0 == *rolle).map_or(0, |e| e.1);
@@ -723,6 +731,7 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
     } else {
         zeilen.extend(schaeden);
     }
+    zeilen.extend(crate::slt_hud::zeilen(s, p).into_iter().map(|(text, farbe)| Zeile::sagt(text, farbe)));
     let vorrat = vorrat(p);
     let unten = if vorrat.is_empty() { 10.0 } else { 12.0 + 24.0 * vorrat.len() as f64 };
     // (not into the map's corner)
