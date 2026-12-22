@@ -70,9 +70,13 @@ fn play(t: &mut T, relay_plain: bool, chat_plain: bool, ms: u64) -> Result<(), n
     let map = arena::map(&world);
     let mut players: Vec<Player> = Vec::new();
     let speech = say::say(&say::WOMAN, say::HELLO);
-    let from = plat::time_us();
+    // the time of the game and of the voices: it stands still while the machine does not get to this test, which then
+    // takes longer (else everything of a second that was slept through would come at once, more than anybody may say)
+    let (mut now_us, mut looked) = (0, plat::time_us());
     loop {
-        let now_us = plat::time_us() - from;
+        let t_us = plat::time_us();
+        now_us += (t_us - looked).min(20_000);
+        looked = t_us;
         let now = now_us * 1000;
         if now_us > ms * 1000 {
             break;

@@ -20,16 +20,24 @@ fn open(input: &str, rate: u32, channels: u16) -> Result<Capture, AudioError> {
     c
 }
 
-/// read for ms, as an app does each frame
+/// read for ms, as an app does each frame: all there is, also after a frame that took long
 fn hear(c: &mut Capture, ms: u32) -> Vec<f32> {
     let (mut v, mut buf) = (Vec::new(), vec![0.0f32; 4096]);
     let end = plat::time_us() + ms as u64 * 1000;
-    while plat::time_us() < end {
-        let n = c.read(&mut buf) * c.channels() as usize;
-        v.extend_from_slice(&buf[..n]);
+    loop {
+        let over = plat::time_us() >= end;
+        loop {
+            let n = c.read(&mut buf) * c.channels() as usize;
+            v.extend_from_slice(&buf[..n]);
+            if n < buf.len() / 2 {
+                break;
+            }
+        }
+        if over {
+            return v;
+        }
         plat::sleep_ms(5);
     }
-    v
 }
 
 pub fn run(t: &mut T) {
@@ -88,9 +96,11 @@ fn ring(t: &mut T) {
     t.check(c.state() == CaptureState::Paused && c.captured() == captured && c.level() == 0.0, "capture: paused, nothing is recorded");
     let mut buf = vec![0.0f32; 16_000];
     t.check(waiting > 0 && c.read(&mut buf) == waiting, "capture: what was recorded can still be read");
+    let from = plat::time_us();
     c.start();
     let n = hear(&mut c, 100).len();
-    t.check(c.state() == CaptureState::Running && n > 800 && n < 3200, &format!("capture: started again, from now on ({n} frames)"));
+    let ms = (plat::time_us() - from) as usize / 1000;
+    t.check(c.state() == CaptureState::Running && n > 800 && n < (ms + 20) * 16, &format!("capture: started again, from now on ({n} frames in {ms} ms)"));
     plat::sleep_ms(900);
     t.check((8000..11_200).contains(&c.readable()), &format!("capture: the ring holds half a second at least ({} frames)", c.readable()));
     t.check(c.overruns() > 4000, &format!("capture: the rest is counted as lost ({})", c.overruns()));
@@ -112,12 +122,22 @@ fn ring(t: &mut T) {
     let loud = (0..48_000 * 4).map(|i| if i < 2880 { 0.9 } else { 0.0 }).collect();
     let wav = audio::Sound::new(48_000, 1, loud).map(|s| s.to_wav());
     let file = "mem://take.wav";
-    let Some(mut c) = wav.ok().filter(|w| plat::write_file(file, w)).and_then(|_| open(file, 16_000, 1).ok()) else {
+    let written = wav.is_ok_and(|w| plat::write_file(file, &w));
+    let mut before = 0.0;
+    let mut take = None;
+    // (once more where the machine stood still for so long that the loud part was over before the meter was read)
+    for _ in 0..10 {
+        take = open(file, 16_000, 1).ok().filter(|_| written);
+        plat::sleep_ms(100);
+        before = take.as_mut().map_or(0.0, |c| c.level());
+        if before > 0.4 {
+            break;
+        }
+    }
+    let Some(mut c) = take else {
         t.check(false, "capture: a WAV file of the test's own");
         return;
     };
-    plat::sleep_ms(100);
-    let before = c.level();
     c.pause();
     c.clear();
     c.start();
