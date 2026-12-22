@@ -90,14 +90,24 @@ fn _fenster(f = 0.0) {
 }
 fn _alle(f = 0.0) { let q = _fenster(f); return [q.vorn, q.schraeg, q.dach, q.rechts, q.hinten] }
 
+/// die Scheiben der Krankabine ohne die mit den Nummern in weg (0 vorn, 1 schräg, 2 Dach, 3 rechts, 4 hinten); loch: aus der vorderen geschnitten
+fn scheiben(weg = [], loch = nil) {
+  let duenn = geom.difference(khuelle(0.014), khuelle(0.024))
+  let gl = []
+  let a = _alle(0.001)
+  for i in 0..5 {
+    if weg.contains(i) { continue }
+    let g = geom.intersection(duenn, a[i])
+    gl.push(i == 0 && loch != nil ? geom.difference(g, geom.extrude(loch, 0.6).move(0, 0, 1.400)) : g)
+  }
+  return geom.merge(gl)
+}
+
 fn _kabine(add) {
   add(geom.difference([khuelle(), khuelle(0.040)] + _alle() + [zy(ktuer(), 1.0, 1.6)]), LACK, "kabine")
   add(geom.difference([khuelle(0.0405), khuelle(0.052)] + _alle(0.006) + [zy(ktuer(-0.006), 1.0, 1.6)]), INNEN, "kabine innen")
   // die Scheiben: dünne Stücke der Haut in ihren Öffnungen; ein Rahmen aus Gummi darum
-  let duenn = geom.difference(khuelle(0.014), khuelle(0.024))
-  let gl = []
-  for f in _alle(0.001) { gl.push(geom.intersection(duenn, f)) }
-  add(geom.merge(gl), GLAS, "kabine scheiben")
+  add(scheiben(), GLAS, "kabine scheiben")
   let ring = geom.difference(khuelle(-0.004), khuelle(0.030))
   let gu = []
   let gross = _alle(0.014)

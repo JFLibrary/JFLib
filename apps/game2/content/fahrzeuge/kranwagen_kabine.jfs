@@ -187,17 +187,17 @@ fn vorbau() {
     geom.extrude([[-1.374, -4.0], [-1.374, -5.162], [-1.190, -5.460], [1.190, -5.460], [1.374, -5.162], [1.374, -4.0]], 2.0).rotate_x(-90).move(0, 1.0, 0),
     geom.extrude([[-1.290, 0.780], [1.290, 0.780], [1.374, 0.935], [1.374, 1.300], [-1.374, 1.300], [-1.374, 0.935]], 4.0).move(0, 0, 5.0))
 }
-fn _am_vorbau(m) { return m.rotate_x(2.94).move(0, 1.070, 5.4432) }
+fn am_vorbau(m) { return m.rotate_x(2.94).move(0, 1.070, 5.4432) }
 let LAMPE = [1.020, 0.885]           // x der zwei Scheinwerfer
 fn _vorbau(add) {
   let l = [vorbau()]
-  for s in [1, -1] { for x in LAMPE { l.push(links(_am_vorbau(um_z([[0, -0.070], [0.056, -0.070], [0.056, 0.1], [0, 0.1]], 20).move(x, 0.0, 0)), s)) } }
+  for s in [1, -1] { for x in LAMPE { l.push(links(am_vorbau(um_z([[0, -0.070], [0.056, -0.070], [0.056, 0.1], [0, 0.1]], 20).move(x, 0.0, 0)), s)) } }
   // die Mulden der Abschlepphaken
   l.push(seiten_schnitt())
   add(geom.difference(l), LACK, "vorbau")
   for s in [1, -1] {
     let n = s > 0 ? "l" : "r"
-    let hin = fn(m) { return links(_am_vorbau(m), s) }
+    let hin = fn(m) { return links(am_vorbau(m), s) }
     add(hin(geom.merge([um_z([[0.049, -0.069], [0.056, -0.069], [0.060, 0.000], [0.060, 0.006], [0.050, 0.004]], 20, 30).move(x, 0.0, 0) for x in LAMPE])), SCHWARZ, "lampenring ${n}")
     add(hin(geom.merge([um_z([[0, -0.066], [0.022, -0.062], [0.049, -0.026], [0.049, -0.018], [0, -0.052]], 18, 40).move(x, 0.0, 0) for x in LAMPE])), ALU, "lampenspiegel ${n}")
     add(hin(geom.merge([um_z([[0, -0.006], [0.030, -0.008], [0.050, -0.014], [0.050, -0.018], [0.030, -0.012], [0, -0.010]], 18, 40).move(x, 0.0, 0) for x in LAMPE])), LICHT, "lampenglas ${n}")
