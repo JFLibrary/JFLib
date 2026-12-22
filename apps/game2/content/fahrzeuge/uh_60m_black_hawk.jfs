@@ -1,0 +1,61 @@
+// (Munster) Der Transporthubschrauber UH-60M Black Hawk als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, rotor,
+// gelenk_..., auf).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let um = import("uh_tiger_material.jfs")
+let nm = import("nh90_material.jfs")
+let am = import("uh_60m_black_hawk_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("uh_60m_black_hawk_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("uh_60m_black_hawk_form.jfs")
+let ze = import("uh_60m_black_hawk_zelle.jfs")
+let ka = import("uh_60m_black_hawk_kabine.jfs")
+let an = import("uh_60m_black_hawk_anbau.jfs")
+let ro = import("uh_60m_black_hawk_rotor.jfs")
+let wr = import("uh_60m_black_hawk_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+um.gemeinsame()
+nm.all()
+am.all()
+
+let NUMMER = "214"
+fn rumpf() { return lw.teile(ze.zellenteile() + ka.kabinenteile() + an.anbauteile(NUMMER), "rumpf") }
+// (der Heckrotor liegt um HECKROTOR_NEIGUNG Grad schräg: so steht er im fertigen Bild; das Spiel (teile=1) bekommt ihn gerade, es dreht ihn um x)
+fn heckrotor() {
+  let l = ro.heckrotor()
+  if params.get("teile", 0) == 1 { return l }
+  let w = params.get("rotor", 20)
+  return [lw.teil(t.m.rotate_x(w).rotate_z(-M.HECKROTOR_NEIGUNG).rotate_x(-w), t.mat, t.name) for t in l]
+}
+let T = {rumpf: rumpf, rotor1: ro.rotor1, heckrotor: heckrotor, gelenk: ze.tuer, laufrad: an.laufrad, wrack: wr.wrack}
+bau.bauen(M, T, "UH-60M Black Hawk", {antrieb: "luft"})
+// (bild=name,name: nur diese der eigenen Kameras; frei: eine Kamera mit --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+let bild = params.get("bild", nil)
+fn kam(n, von, nach, fov, b = 1600, h = 1000) { if bild == nil || bild.split(",").contains(n) { model.camera(n, von, nach, fov, b, h) } }
+if bild == nil { bau.luft_kameras(M, 15.5) }
+kam("profil", [34, 2.6, -2.2], [0, 2.6, -2.2], 26, 1900, 800)
+kam("front", [0, 2.2, 24], [0, 2.2, 0], 16, 1200, 900)
+kam("auge", [6.0, 1.70, 8.0], [0.2, 1.65, 0.4], 52)
+kam("nase", [2.6, 1.6, 7.4], [0.1, 1.25, 3.6], 42)
+kam("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.6, M.PILOT[2] + 6], 66)
+kam("haube", [3.4, 4.7, 3.6], [0.4, 2.9, -0.4], 46)
+kam("auspuff", [4.2, 3.6, -5.0], [0.9, 2.6, -2.4], 38)
+kam("heck", [4.4, 2.6, -13.6], [0, 2.5, -9.2], 42)
+kam("heck_rechts", [-4.4, 3.2, -13.4], [-0.2, 2.5, -9.2], 42)
+kam("fahrwerk", [3.3, 0.9, 3.0], [1.1, 0.85, 1.35], 44)
+kam("sporn", [1.7, 0.7, -6.6], [0.0, 0.7, -7.6], 48)
+kam("kabine", [0.0, 1.85, -1.30], [0.0, 1.40, 2.4], 78)
+kam("kabine_zurueck", [0.0, 1.95, 2.15], [0.0, 1.40, -1.4], 78)
+kam("tuer", [3.6, 1.6, 0.0], [0.9, 1.45, 0.0], 56)
+kam("unten", [2.4, 0.22, 5.0], [0.0, 0.55, 1.0], 60)
+kam("cockpit_innen", [0.0, 1.95, 2.35], [0.0, 1.35, 4.2], 78)
+kam("wrack_links", [9.5, 3.6, 7.0], [0.3, 1.1, -1.0], 48)
+kam("wrack_rechts", [-9.0, 3.4, -9.5], [-0.2, 1.0, -2.6], 52)
+kam("wrack_nah", [4.6, 2.1, 1.6], [0.4, 1.4, -1.6], 56)
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(400000)
