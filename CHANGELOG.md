@@ -502,6 +502,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game_render3d:** (engine wave L2) With `set_free_uploaded` a cell that came later read the file of every texture it names again, also of those another cell had put up already, and kept it for good: game 2's town held 380 MB of such files after 90 s of walking. A texture that is up needs no file now, and files that came meanwhile are let go; `CellScene::texture_files()` tells what a scene holds
 - **game2:** (engine wave L2) game2: walking or driving through the town no longer makes the heap grow for good (768 -> 285 MB median while walking, private bytes at most 2.5 instead of 3.0 GB)
 - **game2:** (training area Munster) on planes with four engines the display spoke of "both engines" out when one on each side was; it counts them now
+- **game2:** (training area Munster) A helicopter's pilot (F1) sees the horizon through the windscreen while the nose is down to gather speed: his head bends forward under the edge of the roof (`flug::pilotenauge`), in all six kinds; the gunner's sight and the view from outside are as before. Group flug sends rays through the baked cockpit
 
 ### Security
 

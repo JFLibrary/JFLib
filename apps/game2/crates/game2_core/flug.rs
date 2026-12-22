@@ -334,6 +334,15 @@ impl Panzer {
     }
 }
 
+/// where the pilot's eye is in the hull, its nose this far down (the sine).  The hull leans up to 37 degrees to gather speed, but from his seat
+/// the windscreen ends 26 to 35 degrees above his eyes: the horizon would be behind the edge of the roof.  So he bends forward (and a little
+/// down) with it, 16 cm at the most
+pub fn pilotenauge(b: &Bauart, unten: f64) -> Vec3 {
+    let Some(f) = b.luft.as_ref() else { return Vec3::ZERO };
+    let vor = f.kopf_vor * clamp(unten, 0.0, 0.6);
+    f.pilot + Vec3::new(0.0, -0.3 * vor, vor)
+}
+
 /// a rotor's turn about its own axis in the hull: its mast leans forward
 pub fn rotor_iso(b: &Bauart, welcher: usize, winkel: f64) -> Iso {
     let Some(f) = b.luft.as_ref() else { return Iso::IDENTITY };
