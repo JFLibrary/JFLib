@@ -1,0 +1,66 @@
+// (Munster) Die zwei Wracks des 120-mm-Mörsers (PANZER.md, „Die Wracks“): aus den Teilen des heilen.  Beschädigt: das Zweibein ist nach vorn
+// weggerutscht, das Rohr liegt tief und hat Löcher, das Richtgerät ist ab.  Ausgebrannt: das Rohr ist aufgerissen, sein oberer Teil liegt davor.
+let W = import("jeep_werkzeug.jfs")
+let B = import("bodenwaffe_teile.jfs")
+let rt = import("rohr_teile.jfs")
+let M = import("moerser_120_masse.jfs")
+let T = import("moerser_120_teile.jfs")
+
+let teil = B.teil
+let bewegt = B.bewegt
+
+/// dasselbe unter einem Rohr, das nur hoch steht: die Teller bleiben dabei flach auf dem Boden
+fn _weggerutscht(hoch) {
+  let wert = T.steht(hoch)
+  let p = M.STUETZEN[0]
+  let l = [q.name.ends_with(" teller") ? teil(q.m.move(0, -p[2], -p[3]).rotate_x(hoch - M.SCHWENK_ROHR - wert).move(0, p[2], p[3]), q.mat, q.name) : q for q in T.gelenk("zweibein")]
+  return B.am_gelenk(M.GELENKE[0], wert, l)
+}
+fn _rohr(teile, hoch) { return bewegt(teile, fn(m) { return m.rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
+fn _hin(teile, gier) { return bewegt(teile, fn(m) { return m.rotate_y(gier).move(M.TURM_X, M.DACH, M.TURM_Z) }) }
+fn _zurueck(teile) { return bewegt(teile, fn(m) { return m.move(-M.TURM_X, -M.DACH, -M.TURM_Z) }) }
+fn _anfang(t, l) { for n in l { if t.name.starts_with(n) { return true } }; return false }
+
+let GERAET = ["rohr richtgeraet", "rohr libelle"]
+
+fn _beschaedigt() {
+  let unten = B.angesengt(T.wanne(), false)
+  let r = [q for q in T.rohr() if !_anfang(q, GERAET) || q.name == "rohr richtgeraet arm"]
+  let hoch = 22.0
+  let oben = B.angesengt(T.turm()) + _rohr(B.angesengt(r) + _weggerutscht(hoch), hoch)
+  oben += _rohr(W.an_seite(W.durchschuss(0.012, 21, "loch rohr", B.SENG), 1, T.R + 0.0005, 0.0100, 0.5400) + W.an_seite(W.durchschuss(0.010, 22, "loch rohr", B.SENG), 1, T.R + 0.0005, -0.0120, 1.0100) + W.an_seite(W.durchschuss(0.011, 23, "loch rohr", B.SENG), -1, T.R + 0.0005, 0.0060, 0.8300), hoch)
+  oben = _hin(oben, 16.0)
+  // das Richtgerät liegt daneben
+  let g = [q for q in B.angesengt(T.rohr()) if _anfang(q, GERAET) && q.name != "rohr richtgeraet arm"]
+  unten += B.auf_boden(bewegt(g, fn(m) { return m.move(-M.OPTIK[0], -0.0480, -0.7800).rotate_x(-60.0).rotate_z(94.0).rotate_y(50.0).move(0.640, 0.0, 0.420) }))
+  unten.push(teil(B.splitter(20, 0.60, 0.05, 0.35, 221), B.STAHL, "splitter"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn _ausgebrannt() {
+  let unten = B.verbrannt(W.ohne(T.wanne(), ["wanne erde"])) + [teil(q.m, B.ASCHE, q.name) for q in T.wanne() if q.name == "wanne erde"]
+  let alt = T.rohr()
+  let ganz = ["rohr rohr", "rohr ringe", "rohr seele", "rohr richtlinie", "rohr warnring"]
+  // der Stumpf: Bodenstück und das untere Rohr, bei ZR zerrissen; er lehnt in der Pfanne auf dem Sockel
+  let ZR = 0.4400
+  let stumpf = B.verbrannt([q for q in alt if _anfang(q, ["rohr kugel", "rohr bodenstueck", "rohr tragegriff"])])
+  stumpf.push(teil(geom.merge(rt.mantel(T.RB, T.RI, 0.1980, ZR, 36), rt.band(T.RB, 0.2300, 0.2420, 0.0026, 36), B.zacken(T.RB, 0.0110, ZR - 0.0010, 9, 301, 0.120)), B.BRAND, "rohr stumpf"))
+  stumpf.push(teil(rt.dreh([[0, 0.2100], [T.RI + 0.0010, 0.2100], [T.RI + 0.0010, 0.2200], [0, 0.2200]], 0.0, 24), B.RUSS, "rohr seele"))
+  let oben = _hin(B.verbrannt(T.turm()) + _rohr(stumpf, 17.0), -24.0)
+  // der obere Teil mit Schelle, Puffern und Querstück: er liegt vorn rechts
+  let rest = B.verbrannt([q for q in alt if !_anfang(q, ganz) && !_anfang(q, ["rohr kugel", "rohr bodenstueck", "rohr tragegriff"]) && (!_anfang(q, GERAET) || q.name == "rohr richtgeraet arm")])
+  rest.push(teil(geom.merge(rt.mantel(T.R, T.RI, 0.5600, 1.1800, 36), rt.band(T.R, 1.1880, 1.2340, 0.0070, 36), rt.mantel(T.R, T.RI, 1.1700, 1.2400, 36), rt.band(T.R, 1.1300, 1.1420, 0.0028, 36), B.zacken(T.R, 0.0090, 0.0, 9, 331, 0.110).mirror("z").move(0, 0, 0.5610)), B.BRAND, "rohr oben"))
+  unten += B.auf_boden(bewegt(rest, fn(m) { return m.move(0, 0, -0.9000).rotate_z(118.0).rotate_x(-2.0).rotate_y(-58.0).move(-0.500, 0.0, 0.820) }))
+  // das Zweibein flach davor, das Richtgerät daneben
+  unten += B.auf_boden(bewegt(B.verbrannt(T.gelenk("zweibein")), fn(m) { return m.rotate_x(90.0 - T.LAGE).rotate_x(-90.0).rotate_y(24.0).move(0.420, 0.0, 0.520) }))
+  let g = B.verbrannt([q for q in alt if _anfang(q, ["rohr richtgeraet"]) && q.name != "rohr richtgeraet arm" && q.name != "rohr richtgeraet teilung" && q.name != "rohr richtgeraet linsen"])
+  unten += B.auf_boden(bewegt(g, fn(m) { return m.move(-M.OPTIK[0], -0.0480, -0.7800).rotate_x(-60.0).rotate_z(88.0).rotate_y(-40.0).move(-0.640, 0.0, 0.080) }))
+  unten.push(W.asche(0.17, 0.016, 191, 0.240, 0.0, 0.560, B.ASCHE))
+  unten.push(teil(B.splitter(36, 1.10, 0.0, 0.40, 313), B.STAHLB, "splitter"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn wrack(zustand) {
+  let w = zustand == "beschaedigt" ? _beschaedigt() : _ausgebrannt()
+  return {wanne: W.umbenannt(w.wanne, "wanne"), turm: W.umbenannt(w.turm, "turm")}
+}
