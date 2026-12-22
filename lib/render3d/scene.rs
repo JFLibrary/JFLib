@@ -248,7 +248,7 @@ impl Viewmodel {
     }
 
     /// the camera of the viewmodel's view: the scene's eye and axes, its own lens (always perspective)
-    fn camera(&self, c: &Camera) -> Camera {
+    pub(crate) fn camera(&self, c: &Camera) -> Camera {
         Camera { fov_y: self.fov_y, near: self.near, far: self.far, ortho: None, ..*c }
     }
 }
@@ -1416,6 +1416,7 @@ impl Scene {
         let era = s.era;
         if vm {
             self.vm_slots.push(slot);
+            self.temporal.arms();
         }
         self.live += 1;
         self.mark(slot);
@@ -1441,6 +1442,7 @@ impl Scene {
         s.era = s.era.wrapping_add(1);
         if s.vm {
             self.vm_slots.retain(|&x| x != id.slot);
+            self.temporal.arms();
         }
         self.free.push(id.slot);
         self.live -= 1;
@@ -2755,7 +2757,7 @@ impl Scene {
         {
             let mut block = self.camera.view_block(self.origin, depth);
             block[51] *= self.lod_bias;
-            let fr = crate::temporal::Frame { block, size, viewmodel: self.viewmodel.is_some(), exposure: self.exposure };
+            let fr = crate::temporal::Frame { block, size, viewmodel: self.viewmodel, exposure: self.exposure };
             self.prepare_temporal(r, slot, &fr)?;
             // (engine wave 1) smoke, dust and fire: the renderer's part with the first emitter that wants it, then this frame's
             let hdr = self.look.variant.is_some_and(|v| v != crate::look::Variant::Plain);
@@ -3048,21 +3050,22 @@ impl Scene {
         self.frame
     }
 
-    /// a live instance of the world that writes depth: its transform, mesh, sphere and the scale of its detail levels
+    /// a live instance that is drawn and writes depth: its transform, mesh, sphere and the scale of its detail levels, whether it is the viewmodel's
     pub(crate) fn seen_as(&self, r: &Renderer, id: InstanceId) -> Option<crate::temporal::SeenAs> {
         let i = self.get(id).ok()?;
         let s = &self.slots[i];
-        if s.vm || !crate::temporal::writes_depth(r.kind_of(s.material).class) {
+        if s.vm && self.viewmodel.is_none() || !crate::temporal::writes_depth(r.kind_of(s.material).class) {
             return None;
         }
         let (sphere, _) = records(s, r, self.origin, &self.camera);
         let mesh = slot(s.mesh);
         let levels = r.lods.get(mesh).is_some_and(|l| !l.is_empty());
-        let scale = match self.camera.ortho {
+        let camera = self.viewmodel.filter(|_| s.vm).map_or(self.camera, |v| v.camera(&self.camera));
+        let scale = match camera.ortho {
             Some(h) => 2.0 / h,
-            None => 1.0 / math::tan(self.camera.fov_y * 0.5),
+            None => 1.0 / math::tan(camera.fov_y * 0.5),
         };
-        Some(crate::temporal::SeenAs { transform: s.t, mesh, sphere, lod_scale: if levels { scale * self.lod_bias as f64 } else { 0.0 } })
+        Some(crate::temporal::SeenAs { transform: s.t, arms: s.vm, mesh, sphere, lod_scale: if levels { scale * self.lod_bias as f64 } else { 0.0 } })
     }
 }
 

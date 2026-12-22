@@ -509,6 +509,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (engine wave L2) game2: walking or driving through the town no longer makes the heap grow for good (768 -> 285 MB median while walking, private bytes at most 2.5 instead of 3.0 GB)
 - **render3d:** The outline of a figure that stands and only breathes no longer flickers: a thing counts as moving by itself from a quarter of a pixel a frame on; what still things uncover starts anew, told by the depths
 - **game2:** the tram's ceiling rails no longer turn with the trolley pole
+- **render3d:** Temporal antialiasing knows the motion of a viewmodel (Scene::add_viewmodel): a weapon in automatic fire is solid instead of half transparent, and it leaves no trail beside it when the view turns
 
 ### Security
 

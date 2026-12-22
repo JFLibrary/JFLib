@@ -22,6 +22,10 @@
 //     screen, everything that moved by more than half a pixel a frame counted as uncovered: with the view turning, that is the whole
 //     picture, and the glazing bars came and went.  alpha's fraction keeps both, in sixteenths: how often in a row (0 ..= 7), 8 for a
 //     place uncovered in the last frame
+//   - a viewmodel (a weapon before the camera) goes with the eye, with a lens of its own: its instances that move are in the motion image
+//     like the world's, `stood` says with a distance below 0 where it was.  What it covers anew and what it uncovers start anew, as soon as it or
+//     the world behind it goes another way than the other; its own colours are drawn in at once while it moves (a weapon in automatic fire
+//     had what it covered showing through it: it kicks before several frames in a row have said anything)
 // fs_sharpen: what the resampling softens comes back: a sharpening that never leaves the range of the pixel's neighbours (AMD's
 //   RCAS, FidelityFX FSR 1, MIT licence, after its formulas), back into the scene's image for the passes after it.
 
@@ -43,10 +47,15 @@ struct Temporal {
     gain: vec4f,
     // zz, zw (depth = zz + zw / z; orthographic zz + zw z)
     lens: vec4f,
+    // the viewmodel's lens: fx, fy, zz, zw (clip x = fx x, clip y = fy y, depth = zz + zw / z in the camera's space)
+    arms: vec4f,
+    // xy: fx, fy of the last frame; z: by how many pixels it moved at most since the last frame (large when a part of it came or went)
+    arms_before: vec4f,
 }
 
 // an instance that moved: its rows now and in the last frame (relative to this frame's origin); info.x 1: its vertices of the
-// last frame lie in `vertices_before`, info.y (i32) from its own place to theirs
+// last frame lie in `vertices_before`, info.y (i32) from its own place to theirs; info.z 1: the viewmodel's, its rows lead into the camera's
+// space (x right, y up, z forward)
 struct Mover {
     n0: vec4f,
     n1: vec4f,
@@ -120,12 +129,19 @@ fn vs_motion(@builtin(vertex_index) vi: u32) -> MotionOut {
         q = vec4f(vertices_before[u32(i32(vi) + bitcast<i32>(m.info.y))].position_u.xyz, 1.0);
     }
     var out: MotionOut;
-    out.position = t.now * vec4f(dot(m.n0, p), dot(m.n1, p), dot(m.n2, p), 1.0);
-    out.before = t.before * vec4f(dot(m.b0, q), dot(m.b1, q), dot(m.b2, q), 1.0);
+    let is = vec3f(dot(m.n0, p), dot(m.n1, p), dot(m.n2, p));
+    let was = vec3f(dot(m.b0, q), dot(m.b1, q), dot(m.b2, q));
+    if m.info.z != 0u {
+        out.position = vec4f(t.arms.xy * is.xy + t.shift.xy * is.z, t.arms.z * is.z + t.arms.w, is.z);
+        out.before = vec4f(t.arms_before.xy * was.xy, 0.0, was.z);
+        return out;
+    }
+    out.position = t.now * vec4f(is, 1.0);
+    out.before = t.before * vec4f(was, 1.0);
     return out;
 }
 
-// the distance along the view of a depth (a viewmodel's takes another lens: only compared with its own)
+// the distance along the view of a depth of the world
 fn along(d: f32) -> f32 {
     if t.shift.w != 0.0 {
         return (d - t.lens.x) / t.lens.y;
@@ -133,13 +149,21 @@ fn along(d: f32) -> f32 {
     return t.lens.y / max(d - t.lens.x, 1e-12);
 }
 
+// the same of any depth: below 0 a viewmodel's, by its own lens
+fn away(d: f32) -> f32 {
+    if t.shift.z != 0.0 && d > 0.5 {
+        return -t.arms.w / max(d - t.arms.z, 1e-12);
+    }
+    return along(d);
+}
+
 @fragment
 fn fs_motion(f: MotionOut) -> @location(0) vec4f {
     let seen = textureLoad(depth_m, vec2i(f.position.xy), 0);
-    // (a hundredth of the distance: the detail level on the screen is another mesh than this one's)
-    let a = along(seen);
-    let b = along(f.position.z);
-    if abs(a - b) > 0.01 * abs(a) + 0.01 || !(f.before.w > 0.0) {
+    // (a hundredth of the distance: the detail level on the screen is another mesh than this one's; a viewmodel's parts lie closer together)
+    let a = away(seen);
+    let b = away(f.position.z);
+    if abs(a - b) > 0.01 * abs(a) + select(0.01, 0.001, a < 0.0) || !(f.before.w > 0.0) {
         discard;
     }
     let was = vec2f(f.before.x, -f.before.y) / f.before.w * 0.5 + 0.5;
@@ -224,7 +248,7 @@ fn history(uv: vec2f) -> vec4f {
 
 struct Resolved {
     @location(0) color: vec4f,
-    // how far away the nearest of the 3 x 3 pixels is, along the view: the next frame's `stood`
+    // how far away the nearest of the 3 x 3 pixels is, along the view, below 0 a viewmodel's: the next frame's `stood`
     @location(1) distance: vec4f,
 }
 
@@ -265,7 +289,8 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
         }
     }
     let now = sum / wsum;
-    let distance = min(along(near), FARTHEST);
+    let distance = min(away(near), FARTHEST);
+    let arms = distance < 0.0;
     let stands = vec4f(distance, 0.0, 0.0, 1.0);
     // where the nearest of them was
     let own = textureLoad(motion, at_near, 0).xyz;
@@ -281,7 +306,7 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     // where the camera alone would have it
     var behind = vec2f(0.0);
     var before = distance;
-    if !(t.shift.z != 0.0 && near > 0.5) {
+    if !arms {
         let uv = (vec2f(at_near) + 0.5) * t.size.zw - vec2f(t.shift.x, -t.shift.y) * 0.5;
         let was = t.reproject * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, near, 1.0);
         // (behind the last frame's eye: nowhere)
@@ -330,19 +355,22 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     }
     var bare = 0.0;
     var covers = false;
-    let nearer = front < stand * (1.0 - NEARER) - NEARER_BY;
+    let nearer = !arms && front < stand * (1.0 - NEARER) - NEARER_BY;
     // a posed figure that hardly moves by itself, where nothing as near stood: it covers what was there.  (Only such a one: a wire the last
-    // frame's samples missed looks the same)
-    let farther = moves && !itself && front > stand * (1.0 + NEARER) + NEARER_BY;
+    // frame's samples missed looks the same.)  A viewmodel, too, where nothing of it stood
+    let farther = select(moves && !itself && front > stand * (1.0 + NEARER) + NEARER_BY, front > 0.0, arms);
     if nearer || farther {
         // where a thing standing so near (so far), seen at this pixel now, was then: how far that is from where this was, in pixels
         let here = at.xy * t.size.zw - vec2f(t.shift.x, -t.shift.y) * 0.5;
         let z = select(t.lens.x + t.lens.y / front, t.lens.x + t.lens.y * front, t.shift.w != 0.0);
         let then = t.reproject * vec4f(here.x * 2.0 - 1.0, 1.0 - here.y * 2.0, z, 1.0);
-        let gone = (vec2f(then.x, -then.y) / max(then.w, 1e-6) * 0.5 + 0.5 - here - move_by) * t.size.xy;
-        let parted = clamp(4.0 * length(gone) - 1.0, 0.0, 1.0);
+        // (a viewmodel that stood there: it goes with the eye)
+        let went = select(vec2f(then.x, -then.y) / max(then.w, 1e-6) * 0.5 + 0.5 - here, vec2f(0.0), front < 0.0);
+        let gone = length((went - move_by) * t.size.xy);
+        let parted = clamp(4.0 * select(gone, max(gone, t.arms_before.z), arms || front < 0.0) - 1.0, 0.0, 1.0);
         bare = select(0.0, parted, nearer);
-        covers = farther && parted > 0.5;
+        // (a viewmodel's edge that this frame's shift brought beside the pixel does not cover it)
+        covers = farther && parted > 0.5 && (!arms || textureLoad(depth, p, 0) > 0.5);
     }
     if veil {
         // (the history goes with the smoke, what shows through it does not)
@@ -352,7 +380,8 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     var drawn = 0.0;
     if far > 1.0 {
         outside = min(select(kept, kept - 8.0, kept >= 8.0) + 1.0, 7.0);
-        drawn = select(mix(outside * outside / 49.0, 1.0, bare), 1.0, kept >= 8.0);
+        // (a viewmodel that moves is no wire: at once)
+        drawn = select(mix(outside * outside / 49.0, 1.0, max(bare, select(0.0, clamp(pixels, 0.0, 1.0), arms))), 1.0, kept >= 8.0);
         was = mix(was, mid + off / far, drawn);
     }
     // how many frames the mean holds: fewer while the pixel moves (each resampling softens it), fewer when the history lay

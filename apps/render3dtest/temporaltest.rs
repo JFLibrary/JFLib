@@ -7,7 +7,8 @@
 //              (and without its motion it does not: the test can tell); a swinging wire stays whole and single;
 //              thin bars stay while the view turns by several pixels a frame (2026-12-22: they came and went, all that moved on the screen
 //              was taken for uncovered); the sky that a near post uncovers is clean; what breathes (some hundredths of a pixel a frame) has a
-//              calm outline, and what it uncovers as the eye goes by it is as clean as behind what stands still; a posed figure likewise, with its joints; a cut starts
+//              calm outline, and what it uncovers as the eye goes by it is as clean as behind what stands still; a posed figure likewise, with its joints; a viewmodel that kicks
+//              (a weapon in automatic fire) is solid, and what it uncovers is clean, as it kicks and as the view turns behind it; a cut starts
 //              anew; another scene in between, a lost frame and another size do not mix histories; what the API refuses
 //   filter     a floor seen at a slant: with 8 samples along it the stripes far away keep their contrast as the mean of many
 //              samples has it; a normal map's far levels reflect as much of the sun as its near ones with set_normal_spread
@@ -18,7 +19,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use gpu::*;
-use render3d::{Antialias, Camera, Instance, InstanceId, Material, Renderer, Sampling, Scene, SkyLight, Sun, Temporal, TextureData, TextureRef, Tonemap, Transform};
+use render3d::{Antialias, Camera, Instance, InstanceId, Material, Renderer, Sampling, Scene, SkyLight, Sun, Temporal, TextureData, TextureRef, Tonemap, Transform, Viewmodel};
 
 use crate::common::*;
 use crate::skinlimb;
@@ -125,6 +126,7 @@ pub fn temporal(t: &mut T) {
         moving(t, dev, level);
         passing(t, dev, level);
         breathing(t, dev, level);
+        arms(t, dev, level);
         wire(t, dev, level);
         posed(t, dev, level);
         histories(t, dev, level);
@@ -337,6 +339,90 @@ fn passing(t: &mut T, dev: &Device, level: &str) {
     // the rows above the bars, where there is nothing but the post and the sky
     let n = (0..28 * W as usize).filter(|&i| (pictures[0][i] - pictures[1][i]).abs() > 24.0).count();
     t.ok(n <= 28, &format!("{level}: the sky beside a near post one walks by: {n} pixels off by more than 24 steps (at most one a row)"));
+}
+
+/// (2026-12-22) the viewmodel, a weapon in automatic fire: it kicks every five frames, by some ten pixels.  It is solid (what it had covered showed
+/// through it, for as long as it went on), and the sky it uncovers is clean, as is the sky beside a still one when the view turns behind it
+fn arms(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+    t.res(w.s.set_viewmodel(Some(&Viewmodel::new(1.0, 0.01, 6.0))), "set_viewmodel");
+    let arm = |k: i32| {
+        let a = [0.0, 1.0, 0.6, 0.3, 0.1][k.rem_euclid(5) as usize];
+        Transform { pos: [0.1 + 0.02 * a, 0.19 + 0.02 * a, -0.5 + 0.05 * a], rot: quat([1.0, 0.0, 0.0], 0.1 * a), scale: [0.04, 0.03, 0.1] }
+    };
+    let look = |k: i32| {
+        let a = 0.02 * k as f64;
+        let (x, z) = (a - a * a * a / 6.0, 1.0 - 0.5 * a * a);
+        Camera::look_at([0.1, 1.6, 1.0], [0.1 + 10.0 * x, 1.5, 1.0 - 10.0 * z], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY)
+    };
+    let add = |t: &mut T, w: &mut World, k: i32| t.res(w.s.add_viewmodel(Instance { mesh: w.cube, material: w.red, transform: arm(k) }), "add_viewmodel");
+    // how it looks at each of its places when all stands; the last picture without it
+    let mut still = Vec::new();
+    for k in 0..6 {
+        let id = if k < 5 { add(t, &mut w, k) } else { None };
+        w.s.set_camera(&look(0));
+        w.s.set_temporal_cut();
+        let mut img = Vec::new();
+        for _ in 0..24 {
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a still viewmodel") else { return };
+            img = i;
+        }
+        still.push(greys(&img));
+        if let Some(id) = id {
+            t.res(w.s.remove(id), "remove");
+        }
+    }
+    // the pixels it is at in picture k, grown by r (r < 0: shrunk)
+    let at = |k: usize, r: i32| -> Vec<bool> {
+        let m: Vec<bool> = still[k].iter().zip(&still[5]).map(|(a, b)| (a - b).abs() > 10.0).collect();
+        let all = |i: usize, want: bool| {
+            let (x, y) = ((i % W as usize) as i32, (i / W as usize) as i32);
+            (-r.abs()..=r.abs()).any(|b| (-r.abs()..=r.abs()).any(|a| {
+                let (x, y) = ((x + a).clamp(0, W as i32 - 1), (y + b).clamp(0, H as i32 - 1));
+                m[y as usize * W as usize + x as usize] == want
+            }))
+        };
+        (0..m.len()).map(|i| if r < 0 { !all(i, false) } else { all(i, true) }).collect()
+    };
+    for (way, what) in ["kicking", "still, the view turning"].iter().enumerate() {
+        let place = |k: i32| if way == 0 { k.rem_euclid(5) } else { 0 };
+        let mut runs: Vec<Vec<Vec<f64>>> = Vec::new();
+        for with in [true, false] {
+            let id = if with { add(t, &mut w, place(-30)) } else { None };
+            w.s.set_temporal_cut();
+            let mut last = Vec::new();
+            for k in -30..5 {
+                if let Some(id) = id {
+                    t.res(w.s.set_transform(id, &arm(place(k))), "set_transform");
+                }
+                w.s.set_camera(&look(if way == 0 { 0 } else { k }));
+                let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a viewmodel") else { return };
+                if k >= 0 {
+                    last.push(greys(&i));
+                }
+            }
+            let movers = w.s.temporal_stats().movers;
+            t.ok(movers == (with && way == 0) as u32, &format!("{level}: the viewmodel {what}: {movers} in the motion image"));
+            if let Some(id) = id {
+                t.res(w.s.remove(id), "remove");
+            }
+            runs.push(last);
+        }
+        let (mut inside, mut beside, mut whole) = (0.0, 0, 0);
+        for k in 0..5 {
+            let p = place(k as i32) as usize;
+            let (own, around) = (at(p, -1), at(p, 2));
+            whole += own.iter().filter(|b| **b).count();
+            inside += off_by(&runs[0][k], &still[p], &|i| own[i]) / 5.0;
+            // the rows above the bars, where there is nothing but it and the sky
+            beside += (0..28 * W as usize).filter(|&i| !around[i] && (runs[0][k][i] - runs[1][k][i]).abs() > 10.0).count();
+        }
+        t.ok(whole > 5 * 300, &format!("{level}: the viewmodel {what}: {whole} pixels of it in five pictures"));
+        t.ok(inside < 2.0, &format!("{level}: the viewmodel {what} is {inside:.3} steps from a still one's picture (at most 2)"));
+        t.ok(beside <= 20, &format!("{level}: the sky beside the viewmodel {what}: {beside} pixels of five pictures off by more than 10 steps (at most 20)"));
+    }
 }
 
 /// (2026-12-22) a board that breathes before the floor, by some hundredths of a pixel a frame: its outline is as calm as a still one's (at the

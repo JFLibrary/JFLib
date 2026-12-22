@@ -22,7 +22,7 @@ use core::sync::atomic::{AtomicU64, Ordering};
 use gpu::*;
 
 use crate::math::{self, V3};
-use crate::scene::{Camera, InstanceId, Scene, Transform};
+use crate::scene::{Camera, InstanceId, Scene, Transform, Viewmodel};
 use crate::{AlphaClass, Renderer, slot};
 
 /// (GAME2 wave 5) what Antialias::Temporal does (Scene::set_temporal).  Made with `new` and changed field by field (it may grow)
@@ -79,13 +79,15 @@ pub struct TemporalStats {
 }
 
 /// bytes of temporal.wgsl's Temporal and of a Mover
-const BLOCK_BYTES: u64 = 272;
+const BLOCK_BYTES: u64 = 304;
 const MOVER_BYTES: u64 = 112;
 const MOVER_WORDS: usize = (MOVER_BYTES / 4) as usize;
 /// the motion image's clear (temporal.wgsl STILL)
 const STILL: f32 = 64.0;
 /// the motion image: where a point was minus where it is (uv), z 1 where smoke says it (smoke.rs writes it, too)
 pub(crate) const MOTION: Format = Format::Rgba16Float;
+/// a viewmodel of which a part came or went, or was posed anew, has moved by so many pixels
+const FAR_MOVED: f32 = 64.0;
 /// a history that had to be drawn in from far outside counts this many frames
 const DRAWN_IN: f32 = 4.0;
 
@@ -108,7 +110,7 @@ fn halton(mut i: u32, b: u32) -> f64 {
 struct Seen {
     camera: Camera,
     exposure: f32,
-    viewmodel: bool,
+    viewmodel: Option<Viewmodel>,
 }
 
 /// an instance that takes another transform or other joints in this frame
@@ -146,6 +148,8 @@ pub(crate) struct SceneTemporal {
     last: Option<Seen>,
     now: Option<Seen>,
     moved: Vec<Moved>,
+    /// an instance of the viewmodel came or went in this frame
+    arms_changed: bool,
     /// per slot its place in `moved` plus one (0: none)
     place: Vec<u32>,
     /// slots whose meshes were posed in the last frame that went out, and in this one
@@ -172,7 +176,7 @@ pub(crate) struct SceneTemporal {
 impl SceneTemporal {
     pub(crate) fn new() -> SceneTemporal {
         static NEXT: AtomicU64 = AtomicU64::new(1);
-        SceneTemporal { settings: Temporal::new(), on: false, size: (0, 0), subpixel: None, shifts: 0, uid: NEXT.fetch_add(1, Ordering::Relaxed), index: 0, cut: true, last: None, now: None, moved: Vec::new(),
+        SceneTemporal { settings: Temporal::new(), on: false, size: (0, 0), subpixel: None, shifts: 0, uid: NEXT.fetch_add(1, Ordering::Relaxed), index: 0, cut: true, last: None, now: None, moved: Vec::new(), arms_changed: false,
                         place: Vec::new(), posed: Vec::new(), posed_now: Vec::new(), posed_bits: Vec::new(), words: Vec::new(), up: Vec::new(), movers: None, before: None, group: None, group_of: 0, draws: Vec::new(),
                         copies: Vec::new(), mover_bytes: 0, stats: TemporalStats::default(), before_now: None }
     }
@@ -184,6 +188,7 @@ impl SceneTemporal {
         }
         self.on = on;
         self.moved.clear();
+        self.arms_changed = false;
         self.place.clear();
         self.posed.clear();
         self.posed_now.clear();
@@ -222,6 +227,11 @@ impl SceneTemporal {
         }
     }
 
+    /// (Scene::add_viewmodel, remove) an instance of the viewmodel comes or goes
+    pub(crate) fn arms(&mut self) {
+        self.arms_changed = self.on;
+    }
+
     /// (Scene::set_joints) other joints
     pub(crate) fn poses(&mut self, id: InstanceId, i: usize, was: &Transform) {
         if self.on {
@@ -239,6 +249,7 @@ impl SceneTemporal {
                 *p = 0;
             }
         }
+        self.arms_changed = false;
         self.last = self.now.take();
         core::mem::swap(&mut self.posed, &mut self.posed_now);
         self.index = self.index.wrapping_add(1);
@@ -327,6 +338,23 @@ fn rows_of(t: &Transform, origin: V3) -> [[f32; 4]; 3] {
     let rot = math::rotation(t.rot);
     let p = math::sub(t.pos, origin);
     core::array::from_fn(|k| [(rot[0][k] * t.scale[0] as f64) as f32, (rot[1][k] * t.scale[1] as f64) as f32, (rot[2][k] * t.scale[2] as f64) as f32, p[k] as f32])
+}
+
+/// by how many pixels an instance of the viewmodel moved at most: six points of its sphere, `n` and `b` its rows (rows_of, into the camera's
+/// space, z forward) now and in the last frame, `p` and `q` the viewmodel's blocks then
+fn moved_by(n: &[[f32; 4]; 3], b: &[[f32; 4]; 3], center: &[f64; 3], radius: f64, p: &[f32; 60], q: &[f32; 60], size: (u32, u32)) -> f32 {
+    let at = |m: &[[f32; 4]; 3], l: &[f32; 60], v: &[f64; 3]| {
+        let c = m.map(|r| r[0] as f64 * v[0] + r[1] as f64 * v[1] + r[2] as f64 * v[2] + r[3] as f64);
+        // (what lies at the eye or behind it: as at a decimetre)
+        let z = c[2].max(0.1);
+        [l[44] as f64 * c[0] / z * 0.5 * size.0 as f64, l[45] as f64 * c[1] / z * 0.5 * size.1 as f64]
+    };
+    (0..6).map(|k| {
+        let mut v = *center;
+        v[k / 2] += if k & 1 == 0 { radius } else { -radius };
+        let (x, y) = (at(n, p, &v), at(b, q, &v));
+        math::sqrt((x[0] - y[0]) * (x[0] - y[0]) + (x[1] - y[1]) * (x[1] - y[1])).min(FAR_MOVED as f64) as f32
+    }).fold(0.0, f32::max)
 }
 
 // ---------------------------------------------------------------- the renderer's part
@@ -516,7 +544,7 @@ impl Renderer {
 pub(crate) struct Frame {
     pub block: [f32; 60],
     pub size: (u32, u32),
-    pub viewmodel: bool,
+    pub viewmodel: Option<Viewmodel>,
     pub exposure: f32,
 }
 
@@ -562,9 +590,11 @@ impl Scene {
         }
         let (camera, origin) = (*self.camera(), self.origin());
         let seen = Seen { camera, exposure: fr.exposure, viewmodel: fr.viewmodel };
+        let arms_now = fr.viewmodel.map(|v| v.camera(&camera));
         self.temporal.now = Some(seen);
-        let last = self.temporal.last.filter(|l| !self.temporal.cut && l.camera.ortho.is_some() == camera.ortho.is_some() && l.viewmodel == fr.viewmodel).unwrap_or(seen);
-        let depth = if fr.viewmodel { (0.5, 0.0) } else { (1.0, 0.0) };
+        let last = self.temporal.last.filter(|l| !self.temporal.cut && l.camera.ortho.is_some() == camera.ortho.is_some() && l.viewmodel.is_some() == fr.viewmodel.is_some()).unwrap_or(seen);
+        let arms_then = last.viewmodel.map(|v| v.camera(&last.camera));
+        let depth = if fr.viewmodel.is_some() { (0.5, 0.0) } else { (1.0, 0.0) };
         let last_block = last.camera.view_block(origin, depth);
         let before = clip_rows(&last.camera, origin, &last_block);
         let again = product(&before, &world_rows(&camera, origin, &fr.block));
@@ -577,12 +607,19 @@ impl Scene {
         self.temporal.before_now = Some(columns(&before));
         let (pw, ph) = (fr.size.0 as f32, fr.size.1 as f32);
         w[48..52].copy_from_slice(&[pw, ph, 1.0 / pw, 1.0 / ph]);
-        w[52..56].copy_from_slice(&[shift[0] as f32, shift[1] as f32, fr.viewmodel as u32 as f32, camera.ortho.is_some() as u32 as f32]);
+        w[52..56].copy_from_slice(&[shift[0] as f32, shift[1] as f32, fr.viewmodel.is_some() as u32 as f32, camera.ortho.is_some() as u32 as f32]);
         let st = self.temporal.settings;
         w[56..60].copy_from_slice(&[st.still as f32, st.moving as f32, st.clamp, DRAWN_IN]);
         let ratio = if last.exposure > 0.0 { fr.exposure / last.exposure } else { 1.0 };
         w[60..64].copy_from_slice(&[st.sharpness, ratio, self.auto_exposure().is_some() as u32 as f32, st.filter]);
         w[64..66].copy_from_slice(&[fr.block[46], fr.block[47]]);
+        // the viewmodel's lens now and in the last frame
+        let arms = arms_now.map(|c| (c.view_block(origin, (0.5, 0.5)), arms_then.unwrap_or(c).view_block(origin, (0.5, 0.5))));
+        let mut arms_moved = if self.temporal.arms_changed { FAR_MOVED } else { 0.0 };
+        if let Some((n, b)) = &arms {
+            w[68..72].copy_from_slice(&n[44..48]);
+            w[72..74].copy_from_slice(&b[44..46]);
+        }
         // what moved by itself and can be seen
         let mut words = core::mem::take(&mut self.temporal.words);
         words.clear();
@@ -607,8 +644,8 @@ impl Scene {
                 let i = m.id.slot_index();
                 let Some(was) = m.was else { continue };
                 let Some(v) = self.seen_as(r, m.id) else { continue };
-                // (the sphere outside the view in this frame: nothing of it to see)
-                let out = (0..6).any(|p| {
+                // (the sphere outside the view in this frame: nothing of it to see; the viewmodel's view has other planes, it has few instances)
+                let out = !v.arms && (0..6).any(|p| {
                     let q = &fr.block[16 + 4 * p..20 + 4 * p];
                     q[0] * v.sphere[0] + q[1] * v.sphere[1] + q[2] * v.sphere[2] + q[3] < -v.sphere[3]
                 });
@@ -619,7 +656,7 @@ impl Scene {
                 let mut mesh = v.mesh;
                 if v.lod_scale > 0.0 {
                     let e = [fr.block[48], fr.block[49], fr.block[50]];
-                    let d = if fr.block[56] != 0.0 { 1.0 } else { math::len([0, 1, 2].map(|a| (v.sphere[a] - e[a]) as f64)).max(1e-30) };
+                    let d = if fr.block[56] != 0.0 && !v.arms { 1.0 } else { math::len([0, 1, 2].map(|a| (v.sphere[a] - e[a]) as f64)).max(1e-30) };
                     let size = v.sphere[3] as f64 * v.lod_scale / d;
                     let mut gone = false;
                     for l in &r.lods[mesh] {
@@ -639,8 +676,21 @@ impl Scene {
                 if r.imp.get(mesh).copied().unwrap_or(false) {
                     continue;
                 }
-                let (n, b) = (rows_of(&v.transform, origin), rows_of(&was, origin));
                 let mut x = [0u32; MOVER_WORDS];
+                let (n, b) = if v.arms {
+                    // (its place is in the camera's space: -z forward there, the rows' z forward)
+                    x[26] = 1;
+                    let [mut n, mut b] = [&v.transform, &was].map(|t| rows_of(t, [0.0; 3]));
+                    for f in n[2].iter_mut().chain(b[2].iter_mut()) {
+                        *f = -*f;
+                    }
+                    if let Some((p, q)) = &arms {
+                        arms_moved = f32::max(arms_moved, if m.joints { FAR_MOVED } else { moved_by(&n, &b, &info.center, info.radius, p, q, fr.size) });
+                    }
+                    (n, b)
+                } else {
+                    (rows_of(&v.transform, origin), rows_of(&was, origin))
+                };
                 for (a, row) in n.iter().chain(b.iter()).enumerate() {
                     for (c, f) in row.iter().enumerate() {
                         x[a * 4 + c] = f.to_bits();
@@ -661,6 +711,7 @@ impl Scene {
                 draws.push(Draw { first_index: info.first_index, indices: info.indices, base_vertex: info.base_vertex, wide: info.wide });
             }
         }
+        w[74] = arms_moved;
         for &i in &self.temporal.posed {
             if let Some(w) = was_posed.get_mut(i as usize >> 6) {
                 *w = 0;
@@ -750,6 +801,8 @@ impl Scene {
 /// what prepare needs of an instance that moved
 pub(crate) struct SeenAs {
     pub transform: Transform,
+    /// the viewmodel's: its transform is in the camera's space
+    pub arms: bool,
     pub mesh: usize,
     /// the sphere relative to the origin, what its size is times its distance (0: no detail levels)
     pub sphere: [f32; 4],
