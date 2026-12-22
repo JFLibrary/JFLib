@@ -295,10 +295,16 @@ fn _hof(a, lot, l, pl, h, x0, w0) {
   // (die Hintertür im Bezug der Rückseite: x von rechts nach links; im Bezug des Hauses W - x)
   let tuer = {x0: pl.W - d.x - d.w, x1: pl.W - d.x}
   let o = a.hof
-  let hb = hof_m.bauen({W: pl.W, D: pl.D, tiefe: o.tiefe, samen: a.id * 16 + a.i + 1, nutzung: o.nutzung, tuer: tuer, rechts: o.rechts, rechts_tief: o.rechts_tief, hinten: true, baeume: o.baeume})
-  let welt = w0
+  let hb = hof_m.bauen({W: pl.W, D: pl.D, tiefe: o.tiefe, samen: a.id * 16 + a.i + 1, nutzung: o.nutzung, tuer: tuer, rechts: o.rechts, rechts_tief: o.rechts_tief, hinten: true, baeume: o.baeume,
+                         boden: _gel.da == nil ? nil : fn(x, z) { return hoch(lot.a[0] + l.dx * (x0 + x) + l.nx * z, lot.a[1] + l.dz * (x0 + x) + l.nz * z) }})
   if len(hb.teile) > 0 {
-    setze(hb.teile, welt, l.mx - l.nx * (pl.D + 3), l.mz - l.nz * (pl.D + 3), "hof")
+    // (die Welle „Gelände") hof.jfs stellt alles auf seine Höhe; was auf dem Boden liegt, wird aufs Gelände gelegt
+    let teile = ht.platz(hb.teile, w0)
+    for p in ht.platz(hb.liegt, w0) {
+      p.m = _gel.da.drape(p.m)
+      teile.push(p)
+    }
+    setze(teile, fn(m) { return m }, l.mx - l.nx * (pl.D + 3), l.mz - l.nz * (pl.D + 3), "hof", 0.0)
     hof_stat.hoefe += 1
     for dg in hb.dinge { hof_stat.dinge[dg.name] = (hof_stat.dinge[dg.name] ?? 0) + 1 }
   }
@@ -352,7 +358,9 @@ fn haeuser(liste) {
     // Kopie je Teil statt zweier, die Punkte wie mit rotate_y(..).move(..))
     let whs = [["rotate_y", l.grad], ["move", lot.a[0] + l.dx * x0, 0, lot.a[1] + l.dz * x0]]
     let wh = fn(m) { return m.transform(whs) }
-    setze(teile, wh, l.mx, l.mz, am_rand ? "huelle" : "haus", fuss)
+    // (die Höhe gleich in der Verschiebung: eine Kopie je Teil, nicht zwei)
+    let whf = [["rotate_y", l.grad], ["move", lot.a[0] + l.dx * x0, _gel.da != nil ? fuss : 0, lot.a[1] + l.dz * x0]]
+    setze(teile, fn(m) { return m.transform(whf) }, l.mx, l.mz, am_rand ? "huelle" : "haus", 0.0)
     if !am_rand { n += 1 }
     // (nach Welle 4, S16) der Hof dahinter, nach der Nutzung der Parzelle (der erste Bauplatz trägt sie), mit seinen
     // Obstbäumen
