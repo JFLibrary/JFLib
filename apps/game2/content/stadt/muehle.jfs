@@ -10,6 +10,7 @@ let ht = import("../stilprobe/haus_teile.jfs")
 let fs = import("fassade.jfs")
 let dach = import("dach.jfs")
 let boden = import("boden.jfs")
+let hang = import("hang.jfs")
 
 model.allow(["muehle *"], ["muehle *"])
 // die Mühle steht mit ihrer Seite zum Graben auf dessen Ufermauer
@@ -17,27 +18,35 @@ model.allow(["muehle *", "erdgeschoss", "gewaende", "sockel"], ["ufermauer", "uf
 // (Erdgeschoss, Sockel und Geschosse heißen wie die der Häuser: ihre Regeln gelten; die Balken liegen auf dem Putz)
 model.allow(["muehle fachwerk"], ["geschoss", "erdgeschoss", "giebel", "dachraum"])
 model.allow(["gewaende", "verdachung", "stufe", "schlussstein"], ["muehle *"])
-model.allow(["muehle rad *"], ["wasser fluss", "flussbett", "ufermauer", "uferkante", "muehle *", "muehle rad *", "erdgeschoss", "sockel"])
+model.allow(["muehle rad *"], ["wasser fluss", "flussbett", "ufermauer", "ufermauer fuss", "uferkante", "muehle *", "muehle rad *", "erdgeschoss", "sockel", "land", "hof"])
 model.allow(["dachseite", "first", "dachraum", "ortgang"], ["muehle *"])
 model.allow(["giebel", "giebelfachwerk", "fensterrahmen", "glas", "gardine", "raum", "fensterbank"], ["muehle *", "dachraum"])
 
-/// Die Mühle über W x D, das Rad an der Seite x = W.  {teile, tuer: {x, y}, rad: [x, y, z]}
-fn bauen(W, D) {
+/// Die Mühle über W x D, das Rad an der Seite x = W.  {teile, tuer: {x, y}, rad: [x, y, z]}.  b (die Welle „Gelände"): der Boden um sie
+/// (hang.um), wasser: der Spiegel des Grabens über ihrem Fuß
+fn bauen(W, D, b = nil, wasser = nil) {
   let t = []
+  let u = b != nil && b.tief < -0.02 ? b.tief - 0.3 : -0.02
+  // der Boden vor dem Tor
+  let vt = b != nil ? b.an(W / 2 - 1.5, 0.1, W / 2 + 1.5, 0.1) : {tief: 0.0, mitte: 0.0, hoch: 0.0}
+  let yt = b != nil ? vt.hoch + 0.005 : 0.0
+  if u < -0.02 { hang.regeln() }
   let H0 = 3.6
   let H1 = 2.9
   let y1 = 0.4 + H0
   let y2 = y1 + H1
   let y3 = y2 + H1
   // der Sockel, unter dem Tor offen (es geht vom Boden aus in die Durchfahrt)
-  let so = geom.difference(ht.kiste(-0.05, -0.02, -D - 0.05, W + 0.05, 0.4, 0.05), ht.kiste(W / 2 - 1.7, -0.1, -2.0, W / 2 + 1.7, 0.5, 0.2))
+  let so = geom.difference(ht.kiste(-0.05, u, -D - 0.05, W + 0.05, 0.4, 0.05), ht.kiste(W / 2 - 1.7, yt < -0.02 ? yt - 0.06 : -0.1, -2.0, W / 2 + 1.7, 0.5, 0.2))
   t.push(ht.teil(so.uv(1), "granit", "sockel"))
   // das Erdgeschoss: die Haustür, das Tor, Fenster vorn; hinten und an den Seiten Fenster
   let eg = [ht.kiste(0, 0.4, -D, W, y1, 0)]
-  let tu = fs.tuer(3.0, 0.4, 1.2, 2.3, {stein: "sandstein", schluss: true, holz: "tuer", zarge: "rahmen_braun", flur: 1.4, stufe: "sandstein"})
+  // (unter dem Tor, wo die Straße tiefer liegt, eine Schwelle aus Granit)
+  if yt < -0.02 { t.push(ht.teil(ht.kiste(W / 2 - 1.75, u, -1.95, W / 2 + 1.75, yt - 0.01, 0.02).uv(1), "granit", "sockel")) }
+  let tu = fs.tuer(3.0, 0.4, 1.2, 2.3, {stein: "sandstein", schluss: true, holz: "tuer", zarge: "rahmen_braun", flur: 1.4, stufe: "sandstein", boden: b != nil ? b.an(2.8, 0.3, 4.4, 0.3) : nil})
   for q in tu.teile { t.push(q) }
   for c in tu.schnitt { eg.push(c) }
-  let tor = fs.einfahrt(W / 2 - 1.5, 3.0, 2.9, {flur: 1.6})
+  let tor = fs.einfahrt(W / 2 - 1.5, 3.0, 2.9, {flur: 1.6, y: yt, boden: b != nil ? fn(x) { return b.an(x, 0.3, x + 0.01, 0.3).mitte } : nil})
   for q in tor.teile { t.push(q) }
   for c in tor.schnitt { eg.push(c) }
   // (nach Welle 4, S16: auch vor der Tür und neben dem Tor ein Fenster, diese ohne Läden: neben ihnen ist kein Platz)
@@ -104,7 +113,7 @@ fn bauen(W, D) {
   let R = 2.6
   let B = 1.3
   let xr = W + 0.45 + B / 2
-  let yr = 0.35
+  let yr = wasser != nil ? wasser + R - 0.35 : 0.35
   let zr = -D / 2
   let rad = []
   for sx in [-1, 1] {

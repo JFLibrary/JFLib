@@ -25,6 +25,10 @@ model.allow("ware", ["ware", "auslage"], 0.01)
 model.allow("verdachung", ["gewaende", "geschoss", "erdgeschoss", "verdachung", "gesims"])
 // Lisenen (Eckquader, Pilaster): in der Mauer, unter Gesimsen
 model.allow("lisene", ["geschoss", "erdgeschoss", "gesims", "sockel", "lisene", "gewaende", "dachraum"])
+// (die Welle „Gelände") die Stäbe eines Kellerfensters stecken 1 cm im Sockel
+model.allow("kellergitter", ["sockel", "erdgeschoss"], 0.011)
+// (das Dunkel hinter einem Tor steht im Boden, wo er unter dem Haus steigt: man sieht es nie von unten)
+model.allow("raum", ["gehweg", "hof", "land", "gruen", "gasse", "platz", "pfad", "belag *", "hof *"])
 // die Prellsteine an der Einfahrt stehen 2 cm im Gehweg und an der Mauer
 model.allow("prellstein", ["gehweg", "hof", "erdgeschoss", "sockel", "gewaende"], 0.03)
 
@@ -117,6 +121,21 @@ fn fenster_leicht(x, y, w, h, o = {}) {
   return {teile: t, schnitt: [an(ht.kiste(x, y, -NISCHE, x + w, y + h, 0.3), lege)]}
 }
 
+/// (die Welle „Gelände") Ein Kellerfenster w x h im Sockel (seine Fläche 4 cm vor der Wand), links unten bei (x, y): eine Nische,
+/// dahinter das Dunkel des Kellers, vier Stäbe davor.  o.lege wie bei fenster().  {teile, schnitt}
+fn kellerfenster(x, y, w, h, o = {}) {
+  let lege = o.lege
+  let st = []
+  for k in 0..4 { st.push(ht.kiste(x + w * (k + 1) / 5 - 0.009, y - 0.01, 0.0, x + w * (k + 1) / 5 + 0.009, y + h + 0.01, 0.018)) }
+  return {
+    teile: [
+      ht.teil(an(ht.kiste(x, y, -0.3, x + w, y + h, -0.294), lege), "raum", "raum"),
+      ht.teil(an(geom.merge(st).uv(1), lege), "eisen", "kellergitter"),
+    ],
+    schnitt: [an(ht.kiste(x, y, -0.3, x + w, y + h, 0.3), lege)],
+  }
+}
+
 /// die Oberkante eines Fensters mit Gewänden über der Öffnung (Sturz, Verdachung)
 fn fenster_oben(o) {
   if o.stein == nil { return 0.0 }
@@ -142,14 +161,19 @@ fn tuer(x, s, w, h, o = {}) {
     }
   }
   let opts = {holz: o.holz ?? "tuer", zarge: o.zarge ?? "rahmen_gruen", fluegel: o.fluegel ?? 1, glas: o.glas ?? false, raum: flur}
-  if s > 0.05 {
+  // (die Welle „Gelände") o.boden: der Boden vor der Tür {tief, mitte, hoch}; ohne liegt er bei 0.  Die Stufen führen von der
+  // Schwelle zu seiner Mitte, die unterste reicht bis unter seinen tiefsten Punkt
+  let unten = o.boden != nil ? o.boden.mitte : 0.0
+  if s - unten > 0.05 {
     opts.stufe = o.stufe ?? "sandstein"
-    opts.sockel = s
+    opts.sockel = s - unten
+    // (12 cm mehr: der Boden kann auch von der Wand weg fallen)
+    if o.boden != nil { opts.tief = unten - o.boden.tief + 0.12 }
   }
   for p in ht.tuer(w, h, opts) {
     t.push(ht.teil(p.m.move(x, s, 0), p.mat, p.name))
   }
-  return {teile: t, schnitt: [ht.kiste(x, s, -flur - 0.006, x + w, s + h, 0.3)], tuer: {x: x, y: s, w: w, h: h, licht_h: h - 0.07, licht_b: w - 0.14, flur: flur}}
+  return {teile: t, schnitt: [ht.kiste(x, s, -flur - 0.006, x + w, s + h, 0.3)], tuer: {x: x, y: s, w: w, h: h, licht_h: h - 0.07, licht_b: w - 0.14, flur: flur, boden: unten}}
 }
 
 /// die Oberkante einer Tür mit Gewände über der Öffnung
@@ -272,7 +296,7 @@ fn laden(x0, x1, s, y_sturz, y_max, oe, o = {}) {
         t.push(ht.teil(p.m.move(f.a + 0.1, y_bank + 0.05, -0.3), p.mat, p.name))
       }
     } else {
-      let r = tuer(f.a, s, w, y_sturz - s, {holz: o.tuer ?? holz, zarge: holz, stufe: o.stufe ?? "granit", fluegel: o.fluegel ?? (w > 1.5 ? 2 : 1), glas: true, flur: flur})
+      let r = tuer(f.a, s, w, y_sturz - s, {holz: o.tuer ?? holz, zarge: holz, stufe: o.stufe ?? "granit", fluegel: o.fluegel ?? (w > 1.5 ? 2 : 1), glas: true, flur: flur, boden: o.boden != nil ? o.boden(f.a, f.b) : nil})
       for p in r.teile { t.push(p) }
       for c in r.schnitt { cuts.push(c) }
       tuer_info = r.tuer
@@ -282,12 +306,14 @@ fn laden(x0, x1, s, y_sturz, y_max, oe, o = {}) {
 }
 
 /// Ein Werkstatttor w x h ab dem Gehweg (zwei Flügel ohne Glas, ht.tuer), die Öffnung bei x; ein Rahmen aus Holz
-/// (o.holz) und ein Schild darüber, wenn Platz ist (o.name, bis y_max).  {teile, schnitt, tuer}
+/// (o.holz) und ein Schild darüber, wenn Platz ist (o.name, bis y_max).  o.y: das Tor beginnt dort statt bei 0 (am Hang liegt es
+/// auf dem Boden vor ihm).  {teile, schnitt, tuer}
 fn werkstatt(x, w, h, y_max, o = {}) {
   let t = []
-  let r = tuer(x, 0.0, w, h, {holz: o.tor ?? "tor", zarge: o.holz ?? "rahmen_braun", fluegel: 2, flur: o.flur ?? 1.6, stein: o.stein})
+  let y = o.y ?? 0.0
+  let r = tuer(x, y, w, h, {holz: o.tor ?? "tor", zarge: o.holz ?? "rahmen_braun", fluegel: 2, flur: o.flur ?? 1.6, stein: o.stein, boden: {tief: y, mitte: y, hoch: y}})
   for p in r.teile { t.push(p) }
-  let oben = h + tuer_oben({stein: o.stein})
+  let oben = y + h + tuer_oben({stein: o.stein})
   if o.name != nil && o.name != "" && y_max - oben - 0.08 >= 0.3 {
     let sh = math.min(0.42, y_max - oben - 0.08)
     for p in schild("werkstatt", x - 0.1, x + w + 0.1, oben + 0.04, sh, o.name, 0.0, {tafel: o.tafel}) { t.push(p) }
@@ -296,14 +322,17 @@ fn werkstatt(x, w, h, y_max, o = {}) {
 }
 
 /// Eine Hofeinfahrt w x h ab dem Gehweg: ein Tor aus zwei Flügeln (ht.tuer, ohne Stufen) in einem Gewände aus Stein mit
-/// einem breiten Sturz, Prellsteine an den Ecken; dahinter die Durchfahrt (o.flur tief, dunkel).  {teile, schnitt, tuer}
+/// einem breiten Sturz, Prellsteine an den Ecken; dahinter die Durchfahrt (o.flur tief, dunkel).  o.y wie bei werkstatt();
+/// o.boden(x): der Boden, auf dem ein Prellstein steht (ohne: bei 0).  {teile, schnitt, tuer}
 fn einfahrt(x, w, h, o = {}) {
   let t = []
-  let r = tuer(x, 0.0, w, h, {holz: o.tor ?? "tor", zarge: o.zarge ?? "rahmen_braun", fluegel: 2, flur: o.flur ?? 1.7, stein: o.stein ?? "sandstein", schluss: false})
+  let y = o.y ?? 0.0
+  let r = tuer(x, y, w, h, {holz: o.tor ?? "tor", zarge: o.zarge ?? "rahmen_braun", fluegel: 2, flur: o.flur ?? 1.7, stein: o.stein ?? "sandstein", schluss: false, boden: {tief: y, mitte: y, hoch: y}})
   for p in r.teile { t.push(p) }
   // Prellsteine: abgerundete Steine vor den Gewänden, an der Mauer
   for px in [x - GEW / 2, x + w + GEW / 2] {
-    t.push(ht.teil(geom.cylinder(0.13, 0.55, 12).move(px, -0.02, 0.17).bevel(0.04, 2), o.stein ?? "sandstein", "prellstein"))
+    let py = o.boden != nil ? o.boden(px) : 0.0
+    t.push(ht.teil(geom.cylinder(0.13, 0.55, 12).move(px, py - 0.02, 0.17).bevel(0.04, 2), o.stein ?? "sandstein", "prellstein"))
   }
   return {teile: t, schnitt: r.schnitt, tuer: r.tuer}
 }

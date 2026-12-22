@@ -15,6 +15,10 @@ model.allow(["bruecke *"], ["ufermauer", "uferkante", "wasser fluss", "flussbett
 model.allow(["schiene"], ["bruecke fahrbahn"])
 // die Bohlen eines Stegs liegen quer auf den Balken und enden frei über ihnen
 model.exempt("bruecke bohlen", "free_end")
+// (die Pfähle eines Jochs stecken in der Sohle, seine Hölzer stehen über die Pfähle hinaus)
+model.exempt("bruecke joch", "free_end")
+// (ein Haus an der Gasse steht mit seinem Sockel dicht am Widerlager)
+model.allow("bruecke gewoelbe", ["sockel", "erdgeschoss"], 0.12)
 // die Abdeckung endet bündig mit ihrer Brüstung, die Holme des Geländers auf den Endpfosten: keine Stäbe vor etwas
 model.exempt(["bruecke abdeckung", "bruecke gelaender"], "free_end")
 // die Masten der Straßenbahn auf der Brücke stehen auf ihrem Gehweg (2 cm in ihm)
@@ -39,10 +43,11 @@ fn _bogen(x0, x1, y0, f, y_unten) {
 }
 
 /// Eine Steinbrücke von x0 bis x1, w breit, über das Wasser von xw0 bis xw1; die Fahrbahn fb breit in der Mitte
-/// (0: ein Steg, ganz auf der Höhe der Gehwege).  Teile
-fn stein(x0, x1, w, xw0, xw1, fb) {
+/// (0: ein Steg, ganz auf der Höhe der Gehwege); wasser: der Spiegel unter ihr (die Welle „Gelände": der Fluss liegt 4 m unter der
+/// Alten Brücke, im flachen Plan 2 m).  Teile
+fn stein(x0, x1, w, xw0, xw1, fb, wasser = boden.WASSER) {
   let t = []
-  let unten = boden.BETT - 0.3
+  let unten = wasser + boden.BETT - boden.WASSER - 0.3
   let tief = boden.TIEF
   let deck = fb > 0 ? -tief : 0.0
   // die Bögen: so viele, dass keiner mehr als 11 m spannt; Pfeiler 1,6 m stark
@@ -50,8 +55,9 @@ fn stein(x0, x1, w, xw0, xw1, fb) {
   let n = int(math.max(1, math.ceil((L + 1.6) / 12.6)))
   let pf = n > 1 ? 1.6 : 0.0
   let sp = (L - (n - 1) * pf) / n
-  let yk = boden.WASSER - 0.4              // die Kämpfer knapp unter dem Wasser
   let krone = deck - 0.65                  // die Unterseite des Gewölbes im Scheitel
+  // die Kämpfer knapp unter dem Wasser, an einem schmalen Wasser so hoch, dass der Bogen höchstens ein Halbkreis ist
+  let yk = math.max(wasser - 0.4, krone - sp / 2 * 0.96)
   let f = krone - yk
   let koerper = [ht.kiste(x0, unten, -w / 2, x1, deck - 0.2, w / 2)]
   for k in 0..n {
@@ -65,8 +71,12 @@ fn stein(x0, x1, w, xw0, xw1, fb) {
     let x = xw0 + k * (sp + pf) - pf / 2
     for sg in [-1, 1] {
       // ein Prisma mit dem Dreieck als Grundriss: von der Sohle bis 0,4 m über das Wasser
-      wb.push(geom.prism([[x - pf / 2, sg * w / 2], [x + pf / 2, sg * w / 2], [x, sg * (w / 2 + 1.3)]], boden.WASSER + 0.4 - unten).move(0, unten, 0))
-      wb.push(geom.prism([[x - pf / 2 - 0.05, sg * w / 2], [x + pf / 2 + 0.05, sg * w / 2], [x, sg * (w / 2 + 1.38)]], 0.12).move(0, boden.WASSER + 0.4, 0))
+      wb.push(geom.prism([[x - pf / 2, sg * w / 2], [x + pf / 2, sg * w / 2], [x, sg * (w / 2 + 1.3)]], wasser + 0.4 - unten).move(0, unten, 0))
+      wb.push(geom.prism([[x - pf / 2 - 0.05, sg * w / 2], [x + pf / 2 + 0.05, sg * w / 2], [x, sg * (w / 2 + 1.38)]], 0.12).move(0, wasser + 0.4, 0))
+      // (hoch über dem Wasser: auf dem Wellenbrecher eine Vorlage am Pfeiler bis unter das Gesims, wie an alten Brücken)
+      if deck - wasser > 3.0 {
+        wb.push(ht.kiste(x - pf / 2 + 0.12, wasser + 0.5, sg > 0 ? w / 2 - 0.02 : -w / 2 - 0.3, x + pf / 2 - 0.12, deck - 0.5, sg > 0 ? w / 2 + 0.3 : -w / 2 + 0.02))
+      }
     }
   }
   if len(wb) > 0 { t.push(ht.teil(geom.merge(wb).uv(1), "sandstein", "bruecke pfeiler")) }
@@ -101,14 +111,28 @@ fn stein(x0, x1, w, xw0, xw1, fb) {
 }
 
 /// Ein Holzsteg von x0 bis x1, w breit: zwei Balken von Ufer zu Ufer, darauf Bohlen quer, ein Geländer aus Pfosten und
-/// Holmen; die Oberseite auf y = 0.  Teile
-fn holz(x0, x1, w) {
+/// Holmen; die Oberseite auf y = 0.  sohle: liegt die Sohle tiefer als 3 m unter ihm (die Welle „Gelände"), stehen zwei Joche aus
+/// Pfählen im Wasser, mit Streben unter die Balken.  Teile
+fn holz(x0, x1, w, sohle = 0.0) {
   let t = []
   let b = []
   for sg in [-1, 1] {
     b.push(ht.kiste(x0, -0.42, sg * (w / 2 - 0.35) - 0.12, x1, -0.06, sg * (w / 2 - 0.35) + 0.12))
   }
   t.push(ht.teil(geom.merge(b).uv(1), "eiche_dunkel", "bruecke balken"))
+  if sohle < -3.0 {
+    let j = []
+    for k in [1, 2] {
+      let x = x0 + (x1 - x0) * k / 3
+      for sg in [-1, 1] {
+        // (die Pfähle leicht nach außen geneigt)
+        j.push(geom.cylinder(0.13, -0.6 - sohle + 0.3, 8).rotate_x(sg * -4.0).move(x, sohle - 0.3, sg * (w / 2 - 0.35) - sg * math.sin_deg(-4.0) * (-0.6 - sohle + 0.3)))
+      }
+      j.push(ht.kiste(x - 0.12, -0.68, -w / 2 - 0.05, x + 0.12, -0.42, w / 2 + 0.05))
+      j.push(ht.kiste(x - 0.06, sohle + 1.9, -w / 2 - 0.2, x + 0.06, sohle + 2.05, w / 2 + 0.2))
+    }
+    t.push(ht.teil(geom.merge(j).uv(1), "eiche_dunkel", "bruecke joch"))
+  }
   let bo = []
   let n = int(math.floor((x1 - x0) / 0.3))
   for k in 0..n {
