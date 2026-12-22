@@ -382,7 +382,7 @@ fn pflug(c: &mut Ctx, g: &Arc<Gelaende>, n: &str, spur: usize) -> Result<(), Str
     let k = s.karte.as_ref().ok_or("keine Karte")?;
     let flach = (0..32).map(|i| k.hoehe(x, feld[0] - 6.0 - i as f64) - rb::PLATZ_Y).fold(f64::MIN, f64::max);
     c.check(heil(&s, 0) && r(&s).ausgeloest == 0 && lage(&s).pos.z < feld[1] - 10.0, || format!("{n}: mit Vollgas gepflügt: {:?}, {} Minen gehen hoch, er kommt bis z {:.0}", p(&s).schaden, r(&s).ausgeloest, lage(&s).pos.z));
-    c.check(flach < -0.08 && schnell > 2.5 && schnell < 6.0, || format!("{n}: mit Vollgas ist die Furche stellenweise nur {flach:.2} m tief, er fährt bis {schnell:.1} m/s"));
+    c.check(flach < -0.08 && schnell > 2.5 && schnell < 5.0, || format!("{n}: mit Vollgas ist die Furche stellenweise nur {flach:.2} m tief, er fährt bis {schnell:.1} m/s"));
     c.note(&format!("{n}: mit Vollgas {schnell:.1} m/s, die Furche überall unter {flach:.2} m"));
     // ---- slowly
     let mut s = spiel(g, &[(art(n)?, von[0], von[1]), (art("leopard")?, x + 60.0, 760.0)])?;

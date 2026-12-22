@@ -569,8 +569,9 @@ impl Spiel {
                 let q = i.rot.rotate(Vec3::X);
                 let boden = k.hoehe(e.x, e.z);
                 // (a mine plough that is down rides on its skids: it keeps its depth when the hull rises on starting or over a bump, and it
-                // holds the vehicle at a walking pace)
-                if schild && p.raeumt() && e.y < boden + crate::munster::GLEITER {
+                // holds the vehicle at a walking pace; down means low on the vehicle, however far its nose is up just now)
+                let unten = (e - l.pos).dot(l.rot.rotate(Vec3::Y)) < crate::munster::GLEITER && e.y < boden + 1.2;
+                if schild && p.raeumt() && unten {
                     e.y = e.y.min(k.gelaende.hoehe(e.x, e.z) - 0.75 * crate::munster::FURCHE);
                     let zu_viel = clamp((v.dot(hin) - crate::munster::PFLUGTEMPO) / 0.8, 0.0, 2.0);
                     if let (true, Some((v, w))) = (zu_viel > 0.0, self.sim.velocity(p.koerper)) {

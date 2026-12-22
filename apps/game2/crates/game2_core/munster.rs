@@ -84,8 +84,8 @@ const SANDWEGE: [&[[f64; 2]]; 8] = [
     &[[850.0, 60.0], [980.0, -20.0], [1050.0, -240.0], [1000.0, -480.0], [880.0, -600.0], [760.0, -610.0]],
     &[[300.0, 440.0], [350.0, 330.0], [470.0, 280.0], [600.0, 250.0], [690.0, 130.0], [660.0, -20.0], [540.0, -90.0], [400.0, -80.0], [300.0, -10.0], [260.0, 120.0], [300.0, 260.0], [350.0, 330.0]],
     &[[-180.0, -760.0], [-340.0, -900.0], [-420.0, -1100.0]],
-    // (from the road round the clearing lane: from its finish and along its side to its start, raeumbahn.rs)
-    &[[-560.0, 542.0], [-556.0, 520.0], [-532.0, 505.0], [-522.0, 422.0], [-528.0, 520.0], [-527.0, 620.0], [-527.0, 740.0], [-531.0, 800.0], [-548.0, 812.0], [-560.0, 806.0]],
+    // (from the clearing lane's start along its side to the road, and from there to its finish, raeumbahn.rs)
+    &[[-560.0, 806.0], [-548.0, 812.0], [-531.0, 800.0], [-527.0, 740.0], [-527.0, 620.0], [-528.0, 520.0], [-522.0, 422.0], [-532.0, 505.0], [-556.0, 520.0], [-560.0, 542.0]],
 ];
 
 // ---- noise
@@ -1450,7 +1450,7 @@ impl Karte {
 
 /// how deep a mine plough goes at most (m)
 pub const FURCHE: f64 = 0.28;
-/// so near the ground (m) its skids carry it; faster than this (m/s) it does not let the vehicle go
+/// so low on its vehicle (m) its skids carry it; faster than this (m/s) it does not let the vehicle go
 pub const GLEITER: f64 = 0.25;
 pub const PFLUGTEMPO: f64 = 3.6;
 /// the bank beside its furrow: half its width, how far behind the blade it still grows, how high it is to be (m)
