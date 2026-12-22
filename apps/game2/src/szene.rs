@@ -1698,6 +1698,11 @@ impl Szene {
         Ok(())
     }
 
+    /// (t_nebel.rs) the renderer and its scene, for a test's own things in it
+    pub fn an_gpu(&mut self) -> Option<(&mut Renderer, &mut Scene)> {
+        self.gpu.as_mut().map(|g| (&mut g.r, &mut g.s))
+    }
+
     /// (engine wave 1; t_rauch.rs) the smoke of the next pictures finer or coarser, None: not drawn -> what the quality level gives it
     pub fn rauch_fein(&mut self, d: Option<render3d::SmokeDetail>) -> gpu::Result<Option<render3d::SmokeDetail>> {
         let Some(g) = self.gpu.as_mut() else { return Ok(None) };

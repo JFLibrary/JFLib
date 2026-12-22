@@ -493,7 +493,7 @@ fn wuerfe(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let Some(g) = s.gefecht.as_ref() else { break };
         wolken = wolken.max(g.nebel.len());
         if let (Some(w), Some(n)) = (geworfen(&s), g.nebel.last()) {
-            neben = neben.max(Vec3::new(w.ort.x - n.0.x, 0.0, w.ort.z - n.0.z).length());
+            neben = neben.max(Vec3::new(w.ort.x - n.ort.x, 0.0, w.ort.z - n.ort.z).length());
         }
         if !g.nebel.is_empty() {
             dauer = k as f64 * DT;

@@ -6,10 +6,18 @@
 use alloc::vec::Vec;
 
 use game2_core::munster::Gelaende;
+use game2_core::nebel::{self, Wirbel};
 use game2_core::spiel::DT;
 use physics::math::{clamp, sqrt};
 use render3d::effects::{Effect, Effects};
-use render3d::{Light, Scene};
+use render3d::{Gusts, Light, Scene, Stir};
+
+/// (Munster) the game's stirred air as render3d takes it
+pub fn stir(w: &Wirbel) -> Stir {
+    let mut x = Stir::new(w.ort.to_array(), (w.r * sqrt(w.stark)) as f32);
+    (x.height, x.spin, x.lift, x.along) = (w.hoch as f32, (w.dreh * w.stark) as f32, (w.hub * w.stark) as f32, w.mit.map(|v| (v * w.stark) as f32));
+    x
+}
 
 /// the most lights of smoke and fire at once
 const LICHTER: usize = 10;
@@ -29,6 +37,8 @@ pub struct Rauch {
 impl Rauch {
     pub fn neu(s: &mut Scene, teilchen: u32, fein: Option<&render3d::SmokeDetail>, effekte: &[Effect]) -> gpu::Result<Rauch> {
         s.set_particles(teilchen)?;
+        // ((2026-12-22) the wind comes in gusts and blows more strongly higher up)
+        s.set_gusts(Some(&Gusts::new()))?;
         Ok(Rauch { fx: Effects::new(s, fein, effekte)?, uhr: 0.0, takt: f64::NAN, lampen: s.lights().to_vec(), leuchtet: false, eigene: Vec::new() })
     }
 
@@ -45,6 +55,14 @@ impl Rauch {
         self.uhr += lang;
         s.set_time(self.uhr);
         (lang, lang.min(0.25))
+    }
+
+    /// (Munster) the gusts and what stirs the smoke as the game has them (nebel.rs): what the picture shows hides from the crews too
+    pub fn wetter(&mut self, s: &mut Scene, uhr: f64, wirbel: &[Wirbel]) -> gpu::Result<()> {
+        let mut g = Gusts::new();
+        (g.strength, g.rise, g.clock) = (nebel::BOEEN as f32, nebel::STEIGT as f32, uhr - self.uhr);
+        s.set_gusts(Some(&g))?;
+        s.set_stirs(&wirbel.iter().map(stir).collect::<Vec<_>>())
     }
 
     /// the end of a frame's smoke: what flies on, the lights of what burns into the scene

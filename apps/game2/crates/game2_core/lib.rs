@@ -82,6 +82,8 @@ pub mod aufklaerung;
 /// (Munster) the reconnaissance plane Pegasus: its cabin and its autopilot
 pub mod pegasus;
 pub mod gefecht;
+/// (Munster) the smoke that hides: the clouds of the smoke grenades, for the crews' eyes and for the picture
+pub mod nebel;
 pub mod handwaffen;
 /// (military wave 2) the player's weapons on foot
 pub mod schuetze;

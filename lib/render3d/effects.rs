@@ -583,11 +583,11 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
         }
         Effect::Pyre => {
             // (little drag: it goes up before it goes along, the wind higher up draws it out)
-            add(Many::Second(3.6), Way::Up, 0.3, true, puff(s, Sheet::Smoke, |e, p| {
-                (e.life, e.speed, e.spread, e.radius) = ([11.0, 19.0], [5.0, 8.0], 0.14, 0.7);
-                (e.size, e.gravity, e.drag) = ([2.2, 15.0], -0.42, 0.26);
-                e.color = [rgba(SMOKE_BLACK[0], 0.95), [0.17, 0.16, 0.15, 0.0]];
-                (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.7, [0.03, 0.42], 0.30, [1.6, 0.35], 0.6);
+            add(Many::Second(9.0), Way::Up, 0.3, true, puff(s, Sheet::Smoke, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([11.0, 19.0], [4.6, 7.4], 0.13, 0.8);
+                (e.size, e.gravity, e.drag) = ([2.8, 17.0], -0.42, 0.26);
+                e.color = [rgba(SMOKE_BLACK[0], 0.95), [0.135, 0.125, 0.115, 0.0]];
+                (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.62, [0.03, 0.42], 0.22, [1.6, 0.35], 0.6);
                 p.turn = [0.03, 0.2];
             }));
         }

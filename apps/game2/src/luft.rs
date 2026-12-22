@@ -146,7 +146,7 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
         (_, Tageszeit::Abend) => [-0.75, 0.21, 0.62],
         (_, Tageszeit::Daemmerung) => richtung(-3.6, 152.0),
     };
-    let mut l = Licht { sonne, luft, kraft: [1.0 / HELL; 3], himmel: [1.75, 1.5, 1.1], boden: [1.35, 1.3, 1.15], glanz: [1.75, 1.5, 1.1], belichtung: Some(1.0), schluessel: 0.26, spanne: [0.7, 2.2], waerme: 0.06, farbe: 1.1, wind: [3.2, 1.6] };
+    let mut l = Licht { sonne, luft, kraft: [1.0 / HELL; 3], himmel: [1.75, 1.5, 1.1], boden: [1.35, 1.3, 1.15], glanz: [1.75, 1.5, 1.1], belichtung: Some(1.0), schluessel: 0.26, spanne: [0.7, 2.2], waerme: 0.06, farbe: 1.1, wind: game2_core::nebel::WIND.map(|v| v as f32) };
     let mut wolken = Clouds::new(0.22);
     (wolken.light, wolken.sharpness) = (0.95 / HELL, 0.6);
     match ort {

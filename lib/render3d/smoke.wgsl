@@ -856,7 +856,10 @@ fn fs_moved(@builtin(position) at: vec4f) -> @location(0) vec4f {
     for (var i = 0; i < 4; i++) {
         v += textureLoad(with_it, clamp(q + vec2i(i & 1, i >> 1u), vec2i(0), top), 0);
     }
-    if v.w < 0.16 {
+    // (what stands behind a veil stays sharp only as long as it goes its own way there.  Where the smoke takes over every pixel decides for
+    // itself: no line where the ground's pattern goes soft)
+    let turn = fract(52.9829189 * fract(dot(floor(at.xy), vec2f(0.06711056, 0.00583715))));
+    if v.w < 0.30 + 0.45 * turn {
         discard;
     }
     let z = along_of(textureLoad(depth, vec2i(at.xy), 0));

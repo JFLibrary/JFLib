@@ -17,6 +17,7 @@ use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
 use game2_core::gefecht::{Vorfall, Was};
+use game2_core::nebel::Nebelwolke;
 use game2_core::panzer::Ende;
 use game2_core::spiel::{Eingabe, DT};
 use physics::{Iso, Quat, Vec3};
@@ -250,7 +251,7 @@ fn munster(l: &mut Lauf) -> Result<(), String> {
         let k = Some((hier(-34.0, 2.4, -10.0), hier(-28.0, 3.0, -40.0), 60.0));
         l.ruhe(60, k)?;
         if let Some(g) = l.st.s.gefecht.as_mut() {
-            g.nebel.extend(wolken.iter().map(|o| (*o, 0.0)));
+            g.nebel.extend(wolken.iter().map(|o| Nebelwolke::neu(*o)));
         }
         if l.will("nebel") {
             l.reihe("nebel", k, &dicht(0.05, 14.0), &nichts)?;
@@ -260,7 +261,7 @@ fn munster(l: &mut Lauf) -> Result<(), String> {
         if l.will("nebel_innen") {
             if let Some(g) = l.st.s.gefecht.as_mut() {
                 g.nebel.clear();
-                g.nebel.extend(wolken.iter().map(|o| (*o, 0.0)));
+                g.nebel.extend(wolken.iter().map(|o| Nebelwolke::neu(*o)));
             }
             let k = Some((wolken[4] + Vec3::new(1.5, 1.8, 1.5), hier(-20.0, 2.2, -62.0), 60.0));
             l.ruhe(60 * 5, k)?;
@@ -272,10 +273,12 @@ fn munster(l: &mut Lauf) -> Result<(), String> {
         l.ruhe(60 * 12, k)?;
     }
     if l.will("wand") {
-        // (it looks at the eye, 110 m off, and throws its grenades)
-        l.stellen(leo, px, pz, 0.0, 0.0)?;
-        l.st.s.benutzen(&format!("panzer:{leo}"));
-        let k = Some((hier(4.0, 2.3, 110.0), hier(0.0, 1.8, 0.0), 24.0));
+        // (a tank with launchers looks at the eye, 110 m off, and throws its grenades)
+        let i = l.st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.flug.is_none() && !p.zerstoert() && p.bau.nebel.len() >= 6 && p.bau.w.waffen.first().is_some_and(|w| w.kaliber > 100.0))).ok_or("kein Werfer")?;
+        // (beside what the other series have left)
+        l.stellen(i, px - 50.0, pz, 0.0, 0.0)?;
+        l.st.s.benutzen(&format!("panzer:{i}"));
+        let k = Some((hier(-46.0, 2.3, 110.0), hier(-50.0, 1.8, 0.0), 24.0));
         l.ruhe(150, k)?;
         l.reihe("wand", k, &dicht(0.4, 26.0), &|t| Eingabe { nebel: t == 0, ..Eingabe::default() })?;
         l.st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
@@ -302,7 +305,8 @@ fn munster(l: &mut Lauf) -> Result<(), String> {
         for (j, i) in wracks.into_iter().enumerate() {
             l.brennen(i, px - 60.0 + 75.0 * j as f64, pz - 230.0 + 60.0 * (j % 2) as f64)?;
         }
-        let k = Some((hier(0.0, 2.6, 0.0), hier(20.0, 24.0, -230.0), 55.0));
+        // (away from what the other series have left on the spot)
+        let k = Some((hier(-30.0, 2.6, -18.0), hier(-4.0, 24.0, -248.0), 55.0));
         l.ruhe(60 * 16, k)?;
         l.reihe("fern", k, &gleich(0.0, 22.0), &nichts)?;
     }
@@ -312,7 +316,7 @@ fn munster(l: &mut Lauf) -> Result<(), String> {
 /// a smoke grenade has just burst there
 fn nebeln(l: &mut Lauf, o: Vec3) {
     if let Some(g) = l.st.s.gefecht.as_mut() {
-        g.nebel.push((o, 0.0));
+        g.nebel.push(Nebelwolke::neu(o));
     }
 }
 
@@ -353,7 +357,7 @@ fn kosten_munster(l: &mut Lauf) -> Result<(), String> {
         for (name, k) in [("acht Nebelwolken von außen", (hier(-34.0, 2.4, -10.0), hier(-28.0, 3.0, -40.0), 60.0)), ("mitten darin", (wolken[4] + Vec3::new(1.5, 1.8, 1.5), hier(-20.0, 2.2, -62.0), 60.0))] {
             if let Some(g) = l.st.s.gefecht.as_mut() {
                 g.nebel.clear();
-                g.nebel.extend(wolken.iter().map(|o| (*o, 0.0)));
+                g.nebel.extend(wolken.iter().map(|o| Nebelwolke::neu(*o)));
             }
             l.ruhe(60 * 8, Some(k))?;
             kosten_hier(l, name, Some(k))?;

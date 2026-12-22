@@ -343,6 +343,10 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (military transport) a rough-terrain forklift for 6 t and 41 pallets, boxes, drums and a generator set as bodies of their own (`ladung.rs`): the tines take a load by its pockets, on the ground, on a trailer or in the hold of an aircraft; shut in, loads are strapped down and fly with it
 - **game2:** (military transport) a supply trailer with pallets under their nets, drawn by the lorry forwards and backwards; its sides let down for the forklift
 - **Tests:** (military transport) game2 groups `c5`, `ladung`, `versorgung`; tests/munster/c5.uis and stapler.uis; `--munster-bilder DIR --nur kosten` tells the airfield's frame time
+- **render3d:** `Scene::set_gusts(Option<&Gusts>)` and `Scene::set_stirs(&[Stir])` (docs/RENDER3D.md "Böen und was den Rauch rührt"): smoke feels gusts that travel with the wind and more wind higher up, and is driven aside by rotors and vehicles; both off by default, every picture stays as it was. `smoke::gusts`, `gust_delay`, `place_among`, `Stir::drives`: the same in `f64` for a game's rules
+- **render3d:** Five more ready-made effects: `Effect::Pyre`, `Pall`, `Fume`, `Wake`, `Wall`
+- **game2:** (third military round) smoke on the training area larger, denser and moved by the wind: columns over wrecks that lean and trail, clouds that stay after impacts and shots, smoke walls that drift and tear open, rotors and vehicles that stir them. The crews' sight goes by the same clouds (`game2_core/nebel.rs`): what the picture hides, hides
+- **Tests:** render3dtest `smoke`: gusts and stirs against integrated references; game2 group `nebel`: the rule's clouds against render3d's motion and, line of sight by line of sight, against the drawn picture; picture series `wand`, `heli`, `fern`, cost scene `schlimm`
 
 ### Changed
 
@@ -410,6 +414,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Fixed
 
+- **render3d:** Temporal anti-aliasing behind thin smoke: what lies behind it no longer turns soft along a visible border
 - **compress:** zstd on 32-bit targets (wasm32 in the browser): a literals section with a 5-byte header (more than 16 KiB of literals in a block, as `zstd::compress` and the zstd tool write them) was read into a usize, the compressed size lost its upper bits and `decompress` and `zstd::Decoder` refused the frame; one of lib/cidmap's four CMap frames did not unpack in the browser. `zstd::Decoder::with_window_max` raised to 2 GiB or more no longer panics on a frame with such a window there (twice the window wrapped around)
 - **physics:** (military wave 1) Contacts on internal edges and corners of a mesh or a field of heights are dropped from the simulation's manifolds (as Jolt's InternalEdgeRemovingCollector): a vehicle whose hull touched the ground (flat tyres) stopped on game 2's training area at 7 % as at a wall
 - **game2:** (military wave 1) `--test munster` drives every vehicle on the ground along a sandy way and across the land, and the Boxer with four flat tyres along every sandy way (`--fahrt NAME,..`, `--haenge 1`, `--platt N` for longer runs)
