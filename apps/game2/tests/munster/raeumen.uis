@@ -93,8 +93,8 @@ wait 16
 shot build/raeumen_flug.png
 wait 16
 expect text:"Die Räumschnur fliegt über das Feld …" exists
-wait 6900
-expect text:"Räumschnur zündet in" exists
+wait 6000
+expect text:"Die Räumschnur liegt und zündet gleich. Abstand halten!" exists
 shot build/raeumen_liegen.png
 wait 16
 shot build/raeumen_liegen.png
@@ -111,7 +111,7 @@ shot build/raeumen_liegen.png
 wait 16
 shot build/raeumen_liegen.png
 wait 16
-wait 3900
+wait 4700
 shot build/raeumen_zuendung.png
 wait 16
 shot build/raeumen_zuendung.png
