@@ -24,7 +24,7 @@ fn blatt() {
   let t = [x for x in lw.blatt(o, BLATT, "uh_tiger_nase", "uh_tiger_gelb") if x.name != "blattband"]
   // (die gelbe Marke liegt etwas höher als dort: auf dem breiten, verwundenen Blatt sinkt sie sonst ein)
   let rb = o.pfeil_ab - 0.350
-  t.push(teil(lw.fluegel([lw.blattschnitt(o, rb, 0.004), lw.blattschnitt(o, rb + 0.110, 0.004), lw.blattschnitt(o, rb + 0.220, 0.004)], 7), "uh_tiger_gelb", "blattband"))
+  t.push(teil(lw.fluegel([lw.blattschnitt(o, rb, 0.004), lw.blattschnitt(o, rb + 0.220, 0.004)], 7), "uh_tiger_gelb", "blattband"))
   t.push(lw.blattwurzel(o, GRIFF + 0.070, 0.098, 0.048, BLATT))
   return t + hals()
 }
@@ -36,7 +36,7 @@ fn hals() {
     kiste(-0.112, -0.074, 0.800, 0.112, -0.046, g + 0.135).bevel(0.010, 1, "y"), kiste(-0.112, 0.046, 0.800, 0.112, 0.074, g + 0.135).bevel(0.010, 1, "y"), kiste(-0.080, -0.048, 0.790, 0.080, 0.048, 0.960)), KOPF, "hals"))
   t.push(teil(geom.lathe([[0, -0.088], [0.108, -0.088], [0.086, -0.044], [0.086, 0.044], [0.108, 0.088], [0, 0.088]], 12, 35).rotate_x(90).move(0, 0, 0.405), GUMMI, "lager"))
   let b = []
-  for x in [-0.062, 0.062] { b.push(geom.lathe([[0, -0.096], [0.023, -0.096], [0.023, 0.070], [0.032, 0.071], [0.032, 0.086], [0.018, 0.098], [0, 0.098]], 7, 35).move(x, 0, g + 0.030)) }
+  for x in [-0.062, 0.062] { b.push(geom.lathe([[0, -0.096], [0.023, -0.096], [0.023, 0.070], [0.032, 0.071], [0.032, 0.086], [0.018, 0.098], [0, 0.098]], 5, 35).move(x, 0, g + 0.030)) }
   t.push(teil(geom.merge(b), BLANK, "blattbolzen"))
   return t
 }
@@ -65,7 +65,7 @@ fn kopf(haube) {
   let hi = 0.560
   let fuss = [s * 0.190, -0.345, 0.255]
   t.push(teil(rund(geom.merge(kiste(math.min(s * 0.055, hx + s * 0.024), -0.026, hz - 0.034, math.max(s * 0.055, hx + s * 0.024), 0.026, hz + 0.034), kiste(hx - 0.016, -0.022, hi - 0.024, hx + 0.016, 0.022, hz + 0.012))), KOPF, "blatthebel"))
-  t.push(teil(rund(geom.merge(wz.rohr_durch(0.015, [[hx, -0.012, hi], fuss], 6), geom.sphere(0.026, 8, 5).move(hx, -0.052, hi), geom.sphere(0.029, 8, 5).move(fuss[0], fuss[1] - 0.029, fuss[2]))), BLANK, "steuerstangen"))
+  t.push(teil(rund(geom.merge(wz.rohr_durch(0.015, [[hx, -0.012, hi], fuss], 6), geom.sphere(0.026, 6, 4).move(hx, -0.052, hi), geom.sphere(0.029, 6, 4).move(fuss[0], fuss[1] - 0.029, fuss[2]))), BLANK, "steuerstangen"))
   // die Dämpfer auf der anderen Seite
   t.push(teil(rund(geom.merge(wz.rohr_durch(0.036, [[-s * 0.215, 0.0, 0.470], [-s * 0.180, 0.0, 0.700]], 10), wz.rohr_durch(0.017, [[-s * 0.182, 0.0, 0.690], [-s * 0.120, 0.0, 0.870]], 6), kiste(-s * 0.120 - 0.045, -0.026, 0.835, -s * 0.120 + 0.045, 0.026, 0.880), kiste(-s * 0.190 - 0.026, -0.080, 0.440, -s * 0.190 + 0.026, 0.080, 0.490))), BLANK, "daempfer"))
   t += lw.taumelscheibe(-0.354, 0.155, 0.335, 2, KOPF, BLANK)
