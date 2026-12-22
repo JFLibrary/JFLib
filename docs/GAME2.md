@@ -4931,9 +4931,9 @@ Säulen der Wracks. Kurzer Rauch (Schuss, Einschlag, Staub) verdeckt nur im Bild
 **Was ihn rührt** (`Wirbelfeld`): Unter einem Rotor öffnet sich ein Loch, ein Fahrzeug zieht eine Gasse; beides schließt sich, wenn die Luft sich legt. Auch das gilt
 für Bild und Regel.
 
-**Was es kostet** (RTX 2070 SUPER, 1080p, das ruhigste Zehntel der Bilder, vorher -> nachher): acht Nebelwolken von außen 0,58 -> 1,24 ms, mitten darin 0,52 -> 0,34;
-zehn Wracks und sechzehn Wolken um die Kamera 1,39 -> 1,38 bis 1,58, quer dazu 1,18 -> 1,09, aus 200 m 0,33 -> 0,57; eine große Schlacht 0,25 bis 0,33 -> 0,46 bis 0,78, in ihrem dichtesten
-Augenblick 1,71 -> 1,91; die Stadt 0,25 wie vorher. Die Regel rechnet im schlimmsten Fall (24 Säulen, 40 Wolken, 24 Wirbel) eine halbe Millisekunde im Takt, ein Blick
+**Was es kostet** (RTX 2070 SUPER, 1080p, das ruhigste Zehntel der Bilder, vorher -> nachher, je zweimal im Wechsel): acht Nebelwolken von außen 0,57 -> 1,22 bis 1,30 ms, mitten darin 0,50 -> 0,33;
+zehn Wracks und sechzehn Wolken um die Kamera 1,39 -> 1,38 bis 1,58, quer dazu 1,18 -> 1,09, aus 200 m 0,33 -> 0,57; eine große Schlacht (fünf Zeitpunkte, nachher
+mit den neuen Fahrzeugen der Modellliste) 0,16 bis 0,38 -> 0,40 bis 0,62, einzeln auch 1,71 und 1,91 gemessen, nicht wiederholt; die Stadt (je einmal) 0,25 wie vorher. Die Regel rechnet im schlimmsten Fall (24 Säulen, 40 Wolken, 24 Wirbel) eine halbe Millisekunde im Takt, ein Blick
 0,6 µs. Der Platz für Teilchen (`bild_panzer.rs` `TEILCHEN`) ist sechsmal so groß (31 MB mehr auf der GPU): In einer großen Schlacht werden bis 6600 in der Sekunde geboren, mit dem alten Platz
 wären die Säulen nach wenigen Sekunden abgerissen.
 
