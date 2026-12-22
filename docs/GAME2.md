@@ -4836,6 +4836,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | Gerät | Datei | was es kann |
 |---|---|---|
 | 2S19 Msta-S | `2s19_msta_s` | Panzerhaubitze, 152 mm, Feuerleitkarte wie die PzH 2000 |
+| AS90 | `as90` | Panzerhaubitze, 155 mm mit 39 Kaliberlängen, langsamer Turm; Feuerleitkarte wie die PzH 2000 |
 | BREM-1M | `brem_1m` | Bergepanzer auf der Wanne des T-90: Kran, Schild, Seil; repariert, was neben ihm steht |
 | NH90, NH90 Caïman | `nh90`, `nh90_caiman` | Transporthubschrauber ohne Waffen, Kabine mit Klappsitzen, Schiebetüren, Heckrampe |
 | F-35A | `f_35a` | ein Triebwerk, Kanone, zwei Meteor-ähnliche Flugkörper, zwei Lenkbomben hinter Schachttoren |

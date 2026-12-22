@@ -1,0 +1,134 @@
+// (Munster) Die AS90, das Laufwerk: Doppelrollen aus Aluminium an hydropneumatischen Federarmen, Triebrad vorn, Leitrad, Stützrolle, Kettenglied, jedes
+// in seinem eigenen Bezug (PANZER.md).  Ihr Anstrich ist der der Challenger-Familie (challenger_material.jfs).
+
+let w = import("panzer_werkzeug.jfs")
+let c = import("challenger_fahrwerk.jfs")
+let M = import("as90_masse.jfs")
+
+let teil = w.teil
+let kiste = w.kiste
+let zy = w.zy
+let um_x = w.um_x
+let kranz_x = w.kranz_x
+let kreis = w.kreis
+
+let TARN = c.TARN
+let GRUEN = c.GRUEN
+let SCHWARZ = c.SCHWARZ
+let INNEN = c.INNEN
+let STAHL = c.STAHL
+let DUNKEL = c.DUNKEL
+let KETTE = c.KETTE
+let GUMMI = c.GUMMI
+let LAPPEN = c.LAPPEN
+let HOLZ = c.HOLZ
+let WEISS = c.WEISS
+let SEIL = c.SEIL
+let WAFFE = "challenger_waffe_lack"
+let OPTIK = "panzer_optik"
+
+/// eine Doppelrolle vom Halbmesser r: zwei Scheiben mit Gummireifen, dazwischen laufen die Führungszähne; außen eine flache Schüssel, zehn
+/// Radmuttern auf einem Ring, die Kappe der Nabe.  fein: false für die Wracks
+fn _doppel(r, gummi, name, fein = true) {
+  let t = []
+  let f = r - 0.050
+  let g = f * 0.56
+  for s in [1, -1] {
+    let n = s > 0 ? (fein ? 32 : 22) : 16
+    let m = fn(x) { return s > 0 ? x : x.mirror("x") }
+    if gummi { t.push(teil(m(um_x([[f, 0.050], [r - 0.006, 0.050], [r, 0.057], [r, 0.183], [r - 0.006, 0.190], [f, 0.190]], n, 40)), GUMMI, "reifen")) }
+    if s > 0 {
+      t.push(teil(um_x([[0, 0.066], [f + 0.001, 0.056], [f + 0.001, 0.186], [f - 0.012, 0.186], [f - 0.020, 0.172], [f - 0.030, 0.128],
+        [g + 0.020, 0.112], [g + 0.006, 0.126], [g - 0.040, 0.126], [g - 0.052, 0.110], [0, 0.110]], n, 28), GRUEN, "schuessel"))
+    } else {
+      t.push(teil(m(um_x([[0, 0.066], [f + 0.001, 0.056], [f + 0.001, 0.186], [f - 0.014, 0.186], [f - 0.030, 0.110], [0, 0.090]], n, 28)), GRUEN, "schuessel"))
+    }
+  }
+  t.push(teil(kranz_x(fein ? 10 : 8, g - 0.017, 0.125, 0.012, 0.015), STAHL, "schrauben"))
+  t.push(teil(um_x([[0, 0.100], [0.080, 0.100], [0.080, 0.134], [0.072, 0.142], [0.058, 0.146], [0.052, 0.186], [0.040, 0.196], [0, 0.198]], fein ? 20 : 14, 35), GRUEN, "nabe"))
+  if fein { t.push(teil(kranz_x(6, 0.066, 0.142, 0.007, 0.007), STAHL, "nabenschrauben")) }
+  t.push(teil(um_x([[0, -0.268], [0.052, -0.268], [0.052, 0.080], [0, 0.080]], 12, 30), STAHL, "achse"))
+  return [teil(p.m, p.mat, "${name} ${p.name}") for p in t]
+}
+
+fn laufrad(art, gummi = true, fein = true) { return _doppel(M.ROLLE_R, gummi, "laufrad ${art}", fein) }
+
+/// das Leitrad hinten: gebaut wie eine Laufrolle, kleiner
+fn leitrad(gummi = true, fein = true) { return _doppel(M.LEIT_R, gummi, "leitrad", fein) }
+
+/// das Triebrad vorn: zwei Zahnkränze mit elf Zähnen und runden Löchern, sie greifen durch die Fenster der Glieder; dazwischen die Trommel, außen die Haube
+fn treibrad(fein = true) {
+  let t = []
+  let z = M.ZAEHNE
+  // (der Teilkreis: 11 x 153 mm / 2 pi = 267,9 mm)
+  let um = []
+  for k in 0..z {
+    let a = 360.0 * k / z
+    for q in (fein ? [[0.229, -14.5], [0.233, -10.2], [0.253, -7.4], [0.283, -3.9], [0.289, -2.2], [0.289, 2.2], [0.283, 3.9], [0.253, 7.4], [0.233, 10.2], [0.229, 14.5]] : [[0.230, -12.5], [0.254, -7.4], [0.288, -2.6], [0.288, 2.6], [0.254, 7.4], [0.230, 12.5]]) {
+      um.push([q[0] * math.cos_deg(a + q[1]), q[0] * math.sin_deg(a + q[1])])
+    }
+  }
+  let loecher = [kreis(0.184 * math.cos_deg(360.0 * (k + 0.5) / z), 0.184 * math.sin_deg(360.0 * (k + 0.5) / z), 0.024, 7) for k in 0..z]
+  let kranz = geom.region([um, kreis(0, 0, 0.128, 26)] + (fein ? loecher : []), 0.032, {bevel: fein ? 0.004 : 0.0}).rotate_y(90)
+  t.push(teil(kranz.move(M.KRANZ - 0.016, 0, 0), STAHL, "kranz"))
+  t.push(teil(kranz.mirror("x").move(-M.KRANZ + 0.016, 0, 0), STAHL, "kranz"))
+  t.push(teil(um_x([[0, -0.300], [0.130, -0.300], [0.130, -0.156], [0.148, -0.150], [0.148, -0.110], [0.112, -0.096], [0.112, 0.096], [0.148, 0.110], [0.148, 0.150], [0.138, 0.164], [0, 0.164]], fein ? 26 : 18, 30), GRUEN, "trommel"))
+  t.push(teil(um_x([[0, 0.158], [0.122, 0.158], [0.122, 0.192], [0.106, 0.206], [0.070, 0.210], [0.062, 0.234], [0, 0.238]], fein ? 24 : 16, 35), GRUEN, "haube"))
+  if fein { t.push(teil(kranz_x(11, 0.134, 0.164, 0.009, 0.011), STAHL, "kranzmuttern")); t.push(teil(kranz_x(8, 0.092, 0.206, 0.008, 0.009), STAHL, "haubenschrauben")) }
+  return [teil(p.m, p.mat, "treibrad ${p.name}") for p in t]
+}
+
+/// eine Stützrolle: zwei schmale Räder auf einem Bock an der Wanne
+fn stuetzrolle(gummi = true) {
+  let t = []
+  let r = 0.090
+  for s in [1, -1] {
+    let m = fn(x) { return s > 0 ? x : x.mirror("x") }
+    if gummi { t.push(teil(m(um_x([[0.064, 0.054], [r - 0.004, 0.054], [r, 0.059], [r, 0.131], [r - 0.004, 0.136], [0.064, 0.136]], 16, 50)), GUMMI, "reifen")) }
+    t.push(teil(m(um_x([[0, 0.058], [0.065, 0.058], [0.065, 0.130], [0.044, 0.122], [0.032, 0.142], [0, 0.144]], 12, 35)), GRUEN, "scheibe"))
+  }
+  t.push(teil(um_x([[0, -0.318], [0.056, -0.318], [0.056, -0.286], [0.030, -0.220], [0.030, 0.066], [0, 0.066]], 12, 30), GRUEN, "bock"))
+  return [teil(p.m, p.mat, "stuetzrolle ${p.name}") for p in t]
+}
+
+/// ein Kettenglied mit einem Bolzen: der Körper mit zwei Fenstern für die Zähne, der Führungszahn, außen zwei Gummipolster; fein: auch die Augen der
+/// Bolzen (in den Wracks fehlen sie)
+fn glied(gummi = true, fein = true) {
+  let T = M.TEILUNG
+  let B = 0.275
+  let t = []
+  let k = []
+  let p = fein ? [[0.020, -0.020], [T - 0.020, -0.020], [T - 0.013, -0.010], [T - 0.013, 0.015], [T * 0.5, 0.009], [0.013, 0.015], [0.013, -0.010]] : [[0.018, -0.020], [T - 0.018, -0.020], [T - 0.012, 0.014], [0.012, 0.014]]
+  k.push(zy(p, -0.092, 0.092))
+  for s in [1, -1] {
+    k.push(zy(p, s > 0 ? 0.156 : -0.264, s > 0 ? 0.264 : -0.156))
+    for z in [[0.014, 0.044], [T - 0.044, T - 0.014]] { k.push(kiste(math.min(s * 0.090, s * 0.158), -0.018, z[0], math.max(s * 0.090, s * 0.158), 0.012, z[1])) }
+  }
+  let horn = fein ? zy([[0.032, 0.0], [T - 0.032, 0.0], [T - 0.052, 0.082], [T - 0.064, 0.090], [0.064, 0.090], [0.052, 0.082]], -0.1, 0.1) : zy([[0.032, 0.0], [T - 0.032, 0.0], [T - 0.060, 0.090], [0.060, 0.090]], -0.1, 0.1)
+  k.push(geom.intersection(horn, geom.extrude([[-0.034, 0.0], [0.034, 0.0], [0.017, 0.090], [-0.017, 0.090]], 0.6)))
+  if fein {
+    let a = fn(x0, x1, z) { return um_x([[0, x0], [0.0205, x0], [0.0205, x1], [0, x1]], 8, 50).move(0, 0, z) }
+    for x in [-0.252, -0.156, -0.040, 0.080, 0.206] { k.push(a(x, x + 0.040, 0.0)) }
+    for x in [-0.206, -0.084, 0.020, 0.140] { k.push(a(x, x + 0.040, T)) }
+  }
+  t.push(teil(geom.merge(k), KETTE, "koerper"))
+  let g = []
+  for x in [[-0.255, -0.024], [0.024, 0.255]] {
+    let d = gummi ? 0.0 : 0.012
+    let q = kiste(x[0] + d, gummi ? -0.045 : -0.032, 0.028 + d, x[1] - d, -0.018, T - 0.028 - d)
+    g.push(fein && gummi ? q.bevel(0.009, 1, "x") : q)
+  }
+  t.push(teil(geom.merge(g), gummi ? GUMMI : KETTE, "polster"))
+  let r = fein ? 0.0125 : 0.0175
+  t.push(teil(um_x([[0, -B], [r, -B], [r, B], [0, B]], 6, 50), STAHL, "bolzen"))
+  return [teil(q.m, q.mat, "kette ${q.name}") for q in t]
+}
+
+/// der Federarm: das runde Gehäuse der hydropneumatischen Feder am Drehpunkt, der Arm schräg nach hinten unten zur Achse der Rolle
+fn schwinge() {
+  let arm = geom.merge(
+    um_x([[0, -0.066], [0.118, -0.066], [0.118, 0.020], [0.100, 0.036], [0.050, 0.040], [0, 0.040]], 20, 35),
+    um_x([[0, -0.036], [0.066, -0.036], [0.066, 0.036], [0, 0.036]], 14).move(0, 0, -M.ARM),
+    zy([[-M.ARM, -0.056], [0, -0.092], [0, 0.092], [-M.ARM, 0.056]], -0.034, 0.024))
+  return [teil(arm, GRUEN, "schwinge arm"), teil(kranz_x(6, 0.080, 0.036, 0.009, 0.009), STAHL, "schwinge schrauben")]
+}
