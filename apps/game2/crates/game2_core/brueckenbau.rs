@@ -80,11 +80,16 @@ struct Baustelle {
     ecke: f64,
 }
 
-/// on the west bank: the paved place's third ramp, the river's wide place upstream of it
-const WEST: Baustelle = Baustelle { rampe: 2, z: 655.0, gasse: 846.0, hinten: 807.0, ecke: 715.0 };
+/// on the west bank: the paved place's third ramp, the river's wide place upstream of it (behind the row: clear of the sign at x = 803)
+const WEST: Baustelle = Baustelle { rampe: 2, z: 655.0, gasse: 846.0, hinten: 810.5, ecke: 715.0 };
 
-/// what stands on the bank: the kind, how many, the first one's place in the row (fluss::uferplatz), the others to the north of it
-pub const STEHEN: [(crate::arten::Art, usize, usize); 1] = [(crate::arten::Art::AmphibieM3, 12, 13)];
+/// what stands on the bank: the kind, its places (platz); as many as reach over the river
+pub const STEHEN: [(crate::arten::Art, &[usize]); 2] = [(crate::arten::Art::AmphibieM3, &[13, 12, 11, 10, 9, 8, 7, 6, 5, 4]), (crate::arten::Art::Efa, &[3, 2, 1, 0])];
+
+/// a place for them and the yaw there: the second row of the paved bank
+pub fn platz(k: usize) -> (Vec3, f64) {
+    fluss::uferplatz(fluss::UFER_REIHE + k)
+}
 
 /// how fast they drive over land, down a ramp, swim, come alongside (m/s)
 const LAND: f64 = 6.0;
@@ -97,6 +102,12 @@ const GASSE: f64 = 34.0;
 const WARTEN: usize = 3;
 /// they stay so far apart
 const ABSTAND: f64 = 17.0;
+/// those that lie across the stream are twice as long: so many of them wait, so far from the ramp's foot along the bridge the first one's middle
+/// is, the next one's so much further, so far off the ramp's line both are; where they turn round before they go up it
+const LANG_WARTEN: usize = 2;
+const LANG_PLATZ: [f64; 2] = [18.0, 25.0];
+const LANG_DANEBEN: [f64; 2] = [2.0, 13.0];
+const LANG_WENDET: f64 = 34.0;
 
 impl Gefecht {
     fn boden(sim: &Simulation, x: f64, z: f64) -> f64 {
@@ -153,10 +164,10 @@ impl Gefecht {
         let n = ((max(u1 - u0 + 1.6 - 2.0 * ragt, a.teilung) / a.teilung) + 0.999) as usize;
         let lang = n as f64 * a.teilung;
         let anfang = clamp(0.5 * (u0 + u1) - 0.5 * lang, min(t0, 0.5 * (t0 + t1 - lang)), max(t1 - lang, 0.5 * (t0 + t1 - lang)));
-        // ---- who goes: those nearest to the ramp first
+        // ---- who goes: those nearest to the ramp first; the player's own only where there is none too many (he rides along)
         let rampe = fluss::RAMPEN[s.rampe].0;
         let mut frei: Vec<(f64, usize)> = (0..self.panzer.len())
-            .filter(|&k| k != i && self.panzer[k].bau.art == self.panzer[i].bau.art && self.panzer[k].faehrt() && self.panzer[k].fracht.is_none())
+            .filter(|&k| self.panzer[k].bau.art == self.panzer[i].bau.art && self.panzer[k].faehrt() && self.panzer[k].fracht.is_none())
             .filter(|&k| self.panzer[k].ponton.as_ref().is_some_and(|q| q.schritt == Schritt::Nichts && !q.schwimmt && !q.offen))
             .map(|k| {
                 let o = self.panzer[k].lage(sim).pos;
@@ -165,6 +176,9 @@ impl Gefecht {
             .filter(|x| x.0 < 260.0)
             .collect();
         frei.sort_by(|a, b| a.0.total_cmp(&b.0));
+        if frei.len() > n {
+            frei.retain(|x| x.1 != i);
+        }
         if frei.len() < n {
             return "Dafür stehen zu wenige Brückenfahrzeuge am Ufer.";
         }
@@ -290,18 +304,22 @@ impl Gefecht {
         let r = fluss::RAMPEN[b.rampe].0;
         let n = b.wer.len();
         let strom = -voraus(b.gier);
-        let strom = if (strom.x * b.hin.x + strom.z * b.hin.z).abs() > 0.7 { Vec3::new(-b.hin.z, 0.0, b.hin.x) } else { strom };
+        // (one whose road runs along it lies across the stream)
+        let laengs = (strom.x * b.hin.x + strom.z * b.hin.z).abs() > 0.7;
+        let strom = if laengs { Vec3::new(-b.hin.z, 0.0, b.hin.x) } else { strom };
         // (downstream of the line, on the ramp's side)
         let gasse = |k: usize| {
             let q = b.plaetze[k];
             // (clear of the ramp's foot: they fold in there)
-            let zu_nah = max(fluss::RAMPE_L + 13.0 - ((q[0] - r[0]) * b.hin.x + (q[1] - r[1]) * b.hin.z), 0.0);
+            let weit = (q[0] - r[0]) * b.hin.x + (q[1] - r[1]) * b.hin.z;
+            let zu_nah = if laengs { fluss::RAMPE_L + LANG_WENDET - weit } else { max(fluss::RAMPE_L + 13.0 - weit, 0.0) };
             [q[0] + strom.x * GASSE + b.hin.x * zu_nah, q[1] + strom.z * GASSE + b.hin.z * zu_nah]
         };
         // (where they fold out and wait: three places off the ramp's foot, downstream of the way in)
         let platz = |k: usize| {
-            let d = fluss::RAMPE_L + 15.0 + 13.0 * (k % WARTEN) as f64;
-            [r[0] + b.hin.x * d + strom.x * 15.0, r[1] + b.hin.z * d + strom.z * 15.0]
+            let (d, s) = if laengs { (LANG_PLATZ[0] + LANG_PLATZ[1] * ((k + 1) % 2) as f64, LANG_DANEBEN[k % 2]) } else { (15.0 + 13.0 * (k % WARTEN) as f64, 15.0) };
+            let d = fluss::RAMPE_L + d;
+            [r[0] + b.hin.x * d + strom.x * s, r[1] + b.hin.z * d + strom.z * s]
         };
         let schritte: Vec<Schritt> = b.wer.iter().map(|&k| self.panzer[k].ponton.as_ref().map_or(Schritt::Nichts, |q| q.schritt)).collect();
         for (k, &i) in b.wer.iter().enumerate() {
@@ -312,7 +330,7 @@ impl Gefecht {
             // (it goes to its place once the one before it is about to lie)
             let davor = k == 0 || schritte[k - 1] == Schritt::Liegt || schritte[k - 1] == Schritt::Platz && {
                 let v = b.wer[k - 1];
-                self.nachbar(v, self.seite(v, &b, false)).is_some() || self.panzer[v].ponton.as_ref().is_some_and(|q| q.rampe.is_some())
+                self.nachbar(v, self.seite(v, &b, false)).is_some() || self.panzer[v].ponton.as_ref().is_some_and(|q| q.rampen.iter().any(|r| r.soll))
             };
             let ziel = b.plaetze[k];
             let weit = |z: [f64; 2]| sqrt((z[0] - l.pos.x) * (z[0] - l.pos.x) + (z[1] - l.pos.z) * (z[1] - l.pos.z));
@@ -322,7 +340,8 @@ impl Gefecht {
                     let punkte = self.bau_punkte(&b, k, false);
                     let da = weit(punkte[(n as usize).min(punkte.len() - 1)].0) < if n as usize + 1 == punkte.len() { 3.0 } else { 6.5 };
                     // (as many in the water as there are places to wait at)
-                    let rein = k < WARTEN || matches!(schritte[k - WARTEN], Schritt::Platz | Schritt::Liegt);
+                    // (long ones: once the one before it has left its own)
+                    let rein = if laengs { k < LANG_WARTEN || matches!(schritte[k - 1], Schritt::Platz | Schritt::Liegt) } else { k < WARTEN || matches!(schritte[k - WARTEN], Schritt::Platz | Schritt::Liegt) };
                     if da && n as usize + 1 == punkte.len() { if rein { Schritt::Hinein } else { schritt } } else if da { Schritt::Land(n + 1) } else { schritt }
                 }
                 // (on until it is off the ramp: its wheels would hold it there)
@@ -347,6 +366,9 @@ impl Gefecht {
                         self.fuehren(i, [ziel[0], ziel[1], b.gier], if weit(ziel) > 5.0 { SCHWIMMT } else { LANGSAM });
                         if weit(ziel) < 0.6 && fahrt < 0.25 {
                             self.rampe_legen(i, &b, false);
+                            if n == 1 {
+                                self.rampe_legen(i, &b, true);
+                            }
                         }
                         if liegt { Schritt::Liegt } else { schritt }
                     } else {
@@ -382,16 +404,17 @@ impl Gefecht {
                     let letzter = k + 1 == n || matches!(schritte[k + 1], Schritt::Weg | Schritt::Hinaus | Schritt::Heim(_) | Schritt::Nichts) && self.weit_weg(sim, b.wer[k + 1], i);
                     // (not more of them in the water than there is room for before the ramp)
                     let unterwegs = schritte.iter().filter(|s| matches!(s, Schritt::Weg | Schritt::Hinaus)).count();
-                    if !b.abbau || !letzter || unterwegs >= WARTEN {
+                    // (a long one needs the river before the ramp for itself: it turns round there)
+                    if !b.abbau || !letzter || unterwegs >= if laengs { 1 } else { WARTEN } {
                         continue;
                     }
                     let q = self.panzer[i].ponton.as_mut();
                     let (voll, rampe) = q.map_or((false, false), |q| {
                         let voll = q.last > 300.0;
                         if !voll {
-                            (q.rampe, q.angehoben) = (None, false);
+                            q.einholen();
                         }
-                        (voll, q.legt > 0.0)
+                        (voll, q.rampen.iter().any(|r| r.legt > 0.0))
                     });
                     let besetzt = self.panzer.iter().enumerate().any(|(j, p)| !b.wer.contains(&j) && !p.drueckt.is_empty() && self.auf_gliedern(j, &b.wer));
                     if voll || rampe || besetzt {
@@ -412,6 +435,15 @@ impl Gefecht {
                         let ab = strom.x * (l.pos.x - b.plaetze[k][0]) + strom.z * (l.pos.z - b.plaetze[k][1]);
                         let quer = b.hin.x * (l.pos.x - b.plaetze[k][0]) + b.hin.z * (l.pos.z - b.plaetze[k][1]);
                         let los = quer > 0.9 || ab > 12.0;
+                        if laengs {
+                            // (down the stream at once, its ends slide along the neighbour's; then away from the bank)
+                            let o = if ab > 8.0 { z } else { [b.plaetze[k][0] + strom.x * GASSE, b.plaetze[k][1] + strom.z * GASSE] };
+                            self.fuehren(i, [o[0], o[1], b.gier], if ab > 8.0 { SCHWIMMT } else { 1.6 * LANGSAM });
+                            if let Some(q) = self.panzer[i].ponton.as_mut() {
+                                q.schritt = schritt;
+                            }
+                            continue;
+                        }
                         self.fuehren(i, [if los { z[0] } else { b.plaetze[k][0] } + b.hin.x * 1.4, if los { z[1] } else { b.plaetze[k][1] } + b.hin.z * 1.4, b.gier], if los { SCHWIMMT } else { LANGSAM });
                         schritt
                     } else {
@@ -433,7 +465,9 @@ impl Gefecht {
                 Schritt::Heim(n) => {
                     let punkte = self.bau_punkte(&b, k, true);
                     let letzter = n as usize + 1 >= punkte.len();
-                    let da = weit(punkte[(n as usize).min(punkte.len() - 1)].0) < if letzter { 0.8 } else { 6.0 };
+                    let ende = punkte[(n as usize).min(punkte.len() - 1)].0;
+                    // (at its place, or just over it: it does not go round again for that)
+                    let da = weit(ende) < if letzter { 0.8 } else { 6.0 } || letzter && l.pos.x > ende[0] && (l.pos.z - ende[1]).abs() < 1.5;
                     if da && letzter { Schritt::Nichts } else if da { Schritt::Heim(n + 1) } else { schritt }
                 }
             };
@@ -468,7 +502,8 @@ impl Gefecht {
                 ([s.gasse - 4.0, s.ecke - 4.0], 4.0),
                 ([s.hinten + 13.0, s.ecke], 4.0),
                 ([s.hinten, s.ecke - 12.0], 3.5),
-                ([s.hinten, z - 13.0 * nach], LAND),
+                // (room for the bend into its place)
+                ([s.hinten - 5.0, z - 14.0 * nach], LAND),
                 ([x - 7.0, z], 2.6),
                 ([x + 1.0, z], 1.8),
             ];
@@ -505,8 +540,8 @@ impl Gefecht {
 
     fn rampe_legen(&mut self, i: usize, b: &Bauplan, weit: bool) {
         let e = self.seite(i, b, weit);
-        if let Some(q) = self.panzer[i].ponton.as_mut().filter(|q| q.rampe.is_none() && q.legt <= 0.0) {
-            q.rampe = Some(e);
+        if let Some(q) = self.panzer[i].ponton.as_mut().filter(|q| !q.rampen[e].soll && q.rampen[e].legt <= 0.0) {
+            q.rampen[e].soll = true;
         }
     }
 

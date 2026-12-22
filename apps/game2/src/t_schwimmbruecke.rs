@@ -3,6 +3,8 @@
 //   angaben      every link's measures: it floats folded in and out, two of them carry a battle tank, its road and ramps fit together
 //   einfahrt     down the ramp, afloat, the floats out, ahead, round, sideways, held against the current; in again, folded, up the ramp
 //   koppeln      too far, askew, the wrong way round, ready; they draw together and hold; let go
+//   lang         one whose road runs along it (the EFA): its ends unfold, two of them couple end to end, one alone is a ferry with ramps at both
+//                its ends, which come out while the end they are folded under is raised
 //   faehre       a battle tank onto one link alone: it floods and goes down; onto two: over the river and off again on the other bank
 //   bruecke      the crews build it alone: every link in its place, the ramps on both banks; a battle tank drives over it, each link gives way
 //                under it and comes up again; the crews take it down and stand where they stood
@@ -44,6 +46,7 @@ pub fn run(c: &mut Ctx) {
     lauf("angaben", &mut angaben);
     lauf("einfahrt", &mut |c| einfahrt(c, &g));
     lauf("koppeln", &mut |c| koppeln(c, &g));
+    lauf("lang", &mut |c| lang(c, &g));
     lauf("faehre", &mut |c| faehre(c, &g));
     lauf("bruecke", &mut |c| bruecke(c, &g));
     lauf("treffer", &mut |c| treffer(c, &g));
@@ -144,12 +147,14 @@ fn angaben(c: &mut Ctx) -> Result<(), String> {
         n += 1;
         let name = b.art.name();
         let zu: f64 = b.wasser.rumpf.iter().map(|k| k.raum()).sum();
-        let auf: f64 = zu + a.auf.iter().map(|k| k.1.raum()).sum::<f64>();
+        let auf: f64 = zu + a.auf.iter().filter(|k| k.1.is_none()).map(|k| k.2.raum()).sum::<f64>();
         c.note(&format!("{name}: {:.0} t, eingeklappt trägt das Wasser {:.0} t, ausgeklappt {:.0} t; {:.2} m Brücke je Glied", b.w.masse / 1000.0, zu, auf, a.teilung));
         c.check(1000.0 * zu > 1.25 * b.w.masse, || format!("{name}: schwimmt eingeklappt nicht sicher ({zu:.1} m³)"));
         let rest = 1000.0 * auf - b.w.masse;
-        c.check((rest - a.traegt).abs() < 0.15 * a.traegt, || format!("{name}: trägt {:.0} t, in der Datei stehen {:.0} t", rest / 1000.0, a.traegt / 1000.0));
-        c.check(rest < leo && 2.0 * rest > 1.25 * leo, || format!("{name}: ein Glied trägt {:.0} t, zwei {:.0} t; der Leopard 2 wiegt {:.0} t", rest / 1000.0, 2.0 * rest / 1000.0, leo / 1000.0));
+        // (a long one has its ends' room in reserve: what stands off its middle must not push one under)
+        c.check(if a.quer { (rest - a.traegt).abs() < 0.15 * a.traegt } else { rest > a.traegt && rest < 1.6 * a.traegt }, || format!("{name}: trägt {:.0} t, in der Datei stehen {:.0} t", rest / 1000.0, a.traegt / 1000.0));
+        // (a ferry from one alone carries the tank, of short ones it takes two)
+        c.check(if a.teilung > 9.0 { rest > 1.1 * leo } else { rest < leo && 2.0 * rest > 1.25 * leo }, || format!("{name}: ein Glied trägt {:.0} t, zwei {:.0} t; der Leopard 2 wiegt {:.0} t", rest / 1000.0, 2.0 * rest / 1000.0, leo / 1000.0));
         // ---- the plates end where the next link's begin, the ramps begin on them
         for e in 0..2 {
             let r = a.raus(e);
@@ -317,6 +322,112 @@ pub(crate) fn fahren(s: &mut Spiel, k: usize, weg: &[[f64; 2]], tempo: f64, seku
     false
 }
 
+/// no plate of a link lies where its end is raised, and where it lies again
+fn platten_von(s: &Spiel, k: usize) -> usize {
+    glied(s, k).platten().count()
+}
+
+fn lang(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let art = Art::Efa;
+    let (r, _) = fluss::RAMPEN[2];
+    // ---- down the ramp, unfolded, held against the current, folded and up again
+    let mut s = spiel(g, &[(art, r[0] - 12.0, r[1], OST)])?;
+    einsteigen(&mut s, 0);
+    let auf = bis(&mut s, 40.0, &Eingabe { vor: 0.4, ..NICHTS }, |s| glied(s, 0).schwimmt && wo(s, 0).x > r[0] + 44.0);
+    c.check(auf.is_some(), || format!("er schwimmt nicht auf (x = {:.0})", wo(&s, 0).x));
+    lauf(&mut s, 60, &NICHTS);
+    let tief0 = panzer(&s, 0).wasser.tiefe;
+    s.tick(&Eingabe { arbeit: true, ..NICHTS });
+    let auf = bis(&mut s, 30.0, &NICHTS, |s| glied(s, 0).offen);
+    lauf(&mut s, 180, &NICHTS);
+    let gerade = panzer(&s, 0).lage(&s.sim).rot.rotate(Vec3::Y).y;
+    c.note(&format!("der EFA klappt in {:.1} s aus; er taucht {tief0:.2} m ein, danach {:.2} m; Fahrbahn {:.2} m über dem Wasser", auf.unwrap_or(99.0), panzer(&s, 0).wasser.tiefe, glied(&s, 0).frei));
+    c.check(auf.is_some_and(|t| (10.0..25.0).contains(&t)) && gerade > 0.9985, || format!("ausgeklappt: {auf:?}, {:.1} Grad schief", 57.3 * sqrt(2.0 * (1.0 - gerade))));
+    let o = wo(&s, 0);
+    lauf(&mut s, 15 * 60, &NICHTS);
+    c.check(weit(wo(&s, 0), o.x, o.z) < 0.6, || format!("er treibt {:.1} m ab", weit(wo(&s, 0), o.x, o.z)));
+    s.tick(&Eingabe { arbeit: true, ..NICHTS });
+    let zu = bis(&mut s, 30.0, &NICHTS, |s| panzer(s, 0).gelenke.iter().zip(&panzer(s, 0).bau.gelenke).zip(0..).all(|((w, g), k)| *w == g.ruhe || !panzer(s, 0).bau.ponton.as_ref().is_some_and(|a| a.schwimmer.contains(&k))));
+    c.check(zu.is_some() && glied(&s, 0).schwimmt, || String::from("er klappt nicht wieder ein"));
+    let raus = bis(&mut s, 60.0, &Eingabe { vor: -0.8, ..NICHTS }, |s| wo(s, 0).x < r[0]);
+    c.check(raus.is_some() && panzer(&s, 0).wasser.nass.is_none(), || format!("er kommt die Rampe nicht rückwärts herauf (x = {:.1})", wo(&s, 0).x));
+    // ---- two end to end, the other one's bow whichever way it likes
+    let mut s = spiel(g, &[(art, 850.0, 600.0, OST), (art, 850.0, 620.0, OST)])?;
+    let teilung = panzer(&s, 0).bau.ponton.as_ref().map_or(0.0, |a| a.teilung);
+    let z = 655.0;
+    aufs_wasser(&mut s, 0, 930.0, z, OST);
+    aufs_wasser(&mut s, 1, 930.0 + teilung + 1.0, z + 0.6, -OST);
+    einsteigen(&mut s, 1);
+    lauf(&mut s, 60, &NICHTS);
+    c.check(lage(&s, 1) == Some(Lage::Bereit), || format!("Heck an Heck: {:?}", lage(&s, 1)));
+    s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    let da = bis(&mut s, 15.0, &NICHTS, |s| s.gefecht.as_ref().is_some_and(|g| g.schwimm.kupplungen.iter().any(|q| q.gelenk.is_some())));
+    lauf(&mut s, 120, &NICHTS);
+    let d = (wo(&s, 1) - wo(&s, 0)).length();
+    c.check(da.is_some() && (d - teilung).abs() < 0.08, || format!("sie koppeln nicht hintereinander: {da:?}, {d:.2} m"));
+    // ---- one alone is a ferry
+    let (west, ost) = (ufer(g, z, true), ufer(g, z, false));
+    let mut s = spiel(g, &[(Art::Leopard, west - 24.0, z, OST), (art, 850.0, 600.0, OST)])?;
+    let ab = 0.5 * teilung + 2.6;
+    aufs_wasser(&mut s, 1, west + ab, z, OST);
+    einsteigen(&mut s, 1);
+    lauf(&mut s, 90, &NICHTS);
+    let (leer, platten) = (glied(&s, 1).frei, platten_von(&s, 1));
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    // (its ends go up for it, its road has a gap there so long, it stays afloat and unfolded)
+    let mut hebt = [0.0f64; 2];
+    let mut luecke = false;
+    let mut offen = true;
+    let mut t = 0.0;
+    while t < 60.0 && !(glied(&s, 1).rampen[1].liegt() && glied(&s, 1).rampen[0].ausgelegt()) {
+        s.tick(&NICHTS);
+        t += DT;
+        for e in 0..2 {
+            hebt[e] = hebt[e].max(PI - panzer(&s, 1).gelenke[e]);
+        }
+        luecke |= platten_von(&s, 1) < platten;
+        offen &= glied(&s, 1).offen;
+    }
+    let q = glied(&s, 1);
+    c.note(&format!("der EFA als Fähre: beide Rampen in {t:.0} s, {:.1} und {:.1} Grad geneigt; Fahrbahn leer {leer:.2} m über dem Wasser", 57.3 * q.rampen[1].neigung, 57.3 * q.rampen[0].neigung));
+    c.check(q.rampen[1].liegt() && q.rampen[0].ausgelegt() && !q.rampen[0].liegt(), || format!("die Rampen liegen nicht: {}", ansage(&s)));
+    c.check(hebt.iter().all(|h| *h > 1.4) && luecke && offen, || format!("die Enden heben sich nicht dafür: {hebt:.2?}, Lücke {luecke}, offen {offen}"));
+    c.check(platten_von(&s, 1) == platten + 2, || String::from("die Fahrbahn ist nicht wieder ganz"));
+    einsteigen(&mut s, 0);
+    let mut tief = f64::INFINITY;
+    let drauf = fahren(&mut s, 0, &[[west - 10.0, z], [west + ab, z]], 1.6, 70.0, |s| tief = tief.min(glied(s, 1).frei));
+    lauf(&mut s, 180, &Eingabe { bremse: true, ..NICHTS });
+    let voll = glied(&s, 1).frei;
+    c.note(&format!("mit dem Leopard 2 {voll:.2} m, beim Auffahren am tiefsten {tief:.2} m; darauf {:.0} t", glied(&s, 1).last / 1000.0));
+    c.check(drauf && tief > 0.05 && voll < leer - 0.3, || format!("der Leopard 2 kommt nicht darauf (x = {:.1})", wo(&s, 0).x - west));
+    c.check(panzer(&s, 1).wasser.rumpf.voll < 0.02, || String::from("er zieht dabei Wasser"));
+    einsteigen(&mut s, 1);
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    bis(&mut s, 15.0, &NICHTS, |s| glied(s, 1).rampen[1].angehoben && glied(s, 1).rampen[1].neigung < -0.08);
+    let ziel = ost - ab;
+    let drueben = bis(&mut s, 90.0, &Eingabe { vor: 1.0, ..NICHTS }, |s| wo(s, 1).x > ziel - 0.4);
+    lauf(&mut s, 5 * 60, &NICHTS);
+    c.check(drueben.is_some(), || format!("die Fähre kommt nicht hinüber (x = {:.1} von {ziel:.1}): {}", wo(&s, 1).x, ansage(&s)));
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    let liegt = bis(&mut s, 20.0, &NICHTS, |s| glied(s, 1).rampen[0].liegt());
+    c.check(liegt.is_some(), || format!("drüben kommt die Rampe nicht aufs Ufer: {}", ansage(&s)));
+    einsteigen(&mut s, 0);
+    let zd = wo(&s, 0).z;
+    let runter = fahren(&mut s, 0, &[[ost + 4.0, zd], [ost + 16.0, zd]], 1.8, 60.0, |_| {});
+    c.check(runter, || format!("er kommt drüben nicht herunter (x = {:.1} vom Ufer)", wo(&s, 0).x - ost));
+    // ---- the ramps in again: folded as they were, the road whole
+    einsteigen(&mut s, 1);
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 5 * 60, &NICHTS);
+    lauf(&mut s, 7 * 60, &Eingabe { vor: -1.0, ..NICHTS });
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    let ein = bis(&mut s, 60.0, &NICHTS, |s| glied(s, 1).rampen.iter().all(|r| r.legt <= 0.0));
+    c.check(ein.is_some() && glied(&s, 1).offen && platten_von(&s, 1) == platten, || format!("die Rampen kommen nicht zurück: {}", ansage(&s)));
+    lauf(&mut s, 120, &NICHTS);
+    c.check((glied(&s, 1).frei - leer).abs() < 0.08, || format!("danach liegt er anders: {:.2} statt {leer:.2} m", glied(&s, 1).frei));
+    Ok(())
+}
+
 fn faehre(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let z = 655.0;
     let west = ufer(g, z, true);
@@ -330,7 +441,7 @@ fn faehre(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     s.tick(&Eingabe { auf: true, ..NICHTS });
     let liegt = bis(&mut s, 40.0, &NICHTS, |s| glied(s, 1).liegt());
     c.check(liegt.is_some(), || format!("die Rampen kommen nicht aufs Ufer: {}", ansage(&s)));
-    c.note(&format!("die Rampen liegen nach {:.0} s, {:.1} Grad geneigt", liegt.unwrap_or(99.0), 57.3 * glied(&s, 1).neigung));
+    c.note(&format!("die Rampen liegen nach {:.0} s, {:.1} Grad geneigt", liegt.unwrap_or(99.0), 57.3 * glied(&s, 1).rampen[0].neigung));
     einsteigen(&mut s, 0);
     fahren(&mut s, 0, &[[west - 10.0, z], [west + 8.4, z]], 1.6, 40.0, |_| {});
     let unter = bis(&mut s, 60.0, &Eingabe { bremse: true, ..NICHTS }, |s| panzer(s, 1).wasser.rumpf.voll > 0.8);
@@ -367,7 +478,7 @@ fn faehre(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let rel0 = wo(&s, 0) - wo(&s, 1);
     einsteigen(&mut s, 2);
     s.tick(&Eingabe { auf: true, ..NICHTS });
-    let oben = bis(&mut s, 15.0, &NICHTS, |s| glied(s, 1).angehoben && glied(s, 1).neigung < -0.08);
+    let oben = bis(&mut s, 15.0, &NICHTS, |s| glied(s, 1).rampen[0].angehoben && glied(s, 1).rampen[0].neigung < -0.08);
     c.check(oben.is_some() && glied(&s, 2).ausgelegt(), || format!("die Rampen heben sich nicht: {}", ansage(&s)));
     // (it stops by itself where the water gets too shallow for it)
     let ziel = ost - 10.4;
@@ -397,17 +508,18 @@ pub(crate) fn ufer(g: &Gelaende, z: f64, west: bool) -> f64 {
 }
 
 pub(crate) fn uferplaetze(art: Art) -> Vec<(Art, f64, f64, f64)> {
-    let Some(&(_, n, erster)) = brueckenbau::STEHEN.iter().find(|x| x.0 == art) else { return Vec::new() };
-    (0..n)
-        .map(|k| {
-            let (o, w) = fluss::uferplatz(fluss::UFER_REIHE + erster - k);
+    let Some(&(_, plaetze)) = brueckenbau::STEHEN.iter().find(|x| x.0 == art) else { return Vec::new() };
+    plaetze
+        .iter()
+        .map(|&k| {
+            let (o, w) = brueckenbau::platz(k);
             (art, o.x, o.z, w)
         })
         .collect()
 }
 
 /// the bridge built by the crews, the player beside it in a tank (vehicle 0)
-fn gebaut(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<Spiel, String> {
+pub(crate) fn gebaut(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<Spiel, String> {
     let mut alle = alloc::vec![(Art::Leopard, 868.0, 655.0, OST)];
     alle.extend(uferplaetze(art));
     let mut s = spiel(g, &alle)?;
@@ -429,7 +541,7 @@ fn gebaut(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<Spiel, String> {
 }
 
 fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for &(art, _, _) in brueckenbau::STEHEN.iter() {
+    for &(art, _) in brueckenbau::STEHEN.iter().filter(|x| crate::arg("--art").is_none_or(|a| a == x.0.datei())) {
         let mut s = gebaut(c, g, art)?;
         let Some(p) = s.gefecht.as_ref().and_then(|g| g.schwimm.plan.clone()) else { return Err(String::from("kein Plan")) };
         let teilung = panzer(&s, p.wer[0]).bau.ponton.as_ref().map_or(0.0, |a| a.teilung);

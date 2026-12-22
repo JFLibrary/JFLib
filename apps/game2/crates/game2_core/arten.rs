@@ -902,6 +902,7 @@ const MI_8: Werte = Werte { masse: 10_500.0, vor: 69.4, zurueck: 13.0, anzug: 5.
 
 /// the amphibious bridging vehicle (schwimmbruecke.rs): four tall wheels, a boat's hull, its floats folded on top; British and German crews
 /// have the same one
+const EFA: Werte = Werte { masse: 43_000.0, vor: 19.4, zurueck: 4.0, anzug: 1.6, kraft: 13.0, drehzahl: [600.0, 2100.0], waffen: &[], ..JEEP };
 const AMPHIBIE_M3: Werte = Werte { masse: 28_000.0, vor: 22.2, zurueck: 4.5, anzug: 1.9, kraft: 11.0, drehzahl: [600.0, 2200.0], waffen: &[], ..JEEP };
 
 struct Eintrag {
@@ -1027,6 +1028,7 @@ arten! {
     Mi8 "mi_8" "Mi-8" "In den Mi-8 steigen" 0 MI_8;
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
     AmphibieM3 "amphibie_m3" "Amphibie M3" "In die Amphibie M3 steigen" 0 AMPHIBIE_M3;
+    Efa "efa" "EFA" "In den EFA steigen" 0 EFA;
 }
 
 impl Art {
@@ -1053,7 +1055,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "amphibie_m3")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "amphibie_m3" | "efa")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -1064,7 +1066,7 @@ impl Art {
 
     /// a link of a floating bridge, or what brings or pushes one: it stands on the river's bank, not on the park
     pub fn brueckenglied(self) -> bool {
-        matches!(self.datei(), "amphibie_m3")
+        matches!(self.datei(), "amphibie_m3" | "efa")
     }
 
     /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)

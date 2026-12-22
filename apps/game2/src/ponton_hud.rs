@@ -70,7 +70,7 @@ pub fn hinweis(s: &Spiel) -> Option<Vec<Griff>> {
     }
     let reihe = g.reihe(g.mein);
     let glied = |k: usize| g.panzer[k].ponton.as_ref();
-    if reihe.iter().any(|x| glied(x.0).is_some_and(|q| q.rampe.is_some() && !q.angehoben)) {
+    if reihe.iter().any(|x| glied(x.0).is_some_and(|q| q.rampen.iter().any(|r| r.soll && !r.angehoben))) {
         v.push(Griff::neu("T", "LS_drücken", "Rampen heben"));
     } else {
         let (a, b) = (reihe[0], reihe[reihe.len() - 1]);
@@ -103,7 +103,7 @@ pub fn reihe(s: &Spiel) -> Option<Vec<Glied>> {
         .iter()
         .filter_map(|&(k, links)| {
             let q = g.panzer[k].ponton.as_ref()?;
-            let an = |e: usize| (q.rampe == Some(e) && q.ausgelegt()).then(|| q.liegt());
+            let an = |e: usize| (q.rampen[e].soll && q.rampen[e].ausgelegt()).then(|| q.rampen[e].liegt());
             Some(Glied { mein: k == g.mein, rampe: [an(links), an(1 - links)], last: q.last, frei: q.frei })
         })
         .collect();

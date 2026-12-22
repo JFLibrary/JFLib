@@ -1179,4 +1179,6 @@ pub const FENSTER: &[&str] = &[
     "Näher heran, dann V.",
     "Amphibie M3",
     "In die Amphibie M3 steigen",
+    "EFA",
+    "In den EFA steigen",
 ];

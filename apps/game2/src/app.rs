@@ -476,9 +476,9 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
 /// (Munster, water) the floating bridges' vehicles on the river's bank, as many of a kind as reach over it, and one for the player; the
 /// first beside the ramp they use.  Last of all: the others keep their numbers
 fn schwimmbruecken_hinstellen(s: &mut Spiel, hat: &impl Fn(Art) -> bool) {
-    for (art, n, erster) in game2_core::brueckenbau::STEHEN {
-        for k in 0..if hat(art) { n } else { 0 } {
-            let (o, gier) = game2_core::fluss::uferplatz(game2_core::fluss::UFER_REIHE + erster - k);
+    for (art, plaetze) in game2_core::brueckenbau::STEHEN {
+        for &k in if hat(art) { plaetze } else { &[] } {
+            let (o, gier) = game2_core::brueckenbau::platz(k);
             let o = (o + Vec3::new(0.0, 0.05, 0.0), gier);
             s.panzer_dazu(art, o, o);
             if let Some(g) = s.gefecht.as_mut() {
