@@ -1,0 +1,20 @@
+// (Munster) Die kleine Aufklärungsdrohne RQ-20 Puma in den Gurten eines niedrigen Klappständers, daneben ihr offener Koffer.  Gruppen: rumpf und die Gelenke
+// (Bezug der Drohne), start (Ständer, Koffer, Ladegerät, Bezug des Bodens); die Maße: rq_20_puma_masse.jfs.  Die Parameter stehen bei bauen in
+// luna_werkzeug.jfs (start=0, teile=1, gelenk_NAME=WERT, zustand=beschaedigt).
+let dw = import("luna_werkzeug.jfs")
+let om = import("rq_20_puma_material.jfs")
+let M = import("rq_20_puma_masse.jfs")
+let te = import("rq_20_puma_teile.jfs")
+let wr = import("rq_20_puma_wrack.jfs")
+
+om.all()
+dw.bauen(M, te, wr.wrack, "RQ-20 Puma")
+dw.kameras(M, M.SPANNWEITE, [
+  ["nase", [-0.62, 0.78, 1.05], [0.0, 0.50, 0.22], 32],
+  ["kamera", [0.42, 0.26, 0.66], [0.0, 0.43, 0.17], 32],
+  ["ruecken", [0.62, 1.05, -0.62], [0.0, 0.58, -0.10], 36],
+  ["leitwerk", [-0.75, 0.92, -1.50], [0.0, 0.58, -0.74], 34],
+  ["gelenk", [1.00, 0.95, 0.55], [0.52, 0.64, 0.0], 34],
+  ["koffer", [1.45, 1.05, 0.25], [0.96, 0.22, -0.88], 40],
+  ["staender", [-0.85, 0.55, 0.85], [0.0, 0.28, -0.05], 38],
+])

@@ -343,10 +343,17 @@ impl Panzer {
         let ahead = l.rot.rotate(VORN);
         let up = l.rot.rotate(Vec3::Y);
         self.fahrt = v.0.dot(ahead);
-        self.lenk = 0.0;
+        // (a low-loader's axles steer: tieflader.rs)
+        self.lenk = self.tief.as_ref().map_or(0.0, |t| t.lenk);
         // ---- at rest it is held, whoever stands beside it; with its sides down whatever stands on it (ladung.rs: `pritschen`)
-        let offen = !self.deck.is_empty();
-        if self.ruhig > 60 && !frei && z.wende == 0.0 && self.beladen == 0.0 || offen {
+        // (a low-loader while its ramps are not up, and loaded too: its load is a part of it)
+        let offen = !self.deck.is_empty() || self.tief.as_ref().is_some_and(|t| t.fest);
+        let haelt = self.ruhig > 60 && !frei && z.wende == 0.0 && (self.beladen == 0.0 || self.tief.is_some()) || offen;
+        let lose = self.tief.as_mut().map_or(0.0, |t| {
+            t.haelt = haelt;
+            t.lose
+        });
+        if haelt {
             sim.set_gravity_scale(self.koerper, 0.0);
             if offen {
                 // (on a hook the pin pushes at it in every step: back to where it was)
@@ -376,6 +383,10 @@ impl Panzer {
         // (what stands on its bed is on its springs: they are as much stiffer as it is heavier, air springs do that)
         let schwer = self.beladen / b.w.masse;
         let teil = (b.w.masse + self.beladen) / (2.0 * n as f64);
+        // (what stands loose on it does not slide with it: tieflader.rs)
+        let mit = (b.w.masse + self.beladen - lose) / (b.w.masse + self.beladen);
+        // (and swings on springs of its own: these carry it, they damp the trailer alone)
+        let daempft = if lose > 0.0 { sqrt(mit) } else { 1.0 };
         // (loaded it cannot be held as one at rest is, what stands on it pulls at it: its brakes bring it back to where it stopped, until something
         // pushes it away)
         z.steht = if frei || z.wende != 0.0 || self.beladen == 0.0 { None } else { z.steht.filter(|s| flach(s.pos - l.pos).length() < 0.05).or_else(|| (v.0.length() < 0.10).then_some(*l)) };
@@ -412,7 +423,7 @@ impl Panzer {
                 }
                 let p = l.transform_point(Vec3::new(x, ry + hoch - rr, b.achsen[i]));
                 let vp = sim.velocity_at(self.koerper, p).unwrap_or(Vec3::ZERO);
-                let mut kraft = b.feder * (1.0 + schwer) * b.feder_je[i] * druck.min(b.ein + b.ruhe) - b.daempfer * (1.0 + schwer) * vp.dot(up);
+                let mut kraft = b.feder * (1.0 + schwer) * b.feder_je[i] * druck.min(b.ein + b.ruhe) - b.daempfer * (1.0 + schwer) * daempft * vp.dot(up);
                 // (what the step's gravity will do down a slope is held already)
                 let vp = vp - Vec3::Y * (9.81 * DT) + ab(p);
                 if hoch > b.ein {
@@ -423,14 +434,15 @@ impl Panzer {
                 }
                 let grenze = kraft.min(12.0 * teil * 9.81) * DT;
                 r.traegt = true;
-                let f = (ahead - normal * ahead.dot(normal)).normalize_or_zero();
+                let hin = if self.lenk == 0.0 { ahead } else { crate::tieflader::radrichtung(l, self.lenk * b.lenken[i]) };
+                let f = (hin - normal * hin.dot(normal)).normalize_or_zero();
                 let q = normal.cross(f);
                 rollt = Some(v.0.dot(f));
                 // (pulled or turned by hand it rolls, else its brake holds it)
                 let haelt = if frei { (if luftlos { PLATT } else { ROLLT }) * grenze + z.bremse * teil * DT } else if z.wende != 0.0 { 0.0 } else { GRIFF * grenze }.min(GRIFF * grenze);
                 // (half of what would stop it at once: both wheels of an axle push at the same roll)
-                let jl = clamp(-vp.dot(f) * teil * 0.5, -haelt, haelt);
-                let jq = clamp(-vp.dot(q) * teil * 0.5, -GRIFF * grenze, GRIFF * grenze);
+                let jl = clamp(-vp.dot(f) * teil * mit * 0.5, -haelt, haelt);
+                let jq = clamp(-vp.dot(q) * teil * mit * 0.5, -GRIFF * grenze, GRIFF * grenze);
                 kraefte.push((up * grenze + f * jl + q * jq, p));
             }
             kette.tempo = rollt.filter(|_| frei || z.wende != 0.0).unwrap_or(0.0);
@@ -447,7 +459,7 @@ impl Panzer {
                 (f, 0.022 * f)
             } else {
                 let f = m * (g.last + 0.06) / (0.02 * g.stuetzen.len() as f64);
-                (f, 0.13 * f)
+                (f, 0.13 * f * daempft)
             };
             for i in 0..traegt {
                 let o = match g.stuetzen.get(i) {
@@ -505,7 +517,7 @@ impl Gefecht {
 
     /// how far the eye of a trailer is from a hook: over the ground, in height; None: the two do not go together
     pub(crate) fn abstand_haken(&self, sim: &Simulation, i: usize, k: usize) -> Option<[f64; 2]> {
-        if i == k || self.gespann(i).is_some() || self.gespann(k).is_some() {
+        if i == k || self.gespann(i).is_some() || self.gespann(k).is_some() || self.panzer[i].bau.sattel != self.panzer[k].bau.sattel {
             return None;
         }
         let ((a, zurueck), (b, hin)) = (self.haken_ort(sim, i)?, self.oese_ort(sim, k)?);
@@ -546,7 +558,8 @@ impl Gefecht {
         if self.panzer[k].zug.as_ref().is_none_or(|z| z.stellung != Stellung::Fahrt || z.bereit) {
             return None;
         }
-        if d[0] < REICH[0] && d[1] < REICH[1] && steht(i) {
+        let reich = if self.panzer[k].bau.sattel { crate::tieflader::SATTEL_REICHT } else { REICH };
+        if d[0] < reich[0] && d[1] < reich[1] && steht(i) {
             Some(Kuppel::Anhaengen)
         } else {
             (d[0] < SEHEN && fuss.is_none()).then_some(Kuppel::Fern(d[0]))
@@ -570,6 +583,9 @@ impl Gefecht {
     /// its sides down, up again -> why not
     pub(crate) fn bordwaende(&mut self, sim: &Simulation, k: usize) -> Option<&'static str> {
         let p = self.panzer.get(k)?;
+        if p.tief.is_some() {
+            return self.rampen(sim, k);
+        }
         if !p.offen && sim.velocity(p.koerper).is_some_and(|v| v.0.length() > 0.7) {
             return Some("Die Bordwände erst im Stand öffnen.");
         }
@@ -611,13 +627,13 @@ impl Gefecht {
         } else if d[0] < SEHEN && self.panzer[k].zug.as_ref().is_some_and(|z| z.stellung != Stellung::Fahrt || z.bereit) {
             self.ansage = Some("Zum Anhängen das Geschütz erst fahrbereit machen.");
         } else {
-            self.ansage = Some("Zum Anhängen rückwärts an die Zugöse fahren.");
+            self.ansage = Some(if self.panzer[k].bau.sattel { "Zum Aufsatteln rückwärts gerade unter den Hals des Tiefladers fahren." } else { "Zum Anhängen rückwärts an die Zugöse fahren." });
         }
         true
     }
 
     /// the eye goes over to the hook
-    fn anhaengen(&mut self, sim: &mut Simulation, i: usize, k: usize) {
+    pub(crate) fn anhaengen(&mut self, sim: &mut Simulation, i: usize, k: usize) {
         let (Some((a, _)), Some((b, _))) = (self.haken_ort(sim, i), self.oese_ort(sim, k)) else { return };
         let von = self.panzer[i].lage(sim).rot.inverse_rotate(b - a);
         self.panzer[k].ruhig = 0;
@@ -678,7 +694,7 @@ impl Gefecht {
             let viertel = |s: f64| Quat::from_axis_angle(Vec3::Y, s * core::f64::consts::FRAC_PI_2);
             let frame_a = Iso::new(haken + von * (u * u * (3.0 - 2.0 * u)) - mitte, viertel(1.0));
             let frame_b = Iso::new(g.oese - q.bau.mitte, viertel(if g.glied { 1.0 } else { -1.0 }));
-            let kind = if u > 0.0 { JointKind::BALL } else { JointKind::Ball { cone: Some(g.knick), twist: Some((-40.0 * GRAD, 40.0 * GRAD)) } };
+            let kind = if u > 0.0 { JointKind::BALL } else { JointKind::Ball { cone: Some(g.knick), twist: Some(if q.bau.sattel { (-crate::tieflader::SATTEL_DREHT, crate::tieflader::SATTEL_DREHT) } else { (-40.0 * GRAD, 40.0 * GRAD) }) } };
             z.gelenk = sim.add_joint_local(Joint { a: koerper, b: q.koerper, frame_a, frame_b, kind, collide_connected: false, user: 0 }).ok();
         }
     }

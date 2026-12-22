@@ -1,0 +1,124 @@
+// (Munster) Das Innere der einfachen Kabine des mittleren Kranwagens: Blech, Armaturenbrett mit runden Uhren, Lenkrad, Pedale, Schalthebel, zwei Sitze,
+// hinten Kasten und Löscher.  Gebaut auf INSASSEN und SEHSCHLITZ aus NAME_masse.jfs.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("kran_mittel_masse.jfs")
+let K = import("kran_mittel_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_z = wz.um_z
+let rohr = W.rohr
+let seiten = W.seiten
+let SCHWARZ = K.SCHWARZ
+let INNEN = K.INNEN
+let GUMMI = K.GUMMI
+let STAHL = K.STAHL
+let DUNKEL = K.DUNKEL
+let WEISS = K.WEISS
+let BODEN_M = "kranwagen_boden"
+let BRETT = "kranwagen_brett"
+let SITZ = "kranwagen_sitz"
+let NAHT = "kranwagen_naht"
+let BODEN = 1.116
+let FAHRER = M.INSASSEN[0]
+let BEIFAHRER = M.INSASSEN[1]
+// das Lenkrad: 0,315 m über und 0,40 m vor der Hüfte, 55 Grad gegen die Waagerechte (so greifen die Hände der Figur)
+let RAD = [FAHRER[0], FAHRER[1] + 0.315, FAHRER[2] + 0.400]
+
+/// die Seite des Bretts zum Fahrer: z bei der Höhe y; m nach +z gebaut kommt darauf und sieht nach hinten
+let _FB = [3.850, 1.560, 0.3488]
+fn _am_brett(m, x, y) { return W.zum_fahrer(m, x, y, _FB[0] + (y - _FB[1]) * _FB[2], 19.23) }
+fn brett() { return geom.intersection(zy([[3.900, 1.400], [4.140, 1.400], [4.140, 1.765], [3.990, 1.790], [3.925, 1.775], [3.850, 1.560]], -1.300, 1.300), K.huelle(0.047, 1.2, false)) }
+
+fn _brett(add) {
+  add(brett(), BRETT, "brett")
+  add(zy([[4.000, 1.772], [4.000, 1.806], [3.890, 1.828], [3.874, 1.816], [3.925, 1.760]], 0.470, 0.970).bevel(0.007, 1), BRETT, "uhrenhaube")
+  // zwei große Uhren vor dem Fahrer, vier kleine daneben
+  let ring = []
+  let blatt = []
+  let zeiger = []
+  for q in [[0.805, 1.706, 0.056, 70], [0.635, 1.706, 0.056, 35], [0.430, 1.725, 0.030, 20], [0.345, 1.725, 0.030, -40], [0.430, 1.640, 0.030, 60], [0.345, 1.640, 0.030, 0]] {
+    let u = W.uhr(q[2], q[3])
+    ring.push(_am_brett(u[0], q[0], q[1]))
+    blatt.push(_am_brett(u[1], q[0], q[1]))
+    zeiger.push(_am_brett(u[2], q[0], q[1]))
+  }
+  add(geom.merge(ring), STAHL, "uhren ringe")
+  add(geom.merge(blatt), DUNKEL, "uhren")
+  add(geom.merge(zeiger), WEISS, "uhren zeiger")
+  // Schalter in einer Reihe, Drehknöpfe, Düsen der Lüftung, die Warnlampen
+  let s = []
+  for k in 0..7 { s.push(_am_brett(geom.merge(kiste(-0.014, -0.012, -0.002, 0.014, 0.012, 0.008), wz.rohr_durch(0.0035, [[0, 0, 0.006], [0, 0.010, 0.024]], 6)), 0.230 - 0.042 * k, 1.620)) }
+  for p in [[0.960, 1.660], [0.960, 1.610], [-0.150, 1.720], [-0.215, 1.720]] { s.push(_am_brett(um_z([[0, 0], [0.018, 0], [0.016, 0.015], [0, 0.017]], 14, 40), p[0], p[1])) }
+  for x in [1.080, -0.420, -1.060] { s.push(_am_brett(geom.merge(um_z([[0.030, 0.0], [0.038, 0.0], [0.038, 0.008], [0.030, 0.008]], 16, 30), kiste(-0.031, -0.0025, 0.0, 0.031, 0.0025, 0.006), kiste(-0.0025, -0.031, 0.0, 0.0025, 0.031, 0.006)), x, 1.700)) }
+  // rechts das Handschuhfach
+  s.push(_am_brett(geom.merge(kiste(-0.170, -0.074, -0.002, 0.170, 0.074, 0.006).bevel(0.003, 1), kiste(-0.030, 0.044, 0.004, 0.030, 0.056, 0.014)), -0.740, 1.680))
+  add(geom.merge(s), SCHWARZ, "schalter")
+  add(geom.merge([_am_brett(um_z([[0, 0], [0.009, 0], [0.008, 0.006], [0, 0.007]], 10, 40), 0.190 - 0.040 * k, 1.735) for k in 0..5]), K.ORANGE, "warnlampen")
+  add(_am_brett(um_z([[0, 0], [0.016, 0], [0.015, 0.014], [0, 0.015]], 12, 40), 0.960, 1.725), "kranwagen_rot", "notschalter")
+  add(rohr(0.010, [[-0.900, 1.782, 3.960], [-0.900, 1.836, 3.930], [-0.560, 1.836, 3.930], [-0.560, 1.782, 3.960]], 0.03, 8), SCHWARZ, "haltegriff")
+}
+
+/// Nabe, Säule und drei Speichen des Lenkrads: nach links, rechts und unten; über der Nabe bleibt der Blick auf Uhren und Straße frei
+fn nabe(r, saeule) {
+  let sp = [geom.lathe([[0, -0.045], [0.030, -0.045], [0.046, -0.012], [0.046, 0.006], [0.030, 0.014], [0, 0.015]], 16, 35), geom.cylinder(0.020, saeule, 10).move(0, -0.03 - saeule, 0), geom.lathe([[0, -0.030 - saeule * 0.75], [0.036, -0.030 - saeule * 0.75], [0.036, -0.075], [0, -0.070]], 12, 35)]
+  for a in [20, 90, 160] { sp.push(geom.sweep(profile.rect(0.030, 0.008), [[0.030, -0.010, 0], [r * 0.5, -0.018, 0], [r, 0.0, 0]], false, 50).rotate_y(a)) }
+  return geom.merge(sp)
+}
+fn lenkung() {
+  let l = W.lenkrad(0.225, 0.420)
+  let hin = fn(m) { return m.rotate_x(-55).move(RAD[0], RAD[1], RAD[2]) }
+  return [teil(hin(l[0]), GUMMI, "lenkrad"), teil(geom.merge(hin(nabe(0.225, 0.420)), hin(geom.merge(wz.rohr_durch(0.006, [[0.030, -0.110, 0], [0.165, -0.085, 0.02]], 6), geom.sphere(0.012, 8, 6).move(0.165, -0.097, 0.02))), zy([[3.800, 1.480], [3.950, 1.420], [3.950, 1.600], [3.870, 1.700], [3.810, 1.680]], RAD[0] - 0.055, RAD[0] + 0.055).bevel(0.010, 1)), SCHWARZ, "lenksaeule")]
+}
+
+fn _bedienung(add) {
+  for p in lenkung() { add(p.m, p.mat, p.name) }
+  // Kupplung, Bremse und Gas auf dem Boden
+  let p = []
+  for q in [[0.850, 0.040], [0.690, 0.040], [0.560, 0.028]] {
+    p.push(wz.rohr_durch(0.009, [[q[0], BODEN - 0.002, 3.960], [q[0], BODEN + 0.090, 3.900]], 6))
+    p.push(kiste(-q[1], -0.040, -0.008, q[1], 0.044, 0.006).bevel(0.004, 1).rotate_x(-40).move(q[0], BODEN + 0.105, 3.888))
+  }
+  add(geom.merge(p), SCHWARZ, "pedale")
+  add(seiten(kiste(0.240, BODEN - 0.002, 3.160, 1.260, BODEN + 0.008, 4.020)), BODEN_M, "matten")
+  // zwischen den Sitzen der Tunnel mit Schalthebel, Handbremse und dem Hebel der Sperren
+  add(zy([[2.900, BODEN - 0.002], [3.960, BODEN - 0.002], [3.960, 1.300], [3.800, 1.360], [2.960, 1.360], [2.900, 1.320]], -0.200, 0.200).bevel(0.014, 1), INNEN, "tunnel")
+  add(geom.merge(geom.lathe([[0, 1.354], [0.070, 1.354], [0.060, 1.376], [0.036, 1.400], [0.016, 1.440], [0, 1.440]], 16, 35).move(0.080, 0, 3.660), wz.rohr_durch(0.0095, [[0.080, 1.420, 3.660], [0.110, 1.600, 3.610], [0.130, 1.720, 3.540]], 7), geom.sphere(0.028, 12, 8).move(0.130, 1.698, 3.537), kiste(-0.100, 1.352, 3.540, -0.020, 1.372, 3.760).bevel(0.004, 1), wz.rohr_durch(0.008, [[-0.080, 1.366, 3.640], [-0.080, 1.480, 3.600]], 6), wz.rohr_durch(0.008, [[-0.040, 1.366, 3.680], [-0.040, 1.460, 3.660]], 6), kiste(0.120, 1.352, 3.080, 0.170, 1.380, 3.340).bevel(0.005, 1), wz.rohr_durch(0.012, [[0.145, 1.376, 3.120], [0.145, 1.470, 3.330]], 7)), SCHWARZ, "hebel")
+  add(geom.merge(geom.sphere(0.016, 10, 7).move(-0.080, 1.470, 3.599), geom.sphere(0.016, 10, 7).move(-0.040, 1.450, 3.659)), "kranwagen_gelb", "hebel knoepfe")
+}
+
+fn _sitze(add) {
+  for q in [[FAHRER, "fahrer"], [BEIFAHRER, "beifahrer"]] {
+    let s = W.sitz(q[0], 0.460, BODEN, 0.50)
+    add(s[0], SCHWARZ, "sitz ${q[1]} gestell")
+    add(s[1], SITZ, "sitz ${q[1]}")
+    add(s[2], NAHT, "sitz ${q[1]} naehte")
+  }
+}
+
+fn _hinten(add) {
+  let z = K.HINTEN + 0.048
+  // an der Rückwand ein langer Kasten, darauf eine gerollte Plane; Verbandkasten und Löscher
+  add(geom.merge(kiste(-0.980, BODEN - 0.002, z, 0.980, 1.420, 2.980).bevel(0.008, 1), kiste(-0.440, 1.310, 2.978, 0.440, 1.330, 2.990)), INNEN, "staukasten")
+  add(geom.merge(W.walze(0.085, -0.620, 0.560, 1.500, 2.850, 14)), "kranwagen_sitz", "plane")
+  add(geom.merge([W.walze(0.0885, x - 0.018, x + 0.018, 1.500, 2.850, 14) for x in [-0.420, 0.0, 0.380]]), GUMMI, "plane riemen")
+  add(kiste(-0.200, 1.960, z - 0.001, 0.160, 2.190, z + 0.105).bevel(0.010, 1), "kranwagen_gelb", "verbandkasten")
+  add(geom.lathe([[0, 0], [0.050, 0.0], [0.055, 0.010], [0.055, 0.250], [0.040, 0.285], [0.018, 0.300], [0, 0.302]], 18, 35).move(0.330, 1.600, z + 0.060), "kranwagen_rot", "loescher")
+  add(geom.merge(geom.cylinder(0.016, 0.050, 10).move(0.330, 1.895, z + 0.060), kiste(0.300, 1.935, z + 0.050, 0.370, 1.949, z + 0.140), kiste(0.262, 1.780, z - 0.002, 0.398, 1.800, z + 0.118), kiste(0.290, 1.590, z - 0.002, 0.370, 1.602, z + 0.116)), SCHWARZ, "loescher ventil")
+  // der Himmel: Sonnenblenden über den Scheiben, Leuchte, Griffe
+  add(seiten(geom.merge(kiste(0.660, 0, -0.130, 1.120, 0.014, 0).bevel(0.004, 1).rotate_x(6).move(0, 2.520, 3.900), kiste(0.700, 2.515, 3.840, 0.720, 2.618, 3.860), kiste(1.060, 2.515, 3.840, 1.080, 2.618, 3.860), rohr(0.010, [[0.800, 2.616, 3.420], [0.800, 2.560, 3.420], [0.800, 2.560, 3.580], [0.800, 2.616, 3.580]], 0.03, 7))), SCHWARZ, "himmel")
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne innen ${name}")) }
+  _brett(add)
+  _bedienung(add)
+  _sitze(add)
+  _hinten(add)
+  return t
+}

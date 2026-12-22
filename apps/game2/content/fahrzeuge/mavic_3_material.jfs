@@ -1,0 +1,32 @@
+// (Munster) Die Materialien nur der Kameradrohne Mavic 3 und ihres Tischs: Anthrazit in drei Stufen, Kohlefaser, Matte, Koffer, Schaumstoff, Kabel.
+let _defs = [
+  ["mavic_3_lack", {texture: "paint", color: "#4d5155", tile: 0.34, wear: 0.08, seed: 3101}],
+  ["mavic_3_arm_lack", {texture: "paint", color: "#43474a", tile: 0.30, wear: 0.10, seed: 3102}],
+  ["mavic_3_schale", {color: "#2b2e30", roughness: 0.70}],
+  ["mavic_3_kamera", {color: "#35393c", roughness: 0.48}],
+  ["mavic_3_blatt", {color: "#292c2e", roughness: 0.46}],
+  ["mavic_3_fuge", {color: "#1a1b1c", roughness: 0.90}],
+  ["mavic_3_metall", {texture: "zinc", color: "#a5a9ab", tile: 0.10, wear: 0.15, roughness: 0.34, seed: 3103}],
+  ["mavic_3_kupfer", {color: "#9a5a34", roughness: 0.42, metallic: 0.6}],
+  ["mavic_3_gummi", {color: "#1b1b1b", roughness: 0.95}],
+  ["mavic_3_spitze", {color: "#c98a35", roughness: 0.55}],
+  ["mavic_3_licht_rot", {color: "#b3281e", roughness: 0.22}],
+  ["mavic_3_licht_gruen", {color: "#3c9a55", roughness: 0.22}],
+  ["mavic_3_licht_weiss", {color: "#e6e8e2", roughness: 0.18}],
+  ["mavic_3_warn", {color: "#b8402c", roughness: 0.80}],
+  // ---- der Tisch und was darauf liegt
+  ["mavic_3_platte_lack", {texture: "paint", color: "#b4b6b1", tile: 0.9, wear: 0.16, seed: 3111}],
+  ["mavic_3_alu", {texture: "zinc", color: "#b3b7b9", tile: 0.4, wear: 0.25, roughness: 0.40, seed: 3112}],
+  ["mavic_3_kunststoff", {color: "#282a2b", roughness: 0.80}],
+  ["mavic_3_matte", {texture: "linen", color: "#c4682b", tile: 0.16, wear: 0.15, count: 64, seed: 3113}],
+  ["mavic_3_matte_grau", {texture: "linen", color: "#474c50", tile: 0.16, wear: 0.15, count: 64, seed: 3114}],
+  ["mavic_3_matte_weiss", {texture: "linen", color: "#d3d3cb", tile: 0.16, wear: 0.12, count: 64, seed: 3115}],
+  ["mavic_3_koffer_lack", {texture: "paint", color: "#555b45", tile: 0.6, wear: 0.24, seed: 3116}],
+  ["mavic_3_schaum", {texture: "wool", color: "#34373a", tile: 0.08, wear: 0.1, seed: 3117}],
+  ["mavic_3_schirm", {color: "#10161b", roughness: 0.10}],
+  ["mavic_3_anzeige", {color: "#7fb59a", roughness: 0.55}],
+  ["mavic_3_kabel", {color: "#202122", roughness: 0.72}],
+  ["mavic_3_kiste_lack", {texture: "paint", color: "#4c5340", tile: 0.7, wear: 0.34, seed: 3118}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

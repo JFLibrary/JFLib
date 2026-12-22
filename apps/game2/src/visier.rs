@@ -44,8 +44,10 @@ pub fn rahmen(b: &Bauart, platz: Platz, kzf: bool) -> Option<Rahmen> {
             Fahrersicht::Weit => Some(Rahmen::Weit),
             _ => None,
         },
-        Platz::Richtschuetze => (b.zielart() == Zielart::Station).then_some(Rahmen::Schirm),
-        Platz::Kommandant | Platz::Beobachter => None,
+        Platz::Richtschuetze => (b.zielart() == Zielart::Station && b.kran.is_none()).then_some(Rahmen::Schirm),
+        // (the head on its mast has a screen too: mast_hud.rs)
+        Platz::Beobachter => b.mast.is_some().then_some(Rahmen::Schirm),
+        Platz::Kommandant => None,
     }
 }
 
@@ -53,8 +55,9 @@ pub fn rahmen(b: &Bauart, platz: Platz, kzf: bool) -> Option<Rahmen> {
 pub fn offen(b: &Bauart, platz: Platz, kzf: bool) -> bool {
     match platz {
         Platz::Fahrer => !kzf && !b.fahrersicht().im_stahl(),
-        Platz::Richtschuetze => matches!(b.zielart(), Zielart::Kimme | Zielart::Luft),
-        Platz::Kommandant | Platz::Beobachter => true,
+        Platz::Richtschuetze => b.kran.is_some() || matches!(b.zielart(), Zielart::Kimme | Zielart::Luft),
+        Platz::Beobachter => b.mast.is_none(),
+        Platz::Kommandant => true,
     }
 }
 
@@ -71,7 +74,7 @@ const SCHLITZ: [Fenster; 1] = [Fenster { u: 0.0, hu: 0.285, hv: 0.078, rund: 0.0
 const WINKELSPIEGEL: [Fenster; 3] = [Fenster { u: 0.0, hu: 0.235, hv: 0.092, rund: 0.012, schraeg: 0.0 }, Fenster { u: -0.50, hu: 0.155, hv: 0.080, rund: 0.012, schraeg: -0.12 }, Fenster { u: 0.50, hu: 0.155, hv: 0.080, rund: 0.012, schraeg: 0.12 }];
 const WEIT: [Fenster; 3] = [Fenster { u: 0.0, hu: 0.315, hv: 0.140, rund: 0.016, schraeg: 0.0 }, Fenster { u: -0.68, hu: 0.270, hv: 0.130, rund: 0.016, schraeg: -0.10 }, Fenster { u: 0.68, hu: 0.270, hv: 0.130, rund: 0.016, schraeg: 0.10 }];
 /// a station's marks and figures
-const SCHIRMGRUEN: u32 = 0xF0D2_F5D2;
+pub const SCHIRMGRUEN: u32 = 0xF0D2_F5D2;
 /// a station's screen, in halves of the picture's height
 const SCHIRM: Fenster = Fenster { u: 0.0, hu: 1.36, hv: 0.90, rund: 0.05, schraeg: 0.0 };
 

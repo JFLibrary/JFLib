@@ -1,0 +1,123 @@
+// (Munster) Das Cockpit der F-16AM: eine enge Wanne mit schmalen Konsolen, zwei kleine Bildschirme und runde Uhren unter der Blende, das große
+// Blickfelddisplay, links der Schubhebel, rechts der kurze Knüppel auf der Konsole, der weit zurückgelehnte Schleudersitz; die Haube aus einem Stück ohne
+// Rahmen vor den Augen, dahinter die feste Scheibe.  Im Bezug des Rumpfs, Sitz und Haube im Bezug ihres Gelenks.
+
+let M = import("f_16am_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let f3 = import("f35_form.jfs")
+let jw = import("su_35s_werkzeug.jfs")
+let fo = import("f_16am_form.jfs")
+let ze = import("f_16am_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let haut = lw.haut
+let rohr_durch = wz.rohr_durch
+let zwei = f3.auf_beiden
+let fest = f3.fest
+let z = fo.z
+let R = ze.R
+let KZ = ze.C.KZ
+
+let BODEN = 1.655
+let VORN = 4.960
+let HINTEN = 3.072
+let KONSOLE = 2.050
+fn cockpit() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "cockpit ${name}")) }
+  // die Wanne: Wände der Haut entlang bis unter die Kante, ein schmaler Boden, vorn und hinten ein Schott
+  let tu = fn(u) { return f3.t_bei(R, u, 0.185) }
+  let wand = f3.blatt(R, fest(VORN), fest(HINTEN), tu, fn(u) { return fo.kante(u) - 0.06 }, [0.0, 0.12, 0.24, 0.36, 0.48, 0.58, 0.68, 0.84, 1.0], 0.010, 0.030, 0.32, 45)
+  let schott = fn(zz, unten) {
+    let a = f3.t_bei(R, zz, 0.185)
+    let p = [lw.unter(R, zz, a + (fo.kante(zz) - 0.10 - a) * k / 10.0, 0.034) for k in 0..11]
+    p = [q for q in p if q.y > unten + 0.004]
+    let n = len(p)
+    let xu = p[0].x - 0.045
+    let r = [[xu, unten]] + [[q.x, q.y] for q in p] + [[-p[n - 1 - k].x, p[n - 1 - k].y] for k in 0..n] + [[-xu, unten]]
+    return geom.region([r], 0.012, {}).move(0, 0, zz)
+  }
+  let boden = cage.loft([[[0.200, BODEN, VORN], [-0.200, BODEN, VORN], [-0.200, BODEN - 0.010, VORN], [0.200, BODEN - 0.010, VORN]], [[0.200, BODEN, 3.480], [-0.200, BODEN, 3.480], [-0.200, BODEN - 0.010, 3.480], [0.200, BODEN - 0.010, 3.480]], [[0.360, 1.860, HINTEN], [-0.360, 1.860, HINTEN], [-0.360, 1.850, HINTEN], [0.360, 1.850, HINTEN]]], true, "ngon", "ngon").mesh(0)
+  add(geom.merge([zwei(wand), (boden.check().outward ? boden : boden.flip()).flat(), schott(VORN - 0.014, BODEN), schott(HINTEN, 1.850), kiste(-0.200, 2.300, HINTEN, 0.200, 2.520, HINTEN + 0.100).bevel(0.012, 1)]), ze.INNEN, "wanne")
+  // die Kante rundum
+  add(zwei(geom.sweep(profile.rounded(0.040, 0.026, 0.007, 2), [lw.unter(R, zz, fo.kante(zz) - 0.06, 0.036) for zz in f3.staffel(4.740, 3.090, [], 0.21)], false, 60)), ze.TAFEL, "kante")
+  // die Ablage hinter dem Sitz unter der festen Scheibe: sie steigt zum Rücken an; darauf zwei Geräte
+  let ab = []
+  for q in [3.074, 2.720, 2.380, 2.080] { let a = lw.unter(R, q, fo.kante(q) - 0.10, 0.030); ab.push([[a.x, a.y - 0.006, q], [a.x * 0.70, a.y + 0.024, q], [-a.x * 0.70, a.y + 0.024, q], [-a.x, a.y - 0.006, q], [-a.x, a.y - 0.050, q], [a.x, a.y - 0.050, q]]) }
+  add(geom.merge([jw.dicht(ab, 30), kiste(-0.240, 2.370, 2.720, -0.050, 2.520, 2.990).bevel(0.012, 1), kiste(0.050, 2.370, 2.780, 0.250, 2.480, 3.000).bevel(0.012, 1), rohr_durch(0.012, [[0.150, 2.42, 2.79], [0.150, 2.46, 2.60], [0.090, 2.49, 2.40]], 8)]), ze.TAFEL, "ablage")
+  // die Konsolen links und rechts mit ihren Feldern
+  for s in [1, -1] {
+    let w = s > 0 ? "links" : "rechts"
+    let p = [[0.275, 1.735], [0.330, 1.780], [0.452, 1.930], [0.462, KONSOLE], [0.275, KONSOLE]]
+    let k = geom.extrude(p, 1.160).move(0, 0, 4.080).bevel(0.008, 1)
+    add(s > 0 ? k : k.mirror("x"), ze.INNEN, "konsole ${w}")
+    let f = []
+    let kn = []
+    for i in 0..5 {
+      let zz = 3.620 + 0.225 * i
+      f.push(kiste(s * 0.366 - 0.080, KONSOLE - 0.002, zz - 0.096, s * 0.366 + 0.080, KONSOLE + 0.007, zz + 0.096).bevel(0.003, 1))
+      for a in 0..3 { for b in 0..2 { if (i + a + b) % 4 != 3 && i != 3 { kn.push(i % 2 == 0 ? geom.cylinder(0.011, 0.013, 6).move(s * 0.366 - 0.050 + 0.050 * a, KONSOLE + 0.006, zz - 0.042 + 0.084 * b) : kiste(s * 0.366 - 0.062 + 0.050 * a, KONSOLE + 0.006, zz - 0.054 + 0.084 * b, s * 0.366 - 0.038 + 0.050 * a, KONSOLE + 0.014, zz - 0.030 + 0.084 * b)) } } }
+    }
+    add(geom.merge(f), ze.TAFEL, "felder ${w}")
+    add(geom.merge(kn), "f16_zeichen", "knoepfe ${w}")
+  }
+  // links der Schubhebel, rechts der kurze Knüppel auf seinem Sockel, davor die Armlehne
+  add(geom.merge(kiste(0.336, KONSOLE + 0.005, 4.200, 0.396, KONSOLE + 0.020, 4.420).bevel(0.005, 1), rohr_durch(0.012, [[0.366, KONSOLE + 0.015, 4.300], [0.366, KONSOLE + 0.085, 4.325]], 8)), ze.STAHL, "schubhebel")
+  add(cage.box(0.056, 0.076, 0.125, 1, 2, 2).mesh(1).move(0.366, KONSOLE + 0.066, 4.330), ze.GUMMI, "schubhebel griff")
+  add(geom.merge(kiste(-0.412, KONSOLE + 0.004, 4.230, -0.320, KONSOLE + 0.040, 4.370).bevel(0.010, 1), rohr_durch(0.013, [[-0.366, KONSOLE + 0.03, 4.300], [-0.366, KONSOLE + 0.075, 4.302]], 8)), ze.STAHL, "knueppel sockel")
+  add(geom.merge(cage.loft([[[-0.366 + 0.021 * math.cos_deg(45.0 * k), KONSOLE + q[0], 4.300 + q[1] + 0.027 * math.sin_deg(45.0 * k)] for k in 0..8] for q in [[0.070, 0.0], [0.120, 0.004], [0.165, 0.010], [0.190, 0.018]]], true, "ngon", "ngon").mesh(1), kiste(-0.396, KONSOLE + 0.004, 3.900, -0.330, KONSOLE + 0.050, 4.140).bevel(0.014, 2)), ze.GUMMI, "knueppel griff")
+  add(geom.cylinder(0.008, 0.012, 8).rotate_x(-60).move(-0.366, KONSOLE + 0.186, 4.296), "f16_rot", "knueppel knopf")
+  // die Pedale
+  add(zwei(geom.merge(kiste(0.070, 1.760, 4.790, 0.170, 1.880, 4.808).bevel(0.005, 1), rohr_durch(0.010, [[0.120, 1.79, 4.806], [0.120, 1.85, 4.950]], 6))), ze.STAHL, "pedale")
+  // die Tafel: zwei Bildschirme, dazwischen die runden Uhren, darunter das Mittelteil zwischen den Beinen
+  let m = {tafel: ze.TAFEL, rahmen: ze.INNEN, schirm: "f16_schirm", bild: "f16_bild"}
+  let platte = [[-0.405, -0.150], [-0.165, -0.200], [-0.125, -0.440], [0.125, -0.440], [0.165, -0.200], [0.405, -0.150], [0.405, 0.050], [0.300, 0.165], [-0.300, 0.165], [-0.405, 0.050]]
+  let tafel = lw.instrumente(platte, [[0.232, -0.030, 0.190, 0.190], [-0.232, -0.030, 0.190, 0.190], [0.0, -0.335, 0.170, 0.150]],
+    [[0.0, 0.010, 0.052], [0.0, -0.118, 0.052], [0.098, 0.050, 0.030], [-0.098, 0.050, 0.030], [0.098, -0.040, 0.030], [-0.098, -0.040, 0.030], [0.370, 0.010, 0.026], [-0.370, 0.010, 0.026], [0.370, -0.066, 0.026], [-0.370, -0.066, 0.026]],
+    [[-0.110, -0.232, 0.110, -0.200, 6, 1], [-0.250, 0.104, 0.250, 0.138, 10, 1]], m)
+  for q in tafel { add(q.m.rotate_x(14).move(0, 2.270, 4.715), q.mat, q.name) }
+  // die Blende darüber: matt, sie folgt der Form des Rumpfs unter der Haube bis zu ihrer Spitze
+  let ts = [k / 12.0 for k in 0..13]
+  let kv = fn(u) { return fo.kante(u) - 0.10 }
+  add(f3.blatt(R, fest(z(2.770)), fest(4.610), kv, fn(u) { return 40.0 - kv(u) }, ts, 0.010, 0.040, 0.13, 40), ze.GUMMI, "blende")
+  add(geom.sweep(profile.circle(0.013, 8), [lw.unter(R, 4.612, kv(4.612) + (40.0 - 2 * kv(4.612)) * q, 0.052) for q in ts], false, 60), ze.GUMMI, "blende rand")
+  // das Blickfelddisplay: ein großes Gehäuse auf der Blende, Stützen, die geneigte Scheibe
+  let y = lw.punkt(R, 4.75, 20).y - 0.045
+  add(geom.merge(kiste(-0.105, y - 0.050, 4.560, 0.105, y + 0.030, 4.900).bevel(0.014, 1), kiste(-0.085, y - 0.085, 4.560, 0.085, y - 0.030, 4.620).bevel(0.010, 1)), ze.TAFEL, "darsteller")
+  add(zwei(geom.merge(rohr_durch(0.0060, [[0.100, y + 0.016, 4.600], [0.112, y + 0.070, 4.612], [0.112, y + 0.180, 4.660]], 6), rohr_durch(0.0060, [[0.100, y + 0.016, 4.760], [0.112, y + 0.080, 4.740], [0.112, y + 0.176, 4.664]], 6))), ze.TAFEL, "darsteller stuetzen")
+  let sch = cage.loft([[[0.108, y + 0.036, 4.606], [-0.108, y + 0.036, 4.606], [-0.108, y + 0.037, 4.610], [0.108, y + 0.037, 4.610]], [[0.108, y + 0.200, 4.668], [-0.108, y + 0.200, 4.668], [-0.108, y + 0.201, 4.672], [0.108, y + 0.201, 4.672]]], true, "ngon", "ngon").mesh(0)
+  add(sch.check().outward ? sch : sch.flip(), "f16_glas", "darsteller scheibe")
+  let H = M.INSASSEN[0]
+  add(kiste(-0.185, BODEN - 0.004, H[2] - 0.260, 0.185, H[1] - 0.205, H[2] + 0.330).bevel(0.012, 1), ze.INNEN, "sitz sockel")
+  return t
+}
+/// der Schleudersitz, die Hüfte im Ursprung, weit zurückgelehnt: eine Gruppe für sich, denn er fliegt mit dem Piloten hinaus
+fn sitz() { return lw.teile([teil(q.m.scale(0.92, 0.94, 0.92).rotate_x(-10).move(0, 0.056, 0), q.mat, q.name) for q in lw.schleudersitz({gestell: ze.INNEN, polster: "f16_polster", gurt: "f16_gurt", stahl: ze.STAHL, warn: "f16_gelb"}, 0.06)], "gelenk sitz") }
+
+// ---- die Haube und die feste Scheibe dahinter: Rahmen aus dem Lack des Rumpfs, dazwischen das Glas
+fn _bogen(s0, s1, t0, t1, d, tief = 0.0) { return haut(KZ, z(s0), z(s1), t0, t1, d, tief, 0.17, 1.0, 45) }
+fn _dichtung(s0, s1, t) { return zwei(geom.sweep(profile.circle(0.0045, 6), [lw.unter(KZ, zz, t, -0.001) for zz in f3.staffel(z(s0), z(s1), [], 0.12)], false, 60)) }
+fn scheibe_hinten(glas = true) {
+  let t = [teil(geom.merge(_bogen(5.044, 5.084, 0.0, 16.0, 0.020), _bogen(6.140, 6.300, 0.0, 16.0, 0.014), zwei(_bogen(5.084, 6.140, 0.0, 0.62, 0.018))), ze.L, "scheibe rahmen")]
+  if glas { t.push(teil(_bogen(5.076, 6.148, 0.54, 15.46, 0.010, 0.005), "f16_scheibe", "scheibe glas")) }
+  t.push(teil(_dichtung(5.10, 6.12, 0.64), ze.GUMMI, "scheibe dichtung"))
+  return t
+}
+fn haube(glas = true) {
+  let o = ze.zahl("haube").ort
+  let hin = fn(m) { return m.move(-o[0], -o[1], -o[2]) }
+  let t = []
+  t.push(teil(hin(geom.merge(_bogen(4.990, 5.036, 0.015, 15.985, 0.022), _bogen(2.712, 2.752, 0.2, 15.8, 0.010), zwei(_bogen(2.752, 4.990, 0.015, 0.56, 0.016)))), ze.L, "rahmen"))
+  t.push(teil(hin(geom.merge(_bogen(4.996, 5.030, 0.3, 15.7, 0.018, 0.0215), zwei(_bogen(3.200, 4.996, 0.20, 0.52, 0.020, 0.0155)))), ze.TAFEL, "rahmen innen"))
+  if glas { t.push(teil(hin(_bogen(2.744, 4.998, 0.48, 15.52, 0.012, 0.004)), "f16_scheibe", "glas")) }
+  t.push(teil(hin(_dichtung(2.78, 4.98, 0.58)), ze.GUMMI, "dichtung"))
+  // zwei kleine Spiegel vorn am Rahmen, die Griffe, die Riegel, die Arme zum Scharnier
+  t.push(teil(hin(zwei(lw.auflegen(KZ, z(3.420), 0.60, kiste(-0.034, -0.014, -0.044, 0.034, 0.014, -0.014).bevel(0.004, 1)))), ze.BLANK, "spiegel"))
+  t.push(teil(hin(zwei(geom.merge([lw.auflegen(KZ, z(s), 0.36, kiste(-0.026, -0.010, -0.048, 0.026, 0.010, -0.030).bevel(0.003, 1)) for s in [3.70, 4.20, 4.70]] + [rohr_durch(0.007, [lw.unter(KZ, z(4.990), 1.6, 0.016), lw.unter(KZ, z(4.960), 1.7, 0.066), lw.unter(KZ, z(4.960), 2.8, 0.066), lw.unter(KZ, z(4.990), 2.9, 0.016)], 6)]))), ze.STAHL, "riegel"))
+  t.push(teil(zwei(geom.merge(kiste(0.110, -0.110, -0.004, 0.132, 0.000, 0.200).bevel(0.007, 1), um_x([[0, 0.096], [0.018, 0.096], [0.018, 0.146], [0, 0.146]], 10).move(0, -0.014, 0.0))), ze.INNEN, "arme"))
+  return lw.teile(t, "gelenk haube")
+}
+fn cockpitteile() { return cockpit() + scheibe_hinten() }

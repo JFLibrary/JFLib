@@ -93,8 +93,13 @@ pub mod flugplatz;
 pub mod jet;
 pub mod fracht;
 pub mod ladung;
+pub mod kran;
+pub mod drohnenflug;
+pub mod drohnenkiste;
 pub mod fallschirm;
 pub mod fernglas;
+/// (Munster) a scout car's observation head on its mast
+pub mod mast;
 pub mod fahrwerk;
 /// (Munster) what the Pegasus finds: directions, finds, the desks
 pub mod aufklaerung;
@@ -138,6 +143,8 @@ pub mod minen;
 pub mod schwimmen;
 pub mod raeumbahn;
 pub mod raeumschnur;
+/// (Munster) the low-loader: its deck, its ramps, what is tied down on it, its winches
+pub mod tieflader;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

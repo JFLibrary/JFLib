@@ -1,0 +1,74 @@
+// (Munster) Das Maschinengewehr M240B als Modell: das Gehäuse der Familie (mag_teile.jfs) ganz in Schwarz, die Schiene auf dem Deckel mit dem
+// Zielfernrohr (l85_teile.jfs), der gerippte Hitzeschutz über dem Lauf, darunter der Handschutz mit Schienen, der schwarze Schaft aus Kunststoff.
+// WAFFE.md und waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let ar = import("ar_teile.jfs")
+let lt = import("l85_teile.jfs")
+let mt = import("mag_teile.jfs")
+let M = import("m240b_masse.jfs")
+
+pm.all()
+wm.all()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let KUNST = "waffe_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let o = {k: 1.0, schwarz: SCHWARZ, griff: "waffe_griff", trage: KUNST, mat: SCHWARZ}
+let S = mt.S
+
+/// der Handschutz unter dem Lauf um das Gasrohr, an den Seiten Schienen, dazwischen Rillen
+fn handschutz() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe handschutz ${name}")) }
+  add(ww.laengs([[-0.0235, 0.0090], [-0.0165, 0.0020], [0.0165, 0.0020], [0.0235, 0.0090], [0.0235, 0.0400], [-0.0235, 0.0400]], 0.2460, 0.4300, 0.0028), KUNST, "schale")
+  add(ww.seiten(ww.schiene(0.2900, 0.4240, 0).rotate_z(-90).move(0.0230, 0.0250, 0)), SCHWARZ, "schienen")
+  add(geom.merge([kiste(-0.0130, 0.0008, 0.2560 + i * 0.0140, 0.0130, 0.0030, 0.2620 + i * 0.0140).bevel(0.0007, 1) for i in 0..12]), KUNST, "rippen")
+  return t
+}
+
+/// der Hitzeschutz auf dem Lauf (im Bezug der Waffe): eine halbrunde Schale, quer gerippt, mit dunklen Schlitzen, vorn und hinten ihre Bügel
+fn hitzeschutz() {
+  let bogen = fn(ra, ri, a) {
+    let n = 8
+    let p = fn(r, w) { return [r * math.cos_deg(w), r * math.sin_deg(w)] }
+    return geom.region([[p(ra, -a + (180.0 + 2 * a) * i / n) for i in 0..n + 1] + [p(ri, 180.0 + a - (180.0 + 2 * a) * i / n) for i in 0..n + 1]], 1.0)
+  }
+  let b = fn(ra, ri, a, z0, z1) { return bogen(ra, ri, a).scale(1, 1, z1 - z0).move(0, S, z0) }
+  let rippen = [b(0.0262, 0.0232, 4.0, 0.3160 + i * 0.0190, 0.3225 + i * 0.0190) for i in 0..16]
+  let schlitze = []
+  for i in 0..5 { for w in [-52, 0, 52] { schlitze.push(kiste(-0.0030, 0.0228, 0.3240 + i * 0.0570, 0.0030, 0.0244, 0.3530 + i * 0.0570).rotate_z(w).move(0, S, 0)) } }
+  return [teil(b(0.0240, 0.0212, 6.0, 0.3040, 0.6160), KUNST, "hitzeschutz"), teil(geom.merge(rippen), KUNST, "hitzeschutz rippen"), teil(geom.merge(schlitze), "panzer_dunkel", "hitzeschutz schlitze"),
+    teil(geom.merge(b(0.0252, 0.0120, 2.0, 0.3000, 0.3080), b(0.0252, 0.0112, 2.0, 0.6120, 0.6200)), SCHWARZ, "hitzeschutz buegel")]
+}
+
+fn waffe() {
+  let t = mt.gehaeuse(o) + mt.kimme(o, 0.0, true) + handschutz()
+  t += mt.schaft([[-0.0980, 0.0680], [-0.0980, 0.0120], [-0.1300, 0.0060], [-0.1700, -0.0060], [-0.2500, -0.0480], [-0.3000, -0.0700], [-0.3610, -0.0780], [-0.3610, 0.0680], [-0.3200, 0.0710], [-0.1500, 0.0710]], 0.0420, KUNST, -0.3600, -0.0780, 0.0690, "panzer_gummi")
+  // im Schaft die Mulde für die Hand und zwei Rippen je Seite
+  t.push(teil(ww.seiten(geom.merge(ww.flanke([[[-0.1500, 0.0520], [-0.1500, 0.0360], [-0.3400, 0.0280], [-0.3400, 0.0520]]], 0.0206, 0.0016, 0.0008), ww.flanke([[[-0.2560, 0.0120], [-0.2560, -0.0340], [-0.3400, -0.0600], [-0.3400, 0.0120]]], 0.0206, 0.0016, 0.0008))), KUNST, "waffe schaft felder"))
+  return t
+}
+
+/// der Deckel mit der Schiene, darauf das Zielfernrohr der L85 (im Bezug der Waffe gebaut)
+fn deckel() {
+  let g = mt.DECKEL
+  let fern = lt.zielfernrohr(-0.0100, mt.HOCH + 0.0093, M.VISIERE[0].auge[1], M.VISIERE[1].auge[1])
+  return mt.deckel(o, true) + [teil(t.m.move(0, -g[1], -g[2]), t.mat, t.name.replace("waffe ", "deckel ")) for t in fern]
+}
+
+/// der Lauf mit dem Hitzeschutz, vorn der Feuerdämpfer mit fünf Schlitzen
+fn lauf() {
+  let fd = ww.feuerdaempfer(0.0135, 0.8320, M.MUENDUNG[2], S, 5)
+  return mt.lauf(o, 0.7950, 0.8330, 0.1120) + mt.am_lauf(hitzeschutz() + [teil(fd[0], STAHL, "feuerdaempfer"), teil(fd[1], "panzer_dunkel", "feuerdaempfer schlitze")])
+}
+
+fn gelenk(n) { return n == "deckel" ? deckel() : n == "lauf" ? lauf() : n == "abzug" ? ar.abzug(o) : mt.gelenk(n, o) }
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(14000)

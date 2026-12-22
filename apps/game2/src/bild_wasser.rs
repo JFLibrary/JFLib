@@ -16,17 +16,18 @@ use game2_core::panzer::Stand as PanzerStand;
 use render3d::effects::{Dose, Effects, Source};
 use render3d::{GpuClass, Ripple, Scene, Water, WaterCell, WaterDetail, WaterLook};
 
-/// a cell's edge (m), how far the map reaches (x0, z0, x1, z1): the river's whole course
+/// a cell's edge (m), how far the map reaches (x0, z0, x1, z1): the river as far as the map's own ground and trees (flugplatz.rs FLUR_AB; beyond
+/// it one sees it only from the air: bild_weite.rs)
 const ZELLE: f64 = 2.0;
-const FELD: [f64; 4] = [700.0, -1280.0, 1212.0, 1280.0];
+const FELD: [f64; 4] = [700.0, -1696.0, 1212.0, 1696.0];
 /// the woods' heights around: a square's edge (m)
 const KRONEN: f64 = 4.0;
 
 /// how the river looks: greenish brown from the bog, one sees half a metre into it
 pub fn aussehen() -> WaterLook {
     let mut l = WaterLook::new();
-    l.absorb = [1.05, 0.72, 1.15];
-    l.body = [0.034, 0.040, 0.020];
+    l.absorb = [0.95, 0.78, 1.08];
+    l.body = [0.047, 0.048, 0.031];
     l.around = [0.045, 0.062, 0.026];
     l
 }
@@ -39,7 +40,9 @@ fn schaum(g: &Gelaende, hindernisse: &[Hindernis], x: f64, z: f64, tief: f64, v:
     let mut s = 0.0f64;
     // fast and shallow: white water over the stones
     if v > 0.55 && tief > 0.0 {
-        s = s.max(0.42 * munster::stufe(1.5, 0.7, tief) * munster::stufe(0.55, 1.2, v));
+        // (in patches: some stones lie higher than others)
+        let stelle = munster::stufe(0.35, 0.75, munster::rausch(x, z, 6.0, 71));
+        s = s.max((0.06 + 0.40 * stelle) * munster::stufe(1.5, 0.7, tief) * munster::stufe(0.55, 1.2, v));
     }
     for &(p, lang_um, breit, hell) in hindernisse {
         // (a wake of flecks behind each pier and stone, along the current)
@@ -141,7 +144,7 @@ pub fn karte(g: &Gelaende, klasse: GpuClass) -> Water {
         }
         let v = g.stroemung(x, z);
         let schnell = sqrt(v[0] * v[0] + v[1] * v[1]);
-        w.cells[i] = WaterCell { flow: v.map(|v| v as f32), foam: schaum(g, &hindernisse, x, z, tief, schnell) as f32, ..WaterCell::at(y) };
+        w.cells[i] = WaterCell { flow: v.map(|v| v as f32), foam: schaum(g, &hindernisse, x, z, tief, schnell) as f32, deep: max(y - g.hoehe(x, z), 0.0) as f32, ..WaterCell::at(y) };
     }
     // ---- the woods' tops
     let rand = 170.0;
@@ -221,7 +224,7 @@ impl Stand {
             if schnell > 0.25 && !unter {
                 let hin = if v > 0.0 { 1.0 } else { -1.0 };
                 let kraft = min(schnell, 6.0);
-                for (weit, push, foam) in [(0.86, 0.9, 0.22), (-0.92, -0.75, 0.55)] {
+                for (weit, push, foam) in [(0.86, 0.9, 0.11), (-0.92, -0.75, 0.18)] {
                     for seite in [-0.5, 0.5] {
                         let a = hin * weit * halb.z - mitte.z;
                         let o = [l.pos.x + vorn.x * a + quer[0] * seite * halb.x, l.pos.z + vorn.z * a + quer[1] * seite * halb.x];

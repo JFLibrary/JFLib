@@ -1,0 +1,52 @@
+// (Munster) Die Materialien der Su-35S: zwei matte Blaugrau, oben dunkel, unten hell, das Radom und die Kappen der Leitwerke noch dunkler; blankes Blech um
+// die Triebwerke; Scheiben, Cockpit, Düsen, Fahrwerk; und was nach dem Absturz davon bleibt.  Ohne Hoheitszeichen und ohne Schrift.  Was sie trägt, ist das
+// des Eurofighters in etwas anderer Form, darum sind auch dessen Materialien da.
+let em = import("eurofighter_material.jfs")
+let _defs = [
+  ["su35_lack", {texture: "paint", color: "#5b6a78", tile: 2.8, wear: 0.16, roughness: 0.66, seed: 1601}],
+  ["su35_unten_lack", {texture: "paint", color: "#93a5b2", tile: 2.8, wear: 0.18, roughness: 0.66, seed: 1602}],
+  ["su35_radom", {texture: "paint", color: "#3b444c", tile: 1.6, wear: 0.14, roughness: 0.62, seed: 1603}],
+  ["su35_kante", {texture: "paint", color: "#6b7a88", tile: 1.0, wear: 0.18, roughness: 0.66, seed: 1604}],       // Vorderkanten, Ränder der Klappen
+  ["su35_fuge", {color: "#3a434b", roughness: 0.8}],
+  ["su35_fuge_unten", {color: "#6a7a86", roughness: 0.8}],
+  ["su35_zeichen", {texture: "paint", color: "#c3ccd2", tile: 0.8, wear: 0.30, seed: 1605}],                       // eine neutrale Nummer
+  ["su35_warnung", {texture: "paint", color: "#a2584c", tile: 0.8, wear: 0.30, seed: 1606}],
+  ["su35_weiss", {texture: "paint", color: "#ccd3d5", tile: 0.7, wear: 0.25, seed: 1607}],                         // das Fahrwerk
+  ["su35_schacht", {texture: "paint", color: "#a9b3ae", tile: 0.8, wear: 0.32, seed: 1608}],
+  ["su35_felge", {texture: "paint", color: "#3f7a50", tile: 0.6, wear: 0.30, seed: 1609}],                         // die grünen Felgen
+  ["su35_kanal", {texture: "paint", color: "#8e9a9f", tile: 1.0, wear: 0.20, seed: 1610}],                         // der Einlauf innen
+  ["su35_blank", {texture: "zinc", color: "#a7abad", tile: 0.4, wear: 0.3, roughness: 0.30, seed: 1611}],
+  ["su35_titan", {texture: "zinc", color: "#8d8b86", tile: 0.7, wear: 0.45, roughness: 0.42, seed: 1612}],         // das blanke Blech um die Triebwerke
+  ["su35_stahl", {texture: "cast_iron", color: "#565a5c", tile: 0.4, wear: 0.35, seed: 1613}],
+  ["su35_duese", {texture: "cast_iron", color: "#5a5654", tile: 0.5, wear: 0.40, seed: 1614}],                     // die Lamellen
+  ["su35_hitze", {texture: "cast_iron", color: "#393633", tile: 0.6, wear: 0.5, seed: 1615}],
+  ["su35_keramik", {texture: "cast_iron", color: "#6d6961", tile: 0.7, wear: 0.35, seed: 1616}],
+  ["su35_gummi", {color: "#1c1c1c", roughness: 0.92}],
+  ["su35_scheibe", {color: "#a3aeb0", roughness: 0.04, alpha: 0.12}],
+  ["su35_glas", {color: "#b9d4c2", roughness: 0.04, alpha: 0.05}],                                               // die Scheibe des Blickfelddarstellers
+  ["su35_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["su35_innen", {texture: "paint", color: "#4d565b", tile: 0.7, wear: 0.22, seed: 1617}],
+  ["su35_tafel", {texture: "paint", color: "#212628", tile: 0.6, wear: 0.2, seed: 1618}],
+  ["su35_schirm", {color: "#0c1718", roughness: 0.10}],
+  ["su35_bild", {color: "#7fd6a0", roughness: 0.5}],
+  ["su35_polster", {texture: "linen", color: "#4a4e44", tile: 0.3, wear: 0.4, count: 48, seed: 1619}],
+  ["su35_gurt", {texture: "linen", color: "#86826a", tile: 0.2, wear: 0.3, count: 40, seed: 1620}],
+  ["su35_gelb", {texture: "paint", color: "#c9a23a", tile: 0.6, wear: 0.35, seed: 1621}],
+  ["su35_rot", {color: "#a3241c", roughness: 0.35}],
+  ["su35_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  ["su35_blatt", {texture: "zinc", color: "#6f7678", tile: 0.4, wear: 0.4, roughness: 0.35, seed: 1622}],         // die Schaufeln
+  // ---- was darunter hängt
+  ["su35_flugkoerper", {texture: "paint", color: "#d3d7d6", tile: 0.8, wear: 0.22, seed: 1623}],
+  ["su35_bombe", {texture: "paint", color: "#6b7668", tile: 0.8, wear: 0.3, seed: 1624}],
+  // ---- nach dem Absturz
+  ["su35_blech", {texture: "zinc", color: "#6c6f71", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 1625}],
+  ["su35_grundierung", {texture: "paint", color: "#8a8a5c", tile: 0.9, wear: 0.4, seed: 1626}],
+  ["su35_angebrannt_lack", {texture: "burnt", color: "#5a6063", color2: "#4d4943", tile: 2.6, wear: 0.22, seed: 1627}],
+  ["su35_verkohlt_lack", {texture: "burnt", color: "#3b3c3c", color2: "#302d29", tile: 1.9, wear: 0.30, seed: 1628}],
+  ["su35_gerippe_brand", {texture: "burnt", color: "#7c786f", color2: "#69645b", tile: 1.0, wear: 0.06, seed: 1629}],
+  ["su35_alu", {texture: "zinc", color: "#7b7974", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 1630}],
+]
+fn all() {
+  em.all()
+  for d in _defs { model.material(d[0], d[1]) }
+}

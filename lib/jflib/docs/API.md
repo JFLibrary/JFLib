@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers) · [water.rs](#render3dwaterrs)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -23154,6 +23154,16 @@ VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH
 /// (engine wave 1) smoke, dust and fire: the puffs (smoke.rs), the making of their pictures (smoke_sheet.rs)
 SMOKE_WGSL: &str = concat!(include_str!("smoke.wgsl"), include_str!("air_ove ...
 SMOKE_SHEET_WGSL: &str = include_str!("smoke_sheet.wgsl")
+/// (GAME2, the river) water (water.rs): it lies in the same air
+WATER_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over. ...
+VS_WATER_SPV: &[u32] = spv::VS_WATER
+FS_WATER_SPV: &[u32] = spv::FS_WATER
+FS_WATER_MOVED_SPV: &[u32] = spv::FS_WATER_MOVED
+FS_WATER_COPY_SPV: &[u32] = spv::FS_WATER_COPY
+FS_UNDER_SPV: &[u32] = spv::FS_UNDER
+VS_RIPPLE_PUSH_SPV: &[u32] = spv::VS_RIPPLE_PUSH
+FS_RIPPLE_PUSH_SPV: &[u32] = spv::FS_RIPPLE_PUSH
+FS_RIPPLE_STEP_SPV: &[u32] = spv::FS_RIPPLE_STEP
 CS_SMOKE_SPV: &[u32] = spv::CS_SMOKE
 VS_WHOLE_SPV: &[u32] = spv::VS_WHOLE
 FS_DISTANCE_SPV: &[u32] = spv::FS_DISTANCE
@@ -23291,7 +23301,7 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   - `indices: u32`
   - `base_vertex: u32`
   - `vertices: u32`
-  - `wide: bool` -- its indices are 32 bits wide: more than 65536 vertices
+  - `wide: bool` -- its indices are 32 bits wide: more than 65536 vertices (a level that shares them: an index beyond 65535)
   - `center: [f64; 3]`
   - `radius: f64`
 
@@ -23378,6 +23388,14 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`fn add_mesh(&mut self, m: &MeshData) -> Result<MeshId>`**
   a mesh into the pools (they grow; nothing waits).  The vertices must be there in equal numbers, the
   indices in threes and in range, positions finite.
+- **`fn add_mesh_level(&mut self, of: MeshId, level: &MeshData) -> Result<MeshId>`**
+  (game 2's model list) a coarser mesh over the vertices of one that is there: only its indices take room in the pools.
+  `level` has `of`'s positions, normals and uvs as add_mesh got them (the bounding sphere is worked out from those its
+  triangles use; nothing of them is copied) and its own indices.  Else a mesh like any other: for set_lods, for
+  instances, for remove_mesh, in any order (the vertices come free with the last mesh that uses them).  Its indices are
+  16 bits wide when the highest is below 65536, whatever `of`'s are: vertices in an order that begins with the coarsest
+  level's make them so and lie together when it is drawn.  Invalid for a mesh the renderer does not have, a posed mesh
+  (its vertices are its instance's), another number of vertices, indices not in threes or out of range
 - **`fn add_impostor(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId>`**
   (GAME2 wave 4b) an impostor (impostor::bake) as a mesh: its two atlases as textures (albedo sRGB, normals linear, trilinear),
   a quad of four vertices that carry the impostor (draw.wgsl: the sphere's centre and radius, the corner, the frames a
@@ -23756,10 +23774,20 @@ same calls give the same particles.  Without puffs (Quality::smoke None) the lay
   - `Steel` -- once: a blow on steel: sparks along its direction, a flash, a wisp of smoke
   - `Blow` -- once: a ring of dust that a blow of air drives off over the ground (a metre; Dose::tint: the ground's colour)
   - `Chip` -- once: a small blow on stone or wood: a puff of dust, splinters (a bullet's; Dose::tint: the colour)
+  - `Pyre` -- (2026-12-22) the thick black column over a burning wreck, of oil and rubber: it shoots up, bends over and trails off far downwind (a tank's;
+    Fire beside it for its flames).  With Scene::set_gusts it sways
+  - `Pall` -- (2026-12-22) once: what a blast leaves standing in the air, thinning out for ten seconds (3 m across; Dose::tint: smoke's or dust's colour)
+  - `Fume` -- (2026-12-22) once: the thick smoke of a gun that hangs before it and drifts off, along its direction (a calibre of 0.1 m; Muzzle for its flash)
+  - `Wake` -- (2026-12-22) the cloud of dust a vehicle leaves hanging behind it (a track; Dust for what it throws up; Dose::tint: the ground's colour)
+  - `Wall` -- (2026-12-22) a smoke screen's cloud that goes with the wind and tears as its source weakens (a grenade's, about 8 m across)
+  - `Splash` -- (water) once: something strikes water: a white column that goes up and falls back, a crown around it, drops, a mist that drifts off (a
+    shell of 0.1 m; along its direction: up)
+  - `Churn` -- (water) what wheels and tracks throw up out of water (a track)
+  - `Mist` -- (water) the spray a rotor drives off a water's surface, along its direction (a metre)
 
 **`impl Effect`**
 
-- **`const ALL: [Effect; 19] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::St ...`**
+- **`const ALL: [Effect; 27] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::St ...`**
 
 - **`struct Dose`**
   (engine wave 1) where and how much of an effect.  Made with `new` and changed field by field (it may grow)
@@ -24469,6 +24497,10 @@ PLANT_PARTS_MAX: usize = 2
   - `patches: f32`
   - `ground: f32` -- the share of the ground's colour and light it has at its reach (0 ..= 1): a field without an end one can see
   - `lies: f32` -- how far it lies down where the mask's second channel says so (0 ..= 1)
+  - `heights: [f32; 2]` -- the least and the greatest height of the ground (world y, m) they grow at (-inf and inf: any), thinner in a tenth of the band at
+    both ends (at most 25 cm): reeds in shallow water
+  - `near: f32` -- so near the eye (m, across the ground; 0 ..= 10) none of it is seen, at twice that all of it (0: it stands there too): what is as
+    tall as a man would hide everything
   - `shadow: Option<u32>` -- it casts into the first two cascades of the sun, with this level: with its parts without holes alone when it has such
     (None: no shadow)
   - `seed: u32` -- the hash's own number: another one, other places
@@ -24909,6 +24941,15 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (engine wave 1) the wind along x and z in metres a second (none at first; not finite: none, at most 100 m/s): what
   moves with the air -- clouds, plants, smoke -- takes it from here.  Nothing else changes by it
 - **`fn wind(&self) -> [f32; 2]`**
+- **`fn set_gusts(&mut self, g: Option<&crate::smoke::Gusts>) -> Result<()>`**
+  (2026-12-22) how restless the wind is for puffs of smoke and dust born from now on (Emitter::puff; None, as at first: it blows evenly, as
+  strongly high up as at the ground).  Invalid for values out of range
+- **`fn gusts(&self) -> Option<crate::smoke::Gusts>`**
+- **`fn set_stirs(&mut self, v: &[crate::smoke::Stir]) -> Result<()>`**
+  (2026-12-22) what stirs the puffs in the next frames, at most smoke::STIRS_MAX (none at first).  A puff is where it would be without them,
+  driven apart by what is there now: one that grows and fades softly is seen as air that blows and calms down.  Invalid for values out of
+  range and for too many
+- **`fn stirs(&self) -> &[crate::smoke::Stir]`**
 - **`fn set_tonemap(&mut self, t: Tonemap)`**
   Tonemap::Neutral at first
 - **`fn set_shadows(&mut self, s: Option<&Shadows>) -> Result<()>`**
@@ -25321,11 +25362,56 @@ sheets, and per depth attachment (Node) the layer's images.
     other go much the same way, so the cloud curls
   - `shade: f32` -- how much its cloud shades it (0 ..= 1): those on the side away from the sun, seen from where it was born, are darker
   - `through: f32` -- how much brighter it is before the sun, as light comes through it (0: as from every side)
+  - `stirred: bool` -- what stirs the air stirs it too (Scene::set_stirs); false for what that air blew up itself (the dust under a rotor)
 
 **`impl Puff`**
 
 - **`const fn new(sheet: Sheet) -> Puff`**
   evenly growing, coming over the first tenth of its life and going from half of it on, at random turns, with the whole wind
+
+- **`struct Gusts`**
+  (2026-12-22) how restless the scene's wind is (Scene::set_gusts).  Puffs with a drag feel it by their share of the wind (Puff::wind); a
+  column of smoke bends over, sways and trails off in a long banner, a wall of it goes along unevenly and leans.  Made with `new` and changed
+  field by field (it may grow)
+  - `strength: f32` -- how far the gusts go beside the mean wind (0: none, 1: as over open land, at most 4).  They travel with the wind: places near each
+    other feel the same one, a little later downwind
+  - `rise: f32` -- how much more wind there is a metre higher up than where a puff was born, as a share of it (0 ..= 1; 0.03 over open land)
+  - `clock: f64` -- what the gusts' clock is ahead of the scene's (s): a game whose rules know the wind too (`gusts`) gives its own clock less the scene's
+
+**`impl Gusts`**
+
+- **`const fn new() -> Gusts`**
+  as over open land, by the scene's clock
+
+- **`struct Stir`**
+  (2026-12-22) something that stirs the smoke about it (Scene::set_stirs): the air under a rotor, a vehicle that drives through.  It drives
+  the puffs apart, so that a hole opens over its place and what was in it piles up round the rim (none is lost: where it was thin it stays
+  thin).  Made with `new` and changed field by field (it may grow)
+  - `at: [f64; 3]` -- its foot on the ground
+  - `radius: f32` -- the hole's radius, how high it reaches (world units): it closes towards its top
+  - `height: f32`
+  - `spin: f32` -- how far it turns the smoke about itself (radians, at the foot), how far it lifts it, how far it takes it along (x, z; world units)
+  - `lift: f32`
+  - `along: [f32; 2]`
+
+```rust
+/// the most of them at once
+STIRS_MAX: usize = 24
+```
+
+**`impl Stir`**
+
+- **`const fn new(at: [f64; 3], radius: f32) -> Stir`**
+  a hole of this radius, half as high again
+- **`fn drives(&self, p: V3) -> V3`**
+  (tests, tools, a game's rules) where it drives what is at p: smoke.wgsl's `stirred` for one of them, in f64
+
+- **`fn gusts(t: f64) -> [f64; 2]`**
+  (2026-12-22; tests, tools, a game's rules) how far the gusts have carried what goes with a wind of 1 m/s until the moment t of their clock
+  (s): along the wind, across it (to the left as one looks along it from above, x to z), in m.  From one moment to another: the difference
+
+- **`fn gust_delay(wind: [f64; 2], at: V3) -> f64`**
+  (tests, tools, a game's rules) how much later than at the origin the gusts of this wind come to a place (s): they travel with it
 
 - **`struct Emission`**
   (engine wave 1) one birth of particles (Scene::emit_as).  Made with `new` and changed field by field (it may grow)
@@ -25363,7 +25449,12 @@ sheets, and per depth attachment (Node) the layer's images.
 - **`fn place(rec: &[u32], age: f64) -> V3`**
   (tests and tools) where a record is at this age (s), relative to what it was made with (Scene::smoke_origin), as smoke.wgsl's `place` computes it, in f64: gravity along
   -y and a linear drag towards the wind, v' = -k (v - w) + g, in closed form; the swirl, four waves of its phases each across its own
-  direction, that grows in with 1 - e^(-rate t); lifted off the ground by a smooth maximum
+  direction, that grows in with 1 - e^(-rate t); lifted off the ground by a smooth maximum.  (2026-12-22) With Gusts: the wind grows evenly with
+  the height over its birth, w (1 + rise (y - y0)), which has a closed form too; the gusts carry it from where they were at its birth to where
+  they are, as soon as its drag lets them
+
+- **`fn place_among(rec: &[u32], age: f64, stirs: &[Stir], origin: V3) -> V3`**
+  (tests and tools) `place` where these stir the air (Scene::set_stirs; origin: Scene::smoke_origin)
 
 **`impl Renderer`**
 
@@ -25698,6 +25789,116 @@ CLASS_MAX: u32 = CLASS_MIN << (CLASSES - 1)
 - **`fn mip_chain(d: &TextureData) -> Vec<Vec<u8>>`**
   what add_texture uploads, without a device (tools, measurements): the texels resampled to their class's
   size, then each mip level down to 1 x 1; rows of 4 bytes per texel.  Empty when the data is too short
+
+### `render3d/water.rs`
+
+Source: [`lib/render3d/water.rs`](../../../lib/render3d/water.rs)
+
+```text
+water -- (GAME2, the river) still and running water of a scene with air (docs/RENDER3D.md "Wasser", water.wgsl).
+
+  let mut w = Water::new([x, z], 2.0, [w, h]);           a map of cells: where there is water, how it runs, where it foams
+  w.cells[i] = WaterCell { flow: [0.0, 0.6], ..WaterCell::at(level) };
+  w.look_around(&|x, z| tops_of_trees(x, z), 160.0);     how high woods and banks stand around, for what the picture does not show
+  scene.set_water(Some(&w))?;
+  each frame: scene.set_ripples(&[Ripple::new(at, 1.2, 0.8)])?;   what stirs it: hulls, wheels, shells, a rotor's wind
+
+The surface is drawn over the finished picture of everything solid, before what is seen through (blended instances, smoke): a pass of its
+own that reads the depth buffer and a copy of the picture.  Only where there is water in the view does it cost anything.  The bed is the
+scene's own ground: how deep it lies the depth buffer says.  Nothing here says where a thing floats: that is the caller's.
+
+The ripples are a field of cells around the eye that goes with it, stepped sixty times a second (four steps a frame at most).
+```
+
+- **`struct WaterCell`**
+  (GAME2, the river) a cell of the map
+  - `level: f64` -- the surface's height (y); no water: NAN.  Cells beside each other of one water have the same
+  - `flow: [f32; 2]` -- how it runs (x, z; m/s)
+  - `foam: f32` -- how much it foams by itself: 0 not, 0.3 in flecks, 1 white
+  - `deep: f32` -- how deep it is over the ground (m; 0: not said).  Waves lie calmer where it is shallow; with this a body just under the surface is no bank
+  - `skyline: [f32; 8]` -- the sine of how high what stands around rises over the surface, for eight directions from +x towards +z (Water::look_around)
+
+**`impl WaterCell`**
+
+- **`const DRY: WaterCell = WaterCell { level: f64::NAN, flow: [0.0; 2], foam: 0.0, d ...`**
+  no water
+- **`const fn at(level: f64) -> WaterCell`**
+  still water at this height
+
+- **`struct WaterLook`**
+  (GAME2, the river) how water looks.  Made with `new` and changed field by field (it may grow)
+  - `absorb: [f32; 3]` -- what a metre of it takes of red, green and blue light (1/m)
+  - `body: [f32; 3]` -- its own colour where it is deep (albedo)
+  - `around: [f32; 3]` -- the colour of what stands around it where the picture does not show it (albedo)
+  - `waves: f32` -- how steep the current's waves are (1: a calm river's), the wind's
+  - `wind: f32`
+  - `foam: f32` -- how much of the cells' foam there is
+  - `drift: [f32; 2]` -- the wind's way (x, z; m/s): where its waves go
+
+**`impl WaterLook`**
+
+- **`const fn new() -> WaterLook`**
+  a river of the lowland: greenish brown, one sees a good half metre into it
+
+- **`struct WaterDetail`**
+  (GAME2, the river) what of it a GPU draws
+  - `steps: u32` -- the steps of the mirrored ray through the picture, at most 48 (0: only the sky and the skyline are mirrored)
+  - `ripples: u32` -- the ripples' cells a side: 0 (none) or a power of two from 64 to 1024
+
+**`impl WaterDetail`**
+
+- **`const fn new(steps: u32, ripples: u32) -> WaterDetail`**
+- **`const fn for_class(c: GpuClass) -> WaterDetail`**
+  High 24 steps and 512 cells, Medium 16 and 512, Low 10 and 256, Software none
+
+- **`struct Water`**
+  (GAME2, the river) the water of a scene: a map of cells
+  - `corner: [f64; 2]` -- the first cell's corner (x, z), a cell's edge (m), how many (x, z)
+  - `cell: f64`
+  - `size: [u32; 2]`
+  - `cells: Vec<WaterCell>` -- row by row (x runs first)
+  - `look: WaterLook`
+  - `detail: WaterDetail`
+
+**`impl Water`**
+
+- **`fn new(corner: [f64; 2], cell: f64, size: [u32; 2]) -> Water`**
+  a dry map
+- **`fn middle(&self, i: usize) -> [f64; 2]`**
+  the middle of a cell
+- **`fn look_around(&mut self, height: &dyn Fn(f64, f64) -> f64, reach: f64)`**
+  how high what stands around rises, from its height at a place (woods, houses, banks), out to `reach` metres: for every wet cell
+
+- **`struct Ripple`**
+  (GAME2, the river) something that stirs the water in this frame
+  - `at: [f64; 2]` -- where (x, z)
+  - `radius: f32` -- how far (m)
+  - `push: f32` -- how fast it pushes the surface down (m/s; below 0: up)
+  - `foam: f32` -- how much foam it makes a second
+
+**`impl Ripple`**
+
+- **`const fn new(at: [f64; 2], radius: f32, push: f32) -> Ripple`**
+- **`const fn foaming(self, foam: f32) -> Ripple`**
+
+```rust
+/// the most ripples a frame takes (the nearest to the eye)
+RIPPLES_MAX: usize = 128
+```
+
+**`impl Scene`**
+
+- **`fn set_water(&mut self, w: Option<&Water>) -> Result<()>`**
+  (GAME2, the river) the scene's water (Water), None (at first): none.  Its textures are made anew each time: for a water that stays.  The
+  scene must have air when it is prepared (Scene::set_air), its depth attachment is sampled.  Invalid for values out of range
+- **`fn has_water(&self) -> bool`**
+- **`fn set_water_look(&mut self, l: &WaterLook) -> Result<()>`**
+  (GAME2, the river) how the water looks from the next frame on (its map stays).  Invalid without water or for values out of range
+- **`fn set_ripples(&mut self, v: &[Ripple]) -> Result<()>`**
+  (GAME2, the river) what stirs the water in the next frames (none at first): the nearest RIPPLES_MAX to the eye count.  Invalid for
+  values out of range
+- **`fn ripple_field(&self) -> Option<(&Texture, [f64; 2], f64)>`**
+  (tests, tools) the ripples' field of the last frame: a texture of (height, speed, foam) and its corner (x, z), a cell's edge
 
 ## render2d
 
@@ -84385,6 +84586,11 @@ target as the queries (checked by physicstest's checksums).
   the velocity of the body's point that is at `point` now
 - **`fn mass(&self, id: BodyId) -> Option<MassProps>`**
   the mass properties (in the shape's frame; mass 0 for static and kinematic bodies)
+- **`fn set_mass(&mut self, id: BodyId, mass: MassProps) -> bool`**
+  other mass properties for a dynamic body while the simulation runs (a lorry that is loaded, a tank that empties) ->
+  false, and nothing changed, when the id is dead, the body is not dynamic or they are not valid.  The body stays where
+  it is and every point of it keeps its velocity (its centre of mass moves in it, so [`Simulation::velocity`] is
+  another point's from now on); it wakes.  A body with `fixed_rotation` keeps its rotation
 - **`fn is_awake(&self, id: BodyId) -> bool`**
   is it awake (a static body never is)
 - **`fn set_iso(&mut self, id: BodyId, iso: Iso) -> bool`**

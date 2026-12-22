@@ -1,0 +1,47 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster) the small drones' boxes on foot, headless: before the shelf (`cmd 140 0`) E lifts the Puma's box, on the yard (`cmd 140 1`) the left
+# button shows the place, again sets it up, E packs it again; behind the lorry (`cmd 140 2`) E loads it, and takes it out.  The bar at the
+# bottom and the hints say what goes.  Pictures build/kisten_*.png
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 140 0
+wait 500
+expect text:"[E]  RQ-20 Puma aufheben" exists
+shot build/kisten_regal.png
+key e
+wait 600
+expect text:"[E]  Kiste abstellen" exists
+shot build/kisten_hand.png
+cmd 140 1
+wait 400
+down 640,360
+wait 60
+up 640,360
+wait 300
+shot build/kisten_umriss.png
+down 640,360
+wait 60
+up 640,360
+wait 900
+expect text:"Drohne aufstellen" exists
+shot build/kisten_arbeit.png
+wait 2400
+expect text:"[E]  Kiste abstellen" missing
+shot build/kisten_platz.png
+expect text:"[E]  Drohne einpacken" exists
+key e
+wait 3200
+expect text:"[E]  Kiste abstellen" exists
+cmd 140 2
+wait 500
+expect text:"[E]  Kiste einladen" exists
+key e
+wait 600
+expect text:"[E]  Kiste ausladen" exists
+shot build/kisten_lkw.png
+key e
+wait 600
+expect text:"[E]  Kiste einladen" exists

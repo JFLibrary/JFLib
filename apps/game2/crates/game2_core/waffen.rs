@@ -235,6 +235,17 @@ pub const RPG_29: Waffe = Waffe { name: "RPG-29", kaliber: 105.0, durchschlag: 7
 
 pub const IGLA_S: Waffe = Waffe { name: "Igla-S", kaliber: 72.0, v0: 600.0, wirkung: 1.2, ladung: 1.2, reichweite: 6_000.0, ..STINGER };
 
+pub const AT4: Waffe = Waffe { name: "AT4", kaliber: 84.0, durchschlag: 420.0, v0: 220.0, wucht: 500.0, ..RGW_90 };
+
+pub const RPG_7: Waffe = Waffe { name: "RPG-7", kaliber: 85.0, durchschlag: 500.0, v0: 180.0, wirkung: 0.85, wucht: 420.0, ..PANZERFAUST_3 };
+
+pub const NLAW: Waffe = Waffe { name: "NLAW", kaliber: 150.0, durchschlag: 600.0, v0: 200.0, wucht: 700.0, ..PANZERFAUST_3 };
+
+pub const JAVELIN: Waffe = Waffe { name: "Javelin", kaliber: 127.0, durchschlag: 760.0, v0: 170.0, wirkung: 1.05, wucht: 900.0, ..PANZERFAUST_3 };
+
+/// the one from the shoulder (the Stormer's are STARSTREAK)
+pub const STARSTREAK_1: Waffe = Waffe { name: "Starstreak", kaliber: 130.0, durchschlag: 40.0, v0: 1100.0, wirkung: 1.2, ladung: 1.2, reichweite: 7_000.0, ..STINGER };
+
 pub const MOERSER_120: Waffe = Waffe { name: "120-mm-Mörser", kaliber: 120.0, durchschlag: 40.0, v0: 320.0, nachladen: 6.0, vorrat: 40, rueckstoss: 200.0, wirkung: 1.0, spreng: 13.0, ladung: 3.5, ..PZH_155 };
 
 /// the Warrior's gun: two clips of three
@@ -300,6 +311,33 @@ pub const BOHDANA_155: Waffe = Waffe { nachladen: 11.0, vorrat: 20, ..CAESAR_155
 
 /// the older one of that calibre
 pub const PKM: Waffe = Waffe { name: "PKM", v0: 825.0, tempo: 10.8, magazin: 100, ..MG5 };
+
+/// the Rafale's gun
+pub const NEXTER_30: Waffe = Waffe { name: "30-mm-Bordkanone", kaliber: 30.0, durchschlag: 56.0, v0: 1025.0, tempo: 40.0, magazin: 125, vorrat: 125, ..BK_27 };
+
+pub const MICA: Waffe = Waffe { name: "MICA", ..IRIS_T };
+
+/// the Su-35S's gun, its missiles against what flies
+pub const GSCH_30: Waffe = Waffe { v0: 870.0, tempo: 28.0, magazin: 150, vorrat: 150, wirkung: 0.32, spreng: 2.2, ..NEXTER_30 };
+
+pub const R_73: Waffe = Waffe { name: "R-73", ..IRIS_T };
+
+pub const R_77: Waffe = Waffe { name: "R-77", reichweite: 12_000.0, ..METEOR };
+
+/// the F-16AM's
+pub const M61_20: Waffe = Waffe { name: "20-mm-Bordkanone", kaliber: 20.0, durchschlag: 34.0, v0: 1030.0, tempo: 60.0, magazin: 510, vorrat: 510, wirkung: 0.15, spreng: 1.4, ..BK_27 };
+
+pub const AIM_9: Waffe = Waffe { name: "AIM-9", ..IRIS_T };
+
+pub const AIM_120_2: Waffe = Waffe { name: "AIM-120", magazin: 2, vorrat: 2, reichweite: 12_000.0, ..METEOR };
+
+/// the list's other two on a tripod
+pub const STUGNA: Waffe = Waffe { name: "Stugna-P", durchschlag: 800.0, v0: 200.0, nachladen: 15.0, ..KORNET };
+
+pub const AKERON: Waffe = Waffe { name: "Akeron MP", durchschlag: 950.0, v0: 180.0, ..SPIKE_1 };
+
+/// one missile on the pole, the next ones in their cases
+pub const MISTRAL_1: Waffe = Waffe { magazin: 1, nachladen: 16.0, vorrat: 4, ..MISTRAL_2 };
 
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)

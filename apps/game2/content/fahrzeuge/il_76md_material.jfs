@@ -1,0 +1,33 @@
+// (Munster) Die Materialien nur der Il-76MD: ein mattes, helles Grau in drei Tönen, der Bauch ein wenig dunkler, die Verkleidungen der Radare dunkelgrau;
+// der Laderaum blassgrün gestrichen, sein Boden abgefahren; das Cockpit im kühlen Blaugrün; Triebwerke, Fahrwerk; und was ein Absturz davon übrig lässt.
+// Ohne Hoheitszeichen und ohne Schrift, nur eine neutrale Nummer und Warnmarken.
+let _lacke = [
+  ["lack", "#9aa0a2", 4.4, 0.20], ["lack2", "#939a9c", 4.0, 0.25], ["lack3", "#a1a6a7", 4.8, 0.18],       // Rumpf und Flügel
+  ["bauch", "#838a8d", 4.2, 0.32], ["feld", "#7b8285", 2.4, 0.24], ["radom", "#5d6366", 2.2, 0.16],
+  ["zeichen", "#4b5256", 1.0, 0.30], ["weiss", "#d8d9d2", 0.9, 0.28], ["innen", "#b3bdb0", 1.5, 0.22],
+  ["spant", "#95a394", 1.0, 0.24], ["boden", "#686d6c", 1.4, 0.55], ["tafel", "#2b2f31", 0.7, 0.20],
+  ["pult", "#5b8a86", 0.8, 0.22], ["gelb", "#d9a52e", 0.7, 0.30], ["rot", "#a63226", 0.5, 0.30], ["gruenlack", "#74806a", 1.0, 0.30]]
+fn all() {
+  let i = 0
+  for l in _lacke { model.material("il76_${l[0]}", {texture: "paint", color: l[1], tile: l[2], wear: l[3], seed: 2701 + i}); i += 1 }
+  model.material("il76_fuge", {color: "#666d70", roughness: 0.8})
+  model.material("il76_alu", {texture: "zinc", color: "#b0b4b6", tile: 0.7, wear: 0.35, roughness: 0.38, seed: 2721})
+  model.material("il76_stahl", {texture: "cast_iron", color: "#4d5255", tile: 0.6, wear: 0.35, seed: 2722})
+  model.material("il76_blank", {texture: "zinc", color: "#b3b8bb", tile: 2.6, wear: 0.10, roughness: 0.42, seed: 2731})
+  model.material("il76_heiss", {texture: "cast_iron", color: "#5f5a53", tile: 0.7, wear: 0.22, seed: 2723})
+  model.material("il76_gummi", {color: "#1b1c1d", roughness: 0.93})
+  model.material("il76_sitz", {texture: "linen", color: "#5a5746", tile: 0.35, wear: 0.35, count: 46, seed: 2724})
+  model.material("il76_gurt", {texture: "linen", color: "#8f8a72", tile: 0.2, wear: 0.3, count: 40, seed: 2725})
+  model.material("il76_matte", {texture: "linen", color: "#a4ab9c", tile: 0.5, wear: 0.45, count: 30, seed: 2726})
+  model.material("il76_scheibe", {color: "#6f8790", roughness: 0.05, alpha: 0.24})
+  model.material("il76_fenster", {color: "#22303a", roughness: 0.10})
+  model.material("il76_licht", {color: "#f3f1e2", roughness: 0.35})
+  model.material("il76_bild", {color: "#78d8a4", roughness: 0.4})
+  model.material("il76_lampe_rot", {color: "#c02a1e", roughness: 0.25})
+  model.material("il76_lampe_gruen", {color: "#259a5c", roughness: 0.25})
+  // ---- nach dem Absturz
+  model.material("il76_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.6})
+  model.material("il76_brand_lack", {texture: "burnt", color: "#66635d", color2: "#3f3831", tile: 8.5, wear: 0.20, seed: 2731})
+  model.material("il76_russ", {texture: "burnt", color: "#3f3a35", color2: "#241f1b", tile: 5.0, wear: 0.35, seed: 2732})
+  model.material("il76_blech", {texture: "zinc", color: "#75787a", tile: 0.8, wear: 0.9, roughness: 0.55, seed: 2733})
+}

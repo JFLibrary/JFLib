@@ -1,0 +1,48 @@
+// (Munster) Haut und innere Teile der Rafale (PANZER.md, FAHRZEUG.md): dünnes Blech und Kohlefaser, innen Triebwerke, Tanks, Munition, das Cockpit,
+// dazu was nur ein Flugzeug hat: die Tragflächen (fluegel) und was es steuert (ruder: Canards, Flaperons, Seitenruder).
+let KOERPER = [
+  // der Vorderrumpf mit der Nase, darauf die Haube des Cockpits
+  {gruppe: "wanne", art: "zy", von: -0.70, bis: 0.70, punkte: [[1.90, 1.40], [4.40, 1.60], [7.20, 1.88], [8.79, 2.23], [8.79, 2.25], [7.20, 2.72], [6.00, 2.98], [1.90, 3.45]],
+   platten: ["Rumpfboden", "Bugunterseite", "Radom", "Nase", "Radom", "Bugoberseite", "Rumpfoberseite", "Rumpf"], dicke: [4, 4, 5, 5, 5, 4, 4, 4], seite: 4, seitenname: "Rumpfseite"},
+  {gruppe: "wanne", art: "zy", von: -0.44, bis: 0.44, punkte: [[3.15, 3.10], [6.05, 2.94], [5.10, 3.58], [4.20, 3.78], [3.15, 3.48]],
+   platten: ["Cockpit", "Frontscheibe", "Kabinenhaube", "Kabinenhaube", "Rumpfrücken"], dicke: [3, 20, 8, 8, 4], seite: 8, seitenname: "Kabinenhaube"},
+  // der Mittelrumpf mit den Einläufen, das Heck bis zu den Düsen
+  {gruppe: "wanne", art: "zy", von: -1.34, bis: 1.34, punkte: [[-2.80, 1.36], [3.40, 1.42], [3.80, 2.36], [1.80, 2.72], [-0.80, 2.84], [-2.80, 2.80]],
+   platten: ["Rumpfboden", "Lufteinlauf", "Rumpfoberseite", "Rumpfoberseite", "Rumpfoberseite", "Rumpf"], dicke: [4, 5, 4, 4, 4, 4], seite: 4, seitenname: "Rumpfseite"},
+  {gruppe: "wanne", art: "zy", von: -0.98, bis: 0.98, punkte: [[-6.40, 1.80], [-5.65, 1.70], [-2.80, 1.36], [-2.80, 2.86], [-5.65, 2.60], [-6.40, 2.46]],
+   platten: ["Düsenverkleidung", "Triebwerksklappe", "Rumpf", "Rumpfoberseite", "Düsenverkleidung", "Schubdüsen"], dicke: [4, 4, 4, 4, 4, 6], seite: 4, seitenname: "Rumpfseite"},
+  {gruppe: "wanne", art: "zy", von: -0.44, bis: 0.44, punkte: [[-4.40, 2.60], [3.10, 2.60], [3.10, 3.48], [-1.00, 3.24], [-4.40, 2.86]],
+   platten: ["Rumpf", "Rumpf", "Rumpfrücken", "Rumpfrücken", "Heck"], dicke: [4, 4, 3, 3, 4], seite: 4, seitenname: "Rumpfrücken"},
+  // die Flügel
+  {gruppe: "wanne", art: "xz", von: 2.02, bis: 2.24, punkte: [[1.30, -4.65], [5.20, -4.50], [5.20, -3.00], [1.30, 1.25]],
+   platten: ["Flaperon", "Flügelspitze", "Flügelvorderkante", "Flügelwurzel"], dicke: [3, 3, 4, 4], seite: 4, seitenname: "Tragfläche"},
+  {gruppe: "wanne", art: "xz", von: 2.02, bis: 2.24, punkte: [[-1.30, 1.25], [-5.20, -3.00], [-5.20, -4.50], [-1.30, -4.65]],
+   platten: ["Flügelvorderkante", "Flügelspitze", "Flaperon", "Flügelwurzel"], dicke: [4, 3, 3, 4], seite: 4, seitenname: "Tragfläche"},
+  // das Seitenleitwerk
+  {gruppe: "wanne", art: "zy", von: -0.09, bis: 0.09, punkte: [[-4.50, 2.90], [-0.50, 3.24], [-3.10, 5.30], [-5.20, 5.30]],
+   platten: ["Leitwerk", "Leitwerk", "Leitwerk", "Seitenruder"], dicke: [4, 4, 3, 3], seite: 3, seitenname: "Seitenleitwerk"},
+  // die Canards
+  {gruppe: "wanne", art: "xz", von: 2.70, bis: 2.86, punkte: [[0.90, 1.85], [2.40, 1.70], [2.40, 2.04], [0.90, 3.40]],
+   platten: ["Canard", "Canard", "Canard", "Canard"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Canard"},
+  {gruppe: "wanne", art: "xz", von: 2.70, bis: 2.86, punkte: [[-0.90, 3.40], [-2.40, 2.04], [-2.40, 1.70], [-0.90, 1.85]],
+   platten: ["Canard", "Canard", "Canard", "Canard"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Canard"},
+  // die Kanone in der Schulter des rechten Kanals
+  {gruppe: "rohr", art: "zy", von: -0.09, bis: 0.09, punkte: [[0.00, -0.08], [2.28, -0.06], [2.28, 0.06], [0.00, 0.08]],
+   platten: ["Kanone", "Kanone", "Kanone", "Kanone"], dicke: [10, 14, 10, 10], seite: 10, seitenname: "Kanone"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [0.10, 1.76, -5.50], hi: [0.84, 2.50, -2.20]},
+  {name: "motor", gruppe: "wanne", lo: [-0.84, 1.76, -5.50], hi: [-0.10, 2.50, -2.20]},
+  {name: "tank", gruppe: "wanne", lo: [-0.80, 2.05, -2.00], hi: [0.80, 2.75, 2.40]},
+  {name: "tank", gruppe: "wanne", lo: [1.50, 2.06, -3.00], hi: [3.40, 2.21, -0.40]},
+  {name: "tank", gruppe: "wanne", lo: [-3.40, 2.06, -3.00], hi: [-1.50, 2.21, -0.40]},
+  {name: "munition", gruppe: "wanne", lo: [-1.24, 2.10, -0.80], hi: [-0.85, 2.60, 0.40]},
+  {name: "cockpit", gruppe: "wanne", lo: [-0.42, 2.10, 3.40], hi: [0.42, 3.60, 5.20]},
+  {name: "optik", gruppe: "wanne", lo: [-0.32, 2.02, 6.70], hi: [0.32, 2.50, 7.70]},
+  {name: "fluegel", gruppe: "wanne", lo: [1.38, 2.05, -3.80], hi: [4.60, 2.22, 0.00]},
+  {name: "fluegel", gruppe: "wanne", lo: [-4.60, 2.05, -3.80], hi: [-1.38, 2.22, 0.00]},
+  {name: "ruder", gruppe: "wanne", lo: [-0.07, 3.50, -4.70], hi: [0.07, 4.95, -3.95]},
+  {name: "ruder", gruppe: "wanne", lo: [1.02, 2.72, 1.90], hi: [2.10, 2.84, 2.90]},
+  {name: "ruder", gruppe: "wanne", lo: [-2.10, 2.72, 1.90], hi: [-1.02, 2.84, 2.90]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.08, -0.07, 0.10], hi: [0.08, 0.07, 1.90]},
+]

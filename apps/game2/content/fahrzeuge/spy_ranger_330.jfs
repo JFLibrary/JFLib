@@ -1,0 +1,22 @@
+// (Munster) Die Aufklärungsdrohne Spy'Ranger 330 auf ihrem leichten Katapult aus zwei Rohren, daneben ihr Rucksack.  Gruppen: rumpf und die Gelenke (Bezug der
+// Drohne), start (Katapult, Winde, Rucksack, Bezug des Bodens); die Maße: spy_ranger_330_masse.jfs.  Die Parameter stehen bei bauen in luna_werkzeug.jfs
+// (start=0, teile=1, gelenk_NAME=WERT, zustand=beschaedigt).
+let dw = import("luna_werkzeug.jfs")
+let om = import("spy_ranger_330_material.jfs")
+let M = import("spy_ranger_330_masse.jfs")
+let te = import("spy_ranger_330_teile.jfs")
+let wr = import("spy_ranger_330_wrack.jfs")
+
+om.all()
+dw.bauen(M, te, wr.wrack, "Spy'Ranger 330")
+dw.kameras(M, M.SPANNWEITE, [
+  ["nase", [0.72, 0.98, 1.45], [0.0, 0.76, 0.42], 34],
+  ["kamera", [0.46, 0.60, 0.98], [0.0, 0.72, 0.46], 32],
+  ["motor", [0.72, 1.12, -0.85], [0.0, 0.72, -0.18], 36],
+  ["leitwerk", [0.78, 0.86, -1.95], [0.0, 0.50, -1.08], 36],
+  ["ende", [2.35, 1.25, 0.95], [1.55, 0.88, 0.0], 34],
+  ["schlitten", [0.80, 0.56, 0.62], [0.0, 0.50, 0.0], 38],
+  ["winde", [-0.85, 0.62, -1.75], [0.0, 0.18, -1.05], 38],
+  ["schienenkopf", [1.10, 1.25, 3.05], [0.0, 0.80, 1.85], 40],
+  ["rucksack", [-1.75, 0.95, 0.55], [-0.95, 0.20, -0.45], 38],
+])

@@ -1,0 +1,43 @@
+// (Munster) Die Form der Bayraktar TB2: der Rumpf und die Hutze darauf als Querschnitte, die Schnitte von Flügel und Leitwerk.  Der Bezug: der Boden y = 0 unter
+// den Rädern, z = 0 unter der Mitte des Flügels, vorn +z, +x links.
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+
+let NASE = 3.040
+// z, halbe Breite, unten, oben, die Höhe der größten Breite: hinter der Nase
+let _K = [[1.70, 0.362, 0.603, 1.245, 0.900], [1.20, 0.372, 0.598, 1.280, 0.915], [0.60, 0.374, 0.600, 1.298, 0.925], [0.00, 0.368, 0.618, 1.305, 0.945], [-0.45, 0.338, 0.680, 1.305, 0.985],
+  [-0.80, 0.285, 0.775, 1.292, 1.030], [-1.02, 0.232, 0.850, 1.262, 1.058], [-1.12, 0.195, 0.886, 1.234, 1.060]]
+fn _schnitt(z) {
+  let q = dw.kurve(_K, math.min(z, 1.70))
+  if z > 1.70 {
+    // die Nase: ein halbes Ei, ihre Spitze etwas unter der Mitte
+    let u = (NASE - z) / (NASE - 1.70)
+    let r = math.pow(1.0 - math.pow(1.0 - u, 2.45), 0.47)
+    let y = 0.865
+    q = [math.max(0.004, q[0] * r), y - math.max(0.004, (y - q[1]) * r), y + math.max(0.004, (q[2] - y) * r), y + (q[3] - y) * r]
+  }
+  return dw.oval(z, q[0], q[1], q[2], q[3], 2.35, 2.55)
+}
+let F = [_schnitt(z) for z in [3.040, 3.034, 3.018, 2.985, 2.935, 2.865, 2.770, 2.650, 2.500, 2.320, 2.120, 1.910, 1.700, 1.450, 1.200, 0.900, 0.600, 0.300, 0.000, -0.225, -0.450, -0.625, -0.800, -0.910, -1.020, -1.075, -1.120]]
+
+// ---- die Hutze auf dem Rücken: vorn offen
+let _H = [[0.300, 0.150, 1.475], [0.120, 0.172, 1.492], [-0.150, 0.180, 1.488], [-0.500, 0.166, 1.448], [-0.850, 0.120, 1.348], [-1.060, 0.060, 1.238]]
+let H = [(fn(z) { let q = dw.kurve(_H, z); return dw.oval(z, q[0], 1.16, q[1], math.min(1.30, q[1] - 0.035), 6.0, 2.7) })(z) for z in [0.300, 0.210, 0.120, -0.015, -0.150, -0.325, -0.500, -0.675, -0.850, -0.955, -1.060]]
+
+// ---- der Flügel: links; die Mitte bis X1 gerade, außen zugespitzt und leicht nach oben
+let X1 = 2.550
+let X2 = 5.860
+let WOELB = 0.022
+fn A(x) {
+  let f = math.max(0.0, (x - X1) / (X2 - X1))
+  return [[x, 1.300 + 0.118 * f, 0.360 - 0.180 * f], [x, 1.286 + 0.120 * f, -0.440 + 0.165 * f], 0.112 - 0.057 * f, [x > X1 ? -0.0357 : 0.0, 1, 0]]
+}
+let CH = 0.775               // das Scharnier der Klappen und Querruder
+let KLAPPE = [1.130, 2.470]
+let QUER = [3.080, 5.440]
+
+// ---- das Leitwerk: ein umgekehrtes V, f = 0 am Träger, 1 oben in der Mitte (links)
+let TX = 0.950               // die Leitwerksträger
+let TY = 1.245
+fn S(f) { return [[TX - 0.935 * f, TY + 0.010 + 0.905 * f, -2.760 - 0.235 * f], [TX - 0.935 * f, TY + 0.010 + 0.905 * f, -3.350 - 0.110 * f], 0.066 - 0.018 * f, [0.905, 0.935, 0]] }
+let CS = 0.660
+let VRUDER = [0.110, 0.900]

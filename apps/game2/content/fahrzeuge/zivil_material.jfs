@@ -1,0 +1,63 @@
+// (Munster) Die Materialien der zivilen Wagen des Fuhrparks (Pickups, Transporter).  all() legt fest, was alle teilen; den Anstrich eines Wagens
+// macht lack(name, farbe): NAME_lack, dazu für die Wracks NAME_angebrannt_lack (Farbe unter Ruß) und NAME_verkohlt_lack (fast alles schwarz und braun);
+// blankes, verrostetes Blech ist für alle zivil_rost_brand.  stoff(name, farbe) macht einen Bezug für Sitze und Verkleidung: NAME_stoff.
+// Das Übrige (Stahl, Rost, Ruß, Rücklichter): panzer_material.jfs.
+//
+//   zivil_kunststoff   genarbter schwarzer Kunststoff außen: Stoßstangen, Radlaufkanten, Grill, Spiegel, Griffe
+//   zivil_schwarz_lack Rahmen, Achsen, Rohre: schwarz gestrichenes Eisen
+//   zivil_brett        dunkler Kunststoff innen (Armaturenbrett, Konsole), zivil_brett_hell der hellere (Verkleidungen), zivil_himmel der Dachhimmel
+//   zivil_sitz         Sitzbezug, zivil_sitz_mitte seine helleren Bahnen, zivil_teppich der Boden, zivil_gurt die Gurte
+//   zivil_reifen, zivil_gummi, zivil_felge (dunkle Leichtmetallfelge), zivil_felge_stahl (gestrichene Stahlfelge), zivil_alu, zivil_chrom, zivil_blank
+//   zivil_scheibe      durchsichtiges Fensterglas (man sieht hinein, der Fahrer hinaus), zivil_sprung die Risse einer zerschossenen Scheibe
+//   zivil_licht        Scheinwerferglas und weiße Lampen, zivil_reflektor, zivil_orange, zivil_rot (Schlusslichter), zivil_spiegel
+//   zivil_anzeige      leuchtende Schrift der Instrumente, zivil_bild der Bildschirm in der Mitte, zivil_schild das leere Kennzeichen
+//   zivil_motor, zivil_ladewanne (Kunststoff oder gestrichenes Blech der Ladefläche), zivil_riffel (Aluminium)
+//   zivil_angesengt, zivil_asche, zivil_rost_brand   nach dem Feuer
+let _defs = [
+  ["zivil_kunststoff", {texture: "plaster", color: "#26282a", tile: 0.35, wear: 0.22, seed: 301}],
+  ["zivil_schwarz_lack", {texture: "armor_paint", color: "#1d1e1d", tile: 1.6, wear: 0.30, seed: 302}],
+  ["zivil_brett", {color: "#2b2d2f", roughness: 0.78}],
+  ["zivil_brett_hell", {color: "#6f6e68", roughness: 0.85}],
+  ["zivil_himmel", {texture: "linen", color: "#a9a69b", tile: 0.2, wear: 0.10, count: 96, seed: 305}],
+  ["zivil_sitz", {texture: "linen", color: "#34373a", tile: 0.2, wear: 0.25, count: 80, seed: 306}],
+  ["zivil_sitz_mitte", {texture: "linen", color: "#575b5c", tile: 0.2, wear: 0.25, count: 56, seed: 307}],
+  ["zivil_teppich", {texture: "rubber", color: "#2f302e", tile: 0.4, wear: 0.55, seed: 308}],
+  ["zivil_gurt", {texture: "linen", color: "#222326", tile: 0.2, wear: 0.2, count: 40, seed: 309}],
+  ["zivil_reifen", {texture: "plaster", color: "#2a2a28", tile: 0.5, wear: 0.32, seed: 310}],
+  ["zivil_gummi", {color: "#1a1a19", roughness: 0.90}],
+  ["zivil_felge", {texture: "armor_paint", color: "#4a4d4f", tile: 0.8, wear: 0.28, seed: 311}],
+  ["zivil_felge_stahl", {texture: "armor_paint", color: "#8d8f8a", tile: 0.8, wear: 0.42, seed: 312}],
+  ["zivil_alu", {texture: "zinc", color: "#9a9d9b", tile: 0.4, wear: 0.4, seed: 313}],
+  ["zivil_chrom", {color: "#c3c8ca", roughness: 0.16}],
+  ["zivil_blank", {texture: "zinc", color: "#b3b6b4", tile: 0.5, wear: 0.3, seed: 314}],
+  ["zivil_scheibe", {color: "#9fb2b0", roughness: 0.05, alpha: 0.20}],
+  ["zivil_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
+  ["zivil_licht", {color: "#dfe6e8", roughness: 0.08}],
+  ["zivil_streuglas", {color: "#c5d0d4", roughness: 0.05, alpha: 0.18}],
+  ["zivil_reflektor", {color: "#aeb6ba", roughness: 0.14}],
+  ["zivil_orange", {color: "#cf6c1c", roughness: 0.28}],
+  ["zivil_rot", {color: "#9c2018", roughness: 0.24}],
+  ["zivil_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["zivil_anzeige", {color: "#dfe7e4", roughness: 0.4}],
+  ["zivil_bild", {color: "#1a2830", roughness: 0.12}],
+  ["zivil_schild", {texture: "paint", color: "#d9d6c8", tile: 0.6, wear: 0.35, seed: 315}],
+  ["zivil_motor", {texture: "cast_iron", color: "#6a6d6c", tile: 0.4, wear: 0.45, seed: 316}],
+  ["zivil_ladewanne", {texture: "plaster", color: "#303233", tile: 0.45, wear: 0.45, seed: 317}],
+  ["zivil_riffel", {texture: "zinc", color: "#8f9291", tile: 0.5, wear: 0.55, seed: 318}],
+  ["zivil_batterie", {color: "#1d2023", roughness: 0.6}],
+  ["zivil_behaelter", {texture: "paint", color: "#d8d5c6", tile: 0.4, wear: 0.4, seed: 319}],
+  // ---- nach dem Feuer
+  ["zivil_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 336}],
+  ["zivil_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 337}],
+  ["zivil_rost_brand", {texture: "burnt", color: "#7d5a40", color2: "#6b4a34", tile: 1.8, wear: 1.0, seed: 335}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
+
+/// der Anstrich eines Wagens, heil und nach dem Feuer; saat: eine Zahl je Wagen
+fn lack(name, farbe, saat = 1, o = {}) {
+  model.material("${name}_lack", {texture: "armor_paint", color: farbe, tile: 2.2, wear: o.get("staub", 0.34), seed: 400 + saat * 5})
+  model.material("${name}_angebrannt_lack", {texture: "burnt", color: farbe, color2: o.get("farbe2", farbe), tile: 2.5, wear: 0.38, seed: 401 + saat * 5})
+  model.material("${name}_verkohlt_lack", {texture: "burnt", color: farbe, color2: "#54402e", tile: 2.2, wear: 0.86, seed: 402 + saat * 5})
+}
+fn stoff(name, farbe, saat = 1) { model.material("${name}_stoff", {texture: "linen", color: farbe, tile: 0.2, wear: 0.25, count: 80, seed: 500 + saat}) }

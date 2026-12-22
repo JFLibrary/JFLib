@@ -27,6 +27,11 @@ impl Netz {
 
     /// a blade: from its foot leaning to `hin` (how far its tip goes), `hoch` high, `breit` at its foot, in so many pieces; its tip a point
     fn halm(&mut self, fuss: [f64; 2], hin: [f64; 2], hoch: f64, breit: f64, stuecke: usize) {
+        self.blatt(fuss, hin, hoch, |t| breit * (1.0 - 0.75 * t), stuecke);
+    }
+
+    /// (as halm; `breite`: how broad it is along its length, 0 its foot, 1 its tip)
+    fn blatt(&mut self, fuss: [f64; 2], hin: [f64; 2], hoch: f64, breite: impl Fn(f64) -> f64, stuecke: usize) {
         let l = sqrt(hin[0] * hin[0] + hin[1] * hin[1]).max(1e-6);
         let (vor, quer) = ([hin[0] / l, hin[1] / l], [-hin[1] / l, hin[0] / l]);
         let o = self.p.len() as u32;
@@ -41,7 +46,7 @@ impl Netz {
             let m = sqrt(1.0 + steig * steig);
             // (its upper face: up where it lies, outwards where it stands)
             let n = [-(vor[0] / m) as f32 * 0.35, 0.8, -(vor[1] / m) as f32 * 0.35];
-            let b = breit * (1.0 - 0.75 * t);
+            let b = breite(t);
             let seiten: &[f64] = if s == stuecke { &[0.0] } else { &[-0.5, 0.5] };
             for q in seiten {
                 self.p.push([(x + quer[0] * b * q) as f32, y as f32, (z + quer[1] * b * q) as f32]);
@@ -87,7 +92,13 @@ pub fn schilf(r: &mut Renderer, zahl: usize, weit: f64, hoch: f64, fein: bool, s
         let h = hoch * (0.72 + 0.28 * w.f64());
         let neig = [(w.f64() - 0.5) * 0.30 * h, (w.f64() - 0.5) * 0.30 * h];
         // (the stalk)
-        m.halm(fuss, neig, h, if fein { 0.016 } else { 0.05 }, if fein { 3 } else { 2 });
+        if fein {
+            m.blatt(fuss, neig, h, |t| 0.013 - 0.005 * t, 3);
+        } else {
+            m.halm(fuss, neig, h, 0.05, 2);
+        }
+        // (a leaf comes out of its stalk narrow, is broadest at a third)
+        let spindel = |b: f64| move |t: f64| b * if t < 0.3 { 0.2 + 2.67 * t } else { 1.0 - 0.9 * (t - 0.3) };
         // (its leaves: from half way up on, to all sides)
         let n = if fein { 5 } else { 2 };
         for b in 0..n {
@@ -95,17 +106,23 @@ pub fn schilf(r: &mut Renderer, zahl: usize, weit: f64, hoch: f64, fein: bool, s
             let (s2, c2) = sincos(core::f64::consts::TAU * (0.38 * b as f64 + w.f64()));
             let lang = h * (0.30 + 0.16 * w.f64());
             let an = m.p.len();
-            m.halm([fuss[0] + neig[0] * t * t, fuss[1] + neig[1] * t * t], [c2 * lang * 0.75, s2 * lang * 0.75], lang, if fein { 0.034 } else { 0.075 }, if fein { 3 } else { 2 });
+            m.blatt([fuss[0] + neig[0] * t * t, fuss[1] + neig[1] * t * t], [c2 * lang * 0.75, s2 * lang * 0.75], lang, spindel(if fein { 0.034 } else { 0.075 }), if fein { 3 } else { 2 });
             for p in &mut m.p[an..] {
                 p[1] += (h * t) as f32;
             }
         }
-        // (the plume)
+        // (the plume: thin branches out of the stalk's end, all of them blown to one side)
         if fein && w.f64() < 0.6 {
-            let an = m.p.len();
-            m.halm([fuss[0] + neig[0], fuss[1] + neig[1]], [neig[0] * 0.5 + 0.05, neig[1] * 0.5], 0.30, 0.07, 2);
-            for p in &mut m.p[an..] {
-                p[1] += (h * 0.93) as f32;
+            let (s2, c2) = sincos(core::f64::consts::TAU * w.f64());
+            for b in 0..7 {
+                let t = b as f64 / 6.0;
+                let (s3, c3) = sincos(2.4 * b as f64);
+                let (lang, weg) = (0.24 - 0.08 * t, 0.05 + 0.05 * (1.0 - t));
+                let an = m.p.len();
+                m.blatt([fuss[0] + neig[0] * (0.88 + 0.12 * t), fuss[1] + neig[1] * (0.88 + 0.12 * t)], [c2 * weg + c3 * 0.045, s2 * weg + s3 * 0.045], lang, spindel(0.024), 2);
+                for p in &mut m.p[an..] {
+                    p[1] += (h * (0.80 + 0.07 * t)) as f32;
+                }
             }
         }
     }
@@ -186,7 +203,8 @@ impl Maske {
             let r = match b.art {
                 "halle" | "hangar" => 16.0,
                 "kaserne" => 12.0,
-                "findling" | "igel" | "drohne" => 1.2,
+                "findling" | "igel" => 1.2,
+                a if a.starts_with("drohne") => 1.2,
                 "lampe" | "bahnschild" | "windsack" => 0.6,
                 "schiessaufsicht" => 2.6,
                 s if s.starts_with("fluss") => 0.6,

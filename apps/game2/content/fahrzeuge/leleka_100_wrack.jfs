@@ -1,0 +1,41 @@
+// (Munster) Die zerbrochene Leleka-100, wie sie nach einem Absturz am Boden liegt: der drehbare Bug mit der Kamera abgerissen, der rechte Flügel an seiner Naht
+// gebrochen, die rechte Flosse des V-Leitwerks ab, ein Blatt des Propellers fehlt, das andere ist verbogen.  Die Startschiene daneben ist heil.
+
+let dw = import("luna_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("leleka_100_masse.jfs")
+let T = import("leleka_100_teile.jfs")
+
+let teil = dw.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let auf_boden = W.auf_boden
+
+fn wrack() {
+  let r = W.ohne(T.rumpf(), ["rumpf fluegel links huelle", "rumpf fluegel rechts huelle", "rumpf vorn haken"])
+  let t = []
+  // ---- der Rumpf liegt auf dem Bauch und auf der linken Flügelspitze
+  let v = nur(r, ["rumpf vorn", "rumpf heck", "rumpf leitwerk", "rumpf flosse links", "rumpf fluegel links", "rumpf fluegel rechts stumpf"])
+  let p = dw.an(M, "propeller", T.gelenk_kurz(0.60), 97.0)
+  v += [teil(q.m.soft_move([-0.158, -0.004, -0.665], 0.115, [0.020, 0.012, 0.046]).smooth(40), q.mat, q.name) for q in p]
+  v += dw.an(M, "querruder links", T.gelenk("querruder links"), 19.0) + dw.an(M, "ruder links", T.gelenk("ruder links"), -20.0)
+  v.push(teil(geom.merge(dw.fasern_rumpf(T.F, 0.3420, 1.0, 5), dw.fasern(T.A, T.NAHT - 0.002, 1.0, 21, 8).mirror("x"), dw.fasern(dw.quer(T.VL), 0.0480, 1.0, 61, 6).mirror("x")), T.KOHLE, "rumpf vorn bruch"))
+  v.push(teil(geom.merge(W.walze(0.0055, 0.270, 0.345, 0.061, 0.012, 8), W.walze(0.0040, 0.270, 0.322, 0.060, -0.070, 8)).mirror("x"), T.KOHLE, "rumpf vorn holm"))
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate_x(1.5).rotate_z(-10.6).rotate_y(12) }))
+  // ---- der Bug mit seiner Kamera liegt auf der Seite davor
+  let b = bewegt(T.gelenk("kamera schwenk") + dw.an(M, "kamera neigung", T.gelenk("kamera neigung"), 48.0), fn(m) { return m })
+  t += auf_boden(bewegt(b, fn(m) { return m.rotate_z(74).rotate_x(4.0).rotate_y(63).move(0.200, 0, 0.590) }))
+  // ---- der rechte Flügel und die rechte Flosse für sich
+  let l = W.ohne(nur(r, ["rumpf fluegel rechts"]), ["rumpf fluegel rechts stumpf"]) + dw.an(M, "querruder rechts", T.gelenk("querruder rechts"), 20.0)
+  l.push(teil(dw.fasern(T.A, T.NAHT + 0.002, -1.0, 47, 8).mirror("x"), T.KOHLE, "rumpf fluegel rechts bruch"))
+  t += auf_boden(bewegt(l, fn(m) { return m.move(0.640, 0, 0).rotate_z(3.0).rotate_x(1.5).rotate_y(48).move(-0.560, 0, 0.560) }))
+  let f = nur(r, ["rumpf flosse rechts"]) + dw.an(M, "ruder rechts", T.gelenk("ruder rechts"), 22.0)
+  t += auf_boden(bewegt(f, fn(m) { return m.move(0.120, -0.120, 0.520).rotate_z(39).rotate_y(-70).move(-0.300, 0, -0.620) }))
+  // ---- was einzeln liegt: das Blattende, ein Akku, Splitter
+  t += auf_boden([teil(T.blattende().rotate_x(90).rotate_z(7).rotate_y(25).move(0.170, 0, -0.860), T.KOHLE, "blatt")])
+  t += auf_boden([teil(dw.akku(0.072, 0.046, 0.104).rotate_y(-27).move(-0.080, 0, 0.640), T.DUNKEL, "akku"), teil(dw.kiste(-0.0370, 0.012, -0.014, 0.0370, 0.0472, 0.014).rotate_y(-27).move(-0.080, 0, 0.640), T.WARN, "akku band")])
+  let s = dw.splitter(22, 0.80, 0.0, 0.16, 13)
+  t.push(teil(s[0], T.HELL, "splitter haut"))
+  t.push(teil(s[1], T.KOHLE, "splitter kohle"))
+  return t
+}

@@ -26,7 +26,7 @@ const OST: f64 = -core::f64::consts::FRAC_PI_2;
 const NICHTS: Eingabe = crate::t_jet::NICHTS;
 
 /// name, the eye (x, over the ground or the water, z), what it looks at (x, y, z), how wide
-const ORTE: [(&str, [f64; 3], [f64; 3], f64); 18] = [
+const ORTE: [(&str, [f64; 3], [f64; 3], f64); 21] = [
     ("ufer", [892.0, 1.7, 640.0], [960.0, 6.5, 700.0], 60.0),
     ("platz", [838.0, 1.7, 560.0], [900.0, 8.0, 640.0], 66.0),
     ("rampe", [884.0, 2.4, 606.0], [930.0, 5.5, 616.0], 60.0),
@@ -43,6 +43,9 @@ const ORTE: [(&str, [f64; 3], [f64; 3], f64); 18] = [
     ("oben", [900.0, 30.0, 560.0], [955.0, 6.0, 700.0], 60.0),
     ("luft", [820.0, 160.0, 380.0], [960.0, 6.0, 680.0], 60.0),
     ("karte", [860.0, 420.0, 1010.0], [860.0, 6.0, 690.0], 62.0),
+    ("nord", [1130.0, 240.0, -1100.0], [1180.0, 6.0, -2300.0], 60.0),
+    ("sued", [920.0, 420.0, 1180.0], [1130.0, 6.0, 3000.0], 60.0),
+    ("weit", [1500.0, 1300.0, 2200.0], [1080.0, 0.0, 6200.0], 60.0),
     ("gegen", [905.0, 1.7, 700.0], [820.0, 14.0, 590.0], 60.0),
     ("unter", [945.0, -2.2, 735.0], [952.0, 6.5, 712.0], 70.0),
 ];
@@ -194,8 +197,10 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
     }
     if f.will("fluss_schwimmt") {
         stellen(&mut st.s, 2)?;
-        for (n, t) in [("waten", 8.0), ("schwimmt", 26.0)] {
-            for _ in 0..(60.0 * t) as usize {
+        for (n, t) in [("waten", 8), ("schwimmt", 26)] {
+            // (drawn are the last seconds: so long lasts what he stirs up)
+            lauf(&mut st.s, 60 * (t - 4), &vor);
+            for _ in 0..60 * 4 {
                 st.tick(&vor, zeit())?;
             }
             let img = st.bild_lesen(1)?;

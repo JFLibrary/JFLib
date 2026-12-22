@@ -112,6 +112,11 @@ pub struct Gefechtsbild {
     pub verzurrt: Vec<(Wer, Vec3)>,
     /// the rockets that pull a clearing line (bild_raeumen.rs)
     pub raketen: Vec<crate::bild_raeumen::Rakete>,
+    /// the cranes' blocks, ropes and slings (kran.rs)
+    pub kraene: Vec<game2_core::kran::Kranbild>,
+    /// the chains on low-loaders: whose, both ends in its frame; the ropes of the winches (bild_tieflader.rs)
+    pub ketten: Vec<(usize, [Vec3; 2])>,
+    pub windenseile: Vec<(Vec3, Vec3)>,
 }
 
 impl Gefechtsbild {
@@ -134,6 +139,9 @@ impl Gefechtsbild {
             abwuerfe: g.schirme.abwuerfe.clone(),
             verzurrt: g.palettiert(),
             raketen: crate::bild_raeumen::Rakete::alle(s),
+            kraene: g.kranbilder(&s.sim),
+            ketten: g.panzer.iter().enumerate().flat_map(|(k, p)| p.tief.iter().flat_map(move |t| t.ketten.iter().map(move |x| (k, *x)))).collect(),
+            windenseile: g.windenseile(&s.sim),
         }
     }
 
@@ -169,6 +177,9 @@ impl Gefechtsbild {
             abwuerfe: b.abwuerfe.iter().map(|y| a.abwuerfe.iter().find(|x| x.nr == y.nr).map_or_else(|| y.clone(), |x| Abwurf::zwischen(x, y, k))).collect(),
             verzurrt: b.verzurrt.clone(),
             raketen: crate::bild_raeumen::Rakete::zwischen(&a.raketen, &b.raketen, k),
+            kraene: b.kraene.iter().map(|y| a.kraene.iter().find(|x| x.wer == y.wer).map_or_else(|| y.clone(), |x| game2_core::kran::Kranbild::zwischen(x, y, k))).collect(),
+            ketten: b.ketten.clone(),
+            windenseile: if a.windenseile.len() == b.windenseile.len() { a.windenseile.iter().zip(&b.windenseile).map(|(x, y)| (x.0.lerp(y.0, k), x.1.lerp(y.1, k))).collect() } else { b.windenseile.clone() },
         }
     }
 
@@ -334,6 +345,8 @@ pub struct Teile {
     vorfall: u32,
     /// a hole, a dent, a scratch
     flecken: [Netz; 3],
+    /// the materials of what is whole, as they are, how warm each is (erwaermen)
+    warm: Vec<(MaterialId, render3d::MaterialDesc, f32)>,
     marken: Vec<Marke>,
     naechste: usize,
     /// the guided missiles in the air: which kind's (and which weapon's of a jet), its instances; where each one's trail has got to, its flame
@@ -353,6 +366,8 @@ pub struct Teile {
     tau: Netz,
     bruecken: Vec<(usize, usize, Stueck)>,
     seile: Vec<Stueck>,
+    /// (the SLT) chains, winch ropes, beacons
+    geschirr: crate::bild_tieflader::Geschirr,
     /// (L1; L2 R2, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two
     /// wrecks
     vorrat: Vorrat,
@@ -503,6 +518,20 @@ fn flecken(r: &mut Renderer) -> gpu::Result<[Netz; 3]> {
     Ok([alloc::vec![(stern, russ), (lippe, blank), (dunkel, loch)], alloc::vec![(stern, russ), (delle, blank)], alloc::vec![(strich, blank)]])
 }
 
+/// how warm a vehicle's material is in the thermal picture (0 as cold as the ground .. 1)
+fn waerme(name: &str) -> f32 {
+    let hat = |l: &[&str]| l.iter().any(|x| name.contains(x));
+    if hat(&["glas", "optik", "scheibe"]) {
+        0.0
+    } else if hat(&["auspuff"]) {
+        1.0
+    } else if hat(&["gummi", "reifen", "kette"]) {
+        0.72
+    } else {
+        0.50
+    }
+}
+
 /// where the exhaust comes out: beside the middle, how high, how far back
 fn auspuff(b: &Bauart) -> [f64; 3] {
     match b.art {
@@ -547,6 +576,7 @@ impl Teile {
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
         // (game2 --speicher: what the wrecks bring of textures and meshes)
         let mut wracks = (0u64, 0u64);
+        let mut warm: Vec<(MaterialId, render3d::MaterialDesc, f32)> = Vec::new();
         for (i, (art, k, name)) in namen.iter().enumerate() {
             crate::fuhrpark::platz(r, i, namen.len()).map_err(e)?;
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
@@ -572,6 +602,11 @@ impl Teile {
                 mip[*art][*k] = e;
             }
             if *k == 0 {
+                for id in gruppen.iter().flat_map(|g| g.1.iter()).map(|x| x.1) {
+                    if let Some((name, d)) = v.beschreibung(id).filter(|_| warm.iter().all(|w| w.0 != id)) {
+                        warm.push((id, d, waerme(name)));
+                    }
+                }
                 let mut rohr = f.dreiecke("rohr");
                 rohr.extend(f.dreiecke("lauf"));
                 arten[*art] = Some(Artteile { gruppen, wrack: [None, None], flaechen: [if f.dreiecke("wanne").is_empty() { f.dreiecke("rumpf") } else { f.dreiecke("wanne") }, f.dreiecke("turm"), rohr] });
@@ -598,6 +633,7 @@ impl Teile {
             gelaende: gelaende.clone(),
             vorfall: 0,
             flecken: flecken(r).map_err(e)?,
+            warm,
             flieger: Vec::new(),
             schweife: Vec::new(),
             schnurraketen: Default::default(),
@@ -608,6 +644,7 @@ impl Teile {
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
+            geschirr: crate::bild_tieflader::Geschirr::neu(r).map_err(e)?,
             marken: Vec::new(),
             naechste: 0,
             vorrat: v,
@@ -815,13 +852,20 @@ impl Teile {
             let b = self.bau[st.art].clone();
             // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there; over iron sights it
             // carries the front one)
-            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme;
+            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme && b.kran.is_none();
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt)?;
         }
         // (a clearing line's rocket in the air: its joint's model, there)
         for r in &g.raketen {
             if let Some(t) = self.eins.get(r.von).filter(|e| !e.fort).and_then(|e| e.gelenke.get(r.gelenk)) {
                 leg(s, t, &r.lage)?;
+            }
+        }
+        // (a crane's block where it swings)
+        for k in &g.kraene {
+            let n = g.panzer.get(k.wer).and_then(|st| self.bau[st.art].kran.as_ref()).map(|b| b.haken);
+            if let Some(t) = self.eins.get(k.wer).filter(|e| !e.fort).zip(n).and_then(|(e, n)| e.gelenke.get(n)) {
+                leg(s, t, &k.haken)?;
             }
         }
         // ---- the bridges that lie
@@ -842,15 +886,15 @@ impl Teile {
             leg(s, &self.bruecken[k].2, i)?;
         }
         // ---- the ropes: thin black bars from hook to hook, from a crane's head down to its block
-        let mut taue: Vec<(Vec3, Vec3)> = g.seil.into_iter().collect();
-        for st in g.panzer.iter().filter(|p| !p.ende.is_some_and(|e| e.wrack)) {
+        let mut taue: Vec<(Vec3, Vec3, f64)> = g.seil.into_iter().map(|(a, b)| (a, b, 1.0)).chain(g.kraene.iter().flat_map(|k| k.seile.iter().copied())).collect();
+        for st in g.panzer.iter().filter(|p| !p.ende.is_some_and(|e| e.wrack) && self.bau[p.art].kran.is_none()) {
             let b = &self.bau[st.art];
             for (k, x) in b.gelenke.iter().enumerate().filter(|(_, x)| !x.hubseil.is_empty()) {
                 let i = gelenk_iso(b, &st.lage, st.turm, st.rohr, &st.gelenke, k);
                 let w = st.gelenke[k];
                 taue.extend(x.hubseil.iter().filter(|_| w > 0.05).map(|q| {
                     let unten = Vec3::new(q[0], 0.0, q[1]);
-                    (i.transform_point(unten - x.achse * w), i.transform_point(unten))
+                    (i.transform_point(unten - x.achse * w), i.transform_point(unten), 1.0)
                 }));
             }
         }
@@ -862,13 +906,17 @@ impl Teile {
             self.seile.push(neu);
         }
         for (n, stueck) in self.seile.iter().enumerate() {
-            let t = taue.get(n).map_or(UNTEN, |&(a, b)| {
+            let t = taue.get(n).map_or(UNTEN, |&(a, b, dick)| {
                 let w = b - a;
-                transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [1.0, 1.0, w.length() as f32])
+                transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [dick as f32, dick as f32, w.length() as f32])
             });
             for &id in stueck {
                 s.set_transform(id, &t)?;
             }
+        }
+        self.geschirr.setzen(s, g, &self.bau, auge)?;
+        for st in g.panzer.iter().filter(|st| st.leuchtet) {
+            self.rauch.eigene.extend(crate::bild_tieflader::lichter(&self.bau[st.art], st, auge));
         }
         self.marken_setzen(s, g)?;
         self.wolken_setzen(s, g, takt, innen, auge)
@@ -1084,8 +1132,9 @@ impl Teile {
                 Was::Wasser | Was::Einschlag => return fx.once(s, Effect::Splash, &auf.sized(0.45 + 0.75 * mass)),
                 Was::Sprengung => {
                     let gross = clamp(1.35 * sqrt(v.mass / 7.0), 0.5, 3.2);
-                    fx.once(s, Effect::Explosion, &auf.sized(0.22 * gross).smoky(0.3))?;
-                    return fx.once(s, Effect::Splash, &auf.sized(1.5 * gross).strong(1.5));
+                    // (a flash at the surface, then a column of water as high as a house)
+                    fx.once(s, Effect::Explosion, &auf.sized(0.12 * gross).smoky(0.1))?;
+                    return fx.once(s, Effect::Splash, &auf.sized(2.3 * gross).strong(1.8));
                 }
                 Was::Aufschlag => return fx.once(s, Effect::Splash, &auf.sized(2.0).strong(1.4)),
                 _ => {}
@@ -1563,7 +1612,7 @@ impl Eins {
             let y = gel.hoehe(x, z);
             // (water) over it: spray
             if let Some(y) = gel.spiegel(x, z).filter(|w| w - y > 0.15) {
-                let d = Dose::towards([x, y + 0.2, z], [co, 0.12, si]).sized(1.2).strong(1.1 * k).over_ground(y);
+                let d = Dose::towards([x, y + 0.2, z], [co, 0.12, si]).sized(1.35).strong(1.7 * k).over_ground(y);
                 rauch.fx.run(s, &mut q.spruehen[i], &d, blick.dt)?;
                 continue;
             }
@@ -1646,6 +1695,19 @@ impl Teile {
     /// (the Pegasus) its desks and their screens
     pub fn zentrale(&self, art: usize) -> Option<&game2_core::pegasus::Zentrale> {
         self.bau[art].luft.as_ref()?.zentrale.as_ref()
+    }
+
+    /// the thermal picture (mast.rs): what is whole glows in a red that nothing else has, szene.rs makes the picture of it; `hell`: how bright
+    /// a light of 1 has to be under the picture's exposure (None: everything as it was)
+    pub fn erwaermen(&self, r: &mut Renderer, hell: Option<f32>) -> gpu::Result<()> {
+        for (id, d, k) in &self.warm {
+            let mut d = *d;
+            if let Some(h) = hell {
+                d.material.emissive = [k * h, 0.0, 0.0];
+            }
+            r.set_material_desc(*id, &d)?;
+        }
+        Ok(())
     }
 
     /// where the others sit: in the vehicles near by whose motor runs, the player's own place left out

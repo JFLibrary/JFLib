@@ -261,13 +261,38 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     if l.belichtung.is_none() {
         s.set_temporal_cut();
     }
+    s.set_grading(Some(&toenung(l)?))?;
+    Ok(())
+}
+
+/// the picture's gentle grade under a light
+fn toenung(l: &Licht) -> gpu::Result<Lut> {
     let mut g = Grade::NEUTRAL;
     g.lift = [0.005, 0.004, 0.0];
     g.saturation = l.farbe;
     g.contrast = 1.1;
     g.warmth = l.waerme;
-    s.set_grading(Some(&g.lut(Lut::SIZE)?))?;
-    Ok(())
+    g.lut(Lut::SIZE)
+}
+
+/// (Munster, mast.rs) the thermal picture: all in grey, the land dim with a little of its light, the sky darkest; what glows red
+/// (bild_panzer.rs `erwaermen`) is bright
+fn waermebild() -> gpu::Result<Lut> {
+    let stufe = |a: f32, b: f32, x: f32| {
+        let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
+    Lut::from_fn(Lut::SIZE, &|[r, g, b]| {
+        let k = g.max(b);
+        let heiss = stufe(0.04, 0.55, r - 1.25 * k);
+        let licht = 0.25 * r + 0.65 * g + 0.10 * b;
+        // (bright and not warmer than grey: the sky)
+        let himmel = stufe(0.30, 0.55, licht) * stufe(-0.02, 0.06, b - r + 0.05);
+        let land = 0.018 + 0.16 * licht / (licht + 0.35);
+        let v = land + (0.012 - land) * himmel;
+        let v = v + (0.42 + 0.50 * stufe(0.0, 0.8, r) - v) * heiss;
+        [v, v, v]
+    })
 }
 
 /// a figure on the screen: where its feet are, where it faces, its gait
@@ -302,6 +327,8 @@ pub struct Bild {
     pub tuer: f64,
     pub zeit: Tageszeit,
     pub wetter: Wetter,
+    /// (Munster) through the head on a scout car's mast, its thermal picture (mast.rs)
+    pub waerme: bool,
     /// (wave 5) the traffic, the tram, the people
     pub leben: LebenBild,
     /// (military wave 2) the training area's soldier on foot: his stance, weapon and aim, his limbs' playback (None in the town)
@@ -374,6 +401,7 @@ impl Bild {
             tuer: 0.0,
             zeit: Tageszeit::Morgen,
             wetter: Wetter::Klar,
+            waerme: false,
             leben: LebenBild::default(),
             soldat: None,
         }
@@ -465,13 +493,19 @@ impl Bild {
         let eye = a.auge.lerp(b.auge, k);
         let fwd = a.blick.lerp(b.blick, k).normalize_or_zero();
         // (in a jet that rolls what is up turns too)
-        let jet = s.modus == game2_core::spiel::Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
+        // (and with a drone's camera, which is fast too)
+        let drohne = s.drohnen.steuert.is_some();
+        let jet = drohne || s.modus == game2_core::spiel::Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
         let up = if jet { a.hoch.lerp(b.hoch, k).normalize_or_zero() } else { b.hoch };
         self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: if up == Vec3::ZERO { b.hoch } else { up } };
         self.schnell = if jet { (b.auge - a.auge).length() } else { 0.0 };
+        // (the control taken or given back in this tick: the picture changes at once)
+        if (b.auge - a.auge).length() > 20.0 {
+            (self.ansicht, self.schnell) = (View { eye: b.auge, forward: b.blick, up: b.hoch }, 0.0);
+        }
         let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
         self.fov = a.feld + (b.feld - a.feld) * k;
-        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah && !b.am_werk).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
+        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && (!s.kamera_nah || drohne) && !b.am_werk).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
         self.faehrt = s.modus == game2_core::spiel::Modus::ImAuto;
         self.im_panzer = s.modus == game2_core::spiel::Modus::ImPanzer;
         self.ab = match s.panzer().filter(|_| s.platz() == Some(game2_core::panzer::Platz::Fahrer)) {
@@ -479,6 +513,7 @@ impl Bild {
             Some(p) => p.fahrersicht().ab(),
             None => AB,
         };
+        self.waerme = self.im_panzer && s.platz() == Some(game2_core::panzer::Platz::Beobachter) && s.panzer().and_then(|p| p.mast.as_ref()).is_some_and(|m| m.waerme);
         self.lenkrad = a.lenkrad + (b.lenkrad - a.lenkrad) * k;
         for (i, p) in s.leute.iter().enumerate() {
             if let (Some(g), Some(fb)) = (leute.get(i), self.leute.get_mut(i)) {
@@ -646,6 +681,8 @@ struct Gpu {
     platzhalter: Option<(InstanceId, Vec<InstanceId>)>,
     auto: Vec<AutoTeil>,
     zeit: Option<(Tageszeit, Wetter)>,
+    /// (Munster) the thermal picture is on
+    waerme: bool,
     /// (wave 5; None in the replica)
     verkehr: Option<crate::bild_verkehr::Teile>,
     /// (wave 5 part 2) what moves in castle Hohenkalm
@@ -1181,7 +1218,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, tuer: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
+            return Ok(Gpu { munster: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, waerme: false, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1419,7 +1456,7 @@ impl Szene {
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
         let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
+        let mut g = Gpu { munster, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, waerme: false, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1494,6 +1531,17 @@ impl Szene {
                 p.rauch.stufe = stufe(&l);
             }
             g.zeit = Some((self.bild.zeit, self.bild.wetter));
+            // (the light has put its own grade on)
+            g.waerme = false;
+        }
+        if g.waerme != self.bild.waerme {
+            g.waerme = self.bild.waerme;
+            if let Some(p) = &g.panzer {
+                p.erwaermen(&mut g.r, g.waerme.then(|| 1.0 / g.s.exposure().max(1e-6)))?;
+            }
+            let l = licht(if self.gelaende.is_some() { Ort::Heide } else { Ort::Stadt }, self.bild.zeit, self.bild.wetter);
+            g.s.set_grading(Some(&if g.waerme { waermebild()? } else { toenung(&l)? }))?;
+            g.s.set_temporal_cut();
         }
         // (the clouds and the mist drift by the scene's clock; on the training area bild_panzer.rs sets it)
         if g.panzer.is_none() {

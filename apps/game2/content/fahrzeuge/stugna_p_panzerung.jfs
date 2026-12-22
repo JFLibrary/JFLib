@@ -1,0 +1,17 @@
+// (Munster) Bleche und innere Teile der Stugna-P (PANZER.md), in Millimetern, als einfache Kästen.  Nichts daran hält etwas auf.  Sie hat weder
+// Motor noch Tank; ihr einziger Flugkörper steckt im Rohr und zählt nicht als Munition im Fahrzeug.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.090, bis: 0.090, punkte: [[-0.090, 0.220], [0.090, 0.220], [0.090, 0.380], [-0.090, 0.380]],
+   platten: ["Dreibein", "Dreibein", "Dreibein", "Dreibein"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Dreibein"},
+  {gruppe: "turm", art: "zy", von: -0.110, bis: 0.070, punkte: [[-0.085, 0.000], [0.080, 0.000], [0.070, 0.180], [-0.070, 0.180]],
+   platten: ["Antrieb", "Antrieb", "Antrieb", "Antrieb"], dicke: [6, 6, 6, 6], seite: 6, seitenname: "Antrieb"},
+  {gruppe: "rohr", art: "zy", von: -0.088, bis: 0.088, punkte: [[-0.790, 0.027], [0.720, 0.027], [0.720, 0.203], [-0.790, 0.203]],
+   platten: ["Startrohr", "Startrohr", "Startrohr", "Startrohr"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Startrohr"},
+  {gruppe: "rohr", art: "zy", von: 0.120, bis: 0.280, punkte: [[-0.340, -0.010], [0.000, -0.010], [0.020, 0.030], [0.020, 0.216], [-0.340, 0.216]],
+   platten: ["Zielgerät", "Zielgerät", "Zielgerät", "Zielgerät", "Zielgerät"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Zielgerät"},
+]
+let MODULE = [
+  {name: "turmkranz", gruppe: "turm", lo: [-0.080, -0.020, -0.080], hi: [0.066, 0.040, 0.076]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.074, 0.041, -0.700], hi: [0.074, 0.189, 0.620]},
+  {name: "optik", gruppe: "rohr", lo: [0.128, 0.034, -0.320], hi: [0.272, 0.206, -0.010]},
+]

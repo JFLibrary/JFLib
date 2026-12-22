@@ -50,8 +50,11 @@ fn drei(p: &Panzer) -> [&'static str; 3] {
     if p.zug.is_some() {
         return ["Geschützführer", "Richtschütze", "Von außen"];
     }
+    if p.bau.kran.is_some() {
+        return ["Fahrer", "Kranführer", "Von außen"];
+    }
     // (who has no gun to lay sees it from outside, and nobody is a commander there)
-    if p.bau.gabel.is_some() {
+    if p.bau.gabel.is_some() || p.bau.sattel {
         return ["Fahrer", "", "Von außen"];
     }
     ["Fahrer", "Richtschütze", "Kommandant"]
@@ -113,6 +116,23 @@ fn zu_fuss(s: &Spiel) -> Blatt {
         alle.push(Griff::neu("F1 F3", "", "Sicht: Auge, Schulter"));
     }
     let (mut rolle, mut kurz) = (rolle, kurz);
+    // (the hand control of a drone: its keys only)
+    if let Some(g) = s.gesteuerte() {
+        let (kurz, alle) = crate::drohnen_hud::griffe(g);
+        return Blatt { rolle: format!("drohne {}", g.art().name), titel: t(g.art().name), kurz, alle };
+    }
+    // (both hands on a box: what they do with it, nothing else)
+    if let Some(d) = s.getragene() {
+        let kurz = if s.drohnen.vorschau.is_some() {
+            alloc::vec![Griff::neu("maus-l", "RT", "aufstellen"), Griff::neu("maus-rad", "", "drehen"), Griff::neu("maus-r", "LT", "Umriss weg")]
+        } else {
+            alloc::vec![Griff::neu("maus-l", "RT", "Platz zeigen"), Griff::neu("E", "A", "abstellen, einladen")]
+        };
+        let mut alle = alloc::vec![Griff::neu("W A S D", "LS", "gehen"), Griff::neu("maus", "RS", "umsehen"), Griff::neu("Strg", "RS_drücken", "knien")];
+        alle.extend(kurz.iter().cloned());
+        alle.push(Griff::wort(t("Mit der Kiste in den Händen geht kein Rennen und keine Waffe.")));
+        return Blatt { rolle: format!("kiste {}", s.drohnen.vorschau.is_some()), titel: t(d.name), kurz, alle };
+    }
     if s.glas.gewollt {
         (rolle, kurz) = (String::from("fernglas"), am_glas());
         alle.extend(kurz.iter().cloned());
@@ -225,9 +245,10 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         let weg = Griff::neu("E", "A", "weggehen");
         kurz = match art {
             " pritsche" => {
-                let mut v = alloc::vec![Griff::neu("T", "LS_drücken", "Bordwände")];
+                let tief = p.tief.is_some();
+                let mut v = if tief { crate::slt_hud::tasten(s, p) } else { alloc::vec![Griff::neu("T", "LS_drücken", "Bordwände")] };
                 if z.an.is_some() {
-                    v.push(Griff::neu("V", "Y", "abhängen"));
+                    v.push(Griff::neu("V", "Y", if tief { "absatteln" } else { "abhängen" }));
                 }
                 v
             }
@@ -247,7 +268,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             alle.push(weg);
         }
         if z.an.is_none() && matches!(art, " pritsche" | " fahrt") {
-            alle.push(Griff::wort(t("Zum Anhängen mit einem Lkw davor fahren, dann V.")));
+            alle.push(Griff::wort(t(if p.tief.is_some() { "Zum Aufsatteln mit der Zugmaschine rückwärts darunterfahren, dann V." } else { "Zum Anhängen mit einem Lkw davor fahren, dann V." })));
         }
     } else if p.arbeitet {
         art = " arm";
@@ -259,6 +280,9 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         };
         alle.extend(kurz.iter().cloned());
         alle.push(umsehen);
+    } else if p.bau.kran.is_some() && (platz == Platz::Richtschuetze || p.am_kranhebel()) {
+        (art, kurz, alle) = crate::kran_hud::tasten(p);
+        alle.extend([umsehen, raus]);
     } else if platz == Platz::Richtschuetze {
         if p.bau.w.haubitze {
             kurz = geschuetz(p);
@@ -274,6 +298,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             }
             kurz.push(zoom);
             alle.extend(kurz.iter().cloned());
+            alle.extend(p.mast.as_ref().map(|m| Griff::neu("B", "kreuz-h", if m.gewollt { "Mast einfahren" } else { "Mast ausfahren" })));
         }
         alle.push(raus);
     } else {
@@ -281,7 +306,11 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if platz == Platz::Fahrer && p.bau.bug_mg.is_some() {
             kurz.push(Griff::neu("maus-r", "LB", "Bug-MG"));
         }
-        if platz == Platz::Beobachter {
+        let mast = p.mast.as_ref().map(|m| Griff::neu("B", "kreuz-h", if m.gewollt { "Mast einfahren" } else { "Mast ausfahren" }));
+        if let Some(m) = mast.clone().filter(|_| platz == Platz::Beobachter) {
+            art = if p.mast_haelt() { " mast" } else { " kopf" };
+            kurz = alloc::vec![m, Griff::neu("maus", "RS", "Kopf schwenken"), zoom, Griff::neu("N", "LS_drücken", "Wärmebild"), Griff::neu("W A S D", "RT LT LS", "fahren")];
+        } else if platz == Platz::Beobachter {
             if s.glas.gewollt {
                 art = " fernglas";
                 kurz = am_glas();
@@ -290,6 +319,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
                 kurz.push(Griff::neu("N", "LS_drücken", "Fernglas"));
             }
         }
+        kurz.extend(mast.filter(|_| platz != Platz::Beobachter));
         // (it swims: other keys come first)
         if p.bau.wasser.schwimmt() && platz != Platz::Beobachter {
             let treibt = p.treibt();
@@ -313,19 +343,30 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         } else if !p.arme().is_empty() && !p.bau.w.haubitze {
             alle.push(Griff::neu("B", "", "am Arm arbeiten"));
         }
+        if p.bau.kran.is_some() {
+            kurz.insert(2, Griff::neu("B", "RS_drücken", if p.kran_haelt() { "einpacken" } else { "Stützen ausfahren" }));
+            alle.push(kurz[2].clone());
+        }
         if p.raeumt() {
             alle.push(Griff::neu("V", "Y", "halten: Räumschnur"));
         }
         if p.bau.seil.is_some() || p.bau.haken.is_some() {
-            alle.push(Griff::neu("V", if schwimmknopf(s) { "" } else { "Y" }, "anhängen, abhängen"));
+            alle.push(Griff::neu("V", if schwimmknopf(s) { "" } else { "Y" }, if p.bau.sattel { "aufsatteln, absatteln" } else { "anhängen, abhängen" }));
         }
+        let tief = crate::slt_hud::tasten(s, p);
+        let rampen = tief.iter().any(|g| g.tasten == "T");
+        // (on a low-loader's deck the key is for the chains, whatever it does elsewhere)
+        for l in [&mut kurz, &mut alle] {
+            l.retain(|g| !tief.iter().any(|x| x.tasten == g.tasten));
+        }
+        alle.extend(tief);
         if p.bau.bruecke.is_some() {
             alle.push(Griff::neu("V", "Y", "Brücke ablegen, aufnehmen"));
         }
         if p.bau.w.haubitze {
             alle.push(Griff::neu("B", "", "Feuerleitkarte"));
         }
-        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) {
+        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) && !rampen {
             // (the observer's stick is for the field glasses)
             alle.push(Griff::neu("T", if platz == Platz::Beobachter { "" } else { "LS_drücken" }, "Türen und Luken"));
         }
