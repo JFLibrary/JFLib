@@ -1,0 +1,77 @@
+// (Munster) Die Maße der 2S22 Bohdana: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und
+// Listen: das Spiel liest die Datei selbst.  Gemeint ist die spätere Ausführung (3.0) auf dem Tatra 815-7 8x8 mit dem flachen, gepanzerten
+// Fahrerhaus mit vier Türen.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte des Lkw (ohne Rohr).
+let NAME = "2S22 Bohdana"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die vorderen zwei lenken; Reifen 14.00 R 20 auf einfachen Felgen
+let ACHSEN_Z = [3.100, 1.450, -1.750, -3.200]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.630
+let ROLLE_Y = 0.630
+let AUS = 0.160
+let EIN = 0.130
+let SPUR = 1.040
+let SPUR_JE = [1.040, 1.040, 1.040, 1.040]
+let REIFEN = 0.380
+let KETTENBREITE = 0.380
+// die zweite Achse schlägt nach Ackermann weniger ein (beide drehen um die Mitte der hinteren zwei)
+let LENKEN = [1.0, 0.72, 0.0, 0.0]
+let EINSCHLAG = 34
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- die offene Kanone hinten auf dem Bett: turm ist ihre Oberlafette auf dem Drehkranz, rohr die Wiege, lauf das Rohr.  Bei 0 Grad liegt es
+// nach vorn über dem Fahrerhaus in seiner Stütze
+let DACH = 1.740
+let TURM_X = 0.0
+let TURM_Z = -1.900
+let ZAPFEN = [1.380, -0.400]
+let MUENDUNG = 8.150
+let MUENDUNGEN = [[0.0, 0.0, 8.150]]
+let RUECKLAUF = 0.700
+let TURM_MG = nil
+let BUG_MG = nil
+// knapp vor dem Fenster des Zielfernrohrs für den direkten Schuss, links an der Wiege: über das Dach des Fahrerhauses, links am Rohr vorbei
+let OPTIK = [0.610, 0.190, 0.620]
+let NEBEL = []
+
+// ---- der Geschützführer steht links neben dem Verschluss auf dem Bett; keine Luke
+let KUPPEL = [1.060, -1.060]
+let KUPPEL_Y = 0.760
+let LUKE = nil
+
+let ANTENNEN = [[1.250, 2.424, -0.740], [-1.250, 2.424, -0.740]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt.  rohrstuetze: die Gabel hinter dem Fahrerhaus, in der das Rohr auf dem Marsch liegt, klappt nach hinten; sporn: die zwei
+// Stützen am Heck mit ihren Platten, auf dem Marsch hochgeklappt, im Stand von selbst auf dem Boden; plattform: die Trittflächen neben dem Geschütz klappen nach außen; ladehilfe: die
+// Schale mit dem Ansetzer schwenkt hinter den Verschluss; munition: die Klappen der zwei Munitionskästen
+let GELENKE = [
+  {name: "rohrstuetze", an: "wanne", ort: [0.0, 2.690, 1.420], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 96, ruhe: 0, tempo: 60, nutzen: "rohrstuetze"},
+  {name: "tuer vl", an: "wanne", ort: [1.306, 1.600, 4.072], achse: [0, -1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "tuer vr", an: "wanne", ort: [-1.306, 1.600, 4.072], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "tuer hl", an: "wanne", ort: [1.306, 1.600, 2.842], achse: [0, -1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "tuer hr", an: "wanne", ort: [-1.306, 1.600, 2.842], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "munition l", an: "wanne", ort: [1.392, 2.412, 0.260], achse: [0, 0, 1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "munition r", an: "wanne", ort: [-1.392, 2.412, 0.260], achse: [0, 0, -1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "plattform l", an: "wanne", ort: [1.360, 1.500, -3.040], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 45, nutzen: "haube"},
+  {name: "plattform r", an: "wanne", ort: [-1.360, 1.500, -3.040], achse: [0, 0, 1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 45, nutzen: "haube"},
+  {name: "sporn", an: "wanne", ort: [0.0, 0.960, -4.380], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 142, ruhe: 0, tempo: 24, nutzen: "sporn"},
+  {name: "ladehilfe", an: "turm", ort: [0.450, 1.100, -1.400], achse: [0, 0, 1], art: "dreh", von: 0, bis: 130, ruhe: 0, tempo: 70, nutzen: "arm"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: Fahrer (links), Geschützführer, hinten die drei der Bedienung; der Boden 0,43 m darunter (vorn ein Fußraum)
+let INSASSEN = [[0.620, 1.750, 3.320, 0], [-0.620, 1.750, 3.320, 0], [0.720, 1.860, 2.040, 0], [0.0, 1.860, 2.040, 0], [-0.720, 1.860, 2.040, 0]]
+
+// das eigene Auge des Fahrers, 0,78 m über seiner Hüfte: über das Lenkrad durch die linke Frontscheibe
+let SEHSCHLITZ = [0.620, 2.530, 3.380]
+
+// ---- womit es zusammenstößt: der Lkw mit den Kästen, die Kanone
+let WANNE_MITTE = [0.0, 1.700, 0.090]
+let WANNE_HALB = [1.300, 0.950, 4.460]
+let TURM_MITTE = [0.0, 0.900, -0.200]
+let TURM_HALB = [0.600, 0.760, 0.900]

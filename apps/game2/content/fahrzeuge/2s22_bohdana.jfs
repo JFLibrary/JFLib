@@ -1,0 +1,76 @@
+// (Munster) Die 2S22 Bohdana (155-mm-Kanone L/52 offen auf dem Bett eines Tatra 8x8 mit gepanzertem Fahrerhaus) als Modell: FAHRZEUG.md und
+// fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_..., auf, lenkung); dazu besatzung=N: die Figur des Spiels
+// auf Platz N.  Alles kommt aus 2s22_bohdana_*.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("2s22_bohdana_masse.jfs")
+let F = import("2s22_bohdana_material.jfs")
+let K = import("2s22_bohdana_kabine.jfs")
+let G = import("2s22_bohdana_fahrgestell.jfs")
+let R = import("2s22_bohdana_rohr.jfs")
+let ge = import("2s22_bohdana_gelenke.jfs")
+let wr = import("2s22_bohdana_wrack.jfs")
+
+mat.all()
+pm.all()
+F.all()
+
+fn wanne() { return K.teile() + K.motor() + G.teile() }
+
+let T = {wanne: wanne, turm: R.turm, rohr: R.rohr, lauf: R.lauf, antenne: G.antenne, laufrad: G.laufrad, schwinge: G.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "2S22 Bohdana", {antrieb: "rad"})
+bau.kameras(M, 9.3)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+model.camera("flanke", [16.0, 1.9, 0.6], [0.0, 1.75, 0.6], 40, 1800, 900)
+model.camera("flanke_r", [-16.0, 1.9, 0.6], [0.0, 1.75, 0.6], 40, 1800, 900)
+kam("auge5", [5.4, 1.7, 7.0], [0.2, 1.75, 1.6], 58)
+kam("front", [0.0, 1.9, 12.0], [0.0, 1.8, 4.0], 28)
+kam("bug", [3.4, 2.2, 7.4], [0.2, 1.6, 3.9], 44)
+kam("kabine", [4.6, 2.6, 4.6], [0.6, 1.9, 2.9], 46)
+kam("kabine_r", [-4.4, 2.8, 5.4], [-0.4, 1.9, 2.9], 46)
+kam("dach", [2.6, 5.4, 5.6], [0.0, 2.8, 2.6], 42)
+kam("innen", [0.10, 2.62, 2.35], [0.18, 1.95, 4.3], 78)
+kam("innen_hinten", [0.0, 2.60, 3.70], [0.0, 1.95, 1.7], 78)
+kam("zwischen", [4.0, 3.0, 2.2], [0.0, 2.0, 1.1], 46)
+kam("kaesten", [5.0, 2.2, 0.6], [0.8, 1.6, 0.2], 48)
+kam("kaesten_r", [-5.0, 2.2, 0.6], [-0.8, 1.6, 0.2], 48)
+kam("geschuetz", [3.8, 3.6, -4.6], [0.2, 2.5, -2.4], 48)
+kam("geschuetz_r", [-3.8, 3.6, -4.6], [-0.2, 2.5, -2.4], 48)
+kam("geschuetz_v", [2.6, 4.2, 1.2], [0.1, 2.7, -1.9], 48)
+kam("heck", [-3.0, 2.4, -8.6], [0.0, 1.7, -3.8], 44)
+kam("heck_l", [4.4, 2.2, -7.4], [0.3, 1.5, -3.4], 44)
+kam("verschluss", [0.9, 3.7, -5.2], [0.05, 2.95, -3.0], 40)
+kam("bremse", [1.6, 3.7, 7.2], [0.0, 3.1, 5.4], 34)
+kam("unten", [3.8, 0.25, 7.2], [0.0, 0.9, 1.6], 52)
+kam("rad", [3.4, 0.9, 4.4], [1.0, 0.65, 3.1], 42)
+kam("daneben", [7.2, 1.9, 1.6], [4.2, 0.3, -0.6], 30)
+// die Augen des Spiels, zum Prüfen: die Zieloptik (mit turm und rohr), der Fahrer, der Geschützführer hinten links
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let auge = fn(p) {
+  let q = [p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]
+  return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z]
+}
+kam("auge_optik", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 30)
+kam("auge_optik_weit", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 60)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("auge_fahrer_weit", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 2.5, M.SEHSCHLITZ[2] + 12.0], 86)
+kam("auge_fuehrer", [M.TURM_X + M.KUPPEL[0], M.DACH + M.KUPPEL_Y + 0.60, M.TURM_Z + M.KUPPEL[1]], [M.TURM_X + 0.6, M.DACH + 0.9, 14.0], 60)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1 bis 5), wie das Spiel sie setzt (szene.rs, sitzen): die Hüfte auf INSASSEN, die Pose aus
+// ../spiel/fahrer.jfs.  Nur für die Bilder
+let nr = int(params.get("besatzung", 0))
+if nr > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[nr - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m.rotate_y(p[3]), t.mat, t.name) }
+  let sk = f.skelett.rotate_y(p[3])
+  fig.skin(sk, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr)
+  model.pose(sk, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz", [p[0] * 0.2, p[1] + 0.45, p[2] + 1.0], [p[0], p[1] + 0.05, p[2]], 70, 1600, 1000)
+}
