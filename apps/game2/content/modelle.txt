@@ -29,3 +29,6 @@ zug_lok zug/lok.jfs
 zug_wagen_3 zug/wagen.jfs klasse=3
 zug_wagen_2 zug/wagen.jfs klasse=2
 koffer zug/koffer.jfs
+# Botengänge, Droschkendienst, Schicht (Teil 2): die Sachen und die Tafel (src/bild_fahrten.rs), die Landstraße nach Erlenried, wo keine Zelle liegt
+waren fahrzeuge/waren.jfs
+landstrasse spiel/landstrasse.jfs

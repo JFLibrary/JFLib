@@ -9,11 +9,13 @@
 // Schloß.  Beide Enden sind gleich: _enden() baut eines (+z) und dreht es um 180 Grad.
 //
 // Die Namen sagen dem Spiel, was sich bewegt (src/bild_verkehr.rs): "radsatz v *", "radsatz h *" (die Achsen bei z = ±1,1), "gitter vl|vr|
-// hl|hr *" (die Scherengitter: vorn/hinten, links/rechts auf dem Weg zum Schloß), "stange *" (um ihren Fuß), "tafel schloss *", "tafel
+// hl|hr *" (die Scherengitter: vorn/hinten, links/rechts auf dem Weg zum Schloß), "stange *" (um ihren Fuß), "hebel v fahr|brems", "hebel h
+// fahr|brems" (die Kurbeln der beiden Perrons, hebel.jfs: wer fährt, dreht sie), "tafel schloss *", "tafel
 // bahnhof *" (es zeigt eine von beiden); alles Übrige ist der Wagen.
 
 let ht = import("../stilprobe/haus_teile.jfs")
 let m = import("bahn_masse.jfs")
+let hebel = import("hebel.jfs")
 
 let H = m.halb
 let K = m.kasten
@@ -37,7 +39,9 @@ model.allow(["gestell", "gestell *"], ["gestell", "gestell *", "kasten *", "perr
 model.allow("radsatz *", ["gestell", "gestell *"])
 for n in ["radsatz v *", "radsatz h *"] { model.allow(n, n) }
 // die Einrichtung der Perrons, auf dem Boden, an der Brüstung, durch den Boden
-model.allow(["schalter", "bremse", "glocke", "laterne *", "griffe", "pfosten"], ["schalter", "bremse", "glocke", "laterne *", "griffe", "pfosten", "perron *", "kasten *", "dach *"])
+// (die Kurbeln drehen sich auf ihren Säulen: das kurze Ende ihres Arms ist frei)
+model.exempt(["hebel *"], ["free_end"])
+model.allow(["schalter", "bremse", "hebel *", "glocke", "laterne *", "griffe", "pfosten"], ["schalter", "bremse", "hebel *", "glocke", "laterne *", "griffe", "pfosten", "perron *", "kasten *", "dach *"])
 // die Scherengitter: ihre Stäbe kreuzen sich, sie hängen an ihren Pfosten
 for n in ["gitter vl *", "gitter vr *", "gitter hl *", "gitter hr *"] { model.allow(n, n) }
 model.allow("gitter *", ["perron *", "kasten *", "griffe", "tritt *"], 0.03)
@@ -523,25 +527,20 @@ fn _ende() {
   t.push(teil(geom.merge(fs).uv(0.5), "gusseisen", "schalter"))
   let ky = c[4] - 0.11
   let fm = [geom.lathe([[0, 0], [0.115, 0], [0.115, 0.018], [0.04, 0.03], [0.03, 0.075], [0, 0.075]], 24, 35).move(cx, ky, cz)]
-  let arm = vec(-math.sin_deg(35), 0, -math.cos_deg(35))
-  let ka = vec(cx, ky + 0.06, cz)
-  fm.push(geom.sweep(profile.rounded(0.03, 0.016, 0.005, 2), [ka - arm * 0.05, ka + arm * 0.17], false, 30))
   fm.push(geom.cylinder(0.009, 0.06, 8).move(cx - 0.10, ky - 0.01, cz + 0.07))
   fm.push(geom.sphere(0.018, 10).move(cx - 0.10, ky + 0.04, cz + 0.07))
   // (die Marken der Stufen)
   for q in 0..7 { fm.push(geom.box(0.005, 0.004, 0.018).move(0, 0, 0.1).rotate_y(150 + q * 20).move(cx, ky + 0.016, cz)) }
-  let kn = ka + arm * 0.155
   t.push(teil(geom.merge(fm), "messing", "schalter"))
-  t.push(teil(geom.lathe([[0, 0], [0.016, 0], [0.02, 0.03], [0.022, 0.07], [0.012, 0.095], [0, 0.1]], 14, 40).move(kn.x, kn.y + 0.004, kn.z).uv(0.2), "eiche", "schalter"))
+  for q in hebel.kurbel(hebel.FAHR, hebel.FAHR.bau) { t.push(teil(q.m, q.mat, "hebel v fahr")) }
   // die Handbremse: eine Säule mit einer Kurbel aus Messing
   let b = m.bremse
   let bx = (b[0] + b[2]) / 2
   let bz = (b[1] + b[3]) / 2
   t.push(teil(geom.lathe([[0, 0], [0.085, 0], [0.085, 0.03], [0.045, 0.06], [0.032, 0.14], [0.028, b[4] - yb - 0.16], [0.045, b[4] - yb - 0.12], [0.045, b[4] - yb - 0.08], [0, b[4] - yb - 0.08]], 18, 35).move(bx, yb, bz).uv(0.5), "gusseisen", "bremse"))
   let by = b[4] - 0.09
-  let bk = [geom.cylinder(0.014, 0.08, 10).move(bx, by, bz), geom.sweep(profile.rounded(0.028, 0.016, 0.005, 2), [[bx - 0.03, by + 0.06, bz], [bx + 0.06, by + 0.06, bz - 0.14]], false, 30)]
-  t.push(teil(geom.merge(bk), "messing", "bremse"))
-  t.push(teil(geom.lathe([[0, 0], [0.015, 0], [0.02, 0.03], [0.02, 0.075], [0.011, 0.1], [0, 0.1]], 14, 40).move(bx + 0.05, by + 0.062, bz - 0.12).uv(0.2), "eiche", "bremse"))
+  t.push(teil(geom.cylinder(0.014, 0.052, 10).move(bx, by, bz), "messing", "bremse"))
+  for q in hebel.kurbel(hebel.BREMSE, hebel.BREMSE.bau) { t.push(teil(q.m, q.mat, "hebel v brems")) }
   // der Knopf der Fußglocke im Boden und die Glocke unter dem Perron
   t.push(teil(geom.lathe([[0, -0.1], [0.012, -0.1], [0.012, 0.012], [0.03, 0.014], [0.03, 0.03], [0, 0.034]], 14, 35).move(-0.21, yb, 3.75), "messing", "glocke"))
   t.push(teil(geom.lathe([[0, 0.08], [0.03, 0.078], [0.09, 0.055], [0.12, 0.02], [0.13, 0.0], [0.122, 0.0], [0.085, 0.045], [0, 0.066]], 24, 35).scale(0.78, 1, 0.78).move(-0.21, yb - 0.135, 3.70), "messing", "glocke"))
@@ -675,7 +674,7 @@ fn bauen() {
   _enden(t, _stirn())
   _innen(t)
   _dach(t)
-  _enden(t, _ende())
+  _enden(t, _ende(), fn(n) { return n == "hebel v fahr" ? "hebel h fahr" : (n == "hebel v brems" ? "hebel h brems" : n) })
   _ziele(t)
   _stange(t)
   // die vier Gitter am Rand des Perrons, geschlossen

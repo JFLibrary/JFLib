@@ -296,7 +296,7 @@ pub struct Spiel {
     /// the things that can be used (lib/game's World of Usable)
     pub dinge: World,
     e_tuer: Entity,
-    e_auto: Entity,
+    pub(crate) e_auto: Entity,
     pub story: Story,
     pub gespraech: Option<Gespraech>,
     pub meldung: Option<Meldung>,
@@ -310,6 +310,8 @@ pub struct Spiel {
     /// (wave 5, klang) the workshop's bench and its customers (reparatur.rs; None: the bench acts by benutzen.txt as before;
     /// einrichten turns it on)
     pub werkbank: Option<Werkbank>,
+    /// (wave 5, part 2) the errands and the taxi rides (fahrten.rs; None: there are none; fahrten_an turns them on)
+    pub fahrten: Option<crate::fahrten::Fahrten>,
     /// (Munster) the tanks (None: there are none; panzer_dazu puts one up)
     pub gefecht: Option<Gefecht>,
     sieg_gemeldet: bool,
@@ -482,6 +484,7 @@ impl Spiel {
             hindernisse: Vec::new(),
             laute: Vec::new(),
             werkbank: None,
+            fahrten: None,
             gefecht: None,
             zieht: false,
             sieg_gemeldet: false,
@@ -1024,6 +1027,9 @@ impl Spiel {
             hs.push(Hindernis { art: Hinderart::Wagen, nr: 1 + p.nr as u32, ort: l.pos, gier: gier_von_iso(&l) + core::f64::consts::PI, halb: [p.bau.halb.x + 0.1, p.bau.halb.z + 0.2], tempo: v });
         }
         self.kapitel_hindernisse(&mut hs);
+        if let Some(f) = &self.fahrten {
+            f.hindernisse(&mut hs);
+        }
         hs.extend_from_slice(&l.sammlung.hindernisse);
         let absichten = core::mem::take(&mut l.sammlung.absichten);
         let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs, absichten: &absichten };
@@ -1135,9 +1141,12 @@ impl Spiel {
             let iso = fluegel_iso(&self.orte, k, auf);
             self.sim.move_kinematic(self.tuer.koerper[k], iso, DT);
         }
+        // (4a) the errands, the rides (fahrten.rs)
+        self.fahrten_tick();
         // (4b) the town's life (before it, wave 5, the story: its people, its train)
         self.kapitel_tick();
         self.leben_tick();
+        self.schicht_folgen();
         // (4c)
         self.panzer_tick(e);
         // (5) the physics; the steering wheel follows the vehicle's steering
@@ -1175,6 +1184,7 @@ impl Spiel {
         }
         if !reden {
             match self.modus {
+                Modus::ZuFuss if self.in_schicht() => self.hinweis = self.schicht_hinweis(),
                 Modus::ZuFuss => {
                     let kopf = self.figur.position + Vec3::new(0.0, KOPF, 0.0);
                     let gaze = Gaze::third_person(self.ansicht(), kopf);
@@ -1220,8 +1230,12 @@ impl Spiel {
         if self.schirm.is_some() {
             return self.schirm_tick(e);
         }
+        // (wave 5, part 2) at the tram's controls (schicht.rs)
+        if self.in_schicht() {
+            return self.schicht_fahren(e);
+        }
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
-        let input = CharacterInput { wish, run: e.laufen, jump: e.springen && self.luft == 0, crouch: false };
+        let input = CharacterInput { wish, run: e.laufen && !self.haende_voll(), jump: e.springen && self.luft == 0 && !self.haende_voll(), crouch: false };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER);
         let (st, ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
         self.figur = st;
@@ -1249,6 +1263,9 @@ impl Spiel {
         let jetzt = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
         let tempo = if ziel * jetzt < 0.0 || ziel.abs() < jetzt.abs() { ZURUECKLENKEN } else { EINLENKEN };
         let steer = jetzt + clamp(ziel - jetzt, -tempo * DT, tempo * DT);
+        // (nobody drives off while somebody gets in or out)
+        let steht = self.fahrten.as_ref().is_some_and(|f| !f.taxi.tuer_frei());
+        let e = if steht { &Eingabe { bremse: true, ..Eingabe::default() } } else { e };
         let mut ein = VehicleInput { throttle: 0.0, brake: 0.0, steer, gear: self.wagen.gang, handbrake: if e.bremse { 1.0 } else { 0.0 } };
         if e.vor > 0.0 {
             if self.wagen.gang < 1 {
@@ -1290,6 +1307,8 @@ impl Spiel {
             }
         } else if let Some(name) = aktion.strip_prefix("rede:") {
             self.reden(name);
+        } else if let Some(was) = aktion.strip_prefix("fahrten:") {
+            self.fahrten_benutzen(was);
         } else if let Some(m) = self.leben.as_mut().and_then(|l| l.benutzen(aktion, &mut self.story)) {
             if let Some(t) = m {
                 self.melde(&t, Vec::new());
@@ -1382,7 +1401,7 @@ impl Spiel {
         false
     }
 
-    fn reden(&mut self, name: &str) {
+    pub(crate) fn reden(&mut self, name: &str) {
         // (wave 5, the story) who says something else while the chapters run, and where he stands
         let k = self.kapitel_rede(name);
         let (gespraech, dort) = k.as_ref().map_or((name, None), |(d, o)| (d.as_str(), *o));
@@ -1453,6 +1472,10 @@ impl Spiel {
         // (wave 5) the new bench takes the old one's place: one sits down at it, the spare parts come with it
         if let Some(b) = self.werkbank.as_mut() {
             match ding {
+                "werkbank" if self.fahrten.as_ref().is_some_and(|f| f.in_haenden().is_some()) => {
+                    self.melde("Sie haben die Hände voll.", Vec::new());
+                    return;
+                }
                 "werkbank" => {
                     self.figur.velocity = Vec3::ZERO;
                     if let Some(t) = b.hinsetzen(&self.story) {
@@ -1541,6 +1564,7 @@ impl Spiel {
                         self.melde("Sie zahlen {}.", alloc::vec![format!("{} M", geld(from - to))]);
                     }
                 }
+                StoryEvent::Event(name) => self.fahrten_ereignis(&name),
                 StoryEvent::Items { item, from, to } if to > from && self.meldung.is_none() => {
                     let t = self.inhalt.dinge.get(&item).map(|d| d.name.text.clone()).unwrap_or(item);
                     self.melde("Erhalten: {}", alloc::vec![t]);

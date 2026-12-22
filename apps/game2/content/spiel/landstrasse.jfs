@@ -1,0 +1,136 @@
+// Die Landstraße nach Erlenried, wo die gebackene Stadt keine Zelle hat (Spiel 2, Welle 5, Teil 2): vom Stadtrand bei der Kalme bis zu
+// den Zellen des Weilers.   modeltool landstrasse.jfs --pruefen --cameras
+// Ein Kiesband, 6 m breit wie im Plan (../stadt/citymap.jfs, Straße 54: dieselben Punkte), die Bankette aus Erde, ein Wiesenstreifen,
+// der zum flachen Land davor abfällt (y = -0,3, wo keine Zelle ist), auf einer Seite Telegrafenstangen mit zwei Drähten,
+// Kilometersteine, ein paar Apfelbäume.  Eigenes Modell neben den Zellen (../modelle.txt), an seinem Platz in der Welt; das Spiel nimmt
+// für den Boden denselben Querschnitt (game2_core/fahrten.rs: landstrasse).
+let ht = import("../stilprobe/haus_teile.jfs")
+let F = import("../stadt/farben.jfs")
+let pf = import("../pflanzen/pflanzen.jfs")
+model.name("Landstraße nach Erlenried")
+F.all()
+pf.materialien()
+
+// die Mitte, die Ecken in einem weiten Bogen (T Meter vor und hinter ihnen)
+let PUNKTE = [[161.6, 240.0], [200.0, 400.0], [330.0, 650.0], [390.0, 710.0]]
+let T = 14.0
+let mitte = []
+// (in den Zellen an beiden Enden 12 mm tiefer: dort gilt deren Boden)
+let dazu = fn(p) { mitte.push([p[0], p[1] < 258.0 || p[0] > 382.0 ? -0.012 : 0.0, p[1]]) }
+let strecke = fn(a, b) {
+  let l = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+  let n = int(l / 12.0) + 1
+  for k in 0..n { dazu([a[0] + (b[0] - a[0]) * k / float(n), a[1] + (b[1] - a[1]) * k / float(n)]) }
+}
+let hin = fn(a, b, l) {
+  let g = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+  return [a[0] + (b[0] - a[0]) * l / g, a[1] + (b[1] - a[1]) * l / g]
+}
+let ab = PUNKTE[0]
+for i in 1..(len(PUNKTE) - 1) {
+  let e = PUNKTE[i]
+  let von = hin(e, PUNKTE[i - 1], T)
+  let nach = hin(e, PUNKTE[i + 1], T)
+  strecke(ab, von)
+  for k in 0..12 {
+    let t = k / 12.0
+    let u = 1.0 - t
+    dazu([u * u * von[0] + 2.0 * u * t * e[0] + t * t * nach[0], u * u * von[1] + 2.0 * u * t * e[1] + t * t * nach[1]])
+  }
+  ab = nach
+}
+strecke(ab, PUNKTE[len(PUNKTE) - 1])
+dazu(PUNKTE[len(PUNKTE) - 1])
+
+// der Querschnitt: x rechts der Fahrt, y hoch (die Fahrbahn wie in den Zellen auf -0,15)
+let band = fn(profil, stoff, name) { model.add(geom.sweep(profil, mitte, false, 40), stoff, name) }
+band([[-3.02, -0.6], [3.02, -0.6], [3.02, -0.15], [-3.02, -0.15]], "kies", "strasse kies")
+for s in [-1, 1] {
+  let q = fn(p) {
+    let r = [[s * x, y] for [x, y] in p]
+    if s < 0 { r.reverse() }
+    return r
+  }
+  band(q([[3.0, -0.6], [4.4, -0.6], [4.4, -0.03], [3.7, -0.04], [3.0, -0.148]]), "erde", "strasse bankett ${s}")
+  band(q([[4.38, -0.6], [80.0, -0.6], [80.0, -0.31], [40.0, -0.14], [8.0, -0.04], [4.38, -0.028]]), "wiese", "strasse wiese ${s}")
+}
+// ein Punkt neben der Straße: nach so vielen Metern, so weit rechts
+let laengen = [0.0]
+for i in 1..len(mitte) {
+  let a = mitte[i - 1]
+  let b = mitte[i]
+  laengen.push(laengen[i - 1] + math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[2] - a[2]) * (b[2] - a[2])))
+}
+let GANZ = laengen[len(laengen) - 1]
+let neben = fn(s, quer) {
+  let i = 1
+  while i < len(laengen) - 1 && laengen[i] < s { i += 1 }
+  let a = mitte[i - 1]
+  let b = mitte[i]
+  let l = laengen[i] - laengen[i - 1]
+  let k = (s - laengen[i - 1]) / l
+  let dx = (b[0] - a[0]) / l
+  let dz = (b[2] - a[2]) / l
+  return {x: a[0] + (b[0] - a[0]) * k - dz * quer, z: a[2] + (b[2] - a[2]) * k + dx * quer, gier: math.atan2(dx, dz) * 180 / math.pi}
+}
+// ---- die Telegrafenstangen links, 6,2 m von der Mitte: Stange, Querholz, zwei Glocken; die Drähte hängen dazwischen
+let ABSTAND = 42.0
+let koepfe = []
+let n = int((GANZ - 20.0) / ABSTAND)
+for k in 0..(n + 1) {
+  let p = neben(12.0 + k * ABSTAND, -6.2)
+  let stange = geom.cylinder(0.11, 6.9, 10).scale(1, 1, 1).move(0, -0.45, 0)
+  let holz = geom.box(0.9, 0.09, 0.09).bevel(0.008, 1).move(0, 5.95, 0.12)
+  let glocken = []
+  for x in [-0.36, 0.36] { glocken.push(geom.merge(geom.cylinder(0.014, 0.11, 6).move(x, 6.02, 0.12), geom.cylinder(0.042, 0.075, 10).move(x, 6.10, 0.12))) }
+  let hin2 = fn(m) { return m.rotate_y(p.gier).move(p.x, 0, p.z) }
+  model.add(hin2(stange), "eiche", "strasse stange ${k}")
+  model.add(hin2(holz), "eiche", "strasse querholz ${k}")
+  model.add(hin2(geom.merge(glocken)), "emaille_weiss", "strasse glocken ${k}")
+  let q = []
+  for x in [-0.36, 0.36] {
+    let c = math.cos_deg(p.gier)
+    let si = math.sin_deg(p.gier)
+    q.push([p.x + x * c + 0.12 * si, 6.15, p.z - x * si + 0.12 * c])
+  }
+  koepfe.push(q)
+}
+let draehte = []
+for k in 1..len(koepfe) {
+  for j in 0..2 {
+    let a = koepfe[k - 1][j]
+    let b = koepfe[k][j]
+    let pfad = []
+    for i in 0..9 {
+      let t = i / 8.0
+      pfad.push([a[0] + (b[0] - a[0]) * t, a[1] - 0.55 * 4.0 * t * (1.0 - t), a[2] + (b[2] - a[2]) * t])
+    }
+    draehte.push(geom.sweep(profile.circle(0.007, 5), pfad, false, 60))
+  }
+}
+model.add(geom.merge(draehte), "gusseisen", "strasse draehte")
+// ---- die Kilometersteine rechts
+for k in 0..3 {
+  let p = neben(90.0 + 200.0 * k, 4.9)
+  if 90.0 + 200.0 * k < GANZ - 10.0 {
+    model.add(geom.box(0.26, 0.85, 0.2).bevel(0.03, 2).rotate_y(p.gier).move(p.x, -0.28, p.z), "sandstein", "strasse stein ${k}")
+  }
+}
+// ---- Apfelbäume, wie sie an solchen Straßen standen: wenige, jeder ein anderer
+let baeume = [[60.0, 11.0, 1], [118.0, 9.5, 2], [178.0, 12.0, 3], [262.0, 10.0, 1], [336.0, 9.0, 2], [420.0, 11.5, 3], [96.0, -38.0, 2], [150.0, 47.0, 1], [228.0, -27.0, 3], [300.0, 58.0, 2], [372.0, -44.0, 1], [452.0, 34.0, 3]]
+for i in 0..len(baeume) {
+  let b = baeume[i]
+  if b[0] < GANZ - 15.0 {
+    let p = neben(b[0], b[1])
+    let art = i % 3 == 2 ? "birne" : "apfel"
+    for t in pf.baum(art, b[2], 0.85) { model.add(t.m.rotate_y(70.0 * i).move(p.x, math.abs(b[1]) > 20.0 ? -0.18 : -0.09, p.z), t.mat, "baum${i} ${t.name}") }
+  }
+}
+print("Landstraße: ${GANZ} m, ${len(mitte)} Punkte")
+model.allow(["strasse *"], ["strasse *"])
+model.allow(["baum*"], ["strasse *"])
+model.exempt(["strasse *", "baum*"], ["floats", "free_end", "hidden", "coincident", "open"])
+model.budget(500000)
+model.camera("stadtrand", [163.0, 1.9, 246.0], [200.0, -1.0, 330.0], 55)
+model.camera("bogen", [196.0, 2.0, 380.0], [235.0, 0.5, 480.0], 55)
+model.camera("oben", [190.0, 60.0, 340.0], [260.0, 0.0, 520.0], 50)

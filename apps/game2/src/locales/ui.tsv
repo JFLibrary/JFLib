@@ -1116,3 +1116,315 @@ Etwas ist hineingeritzt.	Something is scratched into it.
 {} steht an der Theke.	{} is at the counter.
 {} möchte gern vorbei.	{} would like to get by.
 Kundschaft bedienen	Serve the customer
+Die Tafel	The board
+Der Müllerbursche	The miller's lad
+Bäcker Kraus	Baker Kraus
+Die Verkäuferin bei Vogt	The shop girl at Vogt's
+Die Verkäuferin bei Krämer	The shop girl at Krämer's
+Die Verkäuferin bei Wendt	The shop girl at Wendt's
+Der Lagerist bei Huber	The storeman at Huber's
+Schmied Lorenz	Lorenz the blacksmith
+Weinhändler Haas	Haas the wine merchant
+Der Hausknecht vom Goldenen Hirsch	The porter of the Golden Stag
+Das Zimmermädchen vom Hotel Bahnhof	The chambermaid of the Station Hotel
+Seifensieder Kolb	Kolb the soap maker
+Der Lademeister	The loading foreman
+Buchhändler Röder	Röder the bookseller
+Uhrenhändler Pohl	Pohl the clock dealer
+Der Küster	The sexton
+Der Ratsschreiber	The town clerk
+Drogist Hahn	Hahn the druggist
+Frau Lämmle	Mrs Lämmle
+Die Wirtin zur Brücke	The landlady of the Bridge Inn
+Schmied Mohr	Mohr the blacksmith
+Tuchhändler Jäger	Jäger the draper
+Fräulein Schuster	Miss Schuster
+Herr Kühn	Mr Kühn
+Die Bäuerin Brandl	Mrs Brandl, the farmer
+Der Verwalter vom Vorwerk	The steward of the outlying farm
+Botengänge und Fuhren, steht in Haberlands Schrift darüber. Es hängt kein Zettel.	"Errands and haulage", it says above in Haberland's hand. No note is pinned up.
+Botengänge und Fuhren, gegen bar.	Errands and haulage, for cash.
+Brot von der Bäckerei Krämer zum Goldenen Hirsch. 3 Mark.	Bread from Krämer's bakery to the Golden Stag. 3 marks.
+Eine Kiste Bücher von Röder zum Rathaus. 3 Mark.	A crate of books from Röder to the town hall. 3 marks.
+Ein Sack Mehl von der Kalmemühle zum Bäcker Kraus. 4,50 Mark.	A sack of flour from the Kalme mill to baker Kraus. 4.50 marks.
+Hufnägel von Eisenwaren Huber zum Schmied Lorenz. 3,50 Mark.	Horseshoe nails from Huber's ironmongery to Lorenz the blacksmith. 3.50 marks.
+Wein von Haas zum Goldenen Hirsch. 4 Mark.	Wine from Haas to the Golden Stag. 4 marks.
+Semmeln vom Bäcker Vogt zum Hotel Bahnhof. 4 Mark.	Rolls from baker Vogt to the Station Hotel. 4 marks.
+Eine Kiste Seife vom Seifensieder Kolb zur Drogerie Wendt. 3,50 Mark.	A crate of soap from Kolb the soap maker to Wendt's drugstore. 3.50 marks.
+Schulbücher vom Bahnhof zum Buchhändler Röder. 5 Mark.	Schoolbooks from the station to Röder the bookseller. 5 marks.
+Eine Wanduhr im Kasten vom Bahnhof zu Pohl. 5,50 Mark.	A wall clock in its case from the station to Pohl. 5.50 marks.
+Die alte Ratsuhr vom Rathaus in die Stadtkirche. 3,50 Mark.	The old council clock from the town hall to the parish church. 3.50 marks.
+Wäsche von Fräulein Schuster ins Gasthaus zur Brücke. 3,50 Mark.	Linen from Miss Schuster to the Bridge Inn. 3.50 marks.
+Eine Kiste Geschirr vom Bahnhof zu Kühn. 4,50 Mark.	A crate of china from the station to Kühn. 4.50 marks.
+Über Land: Arznei von der Drogerie Hahn nach Erlenried. 9,50 Mark.	Out of town: medicine from Hahn's drugstore to Erlenried. 9.50 marks.
+Über Land: Eier aus Erlenried zu Frau Lämmle. 10 Mark.	Out of town: eggs from Erlenried to Mrs Lämmle. 10 marks.
+Über Land: Kartoffeln aus Erlenried ins Gasthaus zur Brücke. 9 Mark.	Out of town: potatoes from Erlenried to the Bridge Inn. 9 marks.
+Über Land: Hufeisen vom Schmied Mohr für Gut Lindenhof. 12 Mark.	Out of town: horseshoes from Mohr the blacksmith for the Lindenhof estate. 12 marks.
+Über Land: Saatkorn vom Bahnhof für Gut Lindenhof. 13,50 Mark.	Out of town: seed corn from the station for the Lindenhof estate. 13.50 marks.
+Über Land: Wolle von Gut Lindenhof zum Tuchhändler Jäger. 12 Mark.	Out of town: wool from the Lindenhof estate to Jäger the draper. 12 marks.
+Ein Zettel steckt schon in Ihrer Tasche.	There is already a note in your pocket.
+Ich führe ihn aus.	I shall see to it.
+Den Zettel wieder anhängen.	Pin the note up again.
+Erst die Ware abliefern, dann den nächsten Zettel.	Deliver the goods first, then take the next note.
+Für den Hirsch? Zwölf Laibe, noch warm. Das Tuch bleibt drüber.	For the Stag? Twelve loaves, still warm. The cloth stays on.
+Und bringen Sie den Korb wieder mit. Es ist der gute.	And bring the basket back. It is the good one.
+Na endlich, die Gäste essen schon den Aufschnitt ohne.	At last. The guests are already eating the cold cuts without it.
+Der Korb? Den behalten wir bis morgen, das weiß die Krämerin.	The basket? We keep it until tomorrow, Krämer's know that.
+Drei Bände Reichsgesetzblatt. Ich bin froh, wenn sie aus dem Laden sind.	Three volumes of the Imperial Law Gazette. I am glad to see them out of the shop.
+Es liest sie ja doch keiner. Aber schwer sind sie.	Nobody ever reads them. But heavy they are.
+Die Gesetze! Stellen Sie sie ruhig ab, die laufen nicht weg.	The laws! Just put them down, they will not run away.
+Hier, bitte. Quittung brauchen wir keine, wir kennen uns ja jetzt.	Here you are. No need for a receipt, we know each other now.
+Zum Kraus? Ein Zentner wäre besser, aber der Kraus zahlt immer nur den halben.	For Kraus? A hundredweight would be better, but Kraus only ever pays for half.
+Nicht nass werden lassen. Sonst backt er Kleister.	Do not let it get wet. Or he will be baking paste.
+Das ist das von der Kalmemühle? Gut. Das andere staubt nur.	Is that the flour from the Kalme mill? Good. The other kind is all dust.
+Kommen Sie um fünf vorbei, dann sehen Sie, was daraus wird.	Come by at five, and you will see what becomes of it.
+Hufnägel, zweitausend Stück. Ich habe sie nicht gezählt, das tut der Lorenz schon.	Horseshoe nails, two thousand of them. I have not counted them, Lorenz will do that.
+Von unten fassen, der Boden der Kiste ist nicht der beste.	Hold it from below, the bottom of the crate is not the best.
+Her damit. Draußen stehen zwei Gäule auf drei Eisen.	Hand them over. There are two horses outside on three shoes.
+Der Huber hat sie wieder nicht gezählt, was? Hab ich mir gedacht.	Huber has not counted them again, has he? I thought as much.
+Der Hirsch bestellt den Sauren. Nun, es ist sein Gasthaus.	The Stag orders the sour one. Well, it is his inn.
+Bitte nicht rütteln. Er wird davon nicht besser, aber trüb.	Please do not shake it. That makes it no better, only cloudy.
+Der Wein vom Haas! In den Keller damit, ich nehme ihn schon.	The wine from Haas! Down to the cellar with it, I shall take it.
+Alle Flaschen ganz. Das erleben wir hier nicht jede Woche.	Every bottle whole. We do not see that every week here.
+Achtzig Semmeln fürs Hotel. Die Herrschaften aus dem Nachtzug frühstücken spät.	Eighty rolls for the hotel. The guests from the night train breakfast late.
+Wenn unterwegs eine fehlt: Ich habe einundachtzig eingepackt.	Should one go missing on the way: I have packed eighty-one.
+Dem Himmel sei Dank. Der Herr auf Zimmer vier hat schon zweimal geläutet.	Thank heavens. The gentleman in room four has rung twice already.
+Achtzig, stimmt genau. Vielen Dank auch.	Eighty, exactly right. Thank you very much.
+Kernseife, vier Dutzend. Riechen Sie mal. Nein? Lavendel ist auch dabei.	Curd soap, four dozen. Have a sniff. No? There is lavender in it, too.
+Die Wendt schreibt immer Kolbs Seife daran. Das freut einen.	Wendt always writes "Kolb's soap" on it. That does a man good.
+Vom alten Kolb? Man riecht es bis zum Brunnen. Stellen Sie sie nur ab.	From old Kolb? You can smell it as far as the fountain. Just put it down.
+Der Großneffe vom Haberland, nicht wahr? Sie tragen wenigstens gerade.	Haberland's great-nephew, are you not? You carry things level, at least.
+Eine Kiste für Röder, Schulbücher. Die Buben werden sich freuen.	A crate for Röder, schoolbooks. The boys will be delighted.
+Gezeichnet haben Sie hier. Gut. Nächster.	You have signed here. Good. Next.
+Meine Lesebücher! Am Montag stehen dreißig Mütter im Laden.	My readers! On Monday thirty mothers will be standing in the shop.
+Und kein Band gestoßen. Sie haben Hände für so etwas.	And not one volume knocked. You have the hands for such things.
+Eine Uhr im Kasten, aus dem Schwarzwald. Sie tickt nicht, ich habe gehorcht.	A clock in its case, from the Black Forest. It does not tick, I have listened.
+Das Pendel liegt lose daneben, sagt der Frachtbrief. Aufrecht tragen.	The pendulum lies loose beside it, says the waybill. Carry it upright.
+Ah, der neue Haberland. Bringt mir meine Uhren. So gehört sich das.	Ah, the new Haberland. Bringing me my clocks. That is as it should be.
+Verkaufen tue ich sie. Reparieren dürfen Sie sie dann in zehn Jahren.	I sell them. You may repair them in ten years' time.
+Sie ging immer nach. Im Sitzungssaal hat das nie gestört, aber jetzt haben wir eine neue.	It always ran slow. Nobody ever minded in the council chamber, but now we have a new one.
+Der Küster will sie für die Sakristei. Dort hat man mehr Zeit.	The sexton wants it for the vestry. They have more time there.
+Die Ratsuhr! Zwanzig Jahre habe ich sie vom Fenster aus gehört.	The council clock! For twenty years I have heard it from my window.
+Geht sie nach? Das macht nichts. Ich läute nach der Turmuhr.	Does it run slow? No matter. I ring by the tower clock.
+Tischtücher und Servietten, gestärkt. Bitte nicht darauf sitzen.	Tablecloths and napkins, starched. Please do not sit on them.
+Die Wirtin zählt nach. Es sind vierundzwanzig.	The landlady counts them. There are twenty-four.
+Vom Fräulein Schuster? Legen Sie es her. Nein, nicht auf den Senf.	From Miss Schuster? Put it here. No, not on the mustard.
+Vierundzwanzig. Auf die Schuster ist Verlass, und auf Sie auch.	Twenty-four. One can rely on Miss Schuster, and on you as well.
+Vorsicht, Glas, steht darauf. Es klirrt aber nur ein bisschen.	Careful, glass, it says on it. But it only clinks a little.
+Das hat schon geklirrt, als es ankam. Nur damit Sie es wissen.	It was clinking when it arrived. Just so that you know.
+Das Service! Zwölf Personen, Goldrand. Haben Sie etwas gehört unterwegs?	The dinner service! For twelve, with a gold rim. Did you hear anything on the way?
+Elf Tassen und ein Henkel. Der Henkel war schon ab, das steht im Brief.	Eleven cups and one handle. The handle was off before, it says so in the letter.
+Für die Brandl in Erlenried. Salbe, Tropfen und etwas für die Kuh. Es steht daran, was was ist.	For Mrs Brandl in Erlenried. Ointment, drops, and something for the cow. It is marked which is which.
+Verwechselt hat sie es erst einmal. Der Kuh ging es danach ausgezeichnet.	She has mixed them up only once. The cow did splendidly afterwards.
+Sind das die Tropfen? Der Mann liegt seit Dienstag, und die Kuh steht seit Mittwoch nicht auf.	Are those the drops? My husband has been lying down since Tuesday, and the cow has not got up since Wednesday.
+Vergelt es Ihnen Gott. Und das hier ist für die Fahrt.	God bless you. And this is for the journey.
+Zehn Dutzend für die Lämmle. Die Hühner haben sich Mühe gegeben.	Ten dozen for Mrs Lämmle. The hens have gone to some trouble.
+Fahren Sie um die Löcher herum. Durch eins bin ich letzte Woche mit dem Leiterwagen.	Drive around the holes. Last week I went through one with the handcart.
+Aus Erlenried! Dann gibt es morgen Biskuit.	From Erlenried! Then there will be sponge cake tomorrow.
+Drei haben einen Sprung. Das ist wenig, glauben Sie mir.	Three are cracked. That is not many, believe me.
+Ein Sack für die Brücke. Es sind die mehligen, sagen Sie ihr das.	A sack for the Bridge Inn. They are the floury ones, tell her that.
+Und sie soll mir den Sack zurückgeben. Sie hat schon vier.	And she is to give me back the sack. She has four already.
+Kartoffeln von der Brandl. Hat sie wieder von den Säcken angefangen?	Potatoes from Mrs Brandl. Did she start about the sacks again?
+Ich nähe Schürzen daraus. Aber das sagen Sie ihr nicht.	I make aprons of them. But do not tell her.
+Vierzig Eisen für den Lindenhof. Der Verwalter schickt seine Pferde lieber den Eisen entgegen als umgekehrt.	Forty shoes for the Lindenhof. The steward would sooner send for the shoes than send the horses.
+Schwer, nicht wahr? Deshalb fahre ich nicht selbst.	Heavy, are they not? That is why I do not drive them myself.
+Die Hufeisen vom Mohr. Hierher ins Vorwerk, auf dem Gut wird gebaut.	The horseshoes from Mohr. Bring them here to the farm, they are building at the estate.
+Vierzig Stück. Die Pferde wissen es noch nicht, aber sie werden es merken.	Forty of them. The horses do not know it yet, but they will notice.
+Winterroggen für den Lindenhof, ein Sack zur Probe. Aus Pommern, sagt der Zettel.	Winter rye for the Lindenhof, one sack to try. From Pomerania, says the label.
+Roggen aus Pommern. Als hätten wir hier keinen.	Rye from Pomerania. As if we had none here.
+Der Proberoggen! Den säen wir hinter der Scheune, wo ihn keiner auslacht.	The trial rye! We shall sow it behind the barn, where nobody can laugh at it.
+Kommen Sie nächstes Jahr wieder, dann wissen wir mehr.	Come back next year, then we shall know more.
+Schurwolle vom Gut. Sie wiegt nichts, aber sie braucht Platz.	Fleece from the estate. It weighs nothing, but it wants room.
+Der Jäger handelt immer noch nach. Lassen Sie ihn, ich habe es schon aufgeschlagen.	Jäger always haggles afterwards. Let him, I have put it on the price already.
+Vom Lindenhof? Lassen Sie sehen. Nun ja. Nicht schlecht, aber teuer.	From the Lindenhof? Let me see. Well, now. Not bad, but dear.
+Er schlägt es vorher auf, ich weiß. So hat jeder seine Freude.	He puts it on beforehand, I know. So we both have our fun.
+Kalmemühle	Kalme mill
+Bäckerei Kraus	Kraus's bakery
+Bäckerei Vogt am Westwall	Vogt's bakery by the West Wall
+Bäckerei Krämer, Kirchgasse	Krämer's bakery, Kirchgasse
+Eisenwaren Huber, Schmiedgasse	Huber's ironmongery, Schmiedgasse
+Schmiede Lorenz, Kesslergasse	Lorenz's smithy, Kesslergasse
+Weinhandlung Haas, Untertorstraße	Haas, wine merchant, Untertorstraße
+Gasthaus Zum Goldenen Hirsch	Golden Stag inn
+Hotel Bahnhof, Rosenstraße	Station Hotel, Rosenstraße
+Seifensiederei Kolb, Untertorstraße	Kolb's soap works, Untertorstraße
+Drogerie Wendt am Markt	Wendt's drugstore on the market
+Bahnhof, Güterannahme	Station, goods office
+Buchhandlung Röder am Markt	Röder's bookshop on the market
+Uhren und Schmuck Pohl, Obertorstraße	Pohl, clocks and jewellery, Obertorstraße
+Stadtkirche St. Martin	Parish church of St Martin
+Rathaus am Markt	Town hall on the market
+Drogerie Hahn, Kirchgasse	Hahn's drugstore, Kirchgasse
+Konditorei Lämmle am Markt	Lämmle's pastry shop on the market
+Gasthaus zur Brücke, Brückenstraße	Bridge Inn, Brückenstraße
+Schmiede Mohr am Westwall	Mohr's smithy by the West Wall
+Tuchhandlung Jäger, Brückenstraße	Jäger the draper, Brückenstraße
+Weißwaren Schuster, Schmiedgasse	Schuster's linen shop, Schmiedgasse
+Haushaltwaren Kühn, Bahnhofstraße	Kühn's household goods, Bahnhofstraße
+Hof Brandl, Erlenried	Brandl farm, Erlenried
+Vorwerk des Guts Lindenhof, Erlenried	Outlying farm of the Lindenhof estate, Erlenried
+Brot für den Goldenen Hirsch	Bread for the Golden Stag
+Bücher für das Rathaus	Books for the town hall
+Mehl für den Bäcker Kraus	Flour for baker Kraus
+Hufnägel für den Schmied Lorenz	Horseshoe nails for Lorenz the blacksmith
+Wein für den Goldenen Hirsch	Wine for the Golden Stag
+Semmeln für das Hotel Bahnhof	Rolls for the Station Hotel
+Seife für die Drogerie Wendt	Soap for Wendt's drugstore
+Schulbücher vom Bahnhof	Schoolbooks from the station
+Ein Regulator für Pohl	A regulator clock for Pohl
+Die alte Ratsuhr	The old council clock
+Wäsche für die Brücke	Linen for the Bridge Inn
+Geschirr für Kühn	China for Kühn
+Arznei nach Erlenried	Medicine for Erlenried
+Eier aus Erlenried	Eggs from Erlenried
+Kartoffeln aus Erlenried	Potatoes from Erlenried
+Hufeisen für den Lindenhof	Horseshoes for the Lindenhof
+Saatkorn für den Lindenhof	Seed corn for the Lindenhof
+Wolle vom Lindenhof	Wool from the Lindenhof
+Kolonialwaren Wirth, Akazienstraße	Wirth's grocery, Akazienstraße
+Zu Kolonialwaren Wirth in der Akazienstraße, bitte.	To Wirth's grocery in Akazienstraße, please.
+Schuhwaren Ludwig, Am Bahnhof	Ludwig's shoe shop, Am Bahnhof
+Zum Schuhgeschäft Ludwig, gleich am Bahnhof.	To Ludwig's shoe shop, right by the station.
+Bäckerei Roth, Bahnhofstraße	Roth's bakery, Bahnhofstraße
+In die Bahnhofstraße, zur Bäckerei Roth.	To Bahnhofstraße, to Roth's bakery.
+Seifensiederei Elsner, Bahnhofstraße	Elsner's soap works, Bahnhofstraße
+Zu Elsner in die Bahnhofstraße. Man riecht es von weitem.	To Elsner's in Bahnhofstraße. You can smell it from afar.
+Modewaren Winkler, Brückenstraße	Winkler's fashion shop, Brückenstraße
+Zu Modewaren Winkler, fast an der Brücke.	To Winkler's fashion shop, almost at the bridge.
+Eisenwaren Schuster, Brückenstraße	Schuster's ironmongery, Brückenstraße
+In die Brückenstraße, zum Eisenwaren-Schuster.	To Brückenstraße, to Schuster the ironmonger.
+Milchhandlung Rieger, Brückenstraße	Rieger's dairy, Brückenstraße
+Zur Milchhandlung Rieger in der Brückenstraße, bitte.	To Rieger's dairy in Brückenstraße, please.
+Milchhandlung Weber, Hohe Straße	Weber's dairy, Hohe Straße
+In die Hohe Straße, zur Milchhandlung Weber.	To Hohe Straße, to Weber's dairy.
+Tuchhandlung Winkler, Hohe Straße	Winkler the draper, Hohe Straße
+Zum Tuch-Winkler in der Hohen Straße, bitte.	To Winkler the draper in Hohe Straße, please.
+Manufakturwaren Thiel, Lindenstraße	Thiel's textiles, Lindenstraße
+In die Lindenstraße zu Thiel, bitte.	To Thiel's in Lindenstraße, please.
+Milchhandlung Günther, Lindenstraße	Günther's dairy, Lindenstraße
+Zur Milchhandlung Günther. Das ist ganz hinten in der Lindenstraße.	To Günther's dairy. That is right at the end of Lindenstraße.
+Buchbinderei Graf, Nordwall	Graf the bookbinder, North Wall
+Zum Buchbinder Graf am Nordwall, bitte.	To Graf the bookbinder by the North Wall, please.
+Putzgeschäft Brückner, Nordwall	Brückner the milliner, North Wall
+Zum Putzgeschäft Brückner am Nordwall. Es geht um einen Hut.	To Brückner the milliner by the North Wall. It is about a hat.
+Schuhwaren Pohl, Obertorstraße	Pohl's shoe shop, Obertorstraße
+In die Obertorstraße, zu Schuhwaren Pohl.	To Obertorstraße, to Pohl's shoe shop.
+Milchhandlung Kraus, Ostwall	Kraus's dairy, East Wall
+Zur Milchhandlung Kraus am Ostwall, bitte.	To Kraus's dairy by the East Wall, please.
+Drogerie Hartmann, Ostwall	Hartmann's drugstore, East Wall
+Zur Drogerie Hartmann am Ostwall. Mein Kopf.	To Hartmann's drugstore by the East Wall. My head.
+Modewaren Lang, Ostwall	Lang's fashion shop, East Wall
+Zu Lang am Ostwall, das Modegeschäft.	To Lang's by the East Wall, the fashion shop.
+Bäckerei Stark, Ostwall	Stark's bakery, East Wall
+Zum Bäcker Stark. Den Ostwall ganz hinunter.	To baker Stark. All the way down the East Wall.
+Drogerie Neumann, Poststraße	Neumann's drugstore, Poststraße
+In die Poststraße, zur Drogerie Neumann.	To Poststraße, to Neumann's drugstore.
+Zum Hotel Bahnhof in der Rosenstraße. Ich werde erwartet.	To the Station Hotel in Rosenstraße. I am expected.
+Manufakturwaren Schröder, Rosenstraße	Schröder's textiles, Rosenstraße
+In die Rosenstraße, zu Schröder.	To Rosenstraße, to Schröder's.
+Konditorei Fiedler, Südwall	Fiedler's pastry shop, South Wall
+Zur Konditorei Fiedler am Südwall. Es ist nicht für mich.	To Fiedler's pastry shop by the South Wall. It is not for me.
+Weinhandlung Sander, Südwall	Sander the wine merchant, South Wall
+Zum Wein-Sander am Südwall, bitte.	To Sander the wine merchant by the South Wall, please.
+Eisenwaren Brückner, Ulmenstraße	Brückner's ironmongery, Ulmenstraße
+In die Ulmenstraße, zu Eisenwaren Brückner.	To Ulmenstraße, to Brückner's ironmongery.
+Seifensiederei Beck, Untertorstraße	Beck's soap works, Untertorstraße
+Zu Beck in die Untertorstraße, bitte.	To Beck's in Untertorstraße, please.
+Manufakturwaren Berger, Westwall	Berger's textiles, West Wall
+Zu Berger am Westwall, bitte.	To Berger's by the West Wall, please.
+Milchhandlung Sander, Westwall	Sander's dairy, West Wall
+Zur Milchhandlung Sander am Westwall.	To Sander's dairy by the West Wall.
+Die Tafel lesen	Read the board
+Den Sack abholen	Collect the sack
+Den Sack übergeben	Hand over the sack
+Den Sack auf die Rückbank legen	Put the sack on the back seat
+Den Sack vom Wagen nehmen	Take the sack from the car
+Den Korb abholen	Collect the basket
+Den Korb übergeben	Hand over the basket
+Den Korb auf die Rückbank stellen	Put the basket on the back seat
+Den Korb vom Wagen nehmen	Take the basket from the car
+Die Uhr abholen	Collect the clock
+Die Uhr übergeben	Hand over the clock
+Die Uhr auf die Rückbank stellen	Put the clock on the back seat
+Die Uhr vom Wagen nehmen	Take the clock from the car
+Die Kiste abholen	Collect the crate
+Die Kiste übergeben	Hand over the crate
+Die Kiste auf die Rückbank stellen	Put the crate on the back seat
+Die Kiste vom Wagen nehmen	Take the crate from the car
+An der Tafel neben der Tür hängen Zettel.	There are notes on the board beside the door.
+Die Ware steht noch im Wagen.	The goods are still in the car.
+Der Zettel hängt wieder an der Tafel.	The note is back on the board.
+Abholen: {}	Collect: {}
+Bringen: {}	Deliver: {}
+Botenlohn: {}	Pay: {}
+So ruhig bin ich noch nie gefahren. Stimmt so.	I have never had such a smooth ride. Keep the change.
+Ordentlich gefahren. Der Rest ist für Sie.	Well driven. The rest is for you.
+Das nächste Mal nehme ich die Straßenbahn.	Next time I shall take the tram.
+Das war der Bordstein.	That was the kerb.
+Sachte, bitte.	Gently, please.
+Hoppla. Mein Hut!	Whoops. My hat!
+Wir haben doch Zeit.	There is no hurry.
+Das letzte Stück gehe ich zu Fuß.	I shall walk the last bit.
+Hier geht die Tür nicht auf. Ein Stück weiter, bitte.	The door will not open here. A little further, please.
+Am Straßenrand winkt jemand. Halten Sie daneben an.	Someone is waving at the kerb. Stop beside them.
+Da vorn ist es schon.	It is just ahead.
+Wir müssten umdrehen, wo Platz ist.	We should turn round where there is room.
+Jetzt immer geradeaus.	Straight on from here.
+Erst einmal geradeaus.	Straight on for now.
+Die nächste links, {}.	The next on the left, {}.
+Die nächste rechts, {}.	The next on the right, {}.
+Jetzt links herum.	Left here.
+Jetzt rechts herum.	Right here.
+Hier bitte wenden.	Please turn round here.
+Umdrehen, wo Platz ist	Turn round where there is room
+{} m	{} m
+Plan von Gerbersheim	Map of Gerbersheim
+M: den Plan zusammenfalten	M: fold the map away
+Straßenbahn, Fahrmeister am Bahnhof	Tramway, inspector at the station
+Straßenbahn, Fahrmeister am Schloß	Tramway, inspector at the castle
+Der Fahrmeister	The inspector
+Die Straßenbahn sucht eine Aushilfe.	The tramway is looking for a stand-in.
+Linie 1 sucht einen besonnenen Herrn als Aushilfe an der Kurbel, für eine Runde oder den halben Weg.	Line 1 seeks a level-headed gentleman as a stand-in at the controls, for a round or half the way.
+Zu melden beim Fahrmeister, am Bahnhof oder am Schloß.	Apply to the inspector, at the station or at the castle.
+Sie sind doch der aus der Uhrmacherei Haberland. Mein Wagenführer hat sich die Hand geklemmt.	You are the one from Haberland's clock shop, aren't you? My driver has jammed his hand.
+Wer eine Uhr aufzieht, dreht auch eine Kurbel. Trauen Sie sich eine Schicht zu?	Whoever winds a clock can turn a crank. Do you trust yourself with a shift?
+Da sind Sie wieder. Der Wagen fährt, die Hand ist noch dick.	There you are again. The car runs, the hand is still swollen.
+Acht Mark die Runde, zwölf, wenn alles stimmt. Die Hälfte für den halben Weg.	Eight marks a round, twelve if everything is right. Half of it for half the way.
+Eine ganze Runde, hin und zurück.	A whole round, there and back.
+Nur bis ans andere Ende der Linie.	Only to the other end of the line.
+Wie fährt man das?	How does one drive it?
+Links die Kurbel, sechs Stufen. Rechts das Bremsrad. Immer nur eines von beiden.	On the left the controller, six notches. On the right the brake. Only ever one of the two.
+Halten Sie, wo die Leute stehen. Gitter auf, warten, Gitter zu, zweimal klingeln, fahren.	Stop where the people stand. Gates open, wait, gates shut, ring twice, go.
+In den Bögen langsam. Und sacht bremsen, es sitzen alte Damen im Wagen.	Slowly through the bends. And brake gently, there are old ladies in the car.
+Erst die Fuhre, dann die Bahn. Der Wagen läuft nicht weg, er hat Schienen.	First your delivery, then the tram. The car won't run away, it has rails.
+Am Schloß haben sie nach Ihnen gefragt. Die Uhr hat einen großen Vorsprung.	They were asking after you at the castle. The clock is a long way ahead of you.
+Auf die Minute. Man merkt, wo Sie herkommen.	To the minute. One can tell where you come from.
+Ein wenig spät, aber das sind wir hier gewohnt.	A little late, but we are used to that here.
+Eine Dame hat ihren Hut im Wagen gesucht. Bremsen Sie das nächste Mal früher.	A lady was looking for her hat in the car. Brake earlier next time.
+Und niemand hat geklagt. Das kommt selten vor.	And nobody complained. That is rare.
+Gebremst wird später noch sachter. Aber alle sind heil angekommen.	The braking will get gentler yet. But everybody arrived in one piece.
+An der Haltestelle blieben Leute stehen. Die haben mir das schon erzählt.	People were left standing at the stop. They have told me about it already.
+Hier ist Ihr Geld. Der Wagen braucht jeden Tag einen.	Here is your money. The car needs somebody every day.
+Abrechnen	Settle up
+An der Haltestelle {} stehen noch Leute.	There are still people waiting at the stop {}.
+Hinten hält sich jemand fest. Sachter bremsen.	Somebody is holding on in the back. Brake more gently.
+Der Wagen legt sich in den Bogen. Langsamer.	The car leans into the bend. Slower.
+Die Leute im Wagen sehen auf ihre Uhren.	The people in the car look at their watches.
+Der Wagenführer übernimmt wieder.	The driver takes over again.
+Die Gitter öffnen	Open the gates
+Die Gitter schließen	Shut the gates
+Die Stange umlegen, ans andere Ende gehen	Swing the pole round, go to the other end
+Aussteigen und abrechnen	Get off and settle up
+Haltestelle {}	Stop: {}
+Vorbei an {}	Past {}
+Nächste Haltestelle: {}	Next stop: {}
+Kurbel auf Stufe {}	Controller on notch {}
+Kurbel auf null	Controller at zero
+Bremse fest	Brake fully on
+Bremse halb angezogen	Brake half on
+Bremse leicht angezogen	Brake lightly on
+Der Wagen rollt	The car is coasting
+Sie gehen ans andere Ende.	You are walking to the other end.
+Auf den Schienen steht etwas.	Something is standing on the rails.
+W Kurbel weiter, S zurück und bremsen, Leertaste schnell bremsen	W controller up, S back and brake, Space brakes quickly
+E Gitter, H klingeln, V den Wagen abgeben	E gates, H ring, V hand the car over

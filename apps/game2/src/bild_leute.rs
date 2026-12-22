@@ -199,6 +199,8 @@ impl Stand {
         }
         // (wave 5, the story) its people, whoever comes into the workshop, a cutscene's figures: their numbers are beyond the town's
         crate::zwischen::gestalten(s, &mut st.leute);
+        // (wave 5, part 2: the people of the errands and the taxi's guest, their numbers after all others')
+        st.leute.extend(crate::bild_fahrten::leute(s));
         st
     }
 
@@ -226,6 +228,7 @@ impl Stand {
             h.redet = lerp(g.redet, h.redet);
             h.sitzt = lerp(g.sitzt, h.sitzt);
             h.blick = lerp(g.blick, h.blick);
+            h.winkt = lerp(g.winkt, h.winkt);
             if let (Some(x), Some(y)) = (g.gruss, h.gruss) {
                 h.gruss = Some(lerp(x, y));
             }
@@ -247,6 +250,19 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
     let (mut sitzt, mut redet) = (0.0, 0.0);
     match m.tun {
         // (into the tram, out of it: a step at its side)
+        // (wave 5, part 2) the tram the player drives: up the step of its gate, onto the platform, down again
+        Tun::Heraus { .. } | Tun::Hinein { .. } if z.art == Zielart::Haltestelle && p.tore.is_some() => {
+            let hinein = p.tore.map_or(Vec3::ZERO, |t| t.hinein);
+            let k = 1.0 - sicht;
+            // (the first step 0.6 m before him, the platform 0.3 m farther)
+            ort += hinein * (1.25 * k) + Vec3::new(0.0, 0.27 * glatt((k - 0.25) / 0.25) + 0.27 * glatt((k - 0.55) / 0.25), 0.0);
+            tempo = 0.95;
+            weg += 1.25 * if matches!(m.tun, Tun::Hinein { .. }) { k } else { sicht };
+            gier = physics::math::atan2(-hinein.x, -hinein.z);
+            if matches!(m.tun, Tun::Heraus { .. }) {
+                gier = game::camera::wrap_angle(gier + core::f64::consts::PI);
+            }
+        }
         Tun::Heraus { .. } | Tun::Hinein { .. } if z.art == Zielart::Haltestelle => {
             let d = (z.tuer - z.ort).normalize_or_zero();
             ort += Vec3::new(d.x, 0.0, d.z) * (0.45 * (1.0 - sicht));
@@ -298,7 +314,7 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
         }
     }
     let zeit = takt / 60.0 + nr as f64 * 1.37;
-    Eins { nr: nr as u32, art: m.wer.art, aussehen: m.wer.aussehen, ort, gier, geste: Geste { tempo, weg, zeit, haltung, halt, redet, sitzt, gruss, blick }, sicht }
+    Eins { nr: nr as u32, art: m.wer.art, aussehen: m.wer.aussehen, ort, gier, geste: Geste { tempo, weg, zeit, haltung, halt, redet, sitzt, gruss, winkt: 0.0, blick }, sicht }
 }
 
 /// a part of a model: the parts of one cloth (and of one of the things only some wear) merged

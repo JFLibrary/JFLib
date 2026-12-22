@@ -120,6 +120,8 @@ impl Spiel {
     /// the filter of the spring arm's casts: on foot everything but the figure (it has no body), in the car not its chassis
     fn kamera_filter(&self) -> Filter {
         match self.modus {
+            // (wave 5, part 2) at the tram's controls: over its own roof
+            Modus::ZuFuss if self.am_fahrschalter() => Filter::mask(EBENE_WELT | EBENE_TUER),
             Modus::ZuFuss => Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER),
             Modus::ImAuto => Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE).excluding(self.wagen.koerper),
             Modus::ImPanzer => Filter::mask(EBENE_WELT | EBENE_TUER),
@@ -131,6 +133,7 @@ impl Spiel {
     pub(crate) fn kamera_folgen(&mut self, umsehen: bool) {
         let filter = self.kamera_filter();
         match self.modus {
+            Modus::ZuFuss if self.am_fahrschalter() => self.schicht_kamera(umsehen),
             Modus::ZuFuss => {
                 let fy = self.figur.position.y;
                 self.kamera_hoehe = if (fy - self.kamera_hoehe).abs() > 1.0 { fy } else { self.kamera_hoehe + (fy - self.kamera_hoehe) * HOEHE_FEDER };

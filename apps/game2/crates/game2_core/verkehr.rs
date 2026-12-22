@@ -602,7 +602,7 @@ impl Verkehr {
         let mut versuche = 0;
         while self.wagen.len() < self.soll() && versuche < 400 {
             versuche += 1;
-            let spur = self.zufall.bis(n.spuren.len() as u64) as u16;
+            let spur = self.zufall.bis(n.stadt as u64) as u16;
             let sp = &n.spuren[spur as usize];
             let l = sp.weg.laenge();
             if l < 24.0 {
@@ -637,6 +637,12 @@ impl Verkehr {
                 }
                 self.gegangen += 1;
             } else {
+                // (wave 5, part 2: somebody looks on: it drives on into the country, turns in the village, comes back)
+                if let (true, Some((spur, weg))) = (am_ende, n.ueber_land) {
+                    if self.wagen[k].route.last() == Some(&Stueck::Spur(spur)) {
+                        self.wagen[k].route.extend([Stueck::Weg(weg), Stueck::Spur(n.wege[weg as usize].nach)]);
+                    }
+                }
                 k += 1;
             }
         }
@@ -738,6 +744,10 @@ impl Verkehr {
                 let vergeben: Vec<String> = self.wagen.iter().enumerate().filter(|(j, g)| *j != k && g.darf.is_some_and(|d| matches!(g.route.get(d), Some(Stueck::Weg(gi)) if self.netz.wege[wi as usize].kreuzt.iter().any(|x| x.0 == *gi)))).map(|(_, g)| alloc::format!("{:?} {} wartet {}", g.sorte, g.nr, g.gewartet)).collect();
                 out.push(alloc::format!("{weit:.1} m vor Weg {wi}: darf {darf}, bereit {bereit}, ohne die Bahn {ohne_bahn}, vergeben an {vergeben:?}"));
             }
+        }
+        // (no room behind the people's crossing ahead: it stays before it)
+        if let Some(g) = bahn.and_then(|b| self.vor_gleis(k, b)).filter(|g| self.vor_uebergang(k, *g) < 0.5 && *g > 0.5) {
+            out.push(alloc::format!("lässt einen Übergang frei, dahinter {g:.1} m bis zum Gleis, die Bahn kommt"));
         }
         out.push(alloc::format!("will {:.1}, Vordermann {:?}, Übergang {:.1}, vor früheren {:?}, Gleis {:?}", self.wagen[k].will, self.vordermann(k), self.vor_uebergang(k, 50.0), self.vor_frueheren(k), bahn.and_then(|b| self.vor_gleis(k, b))));
         out.join("; ")

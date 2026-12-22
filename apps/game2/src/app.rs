@@ -104,6 +104,8 @@ pub const CMD_PANZER: u32 = 16;
 /// (the story) before the person or thing of that number (zwischen::platz); a state of the story to look at (zwischen::zustand)
 pub const CMD_KAPITEL: u32 = 17;
 pub const CMD_GESCHICHTE: u32 = 18;
+/// (wave 5, part 2) before the errands' board (0), before whoever has the goods (1) or gets them (2), before the tramway's man (3)
+pub const CMD_FAHRT: u32 = 19;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
 
@@ -411,6 +413,9 @@ pub struct App2 {
     spielerkarte: crate::spielerkarte::Spielerkarte,
     /// (wave 5, the story) what lies over the picture of it: the cutscenes, the cash book, the notebook
     zwischen: crate::zwischen::Zwischen,
+    /// (wave 5, part 2) the town's plan (M), what the errands' HUD remembers
+    stadtplan: crate::stadtplan::Stadtplan,
+    fahrten_merk: crate::fahrten_hud::Merk,
 }
 
 /// (S33) how often `--beobachten` looks at the disk, how long its line stays (us)
@@ -518,6 +523,8 @@ impl App2 {
             heim: crate::militaer::Heim::neu(if scripted { "mem://game2/militaer.ini" } else { "config://militaer.ini" }),
             spielerkarte: crate::spielerkarte::Spielerkarte::default(),
             zwischen: crate::zwischen::Zwischen::default(),
+            stadtplan: crate::stadtplan::Stadtplan::default(),
+            fahrten_merk: crate::fahrten_hud::Merk::default(),
         };
         let mut a = a;
         if crate::flag("--beobachten") {
@@ -599,6 +606,8 @@ impl App2 {
         // ((military wave 1) the player where the home screen says, on the side it says)
         crate::militaer::aufstellen(&mut s, &self.heim.wahl);
         self.spielerkarte.neues_spiel();
+        self.stadtplan.offen = false;
+        self.fahrten_merk = crate::fahrten_hud::Merk::default();
         self.zk = Zellkoerper::neu();
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
@@ -659,6 +668,13 @@ impl App2 {
                 l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);
                 l.passanten.phase = if self.zeit == Tageszeit::Abend { game2_core::passanten::Phase::Abend } else { game2_core::passanten::Phase::Morgen };
             }
+            // (part 2) the errands, the taxi rides
+            if let Some(n) = s.leben.as_ref().map(|l| l.verkehr.netz.clone()) {
+                match game2_core::fahrten::Daten::eingebaut() {
+                    Ok(d) => s.fahrten_an(Arc::new(d), n),
+                    Err(e) => panic!("{e}"),
+                }
+            }
             // (wave 5, the story) its chapters, in the town that has all its places
             s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut().unwrap_or_else(|e| panic!("{e}"))));
         }
@@ -675,7 +691,10 @@ impl App2 {
     /// (wave 5, the story) a new game's beginning: with the train, or at the market's stop (nothing where the story is not told)
     fn anfangen(&mut self, zug: bool) {
         let Some(s) = self.spiel.as_mut() else { return };
-        if zug && s.kapitel.is_some() { s.ankommen() } else { s.am_markt() }
+        // (--kapitel N: a chapter further on, to try it out; it begins on the market)
+        let kapitel = crate::arg("--kapitel").and_then(|x| x.parse().ok()).unwrap_or(1u32);
+        if zug && s.kapitel.is_some() && kapitel < 2 { s.ankommen() } else { s.am_markt() }
+        crate::zwischen::vorspulen(s, kapitel);
         self.vorher = Some(Moment::von(s));
         self.jetzt = self.vorher;
         self.leben = [LebenBild::von(s), LebenBild::von(s)];
@@ -1306,6 +1325,12 @@ impl App2 {
             App2::block(ui, w - m, m, 2, &z, true);
         }
         }
+        // (wave 5, part 2) the errands, the passenger, the way
+        if s.karte.is_none() {
+            let plan = self.stadtplan.plan();
+            let oben = if s.auftrag().is_some() { m + ui.dp(68) } else { m };
+            crate::fahrten_hud::zeichnen(ui, w, h, s, &plan, &mut self.fahrten_merk, oben);
+        }
         // the car's speed and gear
         let unten = h - m - ui.dp(44);
         if s.modus == Modus::ImAuto {
@@ -1710,6 +1735,14 @@ impl App for App2 {
                     }
                     // (wave 5, the story) the notebook: N, while it is open every key is its own
                     if self.zustand == Zustand::Spielen && !self.heide && !k.repeat && self.zwischen.taste(code, self.spiel.as_ref()) {
+                        // (one paper at a time)
+                        self.stadtplan.offen &= !self.zwischen.notizbuch;
+                        self.esc = self.ver;
+                        continue;
+                    }
+                    // ((wave 5, part 2) in the town M unfolds the plan, M or Esc folds it)
+                    if !self.heide && self.zustand == Zustand::Spielen && !k.repeat && (code == plat::KC_M || code == plat::KC_ESCAPE && self.stadtplan.offen) {
+                        self.stadtplan.offen = !self.stadtplan.offen;
                         self.esc = self.ver;
                         continue;
                     }
@@ -1786,7 +1819,16 @@ impl App for App2 {
             self.pad.springen = false;
         }
         if !self.heide && self.zustand == Zustand::Spielen && self.pad.zurueck {
+            if self.zwischen.notizbuch {
+                self.zwischen.notizbuch = false;
+            } else {
+                self.stadtplan.offen = !self.stadtplan.offen;
+            }
+        }
+        // (wave 5, the story) the cross's upper end: the notebook
+        if !self.heide && self.zustand == Zustand::Spielen && self.pad.kreuz.1 < 0 {
             self.zwischen.umschalten(self.spiel.as_ref());
+            self.stadtplan.offen &= !self.zwischen.notizbuch;
         }
         if karte_offen && self.spielerkarte.offen {
             let p = self.pad;
@@ -1888,6 +1930,9 @@ impl App for App2 {
                         }
                     }
                 }
+                if let Some(s) = self.spiel.as_ref().filter(|s| self.stadtplan.offen && s.karte.is_none()) {
+                    self.stadtplan.zeichnen(ui, w, h, s, crate::fahrten_hud::ziel(s));
+                }
             }
             Zustand::Pause => {
                 self.hud(ui, w, h);
@@ -1960,6 +2005,12 @@ impl App for App2 {
             CMD_GESCHICHTE if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {
                     crate::zwischen::zustand(s, arg);
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_FAHRT if self.scripted => {
+                if let Some((p, ziel)) = self.spiel.as_mut().and_then(|s| s.fahrten_vor(arg)) {
+                    self.stelle(p, ziel);
                 }
                 ui.focus(ID_VIEW);
             }

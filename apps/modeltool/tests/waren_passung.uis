@@ -1,0 +1,5 @@
+#!args apps/game2/content/fahrzeuge/waren.jfs --out build/modeltool-waren --pruefen --no-images --force
+#!timeout 900
+# (GAME2 wave 5, part 2) what the errands of game 2 carry (apps/game2/content/fahrzeuge/waren_bau.jfs: the sack, the covered
+# basket, the crate, the clock in its case) and the board their notes hang on, built from its file and fit-checked with the inspection sheet
+# (--pruefen): exit 3 on a finding, the sheet then in build/modeltool-waren/pruefbogen_N.png.

@@ -22,10 +22,12 @@ pub const KAPITEL: &str = include_str!("../../content/spiel/geschichte/kapitel.t
 pub const BENUTZEN: &str = include_str!("../../content/spiel/geschichte/benutzen.txt");
 /// the dialogs: (name, text)
 /// (wave 5: the letters on the workshop's counter last: a save keeps a dialog's number)
-pub const DIALOGE: [(&str, &str); 21] = [
+pub const DIALOGE: [(&str, &str); 22] = [
     ("hagedorn", include_str!("../../content/spiel/geschichte/hagedorn.txt")),
     ("lindner", include_str!("../../content/spiel/geschichte/lindner.txt")),
     ("theke", include_str!("../../content/spiel/geschichte/theke.txt")),
+    // (wave 5, part 2) the errands, the taxi, the shift (fahrten.rs)
+    ("fahrten", include_str!("../../content/spiel/geschichte/fahrten.txt")),
     // (wave 5, the story) the chapters' talks (kapitel.rs)
     ("k_hagedorn", include_str!("../../content/spiel/geschichte/k_hagedorn.txt")),
     ("k_lindner", include_str!("../../content/spiel/geschichte/k_lindner.txt")),

@@ -4341,3 +4341,107 @@ Der Unterschied liegt unter dem, was die Läufe untereinander streuen.
 - Die Flügel des Rathausportals sind gebacken und zu: Die Kammer hinter der Nische benutzt man vor ihm. Der Koffer verschwindet, wenn die Werkstatt aufgeschlossen ist.
 - Wie lange ein Mensch braucht, ist nicht gemessen. Der Spieler der Prüfung, der nichts liest und zwischen den Leuten versetzt wird, braucht gut 8 Minuten; dazu kommen das Lesen (7200 Wörter),
   die Wege, das Basteln an sieben Uhren, die Fuhren und die Schicht.
+
+## Welle 5, Teil 2: Botengänge, Fahrgäste und die Schicht auf der Straßenbahn (Stand 22.12.2026)
+
+Drei Arten Arbeit außerhalb der Werkstatt, jede von Anfang bis Ende spielbar, in der ganzen Stadt mit ihren Leuten, dem Verkehr und der Bahn. Sie öffnen mit den
+Marken `fahrten.frei` und `schicht.frei` der Geschichte, bis dahin auch mit der fertigen Taschenuhr des Kutschers.
+
+### Botengänge
+
+Neben der Tür der Werkstatt steht die Tafel „Botengänge und Fuhren“. An ihr hängen drei Zettel für die Stadt und einer über Land, aus einer gesäten Reihenfolge von
+18 Botengängen; keiner kommt wieder, bevor 14 andere dran waren (`content/spiel/fahrten_orte.jfs`). Man nimmt einen Zettel, holt die Ware (Sack, Korb, Kiste, Uhr
+im Kasten), bringt sie, und an beiden Enden steht jemand und sagt zwei oder drei Sätze dazu (`content/spiel/geschichte/fahrten.txt`).
+
+- **Zu Fuß** liegt die Ware in den Händen. Wer trägt, geht, er rennt und springt nicht und setzt sich nicht ans Werk. **Im Wagen** steht sie links auf der
+  Rückbank; man stellt sie von der Seite hinein und nimmt sie dort wieder heraus.
+- **Über Land** geht es nach Erlenried und zum „Vorwerk des Guts Lindenhof“. Das Gut selbst ist im Plan nur ein Feld: Das Vorwerk ist ein Hof in Erlenried
+  gegenüber dem Dorfplatz, bis es das Gut gibt.
+- Zwischen dem Stadtrand und Erlenried hat die gebackene Stadt keine Zelle. Dort liegt jetzt ein eigenes Modell (`content/spiel/landstrasse.jfs`: Kiesband, Bankette,
+  Wiesen, Telegrafenstangen, Kilometersteine, Apfelbäume); das Spiel nimmt für den Boden denselben Querschnitt (`game2_core/landstrasse.rs`). Der Verkehr
+  fährt bis zum Dorfplatz und wendet dort.
+- Lohn: 3 bis 5,50 Mark in der Stadt, 9 bis 13,50 über Land. Es gibt keine Uhr, die mitläuft, und keinen Abzug.
+
+### Fahrgäste
+
+Solange der Spieler im Wagen sitzt und nichts gefahren wird, hebt ab und zu jemand am Straßenrand den Arm (27 Halte vor Läden). Man hält daneben; der Gast geht zur
+Wagentür auf der Gehwegseite, sie öffnet sich, er setzt sich auf die Rückbank und nennt sein Ziel. Steht dort etwas, bittet er, ein Stück weiter zu fahren. Am Ziel
+steigt er aus, zahlt und geht zur Ladentür. Solange die Tür offen ist, hält die Handbremse.
+
+- Der Fahrpreis folgt dem Weg (1,50 bis 4 Mark), dazu bis zu einer Mark Trinkgeld. Hartes Bremsen, der Bordstein und schnelle Bögen summieren sich zu einer
+  „Unruhe“; gezeigt wird sie nicht, der Gast sagt, was er davon hält („Sachte, bitte.“).
+
+### Der Weg
+
+- **Der Stadtplan** (M, Pad: Zurück): der Plan von 1912 als gefaltetes Blatt, aus denselben Straßen wie die Stadt (`tools/karte.py` →
+  `content/spiel/stadtplan.jfs`), mit der eigenen Stelle und dem Ziel.
+- **Der Hinweis** (`game2_core/wegweiser.rs`): im Wagen steht die Straße, in der man ist, und davor ein Satz wie „Die nächste links, Mühlgasse.“ Sitzt ein Gast im Wagen,
+  sagt er ihn und zeigt in die Richtung.
+
+### Die Schicht
+
+Am Bahnhof und am Schloß steht der Fahrmeister. Er bietet eine ganze Runde an (2 348 m, 14 Halte, etwa 13½ Minuten) oder den halben Weg. Das Bild wird kurz dunkel, dann
+steht der Spieler auf dem vorderen Perron.
+
+| | Tasten | Pad |
+| --- | --- | --- |
+| Kurbel eine Stufe weiter (löst zuerst die Bremse) | W | rechter Trigger |
+| Kurbel zurück, dann Bremse anziehen | S | linker Trigger |
+| schnell bremsen | Leertaste | B |
+| Gitter öffnen und schließen, Stange umlegen, abrechnen | E | A |
+| Glocke | H | Y |
+| den Wagen dem Wagenführer zurückgeben | V | |
+
+- **Die Hände liegen auf den Kurbeln** (`content/fahrzeuge/hebel.jfs`, `griffe.jfs`; Posen je 20 Grad, dazwischen gemischt, von `modeltool --pruefen` geprüft); die
+  Kurbeln drehen sich mit Stufe und Bremse. Der Fahrplanführer hält sie wie bisher.
+- **An der Haltestelle** gilt ein Halt bis 4 m neben dem Schild. Mit offenen Gittern steigen die Leute aus und ein, einer nach dem anderen durch die beiden Gitter der offenen
+  Seite; wer mitfährt, sitzt auf den Bänken. Es sind die 450 der Stadt: 2 bis 5 von ihnen, die gerade weitab zu Hause sind, warten an den nächsten Haltestellen
+  (`game2_core/fahrgaeste.rs`). Am Ende der Linie steigen alle aus.
+- **Am Ende der Linie** geht der Spieler durch den Wagen und schwenkt die Stange herum, wie es der Wagenführer tut.
+- **Eine Hilfe** hält den Wagen vor allem, was auf den Schienen steht, und vor dem Ende der Schienen und bremst, wenn man viel zu schnell in einen Bogen fährt. Mit
+  dieser Bahn lässt sich niemand überfahren.
+- **Der Lohn**: 8 bis 12 Mark die Runde, die Hälfte für den halben Weg, nach Pünktlichkeit und ruhigem Fahren. Beides sagt der Fahrmeister in Worten.
+- **Wer nichts tut**, hört nach 55 s, dass die Leute auf ihre Uhren sehen; nach 150 s übernimmt der Wagenführer. V gibt den Wagen gleich ab, ohne Lohn. Der Verkehr
+  geht in jedem Fall weiter.
+- **Die Kamera** steht hinter und über dem Dach, damit die Schienen voraus immer zu sehen sind; wer sich umsieht, kommt herunter auf die Höhe des Perrons.
+
+### Wo was steht
+
+| Datei | Inhalt |
+| --- | --- |
+| `game2_core/fahrten.rs`, `griffe.rs`, `landstrasse.rs` | die Botengänge, die Leute an ihren Enden, die Posen der Hände, der Boden der Landstraße |
+| `game2_core/taxi.rs`, `wegweiser.rs` | Fahrgäste; der Weg über das Netz und die Sätze |
+| `game2_core/schicht.rs`, `fahrgaeste.rs` | die Schicht; die Leute an den Gittern |
+| `src/bild_fahrten.rs`, `fahrten_hud.rs`, `stadtplan.rs` | das Bild, die Zeilen im Bild, der Plan |
+| `src/t_fahrten.rs`, `t_schicht.rs`, `t_tag.rs`, `bilder_fahrten.rs` | die Prüfungen mit einem Spieler aus Regeln, die Bilder |
+
+Für die Geschichte: die Zähler `fahrten.zahl`, `taxi.zahl`, `schicht.zahl` und die Marken `fahrt.erlenried`, `fahrt.lindenhof`, `schicht.schloss`. Der Zustand steht im Spielstand
+in einem eigenen Abschnitt (`FAHR`) und zählt erst in der Prüfsumme, wenn der erste Zettel genommen, der erste Gast gefahren oder die erste Schicht begonnen ist.
+
+```sh
+python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,landstrasse,bahn   # nur diese Modelle in die gebackene Stadt
+build/win/game2.exe --test fahrten --welt build/game2-stadt [--nur orte,fuss,wagen,land,taxi,schicht,tag]
+build/win/game2.exe --fahrten-bilder DIR --welt build/game2-stadt [--nur land,tafel,sack,korb,kiste,uhr,wagen,taxi,plan,schicht]
+build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt        # ein Botengang und der Anfang einer Schicht im Fenster (ohne sichtbares Fenster)
+```
+
+### Geprüft (22.12.2026)
+
+- **Botengänge, Fahrgäste, Schicht**, jede von Anfang bis Ende über die Eingabe des Kerns (`--test fahrten`, ein Spieler aus Regeln): Brot zu Fuß in 2:49 min, Mehl
+  im Wagen, ein Korb nach Erlenried, drei Gäste, eine Runde in 13 min 33 s (0,52 m neben dem Schild, längster Halt 30 s, höchstens 8 Fahrgäste, 0 s zu spät), eine
+  halbe Schicht vom Schloß, unterwegs abgegeben. Gespeichert und geladen mitten in jeder: derselbe Zustand. Im Wagen ändert sich dabei das letzte Bit seiner Drehung (sie
+  wird beim Aufstellen neu normiert), und die Federn setzen sich neu; zu Fuß und am Fahrschalter geht es Bit für Bit gleich weiter.
+- **Ein ganzer Tag** mit allem nacheinander, dazu die Leute, der Verkehr und die Bahn: 99 Minuten Spielzeit (der Spieler aus Regeln überholt nie und fährt hinter jedem
+  Karren her). Niemand bleibt hängen, das Geld ist die Summe der Löhne, nichts bleibt liegen. Sieben Fahrzeuge standen länger als eine Minute, das längste 191 s: am Markt mit
+  Nachrang, hinter dem geparkten Wagen des Spielers und vor dem Gleis, wenn die Bahn kommt. Die Prüfung des Verkehrs erlaubt 240 s.
+- **Im Fenster**: `tests/stadt/fahrten.uis` spielt einen Botengang ganz und die ersten Schritte einer Schicht mit den Tasten. Die Reihe lässt es aus (es braucht die ganze Stadt).
+- **Prüfsumme**: `--sums` hat eine Zeile mehr, `fahrten=da3ae38519d68e85` (Brot zu Fuß und eine Schicht bis zur zweiten Haltestelle). Die vier Zeilen davor sind unverändert.
+
+Dabei gefunden und behoben: Leute standen für immer neben dem Wagen, statt einzusteigen; der Fahrplanführer kam nach einer Übergabe 35 bis 50 cm vor dem Schild nicht mehr
+los; die Haltestangen im Wagen drehten sich mit der Stange auf dem Dach (schon vorher so).
+
+### Offen
+
+- Das Gut Lindenhof, das Schloß, die Post und die Schule stehen nicht in der Stadt; die Botengänge meiden sie.
+- Der Spieler ist beim Fahren der Bahn nur zu sehen, wenn man sich umsieht: Die Kamera hält die Schienen frei. Die andere Möglichkeit wäre ein Platz im Wagen hinter ihm.
+- Mit einem Pad ist nichts davon von Hand gespielt.

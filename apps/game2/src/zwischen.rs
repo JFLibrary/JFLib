@@ -54,6 +54,7 @@ pub fn gestalten(s: &Spiel, leute: &mut Vec<Eins>) {
             redet: if g.redet && !geht { 1.0 } else { 0.0 },
             sitzt: if g.haltung == Haltung::Sitzt && !geht { 1.0 } else { 0.0 },
             gruss: None,
+            winkt: 0.0,
             blick: 0.0,
         };
         Eins { nr: g.nr, art: g.art, aussehen: g.aussehen, ort: g.ort, gier: g.gier, geste, sicht: 1.0 }
@@ -110,6 +111,28 @@ pub fn zustand(s: &mut Spiel, n: u32) {
         }
         _ => {}
     }
+}
+
+/// (`--kapitel N`, to try things out) a new game on the market that begins with chapter N (2..4; what comes after hangs on the castle):
+/// what the chapters before it ask for has been done, so they end by themselves, with what they give
+pub fn vorspulen(s: &mut Spiel, n: u32) {
+    if s.kapitel.is_none() || n < 2 {
+        return;
+    }
+    s.tuer.aufgeschlossen = true;
+    let marken: [&[&str]; 3] = [&["hagedorn.kennt", "werkstatt.offen"], &["buch.nachts", "schloss.gewusst"], &["grabow.gefragt", "achenbach.gefragt", "schicht.frei"]];
+    for m in marken.iter().take(n as usize - 1).copied().flatten() {
+        s.story.state.flags.insert(String::from(*m));
+    }
+    if n > 2 {
+        s.story.state.counters.insert(String::from("zeichen"), 2);
+    }
+    s.story.state.quests.insert(String::from("taschenuhr"), game::story::QuestProgress { state: game::story::QuestState::Done, order: 0, blocked: false });
+    if let Some(b) = s.werkbank.as_mut() {
+        b.kunde = b.kunde.max(1);
+    }
+    s.story.update();
+    s.story.take_events();
 }
 
 /// a drawn picture and what it was drawn for

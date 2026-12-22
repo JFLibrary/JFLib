@@ -818,6 +818,22 @@ fn alt(c: &mut Ctx) {
     }
 }
 
+/// `--kapitel N` begins in chapter N, with what the chapters before it open
+fn vorgespult(c: &mut Ctx) {
+    for n in 1..=4u32 {
+        let Ok(mut s) = spiel(true) else { return };
+        s.am_markt();
+        crate::zwischen::vorspulen(&mut s, n);
+        for _ in 0..60 {
+            s.tick(&Eingabe::default());
+        }
+        let (nr, ziel) = (s.kapitel_nr(), s.kapitel_ziel());
+        c.check(nr == Some(n as usize - 1) && ziel.is_some(), || format!("--kapitel {n} ist in Kapitel {nr:?}: {ziel:?}"));
+        let offen = ["fahrten.frei", "schicht.frei"].map(|f| s.story.state.flags.contains(f));
+        c.check(offen == [n >= 2, n >= 4], || format!("--kapitel {n}: Fahrten und Schicht offen {offen:?}"));
+    }
+}
+
 /// the line of `game2 --sums`: the straight way through the story in the replica
 pub fn summen() -> Option<u64> {
     let mut c = Ctx::new("kapitel", true);
@@ -835,6 +851,7 @@ pub fn run(c: &mut Ctx) {
         c.note(&format!("die Summe des Durchlaufs {h:016x}"));
     }
     alt(c);
+    vorgespult(c);
     // (some five seconds each in the debug build)
     let n = if c.quick { 2 } else if crate::flag("--ganz") { 24 } else { 6 };
     let mut dinge = Vec::new();

@@ -148,6 +148,10 @@ impl Summe {
         if let Some(k) = &s.kapitel {
             k.summe(self);
         }
+        // (and before the first errand or ride)
+        if let Some(f) = &s.fahrten {
+            f.summe(self);
+        }
     }
 }
 

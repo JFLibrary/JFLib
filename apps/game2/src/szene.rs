@@ -319,11 +319,13 @@ pub struct LebenBild {
     pub munster: crate::bild_munster::Stand,
     /// (wave 5, the story) the arrival's train, the suitcase
     pub zug: crate::bild_zug::Stand,
+    /// (wave 5, part 2) the errands' goods, the taxi's doors
+    pub fahrten: crate::bild_fahrten::Stand,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s), zug: crate::bild_zug::Stand::von(s) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s), zug: crate::bild_zug::Stand::von(s), fahrten: crate::bild_fahrten::Stand::von(s) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -336,6 +338,7 @@ impl LebenBild {
             gefecht: crate::bild_panzer::Gefechtsbild::zwischen(&a.gefecht, &b.gefecht, k),
             munster: crate::bild_munster::Stand::zwischen(&a.munster, &b.munster, k),
             zug: crate::bild_zug::Stand::zwischen(&a.zug, &b.zug, k),
+            fahrten: crate::bild_fahrten::Stand::zwischen(&a.fahrten, &b.fahrten, k),
         }
     }
 }
@@ -523,6 +526,8 @@ struct AutoTeil {
     /// (S18) the steering wheel: turned about its centre by the wheel's turn (lokal is then its node's placement in the
     /// model)
     lenkrad: bool,
+    /// (wave 5, part 2) a rear door's leaf or what sits on it (0 right, 1 left; lokal is then its node's placement in the model)
+    tuer: Option<usize>,
     lokal: Iso,
     /// its scale in the model
     skala: [f32; 3],
@@ -561,6 +566,7 @@ struct Gpu {
     /// (wave 5; None in the replica)
     verkehr: Option<crate::bild_verkehr::Teile>,
     stadtleute: Option<crate::bild_leute::Teile>,
+    fahrten: Option<crate::bild_fahrten::Teile>,
     /// (None in the replica, and in a world baked without the devices)
     bank: Option<crate::bild_bank::Teile>,
     /// the training area's vehicles (None: in the town)
@@ -1077,8 +1083,8 @@ impl Szene {
             for _ in &self.orte.leute {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
-            let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
+            let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, tuer: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
+            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1218,16 +1224,27 @@ impl Szene {
             let rad = ["vl", "vr", "hl", "hr"].iter().position(|k| name.ends_with(&format!(" {k}")) && ["reifen", "reifenband", "felge", "speichen", "nabe"].iter().any(|p| name.starts_with(p)));
             let (m, skala) = zerlegen(&i.world);
             let lenkrad = name == "lenkrad";
+            // (wave 5, part 2: the rear doors open for a passenger)
+            let tuer = ["hr", "hl"].iter().position(|k| ["tuergriff", "tuerband"].iter().any(|p| *name == format!("{p} {k}")));
+            let mut mesh = inst.mesh;
+            if name == "karosserie" && m == Iso::IDENTITY {
+                let (wanne, blaetter) = crate::bild_fahrten::tueren_schneiden(&mut r, &adoc.meshes[i.mesh].primitives[i.primitive]).map_err(|x| e("Auto", x))?;
+                mesh = wanne;
+                for (k, b) in blaetter.into_iter().enumerate() {
+                    let id = s.add(Instance { mesh: b, material: inst.material, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?;
+                    auto.push(AutoTeil { inst: id, rad: None, lenkrad: false, tuer: Some(k), lokal: m, skala });
+                }
+            }
             let lokal = match rad {
                 Some(k) => {
                     let (x, z) = ([RAD_SPUR, -RAD_SPUR, RAD_SPUR, -RAD_SPUR][k], [RAD_ACHSE, RAD_ACHSE, -RAD_ACHSE, -RAD_ACHSE][k]);
                     Iso::new(Vec3::ZERO, dreh).mul(&Iso::at(Vec3::new(-x, -RAD_RADIUS, -z))).mul(&m)
                 }
-                None if lenkrad => m,
+                None if lenkrad || tuer.is_some() => m,
                 None => koerper.mul(&m),
             };
-            let id = s.add(Instance { mesh: inst.mesh, material: inst.material, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?;
-            auto.push(AutoTeil { inst: id, rad, lenkrad, lokal, skala });
+            let id = s.add(Instance { mesh, material: inst.material, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?;
+            auto.push(AutoTeil { inst: id, rad, lenkrad, tuer, lokal, skala });
         }
         // the lamps of the workshop.  ((2026-12-15, the user: the light goes through their shades) down out of the shade, a cone
         // from the bulb to its rim (20 cm wide, 9 cm under the bulb: 65 degrees), the part the enamel throws back added;
@@ -1250,6 +1267,7 @@ impl Szene {
         // (only where the town's life is: the quarter of the tests starts without loading them)
         let verkehr = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let stadtleute = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
+        let fahrten = if stadtleute.is_some() { Some(crate::bild_fahrten::Teile::neu(&mut r, &mut s, &welt, &figuren.rig.skeleton)?) } else { None };
         crate::ledger::posten(&r, "Verkehr, Leute");
         let bank = if schlank { None } else { crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)? };
         crate::ledger::posten(&r, "Werkbank");
@@ -1273,7 +1291,7 @@ impl Szene {
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
         let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
+        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, fahrten, bank, panzer, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1455,6 +1473,19 @@ impl Szene {
                     griff = crate::bild_zug::griff(sk, &f.model, &Iso::new(place.pos, place.rot), fb.gier);
                     f.fig.update(&mut g.s, &place, &f.model)?;
                 }
+                // (wave 5, part 2) with something in the hands: the arms around it, and it goes where they are
+                Some(fb) if self.bild.leben.fahrten.haelt() && g.fahrten.is_some() => {
+                    let (st, f) = (&self.bild.leben.fahrten, &mut fg.spieler);
+                    let hoch = fb.gang.pose(&fg.gang, sk, &mut f.pose, &mut f.tmp);
+                    if let Some(t) = &mut g.fahrten {
+                        t.halten(st, sk, &mut f.pose);
+                        sk.model(&f.pose, &mut f.model);
+                        let rot = Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot);
+                        let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), rot);
+                        t.gehalten(st, &Iso::new(place.pos, rot), &f.model);
+                        f.fig.update(&mut g.s, &place, &f.model)?;
+                    }
+                }
                 Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
                 None if self.bild.faehrt => {
                     // (S18) driving: the figure sits at the wheel, its hands where the steering wheel's turn puts them
@@ -1522,7 +1553,11 @@ impl Szene {
             let welt = match t.rad {
                 Some(k) => self.bild.raeder[k].mul(&t.lokal),
                 None if t.lenkrad => self.bild.auto.mul(&koerper).mul(&lenk).mul(&t.lokal),
-                None => self.bild.auto.mul(&t.lokal),
+                None => match t.tuer.map(|k| (k, self.bild.leben.fahrten.tuer[k])) {
+                    Some((k, offen)) if offen > 0.0 => self.bild.auto.mul(&koerper).mul(&crate::bild_fahrten::tuer_dreh(k, offen)).mul(&t.lokal),
+                    Some(_) => self.bild.auto.mul(&koerper.mul(&t.lokal)),
+                    None => self.bild.auto.mul(&t.lokal),
+                },
             };
             g.s.set_transform(t.inst, &transform(&welt, t.skala))?;
         }
@@ -1533,6 +1568,9 @@ impl Szene {
         }
         if let Some(l) = g.stadtleute.as_mut() {
             l.setzen(&mut g.r, &mut g.s, &leben.leute, leben.takt)?;
+        }
+        if let Some(f) = g.fahrten.as_mut() {
+            f.setzen(&mut g.s, &leben.fahrten, &self.orte)?;
         }
         if let Some(p) = g.panzer.as_mut() {
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
