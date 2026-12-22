@@ -1024,6 +1024,56 @@ fn _flaeche2(r) {
 // (die Ufer einer Zelle, je Linie einmal für den Lauf: das Backen plant jede Zelle neunmal, für sich und für ihre Nachbarn)
 let _ufer_linien = {}
 
+/// das Bett der Bahn in einer Zelle: die Gleise liegen auf der Höhe der Bahnlinie (gelaende.bahn), das Gelände daneben ein paar Zentimeter
+/// höher oder tiefer, im Einschnitt vor dem Tunnel bis über einen halben Meter höher.  {boden (Höhen in einem Raster von 1 m: unter den
+/// Gleisen tiefer als ihr Bett, sonst das Gelände), linie ([x, y, z] der Bettung, die boden.bettung darauf legt)}; nil: keine Bahn
+fn _bahnbett(e) {
+  let x0 = 1e9
+  let x1 = -1e9
+  let z0 = 1e9
+  let z1 = -1e9
+  for f in e.flaechen {
+    if f.kind != "rail" { continue }
+    for q in f.rings { for p in q {
+      x0 = math.min(x0, p[0])
+      x1 = math.max(x1, p[0])
+      z0 = math.min(z0, p[1])
+      z1 = math.max(z1, p[1])
+    } }
+  }
+  if x1 < x0 { return nil }
+  let gx = math.floor(x0) - 2.0
+  let gz = math.floor(z0) - 2.0
+  let nx = int(math.ceil(x1) + 2.0 - gx) + 1
+  let nz = int(math.ceil(z1) + 2.0 - gz) + 1
+  let zeilen = []
+  let vor = [0 for i in 0..nx]
+  for k in 0..nz {
+    let z = gz + k
+    let b = gel.bahn(z)
+    let hier = []
+    let zeile = []
+    for i in 0..nx {
+      let x = gx + i
+      // (vor dem Tunnel, wo der Hang über 1 m höher liegt, steht der Boden des Tals daneben)
+      let y = math.min(gel.hoehe(x, z), b.y + 1.0)
+      if x - b.x > boden.GLEISBETT[0] - 0.5 && x - b.x < boden.GLEISBETT[1] + 0.5 { y = math.min(y, b.y - 0.1) }
+      let v = int(math.round(y * 1000))
+      // (geom.terrain: jede Zahl gegen ihre Vorgänger)
+      zeile.push(v - (i > 0 ? hier[i - 1] : 0) - vor[i] + (i > 0 ? vor[i - 1] : 0))
+      hier.push(v)
+    }
+    zeilen.push(zeile)
+    vor = hier
+  }
+  let linie = []
+  for z in [z0] + [q[0] for q in gel.bahnhoehen(z0, z1) if q[0] > z0 + 0.5 && q[0] < z1 - 0.5] + [z1] {
+    let b = gel.bahn(z)
+    linie.push([b.x, b.y, z])
+  }
+  return {boden: {x0: gx, z0: gz, step: 1.0, nx: nx, nz: nz, unit: 0.001, rows: zeilen}, linie: linie}
+}
+
 /// der Boden einer Zelle (boden.geplant) auf dem Gelände: das Wasser des Flusses nur zwischen den Ufermauern, seine Mauern mit ihrer Tiefe und
 /// ohne die Brücken, der Teich des Schlosses als Teich, die Bahn ohne den Tunnel, tal: das Land zeichnet das Spiel
 fn _gelegt(e, tal) {
@@ -1173,7 +1223,11 @@ fn auftrag(b, o = {}) {
         // ((Welle 5) o.belag false: nur die Platten, auf denen man geht: was die Nachbarzellen von ihnen brauchen)
         let e = boden.geplant(c, plan.bridges, (o.belag ?? true) ? _wege() : [])
         e.weiler = im_weiler((c.zelle[0] + 0.5) * sp.ZELLE, (c.zelle[1] + 0.5) * sp.ZELLE)
-        if _lauf.gelaende { e = _gelegt(e, o.tal ?? false) }
+        if _lauf.gelaende {
+          e = _gelegt(e, o.tal ?? false)
+          let g = _bahnbett(e)
+          if g != nil { e.bett = g }
+        }
         a.boden.push(e)
       }
     }

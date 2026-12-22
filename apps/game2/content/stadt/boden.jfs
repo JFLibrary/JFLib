@@ -217,6 +217,20 @@ fn belag_teile(a, ringe, wege, w) {
   return nil
 }
 
+/// so weit reicht die Bettung der Bahn links und rechts ihrer Linie (die beiden Gleise liegen 1,2 m westlich und 3,3 m östlich von ihr)
+let GLEISBETT = [-3.7, 4.79]
+
+/// die Bettung der Gleise auf dem Gelände: ein Damm aus Schotter entlang der Linie [[x, y, z], ..], oben auf ihrer Höhe
+fn bettung(linie) {
+  let m = geom.sweep([[GLEISBETT[0] - 0.6, -0.4], [GLEISBETT[1] + 0.33, -0.4], [GLEISBETT[1], 0.0], [GLEISBETT[0], 0.0]], linie)
+  // (nach welcher Seite das Profil zeigt, sagt seine Box)
+  let k = len(linie) - 1
+  if m.bounds().max.x < math.max(linie[0][0], linie[k][0]) + GLEISBETT[1] {
+    m = geom.sweep([[-GLEISBETT[1] - 0.33, -0.4], [0.6 - GLEISBETT[0], -0.4], [-GLEISBETT[0], 0.0], [-GLEISBETT[1], 0.0]], linie)
+  }
+  return ht.teil(m.uv(1), "schotter", "gleisbett")
+}
+
 /// eine Platte aus Ringen [[x, z], ..] (äußere und Löcher): oben bei y = oben, dicke stark
 fn platte(ringe, oben, dicke) {
   return geom.region(ringe, dicke).rotate_x(90).move(0, oben, 0)

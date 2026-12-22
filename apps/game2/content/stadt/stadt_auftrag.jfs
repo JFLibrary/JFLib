@@ -56,7 +56,7 @@ fn _eintrag(x, z) {
 
 // ---- (die Welle „Gelände", S38) die Stadt ist auf y = 0 entworfen; hier kommt sie auf ihren Boden.  Ein Auftrag mit hoehen
 // (gelaende.ausschnitt) legt den Ausschnitt unter allem, was er baut; ohne ist der Boden flach
-let _gel = {da: nil, wasser: nil}
+let _gel = {da: nil, wasser: nil, bett: nil}
 /// was sich dem Boden anlegt, an seinem Raster geschnitten: die Platten, die Bordsteine und Rinnen, die Schienen im Pflaster
 let GELEGT = {boden: true, kanten: true, schienen: true}
 /// was ihm Punkt für Punkt folgt: der Fahrdraht zwischen seinen Masten, die Zäune, Mauern und Dinge eines Hofs
@@ -79,7 +79,9 @@ fn setze(teile, f, x, z, art, fuss = nil) {
     if fuss != nil {
       if fuss != 0.0 { for p in pl { p.m = p.m.move(0.0, fuss, 0.0) } }
     } else if GELEGT[art] ?? false {
-      for p in pl { p.m = (WASSER[p.name] ?? false) ? _gel.wasser.raise(p.m) : _gel.da.drape(p.m) }
+      for p in pl {
+        p.m = (WASSER[p.name] ?? false) ? _gel.wasser.raise(p.m) : (p.name == "gleisbett" && _gel.bett != nil ? _gel.bett : _gel.da).drape(p.m)
+      }
     } else if GEFOLGT[art] ?? false {
       for p in pl { p.m = _gel.da.raise(p.m) }
     } else {
@@ -511,7 +513,9 @@ fn ausfuehren(a) {
     let cx = (c.zelle[0] + 0.5) * bz.ZELLE
     let cz = (c.zelle[1] + 0.5) * bz.ZELLE
     let fl = boden.flaechen(c, c.weiler)
+    _gel.bett = c.bett != nil ? geom.terrain(c.bett.boden) : nil
     if len(fl) > 0 { setze(fl, fn(m) { return m }, cx, cz, "boden") }
+    if c.bett != nil { setze([boden.bettung(c.bett.linie)], fn(m) { return m }, cx, cz, "boden", 0.0) }
     let ka = boden.kanten(c, [], c.weiler)
     if len(ka) > 0 { setze(ka, fn(m) { return m }, cx, cz, "kanten") }
   }
