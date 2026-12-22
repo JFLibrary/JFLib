@@ -437,9 +437,12 @@ fn rad(o) {
   if d > 0 {
     // außen liegt die Schüssel tief drinnen; innen schaut nur der Reifen heraus
     if o.get("gummi", true) { let q = gummi(); add(q.move(d / 2, 0, 0), "zivil_reifen", "reifen aussen"); add(q.move(-d / 2, 0, 0), "zivil_reifen", "reifen innen") }
+    // (die innere Felge sieht man nur von unten: eine schlichte Scheibe mit Rand)
+    let R = o.felge
+    let innen = um_x([[0, o.b * 0.44], [R - 0.022, o.b * 0.44], [R - 0.022, -o.b * 0.80], [R + 0.012, -o.b * 0.82], [R - 0.002, -o.b * 0.66], [R - 0.002, o.b * 0.70], [R + 0.012, o.b * 0.82], [R - 0.012, o.b * 0.80], [R - 0.020, o.b * 0.56], [0, o.b * 0.56]], 26, 35)
     let f = felge_stahl(o.felge, o.b, o.get("loecher", 8), 0.55, 8)
     let mat = o.get("farbe", "zivil_felge_stahl")
-    add(geom.merge(f[0].move(d / 2, 0, 0), felge_stahl(o.felge, o.b, 8, -0.50, 8)[0].move(-d / 2, 0, 0)), mat, "felge")
+    add(geom.merge(f[0].move(d / 2, 0, 0), innen.move(-d / 2, 0, 0)), mat, "felge")
     add(f[1].move(d / 2, 0, 0), "panzer_dunkel", "loecher")
     add(f[2].move(d / 2, 0, 0), "panzer_stahl", "muttern")
     add(geom.merge(f[3].move(d / 2, 0, 0), um_x([[0, 0.0], [0.050, 0.0], [0.050, d / 2 + 0.030], [0.040, d / 2 + 0.045], [0, d / 2 + 0.045]], 18, 35)), "zivil_schwarz_lack", "nabe")
@@ -460,7 +463,8 @@ fn rad(o) {
       let x = -o.b * q
       let R = o.felge
       add(um_x([[0, x + 0.02], [R * 0.46, x + 0.02], [R * 0.46, x + 0.038], [R * 0.42, x + 0.050], [R * 0.30, x + 0.058], [R * 0.26, x + 0.066], [0, x + 0.071]], 26, 35), "zivil_chrom", "kappe")
-    } else { add(f[2], "panzer_stahl", "muttern"); add(f[3], "zivil_schwarz_lack", "nabe") }
+    } else { // (liegt die Schüssel außen, reicht die Nabe bis an die Bremse zurück)
+      add(f[2], "panzer_stahl", "muttern"); add(q < 0 ? geom.merge(f[3], um_x([[0, -0.010], [0.060, -0.010], [0.060, 0.001 - o.b * q], [0, 0.001 - o.b * q]], 14, 35)) : f[3], "zivil_schwarz_lack", "nabe") }
   }
   return t
 }
@@ -753,8 +757,10 @@ fn spiegel(add, o) {
     add(geom.merge(klotz(0.024, 0.075, 0.120, c[0] - 0.004, c[1] + 0.012, c[2] + 0.030, 0.008), stab([[[c[0] - 0.005, c[1] - 0.012, c[2] - 0.006], [c[0] - 0.005, c[1] - 0.012, c[2] + 0.060], [c[0] - 0.005, c[1] + 0.034, c[2] + 0.052], [c[0] - 0.005, c[1] + 0.034, c[2] + 0.002]], [[mx - b * 0.36, my - h * 0.44, c[2] + 0.014], [mx - b * 0.36, my - h * 0.44, c[2] + 0.060], [mx - b * 0.36, my - h * 0.10, c[2] + 0.052], [mx - b * 0.36, my - h * 0.10, c[2] + 0.018]]], 30)), "zivil_kunststoff", "spiegel arm")
   } else {
     let l = art == "gross" ? [-h * 0.36, h * 0.30] : [-h * 0.02]
+    // (die zwei Füße des großen sitzen untereinander an der Tür)
+    let fuss = fn(d) { return c[1] + (art != "gross" ? 0.0 : d < 0 ? -0.080 : 0.0) }
     let r = []
-    for d in l { r.push(W.rohr(0.0085, [[c[0] - 0.010, c[1] + (art == "gross" ? d * 0.55 + my - c[1] : 0.0), c[2] + 0.030], [c[0] + arm * 0.6, my + d, c[2] + t * 0.6], [mx, my + d, c[2] + t * 0.62]], 0.03, 8)); r.push(klotz(0.012, 0.050, 0.044, c[0] + 0.002, c[1] + (art == "gross" ? d * 0.55 + my - c[1] : 0.0), c[2] + 0.030, 0.004)) }
+    for d in l { r.push(W.rohr(0.0085, [[c[0] - 0.010, fuss(d), c[2] + 0.030], [c[0] + arm * 0.6, my + d, c[2] + t * 0.6], [mx, my + d, c[2] + t * 0.62]], 0.03, 8)); r.push(klotz(0.012, 0.050, 0.044, c[0] + 0.002, fuss(d), c[2] + 0.030, 0.004)) }
     add(geom.merge(r), o.get("rohr", "zivil_schwarz_lack"), "spiegel arm")
   }
 }
@@ -921,7 +927,7 @@ fn motor(add, o) {
   add(geom.merge([kiste(-0.350, y + 0.020, z1 - 0.045, 0.350, h - 0.075, z1).bevel(0.004, 1)] + [kiste(-0.345, y + 0.035 + (h - 0.12 - y) * k / 12.0, z1 - 0.049, 0.345, y + 0.039 + (h - 0.12 - y) * k / 12.0, z1 + 0.003) for k in 0..13]), "zivil_alu", "kuehler")
   let hk = (y + h) / 2 - 0.03
   let bl = geom.box(0.055, 0.150, 0.006).move(0, 0.045, 0).rotate_y(28)
-  add(geom.merge([kiste(-0.375, h - 0.080, z1 - 0.055, 0.375, h - 0.035, z1 + 0.010).bevel(0.008, 1), um_z([[0.215, z1 - 0.105], [0.228, z1 - 0.105], [0.236, z1 - 0.045], [0.222, z1 - 0.045]] + [[0.215, z1 - 0.105]], 26, 35).move(0, hk, 0), um_z([[0, z1 - 0.105], [0.050, z1 - 0.105], [0.050, z1 - 0.065], [0, z1 - 0.065]], 14).move(0, hk, 0)] + [bl.rotate_z(360.0 * k / 7).move(0, hk, z1 - 0.082) for k in 0..7]), "zivil_kunststoff", "luefter")
+  add(geom.merge([kiste(-0.375, h - 0.080, z1 - 0.055, 0.375, h - 0.035, z1 + 0.010).bevel(0.008, 1), um_z([[0.215, z1 - 0.105], [0.228, z1 - 0.105], [0.236, z1 - 0.045], [0.222, z1 - 0.045]] + [[0.215, z1 - 0.105]], 26, 35).move(0, hk, 0), um_z([[0, z1 - 0.105], [0.050, z1 - 0.105], [0.050, z1 - 0.065], [0, z1 - 0.065]], 14).move(0, hk, 0)] + [bl.rotate_z(360.0 * k / 7).move(0, hk, z1 - 0.082) for k in 0..7] + (z1 - zf > 0.22 ? [um_z([[0, zf - 0.010], [0.024, zf - 0.010], [0.024, z1 - 0.100], [0, z1 - 0.100]], 12).move(0, hk, 0)] : [])), "zivil_kunststoff", "luefter")
   add(geom.merge(W.rohr(0.019, [[0.290, h - 0.110, z1 - 0.040], [0.290, h - 0.100, z1 - 0.120], [0.090, h - 0.130, zf + 0.030], [0.060, h - 0.140, zf - 0.03]], 0.06, 10), W.rohr(0.019, [[-0.290, y + 0.070, z1 - 0.040], [-0.290, y + 0.070, z1 - 0.130], [-0.100, y + 0.100, zf - 0.02]], 0.06, 10), W.rohr(0.009, [[0.10, h - 0.15, zm - l / 2 + 0.03], [0.22, h - 0.12, z0 + 0.10], [0.22, h - 0.16, z0 - 0.002]], 0.05, 6), W.rohr(0.007, [[-0.10, h - 0.15, zm - l / 2 + 0.03], [-0.28, h - 0.12, z0 + 0.12], [-0.40, h - 0.18, z0 - 0.002]], 0.05, 6)), "zivil_gummi", "schlaeuche")
   // auf den Ablagen: Batterie, Behälter, Bremskraftverstärker an der Spritzwand vor dem Fahrer, Sicherungskasten
   let s = o.get("fahrer", 1)

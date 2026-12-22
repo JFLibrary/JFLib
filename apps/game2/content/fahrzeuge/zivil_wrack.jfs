@@ -212,7 +212,8 @@ fn _ausgebrannt(o) {
   t.push(W.asche(0.30, 0.035, 73, 0.15, o.M.LADEFLAECHE.boden, o.M.LADEFLAECHE.von + 0.55, ASCHE))
   t = bewegt(t, o.gesackt)
   // das Ersatzrad ist heruntergefallen, seine Felge liegt am Boden
-  t += auf_boden(bewegt(Z.verbrannt(nur(o.unten(), ["wanne ersatzrad felge"]), karte), fn(m) { return m.move(0, -0.2, 0) }))
+  let ersatz = nur(o.unten(), ["wanne ersatzrad felge"])
+  if len(ersatz) > 0 { t += auf_boden(bewegt(Z.verbrannt(ersatz, karte), fn(m) { return m.move(0, -0.2, 0) })) }
   let r = o.M.ROLLE_R
   for i in 0..len(o.M.ACHSEN_Z) { for s in [1, -1] {
     t += bewegt(Z.verbrannt(_achse(o, i, s), karte), o.gesackt)
