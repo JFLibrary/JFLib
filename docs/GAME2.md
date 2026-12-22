@@ -4902,3 +4902,59 @@ sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zün
 **Der Soldat hält sie.** `tools/soldat_posen.py` sucht für jede Waffe die sechs Haltungen (stehen, hocken, liegen; gehalten und gezielt). Neu ist der
 Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
 unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).
+
+## Das fliegende Radar E-3A AWACS (Stand 22.12.2026)
+
+Der Wunsch: „Kannst du zusätzlich auf der gleichen Mechanik die E-3A AWACS hinzufügen“, mit einem Bild und der Seite der Luftwaffe dazu. Sie steht als letzte am
+nördlichen Ende der Linie der Flugzeuge (`flugplatz::LINIE_X`, z = -324, `awacs::STAND_Z`) und als letzte in der Liste der Fahrzeuge: die Nummern der anderen bleiben.
+
+**Das Flugzeug** (`content/fahrzeuge/e3a*.jfs`): 46,7 m lang, 44,4 m Spannweite, 13,0 m hoch; vierstrahliger Tiefdecker, die Kuppel mit dem Radar auf zwei Streben, sie
+dreht sich in zehn Sekunden einmal. Hellgrau, nur Nummern und Warnschriften, keine Hoheitszeichen. Vierrädrige Hauptfahrwerke, deren Federbeine ohne Last ausfahren, große Klappen, die nur für
+die Bewegung aufgehen. Die Tür schwenkt nach vorn, eine Treppe aus fünfzehn Stufen fährt heraus. Zwei Wracks.
+
+**Innen**: Eingang mit Schrank und Kiste, der Funker, drei Reihen zu drei Pulten (der Gang links), die Wand und der Tisch der Leitung, Gestelle mit Geräten, Teeküche,
+Sitze und Kojen; vorn das Cockpit mit zwei Piloten und dem Flugingenieur. Zu Fuß erreicht man das Pult am Gang jeder Reihe, die beiden dahinter mit F2.
+
+**Dieselbe Mechanik wie beim Pegasus**: Was von dessen Kabine und Autopilot als Konstanten im Kern stand, ist je Art eine Tabelle (`pegasus::Raum`: Laufboden, Tür, Treppe als Schräge
+oder Stufen, Gänge, Grenzen und erste Bahn des Autopiloten). Ein weiteres Flugzeug dieser Art braucht eine solche Tabelle, `PULTE` und `SCHIRME_…` in seiner
+`_masse.jfs`, einen Eintrag in `awacs::gehoer`, Flugwerte in `jet.rs` und einen Platz in `munster_hinstellen`. Für den Pegasus kommen dieselben Zahlen heraus wie vorher.
+
+**Was sie findet** (`game2_core/awacs.rs`, ohne Bild; eine Spielregel, keine Nachbildung echter Technik):
+- **Am Boden** hört sie nach derselben Regel wie der Pegasus, aber anders gut (`Gehoer`): Radare bis 9,5 km, Funk nur bis 4,2 km und ungenauer. Dafür arbeiten sechs
+  Leute an den Aufnahmen statt vier. Fliegen beide, kreuzen sich ihre Peilungen, und beide Besatzungen arbeiten an derselben Karte.
+- **In der Luft** sieht ihr Radar, was fliegt, auch was schweigt: Der Strahl geht alle zehn Sekunden herum, bis 14 km weit. Der erste Treffer ist ein Ort, ab dem zweiten hat die **Spur**
+  Höhe, Kurs und Tempo und wandert zwischen zwei Umläufen damit weiter. Wer tief und langsam hinter einem Hügel bleibt, wird oft nicht getroffen; nach 45 s ohne Treffer ist die Spur
+  weg. Welches Flugzeug es ist, sagt das Klangbild am Pult wie bei den anderen Funden.
+- Ist ihre Antenne zerschossen (Modul `optik`), hört sie nur noch.
+- **Übung** ohne Gefecht: Solange eine E-3A schaut, starten die Hubschrauber der anderen Seite, die auf dem Platz stehen, und fliegen eine niedrige Runde (480 m Radius, 38 bis 58 m
+  über Grund); danach landen sie. Eine Spur liegt dabei meist 140 m neben dem Hubschrauber: er kurvt, und zwischen zwei Umläufen läuft sie geradeaus weiter.
+- Ein Fund auf dem Radar steht, wo das Radar ihn hat; sein Funk sagt nur noch, wer er ist. Hören zwei Flugzeuge denselben Sender in derselben Sekunde, wird er nur einmal unschärfer.
+- Im Gefecht richten sich Flugabwehrwagen ohne Ziel nach einer Spur in 2400 m (`panzer_ki.rs`). Die Haubitzen bekommen nur, was am Boden steht.
+- **Leer auf ihrem Platz ist sie kein Ziel** (`beschuss::Ziel::geparkt`, `Panzer::steht_leer`): Sonst war sie 50 s nach Beginn des Gefechts zerstört, ehe jemand sie starten konnte.
+  War einmal jemand darin, ist sie ein Ziel wie die anderen. Die Schlacht (`--munster-schlacht`, 240 s) läuft damit Zeile für Zeile wie ohne sie.
+
+**Am Pult**: dieselben Tasten; T geht hier durch Funk, Radar, Luftziele und alles. Sechs Bilder statt fünf: neu ist die **Luftlage** (`schirme.rs`, `luftbild`) mit Strahl, Ringen alle
+zwei Kilometer, den Spuren mit Höhe und Fahrtstrich, den eigenen Flugzeugen und einer Liste. Sie steht groß am Pult am Gang jeder Reihe und an der Wand der Leitung. Auf der Karte (M) haben Luftziele
+einen Strich voraus (15 s) und Höhe und Tempo statt der Sicherheit; eigene Flugzeuge in der Luft zeigt sie dann mit ihrer Höhe.
+
+**Fliegen**: wie der Pegasus, schwerer und träger. Der Autopilot beginnt mit einer Rennbahn in 1700 m Höhe quer über den Platz. Die Startbahn reicht ihr.
+
+```sh
+build/win/game2.exe --test awacs         # Flug, Autopilot, Kabine, Plätze, vom Standplatz auf die Bahn und zurück, das Heck nach dem Brand
+build/win/game2.exe --test luftlage      # Radar, Übung, beide Flugzeuge zusammen, Gefecht, Bildschirme
+build/win/game2.exe --munster-bilder DIR --nur awacs_kabine,awacs_pult --welt build/game2-stadt   # auch awacs_stand, awacs_leitung, awacs_flug, awacs_landung, awacs_wrack
+python apps/game2/tools/munster.py --skripte awacs --spiel build/win/game2.exe
+```
+
+**Geprüft**: `modeltool e3a.jfs --pruefen` 0 Befunde in 17 Stellungen (Ruhe, Fahrwerk in zehn Stufen, Tür und Treppe, Ruder an beiden Anschlägen) und in beiden Wracks
+(intakt 204 792 Dreiecke). `--test awacs` 75 (Start nach 657 m, der Autopilot 1 m neben der Bahn, Landung mit 0,5 m/s Sinken), `luftlage` 59 (ein Hubschrauber
+nach 16 s auf der Karte; Funde nach zwei Minuten auf 160 m genau mit beiden Flugzeugen, 186 der Pegasus allein, 351 die E-3A allein), dazu `aufklaerung`, `pegasus`,
+`kabine`, `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `menu`, `daten`, `c5`, `abwurf` ohne Befund; in `militaer` fehlten auf diesem Stand nur die Kartenzeichen von
+Foxhound und Tigr-M. Unter Linux (WSL) `awacs`, `luftlage`, `aufklaerung`, `pegasus` ohne Befund, die Summen der Funde (`0x817ea860c21c66de`) und der Luftlage
+(`0x7f2c24f5bee56e9a`) sind dieselben. Fensterskripte `awacs`, `pegasus`, `karte`, `militaer`, `munster`. `--sums` der Stadt unverändert, `check --quick`. Absichtlich gebrochen und gefunden: die eigene Seite auf dem Radar, Sicht durch Hügel, Funk, der eine Spur verschiebt, eine zu hohe
+letzte Stufe, die leere Maschine als Ziel, ein Strahl, der überall zugleich ist.
+
+**Was sie kostet** (`--munster-bilder DIR --nur awacs_zeit`, RTX 2070 SUPER, 1920 × 1080, Median): vor ihrem Platz 5,53 ms je Bild, dieselbe Ansicht ohne sie 4,69; in der Kabine 6,04,
+am Pult in der Luft 4,22. Im Takt der Regeln (1 bis 2 ms) ist sie nicht zu messen. Die Luftlage neu zu malen kostet den Faden 28 ms (Entwicklungsbau).
+
+**Offen**: Von Hand geflogen und gespielt hat es noch niemand. In der Luft wechselt man in der Kabine nur die Plätze, umhergehen kann man dort nicht.
