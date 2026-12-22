@@ -4437,6 +4437,7 @@ Hoheitszeichen und keine Schrift einer Luftwaffe, nur Nummern und Warnhinweise.
   schwer ist, hält eine Sperre am Fuß der Rampe auf, der Hinweis nennt Maß und Grenze.
 - **V** sichert das Fahrzeug, in dem man sitzt, und wechselt ins Cockpit; bei offenem Laderaum übernimmt V das hinterste. Lkw und Anhänger werden zusammen gesichert.
 - **Der Blick** von außen geht beim Hinauffahren nicht in das Heck: `Laderaum::himmel` nennt dessen Unterseite nur für die Kamera, Fahrzeuge stoßen nicht daran.
+- **Wrack**: Birst sie, reißt das Leitwerk ab und liegt hinter ihr auf dem Boden (`WRACK_HECK` in `c5_masse.jfs`, `bauart.rs`; ohne die Angabe lag es 6 m darin).
 - **Fliegen**: vier Triebwerke, Schubumkehr; mit S rollt sie am Boden rückwärts. Leer hebt sie nach 513 m ab, mit 120 t nach 787 m, die Landung braucht 580 bis
   610 m. Das ist viel kürzer als in Wirklichkeit, damit die Bahn des Platzes reicht.
 
@@ -4483,8 +4484,10 @@ Regeln kostet 0,74 bis 0,76 ms statt 0,54 bis 0,80 ms. „Vorher“ ist dasselbe
 Läufe waren davon gestört (Heide einmal 13,8 ms).
 
 **Prüfung der Modelle** (`modeltool --pruefen`): C-5, Stapler und Anhänger 0 Befunde, heil und als beide Wracks, jedes Gelenk an beiden Enden und dazwischen; alle neun Lasten 0 Befunde.
+Die Prüfung erlaubt einem Gelenk 6 cm in dem, woran es hängt. Eine strenge Kopie mit 3 mm zeigt an der C-5 außer Angeln und Wellen nur Kanten von Rampen und Türen, die
+1 bis 5 cm in ihrem Rahmen stecken; durch eine Wand geht nichts.
 
-**Geprüft**: `game2 --test` `jet` (9980), `flug` (289), `panzer` (2108), `munster` (1214), `anhaenger` (98), `militaer` (110), `menu` (3315), `daten` (55), `ladung` (108), `c5` (57)
+**Geprüft**: `game2 --test` `jet` (9980), `flug` (289), `panzer` (2108), `munster` (1214), `anhaenger` (98), `militaer` (110), `menu` (3315), `daten` (55), `ladung` (108), `c5` (58)
 und `versorgung` (29) ohne Befund; alle 17 Fensterskripte des Platzes; unter Linux (WSL) `jet`, `c5`, `ladung`, `versorgung`, `anhaenger`; `check --quick`; `--sums` der Stadt
 unverändert (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`). Die neuen Prüfungen sind einmal gebrochen: ohne
 `himmel` steckt der Blick an 7 bis 9 von 48 Stellen im Heck, ohne das Zurücksinken steht die Gabel hinter der Rampe 32 cm hoch und schiebt die Kiste, ein umgesetzter Stapler

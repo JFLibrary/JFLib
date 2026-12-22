@@ -4,6 +4,7 @@
 //   starten    light and with 120 t: the run, how near the tail comes to the runway; the landing, its reversers
 //   kniet      nose door and tail doors, then the ramps, kneeling; shut again in the other order
 //   durch      in at the tail and out at the nose; three vehicles behind one another, two side by side; too heavy, too high
+//   abgerissen it burns out: its tail comes to rest on the ground, not in it
 //   platz      from the heavy apron to the runway, round at its end, up; what stands near its wings
 
 use alloc::format;
@@ -31,6 +32,7 @@ pub fn run(c: &mut Ctx) {
     e.push(starten(c));
     e.push(kniet(c));
     e.push(durch(c));
+    e.push(abgerissen(c));
     e.push(platz(c, &g));
     for r in e {
         if let Err(e) = r {
@@ -42,6 +44,22 @@ pub fn run(c: &mut Ctx) {
 /// the lowest place of its tail over the ground: under the sill of the ramp, where the ramp ends, under the doors' end
 fn heck(l: &Iso) -> f64 {
     [Vec3::new(0.0, 2.1, -16.0), Vec3::new(0.0, 3.2, -21.0), Vec3::new(0.0, 5.5, -31.5)].iter().map(|q| l.transform_point(*q).y).fold(f64::INFINITY, f64::min)
+}
+
+/// It burns out and bursts: the tail that breaks off comes to rest on the ground, as its wreck's model has it lying, not in it.
+fn abgerissen(c: &mut Ctx) -> Result<(), String> {
+    let mut s = ebene(Art::C5)?;
+    if let Some(g) = s.gefecht.as_mut() {
+        g.beenden(&mut s.sim, 0, game2_core::panzer::Ende::Ausgebrannt, true);
+    }
+    lauf(&mut s, 60 * 20, &NICHTS);
+    let ab = p(&s).stand(&s.sim).turm_ab.ok_or_else(|| format!("C-5: ihr Heck reißt nicht ab: {:?}", p(&s).schaden.ende))?;
+    // (what is lowest at the tailplane's tip, in the middle and at the root, and the other tip, measured in the wreck's model)
+    let [spitze, mitte, wurzel, oben] = [Vec3::new(-9.74, 0.0, -59.40), Vec3::new(-1.69, 0.26, -45.09), Vec3::new(-3.35, 0.14, -42.21), Vec3::new(3.18, 14.85, -52.53)].map(|q| ab.transform_point(q));
+    let tief = spitze.y.min(mitte.y).min(wurzel.y);
+    c.check(tief > -0.25 && spitze.y.max(wurzel.y) < 0.6 && oben.y > 13.5, || format!("C-5: das abgerissene Heck liegt mit {:.2}, {:.2} und {:.2} m über dem Boden, oben {:.1} m", spitze.y, mitte.y, wurzel.y, oben.y));
+    c.note(&format!("C-5: ausgebrannt, ihr Heck liegt {:.0} m hinter ihr, unten {tief:.2} m, oben {:.1} m", (ab.transform_point(Vec3::new(-3.0, 3.0, -50.0)) - lage(&s).pos).length(), oben.y));
+    Ok(())
 }
 
 fn rollen(c: &mut Ctx) -> Result<(), String> {

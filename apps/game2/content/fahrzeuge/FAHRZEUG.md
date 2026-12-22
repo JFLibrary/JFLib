@@ -142,6 +142,7 @@ let OPTIK = [0.0, 1.35, 4.9]     // das Visier in der Nase (im Bezug des Rumpfs,
 let BEHAELTER = [[2.0, 1.35, 0.6, 19], ...]   // ungelenkte Raketen: die Vorderseite jedes Behälters x, y, z und wie viele darin sind
 let WANNE_MITTE / WANNE_HALB     // der Quader des Rumpfs bis zum Ende der Kabine (ohne Heckausleger)
 let HECK_MITTE / HECK_HALB       // der Quader des Auslegers mit Leitwerk
+let WRACK_HECK = [[mitte], [halb]] // freiwillig: das abgerissene Heck als Quader, wie `wrack turm …` im ausgebrannten Wrack liegt (sonst HECK_MITTE, HECK_HALB)
 let TRIEBWERK = [[0.9, 3.0, -1.6], [-0.9, 3.0, -1.6]]   // wo das Abgas austritt
 ```
 
