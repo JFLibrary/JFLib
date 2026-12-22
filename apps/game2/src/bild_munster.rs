@@ -303,7 +303,7 @@ pub fn fern_schreiben(ordner: &str, name: &str) -> Result<usize, String> {
     if plat::write_file(&format!("{ordner}/{FERN}"), &o) { Ok(o.len()) } else { Err(format!("{ordner}: lässt sich nicht schreiben")) }
 }
 
-pub(crate) fn fern_lesen(ordner: &str) -> Option<render3d::impostor::ImpostorBake> {
+fn fern_lesen(ordner: &str) -> Option<render3d::impostor::ImpostorBake> {
     let b = plat::read_file(&format!("{ordner}/{FERN}"))?;
     let u = |k: usize| b.get(k..k + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
     let f = |k: usize| u(k).map(f32::from_bits);

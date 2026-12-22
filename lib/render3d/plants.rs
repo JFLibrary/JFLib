@@ -960,8 +960,9 @@ impl Renderer {
         &self.hiz_maker.read
     }
 
-    /// (GAME2 engine wave 1) a material's mean colour: its base colour times its texture's last level (linear light)
-    pub(crate) fn mean_color(&self, id: MaterialId) -> [f32; 3] {
+    /// (GAME2 engine wave 1) a material's mean colour: its base colour times its texture's last level (linear light); an unknown
+    /// material: a middle grey
+    pub fn mean_color(&self, id: MaterialId) -> [f32; 3] {
         let Some(c) = self.material_ids.get(id.0).map(|i| self.materials[i]) else { return [0.5; 3] };
         let t = self.material_ids.get(id.0).and_then(|i| self.textures.mean_of(crate::TextureId(self.material_tex[i][0]))).unwrap_or([1.0; 4]);
         [0, 1, 2].map(|k| f32::from_bits(c[k]) * t[k])

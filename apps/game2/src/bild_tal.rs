@@ -17,9 +17,10 @@ use game2_core::gelaende::Gelaende;
 use game2_core::tal::{self, Art, Band, Bandstoff, Boden, Tal, Werk, HALB, N, RASTER};
 use physics::math::sincos;
 use physics::{Quat, Vec3};
+use render3d::impostor::ImpostorBake;
 use render3d::{Instance, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, PlantMask, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, Transform};
 
-use crate::bild_munster::{fern_lesen, fernbild, Netz};
+use crate::bild_munster::{fernbild, Netz};
 use crate::fuhrpark::{Gruppierung, Lader, Modell, Vorrat};
 use crate::kraut;
 use crate::welt::Welt;
@@ -76,11 +77,11 @@ pub struct Teile {
 }
 
 /// the ground's layers: their names in tal_boden, metres a tile, what their colours are multiplied by, plain colours without a bake
-const SCHICHTEN: [(&str, f32, [f32; 3], [f32; 3]); 4] = [
-    ("boden wiese", 5.0, [1.0, 1.0, 1.0], [0.16, 0.20, 0.06]),
-    ("boden korn", 5.0, [1.0, 1.0, 1.0], [0.50, 0.38, 0.16]),
-    ("boden acker", 5.0, [1.0, 1.0, 1.0], [0.20, 0.13, 0.08]),
-    ("boden wald", 6.0, [1.0, 1.0, 1.0], [0.12, 0.09, 0.05]),
+const SCHICHTEN: [(&str, f32, [f32; 3]); 4] = [
+    ("boden wiese", 5.0, [0.150, 0.215, 0.055]),
+    ("boden korn", 5.0, [0.420, 0.310, 0.125]),
+    ("boden acker", 5.0, [0.205, 0.150, 0.098]),
+    ("boden wald", 6.0, [0.085, 0.068, 0.038]),
 ];
 
 /// metres a tile of the bands' materials (content/landschaft/material.jfs)
@@ -108,6 +109,9 @@ const SORTEN: [Sorte; 10] = [
     Sorte { art: Art::Pappel, name: "pappel", toene: &[[1.0, 1.0, 1.0]], fern: 0.16, dunkel: [0.56, 0.60, 0.54] },
     Sorte { art: Art::Busch, name: "busch", toene: &[[1.0, 1.0, 1.0], [0.82, 0.90, 0.80], [1.16, 1.04, 0.80]], fern: 0.09, dunkel: [0.62, 0.64, 0.58] },
 ];
+
+/// models a kind has at most
+const MODELLE: usize = 3;
 
 /// the colours the pieces of wood beyond the valley come in
 const WALDTOENE: [[f32; 3]; 4] = [[1.0, 1.0, 1.0], [0.84, 0.92, 0.84], [1.12, 1.06, 0.88], [0.94, 1.02, 0.96]];
@@ -142,12 +146,6 @@ impl Holer<'_> {
         self.v.stoff(self.r, &doc.materials[k], ton).map_err(fehler)
     }
 
-    /// the far picture of a model, up
-    fn fernbild(&mut self, name: &str, dunkel: [f32; 3]) -> Result<Option<MeshId>, String> {
-        let ordner = self.welt.modell_ordner(&format!("tal_{name}"));
-        let bild = fern_lesen(&ordner).or_else(|| fernbild(&gltf::load(&plat::read_file(&format!("{ordner}/model.glb"))?, &mut |_| None, &gltf::Limits::DEFAULT).ok()?, dunkel));
-        bild.map(|b| self.r.add_impostor_tinted(&b).map_err(fehler)).transpose()
-    }
 
     /// the far picture takes a tree's place below `unter`: it belongs to its largest part, the others end there (as bild_munster.rs does it)
     fn fern(&mut self, teile: &[MeshId], imp: MeshId, unter: f32) -> Result<(), String> {
@@ -167,6 +165,51 @@ impl Holer<'_> {
         }
         Ok(())
     }
+}
+
+/// the far picture of a model.  The textures in its glTF are a texel each (welt.py): the baked ones stand in, small ones do
+fn fernbild_von(ordner: &str, dunkel: [f32; 3]) -> Option<ImpostorBake> {
+    const TEXEL: u32 = 256;
+    let mut doc = gltf::load(&plat::read_file(&format!("{ordner}/model.glb"))?, &mut |_| None, &gltf::Limits::DEFAULT).ok()?;
+    let welche: Vec<usize> = doc.materials.iter().filter_map(|m| doc.textures.get(m.base_color_texture?.texture)?.image).collect();
+    for k in welche {
+        let Some(b) = crate::welt::bild_in(ordner, k, true) else { continue };
+        let l = (0..b.levels.len()).find(|&l| b.size >> l <= TEXEL)?;
+        let n = b.size >> l;
+        let mut px = vec![0u8; (n * n * 4) as usize];
+        if b.format == render3d::TexelFormat::Rgba8 {
+            px.copy_from_slice(&b.levels[l]);
+        } else {
+            if img_dds::dec::decode_to(&b.levels[l], 7, &mut px, 4 * n as usize, n, n, None) != 0 {
+                return None;
+            }
+            // (it writes blue first)
+            for p in px.chunks_exact_mut(4) {
+                p.swap(0, 2);
+            }
+        }
+        let i = doc.images.get_mut(k)?;
+        (i.width, i.height, i.rgba) = (n, n, px);
+    }
+    fernbild(&doc, dunkel)
+}
+
+/// the far pictures of all these models, worked out beside each other
+fn fernbilder(welt: &Welt, namen: &[(String, [f32; 3])]) -> Vec<Option<ImpostorBake>> {
+    let fertig = rt::sync::SpinLock::new(Vec::new());
+    let eins = |k: usize| {
+        let name = format!("tal_{}", namen[k].0);
+        let b = if welt.hat_modell(&name) { fernbild_von(&welt.modell_ordner(&name), namen[k].1) } else { None };
+        fertig.lock().push((k, b));
+    };
+    let ganz = plat::parallel_for(namen.len(), &|k, _| eins(k)).is_ok();
+    if !ganz {
+        fertig.lock().clear();
+        (0..namen.len()).for_each(eins);
+    }
+    let mut v = core::mem::take(&mut *fertig.lock());
+    v.sort_unstable_by_key(|x| x.0);
+    v.into_iter().map(|x| x.1).collect()
 }
 
 /// one of so many by a number 0 .. 1, another digit of it for each question
@@ -191,7 +234,7 @@ fn band(r: &mut Renderer, s: &mut Scene, b: &Band, stoff: MaterialId, kachel: f6
             for k in 0..b.breit {
                 let q = p(i, k) - m;
                 pos.push([q.x as f32, q.y as f32, q.z as f32]);
-                let n = (p((i + 1).min(reihen - 1), k) - p(i.saturating_sub(1), k)).cross(p(i, (k + 1).min(b.breit - 1)) - p(i, k.saturating_sub(1))).normalize_or_zero();
+                let n = (p(i, (k + 1).min(b.breit - 1)) - p(i, k.saturating_sub(1))).cross(p((i + 1).min(reihen - 1), k) - p(i.saturating_sub(1), k)).normalize_or_zero();
                 nor.push([n.x as f32, n.y as f32, n.z as f32]);
                 let [v, l] = b.punkte[i * b.breit + k].1;
                 uv.push([(v / kachel) as f32, (l / kachel - l0) as f32]);
@@ -403,12 +446,15 @@ impl Teile {
         match h.modell("boden", &["boden wiese", "boden korn", "boden acker", "boden wald"])? {
             Some((doc, g)) if g.iter().all(|n| !n.is_empty()) => {
                 for (n, x) in g.iter().zip(SCHICHTEN) {
-                    stoffe.push(h.stoff(&doc, n[0].1, x.2)?);
+                    // (its texture's own mean taken out: from afar it is the colour that is meant)
+                    let roh = h.stoff(&doc, n[0].1, [1.0; 3])?;
+                    let m = h.r.mean_color(roh);
+                    stoffe.push(h.stoff(&doc, n[0].1, core::array::from_fn(|k| (x.2[k] / m[k].max(0.01)).clamp(0.2, 4.0)))?);
                 }
             }
             _ => {
                 for x in SCHICHTEN {
-                    stoffe.push(h.r.add_material(&Material { roughness: 0.95, ..Material::color(x.3[0], x.3[1], x.3[2]) }).map_err(fehler)?);
+                    stoffe.push(h.r.add_material(&Material { roughness: 0.95, ..Material::color(x.2[0], x.2[1], x.2[2]) }).map_err(fehler)?);
                 }
             }
         }
@@ -459,14 +505,20 @@ impl Teile {
         zeit("Wege, Bahn, Fluss");
         // ---- trees and bushes: per kind, model and colour its parts
         let ohne = crate::arg("--baeume").as_deref() == Some("aus");
+        let namen: Vec<(String, [f32; 3])> = SORTEN.iter().flat_map(|so| (1..=MODELLE).map(move |k| (format!("{}{k}", so.name), so.dunkel))).chain((1..=2).map(|k| (format!("wald{k}"), WALDDUNKEL))).collect();
+        let mut bilder = if ohne { Vec::new() } else { fernbilder(welt, &namen) };
+        let mut fernbild = |r: &mut Renderer, name: &str| -> Result<Option<MeshId>, String> {
+            namen.iter().position(|n| n.0 == name).and_then(|k| bilder.get_mut(k)?.take()).map(|b| r.add_impostor_tinted(&b).map_err(fehler)).transpose()
+        };
+        zeit("Fernbilder");
         let mut sorten: Vec<Option<Vec<Vec<Netz>>>> = vec![None; Art::ALLE.len()];
         for so in SORTEN.iter().filter(|_| !ohne) {
             let mut modelle = Vec::new();
-            for k in 1..=4 {
+            for k in 1..=MODELLE {
                 let name = format!("{}{k}", so.name);
                 let Some((doc, g)) = h.modell(&name, &[])? else { break };
                 let meshes: Vec<MeshId> = g[0].iter().map(|x| x.0).collect();
-                if let Some(imp) = h.fernbild(&name, so.dunkel)? {
+                if let Some(imp) = fernbild(h.r, &name)? {
                     h.fern(&meshes, imp, so.fern)?;
                 }
                 for &m in &meshes {
@@ -523,7 +575,7 @@ impl Teile {
             if ohne || !welt.hat_modell(&format!("tal_{name}")) {
                 continue;
             }
-            if let Some(imp) = h.fernbild(&name, WALDDUNKEL)? {
+            if let Some(imp) = fernbild(h.r, &name)? {
                 h.r.set_lods(imp, &[Lod { mesh: None, below: WEG }]).map_err(fehler)?;
                 h.r.set_far_caster(imp, true).map_err(fehler)?;
                 stuecke.push(imp);

@@ -1163,7 +1163,7 @@ impl Szene {
         // wrecks out: bild_panzer)
         let schlank = heide;
         // (the terrain wave) the whole town lies in its valley: no plate
-        let tal = self.welt.as_ref().filter(|w| !heide && w.ganze_stadt(&self.orte)).and_then(|_| crate::bild_tal::das_tal());
+        let tal = self.welt.as_ref().filter(|w| !heide && w.ganze_stadt(&self.orte)).and_then(|_| if crate::flag("--ohne-tal") { None } else { crate::bild_tal::das_tal() });
         if !heide && tal.is_none() {
             s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
         }

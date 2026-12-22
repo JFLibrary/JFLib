@@ -470,6 +470,16 @@ impl Werk {
         ((x - m).abs() / sqrt(1.0 + schraeg * schraeg) - halb, if x < m { -1.0 } else { 1.0 })
     }
 
+    /// how far a place is from the river's edge, from a road's (99: far; within the valley)
+    pub fn ufer_ab(&self, x: f64, z: f64) -> f64 {
+        self.ufer(x, z).0
+    }
+
+    pub fn strasse_ab(&self, x: f64, z: f64) -> f64 {
+        let i = |v: f64| (((v + HALB) / RASTER + 0.5).max(0.0) as usize).min(N - 1);
+        self.strasse[i(z) * N + i(x)] as f64
+    }
+
     /// the railway beside z: its middle's x, how high its ground lies
     pub fn gleis(&self, z: f64) -> (f64, f64) {
         let b = &self.g.bahn;
@@ -506,6 +516,14 @@ impl Werk {
         }
         let frei = Self::draussen(x, z);
         if frei <= 0.0 {
+            // (the river outside the quay walls: right behind their ends the grid is still at the town's height, across the water)
+            let [ua, ub] = self.g.stadtufer;
+            if z < ua || z > ub {
+                let (d, _) = self.ufer(x, z);
+                if d < 5.0 && matches!(self.stadt(x, z), None | Some(FLUSS | LAND | FELD)) {
+                    return roh.min(self.g.wasser(z) + (0.8 * d).max(-1.4));
+                }
+            }
             return roh;
         }
         let weg = frei * stufe(0.8, 12.0, ds) * stufe(0.3, 7.0, dw);
