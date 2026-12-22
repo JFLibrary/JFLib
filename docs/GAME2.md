@@ -5788,3 +5788,60 @@ Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flug
   Teile, die nebeneinander laufen (`--check --teil NAME`, `main.rs` `TEILE`; der längste 11 Minuten auf einem vollen Rechner). Der Nachlauf mit beiden gebackenen Welten: 31 von 32. Unter Linux
   scheitert allein `boden` am Ladebildschirm der ganzen Stadt: der Speicherpuffer, den llvmpipe bindet, ist dafür zu klein (die Grenze aus Welle 5 Teil 1, siehe dort). Ohne die Stadt neben dem
   Programm wird es dort wie bisher übersprungen; alles vom Übungsplatz ist auch unter Linux grün.
+
+
+## Die drei Kranwagen (Stand 22.12.2026)
+
+Drei geländegängige Autokrane mit Teleskopausleger. Anders als die Kräne der Bergepanzer heben sie wirklich: Paletten, Kisten, Fässer, Fahrzeuge und Wracks. Regeln in
+`game2_core/kran.rs`, Anzeige in `kran_hud.rs`; Maße, Tempo und Tragkraft stehen je Fahrzeug in seiner `_masse.jfs` (`KRAN`).
+
+| | Dateien | Achsen | Gewicht | hebt höchstens | Ausleger |
+|---|---|---|---|---|---|
+| Kranwagen, schwer | `kranwagen*.jfs` | vier, zwei lenken; geschützte Kabine | 44 t | 70 t bei 3 m | bis 38 m |
+| Kranwagen, mittel | `kran_mittel*.jfs` | drei, alle lenken | 29 t | 20 t bei 3 m | bis 26 m |
+| Kranwagen, leicht | `kran_leicht*.jfs` | zwei, beide lenken gegeneinander | 16 t | 10 t bei 2,5 m | bis 18 m |
+
+Sie stehen im Kasernenbereich auf dem Beton hinter der Werkstatt (`kranplatz.rs`, x -34 bis 34, z 944 bis 968). Dabei stehen zwei Lkw mit offener Ladefläche, ein leichter Spähwagen
+und neben jedem Kran einige Lasten zum Üben; vor den Toren der Werkstatt bleibt der Hof frei. Alle schauen nach Süden zur Straße, man fährt also vorwärts vom Hof. Die zwei Lkw stehen auch
+nach dem Zurücksetzen wieder offen da (`Panzer::offen_da`).
+
+**Bedienen.** Drei Plätze: Fahrer (F1), Kranführer (F2, in der Krankabine), von außen (F3; steht der Kran, wirken die Hebel auch von dort).
+
+| Taste | Pad | |
+|---|---|---|
+| B (auch X) | rechter Stick gedrückt | Stützen ausfahren; noch einmal: Der Kran packt sich selbst ein (Haken hoch, Ausleger ein, herum, ab, Stützen ein) |
+| A D | linker Stick quer | drehen, rundum |
+| W S | linker Stick hoch, tief | Ausleger heben, senken |
+| linke, rechte Maustaste | RT, LT | Ausleger aus-, einfahren |
+| Leertaste, Umschalt | B, LB | Haken hoch, tief |
+| V | Y | Last anschlagen, lösen |
+| 1, 2 | Steuerkreuz quer | die Last am Haken drehen |
+
+**Abstützen** (`abstuetzen`, `ebene`): Die vier Träger fahren aus, die Teller gehen auf den Boden, der Wagen hebt sich rund 25 cm über seine Lage auf den Rädern und richtet sich
+waagrecht. Danach hält ihn das Spiel genau dort (keine Schwerkraft, keine Federn), gleich was am Haken hängt. Es geht nicht im Fahren, nicht mit Anhänger, nicht ohne Platz
+neben dem Wagen und nicht, wo die Stempel den Hang nicht ausgleichen. Solange etwas draußen oder oben ist, fährt er nicht an, und der Hinweis sagt, was.
+
+**Haken und Seil** (`am_seil`): Der leere Haken ist ein gerechnetes Pendel; er legt sich auf den Boden oder auf die Last. Eine angeschlagene Last bleibt der Körper, der sie
+war. Das Seil ist eine steife Feder, die nur zieht, vom Kopf des Auslegers zu dem Punkt, an dem die Ketten zusammenlaufen. So pendelt sie, dreht sich, setzt auf und stößt an
+nach den Regeln der Physik. Pendeln und Drehen klingen ab; steht der Kran, hängt nach einer Weile alles still. Fahrzeuge hängen an einer Traverse über ihrem Schwerpunkt.
+Lösen geht erst, wenn das Seil schlaff ist.
+
+**Tragkraft** (`Kranbau::traegt`): eine Tabelle nach Ausladung, dazwischen gerade Linien, runde Zahlen des Spiels. Der schwere: 70 t bei 3 m, 25 t bei 8 m, 10 t bei 15 m,
+3,2 t bei 30 m; der mittlere: 20 t, 7,6 t bei 8 m, 2,7 t bei 15 m; der leichte: 3 t bei 8 m, 1,1 t bei 14 m. Gewogen wird, was das Seil zieht. Bei 100 % hält jede Bewegung an,
+die es schlimmer machte, der Rückweg bleibt frei. Er kippt nie. Ausleger und Gegengewicht stoßen an Wänden und Fahrzeugen an und halten.
+
+**Die Ladeflächen der Lkw** (`ladung.rs` `lkw_bett`): Die fünf Lkw mit Pritsche (MAN SV, KamAZ-5350, FMTV, GBC 180, KrAZ-6322) lassen sich mit T öffnen und im Stand beladen,
+vom Kran wie vom Stapler. Ihr Rumpf ist für Treffer ein Kasten; solange die Fläche offen ist, bekommen Lasten stattdessen Boden, Fahrerhaus, Schienen und Bänke zu spüren. Beim
+Schließen oder Anfahren ist die Ladung verzurrt.
+
+**Anzeige:** unten rechts Gewicht, erlaubtes Gewicht und Auslastung in Prozent, darunter Ausladung, Ausleger und Höhe über Grund. Im Bild ein Ring auf dem Boden genau unter
+dem Haken mit gestricheltem Lot und Höhe, eine Marke an dem, was sich anschlagen ließe. Unten der nächste Schritt.
+
+**Prüfen:** `--test kran`, jede Übung mit jedem der drei, `--nur kran_leicht` nur mit einem: fahren und nicht kippen, abstützen am Hang und neben einer Mauer, Palette auf den Lkw
+und mitfahren, Wolf versetzen, Wrack heben, zu schwer, zu weit, ohne Stützen, Last und Ausleger gegen die Mauer, ruhiges Seil, zwei gleiche Läufe; am Stellplatz abstützen, einmal
+rundum, einpacken, vorwärts vom Hof. `--bruch WAS` macht absichtlich etwas falsch, das eine Prüfung finden muss (`lahm`, `flach`, `schief`, `stark`, `geist`, `zittert`, `anders`,
+`zugestellt`). Dazu `--test hud` (jeder Platz mit und ohne Last in jedem Fenster), `tests/munster/kran.uis`, Bilder mit `--munster-bilder ORDNER --nur kran` (oder `kran_mittel`,
+`kran_leicht`).
+
+**Grenzen:** Die Besatzungen des Computers benutzen sie nicht. Sie heben keine Hubschrauber und Flugzeuge, nichts, in dem noch jemand sitzt oder das auf der Seite liegt. Ein Fahrzeug, das man
+auf die Ladefläche eines Lkw setzt, steht auf dessen Rumpfkasten; Fahrzeuge gehören auf den Tieflader.

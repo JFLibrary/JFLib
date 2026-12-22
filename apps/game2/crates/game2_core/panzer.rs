@@ -150,6 +150,8 @@ pub struct Befehl {
     pub auf: bool,
     /// an engineers' tank: the key for its clearing line, held (raeumschnur.rs)
     pub schnur: bool,
+    /// a crane's operator: its boom out (1) or in, what hangs on its hook turned to the left (1) or right (kran.rs)
+    pub kran: [f64; 2],
 }
 
 /// who the player is
@@ -411,6 +413,8 @@ pub struct Panzer {
     /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
     pub gelenke: Vec<f64>,
     pub offen: bool,
+    /// it is put there with them open, also after a reset (kranplatz.rs)
+    pub offen_da: bool,
     /// Carrier and pose of this tied-down vehicle's physics body in the hold.
     pub(crate) fracht: Option<(usize, Iso)>,
     pub zuladung: f64,
@@ -432,6 +436,9 @@ pub struct Panzer {
     pub erde: f64,
     /// its clearing lines (raeumschnur.rs)
     pub raeumt: crate::raeumschnur::Geraet,
+    /// a crane's outriggers, levers, hook (kran.rs); it hangs on such a hook itself
+    pub kran: Option<alloc::boxed::Box<crate::kran::Kran>>,
+    pub(crate) am_haken: bool,
     /// where the bucket dug last
     pub grub: Vec3,
     /// a trailer's state (anhaenger.rs); what hangs on its hook (kg)
@@ -553,6 +560,7 @@ impl Panzer {
             schraeg: 0.0,
             gelenke: bau.gelenke.iter().map(|g| g.ruhe).collect(),
             offen: false,
+            offen_da: false,
             fracht: None,
             zuladung: 0.0,
             beladen: 0.0,
@@ -567,10 +575,12 @@ impl Panzer {
             legen: Legen::Nichts,
             erde: 0.0,
             raeumt: Default::default(),
+            kran: crate::kran::Kran::neu(bau),
+            am_haken: false,
             grub: Vec3::ZERO,
             turm: 0.0,
             turm_tempo: 0.0,
-            rohr: 0.03,
+            rohr: if bau.kran.is_some() { 0.0 } else { 0.03 },
             rohr_tempo: 0.0,
             seit: 1.0e6,
             schuss: None,
@@ -761,6 +771,7 @@ impl Panzer {
                 let up = einheit(oben - forward * oben.dot(forward), Vec3::Y);
                 return Some(View { eye, forward, up });
             }
+            Platz::Richtschuetze if self.bau.kran.is_some() => return self.ansicht_kran(&l),
             Platz::Richtschuetze => {
                 let s = self.rohr_lage(&l);
                 (s.transform_point(self.bau.optik), s.rot)
@@ -796,6 +807,7 @@ impl Panzer {
     pub fn blickfeld(&self, feld: f64) -> f64 {
         match self.platz {
             Platz::Kommandant | Platz::Beobachter => feld,
+            Platz::Richtschuetze if self.bau.kran.is_some() => feld,
             // (a jet's cockpit a little wider: its panel is in the picture)
             // (at a desk of the Pegasus he leans to the screen)
             Platz::Richtschuetze if self.am_pult().is_some() => feld + 0.10 - 0.42 * self.pegasus().map_or(0.0, |p| p.1.nah),
@@ -900,6 +912,8 @@ impl Panzer {
         // (nobody drives while the player is the gunner: it rolls out)
         let faehrt = match hand {
             Hand::Niemand => None,
+            // (a crane that stands on its pads or has its boom up does not drive, nor one whose driver has climbed into the crane's cab: its brake is on)
+            Hand::Spieler(_) if self.kran.is_some() && (self.platz == Platz::Richtschuetze || self.kran_haelt()) => Some(Befehl { bremse: true, ..Befehl::default() }),
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some() || self.am_pult().is_some() && self.jet().is_some_and(|j| j.boden), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)
@@ -912,7 +926,7 @@ impl Panzer {
         self.auge = b.and_then(|b| b.auge).filter(|_| self.flug.is_some() && self.platz == Platz::Kommandant);
         if self.flug.is_some() {
             self.zielen_luft(sim, ziele, &hand, &l);
-        } else if self.bereit() {
+        } else if self.bereit() && self.kran.is_none() {
             // (the radar's lead, the howitzer's arc: the gun goes there by itself)
             let von_selbst = self.feuerleit.map(|p| self.bogen(&l, p).0).or_else(|| self.radar_richtung(ziele, &hand, &l));
             let a = Auftrag { richten: von_selbst, ..Auftrag::default() };
@@ -971,7 +985,7 @@ impl Panzer {
             return;
         }
         // (a parked tank that has come to rest is held there: its springs and tracks would creep on a slope)
-        if self.ruhig > 60 && !self.geschleppt {
+        if self.ruhig > 60 && !self.geschleppt && !self.am_haken {
             if !bemannt {
                 sim.set_gravity_scale(self.koerper, 0.0);
                 sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
@@ -1162,6 +1176,10 @@ impl Panzer {
         let zoom = self.bau.w.zoom;
         match self.platz {
             Platz::Kommandant => {}
+            // (the crane's operator looks round from where the hook hangs)
+            Platz::Richtschuetze if self.kran.is_some() => {
+                self.kopf = [clamp(self.kopf[0] - b.blick[0], -2.4, 2.4), clamp(self.kopf[1] - b.blick[1], -1.5, 1.5)];
+            }
             Platz::Beobachter => {
                 self.kopf[0] = game::camera::wrap_angle(self.kopf[0] - b.blick[0]);
                 self.kopf[1] = clamp(self.kopf[1] - b.blick[1], BEOBACHTER_HOCH[0], BEOBACHTER_HOCH[1]);

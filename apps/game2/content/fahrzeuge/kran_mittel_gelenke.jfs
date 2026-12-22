@@ -1,0 +1,57 @@
+// (Munster) Die Gelenke des mittleren Kranwagens, jedes um seinen eigenen Ursprung (M.GELENKE): die drei Schüsse und der Haken
+// (kran_mittel_ausleger.jfs), die vier Träger der Abstützung mit ihren aufrechten Zylindern, die Stempel mit den Tellern, die drei Türen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("kran_mittel_masse.jfs")
+let K = import("kran_mittel_kabine.jfs")
+let O = import("kran_mittel_oberwagen.jfs")
+let A = import("kran_mittel_ausleger.jfs")
+let F = import("kranwagen_fahrwerk.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+
+fn _finde(name) { for g in M.GELENKE { if g.name == name { return g } }; return nil }
+let TUERACHSE = _finde("tuer l").ort
+
+/// der Träger links: der Kasten nach innen (-x), am Ende der hohe Mantel des Zylinders; hinten sind die Mäntel schwarz
+fn traeger(vorn) {
+  let t = []
+  let add = fn(m, mat, name) { t.push([m, mat, name]) }
+  let L = vorn ? GRUEN : SCHWARZ
+  add(geom.region([wz.runde(-0.095, -0.115, 0.095, 0.115, 0.010, 2), wz.runde(-0.082, -0.102, 0.082, 0.102, 0.007, 2)], 2.170, {}).rotate_y(90).move(-2.250, 0, 0), GRUEN, "kasten")
+  add(kiste(-2.258, -0.113, -0.093, -2.240, 0.113, 0.093), SCHWARZ, "kasten ende")
+  // der Mantel ist hohl: der Kolben läuft darin
+  add(geom.lathe([[0.0465, -0.525], [0.084, -0.525], [0.090, -0.515], [0.090, -0.440], [0.080, -0.430], [0.080, 0.690], [0.090, 0.700], [0.090, 0.736], [0.080, 0.746], [0, 0.748], [0, 0.730], [0.056, 0.730], [0.056, -0.480], [0.0465, -0.475], [0.0465, -0.525]], 20, 32), L, "mantel")
+  add(geom.merge(kiste(-0.110, -0.150, -0.093, 0.050, 0.150, -0.080), kiste(-0.110, -0.150, 0.080, 0.050, 0.150, 0.093), kiste(0.074, -0.260, -0.060, 0.092, 0.330, 0.060).bevel(0.004, 1)), L, "knoten")
+  let s = F.streifen(-0.056, -0.240, 0.112, 0.540, 1.2)
+  add(s[0].rotate_y(90).move(0.0915, 0, 0), "kranwagen_weiss", "streifen weiss")
+  add(s[1].rotate_y(90).move(0.0915, 0, 0), "kranwagen_rot", "streifen rot")
+  add(geom.merge(geom.lathe([[0, 0.744], [0.026, 0.744], [0.026, 0.762], [0, 0.764]], 12, 35), W.rohr(0.009, [[-0.052, 0.660, 0.040], [-0.112, 0.620, 0.050], [-0.112, 0.130, 0.060]], 0.03, 6)), SCHWARZ, "anschluss")
+  return t
+}
+/// der Kolben mit seinem runden Teller
+fn stempel() {
+  let u = -M.KRAN.fuss
+  let k = M.KRAN.teller
+  return [
+    [geom.lathe([[0, -0.580], [0.046, -0.580], [0.046, 0.690], [0, 0.692]], 20, 32), "kranwagen_blank", "kolben"],
+    [geom.merge(geom.lathe([[0, u], [k - 0.004, u], [k, u + 0.004], [k, u + 0.018], [k - 0.008, u + 0.024], [0.094, u + 0.030], [0.084, u + 0.046], [0.062, u + 0.056], [0.062, u + 0.082], [0.052, u + 0.090], [0, u + 0.092]], 26, 32), geom.merge([kiste(-0.165, u + 0.020, -0.005, 0.165, u + 0.044, 0.005).rotate_y(a) for a in [30, 90, 150]])), GRUEN, "teller"],
+    [geom.merge([wz.griff(0.080, 0.026, 0.0065).rotate_y(90).move(s * 0.150, u + 0.022, 0) for s in [1, -1]]), SCHWARZ, "teller griffe"]]
+}
+
+fn teile(name) {
+  let g = _finde(name)
+  let n = "gelenk ${name}"
+  let o = g.ort
+  if name.starts_with("teleskop") || name == "haken" { return A.gelenk(name) }
+  if name.starts_with("stuetze") { return [teil(o[0] > 0 ? p[0] : p[0].mirror("x"), p[1], "${n} ${p[2]}") for p in traeger(o[2] > 0)] }
+  if name.starts_with("stempel") { return [teil(p[0], p[1], "${n} ${p[2]}") for p in stempel()] }
+  let l = name == "krantuer" ? O.tuer(o) : K.tuer(TUERACHSE) + (name == "tuer l" ? [K.nummer(1)] : [])
+  if name == "tuer r" { l = [teil(p.m.mirror("x"), p.mat, p.name) for p in l] + [K.nummer(-1)] }
+  return [teil(p.m.move(-o[0], -o[1], -o[2]), p.mat, "${n} ${p.name}") for p in l]
+}

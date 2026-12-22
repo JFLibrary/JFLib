@@ -50,6 +50,9 @@ fn drei(p: &Panzer) -> [&'static str; 3] {
     if p.zug.is_some() {
         return ["Geschützführer", "Richtschütze", "Von außen"];
     }
+    if p.bau.kran.is_some() {
+        return ["Fahrer", "Kranführer", "Von außen"];
+    }
     // (who has no gun to lay sees it from outside, and nobody is a commander there)
     if p.bau.gabel.is_some() {
         return ["Fahrer", "", "Von außen"];
@@ -252,6 +255,9 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         };
         alle.extend(kurz.iter().cloned());
         alle.push(umsehen);
+    } else if p.bau.kran.is_some() && (platz == Platz::Richtschuetze || p.am_kranhebel()) {
+        (art, kurz, alle) = crate::kran_hud::tasten(p);
+        alle.extend([umsehen, raus]);
     } else if platz == Platz::Richtschuetze {
         if p.bau.w.haubitze {
             kurz = geschuetz(p);
@@ -294,6 +300,10 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             alle.push(Griff::neu("B", "", "Gabel bewegen"));
         } else if !p.arme().is_empty() && !p.bau.w.haubitze {
             alle.push(Griff::neu("B", "", "am Arm arbeiten"));
+        }
+        if p.bau.kran.is_some() {
+            kurz.insert(2, Griff::neu("B", "RS_drücken", if p.kran_haelt() { "einpacken" } else { "Stützen ausfahren" }));
+            alle.push(kurz[2].clone());
         }
         if p.raeumt() {
             alle.push(Griff::neu("V", "Y", "halten: Räumschnur"));

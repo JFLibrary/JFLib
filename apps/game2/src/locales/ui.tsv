@@ -517,6 +517,7 @@ In die H145M steigen	Get into the H145M
 In den Black Hawk steigen	Get into the Black Hawk
 In den Mi-8AMTSch steigen	Get into the Mi-8AMTSh
 In den Mi-8 steigen	Get into the Mi-8
+In den Kranwagen steigen	Get into the mobile crane
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -611,6 +612,9 @@ H145M	H145M
 UH-60M Black Hawk	UH-60M Black Hawk
 Mi-8AMTSch	Mi-8AMTSch
 Mi-8	Mi-8
+Kranwagen, schwer	Mobile crane, heavy
+Kranwagen, mittel	Mobile crane, medium
+Kranwagen, leicht	Mobile crane, light
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
@@ -1966,3 +1970,68 @@ Eine Übungsmine: Ein Reifen ist platt.	A practice mine: a tyre is flat.
 Keiler	Keiler
 In den Keiler steigen	Get into the Keiler
 halten: Räumschnur	hold: clearing line
+Kran	Crane
+Kranführer	Crane operator
+packt ein	stowing
+steht fest	standing firm
+stützt sich ab	extending outriggers
+senkt sich	lowering
+nicht abgestützt	not on its outriggers
+höchstens {}	at most {}
+ausgelastet	of its limit
+Ausladung	Radius
+Last über Grund	Load above ground
+Haken über Grund	Hook above ground
+Am Haken hängt eine Last.	There is a load on the hook.
+Der Kran ist abgestützt.	The crane stands on its outriggers.
+zum Kran	to the crane
+einpacken	stow
+Stützen ausfahren	extend outriggers
+lösen	release
+anschlagen	sling
+Haken noch {} m daneben	Hook still {} m off
+Haken senken	lower the hook
+Ausleger heben, senken	raise, lower the boom
+aus-, einfahren	extend, retract
+Haken hoch, tief	hook up, down
+Last lösen	release the load
+Last anschlagen	sling the load
+Last drehen	turn the load
+Nah am Kran hebt er viel, weit draußen wenig.	Close in it lifts a lot, far out only a little.
+Er fährt nicht an: Der Ausleger ist noch oben (B packt ein).	It does not move off: the boom is still up (B stows it).
+Er fährt nicht an: Die Stützen sind noch draußen (B packt ein).	It does not move off: the outriggers are still out (B stows them).
+Erst die Stützen ausfahren (B).	Extend the outriggers first (B).
+Angehalten. Der Kran bleibt, wie er steht.	Stopped. The crane stays as it is.
+Zum Abstützen erst anhalten.	Stop before extending the outriggers.
+Erst den Anhänger abhängen.	Unhitch the trailer first.
+Die Stützen fahren aus …	The outriggers are extending …
+Erst die Last absetzen und lösen (V).	Set the load down and release it first (V).
+Die Stützen fahren ein …	The outriggers are retracting …
+Der Kran packt ein …	The crane is stowing itself …
+Der Kran steht fest und gerade.	The crane stands firm and level.
+Beim Einpacken steht etwas im Weg.	Something is in the way of stowing it.
+Der Ausleger stößt an.	The boom touches something.
+Die Tragkraft ist erreicht: Der Kran hält an.	The load limit is reached: the crane stops.
+Diese Last ist noch auf der Gabel.	This load is still on the forks.
+Die Last ist verzurrt: Erst die Bordwände öffnen (T).	The load is lashed: open the side boards first (T).
+Die Last liegt auf der Seite.	The load lies on its side.
+Auf dieser Last steht noch etwas.	Something still stands on this load.
+In diesem Fahrzeug sitzt noch jemand.	Somebody is still sitting in this vehicle.
+Das Fahrzeug rollt noch.	The vehicle is still rolling.
+Erst die Bordwände schließen (T).	Close the side boards first (T).
+Dieser Kranwagen steht auf seinen Stützen.	This crane stands on its outriggers.
+Das Fahrzeug liegt auf der Seite.	The vehicle lies on its side.
+Angeschlagen. Langsam anheben.	Slung. Lift it slowly.
+Der Haken muss über der Mitte der Last hängen.	The hook has to hang over the middle of the load.
+Den Haken tiefer lassen.	Lower the hook further.
+Den Haken höher ziehen.	Raise the hook.
+Unter dem Haken ist nichts zum Anheben.	There is nothing to lift under the hook.
+Gelöst.	Released.
+Die Last hängt noch am Seil: Erst absetzen.	The load still hangs on the rope: set it down first.
+Neben dem Kranwagen ist kein Platz für die Stützen.	There is no room for the outriggers beside the crane.
+Der Boden trägt hier nicht.	The ground does not carry it here.
+Unter einer Stütze fehlt der Boden.	There is no ground under one of the outriggers.
+Der Boden ist hier zu schräg für die Stützen.	The ground is too steep for the outriggers here.
+Erst die Last am Kran absetzen.	Set down the load on the crane first.
+LS quer	LS left, right
+LS hoch	LS up, down
