@@ -92,7 +92,7 @@ fn voll(c: &mut Ctx) {
         }
     };
     // (the user's numbers as the files hold them: magazine, carried besides, the ways to fire, the rate)
-    let soll: [(&str, u32, u32, &[&str], f64); 9] = [
+    let soll: &[(&str, u32, u32, &[&str], f64)] = &[
         ("g95", 30, 6, &["sicher", "einzel", "dauer"], 850.0),
         ("g36", 30, 6, &["sicher", "einzel", "dauer"], 750.0),
         ("m4a1", 30, 6, &["sicher", "einzel", "dauer"], 800.0),
@@ -102,8 +102,18 @@ fn voll(c: &mut Ctx) {
         ("hk69a1", 1, 11, &["sicher", "einzel"], 6.0),
         ("panzerfaust_3", 1, 1, &["sicher", "einzel"], 0.0),
         ("fim_92_stinger", 1, 1, &["sicher", "einzel"], 0.0),
+        ("ak_12", 30, 6, &["sicher", "einzel", "dauer"], 700.0),
+        ("pkp_petscheneg", 100, 3, &["sicher", "dauer"], 650.0),
+        ("p8", 15, 2, &["sicher", "einzel"], 300.0),
+        ("m870", 7, 4, &["sicher", "einzel"], 60.0),
+        ("m1014", 7, 4, &["sicher", "einzel"], 240.0),
+        ("g95sd", 30, 6, &["sicher", "einzel", "dauer"], 850.0),
+        ("mp7sd", 40, 4, &["sicher", "einzel", "dauer"], 950.0),
+        ("rgw_90", 1, 1, &["sicher", "einzel"], 0.0),
+        ("rpg_29", 1, 1, &["sicher", "einzel"], 0.0),
+        ("9k338_igla_s", 1, 1, &["sicher", "einzel"], 0.0),
     ];
-    for (datei, magazin, vorrat, feuer, kadenz) in soll {
+    for &(datei, magazin, vorrat, feuer, kadenz) in soll {
         let s = Schuetze::neu(waffen.clone(), [datei, ""]);
         let Some(f) = s.faecher[0] else {
             c.check(false, || format!("{datei}: nicht im ersten Fach"));
@@ -164,7 +174,8 @@ fn ziehen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 }
 
 fn kadenz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for (datei, zweite) in [("g95", true), ("g36", true), ("m4a1", true), ("mp7a2", true), ("mg5", false), ("g28", false)] {
+    let dauer = [("g95", true), ("g36", true), ("m4a1", true), ("mp7a2", true), ("mg5", false), ("g28", false), ("ak_12", true), ("pkp_petscheneg", false), ("p8", false), ("m870", false), ("m1014", false), ("g95sd", true), ("mp7sd", true)];
+    for (datei, zweite) in dauer {
         let mut s = spiel(g, datei, "")?;
         in_der_hand(&mut s, 0);
         let w = sch(&s).waffe().cloned().ok_or("keine Waffe")?;
@@ -184,7 +195,9 @@ fn kadenz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 lauf(&mut s, 9, &Eingabe::default());
             }
             let n = schuesse(&s) - vor;
-            let soll = if w.kadenz >= 400.0 { 5 } else { 1 + (50.0 * DT * w.kadenz / 60.0) as u32 };
+            // (a press every ten ticks; the next one that finds the weapon ready again fires)
+            let takte = (60.0 / w.kadenz / DT - 1e-6) as u32 + 1;
+            let soll = 1 + 40 / (10 * takte.div_ceil(10));
             c.check(n == soll, || format!("{datei}: {n} Schuss aus 5 Drücken in 50 Takten statt {soll}"));
         }
         // ---- B: the next way (to automatic where there is one, else round to "sicher"), with a full magazine
@@ -209,10 +222,12 @@ fn kadenz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         s.tick(&Eingabe { arbeit: true, ..Eingabe::default() });
         lauf(&mut s, 60, &Eingabe::default());
         s.tick(&Eingabe { feuer: true, halten: true, ..Eingabe::default() });
-        s.tick(&Eingabe::default());
+        // (a pump gun's by hand, a moment later)
+        let pumpe = w.gelenk("vorderschaft").is_some();
+        lauf(&mut s, if pumpe { 27 } else { 1 }, &Eingabe::default());
         let k = w.gelenke.iter().position(|j| j.name == "verschluss").ok_or("kein Verschluss")?;
         let hinten = sch(&s).gelenke()[k];
-        lauf(&mut s, 10, &Eingabe::default());
+        lauf(&mut s, if pumpe { 20 } else { 10 }, &Eingabe::default());
         let vorn = sch(&s).gelenke()[k];
         c.check(hinten > 0.3 * w.gelenke[k].bis && vorn.abs() < 1e-9, || format!("{datei}: der Verschluss {hinten:.3} nach dem Schuss, {vorn:.3} danach"));
     }

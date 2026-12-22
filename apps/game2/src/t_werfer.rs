@@ -8,6 +8,7 @@
 //   stinger      no launch without a lock; a lock on a flying helicopter in its time; none on a tank; a hit on the helicopter; a jet's
 //                flares lure it away
 //   laden        R: each launcher's next round in its time, the barrel, the tube, the battery move
+//   wuerfe       (wurf.rs) the keys 4 and 5: a hand grenade's way, its burst after its fuse, off a tank's side, the smoke grenade's clouds
 //   stadt        nothing of it in the town
 //
 // The target that flies is Spiel::zielflug (the scripts' `cmd 26`): an aircraft on a line across the range and back.
@@ -39,6 +40,7 @@ pub fn run(c: &mut Ctx) {
         rueckstrahl(c, &g)?;
         stinger(c, &g)?;
         laden(c, &g)?;
+        wuerfe(c, &g)?;
         stadt(c)
     };
     if let Err(e) = alle() {
@@ -392,7 +394,7 @@ fn nachladen(s: &mut Spiel) -> (Vec<f64>, u32) {
 }
 
 fn laden(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for (datei, teile) in [("hk69a1", &["lauf"][..]), ("panzerfaust_3", &["rohr", "geschoss"][..]), ("fim_92_stinger", &["rohr", "rakete", "batterie"][..])] {
+    for (datei, teile) in [("hk69a1", &["lauf"][..]), ("panzerfaust_3", &["rohr", "geschoss"][..]), ("fim_92_stinger", &["rohr", "rakete", "batterie"][..]), ("rgw_90", &["rohr", "geschoss"][..]), ("rpg_29", &["rohr", "geschoss"][..]), ("9k338_igla_s", &["rohr", "rakete", "batterie"][..])] {
         let mut s = spiel(g, datei, "")?;
         in_der_hand(&mut s, 0);
         let w = waffe(&s)?;
@@ -429,6 +431,97 @@ fn laden(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             c.check(sch(&s).laden.is_none(), || format!("{datei}: lädt ohne Vorrat"));
         }
     }
+    Ok(())
+}
+
+/// the grenade on its way, by its place among them
+fn geworfen(s: &Spiel) -> Option<game2_core::wurf::Geworfen> {
+    s.gefecht.as_ref().and_then(|g| g.wuerfe.iter().flatten().next().copied())
+}
+
+fn wuerfe(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use game2_core::wurf::{weite, HOCH, WUERFE};
+    let taste = |k: u8| Eingabe { waffe: Some(k), ..Eingabe::default() };
+    let mut s = spiel(g, "g95", "")?;
+    in_der_hand(&mut s, 0);
+    c.check(sch(&s).granaten == [WUERFE[0].vorrat, WUERFE[1].vorrat], || format!("zu Anfang {:?} Granaten", sch(&s).granaten));
+    // ---- level over the range: the weapon goes down, the grenade leaves, it comes down, bounces, lies, bursts four seconds after the throw
+    let f = s.figur.position;
+    let eben = |s: &Spiel| s.auge() + Vec3::new(0.0, 0.0, -60.0);
+    zielend(&mut s, 5, eben, leer());
+    let (p, vorher) = (eben(&s), zuletzt(&s));
+    ziel(&mut s, p);
+    s.tick(&taste(3));
+    let (mut tief, mut t, mut erster, mut liegt, mut schuss) = (1.0f64, 0.0, None, None, false);
+    while t < 8.0 && !seit(&s, vorher).iter().any(|v| v.was == Was::Sprengung) {
+        // (the trigger held all the while: no shot before the weapon is up again)
+        let n = sch(&s).schuesse;
+        s.tick(&Eingabe { halten: true, ..leer() });
+        schuss |= sch(&s).schuesse > n && sch(&s).wurf.is_some();
+        tief = tief.min(sch(&s).gezogen);
+        if let Some(w) = geworfen(&s) {
+            t += DT;
+            if erster.is_none() && w.v.y > 0.0 && w.ort.y < f.y + 0.4 {
+                erster = Some((w.ort.z - f.z).abs());
+            }
+            if w.liegt && liegt.is_none() {
+                liegt = Some(((w.ort.z - f.z).abs(), w.ort.y - g.hoehe(w.ort.x, w.ort.z), t));
+            }
+        }
+    }
+    let soll = weite(HOCH, 1.6);
+    let knall = seit(&s, vorher).into_iter().find(|v| v.was == Was::Sprengung);
+    c.note(&format!("Handgranate: kommt {:.1} m weit auf (gerechnet {soll:.1}), liegt bei {:?}, platzt nach {t:.2} s", erster.unwrap_or(0.0), liegt));
+    c.check(tief <= 0.0 && !schuss && sch(&s).gezogen >= 1.0, || format!("die Waffe beim Wurf: {tief:.2} unten, geschossen {schuss}, danach {:.2}", sch(&s).gezogen));
+    c.check(erster.is_some_and(|w| (w - soll).abs() < 3.0), || format!("die Handgranate kommt {erster:?} m weit auf, gerechnet {soll:.1}"));
+    c.check(liegt.is_some_and(|l| l.0 > soll && l.0 < soll + 14.0 && l.1 > 0.0 && l.1 < 0.12), || format!("sie liegt bei {liegt:?}"));
+    c.check(knall.is_some_and(|v| v.zu_fuss) && (t - WUERFE[0].zuender).abs() < 0.05, || format!("sie platzt nach {t:.2} s"));
+    c.check(sch(&s).granaten[0] == WUERFE[0].vorrat - 1 && geworfen(&s).is_none(), || format!("danach {:?}", sch(&s).granaten));
+    // ---- all of them, and then none any more; a second one only after the first has left the hand
+    for _ in 0..12 {
+        s.tick(&taste(3));
+        lauf(&mut s, 25, &leer());
+    }
+    let n = s.gefecht.as_ref().map_or(0, |g| g.geworfen);
+    c.check(sch(&s).granaten[0] == 0 && n == WUERFE[0].vorrat, || format!("{n} geworfen, noch {}", sch(&s).granaten[0]));
+    // ---- the smoke grenade: clouds where it lies, one after the other, and then it is over
+    s.tick(&taste(4));
+    lauf(&mut s, 60, &leer());
+    let (mut wolken, mut neben, mut dauer) = (0usize, 0.0f64, 0.0);
+    for k in 0..60 * 70 {
+        s.tick(&leer());
+        let Some(g) = s.gefecht.as_ref() else { break };
+        wolken = wolken.max(g.nebel.len());
+        if let (Some(w), Some(n)) = (geworfen(&s), g.nebel.last()) {
+            neben = neben.max(Vec3::new(w.ort.x - n.0.x, 0.0, w.ort.z - n.0.z).length());
+        }
+        if !g.nebel.is_empty() {
+            dauer = k as f64 * DT;
+        }
+    }
+    c.note(&format!("Nebelhandgranate: bis {wolken} Wolken zugleich, {neben:.1} m neben ihr, {dauer:.0} s lang"));
+    c.check((2..=4).contains(&wolken) && neben < 6.0 && dauer > 40.0 && dauer < 60.0 && geworfen(&s).is_none(), || format!("{wolken} Wolken, {neben:.1} m, {dauer:.0} s"));
+    // ---- off a tank's side: it comes back, does not go through
+    let mut s = spiel(g, "g95", "")?;
+    let f = s.figur.position;
+    let o = g.ort(f.x, f.z - 9.0);
+    s.panzer_dazu(Art::Leopard, (o, core::f64::consts::FRAC_PI_2), (o, core::f64::consts::FRAC_PI_2));
+    lauf(&mut s, 60, &leer());
+    let q = s.gefecht.as_ref().and_then(|g| g.panzer.last()).map(|p| p.lage(&s.sim).pos).ok_or("kein Leopard")?;
+    let vor = Vec3::Z;
+    let p = s.gefecht.as_ref().and_then(|g| g.panzer.last()).map(|p| p.als_ziel(&s.sim).wanne_mitte()).ok_or("kein Leopard")?;
+    ziel(&mut s, p);
+    s.tick(&taste(3));
+    let (mut durch, mut zurueck) = (false, false);
+    for _ in 0..60 * 4 {
+        s.tick(&leer());
+        if let Some(w) = geworfen(&s) {
+            let x = (w.ort - q).dot(vor);
+            durch |= x < 0.0 && w.ort.y < q.y + 1.2;
+            zurueck |= x > 1.0 && w.v.dot(vor) > 0.3;
+        }
+    }
+    c.check(!durch && zurueck, || format!("die Handgranate an der Wanne: durch {durch}, zurück {zurueck}"));
     Ok(())
 }
 

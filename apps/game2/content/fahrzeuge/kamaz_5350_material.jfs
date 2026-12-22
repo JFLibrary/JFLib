@@ -1,0 +1,14 @@
+// (Munster) Was der KamAZ-5350 über die Farben seines Fahrerhauses (kamaz_fahrerhaus.jfs) hinaus braucht: die Plane, das Holz der Pritsche, das MG, der
+// Gurt; für die Wracks die verkohlten Bretter und die angesengte Plane.
+let _defs = [
+  ["kamaz_5350_plane", {texture: "linen", color: "#565a3c", tile: 0.5, wear: 0.45, count: 80, seed: 331}],
+  ["kamaz_5350_gurt", {texture: "linen", color: "#77714f", tile: 0.2, wear: 0.3, count: 40, seed: 332}],
+  ["kamaz_5350_holz", {texture: "oak", color: "#7b6a49", tile: 0.7, wear: 0.6, seed: 333}],
+  ["kamaz_5350_fenster", {color: "#5f6d66", roughness: 0.22}],
+  ["kamaz_5350_waffe", {texture: "armor_paint", color: "#2a2b28", tile: 0.8, wear: 0.24, seed: 334}],
+  ["kamaz_5350_messing", {texture: "brass", color: "#c79a4a", tile: 0.2, wear: 0.3, seed: 335}],
+  ["kamaz_5350_plane_brand", {texture: "burnt", color: "#4a4636", color2: "#2b251e", tile: 0.8, wear: 0.30, seed: 336}],
+  ["kamaz_5350_holz_brand", {texture: "burnt", color: "#2c2824", color2: "#191614", tile: 0.5, wear: 0.10, seed: 337}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

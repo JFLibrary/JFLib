@@ -2,7 +2,7 @@
 #!timeout 900
 # (Munster) the training area's display, headless: the first keys of a seat go after some seconds, Tab shows all of them and nothing of the
 # corners; under the open map and in the pause nothing of it stands there; hurt, hit, on fire and lost (`cmd 33 K`: t_hud.rs stellen) it says
-# so and offers the way out; in a small, a wide and a large window.  Pictures build/anzeige_*.png
+# so and offers the way out; in a small, a wide and a large window; the hand grenades, a plane on its nozzle.  Pictures build/anzeige_*.png
 size 1280 720
 wait 100
 click "Militär"
@@ -87,3 +87,38 @@ size 3840 2160
 wait 500
 expect text:"120-mm-Kanone  ·  bereit" exists
 shot build/anzeige_3840.png
+# ---- a hand grenade: its row; while it is thrown it is what he has in his hand
+size 1280 720
+wait 300
+cmd 24 1
+wait 300
+key 1
+wait 1200
+expect text:"4  Handgranate" exists
+expect text:"5  Nebelhandgranate" exists
+key 4
+wait 400
+expect text:"Handgranate" exists
+expect text:"4  Handgranate" missing
+shot build/anzeige_granate.png
+wait 2500
+expect text:"4  Handgranate" exists
+# ---- the F-35B (`cmd 16 37`: its place in arten.rs) on its nozzle: what it does, how it flies on
+cmd 16 37
+wait 800
+key e
+wait 9000
+key v
+wait 1000
+expect text:"Die Düse schwenkt nach unten …" exists
+wait 5000
+expect text:"Leertaste: senkrecht steigen  ·  V: Düse nach hinten" exists
+keydown space
+wait 4000
+keyup space
+wait 300
+expect text:"Es schwebt.  ·  V: weiterfliegen" exists
+shot build/anzeige_schwebt.png
+key v
+wait 200
+expect text:"Es schwebt.  ·  V: weiterfliegen" missing

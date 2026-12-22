@@ -676,6 +676,152 @@ const VERSORGUNGSANHAENGER: Werte = Werte {
     ..JEEP
 };
 
+/// (the model list) the howitzer of the other side: lighter than the PzH 2000, a shorter barrel, a machine gun on its cupola
+const MSTA_S: Werte = Werte {
+    masse: 42_000.0,
+    vor: 16.7,
+    zurueck: 2.2,
+    anzug: 2.2,
+    kraft: 13.2,
+    wenden: 0.60,
+    drehzahl: [800.0, 2000.0],
+    turm_tempo: 11.0 * GRAD,
+    rohr_tempo: 5.0 * GRAD,
+    rohr: [-4.0 * GRAD, 68.0 * GRAD],
+    waffen: &[MSTA_152],
+    ..PZH_2000
+};
+
+/// a transport helicopter: no weapon, heavy, a cabin with a ramp
+const NH90: Werte = Werte {
+    masse: 8_800.0,
+    vor: 83.0,
+    zurueck: 15.0,
+    anzug: 5.8,
+    kraft: 10.5,
+    wenden: 0.95,
+    waffen: &[],
+    ..UH_TIGER
+};
+
+/// one engine, everything in two bays: a gun in its shoulder, two missiles against what flies, two bombs
+const F_35A: Werte = Werte { masse: 18_500.0, vor: 390.0, anzug: 9.0, waffen: &[GAU_22, METEOR_2, LENKBOMBE_2], ..EUROFIGHTER };
+
+/// its sister with the lift fan: heavier, no gun aboard
+const F_35B: Werte = Werte { masse: 18_900.0, waffen: &[METEOR_2, LENKBOMBE_2], ..F_35A };
+
+/// (the model list) the recovery vehicle on the T-90's chassis: a crane, a blade that props it, a winch
+const BREM_1M: Werte = Werte { masse: 45_000.0, vor: 16.7, zurueck: 1.6, anzug: 2.4, kraft: 14.0, wenden: 0.66, waffen: &[M2_127], ..BUEFFEL };
+
+/// (the model list) the engineers' vehicle on the T-90's hull: a blade in two wings, a telescopic arm on a turning cabin
+const IMR_3: Werte = Werte { masse: 50_800.0, vor: 16.7, zurueck: 1.6, anzug: 2.1, kraft: 14.5, wenden: 0.60, waffen: &[M2_127], ..DIENST };
+
+/// the British one: heavy, slower than the Leopard, a rifled barrel
+const CHALLENGER_2: Werte = Werte { masse: 64_000.0, vor: 16.4, zurueck: 8.0, anzug: 2.6, kraft: 18.0, wenden: 0.58, waffen: &[L30_120, SPRENG_120], ..LEOPARD };
+
+/// a missile on a tripod, one man behind it: it turns all round, he aims it by hand
+const SPIKE_LR2: Werte = Werte {
+    masse: 60.0,
+    turm_tempo: 45.0 * GRAD,
+    turm_auf: 4.0,
+    rohr_tempo: 25.0 * GRAD,
+    schwenk: PI,
+    rohr: [-10.0 * GRAD, 25.0 * GRAD],
+    zoom: [2.0, 5.0, 10.0],
+    haubitze: false,
+    waffen: &[SPIKE_1],
+    ..FELDHAUBITZE
+};
+
+const KORNET_EM: Werte = Werte { waffen: &[KORNET], ..SPIKE_LR2 };
+
+/// (the model list) the mortar on its base plate: laid on the map like a howitzer, only steep; two men turn it on its plate
+const MOERSER: Werte = Werte {
+    masse: 260.0,
+    turm_tempo: 12.0 * GRAD,
+    schwenk: 10.0 * GRAD,
+    rohr: [45.0 * GRAD, 80.0 * GRAD],
+    waffen: &[MOERSER_120],
+    ..FELDHAUBITZE
+};
+
+/// the Challenger 2's hull with a crane, a blade and a winch
+const CRARRV: Werte = Werte { masse: 61_200.0, vor: 16.4, zurueck: 8.0, anzug: 2.4, kraft: 18.5, wenden: 0.60, waffen: &[L7A2], ..BUEFFEL };
+
+/// two barrels against what flies on a cross carriage a lorry pulls: it turns all round by its own current, a radar beside it leads it
+const FLAK_35: Werte = Werte {
+    masse: 6_700.0,
+    turm_tempo: 95.0 * GRAD,
+    turm_auf: 5.0,
+    rohr_tempo: 60.0 * GRAD,
+    rohr_auf: 5.0,
+    schwenk: PI,
+    rohr: [-5.0 * GRAD, 85.0 * GRAD],
+    zoom: [1.5, 4.0, 10.0],
+    zoom_tempo: [0.55, 0.22, 0.08],
+    radar: true,
+    haubitze: false,
+    waffen: &[GDF_35],
+    ..FELDHAUBITZE
+};
+
+/// the T-90's chassis with a bridge of 24 m in three parts; under the bridge its machine gun has little room
+const MTU_90: Werte = Werte { masse: 46_500.0, vor: 16.7, zurueck: 1.6, anzug: 2.3, kraft: 15.0, wenden: 0.64, rohr: [-5.0 * GRAD, 5.0 * GRAD], waffen: &[M2_127], ..DIENST };
+
+/// the Challenger 2's hull with a wide plough, an arm that digs, bundles of pipes to fill a ditch
+const TROJAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, waffen: &[L7A2], ..DIENST };
+
+/// the Challenger's chassis with a scissors bridge of 26 m; under the bridge its machine gun has little room
+const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, rohr: [-5.0 * GRAD, 3.0 * GRAD], waffen: &[L7A2], ..DIENST };
+
+/// the Abrams's hull with a plough across its whole width and two launchers for clearing lines
+const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, rohr: [-8.0 * GRAD, 30.0 * GRAD], waffen: &[M2_127], ..DIENST };
+
+/// the British infantry fighting vehicle: a gun loaded by clips of three, slow and exact
+const WARRIOR: Werte = Werte { masse: 28_000.0, vor: 20.8, zurueck: 11.0, anzug: 3.0, kraft: 15.5, wenden: 0.90, turm_tempo: 45.0 * GRAD, rohr_tempo: 35.0 * GRAD, rohr: [-10.0 * GRAD, 45.0 * GRAD], waffen: &[RARDEN_30], mg_vorrat: 2000, ..BRADLEY };
+
+/// the Abrams's hull with a scissors bridge of 19 m
+const M1074_JAB: Werte = Werte { masse: 64_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.60, rohr: [-5.0 * GRAD, 5.0 * GRAD], waffen: &[M2_127], ..DIENST };
+
+/// the British howitzer on tracks: a shorter tube, a turret that turns slowly
+const AS90: Werte = Werte { masse: 45_000.0, vor: 15.3, zurueck: 2.8, anzug: 2.1, kraft: 11.0, wenden: 0.58, turm_tempo: 10.0 * GRAD, rohr_tempo: 10.0 * GRAD, rohr: [-5.0 * GRAD, 70.0 * GRAD], waffen: &[AS90_155], mg_vorrat: 1000, ..PZH_2000 };
+
+/// the American howitzer on the Bradley's running gear
+const M109A7: Werte = Werte { masse: 35_400.0, vor: 16.9, zurueck: 3.0, anzug: 2.4, kraft: 14.0, wenden: 0.66, turm_tempo: 12.0 * GRAD, rohr_tempo: 9.0 * GRAD, rohr: [-3.0 * GRAD, 75.0 * GRAD], waffen: &[M284_155], ..PZH_2000 };
+
+/// the American recovery vehicle: an A-frame that swings over the bow, a blade that props it
+const M88A2: Werte = Werte { masse: 63_500.0, vor: 13.3, zurueck: 4.0, anzug: 2.0, kraft: 14.0, wenden: 0.55, waffen: &[M2_127], ..BUEFFEL };
+
+/// light and low: the same calibre as the BMP-3's thin barrel, a missile on the turret's roof
+const BMP_2: Werte = Werte { masse: 14_300.0, vor: 18.0, zurueck: 2.8, anzug: 3.0, kraft: 17.0, rohr: [-5.0 * GRAD, 74.0 * GRAD], waffen: &[A42_BMP, KONKURS], ..BMP_3 };
+
+/// four barrels and twelve missiles on a lorry: a radar that turns, one that leads
+const PANZIR_S1: Werte = Werte { masse: 30_000.0, vor: 23.0, zurueck: 5.0, anzug: 2.2, kraft: 11.5, turm_tempo: 100.0 * GRAD, rohr_tempo: 70.0 * GRAD, rohr: [-5.0 * GRAD, 87.0 * GRAD], waffen: &[A38_30, E6_57], gurt: 0, mg_vorrat: 0, ..SKYRANGER_35 };
+
+/// the British one: heavier than it looks, a floor like a boat's against mines
+const FOXHOUND: Werte = Werte { masse: 7_500.0, vor: 34.0, anzug: 3.4, kraft: 19.0, drehzahl: [700.0, 4000.0], waffen: &[L7A2], ..HMMWV };
+
+/// the British lorry: two axles, shorter and lighter than the German one
+const MAN_SV: Werte = Werte { masse: 14_000.0, anzug: 2.7, kraft: 15.0, waffen: &[L7A2], ..LKW_HX };
+
+/// the French one: the lightest of the western ones, two men in its turret, a machine loads
+const LECLERC: Werte = Werte { masse: 56_000.0, vor: 19.7, zurueck: 10.5, anzug: 3.6, kraft: 23.5, wenden: 0.68, rohr: [-8.0 * GRAD, 20.0 * GRAD], waffen: &[CN120_26, SPRENG_120], mg_tempo: 12.0, gurt: 200, mg_vorrat: 1100, ..LEOPARD };
+
+/// the Leclerc's recovery vehicle, one road wheel longer
+const LECLERC_DNG: Werte = Werte { masse: 59_000.0, vor: 18.5, zurueck: 10.0, anzug: 2.9, kraft: 21.5, wenden: 0.62, waffen: &[MAG_58], ..BUEFFEL };
+
+/// the Russian lorry: three axles, benches on its bed
+const KAMAZ_5350: Werte = Werte { masse: 14_000.0, vor: 26.0, anzug: 2.7, kraft: 15.0, waffen: &[PKP], ..LKW_HX };
+
+/// the Russian one: high on its wheels, a heavy machine gun in a ring on its roof
+const TIGR_M: Werte = Werte { masse: 7_800.0, vor: 33.0, anzug: 3.3, kraft: 19.0, rohr: [-10.0 * GRAD, 60.0 * GRAD], waffen: &[KORD], ..HMMWV };
+
+/// eight fast missiles on a small tracked carrier: no radar, its gunner looks for himself
+const STORMER_HVM: Werte = Werte { masse: 13_500.0, vor: 22.0, zurueck: 6.0, anzug: 3.2, kraft: 14.0, wenden: 0.95, turm_tempo: 60.0 * GRAD, rohr_tempo: 40.0 * GRAD, rohr: [-5.0 * GRAD, 60.0 * GRAD], waffen: &[STARSTREAK], gurt: 0, mg_vorrat: 0, ..WARRIOR };
+
+/// the French infantry fighting vehicle: eight wheels, one man in its turret
+const VBCI: Werte = Werte { masse: 28_000.0, vor: 27.8, anzug: 3.0, kraft: 19.0, turm_tempo: 50.0 * GRAD, rohr_tempo: 40.0 * GRAD, rohr: [-7.0 * GRAD, 45.0 * GRAD], stabil: Stabil::Ganz, zoom: [2.5, 5.0, 10.0], zoom_tempo: [0.40, 0.18, 0.07], rechner: true, waffen: &[M811], mg_tempo: 14.0, gurt: 200, mg_vorrat: 1000, ..BOXER };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -745,6 +891,38 @@ arten! {
     Pegasus "pegasus" "Pegasus" "In den Pegasus steigen" 0 PEGASUS;
     Stapler "stapler" "Geländestapler" "In den Geländestapler steigen" 0 STAPLER;
     Versorgungsanhaenger "versorgungsanhaenger" "Versorgungsanhänger" "An den Versorgungsanhänger treten" 0 VERSORGUNGSANHAENGER;
+    MstaS "2s19_msta_s" "2S19 Msta-S" "In die Msta-S steigen" 1 MSTA_S;
+    Nh90 "nh90" "NH90" "In den NH90 steigen" 0 NH90;
+    Caiman "nh90_caiman" "NH90 Caïman" "In den NH90 Caïman steigen" 0 NH90;
+    F35A "f_35a" "F-35A" "In die F-35A steigen" 0 F_35A;
+    F35B "f_35b" "F-35B" "In die F-35B steigen" 0 F_35B;
+    Brem1M "brem_1m" "BREM-1M" "In die BREM-1M steigen" 1 BREM_1M;
+    Imr3 "imr_3" "IMR-3" "In den IMR-3 steigen" 1 IMR_3;
+    Challenger2 "challenger_2" "Challenger 2" "In den Challenger 2 steigen" 0 CHALLENGER_2;
+    SpikeLr2 "spike_lr2" "Spike LR2" "An die Spike LR2 treten" 0 SPIKE_LR2;
+    Kornet "kornet_em" "Kornet-EM" "An die Kornet-EM treten" 1 KORNET_EM;
+    Moerser120 "moerser_120" "Mörser 120 mm" "An den Mörser treten" 0 MOERSER;
+    Crarrv "crarrv" "CRARRV" "In den CRARRV steigen" 0 CRARRV;
+    Flak35 "flak_35_gdf" "35-mm-Zwillingsflak" "An die Zwillingsflak treten" 0 FLAK_35;
+    Mtu90 "mtu_90" "MTU-90" "In den MTU-90 steigen" 1 MTU_90;
+    Trojan "trojan" "Trojan" "In den Trojan steigen" 0 TROJAN;
+    Titan "titan" "Titan" "In den Titan steigen" 0 TITAN;
+    M1150Abv "m1150_abv" "M1150 ABV" "In den M1150 ABV steigen" 0 M1150_ABV;
+    Warrior "fv510_warrior" "FV510 Warrior" "In den Warrior steigen" 0 WARRIOR;
+    M1074Jab "m1074_jab" "M1074 JAB" "In den M1074 JAB steigen" 0 M1074_JAB;
+    As90 "as90" "AS90" "In die AS90 steigen" 0 AS90;
+    M109A7 "m109a7_paladin" "M109A7 Paladin" "In die M109A7 steigen" 0 M109A7;
+    M88A2 "m88a2_hercules" "M88A2 Hercules" "In den M88A2 steigen" 0 M88A2;
+    Bmp2 "bmp_2" "BMP-2" "In den BMP-2 steigen" 0 BMP_2;
+    PanzirS1 "panzir_s1" "Panzir-S1" "In den Panzir steigen" 1 PANZIR_S1;
+    Foxhound "foxhound" "Foxhound" "In den Foxhound steigen" 0 FOXHOUND;
+    ManSv "man_sv" "MAN SV" "In den MAN SV steigen" 0 MAN_SV;
+    Leclerc "leclerc" "Leclerc" "In den Leclerc steigen" 0 LECLERC;
+    LeclercDng "leclerc_dng" "Leclerc DNG" "In den Leclerc DNG steigen" 0 LECLERC_DNG;
+    Kamaz5350 "kamaz_5350" "KamAZ-5350" "In den KamAZ steigen" 1 KAMAZ_5350;
+    TigrM "tigr_m" "Tigr-M" "In den Tigr steigen" 1 TIGR_M;
+    StormerHvm "stormer_hvm" "Stormer HVM" "In den Stormer steigen" 0 STORMER_HVM;
+    Vbci "vbci" "VBCI" "In den VBCI steigen" 0 VBCI;
 }
 
 impl Art {
@@ -771,16 +949,32 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan" | "stapler" | "versorgungsanhaenger")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab")
+    }
+
+    /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
+    /// even as they were). The player can drive every one of them, also in the fight
+    pub fn wartet(self) -> bool {
+        self.jet().is_some() || self.aus_der_liste()
+    }
+
+    /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
+    pub fn aus_der_liste(self) -> bool {
+        self.nr() > Self::Versorgungsanhaenger.nr()
     }
 
     /// who stops beside it gets ammunition; is mended
     pub fn bringt_munition(self) -> bool {
-        self.datei() == "lkw_man_hx"
+        matches!(self.datei(), "lkw_man_hx" | "man_sv" | "kamaz_5350")
+    }
+
+    /// a gun or a missile on the ground: it has no engine, men or a lorry move it
+    pub fn gezogen(self) -> bool {
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120")
     }
 
     pub fn repariert(self) -> bool {
-        self.datei() == "bergepanzer_bueffel"
+        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng")
     }
 
     /// a helicopter, a jet
@@ -795,6 +989,8 @@ impl Art {
             Self::A400M => Some(crate::jet::A400M),
             Self::C160 => Some(crate::jet::C160),
             Self::C5 => Some(crate::jet::C5),
+            Self::F35A => Some(crate::jet::F_35A),
+            Self::F35B => Some(crate::jet::F_35B),
             Self::Pegasus => Some(crate::jet::PEGASUS),
             _ => None,
         }

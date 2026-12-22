@@ -723,6 +723,8 @@ pub struct Szene {
     takt: Gang,
     /// (military wave 2) the soldier's stances and weapon poses (game2_core soldat.rs)
     soldat: SoldatDaten,
+    /// (the model list) the soldier's uniform and outfit ("de_schuetze"): munster_soldat_…, where it is baked; else munster_soldat
+    pub uniform: String,
     /// how cells and textures load (laden(): threads in the window, in frames offscreen and in scripts)
     laden: Loading,
     /// the cells' textures go up within TEXTUR_BUDGET a frame ((before wave 5) their meshes within MESH_BUDGET) and the
@@ -886,7 +888,7 @@ impl Szene {
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
         let soldat = SoldatDaten::eingebaut()?;
-        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0) })
+        Ok(Szene { uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -1271,9 +1273,13 @@ impl Szene {
             leute.push(neu_figur(&mut r, &mut s, ps)?);
         }
         // ((military wave 2) the soldier: on the training area, where his model is baked; else the figure in olive as before)
-        let soldat = match welt.munster.as_ref().filter(|_| heide && welt.hat_munster("munster_soldat")) {
+        let mut name = format!("munster_soldat_{}", self.uniform);
+        if !welt.hat_munster(&name) {
+            name = String::from("munster_soldat");
+        }
+        let soldat = match welt.munster.as_ref().filter(|_| heide && welt.hat_munster(&name)) {
             Some(_) => {
-                let ordner = welt.munster_ordner("munster_soldat");
+                let ordner = welt.munster_ordner(&name);
                 let doc = crate::welt::glb_wenn_da(&ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
                 let imp = render3d::gltf::upload_with(&mut r, &doc, None, &mut |k, farbe| crate::welt::bild_in(&ordner, k, farbe)).map_err(|x| e("Soldat", x))?;
                 let skins = render3d::gltf::upload_skins(&mut r, &doc, &imp, None).map_err(|x| e("Soldat", x))?;

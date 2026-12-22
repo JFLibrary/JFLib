@@ -160,7 +160,7 @@ fn arten(c: &mut Ctx, b: &Bauart) {
         if t == Teil::Geschuetz && b.w.waffen.is_empty() { continue; }
         // (a vehicle without any weapon has no turret and no sight)
         if matches!(t, Teil::Turmkranz | Teil::Optik) && b.w.waffen.is_empty() && !jet { continue; }
-        c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe || b.lastanhaenger() || jet && matches!(t, Teil::Getriebe | Teil::Turmkranz), || format!("{n}: {t:?} fehlt"));
+        c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe || b.lastanhaenger() || b.gezogen.as_ref().is_some_and(|g| g.tragbar()) && matches!(t, Teil::Motor | Teil::Tank) || jet && matches!(t, Teil::Getriebe | Teil::Turmkranz), || format!("{n}: {t:?} fehlt"));
     }
     c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))) || gezogen || b.w.waffen.is_empty(), || format!("{n}: keine Munition"));
     let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);
@@ -256,6 +256,8 @@ fn wendekreis(art: Art) -> Option<f64> {
         Art::Hmmwv => Some(15.24),
         // (estimated from the G-Class)
         Art::Jeep => Some(11.5),
+        // General Dynamics: 12 m
+        Art::Foxhound => Some(12.0),
         // KNDS: the front two axles steer
         Art::Boxer | Art::Skyranger35 => Some(21.0),
         // (estimated from the HX 4x4 and the Zetros 6x6)

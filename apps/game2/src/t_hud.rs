@@ -36,7 +36,6 @@ use crate::Ctx;
 
 /// the windows (px) and the system's scale; the smallest is the game's own
 const FENSTER: [(i32, i32); 6] = [(1280, 720), (1920, 1080), (1024, 768), (640, 400), (3840, 2160), (2560, 1080)];
-const PLAETZE: [Platz; 3] = [Platz::Fahrer, Platz::Richtschuetze, Platz::Kommandant];
 
 pub fn run(c: &mut Ctx) {
     masz(c);
@@ -45,6 +44,7 @@ pub fn run(c: &mut Ctx) {
         let s = crate::t_munster::spiel(&g)?;
         let mut b = Buehne::neu(s, &g)?;
         tasten(c, &mut b);
+        schweben(c, &mut b);
         schaden(c, &mut b);
         ruhe(c, &mut b);
         alle_fenster(c, &mut b, platz);
@@ -162,7 +162,7 @@ fn tasten(c: &mut Ctx, b: &mut Buehne) {
     let arten = arten(&b.da.borrow().s);
     c.check(arten.len() >= 20, || format!("nur {} Arten auf dem Platz", arten.len()));
     for (nr, art) in arten {
-        for platz in PLAETZE {
+        for platz in Platz::ALLE {
             for (arm, luft) in [(false, false), (true, false), (false, true)] {
                 b.setzen(nr, platz);
                 let mut da = b.da.borrow_mut();
@@ -248,7 +248,7 @@ fn schaden(c: &mut Ctx, b: &mut Buehne) {
             p.schaden.reifen = 0;
         }
         // ---- where one sits: on the vehicle
-        for platz in PLAETZE {
+        for platz in Platz::ALLE {
             if let Some(([x, z], turm)) = ecken::sitzplatz(p, platz) {
                 let (m, h) = (p.bau.mitte, p.bau.halb);
                 let (x, z) = if turm { (x + p.bau.turm_x, z + p.bau.turm_z) } else { (x, z) };
@@ -308,6 +308,43 @@ fn ordentlich(c: &mut Ctx, b: &mut Buehne, wer: &str, mindestens: usize) {
     c.check(e.is_empty(), || format!("{}: {}", wo(), e.join("; ")));
 }
 
+/// a plane that can hangs on its nozzle, over the ground or on it (`false`: it flies as ever) -> whether it can
+fn schwebt(s: &mut Spiel, an: bool, boden: bool) -> bool {
+    let Some(j) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(g.mein)).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()).filter(|j| j.w.schwebt) else { return false };
+    (j.schweben, j.senkrecht, j.boden) = (an, if an { 1.0 } else { 0.0 }, boden);
+    true
+}
+
+/// what a plane that hangs on its nozzle is told, and one that never does is not
+fn schweben(c: &mut Ctx, b: &mut Buehne) {
+    let mut mal = 0;
+    let da = arten(&b.da.borrow().s);
+    for (nr, art) in da {
+        b.setzen(nr, Platz::Fahrer);
+        let mut da = b.da.borrow_mut();
+        let n = art.name();
+        if !zustand(&mut da.s, false, true) || da.s.panzer().is_none_or(|p| p.jet().is_none()) {
+            continue;
+        }
+        let v = |s: &Spiel| blatt(s).alle.iter().find(|g| g.tasten == "V").map(|g| g.wort.clone());
+        let kann = schwebt(&mut da.s, false, false);
+        c.check((v(&da.s).as_ref() == Some(&t("schweben"))) == kann, || format!("{n}: V tut im Flug {:?}, schweben kann es {kann}", v(&da.s)));
+        if kann {
+            mal += 1;
+            for boden in [false, true] {
+                schwebt(&mut da.s, true, boden);
+                blatt_pruefen(c, &da.s, &format!("{n}, schwebt, am Boden {boden}"));
+                c.check(v(&da.s) == Some(t("weiterfliegen")), || format!("{n}: V tut beim Schweben {:?}", v(&da.s)));
+                let rat = da.s.panzer().and_then(crate::jet_hud::boden).unwrap_or_default();
+                c.check(rat.iter().any(|g| g.tasten == "V"), || format!("{n}: unten steht nicht, wie es weiterfliegt ({} Griffe)", rat.len()));
+            }
+            schwebt(&mut da.s, false, false);
+        }
+        zustand(&mut da.s, false, false);
+    }
+    c.check(mal > 0, || String::from("kein Flugzeug, das schwebt"));
+}
+
 /// in every window, German and English (one after another: what is painted for one serves all its pictures)
 fn alle_fenster(c: &mut Ctx, b: &mut Buehne, mut was: impl FnMut(&mut Ctx, &mut Buehne)) {
     for sprache in ["de", "en"] {
@@ -325,10 +362,10 @@ const LANG: &str = "Zum Anhängen rückwärts näher heran: Der Haken des Lkw mu
 fn platz(c: &mut Ctx, b: &mut Buehne) {
     let da = arten(&b.da.borrow().s);
     for (nr, art) in da {
-        for platz in PLAETZE {
+        for platz in Platz::ALLE {
             // (a seat it does not have)
             b.setzen(nr, platz);
-            if crate::tasten::plaetze(b.da.borrow().s.panzer().unwrap_or_else(|| unreachable!()))[platz.nr()].is_empty() {
+            if crate::tasten::plaetze(b.da.borrow().s.panzer().unwrap_or_else(|| unreachable!())).get(platz.nr()).is_none_or(|n| n.is_empty()) {
                 continue;
             }
             let n = format!("{} {platz:?}", art.name());
@@ -342,6 +379,14 @@ fn platz(c: &mut Ctx, b: &mut Buehne) {
                     ordentlich(c, b, &format!("{n}, {was}"), 4);
                 }
                 zustand(&mut b.da.borrow_mut().s, false, false);
+            }
+            let kann = schwebt(&mut b.da.borrow_mut().s, true, false);
+            if kann {
+                ordentlich(c, b, &format!("{n}, schwebt"), 4);
+                b.da.borrow_mut().tab = true;
+                ordentlich(c, b, &format!("{n}, schwebt, Tasten"), 1);
+                b.da.borrow_mut().tab = false;
+                schwebt(&mut b.da.borrow_mut().s, false, true);
             }
             // ---- everything at once: hurt all over, on fire, hit, a fight, a long message; then lost
             let Some(vorher) = b.da.borrow().s.panzer().map(|p| p.schaden.clone()) else { continue };
@@ -410,6 +455,22 @@ fn zu_fuss(c: &mut Ctx, b: &mut Buehne, g: &Arc<Gelaende>) -> Result<(), String>
             core::mem::swap(&mut b.da.borrow_mut().s, s);
             // (three plates at least: the map, the range, the weapon)
             ordentlich(c, b, w, 3);
+            // (a hand grenade: its row, in the middle of the throw large in the corner)
+            let namen: Vec<String> = game2_core::wurf::WUERFE.iter().map(|w| t(w.name)).collect();
+            let gross = |b: &mut Buehne, n: &str| b.bild().iter().filter_map(|g| if let Gemessen::Schrift(r, x) = g { (x == n).then_some(r[1]) } else { None }).fold(0.0, f64::max);
+            for (k, n) in namen.iter().enumerate() {
+                let vorher = gross(b, n);
+                c.check(vorher > 0.0, || format!("{w}: {n} steht nicht in der Ecke"));
+                if let Some(x) = b.da.borrow_mut().s.schuetze.as_mut() {
+                    x.wurf = Some((k as u8, 0.1));
+                }
+                let wirft = gross(b, n);
+                c.check(wirft > vorher, || format!("{w}: {n} fliegt, steht aber nicht groß in der Ecke ({vorher:.0}, {wirft:.0})"));
+                ordentlich(c, b, &format!("{w}, {n}"), 3);
+                if let Some(x) = b.da.borrow_mut().s.schuetze.as_mut() {
+                    x.wurf = None;
+                }
+            }
             {
                 let mut da = b.da.borrow_mut();
                 da.meldung = Some(String::from(LANG));

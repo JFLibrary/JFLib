@@ -780,7 +780,8 @@ impl Panzer {
             let (s, c) = sincos(hoch);
             Vec3::new(d.x / weit * c, s, d.z / weit * c)
         };
-        let mut hoch = (54.0 * GRAD).min(ganz);
+        // (a mortar steeper still)
+        let mut hoch = if self.bau.w.rohr[0] > 0.6 { 66.0 * GRAD } else { 54.0 * GRAD }.min(ganz);
         for _ in 0..3 {
             let zu_hoch = im_rumpf(l, hin(hoch))[1] - ganz;
             if zu_hoch <= 0.0 {
@@ -1371,6 +1372,9 @@ impl Panzer {
             let p = l.transform_point(meine.get(k.wrapping_sub(1) % meine.len().max(1)).copied().unwrap_or(self.bau.mitte));
             self.ruhig = 0;
             self.seit = 1.0e6;
+            if let Some(j) = self.flug.as_mut().and_then(|f| f.jet.as_mut()) {
+                j.schacht = 1.5;
+            }
             self.abschuss = Some((p - l.rot.rotate(Vec3::Y) * 0.4, voraus, self.fang.filter(|f| f.1 >= FANG).map(|f| f.0)));
             self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: p, richtung: voraus, kaliber: w.kaliber, flug: w.flug });
             self.laute.push(Laut { art: if w.gleitet { LautArt::Gurt } else { LautArt::Raketenstart }, ort: p });
@@ -1723,7 +1727,7 @@ impl Panzer {
             raketen: self.bau.w.waffen.iter().zip(&self.waffen).find(|(w, _)| w.flug == Flugart::Lenk).map_or(0, |(_, s)| s.drin),
             reifen: self.schaden.reifen,
             bruecke_weg: self.bruecke_weg,
-            jet: self.jet().map(|j| Jetstand { nb: j.nb, gas: j.gas, schirm: j.schirm, tempo: j.tempo, last: j.last, alpha: j.alpha, leer: j.leer, boden: j.boden, traegt: core::array::from_fn(|k| self.waffen.get(k).map_or(0, |s| s.drin)) }),
+            jet: self.jet().map(|j| Jetstand { senkrecht: j.senkrecht, nb: j.nb, gas: j.gas, schirm: j.schirm, tempo: j.tempo, last: j.last, alpha: j.alpha, leer: j.leer, boden: j.boden, traegt: core::array::from_fn(|k| self.waffen.get(k).map_or(0, |s| s.drin)) }),
         }
     }
 }
@@ -1731,6 +1735,8 @@ impl Panzer {
 /// what a picture needs of a jet besides
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Jetstand {
+    /// (the F-35B) how far its nozzle is down (0 .. 1)
+    pub senkrecht: f64,
     /// the engines: the afterburner, the dry push (left, right)
     pub nb: [f64; 2],
     pub gas: [f64; 2],

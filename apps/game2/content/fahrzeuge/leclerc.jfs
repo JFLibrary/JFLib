@@ -1,0 +1,35 @@
+// (Munster) Der französische Kampfpanzer Leclerc als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
+// zustand, daneben, turm, rohr, gelenk_NAME, auf).  Wanne, Laufwerk, Farben und Wrack der Wanne sind das Fahrgestell leclerc_*.jfs, auf dem auch der
+// Bergepanzer DNG fährt (die Schnittstelle steht in leclerc_wanne.jfs).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let lm = import("leclerc_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("leclerc_masse.jfs")
+let f = import("leclerc_fahrwerk.jfs")
+let wa = import("leclerc_wanne.jfs")
+let tu = import("leclerc_turm.jfs")
+let wr = import("leclerc_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+lm.all()
+f.pruefe(M)
+
+let T = {wanne: fn() { return wa.teile({ring: [M.TURM_Z, 0.950]}) }, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, antenne: wa.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad,
+  stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, gelenk: tu.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Leclerc", {antrieb: "kette"})
+bau.kameras(M, 7.6)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [21.0, 1.7, 1.2], [0.0, 1.4, 1.2], 30)
+kam("spieler", [5.0, 1.7, 5.4], [0.2, 1.3, 0.9], 62)
+kam("spieler_h", [-4.4, 1.7, -6.6], [-0.2, 1.3, -1.2], 60)
+kam("fahrer", [2.4, 2.9, 4.4], [0.5, 1.4, 2.2], 36)
+kam("dach_v", [2.0, 4.6, 3.4], [0.0, 2.4, 0.3], 40)
+kam("heck", [2.8, 2.0, -6.6], [0.2, 1.1, -3.0], 40)
+kam("nebel", [4.6, 2.6, -2.2], [1.2, 2.0, -1.2], 36)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 0.60, M.SEHSCHLITZ[2] + 3.0], 70)
+kam("auge_optik", [M.OPTIK[0], M.DACH + M.ZAPFEN[0] + M.OPTIK[1], M.TURM_Z + M.ZAPFEN[1] + M.OPTIK[2]], [M.OPTIK[0], M.DACH + M.ZAPFEN[0] + M.OPTIK[1] - 0.1, 12.0], 50)
+model.budget(700000)

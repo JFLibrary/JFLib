@@ -118,7 +118,8 @@ impl Grund {
         let teile = |linien: &[Vec<[f64; 2]>]| -> Vec<[f64; 4]> { linien.iter().flat_map(|p| p.windows(2).map(|w| [w[0][0], w[0][1], w[1][0], w[1][1]])).collect() };
         let masse = munster::Kollision::eingebaut().unwrap_or_default();
         let mut kaesten = Vec::new();
-        for b in &g.bauten {
+        // (what only stands about is no building)
+        for b in g.bauten.iter().filter(|b| b.art != "drohne") {
             let rot = Quat::from_axis_angle(Vec3::Y, b.gier);
             let (u, v) = (rot.rotate(Vec3::X), rot.rotate(Vec3::Z));
             for &[x0, _, z0, x1, _, z1] in masse.von(b.art) {
@@ -410,6 +411,7 @@ pub enum Zeichen {
     Radpanzer,
     Aufklaerung,
     Flugabwehr,
+    Panzerabwehr,
     Artillerie,
     Pionier,
     Bergung,
@@ -421,15 +423,16 @@ pub enum Zeichen {
 /// a kind's symbol (None: a kind the map does not know yet; the group militaer asks that there is none)
 pub fn zeichen(a: Art) -> Option<Zeichen> {
     Some(match a.datei() {
-        "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" => Zeichen::Kampfpanzer,
-        "puma" | "bmp_3" | "m2a3_bradley" => Zeichen::Schuetzenpanzer,
+        "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" | "challenger_2" | "leclerc" => Zeichen::Kampfpanzer,
+        "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" | "bmp_2" | "vbci" => Zeichen::Schuetzenpanzer,
         "gtk_boxer" => Zeichen::Radpanzer,
         "jeep" | "hmmwv" => Zeichen::Aufklaerung,
-        "skyranger_35" | "flakpanzer_gepard" => Zeichen::Flugabwehr,
-        "pzh_2000" | "feldhaubitze" => Zeichen::Artillerie,
-        "pionierpanzer_dachs" | "brueckenleger_leguan" => Zeichen::Pionier,
-        "bergepanzer_bueffel" => Zeichen::Bergung,
-        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" => Zeichen::Versorgung,
+        "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" | "stormer_hvm" => Zeichen::Flugabwehr,
+        "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,
+        "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" => Zeichen::Artillerie,
+        "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" => Zeichen::Pionier,
+        "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" => Zeichen::Bergung,
+        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" | "man_sv" | "kamaz_5350" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
         _ if a.fliegt() => Zeichen::Hubschrauber,
         _ => return None,
@@ -1275,6 +1278,12 @@ pub(crate) fn zeichen_in(ui: &mut Ui, p: [f64; 2], bw: f64, bh: f64, art: Art, e
                 let neu = [p[0] - c * (0.5 * bw - 3.0 * e), y1 - 1.0 - s * (bh - 5.0 * e)];
                 linie(ui, alt, neu, d, dunkel);
                 alt = neu;
+            }
+        }
+        Some(Zeichen::Panzerabwehr) => {
+            // (a point up from the two lower corners)
+            for k in [-1.0, 1.0] {
+                linie(ui, [p[0] + k * (0.5 * bw - 1.5), y1 - 1.5], [p[0], y0 + 1.5], d, dunkel);
             }
         }
         Some(Zeichen::Artillerie) => kreis(ui, p, 2.8 * e, 0.0, dunkel),

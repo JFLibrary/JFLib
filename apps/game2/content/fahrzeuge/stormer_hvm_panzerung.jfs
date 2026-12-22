@@ -1,0 +1,63 @@
+// (Munster) Panzerung und innere Teile des Stormer HVM (PANZER.md), in Millimetern Stahl: die Wanne ist aus geschweißtem Aluminium (etwa 38 mm an Bug und
+// Seite) und hier auf Stahl umgerechnet, senkrecht zur Fläche.  Öffentlich ist: gegen 7,62-mm-Hartkern und gegen Splitter von 155-mm-Granaten.  Der
+// Werfer auf dem Dach ist nur gegen Splitter verkleidet.
+let KOERPER = [
+  // die Wanne zwischen den Ketten
+  {gruppe: "wanne", art: "zy", von: -0.755, bis: 0.755, punkte: [[-2.460, 0.425], [1.960, 0.425], [2.600, 0.830], [2.650, 0.930], [2.650, 1.000], [1.050, 1.930], [-2.560, 1.930], [-2.560, 0.520]],
+   platten: ["Wannenboden", "Unterbug", "Bugnase", "Bugnase", "Bugplatte", "Wannendach", "Heck", "Heck unten"], dicke: [8, 13, 14, 14, 13, 8, 10, 8], seite: 12, seitenname: "untere Wannenseite"},
+  // die Kästen über den Ketten: unten senkrecht, oben ein wenig geneigt (in zwei Stufen)
+  {gruppe: "wanne", art: "zy", von: -1.200, bis: 1.200, punkte: [[-2.560, 0.950], [2.480, 0.950], [2.480, 1.099], [1.687, 1.560], [-2.560, 1.560]],
+   platten: ["Kettenkasten", "Kettenkasten", "Bugplatte", "Kettenkasten", "Heck"], dicke: [6, 12, 13, 6, 10], seite: 12, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.130, bis: 1.130, punkte: [[-2.560, 1.560], [1.687, 1.560], [1.050, 1.930], [-2.560, 1.930]],
+   platten: ["Kettenkasten", "Bugplatte", "Wannendach", "Heck"], dicke: [6, 13, 8, 10], seite: 12, seitenname: "obere Wannenseite"},
+  // die Schürzen vor dem oberen Lauf der Kette (mit der Wannenseite dahinter)
+  {gruppe: "wanne", art: "zy", von: -1.226, bis: 1.226, punkte: [[-2.080, 0.820], [-1.920, 0.690], [1.900, 0.690], [2.080, 0.840], [2.080, 0.984], [-2.080, 0.984]],
+   platten: ["Kettenraum", "Kettenraum", "Kettenraum", "Kettenraum", "Kettenkasten", "Kettenraum"], dicke: [3, 3, 3, 3, 6, 3], seite: 14, seitenname: "Schürze und Wannenseite"},
+  // die Staukästen an den Seiten: dünnes Blech
+  {gruppe: "wanne", art: "zy", von: 1.190, bis: 1.378, punkte: [[-2.484, 0.990], [0.854, 0.990], [0.854, 1.845], [-2.484, 1.845]],
+   platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.378, bis: -1.190, punkte: [[-1.364, 0.990], [0.854, 0.990], [0.854, 1.845], [-1.364, 1.845]],
+   platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Staukasten"},
+  // hinten die Tür und die beiden Kästen daneben
+  {gruppe: "wanne", art: "zy", von: -0.484, bis: 0.480, punkte: [[-2.645, 0.620], [-2.560, 0.620], [-2.560, 1.780], [-2.645, 1.780]],
+   platten: ["Hecktür", "Hecktür", "Hecktür", "Hecktür"], dicke: [5, 4, 5, 10], seite: 5, seitenname: "Hecktür"},
+  {gruppe: "wanne", art: "zy", von: 0.560, bis: 1.170, punkte: [[-2.730, 1.060], [-2.560, 1.060], [-2.560, 1.740], [-2.720, 1.740], [-2.780, 1.660], [-2.780, 1.110]],
+   platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [3, 3, 3, 3, 3, 3], seite: 3, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.170, bis: -0.560, punkte: [[-2.730, 1.060], [-2.560, 1.060], [-2.560, 1.740], [-2.720, 1.740], [-2.780, 1.660], [-2.780, 1.110]],
+   platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [3, 3, 3, 3, 3, 3], seite: 3, seitenname: "Staukasten"},
+  // der Werfer: der Kranz, der Sockel, die zwei Wangen, der Gerätekasten dahinter
+  {gruppe: "turm", art: "xz", von: -0.016, bis: 0.140, punkte: [[-0.170, -0.410], [0.170, -0.410], [0.410, -0.170], [0.410, 0.170], [0.170, 0.410], [-0.170, 0.410], [-0.410, 0.170], [-0.410, -0.170]],
+   platten: ["Werferkranz", "Werferkranz", "Werferkranz", "Werferkranz", "Werferkranz", "Werferkranz", "Werferkranz", "Werferkranz"], dicke: [10, 10, 10, 10, 10, 10, 10, 10], seite: 6, seitenname: "Werferkranz"},
+  {gruppe: "turm", art: "zy", von: -0.322, bis: 0.322, punkte: [[-0.300, 0.130], [0.270, 0.130], [0.300, 0.180], [0.300, 0.380], [0.220, 0.450], [-0.240, 0.450], [-0.300, 0.400]],
+   platten: ["Sockel", "Sockel", "Sockel", "Sockel", "Sockel", "Sockel", "Sockel"], dicke: [5, 8, 8, 8, 6, 6, 6], seite: 8, seitenname: "Sockel"},
+  {gruppe: "turm", art: "zy", von: 0.248, bis: 0.318, punkte: [[-0.240, 0.420], [0.205, 0.420], [0.150, 0.700], [0.040, 0.865], [-0.060, 0.865], [-0.180, 0.700]],
+   platten: ["Wange", "Wange", "Wange", "Wange", "Wange", "Wange"], dicke: [8, 12, 12, 12, 12, 12], seite: 10, seitenname: "Wange"},
+  {gruppe: "turm", art: "zy", von: -0.318, bis: -0.248, punkte: [[-0.240, 0.420], [0.205, 0.420], [0.150, 0.700], [0.040, 0.865], [-0.060, 0.865], [-0.180, 0.700]],
+   platten: ["Wange", "Wange", "Wange", "Wange", "Wange", "Wange"], dicke: [8, 12, 12, 12, 12, 12], seite: 10, seitenname: "Wange"},
+  {gruppe: "turm", art: "zy", von: -0.250, bis: 0.250, punkte: [[-0.560, 0.150], [-0.290, 0.150], [-0.290, 0.500], [-0.560, 0.500]],
+   platten: ["Gerätekasten", "Gerätekasten", "Gerätekasten", "Gerätekasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Gerätekasten"},
+  // was sich hebt: das Visier, die Welle, beiderseits ein Block Startrohre
+  {gruppe: "rohr", art: "zy", von: -0.222, bis: 0.222, punkte: [[-0.170, -0.060], [0.480, -0.060], [0.610, 0.050], [0.610, 0.350], [0.560, 0.385], [-0.090, 0.385], [-0.170, 0.310]],
+   platten: ["Visier", "Visier", "Visierfenster", "Visier", "Visier", "Visier", "Visier"], dicke: [6, 8, 4, 6, 6, 6, 6], seite: 6, seitenname: "Visier"},
+  {gruppe: "rohr", art: "zy", von: -0.406, bis: 0.406, punkte: [[-0.070, -0.085], [0.070, -0.085], [0.070, 0.070], [-0.070, 0.070]],
+   platten: ["Welle", "Welle", "Welle", "Welle"], dicke: [12, 12, 12, 12], seite: 12, seitenname: "Welle"},
+  {gruppe: "rohr", art: "zy", von: 0.406, bis: 0.834, punkte: [[-0.460, -0.200], [0.985, -0.200], [0.985, 0.200], [-0.460, 0.200]],
+   platten: ["Startrohr", "Startrohr", "Startrohr", "Startrohr"], dicke: [3, 2, 3, 3], seite: 3, seitenname: "Startrohr"},
+  {gruppe: "rohr", art: "zy", von: -0.834, bis: -0.406, punkte: [[-0.460, -0.200], [0.985, -0.200], [0.985, 0.200], [-0.460, 0.200]],
+   platten: ["Startrohr", "Startrohr", "Startrohr", "Startrohr"], dicke: [3, 2, 3, 3], seite: 3, seitenname: "Startrohr"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.700, 0.500, 1.020], hi: [-0.020, 1.300, 2.020]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.620, 0.780, 2.110], hi: [0.620, 1.080, 2.450]},
+  {name: "tank", gruppe: "wanne", lo: [0.790, 0.990, -0.120], hi: [1.120, 1.500, 0.800]},
+  // die Ersatzflugkörper in ihren Gestellen hinten
+  {name: "munition", gruppe: "wanne", lo: [0.500, 0.580, -2.400], hi: [0.680, 1.310, -1.000]},
+  {name: "munition", gruppe: "wanne", lo: [-0.680, 0.580, -2.400], hi: [-0.500, 1.310, -1.000]},
+  // die acht in ihren Rohren
+  {name: "munition", gruppe: "rohr", lo: [0.430, -0.180, -0.420], hi: [0.810, 0.180, 0.900], abblasen: true},
+  {name: "munition", gruppe: "rohr", lo: [-0.810, -0.180, -0.420], hi: [-0.430, 0.180, 0.900], abblasen: true},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.330, -0.014, -0.330], hi: [0.330, 0.120, 0.330]},
+  // (was hier Geschütz heißt, ist der Hubantrieb des Werfers an seiner Welle)
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.380, -0.070, -0.060], hi: [0.380, 0.060, 0.060]},
+  {name: "optik", gruppe: "rohr", lo: [-0.190, 0.080, 0.220], hi: [0.190, 0.350, 0.590]},
+]

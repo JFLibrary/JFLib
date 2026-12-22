@@ -1,0 +1,4 @@
+# die Ordner daneben, aus denen die Skripte hier laden dürfen (modeltool, run.rs: SHARED_FILE): Werkzeug der Waffen, der Fahrzeuge, der Stilprobe
+../stilprobe
+../fahrzeuge
+../waffen

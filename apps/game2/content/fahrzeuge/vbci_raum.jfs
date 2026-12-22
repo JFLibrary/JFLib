@@ -1,0 +1,86 @@
+// (Munster) Der VBCI von innen: der Raum der Schützen hinter der Rampe (acht Plätze an den Wänden, vorn die Wand zum Turm), der Platz von Fahrer und
+// Kommandant links vorn.  Man sieht hinein, wenn Rampe und Luken offen stehen.
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("vbci_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let F = import("vbci_form.jfs")
+let wa = import("vbci_wanne.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let GRUEN = F.GRUEN
+let SCHWARZ = F.SCHWARZ
+let R = F.RAUM
+let FB = R[2] + 0.012      // der Boden mit seinem Riffelblech
+
+/// ein Sitz im Bezug seiner Hüfte, der Rücken nach -z: Pfanne, Lehne, Kopfstütze, Gestell, Gurte
+fn sitz() {
+  return [teil(geom.merge(kiste(-0.200, -0.115, -0.100, 0.200, -0.050, 0.270).bevel(0.016, 1), kiste(-0.195, -0.050, -0.160, 0.195, 0.450, -0.105).bevel(0.016, 1), kiste(-0.125, 0.470, -0.155, 0.125, 0.630, -0.102).bevel(0.016, 1)), F.SITZ, "polster"),
+    teil(geom.merge(rohr_durch(0.013, [[-0.210, 0.972, -0.170], [-0.210, -0.085, -0.170], [-0.210, -0.085, 0.250], [0.210, -0.085, 0.250], [0.210, -0.085, -0.170], [0.210, 0.972, -0.170]], 7),
+      rohr_durch(0.011, [[-0.210, 0.060, -0.168], [0.210, 0.060, -0.168]], 6), rohr_durch(0.011, [[-0.210, 0.560, -0.166], [0.210, 0.560, -0.166]], 6)), GRUEN, "gestell"),
+    teil(geom.merge([kiste(x - 0.019, -0.048, -0.106, x + 0.019, 0.460, -0.099) for x in [-0.088, 0.088]] + [kiste(-0.195, -0.052, 0.040, 0.195, -0.044, 0.078), kiste(-0.028, -0.048, 0.034, 0.028, -0.034, 0.084)]), F.LAPPEN, "gurte")]
+}
+
+/// die Verkleidung: eine dünne Schale in hellem Anstrich, offen an Rampe und Luken
+fn schale(loecher = []) {
+  let a = wa.raum(-0.004)
+  let b = wa.vorn(-0.004)
+  return geom.merge(geom.difference([geom.union(a[0], a[1])] + wa.raum(0.007) + wa.oeffnungen(-0.001) + loecher), geom.difference([geom.union(b[0], b[1])] + wa.vorn(0.007) + wa.oeffnungen(-0.001) + loecher))
+}
+
+fn _hinten(add) {
+  add(kiste(-R[0] + 0.004, R[2] - 0.004, F.HZ + 0.052, R[0] - 0.004, FB, R[5] - 0.004), F.BODEN, "raum boden")
+  for k in 0..len(M.SITZE) {
+    let p = M.SITZE[k]
+    for t in sitz() { add(t.m.rotate_y(p[3]).move(p[0], p[1], p[2]), t.mat, "raum sitz ${k} ${t.name}") }
+  }
+  // über den Radkästen Kisten und Taschen, vorn die Wand zum Turm mit Feuerlöscher, Funk und dem Durchgang
+  let ab = []
+  for s in [1, -1] { for z in [-3.05, -2.10, -1.30] { ab.push(kiste(s * 1.080 - 0.170, 1.506, z - 0.230, s * 1.080 + 0.170, 1.760, z + 0.230).bevel(0.014, 1)) } }
+  add(geom.merge(ab), GRUEN, "raum kisten")
+  add(geom.merge([F.V.rucksack(0.34, 0.36, 0.20).rotate_y(s * 90).move(s * 1.090, 1.506, z) for s in [1, -1] for z in [-2.575]]), F.PLANE, "raum taschen")
+  add(geom.merge(kiste(-0.760, FB - 0.002, -1.110, -0.300, 1.860, -0.952).bevel(0.010, 1), kiste(0.330, FB - 0.002, -1.080, 0.760, 1.560, -0.952).bevel(0.010, 1)), GRUEN, "raum schrank")
+  add(geom.merge(kiste(-0.700, 1.500, -1.135, -0.360, 1.800, -1.100).bevel(0.007, 1), kiste(0.400, 1.600, -1.030, 0.720, 1.880, -0.952).bevel(0.007, 1)), SCHWARZ, "raum geraete")
+  add(geom.merge(kiste(-0.670, 1.610, -1.139, -0.420, 1.770, -1.133), kiste(0.430, 1.660, -1.034, 0.560, 1.800, -1.028)), F.OPTIK, "raum anzeigen")
+  // die Wand des Turmkorbs, der in den Durchgang ragt
+  add(geom.intersection(geom.cylinder(0.640, 1.250, 40).move(M.TURM_X + 0.280, FB, -0.420), kiste(-0.290, 0, -1.30, 0.320, 3, -0.953)), GRUEN, "raum turmkorb")
+  add(geom.merge(geom.cylinder(0.058, 0.36, 14).move(0.545, FB, -1.165), geom.cylinder(0.022, 0.05, 8).move(0.545, FB + 0.355, -1.165)), "panzer_rot", "raum loescher")
+  add(geom.merge([kiste(-0.055, R[3] - 0.034, z - 0.140, 0.055, R[3] - 0.004, z + 0.140).bevel(0.006, 1) for z in [-1.550, -3.150]]), "panzer_glas", "raum lampen")
+  // Haltestangen unter dem Dach
+  add(geom.merge([rohr_durch(0.013, [[s * 0.055, R[3] - 0.003, -3.030], [s * 0.055, R[3] - 0.075, -3.000], [s * 0.055, R[3] - 0.075, -1.950], [s * 0.055, R[3] - 0.003, -1.920]], 7) for s in [1, -1]]), GRUEN, "raum stangen")
+}
+
+fn _vorn(add) {
+  let v = F.VORN
+  let X = F.FAHRER[0] - 0.235
+  // (die Sitze stehen im schmalen Schacht zwischen Radkasten und Motor, die Lehnen reichen hinauf bis unter die Luken)
+  for q in [[0.575, 1.540, 0.240], [0.575, 0.930, 0.240]] {
+    let s = W.sitz([q[0], 1.420, q[1]], q[2], v[3], 0.46, 8, false)
+    let n = q[1] > 1.2 ? "fahrer sitz" : "kommandant sitz"
+    add(s[0], GRUEN, n + " gestell")
+    add(geom.merge(s[1], s[2]), F.SITZ, n)
+  }
+  let l = W.lenkrad(0.160, 0.36)
+  add(l[0].rotate_x(-38).move(0.700, 1.760, 2.020), F.LAPPEN, "fahrer lenkrad")
+  add(l[1].rotate_x(-38).move(0.700, 1.760, 2.020), SCHWARZ, "fahrer lenksaeule")
+  add(zy([[2.200, 1.512], [2.322, 1.512], [2.322, 1.930], [2.255, 1.920], [2.185, 1.820]], 0.460, 1.160).bevel(0.008, 1), SCHWARZ, "fahrer pult")
+  let g = []
+  for x in [0.560, 0.700, 0.840, 0.980] { g.push(um_z([[0, 0.0], [0.045, 0.0], [0.045, 0.010], [0, 0.010]], 14).rotate_y(180).rotate_x(35).move(x, 1.868, 2.218)) }
+  add(geom.merge(g), F.OPTIK, "fahrer instrumente")
+  // rechts am Kommandanten sein Bildschirm auf dem Bord über dem Radkasten, Funkgeräte
+  add(geom.merge(kiste(0.780, 1.508, 0.680, 1.150, 1.740, 1.060).bevel(0.010, 1), kiste(0.780, 1.508, 1.150, 1.130, 1.680, 1.520).bevel(0.010, 1)), GRUEN, "kommandant geraete")
+  add(kiste(0.774, 1.560, 0.740, 0.782, 1.710, 1.000), F.OPTIK, "kommandant anzeige")
+}
+
+fn teile(hohl = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  if hohl { add(geom.merge(schale(), wa.dachstuecke(2.1985, 2.2055)), F.INNEN, "raum waende") }
+  _hinten(add)
+  _vorn(add)
+  return t
+}

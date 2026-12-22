@@ -1,0 +1,87 @@
+// (Munster) Der Brückenleger MTU-90 als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf).  Das Laufwerk ist das des T-90M (t_90m_fahrwerk.jfs), die Wanne t90_wanne.jfs, der Ring mit dem MG der der BREM-1M.
+//
+// Dazu: bruecke=fort (das Fahrzeug, nachdem es die Brücke gelegt hat) und bruecke=allein (nur die Brücke, ausgefahren, auf dem Boden).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let tm = import("t_90m_material.jfs")
+let wm = import("t90_wanne_material.jfs")
+let mm = import("mtu_90_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("mtu_90_masse.jfs")
+let F = import("t90_wanne.jfs")
+let f = import("t_90m_fahrwerk.jfs")
+let au = import("mtu_90_aufbau.jfs")
+let vl = import("mtu_90_verlegung.jfs")
+let br = import("mtu_90_bruecke.jfs")
+let wa = import("mtu_90_waffe.jfs")
+let wr = import("mtu_90_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+tm.all()
+wm.all()
+mm.all()
+F.pruefe(M)
+wa.pruefe()
+au.pruefe()
+
+let BRUECKE = "${params.get("bruecke", "")}"
+fn gelenk(n) {
+  if n.starts_with("bruecke") { return BRUECKE == "fort" ? [] : br.gelenk(n) }
+  if n == "fahrerluke" { return au.fahrerluke() }
+  return vl.gelenk(n)
+}
+
+// was mit Absicht ineinander steckt: der Ring des MGs in der Platte, die Führungen des Stützschilds in ihren Hülsen, die Ritzel in den Zahnstangen
+model.allow("turm *", "wanne ringplatte*", 0.05)
+model.allow("gelenk stuetzschild *", "wanne stuetz*")
+model.allow("gelenk senken *", ["wanne mast", "wanne zahnstange"], 0.012)
+
+if BRUECKE == "allein" {
+  let u = fn(n, l, g) { for p in l { model.add(g(p.m), p.mat, "${n} ${p.name}") }; model.allow("${n} *", "${n} *") }
+  u("hinten", br.stueck(true), fn(m) { return m })
+  u("mitte", br.stueck(false), fn(m) { return m.move(0, 0, 8.0) })
+  u("vorn", br.stueck(true), fn(m) { return m.rotate_y(180).move(0, 0, 24.0) })
+} else {
+  let T = {wanne: au.wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, luke: wa.luke, antenne: au.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge,
+    gelenk: gelenk, wrack: wr.wrack}
+  bau.bauen(M, T, "MTU-90", {antrieb: "kette"})
+}
+bau.kameras(M, 9.6)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("ganz", [9.4, 4.6, 10.6], [0.0, 1.6, -0.6], 42)
+kam("ganz_r", [-9.4, 4.6, 10.6], [0.0, 1.6, -0.6], 42)
+kam("profil", [40.0, 1.9, -0.9], [0.0, 1.9, -0.9], 17)
+kam("profil_r", [-40.0, 1.9, -0.9], [0.0, 1.9, -0.9], 17)
+kam("spieler", [5.6, 1.65, 6.2], [0.0, 1.8, 0.4], 66)
+kam("heck_l", [6.6, 4.2, -11.0], [0.2, 1.8, -2.6], 44)
+kam("heck_r", [-6.6, 4.2, -11.0], [-0.2, 1.8, -2.6], 44)
+kam("stirn", [-1.6, 3.0, 9.0], [0.0, 1.8, 2.6], 42)
+kam("mast_nah", [3.4, 2.4, 7.0], [0.1, 1.4, 3.6], 42)
+kam("mast_seite", [6.0, 1.7, 3.6], [0.0, 1.4, 3.2], 40)
+kam("unterstapel", [5.2, 2.0, -0.6], [0.0, 1.9, -0.6], 46)
+kam("unterstapel_r", [-5.2, 2.2, 0.8], [0.0, 1.8, 0.2], 46)
+kam("heckrahmen", [-2.8, 3.0, -9.6], [0.0, 2.2, -4.6], 40)
+kam("waffe", [2.2, 2.5, 3.6], [0.0, 1.9, 0.5], 38)
+kam("oben", [5.0, 9.6, 3.0], [0.0, 3.4, -2.0], 44)
+kam("scharnier", [4.0, 4.6, 4.6], [1.2, 3.0, 1.6], 34)
+kam("scharnier_h", [4.4, 4.0, -8.6], [1.4, 3.1, -5.8], 34)
+kam("deck_frei", [2.6, 5.6, 3.4], [0.0, 1.5, 0.2], 44)
+kam("deck_hinten", [3.0, 5.0, -8.0], [0.0, 1.8, -2.6], 42)
+kam("weit", [17.0, 7.0, 34.0], [0.0, 1.2, 12.0], 44)
+kam("weit_s", [60.0, 6.0, 8.0], [0.0, 5.0, 8.0], 34)
+kam("zunge", [-3.4, 4.8, 8.6], [0.0, 1.8, 5.0], 42)
+kam("boden", [4.5, 1.7, 21.0], [0.0, 0.3, 14.0], 46)
+kam("rampe", [3.6, 1.8, 15.6], [0.4, 0.2, 10.6], 44)
+kam("weit_r", [-14.0, 6.0, 15.0], [0.0, 1.2, 1.5], 40)
+kam("unten", [3.8, 0.22, 8.4], [0.0, 1.2, 2.6], 52)
+kam("wrack_l", [13.5, 4.6, 5.0], [0.5, 1.2, 0.0], 46)
+kam("wrack_v", [5.5, 3.2, 12.0], [0.0, 1.2, 1.5], 42)
+kam("daneben", [7.2, 1.9, 1.6], [4.2, 0.3, -0.6], 30)
+kam("fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 0.8, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("visier", [M.OPTIK[0], M.DACH + M.ZAPFEN[0] + M.OPTIK[1], M.TURM_Z + M.ZAPFEN[1] + M.OPTIK[2]], [M.OPTIK[0], M.DACH + M.ZAPFEN[0] + M.OPTIK[1] - 0.05, 20.0], 30)
+kam("kommandant", [0.0, M.DACH + M.KUPPEL_Y + 0.45, M.TURM_Z + M.KUPPEL[1]], [0.0, 1.7, 9.0], 60)
+model.budget(700000)

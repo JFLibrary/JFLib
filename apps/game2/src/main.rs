@@ -19,7 +19,7 @@
 //   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py; (L2) fertig.cell,
 //                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
-//   game2 --munster-bilder DIR --nur soldat[_WAFFE]                  (military wave 2) the soldier with each weapon (src/t_soldat_bilder.rs)
+//   game2 --munster-bilder DIR --nur soldat[_WAFFE] [--uniform ru_mg]   (military wave 2) the soldier with each weapon (src/t_soldat_bilder.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
 //   game2 --abend                  the evening light instead of the morning's

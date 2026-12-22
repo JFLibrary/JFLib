@@ -1,0 +1,109 @@
+// (Munster) Was am VBCI aufgeht: die Rampe mit ihrer kleinen Tür, die Luken von Fahrer und Kommandant, die zwei langen Luken über den Schützen; dazu der
+// Deckel des Richtschützen im Turm (luke).  Jedes Gelenk im eigenen Bezug: das Scharnier im Ursprung, geschlossen.
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("vbci_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("vbci_form.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let YD = F.YD
+
+// die Platte der Rampe liegt zwischen diesen z ihres Bezugs, halbe Breite, von y bis y; die Tür darin: halbe Breite, von y bis y
+let RP = [-0.057, 0.013, 0.752, 0.016, 1.318]
+let TUER = [0.330, 0.200, 1.180]
+
+fn rampe() {
+  let n = "gelenk rampe"
+  let hin = fn(m) { return m.rotate_y(180) }           // (gebaut wird sie, wie man sie von hinten sieht: außen ist +z)
+  let A = -RP[0]
+  let u = [[-RP[2], RP[3]]]
+  for x in [-0.560, -0.280, 0.0, 0.280, 0.560] { u += [[x - 0.052, RP[3]], [x - 0.052, 0.046], [x + 0.052, 0.046], [x + 0.052, RP[3]]] }
+  u += [[RP[2], RP[3]], [RP[2], RP[4] - 0.090], [RP[2] - 0.075, RP[4]], [-RP[2] + 0.075, RP[4]], [-RP[2], RP[4] - 0.090]]
+  let loch = fn(e) { return runde(-TUER[0] - e, TUER[1] - e, TUER[0] + e, TUER[2] + e, 0.05) }
+  // (unten ausgespart für die Lager an der Wanne)
+  let t = [teil(hin(geom.region([u, loch(0)], RP[1] - RP[0], {bevel: 0.010}).move(0, 0, -RP[1])), TARN, n + " platte")]
+  // innen: die Dichtlippe, der helle Anstrich, Trittleisten
+  let innen = runde(-0.665, 0.036, 0.665, 1.246, 0.03)
+  t.push(teil(geom.region([innen, loch(-0.010)], 0.050, {bevel: 0.006}).move(0, 0, RP[1] - 0.001), F.INNEN, n + " innen"))
+  let le = []
+  for y in [0.30, 0.48, 0.66, 0.84, 1.02] { for s in [1, -1] { le.push(kiste(s > 0 ? 0.365 : -0.640, y - 0.014, RP[1] + 0.046, s > 0 ? 0.640 : -0.365, y + 0.014, RP[1] + 0.062).bevel(0.004, 1)) } }
+  t.push(teil(geom.merge(le), F.BODEN, n + " leisten"))
+  // außen: zwei aufgesetzte Platten mit Bolzen, die Riegel oben, Griffe
+  let pl = []
+  let bo = []
+  for s in [1, -1] {
+    let q = s > 0 ? [0.372, 0.110, 0.715, 1.180] : [-0.715, 0.110, -0.372, 1.180]
+    pl.push(geom.region([runde(q[0], q[1], q[2], q[3], 0.03)], 0.022, {bevel: 0.007}).move(0, 0, A - 0.002))
+    for y in [0.170, 0.645, 1.120] { bo.push(F.grosser_bolzen(0.024).move(s * 0.655, y, A + 0.019)); bo.push(F.grosser_bolzen(0.024).move(s * 0.430, y, A + 0.019)) }
+  }
+  t.push(teil(hin(geom.merge(pl)), TARN, n + " platten"))
+  t.push(teil(hin(geom.merge(bo)), TARN, n + " bolzen"))
+  t.push(teil(hin(geom.merge([kiste(x - 0.045, RP[4] - 0.125, A - 0.004, x + 0.045, RP[4] - 0.040, A + 0.022).bevel(0.007, 1) for x in [-0.560, 0.560]] + [griff(0.13, 0.034).rotate_x(90).move(x, 1.250, A - 0.002) for x in [-0.200, 0.200]])), STAHL, n + " riegel"))
+  // das Scharnier: die Augen zwischen den Lagern
+  t.push(teil(geom.merge([geom.merge(um_x([[0, x - 0.078], [0.027, x - 0.078], [0.027, x + 0.078], [0, x + 0.078]], 12), kiste(x - 0.070, -0.010, -0.040, x + 0.070, 0.050, -0.002).bevel(0.005, 1)) for x in [-0.420, -0.140, 0.140, 0.420]]), GRUEN, n + " scharnier"))
+  // ---- die kleine Tür darin: sie bleibt zu
+  let nt = n + " tuer"
+  let w = [TUER[0] - 0.010, TUER[1] + 0.010, TUER[2] - 0.010]
+  t.push(teil(hin(geom.merge(geom.region([runde(-w[0], w[1], w[0], w[2], 0.045)], A + 0.006, {bevel: 0.006}), geom.region([runde(-w[0] + 0.060, w[1] + 0.070, w[0] - 0.060, w[2] - 0.300, 0.03)], 0.012, {bevel: 0.005}).move(0, 0, A + 0.004))), TARN, nt + " blatt"))
+  t.push(teil(hin(geom.region([runde(-w[0] + 0.004, w[1] + 0.004, w[0] - 0.004, w[2] - 0.004, 0.04)], 0.050, {}).move(0, 0, -0.049)), F.INNEN, nt + " innen"))
+  t.push(teil(hin(kiste(-0.105, 0.985, A - 0.004, 0.105, 1.080, A + 0.040).bevel(0.009, 1)), GRUEN, nt + " winkelspiegel"))
+  t.push(teil(hin(kiste(-0.085, 1.003, A + 0.036, 0.085, 1.062, A + 0.044)), F.OPTIK, nt + " winkelspiegel glas"))
+  let ba = []
+  for y in [0.360, 0.900] { ba.push(hin(geom.merge(geom.cylinder(0.014, 0.12, 8).move(0.338, y - 0.060, A + 0.010), kiste(0.200, y - 0.040, A + 0.002, 0.372, y + 0.040, A + 0.014).bevel(0.004, 1)))) }
+  ba.push(hin(rohr_durch(0.011, [[-0.240, 0.600, A], [-0.240, 0.600, A + 0.050], [-0.240, 0.760, A + 0.050], [-0.240, 0.760, A]], 8)))
+  t.push(teil(geom.merge(ba), STAHL, nt + " beschlag"))
+  return t
+}
+
+fn luke_fahrer() {
+  let n = "gelenk luke fahrer"
+  let g = M.GELENKE[1].ort
+  let um = fn(e) { return [[F.FAHRER[0] - g[0] + p[0], F.FAHRER[1] - g[2] + p[1]] for p in F.lukenumriss(e)] }
+  let kerben = [kiste(-0.030, -0.1, q - 0.025, 0.1, 0.1, q + 0.025) for q in [-0.115, 0.115]]
+  return [teil(geom.merge(geom.difference([geom.prism(um(0.030), 0.026).bevel(0.007, 1).move(0, YD + 0.0195 - g[1], 0)] + kerben), platte([um(-0.080)], YD + 0.044 - g[1], 0.010, 0.005)), TARN, n + " deckel"),
+    teil(platte([um(-0.022)], YD - 0.050 - g[1], 0.071, 0.0), F.LAPPEN, n + " polster"),
+    teil(geom.merge(geom.cylinder(0.012, 0.18, 10).rotate_x(90).move(0, 0.004, -0.090), kiste(-0.110, 0.012, -0.075, 0.006, 0.026, -0.035).bevel(0.004, 1), kiste(-0.110, 0.012, 0.035, 0.006, 0.026, 0.075).bevel(0.004, 1), griff(0.13, 0.036).rotate_y(90).move(-0.420, YD + 0.050 - g[1], 0)), STAHL, n + " beschlag")]
+}
+fn luke_kommandant() {
+  let n = "gelenk luke kommandant"
+  let g = M.GELENKE[2].ort
+  let o = fn(m) { return m.move(F.KOMMANDANT[0] - g[0], YD - g[1], 0) }
+  return [teil(o(geom.lathe([[0, 0.0275], [0.288, 0.0275], [0.288, 0.044], [0.262, 0.060], [0.140, 0.072], [0, 0.074]], 44, 40)), TARN, n + " deckel"),
+    teil(o(geom.lathe([[0, -0.040], [0.215, -0.040], [0.232, -0.028], [0.232, 0.029], [0, 0.029]], 36, 35)), F.LAPPEN, n + " polster"),
+    teil(geom.merge(geom.cylinder(0.012, 0.18, 10).rotate_x(90).move(0, 0.006, -0.090), kiste(-0.120, 0.010, -0.075, 0.006, 0.026, -0.035).bevel(0.004, 1), kiste(-0.120, 0.010, 0.035, 0.006, 0.026, 0.075).bevel(0.004, 1), o(griff(0.14, 0.036).rotate_y(90).move(-0.130, 0.068, 0))), STAHL, n + " beschlag")]
+}
+fn dachluke(s) {
+  let n = "gelenk dachluke ${s > 0 ? "l" : "r"}"
+  let g = M.GELENKE[3].ort
+  let h = F.HINTEN
+  let o = fn(m) { let q = m.move(-g[0], -g[1], -g[2]); return s > 0 ? q : q.mirror("x") }
+  let kl = []
+  for q in [-0.300, 0.300] { kl.push(geom.cylinder(0.013, 0.15, 10).rotate_x(90).move(g[0], g[1] + 0.006, g[2] + q - 0.075)); kl.push(kiste(0.600, YD + 0.042, g[2] + q - 0.050, 0.746, YD + 0.054, g[2] + q + 0.050).bevel(0.004, 1)) }
+  return [teil(o(geom.merge(platte([runde(h[0] - 0.030, h[1] - 0.032, h[2] + 0.022, h[3] + 0.032, 0.05)], YD + 0.0195, 0.026, 0.008), platte([runde(h[0] + 0.070, h[1] + 0.080, h[2] - 0.110, h[3] - 0.080, 0.05)], YD + 0.044, 0.012, 0.005))), TARN, n + " deckel"),
+    teil(o(platte([runde(h[0] + 0.014, h[1] + 0.014, h[2] - 0.030, h[3] - 0.014, 0.03)], YD - 0.045, 0.066, 0.0)), F.INNEN, n + " polster"),
+    teil(o(geom.merge(kl + [griff(0.15, 0.036).rotate_y(90).move(0.110, YD + 0.044, g[2])])), STAHL, n + " beschlag")]
+}
+
+fn gelenk(n) {
+  if n == "rampe" { return rampe() }
+  if n == "luke fahrer" { return luke_fahrer() }
+  if n == "luke kommandant" { return luke_kommandant() }
+  return dachluke(n == "dachluke l" ? 1 : -1)
+}
+
+/// der Deckel des Richtschützen im Turm, geschlossen; sein Scharnier im Ursprung (entlang x), seine Mitte bei z = 0,295
+fn luke() {
+  return [teil(geom.lathe([[0, 0.0], [0.275, 0.0], [0.275, 0.018], [0.252, 0.032], [0.14, 0.042], [0, 0.044]], 40, 40).move(0, -0.002, 0.295), TARN, "luke deckel"),
+    teil(geom.lathe([[0, -0.040], [0.205, -0.040], [0.220, -0.030], [0.220, 0.001], [0, 0.001]], 32, 35).move(0, -0.002, 0.295), F.LAPPEN, "luke polster"),
+    teil(geom.merge(geom.cylinder(0.014, 0.18, 12).rotate_z(-90).move(-0.09, 0.0, 0), kiste(-0.040, -0.006, -0.004, 0.040, 0.026, 0.11).bevel(0.005, 1), griff(0.13, 0.036).move(0, 0.034, 0.41)), STAHL, "luke beschlag")]
+}

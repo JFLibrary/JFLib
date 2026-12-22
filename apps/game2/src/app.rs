@@ -264,6 +264,20 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
     }
 }
 
+/// what stands in the two rows on the park's concrete: what drives by itself
+fn auf_dem_hof(a: Art) -> bool {
+    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt()
+}
+
+/// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
+/// together, the park does not grow (the user, 2026-12-22)
+pub fn stellplatz(k: usize, n: usize) -> [f64; 2] {
+    use game2_core::munster::HOF;
+    let je = n.div_ceil(2).max(2);
+    let (x0, x1) = (HOF[0] + 30.0, HOF[2] - 30.0);
+    [x0 + (x1 - x0) * (k % je) as f64 / (je - 1) as f64, 766.0 + 50.0 * (k / je) as f64]
+}
+
 pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     use game2_core::munster::{HOF, LAGER_Y, PADS};
     if s.gefecht.is_some() {
@@ -273,9 +287,11 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let y = LAGER_Y + 0.02;
     let (mut am_boden, mut luft, mut blau, mut rot) = (0usize, 0usize, 0usize, 0usize);
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
+    let hoch = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or(y, |m| m.gelaende.hoehe(x, z) + 0.05);
     let mut mehr: Vec<(Art, usize)> = Vec::new();
+    let boden = Art::ALLE.into_iter().filter(|a| hat(*a) && auf_dem_hof(*a)).count();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::Versorgungsanhaenger | Art::C160 | Art::Pegasus)) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !a.aus_der_liste() && !matches!(a, Art::Feldhaubitze | Art::Versorgungsanhaenger | Art::C160 | Art::Pegasus)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
             // (the largest has an apron of its own)
@@ -308,9 +324,9 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             luft += 1;
             (Vec3::new(p[0], y, p[1]), 0.0)
         } else {
-            let (reihe, k) = (am_boden / 10, am_boden % 10);
+            let o = stellplatz(am_boden, boden);
             am_boden += 1;
-            (Vec3::new(HOF[0] + 30.0 + 40.0 * k as f64, y, 766.0 + 50.0 * reihe as f64), 0.0)
+            (Vec3::new(o[0], y, o[1]), 0.0)
         };
         let gegner = ROT.iter().find(|r| r.0 == art.datei());
         let (x, z, gier) = match gegner {
@@ -324,7 +340,8 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
                 (-420.0 + 52.0 * (blau - 1) as f64, if fliegt { 640.0 } else { 560.0 }, 0.0)
             }
         };
-        let kaempft = if art.dienst() { steht } else { let [x, z] = frei(s, x, z); (Vec3::new(x, 40.0, z), gier) };
+        // (on the heath's ground there: gefecht.rs looks for the street only 14 m above and 26 m below, from 40 m they fell out of the sky)
+        let kaempft = if art.dienst() { steht } else { let [x, z] = frei(s, x, z); (Vec3::new(x, hoch(s, x, z), z), gier) };
         s.panzer_dazu(art, steht, kaempft);
         if let Some(g) = s.gefecht.as_mut() {
             g.partei(u8::from(gegner.is_some()));
@@ -336,8 +353,8 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             let (x, z, gier) = nord(rot, art.fliegt());
             rot += 1;
             let [x, z] = frei(s, x, z);
-            let h = s.karte.as_ref().map_or(y, |m| m.gelaende.hoehe(x, z) + 0.05);
-            s.panzer_dazu(art, (Vec3::new(x, h, z), gier), (Vec3::new(x, 40.0, z), gier));
+            let o = (Vec3::new(x, hoch(s, x, z), z), gier);
+            s.panzer_dazu(art, o, o);
             if let Some(g) = s.gefecht.as_mut() {
                 g.partei(1);
             }
@@ -377,6 +394,45 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
         let [x, _, gier] = game2_core::flugplatz::STAND;
         let o = (Vec3::new(x, y, game2_core::pegasus::STAND_Z), gier);
         s.panzer_dazu(Art::Pegasus, o, o);
+    }
+    // ---- the model list (2026-12-22), after all the others for the same reason: they stay where they stand, also in the fight
+    let mut linie = game2_core::flugplatz::LINIE[3] - 4.0;
+    let mut stellung = 0.0;
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste()) {
+        // (a jet on the flight line, beside the one before it)
+        if art.jet().is_some() {
+            let halb = s.gefecht.as_ref().and_then(|g| g.bau[art.nr()].luft.as_ref().and_then(|f| f.jet.as_ref()).map(|j| j.spitze.x.abs())).unwrap_or(6.0);
+            let o = (Vec3::new(game2_core::flugplatz::LINIE_X, y, linie - halb), game2_core::flugplatz::STAND[2]);
+            linie -= 2.0 * halb + game2_core::flugplatz::LINIE_LUECKE;
+            s.panzer_dazu(art, o, o);
+            continue;
+        }
+        // (what stands on the ground, ready to fire: in a line behind the first row, on the park's concrete)
+        if art.gezogen() {
+            // (a gun on wheels needs room for its arms and for the lorry before its eye)
+            let breit = if s.gefecht.as_ref().is_some_and(|g| g.bau[art.nr()].gezogen.as_ref().is_some_and(|z| z.tragbar())) { 9.0 } else { 18.0 };
+            let o = (Vec3::new(30.0 + stellung + 0.5 * (breit - 9.0), y, HOF[1] + 11.0), 0.0);
+            stellung += breit;
+            s.panzer_dazu(art, o, o);
+            if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.last_mut()) {
+                p.hinstellen(true);
+            }
+            continue;
+        }
+        let o = if art.fliegt() {
+            let p = PADS[luft % PADS.len()];
+            luft += 1;
+            [p[0], p[1]]
+        } else {
+            am_boden += 1;
+            stellplatz(am_boden - 1, boden)
+        };
+        let o = (Vec3::new(o[0], y, o[1]), 0.0);
+        s.panzer_dazu(art, o, o);
+        if let Some(g) = s.gefecht.as_mut() {
+            // (all that stands on the park is blue, militaer.rs `seite`)
+            g.partei(0);
+        }
     }
 }
 
@@ -664,7 +720,9 @@ impl App2 {
 
     /// the scene of one map or the other (None: the town): made anew when it changes
     fn karte(&mut self, g: Option<Arc<game2_core::munster::Gelaende>>) {
-        if g.is_some() == self.heide {
+        // (another uniform on the training area: its figure is loaded with the scene)
+        let uniform = if g.is_some() { self.heim.wahl.uniform() } else { String::new() };
+        if g.is_some() == self.heide && (g.is_none() || uniform == self.szene.borrow().uniform) {
             return;
         }
         self.heide = g.is_some();
@@ -673,6 +731,7 @@ impl App2 {
             _ => Szene::neu(self.welt.clone(), self.orte.clone(), None),
         };
         let mut sz = sz.unwrap_or_else(|e| panic!("{e}"));
+        sz.uniform = uniform;
         (sz.bild.zeit, sz.bild.wetter) = self.himmel();
         self.szene = Rc::new(RefCell::new(sz));
         // (the gaits of the people there are)

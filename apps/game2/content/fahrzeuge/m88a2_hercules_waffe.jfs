@@ -1,0 +1,15 @@
+// (Munster) Die Kuppel des Kommandanten auf dem M88A2 Hercules: Ring, Bock, Wiege, M2HB (12,7 mm) und Deckel sind die des M1150 ABV (m1150_abv_waffe.jfs),
+// unverändert; pruefe() sagt, ob die Zahlen noch dieselben sind.
+let A = import("m1150_abv_masse.jfs")
+let M = import("m88a2_hercules_masse.jfs")
+let wf = import("m1150_abv_waffe.jfs")
+
+fn pruefe() {
+  for p in [[M.ZAPFEN[0], A.ZAPFEN[0]], [M.ZAPFEN[1], A.ZAPFEN[1]], [M.MUENDUNG, A.MUENDUNG], [M.KUPPEL_Y, A.KUPPEL_Y], [M.LUKE[1], A.LUKE[1]], [M.LUKE[2], A.LUKE[2]]] {
+    assert(math.abs(p[0] - p[1]) < 1e-9, "die Kuppel des M1150 ABV hat andere Zahlen: ${p[0]} statt ${p[1]}")
+  }
+}
+let turm = wf.turm
+let rohr = wf.rohr
+let lauf = wf.lauf
+let luke = wf.luke

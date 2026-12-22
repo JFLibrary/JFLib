@@ -1,0 +1,90 @@
+// (Munster) Der Drehring auf dem Dach des Foxhound: turm der Ring mit dem niedrigen Schild rundum, der Gabel und dem Rückengurt, rohr die Wiege mit dem
+// 7,62-mm-MG L7A2 (challenger_waffe.jfs, hinten mit zwei Griffen) und seinem Kasten, lauf das Rohr, luke der Deckel (PANZER.md sagt, in welchem Bezug).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let mg = import("challenger_waffe.jfs")
+let M = import("foxhound_masse.jfs")
+let K = import("foxhound_karosse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let stirn = W.stirn
+let TARN = K.TARN
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let STAHL = W.STAHL
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+let VOR = M.MUENDUNG - mg.LAENGE              // so weit sitzt das MG vor den Zapfen: neben ihnen ist Platz für den Kasten
+
+/// der Ring: das feste Lager, darauf der drehende Teil
+fn ring() { return geom.lathe([[0.364, -0.036], [0.398, -0.036], [0.398, 0.000], [0.476, 0.000], [0.476, 0.018], [0.460, 0.022], [0.460, 0.042], [0.448, 0.050], [0.372, 0.050], [0.364, 0.042]], 48, 32) }
+
+// ---- der Schild: vorn eine Tafel mit dem Schlitz für die Waffe und zwei Glasblöcken, zwei schräge Ecken, zwei Seiten; er lehnt sich nach innen
+let SCHILD_Z = 0.505
+let SCHILD_W = 7
+let SCHILD_H = 0.440
+fn an_schild(m) { return m.rotate_x(-SCHILD_W).move(0, 0.030, SCHILD_Z) }
+fn fenster(s, e) { return [[s * p[0], p[1]] for p in wz.runde(0.142 + e, 0.225 + e, 0.292 - e, 0.375 - e, 0.018 - e * 0.5, 2)] }
+fn tafel() {
+  return stirn([[[-0.330, 0.0], [0.330, 0.0], [0.330, SCHILD_H], [0.124, SCHILD_H], [0.124, 0.030], [-0.124, 0.030], [-0.124, SCHILD_H], [-0.330, SCHILD_H]], fenster(1, 0.0), fenster(-1, 0.0)], 0.0, 0.010, 0.003)
+}
+/// eine Platte zwischen vier Punkten [x, y, z] (unten a, b, oben c, d), 1 cm dick nach innen (n: die Richtung)
+fn _platte(p, n) { return W.zwischen(p, [[q[0] + n[0], q[1] + n[1], q[2] + n[2]] for q in p]) }
+fn ecke() { let o = 0.030 + SCHILD_H * 0.9925; return _platte([[0.330, 0.030, SCHILD_Z + 0.009], [0.520, 0.030, 0.270], [0.470, 0.400, 0.2889], [0.330, o, SCHILD_Z - 0.0445]], [-0.0070, 0, -0.0070]) }
+fn seite() { return geom.merge(_platte([[0.520, 0.030, 0.272], [0.520, 0.030, -0.270], [0.486, 0.290, -0.240], [0.470, 0.400, -0.120], [0.470, 0.400, 0.2905]], [-0.010, 0, 0])) }
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(ring(), GRUEN, "ring")
+  add(geom.merge(wz.kranz_y(16, 0.467, 0.017, 0.008, 0.010), wz.kranz_y(12, 0.411, 0.049, 0.007, 0.006, 15)), STAHL, "ring schrauben")
+  // ---- der Schuh vorn auf dem Ring mit den zwei Armen der Gabel
+  add(geom.merge(kiste(-0.118, 0.044, 0.385, 0.118, 0.074, 0.520).bevel(0.007, 1), kiste(-0.110, 0.072, ZZ - 0.052, 0.110, 0.100, ZZ + 0.050).bevel(0.005, 1), geom.lathe([[0, 0.096], [0.070, 0.096], [0.060, 0.122], [0, 0.122]], 18, 35).move(0, 0, ZZ)), GRUEN, "schuh")
+  for s in [1, -1] {
+    let arm = zy([[ZZ - 0.046, 0.094], [ZZ + 0.044, 0.094], [ZZ + 0.034, ZY - 0.040], [ZZ + 0.034, ZY + 0.018], [ZZ + 0.018, ZY + 0.034], [ZZ - 0.018, ZY + 0.034], [ZZ - 0.034, ZY + 0.018], [ZZ - 0.034, ZY - 0.040]], 0.086, 0.099)
+    let rippe = zy([[ZZ - 0.010, 0.096], [ZZ + 0.010, 0.096], [ZZ + 0.008, ZY - 0.028], [ZZ - 0.008, ZY - 0.028]], 0.097, 0.110)
+    let lager = um_x([[0, 0.082], [0.028, 0.082], [0.028, 0.105], [0.020, 0.112], [0, 0.112]], 14, 35).move(0, ZY, ZZ)
+    add(K.wenn(s, geom.merge(arm, rippe, lager)), GRUEN, "arm ${s > 0 ? "l" : "r"}")
+  }
+  add(geom.merge(W.walze(0.009, -0.092, 0.092, 0.165, ZZ, 8), wz.kranz_x(5, 0.017, 0.110, 0.005, 0.006).move(0, ZY, ZZ)), STAHL, "strebe")
+  // ---- der Schild auf seinen Winkeln
+  add(an_schild(tafel()), TARN, "schild")
+  add(W.seiten(geom.merge(ecke(), seite())), TARN, "schild seiten")
+  add(an_schild(geom.merge([stirn([fenster(s, 0.001)], -0.018, 0.038, 0.0) for s in [1, -1]])), K.GLAS, "schild scheiben")
+  add(an_schild(geom.merge([stirn([fenster(s, -0.016), fenster(s, 0.006)], z, 0.012, 0.003) for s in [1, -1] for z in [-0.018, 0.0085]])), SCHWARZ, "schild rahmen")
+  let b = []
+  for p in [[0.160, 0.040], [0.300, 0.040], [0.300, 0.180], [0.300, 0.415], [0.150, 0.415], [0.150, 0.150]] { b.push(um_z([[0, 0.0085], [0.009, 0.0085], [0.007, 0.0165], [0, 0.017]], 7, 40).move(p[0], p[1], 0)) }
+  add(W.seiten(geom.merge(an_schild(geom.merge(b)), geom.merge([um_x([[0, 0.000], [0.010, 0.000], [0.008, 0.012], [0, 0.013]], 7, 40).rotate_z(7.5).move(0.5135 - (y - 0.080) * 0.131, y, z) for y in [0.080, 0.250] for z in [0.210, 0.0, -0.200]]))), STAHL, "schild bolzen")
+  add(W.seiten(geom.merge(kiste(0.440, 0.012, -0.030, 0.518, 0.028, 0.030).bevel(0.003, 1), kiste(0.395, 0.012, 0.180, 0.516, 0.030, 0.250).bevel(0.003, 1), kiste(0.300, 0.012, 0.340, 0.350, 0.030, 0.495).bevel(0.003, 1), rohr_durch(0.010, [[0.300, 0.046, 0.310], [0.270, 0.190, 0.492]], 7))), GRUEN, "schild streben")
+  // ---- hinten der Rückengurt des Schützen zwischen zwei Pfosten; der Hebel der Ringbremse
+  add(geom.merge(rohr_durch(0.010, [[0.300, 0.046, -0.290], [0.290, 0.240, -0.310]], 7), rohr_durch(0.010, [[-0.300, 0.046, -0.290], [-0.290, 0.240, -0.310]], 7), rohr_durch(0.008, [[-0.370, 0.050, 0.150], [-0.330, 0.090, 0.180], [-0.260, 0.085, 0.170]], 7)), SCHWARZ, "lehne pfosten")
+  add(geom.sweep(profile.rect(0.005, 0.070), [[-0.292, 0.205, -0.302], [-0.200, 0.195, -0.365], [-0.070, 0.190, -0.398], [0.070, 0.190, -0.398], [0.200, 0.195, -0.365], [0.292, 0.205, -0.302]], false, 40), K.GURT, "lehne gurt")
+  return t
+}
+
+/// der Deckel der Luke, geschlossen: das Scharnier (entlang x) im Ursprung, hinten auf dem Ring; der Deckel reicht nach +z
+fn luke() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "luke ${name}")) }
+  let z = 0.395
+  add(geom.lathe([[0, -0.004], [0.374, -0.004], [0.380, 0.002], [0.380, 0.012], [0.350, 0.024], [0, 0.028]], 40, 35).move(0, 0, z), TARN, "deckel")
+  add(geom.lathe([[0, -0.034], [0.300, -0.034], [0.330, -0.020], [0.350, 0.000], [0, 0.000]], 30, 35).move(0, 0, z), "foxhound_sitz", "polster")
+  add(geom.merge(W.walze(0.0120, -0.110, 0.110, 0.0, 0.0, 10), kiste(-0.100, 0.002, 0.0, -0.050, 0.032, 0.150).bevel(0.005, 1), kiste(0.050, 0.002, 0.0, 0.100, 0.032, 0.150).bevel(0.005, 1), wz.griff(0.150, 0.040, 0.008).move(0, 0.026, z + 0.160)), STAHL, "beschlag")
+  add(geom.merge([kiste(-0.260, 0.022, z - 0.012, 0.260, 0.036, z + 0.012).bevel(0.004, 1), kiste(-0.012, 0.022, z - 0.200, 0.012, 0.0355, z + 0.100).bevel(0.004, 1)]), TARN, "rippen")
+  return t
+}
+
+fn _um(liste, davor) { return [teil(p.m.move(0, 0, VOR), p.mat, davor + (p.name.starts_with("mg ") ? p.name.slice(3, len(p.name)) : p.name)) for p in liste] }
+fn rohr() {
+  let za = um_x([[0, 0.048], [0.019, 0.048], [0.019, 0.084], [0, 0.084]], 12, 30)
+  let w = geom.merge(kiste(-0.062, -0.090, -0.060, 0.062, -0.066, 0.300).bevel(0.005, 1), kiste(-0.062, -0.090, -0.040, -0.048, 0.024, 0.060).bevel(0.004, 1), kiste(0.048, -0.090, -0.040, 0.062, 0.024, 0.060).bevel(0.004, 1), za, za.mirror("x"))
+  return [teil(w, GRUEN, "rohr zapfen")] + _um(mg.gehaeuse(false) + mg.kasten() + mg.wiege(), "rohr ")
+}
+fn lauf() { return _um(mg.rohr(), "lauf ") }

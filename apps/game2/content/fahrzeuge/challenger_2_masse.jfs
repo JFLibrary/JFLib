@@ -1,0 +1,66 @@
+// (Munster) Die Maße des Challenger 2: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte
+// und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: die Wanne 8,33 m lang, mit dem Rohr nach vorn 11,55 m, 3,52 m breit, 2,49 m bis zum Turmdach.
+let NAME = "Challenger 2"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk (dieselben Zahlen wie MASSE in challenger_fahrwerk.jfs): sechs Doppelrollen je Seite, 80 cm im Durchmesser, auf 4,79 m
+let ACHSEN_Z = [2.395, 1.437, 0.479, -0.479, -1.437, -2.395]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.400
+let ROLLE_Y = 0.490
+let AUS = 0.16
+let EIN = 0.21
+let SPUR = 1.385
+let ARM = 0.440
+let ARM_X = 1.080
+let ARM_Y = 0.680
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 82 Glieder zu 190 mm, 650 mm breit, mit Gummipolstern
+let GLIEDER = 82
+let TEILUNG = 0.190
+let KETTENBREITE = 0.650
+let BOLZEN_Y = 0.055
+let AUF_ROLLE = 0.035
+let DURCHHANG = 0.012
+let ZAEHNE = 12
+let TRIEB = [-3.300, 0.800]
+let LEIT = [3.352, 0.720]
+let LEIT_R = 0.300
+let STUETZROLLEN = [[1.050, 1.020, 0.100], [-1.050, 1.020, 0.100]]
+
+// ---- Wanne, Turm, Rohr
+let DACH = 1.600
+let TURM_X = 0.0
+let TURM_Z = 0.200
+let ZAPFEN = [0.440, 1.050]
+let MUENDUNG = 6.070
+let MUENDUNGEN = [[0.0, 0.0, 6.070]]
+let RUECKLAUF = 0.370
+let KUPPEL = [-0.620, -0.420]
+let KUPPEL_Y = 0.940
+let LUKE = [-0.990, 0.985, -0.420, 90, 105]
+let ANTENNEN = [[1.020, 0.935, -1.960], [-1.020, 0.935, -1.960]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.0, 1.408, 2.905]
+let OPTIK = [0.0, 0.475, 0.515]
+let TURM_MG = [0.255, 0.030, 0.720]
+let BUG_MG = nil
+let WANNE_MITTE = [0.0, 1.060, 0.050]
+let WANNE_HALB = [1.760, 0.560, 4.000]
+let TURM_MITTE = [0.0, 0.470, -0.300]
+let TURM_HALB = [1.520, 0.420, 2.100]
+
+// ---- was sich bewegt: die Luke des Ladeschützen (links im Turmdach, sie klappt nach hinten), die Luke des Fahrers (sie schwenkt nach rechts)
+let GELENKE = [
+  {name: "ladeluke", an: "turm", ort: [0.580, 0.905, -0.640], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "fahrerluke", an: "wanne", ort: [-0.365, 1.4152, 2.6382], achse: [0, 0.952187, 0.305516], art: "dreh", von: 0, bis: 145, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+// ---- die Nebelwerfer, im Bezug des Turms: [x, y, z, Gier, Höhe], fünf je Seite
+let NEBEL = [[1.560, 0.500, 0.470, 15, 32], [1.570, 0.500, 0.355, 35, 32], [1.570, 0.500, 0.240, 55, 32], [1.560, 0.640, 0.410, 25, 32], [1.560, 0.640, 0.295, 45, 32],
+  [-1.560, 0.500, 0.470, -15, 32], [-1.570, 0.500, 0.355, -35, 32], [-1.570, 0.500, 0.240, -55, 32], [-1.560, 0.640, 0.410, -25, 32], [-1.560, 0.640, 0.295, -45, 32]]
+let INSASSEN = []

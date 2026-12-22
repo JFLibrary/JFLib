@@ -178,7 +178,7 @@ impl Fund {
     pub fn namen(&self) -> [Art; 3] {
         let k = Klasse::von(self.art);
         let mut w = Pcg32::derive(0x6E61_6D65, u64::from(self.nr));
-        let mut andere: Vec<Art> = Art::ALLE.into_iter().filter(|a| *a != self.art && *a != Art::Feldhaubitze && a.jet().is_none() && Klasse::von(*a) == k).collect();
+        let mut andere: Vec<Art> = Art::ALLE.into_iter().filter(|a| *a != self.art && !a.gezogen() && a.jet().is_none() && Klasse::von(*a) == k).collect();
         let mut n = [self.art; 3];
         let am = (w.f64() * 3.0) as usize % 3;
         for (i, x) in n.iter_mut().enumerate().filter(|(i, _)| *i != am) {
@@ -478,7 +478,7 @@ impl Gefecht {
     fn uebt(&self, i: usize) -> bool {
         let gegner = |k: usize| {
             let p = &self.panzer[k];
-            p.seite != self.seite && !p.zerstoert() && p.zug.is_none() && p.jet().is_none() && k != self.mein
+            p.seite != self.seite && !p.zerstoert() && p.zug.is_none() && !p.bau.art.wartet() && k != self.mein
         };
         let draussen = |k: usize| self.aufstellung.get(k).is_some_and(|a| a.1 .0.z < 300.0);
         gegner(i) && (draussen(i) || !(0..self.panzer.len()).any(|k| gegner(k) && draussen(k)))
@@ -564,7 +564,7 @@ impl Gefecht {
         // ---- who talks, and what of it is heard
         if let Some((ohr, ueber)) = ohr {
             for (i, p) in self.panzer.iter().enumerate() {
-                let kampf = self.an && p.seite != self.seite && p.jet().is_none() && p.zug.is_none();
+                let kampf = self.an && p.seite != self.seite && !p.bau.art.wartet() && p.zug.is_none();
                 if p.zerstoert() || !(kampf || uebt[i]) {
                     continue;
                 }

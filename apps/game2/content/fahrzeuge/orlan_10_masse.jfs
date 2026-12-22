@@ -1,0 +1,21 @@
+// (Munster) Die Maße der kleinen Aufklärungsdrohne Orlan-10.  Sie wird vorerst nur angesehen: darum nur, was sie beschreibt, und ihre Gelenke.
+// Nur Zahlen, Texte und Listen.  Der Bezug der Drohne (Gruppe rumpf): die Achse des Rumpfs unter dem Flügel, y nach oben, vorn +z, +x links.
+let NAME = "Orlan-10"
+let LAENGE = 1.80
+let SPANNWEITE = 3.10
+// von der Kamerakugel bis zur Spitze der Seitenflosse
+let HOEHE = 0.53
+
+// ---- wo ihr Bezug steht, wenn sie auf der Startschiene liegt (Boden y = 0), und wie steil die Schiene ist (Grad, die Nase nach oben).  Die Schiene
+// ist eine eigene Gruppe, start: ohne sie ist die Drohne allein
+let START = [0.0, 0.630, 0.0]
+let START_NEIGUNG = 14.0
+
+// ---- was sich bewegt: der Propeller zieht vorn; die Kamerakugel schwenkt um ihre senkrechte Achse und neigt sich (0 nach vorn, 90 nach unten); die
+// Klappe über dem Fallschirm geht nach oben auf
+let GELENKE = [
+  {name: "propeller", an: "rumpf", ort: [0.0, 0.0, 0.565], achse: [0, 0, 1], art: "dreh", von: 0, bis: 360, ruhe: 0, tempo: 2400},
+  {name: "kamera schwenk", an: "rumpf", ort: [0.0, -0.120, 0.150], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 60},
+  {name: "kamera neigung", an: "kamera schwenk", ort: [0.0, -0.058, 0.0], achse: [1, 0, 0], art: "dreh", von: -15, bis: 90, ruhe: 0, tempo: 45},
+  {name: "fallschirmklappe", an: "rumpf", ort: [0.0, 0.0855, -0.222], achse: [1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 240},
+]

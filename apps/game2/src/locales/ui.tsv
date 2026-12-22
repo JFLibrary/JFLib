@@ -303,6 +303,20 @@ Zieloptik	Gun sight
 Splitter	Blast
 Sprenggranate	HE shell
 125-mm-Kanone	125 mm gun
+152-mm-Haubitze	152 mm howitzer
+25-mm-Bordkanone	25 mm aircraft cannon
+Kornet	Kornet
+RGW 90	RGW 90
+RPG-29	RPG-29
+Igla-S	Igla-S
+120-mm-Mörser	120 mm mortar
+Konkurs	Konkurs
+4 x 30-mm-Flak	4 x 30 mm AA gun
+Flugabwehrrakete	Anti-aircraft missile
+L7A2	L7A2
+MAG 58	MAG 58
+PKP	PKP
+Starstreak	Starstreak
 155-mm-Haubitze	155 mm howitzer
 30-mm-Maschinenkanone	30 mm autocannon
 25-mm-Maschinenkanone	25 mm autocannon
@@ -418,6 +432,7 @@ In den Leguan steigen	Get into the Leguan
 Schild	Blade
 Drehkranz	Slewing ring
 Ausleger	Boom
+Stiel	Stick
 Teleskop	Telescope
 Löffel	Bucket
 Haken	Hook
@@ -444,6 +459,38 @@ in Stellung	set up
 die Mannschaft arbeitet …	the crew is at work …
 Die Mannschaft dreht das Geschütz …	The crew turns the gun …
 nicht in Stellung	not set up
+In die Msta-S steigen	Get into the Msta-S
+In den NH90 steigen	Get into the NH90
+In den NH90 Caïman steigen	Get into the NH90 Caïman
+In die F-35A steigen	Get into the F-35A
+In die F-35B steigen	Get into the F-35B
+In die BREM-1M steigen	Get into the BREM-1M
+In den IMR-3 steigen	Get into the IMR-3
+In den Challenger 2 steigen	Get into the Challenger 2
+An die Spike LR2 treten	Step up to the Spike LR2
+An die Kornet-EM treten	Step up to the Kornet-EM
+An den Mörser treten	Step up to the mortar
+In den CRARRV steigen	Get into the CRARRV
+An die Zwillingsflak treten	Step up to the twin AA gun
+In den MTU-90 steigen	Get into the MTU-90
+In den Trojan steigen	Get into the Trojan
+In den Titan steigen	Get into the Titan
+In den M1150 ABV steigen	Get into the M1150 ABV
+In den Warrior steigen	Get into the Warrior
+In den M1074 JAB steigen	Get into the M1074 JAB
+In die AS90 steigen	Get into the AS90
+In die M109A7 steigen	Get into the M109A7
+In den M88A2 steigen	Get into the M88A2
+In den BMP-2 steigen	Get into the BMP-2
+In den Panzir steigen	Get into the Panzir
+In den Foxhound steigen	Get into the Foxhound
+In den MAN SV steigen	Get into the MAN SV
+In den Leclerc steigen	Get into the Leclerc
+In den Leclerc DNG steigen	Get into the Leclerc DNG
+In den KamAZ steigen	Get into the KamAZ
+In den Tigr steigen	Get into the Tigr
+In den Stormer steigen	Get into the Stormer
+In den VBCI steigen	Get into the VBCI
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -487,6 +534,38 @@ Gabel heben	Lift
 Mast neigen	Tilt mast
 Zinkenabstand	Fork spacing
 Seitenschub	Side shift
+2S19 Msta-S	2S19 Msta-S
+NH90	NH90
+NH90 Caïman	NH90 Caïman
+F-35A	F-35A
+F-35B	F-35B
+BREM-1M	BREM-1M
+IMR-3	IMR-3
+Challenger 2	Challenger 2
+Spike LR2	Spike LR2
+Kornet-EM	Kornet-EM
+Mörser 120 mm	120 mm mortar
+CRARRV	CRARRV
+35-mm-Zwillingsflak	35 mm twin AA gun
+MTU-90	MTU-90
+Trojan	Trojan
+Titan	Titan
+M1150 ABV	M1150 ABV
+FV510 Warrior	FV510 Warrior
+M1074 JAB	M1074 JAB
+AS90	AS90
+M109A7 Paladin	M109A7 Paladin
+M88A2 Hercules	M88A2 Hercules
+BMP-2	BMP-2
+Panzir-S1	Panzir-S1
+Foxhound	Foxhound
+MAN SV	MAN SV
+Leclerc	Leclerc
+Leclerc DNG	Leclerc DNG
+KamAZ-5350	KamAZ-5350
+Tigr-M	Tigr-M
+Stormer HVM	Stormer HVM
+VBCI	VBCI
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
@@ -515,6 +594,9 @@ Zu langsam! Schub geben, Nase senken.	Too slow! Add thrust, lower the nose.
 Fahrwerk! Taste T.	Landing gear! Press T.
 Ein Triebwerk ausgefallen.	One engine out.
 Die Triebwerke laufen hoch.	The engines spool up.
+Zum Schweben erst langsamer werden: unter 460 km/h.	Slow down before hovering: below 460 km/h.
+Die Düse schwenkt nach unten …	The nozzle swings down …
+Es nimmt Fahrt auf …	Gathering speed …
 Militär	Military
 Militär-Menü	Military menu
 Ausrüstung, Karte und Standort wählen, dann Starten.	Choose equipment, map and place, then start.
@@ -524,6 +606,23 @@ Zweitwaffe	Second weapon
 keine	none
 Zu Fuß: 1 und 2 die Waffen, 3 die Hände, R nachladen. Die Wahl wird gespeichert.	On foot: 1 and 2 the weapons, 3 the hands, R reloads. The choice is kept.
 Waffenkammer	Armoury
+Soldat	Soldier
+Schütze	Rifleman
+Helm, Weste, Magazintaschen	Helmet, vest, magazine pouches
+MG- und Panzerabwehrschütze	MG and anti-tank gunner
+Gurttaschen, Rucksack für Munition	Belt pouches, ammunition rucksack
+Präzisionsschütze	Marksman
+Entfernungsmesser, Funkgerät	Range finder, radio
+Pionier	Engineer
+Werkzeug, Drahtrolle	Tools, wire reel
+Sanitäter	Medic
+Sanitätsrucksack	Medic's rucksack
+Führer	Leader
+Funkgerät mit Antenne, Kartentasche	Radio with aerial, map case
+Panzerbesatzung	Tank crew
+Kombination, Sprechhaube	Overall, crew helmet
+Deutschland	Germany
+Russland	Russia
 Karte	Map
 Lüneburger Heide  ·  2,5 × 2,5 km	Lüneburg Heath  ·  2.5 × 2.5 km
 Die Karte wird gezeichnet …	Drawing the map …
@@ -565,6 +664,8 @@ Gefahr	Danger
 Wegpunkt	Waypoint
 M  Schließen	M  Close
 Sturmgewehr	Assault rifle
+Pistole	Pistol
+Flinte	Shotgun
 Kurzwaffe der Besatzungen	Crews' personal weapon
 Maschinengewehr	Machine gun
 Präzisionsgewehr	Marksman rifle
@@ -867,3 +968,14 @@ zweimal: Schleudersitz	twice: ejection seat
 {}: fertig in {} s	{}: ready in {} s
 Alle Triebwerke aus! Gleiten und landen.	All engines out! Glide and land.
 {} Triebwerke ausgefallen.	{} engines out.
+Bild auf	PgUp
+Düse nach hinten	nozzle back
+Es schwebt.	It is hovering.
+Granate werfen	throw a grenade
+schweben	hover
+seitwärts	sideways
+senkrecht steigen	rise straight up
+weiterfliegen	fly on
+wohin die Nase zeigt	where the nose points
+Handgranate	Hand grenade
+Nebelhandgranate	Smoke hand grenade

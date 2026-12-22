@@ -4818,6 +4818,90 @@ unter Linux (WSL) `jet`, `abwurf`, `ladung`, `aufklaerung`, `lasten`, `versorgun
 Der Stapler stapelt nach Augenmaß, eine Marke für die Stelle, an der eine Last stehen wird, gibt es nicht.
 Zerdrückte Lasten sind dasselbe Modell, flacher und schief gezeichnet. Auf dem Pad liegt die Gabel nicht, sie braucht die Tastatur.
 
+## Die Modellliste (Stand 22.12.2026, in Arbeit)
+
+Der Wunsch: die Liste der Fahrzeuge, Flugzeuge und Waffen (`31_Modellliste.md`) nacheinander abarbeiten; der Fahrzeugplatz wird dafür nicht breiter,
+die Fahrzeuge stehen enger. Modelliert nach `PANZER.md`, `FAHRZEUG.md` und `WAFFE.md`, jedes mit zwei Wracks, die Passungsprüfung ohne Befund.
+
+**Der Platz.** Zwei Reihen (z = 766 und 816), immer 360 m breit: bis zwanzig Fahrzeuge stehen wie früher, bei 57 sind es 12,9 m von Mitte zu Mitte
+(`app.rs` `stellplatz`). Der Heliport hat auf derselben Fläche fünfzehn statt acht Landeplätze (47 × 55 m Abstand, `munster.rs` `PADS`). Neue Jets
+stehen auf einer eigenen Flugzeugreihe nördlich des Vorfelds (`flugplatz.rs` `LINIE`), einer neben dem anderen mit 7 m Luft.
+
+**Im Gefecht warten sie.** Was aus der Liste kommt (`Art::aus_der_liste`: alles nach dem Versorgungsanhänger in der Tabelle), bleibt auch im großen Gefecht auf dem
+Platz stehen, ohne eigene Besatzung, und zählt nicht für den Sieg (`Art::wartet`). So bleiben beide Seiten so stark, wie sie waren; fahren und
+fliegen kann der Spieler alles, auch im Gefecht.
+
+**Fahrzeuge und Flugzeuge:**
+
+| Gerät | Datei | was es kann |
+|---|---|---|
+| 2S19 Msta-S | `2s19_msta_s` | Panzerhaubitze, 152 mm, Feuerleitkarte wie die PzH 2000 |
+| AS90 | `as90` | Panzerhaubitze, 155 mm mit 39 Kaliberlängen, langsamer Turm; Feuerleitkarte wie die PzH 2000 |
+| M109A7 Paladin | `m109a7_paladin` | Panzerhaubitze, 155 mm mit 39 Kaliberlängen, auf dem Fahrwerk des Bradley |
+| BREM-1M | `brem_1m` | Bergepanzer auf der Wanne des T-90: Kran, Schild, Seil; repariert, was neben ihm steht |
+| NH90, NH90 Caïman | `nh90`, `nh90_caiman` | Transporthubschrauber ohne Waffen, Kabine mit Klappsitzen, Schiebetüren, Heckrampe |
+| F-35A | `f_35a` | ein Triebwerk, Kanone, zwei Meteor-ähnliche Flugkörper, zwei Lenkbomben hinter Schachttoren |
+| F-35B | `f_35b` | wie die F-35A, ohne Kanone; schwebt (V) auf Hubgebläse und Schwenkdüse |
+| IMR-3 | `imr_3` | Räumpanzer auf der Wanne des T-90: Schild in zwei Flügeln, Teleskoparm auf drehbarer Kabine |
+| Challenger 2 | `challenger_2` | Kampfpanzer, 120 mm mit gezogenem Rohr, zwei Munitionsarten |
+| Leclerc | `leclerc` | Kampfpanzer: leicht und schnell, 120-mm-Kanone mit Ladeautomat, zwei Mann im Turm |
+| FV510 Warrior | `fv510_warrior` | Schützenpanzer: 30-mm-Kanone mit zwei Ladestreifen zu drei Schuss, langsam und genau |
+| BMP-2 | `bmp_2` | Schützenpanzer: 30-mm-Kanone, ein Lenkflugkörper auf dem Turmdach |
+| VBCI | `vbci` | Schützenpanzer auf acht Rädern: 25-mm-Kanone, Ein-Mann-Turm, Heckrampe |
+| Panzir-S1 | `panzir_s1` | Flugabwehr auf Rädern: vier 30-mm-Rohre, zwölf Raketen, die nur Fliegendes suchen, zwei Radare |
+| Stormer HVM | `stormer_hvm` | Flugabwehr auf Ketten: acht Starstreak in einem Werfer auf dem Dach, ohne Radar |
+| Foxhound | `foxhound` | leichtes geschütztes Radfahrzeug, L7A2 im Drehring |
+| Tigr-M | `tigr_m` | geschütztes Radfahrzeug, 12,7-mm-MG im Drehring |
+| MAN SV | `man_sv` | Lkw mit zwei Achsen: Plane, Bordwände, L7A2 über dem Fahrerhaus; bringt Munition und zieht Anhänger |
+| KamAZ-5350 | `kamaz_5350` | Lkw mit drei Achsen: Plane, Bordwände, Bänke, PKP über dem Fahrerhaus; bringt Munition und zieht Anhänger |
+| CRARRV | `crarrv` | Bergepanzer auf der Wanne des Challenger: Kran, Schild, Seil; repariert, was neben ihm steht |
+| Spike LR2, Kornet-EM | `spike_lr2`, `kornet_em` | Flugkörper auf dem Dreibein, ein Mann dahinter, dreht ringsum |
+| Mörser 120 mm | `moerser_120` | auf der Grundplatte, schießt steil (45° bis 80°) über die Feuerleitkarte |
+| 35-mm-Zwillingsflak | `flak_35_gdf` | am Haken eines Lastwagens, zwei Rohre, dreht ringsum, mit Radar wie der Gepard |
+| MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
+| Trojan | `trojan` | Pionierpanzer auf der Wanne des Challenger: Minenpflug, Baggerarm, Faschinenträger, Waffenstation |
+| Titan | `titan` | Brückenleger auf der Wanne des Challenger: Scherenbrücke von 26 m, klappt aufrecht auf und senkt sich dann |
+| M1150 ABV | `m1150_abv` | Minenräumer auf der Wanne des Abrams: Pflug über die ganze Breite, zwei Werfer für Räumschnüre unter Klappen (T) |
+| M1074 JAB | `m1074_jab` | Brückenleger auf der Wanne des Abrams: Scherenbrücke von 19 m, klappt in Schritten auf |
+| M88A2 Hercules | `m88a2_hercules` | Bergepanzer: Bockkran, der über den Bug schwenkt, Räumschild, Winde |
+| Leclerc DNG | `leclerc_dng` | Bergepanzer auf der Wanne des Leclerc: Kran, Räumschild, Winde |
+| Orlan-10 | `orlan_10` | kleine Aufklärungsdrohne auf ihrer Startschiene am Rand des Vorfelds; nur zum Ansehen (`munster.rs`, Bau `drohne`) |
+
+Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
+solange der Suchkopf sein Ziel fasst, und schließen anderthalb Sekunden nach dem Abwurf. Die Nase folgt der Kanone beim Zielen jetzt enger.
+
+**Schweben** (`jet.rs` `Jetwerte::schwebt`, `Jet::senkrecht`): V unter 460 km/h schwenkt in viereinhalb Sekunden die Düse nach unten und öffnet die Tore; so
+viel, wie die Düse schon trägt, trägt der Flügel weniger. Dann sind W und S, A und D, Leertaste und Umschalt Geschwindigkeiten (26 vor, 9 zurück und zur
+Seite, 4,5 hinauf, 5 hinab, unter 22 m langsamer), die Nase dreht zur Marke. Noch einmal V: es nimmt Fahrt auf, die Düse geht erst so weit zurück, wie die
+Flügel tragen. Vom Boden steigt es nach V mit der Leertaste senkrecht. Geprüft in `--test jet` (`schweben`; `--art f_35b` für diesen Jet allein).
+
+**Was Männer tragen** (`anhaenger.rs` `Gezogen::tragbar`: die Öse näher als 2 m): Dreibeine und Mörser stehen auf ihren Beinen und auf der Mitte, auf
+steifen Federn, ohne Räder; kein Lastwagen hängt sie an. Auf dem Platz stehen sie feuerbereit in einer Linie hinter der ersten Reihe, auf der Karte
+haben die Flugkörper ein eigenes Zeichen (`Zeichen::Panzerabwehr`).
+
+**Die Waffenausgabe** (`game2_core/waffenausgabe.rs`, `content/munster/waffenausgabe.jfs`): ein offenes Dach an der Nordseite des Platzes, bei (-75, 708). Auf dem
+vorderen Tisch liegt jede Handwaffe, an der Wand hängen die langen Rohre, auf dem hinteren Tisch das Gerät und die Munition (`content/geraet/`: Granaten,
+Patronen und Hülsen, große Hülsen, Geschosse, Ausrüstung), daneben auf Böcken Bomben und Flugkörper. Zum Ansehen; genommen wird dort nichts. Wo etwas
+liegt, steht in der Tabelle `GERAET` (Modell `munster_lag_…`, Ort, Drehung); was nicht gebacken ist, fehlt einfach. Bilder: `--nur ausgabe`.
+
+**Der Soldat** hat eine Rolle, gewählt auf dem Militär-Schirm (`militaer.rs` `ROLLEN`): Schütze, MG- und Panzerabwehrschütze, Präzisionsschütze, Pionier,
+Sanitäter, Führer, Panzerbesatzung. Die Uniform folgt der Seite (blau deutsch, rot russisch); geladen wird `munster_soldat_SEITE_ROLLE`, ungebacken
+`munster_soldat`. Die Rolle ändert das Aussehen, nicht die Fähigkeiten.
+
+**Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD, RGW 90, RPG-29, Igla-S. Neu dafür in den Dateien: `SCHROT`,
+`SCHROT_STREUUNG` (neun Kugeln um die Mitte der Garbe), `JE_PATRONE` (die Röhre wird Patrone für Patrone gefüllt: nur so lange, wie welche fehlen),
+`OHNE_SCHAFT` (Pistole), `SCHALLDAEMPFER` (leiser, dumpfer Schuss, kein Mündungsfeuer). Der Vorderschaft der M870 geht nach dem Schuss von Hand
+zurück und vor und nimmt den Verschluss mit.
+
+**Handgranaten** (`wurf.rs`): 4 wirft eine Splittergranate, 5 eine Nebelhandgranate (vier und zwei hat er dabei). Die Waffe geht für den Wurf
+herunter und kommt danach wieder hoch. Die Granate fliegt gut 18 m weit, wenn man geradeaus wirft, prallt ab, rollt aus und liegt; vier Sekunden nach
+dem Wurf platzt sie, gegen dünnes Blech und Reifen, nicht gegen Panzerung. Die Nebelhandgranate raucht eine Dreiviertelminute, und die Besatzungen
+sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zünder, Abprallen an einer Wanne, Wolken).
+
+**Der Soldat hält sie.** `tools/soldat_posen.py` sucht für jede Waffe die sechs Haltungen (stehen, hocken, liegen; gehalten und gezielt). Neu ist der
+Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
+unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).
+
 ## Munster: Die Anzeige (Stand 22.12.2026)
 
 Der Nutzer fand die Anzeige im Spiel „furchtbar und verbuggt“ und wollte alles neu. Aus drei Entwürfen (`Documents\JFLib-wip-archiv\hud-entwuerfe`) hat er C „Vier Ecken“
@@ -4828,7 +4912,7 @@ gewählt, ohne Teile der anderen: Auch im Flug stehen Tempo und Höhe unten link
 | Ort | Frage | was dort steht |
 |---|---|---|
 | oben links | Wo bin ich? | die Karte um den Spieler, Norden, Blickrichtung in Grad, Planquadrat; wer sehr schnell oder außerhalb des Platzes ist, sieht einen größeren Ausschnitt |
-| oben rechts | Was ist los? | Gefecht „35 gegen 15“ oder, nur nahe der Schießbahn, die Treffer; darunter 5 s lang, was gerade geschah |
+| oben rechts | Was ist los? | Gefecht „66 gegen 16“ oder, nur nahe der Schießbahn, die Treffer; darunter 5 s lang, was gerade geschah |
 | unten links | Wie geht es mir? | das Fahrzeug von oben mit Turm, Rohr, eigenem Sitz und Schaden, Tempo (Flugzeuge: und Höhe über Grund), was beschädigt (gelb) und was ausgefallen ist (rot, durchkreuzt), die Sitze |
 | unten rechts | Womit schieße ich? | die gewählte Waffe groß mit Schuss, Ladebalken und Geschoss, darüber die anderen; am Arm oder an der Gabel die Gelenke, im Laderaum eines Transporters Rampe und Lasten |
 | Mitte | | nur Zielmarken; ein roter Bogen zeigt, woher der Treffer kam; Dringendes („Feuer!“, „Hochziehen!“) unter einem roten Strich |
@@ -4851,10 +4935,15 @@ Rampe, Tür und Fahrwerk, LB lässt den Hubschrauber sinken.
 weil Breiten geschätzt waren. Tempo und Höhe standen im Flugzeug mehrmals da und widersprachen sich. Fahrzeuge nur mit MG nannten eine „Kanone“. Die Abwurfmarke lag auf dem Kompass. Bei Flugzeugen mit vier Triebwerken hieß es „Beide Triebwerke aus“, sobald links und
 rechts je eines fehlte; jetzt wird gezählt. Der Stapler hatte einen „Kommandanten“.
 
-**Prüfen:** `game2 --test hud` (19 661 Prüfungen, 10 bis 20 s, ohne Fenster) zeichnet jede Art auf jedem Platz heil, am Arm, in der Luft, mit allem Schaden zugleich, verloren und mit Tab, dazu
+**Platz für mehr.** Drei Stellen nehmen ohne Umbau weitere Zeilen auf. Bis zu vier Sitze: Was `tasten.rs` `plaetze` nennt, steht in der Reihe über der Ecke unten links (F1 bis F4). Was ein
+Fahrzeug außer seinen Waffen mitführt (`ecken.rs` `vorrat`: Nebel, Täuschkörper, später Räumschnüre), steht am Fuß dieser Ecke, eine Zeile je Art. Was der Spieler zu Fuß außer den zwei
+Waffen hat (`handwaffen`: Handgranaten mit 4 und 5), steht über der Waffe in seiner Hand; beim Wurf steht die Granate selbst groß dort. Mit einem vierten Sitz in jedem Fahrzeug, einer
+zweiten Vorratszeile und einem Fernglas passte alles in alle sechs Fenster (ein Probebau, nicht im Spiel). Die F-35B zeigt beim Schweben ihre eigenen Tasten.
+
+**Prüfen:** `game2 --test hud` (rund 41 000 Prüfungen, 15 s, ohne Fenster) zeichnet jede Art auf jedem Platz heil, am Arm, in der Luft, mit allem Schaden zugleich, verloren und mit Tab, dazu
 jede Handwaffe, in sechs Fenstern (640 × 400 bis 3840 × 2160) deutsch und englisch. Keine Platte liegt auf einer anderen oder reicht aus dem Fenster, kein Text aus seiner Platte oder auf
 einem anderen, keiner ist abgeschnitten. Jedes Modul hat bei Schaden seine Zeile und seine Stelle am Fahrzeug, keine Taste steht zweimal im Blatt, Hinweise und Meldungen gehen von
-selbst. `tests/munster/anzeige.uis` prüft im laufenden Spiel Tab, Karte, Pause, Schaden, Ende und die Größen; `cmd 33 K` (nur in Skripten) stellt das eigene Fahrzeug dafür hin (0 heil,
+selbst. `tests/munster/anzeige.uis` prüft im laufenden Spiel Tab, Karte, Pause, Schaden, Ende, die Größen, die Handgranaten und das Schweben; `cmd 33 K` (nur in Skripten) stellt das eigene Fahrzeug dafür hin (0 heil,
 1 beschädigt, 2 eben getroffen und in Brand, 3 alles ausgefallen, 4 verloren).
 
 **Zeit:** Die ganze Anzeige kostet 20 bis 50 µs CPU je Bild (Prüfgruppe `hud`, Leopard 2, nebenan liefen andere Programme).

@@ -14,7 +14,7 @@ use game2_core::handwaffen::{Bewegung, Handwaffe, DATEIEN};
 use crate::Ctx;
 
 /// the user's list: name shown, length (m), the outer parts that move in the game's animations (the grip stock of the Stinger is the group waffe)
-const LISTE: [(&str, f64, &[&str]); 9] = [
+const LISTE: &[(&str, f64, &[&str])] = &[
     ("G95", 0.89, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
     ("G36", 0.94, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
     ("M4A1", 0.84, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
@@ -24,6 +24,17 @@ const LISTE: [(&str, f64, &[&str]); 9] = [
     ("HK69A1", 0.67, &["lauf", "abzug", "sicherung", "visier"]),
     ("Panzerfaust 3", 1.20, &["rohr", "geschoss", "visier", "abzug", "vordergriff"]),
     ("FIM-92 Stinger", 1.50, &["rohr", "rakete", "visier", "batterie"]),
+    // (the model list)
+    ("AK-12", 0.94, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "schaft"]),
+    ("PKP Petscheneg", 1.19, &["verschluss", "ladehebel", "deckel", "gurt", "magazin", "abzug", "sicherung", "zweibein"]),
+    ("P8", 0.194, &["verschluss", "fang", "abzug", "schlagstueck", "sicherung", "magazin"]),
+    ("M870", 1.05, &["verschluss", "vorderschaft", "ladeklappe", "abzug", "sicherung"]),
+    ("M1014", 1.01, &["verschluss", "ladehebel", "ladeklappe", "abzug", "sicherung", "schaft"]),
+    ("G95SD", 1.05, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("MP7SD", 0.805, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("RGW 90", 0.90, &["rohr", "geschoss", "visier", "abzug", "vordergriff"]),
+    ("RPG-29", 1.85, &["rohr", "geschoss", "visier", "abzug"]),
+    ("9K338 Igla-S", 1.50, &["rohr", "rakete", "visier", "batterie", "abzug"]),
 ];
 
 pub fn run(c: &mut Ctx) {
@@ -40,7 +51,7 @@ fn alle(c: &mut Ctx) {
         }
     };
     c.check(w.len() == LISTE.len(), || format!("{} Waffen statt {}", w.len(), LISTE.len()));
-    for (a, (name, laenge, teile)) in w.iter().zip(LISTE) {
+    for (a, &(name, laenge, teile)) in w.iter().zip(LISTE) {
         c.check(a.name == name && (a.laenge - laenge).abs() < 1e-9, || format!("{}: {} {} statt {name} {laenge}", a.datei, a.name, a.laenge));
         let namen: Vec<&str> = a.gelenke.iter().map(|g| g.name.as_str()).collect();
         c.check(namen.len() == teile.len() && teile.iter().all(|t| namen.contains(t)), || format!("{name}: die Gelenke {namen:?} statt {teile:?}"));
@@ -54,7 +65,8 @@ fn alle(c: &mut Ctx) {
         if let Some(m) = a.gelenk("magazin") {
             c.check(m.an == "waffe" && m.bewegung == Bewegung::Schub && m.achse.y < -0.9 && a.magazin > 1, || format!("{name}: das Magazin fällt nicht nach unten heraus"));
         }
-        c.check(a.gurt == (name == "MG5"), || format!("{name}: gegurtet ist nur das MG5"));
+        c.check(a.gurt == a.art.starts_with("Maschinengewehr"), || format!("{name}: gegurtet sind nur die Maschinengewehre"));
+        c.check((a.schrot > 0) == (a.je_patrone > 0.0) && (a.schrot > 0) == (a.art == "Flinte") && a.ohne_schaft == (a.art == "Pistole"), || format!("{name}: Schrot, Röhre oder Schaft passen nicht zu {}", a.art));
     }
     let mut dateien: Vec<&str> = w.iter().map(|a| a.datei).collect();
     dateien.sort_unstable();

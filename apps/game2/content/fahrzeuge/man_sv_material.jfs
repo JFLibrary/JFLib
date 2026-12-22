@@ -1,0 +1,6 @@
+// (Munster) Was der MAN SV außer den Materialien des Lkw der HX-Reihe (lkw_man_hx_material.jfs: Reifen, Glas, Sitze, Motor, Tank) und denen der
+// Challenger-Familie (challenger_material.jfs: das britische Grün mit Schwarz, verbrannt und nicht) braucht: seine Plane.
+let _defs = [
+  ["man_sv_plane", {texture: "linen", color: "#474c35", tile: 0.5, wear: 0.45, count: 80, seed: 441}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

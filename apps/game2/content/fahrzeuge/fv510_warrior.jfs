@@ -1,0 +1,32 @@
+// (Munster) Der Schützenpanzer FV510 Warrior als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
+// zustand, turm, rohr, gelenk_NAME, auf).  Seine Farben sind die der Challenger-Familie (challenger_material.jfs).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let cm = import("challenger_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("fv510_warrior_masse.jfs")
+let f = import("fv510_warrior_fahrwerk.jfs")
+let wa = import("fv510_warrior_wanne.jfs")
+let tu = import("fv510_warrior_turm.jfs")
+let ge = import("fv510_warrior_gelenke.jfs")
+let wr = import("fv510_warrior_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+cm.all()
+
+let T = {wanne: wa.wanne, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, gelenk: ge.gelenk,
+  laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "Warrior", {antrieb: "kette"})
+bau.kameras(M, 6.3)
+// dazu: von hinten in den Kampfraum, das Dach, auf Augenhöhe aus fünf Metern
+model.camera("tuer", [1.6, 1.9, -6.6], [-0.1, 1.20, -2.8], 32)
+model.camera("raum", [0.10, 1.60, -4.0], [0.0, 1.15, -1.4], 60)
+model.camera("luken", [2.8, 4.6, -1.8], [0.0, 2.2, 0.0], 44)
+model.camera("rechts", [-5.4, 2.7, 6.6], [-0.3, 1.0, 0.1], 46)
+model.camera("rechts_hinten", [-6.4, 3.1, -5.2], [-0.5, 0.9, -0.8], 46)
+model.camera("auge", [4.2, 1.7, 5.2], [0.0, 1.35, 0.4], 58)
+if int(params.get("daneben", 0)) == 1 { model.camera("daneben", [6.8, 2.9, -3.6], [4.1, 0.75, -0.5], 46) }
+model.budget(700000)

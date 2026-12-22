@@ -23,6 +23,7 @@ use game2_core::munster::{BAHN_X, BAHN_Z};
 use game2_core::panzer::{self, Ende, Flick, Panzer, Platz, Stand, FANG};
 use game2_core::spiel::{Modus, Spiel, DT};
 use game2_core::waffen::{Flug, Munition, Waffe};
+use game2_core::wurf::WUERFE;
 use physics::math::{atan2, sincos, sqrt};
 use physics::Vec3;
 use ui::Ui;
@@ -660,6 +661,19 @@ pub fn sitzplatz(p: &Panzer, platz: Platz) -> Option<([f64; 2], bool)> {
     }
 }
 
+/// what it carries besides what it fires, a row each at the foot of its corner: the key, how many are left
+fn vorrat(p: &Panzer) -> Vec<(Griff, String)> {
+    let mut v = Vec::new();
+    if p.am_pult().is_some() {
+        return v;
+    }
+    let jet = p.jet().is_some();
+    if p.nebel > 0 && (!p.bau.nebel.is_empty() || jet) {
+        v.push((Griff::neu("X", "RS_drücken", if jet { "Täuschkörper" } else { "Nebel" }), format!("{}", p.nebel)));
+    }
+    v
+}
+
 #[allow(clippy::too_many_arguments)]
 fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, platz: Platz, st: &Stand, s: &Spiel, warten: bool) {
     let m = h.m;
@@ -700,9 +714,8 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
     } else {
         zeilen.extend(schaeden);
     }
-    // ---- smoke or flares
-    let fuss = (p.nebel > 0 && (!p.bau.nebel.is_empty() || jet.is_some()) && p.am_pult().is_none()).then(|| Griff::neu("X", "RS_drücken", if jet.is_some() { "Täuschkörper" } else { "Nebel" }));
-    let unten = if fuss.is_some() { 36.0 } else { 10.0 };
+    let vorrat = vorrat(p);
+    let unten = if vorrat.is_empty() { 10.0 } else { 12.0 + 24.0 * vorrat.len() as f64 };
     // (not into the map's corner)
     let hoechstens = m.h - 2.0 * m.rand() - if m.klein { 204.0 } else { 232.0 } - 38.0 - 60.0;
     let passen = (((hoechstens - 130.0 - unten) / 24.0) as usize).max(2);
@@ -807,11 +820,11 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
             h.balken(x1 + innen - 56.0, zy - 8.0, 56.0, 7.0, a, z.farbe);
         }
     }
-    if let Some(g) = &fuss {
-        let zy = y + hoch - 14.0;
+    for (i, (g, zahl)) in vorrat.iter().rev().enumerate() {
+        let zy = y + hoch - 14.0 - 24.0 * i as f64;
         let f = Schrift::neu(16.0, LEISE);
         h.griffe(x1, zy, core::slice::from_ref(g), f, None);
-        h.text(x1 + innen, zy, &format!("{}", p.nebel), Schrift::neu(18.0, HELL).fett().rechts());
+        h.text(x1 + innen, zy, zahl, Schrift::neu(18.0, HELL).fett().rechts());
     }
     sitze(h, p, platz, y);
 }
@@ -820,8 +833,8 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
 fn sitze(h: &mut Hud, p: &Panzer, platz: Platz, y: f64) {
     let namen = plaetze(p);
     let mut x = h.m.rand();
-    const TASTEN: [&str; 3] = ["F1", "F2", "F3"];
-    for (i, n) in namen.iter().enumerate().filter(|(_, n)| !n.is_empty()) {
+    const TASTEN: [&str; 4] = ["F1", "F2", "F3", "F4"];
+    for (i, n) in namen.iter().enumerate().filter(|(i, n)| !n.is_empty() && *i < TASTEN.len()) {
         let an = i == platz.nr();
         let name = if an { crate::pegasus_hud::pult(p).filter(|_| i == 1).unwrap_or_else(|| t(n)) } else { t(n) };
         let kb = h.taste_breit(TASTEN[i], 21.0);
@@ -983,7 +996,7 @@ fn eck(h: &mut Hud, l: &[Bewaffnung], an: usize, wer: Option<Griff>) {
         let nf = h.passend(&a.name, platz, Schrift::neu(19.0, HELL).fett());
         h.stumm(x + 22.0, y + 34.0, &a.name, nf);
         let feld = [h.px(x), h.px(y), h.px(b), h.px(42.0)];
-        h.sage(feld, &format!("{}  ·  {}", a.name, a.stand));
+        h.sage(feld, &if a.stand.is_empty() { a.name.clone() } else { format!("{}  ·  {}", a.name, a.stand) });
         // ---- how many
         let gross = Schrift::neu(52.0, HELL).fett();
         h.stumm(x + 22.0, y + 90.0, &a.zahl, gross);
@@ -1116,8 +1129,21 @@ fn handwaffen(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, s: &Spiel, 
             bild: Zeichen::Modell(Quelle::Waffe(w.clone())),
         });
     }
+    // ---- the hand grenades; the one he throws is what he has in his hand
+    for (k, (w, n)) in WUERFE.iter().zip(sch.granaten).enumerate() {
+        l.push(Bewaffnung {
+            griff: Some(Griff::mit(ZIFFER.get(k + 3).copied().unwrap_or(""), "", String::new())),
+            name: t(w.name),
+            zahl: format!("{n}"),
+            rest: None,
+            stand: String::new(),
+            zeigt: None,
+            laedt: None,
+            bild: Zeichen::Ohne,
+        });
+    }
     // (which one he takes up is lit at once, while it still comes up)
-    let an = sch.soll.map_or(usize::MAX, |k| l.iter().position(|b| b.griff.as_ref().is_some_and(|g| g.tasten == ZIFFER[k as usize % 9])).unwrap_or(usize::MAX));
+    let an = sch.wurf.map(|w| w.0 + 3).or(sch.soll).map_or(usize::MAX, |k| l.iter().position(|b| b.griff.as_ref().is_some_and(|g| g.tasten == ZIFFER[k as usize % 9])).unwrap_or(usize::MAX));
     l.push(Bewaffnung { griff: Some(Griff::mit("3", "", String::new())), name: t("Hände"), zahl: String::new(), rest: None, stand: String::new(), zeigt: None, laedt: None, bild: Zeichen::Ohne });
     eck(h, &l, an, None);
     // ---- the weapon itself from the side

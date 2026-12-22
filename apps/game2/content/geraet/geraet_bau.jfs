@@ -1,0 +1,223 @@
+// (Munster) Was alles Handgerät und die Munition teilt (granaten.jfs, patronen.jfs, geschosse.jfs, ausruestung.jfs ...): die Materialien, das Werkzeug
+// für kleine Dinge, die Passung, die Kameras.  Requisiten im Stil der Handwaffen (../waffen/WAFFE.md): der erkennbare Umriss in wahrer Größe aus klaren,
+// gefasten Formen, kein Innenleben, keine Marken.
+//
+// Der Bezug überall: Meter, y nach oben, vorn +z, der tiefste Punkt auf y = 0, die Mitte über dem Ursprung.  Jedes Teil heißt "GRUPPE wort ...": eine
+// Gruppe ist, was sich zusammen bewegt; "koerper" ist fest.  Die Gelenke (Achse, Ruhe, Ende) stehen oben in der Datei des Dings.
+//   modeltool DATEI.jfs --param art=NAME --out ORDNER --cameras --tex 256 --pruefen
+
+let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
+let W = import("../fahrzeuge/jeep_werkzeug.jfs")
+let ww = import("../waffen/waffe_werkzeug.jfs")
+
+let teil = ww.teil
+let kiste = ww.kiste
+let rund = W.rund
+let runde = wz.runde
+let kreis = wz.kreis
+let um_x = wz.um_x
+let um_z = wz.um_z
+
+let _defs = [
+  // ---- Anstrich und Metall
+  ["geraet_oliv", {texture: "paint", color: "#4d5434", tile: 0.16, wear: 0.16, seed: 701}],
+  ["geraet_oliv_hell", {texture: "paint", color: "#6a6f47", tile: 0.16, wear: 0.18, seed: 702}],
+  ["geraet_gruen", {texture: "paint", color: "#35452f", tile: 0.16, wear: 0.16, seed: 703}],
+  ["geraet_sand", {texture: "paint", color: "#9a8558", tile: 0.16, wear: 0.16, seed: 704}],
+  ["geraet_grau", {texture: "paint", color: "#6d7371", tile: 0.20, wear: 0.16, seed: 705}],
+  ["geraet_hell", {texture: "paint", color: "#cbc6b2", tile: 0.16, wear: 0.20, seed: 706}],
+  ["geraet_schwarz", {texture: "paint", color: "#2b2c2a", tile: 0.16, wear: 0.10, seed: 707}],
+  ["geraet_kunststoff", {texture: "paint", color: "#242523", tile: 0.12, wear: 0.06, relief: 0.4, seed: 708}],
+  ["geraet_gelb", {texture: "paint", color: "#d2a62c", tile: 0.16, wear: 0.22, seed: 709}],
+  ["geraet_rot", {texture: "paint", color: "#a8301f", tile: 0.16, wear: 0.16, seed: 710}],
+  ["geraet_orange", {texture: "paint", color: "#d2641e", tile: 0.16, wear: 0.12, seed: 711}],
+  ["geraet_blau", {texture: "paint", color: "#2f5f86", tile: 0.16, wear: 0.16, seed: 712}],
+  ["geraet_stahl", {texture: "zinc", color: "#6e6f6a", tile: 0.12, wear: 0.20, seed: 713}],
+  ["geraet_brueniert", {texture: "zinc", color: "#3b3c3a", tile: 0.12, wear: 0.15, seed: 718}],
+  ["geraet_blank", {texture: "zinc", color: "#a9aba6", tile: 0.20, wear: 0.25, seed: 714}],
+  ["geraet_messing", {texture: "brass", color: "#cfa552", tile: 0.08, wear: 0.25, seed: 715}],
+  ["geraet_kupfer", {texture: "brass", color: "#a5653f", tile: 0.08, wear: 0.22, seed: 716}],
+  ["geraet_stahlhuelse", {texture: "paint", color: "#5b5f4b", tile: 0.08, wear: 0.14, seed: 717}],       // lackierter Stahl: die Hülsen des Ostens
+  // ---- für Großes (Bomben, Flugkörper): weiter gekachelt
+  ["geraet_gross_oliv", {texture: "armor_paint", color: "#4f5638", tile: 0.9, wear: 0.22, seed: 730}],
+  ["geraet_gross_gruen", {texture: "armor_paint", color: "#46543f", tile: 0.9, wear: 0.22, seed: 731}],
+  ["geraet_gross_grau", {texture: "paint", color: "#767d7c", tile: 0.6, wear: 0.24, seed: 732}],
+  ["geraet_gross_weiss", {texture: "paint", color: "#c3c7c5", tile: 0.6, wear: 0.16, seed: 733}],
+  // ---- Stoff, Gummi, Papier
+  ["geraet_gummi", {texture: "rubber", color: "#262624", tile: 0.12, wear: 0.10, seed: 720}],
+  ["geraet_gurt", {texture: "linen", color: "#575b3c", tile: 0.05, wear: 0.30, count: 24, seed: 721}],
+  ["geraet_gurt_schwarz", {texture: "linen", color: "#2c2d2a", tile: 0.05, wear: 0.25, count: 24, seed: 722}],
+  ["geraet_stoff", {texture: "linen", color: "#6b6b49", tile: 0.08, wear: 0.40, count: 40, seed: 723}],
+  ["geraet_verband", {texture: "linen", color: "#d8cfb8", tile: 0.05, wear: 0.25, count: 32, seed: 724}],
+  ["geraet_folie", {texture: "paint", color: "#7b7d5a", tile: 0.10, wear: 0.10, roughness: 0.42, seed: 725}],
+  ["geraet_papier", {texture: "paint", color: "#a78c62", tile: 0.10, wear: 0.25, seed: 726}],
+  ["geraet_holz", {texture: "oak", color: "#9a7446", tile: 0.25, wear: 0.35, seed: 727}],
+  // ---- glatt: Öffnungen, Schrift, Linsen
+  ["geraet_dunkel", {color: "#151513", roughness: 0.7}],
+  ["geraet_schrift", {color: "#d9d5c0", roughness: 0.85}],
+  ["geraet_schrift_gelb", {color: "#d8ab30", roughness: 0.85}],
+  ["geraet_schrift_dunkel", {color: "#1f201c", roughness: 0.85}],
+  ["geraet_linse", {color: "#27333f", roughness: 0.05}],
+  ["geraet_linse_rot", {color: "#5a2529", roughness: 0.05}],
+  ["geraet_scheibe", {color: "#bccac4", roughness: 0.04, alpha: 0.18}],
+  ["geraet_anzeige", {color: "#8d9a7c", roughness: 0.25}],
+  ["geraet_leucht", {color: "#7fd06a", roughness: 0.30}],
+]
+
+fn materialien() { for d in _defs { model.material(d[0], d[1]) } }
+
+// ---- Formen
+
+/// ein Drehkörper [[r, y], ...] um die senkrechte Achse durch (x, z)
+fn dreh(p, n = 16, x = 0, z = 0, glatt = 35) { return geom.lathe(p, n, glatt).move(x, 0, z) }
+
+/// ein Drehkörper [[r, z], ...] um die Achse entlang z durch (x, y); entlang x: dreh_x
+fn dreh_z(p, y = 0, n = 16, x = 0, glatt = 35) { return um_z(p, n, glatt).move(x, y, 0) }
+fn dreh_x(p, y = 0, z = 0, n = 16, glatt = 35) { return um_x(p, n, glatt).move(0, y, z) }
+
+/// eine Walze mit gefasten Kanten: um y von y0 bis y1, um z von z0 bis z1, um x von x0 bis x1
+fn _walze(r, a, b, f) { return [[0, a], [r - f, a], [r, a + f], [r, b - f], [r - f, b], [0, b]] }
+fn walze(r, y0, y1, x = 0, z = 0, n = 14, f = 0.0006) { return geom.lathe(_walze(r, y0, y1, f), n, 35).move(x, 0, z) }
+fn walze_z(r, z0, z1, x = 0, y = 0, n = 14, f = 0.0006) { return um_z(_walze(r, z0, z1, f), n, 35).move(x, y, 0) }
+fn walze_x(r, x0, x1, y = 0, z = 0, n = 14, f = 0.0006) { return um_x(_walze(r, x0, x1, f), n, 35).move(0, y, z) }
+
+/// ein Quader zwischen zwei Ecken, gefast
+fn block(x0, y0, z0, x1, y1, z1, f = 0.001) { return kiste(x0, y0, z0, x1, y1, z1).bevel(math.min(f, 0.42 * math.min(x1 - x0, math.min(y1 - y0, z1 - z0))), 1) }
+
+/// Ringe gleich vieler Punkte zu einem geschlossenen Körper
+fn huelle(ringe, glatt = 35) {
+  let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0).smooth(glatt)
+  return m.check().outward ? m : m.flip()
+}
+
+/// ein Umriss [[x, z], ...], in Stufen [[Anteil, y], ...] nach oben gezogen
+fn turm(umriss, stufen, glatt = 35) { return huelle([[[p[0] * s[0], s[1], p[1] * s[0]] for p in umriss] for s in stufen], glatt) }
+
+/// ein regelmäßiges Vieleck mit runden Ecken: r bis zu den Ecken, rk ihr Halbmesser, k Punkte je Ecke
+fn vieleck(n, r, rk, k = 3, ab = 0) {
+  let l = []
+  let halb = 180.0 / n
+  let m = r - rk
+  for i in 0..n {
+    let w = ab + 360.0 * i / n
+    for j in 0..k {
+      let q = w - halb + 2 * halb * j / (k - 1)
+      l.push([m * math.cos_deg(w) + rk * math.cos_deg(q), m * math.sin_deg(w) + rk * math.sin_deg(q)])
+    }
+  }
+  return l
+}
+
+/// ein Draht oder Rohr mit runden Ecken durch Punkte
+fn draht(r, p, ecke = 0.004, n = 6, je = 3) { return geom.sweep(profile.circle(r, n), len(p) > 2 && ecke > 0 ? rund(p, ecke, je) : p, false, 60) }
+
+/// ein Band b breit (entlang x), d dick, entlang eines Wegs [[z, y], ...]
+fn band(weg, b, d, x = 0, ecke = 0, je = 3) {
+  let p = [[x, q[1], q[0]] for q in weg]
+  return geom.sweep(profile.rect(b, d), ecke > 0 ? rund(p, ecke, je) : p, false, 40)
+}
+
+/// ein geschlossenes Band (ein Gurt um etwas herum), der Weg [[z, y], ...]
+fn schlaufe(weg, b, d, x = 0) { return geom.sweep(profile.rect(b, d), [[x, q[1], q[0]] for q in weg], true, 40) }
+
+/// ein Ring aus Draht in der yz-Ebene, die Mitte bei (x, y, z)
+fn ring(R, r, x, y, z, n = 16, m = 5) { return geom.torus(R, r, n, m).move(0, -r, 0).rotate_z(90).move(x, y, z) }
+
+/// ein Schlitzkopf oder Sechskant auf y = 0, der Kopf h hoch
+fn schraube(r = 0.002, h = 0.001) { return geom.cylinder(r, h, 8) }
+
+/// Riefen: n Rippen rings um eine senkrechte Walze vom Halbmesser r
+fn riefen(r, y0, y1, n = 16, b = 0.0012, h = 0.0006) { return geom.merge([kiste(-b / 2, y0, r - h, b / 2, y1, r + h).rotate_y(360.0 * i / n) for i in 0..n]) }
+
+/// n Flossen rings um die Achse z, die erste in Richtung ab (0: +x, Grad): der Umriss [[z, r], ...] (konvex), d dick, die Kanten gefast
+fn flosse(u, d) { return geom.extrude([[p[1], p[0]] for p in u], d).bevel(d * 0.30, 1).rotate_x(90) }
+fn flossen(n, ab, u, d) { return geom.merge([flosse(u, d).rotate_z(ab + 360.0 * i / n) for i in 0..n]) }
+
+/// Schablonenschrift, die Mitte im Ursprung, in der xy-Ebene, nach +z; h die Versalhöhe
+fn schrift(s, h, d = 0.0003) {
+  let t = geom.text(s, "Inter SemiBold", h, d, {tracking: 60, tolerance: h / 25})
+  return t.m.move(-t.w / 2, -h / 2, -d / 2)
+}
+/// dieselbe auf einer Fläche, die nach oben zeigt (gelesen von +z her), auf der Höhe y
+fn schrift_oben(s, h, x, y, z, w = 0) { return schrift(s, h).rotate_x(-90).rotate_y(w).move(x, y, z) }
+/// dieselbe um eine senkrechte Walze vom Halbmesser r gelegt (jedes Zeichen für sich), die Mitte in Richtung w (0: +z)
+fn schrift_rund(s, h, r, y, w = 0) {
+  let breit = [c == " " ? h * 0.42 : geom.text_size(c, "Inter SemiBold", h).w + h * 0.07 for c in [s[i] for i in 0..len(s)]]
+  let ganz = 0.0
+  for b in breit { ganz += b }
+  let l = []
+  let x = -ganz / 2
+  for i in 0..len(s) {
+    if s[i] != " " { l.push(schrift(s[i], h).move(0, y, r + h * 0.012).rotate_y(w + (x + breit[i] / 2) / r * 180 / math.pi)) }
+    x += breit[i]
+  }
+  return geom.merge(l)
+}
+
+/// Schrift längs auf einer liegenden Walze vom Halbmesser r um (0, 0), gelesen von +x her, die Mitte bei z; w: so weit nach oben gedreht; neig: so
+/// viel Grad läuft die Fläche dort nach vorn zusammen
+fn schrift_laengs(s, h, r, z, w = 35, neig = 0) { return schrift(s, h, h * 0.05).rotate_y(90 - neig).move(r + h * 0.012, 0, z).rotate_z(w) }
+
+// ---- Listen von Teilen {m, mat, name}
+
+fn hin(liste, f) { return [teil(f(t.m), t.mat, t.name) for t in liste] }
+fn grenzen(liste) {
+  let a = [1e9, 1e9, 1e9]
+  let b = [-1e9, -1e9, -1e9]
+  for t in liste {
+    let g = t.m.bounds()
+    a = [math.min(a[0], g.min.x), math.min(a[1], g.min.y), math.min(a[2], g.min.z)]
+    b = [math.max(b[0], g.max.x), math.max(b[1], g.max.y), math.max(b[2], g.max.z)]
+  }
+  return [a, b]
+}
+
+/// setzt die Teile ins Modell: auf y = 0, die Mitte ihrer Box über den Ursprung (o.mitte = false: die Achse bleibt, wo sie ist); die Passung (o.tief: so tief
+/// steckt eine Gruppe in einer anderen, {gruppe: Meter}, sonst 3 mm); vier Kameras, eine davon ein halber Meter vom Auge wie am Tisch
+fn fertig(name, teile, o = {}) {
+  model.name(name)
+  let g = grenzen(teile)
+  let a = g[0]
+  let b = g[1]
+  let mitte = o.get("mitte", true)
+  let v = [mitte ? -(a[0] + b[0]) / 2 : 0, -a[1], mitte ? -(a[2] + b[2]) / 2 : 0]
+  // (wo ein Gelenk am fertigen Modell sitzt: sein Ort in der Funktion plus dieser Versatz)
+  print("Versatz ${v[0]} ${v[1]} ${v[2]}")
+  let gruppen = []
+  for t in teile {
+    model.add(t.m.move(v[0], v[1], v[2]), t.mat, t.name)
+    let w = t.name.split(" ")[0]
+    if !gruppen.contains(w) { gruppen.push(w) }
+  }
+  let tief = o.get("tief", {})
+  for p in gruppen {
+    model.allow("${p} *", "${p} *")
+    for q in gruppen { if q != p { model.allow("${p} *", "${q} *", math.max(tief.get(p, 0.003), tief.get(q, 0.003))) } }
+    model.exempt("${p} *", ["free_end", "hidden", "coincident", "open"])
+  }
+  model.expect_fit(o.get("spalt", 0.0015))
+  model.budget(o.get("budget", 6000))
+  let h = b[1] - a[1]
+  let c = [(a[0] + b[0]) / 2 + v[0], h / 2, (a[2] + b[2]) / 2 + v[2]]
+  let r = vec.len([b[0] - a[0], h, b[2] - a[2]]) / 2
+  let kam = fn(n, x, y, z) {
+    // (die nahe Ebene der Bilder liegt 5 cm vor dem Auge: sehr kleine Dinge aus mehr Abstand mit engerem Feld)
+    let ab = math.max(r / math.sin_deg(15) * 1.02, 0.12)
+    model.camera(n, vec.add(c, vec.mul(vec.norm([x, y, z]), ab)), c, 2.04 * math.asin(r / ab) * 180 / math.pi, 800, 600)
+  }
+  let q = o.get("blick", [0.8, 0.62, 1.0])
+  kam("schraeg", q[0], q[1], q[2])
+  kam("hinten", -q[0] * 0.9, q[1] * 0.8, -q[2])
+  let s = o.get("seite", [1.0, 0.06, 0.02])
+  kam("seite", s[0], s[1], s[2])
+  model.camera("tisch", vec.add(c, vec.mul(vec.norm([0.35, 0.75, 0.75]), math.max(0.5, r * 2.4))), c, 45, 800, 600)
+  // lange Dinge auch von nahem: die Spitze und das Ende
+  let lang = b[2] - a[2]
+  if lang > 3.2 * math.max(h, b[0] - a[0]) {
+    for [n, s] in [["spitze", 1], ["ende", -1]] {
+      let ziel = [c[0], c[1], c[2] + s * lang * 0.40]
+      model.camera(n, vec.add(ziel, vec.mul(vec.norm([0.8, 0.45, s * 0.9]), math.max(lang * 0.42, 0.12))), ziel, 32, 800, 600)
+    }
+  }
+  return nil
+}

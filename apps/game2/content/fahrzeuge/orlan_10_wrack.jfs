@@ -1,0 +1,86 @@
+// (Munster) Die zerbrochene Orlan-10, wie sie nach einem Absturz am Boden liegt, ohne die Schiene: der Rumpf hinter dem Fallschirmfach durchgebrochen, der
+// linke Flügel abgerissen, ein Blatt des Propellers ab, die Kamerakugel herausgefallen, der Schirm halb aus seinem Fach gerutscht.  Kein Feuer.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let lw = import("luft_werkzeug.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let M = import("orlan_10_masse.jfs")
+let T = import("orlan_10_teile.jfs")
+
+let teil = ht.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let ohne = W.ohne
+let auf_boden = W.auf_boden
+
+/// eine Zahl zwischen a und b, zu jeder Saat dieselbe
+fn _zahl(saat, a, b) { let q = math.sin_deg(saat * 78.233 + 11.0) * 437.58; return a + (b - a) * (q - math.floor(q)) }
+/// ein Splitter der Haut: ein flaches, schiefes Dreieck in der xz-Ebene
+fn _splitter(saat, r) { return wz.platte([[[-r * _zahl(saat, 0.5, 1.0), -r * 0.45], [r * _zahl(saat + 1, 0.4, 1.0), -r * _zahl(saat + 2, 0.1, 0.6)], [r * _zahl(saat + 3, -0.5, 0.5), r * _zahl(saat + 4, 0.5, 1.1)]]], 0, 0.0022, 0.0) }
+/// der Rand eines Bruchs um die Form bei z: dunkle Fasern, die in die Richtung s (1: nach vorn) abstehen
+fn _fasern(z, s, saat, f = 0.93) {
+  let l = []
+  for k in 0..14 {
+    // (oben, wo die Klappe war, ist keine Haut)
+    if s < 0 && k > 5 && k < 9 { continue }
+    let p = lw.punkt(T.F, z, 1.0 * k)
+    let q = _zahl(saat + k, 0.012, 0.042)
+    l.push(wz.rohr_durch(0.0022, [[p.x * f, p.y * f, z - s * 0.004], [p.x * 0.96 + _zahl(saat + 2 * k, -0.006, 0.006), p.y * 0.96 + _zahl(saat + 3 * k, -0.006, 0.006), z + s * q]], 4))
+  }
+  return geom.merge(l)
+}
+/// zerknülltes Tuch auf dem Boden: ein flacher Fladen mit Falten, die von der Mitte ausgehen
+fn _tuch(r, saat, hoch, falten) {
+  let n = 36
+  let ring = fn(f, h) { return [vec(r * f * (1.0 + 0.11 * math.sin_deg(20.0 * k + saat * 40) + 0.07 * math.sin_deg(50.0 * k + saat * 17)) * math.cos_deg(-10.0 * k), h * (0.30 + 0.70 * math.abs(math.sin_deg(5.0 * falten * k + saat * 31 + 60 * f))), r * f * (1.0 + 0.09 * math.sin_deg(30.0 * k + saat * 23)) * math.sin_deg(-10.0 * k)) for k in 0..n] }
+  let m = cage.loft([ring(1.0, 0.0), ring(1.03, hoch * 0.22), ring(0.84, hoch * 0.62), ring(0.60, hoch * 0.86), ring(0.34, hoch), ring(0.10, hoch * 0.80)], true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(30)
+}
+/// ein Gelenk an seinem Platz am Rumpf, um w gedreht
+fn _an(n, teile, w) { let g = [q for q in M.GELENKE if q.name == n][0]; return bewegt(teile, fn(m) { return m.rotate(w, vec(g.achse)).move(g.ort[0], g.ort[1], g.ort[2]) }) }
+
+fn wrack() {
+  let r = T.rumpf()
+  let t = []
+  // ---- vorn: Rumpf mit Flügelmitte und rechtem Flügel, er liegt auf dem Bauch und der rechten Flügelspitze
+  let v = ohne(nur(r, ["rumpf vorn", "rumpf fluegel mitte"]), ["rumpf vorn haube", "rumpf vorn schirm gurte"])
+  for q in nur(r, ["rumpf vorn haube"]) { v.push(teil(q.m.soft_move([0.072, -0.052, 0.500], 0.095, [-0.024, 0.016, 0.0]), q.mat, q.name)) }
+  let f = ohne(nur(r, ["rumpf fluegel rechts"]), ["rumpf fluegel rechts stange"])
+  v += bewegt(f, fn(m) { return m.move(0.400, -T.Y, 0).rotate_z(3.5).rotate_y(4.0).move(-0.400, T.Y, 0) })
+  v += _an("propeller", T.gelenk_kurz(0.130), 58.0) + _an("kamera schwenk", nur(T.gelenk("kamera schwenk"), ["gelenk kamera schwenk drehkranz"]), 25.0)
+  v.push(teil(_fasern(T.KLAPPE[1] + 0.004, -1.0, 5, 0.970), T.KOHLE, "rumpf vorn bruch"))
+  // (am linken Ende der Flügelmitte stehen der abgerissene Holm und Fasern heraus)
+  v.push(teil(geom.merge([W.walze(0.0050, 0.385, 0.452, T.Y - 0.002, 0.036, 8), W.walze(0.0035, 0.385, 0.424, T.Y - 0.004, -0.060, 6)] + [wz.rohr_durch(0.0016, [[0.394, T.Y + _zahl(k, -0.008, 0.008), 0.085 - 0.026 * k], [_zahl(k + 40, 0.410, 0.440), T.Y + _zahl(k + 20, -0.016, 0.016), 0.085 - 0.026 * k + _zahl(k + 60, -0.012, 0.012)]], 4) for k in 0..8]), T.KOHLE, "rumpf fluegel mitte bruch"))
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate_x(0.5).rotate_z(8.8).rotate_y(-14) }))
+  // ---- das Heck liegt dahinter auf der Seite
+  let h = nur(r, ["rumpf heck", "rumpf leitwerk"])
+  let u = [lw.punkt(T.F, T.KLAPPE[1] - 0.0015, 1.0 * k) for k in 0..14]
+  h.push(teil(_fasern(T.KLAPPE[1] - 0.006, 1.0, 31), T.KOHLE, "rumpf heck bruch"))
+  h.push(teil(geom.region([[[p.x * 0.93, 0.008 + (p.y - 0.008) * 0.93] for p in u]], 0.0025, {}).move(0, 0, T.KLAPPE[1] - 0.0025), "panzer_dunkel", "rumpf heck bruchflaeche"))
+  t += auf_boden(bewegt(h, fn(m) { return m.move(0, 0, 0.700).rotate_z(-52).rotate_x(16.5).rotate_y(33).move(-0.200, 0, -1.050) }))
+  // ---- der linke Flügel liegt für sich
+  let l = nur(r, ["rumpf fluegel links"])
+  l.push(teil(geom.merge([wz.rohr_durch(0.0016, [[0.406, T.Y + _zahl(k + 7, -0.008, 0.008), 0.085 - 0.026 * k], [_zahl(k + 47, 0.362, 0.392), T.Y + _zahl(k + 27, -0.014, 0.014), 0.085 - 0.026 * k]], 4) for k in 0..8]), T.KOHLE, "rumpf fluegel links bruch"))
+  t += auf_boden(bewegt(l, fn(m) { return m.move(-0.900, -T.Y, 0).rotate_z(5.6).rotate_y(-38).move(1.150, 0, 0.780) }))
+  // ---- was einzeln liegt: die Kugel, das Lager, die Klappe, das Ende des Propellerblatts, Splitter
+  t += auf_boden(bewegt(T.gelenk("kamera neigung"), fn(m) { return m.rotate_x(-35).rotate_z(20).rotate_y(70).move(0.340, 0, 0.900) }))
+  t += auf_boden(bewegt(T.gelenk("fallschirmklappe"), fn(m) { return m.rotate_z(180).rotate_y(50).move(-1.120, 0, -0.420) }))
+  t += auf_boden([teil(T.blattende().rotate_x(90).rotate_z(8).rotate_y(115).move(0.420, 0, 1.240), T.KOHLE, "blatt")])
+  // der Schirm: zusammengefallener Stoff hinter dem Fach, orange, ein Teil umgeschlagen und weiß, dazu seine Leinen
+  t.push(teil(_tuch(0.360, 7, 0.052, 7).scale(1.20, 1.0, 0.80).rotate_y(24).move(-0.480, 0.0, -0.760), T.SCHIRM, "schirm orange"))
+  t.push(teil(geom.merge(_tuch(0.200, 23, 0.082, 5).scale(1.30, 1.0, 0.72).rotate_y(-38).move(-0.640, 0.0, -0.700), _tuch(0.130, 31, 0.070, 4).scale(1.5, 1.0, 0.65).rotate_y(50).move(-0.250, 0.0, -0.660)), T.WEISS, "schirm weiss"))
+  t.push(teil(geom.merge([wz.rohr_durch(0.0016, W.rund([[-0.130 + 0.012 * k, 0.040, -0.560], [-0.030 + 0.050 * k, 0.0030, -0.680 - 0.020 * k], [-0.180 + 0.090 * k, 0.0030, -0.960 - 0.030 * k], [-0.400, 0.030, -0.830 + 0.020 * k]], 0.08, 3), 4) for k in 0..4]), T.SEIL, "leinen"))
+  let s1 = []
+  let s2 = []
+  for k in 0..22 {
+    let w = 360.0 * _zahl(k * 3 + 1, 0.0, 1.0)
+    let e = _zahl(k * 5 + 2, 0.25, 1.15)
+    let m = _splitter(k * 7, _zahl(k + 90, 0.012, 0.034)).rotate_y(w).move(e * math.sin_deg(w) + 0.10, 0.0, e * math.cos_deg(w) * 0.9 + 0.15)
+    if k % 3 == 0 { s2.push(m) } else { s1.push(m) }
+  }
+  t.push(teil(geom.merge(s1), T.WEISS, "splitter haut"))
+  t.push(teil(geom.merge(s2), T.KOHLE, "splitter kohle"))
+  return [teil(q.m, q.mat, "wrack ${q.name}") for q in t]
+}

@@ -1,0 +1,90 @@
+// (Munster) Die Maße der gezogenen 35-mm-Zwillingsflak: was PANZER.md und FAHRZEUG.md („Anhänger“) verlangen, dazu ein paar Zahlen nur für das Modell.
+// Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, z = 0 die Mitte des Drehkranzes, genau zwischen den zwei
+// Achsen; vorn +z ist, wohin die Rohre auf dem Marsch und beim Aufstellen zeigen; gezogen wird sie nach hinten, an der Deichsel (−z).  Fahrend 7,8 m
+// lang, 2,26 m breit.
+let NAME = "35-mm-Zwillingsflak"
+let ANTRIEB = "gezogen"
+
+// ---- zwei Achsen, vier Räder an senkrechten Federbeinen; sie tragen sie auch in Stellung
+let ACHSEN_Z = [1.500, -1.500]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.450
+let ROLLE_Y = 0.450
+let AUS = 0.10
+let EIN = 0.12
+let SPUR = 0.985
+let SPUR_JE = [0.985, 0.985]
+let REIFEN = 0.250
+let KETTENBREITE = 0.250
+let LENKEN = [0.0, 0.0]
+let EINSCHLAG = 0
+let ANGETRIEBEN = [0, 0]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Drehkranz; turm: die Plattform mit Sitz, Visier und Munitionskästen, sie dreht rundum; rohr: beide Kanonen an ihrem Querrohr
+let DACH = 0.920
+let TURM_X = 0.0
+let TURM_Z = 0.0
+let ZAPFEN = [0.740, -0.280]
+let MUENDUNG = 4.180
+let MUENDUNGEN = [[-0.440, 0.0, 4.180], [0.440, 0.0, 4.180]]
+let RUECKLAUF = 0.055
+// so weit heben sich die Rohre im Modell (Grad): dazwischen stößt nichts an
+let ROHR_VON = -5
+let ROHR_BIS = 85
+let TURM_MG = nil
+let BUG_MG = nil
+// über und vor dem Fenster des Visiers: so bleibt der Blick auf seinem Bogen von -5 bis 85 Grad immer über Gehäuse und Lehne
+let OPTIK = [0.0, 0.600, 0.340]
+let NEBEL = []
+// das Auge des Richtschützen über seinem Sitz zwischen den Kanonen, so hoch, dass er über das Visier schaut; SITZ: seine Hüfte (Bezug des Turms)
+let KUPPEL = [0.0, -0.660]
+let KUPPEL_Y = 1.360
+let SITZ = [0.0, 0.520, -0.780]
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let SEHSCHLITZ = [1.500, 1.700, -2.600]
+// (niemand sitzt darauf: wer in INSASSEN steht, dreht sich nicht mit dem Turm)
+let INSASSEN = []
+
+// ---- gezogen: die Öse (Bezug der wanne), wie weit sich das Gespann knickt (Grad), die Last an der Öse als Anteil des Gewichts
+let OESE = [0.0, 0.950, -3.750]
+let KNICK = 54
+let STUETZLAST = 0.04
+// die vier Teller, die in Stellung auf den Boden kommen: das Gelenk des Stempels und der Punkt darin
+let STUETZEN = [["stempel vorn links", 0.0, -0.340, -0.810], ["stempel vorn rechts", 0.0, -0.340, -0.810], ["stempel hinten links", 0.0, -0.340, 0.810], ["stempel hinten rechts", 0.0, -0.340, 0.810]]
+// auf dem Marsch liegen die Rohre waagerecht nach vorn in ihrer Stütze; in Stellung heben sie sich erst einmal so weit
+let MARSCH_TURM = 0
+let MARSCH_ROHR = 0.0
+let SCHWENK_ROHR = 12.0
+
+// ---- die Mannschaft daneben (x, z, wohin sie schaut in Grad): der Geschützführer hinten links, zwei Ladeschützen an den Kästen, einer am Aggregat
+let STEHEN = [[2.700, -1.900, 0], [1.750, -0.150, -85], [-1.750, -0.150, 85], [-1.500, -2.700, 50]]
+
+// ---- was sich bewegt.  arm: schwenkt um seinen senkrechten Bolzen am Rahmen hinaus (auf dem Marsch liegt er am Rahmen an); auszug: schiebt sich aus
+// ihm heraus; stempel: die Spindel mit dem Teller geht auf den Boden; rohrstuetze: hält auf dem Marsch die Rohre, klappt sonst nach hinten auf den Rahmen
+let GELENKE = [
+  {name: "rohrstuetze", an: "wanne", ort: [0.0, 0.900, 1.970], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 88, ruhe: 0, tempo: 32, nutzen: "spreizen"},
+  {name: "arm vorn links", an: "wanne", ort: [0.620, 0.600, 0.980], achse: [0, -1, 0], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 22, nutzen: "spreizen"},
+  {name: "arm vorn rechts", an: "wanne", ort: [-0.620, 0.600, 0.980], achse: [0, 1, 0], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 22, nutzen: "spreizen"},
+  {name: "arm hinten links", an: "wanne", ort: [0.620, 0.600, -0.980], achse: [0, 1, 0], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 22, nutzen: "spreizen"},
+  {name: "arm hinten rechts", an: "wanne", ort: [-0.620, 0.600, -0.980], achse: [0, -1, 0], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 22, nutzen: "spreizen"},
+  {name: "auszug vorn links", an: "arm vorn links", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "schub", von: 0.0, bis: 0.5, ruhe: 0.0, tempo: 0.60, nutzen: "spreizen"},
+  {name: "auszug vorn rechts", an: "arm vorn rechts", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "schub", von: 0.0, bis: 0.5, ruhe: 0.0, tempo: 0.60, nutzen: "spreizen"},
+  {name: "auszug hinten links", an: "arm hinten links", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "schub", von: 0.0, bis: 0.5, ruhe: 0.0, tempo: 0.60, nutzen: "spreizen"},
+  {name: "auszug hinten rechts", an: "arm hinten rechts", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "schub", von: 0.0, bis: 0.5, ruhe: 0.0, tempo: 0.60, nutzen: "spreizen"},
+  {name: "stempel vorn links", an: "auszug vorn links", ort: [0.0, 0.0, 0.0], achse: [0, -1, 0], art: "schub", von: 0.0, bis: 0.38, ruhe: 0.0, tempo: 0.20, nutzen: "senken"},
+  {name: "stempel vorn rechts", an: "auszug vorn rechts", ort: [0.0, 0.0, 0.0], achse: [0, -1, 0], art: "schub", von: 0.0, bis: 0.38, ruhe: 0.0, tempo: 0.20, nutzen: "senken"},
+  {name: "stempel hinten links", an: "auszug hinten links", ort: [0.0, 0.0, 0.0], achse: [0, -1, 0], art: "schub", von: 0.0, bis: 0.38, ruhe: 0.0, tempo: 0.20, nutzen: "senken"},
+  {name: "stempel hinten rechts", an: "auszug hinten rechts", ort: [0.0, 0.0, 0.0], achse: [0, -1, 0], art: "schub", von: 0.0, bis: 0.38, ruhe: 0.0, tempo: 0.20, nutzen: "senken"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- womit es zusammenstößt: der Rahmen zwischen und mit den Rädern; Plattform, Kästen und Kanonen
+let WANNE_MITTE = [0.0, 0.800, 0.0]
+let WANNE_HALB = [1.080, 0.330, 2.000]
+let TURM_MITTE = [0.0, 0.620, -0.150]
+let TURM_HALB = [1.080, 0.560, 0.800]

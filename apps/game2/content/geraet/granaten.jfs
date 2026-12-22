@@ -1,0 +1,169 @@
+// (Munster) Handgranaten und die Nebelhandgranate: art=dm51a1 (die erste), rgd_5, nebelhandgranate, m67, f_1, l109a2, df_37 (G08 bis G14).
+//   modeltool granaten.jfs --param art=rgd_5 --out DIR --cameras --tex 256 --pruefen
+// Sie stehen auf ihrem Boden, die Achse des Körpers durch den Ursprung, der Bügel vorn (+z), der Ring links (+x).  zustand=getragen (sonst) oder geworfen:
+// ohne Splint und Bügel, so liegt und fliegt sie.
+//
+// Gruppen und ihre Gelenke:
+//   koerper   der Körper mit dem Kopf (fest)
+//   buegel    der Bügel; dreht um x durch BUEGEL (hinten am Kopf), 0 angelegt, -110 Grad weggesprungen, dann fällt er ab
+//   splint    der Splint mit dem Ring; Schub entlang +x, 0 gesteckt, 0,030 m gezogen, dann ist er weg
+let B = import("geraet_bau.jfs")
+let ww = import("../waffen/waffe_werkzeug.jfs")
+let teil = B.teil
+let art = params.get("art", "dm51a1")
+let geworfen = params.get("zustand", "getragen") == "geworfen"
+B.materialien()
+
+/// der Kopf auf der Höhe y (Oberkante des Körpers): ein Hals, der Zünderkopf mit den Lagern für Bügel und Splint, oben bei y + h; Teile
+fn kopf(y, h, r, mat, mat_hals) {
+  return [teil(B.dreh([[0, y - 0.004], [r * 1.30, y - 0.004], [r * 1.30, y + h * 0.10], [r * 1.12, y + h * 0.16], [r * 1.12, y + h * 0.34], [0, y + h * 0.34]], 12), mat_hals, "koerper hals"),
+    teil(geom.merge(B.dreh([[0, y + h * 0.30], [r, y + h * 0.30], [r, y + h * 0.72], [0, y + h * 0.72]], 12), B.block(-0.0062, y + h * 0.42, -r * 1.02, 0.0062, y + h - 0.0012, r * 1.06, 0.0012), B.walze_x(0.0019, -0.0088, 0.0088, y + h - 0.0052, -r * 0.62, 8, 0.0004)), mat, "koerper kopf")]
+}
+
+/// der Bügel: über den Kopf (Oberkante y) nach vorn und am Körper hinab entlang der Punkte weg [[z, y], ...]; ein Blech mit einer Sicke
+fn buegel(weg, b, mat) {
+  return [teil(geom.merge(B.band(weg, b, 0.0013, 0, 0.006, 3), B.band([[p[0] + (i > 1 ? 0.0009 : 0.0), p[1] + (i < 2 ? 0.0009 : 0.0)] for [i, p] in _nummer(weg)], b * 0.36, 0.0012, 0, 0.006, 3), B.block(-b / 2 - 0.0009, weg[0][1] - 0.0062, weg[0][0] - 0.0022, -b / 2 + 0.0007, weg[0][1] + 0.0007, weg[0][0] + 0.0075, 0.0004), B.block(b / 2 - 0.0007, weg[0][1] - 0.0062, weg[0][0] - 0.0022, b / 2 + 0.0009, weg[0][1] + 0.0007, weg[0][0] + 0.0075, 0.0004)), mat, "buegel blech")]
+}
+fn _nummer(l) { return [[i, l[i]] for i in 0..len(l)] }
+
+/// der Splint quer durch den Kopf bei (y, z), links der Ring (Halbmesser R), schräg herabhängend
+fn splint(y, z, R, mat = "geraet_blank") {
+  return [teil(geom.merge(B.draht(0.0009, [[-0.0105, y - 0.0012, z], [-0.0085, y, z], [0.0125, y, z]], 0.001, 5, 2), geom.torus(0.0021, 0.0008, 8, 5).move(0, -0.0008, 0).rotate_x(90).move(0.0142, y, z)), mat, "splint stift"),
+    teil(B.ring(R, 0.0010, 0, -R, 0, 18, 5).rotate_z(14).move(0.0152, y + 0.0010, z), mat, "splint ring")]
+}
+
+/// ein Sechseck mit runden Ecken als Mantel, dazwischen zwei Nuten; oben die Schulter
+fn dm51a1() {
+  let u = B.vieleck(6, 0.0290, 0.0085, 4, 0)
+  let t = [teil(B.turm(u, [[0.93, 0.0], [1.0, 0.0022], [1.0, 0.0205], [0.955, 0.0220], [0.955, 0.0240], [1.0, 0.0255], [1.0, 0.0455], [0.955, 0.0470], [0.955, 0.0490], [1.0, 0.0505], [1.0, 0.0670], [0.90, 0.0720], [0.62, 0.0730]]), "geraet_oliv", "koerper mantel"),
+    teil(B.dreh([[0, 0.0700], [0.0195, 0.0700], [0.0195, 0.0752], [0.0178, 0.0770], [0, 0.0770]], 16), "geraet_kunststoff", "koerper deckel"),
+    teil(B.riefen(0.0194, 0.0732, 0.0750, 18, 0.0016, 0.0007), "geraet_kunststoff", "koerper riefen")]
+  // die Kennzeichnung: ein gelber Streifen im oberen Feld, darunter Schablonenschrift auf zwei Seiten
+  t.push(teil(B.turm(u, [[1.004, 0.0585], [1.010, 0.0590], [1.010, 0.0630], [1.004, 0.0635]]), "geraet_gelb", "koerper streifen"))
+  let flach = (0.0290 - 0.0085) * math.cos_deg(30) + 0.0085
+  t.push(teil(geom.merge([B.schrift(s, 0.0062).move(0, y, flach).rotate_y(w) for [s, y, w] in [["HE", 0.0358, 60], ["07-26", 0.0112, 60], ["HE", 0.0358, -120], ["07-26", 0.0112, -120]]]), "geraet_schrift_gelb", "koerper schrift"))
+  t += kopf(0.0770, 0.0290, 0.0088, "geraet_stahl", "geraet_blank")
+  if !geworfen {
+    t += buegel([[-0.0095, 0.1066], [0.0125, 0.1066], [0.0250, 0.0900], [0.0282, 0.0700], [0.0282, 0.0300], [0.0304, 0.0262]], 0.0130, "geraet_oliv")
+    t += splint(0.0958, 0.0050, 0.0130)
+  }
+  return t
+}
+
+/// zwei Schalen aus Blech mit dem Falz in der Mitte, oben und unten je eine kleine Stufe
+fn rgd_5() {
+  let p = [[0, 0.0], [0.0105, 0.0], [0.0120, 0.0012], [0.0130, 0.0040], [0.0205, 0.0085], [0.0258, 0.0165], [0.0280, 0.0260], [0.0284, 0.0355], [0.0300, 0.0362], [0.0300, 0.0400], [0.0284, 0.0407], [0.0280, 0.0500], [0.0258, 0.0595], [0.0205, 0.0680], [0.0148, 0.0725], [0.0135, 0.0760], [0, 0.0760]]
+  let t = [teil(B.dreh(p, 24), "geraet_gruen", "koerper schalen")]
+  t.push(teil(B.schrift_rund("RG5", 0.0070, 0.0281, 0.0498, 90), "geraet_schrift", "koerper schrift"))
+  t.push(teil(B.schrift_rund("14-26", 0.0052, 0.0272, 0.0215, 90), "geraet_schrift", "koerper schrift klein"))
+  t.push(teil(B.dreh([[0, 0.0740], [0.0112, 0.0740], [0.0112, 0.0790], [0.0098, 0.0800], [0.0098, 0.0920], [0, 0.0920]], 12), "geraet_blank", "koerper gewinde"))
+  t += kopf(0.0890, 0.0270, 0.0075, "geraet_blank", "geraet_blank")
+  if !geworfen {
+    t += buegel([[-0.0085, 0.1166], [0.0120, 0.1166], [0.0190, 0.1060], [0.0215, 0.0880], [0.0305, 0.0620], [0.0318, 0.0400], [0.0312, 0.0280]], 0.0115, "geraet_oliv_hell")
+    t += splint(0.1062, 0.0045, 0.0135)
+  }
+  return t
+}
+
+/// eine Dose mit gebördelten Rändern, dem weißen Streifen und den Löchern, aus denen der Rauch kommt (oben im Kranz, einige in der Schulter)
+fn nebelhandgranate() {
+  let R = 0.0300
+  let p = [[0, 0.0020], [R - 0.0030, 0.0020], [R - 0.0024, 0.0], [R + 0.0002, 0.0], [R + 0.0010, 0.0010], [R + 0.0010, 0.0032], [R, 0.0044], [R, 0.0300], [R - 0.0009, 0.0310], [R - 0.0009, 0.0330], [R, 0.0340], [R, 0.0780], [R - 0.0009, 0.0790], [R - 0.0009, 0.0810], [R, 0.0820], [R, 0.0996], [R + 0.0010, 0.1008], [R + 0.0010, 0.1032], [R, 0.1042], [R - 0.0022, 0.1042], [R - 0.0030, 0.1022], [0.0150, 0.1022], [0.0130, 0.1046], [0, 0.1046]]
+  let t = [teil(B.dreh(p, 24), "geraet_oliv", "koerper dose")]
+  t.push(teil(B.dreh([[R - 0.0020, 0.0846], [R + 0.0003, 0.0846], [R + 0.0003, 0.0966], [R - 0.0020, 0.0966]], 24), "geraet_hell", "koerper streifen"))
+  t.push(teil(geom.merge([geom.cylinder(0.0024, 0.0008, 10).move(0.0205, 0.1018, 0).rotate_y(22.5 + 45 * i) for i in 0..8]), "geraet_dunkel", "koerper loecher"))
+  t.push(teil(geom.merge([geom.cylinder(0.0022, 0.0008, 10).rotate_x(90).move(0, 0.0165, R - 0.0004).rotate_y(30 + 60 * i) for i in 0..6]), "geraet_dunkel", "koerper loecher unten"))
+  t.push(teil(geom.merge([B.schrift_rund(s, h, R, y, w) for [s, h, y, w] in [["NEBEL", 0.0092, 0.0625, 100], ["11-26", 0.0056, 0.0470, 100], ["NEBEL", 0.0092, 0.0625, -80], ["11-26", 0.0056, 0.0470, -80]]]), "geraet_schrift", "koerper schrift"))
+  t += kopf(0.1040, 0.0280, 0.0085, "geraet_stahl", "geraet_blank")
+  if !geworfen {
+    t += buegel([[-0.0095, 0.1326], [0.0130, 0.1326], [0.0300, 0.1130], [0.0324, 0.0930], [0.0324, 0.0420], [0.0344, 0.0376]], 0.0135, "geraet_blank")
+    t += splint(0.1220, 0.0050, 0.0140)
+  }
+  return t
+}
+
+/// eine Kugel mit Naht und flachem Boden, dazu die Drahtklammer um den Bügel
+fn m67() {
+  let R = 0.0318
+  let p = [[0, 0.0], [0.0120, 0.0]]
+  for i in 0..9 { let w = -62 + 14.0 * i; p.push([R * math.cos_deg(w), 0.0300 + R * math.sin_deg(w)]); if i == 4 { p += [[R, 0.0288], [R + 0.0011, 0.0292], [R + 0.0011, 0.0308], [R, 0.0312]] } }
+  p = p + [[0.0142, 0.0600], [0.0142, 0.0640], [0, 0.0640]]
+  let t = [teil(B.dreh(p, 24), "geraet_oliv", "koerper kugel")]
+  t.push(teil(B.schrift_rund("HE 67", 0.0066, R * 0.985, 0.0376, 90), "geraet_schrift_gelb", "koerper schrift"))
+  t.push(teil(B.schrift_rund("03-26", 0.0050, R * 0.955, 0.0200, 90), "geraet_schrift_gelb", "koerper schrift klein"))
+  t += kopf(0.0640, 0.0260, 0.0085, "geraet_blank", "geraet_blank")
+  if !geworfen {
+    t += buegel([[-0.0095, 0.0906], [0.0130, 0.0906], [0.0270, 0.0720], [0.0345, 0.0500], [0.0350, 0.0300], [0.0320, 0.0130]], 0.0130, "geraet_oliv_hell")
+    t += splint(0.0806, 0.0050, 0.0135)
+    t.push(teil(B.draht(0.0008, [[-0.0100, 0.0668, 0.0], [-0.0092, 0.0672, 0.0300], [0.0092, 0.0672, 0.0300], [0.0100, 0.0668, 0.0]], 0.004, 5), "geraet_blank", "splint klammer"))
+  }
+  return t
+}
+
+/// der gekerbte Eikörper der alten Splittergranaten: Reihen von Feldern auf dem Drehkörper p (r über der Höhe), n rundum
+fn _felder(reihen, n, r, dick) {
+  let l = []
+  let halb = 180.0 / n - 3.4
+  for z in reihen {
+    let ringe = []
+    for [y, d] in [[z[0], 0.0], [z[0] + 0.0010, dick], [z[1] - 0.0010, dick], [z[1], 0.0]] {
+      let a = r(y) + d
+      let q = d > 0 ? halb : halb + 1.6
+      ringe.push([[a * math.sin_deg(-q), y, a * math.cos_deg(-q)], [a * math.sin_deg(0), y, a * math.cos_deg(0)], [a * math.sin_deg(q), y, a * math.cos_deg(q)], [(r(y) - 0.0030) * math.sin_deg(q), y, (r(y) - 0.0030) * math.cos_deg(q)], [(r(y) - 0.0030) * math.sin_deg(-q), y, (r(y) - 0.0030) * math.cos_deg(-q)]])
+    }
+    let f = B.huelle(ringe, 20)
+    for i in 0..n { l.push(f.rotate_y(360.0 * (i + 0.5) / n)) }
+  }
+  return geom.merge(l)
+}
+fn _ei(R, y0, h) { return fn(y) { let q = (y - y0 - h / 2) / (h / 2); return R * math.sqrt(math.max(0.05, 1 - 0.62 * q * q)) } }
+fn _eikoerper(R, h, n, reihen, mat) {
+  let r = _ei(R - 0.0024, 0.0, h)
+  let p = [[0, 0.0], [r(0.0) * 0.86, 0.0]]
+  for i in 0..9 { let y = h * (0.02 + 0.96 * i / 8); p.push([r(y), y]) }
+  p.push([r(h) * 0.80, h])
+  p.push([0, h])
+  let zeilen = [[h * (0.035 + 0.93 * k / reihen) + 0.0008, h * (0.035 + 0.93 * (k + 1) / reihen) - 0.0008] for k in 0..reihen]
+  return [teil(B.dreh(p, 16), mat, "koerper kern"), teil(_felder(zeilen, n, r, 0.0024), mat, "koerper felder")]
+}
+
+fn f_1() {
+  let t = _eikoerper(0.0275, 0.0760, 8, 5, "geraet_gruen")
+  t.push(teil(B.dreh([[0, 0.0740], [0.0140, 0.0740], [0.0140, 0.0790], [0.0112, 0.0806], [0.0098, 0.0810], [0.0098, 0.0920], [0, 0.0920]], 12), "geraet_blank", "koerper gewinde"))
+  t += kopf(0.0890, 0.0270, 0.0075, "geraet_blank", "geraet_blank")
+  if !geworfen {
+    t += buegel([[-0.0085, 0.1166], [0.0120, 0.1166], [0.0195, 0.1060], [0.0225, 0.0860], [0.0300, 0.0620], [0.0312, 0.0400], [0.0306, 0.0280]], 0.0115, "geraet_oliv_hell")
+    t += splint(0.1062, 0.0045, 0.0135)
+  }
+  return t
+}
+
+fn df_37() {
+  let t = _eikoerper(0.0285, 0.0800, 8, 6, "geraet_grau")
+  t.push(teil(B.dreh([[0, 0.0780], [0.0150, 0.0780], [0.0150, 0.0826], [0.0120, 0.0840], [0, 0.0840]], 12), "geraet_messing", "koerper ring"))
+  t += kopf(0.0840, 0.0270, 0.0085, "geraet_messing", "geraet_messing")
+  if !geworfen {
+    t += buegel([[-0.0095, 0.1116], [0.0130, 0.1116], [0.0265, 0.0900], [0.0325, 0.0640], [0.0328, 0.0360], [0.0300, 0.0140]], 0.0120, "geraet_grau")
+    t += splint(0.1012, 0.0050, 0.0145)
+  }
+  return t
+}
+
+/// eine glatte, leicht gestauchte Kugel mit Standring und dunklem Kunststoffkopf
+fn l109a2() {
+  let R = 0.0325
+  let p = [[0, 0.0010], [0.0130, 0.0010], [0.0140, 0.0], [0.0165, 0.0], [0.0172, 0.0020]]
+  for i in 0..9 { let w = -54 + 13.0 * i; p.push([R * math.cos_deg(w), 0.0300 + R * 0.98 * math.sin_deg(w)]) }
+  p = p + [[0.0162, 0.0590], [0.0162, 0.0640], [0, 0.0640]]
+  let t = [teil(B.dreh(p, 24), "geraet_gruen", "koerper kugel"), teil(B.dreh([[R - 0.0030, 0.0400], [R - 0.0004, 0.0400], [R - 0.0009, 0.0436], [R - 0.0030, 0.0436]], 24), "geraet_gelb", "koerper streifen")]
+  t.push(teil(B.schrift_rund("HE 109", 0.0060, R, 0.0270, 90), "geraet_schrift_gelb", "koerper schrift"))
+  t += kopf(0.0640, 0.0310, 0.0092, "geraet_kunststoff", "geraet_kunststoff")
+  if !geworfen {
+    t += buegel([[-0.0100, 0.0956], [0.0135, 0.0956], [0.0290, 0.0740], [0.0355, 0.0500], [0.0358, 0.0300], [0.0325, 0.0120]], 0.0140, "geraet_schwarz")
+    t += splint(0.0840, 0.0050, 0.0140)
+  }
+  return t
+}
+
+let ARTEN = {dm51a1: dm51a1, rgd_5: rgd_5, nebelhandgranate: nebelhandgranate, m67: m67, f_1: f_1, l109a2: l109a2, df_37: df_37}
+B.fertig("Handgranate ${art}", ARTEN[art](), {mitte: false, tief: {buegel: 0.004, splint: 0.030}, blick: [1.0, 0.45, 0.75]})

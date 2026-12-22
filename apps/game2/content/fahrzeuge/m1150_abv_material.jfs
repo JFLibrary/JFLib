@@ -1,0 +1,15 @@
+// (Munster) Die Materialien nur des Minenräumpanzers M1150 ABV; sein Anstrich ist der Sandton des Abrams (abrams_material.jfs), das Übrige:
+// panzer_material.jfs.
+let _defs = [
+  ["m1150_abv_kachel_lack", {texture: "armor_paint", color: "#b09a74", tile: 2.6, wear: 0.70, seed: 511}],          // die Kacheln der Zusatzpanzerung: eine andere Dose Farbe
+  ["m1150_abv_gruen_lack", {texture: "armor_paint", color: "#565a3e", tile: 2.0, wear: 0.60, seed: 512}],           // Olivgrün: was aus dem Depot kam, wie es war
+  ["m1150_abv_pflug_lack", {texture: "armor_paint", color: "#ad9871", tile: 2.4, wear: 0.95, seed: 513}],           // die Streichbleche: bis auf den Stahl zerkratzt
+  ["m1150_abv_blank", {texture: "cast_iron", color: "#8a8780", tile: 0.5, wear: 0.35, seed: 514}],                  // Messer und Zinken: blank geschliffen
+  ["m1150_abv_gelb_lack", {texture: "armor_paint", color: "#a07f2c", tile: 0.7, wear: 0.65, seed: 515}],            // Warnstreifen, Stäbe der Gassenmarkierung
+  ["m1150_abv_kolben", {texture: "zinc", color: "#9da09d", tile: 0.4, wear: 0.15, seed: 516}],                      // Kolbenstangen
+  ["m1150_abv_rutschfest", {texture: "plaster", color: "#8f7d5f", tile: 0.4, wear: 0.7, seed: 517}],                // rauhe Trittflächen
+  ["m1150_abv_leine", {texture: "linen", color: "#b8b093", tile: 0.25, wear: 0.4, count: 44, seed: 518}],           // die gefaltete Räumleine in ihrer Hülle
+  ["m1150_abv_pflug_brand", {texture: "burnt", color: "#86705a", color2: "#5d4e40", tile: 1.6, wear: 0.95, seed: 519}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

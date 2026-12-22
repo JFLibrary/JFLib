@@ -1,0 +1,56 @@
+// (Munster) Die Panzerhaubitze M109A7 Paladin als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
+// zustand, turm, rohr, gelenk_NAME, auf).  Steht die Rohrstütze (gelenk_rohrstuetze=0, so wie beim Fahren), liegt das Rohr darin; zum Richten
+// klappt sie weg.  Das Laufwerk ist das des Bradley (m2a3_bradley_fahrwerk.jfs), wie am Vorbild.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let am = import("abrams_material.jfs")
+let lm = import("m2a3_bradley_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("m109a7_paladin_masse.jfs")
+let F = import("m109a7_paladin_form.jfs")
+let f = import("m2a3_bradley_fahrwerk.jfs")
+let wa = import("m109a7_paladin_wanne.jfs")
+let tu = import("m109a7_paladin_turm.jfs")
+let ro = import("m109a7_paladin_rohr.jfs")
+let ge = import("m109a7_paladin_gelenke.jfs")
+let wr = import("m109a7_paladin_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+am.all()
+lm.all()
+F.pruefe(import("m2a3_bradley_masse.jfs"))
+
+let T = {wanne: wa.wanne, antenne: wa.antenne, turm: tu.turm, rohr: ro.rohr, lauf: ro.lauf, luke: tu.luke, gelenk: ge.gelenk, wrack: wr.wrack,
+  laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, glied: f.glied, schwinge: f.schwinge}
+bau.bauen(M, T, "M109A7 Paladin", {antrieb: "kette"})
+bau.kameras(M, 7.4)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("ganz", [9.5, 3.6, 11.0], [0.0, 1.5, 1.2], 38)
+kam("profil", [40.0, 1.7, 1.2], [0.0, 1.7, 1.2], 16)
+kam("spieler", [4.6, 1.65, 4.4], [0.0, 1.45, 0.2], 70)
+kam("heck", [-3.0, 2.8, -8.6], [0.0, 1.6, -2.6], 36)
+kam("heck_l", [4.8, 3.2, -7.0], [0.2, 1.70, -2.2], 40)
+kam("gabel", [2.2, 2.9, 5.4], [0.0, 1.8, 2.5], 36)
+kam("turm_vorn", [2.6, 4.0, 3.6], [0.0, 2.4, -0.4], 44)
+kam("stirn", [0.6, 2.3, 7.0], [0.0, 1.8, 1.0], 34)
+kam("dach", [-2.8, 6.2, 1.2], [-0.1, 2.8, -1.6], 44)
+kam("kuppel", [-3.0, 4.2, 1.2], [-0.7, 3.1, -0.9], 34)
+kam("bremse", [1.6, 2.7, 8.0], [0.0, 2.36, 5.7], 26)
+kam("flanke", [6.6, 2.3, -0.6], [0.0, 1.5, -0.6], 46)
+kam("flanke_r", [-6.6, 2.3, -0.6], [0.0, 1.5, -0.6], 46)
+kam("fahrer_l", [2.6, 3.0, 3.6], [0.7, 1.7, 1.6], 38)
+// die Augen des Spiels, zum Prüfen: die Zieloptik und der Blick über das MG (mit turm und rohr), der Fahrer, der Kommandant
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let auge = fn(p) {
+  let q = [p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]
+  return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier), q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z]
+}
+kam("auge_optik", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 30)
+kam("auge_mg", auge([M.TURM_MG[0], M.TURM_MG[1] + 0.13, M.TURM_MG[2] - 1.5]), auge([M.TURM_MG[0], M.TURM_MG[1], M.TURM_MG[2] + 20.0]), 50)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("auge_kommandant", [M.KUPPEL[0], M.DACH + M.KUPPEL_Y + 0.45, M.TURM_Z + M.KUPPEL[1]], [M.KUPPEL[0], M.DACH + 0.3, 12.0], 60)
+model.budget(700000)

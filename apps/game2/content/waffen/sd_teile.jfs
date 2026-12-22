@@ -1,0 +1,81 @@
+// (Munster) Was die Waffen mit Schalldämpfer teilen (G95SD, MP7SD): der Schalldämpfer von außen, und das Zusammensetzen aus dem Skript der Waffe
+// ohne ihn.  So geht es:
+//
+//   let sd = import("sd_teile.jfs")      // zuerst: danach setzt das Skript der anderen Waffe nichts mehr selbst ins Modell
+//   let A = import("g95.jfs")            // ihre Funktionen waffe() und gelenk(name), ihre Maße A.M
+//   let M = import("g95sd_masse.jfs")
+//   fn waffe() { return sd.ohne(A.waffe(), "waffe feuerdaempfer") + sd.daempfer(...) }
+//   sd.bauen(M, {waffe: waffe, gelenk: A.gelenk}, A.M)
+//   sd.kameras(M)
+//   sd.budget(12000)
+//
+// waffe_bau.jfs kennt in_die_hand(), aber keinen Weg zurück; darum stehen bauen, kameras und budget hier noch einmal, mit denselben Parametern
+// (teile, gelenk_NAME, auf, halb).  In der Hand des Soldaten (../militaer/soldat.jfs ruft mit waffe=NAME oder pose=waffe_NAME_...) tun sie nichts.
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+bau.in_die_hand()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let IN_HAND = "${params.get("waffe", "")}" != "" || "${params.get("pose", "")}".starts_with("waffe_")
+
+/// die Teile ohne die, deren Name mit anfang beginnt (die Mündung, die im Schalldämpfer verschwindet)
+fn ohne(teile, anfang) { return [t for t in teile if !t.name.starts_with(anfang)] }
+
+/// der Schalldämpfer von z0 bis z1 mit dem Halbmesser r auf der Seelenachse y: hinten der gerändelte Ring, mit dem er sitzt, der glatte Mantel mit
+/// zwei Rillen, vorn die Kappe mit ihren Kerben und dem dunklen Loch
+fn daempfer(z0, z1, r, y, mat) {
+  let a = z0 + 0.0260
+  let b = z1 - 0.0160
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe daempfer ${name}")) }
+  let rand = [kiste(-0.0010, r * 0.90 - 0.0006, z0 + 0.0050, 0.0010, r * 0.90 + 0.0007, z0 + 0.0200).rotate_z(360.0 / 16 * i).move(0, y, 0) for i in 0..16]
+  add(geom.merge([ww.dreh([[0, z0], [r * 0.72, z0], [r * 0.90, z0 + 0.0035], [r * 0.90, z0 + 0.0215], [r * 0.80, z0 + 0.0230], [r * 0.80, a + 0.0010], [0, a + 0.0010]], y, 24)] + rand), "waffe_schwarz", "ring")
+  let rille = fn(z) { return [[r, z - 0.0016], [r - 0.0009, z - 0.0008], [r - 0.0009, z + 0.0008], [r, z + 0.0016]] }
+  add(ww.dreh([[0, a], [r - 0.0014, a], [r, a + 0.0014]] + rille(a + 0.0140) + rille(b - 0.0120) + [[r, b - 0.0012], [r - 0.0012, b], [0, b]], y, 28), mat, "mantel")
+  add(ww.dreh([[0, b - 0.0010], [r - 0.0022, b - 0.0010], [r - 0.0022, b + 0.0016], [r - 0.0006, b + 0.0022], [r - 0.0006, z1 - 0.0030], [r - 0.0036, z1], [0, z1]], y, 28), "waffe_schwarz", "kappe")
+  add(geom.merge([kiste(-0.0022, r - 0.0016, b + 0.0050, 0.0022, r - 0.0002, z1 - 0.0045).rotate_z(60.0 * i).move(0, y, 0) for i in 0..6]), "panzer_dunkel", "kerben")
+  add(ww.dreh([[0, z1 - 0.0004], [0.0046, z1 - 0.0004], [0.0046, z1 + 0.0004], [0, z1 + 0.0004]], y, 14), "panzer_dunkel", "loch")
+  return t
+}
+
+/// wie waffe_bau.bauen; alt sind die Maße der Waffe ohne Schalldämpfer: ihre Gelenke müssen dieselben sein, die Teile kommen ja von ihr
+fn bauen(M, T, alt) {
+  assert("${M.GELENKE}" == "${alt.GELENKE}", "${M.NAME}: die GELENKE weichen von denen der ${alt.NAME} ab")
+  if IN_HAND { return nil }
+  model.name(M.NAME)
+  bau.passung(M.GELENKE)
+  if int(params.get("teile", 0)) == 1 {
+    for t in T.waffe() { model.add(t.m, t.mat, t.name) }
+    for g in M.GELENKE { for t in T.gelenk(g.name) { model.add(t.m, t.mat, t.name) } }
+    return nil
+  }
+  for t in bau.zusammen(M, T) { model.add(t.m, t.mat, t.name) }
+  let ruhe = true
+  for g in M.GELENKE { ruhe = ruhe && bau.wert(g) == 0 }
+  if ruhe { model.expect_size(nil, nil, M.LAENGE, 0.006) }
+  return nil
+}
+
+fn budget(n) {
+  if !IN_HAND { model.budget(n) }
+}
+
+/// die Kameras aus waffe_bau.kameras
+fn kameras(M) {
+  if IN_HAND { return nil }
+  let L = M.LAENGE
+  let z = M.MUENDUNG[2] - L / 2
+  let y = M.MUENDUNG[1] * 0.5
+  let kam = fn(n, a, b, fov) { model.camera(n, a, b, fov, 1600, 900) }
+  kam("links", [L * 3.2, y, z], [0.0, y, z], 18)
+  kam("rechts", [-L * 3.2, y, z], [0.0, y, z], 18)
+  kam("schraeg", [L * 1.05, L * 0.55, z + L * 0.95], [0.0, y, z], 34)
+  kam("hinten", [-L * 0.55, L * 0.40, z - L * 1.05], [0.0, y, z + L * 0.1], 34)
+  kam("nah", [-0.30, 0.16, 0.16], [0.0, 0.03, 0.02], 34)
+  let h = M.HALTEN
+  let auge = [-h[0], -h[1], -h[2]]
+  kam("ich", auge, [auge[0], auge[1], auge[2] + 10.0], 55)
+  let v = M.VISIERE[0]
+  kam("zielen", v.auge, vec.add(v.auge, vec.mul(vec.norm(vec.sub(v.ziel, v.auge)), 10.0)), 30)
+}

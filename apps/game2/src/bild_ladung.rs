@@ -1,11 +1,12 @@
 // bild_ladung -- (Munster) pallets, boxes and drums in the scene (game2_core ladung.rs moves them); each kind's model once, each load an instance
-// of it that is only touched when it moved.  A kind that is not baked is drawn as a plain box.
+// of it that is only touched when it moved.  A kind that is not baked is drawn as a plain box.  The hand grenades (wurf.rs) are drawn the same way.
 
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::ladung::{PLATT, SORTEN};
+use game2_core::ladung::PLATT;
 use game2_core::spiel::Spiel;
+use game2_core::wurf::WUERFE;
 use physics::{Iso, Quat, Vec3};
 use render3d::{Instance, InstanceId, Material, MaterialId, MeshData, MeshId, Renderer, Scene, Transform};
 
@@ -16,6 +17,14 @@ pub type Lage = (u8, Option<Iso>, bool);
 
 pub fn stand(s: &Spiel) -> Vec<Lage> {
     s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.stuecke.iter().zip(g.ladung.lagen(&s.sim)).map(|(x, l)| (x.sorte as u8, l, x.platt)).collect())
+}
+
+/// the hand grenades, each in its place (None: nothing is in it); the model stands on its bottom, the grenade is told by its middle
+pub fn wuerfe(s: &Spiel) -> Vec<Lage> {
+    s.gefecht.as_ref().map_or(Vec::new(), |g| {
+        let wo = |w: &game2_core::wurf::Geworfen| Iso::new(w.ort - w.dreh.rotate(Vec3::new(0.0, WUERFE[w.art as usize].halb.y, 0.0)), w.dreh);
+        g.wuerfe.iter().map(|w| w.map_or((0, None, false), |w| (w.art, Some(wo(&w)), false))).collect()
+    })
 }
 
 pub fn zwischen(a: &[Lage], b: &mut [Lage], k: f64) {
@@ -68,9 +77,8 @@ pub fn ersatz(r: &mut Renderer, h: Vec3) -> gpu::Result<Vec<(MeshId, MaterialId)
 }
 
 impl Teile {
-    /// the models in the order of `SORTEN`
+    /// the models in the order of the kinds (ladung.rs `SORTEN`, wurf.rs `WUERFE`)
     pub fn neu(arten: Vec<Vec<(MeshId, MaterialId)>>) -> Teile {
-        debug_assert_eq!(arten.len(), SORTEN.len());
         Teile { arten, stuecke: Vec::new() }
     }
 

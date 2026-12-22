@@ -1,0 +1,47 @@
+// (Munster) Bleche und innere Teile der gezogenen 35-mm-Zwillingsflak (PANZER.md), in Millimetern, als einfache Kästen.  Sie trägt keine Panzerung:
+// was sie trifft, geht meist hindurch.  Die Ausleger zählen nicht: sie stehen auf dem Marsch und in Stellung an verschiedenen Orten.
+let KOERPER = [
+  // ---- der Rahmen mit dem Sockel des Drehkranzes, hinten darauf das Aggregat und der Tank, vorn der Werkzeugkasten
+  {gruppe: "wanne", art: "zy", von: -0.500, bis: 0.500, punkte: [[-2.020, 0.500], [2.030, 0.500], [2.030, 0.700], [-2.020, 0.700]],
+   platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [6, 10, 4, 10], seite: 10, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -0.500, bis: 0.500, punkte: [[-0.500, 0.700], [0.500, 0.700], [0.500, 0.915], [-0.500, 0.915]],
+   platten: ["Sockel", "Sockel", "Sockel", "Sockel"], dicke: [8, 12, 12, 12], seite: 12, seitenname: "Sockel"},
+  {gruppe: "wanne", art: "zy", von: -0.460, bis: 0.150, punkte: [[-1.930, 0.708], [-1.330, 0.708], [-1.330, 1.106], [-1.930, 1.106]],
+   platten: ["Aggregat", "Aggregat", "Aggregat", "Aggregat"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Aggregat"},
+  {gruppe: "wanne", art: "zy", von: 0.196, bis: 0.440, punkte: [[-1.920, 0.710], [-1.560, 0.710], [-1.560, 0.900], [-1.920, 0.900]],
+   platten: ["Tank", "Tank", "Tank", "Tank"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Tank"},
+  {gruppe: "wanne", art: "zy", von: -0.446, bis: 0.446, punkte: [[1.294, 0.708], [1.866, 0.708], [1.866, 0.842], [1.294, 0.842]],
+   platten: ["Werkzeugkasten", "Werkzeugkasten", "Werkzeugkasten", "Werkzeugkasten"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Werkzeugkasten"},
+  // ---- was sich dreht: die Plattform, zwei Wangen, außen die Munitionskästen, in der Mitte die Säule mit dem Visier
+  {gruppe: "turm", art: "zy", von: -0.900, bis: 0.900, punkte: [[-0.700, 0.048], [0.500, 0.048], [0.500, 0.084], [-0.700, 0.084]],
+   platten: ["Plattform", "Plattform", "Plattform", "Plattform"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Plattform"},
+  {gruppe: "turm", art: "zy", von: 0.600, bis: 0.652, punkte: [[0.340, 0.084], [0.340, 0.200], [-0.150, 0.892], [-0.410, 0.892], [-0.780, 0.230], [-0.780, 0.084]],
+   platten: ["Wange", "Wange", "Wange", "Wange", "Wange", "Wange"], dicke: [12, 12, 12, 12, 12, 12], seite: 12, seitenname: "Wange"},
+  {gruppe: "turm", art: "zy", von: -0.652, bis: -0.600, punkte: [[0.340, 0.084], [0.340, 0.200], [-0.150, 0.892], [-0.410, 0.892], [-0.780, 0.230], [-0.780, 0.084]],
+   platten: ["Wange", "Wange", "Wange", "Wange", "Wange", "Wange"], dicke: [12, 12, 12, 12, 12, 12], seite: 12, seitenname: "Wange"},
+  {gruppe: "turm", art: "zy", von: 0.732, bis: 1.124, punkte: [[-0.520, 0.130], [0.340, 0.130], [0.400, 0.190], [0.400, 0.640], [0.230, 0.850], [-0.600, 0.850], [-0.600, 0.190]],
+   platten: ["Munitionskasten", "Munitionskasten", "Munitionskasten", "Munitionskasten", "Munitionskasten", "Munitionskasten", "Munitionskasten"], dicke: [4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Munitionskasten"},
+  {gruppe: "turm", art: "zy", von: -1.124, bis: -0.732, punkte: [[-0.520, 0.130], [0.340, 0.130], [0.400, 0.190], [0.400, 0.640], [0.230, 0.850], [-0.600, 0.850], [-0.600, 0.190]],
+   platten: ["Munitionskasten", "Munitionskasten", "Munitionskasten", "Munitionskasten", "Munitionskasten", "Munitionskasten", "Munitionskasten"], dicke: [4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Munitionskasten"},
+  {gruppe: "turm", art: "zy", von: -0.122, bis: 0.122, punkte: [[-0.420, 1.030], [-0.090, 1.030], [-0.050, 1.160], [-0.050, 1.270], [-0.270, 1.286], [-0.420, 1.250]],
+   platten: ["Visier", "Visier", "Visier", "Visier", "Visier", "Visier"], dicke: [3, 3, 3, 3, 3, 3], seite: 3, seitenname: "Visier"},
+  // ---- die zwei Kanonen in ihrer Wiege, davor die Rohre
+  {gruppe: "rohr", art: "zy", von: 0.345, bis: 0.535, punkte: [[-0.600, -0.100], [-0.330, -0.130], [0.700, -0.130], [0.700, 0.090], [-0.480, 0.110], [-0.600, 0.050]],
+   platten: ["Kanone", "Kanone", "Kanone", "Kanone", "Kanone", "Kanone"], dicke: [16, 16, 16, 12, 12, 16], seite: 14, seitenname: "Kanone"},
+  {gruppe: "rohr", art: "zy", von: -0.535, bis: -0.345, punkte: [[-0.600, -0.100], [-0.330, -0.130], [0.700, -0.130], [0.700, 0.090], [-0.480, 0.110], [-0.600, 0.050]],
+   platten: ["Kanone", "Kanone", "Kanone", "Kanone", "Kanone", "Kanone"], dicke: [16, 16, 16, 12, 12, 16], seite: 14, seitenname: "Kanone"},
+  {gruppe: "rohr", art: "zy", von: 0.385, bis: 0.495, punkte: [[0.700, -0.075], [4.180, -0.060], [4.180, 0.060], [0.700, 0.075]],
+   platten: ["Rohr", "Rohr", "Rohr", "Rohr"], dicke: [22, 22, 22, 22], seite: 22, seitenname: "Rohr"},
+  {gruppe: "rohr", art: "zy", von: -0.495, bis: -0.385, punkte: [[0.700, -0.075], [4.180, -0.060], [4.180, 0.060], [0.700, 0.075]],
+   platten: ["Rohr", "Rohr", "Rohr", "Rohr"], dicke: [22, 22, 22, 22], seite: 22, seitenname: "Rohr"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.400, 0.760, -1.880], hi: [0.090, 1.050, -1.380]},
+  {name: "tank", gruppe: "wanne", lo: [0.215, 0.730, -1.900], hi: [0.420, 0.880, -1.580]},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.500, 0.000, -0.500], hi: [0.500, 0.050, 0.500]},
+  {name: "geschuetz", gruppe: "rohr", lo: [0.360, -0.070, -0.540], hi: [0.520, 0.080, 0.520]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.520, -0.070, -0.540], hi: [-0.360, 0.080, 0.520]},
+  {name: "munition", gruppe: "turm", lo: [0.760, 0.210, -0.560], hi: [1.090, 0.820, 0.200]},
+  {name: "munition", gruppe: "turm", lo: [-1.090, 0.210, -0.560], hi: [-0.760, 0.820, 0.200]},
+  {name: "optik", gruppe: "turm", lo: [-0.100, 1.060, -0.400], hi: [0.100, 1.250, -0.070]},
+]

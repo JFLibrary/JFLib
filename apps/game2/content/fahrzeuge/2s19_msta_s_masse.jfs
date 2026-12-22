@@ -1,0 +1,80 @@
+// (Munster) Die Maße der 2S19 Msta-S: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und
+// Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// 11,92 m lang mit dem Rohr nach vorn (die Wanne 7,05), 3,38 m breit über den Ketten und 3,58 über den Schürzen, 2,99 m hoch bis zum Turmdach.
+let NAME = "2S19 Msta-S"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk (das des T-80): sechs Doppelrollen je Seite, 67 cm im Durchmesser, fünf Stützrollen, das Triebrad hinten
+let ACHSEN_Z = [2.300, 1.400, 0.480, -0.440, -1.370, -2.300]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.335
+let ROLLE_Y = 0.410
+let AUS = 0.12
+let EIN = 0.20
+let SPUR = 1.395
+let ARM = 0.300
+let ARM_X = 1.120
+let ARM_Y = 0.580
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 580 mm breit
+let GLIEDER = 87
+let TEILUNG = 0.164
+let KETTENBREITE = 0.580
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.010
+let ZAEHNE = 12
+let TRIEB = [-3.040, 0.720]
+let LEIT = [3.045, 0.760]
+let LEIT_R = 0.250
+let STUETZROLLEN = [[2.080, 0.900, 0.100], [1.020, 0.900, 0.100], [-0.040, 0.900, 0.100], [-1.100, 0.900, 0.100], [-2.140, 0.900, 0.100]]
+
+// ---- Wanne, Turm, Rohr: der Turm sitzt über Mitte und Heck, die Schildzapfen liegen dicht hinter seiner Stirn
+let DACH = 1.400
+let TURM_X = 0.0
+let TURM_Z = -0.350
+let ZAPFEN = [0.780, 0.900]
+let MUENDUNG = 7.780
+let MUENDUNGEN = [[0.0, 0.0, 7.780]]
+let RUECKLAUF = 0.550
+let KUPPEL = [-0.780, -0.350]
+let KUPPEL_Y = 1.800
+let LUKE = [-0.780, 1.804, -0.690, 0, 108]
+let ANTENNEN = [[1.180, 1.606, -2.520]]
+let ANTENNEN_AM_TURM = true
+// über dem Bug vor der Rohrstütze (dahinter läge sie dem Fahrer quer im Blick), vor dem Fenster des Direktzielfernrohrs links an der Wiege
+let SEHSCHLITZ = [0.000, 1.720, 2.960]
+let OPTIK = [0.440, 0.030, 1.560]
+// das 12,7-mm-MG auf der Kuppel des Kommandanten: seine Mündung bei Höhe 0 des Rohrs
+let TURM_MG = [-0.345, 1.330, 0.260]
+let BUG_MG = nil
+// je drei Becher links und rechts vor den Wangen
+let NEBEL = [[1.040, 0.560, 1.700, 14, 40], [1.200, 0.560, 1.560, 28, 40], [1.350, 0.560, 1.400, 42, 40],
+  [-1.040, 0.560, 1.700, -14, 40], [-1.200, 0.560, 1.560, -28, 40], [-1.350, 0.560, 1.400, -42, 40]]
+let INSASSEN = []
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich sonst bewegt: die Rohrstütze klappt nach vorn auf den Bug; hinten am Turm das Ladeband in zwei Hälften, es klappt herunter und
+// auseinander; die Klappe für die Kartuschen, die Türen in den Seiten des Turms, die Luken
+let GELENKE = [
+  {name: "rohrstuetze", an: "wanne", ort: [0.0, 1.400, 2.620], achse: [1, 0, 0], art: "dreh", von: 0, bis: 107, ruhe: 0, tempo: 60, nutzen: "rohrstuetze"},
+  {name: "ladeband", an: "turm", ort: [0.0, 0.300, -2.830], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 45, nutzen: "haube"},
+  {name: "ladeband unten", an: "ladeband", ort: [0.0, 1.000, -0.150], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 75, nutzen: "haube"},
+  {name: "ladeklappe", an: "turm", ort: [1.260, 0.560, -2.768], achse: [0, -1, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 70, nutzen: "haube"},
+  {name: "turmtuer links", an: "turm", ort: [1.540, 0.540, -0.820], achse: [0.1440, -0.9896, 0.0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "turmtuer rechts", an: "turm", ort: [-1.540, 0.540, -0.820], achse: [0.1440, 0.9896, 0.0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "luke richtschuetze", an: "turm", ort: [0.780, 1.655, -0.690], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke fahrer", an: "wanne", ort: [-0.400, 1.412, 1.900], achse: [0, 1, 0], art: "dreh", von: 0, bis: 150, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 0.925, 0.0]
+let WANNE_HALB = [1.780, 0.475, 3.500]
+let TURM_MITTE = [0.0, 0.835, -0.550]
+let TURM_HALB = [1.560, 0.750, 2.270]
+
+// ---- nur für das Modell: die Mitte der beiden Zahnkränze neben der Mitte der Kette
+let KRANZ = 0.232

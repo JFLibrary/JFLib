@@ -1,0 +1,107 @@
+// (Munster) Die Teile, die die Flinten M870 und M1014 teilen: das Gehäuse mit Auswurffenster rechts und Ladeöffnung unten, die Ladeklappe, der
+// Verschluss im Fenster, Abzug und Druckknopf der Sicherung, Ringvisier und Korn, der Halter mit Patronen links am Gehäuse, Lauf und Röhre.
+// Nur das Äußere, wie überall hier.
+//
+// Die Lage (Meter, der Bezug wie in WAFFE.md): die Unterkante des Gehäuses y = 0,003, die Röhre 0,0175, die Seelenachse 0,046, die Oberkante
+// 0,062, darauf die Schiene (0,0715) und die Visierlinie 0,083.
+
+let ww = import("waffe_werkzeug.jfs")
+
+let teil = ww.teil
+let kiste = ww.kiste
+let profil = ww.profil
+let flanke = ww.flanke
+let dreh = ww.dreh
+let walze = ww.walze
+let walze_x = ww.walze_x
+let seiten = ww.seiten
+
+let SEELE = 0.046
+let ROEHRE = 0.0175
+let UNTEN = 0.003
+let OBEN = 0.062
+let LINIE = 0.0830
+let HALB = 0.0155                 // die halbe Breite des Gehäuses
+
+/// das Material der Patronenhülsen (nur die Flinten haben sie)
+fn material() { model.material("waffe_huelse", {texture: "paint", color: "#651f17", tile: 0.20, wear: 0.05, seed: 521}) }
+
+/// das Gehäuse aus seiner Seitenansicht u (konvex): rechts das Auswurffenster von f0 bis f1, unten die Ladeöffnung von l0 bis l1
+fn gehaeuse(u, f0, f1, l0, l1, mat) {
+  let block = geom.extrude([[-p[0], p[1]] for p in u], 2 * HALB).rotate_y(90).bevel(0.0030, 2)
+  return [teil(geom.difference(block, kiste(-0.0300, SEELE - 0.0120, f0, -0.0015, SEELE + 0.0105, f1), kiste(-0.0112, -0.0200, l0, 0.0112, 0.0165, l1)), mat, "waffe gehaeuse"),
+    teil(kiste(-0.0110, 0.0160, l0 + 0.0005, 0.0110, 0.0170, l1 - 0.0005), "panzer_dunkel", "waffe ladeoeffnung")]
+}
+
+/// der Lauf von z0 bis z1 mit seiner Seele, darunter die Röhre des Magazins bis r1 mit ihrer gerändelten Kappe
+fn lauf(z0, z1, r1) {
+  let rand = [kiste(-0.0007, 0.0136, r1 - 0.0140, 0.0007, 0.0146, r1 - 0.0030).rotate_z(30.0 * i).move(0, ROEHRE, 0) for i in 0..12]
+  return [teil(dreh([[0, z0], [0.0125, z0], [0.0125, z0 + 0.050], [0.0112, z0 + 0.075], [0.0112, z1 - 0.0015], [0.0102, z1], [0, z1]], SEELE, 18), "waffe_stahl", "waffe lauf"),
+    teil(dreh([[0, z1 - 0.0004], [0.0092, z1 - 0.0004], [0.0092, z1 + 0.0005], [0, z1 + 0.0005]], SEELE, 16), "panzer_dunkel", "waffe lauf seele"),
+    teil(geom.merge([dreh([[0, z0], [0.0128, z0], [0.0128, r1 - 0.0160], [0.0142, r1 - 0.0155], [0.0142, r1 - 0.0015], [0.0125, r1], [0, r1]], ROEHRE, 18)] + rand), "waffe_schwarz", "waffe roehre")]
+}
+
+/// eine Schelle um Lauf und Röhre von z0 bis z1, rechts ihre Schraube, links die Öse für den Riemen
+fn schelle(z0, z1) {
+  let q = [[-0.0070, ROEHRE - 0.0160], [0.0070, ROEHRE - 0.0160], [0.0158, ROEHRE - 0.0070], [0.0158, ROEHRE + 0.0070], [0.0138, SEELE - 0.0030], [0.0138, SEELE + 0.0060], [0.0070, SEELE + 0.0135], [-0.0070, SEELE + 0.0135], [-0.0138, SEELE + 0.0060], [-0.0138, SEELE - 0.0030], [-0.0158, ROEHRE + 0.0070], [-0.0158, ROEHRE - 0.0070]]
+  let m = (z0 + z1) / 2
+  return [teil(geom.region([q], z1 - z0, {bevel: 0.0014}).move(0, 0, z0), "waffe_schwarz", "waffe schelle"),
+    teil(geom.merge(walze_x(0.0032, -0.0168, -0.0120, 0.0320, m, 8), geom.sweep(profile.circle(0.0019, 8), [[0.0135, 0.0255, m - 0.008], [0.0225, 0.0240, m - 0.008], [0.0225, 0.0240, m + 0.008], [0.0135, 0.0255, m + 0.008]], false, 50)), "waffe_stahl", "waffe schelle oese")]
+}
+
+/// das Ringvisier hinten auf der Schiene bei z (ihre Oberkante y): der Sockel, zwei Backen, dazwischen der Ring auf der Visierlinie
+fn ringvisier(z, y) {
+  return [teil(geom.merge(kiste(-0.0120, y - 0.0040, z, 0.0120, y + 0.0040, z + 0.026).bevel(0.0016, 1), seiten(flanke([[[z + 0.002, y + 0.0030], [z + 0.022, y + 0.0030], [z + 0.018, LINIE + 0.0040], [z + 0.014, LINIE + 0.0070], [z + 0.009, LINIE + 0.0070], [z + 0.005, LINIE + 0.0040]]], 0.0088, 0.0026, 0.0007))), "waffe_schwarz", "waffe ringvisier"),
+    teil(geom.merge(geom.region([ww.kreis(0, 0, 0.0074, 14), ww.kreis(0, 0, 0.0042, 12)], 0.0030, {bevel: 0.0005}).move(0, LINIE, z + 0.0100), walze_x(0.0034, -0.0142, -0.0108, LINIE - 0.0040, z + 0.0115, 10)), "waffe_stahl", "waffe ringvisier ring")]
+}
+
+/// das Korn vorn auf dem Lauf bei z: der Fuß um den Lauf, zwei Backen, das Blatt mit weißem Strich
+fn korn(z) {
+  return [teil(geom.merge(dreh([[0.0105, z - 0.001], [0.0138, z - 0.001], [0.0138, z + 0.025], [0.0105, z + 0.025]], SEELE, 16), profil([[z, SEELE + 0.0110], [z + 0.024, SEELE + 0.0110], [z + 0.021, LINIE - 0.0110], [z + 0.004, LINIE - 0.0110]], 0.0130, 0.0014),
+    seiten(flanke([[[z + 0.004, LINIE - 0.0120], [z + 0.021, LINIE - 0.0120], [z + 0.018, LINIE + 0.0030], [z + 0.014, LINIE + 0.0052], [z + 0.010, LINIE + 0.0052], [z + 0.007, LINIE + 0.0030]]], 0.0056, 0.0022, 0.0006))), "waffe_schwarz", "waffe kornhalter"),
+    teil(profil([[z + 0.0060, LINIE - 0.0125], [z + 0.0180, LINIE - 0.0125], [z + 0.0140, LINIE], [z + 0.0085, LINIE]], 0.0022, 0.0003), "waffe_stahl", "waffe korn"),
+    teil(kiste(-0.0007, -0.0050, 0.0, 0.0007, 0.0, 0.0005).rotate_x(11.3).move(0, LINIE - 0.0010, z + 0.0078), "panzer_weiss", "waffe korn strich")]
+}
+
+/// der Halter links am Gehäuse mit n Patronen ab z: die Platte mit ihren Schrauben, das Band, die Patronen (der Boden oben)
+fn halter(z, n) {
+  let w = 0.0214
+  let l = n * w
+  let x = HALB + 0.0008
+  let c = x + 0.0024 + 0.0100
+  let huelsen = []
+  let boeden = []
+  let band = []
+  for i in 0..n {
+    let m = z + (i + 0.5) * w
+    huelsen.push(geom.merge(geom.cylinder(0.0099, 0.0540, 12), geom.cylinder(0.0085, 0.0015, 12).move(0, -0.0012, 0)).move(c, 0.0040, m))
+    boeden.push(geom.lathe([[0, 0], [0.0102, 0], [0.0102, 0.0100], [0.0110, 0.0104], [0.0110, 0.0122], [0.0030, 0.0122], [0.0026, 0.0116], [0, 0.0116]], 12, 30).move(c, 0.0570, m))
+    band.push(geom.lathe([[0.0098, 0], [0.0114, 0], [0.0114, 0.0200], [0.0098, 0.0200]], 12, 30).move(c, 0.0230, m))
+  }
+  return [teil(geom.merge(kiste(x - 0.0014, 0.0120, z - 0.002, x + 0.0028, 0.0520, z + l + 0.002).bevel(0.0012, 1)), "waffe_kunststoff", "waffe halter platte"),
+    teil(geom.merge(band), "waffe_band", "waffe halter band"),
+    teil(geom.merge(huelsen), "waffe_huelse", "waffe halter patronen"), teil(geom.merge(boeden), "waffe_messing", "waffe halter patronenboeden")]
+}
+
+// ---- die Gruppen, die sich bewegen, jede in ihrem Bezug (WAFFE.md):
+
+/// der Abzug: das Lager über ihm im Ursprung, das gebogene Blatt nach unten; zieht nach hinten
+fn abzug() {
+  return [teil(profil([[0.005, 0.004], [0.0050, -0.008], [0.0030, -0.017], [0.0036, -0.024], [0.0074, -0.030], [0.0034, -0.0312], [-0.0008, -0.0258], [-0.0020, -0.017], [-0.0024, -0.008], [-0.005, -0.002], [-0.005, 0.004]], 0.0075, 0.0014), "waffe_stahl", "abzug blatt")]
+}
+
+/// der Druckknopf der Sicherung quer durch den Bügel hinter dem Abzug (b seine Breite dort): gedrückt steht er links heraus, mit rotem Ring
+fn sicherung(b) {
+  return [teil(walze_x(0.0036, -b / 2 - 0.0042, b / 2 + 0.0004, 0, 0, 12).bevel(0.0005, 1), "waffe_stahl", "sicherung knopf"), teil(walze_x(0.00375, b / 2 - 0.0022, b / 2 - 0.0008, 0, 0, 12), "waffe_huelse", "sicherung ring")]
+}
+
+/// die Ladeklappe in der Öffnung unten: die Achse quer an ihrem hinteren Ende im Ursprung, l lang, vorn gegabelt; schwenkt vorn nach oben hinein
+fn ladeklappe(l) {
+  return [teil(geom.merge(geom.region([[[-0.0098, 0.002], [0.0098, 0.002], [0.0098, l], [0.0045, l], [0.0030, l - 0.012], [-0.0030, l - 0.012], [-0.0045, l], [-0.0098, l]]], 0.0022, {bevel: 0.0005}).rotate_x(90).move(0, 0.0011, 0), walze_x(0.0024, -0.0108, 0.0108, 0, 0, 10)), "waffe_stahl", "ladeklappe blatt")]
+}
+
+/// der Verschluss im Auswurffenster: der Ursprung vorn an ihm auf der Seelenachse, l lang; vorn der Auszieher; läuft nach hinten
+fn verschluss(l) {
+  return [teil(geom.merge(kiste(-0.0146, -0.0108, -l, -0.0010, 0.0092, 0.0).bevel(0.0016, 1), kiste(-0.0151, 0.0010, -0.030, -0.0138, 0.0050, -0.002).bevel(0.0005, 1)), "waffe_stahl", "verschluss block"),
+    teil(kiste(-0.0149, -0.0070, -l + 0.008, -0.0140, -0.0050, -0.006), "panzer_dunkel", "verschluss nut")]
+}

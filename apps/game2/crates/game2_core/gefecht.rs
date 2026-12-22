@@ -186,6 +186,9 @@ pub struct Gefecht {
     hilfe: u8,
     /// the clouds of the smoke launchers: where, since when (s)
     pub nebel: Vec<(Vec3, f64)>,
+    /// hand grenades in the air and on the ground (wurf.rs), how many were thrown in all
+    pub wuerfe: [Option<crate::wurf::Geworfen>; crate::wurf::PLAETZE],
+    pub geworfen: u32,
     /// the jets' flares; the air they may use (the training area's: None elsewhere)
     pub fackeln: Vec<Fackel>,
     fackel: u32,
@@ -263,6 +266,8 @@ impl Gefecht {
             ansage: None,
             hilfe: 0,
             nebel: Vec::new(),
+            wuerfe: Default::default(),
+            geworfen: 0,
             fackeln: Vec::new(),
             fackel: 0,
             luftraum: None,
@@ -323,8 +328,8 @@ impl Gefecht {
                 ort.y = h.point.y + 0.02;
             }
             // (a helicopter begins the fight in the air: on the ground it would be a target)
-            // (a jet waits for its pilot)
-            let luft = kampf && self.bau[art.nr()].luft.as_ref().is_some_and(|f| f.jet.is_none());
+            // (a jet waits for its pilot, so does what came with the model list)
+            let luft = kampf && !art.wartet() && self.bau[art.nr()].luft.is_some();
             if luft {
                 ort.y += 38.0;
             }
@@ -342,6 +347,7 @@ impl Gefecht {
         }
         self.geschosse.clear();
         self.nebel.clear();
+        self.wuerfe = Default::default();
         self.fackeln.clear();
         self.zielflug = None;
         self.schirme = Default::default();
@@ -415,8 +421,8 @@ impl Gefecht {
                     let geschosse = &self.geschosse;
                     self.zielflug.as_mut().map(|z| z.auftrag(&mut self.panzer[i], sim, geschosse))
                 }
-                // (no crew of its own flies a jet)
-                None if self.an && !self.panzer[i].zerstoert() && self.panzer[i].jet().is_none() => {
+                // (no crew of its own flies a jet or takes what only waits on the park)
+                None if self.an && !self.panzer[i].zerstoert() && !self.panzer[i].bau.art.wartet() => {
                     let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
                     Some(self.ki[i].tick(&bild))
                 }
@@ -489,10 +495,11 @@ impl Gefecht {
         }
         self.fackeln.retain(|f| f.seit < FACKEL_DAUER);
         self.fliegen(sim, laute);
+        self.wuerfe_tick(sim, laute);
         // ---- who is left
         if self.an && self.sieger.is_none() {
-            // (an empty jet at its place does not fight)
-            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && (p.jet().is_none() || spieler.is_some() && i == self.mein));
+            // (an empty jet at its place does not fight, nor does what waits on the park)
+            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && (!p.bau.art.wartet() || spieler.is_some() && i == self.mein));
             match (lebt(0), lebt(1)) {
                 (true, false) => self.sieger = Some(0),
                 (false, true) => self.sieger = Some(1),
@@ -985,7 +992,7 @@ impl Gefecht {
 
     /// a blast: thin steel near by gives way, tyres burst, a track may tear, a sight cracks; thick armour hardly feels it.  `an`: the one it
     /// went off at
-    fn sprengen(&mut self, sim: &mut Simulation, ort: Vec3, w: &Waffe, von: usize, an: Option<usize>, nr: u32, laute: &mut Vec<Laut>) {
+    pub(crate) fn sprengen(&mut self, sim: &mut Simulation, ort: Vec3, w: &Waffe, von: usize, an: Option<usize>, nr: u32, laute: &mut Vec<Laut>) {
         self.melden(Was::Sprengung, ort, Vec3::Y, Vec3::Y, an);
         self.gross(w.spreng);
         if let Some(v) = self.vorfaelle.last_mut() {

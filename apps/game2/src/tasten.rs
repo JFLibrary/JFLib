@@ -27,8 +27,13 @@ fn ziffern(n: usize) -> &'static str {
     ["", "1", "1 2", "1 2 3", "1 2 3 4", "1 2 3 4 5", "1 … 6", "1 … 7", "1 … 8"].get(n).copied().unwrap_or("1 … 9")
 }
 
-/// what a vehicle's three seats are called (F1, F2, F3; "" where there is none)
-pub fn plaetze(p: &Panzer) -> [&'static str; 3] {
+/// what a vehicle's seats are called in the order of their keys (F1, F2, F3, ...; "" where there is none)
+pub fn plaetze(p: &Panzer) -> Vec<&'static str> {
+    drei(p).to_vec()
+}
+
+/// the three every vehicle may have
+fn drei(p: &Panzer) -> [&'static str; 3] {
     if p.pegasus().is_some() {
         return crate::pegasus_hud::PLAETZE;
     }
@@ -88,6 +93,7 @@ fn zu_fuss(s: &Spiel) -> Blatt {
     };
     if s.schuetze.is_some() {
         alle.push(Griff::neu("1 2 3", "Y", "Waffe wechseln"));
+        alle.push(Griff::neu("4 5", "", "Granate werfen"));
         alle.push(Griff::neu("F1 F3", "", "Sicht: Auge, Schulter"));
     }
     alle.push(Griff::neu("E", "A", "einsteigen, benutzen"));
@@ -105,7 +111,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
     let feuer = Griff::neu("maus-l", "RB", "Feuer");
     let zoom = Griff::neu("maus-rad", "kreuz-v", "Zoom");
     let viele = p.waffen.len() > 1;
-    let mut titel = t(plaetze(p)[platz.nr()]);
+    let mut titel = t(plaetze(p).get(platz.nr()).copied().unwrap_or(""));
     let mut art = "";
     let mut kurz: Vec<Griff>;
     let mut alle: Vec<Griff> = Vec::new();
@@ -136,6 +142,17 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             kurz.push(Griff::neu("V", "Y", "Rampe"));
             alle.extend(kurz.iter().cloned());
             alle.extend([Griff::neu("maus-l", "RB", "Last abwerfen, gehalten: alle nacheinander"), Griff::neu("Leertaste", "B", "bremsen"), Griff::neu("T", "LS_drücken", "Fahrwerk"), Griff::neu("B", "", "Anflughilfe")]);
+        } else if j.schweben {
+            art = " schwebt";
+            kurz = alloc::vec![
+                Griff::neu("Leertaste", "B", "steigen"),
+                Griff::neu("Umschalt", "LB", "sinken"),
+                Griff::neu("W S", "RT LT", "vor, zurück"),
+                Griff::neu("A D", "LS", "seitwärts"),
+                Griff::neu("V", "Y", "weiterfliegen"),
+            ];
+            alle.extend(kurz.iter().cloned());
+            alle.extend([Griff::neu("maus", "RS", "wohin die Nase zeigt"), feuer, Griff::neu("T", "LS_drücken", "Fahrwerk; am Boden Haube")]);
         } else {
             kurz = fliegen();
             if !p.waffen.is_empty() {
@@ -145,14 +162,17 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             alle.push(Griff::neu("Leertaste", "B", "bremsen"));
             alle.push(Griff::neu("T", "LS_drücken", if p.waffen.is_empty() { "Fahrwerk; am Boden Rampe und Türen" } else { "Fahrwerk; am Boden Haube" }));
             alle.push(Griff::neu("B", "", "Anflughilfe"));
-            if j.schirm_da {
+            if j.w.schwebt {
+                alle.push(Griff::neu("V", "Y", "schweben"));
+            } else if j.schirm_da {
                 alle.push(Griff::neu("V", "Y", "Bremsschirm"));
             }
             if !luft {
                 kurz.push(raus.clone());
             }
         }
-        alle.extend([Griff::neu("maus-r", "LB", "umsehen"), if luft { Griff::neu("E", "A", "zweimal: Schleudersitz") } else { raus }]);
+        // (hanging on the nozzle the pad's LB lets it down)
+        alle.extend([Griff::neu("maus-r", if j.schweben { "" } else { "LB" }, "umsehen"), if luft { Griff::neu("E", "A", "zweimal: Schleudersitz") } else { raus }]);
         if luft && p.waffen.is_empty() {
             alle.pop();
         }
@@ -263,7 +283,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         }
     }
     // ---- what of it every seat has
-    if viele && (platz == Platz::Richtschuetze || p.flug.is_some()) {
+    if viele && !p.arbeitet && (platz == Platz::Richtschuetze || p.flug.is_some()) {
         alle.push(Griff::neu(ziffern(p.waffen.len()), "kreuz-h", "Waffe wechseln"));
     }
     if p.nebel > 0 && nebel && (!p.bau.nebel.is_empty() || jet.is_some()) {
@@ -274,6 +294,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
     }
     let sitze: Vec<usize> = plaetze(p).iter().enumerate().filter(|(_, n)| !n.is_empty()).map(|(i, _)| i).collect();
     if let Some(k) = match sitze.as_slice() {
+        [0, 1, 2, 3] => Some("F1 F2 F3 F4"),
         [0, 1, 2] => Some("F1 F2 F3"),
         [0, 2] => Some("F1 F3"),
         _ => None,

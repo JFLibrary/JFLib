@@ -1,0 +1,203 @@
+// (Munster) Was die Brücke des M1074 JAB trägt und verlegt: vorn auf dem flachen Aufbau die Lagerböcke mit der dicken Welle, darauf der Ausleger aus zwei
+// Armen, die über den Bug bis in den Kopf reichen (zwischen ihnen sieht der Fahrer durch), am Bug die Stütze, die sich auf den Boden klappt, auf dem Dach
+// die vier Auflager der gefalteten Brücke.
+//   bock(), auflager()   fest an der Wanne (Namen "wanne ...")
+//   gelenk(n)            die Gruppen "stuetze", "heben" (die Welle mit der Trommel des Drehantriebs), "senken" (die zwei Arme mit der Welle, auf der die
+//                        Brücke sitzt), jede im Bezug ihres Gelenks
+// Der Ausleger ist für die gesenkte Stellung gebaut: vom Lager (Ursprung) nach vorn über den Bug und hinunter zum Kopf.  Was die Brücke dreht, sind Trommeln
+// um die Wellen: so stimmt alles in jeder Stellung, ohne dass sich ein Zylinder streckt.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let f = import("abrams_fahrwerk.jfs")
+let wa = import("abrams_wanne.jfs")
+let M = import("m1074_jab_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let naht = wz.naht
+let TARN = f.TARN
+let STAHL = f.STAHL
+let GRUEN = "m1150_abv_gruen_lack"
+let GELB = "m1150_abv_gelb_lack"
+let KOLBEN = "m1150_abv_kolben"
+let BLANK = "m1074_jab_blank"
+let SCHLAUCH = "m1074_jab_schlauch"
+
+let Y = M.DACH
+let P = M.GELENKE[7].ort                  // die Welle auf dem Aufbau
+let Q = M.GELENKE[0].ort                  // der Kopf des Auslegers im Bezug von senken
+let S = M.GELENKE[6].ort                  // die Stütze
+let AB = M.GELENKE[6].bis                 // so weit klappt sie sich hinunter
+let U = 2.3110                            // die Unterseite der verladenen Brücke (ihre Querleisten)
+
+/// eine Scheibe um die x-Achse zwischen x0 und x1, mit Fase
+fn scheibe(r, x0, x1, n = 24, fase = 0.008) { return um_x([[0, x0], [r - fase, x0], [r, x0 + fase], [r, x1 - fase], [r - fase, x1], [0, x1]], n, 32) }
+/// ein Ring um die x-Achse
+fn ring(r0, r1, x0, x1, n = 24) { return um_x([[r0, x0], [r1, x0], [r1, x1], [r0, x1], [r0, x0]], n, 32) }
+
+// ---- die Lagerböcke vorn auf dem Aufbau
+
+fn bock() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  // je Seite zwei Wangen, außen und innen neben dem Arm; vorn laufen sie auf das Dach der Wanne hinunter
+  let w = [[0.180, Y - 0.010], [0.620, Y - 0.010], [0.800, wa.YD - 0.010], [1.060, wa.YD - 0.010], [1.060, wa.YD + 0.030], [0.900, wa.YD + 0.090], [0.700, P[1] + 0.020], [0.630, P[1] + 0.098], [0.550, P[1] + 0.122], [0.470, P[1] + 0.098], [0.400, P[1] + 0.020], [0.200, Y + 0.040]]
+  let l = [zy(w, 0.577, 0.607), zy(w, 0.372, 0.402)]
+  l.push(scheibe(0.100, 0.603, 0.628, 20).move(0, P[1], P[2]))
+  for z in [0.250, 0.860] { l.push(kiste(0.603, (z > 0.7 ? wa.YD : Y) - 0.006, z - 0.012, 0.690, (z > 0.7 ? wa.YD + 0.090 : Y + 0.055), z + 0.012)) }
+  l.push(kiste(0.560, Y - 0.006, 0.190, 0.720, Y + 0.014, 0.600).bevel(0.004, 1))
+  add(beide(geom.merge(l)), TARN, "lagerbock")
+  add(beide(geom.merge(naht([[0.611, Y + 0.016, 0.200], [0.611, Y + 0.016, 0.590]], 0.008), naht([[0.611, wa.YD + 0.002, 0.810], [0.611, wa.YD + 0.002, 1.055]], 0.008), naht([[0.368, wa.YD + 0.002, 0.810], [0.368, wa.YD + 0.002, 1.055]], 0.008))), TARN, "lagerbock naehte")
+  add(beide(geom.merge([wz.kranz_x(8, 0.076, 0.627, 0.011, 0.010).move(0, P[1], P[2])] + [schraube(0.014, 0.012).move(0.690, Y + 0.013, z) for z in [0.220, 0.330, 0.450, 0.570]])), STAHL, "lagerbock schrauben")
+  // außen auf der Welle je ein Hydromotor mit seinem Ventilblock; zwei Schläuche von da in den Aufbau
+  add(beide(geom.merge(um_x([[0, 0.624], [0.066, 0.624], [0.066, 0.690], [0.056, 0.700], [0.056, 0.770], [0.046, 0.782], [0, 0.782]], 20, 32).move(0, P[1], P[2]), kiste(0.640, P[1] + 0.045, P[2] - 0.045, 0.745, P[1] + 0.100, P[2] + 0.045).bevel(0.006, 1))), GRUEN, "hydromotoren")
+  let s = []
+  for i in 0..2 { let x = 0.668 + 0.048 * i; s.push(rohr_durch(0.0115, W.rund([[x, P[1] + 0.070, P[2] - 0.040], [x, P[1] + 0.075, P[2] - 0.130], [x + 0.030, Y + 0.040, P[2] - 0.300], [x + 0.060, Y + 0.036, P[2] - 0.480], [x + 0.060, Y - 0.010, P[2] - 0.500]], 0.06, 3), 7)) }
+  add(beide(geom.merge(s)), SCHLAUCH, "schlaeuche bock")
+  // ---- am Bug die Augen der Stütze: je Seite zwei Bleche auf dem Unterbug
+  let au = [[3.300, 0.565], [3.480, 0.650], [3.770, 0.920], [3.800, 0.880], [3.735, 0.560], [3.690, 0.512], [3.640, 0.496], [3.590, 0.512]]
+  add(beide(geom.merge([zy(au, x, x + 0.026) for x in [0.214, 0.440]])), TARN, "stuetze boecke")
+  return t
+}
+
+// ---- die Auflager: vorn zwei Stützen neben den Lagerböcken, hinten zwei Pfosten an den Ecken des Aufbaus
+
+fn auflager() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  let o = U - 0.035
+  let b = wa.YD - 0.006
+  let v = []
+  let p = [[0.060, b], [0.640, b], [0.620, b + 0.050], [0.480, o - 0.150], [0.480, o - 0.050], [0.220, o - 0.050], [0.220, o - 0.150], [0.080, b + 0.050]]
+  v.push(zy(p, 1.390, 1.412))
+  v.push(zy(p, 1.608, 1.630))
+  v.push(kiste(1.405, b, 0.280, 1.615, o - 0.040, 0.420))
+  v.push(kiste(1.360, b, 0.040, 1.660, b + 0.026, 0.660).bevel(0.005, 1))
+  v.push(kiste(1.300, o - 0.066, 0.190, 1.760, o, 0.510).bevel(0.008, 1))
+  add(beide(geom.merge(v)), TARN, "auflager vorn")
+  let h = []
+  h.push(kiste(1.615, b, -1.660, 1.705, o - 0.060, -1.560).bevel(0.008, 1))
+  h.push(kiste(1.595, b, -1.690, 1.716, b + 0.024, -1.480).bevel(0.004, 1))
+  h.push(zy([[-1.570, b + 0.020], [-1.490, b + 0.020], [-1.550, b + 0.300], [-1.570, b + 0.300]], 1.650, 1.670))
+  h.push(geom.extrude([[1.690, o - 0.300], [1.690, o - 0.050], [1.900, o - 0.050], [1.900, o - 0.080]], 0.022).move(0, 0, -1.610))
+  h.push(kiste(1.600, o - 0.066, -1.690, 1.910, o, -1.530).bevel(0.006, 1))
+  add(beide(geom.merge(h)), TARN, "auflager hinten")
+  add(beide(geom.merge([schraube(0.013, 0.012).move(x, b + 0.025, z) for x in [1.380, 1.640] for z in [0.070, 0.630]] + [schraube(0.012, 0.010).rotate_x(90).move(x, y, 0.419) for x in [1.450, 1.570] for y in [1.700, 2.050]])), STAHL, "auflager schrauben")
+  // die Gummikissen, auf denen die Fahrbahnen liegen
+  add(beide(geom.merge(kiste(1.330, o - 0.004, 0.215, 1.730, U, 0.485).bevel(0.008, 1), kiste(1.620, o - 0.004, -1.675, 1.890, U, -1.545).bevel(0.008, 1))), f.GUMMI, "auflager gummi")
+  return t
+}
+
+// ---- die Stütze: gebaut in Arbeitsstellung (der Boden bei y = -0.580), dann hochgeklappt
+
+fn hoch(m) { return m.rotate_x(-AB) }
+fn stuetze() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(hoch(m), mat, "gelenk stuetze ${name}")) }
+  let B = -S[1]
+  // die Welle in den Böcken, zwei Kastenarme hinunter zur Sohle
+  add(um_x([[0, -0.480], [0.036, -0.480], [0.036, 0.480], [0, 0.480]], 18, 35), BLANK, "welle")
+  let arm = [[-0.050, 0.030], [-0.056, -0.020], [-0.020, -0.062], [0.540, B + 0.110], [0.540, B + 0.036], [0.720, B + 0.036], [0.720, B + 0.160], [0.060, 0.052], [0.010, 0.060]]
+  add(beide(geom.merge(zy(arm, 0.262, 0.418), scheibe(0.072, 0.246, 0.434, 20))), TARN, "arme")
+  add(um_x([[0, -0.264], [0.046, -0.264], [0.046, 0.264], [0, 0.264]], 18, 35).move(0, B + 0.275, 0.320), TARN, "querrohr")
+  // die Sohle: ein breites Blech mit hochgezogenen Kanten, darauf ein Kasten und Rippen
+  let so = [[0.500, B + 0.075], [0.545, B + 0.024], [0.880, B + 0.024], [0.930, B + 0.080], [0.918, B + 0.088], [0.872, B + 0.042], [0.553, B + 0.042], [0.512, B + 0.085]]
+  add(zy(so, -1.180, 1.180), "m1150_abv_pflug_lack", "sohle")
+  // unten Stollen: zwei Leisten quer, sieben kurze längs
+  add(geom.merge([zy([[z - 0.014, B + 0.028], [z - 0.007, B], [z + 0.007, B], [z + 0.014, B + 0.028]], -1.140, 1.140) for z in [0.600, 0.830]] + [kiste(x - 0.008, B + 0.004, 0.612, x + 0.008, B + 0.028, 0.818) for x in [-1.050, -0.700, -0.350, 0.0, 0.350, 0.700, 1.050]]), "m1150_abv_blank", "stollen")
+  let r = [kiste(-1.120, B + 0.038, 0.600, 1.120, B + 0.110, 0.740).bevel(0.008, 1)]
+  for x in [-1.150, -0.900, -0.620, 0.620, 0.900, 1.150] { r.push(zy([[0.540, B + 0.038], [0.890, B + 0.038], [0.905, B + 0.055], [0.760, B + 0.132], [0.590, B + 0.132], [0.530, B + 0.055]], x - 0.009, x + 0.009)) }
+  add(geom.merge(r), TARN, "rippen")
+  // gelbe Schrägstreifen außen auf dem Kasten, Schrauben an der Wurzel der Arme
+  let g = []
+  for i in 0..3 { g.push(geom.prism([[-0.050, -0.066], [0.0, -0.066], [0.050, 0.066], [0.0, 0.066]], 0.003).move(0.690 + 0.075 * i, B + 0.1095, 0.670)) }
+  add(beide(geom.merge(g)), GELB, "streifen")
+  add(beide(geom.merge([wz.kranz_x(6, 0.050, 0.433, 0.010, 0.008)] + [schraube(0.011, 0.009).rotate_z(-90).move(0.4175, z[1], z[0]) for z in [[0.560, B + 0.070], [0.640, B + 0.110], [0.690, B + 0.050]]])), STAHL, "schrauben")
+  return t
+}
+
+// ---- die Welle auf dem Aufbau mit der Trommel des Drehantriebs
+
+fn heben() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk heben ${name}")) }
+  add(um_x([[0, -0.618], [0.054, -0.618], [0.054, 0.618], [0, 0.618]], 24, 35), BLANK, "welle")
+  add(geom.merge(scheibe(0.106, -0.340, 0.340, 28, 0.010), ring(0.100, 0.113, -0.250, -0.222, 28), ring(0.100, 0.113, 0.222, 0.250, 28), ring(0.100, 0.113, -0.014, 0.014, 28)), GRUEN, "trommel")
+  add(geom.merge([schraube(0.009, 0.007).rotate_x(a).move(x, 0.1045 * math.cos_deg(a), 0.1045 * math.sin_deg(a)) for x in [-0.300, -0.130, 0.130, 0.300] for a in [20, 65, 110, 155]]), STAHL, "trommel schrauben")
+  return t
+}
+
+// ---- die zwei Arme: von der Welle flach über den Bug, dann hinunter zum Kopf
+
+/// die Mitte der Arme [z, y, halbe Höhe], im Bezug der Welle
+let WEG = [[0.0, 0.0, 0.098], [1.200, -0.182, 0.112], [2.600, -0.392, 0.124], [3.300, -0.505, 0.134], [3.760, -0.715, 0.130], [Q[2], Q[1], 0.092]]
+/// die Kante der Arme: oben (s = 1) oder unten (-1), um e weiter außen; von k0 bis k1
+fn _kante(s, e, k0, k1) {
+  let l = []
+  for k in k0..k1 + 1 {
+    let a = WEG[math.max(k - 1, 0)]
+    let b = WEG[math.min(k + 1, len(WEG) - 1)]
+    let d = math.hypot(b[0] - a[0], b[1] - a[1])
+    let h = WEG[k][2] + e
+    l.push([WEG[k][0] - s * (b[1] - a[1]) / d * h, WEG[k][1] + s * (b[0] - a[0]) / d * h])
+  }
+  return l
+}
+fn senken() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk senken ${name}")) }
+  let n = len(WEG) - 1
+  // je Arm eine dicke Platte aus drei Stücken, darauf die Augen
+  let ar = []
+  for k in 0..n { let u = _kante(-1, 0, k, k + 1); let o = _kante(1, 0, k, k + 1); ar.push(zy([u[0], u[1], o[1], o[0]], 0.446, 0.546)) }
+  ar.push(ring(0.0545, 0.112, 0.418, 0.561, 26))
+  ar.push(scheibe(0.108, 0.430, 0.552, 26).move(0, Q[1], Q[2]))
+  // (die Welle geht durch die Augen: der erste Arm beginnt hinter ihr)
+  let loch = um_x([[0, 0.300], [0.0545, 0.300], [0.0545, 0.700], [0, 0.700]], 26, 32)
+  ar[0] = geom.difference(ar[0], loch)
+  add(beide(geom.merge(ar)), TARN, "arme")
+  // aufgesetzte Gurte oben und unten, die Verstärkung am Knick
+  let gu = []
+  for s in [1, -1] { for k in 1..n - 1 { let a = _kante(s, -0.004, k, k + 1); let b = _kante(s, 0.012, k, k + 1); gu.push(zy(s > 0 ? [a[0], a[1], b[1], b[0]] : [b[0], b[1], a[1], a[0]], 0.434, 0.558)) } }
+  gu.push(zy([[2.700, -0.370], [3.250, -0.590], [3.780, -0.800], [3.900, -0.735], [3.330, -0.420], [2.760, -0.335]], 0.543, 0.557))
+  add(beide(geom.merge(gu)), TARN, "gurte")
+  // drei Querrohre: hinter der Fahrerluke, vor dem Bug, nahe dem Kopf
+  let q = fn(k, u, r) { let a = WEG[k]; let b = WEG[k + 1]; return um_x([[0, -0.450], [r, -0.450], [r, 0.450], [0, 0.450]], 18, 35).move(0, a[1] + (b[1] - a[1]) * u, a[0] + (b[0] - a[0]) * u) }
+  add(geom.merge(q(0, 0.62, 0.050), q(4, 0.14, 0.056), q(4, 0.86, 0.044)), TARN, "querrohre")
+  // der Kopf: die Welle, auf der die Brücke sitzt, mit Bünden außen; in der Mitte der Drehantrieb, der sie schwenkt
+  let hin = fn(m) { return m.move(0, Q[1], Q[2]) }
+  add(hin(um_x([[0, -0.648], [0.036, -0.648], [0.0455, -0.638], [0.0455, 0.638], [0.036, 0.648], [0, 0.648]], 22, 35)), BLANK, "welle")
+  add(hin(geom.merge(scheibe(0.100, -0.380, 0.380, 26, 0.012), ring(0.095, 0.111, -0.030, 0.030, 26), ring(0.095, 0.111, -0.290, -0.260, 26), ring(0.095, 0.111, 0.260, 0.290, 26))), GRUEN, "schwenkantrieb")
+  let bo = [wz.kranz_x(8, 0.086, 0.560, 0.011, 0.009), hin(wz.kranz_x(8, 0.078, 0.551, 0.011, 0.009))]
+  for k in 0..n { for u in [0.30, 0.70] { let a = WEG[k]; let b = WEG[k + 1]; for y in [-0.058, 0.058] { if k != 0 && k != 2 { bo.push(schraube(0.011, 0.008).rotate_z(-90).move(0.5455, a[1] + (b[1] - a[1]) * u + y, a[0] + (b[0] - a[0]) * u)) } } } }
+  add(beide(geom.merge(bo)), STAHL, "schrauben")
+  // die Schläuche von der Trommel zum Kopf innen an den Armen, ihre Schellen
+  let s = []
+  let bei = fn(k, u, d) { let a = WEG[k]; let b = WEG[k + 1]; return [a[1] + (b[1] - a[1]) * u + d, a[0] + (b[0] - a[0]) * u] }
+  for i in 0..3 {
+    let d = 0.070 - 0.036 * i
+    let l = [[0.427, d * 0.7 - 0.012, 0.098], [0.424, d - 0.030, 0.200]]
+    for z in [[0, 0.40], [1, 0.0], [1, 0.5], [2, 0.0], [3, 0.0], [4, 0.0], [4, 0.45], [4, 0.80]] { let b = bei(z[0], z[1], d); l.push([0.424, b[0], b[1]]) }
+    let b = bei(4, 0.955, d * 0.5)
+    l.push([0.350, b[0], b[1]])
+    s.push(rohr_durch(0.0115, l, 7))
+  }
+  add(beide(geom.merge(s)), SCHLAUCH, "schlaeuche")
+  let sc = []
+  for z in [[0, 0.70], [1, 0.50], [2, 0.50], [4, 0.30], [4, 0.66]] { let b = bei(z[0], z[1], 0); sc.push(kiste(0.408, b[0] - 0.024, b[1] - 0.018, 0.450, b[0] + 0.092, b[1] + 0.018).bevel(0.004, 1)) }
+  add(beide(geom.merge(sc)), GRUEN, "schellen")
+  // gelbe Streifen außen an den Köpfen
+  let w = math.atan2(-(WEG[5][1] - WEG[4][1]), WEG[5][0] - WEG[4][0]) * 180 / math.pi
+  add(beide(geom.merge([geom.region([[[-0.030, -0.070], [0.010, -0.070], [0.050, 0.070], [0.010, 0.070]]], 0.003).rotate_y(90).rotate_x(w).move(0.5450, bei(4, 0.80 - 0.05 * i, 0)[0], bei(4, 0.80 - 0.05 * i, 0)[1]) for i in 0..3])), GELB, "streifen")
+  return t
+}
+
+fn gelenk(n) { return n == "stuetze" ? stuetze() : n == "heben" ? heben() : senken() }

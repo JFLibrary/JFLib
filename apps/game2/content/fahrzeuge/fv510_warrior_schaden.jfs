@@ -1,0 +1,217 @@
+// (Munster) Werkzeug für die Wracks des FV510 Warrior und des AS90: was challenger_wanne_wrack.jfs für jedes Fahrzeug in dieser Farbe hat, dazu, was
+// am Laufwerk, an den Gelenken und am Kranz hängt.  M ist das Modul NAME_masse.jfs, f das Laufwerk NAME_fahrwerk.jfs, ge die Gelenke.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let c = import("challenger_wanne_wrack.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let zufall = c.zufall
+let ohne = c.ohne
+let nur = c.nur
+let bewegt = c.bewegt
+let gefaerbt = c.gefaerbt
+let auf_boden = c.auf_boden
+let um = c.um
+let umbenannt = c.umbenannt
+let verbrannt = c.verbrannt
+let nach_brand = c.nach_brand
+let umriss = c.umriss
+let russfleck = c.russfleck
+let sengfleck = c.sengfleck
+let haufen = c.haufen
+let asche = c.asche
+let durchschuss = c.durchschuss
+let schramme = c.schramme
+let blechtafel = c.blechtafel
+let hart = c.hart
+
+let RUSS = c.RUSS
+let SENG = c.SENG
+let ASCHE = c.ASCHE
+let BRAND = c.BRAND
+let STAHLB = c.STAHLB
+let VERKOHLT = c.VERKOHLT
+let ANGEBRANNT = c.ANGEBRANNT
+let DUNKEL = "panzer_dunkel"
+let STAHL = "panzer_stahl"
+
+/// auf eine waagerechte Fläche bei x, y, z (was in der xy-Ebene steht, liegt dann)
+fn auf(x, y, z) { return fn(m) { return m.rotate_x(-90).move(x, y, z) } }
+
+/// Ruß rings um ein Loch (eine offene Luke) um den Ursprung der xy-Ebene, dem Umriss nach, höchstens weit breit -> Teile
+fn russ_rand(loch, weit, saat, hin, name) {
+  let n = len(loch)
+  let strahl = fn(cx, sx) {
+    let r = 0.0
+    for i in 0..n {
+      let a = loch[i]
+      let b = loch[(i + 1) % n]
+      let ex = b[0] - a[0]
+      let ey = b[1] - a[1]
+      let d = cx * ey - sx * ex
+      if math.abs(d) < 1e-9 { continue }
+      let t = (a[0] * ey - a[1] * ex) / d
+      let u = (a[0] * sx - a[1] * cx) / d
+      if t > 0 && u >= -1e-6 && u <= 1 + 1e-6 { r = math.max(r, t) }
+    }
+    return r
+  }
+  let t = []
+  for l in [[1.0, SENG, 0.0022, " rand"], [0.50, RUSS, 0.0036, ""]] {
+    let p = []
+    for i in 0..40 {
+      let w = 9.0 * i
+      let q = 0.56 + 0.22 * math.sin_deg(2 * w + saat * 71) + 0.14 * math.sin_deg(5 * w + saat * 37 + l[0] * 90) + 0.08 * math.sin_deg(11 * w + saat * 113 + l[0] * 200)
+      let r = strahl(math.cos_deg(w), math.sin_deg(w)) + 0.012 + weit * l[0] * q
+      p.push([r * math.cos_deg(w), r * math.sin_deg(w)])
+    }
+    t.push(teil(hin(geom.region([p, loch], l[2])), l[1], name + l[3]))
+  }
+  return t
+}
+
+/// aufgerissene Ränder: Zungen aus Blech rings um ein Vieleck [[x, z], ...] auf der Höhe y, nach oben und außen gebogen; aus: diese Kanten nicht
+fn zungen(p, y, hoch, s, aus = []) {
+  let l = []
+  let n = len(p)
+  let mx = 0.0
+  let mz = 0.0
+  for q in p { mx += q[0] / n; mz += q[1] / n }
+  for i in 0..n {
+    if aus.contains(i) { continue }
+    let a = p[i]
+    let b = p[(i + 1) % n]
+    let lang = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let x = (a[0] + b[0]) / 2
+    let z = (a[1] + b[1]) / 2
+    let h = hoch * zufall(s + i * 7, 0.45, 1.15)
+    let o = zufall(s + i * 5, -0.3, 0.3)
+    let m = geom.extrude([[-lang * 0.50, -0.030], [lang * 0.50, -0.030], [lang * 0.44, h * 0.42], [lang * (o + 0.12), h], [lang * (o - 0.10), h * 0.92], [-lang * 0.46, h * 0.34]], 0.014)
+    let g = math.atan2(x - mx, z - mz) * 180 / math.pi
+    l.push(m.rotate_x(zufall(s + i * 3, 12, 62)).rotate_y(g).move(x, y, z))
+  }
+  return geom.merge(l)
+}
+
+/// ein weicher Weg durch die Punkte (Catmull-Rom), n Stücke je Abschnitt: ein Seil
+fn weich(p, n = 4) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = vec(p[math.max(i - 1, 0)][0], p[math.max(i - 1, 0)][1], p[math.max(i - 1, 0)][2])
+    let b = vec(p[i][0], p[i][1], p[i][2])
+    let q = vec(p[i + 1][0], p[i + 1][1], p[i + 1][2])
+    let e = p[math.min(i + 2, len(p) - 1)]
+    let d = vec(e[0], e[1], e[2])
+    for k in 0..n {
+      let u = 1.0 * k / n
+      l.push((b * 2.0 + (q - a) * u + (a * 2.0 - b * 5.0 + q * 4.0 - d) * (u * u) + (b * 3.0 - a - q * 3.0 + d) * (u * u * u)) * 0.5)
+    }
+  }
+  let z = p[len(p) - 1]
+  l.push(vec(z[0], z[1], z[2]))
+  return l
+}
+
+/// so viele Glieder passen auf einen Weg [[z, y], ...]
+fn glieder(M, weg) {
+  let l = 0.0
+  for i in 1..len(weg) { l += vec.dist(weg[i - 1], weg[i]) }
+  return int(math.round(l / M.TEILUNG))
+}
+
+// ---- das Laufwerk
+
+fn seite(M, s) { return fn(m) { return s > 0 ? m.move(M.SPUR, 0, 0) : m.move(M.SPUR, 0, 0).mirror("x") } }
+
+/// die Räder und Arme einer Seite; y: die Höhe der Achsen, fehlt: diese Räder, schief: {"Nummer": Grad}; hang: so viel tiefer liegt der Drehpunkt
+fn raeder(M, f, s, gummi, y, fehlt, schief, hang = 0.0) {
+  let t = []
+  let hin = seite(M, s)
+  let w = math.asin((y - (M.ARM_Y - hang)) / M.ARM) * 180 / math.pi
+  for i in 0..len(M.ACHSEN_Z) {
+    let z = M.ACHSEN_Z[i]
+    if fehlt.contains(i) {
+      t.push(teil(hin(um_x([[0, -0.240], [0.046, -0.240], [0.046, -0.150], [0.036, -0.150], [0.036, -0.040], [0, -0.040]], 14).move(0, y, z)), STAHL, "achsstummel"))
+    } else {
+      let n = schief.get("${i}", 0.0)
+      t += bewegt(f.laufrad("a", gummi, false), fn(m) { return hin(m.rotate_x(i * 37).rotate_z(n).move(0, y, z)) })
+    }
+    t += bewegt(f.schwinge(), fn(m) { return hin(m.rotate_x(w).move(M.ARM_X - M.SPUR, M.ARM_Y - hang, z + M.ARM * math.cos_deg(w))) })
+  }
+  return t
+}
+/// eine abgerissene Laufrolle, ihre Achse abgebrochen; um den Ursprung
+fn loses_rad(f, gummi) { return ohne(f.laufrad("a", gummi, false), ["laufrad a achse"]) + [teil(um_x([[0, -0.150], [0.046, -0.150], [0.046, 0.090], [0, 0.090]], 14, 30), STAHL, "laufrad a nabe innen")] }
+/// Triebrad, Leitrad, Stützrollen einer Seite (sie hängen fest an der Wanne)
+fn fest(M, f, s, gummi) {
+  let hin = seite(M, s)
+  let t = bewegt(f.treibrad(false), fn(m) { return hin(m.move(0, M.TRIEB[1], M.TRIEB[0])) }) + bewegt(f.leitrad(gummi, false), fn(m) { return hin(m.move(0, M.LEIT[1], M.LEIT[0])) })
+  for r in M.STUETZROLLEN { t += bewegt(f.stuetzrolle(gummi), fn(m) { return hin(m.move(0, r[1], r[0])) }) }
+  return t
+}
+
+// ---- die Gelenke im Wrack: auf ihren Wert gestellt (Grad oder Meter); schief: vorher im eigenen Bezug bewegt
+fn gelenk(M, ge, name, wert, schief = nil) {
+  for g in M.GELENKE {
+    if g.name == name {
+      let a = g.achse
+      return bewegt(ge.gelenk(name), fn(m) {
+        let q = schief == nil ? m : schief(m)
+        q = g.art == "schub" ? q.move(a[0] * wert, a[1] * wert, a[2] * wert) : q.rotate(wert, vec(a))
+        return q.move(g.ort[0], g.ort[1], g.ort[2])
+      })
+    }
+  }
+  assert(false, "kein Gelenk ${name}")
+}
+/// Blende und Rohr um grad gehoben, um zurueck zurückgelaufen, im Bezug des Turms
+fn rohr(M, teile, grad, zurueck = 0.0) { return bewegt(teile, fn(m) { return m.move(0, 0, -zurueck).rotate_x(-grad).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
+
+// ---- das Loch unter dem Turm (vom Halbmesser r, sein Grund auf y0) und die Unterseite des Turms
+
+fn schachtloch(M, r, y0) { return geom.cylinder(r, 1.700, 40).move(M.TURM_X, y0, M.TURM_Z) }
+/// der dunkle Schacht in der Wanne mit seinem Rand, Trümmer darin; huelsen: [Halbmesser, Länge] der Munition, die darin liegt -> Teile
+fn schacht(M, r, y0, rand, huelsen) {
+  let o = fn(m) { return m.move(M.TURM_X, 0, M.TURM_Z) }
+  let Y = M.DACH
+  let l = [teil(o(geom.lathe([[0, y0 - 0.012], [r + 0.0005, y0 - 0.012], [r + 0.0005, Y - 0.008], [r - 0.014, Y - 0.008], [r - 0.014, y0 + 0.004], [0, y0 + 0.004]], 40, 40)), RUSS, "schacht"),
+    teil(o(geom.lathe([[r - 0.022, Y - 0.045], [r + 0.070, Y - 0.045], [r + 0.070, Y + 0.008], [r + 0.054, Y + 0.020], [r - 0.022, Y + 0.020]], 44, 35)), rand, "schacht rand"),
+    teil(o(wz.kranz_y(20, r + 0.026, Y + 0.018, 0.011, 0.010)), STAHLB, "schacht schrauben")]
+  let b = []
+  for i in 0..9 {
+    let a = zufall(i + 3, 0, 360)
+    let q = zufall(i + 50, 0.15, 0.58) * r
+    b.push(geom.box(zufall(i, 0.08, 0.30), zufall(i + 9, 0.05, 0.18), zufall(i + 20, 0.10, 0.36)).rotate_y(a).rotate_x(zufall(i + 30, -12, 12)).move(q * math.cos_deg(a), y0 - 0.002, q * math.sin_deg(a)))
+  }
+  for i in 0..8 { b.push(geom.cylinder(huelsen[0], huelsen[1], 10).rotate_x(90).rotate_y(zufall(i + 60, -80, 80)).move(zufall(i + 80, -0.40, 0.40) * r / 0.7, y0 + huelsen[0] * 1.02, zufall(i + 90, -0.45, 0.10) * r / 0.7)) }
+  l.push(teil(o(geom.merge(b)), STAHLB, "schacht truemmer"))
+  return l
+}
+
+/// unten am Turm: der Boden seines Kranzes vom Halbmesser r, der abgerissene Korb in Streifen, Streben, Leitungen; hoch: so lang sind die Streifen
+fn drehkorb(r, unter, wand, stahl, hoch = 0.50) {
+  let l = [teil(geom.lathe([[0, 0.010], [r - 0.110, 0.010], [r - 0.110, -0.050], [r - 0.030, -0.050], [r - 0.030, unter + 0.004], [0, unter + 0.004]], 40, 35), stahl, "kranz unten")]
+  let b = []
+  let q = r - 0.098
+  for i in 0..12 {
+    if [1, 6, 9].contains(i) { continue }
+    let h = zufall(i + 21, 0.28, 1.0) * hoch
+    let t = cage.box(q * 0.50, h, 0.009, 2, 3, 1).mesh(0).move(0, -h, 0).soft_move([0.16, -h, 0], 0.4, [0, 0, zufall(i + 15, -0.14, 0.02)]).soft_move([-0.16, -h, 0], 0.25, [0, zufall(i + 18, 0, 0.10), 0])
+    b.push(t.move(0, 0.020, q).rotate_y(i * 30.0))
+  }
+  l.push(teil(geom.merge(b), wand, "drehkorb"))
+  let s = []
+  for a in [30, 150, 265] { s.push(wz.rohr_durch(0.019, [[(q - 0.05) * math.cos_deg(a), 0.02, (q - 0.05) * math.sin_deg(a)], [(q - 0.07) * math.cos_deg(a), -hoch * 0.6, (q - 0.07) * math.sin_deg(a)], [q * 0.7 * math.cos_deg(a + 8), -hoch, q * 0.72 * math.sin_deg(a + 8)]], 8)) }
+  for i in 0..6 {
+    let a = 20 + i * 61
+    let p = zufall(i + 44, 0.20, 0.66) * q
+    s.push(wz.rohr_durch(0.010, [[p * math.cos_deg(a), 0.02, p * math.sin_deg(a)], [p * 1.1 * math.cos_deg(a), -0.14, p * math.sin_deg(a)], [p * 1.2 * math.cos_deg(a + 14), -0.28, p * 1.1 * math.sin_deg(a + 9)]], 6))
+  }
+  l.push(teil(geom.merge(s), stahl, "streben"))
+  // zwei Sitze, die am Korb hingen
+  l.push(teil(geom.merge([geom.merge(kiste(-0.150, -0.300, -0.150, 0.150, -0.255, 0.150).bevel(0.010, 1).rotate_z(a[2]), kiste(-0.020, -0.290, -0.150, 0.020, 0.020, -0.110)).move(a[0], 0, a[1]) for a in [[-0.300, 0.060, 14], [0.310, -0.080, -20]]]), stahl, "sitze"))
+  return l
+}

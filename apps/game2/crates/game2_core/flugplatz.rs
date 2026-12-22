@@ -32,6 +32,12 @@ pub const QUERWEG_B: f64 = 10.0;
 /// the apron [x0, z0, x1, z1]; where the jet stands on it (x, z, yaw: to the west), the hangars behind (x, z)
 pub const VORFELD: [f64; 4] = [-1021.0, 330.0, -946.0, 570.0];
 pub const STAND: [f64; 3] = [-981.0, 420.0, core::f64::consts::FRAC_PI_2];
+/// (the model list) the flight line for more jets, north of the apron: concrete [x0, z0, x1, z1]; they stand in a row from its southern end on,
+/// as far apart as their wings need, their noses to the taxiway
+pub const LINIE: [f64; 4] = [-1021.0, -350.0, -946.0, 50.0];
+pub const LINIE_X: f64 = -981.0;
+/// between two wing tips
+pub const LINIE_LUECKE: f64 = 7.0;
 pub const HANGARS: [[f64; 2]; 2] = [[-932.0, 420.0], [-932.0, 500.0]];
 /// the level place with all of it: its middle, its half sides
 pub const PLATZ: [f64; 4] = [-1048.0, -100.0, 124.0, 916.0];
@@ -53,7 +59,7 @@ pub const VERSORGUNG_STAND: [f64; 3] = [-985.0, 268.0, 0.0];
 pub const SCHWER_PLATZ: [f64; 4] = [-960.0, 190.0, 70.0, 140.0];
 
 /// a concrete place: every rectangle [x0, z0, x1, z1] of it
-pub fn flaechen() -> [[f64; 4]; 10] {
+pub fn flaechen() -> [[f64; 4]; 11] {
     let quer = |z: f64| [BAHN_X + BAHN_B, z - QUERWEG_B, ROLLWEG_X - ROLLWEG_B, z + QUERWEG_B];
     [
         [BAHN_X - BAHN_B, BAHN_Z[0], BAHN_X + BAHN_B, BAHN_Z[1]],
@@ -66,6 +72,7 @@ pub fn flaechen() -> [[f64; 4]; 10] {
         [BAHN_X + BAHN_B, SCHWER_QUER - SCHWER_QUER_B, ROLLWEG_X - ROLLWEG_B, SCHWER_QUER + SCHWER_QUER_B],
         WENDEN[0],
         WENDEN[1],
+        LINIE,
     ]
 }
 

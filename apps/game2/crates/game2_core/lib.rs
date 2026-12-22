@@ -91,6 +91,8 @@ pub mod panzer_ki;
 pub mod schleudersitz;
 pub mod soldat;
 pub mod waffen;
+/// (Munster, the model list) the shelter where the hand weapons and the gear lie
+pub mod waffenausgabe;
 /// (military wave 2) the player's launchers fire: their rounds, the Stinger's seeker, a target that flies over the range
 pub mod werfer;
 /// lines on the ground by their length
@@ -99,6 +101,7 @@ pub mod weg;
 pub mod wege;
 /// the static world
 pub mod welt;
+pub mod wurf;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

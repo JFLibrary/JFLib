@@ -41,7 +41,16 @@ pub const LAGER_Y: f64 = 12.0;
 pub const DORF_Y: f64 = 17.0;
 /// the concrete of the vehicle park [x0, z0, x1, z1], the middles of the helicopters' pads, half a pad's side
 pub const HOF: [f64; 4] = [-210.0, 730.0, 210.0, 862.0];
-pub const PADS: [[f64; 2]; 8] = [[440.0, 735.0], [500.0, 735.0], [560.0, 735.0], [620.0, 735.0], [440.0, 800.0], [500.0, 800.0], [560.0, 800.0], [620.0, 800.0]];
+/// (three rows of five since the model list: closer together, the heliport as large as before)
+pub const PADS: [[f64; 2]; 15] = {
+    let mut p = [[0.0; 2]; 15];
+    let mut k = 0;
+    while k < 15 {
+        p[k] = [430.0 + 47.0 * (k % 5) as f64, 697.0 + 55.0 * (k / 5) as f64];
+        k += 1;
+    }
+    p
+};
 pub const PAD: f64 = 13.0;
 /// the range: its middle, half its width, the line one fires from, where its targets end
 pub const BAHN_X: f64 = -640.0;
@@ -539,6 +548,7 @@ impl Gelaende {
         }
         self.hin("wache", 24.0, 700.0, -90.0);
         self.hin("tanklager", -246.0, 792.0, 90.0);
+        self.hin("waffenausgabe", crate::waffenausgabe::ORT[0], crate::waffenausgabe::ORT[1], crate::waffenausgabe::GIER);
         for k in 0..9 {
             self.hin("lampe", -200.0 + 50.0 * k as f64, 727.0, 0.0);
         }
@@ -560,6 +570,8 @@ impl Gelaende {
         for z in [90.0, 190.0, 290.0] {
             self.hin("lampe", flugplatz::SCHWER[2] + 2.5, z, 0.0);
         }
+        // the small reconnaissance drone on its rail, at the apron's edge south of the first hangar: to look at
+        self.hin("drohne", -953.0, 372.0, -90.0);
         // the range: the tower behind the firing line, the posts with the numbers of the lanes
         self.hin("leitstand", BAHN_X + 96.0, BAHN_Z + 62.0, 180.0);
         for k in 0..6 {
@@ -1372,7 +1384,7 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
             && wald(x, z) < 0.55
             && !(x > gx0 - 6.0 && x < gx1 + 6.0 && (z - gz).abs() < gb + 4.0)
             && furt_d(x, z) > 1.2
-            && !g.bauten.iter().any(|b| !matches!(b.art, "findling" | "igel" | "lampe" | "bahnschild" | "windsack") && (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 14.0)
+            && !g.bauten.iter().any(|b| !matches!(b.art, "findling" | "igel" | "lampe" | "bahnschild" | "windsack" | "drohne") && (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 14.0)
             && !g.bauten.iter().any(|b| (b.ort.x - x).abs() < 4.0 && (b.ort.z - z).abs() < 4.0)
     };
     let mut nummer = alloc::vec![usize::MAX; (n * n) as usize];

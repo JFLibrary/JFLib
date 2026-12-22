@@ -1,0 +1,24 @@
+// (Munster) Die Materialien nur der gezogenen 35-mm-Zwillingsflak: ein Olivgrün ohne Muster (beide Seiten haben sie), dasselbe dunkler für Gestell und
+// Kleinteile, Reifen, Sitz, blankes Metall, die Patronen; für die Wracks angesengt, ausgebrannt, Asche.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["flak_35_gdf_tarn", {texture: "armor_paint", color: "#5a5f3e", tile: 2.2, wear: 0.34, seed: 701}],
+  ["flak_35_gdf_gruen_lack", {texture: "armor_paint", color: "#494f33", tile: 1.8, wear: 0.36, seed: 702}],
+  ["flak_35_gdf_staub_lack", {texture: "armor_paint", color: "#6a6447", tile: 1.4, wear: 0.42, seed: 703}],      // Teller, Trittflächen: staubig
+  ["flak_35_gdf_schwarz_lack", {texture: "armor_paint", color: "#23241f", tile: 1.2, wear: 0.26, seed: 704}],
+  ["flak_35_gdf_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.6, wear: 0.35, seed: 705}],
+  ["flak_35_gdf_gummi", {color: "#1d1d1b", roughness: 0.92}],
+  ["flak_35_gdf_sitz", {texture: "linen", color: "#35382a", tile: 0.4, wear: 0.35, count: 64, seed: 706}],
+  ["flak_35_gdf_rohr", {texture: "cast_iron", color: "#34362f", tile: 0.7, wear: 0.22, seed: 707}],               // die Rohre: dunkel brüniert
+  ["flak_35_gdf_blank", {texture: "cast_iron", color: "#8a8880", tile: 0.4, wear: 0.15, seed: 708}],
+  ["flak_35_gdf_huelse", {texture: "brass", color: "#86703a", tile: 0.4, wear: 0.4, seed: 709}],
+  ["flak_35_gdf_geschoss", {texture: "paint", color: "#b08a2c", tile: 0.4, wear: 0.3, seed: 710}],
+  ["flak_35_gdf_orange", {color: "#c96a1e", roughness: 0.3}],
+  ["flak_35_gdf_gelb", {texture: "paint", color: "#c8a53a", tile: 0.4, wear: 0.4, seed: 711}],
+  // ---- die Wracks
+  ["flak_35_gdf_angebrannt_tarn", {texture: "burnt", color: "#565b3d", color2: "#4a4230", tile: 2.2, wear: 0.42, seed: 715}],
+  ["flak_35_gdf_ausgebrannt_tarn", {texture: "burnt", color: "#4e4836", color2: "#5a412d", tile: 2.0, wear: 0.86, seed: 716}],
+  ["flak_35_gdf_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 717}],
+  ["flak_35_gdf_asche", {texture: "plaster", color: "#45413c", tile: 0.4, wear: 0.9, seed: 718}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

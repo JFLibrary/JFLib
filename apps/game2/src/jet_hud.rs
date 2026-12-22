@@ -201,9 +201,20 @@ pub fn warnung(s: &Spiel, p: &Panzer) -> Option<Warnung> {
     None
 }
 
-/// what the pilot does next on the ground (keys and words for the plate at the bottom)
+/// what the pilot does next on the ground, or while it hangs on its nozzle (keys and words for the plate at the bottom)
 pub fn boden(p: &Panzer) -> Option<Vec<Griff>> {
-    let j = p.jet().filter(|j| j.boden)?;
+    let j = p.jet()?;
+    if j.senkrecht > 0.0 {
+        return Some(match (j.schweben, j.boden) {
+            (true, _) if j.senkrecht < 0.95 => alloc::vec![Griff::neu("", "", "Die Düse schwenkt nach unten …")],
+            (true, true) => alloc::vec![Griff::neu("Leertaste", "B", "senkrecht steigen"), Griff::neu("V", "Y", "Düse nach hinten")],
+            (true, false) => alloc::vec![Griff::neu("", "", "Es schwebt."), Griff::neu("V", "Y", "weiterfliegen")],
+            (false, _) => alloc::vec![Griff::neu("", "", "Es nimmt Fahrt auf …")],
+        });
+    }
+    if !j.boden {
+        return None;
+    }
     if p.flug.as_ref().map_or(0.0, |f| f.dreht) < 0.95 {
         return Some(alloc::vec![Griff::neu("", "", "Die Triebwerke laufen hoch.")]);
     }

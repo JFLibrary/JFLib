@@ -1,0 +1,62 @@
+// (Munster) Das 7,62-mm-Maschinengewehr L37A2 der britischen Fahrzeuge (Challenger 2 an der Ladeluke, CRARRV auf dem Ring des Kommandanten):
+// gehaeuse() mit Zuführung, Griff und Schulterstütze, rohr() das Rohr mit Tragegriff und Feuerdämpfer, kasten() der Munitionskasten links mit
+// dem Gurt, wiege() der Schuh, mit dem es auf einem Zapfen sitzt.  Der Bezug: die Seele des Rohrs entlang +z auf y = 0, der Zapfen im Ursprung,
+// die Mündung bei z = LAENGE.  Alles -> Teile.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("challenger_fahrwerk.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let WAFFE = "challenger_waffe_lack"
+let LAENGE = 0.780
+
+/// stuetze: mit der Schulterstütze (an der Ladeluke); sonst zwei Griffe am Bodenstück, wie auf einem Ring
+fn gehaeuse(stuetze = true) {
+  let g = [
+    // das Gehäuse, der Deckel der Zuführung mit der Kimme, das Bodenstück
+    kiste(-0.030, -0.062, -0.300, 0.030, 0.034, 0.150).bevel(0.006, 1), kiste(-0.034, 0.030, -0.190, 0.034, 0.060, 0.110).bevel(0.008, 1), zy([[-0.120, 0.056], [-0.040, 0.056], [-0.060, 0.086], [-0.110, 0.074]], -0.012, 0.012).bevel(0.003, 1),
+    zy([[-0.340, -0.046], [-0.340, 0.026], [-0.300, 0.030], [-0.300, -0.050]], -0.025, 0.025).bevel(0.005, 1),
+    // das Pistolengriffstück mit dem Bügel, der Spannhebel rechts, die Zuführungen
+    zy([[-0.215, -0.058], [-0.160, -0.058], [-0.178, -0.168], [-0.230, -0.160]], -0.016, 0.016).bevel(0.007, 1), rohr_durch(0.0045, [[0, -0.058, -0.162], [0, -0.100, -0.146], [0, -0.100, -0.104], [0, -0.058, -0.098]], 6),
+    kiste(-0.052, -0.012, 0.010, -0.028, 0.004, 0.036).bevel(0.003, 1), kiste(0.028, 0.000, -0.070, 0.050, 0.042, 0.050).bevel(0.004, 1), kiste(-0.046, 0.000, -0.060, -0.028, 0.036, 0.040).bevel(0.004, 1),
+    // der Gaszylinder unter dem Rohr
+    um_z([[0, 0.140], [0.017, 0.140], [0.017, 0.430], [0.024, 0.436], [0.024, 0.470], [0, 0.470]], 12, 30).move(0, -0.040, 0)]
+  if stuetze {
+    g += [zy([[-0.560, -0.110], [-0.560, 0.012], [-0.520, 0.022], [-0.350, 0.018], [-0.336, 0.006], [-0.336, -0.030], [-0.540, -0.114]], -0.018, 0.018).bevel(0.007, 1), zy([[-0.572, -0.114], [-0.572, 0.016], [-0.558, 0.014], [-0.558, -0.112]], -0.020, 0.020)]
+  } else {
+    // (die Griffe stehen hinten am Bodenstück, dazwischen der Abzug)
+    g += [kiste(-0.075, -0.030, -0.366, 0.075, 0.000, -0.336).bevel(0.005, 1), kiste(-0.012, -0.012, -0.392, 0.012, 0.022, -0.362).bevel(0.004, 1)]
+    for x in [-0.066, 0.066] { g.push(rohr_durch(0.013, [[x, -0.040, -0.356], [x, 0.020, -0.372], [x, 0.085, -0.392]], 8)) }
+  }
+  return [teil(geom.merge(g), WAFFE, "mg gehaeuse")]
+}
+
+fn rohr() {
+  let L = LAENGE
+  let m = geom.merge(um_z([[0, 0.140], [0.021, 0.140], [0.021, 0.190], [0.014, 0.200], [0.0125, L - 0.110], [0.018, L - 0.106], [0.020, L - 0.020], [0.017, L - 0.004], [0, L - 0.004]], 14, 30),
+    kiste(-0.010, -0.052, 0.440, 0.010, 0.012, 0.462).bevel(0.003, 1), zy([[L - 0.150, 0.0], [L - 0.120, 0.0], [L - 0.124, 0.070], [L - 0.136, 0.074]], -0.005, 0.005),
+    // der Tragegriff, nach rechts geklappt
+    rohr_durch(0.007, [[-0.012, 0.010, 0.180], [-0.052, 0.040, 0.190], [-0.052, 0.040, 0.300]], 6), um_z([[0, 0.210], [0.014, 0.210], [0.014, 0.300], [0, 0.300]], 10, 30).move(-0.052, 0.040, 0))
+  return [teil(m, WAFFE, "mg rohr"), teil(um_z([[0, L - 0.006], [0.010, L - 0.006], [0.010, L], [0, L]], 10, 30), f.DUNKEL, "mg seele")]
+}
+
+fn kasten() {
+  let l = []
+  // (der Gurt läuft in einem Bogen aus dem Kasten hinauf)
+  for k in 0..8 { let w = 13.5 * k; l.push(geom.cylinder(0.0066, 0.070, 6).rotate_x(90).move(0.046 + 0.052 * math.sin_deg(w), 0.028 - 0.052 * (1 - math.cos_deg(w)), -0.040)) }
+  return [teil(geom.merge(kiste(0.070, -0.205, -0.110, 0.170, -0.030, 0.100).bevel(0.006, 1), kiste(0.066, -0.036, -0.114, 0.174, -0.022, 0.104).bevel(0.003, 1), kiste(0.0, -0.100, -0.040, 0.074, -0.080, 0.040), wz.griff(0.07, 0.020, 0.005).rotate_y(90).move(0.120, -0.024, 0)), f.GRUEN, "mg kasten"),
+    teil(geom.merge(l), "challenger_messing", "mg gurt")]
+}
+
+fn wiege() {
+  return [teil(geom.merge(kiste(-0.048, -0.088, -0.110, 0.048, -0.066, 0.140).bevel(0.005, 1), kiste(-0.048, -0.088, -0.050, -0.034, -0.010, 0.060).bevel(0.004, 1), kiste(0.034, -0.088, -0.050, 0.048, -0.040, 0.060).bevel(0.004, 1)), f.GRUEN, "mg wiege")]
+}
+
+/// das ganze Maschinengewehr
+fn mg() { return gehaeuse() + rohr() + kasten() + wiege() }

@@ -1,0 +1,86 @@
+// (Munster) Die Maße des französischen Bergepanzers Leclerc DNG (beim Heer DCL): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für
+// das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der
+// aufliegenden Kette.  Das Vorbild: 9,15 m lang, 3,70 m breit, das Dach des Aufbaus gut 2,4 m hoch, sieben Rollen je Seite auf der verlängerten Wanne.
+let NAME = "Leclerc DNG"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk der langen Wanne (dieselben Zahlen wie MASSE_LANG in leclerc_fahrwerk.jfs)
+let ACHSEN_Z = [2.600, 1.733, 0.867, 0.0, -0.867, -1.733, -2.600]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.345
+let ROLLE_Y = 0.435
+let AUS = 0.15
+let EIN = 0.20
+let SPUR = 1.3975
+let ARM = 0.420
+let ARM_X = 1.090
+let ARM_Y = 0.620
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: Glieder zu 160 mm, 635 mm breit, mit Gummipolstern
+let GLIEDER = 98
+let TEILUNG = 0.160
+let KETTENBREITE = 0.635
+let BOLZEN_Y = 0.055
+let AUF_ROLLE = 0.035
+let DURCHHANG = 0.012
+let ZAEHNE = 12
+let TRIEB = [-3.370, 0.765]
+let LEIT = [3.392, 0.745]
+let LEIT_R = 0.285
+let STUETZROLLEN = [[2.168, 0.960, 0.090], [0.723, 0.960, 0.090], [-0.723, 0.960, 0.090], [-2.168, 0.960, 0.090]]
+
+// ---- der Ring des Kommandanten im Dach des Aufbaus: turm der Ring mit Winkelspiegeln und Bock, rohr die Wiege mit dem 7,62-mm-MG, lauf das Rohr.
+// Das Auge des Schützen (OPTIK) sitzt über der Waffe, nicht daneben: so nimmt sie nur unten einen schmalen Streifen des Bildes
+let DACH = 2.360
+let TURM_X = 0.930
+let TURM_Z = 1.400
+let ZAPFEN = [0.440, 0.620]
+let MUENDUNG = 0.780
+let MUENDUNGEN = [[0.0, 0.0, 0.780]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.150, -0.250]
+let KUPPEL = [0.0, -0.020]
+let KUPPEL_Y = 0.100
+let LUKE = [0.0, 0.112, -0.375, 0, 100]
+
+let ANTENNEN = [[1.390, 2.360, -0.100]]
+let ANTENNEN_AM_TURM = false
+
+// ---- die Nebelwurfbecher: vier an der schrägen Ecke vorn links, vier vorn am Sockel des Krans; ihre Zahlen im Bezug des Rings, wenn er nach vorn steht
+let NEBEL = [[0.713, -0.560, 0.866, 82, 32], [0.571, -0.560, 1.058, 64, 32], [0.429, -0.560, 1.250, 46, 32], [0.287, -0.560, 1.442, 28, 32],
+  [-1.790, -0.560, 1.420, -8, 32], [-1.990, -0.560, 1.420, -26, 32], [-2.190, -0.560, 1.420, -44, 32], [-2.390, -0.560, 1.420, -62, 32]]
+
+// ---- was sich sonst bewegt.  Der Schild: bei 0 hoch getragen, ganz unten 0,15 m unter dem Boden, so stützt er den Wagen, wenn Winde oder Kran
+// ziehen.  Der Drehkranz des Krans vorn rechts: bei 0 zeigt der Ausleger nach rechts, bei -90 (Fahrstellung) nach hinten auf seine Stütze, bei 90 nach
+// vorn; er geht knapp über den Aufbau weg.  Der Haken hängt am Seil: lot sagt, dass seine Gruppe um ihren Ursprung (die Achse der Seilrollen im Kopf)
+// in die Senkrechte gedreht gehört, bevor sie sich nach unten schiebt; hubseil: wo die vier Stränge laufen, [x, z] im Bezug von haken, von y = 0 an
+// den Rollen bis y = -0.42 an der Unterflasche
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.0, 0.500, 3.400], achse: [1, 0, 0], art: "dreh", von: 0, bis: 22.6, ruhe: 0, tempo: 10, nutzen: "arm"},
+  {name: "drehkranz", an: "wanne", ort: [-1.160, 2.000, 2.000], achse: [0, 1, 0], art: "dreh", von: -135, bis: 135, ruhe: -90, tempo: 18, nutzen: "arm"},
+  {name: "ausleger", an: "drehkranz", ort: [0.280, 0.600, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 9, nutzen: "arm"},
+  {name: "teleskop", an: "ausleger", ort: [-5.350, 0.030, 0.0], achse: [-1, 0, 0], art: "schub", von: 0, bis: 3.5, ruhe: 0, tempo: 0.45, nutzen: "arm"},
+  {name: "haken", an: "teleskop", ort: [-0.860, -0.060, 0.0], achse: [0, -1, 0], art: "schub", von: 0, bis: 5.0, ruhe: 0, tempo: 0.6, nutzen: "arm", lot: true, hubseil: [[-0.135, -0.045], [0.135, -0.045], [-0.135, 0.045], [0.135, 0.045]]},
+  {name: "fahrerluke", an: "wanne", ort: [0.060, 2.376, 1.500], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [0.930, 2.376, 0.280], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// ---- wo das Seil der Hauptwinde aus dem Bug läuft, und was Erde schiebt
+let SEIL = [0.0, 1.200, 3.800]
+let WERKZEUGE = [{gelenk: "schild", kante: [0.0, -0.030, 1.620], breite: 3.40, art: "schild"}]
+
+// das Auge des Fahrers: vor seinen Winkelspiegeln an der Kante von Dach und Front
+let SEHSCHLITZ = [0.060, 2.410, 2.300]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.415, -0.020]
+let WANNE_HALB = [1.850, 0.945, 3.920]
+let TURM_MITTE = [0.0, 0.250, 0.250]
+let TURM_HALB = [0.460, 0.250, 0.700]

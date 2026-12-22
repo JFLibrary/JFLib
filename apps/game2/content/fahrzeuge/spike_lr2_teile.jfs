@@ -1,0 +1,113 @@
+// (Munster) Die Spike LR2 in Teilen: das Dreibein (wanne), die Gabel darauf (turm), Wiege, Startrohr und Visiergerät (rohr), der Flugkörper (rakete)
+// und die drei Beine (gelenk).  Jede Gruppe in ihrem Bezug (PANZER.md).
+let rt = import("rohr_teile.jfs")
+let B = import("bodenwaffe_teile.jfs")
+let M = import("spike_lr2_masse.jfs")
+
+let teil = B.teil
+let kiste = rt.kiste
+let GRUEN = B.GRUEN
+let OLIV = B.OLIV
+let SCHWARZ = B.SCHWARZ
+let KUNST = B.KUNST
+let STAHL = B.STAHL
+let GUMMI = B.GUMMI
+let R = 0.0820                    // das Startrohr außen, innen
+let RI = 0.0775
+let X = M.OPTIK[0]                // die Mitte des Visiergeräts
+let BEINE = [["bein vorn", 0.515, 0.0], ["bein links", 0.535, 143.130], ["bein rechts", 0.535, -143.130]]
+
+/// der Kopf des Dreibeins: unten die Glocke, die drei Gabeln, oben der Ring, auf dem sich die Waffe dreht, mit Strichen und Klemme
+fn wanne() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  add(B.stehend([[0, 0.2050], [0.0420, 0.2050], [0.0500, 0.2120], [0.0540, 0.2640], [0.0700, 0.2860], [0.0760, 0.2900], [0.0760, 0.3120], [0.0720, 0.3160], [0, 0.3160]], 28), GRUEN, "kopf")
+  add(geom.merge([B.gabel(0.245, 0.085, b[2]) for b in BEINE]), GRUEN, "gabeln")
+  add(B.stehend([[0, 0.3100], [0.0660, 0.3100], [0.0690, 0.3140], [0.0690, 0.3360], [0.0660, 0.3400], [0, 0.3400]], 28), STAHL, "ring")
+  add(geom.merge([kiste(-0.0008, 0.3190, 0.0686, 0.0008, i % 3 == 0 ? 0.3330 : 0.3270, 0.0695).rotate_y(10.0 * i) for i in 0..36]), "waffe_weiss", "teilung")
+  // die Klemme rechts vorn, unten der Haken für das Gewicht
+  add(geom.merge(kiste(-0.0110, 0.2920, 0.0700, 0.0110, 0.3120, 0.0920).bevel(0.0025, 1), rt.walze(0.0050, 0.0880, 0.1160, 0.3020, 10), kiste(-0.0200, 0.2965, 0.1080, 0.0200, 0.3075, 0.1170).bevel(0.0025, 1)).rotate_y(-72.0), SCHWARZ, "klemme")
+  add(geom.merge(B.stehend([[0, 0.1840], [0.0100, 0.1840], [0.0130, 0.1880], [0.0130, 0.2070], [0, 0.2070]], 14), geom.sweep(profile.circle(0.0026, 7), [[0.0, 0.1860, 0.0], [0.0, 0.1700, 0.0], [0.0100, 0.1620, 0.0], [0.0, 0.1530, 0.0], [-0.0090, 0.1610, 0.0]], false, 40)), STAHL, "haken")
+  let l = B.libelle(0.0, 0.0, 0.0)
+  let hin = fn(m) { return m.move(-0.0600, 0.2860, -0.0600) }
+  add(geom.merge(hin(l[0]), kiste(-0.0720, 0.2780, -0.0720, -0.0400, 0.2870, -0.0400).bevel(0.0020, 1)), SCHWARZ, "libelle")
+  add(hin(l[1]), "waffe_gelb", "libelle glas")
+  return t
+}
+
+fn gelenk(n) {
+  for b in BEINE { if b[0] == n { return B.bein("gelenk ${n}", 0.245, b[1], b[2]) } }
+  assert(false, "kein Gelenk ${n}")
+}
+
+/// die Gabel: der Drehteller, die Brücke, zwei Arme bis zu den Zapfen, rechts das Handrad für die Höhe und der Knopf für die Seite
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  let h = M.ZAPFEN[0]
+  add(B.stehend([[0, -0.0140], [0.0560, -0.0140], [0.0560, 0.0005], [0.0740, 0.0005], [0.0780, 0.0040], [0.0780, 0.0200], [0.0720, 0.0280], [0, 0.0280]], 28), SCHWARZ, "teller")
+  add(geom.merge(kiste(-0.1270, 0.0240, -0.0420, 0.1270, 0.0440, 0.0420).bevel(0.0040, 1), kiste(-0.0700, 0.0400, -0.0300, 0.0700, 0.0540, 0.0300).bevel(0.0050, 1)), GRUEN, "bruecke")
+  let arm = rt.flanke([[[-0.0420, 0.0260], [0.0420, 0.0260], [0.0420, 0.0500], [0.0270, 0.1300], [0.0270, h], [0.0190, h + 0.0190], [0.0, h + 0.0270], [-0.0190, h + 0.0190], [-0.0270, h], [-0.0270, 0.1300], [-0.0420, 0.0500]], rt.runde(-0.0130, 0.0800, 0.0130, 0.1700, 0.0080)], 0.1080, 0.0190, 0.0030)
+  add(rt.seiten(arm), GRUEN, "arme")
+  add(geom.merge(rt.walze_x(0.0200, 0.1240, 0.1330, h, 0.0, 18), rt.walze_x(0.0090, 0.1300, 0.1370, h, 0.0, 6)), STAHL, "zapfen links")
+  add(geom.merge(B.handrad(0.0420, 0.1250, h, 0.0, -1), B.knopf(0.0190, 0.1250, 0.0300, 0.0560, 0.0, -1)), SCHWARZ, "raeder")
+  add(geom.merge(rt.bolzen(0.0042, 0.2540, 0.0340, -0.0280, 0.0020), rt.bolzen(0.0042, 0.2540, 0.0340, 0.0280, 0.0020)), STAHL, "bolzen")
+  add(kiste(-0.0010, 0.0050, 0.0770, 0.0010, 0.0180, 0.0790), "waffe_weiss", "zeiger")
+  return t
+}
+
+/// was sich hebt: die Wiege mit zwei Schellen, das Startrohr, links das Visiergerät mit Okular und Handgriffen
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  // ---- die Wiege
+  add(geom.merge(kiste(-0.0260, -0.1060, -0.3000, 0.0260, -0.0860, 0.1700).bevel(0.0040, 1), geom.merge([kiste(-0.0330, -0.1020, -0.2840 + 0.0380 * i, 0.0330, -0.0930, -0.2660 + 0.0380 * i).bevel(0.0016, 1) for i in 0..12])), GRUEN, "wiege")
+  let schelle = fn(z) { return geom.merge(rt.band(R, z, z + 0.0260, 0.0060), kiste(-0.0170, R + 0.0030, z + 0.0020, 0.0170, R + 0.0150, z + 0.0240).bevel(0.0030, 1), kiste(-0.0050, R + 0.0110, z - 0.0180, 0.0050, R + 0.0190, z + 0.0220).bevel(0.0020, 1)) }
+  add(geom.merge(schelle(-0.1200), schelle(0.0940)), SCHWARZ, "schellen")
+  let wange = rt.flanke([[[-0.1220, -0.0360], [0.1220, -0.0360], [0.1220, 0.0100], [0.0360, 0.0300], [-0.0360, 0.0300], [-0.1220, 0.0100]]], 0.0800, 0.0120, 0.0025)
+  add(geom.merge(rt.seiten(wange), rt.seiten(rt.walze_x(0.0230, 0.0880, 0.1100, 0.0, 0.0, 20))), GRUEN, "wangen")
+  // ---- das Startrohr: hohl, an den Enden kantige Kappenringe mit Rippen, der gelbe Ring, der Tragegriff, der Kabelkanal
+  add(rt.mantel(R, RI, -0.6900, 0.6900, 32), OLIV, "startrohr")
+  add(geom.merge(rt.stossring(0.1000, R, 0.6200, 0.7000, 3), rt.stossring(0.1000, R, -0.7000, -0.6200, 3)), GUMMI, "endringe")
+  add(geom.merge(rt.band(R, 0.5860, 0.6210, 0.0070, 32), rt.band(R, -0.6210, -0.5860, 0.0070, 32), rt.band(R, 0.3300, 0.3440, 0.0030, 32), rt.band(R, -0.3640, -0.3500, 0.0030, 32)), GRUEN, "baender")
+  add(rt.band(R, 0.5400, 0.5560, 0.0009, 32), "waffe_gelb", "ring")
+  add(rt.striche(R, 0.4900, 4, 0.0320, 0.0060), "waffe_weiss", "striche")
+  add(geom.merge(kiste(-0.0120, R - 0.0020, 0.2100, 0.0120, R + 0.0100, 0.2400).bevel(0.0030, 1), kiste(-0.0120, R - 0.0020, 0.4300, 0.0120, R + 0.0100, 0.4600).bevel(0.0030, 1), geom.sweep(profile.circle(0.0085, 10), [[0.0, R + 0.0020, 0.2250], [0.0, R + 0.0340, 0.2450], [0.0, R + 0.0390, 0.2700], [0.0, R + 0.0390, 0.4000], [0.0, R + 0.0340, 0.4250], [0.0, R + 0.0020, 0.4450]], false, 40)), KUNST, "tragegriff")
+  add(geom.merge(kiste(-0.0080, -0.0920, 0.1700, 0.0080, -R + 0.0020, 0.5880).bevel(0.0025, 1), kiste(-0.0200, -0.1060, 0.2100, 0.0200, -R + 0.0040, 0.2900).bevel(0.0040, 1)), SCHWARZ, "kabelkanal")
+  // ---- das Visiergerät: zwei Ausleger von der Wiege, der Kasten, oben der Deckel mit Rippen
+  add(geom.merge(kiste(0.0200, -0.1050, -0.2900, 0.1480, -0.0890, -0.2500).bevel(0.0030, 1), kiste(0.0200, -0.1050, -0.1500, 0.1480, -0.0890, -0.1100).bevel(0.0030, 1)), GRUEN, "ausleger")
+  add(rt.laengs([[X - 0.0630, -0.1100], [X - 0.0550, -0.1180], [X + 0.0530, -0.1180], [X + 0.0630, -0.1060], [X + 0.0630, 0.0640], [X + 0.0480, 0.0820], [X - 0.0500, 0.0820], [X - 0.0630, 0.0680]], -0.3700, -0.0060, 0.0050), GRUEN, "geraet")
+  add(geom.merge(kiste(X - 0.0420, 0.0790, -0.3440, X + 0.0400, 0.0900, -0.0500).bevel(0.0040, 1), geom.merge([kiste(X - 0.0340, 0.0880, -0.3260 + 0.0300 * i, X + 0.0320, 0.0935, -0.3140 + 0.0300 * i).bevel(0.0014, 1) for i in 0..8])), SCHWARZ, "geraet deckel")
+  add(geom.merge(rt.rippen(X + 0.0630, 1.0, -0.0820, 0.0400, -0.1900, -0.0400, 9, 0.0050), rt.flanke([rt.runde(-0.3400, -0.0700, -0.2300, 0.0360, 0.0080)], X + 0.0620, 0.0045, 0.0014)), SCHWARZ, "geraet seite")
+  add(geom.merge([rt.walze_x(0.0036, X + 0.0640, X + 0.0680, y, z, 6) for y in [-0.0620, 0.0280] for z in [-0.3320, -0.2380]]), STAHL, "geraet schrauben")
+  // vorn: das große Fenster der Wärmebildkamera mit Schirm, darunter die Linse des Tagkanals und ein kleines Fenster
+  add(geom.merge(geom.region([[[X - 0.0480, -0.0160], [X + 0.0480, -0.0160], [X + 0.0480, 0.0600], [X + 0.0380, 0.0700], [X - 0.0380, 0.0700], [X - 0.0480, 0.0600]], [[X - 0.0380, -0.0060], [X + 0.0380, -0.0060], [X + 0.0380, 0.0560], [X + 0.0320, 0.0610], [X - 0.0320, 0.0610], [X - 0.0380, 0.0560]]], 0.0360, {bevel: 0.0030}).move(0, 0, -0.0080), kiste(X - 0.0480, 0.0660, 0.0100, X + 0.0480, 0.0720, 0.0440).bevel(0.0018, 1)), SCHWARZ, "geraet schirm")
+  add(rt.dreh([[0.0210, -0.0080], [0.0270, -0.0080], [0.0270, 0.0140], [0.0250, 0.0180], [0.0210, 0.0180], [0.0210, -0.0080]], -0.0600, 22, X + 0.0220), SCHWARZ, "geraet tubus")
+  add(geom.merge(kiste(X - 0.0390, -0.0070, -0.0080, X + 0.0390, 0.0620, 0.0010), rt.dreh([[0, -0.0080], [0.0214, -0.0080], [0.0214, 0.0040], [0, 0.0070]], -0.0600, 22, X + 0.0220), kiste(X - 0.0460, -0.0760, -0.0080, X - 0.0160, -0.0460, -0.0042).bevel(0.0010, 1)), B.OPTIK, "geraet linsen")
+  // hinten: das Okular mit Gummimuschel, zwei Handgriffe mit Tasten, das Kabel zum Rohr
+  add(geom.merge(rt.dreh([[0, -0.4060], [0.0220, -0.4060], [0.0260, -0.3960], [0.0280, -0.3660], [0, -0.3660]], 0.0300, 20, X), kiste(X - 0.0480, -0.0320, -0.3820, X + 0.0480, 0.0640, -0.3640).bevel(0.0040, 1)), SCHWARZ, "okular")
+  add(rt.dreh([[0.0130, -0.4000], [0.0230, -0.4040], [0.0300, -0.4260], [0.0340, -0.4460], [0.0310, -0.4480], [0.0220, -0.4300], [0.0130, -0.4120], [0.0130, -0.4000]], 0.0300, 20, X), GUMMI, "okular muschel")
+  add(rt.dreh([[0, -0.4110], [0.0150, -0.4110], [0.0150, -0.4040], [0, -0.4040]], 0.0300, 18, X), B.OPTIK, "okular linse")
+  let griff = fn(x) { return rt.profil([[-0.3600, -0.1080], [-0.3180, -0.1080], [-0.3260, -0.1400], [-0.3340, -0.1800], [-0.3460, -0.2060], [-0.3740, -0.2020], [-0.3740, -0.1800], [-0.3660, -0.1400]], 0.0290, 0.0060).move(x, 0, 0) }
+  add(geom.merge(griff(X - 0.0400), griff(X + 0.0380)), "boden_griff", "griffe")
+  add(geom.merge(kiste(X - 0.0580, -0.1240, -0.3780, X + 0.0560, -0.1060, -0.3060).bevel(0.0030, 1), rt.walze(0.0070, -0.3860, -0.3680, -0.0800, 12, X - 0.0360), rt.walze(0.0070, -0.3860, -0.3680, -0.0800, 12, X + 0.0360), kiste(X - 0.0180, -0.0880, -0.3780, X + 0.0180, -0.0720, -0.3660).bevel(0.0020, 1)), SCHWARZ, "griffe fuss")
+  add(geom.merge(B.kabel([[X - 0.0560, -0.0400, -0.3300], [X - 0.0860, -0.0400, -0.3300], [0.0940, -0.0560, -0.3600], [0.0600, -0.0700, -0.4000]], 0.0050, 0.02), rt.walze_x(0.0100, X - 0.0820, X - 0.0600, -0.0400, -0.3300, 12), kiste(0.0420, -0.0840, -0.4240, 0.0760, -0.0520, -0.3860).bevel(0.0040, 1)), GUMMI, "kabel")
+  return t
+}
+
+/// der Flugkörper: die Mitte im Ursprung, die Spitze nach +z; vorn die Kuppel des Suchkopfs, Flügel und Ruder angelegt
+fn rakete() {
+  let r = 0.0640
+  let l = 1.1900
+  let v = l / 2
+  let f = []
+  for i in 0..4 {
+    f.push(kiste(-0.0012, 0.0560, -0.1800, 0.0012, 0.0760, 0.1500).bevel(0.0005, 1).rotate_z(45.0 + 90.0 * i))
+    f.push(kiste(-0.0012, 0.0500, -v + 0.0200, 0.0012, 0.0760, -v + 0.1300).bevel(0.0005, 1).rotate_z(45.0 + 90.0 * i))
+  }
+  return [teil(rt.dreh([[0, -v], [0.0400, -v], [0.0520, -v + 0.0100], [0.0560, -v + 0.0300], [r, -v + 0.1500], [r, v - 0.1300], [0.0600, v - 0.0600], [0, v - 0.0600]], 0.0, 26), GRUEN, "rakete rumpf"),
+    teil(geom.merge([rt.band(r, z, z + 0.0100, 0.0016, 26) for z in [-0.3400, 0.2000, 0.3600]] + [rt.dreh([[r - 0.0010, 0.2500], [0.0772, 0.2520], [0.0772, 0.2660], [r - 0.0010, 0.2680], [r - 0.0010, 0.2500]], 0.0, 26), rt.dreh([[0.0590, -0.4000], [0.0772, -0.3980], [0.0772, -0.3840], [0.0590, -0.3820], [0.0590, -0.4000]], 0.0, 26)]), SCHWARZ, "rakete ringe"),
+    teil(rt.dreh([[0, v - 0.0640], [0.0580, v - 0.0640], [0.0560, v - 0.0420], [0.0460, v - 0.0200], [0.0280, v - 0.0050], [0, v]], 0.0, 24), B.OPTIK, "rakete suchkopf"),
+    teil(rt.dreh([[0, -v - 0.0060], [0.0280, -v - 0.0060], [0.0330, -v + 0.0020], [0, -v + 0.0020]], 0.0, 18), B.DUNKEL, "rakete duese"),
+    teil(geom.merge(f), SCHWARZ, "rakete fluegel")]
+}

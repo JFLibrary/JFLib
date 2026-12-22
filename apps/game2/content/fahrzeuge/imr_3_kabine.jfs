@@ -1,0 +1,178 @@
+// (Munster) Die Drehbühne der IMR-3 (die Gruppe "gelenk drehkranz") und die Tür ihrer Kabine: der Teller, darauf links der hohe gepanzerte Turm des
+// Bedieners mit dicken Fenstern nach allen Seiten, rechts daneben der Mast des Arms (imr_3_arm.jfs).  Im Dach, genau über der Drehachse, der Kranz, in
+// dem der Ring mit dem MG läuft.  Bei Wert 0 schauen Kabine und Arm nach vorn (+z), in Fahrstellung nach hinten.
+
+let F = import("t90_wanne.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("imr_3_masse.jfs")
+let ar = import("imr_3_arm.jfs")
+
+let teil = wz.teil
+let kiste = wz.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let naht = wz.naht
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let DUNKEL = F.DUNKEL
+let GUMMI = F.GUMMI
+let SCHWARZ = F.SCHWARZ
+
+let D = M.GELENKE[3].ort
+// das Dach der Kabine, ihr Boden, der Knick der Front (alles über dem Drehkranz)
+let YO = 1.330
+let YB = 0.090
+let YK = 0.600
+// der Grundriss unten und am Knick, am Dach [x, z], von oben gesehen
+let UN = [[-0.320, 0.800], [0.680, 0.800], [0.880, 0.600], [0.880, -0.460], [0.700, -0.640], [-0.340, -0.640], [-0.500, -0.480], [-0.500, 0.600]]
+let OB = [[-0.338, 0.610], [0.690, 0.610], [0.880, 0.420], [0.880, -0.440], [0.700, -0.620], [-0.340, -0.620], [-0.500, -0.460], [-0.500, 0.430]]
+fn _ring(l, y) { return [[p[0], y, p[1]] for p in l] }
+/// die Kabine als ein Körper
+fn koerper() { return P.zwischen([_ring(UN, YB), _ring(UN, YK), _ring(OB, YO)]) }
+/// die Fläche zwischen den Ecken i und k (von außen gegen den Uhrzeigersinn, unten zuerst); unten: die senkrechte darunter
+fn flaeche(i, k, unten = false) {
+  let a = unten ? YB : YK
+  let o = unten ? UN : OB
+  let b = unten ? YK : YO
+  return [[UN[i][0], a, UN[i][1]], [UN[k][0], a, UN[k][1]], [o[k][0], b, o[k][1]], [o[i][0], b, o[i][1]]]
+}
+let FRONT = flaeche(0, 1)
+let ECKE_L = flaeche(1, 2)
+let LINKS = flaeche(2, 3)
+let HINTEN = flaeche(4, 5)
+let RECHTS = flaeche(6, 7)
+let ECKE_R = flaeche(7, 0)
+let FRONT_U = flaeche(0, 1, true)
+let HINTEN_U = flaeche(4, 5, true)
+let ECKE_LU = flaeche(1, 2, true)
+let ECKE_RU = flaeche(7, 0, true)
+/// m aus der xy-Ebene (nach +z) auf eine Fläche, u, v ihre Lage darin (0 bis 1)
+fn an(m, f, u, v, ab = 0.0) { return P.auf_flaeche(m.rotate_x(-90), f, P.punkt(f, u, v), ab) }
+
+/// ein Fenster aus Panzerglas, b breit, h hoch, seine Mitte im Ursprung: der verschraubte Rahmen, die Scheibe -> [Rahmen, Scheibe, Schrauben]
+fn fenster(b, h, rand = 0.055, n = 3) {
+  let x = b / 2
+  let y = h / 2
+  let s = []
+  for k in 0..n + 1 { let u = -x - rand / 2 + (b + rand) * k / n; for v in [-1, 1] { s.push(schraube(0.011, 0.010).rotate_x(90).move(u, v * (y + rand / 2), 0.030)) } }
+  for v in [-1, 1] { s.push(schraube(0.011, 0.010).rotate_x(90).move(v * (x + rand / 2), 0, 0.030)) }
+  return [geom.region([runde(-x - rand, -y - rand, x + rand, y + rand, 0.045, 3), runde(-x, -y, x, y, 0.030, 3)], 0.036, {bevel: 0.007}).move(0, 0, -0.004),
+    geom.region([runde(-x - 0.006, -y - 0.006, x + 0.006, y + 0.006, 0.030, 3)], 0.016, {bevel: 0.003}).move(0, 0, -0.004), geom.merge(s)]
+}
+
+// die Tür: ihr Scharnier vorn, so breit und hoch ist sie
+let TU = M.GELENKE[9].ort
+let TB = 0.640
+let TH = 1.020
+/// was aus der Kabine geschnitten ist: der Raum unter der Luke, der Eingang links
+fn loecher() { return [geom.cylinder(0.296, 1.2, 28).move(0, 0.330, 0), kiste(-0.250, 0.170, TU[2] - TB + 0.030, 1.2, TU[1] + TH - 0.035, TU[2] - 0.035)] }
+
+fn kabine(ohne = [], zahl = "34") {
+  let t = []
+  let add = fn(m, mat, name) { if len(ohne.filter(fn(o) { return name.starts_with(o) })) == 0 { t.push(teil(m, mat, name)) } }
+  add(geom.difference([koerper()] + loecher()), TARN, "kabine")
+  // die Fenster: vorn das große, zwei in den Ecken, hinten eines, rechts ein schmales
+  let r = []
+  let g = []
+  let s = []
+  for q in [[0.780, 0.380, FRONT, 0.5, 0.50, 4], [0.150, 0.380, ECKE_L, 0.5, 0.50, 1], [0.110, 0.380, ECKE_R, 0.5, 0.50, 1], [0.500, 0.320, HINTEN, 0.34, 0.52, 3], [0.300, 0.260, RECHTS, 0.66, 0.54, 2]] {
+    let f = fenster(q[0], q[1], q[0] < 0.2 ? 0.040 : 0.055, q[5])
+    r.push(an(f[0], q[2], q[3], q[4]))
+    g.push(an(f[1], q[2], q[3], q[4]))
+    s.push(an(f[2], q[2], q[3], q[4]))
+  }
+  add(geom.merge(r), GRUEN, "fensterrahmen")
+  add(geom.merge(g), F.OPTIK, "fenster")
+  add(geom.merge(s), STAHL, "fensterschrauben")
+  // über dem großen Fenster die hochgeklappte Panzerblende mit Scharnieren und zwei Stützen, ein Scheibenwischer
+  let bl = geom.merge(kiste(-0.430, 0.0, 0.010, 0.430, 0.022, 0.340).bevel(0.005, 1), kiste(-0.380, -0.010, 0.050, 0.380, 0.002, 0.300).bevel(0.004, 1))
+  add(bl.rotate_x(-14).move(0.175, YO - 0.010, 0.622), TARN, "blende")
+  add(geom.merge([um_x([[0, x - 0.045], [0.014, x - 0.045], [0.014, x + 0.045], [0, x + 0.045]], 10, 35).move(0.175, YO - 0.004, 0.624) for x in [-0.330, 0.0, 0.330]] + [rohr_durch(0.008, [[x, YO - 0.060, 0.634], [x, YO + 0.048, 0.880]], 7) for x in [-0.215, 0.565]] + [an(geom.merge(rohr_durch(0.006, [[0.0, 0.200, 0.036], [0.120, 0.030, 0.026], [0.060, -0.150, 0.022]], 6), geom.cylinder(0.016, 0.040, 8).rotate_x(90).move(0, 0.200, 0.0)), FRONT, 0.42, 0.50)]), STAHL, "blende beschlag")
+  // die Tür: ihr Rahmen, der Tritt davor, innen Sitz, Rückwand, Pult mit zwei Hebeln
+  let y0 = TU[1]
+  let z1 = TU[2]
+  add(W.flanke([runde(-z1 - 0.012, y0 - 0.004, -z1 + TB + 0.004, y0 + TH + 0.012, 0.050, 3), runde(-z1 + 0.034, y0 + 0.034, -z1 + TB - 0.034, y0 + TH - 0.034, 0.040, 3)].map(fn(u) { return [[-p[0], p[1]] for p in u] }), 0.874, 0.014, 0.003), GRUEN, "tuerrahmen")
+  add(geom.merge(kiste(0.120, 0.300, -0.170, 0.520, 0.380, 0.220).bevel(0.020, 2), kiste(0.120, 0.360, -0.236, 0.520, 0.900, -0.160).bevel(0.020, 2)), "leder_schwarz", "sitz")
+  add(kiste(0.200, 0.168, -0.100, 0.440, 0.306, 0.120), GRUEN, "sitzfuss")
+  add(geom.merge(zy([[0.300, 0.170], [0.402, 0.170], [0.402, 0.640], [0.340, 0.640], [0.290, 0.560]], 0.060, 0.620), kiste(0.560, 0.380, -0.100, 0.640, 0.420, 0.180).bevel(0.006, 1), kiste(0.570, 0.170, 0.000, 0.630, 0.384, 0.060)), SCHWARZ, "pult")
+  add(geom.merge([rohr_durch(0.009, [[x, 0.410, 0.120], [x, 0.516, 0.110]], 6) for x in [0.580, 0.620]] + [geom.sphere(0.018, 8, 6).move(x, 0.518, 0.110) for x in [0.580, 0.620]]), STAHL, "hebel")
+  // hinten unten der Kasten der Filteranlage mit seinem Gitter, vorn unten eine Klappe, darüber Griffe
+  add(geom.merge(kiste(-0.260, 0.130, -0.850, 0.360, 0.500, -0.632).bevel(0.014, 1), kiste(-0.240, 0.496, -0.834, 0.340, 0.512, -0.640).bevel(0.005, 1)), TARN, "filter")
+  let gi = P.gitter(0.460, 0.230, 6, 48, 0.030)
+  let hin = fn(m) { return m.rotate_x(-90).move(0.050, 0.310, -0.852) }
+  add(hin(gi[0]), GRUEN, "filter rahmen")
+  add(hin(gi[1]), STAHL, "filter lamellen")
+  add(hin(gi[2]), DUNKEL, "filter grund")
+  add(geom.merge([an(geom.region([runde(-0.190, -0.130, 0.190, 0.130, 0.030, 3)], 0.020, {bevel: 0.005}).move(0, 0, -0.004), FRONT_U, 0.26, 0.56), an(geom.region([runde(-0.150, -0.130, 0.150, 0.130, 0.030, 3)], 0.020, {bevel: 0.005}).move(0, 0, -0.004), FRONT_U, 0.77, 0.56)]), TARN, "klappen")
+  let b = []
+  for q in [[0.26, 0.150], [0.77, 0.110]] { for x in [-q[1], q[1]] { for y in [-0.090, 0.090] { b.push(an(schraube(0.010, 0.010).rotate_x(90).move(x, y, 0.014), FRONT_U, q[0], 0.56)) } }; b.push(an(griff(0.12, 0.032, 0.007).rotate_x(90).move(0, 0, 0.014), FRONT_U, q[0], 0.56)) }
+  for q in [[FRONT, 0.045, 0.52, 0.360, 90], [LINKS, 0.905, 0.40, 0.420, 90], [ECKE_LU, 0.50, 0.62, 0.180, 0], [ECKE_RU, 0.50, 0.62, 0.150, 0]] { b.push(an(griff(q[3], 0.050, 0.009).rotate_x(90).rotate_z(q[4]), q[0], q[1], q[2])) }
+  add(geom.merge(b), STAHL, "griffe")
+  // die Kanten: Schweißnähte
+  let na = []
+  for i in 0..8 { let u = UN[i]; let o = OB[i]; na.push(naht([[u[0], YB + 0.020, u[1]], [u[0], YK, u[1]], [o[0], YO - 0.002, o[1]]], 0.007)) }
+  na.push(naht([[p[0], YO - 0.002, p[1]] for p in OB] + [[OB[0][0], YO - 0.002, OB[0][1]]], 0.007))
+  add(geom.merge(na), TARN, "kanten")
+  // auf dem Dach: der Kranz des Rings, vier Ösen, zwei Arbeitsscheinwerfer vorn, einer hinten
+  add(geom.lathe([[0.396, YO - 0.006], [0.470, YO - 0.006], [0.470, YO + 0.010], [0.452, YO + 0.022], [0.434, YO + 0.022], [0.434, YO - 0.002], [0.396, YO - 0.002]], 40, 30), TARN, "dachkranz")
+  add(geom.merge([P.hebeoese().rotate_y(q[2]).move(q[0], YO, q[1]) for q in [[0.780, 0.360, 0], [0.780, -0.380, 0], [-0.300, -0.545, 90], [0.600, -0.545, 90]]]), TARN, "oesen")
+  add(geom.merge([P.bolzen(0.018).move(q[0], YO, q[1]) for q in [[0.560, 0.500], [0.700, 0.200], [0.700, 0.000], [0.700, -0.200], [0.300, -0.560], [0.000, -0.560]]]), TARN, "dachbolzen")
+  let la = []
+  let lg = []
+  for q in [[0.780, 0.500, 0, 12], [-0.400, 0.490, 0, 12], [0.480, -0.560, 180, 12]] {
+    let m = fn(x) { return x.rotate_x(q[3]).rotate_y(q[2]).move(q[0], YO + 0.090, q[1]) }
+    la.push(m(geom.merge(um_z([[0, -0.070], [0.040, -0.064], [0.060, -0.030], [0.066, 0.020], [0.070, 0.022], [0.070, 0.038], [0.062, 0.038], [0.060, 0.024], [0, 0.022]], 16, 35), kiste(-0.014, -0.096, -0.040, 0.014, -0.050, -0.004))))
+    lg.push(m(um_z([[0, 0.018], [0.061, 0.022], [0.056, 0.032], [0, 0.038]], 14, 40)))
+  }
+  add(geom.merge(la), GRUEN, "scheinwerfer")
+  add(geom.merge(lg), "panzer_glas", "scheinwerfer glas")
+  // die Nummer hinten und vorn
+  let tx = geom.text(zahl, "Inter SemiBold", 0.200, 0.005, {tracking: 40, tolerance: 0.003})
+  let zi = tx.m.move(-(tx.ink.x0 + tx.ink.x1) / 2, -0.100, -0.001)
+  add(geom.merge(an(zi, HINTEN, 0.805, 0.50)), "panzer_weiss", "nummer")
+  return t
+}
+
+/// die Drehbühne unter Kabine und Mast -> Teile
+fn buehne() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.lathe([[0, 0.0], [1.030, 0.0], [1.046, 0.012], [1.046, 0.052], [1.030, 0.070], [0, 0.070]], 64, 30), TARN, "teller")
+  add(geom.merge(wz.kranz_y(28, 0.985, 0.068, 0.013, 0.012, 4)), STAHL, "teller schrauben")
+  add(geom.merge(P.zwischen([_ring([[p[0] * 1.03, p[1] * 1.03] for p in UN], 0.066), _ring([[p[0] * 1.03, p[1] * 1.03] for p in UN], 0.100)])), TARN, "kabinensockel")
+  // der Tritt unter der Tür, links vorn ein Handlauf, rechts vorn der Kasten der Drehdurchführung mit Leitungen
+  add(geom.merge(kiste(0.880, 0.066, -0.130, 1.060, 0.086, 0.330).bevel(0.005, 1), kiste(-0.980, 0.064, 0.250, -0.590, 0.240, 0.480).bevel(0.012, 1)), GRUEN, "tritt")
+  add(geom.merge([kiste(0.900, 0.082, z - 0.010, 1.045, 0.092, z + 0.010) for z in [-0.080, 0.000, 0.080, 0.160, 0.240, 0.300]]), F.BLECH, "tritt riffel")
+  add(geom.merge([W.rohr(0.013, [[-0.700 - 0.060 * k, 0.236, 0.300], [-0.700 - 0.060 * k, 0.300, 0.250], [-0.720 - 0.040 * k, 0.290, 0.170], [-0.740 - 0.040 * k, 0.200, 0.130]], 0.04, 7) for k in 0..4]), SCHWARZ, "leitungen")
+  return t
+}
+
+fn drehkranz(ohne = []) { return [teil(p.m, p.mat, "gelenk drehkranz ${p.name}") for p in buehne() + kabine(ohne) + ar.mast()] }
+
+/// die Tür: Ursprung ihr Scharnier vorn, geschlossen läuft sie nach hinten (-z), außen +x
+fn tuer() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk kabinentuer ${name}")) }
+  let f = fenster(0.300, 0.300, 0.050, 2)
+  let an_tuer = fn(m) { return m.rotate_y(90).move(0.022, 0.690, -TB / 2 - 0.006) }
+  add(W.flanke([[[-p[0], p[1]] for p in runde(0.014, 0.010, TB - 0.010, TH - 0.004, 0.050, 3)]], -0.002, 0.024, 0.005), TARN, "blatt")
+  add(W.flanke([[[-p[0], p[1]] for p in runde(0.080, 0.090, TB - 0.080, 0.330, 0.030, 3)]], 0.020, 0.010, 0.004), TARN, "blech")
+  add(an_tuer(f[0]), GRUEN, "rahmen")
+  add(an_tuer(f[1]), F.OPTIK, "fenster")
+  add(an_tuer(f[2]), STAHL, "schrauben")
+  let s = []
+  for y in [0.140, 0.510, 0.880] { s.push(geom.cylinder(0.016, 0.110, 12).move(0.012, y - 0.055, 0.000)); s.push(kiste(0.016, y - 0.036, -0.110, 0.032, y + 0.036, -0.004).bevel(0.004, 1)) }
+  s.push(geom.merge(um_x([[0, 0.018], [0.026, 0.018], [0.026, 0.036], [0, 0.036]], 14, 35), rohr_durch(0.010, [[0.040, 0, 0], [0.046, -0.020, 0.010], [0.046, -0.110, 0.012]], 7)).move(0, 0.400, -TB + 0.090))
+  add(geom.merge(s), STAHL, "beschlag")
+  add(kiste(-0.032, 0.060, -TB + 0.060, -0.001, TH - 0.060, -0.060).bevel(0.006, 1), GRUEN, "innen")
+  return t
+}

@@ -66,6 +66,8 @@ munster_flugleitung munster/flugleitung.jfs
 munster_leitstand munster/leitstand.jfs
 munster_lampe munster/lampe.jfs
 munster_windsack munster/windsack.jfs
+munster_drohne fahrzeuge/orlan_10.jfs
+munster_waffenausgabe munster/waffenausgabe.jfs
 munster_igel munster/igel.jfs
 munster_zaun munster/zaun.jfs
 munster_uebungshaus_a munster/uebungshaus_a.jfs
@@ -138,8 +140,33 @@ munster_waffe_g28 waffen/g28.jfs teile=1 tex=256
 munster_waffe_hk69a1 waffen/hk69a1.jfs teile=1 tex=256
 munster_waffe_panzerfaust_3 waffen/panzerfaust_3.jfs teile=1 tex=256
 munster_waffe_fim_92_stinger waffen/fim_92_stinger.jfs teile=1 tex=256
+munster_waffe_ak_12 waffen/ak_12.jfs teile=1 tex=256
+munster_waffe_pkp_petscheneg waffen/pkp_petscheneg.jfs teile=1 tex=256
+munster_waffe_p8 waffen/p8.jfs teile=1 tex=256
+munster_waffe_m870 waffen/m870.jfs teile=1 tex=256
+munster_waffe_m1014 waffen/m1014.jfs teile=1 tex=256
+munster_waffe_g95sd waffen/g95sd.jfs teile=1 tex=256
+munster_waffe_mp7sd waffen/mp7sd.jfs teile=1 tex=256
+munster_waffe_rgw_90 waffen/rgw_90.jfs teile=1 tex=256
+munster_waffe_rpg_29 waffen/rpg_29.jfs teile=1 tex=256
+munster_waffe_9k338_igla_s waffen/9k338_igla_s.jfs teile=1 tex=256
 # (military wave 2) the player on foot: the soldier on the skeleton of the town's people (content/militaer/soldat.jfs)
 munster_soldat militaer/soldat.jfs tex=512
+# (the model list) the soldier in his side's uniform with his outfit (militaer.rs ROLLEN)
+munster_soldat_de_schuetze militaer/soldat.jfs nation=de rolle=schuetze gesicht=0 tex=512
+munster_soldat_de_mg militaer/soldat.jfs nation=de rolle=mg gesicht=1 tex=512
+munster_soldat_de_praezision militaer/soldat.jfs nation=de rolle=praezision gesicht=2 tex=512
+munster_soldat_de_pionier militaer/soldat.jfs nation=de rolle=pionier gesicht=3 tex=512
+munster_soldat_de_sanitaeter militaer/soldat.jfs nation=de rolle=sanitaeter gesicht=1 tex=512
+munster_soldat_de_fuehrer militaer/soldat.jfs nation=de rolle=fuehrer gesicht=2 tex=512
+munster_soldat_de_panzer militaer/soldat.jfs nation=de rolle=panzer gesicht=3 tex=512
+munster_soldat_ru_schuetze militaer/soldat.jfs nation=ru rolle=schuetze gesicht=2 tex=512
+munster_soldat_ru_mg militaer/soldat.jfs nation=ru rolle=mg gesicht=3 tex=512
+munster_soldat_ru_praezision militaer/soldat.jfs nation=ru rolle=praezision gesicht=0 tex=512
+munster_soldat_ru_pionier militaer/soldat.jfs nation=ru rolle=pionier gesicht=1 tex=512
+munster_soldat_ru_sanitaeter militaer/soldat.jfs nation=ru rolle=sanitaeter gesicht=3 tex=512
+munster_soldat_ru_fuehrer militaer/soldat.jfs nation=ru rolle=fuehrer gesicht=0 tex=512
+munster_soldat_ru_panzer militaer/soldat.jfs nation=ru rolle=panzer gesicht=1 tex=512
 a400m fahrzeuge/a400m.jfs teile=1
 a400m_wrack1 fahrzeuge/a400m.jfs teile=1 zustand=beschaedigt
 a400m_wrack2 fahrzeuge/a400m.jfs teile=1 zustand=ausgebrannt
@@ -168,3 +195,177 @@ munster_ladung_kiste_mittel militaer/ladung.jfs art=kiste_mittel tex=512
 munster_ladung_kiste_klein militaer/ladung.jfs art=kiste_klein tex=512
 munster_ladung_fass militaer/ladung.jfs art=fass tex=512
 munster_ladung_aggregat militaer/ladung.jfs art=aggregat tex=512
+2s19_msta_s fahrzeuge/2s19_msta_s.jfs teile=1
+2s19_msta_s_wrack1 fahrzeuge/2s19_msta_s.jfs teile=1 zustand=beschaedigt
+2s19_msta_s_wrack2 fahrzeuge/2s19_msta_s.jfs teile=1 zustand=ausgebrannt
+nh90 fahrzeuge/nh90.jfs teile=1
+nh90_wrack1 fahrzeuge/nh90.jfs teile=1 zustand=beschaedigt
+nh90_wrack2 fahrzeuge/nh90.jfs teile=1 zustand=ausgebrannt
+nh90_caiman fahrzeuge/nh90_caiman.jfs teile=1
+nh90_caiman_wrack1 fahrzeuge/nh90_caiman.jfs teile=1 zustand=beschaedigt
+nh90_caiman_wrack2 fahrzeuge/nh90_caiman.jfs teile=1 zustand=ausgebrannt
+f_35a fahrzeuge/f_35a.jfs teile=1
+f_35a_wrack1 fahrzeuge/f_35a.jfs teile=1 zustand=beschaedigt
+f_35a_wrack2 fahrzeuge/f_35a.jfs teile=1 zustand=ausgebrannt
+f_35b fahrzeuge/f_35b.jfs teile=1
+f_35b_wrack1 fahrzeuge/f_35b.jfs teile=1 zustand=beschaedigt
+f_35b_wrack2 fahrzeuge/f_35b.jfs teile=1 zustand=ausgebrannt
+brem_1m fahrzeuge/brem_1m.jfs teile=1
+brem_1m_wrack1 fahrzeuge/brem_1m.jfs teile=1 zustand=beschaedigt
+brem_1m_wrack2 fahrzeuge/brem_1m.jfs teile=1 zustand=ausgebrannt
+imr_3 fahrzeuge/imr_3.jfs teile=1
+imr_3_wrack1 fahrzeuge/imr_3.jfs teile=1 zustand=beschaedigt
+imr_3_wrack2 fahrzeuge/imr_3.jfs teile=1 zustand=ausgebrannt
+challenger_2 fahrzeuge/challenger_2.jfs teile=1
+challenger_2_wrack1 fahrzeuge/challenger_2.jfs teile=1 zustand=beschaedigt
+challenger_2_wrack2 fahrzeuge/challenger_2.jfs teile=1 zustand=ausgebrannt
+spike_lr2 fahrzeuge/spike_lr2.jfs teile=1
+spike_lr2_wrack1 fahrzeuge/spike_lr2.jfs teile=1 zustand=beschaedigt
+spike_lr2_wrack2 fahrzeuge/spike_lr2.jfs teile=1 zustand=ausgebrannt
+kornet_em fahrzeuge/kornet_em.jfs teile=1
+kornet_em_wrack1 fahrzeuge/kornet_em.jfs teile=1 zustand=beschaedigt
+kornet_em_wrack2 fahrzeuge/kornet_em.jfs teile=1 zustand=ausgebrannt
+moerser_120 fahrzeuge/moerser_120.jfs teile=1
+moerser_120_wrack1 fahrzeuge/moerser_120.jfs teile=1 zustand=beschaedigt
+moerser_120_wrack2 fahrzeuge/moerser_120.jfs teile=1 zustand=ausgebrannt
+crarrv fahrzeuge/crarrv.jfs teile=1
+crarrv_wrack1 fahrzeuge/crarrv.jfs teile=1 zustand=beschaedigt
+crarrv_wrack2 fahrzeuge/crarrv.jfs teile=1 zustand=ausgebrannt
+flak_35_gdf fahrzeuge/flak_35_gdf.jfs teile=1
+flak_35_gdf_wrack1 fahrzeuge/flak_35_gdf.jfs teile=1 zustand=beschaedigt
+flak_35_gdf_wrack2 fahrzeuge/flak_35_gdf.jfs teile=1 zustand=ausgebrannt
+mtu_90 fahrzeuge/mtu_90.jfs teile=1
+mtu_90_wrack1 fahrzeuge/mtu_90.jfs teile=1 zustand=beschaedigt
+mtu_90_wrack2 fahrzeuge/mtu_90.jfs teile=1 zustand=ausgebrannt
+trojan fahrzeuge/trojan.jfs teile=1
+trojan_wrack1 fahrzeuge/trojan.jfs teile=1 zustand=beschaedigt
+trojan_wrack2 fahrzeuge/trojan.jfs teile=1 zustand=ausgebrannt
+# (the model list) hand gear and ammunition: thrown by the soldier, laid out in the armoury's shelter (waffenausgabe.rs)
+munster_dm51a1 geraet/granaten.jfs art=dm51a1 zustand=geworfen tex=256
+munster_nebelhandgranate geraet/granaten.jfs art=nebelhandgranate zustand=geworfen tex=256
+munster_lag_dm51a1 geraet/granaten.jfs art=dm51a1 tex=256
+munster_lag_rgd_5 geraet/granaten.jfs art=rgd_5 tex=256
+munster_lag_nebelhandgranate geraet/granaten.jfs art=nebelhandgranate tex=256
+munster_lag_m67 geraet/granaten.jfs art=m67 tex=256
+munster_lag_f_1 geraet/granaten.jfs art=f_1 tex=256
+munster_lag_l109a2 geraet/granaten.jfs art=l109a2 tex=256
+munster_lag_df_37 geraet/granaten.jfs art=df_37 tex=256
+munster_lag_patrone_46 geraet/patronen.jfs art=patrone_46 tex=128
+munster_lag_huelse_46 geraet/patronen.jfs art=huelse_46 tex=128
+munster_lag_patrone_545 geraet/patronen.jfs art=patrone_545 tex=128
+munster_lag_huelse_545 geraet/patronen.jfs art=huelse_545 tex=128
+munster_lag_patrone_556 geraet/patronen.jfs art=patrone_556 tex=128
+munster_lag_huelse_556 geraet/patronen.jfs art=huelse_556 tex=128
+munster_lag_patrone_762x51 geraet/patronen.jfs art=patrone_762x51 tex=128
+munster_lag_huelse_762x51 geraet/patronen.jfs art=huelse_762x51 tex=128
+munster_lag_patrone_762x54 geraet/patronen.jfs art=patrone_762x54 tex=128
+munster_lag_huelse_762x54 geraet/patronen.jfs art=huelse_762x54 tex=128
+munster_lag_patrone_9 geraet/patronen.jfs art=patrone_9 tex=128
+munster_lag_huelse_9 geraet/patronen.jfs art=huelse_9 tex=128
+munster_lag_patrone_12_70 geraet/patronen.jfs art=patrone_12_70 tex=128
+munster_lag_huelse_12_70 geraet/patronen.jfs art=huelse_12_70 tex=128
+munster_lag_patrone_127x99 geraet/patronen.jfs art=patrone_127x99 tex=128
+munster_lag_huelse_127x99 geraet/patronen.jfs art=huelse_127x99 tex=128
+munster_lag_patrone_127x108 geraet/patronen.jfs art=patrone_127x108 tex=128
+munster_lag_huelse_127x108 geraet/patronen.jfs art=huelse_127x108 tex=128
+munster_lag_gurt_762 geraet/patronen.jfs art=gurt_762 tex=128
+munster_lag_patrone_25 geraet/huelsen_gross.jfs art=patrone_25 tex=256
+munster_lag_huelse_25 geraet/huelsen_gross.jfs art=huelse_25 tex=256
+munster_lag_patrone_30 geraet/huelsen_gross.jfs art=patrone_30 tex=256
+munster_lag_huelse_30 geraet/huelsen_gross.jfs art=huelse_30 tex=256
+munster_lag_patrone_35 geraet/huelsen_gross.jfs art=patrone_35 tex=256
+munster_lag_huelse_35 geraet/huelsen_gross.jfs art=huelse_35 tex=256
+munster_lag_boden_120 geraet/huelsen_gross.jfs art=boden_120 tex=256
+munster_lag_boden_125 geraet/huelsen_gross.jfs art=boden_125 tex=256
+munster_lag_huelse_152 geraet/huelsen_gross.jfs art=huelse_152 tex=256
+munster_lag_treibladung_155 geraet/huelsen_gross.jfs art=treibladung_155 tex=256
+munster_lag_granate_40mm geraet/geschosse.jfs art=granate_40mm tex=128
+munster_lag_granate_40mm_geschoss geraet/geschosse.jfs art=granate_40mm_geschoss tex=128
+munster_lag_granate_40mm_huelse geraet/geschosse.jfs art=granate_40mm_huelse tex=128
+munster_lag_moersergranate_120 geraet/geschosse.jfs art=moersergranate_120 tex=256
+munster_lag_tow_rohr geraet/geschosse.jfs art=tow_rohr tex=512
+munster_lag_tow geraet/geschosse.jfs art=tow tex=256
+munster_lag_konkurs_rohr geraet/geschosse.jfs art=konkurs_rohr tex=512
+munster_lag_konkurs geraet/geschosse.jfs art=konkurs tex=256
+munster_lag_bombe_250 geraet/geschosse.jfs art=bombe_250 tex=512
+munster_lag_bombe_500 geraet/geschosse.jfs art=bombe_500 tex=512
+munster_lag_bombe_500_ost geraet/geschosse.jfs art=bombe_500_ost tex=512
+munster_lag_aim_9x geraet/geschosse.jfs art=aim_9x tex=512
+munster_lag_aim_120c geraet/geschosse.jfs art=aim_120c tex=512
+munster_lag_rakete_70mm_werfer geraet/geschosse.jfs art=rakete_70mm_werfer tex=512
+munster_lag_rakete_70mm geraet/geschosse.jfs art=rakete_70mm tex=512
+munster_lag_klappspaten geraet/ausruestung.jfs art=klappspaten tex=256
+munster_lag_klappspaten_gefaltet geraet/ausruestung.jfs art=klappspaten zustand=gefaltet tex=256
+munster_lag_rotpunkt geraet/ausruestung.jfs art=rotpunkt tex=256
+munster_lag_rotpunkt_kasten geraet/ausruestung.jfs art=rotpunkt_kasten tex=256
+munster_lag_zielfernrohr geraet/ausruestung.jfs art=zielfernrohr tex=256
+munster_lag_lasermodul geraet/ausruestung.jfs art=lasermodul tex=256
+munster_lag_nachtsichtgeraet geraet/ausruestung.jfs art=nachtsichtgeraet tex=256
+munster_lag_nachtsichtgeraet_oben geraet/ausruestung.jfs art=nachtsichtgeraet zustand=oben tex=256
+munster_lag_entfernungsmesser geraet/ausruestung.jfs art=entfernungsmesser tex=256
+munster_lag_handfunkgeraet geraet/ausruestung.jfs art=handfunkgeraet tex=256
+munster_lag_drohnensteuerung geraet/ausruestung.jfs art=drohnensteuerung tex=256
+munster_lag_feldflasche geraet/ausruestung.jfs art=feldflasche tex=256
+munster_lag_tourniquet geraet/sanitaet.jfs art=tourniquet tex=256
+munster_lag_druckverband geraet/sanitaet.jfs art=druckverband tex=256
+munster_lag_brustverschluss geraet/sanitaet.jfs art=brustverschluss tex=256
+munster_lag_schiene geraet/sanitaet.jfs art=schiene tex=256
+munster_lag_schmerzmittel geraet/sanitaet.jfs art=schmerzmittel tex=256
+munster_lag_sprengladung geraet/pioniergeraet.jfs art=sprengladung tex=256
+munster_lag_sprengladung_scharf geraet/pioniergeraet.jfs art=sprengladung zustand=scharf tex=256
+munster_lag_landmine geraet/pioniergeraet.jfs art=landmine tex=256
+munster_lag_drahtrolle geraet/pioniergeraet.jfs art=drahtrolle tex=256
+munster_lag_trage geraet/sanitaet.jfs art=trage tex=512
+munster_lag_trage_gefaltet geraet/sanitaet.jfs art=trage zustand=gefaltet tex=512
+munster_lag_drahtrolle_ausgelegt geraet/pioniergeraet.jfs art=drahtrolle zustand=ausgelegt tex=512
+titan fahrzeuge/titan.jfs teile=1
+titan_wrack1 fahrzeuge/titan.jfs teile=1 zustand=beschaedigt
+titan_wrack2 fahrzeuge/titan.jfs teile=1 zustand=ausgebrannt
+m1150_abv fahrzeuge/m1150_abv.jfs teile=1
+m1150_abv_wrack1 fahrzeuge/m1150_abv.jfs teile=1 zustand=beschaedigt
+m1150_abv_wrack2 fahrzeuge/m1150_abv.jfs teile=1 zustand=ausgebrannt
+fv510_warrior fahrzeuge/fv510_warrior.jfs teile=1
+fv510_warrior_wrack1 fahrzeuge/fv510_warrior.jfs teile=1 zustand=beschaedigt
+fv510_warrior_wrack2 fahrzeuge/fv510_warrior.jfs teile=1 zustand=ausgebrannt
+m1074_jab fahrzeuge/m1074_jab.jfs teile=1
+m1074_jab_wrack1 fahrzeuge/m1074_jab.jfs teile=1 zustand=beschaedigt
+m1074_jab_wrack2 fahrzeuge/m1074_jab.jfs teile=1 zustand=ausgebrannt
+as90 fahrzeuge/as90.jfs teile=1
+as90_wrack1 fahrzeuge/as90.jfs teile=1 zustand=beschaedigt
+as90_wrack2 fahrzeuge/as90.jfs teile=1 zustand=ausgebrannt
+m109a7_paladin fahrzeuge/m109a7_paladin.jfs teile=1
+m109a7_paladin_wrack1 fahrzeuge/m109a7_paladin.jfs teile=1 zustand=beschaedigt
+m109a7_paladin_wrack2 fahrzeuge/m109a7_paladin.jfs teile=1 zustand=ausgebrannt
+m88a2_hercules fahrzeuge/m88a2_hercules.jfs teile=1
+m88a2_hercules_wrack1 fahrzeuge/m88a2_hercules.jfs teile=1 zustand=beschaedigt
+m88a2_hercules_wrack2 fahrzeuge/m88a2_hercules.jfs teile=1 zustand=ausgebrannt
+bmp_2 fahrzeuge/bmp_2.jfs teile=1
+bmp_2_wrack1 fahrzeuge/bmp_2.jfs teile=1 zustand=beschaedigt
+bmp_2_wrack2 fahrzeuge/bmp_2.jfs teile=1 zustand=ausgebrannt
+panzir_s1 fahrzeuge/panzir_s1.jfs teile=1
+panzir_s1_wrack1 fahrzeuge/panzir_s1.jfs teile=1 zustand=beschaedigt
+panzir_s1_wrack2 fahrzeuge/panzir_s1.jfs teile=1 zustand=ausgebrannt
+foxhound fahrzeuge/foxhound.jfs teile=1
+foxhound_wrack1 fahrzeuge/foxhound.jfs teile=1 zustand=beschaedigt
+foxhound_wrack2 fahrzeuge/foxhound.jfs teile=1 zustand=ausgebrannt
+man_sv fahrzeuge/man_sv.jfs teile=1
+man_sv_wrack1 fahrzeuge/man_sv.jfs teile=1 zustand=beschaedigt
+man_sv_wrack2 fahrzeuge/man_sv.jfs teile=1 zustand=ausgebrannt
+leclerc fahrzeuge/leclerc.jfs teile=1
+leclerc_wrack1 fahrzeuge/leclerc.jfs teile=1 zustand=beschaedigt
+leclerc_wrack2 fahrzeuge/leclerc.jfs teile=1 zustand=ausgebrannt
+leclerc_dng fahrzeuge/leclerc_dng.jfs teile=1
+leclerc_dng_wrack1 fahrzeuge/leclerc_dng.jfs teile=1 zustand=beschaedigt
+leclerc_dng_wrack2 fahrzeuge/leclerc_dng.jfs teile=1 zustand=ausgebrannt
+kamaz_5350 fahrzeuge/kamaz_5350.jfs teile=1
+kamaz_5350_wrack1 fahrzeuge/kamaz_5350.jfs teile=1 zustand=beschaedigt
+kamaz_5350_wrack2 fahrzeuge/kamaz_5350.jfs teile=1 zustand=ausgebrannt
+tigr_m fahrzeuge/tigr_m.jfs teile=1
+tigr_m_wrack1 fahrzeuge/tigr_m.jfs teile=1 zustand=beschaedigt
+tigr_m_wrack2 fahrzeuge/tigr_m.jfs teile=1 zustand=ausgebrannt
+stormer_hvm fahrzeuge/stormer_hvm.jfs teile=1
+stormer_hvm_wrack1 fahrzeuge/stormer_hvm.jfs teile=1 zustand=beschaedigt
+stormer_hvm_wrack2 fahrzeuge/stormer_hvm.jfs teile=1 zustand=ausgebrannt
+vbci fahrzeuge/vbci.jfs teile=1
+vbci_wrack1 fahrzeuge/vbci.jfs teile=1 zustand=beschaedigt
+vbci_wrack2 fahrzeuge/vbci.jfs teile=1 zustand=ausgebrannt

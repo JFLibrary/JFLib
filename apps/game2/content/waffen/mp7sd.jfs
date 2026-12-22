@@ -1,0 +1,12 @@
+// (Munster) Die MP7SD als Modell: die MP7A2 (mp7a2.jfs) mit einem Schalldämpfer auf dem kurzen Lauf, an der Stelle ihrer Mündung.  sd_teile.jfs
+// setzt sie zusammen und sagt, wie; die Parameter sind die jeder Waffe (teile, gelenk_NAME, auf, halb).
+let sd = import("sd_teile.jfs")
+let A = import("mp7a2.jfs")
+let M = import("mp7sd_masse.jfs")
+
+fn waffe() { return sd.ohne(A.waffe(), "waffe muendung") + sd.daempfer(0.1500, M.MUENDUNG[2], 0.0175, M.MUENDUNG[1], "waffe_schwarz") }
+let gelenk = A.gelenk
+
+sd.bauen(M, {waffe: waffe, gelenk: gelenk}, A.M)
+sd.kameras(M)
+sd.budget(12000)
