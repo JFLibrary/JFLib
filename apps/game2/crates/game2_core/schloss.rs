@@ -195,8 +195,11 @@ impl Schloss {
         Schloss { auf: alloc::vec![0.0; daten.tueren.len()], koerper, daten, gestossen: None, gang: None, pendel: 0.0, tuch: true, neu: true }
     }
 
-    /// a game was loaded: at the next tick everything stands where its flags want it
+    /// a game was loaded: at the next tick everything stands where its flags want it, and nothing is left of the game before it (its
+    /// pendulum may not have been pushed yet)
     pub fn frisch(&mut self) {
+        self.gestossen = None;
+        self.gang = None;
         self.neu = true;
     }
 

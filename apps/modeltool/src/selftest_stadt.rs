@@ -101,6 +101,22 @@ fn waende(c: &mut Ctx) {
             c.check(o.findings.len() == 3 && o.findings.iter().all(|f| f.at.z < 1.0), || format!("walls: a thin bar: {} findings: {}", o.findings.len(), crate::walls::console(&o, &rules, 4)));
         }
     }
+    // (wave 5 part 2) what lies over a wall hides nothing: a roof's gutter has the name of the street's (public ground) and juts out
+    // over all four sides of a bare house, whose walls are seen from the pavement as before.  What lies in the earth is not seen (the
+    // pavement's top is 4 m up, the house ends there), nor what is inside another body (the pavement goes on under both)
+    let rinne = "for s in [[0, 2.1], [0, -2.1], [2.1, 0], [-2.1, 0]] { model.add(geom.box(s[0] == 0 ? 5.4 : 1.2, 0.1, s[0] == 0 ? 1.2 : 3).move(s[0], 4.9, s[1]), \"grau\", \"rinne\") }";
+    let faelle = [
+        ("a gutter over the walls", format!("model.add(geom.box(80, 0.1, 80).move(0, -0.1, 0), \"grau\", \"gehweg\")\nmodel.add(geom.box(3, 5, 3), \"grau\", \"geschoss\")\n{rinne}"), 4),
+        ("in the earth", String::from("model.add(geom.box(80, 0.1, 80).move(0, 3.9, 0), \"grau\", \"gehweg\")\nmodel.add(geom.box(3, 3.8, 3), \"grau\", \"geschoss\")"), 0),
+        ("inside a body", String::from("model.add(geom.box(80, 0.1, 80).move(0, -0.1, 0), \"grau\", \"gehweg\")\nmodel.add(geom.box(3, 3, 3), \"grau\", \"geschoss\")\nmodel.add(geom.box(9, 9, 9), \"grau\", \"halle\")"), 0),
+    ];
+    for (was, src, soll) in faelle {
+        let r = bauen("waende_boden.jfs", &src, &[]);
+        if let (true, Ok(rules)) = (c.check(r.ok(), || format!("walls: {was}: the scene does not run: {}", erster(&r))), crate::walls::parse("wand geschoss\noeffentlich gehweg rinne\n")) {
+            let o = crate::walls::check(&r.model, &rules);
+            c.check(o.findings.len() == soll, || format!("walls: {was}: {} findings, not {soll}: {}", o.findings.len(), crate::walls::console(&o, &rules, 4)));
+        }
+    }
 }
 
 /// (before wave 5, S23) m.transform: several steps in one map, one mesh.  The reference is worked out by hand: a box

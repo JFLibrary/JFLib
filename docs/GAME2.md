@@ -4123,12 +4123,16 @@ Liesel als Letzte kommt und als Erste geht, kann er nicht.
 
 ### Geprüft
 
-- **`game2 --test schloss`** mit beiden Welten: 57 Prüfungen. Gespielt wird allein über die Eingabe des Kerns: von der Haltestelle über die Freitreppe ans Tor (23 s im
+- **`game2 --test schloss`** mit beiden Welten: 59 Prüfungen. Gespielt wird allein über die Eingabe des Kerns: von der Haltestelle über die Freitreppe ans Tor (23 s im
   Laufschritt), die 112 Stufen hinauf (24 s), durch die Tür in der Bretterwand in die Werkstatt und zurück bis zur Haltestelle (58 s); das Auto des Onkels die Rampe hinauf,
   im Hof herum und hinunter (113 s, höchstens 2,4 m neben der Linie); 408 Läufe mit Sprung über jede Kante, keiner fällt tief; am Gut mit dem Auto hinein, um die
   Linde und hinaus (67 s). Prüfsumme ohne gebackene Welt `schloss=9fa026d03821427b`, auch in `--sums`; unter Windows und Linux gleich, ebenso alle Zahlen hier.
 - **Passung** ohne Befund: das ganze Schloss (23.776 Stücke, 895.584 Dreiecke, 427.140 nahe Paare), jedes Teil allein, das Gut (6457 Stücke), die Figurenuhr in Ruhe und in 21 Stellungen des Kranzes, jede Figur vorn am
   Ende ihrer Geste. Drei davon bleiben als Skripte in `apps/modeltool/tests` (`schloss_passung`, `gut_passung`, `figurenuhr_passung`). `--waende`: 0 Befunde für beide Orte.
+- **Die Prüfung der kahlen Wände** kennt jetzt Boden in verschiedener Höhe. Die erste Fassung hielt jede Wand für verdeckt, über der Boden liegt, und die Dachrinnen heißen in den
+  Regeln wie die Straßenrinne: In der Stadtzelle −1,−1 sah sie (mit `seite 1`) 2693 statt 4032 m². Jetzt ist eine Stelle nur verdeckt, wenn unter dem Blick kein Boden liegt, sondern allein
+  darüber. Ohne die Rinnen in den Regeln stimmen alte und neue Fassung überein (je 225 Befunde, 2701 m²); mit ihnen sind es 230 statt 315, weil die alte auch Wände an Höfen zählte, über denen
+  nur eine Dachrinne liegt. Drei Prüfungen in `modeltool --test stadt` halten das fest.
 - **Kosten** (RTX 2070 SUPER, 1920 × 1080, GPU je Bild, Median aus 240 Bildern, ohne Leute und Verkehr, zwei Durchgänge; andere Sitzungen
   rechneten mit, davon sichtbar gestörte Messungen fehlen hier: einmal 69 ms im Innenhof, 8 ms in der Werkstatt, sechsmal 8 bis 33 ms am Markt):
 

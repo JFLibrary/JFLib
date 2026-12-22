@@ -251,7 +251,8 @@ fn _torhaus(t) {
   for s in [[G.z1, 0, G.w - 0.24, G.h - 0.12], [G.z0, 180, G.w, G.h]] { t.push(_t(_bogenquader(s[2], s[3]).rotate_y(s[1]).move(G.x, 0, s[0]).uv(1), "schlossquader", "schloss quader")) }
   // Prellsteine an den Ecken der Durchfahrt
   for sx in [-1, 1] { for z in [[G.z1 + 0.16, G.w - 0.24], [G.z0 - 0.16, G.w]] { t.push(_t(geom.lathe([[0, 0], [0.2, 0], [0.17, 0.45], [0.09, 0.62], [0, 0.65]], 16, 40).move(G.x + sx * (z[1] / 2 + 0.12), -0.02, z[0]).uv(1), "granit", "schloss quader")) } }
-  _wappen(t, G.x, 5.62, G.z1 + 0.0)
+  // (seine Tafel mit der Jahreszahl steht frei über dem Gesims: das reicht bis 4,92)
+  _wappen(t, G.x, 5.81, G.z1 + 0.0)
   // das Dach: ein Walm, eine Gaube, ein Schornstein (der Ofen des Verwalters)
   let gd = dach.dach(G.x1 - G.x0, G.z1 - G.z0, G.neigung, 0.3, [{art: "walm"}, {art: "walm"}], "schiefer")
   let gm = fn(m) { return m.move(mx, G.traufe, (G.z0 + G.z1) / 2) }

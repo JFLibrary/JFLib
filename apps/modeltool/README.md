@@ -561,12 +561,13 @@ modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind
   plain square, each plain cell is asked again with 36 rays (6 x 6, 4.2 cm apart), so that the flat irons of forged wall
   anchors (4 to 5 cm, an X's bars at 45 degrees) count, and only then the square is measured; a plain square asks whether it is seen:
   eleven level rays (the normal and 15 to 75 degrees to either side) that cross public ground before anything opaque,
-  within `weit` m; (wave 5 part 2) not under the ground where the land rises, and not inside another body (a garden wall
+  within `weit` m; (wave 5 part 2) not in the earth (ground above the ray and none below it), and not inside another body (a garden wall
   that runs into the house). `--waende-bereich` counts only findings in that area (a cell built with a margin of houses around it).
   `DIR/waende.txt` lists each finding with its part, square, wall and a camera (`--eye`, `--target`) to look at it; the
   exit code is 3 on a finding of any check. Deterministic like the fit check. `--test stadt` checks it (the town's rules
   read, broken rules refused, a bare house found on its four sides, one with frames all round not, an exception, an area,
-  a flat iron of 5 cm along a diagonal that the five rays miss);
+  a flat iron of 5 cm along a diagonal that the five rays miss; a roof's gutter over a wall hides nothing, a wall in the earth or
+  inside another body is not seen);
   `tests/waende.uis` runs it on a cell of game 2's hamlet; `apps/game2/content/stadt/stadt_zellen.py` on the whole town.
 - **Views from a file** (`--szene FILE --kameras K.txt`): a line per view, `NAME X,Y,Z X,Y,Z [FOV]` (eye, target; `#` a
   comment), all drawn from one build: pictures before and after, close-ups of findings.

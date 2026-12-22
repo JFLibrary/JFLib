@@ -169,6 +169,26 @@ fn daten(c: &mut Ctx) -> Option<Arc<Daten>> {
     flag(&mut t, "turmuhr.pendel");
     warte(&mut t, 1);
     c.check(auf(&t) == [1.0, 1.0, 1.0] && t.schloss.as_ref().is_some_and(|h| h.pendel == 0.0), || format!("nach dem Laden: {:?}", auf(&t)));
+    // an older game loaded into this one: its gate is shut again, and its pendulum swings when it is pushed there
+    let mut alt = match spiel_bei(&d, d.orte[0].1, d.orte[1].1) {
+        Ok(s) => s,
+        Err(_) => return None,
+    };
+    let stand = game2_core::speicher::speichern(&alt);
+    flag(&mut alt, "thiele.auftrag");
+    flag(&mut alt, "turmuhr.pendel");
+    warte(&mut alt, 900);
+    let vorher = auf(&alt);
+    let geladen = game2_core::speicher::laden(&mut alt, &stand);
+    warte(&mut alt, 1);
+    c.check(geladen.is_ok() && vorher == [1.0, 1.0, 0.0] && auf(&alt) == [0.0, 0.0, 0.0], || format!("ein älterer Stand geladen: {geladen:?}, die Türen {vorher:?} und danach {:?}", auf(&alt)));
+    flag(&mut alt, "turmuhr.pendel");
+    let mut schwung = 0.0f64;
+    for _ in 0..120 {
+        warte(&mut alt, 1);
+        schwung = schwung.max(alt.schloss.as_ref().map_or(0.0, |h| h.pendel.abs()));
+    }
+    c.check(schwung > 0.05, || format!("nach dem Laden schwingt das Pendel nicht mehr, wenn man es anstößt: {schwung}"));
     match summe() {
         Ok(s) => {
             let zwei = summe().map(|x| x.h);
