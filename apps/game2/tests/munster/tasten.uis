@@ -61,10 +61,10 @@ wait 1500
 expect text:"Hand: g95" exists
 key b
 wait 100
-expect text:"Dauerfeuer" exists
+expect text:"G95  ·  Dauerfeuer" exists
 key b
 wait 100
-expect text:"gesichert" exists
+expect text:"G95  ·  gesichert" exists
 key b
 wait 100
 down 640,360
@@ -74,7 +74,7 @@ wait 600
 expect text:"29 / 180" exists
 key r
 wait 600
-expect text:"lädt nach …" exists
+expect text:"G95  ·  lädt nach …" exists
 wait 2300
 expect text:"31 / 178" exists
 wheel 640,360 -120
@@ -139,10 +139,10 @@ wait 1500
 expect text:"Hand: g95" exists
 key b
 wait 100
-expect text:"Dauerfeuer" exists
+expect text:"G95  ·  Dauerfeuer" exists
 key b
 wait 100
-expect text:"gesichert" exists
+expect text:"G95  ·  gesichert" exists
 key b
 wait 100
 down 640,360
@@ -152,7 +152,7 @@ wait 600
 expect text:"30 / 178" exists
 key r
 wait 600
-expect text:"lädt nach …" exists
+expect text:"G95  ·  lädt nach …" exists
 wait 2300
 expect text:"31 / 177" exists
 wheel 640,360 -120
