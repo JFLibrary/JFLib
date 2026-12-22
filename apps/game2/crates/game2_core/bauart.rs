@@ -706,6 +706,11 @@ impl Bauart {
                 *f = (1.0 + k * (z - m)).clamp(0.4, 1.6);
             }
         }
+        // (an aircraft's weight does not lie between its axles: its file may say how stiff each one's springs are, so that it stands level)
+        let je = if d.get("FEDER_JE").is_some() { zahlen("FEDER_JE")? } else { Vec::new() };
+        for (f, k) in feder_je.iter_mut().zip(je) {
+            *f = k;
+        }
         let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let b = Bauart {
             art,

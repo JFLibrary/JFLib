@@ -1,22 +1,18 @@
 // (Munster) Spielwerte der Transall: eine dünne Haut.  Die beiden Triebwerke stehen in der Reihenfolge der Propellergelenke, links zuerst.
-fn _haut(p, name) { return {platten: [name for q in p], dicke: [4 for q in p], seite: 4, seitenname: name} }
-fn _zy(von, bis, p, name) { let h = _haut(p, name); return {gruppe: "wanne", art: "zy", von: von, bis: bis, punkte: p, platten: h.platten, dicke: h.dicke, seite: h.seite, seitenname: h.seitenname} }
-fn _xz(von, bis, p, name) { let h = _haut(p, name); return {gruppe: "wanne", art: "xz", von: von, bis: bis, punkte: p, platten: h.platten, dicke: h.dicke, seite: h.seite, seitenname: h.seitenname} }
-let _GONDEL = [[-2.60, 3.95], [1.00, 3.78], [3.30, 3.74], [4.70, 3.98], [4.70, 5.12], [3.30, 5.26], [1.00, 5.18], [-2.60, 4.55]]
 let KOERPER = [
-  _zy(-2.02, 2.02, [[-5.90, 1.00], [-3.60, 0.76], [7.60, 0.76], [7.60, 4.98], [-5.90, 4.98]], "Frachtraum"),
-  _zy(-1.50, 1.50, [[7.60, 0.76], [10.24, 0.80], [11.80, 1.25], [12.95, 2.20], [12.95, 2.60], [11.80, 3.45], [10.24, 4.40], [7.60, 4.96]], "Bug"),
-  _zy(-1.60, 1.60, [[-14.40, 3.15], [-10.00, 2.18], [-5.90, 1.00], [-5.90, 4.98], [-14.40, 4.94]], "Heckrampe"),
-  _zy(-0.62, 0.62, [[-19.30, 4.25], [-16.60, 3.58], [-14.40, 3.15], [-14.40, 4.94], [-19.30, 4.58]], "Heckkonus"),
-  _zy(-0.20, 0.20, [[-19.35, 11.60], [-19.05, 4.95], [-12.90, 4.95], [-16.70, 11.60]], "Seitenleitwerk"),
-  _xz(4.60, 5.32, [[2.00, -2.80], [6.60, -2.80], [6.60, 1.96], [2.00, 1.96]], "Innenflügel"),
-  _xz(4.86, 5.76, [[6.60, -2.80], [19.95, -0.84], [19.95, 1.50], [6.60, 1.96]], "Außenflügel"),
-  _xz(4.40, 4.74, [[0.0, -18.70], [7.10, -18.24], [7.10, -16.30], [0.0, -14.80]], "Höhenleitwerk"),
-  _zy(4.94, 6.26, _GONDEL, "Triebwerk"),
-  _xz(4.60, 5.32, [[-2.00, 1.96], [-6.60, 1.96], [-6.60, -2.80], [-2.00, -2.80]], "Innenflügel"),
-  _xz(4.86, 5.76, [[-6.60, 1.96], [-19.95, 1.50], [-19.95, -0.84], [-6.60, -2.80]], "Außenflügel"),
-  _xz(4.40, 4.74, [[0.0, -14.80], [-7.10, -16.30], [-7.10, -18.24], [0.0, -18.70]], "Höhenleitwerk"),
-  _zy(-6.26, -4.94, _GONDEL, "Triebwerk"),
+  {gruppe: "wanne", art: "zy", von: -2.02, bis: 2.02, punkte: [[-5.90, 1.00], [-3.60, 0.76], [7.60, 0.76], [7.60, 4.98], [-5.90, 4.98]], platten: ["Frachtraum", "Frachtraum", "Frachtraum", "Frachtraum", "Frachtraum"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Frachtraum"},
+  {gruppe: "wanne", art: "zy", von: -1.50, bis: 1.50, punkte: [[7.60, 0.76], [10.24, 0.80], [11.80, 1.25], [12.95, 2.20], [12.95, 2.60], [11.80, 3.45], [10.24, 4.40], [7.60, 4.96]], platten: ["Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug"], dicke: [4, 4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Bug"},
+  {gruppe: "wanne", art: "zy", von: -1.60, bis: 1.60, punkte: [[-14.40, 3.15], [-10.00, 2.03], [-5.90, 1.00], [-5.90, 4.98], [-14.40, 4.94]], platten: ["Heckrampe", "Heckrampe", "Heckrampe", "Heckrampe", "Heckrampe"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Heckrampe"},
+  {gruppe: "wanne", art: "zy", von: -0.62, bis: 0.62, punkte: [[-19.30, 4.25], [-16.60, 3.58], [-14.40, 3.15], [-14.40, 4.94], [-19.30, 4.58]], platten: ["Heckkonus", "Heckkonus", "Heckkonus", "Heckkonus", "Heckkonus"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Heckkonus"},
+  {gruppe: "wanne", art: "zy", von: -0.20, bis: 0.20, punkte: [[-19.35, 11.60], [-19.05, 4.95], [-12.90, 4.95], [-16.70, 11.60]], platten: ["Seitenleitwerk", "Seitenleitwerk", "Seitenleitwerk", "Seitenleitwerk"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Seitenleitwerk"},
+  {gruppe: "wanne", art: "xz", von: 4.60, bis: 5.32, punkte: [[2.00, -2.80], [6.60, -2.80], [6.60, 1.96], [2.00, 1.96]], platten: ["Innenflügel", "Innenflügel", "Innenflügel", "Innenflügel"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Innenflügel"},
+  {gruppe: "wanne", art: "xz", von: 4.86, bis: 5.76, punkte: [[6.60, -2.80], [19.95, -0.84], [19.95, 1.50], [6.60, 1.96]], platten: ["Außenflügel", "Außenflügel", "Außenflügel", "Außenflügel"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Außenflügel"},
+  {gruppe: "wanne", art: "xz", von: 4.40, bis: 4.74, punkte: [[0.0, -18.70], [7.10, -18.24], [7.10, -16.30], [0.0, -14.80]], platten: ["Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Höhenleitwerk"},
+  {gruppe: "wanne", art: "zy", von: 4.94, bis: 6.26, punkte: [[-2.60, 3.95], [1.00, 3.78], [3.30, 3.74], [4.70, 3.98], [4.70, 5.12], [3.30, 5.26], [1.00, 5.18], [-2.60, 4.55]], platten: ["Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk"], dicke: [4, 4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Triebwerk"},
+  {gruppe: "wanne", art: "xz", von: 4.60, bis: 5.32, punkte: [[-2.00, 1.96], [-6.60, 1.96], [-6.60, -2.80], [-2.00, -2.80]], platten: ["Innenflügel", "Innenflügel", "Innenflügel", "Innenflügel"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Innenflügel"},
+  {gruppe: "wanne", art: "xz", von: 4.86, bis: 5.76, punkte: [[-6.60, 1.96], [-19.95, 1.50], [-19.95, -0.84], [-6.60, -2.80]], platten: ["Außenflügel", "Außenflügel", "Außenflügel", "Außenflügel"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Außenflügel"},
+  {gruppe: "wanne", art: "xz", von: 4.40, bis: 4.74, punkte: [[0.0, -14.80], [-7.10, -16.30], [-7.10, -18.24], [0.0, -18.70]], platten: ["Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Höhenleitwerk"},
+  {gruppe: "wanne", art: "zy", von: -6.26, bis: -4.94, punkte: [[-2.60, 3.95], [1.00, 3.78], [3.30, 3.74], [4.70, 3.98], [4.70, 5.12], [3.30, 5.26], [1.00, 5.18], [-2.60, 4.55]], platten: ["Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk", "Triebwerk"], dicke: [4, 4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Triebwerk"},
 ]
 let MODULE = [
   {name: "cockpit", gruppe: "wanne", lo: [-1.15, 2.40, 8.30], hi: [1.15, 4.05, 10.60]},

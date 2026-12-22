@@ -95,18 +95,21 @@ The unarmed A400M transport stands by the second hangar. T opens its ramp, upper
 On foot, press T behind the parked aircraft and walk up the ramp. From the cockpit, open the ramp and press Page Down to drive the Wolf parked in line with it.
 Drive fully onto the flat floor, brake and press V to secure the vehicle and take the pilot's seat. Close the ramp with T. Once landed and stopped, open it again,
 wait for it to lower and press V to take the rearmost vehicle. Reverse down the ramp with S. Cargo counts towards the flight mass and the 37,000 kg payload limit.
+Between the jet and the A400M stands a smaller transport, a Transall C-160 with two turboprops: the same keys, an HMMWV behind its ramp. It carries up to
+16,000 kg and what fits its narrower hold (the Wolf, the HMMWV, both together). A driver before an open ramp reads why a vehicle does not go in: too heavy, too wide,
+too high, too long, or no room left.
 The lorry pulls a field gun behind it (V hitches and unhitches it, T sets it up or packs it, B opens its map, A D turn it).
 Nothing of it is in Gerbersheim: its models, their list (`content/modelle_munster.txt`), its folder and its tool are apart from the town's.
 
 ```sh
 python apps/game2/tools/munster.py                        # its models into build/game2-munster, linked beside the program (--munster DIR: another folder)
 python apps/game2/tools/teilen.py build/game2-munster --munster   # (L2) a bake from before: its textures once in texturen/, cut and packed (munster.py does it itself)
-python apps/game2/tools/munster.py a400m                  # the transport and both of its wrecks
+python apps/game2/tools/munster.py a400m c160             # the transports and their wrecks
 python apps/game2/tools/munster.py --skripte              # its window scripts (tests/munster; they need the bake, the suite leaves them out)
-python apps/game2/tools/munster.py --skripte fracht       # drive the Wolf into the A400M, secure it and unload it
+python apps/game2/tools/munster.py --skripte fracht       # drive the Wolf into the A400M, secure it and unload it (c160: the HMMWV into the Transall)
 build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt   # pictures of the map and of every vehicle from outside and from its seats
 build/release/win/game2.exe --munster-bilder DIR --nur jet --welt build/game2-stadt   # the jet, its airfield, the land from above (jet_kosten: what a frame takes)
-build/release/win/game2.exe --munster-bilder DIR --nur fahr_a400m --welt build/game2-stadt   # transport, ramp, cargo hold and seats
+build/release/win/game2.exe --munster-bilder DIR --nur fahr_a400m,fahr_c160 --welt build/game2-stadt   # transports, ramps, cargo holds and seats
 build/release/win/game2.exe --munster-schlacht            # a fight without a picture: who does what to whom
 build/release/win/game2.exe --test jet                    # the jet flown in numbers: run, climb, turn, stall, landing, weapons, damage, the edge of the air
 build/release/win/game2.exe --zeit abend --wetter nebel    # its time of day (morgen, mittag, abend, daemmerung) and weather (klar, dunstig, nebel): also in its

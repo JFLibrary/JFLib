@@ -1,0 +1,59 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) the Transall C-160 between the jet and the A400M: get in, open its ramp, drive the HMMWV that waits behind it into the hold, tie it
+# down, close and open again, drive it out, step out beside the plane
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 28
+wait 800
+expect text:"[E]  In die Transall C-160 steigen" exists
+key e
+wait 800
+expect text:"F3  Von außen" exists
+key f1
+wait 1500
+shot build/c160_cockpit.png
+key f3
+key t
+wait 6000
+shot build/c160_rampe.png
+expect text:"Rampe offen  ·  Bild ab: nächstes Fahrzeug" exists
+key pgdn
+wait 800
+keydown w
+wait 4050
+shot build/c160_auffahrt.png
+wait 2600
+keyup w
+keydown space
+wait 1200
+keyup space
+shot build/c160_verladen.png
+expect text:"V: Fahrzeug sichern und ins Cockpit wechseln" exists
+key v
+wait 1000
+expect text:"V: HMMWV zum Ausladen übernehmen" exists
+key t
+wait 6000
+expect text:"Gesichert: 4700 kg  ·  T: Rampe" exists
+key t
+wait 6000
+key v
+wait 700
+keydown s
+wait 8000
+keyup s
+keydown space
+wait 1200
+keyup space
+shot build/c160_entladen.png
+# (and on foot beside it)
+key pgup
+wait 800
+key e
+wait 1500
+expect text:"[E]  In die Transall C-160 steigen" exists
+shot build/c160_ausstieg.png
+expect_nowarn

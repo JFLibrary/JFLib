@@ -108,7 +108,7 @@ pub const C160: Jetwerte = Jetwerte {
     auftrieb: [5.55, 1.6],
     alpha: 16.0 * GRAD,
     induziert: 0.045,
-    cw: 0.030,
+    cw: 0.0307,
     cw_fahrwerk: 0.024,
     cw_klappe: 0.070,
     schirm: 0.0,

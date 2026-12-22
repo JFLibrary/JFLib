@@ -67,7 +67,8 @@ pub fn run(c: &mut Ctx) {
             platz(c, art, &g)?;
             rand(c, art, &g)?;
         }
-        nebeneinander(c)
+        nebeneinander(c)?;
+        heck(c)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
@@ -227,7 +228,7 @@ fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
     let n = trager.name();
     let klein = trager == Art::C160;
     let alle: &[(Art, Option<&str>)] = if klein {
-        &[(Art::Jeep, None), (Art::Hmmwv, None), (Art::LkwHx, Some("Breit")), (Art::Boxer, Some("Schwer")), (Art::Bmp3, Some("Schwer")), (Art::Leopard, Some("Schwer"))]
+        &[(Art::Jeep, None), (Art::Hmmwv, None), (Art::LkwHx, Some("Schwer")), (Art::Boxer, Some("Schwer")), (Art::Bmp3, Some("Schwer")), (Art::Leopard, Some("Schwer"))]
     } else {
         &[(Art::Hmmwv, None), (Art::LkwHx, None), (Art::Boxer, None), (Art::Bmp3, None), (Art::Bradley, None), (Art::Sherman, None), (Art::Leopard, Some("Schwer"))]
     };
@@ -251,6 +252,11 @@ fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
         if let Some(zu) = zu {
             c.check(!ok && hier.z < if klein { raum.heck - 4.0 } else { -13.5 }, || format!("{n}: {} kommt hinein, bei {:.1}", art.name(), hier.z));
             c.check(grund.as_ref().is_some_and(|(k, g)| *k == 0 && g.starts_with(zu)), || format!("{n}: warum {} draußen bleibt: {grund:?} statt {zu}", art.name()));
+            // (and what its driver would read were it as light as that)
+            let mut leicht = (*p(&s).bau).clone();
+            leicht.w.masse = 0.5 * raum.nutzlast;
+            let zweiter = raum.grund(&leicht, 0.0);
+            c.check(!klein || matches!(zweiter, Some(Grund::Breit(..) | Grund::Hoch(..))), || format!("{n}: {} wäre es leichter: {zweiter:?}", art.name()));
             c.check(crate::panzer_hud::laden(&s).is_some_and(|z| z.contains(&crate::texte::t(n)) && !z.contains("{}")), || format!("{n}: der Hinweis für {}: {:?}", art.name(), crate::panzer_hud::laden(&s)));
             continue;
         }
@@ -332,6 +338,25 @@ fn nebeneinander(c: &mut Ctx) -> Result<(), String> {
     c.check(weg > 0.0 && !j(&s).boden && (hummer2.pos - hummer.pos).length() < 0.001, || format!("zwei Transporter: die C-160 startet nach {weg:.0} m, ihr HMMWV {:.3} m verrutscht", (hummer2.pos - hummer.pos).length()));
     c.check((wolf2.pos - wolf.pos).length() < 0.02, || format!("zwei Transporter: der Wolf in der A400M {:.2} m weiter", (wolf2.pos - wolf.pos).length()));
     c.note(&format!("zwei Transporter: {a:.0} kg und {b:.0} kg, die C-160 hebt nach {weg:.0} m ab"));
+    Ok(())
+}
+
+/// It burns out and bursts: the tail that breaks off comes to rest on the ground, as its wreck's model has it lying, not in it.
+fn heck(c: &mut Ctx) -> Result<(), String> {
+    let mut s = ebene(Art::C160)?;
+    if let Some(g) = s.gefecht.as_mut() {
+        g.beenden(&mut s.sim, 0, game2_core::panzer::Ende::Ausgebrannt, true);
+    }
+    lauf(&mut s, 60 * 20, &NICHTS);
+    let ab = p(&s).stand(&s.sim).turm_ab.ok_or_else(|| format!("C-160: ihr Heck reißt nicht ab: {:?}", p(&s).schaden.ende))?;
+    let luft = p(&s).bau.luft.as_ref().ok_or("Luftteile")?;
+    let tief = (0..8).map(|k| {
+        let seite = |b: usize| if k >> b & 1 == 0 { 1.0 } else { -1.0 };
+        let h = luft.wrack_halb;
+        ab.transform_point(luft.wrack_mitte + Vec3::new(seite(0) * h.x, seite(1) * h.y, seite(2) * h.z) * 0.88).y
+    }).fold(f64::MAX, f64::min);
+    c.check(tief > -0.15 && tief < 0.25, || format!("C-160: das abgerissene Heck liegt {tief:.2} m über dem Boden"));
+    c.note(&format!("C-160: ausgebrannt, ihr Heck bei {:.1?}, sein tiefster Punkt {tief:.2} m über dem Boden", ab.transform_point(luft.wrack_mitte)));
     Ok(())
 }
 
@@ -453,6 +478,11 @@ fn transporter(c: &mut Ctx, art: Art) -> Result<(), String> {
     let mut s = ebene(art)?;
     let bau = p(&s).bau.clone();
     let n = art.name();
+    if art == Art::C160 {
+        // (level on all its wheels, so that the ramp's foot meets the ground)
+        let schief = haltung(&lage(&s))[1];
+        c.check(schief.abs() < 0.12, || format!("{n}: steht {schief:.2} Grad schief"));
+    }
     let prop: Vec<_> = bau.gelenke.iter().enumerate().filter(|(_, g)| g.name.starts_with("propeller ")).collect();
     // (the A400M's turn against each other in pairs; the C-160's two the same way round)
     c.check(if art == Art::A400M { prop.len() == 4 && prop.chunks_exact(2).all(|paar| paar[0].1.achse.z == -paar[1].1.achse.z) } else { prop.len() == 2 }, || format!("{n}: {} Propeller", prop.len()));
