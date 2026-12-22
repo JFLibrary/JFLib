@@ -1,0 +1,120 @@
+// (Munster) Die acht kleinen Drohnen von oben gesehen, in ihrer wahren Größe (aus ihren Modellen in ../fahrzeuge abgenommen): für das Bild auf dem Deckel und die
+// Mulde im Schaumstoff ihrer Kiste (drohnenkiste_bau.jfs).
+//
+// Ein Umriss ist eine Liste [[längs, quer], ...]: längs zur Nase, quer zur Seite, Meter; hier nur die eine Hälfte von der Nase zum Heck, ganz() spiegelt sie.
+// Flugzeuge aus Stücken: nase, fluegel (von der Wurzel vorn um die Spitze zur Wurzel hinten), mitte (vom Flügel zum Leitwerk), leitwerk, ende.
+//   deckel(art)      die Teile des Bilds: [{u: Umriss, h: Anteil der Höhe}, ...]
+//   rumpf(art)       der Umriss ohne die Flügel (bei der Lancet und den beiden mit vier Armen: das Ganze)
+//   bauch(art)       die halbe Breite des Rumpfs eines Flugzeugs
+//   fluegel(art)     der halbe Flügel für sich, die Wurzel bei quer = 0 (nil: er bleibt dran)
+
+let _F = {
+  orlan_10: {
+    nase: [[0.612, 0.012], [0.585, 0.026], [0.560, 0.042], [0.520, 0.062], [0.400, 0.078], [0.200, 0.085]],
+    fluegel: [[0.112, 0.085], [0.110, 0.720], [0.085, 1.420], [0.040, 1.512], [-0.040, 1.550], [-0.112, 1.540], [-0.148, 0.400], [-0.148, 0.081]],
+    mitte: [[-0.320, 0.070], [-0.600, 0.045], [-0.960, 0.028]],
+    leitwerk: [[-0.972, 0.030], [-0.978, 0.360], [-1.160, 0.360], [-1.164, 0.020]],
+    ende: [[-1.180, 0.012]], prop: [0.590, 0.235]},
+  rq_20_puma: {
+    nase: [[0.480, 0.010], [0.442, 0.024], [0.422, 0.044], [0.382, 0.058], [0.302, 0.066]],
+    fluegel: [[0.110, 0.071], [0.108, 0.460], [0.062, 1.390], [0.045, 1.405], [-0.072, 1.405], [-0.142, 0.460], [-0.142, 0.067]],
+    mitte: [[-0.178, 0.067], [-0.440, 0.042], [-0.700, 0.027]],
+    leitwerk: [[-0.752, 0.026], [-0.784, 0.308], [-0.862, 0.314], [-0.890, 0.024]],
+    ende: [[-0.898, 0.010]], prop: [0.458, 0.175]},
+  leleka_100: {
+    nase: [[0.472, 0.028], [0.446, 0.058], [0.400, 0.072], [0.206, 0.082]],
+    fluegel: [[0.082, 0.084], [0.070, 0.450], [0.048, 0.820], [0.006, 0.934], [-0.050, 0.980], [-0.134, 0.992], [-0.140, 0.720], [-0.160, 0.076]],
+    mitte: [[-0.250, 0.070], [-0.400, 0.052]],
+    leitwerk: [[-0.414, 0.050], [-0.496, 0.214], [-0.512, 0.224], [-0.582, 0.224], [-0.552, 0.040]],
+    ende: [[-0.634, 0.032], [-0.660, 0.014]], prop: [-0.652, 0.150]},
+  desert_hawk_iii: {
+    nase: [[0.378, 0.010], [0.338, 0.030], [0.298, 0.051], [0.218, 0.065]],
+    fluegel: [[0.165, 0.069], [0.155, 0.300], [0.133, 0.470], [0.098, 0.629], [0.050, 0.680], [-0.022, 0.701], [-0.066, 0.698], [-0.078, 0.300], [-0.078, 0.052]],
+    mitte: [[-0.140, 0.045], [-0.220, 0.033], [-0.420, 0.024]],
+    leitwerk: [[-0.432, 0.024], [-0.455, 0.230], [-0.516, 0.235], [-0.538, 0.022]],
+    ende: [[-0.542, 0.010]], prop: [0.362, 0.140]},
+  spy_ranger_330: {
+    nase: [[0.623, 0.016], [0.600, 0.050], [0.575, 0.070], [0.500, 0.094], [0.400, 0.105], [0.260, 0.107]],
+    fluegel: [[0.155, 0.105], [0.143, 0.895], [0.100, 1.437], [0.055, 1.745], [0.010, 1.895], [-0.050, 1.950], [-0.095, 1.690], [-0.128, 0.900], [-0.140, 0.093]],
+    mitte: [[-0.190, 0.075], [-0.265, 0.054], [-0.310, 0.026], [-0.360, 0.021], [-0.980, 0.021]],
+    leitwerk: [[-1.000, 0.021], [-1.020, 0.250], [-1.050, 0.335], [-1.085, 0.360], [-1.112, 0.352], [-1.138, 0.230], [-1.146, 0.021]],
+    ende: [[-1.180, 0.012]], prop: [-0.318, 0.200]},
+}
+let _LANCET = [[0.866, 0.014], [0.850, 0.032], [0.815, 0.047], [0.740, 0.054], [0.600, 0.060], [0.345, 0.061], [0.330, 0.338], [0.318, 0.354], [0.245, 0.354], [0.235, 0.338], [0.235, 0.061],
+  [-0.345, 0.061], [-0.345, 0.340], [-0.354, 0.354], [-0.432, 0.354], [-0.442, 0.340], [-0.442, 0.061], [-0.540, 0.057], [-0.660, 0.046], [-0.705, 0.036], [-0.725, 0.014], [-0.765, 0.008]]
+
+/// beide Hälften
+fn ganz(h) {
+  let l = [p for p in h]
+  for i in 0..len(h) { let p = h[len(h) - 1 - i]; l.push([p[0], -p[1]]) }
+  return l
+}
+
+/// die Hälfte einer Drohne mit vier Armen: vorn und hinten ihr Rumpf, je Arm {an: [längs, quer] an der Flanke, motor: [längs, quer]}, w die halbe Breite der Arme, r der
+/// Halbmesser um die Motoren
+fn _vierarm(vorn, arme, hinten, w, r) {
+  let l = [p for p in vorn]
+  for a in arme {
+    let dx = a.motor[1] - a.an[1]
+    let dz = a.motor[0] - a.an[0]
+    let c = dx / vec.len([dx, dz])
+    let richtung = math.atan2(dz, dx) * 180.0 / math.pi
+    let auf = math.asin(w / r) * 180.0 / math.pi
+    l.push([a.an[0] + w / c, a.an[1]])
+    for k in 0..7 {
+      let g = richtung + 180.0 - auf - (360.0 - 2.0 * auf) * k / 6.0
+      l.push([a.motor[0] + r * math.sin_deg(g), a.motor[1] + r * math.cos_deg(g)])
+    }
+    l.push([a.an[0] - w / c, a.an[1]])
+  }
+  return l + hinten
+}
+let _VIER = {
+  mavic_3: {vorn: [[0.153, 0.014], [0.146, 0.030], [0.120, 0.036]], hinten: [[-0.100, 0.041], [-0.111, 0.034]], arme: [{an: [0.066, 0.041], motor: [0.122, 0.1265]}, {an: [-0.064, 0.041], motor: [-0.166, 0.121]}],
+    blatt: 0.118, winkel: [[62, 242], [142, 322]]},
+  fpv_drohne: {vorn: [[0.116, 0.010], [0.104, 0.014], [0.100, 0.029]], hinten: [[-0.100, 0.029], [-0.105, 0.020]], arme: [{an: [0.026, 0.030], motor: [0.1124, 0.12485]}, {an: [-0.026, 0.030], motor: [-0.1124, 0.12485]}],
+    blatt: 0.100, winkel: [[14, 134, 254], [52, 172, 292]]},
+}
+
+/// ein Propellerblatt vom Punkt [längs, quer] in Richtung w (0: zur Seite), l lang, b breit
+fn _blatt(p, w, l, b) {
+  let c = math.cos_deg(w)
+  let s = math.sin_deg(w)
+  return [[p[0] + q[0] * s + q[1] * c, p[1] + q[0] * c - q[1] * s] for q in [[0.0, -0.22 * b], [0.45 * l, -0.5 * b], [l, -0.16 * b], [l, 0.16 * b], [0.45 * l, 0.5 * b], [0.0, 0.22 * b]]]
+}
+
+fn deckel(art) {
+  if _VIER.get(art) != nil {
+    let v = _VIER[art]
+    let l = [{u: ganz(_vierarm(v.vorn, v.arme, v.hinten, 0.0085, 0.0190)), h: 1.0}]
+    for i in 0..2 {
+      for s in [1.0, -1.0] {
+        for w in v.winkel[i] { l.push({u: _blatt([v.arme[i].motor[0], s * v.arme[i].motor[1]], s > 0.0 ? w : 180.0 - w, v.blatt, 0.026), h: 0.55}) }
+      }
+    }
+    return l
+  }
+  if art == "lancet_3" { return [{u: ganz(_LANCET), h: 1.0}] + [{u: _blatt([-0.735, 0.0], w, 0.170, 0.034), h: 0.55} for w in [0, 180]] }
+  let f = _F[art]
+  return [{u: ganz(f.nase + f.fluegel + f.mitte + f.leitwerk + f.ende), h: 1.0}] + [{u: _blatt([f.prop[0], 0.0], w, f.prop[1], 0.036), h: 0.55} for w in [0, 180]]
+}
+
+fn rumpf(art) {
+  if _VIER.get(art) != nil { let v = _VIER[art]; return ganz(_vierarm(v.vorn, v.arme, v.hinten, 0.0115, 0.0200)) }
+  if art == "lancet_3" { return ganz(_LANCET) }
+  let f = _F[art]
+  return ganz(f.nase + [f.fluegel[0], f.fluegel[len(f.fluegel) - 1]] + f.mitte + f.leitwerk + f.ende)
+}
+
+/// die halbe Breite des Rumpfs, wo er am breitesten ist
+fn bauch(art) { let m = 0.0; for p in _F[art].nase + [_F[art].fluegel[0]] { m = math.max(m, p[1]) }; return m }
+
+fn fluegel(art) {
+  let f = _F.get(art)
+  if f == nil { return nil }
+  let w = f.fluegel[0][1]
+  let l = [[p[0], math.max(0.0, p[1] - w)] for p in f.fluegel]
+  // (die Wurzel gerade, ihre Mitte bei längs = 0)
+  let m = 0.5 * (l[0][0] + l[len(l) - 1][0])
+  return [[p[0] - m, p[1]] for p in l]
+}
