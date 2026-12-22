@@ -4414,3 +4414,44 @@ lösten das (beides nicht gebaut: das Gelenk `zweibein` stellt `Schuetze::gelenk
 Mustersuchen aus wenigen Starts, kein globales Optimum; das Körpermodell aus Ellipsoiden ist grob, die Wahrheit sagt die Prüfung mit der Waffe.
 Die Zeile mit den Tasten des Pads erscheint nur mit leeren Händen: die Leiste der Waffen (`handwaffe_hud.rs`) nennt sie nicht. Die Besatzungen
 tragen weiter die olivgrüne Figur; liegend stoßen Arme und Waffe weiter nicht an.
+
+## Transportflugzeuge: der A400M neu modelliert (Stand 22.12.2026)
+
+Der Wunsch des Nutzers: Das Transportflugzeug behält seine Funktion (hineinfahren, sichern, fliegen, ausladen), sieht aber aus wie die anderen
+Fahrzeuge. Neu sind nur die Dateien `content/fahrzeuge/a400m*.jfs`; am Programm des Spiels ist nichts geändert. Namen, Zweck, Reihenfolge und
+Drehsinn der Gelenke, der Laderaum aus `fracht.rs`, Gewichte und Flugwerte sind dieselben.
+
+**Die Form** steht einmal als Tabelle in `a400m_form.jfs`: Querschnitte des Rumpfs mit hängender Nase, das Heck mit seiner Öffnung, der Heckkonus, der
+Sattel über dem Flügel, die Fahrwerkswulst, die Gondel. Jedes Blech ist ein Stück dieser Fläche, 4 cm dick, mit Fuge zum nächsten. Spanten,
+Verkleidung und Türen innen lesen dieselbe Fläche, darum passt innen zu außen, auch wenn sich eine Zahl der Tabelle ändert.
+
+- **Außen**: 45 m lang, 42,4 m Spannweite, 14,9 m hoch. Bleche in drei Grautönen, Fugen, Nietreihen, Klappen, Tritte, Lüftungsschlitze, Lichter, Antennen,
+  Tanksonde, Leuchtstreifen, der rote Propellerstrich, neutrale Nummer 41 und Warnschrift; keine Hoheitszeichen, keine Marken.
+- **Cockpit**: Die Scheiben liegen in der Haut, dahinter Tafel mit Schirmen, Konsolen, Deckentafel und drei Sitze; die Besatzung setzt das Spiel wie bei den anderen auf `INSASSEN`.
+- **Flügel und Antrieb**: Landeklappen mit Schienenverkleidungen, Störklappen, Enteisungskante; je Propeller acht Säbelblätter mit hellen Bändern,
+  Gondeln mit Einlauf, Gitter, Hauben und Auslass.
+- **Fahrwerk**: Schächte mit Spanten und Leitungen, sechs Beine mit Zwillingsrädern, Klappen, die eingefahren bündig in der Wulst liegen.
+- **Laderaum**: Spanten, Dämmmatten, Sitze und Netze, Rollenbahnen, Zurrpunkte, gelbe Linien, Lampen, Kabelbühnen und Luftrohre unter der Decke,
+  Schott mit Tür und Leiter, Warnstreifen an der Rampe.
+- **Beschädigt**: auf dem Bauch gelandet. Radom ab, die Seite aufgerissen bis auf die Spanten, ein Triebwerk ohne Hauben, der rechte Außenflügel und das
+  Leitwerk abgebrochen, Räder, Hauben und Bleche liegen herum. **Ausgebrannt**: Spanten und Holme, verkohlte Hautreste, Triebwerkskerne, Asche und
+  erstarrtes Aluminium.
+
+**Was sich an den Maßen bewegt hat**: Das Hecktor hängt an der Hinterkante der Öffnung (vorher vorn über der Rampe) und klappt 20 statt 49 Grad, nach oben in den
+Rumpf; die Bugklappen sitzen 5 cm höher, weil der Bauch dort jetzt flach ist; die Trefferfläche des Heckkonus ist so breit wie das neue Heck (zwei Kästen
+statt eines). Diese Zahlen übersetzt das Spiel mit, das Programm muss also neu gebaut werden, nicht nur das Modell neu gebacken.
+
+**Was es kostet**: 214 178 Dreiecke heil, 174 470 beschädigt, 80 542 ausgebrannt; das Budget der Flugzeuge (110 000 und 170 000) ist für dieses eine
+auf 220 000 und 230 000 angehoben, weil es 45 m lang ist und man hineingeht. Gemessen an vier Orten vor dem Flugzeug (vorn, Augenhöhe, dicht davor, 270 m weg),
+RTX 2070 SUPER, 1920 × 1080, je Ort 180 Bilder, altes und neues Modell je zweimal, einmal in jeder Reihenfolge (der ferne Ort beim alten nur einmal), während andere Programme die Karte
+mitbenutzten: Bild auf der GPU im Median alt 5,3 bis 9,4 ms, neu 4,6 bis 9,3 ms. Der Unterschied liegt im Rauschen. Die Kamera zeichnet vorn 1 121 000
+statt 1 008 000 Dreiecke, die Schatten je Kaskade rund 100 000 mehr. Die Orte standen nur für die Messung im Programm und sind nicht eingecheckt.
+
+**Geprüft**: Passungsprüfung mit 0 Befunden heil (Räder draußen, bei 0,8, 0,6, 0,5, 0,3, 0,15 und drin, alles offen, Türen und Rampe halb, Ruder an beiden
+Anschlägen, Propeller gedreht) und in beiden Wracks. `game2 --test` `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `militaer`, `menu`, `daten`; die
+Fensterskripte `a400m`, `fracht`, `jet`, `militaer`, `munster`; `check --quick`; `--sums` der Stadt unverändert (`welt=c403816dac1bf0a1`,
+`nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`).
+
+**Offen**: Die Wracks sind nur im Modellwerkzeug angesehen, nicht im Spiel. Von Hand geflogen ist das neue Modell nicht. Die Fahrwerkswulst hat keine
+eigene Trefferfläche (wie vorher). In einem Lauf von `fracht` blieb ein Bild leer (nur die Anzeige, kein Gelände), während ein zweites Spiel lief;
+in sechs weiteren Läufen kam es nicht wieder, die Ursache ist nicht gefunden.

@@ -210,6 +210,10 @@ fn fugen(ohne = []) {
   l.push(fo.fuge(fo.KONUS, [[-20.850, -16], [-20.850, 16]]))
   l.push(fo.fuge(fo.KONUS, [[-18.205, -16], [-18.205, 16]]))
   l.push(zwei(fo.klappe(fo.KONUS, -18.50, -19.10, 5.5, 9.0)))
+  // (die Unterseite des Konus: dicht über der Kamera, wenn man über die Rampe fährt)
+  l.push(fo.klappe(fo.KONUS, -18.42, -19.12, -1.9, 1.9))
+  l.push(zwei(fo.fuge(fo.KONUS, [[-18.205, 3.6], [-19.300, 3.6], [-20.850, 3.6]])))
+  l.push(fo.fuge(fo.KONUS, [[-20.050, -3.6], [-20.050, 3.6]]))
   return teil(geom.merge(l), FUGE, "fugen")
 }
 /// Köpfe von Nieten, wo man nah herankommt: um die Türen und an den Spanten daneben

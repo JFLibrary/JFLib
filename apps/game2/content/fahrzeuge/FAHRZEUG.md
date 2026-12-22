@@ -241,7 +241,7 @@ Das Hecktor hängt an seiner Hinterkante (z = −18,20 m) und klappt 20 Grad nac
 `a400m_masse.jfs` und `a400m_panzerung.jfs` übersetzt das Spiel mit: Nach einer Änderung dort auch das Spiel neu bauen, nicht nur neu backen.
 
 Das Budget ist 220 000 Dreiecke heil und 230 000 als Wrack statt 110 000 und 170 000: Das Flugzeug ist 45 m lang, man geht hinein, und innen wie
-außen steht man davor. Gemessen: 213 960 heil, 174 016 beschädigt, 80 542 ausgebrannt. Was das im Bild kostet, steht in `docs/GAME2.md`.
+außen steht man davor. Gemessen: 214 178 heil, 174 470 beschädigt, 80 542 ausgebrannt. Was das im Bild kostet, steht in `docs/GAME2.md`.
 Weitere Ansichten: `auge`, `unten`, `nachhinten`, `antrieb`, `fahrwerk`, `bug`, `pilot`, `tafel` (`--cameras`, mit `--param bild=…` nur einige).
 
 ## Prüfen
