@@ -110,7 +110,8 @@ fn laufen(dir: &str) -> Result<(), String> {
         for (zeit, z) in [(Tageszeit::Morgen, "morgen"), (Tageszeit::Abend, "abend")] {
             sz.bild.zeit = zeit;
             let n = hinstellen(&mut sz, &dev, &mut off, eye, ziel)?;
-            // (the exposure settles)
+            // (the anti-aliasing over time settles; from its beginning, so that how many frames the place took to load does not show)
+            sz.scene_mut().ok_or("keine Szene")?.set_temporal_cut();
             for _ in 0..40 {
                 off.frame(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
             }

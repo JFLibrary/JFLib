@@ -62,9 +62,10 @@ Bereiche; hier, was erreicht ist und was nicht.
 
 Geprüft auf dem zusammengeführten Stand: Munster, alle 270 Bilder, gegen das alte Programm 159 gleich, die übrigen in höchstens 262 Pixeln um höchstens 8
 Stufen anders (zwei Läufe des alten Programms: 241 gleich, bis 19 Pixel, bis 17 Stufen; die Baum-Stellvertreter lassen bei genau gleicher Tiefe zweier
-Flächen die andere durch); die Stadt, 32 Ansichten, 28 gleich, die übrigen vier in höchstens 48 Pixeln um höchstens 6 Stufen anders (zwei Läufe des alten Programms: 30 gleich, bis 1128 Pixel, bis 11 Stufen). `--ansichten` kennt zwei Belichtungen:
-unter starker Last der Grafikkarte kommt bei jedem Programm, auch dem alten, eine um etwa 9 Stufen dunklere heraus (offen, vermutlich hängt die Anpassung der Belichtung
-an der gemessenen Bildzeit). Prüfsummen von game2 und modeltool unverändert.
+Flächen die andere durch); die Stadt, 32 Ansichten, 28 gleich, die übrigen vier in höchstens 48 Pixeln um höchstens 6 Stufen anders (zwei Läufe des alten Programms: 30 gleich, bis 1128 Pixel, bis 11 Stufen). `--ansichten` kannte zwei Belichtungen:
+unter starker Last kam bei jedem Programm, auch dem alten, eine um etwa 9 Stufen dunklere heraus. Mit der Bildzeit hatte das nichts zu tun: Die Belichtung wurde
+am ersten Bild gemessen und blieb dann, und wie viele Häuser darin schon standen, hing davon ab, wie schnell der Rechner lud. Seit dem 22.12.2026 ist sie eine
+feste Zahl je Ort, Tageszeit und Wetter (docs/GAME2.md, „Fehlerrunde nach L2: Flimmern beim Umsehen“). Prüfsummen von game2 und modeltool unverändert.
 
 ## Auf der Platte
 

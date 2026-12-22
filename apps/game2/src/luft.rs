@@ -103,10 +103,17 @@ pub struct Licht {
     pub himmel: [f32; 3],
     pub boden: [f32; 3],
     pub glanz: [f32; 3],
-    /// the exposure before the automatic one (None: the model's own for this light, and the automatic one starts anew with it: where the
-    /// player changes the time of day)
+    /// the exposure that goes with the light (None: the model's own for it, and nothing of the picture before is kept: where the player
+    /// changes the time of day)
     pub belichtung: Option<f32>,
-    /// the automatic exposure: the mean it aims at, how far it may go
+    /// how bright the picture is on top of it.  (2026-12-22) A number of the place, the time and the weather.  Until then render3d's
+    /// automatic exposure took it from the first picture and kept it: over the empty land when nothing of the town was loaded yet (the
+    /// window's way, always), over as many houses as were there when the pictures' tools loaded beside a busy machine: thirty steps of
+    /// 255 between two runs.  These are the window's; on the training area, where the first picture was that of the place one began at,
+    /// those of the barracks' yard
+    pub stufe: f32,
+    /// what the automatic exposure would aim at and how far it might go: only game2 --ruhe DIR --ruhe-teil belichtung asks it still
+    /// (belichtung.rs), for the number of a new light
     pub schluessel: f32,
     pub spanne: [f32; 2],
     /// the grade: towards yellow-red, how much colour
@@ -146,7 +153,7 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
         (_, Tageszeit::Abend) => [-0.75, 0.21, 0.62],
         (_, Tageszeit::Daemmerung) => richtung(-3.6, 152.0),
     };
-    let mut l = Licht { sonne, luft, kraft: [1.0 / HELL; 3], himmel: [1.75, 1.5, 1.1], boden: [1.35, 1.3, 1.15], glanz: [1.75, 1.5, 1.1], belichtung: Some(1.0), schluessel: 0.26, spanne: [0.7, 2.2], waerme: 0.06, farbe: 1.1, wind: [3.2, 1.6] };
+    let mut l = Licht { sonne, luft, kraft: [1.0 / HELL; 3], himmel: [1.75, 1.5, 1.1], boden: [1.35, 1.3, 1.15], glanz: [1.75, 1.5, 1.1], belichtung: Some(1.0), stufe: 0.7, schluessel: 0.26, spanne: [0.7, 2.2], waerme: 0.06, farbe: 1.1, wind: [3.2, 1.6] };
     let mut wolken = Clouds::new(0.22);
     (wolken.light, wolken.sharpness) = (0.95 / HELL, 0.6);
     match ort {
@@ -213,6 +220,13 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
     if ort == Ort::Heide && zeit != Tageszeit::Daemmerung && wetter != Wetter::Nebel {
         l.schluessel *= 1.4;
     }
+    l.stufe = match (ort, zeit, wetter) {
+        (Ort::Stadt, Tageszeit::Abend, _) => 0.828,
+        (Ort::Stadt, Tageszeit::Daemmerung, _) => 2.2,
+        (Ort::Heide, Tageszeit::Mittag, Wetter::Nebel) => 0.474,
+        (Ort::Heide, _, Wetter::Nebel) => 0.4,
+        _ => 0.7,
+    };
     l.luft.clouds = (wolken.cover > 0.0).then_some(wolken);
     l
 }
