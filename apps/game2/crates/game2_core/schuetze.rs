@@ -537,7 +537,7 @@ impl Spiel {
         Ok(())
     }
 
-    /// how steady the player holds his weapon.  THE PLACE FOR THE STANCE (claude/mil2-soldat: Shift crouches, Z goes prone): there it
+    /// how steady the player holds his weapon.  THE PLACE FOR THE STANCE (claude/mil2-soldat: Ctrl crouches, Z goes prone): there it
     /// returns less for crouching and lying (the spread and the sway, say 0.75 and 0.6 crouching, 0.5 and 0.35 prone); standing is 1
     pub fn ruhe(&self) -> Ruhe {
         // (eased through a change of stance as the head is)
@@ -605,7 +605,7 @@ impl Spiel {
         // with one turns his body aside, and this soldier lies along his view)
         let liegt = self.haltung.haltung == crate::haltung::Haltung::Liegen || self.haltung.legt_sich();
         let sperre = match &waffe {
-            Some(w) if rund.is_some() && w.rueckstrahl.is_some() && liegt => Some("Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Umschalt) oder stehen."),
+            Some(w) if rund.is_some() && w.rueckstrahl.is_some() && liegt => Some("Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Strg) oder stehen."),
             Some(w) if w.aufschalten > 0.0 && !sch.fang.is_some_and(|f| f.fest(w)) => Some("Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehmen und halten, bis „Aufgeschaltet“ steht."),
             _ => None,
         };

@@ -4155,8 +4155,8 @@ Gurts; Hülsen, die an etwas anderem als dem Boden abprallen; Treffer an Häuser
 
 ## Militär-Welle 2: der Soldat (Stand 21.12.2026)
 
-Der Wunsch des Nutzers: „Der Spieler soll sich ducken und hinlegen können (Shift und Z für hinlegen)", dazu Strg zum Laufen; und weil der Spieler jetzt Waffen
-trägt, ist er auf dem Übungsplatz ein Soldat, nicht der Mann von 1912. Dieser Teil der Welle entstand auf `claude/mil2-soldat`, neben dem Inventar und dem
+Der Wunsch des Nutzers: „Der Spieler soll sich ducken und hinlegen können (Shift und Z für hinlegen)", dazu Strg zum Laufen (seit dem 22.12.
+getauscht: Umschalt läuft, Strg duckt); und weil der Spieler jetzt Waffen trägt, ist er auf dem Übungsplatz ein Soldat, nicht der Mann von 1912. Dieser Teil der Welle entstand auf `claude/mil2-soldat`, neben dem Inventar und dem
 Schießen der Schwester. In der Stadt bleibt alles, wie es war (Umschalt läuft, `--sums` unverändert).
 
 **Der Soldat** (`content/militaer/soldat_bau.jfs`, das Modell `soldat.jfs`, gebacken als `munster_soldat`): ein Mann aus den Bausteinen der Leute
@@ -4171,12 +4171,16 @@ den Sitzen; die Besatzungen bleiben, wie sie waren.
 | Taste | | Kapsel | Kopf (Kamera) | Tempo |
 | --- | --- | --- | --- | --- |
 | – | stehen, gehen | 1,8 m | 1,62 m | 1,5 m/s |
-| Strg | laufen (nur stehend) | 1,8 m | 1,62 m | 4,5 m/s |
-| Umschalt gehalten | knien, in der Hocke gehen | 1,35 m (die Hocke des Controllers) | 1,2 m | 1,0 m/s |
+| Umschalt gehalten | laufen (nur stehend), wie in der Stadt | 1,8 m | 1,62 m | 4,5 m/s |
+| Strg gehalten | knien, in der Hocke gehen | 1,35 m (die Hocke des Controllers) | 1,2 m | 1,0 m/s |
 | Z (noch einmal Z oder Leertaste: aufstehen) | liegen, kriechen | 0,5 m um die Hüfte, dazu der Leib am Boden | 0,34 m | 0,45 m/s vorwärts, 0,3 seitwärts und zurück |
 
-- **Umschalt wird gehalten, nicht umgeschaltet**: in der Stadt läuft man mit gehaltenem Umschalt, der Finger kennt die Taste gehalten; eine Hocke ist meist kurz
-  (hinter einer Mauer, unter einem Ast, ein Blick über Deckung). Lässt man unter etwas Niedrigem los, bleibt er unten, bis Platz ist, und ein Hinweis sagt es.
+- **Umschalt läuft, Strg duckt** (der Wunsch des Nutzers nach dem Spielen, vorher umgekehrt; `app.rs` `lauf_tasten`): Umschalt läuft damit hier wie in der Stadt.
+  Beide zusammen: er duckt sich. Jede Taste des Spiels wirkt mit gehaltenem Strg oder Umschalt wie ohne. Strg+Q beendet das Spiel nur in den Menüs, nie, während
+  gespielt wird, wo auch immer der Fokus liegt. Bekommt ein anderes Fenster die Tastatur, ist keine Taste mehr gehalten. Geprüft in `--test soldat` (`tasten`) und im
+  Fenster mit `tests/munster/tasten.uis`. Was das System sich nimmt, kann das Spiel nicht aufhalten: Strg+Esc öffnet unter Windows das Startmenü.
+- **Strg wird gehalten, nicht umgeschaltet**: eine Hocke ist meist kurz (hinter einer Mauer, unter einem Ast, ein Blick über Deckung). Lässt man unter
+  etwas Niedrigem los, bleibt er unten, bis Platz ist, und ein Hinweis sagt es.
   Liegen ist ein Ort, an dem man bleibt: Z schaltet.
 - **Hinlegen** dauert 1 s, **Aufstehen** 1,15 s (aus dem Knien 0,75 und 0,8 s, Knien 0,3 s); solange geht er nicht. Springen nur stehend. Aufstehen geht nur, wo
   die Kapsel der Haltung Platz hat (unter 0,9 m bleibt er liegen, unter 1,5 m kniet er, steht aber nicht auf), Hinlegen nur, wo der Leib Platz hat.

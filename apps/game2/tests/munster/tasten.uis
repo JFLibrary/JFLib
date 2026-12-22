@@ -1,0 +1,300 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# the keys of the soldier on the training area with Ctrl and with Shift held, headless: Shift runs, Ctrl crouches, both crouch; every key of the
+# game does with either held what it does alone (the weapons 1 to 3 and the wheel, B, R, the shot, F1 F3, the map, Z, the vehicles' Bild ab);
+# Ctrl+Q ends nothing while it plays, wherever the focus is, and does in the pause's menu; when another window gets the keyboard nothing stays
+# held.  "Soldat:", "Hand:" and "Spiel:" are told to scripts only (app.rs)
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 24 1
+wait 300
+expect text:"Soldat: steht" exists
+expect text:"Spiel: läuft" exists
+expect text:"Hand: leer" exists
+# walking, running, crouched (also with Shift still held), and back; the right-hand keys do the same
+keydown w
+wait 600
+expect text:"Soldat: geht" exists
+keydown shift
+wait 600
+expect text:"Soldat: rennt" exists
+keydown ctrl
+wait 600
+expect text:"Soldat: geht geduckt" exists
+keyup shift
+wait 300
+expect text:"Soldat: geht geduckt" exists
+keyup ctrl
+wait 900
+expect text:"Soldat: geht" exists
+keydown shift code 229
+wait 600
+expect text:"Soldat: rennt" exists
+keyup shift code 229
+wait 600
+expect text:"Soldat: geht" exists
+keydown ctrl code 228
+wait 600
+expect text:"Soldat: geht geduckt" exists
+keyup ctrl code 228
+wait 900
+expect text:"Soldat: geht" exists
+# both Shifts held: Windows tells only of the second one let go, and then none is held any more
+keydown shift code 225
+keydown shift code 229
+wait 600
+expect text:"Soldat: rennt" exists
+keyup shift code 229
+wait 600
+expect text:"Soldat: geht" exists
+keyup w
+wait 500
+expect text:"Soldat: steht" exists
+# ---- ctrl held: the weapons, the way to fire, a shot, reloading
+keydown ctrl
+wait 600
+expect text:"Soldat: kniet" exists
+key 1
+wait 1500
+expect text:"Hand: g95" exists
+key b
+wait 100
+expect text:"Dauerfeuer" exists
+key b
+wait 100
+expect text:"gesichert" exists
+key b
+wait 100
+down 640,360
+wait 60
+up 640,360
+wait 600
+expect text:"29 / 180" exists
+key r
+wait 600
+expect text:"lädt nach …" exists
+wait 2300
+expect text:"31 / 178" exists
+wheel 640,360 -120
+wait 1500
+expect text:"Hand: panzerfaust_3" exists
+wheel 640,360 120
+wait 1500
+expect text:"Hand: g95" exists
+key f3
+wait 300
+expect text:"Kamera: hinter der Figur" exists
+key f1
+wait 300
+expect text:"Kamera: nah" exists
+key 3
+wait 1500
+expect text:"Hand: leer" exists
+# the map opens and closes, its kinds of marker go by their digits
+key m
+wait 100
+expect text:"Karte: Marken 0" exists
+key 2
+key m
+wait 100
+expect text:"Karte: Marken 0" missing
+# lying down and up again; the other keys do nothing here, and none of them ends or pauses the game
+key z
+wait 1600
+expect text:"Soldat: liegt" exists
+key z
+wait 1800
+expect text:"Soldat: kniet" exists
+key q
+key a
+key s
+key d
+key c
+key e
+key f
+key h
+key t
+key v
+key x
+key enter
+key space
+key tab
+key left
+key right
+wait 1500
+expect text:"Soldat: kniet" exists
+expect text:"Spiel: läuft" exists
+expect "Weiterspielen" missing
+keyup ctrl
+wait 900
+expect text:"Soldat: steht" exists
+# ---- shift held: the weapons, the way to fire, a shot, reloading
+keydown shift
+wait 600
+expect text:"Soldat: steht" exists
+key 1
+wait 1500
+expect text:"Hand: g95" exists
+key b
+wait 100
+expect text:"Dauerfeuer" exists
+key b
+wait 100
+expect text:"gesichert" exists
+key b
+wait 100
+down 640,360
+wait 60
+up 640,360
+wait 600
+expect text:"30 / 178" exists
+key r
+wait 600
+expect text:"lädt nach …" exists
+wait 2300
+expect text:"31 / 177" exists
+wheel 640,360 -120
+wait 1500
+expect text:"Hand: panzerfaust_3" exists
+wheel 640,360 120
+wait 1500
+expect text:"Hand: g95" exists
+# (macOS turns the wheel sideways while Shift is held)
+wheel 640,360 0 120
+wait 1500
+expect text:"Hand: panzerfaust_3" exists
+wheel 640,360 0 -120
+wait 1500
+expect text:"Hand: g95" exists
+key f3
+wait 300
+expect text:"Kamera: hinter der Figur" exists
+key f1
+wait 300
+expect text:"Kamera: nah" exists
+key 3
+wait 1500
+expect text:"Hand: leer" exists
+# the map opens and closes, its kinds of marker go by their digits
+key m
+wait 100
+expect text:"Karte: Marken 0" exists
+key 2
+key m
+wait 100
+expect text:"Karte: Marken 0" missing
+# lying down and up again; the other keys do nothing here, and none of them ends or pauses the game
+key z
+wait 1600
+expect text:"Soldat: liegt" exists
+key z
+wait 1800
+expect text:"Soldat: steht" exists
+key q
+key a
+key s
+key d
+key c
+key e
+key f
+key h
+key t
+key v
+key x
+key enter
+key space
+key tab
+key left
+key right
+wait 1500
+expect text:"Soldat: steht" exists
+expect text:"Spiel: läuft" exists
+expect "Weiterspielen" missing
+keyup shift
+wait 900
+expect text:"Soldat: steht" exists
+# ---- Ctrl+Q while it plays: nothing, also with the map open and with the focus on one of its buttons (which take none by themselves)
+key ctrl+q
+wait 100
+expect text:"Spiel: läuft" exists
+key m
+wait 100
+key ctrl+q
+wait 100
+focus "1  Ziel"
+key ctrl+q
+wait 100
+expect text:"Spiel: läuft" exists
+expect text:"Karte: Marken 0" exists
+click 640,360
+wait 100
+expect text:"Karte: Marken 1" exists
+# ---- another window gets the keyboard while he runs or crouches and the map is open (the game goes on): nothing stays held
+# (a headless run begins without the system's word that its window is in front)
+system focus in
+wait 50
+keydown shift
+keydown w
+wait 600
+expect text:"Soldat: rennt" exists
+system focus out
+wait 900
+expect text:"Soldat: steht" exists
+system focus in
+wait 300
+expect text:"Soldat: steht" exists
+keyup w
+keyup shift
+keydown ctrl
+keydown w
+wait 600
+expect text:"Soldat: geht geduckt" exists
+system focus out
+wait 900
+expect text:"Soldat: steht" exists
+system focus in
+wait 300
+expect text:"Soldat: steht" exists
+keyup w
+keyup ctrl
+key m
+wait 100
+expect text:"Karte: Marken 1" missing
+# ---- into a vehicle and out again with Ctrl held: outside he crouches
+keydown ctrl
+key pgdn
+wait 500
+expect text:"Soldat: sitzt" exists
+expect text:"Spiel: läuft" exists
+key e
+wait 1500
+expect text:"Soldat: kniet" exists
+keyup ctrl
+wait 900
+expect text:"Soldat: steht" exists
+# ---- the pause with a key held, and on: not held any more; there Ctrl+Q ends the game
+# (back on the range: beside the vehicle he would run into its side)
+cmd 24 1
+wait 300
+keydown w
+keydown shift
+wait 600
+expect text:"Soldat: rennt" exists
+key esc
+wait 200
+expect "Weiterspielen" exists
+keyup w
+keyup shift
+click "Weiterspielen"
+wait 900
+expect text:"Soldat: steht" exists
+expect text:"Spiel: läuft" exists
+key esc
+wait 200
+expect "Weiterspielen" exists
+key ctrl+q
+wait 100
+expect text:"Spiel: beendet" exists
+expect_nowarn

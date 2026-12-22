@@ -172,7 +172,7 @@ pub struct Eingabe {
     pub kuppeln: bool,
     /// (military wave 2) reload, and nothing else (the pad's X on foot; R reloads too while a weapon is in the hands)
     pub nachladen: bool,
-    /// (military wave 2, on foot on the training area only: haltung.rs) crouch while held (Shift); lie down or get up (Z, a press)
+    /// (military wave 2, on foot on the training area only: haltung.rs) crouch while held (Ctrl); lie down or get up (Z, a press)
     pub ducken: bool,
     pub hinlegen: bool,
 }

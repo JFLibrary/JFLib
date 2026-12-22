@@ -370,7 +370,7 @@ fn haltung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(s.soldat_zielt, || String::from("der Soldat zielt nicht, wenn der Spieler zielt"));
     lauf(&mut s, 30, &Eingabe::default());
     let stehend = s.auge();
-    // (kneeling: Shift held)
+    // (kneeling: Ctrl held)
     lauf(&mut s, 60, &Eingabe { ducken: true, ..Eingabe::default() });
     let r = s.ruhe();
     let tiefer = stehend.y - s.auge().y;

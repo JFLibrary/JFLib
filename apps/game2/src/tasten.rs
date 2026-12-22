@@ -75,7 +75,7 @@ pub fn blatt(s: &Spiel) -> Blatt {
 
 fn zu_fuss(s: &Spiel) -> Blatt {
     let waffe = s.schuetze.as_ref().and_then(|w| w.waffe());
-    let mut alle = alloc::vec![Griff::neu("W A S D", "LS", "gehen"), Griff::neu("maus", "RS", "umsehen"), Griff::neu("Strg", "", "laufen"), Griff::neu("Umschalt", "RS_drücken", "knien"), Griff::neu("Z", "kreuz-u", "hinlegen, aufstehen"), Griff::neu("Leertaste", "B", "springen")];
+    let mut alle = alloc::vec![Griff::neu("W A S D", "LS", "gehen"), Griff::neu("maus", "RS", "umsehen"), Griff::neu("Umschalt", "", "laufen"), Griff::neu("Strg", "RS_drücken", "knien"), Griff::neu("Z", "kreuz-u", "hinlegen, aufstehen"), Griff::neu("Leertaste", "B", "springen")];
     let ein = Griff::neu("Bild_ab", "", "gleich in ein Fahrzeug");
     let (rolle, kurz) = match (waffe, s.schuetze.as_ref()) {
         (Some(w), Some(sch)) => {
@@ -89,7 +89,7 @@ fn zu_fuss(s: &Spiel) -> Blatt {
             }
             (format!("waffe {}", w.datei), alloc::vec![zielen, laden, Griff::neu("B", "", "Feuerart")])
         }
-        _ => (String::from("hand"), alloc::vec![ein.clone(), Griff::neu("Strg", "", "laufen"), Griff::neu("Umschalt", "RS_drücken", "knien"), Griff::neu("Z", "kreuz-u", "hinlegen, aufstehen")]),
+        _ => (String::from("hand"), alloc::vec![ein.clone(), Griff::neu("Umschalt", "", "laufen"), Griff::neu("Strg", "RS_drücken", "knien"), Griff::neu("Z", "kreuz-u", "hinlegen, aufstehen")]),
     };
     if s.schuetze.is_some() {
         alle.push(Griff::neu("1 2 3", "Y", "Waffe wechseln"));

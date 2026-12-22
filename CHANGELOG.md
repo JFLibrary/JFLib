@@ -402,6 +402,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** The vehicles' detail levels take the vertices of the full model instead of copies: the training area's meshes 1.95 -> 1.15 GB on the GPU with 65 kinds of vehicles, 0.9 GB less in all, the same pictures byte for byte
 - **game2:** (training area Munster) the display on the training area anew, "four corners" (`src/ecken.rs`, `hud.rs`, `hud_mini.rs`, `tasten.rs`): map top left, fight and messages top right, the vehicle from above with its damage and speed bottom left, the weapon bottom right, one hint at the bottom; it grows with the window (4K twice as large as 1080 lines), Tab held shows every key and pad button of the seat, nothing of it stands under the open map or in the pause; a red bow shows from where one was hit (`Treffermeldung::her`); nothing asks for a kind of vehicle; on a pad hitching, weapon and joint, flares, ramp and door, and a helicopter going down have buttons
 - **Tests:** (game2, training area Munster) group `hud`: every vehicle on every seat, whole, hurt, lost, at its arm and in the air, and every hand weapon in six windows, German and English (no plate on another, no text cut or outside its plate); tests/munster/anzeige.uis; `cmd 33 K` puts the vehicle into the state to show
+- **game2:** on the training area Shift runs and Ctrl held kneels (before the other way round; the town, Z, the pad and the aircraft's Shift as before): texts, hints, docs; while it plays Ctrl+Q ends nothing
 
 ### Deprecated
 
@@ -506,6 +507,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (training area Munster) on planes with four engines the display spoke of "both engines" out when one on each side was; it counts them now, and says "engine out" on the F-35 with its one; the F-35B on its nozzle is no longer told that it is too slow
 - **cas:** The lock of a repository on a server (`cas::remote::lock`: S3, WebDAV, SFTP) is renewed when a renewal is due, not whenever its thread wakes: Windows' WaitOnAddress returns for no reason on a machine with more threads ready than processors, and each such wake-up sent a renewal nobody needed (a listing and a write of the lock object; where it failed, the next write had to renew first). The lock held all the same
 - **Tests:** coretest `cas`: a refresher that wakes for no reason does not renew (many locks on more threads than processors), and a fault of sftpsrv meant for a file's WRITE never hits a lock object's (once under load "a file stored by half is refused" failed: a renewal had taken the fault, the file was stored whole)
+- **game2:** no key stays held when another window gets the keyboard while the map is open, nor after both Shifts; on macOS the wheel changes the weapon with Shift held too (it comes sideways there)
 
 ### Security
 
