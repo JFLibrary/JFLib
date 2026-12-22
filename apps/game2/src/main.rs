@@ -139,6 +139,8 @@ mod tasten;
 mod abwurf_hud;
 mod raeum_hud;
 mod raeumplatz;
+mod kran_hud;
+mod kranplatz;
 mod t_raeumen;
 mod t_abwurf;
 mod t_abwurf_bilder;

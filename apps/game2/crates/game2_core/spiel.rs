@@ -179,6 +179,8 @@ pub struct Eingabe {
     pub hinlegen: bool,
     /// (military wave 3: fernglas.rs) the field glasses to the eyes, or down again (N, a press)
     pub fernglas: bool,
+    /// (military round 3: kran.rs) a crane: its boom out (1) or in (-1), what hangs on its hook turned to the left (1) or right
+    pub kran: [f64; 2],
 }
 
 /// on foot or in the car
@@ -844,6 +846,7 @@ impl Spiel {
             kuppeln: e.kuppeln,
             auf: e.auf,
             schnur: e.schnur,
+            kran: e.kran,
         };
         if let Some(j) = g.panzer.get_mut(g.mein).filter(|_| jet).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
             j.abstand = self.kamera.distance;
@@ -865,7 +868,7 @@ impl Spiel {
         }
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && !belegt && p.am_pult().is_none()) {
             // (a gun on a trailer goes into its place or out of it)
-            g.ansage = if p.bau.lastanhaenger() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
+            g.ansage = if p.bau.lastanhaenger() || p.bau.ladeflaeche.is_some() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
         }
         if let Some(k) = g.an_der_tuer(&self.sim, self.figur.position).filter(|_| !drin && e.auf && self.modus == Modus::ZuFuss) {
             g.panzer[k].offen = !g.panzer[k].offen;
@@ -905,6 +908,12 @@ impl Spiel {
             self.kamera.distance = if zieht { kamera::ABSTAND_GESPANN } else { kamera::ABSTAND_PANZER };
         }
         self.zieht = zieht;
+        // (beside a crane on its pads one goes back as far as its boom reaches)
+        if let Some(p) = g.mein().filter(|p| drin && p.bau.kran.is_some()) {
+            let weit = if p.kran_haelt() { 60.0 } else if zieht { 34.0 } else { 22.0 };
+            self.kamera.max_distance = weit;
+            self.kamera.distance = self.kamera.distance.min(weit.max(self.kamera.distance - 12.0 * DT));
+        }
         let jetzt = g.mein().map_or(Platz::Kommandant, |p| p.platz);
         let sieger = g.sieger;
         let ansage = g.ansage.take();

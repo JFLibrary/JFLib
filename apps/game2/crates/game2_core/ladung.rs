@@ -26,7 +26,7 @@ use alloc::vec::Vec;
 use physics::math::{clamp, sqrt};
 use physics::{BodyId, Filter, Iso, Joint, JointId, JointKind, MassProps, Quat, RigidBody, Shape, Simulation, Vec3};
 
-use crate::bauart::Gabel;
+use crate::bauart::{Bauart, Gabel, Ladeflaeche};
 use crate::fallschirm::{Ladung as Last, Verzurrt, Wer};
 use crate::gefecht::Gefecht;
 use crate::panzer::{gelenk_iso, Panzer};
@@ -35,7 +35,7 @@ use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_LADUNG, EBENE_LEUTE, EBENE_PANZE
 
 /// the plate of the tines that do not fit; what pushes always: the forks' carriage, the body under a vehicle
 const EBENE_ZINKEN: u32 = 2048;
-const EBENE_SCHUB: u32 = 4096;
+pub(crate) const EBENE_SCHUB: u32 = 4096;
 
 /// where tines go in, along the load's z: from its bottom to the roof, the opening on both sides of its middle |x| (m)
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -158,6 +158,8 @@ pub enum Halt {
     Frei,
     /// a forklift: which, where it lies in the frame of its forks
     Gabel { wer: usize, rel: Iso, gelenk: JointId },
+    /// a crane's hook: which one's (kran.rs pulls at it)
+    Kran { wer: usize },
     /// a plane's straps: which, where in its frame
     Flugzeug { k: usize, rel: Iso },
     /// a trailer's, by a joint, or (while a plane carries the trailer) as a part of it
@@ -374,7 +376,7 @@ impl Ladung {
     }
 
     /// free again, where it is
-    fn frei(&mut self, sim: &mut Simulation, n: usize) {
+    pub(crate) fn frei(&mut self, sim: &mut Simulation, n: usize) {
         let s = &mut self.stuecke[n];
         match s.halt {
             Halt::Gabel { gelenk, .. } | Halt::Anhaenger { gelenk: Some(gelenk), .. } => {
@@ -389,6 +391,11 @@ impl Ladung {
         self.maske(sim, n, FREI | EBENE_ZINKEN);
     }
 
+    /// on a crane's hook: a body as before, only no forks take it
+    pub(crate) fn an_den_kran(&mut self, n: usize, wer: usize) {
+        (self.stuecke[n].halt, self.stuecke[n].drin) = (Halt::Kran { wer }, false);
+    }
+
     /// a part of something else: it follows, nothing pushes it
     fn mit(&mut self, sim: &mut Simulation, n: usize, halt: Halt) {
         let k = self.stuecke[n].koerper;
@@ -399,7 +406,7 @@ impl Ladung {
     }
 
     /// what stands on this one, on that, and so on
-    fn darauf(&self, sim: &Simulation, n: usize) -> Vec<usize> {
+    pub(crate) fn darauf(&self, sim: &Simulation, n: usize) -> Vec<usize> {
         let mut alle = alloc::vec![n];
         let mut i = 0;
         while i < alle.len() {
@@ -534,7 +541,7 @@ impl Ladung {
 impl Gefecht {
     /// a vehicle came down: what stood on it is free; what a trailer has lashed on its bed is only if it was too hard
     pub(crate) fn abladen(&mut self, sim: &mut Simulation, k: usize, heil: bool) {
-        let bleibt = heil && self.panzer[k].bau.pritsche.is_some();
+        let bleibt = heil && self.panzer[k].bau.bett().is_some();
         for n in 0..self.ladung.stuecke.len() {
             if !bleibt && matches!(self.ladung.stuecke[n].halt, Halt::Anhaenger { k: w, .. } if w == k) {
                 self.ladung.gelandet(sim, n, heil);
@@ -621,6 +628,26 @@ impl Panzer {
     pub fn gewicht(&self) -> f64 {
         self.bau.w.masse + self.beladen
     }
+}
+
+/// what a load may touch of a lorry whose bed is open (middle, half the size): the floor first
+fn bettteile(b: &Bauart, f: &Ladeflaeche) -> Vec<(Vec3, Vec3)> {
+    let ([boden, von, bis, halb], m, h) = (f.bett, b.mitte, b.halb);
+    let kasten = |x: [f64; 2], y: [f64; 2], z: [f64; 2]| (Vec3::new(0.5 * (x[0] + x[1]), 0.5 * (y[0] + y[1]), 0.5 * (z[0] + z[1])), Vec3::new(0.5 * (x[1] - x[0]), 0.5 * (y[1] - y[0]), 0.5 * (z[1] - z[0])));
+    let (hinten, vorn, unten, oben) = (m.z - h.z, m.z + h.z, m.y - h.y, m.y + h.y);
+    let mut v = alloc::vec![
+        kasten([0.04 - h.x, h.x - 0.04], [boden - 0.178, boden + 0.002], [von, bis]),
+        kasten([-h.x, h.x], [unten, boden - 0.18], [hinten, vorn]),
+        kasten([-h.x, h.x], [boden - 0.18, oben], [f.frei, vorn]),
+    ];
+    for s in [1.0, -1.0] {
+        let seite = |a: f64, b: f64| if s > 0.0 { [a, b] } else { [-b, -a] };
+        v.push(kasten(seite(h.x - 0.16, h.x), [f.schiene - 0.03, f.schiene], [hinten, f.frei]));
+        if halb < 1.0 {
+            v.push(kasten(seite(halb, h.x - 0.04), [boden, boden + 0.42], [von, f.frei]));
+        }
+    }
+    v
 }
 
 impl Gefecht {
@@ -978,6 +1005,7 @@ impl Gefecht {
             match (s.halt, self.im_laderaum_von(sim, k, n).0) {
                 (Halt::Weg | Halt::Flugzeug { .. } | Halt::Anhaenger { .. } | Halt::Schirm | Halt::Auf { .. }, _) | (_, Ort::Draussen) => {}
                 (Halt::Gabel { .. }, _) => return Some("Erst die Last auf der Gabel absetzen."),
+                (Halt::Kran { .. }, _) => return Some("Erst die Last am Kran absetzen."),
                 (Halt::Frei, Ort::Halb) => return Some("Auf der Laderampe steht noch Ladung."),
                 (Halt::Frei, Ort::Drin) => masse += SORTEN[s.sorte].masse,
             }
@@ -1028,18 +1056,23 @@ impl Gefecht {
     /// what stands on a trailer's bed: how heavy it makes it; held while its side boards are shut
     fn pritschen(&mut self, sim: &mut Simulation) {
         for k in 0..self.panzer.len() {
-            let Some([boden, von, bis, halb]) = self.panzer[k].bau.pritsche else { continue };
+            let Some([boden, von, bis, halb]) = self.panzer[k].bau.bett() else { continue };
             let l = self.panzer[k].lage(sim);
             // (carried: in a plane, or out of it under its canopies)
             let fracht = self.panzer[k].fracht.is_some() || self.schirme.haelt(self.panzer[k].koerper);
-            let (offen, aus) = (self.panzer[k].offen, self.panzer[k].zerstoert());
+            let lkw = self.panzer[k].bau.ladeflaeche;
+            let (offen, aus) = match &lkw {
+                Some(f) => (self.lkw_bett(sim, k, f, fracht), false),
+                None => (self.panzer[k].offen, self.panzer[k].zerstoert()),
+            };
             // (with its sides down it is held, and what stands on it stands on a floor of its own, as in a plane: on its springs it would creep.
             // Whoever pulls it away takes both from it)
             let an = self.panzer[k].zug.as_ref().and_then(|z| z.an);
             let gezogen = an.is_some_and(|i| self.panzer[i].gas > 0.3 || self.panzer[i].fahrt.abs() > 0.3);
             let langsam = self.panzer[k].fahrt.abs() < 0.25;
             let p = &mut self.panzer[k];
-            if !offen || aus || fracht || gezogen {
+            if lkw.is_some() {
+            } else if !offen || aus || fracht || gezogen {
                 for id in p.deck.drain(..) {
                     sim.remove(id);
                 }
@@ -1091,9 +1124,48 @@ impl Gefecht {
         }
     }
 
-    /// where a load stands on a trailer's bed (or on what stands there), in the trailer's frame
+    /// a lorry's bed: open to a crane while its sides and its tarpaulin are and it stands (a wreck's always).  Its hull is a box over all of it: then
+    /// the loads have bodies of their own there, the floor, what is under it, the cab with the tarpaulin pushed together, the rails, the benches.
+    /// As soon as it drives what stands on it is lashed, whatever its sides do
+    fn lkw_bett(&mut self, sim: &mut Simulation, k: usize, f: &Ladeflaeche, fracht: bool) -> bool {
+        let p = &mut self.panzer[k];
+        let b = p.bau.clone();
+        let faehrt = p.gas > 0.3 && !p.zerstoert() || p.fahrt.abs() > if p.deck.is_empty() { 0.12 } else { 0.30 };
+        let auf = (p.offen || p.zerstoert()) && !faehrt && !fracht;
+        let l = p.lage(sim);
+        if !auf {
+            if !p.deck.is_empty() {
+                for id in p.deck.drain(..) {
+                    sim.remove(id);
+                }
+                if !fracht {
+                    sim.set_layers(p.koerper, EBENE_PANZER, crate::fracht::maske(&b));
+                }
+            }
+            return false;
+        }
+        let teile = bettteile(&b, f);
+        if p.deck.is_empty() {
+            for (n, (mitte, halb)) in teile.iter().enumerate() {
+                let r = RigidBody::kinematic(Shape::cuboid(*halb), l.mul(&Iso::at(*mitte))).with_layers(if n == 0 { EBENE_DECK } else { EBENE_SCHUB }, EBENE_LADUNG);
+                p.deck.extend(sim.add(r));
+            }
+            sim.set_layers(p.koerper, EBENE_PANZER, crate::fracht::maske(&b) & !EBENE_LADUNG);
+        } else {
+            // (it gives on its springs: they go along)
+            for (id, (mitte, _)) in p.deck.iter().zip(&teile) {
+                let soll = l.mul(&Iso::at(*mitte));
+                if sim.iso(*id).is_some_and(|i| i.pos != soll.pos || i.rot != soll.rot) || sim.velocity(*id).is_some_and(|v| v != (Vec3::ZERO, Vec3::ZERO)) {
+                    sim.move_kinematic(*id, soll, DT);
+                }
+            }
+        }
+        true
+    }
+
+    /// where a load stands on a trailer's or a lorry's bed (or on what stands there), in its frame
     fn auf_dem_bett(&self, sim: &Simulation, k: usize, n: usize) -> Option<Iso> {
-        let ([boden, von, bis, halb], s) = (self.panzer[k].bau.pritsche?, &self.ladung.stuecke[n]);
+        let ([boden, von, bis, halb], s) = (self.panzer[k].bau.bett()?, &self.ladung.stuecke[n]);
         let l = self.panzer[k].lage(sim);
         let o = sim.iso(s.koerper).filter(|o| (o.pos - l.pos).length() < 12.0)?;
         let rel = l.inv_mul(&o);
@@ -1103,7 +1175,7 @@ impl Gefecht {
 
     /// something on its bed is in the way of its sides
     pub(crate) fn steht_ueber(&self, sim: &Simulation, k: usize) -> bool {
-        let Some([boden, von, bis, halb]) = self.panzer[k].bau.pritsche else { return false };
+        let Some([boden, von, bis, halb]) = self.panzer[k].bau.bett() else { return false };
         let l = self.panzer[k].lage(sim);
         self.ladung.stuecke.iter().filter(|s| s.halt == Halt::Frei).any(|s| {
             let Some(o) = sim.iso(s.koerper).filter(|o| (o.pos - l.pos).length() < 12.0) else { return false };

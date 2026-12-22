@@ -112,6 +112,8 @@ pub struct Gefechtsbild {
     pub verzurrt: Vec<(Wer, Vec3)>,
     /// the rockets that pull a clearing line (bild_raeumen.rs)
     pub raketen: Vec<crate::bild_raeumen::Rakete>,
+    /// the cranes' blocks, ropes and slings (kran.rs)
+    pub kraene: Vec<game2_core::kran::Kranbild>,
 }
 
 impl Gefechtsbild {
@@ -134,6 +136,7 @@ impl Gefechtsbild {
             abwuerfe: g.schirme.abwuerfe.clone(),
             verzurrt: g.palettiert(),
             raketen: crate::bild_raeumen::Rakete::alle(s),
+            kraene: g.kranbilder(&s.sim),
         }
     }
 
@@ -169,6 +172,7 @@ impl Gefechtsbild {
             abwuerfe: b.abwuerfe.iter().map(|y| a.abwuerfe.iter().find(|x| x.nr == y.nr).map_or_else(|| y.clone(), |x| Abwurf::zwischen(x, y, k))).collect(),
             verzurrt: b.verzurrt.clone(),
             raketen: crate::bild_raeumen::Rakete::zwischen(&a.raketen, &b.raketen, k),
+            kraene: b.kraene.iter().map(|y| a.kraene.iter().find(|x| x.wer == y.wer).map_or_else(|| y.clone(), |x| game2_core::kran::Kranbild::zwischen(x, y, k))).collect(),
         }
     }
 
@@ -804,13 +808,20 @@ impl Teile {
             let b = self.bau[st.art].clone();
             // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there; over iron sights it
             // carries the front one)
-            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme;
+            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme && b.kran.is_none();
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt)?;
         }
         // (a clearing line's rocket in the air: its joint's model, there)
         for r in &g.raketen {
             if let Some(t) = self.eins.get(r.von).filter(|e| !e.fort).and_then(|e| e.gelenke.get(r.gelenk)) {
                 leg(s, t, &r.lage)?;
+            }
+        }
+        // (a crane's block where it swings)
+        for k in &g.kraene {
+            let n = g.panzer.get(k.wer).and_then(|st| self.bau[st.art].kran.as_ref()).map(|b| b.haken);
+            if let Some(t) = self.eins.get(k.wer).filter(|e| !e.fort).zip(n).and_then(|(e, n)| e.gelenke.get(n)) {
+                leg(s, t, &k.haken)?;
             }
         }
         // ---- the bridges that lie
@@ -831,15 +842,15 @@ impl Teile {
             leg(s, &self.bruecken[k].2, i)?;
         }
         // ---- the ropes: thin black bars from hook to hook, from a crane's head down to its block
-        let mut taue: Vec<(Vec3, Vec3)> = g.seil.into_iter().collect();
-        for st in g.panzer.iter().filter(|p| !p.ende.is_some_and(|e| e.wrack)) {
+        let mut taue: Vec<(Vec3, Vec3, f64)> = g.seil.into_iter().map(|(a, b)| (a, b, 1.0)).chain(g.kraene.iter().flat_map(|k| k.seile.iter().copied())).collect();
+        for st in g.panzer.iter().filter(|p| !p.ende.is_some_and(|e| e.wrack) && self.bau[p.art].kran.is_none()) {
             let b = &self.bau[st.art];
             for (k, x) in b.gelenke.iter().enumerate().filter(|(_, x)| !x.hubseil.is_empty()) {
                 let i = gelenk_iso(b, &st.lage, st.turm, st.rohr, &st.gelenke, k);
                 let w = st.gelenke[k];
                 taue.extend(x.hubseil.iter().filter(|_| w > 0.05).map(|q| {
                     let unten = Vec3::new(q[0], 0.0, q[1]);
-                    (i.transform_point(unten - x.achse * w), i.transform_point(unten))
+                    (i.transform_point(unten - x.achse * w), i.transform_point(unten), 1.0)
                 }));
             }
         }
@@ -851,9 +862,9 @@ impl Teile {
             self.seile.push(neu);
         }
         for (n, stueck) in self.seile.iter().enumerate() {
-            let t = taue.get(n).map_or(UNTEN, |&(a, b)| {
+            let t = taue.get(n).map_or(UNTEN, |&(a, b, dick)| {
                 let w = b - a;
-                transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [1.0, 1.0, w.length() as f32])
+                transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [dick as f32, dick as f32, w.length() as f32])
             });
             for &id in stueck {
                 s.set_transform(id, &t)?;

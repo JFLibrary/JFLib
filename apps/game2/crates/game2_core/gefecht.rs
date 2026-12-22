@@ -308,12 +308,13 @@ impl Gefecht {
     fn stellen(&mut self, sim: &mut Simulation, dinge: &mut World, kampf: bool, ausser: Option<usize>) {
         // (what hangs on the player's hook stays there)
         let mit = ausser.and_then(|i| self.gespann(i));
+        self.kraene_leeren(sim, ausser);
         // (the loads: those on or in what is put somewhere else, or all of them, are back at their places too)
         let bleibt = |i: usize| Some(i) == ausser || Some(i) == mit || self.panzer.get(i).and_then(|p| p.fracht).is_some_and(|(k, _)| Some(k) == ausser);
         let bleibt: Vec<bool> = (0..self.panzer.len()).map(bleibt).collect();
         self.ladung.hinstellen(sim, |s| match s.halt {
             crate::ladung::Halt::Frei => kampf,
-            crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
+            crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Kran { wer: k } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
             // (one in the air has nothing that carries it down any more)
             crate::ladung::Halt::Weg | crate::ladung::Halt::Schirm | crate::ladung::Halt::Auf { .. } => false,
         });
@@ -518,6 +519,7 @@ impl Gefecht {
             let bemannt = ich.is_some() || auftrag.is_some() || self.panzer[i].kreist();
             self.zustand(sim, i, bemannt, laute);
         }
+        self.kraene(sim, spieler);
         self.kuppeln(sim);
         self.laden(sim, spieler.is_some());
         self.legen(sim);
@@ -1248,6 +1250,7 @@ impl Gefecht {
         self.fracht_folgen(sim);
         self.abwurf_folgen(sim);
         self.ladung_folgen(sim);
+        self.kraene_folgen(sim);
         for (i, p) in self.panzer.iter_mut().enumerate() {
             let ich = drin && i == self.mein;
             p.nach_schritt(sim, dinge, ich, ich || self.an);
