@@ -275,6 +275,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let y = LAGER_Y + 0.02;
     let (mut am_boden, mut luft, mut blau, mut rot) = (0usize, 0usize, 0usize, 0usize);
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
+    let hoch = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or(y, |m| m.gelaende.hoehe(x, z) + 0.05);
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let boden = Art::ALLE.into_iter().filter(|a| hat(*a) && auf_dem_hof(*a)).count();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
@@ -327,7 +328,8 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
                 (-420.0 + 52.0 * (blau - 1) as f64, if fliegt { 640.0 } else { 560.0 }, 0.0)
             }
         };
-        let kaempft = if art.dienst() { steht } else { let [x, z] = frei(s, x, z); (Vec3::new(x, 40.0, z), gier) };
+        // (on the heath's ground there: gefecht.rs looks for the street only 14 m above and 26 m below, from 40 m they fell out of the sky)
+        let kaempft = if art.dienst() { steht } else { let [x, z] = frei(s, x, z); (Vec3::new(x, hoch(s, x, z), z), gier) };
         s.panzer_dazu(art, steht, kaempft);
         if let Some(g) = s.gefecht.as_mut() {
             g.partei(u8::from(gegner.is_some()));
@@ -339,8 +341,8 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             let (x, z, gier) = nord(rot, art.fliegt());
             rot += 1;
             let [x, z] = frei(s, x, z);
-            let h = s.karte.as_ref().map_or(y, |m| m.gelaende.hoehe(x, z) + 0.05);
-            s.panzer_dazu(art, (Vec3::new(x, h, z), gier), (Vec3::new(x, 40.0, z), gier));
+            let o = (Vec3::new(x, hoch(s, x, z), z), gier);
+            s.panzer_dazu(art, o, o);
             if let Some(g) = s.gefecht.as_mut() {
                 g.partei(1);
             }

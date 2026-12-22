@@ -42,6 +42,7 @@ pub fn run(c: &mut Ctx) {
         c.note(&format!("das Gelände in {:.2} s, das Spiel darin in {:.2} s; {} Bäume, {} dahinter, {} Bauten", (t1 - t0) as f64 / 1e6, (t2 - t1) as f64 / 1e6, g.baeume.len(), g.ferne.len(), g.bauten.len()));
         boden(c, &g, &s)?;
         aufstellung(c, &mut s)?;
+        antreten(c, &g)?;
         wege(c, &g)?;
         baum(c, &g)?;
         bahn(c, &g)?;
@@ -176,6 +177,28 @@ fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
         }
     }
     c.check(s.modus == Modus::ZuFuss && (s.figur.position.y - LAGER_Y).abs() < 0.1, || format!("die Figur steht auf {:.2} m", s.figur.position.y));
+    Ok(())
+}
+
+/// the fight begins: who drives stands on the ground at once (they once fell from 40 m, seen from the park), a helicopter is above it
+fn antreten(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let mut s = spiel(g)?;
+    lauf(&mut s, 30, &Eingabe::default());
+    lauf(&mut s, 1, &Eingabe { gefecht: true, ..Eingabe::default() });
+    let k = s.gefecht.as_ref().ok_or("antreten")?;
+    c.check(k.an, || String::from("das Gefecht beginnt nicht"));
+    let mut hoch: f64 = 0.0;
+    for p in k.panzer.iter().filter(|p| !p.bau.art.dienst() && !p.bau.art.wartet() && !p.bau.art.gezogen()) {
+        let (l, n) = (p.lage(&s.sim).pos, p.bau.art.name());
+        let ueber = l.y - g.hoehe(l.x, l.z);
+        if p.flug.is_some() {
+            c.check((25.0..60.0).contains(&ueber), || format!("{n} beginnt das Gefecht {ueber:.1} m über dem Boden"));
+        } else {
+            hoch = hoch.max(ueber.abs());
+            c.check(ueber.abs() < 1.0, || format!("{n} beginnt das Gefecht {ueber:.1} m über dem Boden"));
+        }
+    }
+    c.note(&format!("zum Gefecht stehen sie höchstens {hoch:.2} m neben der Höhe des Bodens"));
     Ok(())
 }
 

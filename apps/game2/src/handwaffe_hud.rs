@@ -237,7 +237,7 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
         }
     }
     // ---- the hand grenades right of the bar: the key, how many are left (light while one is thrown)
-    let gb = ui.dp(74);
+    let gb = ui.dp(96);
     if x0 + ganz + 2 * spalt + ui.dp(12) + gb < w {
         for (k, n) in sch.granaten.iter().enumerate() {
             let (x, hoch) = (x0 + ganz + ui.dp(12) + spalt, (fh - ui.dp(4)) / 2);
