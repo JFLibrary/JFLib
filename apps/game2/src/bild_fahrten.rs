@@ -27,7 +27,7 @@ use crate::welt::Welt;
 /// the goods in the order of their places in the model waren (waren.jfs: a metre apart), then the board, its middle so high there
 const ARTEN: [&str; 4] = ["kiste", "sack", "korb", "uhr"];
 const TAFEL_X: f64 = 4.0;
-const TAFEL_Y: f64 = 0.27;
+const TAFEL_Y: f64 = 1.55;
 
 fn glatt(x: f64) -> f64 {
     let x = x.clamp(0.0, 1.0);

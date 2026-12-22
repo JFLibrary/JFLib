@@ -77,7 +77,9 @@ impl Atelier {
     fn lauf(&mut self, name: &str, wo: Wo) -> Result<usize, String> {
         let f = self.st.s.fahrten.as_mut().ok_or("keine Fahrten")?;
         let b = f.daten.boten.iter().position(|b| b.name == name).ok_or("den Botengang gibt es nicht")?;
-        f.begonnen = true;
+        f.lauf = None;
+        self.st.s.fahrten_ereignis(&format!("bote.{name}"));
+        let f = self.st.s.fahrten.as_mut().ok_or("keine Fahrten")?;
         f.lauf = Some(Lauf { bote: b as u8, wo });
         Ok(b)
     }
@@ -115,11 +117,11 @@ fn bilder(dir: &str) -> Result<(), String> {
     }
     // ---- the board
     if gewaehlt("tafel") {
-        let t = o.welt(Vec3::new(2.62, 1.5, 0.05));
-        a.hin(o.welt(Vec3::new(2.4, 0.02, 1.6)))?;
+        let t = o.welt(Vec3::new(2.20, 1.5, 0.30));
+        a.hin(o.welt(Vec3::new(3.6, 0.02, 2.4)))?;
         a.ticken(30, &Eingabe::default());
         a.schuss("tafel", Some((o.welt(Vec3::new(1.4, 1.7, 2.6)), t, 45.0)))?;
-        a.schuss("tafel_nah", Some((o.welt(Vec3::new(2.62, 1.6, 1.0)), t, 50.0)))?;
+        a.schuss("tafel_nah", Some((o.welt(Vec3::new(2.20, 1.6, 1.35)), t, 50.0)))?;
         a.schuss("tafel_haus", Some((o.welt(Vec3::new(0.5, 1.7, 8.0)), t, 50.0)))?;
     }
     // ---- each of the goods: beside its owner, in the hands

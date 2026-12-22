@@ -52,7 +52,7 @@ for s in [-1, 1] {
     return r
   }
   band(q([[3.0, -0.6], [4.4, -0.6], [4.4, -0.03], [3.7, -0.04], [3.0, -0.148]]), "erde", "strasse bankett ${s}")
-  band(q([[4.38, -0.6], [30.0, -0.6], [30.0, -0.31], [16.0, -0.16], [8.0, -0.04], [4.38, -0.028]]), "wiese", "strasse wiese ${s}")
+  band(q([[4.38, -0.6], [80.0, -0.6], [80.0, -0.31], [40.0, -0.14], [8.0, -0.04], [4.38, -0.028]]), "wiese", "strasse wiese ${s}")
 }
 // ein Punkt neben der Straße: nach so vielen Metern, so weit rechts
 let laengen = [0.0]
@@ -117,20 +117,20 @@ for k in 0..3 {
   }
 }
 // ---- Apfelbäume, wie sie an solchen Straßen standen: wenige, jeder ein anderer
-let baeume = [[60.0, 11.0, 1], [118.0, 9.5, 2], [178.0, 12.0, 3], [262.0, 10.0, 1], [336.0, 9.0, 2], [420.0, 11.5, 3]]
+let baeume = [[60.0, 11.0, 1], [118.0, 9.5, 2], [178.0, 12.0, 3], [262.0, 10.0, 1], [336.0, 9.0, 2], [420.0, 11.5, 3], [96.0, -38.0, 2], [150.0, 47.0, 1], [228.0, -27.0, 3], [300.0, 58.0, 2], [372.0, -44.0, 1], [452.0, 34.0, 3]]
 for i in 0..len(baeume) {
   let b = baeume[i]
   if b[0] < GANZ - 15.0 {
     let p = neben(b[0], b[1])
     let art = i % 3 == 2 ? "birne" : "apfel"
-    for t in pf.baum(art, b[2], 0.85) { model.add(t.m.rotate_y(70.0 * i).move(p.x, -0.09, p.z), t.mat, "baum${i} ${t.name}") }
+    for t in pf.baum(art, b[2], 0.85) { model.add(t.m.rotate_y(70.0 * i).move(p.x, math.abs(b[1]) > 20.0 ? -0.18 : -0.09, p.z), t.mat, "baum${i} ${t.name}") }
   }
 }
 print("Landstraße: ${GANZ} m, ${len(mitte)} Punkte")
 model.allow(["strasse *"], ["strasse *"])
 model.allow(["baum*"], ["strasse *"])
 model.exempt(["strasse *", "baum*"], ["floats", "free_end", "hidden", "coincident", "open"])
-model.budget(400000)
+model.budget(500000)
 model.camera("stadtrand", [163.0, 1.9, 246.0], [200.0, -1.0, 330.0], 55)
 model.camera("bogen", [196.0, 2.0, 380.0], [235.0, 0.5, 480.0], 55)
 model.camera("oben", [190.0, 60.0, 340.0], [260.0, 0.0, 520.0], 50)

@@ -4,8 +4,9 @@
 //
 // Bezug: der der Stadt (orte.jfs): x nach Osten, y nach oben, z nach Süden, Meter; ein Blick ist eine Richtung [dx, dz].
 
-// wo die Tafel hängt: im Bezug der Werkstatt (orte.jfs, werkstatt: die Front bei z = 0, x entlang der Front)
-let tafel = {ort: [2.62, 1.55, 0.05]}
+// wo die Tafel steht: ihre Mitte im Bezug der Werkstatt (orte.jfs, werkstatt: die Front bei z = 0, x entlang der Front), auf zwei
+// Pfosten vor dem Schaufenster, links der Tür
+let tafel = {ort: [2.20, 1.55, 0.30]}
 
 // Die Waren: wie die Figur sie trägt ("vorn": vor der Brust auf beiden Unterarmen; "korb": am Henkel in der rechten Hand),
 // Breite, Höhe, Tiefe (Meter).  Das Modell heißt "ware_" und der Name (../modelle.txt)

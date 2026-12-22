@@ -12,7 +12,7 @@ pub const PUNKTE: [[f64; 2]; 4] = [[161.6, 240.0], [200.0, 400.0], [330.0, 650.0
 /// how far before and after a corner its bend begins (T)
 const BOGEN: f64 = 14.0;
 /// the road's surface from its middle to one side: [across, height] (landstrasse.jfs: the gravel, the verge, the meadow)
-const QUER: [[f64; 2]; 7] = [[0.0, -0.15], [3.0, -0.15], [3.7, -0.04], [4.4, -0.03], [8.0, -0.04], [16.0, -0.16], [30.0, -0.31]];
+const QUER: [[f64; 2]; 7] = [[0.0, -0.15], [3.0, -0.15], [3.7, -0.04], [4.4, -0.03], [8.0, -0.04], [40.0, -0.14], [80.0, -0.31]];
 /// so much lower inside the cells, whose ground is the one that counts there
 const TIEFER: f64 = 0.012;
 

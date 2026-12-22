@@ -169,13 +169,20 @@ fn ht_maser(q, s) { return q.rotate_z(90).uv(s).rotate_z(-90) }
 
 /// die Tafel der Botengänge: gestrichene Bretter im Rahmen, ein kleines Dach, die Überschrift, ihre Leiste mit Nägeln.  Die Zettel
 /// sind eigene Teile (zettel 0 bis 2): das Spiel zeigt so viele, wie hängen
+/// so hoch hängt die Mitte der Tafel über dem Pflaster (../spiel/fahrten_orte.jfs: tafel)
+let TAFEL_HOCH = 1.55
+
 fn _tafel() {
   let W = 0.33
   let H = 0.27
   let ho = []
   for k in 0..4 { ho.push(kiste(-W + 0.03, -H + 0.03 + k * 0.12 + 0.0015, -0.020, W - 0.03, -H + 0.03 + (k + 1) * 0.12 - 0.0015, -0.004)) }
   let ra = []
-  for s in [1, -1] { ra.push(kiste(math.min(s * (W - 0.035), s * W), -H, -0.034, math.max(s * (W - 0.035), s * W), H, 0.0).bevel(0.004, 1)) }
+  // (sie steht auf ihren beiden Pfosten vor dem Schaufenster: TAFEL_HOCH über dem Pflaster, unten je ein Fuß quer)
+  for s in [1, -1] {
+    ra.push(kiste(math.min(s * (W - 0.035), s * W), -TAFEL_HOCH + 0.004, -0.034, math.max(s * (W - 0.035), s * W), H, 0.0).bevel(0.004, 1))
+    ra.push(geom.extrude([[-0.19, 0], [0.19, 0], [0.19, 0.03], [0.045, 0.085], [-0.045, 0.085], [-0.19, 0.03]], 0.036).rotate_y(90).move(s * (W - 0.0175) - 0.018, -TAFEL_HOCH, -0.017))
+  }
   for q in [[-H, -H + 0.035], [H - 0.035, H]] { ra.push(kiste(-W + 0.0345, q[0], -0.034, W - 0.0345, q[1], 0.0).bevel(0.004, 1)) }
   let da = geom.extrude(([[-W - 0.03, H - 0.001], [W + 0.03, H - 0.001], [W + 0.03, H + 0.018], [0, H + 0.075], [-W - 0.03, H + 0.018]]), 0.075).move(0, 0, -0.0375)
   let s = geom.text("BOTENGÄNGE", "DejaVu Serif Bold", 0.044, 0.003, {tracking: 60})

@@ -583,6 +583,10 @@ impl Spiel {
             let orte = self.orte.clone();
             // (the road over land where the town has no cell)
             crate::landstrasse::boden(&mut self.sim);
+            // (the board on its two posts)
+            let w = &orte.werkstatt;
+            let platz = Iso::new(w.welt(Vec3::new(daten.tafel.x, 0.95, daten.tafel.z)), w.drehung());
+            let _ = self.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(0.33, 0.95, 0.03)), platz).with_layers(crate::welt::EBENE_WELT, u32::MAX));
             self.fahrten = Some(Fahrten::neu(daten, netz, &orte, &mut self.dinge));
         }
     }
@@ -734,7 +738,7 @@ impl Spiel {
     }
 
     /// an event of the dialog
-    pub(crate) fn fahrten_ereignis(&mut self, name: &str) {
+    pub fn fahrten_ereignis(&mut self, name: &str) {
         let Some(was) = name.strip_prefix("bote.") else { return };
         let Some(mut f) = self.fahrten.take() else { return };
         match (was, f.lauf) {

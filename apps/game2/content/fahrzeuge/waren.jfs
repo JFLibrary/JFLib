@@ -1,5 +1,5 @@
 // Die Sachen der Botengänge und ihre Tafel in einem Modell (Spiel 2, Welle 5 Teil 2): waren_bau.jfs, jedes an seinem Platz neben dem
-// anderen (1 m Abstand, die Tafel 27 cm hoch; das Spiel zieht das wieder ab: src/bild_fahrten.rs).  Gebacken als modelle/waren (../modelle.txt).
+// anderen (1 m Abstand, die Tafel auf ihren Pfosten; das Spiel zieht das wieder ab: src/bild_fahrten.rs).  Gebacken als modelle/waren (../modelle.txt).
 //   modeltool waren.jfs --pruefen           die Passung mit ihren Bögen;  --cameras: die Bilder
 //   --param nur=uhr                         nur eins davon
 let mat = import("../stilprobe/material.jfs")
@@ -16,7 +16,7 @@ let nur = params.get("nur", "")
 let k = 0
 for a in ARTEN {
   if nur == "" || nur == a {
-    for t in bau.bauen(a) { model.add(nur == "" ? t.m.move(k * 1.0, a == "tafel" ? 0.27 : 0.0, 0) : t.m, t.mat, t.name) }
+    for t in bau.bauen(a) { model.add(nur == "" ? t.m.move(k * 1.0, a == "tafel" ? bau.TAFEL_HOCH : 0.0, 0) : t.m, t.mat, t.name) }
   }
   k += 1
 }
@@ -28,4 +28,4 @@ if nur == "" {
 }
 model.camera("vorn", [mitte + 0.55, 0.62, 0.95], [mitte, 0.17, 0.0], 40)
 model.camera("hinten", [mitte - 0.5, 0.35, -1.05], [mitte, 0.12, 0.0], 40)
-if nur == "" { model.camera("tafel", [3.75, 0.55, -1.1], [4.0, 0.27, 0.0], 40) }
+if nur == "" { model.camera("tafel", [3.4, 1.7, -2.6], [4.0, 0.95, 0.0], 45) }
