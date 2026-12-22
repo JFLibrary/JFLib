@@ -1,7 +1,8 @@
 // Die Landstraße nach Erlenried, wo die gebackene Stadt keine Zelle hat (Spiel 2, Welle 5, Teil 2): vom Stadtrand bei der Kalme bis zu
 // den Zellen des Weilers.   modeltool landstrasse.jfs --pruefen --cameras
-// Ein Kiesband, 6 m breit wie im Plan (../stadt/citymap.jfs, Straße 54: dieselben Punkte), die Bankette aus Erde, ein Wiesenstreifen,
-// der zum flachen Land davor abfällt (y = -0,3, wo keine Zelle ist), auf einer Seite Telegrafenstangen mit zwei Drähten,
+// Ein Kiesband, 6 m breit wie im Plan (../stadt/citymap.jfs, Straße 54: dieselben Punkte), die Bankette aus Erde, ein Wiesenstreifen auf
+// der Höhe der Wiesen in den Zellen (sonst eine Stufe an ihrem Rand), der erst außen zum flachen Land abfällt (y = -0,3, wo keine Zelle
+// ist), auf einer Seite Telegrafenstangen mit zwei Drähten,
 // Kilometersteine, ein paar Apfelbäume.  Eigenes Modell neben den Zellen (../modelle.txt), an seinem Platz in der Welt; das Spiel nimmt
 // für den Boden denselben Querschnitt (game2_core/fahrten.rs: landstrasse).
 let ht = import("../stilprobe/haus_teile.jfs")
@@ -45,15 +46,6 @@ dazu(PUNKTE[len(PUNKTE) - 1])
 // der Querschnitt: x rechts der Fahrt, y hoch (die Fahrbahn wie in den Zellen auf -0,15)
 let band = fn(profil, stoff, name) { model.add(geom.sweep(profil, mitte, false, 40), stoff, name) }
 band([[-3.02, -0.6], [3.02, -0.6], [3.02, -0.15], [-3.02, -0.15]], "kies", "strasse kies")
-for s in [-1, 1] {
-  let q = fn(p) {
-    let r = [[s * x, y] for [x, y] in p]
-    if s < 0 { r.reverse() }
-    return r
-  }
-  band(q([[3.0, -0.6], [4.4, -0.6], [4.4, -0.03], [3.7, -0.04], [3.0, -0.148]]), "erde", "strasse bankett ${s}")
-  band(q([[4.38, -0.6], [80.0, -0.6], [80.0, -0.31], [40.0, -0.14], [8.0, -0.04], [4.38, -0.028]]), "wiese", "strasse wiese ${s}")
-}
 // ein Punkt neben der Straße: nach so vielen Metern, so weit rechts
 let laengen = [0.0]
 for i in 1..len(mitte) {
@@ -73,6 +65,38 @@ let neben = fn(s, quer) {
   let dz = (b[2] - a[2]) / l
   return {x: a[0] + (b[0] - a[0]) * k - dz * quer, z: a[2] + (b[2] - a[2]) * k + dx * quer, gier: math.atan2(dx, dz) * 180 / math.pi}
 }
+// ---- die Bankette und die Wiese.  Die Bankette laufen an beiden Enden spitz zu, wo die Zellen anfangen (dort liegt die Wiese bis an den
+// Bordstein); darunter 15 mm tiefer noch einmal Wiese
+let auf = fn(s, y) {
+  let p = neben(s, 0.0)
+  return [p.x, y, p.z]
+}
+for s in [-1, 1] {
+  let q = fn(p) {
+    let r = [[s * x, y] for [x, y] in p]
+    if s < 0 { r.reverse() }
+    return r
+  }
+  let spitz = fn(von, bis) {
+    let g = [neben(von, s * 2.9), neben(von, s * 6.0), neben(bis, s * 6.0), neben(bis, s * 4.41)]
+    let f = [[p.x, p.z] for p in g]
+    let k = geom.prism(f, 1.0)
+    if !k.check().outward { f.reverse() }
+    return geom.prism(f, 1.0).move(0, -0.8, 0)
+  }
+  let bankett = q([[3.0, -0.6], [4.4, -0.6], [4.4, -0.012], [3.7, -0.03], [3.0, -0.148]])
+  let weg = [auf(34.0, 0.0)]
+  for i in 0..len(mitte) { if laengen[i] > 35.0 && laengen[i] < GANZ - 27.0 { weg.push(mitte[i]) } }
+  weg.push(auf(GANZ - 26.0, 0.0))
+  model.add(geom.sweep(bankett, weg, false, 40), "erde", "strasse bankett ${s}")
+  // (die Enden: gerade Stücke, also konvex)
+  model.add(geom.difference(geom.sweep(bankett, [auf(12.0, -0.012), auf(34.0, 0.0)]), spitz(12.0, 34.0)), "erde", "strasse bankett ${s} anfang")
+  model.add(geom.difference(geom.sweep(bankett, [auf(GANZ - 26.0, 0.0), auf(GANZ - 4.0, -0.012)]), spitz(GANZ - 4.0, GANZ - 26.0)), "erde", "strasse bankett ${s} ende")
+  band(q([[2.98, -0.61], [4.42, -0.61], [4.42, -0.027], [3.7, -0.045], [2.98, -0.163]]), "wiese", "strasse rain ${s}")
+  band(q([[4.38, -0.6], [80.0, -0.6], [80.0, -0.31], [66.0, -0.02], [8.0, -0.014], [4.38, -0.012]]), "wiese", "strasse wiese ${s}")
+}
+// der Zwickel zwischen dem Ende des Streifens und dem Rand der ersten Zelle des Weilers (x = 384)
+model.add(geom.prism([[384.5, 715.5], [343.3, 756.7], [384.5, 790.0]], 0.574).move(0, -0.6, 0), "wiese", "strasse zwickel")
 // ---- die Telegrafenstangen links, 6,2 m von der Mitte: Stange, Querholz, zwei Glocken; die Drähte hängen dazwischen
 let ABSTAND = 42.0
 let koepfe = []

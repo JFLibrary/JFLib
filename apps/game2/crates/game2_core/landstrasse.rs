@@ -12,7 +12,9 @@ pub const PUNKTE: [[f64; 2]; 4] = [[161.6, 240.0], [200.0, 400.0], [330.0, 650.0
 /// how far before and after a corner its bend begins (T)
 const BOGEN: f64 = 14.0;
 /// the road's surface from its middle to one side: [across, height] (landstrasse.jfs: the gravel, the verge, the meadow)
-const QUER: [[f64; 2]; 7] = [[0.0, -0.15], [3.0, -0.15], [3.7, -0.04], [4.4, -0.03], [8.0, -0.04], [40.0, -0.14], [80.0, -0.31]];
+const QUER: [[f64; 2]; 7] = [[0.0, -0.15], [3.0, -0.15], [3.7, -0.03], [4.4, -0.012], [8.0, -0.014], [66.0, -0.02], [80.0, -0.31]];
+/// the wedge of meadow between the strip's end and the edge of the hamlet's first cell (landstrasse.jfs), its height
+const ZWICKEL: ([[f64; 2]; 3], f64) = ([[384.5, 715.5], [343.3, 756.7], [384.5, 790.0]], -0.026);
 /// so much lower inside the cells, whose ground is the one that counts there
 const TIEFER: f64 = 0.012;
 
@@ -74,5 +76,8 @@ pub fn boden(sim: &mut Simulation) -> Option<BodyId> {
             idx.extend([a, b, d, a, d, c]);
         }
     }
+    let k = pos.len() as u32;
+    pos.extend(ZWICKEL.0.iter().map(|p| [p[0] as f32, ZWICKEL.1 as f32, p[1] as f32]));
+    idx.extend([k, k + 1, k + 2]);
     crate::welt::statisch(sim, &pos, &idx)
 }

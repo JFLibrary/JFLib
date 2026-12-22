@@ -323,6 +323,12 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** (engine wave L2) `Renderer::trim()` (texture arrays and mesh pools cut to what they hold and an eighth more, for a world that puts all it draws up at once) and `Renderer::replace_texture_levels(id, levels)` (a texture's levels changed in place, its id and the materials that name it stay); `Scene::set_cpu_clock`, `Scene::cpu_parts` (prepare's CPU time by part)
 - **gpu:** (engine wave L2) `Device::memory_budget() -> Option<MemoryBudget>`: what the system lets the device use now and what the process uses (Vulkan with VK_EXT_memory_budget, Metal on macOS; None in the browser)
 - **game2:** (engine wave L2) game2: `--mip-strom` (the vehicles' textures as large as they are seen, off by default: still pictures differ by a few steps), the bench reports render3d's prepare without its wait for the GPU and by part; `--modell-fertig .. --fertig-bin` writes the format from before
+- **game2:** (wave 5, part 2) the story: a frame for chapters and cutscenes (`game2_core/kapitel.rs`, `erzaehlung.rs`, `src/zwischen.rs`), chapters 1 to 3 playable from the arrival by train, 4 to 6 up to the castle, which the town gets with its terrain; six customers with marks in their clocks, the notebook (N, the cross's upper end on a pad), the cash book; `--kapitel-text FILE` writes every text, `--kapitel N` begins a new game in chapter N (2 to 4)
+- **game2:** (wave 5, part 2) the train of 1912: a locomotive, compartment coaches and a suitcase, the railway through the whole town
+- **game2:** (wave 5, part 2) errands on foot, by car and over land to Erlenried, taxi guests, a shift driving the tram, the town's map (M, Back on a pad) and directions in the car
+- **game2:** (wave 5, part 2) castle Hohenkalm with its tower, clock chamber and secret workshop, and the estate Lindenhof, as worlds of their own until the town has its terrain (`tools/schloss_welt.py`); the great figure clock as a model
+- **modeltool:** textures `rubble` and `gravel`; `--boden Y[,Y]` for floors at a height; the wall check knows the ground of a hill, and what lies inside a body
+- **Tests:** (game 2 wave 5, part 2) game2 groups `kapitel` (the six chapters played by a scripted player and by players who take their free parts in random order, saves of every chapter, the first cutscene tick by tick in the baked town), `fahrten` (errands, rides, the shift, a day of all three) and `schloss` (59 checks with `--schloss` and `--gut`); three more sums (`kapitel`, `fahrten`, `schloss`)
 
 ### Changed
 
@@ -477,6 +483,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game_render3d:** (engine wave L2) With `set_free_uploaded` a cell that came later read the file of every texture it names again, also of those another cell had put up already, and kept it for good: game 2's town held 380 MB of such files after 90 s of walking. A texture that is up needs no file now, and files that came meanwhile are let go; `CellScene::texture_files()` tells what a scene holds
 - **game2:** (engine wave L2) game2: walking or driving through the town no longer makes the heap grow for good (768 -> 285 MB median while walking, private bytes at most 2.5 instead of 3.0 GB)
 - **render3d:** The outline of a figure that stands and only breathes no longer flickers: a thing counts as moving by itself from a quarter of a pixel a frame on; what still things uncover starts anew, told by the depths
+- **game2:** the tram's ceiling rails no longer turn with the trolley pole
 
 ### Security
 
