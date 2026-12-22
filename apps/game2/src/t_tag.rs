@@ -88,7 +88,7 @@ impl Wache {
         for (k, w) in l.verkehr.wagen.iter().enumerate().filter(|(_, w)| w.gewartet == STEHT) {
             let warum = l.verkehr.steht_weil(k, &alles(s));
             // (the tram at its stop, the player's car before it, or it waits behind one that waits: that one is looked at itself)
-            if warum.contains(" Bahn ") || warum.contains("die Bahn kommt") || warum.contains(" Wagen ") || warum.contains(", 0.0)), Übergang") || warum.contains("Gleis Some(0.0") || warum.contains("vergeben an [\"") {
+            if warum.contains(" Bahn ") || warum.contains("die Bahn kommt") || warum.contains(" Wagen ") || warum.contains(", 0.0)), Übergang") || warum.contains("Gleis Some(0.0") || warum.contains("vergeben an [\"") || warum.contains("m bis zu einem mit") {
                 self.mit += 1;
                 self.grund.push(format!("Takt {}: {:?} {} bei ({:.1}, {:.1}): {warum}", self.takte, w.sorte, w.nr, w.ort().x, w.ort().z));
             } else if self.ohne.len() < 6 {

@@ -428,7 +428,8 @@ fn parken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         s.bahn_da = false;
         s.fokus = Vec3::new(1e5, 0.0, 1e5);
     }
-    // the lanes with room for the swing before the car and behind it, beside it another lane; how steep they are where one brakes
+    // the lanes with room for the swing before the car and behind it, beside it another lane so near that who comes there is waited for
+    // (where the road is wider they pass each other beside the car); how steep they are where one brakes
     let mut spuren: Vec<(f64, [usize; 2], [f64; 2])> = Vec::new();
     for (i, sp) in n.spuren.iter().enumerate() {
         let park = sp.weg.laenge() - 20.0;
@@ -437,7 +438,7 @@ fn parken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             continue;
         }
         let (p, _) = sp.weg.bei(park);
-        let Some(j) = n.spuren.iter().position(|x| x.von == sp.nach && x.nach == sp.von && x.weg.naechster(p).abstand < 9.0) else { continue };
+        let Some(j) = n.spuren.iter().position(|x| x.von == sp.nach && x.nach == sp.von && x.weg.naechster(p).abstand < 0.5 * sp.breite + 1.0) else { continue };
         let h = |s: f64| {
             let (p, _) = sp.weg.bei(s);
             g.hoehe(p[0], p[1])
