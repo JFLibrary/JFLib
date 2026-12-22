@@ -5821,9 +5821,9 @@ war. Das Seil ist eine steife Feder, die nur zieht, vom Kopf des Auslegers zu de
 nach den Regeln der Physik. Pendeln und Drehen klingen ab; steht der Kran, hängt nach einer Weile alles still. Fahrzeuge hängen an einer Traverse über ihrem Schwerpunkt.
 Lösen geht erst, wenn das Seil schlaff ist.
 
-**Tragkraft** (`Kranbau::traegt`): eine Tabelle nach Ausladung, dazwischen gerade Linien, runde Zahlen des Spiels. Der schwere:
-70 t bei 3 m, 25 t bei 8 m, 10 t bei 15 m, 3,2 t bei 30 m; der mittlere: 20 t, 7,6 t bei 8 m, 2,7 t bei 15 m; der leichte: 3 t bei 8 m, 1,1 t bei 14 m. Gewogen wird, was das Seil zieht. Bei 100 % hält jede Bewegung an, die es schlimmer machte, der Rückweg bleibt frei. Er kippt nie. Ausleger und Gegengewicht stoßen
-an Wänden und Fahrzeugen an und halten.
+**Tragkraft** (`Kranbau::traegt`): eine Tabelle nach Ausladung, dazwischen gerade Linien, runde Zahlen des Spiels. Der schwere: 70 t bei 3 m, 25 t bei 8 m, 10 t bei 15 m,
+3,2 t bei 30 m; der mittlere: 20 t, 7,6 t bei 8 m, 2,7 t bei 15 m; der leichte: 3 t bei 8 m, 1,1 t bei 14 m. Gewogen wird, was das Seil zieht. Bei 100 % hält jede Bewegung an,
+die es schlimmer machte, der Rückweg bleibt frei. Er kippt nie. Ausleger und Gegengewicht stoßen an Wänden und Fahrzeugen an und halten.
 
 **Die Ladeflächen der Lkw** (`ladung.rs` `lkw_bett`): Die fünf Lkw mit Pritsche (MAN SV, KamAZ-5350, FMTV, GBC 180, KrAZ-6322) lassen sich mit T öffnen und im Stand beladen,
 vom Kran wie vom Stapler. Ihr Rumpf ist für Treffer ein Kasten; solange die Fläche offen ist, bekommen Lasten stattdessen Boden, Fahrerhaus, Schienen und Bänke zu spüren. Beim
@@ -5832,9 +5832,11 @@ Schließen oder Anfahren ist die Ladung verzurrt.
 **Anzeige:** unten rechts Gewicht, erlaubtes Gewicht und Auslastung in Prozent, darunter Ausladung, Ausleger und Höhe über Grund. Im Bild ein Ring auf dem Boden genau unter
 dem Haken mit gestricheltem Lot und Höhe, eine Marke an dem, was sich anschlagen ließe. Unten der nächste Schritt.
 
-**Prüfen:** `--test kran`, jede Übung mit jedem der drei, `--nur kran_leicht` nur mit einem (fahren und nicht kippen, abstützen am Hang und neben einer Mauer, Palette auf den Lkw und mitfahren, Wolf versetzen, Wrack heben, zu schwer, zu weit, ohne
-Stützen, Last und Ausleger gegen die Mauer, ruhiges Seil, zwei gleiche Läufe; am Stellplatz abstützen, einmal rundum, einpacken), `--test hud` (jeder Platz mit und ohne Last in jedem Fenster), `tests/munster/kran.uis`, Bilder mit
-`--munster-bilder ORDNER --nur kran`.
+**Prüfen:** `--test kran`, jede Übung mit jedem der drei, `--nur kran_leicht` nur mit einem: fahren und nicht kippen, abstützen am Hang und neben einer Mauer, Palette auf den Lkw
+und mitfahren, Wolf versetzen, Wrack heben, zu schwer, zu weit, ohne Stützen, Last und Ausleger gegen die Mauer, ruhiges Seil, zwei gleiche Läufe; am Stellplatz abstützen, einmal
+rundum, einpacken, vorwärts vom Hof. `--bruch WAS` macht absichtlich etwas falsch, das eine Prüfung finden muss (`lahm`, `flach`, `schief`, `stark`, `geist`, `zittert`, `anders`,
+`zugestellt`). Dazu `--test hud` (jeder Platz mit und ohne Last in jedem Fenster), `tests/munster/kran.uis`, Bilder mit `--munster-bilder ORDNER --nur kran` (oder `kran_mittel`,
+`kran_leicht`).
 
 **Grenzen:** Die Besatzungen des Computers benutzen sie nicht. Sie heben keine Hubschrauber und Flugzeuge, nichts, in dem noch jemand sitzt oder das auf der Seite liegt. Ein Fahrzeug, das man
 auf die Ladefläche eines Lkw setzt, steht auf dessen Rumpfkasten; Fahrzeuge gehören auf den Tieflader.
