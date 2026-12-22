@@ -1,6 +1,6 @@
 // (Munster, die Modellliste) Die Waffenausgabe am Rand des Platzes: ein offenes Dach auf acht Stahlstützen, 12,8 x 5,8 m, hinten (-z) eine Wand aus
 // Brettern mit Haltern für die langen Rohre, davor ein Tisch für das Handgerät, vorn ein breiter Tisch, auf dem die Handwaffen liegen, daneben eine
-// Fläche mit zwei Böcken für die Bomben.  Was dort liegt, legt das Spiel hin (game2_core waffenausgabe.rs: die Maße hier und dort sind dieselben).
+// Fläche mit sechs Paar Böcken für Bomben und Flugkörper.  Was dort liegt, legt das Spiel hin (game2_core waffenausgabe.rs: die Maße hier und dort sind dieselben).
 //   modeltool waffenausgabe.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")
 let b = import("bau.jfs")
@@ -13,7 +13,7 @@ model.material("matte_hell", {texture: "linen", color: "#b9b39c", tile: 0.5, wea
 model.material("wand_hell", {texture: "boards", color: "#b3a482", color2: "#a08f6c", tile: 1.2, count: 8, wear: 0.35, seed: 32})
 let s = b.neu()
 // ---- der Boden, vorn eine flache Schräge
-b.dazu(s, "boden", "platten", kasten(-6.4, -0.4, -2.9, 9.6, 0.06, 2.9))
+b.dazu(s, "boden", "platten", kasten(-6.4, -0.4, -2.9, 14.0, 0.06, 2.9))
 // ---- das Dach: vorn höher; Stützen mit Fußplatten, Rähme, Sparren, Blech, eine Rinne hinten
 let HV = 3.02
 let HH = 2.62
@@ -76,16 +76,16 @@ for k in 0..7 {
     kasten(x - 0.425, 0.075 + 0.78 * h, -2.185, x + 0.425, 0.075 + 0.79 * h, -1.795)))
   b.dazu(s, "kiste leiste", "holz", geom.merge(kasten(x - 0.38, 0.06, -2.14, x - 0.30, 0.076, -1.84), kasten(x + 0.30, 0.06, -2.14, x + 0.38, 0.076, -1.84)))
 }
-// ---- neben dem Dach zwei Böcke für die Bomben: je zwei Holme mit einem Sattel aus Gummi (x = 7.5 und 8.7)
-for q in [[7.5, 0.145], [8.7, 0.190]] {
-  for z in [-0.45, 0.45] {
+// ---- neben dem Dach die Böcke, je zwei Holme mit Keilen [x, Radius, z der Holme]: drei Bomben, zwei Flugkörper (die Holme zwischen ihren Flossen), der Raketenbehälter
+for q in [[7.70, 0.137, 0.45], [8.55, 0.180, 0.45], [9.45, 0.200, 0.45], [10.35, 0.064, 0.60], [11.20, 0.089, 0.60], [12.15, 0.129, 0.45]] {
+  for z in [-q[2], q[2]] {
     b.dazu(s, "bock", "holz", kasten(q[0] - 0.36, 0.06, z - 0.06, q[0] + 0.36, 0.20, z + 0.06, 0.008))
     for d in [-1.0, 1.0] {
       b.dazu(s, "bock keil", "holz", geom.extrude([[0.0, 0.0], [0.16, 0.0], [0.16, 0.13]], 0.10).rotate_y(d > 0.0 ? 0 : 180).move(q[0] + d * 0.6 * q[1], 0.199, d > 0.0 ? z - 0.05 : z + 0.05))
     }
   }
 }
-for x in [-6.2, 9.4] { for z in [-2.7, 2.7] {
+for x in [-6.2, 13.8] { for z in [-2.7, 2.7] {
   if x > 0.0 {
     b.dazu(s, "poller", "stahl_gelb", geom.cylinder(0.05, 0.9, 14).move(x, 0.05, z))
     b.dazu(s, "poller streifen", "farbe_schwarz", geom.lathe([[0.05, 0.0], [0.053, 0.0], [0.053, 0.14], [0.05, 0.14], [0.05, 0.0]], 14).move(x, 0.62, z))

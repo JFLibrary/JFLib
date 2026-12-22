@@ -4847,6 +4847,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | Mörser 120 mm | `moerser_120` | auf der Grundplatte, schießt steil (45° bis 80°) über die Feuerleitkarte |
 | 35-mm-Zwillingsflak | `flak_35_gdf` | am Haken eines Lastwagens, zwei Rohre, dreht ringsum, mit Radar wie der Gepard |
 | MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
+| Trojan | `trojan` | Pionierpanzer auf der Wanne des Challenger: Minenpflug, Baggerarm, Faschinenträger, Waffenstation |
 | Orlan-10 | `orlan_10` | kleine Aufklärungsdrohne auf ihrer Startschiene am Rand des Vorfelds; nur zum Ansehen (`munster.rs`, Bau `drohne`) |
 
 Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
@@ -4860,6 +4861,15 @@ Flügel tragen. Vom Boden steigt es nach V mit der Leertaste senkrecht. Geprüft
 **Was Männer tragen** (`anhaenger.rs` `Gezogen::tragbar`: die Öse näher als 2 m): Dreibeine und Mörser stehen auf ihren Beinen und auf der Mitte, auf
 steifen Federn, ohne Räder; kein Lastwagen hängt sie an. Auf dem Platz stehen sie feuerbereit in einer Linie hinter der ersten Reihe, auf der Karte
 haben die Flugkörper ein eigenes Zeichen (`Zeichen::Panzerabwehr`).
+
+**Die Waffenausgabe** (`game2_core/waffenausgabe.rs`, `content/munster/waffenausgabe.jfs`): ein offenes Dach an der Nordseite des Platzes, bei (-75, 708). Auf dem
+vorderen Tisch liegt jede Handwaffe, an der Wand hängen die langen Rohre, auf dem hinteren Tisch das Gerät und die Munition (`content/geraet/`: Granaten,
+Patronen und Hülsen, große Hülsen, Geschosse, Ausrüstung), daneben auf Böcken Bomben und Flugkörper. Zum Ansehen; genommen wird dort nichts. Wo etwas
+liegt, steht in der Tabelle `GERAET` (Modell `munster_lag_…`, Ort, Drehung); was nicht gebacken ist, fehlt einfach. Bilder: `--nur ausgabe`.
+
+**Der Soldat** hat eine Rolle, gewählt auf dem Militär-Schirm (`militaer.rs` `ROLLEN`): Schütze, MG- und Panzerabwehrschütze, Präzisionsschütze, Pionier,
+Sanitäter, Führer, Panzerbesatzung. Die Uniform folgt der Seite (blau deutsch, rot russisch); geladen wird `munster_soldat_SEITE_ROLLE`, ungebacken
+`munster_soldat`. Die Rolle ändert das Aussehen, nicht die Fähigkeiten.
 
 **Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD, RGW 90, RPG-29, Igla-S. Neu dafür in den Dateien: `SCHROT`,
 `SCHROT_STREUUNG` (neun Kugeln um die Mitte der Garbe), `JE_PATRONE` (die Röhre wird Patrone für Patrone gefüllt: nur so lange, wie welche fehlen),
