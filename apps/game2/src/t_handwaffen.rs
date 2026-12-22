@@ -107,6 +107,8 @@ fn voll(c: &mut Ctx) {
         ("p8", 15, 2, &["sicher", "einzel"], 300.0),
         ("m870", 7, 4, &["sicher", "einzel"], 60.0),
         ("m1014", 7, 4, &["sicher", "einzel"], 240.0),
+        ("g95sd", 30, 6, &["sicher", "einzel", "dauer"], 850.0),
+        ("mp7sd", 40, 4, &["sicher", "einzel", "dauer"], 950.0),
     ];
     for &(datei, magazin, vorrat, feuer, kadenz) in soll {
         let s = Schuetze::neu(waffen.clone(), [datei, ""]);
@@ -169,7 +171,7 @@ fn ziehen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 }
 
 fn kadenz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    let dauer = [("g95", true), ("g36", true), ("m4a1", true), ("mp7a2", true), ("mg5", false), ("g28", false), ("ak_12", true), ("pkp_petscheneg", false), ("p8", false), ("m870", false), ("m1014", false)];
+    let dauer = [("g95", true), ("g36", true), ("m4a1", true), ("mp7a2", true), ("mg5", false), ("g28", false), ("ak_12", true), ("pkp_petscheneg", false), ("p8", false), ("m870", false), ("m1014", false), ("g95sd", true), ("mp7sd", true)];
     for (datei, zweite) in dauer {
         let mut s = spiel(g, datei, "")?;
         in_der_hand(&mut s, 0);

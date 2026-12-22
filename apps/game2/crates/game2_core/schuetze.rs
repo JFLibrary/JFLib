@@ -677,6 +677,7 @@ impl Spiel {
             let laut = match rund {
                 Some(r) if r.waffe.flug == Flug::Geschoss => crate::umfeld::LautArt::Maschinenkanone,
                 Some(_) => crate::umfeld::LautArt::Raketenstart,
+                None if w.gedaempft => crate::umfeld::LautArt::Gedaempft,
                 None => crate::umfeld::LautArt::Mg,
             };
             self.laute.push(crate::umfeld::Laut { art: laut, ort });

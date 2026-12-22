@@ -31,6 +31,8 @@ pub const DATEIEN: &[(&str, &str)] = &[
     ("p8", include_str!("../../content/waffen/p8_masse.jfs")),
     ("m870", include_str!("../../content/waffen/m870_masse.jfs")),
     ("m1014", include_str!("../../content/waffen/m1014_masse.jfs")),
+    ("g95sd", include_str!("../../content/waffen/g95sd_masse.jfs")),
+    ("mp7sd", include_str!("../../content/waffen/mp7sd_masse.jfs")),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,6 +118,8 @@ pub struct Handwaffe {
     pub schrot_streuung: f64,
     pub je_patrone: f64,
     pub ohne_schaft: bool,
+    /// a suppressor at the muzzle: a dull, quiet shot, no flash
+    pub gedaempft: bool,
 }
 
 fn v3(a: [f64; 3]) -> Vec3 {
@@ -218,6 +222,7 @@ impl Handwaffe {
             schrot_streuung: if d.get("SCHROT_STREUUNG").is_some() { z("SCHROT_STREUUNG")? * 1e-3 } else { 0.0 },
             je_patrone: if d.get("JE_PATRONE").is_some() { z("JE_PATRONE")? } else { 0.0 },
             ohne_schaft: matches!(d.get("OHNE_SCHAFT"), Some(Wert::Bool(true))),
+            gedaempft: matches!(d.get("SCHALLDAEMPFER"), Some(Wert::Bool(true))),
         };
         // (a leaf sight is set no farther than the weapon reaches; the back blast leaves behind the shoulder)
         if w.visiere.iter().any(|v| v.marken.last().is_some_and(|&m| w.reichweite > 0.0 && m > w.reichweite)) || w.rueckstrahl.is_some_and(|r| r.z >= w.schulter.z) || w.aufschalten < 0.0 {

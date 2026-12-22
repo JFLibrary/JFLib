@@ -419,12 +419,15 @@ impl Teile {
             }
             if neu && geschoss(w).is_none() {
                 let (gross, huelse) = match patrone(w).map(|p| p.0.kaliber) {
+                    // (the model list: a shotgun's plastic case, a pistol's short one)
+                    _ if w.schrot > 0 => (0.75, [0.0103, 0.0103, 0.068]),
+                    Some(x) if x > 8.0 => (0.4, [0.0049, 0.0049, 0.019]),
                     Some(x) if x > 7.0 => (0.7, [0.0062, 0.0062, 0.051]),
                     Some(x) if x > 5.0 => (0.55, [0.0048, 0.0048, 0.045]),
                     _ => (0.4, [0.0040, 0.0040, 0.030]),
                 };
                 if let Some(fx) = fx.as_deref_mut() {
-                    fx.once(s, Effect::Shot, &Dose::towards(m.to_array(), vor).sized(gross).smoky(rauch))?;
+                    fx.once(s, Effect::Shot, &Dose::towards(m.to_array(), vor).sized(if w.gedaempft { 0.08 } else { gross }).smoky(rauch))?;
                 }
                 // (out of the port, turning, a little different each time)
                 self.wurf = self.wurf.wrapping_add(1);

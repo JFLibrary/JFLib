@@ -30,6 +30,8 @@ const LISTE: &[(&str, f64, &[&str])] = &[
     ("P8", 0.194, &["verschluss", "fang", "abzug", "schlagstueck", "sicherung", "magazin"]),
     ("M870", 1.05, &["verschluss", "vorderschaft", "ladeklappe", "abzug", "sicherung"]),
     ("M1014", 1.01, &["verschluss", "ladehebel", "ladeklappe", "abzug", "sicherung", "schaft"]),
+    ("G95SD", 1.05, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("MP7SD", 0.805, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
 ];
 
 pub fn run(c: &mut Ctx) {
