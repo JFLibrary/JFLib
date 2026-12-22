@@ -14,10 +14,12 @@
 //                                                              Befunde; --param pose=kiste_orlan_10_hocken zeigt eine Pose
 //   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
 //   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
-//   --param nation=de|ru --param rolle=schuetze|mg|praezision|pionier|sanitaeter|fuehrer|panzer --param gesicht=0..3
+//   --param nation=de|ru|us|ua|gb|fr --param rolle=schuetze|mg|praezision|pionier|sanitaeter|fuehrer|panzer|pilot --param gesicht=0..3
 //                                                              ein Soldat mit Uniform und Ausrüstung (soldat_ausruestung.jfs: ROLLEN), mit
 //                                                              allem darüber zusammen; --param aus=helm,traeger,...: diese Stücke statt derer
 //                                                              der Rolle.  Ohne diese drei der Soldat wie immer, Punkt für Punkt
+//   --param rolle=pilot --param helm=hubschrauber|jet          der Pilot: runder Helm mit Mikrofon (ohne Angabe), oder dunkles Visier und
+//                                                              Sauerstoffmaske; er trägt keine der Waffen (soldat_pilot.jfs)
 let M = import("../leute/mensch.jfs")
 let S = import("soldat_bau.jfs")
 let G = import("../spiel/gang.jfs")
@@ -31,7 +33,7 @@ if NEU {
   let nation = "${params.get("nation", "de")}"
   let rolle = "${params.get("rolle", "schuetze")}"
   model.name("Soldat ${nation}, ${rolle}")
-  g = AR.bauen(nation, rolle, int(params.get("gesicht", 0)), params.has("aus") ? ("${params.get("aus", "")}" == "keine" ? [] : "${params.get("aus", "")}".split(",")) : nil)
+  g = AR.bauen(nation, rolle, int(params.get("gesicht", 0)), params.has("aus") ? ("${params.get("aus", "")}" == "keine" ? [] : "${params.get("aus", "")}".split(",")) : nil, "${params.get("helm", "hubschrauber")}")
   AR.stoffe(g)
   AR.binden(sk, g)
   M.setzen(g)
@@ -114,6 +116,8 @@ if WAFFE != "" {
   model.allow(teile, "s0 haut kopf", 0.005)
   if NEU {
     for w in AR.WEICH { model.allow(teile, w[0], w[1]) }
+    // (mit einem Maschinengewehr liegt der rechte Ärmel über den ersten der kleinen Granaten vor der Brust: von ihnen ist dann nichts zu sehen)
+    model.exempt("aus_granattaschen *", "hidden")
   } else {
     model.allow(teile, ["s0 weste koerper", "s0 weste riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r"], 0.02)
     model.allow(teile, "s0 gurt riemen_r", 0.012)
