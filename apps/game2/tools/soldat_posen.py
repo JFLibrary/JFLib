@@ -837,17 +837,19 @@ LIEGT_W = _liegt_drehsinn()
 def parameter(name, haltung, zielt, zahm=0):
     rohr = name in ROHRE
     m = masse(name)
+    # (the MG5's sight sits 30 cm before its pad: aiming, the body bends further over it, lying it turns further)
+    weit_vorn = name == "mg5" and zielt
     p = [("dreh", 15.0, 0.0, 45.0, 0.003), ("links", 0.0, -45.0, 45.0, 0.0005)]
     p += [("ellbogen_r", 0.0, -60.0, 60.0, 0.0004), ("ellbogen_l", 0.0, -60.0, 60.0, 0.0004)]
     if haltung == "liegen":
         # (lying, the chest does not turn about the vertical: the vest's cross-section between the spine's bones collapses (Linear Blend
         # Skinning, modeltool's motion check); the body turns as a whole instead)
         p[0] = ("dreh", 0.0, 0.0, 0.0, 0.0)
-        p += [("becken", 15.0, 0.0, 40.0, 0.003), ("beugen", 9.0, 0.0, 18.0, 0.004)]
+        p += [("becken", 15.0, 0.0, 50.0 if weit_vorn else 40.0, 0.003), ("beugen", 9.0, 0.0, 18.0, 0.004)]
         nick0 = 22.0
     else:
         # (standing the pelvis turns too when the spine's 45 degrees do not let the left hand reach: the legs go along)
-        p += [("beugen", 4.0, 0.0, 15.0, 0.006), ("becken", 0.0, 0.0, 15.0, 0.004 if haltung == "hocken" else 0.012)]
+        p += [("beugen", 4.0, 0.0, 22.0 if weit_vorn else 15.0, 0.006), ("becken", 0.0, 0.0, 15.0, 0.004 if haltung == "hocken" else 0.012)]
         nick0 = 0.0
     if zielt:
         p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -20.0, 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 12.0, 0.01), ("vor", 10.0, 0.0, 20.0, 0.003),
