@@ -771,6 +771,9 @@ const MTU_90: Werte = Werte { masse: 46_500.0, vor: 16.7, zurueck: 1.6, anzug: 2
 /// the Challenger 2's hull with a wide plough, an arm that digs, bundles of pipes to fill a ditch
 const TROJAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, waffen: &[MG5], ..DIENST };
 
+/// the Challenger's chassis with a scissors bridge of 26 m; under the bridge its machine gun has little room
+const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, rohr: [-5.0 * GRAD, 3.0 * GRAD], waffen: &[MG5], ..DIENST };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -855,6 +858,7 @@ arten! {
     Flak35 "flak_35_gdf" "35-mm-Zwillingsflak" "An die Zwillingsflak treten" 0 FLAK_35;
     Mtu90 "mtu_90" "MTU-90" "In den MTU-90 steigen" 1 MTU_90;
     Trojan "trojan" "Trojan" "In den Trojan steigen" 0 TROJAN;
+    Titan "titan" "Titan" "In den Titan steigen" 0 TITAN;
 }
 
 impl Art {
@@ -881,7 +885,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as

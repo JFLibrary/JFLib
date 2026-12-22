@@ -460,6 +460,7 @@ fn gelenkname(n: &str) -> String {
         "schild" => "Schild",
         "drehkranz" => "Drehkranz",
         "ausleger" => "Ausleger",
+        "stiel" => "Stiel",
         "teleskop" => "Teleskop",
         "loeffel" => "Löffel",
         "haken" => "Haken",

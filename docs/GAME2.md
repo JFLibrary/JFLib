@@ -4848,6 +4848,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | 35-mm-Zwillingsflak | `flak_35_gdf` | am Haken eines Lastwagens, zwei Rohre, dreht ringsum, mit Radar wie der Gepard |
 | MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
 | Trojan | `trojan` | Pionierpanzer auf der Wanne des Challenger: Minenpflug, Baggerarm, Faschinenträger, Waffenstation |
+| Titan | `titan` | Brückenleger auf der Wanne des Challenger: Scherenbrücke von 26 m, klappt aufrecht auf und senkt sich dann |
 | Orlan-10 | `orlan_10` | kleine Aufklärungsdrohne auf ihrer Startschiene am Rand des Vorfelds; nur zum Ansehen (`munster.rs`, Bau `drohne`) |
 
 Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
