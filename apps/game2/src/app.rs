@@ -250,6 +250,20 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
     }
 }
 
+/// what stands in the two rows on the park's concrete: what drives by itself
+fn auf_dem_hof(a: Art) -> bool {
+    a != Art::Feldhaubitze && a.jet().is_none() && !a.fliegt()
+}
+
+/// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
+/// together, the park does not grow (the user, 2026-12-22)
+pub fn stellplatz(k: usize, n: usize) -> [f64; 2] {
+    use game2_core::munster::HOF;
+    let je = n.div_ceil(2).max(2);
+    let (x0, x1) = (HOF[0] + 30.0, HOF[2] - 30.0);
+    [x0 + (x1 - x0) * (k % je) as f64 / (je - 1) as f64, 766.0 + 50.0 * (k / je) as f64]
+}
+
 pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     use game2_core::munster::{HOF, LAGER_Y, PADS};
     if s.gefecht.is_some() {
@@ -260,6 +274,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let (mut am_boden, mut luft, mut blau, mut rot) = (0usize, 0usize, 0usize, 0usize);
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
     let mut mehr: Vec<(Art, usize)> = Vec::new();
+    let boden = Art::ALLE.into_iter().filter(|a| hat(*a) && auf_dem_hof(*a)).count();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
     for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::C160 | Art::Pegasus)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
@@ -282,9 +297,9 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             luft += 1;
             (Vec3::new(p[0], y, p[1]), 0.0)
         } else {
-            let (reihe, k) = (am_boden / 10, am_boden % 10);
+            let o = stellplatz(am_boden, boden);
             am_boden += 1;
-            (Vec3::new(HOF[0] + 30.0 + 40.0 * k as f64, y, 766.0 + 50.0 * reihe as f64), 0.0)
+            (Vec3::new(o[0], y, o[1]), 0.0)
         };
         let gegner = ROT.iter().find(|r| r.0 == art.datei());
         let (x, z, gier) = match gegner {
