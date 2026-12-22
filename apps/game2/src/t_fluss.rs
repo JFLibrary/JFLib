@@ -7,6 +7,12 @@
 //              and as deep as planned; the ford, the deep place, the ramps; the crossings' gaps measured on the finished ground; the paved
 //              place level, its places dry and apart from each other
 //   angaben    how deep each vehicle wades; a hull that does not swim always sinks
+//   furt       a battle tank and a wheeled carrier drive through the ford and stay dry, a light car floods in it
+//   versinken  a battle tank down the ramp into the river: its motor drowns after a few metres, it goes no farther, it lies under water;
+//              the player comes up beside it and swims; the vehicle is lost for the fight, R makes it whole
+//   spieler    he wades slower the deeper it is, swims across the river, the current takes him along, he walks out on the other bank
+//   kampf      crews on both banks: none drives into the water
+//   absturz    a helicopter whose motor fails over the river and a jet that dives into it: they go down in it, nothing burns under water
 
 use alloc::format;
 use alloc::string::String;
@@ -16,6 +22,8 @@ use alloc::vec::Vec;
 use game2_core::bauart::{Art, Bauart};
 use game2_core::fluss::{self, Uebergang};
 use game2_core::munster::{self, Gelaende};
+use game2_core::panzer::Panzer;
+use game2_core::spiel::{Eingabe, Modus, Spiel};
 use game2_core::wasser::{self, Gewaesser, Kasten, Nass, Rumpf};
 use physics::math::{sqrt, Mat3};
 use physics::{BodyId, Iso, MassProps, RigidBody, Shape, Simulation, Vec3};
@@ -37,6 +45,231 @@ pub fn run(c: &mut Ctx) {
     lauf("auftrieb", &mut auftrieb);
     lauf("boden", &mut |c| boden(c, &g));
     lauf("angaben", &mut angaben);
+    lauf("furt", &mut |c| furt(c, &g));
+    lauf("versinken", &mut |c| versinken(c, &g));
+    lauf("spieler", &mut |c| spieler(c, &g));
+    lauf("kampf", &mut |c| kampf(c, &g));
+    lauf("absturz", &mut |c| absturz(c, &g));
+}
+
+// ---- vehicles and the player on the training area
+
+const OST: f64 = -0.5 * core::f64::consts::PI;
+const NICHTS: Eingabe = crate::t_jet::NICHTS;
+
+/// the training area with these kinds alone (their place, their yaw), settled
+fn spiel(g: &Arc<Gelaende>, wer: &[(Art, f64, f64, f64)]) -> Result<Spiel, String> {
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    for &(a, x, z, gier) in wer {
+        let o = (Vec3::new(x, g.hoehe(x, z) + 0.05, z), gier);
+        s.panzer_dazu(a, o, o);
+    }
+    lauf(&mut s, 90, &NICHTS);
+    Ok(s)
+}
+
+fn lauf(s: &mut Spiel, n: u32, e: &Eingabe) {
+    for _ in 0..n {
+        s.tick(e);
+    }
+}
+
+fn panzer(s: &Spiel, k: usize) -> &Panzer {
+    s.gefecht.as_ref().and_then(|g| g.panzer.get(k)).unwrap_or_else(|| unreachable!())
+}
+
+fn wo(s: &Spiel, k: usize) -> Vec3 {
+    panzer(s, k).lage(&s.sim).pos
+}
+
+/// the player drives the first vehicle to the east for so many seconds, not faster than `tempo` -> how deep it stood at most, how full it got
+fn nach_osten(s: &mut Spiel, sekunden: f64, tempo: f64, bis: f64) -> (f64, f64) {
+    let (mut tief, mut voll) = (0.0f64, 0.0f64);
+    for _ in 0..(sekunden / DT) as usize {
+        let l = panzer(s, 0).lage(&s.sim);
+        let v = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
+        // (straight on, whatever the ground does to it)
+        let seite = (4.0 * -v.z).clamp(-1.0, 1.0);
+        let schnell = panzer(s, 0).tempo(&s.sim);
+        s.tick(&Eingabe { vor: if schnell < tempo { 1.0 } else { 0.0 }, seite, ..NICHTS });
+        let w = &panzer(s, 0).wasser;
+        (tief, voll) = (tief.max(w.tiefe), voll.max(w.rumpf.voll));
+        if l.pos.x > bis {
+            break;
+        }
+    }
+    (tief, voll)
+}
+
+fn furt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    for (art, durch) in [(Art::Leopard, true), (Art::Boxer, true), (Art::Hmmwv, false)] {
+        let mut s = spiel(g, &[(art, fluss::FURT[0] - 40.0, fluss::FURT[1], OST)])?;
+        s.benutzen("panzer:0");
+        lauf(&mut s, 30, &NICHTS);
+        let (tief, voll) = nach_osten(&mut s, 45.0, 3.0, fluss::FURT[0] + 34.0);
+        let x = wo(&s, 0).x;
+        c.note(&format!("{}: durch die Furt bis x = {x:.0}, {tief:.2} m tief, {:.0} % vollgelaufen", art.name(), 100.0 * voll));
+        c.check(tief > 0.7 && tief < 1.15, || format!("{}: in der Furt steht das Wasser {tief:.2} m hoch", art.name()));
+        if durch {
+            c.check(x > fluss::FURT[0] + 33.0 && voll == 0.0, || format!("{}: kommt nicht trocken durch die Furt (x = {x:.0}, {voll:.2} voll)", art.name()));
+        } else {
+            c.check(x < fluss::FURT[0] + 20.0 && panzer(&s, 0).wasser.abgesoffen, || format!("{}: fährt durch die Furt, obwohl sie ihm zu tief ist (x = {x:.0}, {voll:.2} voll)", art.name()));
+        }
+    }
+    Ok(())
+}
+
+fn versinken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let (o, _) = fluss::RAMPEN[2];
+    let mut s = spiel(g, &[(Art::Leopard, o[0] - 14.0, o[1], OST), (Art::Leopard, -100.0, 200.0, 0.0)])?;
+    s.benutzen("panzer:0");
+    lauf(&mut s, 30, &NICHTS);
+    let start = g.hoehe(o[0] - 14.0, o[1]);
+    let (mut ab, mut raus) = (None, None);
+    for t in 0..60 * 60 {
+        s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        let p = panzer(&s, 0);
+        if ab.is_none() && p.wasser.abgesoffen {
+            ab = Some((t, wo(&s, 0)));
+        }
+        if raus.is_none() && s.modus != Modus::ImPanzer {
+            raus = Some(t);
+        }
+    }
+    let ort = wo(&s, 0);
+    let (Some((t, dort)), Some(raus)) = (ab, raus) else { return Err(format!("er säuft nicht ab: x = {:.0}, {:.2} m tief", ort.x, panzer(&s, 0).wasser.tiefe)) };
+    let ein = g.spiegel(ort.x, ort.z).unwrap_or(0.0) - ort.y;
+    c.note(&format!("Leopard: abgesoffen nach {:.1} s, {:.0} m vor der Rampe, ausgestiegen nach {:.1} s, er liegt {ein:.1} m tief, {:.0} m weiter", t as f64 * DT, dort.x - o[0], raus as f64 * DT, ort.x - dort.x));
+    c.check(ort.x - dort.x < 14.0 && ort.x < fluss::TIEF[0], || format!("er rollt abgesoffen noch {:.0} m am Grund weiter", ort.x - dort.x));
+    c.check(ein > 1.8 && start - ort.y > 3.0 && panzer(&s, 0).wasser.rumpf.voll >= 1.0, || format!("er liegt nur {ein:.1} m tief ({:.2} voll)", panzer(&s, 0).wasser.rumpf.voll));
+    c.check(!panzer(&s, 0).zerstoert() && panzer(&s, 0).wasser.verloren(), || String::from("er ist ein Wrack oder zählt nicht als verloren"));
+    // ---- the player: on the water, not in the vehicle, not on the ground of the river
+    c.check(s.modus == Modus::ZuFuss && s.figur.position.y + 1.62 > fluss::SPIEGEL, || format!("der Spieler ist nicht über Wasser: {:?}, Füße bei {:.2}", s.modus, s.figur.position.y));
+    // ---- it cannot be used where it lies; R puts it back whole
+    s.benutzen("panzer:0");
+    s.tick(&NICHTS);
+    c.check(s.modus == Modus::ZuFuss, || String::from("man steigt unter Wasser wieder ein"));
+    s.tick(&Eingabe { zuruecksetzen: true, ..NICHTS });
+    lauf(&mut s, 30, &NICHTS);
+    let w = &panzer(&s, 0).wasser;
+    c.check(wo(&s, 0).x < o[0] && w.rumpf.voll == 0.0 && !w.abgesoffen, || format!("nach R: x = {:.0}, {:.2} voll", wo(&s, 0).x, w.rumpf.voll));
+    Ok(())
+}
+
+fn spieler(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let mut s = spiel(g, &[])?;
+    let (o, _) = fluss::RAMPEN[1];
+    s.figur = physics::CharacterState::new(Vec3::new(o[0] + 4.0, g.hoehe(o[0] + 4.0, o[1]) + 0.02, o[1]));
+    s.kamera.yaw = OST;
+    s.gier = OST;
+    let vor = Eingabe { vor: 1.0, ..NICHTS };
+    let (mut trocken, mut brust, mut schwamm, mut tief) = (0.0f64, f64::MAX, 0, f64::MAX);
+    let mut drueben = None;
+    for t in 0..60 * 170 {
+        s.tick(&vor);
+        let (p, v) = (s.figur.position, s.figur.velocity);
+        let tempo = sqrt(v.x * v.x + v.z * v.z);
+        let w = s.schwimmer;
+        if t > 60 && w.tiefe <= 0.0 && drueben.is_none() && p.x < o[0] + 20.0 {
+            trocken = trocken.max(tempo);
+        }
+        if !w.an && w.tiefe > 1.05 && p.x < 940.0 {
+            brust = brust.min(tempo);
+        }
+        if w.an {
+            schwamm += 1;
+            // (after the first second: who steps in goes under a little)
+            if schwamm > 60 {
+                tief = tief.min(p.y + 1.62 - fluss::SPIEGEL);
+            }
+        }
+        if schwamm > 0 && !w.an && w.tiefe < 0.3 {
+            drueben = Some((t, p));
+            break;
+        }
+    }
+    let Some((t, p)) = drueben else { return Err(format!("er kommt nicht hinüber: {:?}, schwimmt {:?}", s.figur.position, s.schwimmer)) };
+    c.note(&format!("Spieler: trocken {trocken:.2} m/s, bis zur Brust {brust:.2} m/s, {:.0} s geschwommen, nach {:.0} s drüben, {:.0} m abgetrieben", f64::from(schwamm) * DT, t as f64 * DT, p.z - o[1]));
+    c.check(trocken > 1.3 && brust < 0.75 * trocken && brust > 0.4, || format!("im Wasser geht er {brust:.2}, trocken {trocken:.2} m/s"));
+    c.check(tief > 0.05, || format!("sein Kopf ist {tief:.2} m unter Wasser"));
+    c.check(p.x > 960.0 && p.z - o[1] > 8.0 && p.z - o[1] < 60.0, || format!("er kommt bei x = {:.0} heraus, {:.0} m abgetrieben", p.x, p.z - o[1]));
+    // ---- he can stand and walk there as before
+    lauf(&mut s, 240, &vor);
+    c.check(!s.schwimmer.an && s.figur.position.x > p.x + 2.5, || String::from("am anderen Ufer geht er nicht weiter"));
+    Ok(())
+}
+
+fn kampf(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    // (four on each bank, their enemies in sight over the water)
+    let mut wer = Vec::new();
+    for k in 0..4 {
+        let (p, _) = fluss::uferplatz(3 * k + 2);
+        wer.push(([Art::Leopard, Art::Puma, Art::Boxer, Art::Jeep][k], p.x, p.z, OST));
+        wer.push(([Art::T90M, Art::T64Bv, Art::Bmp3, Art::Tiger][k], 1030.0, 520.0 + 60.0 * k as f64, -OST));
+    }
+    let mut s = spiel(g, &wer)?;
+    s.figur.position = Vec3::new(0.0, g.hoehe(0.0, 600.0), 600.0);
+    if let Some(g) = s.gefecht.as_mut() {
+        for (k, p) in g.panzer.iter_mut().enumerate() {
+            // (their guns cold: it is about where they drive)
+            p.seite = (k % 2) as u8;
+            p.waffen.iter_mut().for_each(|w| w.vorrat = 0);
+            p.nebel = 0;
+        }
+        g.an = true;
+    }
+    let mut weg = Vec::new();
+    let anfang: Vec<Vec3> = (0..8).map(|k| wo(&s, k)).collect();
+    let mut tief = [0.0f64; 8];
+    for _ in 0..60 * 90 {
+        s.tick(&NICHTS);
+        for (k, t) in tief.iter_mut().enumerate() {
+            *t = t.max(panzer(&s, k).wasser.tiefe);
+        }
+    }
+    for (k, a) in anfang.iter().enumerate() {
+        let p = panzer(&s, k);
+        weg.push((wo(&s, k) - *a).length());
+        // (one shot to pieces at the water's edge fills up there: that is not its crew's doing)
+        c.check((p.zerstoert() || !p.wasser.abgesoffen) && tief[k] < p.bau.wasser.watet + 0.05, || format!("{} von Seite {} fährt ins Wasser: {:.2} m tief", p.bau.art.name(), k % 2, tief[k]));
+    }
+    c.note(&format!("Gefecht über den Fluss: gefahren {} m, am tiefsten {} m", weg.iter().map(|w| format!("{w:.0}")).collect::<Vec<_>>().join(", "), tief.iter().map(|w| format!("{w:.1}")).collect::<Vec<_>>().join(", ")));
+    c.check(weg.iter().filter(|w| **w > 15.0).count() >= 3, || String::from("sie fahren gar nicht"));
+    Ok(())
+}
+
+/// one in the air over the river, its motors dead, so fast
+fn jet_im_fluss(g: &Arc<Gelaende>, art: Art, v: Vec3) -> Result<Spiel, String> {
+    let mut s = spiel(g, &[])?;
+    s.figur.position = Vec3::new(850.0, fluss::UFER_Y + 0.05, 520.0);
+    let oben = (Vec3::new(948.0, fluss::SPIEGEL + 45.0, 600.0), core::f64::consts::PI);
+    s.panzer_dazu(art, oben, oben);
+    let koerper = panzer(&s, 0).koerper;
+    s.sim.set_velocity(koerper, v, Vec3::ZERO);
+    if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(0)) {
+        if let Some(f) = p.flug.as_mut() {
+            f.in_der_luft();
+            if let Some(j) = f.jet.as_mut() {
+                j.boden = false;
+            }
+        }
+        p.schaden.teile.fill(0.0);
+    }
+    Ok(s)
+}
+
+fn absturz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    for (art, v) in [(Art::Mi24, Vec3::new(0.0, 0.0, 4.0)), (Art::Eurofighter, Vec3::new(0.0, -60.0, 90.0))] {
+        let mut s = jet_im_fluss(g, art, v)?;
+        lauf(&mut s, 60 * 45, &NICHTS);
+        let (p, l) = (panzer(&s, 0), wo(&s, 0));
+        let ein = fluss::SPIEGEL - l.y;
+        c.note(&format!("{}: liegt {ein:.1} m unter dem Spiegel bei ({:.0}, {:.0}), {:.0} % voll, Wrack {}", art.name(), l.x, l.z, 100.0 * p.wasser.rumpf.voll, p.zerstoert()));
+        c.check(ein > 1.5 && p.wasser.rumpf.voll >= 1.0 && (p.zerstoert() || p.wasser.verloren()), || format!("{} geht im Fluss nicht unter: {ein:.1} m tief", art.name()));
+        c.check(p.schaden.brennt == 0.0, || format!("{} brennt unter Wasser", art.name()));
+    }
+    Ok(())
 }
 
 // ---- a basin

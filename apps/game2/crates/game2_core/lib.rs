@@ -105,6 +105,8 @@ pub mod gefecht;
 /// (Munster, water) the river, the test ditch, the paved place on the bank; what water does to a body
 pub mod fluss;
 pub mod wasser;
+/// (Munster, water) vehicles that wade, flood and sink; the player who swims
+pub mod waten;
 /// (Munster) the smoke that hides: the clouds of the smoke grenades, for the crews' eyes and for the picture
 pub mod nebel;
 pub mod handwaffen;

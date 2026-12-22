@@ -72,3 +72,4 @@ let INSASSEN = []
 
 // ---- nur für das Modell: x der beiden Zahnkränze neben der Mitte der Kette
 let KRANZ = 0.112
+let WASSER = {watet: 1.3}    // so tief (m) durch Wasser, ohne Vorbereitung (öffentliche Angabe)

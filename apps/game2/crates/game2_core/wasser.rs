@@ -59,18 +59,20 @@ impl Kasten {
 }
 
 /// what of a body takes up water's room
-#[derive(Clone, Debug, PartialEq, Default)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Rumpf {
     pub kaesten: Vec<Kasten>,
     /// how far it is flooded: 0 dry .. 1 full
     pub voll: f64,
     /// of its tight room what is solid and takes up room flooded too (0 .. 1; `aus_stahl` works it out)
     pub fest: f64,
+    /// how much harder than a hull with a bow the water holds it back ahead (1; a vehicle that pushes a wall of water before it: 3)
+    pub stumpf: f64,
 }
 
 impl Rumpf {
     pub fn neu(kaesten: Vec<Kasten>) -> Rumpf {
-        Rumpf { kaesten, voll: 0.0, fest: 0.0 }
+        Rumpf { kaesten, voll: 0.0, fest: 0.0, stumpf: 1.0 }
     }
 
     /// the same with so much of it solid as a mass (kg) of steel takes up
@@ -194,7 +196,7 @@ pub fn wirken(sim: &mut Simulation, id: BodyId, rahmen: Vec3, rumpf: &Rumpf, w: 
         let mut j = Vec3::new(0.0, z.kg * z.unter * anteil * FALL * dt, 0.0);
         for (i, a) in achsen.iter().enumerate() {
             let q = v.dot(*a);
-            let zieht = (0.5 * DICHTE * WIDERSTAND[i] * z.flaeche[i] * z.unter * q.abs() + WELLEN[i] * z.kg * z.unter) * dt;
+            let zieht = (0.5 * DICHTE * WIDERSTAND[i] * if i == 2 { rumpf.stumpf } else { 1.0 } * z.flaeche[i] * z.unter * q.abs() + WELLEN[i] * z.kg * z.unter) * dt;
             j += *a * (-q * clamp(zieht, 0.0, hoechstens));
         }
         kraft.push((j, z.ort));
@@ -289,5 +291,5 @@ pub fn rumpf(a: &Angaben, mitte: Vec3, halb: Vec3, masse: f64) -> Rumpf {
     }
     let raum = 8.0 * halb.x * halb.y * halb.z;
     let dicht = clamp(0.55 * masse / (DICHTE * max(raum, 1e-6)), 0.02, 0.8);
-    Rumpf::neu(alloc::vec![Kasten { mitte, halb, dicht }]).aus_stahl(masse)
+    Rumpf { stumpf: 3.0, ..Rumpf::neu(alloc::vec![Kasten { mitte, halb, dicht }]).aus_stahl(masse) }
 }
