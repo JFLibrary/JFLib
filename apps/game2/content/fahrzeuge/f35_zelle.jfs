@@ -57,6 +57,17 @@ fn _x(F, zz, t) { return lw.punkt(F, zz, t).x }
 /// die Seite über den Toren des Fahrwerks, von x = 1.6205 bis zur Kante
 fn _seite(R, za, zb) { return fo.blatt(R, fest(za), fest(zb), fn(u) { return fo.t_bei(R, u, 1.6205) }, fest(10.0), [0.0, 0.25, 0.5, 0.75, 1.0], 0.010, 0.0, 0.34) }
 
+// ---- was nur die B anders hat: C.LOCH (f_35b_masse.jfs) nennt die Löcher im Rücken und im Bauch
+/// bis zu diesem t reicht der Mittelrumpf oben nach innen (bei der B steckt dort der Schacht des Gebläses)
+fn INNEN_T(C) { return C.b ? 16.5 : 18.0 }
+/// von hier an (Abstand von der Nase) schließt er sich über der Mitte
+fn ruecken_ab(C) { return C.b ? 8.200 : 7.900 }
+/// die gezackte vordere Kante des Tors über dem Gebläse, z über t
+fn fan_linie(h, t) { return zacke([[h.t0, z(h.fan_vorn)], [17.5, z(h.fan_vorn - 0.060)], [20.0, z(h.fan_vorn)], [22.5, z(h.fan_vorn - 0.060)], [40.0 - h.t0, z(h.fan_vorn)]])(t) }
+/// die äußere Kante der Tore unter der schwenkbaren Düse (x über z) und ihre gezackte vordere (z über x)
+fn duesentor_x(u) { let q = math.clamp((z(12.360) - u) / 1.676, 0, 1); return 0.950 - 0.335 * q }
+fn duesentor_vorn(x) { return zacke([[0.0, -3.700], [0.238, -3.760], [0.475, -3.700], [0.713, -3.760], [0.950, -3.700]])(math.abs(x)) }
+
 // ---- die Bleche: jede Funktion gibt eins; so kann ein Wrack einzelne weglassen oder eindrücken
 let TS = [k / 20.0 for k in 0..21]
 fn bleche(C, ohne = [], sz = 0.42, nur = nil) {
@@ -74,19 +85,28 @@ fn bleche(C, ohne = [], sz = 0.42, nur = nil) {
   add("bug seite", U, fn() { return zwei(fo.blatt(V, fn(q) { return radom_linie(3.0 + 7.0 * q) - 0.002 }, fest(z(2.550)), fn(u) { return fo.t_bei(V, u, BUG_X) }, fest(10.0), je(0, 1, 7), 0.010, 0.0, 0.30)) })
   let bx = [-0.250, -0.125, 0.0, 0.125, 0.250]
   add("bug unten", U, fn() { return fo.bodenblatt(V, bx, fest(6.738), fn(x) { return zacke(BUGTOR_VORN)(math.abs(x)) + 0.003 }, 0.010, 0.0, 0.40) })
-  add("cockpit seite", L, fn() { return zwei(fo.blatt(V, fest(z(2.552)), fest(z(5.350)), fest(10.0), fo.kante, je(0, 1, 8), 0.010, 0.0, 0.15)) })
+  add("cockpit seite", L, fn() { return zwei(fo.blatt(V, fest(z(2.552)), fest(z(5.350)), fest(10.0), fo.kante, je(0, 1, 8), 0.010, 0.0, 0.20)) })
   add("bug seite mitte", U, fn() { return zwei(fo.blatt(V, fest(z(2.552)), fest(z(4.400)), fn(u) { return fo.t_bei(V, u, BUG_X) }, fest(10.0), je(0, 1, 8), 0.010, 0.0, 0.25)) })
-  add("bug seite hinten", U, fn() { return zwei(fo.blatt(V, fest(z(4.402)), fest(z(6.600)), fn(u) { return fo.t_bei(V, u, BUG_X) }, fest(10.0), je(0, 1, 10), 0.010, 0.0, 0.25, 50)) })
-  add("bug kiel", U, fn() { return fo.bodenblatt(V, bx, fn(x) { return zacke(BUGTOR_HINTEN)(math.abs(x)) - 0.003 }, fest(z(6.600)), 0.010, 0.0, sz) })
+  let seite = fn(sa, sb, x, weit = 0.25) { return fo.blatt(V, fest(z(sa)), fest(z(sb)), fn(u) { return fo.t_bei(V, u, x) }, fest(10.0), je(0, 1, 10), 0.010, 0.0, weit, 50) }
+  // (bei der B ist unten der Auslass des Gebläses offen)
+  add("bug seite hinten", U, fn() { return zwei(C.b ? geom.merge(seite(4.402, C.LOCH.aus_vorn, BUG_X), seite(C.LOCH.aus_vorn, 6.600, C.LOCH.aus_x + 0.030, 0.46)) : seite(4.402, 6.600, BUG_X)) })
+  add("bug kiel", U, fn() { return fo.bodenblatt(V, bx, fn(x) { return zacke(BUGTOR_HINTEN)(math.abs(x)) - 0.003 }, fest(z(C.b ? C.LOCH.aus_vorn : 6.600)), 0.010, 0.0, sz) })
   add("ruecken vorn", L, fn() { return ruecken_vorn(C) })
-  add("ruecken seite", L, fn() { return zwei(haut(V, z(5.352), z(8.380), 10.0, C.b ? 14.6 : 15.0, 0.010, 0.0, sz, 1.0, 40)) })
+  add("ruecken seite", L, fn() { return zwei(haut(V, z(5.352), z(C.b ? 9.150 : 8.380), 10.0, C.b ? C.LOCH.t0 - 1.0 : 15.0, 0.010, 0.0, sz, 1.0, 40)) })
   // ---- der Mittelrumpf
-  add("einlauf aussen", L, fn() { return zwei(geom.merge(haut(R, z(5.440), z(6.600), 1.6, 10.0, 0.010, 0.0, 0.3, 0.7, 40), haut(R, z(5.440), z(6.600), 10.0, 18.0, 0.010, 0.0, 0.3, 1.0, 40))) })
+  add("einlauf aussen", L, fn() { return zwei(geom.merge(haut(R, z(5.440), z(6.600), 1.6, 10.0, 0.010, 0.0, 0.3, 0.7, 40), haut(R, z(5.440), z(6.600), 10.0, INNEN_T(C), 0.010, 0.0, 0.3, 1.0, 40))) })
   let vorn = schacht_vorn(C)
   let hinten = schacht_hinten(C)
   let sx = [-RAND, -0.802, -0.675, -0.548, -TEIL, -0.335, -0.250, -KIEL]
   let mx = sx + [0.0] + [-sx[len(sx) - 1 - k] for k in 0..len(sx)]
-  add("bauch vorn", U, fn() { return fo.bodenblatt(R, mx, fest(z(6.250)), fn(x) { return zacke(vorn)(x) + 0.003 }, 0.010, 0.0, sz) })
+  add("bauch vorn", U, fn() {
+    if !C.b { return fo.bodenblatt(R, mx, fest(z(6.250)), fn(x) { return zacke(vorn)(x) + 0.003 }, 0.010, 0.0, sz) }
+    // (um den Auslass des Gebläses: davor, dahinter, daneben)
+    let h = C.LOCH
+    let ax = [-h.aus_x, -TEIL, -0.250, -KIEL, 0.0, KIEL, 0.250, TEIL, h.aus_x]
+    let vor = fn(x) { return zacke(vorn)(x) + 0.003 }
+    return geom.merge([fo.bodenblatt(R, ax, fest(z(5.500)), fest(z(h.aus_vorn)), 0.010, 0.0, sz), fo.bodenblatt(R, ax, fest(z(h.aus_hinten)), vor, 0.010, 0.0, sz), zwei(fo.bodenblatt(R, [h.aus_x, 0.675, 0.802, RAND], fest(z(5.500)), vor, 0.010, 0.0, sz))])
+  })
   add("bauch kiel", U, fn() { return fo.bodenblatt(R, [-KIEL, 0.0, KIEL], fn(x) { return zacke(vorn)(x) + 0.002 }, fn(x) { return zacke(hinten)(x) - 0.002 }, 0.010, 0.0, 1.0) })
   let rx = [RAD_X, 1.032, 1.120, 1.210, 1.300, 1.385, 1.470, 1.555, 1.630]
   // (vor, über und hinter den Schächten des Hauptfahrwerks)
@@ -96,12 +116,13 @@ fn bleche(C, ohne = [], sz = 0.42, nur = nil) {
   add("bauch hinten", U, fn() { return geom.merge(fo.bodenblatt(R, mx, fn(x) { return zacke(hinten)(x) - 0.003 }, fest(z(11.300)), 0.010, 0.0, sz), zwei(fo.blatt(R, fest(z(10.762)), fest(z(11.300)), fn(u) { return fo.t_bei(R, u, RAND) }, fest(10.0), je(0, 1, 7), 0.010, 0.0, sz))) })
   if C.b {
     // (unter der schwenkbaren Düse sind zwei Tore; daneben bleibt die Seite)
-    add("heck unten", U, fn() { return geom.merge(haut(R, z(11.302), z(12.300), -10, 10, 0.010, 0.0, sz, 1.0, 40), zwei(haut(R, z(12.300), z(14.040), 7.0, 10.0, 0.010, 0.0, 0.25, 1.0, 50))) })
+    add("heck unten", U, fn() { return geom.merge([haut(R, z(11.302), z(12.200), -10, 10, 0.010, 0.0, sz, 1.0, 40), fo.bodenblatt(R, [-0.950, -0.713, -0.475, -0.238, 0.0, 0.238, 0.475, 0.713, 0.950], fest(z(12.198)), fn(x) { return duesentor_vorn(x) + 0.003 }, 0.010, 0.0, sz),
+      zwei(fo.blatt(R, fest(z(12.198)), fest(z(14.040)), fn(u) { return fo.t_bei(R, u, duesentor_x(u)) }, fest(10.0), je(0, 1, 6), 0.010, 0.0, 0.20, 50))]) })
   } else {
     add("heck unten", U, fn() { return haut(R, z(11.302), z(14.040), -10, 10, 0.010, 0.0, 0.30, 1.0, 50) })
   }
-  add("schulter", L, fn() { return zwei(haut(R, z(6.602), z(8.400), 10.0, 18.0, 0.010, 0.0, sz, 1.0, 40)) })
-  add("ruecken mitte", L, fn() { return geom.merge(haut(R, z(8.402), z(11.300), 10.0, 30.0, 0.010, 0.0, sz, 1.0, 40), haut(R, z(7.900), z(8.402), 16.5, 23.5, 0.010, 0.0, sz, 1.0, 40)) })
+  add("schulter", L, fn() { return zwei(haut(R, z(6.602), z(8.400), 10.0, INNEN_T(C), 0.010, 0.0, sz, 1.0, 40)) })
+  add("ruecken mitte", L, fn() { return geom.merge(haut(R, z(8.402), z(11.300), 10.0, 30.0, 0.010, 0.0, sz, 1.0, 40), haut(R, z(ruecken_ab(C)), z(8.402), 16.5, 23.5, 0.010, 0.0, sz, 1.0, 40)) })
   add("heck oben", L, fn() { return haut(R, z(11.302), z(14.040), 10.0, 30.0, 0.010, 0.0, 0.30, 1.0, 50) })
   return t
 }
@@ -109,9 +130,11 @@ fn bleche(C, ohne = [], sz = 0.42, nur = nil) {
 fn ruecken_vorn(C) {
   if !C.b { return haut(C.V, z(5.352), z(8.380), 15.0, 25.0, 0.010, 0.0, 0.42, 1.0, 40) }
   let h = C.LOCH
-  let l = [haut(C.V, z(5.352), z(h.fan_vorn), h.t0 - 1.0, 41.0 - h.t0, 0.010, 0.0, 0.42, 1.0, 40)]
+  let ta = h.t0 - 1.0
+  let tb = 41.0 - h.t0
+  let l = [fo.blatt(C.V, fest(z(5.352)), fn(q) { return fan_linie(h, ta + (tb - ta) * q) + 0.002 }, fest(ta), fest(tb), [(t - ta) / (tb - ta) for t in [ta, h.t0, 16.3, 17.5, 18.7, 20.0, 21.3, 22.5, 23.7, 40.0 - h.t0, tb]], 0.010, 0.0, 0.42, 40)]
   l.push(haut(C.V, z(h.fan_hinten), z(h.hilf_vorn), h.t0 - 1.0, 41.0 - h.t0, 0.010, 0.0, 0.42, 1.0, 40))
-  l.push(haut(C.V, z(h.hilf_hinten), z(8.380), h.t0 - 1.0, 41.0 - h.t0, 0.010, 0.0, 0.42, 1.0, 40))
+  l.push(haut(C.V, z(h.hilf_hinten), z(9.150), h.t0 - 1.0, 41.0 - h.t0, 0.010, 0.0, 0.42, 1.0, 40))
   l.push(zwei(haut(C.V, z(h.fan_vorn), z(h.fan_hinten), h.t0 - 1.0, h.t0, 0.010, 0.0, 0.42, 1.0, 40)))
   l.push(zwei(haut(C.V, z(h.hilf_vorn), z(h.hilf_hinten), h.t0 - 1.0, h.t0, 0.010, 0.0, 0.42, 1.0, 40)))
   return geom.merge(l)
@@ -164,9 +187,11 @@ fn streifen(C, frei = nil) {
   beid(W(V, [[z(2.02), 9.50], [z(4.12), 9.58]], 0.28), 0.040, true)
   // die Seiten: ein Wartungsfeld vor dem Cockpit, die Felder darunter
   let feld = fn(F, p, b = 0.032) { beid(W(F, p + [p[0]], 0.16), b) }
+  // (neben dem Cockpit bei der B nur links: rechts liegt der Rüssel)
+  let neben = fn(p) { if C.b { eins(W(V, p + [p[0]], 0.16), 0.032) } else { feld(V, p) } }
   feld(V, [[z(2.10), 11.2], [z(2.46), 11.2], [z(2.52), 12.4], [z(2.42), 13.8], [z(2.12), 13.8], [z(2.04), 12.4]])
-  feld(V, [[z(3.05), 11.0], [z(3.95), 11.0], [z(4.06), 12.0], [z(3.95), 13.2], [z(3.05), 13.2], [z(2.95), 12.0]])
-  feld(V, [[z(4.30), 11.0], [z(4.90), 11.0], [z(5.00), 12.1], [z(4.90), 13.3], [z(4.30), 13.3], [z(4.20), 12.1]])
+  neben([[z(3.05), 11.0], [z(3.95), 11.0], [z(4.06), 12.0], [z(3.95), 13.2], [z(3.05), 13.2], [z(2.95), 12.0]])
+  neben([[z(4.30), 11.0], [z(4.90), 11.0], [z(5.00), 12.1], [z(4.90), 13.3], [z(4.30), 13.3], [z(4.20), 12.1]])
   feld(V, [[z(2.75), 4.4], [z(3.50), 4.4], [z(3.60), 6.0], [z(3.50), 7.6], [z(2.75), 7.6], [z(2.65), 6.0]])
   feld(V, [[z(3.75), 4.4], [z(4.45), 4.4], [z(4.55), 6.0], [z(4.45), 7.6], [z(3.75), 7.6], [z(3.65), 6.0]])
   // der Rand der Bugtore
@@ -182,9 +207,15 @@ fn streifen(C, frei = nil) {
     // (um das Tor des Gebläses und die zwei Klappen dahinter)
     let h = C.LOCH
     let u = h.t0 - 0.30
-    beid(W(V, [[z(5.46), u], [z(h.hilf_hinten + 0.05), u]], 0.24), 0.050, true)
+    beid(W(V, [[z(5.46), u], [z(h.hilf_hinten + 0.05), u]], 0.24), 0.045, true)
     eins(W(V, [[z(h.fan_hinten + 0.045), u], [z(h.fan_hinten + 0.045), 40 - u]], 0.14), 0.040)
     eins(W(V, [[z(h.hilf_hinten + 0.045), u], [z(h.hilf_hinten + 0.045), 40 - u]], 0.14), 0.045)
+    // (unten um den Auslass; die Tore der Düse)
+    let a = h.aus_x + 0.030
+    let r = [[z(h.aus_vorn - 0.030), 0.0], [z(h.aus_vorn - 0.030), a], [z(h.aus_hinten + 0.030), a], [z(h.aus_hinten + 0.030), 0.0]]
+    beid(fo.weg_unten(R, r, 0.20), 0.036, true)
+    beid(fo.weg_unten(R, [[duesentor_vorn(x) + 0.034, x] for x in [0.0, 0.238, 0.475, 0.713, 0.950]], 0.20), 0.040, true)
+    beid(W(R, [[u, fo.t_bei(R, u, duesentor_x(u)) + 0.22] for u in fo.staffel(-3.720, -5.420, [], 0.17)], 0.30), 0.034, true)
   }
   // die Schulter und der Rücken über dem Flügel
   beid(W(R, [[z(6.70), 11.2], [z(6.62), 12.2], [z(6.70), 13.4], [z(6.62), 14.6], [z(6.70), 15.4]], 0.14), 0.045)
@@ -224,7 +255,7 @@ fn einlauf(C) {
   let R = C.R
   let t = []
   let z0 = z(5.350)
-  let ts = [1.6, 2.4, 2.8, 3.2, 3.6, 4.0, 4.4, 4.8, 5.2, 5.6, 6.0, 6.4, 7.2, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0]
+  let ts = [1.6, 2.4, 2.8, 3.2, 3.6, 4.0, 4.4, 4.8, 5.2, 5.6, 6.0, 6.4, 7.2, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0] + (C.b ? [] : [17.0, 18.0])
   let reihe = fn(zz, tief, vor = 0.0) { return [lw.unter(R, zz, q, tief) + vec(0, 0, vor) for q in ts] }
   let blech = fn(r, d) { let m = cage.loft(r, false).solidify(d).mesh(0); return (m.check().outward ? m : m.flip()).smooth(40) }
   t.push(teil(zwei(blech([reihe(z(5.470), -0.0026), reihe(z(5.410), -0.0026), reihe(z0, -0.0020)], 0.012)), KANTE, "einlauf rand"))
@@ -233,7 +264,9 @@ fn einlauf(C) {
   // die dunkle Wand hinten
   let um = []
   for k in 0..40 { let p = lw.punkt(R, z(6.500), k * 1.0); um.push([p.x * 0.965, 1.78 + (p.y - 1.78) * 0.93]) }
-  t.push(teil(geom.region([um], 0.016, {}).move(0, 0, z(6.500)), DUNKEL, "einlauf ende"))
+  // (bei der B geht mitten hindurch der Schacht des Gebläses)
+  let ende = C.b ? zwei(geom.region([[p for p in um if p[0] > 0.640]], 0.016, {})) : geom.region([um], 0.016, {})
+  t.push(teil(ende.move(0, 0, z(6.500)), DUNKEL, "einlauf ende"))
   return t
 }
 
@@ -390,7 +423,7 @@ fn kleinteile(C, M) {
   t.push(teil(geom.merge(gi), FUGE, "gitter"))
   // die neutrale Nummer am Bug, Warnzeichen: Dreiecke am Einlauf und unter der Haube, kurze Hinweise
   let schrift = fn(text, h, F, zz, tt, seiten = true) {
-    let g = geom.text(text, "Inter SemiBold", h, 0.003, {tolerance: h / 40})
+    let g = geom.text(text, "Inter SemiBold", h, 0.003, {tolerance: h / 16})
     let m = g.m.move(-g.w / 2, -h / 2, 0)
     zei.push(lw.auflegen(F, zz, tt, m, 0.0004))
     if seiten { zei.push(lw.auflegen(F, zz, 40 - tt, m.rotate_z(180), 0.0004)) }

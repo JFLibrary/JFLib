@@ -64,5 +64,5 @@ let MODULE = [
   {name: "ruder", gruppe: "wanne", lo: [-1.86, 3.08, -4.95], hi: [-1.56, 3.70, -4.30]},
   {name: "ruder", gruppe: "wanne", lo: [1.75, 2.15, -6.30], hi: [3.20, 2.26, -5.10]},
   {name: "ruder", gruppe: "wanne", lo: [-3.20, 2.15, -6.30], hi: [-1.75, 2.26, -5.10]},
-  {name: "geschuetz", gruppe: "rohr", lo: [-0.10, -0.045, -0.20], hi: [0.10, 0.10, 1.30]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.10, -0.045, -0.20], hi: [0.10, 0.09, 1.30]},
 ]

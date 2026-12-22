@@ -17,7 +17,8 @@ let SPALT = 0.012
 fn _dicht(ringe, glatt = 35) { let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0); return (m.check().outward ? m : m.flip()).smooth(glatt) }
 
 // ---- der feste Flügel (links)
-fn fluegel_fest(bis = 5.300) {
+/// loch: [x innen, x außen, z vorn, z hinten], dort fehlt die untere Schale (die seitliche Düse der B)
+fn fluegel_fest(bis = 5.300, loch = nil) {
   let v = fo.vorderkante
   let h = fo.hinterkante
   let nz = fn(x) { return fo.nase_z(x) - SPALT }
@@ -28,7 +29,15 @@ fn fluegel_fest(bis = 5.300) {
   let l = []
   l.push(fo.fluegelstueck([fo.FL_INNEN, 1.700, fo.KLAPPE_X[0] - 0.006], v, h, "ganz", 12))
   l.push(fo.fluegelstueck([fo.KLAPPE_X[0] - 0.007, a - 0.006], v, kz, "ganz", 12))
-  l.push(fo.fluegelstueck(fo.stellen(a - 0.007, math.min(bis, b + 0.006)), nz, kz, "ganz", 8))
+  if loch == nil { l.push(fo.fluegelstueck(fo.stellen(a - 0.007, math.min(bis, b + 0.006)), nz, kz, "ganz", 8)) }
+  else {
+    l.push(fo.fluegelstueck(fo.stellen(a - 0.007, loch[0]), nz, kz, "ganz", 8))
+    l.push(fo.fluegelstueck(fo.stellen(loch[1], b + 0.006), nz, kz, "ganz", 8))
+    let xs = [loch[0] - 0.001, loch[1] + 0.001]
+    l.push(fo.fluegelstueck(xs, nz, fn(x) { return loch[2] }, "ganz", 5))
+    l.push(fo.fluegelstueck(xs, fn(x) { return loch[2] + 0.001 }, fn(x) { return loch[3] - 0.001 }, "oben", 3))
+    l.push(fo.fluegelstueck(xs, fn(x) { return loch[3] }, kz, "ganz", 4))
+  }
   if bis > b { l.push(fo.fluegelstueck(fo.stellen(b + 0.005, math.min(bis, c + 0.006)), nz, h, "ganz", 9)) }
   if bis > c { l.push(fo.fluegelstueck([c + 0.005, fo.FL_AUSSEN], v, h, "ganz", 10)) }
   return geom.merge(l)
@@ -78,8 +87,8 @@ fn fluegel_streifen(bis = 99.0, beide = true) {
   let hin = fn(liste) { let m = geom.merge([x for x in liste if x.bounds().max.x < bis]); return beide ? zwei(m) : m }
   return [teil(hin(l), ze.KANTE, "fluegel streifen"), teil(hin(fu), ze.FUGE, "fluegel fugen")]
 }
-fn fluegelteile() {
-  let t = [teil(zwei(fluegel_fest()), ze.L, "fluegel"), teil(zwei(spitze()), ze.KANTE, "fluegel spitze")]
+fn fluegelteile(loch = nil) {
+  let t = [teil(zwei(fluegel_fest(5.300, loch)), ze.L, "fluegel"), teil(zwei(spitze()), ze.KANTE, "fluegel spitze")]
   t.push(teil(zwei(geom.merge(_nasenstreifen([fo.FL_INNEN + 0.05, 1.952], 0.080), _nasenstreifen([5.188, 5.298], 0.070))), ze.KANTE, "fluegel nase"))
   t += fluegel_streifen()
   // die Lichter an den Spitzen, die Streifen fürs Fliegen im Verband
@@ -88,7 +97,7 @@ fn fluegelteile() {
   t.push(teil(li.mirror("x"), "f35_gruen", "fluegel licht rechts"))
   t.push(teil(zwei(fo.band(fo.weg_fl([[5.02, -0.86], [5.09, -1.40]], 1, 0.6), 0.070, 0.0060)), "f35_licht", "fluegel lichtstreifen"))
   // was der Pilot nicht betreten soll
-  let g = geom.text("NO STEP", "Inter SemiBold", 0.050, 0.003, {tolerance: 0.0014})
+  let g = geom.text("NO STEP", "Inter SemiBold", 0.050, 0.003, {tolerance: 0.0040})
   let schrift = []
   // (an der Nase von vorn zu lesen, am Flaperon von hinten; auf beiden Seiten gleich herum)
   for q in [[2.28, 0.690, 31.0], [3.80, -0.215, 31.0], [3.10, -1.700, 169.8]] { for a in [1, -1] {
