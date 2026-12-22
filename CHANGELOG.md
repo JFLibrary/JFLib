@@ -510,6 +510,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** The outline of a figure that stands and only breathes no longer flickers: a thing counts as moving by itself from a quarter of a pixel a frame on; what still things uncover starts anew, told by the depths
 - **game2:** the tram's ceiling rails no longer turn with the trolley pole
 - **render3d:** Temporal antialiasing knows the motion of a viewmodel (Scene::add_viewmodel): a weapon in automatic fire is solid instead of half transparent, and it leaves no trail beside it when the view turns
+- **cas:** The lock of a repository on a server (`cas::remote::lock`: S3, WebDAV, SFTP) is renewed when a renewal is due, not whenever its thread wakes: Windows' WaitOnAddress returns for no reason on a machine with more threads ready than processors, and each such wake-up sent a renewal nobody needed (a listing and a write of the lock object; where it failed, the next write had to renew first). The lock held all the same
+- **Tests:** coretest `cas`: a refresher that wakes for no reason does not renew (many locks on more threads than processors), and a fault of sftpsrv meant for a file's WRITE never hits a lock object's (once under load "a file stored by half is refused" failed: a renewal had taken the fault, the file was stored whole)
 
 ### Security
 
