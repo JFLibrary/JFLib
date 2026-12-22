@@ -5836,3 +5836,57 @@ Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stad
 (`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
 schwach, ein vollgelaufener Rumpf trägt, nichts läuft voll, keine Strömung am Schwimmer, Mannschaften sehen das Wasser nicht oder halten die Brücke für Wasser, Geschosse fallen durch, Lasten sinken nie, eine zu kurze
 Brücke liegt, ein Übergang ist zu weit, Wege durchs Wasser, Feuer unter Wasser. Beim letzten fiel ein echter auf: Ein umgekipptes Wrack brannte unter Wasser weiter.
+
+## Munster: Schwimmbrücken und Fähren (Stand 23.12.2026)
+
+Am Uferplatz stehen Brückenfahrzeuge, die ins Wasser fahren, ihre Schwimmkörper ausklappen und sich aneinanderhängen: zwei sind eine Fähre für einen Kampfpanzer, so viele wie nötig eine
+Brücke über den Fluss. Dazu kommen die Faltbrücken, deren Glieder ein Lastwagen ins Wasser gleiten lässt und ein Boot zusammenschiebt. Einer allein kann alles von Hand tun oder die Besatzungen des
+Computers bauen und abbauen lassen.
+
+| Gerät | Nation | am Platz | je Glied | Brücke über den Fluss (83 m) | Aufbau, Abbau | Fähre für den Leopard 2 |
+|---|---|---|---|---|---|---|
+| Amphibie M3 | DE, GB | 10 | 6,57 m | 10 Glieder | 397 s, 350 s | zwei |
+| EFA | FR | 4 | 23,6 m | 3 Glieder | 200 s, 316 s | eine allein |
+| PMM-2M | RU | 7 | 10,0 m | 7 Glieder | 337 s, 267 s | zwei |
+| IRB mit M1977 CBT und Boot M30 BEB | US | 3 | 6,95 m | keine, nur die Fähre | 389 s, 621 s | drei |
+| PMP mit KrAZ-6322 und Boot BMK-130M | UA | 3 | 6,80 m | keine, nur die Fähre | 376 s, 584 s | drei |
+
+(Zeiten im Spiel, gemessen von der Prüfgruppe; über der Brücke ist der Leopard 2 in 36 bis 38 s.)
+
+**Bedienen** (unten steht immer, was gerade geht und was fehlt; in der Ecke die Reihe von oben, das eigene Glied hell, je Glied wie hoch die Fahrbahn über dem Wasser liegt):
+
+| Taste | Brückenfahrzeug | Lastwagen der Faltbrücke | Boot |
+|---|---|---|---|
+| W S A D | vor, zurück, drehen; an Land lenken | fahren | vor, zurück, drehen |
+| Umschalt + A D | seitwärts | | seitwärts |
+| B | Schwimmkörper aus und ein | Glied abladen, aufladen | |
+| V | koppeln, lösen | | Glied fassen, koppeln, lösen |
+| T | Rampen legen, heben | | Rampen der Reihe |
+| 1 | Brücke bauen lassen | Fähre bauen lassen | Fähre bauen lassen |
+| 2 | Brücke abbauen lassen | Fähre abbauen lassen | Fähre abbauen lassen |
+
+**Wie es sich verhält** (`game2_core/schwimmbruecke.rs`; nichts darin kennt ein bestimmtes Fahrzeug, alles steht in `PONTON`, siehe [FAHRZEUG.md](../apps/game2/content/fahrzeuge/FAHRZEUG.md)):
+
+- **Halten:** Ausgeklappt halten die Düsen das Glied, wo es ist, auch gegen die Strömung. Die Tasten verschieben diesen Platz; bei einer gekoppelten Reihe den aller zugleich.
+- **Koppeln:** Liegen zwei nah und gerade genug (bis etwa 2 m), zieht V sie in knapp 4 s mit höchstens 0,6 m/s zusammen. Vorher sagt der Hinweis, wie weit es noch ist oder dass sie schief oder verkehrt liegen.
+  Verschiedene Bauarten koppeln nicht.
+- **Tragen:** Jedes Glied ist ein eigener Körper im Wasser, zwischen zweien sitzt ein Gelenk, das sich um wenige Grad biegt: Unter dem Panzer sinkt eines und zieht die Nachbarn mit. Die Fahrbahn der M3 liegt leer
+  1,05 m über dem Wasser, unter dem Leopard 2 noch 0,51 bis 0,76 m. Kommt die Kante unter Wasser, läuft das Glied voll: Eine einzelne M3 unter einem Leopard 2 ist nach 15 s gesunken.
+- **Treffer:** Ein zerstörtes Glied reißt aus der Reihe, sinkt und lässt eine Lücke; die übrigen schwimmen weiter.
+- **Rampen** legen sich auf festen Boden, wo sie ihn finden, sonst bleibt die Fähre damit offen. Während der Fahrt sind sie angehoben (M3, EFA) oder stehen steil (PMM-2M, IRB, PMP).
+- **Zu Fuß** geht man über die Decks. In die Brückenfahrzeuge, Lastwagen und Boote steigt man ein, in ein Glied der Faltbrücke nicht: Es hat keinen Motor.
+
+**Die Besatzungen** (`brueckenbau.rs`): Auf 1 fahren so viele, wie die Stelle braucht, nacheinander über die Gasse zur Rampe, schwimmen auf, klappen auf und legen sich von unterstrom an die Reihe; das erste legt seine
+Rampen ans nahe Ufer, das letzte ans ferne. Wer in einem sitzt, fährt mit; wer selbst steuert, hat es für sich, 1 gibt es der Besatzung zurück. Auf 2 geht alles rückwärts, jedes steht danach wieder auf seinem Platz.
+Ist ein Glied verloren oder steht etwas darauf, sagt das Spiel es.
+
+**Die Faltbrücken** (`faltbruecke.rs`): Das Glied liegt gefaltet auf dem Lastwagen. Der setzt rückwärts die nördliche Rampe hinunter, bis es hinter seinem Heck tief genug ist; auf B gleitet es über die Rollen, kippt, schwimmt und klappt
+von selbst auf. Zurück geht es ebenso: Heck davor, B, es faltet sich und die Winde zieht es herauf. Das Boot fasst mit dem Bug die Seite eines Glieds und schiebt die ganze Reihe. **Vereinfacht:** Wirkliche Fähren aus diesen
+Gliedern sind länger (fünf bis sechs) und haben eigene Uferglieder; hier hat jedes Glied Rampen, und drei tragen den Leopard 2, weil die Rampen am Ufer sehr steif stützen. Es gibt je Nation drei Glieder und ein Boot, also keine ganze Brücke.
+
+**Woher die Maße** kommen, steht oben in jeder `*_masse.jfs`. Es sind Spielmodelle: außen und in der Bewegung nach öffentlichen Bildern und Angaben, innen nichts.
+
+@@SCHWIMMKOSTEN@@
+
+**Geprüft** in `--test schwimmbruecke` (Teile `angaben`, `einfahrt`, `koppeln`, `lang`, `faehre`, `bruecke`, `treffer`, `abladen`, `boot`, `aussteigen`, `faehrbau`, einzeln mit `--teil NAME`, eine Art mit `--art NAME`) und im Fensterskript
+`schwimmbruecke`. Bilder: `--munster-bilder DIR --nur schwimmbruecke [--art amphibie_m3|efa|pmm_2m]` und `--nur faltbruecke [--art irb|pmp]`. @@SCHWIMMFEHLER@@

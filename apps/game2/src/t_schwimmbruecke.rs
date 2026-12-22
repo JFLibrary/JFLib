@@ -329,6 +329,16 @@ fn koppeln(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(s.gefecht.as_ref().is_some_and(|g| g.schwimm.kupplungen.is_empty()), || String::from("V löst nicht"));
     lauf(&mut s, 4 * 60, &Eingabe { seite: 1.0, laufen: true, ..NICHTS });
     c.check((wo(&s, 1) - wo(&s, 0)).length() > 8.0, || String::from("gelöst kommen sie nicht voneinander los"));
+    // ---- one of another make beside it, close and straight: they do not fit
+    let mut s = spiel(g, &[(M3, 850.0, 600.0, OST), (Art::Pmm2m, 850.0, 620.0, OST)])?;
+    let halb = 0.5 * panzer(&s, 1).bau.ponton.as_ref().map_or(0.0, |a| a.teilung);
+    aufs_wasser(&mut s, 0, x, z, 0.0);
+    aufs_wasser(&mut s, 1, x + 0.5 * 6.57 + halb + 0.8, z, 0.0);
+    einsteigen(&mut s, 0);
+    lauf(&mut s, 60, &NICHTS);
+    let da = lage(&s, 0);
+    s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    c.check(da.is_none() && s.gefecht.as_ref().is_some_and(|g| g.schwimm.kupplungen.is_empty()), || format!("eine M3 koppelt an einen PMM-2M: {da:?}"));
     Ok(())
 }
 
