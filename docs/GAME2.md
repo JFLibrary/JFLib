@@ -4050,3 +4050,141 @@ fahrenden Scheiben der Schießbahn folgen dem Boden ohne Krater.
 **Volle Testreihe** über der zusammengeführten Militär-Welle 1 (18.12.2026, Windows und Linux): 1761 von 1769 Skripten, 749 Unit-Tests, die Crates wie von
 crates.io. Offen wie schon auf `main` sind die vier von jfWord und `render2dtest/window.uis` (Linux). `spelltest/hostile` und `audiotest/silent` (Linux) und
 `updatetest/apply` (Windows) rissen unter der Last ihre Zeitgrenzen und bestehen allein. Die Prüfsummen der Stadt sind unverändert.
+
+## Fehlerrunde nach L2: Flimmern beim Umsehen (Stand 22.12.2026)
+
+Zweig `claude/g2-flimmern` (Basis a62d5a72f). Der Nutzer sieht in der Stadt noch zweierlei flimmern: die Fenster (Sprossen, Rahmen, Läden) und seit der
+Runde am Licht den Boden. Die letzte Runde maß bei 72 und 80 Bildern je Sekunde und geradeaus und fand den Boden ruhig. Der Nutzer spielt anders: Sein
+Bildschirm hat 165 Hz, das Spiel zeigte dort 55 Bilder je Sekunde, und die Sicht folgt der Maus. Genau das wird jetzt gemessen.
+Bilder und Messungen: `C:\Users\jakob\Documents\JFLib-wip-archiv\g2-flimmern\`.
+
+**Vorweg**: Der Boden der Stadt muss neu gebacken werden (`python -u apps/game2/tools/welt.py --stadt --release`), sonst bleiben die schwarzen Punkte an
+den Nähten des Pflasters (unten). Alles andere wirkt ohne neues Backen.
+
+### Was neu gemessen wird
+
+`game2 --ruhe DIR --ruhe-teil fenster` ([`ruhe_fenster.rs`](../apps/game2/src/ruhe_fenster.rs), [`ruhe_maus.rs`](../apps/game2/src/ruhe_maus.rs)) dreht die Sicht wie eine
+Hand: 10, 30 und 90 Grad je Sekunde, ungleichmäßig aus einem festen Würfel, als ganze Zählschritte einer Maus mit 125, 500 oder 1000 Meldungen je Sekunde,
+dorthin gegeben, wo auch das Fenster sie nimmt (keine echte Eingabe). Dazu 55 und 82,5 Bilder je Sekunde. Boden und Fenster (die Pixel der Materialien von Rahmen,
+Sprossen und Läden) haben eigene Zahlen. **Flimmern** ist, wie weit ein Punkt der Welt im mittleren von drei Bildern neben dem Mittel der beiden anderen liegt
+(in Stufen von 255), dazu der Anteil der Punkte über 4 und über 16 Stufen. Neu sind auch der Abstand zur Referenz und die Schärfe (feine Zeichnung in Prozent
+der Referenz), **Löcher im Boden**, und `fenster-schritte`: wie gleichmäßig die Kamera von Bild zu Bild geht. `fenster-ursachen` schaltet die Teile ab, während sich die Sicht dreht.
+
+### Die Ursachen
+
+Am Markt, 30 Grad je Sekunde, 55 Bilder je Sekunde, vorher. Punkte über 4 Stufen:
+
+| abgeschaltet | Boden | Fenster |
+| --- | --- | --- |
+| nichts (wie im Spiel) | 0,13 % | 4,91 % |
+| Wolken / ihre Schatten / die Uhr | 0,13 / 0,14 / 0,14 % | 4,65 / 4,71 / 4,86 % |
+| Nebel / die ganze Luft | 0,13 / 0,14 % | 4,70 / 5,14 % |
+| ferne Schatten / weiche Schatten / Schatten der Sonne | 0,15 / 0,13 / 0,09 % | 4,88 / 4,88 / 5,51 % |
+| eine / zwei Kaskaden statt drei | 0,12 / 0,14 % | 4,99 / 5,00 % |
+| Umgebungsverdeckung / in voller Auflösung | 0,14 / 0,12 % | 4,37 / 4,65 % |
+| Normalenkarten / Leute, Wagen, Bahn | 0,14 / 0,09 % | 5,23 / 4,51 % |
+| 16 / 32 statt 8 Bilder in Bewegung | 0,12 / 0,12 % | 3,83 / 3,62 % |
+| FXAA statt der zeitlichen Glättung | 0,93 % | 50,88 % |
+
+Das Licht, die Luft und die Schatten sind es also auch beim Drehen nicht. Gefunden wurden vier andere Dinge:
+
+1. **Die Fenster: die Glättung verwarf beim Drehen ihre Geschichte.** Eine Sprosse ist schmaler als ein Pixel; in manchem Bild trifft die eine Probe des Pixels sie
+   nicht. Im Stehen macht das nichts, weil die gemittelten Bilder davor erst nach mehreren Widersprüchen hintereinander aufgegeben werden. Für alles, was sich um
+   mehr als ein halbes Pixel je Bild bewegt, galt das nicht: Es wurde für „eben erst frei geworden" gehalten. Beim Umsehen wandert aber das ganze Bild (30 Grad je Sekunde sind
+   10 Pixel je Bild). **Jetzt entscheidet die Tiefe**: Die Glättung merkt sich je Pixel, wie weit weg das Nächste war; frei geworden ist nur, wo vorher etwas Näheres stand
+   und seither einen anderen Weg ging (docs/RENDER3D.md, „Zeitliche Kantenglättung"). Dazu tastet sie die alten Bilder etwas schärfer ab, was die feine Zeichnung erhält.
+2. **Der Boden vor den Füßen wippte.** Die Maus dreht die Sicht sofort, der Punkt, um den sich die Kamera dreht (die Schulter), kam aber aus den beiden letzten Takten:
+   60 Takte und 55 Bilder gehen nicht ineinander auf, also lief er in jedem Bild um ein anderes Stück nach. Jetzt gehört er zur Drehung des Bilds (`Moment::blick`).
+   Diese Unruhe ist erst sichtbar, seit die Maus zwischen den Takten dreht (S36).
+3. **Schwarze Punkte im Pflaster.** Der Streifen der Straßenbahn und der Platz daneben werden für sich gepflastert, und ihre Ränder passen nur auf einen Zentimeter. Durch die Fugen
+   sah man 15 cm tief ins Dunkle; beim Umsehen wanderten dort schwarze Punkte an den Schienen entlang. Jetzt liegt unter beiden Nähten, 2 mm tiefer, noch einmal Pflaster (`boden.jfs`, „belag naht").
+4. **55 Bilder je Sekunde** machen jeden Schritt der Bewegung um die Hälfte größer als 82,5 (unten).
+
+### Zahlen
+
+Punkte über 4 und über 16 Stufen, wie im Fenster (mit Rauch), vorher → jetzt. Fehler (Stufen) und Schärfe neben der Referenz (Boden / Fenster) von jetzt:
+
+| Ort | Bilder/s | Boden über 4 | Fenster über 4 | Fenster über 16 | Fehler | Schärfe |
+| --- | --- | --- | --- | --- | --- | --- |
+| Markt, 10 Grad/s | 55 | 0,23 → 0,07 % | 5,03 → 0,21 % | 0,012 → 0,004 % | 5,2 / 7,4 | 92 / 84 % |
+| Markt, 30 Grad/s | 55 | 0,13 → 0,07 % | 4,91 → 0,52 % | 0,023 → 0,007 % | 5,0 / 7,5 | 92 / 83 % |
+| Markt, 90 Grad/s | 55 | 0,31 → 0,19 % | 6,05 → 0,97 % | 0,060 → 0,000 % | 5,1 / 8,2 | 95 / 84 % |
+| Markt im Gehen, 30 Grad/s | 55 | 0,39 → 0,12 % | 4,63 → 0,37 % | 0,001 → 0,000 % | 5,3 / 7,4 | 90 / 82 % |
+| Hohe Straße, 30 Grad/s | 55 | 0,29 → 0,07 % | 3,68 → 0,20 % | 0,023 → 0,001 % | 5,0 / 6,2 | 92 / 82 % |
+| Hohe Straße im Gehen, 30 Grad/s | 55 | 0,20 → 0,10 % | 3,40 → 0,19 % | 0,003 → 0,000 % | 5,3 / 6,1 | 90 / 83 % |
+| Gasse, 30 Grad/s | 55 | 0,05 → 0,00 % | 0,15 → 0,02 % | 0,000 → 0,000 % | 1,9 / 1,3 | 100 / 90 % |
+| Fassaden 10 bis 28 m, 30 Grad/s | 55 | 0,12 → 0,06 % | 0,64 → 0,06 % | 0,000 → 0,000 % | 5,4 / 3,1 | 92 / 88 % |
+| Markt, 10 Grad/s | 82,5 | 0,23 → 0,08 % | 4,98 → 0,19 % | 0,005 → 0,000 % | 5,3 / 7,6 | 92 / 84 % |
+| Markt, 30 Grad/s | 82,5 | 0,15 → 0,09 % | 4,68 → 0,45 % | 0,009 → 0,005 % | 5,1 / 7,6 | 92 / 83 % |
+| Markt, 90 Grad/s | 82,5 | 0,29 → 0,19 % | 6,35 → 1,05 % | 0,030 → 0,002 % | 5,0 / 8,2 | 94 / 85 % |
+| Markt im Gehen, 30 Grad/s | 82,5 | 0,35 → 0,16 % | 4,54 → 0,26 % | 0,015 → 0,003 % | 5,3 / 7,6 | 90 / 83 % |
+| Hohe Straße, 30 Grad/s | 82,5 | 0,27 → 0,07 % | 3,66 → 0,14 % | 0,012 → 0,000 % | 5,1 / 6,1 | 92 / 83 % |
+| Hohe Straße im Gehen, 30 Grad/s | 82,5 | 0,24 → 0,11 % | 3,66 → 0,20 % | 0,004 → 0,000 % | 5,2 / 6,2 | 91 / 83 % |
+| Gasse, 30 Grad/s | 82,5 | 0,04 → 0,00 % | 0,16 → 0,01 % | 0,000 → 0,000 % | 1,9 / 1,3 | 100 / 91 % |
+| Fassaden 10 bis 28 m, 30 Grad/s | 82,5 | 0,10 → 0,07 % | 0,51 → 0,03 % | 0,000 → 0,000 % | 5,4 / 3,1 | 91 / 87 % |
+
+**Die Fenster** flimmern beim Umsehen noch zu einem Fünfundzwanzigstel bis einem Sechstel so oft; über 16 Stufen springt an keinem Ort mehr als vorher. **Der Boden** ist überall ruhiger, an
+elf der sechzehn Zeilen auf der Hälfte oder darunter. Darüber liegen der Markt bei 30 und 90 Grad je Sekunde (0,13 → 0,07 und 0,31 → 0,19 % bei 55, 0,15 → 0,09 und 0,29 → 0,19 % bei 82,5 Bildern) und die Fassaden bei 82,5 (0,10 → 0,07 %).
+Viel weiter herunter geht es nicht: Die Referenz mit 16 Proben je Pixel hat am Markt bei 30 Grad selbst 0,30 und 0,39 % (Fenster: 7,2 und 7,3 %), das Bild ist also schon ruhiger als sie. Was am Boden sonst auffiel, waren
+vermutlich die Punkte 2 und 3 oben; sie stehen nicht in dieser Tabelle, weil sie an der Kamera und am Pflaster liegen.
+
+Weicher ist es nicht geworden: Neben der Referenz liegt das ganze Bild am Markt 4,34 → 4,28 Stufen, seine feine Zeichnung 84,1 → 85,6 % (Hohe Straße im Gehen: 4,23 → 4,25 und 82,4 → 83,3 %).
+Mehr Bilder zu mitteln (12 statt 8 in Bewegung) hätte noch einmal ein Viertel des Flimmerns genommen, aber die feine Zeichnung am Boden von 92 auf 84 % und an den Fenstern von 83 auf 75 % gedrückt: nicht gemacht.
+
+Geradeaus, stehend und mit der Straßenbahn (55 Bilder je Sekunde, Punkte über 4 Stufen): nirgends schlechter.
+
+| Ort | Boden | Fenster |
+| --- | --- | --- |
+| Hohe Straße im Gehen | 0,21 → 0,06 % | 0,76 → 0,11 % |
+| unter den Drähten im Gehen | 0,24 → 0,05 % | 0,22 → 0,05 % |
+| der Boden am Markt | 0,05 → 0,04 % | 0,47 → 0,14 % |
+| nahe Fassaden | 0,12 → 0,05 % | 0,06 → 0,03 % |
+| Bahn in der Haltestelle | 0,00 → 0,00 % | 0,07 → 0,07 % |
+| Bahn, die vorbeifährt | 3,04 → 3,04 % | 0,19 → 0,17 % |
+| in der Bahn mitfahrend | 0,11 → 0,00 % | 0,13 → 0,01 % |
+
+Auf der Hohen Straße geradeaus verliert die obere Bildhälfte dabei zwei Punkte feiner Zeichnung (69,2 → 66,9 %; Fehler 3,87 → 3,94 Stufen); ein Teil davon war das Flimmern selbst.
+
+**Rauch** hat keine Tiefe: Die neue Regel allein hätte ziehenden Rauch einige Bilder lang nachgezogen (`render3dtest smoke`: 1,19 → 2,60 Stufen neben der Referenz). Er sagt der Glättung deshalb jetzt, wo er ist; unter ihm gilt als frei,
+was nicht mit ihm zieht (1,18).
+
+Wie gleichmäßig die Kamera von Bild zu Bild geht (Punkt 2):
+
+| Kamera, Maus mit 1000 Meldungen | 10 Grad/s | 30 Grad/s | 90 Grad/s |
+| --- | --- | --- | --- |
+| Boden vor den Füßen auf und ab, 55 Bilder/s (Pixel im Mittel, größter) | 0,08 (0,30) → 0,00 | 0,22 (0,90) → 0,00 | 0,67 (2,89) → 0,00 |
+| 82,5 Bilder/s | 0,08 (0,25) → 0,00 | 0,16 (0,48) → 0,00 | 0,44 (1,13) → 0,00 |
+
+Löcher im Boden (Pixel eines Bildes, das Viertel, alt und neu gebacken): am Markt beim Drehen 445 → 6, der Boden am Markt 199 → 3.
+
+### 82,5 Bilder je Sekunde
+
+Mehr als 80 Bilder zeigt das Spiel nicht (S35), und bei 165 Hz geht es nur mit 82,5 oder 55 gleichmäßig. Die Grenze gibt jetzt um 3,5 % nach (`takt.rs`, `EBEN`): 165 Hz bekommt 82,5; 60, 75, 100, 120, 144 und
+240 Hz bleiben bei 60, 75, 50, 60, 72 und 80. Mehr Bilder kosten mehr GPU: Ein Bild auf dem Weg durch die Stadt braucht auf der RTX 2070 SUPER im Mittel (Median) rund 7,0 ms, bei 55 Bildern ist sie also zu 39 % ausgelastet, bei 82,5 zu 58 %. Das Bild selbst kostet kaum mehr als vorher
+(Median von fünf Läufen im Wechsel 6,86 ms, jetzt von vier 7,03, je Paar −1,18, +0,22, +0,53 und −0,16 ms: das ist die Last anderer Programme; der geänderte Durchgang allein 0,40 → 0,45 ms). Wer es ruhiger für die Karte will: `--rate 60` gibt bei 165 Hz wieder 55.
+
+### Die Belichtung
+
+Sie wurde am ersten Bild gemessen und blieb dann stehen. Im Fenster ist dieses erste Bild der Ladeschirm, dahinter leeres Land: Belichtung 0,70 (morgens, in der ganzen Stadt danach; mit einem echten Fenster
+nachgemessen: der Boden am Markt auf eine Zehntelstufe gleich mit 0,70). In den Werkzeugen war es so viel Stadt, wie der Rechner in 40 ms je Bild geschafft hatte: bis 1,2, unter Last weniger; dasselbe Bild kam mit 77 oder
+108 Stufen Helligkeit heraus. Mit der gemessenen Bildzeit hatte das nichts zu tun. Auf dem Übungsplatz hing sie am Ort, an dem man begann (Kasernenhof 0,70, Waldrand 1,36).
+
+Jetzt ist sie eine Zahl je Ort, Tageszeit und Wetter (`luft.rs`, `Licht::stufe`), und zwar die, die das Fenster hatte: Stadt morgens 0,70, abends 0,828; Übungsplatz 0,70, im Nebel 0,40 (mittags 0,474), das sind die
+Werte des Kasernenhofs, mit dem die Startseite beginnt. Das Spiel sieht aus wie bisher; die Bilder von `--ansichten` und `--munster-bilder` sind jetzt so hell wie das Spiel, also dunkler als die alten von einem freien Rechner.
+Bewiesen: `--ansichten` (Markt, morgens und abends) und `--munster-bilder` (Heide, Hof, Luftbild) je zweimal, einmal mit `--lade-bremse 7` (nur jedes siebte Bild darf laden: 182 statt 21 Bilder, bis alles da war): Byte für Byte gleich.
+`--ruhe-teil belichtung` sagt, was die Automatik für ein neues Licht nehmen würde.
+
+### Geprüft
+
+- `render3dtest` Windows 68 von 68 Skripten; Linux: die neun, die der Umbau berührt (Glättung, Rauch, Pflanzen, je auch mit Prüfschicht, dazu sRGB, Pixel, Bild), mit dem Endstand 9 von 9, dazu ein voller Lauf vor der Änderung am Rauch (65 von 68: zweimal der Rauch, der seither
+  stimmt, einmal eine Zeitgrenze unter Last). `temporal` hat eine neue Prüfung: ein Zaun dünner Stäbe, während sich die Sicht dreht (0,44 Stufen neben der Referenz, FXAA 0,67; der Shader vorher 0,53, erlaubt sind 0,7 davon).
+- `game2` Windows 10 von 10 Skripten, Linux 10 von 10; `--test takt` 191 Prüfungen (165 Hz und die krummen 164,83 und 165,08 geben 82,5, 60 bis 240 Hz sonst wie bisher), `--check` und `build_rs.py check` in Ordnung.
+- Unverändert: die vier Prüfsummen der Stadt und die vier von `modeltool --checksum`. Die Form des Bodens (Kollision, ferne Stadt) bleibt; nur zwei nahe Zellen backen anders.
+
+### Offen
+
+- **Der Boden der Stadt ist hier nicht neu gebacken** (oben); gemessen sind die Nähte am Viertel.
+- **Die Maus selbst**: Ein Bild zeigt ganze Zählschritte (je 1,4 Pixel) und je nach Augenblick eine Meldung mehr oder weniger: 0,6 Pixel Unruhe bei 1000 Meldungen je Sekunde, 2 Pixel (bei schnellem Drehen 6 bis 7) mit einer
+  Maus von 125. Das ließe sich nur mit Zeitstempeln der Meldungen glätten (lib/ui) und ist nicht geändert.
+- Was der Rand eines nahen, sich bewegenden Dings freigibt, ist im ersten Bild danach so rau wie vorher (eine Probe je Pixel); es ist nach wenigen Bildern ruhig.
+- Auf dem Übungsplatz begann ein Spiel an anderen Orten als dem Kasernenhof bisher heller (bis 1,5 statt 0,70). Soll die Heide heller sein, ist es eine Zahl in `luft.rs`.
