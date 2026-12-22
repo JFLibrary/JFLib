@@ -517,3 +517,6 @@ e3a_wrack2 fahrzeuge/e3a.jfs teile=1 zustand=ausgebrannt
 fuchs fahrzeuge/fuchs.jfs teile=1
 fuchs_wrack1 fahrzeuge/fuchs.jfs teile=1 zustand=beschaedigt
 fuchs_wrack2 fahrzeuge/fuchs.jfs teile=1 zustand=ausgebrannt
+acv fahrzeuge/acv.jfs teile=1
+acv_wrack1 fahrzeuge/acv.jfs teile=1 zustand=beschaedigt
+acv_wrack2 fahrzeuge/acv.jfs teile=1 zustand=ausgebrannt

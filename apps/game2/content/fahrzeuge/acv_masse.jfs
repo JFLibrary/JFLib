@@ -1,0 +1,85 @@
+// (Munster) Die Maße des Amphibious Combat Vehicle (ACV-P: acht Räder, zwei Propeller in schwenkbaren Düsen, 12,7-mm-MG auf der ferngesteuerten Station):
+// was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.
+// Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen der ersten und letzten Achse.  Das Vorbild: 9,1 x 3,1 m, das Dach auf knapp 2,60 m.
+let NAME = "ACV"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die vorderen zwei lenken; Reifen 16.00 R 20
+let ACHSEN_Z = [2.300, 0.780, -0.780, -2.300]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.670
+let ROLLE_Y = 0.670
+let AUS = 0.18
+let EIN = 0.16
+let SPUR = 1.340
+let SPUR_JE = [1.340, 1.340, 1.340, 1.340]
+let REIFEN = 0.410
+let KETTENBREITE = 0.410
+let LENKEN = [1.0, 0.65, 0.0, 0.0]
+let EINSCHLAG = 31.0
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- die Waffenstation rechts auf dem Dach: turm, rohr, lauf
+let DACH = 2.580
+let TURM_X = -0.720
+let TURM_Z = 0.680
+let ZAPFEN = [0.540, 0.000]
+let MUENDUNG = 1.180
+let MUENDUNGEN = [[0.0, 0.0, 1.180]]
+let RUECKLAUF = 0.022
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [-0.135, -0.105, 0.310]
+let NEBEL = []
+
+// ---- die Luke des Kommandanten sitzt links im Dach und dreht sich nicht mit (LUKE_AN); ihre Zahlen im Bezug des Turms, wie er in Ruhe steht
+let LUKE_AN = "wanne"
+let KUPPEL = [1.560, 0.020]
+let KUPPEL_Y = 0.110
+let LUKE = [1.560, 0.112, -0.365, 0, 100]
+let ANTENNEN = [[1.120, 2.580, -0.300], [-1.120, 2.580, -0.700], [1.120, 2.580, -3.700], [-1.120, 2.580, -3.700]]
+let ANTENNEN_AM_TURM = false
+
+// ---- der Fahrer links vorn hinter seinen Winkelspiegeln (das Auge vor dem mittleren)
+let INSASSEN = []
+let SEHSCHLITZ = [0.840, 2.670, 2.190]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.600, 0.290]
+let WANNE_HALB = [1.550, 0.980, 4.500]
+let TURM_MITTE = [0.060, 0.400, 0.060]
+let TURM_HALB = [0.400, 0.390, 0.400]
+
+// ---- was sich sonst bewegt: die Heckrampe, Luken; fürs Wasser das Schwallbrett auf der Haube mit seinen Streben, der Ansaugmast, die Lenzrohre und die zwei
+// Propeller, deren Düsen sich zum Lenken drehen
+let GELENKE = [
+  {name: "heckrampe", an: "wanne", ort: [0.0, 0.985, -4.045], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 129, ruhe: 0, tempo: 30, nutzen: "rampe"},
+  {name: "fahrerluke", an: "wanne", ort: [0.840, 2.634, 1.365], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 98, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke l", an: "wanne", ort: [0.905, 2.606, -2.500], achse: [0, 0, -1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke r", an: "wanne", ort: [-0.905, 2.606, -2.500], achse: [0, 0, 1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "schwallbrett", an: "wanne", ort: [0.0, 2.118, 4.796], achse: [1, 0, 0], art: "dreh", von: 0, bis: 126, ruhe: 0, tempo: 42, nutzen: "schwimmen"},
+  {name: "streben", an: "schwallbrett", ort: [0.0, 0.064, -0.445], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 157, ruhe: 0, tempo: 52, nutzen: "schwimmen"},
+  {name: "ansaugmast", an: "wanne", ort: [-0.960, 2.580, 2.060], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.360, ruhe: 0, tempo: 0.12, nutzen: "schwimmen"},
+  {name: "lenzrohre", an: "wanne", ort: [0.0, 2.580, -1.180], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.150, ruhe: 0, tempo: 0.10, nutzen: "schwimmen"},
+  {name: "ruder l", an: "wanne", ort: [1.190, 1.030, -3.560], achse: [0, 1, 0], art: "dreh", von: -28, bis: 28, ruhe: 0, tempo: 60, nutzen: "ruder"},
+  {name: "ruder r", an: "wanne", ort: [-1.190, 1.030, -3.560], achse: [0, 1, 0], art: "dreh", von: -28, bis: 28, ruhe: 0, tempo: 60, nutzen: "ruder"},
+  {name: "propeller l", an: "ruder l", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1300, nutzen: "propeller"},
+  {name: "propeller r", an: "ruder r", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1300, nutzen: "propeller"},
+]
+// im Wasser: es liegt tief, das Deck knapp über dem Wasser; schub: wo die Propeller schieben, lenz: wo die Pumpen es hinauswerfen
+let WASSER = {
+  watet: 1.3,
+  rumpf: [[-0.780, 0.550, -3.300, 0.780, 1.300, 3.500, 0.97], [-1.300, 1.300, -4.100, 1.300, 1.850, 4.100, 0.90], [-1.550, 1.850, -4.180, 1.550, 2.340, 4.100, 0.94], [-1.440, 2.340, -4.100, 1.440, 2.580, 2.700, 0.97]],
+  antrieb: "schraube", tempo: [3.1, 1.4],
+  schub: [[1.190, 1.030, -3.700], [-1.190, 1.030, -3.700]], lenz: [[1.210, 2.780, -1.180], [-1.210, 2.780, -1.180]],
+}
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+// die Kupplung hinten
+let HAKEN = [0.0, 0.800, -4.000]
+
+// ---- nur für das Modell und fürs Absitzen: die zwölf Plätze an den Wänden hinten (Hüfte x, y, z, Gier)
+let SITZE = [[0.640, 1.420, -0.850, -90], [0.640, 1.420, -1.400, -90], [0.640, 1.420, -1.950, -90], [0.640, 1.420, -2.500, -90], [0.640, 1.420, -3.050, -90], [0.640, 1.420, -3.600, -90],
+  [-0.640, 1.420, -0.850, 90], [-0.640, 1.420, -1.400, 90], [-0.640, 1.420, -1.950, 90], [-0.640, 1.420, -2.500, 90], [-0.640, 1.420, -3.050, 90], [-0.640, 1.420, -3.600, 90]]

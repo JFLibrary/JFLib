@@ -903,6 +903,9 @@ const MI_8: Werte = Werte { masse: 10_500.0, vor: 69.4, zurueck: 13.0, anzug: 5.
 /// (the swimmers, 2026-12-22: schwimmen.rs) the German one: six wheels, a boat's hull, two screws that turn to steer, a machine gun on its hatch's ring
 const FUCHS: Werte = Werte { masse: 16_800.0, vor: 26.7, zurueck: 5.0, anzug: 2.7, kraft: 16.0, drehzahl: [650.0, 2500.0], rohr: [-12.0 * GRAD, 55.0 * GRAD], waffen: &[MG3], ..HMMWV };
 
+/// the American one: eight wheels under a ship's bow, two screws in nozzles, a heavy machine gun in a remote station
+const ACV: Werte = Werte { masse: 29_500.0, vor: 29.0, zurueck: 5.5, anzug: 2.6, kraft: 16.0, drehzahl: [650.0, 2300.0], rohr: [-12.0 * GRAD, 50.0 * GRAD], waffen: &[M2_127], ..HMMWV };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1026,6 +1029,7 @@ arten! {
     Mi8 "mi_8" "Mi-8" "In den Mi-8 steigen" 0 MI_8;
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
     Fuchs "fuchs" "Fuchs" "In den Fuchs steigen" 0 FUCHS;
+    Acv "acv" "ACV" "In das ACV steigen" 0 ACV;
 }
 
 impl Art {

@@ -1,0 +1,27 @@
+// (Munster) Das Amphibious Combat Vehicle ACV-P: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_NAME, auf,
+// lenkung); dazu wasser=1: bereit zum Schwimmen; bild=a,b: nur diese Kameras.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let bm = import("boxer_fahrmodul_material.jfs")
+let hm = import("hmmwv_material.jfs")
+let tm = import("tigr_m_material.jfs")
+let km = import("kamaz_5350_material.jfs")
+let am = import("acv_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let SB = import("schwimmer_bau.jfs")
+let M = import("acv_masse.jfs")
+let f = import("acv_fahrwerk.jfs")
+let wa = import("acv_wanne.jfs")
+let ra = import("acv_raum.jfs")
+let ge = import("acv_gelenke.jfs")
+let mg = import("acv_waffe.jfs")
+let wr = import("acv_wrack.jfs")
+
+for m in [mat, pm, bm, hm, tm, km, am] { m.all() }
+
+model.allow("luke *", "wanne *", 0.03)
+let T = {wanne: fn() { return wa.aussen() + ra.teile() }, antenne: wa.antenne, turm: mg.turm, rohr: mg.rohr, lauf: mg.lauf, luke: ge.luke, gelenk: ge.gelenk,
+  laufrad: f.laufrad, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "ACV", {antrieb: "rad", luke_an: "wanne", stellung: SB.stellung})
+SB.kameras(M, 8.6)
+model.budget(700000)

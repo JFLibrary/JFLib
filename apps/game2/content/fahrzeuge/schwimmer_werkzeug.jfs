@@ -50,11 +50,12 @@ fn enger(p, d) {
 }
 
 /// der Körper K = {laengs: ein oder mehrere Umrisse [[z, y], ...], die sich überdecken (vor einer steilen Scheibe ist der Bug eingeknickt), quer: [[x, y], ...],
-/// grund: [[x, z], ...]} (jeder Umriss konvex), um d kleiner
+/// grund: [[x, z], ...], dazu: weitere Querschnitte (ein schmaler Boden unter breiten Seitenkästen)} (jeder Umriss konvex), um d kleiner
 fn voll(K, d = 0.0) {
   let l = [zy(enger(p, d), -3, 3) for p in K.laengs]
-  let q = [len(l) == 1 ? l[0] : geom.union(l), geom.extrude(enger(K.quer, d), 16)]
-  if K.get("grund", nil) != nil { q.push(geom.prism(enger(K.grund, d), 5)) }
+  let b = [geom.extrude(enger(p, d), 22) for p in [K.quer] + K.get("dazu", [])]
+  let q = [len(l) == 1 ? l[0] : geom.union(l), len(b) == 1 ? b[0] : geom.union(b)]
+  if K.get("grund", nil) != nil { q.push(geom.prism(enger(K.grund, d), 6)) }
   return geom.intersection(q)
 }
 /// die Schale des Körpers zwischen a und b innerhalb der Haut (a < b; a < 0: davor)

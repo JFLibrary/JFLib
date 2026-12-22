@@ -1,0 +1,46 @@
+// (Munster) Werkzeug für die Schwimmpanzer: Luken und ihre Deckel, Winkelspiegel, ein Dach als eigene Platte.  Ein Deckel entsteht im Bezug des Wagens, h bringt
+// ihn in den seines Gelenks (heim(M, name)).
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let teil = S.teil
+let kiste = S.kiste
+let platte = wz.platte
+
+/// -> die Funktion, die ein Teil aus dem Bezug des Wagens in den des Gelenks bringt (bei einem Gelenk an einem anderen: in dessen Kette)
+fn heim(M, name) {
+  let o = [0.0, 0.0, 0.0]
+  let n = name
+  while n != "" {
+    let g = nil
+    for q in M.GELENKE { if q.name == n { g = q } }
+    if g == nil { n = "" } else { o = [o[0] + g.ort[0], o[1] + g.ort[1], o[2] + g.ort[2]]; n = g.an }
+  }
+  return fn(m) { return m.move(-o[0], -o[1], -o[2]) }
+}
+
+/// ein flacher Deckel über dem Umriss u(e) (e: so viel enger als das Loch) auf dem Dach yd: Blech, Polster, Beschlag (Teile im Bezug des Gelenks), der Griff im Bezug des Wagens
+fn eckig(C, name, h, u, yd, beschlag, gr) {
+  let n = "gelenk " + name
+  return [teil(h(geom.merge(platte([u(-0.023)], yd + 0.0155, 0.024, 0.007), platte([u(0.080)], yd + 0.036, 0.010, 0.004))), C.tarn, n + " deckel"),
+    teil(h(platte([u(0.014)], yd - 0.048, 0.064, 0.0)), C.innen, n + " polster"), teil(geom.merge(beschlag + [h(gr)]), C.stahl, n + " beschlag")]
+}
+/// der Rand um ein eckiges Loch
+fn rand(u, yd) { return platte([u(-0.036), u(0.0)], yd - 0.004, 0.018, 0.004) }
+
+/// ein runder Deckel über einem Loch vom Halbmesser r, sein Rand liegt y0 über dem Dach; o stellt ihn aus seiner Mitte (y = 0 das Dach) in den Bezug des Gelenks
+fn rund(C, name, o, r, y0, beschlag, polster = 0.060) {
+  let n = "gelenk " + name
+  return [teil(o(geom.lathe([[0, y0], [r + 0.030, y0], [r + 0.034, y0 + 0.012], [r + 0.012, y0 + 0.028], [r * 0.55, y0 + 0.042], [0, y0 + 0.044]], 40, 38)), C.tarn, n + " deckel"),
+    teil(o(geom.lathe([[0, y0 - polster], [r - 0.036, y0 - polster], [r - 0.016, y0 - polster + 0.014], [r - 0.016, y0 + 0.001], [0, y0 + 0.001]], 34, 35)), C.innen, n + " polster"), teil(geom.merge(beschlag), C.stahl, n + " beschlag")]
+}
+/// der Kragen um ein rundes Loch: h hoch über dem Dach (um seine Mitte)
+fn kragen(r, h, breit = 0.090) { return geom.lathe([[r, -0.050], [r + breit, -0.050], [r + breit, h * 0.35], [r + breit * 0.55, h], [r, h]], 40, 35) }
+
+/// Winkelspiegel um eine Luke: bei jedem Winkel (0: vorn, + links) einer im Abstand r -> [Gehäuse, Gläser]
+fn spiegel(winkel, r, b = 0.150, h = 0.070, t = 0.070) {
+  let w = P.winkelspiegel(b, h, t)
+  return [geom.merge([w[0].move(0, 0, r).rotate_y(k) for k in winkel]), geom.merge([w[1].move(0, 0, r).rotate_y(k) for k in winkel])]
+}
+/// zwei Augen eines Scharniers entlang x auf dem Dach (ihre Mitte im Ursprung)
+fn augen(b, h = 0.050) { return geom.merge([kiste(x - 0.016, -h, -0.022, x + 0.016, 0.014, 0.022).bevel(0.005, 1) for x in [-b, b]]) }
