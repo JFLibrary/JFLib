@@ -1,12 +1,14 @@
-/* Sound output of the Android host (lib/plat/android_audio.rs): one AAudio stream per
+/* Sound of the Android host (lib/plat/android_audio.rs, android_capture.rs): one AAudio stream per
  * plat::audio stream, f32 at the stream's rate and channels (AAudio converts to the device),
  * shared mode, low latency.  Its data callback renders from the stream's Feed in Rust
  * (jfgui_audio_render, on AAudio's own thread; 0 back: the stream has played its end, AAudio
  * stops it).  A disconnected device (headphones out, a new default output) reopens the stream
  * on a thread of its own -- the default device then -- and counts a device change.  The handle
  * Rust keeps is the struct below; jfgui_host_audio_ctl(CLOSE) frees it once no reopening
- * thread holds it, and after that no callback reaches the Feed. */
+ * thread holds it, and after that no callback reaches the Feed.  A capture is the same stream with
+ * the direction input: its data callback hands what the microphone heard to Rust's `recorded`. */
 #include <aaudio/AAudio.h>
+#include <dlfcn.h>
 #include <pthread.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -20,12 +22,18 @@ enum { INFO_RATE = 1, INFO_BUFFER = 2, INFO_READ = 3, INFO_XRUNS = 4, INFO_CHANG
 struct jf_audio {
     AAudioStream *stream;
     void *feed;
+    void (*recorded)(void *sink, const float *data, int32_t frames, int32_t rate); /* a capture's, else NULL */
+    int32_t voice;
     int32_t rate, channels, buffer, playing, closing, changes, refs, xruns;
     pthread_mutex_t lock;
 };
 
 static aaudio_data_callback_result_t audio_data(AAudioStream *s, void *user, void *data, int32_t frames) {
     struct jf_audio *a = user;
+    if (a->recorded) {
+        a->recorded(a->feed, data, frames, AAudioStream_getSampleRate(s));
+        return AAUDIO_CALLBACK_RESULT_CONTINUE;
+    }
     return jfgui_audio_render(a->feed, data, frames, AAudioStream_getSampleRate(s))
         ? AAUDIO_CALLBACK_RESULT_CONTINUE : AAUDIO_CALLBACK_RESULT_STOP;
 }
@@ -36,7 +44,13 @@ static aaudio_result_t audio_make(struct jf_audio *a) {
     AAudioStreamBuilder *b = NULL;
     aaudio_result_t r = AAudio_createStreamBuilder(&b);
     if (r != AAUDIO_OK) return r;
-    AAudioStreamBuilder_setDirection(b, AAUDIO_DIRECTION_OUTPUT);
+    AAudioStreamBuilder_setDirection(b, a->recorded ? AAUDIO_DIRECTION_INPUT : AAUDIO_DIRECTION_OUTPUT);
+    if (a->voice) {
+        /* since Android 9 (the library runs from 8 on); 7: AAUDIO_INPUT_PRESET_VOICE_COMMUNICATION */
+        void (*preset)(AAudioStreamBuilder *, int32_t) =
+            (void (*)(AAudioStreamBuilder *, int32_t))dlsym(RTLD_DEFAULT, "AAudioStreamBuilder_setInputPreset");
+        if (preset) preset(b, 7);
+    }
     AAudioStreamBuilder_setSharingMode(b, AAUDIO_SHARING_MODE_SHARED);
     AAudioStreamBuilder_setPerformanceMode(b, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
     AAudioStreamBuilder_setFormat(b, AAUDIO_FORMAT_PCM_FLOAT);
@@ -51,9 +65,14 @@ static aaudio_result_t audio_make(struct jf_audio *a) {
     /* the latency aimed for, at least two bursts */
     int32_t burst = AAudioStream_getFramesPerBurst(s);
     int32_t want = a->buffer > 2 * burst ? a->buffer : 2 * burst;
-    AAudioStream_setBufferSizeInFrames(s, want);
+    if (!a->recorded) AAudioStream_setBufferSizeInFrames(s, want);
+    if (a->playing) r = AAudioStream_requestStart(s);
+    if (r != AAUDIO_OK && a->recorded) {
+        /* (a microphone that opens but does not start hears nothing: none, so it is tried again) */
+        AAudioStream_close(s);
+        return r;
+    }
     a->stream = s;
-    if (a->playing) AAudioStream_requestStart(s);
     return AAUDIO_OK;
 }
 
@@ -102,15 +121,8 @@ static void audio_error(AAudioStream *s, void *user, aaudio_result_t error) {
     pthread_attr_destroy(&attr);
 }
 
-/* a started stream rendering from feed -> its handle, or 0 (no output) */
-uintptr_t jfgui_host_audio_open(void *feed, int32_t rate, int32_t channels, int32_t buffer_frames) {
-    struct jf_audio *a = calloc(1, sizeof *a);
-    if (!a) return 0;
-    a->feed = feed;
-    a->rate = rate;
-    a->channels = channels;
-    a->buffer = buffer_frames;
-    a->playing = 1;
+/* a, filled in -> its handle, or 0 */
+static uintptr_t audio_open(struct jf_audio *a) {
     a->refs = 1;
     pthread_mutex_init(&a->lock, NULL);
     pthread_mutex_lock(&a->lock);
@@ -122,6 +134,33 @@ uintptr_t jfgui_host_audio_open(void *feed, int32_t rate, int32_t channels, int3
         return 0;
     }
     return (uintptr_t)a;
+}
+
+/* a started stream rendering from feed -> its handle, or 0 (no output) */
+uintptr_t jfgui_host_audio_open(void *feed, int32_t rate, int32_t channels, int32_t buffer_frames) {
+    struct jf_audio *a = calloc(1, sizeof *a);
+    if (!a) return 0;
+    a->feed = feed;
+    a->rate = rate;
+    a->channels = channels;
+    a->buffer = buffer_frames;
+    a->playing = 1;
+    return audio_open(a);
+}
+
+/* an input (the app holds RECORD_AUDIO) handing its frames to recorded -> its handle, or 0; start 0: it stands still
+ * until OP_START, the microphone is not in use */
+uintptr_t jfgui_host_audio_capture(void *sink, void (*recorded)(void *, const float *, int32_t, int32_t), int32_t rate,
+                                   int32_t channels, int32_t voice, int32_t start) {
+    struct jf_audio *a = calloc(1, sizeof *a);
+    if (!a) return 0;
+    a->feed = sink;
+    a->recorded = recorded;
+    a->rate = rate;
+    a->channels = channels;
+    a->voice = voice;
+    a->playing = start != 0;
+    return audio_open(a);
 }
 
 /* start, pause, flush (paused, the buffer dropped) or close (no callback after it returns) */
@@ -137,7 +176,8 @@ int32_t jfgui_host_audio_ctl(uintptr_t h, int32_t op) {
     } else if (op == OP_PAUSE || op == OP_FLUSH) {
         a->playing = 0;
         if (s) {
-            r = AAudioStream_requestPause(s);
+            /* (an input cannot pause, only stop) */
+            r = a->recorded ? AAudioStream_requestStop(s) : AAudioStream_requestPause(s);
             if (op == OP_FLUSH) r = AAudioStream_requestFlush(s);
         }
     } else if (op == OP_CLOSE) {

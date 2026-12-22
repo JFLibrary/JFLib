@@ -39,9 +39,14 @@ int32_t jfgui_host_call(uint32_t kind, const uint8_t *bytes, size_t length) {
     (void)kind; (void)bytes; (void)length;
     return -1;
 }
-/* no sound output (audio.c is the app's): plat::audio answers "no device" */
+/* no sound (audio.c is the app's): plat::audio answers "no device" */
 uintptr_t jfgui_host_audio_open(void *feed, int32_t rate, int32_t channels, int32_t buffer_frames) {
     (void)feed; (void)rate; (void)channels; (void)buffer_frames;
+    return 0;
+}
+uintptr_t jfgui_host_audio_capture(void *sink, void (*recorded)(void *, const float *, int32_t, int32_t), int32_t rate,
+                                   int32_t channels, int32_t voice, int32_t start) {
+    (void)sink; (void)recorded; (void)rate; (void)channels; (void)voice; (void)start;
     return 0;
 }
 int32_t jfgui_host_audio_ctl(uintptr_t h, int32_t op) {

@@ -366,7 +366,7 @@ public final class GalleryActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); GalleryNotify.intent(intent); }
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
-        if (!GalleryNotify.permissions(code, results) && !GallerySensors.permissions(code, results))
+        if (!GalleryNotify.permissions(code, results) && !GallerySensors.permissions(code, results) && !GalleryAudio.permissions(code))
             super.onRequestPermissionsResult(code, permissions, results);
     }
     // a page of the app goes back first (plat::back_trap); targetSdk 35: no OnBackInvokedCallback needed
