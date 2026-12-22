@@ -1,5 +1,5 @@
-#!args apps/game2/content/zug/wagen.jfs --param klasse=3 --param offen=1 --out build/modeltool-zug-wagen --pruefen --no-images --force
+#!args apps/game2/content/zug/wagen.jfs --param klasse=3 --out build/modeltool-zug-wagen --pruefen --no-images --force
 #!timeout 900
 # (GAME2 wave 5, the story) the compartment carriage of the arrival (apps/game2/content/zug/wagen_bau.jfs: two axles, six compartments
-# with their doors, benches, running boards), the door of the fourth compartment open, fit-checked with the inspection sheet
+# with their doors, benches, running boards), its doors shut as the game turns them from, fit-checked with the inspection sheet
 # (--pruefen): exit 3 on a finding, the sheet then in build/modeltool-zug-wagen/pruefbogen_N.png.

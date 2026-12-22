@@ -4050,3 +4050,133 @@ fahrenden Scheiben der Schießbahn folgen dem Boden ohne Krater.
 **Volle Testreihe** über der zusammengeführten Militär-Welle 1 (18.12.2026, Windows und Linux): 1761 von 1769 Skripten, 749 Unit-Tests, die Crates wie von
 crates.io. Offen wie schon auf `main` sind die vier von jfWord und `render2dtest/window.uis` (Linux). `spelltest/hostile` und `audiotest/silent` (Linux) und
 `updatetest/apply` (Windows) rissen unter der Last ihre Zeitgrenzen und bestehen allein. Die Prüfsummen der Stadt sind unverändert.
+
+## Welle 5, Teil 2: die Geschichte (Stand 22.12.2026)
+
+Aus dem Umriss (S34) ist ein spielbarer Anfang geworden: ein Rahmen für Kapitel und Zwischensequenzen, die Kapitel 1 bis 3 ganz, die Kapitel 4 bis 6 bis an das
+Schloss, das es noch nicht gibt. Ihre Gespräche, Dinge und Zwischensequenzen stehen als Dateien da und laufen im Kern durch; im Fenster beginnen sie, sobald die Orte des
+Schlosses einen Punkt haben. Die ganze Geschichte zum Lesen schreibt `game2 --kapitel-text DATEI` (rund 7200 Wörter, in der Reihenfolge des Spiels).
+
+### Was man spielt
+
+1. **Ankunft.** „Neues Spiel“ in der ganzen Stadt beginnt mit der ersten Zwischensequenz (57 s): Der Zug mit der Lokomotive KALME fährt ein, Stationsvorsteher Brandes ruft die
+   Station aus, man steigt mit dem Koffer aus der dritten Klasse, liest den Brief des Großonkels und geht zur Straßenbahn. Sie lässt sich mit einer gehaltenen Taste überspringen,
+   danach steht alles wie nach ihr. Man fährt zum Markt, bekommt von Hagedorn den Schlüssel und den Schuldbrief (1200 Mark), schließt auf, nimmt Lindners Taschenuhr an und
+   repariert sie; im Deckel findet die Lupe das erste Zeichen. „Neues Spiel am Markt“ beginnt wie bisher ohne die Ankunft.
+2. **Der Name Haberland.** Sechs Kunden kommen selbst in den Laden, jeder mit einem Gespräch und einer Uhr, in der ein Zeichen steckt: E. H., ein Tag, ein kleiner Turm. Das Notizbuch
+   (N) hält sie fest. Im Kassenbuch auf dem Pult, das man blättert, steht an denselben Tagen „Nachts: … nach H.“, mit demselben Turm am Rand. H. kann Hagedorn sein, der Hirsch, die
+   Hafnergasse; zwei Kunden wissen etwas, das nur zum Schloss passt. Wer es erschlossen hat, sagt es Hagedorn oder Lindner, und es wird einmal ausgesprochen.
+3. **Über Land.** Stellmacher Grabow in Erlenried hat 22 Arme ohne Hände gedrechselt, Frau Achenbach am Vorwerk des Lindenhofs eine Welle aus einem Göpel verkauft: jeder weiß die Hälfte.
+   Sie reden erst mit jemandem, der etwas bringt (die Marken `fahrt.erlenried` und `fahrt.lindenhof` oder irgendeine Fuhre, `fahrten.zahl`): Das Kapitel braucht die Fahrten.
+4. **Linie 1** (bis an das Tor). Brandes sucht jemanden an die Kurbel (`schicht.frei`); die Schicht endet am Schloss (`schicht.schloss`). Verwalter Thiele lässt einen an die Turmuhr. Ihr
+   Fehler ist ein Keil aus Lindenholz mit dem Zeichen.
+5. **Das Schloss** (im Kern). Hinter der Bretterwand klopft jemand im Takt; dahinter sitzt der Großonkel mit gebrochenem Bein (Zwischensequenz 2). Sechs Dinge fehlen seiner Figurenuhr, jedes hat
+   jemand, den man schon kennt.
+6. **Das Stadtfest** (im Kern). Nachts bringt Lindner alles zum Rathaus, man baut die Uhr in der Kammer hinter der Nische ein, die Reihenfolge hat der Großonkel gesagt. Der Bürgermeister, der vor
+   zwölf Jahren am lautesten gelacht hat, hört sie sich an. Um zwölf läuft sie (Zwischensequenz 3); die Stadt zahlt 1200 Mark, der Rest der Schuld ist getilgt, was man schon
+   abgezahlt hatte, bekommt man zurück.
+
+Kein Schritt hängt an einer Uhr, keiner verlangt eine Reihenfolge, die der Text nicht nennt, und was man zu früh erfährt, zählt. Raten von 20 Mark an Hagedorn sind freiwillig; jede
+bringt ein Pfand zurück (Lupe, Fotografie, 10 Mark Zinsen, ein schwarzer Springer) und einen Satz mehr über die Donnerstage der beiden am Schachbrett.
+
+### Der Rahmen
+
+| Was | Wo |
+| --- | --- |
+| Kapitel, Notizbuch, Kassenbuch, Leute, Kunden im Laden, Zwischensequenzen im Takt | `game2_core/kapitel.rs`, ihre Daten gelesen in `erzaehlung.rs` |
+| der Zug auf seinem Gleis (Lage, Tempo, Türen, Räder) | `game2_core/zug.rs` |
+| Balken, Untertitel, Titel, Notizbuch, Kassenbuch, die Lupe | `src/zwischen.rs` |
+| Zug, Koffer, Rauch und Dampf im Bild | `src/bild_zug.rs`, `src/stadtrauch.rs` |
+| Texte, Orte, Zeichen, Kassenbuch, Zwischensequenzen | `content/spiel/geschichte/` (`kapitel.txt`, `kapitel_orte.jfs`, `k_*.txt`, `film_*.txt`, `zeichen.jfs`, `kassenbuch.*`) |
+| Lokomotive, Abteilwagen, Koffer | `content/zug/` |
+| die Bahnlinie durch die ganze Stadt | `content/welt/gleise.jfs` (vorher lag nur südlich des Bahnhofs ein Stück Gleis) |
+
+- **Ein Kapitel ist ein Auftrag** der Geschichte (lib/game), dessen Schritte Marken und Zähler lesen. Ein Schritt ist erledigt, wenn seine Bedingung gilt, gleich in welcher Reihenfolge.
+- **Alte Spielstände** (vor diesem Teil) laufen weiter: Wer Hagedorn und Lindner schon kennt, bekommt die passenden Marken, die Ankunft gilt als gesehen. Der neue Abschnitt `KAPI` des Spielstands und
+  der Anteil an der Prüfsumme entstehen erst, wenn die Geschichte begonnen hat; die vier alten Zeilen von `--sums` sind deshalb unverändert.
+- **Eine Zwischensequenz** ist eine Zeitleiste von lib/game (Kamera, Wege, Untertitel, Ereignisse); die Stadt lebt darin weiter, der Verkehr und die Leute weichen den Figuren aus. In jedem Takt
+  geprüft: keine Figur in einer Wand, die Füße am Boden, die Kamera in keinem Haus, die Räder des Zugs auf der Schiene.
+- **Ein Kunde** kommt von der Straße durch die Tür an die Theke, wartet, bis man mit ihm spricht, und geht wieder. Steht man ihm im Weg, sucht er sich einen Weg um einen herum; ist keiner frei, bittet er darum.
+- **Ein Ort mit Namen ohne Punkt** (`nil` in `kapitel_orte.jfs`) heißt: gibt es noch nicht. Was an ihm steht, fehlt dann, und die Geschichte wartet dort. Wer ihn baut, setzt nur den Punkt ein.
+
+```sh
+build/win/game2.exe --test kapitel [--quick] [--welt build/game2-stadt]     # die Geschichte: im Nachbau und in der ganzen Stadt
+build/win/game2.exe --test kapitel --nur-stadt --teil film                  # ein Teil der Stadt: orte, film, wege, kapitel1, besuch
+build/win/game2.exe --test kapitel --nur-stadt --punkte "656.6,793.4"       # wie weit Hindernisse um einen Punkt weg sind
+build/win/game2.exe --kapitel-text geschichte_lesen.md                      # alle Texte zum Lesen
+build/win/game2.exe --kapitel-bilder DIR --blicke "NAME:ex,ey,ez,zx,zy,zz;.." --welt build/game2-stadt   # die Stadt von freien Punkten aus
+build/win/game2.exe --bench --bench-teil stadt --ohne-geschichte            # die Messung in der Stadt ohne die Leute der Geschichte
+# in einem Skript: "cmd 17 N" stellt an den Anfang von Kapitel N, "cmd 18 N" setzt einen Zustand (src/app.rs)
+```
+
+### Was das Schloss für die Geschichte braucht
+
+Fünf Punkte in `kapitel_orte.jfs`, je Ort und Blick; mehr Code braucht es nicht, bis auf das Tuch und das Bild der Turmuhr.
+
+| Ort | Was dort steht | Was man dort tut |
+| --- | --- | --- |
+| `schloss_tor` | Verwalter Thiele vor dem Tor, 2 m Platz für den Spieler vor ihm, in Sichtweite der Endhaltestelle | mit ihm sprechen; ist er einverstanden, steht das Tor offen |
+| `schloss_hof` | der Hof mit weißem Kies (er steckte in Lottes Hufen), eine Droschke muss hinein und wenden können | hindurchgehen |
+| Treppe im Turm | 112 Stufen; auf der neunzigsten ein Stuhl, daneben ein leerer Teller | hinaufgehen (etwa 20 m hoch, begehbar) |
+| `turm_uhr` | die Uhrkammer, etwa 5 × 5 m, 3,5 m hoch: das Uhrwerk mit vier Rädern so groß wie ein Tisch, zwei Gewichte, ein Pendel; die Zeiger außen auf zehn nach vier, bis `turmuhr.heil` gesetzt ist, danach die Zeit | das Uhrwerk benutzen |
+| `turm_wand` | eine Bretterwand neben dem Uhrwerk, sauber gefugt, mit einer Tür, die man nicht als Tür erkennt; offen, sobald `onkel.gefunden` steht | horchen und klopfen |
+| `turm_werkstatt` | dahinter etwa 6 × 7 m, 3 m hoch. Der Punkt ist der Stuhl des Großonkels, sein Blick geht zur Tür, 5 m vor ihm. Vom Stuhl aus links: elf Figuren und ein Pferd unter einem Tuch (`tuch.ab` nimmt es fort); rechts das Fenster und eine Werkbank, vier Glocken, eine Kiste für das Bein, Suppenteller | Zwischensequenz 2, danach mit ihm sprechen und die sechs Dinge bringen |
+
+Die Kamera der Sequenz 2 bewegt sich (vom Stuhl aus) zwischen 0,6 m links und 2,6 m rechts, bis 4,4 m vor ihm und in höchstens 1,8 m Höhe: Dort darf nichts Hohes stehen.
+
+### Die Figurenuhr (für den Modellbau)
+
+Über dem Portal des Rathauses, zum Markt hin: eine Nische 2,40 m breit und 1,90 m hoch, der Sims rund 5,5 m über dem Platz, dahinter eine Kammer. Darin ein Kranz auf einer Welle von
+2,10 m, darüber ein Zifferblatt und der Spruch *Tempora labuntur* in Gold, so groß, dass man ihn vom Brunnen aus liest; vier Glocken, die kleinste wie ein Apfel. Bis zum Fest hängt ein Tuch davor.
+Um zwölf gehen die Figuren aus Lindenholz, so hoch wie ein Kind (1,10 bis 1,25 m), bemalt, mit vergoldeten Hüten, rechts heraus, einmal herum und links hinein:
+
+| Figur | Was sie tut |
+| --- | --- |
+| der Bäcker | verneigt sich als Erster und fällt dabei fast um |
+| Bürgermeister Overbeck | setzt sich, steht auf, setzt sich wieder |
+| Frau Wendt | dreht sich unter einem goldenen Hut |
+| der Hirschwirt | hebt den Krug, dreimal, und trinkt |
+| Lehrer Sommer | hebt den Zeigefinger |
+| Brandes | hebt die Kelle, sieht auf die Uhr |
+| Pfeiffer | läutet seine Schelle |
+| Grabow | hobelt |
+| Hagedorn | zieht einen Springer und zieht ihn zurück |
+| Kutscher Lindner mit Lotte und der Droschke | Lotte nickt, er lüftet den Hut |
+| Liesel mit dem Reifen, 1,21 m, mit Schleife | kommt als Letzte heraus und ist als Erste wieder drin |
+
+Sie hört auf die Ereignisse `uhr.zwoelf` (zwölf Schläge, ein Umlauf, 32 s) und `uhr.halt`. Außerdem fehlen der dritten Sequenz noch ihre Bilder zu `gelaechter`, `abend` und
+`feuerwerk`: Bis dahin läuft sie mit Leuten, Kamera und Text vor dem Rathaus am hellen Tag.
+
+### Geprüft
+
+- **Die Gruppe `kapitel`** (12303 Prüfungen, 67 s; `--ganz` spielt mehr zufällige Spieler): der Inhalt ohne Befund von lib/game; die Geschichte im Nachbau von der Ankunft bis nach
+  dem Fest gespielt, mit einem Spielstand je Kapitel, der neu geladen gleich weiterläuft; sechs (mit `--ganz` 24) Spieler, die tun, was ihnen einfällt, kommen alle ans Ende; Spielstände von vorher.
+  Die Fahrten, die Schicht und die Orte des Schlosses setzt dabei die Prüfung.
+- **In der ganzen Stadt**: jeder Ort und jede Person gegen die gebackene Stadt; die Ankunft Takt für Takt (3447 Takte, der nächste Passant 7,1 m von der Kamera und 0,6 m von einer Figur); die Wege zu Fuß
+  zwischen den Leuten; Kapitel 1 allein durch Eingaben gespielt (6 bis 7 Minuten mit einem Spieler, der nichts liest); zwei Kunden, die hereinkommen, auch um einen Spieler herum, der im Weg steht.
+- `game2 --check` mit dem Viertel ohne Befund, dazu in der Stadt `spiel`, `speichern`, `welt`, `reparatur`, `klang`, `leben`, `passanten`, `verkehr`, `munster`; die Fensterskripte unter Windows und Linux; `geschichte/ankunft.uis`
+  und `anfang.uis` von Hand (Windows).
+- **Prüfsummen** (`--sums --welt build/game2-stadt`, Windows und Linux gleich): die vier Zeilen wie vorher, neu `kapitel=5a5bbc6145c74b03`. `modeltool --checksum` unverändert.
+- **Modelle**: Lokomotive (34564 Dreiecke), Abteilwagen (29984), Koffer (1912) bestehen die Passung ohne Befund (`apps/modeltool/tests/zug_*.uis`).
+
+### Was es kostet
+
+`game2 --bench --bench-teil stadt --nur gehen` (RTX 2070 SUPER, 1920 × 1080, Median; drei Runden abwechselnd, unter der Last anderer Sitzungen; hier je die ruhigste). „Ohne“ ist derselbe Bau mit
+`--ohne-geschichte`, „vorher“ der Bau von `a62d5a72f`.
+
+| ms | mit der Geschichte | ohne | vorher |
+| --- | --- | --- | --- |
+| CPU je Bild | 1,94 | 1,95 | 1,95 |
+| davon der Takt | 0,36 | 0,34 | 0,35 |
+| GPU je Bild | 6,36 | 6,39 | 6,33 |
+
+Der Unterschied liegt unter dem, was die Läufe untereinander streuen.
+
+### Nicht gebaut
+
+- Das Schloss und die Figurenuhr (oben); in der dritten Sequenz fehlen Uhr, Abendlicht, Gelächter und Feuerwerk im Bild und im Ton.
+- Fuhren und Schicht gehören zu den Fahrten und Schichten: Ohne sie wartet Kapitel 3 im Fenster auf die erste Fuhre.
+- Während der Sequenz am Rathaus stehen die Leute, die in ihr vorkommen, nicht zugleich an ihrem Platz, aber Hagedorn und Lindner (Figuren aus Welle 4) stehen weiter vor der Werkstatt und am Brunnen.
+- Die Flügel des Rathausportals sind gebacken und zu: Die Kammer hinter der Nische benutzt man vor ihm. Der Koffer verschwindet, wenn die Werkstatt aufgeschlossen ist.
+- Wie lange ein Mensch braucht, ist nicht gemessen. Der Spieler der Prüfung, der nichts liest und zwischen den Leuten versetzt wird, braucht gut 8 Minuten; dazu kommen das Lesen (7200 Wörter),
+  die Wege, das Basteln an sieben Uhren, die Fuhren und die Schicht.
