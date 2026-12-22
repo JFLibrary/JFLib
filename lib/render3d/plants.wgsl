@@ -37,7 +37,7 @@ struct PlantKind {
     // x: 1 / the size of its patches (0: none), y: the share of the land they take, z: the radius of a sphere around the model,
     // w: how far its normals point up (0 as they are .. 1 the ground's)
     patches: vec4f,
-    // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1)
+    // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1), zw: the ground's heights it grows between (relative to the origin)
     foot: vec4f,
 }
 
@@ -359,6 +359,9 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     }
     let ground = plant_ground(xz);
     if !ground.ok {
+        return;
+    }
+    if ground.h < kind.foot.z || ground.h > kind.foot.w {
         return;
     }
     let rise = length(ground.slope);

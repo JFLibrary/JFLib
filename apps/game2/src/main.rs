@@ -89,6 +89,7 @@ mod bild_flugplatz;
 mod bild_fallschirm;
 mod bild_jet;
 mod bild_weite;
+mod bild_wasser;
 mod jet_hud;
 mod kapitel_bilder;
 mod kapitel_text;

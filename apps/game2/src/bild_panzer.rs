@@ -194,8 +194,9 @@ struct Streifen {
 }
 
 /// the effects of the training area
-const EFFEKTE: [Effect; 21] = [Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Wall, Effect::Trail, Effect::Jet, Effect::Wash, Effect::Flare,
-                               Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip, Effect::Pyre, Effect::Pall, Effect::Fume, Effect::Wake];
+const EFFEKTE: [Effect; 24] = [Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Wall, Effect::Trail, Effect::Jet, Effect::Wash, Effect::Flare,
+                               Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip, Effect::Pyre, Effect::Pall, Effect::Fume, Effect::Wake,
+                               Effect::Splash, Effect::Churn, Effect::Mist];
 
 /// the lives of tracers (s): the next shorter one of what a bullet flies (it must not come out behind the wall it meets)
 const LEUCHTSPUR: [f32; 5] = [0.03, 0.08, 0.2, 0.5, 1.2];
@@ -272,6 +273,9 @@ struct Quellen {
     rauch: [Source; 2],
     strahl: [Source; 2],
     wirbel: [Source; 6],
+    /// (water) what the tracks throw up out of it, what a rotor drives off it
+    gischt: [Source; 2],
+    spruehen: [Source; 6],
 }
 
 impl Quellen {
@@ -284,6 +288,8 @@ impl Quellen {
         rauch: [Source::new(Effect::Smoke); 2],
         strahl: [Source::new(Effect::Flare); 2],
         wirbel: [Source::new(Effect::Wash); 6],
+        gischt: [Source::new(Effect::Churn); 2],
+        spruehen: [Source::new(Effect::Mist); 6],
     };
 }
 
@@ -1057,6 +1063,7 @@ impl Teile {
         // machine guns' bullets)
         if v.mass * 88.0 < game2_core::gefecht::GEWEHR {
             return match v.was {
+                Was::Wasser => fx.once(s, Effect::Splash, &Dose::new(o).sized(0.16).strong(0.5)),
                 Was::Einschlag => {
                     let ton = if v.ort.y - unten > 0.4 { [0.62, 0.50, 0.40] } else { ton };
                     fx.once(s, Effect::Chip, &Dose::towards(o, n).tinted(ton))
@@ -1065,7 +1072,22 @@ impl Teile {
                 _ => Ok(()),
             };
         }
+        // (water) in it no earth goes up but water, and little of the fire is seen
+        if let Some(y) = gel.spiegel(v.ort.x, v.ort.z).filter(|y| y - unten > 0.4 && v.ort.y - y < 1.5) {
+            let auf = Dose::new([v.ort.x, y, v.ort.z]);
+            match v.was {
+                Was::Wasser | Was::Einschlag => return fx.once(s, Effect::Splash, &auf.sized(0.45 + 0.75 * mass)),
+                Was::Sprengung => {
+                    let gross = clamp(1.35 * sqrt(v.mass / 7.0), 0.5, 3.2);
+                    fx.once(s, Effect::Explosion, &auf.sized(0.22 * gross).smoky(0.3))?;
+                    return fx.once(s, Effect::Splash, &auf.sized(1.5 * gross).strong(1.5));
+                }
+                Was::Aufschlag => return fx.once(s, Effect::Splash, &auf.sized(2.0).strong(1.4)),
+                _ => {}
+            }
+        }
         match v.was {
+            Was::Wasser => fx.once(s, Effect::Splash, &Dose::new(o).sized(0.45 + 0.75 * mass)),
             Was::Einschlag => {
                 // (less of it where it comes in close by: its dust would be as large in the picture as the house)
                 let weit = (v.ort - auge).length();
@@ -1420,7 +1442,11 @@ impl Eins {
                     s.emit(streifen.spuren[i], (k.von + k.richtung * 1.2).to_array(), r, 1)?;
                 }
             }
-            if let Some((p, n)) = k.treffer {
+            // (water) a bullet ends at its surface
+            let weit = k.treffer.map_or(k.weit, |(p, _)| (p - k.von).length());
+            if let Some((_, p)) = game2_core::waten::durchs_wasser(gel, k.von, k.richtung, weit) {
+                fx.once(s, Effect::Splash, &Dose::new(p.to_array()).sized(if k.leucht { 0.24 } else { 0.18 }).strong(0.5))?;
+            } else if let Some((p, n)) = k.treffer {
                 let o = (p + n * 0.04).to_array();
                 if k.stahl {
                     fx.once(s, Effect::Steel, &Dose::towards(o, n.to_array()).sized(0.30).strong(0.16).smoky(0.3))?;
@@ -1526,6 +1552,12 @@ impl Eins {
             let r = (0.72 + 0.16 * sin(uhr * 2.1 + 1.7 * i as f64)) * f.rotor_r;
             let (x, z) = (l.pos.x + co * r, l.pos.z + si * r);
             let y = gel.hoehe(x, z);
+            // (water) over it: spray
+            if let Some(y) = gel.spiegel(x, z).filter(|w| w - y > 0.15) {
+                let d = Dose::towards([x, y + 0.2, z], [co, 0.12, si]).sized(1.2).strong(1.1 * k).over_ground(y);
+                rauch.fx.run(s, &mut q.spruehen[i], &d, blick.dt)?;
+                continue;
+            }
             let d = Dose::towards([x, y + 0.3, z], [co, 0.10, si]).sized(1.25).strong(k * (0.20 + 0.95 * viel)).over_ground(y).tinted(ton);
             rauch.fx.run(s, quelle, &d, blick.dt)?;
         }
@@ -1561,6 +1593,13 @@ impl Eins {
                 let o = l.transform_point(Vec3::new(x, 0.34, z));
                 let (ton, viel) = boden_staub(gel, o.x, o.z);
                 let schnell = clamp((v - 0.6) / 8.0, 0.0, 1.0);
+                // (water) out of it they throw water: the more the faster, less of it once they are deep under
+                if let Some(y) = gel.spiegel(o.x, o.z).filter(|y| y - gel.hoehe(o.x, o.z) > 0.10) {
+                    let tief = clamp((y - gel.hoehe(o.x, o.z) - 0.9) / 0.8, 0.0, 1.0);
+                    let dose = Dose::towards([o.x, y + 0.05, o.z], d.to_array()).over_ground(y).sized(0.8 + 0.9 * schnell);
+                    fx.run(s, &mut q.gischt[k], &dose.strong((0.4 + 1.7 * schnell) * (1.0 - 0.75 * tief)), dt)?;
+                    continue;
+                }
                 let dose = Dose::towards(o.to_array(), d.to_array()).over_ground(gel.hoehe(o.x, o.z)).tinted(ton);
                 fx.run(s, quelle, &dose.sized(0.9 + 0.6 * schnell).strong(2.4 * viel * (0.25 + 0.75 * schnell)), dt)?;
                 // (what hangs on behind it, far longer the faster it goes)

@@ -67,6 +67,8 @@ pub enum Was {
     Aus,
     /// the turret comes down
     Aufschlag,
+    /// (water) something that does not burst struck its surface: it splashes (Vorfall::mass: how big it is, 1 the Tiger's shell)
+    Wasser,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -202,6 +204,8 @@ pub struct Gefecht {
     pub fackeln: Vec<Fackel>,
     fackel: u32,
     pub luftraum: Option<crate::flugplatz::Luftraum>,
+    /// (Munster) the ground with its water: what falls in splashes there, bursts at the surface, goes out
+    pub wasser: Option<Arc<crate::munster::Gelaende>>,
     /// (military wave 2) an aircraft that flies a line over the range for the player's launchers (werfer.rs; the scripts' `cmd 26`)
     pub zielflug: Option<crate::werfer::Zielflug>,
     /// loads on their way down out of a transport plane
@@ -276,6 +280,7 @@ impl Gefecht {
             fackeln: Vec::new(),
             fackel: 0,
             luftraum: None,
+            wasser: None,
             zielflug: None,
             schirme: Default::default(),
             aufklaerung: Default::default(),
@@ -435,7 +440,7 @@ impl Gefecht {
             }
         }
         self.wirbel.tick(&ruehrt);
-        let saeulen: Vec<Saeule> = self.panzer.iter().zip(ziele).filter_map(|(p, z)| crate::nebel::saeule(&p.bau, &z.lage, p.schaden.ende.as_ref())).collect();
+        let saeulen: Vec<Saeule> = self.panzer.iter().zip(ziele).filter(|(p, _)| p.wasser.tiefe < p.bau.mitte.y).filter_map(|(p, z)| crate::nebel::saeule(&p.bau, &z.lage, p.schaden.ende.as_ref())).collect();
         if !(self.nebel.is_empty() && saeulen.is_empty() && self.nebelbild.ballen.is_empty()) {
             self.nebelbild = Arc::new(Nebelbild::neu(&self.nebel, &saeulen, self.uhr as f64 * DT, &self.wirbel.liste));
         }
@@ -455,6 +460,7 @@ impl Gefecht {
         self.nebeln(sim, &ziele);
         let wolken = self.nebelbild.clone();
         let hinweise = self.hinweise();
+        let mut ins_wasser: Vec<Vec3> = Vec::new();
         for i in 0..self.panzer.len() {
             if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
             let ich = spieler.filter(|_| i == self.mein);
@@ -513,6 +519,12 @@ impl Gefecht {
                     if let Some((_, h)) = sim.world().ray_cast(q + Vec3::new(0.0, 25.0, 0.0), -Vec3::Y, 90.0, &Filter::mask(EBENE_WELT)) {
                         q.y = h.point.y;
                     }
+                    // (one that falls into the water goes out)
+                    let tief = self.wasser.as_ref().map_or(0.0, |w| w.wasser(q.x, q.z));
+                    if tief > 0.25 {
+                        ins_wasser.push(q + Vec3::new(0.0, tief, 0.0));
+                        continue;
+                    }
                     self.nebel.push(Nebelwolke::neu(q));
                 }
             }
@@ -531,6 +543,10 @@ impl Gefecht {
             }
             let bemannt = ich.is_some() || auftrag.is_some() || self.panzer[i].kreist();
             self.zustand(sim, i, bemannt, laute);
+        }
+        for q in ins_wasser {
+            self.melden(Was::Wasser, q, Vec3::Y, -Vec3::Y, None);
+            self.gross(0.3);
         }
         self.kuppeln(sim);
         self.laden(sim, spieler.is_some());
@@ -865,6 +881,21 @@ impl Gefecht {
                     return false;
                 }
             }
+            // ---- (water) its surface before all that: what is armed bursts there, the rest goes under with a splash
+            if let Some((t, p)) = self.wasser.as_ref().and_then(|w| crate::waten::durchs_wasser(w, g.ort, d, l)) {
+                if t < erster.as_ref().map_or(grenze, |e| e.0.min(grenze)) {
+                    if scharf {
+                        self.sprengen(sim, p + Vec3::new(0.0, 0.05, 0.0), &w, g.von, None, g.nr, laute);
+                    } else {
+                        self.melden(Was::Wasser, p, Vec3::Y, d, None);
+                        self.gross(w.kaliber / 88.0);
+                        if w.kaliber >= GEWEHR {
+                            laute.push(Laut { art: LautArt::Einschlag, ort: p });
+                        }
+                    }
+                    return false;
+                }
+            }
             if let Some((_, i, e)) = erster {
                 self.treffen(sim, i, &e, g, d, laute);
                 if scharf && e.ausgang != Ausgang::Kette {
@@ -1051,7 +1082,7 @@ impl Gefecht {
     }
 
     /// how big the last thing was that happened
-    fn gross(&mut self, mass: f64) {
+    pub(crate) fn gross(&mut self, mass: f64) {
         if let Some(v) = self.vorfaelle.last_mut() {
             v.mass = mass;
         }

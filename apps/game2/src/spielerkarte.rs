@@ -22,6 +22,7 @@ use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
 use game2_core::pegasus::Form;
+use game2_core::fluss;
 use game2_core::munster::{self, Gelaende, BAHN_B, BAHN_ENDE, BAHN_X, BAHN_Z, FURT, GRABEN, HALB, STRASSE_B, ZAUN};
 use game2_core::spiel::{Modus, Spiel};
 use gfx::{Surface, FMT_XRGB};
@@ -119,7 +120,7 @@ impl Grund {
         let masse = munster::Kollision::eingebaut().unwrap_or_default();
         let mut kaesten = Vec::new();
         // (what only stands about is no building)
-        for b in g.bauten.iter().filter(|b| b.art != "drohne" && (!b.art.starts_with("k_") || b.art == "k_huette")) {
+        for b in g.bauten.iter().filter(|b| b.art != "drohne" && (!b.art.starts_with("k_") || b.art == "k_huette") && (!b.art.starts_with("fluss") || b.art == "flusswand")) {
             let rot = Quat::from_axis_angle(Vec3::Y, b.gier);
             let (u, v) = (rot.rotate(Vec3::X), rot.rotate(Vec3::Z));
             for &[x0, _, z0, x1, _, z1] in masse.von(b.art) {
@@ -142,7 +143,11 @@ impl Grund {
             let allein = waldig(munster::wald(b.ort.x, b.ort.z)) < 0.5;
             baeume[feld_von(b.ort.z) * FELDER + feld_von(b.ort.x)].push([b.ort.x as f32, b.ort.z as f32, krone as f32, f32::from(u8::from(allein))]);
         }
-        Grund { strassen: teile(&g.beton), wege: teile(&g.sand), kaesten, baeume }
+        let mut strassen = teile(&g.beton);
+        // (the bridge over the river)
+        let [bx, bz, halb] = fluss::BRUECKE;
+        strassen.push([bx - halb, bz, bx + halb, bz]);
+        Grund { strassen, wege: teile(&g.sand), kaesten, baeume }
     }
 }
 
@@ -232,7 +237,6 @@ pub fn malen(g: &Gelaende, grund: &Grund, mpp: f64, x0: f64, z0: f64, w: usize, 
     };
     let boden = |x: f64, z: f64| g.boden(x, z).map(|v| v as f64 / 255.0);
     let beton = |x: f64, z: f64| [f64::from(u8::from(g.beton_da(x, z))), 0.0, 0.0, 0.0];
-    let spiegel = munster::wasserspiegel();
     let mut bild = alloc::vec![[0.0f64; 3]; w * h];
     for py in 0..h {
         for px in 0..w {
@@ -244,9 +248,8 @@ pub fn malen(g: &Gelaende, grund: &Grund, mpp: f64, x0: f64, z0: f64, w: usize, 
             c = mix(c, WALD, 0.92 * waldig(wald));
             let platte = glatt(0.3, 0.7, zwischen_1m(x, z, &beton)[0]);
             c = mix(c, BETON, platte);
-            // ---- the pool's water and its edge
-            let (fa, fb) = ((x - FURT[0]) / FURT[2], (z - FURT[1]) / FURT[3]);
-            let tief = if fa * fa + fb * fb < 1.7 { spiegel - hh } else { -9.0 };
+            // ---- the pool's and the river's water and their edge
+            let tief = g.spiegel(x, z).map_or(-9.0, |s| s - hh);
             let quer = |dh: f64| dh.abs() / steil.max(1e-3) / mpp;
             if tief > -0.5 {
                 c = mix(c, WASSER, glatt(-0.02, 0.06, tief));
@@ -395,6 +398,30 @@ pub fn bild(px: &[u8], w: usize, h: usize) -> Rc<Surface> {
         s.px[y * stride..y * stride + 4 * w].copy_from_slice(&px[y * 4 * w..(y + 1) * 4 * w]);
     }
     Rc::new(s)
+}
+
+impl Spielerkarte {
+    /// (water) the names at the river; nearer the widths of the test ditch's crossings, the ford's and the deep place's depth
+    fn am_fluss(&self, ui: &mut Ui, e: f64) {
+        let nah = mpp(self.stufe) < 2.2;
+        let mut wort = |x: f64, z: f64, text: &str, px: f64| {
+            let p = self.punkt([x, z]);
+            hell_schrift(ui, p[0], p[1], text, (px * e) as i32, true, 0xFF1F_3A52, 1);
+        };
+        wort(fluss::PLATZ[0], fluss::PLATZ[1], &t("Uferplatz"), 13.0);
+        wort(fluss::BRUECKE[0], fluss::BRUECKE[1] - 14.0 * mpp(self.stufe), &t("Brücke"), 13.0);
+        let furt = fuell(&t("Furt {} m"), &[crate::texte::meter(fluss::FURT_TIEFE)]);
+        wort(fluss::FURT[0], fluss::FURT[1] - 14.0 * mpp(self.stufe), &furt, 13.0);
+        wort(fluss::DAMM[0] - 34.0, 768.0, &t("Testgraben"), 13.0);
+        if nah {
+            for u in &fluss::UEBERGAENGE {
+                let [x, z] = u.ort(0.0, 0.0);
+                wort(x, z, &format!("{:.0} m", u.weite), 12.0);
+            }
+            let tief = fuell(&t("tief: {} m"), &[crate::texte::meter(fluss::TIEF_TIEFE)]);
+            wort(fluss::TIEF[0], fluss::TIEF[1], &tief, 12.0);
+        }
+    }
 }
 
 /// the whole area (and what the map shows beyond it) in a square of `n` px, for the home screen
@@ -983,6 +1010,7 @@ impl Spielerkarte {
             let p = self.punkt([x, z]);
             hell_schrift(ui, p[0], p[1], &t(name), (13.0 * e) as i32, true, 0xFF26_2A22, 1);
         }
+        self.am_fluss(ui, e);
         // ---- what the Pegasus found
         self.fliegt = crate::pegasus_hud::drin(s).is_some();
         self.art = self.art.min(self.arten() as u8 - 1);

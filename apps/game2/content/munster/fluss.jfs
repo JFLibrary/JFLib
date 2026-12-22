@@ -1,0 +1,195 @@
+// (Munster) Was am Fluss und am Testgraben steht (game2_core fluss.rs stellt es hin): vorn ist +z.  Neutrale Zeichen, keine echten.
+//   modeltool fluss.jfs --param art=wand --out DIR --cameras --tex 512
+//   art=wand    die Betonkante eines Übergangs, 17,2 m entlang x: vorn (z = 0) fällt sie senkrecht ins Wasser, oben (y = 0) liegt die Brücke auf
+//       schild  die Tafel eines Übergangs mit seiner Weite (weite=16), von beiden Seiten zu lesen
+//       tafel   dieselbe Tafel mit einem Wort (wort=furt, tief, rampe, ufer)
+//       pegel   eine Latte im Wasser, y = 0 ist der Wasserspiegel      stange  rot und weiß: so weit reicht die Furt (y = 0: der Spiegel)
+//       bruecke die feste Brücke, 45 m entlang x, y = 0 ist die Fahrbahn
+//       rohr    der Durchlass unter dem Straßendamm, 22 m entlang z, y = 0 ist die Straße
+//       steine  ein paar große Steine am Ufer (variante=1..3)
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+let art = params.get("art", "wand")
+let weite = int(params.get("weite", 16))
+let wort = params.get("wort", "furt")
+let variante = int(params.get("variante", 1))
+let s = b.neu()
+mat.nimm(["farbe_weiss", "farbe_schwarz", "farbe_gelb", "farbe_rot", "stahl", "stahl_dunkel", "zink", "sichtbeton", "sichtbeton_innen", "granit"])
+
+fn text(t, hoch, x, y, z) {
+  let m = geom.text(t, "Inter SemiBold", hoch, 0.006, {tolerance: hoch / 60}).m
+  return m.move(x - m.bounds().center.x, y, z)
+}
+
+fn wand() {
+  let L = 8.6
+  // vier Blöcke mit Fugen, oben ein Balken, der 6 cm vorsteht und eine Stahlkante trägt
+  for i in 0..4 {
+    let x = -L + i * L / 2
+    b.dazu(s, "wand", "sichtbeton", kasten(x + 0.012, -4.6, -1.40, x + L / 2 - 0.012, -0.42, -0.06, 0.015))
+    b.dazu(s, "balken", "sichtbeton", kasten(x + 0.006, -0.42, -1.40, x + L / 2 - 0.006, 0.012, 0.0, 0.02))
+    for q in [0.25, 0.75] { b.dazu(s, "entwaesserung", "stahl_dunkel", geom.cylinder(0.05, 0.10, 12).rotate_x(90).move(x + q * L / 2, -0.95, -0.08)) }
+  }
+  b.dazu(s, "kante", "stahl", kasten(-L + 0.02, -0.10, -0.12, L - 0.02, 0.020, 0.008))
+  // eine Leiter: wer hineinfällt, kommt wieder heraus
+  for x in [-6.62, -6.18] { b.dazu(s, "leiter holm", "zink", kasten(x - 0.025, -4.2, 0.10, x + 0.025, 0.55, 0.16)) }
+  for i in 0..15 { b.dazu(s, "leiter sprosse", "zink", geom.cylinder(0.014, 0.42, 8).rotate_z(-90).move(-6.61, -4.05 + 0.30 * i, 0.13)) }
+  for y in [-3.4, -1.9, -0.3] { for x in [-6.62, -6.18] { b.dazu(s, "leiter halter", "stahl_dunkel", kasten(x - 0.02, y - 0.03, -0.07, x + 0.02, y + 0.03, 0.11)) } }
+  // die Mitte der Fahrspur: zwei gelbe Striche auf dem Balken
+  for x in [-2.0, 2.0] { b.dazu(s, "strich", "farbe_gelb", kasten(x - 0.08, 0.005, -1.30, x + 0.08, 0.018, -0.16)) }
+}
+
+// eine Tafel 1,9 x 1,25 m auf zwei Pfosten, beide Seiten gleich
+fn blatt(zeichen) {
+  for q in [-1, 1] {
+    b.dazu(s, "pfosten", "zink", geom.cylinder(0.038, 3.05, 12).move(q * 0.72, -0.55, 0))
+    b.dazu(s, "pfosten kappe", "stahl_dunkel", geom.cylinder(0.043, 0.02, 12).move(q * 0.72, 2.50, 0))
+  }
+  b.dazu(s, "tafel blech", "zink", kasten(-0.96, 1.22, 0.036, 0.96, 2.46, 0.042))
+  b.dazu(s, "tafel blech", "zink", kasten(-0.96, 1.22, -0.042, 0.96, 2.46, -0.036))
+  for q in [-1, 1] {
+    let um = fn(m) { return q > 0 ? m : m.rotate_y(180) }
+    b.dazu(s, "tafel feld", "farbe_weiss", um(kasten(-0.94, 1.24, 0.0415, 0.94, 2.44, 0.0455)))
+    b.dazu(s, "tafel rand", "farbe_schwarz", um(geom.region([[[-0.92, 1.26], [0.92, 1.26], [0.92, 2.42], [-0.92, 2.42]], [[-0.89, 1.29], [0.89, 1.29], [0.89, 2.39], [-0.89, 2.39]]], 0.004).move(0, 0, 0.0445)))
+    zeichen(um)
+  }
+}
+
+// Wellen: zwei Schlangenlinien aus Stücken
+fn wellen(um, x0, x1, y, dick, farbe) {
+  let n = 16
+  for z in 0..2 {
+    let l = []
+    for i in 0..n {
+      let xa = x0 + (x1 - x0) * i / n
+      let xb = x0 + (x1 - x0) * (i + 1) / n
+      let f = fn(x) { return y - 0.13 * z + 0.035 * math.sin((x - x0) / (x1 - x0) * 18.85) }
+      l.push(geom.extrude([[xa, f(xa)], [xb, f(xb)], [xb, f(xb) + dick], [xa, f(xa) + dick]], 0.004).move(0, 0, 0.0445))
+    }
+    b.dazu(s, "wellen", farbe, um(geom.merge(l)))
+  }
+}
+
+fn schild() {
+  blatt(fn(um) {
+    b.dazu(s, "schrift", "farbe_schwarz", um(text("${weite} m", 0.42, 0, 1.86, 0.0445)))
+    // darunter der Graben im Schnitt mit dem Maßpfeil darüber
+    let h = 0.11 + 0.016 * weite
+    for q in [-1, 1] { b.dazu(s, "schnitt", "farbe_schwarz", um(geom.extrude(q > 0 ? [[h, 1.36], [0.82, 1.36], [0.82, 1.58], [h, 1.58]] : [[-0.82, 1.36], [-h, 1.36], [-h, 1.58], [-0.82, 1.58]], 0.004).move(0, 0, 0.0445))) }
+    b.dazu(s, "pfeil", "farbe_rot", um(kasten(-h + 0.05, 1.655, 0.0445, h - 0.05, 1.675, 0.0485)))
+    for q in [-1, 1] { b.dazu(s, "pfeil", "farbe_rot", um(geom.extrude(q > 0 ? [[h - 0.08, 1.625], [h, 1.665], [h - 0.08, 1.705]] : [[-h + 0.08, 1.705], [-h, 1.665], [-h + 0.08, 1.625]], 0.004).move(0, 0, 0.0445))) }
+  })
+}
+
+fn tafel() {
+  let worte = {furt: ["FURT", "1,0 m"], tief: ["TIEF", "5,5 m"], rampe: ["RAMPE", ""], ufer: ["UFERPLATZ", ""]}.get(wort, nil)
+  assert(worte != nil, "fluss.jfs: wort=${wort} gibt es nicht")
+  blatt(fn(um) {
+    b.dazu(s, "schrift", "farbe_schwarz", um(text(worte[0], wort == "ufer" ? 0.27 : 0.34, 0, 1.96, 0.0445)))
+    if worte[1] != "" { b.dazu(s, "schrift", "farbe_schwarz", um(text(worte[1], 0.30, 0, 1.40, 0.0445))) } else { wellen(um, -0.72, 0.72, 1.62, 0.045, "farbe_schwarz") }
+  })
+}
+
+fn pegel() {
+  b.dazu(s, "pfahl", "stahl_dunkel", kasten(-0.05, -4.2, -0.05, 0.05, 1.55, 0.05))
+  b.dazu(s, "latte", "farbe_weiss", kasten(-0.11, -1.6, 0.05, 0.11, 1.6, 0.075))
+  for i in 0..32 { if i % 2 == 0 { b.dazu(s, "teilung", "farbe_schwarz", kasten(i % 4 == 0 ? -0.10 : 0.01, -1.6 + 0.10 * i, 0.0745, i % 4 == 0 ? -0.01 : 0.10, -1.5 + 0.10 * i, 0.078)) } }
+  for i in 0..3 { b.dazu(s, "ziffer", "farbe_rot", text("${i - 1}", 0.13, 0.055, -0.96 + i * 1.0, 0.0745)) }
+}
+
+fn stange() {
+  for i in 0..14 { b.dazu(s, i % 2 == 0 ? "stange rot" : "stange weiss", i % 2 == 0 ? "farbe_rot" : "farbe_weiss", geom.cylinder(0.045, 0.30, 12).move(0, -2.4 + 0.30 * i, 0)) }
+  b.dazu(s, "stange kopf", "stahl_dunkel", geom.cylinder(0.05, 0.03, 12).move(0, 1.79, 0))
+}
+
+fn bruecke() {
+  let H = 22.05
+  // die Fahrbahnplatte in drei Feldern, darunter vier Balken
+  for q in [[-H, -7.0], [-7.0, 7.0], [7.0, H]] {
+    b.dazu(s, "platte", "sichtbeton", kasten(q[0] + 0.01, -0.30, -4.0, q[1] - 0.01, 0.0, 4.0, 0.02))
+    for z in [-3.0, -1.0, 1.0, 3.0] { b.dazu(s, "balken", "sichtbeton_innen", kasten(q[0] + 0.05, -0.98, z - 0.25, q[1] - 0.05, -0.28, z + 0.25)) }
+  }
+  for z in [-1, 1] {
+    b.dazu(s, "schrammbord", "sichtbeton", kasten(-H, -0.02, z > 0 ? 3.62 : -4.02, H, 0.24, z > 0 ? 4.02 : -3.62, 0.02))
+    b.dazu(s, "schrammbord strich", "farbe_weiss", kasten(-H + 0.1, 0.235, z > 0 ? 3.66 : -3.78, H - 0.1, 0.246, z > 0 ? 3.78 : -3.66))
+    for i in 0..19 { b.dazu(s, "gelaender pfosten", "stahl", kasten(-H + 0.45 + 2.4 * i - 0.04, 0.22, z * 3.88 - 0.04, -H + 0.45 + 2.4 * i + 0.04, 1.15, z * 3.88 + 0.04)) }
+    for y in [0.62, 1.12] { b.dazu(s, "gelaender holm", "stahl", kasten(-H + 0.2, y - 0.035, z * 3.88 - 0.03, H - 0.2, y + 0.035, z * 3.88 + 0.03)) }
+  }
+  // zwei Pfeiler im Fluss, rund angeströmt, mit einem Kopfbalken
+  for x in [-7, 7] {
+    b.dazu(s, "pfeiler", "sichtbeton", geom.merge(kasten(x - 0.45, -7.2, -3.0, x + 0.45, -1.40, 3.0), geom.cylinder(0.45, 5.80, 24).move(x, -7.2, -3.0), geom.cylinder(0.45, 5.80, 24).move(x, -7.2, 3.0)))
+    b.dazu(s, "pfeiler kopf", "sichtbeton", kasten(x - 0.65, -1.42, -3.75, x + 0.65, -0.96, 3.75, 0.03))
+  }
+  // die Widerlager an beiden Enden
+  for q in [-1, 1] {
+    b.dazu(s, "widerlager", "sichtbeton", kasten(q > 0 ? H - 1.6 : -H, -5.6, -4.3, q > 0 ? H : -H + 1.6, -0.96, 4.3, 0.03))
+  }
+}
+
+/// der Umriss einer Rohröffnung in der Stirnwand
+fn loch(x) { return [[x + 0.92 * math.cos(-0.261799 * i), -2.35 + 0.92 * math.sin(-0.261799 * i)] for i in 0..24] }
+
+fn rohr() {
+  for q in [-1, 1] {
+    let um = fn(m) { return q > 0 ? m : m.rotate_y(180) }
+    // eine Stirnwand im Hang des Damms, mit drei Rohren
+    b.dazu(s, "stirnwand", "sichtbeton", um(geom.region([[[-6.4, -4.4], [6.4, -4.4], [5.2, -0.75], [-5.2, -0.75]],
+      loch(-3.0), loch(0.0), loch(3.0)], 0.45).move(0, 0, 7.55)))
+    b.dazu(s, "stirnwand balken", "sichtbeton", um(kasten(-5.4, -0.80, 7.45, 5.4, -0.52, 8.12, 0.02)))
+    for x in [-3.0, 0.0, 3.0] {
+      b.dazu(s, "rohr", "sichtbeton_innen", um(geom.lathe([[0.80, -3.2], [0.80, 0.42], [0.95, 0.42], [0.95, -3.2]], 28).rotate_x(90).move(x, -2.35, 7.95)))
+      // (weiter drinnen ist es dunkel)
+      b.dazu(s, "rohr dunkel", "farbe_schwarz", um(geom.cylinder(0.86, 0.04, 24).rotate_x(90).move(x, -2.35, 4.78)))
+    }
+  }
+}
+
+fn stein(l, h, t, samen) {
+  let k = cage.box(l, h, t, 3, 2, 2)
+  let z = w.samen("flussstein ${samen}")
+  let r = fn(a, b) { return w.zw(z, a, b) }
+  for q in [[1, 1, 1], [1, 1, -1], [-1, 1, 1], [-1, 1, -1]] {
+    k = k.soft_move([q[0] * l / 2, h, q[2] * t / 2], 0.55 * l, [-q[0] * l * r(0.10, 0.22), -h * r(0.12, 0.38), -q[2] * t * r(0.08, 0.24)])
+  }
+  let m = k.mesh(1).jitter(0.018 * l, samen)
+  let g = m.bounds()
+  return m.move(-g.center.x, -g.min.y - 0.34 * h, -g.center.z).rotate_y(r(0, 360)).smooth(40)
+}
+
+fn steine() {
+  let l = [
+    [[0, 0, 1.15, 0.80, 0.90], [1.05, 0.35, 0.62, 0.46, 0.52], [-0.95, 0.55, 0.50, 0.38, 0.44], [0.35, 1.0, 0.36, 0.26, 0.30], [-0.45, -0.85, 0.42, 0.30, 0.36]],
+    [[-0.3, 0, 0.86, 0.60, 0.72], [0.75, -0.3, 0.70, 0.50, 0.58], [0.45, 0.72, 0.44, 0.32, 0.36], [-1.15, 0.5, 0.36, 0.26, 0.32], [1.55, 0.45, 0.32, 0.24, 0.28], [-0.7, -0.8, 0.30, 0.22, 0.26]],
+    [[0.1, 0, 1.45, 0.72, 1.05], [-1.25, -0.35, 0.52, 0.40, 0.46], [1.15, 0.65, 0.48, 0.34, 0.40]]][variante - 1]
+  let i = 0
+  for q in l {
+    b.dazu(s, "stein ${i}", "granit", stein(q[2], q[3], q[4], 10 * variante + i).uv(1.0).move(q[0], 0, q[1]))
+    i = i + 1
+  }
+}
+
+let ARTEN = {wand: wand, schild: schild, tafel: tafel, pegel: pegel, stange: stange, bruecke: bruecke, rohr: rohr, steine: steine}
+assert(ARTEN.get(art, nil) != nil, "fluss.jfs: art=${art} gibt es nicht")
+model.name("Fluss ${art}")
+ARTEN[art]()
+b.fertig(s)
+model.exempt(["pfosten", "pfahl", "latte", "stange rot", "stange weiss", "leiter holm", "gelaender holm", "gelaender pfosten", "schrammbord*", "balken", "platte", "pfeiler kopf", "stirnwand balken"], ["free_end"])
+model.exempt(["stirnwand"], ["open"])
+model.exempt(["stein*"], ["floats"])
+model.allow("entwaesserung", "wand")
+model.allow("leiter *", ["leiter *", "wand", "balken"])
+model.allow("strich", "balken")
+model.allow("kante", ["balken", "wand"])
+model.allow("teilung", "ziffer")
+model.allow("stange kopf", "stange *")
+model.allow("platte", ["balken", "schrammbord"])
+model.allow("schrammbord strich", "schrammbord")
+model.allow("gelaender *", ["gelaender *", "schrammbord*"])
+model.allow("pfeiler*", ["pfeiler*", "balken"])
+model.allow("widerlager", ["balken", "platte", "schrammbord"])
+model.allow("rohr*", ["rohr*", "stirnwand"])
+model.allow("stirnwand balken", "stirnwand")
+model.camera("vorn", {wand: [9, 2.5, 11], bruecke: [14, 5, 34], rohr: [9, 3, 17], steine: [2.2, 1.7, 3.4], pegel: [0.7, 0.8, 3.2], stange: [1.0, 1.0, 4.4]}.get(art, [1.2, 1.7, 4.4]),
+  {wand: [0, -1.6, 0], bruecke: [0, -1.6, 0], rohr: [0, -2, 6], steine: [0, 0.2, 0], pegel: [0, 0, 0], stange: [0, 0, 0]}.get(art, [0, 1.5, 0]), 46, 1100, 800)
