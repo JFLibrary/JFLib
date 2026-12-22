@@ -958,6 +958,10 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         let ziel = a(0.0, if gross { 5.2 } else { 1.1 }, 0.0);
         foto(&mut st, &name, a(-0.95 * d, if gross { 12.0 } else { 2.3 }, 1.45 * d), ziel, 48.0)?;
         foto(&mut st, &format!("{name}_heck"), a(1.1 * d, if gross { 8.0 } else { 2.9 }, -1.35 * d), ziel, 48.0)?;
+        if n == "c160" {
+            // (the apron from above: the jet and both transports side by side)
+            foto(&mut st, &format!("{name}_vorfeld"), a(-26.0, 30.0, 74.0), a(-8.0, 2.0, 0.0), 68.0)?;
+        }
         st.s.benutzen(&format!("panzer:{nr}"));
         lauf(&mut st.s, 60, &Eingabe::default());
         if n == "a400m" || n == "c160" {
