@@ -336,7 +336,7 @@ impl Ki {
     fn suchen(&self, b: &Lagebild, auge: Vec3, seite: u8) -> Option<usize> {
         let mut best: Option<(f64, usize)> = None;
         for (i, z) in b.ziele.iter().enumerate() {
-            if z.wrack || z.seite == seite {
+            if z.wrack || z.geparkt || z.seite == seite {
                 continue;
             }
             let d = weite(z.lage.pos, auge);
@@ -534,7 +534,7 @@ impl Ki {
     fn haubitze(&mut self, b: &Lagebild, p: &Panzer, l: &physics::Iso, nebel: bool) -> Auftrag {
         let mut a = Auftrag { bremse: true, nebel, ..Auftrag::default() };
         self.tun = Tun::Steht;
-        let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && !z.luft && z.seite != p.seite && weite(z.lage.pos, l.pos) > 120.0).min_by(|x, y| weite(x.1.lage.pos, l.pos).total_cmp(&weite(y.1.lage.pos, l.pos))).map(|x| x.0);
+        let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && !z.geparkt && !z.luft && z.seite != p.seite && weite(z.lage.pos, l.pos) > 120.0).min_by(|x, y| weite(x.1.lage.pos, l.pos).total_cmp(&weite(y.1.lage.pos, l.pos))).map(|x| x.0);
         if neu != self.ziel || self.schuesse as u64 != p.schuss.map_or(0, |s| s.nr as u64) {
             // (another place for every shell)
             self.ziel = neu;
@@ -564,7 +564,7 @@ impl Ki {
         // whom: the nearest of the others, those in the air last
         if (b.uhr + 3 * self.nr as u64).is_multiple_of(30) || self.ziel.is_some_and(|i| b.ziele[i].wrack) {
             let wert = |z: &Ziel| weite(z.lage.pos, l.pos) + if z.luft { 400.0 } else { 0.0 };
-            let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && z.seite != p.seite).min_by(|x, y| wert(x.1).total_cmp(&wert(y.1))).map(|x| x.0);
+            let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && !z.geparkt && z.seite != p.seite).min_by(|x, y| wert(x.1).total_cmp(&wert(y.1))).map(|x| x.0);
             if neu != self.ziel {
                 (self.ziel, self.gesehen, self.dort) = (neu, 0.0, 0.0);
                 self.punkt = neu.map_or(self.punkt, |i| (Gruppe::Wanne, b.ziele[i].bau.mitte));
@@ -683,7 +683,7 @@ impl Ki {
         self.neu -= DT;
         if self.neu <= 0.0 {
             self.neu = 9.0;
-            let ziel = b.ziele.iter().filter(|z| !z.wrack && z.seite != seite).min_by(|x, y| weite(x.lage.pos, l.pos).total_cmp(&weite(y.lage.pos, l.pos)));
+            let ziel = b.ziele.iter().filter(|z| !z.wrack && !z.geparkt && z.seite != seite).min_by(|x, y| weite(x.lage.pos, l.pos).total_cmp(&weite(y.lage.pos, l.pos)));
             // (a find of the Pegasus not too far off goes before)
             let ziel = self.hinweis(b, l.pos, 1400.0, false).or(ziel.map(|z| z.lage.pos));
             match ziel {

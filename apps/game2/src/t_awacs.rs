@@ -622,6 +622,28 @@ fn gefecht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(a(&mit).an && a(&mit).radar && !a(&mit).uebung && sah > 60, || format!("im Gefecht ist der Hubschrauber nur {sah} Takte auf dem Radar"));
     c.check(mit.gefecht.as_ref().is_some_and(|g| g.panzer[0].kreist() && g.an), || String::from("im Gefecht fliegt sie nicht weiter"));
     c.note(&format!("im Gefecht: {:.0} von 45 s ein Luftziel auf der Karte", f64::from(sah) * DT));
+    // ---- empty on its place nobody goes for it; with a crew it is a target like the others
+    let mut ziel = [0; 2];
+    for (k, n) in ziel.iter_mut().enumerate() {
+        let mut s = spiel_mit(g, &[ART], &[(Art::T90M, -760.0, -324.0)])?;
+        // (far off one of its own that fights: without one the fight would be over at once)
+        let o = (Vec3::new(900.0, g.hoehe(900.0, 900.0) + 0.05, 900.0), 0.0);
+        s.panzer_dazu(Art::Leopard, o, o);
+        if let Some(g) = s.gefecht.as_mut() {
+            g.partei(0);
+        }
+        // (the fight begins with everything new on its place)
+        s.tick(&Eingabe { gefecht: true, ..NICHTS });
+        s.panzer_aussteigen();
+        if let Some(x) = s.gefecht.as_mut().and_then(|g| g.panzer[0].kabine_mut()) {
+            x.besetzt = k == 1;
+        }
+        for _ in 0..60 * 20 {
+            s.tick(&NICHTS);
+            *n += u32::from(s.gefecht.as_ref().is_some_and(|g| g.ki[1].ziel == Some(0)));
+        }
+    }
+    c.check(ziel[0] == 0 && ziel[1] > 120, || format!("auf ihrem Platz ist sie leer {} Takte lang ein Ziel, besetzt {}", ziel[0], ziel[1]));
     Ok(())
 }
 

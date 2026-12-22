@@ -602,6 +602,7 @@ impl Panzer {
             tempo: sim.velocity(self.koerper).map_or(Vec3::ZERO, |v| v.0),
             turm_da: e.is_none_or(|e| e.turm_ab.is_none()),
             wrack: e.is_some(),
+            geparkt: self.steht_leer(),
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
         }
     }

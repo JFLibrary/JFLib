@@ -265,6 +265,11 @@ impl Panzer {
         !self.zerstoert() && self.pegasus().is_some_and(|p| p.1.bahn.an) && self.jet().is_some_and(|j| !j.boden && !j.leer)
     }
 
+    /// an E-3A stands on its place and nobody was in it yet: the others leave it alone, else it would be gone before somebody could start it
+    pub(crate) fn steht_leer(&self) -> bool {
+        self.bau.art == Art::E3A && self.pegasus().is_some_and(|p| !p.1.besetzt) && self.flug.as_ref().is_some_and(|f| !f.luft)
+    }
+
     /// high enough for the autopilot
     pub(crate) fn hoch_genug(&self) -> bool {
         self.flug.as_ref().is_some_and(|f| f.luft && f.ueber > FREI)
