@@ -4932,7 +4932,7 @@ Säulen der Wracks. Kurzer Rauch (Schuss, Einschlag, Staub) verdeckt nur im Bild
 für Bild und Regel.
 
 **Was es kostet** (RTX 2070 SUPER, 1080p, das ruhigste Zehntel der Bilder, vorher -> nachher): acht Nebelwolken von außen 0,58 -> 1,24 ms, mitten darin 0,52 -> 0,34;
-zehn Wracks und sechzehn Wolken um die Kamera 1,39 -> 1,26, quer dazu 1,27 -> 1,09, aus 200 m 0,33 -> 0,45; eine große Schlacht 0,25 bis 0,33 -> 0,46 bis 0,78, in ihrem dichtesten
+zehn Wracks und sechzehn Wolken um die Kamera 1,39 -> 1,38 bis 1,58, quer dazu 1,18 -> 1,09, aus 200 m 0,33 -> 0,57; eine große Schlacht 0,25 bis 0,33 -> 0,46 bis 0,78, in ihrem dichtesten
 Augenblick 1,71 -> 1,91; die Stadt 0,25 wie vorher. Die Regel rechnet im schlimmsten Fall (24 Säulen, 40 Wolken, 24 Wirbel) eine halbe Millisekunde im Takt, ein Blick
 0,6 µs. Der Platz für Teilchen (`bild_panzer.rs` `TEILCHEN`) ist sechsmal so groß (31 MB mehr auf der GPU): In einer großen Schlacht werden bis 6600 in der Sekunde geboren, mit dem alten Platz
 wären die Säulen nach wenigen Sekunden abgerissen.

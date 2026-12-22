@@ -768,26 +768,28 @@ fn inside_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     }
     x.s.set_time(1.5);
     shot(t, dev, &mut x, "the frame before")?;
-    let a = seen(t, dev, &x.s)?;
     x.s.set_time(1.5 + 1.0 / 60.0);
     shot(t, dev, &mut x, "in the smoke")?;
     let z = seen(t, dev, &x.s)?;
     let f = 1.0 / { let (si, co) = cpu::sincos(0.5); si / co };
-    let on = |q: &[f32; 40], deep: f64| [0.5 * f * H as f64 / W as f64 * q[0] as f64 / deep, -0.5 * f * (q[1] as f64 - 3.0) / deep];
+    let on = |q: V3, deep: f64| [0.5 * f * H as f64 / W as f64 * q[0] / deep, -0.5 * f * (q[1] - 3.0) / deep];
     let (mut worst, mut most, mut own, mut around, mut n) = (0.0f64, 0.0f64, 0.0f64, 0, 0);
     for l in &z.list {
         let k = l[1] as usize;
-        let (was, is) = (&a.ready[k], &z.ready[k]);
+        // (where its middle is by the closed form: one around the eye is drawn as a veil before it)
+        let (is, rec) = (&z.ready[k], &z.recs[k]);
+        let age = z.age(rec);
+        let (was, now) = (render3d::smoke::place(rec, age - 1.0 / 60.0), render3d::smoke::place(rec, age));
         let half = is[3] as f64;
-        let (d0, d1) = (10.0 - was[2] as f64, 10.0 - is[2] as f64);
+        let (d0, d1) = (10.0 - was[2], 10.0 - now[2]);
         let more = (half - d1).max(0.0);
-        let (p0, p1) = (on(was, d0 + more), on(is, d1 + more));
+        let (p0, p1) = (on(was, d0 + more), on(now, d1 + more));
         for c in 0..2 {
             let m = is[24 + c] as f64;
             worst = worst.max((m - (p0[c] - p1[c])).abs());
             most = most.max(m.abs());
             if d1 > 0.02 && d0 > 0.02 {
-                own = own.max((on(was, d0)[c] - on(is, d1)[c]).abs());
+                own = own.max((on(was, d0)[c] - on(now, d1)[c]).abs());
             }
         }
         around += u32::from(more > 0.0);
