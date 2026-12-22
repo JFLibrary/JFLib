@@ -242,6 +242,11 @@ fn _torhaus(t) {
   let Z = ZIMMER
   schnitt.push(ht.kiste(Z.x0, Z.y - 0.12, Z.z0, Z.x1, Z.y + Z.h, Z.z1))
   schnitt.push(ht.kiste(G.x, Z.y - 0.12, ZTUER.z - ZTUER.w / 2, Z.x0 + 0.1, Z.y + ZTUER.h, ZTUER.z + ZTUER.w / 2))
+  // gegenüber eine Nische mit einer Bank für den, der am Tor wartet (die Torflügel gehen nur bis z 18,1 auf)
+  let nx = G.x - G.w / 2
+  schnitt.push(ht.kiste(nx - 0.42, 0.44, 15.95, nx + 0.2, 1.75, 17.35))
+  schnitt.push(geom.cylinder(0.7, 0.62, 24).rotate_z(-90).move(nx - 0.42, 1.75, 16.65))
+  t.push(_t(ht.kiste(nx - 0.43, 0.38, 15.9, nx + 0.06, 0.46, 17.4).bevel(0.012, 1).uv(1), "sandstein", "schloss gesims"))
   let fe = []
   // die Fenster des Zimmers: eins zum Hof, eins nach vorn, man sieht hindurch
   for q in [{x: (Z.x0 + Z.x1) / 2 + 0.6, z: G.z0, g: 180, zi: Z.z0}, {x: (Z.x0 + Z.x1) / 2, z: G.z1, g: 0, zi: Z.z1}] {
