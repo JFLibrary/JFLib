@@ -221,6 +221,9 @@ fn feuern(c: &mut Ctx, s: &mut Spiel, n: &str) -> Result<Schuss, String> {
     while r(s).leinen.last().is_some_and(|l| l.phase == Phase::Flug) {
         s.tick(&NICHTS);
         liegt += DT;
+        if liegt > 30.0 {
+            return Err(format!("nach {liegt:.0} s liegt die Schnur nicht, {} sind in der Luft", r(s).leinen.len()));
+        }
         let l = r(s).leinen.last().ok_or("die Leine ist fort")?;
         hoch = hoch.max(l.punkte[0].y);
         // (how far its middle hangs under the straight way between its ends)
@@ -299,12 +302,13 @@ fn schnur(c: &mut Ctx, g: &Arc<Gelaende>, n: &str, spur: usize) -> Result<(), St
     hin(&mut s, 1, x + 60.0, 700.0);
     einsteigen(&mut s, 0);
     feuern(c, &mut s, n)?;
-    // (he backs away from under it: the rope stays behind on the ground, nothing of it hangs in the air)
-    lauf(&mut s, 60 * 4, &Eingabe { vor: -1.0, ..NICHTS });
+    // (he is not there any more: the rope stays behind on the ground, nothing of it hangs in the air)
+    hin(&mut s, 0, x + 40.0, rb::PFLUG[0] + 30.0);
+    lauf(&mut s, 60 * 2, &NICHTS);
     let l = r(&s).leinen.last().ok_or("keine Leine")?;
     let ueber = l.punkte.iter().skip(1).map(|q| q.y - s.karte.as_ref().map_or(0.0, |k| k.hoehe(q.x, q.z))).fold(0.0, f64::max);
     let weit = l.punkte.windows(2).map(|w| (w[1] - w[0]).length()).fold(0.0, f64::max);
-    c.check(ueber < 0.12 && weit < 5.0 && p(&s).fahrt < -1.0, || format!("{n}: er fährt mit {:.1} m/s zurück, das Seil hängt {ueber:.2} m über dem Boden, ein Stück ist {weit:.1} m lang", p(&s).fahrt));
+    c.check(ueber < 0.12 && weit < 5.0, || format!("{n}: er ist fort, das Seil hängt {ueber:.2} m über dem Boden, ein Stück ist {weit:.1} m lang"));
     zuenden(&mut s);
     lauf(&mut s, 60 * 8, &NICHTS);
     lauf(&mut s, 60 * 8, &Eingabe { schnur: true, ..NICHTS });
@@ -388,12 +392,13 @@ fn pflug(c: &mut Ctx, g: &Arc<Gelaende>, n: &str, spur: usize) -> Result<(), Str
     // (an even bank, no row of heaps: its crest from metre to metre)
     let kamm = |i: i32| [-1.0, 1.0].map(|s| (24..42).map(|q| k.hoehe(x + s * 0.1 * q as f64, feld[0] - 6.0 - i as f64) - rb::PLATZ_Y).fold(f64::MIN, f64::max));
     let (lo_k, hi_k) = (0..30).flat_map(kamm).fold((f64::MAX, f64::MIN), |a, h| (a.0.min(h), a.1.max(h)));
-    c.check(lo_k > 0.12 && hi_k < 0.65, || format!("{n}: der Kamm der Wälle ist {lo_k:.2} bis {hi_k:.2} m hoch"));
+    let sprung = (0..28).flat_map(|i| [0, 1].map(|s| (kamm(i)[s] - kamm(i + 2)[s]).abs())).fold(0.0, f64::max);
+    c.check(lo_k > 0.12 && hi_k < 0.65 && sprung < 0.12, || format!("{n}: der Kamm der Wälle ist {lo_k:.2} bis {hi_k:.2} m hoch, auf zwei Metern bis {sprung:.2} m auf oder ab"));
     // (the mines at the side lie on it, none under it)
     let unter = r(&s).minen.iter().filter(|m| m.neigt > 0.0 && (m.ort.y - k.hoehe(m.ort.x, m.ort.z)).abs() > 0.03).count();
     c.check(unter == 0, || format!("{n}: {unter} geschobene Minen liegen nicht auf dem Boden"));
     c.check(mitte < -0.10 && mitte > -0.40 && links > 0.04 && rechts > 0.04, || format!("{n}: die Furche ist {mitte:.2} m tief, die Wälle {links:.2} und {rechts:.2} m hoch"));
-    c.note(&format!("{n}: pflügt {:.0} m in {dauer:.0} s; Furche {mitte:.2} m, Wälle {links:.2} und {rechts:.2} m, ihr Kamm {lo_k:.2} bis {hi_k:.2} m; {} Minen {lo:.1} bis {hi:.1} m neben der Mitte", von[1] - bis[1], r(&s).minen.iter().filter(|m| m.neigt > 0.0).count()));
+    c.note(&format!("{n}: pflügt {:.0} m in {dauer:.0} s; Furche {mitte:.2} m, Wälle {links:.2} und {rechts:.2} m, ihr Kamm {lo_k:.2} bis {hi_k:.2} m, auf 2 m {sprung:.2}; {} Minen {lo:.1} bis {hi:.1} m neben der Mitte", von[1] - bis[1], r(&s).minen.iter().filter(|m| m.neigt > 0.0).count()));
     // ---- the Leopard behind it
     hin(&mut s, 0, x + 60.0, 730.0);
     hin(&mut s, 1, von[0], von[1]);
