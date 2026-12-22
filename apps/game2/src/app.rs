@@ -292,7 +292,7 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
 
 /// what stands in the two rows on the park's concrete: what drives by itself
 fn auf_dem_hof(a: Art) -> bool {
-    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a)
+    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a) && !a.brueckenglied()
 }
 
 /// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
@@ -424,7 +424,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     // ---- the model list (2026-12-22), after all the others for the same reason: they stay where they stand, also in the fight
     let mut linie = game2_core::flugplatz::LINIE[3] - 4.0;
     let mut stellung = 0.0;
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !crate::raeumplatz::nur_dort(*a)) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !crate::raeumplatz::nur_dort(*a) && !a.brueckenglied()) {
         // (a jet on the flight line, beside the one before it)
         if art.jet().is_some() {
             let halb = s.gefecht.as_ref().and_then(|g| g.bau[art.nr()].luft.as_ref().and_then(|f| f.jet.as_ref()).map(|j| j.spitze.x.abs())).unwrap_or(6.0);
@@ -465,6 +465,22 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     if hat(Art::E3A) {
         let o = (Vec3::new(game2_core::flugplatz::LINIE_X, y, game2_core::awacs::STAND_Z), game2_core::flugplatz::STAND[2]);
         s.panzer_dazu(Art::E3A, o, o);
+    }
+    schwimmbruecken_hinstellen(s, &hat);
+}
+
+/// (Munster, water) the floating bridges' vehicles on the river's bank, as many of a kind as reach over it, and one for the player; the
+/// first beside the ramp they use.  Last of all: the others keep their numbers
+fn schwimmbruecken_hinstellen(s: &mut Spiel, hat: &impl Fn(Art) -> bool) {
+    for (art, n, erster) in game2_core::brueckenbau::STEHEN {
+        for k in 0..if hat(art) { n } else { 0 } {
+            let (o, gier) = game2_core::fluss::uferplatz(game2_core::fluss::UFER_REIHE + erster - k);
+            let o = (o + Vec3::new(0.0, 0.05, 0.0), gier);
+            s.panzer_dazu(art, o, o);
+            if let Some(g) = s.gefecht.as_mut() {
+                g.partei(0);
+            }
+        }
     }
 }
 

@@ -373,6 +373,8 @@ pub struct Bauart {
     pub pritsche: Option<[f64; 4]>,
     /// (wasser.rs) how deep it wades, what swims of it
     pub wasser: crate::wasser::Angaben,
+    /// (schwimmbruecke.rs) a link of a floating bridge
+    pub ponton: Option<crate::schwimmbruecke::Angaben>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -800,6 +802,7 @@ impl Bauart {
         let gabel = d.get("GABEL").map(|g| Gabel::lesen(g, &gelenke)).transpose()?;
         let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
         let wasser = crate::wasser::Angaben::lesen(&d, kette, gezogen.is_none(), w.masse)?;
+        let ponton = crate::schwimmbruecke::Angaben::lesen(&d, &gelenke)?;
         let b = Bauart {
             art,
             w,
@@ -874,6 +877,7 @@ impl Bauart {
                 if p.len() < 2 || p.windows(2).any(|w| w[1][0] >= w[0][0]) { Err(String::from("BRUECKE: das Profil von vorn nach hinten")) } else { Ok((0.5 * breite, p, bruecke_an?)) }
             }).transpose()?,
             wasser,
+            ponton,
             luft,
             haut: {
                 let mut v: Vec<f64> = koerper.iter().filter(|k| k.gruppe == Gruppe::Wanne).flat_map(|k| k.platten.iter().map(|p| p.1)).collect();

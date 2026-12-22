@@ -1265,7 +1265,9 @@ impl Eins {
         for (k, t) in self.gelenke.iter().enumerate() {
             // (the pilot of a jet has gone with its canopy and his seat)
             let fort = st.bruecke_weg && b.teil_der_bruecke(k) || b.schnur_fort(k, st.gelenke[k]) || st.jet.is_some_and(|j| j.leer) && matches!(b.gelenke[k].name.as_str(), "haube" | "sitz");
-            leg(s, t, &if fort { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else { gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k) })?;
+            // (a floating bridge's ramp hangs on its crane or lies on the bank)
+            let rampe = st.ponton.as_ref().zip(b.ponton.as_ref()).and_then(|(q, a)| a.stuecke.iter().zip(&q.teile).find(|(x, _)| x.gelenk == k).and_then(|(_, t)| *t));
+            leg(s, t, &if fort { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else if let Some(r) = rampe { l.mul(&r) } else { gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k) })?;
         }
         if !self.raketen.is_empty() {
             let i = an_iso(b, &l, st.turm, st.rohr, &st.gelenke, b.raketen_an);

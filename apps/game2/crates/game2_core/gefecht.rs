@@ -182,6 +182,8 @@ pub struct Gefecht {
     /// a rope: who tows whom; the bridges that lie: whose, where, their bodies; what the player is told
     pub seil: Option<(usize, usize)>,
     pub bruecken: Vec<Bruecke>,
+    /// floating bridges: who hangs on whom, what the computer's crews build (schwimmbruecke.rs)
+    pub schwimm: crate::schwimmbruecke::Verband,
     /// pallets, boxes, drums (ladung.rs)
     pub ladung: crate::ladung::Ladung,
     /// clearing lines on their way, the practice mines (raeumschnur.rs, minen.rs)
@@ -261,6 +263,7 @@ impl Gefecht {
             meldung: None,
             seil: None,
             bruecken: Vec::new(),
+            schwimm: Default::default(),
             ladung: crate::ladung::Ladung::default(),
             raeumen: Default::default(),
             ansage: None,
@@ -366,6 +369,7 @@ impl Gefecht {
                 *w = g.ruhe;
             }
         }
+        self.schwimm_neu();
         self.meldung = None;
         self.sieger = None;
     }
@@ -445,6 +449,7 @@ impl Gefecht {
         self.abwerfen(sim, spieler, laute);
         if let Some(b) = spieler {
             self.noch_nicht(b);
+            self.schwimm_tasten(sim, b);
         }
         let ziele = self.ziele(sim);
         self.nebeln(sim, &ziele);
@@ -453,8 +458,15 @@ impl Gefecht {
         for i in 0..self.panzer.len() {
             if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
             let ich = spieler.filter(|_| i == self.mein);
+            // (brueckenbau.rs) a bridge vehicle's crew on its way; the player in it watches
+            let bau = self.bau_auftrag(sim, i);
+            let gefahren = ich.zip(bau).map(|(b, a)| Befehl { vor: a.vor, seite: a.seite, bremse: a.bremse, ..*b });
+            let ich = gefahren.as_ref().or(ich);
+            let will = ich.map(|b| (b.vor, b.seite, b.quer)).or(bau.map(|a| (a.vor, a.seite, false))).unwrap_or_default();
+            self.schwimm_will(i, will.0, will.1, will.2);
             let auftrag = match ich {
                 Some(_) => None,
+                None if bau.is_some() => bau,
                 // ((military wave 2) the target that flies over the range, whether the crews are awake or not)
                 None if self.zielflug.as_ref().is_some_and(|z| z.panzer == i) && !self.panzer[i].zerstoert() => {
                     let geschosse = &self.geschosse;
@@ -523,6 +535,7 @@ impl Gefecht {
         self.kuppeln(sim);
         self.laden(sim, spieler.is_some());
         self.legen(sim);
+        self.schwimmen(sim, laute);
         self.schnur_tick(sim, laute);
         self.minen_tick(sim, laute);
         if self.uhr.is_multiple_of(60) {
@@ -559,6 +572,10 @@ impl Gefecht {
             return;
         }
         let p = &self.panzer[i];
+        if p.ponton.is_some() {
+            // (its own keys: schwimmbruecke.rs)
+            return;
+        }
         let l = p.lage(sim);
         if let Some(o) = p.bau.seil {
             if self.seil.take().is_some() {

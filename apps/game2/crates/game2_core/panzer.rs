@@ -150,6 +150,8 @@ pub struct Befehl {
     pub auf: bool,
     /// an engineers' tank: the key for its clearing line, held (raeumschnur.rs)
     pub schnur: bool,
+    /// (a floating bridge's link) left and right move it sideways instead of turning it
+    pub quer: bool,
 }
 
 /// who the player is
@@ -459,6 +461,11 @@ pub struct Panzer {
     ort: Vec3,
     /// (waten.rs) how it stands in the water, how far it is flooded
     pub wasser: crate::waten::ImWasser,
+    /// (schwimmbruecke.rs) a link of a floating bridge; what its wheels or tracks push in this tick on a plate of one (N s, where), how fast that
+    /// goes under it
+    pub ponton: Option<alloc::boxed::Box<crate::schwimmbruecke::Ponton>>,
+    pub(crate) drueckt: Vec<(physics::BodyId, Vec3, Vec3)>,
+    pub(crate) unter: Vec3,
 }
 
 /// the hull's placement in the model's frame for a parking place: the ground point under its middle, the yaw (-Z at 0, as everywhere)
@@ -585,6 +592,9 @@ impl Panzer {
             ruhig: 0,
             ort,
             wasser: crate::waten::ImWasser::neu(bau),
+            ponton: bau.ponton.as_ref().map(|_| alloc::boxed::Box::new(crate::schwimmbruecke::Ponton::neu())),
+            drueckt: Vec::new(),
+            unter: Vec3::ZERO,
             flug: bau.luft.as_ref().map(|f| {
                 let mut x = Flug::neu();
                 x.jet = bau.art.jet().filter(|_| f.jet.is_some()).map(|w| alloc::boxed::Box::new(crate::jet::Jet::neu(w)));
@@ -606,6 +616,7 @@ impl Panzer {
     /// out of the world again (its turret too)
     pub fn weg(&self, sim: &mut Simulation, dinge: &mut World) {
         for &id in &self.deck { sim.remove(id); }
+        if let Some(q) = &self.ponton { q.weg(sim); }
         sim.remove(self.koerper);
         if let Some(k) = self.schaden.ende.and_then(|e| e.turm_ab) {
             sim.remove(k);
@@ -893,6 +904,10 @@ impl Panzer {
         let bemannt = !matches!(hand, Hand::Niemand);
         let Some(iso) = sim.iso(self.koerper) else { return };
         let Some((v, _)) = sim.velocity(self.koerper) else { return };
+        // (on a floating bridge: how fast it goes over that)
+        let v = v - self.unter;
+        self.unter = Vec3::ZERO;
+        self.drueckt.clear();
         let l = Iso::new(iso.transform_point(-bau.mitte), iso.rot);
         let ahead = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
         let up = l.rot.rotate(Vec3::Y);
@@ -912,6 +927,8 @@ impl Panzer {
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some() || self.am_pult().is_some() && self.jet().is_some_and(|j| j.boden), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)
             Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts || self.raeumt.an.is_some() => Some(Befehl { bremse: true, ..Befehl::default() }),
+            // (schwimmbruecke.rs) folded out it goes by its jets alone, its wheels stand straight
+            Hand::Spieler(_) | Hand::Besatzung(_) if self.ponton.as_ref().is_some_and(|q| q.aus || q.offen) => Some(Befehl { bremse: true, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
             Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };
@@ -1013,6 +1030,7 @@ impl Panzer {
         let deck = if bau.luft.is_none() { crate::welt::EBENE_DECK } else { 0 };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | deck);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
+        let (mut drueckt, mut unter) = (Vec::new(), Vec3::ZERO);
         let bremst = (faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft) && !self.geschleppt && !rollt_frei;
         // (among many only the player's own feels its way so finely)
         let fein = matches!(hand, Hand::Spieler(_)) || ziele.len() <= 6;
@@ -1029,13 +1047,13 @@ impl Panzer {
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
                 let x = if s == 0 { bau.spur_je[i] } else { -bau.spur_je[i] };
                 let z = bau.achsen[i];
-                let (mut hoch, mut normal) = (f64::NEG_INFINITY, up);
+                let (mut hoch, mut normal, mut worauf) = (f64::NEG_INFINITY, up, None);
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
-                    if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + bau.rolle_y + bau.aus + 0.02, &filter) {
+                    if let Some((id, h)) = sim.world().ray_cast(von, -up, 0.45 + bau.rolle_y + bau.aus + 0.02, &filter) {
                         let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz);
                         if y > hoch && h.normal.dot(up) > 0.3 {
-                            (hoch, normal) = (y, h.normal);
+                            (hoch, normal, worauf) = (y, h.normal, Some(id));
                         }
                     }
                 }
@@ -1048,7 +1066,10 @@ impl Panzer {
                     continue;
                 }
                 let p = l.transform_point(Vec3::new(x, ry + hoch - rr - auf, z));
-                let vp = sim.velocity_at(self.koerper, p).unwrap_or(Vec3::ZERO);
+                // (schwimmbruecke.rs) on a plate of a floating bridge: over that it rolls, that it pushes down
+                let platte = worauf.and_then(|id| Some((id, crate::schwimmbruecke::platte(sim, id)?)));
+                let mit = platte.and_then(|(id, _)| sim.velocity_at(id, p)).unwrap_or(Vec3::ZERO);
+                let vp = sim.velocity_at(self.koerper, p).unwrap_or(Vec3::ZERO) - mit;
                 let feder = bau.feder * bau.feder_je[i];
                 let mut kraft = feder * druck.min(bau.ein + bau.ruhe) - bau.daempfer * vp.dot(up);
                 if hoch > bau.ein {
@@ -1072,14 +1093,23 @@ impl Panzer {
                 } else {
                     kette.tempo
                 };
-                let jl = clamp((tempo - vp.dot(f)) * teil * 0.8, -griff * grenze, griff * grenze);
-                let jq = clamp(-vp.dot(q) * teil * 0.8, -quer * grenze, quer * grenze);
+                // (on a bridge that lies askew under it: what gravity will do with the weight on this wheel is held already, or it would creep to
+                // the lower side)
+                let faellt = if platte.is_some() { Vec3::Y * grenze } else { Vec3::ZERO };
+                let packt = 0.8 * platte.map_or(1.0, |(_, m)| crate::schwimmbruecke::weich(m, bau.w.masse));
+                let jl = clamp((tempo - vp.dot(f)) * teil * packt + faellt.dot(f), -griff * grenze, griff * grenze);
+                let jq = clamp(-vp.dot(q) * teil * packt + faellt.dot(q), -quer * grenze, quer * grenze);
                 kraefte.push((up * grenze + f * jl + q * jq, p));
+                if let Some((id, _)) = platte {
+                    drueckt.push((id, up * grenze + f * jl + q * jq, p));
+                    unter = mit;
+                }
             }
         }
         for (j, p) in kraefte {
             sim.apply_impulse(self.koerper, j, p);
         }
+        (self.drueckt, self.unter) = (drueckt, unter);
     }
 
     /// the tracks' speeds from the driver's wishes
@@ -1652,7 +1682,7 @@ impl Panzer {
             f.angekommen(v, &l, &mut self.schaden, &self.bau);
         }
         // (by the way it made, not by its velocity: that has the gravity of the step in it which the springs take back in the next)
-        let still = (l.pos - self.ort).length() < 0.04 * DT && (!bemannt || self.zug.is_some());
+        let still = (l.pos - self.ort).length() < 0.04 * DT && (!bemannt || self.zug.is_some()) && self.drueckt.is_empty() && !self.wasser.schwimmt(self.bau.w.masse);
         self.ort = l.pos;
         self.ruhig = if still { (self.ruhig + 1).min(1000) } else { 0 };
         // the aerial: a rod that swings against its foot's acceleration
@@ -1867,6 +1897,7 @@ impl Panzer {
             raketen: self.bau.w.waffen.iter().zip(&self.waffen).find(|(w, _)| w.flug == Flugart::Lenk).map_or(0, |(_, s)| s.drin),
             reifen: self.schaden.reifen,
             bruecke_weg: self.bruecke_weg,
+            ponton: self.ponton.as_ref().map(|q| crate::schwimmbruecke::Bild { teile: q.teile, schub: q.schub, schwimmt: q.schwimmt }),
             jet: self.jet().map(|j| Jetstand { senkrecht: j.senkrecht, nb: j.nb, gas: j.gas, schirm: j.schirm, tempo: j.tempo, last: j.last, alpha: j.alpha, leer: j.leer, boden: j.boden, traegt: core::array::from_fn(|k| self.waffen.get(k).map_or(0, |s| s.drin)) }),
         }
     }
@@ -2000,6 +2031,8 @@ pub struct Stand {
     pub reifen: u16,
     /// its bridge lies somewhere else
     pub bruecke_weg: bool,
+    /// a link of a floating bridge: the pieces of its ramps that hang on its crane or lie, its jets
+    pub ponton: Option<crate::schwimmbruecke::Bild>,
     pub jet: Option<Jetstand>,
 }
 
@@ -2044,6 +2077,10 @@ impl Stand {
             gelenke: core::array::from_fn(|i| a.gelenke[i] + game::camera::wrap_angle(b.gelenke[i] - a.gelenke[i]) * k),
             rotor: [a.rotor[0] + game::camera::wrap_angle(b.rotor[0] - a.rotor[0]) * k, m(a.rotor[1], b.rotor[1])],
             hub,
+            ponton: match (&a.ponton, &b.ponton) {
+                (Some(x), Some(y)) => Some(crate::schwimmbruecke::Bild::zwischen(x, y, k)),
+                (_, y) => *y,
+            },
             ..*b
         }
     }

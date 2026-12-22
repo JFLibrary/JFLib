@@ -1062,6 +1062,11 @@ impl Art {
         self.jet().is_some() || self.aus_der_liste()
     }
 
+    /// a link of a floating bridge, or what brings or pushes one: it stands on the river's bank, not on the park
+    pub fn brueckenglied(self) -> bool {
+        matches!(self.datei(), "amphibie_m3")
+    }
+
     /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
     pub fn aus_der_liste(self) -> bool {
         self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A

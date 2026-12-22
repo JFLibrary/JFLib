@@ -74,3 +74,48 @@ let SEHSCHLITZ = [1.000, 2.580, 5.240]
 // ---- womit sie zusammenstößt: die Wanne mit allem, was zusammengeklappt auf ihr liegt
 let WANNE_MITTE = [0.0, 2.420, -0.200]
 let WANNE_HALB = [1.660, 1.500, 6.480]
+
+// ---- das Wasser: die Wanne trägt sie schon eingeklappt; zwei Wasserstrahlantriebe
+let WASSER = {
+  watet: 1.300,
+  rumpf: [[-1.675, 0.900, -5.000, 1.675, 2.330, 5.500, 0.94], [-1.675, 1.500, -6.700, 1.675, 2.330, -5.000, 0.90], [-1.600, 1.500, 5.500, 1.600, 2.330, 6.250, 0.70]],
+  antrieb: "strahl",
+  tempo: [3.900, 1.700],
+}
+
+// ---- ein Glied einer schwimmenden Brücke (FAHRZEUG.md, "Schwimmbrücken"): die Fahrbahn läuft quer über das Fahrzeug, gekoppelt liegt es Seite an Seite
+let PONTON = {
+  bauart: "m3",
+  quer: 1,
+  gleich: 1,
+  teilung: 6.570,
+  hoehe: 2.340,
+  mitte: 0.0,
+  // worauf man fährt und geht: die Wanne, die Kabine mit dem Kran davor, das Heck, vorn und hinten das tiefere Deck der Schwimmkörper
+  deck: [
+    [-1.700, 2.040, -4.300, 1.700, 2.340, 4.300],
+    [-1.660, 1.900, 4.300, 1.660, 3.950, 6.300],
+    [-1.660, 1.900, -6.650, 1.660, 2.330, -4.300],
+    [1.660, 1.440, 4.300, 3.280, 1.740, 5.900], [-3.280, 1.440, 4.300, -1.660, 1.740, 5.900],
+    [1.660, 1.440, -6.350, 3.280, 1.740, -4.300], [-3.280, 1.440, -6.350, -1.660, 1.740, -4.300],
+  ],
+  deck_enden: [[[1.700, 2.040, -4.300, 3.285, 2.340, 4.300]], [[-3.285, 2.040, -4.300, -1.700, 2.340, 4.300]]],
+  schwimmer: ["schwimmer l", "schwimmer r"],
+  auf: [
+    {gelenk: "schwimmer l", kasten: [1.735, 0.780, -5.440, 3.280, 1.740, 5.400, 0.90]},
+    {gelenk: "schwimmer r", kasten: [-3.280, 0.780, -5.440, -1.735, 1.740, 5.400, 0.90]},
+  ],
+  strahlen: ["strahl v", "strahl h"],
+  riegel: [{gelenk: "riegel", ende: 0}],
+  // die Rampen: 8,6 m lang, eingehängt an der Kante der Wanne, zwei nebeneinander; die vom Schwimmkörper dieser Seite und die mittlere
+  scharnier: 1.713,
+  lang: 8.600,
+  halb: 1.980,
+  spuren: [1.190, -1.190],
+  rampen: [{gelenk: "rampe l", ende: 0, dreh: 180}, {gelenk: "rampe r", ende: 1, dreh: 180}, {gelenk: "rampe m", dreh: 0}],
+  hubboden: "hubboden",
+  kran: {gelenke: ["kran", "ausleger", "auszug 1", "auszug 2", "haken"], kurz: 4.450},
+  tempo: [2.800, 1.700, 1.500],
+  traegt: 55000,
+  umriss: [3.240, 6.350, -0.150],
+}

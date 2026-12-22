@@ -843,6 +843,7 @@ impl Spiel {
             kuppeln: e.kuppeln,
             auf: e.auf,
             schnur: e.schnur,
+            quer: e.laufen,
         };
         if let Some(j) = g.panzer.get_mut(g.mein).filter(|_| jet).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
             j.abstand = self.kamera.distance;
@@ -862,7 +863,7 @@ impl Spiel {
                 b.vor = clamp(b.vor, -3.2 / p.bau.w.zurueck.max(3.2), 3.2 / p.bau.w.vor.max(3.2));
             }
         }
-        if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && !belegt && p.am_pult().is_none()) {
+        if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && !belegt && p.am_pult().is_none() && !p.ponton.as_ref().is_some_and(|q| q.schwimmt)) {
             // (a gun on a trailer goes into its place or out of it)
             g.ansage = if p.bau.lastanhaenger() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
         }
