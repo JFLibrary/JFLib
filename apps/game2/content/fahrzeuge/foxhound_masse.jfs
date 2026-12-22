@@ -17,7 +17,7 @@ let REIFEN = 0.335
 let KETTENBREITE = 0.335
 // (Wendekreis etwa 12 m von Bordstein zu Bordstein; geometrisch genügen vorn 26 und hinten 13 Grad, die Reifen rutschen)
 let LENKEN = [1.0, -0.5]
-let EINSCHLAG = 30
+let EINSCHLAG = 32
 let ANGETRIEBEN = [1, 1]
 let BOLZEN_Y = 0
 let AUF_ROLLE = 0

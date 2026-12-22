@@ -256,6 +256,8 @@ fn wendekreis(art: Art) -> Option<f64> {
         Art::Hmmwv => Some(15.24),
         // (estimated from the G-Class)
         Art::Jeep => Some(11.5),
+        // General Dynamics: 12 m
+        Art::Foxhound => Some(12.0),
         // KNDS: the front two axles steer
         Art::Boxer | Art::Skyranger35 => Some(21.0),
         // (estimated from the HX 4x4 and the Zetros 6x6)

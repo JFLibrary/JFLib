@@ -345,3 +345,9 @@ bmp_2_wrack2 fahrzeuge/bmp_2.jfs teile=1 zustand=ausgebrannt
 panzir_s1 fahrzeuge/panzir_s1.jfs teile=1
 panzir_s1_wrack1 fahrzeuge/panzir_s1.jfs teile=1 zustand=beschaedigt
 panzir_s1_wrack2 fahrzeuge/panzir_s1.jfs teile=1 zustand=ausgebrannt
+foxhound fahrzeuge/foxhound.jfs teile=1
+foxhound_wrack1 fahrzeuge/foxhound.jfs teile=1 zustand=beschaedigt
+foxhound_wrack2 fahrzeuge/foxhound.jfs teile=1 zustand=ausgebrannt
+man_sv fahrzeuge/man_sv.jfs teile=1
+man_sv_wrack1 fahrzeuge/man_sv.jfs teile=1 zustand=beschaedigt
+man_sv_wrack2 fahrzeuge/man_sv.jfs teile=1 zustand=ausgebrannt

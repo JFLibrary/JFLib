@@ -422,7 +422,7 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" => Zeichen::Artillerie,
         "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" => Zeichen::Pionier,
         "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" => Zeichen::Bergung,
-        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" => Zeichen::Versorgung,
+        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" | "man_sv" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
         _ if a.fliegt() => Zeichen::Hubschrauber,
         _ => return None,

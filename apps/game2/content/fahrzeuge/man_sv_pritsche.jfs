@@ -1,4 +1,4 @@
-// (Munster) Die Pritsche des MAN SV (HX60): kürzer als die des Lkw der HX-Reihe und ohne Bänke, frei für Lasten (man_sv_masse.jfs, PRITSCHE); vorn an
+// (Munster) Die Pritsche des MAN SV (HX60): kürzer als die des Lkw der HX-Reihe und ohne Bänke, frei für Lasten (man_sv_masse.jfs, LADEFLAECHE); vorn an
 // der Stirnwand stehen Kisten und ein Tarnnetz.  Die Bretter der Bordwände und das Verdeck in drei Stücken kommen aus lkw_man_hx_pritsche.jfs, das
 // Verdeck um FZ gekürzt.
 
@@ -28,7 +28,7 @@ let STAHL = K.STAHL
 let PLANE = K.PLANE
 
 // ---- die Maße
-let BODEN = M.PRITSCHE[0]       // die Oberseite der Pritsche
+let BODEN = M.LADEFLAECHE[0]       // die Oberseite der Pritsche
 let VORN = 0.995                // die Stirnwand außen
 let HECK = -3.945
 let RAND = 1.205                // der Randträger außen

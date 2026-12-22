@@ -746,7 +746,7 @@ const MOERSER: Werte = Werte {
 };
 
 /// the Challenger 2's hull with a crane, a blade and a winch
-const CRARRV: Werte = Werte { masse: 61_200.0, vor: 16.4, zurueck: 8.0, anzug: 2.4, kraft: 18.5, wenden: 0.60, waffen: &[MG5], ..BUEFFEL };
+const CRARRV: Werte = Werte { masse: 61_200.0, vor: 16.4, zurueck: 8.0, anzug: 2.4, kraft: 18.5, wenden: 0.60, waffen: &[L7A2], ..BUEFFEL };
 
 /// two barrels against what flies on a cross carriage a lorry pulls: it turns all round by its own current, a radar beside it leads it
 const FLAK_35: Werte = Werte {
@@ -769,10 +769,10 @@ const FLAK_35: Werte = Werte {
 const MTU_90: Werte = Werte { masse: 46_500.0, vor: 16.7, zurueck: 1.6, anzug: 2.3, kraft: 15.0, wenden: 0.64, rohr: [-5.0 * GRAD, 5.0 * GRAD], waffen: &[M2_127], ..DIENST };
 
 /// the Challenger 2's hull with a wide plough, an arm that digs, bundles of pipes to fill a ditch
-const TROJAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, waffen: &[MG5], ..DIENST };
+const TROJAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, waffen: &[L7A2], ..DIENST };
 
 /// the Challenger's chassis with a scissors bridge of 26 m; under the bridge its machine gun has little room
-const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, rohr: [-5.0 * GRAD, 3.0 * GRAD], waffen: &[MG5], ..DIENST };
+const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, rohr: [-5.0 * GRAD, 3.0 * GRAD], waffen: &[L7A2], ..DIENST };
 
 /// the Abrams's hull with a plough across its whole width and two launchers for clearing lines
 const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, rohr: [-8.0 * GRAD, 30.0 * GRAD], waffen: &[M2_127], ..DIENST };
@@ -797,6 +797,12 @@ const BMP_2: Werte = Werte { masse: 14_300.0, vor: 18.0, zurueck: 2.8, anzug: 3.
 
 /// four barrels and twelve missiles on a lorry: a radar that turns, one that leads
 const PANZIR_S1: Werte = Werte { masse: 30_000.0, vor: 23.0, zurueck: 5.0, anzug: 2.2, kraft: 11.5, turm_tempo: 100.0 * GRAD, rohr_tempo: 70.0 * GRAD, rohr: [-5.0 * GRAD, 87.0 * GRAD], waffen: &[A38_30, E6_57], gurt: 0, mg_vorrat: 0, ..SKYRANGER_35 };
+
+/// the British one: heavier than it looks, a floor like a boat's against mines
+const FOXHOUND: Werte = Werte { masse: 7_500.0, vor: 34.0, anzug: 3.4, kraft: 19.0, drehzahl: [700.0, 4000.0], waffen: &[L7A2], ..HMMWV };
+
+/// the British lorry: two axles, shorter and lighter than the German one
+const MAN_SV: Werte = Werte { masse: 14_000.0, anzug: 2.7, kraft: 15.0, waffen: &[L7A2], ..LKW_HX };
 
 struct Eintrag {
     datei: &'static str,
@@ -891,6 +897,8 @@ arten! {
     M88A2 "m88a2_hercules" "M88A2 Hercules" "In den M88A2 steigen" 0 M88A2;
     Bmp2 "bmp_2" "BMP-2" "In den BMP-2 steigen" 0 BMP_2;
     PanzirS1 "panzir_s1" "Panzir-S1" "In den Panzir steigen" 1 PANZIR_S1;
+    Foxhound "foxhound" "Foxhound" "In den Foxhound steigen" 0 FOXHOUND;
+    ManSv "man_sv" "MAN SV" "In den MAN SV steigen" 0 MAN_SV;
 }
 
 impl Art {
@@ -933,7 +941,7 @@ impl Art {
 
     /// who stops beside it gets ammunition; is mended
     pub fn bringt_munition(self) -> bool {
-        matches!(self.datei(), "lkw_man_hx")
+        matches!(self.datei(), "lkw_man_hx" | "man_sv")
     }
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it

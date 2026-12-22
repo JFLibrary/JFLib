@@ -58,8 +58,9 @@ let GELENKE = [
 let RAKETEN = []
 let RAKETEN_AN = "turm"
 
-// ---- die Ladefläche: Höhe, von z bis z (vorn an der Stirnwand stehen Kisten), halbe Breite zwischen den Rungen
-let PRITSCHE = [1.560, -3.840, 0.480, 1.160]
+// ---- die Ladefläche: Höhe, von z bis z (vorn an der Stirnwand stehen Kisten), halbe Breite zwischen den Rungen.  Nicht PRITSCHE (ladung.rs):
+// was darauf steht, trägt das Spiel nur auf einem Anhänger; ein Lkw, der mit offenen Bordwänden losfährt, ließe es in der Luft stehen
+let LADEFLAECHE = [1.560, -3.840, 0.480, 1.160]
 
 // ---- die Hüften: der Fahrer (rechts), der Beifahrer (links); der Boden 0,46 m darunter
 let INSASSEN = [[-0.660, 1.888, 2.860, 0], [0.660, 1.888, 2.860, 0]]

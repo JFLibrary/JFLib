@@ -257,6 +257,9 @@ pub const A38_30: Waffe = Waffe { name: "4 x 30-mm-Flak", kaliber: 30.0, durchsc
 /// its missiles: twelve in their tubes, fast, against what flies
 pub const E6_57: Waffe = Waffe { name: "Flugabwehrrakete", kaliber: 90.0, durchschlag: 40.0, v0: 900.0, magazin: 12, nachladen: 40.0, vorrat: 12, wirkung: 1.3, spreng: 7.0, ladung: 4.0, reichweite: 9_000.0, kegel: 0.90, naehe: 5.0, ..IRIS_T };
 
+/// the British machine gun of the same calibre
+pub const L7A2: Waffe = Waffe { name: "L7A2", ..MG5 };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 
