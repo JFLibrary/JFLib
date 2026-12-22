@@ -532,6 +532,7 @@ In die F-16AM steigen	Get into the F-16AM
 An die Stugna-P treten	Step up to the Stugna-P
 An die Akeron MP treten	Step up to the Akeron MP
 An die Mistral 3 treten	Step up to the Mistral 3
+In den Pickup steigen	Get into the pickup
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -638,6 +639,9 @@ F-16AM	F-16AM
 Stugna-P	Stugna-P
 Akeron MP	Akeron MP
 Mistral 3	Mistral 3
+Pickup, Doppelkabine	Pickup, crew cab
+Pickup, Einzelkabine	Pickup, single cab
+Schwerer Pickup	Heavy pickup
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
@@ -2023,6 +2027,8 @@ Drohnenkiste Spy'Ranger 330	Drone box Spy'Ranger 330
 Eine neue Kiste holen	Get another box
 Drohne einpacken	Pack the drone
 Drohne aufstellen	Set up the drone
+Klappe schließen	Shut the tailgate
+Klappe öffnen	Open the tailgate
 Kiste ausladen	Unload a box
 Kiste einladen	Load the box
 Kiste abstellen	Put the box down

@@ -7,6 +7,7 @@
 //   tragen      carried: always before him, no weapon, no running; put down: at rest where it is put, the weapon back
 //   stapeln     one on another of its kind stands in its hollows; not into a wall
 //   laden       into a lorry until it is full: none in another, all inside, none lost on the way; out again, the last one first
+//   klappe      into each civilian car: in its place in the shelter, its gate shut at first, opened, shut again by driving off, all still there
 //   aufstellen  the outline green on level ground, red on a slope and where something stands; set up it is there and solid, packed it is gone
 //   zurueck     R, a fight, getting in with a box in the hands
 
@@ -39,6 +40,7 @@ pub fn run(c: &mut Ctx) {
         tragen(c, &g)?;
         stapeln(c, &g)?;
         laden(c, &g)?;
+        klappe(c, &g)?;
         aufstellen(c, &g)?;
         zurueck(c, &g)
     };
@@ -106,7 +108,7 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
     for b in Bauart::alle()? {
         let Some(f) = b.ladeflaeche else { continue };
         lkw += 1;
-        c.check(f.boden > 0.3 && f.boden < 1.8 && f.von < f.bis - 1.0 && f.halb > 0.4 && f.hoch > 0.3 && f.von > b.mitte.z - b.halb.z - 0.3, || format!("{:?}: {f:?}", b.art));
+        c.check(f.boden > 0.3 && f.boden < 1.8 && f.von < f.bis - 0.5 && f.halb > 0.4 && f.hoch > 0.3 && f.von > b.mitte.z - b.halb.z - 0.3, || format!("{:?}: {f:?}", b.art));
     }
     c.check(lkw >= 5, || format!("nur {lkw} Fahrzeuge nehmen Kisten"));
     Ok(())
@@ -115,9 +117,9 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
 /// the room on a bed: none in another, all inside, on the floor first, as many as it holds
 fn flaeche(c: &mut Ctx) {
     for (f, a, wenigstens) in [
-        (Ladeflaeche { boden: 0.78, von: -2.69, bis: -1.15, halb: 0.555, hoch: 0.5, tor: None }, 5, 2),
-        (Ladeflaeche { boden: 0.78, von: -2.69, bis: -1.15, halb: 0.70, hoch: 0.95, tor: None }, 6, 4),
-        (Ladeflaeche { boden: 1.5, von: -3.4, bis: 0.0, halb: 1.15, hoch: 1.2, tor: None }, 0, 60),
+        (Ladeflaeche { boden: 0.78, von: -2.69, bis: -1.15, halb: 0.555, hoch: 0.5, tore: [None; 2] }, 5, 2),
+        (Ladeflaeche { boden: 0.78, von: -2.69, bis: -1.15, halb: 0.70, hoch: 0.95, tore: [None; 2] }, 6, 4),
+        (Ladeflaeche { boden: 1.5, von: -3.4, bis: 0.0, halb: 1.15, hoch: 1.2, tore: [None; 2] }, 0, 60),
     ] {
         let h = SORTEN[ERSTE + a].halb;
         let mut da: Vec<(Vec3, Vec3)> = Vec::new();
@@ -348,6 +350,88 @@ fn laden(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     let rest = s.gefecht.as_ref().map_or(9, |g| g.ladung.stuecke.iter().filter(|x| drohne_in(x.sorte).is_some() && x.halt != Halt::Frei).count());
     c.check(rest == 0, || format!("{rest} Kisten sind noch auf dem Lkw"));
+    Ok(())
+}
+
+/// the civilian cars in the barracks' west shelter: the gate opened first, boxes in until it is full, off with them, out again
+fn klappe(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let mut s = spiel(g, Art::zivil)?;
+    lauf(&mut s, 120, &NICHTS);
+    let r = game2_core::kaserne::REIHEN[1];
+    let wer: Vec<usize> = s.gefecht.as_ref().map_or(Vec::new(), |g| (0..g.panzer.len()).filter(|&k| g.panzer[k].bau.art.zivil()).collect());
+    c.check(wer.len() >= 3 && wer.len() <= r.zahl, || format!("{} zivile Fahrzeuge auf {} Plätzen", wer.len(), r.zahl));
+    for (nr, &k) in wer.iter().enumerate() {
+        let p = |s: &Spiel| s.gefecht.as_ref().map_or((Vec3::ZERO, Vec3::ZERO, 0.0), |g| {
+            let l = g.panzer[k].lage(&s.sim);
+            (l.pos, l.rot.rotate(Vec3::Z), g.panzer[k].tor())
+        });
+        let Some((f, name)) = s.gefecht.as_ref().and_then(|g| Some((g.panzer[k].bau.ladeflaeche?, g.panzer[k].bau.art.name()))) else {
+            c.check(false, || format!("das {}. zivile Fahrzeug hat keine Ladefläche", nr + 1));
+            continue;
+        };
+        // ---- its place: level, in the middle of its rectangle, the front to the street in the north
+        let (o, v, zu) = p(&s);
+        let soll = [r.ort[0] + r.schritt * nr as f64, r.ort[1]];
+        c.check((o.x - soll[0]).abs() < 0.15 && (o.z - soll[1]).abs() < 0.3 && v.z < -0.999 && zu == 0.0, || format!("{name}: steht bei {:.2}, {:.2} statt {soll:?}, schaut nach {v:?}, Klappe {zu:.2}", o.x, o.z));
+        let heck = |s: &Spiel| s.gefecht.as_ref().map_or(Vec3::ZERO, |g| g.panzer[k].lage(&s.sim).transform_point(Vec3::new(0.0, 0.0, f.von - 1.0)));
+        let sagt_er = |s: &Spiel| s.hinweis.as_ref().map_or(String::new(), |h| h.text.clone());
+        let mut drin = Vec::new();
+        for a in ["orlan_10", "rq_20_puma", "mavic_3", "desert_hawk_iii", "fpv_drohne"] {
+            let n = kiste(&s, a);
+            let h = heck(&s);
+            c.check(nimm(&mut s, n), || format!("{name}, {a}: nicht genommen"));
+            hin(&mut s, h.x, h.z, 0.0);
+            if drin.is_empty() {
+                c.check(sagt_er(&s) == "Klappe öffnen", || format!("{name}: am geschlossenen Heck steht „{}“", sagt_er(&s)));
+                s.tick(&Eingabe { benutzen: true, ..NICHTS });
+                c.check(s.traegt(), || format!("{name}: die Kiste ging durch die geschlossene Klappe"));
+                lauf(&mut s, 180, &NICHTS);
+                c.check(p(&s).2 >= 0.95, || format!("{name}: die Klappe steht auf {:.2}", p(&s).2));
+            }
+            c.check(sagt_er(&s) == "Kiste einladen", || format!("{name}: am offenen Heck steht „{}“", sagt_er(&s)));
+            s.tick(&Eingabe { benutzen: true, ..NICHTS });
+            if s.traegt() {
+                // (full)
+                hin(&mut s, h.x + 3.0, h.z + 4.0 + 1.5 * nr as f64, 0.0);
+                s.kiste_abstellen(true);
+                break;
+            }
+            drin.push(n);
+        }
+        c.check(drin.len() >= 2, || format!("{name}: nur {} Kisten passen hinein", drin.len()));
+        lauf(&mut s, 30, &NICHTS);
+        let rel = |s: &Spiel, n: usize| s.gefecht.as_ref().map_or(Vec3::ZERO, |g| g.panzer[k].lage(&s.sim).inverse_transform_point(wo(s, n).pos));
+        let vorher: Vec<Vec3> = drin.iter().map(|&n| rel(&s, n)).collect();
+        // ---- out of the shelter onto the street, round and hard on the brakes
+        s.benutzen(&format!("panzer:{k}"));
+        c.check(s.modus == Modus::ImPanzer, || format!("{name}: nicht eingestiegen"));
+        for t in 0..60 * 7 {
+            s.tick(&Eingabe { vor: if t < 150 { 0.6 } else { 0.0 }, seite: if (110..260).contains(&t) { 1.0 } else { 0.0 }, bremse: t > 300, ..NICHTS });
+        }
+        c.check((p(&s).0 - o).length() > 6.0 && p(&s).2 == 0.0, || format!("{name}: {:.1} m gefahren, die Klappe steht auf {:.2}", (p(&s).0 - o).length(), p(&s).2));
+        for (&n, v) in drin.iter().zip(&vorher) {
+            let d = (rel(&s, n) - *v).length();
+            c.check(d < 0.03 && matches!(halt(&s, n), Halt::Anhaenger { .. }), || format!("{name}: Kiste {n} um {d:.3} m verrutscht"));
+        }
+        s.panzer_aussteigen();
+        // ---- the gate again, all of them out, the gate shut by hand
+        let am_heck = |s: &mut Spiel| {
+            let h = heck(s);
+            hin(s, h.x, h.z, 0.0);
+            s.benutzen(&format!("kistenheck:{k}"));
+        };
+        am_heck(&mut s);
+        lauf(&mut s, 180, &NICHTS);
+        for z in 0..drin.len() {
+            am_heck(&mut s);
+            c.check(s.traegt(), || format!("{name}: die {}. kommt nicht heraus", z + 1));
+            hin(&mut s, -30.0 + 2.0 * z as f64, 780.0 + 3.0 * nr as f64, 0.0);
+            s.kiste_abstellen(true);
+        }
+        am_heck(&mut s);
+        lauf(&mut s, 180, &NICHTS);
+        c.check(!s.traegt() && p(&s).2 == 0.0, || format!("{name}: leer bleibt die Klappe auf {:.2}", p(&s).2));
+    }
     Ok(())
 }
 

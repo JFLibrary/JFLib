@@ -926,6 +926,16 @@ const AKERON_MP: Werte = Werte { waffen: &[AKERON], ..SPIKE_LR2 };
 /// against what flies, one man at the pole
 const MISTRAL_3: Werte = Werte { turm_tempo: 60.0 * GRAD, rohr_tempo: 40.0 * GRAD, waffen: &[MISTRAL_1], ..SPIKE_LR2 };
 
+// ---- (2026-12-22) the motor pool's civilian cars: unarmed, light and quick; they stand in the barracks' west shelter
+/// a pickup of today: four doors, a short bed, all four wheels driven
+const PICKUP_DOPPEL: Werte = Werte { masse: 2_100.0, vor: 47.2, zurueck: 9.7, anzug: 4.4, kraft: 50.0, drehzahl: [750.0, 4000.0], waffen: &[], ..JEEP };
+
+/// the old one: two doors, a long bed, only the rear wheels driven
+const PICKUP_EINZEL: Werte = Werte { masse: 1_300.0, vor: 38.9, zurueck: 8.3, anzug: 3.4, kraft: 38.0, drehzahl: [850.0, 5000.0], waffen: &[], ..JEEP };
+
+/// the heavy one: twin tyres behind, a service body with lids
+const PICKUP_SCHWER: Werte = Werte { masse: 4_200.0, vor: 40.3, zurueck: 6.9, anzug: 4.0, kraft: 52.0, drehzahl: [650.0, 3200.0], waffen: &[], ..JEEP };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1057,6 +1067,9 @@ arten! {
     StugnaP "stugna_p" "Stugna-P" "An die Stugna-P treten" 0 STUGNA_P;
     AkeronMp "akeron_mp" "Akeron MP" "An die Akeron MP treten" 0 AKERON_MP;
     Mistral3 "mistral_3" "Mistral 3" "An die Mistral 3 treten" 0 MISTRAL_3;
+    PickupDoppel "pickup_doppel" "Pickup, Doppelkabine" "In den Pickup steigen" 0 PICKUP_DOPPEL;
+    PickupEinzel "pickup_einzel" "Pickup, Einzelkabine" "In den Pickup steigen" 0 PICKUP_EINZEL;
+    PickupSchwer "pickup_schwer" "Schwerer Pickup" "In den Pickup steigen" 0 PICKUP_SCHWER;
 }
 
 impl Art {
@@ -1083,7 +1096,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -1095,6 +1108,11 @@ impl Art {
     /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
     pub fn aus_der_liste(self) -> bool {
         self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A
+    }
+
+    /// a civilian car of the motor pool: they stand in the barracks' west shelter (kaserne.rs REIHEN[1]), not in the park's two rows
+    pub fn zivil(self) -> bool {
+        matches!(self.datei(), "pickup_doppel" | "pickup_einzel" | "pickup_schwer")
     }
 
     /// who stops beside it gets ammunition; is mended

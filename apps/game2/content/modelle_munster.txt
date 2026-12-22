@@ -608,3 +608,12 @@ akeron_mp_wrack2 fahrzeuge/akeron_mp.jfs teile=1 zustand=ausgebrannt
 mistral_3 fahrzeuge/mistral_3.jfs teile=1
 mistral_3_wrack1 fahrzeuge/mistral_3.jfs teile=1 zustand=beschaedigt
 mistral_3_wrack2 fahrzeuge/mistral_3.jfs teile=1 zustand=ausgebrannt
+pickup_doppel fahrzeuge/pickup_doppel.jfs teile=1
+pickup_doppel_wrack1 fahrzeuge/pickup_doppel.jfs teile=1 zustand=beschaedigt
+pickup_doppel_wrack2 fahrzeuge/pickup_doppel.jfs teile=1 zustand=ausgebrannt
+pickup_einzel fahrzeuge/pickup_einzel.jfs teile=1
+pickup_einzel_wrack1 fahrzeuge/pickup_einzel.jfs teile=1 zustand=beschaedigt
+pickup_einzel_wrack2 fahrzeuge/pickup_einzel.jfs teile=1 zustand=ausgebrannt
+pickup_schwer fahrzeuge/pickup_schwer.jfs teile=1
+pickup_schwer_wrack1 fahrzeuge/pickup_schwer.jfs teile=1 zustand=beschaedigt
+pickup_schwer_wrack2 fahrzeuge/pickup_schwer.jfs teile=1 zustand=ausgebrannt

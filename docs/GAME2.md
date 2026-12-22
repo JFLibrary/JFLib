@@ -5390,6 +5390,9 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | CRARRV | `crarrv` | Bergepanzer auf der Wanne des Challenger: Kran, Schild, Seil; repariert, was neben ihm steht |
 | Spike LR2, Kornet-EM | `spike_lr2`, `kornet_em` | Flugkörper auf dem Dreibein, ein Mann dahinter, dreht ringsum |
 | Stugna-P, Akeron MP, Mistral 3 | `stugna_p`, `akeron_mp`, `mistral_3` | die der Ukraine (der Richtschütze ein paar Schritte daneben am Bildschirm) und Frankreichs; die Mistral 3 auf ihrem Mast gegen das, was fliegt |
+| Pickup, Doppelkabine | `pickup_doppel` | ziviler Pickup, unbewaffnet: vier Türen, Haube und Heckklappe gehen auf, kurze Pritsche, Überrollbügel |
+| Pickup, Einzelkabine | `pickup_einzel` | der alte Pickup: zwei Türen, lange Pritsche, nur die Hinterräder treiben |
+| Schwerer Pickup | `pickup_schwer` | Zwillingsreifen hinten, Werkstattaufbau mit sechs Klappen, offene Mitte mit Heckklappe |
 | Mörser 120 mm | `moerser_120` | auf der Grundplatte, schießt steil (45° bis 80°) über die Feuerleitkarte |
 | 35-mm-Zwillingsflak | `flak_35_gdf` | am Haken eines Lastwagens, zwei Rohre, dreht ringsum, mit Radar wie der Gepard |
 | MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
@@ -5455,6 +5458,8 @@ Eine Kiste ist eine ganze Drohne mit allem, was dazugehört. Acht Arten: Mavic 3
 - **Abstellen und stapeln.** `E` stellt sie vor ihn. Auf einer gleichen Kiste rückt sie in deren Mulden. In Wände und Fahrzeuge geht sie nicht.
 - **Einladen.** Hinter einem Fahrzeug mit `LADEFLAECHE` in seinen Daten kommt sie auf den nächsten freien Platz (so weit vorn wie möglich, quer vor längs, erst der Boden, dann darauf) und ist dort fest. `E` am Heck mit leeren Händen nimmt die zuletzt
   geladene heraus.
+- **Pickups.** Sie stehen im westlichen Unterstand der Kaserne (`kaserne.rs` `REIHEN[1]`, `Art::zivil`), nicht auf dem Hof. Ihre Heckklappe muss zum Laden offen sein: `E` am Heck öffnet sie, leer schließt `E` sie wieder, beim Losfahren geht
+  sie von selbst zu (`Panzer::klappe`, `Ladeflaeche::tore`; eine Tür „… r“ nimmt ihre linke Hälfte mit).
 - **Aufstellen.** Linke Maustaste zeigt den Umriss vor ihm, das Rad dreht ihn, noch einmal links stellt auf (2,4 s, ein Schritt bricht ab). Rot mit dem Grund, wo es nicht geht: zu steil, Wasser, etwas steht dort. Dann steht der Platz wie am Flugplatz da,
   fest für alles, was dagegen fährt, die offene Kiste daneben. `E` packt wieder ein.
 - **Das Regal** neben der Waffenausgabe hält je Art eine Kiste und gibt noch drei nach, wenn seine weg ist. `R` stellt alles zurück.

@@ -85,7 +85,7 @@ pub fn regalplaetze() -> Result<Vec<(usize, Vec3, f64)>, String> {
 }
 
 /// a bed or a hold that takes boxes (LADEFLAECHE of a vehicle's data, its frame): the floor, from the tail to the front, half its width, how high
-/// boxes may stand on it, the joint of its tail gate
+/// boxes may stand on it, the joints of its tail gate (two for a pair of doors)
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ladeflaeche {
     pub boden: f64,
@@ -93,21 +93,25 @@ pub struct Ladeflaeche {
     pub bis: f64,
     pub halb: f64,
     pub hoch: f64,
-    pub tor: Option<usize>,
+    pub tore: [Option<usize>; 2],
 }
 
 impl Ladeflaeche {
     /// [floor, from, to, half the width], or the same by name with its height and its gate
     pub fn lesen(w: &Wert, gelenk: impl Fn(&str) -> Option<usize>) -> Result<Ladeflaeche, String> {
         if let Some([boden, von, bis, halb]) = w.zahlen::<4>() {
-            return Ok(Ladeflaeche { boden, von, bis, halb, hoch: 1.2, tor: None });
+            return Ok(Ladeflaeche { boden, von, bis, halb, hoch: 1.2, tore: [None; 2] });
         }
         let z = |n: &str| w.get(n).and_then(Wert::zahl).ok_or_else(|| format!("LADEFLAECHE: {n} fehlt"));
-        let tor = match w.get("tor").and_then(Wert::text) {
-            Some(n) => Some(gelenk(n).ok_or_else(|| format!("LADEFLAECHE: kein Gelenk „{n}“"))?),
-            None => None,
+        // ("hecktuer r" has a second wing: "hecktuer l")
+        let tore = match w.get("tor").and_then(Wert::text) {
+            Some(n) => {
+                let zweiter = n.strip_suffix(" r").map(|a| format!("{a} l")).or_else(|| n.strip_suffix(" l").map(|a| format!("{a} r")));
+                [Some(gelenk(n).ok_or_else(|| format!("LADEFLAECHE: kein Gelenk „{n}“"))?), zweiter.and_then(|n| gelenk(&n))]
+            }
+            None => [None; 2],
         };
-        Ok(Ladeflaeche { boden: z("boden")?, von: z("von")?, bis: z("bis")?, halb: z("halb")?, hoch: z("hoch")?, tor })
+        Ok(Ladeflaeche { boden: z("boden")?, von: z("von")?, bis: z("bis")?, halb: z("halb")?, hoch: z("hoch")?, tore })
     }
 
     /// the next free room for a box half as large as `h` among those that lie there (their middles and halves, in the vehicle's frame): its
@@ -632,6 +636,8 @@ impl Spiel {
                 }
                 self.drohnen.arbeit = Some((Arbeit::Einpacken(n), AUFBAU));
             }
+            // (shut: open it first; open and empty: shut it)
+            "kistenheck" if self.gefecht.as_ref().is_some_and(|g| g.panzer.get(n).is_some_and(|p| p.tor() < 0.95)) => self.klappe_auf(n),
             "kistenheck" => {
                 // (the last one that went in)
                 let letzte = self.gefecht.as_ref().and_then(|g| {
@@ -640,9 +646,18 @@ impl Spiel {
                 });
                 if let Some(m) = letzte {
                     self.kiste_nehmen(m);
+                } else if let Some(p) = self.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)) {
+                    (p.klappe, p.offen) = (false, false);
                 }
             }
             _ => {}
+        }
+    }
+
+    /// the tail gate of vehicle `k` opens
+    fn klappe_auf(&mut self, k: usize) {
+        if let Some(p) = self.gefecht.as_mut().and_then(|g| g.panzer.get_mut(k)).filter(|p| !p.klappe && !p.offen) {
+            p.klappe = true;
         }
     }
 
@@ -742,6 +757,7 @@ impl Spiel {
             // ---- into a vehicle whose tail he stands at, or down
             let k = self.gefecht.as_ref().and_then(|g| g.heck_bei(&self.sim, self.figur.position));
             match k {
+                Some(k) if self.gefecht.as_ref().is_some_and(|g| g.panzer[k].tor() < 0.95) => self.klappe_auf(k),
                 Some(k) => {
                     if self.gefecht.as_mut().is_some_and(|g| g.einladen(&mut self.sim, k, n)) {
                         self.haende_frei();
@@ -782,8 +798,8 @@ impl Spiel {
             "Umriss weg"
         } else if self.drohnen.leer.contains(&n) && self.am_regal() {
             "Leere Kiste gegen eine volle tauschen"
-        } else if g.heck_bei(&self.sim, self.figur.position).is_some() {
-            "Kiste einladen"
+        } else if let Some(k) = g.heck_bei(&self.sim, self.figur.position) {
+            if g.panzer[k].tor() < 0.95 { "Klappe öffnen" } else { "Kiste einladen" }
         } else {
             "Kiste abstellen"
         }, ort))
@@ -860,10 +876,15 @@ impl Spiel {
                 }
             };
             let hat = g.ladung.stuecke.iter().any(|s| drohne_in(s.sorte).is_some() && matches!(s.halt, Halt::Anhaenger { k: w, .. } if w == k));
-            let da = frei && hat && !p.zerstoert() && p.tempo(&self.sim).abs() < 0.4;
+            let (klappt, auf) = (f.tore[0].is_some(), p.tor() >= 0.95);
+            let da = frei && (hat || klappt) && !p.zerstoert() && p.tempo(&self.sim).abs() < 0.4;
+            let text = if klappt && !auf { "Klappe öffnen" } else if hat { "Kiste ausladen" } else { "Klappe schließen" };
             if let Some(mut u) = self.dinge.get_mut::<Usable>(e) {
                 if u.enabled != da {
                     u.enabled = da;
+                }
+                if da && u.prompt != text {
+                    u.prompt = String::from(text);
                 }
                 if u.body != Some(p.koerper) {
                     u.body = Some(p.koerper);
