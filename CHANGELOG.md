@@ -368,6 +368,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** Water (docs/RENDER3D.md "Wasser"): `Scene::set_water(Option<&Water>)`, `set_water_look`, `set_ripples`, `has_water`, `ripple_field`; `Water`, `WaterCell`, `WaterLook`, `WaterDetail`, `Ripple`: a surface over the finished picture with current, waves, depth by Beer's law, a mirror of the picture and the sky, foam, rings from what stirs it, the eye under water; in the motion image of the temporal anti-aliasing
 - **render3d:** `PlantKind::heights`: a kind of plant that keeps to a band of heights
 - **render3d:** `Effect::Splash`, `Churn`, `Mist`: water thrown up by what strikes it, what drives in it, a rotor over it
+- **game2:** (Munster) a river along the training area's east edge, a test ditch with six fortified crossings (8 to 32 m) for the bridge layers, a paved bank with ramps, a ford, a bridge; water that carries, floods, drowns motors and takes along what drifts (`game2_core/fluss.rs`, `wasser.rs`, `waten.rs`, `WASSER` in a vehicle's measures); the player wades and swims; the start place "Uferplatz"; test group `fluss`, window script `fluss`; docs/GAME2.md
 
 ### Changed
 

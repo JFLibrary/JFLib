@@ -5784,3 +5784,54 @@ Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flug
 - **Anzeige:** Ein langer Name (UH-60M Black Hawk) bekommt die Zeile für sich, der Zustand steht dann über der Höhe.
 - **Prüfung `visiere`:** Der Fahrer einer Kabine darf 82 % seines Blicks auf eigenen Teilen haben (kleine Panzerscheiben), ein Richtschütze 88 % (unter der eigenen Brücke).
   Vor jedem Schuss wird das Geschütz geheilt: Granaten, die nah einschlagen, beschädigten es, und ein beschädigtes streut mit Absicht.
+
+## Munster: der Fluss, der Testgraben und das Wasser (Stand 22.12.2026)
+
+Am Ostrand des Platzes fließt ein Fluss von Norden nach Süden, daneben liegt am Hubschrauberlandeplatz ein Testgraben für die Brückenleger. Das Gefechtsfeld (x -470 bis
+680, z -1060 bis 640) ist geblieben, wie es war. Der Auftrag: breite und schmale Stellen, an denen sich jede Brücke prüfen lässt, dazu Wasser, das sich wie Wasser verhält.
+
+**Wo was liegt** (`game2_core/fluss.rs`, alles aus wenigen Listen; der Spiegel steht überall auf 6,0 m):
+
+- **Der Fluss** (`FLUSS`): 20 bis 33 m breit im Wald, 65 bis 86 m am Uferplatz, 26 bis 36 m im Süden, in der Mitte bis 5,5 m tief (`TIEF`, ein Schild warnt davor). Die Strömung ist im Schmalen
+  schneller. Am Rand Schilf, Sand, Steine; der Wald weicht zurück.
+- **Der Uferplatz** (`PLATZ`): 90 × 230 m Beton, drei Rampen ins Wasser, zwei am anderen Ufer. `uferplatz(k)` gibt die Stellplätze, zwei Reihen zu 16. Im Startbild ist er der neunte Standort.
+- **Der Testgraben** (`UEBERGAENGE`): sechs befestigte Übergänge, 8, 12, 16, 21, 24 und 32 m weit, jeder mit senkrechten Wänden, Vorplatz aus Beton, Schild und Pegel. Über den Damm mit Rohren
+  (`DAMM`) führt die Straße vom Landeplatz.
+- **Die Furt** (`FURT`, 1,0 m tief, mit Pfählen ausgesteckt) und **die feste Brücke** (`BRUECKE`, zwei Pfeilerreihen, trägt alles).
+- **Die Karte** zeigt den Fluss, die Weiten der Übergänge und die Tiefen von Furt und tiefer Stelle, wenn man heranholt.
+
+**Welche Brücke wie weit reicht** (geprüft an allen Übergängen, danach fährt jedes Mal ein Leopard 2 hinüber):
+
+| Brückenleger | Länge | 8 | 12 | 16 | 21 | 24 | 32 |
+|---|---|---|---|---|---|---|---|
+| Titan, Leguan, SPRAT | 26,0 m | ja | ja | ja | ja | ja | nein |
+| MTU-90 | 24,0 m | ja | ja | ja | ja | nein | nein |
+| MTU-20 | 20,0 m | ja | ja | ja | nein | nein | nein |
+| M1074 JAB | 19,2 m | ja | ja | ja | nein | nein | nein |
+
+Auf jeder Seite muss gut ein halber Meter aufliegen. Liegt ein Ende nicht auf, fährt die Brücke wieder ein und das Spiel sagt es.
+
+**Was Wasser tut** (`wasser.rs`, `waten.rs`; die Rechnung läuft über `physics::math` und ist überall dieselbe):
+
+- `Gelaende::spiegel(x, z)` (steht dort Wasser, wie hoch), `wasser(x, z)` (wie tief), `stroemung(x, z)`. Den alten Tümpel am Sandweg kennen sie auch.
+- `wasser::Rumpf` sind Kästen, die Wasser verdrängen. `wasser::wirken` teilt sie in Zellen von etwa einem Meter und gibt jeder Auftrieb und Widerstand an ihrem Ort: Ein Rumpf liegt so tief, wie er wiegt, neigt sich
+  unter einseitiger Last, treibt mit der Strömung, dreht sich.
+- **Fahrzeuge** waten so tief, wie ihre `*_masse.jfs` sagt (`WASSER`, siehe `FAHRZEUG.md`; ohne Angabe nach Art und Gewicht). Tiefer läuft Wasser ein, der Motor säuft nach einigen Sekunden ab, es rollt
+  nicht am Grund weiter. Die Besatzung steigt aus, für das Gefecht ist es verloren, aber kein Wrack: Ein Bergepanzer zieht es heraus, dann läuft es leer und fährt wieder. Ein Leopard 2 säuft nach 8 s ab.
+- **Durch die Furt** kommen Kampfpanzer und Radpanzer trocken, ein HMMWV nicht. Der LKW HX watet 1,5 m (Angabe des Herstellers für die Reihe); mit den 0,8 m eines Lastwagens ohne Angabe wäre er im alten
+  Tümpel stehen geblieben.
+- **Der Spieler** geht langsamer, je tiefer er steht, und schwimmt, wo er nicht mehr stehen kann; über den breiten Fluss braucht er gut anderthalb Minuten und treibt 20 m ab.
+- **Geschosse** schlagen an der Oberfläche auf, mit Zünder gehen sie dort los und reißen kein Loch. Nebelhandgranaten verlöschen. Was von der Ladefläche fällt, schwimmt erst und sinkt nach etwa einer Minute, ein dichtes
+  Fass schwimmt weiter. Hubschrauber und Flugzeuge gehen unter, ein Feuer verlischt, sobald ihre Mitte unter Wasser liegt.
+- **Mannschaften des Computers** fahren nicht in Wasser, das ihnen zu tief ist, über Brücken aber schon (`voraus` sieht mit einem Strahl nach, ob etwas trägt). Ihre Wege führen nirgends hindurch.
+
+**Wie es aussieht**: [docs/RENDER3D.md, Wasser](RENDER3D.md#wasser-game2-der-fluss). `bild_wasser.rs` macht aus dem Gelände die Karte des Wassers (Strömung, Schaum an Furt, Pfeilern, Steinen und Rohren, die Höhe
+des Waldes ringsum) und sagt je Bild, was die Fläche rührt: Rümpfe, Räder, Ketten, Schwimmer, Einschläge, der Wind eines Rotors. Schilf ist eine achte Pflanzenart, die nur in einem Band um den Spiegel wächst.
+Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stadt bekommt nichts davon.
+
+@@KOSTEN@@
+
+**Geprüft** in `--test fluss` (13 Teile, je einzeln mit `--teil NAME`, die Brückenleger mit `--art NAME`), im Fensterskript `fluss` und in `render3dtest --test water` und `plants`. Bilder: `--munster-bilder DIR --nur fluss`
+(`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
+schwach, ein vollgelaufener Rumpf trägt, nichts läuft voll, keine Strömung am Schwimmer, Mannschaften sehen das Wasser nicht oder halten die Brücke für Wasser, Geschosse fallen durch, Lasten sinken nie, eine zu kurze
+Brücke liegt, ein Übergang ist zu weit, Wege durchs Wasser, Feuer unter Wasser. Beim letzten fiel ein echter auf: Ein umgekipptes Wrack brannte unter Wasser weiter.
