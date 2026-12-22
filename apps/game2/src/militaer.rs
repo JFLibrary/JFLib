@@ -130,7 +130,7 @@ impl Standort {
             "Bei den Hallen, alle Fahrzeuge in der Nähe",
             "Neben dem Eurofighter auf dem Vorfeld",
             "Zwischen den Hubschraubern",
-            "Am Schützenstand neben dem Tanklager, Scheiben bis 300 m",
+            "Am Schützenstand, Scheiben bis 300 m",
             "Zu Fuß am Rand eines Kiefernwalds",
             "Gleich in dem Fahrzeug, das unten gewählt ist",
             "Bei den roten Fahrzeugen im Norden: Sie spielen Rot",

@@ -6,7 +6,7 @@
 //                models: content/munster/schiess*.jfs)
 //   Bahn         the range in a game: its targets (Ziel: they fold, run, keep their holes), the exercise (Uebung), its results
 //                (Ergebnis, Bestwert: the window keeps them in config://schiessbahn.ini)
-//   verfolgen    the player's shots over the range, tick by tick: which target they went through, where, how many rings
+//   verfolgen    the player's shots over the range, tick by tick: which target each went through first, where, how many rings
 //   richtung     what may be fired there: only from the stand, only so that the banks and the butt catch it; launchers and grenades only
 //                from their own lane.  A shot that may not leave says why (Schuetze::gesperrt)
 //
@@ -480,6 +480,8 @@ struct Spur {
     nr: u32,
     ort: Vec3,
     v: Vec3,
+    /// it has gone through a target: what stands behind that one is no matter any more (beside a lane's targets the next lane's show)
+    durch: bool,
 }
 
 /// the range in a game
@@ -664,12 +666,12 @@ impl Bahn {
         let mut out = Vec::new();
         let alt = core::mem::take(&mut self.spuren);
         for x in fliegen.iter().filter(|x| x.von == ZU_FUSS) {
-            let a = alt.iter().find(|s| s.nr == x.nr).map_or(x.ort - x.v * DT, |s| s.ort);
-            self.spuren.push(Spur { nr: x.nr, ort: x.ort, v: x.v });
-            self.strecke(a, x.ort, takt, &mut out);
+            let (a, durch) = alt.iter().find(|s| s.nr == x.nr).map_or((x.ort - x.v * DT, false), |s| (s.ort, s.durch));
+            let durch = durch || self.strecke(a, x.ort, takt, &mut out);
+            self.spuren.push(Spur { nr: x.nr, ort: x.ort, v: x.v, durch });
         }
         // (what flew in the tick before and flies no more: as far as the place it met)
-        for s in alt.iter().filter(|s| !fliegen.iter().any(|x| x.nr == s.nr && x.von == ZU_FUSS)) {
+        for s in alt.iter().filter(|s| !s.durch && !fliegen.iter().any(|x| x.nr == s.nr && x.von == ZU_FUSS)) {
             let weg = s.v * DT;
             let l = weg.length();
             let ende = neu.iter().filter(|v| matches!(v.was, Was::Einschlag | Was::Sprengung)).map(|v| v.ort).filter(|p| {
@@ -693,18 +695,18 @@ impl Bahn {
         out
     }
 
-    /// a shot from a to b through every target between them
-    fn strecke(&mut self, a: Vec3, b: Vec3, takt: u64, out: &mut Vec<Vec3>) {
+    /// a shot from a to b: the first target between them -> whether there is one
+    fn strecke(&mut self, a: Vec3, b: Vec3, takt: u64, out: &mut Vec<Vec3>) -> bool {
         if a.x.min(b.x) > PLATZ[2] || a.x.max(b.x) < PLATZ[0] || a.z.max(b.z) < LINIE || a.z.min(b.z) > PLATZ[3] {
-            return;
+            return false;
         }
-        for k in 0..self.ziele.len() {
-            let z = &self.ziele[k];
-            let Some([u, v]) = z.durch(a, b).filter(|_| z.oben()) else { continue };
-            let Some(r) = ringe(z.art, u, v) else { continue };
-            out.push(Vec3::new(z.ort.x - u, z.ort.y + v, z.ort.z));
-            self.getroffen(k, Some([u, v]), r, takt);
-        }
+        let nah = |z: &Ziel| (z.ort.z - a.z).abs();
+        let da = self.ziele.iter().enumerate().filter(|(_, z)| z.oben()).filter_map(|(k, z)| z.durch(a, b).and_then(|[u, v]| ringe(z.art, u, v).map(|r| (k, u, v, r))));
+        let Some((k, u, v, r)) = da.min_by(|x, y| nah(&self.ziele[x.0]).total_cmp(&nah(&self.ziele[y.0]))) else { return false };
+        let o = self.ziele[k].ort;
+        out.push(Vec3::new(o.x - u, o.y + v, o.z));
+        self.getroffen(k, Some([u, v]), r, takt);
+        true
     }
 
     fn getroffen(&mut self, k: usize, loch: Option<[f64; 2]>, r: u8, takt: u64) {
@@ -744,33 +746,44 @@ pub const ZU_HOCH: &str = "Zu hoch: Der Schuss ginge über den Kugelfang.";
 pub const WERFER_NEBENAN: &str = "Werfer und Handgranaten nur auf der Werferbahn, rechts hinter dem Wall.";
 pub const NUR_WERFER: &str = "Hier nur Werfer und Handgranaten. Gewehre und Pistolen: links auf den Bahnen 1 bis 8.";
 
-/// may a round leave from `ort` with the speed `v` (it falls with `faellt` m/s²) within a cone of `kegel` rad, at the lane?  Both banks and the
-/// butt must catch it; over the butt a bullet may go a little: behind it is only wood as far as the map goes, a launcher's round may not
+/// may a round leave from `ort` with the speed `v` (it falls with `faellt` m/s²) within a cone of `kegel` rad, at the lane?  Wherever in its
+/// cone it goes, the banks and the butt must catch it; a bullet may go a little over the butt and over the banks' far ends: behind them is only
+/// wood as far as the map goes.  A launcher's round may not
 pub fn richtung(bahn: usize, ort: Vec3, v: Vec3, faellt: f64, kegel: f64) -> Result<(), &'static str> {
     let flach = sqrt(v.x * v.x + v.z * v.z);
     if v.z < 0.2 * flach || flach < 1e-6 || v.z <= 0.0 {
         return Err(NUR_NACH_VORN);
     }
-    let (ost, west) = if bahn == WERFER { (KRONEN[1], KRONEN[2]) } else { (KRONEN[0], KRONEN[1]) };
-    let bis = |a: f64, b: f64, v: f64| if v.abs() > 1e-9 { (b - a) / v } else { f64::INFINITY };
-    let vorn = bis(ort.z, FANG[1], v.z);
-    // (the cone's outer edge reaches the bank sooner than its middle)
-    let (sn, cs) = sincos(kegel);
-    let seite = [1.0, -1.0].map(|s| {
-        let x = v.x * cs + s * v.z * sn;
-        (if x > 0.0 { bis(ort.x, ost, x) } else { bis(ort.x, west, x) }, x)
-    });
-    let hoch = |t: f64| ort.y + v.y * t - 0.5 * faellt * t * t;
-    for (t, _) in seite.into_iter().filter(|s| s.0 < vorn) {
-        let z = ort.z + v.z * t;
-        if z < WALL_Z + 7.0 || hoch(t) + kegel * flach * t > sohle(KRONEN[1], z) + WALL_H - 0.5 {
+    let kugel = bahn != WERFER;
+    let (ost, west) = if kugel { (KRONEN[0], KRONEN[1]) } else { (KRONEN[1], KRONEN[2]) };
+    let quer = v.cross(Vec3::Y).normalize_or_zero();
+    let auf = quer.cross(v);
+    let l = v.length();
+    // (eight ways round the cone's edge, a little outside it: the circle bulges between them)
+    for k in 0..8 {
+        let (sn, cs) = sincos(k as f64 * core::f64::consts::FRAC_PI_4);
+        let e = (v + quer * (1.09 * kegel * l * cs) + auf * (1.09 * kegel * sn)).normalize_or_zero() * l;
+        if e.z <= 0.0 {
+            return Err(NUR_NACH_VORN);
+        }
+        let hoch = |t: f64| ort.y + e.y * t - 0.5 * faellt * t * t;
+        let vorn = (FANG[1] - ort.z) / e.z;
+        let seite = if e.x.abs() > 1e-9 { (if e.x > 0.0 { ost } else { west } - ort.x) / e.x } else { f64::INFINITY };
+        let z = ort.z + e.z * seite;
+        // (over a bank before the butt begins)
+        if seite < vorn && (z < WALL_Z + 7.0 || !(kugel && z > FANG[0]) && hoch(seite) > sohle(KRONEN[1], z) + WALL_H - 0.5) {
             return Err(ZU_WEIT_SEITLICH);
         }
-    }
-    if hoch(vorn) > sohle(KRONEN[1], FANG[1]) + FANG_H + if bahn == WERFER { -1.0 } else { 20.0 } {
-        return Err(ZU_HOCH);
+        if hoch(seite.min(vorn)) > sohle(KRONEN[1], FANG[1]) + FANG_H + if kugel { 20.0 } else { -1.0 } {
+            return Err(ZU_HOCH);
+        }
     }
     Ok(())
+}
+
+/// may a hand grenade be thrown along this view from the launchers' stand: down the lane, no farther to the side than the banks' feet
+pub fn wurfrichtung(vorn: Vec3) -> bool {
+    vorn.z > 0.5 && vorn.y > -0.5 && vorn.z > 0.75 * sqrt(vorn.x * vorn.x + vorn.z * vorn.z)
 }
 
 impl Spiel {
@@ -808,7 +821,7 @@ impl Spiel {
         let Some(k) = s.wirft.filter(|_| self.karte.is_some() && drin(p.x, p.z)) else { return };
         let vorn = game::camera::basis(self.kamera.yaw, self.kamera.pitch).0;
         let warum = match stand_bei(p.x, p.z) {
-            Some(WERFER) if vorn.z > 0.5 && vorn.y > -0.5 => return,
+            Some(WERFER) if wurfrichtung(vorn) => return,
             Some(WERFER) => NUR_NACH_VORN,
             _ => WERFER_NEBENAN,
         };

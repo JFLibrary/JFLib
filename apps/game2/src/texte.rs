@@ -792,7 +792,7 @@ pub const FENSTER: &[&str] = &[
     "Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.",
     // (military round 3) the infantry's range (schiessbahn_hud.rs, game2_core/schiessbahn.rs)
     "Schießbahn der Infanterie",
-    "Am Schützenstand neben dem Tanklager, Scheiben bis 300 m",
+    "Am Schützenstand, Scheiben bis 300 m",
     "Übung beginnen oder abbrechen",
     "Neue Scheiben",
     "Munition auffüllen",

@@ -4905,7 +4905,7 @@ unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Date
 ## Munster: die Schießbahn der Infanterie
 
 Westlich des Tanklagers, x -430 bis -285, z 692 bis 1082, auf Höhe des Lagers (12 m); geschossen wird nach Süden in einen neun Meter hohen Kugelfang vor dem
-Wald. Vom Hof führt ein Weg am Tanklager vorbei, zu Fuß in rund 50 Sekunden. Ein Sportplatz fürs Zielen: Pappe und Sperrholz, sonst nichts.
+Wald. Vom Hof führt ein Weg am Tanklager vorbei, gehend in knapp einer Minute (gemessen 59,8 s). Ein Sportplatz fürs Zielen: Pappe und Sperrholz, sonst nichts.
 
 | Datei | was |
 |---|---|

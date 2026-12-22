@@ -1474,7 +1474,6 @@ impl App2 {
         // (Munster) the training area has no money and no quests: the range's count instead
         if let Some(k) = &s.karte {
             crate::panzer_hud::bahn(ui, w, s, k);
-            crate::schiessbahn_hud::zeichnen(ui, h, s, &k.schiessbahn);
         } else {
         // the money and the pockets
         let mut links = alloc::vec![geld(s.geld())];
@@ -1497,6 +1496,10 @@ impl App2 {
             };
             let hoch = crate::handwaffe_hud::zeichnen(ui, &mut self.absehen, w, h, s, &st, &ansicht, fov);
             unten = h - hoch - ui.dp(52);
+        }
+        // ((military round 3) on the infantry's range: beside the scope's picture, over its dark rim)
+        if let Some(k) = &s.karte {
+            crate::schiessbahn_hud::zeichnen(ui, h, s, &k.schiessbahn);
         }
         if s.modus == Modus::ImAuto {
             let kmh = (s.auto_tempo().abs() * 3.6 + 0.5) as i64;
@@ -2186,7 +2189,10 @@ impl App for App2 {
             CMD_SCHEIBE if self.scripted => {
                 let ziel = self.spiel.as_ref().and_then(|s| s.karte.as_ref()).and_then(|k| k.schiessbahn.visierpunkt(arg as f64));
                 if let (Some(s), Some(z)) = (self.spiel.as_mut(), ziel) {
-                    (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(z);
+                    // (against the weapon's sway now, as one does who looks through the sight)
+                    let schwankt = s.schuetze.as_ref().map_or([0.0; 2], |x| x.schwanken(s.takt as f64, s.ruhe(), 0.0));
+                    let (yaw, pitch) = s.ziel_auf(z);
+                    (s.kamera.yaw, s.kamera.pitch) = (yaw + schwankt[0], pitch - schwankt[1]);
                     s.gier = s.kamera.yaw;
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;

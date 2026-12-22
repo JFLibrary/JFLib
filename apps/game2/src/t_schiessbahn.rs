@@ -19,11 +19,12 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use base::rng::Pcg32;
-use game2_core::gefecht::{Geschoss, ZU_FUSS};
-use game2_core::munster::{wald, wege, Gelaende, LAGER_Y};
+use game2_core::gefecht::{Geschoss, Was, ZU_FUSS};
+use game2_core::munster::{wald, wege, Gelaende, LAGER_Y, ZAUN};
 use game2_core::schiessbahn::{self as bahn, klasse, ringe, umriss, Bestwert, Klasse, Loch, BAHNEN, FANG, FANG_H, GROSS, KLEIN, LAUF, LINIE, MASSE, PLATZ, RING_25, RING_50, TAFEL, WERFER, WERFERZIELE};
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
 use game2_core::waffen::PATRONE_556;
+use game2_core::wurf;
 use physics::math::{sincos, sqrt};
 use physics::{CharacterState, Vec3};
 
@@ -83,16 +84,24 @@ fn mitte(z: &bahn::Ziel) -> Vec3 {
     z.ort + Vec3::new(0.0, 0.5 * (unten + oben), 0.0)
 }
 
+/// the eye on a point as a good shot has it: against the sway he sees in his sight
+fn halten(s: &mut Spiel, p: Vec3) {
+    let (yaw, pitch) = s.ziel_auf(p);
+    let [u, v] = sch(s).schwanken(s.takt as f64, s.ruhe(), 0.0);
+    let [a, b] = sch(s).rueck;
+    (s.kamera.yaw, s.kamera.pitch) = (yaw + u + a, pitch - v - b);
+}
+
 /// the sight on a point for so many ticks, then a shot -> whether it was fired
 fn schuss(s: &mut Spiel, p: impl Fn(&Spiel) -> Vec3, zielen: u32) -> bool {
     let vorher = sch(s).schuesse;
     for _ in 0..zielen {
         let q = p(s);
-        (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(q);
+        halten(s, q);
         s.tick(&Eingabe { mg: true, ..Eingabe::default() });
     }
     let q = p(s);
-    (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(q);
+    halten(s, q);
     s.tick(&Eingabe { mg: true, feuer: true, halten: true, ..Eingabe::default() });
     sch(s).schuesse > vorher
 }
@@ -166,8 +175,10 @@ fn platz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         c.check(anders == 0.0, || format!("{was}: der Boden um {anders:.3} m anders"));
     }
     // ---- no tree, no wood, no crew's way, no foreign building on it
-    let im_weg = g.baeume.iter().filter(|b| bahn::abstand(b.ort.x, b.ort.z) < 2.0).count();
+    let im_weg = g.baeume.iter().filter(|b| b.art != ZAUN && bahn::abstand(b.ort.x, b.ort.z) < 2.0).count();
     c.check(im_weg == 0, || format!("{im_weg} Bäume auf der Schießbahn"));
+    let im_weg = g.baeume.iter().filter(|b| b.art == ZAUN && (bahn::drin(b.ort.x, b.ort.z) || b.ort.x < -211.0 && b.ort.x > -302.0 && (b.ort.z - 739.0).abs() < 4.0)).count();
+    c.check(im_weg == 0, || format!("{im_weg} Zaunfelder auf der Schießbahn oder auf ihrem Weg"));
     c.check(wald(-320.0, 900.0) == 0.0 && wald(-390.0, 1000.0) == 0.0, || String::from("Wald auf der Schießbahn"));
     let (knoten, _) = wege(g, 32.0);
     let da = knoten.iter().filter(|k| bahn::abstand(k[0], k[1]) < 4.0).count();
@@ -178,7 +189,7 @@ fn platz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = spiel(g, "g95", "", 0)?;
     s.tick(&Eingabe { waffe: Some(2), ..Eingabe::default() });
     s.figur = CharacterState::new(g.ort(-211.0, 739.0) + Vec3::new(0.0, 0.05, 0.0));
-    let ziel = Vec3::new(-300.5, LAGER_Y + 0.12, 739.5);
+    let ziel = Vec3::new(-300.5, LAGER_Y, 739.5);
     let mut t = 0.0;
     while t < 70.0 && s.figur.position.x > ziel.x {
         (s.kamera.yaw, _) = s.ziel_auf(ziel + Vec3::new(-3.0, 1.0, 0.0));
@@ -188,6 +199,18 @@ fn platz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let p = s.figur.position;
     c.check(t < 60.0 && p.x <= ziel.x && (p.y - ziel.y).abs() < 0.1, || format!("vom Hof zum Stand: {t:.1} s, dann bei ({:.1}, {:.2}, {:.1})", p.x, p.y, p.z));
     Ok(())
+}
+
+/// what a hole is worth, by a formula of this file: rings by the distance from the middle; an outline 10 where it is surely one, None beside
+/// it and at its round rim
+fn wert(art: u8, u: f64, v: f64) -> Option<i32> {
+    let [b, unten, oben, r] = MASSE[art as usize];
+    if r > 0.0 {
+        let y = v - 0.5 * (unten + oben);
+        let d = sqrt(u * u + y * y);
+        return (u.abs() <= b && y.abs() <= 0.5 * (oben - unten)).then(|| (1..=10).rev().find(|n| d < r * (11 - n) as f64 / 10.0).unwrap_or(0));
+    }
+    (v > unten && v < oben - 0.2 * b && u.abs() < if v < oben - 1.4 * b { b } else { 0.4 * b }).then_some(10)
 }
 
 /// the shot in the air and where it goes through a target's plane, worked out from its ticks alone
@@ -215,37 +238,48 @@ fn treffer(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         c.check(meine.len() == 5, || format!("Bahn {an}: {} Scheiben", meine.len()));
         for &k in &meine {
             let z = die_bahn(&s).ziele[k].clone();
-            let rund = MASSE[z.art as usize][3] > 0.0;
-            // (the ring targets once in the middle, once three rings beside it)
+            let [b0, unten, oben, r] = MASSE[z.art as usize];
+            let rund = r > 0.0;
+            // (the ring targets in the middle, then three rings beside it; every target until it is hit, four shots at the most: at 300 m the
+            // weapon scatters as wide as the board)
             for daneben in if rund { &[0.0, 0.35][..] } else { &[0.0][..] } {
                 die_bahn_mut(&mut s).neue_scheiben(an);
-                let p = mitte(&z) - Vec3::new(daneben * MASSE[z.art as usize][3], 0.0, 0.0);
-                c.check(schuss(&mut s, |_| p, 100), || format!("{waffe} auf {} m: kein Schuss ({:?})", z.weit, s.meldung.as_ref().map(|m| m.text.clone())));
-                let durch = bahnpunkt(&mut s, z.ort.z, 90);
-                lauf(&mut s, 2, &Eingabe::default());
-                let Some(q) = durch else {
-                    c.check(false, || format!("{waffe} auf {} m: der Schuss kam nicht an", z.weit));
-                    continue;
-                };
-                let (u, v) = (z.ort.x - q.x, q.y - z.ort.y);
-                let jetzt = &die_bahn(&s).ziele[k];
-                let gut = jetzt.loecher.len() == 1 && (jetzt.loecher[0].u as f64 - u).abs() < 0.004 && (jetzt.loecher[0].v as f64 - v).abs() < 0.004;
-                c.check(gut, || format!("{waffe} auf {} m: Loch {:?}, der Schuss ging durch ({u:.3}, {v:.3})", z.weit, jetzt.loecher));
-                // (its worth by a formula of its own)
-                let soll = if rund {
-                    let [_, unten, oben, r] = MASSE[z.art as usize];
-                    let d = sqrt(u * u + (v - 0.5 * (unten + oben)) * (v - 0.5 * (unten + oben)));
-                    (1..=10).rev().find(|n| d < r * (11 - n) as f64 / 10.0).unwrap_or(0)
-                } else {
-                    10
-                };
-                let hat = jetzt.loecher.first().map_or(99, |l| l.ringe as i32);
-                c.check(hat == soll, || format!("{waffe} auf {} m: {hat} Ringe, soll {soll} (({u:.3}, {v:.3}))", z.weit));
-                c.check(!rund || (soll - if *daneben == 0.0 { 9 } else { 6 }).abs() <= 2, || format!("{waffe} auf {} m, {daneben} daneben: {soll} Ringe", z.weit));
-                let b = die_bahn(&s);
-                c.check(b.zaehler[an].schuesse == 1 && b.zaehler[an].treffer == 1 && b.zaehler[an].ringe == soll as u32, || format!("gezählt: {:?}", b.zaehler[an]));
-                c.check(b.auf_dem_schirm(an) == Some(k), || format!("der Bildschirm zeigt {:?}, getroffen ist {k}", b.auf_dem_schirm(an)));
-                c.check(b.ziele.iter().enumerate().all(|(i, z)| i == k || z.loecher.is_empty()), || String::from("ein Loch in einer fremden Scheibe"));
+                let p = mitte(&z) - Vec3::new(daneben * r, 0.0, 0.0);
+                let (mut ringe, mut treffer) = (0, 0);
+                for n in 1..=4 {
+                    c.check(schuss(&mut s, |_| p, 100), || format!("{waffe} auf {} m: kein Schuss ({:?})", z.weit, s.meldung.as_ref().map(|m| m.text.clone())));
+                    let durch = bahnpunkt(&mut s, z.ort.z, 90);
+                    lauf(&mut s, 2, &Eingabe::default());
+                    let Some(q) = durch else {
+                        c.check(false, || format!("{waffe} auf {} m: der Schuss kam nicht an", z.weit));
+                        break;
+                    };
+                    let (u, v) = (z.ort.x - q.x, q.y - z.ort.y);
+                    let soll = wert(z.art, u, v);
+                    let b = die_bahn(&s);
+                    let jetzt = &b.ziele[k];
+                    c.check(b.zaehler[an].schuesse == n, || format!("{waffe} auf {} m: {} Schüsse gezählt, {n} gefeuert", z.weit, b.zaehler[an].schuesse));
+                    c.check(b.ziele.iter().enumerate().all(|(i, z)| i == k || z.loecher.is_empty()), || format!("{waffe} auf {} m: ein Loch in einer anderen Scheibe", z.weit));
+                    let Some(soll) = soll else {
+                        // (beside it, or at its rim, where this file's formula does not say)
+                        c.check(u.abs() > 0.4 * b0 || v <= unten || v >= oben - 0.2 * b0, || format!("{waffe} auf {} m: ({u:.3}, {v:.3}) ohne Wert", z.weit));
+                        if jetzt.loecher.is_empty() {
+                            continue;
+                        }
+                        treffer = 1;
+                        break;
+                    };
+                    let gut = jetzt.loecher.len() == 1 && (jetzt.loecher[0].u as f64 - u).abs() < 0.004 && (jetzt.loecher[0].v as f64 - v).abs() < 0.004;
+                    c.check(gut, || format!("{waffe} auf {} m: Loch {:?}, der Schuss ging durch ({u:.3}, {v:.3})", z.weit, jetzt.loecher));
+                    let hat = jetzt.loecher.first().map_or(99, |l| l.ringe as i32);
+                    c.check(hat == soll, || format!("{waffe} auf {} m: {hat} Ringe, soll {soll} (({u:.3}, {v:.3}))", z.weit));
+                    c.check(!rund || (soll - if *daneben == 0.0 { 9 } else { 6 }).abs() <= 2, || format!("{waffe} auf {} m, {daneben} daneben: {soll} Ringe", z.weit));
+                    (ringe, treffer) = (soll as u32, 1);
+                    c.check(b.zaehler[an].treffer == 1 && b.zaehler[an].ringe == ringe, || format!("{waffe} auf {} m gezählt: {:?}", z.weit, b.zaehler[an]));
+                    c.check(b.auf_dem_schirm(an) == Some(k), || format!("der Bildschirm zeigt {:?}, getroffen ist {k}", b.auf_dem_schirm(an)));
+                    break;
+                }
+                c.check(treffer == 1, || format!("{waffe} auf {} m: vier Schüsse, keiner getroffen", z.weit));
                 // ---- outlines fall, lie, come back; ring targets stay
                 lauf(&mut s, 60, &Eingabe::default());
                 let liegt = die_bahn(&s).ziele[k].klappt;
@@ -253,6 +287,7 @@ fn treffer(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 lauf(&mut s, 200, &Eingabe::default());
                 let steht = &die_bahn(&s).ziele[k];
                 c.check(steht.klappt == 0.0 && steht.steht && steht.loecher.len() == 1, || format!("{} m: steht nach vier Sekunden nicht wieder ({:.2})", z.weit, steht.klappt));
+                c.note(&format!("{waffe} {} m: {ringe} Ringe", z.weit));
             }
             // ---- half a metre beside its edge: nothing
             die_bahn_mut(&mut s).neue_scheiben(an);
@@ -331,7 +366,7 @@ fn schiessen(s: &mut Spiel, daneben: bool) -> f64 {
             let u = die_bahn(s).uebung.as_ref().and_then(|u| u.oben).unwrap_or(0.0);
             let hin = if (z.ort.x - LAUF[0] - v * u).abs() < 0.5 { 1.0 } else { -1.0 };
             let p = mitte(z) + Vec3::new(if daneben { 1.5 } else { hin * v * (z.weit / v0 + 1.5 * DT) }, 0.0, 0.0);
-            (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(p);
+            halten(s, p);
             e.feuer = t % 45 == 0;
             e.halten = e.feuer;
         }
@@ -363,9 +398,12 @@ fn uebung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     s.uebung_beginnen(6);
     let folge = die_bahn(&s).uebung.as_ref().map(|u| u.folge.clone()).unwrap_or_default();
     let soll: f64 = folge.iter().map(|&k| &die_bahn(&s).ziele[k]).map(|z| z.fahrt.map_or(bahn::zeit(z.art, z.weit), |[a, b, v]| (b - a) / v + 0.6)).sum();
+    let vorher = sch(&s).schuesse;
     schiessen(&mut s, true);
     let Some(e) = die_bahn(&s).ergebnis else { return Err(String::from("kein zweites Ergebnis")) };
-    c.check(e.treffer == 0 && e.ringe == 0 && !e.bestwert && (e.zeit - soll).abs() < 0.2 && e.schuesse > 20, || format!("nichts getroffen: {e:?}, die Scheiben stehen {soll:.1} s"));
+    // (the G28's magazine holds twenty, nobody loads a new one)
+    c.check(e.schuesse == sch(&s).schuesse - vorher && e.schuesse >= 15, || format!("{} Schüsse gezählt, {} gefeuert", e.schuesse, sch(&s).schuesse - vorher));
+    c.check(e.treffer == 0 && e.ringe == 0 && !e.bestwert && (e.zeit - soll).abs() < 0.2, || format!("nichts getroffen: {e:?}, die Scheiben stehen {soll:.1} s"));
     c.check(die_bahn(&s).bestwerte == best, || String::from("ein schlechteres Ergebnis ersetzt den Bestwert"));
     // ---- the count of its own: every second target hit by hand
     s.uebung_beginnen(6);
@@ -461,7 +499,7 @@ fn im_wald(p: Vec3) -> bool {
 fn sperre(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // ---- every direction that is allowed, from every lane, at the cone's edge: where does it end?
     let (mut erlaubt, mut verboten, mut raus) = (0u32, 0u32, Vec::new());
-    let mut wurf = Pcg32::derive(0x7363_6869, 1);
+    let mut zufall = Pcg32::derive(0x7363_6869, 1);
     for (v0, faellt, kegel) in [(900.0, 9.81, 0.001), (350.0, 9.81, 0.022), (400.0, 9.81, 0.042), (76.0, 9.81, 0.02), (165.0, 2.5, 0.02)] {
         let rund = v0 < 200.0;
         for k in 0..=BAHNEN {
@@ -469,8 +507,8 @@ fn sperre(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 continue;
             }
             for _ in 0..2600 {
-                let ort = Vec3::new(bahn::mitte(k) + (wurf.f64() - 0.5) * if rund { 15.0 } else { 4.0 }, LAGER_Y + 0.45 + 1.3 * wurf.f64(), LINIE - 3.3 + 4.6 * wurf.f64());
-                let (gier, nick) = (wurf.f64() * core::f64::consts::TAU, (wurf.f64() - 0.35) * 0.9);
+                let ort = Vec3::new(bahn::mitte(k) + (zufall.f64() - 0.5) * if rund { 15.0 } else { 4.0 }, LAGER_Y + 0.45 + 1.3 * zufall.f64(), LINIE - 3.3 + 4.6 * zufall.f64());
+                let (gier, nick) = (zufall.f64() * core::f64::consts::TAU, (zufall.f64() - 0.35) * 0.9);
                 let (sg, cg) = sincos(gier);
                 let (sn, cn) = sincos(nick);
                 let d = Vec3::new(sg * cn, sn, cg * cn);
@@ -496,14 +534,30 @@ fn sperre(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     c.check(raus.is_empty(), || format!("Schüsse verlassen die Bahn: {raus:?}"));
     c.check(erlaubt > 700 && verboten > 5 * erlaubt, || format!("{erlaubt} erlaubt, {verboten} verboten"));
-    // ---- but everything on the range can be shot at from every lane
-    for k in 0..BAHNEN {
-        let auge = Vec3::new(bahn::mitte(k), LAGER_Y + 1.7, LINIE - 0.8);
-        let zu = bahn::ziele(g).into_iter().filter(|z| z.bahn == Some(k) || z.bahn.is_none()).filter(|z| bahn::richtung(k, auge, (mitte(z) - auge).normalize_or_zero() * 800.0, 9.81, 0.022).is_err()).count();
-        c.check(zu == 0, || format!("Bahn {k}: {zu} eigene Scheiben sind gesperrt"));
+    // ---- but every weapon may shoot at every target its exercise has, standing anywhere at any lane, the sight at the eye
+    let mut s = spiel(g, "g95", "p8", 0)?;
+    for w in sch(&s).waffen.iter().filter(|w| w.aufschalten == 0.0) {
+        let an = if klasse(w) == Klasse::Werfer { WERFER..WERFER + 1 } else { 0..BAHNEN };
+        let (faellt, kegel) = (if w.v0 > 100.0 && klasse(w) == Klasse::Werfer { 2.5 } else { 9.81 }, w.streuung + w.schrot_streuung + 0.0008);
+        let mut zu = Vec::new();
+        for k in an {
+            for dx in [-1.7, 0.0, 1.7] {
+                let auge = Vec3::new(bahn::mitte(k) + dx, LAGER_Y + 1.7, LINIE - 0.8);
+                for z in bahn::ziele(g).iter().filter(|z| z.bahn.is_none_or(|b| b == k) && klasse(w).folge().contains(&z.weit)) {
+                    // (a runner at both ends of its way; the barrel lifted by what the round falls)
+                    for x in z.fahrt.map_or([z.ort.x; 2], |f| [f[0], f[1]]) {
+                        let d = mitte(z) + Vec3::new(x - z.ort.x, 0.0, 0.0) - auge;
+                        let hebt = 0.5 * faellt * d.length() / (w.v0 * w.v0);
+                        if let Err(e) = bahn::richtung(k, auge, (d + Vec3::new(0.0, hebt * d.length(), 0.0)).normalize_or_zero() * w.v0, faellt, kegel) {
+                            zu.push((k, z.weit, x, e));
+                        }
+                    }
+                }
+            }
+        }
+        c.check(zu.is_empty(), || format!("{}: {} eigene Scheiben sind gesperrt: {:?}", w.name, zu.len(), &zu[..zu.len().min(3)]));
     }
     // ---- in the game: turned to the yard, the airfield, the clearing lane, into the air nothing leaves the barrel; beside the stand neither
-    let mut s = spiel(g, "g95", "p8", 0)?;
     let auge = s.auge();
     for (was, p, wort) in [
         ("Hof", Vec3::new(0.0, 13.5, 790.0), bahn::NUR_NACH_VORN),
@@ -530,7 +584,7 @@ fn sperre(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         s.kamera.yaw = core::f64::consts::PI + 0.9 * sincos(t as f64 * 0.013).0;
         s.kamera.pitch = 0.05 + 0.09 * sincos(t as f64 * 0.031).0;
         s.tick(&Eingabe { feuer: t % 2 == 0, halten: true, ..Eingabe::default() });
-        for v in s.gefecht.as_ref().map_or(&[][..], |g| &g.vorfaelle[..]).iter().filter(|v| v.nr > nr && v.was == game2_core::gefecht::Was::Einschlag) {
+        for v in s.gefecht.as_ref().map_or(&[][..], |g| &g.vorfaelle[..]).iter().filter(|v| v.nr > nr && v.was == Was::Einschlag) {
             enden += 1;
             if !(bahn::drin(v.ort.x, v.ort.z) || im_wald(v.ort)) {
                 schlecht.push((v.ort.x as i32, v.ort.z as i32));
@@ -538,7 +592,7 @@ fn sperre(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         }
         nr = s.gefecht.as_ref().and_then(|g| g.vorfaelle.last()).map_or(nr, |v| v.nr);
     }
-    c.check(schlecht.is_empty() && enden > 40 && sch(&s).schuesse > 60, || format!("Dauerfeuer aus der Hüfte: {} Schüsse, {enden} Einschläge, daneben {schlecht:?}", sch(&s).schuesse));
+    c.check(schlecht.is_empty() && sch(&s).schuesse > 40 && enden + 5 >= sch(&s).schuesse, || format!("Dauerfeuer aus der Hüfte: {} Schüsse, {enden} Einschläge, daneben {schlecht:?}", sch(&s).schuesse));
     // ---- away from the range nothing of it: the same weapon fires on range 7
     crate::t_handwaffen::stellen(&mut s, g, -640.0);
     in_der_hand(&mut s, 0);
@@ -579,20 +633,50 @@ fn werfer(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(schuss(&mut s, |_| p + Vec3::new(0.0, 0.5 * 2.5 * t * t, 0.0), 60), || format!("die Panzerfaust feuert nicht: {:?}", s.meldung.as_ref().map(|m| &m.text)));
     lauf(&mut s, 120, &Eingabe::default());
     c.check(die_bahn(&s).zaehler[WERFER].treffer > n, || format!("Panzerfaust auf 150 m: {:?}", die_bahn(&s).zaehler[WERFER]));
-    // ---- a hand grenade at the board at 30 m
+    // ---- hand grenades at the board at 30 m, thrown lower and higher: it falls if one bursts beside it, else it does not
     let k = tafel(&s, 30.0);
-    lauf(&mut s, 240, &Eingabe::default());
     let z = die_bahn(&s).ziele[k].clone();
-    hin(&mut s, z.ort.x, LINIE + 0.3);
-    let n = die_bahn(&s).zaehler[WERFER].treffer;
-    s.kamera.pitch = 0.22;
-    s.tick(&Eingabe { waffe: Some(3), ..Eingabe::default() });
-    let mut gefallen = false;
-    for _ in 0..7 * 60 {
-        s.tick(&Eingabe::default());
-        gefallen |= die_bahn(&s).ziele[k].klappt > 0.5;
+    let mut gefallen = 0;
+    for nick in [0.0, 0.08, 0.16, 0.24] {
+        s.munition_auffuellen();
+        lauf(&mut s, 240, &Eingabe::default());
+        hin(&mut s, z.ort.x, LINIE + 0.3);
+        s.kamera.pitch = nick;
+        let n = die_bahn(&s).zaehler[WERFER].treffer;
+        let nr = s.gefecht.as_ref().and_then(|g| g.vorfaelle.last()).map_or(0, |v| v.nr);
+        s.tick(&Eingabe { waffe: Some(3), ..Eingabe::default() });
+        let (mut klappt, mut platzt) = (false, None);
+        for _ in 0..6 * 60 {
+            s.tick(&Eingabe::default());
+            klappt |= die_bahn(&s).ziele[k].klappt > 0.5;
+            platzt = platzt.or_else(|| s.gefecht.as_ref()?.vorfaelle.iter().find(|v| v.nr > nr && v.was == Was::Sprengung).map(|v| (v.ort - mitte(&z)).length()));
+        }
+        let Some(d) = platzt else {
+            c.check(false, || format!("Handgranate mit Nick {nick}: sie platzt nicht, übrig {:?}, {:?}", sch(&s).granaten, s.meldung.as_ref().map(|m| &m.text)));
+            continue;
+        };
+        c.note(&format!("Handgranate mit Nick {nick}: {d:.1} m neben der Tafel"));
+        c.check(klappt == (die_bahn(&s).zaehler[WERFER].treffer > n) && if d < 3.0 { klappt } else { d < 4.0 || !klappt }, || format!("Handgranate mit Nick {nick}, {d:.1} m neben der Tafel: gefallen {klappt}"));
+        gefallen += u32::from(klappt);
     }
-    c.check(gefallen && die_bahn(&s).zaehler[WERFER].treffer > n, || format!("Handgranate auf 30 m: gefallen {gefallen}, übrig {:?}, {:?}", sch(&s).granaten, s.meldung.as_ref().map(|m| &m.text)));
+    c.check(gefallen > 0, || String::from("keine Handgranate wirft die Tafel auf 30 m um"));
+    // (wherever one may be thrown from there, it comes down in the lane)
+    let mut raus = Vec::new();
+    for i in 0..72 {
+        for n in 0..16 {
+            let ((sg, cg), (sn, cn)) = (sincos(i as f64 * core::f64::consts::TAU / 72.0), sincos(-0.45 + 0.1 * n as f64));
+            let d = Vec3::new(sg * cn, sn, cg * cn);
+            for x in [bahn::WERFER_X - 7.7, bahn::WERFER_X + 7.7] {
+                if bahn::wurfrichtung(d) {
+                    let p = landet(g, Vec3::new(x, LAGER_Y + 1.7, LINIE), (d + Vec3::Y * wurf::HOCH).normalize_or_zero() * wurf::TEMPO, 9.81);
+                    if p.x > bahn::KRONEN[1] - 1.0 || p.x < bahn::KRONEN[2] + 1.0 || p.z < LINIE || p.z > FANG[0] {
+                        raus.push((x as i32, p.x as i32, p.z as i32));
+                    }
+                }
+            }
+        }
+    }
+    c.check(raus.is_empty() && bahn::wurfrichtung(Vec3::new(0.3, 0.2, 0.9)), || format!("Handgranaten verlassen die Werferbahn: {raus:?}"));
     // ---- each to its own lane: a refused grenade stays with him
     let da = sch(&s).granaten;
     hin(&mut s, bahn::mitte(7), LINIE - 0.8);

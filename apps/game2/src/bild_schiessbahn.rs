@@ -12,7 +12,7 @@ use game2_core::schiessbahn::{self as bahn, Loch, BAHNEN, BILD, KRONEN, LAUF, LI
 use game2_core::spiel::Spiel;
 use physics::math::sincos;
 use physics::{Iso, Quat, Vec3};
-use render3d::{Instance, InstanceId, Light, Material, MaterialId, MeshData, MeshId, Renderer, Scene};
+use render3d::{Instance, InstanceId, Light, LightKind, Material, MaterialId, MeshData, MeshId, Renderer, Scene};
 
 use crate::fuhrpark::transform;
 
@@ -325,15 +325,15 @@ impl Teile {
 /// the lamps of the range: under the roof, at the launchers' stand, along the lanes (one sees them at dusk; by day the sun is so much brighter)
 pub fn lichter(g: &Gelaende) -> Vec<Light> {
     let (kalt, warm) = ([1.0, 0.97, 0.90], [1.0, 0.90, 0.72]);
-    let mut v: Vec<Light> = (0..BAHNEN).map(|k| Light::point([bahn::mitte(k), 12.0 + 2.75, LINIE - 1.6], kalt, 0.55, Some(7.0))).collect();
+    let mut v: Vec<Light> = (0..BAHNEN).map(|k| Light::point([bahn::mitte(k), 12.0 + 2.75, LINIE - 1.6], kalt, 0.13, Some(8.0))).collect();
     for x in [-7.6, 7.6] {
-        v.push(Light::point([WERFER_X + x, 12.0 + 3.9, LINIE - 5.7], kalt, 1.3, Some(13.0)));
+        v.push(Light::point([WERFER_X + x, 12.0 + 3.9, LINIE - 5.7], kalt, 0.42, Some(16.0)));
     }
-    // (their heads hang 1.2 m over the lanes: lampe.jfs)
+    // (their heads hang 1.2 m over the lanes: lampe.jfs; they shine at the row of targets, not at the bank behind them)
     for weit in [27.0, 102.0, 202.0, 290.0] {
-        for x in [KRONEN[0] - WALL_B[0] - 1.5, KRONEN[1] + WALL_B[0] + 1.5, KRONEN[2] + WALL_B[0] + 1.5] {
+        for (x, zu) in [(KRONEN[0] - WALL_B[0] - 1.5, -1.0), (KRONEN[1] + WALL_B[0] + 1.5, 1.0), (KRONEN[2] + WALL_B[0] + 1.5, 1.0)] {
             let o = g.ort(x, LINIE + weit);
-            v.push(Light::point([o.x, o.y + 7.7, o.z], warm, 5.0, Some(30.0)));
+            v.push(Light { kind: LightKind::Spot { inner: 0.55, outer: 1.15 }, direction: [zu, -0.55, 0.0], ..Light::point([o.x, o.y + 7.7, o.z], warm, 4.0, Some(45.0)) });
         }
     }
     v
