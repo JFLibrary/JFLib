@@ -16,6 +16,8 @@
 //              a smoke grenade goes out in the water; a parachutist comes down swimming
 //   lasten     what falls off into the river: a drum floats, a crate goes down after a while, both drift with the current
 //   absturz    a helicopter whose motor fails over the river and a jet that dives into it: they go down in it, nothing burns under water
+//   bruecken   each bridge layer at each crossing of the test ditch: its bridge lies where it is long enough and nowhere else, and a battle
+//              tank drives over it to the other bank (--art NAME: that one alone)
 
 use alloc::format;
 use alloc::string::String;
@@ -55,6 +57,7 @@ pub fn run(c: &mut Ctx) {
     lauf("absturz", &mut |c| absturz(c, &g));
     lauf("geschosse", &mut |c| geschosse(c, &g));
     lauf("lasten", &mut |c| lasten(c, &g));
+    lauf("bruecken", &mut |c| bruecken(c, &g));
 }
 
 // ---- vehicles and the player on the training area
@@ -589,4 +592,89 @@ fn lasten(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// how much of a bridge must lie on the ground, both ends together (m)
+const AUFLAGE: f64 = 1.0;
+
+fn bruecken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let nur = crate::arg("--art");
+    let mut zahl = 0;
+    for art in Art::ALLE {
+        let b = Bauart::lesen(art)?;
+        let Some((_, profil, an)) = &b.bruecke else { continue };
+        zahl += 1;
+        if nur.as_deref().is_some_and(|n| n != art.datei()) {
+            continue;
+        }
+        let (weg, nah) = (profil[0][0], profil[profil.len() - 1][0]);
+        let lang = weg - nah;
+        // (where its ends come to lie, ahead of where it stands)
+        let aus: Vec<f64> = b.gelenke.iter().map(|g| if g.nutzen == game2_core::bauart::Nutzen::Legen { g.bis } else { g.ruhe }).collect();
+        let vorn = munster_z(&b, &aus, *an);
+        let mut zeile = format!("{} ({lang:.1} m):", art.name());
+        for u in &fluss::UEBERGAENGE {
+            let passt = lang >= u.weite + AUFLAGE;
+            // (long enough: its middle over the ditch's; too short: its near end half a metre on the edge, the best a driver can do)
+            let hier = if passt { -(vorn + 0.5 * (weg + nah)) } else { -0.5 * u.weite - 0.5 - (vorn + nah) };
+            let (liegt, drueben, tief) = ueber(g, art, u, hier)?;
+            c.check(liegt == passt, || format!("{}: seine {lang:.1} m lange Brücke {} über {} m", art.name(), if liegt { "liegt" } else { "liegt nicht" }, u.weite));
+            if liegt {
+                c.check(drueben && tief < 0.05, || format!("{}: ein Leopard kommt über seine Brücke bei {} m {}, {tief:.2} m tief im Wasser", art.name(), u.weite, if drueben { "hinüber" } else { "nicht hinüber" }));
+            }
+            zeile += &format!(" {} m {}{}", u.weite, if liegt { "liegt" } else { "zu kurz" }, if drueben { ", Leopard drüben;" } else { ";" });
+        }
+        c.note(&zeile);
+    }
+    c.check(zahl >= 6, || format!("nur {zahl} Brückenleger"));
+    Ok(())
+}
+
+/// how far ahead of a vehicle's middle its bridge's own middle lies once all its joints are out
+fn munster_z(b: &Bauart, aus: &[f64], an: usize) -> f64 {
+    game2_core::panzer::gelenk_iso(b, &Iso::IDENTITY, 0.0, 0.0, aus, an).pos.z
+}
+
+/// a bridge layer `hier` metres along the way over a crossing lays its bridge; then a Leopard drives over it -> it lies, the tank reached the
+/// other bank, how deep it stood in the water at most
+fn ueber(g: &Arc<Gelaende>, art: Art, u: &Uebergang, hier: f64) -> Result<(bool, bool, f64), String> {
+    use game2_core::panzer::Legen;
+    // (forwards is along +x or +z)
+    let gier = if u.quer { OST } else { core::f64::consts::PI };
+    let ([x, z], [lx, lz]) = (u.ort(hier, 0.0), u.ort(hier - 24.0, 0.0));
+    let mut s = spiel(g, &[(art, x, z, gier), (Art::Leopard, lx, lz, gier)])?;
+    s.benutzen("panzer:0");
+    lauf(&mut s, 20, &NICHTS);
+    s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    for _ in 0..60 * 120 {
+        s.tick(&NICHTS);
+        if panzer(&s, 0).legen == Legen::Nichts {
+            break;
+        }
+    }
+    if s.gefecht.as_ref().is_none_or(|g| g.bruecken.is_empty()) {
+        return Ok((false, false, 0.0));
+    }
+    // ---- the layer makes room, the tank drives
+    let k = panzer(&s, 0).koerper;
+    let l = s.sim.iso(k).ok_or("Körper")?;
+    s.sim.set_iso(k, Iso::new(l.pos + Vec3::new(0.0, 0.0, 40.0) * if u.quer { 1.0 } else { 0.0 } + Vec3::new(40.0, 0.0, 0.0) * if u.quer { 0.0 } else { 1.0 }, l.rot));
+    s.aussteigen();
+    lauf(&mut s, 5, &NICHTS);
+    s.benutzen("panzer:1");
+    let mut tief = 0.0f64;
+    let laengs = |o: Vec3| if u.quer { (o.x - u.x, o.z - u.z) } else { (o.z - u.z, u.x - o.x) };
+    for _ in 0..60 * 60 {
+        let l = panzer(&s, 1).lage(&s.sim);
+        let v = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
+        let (weit, quer) = laengs(l.pos);
+        if weit > 0.5 * u.weite + 8.0 {
+            return Ok((true, true, tief));
+        }
+        let ab = if u.quer { v.z } else { -v.x };
+        let schnell = panzer(&s, 1).tempo(&s.sim);
+        s.tick(&Eingabe { vor: if schnell < 3.0 { 0.7 } else { 0.0 }, seite: (-4.0 * ab - 0.4 * quer).clamp(-1.0, 1.0), ..NICHTS });
+        tief = tief.max(panzer(&s, 1).wasser.tiefe);
+    }
+    Ok((true, false, tief))
 }
