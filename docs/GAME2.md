@@ -5785,12 +5785,19 @@ Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flug
 - **Prüfung `visiere`:** Der Fahrer einer Kabine darf 82 % seines Blicks auf eigenen Teilen haben (kleine Panzerscheiben), ein Richtschütze 88 % (unter der eigenen Brücke).
   Vor jedem Schuss wird das Geschütz geheilt: Granaten, die nah einschlagen, beschädigten es, und ein beschädigtes streut mit Absicht.
 
-## Der Kranwagen (Stand 22.12.2026)
+## Die drei Kranwagen (Stand 22.12.2026)
 
-Ein geländegängiger Autokran mit vier Achsen, geschützter Kabine und Teleskopausleger. Anders als die Kräne der Bergepanzer hebt er wirklich: Paletten, Kisten, Fässer,
-Fahrzeuge und Wracks. Er steht im Kasernenbereich hinter der Werkstatt (`kranplatz.rs`), daneben ein MAN SV mit offenen Bordwänden, ein leichter Spähwagen und einige Lasten
-zum Üben. Regeln in `game2_core/kran.rs`, Maße und Tabelle in `content/fahrzeuge/kranwagen_masse.jfs` (`KRAN`), Anzeige in `kran_hud.rs`. Kabine, Oberwagen und Ausleger sind
-eigene Dateien, damit kleinere Kranwagen darauf aufbauen können.
+Drei geländegängige Autokrane mit Teleskopausleger. Anders als die Kräne der Bergepanzer heben sie wirklich: Paletten, Kisten, Fässer, Fahrzeuge und Wracks. Regeln in
+`game2_core/kran.rs`, Anzeige in `kran_hud.rs`; Maße, Tempo und Tragkraft stehen je Fahrzeug in seiner `_masse.jfs` (`KRAN`).
+
+| | Dateien | Achsen | Gewicht | hebt höchstens | Ausleger |
+|---|---|---|---|---|---|
+| Kranwagen, schwer | `kranwagen*.jfs` | vier, zwei lenken; geschützte Kabine | 44 t | 70 t bei 3 m | bis 38 m |
+| Kranwagen, mittel | `kran_mittel*.jfs` | drei, alle lenken | 29 t | 20 t bei 3 m | bis 26 m |
+| Kranwagen, leicht | `kran_leicht*.jfs` | zwei, beide lenken gegeneinander | 16 t | 10 t bei 2,5 m | bis 18 m |
+
+Sie stehen im Kasernenbereich auf dem Beton hinter der Werkstatt (`kranplatz.rs`, x -34 bis 34, z 944 bis 968). Dabei stehen zwei Lkw mit offener Ladefläche, ein leichter Spähwagen
+und neben jedem Kran einige Lasten zum Üben; vor den Toren der Werkstatt bleibt der Hof frei.
 
 **Bedienen.** Drei Plätze: Fahrer (F1), Kranführer (F2, in der Krankabine), von außen (F3; steht der Kran, wirken die Hebel auch von dort).
 
@@ -5804,7 +5811,7 @@ eigene Dateien, damit kleinere Kranwagen darauf aufbauen können.
 | V | Y | Last anschlagen, lösen |
 | 1, 2 | Steuerkreuz quer | die Last am Haken drehen |
 
-**Abstützen** (`abstuetzen`, `ebene`): Die vier Träger fahren aus, die Teller gehen auf den Boden, der Wagen hebt sich 26 cm über seine Lage auf den Rädern und richtet sich
+**Abstützen** (`abstuetzen`, `ebene`): Die vier Träger fahren aus, die Teller gehen auf den Boden, der Wagen hebt sich rund 25 cm über seine Lage auf den Rädern und richtet sich
 waagrecht. Danach hält ihn das Spiel genau dort (keine Schwerkraft, keine Federn), gleich was am Haken hängt. Es geht nicht im Fahren, nicht mit Anhänger, nicht ohne Platz
 neben dem Wagen und nicht, wo die Stempel den Hang nicht ausgleichen. Solange etwas draußen oder oben ist, fährt er nicht an, und der Hinweis sagt, was.
 
@@ -5813,8 +5820,8 @@ war. Das Seil ist eine steife Feder, die nur zieht, vom Kopf des Auslegers zu de
 nach den Regeln der Physik. Pendeln und Drehen klingen ab; steht der Kran, hängt nach einer Weile alles still. Fahrzeuge hängen an einer Traverse über ihrem Schwerpunkt.
 Lösen geht erst, wenn das Seil schlaff ist.
 
-**Tragkraft** (`Kranbau::traegt`): eine Tabelle nach Ausladung, dazwischen gerade Linien, runde Zahlen des Spiels: 70 t bei 3 m, 25 t bei 8 m, 10 t bei 15 m, 3,2 t bei 30 m, 1,8 t
-bei 40 m. Gewogen wird, was das Seil zieht. Bei 100 % hält jede Bewegung an, die es schlimmer machte, der Rückweg bleibt frei. Er kippt nie. Ausleger und Gegengewicht stoßen
+**Tragkraft** (`Kranbau::traegt`): eine Tabelle nach Ausladung, dazwischen gerade Linien, runde Zahlen des Spiels. Der schwere:
+70 t bei 3 m, 25 t bei 8 m, 10 t bei 15 m, 3,2 t bei 30 m; der mittlere: 20 t, 7,6 t bei 8 m, 2,7 t bei 15 m; der leichte: 3 t bei 8 m, 1,1 t bei 14 m. Gewogen wird, was das Seil zieht. Bei 100 % hält jede Bewegung an, die es schlimmer machte, der Rückweg bleibt frei. Er kippt nie. Ausleger und Gegengewicht stoßen
 an Wänden und Fahrzeugen an und halten.
 
 **Die Ladeflächen der Lkw** (`ladung.rs` `lkw_bett`): Die fünf Lkw mit Pritsche (MAN SV, KamAZ-5350, FMTV, GBC 180, KrAZ-6322) lassen sich mit T öffnen und im Stand beladen,
@@ -5824,9 +5831,9 @@ Schließen oder Anfahren ist die Ladung verzurrt.
 **Anzeige:** unten rechts Gewicht, erlaubtes Gewicht und Auslastung in Prozent, darunter Ausladung, Ausleger und Höhe über Grund. Im Bild ein Ring auf dem Boden genau unter
 dem Haken mit gestricheltem Lot und Höhe, eine Marke an dem, was sich anschlagen ließe. Unten der nächste Schritt.
 
-**Prüfen:** `--test kran` (fahren und nicht kippen, abstützen am Hang und neben einer Mauer, Palette auf den Lkw und mitfahren, Wolf versetzen, Wrack heben, zu schwer, zu weit, ohne
-Stützen, Last und Ausleger gegen die Mauer, ruhiges Seil, zwei gleiche Läufe), `--test hud` (jeder Platz mit und ohne Last in jedem Fenster), `tests/munster/kran.uis`, Bilder mit
+**Prüfen:** `--test kran`, jede Übung mit jedem der drei, `--nur kran_leicht` nur mit einem (fahren und nicht kippen, abstützen am Hang und neben einer Mauer, Palette auf den Lkw und mitfahren, Wolf versetzen, Wrack heben, zu schwer, zu weit, ohne
+Stützen, Last und Ausleger gegen die Mauer, ruhiges Seil, zwei gleiche Läufe; am Stellplatz abstützen, einmal rundum, einpacken), `--test hud` (jeder Platz mit und ohne Last in jedem Fenster), `tests/munster/kran.uis`, Bilder mit
 `--munster-bilder ORDNER --nur kran`.
 
-**Grenzen:** Die Besatzungen des Computers benutzen ihn nicht. Er hebt keine Hubschrauber und Flugzeuge, nichts, in dem noch jemand sitzt oder das auf der Seite liegt. Ein Fahrzeug, das man
+**Grenzen:** Die Besatzungen des Computers benutzen sie nicht. Sie heben keine Hubschrauber und Flugzeuge, nichts, in dem noch jemand sitzt oder das auf der Seite liegt. Ein Fahrzeug, das man
 auf die Ladefläche eines Lkw setzt, steht auf dessen Rumpfkasten; Fahrzeuge gehören auf den Tieflader.
