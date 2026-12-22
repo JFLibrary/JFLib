@@ -4917,15 +4917,16 @@ alle Minen neu und glättet den Boden.
 **Die Minen** (`game2_core/minen.rs`): Übungsminen, etwa die Hälfte halb eingegraben. Fährt eine Kette darüber, reißt sie; ein Rad verliert seinen Reifen.
 Zerstört wird davon nichts, zu Fuß löst man keine aus. Der gesenkte Pflug schiebt sie zur Seite, sie bleiben am Rand der Furche liegen.
 
-**Die Räumschnur** (`game2_core/raeumschnur.rs`, das Bild `src/bild_raeumen.rs`, die Hinweise `src/raeum_hud.rs`): im Stand V halten. Der Deckel klappt
-auf, der Werfer richtet sich auf, die Rakete zieht die Schnur in einem Bogen nach vorn. Die Schnur ist eine Reihe von Punkten im Abstand von einem Meter:
-Sie folgen der Bahn der Rakete und hängen bis zum Fahrzeug durch; ist die Rakete unten, fällt jeder für sich und bleibt auf dem Gelände liegen. Die
-Schnur schwenkt vom Werfer an der Seite vor die Mitte des Fahrzeugs, damit die Gasse genau vor ihm liegt. Sechs Sekunden später läuft die Zündung an ihr entlang und räumt eine Gasse von gut fünf Metern. Wer V zu früh loslässt,
-klappt den Werfer wieder ein und verliert nichts. Zwei Schnüre hat jedes Fahrzeug; neben einem Versorgungs-Lkw kommt alle acht Sekunden eine neue. Ein
-Streifen auf dem Boden zeigt vorher, wohin sie fällt, danach die Sekunden bis zur Zündung. Wer daneben steht, nimmt Schaden wie von einer Sprengladung.
+**Die Räumschnur** (`game2_core/raeumschnur.rs`, das Bild `src/bild_raeumen.rs`, die Hinweise `src/raeum_hud.rs`): im Stand V halten. Der Deckel klappt auf,
+der Werfer richtet sich auf, die Rakete zieht die Schnur in einem Bogen nach vorn. Die Schnur ist eine Reihe von Punkten im Abstand von einem Meter: Sie
+folgen der Bahn der Rakete und hängen bis zum Fahrzeug durch; ist die Rakete unten, fällt jeder für sich und bleibt auf dem Gelände liegen. Die Schnur
+schwenkt vom Werfer an der Seite vor die Mitte des Fahrzeugs, damit die Gasse genau vor ihm liegt. Fährt es unter ihr weg, bleibt das Seil auf dem Boden
+zurück. Sechs Sekunden später läuft die Zündung an ihr entlang und räumt eine Gasse von gut fünf Metern. Wer V zu früh loslässt, klappt den Werfer wieder ein
+und verliert nichts. Zwei Schnüre hat jedes Fahrzeug; neben einem Versorgungs-Lkw kommt alle acht Sekunden eine neue. Ein Streifen auf dem Boden zeigt vorher,
+wohin sie fällt, danach die Sekunden bis zur Zündung. Wer daneben steht, nimmt Schaden wie von einer Sprengladung.
 
 **Der Pflug** ist das Gelenk `schild` (B, dann W senken, S heben, B fahren). Beim Keiler klappen die äußeren Schare beim Senken von selbst aus
 (`nutzen: "mit"`: Drehen sich beide Gelenke, läuft das zweite im selben Verhältnis). Welche Fahrzeuge räumen, steht nur in ihrer `NAME_masse.jfs` (`RAEUMSCHNUR`).
 
 Geprüft in `--test raeumen` (Bahn, Schaden ohne Räumen, Schnur und Pflug beider Fahrzeuge, danach ein Leopard ohne Schaden, Abstand, Neuauflegen),
-Fensterskript `tests/munster/raeumen.uis`, Bilder `--munster-bilder DIR --nur raeumen`.
+Fensterskript `tests/munster/raeumen.uis`, Bilder `--munster-bilder DIR --nur raeumen`, die Kosten im Bild `--nur raeumen_kosten`.
