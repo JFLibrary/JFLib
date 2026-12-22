@@ -68,7 +68,7 @@ fn beschaedigt() {
   // die Wülste: rechts eine abgerissen, darunter die Grundierung; der Buckel
   let em = nur(ze.empfaenger(), ["buckel", "wuelste heck"])
   t += em
-  t.push(teil(fo.aufsatz(R, 9.350, 2.250, 5.60, 11.20, 0.190, 1.90, 2.20, 2.4, 14, 8), ze.RADOM, "wulst links"))
+  t.push(teil(fo.aufsatz(R, 9.350, 2.250, 5.60, 11.20, 0.190, 1.90, 2.20, 2.4, 16, 12), ze.RADOM, "wulst links"))
   t.push(teil(wr.fetzen(R, 5.10, 2.70, fn(z) { return 6.0 }, fn(z) { return 10.4 + 0.5 * math.sin_deg(z * 230) }, 9, 6, 91, 0.05, 0.010, -0.004).mirror("x"), ze.RADOM, "wulst rest"))
   t.push(teil(geom.merge([geom.lathe([[0, -0.02], [0.120, -0.02], [0.120, 0.012], [0.090, 0.030], [0, 0.036]], 20, 40).move(0, lw.punkt(R, z, 18.0).y, z) for z in [7.45, 3.95, -3.05]]), ze.RADOM, "scheibenantennen"))
   t += ohne(ze.kleinteile(), ["fuehler", "nasenspitze", "wischer", "blitzlichter", "gitter"])

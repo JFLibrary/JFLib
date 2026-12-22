@@ -251,7 +251,7 @@ fn empfaenger() {
   let l = []
   for q in [[9.300, 7.900], [7.900, 5.800], [5.800, 2.900], [2.900, 0.300]] { l.push(haut(W, q[0] - 0.002, q[1] + 0.002, -10.5, 10.5, 0.010, 0.0, 99.0, 1.0, 40)) }
   t.push(teil(geom.merge(l), RADOM, "wanne"))
-  let wu = fo.aufsatz(R, 9.350, 2.250, 5.60, 11.20, 0.190, 1.90, 2.20, 2.4, 14, 8)
+  let wu = fo.aufsatz(R, 9.350, 2.250, 5.60, 11.20, 0.190, 1.90, 2.20, 2.4, 16, 12)
   t.push(teil(zwei(wu), RADOM, "wuelste"))
   t.push(teil(fo.aufsatz(R, 2.500, -0.900, 15.40, 20.60, 0.250, 0.90, 1.40, 1.9, 14, 10), RADOM, "buckel"))
   // hinten am Rumpf zwei kleinere, unter den Triebwerken

@@ -114,19 +114,22 @@ fn nieten(F, a, b, ab, r = 0.0075, h = 0.0030) {
 /// t auf der Röhre (Halbmesser r) in der Höhe y
 fn t_bei(y, r = 1.345) { return math.acos(math.clamp((MITTE_Y - y) / r, -1, 1)) * 18.0 / math.pi }
 
-/// ein Aufsatz auf einer Form: von z0 bis z1 und t0 bis t1, in der Mitte h hoch, vorn auf vz und hinten auf hz Metern, an den Seiten über vt auslaufend
+/// ein Aufsatz auf einer Form: von z0 bis z1 und t0 bis t1, in der Mitte h hoch, vorn auf vz und hinten auf hz Metern, an den Seiten über vt auslaufend;
+/// rundum steht er mit einem Rand von 11 mm senkrecht auf der Haut, damit seine Kante gerade bleibt
 fn aufsatz(F, z0, z1, t0, t1, h, vz, hz, vt, nz = 12, nt = 8, glatt = 45) {
   let s = fn(u) { let c = math.clamp(u, 0, 1); return math.sqrt(math.max(0.0, 1 - (1 - c) * (1 - c))) }
   let reihen = []
-  for i in 0..nz + 1 {
+  for ii in -1..nz + 2 {
+    let i = math.clamp(ii, 0, nz)
     let u = 1.0 * i / nz
     // (an den Enden enger)
     let z = z1 + (z0 - z1) * (0.5 - 0.5 * math.cos_deg(180.0 * u))
     let r = []
-    for k in 0..nt + 1 {
+    for kk in -1..nt + 2 {
+      let k = math.clamp(kk, 0, nt)
       let t = t0 + (t1 - t0) * (0.5 - 0.5 * math.cos_deg(180.0 * k / nt))
       let g = math.min(s((z0 - z) / vz), s((z - z1) / hz)) * s((t - t0) / vt) * s((t1 - t) / vt)
-      r.push(lw.unter(F, z, t, 0.006 - (h + 0.006) * g))
+      r.push(lw.unter(F, z + 0.004 * (ii - i), t + 0.02 * (kk - k), ii != i || kk != k ? 0.010 : 0.0 - 0.011 - (h - 0.011) * g))
     }
     reihen.push(r)
   }
