@@ -4449,7 +4449,7 @@ hoch und wie weit zur Seite noch fehlt, dann „B: anheben“.
 - Eine Last ist ein eigener Starrkörper mit Taschen (`Tasche`). Die Zinken greifen, wenn beide in den Taschen stecken und mindestens 62 % der Tiefe darunter
   liegen, sonst schieben sie. Angehoben hängt die Last an einem Gelenk, was darauf steht, kommt mit. Mehr als 6 t hebt die Gabel nicht.
 - In der Fahrt steigt die Gabel vor einer Rampe von selbst und sinkt dahinter auf die gewählte Höhe zurück (`vor_der_gabel`, `Panzer::gehoben`).
-- Neun Sorten (`content/militaer/ladung_*.jfs`, `SORTEN`): zwei Luftpaletten unter Netz (3 400 und 2 650 kg), zwei Holzpaletten, drei Kisten, Fass, Stromaggregat
+- Neun Sorten (`content/militaer/ladung.jfs --param art=NAME`, `SORTEN`): zwei Luftpaletten unter Netz (3 400 und 2 650 kg), zwei Holzpaletten, drei Kisten, Fass, Stromaggregat
   (7 400 kg, zu schwer für den Stapler). 41 Stück stehen auf dem Platz, gezeichnet als Instanzen; hundert ruhende kosten 0,03 ms im Takt.
 - Im Flugzeug liegt eine Last frei, bis T den Laderaum schließt. Dann ist sie verzurrt und fliegt als Teil des Flugzeugs mit. Wird es zerstört, ist sie weg; **R**
   stellt alles zurück. Dasselbe gilt für A400M und C-160.
@@ -4477,11 +4477,12 @@ build/win/game2.exe --munster-bilder build/bilder --nur ladung --welt build/game
 wieder heraus. Beide nennen Arten mit ihrer Nummer (`cmd 16 28` die C-5, `cmd 16 29` der Stapler): Kommt in `arten.rs` davor eine Art dazu, müssen sie mit. `cmd 32 N` (nur
 in Skripten) stellt das eigene Fahrzeug samt Last N Meter hinter die Rampe der C-5.
 
-**Bildzeit** (`--munster-bilder … --nur kosten`, Release, RTX 2070 SUPER, Median): am Vorfeld 4,72 ms vorher und 4,82 ms jetzt (GPU 3,93 und 4,16), am Platz der
-Lasten 4,52 und 4,67 ms (GPU 3,99 und 4,02), auf der Heide beide Male 7,89 ms. „Vorher“ ist dasselbe Programm auf der Welt ohne diese Modelle und ohne das neue
-Vorfeld. Der Takt der Regeln blieb unter 0,8 ms. Hof und Luft schwankten stärker als jeder Unterschied, weil nebenan gebaut wurde.
+**Bildzeit** (`--munster-bilder … --nur kosten`, Release, RTX 2070 SUPER, Median, vorher und nachher abwechselnd je zweimal): am Vorfeld 4,08 und 4,08 ms vorher, 4,58 und
+4,71 ms jetzt (GPU 3,6 und 4,0 ms), am Platz der Lasten 4,36 und 4,14 ms vorher, 4,64 und 4,69 ms jetzt (GPU 3,7 und 4,1 ms), auf der Heide unverändert 7,7 ms. Der Takt der
+Regeln kostet 0,74 bis 0,76 ms statt 0,54 bis 0,80 ms. „Vorher“ ist dasselbe Programm auf der Welt ohne diese Modelle und ohne das neue Vorfeld. Nebenan liefen Builds, einzelne
+Läufe waren davon gestört (Heide einmal 13,8 ms).
 
-**Prüfung der Modelle** (`modeltool --pruefen`): C-5, Stapler und Anhänger 0 Befunde, heil und als beide Wracks, jedes Gelenk an beiden Enden und dazwischen.
+**Prüfung der Modelle** (`modeltool --pruefen`): C-5, Stapler und Anhänger 0 Befunde, heil und als beide Wracks, jedes Gelenk an beiden Enden und dazwischen; alle neun Lasten 0 Befunde.
 
 **Geprüft**: `game2 --test` `jet` (9980), `flug` (289), `panzer` (2108), `munster` (1214), `anhaenger` (98), `militaer` (110), `menu` (3315), `daten` (55), `ladung` (108), `c5` (57)
 und `versorgung` (29) ohne Befund; alle 17 Fensterskripte des Platzes; unter Linux (WSL) `jet`, `c5`, `ladung`, `versorgung`, `anhaenger`; `check --quick`; `--sums` der Stadt
