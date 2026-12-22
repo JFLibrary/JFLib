@@ -17,11 +17,12 @@ use game2_core::gelaende::Gelaende;
 use game2_core::tal::{self, Art, Band, Bandstoff, Boden, Tal, Werk, HALB, N, RASTER};
 use physics::math::sincos;
 use physics::{Quat, Vec3};
-use render3d::impostor::ImpostorBake;
-use render3d::{Detail, Instance, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, PlantMask, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, TextureData, TextureId, Transform};
+use render3d::impostor::{ImpostorBake, ImpostorLevels};
+use render3d::{Instance, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, PlantMask, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, Transform};
 
+use crate::bild_belag;
 use crate::bild_munster::{fernbild, Netz};
-use crate::fuhrpark::{Gruppierung, Lader, Modell, Vorrat};
+use crate::fuhrpark::{roh_lesen, Fertig, Gruppierung, Modell, Vorrat};
 use crate::kraut;
 use crate::welt::Welt;
 
@@ -74,7 +75,25 @@ impl TerrainSource for Quelle {
 
 pub struct Teile {
     quelle: Quelle,
+    /// the exposure of the light (szene.rs, einstellen) and what was made of it last
+    licht: [f32; 2],
+    /// what the leaves cover first, then their light (Scene::set_mask_first; --tal-ein-zug: in one go)
+    zwei: bool,
 }
+
+/// numbers of an option to try things with ("--tal-stufen 0.5,0.3"), else what is meant
+fn probe<const K: usize>(name: &str, sonst: [f64; K]) -> [f64; K] {
+    let mut aus = sonst;
+    if let Some(a) = crate::arg(name) {
+        for (x, t) in aus.iter_mut().zip(a.split(',')) {
+            *x = t.parse().unwrap_or(*x);
+        }
+    }
+    aus
+}
+
+/// so much more light the eyes let in deep in a wood
+const IM_WALD: f64 = 2.7;
 
 /// the ground's layers: their names in tal_boden, metres a tile, what their colours are multiplied by, plain colours without a bake
 const SCHICHTEN: [(&str, f32, [f32; 3]); 4] = [
@@ -85,7 +104,7 @@ const SCHICHTEN: [(&str, f32, [f32; 3]); 4] = [
 ];
 
 /// metres a tile of the bands' materials (content/landschaft/material.jfs)
-const KACHEL: [(&str, f64); 5] = [("kies", 0.6), ("schotter", 0.4), ("schwelle", 1.0), ("schiene", 1.0), ("flusswasser", 7.0)];
+const KACHEL: [(&str, f64); 5] = [("kies", 0.6), ("schotter", 1.5), ("schwelle", 1.0), ("schiene", 1.0), ("flusswasser", 7.0)];
 
 /// a kind of tree: its models, the colours its leaves come in, below which share of the view's height its far picture takes over, how
 /// much darker that is than its leaves (what a crown shades itself)
@@ -97,10 +116,13 @@ struct Sorte {
     dunkel: [f32; 3],
 }
 
-const SORTEN: [Sorte; 10] = [
+const SORTEN: [Sorte; 13] = [
     Sorte { art: Art::Buche, name: "buche", toene: &[[1.0, 1.0, 1.0], [0.84, 0.92, 0.80], [1.14, 1.06, 0.86]], fern: 0.16, dunkel: [0.55, 0.58, 0.52] },
     Sorte { art: Art::Eiche, name: "eiche", toene: &[[1.0, 1.0, 1.0], [1.12, 1.02, 0.84]], fern: 0.16, dunkel: [0.55, 0.58, 0.52] },
-    Sorte { art: Art::Fichte, name: "fichte", toene: &[[1.0, 1.0, 1.0], [0.86, 0.94, 0.90]], fern: 0.16, dunkel: [0.50, 0.54, 0.52] },
+    Sorte { art: Art::Hochbuche, name: "hochbuche", toene: &[[1.0, 1.0, 1.0], [0.84, 0.92, 0.80], [1.14, 1.06, 0.86]], fern: 0.16, dunkel: [0.55, 0.58, 0.52] },
+    Sorte { art: Art::Hocheiche, name: "hocheiche", toene: &[[1.0, 1.0, 1.0], [1.12, 1.02, 0.84]], fern: 0.16, dunkel: [0.55, 0.58, 0.52] },
+    Sorte { art: Art::Hochfichte, name: "hochfichte", toene: &[[1.0, 1.0, 1.0], [0.88, 0.94, 0.86]], fern: 0.16, dunkel: [0.50, 0.54, 0.50] },
+    Sorte { art: Art::Fichte, name: "fichte", toene: &[[1.0, 1.0, 1.0], [0.88, 0.94, 0.86]], fern: 0.16, dunkel: [0.50, 0.54, 0.50] },
     Sorte { art: Art::Birke, name: "birke", toene: &[[1.0, 1.0, 1.0]], fern: 0.16, dunkel: [0.60, 0.62, 0.56] },
     Sorte { art: Art::Linde, name: "linde", toene: &[[1.0, 1.0, 1.0]], fern: 0.16, dunkel: [0.56, 0.60, 0.52] },
     Sorte { art: Art::Apfel, name: "apfel", toene: &[[1.0, 1.0, 1.0], [1.10, 1.02, 0.90]], fern: 0.13, dunkel: [0.58, 0.62, 0.55] },
@@ -117,10 +139,11 @@ const NAH: &str = "nah";
 
 /// what people have set up (content/landschaft/kleines.jfs): its models' names, how many there are (0: one without a number), below which
 /// share of the view's height its far picture takes over (0: it has none), how dark that is
-const GESTELLT: [(Art, &str, usize, f32, [f32; 3]); 5] = [
+const GESTELLT: [(Art, &str, usize, f32, [f32; 3]); 6] = [
     (Art::Heuhaufen, "heu", 0, 0.05, [0.92, 0.92, 0.92]),
     (Art::Garben, "garben", 0, 0.08, [0.80, 0.80, 0.80]),
     (Art::Mast, "mast", 0, 0.0, [1.0; 3]),
+    (Art::Schranke, "schranke", 0, 0.0, [1.0; 3]),
     (Art::Haus, "haus", 4, 0.0, [1.0; 3]),
     (Art::Kirche, "kirche", 0, 0.0, [1.0; 3]),
 ];
@@ -138,8 +161,58 @@ const WALDDUNKEL: [f32; 3] = [0.55, 0.58, 0.52];
 /// gone below this share of the view's height
 const WEG: f32 = 0.0032;
 
+/// the parts of tal_boden and tal_stoffe
+const BODEN: &[&str] = &["boden wiese", "boden korn", "boden acker", "boden wald"];
+const STOFFE: &[&str] = &["stoff kies", "stoff schotter", "stoff schwelle", "stoff schiene", "stoff flusswasser"];
+
+/// what is worked out without the GPU, on every core at once: the models read, the far pictures, the gravel and the water
+#[derive(Default)]
+struct Vorarbeit {
+    modelle: Vec<(String, Result<Option<Fertig>, String>)>,
+    bilder: Vec<(String, Option<(ImpostorBake, ImpostorLevels)>)>,
+    belag: Option<bild_belag::Belag>,
+}
+
+impl Vorarbeit {
+    /// modelle: each with the groups of its parts; bilder: whose far pictures, their colours
+    fn neu(welt: &Welt, modelle: &[(String, &'static [&'static str])], bilder: &[(String, [f32; 3])], bc7: bool) -> Vorarbeit {
+        let fertig = rt::sync::SpinLock::new(Vorarbeit::default());
+        let eins = |k: usize| {
+            // (the longest first: the pieces of wood stand at the end of the pictures)
+            if let Some((name, dunkel)) = bilder.len().checked_sub(k + 1).map(|k| &bilder[k]) {
+                let voll = format!("tal_{name}");
+                let b = if welt.hat_modell(&voll) { fernbild_von(&welt.modell_ordner(&voll), *dunkel) } else { None };
+                let b = b.and_then(|b| b.levels(bc7).map(|l| (b, l)));
+                fertig.lock().bilder.push((name.clone(), b));
+            } else if let Some((name, gruppen)) = modelle.get(k - bilder.len()) {
+                let voll = format!("tal_{name}");
+                let g: &'static [&'static str] = gruppen;
+                let g: Gruppierung = Arc::new(move |n: &str| if g.is_empty() { Some(String::from("alles")) } else if g == BAUM {
+                    Some(String::from(STUFEN.iter().find(|s| n.starts_with(s.0)).map_or(NAH, |s| s.0)))
+                } else { g.iter().find(|g| n.starts_with(**g)).map(|g| String::from(*g)) });
+                let m = if welt.hat_modell(&voll) { roh_lesen(&welt.modell_ordner(&voll), &g) } else { Ok(None) };
+                fertig.lock().modelle.push((name.clone(), m));
+            } else {
+                let b = bild_belag::rechnen();
+                fertig.lock().belag = Some(b);
+            }
+        };
+        let n = bilder.len() + modelle.len() + 1;
+        if plat::parallel_for(n, &|k, _| eins(k)).is_err() {
+            *fertig.lock() = Vorarbeit::default();
+            (0..n).for_each(eins);
+        }
+        let v = core::mem::take(&mut *fertig.lock());
+        v
+    }
+
+    fn fernbild(&mut self, r: &mut Renderer, name: &str) -> Result<Option<MeshId>, String> {
+        self.bilder.iter_mut().find(|b| b.0 == name).and_then(|b| b.1.take()).map(|(b, l)| r.add_impostor_levels(&b, &l, true).map_err(fehler)).transpose()
+    }
+}
+
 struct Holer<'a> {
-    welt: &'a Welt,
+    vor: Vorarbeit,
     v: Vorrat,
     r: &'a mut Renderer,
 }
@@ -148,15 +221,8 @@ impl Holer<'_> {
     /// a model of the valley's and its groups (their parts' names begin so; none: all of it "alles"): the document, per group its meshes with
     /// the number of their materials
     fn modell(&mut self, name: &str, gruppen: &'static [&'static str]) -> Result<Option<(gltf::Document, Vec<Vec<(MeshId, usize)>>)>, String> {
-        let voll = format!("tal_{name}");
-        if !self.welt.hat_modell(&voll) {
-            return Ok(None);
-        }
-        let g: Gruppierung = Arc::new(move |n: &str| if gruppen.is_empty() { Some(String::from("alles")) } else if gruppen == BAUM {
-            Some(String::from(STUFEN.iter().find(|s| n.starts_with(s.0)).map_or(NAH, |s| s.0)))
-        } else { gruppen.iter().find(|g| n.starts_with(**g)).map(|g| String::from(*g)) });
-        let mut l = Lader::neu(vec![(self.welt.modell_ordner(&voll), Some(g))]);
-        let Some(f) = l.naechstes()? else { return Ok(None) };
+        let Some(k) = self.vor.modelle.iter().position(|m| m.0 == name) else { return Ok(None) };
+        let Some(f) = self.vor.modelle.swap_remove(k).1? else { return Ok(None) };
         let m = Modell::neu(self.r, &mut self.v, &f)?;
         let aus = if gruppen.is_empty() { &["alles"][..] } else { gruppen }.iter().map(|g| m.gruppen.iter().filter(|x| x.name == *g).flat_map(|x| x.teile.iter().copied()).collect()).collect();
         Ok(Some((f.doc, aus)))
@@ -166,10 +232,11 @@ impl Holer<'_> {
     fn stufen(&mut self, g: &[Vec<(MeshId, usize)>]) -> Result<(), String> {
         let radius = |r: &Renderer, m: MeshId| r.cull_sphere(m).map_or(0.0, |x| x.1);
         let gross = g[0].iter().map(|x| radius(self.r, x.0)).fold(0.0, f64::max).max(1e-6);
+        let unter = probe("--tal-stufen", STUFEN.map(|s| s.1 as f64));
         for &(mesh, stoff) in &g[0] {
             // (all its parts at the same distance)
             let anteil = (radius(self.r, mesh) / gross) as f32;
-            let l: Vec<Lod> = STUFEN.iter().zip(&g[1..]).filter_map(|(s, teile)| teile.iter().find(|t| t.1 == stoff).map(|t| Lod { mesh: Some(t.0), below: s.1 * anteil })).collect();
+            let l: Vec<Lod> = unter.iter().zip(&g[1..]).filter_map(|(s, teile)| teile.iter().find(|t| t.1 == stoff).map(|t| Lod { mesh: Some(t.0), below: *s as f32 * anteil })).collect();
             if !l.is_empty() {
                 self.r.set_lods(mesh, &l).map_err(fehler)?;
             }
@@ -206,8 +273,10 @@ impl Holer<'_> {
 fn fernbild_von(ordner: &str, dunkel: [f32; 3]) -> Option<ImpostorBake> {
     const TEXEL: u32 = 256;
     let mut doc = gltf::load(&plat::read_file(&format!("{ordner}/model.glb"))?, &mut |_| None, &gltf::Limits::DEFAULT).ok()?;
-    // (its near model alone: not the coarser ones beside it)
-    doc.meshes.retain(|m| !STUFEN.iter().any(|s| m.name.starts_with(s.0)));
+    // (of a tree the middle model, which stands before it: the coarser leaves, the near one's wood)
+    if doc.meshes.iter().any(|m| m.name.starts_with(STUFEN[0].0)) {
+        doc.meshes.retain(|m| m.name.starts_with(STUFEN[0].0) || !m.name.starts_with(STUFEN[1].0) && (m.name.ends_with("stamm") || m.name.ends_with("aeste")));
+    }
     let welche: Vec<usize> = doc.materials.iter().filter_map(|m| doc.textures.get(m.base_color_texture?.texture)?.image).collect();
     for k in welche {
         let Some(b) = crate::welt::bild_in(ordner, k, true) else { continue };
@@ -220,24 +289,6 @@ fn fernbild_von(ordner: &str, dunkel: [f32; 3]) -> Option<ImpostorBake> {
     fernbild(&doc, dunkel)
 }
 
-/// the far pictures of all these models, worked out beside each other
-fn fernbilder(welt: &Welt, namen: &[(String, [f32; 3])]) -> Vec<Option<ImpostorBake>> {
-    let fertig = rt::sync::SpinLock::new(Vec::new());
-    let eins = |k: usize| {
-        let name = format!("tal_{}", namen[k].0);
-        let b = if welt.hat_modell(&name) { fernbild_von(&welt.modell_ordner(&name), namen[k].1) } else { None };
-        fertig.lock().push((k, b));
-    };
-    let ganz = plat::parallel_for(namen.len(), &|k, _| eins(k)).is_ok();
-    if !ganz {
-        fertig.lock().clear();
-        (0..namen.len()).for_each(eins);
-    }
-    let mut v = core::mem::take(&mut *fertig.lock());
-    v.sort_unstable_by_key(|x| x.0);
-    v.into_iter().map(|x| x.1).collect()
-}
-
 /// one of so many by a number 0 .. 1, another digit of it for each question
 fn aus(los: f64, frage: f64, zahl: usize) -> usize {
     let q = los * frage;
@@ -245,7 +296,7 @@ fn aus(los: f64, frage: f64, zahl: usize) -> usize {
 }
 
 /// a strip in the scene, cut into pieces of `stueck` rows, each a mesh about its own middle
-fn band(r: &mut Renderer, s: &mut Scene, b: &Band, stoff: MaterialId, kachel: f64, stueck: usize) -> gpu::Result<()> {
+fn band(r: &mut Renderer, s: &mut Scene, b: &Band, stoff: MaterialId, [kachel, u0]: [f64; 2], stueck: usize) -> gpu::Result<()> {
     let reihen = b.punkte.len() / b.breit;
     // (the normals across the cuts: worked out once for all of it)
     let p = |i: usize, k: usize| b.punkte[i * b.breit + k].0;
@@ -263,7 +314,7 @@ fn band(r: &mut Renderer, s: &mut Scene, b: &Band, stoff: MaterialId, kachel: f6
                 let n = (p(i, (k + 1).min(b.breit - 1)) - p(i, k.saturating_sub(1))).cross(p((i + 1).min(reihen - 1), k) - p(i.saturating_sub(1), k)).normalize_or_zero();
                 nor.push([n.x as f32, n.y as f32, n.z as f32]);
                 let [v, l] = b.punkte[i * b.breit + k].1;
-                uv.push([(v / kachel) as f32, (l / kachel - l0) as f32]);
+                uv.push([(v / kachel + u0) as f32, (l / kachel - l0) as f32]);
             }
             if i > von {
                 let o = ((i - von) * b.breit) as u32;
@@ -279,48 +330,6 @@ fn band(r: &mut Renderer, s: &mut Scene, b: &Band, stoff: MaterialId, kachel: f6
         von = bis;
     }
     Ok(())
-}
-
-/// the ripples of slow water as a normal map that joins itself on every side: many small waves, most of them across the stream
-fn wellen(r: &mut Renderer) -> gpu::Result<TextureId> {
-    const GROSS: usize = 256;
-    let mut rng = base::rng::Pcg32::derive(41, 77);
-    let mut wellen = Vec::new();
-    for _ in 0..30 {
-        // (whole waves over the tile: along the stream more of them than across)
-        let (a, b) = ((rng.f64() * 13.0) as i64 - 6, (rng.f64() * 17.0) as i64 + 2);
-        let l = physics::math::sqrt((a * a + b * b) as f64);
-        wellen.push((a as f64, b as f64, 0.55 / physics::math::sqrt(l) / l, rng.f64() * core::f64::consts::TAU));
-    }
-    let mut px = Vec::with_capacity(GROSS * GROSS * 4);
-    for y in 0..GROSS {
-        for x in 0..GROSS {
-            let (u, v) = (x as f64 / GROSS as f64, y as f64 / GROSS as f64);
-            let (mut du, mut dv) = (0.0, 0.0);
-            for &(a, b, hoch, phase) in &wellen {
-                let c = sincos(core::f64::consts::TAU * (a * u + b * v) + phase).1 * hoch;
-                (du, dv) = (du + a * c, dv + b * c);
-            }
-            let n = Vec3::new(-0.10 * du, -0.10 * dv, 1.0).normalize_or_zero();
-            px.extend([n.x, n.y, n.z].map(|c| (127.5 + 127.5 * c + 0.5) as u8));
-            px.push(255);
-        }
-    }
-    r.add_texture(&TextureData { width: GROSS as u32, height: GROSS as u32, rgba: &px, srgb: false, nearest: false })
-}
-
-/// the river: dark clear water over its bed, the sky in its ripples
-fn flusswasser(r: &mut Renderer) -> gpu::Result<MaterialId> {
-    let t = wellen(r)?;
-    let kachel = render3d::TextureRef { texture: t, sampling: render3d::Sampling::LINEAR };
-    let mut m = Material::color(0.034, 0.046, 0.034);
-    (m.base_color[3], m.roughness, m.normal_texture, m.normal_scale) = (0.86, 0.09, Some(kachel), 0.8);
-    let mut d = MaterialDesc::new(m);
-    d.blend = true;
-    let mut fein = Detail::new(3.37);
-    (fein.normal, fein.normal_scale, fein.fade) = (Some(kachel), 0.6, [10.0, 45.0]);
-    d.detail = Some(fein);
-    r.add_material_desc(&d)
 }
 
 /// boxes and prisms laid out as one mesh about a place
@@ -508,10 +517,33 @@ impl Teile {
         let mut zeit = |was: &str| uhr.push(format!("{was} {:.2}", (plat::time_us() - t0) as f64 / 1e6));
         let mut v = Vorrat::default();
         (v.mindestens, v.verblassen) = (1024, true);
-        let mut h = Holer { welt, v, r };
+        // ---- what the GPU is not needed for (the pieces of wood last in the list: they take the longest and are begun first)
+        let ohne = crate::arg("--baeume").as_deref() == Some("aus");
+        // (--tal-ohne buche,fichte: without these kinds, to see what they cost)
+        let weg = |n: &str| crate::arg("--tal-ohne").is_some_and(|a| a.split(',').any(|x| x == n));
+        let mut modelle: Vec<(String, &'static [&'static str])> = vec![(String::from("boden"), BODEN), (String::from("stoffe"), STOFFE), (String::from("portal"), &[])];
+        let mut bilder: Vec<(String, [f32; 3])> = Vec::new();
+        if !ohne {
+            for so in SORTEN.iter().filter(|s| !weg(s.name)) {
+                for k in 1..=MODELLE {
+                    modelle.push((format!("{}{k}", so.name), BAUM));
+                    bilder.push((format!("{}{k}", so.name), so.dunkel));
+                }
+            }
+            for g in &GESTELLT {
+                if g.3 > 0.0 {
+                    bilder.push((String::from(g.1), g.4));
+                }
+                modelle.extend((0..g.2.max(1)).map(|k| (if g.2 == 0 { String::from(g.1) } else { format!("{}{}", g.1, k + 1) }, &[][..])));
+            }
+            bilder.extend((1..=2).map(|k| (format!("wald{k}"), WALDDUNKEL)));
+        }
+        let vor = Vorarbeit::neu(welt, &modelle, &bilder, r.compressed_textures());
+        zeit("Vorarbeit");
+        let mut h = Holer { vor, v, r };
         // ---- the ground
         let mut stoffe = Vec::new();
-        match h.modell("boden", &["boden wiese", "boden korn", "boden acker", "boden wald"])? {
+        match h.modell("boden", BODEN)? {
             Some((doc, g)) if g.iter().all(|n| !n.is_empty()) => {
                 for (n, x) in g.iter().zip(SCHICHTEN) {
                     // (its texture's own mean taken out: from afar it is the colour that is meant)
@@ -540,7 +572,6 @@ impl Teile {
         s.set_terrain(Some(&d.for_class(q.class))).map_err(fehler)?;
         zeit("Boden");
         // ---- the roads, the ballast, the river; sleepers and rails; the tunnels' mouths
-        const STOFFE: &[&str] = &["stoff kies", "stoff schotter", "stoff schwelle", "stoff schiene", "stoff flusswasser"];
         let mut baender = Vec::new();
         match h.modell("stoffe", STOFFE)? {
             Some((doc, g)) if g.iter().all(|n| !n.is_empty()) => {
@@ -554,14 +585,22 @@ impl Teile {
                 }
             }
         }
-        baender[4] = flusswasser(h.r).map_err(fehler)?;
+        // (the gravel of the roads and the railway and the water: their own, content/ has no such ones)
+        if let Some(b) = h.vor.belag.take() {
+            [baender[0], baender[1], baender[4]] = b.stoffe(h.r).map_err(fehler)?;
+        }
         for b in t.baender() {
             let k = match b.stoff {
                 Bandstoff::Kies => 0,
                 Bandstoff::Schotter => 1,
                 Bandstoff::Fluss => 4,
             };
-            band(h.r, s, &b, baender[k], KACHEL[k].1, if b.stoff == Bandstoff::Fluss { 6 } else { 30 }).map_err(fehler)?;
+            // (a road's map lies once across it)
+            let (kachel, u0) = match b.stoff {
+                Bandstoff::Kies => (bild_belag::strasse_kachel(b.punkte[6].1[0]), 0.5),
+                _ => (KACHEL[k].1, 0.0),
+            };
+            band(h.r, s, &b, baender[k], [kachel, u0], if b.stoff == Bandstoff::Fluss { 6 } else { 30 }).map_err(fehler)?;
         }
         gleise(h.r, s, &t.werk, baender[2], baender[3]).map_err(fehler)?;
         if let Some((doc, g)) = h.modell("portal", &[])? {
@@ -576,14 +615,6 @@ impl Teile {
         }
         zeit("Wege, Bahn, Fluss");
         // ---- trees and bushes: per kind, model and colour its parts
-        let ohne = crate::arg("--baeume").as_deref() == Some("aus");
-        let namen: Vec<(String, [f32; 3])> = SORTEN.iter().flat_map(|so| (1..=MODELLE).map(move |k| (format!("{}{k}", so.name), so.dunkel))).chain((1..=2).map(|k| (format!("wald{k}"), WALDDUNKEL)))
-            .chain(GESTELLT.iter().filter(|g| g.3 > 0.0).map(|g| (String::from(g.1), g.4))).collect();
-        let mut bilder = if ohne { Vec::new() } else { fernbilder(welt, &namen) };
-        let mut fernbild = |r: &mut Renderer, name: &str| -> Result<Option<MeshId>, String> {
-            namen.iter().position(|n| n.0 == name).and_then(|k| bilder.get_mut(k)?.take()).map(|b| r.add_impostor_tinted(&b).map_err(fehler)).transpose()
-        };
-        zeit("Fernbilder");
         let mut sorten: Vec<Option<Vec<Vec<Netz>>>> = vec![None; Art::ALLE.len()];
         for so in SORTEN.iter().filter(|_| !ohne) {
             let mut modelle = Vec::new();
@@ -592,7 +623,7 @@ impl Teile {
                 let Some((doc, g)) = h.modell(&name, BAUM)? else { break };
                 let meshes: Vec<MeshId> = g[0].iter().map(|x| x.0).collect();
                 h.stufen(&g)?;
-                if let Some(imp) = fernbild(h.r, &name)? {
+                if let Some(imp) = h.vor.fernbild(h.r, &name)? {
                     h.fern(&meshes, imp, so.fern)?;
                 }
                 for &m in &meshes {
@@ -619,7 +650,7 @@ impl Teile {
                 let name = if zahl == 0 { String::from(was) } else { format!("{was}{}", k + 1) };
                 let Some((doc, g)) = h.modell(&name, &[])? else { break };
                 let meshes: Vec<MeshId> = g[0].iter().map(|x| x.0).collect();
-                match if unter > 0.0 { fernbild(h.r, &name)? } else { None } {
+                match if unter > 0.0 { h.vor.fernbild(h.r, &name)? } else { None } {
                     Some(imp) => h.fern(&meshes, imp, unter)?,
                     None => {
                         for &m in &meshes {
@@ -674,7 +705,7 @@ impl Teile {
             if ohne || !welt.hat_modell(&format!("tal_{name}")) {
                 continue;
             }
-            if let Some(imp) = fernbild(h.r, &name)? {
+            if let Some(imp) = h.vor.fernbild(h.r, &name)? {
                 h.r.set_lods(imp, &[Lod { mesh: None, below: WEG }]).map_err(fehler)?;
                 h.r.set_far_caster(imp, true).map_err(fehler)?;
                 stuecke.push(imp);
@@ -706,11 +737,19 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Tal: {} Gewächse, {zahl} Instanzen, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", t.gewaechse.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(t.clone()) })
+        Ok(Teile { quelle: Quelle(t.clone()), licht: [0.0; 2], zwei: !crate::flag("--tal-ein-zug") })
     }
 
     /// after the camera is set, before the scene is prepared
-    pub fn boden(&mut self, s: &mut Scene) -> gpu::Result<()> {
+    pub fn boden(&mut self, s: &mut Scene, auge: Vec3) -> gpu::Result<()> {
+        // (the eyes get used to the dusk under the trees: by the place alone, so a picture is the same however one came to it)
+        if s.exposure() != self.licht[1] {
+            self.licht[0] = s.exposure();
+        }
+        let wald = self.quelle.0.waldtiefe(auge);
+        self.licht[1] = (self.licht[0] as f64 * (1.0 + (IM_WALD - 1.0) * wald)) as f32;
+        s.set_exposure(self.licht[1]);
+        s.set_mask_first(self.zwei);
         s.update_terrain(&self.quelle).map(|_| ())
     }
 }

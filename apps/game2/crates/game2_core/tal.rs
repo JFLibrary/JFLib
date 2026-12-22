@@ -151,6 +151,8 @@ pub const SCHOTTER: f64 = 5.0;
 pub const FAHRBAHN_TIEF: f64 = 0.15;
 const UNTER_STRASSE: f64 = 0.24;
 const UNTER_SCHOTTER: f64 = 0.10;
+/// how thick it lies on its bed out in the country
+const PLANUM: f64 = 0.35;
 /// how wide a road's verge is
 const BANKETT: f64 = 3.0;
 
@@ -180,6 +182,10 @@ pub const PORTAL_HALB: f64 = 7.0;
 pub enum Art {
     Buche,
     Eiche,
+    /// (grown up among others: a tall bare trunk, the crown small and high up)
+    Hochbuche,
+    Hocheiche,
+    Hochfichte,
     Fichte,
     Birke,
     Linde,
@@ -192,22 +198,24 @@ pub enum Art {
     Schilf,
     /// a piece of wood as one sees it from afar
     Waldstueck,
-    /// (what people have set up) a cock of hay, a stook of sheaves, a telegraph pole
+    /// (what people have set up) a cock of hay, a stook of sheaves, a telegraph pole, a closed barrier across a road
     Heuhaufen,
     Garben,
     Mast,
+    Schranke,
     /// the villages beyond the border
     Haus,
     Kirche,
 }
 
 impl Art {
-    pub const ALLE: [Art; 18] = [Art::Buche, Art::Eiche, Art::Fichte, Art::Birke, Art::Linde, Art::Apfel, Art::Birne, Art::Weide, Art::Pappel, Art::Busch, Art::Hecke, Art::Schilf, Art::Waldstueck, Art::Heuhaufen, Art::Garben, Art::Mast, Art::Haus, Art::Kirche];
+    pub const ALLE: [Art; 22] = [Art::Buche, Art::Eiche, Art::Hochbuche, Art::Hocheiche, Art::Hochfichte, Art::Fichte, Art::Birke, Art::Linde, Art::Apfel, Art::Birne, Art::Weide, Art::Pappel, Art::Busch, Art::Hecke, Art::Schilf, Art::Waldstueck, Art::Heuhaufen, Art::Garben, Art::Mast, Art::Schranke, Art::Haus, Art::Kirche];
 
     /// half the thickness of its trunk (0: one walks through); a haycock and a stook are in one's way too
     fn stamm(self) -> f64 {
         match self {
             Art::Buche | Art::Eiche | Art::Linde => 0.34,
+            Art::Hochbuche | Art::Hocheiche | Art::Hochfichte => 0.29,
             Art::Fichte | Art::Pappel => 0.26,
             Art::Weide => 0.38,
             Art::Birke | Art::Apfel | Art::Birne => 0.17,
@@ -568,20 +576,15 @@ impl Werk {
             let neu = weiches_min(land + ruhe * 0.2, ufer, 0.45);
             h = mische(neu, h, stufe(10.0, 16.0, df));
         }
-        // ---- the railway: a level bed between its ditches, the cutting's and the dam's slopes
+        // ---- the railway: a level bed a good foot under the ballast, wide enough that the grid draws its shoulders as lines; then the
+        // cutting's and the dam's slopes
         if db < 30.0 && Self::offen(z) {
             let s = if x < gx { -1.0 } else { 1.0 };
             let land = mische(self.glatt(gx - 22.0, z), self.glatt(gx + 22.0, z), 0.5 + 0.5 * s * stufe(0.0, 16.0, db));
             let land = mische(land, h, stufe(14.0, 26.0, db));
-            let m = 0.52 * (db - 6.6).max(0.0);
-            let mut neu = weiches_max(weiches_min(land, gy + m, 0.5), gy - m, 0.5);
-            let graben = stufe(5.0, 6.0, db) * stufe(7.6, 6.6, db);
-            if land > gy + 0.4 {
-                neu -= 0.34 * graben;
-            }
-            if db < 5.0 {
-                neu = gy;
-            }
+            let bett = gy - PLANUM * PORTAL_Z.iter().map(|p| stufe(2.0, 14.0, (z - p.0).abs())).fold(1.0, f64::min);
+            let m = 0.52 * (db - 8.6).max(0.0);
+            let neu = mische(bett, weiches_max(weiches_min(land, bett + m, 0.5), bett - m, 0.5), stufe(7.4, 9.8, db));
             h = mische(neu, h, stufe(18.0, 28.0, db));
         }
         mische(roh, h, weg)
@@ -855,12 +858,12 @@ impl Werk {
         let (gx, _) = self.gleis(z);
         let db = (x - gx).abs();
         if db < 26.0 && Self::offen(z) && stadt.is_none() {
-            let k = stufe(6.4, 5.0, db);
+            let k = stufe(7.0, 5.6, db);
             g = g.map(|v| v * (1.0 - k));
             g[ACKER] += k;
-            kraut *= stufe(5.4, 7.0, db);
+            kraut *= stufe(5.9, 7.2, db);
             // (its slopes are mown by nobody, dry and full of flowers)
-            let hang = stufe(5.6, 7.0, db) * stufe(20.0, 14.0, db);
+            let hang = stufe(6.2, 7.6, db) * stufe(20.0, 14.0, db);
             for i in 0..4 {
                 g[i] = mische(g[i], if i == WIESE { 1.0 } else { 0.0 }, hang);
             }
@@ -884,12 +887,12 @@ impl Werk {
     fn mulde(&self, x: f64, z: f64, ds: f64, s: f64) -> f64 {
         let (rand, mehr) = if s > 1.5 { (0.7 * s, 0.05 * s) } else { (0.3, 0.0) };
         let db = if Self::offen(z) { (x - self.gleis(z).0).abs() - SCHOTTER - 0.3 } else { 99.0 };
-        if ds > rand + BANKETT && db > rand + 1.0 || ZELLEN.iter().any(|k| vom_kasten(k, x, z) < 0.0) {
+        if ds > rand + BANKETT && db > rand + BANKETT || ZELLEN.iter().any(|k| vom_kasten(k, x, z) < 0.0) {
             return 0.0;
         }
-        // (beside a road it rises again over its verge, a slope as even as the grid can draw it: the gravel ends in it along a line)
-        let strasse = clamp((rand + BANKETT - ds) / BANKETT, 0.0, 1.0) * (UNTER_STRASSE + mehr);
-        if db < rand { strasse.max(UNTER_SCHOTTER + mehr) } else { strasse }
+        // (beside them it rises again over their verge, a slope as even as the grid can draw it: the gravel ends in it along a line)
+        let [strasse, schotter] = [(ds, UNTER_STRASSE), (db, UNTER_SCHOTTER)].map(|(d, tief)| clamp((rand + BANKETT - d) / BANKETT, 0.0, 1.0) * (tief + mehr));
+        strasse.max(schotter)
     }
 
     /// how many rows there are: the grid's, then those of the land beyond (FERN)
@@ -1016,17 +1019,19 @@ impl Werk {
             let l = |n: u64| wurf(i, k, 503 + n);
             // (at the edge the smaller ones, inside the high ones; firs in groups of their own)
             let rand = stufe(0.86, 0.52, f);
+            let innen = f > 0.80 + 0.12 * l(5);
             let tanne = rausch(x, z, 210.0, 510) + 0.25 * (rausch(x, z, 40.0, 511) - 0.5);
             let art = if tanne > 0.60 && l(0) < 0.92 {
-                Art::Fichte
+                // (a young one with its branches down to the ground here and there between the high ones)
+                if innen && l(6) > 0.10 { Art::Hochfichte } else { Art::Fichte }
             } else if rand > 0.6 && l(0) < 0.30 {
                 Art::Birke
             } else if l(0) < 0.30 {
-                Art::Eiche
+                if innen { Art::Hocheiche } else { Art::Eiche }
             } else if l(0) > 0.95 {
-                Art::Fichte
+                if innen && l(6) > 0.25 { Art::Hochfichte } else { Art::Fichte }
             } else {
-                Art::Buche
+                if innen { Art::Hochbuche } else { Art::Buche }
             };
             let gross = (0.84 + 0.34 * l(1)) * (1.0 - 0.26 * rand);
             setze(art, x, z, gross, l(2), l(3));
@@ -1189,6 +1194,18 @@ impl Werk {
                     if f.ton == STOPPEL.ton && rand > 2.2 && l(2) < 0.96 && frei(x, z) {
                         setze(Art::Garben, x, z, hin + 0.35 * (l(3) - 0.5), 0.74 + 0.12 * l(4), l(5));
                     }
+                }
+            }
+        }
+        // ---- where a road leaves the world: a closed barrier between the thickets of the border
+        for w in self.wege.iter().filter(|w| w.art == Wegart::Strasse) {
+            let ab = |p: &P| p[0].abs().max(p[1].abs()) - GRENZE - 0.25;
+            for p in w.punkte.windows(2) {
+                let (a, b) = (ab(&p[0]), ab(&p[1]));
+                if (a < 0.0) != (b < 0.0) {
+                    let t = a / (a - b);
+                    let (x, z) = (mische(p[0][0], p[1][0], t), mische(p[0][1], p[1][1], t));
+                    setze(Art::Schranke, x, z, physics::math::atan2(p[1][0] - p[0][0], p[1][1] - p[0][1]), w.halb / 3.0, 0.0);
                 }
             }
         }
@@ -1425,6 +1442,22 @@ impl Tal {
         }
     }
 
+    /// how deep in a wood a pair of eyes is: 0 in the open and at its edge, 1 under its crowns
+    pub fn waldtiefe(&self, ort: Vec3) -> f64 {
+        let da = |x: f64, z: f64| {
+            let (i, k) = (gerundet((x + HALB) / RASTER), gerundet((z + HALB) / RASTER));
+            if i < 0 || k < 0 || i >= N as i64 || k >= N as i64 { 0.0 } else { self.b[k as usize * N + i as usize].g[WALD] as f64 / 255.0 }
+        };
+        // (sixteen places round the eyes: it changes evenly with every step)
+        let mut s = 0.0;
+        for k in 0..16 {
+            let (q, c) = sincos(k as f64 * 2.399963);
+            let r = 5.0 * sqrt(k as f64 + 0.5);
+            s += da(ort.x + r * c, ort.z + r * q) / 16.0;
+        }
+        if s <= 0.5 { 0.0 } else { stufe(0.5, 1.0, s) * stufe(18.0, 9.0, ort.y - self.hoehe(ort.x, ort.z)) }
+    }
+
     /// what the picture shows at a sample of level `l` (its step 2^l m), (x, z) in metres.  In the cells it stays under what the town built
     pub fn bild(&self, l: u32, x: i64, z: i64) -> Boden {
         let r = HALB as i64;
@@ -1476,10 +1509,16 @@ impl Tal {
         let w = &self.werk;
         let art = |x: i64, z: i64| w.stadt(x as f64, z as f64);
         let [ua, ub] = w.g.stadtufer;
-        // (behind the quay walls: deep under the bed)
+        // (behind the quay walls: deep under the bed, so steep that no slope between two samples stands out before the wall; far off, where
+        // that would tilt the light on the banks, less so, and the samples next to the wall go down with it)
+        let (bett, p) = match s {
+            1 | 2 => (-24.0, 0),
+            4 => (-16.0, 1),
+            _ => (-12.0, s / 3),
+        };
         let tief = |a: Option<u8>, z: i64| match a {
             None | Some(LAND | FELD) => 0.0,
-            Some(FLUSS) => if (z as f64) < ua || (z as f64) > ub { 0.0 } else { -6.0 },
+            Some(FLUSS) => if (z as f64) < ua || (z as f64) > ub { 0.0 } else { bett },
             Some(FAHRBAHN) => -0.21,
             Some(_) => -0.07,
         };
@@ -1487,6 +1526,14 @@ impl Tal {
         let eigen = tief(hier, z);
         if eigen <= -1.0 {
             return eigen;
+        }
+        if p > 0 {
+            for (dx, dz) in [(-p, 0), (p, 0), (0, -p), (0, p), (-p, -p), (p, -p), (-p, p), (p, p)] {
+                let t = tief(art(x + dx, z + dz), z + dz);
+                if t <= -1.0 {
+                    return t;
+                }
+            }
         }
         // (the portals' earth is the valley's)
         if w.portale.iter().any(|p| (x as f64 - p.x).abs() < 20.0 && (z as f64 - p.z) * p.hin <= 0.0 && (z as f64 - p.z).abs() < 44.0) {
@@ -1508,7 +1555,7 @@ impl Tal {
         if s > 1 && (eigen < 0.0 || rundum < 0.0) {
             m -= 0.05 * s as f64;
         }
-        m.max(-6.0) + KNAPP
+        m + KNAPP
     }
 
     /// the lowest and the highest of its heights
@@ -1582,20 +1629,20 @@ impl Tal {
         // ---- the ballast: from the town's edges into the tunnels
         let [nord, sued] = PORTAL_Z.map(|p| p.0);
         for (von, bis) in [(nord - PORTAL_TIEF - 0.5, -404.0), (ZELLEN[0][3] - 1.0, sued + PORTAL_TIEF + 0.5)] {
-            let n = ((bis - von) / 4.0) as usize + 1;
+            let n = ((bis - von) / 2.0) as usize + 1;
             let mut band = Band { stoff: Bandstoff::Schotter, breit: 9, punkte: Vec::new() };
             for i in 0..=n {
                 let z = mische(von, bis, i as f64 / n as f64);
                 let innen = z < ZELLEN[0][3] && z > -411.0;
                 let tunnel = z < nord || z > sued;
-                for (k, v) in [6.6, 5.7, SCHOTTER, 2.5, 0.0, -2.5, -SCHOTTER, -5.7, -6.6].into_iter().enumerate() {
-                    let v = if tunnel { v.clamp(-3.4, 5.5) } else if k.abs_diff(4) >= 3 { v + 0.4 * (rausch(z + 60.0 * k as f64, 7.0, 3.0, 592) - 0.5) } else { v };
+                for (k, v) in [6.2, 5.3, SCHOTTER, 2.5, 0.0, -2.5, -SCHOTTER, -5.3, -6.2].into_iter().enumerate() {
+                    let v = if tunnel { v.clamp(-3.4, 5.5) } else if k.abs_diff(4) >= 3 { v + 0.16 * (rausch(z + 60.0 * k as f64, 7.0, 3.0, 592) - 0.5) } else { v };
                     let (gx, gy) = w.gleis(z);
                     let (x, bett) = (gx + v, gy - if innen { 0.015 } else { 0.0 });
                     let y = match k {
                         _ if tunnel || innen => bett,
-                        0 | 8 => self.hoehe(x, z) - 0.10,
-                        1 | 7 => self.hoehe(x, z) + 0.02,
+                        0 | 8 => self.hoehe(x, z) - 0.12,
+                        1 | 7 => (bett - 0.07).max(self.hoehe(x, z) + 0.02),
                         _ => bett,
                     };
                     band.punkte.push((Vec3::new(x, y, z), [v, z]));

@@ -1415,7 +1415,14 @@ impl Szene {
         // (the terrain wave) the valley: its ground, woods, fields, ways, the river outside the town
         let tal = match &tal {
             Some(t) => {
+                let vorher = r.texture_classes();
                 let t = crate::bild_tal::Teile::neu(&mut r, &mut s, &welt, t, &q)?;
+                // (its textures came before most of the town's: room for theirs beside them, or the arrays would double)
+                for (groesse, farbe, zahl) in welt.texturen() {
+                    let da = |l: &[(u32, bool, u32, u32, u64)]| l.iter().find(|c| (c.0, c.1) == (groesse, farbe)).map_or(0, |c| c.2);
+                    let dazu = da(&r.texture_classes()).saturating_sub(da(&vorher));
+                    let _ = r.reserve_textures(groesse, farbe, zahl + dazu + if groesse == 1024 { 6 } else { 0 });
+                }
                 crate::ledger::posten(&r, "Tal");
                 Some(t)
             }
@@ -1788,7 +1795,7 @@ impl Szene {
         g.r.set_size(w, h)?;
         g.s.set_camera(&cam);
         if let Some(t) = g.tal.as_mut() {
-            t.boden(&mut g.s)?;
+            t.boden(&mut g.s, self.bild.ansicht.eye)?;
         }
         if let Some(m) = g.munster.as_mut() {
             m.boden(&mut g.s)?;

@@ -29,9 +29,8 @@ zug_lok zug/lok.jfs
 zug_wagen_3 zug/wagen.jfs klasse=3
 zug_wagen_2 zug/wagen.jfs klasse=2
 koffer zug/koffer.jfs
-# Botengänge, Droschkendienst, Schicht (Teil 2): die Sachen und die Tafel (src/bild_fahrten.rs), die Landstraße nach Erlenried, wo keine Zelle liegt
+# Botengänge, Droschkendienst, Schicht (Teil 2): die Sachen und die Tafel (src/bild_fahrten.rs)
 waren fahrzeuge/waren.jfs
-landstrasse spiel/landstrasse.jfs
 # (Geländewelle) das Tal um die Stadt (src/bild_tal.rs): was auf dem Boden liegt, die Stoffe der Wege, Gleise und des Flusses, die Mündungen
 # der Tunnel, die Bäume und Sträucher; tal_wald*: ein Stück Wald, von dem nur das Fernbild gebraucht wird
 tal_boden landschaft/boden.jfs
@@ -45,6 +44,11 @@ tal_eiche2 landschaft/talbaum.jfs art=eiche samen=2
 tal_fichte1 landschaft/talbaum.jfs art=fichte samen=1
 tal_fichte2 landschaft/talbaum.jfs art=fichte samen=2
 tal_fichte3 landschaft/talbaum.jfs art=fichte samen=3
+tal_hochbuche1 landschaft/talbaum.jfs art=hochbuche samen=1
+tal_hochbuche2 landschaft/talbaum.jfs art=hochbuche samen=2
+tal_hocheiche1 landschaft/talbaum.jfs art=hocheiche samen=1
+tal_hochfichte1 landschaft/talbaum.jfs art=hochfichte samen=1
+tal_hochfichte2 landschaft/talbaum.jfs art=hochfichte samen=2
 tal_birke1 landschaft/talbaum.jfs art=birke samen=1
 tal_birke2 landschaft/talbaum.jfs art=birke samen=2
 tal_linde1 landschaft/talbaum.jfs art=linde samen=1
@@ -63,6 +67,7 @@ tal_wald2 landschaft/talbaum.jfs art=waldstueck samen=2
 tal_heu landschaft/kleines.jfs was=heu
 tal_garben landschaft/kleines.jfs was=garben
 tal_mast landschaft/kleines.jfs was=mast
+tal_schranke landschaft/kleines.jfs was=schranke
 tal_haus1 landschaft/kleines.jfs was=haus nr=1
 tal_haus2 landschaft/kleines.jfs was=haus nr=2
 tal_haus3 landschaft/kleines.jfs was=haus nr=3

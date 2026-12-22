@@ -22,7 +22,8 @@ struct Look {
     // x: soft shadows on, y: tan of the sun disc's angular radius, z: the widest filter radius (texels), w: the band of the
     // cascades' blend (share of a map's usable half width)
     soft: vec4f,
-    // x: filter taps, y: blocker search taps, z: 1 linear light times the exposure (HDR), w: detail textures on
+    // x: filter taps, y: blocker search taps, z: 1 linear light times the exposure (HDR), w: the scene's clock within the hour
+    // (seconds: Detail.flow)
     taps: vec4f,
     // the sky light (sky.w: on): the sky's and the ground's radiance, the glow's; the sun's horizontal direction.  (GAME2 wave 5)
     // ground.w: the bits the cross-fade's pattern is turned by in this frame (0 without the anti-aliasing over time), glow.w 1:
@@ -53,7 +54,8 @@ struct Detail {
     normal_scale: f32,
     fade0: f32,
     fade1: f32,
-    reserved: f32,
+    // how far the normal maps go along v in a second (water): the detail's by this much of the material's uv, its own at 0.6 of it
+    flow: f32,
 }
 
 @group(0) @binding(8) var<uniform> look: Look;
@@ -351,7 +353,7 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     // the detail textures' weight, fading between fade0 and fade1 from the eye
     var d: Detail;
     var dw = 0.0;
-    if (m.flags & DETAIL) != 0u && look.taps.w != 0.0 {
+    if (m.flags & DETAIL) != 0u {
         d = details[mi];
         dw = 1.0 - smoothstep(d.fade0, d.fade1, length(view.eye.xyz - world));
     }
@@ -374,7 +376,12 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
             continue;
         }
         let k = select(1.0, d.scale, q == 2u || q == 3u);
-        let r = sample_texture(t, uv * k, dx * k * lev, dy * k * lev);
+        // (flowing water; a branch, so that without a flow not even the last bit is another)
+        var at = uv;
+        if d.flow != 0.0 {
+            at.y = at.y - d.flow * look.taps.w * select(select(0.0, 0.6, q == 1u), 1.0, q == 3u);
+        }
+        let r = sample_texture(t, at * k, dx * k * lev, dy * k * lev);
         switch q {
             case 0u: {
                 roughness = roughness * r.y;
@@ -454,7 +461,13 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     var specular = lights.ambient.xyz;
     if look.sky.w != 0.0 {
         diffuse = sky_irradiance(n);
-        specular = sky_radiance(reflect(-v, n), roughness);
+        if d.flow != 0.0 {
+            // (a wave seen flat throws the glance into the water beside it, which throws it up again: the sky, not the ground)
+            let r = reflect(-v, n);
+            specular = sky_radiance(r - ng * (2.0 * min(dot(r, ng), 0.0)), roughness);
+        } else {
+            specular = sky_radiance(reflect(-v, n), roughness);
+        }
     } else if lights.env.x > 0.0 {
         diffuse = sh_irradiance(n) * lights.env.x;
         specular = textureSampleLevel(env_cube, env_smp, reflect(-v, n), roughness * lights.env.y).xyz * lights.env.x;
@@ -600,6 +613,20 @@ fn fs_look_split_mask(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit
         discard;
     }
     return look_split(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+}
+
+// (GAME2, the terrain wave) what a MASK list covers, as fs_look_mask and fs_look_split_mask decide it, without the light: a pass of these
+// writes the depth of every leaf of a crown, and the lit pass after it (depth equal, not written) shades each pixel once
+// (Scene::set_mask_first, look.rs Pipes::mask_two)
+@fragment
+fn fs_look_mask_cover(f: VsOut) {
+    let dx = dpdxFine(f.uv);
+    let dy = dpdyFine(f.uv);
+    let m = materials[f.material];
+    let c = base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w);
+    if c.w < m.alpha_cutoff || look_faded(f.fade, f.position.xy) {
+        discard;
+    }
 }
 
 // blended instances as fs_blend draws them, shaded here (premultiplied alpha)

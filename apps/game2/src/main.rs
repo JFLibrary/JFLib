@@ -75,6 +75,7 @@ mod ansichten;
 mod app;
 mod belichtung;
 mod bild_bank;
+mod bild_belag;
 mod bild_fahrten;
 mod bild_leute;
 mod bild_munster;

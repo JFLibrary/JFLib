@@ -1121,6 +1121,58 @@ pub fn detail(t: &mut T) {
             seen.push(format!("{dpt:.1} m: {f_gpu:.3}/{f_want:.3}"));
         }
         t.ok(worst <= 0.01, &format!("{level}: a detail albedo of 0.75 at strength 1 fading over 5 ..= 15 m: factor (GPU/expected) {} (within 0.01)", seen.join(", ")));
+        // (the terrain wave) Detail::flow: a normal map of ribs across v, eight tiles on the plate.  After the time of a whole tile the picture is
+        // the one of time 0 again, after half of one it is another; without a flow it never changes
+        let mut b = Vec::new();
+        for (flow, zeit) in [(0.25f32, 0.0f64), (0.25, 0.25), (0.25, 0.5), (0.0, 0.25)] {
+            let Some(mut r) = t.res(Renderer::new(dev, &RendererDesc::new(Format::Rgba32Float)), "Renderer::new") else { return };
+            let Some(mut s) = t.res(Scene::new(&r), "Scene::new") else { return };
+            let px: Vec<u8> = (0..64u32).flat_map(|i| { let y = [128u8, 190, 218, 190, 128, 66, 38, 66][(i / 8) as usize]; [128, y, 230, 255] }).collect();
+            let Some(tex) = t.res(r.add_texture(&TextureData { width: 8, height: 8, rgba: &px, srgb: false, nearest: false }), "texture") else { return };
+            let mut d = Detail::new(8.0);
+            d.normal = Some(TextureRef { texture: tex, sampling: render3d::Sampling::LINEAR });
+            (d.fade, d.flow) = (fade, flow);
+            let mut md = MaterialDesc::new(Material { roughness: 0.6, ..Material::color(0.5, 0.5, 0.5) });
+            md.detail = Some(d);
+            let Some(m) = t.res(r.add_material_desc(&md), "material") else { return };
+            let Some(plate) = t.res(r.add_mesh(&plate().data()), "mesh") else { return };
+            let _ = s.add(Instance { mesh: plate, material: m, transform: Transform { pos: [0.0, 0.0, -2.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.5, 0.5, 1.0] } });
+            s.set_camera(&Camera::look_at([0.0; 3], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0], 0.5, w as f64 / h as f64, 0.05, f64::INFINITY));
+            s.set_sun(&Sun { direction: [0.0, 0.8, 0.6], color: [2.0; 3], ambient: [0.05; 3] });
+            s.set_time(zeit);
+            let Some(mut off) = t.res(Off::new(dev, w, h, Format::Rgba32Float), "target") else { return };
+            let Some(img) = shot(t, dev, &mut off, &mut r, &mut s, "flow") else { return };
+            b.push(floats(&img));
+        }
+        let weit = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+        let (halb, ganz, ohne) = (weit(&b[0], &b[1]), weit(&b[0], &b[2]), weit(&b[0], &b[3]));
+        t.ok(halb > 0.05 && ganz < 0.002 && ohne < 1e-6, &format!("{level}: a detail that flows by half a tile {halb:.3} from the picture at rest, by a whole one {ganz:.5}; one that does not {ohne:.6}"));
+        // the same waves lying flat, black, seen from close above them under a dark sky over a red ground: those that lean away mirror the
+        // ground below the horizon; flowing ones are water, which has water beside it, and mirror the sky there
+        let mut rot = Vec::new();
+        for flow in [0.0f32, 0.25] {
+            let Some(mut r) = t.res(Renderer::new(dev, &RendererDesc::new(Format::Rgba32Float)), "Renderer::new") else { return };
+            let Some(mut s) = t.res(Scene::new(&r), "Scene::new") else { return };
+            let px: Vec<u8> = (0..64u32).flat_map(|i| { let y = [128u8, 150, 160, 150, 128, 106, 96, 106][(i / 8) as usize]; [128, y, 250, 255] }).collect();
+            let Some(tex) = t.res(r.add_texture(&TextureData { width: 8, height: 8, rgba: &px, srgb: false, nearest: false }), "texture") else { return };
+            let mut d = Detail::new(4.0);
+            d.normal = Some(TextureRef { texture: tex, sampling: render3d::Sampling::LINEAR });
+            (d.fade, d.flow) = ([50.0, 60.0], flow);
+            let mut md = MaterialDesc::new(Material { roughness: 0.1, ..Material::color(0.0, 0.0, 0.0) });
+            md.detail = Some(d);
+            let Some(m) = t.res(r.add_material_desc(&md), "material") else { return };
+            let Some(plate) = t.res(r.add_mesh(&plate().data()), "mesh") else { return };
+            let q = core::f32::consts::FRAC_1_SQRT_2;
+            let _ = s.add(Instance { mesh: plate, material: m, transform: Transform { pos: [0.0, -0.3, -4.0], rot: [-q, 0.0, 0.0, q], scale: [3.0, 3.0, 1.0] } });
+            s.set_camera(&Camera::look_at([0.0; 3], [0.0, -0.1, -1.0], [0.0, 1.0, 0.0], 0.5, w as f64 / h as f64, 0.05, f64::INFINITY));
+            let _ = s.set_sky_light(Some(&SkyLight::new([0.0, 0.0, 0.2], [1.0, 0.0, 0.0])));
+            let Some(mut off) = t.res(Off::new(dev, w, h, Format::Rgba32Float), "target") else { return };
+            let Some(img) = shot(t, dev, &mut off, &mut r, &mut s, "water") else { return };
+            // (from the plate's far edge towards the eye: plate all over)
+            let f = floats(&img);
+            rot.push((h * 2 / 5..h * 5 / 8).flat_map(|y| (w / 4..w * 3 / 4).map(move |x| ((y * w + x) * 4) as usize)).map(|i| f[i]).fold(0.0f32, f32::max));
+        }
+        t.ok(rot[0] > 0.05 && rot[1] < 0.6 * rot[0], &format!("{level}: waves seen flat mirror {:.3} of a red ground, flowing ones {:.3}", rot[0], rot[1]));
     });
 }
 
@@ -1208,7 +1260,79 @@ pub fn sky(t: &mut T) {
 
 // ---------------------------------------------------------------- the look's switches
 
+/// (GAME2, the terrain wave) Scene::set_mask_first: leaves with holes behind each other, one-sided, double-sided, mirrored, some between two
+/// detail levels (the cross-fade's pattern), before and after balls: on each of look.wgsl's three paths the picture is the same to the
+/// last bit whether they are drawn in one go or their coverage first
+fn leaves(t: &mut T) {
+    let (w, h) = (320u32, 180u32);
+    on_levels(t, &mut |t, dev, level| {
+        let Some(mut r) = t.res(Renderer::new(dev, &RendererDesc::new(Format::Rgba8Unorm)), "Renderer::new") else { return };
+        let Some(mut s) = t.res(Scene::new(&r), "Scene::new") else { return };
+        // a leaf: a disc with a soft edge, so that its coverage depends on where the texture is sampled
+        let mut px = Vec::new();
+        for y in 0..64i32 {
+            for x in 0..64i32 {
+                let d = ((2 * x - 63) * (2 * x - 63) + (2 * y - 63) * (2 * y - 63)) as f32 / 3969.0;
+                px.extend([(90 + 2 * x) as u8, (180 - y) as u8, 60, ((1.35 - d) * 200.0).clamp(0.0, 255.0) as u8]);
+            }
+        }
+        let made = (|| -> gpu::Result<()> {
+            let tex = r.add_texture(&TextureData { width: 64, height: 64, rgba: &px, srgb: true, nearest: false })?;
+            let mut stoffe = Vec::new();
+            for double in [false, true] {
+                let mut m = Material { roughness: 0.7, alpha_cutoff: Some(0.5), ..Material::color(1.0, 1.0, 1.0) };
+                m.base_color_texture = Some(TextureRef { texture: tex, sampling: render3d::Sampling::LINEAR });
+                let mut d = MaterialDesc::new(m);
+                d.double_sided = double;
+                stoffe.push(r.add_material_desc(&d)?);
+            }
+            let red = r.add_material(&Material::color(0.8, 0.2, 0.15))?;
+            let (leaf, coarse, round) = (r.add_mesh(&plate().data())?, r.add_mesh(&cube().data())?, r.add_mesh(&ball(12, 18).data())?);
+            r.set_lods(leaf, &[render3d::Lod { mesh: Some(coarse), below: 0.10 }])?;
+            for k in 0..400u32 {
+                let q = |n: u32| {
+                    let mut x = (k * 8 + n + 1).wrapping_mul(2_654_435_761);
+                    x = (x ^ x >> 15).wrapping_mul(2_246_822_519);
+                    x = (x ^ x >> 13).wrapping_mul(3_266_489_917);
+                    (x ^ x >> 16) as f64 / 4_294_967_296.0
+                };
+                let (sn, c) = cpu::sincos(3.1 * (q(3) - 0.5));
+                let pos = [6.0 * (q(0) - 0.5), 3.4 * (q(1) - 0.5), -3.0 - 9.0 * q(2)];
+                let g = (0.22 + 0.2 * q(4)) as f32;
+                let (mesh, material) = if k % 25 == 0 { (round, red) } else { (leaf, stoffe[(k % 2) as usize]) };
+                s.add(Instance { mesh, material, transform: Transform { pos, rot: [0.0, sn as f32, 0.0, c as f32], scale: [if k % 3 == 0 { -g } else { g }, g, g] } })?;
+            }
+            Ok(())
+        })();
+        if t.res(made, "leaves").is_none() {
+            return;
+        }
+        s.set_lod_fade(0.5);
+        s.set_sun(&crate::tests::sun_of());
+        s.set_camera(&Camera::look_at([0.0; 3], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0], 0.8, w as f64 / h as f64, 0.05, f64::INFINITY));
+        let Some(mut off) = t.res(Off::new(dev, w, h, Format::Rgba8Unorm), "target") else { return };
+        let _ = s.set_shadows(Some(&Shadows { cascades: 2, size: 512, distance: 20.0, ..Shadows::DEFAULT }));
+        let _ = s.set_sky_light(Some(&SkyLight::new([0.5, 0.6, 0.8], [0.3, 0.3, 0.25])));
+        for (path, name) in [(1, "plain"), (2, "HDR"), (3, "HDR and occlusion")] {
+            if path == 2 {
+                let _ = s.set_bloom(Some(&Bloom::new(0.2)));
+            }
+            if path == 3 {
+                let _ = s.set_ao(Some(&Ao::new(0.6)));
+            }
+            s.set_mask_first(false);
+            let Some(one) = shot(t, dev, &mut off, &mut r, &mut s, "leaves in one go") else { return };
+            s.set_mask_first(true);
+            let Some(two) = shot(t, dev, &mut off, &mut r, &mut s, "leaves, coverage first") else { return };
+            let (n, m) = diff(&one, &two);
+            let green = one.chunks_exact(4).filter(|p| p[1] > p[0].saturating_add(10) && p[1] > p[2].saturating_add(10)).count();
+            t.ok(n == 0 && green > 8000 && s.look_path() == path && s.mask_first(), &format!("{level}: leaves behind each other ({name}, path {}): {n} pixels differ (by up to {m}) with their coverage drawn first; {green} pixels of leaves", s.look_path()));
+        }
+    });
+}
+
 pub fn look(t: &mut T) {
+    leaves(t);
     on_levels(t, &mut |t, dev, level| {
         // features on and off again: the old picture byte for byte (Rgba8Unorm with the shader's sRGB)
         let Some(mut r) = t.res(Renderer::new(dev, &RendererDesc::new(Format::Rgba8Unorm)), "Renderer::new") else { return };

@@ -289,6 +289,8 @@ pub const FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR;
 /// (L2) look.wgsl's coverage of the impostors alone (their pass before the lit one)
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_IMPOSTOR_COVER_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR_COVER;
+/// (GAME2, the terrain wave) look.wgsl's fs_look_mask_cover: what a MASK list covers, without the light
+pub const FS_LOOK_MASK_COVER_SPV: &[u32] = spv::FS_LOOK_MASK_COVER;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK;
 #[cfg(not(target_arch = "wasm32"))]
@@ -1375,26 +1377,37 @@ impl Renderer {
     /// gives the lights' response, matte); its lists are MASK lists (the pictures' coverage).  remove_mesh takes the textures
     /// with it.  Invalid for a bake whose atlases do not hold frames * size squared texels or whose sphere is not finite
     pub fn add_impostor(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId> {
-        self.impostor(b, false)
+        self.impostor(b, None, false)
     }
 
     /// (GAME2, the terrain wave) the same, its colours multiplied by the base colour of its instance's material (add_impostor's are as
     /// they were baked, whatever the material): one tree in many greens, near by and far away alike
     pub fn add_impostor_tinted(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId> {
-        self.impostor(b, true)
+        self.impostor(b, None, true)
     }
 
-    fn impostor(&mut self, b: &impostor::ImpostorBake, tinted: bool) -> Result<MeshId> {
+    /// (GAME2, the terrain wave) add_impostor, `tinted` add_impostor_tinted, with the atlases' levels worked out before
+    /// (ImpostorBake::levels, on another thread): the same impostor, without the time that takes.  Of `b` the sphere and the frames
+    /// count, its own atlases may be empty
+    pub fn add_impostor_levels(&mut self, b: &impostor::ImpostorBake, l: &impostor::ImpostorLevels, tinted: bool) -> Result<MeshId> {
+        self.impostor(b, Some(l), tinted)
+    }
+
+    fn impostor(&mut self, b: &impostor::ImpostorBake, l: Option<&impostor::ImpostorLevels>, tinted: bool) -> Result<MeshId> {
         let n = b.atlas();
         let bytes = (n as usize) * (n as usize) * 4;
-        if !(2..=32).contains(&b.frames) || b.size < 8 || n > impostor::IMPOSTOR_ATLAS_MAX || b.albedo.len() != bytes || b.normal.len() != bytes {
+        if !(2..=32).contains(&b.frames) || b.size < 8 || n > impostor::IMPOSTOR_ATLAS_MAX || l.is_none() && (b.albedo.len() != bytes || b.normal.len() != bytes) {
             return Err(GpuError::Invalid("add_impostor: frames 2 ..= 32, size >= 8, frames * size <= 2048, atlases of that many texels"));
         }
         if !(b.radius.is_finite() && b.radius > 0.0 && b.center.iter().all(|c| c.is_finite())) {
             return Err(GpuError::Invalid("add_impostor: a sphere of finite centre and radius"));
         }
-        let ta = self.add_texture(&TextureData { width: n, height: n, rgba: &b.albedo, srgb: true, nearest: false })?;
-        let tn = match self.add_texture(&TextureData { width: n, height: n, rgba: &b.normal, srgb: false, nearest: false }) {
+        let mut atlas = |rgba: &[u8], srgb: bool| match l {
+            Some(l) => l.with(srgb, |d| self.add_texture_levels(d)),
+            None => self.add_texture(&TextureData { width: n, height: n, rgba, srgb, nearest: false }),
+        };
+        let ta = atlas(&b.albedo, true)?;
+        let tn = match atlas(&b.normal, false) {
             Ok(t) => t,
             Err(e) => {
                 let _ = self.remove_texture(ta);
@@ -1723,7 +1736,7 @@ impl Renderer {
     /// (GAME2 wave 4b) room for `layers` textures of `size` texels (128 ..= 2048, a power of two) in one colour space, made
     /// now: an array grows by copying every layer it holds, so a stream of textures that grows it several times stalls a
     /// frame each time (a world's textures can be reserved before they stream in).  Invalid for another size; nothing when
-    /// there is room; at most the device's array layers
+    /// there is room; at most the device's array layers; exactly so many, where a growing array doubles
     pub fn reserve_textures(&mut self, size: u32, srgb: bool, layers: u32) -> Result<()> {
         self.textures.reserve(&self.dev, size, srgb, layers)
     }
@@ -2552,10 +2565,18 @@ impl Renderer {
                     if !s.runs.iter().any(|r| mine(&r)) {
                         continue;
                     }
+                    let mut first = None;
                     let pipe = if let Some(p) = s.look.variant.and_then(|v| self.look.pipes(v)) {
                         // (GAME2 wave 2b) look.wgsl's (Scene::prepare made those of its runs)
                         let Some(pipe) = &p.main[double as usize][class.index()][mirrored as usize] else { continue };
-                        pipe
+                        // (GAME2, the terrain wave) a MASK list's coverage first, then its light where it is the nearest
+                        match &p.mask_two[double as usize][mirrored as usize] {
+                            Some((cover, lit)) if s.mask_first && class == AlphaClass::Mask && !vm => {
+                                first = Some(cover);
+                                lit
+                            }
+                            _ => pipe,
+                        }
                     } else if double {
                         // (a double-sided material made them)
                         let Some(d) = &self.draw_double else { continue };
@@ -2563,29 +2584,31 @@ impl Renderer {
                     } else {
                         &self.draw[class.index()][mirrored as usize]
                     };
-                    e.set_render_pipeline(pipe);
-                    e.set_bind_group(0, &v.render);
-                    e.set_bind_group(1, &self.textures.group);
-                    e.set_bind_group(2, &self.shadow.group);
-                    if self.multi {
-                        // a combination's lists lie side by side, one run per width of indices (usually one)
-                        e.push_constants(0, &[0u32]);
-                        for r in s.runs.iter().filter(mine) {
-                            self.bind_indices(e, r.wide);
-                            e.draw_indexed_indirect_multi(&v.draws, r.first as u64 * DRAW_BYTES, r.count, DRAW_BYTES as u32);
-                        }
-                    } else {
-                        // WebGPU and Vulkan 1.1: no first instance is sure to work; a list's start comes as a push constant
-                        let mut bound = None;
-                        for &i in &s.order {
-                            let l = &s.lists[i as usize];
-                            if l.room > 0 && l.mirrored == mirrored && l.class == class && l.double == double && l.vm == vm && !l.imp {
-                                if bound != Some(l.wide) {
-                                    self.bind_indices(e, l.wide);
-                                    bound = Some(l.wide);
+                    for pipe in first.into_iter().chain([pipe]) {
+                        e.set_render_pipeline(pipe);
+                        e.set_bind_group(0, &v.render);
+                        e.set_bind_group(1, &self.textures.group);
+                        e.set_bind_group(2, &self.shadow.group);
+                        if self.multi {
+                            // a combination's lists lie side by side, one run per width of indices (usually one)
+                            e.push_constants(0, &[0u32]);
+                            for r in s.runs.iter().filter(mine) {
+                                self.bind_indices(e, r.wide);
+                                e.draw_indexed_indirect_multi(&v.draws, r.first as u64 * DRAW_BYTES, r.count, DRAW_BYTES as u32);
+                            }
+                        } else {
+                            // WebGPU and Vulkan 1.1: no first instance is sure to work; a list's start comes as a push constant
+                            let mut bound = None;
+                            for &i in &s.order {
+                                let l = &s.lists[i as usize];
+                                if l.room > 0 && l.mirrored == mirrored && l.class == class && l.double == double && l.vm == vm && !l.imp {
+                                    if bound != Some(l.wide) {
+                                        self.bind_indices(e, l.wide);
+                                        bound = Some(l.wide);
+                                    }
+                                    e.push_constants(0, &[l.first]);
+                                    e.draw_indexed_indirect(&v.draws, l.record as u64 * DRAW_BYTES);
                                 }
-                                e.push_constants(0, &[l.first]);
-                                e.draw_indexed_indirect(&v.draws, l.record as u64 * DRAW_BYTES);
                             }
                         }
                     }

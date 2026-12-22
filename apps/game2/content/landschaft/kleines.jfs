@@ -1,9 +1,10 @@
-// Was auf den Feldern und an den Wegen des Tals steht (Geländewelle; content/modelle.txt: tal_heu, tal_garben, tal_mast, tal_haus*,
+// Was auf den Feldern und an den Wegen des Tals steht (Geländewelle; content/modelle.txt: tal_heu, tal_garben, tal_mast, tal_schranke, tal_haus*,
 // tal_kirche; src/bild_tal.rs stellt es auf).
 //
 //   was=heu       ein Heuhaufen auf der gemähten Wiese, 1,7 m hoch
 //   was=garben    eine Puppe: zehn Garben Roggen gegeneinandergestellt, eine als Hut darüber
 //   was=mast      ein Telegrafenmast der Bahn, 7,2 m über der Erde, zwei Querträger mit je vier Glocken
+//   was=schranke  ein geschlossener Schlagbaum quer über eine Landstraße: dort endet die Welt
 //   was=haus nr=1..4, was=kirche   die Dörfer jenseits der Weltgrenze, aus mindestens einem halben Kilometer zu sehen: nur Form und Farbe
 //   modeltool kleines.jfs --param was=heu --out DIR --cameras --pruefen
 let mat = import("material.jfs")
@@ -74,6 +75,27 @@ if was == "mast" {
   model.add(geom.merge(glocken), "porzellan", "mast glocken")
 }
 
+if was == "schranke" {
+  // quer über die Straße (x), 7,8 m weit; das kurze Ende links trägt den Stein, der ihn hebt
+  mat.nimm(["eiche", "stein_weiss", "lack_rot", "schiene", "portal_quader"])
+  let holz = []
+  for s in [-1.0, 1.0] {
+    holz.push(geom.box(0.22, 2.15, 0.22).bevel(0.03).move(s * 3.75, -0.90, -0.20).uv(1.0))
+    holz.push(geom.box(0.30, 0.07, 0.30).bevel(0.02).move(s * 3.75, 1.25, -0.20).uv(1.0))
+  }
+  model.add(geom.merge(holz), "eiche", "schranke pfosten")
+  model.add(geom.cylinder(0.060, 8.9, 10).rotate_z(90).move(3.95, 1.02, 0).uv(1.0), "stein_weiss", "schranke baum")
+  let rot = []
+  for k in 0..6 { rot.push(geom.lathe([[0.056, 0], [0.066, 0.004], [0.066, 0.596], [0.056, 0.6]], 10, 30).rotate_z(90).move(3.45 - 1.2 * k, 1.02, 0)) }
+  model.add(geom.merge(rot).uv(1.0), "lack_rot", "schranke streifen")
+  model.add(geom.merge([geom.cylinder(0.022, 0.42, 8).rotate_x(90).move(-3.75, 1.02, -0.32), geom.box(0.05, 0.05, 0.36).move(3.62, 0.90, -0.02), geom.box(0.05, 0.22, 0.03).move(3.62, 0.92, 0.11)]).uv(1.0), "schiene", "schranke eisen")
+  model.add(geom.box(0.42, 0.44, 0.34).bevel(0.04).move(-4.72, 0.80, 0).uv(1.0), "portal_quader", "schranke stein")
+  // Prellsteine an den Enden
+  let steine = []
+  for s in [-1.0, 1.0] { steine.push(geom.lathe([[0, -0.5], [0.19, -0.5], [0.17, 0.30], [0.12, 0.44], [0, 0.48]], 9, 40).rotate_y(20 * s).move(s * 4.45 + 0.1, 0, 0.55)) }
+  model.add(geom.merge(steine).uv(1.0), "stein_weiss", "schranke prellstein")
+}
+
 /// ein Haus mit Satteldach: b breit (x), l lang (z), h bis zur Traufe, d das Dach darüber; Fenster als dunkle Tafeln
 fn hof(x, z, w, b, l, h, d, wand, dach, fenster) {
   let hin = fn(m) { return m.rotate_y(w).move(x, 0, z) }
@@ -136,7 +158,8 @@ if was == "kirche" {
 if was == "haus" || was == "kirche" { model.exempt("haus *", ["penetrates", "coincident", "hidden", "floats"]) }
 if was == "garben" { model.exempt("garben*", ["penetrates", "coincident", "hidden", "floats", "free_end"]) }
 if was == "mast" { model.exempt("mast*", ["penetrates", "coincident", "hidden", "floats", "free_end"]) }
+if was == "schranke" { model.exempt("schranke*", ["penetrates", "coincident", "hidden", "floats", "free_end"]) }
 model.expect_fit()
-let g = was == "heu" || was == "garben" ? 2.0 : (was == "mast" ? 6.5 : 26.0)
+let g = was == "heu" || was == "garben" ? 2.0 : (was == "mast" || was == "schranke" ? 6.5 : 26.0)
 model.camera("ganz", [g * 1.0, g * 0.75, g * 1.35], [0, g * 0.32, 0], 50, 1000, 800)
 model.camera("vorn", [0.2 * g, 1.7, g * 1.9], [0, g * 0.4, 0], 50, 1000, 800)

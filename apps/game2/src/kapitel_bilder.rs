@@ -1,7 +1,7 @@
 // kapitel_bilder -- (wave 5, the story) the town from free places, to look a place of the story up:
 //   game2 --kapitel-bilder DIR --blicke "NAME:ex,ey,ez,zx,zy,zz[,fov];.." [--res WxH]
 // each a picture from the eye e to the point z, in metres; DIR has to exist.  --zeit, --wetter as in the window (morning, clear); (the terrain
-// wave) --messen N: what N more frames there took; --reihe N,dx,dy,dz: N pictures more, each after a step of so many metres and four frames
+// wave) --messen N: what N more frames there took (--teile: pass by pass); --reihe N,dx,dy,dz: N pictures more, each after a step of so many metres and four frames
 
 use alloc::format;
 use alloc::string::String;
@@ -55,6 +55,17 @@ fn blicke(dir: &str, liste: &str) -> Result<(), String> {
             }
             let ms = (plat::time_us() - t) as f64 / 1000.0 / messen as f64;
             crate::messung::ein_bild_von(&mut sz, &format!("{name}: {ms:.2} ms ein Bild mit Warten;"));
+            // (--teile: pass by pass)
+            if crate::flag("--teile") {
+                crate::im_bild::an(&mut sz);
+                let mut v = Vec::new();
+                for _ in 0..messen {
+                    v.push(crate::im_bild::bild(&dev, &mut off, &mut sz)?);
+                }
+                let d = crate::im_bild::aus(&mut sz);
+                crate::im_bild::zuordnen(&mut v, d);
+                crate::im_bild::bericht(name, &v, &[]);
+            }
         }
         if let [n, dx, dy, dz] = reihe[..] {
             for k in 1..=n as usize {

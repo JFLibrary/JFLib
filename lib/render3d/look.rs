@@ -325,23 +325,27 @@ pub struct Detail {
     pub normal_scale: f32,
     /// where it begins to fade and where it is gone (0 <= fade[0] < fade[1])
     pub fade: [f32; 2],
+    /// flowing water: so much of the material's uv the detail's normal map goes along v in a second of the scene's clock (Scene::set_time),
+    /// the material's own normal map at 0.6 of it; the albedos stay; what its waves would mirror of the ground below the horizon they mirror
+    /// of the sky light (0: nothing moves)
+    pub flow: f32,
 }
 
 impl Detail {
     /// at `scale` times the uv, full strength, fading out from 4 to 16 world units
     pub const fn new(scale: f32) -> Detail {
-        Detail { albedo: None, normal: None, scale, strength: 1.0, normal_scale: 1.0, fade: [4.0, 16.0] }
+        Detail { albedo: None, normal: None, scale, strength: 1.0, normal_scale: 1.0, fade: [4.0, 16.0], flow: 0.0 }
     }
 
     /// the 8 words of look.wgsl's Detail
     pub(crate) fn words(&self, t: &Textures) -> Result<[u32; 8]> {
         let fine = self.scale.is_finite() && self.scale > 0.0 && (0.0..=1.0).contains(&self.strength) && self.normal_scale.is_finite() && self.fade[0].is_finite()
-            && self.fade[1].is_finite() && self.fade[0] >= 0.0 && self.fade[1] > self.fade[0];
+            && self.fade[1].is_finite() && self.fade[0] >= 0.0 && self.fade[1] > self.fade[0] && self.flow.is_finite();
         if !fine {
-            return Err(GpuError::Invalid("Detail: scale above 0, strength 0 ..= 1, finite normal_scale, 0 <= fade[0] < fade[1]"));
+            return Err(GpuError::Invalid("Detail: scale above 0, strength 0 ..= 1, finite normal_scale, 0 <= fade[0] < fade[1], finite flow"));
         }
         Ok([t.word(&self.albedo)?, t.word(&self.normal)?, self.scale.to_bits(), self.strength.to_bits(), self.normal_scale.to_bits(), self.fade[0].to_bits(),
-            self.fade[1].to_bits(), 0])
+            self.fade[1].to_bits(), self.flow.to_bits()])
     }
 
     /// its textures (u32::MAX: none), for their counts of users
@@ -471,6 +475,8 @@ pub(crate) struct Need {
     pub terrain: bool,
     /// (GAME2 wave 4b) impostors
     pub impostor: bool,
+    /// (GAME2, the terrain wave) the MASK lists of `main` in two steps too (Scene::set_mask_first)
+    pub mask_first: bool,
 }
 
 /// 0 ..= 15 by a place in a 4 x 4 tile (hdr.wgsl bayer)
@@ -522,7 +528,8 @@ pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &
         w[5] = 12.0;
     }
     w[6] = if variant == Variant::Plain { 0.0 } else { 1.0 };
-    w[7] = 1.0;
+    // (within the hour: 32 bits keep a flow's place)
+    w[7] = (fr.time - 3600.0 * math::floor(fr.time / 3600.0)) as f32;
     if let Some(s) = &l.sky {
         w[8..12].copy_from_slice(&[s.sky[0], s.sky[1], s.sky[2], 1.0]);
         w[12..15].copy_from_slice(&s.ground);
@@ -686,6 +693,9 @@ pub(crate) struct Pipes {
     /// shaded once, not once for every impostor drawn over it, and the picture is the same (hdr.rs, the camera's two phases)
     pub impostor_cover: Option<RenderPipeline>,
     pub impostor_lit: Option<RenderPipeline>,
+    /// (GAME2, the terrain wave) the same for the MASK lists, [double-sided][mirrored]: their coverage (fs_look_mask_cover), their light
+    /// where the depth is that one (Scene::set_mask_first)
+    pub mask_two: [[Option<(RenderPipeline, RenderPipeline)>; 2]; 2],
 }
 
 /// the renderer's: the detail table (a row per material slot), the pipelines of the variants, the HDR passes'
@@ -719,6 +729,7 @@ pub(crate) struct Modules {
     pub fs_look_mask: ShaderModule,
     pub fs_look_split: ShaderModule,
     pub fs_look_split_mask: ShaderModule,
+    pub fs_look_mask_cover: ShaderModule,
     pub fs_blend_look: ShaderModule,
     pub fs_blend_look_air: ShaderModule,
     pub vs_terrain: ShaderModule,
@@ -740,6 +751,7 @@ fn modules(dev: &Device) -> Result<Modules> {
         fs_look_mask: m(crate::FS_LOOK_MASK_SPV)?,
         fs_look_split: m(crate::FS_LOOK_SPLIT_SPV)?,
         fs_look_split_mask: m(crate::FS_LOOK_SPLIT_MASK_SPV)?,
+        fs_look_mask_cover: m(crate::FS_LOOK_MASK_COVER_SPV)?,
         fs_blend_look: m(crate::FS_BLEND_LOOK_SPV)?,
         fs_blend_look_air: m(crate::FS_BLEND_LOOK_AIR_SPV)?,
         vs_terrain: m(crate::VS_TERRAIN_SPV)?,
@@ -761,6 +773,7 @@ fn modules(dev: &Device) -> Result<Modules> {
         fs_look_mask: l.clone(),
         fs_look_split: l.clone(),
         fs_look_split_mask: l.clone(),
+        fs_look_mask_cover: l.clone(),
         fs_blend_look: l.clone(),
         fs_blend_look_air: l.clone(),
         imp: [l.clone(), l.clone(), l],
@@ -907,7 +920,13 @@ impl Renderer {
     /// the pipelines of variant v in need that the renderer does not have yet
     fn make_pipes(&mut self, v: Variant, need: &Need) -> Result<()> {
         let mut todo = *need;
+        let mut steps: [[bool; 2]; 2] = core::array::from_fn(|d| core::array::from_fn(|k| need.mask_first && need.main[d][1][k]));
         if let Some(p) = self.look.pipes(v) {
+            for (d, pair) in steps.iter_mut().enumerate() {
+                for (k, want) in pair.iter_mut().enumerate() {
+                    *want = *want && p.mask_two[d][k].is_none();
+                }
+            }
             for (d, row) in todo.main.iter_mut().enumerate() {
                 for (c, pair) in row.iter_mut().enumerate() {
                     for (k, want) in pair.iter_mut().enumerate() {
@@ -920,7 +939,7 @@ impl Renderer {
             todo.terrain = todo.terrain && p.terrain.is_none();
             todo.impostor = todo.impostor && p.impostor.is_none();
         }
-        if !todo.blend && !todo.blend_air && !todo.terrain && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
+        if !todo.blend && !todo.blend_air && !todo.terrain && !todo.impostor && todo.main.iter().flatten().flatten().chain(steps.iter().flatten()).all(|w| !*w) {
             return Ok(());
         }
         if todo.terrain {
@@ -961,6 +980,34 @@ impl Renderer {
                         *slot = Some(pipe(class, k == 1, d == 1)?);
                     }
                 }
+            }
+        }
+        // (GAME2, the terrain wave) the MASK lists in two steps: the coverage alone (no colour written), then the light where the depth is the
+        // coverage's; the vertex shader of both is the one of `main`, so are their depths
+        let mut mask_two: [[Option<(RenderPipeline, RenderPipeline)>; 2]; 2] = Default::default();
+        for (d, pair) in mask_two.iter_mut().enumerate() {
+            for (k, slot) in pair.iter_mut().enumerate().filter(|(k, _)| steps[d][*k]) {
+                let mut constants: Vec<Constant> = Vec::new();
+                if enc {
+                    constants.push(Constant { id: 0, value: 1.0 });
+                }
+                if d == 1 {
+                    constants.push(Constant { id: 1, value: 1.0 });
+                }
+                let silent: Vec<ColorTarget> = targets.iter().map(|t| ColorTarget { write_mask: 0, ..*t }).collect();
+                let step = |fragment: ShaderStage, targets: &[ColorTarget], depth: DepthState| dev.create_render_pipeline(&RenderPipelineDesc {
+                    layout: &self.draw_pl,
+                    vertex: ShaderStage::new(&self.md.vs, "vs"),
+                    fragment: Some(fragment),
+                    buffers: &[],
+                    topology: Topology::Triangles,
+                    cull: if d == 1 { Cull::None } else { Cull::Back },
+                    front_cw: k == 1,
+                    targets,
+                    depth: Some(depth),
+                });
+                *slot = Some((step(ShaderStage::new(&m.fs_look_mask_cover, "fs_look_mask_cover"), &silent, DepthState { format: Format::Depth32Float, write: true, compare: Compare::Greater })?,
+                              step(ShaderStage { module: fs_mask, entry: entry_mask, constants: &constants }, targets, DepthState { format: Format::Depth32Float, write: false, compare: Compare::Equal })?));
             }
         }
         // the blended instances (premultiplied, the depth tested and not written); Split's are never drawn (Hdr's draw them)
@@ -1032,6 +1079,11 @@ impl Renderer {
             Variant::Split => &mut self.look.split,
         };
         let p = slot.get_or_insert_with(Default::default);
+        for (to, from) in p.mask_two.iter_mut().flatten().zip(mask_two.into_iter().flatten()) {
+            if from.is_some() {
+                *to = from;
+            }
+        }
         if let Some((one, cover, lit)) = impostor {
             p.impostor = Some(one);
             p.impostor_cover = Some(cover);
