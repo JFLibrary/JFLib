@@ -330,3 +330,6 @@ fv510_warrior_wrack2 fahrzeuge/fv510_warrior.jfs teile=1 zustand=ausgebrannt
 m1074_jab fahrzeuge/m1074_jab.jfs teile=1
 m1074_jab_wrack1 fahrzeuge/m1074_jab.jfs teile=1 zustand=beschaedigt
 m1074_jab_wrack2 fahrzeuge/m1074_jab.jfs teile=1 zustand=ausgebrannt
+as90 fahrzeuge/as90.jfs teile=1
+as90_wrack1 fahrzeuge/as90.jfs teile=1 zustand=beschaedigt
+as90_wrack2 fahrzeuge/as90.jfs teile=1 zustand=ausgebrannt
