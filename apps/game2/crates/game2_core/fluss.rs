@@ -240,6 +240,8 @@ pub const TIEF_TIEFE: f64 = 5.5;
 /// the bridge that always stands: its middle, half its length from dam to dam (along x), its roadway
 pub const BRUECKE: [f64; 3] = [1070.0, 60.0, 22.0];
 pub const BRUECKE_Y: f64 = SPIEGEL + 2.6;
+/// its two rows of piers in the river (x, z), each as long as the roadway is wide
+pub const PFEILER: [[f64; 2]; 2] = [[1063.0, 60.0], [1077.0, 60.0]];
 
 /// the roads of concrete: from the heliport over the ditch (a dam with pipes) to the paved place and on to the training area's road; to the bridge
 pub const STRASSEN: [&[[f64; 2]]; 3] = [

@@ -1154,7 +1154,9 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                                                        ("CS_MIP", "cs_mip")][..]),
                         // (engine wave 1) the air
                         (render3d::AIR_WGSL, &["hdr", "air_over", "air_cloud", "air"][..], &[("FS_SKY", "fs_sky"), ("FS_AIR", "fs_air"), ("FS_COMPOSE_AIR", "fs_compose_air"), ("FS_FINAL_AIR", "fs_final_air")][..]),
-                        (render3d::PARTICLES_AIR_WGSL, &["particles", "air_over", "particles_air"][..], &[("FS_PARTICLE_AIR", "fs_particle_air")][..])] {
+                        (render3d::PARTICLES_AIR_WGSL, &["particles", "air_over", "particles_air"][..], &[("FS_PARTICLE_AIR", "fs_particle_air")][..]),
+                        // (GAME2, the river) the water
+                        (render3d::WATER_WGSL, &["hdr", "air_over", "air_cloud", "air", "water"][..], &WATER_ENTRIES[..])] {
         let src = source(built, files)?;
         match wgsl::compile(&src, &opt) {
             Ok(o) => {
@@ -1176,9 +1178,13 @@ const PLANT_ENTRIES: [(&str, &str); 9] = [("CS_PLANTS", "cs_plants"), ("CS_PLANT
                                           ("FS_PLANT_SPLIT", "fs_plant_split"), ("FS_PLANT_SPLIT_MOVED", "fs_plant_split_moved"), ("VS_PLANT_SHADOW", "vs_plant_shadow"),
                                           ("FS_PLANT_SHADOW", "fs_plant_shadow")];
 
+/// (GAME2, the river) water.wgsl's
+const WATER_ENTRIES: [(&str, &str); 8] = [("VS_WATER", "vs_water"), ("FS_WATER", "fs_water"), ("FS_WATER_MOVED", "fs_water_moved"), ("FS_WATER_COPY", "fs_water_copy"), ("FS_UNDER", "fs_under"),
+                                          ("VS_RIPPLE_PUSH", "vs_ripple_push"), ("FS_RIPPLE_PUSH", "fs_ripple_push"), ("FS_RIPPLE_STEP", "fs_ripple_step")];
+
 fn gen_shaders(path: &str) -> i32 {
     let Some(v) = compile_shaders() else { return 1 };
-    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl, smoke.wgsl, smoke_sheet.wgsl, air.wgsl, particles_air.wgsl, plants.wgsl, put together as lib.rs does (shader::BASIS, no robustness); do not edit\n");
+    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl, smoke.wgsl, smoke_sheet.wgsl, air.wgsl, particles_air.wgsl, plants.wgsl, water.wgsl, put together as lib.rs does (shader::BASIS, no robustness); do not edit\n");
     for (name, w) in &v {
         s.push_str(&format!("pub const {name}: &[u32] = &[\n"));
         for row in w.chunks(10) {
@@ -1242,7 +1248,11 @@ fn shaders(t: &mut T) {
                                        ("FS_PUFF", render3d::FS_PUFF_SPV), ("FS_OVER", render3d::FS_OVER_SPV), ("FS_MOVED", render3d::FS_MOVED_SPV), ("VS_SPARK", render3d::VS_SPARK_SPV),
                                        ("FS_SPARK", render3d::FS_SPARK_SPV), ("CS_NOISE", render3d::CS_NOISE_SPV), ("CS_FLOW", render3d::CS_FLOW_SPV), ("CS_DENSITY", render3d::CS_DENSITY_SPV),
                                        ("CS_SUM", render3d::CS_SUM_SPV), ("CS_PROJECT", render3d::CS_PROJECT_SPV), ("CS_MIP", render3d::CS_MIP_SPV)];
-    let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).chain(far.iter()).chain(plants.iter()).chain(smoke.iter()).copied().collect();
+    // (GAME2, the river) water
+    let water: [(&str, &[u32]); 8] = [("VS_WATER", render3d::VS_WATER_SPV), ("FS_WATER", render3d::FS_WATER_SPV), ("FS_WATER_MOVED", render3d::FS_WATER_MOVED_SPV), ("FS_WATER_COPY", render3d::FS_WATER_COPY_SPV),
+                                      ("FS_UNDER", render3d::FS_UNDER_SPV), ("VS_RIPPLE_PUSH", render3d::VS_RIPPLE_PUSH_SPV), ("FS_RIPPLE_PUSH", render3d::FS_RIPPLE_PUSH_SPV),
+                                      ("FS_RIPPLE_STEP", render3d::FS_RIPPLE_STEP_SPV)];
+    let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).chain(far.iter()).chain(plants.iter()).chain(smoke.iter()).chain(water.iter()).copied().collect();
     for (name, embedded) in table {
         let made = v.iter().find(|x| x.0 == name).map_or(&[][..], |x| &x.1[..]);
         t.ok(made == embedded, &format!("{name}: {} words embedded, as wgsl::compile makes them (if not: render3dtest --gen-shaders lib/render3d/shaders_spv.rs)", embedded.len()));

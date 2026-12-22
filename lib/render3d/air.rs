@@ -889,7 +889,7 @@ fn texture(dev: &Device, levels: &[Vec<u8>], w: u32, h: u32, format: Format) -> 
 pub(crate) struct Post {
     /// group 0 of fs_air and fs_sky (the depth buffer), group 1 of the passes, the group of the particles' pipeline (the block)
     pub depth_layout: BindGroupLayout,
-    layout: BindGroupLayout,
+    pub layout: BindGroupLayout,
     pub over: BindGroup,
     sky: RenderPipeline,
     pub air: RenderPipeline,
