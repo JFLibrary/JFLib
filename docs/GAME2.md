@@ -4932,6 +4932,19 @@ Bergepanzer: `panzer.rs` `reparieren`). Ein Wrack bleibt ein Wrack.
 weich ein- und ausgeblendet. Die Bauten teilen sich zwei Bibliotheken: `kasernenbau.jfs` (Einrichtung, Mauern, Dächer) und `kasernenklein.jfs` (alle
 Kleinteile, `art=`). Neu im `modeltool` sind die Texturen `clinker`, `pantile`, `asphalt` und `paver`.
 
-**Prüfen:** `--test kaserne` (`src/t_kaserne.rs`, `--teil lage,fahren,hallen,gehen,werkstatt`): nichts steht ineinander, auf einer Straße oder schwebt; ein Leopard und ein
+**Prüfen:** `--test kaserne` (`src/t_kaserne.rs`, `--teil lage,fahren,hallen,gehen,werkstatt`): nichts steht ineinander, auf einer Straße oder schwebt, kein Bordstein kreuzt eine Straße; ein Leopard und ein
 Lkw mit Anhänger fahren durch alle Straßen, in die Hallen hinein und wieder heraus, ohne etwas zu berühren; zu Fuß ist alles zu erreichen und man bleibt nirgends
 hängen; die Werkstatt repariert, daneben nicht. Jeder Prüfung wird auch etwas Falsches gezeigt, das sie finden muss. Bilder: `--munster-bilder ORDNER --nur kaserne`.
+
+**Was es kostet** (RTX 2070 SUPER, Stufe Voll, Median über 180 Bilder; gemessen wurde nur, wenn die Karte vorher ruhig war, „vorher" zweimal, „nachher" der
+eine Lauf, den kein anderes Programm störte; Stand vor dem Zusammenführen, also mit denselben Fahrzeugen):
+
+| Ort | GPU vorher | GPU nachher | Dreiecke der Kamera (Tausend) | Zeichenbefehle |
+|---|---|---|---|---|
+| Hof, Blick nach hinten von oben | 5,04 / 4,95 ms | 5,03 ms | 2442 → 2596 | 2793 → 3059 |
+| Hof, vom Boden | 5,08 / 5,01 ms | 5,27 ms | 2929 → 3039 | 3531 → 3686 |
+| Heide am Boden | 7,47 / 7,62 ms | 7,50 ms | gleich | gleich |
+| Kaserne, vom Tor nach Osten | – | 4,39 ms | 1065 | 1477 |
+| Kaserne, in der Werkstatt | – | 4,48 ms | 328 | 542 |
+
+Dazu 232 000 Dreiecke in den Modellen des Platzes und 18 MB Texturen. Die beiden Gefechtsbilder derselben Messung taugen nicht zum Vergleich: ihre Kamera folgt dem nächsten Paar, und das Gefecht verläuft anders.
