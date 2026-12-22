@@ -1,0 +1,33 @@
+// (Munster) Der Pickup mit Einzelkabine, unbewaffnet: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf,
+// lenkung); dazu besatzung=N: die Figur des Spiels auf Platz N, kisten=N: Kisten auf der Ladefläche.  Nur für die Bilder.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let zm = import("pickup_einzel_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("pickup_einzel_masse.jfs")
+let ka = import("pickup_einzel_karosse.jfs")
+let inn = import("pickup_einzel_innen.jfs")
+let fw = import("pickup_einzel_fahrwerk.jfs")
+let ge = import("pickup_einzel_gelenke.jfs")
+let wr = import("pickup_einzel_wrack.jfs")
+let zb = import("zivil_bilder.jfs")
+
+mat.all()
+pm.all()
+zm.all()
+
+fn wanne() {
+  let t = []
+  let add = fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) }
+  fw.unten(add)
+  inn.motor(add)
+  return ka.teile() + inn.teile() + t
+}
+
+let T = {wanne: wanne, antenne: ka.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Pickup, Einzelkabine", {antrieb: "rad"})
+bau.kameras(M, 5.20)
+zb.kameras(M, 5.20, 1.72)
+model.budget(700000)
+zb.besatzung(M, int(params.get("besatzung", 0)))
+zb.kisten(M, int(params.get("kisten", 0)))

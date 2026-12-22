@@ -1,0 +1,69 @@
+// (Munster) Die Maße des Pickups mit Doppelkabine, eines heutigen Geländepickups mit vier Türen, kurzer Pritsche und Überrollbügel, unbewaffnet: was
+// PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.
+// Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen den Achsen.  5,35 m lang, 1,90 m breit (ohne Spiegel), 1,85 m hoch.
+let NAME = "Pickup, Doppelkabine"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt; Radstand 3,15 m, Reifen 265/65 R 17
+let ACHSEN_Z = [1.575, -1.575]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.395
+let ROLLE_Y = 0.395
+let AUS = 0.13
+let EIN = 0.10
+let SPUR = 0.785
+let SPUR_JE = [0.785, 0.785]
+let REIFEN = 0.260
+let KETTENBREITE = 0.260
+let LENKEN = [1.0, 0.0]
+// (Wendekreis etwa 12,8 m von Bordstein zu Bordstein)
+let EINSCHLAG = 33
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet
+let DACH = 1.840
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[0.0, 1.826, -0.960]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt: vier Türen (vorn angeschlagen), die Motorhaube (hinten angeschlagen), die Heckklappe (sie legt sich waagerecht)
+let GELENKE = [
+  {name: "tuer vl", an: "wanne", ort: [0.930, 0.500, 0.985], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "tuer vr", an: "wanne", ort: [-0.930, 0.500, 0.985], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "tuer hl", an: "wanne", ort: [0.930, 0.500, -0.113], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "tuer hr", an: "wanne", ort: [-0.930, 0.500, -0.113], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "motorhaube", an: "wanne", ort: [0.0, 1.256, 1.004], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "heckklappe", an: "wanne", ort: [0.0, 0.736, -2.752], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 90, nutzen: "bordwand"},
+]
+
+// ---- die Ladefläche: die Höhe ihres Bodens, von z bis z, die halbe Breite zwischen den Radkästen, die Höhe der Bordwände darüber; dieses Gelenk
+// muss offen sein, um zu laden
+let LADEFLAECHE = {boden: 0.780, von: -2.690, bis: -1.150, halb: 0.555, hoch: 0.500, tor: "heckklappe"}
+
+// ---- die Hüften: der Fahrer, der Beifahrer, drei auf der Rückbank; der Boden 0,46 m darunter
+let INSASSEN = [[0.390, 0.870, 0.030, 0], [-0.390, 0.870, 0.030, 0], [0.420, 0.880, -0.730, 0], [0.0, 0.890, -0.730, 0], [-0.420, 0.880, -0.730, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte
+let SEHSCHLITZ = [0.390, 1.620, -0.020]
+
+// ---- womit er zusammenstößt
+let WANNE_MITTE = [0.0, 0.830, -0.120]
+let WANNE_HALB = [0.945, 0.450, 2.640]
