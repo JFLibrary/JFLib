@@ -1,0 +1,76 @@
+// (Munster) Die Maße des Panzir-S1 auf dem vierachsigen KamAZ: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen der ersten und
+// letzten Achse.  9,6 m lang, 2,50 breit, mit dem Suchradar 4,27 hoch; Achsabstand 7,14 m.
+let NAME = "Panzir-S1"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die vorderen zwei lenken; einzelne Reifen 425/85 R 21
+let ACHSEN_Z = [3.570, 1.470, -2.130, -3.570]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.630
+let ROLLE_Y = 0.630
+let AUS = 0.18
+let EIN = 0.16
+let SPUR = 1.040
+let SPUR_JE = [1.040, 1.040, 1.040, 1.040]
+let REIFEN = 0.420
+let KETTENBREITE = 0.420
+let LENKEN = [1.0, 0.71, 0.0, 0.0]
+let EINSCHLAG = 30
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Turm auf dem Dach des Aufbaus, hinter der Mitte.  Kanonen, Flugkörper und das runde Folgeradar heben sich zusammen um die Zapfen (rohr)
+let DACH = 2.150
+let TURM_X = 0.000
+let TURM_Z = -1.100
+let ZAPFEN = [0.900, 0.100]
+let MUENDUNG = 2.700
+// je Seite ein Zwilling: links innen, rechts innen, links außen, rechts außen; so feuert es reihum aus allen vieren
+let MUENDUNGEN = [[0.560, -0.010, 2.700], [-0.560, -0.010, 2.700], [0.680, -0.010, 2.700], [-0.680, -0.010, 2.700]]
+let RUECKLAUF = 0.022
+let TURM_MG = nil
+let BUG_MG = nil
+// über und vor allem, was am Turm sitzt, bis 87 Grad auch über dem drehenden Suchradar; so hoch, dass auch das Fahrerhaus nur am unteren Rand steht
+let OPTIK = [0.000, 0.980, 1.600]
+let NEBEL = []
+
+// ---- die Dachluke des Beifahrers im Fahrerhaus.  Sie dreht sich nicht mit (LUKE_AN); ihre Zahlen stehen trotzdem im Bezug des Turms in Ruhe
+let LUKE_AN = "wanne"
+let KUPPEL = [-0.560, 4.810]
+let KUPPEL_Y = 0.848
+let LUKE = [-0.560, 0.864, 4.465, 0, 100]
+
+let ANTENNEN = [[0.980, 2.972, 2.900], [-0.980, 2.972, 2.900]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt: die Türen des Fahrerhauses, die der Bedienkabine, die Klappe des Aggregats im Heck, die vier Stützen, das Suchradar
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.243, 1.475, 4.605], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.243, 1.475, 4.605], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "kabinentuer", an: "wanne", ort: [1.249, 0.950, 0.690], achse: [0, -1, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "heckklappe", an: "wanne", ort: [0.000, 2.040, -4.664], achse: [1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "stuetze vl", an: "wanne", ort: [1.080, 0.360, -0.330], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.360, ruhe: 0, tempo: 0.12, nutzen: "arm"},
+  {name: "stuetze vr", an: "wanne", ort: [-1.080, 0.360, -0.330], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.360, ruhe: 0, tempo: 0.12, nutzen: "arm"},
+  {name: "stuetze hl", an: "wanne", ort: [1.080, 0.360, -4.450], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.360, ruhe: 0, tempo: 0.12, nutzen: "arm"},
+  {name: "stuetze hr", an: "wanne", ort: [-1.080, 0.360, -4.450], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.360, ruhe: 0, tempo: 0.12, nutzen: "arm"},
+  {name: "radar", an: "turm", ort: [0.000, 1.500, -1.320], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 180, nutzen: "radar"},
+]
+// ---- zwölf Flugkörper in ihren Rohren, je Seite zwei Reihen zu dritt; abwechselnd links und rechts, von oben außen nach unten innen: ihre Mitte
+let RAKETEN = [[1.085, 0.210, 0.860], [-1.085, 0.210, 0.860], [0.875, 0.210, 0.860], [-0.875, 0.210, 0.860],
+  [1.085, 0.000, 0.860], [-1.085, 0.000, 0.860], [0.875, 0.000, 0.860], [-0.875, 0.000, 0.860],
+  [1.085, -0.210, 0.860], [-1.085, -0.210, 0.860], [0.875, -0.210, 0.860], [-0.875, -0.210, 0.860]]
+let RAKETEN_AN = "rohr"
+// der Fahrer und der Beifahrer (die Bedienung sitzt unsichtbar im Aufbau)
+let INSASSEN = [[0.640, 1.900, 3.800, 0], [-0.640, 1.900, 3.800, 0]]
+let SEHSCHLITZ = [0.640, 2.650, 3.870]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.600, 0.120]
+let WANNE_HALB = [1.250, 1.050, 4.780]
+let TURM_MITTE = [0.0, 0.900, 0.350]
+let TURM_HALB = [1.190, 0.780, 1.850]
+
+// ---- nur für das Modell: die Rohre der Flugkörper: Halbmesser, hinten, vorn
+let KOECHER = [0.096, -0.720, 2.400]
