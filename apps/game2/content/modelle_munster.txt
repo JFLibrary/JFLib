@@ -369,3 +369,6 @@ stormer_hvm_wrack2 fahrzeuge/stormer_hvm.jfs teile=1 zustand=ausgebrannt
 vbci fahrzeuge/vbci.jfs teile=1
 vbci_wrack1 fahrzeuge/vbci.jfs teile=1 zustand=beschaedigt
 vbci_wrack2 fahrzeuge/vbci.jfs teile=1 zustand=ausgebrannt
+e3a fahrzeuge/e3a.jfs teile=1
+e3a_wrack1 fahrzeuge/e3a.jfs teile=1 zustand=beschaedigt
+e3a_wrack2 fahrzeuge/e3a.jfs teile=1 zustand=ausgebrannt

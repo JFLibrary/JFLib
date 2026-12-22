@@ -73,16 +73,11 @@ fn stiel(k) {
   if k == 0 { t.push(teil(geom.merge(um_z([[0.070, 0], [0.090, 0.02], [0.110, -0.02], [0.120, -0.20], [0.105, -0.90], [0, -1.30], [0, -0.30], [0.070, -0.30]], 18, 45)).move(o[0], o[1] + 0.800, o[2] - 0.860), ze.L, "verdichter")) }
   return t
 }
-fn teile(ohne = []) {
-  let t = []
-  for k in 0..2 {
-    let o = ORTE[k]
-    let n = ["innen", "aussen"][k]
-    for q in gondel() { t.push(teil(zwei(q.m.move(o[0], o[1], o[2])), q.mat, "triebwerk ${n} ${q.name}")) }
-    for q in stiel(k) { t.push(teil(zwei(q.m), q.mat, "triebwerk ${n} ${q.name}")) }
-  }
-  return t
-}
+/// eine Gondel (links) an ihrem Platz, ohne den Stiel; der Stiel dazu
+fn an_ort(k) { let o = ORTE[k]; return [teil(q.m.move(o[0], o[1], o[2]), q.mat, "triebwerk ${NAMEN[k]} ${q.name}") for q in gondel()] }
+fn stiel_an_ort(k) { return [teil(q.m, q.mat, "triebwerk ${NAMEN[k]} ${q.name}") for q in stiel(k)] }
+let NAMEN = ["innen", "aussen"]
+fn teile() { return [teil(zwei(q.m), q.mat, q.name) for q in an_ort(0) + stiel_an_ort(0) + an_ort(1) + stiel_an_ort(1)] }
 /// der Bläser: die Haube mit ihrer Spirale, 20 verdrehte Schaufeln; die Achse z, nach vorn +z
 fn blaeser() {
   let t = [teil(um_z([[0, -0.110], [0.165, -0.110], [0.165, -0.015], [0.152, 0.050], [0.112, 0.138], [0.056, 0.200], [0.021, 0.222], [0, 0.227]], 28, 45), ze.DUNKEL, "haube")]
