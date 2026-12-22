@@ -377,7 +377,7 @@ fn tastenblatt(h: &mut Hud, b: &Blatt) {
     h.rechteck(0.0, 0.0, m.w, m.h, 0x8C0B_0D08);
     let je = ((m.h - 2.0 * m.rand() - 130.0) / b.alle.len().max(1) as f64).min(33.0);
     let g = (0.54 * je).clamp(14.0, 18.0);
-    let (breit, hoch) = (900.0, 112.0 + je * b.alle.len() as f64 + 20.0);
+    let (breit, hoch) = (900.0, 88.0 + je * b.alle.len() as f64 + 14.0);
     let (x, y) = (0.5 * (m.w - breit), 0.5 * (m.h - hoch));
     h.platte(x, y, breit, hoch, OL | UR, 0.95);
     h.text_in(x + 40.0, y + 48.0, &b.titel, 0.55 * breit, Schrift::neu(26.0, HELL).fett());
@@ -739,8 +739,9 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
         h.text(x + b - FASE - 6.0, y + 32.0, &zahl, zf);
         h.text_in(x1, y + 32.0, &name, innen - zb - 9.0, nf);
     } else {
-        // (a long name has the line for itself)
-        h.text(x1 + innen, y + 108.0, &zahl, zf);
+        // (a long name has the line for itself; beside the speed there is room)
+        let faehrt = flug.is_none() && crate::geschuetz_hud::stand(p).is_none();
+        h.text(x1 + innen, y + if faehrt { 84.0 } else { 108.0 }, &zahl, zf);
         h.text_in(x1, y + 32.0, &name, innen - FASE, nf);
     }
     // ---- the figures

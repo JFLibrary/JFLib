@@ -17,7 +17,7 @@ cmd 25 6
 wait 50
 key 1
 wait 1500
-expect text:"HK69A1" exists
+expect text:"HK69A1  ·  Einzelfeuer" exists
 expect text:"1 / 11" exists
 shot build/werfer_hk69_huefte.png
 wait 16
@@ -81,7 +81,7 @@ wait 2500
 expect text:"0 / 11" exists
 key r
 wait 900
-expect text:"lädt nach …" exists
+expect text:"HK69A1  ·  lädt nach …" exists
 shot build/werfer_hk69_laden.png
 wait 16
 shot build/werfer_hk69_laden.png
@@ -201,7 +201,7 @@ key f1
 wait 300
 key r
 wait 2400
-expect text:"lädt nach …" exists
+expect text:"Panzerfaust 3  ·  lädt nach …" exists
 shot build/werfer_pzf_laden.png
 wait 16
 shot build/werfer_pzf_laden.png
@@ -228,7 +228,7 @@ cmd 25 8
 wait 50
 key 1
 wait 1900
-expect text:"FIM-92 Stinger" exists
+expect text:"FIM-92 Stinger  ·  Einzelfeuer" exists
 cmd 26 6
 wait 50
 down 640,360 r

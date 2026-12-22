@@ -695,7 +695,6 @@ Platz der Leitung	Leader's place
 Radius {} m	Radius {} m
 Höhe {} m	Height {} m
 {} km	{} km
-Beide Triebwerke aus! Gleiten und landen.	Both engines out! Glide and land.
 Flügel verloren!	Wing lost!
 Am Boden hören die Antennen nichts: erst starten, dann übernimmt der Autopilot (V).	On the ground the aerials hear nothing: take off first, then the autopilot takes over (V).
 Die Antennen suchen. Ein Kreis um das Gelände bringt Peilungen aus vielen Richtungen.	The aerials are searching. A circle round the area brings bearings from many directions.
@@ -718,7 +717,6 @@ Arm	Arm
 Auf der Gabel: {} kg	On the forks: {} kg
 Autopilot	Autopilot
 Bild ab	PgDn
-Bild auf	PgUp
 Bordwände	side boards
 Bordwände schließen	close the side boards
 Bordwände öffnen	open the side boards
@@ -793,7 +791,7 @@ abheben	take off
 abhängen	unhitch
 absetzen	put down
 abwerfen	drop
-alle neu aufstellen	put them all up again
+alle neu aufstellen	reset all vehicles
 alles heil	all intact
 am Arm arbeiten	work the arm
 anderes Fahrzeug	another vehicle
@@ -859,7 +857,7 @@ und ab {} m	and from {} m
 vor, zurück	forward, back
 weggehen	walk away
 wieder fahren	drive again
-wohin es fliegt	where it flies
+wohin es fliegt	steer
 ziehen: verschieben	drag: move the map
 zielen	aim
 zielen und aufschalten	aim and lock on
@@ -867,3 +865,5 @@ zweimal: Schleudersitz	twice: ejection seat
 {} gerissen	{} torn
 {} zum Ausladen übernehmen	take over the {} to unload it
 {}: fertig in {} s	{}: ready in {} s
+Alle Triebwerke aus! Gleiten und landen.	All engines out! Glide and land.
+{} Triebwerke ausgefallen.	{} engines out.

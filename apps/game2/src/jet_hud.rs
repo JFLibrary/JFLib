@@ -166,14 +166,16 @@ pub fn warnung(s: &Spiel, p: &Panzer) -> Option<Warnung> {
     let j = p.jet()?;
     let sag = |text: &str, schlimm: bool| Some(Warnung { text: t(text), schlimm });
     let ueber = p.flug.as_ref().map_or(0.0, |f| f.ueber);
-    let links = |x: bool| p.bau.module.iter().zip(&p.schaden.teile).any(|(m, h)| m.teil == Teil::Motor && (m.lo.x + m.hi.x > 0.0) == x && *h <= 0.0);
+    // (two engines or four: how many are out)
+    let motoren = || p.bau.module.iter().zip(&p.schaden.teile).filter(|(m, _)| m.teil == Teil::Motor);
+    let (alle, aus) = (motoren().count(), motoren().filter(|(_, h)| **h <= 0.0).count());
     let w = &j.w;
     let sinkt = j.steigt < -2.0;
     if !j.boden && j.bis_boden < 3.6 && sinkt && !(j.fahrwerk > 0.5 && j.steigt > -9.0) {
         return sag("Hochziehen!", true);
     }
-    if links(true) && links(false) && !j.boden {
-        return sag(if j.kabine.is_some() { "Beide Triebwerke aus! Gleiten und landen." } else { "Beide Triebwerke aus! Gleiten und landen, oder zweimal E." }, true);
+    if aus > 0 && aus == alle && !j.boden {
+        return sag(if j.kabine.is_some() { "Alle Triebwerke aus! Gleiten und landen." } else { "Beide Triebwerke aus! Gleiten und landen, oder zweimal E." }, true);
     }
     if !j.boden && p.teil(|t| t == Teil::Fluegel) <= 0.0 {
         return sag(if j.kabine.is_some() { "Flügel verloren!" } else { "Flügel verloren! Zweimal E: Schleudersitz." }, true);
@@ -190,7 +192,10 @@ pub fn warnung(s: &Spiel, p: &Panzer) -> Option<Warnung> {
     if !j.boden && ueber < 130.0 && j.tempo < 1.2 * w.anflug && sinkt && j.fahrwerk < 0.5 {
         return sag("Fahrwerk! Taste T.", true);
     }
-    if links(true) || links(false) {
+    if aus > 1 {
+        return Some(Warnung { text: fuell(&t("{} Triebwerke ausgefallen."), &[format!("{aus}")]), schlimm: false });
+    }
+    if aus == 1 {
         return sag("Ein Triebwerk ausgefallen.", false);
     }
     None

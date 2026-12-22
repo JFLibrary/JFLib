@@ -20,8 +20,9 @@ use game2_core::bauart::{Antrieb, Art};
 use game2_core::beschuss::Ausgang;
 use game2_core::gefecht::Treffermeldung;
 use game2_core::munster::Gelaende;
-use game2_core::panzer::Platz;
+use game2_core::panzer::{Ende, Platz, Untergang};
 use game2_core::spiel::{Hinweis, Modus, Spiel, DT};
+use physics::math::sincos;
 use physics::Vec3;
 use ui::{App, AppDesc, Runtime, Ui};
 
@@ -342,21 +343,13 @@ fn platz(c: &mut Ctx, b: &mut Buehne) {
                 }
                 zustand(&mut b.da.borrow_mut().s, false, false);
             }
-            // ---- everything at once: hurt all over, on fire, hit, a fight, a long message
-            let vorher = {
-                let mut da = b.da.borrow_mut();
-                da.meldung = Some(String::from(LANG));
-                let takt = da.s.takt;
-                let Some(g) = da.s.gefecht.as_mut() else { return };
-                g.an = true;
-                let p = &mut g.panzer[nr];
-                let vorher = p.schaden.clone();
-                p.schaden.teile.iter_mut().for_each(|v| *v = 0.0);
-                (p.schaden.struktur, p.schaden.kette, p.schaden.reifen, p.schaden.brennt, p.schaden.abgeblasen) = (0.31, [1.0; 2], 0xFF, 5.0, true);
-                g.meldung = Some(Treffermeldung { takt, auf_mich: true, zu_fuss: false, art, ausgang: Ausgang::Durchschlagen, platte: String::new(), wirksam: 100.0, winkel: 10.0, teile: p.bau.module.iter().map(|m| m.teil).take(3).collect(), kette: true, ende: None, her: Vec3::new(0.6, 0.0, 0.8) });
-                vorher
-            };
-            ordentlich(c, b, &format!("{n}, getroffen"), 4);
+            // ---- everything at once: hurt all over, on fire, hit, a fight, a long message; then lost
+            let Some(vorher) = b.da.borrow().s.panzer().map(|p| p.schaden.clone()) else { continue };
+            b.da.borrow_mut().meldung = Some(String::from(LANG));
+            for (zustand, was, mindestens) in [(3, "getroffen", 4), (4, "verloren", 3)] {
+                stellen(&mut b.da.borrow_mut().s, zustand);
+                ordentlich(c, b, &format!("{n}, {was}"), mindestens);
+            }
             let mut da = b.da.borrow_mut();
             da.meldung = None;
             if let Some(g) = da.s.gefecht.as_mut() {
@@ -364,6 +357,40 @@ fn platz(c: &mut Ctx, b: &mut Buehne) {
             }
         }
     }
+}
+
+/// the player's vehicle as the display has to show it (`cmd 33 K` in a script too): 0 whole, 1 some of it hurt, 2 just hit from the right and
+/// on fire, 3 everything out, 4 lost
+pub fn stellen(s: &mut Spiel, k: usize) {
+    let (sn, cs) = sincos(s.kamera.yaw);
+    let (takt, rechts) = (s.takt, Vec3::new(cs, 0.0, -sn));
+    let Some(g) = s.gefecht.as_mut() else { return };
+    let mein = g.mein;
+    let Some(p) = g.panzer.get_mut(mein) else { return };
+    let n = p.schaden.teile.len();
+    p.schaden.teile.iter_mut().for_each(|v| *v = if k >= 3 { 0.0 } else { 1.0 });
+    (p.schaden.struktur, p.schaden.kette, p.schaden.reifen, p.schaden.brennt, p.schaden.abgeblasen, p.schaden.ende) = (1.0, [0.0; 2], 0, 0.0, false, None);
+    let kette = p.bau.antrieb == Antrieb::Kette;
+    match k {
+        1 | 2 => {
+            p.schaden.struktur = 0.62;
+            for (i, wert) in [(0, 0.0), (n / 2, 0.4)] {
+                if let Some(v) = p.schaden.teile.get_mut(i) {
+                    *v = wert;
+                }
+            }
+            if kette {
+                p.schaden.kette[0] = 1.0;
+            }
+            p.schaden.brennt = if k == 2 { 0.5 } else { 0.0 };
+        }
+        3 => (p.schaden.struktur, p.schaden.kette, p.schaden.reifen, p.schaden.brennt, p.schaden.abgeblasen) = (0.31, if kette { [1.0; 2] } else { [0.0; 2] }, if kette { 0 } else { 0x0F }, 5.0, true),
+        4 => p.schaden.ende = Some(Untergang { ende: Ende::Ausgebrannt, seit: 9.0, knall: false, wrack: true, turm_ab: None, stuerzt: false }),
+        _ => {}
+    }
+    let (art, teile) = (p.bau.art, p.bau.module.iter().map(|m| m.teil).take(3).collect());
+    g.an |= k >= 2;
+    g.meldung = (k == 2 || k == 3).then(|| Treffermeldung { takt, auf_mich: true, zu_fuss: false, art, ausgang: Ausgang::Durchschlagen, platte: String::new(), wirksam: 100.0, winkel: 10.0, teile, kette, ende: None, her: rechts });
 }
 
 fn zu_fuss(c: &mut Ctx, b: &mut Buehne, g: &Arc<Gelaende>) -> Result<(), String> {

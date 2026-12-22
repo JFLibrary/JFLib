@@ -42,8 +42,10 @@ pub fn plaetze(p: &Panzer) -> [&'static str; 3] {
         return ["Geschützführer", "Richtschütze", "Von außen"];
     }
     // (who has no gun to lay sees it from outside, and nobody is a commander there)
-    let schuetze = p.bau.gabel.is_none();
-    ["Fahrer", if schuetze { "Richtschütze" } else { "" }, "Kommandant"]
+    if p.bau.gabel.is_some() {
+        return ["Fahrer", "", "Von außen"];
+    }
+    ["Fahrer", "Richtschütze", "Kommandant"]
 }
 
 pub fn blatt(s: &Spiel) -> Blatt {

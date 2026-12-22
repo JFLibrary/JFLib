@@ -453,9 +453,7 @@ impl Hud<'_> {
             let neu = if z.is_empty() { String::from(w) } else { format!("{z} {w}") };
             if !z.is_empty() && self.breit(&neu, f) > platz {
                 // (a dot between two things goes with the break)
-                if z.ends_with('·') {
-                    z.truncate(z.trim_end_matches(['·', ' ']).len());
-                }
+                z.truncate(z.trim_end_matches(['·', ' ']).len());
                 zeilen.push(core::mem::replace(&mut z, String::from(if w == "·" { "" } else { w })));
             } else {
                 z = neu;

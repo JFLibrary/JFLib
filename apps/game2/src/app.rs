@@ -116,6 +116,8 @@ pub const CMD_ZIEL: u32 = 27;
 pub const CMD_ABWURF: u32 = 28;
 /// (Munster) the vehicle the player sits in, with what its forks carry, so many metres behind the C-5's ramp, looking into its hold
 pub const CMD_HECK: u32 = 32;
+/// (Munster) the vehicle the player sits in whole, hurt, hit, on fire, lost: what the display shows of it, as t_hud::stellen puts it
+pub const CMD_ANZEIGE: u32 = 33;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -2173,6 +2175,11 @@ impl App for App2 {
                     self.jetzt = self.vorher;
                 }
                 ui.focus(ID_VIEW);
+            }
+            CMD_ANZEIGE if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    crate::t_hud::stellen(s, arg as usize);
+                }
             }
             CMD_PEGASUS if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {

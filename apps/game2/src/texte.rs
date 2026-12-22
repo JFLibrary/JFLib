@@ -223,7 +223,6 @@ pub const FENSTER: &[&str] = &[
     "Radius {} m",
     "Höhe {} m",
     "{} km",
-    "Beide Triebwerke aus! Gleiten und landen.",
     "Flügel verloren!",
     "Am Boden hören die Antennen nichts: erst starten, dann übernimmt der Autopilot (V).",
     "Die Antennen suchen. Ein Kreis um das Gelände bringt Peilungen aus vielen Richtungen.",
@@ -611,7 +610,6 @@ pub const FENSTER: &[&str] = &[
     "Auf der Gabel: {} kg",
     "Autopilot",
     "Bild ab",
-    "Bild auf",
     "Bordwände",
     "Bordwände schließen",
     "Bordwände öffnen",
@@ -760,4 +758,7 @@ pub const FENSTER: &[&str] = &[
     "{} gerissen",
     "{} zum Ausladen übernehmen",
     "{}: fertig in {} s",
+    // ---- (Munster) the display in four corners (ecken.rs, tasten.rs and the marks in the middle)
+    "Alle Triebwerke aus! Gleiten und landen.",
+    "{} Triebwerke ausgefallen.",
 ];

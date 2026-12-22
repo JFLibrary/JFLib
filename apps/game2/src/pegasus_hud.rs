@@ -128,7 +128,7 @@ pub fn tuer(s: &Spiel) -> Option<Griff> {
     Some(Griff::neu("T", "LS_drücken", if g.panzer[k].offen { "Tür und Treppe schließen" } else { "Tür und Treppe öffnen" }))
 }
 
-/// (a script's run only, not translated) where the player sits in it, what its autopilot does
+/// (a script's run only, not translated) where the player sits in it, whether its autopilot is off or waits (what it flies the display says)
 pub fn skript(s: &Spiel) -> Vec<String> {
     let Some((p, k)) = drin(s) else { return Vec::new() };
     let sitz = match (p.platz, p.am_pult()) {
@@ -136,8 +136,11 @@ pub fn skript(s: &Spiel) -> Vec<String> {
         (Platz::Fahrer, _) => String::from("Pilot"),
         _ => String::from("von außen"),
     };
-    let bahn = if !k.bahn.an { "aus" } else if !p.kreist() { "wartet" } else if k.bahn.form == Form::Kreis { "Kreis" } else { "Rennbahn" };
-    alloc::vec![format!("Pegasus: {sitz}"), format!("Autopilot: {bahn}")]
+    let mut v = alloc::vec![format!("Pegasus: {sitz}")];
+    if !k.bahn.an || !p.kreist() {
+        v.push(String::from(if k.bahn.an { "Autopilot: wartet" } else { "Autopilot: aus" }));
+    }
+    v
 }
 
 /// which desk he sits at
