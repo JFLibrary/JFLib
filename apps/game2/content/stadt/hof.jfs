@@ -50,7 +50,8 @@ model.allow(["hof zaun*", "hofmauer", "mauerkrone"], ["sockel", "erdgeschoss", "
 // eine Pumpe, ein Fass, ein Stapel steht auf dem Pflaster oder der Erde
 model.allow(["pumpe *"], _BODEN, 0.045)
 // die Latten eines Zauns enden frei oben (sie sind keine Stäbe, die etwas tragen)
-model.exempt(["hof zaun latten", "hof zaun pfosten", "hof leine pfosten", "hof wagen deichsel", "hof tor pfosten"], "free_end")
+// (die Abdeckung einer Trockenmauer endet am Weg, der in Stufen durch sie führt)
+model.exempt(["hof terrasse", "hof zaun latten", "hof zaun pfosten", "hof leine pfosten", "hof wagen deichsel", "hof tor pfosten"], "free_end")
 // die Reifen der Fässer sind Ringe: ihre Öffnung ist das Fass
 model.exempt(["hof fass reif", "hof tonne reif"], "open")
 
