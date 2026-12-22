@@ -776,7 +776,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "brueckenleger_leguan")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -792,7 +792,7 @@ impl Art {
 
     /// who stops beside it gets ammunition; is mended
     pub fn bringt_munition(self) -> bool {
-        self.datei() == "lkw_man_hx"
+        matches!(self.datei(), "lkw_man_hx")
     }
 
     pub fn repariert(self) -> bool {

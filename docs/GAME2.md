@@ -4701,3 +4701,34 @@ Explosion steht das abgerissene Leitwerk auf dem Boden (vorher rund 1,4 m darin)
 Pegasus dort gebraucht wird, müsste sie nur Gesehenes zeigen (nicht geändert). Auf der Übersicht liegen dicht stehende Funde übereinander, ihre Namen
 erscheinen erst näher heran. Die beiden Bildschirme am Tisch der Leitung sind breiter als ihr Bild. In der Luft kann man in der Kabine nicht umhergehen, nur
 die Plätze wechseln.
+
+## Die Modellliste (Stand 22.12.2026, in Arbeit)
+
+Der Wunsch: die Liste der Fahrzeuge, Flugzeuge und Waffen (`31_Modellliste.md`) nacheinander abarbeiten; der Fahrzeugplatz wird dafür nicht breiter,
+die Fahrzeuge stehen enger. Modelliert nach `PANZER.md`, `FAHRZEUG.md` und `WAFFE.md`, jedes mit zwei Wracks, die Passungsprüfung ohne Befund.
+
+**Der Platz.** Zwei Reihen (z = 766 und 816), immer 360 m breit: bis zwanzig Fahrzeuge stehen wie früher, bei 57 sind es 12,9 m von Mitte zu Mitte
+(`app.rs` `stellplatz`). Der Heliport hat auf derselben Fläche fünfzehn statt acht Landeplätze (47 × 55 m Abstand, `munster.rs` `PADS`). Neue Jets
+stehen auf einer eigenen Flugzeugreihe nördlich des Vorfelds (`flugplatz.rs` `LINIE`), einer neben dem anderen mit 7 m Luft.
+
+**Im Gefecht warten sie.** Was aus der Liste kommt (`Art::aus_der_liste`: alles nach dem Pegasus in der Tabelle), bleibt auch im großen Gefecht auf dem
+Platz stehen, ohne eigene Besatzung, und zählt nicht für den Sieg (`Art::wartet`). So bleiben beide Seiten so stark, wie sie waren; fahren und
+fliegen kann der Spieler alles, auch im Gefecht.
+
+**Fahrzeuge und Flugzeuge:**
+
+| Gerät | Datei | was es kann |
+|---|---|---|
+| 2S19 Msta-S | `2s19_msta_s` | Panzerhaubitze, 152 mm, Feuerleitkarte wie die PzH 2000 |
+| BREM-1M | `brem_1m` | Bergepanzer auf der Wanne des T-90: Kran, Schild, Seil; repariert, was neben ihm steht |
+| NH90, NH90 Caïman | `nh90`, `nh90_caiman` | Transporthubschrauber ohne Waffen, Kabine mit Klappsitzen, Schiebetüren, Heckrampe |
+| F-35A | `f_35a` | ein Triebwerk, Kanone, zwei Meteor-ähnliche Flugkörper, zwei Lenkbomben hinter Schachttoren |
+| F-35B | `f_35b` | wie die F-35A, ohne Kanone; Hubgebläse und Schwenkdüse sind modelliert, das Schweben fehlt noch |
+
+Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
+solange der Suchkopf sein Ziel fasst, und schließen anderthalb Sekunden nach dem Abwurf. Die Nase folgt der Kanone beim Zielen jetzt enger.
+
+**Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD. Neu dafür in den Dateien: `SCHROT`,
+`SCHROT_STREUUNG` (neun Kugeln um die Mitte der Garbe), `JE_PATRONE` (die Röhre wird Patrone für Patrone gefüllt: nur so lange, wie welche fehlen),
+`OHNE_SCHAFT` (Pistole), `SCHALLDAEMPFER` (leiser, dumpfer Schuss, kein Mündungsfeuer). Der Vorderschaft der M870 geht nach dem Schuss von Hand
+zurück und vor und nimmt den Verschluss mit.
