@@ -1,8 +1,8 @@
 #!args --welt build/game2-stadt
 #!timeout 900
 # (Munster, military round 3) the heavy crane lorry on the yard behind the workshop (`cmd 16 86`: its number in arten.rs), by its keys and hints: as
-# its driver, out onto its pads, over to the row on its left (the third place from the north: two crates), the hook down, the upper one slung, up,
-# round, set down beside it, off the hook, folded up, away
+# its driver, out onto its pads, over to the row on its right (the third place from the south: two crates), the hook down, the upper one slung, up,
+# round, set down on the free concrete, off the hook, folded up, away
 click "Militär"
 wait 300
 click "Starten"
@@ -30,14 +30,14 @@ key b
 wait 14000
 expect text:"steht fest" exists
 shot build/kran_steht.png
-# ---- up with the boom, round to the left until the hook hangs over the crates
+# ---- up with the boom, round to the right until the hook hangs over the crates
 keydown w
 wait 6000
 keyup w
 wait 1500
-keydown a
+keydown d
 wait 8400
-keyup a
+keyup d
 wait 5000
 shot build/kran_ueber.png
 expect text:"Ausladung" exists
@@ -57,9 +57,9 @@ keyup space
 wait 1000
 expect text:"Last über Grund" exists
 shot build/kran_last.png
-# ---- round, down beside the other, off the hook
+# ---- back towards the front, down on the free concrete between the row and the pad, off the hook
 keydown a
-wait 2500
+wait 6400
 keyup a
 wait 5000
 keydown shift

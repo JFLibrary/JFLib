@@ -700,6 +700,26 @@ fn platz(c: &mut Ctx) -> Result<(), String> {
     }
     let weg = vorher.iter().zip(orte(&s)).map(|(a, b)| (a.pos - b.pos).length()).fold(0.0, f64::max);
     c.check(weg < 0.05, || format!("eine Last auf dem Hof ist {weg:.2} m gewandert"));
+    // (all put back: the lorries for the exercise are open again; and each drives off its place forwards, onto the street)
+    s.panzer_aussteigen();
+    s.panzer_zuruecksetzen();
+    lauf(&mut s, 60, &RUHE);
+    let offen = s.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.offen && p.bau.ladeflaeche.is_some()).count();
+    let da = s.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.offen_da).count();
+    c.check(da > 0 && offen >= da, || format!("nach dem Zurücksetzen sind {offen} von {da} Lkw offen"));
+    for u in &UEBUNGEN {
+        let Some(k) = s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art == u.art)) else { continue };
+        s.panzer_aussteigen();
+        s.benutzen(&format!("panzer:{k}"));
+        lauf(&mut s, 30, &RUHE);
+        taste(&mut s, Eingabe { platz: Some(0), ..RUHE });
+        let a = lage(&s);
+        lauf(&mut s, 60 * 5, &Eingabe { vor: 1.0, ..RUHE });
+        let weit = a.inverse_transform_point(lage(&s).pos).z;
+        c.check(weit > 8.0, || format!("{} kommt vorwärts nicht vom Hof: nach 5 s {weit:.1} m", u.art.name()));
+        s.panzer_zuruecksetzen();
+        lauf(&mut s, 60, &RUHE);
+    }
     Ok(())
 }
 
@@ -764,34 +784,38 @@ fn bilder_von(st: &mut crate::bilder::Studio, foto: &mut crate::t_anhaenger::Fot
     hin(&mut st.s, a(5.0, 0.0, 14.0), 66.0);
     lauf(&mut st.s, 60 * 8, &RUHE);
     let kopf = stand(&st.s).lang * 0.92;
-    foto(st, &name("ausgefahren"), a(-34.0, 9.0, 34.0), a(3.0, 0.5 * kopf, 3.0), 62.0)?;
+    foto(st, &name("ausgefahren"), a(22.0, 6.0, 33.0), a(2.0, 0.5 * kopf, 4.0), 62.0)?;
     foto(st, &name("kopf"), a(11.0, kopf - 3.0, 22.0), a(5.0, kopf, 13.0), 40.0)?;
     // ---- a pallet, over to the lorry
     let palette = uebungslast(&st.s).ok_or("keine Palette")?;
     let o = wo(&st.s, palette).pos;
+    // (which side of the crane that is: the pictures are taken from beyond it)
+    let seite = |q: Vec3| (q.x - da.x).signum();
     aufnehmen(&mut st.s, o, u.steil, 3.4)?;
     let q = wo(&st.s, palette).pos;
-    foto(st, &name("last"), q + Vec3::new(5.0, 1.5, 8.5), q + Vec3::new(1.5, 1.2, -1.0), 58.0)?;
-    foto(st, &name("haken"), q + Vec3::new(2.4, 2.6, 3.0), q + Vec3::new(0.0, 1.9, 0.0), 52.0)?;
+    foto(st, &name("last"), q + Vec3::new(4.5 * seite(q), 1.0, 8.5), q + Vec3::new(-1.5 * seite(q), 1.2, -1.0), 58.0)?;
+    foto(st, &name("haken"), q + Vec3::new(2.4 * seite(q), 2.6, 3.0), q + Vec3::new(0.0, 1.5, 0.0), 58.0)?;
     sitz(st, "fuehrersicht")?;
     let bett = der(&st.s, lkw).bau.bett().ok_or("der Lkw hat keine Ladefläche")?;
     let ziel = ort(&st.s, lkw).transform_point(Vec3::new(0.0, bett[0], 0.5 * (bett[1] + bett[2])));
-    hin(&mut st.s, ziel, u.steil);
+    if !hin(&mut st.s, ziel, u.steil) {
+        return Err(format!("{}: die Palette kommt nicht über den Lkw: {:?}", u.art.name(), stand(&st.s)));
+    }
     lauf(&mut st.s, 60 * 4, &RUHE);
     let q = wo(&st.s, palette).pos;
-    foto(st, &name("ueber_lkw"), q + Vec3::new(9.5, 3.4, 12.5), q + Vec3::new(-2.5, 0.8, -1.5), 60.0)?;
+    foto(st, &name("ueber_lkw"), q + Vec3::new(8.5 * seite(q), 2.0, 12.5), q + Vec3::new(-2.5 * seite(q), 0.8, -1.5), 60.0)?;
     sitz(st, "fuehrersicht_lkw")?;
     absetzen(&mut st.s)?;
     lauf(&mut st.s, 60 * 4, &Eingabe { bremse: true, ..RUHE });
     let q = wo(&st.s, palette).pos;
-    foto(st, &name("auf_lkw"), q + Vec3::new(4.8, 2.6, 5.2), q, 52.0)?;
+    foto(st, &name("auf_lkw"), q + Vec3::new(4.8 * seite(q), 2.6, 5.2), q, 52.0)?;
     // ---- the car
     if let Some(auto) = auto {
         let o = ort(&st.s, auto).pos;
         aufnehmen(&mut st.s, o, 58.0, 2.2)?;
         let q = ort(&st.s, auto).pos;
-        foto(st, &name("wagen"), q + Vec3::new(8.0, 1.6, -9.5), q + Vec3::new(2.0, 2.6, 1.5), 64.0)?;
-        foto(st, &name("wagen_nah"), q + Vec3::new(4.2, 3.4, -5.4), q + Vec3::new(0.0, 2.3, 0.0), 56.0)?;
+        foto(st, &name("wagen"), q + Vec3::new(8.0 * seite(q), 0.6, 9.5), q + Vec3::new(-2.5 * seite(q), 2.4, -1.5), 64.0)?;
+        foto(st, &name("wagen_nah"), q + Vec3::new(4.2 * seite(q), 2.6, 5.4), q + Vec3::new(0.0, 1.8, 0.0), 60.0)?;
         absetzen(&mut st.s)?;
     }
     // ---- the ends of it

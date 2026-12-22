@@ -413,6 +413,8 @@ pub struct Panzer {
     /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
     pub gelenke: Vec<f64>,
     pub offen: bool,
+    /// it is put there with them open, also after a reset (kranplatz.rs)
+    pub offen_da: bool,
     /// Carrier and pose of this tied-down vehicle's physics body in the hold.
     pub(crate) fracht: Option<(usize, Iso)>,
     pub zuladung: f64,
@@ -558,6 +560,7 @@ impl Panzer {
             schraeg: 0.0,
             gelenke: bau.gelenke.iter().map(|g| g.ruhe).collect(),
             offen: false,
+            offen_da: false,
             fracht: None,
             zuladung: 0.0,
             beladen: 0.0,

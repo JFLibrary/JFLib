@@ -5797,7 +5797,8 @@ Drei geländegängige Autokrane mit Teleskopausleger. Anders als die Kräne der 
 | Kranwagen, leicht | `kran_leicht*.jfs` | zwei, beide lenken gegeneinander | 16 t | 10 t bei 2,5 m | bis 18 m |
 
 Sie stehen im Kasernenbereich auf dem Beton hinter der Werkstatt (`kranplatz.rs`, x -34 bis 34, z 944 bis 968). Dabei stehen zwei Lkw mit offener Ladefläche, ein leichter Spähwagen
-und neben jedem Kran einige Lasten zum Üben; vor den Toren der Werkstatt bleibt der Hof frei.
+und neben jedem Kran einige Lasten zum Üben; vor den Toren der Werkstatt bleibt der Hof frei. Alle schauen nach Süden zur Straße, man fährt also vorwärts vom Hof. Die zwei Lkw stehen auch
+nach dem Zurücksetzen wieder offen da (`Panzer::offen_da`).
 
 **Bedienen.** Drei Plätze: Fahrer (F1), Kranführer (F2, in der Krankabine), von außen (F3; steht der Kran, wirken die Hebel auch von dort).
 
