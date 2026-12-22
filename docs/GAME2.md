@@ -4929,5 +4929,5 @@ Liegt die Brücke, gilt die Tabelle nicht.
 
 **Geprüft** in `game2 --test visiere --munster WELT` (`src/t_visiere.rs`): jede Art, jeder Platz, jede Waffe, fünf Entfernungen, vier Seiten des Turms. Ein
 Schuss auf eine Wand quer zur Blickrichtung muss das Visier treffen (2,5 Strich und die Streuung), gerade aus dem Rohr kommen und an allen eigenen Flächen
-vorbei; vom Bild darf nur ein Teil und nie die Mitte verdeckt sein, das Auge nicht im Festen stehen; der Abzug gehalten kommen so viele Schüsse, wie Tempo und
+vorbei; jede Mündung liegt am Rohr des Modells; vom Bild darf nur ein Teil und nie die Mitte verdeckt sein, das Auge nicht im Festen stehen; der Abzug gehalten kommen so viele Schüsse, wie Tempo und
 Nachladen hergeben, ohne dass das Bild springt. `--visiere DATEI [--nur NAME,..]` schreibt dieselben Zahlen als Tabelle.

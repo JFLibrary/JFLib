@@ -528,6 +528,8 @@ pub struct Befund {
     /// the driver: how far his head turns (degrees left, right, down, up), how far his eye is from the head of who sits there (m)
     pub kopf: [f64; 4],
     pub vom_sitz: Option<f64>,
+    /// its muzzles: how far each is from the nearest corner of the model's barrels (m)
+    pub rohre: Vec<(&'static str, f64)>,
     pub netz: bool,
 }
 
@@ -558,11 +560,31 @@ fn blick(s: &Spiel, m: &Modellnetz) -> Option<Sicht> {
     Some(Sicht { gesperrt, ..sehen(m, &q.bau, &q.stand(&s.sim), &v, feld, ab, ohne).sicht(feld, |x, y| fenster(q, x, y)) })
 }
 
+/// how far each muzzle is from the nearest corner of its own model: at a barrel's end that is its rim
+fn am_rohr(m: &Modellnetz, b: &Bauart, st: &Stand) -> Vec<(&'static str, f64)> {
+    let l = turm_iso(b, &st.lage, st.turm).mul(&rohr_iso(b, st.rohr));
+    let mut orte: Vec<(&'static str, Vec3)> = Vec::new();
+    if b.w.waffen.iter().any(|w| w.rohrwaffe()) {
+        orte.extend(b.muendungen.iter().map(|o| ("Rohr", l.transform_point(*o))));
+    }
+    if b.w.gurt > 0 {
+        orte.push(("MG", l.transform_point(b.turm_mg)));
+    }
+    if b.bug_mg.is_some() {
+        orte.push(("Bug-MG", game2_core::panzer::bug_rohr(b, &st.lage, st.bug).0));
+    }
+    let nah = |o: Vec3| m.teile.iter().flat_map(|t| lagen(b, st, &t.name).into_iter().map(move |i| (t, i.inverse_transform_point(o)))).flat_map(|(t, q)| t.netz.iter().flatten().map(move |p| (*p - q).length())).fold(f64::INFINITY, f64::min);
+    orte.into_iter().map(|(n, o)| (n, nah(o))).collect()
+}
+
 pub fn messen(b: &Bauart) -> Result<Befund, String> {
     let m = Modellnetz::lesen(b);
-    let mut f = Befund { sichten: Vec::new(), proben: Vec::new(), leeren: Vec::new(), hinein: Vec::new(), gesperrt: 0, kopf: [0.0; 4], vom_sitz: None, netz: m.is_some() };
+    let mut f = Befund { sichten: Vec::new(), proben: Vec::new(), leeren: Vec::new(), hinein: Vec::new(), gesperrt: 0, kopf: [0.0; 4], vom_sitz: None, rohre: Vec::new(), netz: m.is_some() };
     let mut s = bereit(b.art)?;
     let jet = b.art.jet().is_some();
+    if let Some(m) = m.as_ref().filter(|_| !jet) {
+        f.rohre = am_rohr(m, b, &p(&s).stand(&s.sim));
+    }
     // ---- the driver (a barrel's rest has lain down by then)
     if setz_dich(&mut s, Platz::Fahrer) {
         lauf(&mut s, 60 * 4, &Eingabe::default());
@@ -786,6 +808,9 @@ fn bericht(b: &Bauart, f: &Befund) -> String {
         let mitte = x.mitte.as_ref().map_or(String::from("frei"), |m| format!("ZU ({} {:.2} m)", m.0, m.1));
         o.push_str(&format!("- Sicht {platz} {wo}: Feld {:.0}, verdeckt {} ({} ab {:.2} m), Mitte {mitte}, innen {}\n", x.feld / GRAD, prozent(x.verdeckt), x.womit, x.nah, prozent(x.innen)));
     }
+    if !f.rohre.is_empty() {
+        o.push_str(&format!("- Mündungen am Rohr: {}\n", f.rohre.iter().map(|(n, d)| format!("{n} {d:.2} m")).collect::<Vec<_>>().join(", ")));
+    }
     let mut namen: Vec<&str> = Vec::new();
     for x in &f.proben {
         if !namen.contains(&x.waffe.as_str()) {
@@ -925,6 +950,10 @@ fn pruefen(c: &mut Ctx, b: &Bauart, f: &Befund) {
         // (behind a periscope he does sit in the hull)
         let im_stahl = *platz == Platz::Fahrer && b.fahrersicht().im_stahl();
         c.check(im_stahl || s.innen < 0.10, || format!("{n}: {platz:?} {wo}: das Auge steht in etwas Festem ({})", prozent(s.innen)));
+    }
+    // ---- every muzzle is a barrel's end
+    for (was, d) in &f.rohre {
+        c.check(*d < 0.35, || format!("{n}: die Mündung ({was}) ist {d:.2} m vom Rohr entfernt"));
     }
     // ---- the driver's head
     let stahl = b.fahrersicht().im_stahl();
