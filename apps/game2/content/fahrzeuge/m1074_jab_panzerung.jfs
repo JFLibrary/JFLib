@@ -1,6 +1,6 @@
 // (Munster) Panzerung und innere Teile des Brückenlegers M1074 JAB (PANZER.md), in Millimetern: die Wanne ist die des Abrams (abgeschrieben aus
-// abrams_panzerung.jfs), der flache Aufbau darauf eine Platte aus Panzerstahl ringsum, die Staukästen nur Blech.  Munition für ein Geschütz ist keine an
-// Bord.  Brücke, Ausleger und Stütze bewegen sich und zählen nicht.
+// abrams_panzerung.jfs), der flache Aufbau darauf eine Platte aus Panzerstahl ringsum, die Staukästen nur Blech.  Munition sind nur die Gurte des
+// MGs, neben dem Kommandanten.  Brücke, Ausleger und Stütze bewegen sich und zählen nicht.
 let KOERPER = [
   // ---- die Wanne: unten zwischen den Ketten mit dem Bug; der Kasten darüber in drei Stücken (vorn hinter den dicken Schürzen, Mitte, Motorraum)
   {gruppe: "wanne", art: "zy", von: -1.050, bis: 1.050, punkte: [[-3.980, 0.780], [-3.700, 0.500], [3.080, 0.480], [3.500, 0.620], [3.860, 0.980], [3.740, 1.152], [1.550, 1.490], [-3.980, 1.490]],
@@ -32,6 +32,7 @@ let MODULE = [
   {name: "tank", gruppe: "wanne", lo: [-1.000, 0.560, 1.700], hi: [-0.450, 1.240, 2.950]},
   {name: "tank", gruppe: "wanne", lo: [1.080, 1.270, -3.000], hi: [1.680, 1.580, -1.950]},
   {name: "tank", gruppe: "wanne", lo: [-1.680, 1.270, -3.000], hi: [-1.080, 1.580, -1.950]},
+  {name: "munition", gruppe: "wanne", lo: [0.520, 0.900, -0.500], hi: [0.900, 1.250, -0.050], abblasen: true},
   {name: "turmkranz", gruppe: "turm", lo: [-0.400, 0.005, -0.200], hi: [0.400, 0.100, 0.200]},
   {name: "geschuetz", gruppe: "rohr", lo: [-0.040, -0.070, -0.290], hi: [0.040, 0.060, 0.190]},
   {name: "optik", gruppe: "rohr", lo: [-0.200, -0.045, -0.105], hi: [-0.110, 0.070, 0.145]},
