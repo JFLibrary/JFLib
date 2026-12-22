@@ -400,6 +400,7 @@ pub enum Zeichen {
     Radpanzer,
     Aufklaerung,
     Flugabwehr,
+    Panzerabwehr,
     Artillerie,
     Pionier,
     Bergung,
@@ -411,13 +412,14 @@ pub enum Zeichen {
 /// a kind's symbol (None: a kind the map does not know yet; the group militaer asks that there is none)
 pub fn zeichen(a: Art) -> Option<Zeichen> {
     Some(match a.datei() {
-        "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" => Zeichen::Kampfpanzer,
+        "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" | "challenger_2" => Zeichen::Kampfpanzer,
         "puma" | "bmp_3" | "m2a3_bradley" => Zeichen::Schuetzenpanzer,
         "gtk_boxer" => Zeichen::Radpanzer,
         "jeep" | "hmmwv" => Zeichen::Aufklaerung,
         "skyranger_35" | "flakpanzer_gepard" => Zeichen::Flugabwehr,
+        "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" => Zeichen::Artillerie,
-        "pionierpanzer_dachs" | "brueckenleger_leguan" => Zeichen::Pionier,
+        "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" => Zeichen::Pionier,
         "bergepanzer_bueffel" | "brem_1m" => Zeichen::Bergung,
         "lkw_man_hx" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
@@ -1120,6 +1122,12 @@ pub(crate) fn zeichen_in(ui: &mut Ui, p: [f64; 2], bw: f64, bh: f64, art: Art, e
                 let neu = [p[0] - c * (0.5 * bw - 3.0 * e), y1 - 1.0 - s * (bh - 5.0 * e)];
                 linie(ui, alt, neu, d, dunkel);
                 alt = neu;
+            }
+        }
+        Some(Zeichen::Panzerabwehr) => {
+            // (a point up from the two lower corners)
+            for k in [-1.0, 1.0] {
+                linie(ui, [p[0] + k * (0.5 * bw - 1.5), y1 - 1.5], [p[0], y0 + 1.5], d, dunkel);
             }
         }
         Some(Zeichen::Artillerie) => kreis(ui, p, 2.8 * e, 0.0, dunkel),

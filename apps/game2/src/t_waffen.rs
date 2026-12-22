@@ -32,6 +32,9 @@ const LISTE: &[(&str, f64, &[&str])] = &[
     ("M1014", 1.01, &["verschluss", "ladehebel", "ladeklappe", "abzug", "sicherung", "schaft"]),
     ("G95SD", 1.05, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
     ("MP7SD", 0.805, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("RGW 90", 0.90, &["rohr", "geschoss", "visier", "abzug", "vordergriff"]),
+    ("RPG-29", 1.85, &["rohr", "geschoss", "visier", "abzug"]),
+    ("9K338 Igla-S", 1.50, &["rohr", "rakete", "visier", "batterie", "abzug"]),
 ];
 
 pub fn run(c: &mut Ctx) {

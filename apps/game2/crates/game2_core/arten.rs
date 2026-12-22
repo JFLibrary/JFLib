@@ -678,6 +678,28 @@ const F_35B: Werte = Werte { masse: 18_900.0, waffen: &[METEOR_2, LENKBOMBE_2], 
 /// (the model list) the recovery vehicle on the T-90's chassis: a crane, a blade that props it, a winch
 const BREM_1M: Werte = Werte { masse: 45_000.0, vor: 16.7, zurueck: 1.6, anzug: 2.4, kraft: 14.0, wenden: 0.66, waffen: &[M2_127], ..BUEFFEL };
 
+/// (the model list) the engineers' vehicle on the T-90's hull: a blade in two wings, a telescopic arm on a turning cabin
+const IMR_3: Werte = Werte { masse: 50_800.0, vor: 16.7, zurueck: 1.6, anzug: 2.1, kraft: 14.5, wenden: 0.60, waffen: &[M2_127], ..DIENST };
+
+/// the British one: heavy, slower than the Leopard, a rifled barrel
+const CHALLENGER_2: Werte = Werte { masse: 64_000.0, vor: 16.4, zurueck: 8.0, anzug: 2.6, kraft: 18.0, wenden: 0.58, waffen: &[L30_120, SPRENG_120], ..LEOPARD };
+
+/// a missile on a tripod, one man behind it: it turns all round, he aims it by hand
+const SPIKE_LR2: Werte = Werte {
+    masse: 60.0,
+    turm_tempo: 45.0 * GRAD,
+    turm_auf: 4.0,
+    rohr_tempo: 25.0 * GRAD,
+    schwenk: PI,
+    rohr: [-10.0 * GRAD, 25.0 * GRAD],
+    zoom: [2.0, 5.0, 10.0],
+    haubitze: false,
+    waffen: &[SPIKE_1],
+    ..FELDHAUBITZE
+};
+
+const KORNET_EM: Werte = Werte { waffen: &[KORNET], ..SPIKE_LR2 };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -750,6 +772,10 @@ arten! {
     F35A "f_35a" "F-35A" "In die F-35A steigen" 0 F_35A;
     F35B "f_35b" "F-35B" "In die F-35B steigen" 0 F_35B;
     Brem1M "brem_1m" "BREM-1M" "In die BREM-1M steigen" 1 BREM_1M;
+    Imr3 "imr_3" "IMR-3" "In den IMR-3 steigen" 1 IMR_3;
+    Challenger2 "challenger_2" "Challenger 2" "In den Challenger 2 steigen" 0 CHALLENGER_2;
+    SpikeLr2 "spike_lr2" "Spike LR2" "An die Spike LR2 treten" 0 SPIKE_LR2;
+    Kornet "kornet_em" "Kornet-EM" "An die Kornet-EM treten" 1 KORNET_EM;
 }
 
 impl Art {
@@ -776,7 +802,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -793,6 +819,11 @@ impl Art {
     /// who stops beside it gets ammunition; is mended
     pub fn bringt_munition(self) -> bool {
         matches!(self.datei(), "lkw_man_hx")
+    }
+
+    /// a gun or a missile on the ground: it has no engine, men or a lorry move it
+    pub fn gezogen(self) -> bool {
+        matches!(self.datei(), "feldhaubitze" | "spike_lr2" | "kornet_em" | "moerser_120")
     }
 
     pub fn repariert(self) -> bool {

@@ -145,6 +145,9 @@ munster_waffe_m870 waffen/m870.jfs teile=1 tex=256
 munster_waffe_m1014 waffen/m1014.jfs teile=1 tex=256
 munster_waffe_g95sd waffen/g95sd.jfs teile=1 tex=256
 munster_waffe_mp7sd waffen/mp7sd.jfs teile=1 tex=256
+munster_waffe_rgw_90 waffen/rgw_90.jfs teile=1 tex=256
+munster_waffe_rpg_29 waffen/rpg_29.jfs teile=1 tex=256
+munster_waffe_9k338_igla_s waffen/9k338_igla_s.jfs teile=1 tex=256
 # (military wave 2) the player on foot: the soldier on the skeleton of the town's people (content/militaer/soldat.jfs)
 munster_soldat militaer/soldat.jfs tex=512
 a400m fahrzeuge/a400m.jfs teile=1
@@ -174,3 +177,15 @@ f_35b_wrack2 fahrzeuge/f_35b.jfs teile=1 zustand=ausgebrannt
 brem_1m fahrzeuge/brem_1m.jfs teile=1
 brem_1m_wrack1 fahrzeuge/brem_1m.jfs teile=1 zustand=beschaedigt
 brem_1m_wrack2 fahrzeuge/brem_1m.jfs teile=1 zustand=ausgebrannt
+imr_3 fahrzeuge/imr_3.jfs teile=1
+imr_3_wrack1 fahrzeuge/imr_3.jfs teile=1 zustand=beschaedigt
+imr_3_wrack2 fahrzeuge/imr_3.jfs teile=1 zustand=ausgebrannt
+challenger_2 fahrzeuge/challenger_2.jfs teile=1
+challenger_2_wrack1 fahrzeuge/challenger_2.jfs teile=1 zustand=beschaedigt
+challenger_2_wrack2 fahrzeuge/challenger_2.jfs teile=1 zustand=ausgebrannt
+spike_lr2 fahrzeuge/spike_lr2.jfs teile=1
+spike_lr2_wrack1 fahrzeuge/spike_lr2.jfs teile=1 zustand=beschaedigt
+spike_lr2_wrack2 fahrzeuge/spike_lr2.jfs teile=1 zustand=ausgebrannt
+kornet_em fahrzeuge/kornet_em.jfs teile=1
+kornet_em_wrack1 fahrzeuge/kornet_em.jfs teile=1 zustand=beschaedigt
+kornet_em_wrack2 fahrzeuge/kornet_em.jfs teile=1 zustand=ausgebrannt

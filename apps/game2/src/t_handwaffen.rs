@@ -109,6 +109,9 @@ fn voll(c: &mut Ctx) {
         ("m1014", 7, 4, &["sicher", "einzel"], 240.0),
         ("g95sd", 30, 6, &["sicher", "einzel", "dauer"], 850.0),
         ("mp7sd", 40, 4, &["sicher", "einzel", "dauer"], 950.0),
+        ("rgw_90", 1, 1, &["sicher", "einzel"], 0.0),
+        ("rpg_29", 1, 1, &["sicher", "einzel"], 0.0),
+        ("9k338_igla_s", 1, 1, &["sicher", "einzel"], 0.0),
     ];
     for &(datei, magazin, vorrat, feuer, kadenz) in soll {
         let s = Schuetze::neu(waffen.clone(), [datei, ""]);

@@ -33,6 +33,9 @@ pub const DATEIEN: &[(&str, &str)] = &[
     ("m1014", include_str!("../../content/waffen/m1014_masse.jfs")),
     ("g95sd", include_str!("../../content/waffen/g95sd_masse.jfs")),
     ("mp7sd", include_str!("../../content/waffen/mp7sd_masse.jfs")),
+    ("rgw_90", include_str!("../../content/waffen/rgw_90_masse.jfs")),
+    ("rpg_29", include_str!("../../content/waffen/rpg_29_masse.jfs")),
+    ("9k338_igla_s", include_str!("../../content/waffen/9k338_igla_s_masse.jfs")),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

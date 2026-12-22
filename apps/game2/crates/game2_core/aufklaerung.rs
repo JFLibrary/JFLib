@@ -178,7 +178,7 @@ impl Fund {
     pub fn namen(&self) -> [Art; 3] {
         let k = Klasse::von(self.art);
         let mut w = Pcg32::derive(0x6E61_6D65, u64::from(self.nr));
-        let mut andere: Vec<Art> = Art::ALLE.into_iter().filter(|a| *a != self.art && *a != Art::Feldhaubitze && a.jet().is_none() && Klasse::von(*a) == k).collect();
+        let mut andere: Vec<Art> = Art::ALLE.into_iter().filter(|a| *a != self.art && !a.gezogen() && a.jet().is_none() && Klasse::von(*a) == k).collect();
         let mut n = [self.art; 3];
         let am = (w.f64() * 3.0) as usize % 3;
         for (i, x) in n.iter_mut().enumerate().filter(|(i, _)| *i != am) {

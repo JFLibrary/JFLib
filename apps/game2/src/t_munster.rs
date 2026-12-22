@@ -460,7 +460,7 @@ fn fahrt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         }
         out(&format!("  fahrt: {} Hänge\n", strecken.len()));
     }
-    let arten: Vec<Art> = Art::ALLE.into_iter().filter(|a| !a.fliegt() && a.jet().is_none() && *a != Art::Feldhaubitze).filter(|a| nur.as_deref().is_none_or(|n| n.split(',').any(|n| n == a.datei()))).collect();
+    let arten: Vec<Art> = Art::ALLE.into_iter().filter(|a| !a.fliegt() && a.jet().is_none() && !a.gezogen()).filter(|a| nur.as_deref().is_none_or(|n| n.split(',').any(|n| n == a.datei()))).collect();
     // (in the suite every vehicle on a sandy way and across the land, and the Boxer with its four front tyres flat, its hull low,
     // on every way: there it stopped before the internal edges went (physics' manifold.rs); `--fahrt NAME,..` drives those on all)
     let mut laeufe: Vec<(Art, usize, u16)> = Vec::new();

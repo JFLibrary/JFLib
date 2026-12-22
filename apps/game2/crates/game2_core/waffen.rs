@@ -218,6 +218,20 @@ pub const GAU_22: Waffe = Waffe { name: "25-mm-Bordkanone", kaliber: 25.0, durch
 pub const METEOR_2: Waffe = Waffe { magazin: 2, vorrat: 2, ..METEOR };
 pub const LENKBOMBE_2: Waffe = Waffe { magazin: 2, vorrat: 2, ..LENKBOMBE };
 
+pub const L30_120: Waffe = Waffe { durchschlag: 690.0, abfall: 58.0, v0: 1650.0, nachladen: 6.0, vorrat: 35, ..L55_120 };
+
+/// on a tripod: one in the tube, the next ones lie beside it
+pub const SPIKE_1: Waffe = Waffe { name: "Spike LR2", magazin: 1, nachladen: 14.0, vorrat: 4, ..SPIKE };
+
+pub const KORNET: Waffe = Waffe { name: "Kornet", kaliber: 152.0, durchschlag: 1000.0, v0: 300.0, magazin: 1, nachladen: 15.0, vorrat: 4, ..LENK };
+
+/// from the shoulder: a light shaped charge on a flat arc; a heavy one on a rocket
+pub const RGW_90: Waffe = Waffe { name: "RGW 90", flug: Flug::Geschoss, kaliber: 90.0, durchschlag: 500.0, v0: 250.0, wirkung: 0.8, wucht: 600.0, ..PANZERFAUST_3 };
+
+pub const RPG_29: Waffe = Waffe { name: "RPG-29", kaliber: 105.0, durchschlag: 740.0, v0: 280.0, wucht: 900.0, ..PANZERFAUST_3 };
+
+pub const IGLA_S: Waffe = Waffe { name: "Igla-S", kaliber: 72.0, v0: 600.0, wirkung: 1.2, ladung: 1.2, reichweite: 6_000.0, ..STINGER };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

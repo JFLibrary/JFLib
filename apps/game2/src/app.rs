@@ -252,7 +252,7 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
 
 /// what stands in the two rows on the park's concrete: what drives by itself
 fn auf_dem_hof(a: Art) -> bool {
-    a != Art::Feldhaubitze && a.jet().is_none() && !a.fliegt()
+    !a.gezogen() && a.jet().is_none() && !a.fliegt()
 }
 
 /// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
@@ -363,6 +363,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     }
     // ---- the model list (2026-12-22), after all the others for the same reason: they stay where they stand, also in the fight
     let mut linie = game2_core::flugplatz::LINIE[3] - 4.0;
+    let mut stellung = 0.0;
     for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste()) {
         // (a jet on the flight line, beside the one before it)
         if art.jet().is_some() {
@@ -370,6 +371,16 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             let o = (Vec3::new(game2_core::flugplatz::LINIE_X, y, linie - halb), game2_core::flugplatz::STAND[2]);
             linie -= 2.0 * halb + game2_core::flugplatz::LINIE_LUECKE;
             s.panzer_dazu(art, o, o);
+            continue;
+        }
+        // (what stands on the ground, ready to fire: in a line behind the first row, on the park's concrete)
+        if art.gezogen() {
+            let o = (Vec3::new(30.0 + stellung, y, HOF[1] + 11.0), 0.0);
+            stellung += 9.0;
+            s.panzer_dazu(art, o, o);
+            if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.last_mut()) {
+                p.hinstellen(true);
+            }
             continue;
         }
         let o = if art.fliegt() {

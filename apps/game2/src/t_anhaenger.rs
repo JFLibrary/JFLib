@@ -48,6 +48,7 @@ pub fn run(c: &mut Ctx) {
         verloren(c)?;
         stellung(c)?;
         feuern(c)?;
+        dreibein(c)?;
         am_hang(c)?;
         schaden(c)?;
         leute(c)?;
@@ -173,6 +174,11 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
         let n = b.art.name();
         let z = b.gezogen.as_ref().ok_or("gezogen")?;
         c.check(z.knick > 30.0 * GRAD && z.knick < 90.0 * GRAD && z.last > 0.0 && z.last < 0.3, || format!("{n}: Knick {:.0} Grad, Stützlast {:.2}", z.knick / GRAD, z.last));
+        // (what men carry: one behind it is enough, a missile on its tripod turns all round)
+        if z.tragbar() {
+            c.check(!z.stehen.is_empty() && b.w.masse < 1000.0 && b.w.waffen.iter().all(|w| w.vorrat > 0), || format!("{n}: {} Mann, {:.0} kg", z.stehen.len(), b.w.masse));
+            continue;
+        }
         c.check(z.oese.z < -2.0 && z.stehen.len() >= 3 && z.stehen.len() <= 6, || format!("{n}: die Öse bei {:?}, {} Mann", z.oese, z.stehen.len()));
         c.check(b.w.schwenk < PI && b.w.waffen.iter().all(|w| w.vorrat > 0), || format!("{n}: Schwenkbereich und Vorrat"));
     }
@@ -649,6 +655,62 @@ fn schaden(c: &mut Ctx) -> Result<(), String> {
 }
 
 /// on a slope, whichever way it leans, the gun still reaches its place
+/// a missile on its tripod (the model list): it stands still, the gunner lays it by his keys, it goes up to the tank and hits it; the lorry does not
+/// take it on its hook
+fn dreibein(c: &mut Ctx) -> Result<(), String> {
+    for (art, gegner) in [(Art::SpikeLr2, Art::T90M), (Art::Kornet, Art::Leopard)] {
+        let n = art.name();
+        let mut s = ebene()?;
+        let o = (Vec3::new(X, 0.05, 0.0), 0.0);
+        s.panzer_dazu(art, o, o);
+        if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.last_mut()) {
+            p.hinstellen(true);
+        }
+        let z = (Vec3::new(X + 120.0, 0.05, 500.0), 0.5 * PI);
+        s.panzer_dazu(gegner, z, z);
+        if let Some(g) = s.gefecht.as_mut() {
+            g.partei(1);
+        }
+        lauf(&mut s, 240, &Eingabe::default());
+        let l = lage(&s, 0);
+        c.check((l.pos - o.0).length() < 0.15 && neigung(&l) < 2.0, || format!("{n}: steht nach vier Sekunden {:.2} m weiter, {:.1} Grad schief", (l.pos - o.0).length(), neigung(&l)));
+        s.benutzen("panzer:0");
+        s.tick(&Eingabe { platz: Some(1), ..Eingabe::default() });
+        lauf(&mut s, 60, &Eingabe::default());
+        c.check(p(&s, 0).platz == Platz::Richtschuetze, || format!("{n}: kein Platz am Visier"));
+        let mut gefeuert = false;
+        for _ in 0..60 * 40 {
+            // (the middle of the tank in the weapon's frame: left of ahead, above it)
+            let q = lage(&s, 0).inverse_transform_point(lage(&s, 1).transform_point(p(&s, 1).bau.mitte));
+            let (soll, hoch) = (atan2(q.x, q.z), atan2(q.y - 0.5, sqrt(q.x * q.x + q.z * q.z)));
+            let (a, b) = (game::camera::wrap_angle(soll - p(&s, 0).turm), hoch - p(&s, 0).rohr);
+            let da = a.abs() < 0.004 && b.abs() < 0.004;
+            let feuer = da && !gefeuert;
+            gefeuert |= feuer;
+            s.tick(&Eingabe { seite: (-a * 12.0).clamp(-1.0, 1.0), vor: (b * 12.0).clamp(-1.0, 1.0), feuer, ..Eingabe::default() });
+            if p(&s, 1).zerstoert() {
+                break;
+            }
+        }
+        let t = p(&s, 1);
+        c.check(gefeuert && p(&s, 0).schuss.is_some(), || format!("{n}: sie feuert nicht, Turm {:.1} Grad, Rohr {:.1}", p(&s, 0).turm / GRAD, p(&s, 0).rohr / GRAD));
+        c.check(t.zerstoert() || t.schaden.struktur < 0.9 || t.schaden.teile.iter().any(|w| *w < 1.0), || format!("{n}: der Flugkörper trifft den {} nicht", gegner.name()));
+        c.note(&format!("{n}: {} {}", gegner.name(), if t.zerstoert() { String::from("zerstört") } else { format!("noch {:.0} % ganz", 100.0 * t.schaden.struktur) }));
+        // ---- no hook takes it
+        let l = lage(&s, 0);
+        lkw_dazu(&mut s, l.pos + Vec3::new(0.0, 0.0, -0.8 - 0.5 - 4.23));
+        lauf(&mut s, 60, &Eingabe::default());
+        taste_v(&mut s);
+        c.check(g(&s).gespann(0).is_none(), || format!("{n}: der Lkw hängt sie an"));
+    }
+    Ok(())
+}
+
+/// a lorry with its hook towards the weapon behind it
+fn lkw_dazu(s: &mut Spiel, o: Vec3) {
+    s.panzer_dazu(Art::LkwHx, (o, PI), (o, PI));
+}
+
 fn am_hang(c: &mut Ctx) -> Result<(), String> {
     for gier in [0.0, 0.5 * PI, PI, 1.5 * PI] {
         let mut s = ebene()?;
