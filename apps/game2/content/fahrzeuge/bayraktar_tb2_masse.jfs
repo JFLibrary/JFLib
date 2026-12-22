@@ -1,0 +1,29 @@
+// (Munster) Die Maße der Drohne Bayraktar TB2.  Sie wird nur angesehen: darum nur, was sie beschreibt, und ihre Gelenke.
+// Nur Zahlen, Texte und Listen.  Der Bezug: der Boden y = 0 unter ihren Rädern, z = 0 unter der Mitte des Flügels, vorn +z, +x links.
+let NAME = "Bayraktar TB2"
+let LAENGE = 6.50
+let SPANNWEITE = 12.00
+let HOEHE = 2.20
+
+// ---- sie steht auf ihren eigenen Rädern; was dabei steht (Keile, Bodenwagen, Tritt), ist eine eigene Gruppe, start
+let START = [0.0, 0.0, 0.0]
+let START_NEIGUNG = 0.0
+
+// ---- was sich bewegt: der Propeller schiebt hinten; die Kamerakugel schwenkt um ihre senkrechte Achse und neigt sich (0 nach vorn, 90 nach unten); Klappen,
+// Querruder und die Ruder des Leitwerks: plus ist die Hinterkante nach unten; das Bugrad lenkt; der Deckel auf der Nase klappt nach vorn auf
+let GELENKE = [
+  {name: "propeller", an: "rumpf", ort: [0.0, 1.060, -1.175], achse: [0, 0, 1], art: "dreh", von: 0, bis: 360, ruhe: 0, tempo: 1800},
+  {name: "kamera schwenk", an: "rumpf", ort: [0.0, 0.590, 2.080], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 60},
+  {name: "kamera neigung", an: "kamera schwenk", ort: [0.0, -0.175, 0.0], achse: [1, 0, 0], art: "dreh", von: -20, bis: 90, ruhe: 0, tempo: 45},
+  {name: "deckel", an: "rumpf", ort: [0.0, 1.2446, 1.720], achse: [1, 0, 0], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 90},
+  {name: "bugrad lenkung", an: "rumpf", ort: [0.0, 0.600, 1.250], achse: [0, 1, 0], art: "dreh", von: -30, bis: 30, ruhe: 0, tempo: 40},
+  {name: "bugrad", an: "bugrad lenkung", ort: [0.0, -0.450, -0.060], achse: [1, 0, 0], art: "dreh", von: 0, bis: 360, ruhe: 0, tempo: 720},
+  {name: "rad links", an: "rumpf", ort: [0.850, 0.170, -0.330], achse: [1, 0, 0], art: "dreh", von: 0, bis: 360, ruhe: 0, tempo: 720},
+  {name: "rad rechts", an: "rumpf", ort: [-0.850, 0.170, -0.330], achse: [1, 0, 0], art: "dreh", von: 0, bis: 360, ruhe: 0, tempo: 720},
+  {name: "landeklappe links", an: "rumpf", ort: [1.130, 1.30143, -0.260], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 30, ruhe: 0, tempo: 15},
+  {name: "landeklappe rechts", an: "rumpf", ort: [-1.130, 1.30143, -0.260], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 30, ruhe: 0, tempo: 15},
+  {name: "querruder links", an: "rumpf", ort: [3.07959, 1.31972, -0.24601], achse: [-0.999057, -0.034485, -0.026371], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 60},
+  {name: "querruder rechts", an: "rumpf", ort: [-3.07959, 1.31972, -0.24601], achse: [-0.999057, 0.034485, 0.026371], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 60},
+  {name: "leitwerk links", an: "rumpf", ort: [0.84715, 1.35455, -3.16618], achse: [-0.713656, 0.690758, -0.116398], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 60},
+  {name: "leitwerk rechts", an: "rumpf", ort: [-0.84715, 1.35455, -3.16618], achse: [-0.713656, -0.690758, 0.116398], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 60},
+]
