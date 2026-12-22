@@ -212,6 +212,7 @@ pub const M2_127: Waffe = Waffe { name: "12,7-mm-MG", munition: Munition::Voll, 
 pub const MG5: Waffe = Waffe { name: "MG5", kaliber: 7.62, durchschlag: 9.0, abfall: 9.0, v0: 840.0, tempo: 12.0, magazin: 120, nachladen: 4.5, vorrat: 1200, rueckstoss: 12.0, wirkung: 0.02, ..M2_127 };
 
 // ---- (the model list, 2026-12-22)
+pub const MG3: Waffe = Waffe { name: "MG3", v0: 820.0, tempo: 19.0, ..MG5 };
 pub const MSTA_152: Waffe = Waffe { name: "152-mm-Haubitze", kaliber: 152.0, durchschlag: 68.0, v0: 810.0, nachladen: 8.0, vorrat: 50, rueckstoss: 40_000.0, ..PZH_155 };
 
 /// the F-35A's gun; its bays hold two missiles and two bombs

@@ -1682,7 +1682,7 @@ impl Panzer {
                 continue;
             }
             let soll = match (g.art, g.nutzen) {
-                (Bewegung::Dauer, Nutzen::Jet) => continue, // propellers follow their own engines
+                (Bewegung::Dauer, Nutzen::Jet | Nutzen::Propeller) => continue, // propellers follow their own engines
                 (Bewegung::Dauer, _) => {
                     if motor {
                         *w = game::camera::wrap_angle(*w + g.tempo * DT);

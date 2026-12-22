@@ -1,0 +1,106 @@
+// (Munster) Die Form des Fuchs: die drei Umrisse seines Körpers, seine Räume und Öffnungen, und wie etwas auf Schräge, Bug, Scheibe und Heck kommt.  Alles
+// andere (wanne, raum, gelenke, wrack) greift darauf zu; das Werkzeug ist schwimmer_werkzeug.jfs.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("fuchs_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let kiste = ht.kiste
+let zy = wz.zy
+let runde = wz.runde
+
+// die Farben: die der Boxer-Familie (derselbe Dreifarb-Fleckentarn), Glas vom Tigr
+let C = {tarn: "boxer_tarn", gruen: "boxer_gruen_lack", schwarz: "boxer_schwarz_lack", innen: "boxer_innen_lack", boden: "boxer_boden", sitz: "boxer_sitz", plane: "panzer_plane",
+  reifen: "boxer_reifen", gummi: "boxer_gummi", orange: "boxer_orange", stahl: "panzer_stahl", dunkel: "panzer_dunkel", glas: "tigr_m_scheibe", licht: "panzer_glas", rot: "panzer_rot", optik: "panzer_optik",
+  weiss: "panzer_weiss", holz: "panzer_holz", auspuff: "panzer_auspuff", angebrannt: "boxer_angebrannt_tarn", verkohlt: "boxer_ausgebrannt_tarn", seng: "boxer_angesengt", asche: "boxer_asche", sprung: "kamaz_sprung"}
+
+// ---- der Körper: halbe Breite außen, am Dach, unten; das senkrechte Band von YB bis YK, darüber die Schräge; Heck, Nase
+let B = 1.490
+let BD = 1.000
+let RU = 0.740
+let YB = 1.360
+let YK = 1.660
+let YD = 2.300
+let UNTEN = 0.460
+let HZ = -3.320
+let HD = -3.140        // die Oberkante des Hecks
+let HY = 1.260
+let NASE = [3.500, 1.500]
+let FUSS = [2.880, 1.745]      // dort steht die Scheibe
+let STIRN = [2.400, YD]
+let YN = 1.120                 // die Unterseite des Hecks über den Propellern
+let ZE = 2.900                 // ab hier laufen die Ecken des Bugs zusammen
+let BN = 1.160
+// (zwei Umrisse, die sich überdecken: bis zur Scheibe, und der Bug mit seiner Platte davor)
+let K = {laengs: [[[HZ, YN], [-2.560, UNTEN], [2.500, UNTEN], [3.060, 0.760], [3.050, 1.5485], STIRN, [HD, YD], [HZ, HY]],
+    [[0.0, UNTEN], [2.500, UNTEN], [3.060, 0.760], [3.470, 1.400], NASE, [2.600, 1.85564], [0.0, 1.85564]]],
+  quer: [[-RU, UNTEN], [RU, UNTEN], [1.400, 1.120], [B, YB], [B, YK], [BD, YD], [-BD, YD], [-B, YK], [-B, YB], [-1.400, 1.120]],
+  grund: [[-B, HZ], [B, HZ], [B, ZE], [BN, NASE[0]], [-BN, NASE[0]], [-B, ZE]]}
+let H = 0.050                  // die Dicke der Wand
+
+// ---- wohin etwas kommt
+let FW = math.atan2(B - BD, YD - YK) * 180 / math.pi
+fn wand_x(y) { return y <= YK ? B : B - (y - YK) * (B - BD) / (YD - YK) }
+/// an die linke Wand: m steht in der xy-Ebene, die Rückseite auf z = 0 (sein x läuft nach hinten); über YK auf der Schräge
+fn an_wand(m, y, z, ab = 0.0) { return y > YK ? m.rotate_x(-FW).rotate_y(90).move(wand_x(y) + ab / math.cos_deg(FW), y, z) : m.rotate_y(90).move(B + ab, y, z) }
+let BUGW = math.atan2(FUSS[1] - NASE[1], NASE[0] - FUSS[0]) * 180 / math.pi
+fn haube(z) { return NASE[1] + (NASE[0] - z) * (FUSS[1] - NASE[1]) / (NASE[0] - FUSS[0]) }
+/// auf die Bugplatte: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(BUGW).move(x, haube(z), z) }
+let SW = math.atan2(FUSS[0] - STIRN[0], STIRN[1] - FUSS[1]) * 180 / math.pi
+let SL = math.hypot(FUSS[0] - STIRN[0], STIRN[1] - FUSS[1])
+/// auf die Scheibe: m in der xy-Ebene, y ab ihrem Fuß die Schräge hinauf, nach vorn +z
+fn an_scheibe(m) { return m.rotate_x(-SW).move(0, FUSS[1], FUSS[0]) }
+let HW = math.atan2(HD - HZ, YD - HY) * 180 / math.pi
+/// an die Heckwand (x wie im Wagen, y die Höhe): m in der xy-Ebene, nach außen +z
+fn am_heck(m, x, y, ab = 0.0) { return m.rotate_y(180).rotate_x(HW).move(x, y, HZ + (y - HY) * (HD - HZ) / (YD - HY) - ab / math.cos_deg(HW)) }
+/// die schräge untere Bugplatte: m auf y = 0 ... hier: in der xy-Ebene nach vorn unten
+let UW = math.atan2(3.470 - 3.060, 1.400 - 0.760) * 180 / math.pi
+fn an_unterbug(m, x, y, ab = 0.0) { return m.rotate_x(UW).move(x, y - ab * math.sin_deg(UW), 3.060 + (y - 0.760) * (3.470 - 3.060) / (1.400 - 0.760) + ab * math.cos_deg(UW)) }
+
+// ---- die Radkästen: außen so hoch wie das Band, innen bis RI; der letzte läuft in die Nische der Propeller aus
+let RI = [0.760, 0.790, 0.830]
+fn radkasten(i, e = 0.0) {
+  let z = M.ACHSEN_Z[i]
+  return [[z + 0.700 + e, 0.20], [z + 0.700 + e, 0.900], [z + 0.640 + e, 1.200], [z + 0.420 + e * 0.6, 1.460 + e], [z - 0.420 - e * 0.6, 1.460 + e], [z - 0.640 - e, 1.200], [z - 0.700 - e, 0.900], [z - 0.700 - e, 0.20]]
+}
+fn radkaesten(e = 0.0) {
+  let l = []
+  for i in 0..3 { for s in [1, -1] { l.push(S.von_der_seite(radkasten(i, e), s, RI[i] - e)) } }
+  for s in [1, -1] { l.push(S.seite(s, kiste(0.800 - e, 0.20, HZ - 0.3, 2.0, YN + 0.002 + e, -2.400))) }
+  return l
+}
+
+// ---- die Räume: das Fahrerhaus und hinten der Raum der Mannschaft; dazwischen links der Motor
+let VORN = [1.210, 3.020, 0.880]
+let HINTEN = [-3.400, 0.060, 0.800]
+fn raum(r, e = 0.0) { return geom.difference([geom.intersection(S.voll(K, H + e), kiste(-2, r[2] + e, r[0] + e, 2, 3, r[1] - e))] + radkaesten(H + e)) }
+
+// ---- die Öffnungen (als Schneider; e: so viel enger)
+let TUER = [[2.150, 1.640], [2.700, 1.230], [2.960, 1.230], [2.960, 1.570], [2.380, 2.225], [2.150, 2.225]]
+let TFENSTER = [[2.250, 1.780], [2.700, 1.780], [2.440, 2.100], [2.250, 2.100]]
+fn tuer(e = 0.0) { return S.enger(TUER, e) }
+fn tuerfenster(e = 0.0) { return S.enger(TFENSTER, e) }
+let SCHEIBE = [[-0.840, 0.100], [0.840, 0.100], [0.760, 0.590], [-0.760, 0.590]]
+fn scheibe(e = 0.0, z0 = -0.2, z1 = 0.2) { return an_scheibe(S.von_vorn(S.enger(SCHEIBE, e), z0, z1)) }
+let HTUER = [0.004, 1.330, 0.690, 2.170]
+fn hecktuer(s, e = 0.0) { return S.von_vorn([[s * p[0], p[1]] for p in runde(HTUER[0] + e, HTUER[1] + e, HTUER[2] - e, HTUER[3] - e, 0.03, 2)], -3.6, -2.9) }
+let LFAHRER = [0.300, 1.640, 0.800, 2.160]
+fn luke_fahrer(e = 0.0) { let l = LFAHRER; return runde(l[0] + e, l[1] + e, l[2] - e, l[3] - e, 0.09, 4) }
+let RUND = [0.0, -0.480, 0.330]
+let DLUKE = [0.060, -2.300, 0.780, -1.500]
+fn dachluke(s, e = 0.0) { let l = DLUKE; return [[s * p[0], p[1]] for p in runde(l[0] + e, l[1] + e, l[2] - e, l[3] - e, 0.06, 3)] }
+let RING = 0.372               // das Loch unter dem Ring des MGs
+
+/// die Öffnungen in Wand, Scheibe und Heck
+fn oeffnungen(e = 0.0) {
+  let l = [scheibe(e)]
+  for s in [1, -1] { l.push(S.von_der_seite(tuer(e), s)); l.push(hecktuer(s, e)) }
+  return l
+}
+// das Dach ist eine eigene Platte in einem rechteckigen Ausschnitt: seine runden Löcher in den Körper zu schneiden, dauerte ein Vielfaches
+let DP = [-0.960, -3.000, 0.960, 2.320]
+fn dachausschnitt(t = 0.0) { return kiste(DP[0], YD - H - t, DP[1], DP[2], YD + 0.2, DP[3]) }
+fn dachloecher(e = 0.0) { return [dachluke(1, e), dachluke(-1, e), luke_fahrer(e), wz.kreis(RUND[0], RUND[1], RUND[2] - e, 32), wz.kreis(M.TURM_X, M.TURM_Z, RING - e, 32)] }
+/// die Platte von y0 an, h dick; mehr: weitere Löcher [[x, z], ...]
+fn dachplatte(y0, h, e = 0.0, mehr = []) { return wz.platte([[[DP[0], DP[1]], [DP[2], DP[1]], [DP[2], DP[3]], [DP[0], DP[3]]]] + dachloecher(e) + mehr, y0, h) }

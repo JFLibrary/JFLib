@@ -1,0 +1,172 @@
+// (Munster) Werkzeug für die Schwimmpanzer (fuchs*.jfs, acv*.jfs, bvs10_viking*.jfs, btr_82a*.jfs, btr_4*.jfs): ein Körper aus drei Umrissen, der sich nach
+// innen und außen rücken lässt (so entstehen Räume, Türen, Scheiben und aufgesetzte Platten, die genau sitzen), Räder und ihre Lenker, und was man zum
+// Schwimmen braucht: Propeller in ihrer Düse, Wasserstrahl, Lenzrohre.  Der Bezug wie überall (PANZER.md).
+//
+// Die Farben eines Wagens sind eine Map C: {tarn, gruen, schwarz, innen, boden, sitz, plane, reifen, gummi, orange, stahl, dunkel, glas, optik,
+// angebrannt, verkohlt, seng, asche}: die Namen seiner Materialien.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let P = import("puma_form.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let runde = wz.runde
+let platte = wz.platte
+
+fn seite(s, m) { return s > 0 ? m : m.mirror("x") }
+fn lr(s) { return s > 0 ? "l" : "r" }
+
+// ---- der Körper aus drei Umrissen
+
+/// ein ebener konvexer Umriss, jede Kante um d nach innen gerückt (d < 0: nach außen)
+fn enger(p, d) {
+  let n = len(p)
+  let fl = 0.0
+  for i in 0..n { let a = p[i]; let b = p[(i + 1) % n]; fl += a[0] * b[1] - a[1] * b[0] }
+  let v = fl > 0 ? 1.0 : -1.0
+  let k = []
+  for i in 0..n {
+    let a = p[i]
+    let b = p[(i + 1) % n]
+    let l = math.hypot(b[0] - a[0], b[1] - a[1])
+    let u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    k.push([a[0] - u[1] * d * v, a[1] + u[0] * d * v, u[0], u[1]])
+  }
+  let r = []
+  for i in 0..n {
+    let a = k[(i + n - 1) % n]
+    let b = k[i]
+    let w = a[2] * b[3] - a[3] * b[2]
+    let t = ((b[0] - a[0]) * b[3] - (b[1] - a[1]) * b[2]) / w
+    r.push([a[0] + a[2] * t, a[1] + a[3] * t])
+  }
+  return r
+}
+
+/// der Körper K = {laengs: ein oder mehrere Umrisse [[z, y], ...], die sich überdecken (vor einer steilen Scheibe ist der Bug eingeknickt), quer: [[x, y], ...],
+/// grund: [[x, z], ...]} (jeder Umriss konvex), um d kleiner
+fn voll(K, d = 0.0) {
+  let l = [zy(enger(p, d), -3, 3) for p in K.laengs]
+  let q = [len(l) == 1 ? l[0] : geom.union(l), geom.extrude(enger(K.quer, d), 16)]
+  if K.get("grund", nil) != nil { q.push(geom.prism(enger(K.grund, d), 5)) }
+  return geom.intersection(q)
+}
+/// die Schale des Körpers zwischen a und b innerhalb der Haut (a < b; a < 0: davor)
+fn schale(K, a, b) { return geom.difference(voll(K, a), voll(K, b)) }
+
+/// ein Schneider quer durch eine Seite (s = 1: links): der Umriss [[z, y], ...] von der Mitte bis weit hinaus; von oben: [[x, z], ...]; von vorn und hinten
+fn von_der_seite(p, s = 1, x0 = 0.30) { return seite(s, zy(p, x0, 3.0)) }
+fn von_oben(p, y0, y1) { return geom.prism(p, y1 - y0).move(0, y0, 0) }
+fn von_vorn(p, z0, z1) { return geom.extrude(p, z1 - z0).move(0, 0, (z0 + z1) / 2) }
+
+/// eine aufgesetzte Platte auf der Haut, h dick: was der Schneider davon trifft
+fn aufsatz(K, schneider, h, tief = 0.004) { return geom.intersection(schale(K, -h, tief), schneider) }
+
+// ---- Räder
+
+/// ein ganzes Rad: die Achse im Ursprung entlang x, außen +x.  o: {reifen (jeep_werkzeug.jfs), speichen: Rippen der Scheibe, mulden, muttern: Zahl, kreis: ihr
+/// Halbmesser, nabe: [Halbmesser, bis x], topf: wie tief die Scheibe liegt}; gummi = false: nur die Felge; platt > 0: die Achse auf dieser Höhe; klein = false:
+/// ohne die kleinsten Schrauben (in den Wracks)
+fn laufrad(o, C, art = "a", gummi = true, platt = 0.0, klein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "laufrad ${art} ${name}")) }
+  let r = o.reifen
+  if gummi { add(platt > 0.0 ? W.reifen_platt(r, platt) : W.reifen(r), C.reifen, "reifen") }
+  let h = r.wulst + 0.020
+  let b = r.b * 0.85
+  let q = o.topf
+  // das Horn, das tiefe Bett, die Scheibe
+  add(um_x([[0, q - 0.044], [h * 0.64, q - 0.050], [h * 0.80, -0.050], [h * 0.84, -b * 0.92], [h * 0.90, -b], [h, -b], [h, -b * 0.84], [h * 0.93, -b * 0.78], [h * 0.93, b * 0.78], [h, b * 0.84], [h, b], [h * 0.87, b], [h * 0.83, b * 0.92], [h * 0.79, q + 0.004], [h * 0.70, q - 0.012], [h * 0.62, q], [0, q]], 40, 32), C.gruen, "felge")
+  let l = []
+  for k in 0..o.get("speichen", 0) { l.push(kiste(q - 0.006, h * 0.40, -0.012, q + 0.012, h * 0.76, 0.012).rotate_x(360.0 * k / o.speichen)) }
+  if len(l) > 0 { add(geom.merge(l), C.gruen, "rippen") }
+  let m = []
+  for k in 0..o.get("mulden", 0) { m.push(um_x([[0, q - 0.030], [0.026, q - 0.030], [0.026, q + 0.0015], [0, q + 0.0015]], 10).scale(1, 1, 1.4).move(0, h * 0.70, 0).rotate_x(360.0 * (k + 0.5) / o.mulden)) }
+  if len(m) > 0 { add(geom.merge(m), C.dunkel, "mulden") }
+  add(geom.merge([wz.kranz_x(o.muttern, o.kreis, q - 0.002, 0.016, 0.026)] + (klein ? [wz.kranz_x(16, h * 0.935, b * 0.99, 0.008, 0.008)] : [])), C.stahl, "muttern")
+  let n = o.nabe[0]
+  let x = o.nabe[1]
+  add(um_x([[0, q - 0.008], [n, q - 0.008], [n, q + (x - q) * 0.50], [n * 0.90, q + (x - q) * 0.62], [n * 0.66, q + (x - q) * 0.68], [n * 0.60, x - 0.010], [n * 0.48, x], [0, x]], 24, 35), C.gruen, "nabe")
+  add(geom.merge([wz.kranz_x(8, n * 0.78, q + (x - q) * 0.62, 0.007, 0.008, 11)] + (klein ? [wz.kranz_x(4, n * 0.34, x - 0.002, 0.006, 0.006)] : [])), C.stahl, "nabenschrauben")
+  return t
+}
+fn lauf(o, C) { return fn(art = "a", gummi = true, platt = 0.0, klein = true) { return laufrad(o, C, art, gummi, platt, klein) } }
+
+/// was mit dem Rad auf und ab geht, links, im Bezug der Radmitte (innen -x): Radträger, zwei Querlenker, Welle, Federbein, Spurstange.  innen: so weit reichen
+/// Lenker und Welle, h: so hoch steht das Federbein, dreh: "feder" oder "stab" (ein schlichter Dämpfer)
+fn schwinge(C, innen = -0.55, h = 0.52, dreh = "feder") {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  let arm = fn(y0, y1, b) { return geom.merge(rohr_durch(0.027, [[-0.235, y0, 0.020], [innen, y1, b]], 9), rohr_durch(0.027, [[-0.235, y0, -0.020], [innen, y1, -b]], 9), um_z([[0, -0.052], [0.038, -0.052], [0.038, 0.052], [0, 0.052]], 14).move(-0.232, y0, 0), kiste(-0.390, (y0 + y1) / 2 - 0.012, -0.070, -0.270, (y0 + y1) / 2 + 0.012, 0.070).rotate_z(0)) }
+  add(geom.merge(um_x([[0, -0.250], [0.100, -0.250], [0.140, -0.205], [0.200, -0.180], [0.200, -0.110], [0.150, -0.090], [0.095, 0.000], [0, 0.000]], 22, 35), kiste(-0.268, -0.170, -0.050, -0.185, 0.185, 0.050).bevel(0.012, 1), kiste(-0.245, -0.016, 0.036, -0.210, 0.016, 0.190).bevel(0.005, 1)), C.gruen, "radtraeger")
+  add(geom.merge(arm(-0.140, -0.080, 0.200), arm(0.150, 0.145, 0.140)), C.gruen, "lenker")
+  add(geom.merge(um_x([[0, innen - 0.01], [0.031, innen - 0.01], [0.031, -0.24], [0, -0.24]], 12), um_x([[0, innen - 0.010], [0.056, innen - 0.010], [0.052, innen + 0.070], [0.036, innen + 0.090], [0, innen + 0.090]], 12, 40)), C.stahl, "welle")
+  let f = [geom.cylinder(0.026, h, 12), geom.cylinder(0.040, h * 0.58, 14)]
+  if dreh == "feder" {
+    let wi = []
+    for k in 0..31 { wi.push([0.050 * math.cos_deg(k * 60.0), 0.130 + (h - 0.200) * k / 30.0, 0.050 * math.sin_deg(k * 60.0)]) }
+    f += [geom.cylinder(0.064, 0.020, 16).move(0, 0.118, 0), geom.cylinder(0.064, 0.022, 16).move(0, h - 0.072, 0), geom.sweep(profile.circle(0.0105, 5), wi, false, 80)]
+  }
+  add(geom.merge(f).rotate_z(4).move(-0.385, -0.115, 0), C.stahl, "federbein")
+  add(rohr_durch(0.013, [[-0.220, 0.0, 0.176], [innen, 0.015, 0.240]], 8), C.stahl, "spurstange")
+  return t
+}
+
+// ---- im Wasser
+
+/// ein Propeller, die Achse entlang z, seine Mitte im Ursprung, er schiebt nach -z: r der Halbmesser, n Blätter -> eine Form
+fn propeller(r, n = 4) {
+  let l = [um_z([[0, -0.075], [0.022, -0.070], [0.042, -0.040], [0.046, 0.054], [0, 0.054]], 16, 35)]
+  let u = [[-0.030, 0.030], [0.030, 0.030], [r * 0.30, r * 0.42], [r * 0.36, r * 0.74], [r * 0.24, r * 0.97], [-r * 0.10, r * 0.99], [-r * 0.27, r * 0.80], [-r * 0.24, r * 0.42]]
+  for k in 0..n { l.push(geom.region([u], 0.010, {bevel: 0.003}).move(0, 0, -0.005).rotate_y(-32).rotate_z(360.0 * k / n)) }
+  return geom.merge(l)
+}
+/// seine Düse: der Ring um ihn (die Mitte im Ursprung), l lang, mit drei Streben zur Nabe davor
+fn duese(r, l = 0.24) {
+  let a = r + 0.012
+  let t = [um_z([[a, -l / 2], [a + 0.014, -l / 2], [a + 0.034, l * 0.10], [a + 0.036, l * 0.34], [a + 0.018, l / 2], [a + 0.006, l / 2 - 0.006], [a, l * 0.16]], 32, 35)]
+  t.push(um_z([[0, 0.052], [0.044, 0.052], [0.040, l / 2 + 0.030], [0, l / 2 + 0.060]], 16, 35))
+  for k in 0..3 { t.push(kiste(-0.007, 0.030, 0.060, 0.007, a + 0.010, l / 2 - 0.010).rotate_z(120.0 * k)) }
+  return geom.merge(t)
+}
+
+/// der Austritt eines Wasserstrahlantriebs an der Heckwand (die Rückseite auf z = 0, der Strahl nach +z) -> [Rohr, Schaufeln]
+fn strahlrohr(r) {
+  let l = []
+  for k in 0..6 { l.push(kiste(-0.006, 0.030, 0.012, 0.006, r - 0.004, 0.060).rotate_y(16).rotate_z(60.0 * k)) }
+  return [um_z([[r - 0.004, -0.010], [r + 0.048, -0.010], [r + 0.048, 0.016], [r + 0.026, 0.022], [r + 0.018, 0.110], [r - 0.004, 0.110]], 32, 35), geom.merge(l + [um_z([[0, 0.0], [r, 0.0], [r, 0.012], [0, 0.012]], 28), um_z([[0, 0.010], [0.036, 0.010], [0.030, 0.070], [0, 0.090]], 14, 40)])]
+}
+
+/// ein Lenzrohr: es ragt aus einem Kragen nach oben (der Fuß auf y = 0) und biegt nach außen (+x); h hoch -> [Rohr, Öffnung]
+fn lenzrohr(h = 0.20, r = 0.032) {
+  let m = geom.sweep(profile.circle(r, 14), [[0, -h, 0], [0, h - 0.045, 0], [0.018, h - 0.012, 0], [0.050, h, 0], [0.105, h, 0]], false, 50)
+  return [geom.merge(m, um_x([[r - 0.002, 0.090], [r + 0.008, 0.090], [r + 0.008, 0.108], [r - 0.002, 0.108]], 14, 30).move(0, h, 0)), um_x([[0, 0.1045], [r - 0.004, 0.1045], [r - 0.004, 0.1065], [0, 0.1065]], 14).move(0, h, 0)]
+}
+/// sein Kragen im Deck, auf y = 0
+fn lenzkragen(r = 0.032) { return geom.merge(geom.lathe([[r - 0.001, -0.006], [r + 0.044, -0.006], [r + 0.044, 0.010], [r + 0.022, 0.026], [r - 0.001, 0.026]], 18, 35), wz.kranz_y(6, r + 0.032, 0.010, 0.006, 0.006)) }
+
+// ---- Kleines
+
+/// ein Scheinwerfer auf z = 0, nach +z: r der Halbmesser -> [Topf, Glas]
+fn lampe(r) { return [um_z([[0, -0.060], [r * 0.50, -0.056], [r * 0.95, -0.010], [r + 0.006, 0.030], [r + 0.006, 0.044], [r - 0.006, 0.046], [r - 0.006, 0.030], [0, 0.026]], 22, 40), um_z([[0, 0.028], [r - 0.006, 0.030], [r - 0.012, 0.042], [r * 0.6, 0.050], [0, 0.053]], 20, 40)] }
+/// ein Schlusslicht an einer Fläche (die Rückseite auf z = 0, nach +z): der Kasten, rot, gelb
+fn schlusslicht() { return [geom.merge(kiste(-0.060, -0.110, -0.004, 0.060, 0.110, 0.050).bevel(0.008, 1), kiste(-0.068, 0.104, -0.004, 0.068, 0.116, 0.084).bevel(0.004, 1)), um_z([[0, 0.048], [0.038, 0.048], [0.034, 0.060], [0, 0.064]], 16, 35).move(0, 0.050, 0), um_z([[0, 0.048], [0.034, 0.048], [0.030, 0.058], [0, 0.062]], 16, 35).move(0, -0.044, 0)] }
+/// ein Außenspiegel: der Arm durch die Punkte (links), am Ende die Fläche nach hinten -> [Arm, Kopf, Glas]
+fn spiegel(weg, b = 0.17, h = 0.28) {
+  let e = weg[len(weg) - 1]
+  return [W.rohr(0.011, weg, 0.05, 8), kiste(e[0] - b / 2, e[1] - h / 2, e[2] - 0.020, e[0] + b / 2, e[1] + h / 2, e[2] + 0.022).bevel(0.016, 2), kiste(e[0] - b / 2 + 0.015, e[1] - h / 2 + 0.015, e[2] - 0.024, e[0] + b / 2 - 0.015, e[1] + h / 2 - 0.015, e[2] - 0.018)]
+}
+/// eine Zahl aus Buchstaben hoch h, um ihre Mitte, in der xy-Ebene
+fn zahl(text, h) {
+  let g = geom.text(text, "Inter SemiBold", h, 0.005, {tracking: 40})
+  return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -(g.ink.y0 + g.ink.y1) / 2, -0.001)
+}
+/// ein Scharnier entlang z: das Rohr l lang um den Ursprung
+fn scharnier_z(l, r = 0.013) { return um_z([[0, -l / 2], [r, -l / 2], [r, l / 2], [0, l / 2]], 10) }
+fn scharnier_x(l, r = 0.013) { return um_x([[0, -l / 2], [r, -l / 2], [r, l / 2], [0, l / 2]], 10) }

@@ -298,6 +298,9 @@ pub const FENSTER: &[&str] = &[
     "{} Funde auf der Karte (M). Schneller geht es selbst am Pult: F2.",
     "Fund {}: Welcher Name passt zum Klangbild rechts?",
     "Fund {} wird abgehört …",
+    // (Munster) the vehicles that swim (schwimmen.rs)
+    "In den Fuchs steigen",
+    "Fuchs",
     // (Munster) the flying radar E-3A (awacs.rs, schirme.rs)
     "In die E-3A steigen",
     "E-3A AWACS",
@@ -582,6 +585,7 @@ pub const FENSTER: &[&str] = &[
     "Spike",
     "Raketen",
     "MG5",
+    "MG3",
     "12,7-mm-MG",
     "12,7-mm-Bordkanone",
     "30-mm-Bordkanone",

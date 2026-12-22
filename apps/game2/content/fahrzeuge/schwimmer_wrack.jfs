@@ -1,0 +1,143 @@
+// (Munster) Werkzeug für die Wracks der Schwimmpanzer: was aus jedem Material eines Wagens wird (seine Farben C: schwimmer_werkzeug.jfs), Flecken und Löcher
+// an seinen schrägen Wänden, die Räder in jedem Zustand, Gelenke auf ihrem Wert.  M ist NAME_masse.jfs, F NAME_form.jfs, f NAME_fahrwerk.jfs, ge NAME_gelenke.jfs.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let W = import("jeep_werkzeug.jfs")
+let S = import("fv510_warrior_schaden.jfs")
+let SW = import("schwimmer_werkzeug.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let zufall = W.zufall
+let ohne = W.ohne
+let nur = W.nur
+let bewegt = W.bewegt
+let gefaerbt = W.gefaerbt
+let auf_boden = W.auf_boden
+let RUSS = "panzer_russ"
+let BRAND = "panzer_brand"
+let STAHLB = "panzer_stahl_brand"
+
+/// was bei einem Brand aus jedem Material wird; was fehlt, ist verbrannt (Gummi, Planen, Polster, Holz, Leuchten); tarn: was aus dem Anstrich wird
+fn verbrannt(C, liste, tarn = nil) {
+  let l = []
+  for t in liste {
+    let m = nil
+    if t.mat == C.tarn { m = tarn == nil ? C.verkohlt : tarn } else if [C.gruen, C.schwarz, C.stahl, C.boden, C.auspuff].contains(t.mat) { m = STAHLB } else if [C.dunkel, C.optik, C.licht, C.innen].contains(t.mat) { m = RUSS }
+    if m != nil { l.push(teil(t.m, m, t.name)) }
+  }
+  return l
+}
+/// die Teile, deren Name nicht so beginnt; und was blind wird: Glas und Leuchten der genannten
+fn blind(C, liste, namen) { return gefaerbt(nur(liste, namen), C.dunkel) }
+
+/// Flecken an den Wänden eines Wagens: an(liste, ...) nimmt Teile aus der xy-Ebene (nach +z)
+fn flecken(C, F) {
+  let r = {}
+  r.wand = fn(liste, s, y, z, ab = 0.0008) { return bewegt(liste, fn(m) { return SW.seite(s, F.an_wand(m, y, z, ab)) }) }
+  r.dach = fn(liste, x, z, ab = 0.0008) { return W.an_decke(liste, x, F.YD + ab, z) }
+  r.bug = fn(liste, x, z, ab = 0.0008) { return bewegt(liste, fn(m) { return F.auf_bug(m.rotate_x(-90).move(0, ab, 0), x, z) }) }
+  r.heck = fn(liste, x, y, ab = 0.0008) { return bewegt(liste, fn(m) { return F.am_heck(m, x, y, ab) }) }
+  r.russ = fn(w, saat, name, hoch = 1.0) { return W.russ(w, saat, name, C.seng, hoch) }
+  r.loch = fn(w, saat, name, brand = false) { return W.durchschuss(w, saat, name, C.seng, brand) }
+  r.schramme = fn(l, w, name) { return W.schramme(l, w, name, C.seng) }
+  return r
+}
+
+/// ein Blech w x h, d dick, um den Ursprung der xy-Ebene (die Rückseite auf z = 0), das sich verbiegen lässt
+fn blech(w, h, d, nx = 8, ny = 6) { return cage.box(w, h, d, nx, ny, 1).mesh(0).move(0, -h / 2, d / 2) }
+/// Scherben, die im Rahmen p (konvex, xy-Ebene) stecken geblieben sind, d dick
+fn scherben(p, saat, d = 0.012, dicht = 9.0) {
+  let q = SW.enger(p, -0.010)
+  let l = []
+  for i in 0..len(q) {
+    let a = q[i]
+    let b = q[(i + 1) % len(q)]
+    let n = math.max(2, int(math.hypot(b[0] - a[0], b[1] - a[1]) * dicht))
+    let auf = fn(u) { return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u] }
+    let lang = math.hypot(b[0] - a[0], b[1] - a[1])
+    let v = _links(p) ? 1.0 : -1.0
+    for k in 0..n {
+      if zufall(saat + i * 13 + k * 3) < 0.25 { continue }
+      let s = auf((k + zufall(saat + k + i * 7, 0.25, 0.75)) / n)
+      let t = zufall(saat + k * 5 + i, 0.05, 0.19)
+      l.push(geom.region([[auf((k + 0.03) / n), auf((k + 0.97) / n), [s[0] - v * (b[1] - a[1]) / lang * t, s[1] + v * (b[0] - a[0]) / lang * t]]], d, {}))
+    }
+  }
+  return geom.merge(l)
+}
+fn _links(p) { let f = 0.0; for i in 0..len(p) { let a = p[i]; let b = p[(i + 1) % len(p)]; f += a[0] * b[1] - a[1] * b[0] }; return f > 0 }
+/// Zacken um ein Loch [[x, y], ...], nach außen (+z) gebogen
+fn zacken(p, saat, hoch = 0.12) {
+  let l = []
+  let n = len(p)
+  for i in 0..n {
+    let a = p[i]
+    let b = p[(i + 1) % n]
+    let lang = math.hypot(b[0] - a[0], b[1] - a[1])
+    let h = zufall(saat + i, 0.6, 1.3) * hoch
+    let m = geom.extrude([[-lang * 0.48, -0.020], [lang * 0.48, -0.020], [lang * 0.36, h * 0.5], [lang * zufall(saat + i + 5, -0.2, 0.2), h], [-lang * 0.40, h * 0.4]], 0.012)
+    l.push(m.rotate_x(zufall(saat + i + 40, 30, 72)).rotate_z(math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / math.pi + 180).move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.002))
+  }
+  return geom.merge(l)
+}
+
+// ---- Räder
+
+/// ein Rad an seinem Platz auf dem Boden: i die Achse, s die Seite, w der Einschlag, kipp: so schief steht es, dreh: um die Achse gedreht
+fn rad(M, teile, i, s, w = 0.0, kipp = 0.0, dreh = 0.0) { return auf_boden(bewegt(teile, fn(m) { let q = m.rotate_x(dreh); return (s > 0 ? q : q.rotate_y(180)).rotate_z(s * kipp).rotate_y(w).move(s * M.SPUR_JE[i], 0, M.ACHSEN_Z[i]) })) }
+fn achse(M, f, i, s, y) { return bewegt(f.schwinge(), fn(m) { return SW.seite(s, m.move(M.SPUR_JE[i], y, M.ACHSEN_Z[i])) }) }
+
+/// die Räder des beschädigten Wagens, eingeschlagen um lenk Grad; flach, fehlt: Listen von "l0", "r2" ...; ein fehlendes liegt daneben bei ab[name] = [x, z]
+fn raeder(M, f, C, lenk, flach, fehlt = [], ab = {}) {
+  let t = []
+  for i in 0..len(M.ACHSEN_Z) { for s in [1, -1] {
+    let n = "${SW.lr(s)}${i}"
+    let w = lenk * M.LENKEN[i]
+    let p = flach.contains(n)
+    let y = fehlt.contains(n) ? M.ROLLE_R - 0.12 : p ? M.ROLLE_R - 0.095 : M.ROLLE_R
+    t += achse(M, f, i, s, y)
+    if fehlt.contains(n) {
+      t.push(teil(SW.seite(s, geom.merge(um_x([[0, -0.060], [0.150, -0.060], [0.150, -0.034], [0.100, -0.028], [0.096, 0.050], [0.066, 0.062], [0.058, 0.090], [0, 0.092]], 22, 32), wz.kranz_x(10, 0.122, -0.036, 0.012, 0.046)).rotate_x(20).move(M.SPUR_JE[i], y, M.ACHSEN_Z[i])), C.stahl, "nabe"))
+      let o = ab[n]
+      t += auf_boden(bewegt(f.laufrad("a", true, 0.0, false), fn(m) { return m.rotate_z(90).rotate_x(2.0).rotate_z(-1.5).move(o[0], 0, o[1]) }))
+    } else { t += rad(M, f.laufrad("a", true, p ? y : 0.0, false), i, s, w, p ? 1.2 : 0.0, p ? 0.0 : i * 41 + s * 13) }
+  } }
+  return t
+}
+/// die Felgen des ausgebrannten Wagens auf dem Boden, schief; von den Reifen nur Draht und Asche; y: so hoch stehen die Achsen noch
+fn felgen(M, f, C, lenk, y) {
+  let t = []
+  for i in 0..len(M.ACHSEN_Z) { for s in [1, -1] {
+    let n = i * 2 + (s > 0 ? 0 : 1)
+    t += rad(M, verbrannt(C, f.laufrad("a", false, 0.0, false)), i, s, lenk * M.LENKEN[i], [4.0, -6.0, 7.0, 3.0, -5.0, 6.0, 5.0, -7.0][n % 8], n * 33)
+    t += verbrannt(C, achse(M, f, i, s, y))
+    t += bewegt(W.reifen_verbrannt(M.ROLLE_R * 0.90, n * 5 + 1, C.asche), fn(m) { return m.move(s * (M.SPUR_JE[i] + 0.03), 0, M.ACHSEN_Z[i]) })
+  } }
+  return t
+}
+
+/// ein Gelenk auf seinem Wert; verkohlt: nach dem Brand
+fn gelenk(M, ge, name, wert, schief = nil) { return S.gelenk(M, ge, name, wert, schief) }
+/// was an einem Gelenk hängt, das selbst steht (die obere Tafel an der unteren): wert für jedes, von innen nach außen [[name, wert], ...] der erste ist das Teil
+fn kette(M, ge, reihe) {
+  let t = ge.gelenk(reihe[0][0])
+  for r in reihe {
+    let g = nil
+    for q in M.GELENKE { if q.name == r[0] { g = q } }
+    let a = g.achse
+    t = bewegt(t, fn(m) { let q = g.art == "schub" ? m.move(a[0] * r[1], a[1] * r[1], a[2] * r[1]) : m.rotate(r[1], vec(a)); return q.move(g.ort[0], g.ort[1], g.ort[2]) })
+  }
+  return t
+}
+/// der Deckel der Luke auf dem Turm, um grad geöffnet
+fn luke(M, liste, grad) { return bewegt(liste, fn(m) { return m.rotate_x(-grad).rotate_y(M.LUKE[3]).move(M.LUKE[0], M.LUKE[1], M.LUKE[2]) }) }
+/// der Turm sinkt mit der Wanne
+fn mit(M, teile, hin) { return bewegt(teile, fn(m) { return hin(m.move(M.TURM_X, M.DACH, M.TURM_Z)).move(-M.TURM_X, -M.DACH, -M.TURM_Z) }) }
+
+/// eine abgeworfene Antenne: der Fuß an seinem Platz, der Stab geknickt
+fn antenne_geknickt(C, a, fuss) {
+  return bewegt(nur(fuss, ["antenne fuss"]), fn(m) { return m.move(a[0], a[1], a[2]) }) + [teil(wz.rohr_durch(0.005, [[a[0], a[1] + 0.150, a[2]], [a[0] - 0.01, a[1] + 0.52, a[2] - 0.02], [a[0] - 0.24, a[1] + 0.40, a[2] - 0.32], [a[0] - 0.46, a[1] + 0.06, a[2] - 0.62]], 6), C.schwarz, "antenne geknickt")]
+}

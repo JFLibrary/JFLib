@@ -1,0 +1,21 @@
+// (Munster) Das Fahrwerk des Fuchs: das große Rad mit seinem groben Reifen und was mit ihm auf und ab geht (schwimmer_werkzeug.jfs); fest an der Wanne die
+// Achsgetriebe und der Wellenstrang.
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let F = import("fuchs_form.jfs")
+let teil = S.teil
+let um_x = wz.um_x
+let kiste = S.kiste
+
+let RAD = {reifen: {r: 0.620, wulst: 0.272, b: 0.184, tief: 0.024, n: 19, lang: 0.092, schraeg: 26}, speichen: 0, mulden: 8, muttern: 10, kreis: 0.142, nabe: [0.112, 0.128], topf: 0.040}
+let laufrad = S.lauf(RAD, F.C)
+fn schwinge() { return S.schwinge(F.C, -0.560, 0.560) }
+
+fn unten() {
+  let l = []
+  for z in F.M.ACHSEN_Z { l.push(um_x([[0, -0.735], [0.095, -0.735], [0.130, -0.660], [0.130, 0.660], [0.095, 0.735], [0, 0.735]], 16, 35).move(0, 0.620, z)) }
+  let a = []
+  for i in 0..3 { for s in [1, -1] { a.push(S.seite(s, kiste(F.RI[i] - 0.010, 0.985, F.M.ACHSEN_Z[i] - 0.075, 0.920, 1.050, F.M.ACHSEN_Z[i] + 0.075).bevel(0.010, 1))) } }
+  return [teil(geom.merge(l), F.C.gruen, "wanne achsgetriebe"), teil(geom.merge(a), F.C.gruen, "wanne anschlaege"),
+    teil(geom.merge([wz.naht([[-0.735, F.UNTEN - 0.001, z], [0.735, F.UNTEN - 0.001, z]], 0.006) for z in [1.40, 0.60, -0.90]]), F.C.tarn, "wanne boden naehte")]
+}

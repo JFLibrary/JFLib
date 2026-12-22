@@ -192,6 +192,11 @@ pub enum Nutzen {
     Mit,
     /// a clearing line's launcher, its rocket, its folded line (raeumschnur.rs)
     Schnur,
+    /// (schwimmen.rs) out while the vehicle is made ready to swim: the trim vane, the bilge pumps' pipes; its screws, turned by the drive in the
+    /// water; what steers there: rudders, screws in their rings, the flaps behind a jet
+    Schwimmen,
+    Propeller,
+    Ruder,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -683,6 +688,9 @@ impl Bauart {
                 "jet" => Nutzen::Jet,
                 "mit" => Nutzen::Mit,
                 "schnur" => Nutzen::Schnur,
+                "schwimmen" => Nutzen::Schwimmen,
+                "propeller" => Nutzen::Propeller,
+                "ruder" => Nutzen::Ruder,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };

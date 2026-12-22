@@ -1,0 +1,136 @@
+// (Munster) Was sich am Fuchs bewegt (fuchs_masse.jfs, GELENKE): Türen und Luken, aus der Haut des Körpers geschnitten, und fürs Wasser das Schwallbrett in zwei
+// Teilen, seine Streben, die Lenzrohre, die Propeller in ihren drehbaren Düsen.
+let M = import("fuchs_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let F = import("fuchs_form.jfs")
+let W = import("jeep_werkzeug.jfs")
+
+let teil = S.teil
+let kiste = S.kiste
+let um_z = wz.um_z
+let um_x = wz.um_x
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let rohr_durch = wz.rohr_durch
+let C = F.C
+let YD = F.YD
+let H = F.H
+
+let _ort = {}
+for g in M.GELENKE { _ort[g.name] = g.ort }
+/// aus dem Bezug des Wagens in den des Gelenks
+fn heim(n, m) { let o = _ort[n]; return m.move(-o[0], -o[1], -o[2]) }
+
+/// eine Tür des Fahrerhauses: das Blech, innen hell, die Scheibe (loch = false: ohne sie), Griffe
+fn tuer(s, scheibe = true) {
+  let g = "tuer ${S.lr(s)}"
+  let n = "gelenk " + g
+  let h = fn(m) { return heim(g, S.seite(s, m)) }
+  let f = S.von_der_seite(F.tuerfenster(0.0))
+  let t = [teil(h(geom.difference(geom.intersection(S.schale(F.K, 0.0, H - 0.010), S.von_der_seite(F.tuer(0.007))), f)), C.tarn, n + " blatt"),
+    teil(h(geom.difference(geom.intersection(S.schale(F.K, H - 0.011, H - 0.002), S.von_der_seite(F.tuer(0.024))), f)), C.innen, n + " innen"),
+    teil(h(geom.difference(S.aufsatz(F.K, S.von_der_seite(F.tuerfenster(-0.030)), 0.010), f)), C.gruen, n + " rahmen"),
+    // außen der lange Griff, die Scharniere am Pfosten, innen Zuziehgriff und Tasche
+    teil(h(geom.merge(F.an_wand(griff(0.300, 0.036), 1.600, 2.420), F.an_wand(kiste(-0.050, -0.016, -0.002, 0.050, 0.016, 0.022).bevel(0.005, 1), 1.700, 2.250, 0.0), geom.merge([geom.cylinder(0.015, 0.085, 10).move(1.440, y - 0.0425, 2.960) for y in [1.330, 1.540]]), geom.merge([kiste(1.404, y - 0.030, 2.860, 1.4995, y + 0.030, 2.946).bevel(0.004, 1) for y in [1.330, 1.540]]))), C.stahl, n + " beschlag"),
+    teil(h(geom.merge(kiste(1.360, 1.290, 2.720, 1.442, 1.440, 2.900).bevel(0.010, 1), kiste(1.395, 1.590, 2.300, 1.445, 1.630, 2.640).bevel(0.008, 1))), C.schwarz, n + " tasche")]
+  if scheibe { t.push(teil(h(geom.intersection(S.schale(F.K, 0.014, 0.034), f)), C.glas, n + " scheibe")) }
+  return t
+}
+
+/// eine Hälfte der Hecktür mit ihrem Winkelspiegel
+fn hecktuer(s) {
+  let g = "hecktuer ${S.lr(s)}"
+  let n = "gelenk " + g
+  let h = fn(m) { return heim(g, S.seite(s, m)) }
+  return [teil(h(geom.merge(geom.intersection(S.schale(F.K, 0.0, H - 0.008), F.hecktuer(1, 0.006)), F.am_heck(platte([runde(-0.230, -0.300, 0.230, 0.300, 0.05)], 0.0, 0.014).rotate_x(90), 0.350, 1.720, -0.001))), C.tarn, n + " blatt"),
+    teil(h(geom.intersection(S.schale(F.K, H - 0.009, H - 0.001), F.hecktuer(1, 0.026))), C.innen, n + " innen"),
+    teil(h(F.am_heck(kiste(-0.095, -0.045, -0.004, 0.095, 0.045, 0.046).bevel(0.008, 1), 0.350, 2.080)), C.gruen, n + " winkelspiegel"),
+    teil(h(F.am_heck(kiste(-0.075, -0.026, 0.040, 0.075, 0.026, 0.049), 0.350, 2.080)), C.optik, n + " winkelspiegel glas"),
+    // (die Rohre der Scharniere drehen um die Achse des Gelenks)
+    teil(geom.merge([S.seite(s, geom.merge(geom.cylinder(0.017, 0.110, 12).move(0, y - 0.055, 0), kiste(-0.130, y - 0.036, -0.004, 0.004, y + 0.036, 0.020).bevel(0.004, 1))).rotate_x(9.82) for y in [0.132, 0.660]]
+      + [h(F.am_heck(rohr_durch(0.012, [[0.0, -0.100, 0.0], [0.0, -0.100, 0.052], [0.0, 0.100, 0.052], [0.0, 0.100, 0.0]], 8), 0.120, 1.720))]), C.stahl, n + " beschlag")]
+}
+
+/// ein flacher Deckel über dem Umriss u(e) (im Bezug des Wagens, e enger), mit Rand, Polster, Griff; hin: die Rohre des Scharniers
+fn _deckel(g, u, scharnier, gr) {
+  let n = "gelenk " + g
+  let h = fn(m) { return heim(g, m) }
+  return [teil(h(geom.merge(platte([u(-0.023)], YD + 0.0155, 0.024, 0.007), platte([u(0.080)], YD + 0.036, 0.010, 0.004))), C.tarn, n + " deckel"),
+    teil(h(platte([u(0.014)], YD - 0.048, 0.064, 0.0)), C.innen, n + " polster"),
+    teil(geom.merge(scharnier + [h(gr)]), C.stahl, n + " beschlag")]
+}
+fn luke_fahrer() {
+  let r = [geom.cylinder(0.011, 0.330, 10).rotate_x(90).move(0, 0.002, -0.165)] + [kiste(-0.110, 0.008, q - 0.030, 0.006, 0.020, q + 0.030).bevel(0.004, 1) for q in [-0.080, 0.080]]
+  return _deckel("luke fahrer", F.luke_fahrer, r, griff(0.130, 0.034).rotate_y(90).move(0.420, YD + 0.045, 1.900))
+}
+fn dachluke(s) {
+  let r = []
+  for q in [-0.260, 0.260] { r.push(geom.cylinder(0.011, 0.128, 10).rotate_x(90).move(0, 0.006, q - 0.064)); r.push(S.seite(s, kiste(-0.120, 0.010, q - 0.040, 0.006, 0.022, q + 0.040).bevel(0.004, 1))) }
+  return _deckel("dachluke ${S.lr(s)}", fn(e) { return F.dachluke(s, e) }, r, griff(0.150, 0.034).rotate_y(90).move(s * 0.180, YD + 0.045, -1.900))
+}
+fn rundluke() {
+  let g = "rundluke"
+  let n = "gelenk " + g
+  let o = fn(m) { return heim(g, m.move(F.RUND[0], YD, F.RUND[1])) }
+  return [teil(o(geom.lathe([[0, 0.0925], [0.372, 0.0925], [0.376, 0.104], [0.350, 0.122], [0.180, 0.136], [0, 0.138]], 44, 40)), C.tarn, n + " deckel"),
+    teil(o(geom.lathe([[0, 0.030], [0.290, 0.030], [0.312, 0.044], [0.312, 0.094], [0, 0.094]], 36, 35)), C.innen, n + " polster"),
+    teil(geom.merge(S.scharnier_x(0.200, 0.012), kiste(-0.090, -0.004, 0.0, 0.090, 0.012, 0.090).bevel(0.005, 1), o(griff(0.140, 0.036).move(0, 0.128, 0.200))), C.stahl, n + " beschlag")]
+}
+
+// ---- fürs Wasser
+
+// das Schwallbrett: halbe Breite, Länge, Dicke jeder Tafel.  Es liegt auf der Bugplatte, die untere Tafel zuunterst, die obere darauf zurückgeklappt
+let SB = [1.020, 0.560, 0.030]
+/// eine Tafel aus Rippen zwischen zwei Blechen: vom Ursprung nach -z, sie liegt auf y = 0
+fn _tafel(l, wabe) {
+  let m = [platte([runde(-SB[0], -l, SB[0], -0.012, 0.02)], 0.0, 0.006, 0.002), platte([runde(-SB[0], -l, SB[0], -0.012, 0.02)], SB[2] - 0.006, 0.006, 0.002)]
+  for s in [1, -1] { for k in 0..12 { m.push(kiste(-0.003, 0.004, -0.024, 0.003, SB[2] - 0.004, 0.024).rotate_y(k % 2 == 0 ? 38 : -38).move(s * (SB[0] - 0.018), 0, -0.036 - (l - 0.060) * k / 11.0)) } }
+  return geom.merge(m)
+}
+fn schwallbrett() {
+  let n = "gelenk schwallbrett"
+  // (der Bezug: die Scharniere an der Nase; die Bugplatte steigt nach hinten an)
+  let l = fn(m) { return m.move(0, 0.006, -0.020).rotate_x(F.BUGW) }
+  return [teil(l(geom.merge(_tafel(SB[1], true), kiste(-0.62, SB[2] - 0.002, -0.50, 0.62, SB[2] + 0.004, -0.47), kiste(-0.62, SB[2] - 0.002, -0.10, 0.62, SB[2] + 0.004, -0.07))), C.tarn, n + " tafel"),
+    teil(geom.merge([S.scharnier_x(1.640, 0.007)] + [geom.merge(S.scharnier_x(0.130, 0.011).move(x, 0, 0), l(kiste(x - 0.050, 0.002, -0.075, x + 0.050, 0.010, 0.020).bevel(0.003, 1))) for x in [-0.505, 0.0, 0.505]] + [l(kiste(s * 1.026 - 0.020, 0.002, -0.250, s * 1.026 + 0.020, 0.028, -0.200).bevel(0.004, 1)) for s in [1, -1]]
+      + [l(kiste(x - 0.055, SB[2] - 0.003, -0.572, x + 0.055, SB[2] + 0.006, -0.480).bevel(0.002, 1)) for x in [-0.720, -0.240, 0.240, 0.720]]), C.stahl, n + " beschlag")]
+}
+fn schwallbrett_oben() {
+  let n = "gelenk schwallbrett oben"
+  // (sein Bezug steht wie der Wagen: die Tafel liegt zurückgeklappt auf der unteren, vom hinteren Scharnier nach vorn hinab)
+  let l = fn(m) { return m.mirror("z").move(0, 0.002, 0.010).rotate_x(F.BUGW) }
+  return [teil(l(_tafel(SB[1] - 0.030, true)), C.tarn, n + " tafel"),
+    teil(geom.merge([geom.merge(S.scharnier_x(0.150, 0.010).move(x, 0, 0), l(kiste(x - 0.050, -0.001, -0.090, x + 0.050, 0.009, 0.010).bevel(0.002, 1))) for x in [-0.720, -0.240, 0.240, 0.720]] + [l(griff(0.120, 0.026).move(0, SB[2] - 0.002, -0.300)), l(kiste(-0.110, SB[2] - 0.002, -0.420, 0.110, SB[2] + 0.012, -0.360).bevel(0.005, 1))]), C.stahl, n + " beschlag")]
+}
+fn streben() {
+  let n = "gelenk streben"
+  let l = []
+  for s in [1, -1] { l.push(rohr_durch(0.011, [[s * 1.092, 0.0, 0.0], [s * 1.092, 0.0, 0.560]], 8).rotate_x(F.BUGW - 1.5)); l.push(S.scharnier_x(0.090, 0.012).move(s * 1.092, 0, 0)); l.push(geom.sphere(0.018, 10, 8).move(s * 1.092, -0.018, 0.560).rotate_x(F.BUGW - 1.5)) }
+  return [teil(geom.merge(l), C.stahl, n + " stangen")]
+}
+fn lenzrohre() {
+  let n = "gelenk lenzrohre"
+  let m = S.lenzrohr(0.055)
+  let h = fn(q, s) { return S.seite(s, q.move(0.900, 0, 0)) }
+  // (eingezogen steht nur der Bogen über dem Deck)
+  return [teil(geom.merge(h(m[0], 1), h(m[0], -1), h(geom.cylinder(0.032, 0.150, 14).move(0, -0.155, 0), 1), h(geom.cylinder(0.032, 0.150, 14).move(0, -0.155, 0), -1)), C.gruen, n + " rohr"), teil(geom.merge(h(m[1], 1), h(m[1], -1)), C.dunkel, n + " loch")]
+}
+fn ruder(s) {
+  let n = "gelenk ruder ${S.lr(s)}"
+  return [teil(geom.merge(S.duese(0.190, 0.230), geom.cylinder(0.052, 0.060, 16).move(0, 0.196, 0), kiste(-0.030, 0.190, -0.100, 0.030, 0.226, 0.100).bevel(0.008, 1)), C.gruen, n + " duese"),
+    // unter der Düse ein schmaler Kiel
+    teil(geom.merge(kiste(-0.007, -0.270, -0.110, 0.007, -0.205, 0.090).bevel(0.003, 1), wz.kranz_y(6, 0.040, 0.254, 0.006, 0.006)), C.stahl, n + " kiel")]
+}
+fn propeller(s) { return [teil(S.propeller(0.188, 4), "panzer_stahl", "gelenk propeller ${S.lr(s)} schraube")] }
+
+fn gelenk(n) {
+  let s = n.ends_with(" r") ? -1 : 1
+  if n.starts_with("tuer") { return tuer(s) }
+  if n.starts_with("hecktuer") { return hecktuer(s) }
+  if n.starts_with("dachluke") { return dachluke(s) }
+  if n.starts_with("ruder") { return ruder(s) }
+  if n.starts_with("propeller") { return propeller(s) }
+  return {"luke fahrer": luke_fahrer, "rundluke": rundluke, "schwallbrett": schwallbrett, "schwallbrett oben": schwallbrett_oben, "streben": streben, "lenzrohre": lenzrohre}[n]()
+}
