@@ -1,0 +1,125 @@
+// (Munster) Das Fahrgestell des Kosak-2: der Leiterrahmen eines leichten Lkw mit zwei Starrachsen an Blattfedern, Getriebe und Wellen, Tank, Batterien,
+// Luftkessel und Auspuff zwischen den Achsen; dazu das Rad und die halbe Achse.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("kosak_2_masse.jfs")
+let F = import("kosak_2_material.jfs")
+let K = import("kosak_2_karosse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let seiten = W.seiten
+let flanke = W.flanke
+let walze = W.walze
+let walze_z = W.walze_z
+let rohr = K.rohr
+let runde = K.runde
+let AZ = M.ACHSEN_Z
+
+// ---- das Rad: 1,09 m hoch, 0,37 breit
+
+let PROFIL = {r: M.ROLLE_R, wulst: 0.276, b: 0.180, tief: 0.024, n: 16, lang: 0.080, schraeg: 24}
+fn felge(n = 30) { return um_x([[0, 0.006], [0.160, 0.006], [0.196, -0.006], [0.222, -0.030], [0.240, -0.120], [0.262, -0.136], [0.290, -0.140], [0.290, -0.118], [0.278, -0.106], [0.278, 0.106], [0.292, 0.120], [0.292, 0.142], [0.268, 0.146], [0.250, 0.126], [0.234, 0.036], [0.206, 0.030], [0.176, 0.044], [0, 0.044]], n, 32) }
+/// das ganze Rad: die Achse im Ursprung entlang x, außen +x; gummi = false: nur die Felge; platt: so hoch steht die Achse ohne Luft; fein = false: im Wrack
+fn laufrad(art = "a", gummi = true, platt = 0.0, fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "laufrad ${art} ${name}")) }
+  if gummi { add(platt > 0.0 ? W.reifen_platt(PROFIL, platt) : W.reifen(PROFIL), F.REIFEN, "reifen") }
+  add(felge(fein ? 30 : 20), F.GRUEN, "felge")
+  let l = um_x([[0, -0.004], [0.023, -0.004], [0.023, 0.0016], [0, 0.0016]], fein ? 10 : 7).rotate_z(24).move(0.0370, 0.191, 0)
+  add(geom.merge([l.rotate_x(45.0 * k + 22.5) for k in 0..8]), F.DUNKEL, "loecher")
+  add(geom.merge([wz.kranz_x(8, 0.140, 0.042, 0.0150, 0.030)] + (fein ? [wz.kranz_x(12, 0.280, 0.141, 0.0075, 0.009)] : [])), F.STAHL, "muttern")
+  // die Nabe mit den Schrauben der Achswelle
+  add(um_x([[0, 0.036], [0.108, 0.036], [0.108, 0.076], [0.098, 0.090], [0.086, 0.094], [0.080, 0.118], [0.060, 0.128], [0, 0.129]], fein ? 24 : 14, 35), F.GRUEN, "nabe")
+  if fein { add(geom.merge(wz.kranz_x(8, 0.070, 0.121, 0.0075, 0.010)), F.STAHL, "nabenschrauben") }
+  if fein { add(geom.merge(wz.rohr_durch(0.0060, [[0.126, 0.0, 0.0], [0.146, 0.026, 0.010], [0.128, 0.130, 0.028], [0.090, 0.200, 0.034], [0.132, 0.252, 0.038]], 6), kiste(0.114, 0.238, 0.020, 0.148, 0.262, 0.056).bevel(0.005, 1)), F.SCHWARZ, "luftleitung") }
+  return t
+}
+
+/// was mit dem Rad auf und ab geht, links, im Bezug der Radmitte (innen -x): die halbe Starrachse, Bremse, Blattfeder, Dämpfer (fein = false: im Wrack)
+fn schwinge(fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  let S = M.SPUR
+  add(geom.merge([um_x([[0, -S], [0.158, -S], [0.150, -S + 0.090], [0.104, -S + 0.170], [0.070, -S + 0.230], [0.070, -0.300], [0.100, -0.250], [0.110, -0.190], [0, -0.190]], fein ? 18 : 12, 35)] + (fein ? [wz.kranz_x(8, 0.128, -S + 0.110, 0.009, 0.020)] : [])), F.SCHWARZ, "achse")
+  add(geom.merge(um_x([[0, -0.190], [0.140, -0.190], [0.196, -0.170], [0.200, -0.060], [0.190, -0.040], [0, -0.040]], fein ? 22 : 14, 35), um_x([[0, -0.042], [0.080, -0.042], [0.080, 0.038], [0, 0.038]], 14)), F.STAHL, "bremse")
+  // die Blattfeder: vier Lagen, auf der Achse mit zwei Bügeln
+  let x0 = -S + 0.452
+  let x1 = -S + 0.520
+  let la = []
+  for k in 0..(fein ? 4 : 2) {
+    let l = 0.560 - 0.120 * k
+    let y = 0.092 - 0.0160 * k + 0.036
+    la.push(wz.blech([[-l, y + 0.055 * l * l / 0.31], [-l * 0.5, y + 0.055 * l * l / 1.24], [0, y], [l * 0.5, y + 0.055 * l * l / 1.24], [l, y + 0.055 * l * l / 0.31]], 0.013, x0, x1))
+  }
+  for z in [-0.560, 0.560] { la.push(walze(0.020, x0 - 0.004, x1 + 0.004, 0.186, z, 10)) }
+  add(geom.merge(la), F.STAHL, "feder")
+  add(geom.merge([kiste(x0 - 0.010, -0.082, -0.062, x1 + 0.010, 0.082, 0.062).bevel(0.006, 1)] + [rohr(0.0085, [[x0 - 0.010, 0.060, z], [x0 - 0.010, 0.152, z], [x1 + 0.010, 0.152, z], [x1 + 0.010, 0.060, z]], 0.012, 5) for z in [-0.040, 0.040]]), F.SCHWARZ, "federbuegel")
+  // der Dämpfer schräg neben der Feder, die Spurstange
+  add(geom.merge(geom.merge(geom.cylinder(0.030, 0.17, 10), geom.cylinder(0.013, 0.30, 7), geom.cylinder(0.035, 0.12, 10).move(0, 0.17, 0)).rotate_x(-22).move(x0 - 0.034, -0.030, 0.100), walze(0.018, x0 - 0.060, x0 + 0.010, -0.020, 0.100, 8), kiste(x0 - 0.050, -0.050, 0.030, x0 - 0.018, 0.010, 0.110)), F.MATT, "daempfer")
+  return t
+}
+
+// ---- Rahmen und Antrieb
+
+let RAHMEN = [0.350, 0.425, 0.715, 0.905]       // innen, außen, unten, oben
+fn rahmen() {
+  let r = RAHMEN
+  let l = zy([[-3.430, r[2] + 0.060], [-3.100, r[2]], [2.520, r[2]], [2.620, r[2] + 0.030], [2.620, r[3]], [-3.430, r[3]]], r[0], r[1])
+  let b = [seiten(l)]
+  for z in [2.480, 0.560, -0.720, -2.480, -3.360] { b.push(kiste(-r[0] - 0.01, r[2] + 0.050, z - 0.045, r[0] + 0.01, r[3] - 0.020, z + 0.045)) }
+  // die Lager der Federn unter und an den Rahmen
+  for a in AZ { for d in [-0.560, 0.560] { b.push(seiten(kiste(0.420, 0.690, a + d - 0.050, 0.446, 0.880, a + d + 0.050))); b.push(seiten(kiste(0.440, 0.770, a + d - 0.040, 0.530, 0.860, a + d + 0.040))); b.push(seiten(kiste(0.526, 0.710, a + d - 0.034, 0.538, 0.860, a + d + 0.034))) } }
+  return geom.merge(b)
+}
+fn _antrieb(add) {
+  add(rahmen(), F.SCHWARZ, "rahmen")
+  add(seiten(geom.merge([um_x([[0, 0.424], [0.0105, 0.424], [0.009, 0.434], [0, 0.435]], 6, 40).move(0, y, z) for z in [-3.000, -0.500, 0.300, 2.380] for y in [0.755, 0.865]])), F.STAHL, "rahmen nieten")
+  // das Getriebe hinter dem Motor, das Verteilergetriebe, die Wellen zu den Achsen
+  add(geom.merge(kiste(-0.170, 0.700, 0.980, 0.170, 1.020, 1.560).bevel(0.040, 1), kiste(-0.130, 0.720, 0.700, 0.130, 0.980, 1.000).bevel(0.030, 1), kiste(-0.200, 0.560, -0.260, 0.220, 0.880, 0.120).bevel(0.040, 1)), F.MOTOR, "getriebe")
+  let w = fn(a, b, r) { return geom.merge(wz.rohr_durch(r, [a, b], 10), walze(r * 1.7, a[0] - 0.045, a[0] + 0.045, a[1], a[2], 10), walze(r * 1.7, b[0] - 0.045, b[0] + 0.045, b[1], b[2], 10)) }
+  add(geom.merge(w([0, 0.850, 0.710], [0, 0.760, 0.110], 0.034), w([0.060, 0.620, 0.110], [0.030, 0.560, 1.460], 0.032), w([0.060, 0.660, -0.250], [0.030, 0.560, -1.440], 0.034)), F.STAHL, "wellen")
+  add(seiten(kiste(0.200, 0.640, -0.120, 0.352, 0.760, -0.020).bevel(0.006, 1)), F.SCHWARZ, "getriebe halter")
+}
+
+// ---- zwischen den Achsen: links der Tank, rechts Batterien, Luftkessel und Auspuff
+
+/// ein Kasten mit Deckel zur Seite: links -> [Kasten, Beschlag]
+fn _kasten(x0, x, y0, y1, z0, z1) {
+  return [geom.merge(kiste(x0, y0, z0, x, y1, z1).bevel(0.012, 1), flanke([runde(z0 + 0.030, y0 + 0.030, z1 - 0.030, y1 - 0.030, 0.02)].map(fn(u) { return [[p[0], p[1]] for p in u] }), x - 0.004, 0.012, 0.004)),
+    geom.merge([walze_z(0.009, z - 0.045, z + 0.045, x + 0.007, y1 - 0.026, 8) for z in [z0 + 0.10, z1 - 0.10]] + [kiste(x + 0.005, y0 + 0.030, z - 0.020, x + 0.018, y0 + 0.090, z + 0.020).bevel(0.004, 1) for z in [z0 + 0.10, z1 - 0.10]])]
+}
+fn _seiten(add) {
+  let u = runde(0.560, 0.480, 1.080, 0.920, 0.100, 3)
+  let r = runde(0.552, 0.472, 1.088, 0.928, 0.106, 3)
+  let z0 = -0.880
+  let z1 = 0.080
+  add(geom.merge(geom.extrude(u, z1 - z0).bevel(0.012, 1, "x").move(0, 0, (z0 + z1) / 2), geom.extrude(r, 0.020).move(0, 0, z0 + 0.010), geom.extrude(r, 0.020).move(0, 0, z1 - 0.010)), F.GRUEN, "tank")
+  let ba = []
+  for z in [-0.680, -0.120] { ba.push(geom.region([runde(0.5515, 0.4715, 1.0885, 0.9285, 0.106, 3), runde(0.560, 0.480, 1.080, 0.920, 0.100, 3)], 0.050, {}).move(0, 0, z - 0.025)); ba.push(kiste(0.420, 0.760, z - 0.045, 0.580, 0.850, z + 0.045)); ba.push(kiste(1.078, 0.690, z - 0.018, 1.100, 0.745, z + 0.018).bevel(0.004, 1)) }
+  ba.push(geom.lathe([[0, -0.01], [0.056, -0.01], [0.056, 0.018], [0.048, 0.028], [0.044, 0.046], [0.026, 0.052], [0, 0.053]], 14, 35).rotate_z(-56).move(1.062, 0.866, -0.400))
+  add(geom.merge(ba), F.SCHWARZ, "tankbaender")
+  // rechts: der Kasten der Batterien, dahinter zwei Luftkessel quer untereinander, der Schalldämpfer
+  let q = _kasten(0.560, 1.080, 0.520, 0.920, -0.420, 0.080)
+  add(q[0].mirror("x"), F.TARN, "batteriekasten")
+  add(geom.merge(q[1], kiste(0.420, 0.780, -0.380, 0.580, 0.850, -0.020)).mirror("x"), F.STAHL, "batteriekasten beschlag")
+  add(geom.merge([um_z([[0, -0.900], [0.060, -0.896], [0.096, -0.870], [0.100, -0.850], [0.100, -0.500], [0.096, -0.480], [0.060, -0.454], [0, -0.450]], 16, 40).move(-0.960, y, 0) for y in [0.610, 0.826]]), F.GRUEN, "luftkessel")
+  add(geom.merge([kiste(-1.066, 0.500, z - 0.014, -0.850, 0.512, z + 0.014) for z in [-0.780, -0.580]] + [kiste(-0.862, 0.500, z - 0.014, -0.850, 0.936, z + 0.014) for z in [-0.780, -0.580]] + [kiste(-0.856, 0.780, z - 0.030, -0.420, 0.850, z + 0.030) for z in [-0.780, -0.580]]), F.SCHWARZ, "luftkessel halter")
+  add(geom.merge(um_z([[0, -0.860], [0.090, -0.860], [0.130, -0.840], [0.136, -0.820], [0.136, -0.180], [0.130, -0.160], [0.090, -0.140], [0, -0.140]], 16, 40).move(-0.680, 0.600, 0), rohr(0.040, [[-0.300, 0.840, 1.700], [-0.300, 0.660, 1.560], [-0.300, 0.600, 0.900], [-0.300, 0.590, 0.500], [-0.680, 0.600, 0.120], [-0.680, 0.600, -0.150]], 0.12, 9), rohr(0.040, [[-0.680, 0.600, -0.850], [-0.680, 0.600, -0.905], [-0.900, 0.440, -0.915], [-1.090, 0.420, -0.915]], 0.06, 9)), F.AUSPUFF, "auspuff")
+}
+/// das Ersatzrad am rechten Heckflügel: im Bezug seiner Mitte, außen -z
+fn ersatzrad(gummi = true) { return [teil(p.m.rotate_x(20).rotate_y(90), p.mat, p.name.replace("laufrad a", "rad")) for p in laufrad("a", gummi, 0.0, false)] }
+
+/// alles Feste am Fahrgestell -> Teile "wanne ..."
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _antrieb(add)
+  _seiten(add)
+  return t
+}

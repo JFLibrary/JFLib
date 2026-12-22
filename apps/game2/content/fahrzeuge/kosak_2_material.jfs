@@ -1,0 +1,67 @@
+// (Munster) Die Farben des Kosak-2: ein einfaches Oliv, matt, an den Kanten abgenutzt und unten staubig; das Übrige: panzer_material.jfs
+let _defs = [
+  ["kosak_2_tarn", {texture: "armor_paint", color: "#59603f", tile: 4.0, wear: 0.80, seed: 441}],
+  ["kosak_2_gruen_lack", {texture: "armor_paint", color: "#4d5438", tile: 2.0, wear: 0.42, seed: 442}],
+  ["kosak_2_dunkel_lack", {texture: "armor_paint", color: "#3f4530", tile: 2.0, wear: 0.36, seed: 443}],
+  ["kosak_2_schwarz_lack", {texture: "armor_paint", color: "#22231f", tile: 1.8, wear: 0.35, seed: 444}],
+  ["kosak_2_innen_lack", {texture: "paint", color: "#767c6c", tile: 1.4, wear: 0.20, seed: 445}],
+  ["kosak_2_boden", {texture: "rubber", color: "#34332e", tile: 0.5, wear: 0.65, seed: 446}],
+  ["kosak_2_brett", {texture: "paint", color: "#26282a", tile: 0.6, wear: 0.25, seed: 447}],
+  ["kosak_2_sitz", {texture: "linen", color: "#3a3d30", tile: 0.4, wear: 0.35, count: 64, seed: 448}],
+  ["kosak_2_gurt", {texture: "linen", color: "#7d7a58", tile: 0.2, wear: 0.3, count: 40, seed: 449}],
+  ["kosak_2_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.6, wear: 0.35, seed: 450}],
+  ["kosak_2_gummi", {color: "#1c1c1a", roughness: 0.92}],
+  ["kosak_2_auspuff", {texture: "cast_iron", color: "#4f423b", tile: 0.5, wear: 0.75, seed: 451}],
+  ["kosak_2_motor", {texture: "cast_iron", color: "#5e625e", tile: 0.4, wear: 0.45, seed: 452}],
+  ["kosak_2_blank", {texture: "zinc", color: "#7b7f7b", tile: 0.6, wear: 0.4, seed: 453}],
+  ["kosak_2_waffe", {texture: "armor_paint", color: "#2c2c2a", tile: 0.8, wear: 0.25, seed: 454}],
+  ["kosak_2_messing", {texture: "brass", color: "#b98f48", tile: 0.2, wear: 0.3, seed: 455}],
+  ["kosak_2_scheibe", {color: "#8fa79d", roughness: 0.05, alpha: 0.28}],
+  ["kosak_2_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
+  ["kosak_2_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["kosak_2_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["kosak_2_orange", {color: "#c96a1e", roughness: 0.3}],
+  // ---- die Wracks
+  ["kosak_2_verkohlt_tarn", {texture: "burnt", color: "#494d3a", color2: "#4a3a2c", tile: 2.8, wear: 0.62, seed: 456}],
+  ["kosak_2_rost_brand", {texture: "burnt", color: "#735440", color2: "#5f4431", tile: 2.2, wear: 1.0, seed: 457}],
+  ["kosak_2_angesengt", {texture: "burnt", color: "#302821", color2: "#241f1a", tile: 0.9, wear: 0.0, seed: 458}],
+  ["kosak_2_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 459}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
+
+let TARN = "kosak_2_tarn"
+let GRUEN = "kosak_2_gruen_lack"
+let MATT = "kosak_2_dunkel_lack"
+let SCHWARZ = "kosak_2_schwarz_lack"
+let INNEN = "kosak_2_innen_lack"
+let BODEN = "kosak_2_boden"
+let BRETT = "kosak_2_brett"
+let SITZ = "kosak_2_sitz"
+let GURT = "kosak_2_gurt"
+let REIFEN = "kosak_2_reifen"
+let GUMMI = "kosak_2_gummi"
+let AUSPUFF = "kosak_2_auspuff"
+let MOTOR = "kosak_2_motor"
+let BLANK = "kosak_2_blank"
+let WAFFE = "kosak_2_waffe"
+let MESSING = "kosak_2_messing"
+let GLAS = "kosak_2_scheibe"
+let SPRUNG = "kosak_2_sprung"
+let LICHT = "kosak_2_licht"
+let SPIEGEL = "kosak_2_spiegel"
+let ORANGE = "kosak_2_orange"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let WEISS = "panzer_weiss"
+let ROT = "panzer_rot"
+let OPTIK = "panzer_optik"
+let HOLZ = "panzer_holz"
+let PLANE = "panzer_plane"
+
+// ---- verbrannt
+let VERKOHLT = "kosak_2_verkohlt_tarn"
+let ROST = "kosak_2_rost_brand"
+let SENG = "kosak_2_angesengt"
+let ASCHE = "kosak_2_asche"
+let STAHLB = "panzer_stahl_brand"
+let RUSS = "panzer_russ"
