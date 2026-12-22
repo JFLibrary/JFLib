@@ -105,8 +105,9 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
     if p.wasser.spiegel.is_none() || p.steht_gehalten() && !p.wasser.schwimmt(bau.w.masse) {
         return;
     }
-    // ---- a fire goes out where the water comes to the hull's middle
-    if p.schaden.brennt > 0.0 && p.wasser.tiefe > bau.mitte.y {
+    // ---- a fire goes out where the water comes to the hull's middle, however it lies
+    let m = l.transform_point(bau.mitte);
+    if p.schaden.brennt > 0.0 && w.spiegel(m.x, m.z).is_some_and(|s| s > m.y) {
         p.schaden.brennt = 0.0;
     }
     let wellig = crate::schwimmen::wellig(p, w);

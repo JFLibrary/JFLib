@@ -135,6 +135,8 @@ pub const CMD_UEBUNG: u32 = 98;
 pub const CMD_RAEUMEN: u32 = 90;
 /// (Munster, water) t_schwimmen_bilder::stellen: a vehicle that swims at the river, the player in it
 pub const CMD_SCHWIMMEN: u32 = 92;
+/// (Munster, water) t_fluss_bilder::stellen: a tank at the ford or at a ramp into the river, the player at its bank
+pub const CMD_FLUSS: u32 = 62;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -2501,6 +2503,16 @@ impl App for App2 {
                 if let Some(s) = self.spiel.as_mut() {
                     crate::t_hud::stellen(s, arg as usize);
                 }
+            }
+            CMD_FLUSS if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Err(e) = crate::t_fluss_bilder::stellen(s, arg as usize) {
+                        panic!("cmd {id} {arg}: {e}");
+                    }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
             }
             CMD_SCHWIMMEN if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {

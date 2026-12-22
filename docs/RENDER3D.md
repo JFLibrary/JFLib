@@ -80,7 +80,7 @@ for i in &imported.instances { scene.add(*i)?; }
   `Scene::take_pass_times() -> Vec<PassTimes>` (was Pflanzen und ferne Schatten je Bild auf der GPU brauchen); `PLANTS_WGSL`, `FAR_SHADOW_WGSL` und ihre SPIR-V-Wörter.
 - **(GAME2, der Fluss) Wasser** ([Wasser](#wasser-game2-der-fluss)): `Scene::set_water(Option<&Water>)`, `has_water()`, `set_water_look(&WaterLook)`, `set_ripples(&[Ripple])`, zum Testen
   `ripple_field()`; `Water { corner, cell, size, cells, look, detail }` (`new`, `middle`, `look_around`), `WaterCell { level, flow, foam, skyline }` (`DRY`, `at`), `WaterLook`, `WaterDetail`
-  (`for_class`), `Ripple` (`new`, `foaming`), `RIPPLES_MAX`; `PlantKind::heights`; `Effect::{Splash, Churn, Mist}`.
+  (`for_class`), `Ripple` (`new`, `foaming`), `RIPPLES_MAX`; `PlantKind::heights`, `near`; `Effect::{Splash, Churn, Mist}`.
 - **Die Tabelle der Split-Sum-Näherung**: `DFG`, `DFG_N`, `dfg_table()` ([PBR](#pbr-g5c)).
 - **Umgebungslicht** ([Umgebung](#umgebungslicht-g5c)): `Renderer::set_environment(&EnvironmentData::{Sky(Sky), Faces { size, rgba }})`, `Sky { zenith, horizon, ground, sun, glow }` (`Sky::DEFAULT`, `radiance(richtung)`), `Scene::set_environment(Option<f32>)` (Some(k): die Umgebung mal k statt `Sun::ambient`), zum Testen `Renderer::environment() -> Option<&Environment { size, levels, sh }>`, `env_dir`, `env_face`, `to_half`, `from_half`, `SKY_SIZE`.
 - **Punkt- und Spotlichter** ([Lichter](#punkt--und-spotlichter-g5c)): `Scene::set_lights(&[Light])`, `Scene::lights()`, `Light { kind, pos, direction, color, intensity, range }`, `Light::point(pos, color, intensity, range)`, `LightKind::{Point, Spot { inner, outer }}`; aus glTF `Imported::lights` und `Imported::suns`.
@@ -979,6 +979,7 @@ scene.update_plant_mask([x, z], [w, h], &neue)?;                     // gegraben
 - **Wind**: Böen ziehen als Rauschen mit dem Wind über das Land; `cs_plants` rechnet die Biegung am Ort für dieses und das letzte Bild, der Vertex-Shader
   biegt (oben mehr als unten, dazu ein Flattern je Halm) und gibt beide Orte weiter: die Bewegung für die [zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5).
   Was sich auf dem Schirm um weniger als 0,12 Pixel bewegt, gilt als still: die Ferne kommt so zur Ruhe wie das Land.
+- **Vor dem Auge**: `near` (m, 0: nie) lässt eine hohe Art dicht vor der Kamera zurückweichen, bei `near` ist sie weg, beim Doppelten ganz da: Schilf ist höher als ein Mensch.
 - **Höhenband**: `heights = [von, bis]` lässt eine Art nur zwischen zwei Höhen der Welt wachsen (Vorgabe: überall), an beiden Enden auf einem Zehntel (höchstens 25 cm) dünner: Schilf im Flachwasser und am nassen Rand. (Mit einem harten Rand kamen und gingen dort Pflanzen: Der Boden unter ihnen rückt mit den Stufen des Geländes um Millimeter.)
 - **Niedergefahren**: Der zweite Wert der Maske legt sie hin. Nah fragt jede Ecke die Maske selbst: eine Spur von einem halben Meter geht durch ein
   Polster von zwei Metern, dunkler und flach.

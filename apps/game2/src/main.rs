@@ -146,6 +146,7 @@ mod t_abwurf;
 mod t_abwurf_bilder;
 mod t_raeumen_bilder;
 mod t_schwimmen_bilder;
+mod t_fluss_bilder;
 mod t_anhaenger;
 mod t_schwimmen;
 mod t_c5;

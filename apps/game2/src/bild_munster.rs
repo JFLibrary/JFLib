@@ -413,6 +413,11 @@ fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads:
             lege(p, uv, ix, ort)?;
         }
     }
+    // (water: the paved bank, its ramps, the places before the ditch's crossings)
+    for q in game2_core::fluss::platten() {
+        let (p, uv, ix, ort) = crate::bild_wasser::platte(g, q);
+        lege(p, uv, ix, ort)?;
+    }
     let mut platte = |x0: f64, z0: f64, x1: f64, z1: f64| {
         let ort = Vec3::new(0.5 * (x0 + x1), 0.0, 0.5 * (z0 + z1));
         let y = g.hoehe(ort.x, ort.z) as f32;
@@ -840,6 +845,7 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
     let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, gruen)], 24.0), PlantLevel::new(&[(weit, gruen)], 0.0)], 2.2);
     (a.spacing, a.density, a.full, a.reach, a.grow) = (0.42, 0.95, 60.0, 420.0, 2.4);
     (a.layers, a.from, a.to, a.steepest) = ([1.0; 4], -1.0, 0.0, 0.9);
+    a.near = 1.3;
     a.heights = [(game2_core::fluss::SPIEGEL - 0.36) as f32, (game2_core::fluss::SPIEGEL + 0.34) as f32];
     (a.size, a.sway, a.foot, a.soft, a.upright, a.lies) = ([0.62, 1.1], 0.55, 0.55, 0.25, 1.0, 0.9);
     (a.patch, a.patches, a.through, a.ground, a.shadow, a.seed) = (26.0, 0.62, 0.45, 0.35, Some(1), 71);
