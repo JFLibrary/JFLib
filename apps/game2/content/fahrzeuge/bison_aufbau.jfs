@@ -44,7 +44,7 @@ let GELB = "bison_gelb"
 // ---- die Schränke hinter der Kabine
 
 /// was eine Tür auf der linken Flanke trägt: das Blatt, Scharniere vorn oder hinten, flache Griffe [[z, y], ...]
-fn _blatt(z0, y0, z1, y1, x, d = 0.012) { return flanke([runde(z0, y0, z1, y1, 0.012, 2)], x - 0.002, d + 0.002, 0.004) }
+fn blatt(z0, y0, z1, y1, x, d = 0.012) { return flanke([runde(z0, y0, z1, y1, 0.012, 2)], x - 0.002, d + 0.002, 0.004) }
 fn _griffe(p, x) { return geom.merge([geom.merge(flanke([runde(q[0] - 0.062, q[1] - 0.030, q[0] + 0.062, q[1] + 0.030, 0.008, 2)], x - 0.002, 0.008, 0.003), kiste(x + 0.004, q[1] - 0.014, q[0] - 0.045, x + 0.018, q[1] + 0.014, q[0] + 0.030).bevel(0.004, 1)) for q in p]) }
 
 let SCHRANK = [2.365, 2.925, 3.060]    // z hinten, vorn, oben
@@ -54,7 +54,7 @@ fn _schraenke(add) {
   let z1 = SCHRANK[1]
   let y1 = SCHRANK[2]
   add(kiste(0.600, 1.498, z0, 1.338, y1, z1).bevel(0.012, 1), LACK, "schrank l")
-  add(_blatt(z0 + 0.030, 1.560, z1 - 0.075, y1 - 0.040, 1.338), LACK, "schrank l tuer")
+  add(blatt(z0 + 0.030, 1.560, z1 - 0.075, y1 - 0.040, 1.338), LACK, "schrank l tuer")
   let b = []
   for k in 0..4 { let y = 1.700 + 0.390 * k; b.push(kiste(1.340, y - 0.012, z1 - 0.330, 1.362, y + 0.012, z1 - 0.015).bevel(0.003, 1)); b.push(geom.cylinder(0.014, 0.070, 10).move(1.352, y - 0.035, z1 - 0.040)) }
   for k in 0..2 { b.push(walze(0.012, 1.348, 1.372, 1.700 + 1.170 * k, z1 - 0.330, 8)) }
@@ -64,7 +64,7 @@ fn _schraenke(add) {
   let r = []
   r.push(kiste(0.600, 1.498, 2.300, 1.330, 3.120, 2.620).bevel(0.012, 1))
   add(geom.merge(r).mirror("x"), LACK, "schrank r")
-  add(geom.merge(_blatt(2.325, 1.560, 2.595, 3.080, 1.330)).mirror("x"), LACK, "schrank r tuer")
+  add(geom.merge(blatt(2.325, 1.560, 2.595, 3.080, 1.330)).mirror("x"), LACK, "schrank r tuer")
   add(_griffe([[2.460, 2.200]], 1.342).mirror("x"), SCHWARZ, "schrank r griff")
   let lf = [kiste(0.680, 2.480, 2.618, 1.270, 3.000, 2.960).bevel(0.030, 2)]
   for k in 0..8 { lf.push(kiste(1.262, 2.530 + 0.056 * k, 2.660, 1.284, 2.552 + 0.056 * k, 2.930)) }
@@ -123,8 +123,8 @@ fn _aufbau(add) {
   // die Mitte zwischen den Wänden: vorn der hohe Kasten, hinten die Wanne, in der Winden und Ausleger liegen
   add(geom.merge(kiste(-0.592, 1.275, -0.300, 0.592, 2.900, VORN - 0.020), kiste(-0.592, 1.275, F.HECK + 0.004, 0.592, 1.780, -0.290)), LACK, "aufbau mitte")
   // die Doppeltür vorn, die zwei Klappen hinten; ihre Griffe, die Dichtlippen darüber
-  add(seiten(geom.merge(_blatt(0.200, 1.480, 0.830, 2.760, WAND[1]), _blatt(-0.450, 1.480, 0.180, 2.760, WAND[1]))), LACK, "aufbau tueren")
-  add(seiten(geom.merge(_blatt(-2.120, 1.900, -1.160, 2.420, WAND[1]), _blatt(-3.560, 1.880, -2.600, 2.390, WAND[1]))), LACK, "aufbau klappen")
+  add(seiten(geom.merge(blatt(0.200, 1.480, 0.830, 2.760, WAND[1]), blatt(-0.450, 1.480, 0.180, 2.760, WAND[1]))), LACK, "aufbau tueren")
+  add(seiten(geom.merge(blatt(-2.120, 1.900, -1.160, 2.420, WAND[1]), blatt(-3.560, 1.880, -2.600, 2.390, WAND[1]))), LACK, "aufbau klappen")
   add(seiten(_griffe([[0.290, 1.760], [0.090, 1.760]], WAND[1] + 0.012)), SCHWARZ, "aufbau griffe")
   add(seiten(geom.merge([geom.merge(flanke([runde(z - 0.034, 1.950, z + 0.034, 2.110, 0.008, 2)], WAND[1] + 0.010, 0.010, 0.003), kiste(WAND[1] + 0.018, 1.985, z - 0.016, WAND[1] + 0.032, 2.075, z + 0.016).bevel(0.004, 1)) for z in [-1.640, -3.080]])), SCHWARZ, "aufbau klappengriffe")
   add(seiten(geom.merge([kiste(WAND[1] + 0.018, 2.050, z - 0.012, WAND[1] + 0.034, 2.072, z + 0.012) for z in [-1.640, -3.080]])), GELB, "aufbau klappenmarken")
