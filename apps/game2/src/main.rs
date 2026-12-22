@@ -28,11 +28,12 @@
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
-//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer
+//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer, (wave 5, part 2) fahrten
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
 //                                  inside, the car; morning and evening) (src/bilder.rs)
+//   game2 --fahrten-bilder DIR [--nur NAME,..]   (wave 5, part 2) the errands, the taxi, the tram shift (src/bilder_fahrten.rs)
 //   game2 --verkehr-bilder DIR [--nur NAME,..]   (wave 5) pictures of the tram and the traffic offscreen (src/bilder_verkehr.rs)
 //   game2 --bench                  the frame's time offscreen at 1920 x 1080 (src/messung.rs): the quarter loading as in the
 //                                  window (with and without the textures' budget), three views, the scripted play; CPU and
@@ -69,6 +70,7 @@ extern crate alloc;
 mod ansichten;
 mod app;
 mod bild_bank;
+mod bild_fahrten;
 mod bild_leute;
 mod bild_munster;
 mod bild_krater;
@@ -80,10 +82,12 @@ mod bild_panzer;
 mod bild_rauch;
 mod bild_verkehr;
 mod bilder;
+mod bilder_fahrten;
 mod bilder_verkehr;
 mod frisch;
 mod im_bild;
 mod flug_hud;
+mod fahrten_hud;
 mod fuhrpark;
 mod geschuetz_hud;
 mod klang;
@@ -98,6 +102,7 @@ mod ruhe;
 mod ruhe_fenster;
 mod spielerkarte;
 mod stadtrauch;
+mod stadtplan;
 mod szene;
 mod t_anhaenger;
 mod takt;
@@ -105,6 +110,7 @@ mod taktfenster;
 mod t_auto;
 mod t_boden;
 mod t_daten;
+mod t_fahrten;
 mod t_grenzen;
 mod t_kamera;
 mod t_klang;
@@ -198,7 +204,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "fahrten"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -241,6 +247,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "militaer" => t_militaer::run(&mut c),
             // (military wave 1) the player's weapons
             "waffen" => t_waffen::run(&mut c),
+            // (wave 5, part 2) errands, taxi rides
+            "fahrten" => t_fahrten::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -288,6 +296,10 @@ fn run() -> i32 {
     }
     if flag("--munster-schlacht") {
         return t_munster::schlacht();
+    }
+    // (wave 5, part 2) the errands, the taxi, the tram shift
+    if let Some(dir) = arg("--fahrten-bilder") {
+        return bilder_fahrten::run(&dir);
     }
     // (wave 5) pictures of the town's people, their measurement
     if let Some(dir) = arg("--leute-bilder") {

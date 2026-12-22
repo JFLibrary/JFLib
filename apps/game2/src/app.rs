@@ -402,6 +402,9 @@ pub struct App2 {
     /// (military wave 1) the military home screen, the player's map on the training area
     heim: crate::militaer::Heim,
     spielerkarte: crate::spielerkarte::Spielerkarte,
+    /// (wave 5, part 2) the town's plan (M), what the errands' HUD remembers
+    stadtplan: crate::stadtplan::Stadtplan,
+    fahrten_merk: crate::fahrten_hud::Merk,
 }
 
 /// (S33) how often `--beobachten` looks at the disk, how long its line stays (us)
@@ -508,6 +511,8 @@ impl App2 {
             zeile: (String::new(), 0),
             heim: crate::militaer::Heim::neu(if scripted { "mem://game2/militaer.ini" } else { "config://militaer.ini" }),
             spielerkarte: crate::spielerkarte::Spielerkarte::default(),
+            stadtplan: crate::stadtplan::Stadtplan::default(),
+            fahrten_merk: crate::fahrten_hud::Merk::default(),
         };
         let mut a = a;
         if crate::flag("--beobachten") {
@@ -589,6 +594,8 @@ impl App2 {
         // ((military wave 1) the player where the home screen says, on the side it says)
         crate::militaer::aufstellen(&mut s, &self.heim.wahl);
         self.spielerkarte.neues_spiel();
+        self.stadtplan.offen = false;
+        self.fahrten_merk = crate::fahrten_hud::Merk::default();
         self.zk = Zellkoerper::neu();
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
@@ -648,6 +655,13 @@ impl App2 {
             if let Some(l) = s.leben.as_mut() {
                 l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);
                 l.passanten.phase = if self.zeit == Tageszeit::Abend { game2_core::passanten::Phase::Abend } else { game2_core::passanten::Phase::Morgen };
+            }
+            // (part 2) the errands, the taxi rides
+            if let Some(n) = s.leben.as_ref().map(|l| l.verkehr.netz.clone()) {
+                match game2_core::fahrten::Daten::eingebaut() {
+                    Ok(d) => s.fahrten_an(Arc::new(d), n),
+                    Err(e) => panic!("{e}"),
+                }
             }
         }
         // the cells already in (a second game): their collision again
@@ -1257,6 +1271,12 @@ impl App2 {
             App2::block(ui, w - m, m, 2, &[t(&titel), t(&schritt)], true);
         }
         }
+        // (wave 5, part 2) the errands, the passenger, the way
+        if s.karte.is_none() {
+            let plan = self.stadtplan.plan();
+            let oben = if s.auftrag().is_some() { m + ui.dp(68) } else { m };
+            crate::fahrten_hud::zeichnen(ui, w, h, s, &plan, &mut self.fahrten_merk, oben);
+        }
         // the car's speed and gear
         let unten = h - m - ui.dp(44);
         if s.modus == Modus::ImAuto {
@@ -1657,6 +1677,12 @@ impl App for App2 {
                             continue;
                         }
                     }
+                    // ((wave 5, part 2) in the town M unfolds the plan, M or Esc folds it)
+                    if !self.heide && self.zustand == Zustand::Spielen && !k.repeat && (code == plat::KC_M || code == plat::KC_ESCAPE && self.stadtplan.offen) {
+                        self.stadtplan.offen = !self.stadtplan.offen;
+                        self.esc = self.ver;
+                        continue;
+                    }
                     if !k.repeat {
                         match code {
                             plat::KC_ESCAPE => {
@@ -1728,6 +1754,9 @@ impl App for App2 {
             }
             self.pad.auf = false;
             self.pad.springen = false;
+        }
+        if !self.heide && self.zustand == Zustand::Spielen && self.pad.zurueck {
+            self.stadtplan.offen = !self.stadtplan.offen;
         }
         if karte_offen && self.spielerkarte.offen {
             let p = self.pad;
@@ -1820,6 +1849,9 @@ impl App for App2 {
                             ui.focus(ID_VIEW);
                         }
                     }
+                }
+                if let Some(s) = self.spiel.as_ref().filter(|s| self.stadtplan.offen && s.karte.is_none()) {
+                    self.stadtplan.zeichnen(ui, w, h, s, crate::fahrten_hud::ziel(s));
                 }
             }
             Zustand::Pause => {
