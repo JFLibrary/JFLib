@@ -83,7 +83,7 @@ fn traeger(g, nation, k, p) {
   if nation == "ua" {
     g.rumpf = T.teil(g, "traeger", "weste", k.k.mesh(1), "rumpf", "koerper")
     _platten(s, p, "weste")
-    T.schlaufen(s, HUELLE, "v", [1.21, 1.252, 1.294], -0.112, 0.112, 0.0)
+    T.schlaufen(s, HUELLE, "v", [1.21, 1.252, 1.294], -0.112, 0.112, -0.002)
     T.schlaufen(s, HUELLE, "h", [1.08, 1.135, 1.19, 1.245, 1.3], -0.114, 0.114, 0.0)
     // die Seiten: ein hohes Blatt mit zwei Reihen, vorn von einer Klappe überdeckt
     for e in _SEITEN {
@@ -100,7 +100,7 @@ fn traeger(g, nation, k, p) {
     _oben(g, 0.102, 0.032)
     // der Abbinder am linken Riemen: aufgerolltes Band, der Knebel, der helle Streifen für die Uhrzeit
     let a = T.satz()
-    T.rein(a, "schnalle", T.kl(0.03, 0.078, 0.013, 0.004).move(0, 0, 0.0065))
+    T.rein(a, "schnalle", T.kl(0.03, 0.078, 0.019, 0.004).move(0, 0, 0.0035))
     T.rein(a, "rot", T.kl(0.031, 0.02, 0.0135, 0.004).move(0, 0.024, 0.0068))
     T.rein(a, "weiss", T.kl(0.0305, 0.011, 0.0135, 0.004).move(0, -0.006, 0.0068))
     T.rein(a, "polster", geom.cylinder(0.0042, 0.07, 8).move(0.004, -0.035, 0.0155))
@@ -112,7 +112,7 @@ fn traeger(g, nation, k, p) {
     T.schlaufen(s, HUELLE, "v", [1.21, 1.252, 1.294], -0.122, 0.122, 0.0)
     T.schlaufen(s, HUELLE, "h", [1.1, 1.18, 1.26], -0.12, 0.12, 0.0)
     // die Rückenschiene
-    T.rein(s, "tasche", T.blatt(HUELLE, "h", [{y: 1.058, x0: -0.021, x1: 0.021}, {y: 1.2, x0: -0.021, x1: 0.021}, {y: 1.375, x0: -0.021, x1: 0.021}], 0.0055, 0.008, 2))
+    T.rein(s, "tasche", T.blatt(HUELLE, "h", [{y: 1.058, x0: -0.021, x1: 0.021}, {y: 1.2, x0: -0.021, x1: 0.021}, {y: 1.375, x0: -0.021, x1: 0.021}], 0.0055, 0.014, 2))
     // die Seiten im Muster, an der Vorderkante zwei Riemen mit Schnallen
     for e in _SEITEN {
       T.rein(s, "weste", T.blatt(k, e, [{y: 1.034, x0: -0.096, x1: 0.096}, {y: 1.1, x0: -0.098, x1: 0.098}, {y: 1.172, x0: -0.094, x1: 0.094}], 0.005, 0.01, 5, 1))
@@ -126,7 +126,7 @@ fn traeger(g, nation, k, p) {
     } }
     // (breit: von neben dem Hals bis auf die Schulter)
     _riemen(g, k, "weste", 0.0095, [0.068, 0.088, 0.108, 0.128, 0.148], [0.094, 0.108, 0.122])
-    _oben(g, 0.106, 0.036)
+    _oben(g, 0.1, 0.032)
   }
   if nation == "fr" {
     g.rumpf = T.teil(g, "traeger", "weste", k.k.mesh(1), "rumpf", "koerper")
@@ -215,7 +215,7 @@ fn magazintaschen(g, nation, zahl = 0) {
     let xs = zahl > 0 ? [-0.114, -0.041] : [-0.111, -0.037, 0.037, 0.111]
     for x in xs {
       let t = T.satz()
-      T.rein(t, "tasche", T.umriss([[-0.031, -0.055], [0.031, -0.055], [0.034, 0.022], [-0.034, 0.022]], 0.032, 0.006))
+      T.rein(t, "tasche", T.umriss([[-0.031, -0.055], [0.031, -0.055], [0.034, 0.022], [-0.034, 0.022]], 0.0338, 0.006).move(0, 0, -0.0018))
       T.rein(t, "gurt", T.kl(0.0695, 0.018, 0.0335, 0.003).move(0, 0.008, 0.0166))
       T.rein(t, "naht", T.kl(0.0635, 0.003, 0.0325, 0).move(0, -0.041, 0.0163))
       T.rein(t, "schnalle", T.umriss([[-0.025, 0.0], [0.024, 0.0], [0.0265, 0.05], [-0.0215, 0.056]], 0.018, 0.003).move(0, 0, 0.007))
@@ -240,11 +240,11 @@ fn magazintaschen(g, nation, zahl = 0) {
     // zwei breite Doppeltaschen, je zwei Klappen mit Schnallen nebeneinander; in der Mitte ein schmales Fach mit Messer und Lampe
     for x in (zahl > 0 ? [-0.074] : [-0.0745, 0.0745]) {
       let t = T.satz()
-      T.rein(t, "tasche", T.umriss([[-0.05, -0.052], [0.05, -0.052], [0.054, 0.05], [-0.054, 0.05]], 0.035, 0.007))
+      T.rein(t, "tasche", T.umriss([[-0.049, -0.05], [0.049, -0.05], [0.054, 0.05], [-0.054, 0.05]], 0.035, 0.005))
       T.rein(t, "naht", T.kl(0.102, 0.003, 0.034, 0).move(0, -0.042, 0.0177))
       T.rein(t, "naht", T.kl(0.003, 0.05, 0.004, 0).move(0, -0.018, 0.034))
       for e in [-0.0268, 0.0268] {
-        T.rein(t, "tasche", T.umriss([[-0.0195, -0.004], [0.0195, -0.004], [0.0232, 0.008], [0.0232, 0.0555], [-0.0232, 0.0555], [-0.0232, 0.008]], 0.0378, 0.004).move(e, 0, 0.0017))
+        T.rein(t, "weste", T.umriss([[-0.0195, -0.004], [0.0195, -0.004], [0.0232, 0.008], [0.0232, 0.0555], [-0.0232, 0.0555], [-0.0232, 0.008]], 0.0378, 0.004).move(e, 0, 0.0017))
         T.rein(t, "gurt", T.kl(0.017, 0.034, 0.004, 0).move(e, -0.012, 0.0385))
         T.schnalle(t, 0.023, 0.015, 0.0398, -0.004, e)
       }
