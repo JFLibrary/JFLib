@@ -1,0 +1,107 @@
+// (Munster) Was die F-16AM trägt, und was hinten herauskommt: die Pylone unter den Flügeln mit ihren Schienen und Schlössern, drei Arten von Lasten in den
+// Gruppen des Eurofighters, nur anders geformt (jede für sich, ihre Mitte im Ursprung, die Nase nach +z), die eine Schubdüse.
+
+let M = import("f_16am_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let f3 = import("f35_form.jfs")
+let jw = import("su_35s_werkzeug.jfs")
+let fo = import("f_16am_form.jfs")
+let ze = import("f_16am_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let FK = "f16_flugkoerper"
+let BO = "f16_bombe"
+let BAND = "eurofighter_band"
+
+/// n Flossen rundum im Profil: Punkte [Abstand vom Rumpf, z]
+fn _fl(n, ab, r, pts, d = 0.007) { return geom.merge([geom.prism([[r + p[0], p[1]] for p in pts], d).move(0, -d / 2, 0).rotate_z(ab + 360.0 * k / n) for k in 0..n]) }
+fn _spitz(r, z0, z1, n = 7) { let l = []; for k in 0..n { let f = 1.0 * k / n; l.push([r * math.sqrt(math.max(0.0, 1 - f * f * (0.35 + 0.65 * f))), z0 + (z1 - z0) * f]) }; l.push([0, z1]); return l }
+fn _ring(r, z0, z1, n = 20) { return um_z([[r - 0.001, z0], [r + 0.0016, z0], [r + 0.0016, z1], [r - 0.001, z1]], n) }
+/// der kurze: schlank, vorn vier dreieckige Ruder, hinten vier Flächen mit Rollen an den Ecken
+fn iris() {
+  let r = 0.0635
+  let t = [teil(um_z([[0, -1.450], [0.044, -1.450], [0.054, -1.442], [r, -1.410], [r, 1.120], [0, 1.120]], 18, 35), FK, "koerper")]
+  t.push(teil(um_z([[0, 1.118], [r, 1.118], [r, 1.200], [0.060, 1.300], [0.046, 1.380], [0.038, 1.400], [0, 1.400]], 18, 45), ze.STAHL, "spitze"))
+  t.push(teil(geom.sphere(0.036, 14, 8).move(0, -0.036, 1.404), "panzer_optik", "auge"))
+  t.push(teil(geom.merge(_fl(4, 45, r - 0.004, [[0, 0.880], [0.120, 0.860], [0.124, 0.900], [0.0, 1.100]], 0.007), _fl(4, 45, r - 0.004, [[0, -1.440], [0.190, -1.440], [0.190, -1.180], [0, -0.880]], 0.008)), "eurofighter_weiss", "flossen"))
+  t.push(teil(geom.merge([kiste(-0.010, r + 0.150, -1.446, 0.010, r + 0.192, -1.380).rotate_z(-45 + 90.0 * k) for k in 0..4]), ze.STAHL, "rollen"))
+  t.push(teil(geom.merge(_ring(r, 0.560, 0.600), _ring(r, -0.300, -0.260)), BAND, "baender"))
+  t.push(teil(um_z([[0, -1.454], [0.040, -1.454], [0.040, -1.446], [0, -1.446]], 14), ze.DUNKEL, "duese"))
+  return lw.teile(t, "last iris")
+}
+/// der lange: vier Flächen in der Mitte, vier hinten
+fn meteor() {
+  let r = 0.089
+  let t = [teil(um_z([[0, -1.820], [0.066, -1.820], [0.078, -1.806], [r, -1.760], [r, 1.240], [0, 1.240]], 20, 35), FK, "koerper")]
+  t.push(teil(um_z([[0, 1.238], [r, 1.238]] + _spitz(r, 1.260, 1.830, 8), 20, 45), "eurofighter_radom", "spitze"))
+  t.push(teil(geom.merge(_fl(4, 45, r - 0.004, [[0, 0.020], [0.134, 0.020], [0.150, 0.060], [0.0, 0.420]], 0.008), _fl(4, 45, r - 0.004, [[0, -1.700], [0.200, -1.740], [0.200, -1.560], [0.0, -1.340]], 0.009)), "eurofighter_weiss", "flossen"))
+  t.push(teil(geom.merge(_ring(r, 0.960, 1.010), _ring(r, -0.420, -0.370)), BAND, "baender"))
+  t.push(teil(geom.merge([kiste(-0.014, r - 0.010, zz - 0.026, 0.014, r + 0.018, zz + 0.026).bevel(0.004, 1) for zz in [-0.90, 0.55]]), ze.STAHL, "oesen"))
+  t.push(teil(um_z([[0, -1.824], [0.062, -1.824], [0.062, -1.816], [0, -1.816]], 14), ze.DUNKEL, "duese"))
+  return lw.teile(t, "last meteor")
+}
+/// die Lenkbombe: um den Leib ein Gurt mit schmalen Leisten, hinten das Leitwerk mit seinem glatten Kasten
+fn bombe() {
+  let r = 0.1365
+  let t = [teil(um_z([[0, -0.760], [0.100, -0.760], [0.118, -0.600], [0.133, -0.320], [r, -0.040], [r, 0.240], [0.130, 0.500], [0.106, 0.740], [0.070, 0.950], [0.040, 1.060], [0, 1.080]], 22, 40), BO, "koerper")]
+  t.push(teil(um_z([[0, 1.050], [0.038, 1.050], [0.034, 1.110], [0.018, 1.140], [0, 1.144]], 14, 40), ze.STAHL, "zuender"))
+  t.push(teil(um_z([[0, -1.460], [0.080, -1.460], [0.088, -1.440], [0.104, -0.900], [0.112, -0.758], [0, -0.758]], 18, 35), FK, "heck"))
+  t.push(teil(geom.merge(_fl(4, 45, 0.082, [[0, -1.420], [0.150, -1.440], [0.150, -1.220], [0.0, -0.960]], 0.009), _fl(4, 45, r - 0.010, [[0, -0.300], [0.034, -0.260], [0.034, 0.240], [0.0, 0.330]], 0.012)), FK, "flossen"))
+  t.push(teil(geom.merge([kiste(-0.018, r - 0.004, zz - 0.022, 0.018, r + 0.010, zz + 0.022).rotate_z(90.0 * k) for k in 1..4 for zz in [-0.18, 0.16]] + [_ring(r, -0.200, -0.160, 22), _ring(r, 0.140, 0.180, 22)]), ze.STAHL, "gurt"))
+  t.push(teil(_ring(0.114, 0.660, 0.700, 22).move(0, 0, 0), "eurofighter_gelb", "band"))
+  t.push(teil(geom.merge([kiste(-0.016, r - 0.010, zz - 0.030, 0.016, r + 0.020, zz + 0.030).bevel(0.005, 1) for zz in [-0.178, 0.178]]), ze.STAHL, "oesen"))
+  return lw.teile(t, "last bombe")
+}
+let LASTEN = [["last iris", iris], ["last meteor", meteor], ["last bombe", bombe]]
+/// jede Art einmal im Ursprung, oder alle an ihrem Platz
+fn lasten(einzeln) {
+  let t = []
+  for q in LASTEN {
+    let l = q[1]()
+    if einzeln { t += l; continue }
+    for a in M.JET.lasten { if a.gruppe == q[0] { t += [teil(x.m.move(a.ort[0], a.ort[1], a.ort[2]), x.mat, x.name) for x in l] } }
+  }
+  return t
+}
+
+// ---- woran sie hängen: beide = false: nur links; bis: was weiter außen hängt, fehlt
+fn pylone(beide = true, bis = 99.0) {
+  let zwei = beide ? f3.auf_beiden : fn(m) { return m }
+  let s = []
+  let p = []
+  let n = []
+  for a in M.JET.lasten {
+    let x = a.ort[0]
+    if x < 1.0 || x > bis || a.gruppe == "last iris" { continue }
+    let y = a.ort[1]
+    let zz = a.ort[2]
+    if a.gruppe == "last bombe" {
+      p.push(jw.pylon(fo.FL, x, math.min(zz + 1.00, fo.nase_z(x) - 0.030), math.max(zz - 1.08, fo.klappe_z(x) + 0.030), y + 0.176, 0.050, 0.05))
+      s.push(kiste(x - 0.028, y + 0.150, zz - 0.420, x + 0.028, y + 0.184, zz + 0.420).bevel(0.006, 1))
+      for d in [-0.29, 0.29] { for b in [1, -1] { s.push(rohr_durch(0.012, [[x + b * 0.020, y + 0.168, zz + d], [x + b * 0.092, y + 0.110, zz + d]], 8)) } }
+    } else {
+      p.push(jw.pylon(fo.FL, x, math.min(zz + 0.56, fo.nase_z(x) - 0.030), zz - 0.90, y + 0.150, 0.034, 0.05))
+      s.push(wz.zy([[zz - 1.240, y + 0.110], [zz + 0.780, y + 0.110], [zz + 0.960, y + 0.128], [zz + 0.780, y + 0.164], [zz - 1.180, y + 0.164]], x - 0.032, x + 0.032).bevel(0.007, 1))
+      s.push(kiste(x - 0.014, y + 0.086, zz - 0.960, x + 0.014, y + 0.114, zz + 0.620))
+    }
+  }
+  return [teil(zwei(geom.merge(p)), ze.U, "pylone"), teil(zwei(geom.merge(s)), ze.KANTE, "traeger")]
+}
+
+// ---- die Schubdüse: der Ring am Ende des Bauchs
+fn duesen() {
+  let r = M.JET.duese_r
+  let d = M.JET.duesen[0]
+  let t = [teil(q.m.move(d[0], d[1], d[2]), q.mat, "duesen ${q.name}") for q in jw.duesenring(r, 1.050, ze.DUESE, 40)]
+  // der Spalt zwischen der Haut und dem Ring
+  let um = []
+  for k in 0..40 { let p = lw.punkt(ze.G, fo.z(fo.G_ENDE) + 0.004, k * 1.0); um.push([p.x * 0.990, d[1] + (p.y - d[1]) * 0.990]) }
+  t.push(teil(geom.region([um, wz.kreis(0, d[1], r + 0.004, 40)], 0.010, {}).move(0, 0, fo.z(fo.G_ENDE) + 0.002), "f16_hitze", "duesen platte"))
+  return t
+}
+fn lamelle() { return jw.lamelle(M, ze.DUESE) }
+fn lamellen(neigung) { return jw.lamellen(M, ze.DUESE, neigung) }
+fn waffenteile() { return pylone() + duesen() }
