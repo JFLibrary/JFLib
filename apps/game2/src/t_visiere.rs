@@ -360,7 +360,9 @@ fn wand(s: &mut Spiel, v: &View, weit: f64) -> Option<BodyId> {
 fn neben(v: &View, ort: Vec3) -> [f64; 2] {
     let d = ort - v.eye;
     let z = d.dot(v.forward);
-    [atan2(d.dot(v.right()), z) / STRICH, atan2(d.dot(v.up), z) / STRICH]
+    // (the view's up, square to where it looks: a rocket's mark lies elsewhere than the sight)
+    let oben = (v.up - v.forward * v.forward.dot(v.up)).normalize_or_zero();
+    [atan2(d.dot(v.forward.cross(oben)), z) / STRICH, atan2(d.dot(oben), z) / STRICH]
 }
 
 /// one shot
@@ -380,6 +382,8 @@ pub struct Probe {
     pub durch: Option<(String, f64)>,
     /// its own crane or bridge stands before the gun there: nothing may come out
     pub gesperrt: bool,
+    /// an aircraft's gun that reaches where the sight looks
+    pub muss: bool,
     /// a rocket, the sight further to the side than its pod gives: it goes to the display's mark
     pub am_anschlag: bool,
 }
@@ -403,7 +407,12 @@ fn schiessen(s: &mut Spiel, m: Option<&Modellnetz>, k: Option<usize>, weit: f64)
         None => String::from(if p(s).platz == Platz::Fahrer { "Bug-MG" } else { "MG" }),
     };
     let seite = p(s).turm / GRAD;
-    let mut pr = Probe { waffe: name, seite, weit, neben: None, schief: 0.0, durch: None, gesperrt: k.is_some() && (p(s).versperrt() || (p(s).waffe().flug == Flug::Lenk || weit < 40.0) && !p(s).reicht(&s.sim)), abseits: 0.0, am_anschlag: false };
+    let mut pr = Probe { waffe: name, seite, weit, neben: None, schief: 0.0, durch: None, gesperrt: k.is_some() && (p(s).versperrt() || (p(s).waffe().flug == Flug::Lenk || p(s).flug.is_some()) && !p(s).reicht(&s.sim)), muss: false, abseits: 0.0, am_anschlag: false };
+    // (an aircraft's gun has to fire wherever its mounting lets it look; near by it hangs too far beside the sight)
+    if let Some(f) = p(s).flug.as_ref().filter(|_| k.is_some() && p(s).waffe().rohrwaffe() && weit > 40.0) {
+        let (q, r) = (p(s).bau.kanone_seiten(), p(s).bau.w.rohr);
+        pr.muss = f.visier[0] > q[0] && f.visier[0] < q[1] && f.visier[1] > r[0] && f.visier[1] < r[1];
+    }
     let rakete = k.is_some_and(|k| p(s).bau.w.waffen[k].flug == Flug::Rakete);
     // (the display's mark says where the rockets go: the pods give only a little)
     let marke = |s: &Spiel, v: View| if rakete { View { forward: p(s).raketen_richtung(&p(s).lage(&s.sim), v.forward), ..v } } else { v };
@@ -664,7 +673,7 @@ const EIGENE: [&str; 3] = ["lauf", "rakete", "rohr"];
 fn schussfeld(b: &Bauart) -> Result<String, String> {
     let grad = |x: f64| (x / GRAD + 200.5) as i32 - 200;
     let (ganz, unten, oben) = (b.w.schwenk, grad(b.w.rohr[0]), grad(b.w.rohr[1]));
-    if b.art.jet().is_some() || !b.w.waffen.first().is_some_and(|w| w.rohrwaffe()) || b.art.gezogen() || oben - unten > 100 {
+    if b.luft.is_some() || !b.w.waffen.first().is_some_and(|w| w.rohrwaffe()) || b.art.gezogen() || oben - unten > 100 {
         return Ok(String::new());
     }
     let Some(m) = Modellnetz::lesen(b) else { return Err(format!("{} ist nicht in der Welt", b.art.datei())) };
@@ -706,7 +715,8 @@ fn schussfeld(b: &Bauart) -> Result<String, String> {
             if e > a {
                 let (u, o) = (unten + a as i32, unten + e as i32 - 1);
                 let weg = if u > 2 { u - 2 } else if o < 2 { 2 - o } else { 0 };
-                if (o - u >= 4 || (u, o) == (unten, oben)) && best.is_none_or(|x| weg < x.0) {
+                // (over what is too high it would only shoot at the sky)
+                if weg <= 16 && (o - u >= 4 || (u, o) == (unten, oben)) && best.is_none_or(|x| weg < x.0) {
                     best = Some((weg, [u, o]));
                 }
             }
@@ -878,6 +888,7 @@ fn pruefen(c: &mut Ctx, b: &Bauart, f: &Befund) {
         if x.gesperrt {
             // (a crane, a bridge; an aircraft's gun beside its own fuselage, a missile that cannot see so far to the side)
             c.check(b.art.dienst() || b.luft.is_some(), || format!("{n}: {} Turm {:.0} Grad: sie schießt nicht", x.waffe, x.seite));
+            c.check(!x.muss, || format!("{n}: {} auf {:.0} m, Turm {:.0} Grad: sie schießt nicht, obwohl sie dorthin reicht", x.waffe, x.weit, x.seite));
             c.check(x.neben.is_none(), || format!("{n}: {} Turm {:.0} Grad: sie schießt, obwohl das eigene Fahrzeug im Weg steht", x.waffe, x.seite));
             continue;
         }
@@ -894,7 +905,9 @@ fn pruefen(c: &mut Ctx, b: &Bauart, f: &Befund) {
         // (a missile is led to its target once it has left)
         // (near by the way from a barrel beside the sight to its middle is oblique: by so much, and hardly more)
         let quer = atan2(x.abseits, (x.weit - b.muendung).max(4.0)) / GRAD;
-        c.check(x.schief < quer + 1.5 || w.is_some_and(|w| w.flug != Flug::Geschoss), || format!("{n}: {} auf {:.0} m: der Schuss verlässt das Rohr um {:.1} Grad schief", x.waffe, x.weit, x.schief));
+        // (a slow shell leaves above the line of sight, by its drop)
+        let hebt = w.map_or(0.0, |w| fall(w.v0, x.weit) / GRAD);
+        c.check(x.schief < quer + hebt + 1.5 || w.is_some_and(|w| w.flug != Flug::Geschoss), || format!("{n}: {} auf {:.0} m: der Schuss verlässt das Rohr um {:.1} Grad schief", x.waffe, x.weit, x.schief));
     }
     // ---- nothing of its own stands before the gun, however low it goes
     c.check(f.hinein.is_empty(), || format!("{n}: tief geschossen ins eigene Fahrzeug: {:?}", f.hinein));

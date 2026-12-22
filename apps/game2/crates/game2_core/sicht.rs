@@ -212,4 +212,10 @@ impl Bauart {
         let q = [(a[0] + (b[0] - a[0]) * u).max(ganz[0]), (a[1] + (b[1] - a[1]) * u).min(ganz[1])];
         (q[0] <= q[1]).then_some(q)
     }
+
+    /// how far an aircraft's gun turns to the right (negative) and to the left: one that hangs beside the fuselage hardly towards it
+    pub fn kanone_seiten(&self) -> [f64; 2] {
+        let (w, innen) = (self.w.schwenk, (2.5 * GRAD).min(self.w.schwenk));
+        [if self.turm_x > 0.5 { -innen } else { -w }, if self.turm_x < -0.5 { innen } else { w }]
+    }
 }
