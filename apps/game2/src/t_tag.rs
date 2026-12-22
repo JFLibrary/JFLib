@@ -124,7 +124,24 @@ pub(crate) fn tag(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
     fertig(&b, "Gast");
     // (at the kerb in the Bahnhofstraße, where it is in nobody's way)
     let ort = b.fahrten()?.daten.halte[2].ort;
-    b.fahre(ort, 0.0)?;
+    // (somebody who waved on the way gets in where the car stops: first to where they want to go, the man at the tram gives nobody a shift
+    // whose guest sits in the car)
+    let mut mehr = 0;
+    loop {
+        b.fahre(ort, 0.0)?;
+        for _ in 0..5 * 60 {
+            b.tick(&game2_core::spiel::Eingabe { bremse: true, ..Default::default() });
+        }
+        if !b.fahrten()?.taxi.besetzt() {
+            break;
+        }
+        fahrgaeste(&mut b, 1)?;
+        mehr += 1;
+        fertig(&b, "noch ein Gast");
+        if mehr > 3 {
+            return Err(String::from("vor der Schicht steigt immer noch jemand ein"));
+        }
+    }
     b.aussteigen()?;
     let auto = b.s.auto_lage().pos;
     b.schicht_nehmen(0, "Eine ganze Runde")?;
@@ -145,7 +162,7 @@ pub(crate) fn tag(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
     let g = b.s.geld();
     b.c.check(g == anfang + summe && buch.iter().all(|x| x.1 > 0), || format!("{g} statt {} Pfennig: {buch:?}", anfang + summe));
     let z = ["fahrten.zahl", "taxi.zahl", "schicht.zahl"].map(|n| zaehler(&b.s, n));
-    b.c.check(z == [2, 2, 1], || format!("gezählt {z:?} statt 2 Botengänge, 2 Gäste, 1 Schicht"));
+    b.c.check(z == [2, 2 + mehr, 1], || format!("gezählt {z:?} statt 2 Botengänge, {} Gäste, 1 Schicht", 2 + mehr));
     let f = b.fahrten()?;
     let (lauf, gast, laeuft) = (f.lauf, f.taxi.fahrt.is_some_and(|x| x.phase == game2_core::taxi::Phase::Sitzt), f.schicht.laeuft());
     b.c.check(lauf.is_none() && !gast && !laeuft, || format!("am Abend noch offen: {lauf:?}, Gast {gast}, Schicht {laeuft}"));
