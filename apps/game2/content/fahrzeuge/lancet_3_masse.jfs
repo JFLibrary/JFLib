@@ -1,0 +1,25 @@
+// (Munster) Die Maße der Lancet-3.  Sie wird nur angesehen: darum nur, was sie von außen beschreibt, und ihre Gelenke.
+// Nur Zahlen, Texte und Listen.  Der Bezug (Gruppe rumpf): die Achse des Rumpfs zwischen den beiden Flügelkreuzen, y nach oben, vorn +z, +x links.
+let NAME = "Lancet-3"
+let LAENGE = 1.65
+// von Spitze zu Spitze eines Flügelkreuzes
+let SPANNWEITE = 1.00
+let HOEHE = 0.72
+
+// ---- wo ihr Bezug steht, wenn sie auf der Startschiene liegt (Boden y = 0), und wie steil die Schiene ist (Grad, die Nase nach oben).  Die Schiene ist
+// eine eigene Gruppe, start: ohne sie ist die Drohne allein
+let START = [0.0, 0.740, 0.0]
+let START_NEIGUNG = 20.0
+
+// ---- was sich bewegt: der Propeller schiebt hinten; der Kopf der Kamera rollt um die Längsachse, die Kugel darin neigt sich (0 nach vorn); die vier Ruder
+// am hinteren Kreuz.  Der Deckel der Kiste hängt an der Gruppe start: sein Ort gilt im Bezug des Bodens; 0 ist zu, er steht offen
+let GELENKE = [
+  {name: "propeller", an: "rumpf", ort: [0.0, 0.0, -0.7120], achse: [0, 0, 1], art: "dreh", von: 0, bis: 360, ruhe: 22, tempo: 2400},
+  {name: "kamera rollen", an: "rumpf", ort: [0.0, 0.0, 0.7700], achse: [0, 0, 1], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 90},
+  {name: "kamera neigung", an: "kamera rollen", ort: [0.0, 0.0, 0.0600], achse: [1, 0, 0], art: "dreh", von: -60, bis: 60, ruhe: 14, tempo: 90},
+  {name: "ruder oben links", an: "rumpf", ort: [0.08132, 0.08132, -0.4135], achse: [0.70711, 0.70711, 0], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 90},
+  {name: "ruder oben rechts", an: "rumpf", ort: [-0.08132, 0.08132, -0.4135], achse: [-0.70711, 0.70711, 0], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 90},
+  {name: "ruder unten rechts", an: "rumpf", ort: [-0.08132, -0.08132, -0.4135], achse: [-0.70711, -0.70711, 0], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 90},
+  {name: "ruder unten links", an: "rumpf", ort: [0.08132, -0.08132, -0.4135], achse: [0.70711, -0.70711, 0], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 90},
+  {name: "kiste deckel", an: "start", ort: [1.1200, 0.2190, -0.0500], achse: [0, 0, -1], art: "dreh", von: 0, bis: 108, ruhe: 101, tempo: 90},
+]
