@@ -400,6 +400,8 @@ pub struct Panzer {
     pub arbeitet: bool,
     /// a forklift: what lies on its forks is too heavy, or something is over them (ladung.rs)
     pub traegt_nicht: bool,
+    /// ... how far its forks rose by themselves before rising ground: so far they sink again behind it (m)
+    pub(crate) gehoben: f64,
     pub griff: usize,
     /// it is towed: its wheels run free; the key for the rope or the bridge in this tick; its bridge lies somewhere; earth in its bucket (m³)
     pub geschleppt: bool,
@@ -479,11 +481,14 @@ impl Panzer {
     pub fn neu(sim: &mut Simulation, dinge: &mut World, bau: &Arc<Bauart>, nr: usize, ort: Vec3, gier: f64) -> Panzer {
         let l = lage_von(ort, gier);
         let koerper = sim.add(drehkoerper(bau, &l)).expect("der Panzer");
-        let kasten = Vec3::new(bau.halb.x + 0.15, bau.halb.y + 0.63, bau.halb.z + 0.1);
+        // (a hull high over the ground, the C-5's, is reached from below it: whoever stands beside it looks under its edge)
+        let unten = bau.mitte.y - bau.halb.y;
+        let tiefer = if unten > 1.6 { unten - 1.3 } else { 0.0 };
+        let kasten = Vec3::new(bau.halb.x + 0.15, bau.halb.y + 0.63 + 0.5 * tiefer, bau.halb.z + 0.1);
         let mut neu = Panzer {
             zug: Panzer::zug_neu(bau),
             last: 0.0,
-            ding: dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25, 0.0), kasten, bau.art.hinweis(), &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper))),
+            ding: dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25 - 0.5 * tiefer, 0.0), kasten, bau.art.hinweis(), &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper))),
             platz: Platz::default(),
             stufe: 0,
             zoom: bau.w.zoom[0],
@@ -522,6 +527,7 @@ impl Panzer {
             deck: Vec::new(),
             arbeitet: false,
             traegt_nicht: false,
+            gehoben: 0.0,
             griff: 0,
             geschleppt: false,
             kuppelt: false,

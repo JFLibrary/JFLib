@@ -80,6 +80,11 @@ fn rollen(c: &mut Ctx) -> Result<(), String> {
     c.check(v(&s).length() < 0.3 && p(&s).gelenke[k] == 0.0, || format!("C-5: nach dem Zurücksetzen {:.2} m/s, die Hülse steht auf {:.2}", v(&s).length(), p(&s).gelenke[k]));
     c.note(&format!("C-5: halber Kreis {weit:.0} m breit, rückwärts {:.1} m in 12 s", -weg));
     c.check(s.panzer_aussteigen(), || String::from("C-5: am Boden kann man nicht aussteigen"));
+    // (on foot beside it one is told how to get in, and does)
+    lauf(&mut s, 60, &NICHTS);
+    let zu = s.hinweis.as_ref().map_or(String::new(), |h| h.text.clone());
+    s.tick(&Eingabe { benutzen: true, ..NICHTS });
+    c.check(zu == "In die C-5 steigen" && s.panzer().is_some_and(|p| p.bau.art == Art::C5), || format!("C-5: neben ihr bei {:?} heißt es „{zu}“", lage(&s).inverse_transform_point(s.figur.position)));
     Ok(())
 }
 
@@ -219,6 +224,18 @@ fn kniet(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
+/// the underside of the tail over the open ramp and behind it (z, y of the plane's frame: c5_laderaum.jfs heckraum, c5_form.jfs KONUS)
+const BAUCH: [[f64; 2]; 9] = [[-41.0, 7.62], [-39.0, 7.06], [-37.0, 6.56], [-35.0, 6.12], [-33.2, 5.78], [-31.6, 5.50], [-31.5, 5.53], [-31.4, 5.97], [-16.0, 6.77]];
+
+/// the camera is in the tail's shell
+fn im_heck(s: &Spiel, l: &Iso) -> bool {
+    let q = l.inverse_transform_point(s.ansicht().eye);
+    BAUCH.windows(2).find(|w| (w[0][0]..w[1][0]).contains(&q.z)).is_some_and(|w| {
+        let y = w[0][1] + (w[1][1] - w[0][1]) * (q.z - w[0][0]) / (w[1][0] - w[0][0]);
+        q.x.abs() < 1.4 && q.y > y && q.y < 9.0
+    })
+}
+
 /// the player's vehicle straight ahead along the plane's axis, at a place across it, until its middle is there (z in the plane's frame)
 fn hinein(s: &mut Spiel, l: &Iso, x: f64, bis: f64) -> Vec3 {
     for _ in 0..60 * 60 {
@@ -260,6 +277,24 @@ fn durch(c: &mut Ctx) -> Result<(), String> {
         dahinter(&mut s, art)?;
         let hier = hinein(&mut s, &l, 0.0, 44.0);
         c.check(hier.z > 43.0 && lage(&s).pos.y.abs() < 0.1 && hier.x.abs() < 1.2 && p(&s).schaden.struktur > 0.999, || format!("C-5: {} kommt nicht hindurch, es steht bei {hier:?}", art.name()));
+    }
+    // ---- on the way up one sees the vehicle, not the tail from inside
+    for art in [Art::Jeep, Art::LkwHx, Art::Stapler] {
+        let mut s = ebene(Art::C5)?;
+        auf(&mut s);
+        let l = lage(&s);
+        dahinter(&mut s, art)?;
+        s.kamera.yaw = 0.0;
+        s.kamera_setzen();
+        let (mut blind, mut kurz) = (0, (f64::INFINITY, 0));
+        for z in 0..48 {
+            hinein(&mut s, &l, 0.0, -38.0 + z as f64);
+            blind += i32::from(im_heck(&s, &l));
+            if s.kamera_abstand < kurz.0 {
+                kurz = (s.kamera_abstand, z - 38);
+            }
+        }
+        c.check(blind == 0 && kurz.0 > 5.0, || format!("C-5: hinter {} ist der Blick an {blind} von 48 Stellen im Heck, der Arm nur {:.1} m lang bei z = {}", art.name(), kurz.0, kurz.1));
     }
     // ---- three behind one another, two cars side by side, off with them
     let mut s = ebene(Art::C5)?;

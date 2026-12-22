@@ -215,6 +215,8 @@ const GERADE: f64 = 0.990;
 /// how fast the forks rise by themselves before rising ground (m/s), how much air they keep over it (m)
 const SCHWIMMT: f64 = 1.3;
 const LUFT: f64 = 0.022;
+/// how fast they sink again behind it (m/s)
+const SINKT: f64 = 0.25;
 
 fn unten(h: Vec3) -> Iso {
     Iso::at(Vec3::new(0.0, -h.y, 0.0))
@@ -415,12 +417,19 @@ impl Panzer {
         (gelenk_iso(b, &Iso::IDENTITY, self.turm, self.rohr, &self.gelenke, g.an), x)
     }
 
+    /// how high its forks are over their lower stop (m)
+    fn gabel_hoch(&self, g: &Gabel) -> f64 {
+        let b = &self.bau.gelenke;
+        // (the inner mast goes half the way)
+        let stufen = 1.0 + b.iter().filter(|x| x.wie == Some(g.hub)).count() as f64;
+        (self.gelenke[g.hub] - b[g.hub].von) * stufen
+    }
+
     /// the forks up or down by so much (m), the mast with them
     fn heben(&mut self, um: f64) {
         let b = self.bau.clone();
         let Some(g) = &b.gabel else { return };
         let x = &b.gelenke[g.hub];
-        // (the inner mast goes half the way)
         let stufen = 1.0 + b.gelenke.iter().filter(|x| x.wie == Some(g.hub)).count() as f64;
         self.gelenke[g.hub] = clamp(self.gelenke[g.hub] + um / stufen, x.von, x.bis);
         for (k, x) in b.gelenke.iter().enumerate() {
@@ -477,6 +486,9 @@ impl Gefecht {
         self.panzer[i].traegt_nicht = false;
         let k = self.ladung.gabeln.iter().position(|x| x.wer == i);
         if weg || nah.is_empty() {
+            if !weg {
+                self.vor_der_gabel(sim, i, g, &l, &fl, x, faehrt);
+            }
             for n in 0..self.ladung.stuecke.len() {
                 if matches!(self.ladung.stuecke[n].halt, Halt::Gabel { wer, .. } if wer == i) {
                     self.ladung.frei(sim, n);
@@ -681,6 +693,9 @@ impl Gefecht {
         if sim.world().ray_cast(kopf - up * 0.2, up, 0.27, &boden).is_some() {
             self.panzer[i].traegt_nicht = true;
         }
+        if self.panzer[i].arbeitet {
+            self.panzer[i].gehoben = 0.0;
+        }
         if !faehrt || self.panzer[i].arbeitet {
             return;
         }
@@ -695,12 +710,18 @@ impl Gefecht {
         let v = self.panzer[i].tempo(sim);
         if v.abs() > 0.05 {
             let fehlt = punkte.iter().filter_map(|q| {
-                let (_, h) = sim.world().ray_cast(*q + Vec3::Y * 0.6, -Vec3::Y, 0.6 + LUFT, &boden)?;
+                let (_, h) = sim.world().ray_cast(*q + Vec3::Y * 0.6, -Vec3::Y, 1.2, &boden)?;
                 (h.normal.y > 0.6).then_some(0.6 + LUFT - h.t)
-            }).fold(0.0, f64::max);
+            }).fold(f64::NEG_INFINITY, f64::max);
+            let p = &mut self.panzer[i];
+            let vorher = p.gabel_hoch(g);
             if fehlt > 0.0 {
-                self.panzer[i].heben(fehlt.min(SCHWIMMT * DT));
+                p.heben(fehlt.min(SCHWIMMT * DT));
+            } else if fehlt.is_finite() && fehlt < -0.004 && p.gehoben > 0.0 {
+                // (behind the rise as low again as they were; not off the edge of a trailer's bed)
+                p.heben(-p.gehoben.min(-fehlt).min(SINKT * DT));
             }
+            p.gehoben = (p.gehoben + p.gabel_hoch(g) - vorher).max(0.0);
         }
         // ---- a wall before the tines, the lintel before the mast
         if v > -0.05 {
@@ -743,6 +764,28 @@ impl Gefecht {
     /// how much stands loose in a hold (kg)
     pub(crate) fn lose_ladung(&self, sim: &Simulation, k: usize) -> f64 {
         (0..self.ladung.stuecke.len()).filter(|&n| self.ladung.stuecke[n].halt == Halt::Frei && self.im_laderaum_von(sim, k, n).0 == Ort::Drin).map(|n| SORTEN[self.ladung.stuecke[n].sorte].masse).sum()
+    }
+
+    /// (pictures, window scripts) vehicle `k` set over to `o` with what stands on its forks, at rest
+    pub fn umsetzen(&mut self, sim: &mut Simulation, k: usize, o: Vec3, gier: f64) {
+        // (the bodies of its forks and the one under it are made anew where it stands then)
+        if let Some((_, b)) = self.ladung.schuerze.take() {
+            sim.remove(b);
+        }
+        if let Some(i) = self.ladung.gabeln.iter().position(|x| x.wer == k) {
+            let a = self.ladung.gabeln.swap_remove(i);
+            sim.remove(a.zinken);
+            sim.remove(a.ruecken);
+        }
+        let p = &self.panzer[k];
+        let (alt, neu) = (p.lage(sim), crate::panzer::lage_von(o, gier));
+        let mit = self.ladung.auf_der_gabel(k).map(|s| s.koerper).chain([p.koerper]).collect::<Vec<_>>();
+        for b in mit {
+            if let Some(i) = sim.iso(b) {
+                sim.set_iso(b, neu.mul(&alt.inv_mul(&i)));
+                sim.set_velocity(b, Vec3::ZERO, Vec3::ZERO);
+            }
+        }
     }
 
     /// why the loads keep a plane's ramps open (what its pilot is told)
@@ -981,6 +1024,9 @@ impl Gefecht {
         }
         let (fl, x) = p.gabel_lage(g);
         let f = p.lage(sim).mul(&fl);
+        // (as low as they go, but for what they rise by themselves in driving, nobody is told to lower them: from afar a forklift that nods on
+        // its tyres points over the pocket)
+        let unten_an = p.gabel_hoch(g) - p.gehoben <= 0.003;
         let mut best: Option<(f64, Gabelstand)> = None;
         for (n, s) in self.ladung.stuecke.iter().enumerate().filter(|(_, s)| s.halt == Halt::Frei) {
             let so = &SORTEN[s.sorte];
@@ -1002,7 +1048,7 @@ impl Gefecht {
                 // (how far the forks have to go to the left: the load's x looks the other way when they come from its back)
                 let e = b.seite.iter().map(|s| s.0).fold(0.0, |a: f64, e| if e.abs() > a.abs() { e } else { a });
                 let links = f.rot.rotate(Vec3::X).dot(u.rot.rotate(Vec3::X));
-                Gabelstand::Vor { sorte: s.sorte, weit: (-b.tief).max(0.0), hoch: if b.hoehe { 0.0 } else { b.fehlt }, seite: -e * links, gerade: b.gerade }
+                Gabelstand::Vor { sorte: s.sorte, weit: (-b.tief).max(0.0), hoch: if b.hoehe || unten_an && b.fehlt < 0.0 { 0.0 } else { b.fehlt }, seite: -e * links, gerade: b.gerade }
             };
             best = Some((rang, stand));
         }

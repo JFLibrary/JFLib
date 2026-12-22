@@ -971,7 +971,8 @@ impl Spiel {
             let mut im = Vec::new();
             self.sim.world().overlap(&self.ctl.capsule(false), &self.ctl.capsule_iso(&st), &Filter::mask(panzer::IM_WEG), &mut im);
             if im.is_empty() {
-                let d = l.pos - hit.point;
+                // (at a transport's door towards the door, not towards its middle far away)
+                let d = if tueren.is_some_and(|t| t.contains(&(x, z))) { l.transform_point(Vec3::new(0.0, 0.0, z)) } else { l.pos } - hit.point;
                 self.figur = st;
                 self.gier = atan2(-d.x, -d.z);
                 self.modus = Modus::ZuFuss;

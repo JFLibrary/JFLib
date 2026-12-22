@@ -110,6 +110,8 @@ pub const CMD_WAFFE: u32 = 25;
 /// enough without a mouse; the vehicle of that number 100 m before the player down the range, its side to him, the eye on its turret
 pub const CMD_ZIELFLUG: u32 = 26;
 pub const CMD_ZIEL: u32 = 27;
+/// (Munster) the vehicle the player sits in, with what its forks carry, so many metres behind the C-5's ramp, looking into its hold
+pub const CMD_HECK: u32 = 32;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -267,6 +269,13 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             if art == Art::A400M && hat(Art::Jeep) {
                 let stand = (Vec3::new(x + 21.0, y, z), gier);
                 s.panzer_dazu(Art::Jeep, stand, stand);
+            }
+            // (two behind the C-5, side by side as they stand in its hold, room for the forklift between them and the ramp)
+            if art == Art::C5 && hat(Art::Jeep) {
+                for k in [-1.0, 1.0] {
+                    let stand = (Vec3::new(x + 1.45 * k, y, z + 54.0), gier);
+                    s.panzer_dazu(Art::Jeep, stand, stand);
+                }
             }
             continue;
         }
@@ -2010,7 +2019,7 @@ impl App for App2 {
                     }
                     CMD_TUER => self.stelle(w.welt(Vec3::new(4.15, 0.0, 1.6)), w.welt(Vec3::new(4.15, 1.4, 0.0))),
                     CMD_PANZER => {
-                        let steht = self.spiel.as_ref().and_then(|s| s.gefecht.as_ref()).and_then(|g| g.panzer.iter().find(|p| p.bau.art.nr() == arg as usize).map(|p| (g.aufstellung[p.nr].1, p.bau.halb.x + 1.6)));
+                        let steht = self.spiel.as_ref().and_then(|s| s.gefecht.as_ref()).and_then(|g| g.panzer.iter().find(|p| p.bau.art.nr() == arg as usize).map(|p| (g.aufstellung[p.nr].1, p.bau.halb.x + if p.bau.art == Art::C5 { 2.1 } else { 1.6 })));
                         if let Some(((o, g), weit)) = steht {
                             let (s, c) = physics::math::sincos(g);
                             self.stelle(o + Vec3::new(c, 0.0, -s) * weit, o + Vec3::new(0.0, 1.4, 0.0));
@@ -2066,6 +2075,18 @@ impl App for App2 {
                         (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(p);
                         s.gier = s.kamera.yaw;
                     }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+            }
+            CMD_HECK if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    let [x, z, gier] = game2_core::flugplatz::SCHWER_STAND;
+                    let o = Vec3::new(x, game2_core::flugplatz::PLATZ_Y + 0.05, z - game2_core::fracht::C5.von_bis()[0] + arg as f64);
+                    if let Some(g) = s.gefecht.as_mut() {
+                        g.umsetzen(&mut s.sim, g.mein, o, gier);
+                    }
+                    s.kamera.yaw = gier;
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;
                 }

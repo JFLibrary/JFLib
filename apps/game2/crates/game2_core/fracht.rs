@@ -40,6 +40,8 @@ pub struct Laderaum {
     rampe: [f64; 4],
     /// what does not move: the floor, the roof, the cockpit's wall, both sides with the gaps of the doors (middle, half size)
     fest: [(Vec3, Vec3); 7],
+    /// the tail's underside over and behind the ramp, only for the camera of whoever drives up: it does not go into the tail
+    himmel: &'static [(Vec3, Vec3)],
     /// the stops: at the hinge, at the ramp's foot
     stopp: [(Vec3, Vec3); 2],
     /// the foot of the open ramp, where a vehicle still counts as on it
@@ -76,6 +78,7 @@ pub const A400M: Laderaum = Laderaum {
         (Vec3::new(2.38, 3.51, 2.12), Vec3::new(0.32, 2.30, 7.83)),
         (Vec3::new(2.38, 3.51, -7.4), Vec3::new(0.32, 2.30, 0.30)),
     ],
+    himmel: &[],
     stopp: [(Vec3::new(0.0, 2.92, -7.70), Vec3::new(2.046, 2.20, 0.10)), (Vec3::new(0.0, 1.75, -13.6), Vec3::new(2.046, 1.75, 0.14))],
     fuss: -13.53,
     am_heck: [-19.0, -4.9],
@@ -107,6 +110,7 @@ pub const C160: Laderaum = Laderaum {
         (Vec3::new(1.86, 2.70, 1.735), Vec3::new(0.25, 1.60, 5.985)),
         (Vec3::new(1.86, 2.70, -5.60), Vec3::new(0.25, 1.60, 0.30)),
     ],
+    himmel: &[],
     stopp: [(Vec3::new(0.0, 2.62, -5.90), Vec3::new(1.575, 1.58, 0.10)), (Vec3::new(0.0, 1.45, -10.03), Vec3::new(1.575, 1.45, 0.12))],
     fuss: -9.95,
     am_heck: [-15.4, -3.1],
@@ -139,6 +143,16 @@ pub const C5: Laderaum = Laderaum {
         (Vec3::new(0.0, 7.10, -19.5), Vec3::new(2.6, 0.45, 3.5)),
         (Vec3::new(3.2, 4.60, -17.6), Vec3::new(0.22, 1.60, 1.6)),
         (Vec3::new(-3.2, 4.60, -17.6), Vec3::new(0.22, 1.60, 1.6)),
+    ],
+    himmel: &[
+        (Vec3::new(0.0, 6.92, -18.0), Vec3::new(3.2, 0.40, 2.0)),
+        (Vec3::new(0.0, 6.72, -22.0), Vec3::new(3.2, 0.40, 2.0)),
+        (Vec3::new(0.0, 6.52, -26.0), Vec3::new(3.2, 0.40, 2.0)),
+        (Vec3::new(0.0, 6.33, -29.7), Vec3::new(3.2, 0.40, 1.7)),
+        (Vec3::new(0.0, 6.45, -32.4), Vec3::new(3.0, 1.00, 1.0)),
+        (Vec3::new(0.0, 6.80, -34.7), Vec3::new(2.6, 1.00, 1.3)),
+        (Vec3::new(0.0, 7.32, -37.5), Vec3::new(2.0, 1.00, 1.5)),
+        (Vec3::new(0.0, 8.00, -40.7), Vec3::new(1.4, 0.95, 1.7)),
     ],
     stopp: [(Vec3::new(0.0, 4.60, -16.0), Vec3::new(2.90, 2.05, 0.10)), (Vec3::new(0.0, 2.75, -22.95), Vec3::new(2.90, 1.60, 0.12))],
     fuss: -22.9,
@@ -196,7 +210,7 @@ impl Laderaum {
     }
 
     /// where on its axis one is inside or on a ramp; where the camera stays low
-    pub(crate) fn von_bis(&self) -> [f64; 2] {
+    pub fn von_bis(&self) -> [f64; 2] {
         [self.fuss, self.bug.as_ref().map_or(self.schott, |b| b.fuss)]
     }
 
@@ -255,7 +269,7 @@ impl Panzer {
         // Block the opening until the ramp is down. Afterwards only unsuitable vehicles meet this stop.
         let sperre = if auf >= 0.999 && self.unten() { raum.sperre } else { EBENE_DECK };
         let mut i = 0;
-        let mut teil = |ort: Vec3, halb: Vec3, rot: Quat, ebene: u32| {
+        let mut teil = |ort: Vec3, halb: Vec3, rot: Quat, ebene: u32, trifft: u32| {
             let at = l.mul(&Iso::new(ort, rot));
             if let Some(&id) = self.deck.get(i) {
                 // (what stands in it sleeps on while nothing moves)
@@ -263,31 +277,35 @@ impl Panzer {
                     sim.set_iso(id, at);
                 }
                 if sim.world().body(id).is_none_or(|b| b.layers != ebene) {
-                    sim.set_layers(id, ebene, EBENE_PANZER | EBENE_LADUNG);
+                    sim.set_layers(id, ebene, trifft);
                 }
             } else {
-                let body = RigidBody::kinematic(Shape::cuboid(halb), at).with_layers(ebene, EBENE_PANZER | EBENE_LADUNG);
+                let body = RigidBody::kinematic(Shape::cuboid(halb), at).with_layers(ebene, trifft);
                 self.deck.push(sim.add(body).expect("Laderaum"));
             }
             i += 1;
         };
+        const ALLE: u32 = EBENE_PANZER | EBENE_LADUNG;
         // (how a ramp lies: `nach` -1 at the tail, 1 at the nose)
         let rampe = |[zu, weg, lang, dick]: [f64; 4], z: f64, nach: f64| {
             let r = Quat::from_axis_angle(Vec3::X, (-nach * (zu - weg * auf)).to_radians());
             (Vec3::new(0.0, raum.boden, z) + r.rotate(Vec3::new(0.0, -dick, nach * lang)), Vec3::new(raum.breite, dick, lang), r)
         };
         let (mitte, halb, r) = rampe(raum.rampe, raum.heck, -1.0);
-        teil(mitte, halb, r, EBENE_DECK);
+        teil(mitte, halb, r, EBENE_DECK, ALLE);
         for (ort, halb) in raum.fest {
-            teil(ort, halb, Quat::IDENTITY, EBENE_DECK);
+            teil(ort, halb, Quat::IDENTITY, EBENE_DECK, ALLE);
         }
-        teil(raum.stopp[0].0, raum.stopp[0].1, Quat::IDENTITY, sperre);
-        teil(raum.stopp[1].0, raum.stopp[1].1, Quat::IDENTITY, raum.sperre);
+        teil(raum.stopp[0].0, raum.stopp[0].1, Quat::IDENTITY, sperre, ALLE);
+        teil(raum.stopp[1].0, raum.stopp[1].1, Quat::IDENTITY, raum.sperre, ALLE);
         if let Some(bug) = &raum.bug {
             let (mitte, halb, r) = rampe(bug.rampe, bug.z, 1.0);
-            teil(mitte, halb, r, EBENE_DECK);
-            teil(bug.stopp[0].0, bug.stopp[0].1, Quat::IDENTITY, sperre);
-            teil(bug.stopp[1].0, bug.stopp[1].1, Quat::IDENTITY, raum.sperre);
+            teil(mitte, halb, r, EBENE_DECK, ALLE);
+            teil(bug.stopp[0].0, bug.stopp[0].1, Quat::IDENTITY, sperre, ALLE);
+            teil(bug.stopp[1].0, bug.stopp[1].1, Quat::IDENTITY, raum.sperre, ALLE);
+        }
+        for &(ort, halb) in raum.himmel {
+            teil(ort, halb, Quat::IDENTITY, EBENE_DECK, 0);
         }
     }
 }
@@ -405,17 +423,25 @@ impl Gefecht {
     }
 
     pub fn im_laderaum(&self, sim: &Simulation) -> bool {
-        self.blick_im_laderaum(sim).is_some()
+        self.in_der_achse(sim, |raum| raum.ringsum()).is_some()
     }
 
-    /// how high the camera turns about the player's vehicle in a hold or on its way in
+    /// how high the camera turns about the player's vehicle in a hold, on its way in, under the tail
     pub(crate) fn blick_im_laderaum(&self, sim: &Simulation) -> Option<f64> {
+        self.in_der_achse(sim, |raum| {
+            let [von, bis] = raum.ringsum();
+            [raum.himmel.iter().map(|h| h.0.z - h.1.z).fold(von, f64::min), bis]
+        }).map(|raum| raum.blick)
+    }
+
+    /// the hold of an open plane on whose axis the player's vehicle is, between two places along it
+    fn in_der_achse(&self, sim: &Simulation, wo: impl Fn(&Laderaum) -> [f64; 2]) -> Option<&'static Laderaum> {
         let p = self.mein().filter(|p| p.flug.is_none())?;
         self.panzer.iter().find_map(|t| {
             let raum = t.laderaum().filter(|_| !t.deck.is_empty())?;
             let a = t.lage(sim).inverse_transform_point(p.lage(sim).pos);
-            let [von, bis] = raum.ringsum();
-            (a.x.abs() < 3.0 && (von..bis).contains(&a.z)).then_some(raum.blick)
+            let [von, bis] = wo(raum);
+            (a.x.abs() < 3.0 && (von..bis).contains(&a.z)).then_some(raum)
         })
     }
 

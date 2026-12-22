@@ -3,6 +3,7 @@
 //   stehen     each kind stands where it is put and sleeps; a stack; a fall from a stack; a push; a hundred of them cost next to nothing
 //   gabel      into the pocket, up, away, down, out again: every kind with a pocket; what stands on it comes along; one onto another
 //   nicht      too heavy; not far enough under it; at a wrong height the forks push; sideways the pocket's walls
+//   rampe      the forks rise before the ramp by themselves and are as low as before behind it
 //   flug       up a ramp into the C-5, set down, lashed when it shuts, flown, out again; what keeps the ramps open; what a wreck leaves
 //   zurueck    R puts all back
 
@@ -24,6 +25,7 @@ pub fn run(c: &mut Ctx) {
     e.push(stehen(c));
     e.push(gabel(c));
     e.push(nicht(c));
+    e.push(rampe(c));
     e.push(flug(c));
     e.push(zurueck(c));
     e.push(auf_dem_platz(c));
@@ -190,7 +192,14 @@ fn gabel(c: &mut Ctx) -> Result<(), String> {
         lauf(&mut s, 60, &NICHTS);
         arm(&mut s, 0, -1.0, |_| false);
         c.check(matches!(s.gefecht.as_ref().and_then(|g| g.gabelstand(&s.sim)), None | Some(Gabelstand::Vor { .. })), || format!("{}: von weitem meldet die Gabel etwas anderes", so.name));
-        // ---- until the carriage is at it
+        // ---- until the carriage is at it; with the forks at their lower stop nobody is told to lower them
+        let mut tiefer = 0;
+        for z in [6.4, 5.6, 4.8] {
+            fahren(&mut s, 0.0, z + so.halb.z, 0.8);
+            s.tick(&Eingabe { bremse: true, ..NICHTS });
+            tiefer += i32::from(matches!(s.gefecht.as_ref().and_then(|g| g.gabelstand(&s.sim)), Some(Gabelstand::Vor { hoch, .. }) if hoch < 0.0));
+        }
+        c.check(tiefer == 0, || format!("{}: die Gabel ist ganz unten und soll noch tiefer", so.name));
         fahren(&mut s, 0.0, 2.75 + so.halb.z, 0.8);
         let da = wo(&s, n);
         c.check(da.pos.z.abs() < 0.25 && s.gefecht.as_ref().is_some_and(|g| g.ladung.stuecke[n].drin), || format!("{}: die Zinken gehen nicht hinein, sie steht bei {:.2}", so.name, da.pos.z));
@@ -207,6 +216,15 @@ fn gabel(c: &mut Ctx) -> Result<(), String> {
         c.check((jetzt.pos - rel.pos).length() < 0.05, || format!("{}: auf der Gabel verrutscht um {:.3} m", so.name, (jetzt.pos - rel.pos).length()));
         let k = wo(&s, klein);
         c.check(k.pos.y > 2.0 * so.halb.y, || format!("{}: die kleine Kiste darauf ist herunter ({:.2} m)", so.name, k.pos.y));
+        // ---- set over somewhere else (pictures, window scripts) it stands there, what it carries with it, and goes straight on
+        if let Some(g) = s.gefecht.as_mut() {
+            g.umsetzen(&mut s.sim, 0, Vec3::new(XJ + 40.0, 0.05, 30.0), 0.0);
+        }
+        lauf(&mut s, 60, &NICHTS);
+        lauf(&mut s, 60 * 3, &Eingabe { vor: 0.7, ..NICHTS });
+        lauf(&mut s, 60 * 2, &Eingabe { bremse: true, ..NICHTS });
+        let (l, neu) = (lage(&s), lage(&s).inv_mul(&wo(&s, n)));
+        c.check((l.pos.x - XJ - 40.0).abs() < 0.1 && l.pos.z < 27.0 && (neu.pos - rel.pos).length() < 0.05, || format!("{}: umgesetzt fährt er nach {:?}, die Last liegt {:.3} m daneben", so.name, l.pos, (neu.pos - rel.pos).length()));
         // ---- down and out
         arm(&mut s, 0, -1.0, |_| false);
         c.check(halt(&s, n) == Halt::Frei && wo(&s, n).pos.y.abs() < 0.02, || format!("{}: abgesetzt {:?} bei {:.3} m", so.name, halt(&s, n), wo(&s, n).pos.y));
@@ -296,6 +314,24 @@ fn hinter_der_c5(z: f64) -> Result<Spiel, String> {
     s.benutzen("panzer:1");
     lauf(&mut s, 30, &NICHTS);
     Ok(s)
+}
+
+fn rampe(c: &mut Ctx) -> Result<(), String> {
+    let mut s = hinter_der_c5(40.0)?;
+    let l = s.gefecht.as_ref().map(|g| g.panzer[0].lage(&s.sim)).ok_or("kein Gefecht")?;
+    let n = dazu(&mut s, "ladung_kiste_gross", 0.0, l.pos.y + 2.56, -8.0, 0.0);
+    lauf(&mut s, 60, &NICHTS);
+    arm(&mut s, 0, -1.0, |_| false);
+    let mut hoch = 0.0f64;
+    for z in 0..36 {
+        fahren(&mut s, 0.0, 36.0 - z as f64, 1.0);
+        hoch = hoch.max(hub(&s));
+    }
+    let oben = hub(&s);
+    c.check(hoch > 0.05 && oben < 0.02, || format!("Rampe: die Gabel steigt um {hoch:.3} m und steht dahinter {oben:.3} m hoch"));
+    fahren(&mut s, 0.0, -8.0 + 2.75 + 0.6, 1.2);
+    c.check(s.gefecht.as_ref().is_some_and(|g| g.ladung.stuecke[n].drin) && (wo(&s, n).pos.z + 8.0).abs() < 0.1, || format!("Rampe: die Zinken gehen im Laderaum nicht hinein, die Kiste steht bei {:?}", wo(&s, n).pos));
+    Ok(())
 }
 
 fn flug(c: &mut Ctx) -> Result<(), String> {
@@ -472,14 +508,8 @@ pub fn bilder(st: &mut crate::bilder::Studio, foto: &mut crate::t_anhaenger::Fot
     foto(st, "ladung_stapler", g.transform_point(Vec3::new(5.4, 2.3, 7.6)), g.transform_point(Vec3::new(0.0, 1.3, 1.6)), 48.0)?;
     let cx = game2_core::flugplatz::SCHWER_STAND[0];
     // (set over behind the tail with what it carries)
-    let (alt, neu) = (lage(&st.s), game2_core::panzer::lage_von(o(cx, 0.05, 234.0), 0.0));
-    if let Some((g, body)) = st.s.gefecht.as_ref().map(|g| (&g.panzer[stapler], &g.ladung)) {
-        let mit: Vec<_> = body.stuecke.iter().filter(|x| matches!(x.halt, Halt::Gabel { .. })).map(|x| x.koerper).chain([g.koerper]).collect();
-        for k in mit {
-            if let Some(i) = st.s.sim.iso(k) {
-                st.s.sim.set_iso(k, neu.mul(&alt.inv_mul(&i)));
-            }
-        }
+    if let Some(g) = st.s.gefecht.as_mut() {
+        g.umsetzen(&mut st.s.sim, stapler, o(cx, 0.05, 234.0), 0.0);
     }
     lauf(&mut st.s, 60, &NICHTS);
     strecke(&mut st.s, [cx, 262.0], [cx, 226.0], 2.0);

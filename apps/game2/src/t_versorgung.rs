@@ -383,6 +383,11 @@ pub fn bilder(st: &mut crate::bilder::Studio, foto: &mut crate::t_anhaenger::Fot
     }
     let f = wagen(&st.s, c5);
     let cx = f.pos.x;
+    // (the two Wolves that wait there make room)
+    let wolf: Vec<(usize, Vec3)> = st.s.gefecht.as_ref().map_or(Vec::new(), |g| g.panzer.iter().map(|p| (p.nr, p.lage(&st.s.sim).pos, p.bau.art)).filter(|x| x.2 == Art::Jeep && (x.1.x - cx).abs() < 4.0 && x.1.z > 220.0).map(|x| (x.0, x.1)).collect());
+    for (n, o) in wolf {
+        crate::t_anhaenger::hinsetzen(&mut st.s, n, o + Vec3::new(13.0, 0.05, 0.0), 0.0);
+    }
     // (both set over behind the tail, with what stands on the bed)
     let (alt, neu) = (wagen(&st.s, l), game2_core::panzer::lage_von(Vec3::new(cx, y + 0.02, 250.0), 0.0));
     let mit: Vec<_> = st.s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.stuecke.iter().filter(|x| matches!(x.halt, Halt::Anhaenger { .. })).map(|x| x.koerper).chain([g.panzer[l].koerper, g.panzer[k].koerper]).collect());

@@ -1178,8 +1178,9 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         // 30 frames
         type Art = (&'static str, fn(&mut render3d::Air) -> bool);
         let arten: [Art; 4] = [("wie es ist", |_| true), ("ohne Luft", |_| false), ("ohne Wolken", |a| { a.clouds = None; true }), ("ohne Nebel", |a| { a.fog = None; true })];
-        for (n, a, z) in [("Heide", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)), ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)), ("Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0))] {
+        for (n, a, z) in [("Heide", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)), ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)), ("Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0)), ("Vorfeld", auf(-955.0, 345.0, 3.0), auf(-1000.0, 190.0, 4.0)), ("Ladung", auf(-962.0, 326.0, 2.0), auf(-920.0, 262.0, 1.0))] {
             let mut zeiten: [Vec<(u64, u64)>; 4] = Default::default();
+            let mut takte = Vec::with_capacity(480);
             if let Some(sc) = st.sz.scene_mut() {
                 sc.set_stats(true);
             }
@@ -1192,7 +1193,9 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
                         s.set_air(an.then_some(&a)).map_err(|e| format!("{e}"))?;
                     }
                 }
+                let t0 = plat::time_us();
                 st.s.tick(&Eingabe::default());
+                takte.push((plat::time_us() - t0) as f64 / 1000.0);
                 st.bild(m);
                 let weg = Vec3::new(0.10 * (k % 30) as f64, 0.0, 0.0);
                 st.sz.bild.im_panzer = false;
@@ -1236,7 +1239,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             let gut: Vec<_> = bilder.iter().take(30).skip(6).filter_map(|f| f.stamps.map(|s| (s, f))).collect();
             let von = |w: &dyn Fn(&([f64; 4], &render3d::FrameStats)) -> f64| mitte(gut.iter().map(w).collect());
             // (the passes of the first thirty frames: with the air)
-            out(&format!("  {n}: GPU {:.2} ms (Median)\n", von(&|x| x.0[3] - x.0[0])));
+            out(&format!("  {n}: GPU {:.2} ms (Median), ein Takt {:.3} ms (Median)\n", von(&|x| x.0[3] - x.0[0]), mitte(takte)));
             out(&format!(
                 "    Hochladen {:.2}, Sicht {:.2}, Schatten {}, erster Durchgang {:.2}, Pyramide {:.2}, zweite Sicht {:.2}, danach {:.2}; {} Instanzen\n",
                 von(&|x| x.0[1] - x.0[0]),
