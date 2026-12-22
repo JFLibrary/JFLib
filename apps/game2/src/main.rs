@@ -77,6 +77,7 @@ mod bild_jet;
 mod bild_weite;
 mod jet_hud;
 mod kapitel_bilder;
+mod kapitel_text;
 mod bild_zug;
 mod zwischen;
 mod bild_panzer;
@@ -111,6 +112,7 @@ mod t_daten;
 mod t_grenzen;
 mod t_kamera;
 mod t_kapitel;
+mod t_kapitel_stadt;
 mod t_klang;
 mod t_leben;
 mod t_menu;
@@ -246,7 +248,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             // (military wave 1) the player's weapons
             "waffen" => t_waffen::run(&mut c),
             // (wave 5, the story) the six chapters
-            "kapitel" => t_kapitel::run(&mut c),
+            "kapitel" => {
+                t_kapitel::run(&mut c);
+                t_kapitel_stadt::run(&mut c);
+            }
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -310,6 +315,9 @@ fn run() -> i32 {
     // ((2026-12-15) how calm the picture is while one walks)
     if let Some(dir) = arg("--ruhe") {
         return ruhe::run(&dir);
+    }
+    if let Some(datei) = arg("--kapitel-text") {
+        return kapitel_text::run(&datei);
     }
     if let Some(dir) = arg("--kapitel-bilder") {
         return kapitel_bilder::run(&dir);

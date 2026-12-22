@@ -1,0 +1,83 @@
+#!args --welt build/game2-stadt
+#!timeout 1200
+# (wave 5, the story) game2's window headless in the whole town (run by hand: game2 --welt build/game2-stadt --script FILE): the
+# beginning with the arrival skipped.  Space held for a second skips it (a short press does not); the chapter and its aim show, the
+# notebook (N) holds the uncle's letter.  Then by `cmd 17 N` before the story's people: Brandes; Hagedorn on the market (`cmd 17 20`),
+# whose aim comes once one is there, gives the key and the deed; the workshop is unlocked with it.  The mark under the loupe and the
+# cash book (`cmd 18`).
+click "Neues Spiel"
+wait 1500
+key space
+wait 300
+shot build/geschichte_film.png
+expect text:"Gerbersheim an der Kalme, im Juni 1912." exists
+expect text:"Leertaste halten: überspringen" exists
+keydown space
+wait 1200
+keyup space
+wait 1500
+expect text:"Gerbersheim an der Kalme, im Juni 1912." missing
+expect text:"Am Bahnhof in die Straßenbahn steigen und bis zum Markt fahren." exists
+shot build/geschichte_anfang.png
+key n
+wait 600
+expect heading:"Notizbuch" exists
+expect heading:"Der Brief" exists
+shot build/geschichte_notizbuch.png
+key n
+wait 600
+cmd 17 0
+wait 2500
+expect text:"[E]  Mit dem Stationsvorsteher sprechen" exists
+key e
+wait 300
+expect text:"Stationsvorsteher Brandes" exists
+shot build/geschichte_brandes.png
+key e
+wait 300
+key e
+wait 300
+key e
+wait 600
+cmd 17 20
+wait 4000
+expect text:"Herr Hagedorn von der Darlehenskasse hat den Schlüssel. Er wartet vor der Werkstatt an der Südseite des Markts." exists
+key e
+wait 300
+shot build/geschichte_hagedorn.png
+key e
+wait 300
+key e
+wait 300
+key e
+wait 300
+key e
+wait 300
+expect "1. Wo ist mein Großonkel?" exists
+shot build/geschichte_hagedorn_antworten.png
+key 3
+wait 600
+expect text:"Die Werkstatt aufschließen." exists
+cmd 11
+wait 1500
+expect text:"[E]  Werkstatt aufschließen" exists
+key e
+wait 1500
+expect text:"Kutscher Lindner am Marktbrunnen fragt nach einem Uhrmacher." exists
+cmd 18 0
+wait 1500
+shot build/geschichte_lupe.png
+wait 9000
+cmd 18 100
+wait 1200
+expect text:"Das Kassenbuch" exists
+expect text:"E. Haberland, Uhrmacher" exists
+key e
+wait 300
+key 1
+wait 600
+shot build/geschichte_kassenbuch.png
+expect text:"17. Nachts: 1 Kiste nach H." exists
+cmd 18 101
+wait 300
+expect_nowarn
