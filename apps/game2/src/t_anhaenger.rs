@@ -186,7 +186,8 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
     c.check(!ziehen.is_empty(), || String::from("niemand hat einen Haken"));
     for b in &ziehen {
         let h = b.haken.ok_or("haken")?;
-        c.check(h.y > 0.6 && h.y < 1.2 && h.z < b.mitte.z - b.halb.z + 0.4, || format!("{}: der Haken bei {h:?}", b.art.name()));
+        // (a small car's hangs lower than a lorry's: 0.55 m at the VBL)
+        c.check(h.y > 0.5 && h.y < 1.2 && h.z < b.mitte.z - b.halb.z + 0.4, || format!("{}: der Haken bei {h:?}", b.art.name()));
     }
     Ok(())
 }

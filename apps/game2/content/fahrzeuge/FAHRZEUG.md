@@ -317,4 +317,4 @@ er mit A D.
 Eine Brücke (`nutzen: "legen"`) besteht aus ihren Stücken, die am Gelenk `BRUECKE.gelenk` hängen (zwei Hälften), und aus dem, was sie trägt. Die Taste V fährt ein
 Gelenk nach dem anderen von `ruhe` nach `bis`: zuerst die Stücke (die vordere Hälfte schiebt sich vor, die hintere senkt sich in ihre Linie), dann die übrigen in der
 Reihenfolge der Liste (der Schlitten fährt hinaus, **als letztes** senkt ein Gelenk die Brücke, bis ein Ende aufliegt). Dann liegt sie: das Spiel legt beide Enden auf
-den Boden, die Stücke bleiben dort, der Träger fährt allein heim. Aufgenommen wird sie von jedem der beiden Enden aus; darum sieht sie von beiden gleich aus.
+den Boden, die Stücke bleiben dort, der Träger fährt allein heim: ein Gelenk nach dem anderen, umgekehrt wie hinaus (eine Stütze, an der nichts hängt, sofort). Aufgenommen wird sie von jedem der beiden Enden aus; darum sieht sie von beiden gleich aus.

@@ -295,6 +295,9 @@ pub const MISTRAL_2: Waffe = Waffe { name: "Mistral", kaliber: 90.0, durchschlag
 /// the Bohdana's: an arm brings the shells, five to six rounds a minute
 pub const BOHDANA_155: Waffe = Waffe { nachladen: 11.0, vorrat: 20, ..CAESAR_155 };
 
+/// the older one of that calibre
+pub const PKM: Waffe = Waffe { name: "PKM", v0: 825.0, tempo: 10.8, magazin: 100, ..MG5 };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

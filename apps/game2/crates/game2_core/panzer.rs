@@ -1680,8 +1680,15 @@ impl Panzer {
                 None => self.legen = Legen::Nichts,
             },
             Legen::Nichts => {
-                for k in reihe.into_iter().filter(|&k| !b.teil_der_bruecke(k)) {
-                    self.gelenke[k] = hin(self.gelenke[k], b.gelenke[k].ruhe, b.gelenke[k].tempo * DT);
+                // what carried it comes home the way it went, one after the other (all at once the empty tongue went through the cab);
+                // a support on which nothing hangs is up at once
+                let mut dran = true;
+                for k in reihe.into_iter().rev().filter(|&k| !b.teil_der_bruecke(k) && self.gelenke[k] != b.gelenke[k].ruhe).collect::<Vec<_>>() {
+                    let stuetze = b.gelenke[k].an == An::Wanne && b.gelenke.iter().all(|g| g.an != An::Gelenk(k));
+                    if stuetze || dran {
+                        self.gelenke[k] = hin(self.gelenke[k], b.gelenke[k].ruhe, b.gelenke[k].tempo * DT);
+                        dran &= stuetze;
+                    }
                 }
             }
         }

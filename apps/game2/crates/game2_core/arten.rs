@@ -856,6 +856,18 @@ const BOHDANA: Werte = Werte { masse: 28_000.0, vor: 22.2, zurueck: 4.5, schwenk
 /// a Ukrainian armoured patrol car for ten, a heavy machine gun in its roof hatch
 const KOSAK_2: Werte = Werte { masse: 13_500.0, vor: 30.5, anzug: 2.8, kraft: 16.0, drehzahl: [650.0, 2500.0], rohr: [-15.0 * GRAD, 60.0 * GRAD], waffen: &[M2_127], ..HMMWV };
 
+/// the French lorry: three axles, a bonnet, canvas doors, a machine gun in a ring over the cab
+const GBC_180: Werte = Werte { masse: 11_000.0, vor: 24.4, zurueck: 2.8, anzug: 2.5, kraft: 14.0, waffen: &[MAG_58], ..LKW_HX };
+
+/// a French bridge layer on five axles with a bridge of 26 m
+const SPRAT: Werte = Werte { masse: 58_500.0, vor: 19.4, zurueck: 4.0, anzug: 1.9, kraft: 11.0, waffen: &[MAG_58], ..LKW_HX };
+
+/// the Ukrainian lorry: a long bonnet, three axles on big tyres, slower than the others
+const KRAZ_6322: Werte = Werte { masse: 17_000.0, vor: 22.2, zurueck: 2.8, anzug: 2.3, kraft: 14.0, waffen: &[PKM], ..LKW_HX };
+
+/// the T-55's hull with a bridge of 20 m whose ends lie folded on it; under the bridge its machine gun has little room
+const MTU_20: Werte = Werte { masse: 37_000.0, vor: 13.9, zurueck: 1.8, anzug: 2.0, kraft: 14.0, wenden: 0.60, rohr: [-5.0 * GRAD, 8.0 * GRAD], waffen: &[PKM], ..DIENST };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -967,6 +979,10 @@ arten! {
     ServalMistral "serval_mistral" "Serval Mistral" "In den Serval steigen" 0 SERVAL_MISTRAL;
     Bohdana "2s22_bohdana" "2S22 Bohdana" "In die Bohdana steigen" 0 BOHDANA;
     Kosak2 "kosak_2" "Kosak-2" "In den Kosak-2 steigen" 0 KOSAK_2;
+    Gbc180 "gbc_180" "GBC 180" "In den GBC 180 steigen" 0 GBC_180;
+    Sprat "sprat" "SPRAT" "In den SPRAT steigen" 0 SPRAT;
+    Kraz6322 "kraz_6322" "KrAZ-6322" "In den KrAZ-6322 steigen" 0 KRAZ_6322;
+    Mtu20 "mtu_20" "MTU-20" "In den MTU-20 steigen" 0 MTU_20;
 }
 
 impl Art {
@@ -993,7 +1009,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -1009,7 +1025,7 @@ impl Art {
 
     /// who stops beside it gets ammunition; is mended
     pub fn bringt_munition(self) -> bool {
-        matches!(self.datei(), "lkw_man_hx" | "man_sv" | "kamaz_5350" | "fmtv_m1083")
+        matches!(self.datei(), "lkw_man_hx" | "man_sv" | "kamaz_5350" | "fmtv_m1083" | "gbc_180" | "kraz_6322")
     }
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
