@@ -1,30 +1,32 @@
-// Schloss Hohenkalm auf seinem Ersatzhügel (Spiel 2, Welle 5 Teil 2): die Szene für Bilder, Prüfungen und das Backen neben der Stadt.
+// Schloss Hohenkalm auf dem Schloßberg (Spiel 2, Welle 5 Teil 2; die Welle „Gelände"): die Szene für Bilder und Prüfungen, im Bezug der
+// Stadt (x, z des Plans, der Innenhof 20 m über dem Markt).
 //   modeltool --szene schloss_szene.jfs --out DIR [--views tor,hof] [--light morgen,abend]
-//   --param ort=stadt     an seinem Platz in der Stadt (x, z der Stadt, 20 m über dem Markt) statt im eigenen Bezug
-//   --param huegel=0      ohne den Hügel
-//   --param weit=M        so weit reicht der Hügel (150)
+//   --param boden=0       nur das Schloss, ohne die vier Zellen der Stadt, in denen es steht (Boden, Bäume des Parks)
+//   --param baeume=0      ohne Bäume
+// Als kleine Welt des Spiels: python apps/game2/tools/welt.py --stadt --nur "2,-4;3,-4;2,-3;3,-3"
 let F = import("schloss_farben.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
 let M = import("schloss_masse.jfs")
 let schloss = import("schloss.jfs")
-let huegel = import("schloss_huegel.jfs")
+let gel = import("gelaende.jfs")
 let pf = import("../pflanzen/pflanzen.jfs")
 
 model.name("Schloss Hohenkalm")
 F.all()
-pf.materialien()
-let stadt = str(params.get("ort", "schloss")) == "stadt"
-let ort = stadt ? [M.ORT[0], M.HOEHE, M.ORT[1]] : [0, 0, 0]
-let hin = fn(m) { return stadt ? m.move(ort[0], ort[1], ort[2]) : m }
-let s = schloss.bauen(stadt)
-ht.add(s.teile, hin)
-if int(params.get("baeume", 1)) != 0 {
-  ht.add(schloss.baeume(), hin)
+let ort = [M.ORT[0], M.HOEHE, M.ORT[1]]
+let baeume = int(params.get("baeume", 1)) != 0
+if int(params.get("boden", 1)) != 0 {
+  let sp = import("stadtplan.jfs")
+  let sb = import("stadt_bau.jfs")
+  sb.bauen(sp.zellen_bereich(2, -4, 3, -3), {gelaende: true, baeume: baeume})
+} else {
+  pf.materialien()
+  let hin = fn(m) { return m.move(ort[0], ort[1], ort[2]) }
+  ht.add(schloss.bauen(false, fn(x, z) { return gel.hoehe(ort[0] + x, ort[2] + z) - M.HOEHE }).teile, hin)
+  if baeume { ht.add(schloss.baeume(), hin) }
 }
-if int(params.get("huegel", 1)) != 0 {
-  ht.add(huegel.bauen(float(params.get("weit", 150))), hin)
-}
-model.budget(6000000)
+model.budget(9000000)
+model.expect_fit()
 let kam = fn(name, a, b, fov) {
   model.camera(name, [a[0] + ort[0], a[1] + ort[1], a[2] + ort[2]], [b[0] + ort[0], b[1] + ort[1], b[2] + ort[2]], fov, 1920, 1080)
 }

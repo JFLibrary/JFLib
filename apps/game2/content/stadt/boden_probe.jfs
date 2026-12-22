@@ -1,4 +1,4 @@
-// Der Boden allein (Welle 5): das Pflaster einiger Zellen ohne Häuser, zum Ansehen von oben und aus der Höhe der Augen, in Sekunden
+// Der Boden allein (Welle 5), flach wie der Plan: das Pflaster einiger Zellen ohne Häuser, zum Ansehen von oben und aus der Höhe der Augen, in Sekunden
 // statt einer gebackenen Stadt:
 //
 //   modeltool --szene apps/game2/content/stadt/boden_probe.jfs --out DIR --param zellen=-3,-1,-4,-1 --eye X,Y,Z --target X,Y,Z
@@ -10,7 +10,7 @@ let boden = import("boden.jfs")
 let planen = import("stadt_planen.jfs")
 let sp = import("stadtplan.jfs")
 
-let NUR = {haeuser: false, stilprobe: false, moebel: false, baeume: false, sonderbauten: false, bruecken: false, bahn: false, weiler: false, hoefe: false}
+let NUR = {haeuser: false, stilprobe: false, moebel: false, baeume: false, sonderbauten: false, bruecken: false, bahn: false, weiler: false, hoefe: false, gelaende: false}
 
 model.name("Spiel 2: der Boden der Stadt allein")
 farben.all()

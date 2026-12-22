@@ -73,3 +73,5 @@ tal_haus2 landschaft/kleines.jfs was=haus nr=2
 tal_haus3 landschaft/kleines.jfs was=haus nr=3
 tal_haus4 landschaft/kleines.jfs was=haus nr=4
 tal_kirche landschaft/kleines.jfs was=kirche
+# (die Welle „Gelände") was sich im Schloss bewegt: Tor, Tür, das Werk der Turmuhr, das Tuch
+schloss_teile stadt/schloss_teile.jfs

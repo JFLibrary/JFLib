@@ -18,6 +18,9 @@
 //              plate, the collision the plate alone, the stand-in with their colours and in the same piece
 //   vorlagen   what lies before a wall as large as the wall itself: the surrounds of its windows as one plate go onto it, a timber frame that
 //              stands 15 cm out stays; a gate's board 40 cm before the back of its archway stays, a thin pipe at the same distance does not
+//   gelaende   (the terrain wave) the house 20 m up on a ground of that height: the same collision and the same stand-in as at 0, without the
+//              ground's heights another; two blocks of one slope, each made on its own: no gap and no active edge between them; a plate
+//              nobody sees with no paving on it is not in the stand-in
 //   bild       the stand-in: twice the same bytes, as large as the house, an instance per piece at its corner, few triangles;
 //              its atlas has the colours of the wall, the window and the roof where rays find them
 //
@@ -34,6 +37,7 @@ use game::cells::{CellId, Grid};
 use crate::cellbake::BakeOptions;
 use crate::fern::{Ort, Texel};
 use crate::geodatei::Geo;
+use crate::grund::Grund;
 use crate::huelle::{Grob, Teil, huelle, zerlegen};
 use crate::selftest::{Ctx, Rng};
 use crate::strahl::{Baum, Dreieck, P, add, eins, kreuz, laenge, mal, punkt, sub};
@@ -45,6 +49,7 @@ pub fn ferne(c: &mut Ctx) {
     kollision(c, &g);
     unsichtbar(c, &g);
     raender(c);
+    gelaende(c, &g);
     stueck(c, &g);
     belag(c);
     vorlagen(c);
@@ -176,7 +181,7 @@ fn davon(g: &Geo, h: &crate::huelle::Huelle, name: &str) -> (usize, bool) {
 fn schale(c: &mut Ctx, g: &Geo) {
     let t = teile(g);
     c.check(zerlegen(&t).len() == 1 + 1 + 4 + 1 + 1 + 40 + 36, || format!("huelle: {} Körper", zerlegen(&t).len()));
-    let h = huelle(&t, &crate::fern::MASSE);
+    let h = huelle(&t, &crate::fern::MASSE, &Grund::default());
     let n: usize = h.huelle.iter().map(|(_, k)| k.d.len()).sum();
     c.check(h.ganze == 3 && n < 120, || format!("huelle: {n} Dreiecke, {} Körper stehen für viele", h.ganze));
     for (name, da, viele) in [("boden", true, false), ("wand", true, false), ("dachseite", true, true), ("stapel", true, true), ("schornstein", true, false), ("fenster", false, false), ("bank", false, false), ("kiste_innen", false, false)] {
@@ -191,7 +196,7 @@ fn schale(c: &mut Ctx, g: &Geo) {
         c.check(tr.is_some_and(|h| (h.t - 4.0).abs() < 0.05 && !h.hinten), || format!("huelle: bei x = {x} ist die Wand in {:?} m", tr.map(|h| h.t)));
     }
     // a foot's measures: the door stays open
-    let h = huelle(&t, &crate::kollision::MASSE);
+    let h = huelle(&t, &crate::kollision::MASSE, &Grund::default());
     let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
     let b = Baum::neu(&d);
     for (x, offen) in [(9.5, false), (11.5, true), (13.5, false)] {
@@ -399,7 +404,7 @@ fn vorlagen(c: &mut Ctx) {
         t
     };
     let bleibt = |teile: &[Teil]| -> Vec<u32> {
-        let h = huelle(teile, &crate::fern::MASSE);
+        let h = huelle(teile, &crate::fern::MASSE, &Grund::default());
         let mut v: Vec<u32> = h.huelle.iter().map(|(i, _)| h.alle[*i as usize].teil).collect();
         v.sort_unstable();
         v
@@ -421,7 +426,7 @@ fn vorlagen(c: &mut Ctx) {
     }
     dazu(kiste([-0.1, -0.1, 0.0], [0.0, 0.12, 3.0]));
     dazu(kiste([2.0, -0.1, 0.0], [2.1, 0.12, 3.0]));
-    let h = huelle(&[steg], &crate::kollision::MASSE);
+    let h = huelle(&[steg], &crate::kollision::MASSE, &Grund::default());
     let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
     let boden = Baum::neu(&d).treffer([1.0, 5.0, 1.6], [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).map(|h| 5.0 - h.t);
     c.check(boden.is_some_and(|y| y.abs() < 0.01), || format!("vorlagen: auf den Bohlen eines Stegs liegt der Boden bei {boden:?}"));
@@ -447,7 +452,7 @@ fn vorlagen(c: &mut Ctx) {
         bogen.d.extend([a, b, b + 6, a, b + 6, a + 6]);
     }
     dazu(bogen);
-    let h = huelle(&[kante], &crate::kollision::MASSE);
+    let h = huelle(&[kante], &crate::kollision::MASSE, &Grund::default());
     let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
     let b = Baum::neu(&d);
     let hoehe = |x: f32, z: f32| b.treffer([x, 5.0, z], [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).map(|h| 5.0 - h.t);
@@ -459,7 +464,7 @@ fn vorlagen(c: &mut Ctx) {
     let mut ufer = crate::huelle::Koerper { p: (0..=n).map(bucht).chain((0..=n).map(|i| { let q = bucht(i); [q[0], 0.0, -90.0] })).collect(), ..Default::default() };
     let m = n as u32 + 1;
     ufer.d = (0..n as u32).flat_map(|i| [[i, i + 1, m + i], [i + 1, m + i + 1, m + i]]).collect();
-    let neu = crate::huelle::vereinfachen(&ufer, 0.015, 0.03);
+    let neu = crate::huelle::vereinfachen(&ufer, 0.015, 0.03, 0.0, f64::INFINITY);
     let d: Vec<Dreieck> = (0..neu.d.len()).map(|t| neu.dreieck(t)).collect();
     let b = Baum::neu(&d);
     let ueber = (0..200).filter(|i| { let x = *i as f32 / 100.0 - 0.995; b.treffer([x * 6.0, 5.0, 1.6 * x * x + 0.1], [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).is_some() }).count();
@@ -472,6 +477,127 @@ fn vorlagen(c: &mut Ctx) {
         let v = bleibt(&t);
         c.check(v.contains(&3) == erwartet, || format!("vorlagen: in der Einfahrt bleiben {v:?}, das Tor {erwartet}"));
     }
+}
+
+/// a ground of n x n samples 4 m apart from (0, 0) as a file (grund.rs), in centimetres; each number is by how much the sample lies above
+/// what its three neighbours before it say (geom::height: set_steps)
+fn feld(n: usize, h: impl Fn(f64, f64) -> f64) -> Grund {
+    let mut t = format!("grund 1\nfeld 0 0 4 {n} {n} 0.001\n");
+    let mm = |i: usize, k: usize| if i == 0 || k == 0 { 0 } else { geom::math::floor(h((i - 1) as f64 * 4.0, (k - 1) as f64 * 4.0) * 1000.0 + 0.5) as i64 };
+    for k in 1..=n {
+        t.push('h');
+        for i in 1..=n {
+            t.push_str(&format!(" {}", mm(i, k) - mm(i - 1, k) - mm(i, k - 1) + mm(i - 1, k - 1)));
+        }
+        t.push('\n');
+    }
+    Grund::lesen(&t).unwrap_or_default()
+}
+
+fn gelaende(c: &mut Ctx, g: &Geo) {
+    use crate::geodatei::{GeoMaterial, GeoPart};
+    for (t, was) in [("feld 0 0 4 2 2 1", "ohne Kopf"), ("grund 1\nfeld 0 0 4 2 2 1\nh 1 2\nh 3", "eine Höhe zu wenig"), ("grund 1\nfein 1 2 3", "drei Zahlen"), ("grund 1\nhang 1", "ein fremdes Wort")] {
+        c.check(Grund::lesen(t).is_err(), || format!("gelaende: angenommen: {was}"));
+    }
+    // ---- the house 20 m up
+    let mut hoch = g.clone();
+    hoch.parts.iter_mut().flat_map(|p| p.positions.iter_mut()).for_each(|q| q[1] += 20.0);
+    let zwanzig = feld(33, |_, _| 20.0);
+    c.check((zwanzig.hoehe(50.0, 70.0) - 20.0).abs() < 1e-4 && (feld(33, |x, z| 3.0 + 0.1 * x - 0.05 * z).hoehe(33.0, 10.0) - 5.8).abs() < 0.01, || String::from("gelaende: die Höhen der Datei"));
+    let id = CellId::new(0, 0);
+    let o = BakeOptions { cell: 32.0, ..BakeOptions::default() };
+    let zahl = |g: &Geo, grund: &Grund| crate::kollision::bauen_auf(g, None, id, &o, &[], grund).map(|(_, r)| (r.koerper, r.bleiben, r.nachher, r.zu_hoch.0));
+    let (unten, oben, falsch) = (zahl(g, &Grund::default()), zahl(&hoch, &zwanzig), zahl(&hoch, &Grund::default()));
+    // (at 20 m the coordinates have fewer bits: a triangle more or less)
+    let gleich = matches!((&unten, &oben), (Ok(a), Ok(b)) if a.0 == b.0 && a.1 == b.1 && a.3 == b.3 && a.2.abs_diff(b.2) * 20 <= a.2);
+    c.check(gleich && matches!((&oben, &falsch), (Ok(a), Ok(b)) if a.1 != b.1 && a.2.abs_diff(b.2) * 10 > a.2), || format!("gelaende: Kollision am Boden {unten:?}, 20 m höher auf dem Boden dort {oben:?}, ohne ihn {falsch:?}"));
+    // a house's foundation goes far below its door on a slope: the door begins at the ground before it, not at the house's lowest point
+    let mut tief = hoch.clone();
+    tief.parts.iter_mut().filter(|p| p.name == "wand").flat_map(|p| p.positions.iter_mut()).filter(|q| q[1] < 20.05).for_each(|q| q[1] = 18.4);
+    let offen = crate::kollision::bauen_auf(&tief, None, id, &o, &[], &zwanzig).map(|(d, _)| match d.colliders.first().map(|c| &c.shape) {
+        Some(ColliderShape::Mesh { positions, indices, .. }) => {
+            let t: Vec<Dreieck> = indices.chunks_exact(3).map(|i| [i[0], i[1], i[2]].map(|k| positions[k as usize])).collect();
+            let b = Baum::neu(&t);
+            [11.5f32, 9.6].map(|x| b.treffer([x, 21.0 + if x < 10.0 { 1.0 } else { 0.0 }, 18.0], [0.0, 0.0, -1.0], 0.0, 10.0, &|_| true).map_or(10.0, |h| h.t))
+        }
+        _ => [0.0; 2],
+    });
+    c.check(matches!(offen, Ok([tuer, fenster]) if tuer > 2.5 && (fenster - 2.0).abs() < 0.06), || format!("gelaende: ein Haus mit tiefem Fundament: durch die Tür, bis zum Fenster {offen:?} m"));
+    let ort = || Ort { cell: 32.0, id, stueck: 8.0 };
+    let tx = Texel { wand: 0.08, dach: 0.1, boden: 0.2 };
+    let bild = |g: Geo, grund: &Grund| crate::fern::bauen(g, &[], ort(), &tx, img_dds::BCQ_NORMAL, true, grund).map(|f| (f.zelle.counts().instance_triangles, f.bild().map(|b| b.0)));
+    let (unten, oben) = (bild(g.clone(), &Grund::default()), bild(hoch, &zwanzig));
+    c.check(unten.is_ok() && unten == oben, || format!("gelaende: der Stellvertreter am Boden {unten:?}, 20 m höher {oben:?}"));
+    // ---- a slope across the border of two blocks, each plate cut along the grid of the heights; the right one has a corner on the
+    // border that the left one has not
+    let hang = |krumm: f64| feld(33, move |x: f64, z: f64| 6.0 + 0.05 * x + krumm * (z - 14.0) * (z - 14.0));
+    let platte = |name: &str, f: &Grund, x0: f32, z: &[f32]| {
+        let mut p = GeoPart { name: String::from(name), ..GeoPart::default() };
+        for i in 0..8 {
+            for w in z.windows(2) {
+                let n = p.positions.len() as u32;
+                let (a, b) = (x0 + 4.0 * i as f32, x0 + 4.0 * i as f32 + 4.0);
+                // (cut along the cell's diagonal too, as the surface runs)
+                for q in [[a, w[0]], [a, w[1]], [b, w[1]], [b, w[0]]] {
+                    p.positions.push([q[0], f.hoehe(q[0], q[1]), q[1]]);
+                }
+                p.normals.extend([[0.0, 1.0, 0.0]; 4]);
+                p.uvs.extend([[0.0; 2]; 4]);
+                p.indices.extend([0, 1, 2, 0, 2, 3].map(|k| n + k));
+            }
+        }
+        Geo { name: String::from("hang"), materials: vec![GeoMaterial { name: String::from(name), color: [0.5; 3], alpha: 1.0, metallic: 0.0, roughness: 0.8, texture: String::new() }], parts: vec![p], skinned: 0 }
+    };
+    let raster: Vec<f32> = (0..=8).map(|k| 4.0 * k as f32).collect();
+    let mut mehr = raster.clone();
+    mehr.insert(3, 9.5);
+    let o = BakeOptions { cell: 32.0, open_borders: true, ..BakeOptions::default() };
+    // (what is walked on keeps to a centimetre, here on a hump that would lose 14 mm with every second corner; a terrace's stone only to three.  On the border both stay
+    // where they are, also on a slope so gentle that a corner of it moves by 3 mm)
+    for (name, krumm, neben) in [("gehweg", 0.0009, 0.012), ("terrasse", 0.0002, 0.05)] {
+        let f = hang(krumm);
+        let (links, rechts) = (platte(name, &f, 0.0, &raster), platte(name, &f, 32.0, &mehr));
+        let mut alle: Vec<Dreieck> = Vec::new();
+        for (g, u, i) in [(&links, &rechts, 0), (&rechts, &links, 1)] {
+            match crate::kollision::bauen_auf(g, Some(u), CellId::new(i, 0), &o, &[], &f) {
+                Ok((d, _)) => {
+                    let Some(ColliderShape::Mesh { positions, indices, flags }) = d.colliders.first().map(|c| &c.shape) else {
+                        c.check(false, || String::from("gelaende: der Hang hat keine Kollision"));
+                        return;
+                    };
+                    let rand = if i == 0 { 32.0 } else { 0.0 };
+                    let mut aktiv = Vec::new();
+                    for (t, d) in indices.chunks_exact(3).enumerate() {
+                        let p = [d[0], d[1], d[2]].map(|k| positions[k as usize]);
+                        aktiv.extend((0..3).filter(|&e| p[e][0] == rand && p[(e + 1) % 3][0] == rand && flags[t] & (1 << e) != 0).map(|e| (p[e], p[(e + 1) % 3], p[(e + 2) % 3])));
+                        alle.push(p.map(|q| [q[0] + 32.0 * i as f32, q[1], q[2]]));
+                    }
+                    c.check(aktiv.is_empty(), || format!("gelaende: Block {i}: aktive Kanten auf der Grenze: {aktiv:?}"));
+                }
+                Err(e) => {
+                    c.check(false, || format!("gelaende: {e}"));
+                }
+            }
+        }
+        let b = Baum::neu(&alle);
+        let schlimm = (0..300).flat_map(|k| [31.9995f32, 32.0005].map(|x| (x, 0.55 + 0.1 * k as f32))).map(|(x, z)| {
+            (b.treffer([x, 40.0, z], [0.0, -1.0, 0.0], 0.0, 60.0, &|_| true).map_or(9.0, |h| (40.0 - h.t - f.hoehe(x, z)).abs()), x, z)
+        }).fold((0.0f32, 0.0, 0.0), |a, b| if b.0 > a.0 { b } else { a });
+        let innen = (0..1500).map(|k| (0.7 + 0.0417 * k as f32, 0.9037 + ((k * 731) % 3000) as f32 / 100.0)).map(|(x, z)| {
+            (b.treffer([x, 40.0, z], [0.0, -1.0, 0.0], 0.0, 60.0, &|_| true).map_or(9.0, |h| (40.0 - h.t - f.hoehe(x, z)).abs()), x, z)
+        }).fold((0.0f32, 0.0, 0.0), |a, b| if b.0 > a.0 { b } else { a });
+        c.check(innen.0 < neben, || format!("gelaende: {name} liegt bis zu {} m neben dem Boden (bei {}, {})", innen.0, innen.1, innen.2));
+        c.check(schlimm.0 < 0.001, || format!("gelaende: an der Grenze zweier Blöcke liegt {name} bis zu {} m daneben (bei {}, {})", schlimm.0, schlimm.1, schlimm.2));
+    }
+    // ---- a plate for the feet alone is no picture
+    let mut wiese = g.clone();
+    let m = wiese.materials.len() as u32;
+    wiese.materials.push(GeoMaterial { name: String::from(crate::zellkern::ONLY_COLLISION), color: [0.5; 3], alpha: 0.0, metallic: 0.0, roughness: 0.8, texture: String::new() });
+    let mut p = platte("wiese", &hang(0.004), 0.0, &raster).parts.remove(0);
+    p.material = m;
+    wiese.parts.push(p);
+    let mit = bild(wiese, &Grund::default());
+    c.check(mit == unten, || format!("gelaende: mit einer Wiese nur für die Füße {mit:?}, ohne sie {unten:?}"));
 }
 
 fn belag(c: &mut Ctx) {
@@ -540,7 +666,7 @@ fn belag(c: &mut Ctx) {
         }
     }
     // ---- far: their colours on the plate's shape, in the plate's piece
-    match crate::fern::bauen(g, &[], Ort { cell: 32.0, id, stueck: 8.0 }, &Texel { wand: 0.08, dach: 0.1, boden: 0.2 }, img_dds::BCQ_NORMAL, true) {
+    match crate::fern::bauen(g, &[], Ort { cell: 32.0, id, stueck: 8.0 }, &Texel { wand: 0.08, dach: 0.1, boden: 0.2 }, img_dds::BCQ_NORMAL, true, &Grund::default()) {
         Ok(f) => {
             c.check(f.zelle.instances.len() == 1 && f.zelle.instances[0].pos == [8.0, 0.0, 8.0], || format!("belag: der Stellvertreter in {:?}", f.zelle.instances.iter().map(|i| i.pos).collect::<Vec<_>>()));
             let (blau, rot) = (atlasfarbe(&f, [4.0, 10.0, 15.0], [0.0, -1.0, 0.0]), atlasfarbe(&f, [15.0, 10.0, 15.0], [0.0, -1.0, 0.0]));
@@ -579,7 +705,7 @@ fn atlasfarbe(a: &crate::fern::Ferne, o: P, r: P) -> Option<[u8; 3]> {
 fn bild(c: &mut Ctx, g: &Geo) {
     let ort = Ort { cell: 32.0, id: CellId::new(0, 0), stueck: 8.0 };
     let t = Texel { wand: 0.08, dach: 0.1, boden: 0.2 };
-    let mach = || crate::fern::bauen(g.clone(), &[], ort, &t, img_dds::BCQ_NORMAL, true);
+    let mach = || crate::fern::bauen(g.clone(), &[], ort, &t, img_dds::BCQ_NORMAL, true, &Grund::default());
     let (a, b) = match (mach(), mach()) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(e), _) | (_, Err(e)) => {

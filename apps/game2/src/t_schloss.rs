@@ -1,16 +1,16 @@
-// t_schloss -- (wave 5 part 2) game2 --test schloss [--schloss build/game2-schloss]: castle Hohenkalm, played by the core's input alone
+// t_schloss -- (wave 5 part 2) game2 --test schloss --welt build/game2-stadt: castle Hohenkalm, played by the core's input alone
 //
 //   daten    content/spiel/schloss_orte.jfs: read, its doors move as they should (shut, open, where the flags want them after a load),
 //            the pendulum comes to rest after a push, the dials show ten past four until the clock goes, then the time
 //   summe    ten seconds of the doors and the clock without a world: a checksum, the same on every system (also in --sums)
-// and in the baked castle (tools/schloss_welt.py; skipped without it):
+// and in the baked town (--welt, or --schloss DIR for these alone; skipped without the whole town):
 //   orte     every named place has its floor and room for the figure; the cutscene's camera has the room it needs
 //   weg      from the tram's last stop up the steps; the gate is shut and holds; it opens; through the court, up 112 steps, past the
 //            chair on the 90th, through the hidden door into the workshop, back down to the stop; into the steward's room
 //   wagen    the uncle's car from the forecourt up the ramp, round the court and down again; the same way has room for a cab
 //   fallen   from the terrace, the steps, the ramp, the garden and the court the figure runs and jumps outward in every direction:
 //            nowhere does it fall farther than from a wall it could climb
-// and at Gut Lindenhof (group "gut", --gut build/game2-gut; skipped without it): the car comes from the road through the gate, drives
+// and at Gut Lindenhof (group "gut", in the same town, or --gut DIR): the car comes from the road through the gate, drives
 // round the linden and out again; the figure walks to every building and up the steps to the house
 
 use alloc::format;
@@ -562,19 +562,18 @@ fn gut(c: &mut Ctx, b: &Burg) -> Result<(), String> {
     Ok(())
 }
 
-/// the baked world of --NAME (without it build/game2-NAME, skipped when it is not there)
+/// the baked world of --NAME, without it the town of --welt (skipped when that is not the whole town)
 fn gebacken(c: &mut Ctx, name: &str) -> Option<crate::welt::Welt> {
     let genannt = crate::arg(&format!("--{name}"));
-    let ordner = genannt.clone().unwrap_or_else(|| format!("build/game2-{name}"));
-    if plat::file_exists(&format!("{ordner}/welt.txt")) != 1 {
-        if genannt.is_some() {
-            c.check(false, || format!("{ordner}: keine gebackene Welt"));
-        } else {
-            c.note(&format!("{ordner} fehlt (python apps/game2/tools/schloss_welt.py): dort nichts geprüft"));
-        }
+    let Some(ordner) = genannt.clone().or_else(crate::welt::ordner) else {
+        c.note(&format!("{name}: keine gebackene Stadt (--welt): dort nichts geprüft"));
         return None;
-    }
+    };
     match crate::welt::Welt::laden(&ordner) {
+        Ok(w) if genannt.is_none() && !Orte::eingebaut().is_ok_and(|o| w.ganze_stadt(&o)) => {
+            c.note(&format!("{name}: {ordner} ist nicht die ganze Stadt: dort nichts geprüft"));
+            None
+        }
         Ok(w) => Some(w),
         Err(e) => {
             c.check(false, || e);

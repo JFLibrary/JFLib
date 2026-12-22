@@ -25,7 +25,8 @@ model.allow(["hofmauer", "mauerkrone"], ["hofmauer", "mauerkrone"])
 model.allow("hofmauer", "sockel", 0.041)
 model.allow("hofmauer", "bauplatz *", 0.011)
 // die Krone endet bündig mit ihrer Mauer (an einer Straße, einem Durchgang): ein Ende auf der Mauer, kein Stab vor etwas
-model.exempt("mauerkrone", "free_end")
+// (und am Hang ein Stück der Mauer selbst an seiner Stufe)
+model.exempt(["hofmauer", "mauerkrone"], "free_end")
 
 /// ein Gully: ein Gitter aus Gusseisen auf der Rinne, längs der Rinne (Richtung grad in der Ebene x-z), die Mitte (x, z)
 fn gully(x, z, grad) {

@@ -4452,17 +4452,16 @@ los; die Haltestangen im Wagen drehten sich mit der Stange auf dem Dach (schon v
 ## Welle 5 Teil 2: Schloss Hohenkalm, Gut Lindenhof, die Figurenuhr (Stand 22.12.2026)
 
 Das Schloss, sein Turm mit der geheimen Werkstatt und das Gut stehen als Modelle fertig und begehbar da, dazu die große Figurenuhr des
-Rathauses mit beweglichen Teilen. **Noch nicht in der Stadt**: Schloss und Gut liegen dort auf Höhen (+20 und +23 m), die erst das Gelände
-bringt. Bis dahin backt ein eigenes Werkzeug beide als kleine Welten, jede auf einem Ersatzhügel, an ihrem Platz im Bezug der Stadt. An der
-Stadt selbst ändert sich keine Zelle.
+Rathauses mit beweglichen Teilen. Schloss und Gut liegen auf Höhen (+20 und +23 m), die erst das Gelände brachte. Sie standen darum zuerst als
+kleine Welten je auf einem Ersatzhügel; seit der Welle „Gelände" stehen sie in den Zellen der Stadt, und `welt.py --stadt` backt sie mit.
 
 ```sh
 python build_rs.py app modeltool --target win --release
-python apps/game2/tools/schloss_welt.py --release              # das Schloss nach build/game2-schloss (15 bis 45 s)
-python apps/game2/tools/schloss_welt.py --release --ort gut    # das Gut nach build/game2-gut
-build/win/game2.exe --test schloss --schloss build/game2-schloss --gut build/game2-gut
-build/win/game2.exe --schloss-bilder DIR --welt build/game2-schloss [--nur innenhof,werkstatt] [--zeiten morgen,abend] [--stand auf|zu|fest]
-build/win/game2.exe --schloss-bilder DIR --welt build/game2-gut --gut       # DIR muss es schon geben
+python apps/game2/tools/welt.py --stadt --release                                  # die ganze Stadt mit beiden
+python apps/game2/tools/welt.py --stadt --release --nur "2,-4;3,-4;2,-3;3,-3"      # nur das Schloss, nach build/game2-auswahl (das Gut: "-7,-6")
+build/win/game2.exe --test schloss --welt build/game2-stadt
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-stadt [--nur innenhof,werkstatt] [--zeiten morgen,abend] [--stand auf|zu|fest]
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-stadt --gut     # DIR muss es schon geben
 build/win/game2.exe --schloss-bilder DIR --welt … --eye X,Y,Z --ziel X,Y,Z  # ein eigener Blick im Bezug des Schlosses
 ```
 
@@ -4547,7 +4546,6 @@ Liesel als Letzte kommt und als Erste geht, kann er nicht.
 
 ### Offen
 
-- Das Gelände, danach beide Orte in die Zellen der Stadt (`content/modelle.txt` braucht dann `schloss_teile stadt/schloss_teile.jfs`).
 - `kapitel_orte.jfs` auf die Orte aus `schloss_orte.jfs` zeigen lassen; der Film muss `tuch.ab` setzen.
 - Der Ablauf der Figurenuhr und ihr Einbau ins Rathaus; die Halle des Renaissanceflügels.
 - Kies und Rasen der Stadt wiederholen sich auf großen Flächen sichtbar (Vorhof, Hof des Guts). Das sind die Texturen der Stadt, hier nicht geändert.
@@ -4587,11 +4585,11 @@ Dann gibt der Boden so wenig wie möglich nach, bis jede Straße quer waagrecht 
 
 **Beim Bauen** bekommt jede Zelle mit ihrem Auftrag ihren Ausschnitt des Rasters (`planen.jfs`, `a.hoehen`). `stadt_auftrag.setze()` legt damit Boden,
 Kanten und Schienen an (`GELEGT`), lässt Fahrdraht und Höfe Punkt für Punkt folgen (`GEFOLGT`) und hebt alles andere als Ganzes auf die Höhe
-seines Orts. Ändert sich ein Hügel, bauen nur die Zellen neu, unter denen er liegt. `modeltool stadt.jfs --param gelaende=1` zeigt einen Block
-auf seinem Gelände, ohne ist er flach.
+seines Orts. Ändert sich ein Hügel, bauen nur die Zellen neu, unter denen er liegt. `modeltool stadt.jfs` baut auf dem Gelände,
+`--param gelaende=0` flach zum Vergleich.
 
-**Roh, und Arbeit der drei Teile dieser Welle**: Häuser stehen als Ganzes auf der Höhe ihrer Front (Sockel und Stufen am Hang fehlen), das Wasser
-liegt noch 2 m unter dem Boden statt auf seinem Spiegel, Schloss und Gut stehen nicht in der Stadt; im Spiel gehen Verkehr, Straßenbahn und
+**Im Fundament noch roh, und Arbeit der drei Teile dieser Welle**: Häuser, Höfe, Ufer, Schloss und Gut (fertig:
+[die Stadt am Hang gebaut](#gelände-die-stadt-am-hang-gebaut-stand-22122026)); im Spiel gehen Verkehr, Straßenbahn und
 Leute noch auf y = 0; das Tal ringsum, die Wälder am Rand und die Tunnel fehlen (an ihrer Stelle eine graue Platte 12 m unter dem Markt).
 
 **Höhen ändern**: `hoehenpunkte.jfs`, dann `gelaende.py --release`, `welt.py --stadt --release`, `wege.py --release`. In GameCAD lassen sie sich noch nicht

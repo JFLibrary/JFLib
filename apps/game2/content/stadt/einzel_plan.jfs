@@ -4,6 +4,8 @@
 let sp = import("stadtplan.jfs")
 let boden = import("boden.jfs")
 let einzel = import("einzel.jfs")
+let SM = import("schloss_masse.jfs")
+let so = import("../spiel/schloss_orte.jfs")
 
 /// der Bezug eines Sonderbaus (einzel.rahmen)
 fn rahmen(s) { return einzel.rahmen(s) }
@@ -28,6 +30,15 @@ fn brueckenbau(b) {
 /// ein Sonderbau mit dem, was er sonst noch vom Plan braucht: der Bahnhof die Linien der Bahn, deren Punkte höchstens 400 m nördlich
 /// oder südlich seiner Mitte liegen (bahnen)
 fn mit_plan(s) {
+  // (das Schloss: die Orte der Geschichte als Anker, in seinem Bezug)
+  if s.kind == "castle" {
+    let t = {}
+    for k in s.keys() { t[k] = s[k] }
+    let on = so.orte.keys()
+    on.sort()
+    t.orte = [{name: n, ort: so.orte[n].ort, blick: so.orte[n].blick} for n in on]
+    return t
+  }
   if s.kind != "station" { return s }
   let r = einzel.rahmen(s)
   let m = r.ort(r.W / 2, 0, -r.D / 2)
@@ -35,6 +46,18 @@ fn mit_plan(s) {
   for k in s.keys() { t[k] = s[k] }
   t.bahnen = [[q for q in l.points if math.abs(q[1] - m[2]) < 400] for l in sp.plan.railways]
   return t
+}
+
+/// (die Welle „Gelände") was das Backen über den Boden eines Sonderbaus wissen muss (tools/welt.py, modeltool --grund): boeden, weitere
+/// Höhen, auf denen man steht (die Uhrkammer des Schlosses); fein, Kästen [x0, z0, x1, z1], in denen man auch hoch oben an alles stößt
+fn boeden(s) {
+  if s.kind != "castle" { return {} }
+  let u = SM.umriss()
+  let x = [p[0] + SM.ORT[0] for p in u]
+  let z = [p[1] + SM.ORT[1] for p in u]
+  x.sort()
+  z.sort()
+  return {boeden: [SM.HOEHE + SM.TURM.uhr], fein: [[x[0], z[0], x[len(x) - 1], z[len(z) - 1]]]}
 }
 
 /// ob (x, z) im Wasser liegt (die Flächen der Art water des Plans in der Zelle des Punkts)

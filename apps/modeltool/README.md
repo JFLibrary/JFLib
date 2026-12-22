@@ -354,7 +354,7 @@ builds by hand, Ctrl+Q ends.
 | `src/geo.rs`, `src/geotex.rs`, `src/zellstufe.rs`, `src/weltbau.rs` | (game 2 before wave 5) the stages of a bake, each a command of its own: `--lauf`, `--texturen`, `--zellteil`, `--fuegen` |
 | `src/geodatei.rs`, `src/texkern.rs`, `src/texquelle.rs`, `src/farbe.rs`, `src/bild.rs` | (game 2 before wave 5) the files between the stages (a run's geometry `.geo`, a texture's levels), where a bake's textures come from, colours and PNGs without a renderer |
 | `src/zellkern.rs`, `src/stufenkern.rs` | (game 2 before wave 5) the bake of a scene into cells and the levels of one mesh, without scripts, renderer and encoder (until then in cellbake.rs and gruppen.rs) |
-| `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`) |
+| `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs`, `src/grund.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`); (terrain wave) the ground the block stands on (`--grund`) |
 | `src/teilen.rs` | (L2) a world's textures once by their content, cut and packed (`--bilder-teilen`) |
 | `tests/ferne.uis`, `src/selftest_ferne.rs` | (game 2, foundation round) their tests (group `ferne`) |
 | `src/kennung.rs`, `build.rs` | (game 2 before wave 5) the marks of the stages (`--stufen-kennung`): a hash over every source a stage's code can reach |
@@ -656,8 +656,8 @@ coordinates in pairs of f64 where that decides the last bit, faces that are not 
 
 ```sh
 modeltool --zellteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 --ohne-kollision --zusammen 16   # near: a block in pieces of 32 m
-modeltool --fernteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 [--fern-texel WALL,ROOF,GROUND] [--fern-bild FILE.png]
-modeltool --kollteil PIECE --geo F.geo [--geo-umgebung U.geo] --eine-zelle X,Z --grenzen-offen [--einzeln BOX ...] [--boden Y[,Y ..]]
+modeltool --fernteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 [--fern-texel WALL,ROOF,GROUND] [--fern-bild FILE.png] [--grund FILE]
+modeltool --kollteil PIECE --geo F.geo [--geo-umgebung U.geo] --eine-zelle X,Z --grenzen-offen [--einzeln BOX ...] [--boden Y[,Y ..]] [--grund FILE]
 ```
 
 A streamed world whose full detail is only near the player needs two more things of every block: what it looks like from afar, and
@@ -685,6 +685,14 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
   wholly in a box of `--einzeln` are not in it (game 2's shop door: the game turns its leaves itself). `--boden Y[,Y ..]` (game 2,
   wave 5 part 2): one walks not at 0 but on these heights, the ground outside first (a castle on its hill, a chamber up in its
   tower, foundations far below the doors): openings that begin there stay open, nothing is made coarser for lying high.
+- **The ground under a block** (`--grund FILE`, `src/grund.rs`; game 2, terrain wave): until then every height of the two bakes counted
+  from y = 0. The text file (`tools/welt.py` writes it from the cell's order) has the heights as a grid (`feld`, `h`), further floors
+  (`boden Y`: a chamber in a tower) and boxes where nothing is made coarser for lying high (`fein`: a tower one climbs). "Above 2.3 m", "a
+  door begins at the ground", "this plate is the ground" are then asked at the place itself. What is walked and driven on (by its names in
+  the town: `gehweg`, `fahrbahn`, `bordstein`, `schiene` ...) keeps to 1 cm instead of 3; with `--grenzen-offen` the points on a block's
+  border stay where they are and an open edge moves by no more than 4 mm, so two blocks' ground meets without a gap on a slope too; the
+  T-junctions of a sloped border are made flat like those of a level one. A plate only for the feet (`nur_stoss`) without a paving over it
+  is not in the stand-in.
 - **A model's textures** (`--glb-bilder DIR --glb FILE.glb`, `src/glbbilder.rs`): the pictures of a .glb as KTX2 files in BC7 with their
   levels, for a game that puts them on the GPU as they are (`gltf::load_without_images`, `render3d::gltf::upload_with`).
 - **A world's textures once** (`--bilder-teilen WELT [--kappen DATEI] [--zstd N]`, `src/teilen.rs`; L2, docs/ENGINE_LEISTUNG.md

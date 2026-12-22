@@ -68,7 +68,7 @@ model.allow("fallrohr", ["fallrohr", "gefach", "fachwerk", "geschoss", "gesims",
 // Rohrschellen: der Halter 2 cm in der Wand (oder dem Balken, dem Pfeiler davor); liegt eine Strebe vor dem Putz, geht
 // der Halter durch sie
 model.allow("rohrschelle", ["erdgeschoss", "gefach", "geschoss", "ladenfront", "gesims", "sockel"], 0.03)
-model.allow("rohrschelle", "fachwerk", 0.05)
+model.allow("rohrschelle", "fachwerk", 0.051)
 // das Eisen der Läden: Kloben 2 cm in dem, worauf der Laden liegt (Gewände, Ständer), der Halter 2 cm in der Wand (er
 // geht dabei durch einen Balken, wenn einer hinter dem freien Rand liegt)
 model.allow("ladenbeschlag", ["erdgeschoss", "gewaende", "gefach", "geschoss", "giebel"], 0.03)

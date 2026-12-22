@@ -50,16 +50,17 @@ model.allow(["hof zaun*", "hofmauer", "mauerkrone"], ["sockel", "erdgeschoss", "
 // eine Pumpe, ein Fass, ein Stapel steht auf dem Pflaster oder der Erde
 model.allow(["pumpe *"], _BODEN, 0.045)
 // die Latten eines Zauns enden frei oben (sie sind keine Stäbe, die etwas tragen)
-model.exempt(["hof zaun latten", "hof zaun pfosten", "hof leine pfosten", "hof wagen deichsel", "hof tor pfosten"], "free_end")
+// (die Abdeckung einer Trockenmauer endet am Weg, der in Stufen durch sie führt)
+model.exempt(["hof terrasse", "hof zaun latten", "hof zaun pfosten", "hof leine pfosten", "hof wagen deichsel", "hof tor pfosten"], "free_end")
 // die Reifen der Fässer sind Ringe: ihre Öffnung ist das Fass
 model.exempt(["hof fass reif", "hof tonne reif"], "open")
 
-/// (die Welle „Gelände") der Boden auf(x, z) unter einem Rechteck: {tief, hoch, mitte, sx, sz (seine Steigung entlang x und z)}
+/// (die Welle „Gelände") der Boden auf(x, z) unter einem Rechteck: {tief, hoch, mitte, sx, sz (seine Steigung entlang x und z), eben (die Mitte seiner Ecken)}
 fn boden_unter(auf, rr) {
   let e = [auf(rr[0], rr[1]), auf(rr[2], rr[1]), auf(rr[2], rr[3]), auf(rr[0], rr[3])]
   let lo = math.min(math.min(e[0], e[1]), math.min(e[2], e[3]))
   let hi = math.max(math.max(e[0], e[1]), math.max(e[2], e[3]))
-  return {tief: lo, hoch: hi, mitte: auf((rr[0] + rr[2]) / 2, (rr[1] + rr[3]) / 2), sx: (e[1] + e[2] - e[0] - e[3]) / 2 / (rr[2] - rr[0]), sz: (e[2] + e[3] - e[0] - e[1]) / 2 / (rr[3] - rr[1])}
+  return {tief: lo, hoch: hi, mitte: auf((rr[0] + rr[2]) / 2, (rr[1] + rr[3]) / 2), sx: (e[1] + e[2] - e[0] - e[3]) / 2 / (rr[2] - rr[0]), sz: (e[2] + e[3] - e[0] - e[1]) / 2 / (rr[3] - rr[1]), eben: (e[0] + e[1] + e[2] + e[3]) / 4}
 }
 
 /// ein Ding (Teile auf y = 0) bei (x, z) auf dem Boden auf(x, z) unter seinem Rechteck rr: wie "steht" (aufrecht auf dem Boden unter seiner
@@ -71,7 +72,8 @@ fn gestellt(teile, x, z, rr, wie, auf) {
     let mz = (rr[1] + rr[3]) / 2
     let gx = math.atan(u.sx) * 180 / math.pi
     let gz = math.atan(u.sz) * 180 / math.pi
-    return [ht.teil(p.m.move(x - mx, 0, z - mz).rotate_z(gx).rotate_x(-gz).move(mx, u.mitte, mz), p.mat, p.name) for p in teile]
+    // (wo der Boden unter ihm bricht, auf der tieferen Höhe: es schwebt an keiner Seite)
+    return [ht.teil(p.m.move(x - mx, 0, z - mz).rotate_z(gx).rotate_x(-gz).move(mx, math.min(u.mitte, u.eben), mz), p.mat, p.name) for p in teile]
   }
   let y = wie == "hoch" ? u.hoch : u.mitte
   return [ht.teil(p.m.move(x, y, z), p.mat, p.name) for p in teile]
@@ -86,6 +88,8 @@ fn hangregeln() {
   model.allow(["hofmauer", "hof schuppen sockel", "hof leine pfosten", "hof zaun pfosten", "hof tor pfosten", "hof terrasse", "hof terrasse stufe"], boden, 1.6)
   model.allow(["hof terrasse", "hof terrasse stufe"], ["hof *", "hofmauer", "mauerkrone", "* stamm", "sockel", "erdgeschoss", "pumpe *"])
   model.allow(["hof *", "pumpe *", "* stamm"], boden, 0.07)
+  // (an einer Biegung der Straße lehnt ein Holzstapel an der Mauer des Nachbarn: das Ende seines Bretts 3 cm in ihr)
+  model.allow("hof stapel", "hofmauer", 0.035)
   return nil
 }
 
@@ -174,11 +178,11 @@ fn stapel(l, samen) {
     let m = k % 2 == 0 ? n : n - 1
     for q in 0..m {
       let x = off + d / 2 + q * sp
-      scheite.push(geom.cylinder(rs, 0.5, 6).rotate_x(90).move(x, 0.08 + rs * 0.97 + k * d * 0.75, 0.0))
+      scheite.push(geom.cylinder(rs, 0.5, 6).rotate_x(90).move(x, 0.08 + rs * 0.86 + k * d * 0.75, 0.0))
     }
   }
-  // (hinten ein Brett an der Wand, an das die Scheite stoßen: so hält der Stapel zusammen)
-  scheite.push(ht.kiste(-0.02, 0.0, 0.495, l + 0.02, 0.08 + reihen * d * 0.75 + d * 0.3, 0.52))
+  // (hinten ein Brett an der Wand, an das die Scheite stoßen: so hält der Stapel zusammen; es steckt in der Erde)
+  scheite.push(ht.kiste(-0.02, -0.03, 0.495, l + 0.02, 0.08 + reihen * d * 0.75 + d * 0.3, 0.52))
   t.push(ht.teil(geom.merge(scheite).uv(0.5), "brennholz", "hof stapel"))
   let oben = 0.08 + rs * 0.97 + (reihen - 1) * d * 0.75 + rs - 0.01
   t.push(ht.teil(ht.kiste(-0.05, oben, -0.03, l + 0.05, oben + 0.03, 0.56).uv(1), "schuppen_grau", "hof stapel"))

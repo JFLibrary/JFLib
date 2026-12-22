@@ -5,6 +5,7 @@
 //   hoehe(x, z)        der Boden dort, in Metern über dem Pflaster des Marktplatzes (der Gehweg; die Fahrbahn liegt wie im Plan 15 cm tiefer)
 //   ausschnitt(b, r)   der Teil unter dem Bereich b {x0, z0, x1, z1} und r Meter um ihn als Daten für einen Auftrag (geom.terrain nimmt sie)
 //   bahnhoehen(z0, z1) die Höhe des Bodens der Bahnlinie: [[z, y], ...], die Orte um das Stück
+//   bahn(z)            die Bahnlinie bei z: {x, y (ihr Boden)}
 //   spiegel(z)         der Spiegel des Flusses
 //
 // Nur wer den Plan liest, importiert diese Datei (stadt_planen.jfs, planen.jfs): eine Zelle bekommt ihren Ausschnitt mit ihrem Auftrag.
@@ -32,6 +33,14 @@ fn bahnhoehen(z0, z1) {
   let out = []
   for p in d.bahn.punkte { if p[1] > z0 - 40.0 && p[1] < z1 + 40.0 { out.push([p[1], p[2]]) } }
   return out
+}
+
+fn bahn(z) {
+  let p = d.bahn.punkte
+  let k = 1
+  while k < len(p) - 1 && p[k][1] < z { k += 1 }
+  let t = (z - p[k - 1][1]) / (p[k][1] - p[k - 1][1])
+  return {x: p[k - 1][0] + (p[k][0] - p[k - 1][0]) * t, y: p[k - 1][2] + (p[k][2] - p[k - 1][2]) * t}
 }
 
 fn spiegel(z) {

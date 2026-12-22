@@ -56,7 +56,7 @@ fn _eintrag(x, z) {
 
 // ---- (die Welle „Gelände", S38) die Stadt ist auf y = 0 entworfen; hier kommt sie auf ihren Boden.  Ein Auftrag mit hoehen
 // (gelaende.ausschnitt) legt den Ausschnitt unter allem, was er baut; ohne ist der Boden flach
-let _gel = {da: nil, wasser: nil}
+let _gel = {da: nil, wasser: nil, bett: nil}
 /// was sich dem Boden anlegt, an seinem Raster geschnitten: die Platten, die Bordsteine und Rinnen, die Schienen im Pflaster
 let GELEGT = {boden: true, kanten: true, schienen: true}
 /// was ihm Punkt für Punkt folgt: der Fahrdraht zwischen seinen Masten, die Zäune, Mauern und Dinge eines Hofs
@@ -79,7 +79,9 @@ fn setze(teile, f, x, z, art, fuss = nil) {
     if fuss != nil {
       if fuss != 0.0 { for p in pl { p.m = p.m.move(0.0, fuss, 0.0) } }
     } else if GELEGT[art] ?? false {
-      for p in pl { p.m = (WASSER[p.name] ?? false) ? _gel.wasser.raise(p.m) : _gel.da.drape(p.m) }
+      for p in pl {
+        p.m = (WASSER[p.name] ?? false) ? _gel.wasser.raise(p.m) : (p.name == "gleisbett" && _gel.bett != nil ? _gel.bett : _gel.da).drape(p.m)
+      }
     } else if GEFOLGT[art] ?? false {
       for p in pl { p.m = _gel.da.raise(p.m) }
     } else {
@@ -450,19 +452,39 @@ fn baum(t, art, s) {
   return ht.platz(pf.baum(art, t.seed, s), fn(m) { return m.rotate_y(dreh) })
 }
 
+/// der Boden rund um (x, z) im Abstand r: {tief, hoch}
+fn _rundum(x, z, r) {
+  let lo = hoch(x, z)
+  let hi = lo
+  for k in 0..8 {
+    let y = hoch(x + r * math.cos_deg(k * 45), z + r * math.sin_deg(k * 45))
+    lo = math.min(lo, y)
+    hi = math.max(hi, y)
+  }
+  return {tief: lo, hoch: hi}
+}
+
 /// die Straßenmöbel eines Auftrags: Brunnen, Denkmäler, Laternen, Bänke, Litfaßsäulen (die Haltestellen baut bahn_bauen, die
 /// Bäume ausfuehren); grad: die Drehung aus der Richtung des Punkts im Plan (das Möbel blickt mit +z dorthin)
 fn moebel_bauen(liste) {
   let n = 0
   for q in liste {
     let teile = nil
-    if q.art == "fountain" { teile = moebel.brunnen() }
+    // (die Welle „Gelände") auf schrägem Boden steht ein Mast oder eine Säule auf dem tiefsten Boden um ihren Fuß; der Brunnen auf dem
+    // höchsten, dort schaut seine Stufe noch 9 cm heraus, auf der anderen Seite steht sie höher
+    let u = _rundum(q.at[0], q.at[1], q.art == "fountain" ? 3.05 : (q.art == "column" ? 0.6 : 0.2))
+    let y = u.tief
+    let schraeg = u.hoch - u.tief > 0.004
+    if q.art == "fountain" {
+      teile = moebel.brunnen(schraeg ? u.hoch - u.tief + 0.02 : 0.02)
+      y = schraeg ? u.hoch - 0.06 : u.tief
+    }
     if q.art == "bench" { teile = moebel.bank() }
     if q.art == "lamp" { teile = moebel.gaslaterne() }
     if q.art == "lamp_electric" { teile = moebel.bogenlampe() }
     if q.art == "column" { teile = moebel.litfass() }
     if q.art == "monument" { teile = einzel.denkmal(q.name) }
-    setze(teile, fn(m) { return m.rotate_y(q.grad).move(q.at[0], q.y, q.at[1]) }, q.at[0], q.at[1], q.art)
+    setze(teile, fn(m) { return m.rotate_y(q.grad).move(q.at[0], q.y, q.at[1]) }, q.at[0], q.at[1], q.art, y)
     n += 1
   }
   return n
@@ -486,6 +508,7 @@ fn _hangregeln() {
   _regeln.da = true
   model.allow(["mast fuss", "fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen *", "litfass fuss", "pumpe sockel", "bank gestell", "denkmal *", "laterne *",
                "zwickel tor", "grenzstein"], hang.BODEN, 0.07)
+  model.allow("brunnen stufe", hang.BODEN, 0.4)
   return nil
 }
 
@@ -501,17 +524,27 @@ fn ausfuehren(a) {
   }
   let ergebnis = {haeuser: 0, zwickel: 0, moebel: 0, baeume: 0, anker: [], info: [], kameras: []}
   // die Materialien der Pflanzen (die Bäume der Höfe kommen mit den Häusern, vor den Bäumen des Plans)
-  if a.pflanzen && !_pflanzen_farben.da {
+  let gross = len([s for s in a.sonderbauten ?? [] if s.bau != nil && (s.bau.kind == "castle" || s.bau.kind == "estate")]) > 0 && _gel.da != nil
+  if (a.pflanzen || gross) && !_pflanzen_farben.da {
     pf.materialien()
     _pflanzen_farben.da = true
   }
+  if gross { import("schloss_farben.jfs").eigene() }
   for c in a.boden ?? [] {
     let cx = (c.zelle[0] + 0.5) * bz.ZELLE
     let cz = (c.zelle[1] + 0.5) * bz.ZELLE
     let fl = boden.flaechen(c, c.weiler)
+    _gel.bett = c.bett != nil ? geom.terrain(c.bett.boden) : nil
     if len(fl) > 0 { setze(fl, fn(m) { return m }, cx, cz, "boden") }
+    if c.bett != nil { setze([boden.bettung(c.bett.linie)], fn(m) { return m }, cx, cz, "boden", 0.0) }
     let ka = boden.kanten(c, [], c.weiler)
     if len(ka) > 0 { setze(ka, fn(m) { return m }, cx, cz, "kanten") }
+  }
+  // (die Welle „Gelände") Boden, der nicht dem Gelände folgt, sondern eben auf seiner Höhe y liegt: der Gehweg vor dem Aufgang des Schlosses
+  for c in a.eben ?? [] {
+    let fl = boden.flaechen(c)
+    for q in fl { q.m = q.m.move(0.0, c.y, 0.0) }
+    setze(fl, fn(m) { return m }, c.flaechen[0].rings[0][0][0], c.flaechen[0].rings[0][0][1], "boden", 0.0)
   }
   // (die Welle „Gelände") Mauerfuß, Geländer, Treppen und Stege an den Ufern
   if a.ufer != nil {

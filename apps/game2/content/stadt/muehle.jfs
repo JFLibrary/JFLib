@@ -57,7 +57,9 @@ fn bauen(W, D, b = nil, wasser = nil) {
     for c in f.schnitt { eg.push(c) }
   }
   let hinten = fn(m) { return m.rotate_y(180).move(W, 0, -D) }
-  // hinten und an den Seiten (nach Welle 4) Fenster alle 2,6 m; rechts nicht hinter dem Rad
+  // hinten und an den Seiten (nach Welle 4) Fenster alle 2,6 m; rechts nicht hinter dem Rad (am Hang liegt es im Graben und reicht nur bis unter ihre Bänke)
+  let R = 2.6
+  let yr = wasser != nil ? wasser + R - 0.35 : 0.35
   let wl = fn(m) { return m.rotate_y(-90).move(0, 0, -D) }
   let wr = fn(m) { return m.rotate_y(90).move(W, 0, 0) }
   for w in [[hinten, W, false], [wl, D, false], [wr, D, true]] {
@@ -65,7 +67,7 @@ fn bauen(W, D, b = nil, wasser = nil) {
     for k in 0..n {
       let x = 0.5 + (w[1] - 1.0) * (k + 0.5) / n - 0.5
       // (rechts läuft x von vorn nach hinten: das Rad steht in der Mitte, D / 2, bis 3,2 m daneben)
-      if w[2] && math.abs(x + 0.5 - D / 2) < 3.4 { continue }
+      if w[2] && yr + R > 1.6 && math.abs(x + 0.5 - D / 2) < 3.4 { continue }
       let f = fs.fenster(x, 1.4, 1.0, 1.3, {stein: "sandstein", rahmen: "rahmen"})
       for q in f.teile { t.push(ht.teil(w[0](q.m), q.mat, q.name)) }
       for c in f.schnitt { eg.push(w[0](c)) }
@@ -110,10 +112,8 @@ fn bauen(W, D, b = nil, wasser = nil) {
     for q in gf.teile { t.push(ht.teil(lege(q.m), q.mat, q.name)) }
   }
   // das Wasserrad am Graben: die Welle aus der Mauer, zwei Kränze, Speichen, Schaufeln
-  let R = 2.6
   let B = 1.3
   let xr = W + 0.45 + B / 2
-  let yr = wasser != nil ? wasser + R - 0.35 : 0.35
   let zr = -D / 2
   let rad = []
   for sx in [-1, 1] {
