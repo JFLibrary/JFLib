@@ -1,0 +1,93 @@
+// (Munster) Die Maße des leichten Kranwagens (geländegängiger Autokran, zwei Achsen, einfache Kabine, Teleskopausleger mit zwei Schüssen): was PANZER.md und FAHRZEUG.md verlangen,
+// dazu KRAN (game2_core/kran.rs) und ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der
+// Bezug: Boden y = 0, vorn +z, +x links; der Wagen reicht von z -3,57 bis 3,75, mit dem Ausleger bis 5,65 (9,22 m lang,
+// 2,50 m breit, 3,20 m hoch, 16 t; so stehen sie in den öffentlichen Datenblättern).
+// Der Oberwagen ist die Gruppe "turm" (Ursprung: die Mitte des Drehkranzes auf dem Rahmen), der Grundkasten des Auslegers die Gruppe "rohr"
+// (Ursprung: der Bolzen am Fuß, der Ausleger zeigt nach +z und hebt sich um ihn)
+let NAME = "Kranwagen, leicht"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, beide lenken gegeneinander: der wendigste der drei; Reifen 16.00 R 25
+let ACHSEN_Z = [1.300, -2.350]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.720
+let ROLLE_Y = 0.720
+let AUS = 0.16
+let EIN = 0.13
+let SPUR = 1.030
+let SPUR_JE = [1.030, 1.030]
+let REIFEN = 0.440
+let KETTENBREITE = 0.440
+let LENKEN = [1.00, -0.80]
+let EINSCHLAG = 32
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Oberwagen auf dem Drehkranz (turm), der Fuß des Auslegers darin (rohr)
+let DACH = 1.300
+let TURM_X = 0.0
+let TURM_Z = -1.600
+let ZAPFEN = [1.320, -1.300]
+
+// ---- er hat keine Waffe
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let LUKE = nil
+
+let ANTENNEN = [[-1.000, 2.500, 2.200]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt (kranwagen_masse.jfs sagt mehr dazu): die Schüsse des Auslegers, der Haken, die Stützen, die Türen
+let GELENKE = [
+  {name: "teleskop 1", an: "rohr", ort: [0.0, 0.260, 7.650], achse: [0, 0, 1], art: "schub", von: 0, bis: 5.0, ruhe: 0, tempo: 0.45, nutzen: "kran"},
+  {name: "teleskop 2", an: "teleskop 1", ort: [0.0, 0.0, 0.110], achse: [0, 0, 1], art: "schub", von: 0, bis: 5.0, ruhe: 0, tempo: 0.45, nutzen: "kran", wie: "teleskop 1"},
+  {name: "haken", an: "teleskop 2", ort: [0.0, -0.280, 0.400], achse: [0, -1, 0], art: "schub", von: 0.35, bis: 24.0, ruhe: 0.7, tempo: 1.2, nutzen: "kran", lot: true, hubseil: [[-0.070, -0.110], [0.070, -0.110], [-0.070, 0.110], [0.070, 0.110]]},
+  {name: "stuetze vl", an: "wanne", ort: [1.040, 0.900, 2.420], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.25, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stuetze vr", an: "wanne", ort: [-1.040, 0.900, 2.190], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.25, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stuetze hl", an: "wanne", ort: [1.040, 0.900, -3.220], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.25, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stuetze hr", an: "wanne", ort: [-1.040, 0.900, -3.450], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.25, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stempel vl", an: "stuetze vl", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.85, ruhe: 0, tempo: 0.30, nutzen: "kran"},
+  {name: "stempel vr", an: "stuetze vr", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.85, ruhe: 0, tempo: 0.30, nutzen: "kran"},
+  {name: "stempel hl", an: "stuetze hl", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.85, ruhe: 0, tempo: 0.30, nutzen: "kran"},
+  {name: "stempel hr", an: "stuetze hr", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.85, ruhe: 0, tempo: 0.30, nutzen: "kran"},
+  {name: "tuer l", an: "wanne", ort: [1.247, 1.550, 3.200], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.247, 1.550, 3.200], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "krantuer", an: "turm", ort: [1.215, 0.800, 0.950], achse: [0, -1, 0], art: "dreh", von: 0, bis: 85, ruhe: 0, tempo: 100, nutzen: "tuer"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+
+// ---- der Kran (game2_core/kran.rs; was jede Zahl heißt, steht in kranwagen_masse.jfs)
+let KRAN = {
+  stuetzen: [["stuetze vl", "stempel vl"], ["stuetze vr", "stempel vr"], ["stuetze hl", "stempel hl"], ["stuetze hr", "stempel hr"]],
+  fuss: 0.580, teller: 0.180, hebt: 0.220,
+  teleskop: "teleskop 1", haken: "haken", flasche: [0.700, 130],
+  sitz: [0.850, 1.300, 0.280],
+  ausleger: [0.250, 0.320, 0.260, 0.350, 8.340],
+  oberwagen: [[0.000, 0.900, -1.550], [1.000, 0.450, 0.400]],
+  winde: [0.000, 1.720, -1.620], rolle: [0.000, 0.450, 0.260],
+  steigt: 78, tempo: [15.0, 6.5],
+  tragkraft: [[2.5, 10000], [3, 9000], [4, 7000], [5, 5600], [6, 4500], [8, 3000], [10, 2100], [12, 1500], [14, 1100], [16, 800]],
+}
+
+// ---- die Hüften des Fahrers und des Beifahrers; der Boden 0,46 m darunter
+let INSASSEN = [[0.660, 1.420, 2.850, 0], [-0.660, 1.420, 2.850, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die linke der zwei Frontscheiben
+let SEHSCHLITZ = [0.660, 2.170, 2.900]
+
+// ---- der Bolzen der Anhängerkupplung am Heck
+let HAKEN = [0.000, 0.850, -3.580]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.000, 1.525, 0.090]
+let WANNE_HALB = [1.250, 0.975, 3.660]
+let TURM_MITTE = [0.000, 0.950, -0.450]
+let TURM_HALB = [1.200, 0.930, 1.450]

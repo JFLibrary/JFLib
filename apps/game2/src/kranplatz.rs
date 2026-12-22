@@ -1,5 +1,5 @@
-// kranplatz -- (Munster, military round 3) the crane's place in the barracks area: on the yard behind the workshop, about it what one can try it on,
-// a lorry with its sides open, a light car, pallets, crates and drums (game2_core kran.rs, ladung.rs).  Called last of all by
+// kranplatz -- (Munster, military round 3) the three cranes' places in the barracks area: on the yard behind the workshop, about them what one can try
+// them on, lorries with their sides open, a light car, pallets, crates and drums (game2_core kran.rs, ladung.rs).  Called last of all by
 // munster_hinstellen (app.rs), so that all others keep their numbers
 
 use game2_core::bauart::Art;
@@ -7,13 +7,19 @@ use game2_core::ladung::{sorte_nr, SORTEN};
 use game2_core::spiel::Spiel;
 use physics::Vec3;
 
-/// the crane, the lorry on its left, the car on its right (x, z, yaw)
-pub const KRAN: [f64; 3] = [-24.0, 956.0, 0.0];
-pub const LKW: [f64; 3] = [-15.6, 955.0, 0.0];
-const WAGEN: [f64; 3] = [-31.6, 947.8, 0.0];
+/// from the west to the east: the heavy crane, the lorry on its left, the car on its right; the middle one and the light one, a lorry between them
+/// (x, z, yaw).  In front of the workshop's lanes the yard stays free
+pub const WAGEN: [(Art, [f64; 3]); 6] = [
+    (Art::Kranwagen, [-24.0, 956.0, 0.0]),
+    (Art::ManSv, [-15.6, 955.0, 0.0]),
+    (Art::Vbl, [-31.6, 947.8, 0.0]),
+    (Art::KranMittel, [3.0, 959.4, 0.0]),
+    (Art::FmtvM1083, [11.2, 959.6, 0.0]),
+    (Art::KranLeicht, [19.6, 960.4, 0.0]),
+];
 
-/// what waits on its right (x, z, from below)
-const LASTEN: [(f64, f64, &[&str]); 7] = [
+/// what waits on each crane's right, the light one's on its left (x, z, from below)
+const LASTEN: [(f64, f64, &[&str]); 13] = [
     (-31.4, 952.6, &["ladung_palette"]),
     (-31.4, 954.7, &["ladung_palette_kanister", "ladung_palette_kanister"]),
     (-31.4, 956.8, &["ladung_kiste_gross", "ladung_kiste_mittel"]),
@@ -21,17 +27,23 @@ const LASTEN: [(f64, f64, &[&str]); 7] = [
     (-30.9, 958.8, &["ladung_fass"]),
     (-31.4, 961.6, &["ladung_luftpalette"]),
     (-31.4, 965.0, &["ladung_aggregat"]),
+    (-4.6, 955.0, &["ladung_palette_kanister"]),
+    (-4.6, 957.6, &["ladung_luftpalette"]),
+    (-4.6, 961.4, &["ladung_kiste_gross", "ladung_kiste_mittel"]),
+    (26.6, 957.0, &["ladung_palette"]),
+    (26.6, 959.2, &["ladung_kiste_mittel", "ladung_kiste_mittel"]),
+    (26.4, 961.2, &["ladung_fass"]),
 ];
 
 /// it stands here and nowhere else: not on the park
 pub fn nur_dort(a: Art) -> bool {
-    a == Art::Kranwagen
+    matches!(a, Art::Kranwagen | Art::KranMittel | Art::KranLeicht)
 }
 
 pub fn hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
-    let Some(boden) = s.karte.as_ref().map(|k| k.gelaende.clone()).filter(|_| hat(Art::Kranwagen)) else { return };
+    let Some(boden) = s.karte.as_ref().map(|k| k.gelaende.clone()).filter(|_| Art::ALLE.into_iter().any(|a| nur_dort(a) && hat(a))) else { return };
     // (the car is one that stays where it is while the others fight)
-    for (art, [x, z, gier]) in [(Art::Kranwagen, KRAN), (Art::ManSv, LKW), (Art::Vbl, WAGEN)] {
+    for (art, [x, z, gier]) in WAGEN {
         if !hat(art) {
             continue;
         }

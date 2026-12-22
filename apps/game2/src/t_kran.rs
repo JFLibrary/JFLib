@@ -1,4 +1,5 @@
-// t_kran -- (Munster) game2 --test kran: the crane lorry, without a window, worked with the game's own input
+// t_kran -- (Munster) game2 --test kran: the three crane lorries, without a window, worked with the game's own input; `--nur NAME`: one of them
+// (kranwagen, kran_mittel, kran_leicht)
 //
 //   fahren     it drives, stops and turns without tipping, its boom stowed; on its outriggers it does not move off and says why
 //   stuetzen   up on its pads and level, on the flat and across a slope; not where it is too steep, not beside a wall; folded up it drives again
@@ -8,6 +9,7 @@
 //   anstossen  the load against a wall, the boom against a wall
 //   ruhig      nothing moves: the rope, the load, the vehicle do not either; the hook swings and comes to rest
 //   gleich     the same twice; everything back with R; its end drops the load
+//   platz      on the training area: each can stand on its pads where it waits, the loads about it lie still and in reach
 
 use alloc::format;
 use alloc::string::String;
@@ -31,24 +33,52 @@ const X: f64 = 60_000.0;
 const RUHE: Eingabe = crate::t_jet::NICHTS;
 
 pub fn run(c: &mut Ctx) {
-    for f in [fahren, stuetzen, umladen, versetzen, grenzen, anstossen, ruhig, gleich] {
-        if let Err(e) = f(c) {
+    let nur = crate::arg("--nur");
+    for u in UEBUNGEN.iter().filter(|u| nur.as_ref().is_none_or(|n| n == u.art.datei())) {
+        for (name, f) in [("fahren", fahren as fn(&mut Ctx, &Uebung) -> Result<(), String>), ("stuetzen", stuetzen), ("umladen", umladen), ("versetzen", versetzen), ("grenzen", grenzen), ("anstossen", anstossen), ("ruhig", ruhig), ("gleich", gleich)] {
+            let vorher = c.failed;
+            if let Err(e) = f(c, u) {
+                c.check(false, || e);
+            }
+            if c.failed > vorher {
+                c.note(&format!("({} {name}: {} Fehler)", u.art.datei(), c.failed - vorher));
+            }
+        }
+    }
+    if nur.is_none() {
+        if let Err(e) = platz(c) {
             c.check(false, || e);
         }
     }
 }
 
+/// what each crane is tried with: how steep its boom stands for what is seven to nine metres away, where the Wolf goes, the load it takes too far out
+/// (its place beside the crane), the one whose rope has to hang still (its place, where the empty hook swings before), a crate beside a wall
+struct Uebung {
+    art: Art,
+    steil: f64,
+    wolf: [f64; 2],
+    schwer: (&'static str, f64),
+    still: (f64, [f64; 2]),
+}
+
+const UEBUNGEN: [Uebung; 3] = [
+    Uebung { art: Art::Kranwagen, steil: 62.0, wolf: [3.0, 9.0], schwer: ("ladung_aggregat", 7.0), still: (8.0, [8.0, 6.0]) },
+    Uebung { art: Art::KranMittel, steil: 62.0, wolf: [3.0, 9.0], schwer: ("ladung_aggregat", 7.0), still: (8.0, [7.0, 4.0]) },
+    Uebung { art: Art::KranLeicht, steil: 50.0, wolf: [4.2, 5.0], schwer: ("ladung_luftpalette", 6.0), still: (6.0, [6.0, 3.0]) },
+];
+
 /// a plain with the crane in its middle (it looks along z), the player in it
-fn mit_kran() -> Result<Spiel, String> {
+fn mit_kran(art: Art) -> Result<Spiel, String> {
     let mut s = crate::t_spiel::nachbau_spiel()?;
     kiste(&mut s.sim, Vec3::new(X - 400.0, -1.0, -400.0), Vec3::new(X + 400.0, 0.0, 400.0));
-    hinein(&mut s, Vec3::new(X, 0.02, 0.0));
+    hinein(&mut s, art, Vec3::new(X, 0.02, 0.0));
     Ok(s)
 }
 
-fn hinein(s: &mut Spiel, o: Vec3) {
+fn hinein(s: &mut Spiel, art: Art, o: Vec3) {
     let k = s.gefecht.as_ref().map_or(0, |g| g.panzer.len());
-    s.panzer_dazu(Art::Kranwagen, (o, 0.0), (o, 0.0));
+    s.panzer_dazu(art, (o, 0.0), (o, 0.0));
     lauf(s, 60, &RUHE);
     s.benutzen(&format!("panzer:{k}"));
     lauf(s, 60, &RUHE);
@@ -104,10 +134,11 @@ pub(crate) fn aufbauen(s: &mut Spiel) -> f64 {
     n as f64 * DT
 }
 
-/// where the pallet beside the crane's place stands
-pub(crate) fn uebungslast(s: &Spiel) -> Option<Vec3> {
-    let g = s.gefecht.as_ref()?;
-    (0..g.ladung.stuecke.len()).rev().find(|&n| SORTEN[g.ladung.stuecke[n].sorte].datei == "ladung_palette").map(|n| wo(s, n).pos)
+/// the pallet that waits beside the player's crane
+pub(crate) fn uebungslast(s: &Spiel) -> Option<usize> {
+    let (g, o) = (s.gefecht.as_ref()?, lage(s).pos);
+    let weit = |n: usize| (wo(s, n).pos - o).length();
+    (0..g.ladung.stuecke.len()).filter(|&n| ["ladung_palette", "ladung_palette_kanister"].contains(&SORTEN[g.ladung.stuecke[n].sorte].datei) && weit(n) < 14.0).min_by(|&a, &b| weit(a).total_cmp(&weit(b)))
 }
 
 /// the levers until the crane stands so: turned towards a place, at this angle, its hook over the place.  false: it did not get there
@@ -200,8 +231,8 @@ fn absetzen(s: &mut Spiel) -> Result<(), String> {
     Ok(())
 }
 
-fn fahren(c: &mut Ctx) -> Result<(), String> {
-    let mut s = mit_kran()?;
+fn fahren(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
+    let mut s = mit_kran(u.art)?;
     let l = lage(&s);
     c.check(neigung(&l) < 0.5 && l.pos.y.abs() < 0.08, || format!("er steht {:.2} Grad schief, {:.3} m hoch", neigung(&l), l.pos.y));
     taste(&mut s, Eingabe { platz: Some(0), ..RUHE });
@@ -248,13 +279,13 @@ fn fahren(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
-fn stuetzen(c: &mut Ctx) -> Result<(), String> {
+fn stuetzen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     // ---- across slopes: level where the pads reach, else it says so and stays on its wheels
     for (grad, geht) in [(0.0, true), (2.5, true), (9.0, false)] {
         let mut s = crate::t_spiel::nachbau_spiel()?;
         let q = Quat::from_axis_angle(Vec3::new(0.3, 0.0, 1.0).normalize_or_zero(), grad * GRAD);
         s.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(40.0, 0.5, 40.0)), Iso::new(Vec3::new(X, 0.0, 0.0) - q.rotate(Vec3::new(0.0, 0.5, 0.0)), q)).with_layers(EBENE_WELT, u32::MAX)).map_err(|_| "kein Boden")?;
-        hinein(&mut s, Vec3::new(X, 0.05, 0.0));
+        hinein(&mut s, u.art, Vec3::new(X, 0.05, 0.0));
         let a = lage(&s);
         aufbauen(&mut s);
         lauf(&mut s, 60, &RUHE);
@@ -278,15 +309,15 @@ fn stuetzen(c: &mut Ctx) -> Result<(), String> {
         }
     }
     // ---- a wall beside it: no room for the beams
-    let mut s = mit_kran()?;
+    let mut s = mit_kran(u.art)?;
     kiste(&mut s.sim, Vec3::new(X + 2.2, 0.0, -9.0), Vec3::new(X + 2.6, 3.0, 9.0));
     aufbauen(&mut s);
     c.check(!p(&s).kran_haelt() && text(&s) == "Neben dem Kranwagen ist kein Platz für die Stützen.", || format!("neben der Mauer: „{}“", text(&s)));
     Ok(())
 }
 
-fn umladen(c: &mut Ctx) -> Result<(), String> {
-    let mut s = mit_kran()?;
+fn umladen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
+    let mut s = mit_kran(u.art)?;
     let lkw = wagen(&mut s, Art::ManSv, 8.2, -2.0, 0.0);
     let palette = last(&mut s, "ladung_palette", -7.0, 0.0, -1.0);
     let fass = last(&mut s, "ladung_fass", -7.0, 0.0, 3.0);
@@ -300,12 +331,12 @@ fn umladen(c: &mut Ctx) -> Result<(), String> {
     let bett = der(&s, lkw).bau.bett().ok_or("der Lkw hat keine Ladefläche")?;
     let auf = |s: &Spiel, z: f64| ort(s, lkw).transform_point(Vec3::new(0.0, bett[0], z));
     let von = wo(&s, palette).pos;
-    aufnehmen(&mut s, von, 62.0, 3.2)?;
+    aufnehmen(&mut s, von, u.steil, 3.2)?;
     let k = stand(&s);
     let m = SORTEN[nr("ladung_palette")].masse;
     c.check((k.gewicht - m).abs() < 0.03 * m && k.anteil < 0.1 && schief(&wo(&s, palette)) < 2.0, || format!("am Haken {:.0} statt {m} kg, {:.1} Grad schief", k.gewicht, schief(&wo(&s, palette))));
     let ziel = auf(&s, 0.5 * (bett[1] + bett[2]));
-    if !hin(&mut s, ziel, 62.0) {
+    if !hin(&mut s, ziel, u.steil) {
         return Err(format!("die Palette kommt nicht über den Lkw: {:?} „{}“", stand(&s), text(&s)));
     }
     lauf(&mut s, 60 * 5, &RUHE);
@@ -316,7 +347,7 @@ fn umladen(c: &mut Ctx) -> Result<(), String> {
     c.check((a.y - bett[0]).abs() < 0.03 && a.x.abs() < 0.3 && schief(&wo(&s, palette)) < 1.5, || format!("auf dem Lkw steht die Palette bei {a:?}, der Boden ist {:.2} m hoch, sie {:.1} Grad schief", bett[0], schief(&wo(&s, palette))));
     // ---- what something stands on stays, what stands on it goes
     let o = wo(&s, unten).pos;
-    if !hin(&mut s, o, 62.0) {
+    if !hin(&mut s, o, u.steil) {
         return Err(String::from("der Haken kommt nicht über die Kisten"));
     }
     lauf(&mut s, 60 * 5, &RUHE);
@@ -335,9 +366,9 @@ fn umladen(c: &mut Ctx) -> Result<(), String> {
     }
     // ---- a drum beside the pallet
     let o = wo(&s, fass).pos;
-    aufnehmen(&mut s, o, 62.0, 3.2)?;
+    aufnehmen(&mut s, o, u.steil, 3.2)?;
     let ziel = auf(&s, bett[1] + 0.8);
-    if !hin(&mut s, ziel, 62.0) {
+    if !hin(&mut s, ziel, u.steil) {
         return Err(String::from("das Fass kommt nicht über den Lkw"));
     }
     lauf(&mut s, 60 * 5, &RUHE);
@@ -363,8 +394,8 @@ fn umladen(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
-fn versetzen(c: &mut Ctx) -> Result<(), String> {
-    let mut s = mit_kran()?;
+fn versetzen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
+    let mut s = mit_kran(u.art)?;
     let wolf = wagen(&mut s, Art::Jeep, 8.0, 0.0, 0.4);
     let wrack = wagen(&mut s, Art::Jeep, -8.0, -4.0, 0.0);
     aufbauen(&mut s);
@@ -374,11 +405,11 @@ fn versetzen(c: &mut Ctx) -> Result<(), String> {
     lauf(&mut s, 60 * 30, &RUHE);
     let m = der(&s, wolf).gewicht();
     let a = ort(&s, wolf);
-    aufnehmen(&mut s, a.pos, 55.0, 1.5)?;
+    aufnehmen(&mut s, a.pos, (u.steil - 7.0).max(50.0), 1.5)?;
     let k = stand(&s);
     c.check((k.gewicht - m).abs() < 0.03 * m && neigung(&ort(&s, wolf)) < 3.0, || format!("der Wolf wiegt {m:.0} kg, angezeigt sind {:.0}; er hängt {:.1} Grad schief", k.gewicht, neigung(&ort(&s, wolf))));
-    let ziel = Vec3::new(X + 3.0, 0.0, 9.0);
-    if !hin(&mut s, ziel, 55.0) {
+    let ziel = Vec3::new(X + u.wolf[0], 0.0, u.wolf[1]);
+    if !hin(&mut s, ziel, (u.steil - 7.0).max(50.0)) {
         return Err(format!("der Wolf kommt nicht an sein Ziel: {:?} „{}“", stand(&s), text(&s)));
     }
     // (he turns it under the hook)
@@ -396,7 +427,7 @@ fn versetzen(c: &mut Ctx) -> Result<(), String> {
     lauf(&mut s, 60 * 10, &Eingabe { bremse: true, ..RUHE });
     // ---- a wreck as well
     let a = ort(&s, wrack);
-    aufnehmen(&mut s, a.pos, 55.0, 1.2)?;
+    aufnehmen(&mut s, a.pos, (u.steil - 7.0).max(50.0), 1.2)?;
     let u = ort(&s, wrack).pos.y - a.pos.y;
     c.check(u > 1.0 && der(&s, wrack).zerstoert(), || format!("das Wrack hebt er {u:.2} m"));
     c.note(&format!("Wolf {m:.0} kg, {daneben:.2} m neben dem Ziel, gedreht {dreht:.0} Grad; Wrack {:.0} kg", stand(&s).gewicht));
@@ -413,10 +444,10 @@ fn versetzen(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
-fn grenzen(c: &mut Ctx) -> Result<(), String> {
+fn grenzen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     // ---- on its wheels it lifts nothing
-    let mut s = mit_kran()?;
-    let luft = last(&mut s, "ladung_aggregat", 7.0, 0.0, -1.0);
+    let mut s = mit_kran(u.art)?;
+    let luft = last(&mut s, u.schwer.0, u.schwer.1, 0.0, -1.0);
     taste(&mut s, Eingabe { platz: Some(1), ..RUHE });
     for e in [Eingabe { vor: 1.0, ..RUHE }, Eingabe { seite: 1.0, ..RUHE }, Eingabe { kran: [1.0, 0.0], ..RUHE }, Eingabe { sinken: true, ..RUHE }, Eingabe { kuppeln: true, ..RUHE }] {
         lauf(&mut s, 60, &e);
@@ -440,7 +471,7 @@ fn grenzen(c: &mut Ctx) -> Result<(), String> {
     c.check(z.weit < n.weit - 1.0, || format!("zurück geht es von {:.1} auf {:.1} m", n.weit, z.weit));
     c.note(&format!("{m:.0} kg: Halt bei {:.1} m, {:.0} % ausgelastet", k.weit, k.anteil * 100.0));
     // ---- a tank ten metres away: slung, pulled at, it stays on the ground, the crane on its pads
-    let mut s = mit_kran()?;
+    let mut s = mit_kran(u.art)?;
     let leo = wagen(&mut s, Art::Leopard, 10.0, -2.0, 0.0);
     aufbauen(&mut s);
     lauf(&mut s, 60 * 3, &RUHE);
@@ -456,18 +487,18 @@ fn grenzen(c: &mut Ctx) -> Result<(), String> {
     absetzen(&mut s)?;
     // ---- the table: less with every metre, nothing beyond it
     let kb = p(&s).bau.kran.clone().ok_or("kein Kran")?;
-    c.check((4..40).all(|m| kb.traegt(m as f64) > kb.traegt(m as f64 + 1.0)) && kb.traegt(60.0) == 0.0, || String::from("die Tabelle fällt nicht"));
+    c.check((4..kb.tragkraft[kb.tragkraft.len() - 1][0] as i32).all(|m| kb.traegt(f64::from(m)) > kb.traegt(f64::from(m) + 1.0)) && kb.traegt(60.0) == 0.0, || String::from("die Tabelle fällt nicht"));
     Ok(())
 }
 
-fn anstossen(c: &mut Ctx) -> Result<(), String> {
-    let mut s = mit_kran()?;
+fn anstossen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
+    let mut s = mit_kran(u.art)?;
     let kiste_nr = last(&mut s, "ladung_kiste_gross", 8.0, 0.0, -1.75);
     aufbauen(&mut s);
     // (four metres high, ahead of where the load comes round)
     kiste(&mut s.sim, Vec3::new(X + 4.0, 0.0, 4.0), Vec3::new(X + 12.0, 4.0, 4.4));
     let o = wo(&s, kiste_nr).pos;
-    aufnehmen(&mut s, o, 65.0, 1.0)?;
+    aufnehmen(&mut s, o, u.steil, 1.0)?;
     // ---- round towards the wall with the load as high as a man: it stays on this side
     let mut n = 0;
     while stand(&s).dreht > 0.6 && n < 60 * 60 {
@@ -480,10 +511,10 @@ fn anstossen(c: &mut Ctx) -> Result<(), String> {
     c.check(i.pos.z < 4.0 - 0.25 && stand(&s).last.is_some(), || format!("die Kiste ist bei z {:.2}, die Mauer bei 4,00", i.pos.z));
     c.check(k.dreht < 0.7, || format!("der Ausleger ist erst bei {:.0} Grad", k.dreht / GRAD));
     // ---- a high wall: the boom does not go through it, and says so
-    let mut s = mit_kran()?;
+    let mut s = mit_kran(u.art)?;
     kiste(&mut s.sim, Vec3::new(X + 5.0, 0.0, 4.0), Vec3::new(X + 5.4, 14.0, 12.0));
     aufbauen(&mut s);
-    lauf(&mut s, 60 * 3, &Eingabe { vor: 1.0, ..RUHE });
+    lauf(&mut s, 60 * 6, &Eingabe { vor: 0.5, kran: [1.0, 0.0], ..RUHE });
     let mut stoss = false;
     for _ in 0..60 * 20 {
         s.tick(&Eingabe { seite: -1.0, ..RUHE });
@@ -496,11 +527,13 @@ fn anstossen(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
-fn ruhig(c: &mut Ctx) -> Result<(), String> {
-    let mut s = mit_kran()?;
-    let palette = last(&mut s, "ladung_luftpalette", 8.0, 0.0, 0.0);
+fn ruhig(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
+    let mut s = mit_kran(u.art)?;
+    let palette = last(&mut s, "ladung_luftpalette", u.still.0, 0.0, 0.0);
     aufbauen(&mut s);
-    hin(&mut s, Vec3::new(X + 8.0, 0.0, 6.0), 60.0);
+    if !hin(&mut s, Vec3::new(X + u.still.1[0], 0.0, u.still.1[1]), u.steil - 2.0) {
+        return Err(format!("der leere Haken kommt nicht hin: {:?}", stand(&s)));
+    }
     // ---- the empty hook swings after the crane has stopped, less and less, then it hangs still
     let mitte = |s: &Spiel| s.gefecht.as_ref().map(|g| g.kranbilder(&s.sim)).and_then(|v| v.first().map(|k| k.haken.pos)).unwrap_or(Vec3::ZERO);
     lauf(&mut s, 60 * 2, &Eingabe { seite: 1.0, ..RUHE });
@@ -521,7 +554,7 @@ fn ruhig(c: &mut Ctx) -> Result<(), String> {
     c.check(still == 0.0, || format!("ohne Bewegung zittert das Seil {:.5} m", still));
     // ---- the same with a load; it, the crane and the rope stand still in the air
     let o = wo(&s, palette).pos;
-    aufnehmen(&mut s, o, 60.0, 2.0)?;
+    aufnehmen(&mut s, o, u.steil - 2.0, 2.0)?;
     lauf(&mut s, 60 * 40, &RUHE);
     let (x, w) = (wo(&s, palette), lage(&s));
     let still = weit(&mut s, 60 * 10);
@@ -531,15 +564,15 @@ fn ruhig(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
-fn gleich(c: &mut Ctx) -> Result<(), String> {
+fn gleich(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     let mut summen = Vec::new();
     let mut ende = None;
     for _ in 0..2 {
-        let mut s = mit_kran()?;
+        let mut s = mit_kran(u.art)?;
         let n = last(&mut s, "ladung_palette", 7.0, 0.0, 0.0);
         aufbauen(&mut s);
         let o = wo(&s, n).pos;
-        aufnehmen(&mut s, o, 60.0, 1.5)?;
+        aufnehmen(&mut s, o, u.steil - 2.0, 1.5)?;
         lauf(&mut s, 60 * 5, &Eingabe { seite: 1.0, kran: [1.0, 0.5], ..RUHE });
         lauf(&mut s, 60 * 2, &RUHE);
         let q = wo(&s, n);
@@ -575,72 +608,135 @@ fn gleich(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
-/// on the training area: where it waits, from all sides; its seats; on its pads with the boom out; a pallet and a car on the hook, over the lorry; its
-/// wrecks (--munster-bilder ORDNER --nur kran)
+/// the three at their places in the barracks: each on its pads there, nothing in the way of its boom once round, its loads still where they were put
+fn platz(c: &mut Ctx) -> Result<(), String> {
+    let g = crate::app::munster_gelaende();
+    let mut s = crate::t_munster::spiel(&g)?;
+    let orte = |s: &Spiel| s.gefecht.as_ref().map(|g| g.ladung.stuecke.iter().filter_map(|x| s.sim.iso(x.koerper)).filter(|i| i.pos.x.abs() < 36.0 && i.pos.z > 940.0 && i.pos.z < 970.0).collect::<Vec<Iso>>()).unwrap_or_default();
+    let vorher = orte(&s);
+    c.check(vorher.len() >= 16, || format!("nur {} Lasten auf dem Hof", vorher.len()));
+    for u in &UEBUNGEN {
+        let n = u.art.name();
+        let da: Vec<usize> = s.gefecht.iter().flat_map(|g| g.panzer.iter().enumerate()).filter(|(_, p)| p.bau.art == u.art).map(|(i, _)| i).collect();
+        let [k] = da[..] else { return Err(format!("{n} steht {} mal da", da.len())) };
+        s.panzer_aussteigen();
+        s.benutzen(&format!("panzer:{k}"));
+        lauf(&mut s, 60, &RUHE);
+        let dauert = aufbauen(&mut s);
+        c.check(stand(&s).hoch == 1.0, || format!("{n} steht an seinem Platz nicht auf den Stützen: „{}“", text(&s)));
+        // (up, then once all round)
+        lauf(&mut s, 60 * 16, &Eingabe { vor: 1.0, ..RUHE });
+        let mut stoesst = false;
+        for _ in 0..60 * 50 {
+            s.tick(&Eingabe { seite: 1.0, ..RUHE });
+            stoesst |= p(&s).kran.as_ref().is_some_and(|k| k.stoesst);
+        }
+        c.check(!stoesst, || format!("{n} stößt an seinem Platz an, bei {:.0} Grad", stand(&s).dreht / GRAD));
+        taste(&mut s, Eingabe { arbeit: true, ..RUHE });
+        let mut t = 0;
+        while p(&s).kran_haelt() && t < 60 * 90 {
+            s.tick(&RUHE);
+            t += 1;
+        }
+        c.check(!p(&s).kran_haelt(), || format!("{n} packt an seinem Platz nicht ein: {:?} „{}“", stand(&s), text(&s)));
+        c.note(&format!("{n}: am Platz nach {dauert:.0} s auf den Stützen, nach {:.0} s eingepackt", t as f64 * DT));
+    }
+    let weg = vorher.iter().zip(orte(&s)).map(|(a, b)| (a.pos - b.pos).length()).fold(0.0, f64::max);
+    c.check(weg < 0.05, || format!("eine Last auf dem Hof ist {weg:.2} m gewandert"));
+    Ok(())
+}
+
+/// on the training area, each of them: where it waits, from all sides; its seats; on its pads with the boom out; a pallet and a car on the hook,
+/// over the lorry; its wrecks (--munster-bilder ORDNER --nur kran, or `kran_mittel`, `kran_leicht`)
 pub fn bilder(st: &mut crate::bilder::Studio, foto: &mut crate::t_anhaenger::Foto, dir: &str, (w, h): (u32, u32), m: crate::szene::Tageszeit, will: &dyn Fn(&str) -> bool) -> Result<u32, String> {
-    let finde = |s: &Spiel, a: Art| s.gefecht.as_ref().and_then(|g| g.panzer.iter().rposition(|p| p.bau.art == a)).ok_or(format!("{} fehlt", a.name()));
-    let (kran, lkw, auto) = (finde(&st.s, Art::Kranwagen)?, finde(&st.s, Art::ManSv)?, finde(&st.s, Art::Vbl)?);
     let mut schlecht = 0;
-    let mut sitz = |st: &mut crate::bilder::Studio, name: &str| -> Result<(), String> {
-        if will(name) {
+    for u in &UEBUNGEN {
+        // (one that is not baked is not there)
+        if let Some(k) = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art == u.art)) {
+            schlecht += bilder_von(st, foto, dir, (w, h), m, will, u, k)?;
+        }
+    }
+    Ok(schlecht)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn bilder_von(st: &mut crate::bilder::Studio, foto: &mut crate::t_anhaenger::Foto, dir: &str, (w, h): (u32, u32), m: crate::szene::Tageszeit, will: &dyn Fn(&str) -> bool, u: &Uebung, kran: usize) -> Result<u32, String> {
+    let name = |k: &str| format!("{}_{k}", if u.art == Art::Kranwagen { "kran_schwer" } else { u.art.datei() });
+    if !["", "platz", "vorn", "front", "seite", "heck", "kabine", "oberwagen", "fahrersicht", "stuetze", "abgestuetzt", "ausgefahren", "kopf", "last", "haken", "fuehrersicht", "ueber_lkw", "fuehrersicht_lkw", "auf_lkw", "wagen", "wagen_nah", "wrack1", "wrack1_heck", "wrack2", "wrack2_heck"].iter().any(|k| will(&name(k))) {
+        return Ok(0);
+    }
+    // (what stands nearest: the lorry with the open bed, the light car)
+    let da = ort(&st.s, kran).pos;
+    let naechst = |s: &Spiel, f: &dyn Fn(&Panzer) -> bool| s.gefecht.as_ref().and_then(|g| (0..g.panzer.len()).filter(|&i| i != kran && f(&g.panzer[i])).min_by(|&a, &b| (ort(s, a).pos - da).length().total_cmp(&(ort(s, b).pos - da).length())));
+    let lkw = naechst(&st.s, &|p| p.bau.ladeflaeche.is_some() && p.offen).ok_or("kein offener Lkw")?;
+    let auto = naechst(&st.s, &|p| p.bau.art == Art::Vbl).filter(|&i| (ort(&st.s, i).pos - da).length() < 16.0);
+    let mut schlecht = 0;
+    let mut sitz = |st: &mut crate::bilder::Studio, k: &str| -> Result<(), String> {
+        if will(&name(k)) {
             st.bild(m);
             st.bild(m);
             let img = st.bild_lesen(14)?;
-            schlecht += u32::from(!crate::bilder::speichern(dir, name, &img, w, h));
+            schlecht += u32::from(!crate::bilder::speichern(dir, &name(k), &img, w, h));
         }
         Ok(())
     };
     lauf(&mut st.s, 60 * 3, &RUHE);
+    // (how much smaller than the heavy one)
+    let r = der(&st.s, kran).bau.halb.z / 5.25;
     let l = ort(&st.s, kran);
-    let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
-    foto(st, "kran_platz", a(13.0, 7.5, 21.0), a(1.0, 1.0, 0.0), 58.0)?;
-    foto(st, "kran_vorn", a(5.2, 2.0, 11.6), a(-0.1, 1.9, 1.0), 46.0)?;
-    foto(st, "kran_front", a(0.0, 1.9, 14.5), a(0.0, 1.9, 0.0), 24.0)?;
-    foto(st, "kran_seite", a(-6.6, 2.1, 0.9), a(0.0, 1.9, 0.5), 88.0)?;
-    foto(st, "kran_heck", a(-5.2, 3.0, -11.0), a(0.0, 1.8, -1.0), 48.0)?;
-    foto(st, "kran_kabine", a(2.9, 2.6, 8.6), a(0.0, 2.2, 4.6), 44.0)?;
-    foto(st, "kran_oberwagen", a(4.6, 3.6, 2.2), a(0.6, 2.4, -2.2), 52.0)?;
+    let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x * r, y, z * r));
+    foto(st, &name("platz"), a(13.0, 7.5, 21.0), a(1.0, 1.0, 0.0), 58.0)?;
+    foto(st, &name("vorn"), a(5.2, 2.0, 11.6), a(-0.1, 1.9, 1.0), 46.0)?;
+    foto(st, &name("front"), a(0.0, 1.9, 14.5), a(0.0, 1.9, 0.0), 24.0)?;
+    foto(st, &name("seite"), a(6.6, 2.1, 0.9), a(0.0, 1.9, 0.5), 88.0)?;
+    foto(st, &name("heck"), a(-5.2, 3.0, -11.0), a(0.0, 1.8, -1.0), 48.0)?;
+    foto(st, &name("kabine"), a(2.9, 2.6, 8.6), a(0.0, 2.2, 4.6), 44.0)?;
+    foto(st, &name("oberwagen"), a(4.6, 3.6, 2.2), a(0.6, 2.4, -2.2), 52.0)?;
+    st.s.panzer_aussteigen();
     st.s.benutzen(&format!("panzer:{kran}"));
     lauf(&mut st.s, 30, &RUHE);
     taste(&mut st.s, Eingabe { platz: Some(0), ..RUHE });
     lauf(&mut st.s, 60, &RUHE);
-    sitz(st, "kran_fahrersicht")?;
+    sitz(st, "fahrersicht")?;
     // ---- on its pads, the boom up and out over the free yard
     aufbauen(&mut st.s);
     let l = ort(&st.s, kran);
-    let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
-    foto(st, "kran_stuetze", a(5.4, 1.3, 5.4), a(2.2, 0.5, 1.6), 50.0)?;
-    foto(st, "kran_abgestuetzt", a(8.5, 2.6, 13.0), a(0.0, 1.8, 0.0), 50.0)?;
-    hin(&mut st.s, a(6.0, 0.0, 16.0), 66.0);
+    let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x * r, y, z * r));
+    foto(st, &name("stuetze"), a(5.4, 1.3, 5.4), a(2.2, 0.5, 1.6), 50.0)?;
+    foto(st, &name("abgestuetzt"), a(8.5, 2.6, 13.0), a(0.0, 1.8, 0.0), 50.0)?;
+    hin(&mut st.s, a(5.0, 0.0, 14.0), 66.0);
     lauf(&mut st.s, 60 * 8, &RUHE);
-    foto(st, "kran_ausgefahren", a(-34.0, 9.0, 34.0), a(3.0, 17.0, 3.0), 62.0)?;
-    foto(st, "kran_kopf", a(11.0, 30.0, 22.0), a(5.5, stand(&st.s).lang * 0.92, 14.0), 40.0)?;
+    let kopf = stand(&st.s).lang * 0.92;
+    foto(st, &name("ausgefahren"), a(-34.0, 9.0, 34.0), a(3.0, 0.5 * kopf, 3.0), 62.0)?;
+    foto(st, &name("kopf"), a(11.0, kopf - 3.0, 22.0), a(5.0, kopf, 13.0), 40.0)?;
     // ---- a pallet, over to the lorry
-    let palette = st.s.gefecht.as_ref().and_then(|g| (0..g.ladung.stuecke.len()).rev().find(|&n| SORTEN[g.ladung.stuecke[n].sorte].datei == "ladung_palette")).ok_or("keine Palette")?;
+    let palette = uebungslast(&st.s).ok_or("keine Palette")?;
     let o = wo(&st.s, palette).pos;
-    aufnehmen(&mut st.s, o, 62.0, 3.4)?;
+    aufnehmen(&mut st.s, o, u.steil, 3.4)?;
     let q = wo(&st.s, palette).pos;
-    foto(st, "kran_last", q + Vec3::new(5.0, 1.5, 8.5), q + Vec3::new(1.5, 1.2, -1.0), 58.0)?;
-    foto(st, "kran_haken", q + Vec3::new(2.4, 2.6, 3.0), q + Vec3::new(0.0, 1.9, 0.0), 52.0)?;
-    sitz(st, "kran_fuehrersicht")?;
+    foto(st, &name("last"), q + Vec3::new(5.0, 1.5, 8.5), q + Vec3::new(1.5, 1.2, -1.0), 58.0)?;
+    foto(st, &name("haken"), q + Vec3::new(2.4, 2.6, 3.0), q + Vec3::new(0.0, 1.9, 0.0), 52.0)?;
+    sitz(st, "fuehrersicht")?;
     let bett = der(&st.s, lkw).bau.bett().ok_or("der Lkw hat keine Ladefläche")?;
     let ziel = ort(&st.s, lkw).transform_point(Vec3::new(0.0, bett[0], 0.5 * (bett[1] + bett[2])));
-    hin(&mut st.s, ziel, 62.0);
+    hin(&mut st.s, ziel, u.steil);
     lauf(&mut st.s, 60 * 4, &RUHE);
     let q = wo(&st.s, palette).pos;
-    foto(st, "kran_ueber_lkw", q + Vec3::new(9.5, 3.4, 12.5), q + Vec3::new(-2.5, 0.8, -1.5), 60.0)?;
-    sitz(st, "kran_fuehrersicht_lkw")?;
+    foto(st, &name("ueber_lkw"), q + Vec3::new(9.5, 3.4, 12.5), q + Vec3::new(-2.5, 0.8, -1.5), 60.0)?;
+    sitz(st, "fuehrersicht_lkw")?;
     absetzen(&mut st.s)?;
     lauf(&mut st.s, 60 * 4, &Eingabe { bremse: true, ..RUHE });
     let q = wo(&st.s, palette).pos;
-    foto(st, "kran_auf_lkw", q + Vec3::new(4.8, 2.6, 5.2), q, 52.0)?;
+    foto(st, &name("auf_lkw"), q + Vec3::new(4.8, 2.6, 5.2), q, 52.0)?;
     // ---- the car
-    let o = ort(&st.s, auto).pos;
-    aufnehmen(&mut st.s, o, 58.0, 2.2)?;
-    let q = ort(&st.s, auto).pos;
-    foto(st, "kran_wagen", q + Vec3::new(8.0, 1.6, -9.5), q + Vec3::new(2.0, 2.6, 1.5), 64.0)?;
-    foto(st, "kran_wagen_nah", q + Vec3::new(4.2, 3.4, -5.4), q + Vec3::new(0.0, 2.3, 0.0), 56.0)?;
-    absetzen(&mut st.s)?;
+    if let Some(auto) = auto {
+        let o = ort(&st.s, auto).pos;
+        aufnehmen(&mut st.s, o, 58.0, 2.2)?;
+        let q = ort(&st.s, auto).pos;
+        foto(st, &name("wagen"), q + Vec3::new(8.0, 1.6, -9.5), q + Vec3::new(2.0, 2.6, 1.5), 64.0)?;
+        foto(st, &name("wagen_nah"), q + Vec3::new(4.2, 3.4, -5.4), q + Vec3::new(0.0, 2.3, 0.0), 56.0)?;
+        absetzen(&mut st.s)?;
+    }
     // ---- the ends of it
     for (k, ende, takte) in [(1, Ende::Beschaedigt, 240), (2, Ende::Ausgebrannt, 60 * 45)] {
         st.s.panzer_aussteigen();
@@ -651,9 +747,10 @@ pub fn bilder(st: &mut crate::bilder::Studio, foto: &mut crate::t_anhaenger::Fot
         }
         lauf(&mut st.s, takte, &RUHE);
         let l = ort(&st.s, kran);
-        let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
-        foto(st, &format!("kran_wrack{k}"), a(6.4, 3.0, 11.0), a(0.0, 1.7, 0.5), 50.0)?;
-        foto(st, &format!("kran_wrack{k}_heck"), a(-7.0, 3.4, -9.0), a(0.0, 1.7, -0.5), 52.0)?;
+        let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x * r, y, z * r));
+        foto(st, &name(&format!("wrack{k}")), a(6.4, 3.0, 11.0), a(0.0, 1.7, 0.5), 50.0)?;
+        foto(st, &name(&format!("wrack{k}_heck")), a(-7.0, 3.4, -9.0), a(0.0, 1.7, -0.5), 52.0)?;
     }
+    st.s.panzer_zuruecksetzen();
     Ok(schlecht)
 }

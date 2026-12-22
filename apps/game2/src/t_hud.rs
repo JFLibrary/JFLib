@@ -444,7 +444,8 @@ fn kran(c: &mut Ctx, b: &mut Buehne) -> Result<(), String> {
     let last = {
         let mut da = b.da.borrow_mut();
         crate::t_kran::aufbauen(&mut da.s);
-        crate::t_kran::uebungslast(&da.s).ok_or("keine Last am Kran")?
+        let n = crate::t_kran::uebungslast(&da.s).ok_or("keine Last am Kran")?;
+        crate::t_ladung::wo(&da.s, n).pos
     };
     for (haengt, was) in [(false, "auf den Stützen"), (true, "mit Last")] {
         if haengt {

@@ -900,6 +900,10 @@ const UH_60M: Werte = Werte { masse: 8_000.0, vor: 81.7, zurueck: 15.0, anzug: 6
 /// the Russian ones: round, heavy, slower than the western transports (the rocket pods are only to look at)
 const MI_8: Werte = Werte { masse: 10_500.0, vor: 69.4, zurueck: 13.0, anzug: 5.0, kraft: 9.5, wenden: 0.80, ..NH90 };
 
+/// (military round 3) the cranes on three and on two axles: lighter, livelier
+const KRAN_MITTEL: Werte = Werte { masse: 29_000.0, anzug: 1.9, turm_tempo: 12.0 * GRAD, rohr_tempo: 5.5 * GRAD, rohr: [0.0, 80.0 * GRAD], drehzahl: [600.0, 2100.0], ..KRANWAGEN };
+const KRAN_LEICHT: Werte = Werte { masse: 16_100.0, anzug: 2.3, kraft: 11.0, turm_tempo: 15.0 * GRAD, rohr_tempo: 6.5 * GRAD, rohr: [0.0, 78.0 * GRAD], drehzahl: [600.0, 2300.0], ..KRANWAGEN };
+
 /// (military round 3) the crane on four axles: heavy, slow to start; what its crane does is in its own file (KRAN) and in kran.rs
 const KRANWAGEN: Werte = Werte {
     masse: 44_000.0,
@@ -1041,7 +1045,9 @@ arten! {
     Mi8Amtsch "mi_8amtsch" "Mi-8AMTSch" "In den Mi-8AMTSch steigen" 1 MI_8;
     Mi8 "mi_8" "Mi-8" "In den Mi-8 steigen" 0 MI_8;
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
-    Kranwagen "kranwagen" "Kranwagen" "In den Kranwagen steigen" 0 KRANWAGEN;
+    Kranwagen "kranwagen" "Kranwagen, schwer" "In den Kranwagen steigen" 0 KRANWAGEN;
+    KranMittel "kran_mittel" "Kranwagen, mittel" "In den Kranwagen steigen" 0 KRAN_MITTEL;
+    KranLeicht "kran_leicht" "Kranwagen, leicht" "In den Kranwagen steigen" 0 KRAN_LEICHT;
 }
 
 impl Art {
@@ -1068,7 +1074,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as

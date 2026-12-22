@@ -906,7 +906,8 @@ impl Gefecht {
             }
         };
         for (n, s) in self.ladung.stuecke.iter().enumerate() {
-            if matches!(s.halt, Halt::Weg | Halt::Schirm | Halt::Auf { .. } | Halt::Flugzeug { .. } | Halt::Kran { .. }) {
+            // (only what nobody has; of a fork's and a trailer's it says why not)
+            if !matches!(s.halt, Halt::Frei | Halt::Gabel { .. } | Halt::Anhaenger { .. }) {
                 continue;
             }
             let Some(o) = sim.iso(s.koerper).filter(|o| flach(o.pos - ort) < 6.0) else { continue };
