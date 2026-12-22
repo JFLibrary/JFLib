@@ -1,0 +1,180 @@
+// (Munster) Die Pritsche des KrAZ-6322: Hilfsrahmen, Dielenboden, Stirnwand, Rungen und Schienen, die Klappbänke; die Bordwände aus Blech mit senkrechten
+// Sicken und das Verdeck in drei Stücken, die auf den Schienen übereinander nach vorn laufen (die Bahn und ihre Spriegel wie am KamAZ-5350, breiter,
+// höher und in der eigenen Farbe).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("kraz_6322_masse.jfs")
+let K = import("kraz_6322_kabine.jfs")
+let P = import("kamaz_5350_pritsche.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let seiten = W.seiten
+let stirn = W.stirn
+let flanke = W.flanke
+let rohr = K.rohr
+let walze = W.walze
+let walze_z = W.walze_z
+let runde = wz.runde
+let TARN = K.TARN
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let STAHL = K.STAHL
+let HOLZ = K.HOLZ
+let PLANE = K.PLANE
+
+fn _ort(name) { for g in M.GELENKE { if g.name == name { return g.ort } } }
+
+// ---- die Maße
+let BODEN = M.LADEFLAECHE[0]               // die Oberseite der Pritsche
+let VORN = 0.445                           // die Stirnwand außen
+let HECK = -4.490
+let RAND = 1.281                           // der Randträger außen
+let RUNGEN = [0.4025, -2.0225, -4.4450]    // die Mitten der Rungen in z
+let WAND = 0.560                           // so hoch sind die Bordwände über ihrem Scharnier
+let SCHIENE = _ort("plane")[1]             // die Oberseite der Schienen
+let SEITE = [[-1.977, 0.357], [-4.400, -2.068]]
+let HECKWAND = 1.230                       // halbe Breite der Heckklappe
+
+/// wo die Scharniere einer Bordwand von z0 bis z1 sitzen
+fn scharniere(z0, z1) {
+  let n = int((z1 - z0) / 0.8) + 1
+  return [z0 + 0.20 + (z1 - z0 - 0.40) * k / (n - 1.0) for k in 0..n]
+}
+
+// ---- fest auf dem Rahmen
+
+fn _rumpf(add) {
+  // der Hilfsrahmen, die Querträger (über den Rädern flacher), der Randträger
+  let q = [seiten(kiste(0.395, 1.128, -4.420, 0.485, 1.400, 0.430))]
+  for z in [0.380, -0.200, -0.780, -1.360, -1.940, -2.520, -3.100, -3.700, -4.340] {
+    q.push(kiste(-0.780, 1.396, z - 0.036, 0.780, 1.572, z + 0.036))
+    q.push(kiste(-1.240, 1.508, z - 0.030, 1.240, 1.572, z + 0.030))
+  }
+  add(geom.merge(q), SCHWARZ, "pritsche traeger")
+  add(geom.merge([seiten(kiste(1.226, 1.500, HECK + 0.010, RAND, BODEN, VORN - 0.004).bevel(0.005, 1)), kiste(-1.230, 1.500, HECK + 0.0285, 1.230, BODEN, HECK + 0.062), kiste(-1.230, 1.500, VORN - 0.050, 1.230, BODEN, VORN - 0.005)]), GRUEN, "pritsche rand")
+  // der Boden: Dielen längs, dazwischen drei Stahlleisten
+  let b = []
+  for k in 0..12 { b.push(kiste(-1.224 + 0.204 * k + 0.002, 1.568, HECK + 0.060, -1.224 + 0.204 * (k + 1) - 0.002, BODEN - 0.001, VORN - 0.050).bevel(0.003, 1, "z")) }
+  add(geom.merge(b), HOLZ, "pritsche dielen")
+  let o = [kiste(x - 0.014, 1.580, HECK + 0.060, x + 0.014, BODEN + 0.003, VORN - 0.050) for x in [-0.612, 0.0, 0.612]]
+  for z in [0.100, -1.350, -2.800, -4.100] { for s in [1, -1] { o.push(kiste(s * 0.690 - 0.050, BODEN - 0.004, z - 0.040, s * 0.690 + 0.050, BODEN + 0.004, z + 0.040)); o.push(wz.rohr_durch(0.007, [[s * 0.690 - 0.026, BODEN + 0.003, z], [s * 0.690 - 0.026, BODEN + 0.011, z + 0.02], [s * 0.690 + 0.026, BODEN + 0.011, z + 0.02], [s * 0.690 + 0.026, BODEN + 0.003, z]], 5)) } }
+  add(geom.merge(o), STAHL, "pritsche leisten")
+  // die Stirnwand: ein Blech mit senkrechten Sicken in einem Rahmen, oben der Holm
+  let w = [kiste(-1.272, BODEN - 0.004, VORN - 0.030, 1.272, SCHIENE - 0.003, VORN - 0.008)]
+  for k in 0..13 { let x = -1.140 + 0.190 * k; w.push(stirn([runde(x - 0.058, BODEN + 0.075, x + 0.058, SCHIENE - 0.080, 0.028, 2)], VORN - 0.010, 0.013, 0.009)) }
+  for x in [-1.256, 1.256] { w.push(kiste(x - 0.022, BODEN - 0.006, VORN - 0.014, x + 0.022, SCHIENE - 0.004, VORN + 0.008).bevel(0.004, 1)) }
+  for y in [BODEN + 0.026, SCHIENE - 0.030] { w.push(kiste(-1.272, y - 0.026, VORN - 0.012, 1.272, y + 0.024, VORN + 0.006).bevel(0.004, 1)) }
+  add(geom.merge(w), TARN, "stirnwand")
+  // die Rungen, darauf die Schienen des Verdecks
+  let r = []
+  for z in RUNGEN { r.push(kiste(1.239, BODEN - 0.060, z - 0.042, 1.294, SCHIENE - 0.022, z + 0.042).bevel(0.006, 1)) }
+  add(seiten(geom.merge(r)), TARN, "rungen")
+  add(seiten(geom.merge(kiste(1.156, SCHIENE - 0.026, HECK, 1.312, SCHIENE - 0.012, VORN).bevel(0.003, 1), kiste(1.156, SCHIENE - 0.016, HECK, 1.165, SCHIENE, VORN), kiste(1.303, SCHIENE - 0.016, HECK, 1.312, SCHIENE, VORN), kiste(1.170, SCHIENE - 0.016, HECK, 1.298, SCHIENE, VORN))), GRUEN, "schienen")
+  // die festen Augen der Scharniere: an den Seiten, am Heck
+  let a = []
+  let g = _ort("bordwand l")
+  for i in 0..2 { for q in scharniere(SEITE[i][0], SEITE[i][1]) { let e = q + 0.0505; a.push(seiten(geom.merge(walze_z(0.0125, e, e + 0.024, g[0], g[1], 6), kiste(RAND - 0.006, g[1] - 0.012, e, g[0], g[1] + 0.012, e + 0.024)))) } }
+  let h = _ort("heckklappe")
+  for q in scharniere(-HECKWAND, HECKWAND) { for e in [q - 0.0745, q + 0.0505] { a.push(geom.merge(walze(0.0125, e, e + 0.024, h[1], h[2], 6), kiste(e, h[1] - 0.012, h[2], e + 0.024, h[1] + 0.012, h[2] + 0.030))) } }
+  add(geom.merge(a), GRUEN, "scharnieraugen")
+  // die Bügel zum Aufsteigen am Heck
+  add(seiten(rohr(0.013, [[1.180, 1.520, HECK + 0.020], [1.180, 1.020, HECK + 0.008], [0.840, 1.020, HECK + 0.008], [0.840, 1.520, HECK + 0.020]], 0.04, 6)), STAHL, "heckbuegel")
+  // Spaten und Axt vorn an der Stirnwand
+  let quer = fn(m) { return m.rotate_y(-90) }
+  let v = VORN + 0.030
+  let sp = W.spaten(v, 2.080, -1.200, -0.160)
+  let ax = W.axt(v, 1.700, -1.120, -0.360)
+  add(quer(geom.merge(sp[0], ax[0])), "panzer_holz", "werkzeug stiele")
+  add(quer(geom.merge(sp[1], ax[1])), STAHL, "werkzeug")
+  add(quer(geom.merge([W.klammer(v, 2.080, z, VORN + 0.004) for z in [-0.840, -0.380]] + [W.klammer(v, 1.700, z, VORN - 0.004) for z in [-1.000, -0.580]])), SCHWARZ, "werkzeug klammern")
+}
+
+/// eine Klappbank auf der linken Seite von z0 bis z1 -> [Gestell, Latten]
+fn bank(z0, z1) {
+  let o = M.INSASSEN[2][1] - 0.088
+  let g = []
+  let h = []
+  for k in 0..3 { h.push(kiste(0.758 + 0.132 * k, o - 0.026, z0, 0.876 + 0.132 * k, o, z1).bevel(0.005, 1, "z")) }
+  for k in 0..2 { h.push(kiste(1.108, o + 0.270 + 0.160 * k, z0, 1.130, o + 0.390 + 0.160 * k, z1).bevel(0.005, 1, "z")) }
+  for z in [z0 + 0.14, (z0 + z1) / 2, z1 - 0.14] {
+    g.push(kiste(0.763, o - 0.056, z - 0.018, 1.155, o - 0.025, z + 0.018).bevel(0.003, 1))
+    g.push(kiste(0.783, BODEN - 0.003, z - 0.015, 0.813, o - 0.050, z + 0.015))
+    g.push(zy([[z - 0.015, BODEN - 0.003], [z + 0.015, BODEN - 0.003], [z + 0.015, o + 0.560], [z - 0.015, o + 0.560]], 1.129, 1.154))
+    g.push(wz.rohr_durch(0.0085, [[0.803, BODEN + 0.080, z], [1.137, o - 0.060, z]], 4))
+    g.push(kiste(0.768, BODEN - 0.003, z - 0.030, 0.828, BODEN + 0.008, z + 0.030))
+  }
+  return [geom.merge(g), geom.merge(h)]
+}
+let BAENKE = [[-1.110, 0.310], [-2.560, -1.150], [-4.010, -2.600]]
+fn _baenke(add) {
+  for s in [1, -1] { for i in 0..3 {
+    let b = bank(BAENKE[i][0], BAENKE[i][1])
+    let n = "${s > 0 ? "l" : "r"}${i + 1}"
+    add(K.links(b[0], s), GRUEN, "bank ${n} gestell")
+    add(K.links(b[1], s), HOLZ, "bank ${n} latten")
+  } }
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _rumpf(add)
+  _baenke(add)
+  return t
+}
+
+// ---- die Bordwände: im Bezug ihres Scharniers, geschlossen (sie stehen nach +y)
+
+/// eine Bordwand, links: außen bei x = 0, 32 mm dick, von z0 bis z1; ein Rahmen, darin Blech mit senkrechten Sicken -> [Blech, Beschlag]
+fn bordwand(z0, z1) {
+  let d = 0.032
+  let a = 0.022
+  let m = [kiste(-d, a, z0, -0.014, WAND, z1), kiste(-d - 0.004, WAND - 0.044, z0, 0.004, WAND + 0.005, z1).bevel(0.004, 1), kiste(-d - 0.002, a - 0.002, z0, 0.004, a + 0.042, z1).bevel(0.004, 1)]
+  for z in [z0, z1 - 0.044] { m.push(kiste(-d - 0.002, a, z, 0.004, WAND, z + 0.044).bevel(0.004, 1)) }
+  let n = int((z1 - z0 - 0.10) / 0.155)
+  let w = (z1 - z0 - 0.10) / n
+  for k in 0..n { let z = z0 + 0.05 + w * (k + 0.5); m.push(flanke([[[z - 0.050, a + 0.060], [z + 0.050, a + 0.060], [z + 0.050, WAND - 0.062], [z - 0.050, WAND - 0.062]]], -0.016, 0.016, 0.012)) }
+  // (innen glatt bis auf drei Leisten)
+  for y in [0.170, 0.300, 0.430] { m.push(kiste(-d - 0.005, y - 0.011, z0 + 0.034, -d + 0.001, y + 0.011, z1 - 0.034)) }
+  let s = []
+  for q in scharniere(z0, z1) {
+    m.push(kiste(-d - 0.008, a + 0.028, q - 0.028, -d + 0.001, WAND - 0.030, q + 0.028))
+    s.push(walze_z(0.0125, q - 0.050, q + 0.050, 0, 0, 10))
+    s.push(zy([[q - 0.028, 0.002], [q + 0.028, 0.002], [q + 0.016, 0.200], [q - 0.016, 0.200]], -0.006, 0.0090).bevel(0.003, 1))
+    for y in [0.070, 0.165] { s.push(um_x([[0, 0.008], [0.0080, 0.008], [0.0065, 0.0135], [0, 0.0135]], 6, 40).move(0, y, q)) }
+  }
+  // die Hebelverschlüsse oben an beiden Enden
+  for q in [z0 + 0.080, z1 - 0.080] {
+    s.push(kiste(-0.004, WAND - 0.200, q - 0.026, 0.011, WAND - 0.030, q + 0.026).bevel(0.003, 1))
+    s.push(wz.rohr_durch(0.0070, [[0.009, WAND - 0.050, q], [0.022, WAND - 0.066, q], [0.022, WAND - 0.165, q], [0.009, WAND - 0.182, q]], 5))
+  }
+  return [geom.merge(m), geom.merge(s)]
+}
+fn seitenwand(s) {
+  let t = []
+  for i in 0..2 {
+    let b = bordwand(SEITE[i][0], SEITE[i][1])
+    t.push(teil(K.links(b[0], s), TARN, "blech ${i + 1}"))
+    t.push(teil(K.links(b[1], s), STAHL, "beschlag ${i + 1}"))
+  }
+  return t
+}
+/// die Heckklappe: dieselbe Bordwand quer, nach -z gedreht, mit der Nummer
+fn heckklappe() {
+  let b = bordwand(-HECKWAND, HECKWAND)
+  return [teil(b[0].rotate_y(90), TARN, "blech"), teil(b[1].rotate_y(90), STAHL, "beschlag"),
+    teil(geom.region([runde(-0.255, -0.135, 0.255, 0.135, 0.02)], 0.006, {bevel: 0.002}).rotate_y(180).move(0.760, 0.290, 0.0035), GRUEN, "nummernfeld"), teil(K.nummer(0.190).rotate_y(180).move(0.760, 0.290, -0.0018), K.WEISS, "nummer")]
+}
+
+// ---- das Verdeck: im Bezug seines Gelenks (z = 0 seine vordere Kante, y = 0 die Schiene)
+
+let WEIT = [1.049, 1.100]              // so viel breiter und höher als am KamAZ
+let STUECK = P.STUECK
+fn umriss(i, e = 0.0) { return [[p[0] * WEIT[0], p[1] * WEIT[1]] for p in P.umriss(i, e)] }
+fn eigen(liste) { return [teil(p.m.scale(WEIT[0], WEIT[1], 1), p.mat == P.PLANE ? PLANE : p.mat, p.name) for p in liste] }
+fn verdeck(i) { return eigen(P.verdeck(i)) }
