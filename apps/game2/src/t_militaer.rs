@@ -97,7 +97,7 @@ fn steht_dort(s: &Spiel, w: &Wahl, g: &Gelaende, weit: f64) -> Result<(), String
 }
 
 fn orte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "ka_52"), (Standort::Fahrzeug, "feldhaubitze"), (Standort::Gegenseite, "")] {
+    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "a400m"), (Standort::Fahrzeug, "c160"), (Standort::Fahrzeug, "ka_52"), (Standort::Fahrzeug, "feldhaubitze"), (Standort::Gegenseite, "")] {
         let (mut s, w) = spiel_bei(g, o, fz)?;
         let r = steht_dort(&s, &w, g, 1.0);
         c.check(r.is_ok(), || format!("gleich nach dem Beginn: {}", r.clone().err().unwrap_or_default()));

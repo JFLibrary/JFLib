@@ -4152,6 +4152,7 @@ angesehen, auch in einem Fenster von 800 × 450 (die Zeile der Tasten bricht dan
 Klicken ist stumm); das Zweibein und der Laufwechsel des MG5; ein Magazin, das fällt und liegen bleibt (es geht nach unten aus dem Bild); Glieder des
 Gurts; Hülsen, die an etwas anderem als dem Boden abprallen; Treffer an Häusern und Bauten des Platzes (sie sind Kästen ohne Bild der Einschläge). Die Figur
 über der Schulter hält die Waffe nicht, sie hängt an ihrer Hand.
+
 ## Militär-Welle 2: der Soldat (Stand 21.12.2026)
 
 Der Wunsch des Nutzers: „Der Spieler soll sich ducken und hinlegen können (Shift und Z für hinlegen)", dazu Strg zum Laufen; und weil der Spieler jetzt Waffen
@@ -4458,6 +4459,7 @@ lässt ein Visier jetzt bis 12 cm (vorher 10) neben dem Lauf zu, wegen der Panze
 geprüft sind alle gleich. Das Zweibein klappt weiter nicht aus, liegend stoßen Arme und Waffe weiter nicht an der Umgebung an. Ausgenommen von der Passung
 ist, was sein muss: die Waffe in der Hand (`AUSNAHMEN` in `waffe_bau.jfs`) und der Zug am Fach der
 Weste, der sich beim Beugen einen Millimeter abhebt.
+
 ## Transportflugzeuge: der A400M neu modelliert (Stand 22.12.2026)
 
 Der Wunsch des Nutzers: Das Transportflugzeug behält seine Funktion (hineinfahren, sichern, fliegen, ausladen), sieht aber aus wie die anderen
@@ -4559,3 +4561,75 @@ und die Rampen der C-160 und der C-5 sind noch nicht geprüft. Für die C-160 st
 ihrer Öffnung schon in der Prüfung (`oeffnung` in `t_abwurf.rs`), gelaufen ist sie damit noch nicht. Griffe und Löscher am Schott stehen bis 14 cm in den
 Laderaum der A400M hinein: Ein Fahrzeug, das ganz vorn anstößt, steckt im Bild darin. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
 die Last selbst tut das. Wind gibt es nicht. Während eines Gefechts lenkt niemand außer dem Spieler ein Transportflugzeug, die KI wirft nichts ab.
+
+## Transporter: die Transall C-160 (Stand 22.12.2026)
+
+Neben der A400M steht ein zweiter, kleinerer Transporter: zwei Propellerturbinen, ein hoher gerader Flügel, 32,4 m lang, 40 m Spannweite. Er kann, was die
+A400M kann: Rampe und Türen öffnen (T), hineingehen, hineinfahren, sichern (V), fliegen, landen, ausladen, zerschossen und ausgebrannt daliegen.
+
+**Der Laderaum gehört zur Art** (`game2_core/fracht.rs`): Was vorher als Konstanten der A400M dastand, ist ein `Laderaum` (Boden, Scharnier, Schott, Rampe,
+feste Körper, Sperren, Nutzlast). Jede Stelle, die nach `Art::A400M` fragte, fragt jetzt `Art::laderaum()`. Die Werte der A400M sind dieselben, ihre Zahlen in
+`--test jet` auch. Die Sperren am Scharnier und am Fuß der Rampe haben je Transporter eine eigene Ebene (`welt.rs`: `EBENE_SPERRE`, `EBENE_SPERRE_2`),
+denn was in den einen passt, muss nicht in den anderen passen.
+
+| | A400M | Transall C-160 |
+|---|---|---|
+| Laderaum (lang, breit, hoch) | 17,6 × 4,09 × 3,78 m | 13,5 × 3,15 × 2,95 m |
+| Nutzlast im Spiel | 37 t | 16 t |
+| was hineinpasst | Wolf, HMMWV, LKW HX, Boxer, BMP-3, Bradley, Sherman | Wolf, HMMWV (auch beide zusammen) |
+| Masse im Spiel | 98 t | 42 t |
+| Spitze unten | 684 km/h, 627 mit den Triebwerken einer Seite | 510 km/h, 443 mit einem Triebwerk |
+| hebt ab nach | 676 m bei 62 m/s | 641 m bei 62 m/s, mit einem HMMWV 722 m |
+| steigt mit | 9,8 m/s | 7,8 m/s |
+
+**Warum es nicht passt**: Wer mit einem Fahrzeug vor einer offenen Rampe steht, die er nicht hinaufkommt, liest den Grund mit Zahlen: „Zu breit für die Transall
+C-160: 3,40 m, höchstens 3,15 m.“ (`fracht::Grund`: zu schwer, kein Platz mehr, zu breit, zu hoch, zu lang; `panzer_hud::laden`). Das gilt auch für die A400M,
+die bisher schwieg.
+
+**Wo sie steht**: auf dem Vorfeld zwischen dem Eurofighter und der A400M (x −981, z 475, Nase nach Westen, eine eigene gelbe Linie), ein HMMWV auf der Linie
+ihrer Rampe. Beide stehen am Ende der Liste (`munster_hinstellen`), die Art am Ende von `Art::ALLE` (Nummer 28, `cmd 16 28`): so behalten alle anderen
+ihre Nummern, in Spielständen, Skripten und Tests.
+
+**Der Weg hinaus in der Luft** (für Lasten am Fallschirm): Im Flug steht die Rampe eben mit dem Boden (`rampe`: 14 von 29,9 Grad), das obere Tor ganz offen,
+die Seitentüren zu. Zuerst streifte der Schild eines HMMWV dabei das Tor. Jetzt dreht es an zwei gekröpften Armen um eine Achse hinter der Öffnung (y 3,63,
+z −15,55; 22 Grad) und geht vorn auf 4,33 m und hinten auf 3,60 m hinauf. Nachgerechnet an den gebauten Modellen (alle Punkte der Fahrzeuge ohne ihre
+Antennen, eine Plattform 0,1 m breiter je Seite, vorwärts und rückwärts geladen, über die Kante kippend): bis 6 m/s über die Kante bleiben Wolf und HMMWV
+mindestens 15 cm frei, auf einer 10 cm hohen Plattform 12 cm. Bei 8 m/s sind es für den HMMWV noch 3 cm, auf der Plattform streift er: schneller als
+6 m/s soll nichts hinausrollen. `--test jet` bewacht Rampe, Tor und Kanten für jede Art, die hineinpasst (`ausstoss`).
+
+**Was `--pruefen` bei Gelenken nicht sieht**: `fahrzeug_bau.jfs` erlaubt jedem Gelenk 6 cm in dem, woran es hängt. Ein Blech ist dünner; ein Tor mitten in
+der Rumpfwand hat darum 0 Befunde. Tor und Rampe der C-160 sind deshalb mit einer Kopie geprüft, die nur 3 mm erlaubt: frei auf ihrem ganzen Weg.
+
+**Das Modell** (`content/fahrzeuge/c160*.jfs`, `FAHRZEUG.md`): 109 950 Dreiecke ganz, ein Laderaum mit Spanten, Matten, Sitzen, Netzen, Zurrpunkten
+und Leuchten, das Cockpit mit 3 Plätzen. `modeltool --pruefen`: 0 Befunde in 21 Stellungen (ganz: 19, mit Fahrwerk ein, aus und dazwischen, Rudern an beiden
+Anschlägen, Rampe und Türen halb und ganz, die Rampe eben wie im Flug; beide Wracks). Beschädigt liegt sie auf dem Bauch, das Heck hängt abgeknickt am Rücken, der rechte Außenflügel
+liegt daneben; ausgebrannt stehen Cockpit und Spanten, der Flügel ist hindurchgefallen, das Leitwerk steht für sich.
+
+**`WRACK_HECK`** (`bauart.rs`, freiwillig in `NAME_masse.jfs`): Birst ein Flugzeug, fliegt sein Heck als eigener Körper davon. Dessen Quader war immer der des
+heilen Hecks; liegt das Heck im Wrack-Modell am Boden, versank es damit nach dem Aufschlag. Der Schlüssel sagt, wo es im Wrack liegt. Ohne ihn bleibt alles wie vorher.
+
+**`camo_nato` mit zwei Farben**: `count: 2` lässt die schwarzen Flecken weg (`texgen_munster.rs`); ohne die Angabe dieselben Bilder wie vorher.
+
+**`FEDER_JE`** (`bauart.rs`, freiwillig in `NAME_masse.jfs`): Die Last eines Flugzeugs liegt nicht mitten zwischen seinen Achsen; gleich harte Federn lassen
+es vorn hoch stehen, und der Fuß der Rampe schwebte 23 cm über dem Boden. Der Schlüssel sagt, wie hart jede Achse gefedert ist. Die C-160 steht damit auf
+0,12 Grad genau gerade. Ohne ihn bleibt alles wie vorher.
+
+```bash
+python -u apps/game2/tools/munster.py --aus build/mil-c160-bake munster_boden c160 --spiel build/win/game2.exe   # Modell und beide Wracks
+build/win/game2.exe --test jet
+build/win/game2.exe --script apps/game2/tests/munster/c160.uis --welt build/game2-stadt --munster WELT
+build/win/game2.exe --munster-bilder ORDNER --nur fahr_c160,wrack_c160 --welt build/game2-stadt --munster WELT   # wrack_ nur auf Nachfrage
+```
+
+**Geprüft**: `modeltool --pruefen` 0 Befunde in allen 21 Stellungen; `game2 --test jet` 10 072 Prüfungen (Start, Flug, Landung, hineingehen, ein Flug mit
+gesichertem Wolf, was von allen Arten hineinpasst, beide Transporter nebeneinander mit je einem Fahrzeug, der Weg hinaus über die ebene Rampe, Triebwerke einzeln aus, das Heck nach dem Brand),
+die Zeilen von Eurofighter und A400M wie vorher; `flug`, `panzer`, `munster`, `anhaenger`, `militaer`, `menu`, `daten` ohne Befund; die Fensterskripte `c160`,
+`a400m`, `fracht`, `jet`, `militaer`, `munster`; `--munster-schlacht` Zeile für Zeile wie vorher bis auf die beiden neuen Fahrzeuge; `--sums` der Stadt
+unverändert (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`); `check --quick`; `jet` unter
+Linux (WSL). Gebrochen, und die Tests fanden es: Laderaum zu breit und zu tragfähig, beide Sperren auf einer Ebene (LKW HX, Boxer, Bradley und Sherman bleiben
+vor der A400M hängen), der Hinweis stumm, ein Propeller steht, das Tor an seinem alten Scharnier (der HMMWV 26 cm zu hoch), `FEDER_JE` weg (0,58 Grad schief, die Rampe zu hoch), zu viel Leistung (576 km/h),
+`WRACK_HECK` weg (das Heck 3,2 m im Boden; der erste Test dazu maß mit denselben Zahlen wie das Spiel und fand nichts, jetzt misst er am Wrack-Modell).
+
+**Offen**: Von Hand geflogen hat sie noch niemand. Im Gefecht fährt der HMMWV hinter ihrer Rampe los und bleibt neben ihr stehen, wie der Wolf neben der A400M:
+die Fahrer weichen abgestellten Flugzeugen nicht aus. A400M ohne `WRACK_HECK` und `FEDER_JE`: ihr abgerissenes Heck ist nicht nachgemessen. Ein Triebwerk
+aus dreht sie im Flug nicht zur Seite (wie bei der A400M). Den Klang teilt sie mit der A400M.

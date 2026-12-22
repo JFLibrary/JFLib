@@ -259,7 +259,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && *a != Art::Feldhaubitze) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::C160)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
             let [x, z, gier] = game2_core::flugplatz::STAND;
@@ -326,6 +326,16 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.last_mut()) {
                 p.hinstellen(bereit);
             }
+        }
+    }
+    // ---- the second transport between the jet and the A400M, an HMMWV behind its ramp (last, so that the numbers of the others stay)
+    if hat(Art::C160) {
+        let [x, z, gier] = game2_core::flugplatz::STAND;
+        let o = (Vec3::new(x, y, z + 55.0), gier);
+        s.panzer_dazu(Art::C160, o, o);
+        if hat(Art::Hmmwv) {
+            let stand = (Vec3::new(x + 21.0, y, z + 55.0), gier);
+            s.panzer_dazu(Art::Hmmwv, stand, stand);
         }
     }
 }

@@ -142,6 +142,9 @@ let OPTIK = [0.0, 1.35, 4.9]     // das Visier in der Nase (im Bezug des Rumpfs,
 let BEHAELTER = [[2.0, 1.35, 0.6, 19], ...]   // ungelenkte Raketen: die Vorderseite jedes Behälters x, y, z und wie viele darin sind
 let WANNE_MITTE / WANNE_HALB     // der Quader des Rumpfs bis zum Ende der Kabine (ohne Heckausleger)
 let HECK_MITTE / HECK_HALB       // der Quader des Auslegers mit Leitwerk
+let FEDER_JE = [0.227, 1.2, 1.573] // freiwillig: wie steif jede Achse gefedert ist (1 = alle gleich); so steht ein Flugzeug gerade, dessen Last nicht mitten
+                                 // zwischen den Achsen liegt
+let WRACK_HECK = [[mitte], [halb]] // freiwillig: das abgerissene Heck als Quader, wie `wrack turm …` im ausgebrannten Wrack liegt (sonst HECK_MITTE, HECK_HALB)
 let TRIEBWERK = [[0.9, 3.0, -1.6], [-0.9, 3.0, -1.6]]   // wo das Abgas austritt
 ```
 
@@ -171,7 +174,7 @@ Rotorkopf als Klumpen darin, Blätter als verkohlte Streifen.
 ## Flugzeuge mit festen Flügeln (`antrieb: "luft"`, mit `JET`)
 
 Bei festen Flügeln steht in `NAME_masse.jfs` ein `JET`. Das Spiel verwendet dafür `game2_core/jet.rs`.
-Die Beispiele im Ordner sind der Eurofighter (`eurofighter*.jfs`) und die A400M (`a400m*.jfs`).
+Die Beispiele im Ordner sind der Eurofighter (`eurofighter*.jfs`), die A400M (`a400m*.jfs`) und die Transall C-160 (`c160*.jfs`).
 
 ```js
 let JET = {
@@ -243,6 +246,29 @@ Das Hecktor hängt an seiner Hinterkante (z = −18,20 m) und klappt 20 Grad nac
 Das Budget ist 220 000 Dreiecke heil und 230 000 als Wrack statt 110 000 und 170 000: Das Flugzeug ist 45 m lang, man geht hinein, und innen wie
 außen steht man davor. Gemessen: 214 178 heil, 174 470 beschädigt, 80 542 ausgebrannt. Was das im Bild kostet, steht in `docs/GAME2.md`.
 Weitere Ansichten: `auge`, `unten`, `nachhinten`, `antrieb`, `fahrwerk`, `bug`, `pilot`, `tafel` (`--cameras`, mit `--param bild=…` nur einige).
+
+### Transall C-160
+
+Der kleinere Transporter: 32,4 m lang, 40 m Spannweite, 11,65 m hoch, zwei Propellerturbinen. Bedient wird er wie die A400M, dieselben Tasten.
+
+| Datei | was darin steht |
+|---|---|
+| `c160_masse.jfs`, `c160_panzerung.jfs` | Maße, 29 Gelenke; Hülle und Module. Das Spiel liest sie selbst, darum nur Werte: kein `fn`, kein Aufruf |
+| `c160_form.jfs`, `c160_material.jfs` | die Form von Rumpf, Flügel und Leitwerk, die Fugen; die Farben |
+| `c160_zelle.jfs` | Bleche, Fenster, Cockpit, Türen, alles Kleine außen |
+| `c160_laderaum.jfs` | Wände, Boden, Schott, Sitze und Netze, Decke, Rampe, oberes Tor mit seinen Armen und Lagern im Heckkegel |
+| `c160_fluegel.jfs`, `c160_triebwerk.jfs`, `c160_fahrwerk.jfs` | Flügel, Klappen und Leitwerk; Gondel und Propeller; Verkleidungen, Beine, Räder, Klappen |
+| `c160_wrack.jfs` | beide Wracks |
+
+Der Laderaum beginnt am Scharnier der Rampe bei z = −5,90 m, endet am Schott bei 7,60 m und liegt 1,20 m über dem Boden. Die Rampe ist 4,2 m lang und
+3,15 m breit. Diese Maße stehen noch einmal in `game2_core/fracht.rs` (`C160`): wer das Modell ändert, passt sie dort mit an. Es dürfen 16 t hinein,
+höchstens 3,15 m breit und 2,95 m hoch, also Wolf und HMMWV, auch beide zusammen. Wer mit einem anderen Fahrzeug vor der offenen Rampe steht, liest, woran es liegt.
+
+**Ein weiterer Transporter** braucht: ein `Laderaum` in `fracht.rs` (mit einer eigenen Ebene für seine Sperren, `welt.rs`), seine Zeile in `Art::laderaum()`,
+Flugwerte in `jet.rs`, Gelenke mit `nutzen: "rampe"` und `nutzen: "tuer"`, einen Platz in `munster_hinstellen` (`app.rs`).
+
+`modeltool c160.jfs --cameras --param bild=ganz,rampe,cockpit` zeigt einzelne Ansichten (17 gibt es), dazu `auf=1`, `klappen=1`, `propeller=20`,
+`fahrwerk=0…0.9` (0 ausgefahren), `gelenk_NAME=WERT` (jedes Gelenk einzeln, Leerzeichen als `_`: `gelenk_rampe=15`) und `zustand=beschaedigt|ausgebrannt`.
 
 ## Prüfen
 

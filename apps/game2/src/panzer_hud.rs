@@ -610,6 +610,19 @@ pub fn laden(s: &Spiel) -> Option<String> {
             t("V: Fahrzeug sichern und ins Cockpit wechseln")
         });
     }
+    // (before an open ramp it cannot go up: why not)
+    if let Some((k, grund)) = g.zu_gross(&s.sim) {
+        use game2_core::fracht::Grund;
+        let name = t(g.panzer[k].bau.art.name());
+        let (tonnen, meter) = (|v: f64| crate::jet_hud::komma(v / 1000.0, 1), |v: f64| crate::jet_hud::komma(v, 2));
+        return Some(match grund {
+            Grund::Schwer(hat, darf) => fuell(&t("Zu schwer für die {}: {} t, höchstens {} t."), &[name, tonnen(hat), tonnen(darf)]),
+            Grund::Voll(hat, frei) => fuell(&t("Kein Platz mehr in der {}: noch {} t frei, dieses Fahrzeug wiegt {} t."), &[name, tonnen(frei), tonnen(hat)]),
+            Grund::Breit(hat, darf) => fuell(&t("Zu breit für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
+            Grund::Hoch(hat, darf) => fuell(&t("Zu hoch für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
+            Grund::Lang(hat, darf) => fuell(&t("Zu lang für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
+        });
+    }
     if g.im_laderaum(&s.sim) {
         return Some(t("Gerade auf den Ladeboden fahren und anhalten."));
     }
@@ -714,8 +727,10 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
             stift.linie([q[0] - 4.0 * e, q[1]], [q[0] + 4.0 * e, q[1]], 6.0, farbe(hp));
         }
     }
-    let px = ui.dp(12);
     let name = format!("{}  {} %", p.bau.art.name(), (z.struktur * 100.0 + 0.5) as i64);
+    // (a long name smaller, so that it stays on the plate)
+    let platz = b - ui.dp(8);
+    let px = (ui.dp(8)..=ui.dp(12)).rev().find(|px| text_w(&name, *px) <= platz).unwrap_or(ui.dp(8));
     let tb = text_w(&name, px);
     text(ui, x0 + (b - tb) / 2, y0 + h - ui.dp(9), &name, px, true, farbe(z.struktur.max(0.001)));
 }

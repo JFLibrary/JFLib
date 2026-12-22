@@ -226,6 +226,9 @@ pub struct Luftteile {
     pub triebwerk: Vec<Vec3>,
     pub heck_mitte: Vec3,
     pub heck_halb: Vec3,
+    /// the tail that breaks off when it blows up: its box as the burnt wreck's model has it lying (WRACK_HECK; the tail's own without)
+    pub wrack_mitte: Vec3,
+    pub wrack_halb: Vec3,
     /// the radius of the second kind of wheel
     pub rolle_r_b: f64,
     /// it has wings instead of a rotor (jet.rs)
@@ -661,6 +664,11 @@ impl Bauart {
         let luft = if antrieb == Antrieb::Luft {
             // (an aircraft has no rotor: its weight hangs at z = 0)
             let starr = jet.is_some();
+            let wrack_heck = match reihe("WRACK_HECK", 3)?.as_slice() {
+                [] => None,
+                [a, b] => Some([Vec3::new(a[0], a[1], a[2]), Vec3::new(b[0], b[1], b[2])]),
+                _ => return Err(String::from("WRACK_HECK: [Mitte, halbe Größe] erwartet")),
+            };
             Some(Luftteile {
                 rotor: nabe("ROTOR").or(starr.then(|| Vec3::new(0.0, 2.0, 0.0))).ok_or("ROTOR: [y, z] erwartet")?,
                 rotor_r: if starr { 0.01 } else { z("ROTOR_R")? },
@@ -676,6 +684,8 @@ impl Bauart {
                 triebwerk: reihe("TRIEBWERK", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect(),
                 heck_mitte: z3("HECK_MITTE")?,
                 heck_halb: z3("HECK_HALB")?,
+                wrack_mitte: wrack_heck.map_or(z3("HECK_MITTE")?, |w| w[0]),
+                wrack_halb: wrack_heck.map_or(z3("HECK_HALB")?, |w| w[1]),
                 rolle_r_b: sonst("ROLLE_R_B", rolle_r),
             })
         } else {
@@ -695,6 +705,11 @@ impl Bauart {
             for (f, z) in feder_je.iter_mut().zip(z) {
                 *f = (1.0 + k * (z - m)).clamp(0.4, 1.6);
             }
+        }
+        // (an aircraft's weight does not lie between its axles: its file may say how stiff each one's springs are, so that it stands level)
+        let je = if d.get("FEDER_JE").is_some() { zahlen("FEDER_JE")? } else { Vec::new() };
+        for (f, k) in feder_je.iter_mut().zip(je) {
+            *f = k;
         }
         let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let b = Bauart {
