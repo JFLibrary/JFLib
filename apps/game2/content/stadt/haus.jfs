@@ -627,11 +627,16 @@ fn _brandwand(pl, sd, W, D, Y, H, J, T, Jt, DT, zc, d, f, r, info) {
     }
     return true
   }
+  let vor = 0.0
   for yl in lagen {
+    // (die Welle „Gelände": bei Geschossen von 3 m bleibt zwischen kurzen Ankern (s, x) ein Feld von 2,51 m, das die Prüfung je nach
+    // Lage ihres Rasters findet: dort sitzt die obere Lage 25 cm tiefer)
+    let dicht = pl.hang != nil && yl - vor - 2 * hh > 2.45
+    vor = yl
     let u = umin + 0.6
     while u <= D - 0.4 {
       let y = nil
-      for dv in [0.0, 0.25, -0.25, 0.5, -0.5, 0.75, 1.0] {
+      for dv in dicht ? [-0.25, 0.0, 0.25, -0.5, 0.5, 0.75, 1.0] : [0.0, 0.25, -0.25, 0.5, -0.5, 0.75, 1.0] {
         if y == nil && passt(u, yl + dv) { y = yl + dv }
       }
       if y != nil {
