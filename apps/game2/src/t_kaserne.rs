@@ -93,13 +93,13 @@ fn fehler_der_lage(g: &Gelaende, k: &Kollision, d: &[Ding], baeume: &[(u8, f64, 
             }
         }
         // on a street, a yard or a path (what is overhead or no higher than a step does not count; a hand's breadth at its edge neither; the
-        // workshop's porch stands on its apron, the magazine's front wall at its yard's edge)
+        // workshop's porch stands on its apron, the posts before the magazine's gates in its yard)
         let auf = a.iter().filter(|q| q[1] < 2.3 && q[4] > 0.12).any(|q| {
             let n = |a: f64, b: f64| ((b - a) / 0.5) as usize + 1;
             let (nx, nz) = (n(q[0], q[3]), n(q[2], q[5]));
             (0..=nx).any(|i| (0..=nz).any(|j| kaserne::belag(q[0] + 0.12 + (q[3] - q[0] - 0.24) * i as f64 / nx as f64, q[2] + 0.12 + (q[5] - q[2] - 0.24) * j as f64 / nz as f64).is_some()))
         });
-        if auf && !matches!(d[i].0, "werkstatt" | "kasernentor") {
+        if auf && !matches!(d[i].0, "werkstatt" | "kasernentor" | "bunker") {
             f.push(format!("{} steht auf der Straße", name(&d[i])));
         }
         // over the ground or in it: under everything that reaches down to it, the ground is where the model takes it to be
@@ -221,7 +221,8 @@ fn gerundet(p: &[P], r: f64) -> Vec<P> {
 fn gespann(g: &Arc<Gelaende>, art: Art, anhaenger: bool, a: P, b: P) -> Result<Spiel, String> {
     let orte = game2_core::orte::Orte::eingebaut()?;
     let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
-    let gier = atan2(b[0] - a[0], b[1] - a[1]);
+    // (a yaw of 0 looks to the north)
+    let gier = atan2(a[0] - b[0], a[1] - b[1]);
     let o = (g.ort(a[0], a[1]) + Vec3::new(0.0, 0.1, 0.0), gier);
     s.panzer_dazu(art, o, o);
     if anhaenger {
@@ -230,7 +231,7 @@ fn gespann(g: &Arc<Gelaende>, art: Art, anhaenger: bool, a: P, b: P) -> Result<S
         // (its eye looks to the lorry: it stands the other way round, as the guns do, when the eye is behind it)
         let (sn, cs) = sincos(gier);
         let weit = h.z - 0.4 - e.z.abs();
-        let q = g.ort(a[0] + sn * weit, a[1] + cs * weit) + Vec3::new(0.0, 0.1, 0.0);
+        let q = g.ort(a[0] - sn * weit, a[1] - cs * weit) + Vec3::new(0.0, 0.1, 0.0);
         let q = (q, if e.z > 0.0 { gier } else { gier + core::f64::consts::PI });
         s.panzer_dazu(Art::Versorgungsanhaenger, q, q);
     }
@@ -276,8 +277,18 @@ fn beruehrt(s: &Spiel, i: usize, k: &[(Ding, [f64; 6])]) -> Option<String> {
     None
 }
 
-/// the vehicle drives along a way (`tempo`: m/s at most) -> the seconds it took, or where and why not
-fn entlang(s: &mut Spiel, weg: &[P], k: &[(Ding, [f64; 6])], tempo: f64) -> Result<f64, String> {
+/// how far a place is from the slabs (m, at most 3)
+fn neben(x: f64, z: f64) -> f64 {
+    let da = |x: f64, z: f64| kaserne::platte(x, z) || x.abs() < 210.0 && z > 730.0 && z < 863.0;
+    if da(x, z) {
+        return 0.0;
+    }
+    (1..12).map(|i| 0.25 * i as f64).find(|d| (0..16).any(|a| { let (s, c) = sincos(core::f64::consts::PI / 8.0 * a as f64); da(x + d * s, z + d * c) })).unwrap_or(3.0)
+}
+
+/// the vehicle drives along a way (`tempo`: m/s at most) -> the seconds it took and how far a wheel came off the slabs, or where and why not
+fn entlang(s: &mut Spiel, weg: &[P], k: &[(Ding, [f64; 6])], tempo: f64) -> Result<(f64, f64), String> {
+    let mut ab = 0.0f64;
     let n = s.gefecht.as_ref().map_or(0, |g| g.panzer.len());
     let vorn = if n > 1 { 6.5 } else { 5.0 };
     let (mut i, mut uhr) = (0usize, 0u32);
@@ -289,7 +300,7 @@ fn entlang(s: &mut Spiel, weg: &[P], k: &[(Ding, [f64; 6])], tempo: f64) -> Resu
         let bis = weg.len().min(i + 25);
         i = (i..bis).min_by(|&a, &b| abstand(weg[a], p).total_cmp(&abstand(weg[b], p))).unwrap_or(i);
         if i + 3 >= weg.len() {
-            return Ok(uhr as f64 * DT);
+            return Ok((uhr as f64 * DT, ab));
         }
         if abstand(weg[i], p) > 5.0 {
             return Err(format!("{:.1} m neben dem Weg bei ({:.0}, {:.0})", abstand(weg[i], p), p[0], p[1]));
@@ -310,6 +321,14 @@ fn entlang(s: &mut Spiel, weg: &[P], k: &[(Ding, [f64; 6])], tempo: f64) -> Resu
         uhr += 1;
         if uhr % 6 == 0 {
             for i in 0..n {
+                let l = lage_von(s, i);
+                if let Some(p) = s.gefecht.as_ref().and_then(|g| g.panzer.get(i)) {
+                    // (about where its outer wheels are)
+                    for (a, b) in [(-0.85, -0.7), (-0.85, 0.7), (0.85, -0.7), (0.85, 0.7)] {
+                        let o = l.transform_point(Vec3::new(p.bau.mitte.x + a * p.bau.halb.x, 0.0, p.bau.mitte.z + b * p.bau.halb.z));
+                        ab = ab.max(neben(o.x, o.z));
+                    }
+                }
                 if let Some(an) = beruehrt(s, i, k) {
                     return Err(format!("{} stößt an {an}", if i == 0 { "das Fahrzeug" } else { "der Anhänger" }));
                 }
@@ -348,10 +367,12 @@ fn alle_kaesten(g: &Gelaende, k: &Kollision) -> Vec<(Ding, [f64; 6])> {
 }
 
 /// round all streets, in both senses
-const RUNDEN: [&[P]; 3] = [
+const RUNDEN: [&[P]; 4] = [
     &[[-100.0, 815.0], [-100.0, 1056.0], [-220.0, 1056.0], [-220.0, 902.0], [300.0, 902.0], [300.0, 1056.0], [100.0, 1056.0], [100.0, 815.0]],
-    &[[100.0, 815.0], [100.0, 972.0], [220.0, 972.0], [220.0, 902.0], [-100.0, 902.0], [-100.0, 972.0], [-220.0, 972.0], [-220.0, 1056.0], [220.0, 1056.0], [220.0, 972.0], [300.0, 972.0], [300.0, 902.0], [-283.0, 902.0]],
-    &[[-283.0, 902.0], [-220.0, 902.0], [-220.0, 972.0], [300.0, 972.0], [300.0, 1056.0], [220.0, 1056.0], [220.0, 902.0], [100.0, 902.0], [100.0, 1056.0], [-100.0, 1056.0], [-100.0, 815.0]],
+    &[[100.0, 815.0], [100.0, 972.0], [220.0, 972.0], [220.0, 902.0], [-100.0, 902.0], [-100.0, 972.0], [-220.0, 972.0], [-220.0, 1056.0], [220.0, 1056.0], [220.0, 972.0], [300.0, 972.0], [300.0, 902.0], [-279.5, 902.0], [-279.5, 752.0]],
+    &[[-279.5, 752.0], [-279.5, 902.0], [-220.0, 902.0], [-220.0, 972.0], [300.0, 972.0], [300.0, 1056.0], [220.0, 1056.0], [220.0, 902.0], [100.0, 902.0], [100.0, 1056.0], [-100.0, 1056.0], [-100.0, 815.0]],
+    // (over the strips before the second row)
+    &[[-216.0, 902.0], [-190.0, 902.0], [-178.0, 910.5], [-132.0, 910.5], [-118.0, 902.0], [-92.0, 902.0], [-78.0, 910.5], [22.0, 910.5], [38.0, 902.0], [118.0, 902.0], [132.0, 910.5], [178.0, 910.5], [192.0, 902.0], [290.0, 902.0]],
 ];
 
 fn fahren(c: &mut Ctx, g: &Arc<Gelaende>, k: &Kollision) -> Result<(), String> {
@@ -367,7 +388,10 @@ fn fahren(c: &mut Ctx, g: &Arc<Gelaende>, k: &Kollision) -> Result<(), String> {
             let weg = gerundet(r, 12.5);
             let mut s = gespann(g, art, last, weg[0], weg[1])?;
             match entlang(&mut s, &weg, &kk, 9.0) {
-                Ok(t) => c.note(&format!("{}{} auf Runde {}: {} m in {t:.0} s", art.name(), if last { " mit Anhänger" } else { "" }, i + 1, weg.len())),
+                Ok((t, ab)) => {
+                    c.note(&format!("{}{} auf Runde {}: {} m in {t:.0} s, höchstens {ab:.2} m neben der Straße", art.name(), if last { " mit Anhänger" } else { "" }, i + 1, weg.len()));
+                    c.check(ab < 0.6, || format!("{} auf Runde {}: {ab:.2} m neben der Straße", art.name(), i + 1));
+                }
                 Err(e) => { c.check(false, || format!("{} auf Runde {}: {e}", art.name(), i + 1)); }
             }
         }
@@ -378,6 +402,7 @@ fn fahren(c: &mut Ctx, g: &Arc<Gelaende>, k: &Kollision) -> Result<(), String> {
     s.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(4.0, 2.0, 1.0)), Iso::at(Vec3::new(-100.0, LAGER_Y + 2.0, 890.0))).with_layers(game2_core::welt::EBENE_WELT, u32::MAX)).map_err(|e| format!("{e:?}"))?;
     let e = entlang(&mut s, &weg, &kk, 9.0);
     c.check(e.is_err(), || String::from("Gegenprobe: durch einen Betonblock gefahren"));
+    c.check(neben(-108.0, 930.0) > 2.0 && neben(-100.0, 930.0) == 0.0, || String::from("Gegenprobe: das Grün gilt als Straße"));
     let mut s = gespann(g, Art::Leopard, false, weg[0], weg[1])?;
     let mut mehr = kk.clone();
     mehr.push((("Bude", -102.0, 890.0, 0.0), [-103.0, 0.0, 888.0, -101.0, 3.0, 892.0]));
@@ -405,7 +430,7 @@ fn hallen(c: &mut Ctx, g: &Arc<Gelaende>, k: &Kollision) -> Result<(), String> {
     for (r, name) in [(1usize, "Unterstand 1"), (3, "Unterstand 2")] {
         for p in [0, 2, 5] {
             let x = REIHEN[r].ort[0] + REIHEN[r].schritt * p as f64;
-            // (out to the street between the sheds' yard and the next one)
+            // (out to the street between the sheds' yard and the next one; the yard before the garages is 16 m deep)
             let (weg, raus) = if r == 1 { (1.0, [[-112.0, 946.0], [-100.0, 946.0]]) } else { (-1.0, [[118.0, 962.0], [118.0, 972.0]]) };
             let mut w = alloc::vec![[x - 40.0 * weg, 901.0], [x, 901.0], [x, 946.0]];
             if r == 1 {
@@ -415,6 +440,9 @@ fn hallen(c: &mut Ctx, g: &Arc<Gelaende>, k: &Kollision) -> Result<(), String> {
                 w.push([x + 40.0, 972.0]);
             }
             wege.push((format!("{name}, Platz {}", p + 1), Art::Leopard, false, w.clone(), None));
+            if r == 1 {
+                (w[2][1], w[3][1]) = (947.5, 947.5);
+            }
             wege.push((format!("{name}, Platz {}", p + 1), Art::LkwHx, true, w, None));
         }
     }
@@ -434,7 +462,7 @@ fn hallen(c: &mut Ctx, g: &Arc<Gelaende>, k: &Kollision) -> Result<(), String> {
     let mut heil = 0;
     let n = wege.len();
     for (name, art, last, weg, zur) in wege {
-        let weg = gerundet(&weg, if art == Art::Jeep { 6.0 } else if last { 12.0 } else { 8.0 });
+        let weg = gerundet(&weg, if art == Art::Jeep { 6.0 } else if last && !name.starts_with("Unterstand 1") { 12.0 } else if last { 10.0 } else { 8.0 });
         let mut s = gespann(g, art, last, weg[0], weg[1])?;
         let e = entlang(&mut s, &weg, &kk, 5.0).and_then(|_| zur.map_or(Ok(()), |z| zurueck(&mut s, z, &kk)));
         let mit = if last { " mit Anhänger" } else { "" };
@@ -598,7 +626,7 @@ fn hin(s: &mut Spiel, g: &Gelaende, p: P) {
 /// it goes towards a place for n ticks -> how far it came
 fn schritte(s: &mut Spiel, nach: P, n: u32, rennt: bool) -> f64 {
     let a = [s.figur.position.x, s.figur.position.z];
-    let gier = atan2(nach[0] - a[0], nach[1] - a[1]);
+    let gier = atan2(a[0] - nach[0], a[1] - nach[1]);
     (s.gier, s.kamera.yaw) = (gier, gier);
     lauf(s, n, &Eingabe { vor: 1.0, laufen: rennt, ..Eingabe::default() });
     abstand(a, [s.figur.position.x, s.figur.position.z])
@@ -758,7 +786,8 @@ const BLICKE: &[Blick] = &[
     ("luft_ost", [330.0, 880.0, 60.0], [120.0, 1000.0, 0.0], 60.0),
     ("nord_ost", [-206.0, 904.0, 1.7], [-100.0, 905.0, 2.5], 65.0),
     ("nord_west", [285.0, 900.0, 1.7], [150.0, 906.0, 2.5], 65.0),
-    ("tor", [-292.0, 906.0, 1.7], [-255.0, 901.0, 2.0], 65.0),
+    ("tor", [-281.5, 880.0, 1.7], [-266.0, 902.0, 2.0], 65.0),
+    ("tor_strasse", [-279.0, 890.0, 1.7], [-279.0, 760.0, 2.0], 65.0),
     ("tor_innen", [-246.0, 898.0, 1.7], [-275.0, 903.0, 2.0], 65.0),
     ("gasse_west", [-103.0, 866.0, 1.7], [-97.0, 960.0, 2.0], 65.0),
     ("gasse_west_zurueck", [-97.0, 1050.0, 1.7], [-103.0, 950.0, 2.0], 65.0),
@@ -777,8 +806,8 @@ const BLICKE: &[Blick] = &[
     ("sportplatz", [-128.0, 1108.0, 2.4], [-172.0, 1080.0, 0.5], 65.0),
     ("hindernisbahn", [-240.0, 920.0, 1.9], [-250.0, 960.0, 0.6], 65.0),
     ("grillplatz", [166.0, 1068.0, 1.7], [151.0, 1083.0, 1.2], 65.0),
-    ("bunker", [240.0, 1000.0, 1.9], [268.0, 1017.0, 2.0], 65.0),
-    ("lager", [-62.0, 958.0, 1.7], [-88.0, 940.0, 2.0], 65.0),
+    ("bunker", [299.0, 1005.0, 1.9], [275.0, 1017.0, 2.0], 65.0),
+    ("lager", [-44.0, 918.0, 1.7], [-70.0, 941.0, 2.0], 65.0),
     ("heizhaus", [46.0, 974.0, 1.7], [62.0, 945.0, 5.0], 70.0),
     ("garagen", [-178.0, 945.0, 1.7], [-155.0, 957.0, 1.5], 65.0),
     ("lkwplatz", [110.0, 973.0, 1.9], [150.0, 955.0, 1.5], 65.0),
@@ -791,7 +820,7 @@ const BLICKE: &[Blick] = &[
     ("werkstatt_innen", [26.5, 916.5, 1.7], [2.0, 934.0, 2.2], 72.0),
     ("werkstatt_quer", [-12.6, 940.5, 1.7], [18.0, 921.0, 2.2], 72.0),
     ("werkstatt_grube", [3.2, 921.0, 1.7], [8.0, 931.0, 0.2], 68.0),
-    ("werkstatt_hinten", [40.0, 958.0, 1.8], [12.0, 944.0, 3.0], 65.0),
+    ("werkstatt_hinten", [31.0, 966.0, 1.8], [8.0, 944.0, 3.0], 65.0),
 ];
 
 /// the back of the barracks with some of the yard's vehicles where one would find them

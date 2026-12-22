@@ -4905,7 +4905,8 @@ unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Date
 ## Militär-Runde 3: die Kaserne hinter dem Hof (Stand 22.12.2026)
 
 Der Wunsch des Nutzers: „Die Kaserne und Garagen Stellplätze wird generell nach hinten ein wenig ausgebaut. Neue Gebäude wie z.B. eine Werkstatt."
-Der Hof und die vier Hallen an seiner Südseite bleiben, wie sie waren; dahinter liegt bis z = 1112 ein Kasernengelände mit eigenem Zaun und Westtor.
+Der Hof und die vier Hallen an seiner Südseite bleiben, wie sie waren; dahinter liegt bis z = 1112 ein Kasernengelände mit eigenem Zaun und Westtor. Vor dem Tor führt eine Straße außen am Zaun entlang nach
+Norden zur Schießbahn der Infanterie; wo deren Sandweg den Zaun kreuzt (z = 739), hat er eine Lücke.
 
 **Wo was steht** (`crates/game2_core/kaserne.rs`, alles in Tabellen; x nach Osten, z nach Süden):
 
@@ -4926,7 +4927,7 @@ fährt man durch. Was auf einer Spur steht und nicht rollt, wird instand gesetzt
 Bergepanzer: `panzer.rs` `reparieren`). Ein Wrack bleibt ein Wrack.
 
 **Das Bild** (`src/bild_kaserne.rs`): Straßen, Bordsteine, Striche und die Linien des Sportplatzes werden aus den Tabellen gebaut, in Stücken; die Stoffe kommen aus
-`belag.jfs`. `lichter` stellt Lampen ans Auge: sechs in der Werkstatt, auch bei Tag, und in der Dämmerung die acht nächsten Laternen; sie werden mit dem Abstand
+`belag.jfs`. `lichter` stellt Lampen ans Auge: sechs in der Werkstatt, auch bei Tag, und in der Dämmerung die acht nächsten Laternen an Straßen und Wegen; sie werden mit dem Abstand
 weich ein- und ausgeblendet. Die Bauten teilen sich zwei Bibliotheken: `kasernenbau.jfs` (Einrichtung, Mauern, Dächer) und `kasernenklein.jfs` (alle
 Kleinteile, `art=`). Neu im `modeltool` sind die Texturen `clinker`, `pantile`, `asphalt` und `paver`.
 

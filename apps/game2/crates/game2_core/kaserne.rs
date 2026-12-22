@@ -30,10 +30,10 @@ pub const BEREICH: [f64; 4] = [-272.0, 866.0, 322.0, 1112.0];
 
 /// the streets from the west to the east: A of concrete behind the halls (10 m), B and C (8 m); the ones from the north to the south at x = -220,
 /// -100, 100, 220, 300; the yards; the paths (2 m)
-pub const FLAECHEN: [([f64; 4], Belag); 50] = [
+pub const FLAECHEN: [([f64; 4], Belag); 51] = [
     // the strip before the four halls, the streets
     ([-190.0, 862.0, 190.0, 875.0], Beton),
-    ([-288.0, 897.0, 304.0, 907.0], Beton),
+    ([-283.0, 897.0, 304.0, 907.0], Beton),
     ([-224.0, 968.0, 304.0, 976.0], Asphalt),
     ([-224.0, 1052.0, 304.0, 1060.0], Asphalt),
     ([-105.0, 875.0, -95.0, 897.0], Beton),
@@ -90,10 +90,13 @@ pub const FLAECHEN: [([f64; 4], Belag); 50] = [
     ([60.0, 1060.0, 63.5, 1068.5], Platten),
     // to the hut with the grill
     ([148.5, 1060.0, 151.5, 1079.5], Platten),
+    // outside the gate, along the fence to the infantry's range (schiessbahn.rs)
+    ([-283.0, 735.0, -275.0, 897.0], Beton),
 ];
 
 /// the hollow corners of the streets: the corner, which way the green lies from it (x, z), the radius
-pub const ECKEN: [[f64; 5]; 66] = [
+pub const ECKEN: [[f64; 5]; 67] = [
+    [-275.0, 897.0, 1.0, -1.0, 2.5],
     [-224.0, 907.0, -1.0, 1.0, 9.0],
     [-216.0, 907.0, 1.0, 1.0, 9.0],
     [-216.0, 968.0, 1.0, -1.0, 9.0],
@@ -354,6 +357,8 @@ pub const BAEUME: [(u8, f64, f64, f64); 169] = [
     (2, 37.0, 952.0, 0.91), (2, -44.0, 950.0, 0.82), (2, 54.0, 957.0, 1.00),
 ];
 
+/// where one gets through the fence on foot and in a light vehicle: the sandy way from the yard to the infantry's range (z)
+const PFORTE: f64 = 739.0;
 /// the fence round the barracks, from corner to corner (closed); open where a street goes through
 pub const ZAUN: [[f64; 2]; 5] = [[-272.0, 688.0], [322.0, 688.0], [322.0, 1112.0], [-272.0, 1112.0], [-272.0, 688.0]];
 
@@ -374,7 +379,7 @@ fn in_ecke(e: &[f64; 5], x: f64, z: f64) -> bool {
 
 /// what lies there (None: the green, a building)
 pub fn belag(x: f64, z: f64) -> Option<Belag> {
-    if !(z > 860.0 && z < BEREICH[3] && x > -290.0 && x < BEREICH[2]) {
+    if !(z < BEREICH[3] && x > -284.0 && x < BEREICH[2] && (z > 860.0 || x < -272.0 && z > 734.0)) {
         return None;
     }
     FLAECHEN.iter().find(|f| in_kasten(&f.0, x, z, 0.0)).map(|f| f.1).or_else(|| ECKEN.iter().find(|e| in_ecke(e, x, z)).and_then(|e| {
@@ -445,7 +450,10 @@ pub fn zaun(lang: f64) -> Vec<([f64; 2], f64)> {
         let gier = core::f64::consts::FRAC_PI_2 * if dx > 0.0 { 2.0 } else if dx < 0.0 { 0.0 } else if dz > 0.0 { 1.0 } else { 3.0 };
         for k in 0..(l / lang + 0.01) as usize {
             let t = clamp((k as f64 + 0.5) * lang / l, 0.0, 1.0);
-            out.push(([w[0][0] + dx * t, w[0][1] + dz * t], gier));
+            let p = [w[0][0] + dx * t, w[0][1] + dz * t];
+            if !(p[0] < BEREICH[0] + 1.0 && (p[1] - PFORTE).abs() < 0.5 * lang + 2.0) {
+                out.push((p, gier));
+            }
         }
     }
     out

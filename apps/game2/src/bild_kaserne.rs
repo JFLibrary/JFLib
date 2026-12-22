@@ -148,6 +148,14 @@ fn gruen(x: f64, z: f64) -> bool {
     })
 }
 
+/// beside a rounded corner: the kerb there goes round it
+fn in_rundung(x: f64, z: f64) -> bool {
+    ECKEN.iter().any(|e| {
+        let (u, v) = ((x - e[0]) * e[2], (z - e[1]) * e[3]);
+        u > 0.0 && v > 0.0 && u.max(v) < e[4] && u.min(v) < 0.35
+    })
+}
+
 fn borde(m: &mut Netze) {
     const JE: f64 = 0.5;
     for (k, b) in FLAECHEN {
@@ -162,7 +170,7 @@ fn borde(m: &mut Netze) {
             let mut von: Option<usize> = None;
             for i in 0..=n {
                 let p = [a[0] + v[0] * s * (i as f64 + 0.5) + aus[0] * 0.3, a[1] + v[1] * s * (i as f64 + 0.5) + aus[1] * 0.3];
-                let da = i < n && gruen(p[0], p[1]);
+                let da = i < n && gruen(p[0], p[1]) && !in_rundung(p[0], p[1]);
                 match von {
                     None if da => von = Some(i),
                     Some(j) if !da || i - j >= 24 => {
@@ -235,9 +243,10 @@ pub fn neu(r: &mut Renderer, s: &mut Scene, beton: MaterialId, belag: Option<Vec
 /// how strong the workshop's lamps are, how strong one along a street; how far they reach (m)
 const HALLE: [f64; 2] = [15.0, 13.0];
 const STRASSE: [f64; 2] = [42.0, 22.0];
+const WEG: [f64; 2] = [14.0, 12.0];
 
 /// the lamps that shine near the eye (render3d's lights know no walls: they reach hardly beyond the hall's): the workshop's by day too, it is
-/// dim under its roof; those along the streets and round the yard at dusk, the eight nearest.  All of them fade in and out with the distance
+/// dim under its roof; those along the streets, the paths and round the yard at dusk, the eight nearest.  All of them fade in and out with the distance
 pub fn lichter(g: &Gelaende, auge: Vec3, daemmerung: bool) -> Vec<Light> {
     let mut l = Vec::new();
     let weit = |x: f64, z: f64| sqrt((x - auge.x) * (x - auge.x) + (z - auge.z) * (z - auge.z));
@@ -254,16 +263,16 @@ pub fn lichter(g: &Gelaende, auge: Vec3, daemmerung: bool) -> Vec<Light> {
     if daemmerung {
         const ZAHL: usize = 8;
         const WEIT: f64 = 130.0;
-        let mut nah: Vec<(f64, Vec3)> = g.bauten.iter().filter(|b| b.art == "lampe").filter_map(|b| {
+        let mut nah: Vec<(f64, Vec3, [f64; 2])> = g.bauten.iter().filter(|b| matches!(b.art, "lampe" | "k_wegelampe")).filter_map(|b| {
             let d = weit(b.ort.x, b.ort.z);
             let (s, c) = sincos(b.gier);
-            (d < WEIT).then(|| (d, b.ort + Vec3::new(1.5 * s, 7.2, 1.5 * c)))
+            (d < WEIT).then(|| if b.art == "lampe" { (d, b.ort + Vec3::new(1.5 * s, 7.2, 1.5 * c), STRASSE) } else { (d, b.ort + Vec3::new(0.0, 3.6, 0.0), WEG) })
         }).collect();
         nah.sort_by(|a, b| a.0.total_cmp(&b.0));
         let ende = nah.get(ZAHL).map_or(WEIT, |n| n.0);
-        for (d, o) in nah.into_iter().take(ZAHL) {
+        for (d, o, [hell, weit]) in nah.into_iter().take(ZAHL) {
             let k = ((ende - d) / 25.0).clamp(0.0, 1.0);
-            l.push(Light::point(o.to_array(), [1.0, 0.86, 0.62], (STRASSE[0] * k) as f32, Some(STRASSE[1] as f32)));
+            l.push(Light::point(o.to_array(), [1.0, 0.86, 0.62], (hell * k) as f32, Some(weit as f32)));
         }
     }
     l
