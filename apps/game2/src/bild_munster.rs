@@ -35,6 +35,8 @@ pub struct Stand {
     pub braende: Vec<Brand>,
     /// pallets, boxes, drums (bild_ladung.rs)
     pub ladung: Vec<crate::bild_ladung::Lage>,
+    /// the small drones that are set up, their open boxes (bild_drohnen.rs)
+    pub drohnen: Vec<crate::bild_ladung::Lage>,
     /// hand grenades on their way (wurf.rs)
     pub wuerfe: Vec<crate::bild_ladung::Lage>,
     /// the infantry's range (bild_schiessbahn.rs)
@@ -46,7 +48,7 @@ pub struct Stand {
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s) }
+        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s) }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
@@ -126,6 +128,7 @@ pub struct Teile {
     krater: crate::bild_krater::Krater,
     ladung: crate::bild_ladung::Teile,
     wuerfe: crate::bild_ladung::Teile,
+    drohnen: crate::bild_ladung::Teile,
     schiessbahn: crate::bild_schiessbahn::Teile,
     raeumen: crate::bild_raeumen::Teile,
 }
@@ -633,6 +636,14 @@ impl Teile {
             });
         }
         let wuerfe = crate::bild_ladung::Teile::neu(arten);
+        let mut arten = Vec::new();
+        for n in crate::bild_drohnen::modelle() {
+            arten.push(match h.gruppen(&n, &[])? {
+                Some(mut g) => g.remove(0),
+                None => crate::bild_ladung::ersatz(h.r, Vec3::new(0.4, 0.2, 0.3)).map_err(fehler)?,
+            });
+        }
+        let drohnen = crate::bild_ladung::Teile::neu(arten);
         let mine = h.gruppen("raeummine", &[])?.map(|mut g| g.remove(0));
         let raeumen = crate::bild_raeumen::Teile::neu(h.r, mine).map_err(fehler)?;
         let spur = game2_core::bauart::Bauart::alle()?.iter().map(|b| [b.spur, 0.5 * b.breite]).collect();
@@ -645,7 +656,7 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung, wuerfe, schiessbahn, raeumen })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung, wuerfe, drohnen, schiessbahn, raeumen })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -704,6 +715,7 @@ impl Teile {
         self.weite.setzen(s, auge)?;
         self.ladung.setzen(s, &st.ladung)?;
         self.wuerfe.setzen(s, &st.wuerfe)?;
+        self.drohnen.setzen(s, &st.drohnen)?;
         self.schiessbahn.setzen(r, s, &st.schiessbahn)?;
         self.raeumen.setzen(s, &st.raeumen)?;
         // ---- the earth that was moved: the ground there anew, nothing grows on it, a black place on it is laid again

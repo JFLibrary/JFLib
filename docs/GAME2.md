@@ -5438,6 +5438,30 @@ sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zün
 Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
 unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).
 
+## Munster: Drohnen in Kisten (Stand 22.12.2026)
+Eine Kiste ist eine ganze Drohne mit allem, was dazugehört. Acht Arten: Mavic 3, FPV, Desert Hawk III, Leleka-100, RQ-20 Puma, Lancet-3, Orlan-10, Spy'Ranger 330. LUNA und TB2 bleiben am Flugplatz, sie passen in keine Kiste, die jemand trägt.
+
+| Was | Wo |
+|---|---|
+| Regeln: tragen, abstellen, stapeln, einladen, Umriss, aufstellen, einpacken, das Regal | `game2_core/drohnenkiste.rs` |
+| die Kisten als Lasten (fallen, stapeln, festzurren) | `ladung.rs` SORTEN ab `ERSTE` |
+| Maße, Massen, Griffe, Mulden | `content/geraet/drohnenkiste_masse.jfs`; Regal: `content/munster/kistenregal_masse.jfs` |
+| Modelle | `content/geraet/drohnenkiste.jfs` (`art=NAME offen=0/1`), `content/munster/kistenregal.jfs` |
+| Haltung des Soldaten | `content/militaer/kistenhaltung.jfs`, geschrieben von `tools/kisten_posen.py`, geprüft mit `--pruefen` (0 Befunde) |
+| Bild, Umriss am Boden | `src/bild_drohnen.rs`; Tastenblatt in `tasten.rs` |
+
+- **Tragen.** `E` an der Kiste, beide Hände sind voll: keine Waffe, kein Rennen, kein Springen, kein Hinlegen; knien geht. Die zwei kleinen hängen an ihren Griffen, die langen liegen auf den Handflächen (ihre Griffe sind weiter auseinander, als seine
+  Arme reichen). Wo die Kiste vor ihm ist, steht in der Haltungsdatei; die Arme greifen in jedem Schritt nach ihr (`anim::ik::two_bone`), der Gang bewegt die Schultern, nicht die Kiste. Wer in ein Fahrzeug steigt, stellt sie vorher ab.
+- **Abstellen und stapeln.** `E` stellt sie vor ihn. Auf einer gleichen Kiste rückt sie in deren Mulden. In Wände und Fahrzeuge geht sie nicht.
+- **Einladen.** Hinter einem Fahrzeug mit `LADEFLAECHE` in seinen Daten kommt sie auf den nächsten freien Platz (so weit vorn wie möglich, quer vor längs, erst der Boden, dann darauf) und ist dort fest. `E` am Heck mit leeren Händen nimmt die zuletzt
+  geladene heraus.
+- **Aufstellen.** Linke Maustaste zeigt den Umriss vor ihm, das Rad dreht ihn, noch einmal links stellt auf (2,4 s, ein Schritt bricht ab). Rot mit dem Grund, wo es nicht geht: zu steil, Wasser, etwas steht dort. Dann steht der Platz wie am Flugplatz da,
+  fest für alles, was dagegen fährt, die offene Kiste daneben. `E` packt wieder ein.
+- **Das Regal** neben der Waffenausgabe hält je Art eine Kiste und gibt noch drei nach, wenn seine weg ist. `R` stellt alles zurück.
+
+Prüfen: `game2 --test drohnenkisten` (Daten, Laderaum, Regal, Hände in jedem Schritt, tragen, stapeln, laden und 14 s Fahrt in Kurven, aufstellen und einpacken, Hang, zurück), Fensterskript `tests/munster/kisten.uis`, Bilder
+`--munster-bilder DIR --nur kiste` (Regal, jede Kiste in der Hand mit allen drei Blicken, jeder Platz, Stapel, Lkw). Gespeichert wird nichts davon: Der Übungsplatz hat keinen Spielstand.
+
 ## Munster: Fahrwerk der Radfahrzeuge, Beobachter und Fernglas (Stand 22.12.2026)
 
 **Warum sie umfielen.** Gemessen auf einer eigenen Ebene (`game2 --fahrwerk NAME|alle` schreibt die Tabelle, `--test fahrwerk` hält sie fest): Die

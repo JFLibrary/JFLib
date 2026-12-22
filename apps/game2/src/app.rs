@@ -130,6 +130,8 @@ pub const CMD_ANZEIGE: u32 = 33;
 pub const CMD_SCHIESSBAHN: u32 = 95;
 pub const CMD_SCHEIBE: u32 = 96;
 pub const CMD_TAGESZEIT: u32 = 97;
+/// (Munster) for a drone's box: before the shelf, on the yard, behind a lorry (t_drohnen_bilder.rs)
+pub const CMD_KISTE: u32 = 140;
 pub const CMD_UEBUNG: u32 = 98;
 /// (military round 3) t_raeumen_bilder::stellen: a tank that clears mines on its lane, the player in it
 pub const CMD_RAEUMEN: u32 = 90;
@@ -391,6 +393,12 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     }
     if hat(Art::Versorgungsanhaenger) {
         versorgung_hinstellen(s, hat(Art::LkwHx));
+    }
+    // (the drones' boxes last of the loads: what is numbered before them keeps its number)
+    if hat(Art::Stapler) {
+        if let Err(x) = s.kisten_einrichten() {
+            crate::out(&format!("game2: {x}\n"));
+        }
     }
     // ---- the guns a lorry pulls: one on the park, its eye three and a half metres behind the lorry's hook (back to it, V), one ready in the
     // heath south of the driving ground
@@ -2484,6 +2492,16 @@ impl App for App2 {
             CMD_ABWURF if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {
                     if let Err(e) = crate::t_abwurf_bilder::stellen(s, arg as usize) {
+                        panic!("cmd {id} {arg}: {e}");
+                    }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_KISTE if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Err(e) = crate::t_drohnen_bilder::stellen(s, arg as usize) {
                         panic!("cmd {id} {arg}: {e}");
                     }
                     self.vorher = Some(Moment::von(s));

@@ -312,7 +312,7 @@ impl Gefecht {
         let bleibt = |i: usize| Some(i) == ausser || Some(i) == mit || self.panzer.get(i).and_then(|p| p.fracht).is_some_and(|(k, _)| Some(k) == ausser);
         let bleibt: Vec<bool> = (0..self.panzer.len()).map(bleibt).collect();
         self.ladung.hinstellen(sim, |s| match s.halt {
-            crate::ladung::Halt::Frei => kampf,
+            crate::ladung::Halt::Frei | crate::ladung::Halt::Hand | crate::ladung::Halt::Aufgebaut => kampf,
             crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
             // (one in the air has nothing that carries it down any more)
             crate::ladung::Halt::Weg | crate::ladung::Halt::Schirm | crate::ladung::Halt::Auf { .. } => false,

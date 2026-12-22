@@ -10,6 +10,8 @@
 //                                                              Pose, 0 Befunde (alle 54: tools/soldat_posen.py --pruefen)
 //   modeltool soldat.jfs --param glas=1 --pruefen --bewegung    das Fernglas in seinen Händen, vor der Brust und an den Augen, stehend, kniend
 //                                                              und liegend (glashaltung.jfs), 0 Befunde; --param pose=glas_liegen_augen zeigt eine Pose
+//   modeltool soldat.jfs --param kiste=orlan_10 --pruefen --bewegung    eine Drohnenkiste vor dem Bauch, stehend und kniend (kistenhaltung.jfs), 0
+//                                                              Befunde; --param pose=kiste_orlan_10_hocken zeigt eine Pose
 //   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
 //   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
 //   --param nation=de|ru --param rolle=schuetze|mg|praezision|pionier|sanitaeter|fuehrer|panzer --param gesicht=0..3
@@ -161,9 +163,46 @@ if GLAS {
   if !NEU { model.exempt("s0 schnalle fach_zug", "free_end") }
   model.motion_allow("*", "collapse")
 }
+// ---- mit --param kiste=NAME (oder einer Pose kiste_NAME_HALTUNG) die Kiste einer Drohne vor ihm, ebenso
+let KISTE = "${params.get("kiste", "")}"
+if KISTE != "" || POSE.starts_with("kiste_") {
+  let F = import("kistenhaltung.jfs")
+  for k in F.kisten.keys() {
+    if POSE.starts_with("kiste_${k}_") { KISTE = k }
+  }
+  if POSE == "" { POSE = "kiste_${KISTE}_stehen" }
+  for h in ["stehen", "hocken"] {
+    let name = "kiste_${KISTE}_${h}"
+    let pose = grund[h].pose.merge(F.kisten[KISTE][h].pose)
+    model.motion_pose(name, sk, pose, grund[h].wurzel)
+    if name == POSE {
+      model.pose(sk, pose, grund[h].wurzel)
+      gezeigt = true
+    }
+  }
+  namen = ["kiste_*"]
+  let K = import("../geraet/drohnenkiste_bau.jfs")
+  K.materialien()
+  let g = F.kisten[KISTE].griff
+  let h = sk.head("hand_r")
+  let teile = []
+  for t in K.kiste(KISTE, false) {
+    model.add(t.m.rotate_x(g.dreh[0]).rotate_y(g.dreh[1]).rotate_z(g.dreh[2]).move(h.x + g.ort[0], h.y + g.ort[1], h.z + g.ort[2]), t.mat, "hand ${t.name}")
+    teile.push("hand ${t.name}")
+  }
+  model.skin(sk, teile, {bone: "hand_r"})
+  // was sie am Soldaten berühren darf: die Handschuhe, die sie halten
+  model.allow(teile, teile)
+  model.allow(teile, ["s0 handschuh hand_r", "s0 handschuh hand_l"], 0.03)
+  model.exempt(teile, ["free_end", "hidden", "coincident", "open"])
+  if !NEU { model.exempt("s0 schnalle fach_zug", "free_end") }
+  model.motion_allow("*", "collapse")
+  // kniend kreuzen sich die Ärmel innen in der Beuge des Ellbogens bis 98 mm (die Leute: 80), zwischen Arm, Weste und Kiste sieht sie niemand
+  model.motion_allow("forearm_*", "self", 0.1)
+}
 assert(POSE == "" || gezeigt, "soldat.jfs: die Pose \"${POSE}\" gibt es nicht")
 if NEU { AR.beweglichkeit(g) } else { S.beweglichkeit() }
-if WAFFEN || GLAS {
+if WAFFEN || GLAS || KISTE != "" {
   // an den Griffen der Panzerfaust 3 und der Stinger ist der rechte Arm so eng gebeugt, wie die Waffe es verlangt (bis 131 Grad: der Griff
   // liegt eine Handbreit vor der Schulter, auf der das Rohr liegt); Linear Blend Skinning hält dort die Hälfte des Querschnitts
   model.motion_allow("forearm_r", "collapse", 0.7)
@@ -174,7 +213,7 @@ if WAFFEN || GLAS {
 }
 model.expect_fit()
 // (mit der Waffe in der Hand nur ihre Posen: in den Testposen der Leute schwänge sie durch den Körper)
-model.expect_motion(poses: (WAFFE != "" || GLAS ? ["rest"] : ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"]) + namen)
+model.expect_motion(poses: (WAFFE != "" || GLAS || KISTE != "" ? ["rest"] : ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"]) + namen)
 model.budget(120000)
 // (mit Ausrüstung etwas weiter: das hochgeklappte Nachtsichtgerät)
 let weit = NEU ? 41 : 36

@@ -138,6 +138,7 @@ impl Ecken {
             }
         } else if s.modus == Modus::ZuFuss {
             crate::handwaffe_hud::mitte(h, absehen, s, u.hand, &b);
+            crate::bild_drohnen::umriss(h, s, &b);
         }
         if u.tab {
             tastenblatt(h, &blatt);

@@ -342,6 +342,8 @@ pub struct Spiel {
     /// (Munster) the pilot on his way down under his parachute; the tick the key for the seat was pressed first
     pub schirm: Option<crate::schleudersitz::Schirm>,
     pub(crate) notaus: u64,
+    /// (Munster) the drones in their boxes: what he carries, what is set up (drohnenkiste.rs)
+    pub drohnen: crate::drohnenkiste::Drohnen,
     /// (wave 5, the story) the chapters (kapitel.rs; None: the game plays without them, erzaehlen turns them on)
     pub kapitel: Option<crate::kapitel::Kapitel>,
     /// (wave 5 part 2) castle Hohenkalm (schloss.rs; None: the world has none; schloss_dazu puts it up)
@@ -520,6 +522,7 @@ impl Spiel {
             karte: None,
             schirm: None,
             notaus: 0,
+            drohnen: crate::drohnenkiste::Drohnen::default(),
             kapitel: None,
             schloss: None,
             schuetze: None,
@@ -953,6 +956,7 @@ impl Spiel {
     fn panzer_einsteigen(&mut self) {
         // (from any stance: in a seat one sits)
         self.haltung_zuruecksetzen();
+        self.kiste_abstellen(true);
         self.modus = Modus::ImPanzer;
         self.zieht = false;
         self.kamera.min_distance = 5.5;
@@ -1280,7 +1284,8 @@ impl Spiel {
             self.gespraech_tick(e);
         }
         // (1b, military wave 3) the field glasses take the keys that are theirs
-        let glas = self.fernglas_tick(e);
+        let kiste = self.kisten_tick(e);
+        let glas = self.fernglas_tick(&kiste);
         let e = &glas;
         // (3b, wave 5) the bench: its hands, the customers; the figure stands while the player sits there
         self.werkbank_tick(e);
@@ -1333,6 +1338,7 @@ impl Spiel {
         // (4c)
         self.panzer_tick(e);
         self.fernglas_schauen();
+        self.kiste_zeigen();
         self.schiessbahn_tick();
         // (5) the physics; the steering wheel follows the vehicle's steering
         self.sim.step(DT);
@@ -1350,6 +1356,7 @@ impl Spiel {
                 self.gier = p.richtung(&self.sim);
             }
         }
+        self.kisten_folgen();
         // the car's usable follows it
         let lage = self.auto_lage();
         if let Some(mut p) = self.dinge.get_mut::<Pose>(self.e_auto) {
@@ -1371,6 +1378,7 @@ impl Spiel {
         if !reden {
             match self.modus {
                 Modus::ZuFuss if self.in_schicht() => self.hinweis = self.schicht_hinweis(),
+                Modus::ZuFuss if self.traegt() || self.drohnen.arbeit.is_some() => self.hinweis = self.kisten_hinweis().map(|(t, anker)| Hinweis { text: String::from(t), anker }),
                 Modus::ZuFuss => {
                     let kopf = self.figur.position + Vec3::new(0.0, self.kopf(), 0.0);
                     let gaze = Gaze::third_person(self.ansicht(), kopf);
@@ -1501,6 +1509,8 @@ impl Spiel {
             }
         } else if let Some(name) = aktion.strip_prefix("rede:") {
             self.reden(name);
+        } else if aktion.starts_with("kiste") {
+            self.kisten_benutzen(aktion);
         } else if let Some(was) = aktion.strip_prefix("schiessbahn:") {
             self.schiessbahn_benutzen(was);
         } else if let Some(was) = aktion.strip_prefix("fahrten:") {

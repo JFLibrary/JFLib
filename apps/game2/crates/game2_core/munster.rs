@@ -563,6 +563,7 @@ impl Gelaende {
         self.hin("wache", 24.0, 700.0, -90.0);
         self.hin("tanklager", -246.0, 792.0, 90.0);
         self.hin("waffenausgabe", crate::waffenausgabe::ORT[0], crate::waffenausgabe::ORT[1], crate::waffenausgabe::GIER);
+        self.hin("kistenregal", crate::drohnenkiste::REGAL[0], crate::drohnenkiste::REGAL[1], crate::waffenausgabe::GIER);
         self.hin("waffenkammer", crate::waffenausgabe::KAMMER[0], crate::waffenausgabe::KAMMER[1], crate::waffenausgabe::GIER);
         for k in 0..9 {
             self.hin("lampe", -200.0 + 50.0 * k as f64, 727.0, 0.0);
@@ -970,6 +971,8 @@ pub struct Karte {
     pub erde: Arc<Erde>,
     /// the ground's body; the rectangles of samples [x, z, x, z] (both ends in them) it does not have yet as they are now
     pub(crate) boden: Option<BodyId>,
+    /// the boxes of what stands about
+    pub(crate) masse: Kollision,
     neu: Vec<[usize; 4]>,
     /// each tree's trunk (None: a bush, or it lies)
     stamm: Vec<Option<BodyId>>,
@@ -1003,7 +1006,8 @@ fn feld(x: f64, z: f64) -> usize {
 
 impl Karte {
     pub fn neu(sim: &mut Simulation, gelaende: Arc<Gelaende>) -> Result<Karte, String> {
-        let boden = gelaende.koerper(sim, &Kollision::eingebaut()?);
+        let masse = Kollision::eingebaut()?;
+        let boden = gelaende.koerper(sim, &masse);
         let mut stamm = Vec::with_capacity(gelaende.baeume.len());
         let mut gitter = alloc::vec![Vec::new(); FELDER * FELDER];
         for (i, b) in gelaende.baeume.iter().enumerate() {
@@ -1014,7 +1018,7 @@ impl Karte {
         let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
         let liegt = alloc::vec![false; stamm.len()];
         let schiessbahn = schiessbahn::Bahn::neu(&gelaende);
-        Ok(Karte { schiessbahn, gelaende, erde: Arc::default(), boden, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7), brocken: Vec::new(), wolken: Vec::new(), braende: Vec::new(), verloren: 0.0 })
+        Ok(Karte { schiessbahn, gelaende, erde: Arc::default(), boden, masse, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7), brocken: Vec::new(), wolken: Vec::new(), braende: Vec::new(), verloren: 0.0 })
     }
 
     /// the trees for which `f` is true in the squares around a place

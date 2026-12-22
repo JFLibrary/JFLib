@@ -314,6 +314,24 @@ munster_ladung_kiste_mittel militaer/ladung.jfs art=kiste_mittel tex=512
 munster_ladung_kiste_klein militaer/ladung.jfs art=kiste_klein tex=512
 munster_ladung_fass militaer/ladung.jfs art=fass tex=512
 munster_ladung_aggregat militaer/ladung.jfs art=aggregat tex=512
+# the small drones in their boxes (game2_core drohnenkiste.rs), closed and open, their shelf beside the armoury
+munster_drohnenkiste_mavic_3 geraet/drohnenkiste.jfs art=mavic_3 tex=256
+munster_drohnenkiste_mavic_3_offen geraet/drohnenkiste.jfs art=mavic_3 offen=1 tex=256
+munster_drohnenkiste_fpv_drohne geraet/drohnenkiste.jfs art=fpv_drohne tex=256
+munster_drohnenkiste_fpv_drohne_offen geraet/drohnenkiste.jfs art=fpv_drohne offen=1 tex=256
+munster_drohnenkiste_desert_hawk_iii geraet/drohnenkiste.jfs art=desert_hawk_iii tex=512
+munster_drohnenkiste_desert_hawk_iii_offen geraet/drohnenkiste.jfs art=desert_hawk_iii offen=1 tex=512
+munster_drohnenkiste_leleka_100 geraet/drohnenkiste.jfs art=leleka_100 tex=512
+munster_drohnenkiste_leleka_100_offen geraet/drohnenkiste.jfs art=leleka_100 offen=1 tex=512
+munster_drohnenkiste_rq_20_puma geraet/drohnenkiste.jfs art=rq_20_puma tex=512
+munster_drohnenkiste_rq_20_puma_offen geraet/drohnenkiste.jfs art=rq_20_puma offen=1 tex=512
+munster_drohnenkiste_lancet_3 geraet/drohnenkiste.jfs art=lancet_3 tex=512
+munster_drohnenkiste_lancet_3_offen geraet/drohnenkiste.jfs art=lancet_3 offen=1 tex=512
+munster_drohnenkiste_orlan_10 geraet/drohnenkiste.jfs art=orlan_10 tex=512
+munster_drohnenkiste_orlan_10_offen geraet/drohnenkiste.jfs art=orlan_10 offen=1 tex=512
+munster_drohnenkiste_spy_ranger_330 geraet/drohnenkiste.jfs art=spy_ranger_330 tex=512
+munster_drohnenkiste_spy_ranger_330_offen geraet/drohnenkiste.jfs art=spy_ranger_330 offen=1 tex=512
+munster_kistenregal munster/kistenregal.jfs
 2s19_msta_s fahrzeuge/2s19_msta_s.jfs teile=1
 2s19_msta_s_wrack1 fahrzeuge/2s19_msta_s.jfs teile=1 zustand=beschaedigt
 2s19_msta_s_wrack2 fahrzeuge/2s19_msta_s.jfs teile=1 zustand=ausgebrannt
