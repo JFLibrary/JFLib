@@ -1015,11 +1015,6 @@ impl Gefecht {
                     }
                     Halt::Frei if !offen && !aus => {
                         if let (Ort::Drin, rel) = self.im_laderaum_von(sim, k, n) {
-                            // (on the bed of a trailer that is tied down in there, its sides down: with that)
-                            if let Some((a, rel)) = (0..self.panzer.len()).filter(|&a| self.panzer[a].fracht.is_some_and(|f| f.0 == k)).find_map(|a| Some((a, self.auf_dem_bett(sim, a, n)?))) {
-                                self.ladung.mit(sim, n, Halt::Anhaenger { k: a, rel, gelenk: None });
-                                continue;
-                            }
                             self.panzer[k].zuladung += m;
                             self.ladung.mit(sim, n, Halt::Flugzeug { k, rel });
                         }
@@ -1078,7 +1073,10 @@ impl Gefecht {
                     Halt::Frei => {
                         if let Some(rel) = self.auf_dem_bett(sim, k, n) {
                             schwer += so.masse;
-                            if !offen && !aus && !fracht {
+                            if fracht && !aus {
+                                // (its sides down or not: the floor of its own is gone, it would fall through the bed)
+                                self.ladung.mit(sim, n, Halt::Anhaenger { k, rel, gelenk: None });
+                            } else if !offen && !aus {
                                 self.anbinden(sim, k, n, rel);
                             }
                         }

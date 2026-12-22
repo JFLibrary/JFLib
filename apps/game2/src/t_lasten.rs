@@ -30,7 +30,7 @@ use crate::Ctx;
 const QUER: f64 = core::f64::consts::FRAC_PI_2;
 
 pub fn run(c: &mut Ctx) {
-    for r in [einzeln(c), stapel(c), obenauf(c), reihe(c), gabel(c), anhaenger(c), tief(c), gleich(c)] {
+    for r in [einzeln(c), stapel(c), obenauf(c), reihe(c), gabel(c), anhaenger(c), waende(c), tief(c), gleich(c)] {
         if let Err(e) = r {
             c.check(false, || e);
         }
@@ -370,6 +370,40 @@ fn anhaenger(c: &mut Ctx) -> Result<(), String> {
     let b = wagen(&s, k).pos;
     c.check(!los(&s) && (b - a).length() > 8.0 && verrutscht(&d, &drauf(&s, k, &v)) < 0.06, || format!("der Lkw zieht ihn {:.1} m weit, die Ladung verrutscht {:.3} m: {:?}", (b - a).length(), verrutscht(&d, &drauf(&s, k, &v)), s.meldung));
     c.note(&format!("Gespann: Anhänger mit {schwer:.0} kg; in der Luft {um:.3} m verrutscht, am Boden {nach:.3} m, Luft {frei:.2} m; danach {:.0} m gezogen", (b - a).length()));
+    Ok(())
+}
+
+/// The trailer in the hold with its sides down: what stands on its bed belongs to it all the same and comes down with it.
+fn waende(c: &mut Ctx) -> Result<(), String> {
+    let mut s = ebene(Art::C5)?;
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 60 * 26, &NICHTS);
+    let (l, k, v) = gespann(&mut s, 44.0)?;
+    let schwer = s.gefecht.as_ref().map_or(0.0, |g| g.panzer[k].beladen);
+    let z = wagen(&s, 0).pos.z;
+    strecke(&mut s, [XJ, 44.0], [XJ, z - 7.0], 2.5);
+    if let Some(g) = s.gefecht.as_mut() {
+        g.panzer[k].offen = true;
+    }
+    lauf(&mut s, 60 * 2, &NICHTS);
+    let (lose, d) = (v.iter().filter(|&&n| halt(&s, n) == Halt::Frei).count(), drauf(&s, k, &v));
+    s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    lauf(&mut s, 60, &NICHTS);
+    let um = verrutscht(&d, &drauf(&s, k, &v));
+    c.check(um < 0.03, || format!("Bordwände unten: beim Verzurren verrutscht die Ladung {um:.2} m"));
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 60 * 26, &NICHTS);
+    let liste: Vec<(Wer, f64)> = s.gefecht.as_ref().map(|g| g.ladeliste(0).iter().map(|l| (l.wer, l.ladung.masse)).collect()).unwrap_or_default();
+    let (ma, ml) = (Art::Versorgungsanhaenger.werte().masse, Art::LkwHx.werte().masse);
+    c.check(lose == v.len() && liste.len() == 2 && liste[0].0 == Wer::Fahrzeug(k) && (liste[0].1 - ma - schwer).abs() < 1.0 && liste[1] == (Wer::Fahrzeug(l), ml), || format!("mit den Bordwänden unten: {lose} von {} lose, im Laderaum {liste:?}", v.len()));
+    in_der_luft(&mut s, 0, Vec3::new(XJ, 300.0, 3000.0), reise(Art::C5))?;
+    c.check(auf(&mut s), || format!("Bordwände: die Rampe: {:?}", s.meldung));
+    takt(&mut s, Eingabe { feuer: true, ..NICHTS });
+    c.check(bis_unten(&mut s, 90, |_| ()), || format!("Bordwände: er ist nicht unten: {:?}", s.meldung));
+    lauf(&mut s, 60 * 3, &NICHTS);
+    // (down there it is loose again, and stands where it stood)
+    let (frei, um) = (v.iter().filter(|&&n| halt(&s, n) == Halt::Frei).count(), verrutscht(&d, &drauf(&s, k, &v)));
+    c.check(frei == v.len() && um < 0.05, || format!("Bordwände: am Boden {frei} von {} lose, {um:.2} m verrutscht", v.len()));
     Ok(())
 }
 
