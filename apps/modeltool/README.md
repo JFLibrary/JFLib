@@ -147,7 +147,7 @@ model.camera("markt", [8.5, 2.1, 16.5], [-6.5, 4.2, 0], 50, 1920, 1080)
 - **Textures**: `model.material(name, {texture: kind, color, color2, seed, wear, tile, relief, roughness, count,
   alpha})`; the kinds (`--api` lists them under the materials): brick, plaster, oak, boards, sett, cobble, slab,
   granite, sandstone, ashlar, beaver_tile, slate, cast_iron, brass, zinc, glass, lacquer, rubber, wool, linen,
-  leather, skin, hair, paint. Generated on the CPU (`src/texgen.rs`), deterministic, seamless; written to
+  leather, skin, hair, paint, rubble, gravel (`src/texgen_schloss.rs`). Generated on the CPU (`src/texgen.rs`), deterministic, seamless; written to
   `DIR/tex/MATERIAL_{albedo,normal,orm}.png`.
 - **Pictures for people**: `--beauty` draws `beauty_front`, `_side`, `_34`, `_close` and `beauty_sheet.png` in
   perspective with the textures, the pose, the sun's shadows and a sky (`model.sun`), plus every `model.camera`;
@@ -561,7 +561,8 @@ modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind
   plain square, each plain cell is asked again with 36 rays (6 x 6, 4.2 cm apart), so that the flat irons of forged wall
   anchors (4 to 5 cm, an X's bars at 45 degrees) count, and only then the square is measured; a plain square asks whether it is seen:
   eleven level rays (the normal and 15 to 75 degrees to either side) that cross public ground before anything opaque,
-  within `weit` m. `--waende-bereich` counts only findings in that area (a cell built with a margin of houses around it).
+  within `weit` m; (wave 5 part 2) not under the ground where the land rises, and not inside another body (a garden wall
+  that runs into the house). `--waende-bereich` counts only findings in that area (a cell built with a margin of houses around it).
   `DIR/waende.txt` lists each finding with its part, square, wall and a camera (`--eye`, `--target`) to look at it; the
   exit code is 3 on a finding of any check. Deterministic like the fit check. `--test stadt` checks it (the town's rules
   read, broken rules refused, a bare house found on its four sides, one with frames all round not, an exception, an area,
@@ -638,7 +639,7 @@ coordinates in pairs of f64 where that decides the last bit, faces that are not 
 ```sh
 modeltool --zellteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 --ohne-kollision --zusammen 16   # near: a block in pieces of 32 m
 modeltool --fernteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 [--fern-texel WALL,ROOF,GROUND] [--fern-bild FILE.png]
-modeltool --kollteil PIECE --geo F.geo [--geo-umgebung U.geo] --eine-zelle X,Z --grenzen-offen [--einzeln BOX ...]
+modeltool --kollteil PIECE --geo F.geo [--geo-umgebung U.geo] --eine-zelle X,Z --grenzen-offen [--einzeln BOX ...] [--boden Y[,Y ..]]
 ```
 
 A streamed world whose full detail is only near the player needs two more things of every block: what it looks like from afar, and
@@ -663,7 +664,9 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
   take its texels and triangles.
 - **The collision** (`--kollteil`, `src/kollision.rs`): the shell with a foot's measures (6 cm; a door stays open, a window is
   closed), no leaves, no branches above 2.3 m; the active edges as before, with the surroundings of `--geo-umgebung`. The parts
-  wholly in a box of `--einzeln` are not in it (game 2's shop door: the game turns its leaves itself).
+  wholly in a box of `--einzeln` are not in it (game 2's shop door: the game turns its leaves itself). `--boden Y[,Y ..]` (game 2,
+  wave 5 part 2): one walks not at 0 but on these heights, the ground outside first (a castle on its hill, a chamber up in its
+  tower, foundations far below the doors): openings that begin there stay open, nothing is made coarser for lying high.
 - **A model's textures** (`--glb-bilder DIR --glb FILE.glb`, `src/glbbilder.rs`): the pictures of a .glb as KTX2 files in BC7 with their
   levels, for a game that puts them on the GPU as they are (`gltf::load_without_images`, `render3d::gltf::upload_with`).
 - **A world's textures once** (`--bilder-teilen WELT [--kappen DATEI] [--zstd N]`, `src/teilen.rs`; L2, docs/ENGINE_LEISTUNG.md

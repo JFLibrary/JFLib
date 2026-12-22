@@ -23,6 +23,8 @@
 //   - the largest square of plain cells; only when it reaches `side` is visibility asked: a cell is seen when one of
 //     eleven level rays (the normal and 15 to 75 degrees to either side) passes over public ground before it meets
 //     anything one cannot see through, within `reach` m;
+//     (wave 5 part 2) where the ground lies above the ray, the ray has met it: what is under the ground is not seen, nor
+//     what is inside another body (a garden wall that runs into the house);
 //   - a finding: the largest square of cells both plain and seen, at least `side` on each edge, on a wall that no
 //     exception names.  With --waende-bereich only findings whose square lies in that area count (a run of one cell
 //     builds the houses of a margin around it as their surroundings: the town's stadt.jfs --param rand=M).
@@ -368,8 +370,8 @@ impl Scene {
         out
     }
 
-    /// the ground at (x, z): Some(true) public, Some(false) private, None none (outside what was built)
-    fn ground_at(&self, x: f64, z: f64) -> Option<bool> {
+    /// the ground at (x, z): its height and whether it is public (false: private), None: none (outside what was built)
+    fn ground_at(&self, x: f64, z: f64) -> Option<(f64, bool)> {
         if !self.ground_grid.inside(x, z) {
             return None;
         }
@@ -387,12 +389,20 @@ impl Scene {
             if neg && pos {
                 continue;
             }
-            let y = t.hi;
+            // (wave 5 part 2: the height of the triangle at this very place; the ground is no longer level everywhere)
+            let det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+            let y = if abs(det) > 1e-12 {
+                let u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / det;
+                let v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / det;
+                (u * t.a.y + v * t.b.y + (1.0 - u - v) * t.c.y).clamp(t.lo, t.hi)
+            } else {
+                t.hi
+            };
             if best.is_none_or(|b| y > b.0) {
                 best = Some((y, self.role[t.part as usize] == Role::Public));
             }
         }
-        best.map(|b| b.1)
+        best
     }
 }
 
@@ -666,6 +676,15 @@ pub fn check(model: &Model, rules: &Rules) -> Outcome {
                 }
                 let p = point(ii, k);
                 let start = p + *n * 0.03;
+                // (wave 5 part 2) a cell inside another body (a garden wall that runs into the house) is seen by nobody: from
+                // there the ray leaves more bodies than it enters
+                let raus: i32 = sc.hits(start, *n, 500.0, true, false).iter().map(|h| {
+                    let t = &sc.tris[h.1 as usize];
+                    if (t.b - t.a).cross(t.c - t.a).dot(*n) > 0.0 { 1 } else { -1 }
+                }).sum();
+                if raus > 0 {
+                    continue;
+                }
                 let mut vis = false;
                 for (c, s) in FAN {
                     let d = Vec3::new(n.x * c + u.x * s, 0.0, n.z * c + u.z * s);
@@ -673,9 +692,14 @@ pub fn check(model: &Model, rules: &Rules) -> Outcome {
                     let mut t = 0.75;
                     while t < stop {
                         let q = start + d * t;
-                        if sc.ground_at(q.x, q.z) == Some(true) {
-                            vis = true;
-                            break;
+                        match sc.ground_at(q.x, q.z) {
+                            // (wave 5 part 2) under the ground nobody looks: a foundation, a retaining wall's back
+                            Some((y, _)) if y > q.y => break,
+                            Some((_, true)) => {
+                                vis = true;
+                                break;
+                            }
+                            _ => {}
                         }
                         t += 1.0;
                     }
