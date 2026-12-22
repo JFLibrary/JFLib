@@ -76,6 +76,7 @@ mod bild_flugplatz;
 mod bild_jet;
 mod bild_weite;
 mod jet_hud;
+mod kapitel_bilder;
 mod bild_panzer;
 mod bild_rauch;
 mod bild_verkehr;
@@ -107,6 +108,7 @@ mod t_boden;
 mod t_daten;
 mod t_grenzen;
 mod t_kamera;
+mod t_kapitel;
 mod t_klang;
 mod t_leben;
 mod t_menu;
@@ -198,7 +200,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "kapitel"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -241,6 +243,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "militaer" => t_militaer::run(&mut c),
             // (military wave 1) the player's weapons
             "waffen" => t_waffen::run(&mut c),
+            // (wave 5, the story) the six chapters
+            "kapitel" => t_kapitel::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -304,6 +308,9 @@ fn run() -> i32 {
     // ((2026-12-15) how calm the picture is while one walks)
     if let Some(dir) = arg("--ruhe") {
         return ruhe::run(&dir);
+    }
+    if let Some(dir) = arg("--kapitel-bilder") {
+        return kapitel_bilder::run(&dir);
     }
     if let Some(dir) = arg("--ansichten") {
         return ansichten::run(&dir);

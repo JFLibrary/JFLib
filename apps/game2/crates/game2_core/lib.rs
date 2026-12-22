@@ -35,6 +35,10 @@ pub mod ablauf;
 pub mod bahn;
 /// the data files' subset of JFScript
 pub mod daten;
+/// (wave 5) the story's data; the six chapters; the train of the arrival
+pub mod erzaehlung;
+pub mod kapitel;
+pub mod zug;
 /// the figure at the wheel
 pub mod fahrer;
 /// the figure's gait

@@ -443,5 +443,9 @@ pub fn sums() -> i32 {
     if let Some(z) = crate::t_reparatur::summe() {
         out(&z);
     }
+    // (wave 5, the story) the way through the six chapters, in the replica
+    if let Some(h) = crate::t_kapitel::summen() {
+        out(&format!("game2 sums kapitel={h:016x}\n"));
+    }
     0
 }

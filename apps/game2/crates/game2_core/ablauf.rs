@@ -144,6 +144,10 @@ impl Summe {
         if let Some(b) = &s.werkbank {
             b.summe(self);
         }
+        // (and while the story is not told)
+        if let Some(k) = &s.kapitel {
+            k.summe(self);
+        }
     }
 }
 

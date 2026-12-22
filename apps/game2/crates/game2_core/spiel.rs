@@ -320,6 +320,8 @@ pub struct Spiel {
     /// (Munster) the pilot on his way down under his parachute; the tick the key for the seat was pressed first
     pub schirm: Option<crate::schleudersitz::Schirm>,
     pub(crate) notaus: u64,
+    /// (wave 5, the story) the chapters (kapitel.rs; None: the game plays without them, erzaehlen turns them on)
+    pub kapitel: Option<crate::kapitel::Kapitel>,
 }
 
 /// the leaves' boxes (half size) and their centres closed, in the house's frame
@@ -486,6 +488,7 @@ impl Spiel {
             karte: None,
             schirm: None,
             notaus: 0,
+            kapitel: None,
             orte,
             inhalt,
         };
@@ -960,6 +963,10 @@ impl Spiel {
         if let Some(p) = self.panzer().filter(|_| self.modus == Modus::ImPanzer) {
             return p.blickfeld(feld);
         }
+        // (wave 5, the story) a cutscene's own
+        if let Some(f) = self.film_feld() {
+            return f;
+        }
         self.werkbank.as_ref().map_or(feld, |b| b.ansicht(&self.orte, self.ansicht_raum(), feld).1)
     }
 
@@ -1013,6 +1020,7 @@ impl Spiel {
             let v = if v.length() < 0.05 { Vec3::ZERO } else { v };
             hs.push(Hindernis { art: Hinderart::Wagen, nr: 1 + p.nr as u32, ort: l.pos, gier: gier_von_iso(&l) + core::f64::consts::PI, halb: [p.bau.halb.x + 0.1, p.bau.halb.z + 0.2], tempo: v });
         }
+        self.kapitel_hindernisse(&mut hs);
         hs.extend_from_slice(&l.sammlung.hindernisse);
         let absichten = core::mem::take(&mut l.sammlung.absichten);
         let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs, absichten: &absichten };
@@ -1052,6 +1060,10 @@ impl Spiel {
 
     /// where the camera looks from (after the pull in front of walls; at the bench, or on the way there, from over it)
     pub fn ansicht(&self) -> View {
+        // (wave 5, the story) a cutscene's camera
+        if let Some(v) = self.film_ansicht() {
+            return v;
+        }
         let raum = self.ansicht_raum();
         self.werkbank.as_ref().map_or(raum, |b| b.ansicht(&self.orte, raum, 1.0).0)
     }
@@ -1092,7 +1104,9 @@ impl Spiel {
         }
         // (3b, wave 5) the bench: its hands, the customers; the figure stands while the player sits there
         self.werkbank_tick(e);
-        let reden = self.gespraech.is_some() || self.werkbank.as_ref().is_some_and(|b| b.an || b.blende > 0.0);
+        // (1b, wave 5, the story) a cutscene has the figure and the camera
+        let film = self.film_tick(e.bremse);
+        let reden = film || self.gespraech.is_some() || self.werkbank.as_ref().is_some_and(|b| b.an || b.blende > 0.0);
         // (2) the camera (not in the Tiger's seats inside: there the mouse is theirs)
         if !reden && !self.platz().is_some_and(|p| p != Platz::Kommandant) {
             self.kamera.look(e.blick_x, e.blick_y);
@@ -1104,6 +1118,7 @@ impl Spiel {
         let leer = Eingabe::default();
         let e = if reden { &leer } else { e };
         match self.modus {
+            _ if film => {}
             Modus::ZuFuss => self.gehen(e),
             Modus::ImAuto => self.fahren(e),
             Modus::ImPanzer => {}
@@ -1117,7 +1132,8 @@ impl Spiel {
             let iso = fluegel_iso(&self.orte, k, auf);
             self.sim.move_kinematic(self.tuer.koerper[k], iso, DT);
         }
-        // (4b) the town's life
+        // (4b) the town's life (before it, wave 5, the story: its people, its train)
+        self.kapitel_tick();
         self.leben_tick();
         // (4c)
         self.panzer_tick(e);
@@ -1364,7 +1380,10 @@ impl Spiel {
     }
 
     fn reden(&mut self, name: &str) {
-        let Some((i, _)) = self.inhalt.dialog(name) else { return };
+        // (wave 5, the story) who says something else while the chapters run, and where he stands
+        let k = self.kapitel_rede(name);
+        let (gespraech, dort) = k.as_ref().map_or((name, None), |(d, o)| (d.as_str(), *o));
+        let Some((i, _)) = self.inhalt.dialog(gespraech) else { return };
         self.gespraech = Some(Gespraech { dialog: i, laeufer: DialogRunner::new(), anzeige: Anzeige::Wahl(Vec::new()) });
         self.gespraech_weiter();
         // the figure stands, faces the one it talks to
@@ -1372,7 +1391,15 @@ impl Spiel {
         if let Some(p) = self.leute.iter().find(|p| p.name == name) {
             let d = p.ort - self.figur.position;
             self.gier = atan2(-d.x, -d.z);
+        } else if let Some(p) = dort {
+            let d = p - self.figur.position;
+            self.gier = atan2(-d.x, -d.z);
         }
+    }
+
+    /// (wave 5, the story) the obstacles the last tick gathered
+    pub(crate) fn hindernisse_jetzt(&self) -> &[Hindernis] {
+        &self.hindernisse
     }
 
     /// the runner to the next line or choice; the dialog ends at its end
@@ -1448,6 +1475,11 @@ impl Spiel {
             "kassenbuch" => self.ereignisse.push(Ereignis::Buch),
             _ => {}
         }
+        // (wave 5, the story) the cash book is there to leaf through
+        if ding == "kassenbuch" && self.story.state.flags.contains("kapitel.an") && self.kapitel.is_some() {
+            self.reden("kassenbuch");
+            return;
+        }
         let inhalt = self.inhalt.clone();
         for r in inhalt.regeln.iter().filter(|r| r.ding == ding) {
             if r.wenn.as_ref().is_some_and(|c| !c.eval(&self.story)) {
@@ -1483,6 +1515,10 @@ impl Spiel {
     fn geschichte(&mut self) {
         let ev = self.story.take_events();
         for e in ev {
+            // (wave 5, the story) a chapter's title instead of a message, a cutscene, the train
+            if self.kapitel_ereignis(&e) {
+                continue;
+            }
             match e {
                 StoryEvent::QuestStarted(q) => {
                     self.ereignisse.push(Ereignis::AuftragNeu);
