@@ -123,7 +123,7 @@ const fn dreh(name: &'static str, fuss: [f64; 3], ziel: [f64; 3], vor: f64, grad
 /// ruhe.rs' eight places walked by the figure (its feet where their eye was), the ground of the market, facades with many windows at 10 to
 /// 40 m, the tram: at its stop at the market seen from the pavement by its front platform (as in the user's picture of 18 Dec), the same
 /// walking past it, and passing by on its way to the bridge
-const PLAETZE: [Platz; 28] = [
+const PLAETZE: [Platz; 29] = [
     gang("hohe_strasse", [-285.0, -0.15, -12.0], [-400.0, 4.0, -1.0], false),
     gang("kirche", [-285.0, -0.15, -2.0], [-200.0, 9.0, -75.0], false),
     gang("bruecke", [-235.0, -0.15, -14.0], [-100.0, 6.0, -42.0], false),
@@ -144,6 +144,8 @@ const PLAETZE: [Platz; 28] = [
     dreh("strasse_um30", [-285.0, -0.15, -12.0], [-400.0, 4.0, -20.0], 0.0, 30.0),
     dreh("strasse_geh30", [-285.0, -0.15, -12.0], [-400.0, 4.0, -20.0], 1.0, 30.0),
     dreh("gasse_um30", [-304.8, -0.15, 22.0], [-316.0, 3.0, 70.0], 0.0, 30.0),
+    // (nobody touches anything: the figure breathes)
+    dreh("figur_steht", [-262.0, -0.15, -10.0], [-300.0, 3.0, -30.0], 0.0, 0.0),
     dreh("fassaden_um30", [-262.0, -0.15, -2.0], [-284.0, 4.5, 16.0], 0.0, 30.0),
     // (the smoke: the fountain's splashes, a chimney's smoke over the roofs)
     gang("brunnen", [-253.5, -0.15, -23.5], [-262.0, 0.6, -30.0], false),
@@ -1078,6 +1080,149 @@ pub fn fenster(st: &mut Studio, dir: &str) -> Result<(), String> {
                 }
                 speichern(dir, &format!("f_{name}_streifen"), &blatt, bw, bh);
             }
+        }
+    }
+    Ok(())
+}
+
+/// the player's figure in each measured picture: where the depth is another one without it
+fn figur_masken(st: &mut Studio, lauf: &Lauf) -> Result<Vec<Vec<bool>>, String> {
+    let w = ruhe::referenz(&ruhe::jetzt(st));
+    stellen(st, &w, &Aus::default(), false)?;
+    let mut tiefe = crate::tiefe::Tiefe::new(&st.dev, st.off.w, st.off.h).map_err(g)?;
+    let uhr0 = lauf.zustaende[0].uhr;
+    let mut masken = Vec::new();
+    for z in &lauf.zustaende[VORLAUF..VORLAUF + REIHE] {
+        zustand_setzen(st, z, &Aus::default(), uhr0);
+        st.sz.scene_mut().ok_or("keine Szene")?.set_subpixel(None);
+        let mit = tiefe.lesen(&st.dev, &mut st.sz).map_err(g)?;
+        st.sz.bild.figur = None;
+        let ohne = tiefe.lesen(&st.dev, &mut st.sz).map_err(g)?;
+        masken.push(mit.iter().zip(&ohne).map(|(a, b)| a > b).collect());
+    }
+    Ok(masken)
+}
+
+/// a mask with every pixel within `n` of one of it
+fn breiter(m: &[bool], bw: usize, bh: usize, n: usize) -> Vec<bool> {
+    let zug = |m: &[bool], laenge: usize, zeilen: usize, i: &dyn Fn(usize, usize) -> usize| {
+        let mut o = vec![false; m.len()];
+        for z in 0..zeilen {
+            let mut zuletzt = [None::<usize>; 2];
+            for x in 0..laenge {
+                for (r, letzt) in zuletzt.iter_mut().enumerate() {
+                    let j = i(z, if r == 0 { x } else { laenge - 1 - x });
+                    if m[j] {
+                        *letzt = Some(x);
+                    }
+                    o[j] |= letzt.is_some_and(|l| x - l <= n);
+                }
+            }
+        }
+        o
+    };
+    let quer = zug(m, bw, bh, &|z, x| z * bw + x);
+    zug(&quer, bh, bw, &|z, y| y * bw + z)
+}
+
+/// (--ruhe-lupe) the crops at the places of the screen asked for, the same place in each picture: the figure stands there
+fn lupen_fest(dir: &str, name: &str, reihen: &[&[Vec<u8>]], wh: (usize, usize)) {
+    let Some(a) = crate::arg("--ruhe-lupe") else { return };
+    let (lw, lh, f, quer) = LUPE;
+    let zeilen = REIHE.div_ceil(quer);
+    for (n, p) in a.split(';').enumerate() {
+        let Some((x, y)) = p.split_once(',').and_then(|(x, y)| Some((x.trim().parse::<usize>().ok()?, y.trim().parse::<usize>().ok()?))) else { continue };
+        let (x0, y0) = (x.saturating_sub(lw / 2).min(wh.0 - lw), y.saturating_sub(lh / 2).min(wh.1 - lh));
+        let (bw, bh) = (lw * f * quer, (lh * f + 4) * zeilen * reihen.len());
+        let mut blatt = vec![255u8; bw * bh * 4];
+        for (r, bilder) in reihen.iter().enumerate() {
+            for (k, b) in bilder.iter().enumerate().filter(|b| !b.1.is_empty()) {
+                let (bx, by) = (k % quer * lw * f, (r * zeilen + k / quer) * (lh * f + 4));
+                for j in 0..lh * f {
+                    for i in 0..lw * f - 2 {
+                        let von = ((y0 + j / f) * wh.0 + x0 + i / f) * 4;
+                        let nach = ((by + j) * bw + bx + i) * 4;
+                        blatt[nach..nach + 4].copy_from_slice(&b[von..von + 4]);
+                    }
+                }
+            }
+        }
+        speichern(dir, &format!("{name}_lupe{n}"), &blatt, bw as u32, bh as u32);
+    }
+}
+
+/// so far beside the figure (pixels) its strip goes
+const NEBEN: usize = 24;
+
+/// (2026-12-22) game2 --ruhe DIR --ruhe-teil figur: how much the player's figure flickers.  It goes with the camera and its limbs move, so
+/// `flimmern`, which follows the town's points, never counts it: here the picture's error beside its reference at a pixel that shows the
+/// figure in three pictures running, the middle one against the mean of the others (steps of 255).  `Rand`: within two pixels of the
+/// figure's outline; `Saum`: the same outside of it; `Streifen`: from there to
+/// NEBEN pixels, where it uncovers the town as the view turns
+pub fn figur(st: &mut Studio, dir: &str) -> Result<(), String> {
+    let (w, h) = aufloesung();
+    let (bw, bh) = (w as usize, h as usize);
+    let t = Tafel::neu();
+    for rate in raten() {
+        for p in plaetze(&["figur_steht", "markt_um10", "markt_um30", "markt_geh30", "hohe_strasse"]) {
+            let lauf = laufen(st, &p, rate, false)?;
+            let mut voll = Vec::new();
+            let bilder = nachspielen(st, &lauf, &Aus::default(), None, &mut voll)?;
+            let masken = figur_masken(st, &lauf)?;
+            let (r, _, rbild) = referenz(st, &t, &lauf, &Aus::default(), false)?;
+            let fehler: Vec<Vec<f32>> = bilder.iter().zip(&r).map(|(a, b)| a.iter().zip(b).map(|(x, y)| x - y).collect()).collect();
+            // (inside, at the outline, outside of it: the sum, how many over 4 and over 16 steps, how many; the error's sum)
+            // (`allein`: the picture's own change, its reference's own beside it: what jumps in both, a shadow, a pose)
+            let mut z = [[0.0f64; 5]; 4];
+            let mut allein = [[0.0f64; 4]; 4];
+            let mut karte = vec![0u8; bw * bh * 4];
+            for k in 1..REIHE - 1 {
+                let m = &masken[k];
+                let neben = breiter(m, bw, bh, NEBEN);
+                for y in 2..bh - 2 {
+                    for x in 2..bw - 2 {
+                        let i = y * bw + x;
+                        let nah = |soll: bool| (-2i32..=2).any(|j| (-2i32..=2).any(|l| m[(i as i32 + j * bw as i32 + l) as usize] == soll));
+                        let klasse = if m[i] {
+                            if !(masken[k - 1][i] && masken[k + 1][i]) {
+                                continue;
+                            }
+                            nah(false) as usize
+                        } else if !neben[i] {
+                            continue;
+                        } else if nah(true) {
+                            2
+                        } else {
+                            3
+                        };
+                        let f = (fehler[k][i] - 0.5 * (fehler[k - 1][i] + fehler[k + 1][i])).abs();
+                        let s = &mut z[klasse];
+                        s[0] += f as f64;
+                        s[1] += (f > 4.0) as u8 as f64;
+                        s[2] += (f > 16.0) as u8 as f64;
+                        s[3] += 1.0;
+                        s[4] += fehler[k][i].abs() as f64;
+                        for (j, b) in [&bilder, &r].iter().enumerate() {
+                            let f = (b[k][i] - 0.5 * (b[k - 1][i] + b[k + 1][i])).abs();
+                            allein[klasse][2 * j] += f as f64;
+                            allein[klasse][2 * j + 1] += (f > 16.0) as u8 as f64;
+                        }
+                        if k == MITTE {
+                            let v = (f * 16.0).min(255.0) as u8;
+                            karte[4 * i..4 * i + 4].copy_from_slice(&[v, if klasse >= 2 { v } else { v / 2 }, if klasse == 0 { 40 } else { 0 }, 255]);
+                        }
+                    }
+                }
+            }
+            let name = name(&p, lauf.rate);
+            for ((n, s), a) in ["innen", "Rand", "Saum", "Streifen"].iter().zip(&z).zip(&allein) {
+                let c = s[3].max(1.0);
+                out(&format!("  {name} Figur {n}: {:.3} (über 4: {:.2} %, über 16: {:.3} %), Fehler {:.2}, {} Pixel; allein {:.3} (über 16: {:.3} %), die Referenz {:.3} ({:.3} %)\n", s[0] / c, s[1] / c * 100.0, s[2] / c * 100.0, s[4] / c, (s[3] / (REIHE - 2) as f64) as usize,
+                             a[0] / c, a[1] / c * 100.0, a[2] / c, a[3] / c * 100.0));
+            }
+            lupen_fest(dir, &format!("figur_{name}"), &[&voll, &rbild], (bw, bh));
+            speichern(dir, &format!("figur_{name}"), &karte, w, h);
+            speichern(dir, &format!("figur_{name}_bild"), &lauf.bild, w, h);
         }
     }
     Ok(())

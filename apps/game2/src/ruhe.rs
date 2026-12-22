@@ -30,6 +30,7 @@
 //     fenster    (2026-12-18) the picture as the window draws it: the game's camera, ticks shown at 72 and 80 pictures a second, the clock,
 //                clouds, smoke, people, traffic and tram (ruhe_fenster.rs); fenster-ursachen: the same with one part off at a time
 //                (2026-12-21) fenster-schritte: how even the camera goes from picture to picture under a mouse (ruhe_maus.rs)
+//     figur      (2026-12-22) the player's figure, which goes with the camera: inside, its edge, just outside, the strip beside it
 //     belichtung (2026-12-22) what the automatic exposure would say to the pictures (belichtung.rs); belichtung-munster (alone): on
 //                the training area
 //   --blick "x,y,z,x,y,z"     a view of your own in place of the places (several: "NAME=x,..;NAME=x,..")
@@ -528,6 +529,7 @@ pub fn run(dir: &str) -> i32 {
             "zeit" => zeit(&mut st),
             "ansehen" => ansehen(&mut st, &dir, w, h),
             "fenster" => crate::ruhe_fenster::fenster(&mut st, &dir),
+            "figur" => crate::ruhe_fenster::figur(&mut st, &dir),
             "fenster-ursachen" => crate::ruhe_fenster::ursachen(&mut st, &dir),
             "fenster-verlauf" => crate::ruhe_fenster::verlauf(&mut st),
             "fenster-schritte" => crate::ruhe_maus::schritte(&mut st, &crate::ruhe_fenster::raten()),

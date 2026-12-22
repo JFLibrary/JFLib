@@ -4158,6 +4158,27 @@ Wie gleichmäßig die Kamera von Bild zu Bild geht (Punkt 2):
 
 Löcher im Boden (Pixel eines Bildes, das Viertel, alt und neu gebacken): am Markt beim Drehen 445 → 6, der Boden am Markt 199 → 3.
 
+### Nachtrag: der Umriss der Figur
+
+Der Nutzer fand das Bild danach fast ruhig, nur die eigene Figur flimmerte „jetzt". Die Messung konnte das nicht sehen: Sie folgt Punkten der Stadt, und die Figur geht mit der Kamera. Neu ist
+`--ruhe-teil figur`: der Fehler neben der Referenz, Bild für Bild, innen, am Rand, im Saum (zwei Pixel außerhalb) und im Streifen daneben (bis 24 Pixel). 82,5 Bilder je Sekunde, Stufen, in Klammern
+Pixel über 16 Stufen:
+
+| Saum der Figur | vor der Runde (a62d5a72f) | danach (994662097) | jetzt | die Referenz selbst |
+| --- | --- | --- | --- | --- |
+| sie steht, niemand rührt die Maus an | wie danach | 1,83 (1,54 %) | 0,53 (0,21 %) | 0,19 |
+| Markt, 30 Grad/s | 12,6 (26,6 %) | 12,8 (26,6 %) | 13,4 (28,1 %) | 19,5 |
+| Markt, 90 Grad/s | 15,2 (32,8 %) | 16,5 (35,3 %) | 16,0 (34,4 %) | 31,6 |
+| Markt im Gehen, 30 Grad/s | 13,4 (29,4 %) | 14,4 (31,5 %) | 14,2 (31,0 %) | 23,4 |
+| Streifen daneben, 30 / 90 Grad/s | 5,8 / 7,2 | 5,7 / 7,1 | 5,6 / 6,9 | 17,8 / 29,4 |
+
+Innen ist die Figur ruhig (0,1 bis 1,7 Stufen, jeweils unter der Referenz bis auf das Stehen: 0,10 gegen 0,04). **Der Umriss der stehenden Figur** flimmerte schon immer; aufgefallen ist er, seit der Rest ruhig ist. Sie atmet, um
+Hundertstel eines Pixels je Bild. Am Umriss war das nächste der 3 x 3 Pixel, je nach Versatz des Bilds, einmal die Figur und einmal der Boden, also einmal „bewegt sich selbst" und einmal nicht, und jeder Wechsel warf die gemittelten
+Bilder dieses Pixels weg. Jetzt bewegt sich selbst nur, was gegen die Kamera mehr als ein Viertel Pixel je Bild geht. Damit eine solche Figur beim Drehen trotzdem sauber frei gibt und verdeckt, sagt auch das jetzt die Tiefe; das
+nützt nebenbei jeder Laterne und Hausecke (frisch aufgedeckt am Markt: Fehler 8,74 → 8,48 Stufen). Boden und Fenster sind wie vorher (0,694 → 0,695 und 1,821 → 1,827 Stufen).
+Eine weichere Glättung für frisch aufgedeckte Pixel machte den Streifen schlechter (5,8 → 6,4) und ist wieder draußen.
+`render3dtest temporal` hält es fest: Neben einem Brett, das atmet, ändert sich ein Pixel um 0,14 Stufen je Bild (vorher 0,42), neben einem stillen um 0,13.
+
 ### 82,5 Bilder je Sekunde
 
 Mehr als 80 Bilder zeigt das Spiel nicht (S35), und bei 165 Hz geht es nur mit 82,5 oder 55 gleichmäßig. Die Grenze gibt jetzt um 3,5 % nach (`takt.rs`, `EBEN`): 165 Hz bekommt 82,5; 60, 75, 100, 120, 144 und

@@ -49,6 +49,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 before wave 5, S32) the scene's statistics read the GPU's draw records in small lots instead of a new buffer per frame (10 MB in game 2's town)
 - (GAME2 fix round) Temporal antialiasing settles what moves by itself but slowly on the screen (a tram ridden on, one coming into its stop, a figure standing) like what stands: screen motion alone decides whether the history is drawn in at once; thin parts no longer flicker and the noise of shadows and occlusion on them is averaged
 - A scene no longer panics in `prepare` ("range start index ... out of range") when a list that had detail levels takes instances of a mesh without levels again after the scene made its levels anew (more than 1024 of them unused): such a list kept the place of its old levels beyond the new end; a mesh slot used again by `add_mesh` after `remove_mesh` or `set_lods(mesh, &[])` led there
+- The outline of a figure that stands and only breathes no longer flickers: a thing counts as moving by itself from a quarter of a pixel a frame on; what still things uncover starts anew, told by the depths
 
 ## [0.2.2] - 2026-12-02
 

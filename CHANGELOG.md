@@ -476,6 +476,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (GAME2 fix round) game2: far people walk every tick at their own pace, to their place and through their door; nobody stands still and jumps far away any more; poses are made by the distance from the eye (every frame up to 20 m). The tram's corner strips no longer flicker through the end walls' posts
 - **game_render3d:** (engine wave L2) With `set_free_uploaded` a cell that came later read the file of every texture it names again, also of those another cell had put up already, and kept it for good: game 2's town held 380 MB of such files after 90 s of walking. A texture that is up needs no file now, and files that came meanwhile are let go; `CellScene::texture_files()` tells what a scene holds
 - **game2:** (engine wave L2) game2: walking or driving through the town no longer makes the heap grow for good (768 -> 285 MB median while walking, private bytes at most 2.5 instead of 3.0 GB)
+- **render3d:** The outline of a figure that stands and only breathes no longer flickers: a thing counts as moving by itself from a quarter of a pixel a frame on; what still things uncover starts anew, told by the depths
 
 ### Security
 

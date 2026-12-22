@@ -90,6 +90,8 @@ build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil fens
                                                                          # ground and windows apart, holes in the ground; --ruhe-schnell: few pictures;
                                                                          # --ruhe-lupe "x,y;..": strips; fenster-ursachen while it turns;
                                                                          # fenster-schritte: how evenly the camera goes (src/ruhe_maus.rs)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil figur   # the player's figure and the strip beside it (it goes with the camera,
+                                                                         # the other parts follow the town)
 build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil belichtung   # what the automatic exposure would take for each light
                                                                          # (src/belichtung.rs; the game's are numbers: src/luft.rs, Licht::stufe);
                                                                          # --lade-bremse N: only every Nth picture may load

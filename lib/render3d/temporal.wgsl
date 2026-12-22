@@ -99,6 +99,10 @@ const FARTHEST: f32 = 60000.0;
 // so much nearer (a share of the distance, and metres) than what is seen now stood what covered it
 const NEARER: f32 = 0.03;
 const NEARER_BY: f32 = 0.02;
+// a thing moves by itself when that is more than so many pixels a frame beside the camera's motion.  (A figure that stands breathes, by some
+// hundredths of a pixel: at its outline the nearest of the 3 x 3 was the figure in one frame and the ground in the next, as the frame's
+// shift had it, and each change threw the pixel's history away)
+const BY_ITSELF: f32 = 0.25;
 
 // ---------------------------------------------------------------- what moved
 
@@ -267,32 +271,35 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     let own = textureLoad(motion, at_near, 0).xyz;
     var move_by = own.xy;
     let moves = move_by.x < 0.5 * STILL;
-    let mark = select(1.0, -1.0, moves);
     if pc.x == 0u {
-        return Resolved(vec4f(unsqueeze(from_ycocg(now), e), mark), stands);
+        return Resolved(vec4f(unsqueeze(from_ycocg(now), e), select(1.0, -1.0, moves)), stands);
     }
     // how far away it was in the last frame (what moves by itself: as far as now)
     var stand = distance;
     // smoke: where the camera alone would have what stands behind it
     let veil = moves && own.z > 0.5;
-    var behind = move_by;
-    if !moves || veil {
-        behind = vec2f(0.0);
-        if !(t.shift.z != 0.0 && near > 0.5) {
-            let uv = (vec2f(at_near) + 0.5) * t.size.zw - vec2f(t.shift.x, -t.shift.y) * 0.5;
-            let was = t.reproject * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, near, 1.0);
-            // (behind the last frame's eye: nowhere)
-            behind = vec2f(STILL);
-            if was.w > 0.0 {
-                // (was: times 1 / z of now)
-                stand = min(was.w * stand, FARTHEST);
-                behind = vec2f(was.x, -was.y) / was.w * 0.5 + 0.5 - uv;
-            }
+    // where the camera alone would have it
+    var behind = vec2f(0.0);
+    var before = distance;
+    if !(t.shift.z != 0.0 && near > 0.5) {
+        let uv = (vec2f(at_near) + 0.5) * t.size.zw - vec2f(t.shift.x, -t.shift.y) * 0.5;
+        let was = t.reproject * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, near, 1.0);
+        // (behind the last frame's eye: nowhere)
+        behind = vec2f(STILL);
+        if was.w > 0.0 {
+            // (was: times 1 / z of now)
+            before = min(was.w * distance, FARTHEST);
+            behind = vec2f(was.x, -was.y) / was.w * 0.5 + 0.5 - uv;
         }
+    }
+    if !moves || veil {
+        stand = before;
         if !veil {
             move_by = behind;
         }
     }
+    let itself = moves && (veil || length((move_by - behind) * t.size.xy) > BY_ITSELF);
+    let mark = select(1.0, -1.0, itself);
     let uv = at.xy * t.size.zw + move_by;
     if !(all(uv > vec2f(0.0)) && all(uv < vec2f(1.0))) {
         return Resolved(vec4f(unsqueeze(from_ycocg(now), e), mark), stands);
@@ -322,13 +329,20 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
         }
     }
     var bare = 0.0;
-    if front < stand * (1.0 - NEARER) - NEARER_BY {
-        // where a thing standing so near, seen at this pixel now, was then: how far that is from where this was, in pixels
+    var covers = false;
+    let nearer = front < stand * (1.0 - NEARER) - NEARER_BY;
+    // a posed figure that hardly moves by itself, where nothing as near stood: it covers what was there.  (Only such a one: a wire the last
+    // frame's samples missed looks the same)
+    let farther = moves && !itself && front > stand * (1.0 + NEARER) + NEARER_BY;
+    if nearer || farther {
+        // where a thing standing so near (so far), seen at this pixel now, was then: how far that is from where this was, in pixels
         let here = at.xy * t.size.zw - vec2f(t.shift.x, -t.shift.y) * 0.5;
         let z = select(t.lens.x + t.lens.y / front, t.lens.x + t.lens.y * front, t.shift.w != 0.0);
         let then = t.reproject * vec4f(here.x * 2.0 - 1.0, 1.0 - here.y * 2.0, z, 1.0);
         let gone = (vec2f(then.x, -then.y) / max(then.w, 1e-6) * 0.5 + 0.5 - here - move_by) * t.size.xy;
-        bare = clamp(4.0 * length(gone) - 1.0, 0.0, 1.0);
+        let parted = clamp(4.0 * length(gone) - 1.0, 0.0, 1.0);
+        bare = select(0.0, parted, nearer);
+        covers = farther && parted > 0.5;
     }
     if veil {
         // (the history goes with the smoke, what shows through it does not)
@@ -346,8 +360,9 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     let limit = mix(t.limits.x, t.limits.y, clamp(pixels, 0.0, 1.0));
     var n = min(seen + 1.0, limit);
     n = mix(n, min(n, t.limits.w), clamp((far - 1.0) * 0.25, 0.0, 1.0) * drawn);
-    if moves != (h.w < 0.0) {
-        // (uncovered, or covered just now; what stops or starts moving looks as before and keeps half)
+    if itself != (h.w < 0.0) || bare > 0.5 || covers {
+        // (uncovered, or covered just now; what stops or starts moving looks as before and keeps half.  Behind what stands still, too: drawn
+        // into the colours around it the colour of what stood there would still count for all its frames)
         n = select(min(n, 2.0), 1.0, far > 1.0);
     }
     n = max(floor(n), 1.0);
