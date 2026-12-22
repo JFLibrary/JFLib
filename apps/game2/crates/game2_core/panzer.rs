@@ -150,6 +150,8 @@ pub struct Befehl {
     pub auf: bool,
     /// an engineers' tank: the key for its clearing line, held (raeumschnur.rs)
     pub schnur: bool,
+    /// at the screen of a head on a mast: the thermal picture, or the other one again (mast.rs)
+    pub waerme: bool,
 }
 
 /// who the player is
@@ -159,8 +161,8 @@ pub enum Platz {
     Richtschuetze,
     #[default]
     Kommandant,
-    /// he stands on the bed of a light car and looks round, field glasses in his hand (fernglas.rs); the crew drives as he says.  Only
-    /// where the model's file names the place of his eyes (Bauart::beobachter)
+    /// he stands on the bed of a light car and looks round, field glasses in his hand (fernglas.rs), or sits at the screen of the head on the
+    /// roof (mast.rs); the crew drives as he says.  Only where the model's file names the place of his eyes (Bauart::beobachter)
     Beobachter,
 }
 
@@ -263,6 +265,8 @@ pub struct Auftrag {
     /// smoke; a howitzer's place to fire at
     pub nebel: bool,
     pub bogen: Option<Vec3>,
+    /// the observation head's mast out (mast.rs)
+    pub mast: bool,
 }
 
 /// whose hands are on it
@@ -391,6 +395,8 @@ pub struct Panzer {
     pub laute: Vec<Laut>,
     /// what the Pegasus' crew tells the player in this tick (pegasus.rs)
     pub(crate) sagt: Option<&'static str>,
+    /// the observation head on its mast (None: it has none; mast.rs)
+    pub mast: Option<crate::mast::Mast>,
     pub koerper: BodyId,
     pub ding: Entity,
     /// a helicopter's flying (flug.rs); the camera behind it: its gun points where that looks
@@ -543,6 +549,7 @@ impl Panzer {
             wolken: Arc::default(),
             laute: Vec::new(),
             sagt: None,
+            mast: bau.mast.map(|_| crate::mast::Mast::neu()),
             koerper,
             ketten: [Kette::default(); 2],
             fahrt: 0.0,
@@ -662,7 +669,8 @@ impl Panzer {
     }
 
     pub fn optik_ganz(&self) -> bool {
-        self.teil(|t| t == Teil::Optik) > 0.0
+        // (a head on a mast has its own: mast.rs, kopf_ganz)
+        self.bau.module.iter().zip(&self.schaden.teile).all(|(m, h)| m.teil != Teil::Optik || self.bau.mast.is_some() && m.gruppe == crate::bauart::Gruppe::Wanne || *h > 0.0)
     }
 
     /// its speed ahead (m/s)
@@ -771,6 +779,7 @@ impl Panzer {
                 (s.transform_point(Vec3::new(-0.06, 0.05, 0.10)), s.rot)
             }
             Platz::Fahrer => (l.transform_point(self.bau.fahrerauge(self.kopf[0])), l.rot.mul(dreh(self.kopf))),
+            Platz::Beobachter if self.mast.is_some() => return self.ansicht_mast(&l),
             Platz::Beobachter => return self.ansicht_beobachter(&l),
         };
         Some(View { eye: auge, forward: rot.rotate(VORN), up: rot.rotate(Vec3::Y) })
@@ -795,6 +804,10 @@ impl Panzer {
     /// the vertical field of view of the seat when the game's own is `feld`
     pub fn blickfeld(&self, feld: f64) -> f64 {
         match self.platz {
+            Platz::Beobachter if self.mast.is_some() => {
+                let (s, c) = sincos(0.5 * feld);
+                2.0 * atan2(s, c * self.mast.as_ref().map_or(1.0, |m| m.zoom))
+            }
             Platz::Kommandant | Platz::Beobachter => feld,
             // (a jet's cockpit a little wider: its panel is in the picture)
             // (at a desk of the Pegasus he leans to the screen)
@@ -892,6 +905,7 @@ impl Panzer {
         self.laute.clear();
         self.sagt = self.kabine_tick(b, &l);
         self.setzen(b);
+        self.sagt = self.mast_tick(&hand, &l).or(self.sagt);
         self.leiten(hand, &l);
         self.stellung_tick(sim, &hand, &l);
         self.arbeiten(b);
@@ -1095,6 +1109,8 @@ impl Panzer {
         let zieht = w.masse / (w.masse + self.last);
         let (schnell, matt) = (matt * (0.55 + 0.45 * zieht), matt * zieht);
         let soll = if b.bremse { 0.0 } else if b.vor > 0.0 { w.vor * schnell * b.vor.min(1.0) } else { w.zurueck * b.vor.max(-1.0) };
+        // (with the head on its mast a walk at most)
+        let soll = if self.mast_haelt() { clamp(soll, -crate::mast::SCHRITT, crate::mast::SCHRITT) } else { soll };
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
         let gegen = soll * self.fahrt < -1e-9 || b.bremse;
         let rate = if gegen {
@@ -1162,6 +1178,8 @@ impl Panzer {
         let zoom = self.bau.w.zoom;
         match self.platz {
             Platz::Kommandant => {}
+            // (mast.rs)
+            Platz::Beobachter if self.mast.is_some() => {}
             Platz::Beobachter => {
                 self.kopf[0] = game::camera::wrap_angle(self.kopf[0] - b.blick[0]);
                 self.kopf[1] = clamp(self.kopf[1] - b.blick[1], BEOBACHTER_HOCH[0], BEOBACHTER_HOCH[1]);
@@ -1241,6 +1259,7 @@ impl Panzer {
         if w.schwenk < core::f64::consts::PI {
             self.turm = clamp(self.turm, -w.schwenk, w.schwenk);
         }
+        self.am_mast_vorbei(vorher);
         // (its own crane or bridge in the way: the gun climbs over it first, the turret waits; where no height is free it turns past and holds
         // its fire: `versperrt`)
         let steigt = w.rohr_tempo * DT;
@@ -1703,6 +1722,7 @@ impl Panzer {
         }
         self.legen_tick();
         self.schnur_tick();
+        self.mast_nach(&l);
         // a torn track falls, a mended one comes up again
         for (l, k) in self.schaden.liegt.iter_mut().zip(self.schaden.kette) {
             *l = hin(*l, if k > 0.0 { 1.0 } else { 0.0 }, DT / KETTE_FAELLT);

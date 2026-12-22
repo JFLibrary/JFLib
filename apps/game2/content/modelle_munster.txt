@@ -514,3 +514,6 @@ mi_8_wrack2 fahrzeuge/mi_8.jfs teile=1 zustand=ausgebrannt
 e3a fahrzeuge/e3a.jfs teile=1
 e3a_wrack1 fahrzeuge/e3a.jfs teile=1 zustand=beschaedigt
 e3a_wrack2 fahrzeuge/e3a.jfs teile=1 zustand=ausgebrannt
+fennek fahrzeuge/fennek.jfs teile=1
+fennek_wrack1 fahrzeuge/fennek.jfs teile=1 zustand=beschaedigt
+fennek_wrack2 fahrzeuge/fennek.jfs teile=1 zustand=ausgebrannt

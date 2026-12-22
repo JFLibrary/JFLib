@@ -121,6 +121,7 @@ mod kraut;
 mod ledger;
 mod leute_bilder;
 mod luft;
+mod mast_hud;
 mod messung;
 mod militaer;
 mod panzer_hud;
@@ -186,6 +187,7 @@ mod t_nebel;
 mod t_panzer;
 mod t_fahrwerk;
 mod t_fernglas;
+mod t_mast;
 mod t_passanten;
 mod t_rauch;
 mod t_reparatur;
@@ -271,14 +273,14 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "nebel", "raeumen", "kaserne", "visiere", "hud"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
     ("wege", include_str!("../tests/check_wege.uis"), &["kapitel", "fahrten"]),
     ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
-    ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud"]),
+    ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud", "mast"]),
     ("luft", include_str!("../tests/check_luft.uis"), &["flug", "jet", "pegasus", "abwurf", "lasten", "c5", "ladung", "versorgung"]),
     ("radar", include_str!("../tests/check_radar.uis"), &["kabine", "aufklaerung", "awacs", "luftlage"]),
 ];
@@ -318,6 +320,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "panzer" => t_panzer::run(&mut c),
             "fahrwerk" => t_fahrwerk::run(&mut c),
             "fernglas" => t_fernglas::run(&mut c),
+            "mast" => t_mast::run(&mut c),
             "flug" => t_flug::run(&mut c),
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),

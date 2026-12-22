@@ -492,7 +492,8 @@ impl Gefecht {
                 }
             } else if p.wirft {
                 // (they burst some thirty metres off, in a half circle where the launchers point)
-                let t = turm_iso(&p.bau, &p.lage(sim), p.turm);
+                let l = p.lage(sim);
+                let t = if p.bau.nebel_fest { l } else { turm_iso(&p.bau, &l, p.turm) };
                 for (k, (o, gier)) in crate::nebel::salve(&p.bau.nebel).into_iter().enumerate() {
                     let d = t.rot.rotate(crate::panzer::dreh([gier, 0.0]).rotate(crate::panzer::VORN));
                     let mut q = t.transform_point(o) + Vec3::new(d.x, 0.0, d.z) * (26.0 + 5.0 * (k % 3) as f64);

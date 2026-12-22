@@ -323,6 +323,8 @@ pub struct Teile {
     vorfall: u32,
     /// a hole, a dent, a scratch
     flecken: [Netz; 3],
+    /// the materials of what is whole, as they are, how warm each is (erwaermen)
+    warm: Vec<(MaterialId, render3d::MaterialDesc, f32)>,
     marken: Vec<Marke>,
     naechste: usize,
     /// the guided missiles in the air: which kind's (and which weapon's of a jet), its instances; where each one's trail has got to, its flame
@@ -492,6 +494,20 @@ fn flecken(r: &mut Renderer) -> gpu::Result<[Netz; 3]> {
     Ok([alloc::vec![(stern, russ), (lippe, blank), (dunkel, loch)], alloc::vec![(stern, russ), (delle, blank)], alloc::vec![(strich, blank)]])
 }
 
+/// how warm a vehicle's material is in the thermal picture (0 as cold as the ground .. 1)
+fn waerme(name: &str) -> f32 {
+    let hat = |l: &[&str]| l.iter().any(|x| name.contains(x));
+    if hat(&["glas", "optik", "scheibe"]) {
+        0.0
+    } else if hat(&["auspuff"]) {
+        1.0
+    } else if hat(&["gummi", "reifen", "kette"]) {
+        0.72
+    } else {
+        0.50
+    }
+}
+
 /// where the exhaust comes out: beside the middle, how high, how far back
 fn auspuff(b: &Bauart) -> [f64; 3] {
     match b.art {
@@ -536,6 +552,7 @@ impl Teile {
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
         // (game2 --speicher: what the wrecks bring of textures and meshes)
         let mut wracks = (0u64, 0u64);
+        let mut warm: Vec<(MaterialId, render3d::MaterialDesc, f32)> = Vec::new();
         for (i, (art, k, name)) in namen.iter().enumerate() {
             crate::fuhrpark::platz(r, i, namen.len()).map_err(e)?;
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
@@ -561,6 +578,11 @@ impl Teile {
                 mip[*art][*k] = e;
             }
             if *k == 0 {
+                for id in gruppen.iter().flat_map(|g| g.1.iter()).map(|x| x.1) {
+                    if let Some((name, d)) = v.beschreibung(id).filter(|_| warm.iter().all(|w| w.0 != id)) {
+                        warm.push((id, d, waerme(name)));
+                    }
+                }
                 let mut rohr = f.dreiecke("rohr");
                 rohr.extend(f.dreiecke("lauf"));
                 arten[*art] = Some(Artteile { gruppen, wrack: [None, None], flaechen: [if f.dreiecke("wanne").is_empty() { f.dreiecke("rumpf") } else { f.dreiecke("wanne") }, f.dreiecke("turm"), rohr] });
@@ -587,6 +609,7 @@ impl Teile {
             gelaende: gelaende.clone(),
             vorfall: 0,
             flecken: flecken(r).map_err(e)?,
+            warm,
             flieger: Vec::new(),
             schweife: Vec::new(),
             schnurraketen: Default::default(),
@@ -1593,6 +1616,19 @@ impl Teile {
     /// (the Pegasus) its desks and their screens
     pub fn zentrale(&self, art: usize) -> Option<&game2_core::pegasus::Zentrale> {
         self.bau[art].luft.as_ref()?.zentrale.as_ref()
+    }
+
+    /// the thermal picture (mast.rs): what is whole glows in a red that nothing else has, szene.rs makes the picture of it; `hell`: how bright
+    /// a light of 1 has to be under the picture's exposure (None: everything as it was)
+    pub fn erwaermen(&self, r: &mut Renderer, hell: Option<f32>) -> gpu::Result<()> {
+        for (id, d, k) in &self.warm {
+            let mut d = *d;
+            if let Some(h) = hell {
+                d.material.emissive = [k * h, 0.0, 0.0];
+            }
+            r.set_material_desc(*id, &d)?;
+        }
+        Ok(())
     }
 
     /// where the others sit: in the vehicles near by whose motor runs, the player's own place left out

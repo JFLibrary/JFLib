@@ -29,6 +29,10 @@ use crate::umfeld::{Art as Hinderart, Hindernis};
 use crate::waffen::{Flug, Munition};
 use crate::welt::{EBENE_TUER, EBENE_WELT};
 
+/// a scout car's crew
+#[path = "spaeher.rs"]
+pub mod spaeher;
+
 /// a street between two junctions: its middle
 #[derive(Clone, Debug)]
 struct Kante {
@@ -265,6 +269,8 @@ pub struct Ki {
     dort: f64,
     /// how long it has been in this fight (a helicopter waits behind the others at first)
     dabei: f64,
+    /// (a scout car's) where it looks from
+    pub spaeht: spaeher::Spaeher,
 }
 
 /// a fight of so many is the tanks' for this long (s)
@@ -301,6 +307,7 @@ impl Ki {
             winkel: nr as f64 * 2.4,
             dabei: 0.0,
             dort: 0.0,
+            spaeht: spaeher::Spaeher::default(),
         }
     }
 
@@ -467,7 +474,9 @@ impl Ki {
         }
         a.nebel = nebel;
         // ---- the way (who works rather than fights stays where he is)
-        if p.faehrt() && !p.bau.art.dienst() {
+        if p.mast.is_some() && p.kopf_ganz() && p.faehrt() {
+            self.spaehen(b, p, &l, &mut a);
+        } else if p.faehrt() && !p.bau.art.dienst() {
             self.fahren(b, p, &l, &mut a);
         } else {
             (a.bremse, self.klemmt) = (true, 0.0);
