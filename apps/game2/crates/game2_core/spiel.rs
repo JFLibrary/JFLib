@@ -829,6 +829,9 @@ impl Spiel {
         if drin && b.waffe.is_some_and(|n| g.auf_fund_richten(n, self.karte.as_ref().map(|k| &*k.gelaende))) {
             b.waffe = None;
         }
+        if let Some(k) = &self.karte {
+            g.panzer.iter_mut().filter(|p| p.bau.antrieb == crate::bauart::Antrieb::Rad).for_each(|p| crate::fahrwerk::am_boden(p, &k.gelaende, p.lage(&self.sim).pos));
+        }
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
         let am_pult = drin && g.mein().is_some_and(|p| p.am_pult().is_some());
         if let Some(w) = g.aufklaeren(&self.sim, self.karte.as_ref().map(|k| &*k.gelaende), am_pult.then_some(&b)) {

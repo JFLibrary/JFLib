@@ -77,6 +77,7 @@ pub mod jet;
 pub mod fracht;
 pub mod ladung;
 pub mod fallschirm;
+pub mod fahrwerk;
 /// (Munster) what the Pegasus finds: directions, finds, the desks
 pub mod aufklaerung;
 /// (Munster) the reconnaissance plane Pegasus: its cabin and its autopilot

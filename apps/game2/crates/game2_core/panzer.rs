@@ -394,6 +394,11 @@ pub struct Panzer {
     pub wende: f64,
     /// wheels: how far the steering is turned (radians, to the left)
     pub lenk: f64,
+    /// what the ground lets its tyres hold (1: concrete), the player's handbrake with the steering held (0..1; fahrwerk.rs)
+    pub(crate) griff_boden: f64,
+    pub(crate) handbremse: f64,
+    /// how far askew its tail runs (radians, + to the left)
+    pub(crate) schraeg: f64,
     /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
     pub gelenke: Vec<f64>,
     pub offen: bool,
@@ -456,7 +461,7 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     let k = b.w.masse / 12.0;
     // (a helicopter's weight hangs under its rotor, between its wheels)
     // (and what stands on wheels has its weight so low that its tyres slide before it falls over)
-    let tief = if b.antrieb == Antrieb::Rad { (b.spur_je[0] / 1.05 - b.mitte.y).min(-0.12) } else { -0.12 };
+    let tief = if b.antrieb == Antrieb::Rad { crate::fahrwerk::schwerpunkt(b) } else { -0.12 };
     let mut schwer = Vec3::new(0.0, tief, b.luft.as_ref().map_or(0.0, |f| f.rotor.z - b.mitte.z));
     let mut form = Shape::cuboid(b.halb);
     if let Some(g) = &b.gezogen {
@@ -466,6 +471,9 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
         let ecken = (0..8).map(|k| Vec3::new(if k & 1 == 0 { b.halb.x } else { -b.halb.x }, if k & 2 == 0 { b.halb.y } else { -b.halb.y }, if k & 4 == 0 { b.halb.z } else { -b.halb.z }));
         let spitze = [(0.25, -0.12), (-0.25, -0.12), (0.25, 0.10), (-0.25, 0.10)].map(|(x, y)| g.oese + Vec3::new(x, y, -0.75 * g.oese.z.signum()) - b.mitte);
         form = Shape::hull_from_points(&ecken.chain(spitze).collect::<Vec<_>>()).unwrap_or(form);
+    }
+    if b.antrieb == Antrieb::Rad && b.gezogen.is_none() {
+        form = crate::fahrwerk::wanne(b).unwrap_or(form);
     }
     RigidBody::dynamic(form, o)
         .with_mass(MassProps::new(b.w.masse, schwer, Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
@@ -529,6 +537,9 @@ impl Panzer {
             fahrt: 0.0,
             wende: 0.0,
             lenk: 0.0,
+            griff_boden: 1.0,
+            handbremse: 0.0,
+            schraeg: 0.0,
             gelenke: bau.gelenke.iter().map(|g| g.ruhe).collect(),
             offen: false,
             fracht: None,
@@ -881,6 +892,7 @@ impl Panzer {
             Hand::Spieler(b) => Some(*b),
             Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };
+        self.handbremse = b.filter(|_| self.platz != Platz::Richtschuetze).map_or(0.0, |b| if b.bremse { b.seite.abs().min(1.0) } else { 0.0 });
         self.lenken(faehrt.as_ref(), v_vor);
         self.auge = b.and_then(|b| b.auge).filter(|_| self.flug.is_some() && self.platz == Platz::Kommandant);
         if self.flug.is_some() {
@@ -972,29 +984,27 @@ impl Panzer {
         let deck = if bau.luft.is_none() { crate::welt::EBENE_DECK } else { 0 };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | deck);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
-        let rad = bau.antrieb == Antrieb::Rad;
-        // (the differentials: round a bend each driven wheel rolls its own way, and the motor pushes them all alike, by how far the
-        // middle is from the speed it wants)
-        let mitte = sim.velocity_at(self.koerper, l.pos).map_or(0.0, |v| v.dot(ahead));
-        let verteilt = rad;
         let bremst = (faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft) && !self.geschleppt && !rollt_frei;
-        let rad = rad || bau.antrieb == Antrieb::Luft;
+        // (among many only the player's own feels its way so finely)
+        let fein = matches!(hand, Hand::Spieler(_)) || ziele.len() <= 6;
+        if bau.antrieb == Antrieb::Rad {
+            self.raeder(sim, &l, fein, bremst);
+            return;
+        }
+        let rad = bau.antrieb == Antrieb::Luft;
         // (the six places under a wheel: along its rim, on two lines across the track)
         let (dz, dx) = (0.675 * rr, 0.234 * bau.breite);
         let stellen = [(0.0, dx), (0.0, -dx), (-dz, dx), (dz, dx), (-dz, -dx), (dz, -dx)];
-        // (among many only the player's own feels its way so finely)
-        let stellen = &stellen[..if matches!(hand, Hand::Spieler(_)) || ziele.len() <= 6 { 6 } else { 2 }];
+        let stellen = &stellen[..if fein { 6 } else { 2 }];
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
                 let x = if s == 0 { bau.spur_je[i] } else { -bau.spur_je[i] };
                 let z = bau.achsen[i];
-                // (a flat tyre stands a fifth of its height lower)
-                let platt = if rad && bau.antrieb == Antrieb::Rad && self.schaden.reifen & 1 << (2 * i + s) != 0 { 0.20 * rr } else { 0.0 };
                 let (mut hoch, mut normal) = (f64::NEG_INFINITY, up);
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
                     if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + bau.rolle_y + bau.aus + 0.02, &filter) {
-                        let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz) - platt;
+                        let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz);
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal) = (y, h.normal);
                         }
@@ -1030,8 +1040,6 @@ impl Panzer {
                 // (a wheel the motor does not turn rolls along; the brake is on all of them)
                 let tempo = if rad && (!bau.getrieben[i] || rollt_frei) && !bremst || self.geschleppt {
                     vp.dot(f)
-                } else if verteilt && !bremst {
-                    kette.tempo + vp.dot(f) - mitte
                 } else {
                     kette.tempo
                 };
@@ -1080,10 +1088,8 @@ impl Panzer {
         // (held up by a wall the tracks slip, but do not race)
         self.fahrt = clamp(self.fahrt, v - 1.4, v + 1.4);
         if self.bau.antrieb == Antrieb::Rad {
-            // the wheels follow the hand, no farther than the speed allows, nor than the tyres hold round the bend; the hull turns as
-            // they roll
-            let ganz = (self.bau.einschlag / (1.0 + 0.008 * v * v)).min(atan2(self.bau.radstand() * RAD_QUER * 9.81, (v * v).max(1e-6)));
-            self.lenk = hin(self.lenk, -clamp(b.seite, -1.0, 1.0) * ganz, 1.1 * DT);
+            // the wheels follow the hand (fahrwerk.rs); the hull turns as they roll
+            self.einschlagen(b.seite, v);
             self.wende = 0.0;
         }
         // steering: back it goes round as a car does
