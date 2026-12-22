@@ -188,6 +188,8 @@ pub struct Gefecht {
     pub luftraum: Option<crate::flugplatz::Luftraum>,
     /// (military wave 2) an aircraft that flies a line over the range for the player's launchers (werfer.rs; the scripts' `cmd 26`)
     pub zielflug: Option<crate::werfer::Zielflug>,
+    /// loads on their way down out of a transport plane
+    pub schirme: crate::fallschirm::Fallschirme,
     /// the crews are awake
     pub an: bool,
     /// the side that is left over
@@ -258,6 +260,7 @@ impl Gefecht {
             fackel: 0,
             luftraum: None,
             zielflug: None,
+            schirme: Default::default(),
             an: false,
             sieger: None,
             aufstellung: Vec::new(),
@@ -323,6 +326,7 @@ impl Gefecht {
         self.nebel.clear();
         self.fackeln.clear();
         self.zielflug = None;
+        self.schirme = Default::default();
         self.seil = None;
         for b in self.bruecken.drain(..) {
             sim.remove(b.koerper);
@@ -381,7 +385,7 @@ impl Gefecht {
         self.nebel.retain(|w| w.1 < NEBEL_DAUER);
         let wolken: Vec<(Vec3, f64)> = self.nebel.iter().map(|w| (w.0 + Vec3::new(0.0, 2.2, 0.0), nebel_radius(w.1))).collect();
         for i in 0..self.panzer.len() {
-            if self.panzer[i].fracht.is_some() { continue; }
+            if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
             let ich = spieler.filter(|_| i == self.mein);
             let auftrag = match ich {
                 Some(_) => None,
