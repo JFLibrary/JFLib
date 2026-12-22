@@ -281,7 +281,7 @@ impl Geraet {
         let soll = if g.name.starts_with("propeller") {
             return g.ruhe + self.phase;
         } else if g.name.starts_with("rad ") || g.name == "bugrad" {
-            return g.ruhe + (self.rollt / 0.17 / GRAD) % 360.0;
+            return g.ruhe + voll(self.rollt / 0.17 / GRAD);
         } else if g.name.starts_with("landeklappe") {
             if self.zustand == Zustand::Landet { 25.0 } else { 0.0 }
         } else if g.name == "kamera schwenk" || g.name == "kamera rollen" {
@@ -415,6 +415,11 @@ const ANFLUG_AB: f64 = 2250.0;
 const NEIGT: [f64; 2] = [-88.0 * GRAD, 18.0 * GRAD];
 /// how fast the picture goes when the signal breaks for good (s)
 const BILD_WEG: f64 = 1.1;
+
+/// an angle without its whole turns (no `%` on floats: the library has no fmod)
+fn voll(grad: f64) -> f64 {
+    grad - (grad / 360.0) as i64 as f64 * 360.0
+}
 
 fn asin(x: f64) -> f64 {
     let x = clamp(x, -1.0, 1.0);
@@ -608,7 +613,7 @@ impl Spiel {
                     }
                 }
             }
-            g.phase = (g.phase + g.dreht * if g.art().flaeche() { 40.0 } else { 57.0 }) % 360.0;
+            g.phase = voll(g.phase + g.dreht * if g.art().flaeche() { 40.0 } else { 57.0 });
         }
         let seite = self.gefecht.as_ref().map_or(0, |g| g.seite);
         let ziele = alle.iter().filter(|g| g.in_der_luft() && !matches!(g.zustand, Zustand::Rollt(_) | Zustand::RolltHeim(_)))

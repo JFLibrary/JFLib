@@ -267,7 +267,7 @@ fn tragen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         c.check(s.bewaffnet(), || format!("{}: die Waffe kommt nicht zurück", a.art));
         // (out of the next one's way)
         let _ = nimm(&mut s, n);
-        hin(&mut s, -60.0 + 3.0 * n as f64 % 40.0, 780.0, 0.0);
+        hin(&mut s, -60.0 + (3 * n % 40) as f64, 780.0, 0.0);
         s.kiste_abstellen(true);
     }
     Ok(())

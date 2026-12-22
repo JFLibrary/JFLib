@@ -334,7 +334,7 @@ impl Quelle {
             for (p, k) in self.ph.iter_mut().zip([1.0, 1.0137, 0.9871]) {
                 *p += f * k / SR;
                 *p -= (*p >= 1.0) as u8 as f64;
-                t += sinus(*p) + 0.45 * sinus((2.0 * *p) % 1.0) + 0.30 * sinus((3.0 * *p) % 1.0) + 0.16 * sinus((5.0 * *p) % 1.0);
+                t += sinus(*p) + 0.45 * sinus(2.0 * *p) + 0.30 * sinus(3.0 * *p) + 0.16 * sinus(5.0 * *p);
             }
             let summt = 0.10 * t * (0.65 + 0.35 * last) * (1.0 + 0.25 * x * last);
             let luft = self.r[0].band(x, 900.0 + 5.0 * f, 0.6) * (0.10 + 0.16 * last);
