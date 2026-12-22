@@ -342,3 +342,6 @@ m88a2_hercules_wrack2 fahrzeuge/m88a2_hercules.jfs teile=1 zustand=ausgebrannt
 bmp_2 fahrzeuge/bmp_2.jfs teile=1
 bmp_2_wrack1 fahrzeuge/bmp_2.jfs teile=1 zustand=beschaedigt
 bmp_2_wrack2 fahrzeuge/bmp_2.jfs teile=1 zustand=ausgebrannt
+panzir_s1 fahrzeuge/panzir_s1.jfs teile=1
+panzir_s1_wrack1 fahrzeuge/panzir_s1.jfs teile=1 zustand=beschaedigt
+panzir_s1_wrack2 fahrzeuge/panzir_s1.jfs teile=1 zustand=ausgebrannt

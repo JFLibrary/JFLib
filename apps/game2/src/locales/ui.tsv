@@ -325,6 +325,8 @@ RPG-29	RPG-29
 Igla-S	Igla-S
 120-mm-Mörser	120 mm mortar
 Konkurs	Konkurs
+4 x 30-mm-Flak	4 x 30 mm AA gun
+Flugabwehrrakete	Anti-aircraft missile
 155-mm-Haubitze	155 mm howitzer
 30-mm-Maschinenkanone	30 mm autocannon
 25-mm-Maschinenkanone	25 mm autocannon
@@ -512,6 +514,7 @@ In die AS90 steigen	Get into the AS90
 In die M109A7 steigen	Get into the M109A7
 In den M88A2 steigen	Get into the M88A2
 In den BMP-2 steigen	Get into the BMP-2
+In den Panzir steigen	Get into the Panzir
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -591,6 +594,7 @@ AS90	AS90
 M109A7 Paladin	M109A7 Paladin
 M88A2 Hercules	M88A2 Hercules
 BMP-2	BMP-2
+Panzir-S1	Panzir-S1
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.

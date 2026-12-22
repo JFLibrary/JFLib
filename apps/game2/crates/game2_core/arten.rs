@@ -795,6 +795,9 @@ const M88A2: Werte = Werte { masse: 63_500.0, vor: 13.3, zurueck: 4.0, anzug: 2.
 /// light and low: the same calibre as the BMP-3's thin barrel, a missile on the turret's roof
 const BMP_2: Werte = Werte { masse: 14_300.0, vor: 18.0, zurueck: 2.8, anzug: 3.0, kraft: 17.0, rohr: [-5.0 * GRAD, 74.0 * GRAD], waffen: &[A42_BMP, KONKURS], ..BMP_3 };
 
+/// four barrels and twelve missiles on a lorry: a radar that turns, one that leads
+const PANZIR_S1: Werte = Werte { masse: 30_000.0, vor: 23.0, zurueck: 5.0, anzug: 2.2, kraft: 11.5, turm_tempo: 100.0 * GRAD, rohr_tempo: 70.0 * GRAD, rohr: [-5.0 * GRAD, 87.0 * GRAD], waffen: &[A38_30, E6_57], gurt: 0, mg_vorrat: 0, ..SKYRANGER_35 };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -887,6 +890,7 @@ arten! {
     M109A7 "m109a7_paladin" "M109A7 Paladin" "In die M109A7 steigen" 0 M109A7;
     M88A2 "m88a2_hercules" "M88A2 Hercules" "In den M88A2 steigen" 0 M88A2;
     Bmp2 "bmp_2" "BMP-2" "In den BMP-2 steigen" 0 BMP_2;
+    PanzirS1 "panzir_s1" "Panzir-S1" "In den Panzir steigen" 1 PANZIR_S1;
 }
 
 impl Art {

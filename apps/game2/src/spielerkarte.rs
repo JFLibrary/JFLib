@@ -417,7 +417,7 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" | "bmp_2" => Zeichen::Schuetzenpanzer,
         "gtk_boxer" => Zeichen::Radpanzer,
         "jeep" | "hmmwv" => Zeichen::Aufklaerung,
-        "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" => Zeichen::Flugabwehr,
+        "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" => Zeichen::Flugabwehr,
         "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" => Zeichen::Artillerie,
         "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" => Zeichen::Pionier,
