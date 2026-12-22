@@ -1,13 +1,13 @@
 #!args --welt build/game2-stadt
 #!timeout 900
-# (Munster) the heavy transporter SLT Mammut on the southern edge of the park (`cmd 16 86`: the tractor's number in arten.rs), by its keys and hints: at its
+# (Munster) the heavy transporter SLT Mammut on the southern edge of the park (`cmd 16 89`: the tractor's number in arten.rs), by its keys and hints: at its
 # wheel, the beacons, the ramps down; on foot beside the low-loader; into the Leopard next to it by hand would be long, so the script looks at the train
 # itself: the ramps up again, off with it round a bend, uncoupled, coupled again
 click "Militär"
 wait 300
 click "Starten"
 wait 9000
-cmd 16 86
+cmd 16 89
 wait 800
 expect text:"[E]  In den SLT Mammut steigen" exists
 key e

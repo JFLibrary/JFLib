@@ -5985,7 +5985,7 @@ Kennzeichen; Länge, Breite und Traglast folgen den Angaben der Bundeswehr, alle
 zu schwer, zu breit, zu lang, mit dem, was schon steht, zusammen zu schwer (70 t), jeweils mit beiden Zahlen. Auf den Rampen fährt niemand schneller als Schritt. Mehrere
 kleine Fahrzeuge stehen hintereinander, solange Platz und Gewicht reichen.
 
-**Verzurren** gilt für alles, was still und ganz auf dem Deck steht, gleich wie es dorthin kam (auch vom Kran). Danach ist die Ladung ein Teil des Tiefladers:
+**Verzurren** gilt für alles, was still und ganz auf dem Deck steht, gleich wie es dorthin kam. Setzt es ein Kranwagen dort ab, muss erst dessen Haken gelöst sein. Danach ist die Ladung ein Teil des Tiefladers:
 `Simulation::set_mass` gibt ihm Masse, Schwerpunkt und Trägheit beider, und was die Ladung stößt, stößt ihn. Ketten mit Spannern gehen von ihr zu den Ösen im Rand des Decks. Lose
 hält sie nur die Reibung (0,30): In einer Vollbremsung rutscht ein Leopard fast einen Meter, die Anzeige warnt vorher. Wer in dem verladenen Panzer sitzt, bleibt darin.
 
@@ -6014,12 +6014,12 @@ python apps/game2/tools/munster.py --skripte slt --aus WELT --spiel build/win/ga
 | engster Kreis (Zugmaschine, Tieflader) | | 12,1 m, 10,3 m |
 
 Rampen herunter: 6 s. Der Leopard ist nach 9 s oben und fährt dabei bis 15 Grad steil, mit der Winde dauert es 32 s. In einer Vollbremsung aus 29 km/h rutscht er lose 0,91 m,
-verzurrt gar nicht. Über die Heide (105 s, 14 m Höhenunterschied) neigt sich der Zug höchstens 4,2 Grad gegen den Boden. 59 Arten passen auf das Deck; nicht darauf
-passt die Brücke des SPRAT (14,3 m lang).
+verzurrt gar nicht. Über die Heide (105 s, 14 m Höhenunterschied) neigt sich der Zug höchstens 4,2 Grad gegen den Boden. 68 Arten passen auf das Deck; zu lang sind
+der Brückenleger SPRAT (14,3 m) und der schwere Kranwagen (10,5 m).
 
-**Geprüft**: `tieflader` in 13 Teilen mit 146 Prüfungen, physicstest `mass` (1414). Absichtlich gebrochen und gefunden, vierzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
+**Geprüft**: `tieflader` in 14 Teilen mit 149 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, fünfzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
 erlaubt; Ketten, die nicht halten; eine Ladung ohne Gewicht; lose Ladung, die klebt; starre Achsen; ein Zug, den im Stand nichts hält; kein Schritttempo auf den Rampen; zu schwache
-Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
+Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
 in drei Stellungen, Türen offen) und an allen vier Wracks; mit `teile=1` 73 596 Dreiecke die Zugmaschine, 28 220 der Tieflader.
 
 **Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren.
