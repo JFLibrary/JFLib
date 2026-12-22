@@ -315,6 +315,9 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             }
         }
     }
+    if hat(Art::Stapler) {
+        ladung_hinstellen(s);
+    }
     // ---- the guns a lorry pulls: one on the park, its eye three and a half metres behind the lorry's hook (back to it, V), one ready in the
     // heath south of the driving ground
     if hat(Art::Feldhaubitze) {
@@ -327,6 +330,14 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
                 p.hinstellen(bereit);
             }
         }
+    }
+}
+
+/// what the forklift lifts, beside the heavy apron
+fn ladung_hinstellen(s: &mut Spiel) {
+    let Some(g) = s.gefecht.as_mut() else { return };
+    for (sorte, ort, gier) in game2_core::ladung::aufstellung() {
+        g.ladung.dazu(&mut s.sim, sorte, ort, gier);
     }
 }
 

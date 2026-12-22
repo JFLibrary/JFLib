@@ -1,0 +1,24 @@
+// (Munster) Die Materialien der Ladung (ladung_bau.jfs): olivfarbene Kisten aus Holz und Blech, rohes Palettenholz, Aluminium, Gurte und Netz.
+let _defs = [
+  ["ladung_holz_oliv", {texture: "oak", color: "#686d49", tile: 0.8, wear: 0.45, seed: 610}],
+  ["ladung_holz_oliv_2", {texture: "oak", color: "#7a7d58", tile: 0.7, wear: 0.50, seed: 611}],         // Leisten und Deckel: etwas ausgebleicht
+  ["ladung_blech", {texture: "armor_paint", color: "#5f6543", tile: 1.2, wear: 0.40, seed: 612}],
+  ["ladung_blech_2", {texture: "armor_paint", color: "#837f5c", tile: 1.0, wear: 0.45, seed: 613}],
+  ["ladung_palettenholz", {texture: "oak", color: "#a68a62", tile: 0.6, wear: 0.60, seed: 614}],
+  ["ladung_kantholz", {texture: "oak", color: "#8d7656", tile: 0.6, wear: 0.70, seed: 615}],
+  ["ladung_alu", {texture: "zinc", color: "#a9adac", tile: 1.3, wear: 0.55, seed: 616}],
+  ["ladung_alu_kante", {texture: "zinc", color: "#8b908f", tile: 0.6, wear: 0.60, seed: 617}],
+  ["ladung_beschlag", {texture: "cast_iron", color: "#6d6c66", tile: 0.3, wear: 0.55, seed: 618}],
+  ["ladung_dunkel", {color: "#23241f", roughness: 0.85}],
+  ["ladung_gurt", {texture: "linen", color: "#8a8158", tile: 0.15, wear: 0.35, count: 48, seed: 619}],
+  ["ladung_seil", {texture: "linen", color: "#a0906a", tile: 0.10, wear: 0.40, count: 40, seed: 620}],
+  ["ladung_fass", {texture: "armor_paint", color: "#4a533a", tile: 1.0, wear: 0.50, seed: 621}],
+  ["ladung_fass_2", {texture: "armor_paint", color: "#80714c", tile: 1.0, wear: 0.50, seed: 622}],
+  ["ladung_kanister", {texture: "armor_paint", color: "#525a3b", tile: 0.7, wear: 0.42, seed: 623}],
+  ["ladung_plane", {texture: "linen", color: "#50563a", tile: 0.5, wear: 0.45, count: 90, seed: 624}],
+  ["ladung_schrift", {color: "#c9c7b4", roughness: 0.85}],
+  ["ladung_gelb", {texture: "armor_paint", color: "#c39a30", tile: 0.6, wear: 0.40, seed: 625}],
+  ["ladung_rot", {texture: "paint", color: "#9c2c22", tile: 0.4, wear: 0.30, seed: 626}],
+  ["ladung_glas", {color: "#9fb1ae", roughness: 0.08}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

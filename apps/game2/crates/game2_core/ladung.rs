@@ -64,20 +64,70 @@ const PALETTE: Option<Tasche> = Some(Tasche { hoch: [0.022, 0.122], breit: [0.07
 /// an aluminium pallet of the air force on three timbers under its net (boxes; drums), a wooden one with boxes, with cans, three sizes of boxes,
 /// a drum, a power unit that is more than the forklift lifts
 pub const SORTEN: [Sorte; 9] = [
-    sorte("ladung_luftpalette", "Luftpalette mit Kisten", 3_400.0, [1.370, 1.050, 1.120], 0.42, HOELZER),
-    sorte("ladung_luftpalette_fass", "Luftpalette mit Fässern", 4_300.0, [1.370, 0.600, 1.120], 0.50, HOELZER),
+    sorte("ladung_luftpalette", "Luftpalette mit Kisten", 3_400.0, [1.370, 1.033, 1.120], 0.42, HOELZER),
+    sorte("ladung_luftpalette_fass", "Luftpalette mit Fässern", 2_650.0, [1.370, 0.553, 1.120], 0.50, HOELZER),
     sorte("ladung_palette", "Palette mit Kisten", 780.0, [0.600, 0.600, 0.500], 0.48, PALETTE),
-    sorte("ladung_palette_kanister", "Palette mit Kanistern", 860.0, [0.600, 0.335, 0.500], 0.52, PALETTE),
+    sorte("ladung_palette_kanister", "Palette mit Kanistern", 450.0, [0.600, 0.302, 0.500], 0.52, PALETTE),
     sorte("ladung_kiste_gross", "Große Kiste", 420.0, [0.600, 0.400, 0.400], 0.45, Some(Tasche { hoch: [0.0, 0.120], breit: [0.045, 0.505] })),
     sorte("ladung_kiste_mittel", "Kiste", 190.0, [0.500, 0.290, 0.350], 0.45, Some(Tasche { hoch: [0.0, 0.120], breit: [0.040, 0.440] })),
     sorte("ladung_kiste_klein", "Kleine Kiste", 38.0, [0.300, 0.170, 0.200], 0.45, None),
     Sorte { datei: "ladung_fass", name: "Fass", masse: 195.0, halb: Vec3::new(0.292, 0.440, 0.292), schwer: 0.48, tasche: None, rund: true },
-    sorte("ladung_aggregat", "Stromaggregat", 7_400.0, [1.500, 0.950, 0.850], 0.42, Some(Tasche { hoch: [0.015, 0.160], breit: [0.180, 0.900] })),
+    sorte("ladung_aggregat", "Stromaggregat", 7_400.0, [1.500, 0.880, 0.850], 0.42, Some(Tasche { hoch: [0.015, 0.160], breit: [0.180, 0.900] })),
 ];
 
 /// a kind by its model's name
 pub fn sorte_nr(datei: &str) -> Option<usize> {
     SORTEN.iter().position(|s| s.datei == datei)
+}
+
+/// where they wait on the training area (kind, the middle of the bottom, yaw), in rows on `flugplatz::PARK`, their pockets to the west, where the
+/// forklift comes from
+pub fn aufstellung() -> Vec<(usize, Vec3, f64)> {
+    let [x0, z0, _, _] = crate::flugplatz::PARK;
+    let mut v = Vec::new();
+    // (what stands on one another at one place, from below)
+    let mut stapel = |x: f64, z: f64, was: &[&str]| {
+        let mut y = crate::flugplatz::PLATZ_Y;
+        for (k, n) in was.iter().enumerate() {
+            let Some(s) = sorte_nr(n) else { continue };
+            // (nobody puts them down quite straight)
+            let schief = 0.03 * ((v.len() * 7 % 5) as f64 - 2.0);
+            v.push((s, Vec3::new(x + 0.012 * (k * (v.len() % 3)) as f64, y, z), core::f64::consts::FRAC_PI_2 + schief * if k == 0 { 0.5 } else { 1.0 }));
+            y += 2.0 * SORTEN[s].halb.y + 0.002;
+        }
+    };
+    const L: &str = "ladung_luftpalette";
+    const LF: &str = "ladung_luftpalette_fass";
+    const P: &str = "ladung_palette";
+    const PK: &str = "ladung_palette_kanister";
+    const G: &str = "ladung_kiste_gross";
+    const M: &str = "ladung_kiste_mittel";
+    const K: &str = "ladung_kiste_klein";
+    const F: &str = "ladung_fass";
+    for (k, was) in [&[L][..], &[L], &[LF], &[L], &[LF]].iter().enumerate() {
+        stapel(x0 + 5.0, z0 + 5.0 + 4.2 * k as f64, was);
+    }
+    for (k, was) in [&[P, PK][..], &[P], &[PK, PK], &[P, P], &[PK]].iter().enumerate() {
+        stapel(x0 + 4.6, z0 + 27.5 + 2.3 * k as f64, was);
+    }
+    for (k, was) in [&[G, G][..], &[G, M, K], &[G], &[M, M, K], &[M, K]].iter().enumerate() {
+        stapel(x0 + 4.4, z0 + 40.5 + 2.2 * k as f64, was);
+    }
+    for (x, z) in [(0.0, 0.0), (0.0, 0.66), (0.62, 0.32), (0.64, 0.98), (0.02, 1.34), (2.4, 0.6)] {
+        stapel(x0 + 4.3 + x, z0 + 52.5 + z, &[F]);
+    }
+    for (x, z) in [(0.0, 0.0), (0.1, 0.8), (1.0, 0.3)] {
+        stapel(x0 + 4.2 + x, z0 + 56.5 + z, &[K]);
+    }
+    stapel(x0 + 5.0, z0 + 62.0, &["ladung_aggregat"]);
+    // (the second row, room for the forklift before it)
+    for (k, was) in [&[L][..], &[LF], &[L]].iter().enumerate() {
+        stapel(x0 + 17.0, z0 + 5.0 + 4.2 * k as f64, was);
+    }
+    for (k, was) in [&[P][..], &[P, P], &[PK]].iter().enumerate() {
+        stapel(x0 + 16.6, z0 + 27.5 + 2.3 * k as f64, was);
+    }
+    v
 }
 
 /// what holds a load
@@ -695,6 +745,14 @@ impl Gefecht {
             }
         }
         (masse > raum.nutzlast).then_some("Zu viel Ladung für dieses Flugzeug.")
+    }
+
+    /// how much stands loose in the open hold of plane k (kg)
+    pub fn ladung_im_raum(&self, sim: &Simulation, k: usize) -> f64 {
+        if self.ladung.stuecke.is_empty() || !self.panzer[k].ladebereit(sim) {
+            return 0.0;
+        }
+        (0..self.ladung.stuecke.len()).filter(|&n| self.ladung.stuecke[n].halt == Halt::Frei && self.im_laderaum_von(sim, k, n).0 == Ort::Drin).map(|n| SORTEN[self.ladung.stuecke[n].sorte].masse).sum()
     }
 
     /// the planes' straps: tight while the hold is not open, off when it is

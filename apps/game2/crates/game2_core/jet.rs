@@ -444,7 +444,8 @@ impl Panzer {
         j.grund = if aussen {
             flugplatz::hindernis(l.pos.x, l.pos.z, crate::munster::fern(l.pos.x, l.pos.z))
         } else {
-            let von = l.transform_point(Vec3::new(0.0, 0.7, 0.0));
+            // (a plane that kneels is so far into the ground with its zero)
+            let von = l.transform_point(Vec3::new(0.0, 0.7 + j.kniet * self.bau.luft.as_ref().map_or(0.0, |f| f.kniet), 0.0));
             sim.world().ray_cast(von, -Vec3::Y, 9000.0, &filter).map_or(l.pos.y - 9000.0, |(_, h)| h.point.y)
         };
         f.ueber = l.pos.y - j.grund;

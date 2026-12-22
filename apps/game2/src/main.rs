@@ -72,6 +72,7 @@ mod bild_bank;
 mod bild_leute;
 mod bild_munster;
 mod bild_krater;
+mod bild_ladung;
 mod bild_flugplatz;
 mod bild_jet;
 mod bild_weite;

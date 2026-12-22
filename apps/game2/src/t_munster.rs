@@ -1001,6 +1001,9 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     if will("anhaenger") {
         crate::t_anhaenger::bilder(&mut st, &mut foto)?;
     }
+    if will("ladung") {
+        crate::t_ladung::bilder(&mut st, &mut foto)?;
+    }
     // (--nur krater, or one of its pictures)
     if nur.as_ref().is_none_or(|l| l.iter().any(|x| x.starts_with("krater") || "krater".starts_with(x.as_str()))) {
         crate::t_krater::bilder(&mut st, &mut foto, &will, m)?;

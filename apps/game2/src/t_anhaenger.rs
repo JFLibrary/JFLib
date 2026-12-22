@@ -745,7 +745,7 @@ fn gleich(c: &mut Ctx) -> Result<(), String> {
 /// a picture from a place to a place, with a field of view (degrees)
 pub type Foto<'a> = dyn FnMut(&mut crate::bilder::Studio, &str, Vec3, Vec3, f64) -> Result<(), String> + 'a;
 
-fn hinsetzen(s: &mut Spiel, k: usize, o: Vec3, gier: f64) {
+pub fn hinsetzen(s: &mut Spiel, k: usize, o: Vec3, gier: f64) {
     if let Some((i, m)) = s.gefecht.as_ref().map(|g| (g.panzer[k].koerper, g.panzer[k].bau.mitte)) {
         let l = game2_core::panzer::lage_von(o, gier);
         s.sim.set_iso(i, Iso::new(l.transform_point(m), l.rot));

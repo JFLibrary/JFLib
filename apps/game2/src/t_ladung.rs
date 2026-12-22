@@ -26,6 +26,7 @@ pub fn run(c: &mut Ctx) {
     e.push(nicht(c));
     e.push(flug(c));
     e.push(zurueck(c));
+    e.push(auf_dem_platz(c));
     for r in e {
         if let Err(e) = r {
             c.check(false, || e);
@@ -70,17 +71,25 @@ fn hub(s: &Spiel) -> f64 {
 
 /// along the line x (m to the east of the plain's middle), ahead (v > 0) or back, until its middle is at z
 pub fn fahren(s: &mut Spiel, x: f64, z: f64, v: f64) {
-    let nach = lage(s).rot.rotate(Vec3::Z).z.signum() * v.signum();
+    let hier = lage(s).pos.z;
+    strecke(s, [XJ + x, hier], [XJ + x, z], v);
+}
+
+/// along the line from a to b (x, z), ahead (v > 0) or backwards, until its middle is there; then it brakes
+pub fn strecke(s: &mut Spiel, a: [f64; 2], b: [f64; 2], v: f64) {
+    let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+    let l = physics::math::sqrt(dx * dx + dz * dz).max(1e-6);
+    let d = Vec3::new(dx / l, 0.0, dz / l);
+    let h = d * v.signum();
+    let links = Vec3::new(h.z, 0.0, -h.x);
     for _ in 0..60 * 60 {
         let i = lage(s);
-        let vorn = i.rot.rotate(Vec3::Z);
-        let rest = (z - i.pos.z) * nach;
+        let weg = i.pos - Vec3::new(b[0], i.pos.y, b[1]);
+        let rest = -weg.dot(d);
         if rest < 0.0 {
             break;
         }
-        // (its left is x where it looks along z)
-        let links = if vorn.z > 0.0 { 1.0 } else { -1.0 };
-        let (ab, dreh) = ((i.pos.x - XJ - x) * links, vorn.x * links);
+        let (ab, dreh) = (weg.dot(links), i.rot.rotate(Vec3::Z).dot(links));
         let lenk = if v > 0.0 { 0.8 * ab + 2.5 * dreh } else { 0.8 * ab - 2.5 * dreh };
         let t = p(s).tempo(&s.sim);
         let soll = v * (0.3 + rest).min(1.0);
@@ -391,6 +400,27 @@ fn flug(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
+/// on the training area itself, on its own ground: everything stands still, the plane kneels on its apron
+fn auf_dem_platz(c: &mut Ctx) -> Result<(), String> {
+    let mut s = crate::t_munster::spiel(&crate::app::munster_gelaende())?;
+    let viele = game2_core::ladung::aufstellung().len();
+    let wo = |s: &Spiel| s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.lagen(&s.sim));
+    lauf(&mut s, 60, &NICHTS);
+    let a = wo(&s);
+    lauf(&mut s, 60 * 10, &NICHTS);
+    let weit = a.iter().zip(wo(&s)).map(|(a, b)| a.zip(b).map_or(99.0, |(a, b)| (a.pos - b.pos).length().max(1.0 - b.rot.rotate(Vec3::Y).y))).fold(0.0, f64::max);
+    c.check(a.len() == viele && viele >= 35 && weit < 0.01, || format!("{} von {viele} Lasten stehen auf dem Platz, sie rutschen {weit:.3} m", a.len()));
+    let c5 = s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art == Art::C5)).ok_or("keine C-5")?;
+    s.benutzen(&format!("panzer:{c5}"));
+    lauf(&mut s, 60, &NICHTS);
+    let oben = lage(&s).pos.y;
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 60 * 26, &NICHTS);
+    let (tief, ganz) = (oben - lage(&s).pos.y, p(&s).schaden.struktur);
+    c.check((tief - 1.15).abs() < 0.04 && ganz == 1.0, || format!("C-5: auf dem Platz kniet sie {tief:.2} m tief, heil {ganz:.2}"));
+    Ok(())
+}
+
 fn zurueck(c: &mut Ctx) -> Result<(), String> {
     let mut s = mit_stapler(12.0)?;
     let n = dazu(&mut s, "ladung_palette", 0.0, 0.0, 0.0, 0.0);
@@ -405,3 +435,62 @@ fn zurueck(c: &mut Ctx) -> Result<(), String> {
     c.check(halt(&s, n) == Halt::Frei && i.pos.length() - XJ.abs() < 0.1 && i.pos.z.abs() < 0.02 && i.pos.y.abs() < 0.02, || format!("nach R steht die Palette bei {:?}, {:?}", i.pos, halt(&s, n)));
     Ok(())
 }
+
+/// the loads on the training area: where they wait, on the forks, up the ramp of the C-5, in its hold
+pub fn bilder(st: &mut crate::bilder::Studio, foto: &mut crate::t_anhaenger::Foto) -> Result<(), String> {
+    let finde = |s: &Spiel, a: Art| s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art == a));
+    let (Some(c5), Some(stapler)) = (finde(&st.s, Art::C5), finde(&st.s, Art::Stapler)) else { return Err(String::from("C-5 oder Stapler fehlt")) };
+    let y = game2_core::flugplatz::PLATZ_Y;
+    let o = |x: f64, h: f64, z: f64| Vec3::new(x, y + h, z);
+    foto(st, "ladung_platz", o(-949.0, 5.6, 240.0), o(-926.0, 0.4, 266.0), 52.0)?;
+    foto(st, "ladung_paletten", o(-941.5, 2.3, 262.5), o(-930.0, 0.7, 272.0), 50.0)?;
+    foto(st, "ladung_kisten", o(-938.0, 2.0, 280.0), o(-930.8, 0.6, 288.0), 52.0)?;
+    foto(st, "ladung_faesser", o(-938.0, 2.1, 289.5), o(-930.0, 0.6, 296.5), 52.0)?;
+    // ---- the plane open, some pallets in it already
+    st.s.benutzen(&format!("panzer:{c5}"));
+    lauf(&mut st.s, 60, &NICHTS);
+    st.s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut st.s, 60 * 26, &NICHTS);
+    let l = st.s.gefecht.as_ref().map(|g| g.panzer[c5].lage(&st.s.sim)).ok_or("kein Gefecht")?;
+    if let Some(g) = st.s.gefecht.as_mut() {
+        for (n, x, z) in [("ladung_luftpalette", 0.0, 13.0), ("ladung_luftpalette_fass", 0.0, 10.4), ("ladung_luftpalette", 0.0, 7.8), ("ladung_palette", 1.4, 5.6), ("ladung_palette_kanister", -1.4, 5.6), ("ladung_kiste_gross", 1.5, 4.2)] {
+            g.ladung.dazu(&mut st.s.sim, nr(n), l.transform_point(Vec3::new(x, 2.56, z)), 0.0);
+        }
+    }
+    // ---- the forklift fetches one of the row and goes round to the tail
+    st.s.benutzen(&format!("panzer:{stapler}"));
+    let z = game2_core::flugplatz::PARK[1] + 5.0 + 3.0 * 4.2;
+    crate::t_anhaenger::hinsetzen(&mut st.s, stapler, o(-944.0, 0.05, z), -core::f64::consts::FRAC_PI_2);
+    lauf(&mut st.s, 90, &NICHTS);
+    arm(&mut st.s, 0, -1.0, |_| false);
+    let x = game2_core::flugplatz::PARK[0] + 5.0 - 2.72 - 1.12;
+    strecke(&mut st.s, [-944.0, z], [x, z], 0.9);
+    arm(&mut st.s, 0, 1.0, |s| hub(s) > 0.22);
+    strecke(&mut st.s, [x, z], [-946.0, z], -1.5);
+    let g = lage(&st.s);
+    foto(st, "ladung_stapler", g.transform_point(Vec3::new(5.4, 2.3, 7.6)), g.transform_point(Vec3::new(0.0, 1.3, 1.6)), 48.0)?;
+    let cx = game2_core::flugplatz::SCHWER_STAND[0];
+    // (set over behind the tail with what it carries)
+    let (alt, neu) = (lage(&st.s), game2_core::panzer::lage_von(o(cx, 0.05, 234.0), 0.0));
+    if let Some((g, body)) = st.s.gefecht.as_ref().map(|g| (&g.panzer[stapler], &g.ladung)) {
+        let mit: Vec<_> = body.stuecke.iter().filter(|x| matches!(x.halt, Halt::Gabel { .. })).map(|x| x.koerper).chain([g.koerper]).collect();
+        for k in mit {
+            if let Some(i) = st.s.sim.iso(k) {
+                st.s.sim.set_iso(k, neu.mul(&alt.inv_mul(&i)));
+            }
+        }
+    }
+    lauf(&mut st.s, 60, &NICHTS);
+    strecke(&mut st.s, [cx, 262.0], [cx, 226.0], 2.0);
+    let g = lage(&st.s);
+    foto(st, "ladung_rampe", g.transform_point(Vec3::new(-8.5, 2.6, -8.0)), g.transform_point(Vec3::new(0.0, 2.2, 4.0)), 55.0)?;
+    let ziel = l.transform_point(Vec3::new(0.0, 0.0, 0.5)).z;
+    strecke(&mut st.s, [cx, 262.0], [cx, ziel], 1.5);
+    foto(st, "ladung_laderaum", l.transform_point(Vec3::new(-1.9, 4.6, -6.5)), l.transform_point(Vec3::new(0.2, 3.4, 4.0)), 68.0)?;
+    arm(&mut st.s, 0, -1.0, |_| false);
+    strecke(&mut st.s, [cx, ziel], [cx, 226.0], -1.5);
+    foto(st, "ladung_c5", l.transform_point(Vec3::new(1.2, 3.6, -19.0)), l.transform_point(Vec3::new(0.0, 3.5, 0.0)), 58.0)?;
+    foto(st, "ladung_c5_heck", l.transform_point(Vec3::new(15.0, 4.5, -47.0)), l.transform_point(Vec3::new(0.0, 4.0, -18.0)), 52.0)?;
+    Ok(())
+}
+

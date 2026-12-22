@@ -1,0 +1,24 @@
+// (Munster) Ladung für Flugzeuge und Anhänger: art=luftpalette, luftpalette_fass, palette, palette_kanister, kiste_gross, kiste_mittel,
+// kiste_klein, fass, aggregat (ladung_bau.jfs; die Maße: game2_core/ladung.rs).
+//   modeltool ladung.jfs --param art=palette --out DIR --cameras --pruefen
+let L = import("ladung_bau.jfs")
+let art = params.get("art", "palette")
+import("ladung_material.jfs").all()
+model.name("Ladung ${art}")
+let teile = L.ARTEN[art]()
+for t in teile { model.add(t.m, t.mat, t.name) }
+// (Leisten und Beschläge sitzen einen Hauch in den Brettern, Gurte aufeinander; eine Kiste steht auf der anderen)
+model.allow("*", "*", 0.012)
+model.allow(["*netz", "*gurte", "*baender", "*schnur"], "*", 0.030)
+model.allow("*griffe", "*", 0.020)
+model.allow("*spund", "*fass", 0.030)
+model.allow(["*dichtung", "*kern"], "*", 0.030)
+model.allow("*kanister", ["*kanister", "*latten"], 0.026)
+model.allow(["*beschlaege", "*verschluesse", "*kanten", "*ringe"], "*", 0.024)
+model.allow(["rahmen", "auspuff", "dach", "gehaeuse", "schaltfeld", "steckdosen", "kuehler*", "tueren", "gitter grund", "lamellen"], "*", 0.04)
+model.exempt("*", ["free_end", "hidden", "coincident", "open"])
+model.expect_fit()
+model.budget(80000)
+let g = art.starts_with("luft") || art == "aggregat" ? 1.0 : 0.46
+model.camera("schraeg", [3.4 * g, 2.6 * g, 3.8 * g], [0, 0.85 * g, 0], 42, 1300, 900)
+model.camera("hinten", [-3.6 * g, 1.9 * g, -3.4 * g], [0, 0.85 * g, 0], 42, 1300, 900)

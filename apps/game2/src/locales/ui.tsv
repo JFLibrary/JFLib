@@ -494,6 +494,31 @@ C-5 Super Galaxy	C-5 Super Galaxy
 Fahrzeug in der C-5 gesichert.	Vehicle secured in the C-5.
 In den Geländestapler steigen	Get into the rough-terrain forklift
 Geländestapler	Rough-terrain forklift
+Im Laderaum: {} kg  ·  T: schließen und sichern	In the hold: {} kg  ·  T: close and secure
+Auf der Gabel: {} kg  ·  1, dann S: absetzen  ·  B: fahren	On the forks: {} kg  ·  1, then S: set down  ·  B: drive
+Auf der Gabel: {} kg  ·  B: absetzen	On the forks: {} kg  ·  B: set down
+Zu schwer für die Gabel: {} kg	Too heavy for the forks: {} kg
+Noch {} cm einfahren	Drive in another {} cm
+1, dann W: anheben	1, then W: lift
+B: anheben	B: lift
+gerade davor fahren	line up straight in front of it
+Gabel {} cm höher	forks {} cm higher
+Gabel {} cm tiefer	forks {} cm lower
+{} cm nach links	{} cm to the left
+{} cm nach rechts	{} cm to the right
+noch {} m	{} m to go
+Erst die Last auf der Gabel absetzen.	Set down the load on the forks first.
+Auf der Laderampe steht noch Ladung.	There is still cargo on the ramp.
+Zu viel Ladung für dieses Flugzeug.	Too much cargo for this aircraft.
+Luftpalette mit Kisten	Air cargo pallet with boxes
+Luftpalette mit Fässern	Air cargo pallet with drums
+Palette mit Kisten	Pallet with boxes
+Palette mit Kanistern	Pallet with jerrycans
+Große Kiste	Large box
+Kiste	Box
+Kleine Kiste	Small box
+Fass	Drum
+Stromaggregat	Generator set
 Gabel heben	Lift
 Mast neigen	Tilt mast
 Zinkenabstand	Fork spacing
