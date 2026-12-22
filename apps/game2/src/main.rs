@@ -185,6 +185,7 @@ mod t_schiessbahn;
 mod t_schiessbahn_bilder;
 mod t_nebel;
 mod t_fluss;
+mod t_faltbruecke;
 mod t_schwimmbruecke;
 mod t_schwimmbruecke_bilder;
 mod ponton_hud;

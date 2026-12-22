@@ -1,0 +1,71 @@
+// (Munster) Der KrAZ-6322 PMP, der Lkw der Faltschwimmbrücke PMP: der KrAZ-6322 ohne Pritsche und Waffe, mit dem Rollengestell für einen gefalteten Ponton.
+// FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf, lenkung); dazu
+//   ladung=1            ein Kasten so groß wie der gefaltete Ponton auf den Rollen; kippen=GRAD um die letzte Rolle, raus=METER hinausgeschoben
+//   besatzung=1, 2      die Figur des Spiels auf dem Platz des Fahrers, des Beifahrers
+//   bild=NAME,NAME      nur diese Bilder
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let kf = import("kamaz_fahrerhaus.jfs")
+let sm = import("kamaz_5350_material.jfs")
+let km = import("kraz_6322_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("kraz_pmp_masse.jfs")
+let ka = import("kraz_6322_kabine.jfs")
+let inn = import("kraz_6322_innen.jfs")
+let fw = import("kraz_6322_fahrwerk.jfs")
+let ge = import("kraz_6322_gelenke.jfs")
+let gs = import("kraz_pmp_gestell.jfs")
+let zustand = params.get("zustand", "heil")
+
+mat.all()
+pm.all()
+kf.all()
+sm.all()
+km.all()
+
+// (ohne die Nummern des KrAZ-6322)
+fn wanne() { return [p for p in ka.teile() if p.name != "wanne nummer bug"] + inn.teile() + fw.teile() + fw.motor() + gs.teile() + gs.luke() }
+fn gelenk(n) { return [p for p in ge.gelenk(n) if !p.name.ends_with(" nummer")] }
+fn wrack(z) { return import("kraz_pmp_wrack.jfs").wrack(z) }
+
+let T = {wanne: wanne, antenne: fw.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: gelenk, wrack: wrack}
+bau.bauen(M, T, "KrAZ-6322 PMP", {antrieb: "rad"})
+if int(params.get("ladung", 0)) == 1 { model.add(gs.paket(float(params.get("kippen", 0)), float(params.get("raus", 0))), "kraz_6322_gruen_lack", "ladung") }
+
+let bild = params.get("bild", "")
+if bild == "" { bau.kameras(M, 9.6) }
+let kam = fn(n, a, z, fov) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("flanke", [14.5, 1.9, -0.3], [0.0, 1.6, -0.3], 40)
+kam("flanke_r", [-14.5, 1.9, -0.3], [0.0, 1.6, -0.3], 40)
+kam("foto", [6.4, 1.8, 7.6], [0.1, 1.5, 0.2], 52)
+kam("hinten", [-5.2, 2.7, -8.8], [0.0, 1.5, -2.0], 46)
+kam("hinten_l", [4.6, 1.8, -8.2], [0.1, 1.35, -2.8], 46)
+kam("front", [0.0, 1.9, 11.5], [0.0, 1.60, 4.0], 28)
+kam("gestell", [2.8, 4.6, -6.6], [0.0, 1.4, -2.2], 52)
+kam("gestell_r", [-3.6, 3.4, -1.0], [0.0, 1.4, -2.0], 58)
+kam("winde", [1.9, 2.9, -1.7], [0.0, 1.5, 0.35], 46)
+kam("heck", [-2.2, 1.9, -7.4], [0.0, 1.25, -4.5], 42)
+kam("heck_nah", [1.5, 1.75, -6.3], [0.45, 1.33, -4.8], 44)
+kam("seite", [4.0, 1.4, -3.6], [0.9, 1.15, -3.4], 48)
+kam("dach", [1.8, 4.6, 3.8], [-0.2, 2.9, 1.8], 36)
+kam("unten", [3.6, 0.30, -7.2], [0.0, 1.0, -2.8], 52)
+kam("oben", [0.0, 15.0, -0.3], [0.0, 0.0, -0.301], 42)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("wrack_v", [-6.0, 3.0, 7.6], [0.0, 1.2, 0.6], 50)
+kam("wrack_h", [5.6, 3.4, -8.2], [0.0, 1.2, -1.6], 50)
+kam("wrack_l", [7.4, 2.8, 3.4], [0.0, 1.2, -0.2], 56)
+kam("wrack_oben", [-4.6, 6.0, -5.0], [0.0, 1.2, -1.4], 52)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1 oder 2), wie das Spiel sie setzt; nur für die Bilder
+let nr = int(params.get("besatzung", 0))
+if nr > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[nr - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz_seite", [p[0] + 2.4, p[1] + 0.45, p[2] + 0.3], [p[0], p[1] + 0.05, p[2] + 0.2], 46, 1600, 1000)
+}

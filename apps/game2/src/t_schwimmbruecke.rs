@@ -8,6 +8,7 @@
 //   faehre       a battle tank onto one link alone: it floods and goes down; onto two: over the river and off again on the other bank
 //   bruecke      the crews build it alone: every link in its place, the ramps on both banks; a battle tank drives over it, each link gives way
 //                under it and comes up again; the crews take it down and stand where they stood
+//   (t_faltbruecke.rs) abladen, boot, faehrbau: the links of the ribbon bridges, their lorries and boats
 //   treffer      a link that is hit goes down, the others hold, the bridge has a gap; R puts all of them back
 
 use alloc::format;
@@ -50,6 +51,7 @@ pub fn run(c: &mut Ctx) {
     lauf("faehre", &mut |c| faehre(c, &g));
     lauf("bruecke", &mut |c| bruecke(c, &g));
     lauf("treffer", &mut |c| treffer(c, &g));
+    crate::t_faltbruecke::teile(&mut |n, f| lauf(n, &mut |c| f(c, &g)));
 }
 
 /// the training area with these kinds alone (their place, their yaw)
@@ -111,7 +113,8 @@ pub(crate) fn aufs_wasser(s: &mut Spiel, k: usize, x: f64, z: f64, gier: f64) {
     let p = &mut g.panzer[k];
     let bau = p.bau.clone();
     let rot = Quat::from_axis_angle(Vec3::Y, gier + PI);
-    let l = Iso::new(Vec3::new(x, fluss::SPIEGEL - 1.30, z), rot);
+    let tief = bau.ponton.as_ref().map_or(1.30, |a| if a.gefaltet > 0 { 0.15 } else if a.boot { 0.60 } else { 1.30 });
+    let l = Iso::new(Vec3::new(x, fluss::SPIEGEL - tief, z), rot);
     s.sim.set_iso(p.koerper, Iso::new(l.transform_point(bau.mitte), rot));
     s.sim.set_velocity(p.koerper, Vec3::ZERO, Vec3::ZERO);
     if let (Some(q), Some(a)) = (p.ponton.as_mut(), bau.ponton.as_ref()) {
@@ -146,15 +149,24 @@ fn angaben(c: &mut Ctx) -> Result<(), String> {
         let Some(a) = &b.ponton else { continue };
         n += 1;
         let name = b.art.name();
-        let zu: f64 = b.wasser.rumpf.iter().map(|k| k.raum()).sum();
-        let auf: f64 = zu + a.auf.iter().filter(|k| k.1.is_none()).map(|k| k.2.raum()).sum::<f64>();
+        if a.boot {
+            let voll: f64 = b.wasser.rumpf.iter().map(|k| k.raum()).sum();
+            c.check(1000.0 * voll > 1.5 * b.w.masse, || format!("{name}: schwimmt nicht sicher ({voll:.1} m³)"));
+            c.check(alle.iter().any(|x| x.antriebslos() && x.ponton.as_ref().is_some_and(|q| q.bauart == a.bauart)), || format!("{name}: es gibt kein Glied für dieses Boot"));
+            continue;
+        }
+        let fest: f64 = b.wasser.rumpf.iter().map(|k| k.raum()).sum();
+        // (what only floats folded in does not float folded out)
+        let zu = fest + a.zu.iter().map(|k| k.1.raum()).sum::<f64>();
+        let auf: f64 = fest + a.auf.iter().filter(|k| k.1.is_none()).map(|k| k.2.raum()).sum::<f64>();
         c.note(&format!("{name}: {:.0} t, eingeklappt trägt das Wasser {:.0} t, ausgeklappt {:.0} t; {:.2} m Brücke je Glied", b.w.masse / 1000.0, zu, auf, a.teilung));
         c.check(1000.0 * zu > 1.25 * b.w.masse, || format!("{name}: schwimmt eingeklappt nicht sicher ({zu:.1} m³)"));
         let rest = 1000.0 * auf - b.w.masse;
         // (a long one has its ends' room in reserve: what stands off its middle must not push one under)
         c.check(if a.quer { (rest - a.traegt).abs() < 0.15 * a.traegt } else { rest > a.traegt && rest < 1.6 * a.traegt }, || format!("{name}: trägt {:.0} t, in der Datei stehen {:.0} t", rest / 1000.0, a.traegt / 1000.0));
         // (a ferry from one alone carries the tank, of short ones it takes two)
-        c.check(if !a.quer { rest > 1.1 * leo } else { rest < leo && 2.0 * rest > 1.25 * leo }, || format!("{name}: ein Glied trägt {:.0} t, zwei {:.0} t; der Leopard 2 wiegt {:.0} t", rest / 1000.0, 2.0 * rest / 1000.0, leo / 1000.0));
+        // (a ribbon bridge's link is light: three of them)
+        c.check(if b.antriebslos() { rest < leo && 3.0 * rest > 1.3 * leo } else if !a.quer { rest > 1.1 * leo } else { rest < leo && 2.0 * rest > 1.25 * leo }, || format!("{name}: ein Glied trägt {:.0} t, zwei {:.0} t; der Leopard 2 wiegt {:.0} t", rest / 1000.0, 2.0 * rest / 1000.0, leo / 1000.0));
         // ---- the plates end where the next link's begin, the ramps begin on them
         for e in 0..2 {
             let r = a.raus(e);

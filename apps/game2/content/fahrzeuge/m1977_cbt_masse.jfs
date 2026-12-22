@@ -1,0 +1,69 @@
+// (Munster) Die Maße des M1977 CBT (8x8, der Lkw der Faltschwimmbrücke des US-Heeres auf dem Fahrgestell des HEMTT: flaches Fahrerhaus ganz vorn, dahinter
+// Motorkasten mit liegendem Ersatzrad, der Hakenarm, die Palette mit Rollen für einen gefalteten Ponton): was PANZER.md und FAHRZEUG.md verlangen, dazu
+// LADEGESTELL.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte des Wagens
+// (10,2 m lang, 2,44 m breit, das Dach des Fahrerhauses 2,64 m, das Ersatzrad 2,9 m hoch).
+let NAME = "M1977 CBT"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die zwei vorderen lenken; Reifen 16.00 R 20
+let ACHSEN_Z = [3.160, 1.636, -2.170, -3.700]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.670
+let ROLLE_Y = 0.670
+let AUS = 0.18
+let EIN = 0.16
+let SPUR = 1.003
+let SPUR_JE = [1.003, 1.003, 1.003, 1.003]
+let REIFEN = 0.430
+let KETTENBREITE = 0.430
+// (die zweite Achse schlägt weniger ein: beide laufen um denselben Punkt in der Mitte der Hinterachsen; Wendekreis etwa 30 m)
+let LENKEN = [1.0, 0.77, 0.0, 0.0]
+let EINSCHLAG = 30
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet
+let DACH = 2.640
+let TURM_X = 0
+let TURM_Z = 3.900
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[1.020, 2.500, 3.250]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt: die zwei Türen, vorn angeschlagen
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.221, 1.200, 4.536], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.221, 1.200, 4.536], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+]
+
+// ---- die Hüften: der Fahrer (links), der Beifahrer; das Auge des Fahrers
+let INSASSEN = [[0.660, 1.620, 3.830, 0], [-0.660, 1.620, 3.830, 0]]
+let FAHRERSICHT = "kabine"
+let SEHSCHLITZ = [0.660, 2.370, 3.830]
+
+// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
+let HAKEN = [0.0, 0.960, -4.985]
+
+// ---- wo der gefaltete Ponton liegt: die Mitte seiner Unterseite auf den Rollen, dazu z der letzten Rolle, über die er hinausgleitet und kippt.  Frei ist
+// ein Kasten von 6,95 m Länge, 3,30 m Breite und 2,35 m Höhe: er beginnt bei z = 0,35 vor den Puffern und steht hinten 1,5 m über den Wagen hinaus
+let LADEGESTELL = {bauart: "irb", unten: [0.0, 1.660, -3.125], heck: -4.950}
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.720, 0.010]
+let WANNE_HALB = [1.220, 1.020, 5.070]
+let WASSER = {watet: 1.2}

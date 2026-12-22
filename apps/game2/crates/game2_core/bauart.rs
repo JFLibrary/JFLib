@@ -375,6 +375,8 @@ pub struct Bauart {
     pub wasser: crate::wasser::Angaben,
     /// (schwimmbruecke.rs) a link of a floating bridge
     pub ponton: Option<crate::schwimmbruecke::Angaben>,
+    /// it carries a link of a floating bridge (faltbruecke.rs)
+    pub ladegestell: Option<crate::faltbruecke::Ladegestell>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -456,7 +458,12 @@ fn jetteile(j: &Wert) -> Result<crate::jet::Jetteile, String> {
 impl Bauart {
     /// a trailer that carries (a bed with sides that fold down) instead of a gun
     pub fn lastanhaenger(&self) -> bool {
-        self.gezogen.is_some() && self.w.waffen.is_empty()
+        self.gezogen.is_some() && self.w.waffen.is_empty() && self.ponton.is_none()
+    }
+
+    /// a link of a floating bridge without an engine: nobody sits in it, a lorry carries it, a boat pushes it
+    pub fn antriebslos(&self) -> bool {
+        self.gezogen.is_some() && self.ponton.is_some()
     }
 
     /// the joints of a bridge in the order they go out (back in the other one): first what puts its pieces together, then what carries
@@ -803,6 +810,7 @@ impl Bauart {
         let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
         let wasser = crate::wasser::Angaben::lesen(&d, kette, gezogen.is_none(), w.masse)?;
         let ponton = crate::schwimmbruecke::Angaben::lesen(&d, &gelenke)?;
+        let ladegestell = crate::faltbruecke::Ladegestell::lesen(&d)?;
         let b = Bauart {
             art,
             w,
@@ -878,6 +886,7 @@ impl Bauart {
             }).transpose()?,
             wasser,
             ponton,
+            ladegestell,
             luft,
             haut: {
                 let mut v: Vec<f64> = koerper.iter().filter(|k| k.gruppe == Gruppe::Wanne).flat_map(|k| k.platten.iter().map(|p| p.1)).collect();
@@ -892,7 +901,9 @@ impl Bauart {
             daempfer,
             ruhe,
         };
-        if (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
+        // (what only floats has its wheels on paper, within its hull)
+        let schwebt = b.antriebslos() || b.ponton.as_ref().is_some_and(|a| a.boot);
+        if !schwebt && (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
             return Err(format!("ROLLE_Y ist {}, BOLZEN_Y + AUF_ROLLE + ROLLE_R sind {}", b.rolle_y, b.bolzen_y + b.auf_rolle + b.rolle_r));
         }
         if kette && (b.glieder < 40 || b.glieder > 200) {

@@ -120,5 +120,10 @@ let PONTON = {
   tempo: [2.000, 1.300, 1.000],
   traegt: 34000,
   ueberspuelt: 0.050,
+  // am Ufer stützen die Rampen ihr Ende so viel stärker als bei den anderen: drei Glieder unter einem Kampfpanzer
+  stuetzt: 4.0,
+  // so viele Körper der Panzerung stehen für das gefaltete Paket; so viel Wasser bewegt sich mit (kg)
+  gefaltet: 4,
+  mitwasser: 20000,
   umriss: [4.3, 3.45, 0.0],
 }

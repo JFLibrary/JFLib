@@ -1,8 +1,10 @@
 // (Munster) Bleche und innere Teile des Boots M30 BEB (PANZER.md), in Millimetern: ein Rumpf aus dünnem Blech, nichts daran ist gepanzert.
 let KOERPER = [
   // ---- der Rumpf bis zum Deck, vorn höher
-  {gruppe: "wanne", art: "zy", von: -1.500, bis: 1.500, punkte: [[-3.500, 0.060], [-3.250, 0.000], [1.800, 0.000], [2.800, 0.260], [3.500, 0.620], [3.500, 1.350], [1.950, 1.150], [-3.500, 1.150]],
-   platten: ["Boden", "Boden", "Boden", "Boden", "Bug", "Deck", "Deck", "Heck"], dicke: [5, 5, 5, 5, 6, 5, 5, 5], seite: 5, seitenname: "Bordwand"},
+  {gruppe: "wanne", art: "zy", von: -1.500, bis: 1.500, punkte: [[-3.500, 0.060], [-3.250, 0.000], [1.800, 0.000], [2.800, 0.260], [3.500, 0.620], [3.500, 1.150], [-3.500, 1.150]],
+   platten: ["Boden", "Boden", "Boden", "Boden", "Bug", "Deck", "Heck"], dicke: [5, 5, 5, 5, 6, 5, 5], seite: 5, seitenname: "Bordwand"},
+  {gruppe: "wanne", art: "zy", von: -1.500, bis: 1.500, punkte: [[1.950, 1.150], [3.500, 1.150], [3.500, 1.350]],
+   platten: ["Deck", "Bug", "Deck"], dicke: [5, 6, 5], seite: 5, seitenname: "Bordwand"},
   // ---- die Kabine
   {gruppe: "wanne", art: "zy", von: -1.050, bis: 1.050, punkte: [[-0.200, 1.160], [1.810, 1.160], [1.810, 1.570], [1.550, 2.520], [-0.200, 2.520]],
    platten: ["Deck", "Kabine", "Frontscheibe", "Kabinendach", "Kabine"], dicke: [5, 4, 8, 4, 4], seite: 4, seitenname: "Kabine"},

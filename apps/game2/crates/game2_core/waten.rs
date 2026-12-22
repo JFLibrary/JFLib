@@ -84,10 +84,13 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
     // ---- what runs in, what runs out again
     let zu_tief = p.wasser.tiefe - bau.wasser.watet;
     let voll = p.wasser.rumpf.voll;
-    let je = if tot && p.wasser.tiefe > 0.3 {
+    // (a bay of a bridge and a boat lie flat in the water)
+    let flach = bau.antriebslos() || bau.ponton.as_ref().is_some_and(|a| a.boot);
+    let im_wasser = p.wasser.tiefe > if flach { 0.03 } else { 0.3 };
+    let je = if tot && im_wasser {
         0.2
     } else if schwimmt {
-        if p.wasser.tiefe > 0.3 { p.wasser.leck / max(raum, 1e-6) } else { -0.04 }
+        if im_wasser { p.wasser.leck / max(raum, 1e-6) } else { -0.04 }
     } else if zu_tief > 0.05 {
         clamp(0.05 + 0.12 * zu_tief, 0.05, 0.25)
     } else if zu_tief < -0.2 {

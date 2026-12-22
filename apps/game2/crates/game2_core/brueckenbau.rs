@@ -562,7 +562,7 @@ impl Gefecht {
         }
     }
 
-    fn eingeklappt(&self, i: usize) -> bool {
+    pub(crate) fn eingeklappt(&self, i: usize) -> bool {
         let p = &self.panzer[i];
         p.bau.ponton.as_ref().is_none_or(|a| a.schwimmer.iter().all(|&k| p.gelenke[k] == p.bau.gelenke[k].ruhe))
     }
@@ -607,7 +607,7 @@ impl Gefecht {
     }
 
     /// the place the jets hold a link at goes towards another, gently at both ends
-    fn fuehren(&mut self, i: usize, ziel: [f64; 3], tempo: f64) {
+    pub(crate) fn fuehren(&mut self, i: usize, ziel: [f64; 3], tempo: f64) {
         let Some(q) = self.panzer[i].ponton.as_mut() else { return };
         let Some(h) = q.halt else { return };
         let d = Vec3::new(ziel[0] - h[0], 0.0, ziel[1] - h[1]);
@@ -620,7 +620,7 @@ impl Gefecht {
     }
 
     /// it waits where it is
-    fn fuehren_halt(&mut self, i: usize) {
+    pub(crate) fn fuehren_halt(&mut self, i: usize) {
         if let Some(q) = self.panzer[i].ponton.as_mut() {
             (q.tempo_bau, q.fahrt) = (0.0, [0.0; 3]);
         }

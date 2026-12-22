@@ -67,7 +67,7 @@ let PONTON = {
   boot: 1,
   quer: 0,
   gleich: 0,
-  teilung: 7.000,
+  teilung: 7.280,
   hoehe: 1.15,
   mitte: 0.0,
   deck: [],

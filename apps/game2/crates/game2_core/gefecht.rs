@@ -304,6 +304,7 @@ impl Gefecht {
         self.panzer.push(Panzer::neu(sim, dinge, &self.bau[art.nr()], nr, steht.0, steht.1));
         self.ki.push(Ki::neu(nr));
         self.faellt.push(0.0);
+        self.aufladen(sim);
     }
 
     /// the last one put up fights for this side
@@ -334,7 +335,9 @@ impl Gefecht {
             let (art, a, b) = self.aufstellung[i];
             let (mut ort, gier) = if kampf { b } else { a };
             // (onto the street, wherever its height is)
-            if let Some((_, h)) = sim.world().ray_cast(ort + Vec3::new(0.0, 14.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 40.0, &Filter::mask(EBENE_WELT)) {
+            // (a boat lies on the water)
+            let boot = self.bau[art.nr()].ponton.as_ref().is_some_and(|a| a.boot);
+            if let Some((_, h)) = sim.world().ray_cast(ort + Vec3::new(0.0, 14.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 40.0, &Filter::mask(EBENE_WELT)).filter(|_| !boot) {
                 ort.y = h.point.y + 0.02;
             }
             // (a helicopter begins the fight in the air: on the ground it would be a target)
@@ -374,7 +377,7 @@ impl Gefecht {
                 *w = g.ruhe;
             }
         }
-        self.schwimm_neu();
+        self.schwimm_neu(sim);
         self.meldung = None;
         self.sieger = None;
     }
@@ -465,7 +468,7 @@ impl Gefecht {
             if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
             let ich = spieler.filter(|_| i == self.mein);
             // (brueckenbau.rs) a bridge vehicle's crew on its way; the player in it watches
-            let bau = self.bau_auftrag(sim, i);
+            let bau = self.falt_auftrag(sim, i).or_else(|| self.bau_auftrag(sim, i));
             let gefahren = ich.zip(bau).map(|(b, a)| Befehl { vor: a.vor, seite: a.seite, bremse: a.bremse, ..*b });
             let ich = gefahren.as_ref().or(ich);
             let will = ich.map(|b| (b.vor, b.seite, b.quer)).or(bau.map(|a| (a.vor, a.seite, false))).unwrap_or_default();
@@ -487,7 +490,8 @@ impl Gefecht {
                 None => None,
             };
             // (waten.rs) no crew drives into water too deep for it
-            let auftrag = auftrag.map(|a| crate::waten::meiden(a, &self.panzer[i]));
+            // (those that build a bridge know how far in they may go)
+            let auftrag = if bau.is_some() { auftrag } else { auftrag.map(|a| crate::waten::meiden(a, &self.panzer[i])) };
             let hand = match (ich, &auftrag) {
                 (Some(b), _) => Hand::Spieler(b),
                 (None, Some(a)) => Hand::Besatzung(a),

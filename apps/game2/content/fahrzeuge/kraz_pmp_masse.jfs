@@ -1,0 +1,69 @@
+// (Munster) Die Maße des KrAZ-6322 PMP (6x6, der Lkw der Faltschwimmbrücke: Fahrerhaus, Achsen und Rahmen des KrAZ-6322, dahinter statt der Pritsche ein
+// Rollengestell, auf dem ein gefalteter Ponton liegt und nach hinten ins Wasser gleitet): was PANZER.md und FAHRZEUG.md verlangen, dazu LADEGESTELL.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug wie dort: Boden y = 0, vorn +z, +x links.  9,65 m lang (das Gestell steht hinten
+// 0,55 m über den Rahmen hinaus, wie am längeren KrAZ-63221), 2,75 breit, das Fahrerhaus 2,97 hoch.
+let NAME = "KrAZ-6322 PMP"
+let ANTRIEB = "rad"
+
+// ---- drei angetriebene Achsen, die vordere lenkt; Radstand, Reifen, Einschlag des KrAZ-6322
+let ACHSEN_Z = [3.510, -1.090, -2.490]
+let ROLLEN_ART = ["a", "a", "a"]
+let ROLLE_R = 0.635
+let ROLLE_Y = 0.635
+let AUS = 0.19
+let EIN = 0.16
+let SPUR = 1.080
+let SPUR_JE = [1.080, 1.080, 1.080]
+let REIFEN = 0.530
+let KETTENBREITE = 0.530
+let LENKEN = [1.0, 0.0, 0.0]
+let EINSCHLAG = 30
+let ANGETRIEBEN = [1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet; die Dachluke ist zu
+let DACH = 2.985
+let TURM_X = 0
+let TURM_Z = 1.850
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[0.700, 2.700, 1.095]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt: die Türen und die Haube des KrAZ-6322
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.078, 1.400, 2.590], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.078, 1.400, 2.590], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "motorhaube", an: "wanne", ort: [0.0, 2.063, 2.744], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 48, ruhe: 0, tempo: 45, nutzen: "haube"},
+]
+
+// ---- die Hüften: der Fahrer (links), der Beifahrer; das Auge des Fahrers
+let INSASSEN = [[0.540, 1.770, 1.850, 0], [-0.540, 1.770, 1.850, 0]]
+let FAHRERSICHT = "kabine"
+let SEHSCHLITZ = [0.540, 2.550, 1.920]
+
+// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
+let HAKEN = [0.0, 0.960, -4.530]
+
+// ---- wo der gefaltete Ponton liegt: die Mitte seiner Unterseite auf den Rollen, dazu z der letzten Rolle, über die er hinausgleitet und kippt.  Frei ist
+// ein Kasten von 6,80 m Länge, 3,15 m Breite und 2,25 m Höhe: er beginnt bei z = 0,41 vor den Anschlägen und steht hinten 1,25 m über das Gestell hinaus
+let LADEGESTELL = {bauart: "pmp", unten: [0.0, 1.500, -2.990], heck: -5.020}
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.950, -0.310]
+let WANNE_HALB = [1.345, 1.150, 4.825]
+let WASSER = {watet: 1.2}

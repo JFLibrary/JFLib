@@ -90,6 +90,7 @@ pub mod beschuss;
 pub mod flug;
 pub mod flugplatz;
 pub mod jet;
+pub mod faltbruecke;
 pub mod fracht;
 pub mod ladung;
 pub mod fallschirm;

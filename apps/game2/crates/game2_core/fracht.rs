@@ -413,6 +413,10 @@ impl Gefecht {
         let anderer = self.gespann(self.mein);
         for i in 0..self.panzer.len() {
             let Some((k, _)) = self.panzer[i].fracht else { continue };
+            if self.panzer[k].bau.ladegestell.is_some() {
+                // (faltbruecke.rs: it stays on its lorry, whatever becomes of that)
+                continue;
+            }
             if self.panzer[k].zerstoert() || (drin && (self.mein == i || anderer == Some(i)) && self.zugang(sim, i)) {
                 self.panzer[k].zuladung -= self.panzer[i].gewicht();
                 let p = &mut self.panzer[i];

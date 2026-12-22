@@ -482,8 +482,11 @@ pub(crate) fn traegheit(b: &Bauart, m: f64, l: f64) -> Mat3 {
 /// its hull alone (nothing folded out)
 pub(crate) fn traegheit_wanne(b: &Bauart) -> Mat3 {
     // (a trailer is as long as from its eye to its axle)
-    traegheit(b, 2.0 * b.halb.x - 0.2, b.gezogen.as_ref().map_or(2.0 * b.halb.z, |g| 1.1 * g.oese.z.abs()))
+    traegheit(b, 2.0 * b.halb.x - 0.2, b.gezogen.as_ref().filter(|_| b.ponton.is_none()).map_or(2.0 * b.halb.z, |g| 1.1 * g.oese.z.abs()))
 }
+
+/// how high the weight of what folds out its floats lies over the ground line (folded)
+pub(crate) const SCHWERPUNKT: f64 = 1.25;
 
 fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     let mut o = *iso;
@@ -491,10 +494,10 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     // (a helicopter's weight hangs under its rotor, between its wheels)
     // (and what stands on wheels has its weight so low that its tyres slide before it falls over)
     // (hollow floats on a tracked hull: its weight lies in the hull below them, or it would turn over afloat)
-    let tief = if b.antrieb == Antrieb::Rad { crate::fahrwerk::schwerpunkt(b) } else if b.ponton.is_some() { 1.25 - b.mitte.y } else { -0.12 };
+    let tief = if b.antrieb == Antrieb::Rad { crate::fahrwerk::schwerpunkt(b) } else if b.ponton.is_some() { SCHWERPUNKT - b.mitte.y } else { -0.12 };
     let mut schwer = Vec3::new(0.0, tief, b.luft.as_ref().map_or(0.0, |f| f.rotor.z - b.mitte.z));
     let mut form = Shape::cuboid(b.halb);
-    if let Some(g) = &b.gezogen {
+    if let Some(g) = b.gezogen.as_ref().filter(|_| b.ponton.is_none()) {
         // (a little of it rests on the hook; its legs are in the way of others, up to the eye)
         let achse = b.achsen.iter().sum::<f64>() / b.n() as f64;
         schwer.z = achse + g.last * (g.oese.z - achse) - b.mitte.z;
@@ -653,6 +656,7 @@ impl Panzer {
             rohr: self.rohr,
             tempo: sim.velocity(self.koerper).map_or(Vec3::ZERO, |v| v.0),
             turm_da: e.is_none_or(|e| e.turm_ab.is_none()),
+            offen: self.ponton.as_ref().is_some_and(|q| q.offen),
             wrack: e.is_some(),
             geparkt: self.steht_leer() || self.wasser.verloren(),
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
@@ -938,7 +942,7 @@ impl Panzer {
             // (who works with the arm does not drive)
             Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts || self.raeumt.an.is_some() => Some(Befehl { bremse: true, ..Befehl::default() }),
             // (schwimmbruecke.rs) folded out it goes by its jets alone, its wheels stand straight
-            Hand::Spieler(_) | Hand::Besatzung(_) if self.ponton.as_ref().is_some_and(|q| q.aus || q.offen) => Some(Befehl { bremse: true, ..Befehl::default() }),
+            Hand::Spieler(_) | Hand::Besatzung(_) if self.ponton.as_ref().is_some_and(|q| q.aus || q.offen) || self.bau.ponton.as_ref().is_some_and(|a| a.boot) => Some(Befehl { bremse: true, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
             Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };
@@ -1001,6 +1005,10 @@ impl Panzer {
             self.feuern(sim, ziele, b.is_some());
         }
         self.maschinengewehre(sim, ziele, &l, &hand);
+        if self.bau.antriebslos() {
+            // (it floats, or lies on its lorry: no wheels, no legs)
+            return;
+        }
         if self.bau.gezogen.is_some() {
             self.rollen(sim, &l);
             return;
@@ -1685,7 +1693,7 @@ impl Panzer {
         if let Some(mut u) = dinge.get_mut::<Usable>(self.ding) {
             // Inside a transport the aircraft's use box surrounds the vehicle.
             u.priority = i32::from(self.fracht.is_some());
-            u.enabled = !ich && !self.zerstoert() && !self.wasser.verloren() && self.fahrt.abs() < 1.5 && !self.flug.as_ref().is_some_and(|f| f.luft);
+            u.enabled = !ich && !self.bau.antriebslos() && !self.zerstoert() && !self.wasser.verloren() && self.fahrt.abs() < 1.5 && !self.flug.as_ref().is_some_and(|f| f.luft);
         }
         let (v, _) = sim.velocity(self.koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         if let Some(f) = self.flug.as_mut() {

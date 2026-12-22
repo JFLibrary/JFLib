@@ -58,6 +58,8 @@ pub struct Klappe {
     pub ab: f64,
     pub nachher: Vec<usize>,
     pub raum: Option<Raum>,
+    /// what goes along with that joint (the ramp in the other lane)
+    pub mit: Vec<usize>,
 }
 
 /// (raum) those joints swing while the float stands at `bei`, the ramp at `auf`
@@ -73,6 +75,8 @@ pub struct Raum {
 pub struct Angaben {
     /// only links of the same word couple
     pub bauart: String,
+    /// a boat that pushes such links: its bow takes hold of a link's side
+    pub boot: bool,
     /// its road runs across it (from its left to its right), else along it; coupled ones all look the same way
     pub quer: bool,
     pub gleich: bool,
@@ -88,6 +92,11 @@ pub struct Angaben {
     /// each waits for the one before it (on the way in for the one after it)
     pub folge: bool,
     pub auf: Vec<(usize, Option<usize>, Kasten)>,
+    /// what floats of a joint's group only as long as it is folded; so many of its armour's bodies stand for it folded, the others unfolded
+    pub zu: Vec<(usize, Kasten)>,
+    pub gefaltet: usize,
+    /// the water that goes along with a flat, light one folded out (kg): it makes it slower, not heavier
+    pub mitwasser: f64,
     pub strahlen: Vec<usize>,
     /// a bolt into the neighbour: the joint, at which end
     pub riegel: Vec<(usize, usize)>,
@@ -110,6 +119,8 @@ pub struct Angaben {
     pub traegt: f64,
     /// so far its deck's edge may go under before water runs in (m; less than nothing: that much must stay over it)
     pub ueberspuelt: f64,
+    /// how much harder than others its ramps prop up the end they hang at (1)
+    pub stuetzt: f64,
     /// half its size on the water folded out (x, z), the middle of that along z
     pub umriss: [f64; 3],
 }
@@ -146,6 +157,11 @@ impl Angaben {
             let ohne = a.get("ohne").map(|v| g(Some(v), "auf")).transpose()?;
             auf.push((g(a.get("gelenk"), "auf")?, ohne, Kasten::ecken(Vec3::new(q[0], q[1], q[2]), Vec3::new(q[3], q[4], q[5]), q[6])));
         }
+        let mut zu = Vec::new();
+        for a in liste(p.get("zu")) {
+            let q = a.get("kasten").and_then(|v| v.zahlen::<7>()).ok_or("PONTON: zu: kasten [x0, y0, z0, x1, y1, z1, dicht] erwartet")?;
+            zu.push((g(a.get("gelenk"), "zu")?, Kasten::ecken(Vec3::new(q[0], q[1], q[2]), Vec3::new(q[3], q[4], q[5]), q[6])));
+        }
         let ende = |v: Option<&Wert>| v.and_then(|v| v.zahl()).and_then(|v| if v == 0.0 { Some(0) } else if v == 1.0 { Some(1) } else { None });
         let mut stuecke = Vec::new();
         for s in liste(p.get("rampen")) {
@@ -168,6 +184,7 @@ impl Angaben {
                 hebt: s.get("hebt").map(|v| g(Some(v), "klappen")).transpose()?.map(|h| (h, zahl("hoch", 90.0) * GRAD)),
                 ab: zahl("ab", 90.0) * GRAD,
                 nachher: gelenke("nachher")?,
+                mit: gelenke("mit")?,
                 raum: if raum.is_empty() { None } else { Some(Raum { gelenke: raum, bei: zahl("raum_bei", 110.0) * GRAD, auf: zahl("raum_auf", 90.0) * GRAD }) },
             });
         }
@@ -186,6 +203,7 @@ impl Angaben {
         let namen = |n: &str| liste(p.get(n)).iter().map(|v| g(Some(v), n)).collect::<Result<Vec<_>, _>>();
         let a = Angaben {
             bauart: String::from(p.get("bauart").and_then(|v| v.text()).ok_or("PONTON: bauart fehlt")?),
+            boot: z("boot").unwrap_or(0.0) != 0.0,
             quer: z("quer")? != 0.0,
             gleich: z("gleich").unwrap_or(0.0) != 0.0,
             teilung: z("teilung")?,
@@ -196,6 +214,9 @@ impl Angaben {
             schwimmer: namen("schwimmer")?,
             folge: z("folge").unwrap_or(0.0) != 0.0,
             auf,
+            zu,
+            gefaltet: z("gefaltet").unwrap_or(0.0) as usize,
+            mitwasser: z("mitwasser").unwrap_or(0.0),
             strahlen: namen("strahlen")?,
             riegel,
             scharnier: z("scharnier")?,
@@ -210,6 +231,7 @@ impl Angaben {
             tempo: p.get("tempo").and_then(|v| v.zahlen::<3>()).ok_or("PONTON: tempo: [vor, zurück, quer] erwartet")?,
             traegt: z("traegt")?,
             ueberspuelt: z("ueberspuelt").unwrap_or(-0.06),
+            stuetzt: z("stuetzt").unwrap_or(1.0),
             umriss: p.get("umriss").and_then(|v| v.zahlen::<3>()).ok_or("PONTON: umriss: [halbe Breite, halbe Länge, Mitte] erwartet")?,
         };
         if a.teilung < 1.0 || a.lang < 1.0 {
@@ -218,10 +240,15 @@ impl Angaben {
         Ok(Some(a))
     }
 
-    /// out of an end in the vehicle's frame: 0 its left or front, 1 its right or back
+    /// out of an end in the vehicle's frame: 0 its left or front, 1 its right or back; where a boat takes hold: 2 its left side, 3 its right one
     pub fn raus(&self, ende: usize) -> Vec3 {
-        let s = if ende == 0 { 1.0 } else { -1.0 };
-        if self.quer { Vec3::new(s, 0.0, 0.0) } else { Vec3::new(0.0, 0.0, s) }
+        let s = if ende % 2 == 0 { 1.0 } else { -1.0 };
+        if self.quer || ende > 1 { Vec3::new(s, 0.0, 0.0) } else { Vec3::new(0.0, 0.0, s) }
+    }
+
+    /// how far from its middle something is coupled there
+    pub fn weit(&self, ende: usize) -> f64 {
+        if ende > 1 { self.umriss[0] } else { 0.5 * self.teilung }
     }
 
     /// a place on the road's line, so far out of its middle at an end
@@ -245,6 +272,12 @@ impl Angaben {
         // (one after the other: the first one carries itself until the last one is down too, or it would push the vehicle over)
         let alle = if self.folge { self.schwimmer.iter().map(|&k| weg(k)).fold(1.0, f64::min) } else { 1.0 };
         let alle = clamp((alle - 0.6) / 0.4, 0.0, 1.0);
+        for (k, kasten) in &self.zu {
+            let u = clamp(1.0 - (weg(*k) - 0.4) / 0.5, 0.0, 1.0);
+            if u > 0.0 {
+                ziel.push(Kasten { dicht: kasten.dicht * u, ..*kasten });
+            }
+        }
         for (k, ohne, kasten) in &self.auf {
             // (what hangs on another float is only down with it)
             let an = match bau[*k].an {
@@ -323,8 +356,9 @@ pub struct Ponton {
     will: (f64, f64, bool),
     /// its plates, the ramp's
     platten: Vec<(BodyId, usize)>,
-    /// ticks since a wheel of it bore
+    /// ticks since a wheel of it bore, since the water carried it
     frei_seit: u32,
+    trocken: u32,
 }
 
 /// which plate it is: 0 what always lies there, 1 and 2 an end's, 3 and 4 the ramps there
@@ -350,6 +384,7 @@ impl Ponton {
             will: (0.0, 0.0, false),
             platten: Vec::new(),
             frei_seit: 0,
+            trocken: 0,
         }
     }
 
@@ -423,7 +458,16 @@ pub struct Kupplung {
     pub a: (usize, usize),
     pub b: (usize, usize),
     pub gelenk: Option<JointId>,
+    /// a boat has taken hold: no hinge, it only pushes and pulls (each sinks and heels as it likes)
+    pub boot: bool,
     seit: f64,
+}
+
+impl Kupplung {
+    /// they hold each other
+    pub fn haelt(&self) -> bool {
+        self.gelenk.is_some() || self.boot
+    }
 }
 
 /// all the floating bridges
@@ -431,6 +475,9 @@ pub struct Kupplung {
 pub struct Verband {
     pub kupplungen: Vec<Kupplung>,
     pub plan: Option<crate::brueckenbau::Bauplan>,
+    /// (faltbruecke.rs) links on their way off a lorry and up onto it, the ferries the crews build of them
+    pub gleiten: Vec<crate::faltbruecke::Gleiten>,
+    pub faehren: Vec<crate::faltbruecke::Faehrbau>,
 }
 
 /// what the nearest link that could be coupled is like from here
@@ -551,31 +598,51 @@ impl Gefecht {
         let p = &self.panzer[i];
         let a = p.bau.ponton.as_ref()?;
         let l = p.lage(sim);
-        Some((l.transform_point(a.bahn(ende, 0.5 * a.teilung)), l.rot.rotate(a.raus(ende))))
+        Some((l.transform_point(a.bahn(ende, a.weit(ende))), l.rot.rotate(a.raus(ende))))
+    }
+
+    /// the link a boat has taken hold of
+    pub fn geschoben(&self, i: usize) -> Option<usize> {
+        self.schwimm.kupplungen.iter().find_map(|q| if q.b == (i, 0) && q.boot { Some(q.a.0) } else { None })
+    }
+
+    /// everything that moves together: a row, the boats that hold on to it
+    pub fn verbund(&self, i: usize) -> Vec<(usize, usize)> {
+        let mut alle = self.reihe(self.geschoben(i).unwrap_or(i));
+        for q in self.schwimm.kupplungen.iter().filter(|q| q.boot) {
+            if alle.iter().any(|x| x.0 == q.a.0) {
+                alle.push(q.b);
+            }
+        }
+        alle
     }
 
     /// it can be coupled at that end
     fn koppelbar(&self, i: usize, ende: usize) -> bool {
         let p = &self.panzer[i];
-        p.ponton.as_ref().is_some_and(|q| q.offen && q.schwimmt && q.rampen[ende].legt <= 0.0 && !q.rampen[ende].soll) && !p.zerstoert() && self.nachbar(i, ende).is_none()
+        p.ponton.as_ref().is_some_and(|q| q.offen && q.schwimmt && q.rampen.get(ende).is_none_or(|r| r.legt <= 0.0 && !r.soll)) && !p.zerstoert() && self.nachbar(i, ende).is_none()
     }
 
     /// the nearest one this row could be coupled to: from which end of whom to which end of whom, what is missing
     pub fn kandidat(&self, sim: &Simulation, i: usize) -> Option<((usize, usize), (usize, usize), Lage)> {
         let a = self.panzer[i].bau.ponton.as_ref()?;
-        let reihe = self.reihe(i);
+        // (a boat: the link it holds, or one whose side it could take hold of)
+        let schiebt = self.geschoben(i);
+        let sucht = a.boot && schiebt.is_none();
+        let reihe = self.reihe(schiebt.unwrap_or(i));
         let (vorn, hinten) = (reihe[0], reihe[reihe.len() - 1]);
         let mut best: Option<(f64, (usize, usize), (usize, usize), Lage)> = None;
-        for (k, e) in [vorn, (hinten.0, 1 - hinten.1)] {
+        let enden = [vorn, (hinten.0, 1 - hinten.1)];
+        for &(k, e) in if sucht { &enden[..1] } else { &enden } {
             if !self.koppelbar(k, e) {
                 continue;
             }
             let Some((o, r)) = self.ende(sim, k, e) else { continue };
             for j in 0..self.panzer.len() {
-                if reihe.iter().any(|x| x.0 == j) || self.panzer[j].bau.ponton.as_ref().is_none_or(|b| b.bauart != a.bauart) {
+                if reihe.iter().any(|x| x.0 == j) || self.panzer[j].bau.ponton.as_ref().is_none_or(|b| b.bauart != a.bauart || b.boot) {
                     continue;
                 }
-                for f in 0..2 {
+                for f in if sucht { 2..4 } else { 0..2 } {
                     if !self.koppelbar(j, f) {
                         continue;
                     }
@@ -605,7 +672,7 @@ impl Gefecht {
 
     /// couple two ends: they draw together, then the bolts go in
     pub(crate) fn koppeln(&mut self, a: (usize, usize), b: (usize, usize)) {
-        self.schwimm.kupplungen.push(Kupplung { a, b, gelenk: None, seit: 0.0 });
+        self.schwimm.kupplungen.push(Kupplung { a, b, gelenk: None, boot: false, seit: 0.0 });
     }
 
     /// let go at an end -> whether something hung there
@@ -625,8 +692,9 @@ impl Gefecht {
     }
 
     /// all of them stand on land again (stellen)
-    pub(crate) fn schwimm_neu(&mut self) {
+    pub(crate) fn schwimm_neu(&mut self, sim: &mut Simulation) {
         self.schwimm = Verband::default();
+        self.aufladen(sim);
     }
 
     /// would its ramps at that end lie on firm ground
@@ -640,6 +708,10 @@ impl Gefecht {
     /// the player's keys in a link that floats: V couples and lets go, T the ramps, B the floats, 1 and 2 the computer's crews
     pub(crate) fn schwimm_tasten(&mut self, sim: &mut Simulation, b: &Befehl) {
         let i = self.mein;
+        if self.panzer.get(i).is_some_and(|p| p.bau.ladegestell.is_some() || p.bau.ponton.as_ref().is_some_and(|a| a.boot)) {
+            self.falt_tasten(sim, b);
+            return;
+        }
         let Some(p) = self.panzer.get(i).filter(|p| p.ponton.is_some() && !p.zerstoert()) else { return };
         let (schwimmt, aus) = p.ponton.as_ref().map_or((false, false), |q| (q.schwimmt, q.aus));
         if let Some(n) = b.waffe.filter(|n| *n < 2) {
@@ -673,7 +745,7 @@ impl Gefecht {
     }
 
     /// the ramps of this row: down where they reach the ground, or all of them up again
-    fn rampen_taste(&mut self, sim: &Simulation, i: usize) -> &'static str {
+    pub(crate) fn rampen_taste(&mut self, sim: &Simulation, i: usize) -> &'static str {
         if !self.panzer[i].ponton.as_ref().is_some_and(|q| q.offen) {
             return "Erst die Schwimmkörper ausklappen.";
         }
@@ -746,7 +818,11 @@ impl Gefecht {
             Some((_, _, Lage::Verkehrt)) if self.reihe(i).len() == 1 => return "Der Bug muss in dieselbe Richtung zeigen.",
             _ => {}
         }
-        // ---- let go: the shorter part of the row, seen from here
+        self.teilen(sim, i)
+    }
+
+    /// let go: the shorter part of the row, seen from here
+    pub(crate) fn teilen(&mut self, sim: &mut Simulation, i: usize) -> &'static str {
         let reihe = self.reihe(i);
         let Some(n) = reihe.iter().position(|x| x.0 == i) else { return "Hier ist nichts zum Koppeln." };
         if reihe.len() < 2 {
@@ -776,6 +852,7 @@ impl Gefecht {
         }
         self.lasten(sim);
         self.bauleiten(sim);
+        self.falten(sim, laute);
         self.leiten(sim);
         for i in 0..self.panzer.len() {
             let Some(mut q) = self.panzer[i].ponton.take() else { continue };
@@ -847,14 +924,15 @@ impl Gefecht {
             if !kann {
                 continue;
             }
-            let reihe = self.reihe(i);
+            let reihe = self.verbund(i);
             let fest = reihe.iter().any(|x| self.panzer[x.0].ponton.as_ref().is_some_and(|q| !q.los()));
-            let zieht = self.schwimm.kupplungen.iter().any(|q| q.gelenk.is_none() && reihe.iter().any(|x| x.0 == q.a.0 || x.0 == q.b.0));
+            let zieht = self.schwimm.kupplungen.iter().any(|q| !q.haelt() && reihe.iter().any(|x| x.0 == q.a.0 || x.0 == q.b.0));
             let gefragt = vor != 0.0 || seite != 0.0;
             if gefragt && fest && i == self.mein && self.panzer[i].ponton.as_ref().is_some_and(|q| !q.schritt.an()) {
                 self.ansage = Some("Erst die Rampen einholen (T).");
             }
-            let n = reihe.len() as f64;
+            // (what a boat pushes slows it, the boat itself does not)
+            let n = reihe.iter().filter(|x| self.panzer[x.0].bau.ponton.as_ref().is_some_and(|a| !a.boot)).count().max(1) as f64;
             let (offen, tempo) = (self.panzer[i].ponton.as_ref().is_some_and(|q| q.offen), self.panzer[i].bau.wasser.tempo);
             let Some(t) = self.panzer[i].bau.ponton.as_ref().map(|a| a.tempo) else { continue };
             // (folded it is slim, alone it goes faster than in a row)
@@ -885,17 +963,27 @@ impl Gefecht {
             }
             // (and it slows down before the bank: aground one side would be held up, the other pushed under)
             if self.panzer[i].ponton.as_ref().is_some_and(|q| q.offen) {
-                w = self.vor_dem_ufer(sim, &reihe, w);
+                let ganz = self.vor_dem_ufer(sim, &reihe, w);
+                // (held up at the bank it still goes along it, or out from it)
+                w = if ganz.length() > 0.02 || w.length() < 0.05 { ganz } else {
+                    let teile = [Vec3::new(w.x, 0.0, 0.0), Vec3::new(0.0, 0.0, w.z)].map(|t| self.vor_dem_ufer(sim, &reihe, t));
+                    if teile[0].length() > teile[1].length() { teile[0] } else { teile[1] }
+                };
             }
             let ist = yaw(l.rot.rotate(Vec3::new(0.0, 0.0, 1.0)));
             let dreht = if wickel(h[2] - ist).abs() > 0.30 && wickel(h[2] - ist) * f[2] > 0.0 { 0.0 } else { f[2] * DT };
-            let (s, c) = sincos(dreht);
-            for (k, _) in reihe {
-                if let Some((q, x)) = self.panzer[k].ponton.as_mut().and_then(|q| q.halt.map(|x| (q, x))) {
-                    // (turned about the upright: x' = c x + s z, z' = c z - s x)
-                    let (a, b) = (x[0] - h[0], x[1] - h[1]);
-                    q.rueckt([c * a + s * b - a + w.x * DT, c * b - s * a - b + w.z * DT, dreht]);
-                }
+            self.ruecken(&reihe, h, [w.x * DT, w.z * DT, dreht]);
+        }
+    }
+
+    /// their places move together: so far, turned about one of them (x, z, yaw)
+    pub(crate) fn ruecken(&mut self, wer: &[(usize, usize)], um: [f64; 3], [dx, dz, dreht]: [f64; 3]) {
+        let (s, c) = sincos(dreht);
+        for &(k, _) in wer {
+            if let Some((q, x)) = self.panzer[k].ponton.as_mut().and_then(|q| q.halt.map(|x| (q, x))) {
+                // (turned about the upright: x' = c x + s z, z' = c z - s x)
+                let (a, b) = (x[0] - um[0], x[1] - um[1]);
+                q.rueckt([c * a + s * b - a + dx, c * b - s * a - b + dz, dreht]);
             }
         }
     }
@@ -939,8 +1027,18 @@ impl Gefecht {
         if self.panzer[i].zerstoert() {
             q.weg(sim);
             q.platten.clear();
+            // (it sinks alone, without the water that went along with it)
+            let koerper = self.panzer[i].koerper;
+            if a.mitwasser > 0.0 && sim.mass(koerper).is_some_and(|m| m.mass > masse + 1.0) {
+                schwer(sim, koerper, masse, crate::panzer::traegheit(&bau, 2.0 * a.umriss[0], 2.0 * a.umriss[1]), None);
+            }
             (q.schwimmt, q.offen, q.rampen, q.teile, q.halt, q.schub) = (false, false, Default::default(), [None; STUECKE], None, [0.0; 2]);
             q.schritt = Default::default();
+            return;
+        }
+        if self.panzer[i].fracht.is_some() {
+            // (faltbruecke.rs) it lies folded on its lorry
+            (q.schwimmt, q.offen, q.aus, q.halt, q.schub) = (false, false, false, None, [0.0; 2]);
             return;
         }
         let gekoppelt = [0, 1].map(|e| self.nachbar(i, e).is_some());
@@ -950,7 +1048,9 @@ impl Gefecht {
         q.frei_seit = if traegt { 0 } else { q.frei_seit.saturating_add(1) };
         let verdraengt = p.wasser.nass.map_or(0.0, |n| n.verdraengt);
         if q.schwimmt {
-            q.schwimmt = verdraengt > 0.35 * masse && (q.offen || !traegt);
+            // (a flat light one may leap out of the water for a moment)
+            q.trocken = if verdraengt > 0.35 * masse { 0 } else { q.trocken.saturating_add(1) };
+            q.schwimmt = q.trocken <= if a.gefaltet > 0 { 60 } else { 0 } && (q.offen || !traegt);
         } else {
             q.schwimmt = verdraengt > 0.80 * masse && q.frei_seit > 12;
         }
@@ -997,6 +1097,10 @@ impl Gefecht {
         let offen = q.schwimmt || q.offen;
         q.offen = offen && a.schwimmer.iter().all(|&k| gehoben(k) || p.gelenke[k] == bau.gelenke[k].bis);
         a.kaesten(&bau.wasser.rumpf, &bau.gelenke, &p.gelenke, &mut p.wasser.rumpf.kaesten);
+        if a.gefaltet > 0 {
+            // (its hull is nothing but its floats: what of them is steel)
+            p.wasser.rumpf.fest = clamp(masse / crate::wasser::STAHL / max(p.wasser.rumpf.raum(), 1e-6), 0.0, 1.0);
+        }
         for &(k, e) in &a.riegel {
             let g = &bau.gelenke[k];
             p.gelenke[k] = hin(p.gelenke[k], if gekoppelt[e] { g.bis } else { g.ruhe }, g.tempo * DT);
@@ -1025,15 +1129,22 @@ impl Gefecht {
             // (a long one sinks as a whole under what stands in its middle: only what its end dips more than that is held up)
             let ort = l.transform_point(a.bahn(e, a.scharnier));
             let koerper = self.panzer[i].koerper;
-            let (y0, v0) = if a.quer { (0.0, 0.0) } else { (l.pos.y, sim.velocity_at(koerper, l.pos).map_or(0.0, |v| v.y)) };
+            let (y0, v0) = if a.quer || a.gefaltet > 0 { (0.0, 0.0) } else { (l.pos.y, sim.velocity_at(koerper, l.pos).map_or(0.0, |v| v.y)) };
             let hoch = *r.stuetze.get_or_insert(ort.y - y0) + y0;
             let v = sim.velocity_at(koerper, ort).map_or(0.0, |v| v.y) - v0;
-            let stark = max(a.teilung / STUETZE_BIS, 1.0);
+            let stark = max(a.teilung / STUETZE_BIS, 1.0) * a.stuetzt;
             let kraft = clamp(stark * STUETZE[0] * (hoch - ort.y - 0.12 * v), 0.0, stark * STUETZE[1]);
             sim.apply_impulse(koerper, Vec3::Y * (kraft * f64::from(u8::from(hoch > ort.y)) * DT), ort);
         }
         // ---- its plates
         self.platten(sim, i, q, &l);
+        if a.mitwasser > 0.0 && !q.platten.is_empty() {
+            // (the water that goes along with it weighs nothing)
+            let k = self.panzer[i].koerper;
+            if let Some(m) = sim.iso(k).zip(sim.mass(k)).map(|(b, m)| b.transform_point(m.center)) {
+                sim.apply_force(k, Vec3::Y * (a.mitwasser * FALL), m);
+            }
+        }
         // ---- the jets
         self.strahlen(sim, i, q, &l);
     }
@@ -1051,6 +1162,10 @@ impl Gefecht {
         }
         for k in &a.klappen {
             self.klappe_tick(sim, i, q, l, a, k);
+            let w = &mut self.panzer[i].gelenke;
+            for &m in &k.mit {
+                w[m] = w[k.gelenk];
+            }
         }
     }
 
@@ -1242,14 +1357,15 @@ impl Gefecht {
     /// the plates one drives and walks on, where it will be after the step
     fn platten(&mut self, sim: &mut Simulation, i: usize, q: &mut Ponton, l: &Iso) {
         let bau = self.panzer[i].bau.clone();
-        let Some(a) = bau.ponton.as_ref() else { return };
+        // (a boat has no road)
+        let Some(a) = bau.ponton.as_ref().filter(|a| !a.deck.is_empty()) else { return };
         let koerper = self.panzer[i].koerper;
         if !(q.offen && q.schwimmt) {
             if !q.platten.is_empty() {
                 q.weg(sim);
                 q.platten.clear();
                 sim.set_layers(koerper, EBENE_PANZER, crate::fracht::maske(&bau));
-                schwer(sim, koerper, crate::panzer::traegheit_wanne(&bau));
+                schwer(sim, koerper, bau.w.masse, crate::panzer::traegheit_wanne(&bau), (a.gefaltet > 0).then_some(crate::panzer::SCHWERPUNKT - bau.mitte.y));
             }
             return;
         }
@@ -1258,7 +1374,8 @@ impl Gefecht {
             sim.set_layers(koerper, EBENE_RUMPF, EBENE_WELT | EBENE_TUER | EBENE_AUTO);
             sim.set_world_motion(true);
             // (its floats lie far out, and the water beside them moves along: it rolls and turns that much more slowly)
-            schwer(sim, koerper, crate::panzer::traegheit(&bau, 2.0 * a.umriss[0], 2.0 * a.umriss[1]));
+            let masse = bau.w.masse + a.mitwasser;
+            schwer(sim, koerper, masse, crate::panzer::traegheit(&bau, 2.0 * a.umriss[0], 2.0 * a.umriss[1]).scale(masse / bau.w.masse), (a.gefaltet > 0).then_some(0.6 * a.hoehe - bau.mitte.y));
         }
         let (v, w) = sim.velocity(koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         // (its middle goes on with its speed, it turns on)
@@ -1285,7 +1402,7 @@ impl Gefecht {
             q.weg(sim);
             q.platten.clear();
             for (art, o, h) in &soll {
-                let k = RigidBody::kinematic(Shape::cuboid(*h), *o).with_layers(EBENE_DECK, EBENE_PANZER | EBENE_LADUNG).with_friction(0.6).with_user(PLATTE | bau.w.masse as u64);
+                let k = RigidBody::kinematic(Shape::cuboid(*h), *o).with_layers(EBENE_DECK, EBENE_PANZER | EBENE_LADUNG).with_friction(0.6).with_user(PLATTE | (bau.w.masse + a.mitwasser) as u64);
                 if let Ok(id) = sim.add(k) {
                     q.platten.push((id, *art));
                 }
@@ -1310,7 +1427,7 @@ impl Gefecht {
         let mut moment = 0.0;
         if kann && q.schwimmt {
             if let Some(h) = q.halt {
-                let schwer = bau.w.masse + q.last;
+                let schwer = m.mass + q.last;
                 let d = Vec3::new(h[0] - l.pos.x, 0.0, h[1] - l.pos.z);
                 let u = Vec3::new(v.x, 0.0, v.z);
                 kraft = (d * (HAELT * HAELT) - u * (2.0 * HAELT)) * schwer;
@@ -1339,7 +1456,13 @@ impl Gefecht {
         // ---- the picture: where the jets point (each has its share of the turn), how hard they push
         let n = a.strahlen.len().max(1) as f64;
         let (fx, fz) = (kraft.dot(links), kraft.dot(vorn));
-        q.schub = [fx / SCHUB, fz / SCHUB];
+        // (a link without an engine lies at its anchor, or a boat's jets do it)
+        let motor = !bau.antriebslos();
+        q.schub = if motor { [fx / SCHUB, fz / SCHUB] } else { [0.0; 2] };
+        if a.boot {
+            // (light as it is it needs little; what it pushes is moved by the same jets)
+            q.schub = [q.schub[0] + 0.16 * q.fahrt[1], q.schub[1] + 0.16 * q.fahrt[0]];
+        }
         for &s in &a.strahlen {
             let g = &bau.gelenke[s];
             let x = fx / n + if g.ort.z.abs() > 0.3 { moment / (n * g.ort.z) } else { 0.0 };
@@ -1350,7 +1473,7 @@ impl Gefecht {
             }
         }
         // (the motor for the ears)
-        if q.schwimmt && kann {
+        if q.schwimmt && kann && motor {
             let laut = min(kraft.length() / SCHUB + moment.abs() / DREHT * 0.5, 1.0);
             p.gas = max(p.gas, laut);
             let [leer, voll] = bau.w.drehzahl;
@@ -1378,7 +1501,8 @@ impl Gefecht {
             }
             let (Some((oa, ra)), Some((ob, rb))) = (self.ende(sim, q.a.0, q.a.1), self.ende(sim, q.b.0, q.b.1)) else { continue };
             self.schwimm.kupplungen[n - 1].seit += DT;
-            if q.seit > ZU_LANGE {
+            let boot = [q.a.0, q.b.0].iter().any(|&k| self.panzer[k].bau.ponton.as_ref().is_some_and(|a| a.boot));
+            if q.seit > ZU_LANGE && !q.boot {
                 self.glied_loesen(sim, q.a.0, q.a.1);
                 self.ansage = Some("Die Glieder finden nicht zueinander: neu ansetzen.");
                 n -= 1;
@@ -1388,29 +1512,50 @@ impl Gefecht {
             let quer = Vec3::Y.cross(ra).normalize_or_zero();
             let quer_b = Vec3::Y.cross(rb).normalize_or_zero() * -1.0;
             let mut passt = true;
-            for s in [2.4, -2.4] {
+            // (light ones pull each other the more softly; a boat's knees stand nearer together)
+            let leicht = [q.a.0, q.b.0].iter().filter_map(|&k| sim.mass(self.panzer[k].koerper)).fold(26_000.0, |m: f64, x| m.min(x.mass)) / 26_000.0;
+            let halb = if boot { 0.9 } else { 2.4 };
+            for s in [halb, -halb] {
                 let (x, y) = (oa + quer * s, ob + quer_b * s);
                 let d = y - x;
                 let d = Vec3::new(d.x, 0.0, d.z);
                 let (ka, kb) = (self.panzer[q.a.0].koerper, self.panzer[q.b.0].koerper);
                 let v = sim.velocity_at(kb, y).unwrap_or(Vec3::ZERO) - sim.velocity_at(ka, x).unwrap_or(Vec3::ZERO);
                 let v = Vec3::new(v.x, 0.0, v.z);
-                let f = d * 42_000.0 + v * 46_000.0;
+                let f = (d * 42_000.0 + v * 46_000.0) * leicht;
                 // (they begin to pull softly)
-                let f = f * (min(38_000.0 * min(0.05 + q.seit / 1.5, 1.0) / max(f.length(), 1e-6), 1.0) * DT);
+                let f = f * (min(38_000.0 * leicht * min(0.05 + q.seit / 1.5, 1.0) / max(f.length(), 1e-6), 1.0) * DT);
                 // (in the height of their middles: they do not heel)
-                let tief = Vec3::new(0.0, 0.9, 0.0);
-                sim.apply_impulse(ka, f, x - tief);
-                sim.apply_impulse(kb, -f, y - tief);
+                let tief = |n: usize, o: Vec3| {
+                    let p = &self.panzer[n];
+                    let mitte = if boot || p.bau.antriebslos() { sim.iso(p.koerper).zip(sim.mass(p.koerper)).map(|(i, m)| i.transform_point(m.center).y) } else { None };
+                    Vec3::new(o.x, mitte.unwrap_or(o.y - 0.9), o.z)
+                };
+                let (tx, ty) = (tief(q.a.0, x), tief(q.b.0, y));
+                sim.apply_impulse(ka, f, tx);
+                sim.apply_impulse(kb, -f, ty);
                 passt &= d.length() < EINGERASTET && v.length() < 0.05;
+            }
+            if q.boot {
+                continue;
             }
             // ---- the one that is free is led to where it belongs, with its whole row
             let (fuehrt, folgt) = {
-                let fest = |k: usize| self.reihe(k).iter().any(|x| self.panzer[x.0].ponton.as_ref().is_some_and(|p| p.rampen.iter().any(|r| r.legt > 0.0))) || self.reihe(k).len() > 1;
-                if fest(q.a.0) && !fest(q.b.0) { (q.a, q.b) } else { (q.b, q.a) }
+                let fest = |k: usize| {
+                    let r = self.reihe(k);
+                    if r.iter().any(|x| self.panzer[x.0].ponton.as_ref().is_some_and(|p| p.rampen.iter().any(|r| r.legt > 0.0))) || r.len() > 1 { 2 } else { i32::from(self.verbund(k).len() == 1) }
+                };
+                // (a boat goes to the link; of two links the one a boat holds)
+                if boot || fest(q.a.0) > fest(q.b.0) { (q.a, q.b) } else { (q.b, q.a) }
             };
             self.anlegen(sim, fuehrt, folgt);
-            if passt {
+            if passt && boot {
+                self.schwimm.kupplungen[n - 1].boot = true;
+                laute.push(Laut { art: LautArt::Gurt, ort: oa });
+                if [q.a.0, q.b.0].contains(&self.mein) {
+                    self.ansage = Some("Das Boot hat das Glied.");
+                }
+            } else if passt {
                 if let Some(j) = self.scharnier(sim, q.a, q.b) {
                     self.schwimm.kupplungen[n - 1].gelenk = Some(j);
                     laute.push(Laut { art: LautArt::Gurt, ort: oa });
@@ -1432,7 +1577,7 @@ impl Gefecht {
         // (the yaw at which its end's way is -r: ahead of the vehicle is +z)
         let g = wickel(yaw(-r) - yaw(e) + core::f64::consts::PI);
         let l = Iso::new(Vec3::ZERO, Quat::from_axis_angle(Vec3::Y, g + core::f64::consts::PI));
-        let ende = l.transform_point(a.bahn(wer.1, 0.5 * a.teilung));
+        let ende = l.transform_point(a.bahn(wer.1, a.weit(wer.1)));
         Some([o.x - ende.x, o.z - ende.z, g])
     }
 
@@ -1445,7 +1590,7 @@ impl Gefecht {
         let k = min(0.45 * DT / max(weit, 1e-9), 1.0);
         let dw = clamp(wickel(z[2] - h[2]), -0.10 * DT, 0.10 * DT);
         let (s, c) = sincos(dw);
-        for (n, _) in self.reihe(wer.0) {
+        for (n, _) in self.verbund(wer.0) {
             if let Some(q) = self.panzer[n].ponton.as_mut() {
                 q.fahrt = [0.0; 3];
                 if let Some(x) = q.halt {
@@ -1578,10 +1723,10 @@ fn rampe_lage(sim: &Simulation, a: &Angaben, l: &Iso, ende: usize) -> Option<Ram
     Some(Rampenlage { neigung: clamp(w, -STEIL[1] * GRAD, STEIL[0] * GRAD), ende: unten, reicht: w < STEIL[0] * GRAD && w > -STEIL[1] * GRAD })
 }
 
-/// another resistance against turning, everything else as it was
-fn schwer(sim: &mut Simulation, k: BodyId, traegheit: Mat3) {
+/// another weight and resistance against turning (and another height of its middle), everything else as it was
+fn schwer(sim: &mut Simulation, k: BodyId, masse: f64, traegheit: Mat3, hoch: Option<f64>) {
     if let Some(m) = sim.mass(k) {
-        sim.set_mass(k, MassProps::new(m.mass, m.center, traegheit));
+        sim.set_mass(k, MassProps::new(masse, Vec3::new(m.center.x, hoch.unwrap_or(m.center.y), m.center.z), traegheit));
     }
 }
 
