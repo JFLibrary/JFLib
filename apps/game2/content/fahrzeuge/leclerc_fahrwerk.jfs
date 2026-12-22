@@ -1,0 +1,150 @@
+// (Munster) Das Laufwerk des Leclerc, für jedes Fahrzeug auf seinem Fahrgestell (Kampfpanzer, Bergepanzer DNG): sechs Doppelrollen je Seite an
+// Schwingarmen mit Gasfedern, drei Stützrollen, das Leitrad vorn, das Triebrad hinten, die Kette mit zwei Bolzen je Glied und Gummipolstern; jedes
+// in seinem eigenen Bezug (PANZER.md).  Die Wanne: leclerc_wanne.jfs (dort steht die Schnittstelle des ganzen Fahrgestells), das Wrack:
+// leclerc_wanne_wrack.jfs; für die Wracks gibt es alles auch grob (grob = true: im Wrack liegt jedes Rad und jedes Glied einzeln im Netz).
+//
+// Die Zahlen hier stehen wörtlich genauso in NAME_masse.jfs des Fahrzeugs (das Spiel liest nur diese Datei); pruefe(M) prüft es.
+
+let w = import("panzer_werkzeug.jfs")
+
+let teil = w.teil
+let kiste = w.kiste
+let zy = w.zy
+let um_x = w.um_x
+let kranz_x = w.kranz_x
+let kreis = w.kreis
+
+let TARN = "leclerc_tarn"
+let GRUEN = "leclerc_gruen_lack"
+let BRAUN = "leclerc_braun_lack"
+let SCHWARZ = "leclerc_schwarz_lack"
+let INNEN = "leclerc_innen_lack"
+let WAFFE = "leclerc_waffe_lack"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let KETTE = "leclerc_kette"
+let GUMMI = "panzer_gummi"
+let LAPPEN = "challenger_gummi"
+let HOLZ = "panzer_holz"
+let WEISS = "panzer_weiss"
+let SEIL = "challenger_seil"
+let ORANGE = "challenger_orange"
+let MESSING = "challenger_messing"
+
+// ---- die Zahlen des Laufwerks, wie in NAME_masse.jfs
+let MASSE = {
+  ACHSEN_Z: [2.160, 1.296, 0.432, -0.432, -1.296, -2.160], ROLLE_R: 0.345, ROLLE_Y: 0.435, AUS: 0.15, EIN: 0.20, SPUR: 1.3975,
+  ARM: 0.420, ARM_X: 1.090, ARM_Y: 0.620, ARM_NACH: [1, 1, 1, 1, 1, 1],
+  GLIEDER: 87, TEILUNG: 0.160, KETTENBREITE: 0.635, BOLZEN_Y: 0.055, AUF_ROLLE: 0.035, DURCHHANG: 0.012, ZAEHNE: 12,
+  TRIEB: [-2.930, 0.765], LEIT: [2.952, 0.745], LEIT_R: 0.285,
+  STUETZROLLEN: [[1.728, 0.960, 0.090], [0.0, 0.960, 0.090], [-1.728, 0.960, 0.090]],
+}
+/// die Mitte der beiden Zahnkränze neben der Mitte der Kette
+let KRANZ = 0.284
+
+/// prüft, dass NAME_masse.jfs dieselben Zahlen nennt
+fn pruefe(M) {
+  let W = {ACHSEN_Z: M.ACHSEN_Z, ROLLE_R: M.ROLLE_R, ROLLE_Y: M.ROLLE_Y, AUS: M.AUS, EIN: M.EIN, SPUR: M.SPUR, ARM: M.ARM, ARM_X: M.ARM_X, ARM_Y: M.ARM_Y, ARM_NACH: M.ARM_NACH, GLIEDER: M.GLIEDER, TEILUNG: M.TEILUNG,
+    KETTENBREITE: M.KETTENBREITE, BOLZEN_Y: M.BOLZEN_Y, AUF_ROLLE: M.AUF_ROLLE, DURCHHANG: M.DURCHHANG, ZAEHNE: M.ZAEHNE, TRIEB: M.TRIEB, LEIT: M.LEIT, LEIT_R: M.LEIT_R, STUETZROLLEN: M.STUETZROLLEN}
+  for k in MASSE.keys() { assert("${W.get(k, nil)}" == "${MASSE[k]}", "${k}: in NAME_masse.jfs ${W.get(k, nil)}, das Laufwerk des Leclerc hat ${MASSE[k]}") }
+}
+
+/// eine Doppelrolle vom Halbmesser r: zwei Scheiben aus Aluminium mit dickem Gummireifen, dazwischen laufen die Führungszähne; außen die flache
+/// Schüssel mit ihrem Ring aus Bolzen und der dicken, runden Nabe der Gasfeder.  gummi: false, wenn der Reifen verbrannt ist
+fn _doppel(r, gummi, name, grob = false) {
+  let t = []
+  let f = r - 0.050
+  let g = math.min(0.182, f - 0.070)
+  for s in [1, -1] {
+    let n = grob ? (s > 0 ? 22 : 14) : (s > 0 ? 36 : 24)
+    let m = fn(x) { return s > 0 ? x : x.mirror("x") }
+    if gummi { t.push(teil(m(um_x(grob ? [[f, 0.066], [r, 0.070], [r, 0.232], [f, 0.236]] : [[f, 0.066], [r - 0.009, 0.066], [r, 0.076], [r, 0.226], [r - 0.009, 0.236], [f, 0.236]], n, 40)), GUMMI, "reifen")) }
+    let p = [[0, 0.088], [g, 0.088], [f - 0.020, 0.072], [f + 0.001, 0.072], [f + 0.001, 0.231], [f - 0.014, 0.231], [f - 0.026, 0.205], [g + 0.004, 0.164], [g - 0.008, 0.172], [0, 0.172]]
+    if s < 0 && grob { p = [[0, 0.088], [f + 0.001, 0.072], [f + 0.001, 0.231], [f - 0.026, 0.205], [0, 0.164]] }
+    t.push(teil(m(um_x(p, n, 32)), GRUEN, "schuessel"))
+  }
+  t.push(teil(kranz_x(grob ? 6 : 10, g - 0.030, 0.170, 0.012, 0.014), STAHL, "schrauben"))
+  t.push(teil(um_x(grob ? [[0, 0.160], [0.116, 0.160], [0.112, 0.216], [0.084, 0.234], [0, 0.236]] : [[0, 0.160], [0.118, 0.160], [0.118, 0.196], [0.110, 0.208], [0.102, 0.210], [0.098, 0.226], [0.080, 0.236], [0, 0.238]], grob ? 14 : 24, 35), GRUEN, "nabe"))
+  if !grob {
+    t.push(teil(kranz_x(8, 0.066, 0.235, 0.007, 0.008), STAHL, "nabenschrauben"))
+    t.push(teil(um_x([[0, 0.232], [0.028, 0.232], [0.028, 0.246], [0.020, 0.250], [0, 0.250]], 12, 35), STAHL, "stopfen"))
+  }
+  t.push(teil(um_x([[0, -0.318], [0.058, -0.318], [0.058, 0.10], [0, 0.10]], grob ? 10 : 14, 30), STAHL, "achse"))
+  return [teil(p.m, p.mat, "${name} ${p.name}") for p in t]
+}
+
+fn laufrad(art, gummi = true, grob = false) { return _doppel(MASSE.ROLLE_R, gummi, "laufrad ${art}", grob) }
+
+/// das Leitrad vorn: gebaut wie eine Laufrolle, kleiner
+fn leitrad(gummi = true, grob = false) { return _doppel(MASSE.LEIT_R, gummi, "leitrad", grob) }
+
+/// das Triebrad: zwei Zahnkränze, sie greifen zwischen die Endverbinder; dazwischen die Trommel mit der Rille für die Führungszähne, außen die
+/// Haube des Seitenvorgeleges
+fn treibrad(grob = false) {
+  let t = []
+  let z = MASSE.ZAEHNE
+  let um = []
+  for k in 0..z {
+    let a = 360.0 * k / z
+    for q in [[0.262, -13.5], [0.272, -9.0], [0.302, -6.6], [0.338, -3.4], [0.338, 3.4], [0.302, 6.6], [0.272, 9.0], [0.262, 13.5]] { um.push([q[0] * math.cos_deg(a + q[1]), q[0] * math.sin_deg(a + q[1])]) }
+  }
+  // (sechs längliche Fenster in jedem Kranz, durch die der Schlamm fällt)
+  let fenster = []
+  if !grob { for k in 0..6 { fenster.push([[0.2055 * math.cos_deg(60 * k + 30 + q[0]) + q[1] * math.cos_deg(60 * k + 30 + q[0]), 0.2055 * math.sin_deg(60 * k + 30 + q[0]) + q[1] * math.sin_deg(60 * k + 30 + q[0])] for q in [[-11, -0.020], [0, -0.022], [11, -0.020], [13, 0.0], [11, 0.020], [0, 0.022], [-11, 0.020], [-13, 0.0]]]) } }
+  let kranz = geom.region([um, kreis(0, 0, 0.150, grob ? 16 : 28)] + fenster, 0.032, grob ? {} : {bevel: 0.003}).rotate_y(90)
+  t.push(teil(kranz.move(KRANZ - 0.016, 0, 0), STAHL, "kranz"))
+  t.push(teil(kranz.mirror("x").move(-KRANZ + 0.016, 0, 0), STAHL, "kranz"))
+  t.push(teil(um_x([[0, -0.3037], [0.160, -0.3037], [0.160, -0.262], [0.236, -0.250], [0.236, -0.078], [0.150, -0.056], [0.150, 0.056], [0.236, 0.078], [0.236, 0.250], [0.160, 0.262], [0.160, 0.302], [0, 0.302]], grob ? 18 : 32, 30), GRUEN, "trommel"))
+  t.push(teil(kranz_x(grob ? 6 : 12, 0.168, 0.299, 0.011, 0.014, 15), STAHL, "ringschrauben"))
+  t.push(teil(um_x([[0, 0.29], [0.150, 0.29], [0.150, 0.314], [0.134, 0.326], [0.108, 0.330], [0.096, 0.344], [0, 0.348]], grob ? 14 : 28, 35), GRUEN, "haube"))
+  if !grob { t.push(teil(kranz_x(8, 0.122, 0.327, 0.008, 0.009), STAHL, "haubenschrauben")) }
+  return [teil(p.m, p.mat, "treibrad ${p.name}") for p in t]
+}
+
+/// eine Stützrolle: zwei schmale Räder auf einem Bock an der Wanne
+fn stuetzrolle(grob = false) {
+  let t = []
+  let n = grob ? 12 : 22
+  for s in [1, -1] {
+    let m = fn(x) { return s > 0 ? x : x.mirror("x") }
+    t.push(teil(m(um_x([[0.062, 0.072], [0.090, 0.074], [0.090, 0.146], [0.062, 0.148]], n, 40)), GUMMI, "reifen"))
+    t.push(teil(m(um_x([[0, 0.080], [0.063, 0.080], [0.063, 0.140], [0.040, 0.134], [0.032, 0.154], [0, 0.156]], grob ? 10 : 18, 30)), GRUEN, "scheibe"))
+  }
+  t.push(teil(um_x([[0, -0.369], [0.058, -0.369], [0.058, -0.340], [0.019, -0.26], [0.019, 0.09], [0, 0.09]], grob ? 8 : 12, 30), GRUEN, "bock"))
+  return [teil(p.m, p.mat, "stuetzrolle ${p.name}") for p in t]
+}
+
+/// ein Kettenglied: zwei Körper mit den Augen ihres Bolzens, außen je ein großes Gummipolster, der Führungszahn in der Mitte; am Bolzen im Ursprung die
+/// Endverbinder, zwischen denen die Zähne des Triebrads greifen
+fn glied(gummi = true, grob = false) {
+  let T = MASSE.TEILUNG
+  let t = []
+  let q = grob ? kiste(0.032, -0.026, 0.012, 0.248, 0.022, T - 0.012) : zy([[0.012, -0.016], [0.026, -0.027], [T - 0.026, -0.027], [T - 0.012, -0.016], [T - 0.012, 0.019], [T - 0.021, 0.0230], [0.021, 0.0230], [0.012, 0.019]], 0.032, 0.248)
+  let koerper = [q, q.mirror("x")]
+  if !grob { let auge = geom.cylinder(0.0330, 0.208, 8).rotate_z(-90).move(0.036, 0, 0); koerper.push(auge); koerper.push(auge.mirror("x")) }
+  t.push(teil(geom.merge(koerper), KETTE, "koerper"))
+  // (das Polster sitzt in einer Wanne des Körpers; ohne Gummi bleibt der Steg)
+  let kante = fn(m) { return grob ? m : m.bevel(0.009, 1) }
+  let p = gummi ? kante(kiste(0.050, -0.055, 0.028, 0.232, -0.020, T - 0.028)) : kiste(0.062, -0.040, 0.050, 0.220, -0.020, T - 0.050)
+  t.push(teil(geom.merge(p, p.mirror("x")), gummi ? GUMMI : KETTE, "polster"))
+  let zahn = geom.intersection(zy([[-0.050, 0.0], [0.050, 0.0], [0.021, 0.098], [-0.021, 0.098]], -0.1, 0.1), geom.extrude([[-0.030, 0], [0.030, 0], [0.016, 0.098], [-0.016, 0.098]], 0.2))
+  t.push(teil(geom.merge(zahn.move(0, 0.004, T / 2), kiste(-0.034, -0.022, 0.034, 0.034, 0.012, T - 0.034)), KETTE, "zahn"))
+  if grob {
+    t.push(teil(kiste(-0.3150, -0.022, -0.030, 0.3150, 0.022, 0.030), KETTE, "bolzen"))
+  } else {
+    t.push(teil(geom.cylinder(0.0170, 0.626, 8).rotate_z(-90).move(-0.313, 0, 0), KETTE, "bolzen"))
+    let v = zy([[-0.038, -0.015], [-0.025, -0.029], [0.025, -0.029], [0.038, -0.015], [0.038, 0.015], [0.025, 0.029], [-0.025, 0.029], [-0.038, 0.015]], 0.254, 0.3175)
+    t.push(teil(geom.merge(v, v.mirror("x")), KETTE, "verbinder"))
+  }
+  return [teil(p.m, p.mat, "kette ${p.name}") for p in t]
+}
+
+/// der Schwingarm: vom Drehpunkt, in dessen dicker Trommel die Gasfeder steckt, zur Achse der Rolle, flach an der Wanne
+fn schwinge() {
+  let a = MASSE.ARM
+  let arm = geom.merge(
+    um_x([[0, -0.085], [0.124, -0.085], [0.124, 0.014], [0.108, 0.026], [0, 0.026]], 20),
+    um_x([[0, -0.030], [0.070, -0.030], [0.070, 0.030], [0, 0.030]], 16).move(0, 0, -a),
+    zy([[-a, -0.062], [0, -0.100], [0, 0.100], [-a, 0.062]], -0.026, 0.020))
+  return [teil(arm, GRUEN, "schwinge arm")]
+}

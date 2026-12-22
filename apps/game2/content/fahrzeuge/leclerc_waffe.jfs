@@ -1,0 +1,17 @@
+// (Munster) Das 7,62-mm-Maschinengewehr der französischen Fahrzeuge (Leclerc auf dem Turmdach, Bergepanzer DNG auf dem Ring des Kommandanten): das
+// gleiche Muster wie auf den britischen (challenger_waffe.jfs, dort steht der Bezug: die Seele entlang +z auf y = 0, der Zapfen im Ursprung, die
+// Mündung bei z = LAENGE), in den Farben des Leclerc.
+let ht = import("../stilprobe/haus_teile.jfs")
+let f = import("leclerc_fahrwerk.jfs")
+let cg = import("challenger_waffe.jfs")
+let cf = import("challenger_fahrwerk.jfs")
+
+let LAENGE = cg.LAENGE
+fn _farbe(m) { return m == "challenger_waffe_lack" ? f.WAFFE : m == cf.GRUEN ? f.GRUEN : m }
+fn _um(liste) { return [ht.teil(t.m, _farbe(t.mat), t.name) for t in liste] }
+
+fn gehaeuse(stuetze = true) { return _um(cg.gehaeuse(stuetze)) }
+fn rohr() { return _um(cg.rohr()) }
+fn kasten() { return _um(cg.kasten()) }
+fn wiege() { return _um(cg.wiege()) }
+fn mg() { return _um(cg.mg()) }
