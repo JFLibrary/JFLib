@@ -1,0 +1,41 @@
+// (Munster) Der Sanitäts-LKW: der Lkw mit zwei Achsen (lkw_zwei.jfs) mit dem Sanitätskoffer (lkw_sani_koffer.jfs).  Parameter: FAHRZEUG.md und
+// fahrzeug_bau.jfs; dazu besatzung=N (die Figur auf Platz N) und trage=0..1: die Hecktüren offen, die Trage so weit auf ihrem Weg.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let lm = import("lkw_man_hx_material.jfs")
+let sm = import("sani_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("lkw_sani_masse.jfs")
+let ka = import("lkw_zwei_kabine.jfs")
+let inn = import("lkw_zwei_innen.jfs")
+let fw = import("lkw_zwei_fahrwerk.jfs")
+let ge = import("lkw_zwei_gelenke.jfs")
+let ko = import("lkw_sani_koffer.jfs")
+let wr = import("lkw_sani_wrack.jfs")
+let bild = import("sani_bild.jfs")
+
+mat.all()
+pm.all()
+lm.all()
+sm.all()
+
+fn wanne() { return ka.teile(true) + inn.teile() + fw.teile() + ko.teile() }
+fn gelenk(name) {
+  let t = ge.kabinentuer(name)
+  if t == nil { t = ko.gelenk(name) }
+  assert(t != nil, "kein Gelenk ${name}")
+  return [{m: p.m, mat: p.mat, name: "gelenk ${name} ${p.name}"} for p in t]
+}
+let T = {wanne: wanne, antenne: fw.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Sanitäts-Lkw", {antrieb: "rad", stellung: bild.stellung(M)})
+bau.kameras(M, 7.2)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("foto", [6.8, 1.9, 6.4], [0.2, 1.75, 0.2], 44)
+kam("flanke", [12.0, 1.9, 0.0], [0.0, 1.7, 0.0], 38)
+kam("flanke_r", [-12.0, 1.9, 0.0], [0.0, 1.7, 0.0], 38)
+kam("heck", [2.6, 2.5, -8.8], [0.1, 1.8, -3.4], 42)
+kam("heck_innen", [-0.55, 2.55, -4.6], [0.15, 2.2, 0.4], 66)
+kam("koffer", [-0.55, 2.95, 0.40], [0.45, 2.1, -3.2], 72)
+kam("dach", [4.6, 6.2, 5.6], [0.0, 2.9, -0.4], 46)
+model.budget(700000)
+bild.figur(M)

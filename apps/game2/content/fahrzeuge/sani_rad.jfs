@@ -1,0 +1,49 @@
+// (Munster) Das Rad der zwei geschützten Sanitätsfahrzeuge (335/80 R 20, Halbmesser 0,522 m) und was mit ihm auf und ab geht: die Achse in der Mitte
+// des Rads, außen +x.  Die olive Scheibe mit acht Muttern um die kurze Nabe, ringsum das verschraubte Horn.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let rohr = W.rohr
+let GRUEN = "lkw_man_hx_gruen_lack"
+let SCHWARZ = "lkw_man_hx_schwarz_lack"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let R = 0.522
+let REIFEN = {r: R, wulst: 0.252, b: 0.164, tief: 0.022, n: 20, lang: 0.080, schraeg: 18}
+
+fn felge() {
+  return um_x([[0, 0.012], [0.140, 0.012], [0.178, -0.004], [0.212, -0.030], [0.232, -0.112], [0.246, -0.134], [0.270, -0.137], [0.270, -0.120], [0.254, -0.108], [0.254, 0.108], [0.270, 0.120], [0.270, 0.137], [0.246, 0.137], [0.236, 0.118], [0.226, 0.066], [0.200, 0.040], [0.172, 0.036], [0.150, 0.052], [0.128, 0.056], [0, 0.056]], 40, 32)
+}
+/// das ganze Rad; gummi = false: nur die Felge; platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "laufrad ${art} ${name}")) }
+  if gummi { add(platt > 0.0 ? W.reifen_platt(REIFEN, platt) : W.reifen(REIFEN), "lkw_man_hx_reifen", "reifen") }
+  add(felge(), GRUEN, "felge")
+  add(geom.merge([um_x([[0, 0.0], [0.020, 0.0], [0.020, 0.0040], [0, 0.0040]], 12, 30).rotate_z(-14).move(0.0370, 0.196, 0).rotate_x(45.0 * k + 22.5) for k in 0..8]), DUNKEL, "felge loecher")
+  add(geom.merge(wz.kranz_x(8, 0.106, 0.054, 0.0145, 0.026), wz.kranz_x(20, 0.258, 0.136, 0.0065, 0.008)), STAHL, "muttern")
+  add(um_x([[0, 0.050], [0.076, 0.050], [0.076, 0.072], [0.068, 0.084], [0.050, 0.090], [0, 0.092]], 22, 35), GRUEN, "nabe")
+  add(geom.merge(rohr(0.0055, [[0.090, 0.0, 0.0], [0.100, 0.060, 0.030], [0.070, 0.165, 0.062], [0.080, 0.215, 0.070], [0.126, 0.242, 0.078]], 0.03, 6), kiste(0.112, 0.230, 0.062, 0.148, 0.252, 0.096).bevel(0.004, 1)), SCHWARZ, "luftleitung")
+  return t
+}
+/// links, im Bezug der Radmitte (innen -x): Bremse, Achsschenkel, zwei Querlenker, das Federbein; spur: so weit ist es zur Wagenmitte
+fn schwinge(spur) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  let i = -spur + 0.430
+  add(geom.merge(um_x([[0, -0.066], [0.175, -0.066], [0.175, -0.044], [0, -0.044]], 26, 30), um_x([[0, -0.012], [0.082, -0.012], [0.082, -0.165], [0, -0.165]], 16, 35)), STAHL, "bremse")
+  add(geom.merge(kiste(-0.100, 0.080, -0.080, -0.024, 0.192, 0.080).bevel(0.014, 1), wz.zy([[-0.052, -0.170], [0.052, -0.170], [0.062, 0.0], [0.046, 0.208], [-0.046, 0.208], [-0.062, 0.0]], -0.170, -0.098).bevel(0.012, 1)), SCHWARZ, "achsschenkel")
+  let arm = fn(a, y1, b) { return geom.merge(wz.rohr_durch(0.022, [[a[0], a[1], 0.012], [i, y1, b]], 8), wz.rohr_durch(0.022, [[a[0], a[1], -0.012], [i, y1, -b]], 8), W.walze_z(0.028, -b - 0.040, -b + 0.040, i, y1, 10), W.walze_z(0.028, b - 0.040, b + 0.040, i, y1, 10)) }
+  add(geom.merge(arm([-0.134, -0.155], -0.010, 0.230), arm([-0.134, 0.198], 0.205, 0.170), geom.sphere(0.032, 10, 7).move(-0.134, -0.186, 0), geom.sphere(0.028, 10, 7).move(-0.134, 0.170, 0)), SCHWARZ, "lenker")
+  // die Halbwelle, das Federbein auf dem unteren Lenker, die Spurstange
+  add(geom.merge(um_x([[0, i - 0.010], [0.024, i - 0.010], [0.024, -0.155], [0, -0.155]], 10), um_x([[0, -0.265], [0.042, -0.265], [0.054, -0.165], [0, -0.165]], 12, 40), um_x([[0, i], [0.058, i], [0.046, i + 0.080], [0, i + 0.080]], 12, 40)).move(0, 0.020, 0), STAHL, "halbwelle")
+  let wi = []
+  for k in 0..37 { wi.push([0.056 * math.cos_deg(k * 45.0), 0.120 + 0.190 * k / 36.0, 0.056 * math.sin_deg(k * 45.0)]) }
+  add(geom.merge(geom.sweep(profile.circle(0.0095, 5), wi, false, 80), geom.cylinder(0.070, 0.016, 16).move(0, 0.104, 0), geom.cylinder(0.070, 0.016, 16).move(0, 0.310, 0), geom.cylinder(0.030, 0.318, 10)).rotate_z(9).move(-0.280, -0.100, -0.095), STAHL, "federbein")
+  add(wz.rohr_durch(0.013, [[-0.115, 0.050, 0.125], [-0.190, 0.056, 0.185], [i, 0.070, 0.195]], 7), STAHL, "spurstange")
+  return t
+}

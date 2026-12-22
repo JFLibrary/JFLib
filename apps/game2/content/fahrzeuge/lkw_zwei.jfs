@@ -1,0 +1,38 @@
+// (Munster) Der Lkw mit zwei Achsen (4x4, offene Pritsche mit Klappbänken): FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
+// zustand, gelenk_..., auf, lenkung); dazu besatzung=N: die Figur des Spiels auf Platz N, nur für die Bilder.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let lm = import("lkw_man_hx_material.jfs")
+let sm = import("sani_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("lkw_zwei_masse.jfs")
+let ka = import("lkw_zwei_kabine.jfs")
+let inn = import("lkw_zwei_innen.jfs")
+let fw = import("lkw_zwei_fahrwerk.jfs")
+let pr = import("lkw_zwei_pritsche.jfs")
+let ge = import("lkw_zwei_gelenke.jfs")
+let wr = import("lkw_zwei_wrack.jfs")
+let bild = import("sani_bild.jfs")
+
+mat.all()
+pm.all()
+lm.all()
+sm.all()
+
+fn wanne() { return ka.teile() + inn.teile() + fw.teile() + pr.teile() }
+let T = {wanne: wanne, antenne: fw.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Lkw mit zwei Achsen", {antrieb: "rad"})
+bau.kameras(M, 7.2)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("foto", [5.6, 1.9, 6.6], [0.2, 1.55, 0.6], 40)
+kam("flanke", [12.0, 1.8, 0.0], [0.0, 1.5, 0.0], 38)
+kam("flanke_r", [-12.0, 1.8, 0.0], [0.0, 1.5, 0.0], 38)
+kam("front", [0.0, 1.9, 9.8], [0.0, 1.65, 3.4], 30)
+kam("kabine", [3.4, 2.3, 6.7], [0.2, 1.75, 2.5], 42)
+kam("innen", [0.10, 2.70, 1.55], [0.15, 1.95, 3.2], 78)
+kam("fahrer", [0.66, 2.638, 2.40], [0.66, 2.35, 4.3], 70)
+kam("heck", [2.8, 2.6, -7.2], [0.0, 1.5, -2.6], 44)
+kam("pritsche", [3.4, 4.6, -4.8], [0.0, 1.8, -1.3], 50)
+kam("unten", [3.6, 0.22, 5.6], [0.0, 0.9, 0.8], 52)
+model.budget(700000)
+bild.figur(M)

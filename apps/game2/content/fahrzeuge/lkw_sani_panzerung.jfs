@@ -1,0 +1,43 @@
+// (Munster) Bleche und innere Teile des Sanitäts-LKW (PANZER.md), in Millimetern: vorn und unten der Lkw mit zwei Achsen (lkw_zwei_panzerung.jfs),
+// darauf der Koffer.  Nichts davon ist Panzerung.  Es gibt keine Munition an Bord.
+let KOERPER = [
+  // ---- die Kabine: unten der Vorbau vor dem Rad, darüber bis zum Knick, oben mit den Scheiben
+  {gruppe: "wanne", art: "xz", von: 1.100, bis: 1.470, punkte: [[-1.220, 2.770], [1.220, 2.770], [1.220, 3.215], [1.045, 3.475], [-1.045, 3.475], [-1.220, 3.215]],
+   platten: ["Radkasten", "Trittkasten", "Bug", "Kühlergrill", "Bug", "Trittkasten"], dicke: [1.5, 1.5, 2, 1, 2, 1.5], seite: 1.5, seitenname: "Kabinenboden"},
+  {gruppe: "wanne", art: "xz", von: 1.470, bis: 1.930, punkte: [[-1.220, 1.400], [1.220, 1.400], [1.220, 3.205], [1.045, 3.465], [-1.045, 3.465], [-1.220, 3.205]],
+   platten: ["Rückwand", "Tür", "Bug", "Bug", "Bug", "Tür"], dicke: [1.5, 2, 2, 1.5, 2, 2], unten: 1.5, oben: 0.1, seitenname: "Kabinenboden"},
+  {gruppe: "wanne", art: "zy", von: -1.170, bis: 1.170, punkte: [[1.400, 1.930], [3.460, 1.930], [3.210, 2.840], [3.010, 2.960], [1.485, 2.960], [1.415, 2.840]],
+   platten: ["offen", "Frontscheibe", "Dach", "Dach", "Dach", "Rückwand"], dicke: [0.1, 0.5, 1.5, 1.5, 1.5, 1.5], seite: 0.8, seitenname: "Seitenscheibe"},
+  {gruppe: "wanne", art: "xz", von: 0.590, bis: 1.090, punkte: [[-1.245, 3.250], [1.245, 3.250], [1.245, 3.330], [0.960, 3.560], [-0.960, 3.560], [-1.245, 3.330]],
+   platten: ["Stoßstange", "Stoßstange", "Stoßstange", "Stoßstange", "Stoßstange", "Stoßstange"], dicke: [4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Stoßstange"},
+  {gruppe: "wanne", art: "zy", von: 0.900, bis: 1.220, punkte: [[2.770, 0.540], [3.250, 0.540], [3.250, 1.100], [2.770, 1.100]],
+   platten: ["Trittkasten", "Trittkasten", "Trittkasten", "Radkasten"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Trittkasten"},
+  {gruppe: "wanne", art: "zy", von: -1.220, bis: -0.900, punkte: [[2.770, 0.540], [3.250, 0.540], [3.250, 1.100], [2.770, 1.100]],
+   platten: ["Trittkasten", "Trittkasten", "Trittkasten", "Radkasten"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Trittkasten"},
+  // ---- der Motorraum unter der Kabine, der Block darin, der Leiterrahmen mit dem Getriebe
+  {gruppe: "wanne", art: "zy", von: -0.385, bis: 0.385, punkte: [[1.400, 0.880], [3.200, 0.880], [3.300, 0.960], [3.300, 1.800], [1.400, 1.800]],
+   platten: ["Unterseite", "Kühler", "Kühler", "Motortunnel", "Motorraum"], dicke: [2, 2, 2, 2, 2], seite: 2, seitenname: "Motorraum"},
+  {gruppe: "wanne", art: "zy", von: -0.190, bis: 0.190, punkte: [[1.750, 0.900], [2.890, 0.990], [2.890, 1.585], [1.750, 1.585]],
+   platten: ["Motorblock", "Motorblock", "Motorblock", "Motorblock"], dicke: [8, 12, 8, 12], seite: 12, seitenname: "Motorblock"},
+  {gruppe: "wanne", art: "zy", von: -0.445, bis: 0.445, punkte: [[-3.555, 0.930], [1.750, 0.930], [1.750, 1.345], [-3.555, 1.345]],
+   platten: ["Rahmen", "Rahmen", "Rahmen", "Heckträger"], dicke: [4, 7, 4, 6], seite: 7, seitenname: "Rahmen"},
+  // ---- was am Rahmen hängt: links Tank und Batterien, rechts Schalldämpfer und Luftflaschen
+  {gruppe: "wanne", art: "zy", von: 0.525, bis: 1.185, punkte: [[-0.220, 0.545], [1.000, 0.545], [1.000, 1.135], [-0.220, 1.135]],
+   platten: ["Tank", "Tank", "Tank", "Tank"], dicke: [1.5, 1.5, 1.5, 1.5], seite: 1.5, seitenname: "Tank"},
+  {gruppe: "wanne", art: "zy", von: 0.500, bis: 1.175, punkte: [[-0.800, 0.640], [-0.300, 0.640], [-0.300, 1.200], [-0.800, 1.200]],
+   platten: ["Batteriekasten", "Batteriekasten", "Batteriekasten", "Batteriekasten"], dicke: [1.5, 1.5, 1.5, 1.5], seite: 1.5, seitenname: "Batteriekasten"},
+  {gruppe: "wanne", art: "zy", von: -1.150, bis: -0.560, punkte: [[0.720, 0.640], [1.200, 0.640], [1.200, 1.160], [0.720, 1.160]],
+   platten: ["Schalldämpfer", "Schalldämpfer", "Schalldämpfer", "Schalldämpfer"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Schalldämpfer"},
+  {gruppe: "wanne", art: "zy", von: -1.130, bis: -0.690, punkte: [[-0.720, 0.690], [0.370, 0.690], [0.370, 1.140], [-0.720, 1.140]],
+   platten: ["Luftflaschen", "Luftflaschen", "Luftflaschen", "Luftflaschen"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Luftflaschen"},
+  // ---- der Koffer: die Wände aus Blech und Dämmung, am Boden der Hilfsrahmen, hinten die Türen; darin das Gerätebord
+  {gruppe: "wanne", art: "zy", von: -1.240, bis: 1.240, punkte: [[-3.660, 1.500], [1.060, 1.500], [1.060, 3.380], [-3.660, 3.380]],
+   platten: ["Kofferboden", "Kofferwand", "Kofferdach", "Hecktür"], dicke: [3, 2, 2, 2], seite: 2, seitenname: "Kofferwand"},
+  {gruppe: "wanne", art: "zy", von: 0.760, bis: 1.180, punkte: [[-3.050, 1.600], [-0.500, 1.600], [-0.500, 2.076], [-3.050, 2.076]],
+   platten: ["Gerätebord", "Gerätebord", "Gerätebord", "Gerätebord"], dicke: [1, 1, 1, 1], seite: 1, seitenname: "Gerätebord"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.185, 1.000, 1.770], hi: [0.185, 1.575, 2.870]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.180, 0.990, 0.860], hi: [0.180, 1.335, 1.640]},
+  {name: "tank", gruppe: "wanne", lo: [0.560, 0.580, -0.180], hi: [1.150, 1.100, 0.960]},
+]

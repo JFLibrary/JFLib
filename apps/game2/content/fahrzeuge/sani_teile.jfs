@@ -1,0 +1,236 @@
+// (Munster) Was die drei Sanitätsfahrzeuge gemeinsam haben: das Zeichen, die Blaulichter, die Trage mit der zugedeckten Übungspuppe, ihr Schlitten auf
+// den Schienen, die Ausstattung des Behandlungsraums (Schränke, Sitze, Taschen, Sauerstoff, Leuchten).  Alles gibt Teile zurück, der Name ohne Gruppe.
+//
+// Das Zeichen ist ein weißes Kreuz auf grünem Grund, nie ein rotes: das ist gesetzlich geschützt.  Es ist Geometrie, keine Textur, und steht nur hier.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let runde = wz.runde
+let stirn = W.stirn
+let rohr = W.rohr
+let walze = W.walze
+let seiten = W.seiten
+let SCHWARZ = "lkw_man_hx_schwarz_lack"
+let GRUEN = "lkw_man_hx_gruen_lack"
+let GUMMI = "lkw_man_hx_gummi"
+let GURT = "lkw_man_hx_gurt"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let HELL = "sani_hell"
+let GRAU = "sani_grau"
+let BLAU = "sani_blau"
+
+/// jedes Mesh durch f
+fn hin(liste, f) { return [teil(f(t.m), t.mat, t.name) for t in liste] }
+/// dieselben Teile unter einem Namen mit Vorsatz
+fn benannt(liste, vor) { return [teil(t.m, t.mat, "${vor} ${t.name}") for t in liste] }
+
+/// ein geschlossener Umriss mit runden Ecken (Halbmesser etwa r)
+fn gerundet(u, r, n = 3) {
+  let l = []
+  let k = len(u)
+  for i in 0..k {
+    let a = u[(i + k - 1) % k]
+    let b = u[i]
+    let c = u[(i + 1) % k]
+    let la = math.hypot(a[0] - b[0], a[1] - b[1])
+    let lc = math.hypot(c[0] - b[0], c[1] - b[1])
+    let q = math.min(r, math.min(la, lc) * 0.48)
+    let s = [b[0] + (a[0] - b[0]) * q / la, b[1] + (a[1] - b[1]) * q / la]
+    let e = [b[0] + (c[0] - b[0]) * q / lc, b[1] + (c[1] - b[1]) * q / lc]
+    for j in 0..n + 1 { let t = j * 1.0 / n; l.push([s[0] * (1 - t) * (1 - t) + b[0] * 2 * t * (1 - t) + e[0] * t * t, s[1] * (1 - t) * (1 - t) + b[1] * 2 * t * (1 - t) + e[1] * t * t]) }
+  }
+  return l
+}
+
+// ---- das Zeichen: in der xy-Ebene um den Ursprung, nach +z, die Rückseite bei z = 0
+
+fn zeichen(r = 0.200) {
+  let a = r * 0.660
+  let b = r * 0.205
+  let k = [[b, b], [b, a], [-b, a], [-b, b], [-a, b], [-a, -b], [-b, -b], [-b, -a], [b, -a], [b, -b], [a, -b], [a, b]]
+  return [teil(stirn([wz.kreis(0, 0, r * 0.930, 40)], 0.0, 0.0024, 0.0), "sani_zeichen_gruen", "zeichen grund"),
+    teil(geom.merge(stirn([wz.kreis(0, 0, r, 40), wz.kreis(0, 0, r * 0.925, 40)], 0.0, 0.0030, 0.0), stirn([k], 0.0020, 0.0016, 0.0)), "sani_zeichen_weiss", "zeichen kreuz")]
+}
+/// das Zeichen an der linken Flanke (s = -1: rechts) bei x, y, z; w: so viel Grad lehnt sich die Fläche nach innen
+fn zeichen_seite(r, s, x, y, z, w = 0.0) { return hin(zeichen(r), fn(m) { let q = m.rotate_x(-w).rotate_y(90).move(x, y, z); return s > 0 ? q : q.mirror("x") }) }
+
+// ---- Blaulichter: sie stehen auf y = 0; die Mitte der Haube nennt BLAULICHT in den Maßen, dort zündet das Spiel
+
+/// der flache Balken, b breit, nach vorn +z: der schwarze Fuß, die blaue Haube mit Rippen, dahinter der Spiegel
+fn balken(b = 0.360) {
+  let h = [zy([[-0.075, 0.030], [0.078, 0.030], [0.066, 0.108], [0.050, 0.120], [-0.050, 0.120], [-0.070, 0.106]], -b / 2, b / 2).bevel(0.010, 1, "x")]
+  let ri = []
+  for k in 0..int(b / 0.030) { let x = -b / 2 + 0.022 + (b - 0.044) * k / (int(b / 0.030) - 1.0); ri.push(zy([[0.072, 0.036], [0.081, 0.036], [0.069, 0.106], [0.060, 0.106]], x - 0.004, x + 0.004)) }
+  return [teil(geom.merge(kiste(-b / 2 - 0.008, 0.008, -0.084, b / 2 + 0.008, 0.032, 0.086).bevel(0.006, 1), seiten(kiste(b / 2 - 0.070, -0.004, -0.050, b / 2 - 0.020, 0.012, 0.050))), SCHWARZ, "blaulicht fuss"),
+    teil(geom.merge(h + ri), BLAU, "blaulicht haube")]
+}
+/// das runde auf seinem Fuß; korb: darum ein Schutzkorb aus Rohr
+fn rund(korb = false) {
+  let l = [teil(geom.lathe([[0, -0.004], [0.070, -0.004], [0.070, 0.020], [0.060, 0.032], [0, 0.032]], 20, 35), SCHWARZ, "blaulicht fuss"),
+    teil(geom.merge(geom.lathe([[0, 0.030], [0.056, 0.030], [0.056, 0.110], [0.050, 0.140], [0.030, 0.156], [0, 0.160]], 24, 40), geom.merge([geom.torus(0.0565, 0.0030, 24, 5).move(0, 0.046 + 0.016 * k, 0) for k in 0..5])), BLAU, "blaulicht haube")]
+  if korb {
+    let r = []
+    for k in 0..2 { r.push(rohr(0.006, [[-0.092, -0.002, 0], [-0.092, 0.190, 0], [0.092, 0.190, 0], [0.092, -0.002, 0]], 0.05, 7).rotate_y(90.0 * k + 45)) }
+    r.push(geom.torus(0.092, 0.005, 28, 6).move(0, 0.075, 0))
+    l.push(teil(geom.merge(r), SCHWARZ, "blaulicht korb"))
+  }
+  return l
+}
+/// ein schwenkbarer Arbeitsscheinwerfer auf y = 0, er leuchtet nach +z
+fn strahler() {
+  let s = fn(m) { return m.move(0, 0.095, 0) }
+  return [teil(geom.merge(kiste(-0.030, -0.004, -0.030, 0.030, 0.010, 0.030).bevel(0.003, 1), geom.cylinder(0.010, 0.040, 8), wz.rohr_durch(0.006, [[-0.062, 0.095, 0], [-0.062, 0.034, 0], [0.062, 0.034, 0], [0.062, 0.095, 0]], 6), s(um_z([[0, -0.060], [0.030, -0.058], [0.052, -0.020], [0.056, 0.030], [0.050, 0.034], [0.046, 0.022], [0, 0.022]], 20, 35))), SCHWARZ, "strahler"),
+    teil(s(um_z([[0, 0.020], [0.047, 0.020], [0.045, 0.028], [0, 0.031]], 20, 40)), "lkw_man_hx_licht", "strahler glas")]
+}
+
+// ---- die Trage: entlang z, der Kopf bei +z, y = 0 die Unterseite der Füße
+
+let TRAGE_L = 1.960
+let TRAGE_B = 0.500
+let TRAGE_H = 0.150            // das Tuch über den Füßen
+
+/// die Decke über der Puppe: wie hoch und wie breit der Körper bei t (0 Füße .. 1 Schultern) darunter liegt
+let _KOERPER = [[0.00, 0.040, 0.190], [0.03, 0.195, 0.150], [0.065, 0.205, 0.140], [0.12, 0.110, 0.140], [0.25, 0.085, 0.150], [0.38, 0.125, 0.165], [0.48, 0.112, 0.175], [0.58, 0.148, 0.190], [0.70, 0.142, 0.190], [0.84, 0.178, 0.205], [0.93, 0.150, 0.215], [1.00, 0.088, 0.205]]
+fn _decke(z0, z1) {
+  let r = []
+  for k in 0..len(_KOERPER) {
+    let q = _KOERPER[k]
+    let z = z0 + (z1 - z0) * q[0]
+    let l = []
+    for j in 0..15 {
+      let a = 180.0 * j / 14.0
+      let c = math.cos_deg(a)
+      let s = math.sin_deg(a)
+      // (die Falten laufen quer, an den Seiten hängt sie über den Rand)
+      let f = 0.006 * math.sin_deg(k * 131 + j * 47)
+      let x = -(j < 2 || j > 12 ? 0.262 : q[2] * math.pow(math.abs(c), 0.75) + 0.012) * (c > 0 ? 1 : -1)
+      let y = j < 1 || j > 13 ? -0.045 : j < 2 || j > 12 ? 0.012 : math.max(0.012, q[1] * math.pow(s, 0.70)) + f
+      l.push([j == 7 ? 0.0 : x, y, z])
+    }
+    r.push(l)
+  }
+  let m = cage.loft(r, false).solidify(0.008).mesh(1)
+  return (m.check().outward ? m : m.flip()).smooth(60)
+}
+/// ein Gurt quer über die Trage bei z, über etwas so Hohem; mit Schnalle -> Mesh
+fn _gurt(z, h, b) {
+  let p = []
+  for k in 0..13 { let a = 180.0 * k / 12.0; p.push([(b + 0.014) * math.pow(math.abs(math.cos_deg(a)), 0.7) * (k < 6 ? 1 : k > 6 ? -1 : 0), TRAGE_H + 0.012 + h * math.pow(math.sin_deg(a), 0.72), z]) }
+  let u = [[TRAGE_B / 2 + 0.018, TRAGE_H - 0.070, z]] + [[TRAGE_B / 2 + 0.024, TRAGE_H + 0.008, z]] + p.slice(1, 12) + [[-TRAGE_B / 2 - 0.024, TRAGE_H + 0.008, z], [-TRAGE_B / 2 - 0.018, TRAGE_H - 0.070, z]]
+  return geom.sweep(profile.rect(0.050, 0.005), W.rund(u, 0.03, 2), false, 60)
+}
+
+/// die Trage: Gestell, Tuch, Griffe, Füße; puppe: darauf die Übungspuppe unter einer Decke aus tuch (Material), festgegurtet; sonst Decke und Laken gefaltet
+fn trage(puppe = true, tuch = "sani_tuch_oliv") {
+  let l = TRAGE_L / 2
+  let b = TRAGE_B / 2
+  let y = TRAGE_H - 0.018
+  let t = []
+  let g = [seiten(wz.rohr_durch(0.0165, [[b, y, -l], [b, y, l]], 10))]
+  for z in [-0.620, 0.0, 0.620] { g.push(wz.rohr_durch(0.012, [[-b, y - 0.024, z], [b, y - 0.024, z]], 8)) }
+  for z in [-0.560, 0.560] { g.push(seiten(geom.merge(wz.rohr_durch(0.010, [[b, y, z - 0.060], [b - 0.004, 0.012, z - 0.045], [b - 0.004, 0.012, z + 0.045], [b, y, z + 0.060]], 7), kiste(b - 0.018, 0.0, z - 0.060, b + 0.010, 0.022, z + 0.060).bevel(0.004, 1)))) }
+  t.push(teil(geom.merge(g), GRAU, "trage gestell"))
+  t.push(teil(seiten(geom.merge([um_z([[0, z], [0.021, z], [0.023, z + 0.020], [0.021, z + 0.045], [0.023, z + 0.070], [0.021, z + 0.118], [0, z + 0.120]], 10, 40).move(b, y, 0) for z in [-l - 0.012, l - 0.108]])), GUMMI, "trage griffe"))
+  let tu = cage.box(2 * b - 0.010, 0.010, 2 * l - 0.280, 6, 1, 10).mesh(0).move(0, TRAGE_H - 0.010, 0).soft_move([0, TRAGE_H, 0], 0.75, [0, -0.022, 0]).smooth(60)
+  t.push(teil(geom.merge(tu, seiten(wz.um_z([[0.017, -l + 0.140], [0.0200, -l + 0.140], [0.0200, l - 0.140], [0.017, l - 0.140]], 12, 40).move(b, y, 0))), tuch == "sani_tuch_oliv" ? "sani_tuch_grau" : "sani_tuch_oliv", "trage tuch"))
+  if puppe {
+    t.push(teil(_decke(-0.900, 0.560).move(0, TRAGE_H + 0.004, 0), tuch, "puppe decke"))
+    // der Kopf aus glattem Kunststoff auf dem Kissen, der Hals
+    t.push(teil(geom.merge(geom.sphere(0.092, 20, 14).scale(0.86, 1.0, 1.22).move(0, TRAGE_H + 0.138, 0.745), geom.cylinder(0.046, 0.150, 14).rotate_x(90).move(0, TRAGE_H + 0.104, 0.545)), "sani_puppe", "puppe kopf"))
+    t.push(teil(geom.sphere(0.200, 20, 12).scale(0.98, 0.50, 0.70).move(0, TRAGE_H + 0.085, 0.470), "sani_tuch_grau", "puppe schultern"))
+    t.push(teil(cage.box(0.360, 0.065, 0.270, 5, 2, 4).mesh(1).move(0, TRAGE_H - 0.006, 0.735).soft_move([0, TRAGE_H + 0.06, 0.735], 0.16, [0, -0.022, 0]).smooth(60), "sani_laken", "trage kissen"))
+    let gu = []
+    let sn = []
+    for q in [[-0.560, 0.098, 0.168], [-0.180, 0.128, 0.186], [0.330, 0.186, 0.216]] {
+      gu.push(_gurt(q[0], q[1], q[2]))
+      sn.push(kiste(-0.036, TRAGE_H + 0.010 + q[1], q[0] - 0.034, 0.036, TRAGE_H + 0.024 + q[1], q[0] + 0.034).bevel(0.005, 1))
+    }
+    t.push(teil(geom.merge(gu), GUMMI, "trage gurte"))
+    t.push(teil(geom.merge(sn), STAHL, "trage schnallen"))
+  } else {
+    // die Decke liegt gefaltet am Fußende, das Kissen am Kopf; die Gurte sind über dem Tuch geschlossen
+    let d = []
+    for k in 0..4 { d.push(cage.box(0.400 - 0.008 * k, 0.030, 0.300 - 0.010 * k, 5, 1, 4).mesh(1).move(0.004 * (k % 2), TRAGE_H - 0.006 + 0.029 * k, -0.610)) }
+    t.push(teil(geom.merge(d).smooth(60), tuch, "trage decke"))
+    t.push(teil(cage.box(0.360, 0.080, 0.270, 5, 2, 4).mesh(1).move(0, TRAGE_H - 0.006, 0.640).smooth(60), "sani_laken", "trage kissen"))
+    let gu = []
+    for z in [-0.220, 0.280] { gu.push(geom.sweep(profile.rect(0.050, 0.005), W.rund([[b + 0.018, TRAGE_H - 0.070, z], [b + 0.022, TRAGE_H + 0.008, z], [0.0, TRAGE_H - 0.004, z], [-b - 0.022, TRAGE_H + 0.008, z], [-b - 0.018, TRAGE_H - 0.070, z]], 0.02, 2), false, 60)) }
+    t.push(teil(geom.merge(gu), GUMMI, "trage gurte"))
+    t.push(teil(geom.merge([kiste(-0.036, TRAGE_H - 0.004, z - 0.034, 0.036, TRAGE_H + 0.010, z + 0.034).bevel(0.005, 1) for z in [-0.220, 0.280]]), STAHL, "trage schnallen"))
+  }
+  return t
+}
+
+// ---- was die Trage hinausbringt.  Zwei Gelenke: "auszug" (ein Schlitten auf festen Schienen, er fährt nach hinten) und daran "trage" (zwei Holme, vorn
+// gelagert; sie neigen sich nach hinten hinab), auf den Holmen steht die Trage
+
+/// die festen Schienen, ihre Oberseite auf y = 0, von z0 bis z1; h: so hoch stehen sie über dem Boden
+fn schienen(z0, z1, h, mat = GRAU) {
+  let l = []
+  for x in [0.130, -0.130] { l.push(kiste(x - 0.030, -0.045, z0, x + 0.030, -0.034, z1)); l.push(kiste(x - 0.030, -0.045, z0, x - 0.022, 0.0, z1)); l.push(kiste(x + 0.022, -0.045, z0, x + 0.030, 0.0, z1)) }
+  let n = int((z1 - z0) / 0.6) + 2
+  for k in 0..n { let z = z0 + 0.050 + (z1 - z0 - 0.100) * k / (n - 1.0); l.push(kiste(-0.190, -0.080, z - 0.030, 0.190, -0.043, z + 0.030).bevel(0.004, 1)); for x in [-0.165, 0.165] { l.push(kiste(x - 0.018, -h - 0.002, z - 0.018, x + 0.018, -0.070, z + 0.018)); l.push(kiste(x - 0.036, -h - 0.002, z - 0.036, x + 0.036, -h + 0.008, z + 0.036)) } }
+  return [teil(geom.merge(l), mat, "schienen")]
+}
+/// der Schlitten: um den Ursprung (die Achse der Holme), er läuft in den Schienen darunter (ihre Oberseite bei y = -0.060)
+fn schlitten() {
+  let l = [kiste(-0.215, -0.056, -0.110, 0.215, -0.036, 0.060).bevel(0.005, 1), walze(0.0125, -0.236, 0.236, 0, 0, 12)]
+  for x in [-0.196, 0.196] { l.push(zy([[-0.045, -0.040], [0.045, -0.040], [0.022, 0.014], [0.0, 0.024], [-0.022, 0.014]], x - 0.007, x + 0.007)) }
+  for x in [-0.130, 0.130] { for z in [-0.085, 0.035] { l.push(walze(0.020, x - 0.020, x + 0.020, -0.075, z, 12)); l.push(kiste(x - 0.006, -0.080, z - 0.010, x + 0.006, -0.050, z + 0.010)) } }
+  return [teil(geom.merge(l), STAHL, "schlitten")]
+}
+/// die Holme mit der Trage: gelagert im Ursprung, sie reichen nach -z; mat: die Farbe der Holme
+fn holme(puppe = true, tuch = "sani_tuch_oliv", mat = SCHWARZ) {
+  let l = []
+  for x in [-0.218, 0.218] { l.push(zy([[0.026, -0.018], [0.026, 0.026], [-1.930, 0.026], [-1.960, 0.014], [-1.960, -0.030], [-0.040, -0.030]], x - 0.012, x + 0.012).bevel(0.003, 1)) }
+  for z in [-0.380, -1.000, -1.620, -1.925] { l.push(kiste(-0.212, -0.024, z - 0.022, 0.212, -0.004, z + 0.022).bevel(0.003, 1)) }
+  // hinten der Querholm mit zwei Griffen und dem Fuß, der sich abstützt
+  l.push(walze(0.014, -0.255, 0.255, 0.002, -1.985, 10))
+  l.push(seiten(kiste(0.206, -0.020, -1.990, 0.230, 0.022, -1.940)))
+  let t = [teil(geom.merge(l), mat, "holme"), teil(geom.merge(seiten(walze(0.018, 0.180, 0.262, 0.002, -1.985, 12)), kiste(-0.090, -0.012, -2.004, 0.090, 0.018, -1.968).bevel(0.006, 1)), GUMMI, "holme griffe")]
+  // die vier Halter der Füße
+  t.push(teil(seiten(geom.merge([kiste(0.226, 0.020, z - 0.080, 0.262, 0.030, z + 0.080) for z in [-0.980 - 0.560, -0.980 + 0.560]] + [kiste(0.257, 0.020, z - 0.080, 0.264, 0.056, z + 0.080) for z in [-0.980 - 0.560, -0.980 + 0.560]])), STAHL, "holme halter"))
+  return t + hin(trage(puppe, tuch), fn(m) { return m.move(0, 0.028, -0.980) })
+}
+
+// ---- der Behandlungsraum
+
+/// eine Tasche: b breit, h hoch, t tief, auf y = 0, die Klappe nach +z, zwei Gurte
+fn tasche(b, h, t, mat = "lkw_man_hx_plane") {
+  let m = cage.box(b, h, t, 4, 4, 3).mesh(1).soft_move([0, h, 0], h * 0.7, [0, -h * 0.05, 0]).smooth(60)
+  return [teil(m, mat, "tasche"), teil(geom.merge([kiste(x - 0.014, h * 0.10, -t / 2 - 0.001, x + 0.014, h * 0.965, t / 2 + 0.003) for x in [-b * 0.27, b * 0.27]] + [rohr(0.008, [[-b * 0.16, h * 0.93, 0], [-b * 0.14, h * 1.10, 0], [b * 0.14, h * 1.10, 0], [b * 0.16, h * 0.93, 0]], 0.03, 6)]), GURT, "tasche gurte")]
+}
+/// eine Sauerstoffflasche auf y = 0 -> Teile
+fn flasche(r = 0.055, h = 0.420) {
+  return [teil(geom.lathe([[0, 0], [r * 0.9, 0], [r, 0.012], [r, h * 0.78], [r * 0.7, h * 0.88], [r * 0.32, h * 0.92], [0, h * 0.92]], 18, 40), "sani_tuch_grau", "flasche"),
+    teil(geom.merge(geom.cylinder(r * 0.30, h * 0.10, 10).move(0, h * 0.90, 0), walze(0.010, -0.045, 0.030, h * 0.96, 0, 8), um_z([[0, 0.0], [0.024, 0.0], [0.024, 0.014], [0, 0.015]], 14, 30).move(0.030, h * 0.96, 0.006)), STAHL, "flasche ventil")]
+}
+/// ein Hängeschrank: b breit (x), h hoch, t tief, die Rückwand bei z = 0, nach +z; n Klappen mit Griffleiste
+fn schrank(b, h, t, n = 2) {
+  let l = [kiste(-b / 2, 0, -0.002, b / 2, h, t).bevel(0.006, 1)]
+  let g = []
+  for k in 0..n { let x0 = -b / 2 + b * k / n + 0.010; let x1 = -b / 2 + b * (k + 1) / n - 0.010; l.push(stirn([runde(x0, 0.014, x1, h - 0.014, 0.012, 2)], t - 0.002, 0.008, 0.003)); g.push(kiste((x0 + x1) / 2 - 0.040, 0.030, t + 0.004, (x0 + x1) / 2 + 0.040, 0.046, t + 0.018).bevel(0.004, 1)) }
+  return [teil(geom.merge(l), HELL, "schrank"), teil(geom.merge(g), GRAU, "schrank griffe")]
+}
+/// der Klappsitz des Sanitäters: h die Hüfte [x, y, z], er sieht nach +z (gedreht wird danach) -> Teile
+fn klappsitz(h, boden) {
+  let o = h[1] - 0.080
+  return [teil(geom.merge(kiste(h[0] - 0.200, o - 0.070, h[2] - 0.160, h[0] + 0.200, o, h[2] + 0.250).bevel(0.022, 2), kiste(h[0] - 0.195, o + 0.060, h[2] - 0.205, h[0] + 0.195, o + 0.520, h[2] - 0.140).bevel(0.022, 2), kiste(h[0] - 0.110, o + 0.560, h[2] - 0.205, h[0] + 0.110, o + 0.700, h[2] - 0.150).bevel(0.018, 2)), "sani_polster", "sitz"),
+    teil(geom.merge(kiste(h[0] - 0.180, o - 0.090, h[2] - 0.200, h[0] + 0.180, o - 0.068, h[2] + 0.220).bevel(0.004, 1), kiste(h[0] - 0.060, boden - 0.002, h[2] - 0.060, h[0] + 0.060, o - 0.085, h[2] + 0.060).bevel(0.008, 1), kiste(h[0] - 0.120, boden - 0.002, h[2] - 0.120, h[0] + 0.120, boden + 0.012, h[2] + 0.120).bevel(0.004, 1), seiten(kiste(0.140, o - 0.088, -0.222, 0.170, o + 0.500, -0.196)).move(h[0], 0, h[2]), seiten(kiste(0.080, o + 0.480, -0.208, 0.096, o + 0.600, -0.185)).move(h[0], 0, h[2]), kiste(h[0] - 0.168, o + 0.462, h[2] - 0.220, h[0] + 0.168, o + 0.496, h[2] - 0.198)), GRAU, "sitz gestell"),
+    teil(geom.merge(geom.sweep(profile.rect(0.045, 0.004), [[h[0] - 0.170, o + 0.500, h[2] - 0.138], [h[0] - 0.120, o + 0.250, h[2] - 0.134], [h[0] + 0.040, o + 0.055, h[2] - 0.120], [h[0] + 0.160, o + 0.004, h[2] - 0.060]], false, 60), kiste(h[0] + 0.130, o - 0.004, h[2] - 0.090, h[0] + 0.180, o + 0.030, h[2] - 0.040).bevel(0.005, 1)), GUMMI, "sitz gurt")]
+}
+/// eine Leuchte an der Decke: l lang entlang z, ihre Oberseite bei y = 0
+fn leuchte(l) { return [teil(kiste(-0.060, -0.026, -l / 2, 0.060, 0.002, l / 2).bevel(0.006, 1), GRAU, "leuchte"), teil(kiste(-0.046, -0.034, -l / 2 + 0.016, 0.046, -0.024, l / 2 - 0.016).bevel(0.004, 1), "sani_leuchte", "leuchte glas")] }
+/// der Feuerlöscher auf y = 0
+fn loescher() {
+  return [teil(geom.lathe([[0, 0], [0.050, 0.0], [0.055, 0.010], [0.055, 0.290], [0.040, 0.325], [0.018, 0.340], [0, 0.342]], 18, 35), "lkw_man_hx_rot", "loescher"),
+    teil(geom.merge(geom.cylinder(0.016, 0.050, 10).move(0, 0.338, 0), kiste(-0.012, 0.378, -0.010, 0.012, 0.392, 0.080).bevel(0.003, 1), rohr(0.007, [[0.010, 0.365, 0], [0.062, 0.340, 0], [0.064, 0.120, 0]], 0.03, 6), kiste(-0.060, 0.150, -0.075, 0.060, 0.170, 0.058)), SCHWARZ, "loescher ventil")]
+}
