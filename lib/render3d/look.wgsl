@@ -652,7 +652,7 @@ fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
     }
     let m = impostor_material(f.material);
     far_out = lights.sun_dir.xyz * f.radius_frames.x;
-    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }
 
 // (L2) an impostor's coverage alone, as fs_look_impostor and fs_look_split_impostor decide it (the frames' albedo, its alpha, the
@@ -682,5 +682,5 @@ fn fs_look_split_impostor(f: ImpOut) -> LookSplit {
     }
     let m = impostor_material(f.material);
     far_out = lights.sun_dir.xyz * f.radius_frames.x;
-    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }

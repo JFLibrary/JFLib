@@ -1375,6 +1375,16 @@ impl Renderer {
     /// gives the lights' response, matte); its lists are MASK lists (the pictures' coverage).  remove_mesh takes the textures
     /// with it.  Invalid for a bake whose atlases do not hold frames * size squared texels or whose sphere is not finite
     pub fn add_impostor(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId> {
+        self.impostor(b, false)
+    }
+
+    /// (GAME2, the terrain wave) the same, its colours multiplied by the base colour of its instance's material (add_impostor's are as
+    /// they were baked, whatever the material): one tree in many greens, near by and far away alike
+    pub fn add_impostor_tinted(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId> {
+        self.impostor(b, true)
+    }
+
+    fn impostor(&mut self, b: &impostor::ImpostorBake, tinted: bool) -> Result<MeshId> {
         let n = b.atlas();
         let bytes = (n as usize) * (n as usize) * 4;
         if !(2..=32).contains(&b.frames) || b.size < 8 || n > impostor::IMPOSTOR_ATLAS_MAX || b.albedo.len() != bytes || b.normal.len() != bytes {
@@ -1394,7 +1404,7 @@ impl Renderer {
         let wa = self.textures.word(&Some(TextureRef { texture: ta, sampling: Sampling::LINEAR }))?;
         let wn = self.textures.word(&Some(TextureRef { texture: tn, sampling: Sampling::LINEAR }))?;
         let positions = [b.center; 4];
-        let normals: [[f32; 3]; 4] = core::array::from_fn(|k| [k as f32, b.frames as f32, f32::from_bits(wa)]);
+        let normals: [[f32; 3]; 4] = core::array::from_fn(|k| [k as f32, if tinted { -(b.frames as f32) } else { b.frames as f32 }, f32::from_bits(wa)]);
         let uvs = [[b.radius, f32::from_bits(wn)]; 4];
         let mesh = match self.add_mesh(&MeshData { positions: &positions, normals: &normals, uvs: &uvs, indices: &[0, 1, 3, 0, 3, 2] }) {
             Ok(m) => m,

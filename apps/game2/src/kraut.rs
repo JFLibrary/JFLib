@@ -105,6 +105,53 @@ pub fn blueten(r: &mut Renderer, zahl: usize, weit: f64, hoch: f64, gross: f64, 
     Ok((kopf.hoch(r)?, stiel.hoch(r)?))
 }
 
+/// straws of corn with their ears: `zahl` of them within `weit` metres, `hoch` high, the ears `lang` -> (the ears, the straws)
+pub fn korn(r: &mut Renderer, zahl: usize, weit: f64, hoch: f64, lang: f64, dick: f64, ecken: usize, samen: u64) -> gpu::Result<(MeshId, MeshId)> {
+    let mut w = Pcg32::derive(samen, 43);
+    let (mut aehre, mut halm) = (Netz::default(), Netz::default());
+    for k in 0..zahl {
+        let (s, c) = sincos(k as f64 * 2.399_963 + 0.7 * w.f64());
+        let d = weit * sqrt((k as f64 + 0.4) / zahl as f64);
+        let y = hoch * (0.82 + 0.18 * w.f64());
+        let (s2, c2) = sincos(core::f64::consts::TAU * w.f64());
+        let neig = y * (0.06 + 0.12 * w.f64());
+        let hin = [c2 * neig, s2 * neig];
+        halm.halm([c * d, s * d], hin, y, if ecken > 2 { 0.007 } else { 0.012 }, 2);
+        if ecken > 2 && k % 3 == 0 {
+            // (a leaf that has bent over)
+            halm.halm([c * d, s * d], [c2 * 0.24, s2 * 0.24], y * 0.55, 0.014, 3);
+        }
+        // the ear: a spindle that nods
+        let l = sqrt(hin[0] * hin[0] + hin[1] * hin[1]).max(1e-6);
+        let fuss = [c * d + hin[0] * 0.97, y * (1.0 - 0.18 * (l / y)) * 0.985, s * d + hin[1] * 0.97];
+        let spitze = [fuss[0] + 0.42 * lang * hin[0] / l, fuss[1] + 0.88 * lang, fuss[2] + 0.42 * lang * hin[1] / l];
+        let mitte = [0, 1, 2].map(|i| fuss[i] + 0.42 * (spitze[i] - fuss[i]));
+        let u = (aehre.p.len() * 37 % 64) as f32 / 64.0;
+        let o = aehre.p.len() as u32;
+        let e = ecken as u32;
+        for (p, t) in [(fuss, 0.86f32), (spitze, 1.0)] {
+            aehre.p.push(p.map(|v| v as f32));
+            aehre.n.push([0.0, 1.0, 0.0]);
+            aehre.uv.push([u, t]);
+        }
+        for i in 0..ecken {
+            let (sn, cs) = sincos(i as f64 * core::f64::consts::TAU / ecken as f64 + 0.4);
+            aehre.p.push([(mitte[0] + dick * cs) as f32, mitte[1] as f32, (mitte[2] + dick * sn) as f32]);
+            aehre.n.push([(0.8 * cs) as f32, 0.6, (0.8 * sn) as f32]);
+            aehre.uv.push([u, 0.93]);
+        }
+        if ecken > 2 {
+            for i in 0..e {
+                let (a, b) = (o + 2 + i, o + 2 + (i + 1) % e);
+                aehre.i.extend([o, a, b, o + 1, b, a]);
+            }
+        } else {
+            aehre.i.extend([o, o + 2, o + 1, o, o + 1, o + 3]);
+        }
+    }
+    Ok((aehre.hoch(r)?, halm.hoch(r)?))
+}
+
 /// the mask of the training area: a sample a metre (its row: z), the share that grows and how flat it lies
 pub struct Maske {
     n: usize,

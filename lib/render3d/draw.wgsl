@@ -820,7 +820,7 @@ struct ImpOut {
     // the quad's point and the impostor's centre, relative to the origin
     @location(0) world: vec3f,
     @location(1) @interpolate(flat) centre: vec3f,
-    // its radius in the world, the frames a side
+    // its radius in the world, the frames a side (less than 0: its colours times its material's, Renderer::add_impostor_tinted)
     @location(2) @interpolate(flat) radius_frames: vec2f,
     @location(3) @interpolate(flat) slot: u32,
     @location(4) @interpolate(flat) words: vec2u,
@@ -936,7 +936,7 @@ fn impostor_sample(f: ImpOut, q: vec3f, dqx: vec3f, dqy: vec3f, sun: bool, norma
         dw = -view.dir.xyz;
     }
     let dobj = normalize(vec3f(dot(dw, rx), dot(dw, ry), dot(dw, rz)) + vec3f(0.0, 1e-20, 0.0));
-    let n = max(f.radius_frames.y, 2.0);
+    let n = max(abs(f.radius_frames.y), 2.0);
     let g = (hemi_oct(dobj) * 0.5 + 0.5) * (n - 1.0);
     let g0 = clamp(floor(g), vec2f(0.0), vec2f(n - 2.0));
     let w = clamp(g - g0, vec2f(0.0), vec2f(1.0));
@@ -971,6 +971,11 @@ fn impostor_q(f: ImpOut) -> vec3f {
     return vec3f(dot(p, f.rx), dot(p, f.ry), dot(p, f.rz));
 }
 
+// (GAME2, the terrain wave) what an impostor's colours are multiplied by: 1, or its instance's material's base colour (one crown in many greens)
+fn impostor_tint(f: ImpOut) -> vec3f {
+    return select(vec3f(1.0), materials[f.material].base_color.xyz, f.radius_frames.y < 0.0);
+}
+
 // the material an impostor is lit with: its instance's, without textures, matte and not metallic (the atlas holds the colour)
 fn impostor_material(mi: u32) -> Material {
     var m = materials[mi];
@@ -995,7 +1000,7 @@ fn fs_impostor(f: ImpOut) -> @location(0) vec4f {
         discard;
     }
     let m = impostor_material(f.material);
-    return shade(m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false);
+    return shade(m, vec4f(i.albedo.xyz * impostor_tint(f), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false);
 }
 
 // the cascades: the coverage of the frames around the sun

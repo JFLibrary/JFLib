@@ -87,7 +87,7 @@ impl TerrainSource for Quelle {
     }
 }
 
-type Netz = Vec<(MeshId, MaterialId)>;
+pub(crate) type Netz = Vec<(MeshId, MaterialId)>;
 
 /// the dry grass a little warmer and greener than it was made
 const STROH: [f32; 3] = [0.94, 0.93, 0.80];
@@ -316,7 +316,7 @@ fn fern_lesen(ordner: &str) -> Option<render3d::impostor::ImpostorBake> {
 }
 
 /// the far pictures of a model
-fn fernbild(doc: &gltf::Document, dunkel: [f32; 3]) -> Option<render3d::impostor::ImpostorBake> {
+pub(crate) fn fernbild(doc: &gltf::Document, dunkel: [f32; 3]) -> Option<render3d::impostor::ImpostorBake> {
     let mut parts: Vec<ImpostorPart> = Vec::new();
     for p in doc.meshes.iter().flat_map(|m| &m.primitives) {
         let mat = p.material.and_then(|k| doc.materials.get(k));

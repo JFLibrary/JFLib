@@ -265,10 +265,7 @@ fn spiel_mit_leben(st: &Studio, abend: bool) -> Result<Spiel, String> {
     let innen = crate::welt::Innen::aus(&w.werkstatt, &orte)?;
     let mut s = Spiel::neu(orte.clone(), Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), &innen.nutz);
     welt::statisch(&mut s.sim, &innen.pos, &innen.idx).ok_or("die Möbel der Werkstatt: kein gültiges Netz")?;
-    welt::grenzen_bei(&mut s.sim, w.grenze(&orte));
-    for [x0, z0, x1, z1] in w.luecken() {
-        welt::kiste(&mut s.sim, Vec3::new(x0, -1.3, z0), Vec3::new(x1, -0.3, z1));
-    }
+    w.raender(&mut s.sim, &orte);
     s.einrichten(Arc::new(game2_core::geraete::Daten::eingebaut()?));
     s.beleben();
     if let Some(l) = s.leben.as_mut() {

@@ -230,12 +230,16 @@ fn gpu_zuordnen(sz: &mut Szene, bilder: &mut [Bild]) {
 
 /// (ledger.rs) the passes of the last frames, from the scene's stats
 pub fn ein_bild(sz: &mut Szene) {
+    ein_bild_von(sz, "ein Bild am Markt");
+}
+
+pub fn ein_bild_von(sz: &mut Szene, was: &str) {
     let Some(sc) = sz.scene_mut() else { return };
     sc.collect_stats();
     let g: Vec<Gpu> = sc.take_stats().iter().filter_map(Gpu::von).collect();
     sc.set_stats(false);
     let m = |f: &dyn Fn(&Gpu) -> f64| anteil(&g.iter().map(f).collect::<Vec<f64>>(), 0.5);
-    out(&format!("  ein Bild am Markt (GPU, Median von {}): {:.2} ms: hochladen {:.2}, Sicht {:.2}, Schatten {:.2}, Hauptdurchgang {:.2}, Verdeckung {:.2}, danach {:.2}; {:.0} Instanzen sichtbar\n", g.len(), m(&|x| x.gesamt), m(&|x| x.hoch), m(&|x| x.sicht), m(&|x| x.schatten), m(&|x| x.haupt), m(&|x| x.verdeckung), m(&|x| x.nach), m(&|x| x.sichtbar as f64)));
+    out(&format!("  {was} (GPU, Median von {}): {:.2} ms: hochladen {:.2}, Sicht {:.2}, Schatten {:.2}, Hauptdurchgang {:.2}, Verdeckung {:.2}, danach {:.2}; {:.0} Instanzen sichtbar\n", g.len(), m(&|x| x.gesamt), m(&|x| x.hoch), m(&|x| x.sicht), m(&|x| x.schatten), m(&|x| x.haupt), m(&|x| x.verdeckung), m(&|x| x.nach), m(&|x| x.sichtbar as f64)));
 }
 
 /// the quarter streamed in as in the window, from nothing (see the module header)

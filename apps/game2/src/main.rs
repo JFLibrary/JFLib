@@ -78,6 +78,7 @@ mod bild_bank;
 mod bild_fahrten;
 mod bild_leute;
 mod bild_munster;
+mod bild_tal;
 mod bild_krater;
 mod bild_ladung;
 mod bild_flugplatz;
@@ -165,6 +166,7 @@ mod t_rauch;
 mod t_reparatur;
 mod t_spiel;
 mod t_takt;
+mod t_tal;
 mod t_tausch;
 mod t_verkehr;
 mod t_soldat;
@@ -244,7 +246,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "gelaende"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "gelaende"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -275,6 +277,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "reparatur" => t_reparatur::run(&mut c),
             "klang" => t_klang::run(&mut c),
             "boden" => t_boden::run(&mut c),
+            // (the terrain wave) the valley round the town
+            "tal" => t_tal::run(&mut c),
             "auto" => t_auto::run(&mut c),
             // (2026-12-16) even motion on displays of 60 to 165 Hz
             "takt" => t_takt::run(&mut c),

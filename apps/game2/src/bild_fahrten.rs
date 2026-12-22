@@ -4,7 +4,7 @@
 //
 //   leute     the people of the errands and the taxi's guest as bild_leute.rs takes them
 //   Stand     what a tick shows of the rest, for a frame between two ticks (zwischen)
-//   Teile     the models (content/modelle.txt: waren, landstrasse) in the scene, the poses that hold things (griffe.rs)
+//   Teile     the models (content/modelle.txt: waren) in the scene, the poses that hold things (griffe.rs)
 //
 // The models are the baked world's; a world baked before them shows no goods (and has no country road).
 
@@ -152,7 +152,7 @@ impl Teile {
             let w = n.split(' ').next().unwrap_or("");
             Some(if w == "zettel" { n.split(' ').take(2).collect::<Vec<_>>().join(" ") } else { String::from(w) })
         });
-        let mut l = Lader::neu([("waren", Some(gruppe)), ("landstrasse", Some(Arc::new(|_: &str| Some(String::from("strasse")))))].into_iter().map(|(n, g): (&str, Option<crate::fuhrpark::Gruppierung>)| (welt.modell_ordner(n), g)).collect());
+        let mut l = Lader::neu(alloc::vec![(welt.modell_ordner("waren"), Some(gruppe))]);
         let mut ding = |r: &mut Renderer, s: &mut Scene| -> Result<Option<Ding>, String> {
             let Some(f) = l.naechstes()? else { return Ok(None) };
             let modell = Modell::neu(r, &mut v, &f)?;
@@ -160,10 +160,6 @@ impl Teile {
             Ok(Some(Ding { modell, inst }))
         };
         let waren = ding(r, s)?;
-        // (the country road lies where it was built)
-        if let Some(mut d) = ding(r, s)? {
-            d.inst.setzen(s, &d.modell, &mut |_| Some((Iso::IDENTITY, [1.0; 3]))).map_err(e)?;
-        }
         let brust = sk.find("spine_03").ok_or("die Figur hat keinen Knochen spine_03")?;
         let mut m = Vec::new();
         sk.model(&sk.rest_pose(), &mut m);
