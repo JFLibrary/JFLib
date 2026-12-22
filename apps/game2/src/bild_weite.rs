@@ -836,7 +836,8 @@ pub fn neu(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<Weite> 
     for d in &SEEN {
         dreiecke += hin(r, s, &see(d), stoffe[nummer(Flur::See)], [d[0], d[1]])?;
     }
-    let wasser = r.add_material(&Material { roughness: 0.14, ..Material::color(0.030, 0.040, 0.026) })?;
+    // (as the map's own water looks from high up, waves and all: bild_wasser.rs)
+    let wasser = r.add_material(&Material { roughness: 0.30, ..Material::color(0.092, 0.098, 0.070) })?;
     for (nr, l) in [&fluss::NORD, &fluss::SUED].into_iter().enumerate() {
         for (m, stoff) in strom(l, 7 + nr as i64).iter().zip([stoffe[nummer(Flur::Wiese)], stoffe[WEG], wasser, stoffe[LAUB_JUNG]]) {
             dreiecke += hin(r, s, m, stoff, [0.0; 2])?;

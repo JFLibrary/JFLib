@@ -23,8 +23,8 @@ const KRONEN: f64 = 4.0;
 /// how the river looks: greenish brown from the bog, one sees half a metre into it
 pub fn aussehen() -> WaterLook {
     let mut l = WaterLook::new();
-    l.absorb = [1.05, 0.72, 1.15];
-    l.body = [0.034, 0.040, 0.020];
+    l.absorb = [0.95, 0.78, 1.08];
+    l.body = [0.047, 0.048, 0.031];
     l.around = [0.045, 0.062, 0.026];
     l
 }

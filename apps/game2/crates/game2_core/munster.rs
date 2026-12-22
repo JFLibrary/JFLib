@@ -770,7 +770,14 @@ fn boden_fern(x: f64, z: f64) -> [u8; 4] {
         return [0, 205, 50, 0];
     }
     let g = (40.0 * rausch(x, z, 60.0, 36)) as u8;
-    [g, 70, 0, 185 - g]
+    // (at the river the same banks as on the map)
+    let (am, ufer) = if z.abs() < 1960.0 { fluss::bewuchs(x, z) } else { (0.0, [0.0; 4]) };
+    if am <= 0.0 {
+        return [g, 70, 0, 185 - g];
+    }
+    let (wald, ufer) = ([f64::from(g), 70.0, 0.0, 185.0 - f64::from(g)], ufer.map(|v| 255.0 * v));
+    let k: [u8; 4] = core::array::from_fn(|i| misch(wald[i], ufer[i], am) as u8);
+    k
 }
 
 /// the buildings' boxes [x0, y0, z0, x1, y1, z1] in their own frames (content/munster/masse.jfs)
