@@ -1,0 +1,83 @@
+// (Munster) Die Maße des Transporthubschraubers Mi-8AMTSch: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
+// Das Vorbild: Rumpf 18,42 m, über beide drehenden Rotoren 25,35 m, Höhe 4,76 m über dem Rotorkopf und 5,54 m über dem Heckrotor, Hauptrotor 21,29 m, Heckrotor
+// 3,91 m, Durchmesser des Rumpfs 2,50 m, Spur 4,51 m, Radstand 4,28 m; die Kabine 5,34 x 2,34 x 1,80 m, die Schiebetüren 0,83 x 1,41 m.
+// Zelle, Kabine, Rotoren, Fahrwerk und Wracks teilt er mit der Mi-8 (mi_8.jfs): mi_8amtsch_form.jfs, _zelle, _kabine, _anbau, _rotor, _wrack.
+let NAME = "Mi-8AMTSch"
+let ANTRIEB = "luft"
+
+// ---- die Rotoren: der Hauptrotor (fünf Blätter) dreht von oben gesehen mit dem Uhrzeiger; der Heckrotor (drei Blätter) sitzt links am Endträger
+let ROTOR = [4.440, 0.0]
+let ROTOR_R = 10.646
+let ROTOR_SINN = -1
+let ROTOR_NEIGUNG = 4
+let ROTOR_2 = nil
+let HECKROTOR = [0.500, 3.590, -12.660]
+let HECKROTOR_R = 1.954
+
+// ---- das feste Fahrwerk: vorn unter dem Cockpit ein Bein mit zwei Rädern nebeneinander (eine Gruppe), hinten zwei Haupträder weit außen an Streben
+let ACHSEN_Z = [3.360, -0.900]
+let ROLLEN_ART = ["b", "a"]
+let SPUR_JE = [0.0, 2.255]
+let LENKEN = [0.0, 0.0]
+let ROLLE_R = 0.4325
+let ROLLE_Y = 0.4325
+let ROLLE_R_B = 0.2975
+let AUS = 0.05
+let EIN = 0.05
+
+// ---- die Augen: der Kommandant links, der zweite Pilot rechts; das Wärmebildgerät in der Kugel unter dem Bug; die Plätze der zwei im Cockpit
+let PILOT = [0.500, 2.295, 3.860]
+let SCHUETZE = [-0.500, 2.295, 3.860]
+let OPTIK = [0.0, 0.610, 4.900]
+let INSASSEN = [[0.500, 1.515, 3.830, 0], [-0.500, 1.515, 3.830, 0]]
+
+// ---- unbewaffnet: die vier Raketenbehälter an den Auslegern sind nur Form (leer, vorn offen)
+let TURM_X = 0
+let TURM_Z = 0
+let DACH = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "rumpf"
+let BEHAELTER = []
+// die Werfer der Täuschkörper hinten zu beiden Seiten des Rumpfs: x, y, z, Gier und Höhe in Grad
+let NEBEL = [[1.260, 2.205, -2.900, 90, 5], [-1.260, 2.205, -2.900, -90, 5]]
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- wo das Abgas austritt: vor dem Rotormast zu beiden Seiten, aus den Kästen der Abgasmischer
+let TRIEBWERK = [[1.420, 3.250, 0.820], [-1.420, 3.250, 0.820]]
+
+// ---- die Kabine: der Boden, seine Enden (vorn die Wand mit dem Durchgang ins Cockpit, hinten das Scharnier der Rampe), halbe Breite zwischen den Wänden, Decke;
+// die Rampe: so lang ist ihr Deck, so steil liegt es geschlossen (Grad)
+let BODEN = 0.975
+let KABINE_VORN = 3.080
+let KABINE_HINTEN = -2.550
+let KABINE_HALB = 1.140
+let KABINE_DECKE = 2.775
+// die Klappsitze an den Wänden (heruntergeklappt gebaut): x, y der Sitzfläche, z, die Blickrichtung zur Mitte in Grad
+let KLAPPSITZE = [
+  [0.830, 1.415, 1.700, -90], [0.830, 1.415, 1.220, -90], [0.830, 1.415, 0.740, -90], [0.830, 1.415, 0.260, -90], [0.830, 1.415, -0.220, -90], [0.830, 1.415, -0.700, -90], [0.830, 1.415, -1.180, -90], [0.830, 1.415, -1.660, -90],
+  [-0.830, 1.415, 1.700, 90], [-0.830, 1.415, 1.220, 90], [-0.830, 1.415, 0.740, 90], [-0.830, 1.415, 0.260, 90], [-0.830, 1.415, -0.220, 90], [-0.830, 1.415, -0.700, 90], [-0.830, 1.415, -1.180, 90], [-0.830, 1.415, -1.660, 90],
+]
+let RAMPE = 1.860
+let RAMPE_ZU = 34.0
+
+// ---- was sich bewegt: die Schiebetüren vorn links und rechts laufen auf Schienen nach hinten, die Rampe geht zum Boden
+let GELENKE = [
+  {name: "tuer links", an: "rumpf", ort: [1.250, 1.705, 2.605], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.850, ruhe: 0, tempo: 0.7, nutzen: "tuer"},
+  {name: "tuer rechts", an: "rumpf", ort: [-1.250, 1.705, 2.605], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.850, ruhe: 0, tempo: 0.7, nutzen: "tuer"},
+  {name: "rampe", an: "rumpf", ort: [0, 0.975, -2.550], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 62.0, ruhe: 0, tempo: 11, nutzen: "rampe"},
+]
+
+// ---- womit er zusammenstößt: der Rumpf mit Triebwerken und Tanks, der Heckausleger mit dem Endträger
+let WANNE_MITTE = [0.0, 2.200, 0.550]
+let WANNE_HALB = [1.550, 1.600, 4.850]
+let HECK_MITTE = [0.0, 2.800, -8.700]
+let HECK_HALB = [0.450, 1.150, 4.400]
