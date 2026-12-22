@@ -37,6 +37,9 @@ struct TerrainU {
 @group(0) @binding(13) var<uniform> terrain: TerrainU;
 // a patch: its first sample (x, z) on its level, the level, the vertices of a row of its mesh
 @group(0) @binding(14) var<storage, read> patches: array<vec4i>;
+// (GAME2, the terrain wave) the land's own colours: per sample what its layers' colours are multiplied by, 128 for 1 (a terrain without
+// them: one texel of 128 a level)
+@group(0) @binding(15) var terrain_tints: texture_2d_array<f32>;
 
 struct TerrainOut {
     @builtin(position) position: vec4f,
@@ -44,6 +47,8 @@ struct TerrainOut {
     @location(0) normal: vec3f,
     @location(1) world: vec3f,
     @location(2) weights: vec4f,
+    // (its tint less 1: the 0 of a terrain without tints stays 0 through the rasteriser, and its picture what it was)
+    @location(3) tint: vec3f,
 }
 
 // a sample of level k
@@ -57,6 +62,12 @@ fn t_weights(k: i32, x: i32, z: i32) -> vec4f {
     return textureLoad(terrain_weights, vec2i(x & m, z & m), k, 0);
 }
 
+// the tint of a sample less 1
+fn t_tint(k: i32, x: i32, z: i32) -> vec3f {
+    let m = vec2i(textureDimensions(terrain_tints)) - 1;
+    return round(textureLoad(terrain_tints, vec2i(x, z) & m, k, 0).xyz * 255.0) * (1.0 / 128.0) - 1.0;
+}
+
 // the slopes (dh/dx, dh/dz) of level k at sample (x, z): central differences over twice its spacing
 fn t_slope(k: i32, x: i32, z: i32, spacing: f32) -> vec2f {
     let dx = t_height(k, x + 1, z) - t_height(k, x - 1, z);
@@ -68,6 +79,7 @@ struct TerrainPoint {
     pos: vec3f,
     slope: vec2f,
     weights: vec4f,
+    tint: vec3f,
 }
 
 // vertex vi of a patch: its place relative to the origin, (full) its slopes and weights, morphed
@@ -92,9 +104,11 @@ fn terrain_point(p: vec4i, vi: u32, full: bool) -> TerrainPoint {
     var h = t_height(k, x, z);
     var g = vec2f(0.0);
     var w = vec4f(0.0);
+    var c = vec3f(0.0);
     if full {
         g = t_slope(k, x, z, spacing);
         w = t_weights(k, x, z);
+        c = t_tint(k, x, z);
     }
     if a > 0.0 {
         // the coarser level: (x, z) is its sample (cx, cz), or lies halfway to (cx + 1, cz), (cx, cz + 1) or (cx + 1, cz + 1)
@@ -110,6 +124,7 @@ fn terrain_point(p: vec4i, vi: u32, full: bool) -> TerrainPoint {
             let wc = 0.5 * (t_weights(k1, cx, cz) + t_weights(k1, ex, ez));
             g = g * (1.0 - a) + gc * a;
             w = w * (1.0 - a) + wc * a;
+            c = c * (1.0 - a) + 0.5 * (t_tint(k1, cx, cz) + t_tint(k1, ex, ez)) * a;
         }
     }
     let gx = (x << u32(k)) - terrain.anchor.x;
@@ -118,6 +133,7 @@ fn terrain_point(p: vec4i, vi: u32, full: bool) -> TerrainPoint {
     out.pos = vec3f(f32(gx) * terrain.base.w + terrain.base.x, h + terrain.base.y, f32(gz) * terrain.base.w + terrain.base.z);
     out.slope = g;
     out.weights = w;
+    out.tint = c;
     return out;
 }
 
@@ -129,6 +145,7 @@ fn vs_terrain(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) 
     out.normal = vec3f(-t.slope.x, 1.0, -t.slope.y);
     out.world = t.pos;
     out.weights = t.weights;
+    out.tint = t.tint;
     return out;
 }
 
@@ -170,7 +187,8 @@ fn fs_terrain(f: TerrainOut) -> @location(0) vec4f {
     let l1 = terrain.layers[1];
     let l2 = terrain.layers[2];
     let l3 = terrain.layers[3];
-    let c = t_layer(l0, w.x, f.world, px, py) + t_layer(l1, w.y, f.world, px, py) + t_layer(l2, w.z, f.world, px, py) + t_layer(l3, w.w, f.world, px, py);
+    let c0 = t_layer(l0, w.x, f.world, px, py) + t_layer(l1, w.y, f.world, px, py) + t_layer(l2, w.z, f.world, px, py) + t_layer(l3, w.w, f.world, px, py);
+    let c = vec4f(c0.xyz * (1.0 + f.tint), c0.w);
     let m0 = materials[l0.x];
     let m1 = materials[l1.x];
     let m2 = materials[l2.x];

@@ -37,7 +37,8 @@ struct PlantKind {
     // x: 1 / the size of its patches (0: none), y: the share of the land they take, z: the radius of a sphere around the model,
     // w: how far its normals point up (0 as they are .. 1 the ground's)
     patches: vec4f,
-    // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1)
+    // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1), z: the share of the land's own colour
+    // (the terrain's tint) it takes on
     foot: vec4f,
 }
 
@@ -166,6 +167,8 @@ struct PlantGround {
     h: f32,
     slope: vec2f,
     weights: vec4f,
+    // the land's own colour there less 1
+    tint: vec3f,
     ok: bool,
 }
 
@@ -203,6 +206,7 @@ fn plant_ground(p: vec2f) -> PlantGround {
         out.h = a.y + (out.slope.x * t.x + out.slope.y * t.y) * s;
         let far = min(t.x, t.y);
         let near = max(t.x, t.y);
+        out.tint = pa.tint * (1.0 - near) + pb.tint * (near - far) + pd.tint * far;
         out.weights = pa.weights * (1.0 - near) + pb.weights * (near - far) + pd.weights * far;
         out.ok = true;
         return out;
@@ -409,9 +413,9 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     // (the colour's own number, and a slow drift over the land)
     let drift = plant_noise(vec2f(at) * (spacing * (1.0 / 11.0)), seed + 10u);
     let h3 = plant_hash(at, seed + 4u);
-    let tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0));
+    let tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0)) * (1.0 + kind.foot.z * ground.tint);
     // (colours above 1 fit too: an eighth of them, their roots in 8 bits)
-    out.ground = pack4x8unorm(vec4f(sqrt(clamp(plant_ground_color(ground.weights), vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
+    out.ground = pack4x8unorm(vec4f(sqrt(clamp(plant_ground_color(ground.weights) * (1.0 + ground.tint), vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
     // ((far_shadow.rs) how much of the sun the hills and woods beyond the cascades leave it, once for all of it)
     out.state = pack2x16unorm(vec2f(about, 1.0 - clamp(far_dark(pos, normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y))), 0.0, 1.0)));
     out.clear = cloud_shadow(pos);

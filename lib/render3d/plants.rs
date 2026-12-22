@@ -109,6 +109,9 @@ pub struct PlantKind {
     pub patches: f32,
     /// the share of the ground's colour and light it has at its reach (0 ..= 1): a field without an end one can see
     pub ground: f32,
+    /// (the terrain wave) the share of the land's own colour (TerrainSource::tints) its leaves take on (0 ..= 1): a field of green oats
+    /// beside one of ripe rye, both of the same straws
+    pub land: f32,
     /// how far it lies down where the mask's second channel says so (0 ..= 1)
     pub lies: f32,
     /// it casts into the first two cascades of the sun, with this level: with its parts without holes alone when it has such
@@ -123,7 +126,7 @@ impl PlantKind {
     /// 25 m, none beyond 120 m
     pub fn new(levels: Vec<PlantLevel>, height: f32) -> PlantKind {
         PlantKind { levels, height, spacing: 0.5, density: 1.0, full: 25.0, reach: 120.0, grow: 1.5, layers: [1.0; 4], from: 0.0, to: 0.2, steepest: 1.0, upright: 0.5, size: [0.8, 1.2],
-                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, lies: 0.8, shadow: None, seed: 1 }
+                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, land: 0.0, lies: 0.8, shadow: None, seed: 1 }
     }
 
     fn check(&self) -> Result<()> {
@@ -137,7 +140,7 @@ impl PlantKind {
             && (0.1..=20.0).contains(&self.grow) && self.layers.iter().all(|v| v.is_finite()) && self.from.is_finite() && self.to.is_finite() && self.from < self.to && pos(self.steepest)
             && part(self.upright) && self.size.iter().all(|v| pos(*v)) && self.size[0] <= self.size[1] && self.tints.iter().flatten().all(|v| (0.0..=4.0).contains(v))
             && (0.0..=10.0).contains(&self.sway) && part(self.through) && part(self.foot) && part(self.soft) && self.patch.is_finite() && self.patch >= 0.0 && part(self.patches)
-            && part(self.ground) && (0.0..=0.98).contains(&self.lies) && self.shadow.is_none_or(|l| (l as usize) < self.levels.len());
+            && part(self.ground) && part(self.land) && (0.0..=0.98).contains(&self.lies) && self.shadow.is_none_or(|l| (l as usize) < self.levels.len());
         if fine { Ok(()) } else { Err(GpuError::Invalid("PlantKind: a field out of its range")) }
     }
 }
@@ -505,7 +508,7 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
             [d.levels.len() as u32, (k * LISTS_A_KIND) as u32, d.seed, highest(full, reach)],
             [b(ends[0]), b(ends[1]), b(ends[2]), b(d.ground)],
             [b(if d.patch > 0.0 { 1.0 / d.patch } else { 0.0 }), b(d.patches), b(radius[k] as f32), b(d.soft)],
-            [b(d.foot), b(d.lies), 0, 0],
+            [b(d.foot), b(d.lies), b(d.land), 0],
         ];
         for (i, row) in rows.iter().enumerate() {
             let at = HEAD_WORDS + k * KIND_WORDS + 4 * i;
@@ -709,14 +712,14 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
     let dev = &r.dev;
     let g = &mut p.gpu;
     let tex = |binding, view| BindEntry { binding, resource: Resource::Texture(view) };
-    let (heights, weights, ground) = terrain.parts();
+    let (heights, weights, tints, ground) = terrain.parts();
     let mask = p.mask.as_ref().map_or(&g.none, |m| &m.tex);
     let shadows = f.cascade_ubos.len().min(CASCADES);
     let mut place = Vec::new();
     for view in core::iter::once(f.view).chain(f.cascade_ubos.get(shadows.wrapping_sub(1)).copied()) {
         place.push(dev.create_bind_group(&BindGroupDesc {
             layout: &pl.place_layout,
-            entries: &[whole(0, view), tex(11, heights), tex(12, weights), whole(13, ground), whole(16, &g.ubo), whole(17, &g.cells), whole(18, &g.plants), whole(19, &g.counts), whole(20, &g.draws),
+            entries: &[whole(0, view), tex(11, heights), tex(12, weights), whole(13, ground), tex(15, tints), whole(16, &g.ubo), whole(17, &g.cells), whole(18, &g.plants), whole(19, &g.counts), whole(20, &g.draws),
                        tex(21, mask.view()), BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }],
         })?);
     }
@@ -797,6 +800,7 @@ impl Pipelines {
             b(11, BindingKind::Texture, cs),
             b(12, BindingKind::Texture, cs),
             b(13, BindingKind::UniformBuffer, cs),
+            b(15, BindingKind::Texture, cs),
             b(16, BindingKind::UniformBuffer, cs),
             b(17, BindingKind::StorageBufferRead, cs),
             b(18, BindingKind::StorageBuffer, cs),

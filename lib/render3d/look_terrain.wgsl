@@ -96,7 +96,7 @@ fn terrain_look(f: TerrainOut, px: vec3f, py: vec3f) -> LookLight {
     m.textures = vec4u(NO_TEXTURE);
     m.emissive_texture = NO_TEXTURE;
     m.flags = m.flags & ~DETAIL;
-    return look_shade(l0.x, m, vec4f(c, 1.0), n, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy);
+    return look_shade(l0.x, m, vec4f(c * (1.0 + f.tint), 1.0), n, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy);
 }
 
 @fragment

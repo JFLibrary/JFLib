@@ -498,6 +498,15 @@ putz.detail = Some(detail);                                 // render3d::Detail:
 
 **Gelände**: `TerrainDesc::triplanar` legt die Texturen der Schichten an steilen Hängen auch von der Seite auf (entlang x und z, die drei Projektionen nach der vierten Potenz der Normale gemischt, kleine Anteile weggelassen); `TerrainDesc::normals` nimmt die Normalenkarten der Schichten auf jeder Projektion (der Rahmen aus Ableitungen wie bei Meshes). Beides nur mit `look_terrain.wgsl`.
 
+**Eigene Farben des Landes** (GAME2, Geländewelle): Mit `TerrainDesc::tints` fragt `update_terrain` nach den Höhen und Gewichten auch
+`TerrainSource::tints(stufe, x0, z0, w, h, &mut [[u8; 4]])`: je Probe, womit die Farben der Schichten malgenommen werden, je Kanal in 128steln
+(128: wie sie sind, 0: schwarz, 255: fast doppelt so hell; lineares Licht; das vierte Byte ist frei). So sind Felder aus einer Textur in vielen
+Farben möglich, feuchte und trockene Stellen, der Schatten unter einem Wald. Die Farbe geht wie die Gewichte durch den Morph (Vertex-Shader,
+Bindung 15), auf allen drei Wegen; `PlantKind::land` (0 bis 1) gibt sie den Pflanzen weiter, die darauf wachsen. Speicher: 4 Byte je Probe und Stufe
+(262 KB je Stufe mit Block 62). Ohne `tints` ist die Textur ein Texel je Stufe, und das Bild ist Byte für Byte das alte.
+`render3dtest --test terrain` prüft sie gegen den Strahlenverfolger (auch nach einer Fahrt), `--test plants` Pflanzen mit 0, 0,6 und 1 gegen
+dieselben Farben ohne `tints`.
+
 ### HDR, Belichtung, Bloom, Farbkorrektur
 
 - **Das Bild in linearem Licht** (`Rgba16Float`, Größe des Tiefenanhangs, je Tiefenanhang beim Renderer wie die Bilder von FXAA) mal `Scene::exposure`, ohne Tonemapper; die Durchsichtigen, die Partikel und die Umrisse kommen darauf (Pipelines für dieses Format). Danach in dieser Reihenfolge:
@@ -978,7 +987,7 @@ scene.update_plant_mask([x, z], [w, h], &neue)?;                     // gegraben
 - **Niedergefahren**: Der zweite Wert der Maske legt sie hin. Nah fragt jede Ecke die Maske selbst: eine Spur von einem halben Meter geht durch ein
   Polster von zwei Metern, dunkler und flach.
 - **Licht**: weiche Blätter (Licht kommt auch von hinten durch, `through`), unten dunkler (`foot`), die Normalen zum Boden hin gedreht (`soft`), und mit der
-  Entfernung immer mehr die mittlere Farbe des Bodens unter ihnen (`ground`; die Mittel kommen aus der letzten Stufe der Texturen, dunkler um das, was die Normalenkarte des Bodens nimmt: ihr Mittel ist kürzer als 1, weil seine Flächen vom Licht weg kippen; ohne das standen die letzten Polster als helle Striche auf dem Boden). Die Sonne kommt aus
+  Entfernung immer mehr die mittlere Farbe des Bodens unter ihnen, mit der eigenen Farbe des Landes dort (`ground`; die Mittel kommen aus der letzten Stufe der Texturen, dunkler um das, was die Normalenkarte des Bodens nimmt: ihr Mittel ist kürzer als 1, weil seine Flächen vom Licht weg kippen; ohne das standen die letzten Polster als helle Striche auf dem Boden). Die Sonne kommt aus
   einer Abfrage der Kaskade je Ecke, jenseits davon aus den [fernen Schatten](#ferne-schatten-game2-engine-welle-1) (einmal je Pflanze), ebenso der Schatten der Wolken.
 - **Ihre Schatten** fallen nur in die ersten zwei Kaskaden und nur von Teilen ohne Löcher (`shadow`: welche Stufe wirft): auf der Heide 1,4 ms mit allen,
   0,25 ms so.
