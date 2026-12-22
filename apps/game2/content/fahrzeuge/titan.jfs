@@ -1,0 +1,82 @@
+// (Munster) Der britische Brückenleger Titan (auf dem Fahrgestell des Challenger 2) als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es
+// gibt (teile, zustand, turm, rohr, gelenk_..., auf).  Dazu:
+//   bruecke=fort      das Fahrzeug ohne seine Brücke (sie liegt irgendwo)
+//   bruecke=allein    nur die ausgefahrene Brücke, auf dem Boden
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let cm = import("challenger_material.jfs")
+let tm = import("titan_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("titan_masse.jfs")
+let f = import("challenger_fahrwerk.jfs")
+let wa = import("challenger_wanne.jfs")
+let au = import("titan_aufbau.jfs")
+let vl = import("titan_verlegung.jfs")
+let br = import("titan_bruecke.jfs")
+let wf = import("titan_waffe.jfs")
+let wr = import("titan_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+cm.all()
+tm.all()
+f.pruefe(M)
+
+let nur_mit = params.get("bruecke", "ja")
+
+fn gelenk(n) {
+  if n == "fahrerluke" || n == "dachluke" { return au.gelenk(n) }
+  if n == "bruecke" || n == "haelfte" { return nur_mit == "fort" ? [] : br.gelenk(n) }
+  return vl.gelenk(n)
+}
+
+// was mit Absicht ineinander steckt: die Säulen des Stützschilds in ihren Führungen
+model.allow("gelenk stuetze *", "wanne stuetzfuehrung*")
+
+let T = {wanne: au.wanne, turm: wf.turm, rohr: wf.rohr, lauf: wf.lauf, luke: wf.luke, antenne: wa.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge,
+  gelenk: gelenk, wrack: wr.wrack}
+if nur_mit == "allein" {
+  // (die Mitte der Brücke über dem Ursprung)
+  model.name("Titan: die Brücke")
+  for t in br.gelenk("bruecke") { model.add(t.m.move(0, 0.250, -br.HINGE[2]), t.mat, t.name) }
+  for t in br.gelenk("haelfte") { model.add(t.m.move(0, 0.250 + br.HINGE[1], 0), t.mat, t.name) }
+  for n in ["gelenk bruecke *", "gelenk haelfte *"] {
+    model.allow(n, n)
+    model.exempt(n, ["free_end", "hidden", "coincident", "open"])
+  }
+  model.allow("gelenk haelfte *", "gelenk bruecke *", 0.06)
+} else {
+  bau.bauen(M, T, "Brückenleger Titan", {antrieb: "kette"})
+}
+bau.kameras(M, 8.3)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [23.0, 2.1, 0.2], [0.0, 1.9, 0.2], 34)
+kam("schraeg_weit", [9.6, 4.2, 13.2], [0.0, 1.9, 0.8], 40)
+kam("schraeg_r", [-8.4, 3.6, 11.4], [-0.2, 1.8, 1.0], 42)
+kam("schraeg_hinten", [-8.6, 5.2, -13.0], [0.0, 2.2, -0.6], 40)
+kam("front", [2.6, 1.6, 10.6], [0.0, 1.7, 4.0], 42)
+kam("nase", [-3.0, 2.2, 7.6], [-0.1, 1.4, 4.0], 46)
+kam("kabine", [4.6, 2.3, 4.4], [0.3, 1.8, 1.0], 40)
+kam("unterstapel", [5.2, 2.25, -0.2], [0.0, 1.9, -0.3], 44)
+kam("unterstapel_r", [-5.2, 2.25, 0.4], [0.0, 1.9, -0.2], 44)
+kam("heckrahmen", [-2.8, 3.2, -9.8], [0.0, 2.4, -4.6], 42)
+kam("waffe", [1.35, 2.16, 1.55], [0.0, 2.08, 0.45], 52)
+kam("fahrer", [0.0, 1.408, 2.905], [0.0, 1.380, 9.0], 70)
+kam("kommandant", [0.0, 2.480, 0.320], [0.0, 2.300, 8.0], 64)
+kam("weit", [17.0, 8.0, 34.0], [0.0, 3.0, 12.0], 50)
+kam("weit_s", [46.0, 9.0, 12.0], [0.0, 8.0, 12.0], 44)
+kam("legen", [27.0, 6.0, 26.0], [0.0, 9.0, 4.5], 58)
+kam("gelenk", [-1.6, 1.7, 15.2], [0.5, 0.45, 17.9], 44)
+kam("arm", [3.4, 2.2, 8.4], [0.0, 1.2, 4.9], 44)
+kam("schere", [4.2, 3.6, 13.6], [0.6, 0.6, 17.8], 40)
+kam("boden", [4.5, 1.7, 22.0], [0.0, 0.4, 14.0], 46)
+kam("rampe", [3.8, 1.9, 2.4], [0.6, 0.2, 7.2], 48)
+kam("deck_frei", [2.8, 5.6, -3.4], [0.0, 1.7, 0.4], 48)
+kam("spieler", [5.6, 1.7, 7.8], [0.2, 1.8, 1.2], 66)
+kam("wrack_l", [17.5, 4.6, 6.0], [0.3, 1.6, -1.6], 46)
+kam("wrack_r", [-15.5, 5.6, 6.0], [-1.0, 1.4, -1.4], 48)
+kam("wrack_v", [7.0, 3.4, 13.5], [0.2, 1.2, 1.5], 46)
+kam("wrack_h", [-9.5, 4.2, -14.0], [0.0, 1.8, -3.0], 46)
+model.budget(700000)
