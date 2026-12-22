@@ -23,7 +23,7 @@ use core::f64::consts::TAU;
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
 use crate::daten::{Daten, Wert};
-use crate::{flugplatz, kaserne, schiessbahn};
+use crate::{flugplatz, kaserne, raeumbahn, schiessbahn};
 use crate::welt::EBENE_WELT;
 
 /// half the side of the area one can be in, the grid's spacing, its samples a side
@@ -76,7 +76,7 @@ const BETON: [&[[f64; 2]]; 4] = [
     // (to the airfield)
     &[[-800.0, 412.0], [-850.0, 425.0], [-892.0, 452.0], [-946.0, 460.0]],
 ];
-const SANDWEGE: [&[[f64; 2]]; 7] = [
+const SANDWEGE: [&[[f64; 2]]; 8] = [
     &[[-40.0, 560.0], [-70.0, 400.0], [-20.0, 240.0], [-90.0, 60.0], [-60.0, -140.0], [-150.0, -330.0], [-80.0, -540.0], [-180.0, -760.0], [-60.0, -960.0], [160.0, -1060.0]],
     &[[-20.0, 240.0], [130.0, 200.0], [260.0, 180.0], [330.0, 120.0]],
     &[[-60.0, -140.0], [120.0, -230.0], [300.0, -260.0], [470.0, -380.0], [600.0, -520.0], [650.0, -570.0]],
@@ -84,6 +84,8 @@ const SANDWEGE: [&[[f64; 2]]; 7] = [
     &[[850.0, 60.0], [980.0, -20.0], [1050.0, -240.0], [1000.0, -480.0], [880.0, -600.0], [760.0, -610.0]],
     &[[300.0, 440.0], [350.0, 330.0], [470.0, 280.0], [600.0, 250.0], [690.0, 130.0], [660.0, -20.0], [540.0, -90.0], [400.0, -80.0], [300.0, -10.0], [260.0, 120.0], [300.0, 260.0], [350.0, 330.0]],
     &[[-180.0, -760.0], [-340.0, -900.0], [-420.0, -1100.0]],
+    // (from the clearing lane's start along its side to the road, and from there to its finish, raeumbahn.rs)
+    &[[-560.0, 806.0], [-548.0, 812.0], [-531.0, 800.0], [-527.0, 740.0], [-527.0, 620.0], [-528.0, 520.0], [-522.0, 422.0], [-532.0, 505.0], [-556.0, 520.0], [-560.0, 542.0]],
 ];
 
 // ---- noise
@@ -181,7 +183,7 @@ fn gross(x: f64, z: f64) -> f64 {
     let r = uebung_r(x, z);
     h = misch(h, 9.0 + 3.0 * (rausch(x, z, 120.0, 14) - 0.5), stufe(UEBUNG[2] + 90.0, UEBUNG[2] - 40.0, r));
     // ---- the level places
-    for (q, y, weich) in [(LAGER, LAGER_Y, 110.0), (HELI, LAGER_Y, 90.0), (DORF, DORF_Y, 90.0), (flugplatz::PLATZ, flugplatz::PLATZ_Y, 52.0), (flugplatz::SCHWER_PLATZ, flugplatz::PLATZ_Y, 52.0)] {
+    for (q, y, weich) in [(LAGER, LAGER_Y, 110.0), (HELI, LAGER_Y, 90.0), (DORF, DORF_Y, 90.0), (flugplatz::PLATZ, flugplatz::PLATZ_Y, 52.0), (flugplatz::SCHWER_PLATZ, flugplatz::PLATZ_Y, 52.0), (raeumbahn::PLATZ, raeumbahn::PLATZ_Y, 40.0)] {
         h = misch(h, y, stufe(weich, 6.0, kasten(q, x, z)));
     }
     h = schiessbahn::hoehe(x, z, h);
@@ -291,7 +293,7 @@ pub fn wald(x: f64, z: f64) -> f64 {
     let rand = stufe(1010.0, 1180.0, x.abs().max(z.abs()));
     let fleck = stufe(0.60, 0.72, 0.72 * rausch(x, z, 260.0, 21) + 0.28 * rausch(x, z, 70.0, 22));
     let mut w = rand.max(fleck);
-    for (q, weich) in [(LAGER, 46.0), (HELI, 70.0), (DORF, 40.0)] {
+    for (q, weich) in [(LAGER, 46.0), (HELI, 70.0), (DORF, 40.0), (raeumbahn::PLATZ, 46.0)] {
         w *= stufe(8.0, weich, kasten(q, x, z));
     }
     w *= stufe(3.0, 26.0, schiessbahn::abstand(x, z));
@@ -365,7 +367,7 @@ impl Vorarbeit {
 impl Reihe {
     /// one sample of the grid; `ds`, `dw`: how far the concrete, the sandy ways are
     fn messen(&mut self, x: f64, z: f64, ds: f64, dw: f64) {
-        let platz = kasten(LAGER, x, z).min(kasten(HELI, x, z)).min(kasten(DORF, x, z)).min(kasten(flugplatz::PLATZ, x, z)).min(kasten(flugplatz::SCHWER_PLATZ, x, z)).min(schiessbahn::abstand(x, z));
+        let platz = kasten(LAGER, x, z).min(kasten(HELI, x, z)).min(kasten(DORF, x, z)).min(kasten(flugplatz::PLATZ, x, z)).min(kasten(flugplatz::SCHWER_PLATZ, x, z)).min(schiessbahn::abstand(x, z)).min(raeumbahn::abstand(x, z));
         let eben = 1.0 - stufe(4.0, 26.0, platz);
         let glatt = (1.0 - stufe(STRASSE_B + 0.6, STRASSE_B + 7.0, ds)).max(eben);
         // ---- the small humps; a sandy way runs a little sunk
@@ -406,6 +408,9 @@ impl Reihe {
             sa = sa.max(stufe(0.35, 0.65, korn));
         }
         sa = sa.max(schiessbahn::sand(x, z));
+        if platz == 0.0 {
+            sa = sa.max(0.9 * raeumbahn::sand(x, z) * stufe(0.15, 0.45, korn));
+        }
         let mut er = (0.85 * w).max(if d < 1.35 { stufe(1.35, 0.95, d) } else { 0.0 });
         if am_graben && x > gx0 - 4.0 && x < gx1 + 4.0 && (z - gz).abs() < 6.0 {
             er = 1.0;
@@ -524,6 +529,7 @@ impl Gelaende {
                 && !self.bauten.iter().any(|b| (b.ort.x - x).abs() < 30.0 && (b.ort.z - z).abs() < 22.0)
                 && furt_d(x, z) > 1.4
                 && !kaserne::drin(x, z)
+                && raeumbahn::abstand(x, z) > 12.0
         };
         for k in 0..400 {
             // (a spiral outwards)
@@ -596,6 +602,10 @@ impl Gelaende {
             self.hin(b, 632.0 + 42.0 * k as f64, -576.0, 180.0);
         }
         self.hin("uebungshaus_c", 806.0, -602.0, -90.0);
+        // the clearing lane: its tape, its signs, its boards
+        for (art, x, z, g) in raeumbahn::bauten() {
+            self.hin(art, x, z, g);
+        }
         // steel hedgehogs on the driving ground, boulders of the ice age in the heath
         for (x, z, g) in [(380.0, 150.0, 20.0), (405.0, 140.0, 70.0), (430.0, 156.0, 110.0), (655.0, -70.0, 40.0), (676.0, -82.0, 10.0), (638.0, -92.0, 75.0)] {
             self.hin("igel", x, z, g);
@@ -642,6 +652,7 @@ impl Gelaende {
                     && kasten(LAGER, x, z) > 6.0
                     && kasten(HELI, x, z) > 40.0
                     && kasten(DORF, x, z) > 4.0
+                    && raeumbahn::abstand(x, z) > 8.0
                     && !flugplatz::frei(x, z)
                     && schiessbahn::abstand(x, z) > 5.0
                     && !((x - BAHN_X).abs() < BAHN_B + 12.0 && z < BAHN_Z + 70.0 && z > BAHN_ENDE - 30.0)
@@ -1131,6 +1142,9 @@ impl Karte {
         for s in self.scheiben.iter_mut() {
             (s.steht, s.uhr) = (true, 0.0);
         }
+        // (the clearing lane is level again)
+        let [x, z, a, b] = raeumbahn::PLATZ;
+        self.ebnen([x - a - 6.0, z - b, x + a + 6.0, z + b]);
     }
 
     /// the ground as it is now
@@ -1153,7 +1167,7 @@ impl Karte {
         }
         let g = &self.gelaende;
         let (x, z) = (stelle(i), stelle(k));
-        if g.platte[k * N + i] != 0 || g.bauten.iter().any(|b| (b.ort.x - x).abs() < if kaserne::klein(b.art) { 4.0 } else { 14.0 } && (b.ort.z - z).abs() < if kaserne::klein(b.art) { 4.0 } else { 12.0 } && !matches!(b.art, "igel" | "findling")) {
+        if g.platte[k * N + i] != 0 || g.bauten.iter().any(|b| (b.ort.x - x).abs() < if kaserne::klein(b.art) { 4.0 } else { 14.0 } && (b.ort.z - z).abs() < if kaserne::klein(b.art) { 4.0 } else { 12.0 } && !(matches!(b.art, "igel" | "findling") || b.art.starts_with("raeum"))) {
             return 0.0;
         }
         // (nobody digs to the middle of the earth nor builds a mountain)
@@ -1208,6 +1222,73 @@ impl Karte {
             self.schuetten(kante.x + hin[0] * 2.6, kante.z + hin[1] * 2.6, weg);
         }
         weg
+    }
+
+    /// a mine plough in the earth: like a blade, but never deeper than FURCHE below the ground as it was made, and what it takes goes to both
+    /// sides of it as banks -> how much it moved in this tick (m³)
+    pub fn pfluegen(&mut self, kante: Vec3, quer: [f64; 2], halb: f64, hin: [f64; 2]) -> f64 {
+        let zelle = RASTER * RASTER;
+        let i0 = |v: f64| (((v + HALB) / RASTER + 0.5).max(0.0) as usize).min(N - 1);
+        let (mi, mk) = (i0(kante.x), i0(kante.z));
+        let r = ((halb + 0.5).max(1.05) / RASTER) as usize + 1;
+        let mut weg = [0.0f64; 2];
+        for k in mk.saturating_sub(r)..=mk + r {
+            for i in mi.saturating_sub(r)..=mi + r {
+                let (x, z) = (stelle(i) - kante.x, stelle(k) - kante.z);
+                let (a, b) = (x * quer[0] + z * quer[1], x * hin[0] + z * hin[1]);
+                if a.abs() > halb + 0.2 || b.abs() > 1.05 {
+                    continue;
+                }
+                let (x, z) = (stelle(i), stelle(k));
+                let ab = self.hoehe(x, z) - kante.y.max(self.gelaende.hoehe(x, z) - FURCHE);
+                if ab > 0.01 {
+                    weg[usize::from(a < 0.0)] -= self.heben(i, k, -ab.min(0.07)) * zelle;
+                }
+            }
+        }
+        for (menge, s) in weg.into_iter().zip([1.0, -1.0]) {
+            if menge > 0.0 {
+                // (an even bank, not a row of heaps: what is taken comes in portions, each goes where the last metres of the bank lack most)
+                let mitte = s * (halb + 0.9);
+                let mut wall = Vec::new();
+                for k in mk.saturating_sub(r + 5)..=mk + r + 5 {
+                    for i in mi.saturating_sub(r + 5)..=mi + r + 5 {
+                        let (x, z) = (stelle(i) - kante.x, stelle(k) - kante.z);
+                        let (a, b) = (x * quer[0] + z * quer[1], x * hin[0] + z * hin[1]);
+                        let quer = (a - mitte).abs() / WALL[0];
+                        if quer < 1.0 && b < -0.2 && b > -WALL[1] {
+                            wall.push((i, k, (WALL[2] * (1.0 - quer) - self.erde.an(i, k) as f64).max(1e-3)));
+                        }
+                    }
+                }
+                self.verteilen(&wall, menge);
+            }
+        }
+        weg[0] + weg[1]
+    }
+
+    /// a piece of a clearing line went off: a shallow trough along the way it lay (its pieces overlap), clods, a black strip
+    pub fn raeumen(&mut self, sim: &mut Simulation, ort: Vec3, nr: u32) {
+        self.umwerfen(sim, ort.x, ort.z, 3.2);
+        let hoch = (ort.y - self.hoehe(ort.x, ort.z)).max(0.0);
+        self.kraterform(ort, (2.3, 0.16), 5, hoch, nr);
+    }
+
+    /// what was dug and heaped up in a rectangle [x0, z0, x1, z1] is as it was made again, the black in it gone
+    pub fn ebnen(&mut self, [x0, z0, x1, z1]: [f64; 4]) {
+        let i = |v: f64| ((v + HALB) / RASTER).clamp(0.0, (N - 1) as f64) as usize;
+        for k in i(z0)..=i(z1) {
+            for j in i(x0)..=i(x1) {
+                let h = self.erde.an(j, k) as f64;
+                if h != 0.0 {
+                    self.heben(j, k, -h);
+                }
+            }
+        }
+        let drin = |p: Vec3| p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1;
+        self.braende.retain(|b| !drin(b.ort));
+        self.brocken.retain(|b| !drin(b.ort));
+        self.wolken.retain(|w| !drin(w.ort));
     }
 
     /// so much earth (m³) onto a place
@@ -1280,7 +1361,11 @@ impl Karte {
     /// the crater: a bowl out of the ground, its earth as clods to all sides (more near than far) and as a cloud that comes down round it.
     /// A blast over the ground digs less, one as high as the crater is wide nothing; on concrete it leaves a black place alone
     fn krater(&mut self, ort: Vec3, ladung: f64, hoch: f64, nr: u32) {
-        let (r0, t0) = krater_mass(ladung);
+        self.kraterform(ort, krater_mass(ladung), ((6.0 + 6.0 * sqrt(ladung)) as usize).min(64), hoch, nr);
+    }
+
+    /// the same with its radius and depth (m) and its number of clods given
+    fn kraterform(&mut self, ort: Vec3, (r0, t0): (f64, f64), n: usize, hoch: f64, nr: u32) {
         let k = clamp(1.0 - (hoch - 0.3) / r0, 0.0, 1.0);
         // (beyond the map's edge the land is no grid)
         if k <= 0.0 || Gelaende::index(ort.x, ort.z).is_none() {
@@ -1302,7 +1387,6 @@ impl Karte {
             weg -= self.heben(i, k, -t * krater_profil(r, d / r)) * zelle;
         }
         let mut w = Pcg32::derive(0x6B72_6174, nr as u64);
-        let n = ((6.0 + 6.0 * sqrt(ladung)) as usize).min(64);
         let je = IN_BROCKEN * weg / n as f64;
         let mut rest = weg;
         for b in 0..n {
@@ -1375,6 +1459,14 @@ impl Karte {
     }
 }
 
+/// how deep a mine plough goes at most (m)
+pub const FURCHE: f64 = 0.28;
+/// so low on its vehicle (m) its skids carry it; faster than this (m/s) it does not let the vehicle go
+pub const GLEITER: f64 = 0.25;
+pub const PFLUGTEMPO: f64 = 3.6;
+/// the bank beside its furrow: half its width, how far behind the blade it still grows, how high it is to be (m)
+const WALL: [f64; 3] = [1.5, 4.5, 0.42];
+
 /// what a bucket takes (m³): more than a real one, so that one sees what it does
 pub const LOEFFEL: f64 = 2.4;
 
@@ -1396,6 +1488,8 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
         let [gx0, gx1, gz, gb, _] = GRABEN;
         g.steil(x, z) < 0.42
             && wald(x, z) < 0.55
+            // (no crew drives over the clearing lane)
+            && raeumbahn::abstand(x, z) > 10.0
             && !(x > gx0 - 6.0 && x < gx1 + 6.0 && (z - gz).abs() < gb + 4.0)
             && furt_d(x, z) > 1.2
             && schiessbahn::abstand(x, z) > 8.0

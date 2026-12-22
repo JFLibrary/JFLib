@@ -170,6 +170,8 @@ pub struct Eingabe {
     pub nebel: bool,
     pub arbeit: bool,
     pub kuppeln: bool,
+    /// (military round 3) the same key held: an engineers' tank's clearing line (raeumschnur.rs)
+    pub schnur: bool,
     /// (military wave 2) reload, and nothing else (the pad's X on foot; R reloads too while a weapon is in the hands)
     pub nachladen: bool,
     /// (military wave 2, on foot on the training area only: haltung.rs) crouch while held (Ctrl); lie down or get up (Z, a press)
@@ -569,14 +571,31 @@ impl Spiel {
             let v = self.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
             for &(gelenk, ort, breite, schild) in &p.bau.clone().werkzeuge {
                 let i = panzer::gelenk_iso(&p.bau, &l, p.turm, p.rohr, &p.gelenke, gelenk);
-                let e = i.transform_point(ort);
+                let mut e = i.transform_point(ort);
                 let q = i.rot.rotate(Vec3::X);
                 let boden = k.hoehe(e.x, e.z);
+                // (a mine plough that is down rides on its skids: it keeps its depth when the hull rises on starting or over a bump, and it
+                // holds the vehicle at a walking pace; down means low on the vehicle, however far its nose is up just now)
+                let unten = (e - l.pos).dot(l.rot.rotate(Vec3::Y)) < crate::munster::GLEITER && e.y < boden + 1.2;
+                if schild && p.raeumt() && unten {
+                    e.y = e.y.min(k.gelaende.hoehe(e.x, e.z) - 0.75 * crate::munster::FURCHE);
+                    let zu_viel = clamp((v.dot(hin) - crate::munster::PFLUGTEMPO) / 0.8, 0.0, 2.0);
+                    if let (true, Some((v, w))) = (zu_viel > 0.0, self.sim.velocity(p.koerper)) {
+                        let b = 1.0 - 0.03 * zu_viel;
+                        self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
+                    }
+                }
                 if schild {
                     // (it works while the vehicle pushes it forwards)
                     if e.y < boden + 0.05 && v.dot(hin) > 0.15 {
-                        let m = k.graben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], None);
+                        // (the mines before it go to the side; a mine plough leaves a furrow with a bank on both sides)
+                        g.raeumen.schieben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], v.dot(hin));
+                        let m = if p.raeumt() { k.pfluegen(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z]) } else { k.graben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], None) };
                         if m > 0.0 {
+                            if p.raeumt() {
+                                // (those at the side lie on the bank, not under it)
+                                g.raeumen.boden_neu(e, 7.0);
+                            }
                             let b = (1.0 - 900.0 * m / p.bau.w.masse * 60.0).clamp(0.90, 1.0);
                             if let Some((v, w)) = self.sim.velocity(p.koerper) {
                                 self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
@@ -642,6 +661,11 @@ impl Spiel {
                 }
                 crate::gefecht::Was::Sprengung => {
                     k.einschlag(&mut self.sim, v.ort, v.ladung, v.nr, v.panzer.is_none());
+                    g.raeumen.boden_neu(v.ort, 5.0);
+                }
+                crate::gefecht::Was::Raeumung => {
+                    k.raeumen(&mut self.sim, v.ort, v.nr);
+                    g.raeumen.boden_neu(v.ort, 6.0);
                 }
                 crate::gefecht::Was::Explosion => {
                     k.umwerfen(&mut self.sim, v.ort.x, v.ort.z, 0.35 * v.mass.max(6.0));
@@ -653,6 +677,7 @@ impl Spiel {
                 _ => {}
             }
         }
+        g.raeumen.aufsetzen(k);
         // ---- the range ((military wave 2) what the player fires on foot counts as his, from where he stands)
         let mein = g.mein;
         let figur = self.figur.position;
@@ -714,6 +739,9 @@ impl Spiel {
         let Ok(bau) = Bauart::alle() else { return };
         let mut g = Gefecht::neu(bau, Arc::new(netz));
         g.luftraum = self.karte.is_some().then_some(crate::flugplatz::LUFTRAUM);
+        if self.karte.is_some() {
+            g.raeumen = crate::raeumschnur::Raeumen::neu(crate::raeumbahn::minen());
+        }
         self.gefecht = Some(g);
     }
 
@@ -799,6 +827,7 @@ impl Spiel {
             arbeit: e.arbeit,
             kuppeln: e.kuppeln,
             auf: e.auf,
+            schnur: e.schnur,
         };
         if let Some(j) = g.panzer.get_mut(g.mein).filter(|_| jet).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
             j.abstand = self.kamera.distance;

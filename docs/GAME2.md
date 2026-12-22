@@ -4880,7 +4880,8 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
 | Trojan | `trojan` | Pionierpanzer auf der Wanne des Challenger: Minenpflug, Baggerarm, Faschinenträger, Waffenstation |
 | Titan | `titan` | Brückenleger auf der Wanne des Challenger: Scherenbrücke von 26 m, klappt aufrecht auf und senkt sich dann |
-| M1150 ABV | `m1150_abv` | Minenräumer auf der Wanne des Abrams: Pflug über die ganze Breite, zwei Werfer für Räumschnüre unter Klappen (T) |
+| M1150 ABV | `m1150_abv` | Minenräumer auf der Wanne des Abrams: Pflug über die ganze Breite, zwei Werfer für Räumschnüre unter Klappen (V, siehe „Minen räumen“) |
+| Keiler | `keiler` | der neue Minenräumer auf der Wanne des Leopard 2: Pflug mit ausklappenden Flügeln, zwei Werfer für Räumschnüre (V), Kran, Waffenstation |
 | M1074 JAB | `m1074_jab` | Brückenleger auf der Wanne des Abrams: Scherenbrücke von 19 m, klappt in Schritten auf |
 | M88A2 Hercules | `m88a2_hercules` | Bergepanzer: Bockkran, der über den Bug schwenkt, Räumschild, Winde |
 | Leclerc DNG | `leclerc_dng` | Bergepanzer auf der Wanne des Leclerc: Kran, Räumschild, Winde |
@@ -5138,3 +5139,32 @@ nichts. Werfer und Handgranaten gehen nur auf der Werferbahn, Gewehre nur auf de
 
 **Prüfen:** `--test schiessbahn`. Für Skripte: `cmd 95 K` stellt an Bahn K (8: Werferbahn), `cmd 96 M` legt das Auge auf die Scheibe in M Metern, `cmd 97 T` wählt die Tageszeit,
 `cmd 98 K` beginnt oder beendet die Übung.
+
+## Minen räumen: Keiler, M1150 ABV, Räumschnur und Räumbahn (Stand 22.12.2026)
+
+Zwei Fahrzeuge räumen Minen: der **Keiler** (`keiler*.jfs`, der neue auf dem Fahrgestell des Leopard 2) und der **M1150 ABV**. Beide haben vorn einen
+Minenpflug und hinten zwei Räumschnüre. Minen gibt es nur auf der **Räumbahn**; auf dem übrigen Platz liegt keine.
+
+**Die Räumbahn** (`game2_core/raeumbahn.rs`, Modelle `content/munster/raeumbahn.jfs`) liegt in der Senke zwischen Kaserne und Flugplatz, bei (-560, 674),
+und läuft von Süden nach Norden: Start, Feld 1 für den Pflug, ein Stück zum Anhalten mit der weißen Linie, Feld 2 für die Räumschnur, Panzerigel, Ziel.
+Sie hat zwei Spuren, je eine für ein Fahrzeug. Am Start warten der Keiler, der M1150 und ein Lkw mit neuen Schnüren (`src/raeumplatz.rs`). Auf dem
+Militär-Schirm ist sie der Standort „Räumbahn“, auf der Karte steht ihr Name. Das Gelände ist dort eben, die Wege der Besatzungen führen darum herum. R legt
+alle Minen neu und glättet den Boden.
+
+**Die Minen** (`game2_core/minen.rs`): Übungsminen, etwa die Hälfte halb eingegraben. Fährt eine Kette darüber, reißt sie; ein Rad verliert seinen Reifen.
+Zerstört wird davon nichts, zu Fuß löst man keine aus. Der gesenkte Pflug schiebt sie zur Seite, sie bleiben am Rand der Furche liegen.
+
+**Die Räumschnur** (`game2_core/raeumschnur.rs`, das Bild `src/bild_raeumen.rs`, die Hinweise `src/raeum_hud.rs`): im Stand V halten. Der Deckel klappt auf,
+der Werfer richtet sich auf, die Rakete zieht die Schnur in einem Bogen nach vorn. Die Schnur ist eine Reihe von Punkten im Abstand von einem Meter: Sie
+folgen der Bahn der Rakete und hängen bis zum Fahrzeug durch; ist die Rakete unten, fällt jeder für sich und bleibt auf dem Gelände liegen. Die Schnur
+schwenkt vom Werfer an der Seite vor die Mitte des Fahrzeugs, damit die Gasse genau vor ihm liegt. Fährt es unter ihr weg, bleibt das Seil auf dem Boden
+zurück. Sechs Sekunden später läuft die Zündung an ihr entlang und räumt eine Gasse von gut fünf Metern. Wer V zu früh loslässt, klappt den Werfer wieder ein
+und verliert nichts. Zwei Schnüre hat jedes Fahrzeug; neben einem Versorgungs-Lkw kommt alle acht Sekunden eine neue. Ein Streifen auf dem Boden zeigt vorher,
+wohin sie fällt, danach die Sekunden bis zur Zündung. Wer daneben steht, nimmt Schaden wie von einer Sprengladung.
+
+**Der Pflug** ist das Gelenk `schild` (B, dann W senken, S heben, B fahren). Unten läuft er auf seinen Gleitern: Er hält seine Tiefe, auch wenn sich
+der Bug beim Anfahren hebt, und bremst das Fahrzeug auf etwa 14 km/h. Beim Keiler klappen die äußeren Schare beim Senken von selbst aus
+(`nutzen: "mit"`: Drehen sich beide Gelenke, läuft das zweite im selben Verhältnis). Welche Fahrzeuge räumen, steht nur in ihrer `NAME_masse.jfs` (`RAEUMSCHNUR`).
+
+Geprüft in `--test raeumen` (Bahn, Schaden ohne Räumen, Schnur und Pflug beider Fahrzeuge, danach ein Leopard ohne Schaden, Abstand, Neuauflegen),
+Fensterskript `tests/munster/raeumen.uis`, Bilder `--munster-bilder DIR --nur raeumen`, die Kosten im Bild `--nur raeumen_kosten`.

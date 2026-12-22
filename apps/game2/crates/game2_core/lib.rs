@@ -109,6 +109,10 @@ pub mod wege;
 /// the static world
 pub mod welt;
 pub mod wurf;
+/// (military round 3) the clearing line, the practice mines, the lane they lie on
+pub mod minen;
+pub mod raeumbahn;
+pub mod raeumschnur;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

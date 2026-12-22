@@ -295,6 +295,9 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         } else if !p.arme().is_empty() {
             alle.push(Griff::neu("B", "", "am Arm arbeiten"));
         }
+        if p.raeumt() {
+            alle.push(Griff::neu("V", "Y", "halten: Räumschnur"));
+        }
         if p.bau.seil.is_some() || p.bau.haken.is_some() {
             alle.push(Griff::neu("V", "Y", "anhängen, abhängen"));
         }

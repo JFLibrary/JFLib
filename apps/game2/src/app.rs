@@ -124,6 +124,8 @@ pub const CMD_SCHIESSBAHN: u32 = 95;
 pub const CMD_SCHEIBE: u32 = 96;
 pub const CMD_TAGESZEIT: u32 = 97;
 pub const CMD_UEBUNG: u32 = 98;
+/// (military round 3) t_raeumen_bilder::stellen: a tank that clears mines on its lane, the player in it
+pub const CMD_RAEUMEN: u32 = 90;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -180,6 +182,8 @@ struct PadEingabe {
     /// the left one pressed is T: the gear, the doors, the ramp
     knien: bool,
     tuer: bool,
+    /// Y held: an engineers' tank's clearing line
+    schnur: bool,
 }
 
 impl PadEingabe {
@@ -216,6 +220,7 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         aufziehen: down(plat::PAD_Y),
         knien: down(plat::PAD_RS),
         tuer: down(plat::PAD_LS),
+        schnur: held(plat::PAD_Y),
     }
 }
 
@@ -278,7 +283,7 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
 
 /// what stands in the two rows on the park's concrete: what drives by itself
 fn auf_dem_hof(a: Art) -> bool {
-    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt()
+    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a)
 }
 
 /// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
@@ -410,7 +415,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     // ---- the model list (2026-12-22), after all the others for the same reason: they stay where they stand, also in the fight
     let mut linie = game2_core::flugplatz::LINIE[3] - 4.0;
     let mut stellung = 0.0;
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste()) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !crate::raeumplatz::nur_dort(*a)) {
         // (a jet on the flight line, beside the one before it)
         if art.jet().is_some() {
             let halb = s.gefecht.as_ref().and_then(|g| g.bau[art.nr()].luft.as_ref().and_then(|f| f.jet.as_ref()).map(|j| j.spitze.x.abs())).unwrap_or(6.0);
@@ -446,6 +451,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             g.partei(0);
         }
     }
+    crate::raeumplatz::hinstellen(s, hat);
 }
 
 /// a lorry of its own on the heavy apron, behind it the supply trailer, loaded, its eye half a metre behind the hook: V, and it goes
@@ -1071,7 +1077,7 @@ impl App2 {
         let transporter = self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|p| p.laderaum().is_some());
         let halten = (self.gedrueckt || !im_auto && p.gas > 0.5 || transporter && p.haelt) && self.zustand == Zustand::Spielen;
         let mg = self.mg || !im_auto && p.bremse > 0.5 && self.zustand == Zustand::Spielen;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C) || p.mg, nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: duckt || self.heide && self.pad_knien, hinlegen: self.heide && self.hinlegen, fernglas: self.heide && self.fernglas };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C) || p.mg, nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, schnur: im_auto && (self.halt(plat::KC_A + 21) || p.schnur), nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: duckt || self.heide && self.pad_knien, hinlegen: self.heide && self.hinlegen, fernglas: self.heide && self.fernglas };
         self.fernglas = false;
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
@@ -2346,6 +2352,16 @@ impl App for App2 {
                 if let Some(s) = self.spiel.as_mut() {
                     crate::t_hud::stellen(s, arg as usize);
                 }
+            }
+            CMD_RAEUMEN if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Err(e) = crate::t_raeumen_bilder::stellen(s, arg as usize) {
+                        panic!("cmd {id} {arg}: {e}");
+                    }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
             }
             CMD_PEGASUS if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {

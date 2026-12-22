@@ -59,18 +59,30 @@ let NEBEL = [[2.270, -0.250, 0.300, 28, 28], [2.330, -0.250, 0.180, 42, 28], [2.
   [-1.030, -0.250, 0.300, -28, 28], [-1.090, -0.250, 0.180, -42, 28], [-1.150, -0.250, 0.060, -56, 28], [-1.030, -0.130, 0.300, -28, 28], [-1.090, -0.130, 0.180, -42, 28], [-1.150, -0.130, 0.060, -56, 28]]
 
 // ---- was sich sonst bewegt.  Der Minenräumpflug: bei 0 hoch getragen, bei 27 in der Arbeit (die Streichbleche 6 cm, die Zinken 30 cm im Boden, die
-// Tastkufen auf ihm).  Die Deckel der zwei Räumleinen klappen nach außen auf; erst wenn alles offen ist, steigen die Starter (FOLGT), und sie liegen
-// wieder, bevor ein Deckel sich schließt
+// Tastkufen auf ihm).  Die Deckel der zwei Räumleinen klappen nach außen auf, dann steigen die Starter; dann läuft die Rakete ihre Schiene entlang und
+// zieht die Leine hinter sich her (raeumschnur.rs: nutzen "schnur"; die Leine und das Seil auf der Schiene sind dann fort, ihr Gelenk sagt nur das)
 let GELENKE = [
   {name: "schild", an: "wanne", ort: [0.0, 0.600, 3.660], achse: [1, 0, 0], art: "dreh", von: 0, bis: 27, ruhe: 0, tempo: 11, nutzen: "arm"},
   {name: "fahrerluke", an: "wanne", ort: [0.0, 1.4861, 1.7759], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 80, nutzen: "luke"},
   {name: "dachluke", an: "wanne", ort: [0.640, 2.330, -0.255], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
-  {name: "deckel links", an: "wanne", ort: [1.345, 2.330, -1.5525], achse: [0, 0, -1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 38, nutzen: "haube"},
-  {name: "deckel rechts", an: "wanne", ort: [-1.345, 2.330, -1.5525], achse: [0, 0, 1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 38, nutzen: "haube"},
-  {name: "starter links", an: "wanne", ort: [0.700, 1.965, -2.415], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 46, ruhe: 0, tempo: 18, nutzen: "haube"},
-  {name: "starter rechts", an: "wanne", ort: [-0.700, 1.965, -2.415], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 46, ruhe: 0, tempo: 18, nutzen: "haube"},
+  {name: "deckel links", an: "wanne", ort: [1.345, 2.330, -1.5525], achse: [0, 0, -1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 38, nutzen: "schnur"},
+  {name: "deckel rechts", an: "wanne", ort: [-1.345, 2.330, -1.5525], achse: [0, 0, 1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 38, nutzen: "schnur"},
+  {name: "starter links", an: "wanne", ort: [0.700, 1.965, -2.415], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 46, ruhe: 0, tempo: 18, nutzen: "schnur"},
+  {name: "starter rechts", an: "wanne", ort: [-0.700, 1.965, -2.415], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 46, ruhe: 0, tempo: 18, nutzen: "schnur"},
+  {name: "rakete links", an: "starter links", ort: [0.0, 0.175, 0.0], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.850, ruhe: 0, tempo: 6, nutzen: "schnur"},
+  {name: "rakete rechts", an: "starter rechts", ort: [0.0, 0.175, 0.0], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.850, ruhe: 0, tempo: 6, nutzen: "schnur"},
+  {name: "seil links", an: "starter links", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.001, ruhe: 0, tempo: 1, nutzen: "schnur"},
+  {name: "seil rechts", an: "starter rechts", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.001, ruhe: 0, tempo: 1, nutzen: "schnur"},
+  {name: "leine links", an: "wanne", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.001, ruhe: 0, tempo: 1, nutzen: "schnur"},
+  {name: "leine rechts", an: "wanne", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.001, ruhe: 0, tempo: 1, nutzen: "schnur"},
 ]
-let FOLGT = ["starter links", "starter rechts"]
+// die zwei Werfer: was nacheinander aufgeht (folge), die Rakete, was mit ihr fort ist (leine), wo das Seil an ihr sitzt (heck, im Bezug der Rakete),
+// wo die Leine aus ihrem Schacht kommt (austritt, im Bezug der Wanne)
+let RAEUMSCHNUR = [
+  {folge: ["deckel links", "starter links"], rakete: "rakete links", leine: ["leine links", "seil links"], heck: [0.0, 0.0, 0.136], austritt: [0.700, 2.420, -0.900]},
+  {folge: ["deckel rechts", "starter rechts"], rakete: "rakete rechts", leine: ["leine rechts", "seil rechts"], heck: [0.0, 0.0, 0.136], austritt: [-0.700, 2.420, -0.900]},
+]
+let FOLGT = []
 let RAKETEN = []
 let RAKETEN_AN = "wanne"
 let INSASSEN = []

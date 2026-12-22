@@ -1,0 +1,224 @@
+// (Munster) Die zwei Kästen der Räumleinen auf dem Motordeck des Keiler NG.  Fest an der Wanne: die Kästen mit ihren Lagerböcken und Antrieben (kaesten).  Als
+// Gelenke je Seite, jedes im Bezug seiner Achse bei Wert 0:
+//   klappe s    der Deckel, das Scharnier an der inneren Kante: er steht offen senkrecht in der Mitte des Fahrzeugs
+//   werfer s    die Startschiene: ein Balken mit Leiterrahmen, der Zahnbogen darunter läuft um den Drehpunkt durch den Antrieb im Kasten
+//   rakete s    die Rakete allein: ihre Achse ist +z durch den Ursprung, ihr Heck bei z = 0
+//   leine s     nur die gefaltete Leine; ohne sie ist der Kasten leer und fertig
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let F = import("leopard2_fahrwerk.jfs")
+let M = import("keiler_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let DUNKEL = F.DUNKEL
+let GUMMI = F.LAPPEN
+let INNEN = "keiler_kasten_lack"
+let SCHIENE = "keiler_schiene"
+let GELB = "keiler_gelb_lack"
+
+// ---- der linke Kasten: seine Ecken, die Unterkante des Deckels, der Drehpunkt der Schiene
+let X0 = 0.080
+let X1 = 1.090
+let Z0 = -3.600
+let Z1 = -1.130
+let YB = 1.770
+let YO = 2.395
+let DR = M.GELENKE[11].ort
+let RB = 0.300             // der Halbmesser des Zahnbogens
+let XB = 0.115             // wo er neben der Schiene sitzt
+
+/// der Kasten links, oben offen -> Teile ohne "wanne"; offen: ohne die leichten Einbauten (für das Wrack)
+fn kasten(o = {}) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "leinenkasten ${name}")) }
+  // ---- außen: der Kasten mit Kantenwinkeln und Sicken, der Rahmen um die Öffnung, innen der Streifen mit den Scharnieren
+  let k = [geom.difference(kiste(X0, YB, Z0, X1, YO, Z1).bevel(0.010, 1), kiste(X0 + 0.020, YB + 0.022, Z0 + 0.020, X1 - 0.020, YO + 0.3, Z1 - 0.020))]
+  for z in [-3.300, -2.930, -2.560, -2.190, -1.820, -1.430] { k.push(kiste(X1 - 0.004, YB + 0.060, z - 0.022, X1 + 0.014, YO - 0.075, z + 0.022).bevel(0.005, 1)) }
+  for x in [0.330, 0.585, 0.840] { for q in [[Z0 - 0.014, Z0 + 0.004], [Z1 - 0.004, Z1 + 0.014]] { k.push(kiste(x - 0.022, YB + 0.060, q[0], x + 0.022, YO - 0.075, q[1])) } }
+  for x in [X0, X1] { for z in [Z0, Z1] { k.push(kiste(x - 0.018, YB - 0.004, z - 0.018, x + 0.018, YB + 0.075, z + 0.018)); k.push(kiste(x - 0.016, YO - 0.075, z - 0.016, x + 0.016, YO - 0.043, z + 0.016)) } }
+  add(geom.merge(k), TARN, "")
+  add(geom.merge(platte([runde(X0 - 0.004, Z0 - 0.004, X1 + 0.004, Z1 + 0.004, 0.012, 2), runde(X0 + 0.040, Z0 + 0.036, X1 - 0.036, Z1 - 0.036, 0.020, 2)], YO - 0.010, 0.0165, 0.003), kiste(X0, YO - 0.004, Z0 + 0.010, X0 + 0.026, YO + 0.016, Z1 - 0.010)), GRUEN, "rahmen")
+  add(platte([runde(X0 + 0.012, Z0 + 0.010, X1 - 0.010, Z1 - 0.010, 0.012, 2), runde(X0 + 0.032, Z0 + 0.028, X1 - 0.028, Z1 - 0.028, 0.016, 2)], YO + 0.0040, 0.0035, 0.0), GUMMI, "dichtung")
+  // Füße auf dem Deck, Hebeösen, die Aufnahmen der Verschlüsse, vorn die Steckdose der Zündkabel
+  let fu = []
+  for x in [0.150, 1.020] { for z in [-1.250, -2.585, -3.545] { fu.push(kiste(x - 0.050, F.YD - 0.006, z - 0.045, x + 0.050, F.YD + 0.014, z + 0.045).bevel(0.004, 1)); fu.push(kiste(x - 0.030, F.YD + 0.008, z - 0.028, x + 0.030, YB + 0.004, z + 0.028)) } }
+  add(geom.merge(fu), GRUEN, "fuesse")
+  let oe = geom.region([[[-0.050, -0.070], [0.050, -0.070], [0.038, 0.020], [-0.038, 0.020]], wz.kreis(0, -0.012, 0.018, 8)], 0.020).move(0, 0, -0.004)
+  add(geom.merge(oe.rotate_y(180).move(0.200, YO - 0.090, Z0), oe.rotate_y(180).move(0.980, YO - 0.090, Z0), oe.move(0.200, YO - 0.090, Z1), oe.move(0.980, YO - 0.090, Z1)), GRUEN, "oesen")
+  add(geom.merge([kiste(X1 - 0.002, YO - 0.130, z - 0.030, X1 + 0.020, YO - 0.080, z + 0.030).bevel(0.004, 1) for z in [-3.130, -2.365, -1.600]] + [geom.merge([schraube(0.010, 0.008).rotate_x(-90).move(x, y, Z0 - 0.0005) for x in [0.130, 1.040] for y in [YB + 0.110, YO - 0.120]])]), STAHL, "verschluesse")
+  add(geom.merge(um_z([[0, -0.002], [0.040, -0.002], [0.040, 0.024], [0.030, 0.030], [0, 0.030]], 16, 35).move(0.480, 1.900, Z1), kiste(0.430, 1.850, Z1 - 0.002, 0.530, 1.950, Z1 + 0.008).bevel(0.003, 1)), GRUEN, "steckdose")
+  // die Warnung nach hinten, darunter das gelbe Band
+  add(geom.merge([geom.extrude([[x, 0], [x + 0.055, 0], [x + 0.105, 0.050], [x + 0.050, 0.050]], 0.004).move(0, YB + 0.020, Z0 - 0.0005) for x in [0.130 + 0.112 * i for i in 0..8]]), GELB, "warnband")
+  if !o.get("ohne_schrift", false) {
+    let g = geom.text("ABSTAND", "Inter SemiBold", 0.075, 0.004, {tracking: 60, tolerance: 0.006})
+    add(kiste(0.330, YB + 0.270, Z0 - 0.018, 0.840, YB + 0.400, Z0 + 0.004).bevel(0.004, 1), "leopard_schwarz_lack", "schild")
+    add(g.m.move(-(g.ink.x0 + g.ink.x1) / 2, 0, -0.0015).rotate_y(180).move(0.585, YB + 0.308, Z0 - 0.018), F.WEISS, "schrift")
+  }
+  // ---- innen: der helle Anstrich, Leisten auf dem Boden, das Schott vor dem Antriebsraum
+  add(geom.difference(kiste(X0 + 0.0185, YB + 0.0205, Z0 + 0.0185, X1 - 0.0185, YO - 0.012, Z1 - 0.0185), kiste(X0 + 0.026, YB + 0.028, Z0 + 0.026, X1 - 0.026, YO + 0.3, Z1 - 0.026)), INNEN, "innen")
+  add(geom.merge(geom.merge([kiste(X0 + 0.090 + 0.166 * i, YB + 0.026, -2.915, X0 + 0.130 + 0.166 * i, YB + 0.0295, Z1 - 0.040) for i in 0..6]), kiste(X0 + 0.026, YB + 0.026, -2.945, X1 - 0.026, 2.080, -2.927), kiste(X0 + 0.026, 2.074, -2.965, X1 - 0.026, 2.086, -2.915).bevel(0.003, 1)), INNEN, "schott")
+  add(geom.merge([geom.merge(kiste(x - 0.012, YB + 0.028, z - 0.012, x + 0.012, 2.330, z + 0.012), kiste(x - 0.030, 2.180, z - 0.006, x + 0.030, 2.190, z + 0.006)) for x in [X0 + 0.040, X1 - 0.040] for z in [-1.500, -2.250]]), INNEN, "holme")
+  // die Lagerböcke der Schiene, der Antrieb des Zahnbogens: ein Getriebe mit seinem Motor, hinten der Zündkasten und Kabel
+  let bo = fn(x) { return geom.merge(zy([[DR[2] - 0.110, YB + 0.026], [DR[2] + 0.130, YB + 0.026], [DR[2] + 0.034, DR[1] + 0.022], [DR[2] + 0.014, DR[1] + 0.038], [DR[2] - 0.014, DR[1] + 0.038], [DR[2] - 0.034, DR[1] + 0.022]], x - 0.010, x + 0.010), um_x([[0, x - 0.018], [0.034, x - 0.018], [0.034, x + 0.018], [0, x + 0.018]], 16, 35).move(0, DR[1], DR[2]), kiste(x - 0.035, YB + 0.026, DR[2] - 0.130, x + 0.035, YB + 0.040, DR[2] + 0.150)) }
+  add(geom.merge(bo(DR[0] - 0.235), bo(DR[0] + 0.235)), GRUEN, "lagerboecke")
+  let wa = -28.0
+  let mz = DR[2] + (RB + 0.034) * math.cos_deg(wa)
+  let my = DR[1] + (RB + 0.034) * math.sin_deg(wa)
+  add(geom.merge(um_x([[0, XB - 0.016], [0.026, XB - 0.016], [0.026, XB + 0.016], [0, XB + 0.016]], 12, 20).move(DR[0], my, mz), W.walze(0.012, DR[0] + XB - 0.060, DR[0] + XB + 0.200, my, mz, 10)), STAHL, "ritzel")
+  add(geom.merge(kiste(DR[0] + XB + 0.030, YB + 0.026, mz - 0.050, DR[0] + XB + 0.110, my + 0.050, mz + 0.050).bevel(0.008, 1), W.walze(0.046, DR[0] + XB + 0.105, DR[0] + XB + 0.260, my, mz, 16), kiste(DR[0] + XB - 0.075, YB + 0.026, mz - 0.030, DR[0] + XB - 0.045, my + 0.030, mz + 0.030)), GRUEN, "antrieb")
+  add(geom.merge(kiste(X0 + 0.050, YB + 0.028, -3.480, X0 + 0.200, YB + 0.200, -3.240).bevel(0.008, 1)), GRUEN, "zuendkasten")
+  add(geom.merge(rohr_durch(0.009, W.rund([[X0 + 0.198, YB + 0.120, -3.360], [X0 + 0.250, YB + 0.120, -3.360], [X0 + 0.260, YB + 0.040, -3.250], [X0 + 0.260, YB + 0.200, -3.300]], 0.03, 3), 6), rohr_durch(0.009, W.rund([[X0 + 0.120, YB + 0.198, -3.300], [X0 + 0.120, YB + 0.250, -3.240], [X0 + 0.060, YB + 0.270, -3.000], [X0 + 0.046, YB + 0.440, -2.600], [X0 + 0.046, YB + 0.440, -1.240]], 0.05, 3), 6)), GUMMI, "kabel")
+  // die Augen der Scharniere auf dem Streifen an der inneren Kante
+  let G = M.GELENKE[9].ort
+  add(geom.merge([kiste(G[0] - 0.036, YO - 0.004, G[2] + z + s * 0.066 - 0.014, G[0] + 0.012, G[1] + 0.014, G[2] + z + s * 0.066 + 0.014).bevel(0.004, 1) for z in [-1.000, 0.0, 1.000] for s in [1, -1]]), GRUEN, "scharnieraugen")
+  add(geom.merge([W.walze_z(0.008, G[2] + z - 0.082, G[2] + z + 0.082, G[0], G[1], 8) for z in [-1.000, 0.0, 1.000]]), STAHL, "scharnierbolzen")
+  return t
+}
+/// beide Kästen: die Namen mit l und r
+fn kaesten(o = {}) {
+  let t = []
+  for s in [1, -1] { for p in kasten(o) {
+    // (die Schrift lässt sich nicht spiegeln)
+    let m = s > 0 ? p.m : p.name == "leinenkasten schrift" ? p.m.move(-1.170, 0, 0) : p.m.mirror("x")
+    t.push(teil(m, p.mat, p.name.trim() + (s > 0 ? " l" : " r")))
+  } }
+  return t
+}
+
+// ---- der Deckel links: das Scharnier im Ursprung, geschlossen nach +x
+
+fn klappe(name) {
+  let t = []
+  let add = fn(m, mat, n) { t.push(teil(m, mat, "gelenk ${name} ${n}")) }
+  let l = (Z1 - Z0) / 2 + 0.014
+  let b = X1 + 0.018 - 0.120
+  // die Platte, auf ihr ein erhabenes Feld, Querrippen, außen herum der Kragen über den Rand des Kastens
+  let r = [platte([runde(0.006, -l, b, l, 0.014, 2)], -0.010, 0.026, 0.005), platte([runde(0.070, -l + 0.080, b - 0.080, l - 0.080, 0.050, 3)], 0.012, 0.012, 0.005)]
+  for z in [-0.820, -0.410, 0.0, 0.410, 0.820] { r.push(kiste(0.100, 0.020, z - 0.030, b - 0.110, 0.034, z + 0.030).bevel(0.005, 1)) }
+  r.push(kiste(b - 0.010, -0.060, -l + 0.020, b, 0.004, l - 0.020))
+  for s in [1, -1] { r.push(kiste(0.030, -0.050, s > 0 ? l - 0.009 : -l, b - 0.012, 0.004, s > 0 ? l : -l + 0.009)) }
+  add(geom.merge(r), TARN, "platte")
+  // innen: eine helle Schale, Versteifungen
+  let i = [platte([runde(0.034, -l + 0.075, b - 0.064, l - 0.075, 0.030, 3)], -0.016, 0.010, 0.0)]
+  for z in [-0.950, -0.475, 0.0, 0.475, 0.950] { i.push(kiste(0.050, -0.034, z - 0.018, b - 0.080, -0.012, z + 0.018).bevel(0.005, 1)) }
+  add(geom.merge(i), INNEN, "innen")
+  add(geom.merge([geom.merge(kiste(-0.004, -0.004, z - 0.046, 0.130, 0.024, z + 0.046).bevel(0.005, 1), W.walze_z(0.0145, z - 0.046, z + 0.046, 0, 0, 12)) for z in [-1.000, 0.0, 1.000]]), GRUEN, "scharniere")
+  // drei Spannverschlüsse außen, Griffe, zwei Ösen
+  let v = []
+  for z in [-0.765, 0.0, 0.765] { v.push(kiste(b - 0.050, 0.012, z - 0.026, b + 0.012, 0.024, z + 0.026).bevel(0.004, 1)); v.push(kiste(b + 0.000, -0.085, z - 0.022, b + 0.014, 0.022, z + 0.022).bevel(0.004, 1)); v.push(kiste(b + 0.010, -0.040, z - 0.010, b + 0.024, 0.016, z + 0.010)) }
+  for z in [-0.400, 0.400] { v.push(griff(0.180, 0.034, 0.008).rotate_y(90).move(b - 0.055, 0.012, z)) }
+  add(geom.merge(v), STAHL, "verschluesse")
+  add(geom.merge([geom.extrude([[x, 0], [x + 0.050, 0], [x + 0.090, 0.040], [x + 0.040, 0.040]], 0.004).rotate_x(-90).move(0.110, 0.0265, l - 0.045) for x in [0.0, 0.100, 0.200, 0.300, 0.400, 0.500, 0.600]]), GELB, "warnband")
+  return t
+}
+
+// ---- die Startschiene: der Drehpunkt im Ursprung, sie liegt nach +z
+
+let LS = 2.040
+fn werfer(name) {
+  let t = []
+  let add = fn(m, mat, n) { t.push(teil(m, mat, "gelenk ${name} ${n}")) }
+  // der Balken mit dem Schienenkopf, vorn abgeschrägt
+  add(geom.merge(zy([[-0.060, -0.034], [LS - 0.060, -0.034], [LS, -0.010], [LS, 0.018], [-0.060, 0.018]], -0.034, 0.034).bevel(0.004, 1), kiste(-0.022, 0.016, -0.050, 0.022, 0.026, LS - 0.010), kiste(-0.040, 0.024, -0.050, 0.040, 0.034, LS - 0.010).bevel(0.002, 1)), SCHIENE, "schiene")
+  // der Leiterrahmen: zwei Holme, Sprossen, Diagonalen
+  let r = []
+  for s in [1, -1] { r.push(rohr_durch(0.014, [[s * 0.190, -0.012, 0.060], [s * 0.190, -0.012, 1.500], [s * 0.040, -0.012, 1.900]], 8)) }
+  for i in 0..4 { r.push(W.walze(0.011, -0.190, 0.190, -0.012, 0.120 + 0.440 * i, 8)) }
+  for i in 0..3 { let s = i % 2 == 0 ? 1 : -1; r.push(rohr_durch(0.008, [[s * 0.188, -0.012, 0.130 + 0.440 * i], [-s * 0.188, -0.012, 0.550 + 0.440 * i]], 6)) }
+  add(geom.merge(r), SCHIENE, "rahmen")
+  // die Welle, der Zahnbogen, sein Steg
+  add(geom.merge(W.walze(0.022, -0.262, 0.262, 0, 0, 14), W.walze(0.034, -0.205, -0.150, 0, 0, 14), W.walze(0.034, 0.150, 0.205, 0, 0, 14)), STAHL, "welle")
+  let bogen = []
+  let auf = fn(a, q) { return [q * math.cos_deg(a), q * math.sin_deg(a)] }
+  for k in 0..13 { bogen.push(auf(-2.0 - 4.4 * k, RB)) }
+  for k in 0..13 { bogen.push(auf(-54.8 + 4.4 * k, RB - 0.034)) }
+  let za = []
+  for k in 0..18 { let a = -3.5 - 3.0 * k; za.push(zy([auf(a - 0.85, RB - 0.002), auf(a + 0.85, RB - 0.002), auf(a + 0.40, RB + 0.012), auf(a - 0.40, RB + 0.012)], XB - 0.009, XB + 0.009)) }
+  add(geom.merge([zy(bogen, XB - 0.010, XB + 0.010), kiste(0.030, -0.026, RB - 0.040, XB + 0.010, -0.002, RB), zy([[0.010, -0.020], [0.030, 0.000], auf(-50.0, RB - 0.020), auf(-54.0, RB - 0.020)], XB - 0.007, XB + 0.007), W.walze(0.030, XB - 0.014, XB + 0.014, 0, 0, 12)] + za), STAHL, "zahnbogen")
+  // hinter der Rakete das Strahlblech, vorn die Raste mit ihrer Feder, an der Seite das Zündkabel
+  add(geom.merge(zy([[-0.074, -0.020], [-0.058, -0.020], [-0.058, 0.120], [-0.030, 0.190], [-0.042, 0.196], [-0.074, 0.126]], -0.110, 0.110), kiste(-0.030, -0.026, -0.066, 0.030, 0.010, -0.040)), STAHL, "strahlblech")
+  add(geom.merge(kiste(0.034, -0.010, 1.470, 0.062, 0.046, 1.550).bevel(0.004, 1), kiste(-0.062, -0.010, 1.470, -0.034, 0.046, 1.550).bevel(0.004, 1)), GRUEN, "raste")
+  add(rohr_durch(0.007, W.rund([[-0.060, -0.040, 0.020], [-0.046, -0.022, 0.120], [-0.046, -0.022, 1.380], [-0.050, 0.000, 1.466]], 0.03, 3), 6), GUMMI, "zuendkabel")
+  return t
+}
+
+// ---- die Rakete: Achse +z, das Heck bei z = 0, 1,55 lang
+
+let RL = 1.550
+fn rakete(name) {
+  let t = []
+  let add = fn(m, mat, n) { t.push(teil(m, mat, "gelenk ${name} ${n}")) }
+  let r = 0.060
+  add(um_z([[0, 0.050], [0.052, 0.050], [r, 0.066], [r, RL - 0.290], [0.057, RL - 0.284], [0.057, RL - 0.270], [r, RL - 0.264], [r, RL - 0.230], [0.053, RL - 0.130], [0.036, RL - 0.040], [0.018, RL - 0.006], [0, RL]], 18, 32), "keiler_rakete_lack", "koerper")
+  add(um_z([[0.026, 0.000], [0.043, 0.000], [0.040, 0.030], [0.034, 0.056], [0.022, 0.056], [0.026, 0.000]], 18, 35), STAHL, "duese")
+  add(um_z([[0, 0.020], [0.028, 0.020], [0.028, 0.026], [0, 0.026]], 14), DUNKEL, "duese grund")
+  // vier Flossen im Kreuz, schräg gestellt, die Hinterkante am Heck
+  let fl = []
+  for a in [45, 135, 225, 315] { fl.push(zy([[0.045, 0.050], [0.060, 0.122], [0.130, 0.122], [0.260, 0.054]], -0.003, 0.003).rotate_z(a)) }
+  add(geom.merge(fl), "keiler_rakete_lack", "flossen")
+  // Bänder, zwei Gleitschuhe, die Öse der Leine am Heck
+  add(geom.merge(um_z([[0.055, 0.360], [0.0635, 0.360], [0.0635, 0.390], [0.055, 0.390]], 18, 30), um_z([[0.055, 1.080], [0.0635, 1.080], [0.0635, 1.110], [0.055, 1.110]], 18, 30), geom.merge([geom.merge(kiste(-0.014, -0.074, z - 0.040, 0.014, -0.052, z + 0.040), kiste(-0.036, -0.0815, z - 0.040, 0.036, -0.071, z + 0.040).bevel(0.002, 1)) for z in [0.375, 1.095]])), STAHL, "schuhe")
+  add(um_z([[0.055, RL - 0.330], [0.0608, RL - 0.330], [0.0608, RL - 0.300], [0.055, RL - 0.300]], 18, 30), GELB, "ring")
+  add(geom.merge(geom.torus(0.018, 0.005, 9, 4).rotate_x(90).move(0, 0.0560, 0.030), geom.torus(0.018, 0.005, 9, 4).rotate_x(90).move(0, -0.0560, 0.030)), STAHL, "oesen")
+  return t
+}
+
+// ---- die gefaltete Leine: Bahnen längs, an den Enden umgelegt, zwei Lagen; der Ursprung auf dem Boden des Kastens in seiner Mitte
+
+fn leine(name) {
+  let t = []
+  let add = fn(m, mat, n) { t.push(teil(m, mat, "gelenk ${name} ${n}")) }
+  let l = []
+  let r = 0.036
+  // (unten ein Block: dort sieht man nur die Bäuche der obersten Bahnen)
+  let bl = []
+  for i in 0..11 { let x = -0.400 + 0.080 * i; bl.push([x - 0.040, 0.148]); bl.push([x, 0.162]) }
+  add(geom.extrude([[-0.436, 0.000], [0.436, 0.000], [0.440, 0.140]] + [bl[len(bl) - 1 - i] for i in 0..len(bl)], 1.560), "keiler_leine", "unten")
+  for j in 0..2 {
+    let p = []
+    let n = 11 - j
+    let y = 0.188 + 0.064 * j
+    let ze = 0.800 - 0.020 * j
+    for i in 0..n {
+      let x = -0.400 + 0.040 * j + 0.080 * i
+      let s = (i + j) % 2 == 0 ? 1 : -1
+      p.push([x, y, -s * (ze - 0.030)])
+      p.push([x + 0.004 * ((i * 3) % 3 - 1), y + 0.004, 0.10 * s])
+      p.push([x, y, s * (ze - 0.030)])
+      if i < n - 1 { p.push([x + 0.018, y, s * ze]); p.push([x + 0.062, y, s * ze]) }
+    }
+    // (vorn läuft das Ende der oberen Lage zum Rand hinauf und zurück zur Schiene)
+    l.push(geom.sweep(profile.circle(r, 6), p, false, 70))
+  }
+  add(geom.merge(l), "keiler_leine", "bahnen")
+  // Bänder über die Lagen, vorn das Seil zur Rakete, in Schlaufen gelegt
+  add(geom.merge([geom.sweep(profile.rect(0.004, 0.040), [[-0.4465, 0.040, z], [-0.4465, 0.235, z], [-0.400, 0.2855, z], [0.400, 0.2855, z], [0.4465, 0.235, z], [0.4465, 0.040, z]], false, 40) for z in [-0.520, 0.0, 0.520]]), GUMMI, "baender")
+  let q = []
+  for k in 0..28 { let a = 27.0 * k; q.push([0.300 + 0.085 * math.cos_deg(a), 0.294 + 0.0012 * k, 0.260 + 0.150 * math.sin_deg(a)]) }
+  q += [[0.300, 0.326, 0.060], [0.240, 0.312, -0.500], [0.190, 0.296, -0.760]]
+  add(rohr_durch(0.0090, q, 5), "keiler_seil", "seil")
+  return t
+}
+
+/// n: der Name des Gelenks
+fn gelenk(n) {
+  let s = n.ends_with("rechts") ? -1 : 1
+  if n.starts_with("rakete") { return rakete(n) }
+  if n.starts_with("leine") { let l = leine(n); return s > 0 ? l : [teil(p.m.mirror("x"), p.mat, p.name) for p in l] }
+  let l = n.starts_with("klappe") ? klappe(n) : werfer(n)
+  return s > 0 ? l : [teil(p.m.mirror("x"), p.mat, p.name) for p in l]
+}

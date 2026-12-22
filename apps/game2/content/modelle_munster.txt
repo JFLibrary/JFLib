@@ -483,3 +483,16 @@ kraz_6322_wrack2 fahrzeuge/kraz_6322.jfs teile=1 zustand=ausgebrannt
 mtu_20 fahrzeuge/mtu_20.jfs teile=1
 mtu_20_wrack1 fahrzeuge/mtu_20.jfs teile=1 zustand=beschaedigt
 mtu_20_wrack2 fahrzeuge/mtu_20.jfs teile=1 zustand=ausgebrannt
+# (military round 3) the clearing lane (raeumbahn.rs) and the two tanks that clear it (the M1150 stands above)
+munster_raeumband munster/raeumbahn.jfs art=band tex=128
+munster_raeumschild munster/raeumbahn.jfs art=schild tex=256
+munster_raeumfahne munster/raeumbahn.jfs art=fahne tex=128
+munster_raeumstart munster/raeumbahn.jfs art=start tex=256
+munster_raeumziel munster/raeumbahn.jfs art=ziel tex=256
+munster_raeumtafel munster/raeumbahn.jfs art=tafel nummer=1 tex=256
+munster_raeumtafel1 munster/raeumbahn.jfs art=tafel nummer=2 tex=256
+munster_raeumlinie munster/raeumbahn.jfs art=linie tex=256
+munster_raeummine geraet/pioniergeraet.jfs art=landmine tex=256
+keiler fahrzeuge/keiler.jfs teile=1
+keiler_wrack1 fahrzeuge/keiler.jfs teile=1 zustand=beschaedigt
+keiler_wrack2 fahrzeuge/keiler.jfs teile=1 zustand=ausgebrannt

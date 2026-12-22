@@ -39,12 +39,14 @@ pub struct Stand {
     pub wuerfe: Vec<crate::bild_ladung::Lage>,
     /// the infantry's range (bild_schiessbahn.rs)
     pub schiessbahn: crate::bild_schiessbahn::Stand,
+    /// the practice mines, the clearing lines (bild_raeumen.rs)
+    pub raeumen: crate::bild_raeumen::Stand,
 }
 
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s) }
+        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s) }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
@@ -55,6 +57,7 @@ impl Stand {
         crate::bild_ladung::zwischen(&a.ladung, &mut out.ladung, k);
         crate::bild_ladung::zwischen(&a.wuerfe, &mut out.wuerfe, k);
         out.schiessbahn = crate::bild_schiessbahn::Stand::zwischen(&a.schiessbahn, &b.schiessbahn, k);
+        crate::bild_raeumen::Stand::zwischen(&a.raeumen, &mut out.raeumen, k);
         // (a clod a part of a tick back on its way)
         let t = DT * (1.0 - k);
         for x in out.brocken.iter_mut() {
@@ -124,6 +127,7 @@ pub struct Teile {
     ladung: crate::bild_ladung::Teile,
     wuerfe: crate::bild_ladung::Teile,
     schiessbahn: crate::bild_schiessbahn::Teile,
+    raeumen: crate::bild_raeumen::Teile,
 }
 
 fn fehler(x: gpu::GpuError) -> String {
@@ -628,6 +632,8 @@ impl Teile {
             });
         }
         let wuerfe = crate::bild_ladung::Teile::neu(arten);
+        let mine = h.gruppen("raeummine", &[])?.map(|mut g| g.remove(0));
+        let raeumen = crate::bild_raeumen::Teile::neu(h.r, mine).map_err(fehler)?;
         let spur = game2_core::bauart::Bauart::alle()?.iter().map(|b| [b.spur, 0.5 * b.breite]).collect();
         // (`--pflanzen aus`: none, for comparisons)
         if q.plants > 0.0 && crate::arg("--pflanzen").as_deref() != Some("aus") {
@@ -638,7 +644,7 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung, wuerfe, schiessbahn })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung, wuerfe, schiessbahn, raeumen })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -698,6 +704,7 @@ impl Teile {
         self.ladung.setzen(s, &st.ladung)?;
         self.wuerfe.setzen(s, &st.wuerfe)?;
         self.schiessbahn.setzen(r, s, &st.schiessbahn)?;
+        self.raeumen.setzen(s, &st.raeumen)?;
         // ---- the earth that was moved: the ground there anew, nothing grows on it, a black place on it is laid again
         if st.erde.stand != self.quelle.1.stand {
             let alt = if st.erde.stand < self.quelle.1.stand { 0 } else { self.quelle.1.stand };

@@ -787,6 +787,9 @@ const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.
 /// the Abrams's hull with a plough across its whole width and two launchers for clearing lines
 const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, rohr: [-8.0 * GRAD, 30.0 * GRAD], waffen: &[M2_127], zoom: SCHIRM_ZOOM, zoom_tempo: SCHIRM_TEMPO, ..DIENST };
 
+/// the Leopard 2's hull with a mine plough, a crane and two clearing lines, a machine gun on a remote station
+const KEILER: Werte = Werte { masse: 63_000.0, vor: 18.0, zurueck: 8.6, anzug: 2.6, kraft: 19.5, wenden: 0.62, rohr: [-8.0 * GRAD, 60.0 * GRAD], waffen: &[M2_127], ..DIENST };
+
 /// the British infantry fighting vehicle: a gun loaded by clips of three, slow and exact
 const WARRIOR: Werte = Werte { masse: 28_000.0, vor: 20.8, zurueck: 11.0, anzug: 3.0, kraft: 15.5, wenden: 0.90, turm_tempo: 45.0 * GRAD, rohr_tempo: 35.0 * GRAD, rohr: [-10.0 * GRAD, 45.0 * GRAD], waffen: &[RARDEN_30], mg_vorrat: 2000, ..BRADLEY };
 
@@ -989,6 +992,7 @@ arten! {
     Sprat "sprat" "SPRAT" "In den SPRAT steigen" 0 SPRAT;
     Kraz6322 "kraz_6322" "KrAZ-6322" "In den KrAZ-6322 steigen" 0 KRAZ_6322;
     Mtu20 "mtu_20" "MTU-20" "In den MTU-20 steigen" 0 MTU_20;
+    Keiler "keiler" "Keiler" "In den Keiler steigen" 0 KEILER;
 }
 
 impl Art {
@@ -1015,7 +1019,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as

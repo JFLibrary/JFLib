@@ -133,6 +133,7 @@ impl Ecken {
             } else if p.flug.is_some() {
                 crate::flug_hud::mitte(h, s, p, st, platz, &b);
             } else {
+                crate::raeum_hud::marke(h, s, &b);
                 crate::panzer_hud::mitte(h, s, p, st, platz, &b);
             }
         } else if s.modus == Modus::ZuFuss {
@@ -174,7 +175,7 @@ impl Ecken {
                 }
             }
             let kaputt = !p.faehrt() && p.flug.is_none() && p.schaden.flickt.is_none() && p.schaden.brennt == 0.0 && p.tempo(&s.sim).abs() > 0.4;
-            rat = rat.or_else(|| crate::jet_hud::boden(p)).or_else(|| crate::flug_hud::boden(p)).or_else(|| crate::pegasus_hud::rat(s, p)).or_else(|| kaputt.then(|| alloc::vec![Griff::wort(t("Zum Flicken anhalten."))]));
+            rat = rat.or_else(|| crate::jet_hud::boden(p)).or_else(|| crate::flug_hud::boden(p)).or_else(|| crate::pegasus_hud::rat(s, p)).or_else(|| crate::raeum_hud::hinweis(s)).or_else(|| kaputt.then(|| alloc::vec![Griff::wort(t("Zum Flicken anhalten."))]));
         }
         if let Some(p) = p.filter(|p| p.zerstoert()) {
             zu_ende(h, p);
@@ -674,6 +675,9 @@ fn vorrat(p: &Panzer) -> Vec<(Griff, String)> {
     let jet = p.jet().is_some();
     if p.nebel > 0 && (!p.bau.nebel.is_empty() || jet) {
         v.push((Griff::neu("X", "RS_drücken", if jet { "Täuschkörper" } else { "Nebel" }), format!("{}", p.nebel)));
+    }
+    if p.raeumt() {
+        v.push((Griff::neu("V", "Y", "Räumschnur"), format!("{}", p.raeumt.da(&p.bau))));
     }
     v
 }

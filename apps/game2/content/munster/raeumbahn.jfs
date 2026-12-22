@@ -1,0 +1,126 @@
+// (Munster) Was an der Räumbahn steht (game2_core raeumbahn.rs stellt es hin): vorn ist +z, wer kommt, sieht es an.  Neutrale Zeichen, keine echten.
+//   modeltool raeumbahn.jfs --param art=band --out DIR --cameras --tex 512
+//   art=band    4 m Absperrband entlang x an einem Stab in der Mitte; an den Enden hängt es waagerecht: Stück an Stück läuft es durch
+//       schild  ein gelbes Dreieck mit Ausrufezeichen, darunter ÜBUNGSMINEN      fahne  ein Stab der Gassenmarkierung mit einem roten Fähnchen
+//       start, ziel   zwei Masten, 29 m auseinander, dazwischen hoch über der Bahn das Tuch
+//       tafel   eine Tafel vor einem Feld (nummer=1: für den Pflug, 2: für die Räumschnur)      linie  der weiße Balken, vor dem man hält
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+let art = params.get("art", "band")
+let nummer = int(params.get("nummer", 1))
+let s = b.neu()
+mat.nimm(["farbe_weiss", "farbe_schwarz", "farbe_gelb", "farbe_rot", "stahl_dunkel", "stahl_weiss", "zink"])
+
+fn stab(r, x, y1, z = 0) { return geom.cylinder(r, y1 + 0.45, 10).move(x, -0.45, z) }
+/// (grob: so viele Millimeter darf eine Rundung danebenliegen, für kleine Schrift)
+fn text(t, hoch, x, y, z, grob = 0) {
+  let m = geom.text(t, "Inter SemiBold", hoch, 0.006, {tolerance: grob > 0 ? grob * hoch / 10 : hoch / 60}).m
+  return m.move(x - m.bounds().center.x, y, z)
+}
+
+fn band() {
+  b.dazu(s, "stab", "stahl_dunkel", stab(0.016, 0, 1.08))
+  b.dazu(s, "stab kopf", "farbe_weiss", geom.cylinder(0.024, 0.05, 10).move(0, 1.065, 0))
+  // es hängt vom Stab nach beiden Seiten durch: 16 Felder, rot und weiß im Wechsel
+  for y0 in [0.44, 0.84] {
+    let hoch = fn(x) { let u = 1 - math.abs(x) / 2.0; return y0 + 0.13 * u * u }
+    for i in 0..16 {
+      let x0 = -2.0 + 0.25 * i
+      let x1 = x0 + 0.25
+      b.dazu(s, i % 2 == 0 ? "band rot" : "band weiss", i % 2 == 0 ? "farbe_rot" : "farbe_weiss",
+        geom.extrude([[x0, hoch(x0)], [x1, hoch(x1)], [x1, hoch(x1) + 0.080], [x0, hoch(x0) + 0.080]], 0.003).move(0, 0, 0.0185))
+    }
+  }
+}
+
+fn schild() {
+  b.dazu(s, "pfosten", "zink", stab(0.030, 0, 2.02))
+  b.dazu(s, "pfosten kappe", "stahl_dunkel", geom.cylinder(0.034, 0.02, 12).move(0, 2.02, 0))
+  // das Dreieck: außen schwarz, innen gelb, hinten blankes Blech
+  let ecke = fn(r) { return [[-0.866 * r, -0.5 * r], [0.866 * r, -0.5 * r], [0, r]] }
+  let hin = fn(m) { return m.move(0, 1.56, 0) }
+  b.dazu(s, "dreieck blech", "zink", hin(geom.extrude(ecke(0.50), 0.004).move(0, 0, 0.034)))
+  b.dazu(s, "dreieck rand", "farbe_schwarz", hin(geom.extrude(ecke(0.488), 0.003).move(0, 0, 0.0372)))
+  b.dazu(s, "dreieck feld", "farbe_gelb", hin(geom.extrude(ecke(0.410), 0.003).move(0, 0, 0.0398)))
+  b.dazu(s, "zeichen", "farbe_schwarz", hin(geom.merge(geom.extrude([[-0.022, -0.040], [0.022, -0.040], [0.036, 0.230], [-0.036, 0.230]], 0.003), geom.cylinder(0.034, 0.003, 16).rotate_x(90).move(0, -0.110, -0.0015)).move(0, 0, 0.0424)))
+  b.dazu(s, "zusatz blech", "zink", kasten(-0.36, 1.055, 0.032, 0.36, 1.235, 0.036))
+  b.dazu(s, "zusatz feld", "farbe_weiss", kasten(-0.35, 1.065, 0.0355, 0.35, 1.225, 0.0385))
+  b.dazu(s, "zusatz schrift", "farbe_schwarz", geom.merge(text("ÜBUNGSMINEN", 0.058, 0, 1.118, 0.0375)))
+  b.dazu(s, "schelle", "stahl_dunkel", geom.merge([geom.cylinder(0.033, 0.03, 16).move(0, y - 0.015, 0) for y in [1.145, 1.40, 1.72]]))
+}
+
+fn fahne() {
+  b.dazu(s, "stab", "farbe_weiss", stab(0.018, 0, 1.62))
+  b.dazu(s, "stab ringe", "farbe_rot", geom.merge([geom.cylinder(0.0195, 0.16, 10).move(0, y, 0) for y in [0.36, 0.84]]))
+  // das Fähnchen weht ein wenig: vier Felder, jedes ein Trapez, an seinem Anfang ein Stück gedreht
+  let p = [[0.018, 0.000], [0.120, 0.022], [0.230, 0.004], [0.340, -0.024], [0.450, -0.006]]
+  let l = []
+  for i in 0..4 {
+    let dx = p[i + 1][0] - p[i][0]
+    let dz = p[i + 1][1] - p[i][1]
+    let L = math.sqrt(dx * dx + dz * dz)
+    let h = fn(k) { return 0.170 - 0.0375 * k }
+    l.push(geom.extrude([[0, -h(i)], [L, -h(i + 1)], [L, h(i + 1)], [0, h(i)]], 0.004).rotate_y(-57.29578 * math.atan2(dz, dx)).move(p[i][0], 1.43, p[i][1]))
+  }
+  b.dazu(s, "tuch", "farbe_rot", geom.merge(l))
+}
+
+// ein Tuch zwischen zwei Masten; wort darauf, mit einem Rand aus Karos (karo) oder zwei schwarzen Streifen
+fn tuch(wort, karo) {
+  let X = 14.6
+  let U = 4.70
+  for x in [-X, X] {
+    b.dazu(s, "mast", "stahl_weiss", geom.cylinder(0.075, 6.55, 14).move(x, -0.60, 0))
+    b.dazu(s, "mast fuss", "farbe_rot", geom.merge(geom.cylinder(0.082, 0.45, 14).move(x, 0.75, 0), geom.cylinder(0.082, 0.45, 14).move(x, 1.65, 0)))
+    b.dazu(s, "mast kopf", "stahl_dunkel", geom.cylinder(0.090, 0.05, 14).move(x, 5.95, 0))
+  }
+  // zwei Seile von Mast zu Mast, daran das Tuch
+  b.dazu(s, "seile", "stahl_dunkel", geom.merge([geom.cylinder(0.010, 2 * X, 6).rotate_z(-90).move(-X, y, 0) for y in [U + 0.02, U + 1.12]]))
+  b.dazu(s, "tuch", "farbe_weiss", kasten(-3.60, U, -0.012, 3.60, U + 1.14, 0.012))
+  for q in [-1, 1] {
+    let um = fn(m) { return q > 0 ? m : m.rotate_y(180) }
+    b.dazu(s, "schrift", "farbe_schwarz", um(text(wort, 0.66, 0, U + 0.24, 0.0100)))
+    let k = []
+    if karo {
+      for i in 0..4 { for j in 0..6 { if (i + j) % 2 == 0 { for v in [-1, 1] { k.push(kasten(v * 3.02 + 0.19 * (i - 2), U + 0.19 * j, 0.0100, v * 3.02 + 0.19 * (i - 1), U + 0.19 * (j + 1), 0.0150)) } } } }
+    } else {
+      for v in [-1, 1] { for x in [2.35, 2.85] { k.push(geom.extrude([[v * x, U], [v * (x + 0.28), U], [v * (x + 0.58), U + 1.14], [v * (x + 0.30), U + 1.14]], 0.005).move(0, 0, 0.0125)) } }
+    }
+    b.dazu(s, "zier", "farbe_schwarz", um(geom.merge(k)))
+  }
+}
+
+fn tafel() {
+  for x in [-1.05, 1.05] {
+    b.dazu(s, "pfosten", "zink", stab(0.040, x, 2.62))
+    b.dazu(s, "pfosten kappe", "stahl_dunkel", geom.cylinder(0.044, 0.02, 12).move(x, 2.62, 0))
+  }
+  b.dazu(s, "tafel blech", "zink", kasten(-1.30, 1.20, 0.040, 1.30, 2.58, 0.046))
+  b.dazu(s, "tafel feld", "farbe_weiss", kasten(-1.28, 1.22, 0.0455, 1.28, 2.56, 0.0495))
+  b.dazu(s, "tafel balken", "farbe_gelb", kasten(-1.28, 2.14, 0.0490, 1.28, 2.56, 0.0520))
+  let worte = nummer == 1 ? ["FELD 1", "PFLUG"] : ["FELD 2", "RÄUMSCHNUR"]
+  b.dazu(s, "schrift", "farbe_schwarz", geom.merge(text(worte[0], 0.23, 0, 2.235, 0.0510), text(worte[1], 0.215, 0, 1.72, 0.0485)))
+  b.dazu(s, "schrift klein", "farbe_schwarz", text(nummer == 1 ? "Schild senken, langsam durchfahren" : "Vor der weißen Linie halten", 0.085, 0, 1.40, 0.0485, 0.4))
+}
+
+fn linie() {
+  b.dazu(s, "balken", "farbe_weiss", kasten(-3.0, -0.10, -0.15, 3.0, 0.035, 0.15, 0.010))
+}
+
+let ARTEN = {band: band, schild: schild, fahne: fahne, start: fn() { tuch("START", false) }, ziel: fn() { tuch("ZIEL", true) }, tafel: tafel, linie: linie}
+assert(ARTEN.get(art, nil) != nil, "raeumbahn.jfs: art=${art} gibt es nicht")
+model.name("Räumbahn ${art}")
+ARTEN[art]()
+b.fertig(s)
+model.exempt(["stab", "pfosten", "mast", "balken", "tuch"], ["free_end"])
+model.allow("stab kopf", "stab")
+model.allow("mast fuss", "mast")
+model.allow("stab ringe", "stab")
+model.allow("seile", ["mast", "tuch"])
+model.allow("schelle", "pfosten")
+model.budget(6000)
+model.expect_fit()
+let gross = art == "start" || art == "ziel"
+model.camera("vorn", gross ? [3.0, 1.8, 17.0] : [1.0, 1.6, 3.9], gross ? [0, 3.0, 0] : [0, 1.1, 0], gross ? 84 : 52, 1100, 900)

@@ -99,7 +99,7 @@ fn steht_dort(s: &Spiel, w: &Wahl, g: &Gelaende, weit: f64) -> Result<(), String
 }
 
 fn orte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "a400m"), (Standort::Fahrzeug, "c160"), (Standort::Fahrzeug, "ka_52"), (Standort::Fahrzeug, "feldhaubitze"), (Standort::Gegenseite, "")] {
+    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "a400m"), (Standort::Fahrzeug, "c160"), (Standort::Fahrzeug, "ka_52"), (Standort::Fahrzeug, "feldhaubitze"), (Standort::Gegenseite, ""), (Standort::Raeumbahn, "")] {
         let (mut s, w) = spiel_bei(g, o, fz)?;
         let r = steht_dort(&s, &w, g, 1.0);
         c.check(r.is_ok(), || format!("gleich nach dem Beginn: {}", r.clone().err().unwrap_or_default()));
@@ -124,6 +124,18 @@ fn orte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 let frei = !g.baeume.iter().any(|b| b.art != munster::ZAUN && (b.ort.x - f.x).abs() < 3.0 && (b.ort.z - f.z).abs() < 3.0);
                 c.check(baeume >= 8 && frei && munster::wald(f.x, f.z) < 0.1, || format!("am Waldrand: {baeume} Kiefern vor ihm, frei {frei}, Wald {:.2}", munster::wald(f.x, f.z)));
                 c.note(&format!("der Waldrand: ({:.0}, {:.0}), {baeume} Kiefern 30 m vor ihm", f.x, f.z));
+            }
+            Standort::Raeumbahn => {
+                // (the last of the list: the arrows and the pad reach it, its line fits its row)
+                c.check((0..Standort::ALLE.len() as u32).all(|i| militaer::REIHE.contains(&(militaer::ID_ORT + i))), || String::from("nicht jeder Standort hat seine Zeile in der Reihe der Pfeiltasten"));
+                for o in Standort::ALLE {
+                    let n = o.text().chars().count();
+                    c.check(n <= 52, || format!("{}: seine Zeile hat {n} Zeichen, 52 passen", o.name()));
+                }
+                let g = s.gefecht.as_ref();
+                let da = |n: &str| g.is_some_and(|gf| gf.panzer.iter().any(|p| p.bau.art.datei() == n && (p.lage(&s.sim).pos - f).length() < 20.0));
+                let minen = g.map_or(0, |gf| gf.raeumen.minen.len());
+                c.check(da("keiler") && da("m1150_abv") && minen > 100, || format!("an der Räumbahn: Keiler {}, M1150 {}, {minen} Minen", da("keiler"), da("m1150_abv")));
             }
             _ => {}
         }

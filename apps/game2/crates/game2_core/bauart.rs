@@ -190,6 +190,8 @@ pub enum Nutzen {
     Jet,
     /// it goes along with another one (Gelenk::wie)
     Mit,
+    /// a clearing line's launcher, its rocket, its folded line (raeumschnur.rs)
+    Schnur,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -362,6 +364,8 @@ pub struct Bauart {
     pub gezogen: Option<crate::anhaenger::Gezogen>,
     /// a forklift's forks; a trailer's bed for pallets: how high, from z to z, half its width
     pub gabel: Option<Gabel>,
+    /// an engineers' tank's clearing lines: its launchers (raeumschnur.rs)
+    pub schnur: Vec<crate::raeumschnur::Werfer>,
     pub pritsche: Option<[f64; 4]>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
@@ -676,6 +680,7 @@ impl Bauart {
                 "stuetzrad" => Nutzen::Stuetzrad,
                 "jet" => Nutzen::Jet,
                 "mit" => Nutzen::Mit,
+                "schnur" => Nutzen::Schnur,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -785,6 +790,7 @@ impl Bauart {
         }
         let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let gabel = d.get("GABEL").map(|g| Gabel::lesen(g, &gelenke)).transpose()?;
+        let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
         let b = Bauart {
             art,
             w,
@@ -850,6 +856,7 @@ impl Bauart {
             haken: d.get("HAKEN").and_then(|v| v.zahlen::<3>()).map(v3),
             gezogen,
             gabel,
+            schnur,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {
