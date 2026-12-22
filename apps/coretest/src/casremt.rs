@@ -10,7 +10,7 @@
 // server's clock lose it (a newcomer's object beside ours does not), a lock write that failed
 // leaves no object, unsafe times are refused, the refresher has room for a deep refresh
 // (coretest --lock-deep-stack), a refresher thread that cannot start takes no lock (coretest
-// --lock-nothread under prlimit).  Then faults under a repository: a listing that breaks while gc lists stops gc with
+// --lock-nothread under prlimit), and one that wakes for no reason does not renew.  Then faults under a repository: a listing that breaks while gc lists stops gc with
 // nothing removed, a dropped PUT and a body cut short in the middle of a backup are tried again.
 
 use alloc::boxed::Box;
@@ -492,6 +492,42 @@ fn generations(t: &mut T) {
     plat::sleep_ms(4000);
     t.check(&format!("lock timing: renewals of 400 ms every 1000 ms keep the lock (lost_ms 1700) ({} writes)", room.room.writes.load(Ordering::SeqCst)), g.is_ok() && state.held() && !state.lost());
     drop(g);
+    idle_wakes(t);
+}
+
+// A renewal comes when it is due, not when the refresher's thread wakes: WaitOnAddress returns for
+// no reason where more threads are ready than there are processors (80 to 250 of the 3200
+// locks taken like this were renewed at once).  Many locks at a time, the next renewal 24 minutes
+// away: each lock object is written once.
+fn idle_wakes(t: &mut T) {
+    let threads = plat::cpu_count() + 8;
+    let (taken, writes) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
+    let hs: Vec<_> = (0..threads).filter_map(|k| {
+        let (taken, writes) = (taken.clone(), writes.clone());
+        plat::thread_spawn(256 * 1024, Box::new(move || {
+            for _ in 0..100 {
+                let room = Arc::new(MemRoom::default());
+                let state = LockState::new();
+                let g = rlock::acquire(&state, room.clone(), clock_times());
+                for _ in 0..20 {
+                    let _ = state.check();
+                }
+                // (every other one held until its thread waits, the others keep the processors busy)
+                if k % 2 == 0 {
+                    plat::sleep_ms(1);
+                }
+                taken.fetch_add(u32::from(g.is_ok()), Ordering::SeqCst);
+                drop(g);
+                writes.fetch_add(room.writes.load(Ordering::SeqCst), Ordering::SeqCst);
+            }
+        }))
+    }).collect();
+    let started = hs.len() as u32;
+    for h in hs {
+        h.join();
+    }
+    let (taken, writes) = (taken.load(Ordering::SeqCst), writes.load(Ordering::SeqCst));
+    t.check(&format!("lock timing: a refresher that wakes for no reason does not renew ({} locks, {} writes)", taken, writes), started > 0 && taken == started * 100 && writes == taken);
 }
 
 /// lock objects in memory whose listing takes 160 KiB of stack (as a TLS handshake and an XML

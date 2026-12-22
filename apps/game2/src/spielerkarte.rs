@@ -414,7 +414,7 @@ pub enum Zeichen {
 pub fn zeichen(a: Art) -> Option<Zeichen> {
     Some(match a.datei() {
         "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" | "challenger_2" | "leclerc" => Zeichen::Kampfpanzer,
-        "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" | "bmp_2" => Zeichen::Schuetzenpanzer,
+        "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" | "bmp_2" | "vbci" => Zeichen::Schuetzenpanzer,
         "gtk_boxer" => Zeichen::Radpanzer,
         "jeep" | "hmmwv" => Zeichen::Aufklaerung,
         "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" | "stormer_hvm" => Zeichen::Flugabwehr,

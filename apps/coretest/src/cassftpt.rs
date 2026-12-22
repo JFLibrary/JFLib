@@ -310,7 +310,7 @@ fn faults(t: &mut T, srv: &SftpSrv) {
     // a file stored by half: refused, nothing there, its temporary file gone
     srv.fault(Fault::ShortStore);
     let r2 = repo.save_snapshot(&snap("f2", alloc::vec![dir_of(tid)], 0), &signer);
-    t.check(&format!("sftp faults: a file stored by half is refused ({:?})", r2), matches!(r2, Err(CasError::Io(_))) && repo.snapshot_ids() == ["f1"] && srv.files(&format!("{}/tmp", p)).is_empty());
+    t.check(&format!("sftp faults: a file stored by half is refused ({:?})", r2), matches!(r2, Err(CasError::Io(_))) && srv.faults_used() && repo.snapshot_ids() == ["f1"] && srv.files(&format!("{}/tmp", p)).is_empty());
     drop(repo);
     replaced_without_rename(t, srv, p, master, &signer, tid);
     // (the server's extensions back, also where the case ended early)

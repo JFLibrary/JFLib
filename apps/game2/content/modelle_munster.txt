@@ -366,6 +366,9 @@ tigr_m_wrack2 fahrzeuge/tigr_m.jfs teile=1 zustand=ausgebrannt
 stormer_hvm fahrzeuge/stormer_hvm.jfs teile=1
 stormer_hvm_wrack1 fahrzeuge/stormer_hvm.jfs teile=1 zustand=beschaedigt
 stormer_hvm_wrack2 fahrzeuge/stormer_hvm.jfs teile=1 zustand=ausgebrannt
+vbci fahrzeuge/vbci.jfs teile=1
+vbci_wrack1 fahrzeuge/vbci.jfs teile=1 zustand=beschaedigt
+vbci_wrack2 fahrzeuge/vbci.jfs teile=1 zustand=ausgebrannt
 # (military round 3) the clearing lane (raeumbahn.rs) and the two tanks that clear it (the M1150 stands above)
 munster_raeumband munster/raeumbahn.jfs art=band tex=128
 munster_raeumschild munster/raeumbahn.jfs art=schild tex=256
