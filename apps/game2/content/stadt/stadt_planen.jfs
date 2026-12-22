@@ -668,11 +668,84 @@ fn _abstand_zug(p, x, z) {
   return best
 }
 
+// (die Welle „Gelände") die Linien des Bodens mit ihrem Umriss, einmal für den Lauf: ein Baum misst nur die, deren Umriss näher liegt als
+// die nächste bisher; das Ergebnis bleibt dasselbe, der Lauf über alle Zellen bleibt unter der Grenze der Schritte
+let _linien = {da: false, liste: []}
+
+/// der Abstand eines Punkts von der nächsten Linie des Bodens (Bordsteine, Rinnen, Ufer), höchstens 99
+fn _abstand_linien(x, z) {
+  if !_linien.da {
+    for l in plan.ground_lines {
+      let u = {p: l.points, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9}
+      for q in l.points {
+        u.x0 = math.min(u.x0, q[0])
+        u.x1 = math.max(u.x1, q[0])
+        u.z0 = math.min(u.z0, q[1])
+        u.z1 = math.max(u.z1, q[1])
+      }
+      _linien.liste.push(u)
+    }
+    _linien.da = true
+  }
+  let best = 99.0
+  for u in _linien.liste {
+    if x < u.x0 - best || x > u.x1 + best || z < u.z0 - best || z > u.z1 + best { continue }
+    if math.abs(u.p[0][0] - x) > 300 || math.abs(u.p[0][1] - z) > 300 { continue }
+    best = math.min(best, _abstand_zug(u.p, x, z))
+  }
+  return best
+}
+
 fn _enger(pl, d, was) {
   if d < pl.r {
     pl.r = d
     pl.was = was
   }
+}
+
+// (die Welle „Gelände") die Parzellen in einem Netz von 64 m nach dem Anfang ihrer Front und ihrer Bauplätze, die Umrisse der Sonderbauten:
+// ein Baum misst nur, was in seiner Nähe steht (der Lauf über alle Zellen hat eine Grenze an Schritten)
+let _bauten_netz = {da: false, netz: {}}
+let _umrisse = {}
+
+fn _ins_netz(x, z, q) {
+  let k = "${int(math.floor(x / 64))},${int(math.floor(z / 64))}"
+  let l = _bauten_netz.netz[k] ?? []
+  l.push(q)
+  _bauten_netz.netz[k] = l
+}
+
+/// die Parzellen um (x, z) (mindestens 64 m weit): [{p, weiler (ein Hof im Weiler), lots (seine Bauplätze dort)}]
+fn _bauten_bei(x, z) {
+  if !_bauten_netz.da {
+    for p in plan.parcels {
+      if len(p.lots) == 0 { continue }
+      if im_weiler((p.front.a[0] + p.front.b[0]) / 2, (p.front.a[1] + p.front.b[1]) / 2) {
+        if p.use != "yard" { _ins_netz(p.front.a[0], p.front.a[1], {p: p, weiler: true, lots: []}) }
+        continue
+      }
+      for lot in p.lots { _ins_netz(lot.a[0], lot.a[1], {p: p, weiler: false, lots: [lot]}) }
+    }
+    _bauten_netz.da = true
+  }
+  let ci = int(math.floor(x / 64))
+  let ck = int(math.floor(z / 64))
+  let out = []
+  for k in (ck - 1)..(ck + 2) {
+    for i in (ci - 1)..(ci + 2) { out = out + (_bauten_netz.netz["${i},${k}"] ?? []) }
+  }
+  return out
+}
+
+/// der Umriss eines Sonderbaus: [x0, z0, x1, z1]
+fn _umriss(s) {
+  let u = _umrisse["${s.id}"]
+  if u == nil {
+    u = [1e9, 1e9, -1e9, -1e9]
+    for q in s.ring { u = [math.min(u[0], q[0]), math.min(u[1], q[1]), math.max(u[2], q[0]), math.max(u[3], q[1])] }
+    _umrisse["${s.id}"] = u
+  }
+  return u
 }
 
 /// der Platz der Krone eines Baums bei (x, z), {r (m), was ihn begrenzt}: bis zu den Häusern (ihren Bauplätzen, 1,4 m für
@@ -682,10 +755,11 @@ fn _platz(t) {
   let x = t.at[0]
   let z = t.at[1]
   let pl = {r: 99.0, was: "nichts"}
-  for p in plan.parcels {
+  for q in _bauten_bei(x, z) {
+    let p = q.p
     // (ein Hof im Weiler: seine Bauten mit ihren Traufen, 0,5 m Rand; seine Bauplätze reichen bis hinten)
-    if len(p.lots) > 0 && math.abs(p.front.a[0] - x) < 60 && math.abs(p.front.a[1] - z) < 60 && im_weiler((p.front.a[0] + p.front.b[0]) / 2, (p.front.a[1] + p.front.b[1]) / 2) {
-      if p.use != "yard" {
+    if q.weiler {
+      if math.abs(p.front.a[0] - x) < 60 && math.abs(p.front.a[1] - z) < 60 {
         for g in weiler.grundrisse(p) {
           let a = _in_ringen([g], x, z) ? 0.0 : _abstand_ring(g, x, z)
           _enger(pl, a - 0.5, "Hof auf Parzelle ${p.id}")
@@ -693,7 +767,7 @@ fn _platz(t) {
       }
       continue
     }
-    for lot in p.lots {
+    for lot in q.lots {
       if math.abs(lot.a[0] - x) > 45 || math.abs(lot.a[1] - z) > 45 { continue }
       let l = sp.lage(lot)
       let d = lot.depth
@@ -703,6 +777,10 @@ fn _platz(t) {
     }
   }
   for s in plan.specials {
+    // (nur Bauten, deren Umriss näher liegt als das Nächste bisher)
+    let u = _umriss(s)
+    let nah = pl.r + 1.0
+    if x < u[0] - nah || x > u[2] + nah || z < u[1] - nah || z > u[3] + nah { continue }
     let a = _in_ringen([s.ring], x, z) ? 0.0 : _abstand_ring(s.ring, x, z)
     _enger(pl, a - 1.0, "${s.kind} ${s.id}")
   }
@@ -712,11 +790,15 @@ fn _platz(t) {
       if st.sign != nil { _enger(pl, _abstand_ring([st.sign, st.sign], x, z) - 0.6, "Schild der Haltestelle") }
     }
   }
-  for m in plan.tram_poles { _enger(pl, _abstand_ring([m.at, m.to], x, z) - 0.5, "Mast") }
+  for m in plan.tram_poles {
+    if math.abs(m.at[0] - x) > 120 || math.abs(m.at[1] - z) > 120 { continue }
+    _enger(pl, _abstand_ring([m.at, m.to], x, z) - 0.5, "Mast")
+  }
   let frei = {lamp: 0.7, lamp_electric: 0.7, column: 1.0, fountain: 3.5, monument: 2.0}
   for q in plan.points {
     let a = frei[q.kind]
-    if a != nil { _enger(pl, _abstand_ring([q.at, q.at], x, z) - a, q.kind) }
+    if a == nil || math.abs(q.at[0] - x) > pl.r + a || math.abs(q.at[1] - z) > pl.r + a { continue }
+    _enger(pl, _abstand_ring([q.at, q.at], x, z) - a, q.kind)
   }
   for o in plan.trees {
     if o.seed == t.seed && o.at[0] == x && o.at[1] == z { continue }
@@ -756,11 +838,7 @@ fn baeume(b) {
     }
     let pl = _platz(t)
     // der Fuß: frei von Bordsteinen, Rinnen und Ufern (der Stamm mit seinem Wurzelanlauf)
-    let kante = 99.0
-    for l in plan.ground_lines {
-      if math.abs(l.points[0][0] - t.at[0]) > 300 || math.abs(l.points[0][1] - t.at[1]) > 300 { continue }
-      kante = math.min(kante, _abstand_zug(l.points, t.at[0], t.at[1]))
-    }
+    let kante = _abstand_linien(t.at[0], t.at[1])
     let gebaut = false
     let wahl = nil
     for art in _baumarten(t, grund) {
@@ -1023,6 +1101,10 @@ fn _flaeche2(r) {
 
 // (die Ufer einer Zelle, je Linie einmal für den Lauf: das Backen plant jede Zelle neunmal, für sich und für ihre Nachbarn)
 let _ufer_linien = {}
+// (ebenso das Bett der Bahn, je Umriss ihrer Gleise)
+let _betten = {}
+// (und die Platten einer Zelle, wie ihre Nachbarn sie brauchen)
+let _platten = {}
 
 /// das Bett der Bahn in einer Zelle: die Gleise liegen auf der Höhe der Bahnlinie (gelaende.bahn), das Gelände daneben ein paar Zentimeter
 /// höher oder tiefer, im Einschnitt vor dem Tunnel bis über einen halben Meter höher.  {boden (Höhen in einem Raster von 1 m: unter den
@@ -1042,6 +1124,8 @@ fn _bahnbett(e) {
     } }
   }
   if x1 < x0 { return nil }
+  let wer = "${x0} ${x1} ${z0} ${z1}"
+  if _betten[wer] != nil { return _betten[wer] }
   let gx = math.floor(x0) - 2.0
   let gz = math.floor(z0) - 2.0
   let nx = int(math.ceil(x1) + 2.0 - gx) + 1
@@ -1071,7 +1155,8 @@ fn _bahnbett(e) {
     let b = gel.bahn(z)
     linie.push([b.x, b.y, z])
   }
-  return {boden: {x0: gx, z0: gz, step: 1.0, nx: nx, nz: nz, unit: 0.001, rows: zeilen}, linie: linie}
+  _betten[wer] = {boden: {x0: gx, z0: gz, step: 1.0, nx: nx, nz: nz, unit: 0.001, rows: zeilen}, linie: linie}
+  return _betten[wer]
 }
 
 /// der Boden einer Zelle (boden.geplant) auf dem Gelände: das Wasser des Flusses nur zwischen den Ufermauern, seine Mauern mit ihrer Tiefe und
@@ -1221,6 +1306,12 @@ fn auftrag(b, o = {}) {
       if sp.zelle_im(bb, c.zelle) {
         // ((vor Welle 5, S31) die Punkte auf den Grenzen der Zellen wie in der Nachbarzelle: die Kollision dort flach)
         // ((Welle 5) o.belag false: nur die Platten, auf denen man geht: was die Nachbarzellen von ihnen brauchen)
+        // (die Platten der Nachbarzellen braucht das Backen achtmal je Zelle: einmal gerechnet)
+        let wer = o.belag == false ? "${k} ${_lauf.gelaende} ${o.tal ?? false}" : ""
+        if wer != "" && _platten[wer] != nil {
+          a.boden.push(_platten[wer])
+          continue
+        }
         let e = boden.geplant(c, plan.bridges, (o.belag ?? true) ? _wege() : [])
         e.weiler = im_weiler((c.zelle[0] + 0.5) * sp.ZELLE, (c.zelle[1] + 0.5) * sp.ZELLE)
         if _lauf.gelaende {
@@ -1228,6 +1319,7 @@ fn auftrag(b, o = {}) {
           let g = _bahnbett(e)
           if g != nil { e.bett = g }
         }
+        if wer != "" { _platten[wer] = e }
         a.boden.push(e)
       }
     }
