@@ -145,6 +145,8 @@ fn stahl(r: Rahmen, w: i32, h: i32, je: f64) -> Rc<Surface> {
     // (the head pad over the middle one, the housing round each, its screws)
     let polster = if r == Rahmen::Schlitz { None } else { Some((f[0].hv + 0.085, f[0].hu * 0.92, 0.034)) };
     let rand = if r == Rahmen::Schlitz { 0.050 } else { 0.034 };
+    // (an edge is as soft as one of the picture's points: no steps along a leaning one)
+    let weich = je.max(0.0016);
     malen(w, h, |x, y| {
         let (u, v) = ((x - 0.5 * w as f64) * je, (y - 0.5 * h as f64) * je);
         let d = naechstes(f, u, v);
@@ -154,17 +156,19 @@ fn stahl(r: Rahmen, w: i32, h: i32, je: f64) -> Rc<Surface> {
             return ([0.05, 0.085, 0.07], 0.05 + 0.07 * tief);
         }
         let innen = stufe(-0.016, 0.0, d);
-        let a = (0.12 + 0.70 * innen * innen).max(stufe(-0.0016, 0.0016, d));
-        if d < -0.0016 {
-            return ([0.012, 0.018, 0.016], a);
+        let kante = stufe(-weich, weich, d);
+        let a = (0.12 + 0.70 * innen * innen).max(kante);
+        let glas = [0.012, 0.018, 0.016];
+        if kante <= 0.0 {
+            return (glas, a);
         }
         let g = f.iter().min_by(|a, b| a.abstand(u, v).total_cmp(&b.abstand(u, v))).unwrap_or(&f[0]);
         let (x0, unten) = ((u - g.u) / g.hu, v / g.hv);
         // the light that comes in lies on the sill and the cheeks; the lintel is dark
         let mut hell = 0.070 * { let x = d.max(0.0) / 0.16; 1.0 / (1.0 + x + 0.5 * x * x) };
         if d < rand {
-            let kante = 1.0 - stufe(0.0, rand * 0.42, d);
-            hell += kante * (0.035 + 0.210 * stufe(0.2, 1.0, unten) + 0.080 * stufe(0.7, 1.0, x0.abs()));
+            let nah = 1.0 - stufe(0.0, rand * 0.42, d);
+            hell += nah * (0.035 + 0.210 * stufe(0.2, 1.0, unten) + 0.080 * stufe(0.7, 1.0, x0.abs()));
         }
         // the housing's outer edge
         hell += 0.110 * (1.0 - stufe(0.0, 0.0035, (d - rand).abs())) * (0.35 + 0.65 * stufe(-1.5, 1.5, -unten));
@@ -173,8 +177,10 @@ fn stahl(r: Rahmen, w: i32, h: i32, je: f64) -> Rc<Surface> {
         for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
             let (px, py) = (u - g.u - sx * (g.hu + 0.55 * rand), v - sy * (g.hv + 0.55 * rand));
             let q = sqrt(px * px + py * py);
-            if q < 0.0085 {
-                hell = 0.065 + 0.110 * stufe(-0.008, 0.008, -(px + py) * 0.7) + 0.02 * stufe(0.0050, 0.0085, q);
+            let k = 1.0 - stufe(0.0085 - weich, 0.0085 + 0.5 * weich, q);
+            if k > 0.0 {
+                let schraube = 0.065 + 0.110 * stufe(-0.008, 0.008, -(px + py) * 0.7) + 0.02 * stufe(0.0050, 0.0085, q);
+                hell += (schraube - hell) * k;
             }
         }
         // the head pad: dark leather, round, a seam along it
@@ -189,7 +195,7 @@ fn stahl(r: Rahmen, w: i32, h: i32, je: f64) -> Rc<Surface> {
             }
         }
         let hell = hell.max(0.010);
-        (farbe.map(|f| f * hell), a)
+        (core::array::from_fn(|i| glas[i] + (farbe[i] * hell - glas[i]) * kante), a)
     })
 }
 

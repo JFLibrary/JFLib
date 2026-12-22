@@ -15,6 +15,7 @@ key e
 wait 1000
 key f1
 wait 800
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen" exists
 shot build/visiere_leopard_fahrer.png
 key f3
 wait 300
@@ -26,7 +27,6 @@ key e
 wait 1000
 key f1
 wait 800
-expect text:"W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen" exists
 shot build/visiere_boxer_fahrer.png
 # ---- a station's screen, near and with more magnification
 key f2
