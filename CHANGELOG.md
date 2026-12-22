@@ -332,6 +332,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** (engine wave L2) `Renderer::trim()` (texture arrays and mesh pools cut to what they hold and an eighth more, for a world that puts all it draws up at once) and `Renderer::replace_texture_levels(id, levels)` (a texture's levels changed in place, its id and the materials that name it stay); `Scene::set_cpu_clock`, `Scene::cpu_parts` (prepare's CPU time by part)
 - **gpu:** (engine wave L2) `Device::memory_budget() -> Option<MemoryBudget>`: what the system lets the device use now and what the process uses (Vulkan with VK_EXT_memory_budget, Metal on macOS; None in the browser)
 - **game2:** (engine wave L2) game2: `--mip-strom` (the vehicles' textures as large as they are seen, off by default: still pictures differ by a few steps), the bench reports render3d's prepare without its wait for the GPU and by part; `--modell-fertig .. --fertig-bin` writes the format from before
+- **game2:** the reconnaissance plane Pegasus on the training area: a twin-jet with aerial fairings, its cabin with four desks, the leader's place and living screens that one walks into over the stairs, an autopilot that circles or flies a race track laid on the map, and a rule of finding (`game2_core/aufklaerung.rs`): vehicles that use radio or radar give bearings that cross into finds with an ellipse, a kind and an age; they appear on the player's map, in the vehicles and on the howitzers' map (a digit lays the gun on one); without a fight the other side's vehicles practise. Without the plane in the air the fight runs number for number as before
+- **Tests:** game2 groups `pegasus`, `kabine` and `aufklaerung` and the window script tests/munster/pegasus.uis
 
 ### Changed
 

@@ -230,6 +230,14 @@ Der Gehtest und der Transportflug laufen in `--test jet`, das Ein- und Ausladen 
 Im Modellwerkzeug zeigt `--param auf=1 --cameras` den offenen Frachtraum in den Ansichten `rampe` und `laderaum`.
 Mit `--param klappen=1` sind die Landeklappen voll ausgefahren. `--param propeller=20` dreht die Propeller um jeweils 20 Grad um ihre Achse.
 
+### Pegasus
+
+`pegasus_masse.jfs` sagt dem Spiel mehr als die eines Jets: `PULTE` (je Pult `sitz: [x, y, z, Grad]`, die Hüfte dessen, der dort sitzt; `art: "leitung"` für den Platz der
+Leitung), `PULT_AUGE` (das Auge über der Hüfte) und `SCHIRME_PULT`, `SCHIRME_LEITUNG` (je Bildschirm sieben Zahlen im Rahmen des Sitzes: Ort, Drehung, Neigung, Breite,
+Höhe; der erste zeigt die Karte). Das Spiel malt die Bilder selbst (`src/schirme.rs`), im Modell sind die Schirme dunkel.
+Der Laufboden, die Wände, die Tür und die Treppe stehen als Kästen in `game2_core/pegasus.rs` (`KASTEN`, `TUER`, `TREPPE_LANG`, `TREPPE_WINKEL`). Bei Änderungen an der Kabine dort mit anpassen;
+`--test kabine` geht einmal durch und setzt sich auf jeden Platz.
+
 ## Prüfen
 
 Wie in `PANZER.md`; dazu jedes Gelenk an beiden Anschlägen und in der Mitte, die Räder bei vollem Einschlag (`--param lenkung=1` mal `EINSCHLAG`), der Rotor über dem
