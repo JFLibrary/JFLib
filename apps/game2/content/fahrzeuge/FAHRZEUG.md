@@ -376,13 +376,13 @@ let WASSER = {
   tempo: [2.8, 1.2],                                // so schnell schwimmt es vor und zurück (m/s); eine Zahl allein: zurück 0,45 davon
   schub: [[1.06, 0.83, -3.08], [-1.06, 0.83, -3.08]],  // wo die Propeller oder Strahlen schieben (Pflicht für "schraube" und "strahl"; zwei: sie lenken mit ihrem Unterschied)
   lenz: [[1.01, 2.52, -0.20], [-1.01, 2.52, -0.20]],   // wo die Lenzpumpen das Wasser hinauswerfen, zur Seite, auf der das Rohr liegt
-  auge: [0.52, 2.80, 1.95],                         // wer durch Stahl blickt: der Kopf des Fahrers in seiner offenen Luke, solange das Schwallbrett steht und ihm die Sicht nimmt
+  auge: [0.52, 2.80, 1.95],                         // wem das Schwallbrett die Sicht nimmt (Winkelspiegel oder Frontscheibe): der Kopf des Fahrers in seiner offenen Luke, solange es steht
 }
 ```
 
 Alles ist freiwillig. Ohne `WASSER` watet ein Kampfpanzer (Kette, über 30 t) 1,2 m tief, eine leichtere Kette 1,0 m, ein Lastwagen (über 5,5 t) 0,8 m, ein leichter Wagen und ein Anhänger 0,6 m.
 Ohne `rumpf` schwimmt es nicht: Tiefer als `watet` läuft es voll. Mit `rumpf` muss er mehr als das 1,1-fache des Gewichts tragen (Prüfgruppe `fluss`, Teil `angaben`): Raum aller Kästen in m³ mal 1000 kg.
-Wie tief es liegt, folgt daraus: Eintauchtiefe = Gewicht / (1000 kg/m³ × Fläche der Kästen von oben). Liegt der Schwerpunkt der Kästen nicht über dem des Fahrzeugs, schwimmt es vorn oder hinten tiefer.
+Wie tief es liegt, folgt daraus: Eintauchtiefe = Gewicht / (1000 kg/m³ × Fläche der Kästen von oben). Heil schwimmt es waagerecht, auch wenn die Mitte der Kästen vor oder hinter `WANNE_MITTE` liegt (`schwimmen::trimm`: so ist es beladen); schief liegt es erst durch Löcher, Wellen und Schub.
 
 **Was sich fürs Wasser bewegt**, sind Gelenke mit eigenem `nutzen` (`game2_core/schwimmen.rs`):
 
