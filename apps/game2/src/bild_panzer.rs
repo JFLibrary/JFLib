@@ -1378,6 +1378,12 @@ impl Eins {
         if blick.dt <= 0.0 {
             return Ok(());
         }
+        // (water) what lies under it neither burns nor smokes
+        if game2_core::waten::geloescht(gel, b, &st.lage) {
+            self.quellen.saeule = None;
+            self.abblasen = None;
+            return Ok(());
+        }
         if st.ende.is_some() {
             return self.untergang(s, &mut rauch.fx, b, st, blick);
         }
