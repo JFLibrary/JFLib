@@ -778,7 +778,7 @@ const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.
 const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, rohr: [-8.0 * GRAD, 30.0 * GRAD], waffen: &[M2_127], ..DIENST };
 
 /// the Leopard 2's hull with a mine plough, a crane and two clearing lines, a machine gun on a remote station
-const KEILER: Werte = Werte { masse: 64_000.0, vor: 17.5, zurueck: 8.0, anzug: 2.6, kraft: 19.5, wenden: 0.62, rohr: [-10.0 * GRAD, 45.0 * GRAD], waffen: &[M2_127], ..DIENST };
+const KEILER: Werte = Werte { masse: 63_000.0, vor: 18.0, zurueck: 8.6, anzug: 2.6, kraft: 19.5, wenden: 0.62, rohr: [-8.0 * GRAD, 60.0 * GRAD], waffen: &[M2_127], ..DIENST };
 
 /// the British infantry fighting vehicle: a gun loaded by clips of three, slow and exact
 const WARRIOR: Werte = Werte { masse: 28_000.0, vor: 20.8, zurueck: 11.0, anzug: 3.0, kraft: 15.5, wenden: 0.90, turm_tempo: 45.0 * GRAD, rohr_tempo: 35.0 * GRAD, rohr: [-10.0 * GRAD, 45.0 * GRAD], waffen: &[RARDEN_30], mg_vorrat: 2000, ..BRADLEY };
