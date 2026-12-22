@@ -175,6 +175,8 @@ pub struct Eingabe {
     /// (military wave 2, on foot on the training area only: haltung.rs) crouch while held (Shift); lie down or get up (Z, a press)
     pub ducken: bool,
     pub hinlegen: bool,
+    /// (military wave 3: fernglas.rs) the field glasses to the eyes, or down again (N, a press)
+    pub fernglas: bool,
 }
 
 /// on foot or in the car
@@ -285,6 +287,8 @@ pub struct Spiel {
     /// (military wave 2) the weapon in the soldier's hands (an index of soldat::WAFFEN) and whether he aims: the picture's pose and
     /// soldat::waffe_iso (the inventory and the trigger set them)
     pub soldat_waffe: Option<usize>,
+    /// (military wave 3) his field glasses (fernglas.rs)
+    pub glas: crate::fernglas::Fernglas,
     pub soldat_zielt: bool,
     /// ticks the figure has been in the air (0 on the ground; the picture's, the sound's)
     pub luft: u32,
@@ -473,6 +477,7 @@ impl Spiel {
             figur: CharacterState::new(s.ort),
             haltung: crate::haltung::Stand::default(),
             soldat_waffe: None,
+            glas: Default::default(),
             soldat_zielt: false,
             ctl_liegen: CharacterController::new(crate::haltung::liege_params()),
             luft: 0,
@@ -1067,6 +1072,8 @@ impl Spiel {
 
     /// the camera's field of view (radians) when the window's own is `feld`: the bench has another
     pub fn blickfeld(&self, feld: f64) -> f64 {
+        // ((military wave 3) through the field glasses; where they are up there is no other sight)
+        let feld = feld / self.glas.vergroesserung();
         if let Some(p) = self.panzer().filter(|_| self.modus == Modus::ImPanzer) {
             return p.blickfeld(feld);
         }
@@ -1173,12 +1180,12 @@ impl Spiel {
     fn ansicht_raum(&self) -> View {
         // (Munster) the eye of the tank's driver or gunner
         if let Some(v) = self.panzer().filter(|_| self.modus == Modus::ImPanzer).and_then(|p| p.ansicht(&self.sim)) {
-            return v;
+            return self.fernglas_blick(v);
         }
         // ((military wave 2) the weapon in the hands throws the view up with each shot, and through the sight it sways)
         let v = self.blick_versatz();
         let (forward, _, up) = game::camera::basis(self.kamera.yaw - v[0], self.kamera.pitch + v[1]);
-        View { eye: self.kamera.target - forward * self.kamera_abstand, forward, up }
+        self.fernglas_blick(View { eye: self.kamera.target - forward * self.kamera_abstand, forward, up })
     }
 
     /// where the game's focus is (the cells load around it): the figure, or the car while driving
@@ -1206,6 +1213,9 @@ impl Spiel {
         if self.gespraech.is_some() {
             self.gespraech_tick(e);
         }
+        // (1b, military wave 3) the field glasses take the keys that are theirs
+        let glas = self.fernglas_tick(e);
+        let e = &glas;
         // (3b, wave 5) the bench: its hands, the customers; the figure stands while the player sits there
         self.werkbank_tick(e);
         let reden = self.gespraech.is_some() || self.werkbank.as_ref().is_some_and(|b| b.an || b.blende > 0.0);
@@ -1242,6 +1252,7 @@ impl Spiel {
         self.leben_tick();
         // (4c)
         self.panzer_tick(e);
+        self.fernglas_schauen();
         // (5) the physics; the steering wheel follows the vehicle's steering
         self.sim.step(DT);
         let lenkung = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);

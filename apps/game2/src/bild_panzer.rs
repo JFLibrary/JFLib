@@ -1545,7 +1545,7 @@ impl Teile {
             }
             let eigener = g.pult.map_or(0, |n| 2 + n);
             for (k, &(o, gier)) in self.bau[st.art].insassen.iter().enumerate() {
-                if g.mein == Some(i) && if kabine { k == eigener } else { k == 0 || st.platz != panzer::Platz::Kommandant } {
+                if g.mein == Some(i) && if kabine { k == eigener } else { st.platz != panzer::Platz::Beobachter && (k == 0 || st.platz != panzer::Platz::Kommandant) } {
                     continue;
                 }
                 v.push((weit, st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier)))));

@@ -598,6 +598,13 @@ pub const FENSTER: &[&str] = &[
     "120-mm-Kanone",
     "zerstört",
     "W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen",
+    // (military wave 3) the observer's place, the field glasses
+    "W A S D: fahren  ·  Maus: umsehen  ·  N: Fernglas  ·  E: aussteigen",
+    "N: Fernglas",
+    "Pad: linken Stick drücken: Fernglas.",
+    "Fernglas: Mausrad: 8- oder 15-fach  ·  F3: von außen, F1: hindurch  ·  kniend, liegend: ruhiger  ·  N: weg",
+    "Fernglas: Mausrad: 8- oder 15-fach  ·  W A S D: fahren  ·  N: weg",
+    "Entdeckt und auf der Karte: {} in {} m.",
     "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu.",
     "{}: ausgebrannt",
     "{}: außer Gefecht",

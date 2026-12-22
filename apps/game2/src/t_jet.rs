@@ -171,7 +171,7 @@ pub(crate) fn oben(art: Art, h: f64, tempo: f64, hebel: f64) -> Result<Spiel, St
     Ok(s)
 }
 
-pub(crate) const NICHTS: Eingabe = Eingabe { vor: 0.0, seite: 0.0, laufen: false, blick_x: 0.0, blick_y: 0.0, umsehen: false, zoom: 0.0, benutzen: false, antwort: None, weiter: false, bremse: false, springen: false, hupe: false, bank: LEERE_BANK, feuer: false, mg: false, platz: None, gefecht: false, zuruecksetzen: false, wechsel: 0, halten: false, waffe: None, auf: false, sinken: false, nebel: false, arbeit: false, kuppeln: false, nachladen: false, ducken: false, hinlegen: false };
+pub(crate) const NICHTS: Eingabe = Eingabe { vor: 0.0, seite: 0.0, laufen: false, blick_x: 0.0, blick_y: 0.0, umsehen: false, zoom: 0.0, benutzen: false, antwort: None, weiter: false, bremse: false, springen: false, hupe: false, bank: LEERE_BANK, feuer: false, mg: false, platz: None, gefecht: false, zuruecksetzen: false, wechsel: 0, halten: false, waffe: None, auf: false, sinken: false, nebel: false, arbeit: false, kuppeln: false, nachladen: false, ducken: false, hinlegen: false, fernglas: false };
 const LEERE_BANK: game2_core::reparatur::Bankeingabe = game2_core::reparatur::Bankeingabe { zeiger: None, weiter: 0, werkzeug: None, tun: false, schublade: false, aufziehen: false, drehen: [0.0; 2], verlassen: false };
 
 fn rollen(c: &mut Ctx, art: Art) -> Result<(), String> {

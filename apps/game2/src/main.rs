@@ -83,6 +83,8 @@ mod bild_weite;
 mod jet_hud;
 mod bild_panzer;
 mod bild_handwaffe;
+mod bild_fernglas;
+mod fernglas_hud;
 mod handwaffe_hud;
 mod bild_rauch;
 mod bild_verkehr;
@@ -140,6 +142,7 @@ mod t_handwaffen;
 mod t_munster;
 mod t_panzer;
 mod t_fahrwerk;
+mod t_fernglas;
 mod t_passanten;
 mod t_rauch;
 mod t_reparatur;
@@ -223,7 +226,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -259,6 +262,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             // (Munster)
             "panzer" => t_panzer::run(&mut c),
             "fahrwerk" => t_fahrwerk::run(&mut c),
+            "fernglas" => t_fernglas::run(&mut c),
             "flug" => t_flug::run(&mut c),
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),

@@ -326,7 +326,7 @@ fn einsteigen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 }
 
 /// the soldier's skeleton without the fingers (tools/soldat_posen.py: the man of content/leute/mensch.jfs)
-fn skelett() -> anim::Skeleton {
+pub(crate) fn skelett() -> anim::Skeleton {
     use anim::{Bone, Skeleton, Transform};
     let sch = Vec3::new(0.212, 1.405, -0.01);
     let ell = sch + Vec3::new(0.363 - 0.215, 1.168 - 1.405, -0.03 + 0.01);
@@ -448,7 +448,7 @@ fn posen(c: &mut Ctx) {
             return;
         }
     };
-    c.check(h.clips.len() == 6 && h.posen.len() == WAFFEN.len() && h.posen.iter().all(|p| p.iter().all(|x| x.len() > 8)), || alloc::format!("{} Clips, {} Waffen", h.clips.len(), h.posen.len()));
+    c.check(h.clips.len() == 6 && h.posen.len() == WAFFEN.len() + 1 && h.posen.iter().all(|p| p.iter().all(|x| x.len() > 8)), || alloc::format!("{} Clips, {} Waffen", h.clips.len(), h.posen.len()));
     let waffen = match game2_core::handwaffen::Handwaffe::alle() {
         Ok(w) => w,
         Err(e) => {

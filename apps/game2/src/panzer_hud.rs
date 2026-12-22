@@ -568,9 +568,9 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         Platz::Richtschuetze if p.feuerleit.is_some() => "W A S D: Ziel verschieben  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  B: Karte schließen",
         Platz::Richtschuetze => "W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom",
         Platz::Kommandant => "Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen",
-        Platz::Beobachter => "W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen",
+        Platz::Beobachter => "W A S D: fahren  ·  Maus: umsehen  ·  N: Fernglas  ·  E: aussteigen",
     };
-    let mut hilfe = t(tasten);
+    let mut hilfe = crate::fernglas_hud::hilfe(s).unwrap_or_else(|| t(tasten));
     let aussen_sitz = platz == Platz::Kommandant;
     if p.waffen.len() > 1 && (fliegt || platz == Platz::Richtschuetze) {
         hilfe = format!("{hilfe}  ·  {}", fuell(&t("1 bis {}: Waffe"), &[format!("{}", p.waffen.len())]));

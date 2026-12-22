@@ -286,6 +286,12 @@ In den Abrams steigen	Climb into the Abrams
 120-mm-Kanone	120 mm gun
 zerstört	destroyed
 W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen	W A S D: drive  ·  mouse: look around  ·  E: get out
+W A S D: fahren  ·  Maus: umsehen  ·  N: Fernglas  ·  E: aussteigen	W A S D: drive  ·  mouse: look around  ·  N: field glasses  ·  E: get out
+N: Fernglas	N: field glasses
+Pad: linken Stick drücken: Fernglas.	Pad: press the left stick: field glasses.
+Fernglas: Mausrad: 8- oder 15-fach  ·  F3: von außen, F1: hindurch  ·  kniend, liegend: ruhiger  ·  N: weg	Field glasses: mouse wheel: 8 or 15 times  ·  F3: from outside, F1: through them  ·  kneeling, lying: steadier  ·  N: away
+Fernglas: Mausrad: 8- oder 15-fach  ·  W A S D: fahren  ·  N: weg	Field glasses: mouse wheel: 8 or 15 times  ·  W A S D: drive  ·  N: away
+Entdeckt und auf der Karte: {} in {} m.	Spotted and on the map: {} at {} m.
 Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu.	The fight begins. Climb into a tank, or watch.
 {}: ausgebrannt	{}: burnt out
 {}: außer Gefecht	{}: knocked out

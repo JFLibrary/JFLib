@@ -1,0 +1,231 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (military wave 3) the soldier's field glasses and the observer's place in the Wolf, headless: on the range's firing line a T-90M 100 m before him
+# (`cmd 27 7`): N puts the rifle away and raises the glasses, 8 and 15 times (the wheel), the distance, the tank is named and on the map; F3 shows
+# him from outside, standing, kneeling, lying, F1 through them again; N puts them down, the rifle is back.  Then into the Wolf (`cmd 16 10`), F4:
+# he stands behind, looks round, N there too, the crew drives.  Pictures build/fernglas_*.png (eight shots before each one judged: the
+# anti-aliasing over time)
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+size 1280 720
+wait 100
+cmd 24 1
+wait 300
+key 1
+wait 1200
+expect text:"1 2 3, Mausrad: Waffe  ·  4 5: Granate werfen  ·  F1 F3: Sicht  ·  M: Karte" exists
+expect text:"N: Fernglas" exists
+cmd 27 7
+wait 100
+key n
+wait 780
+shot build/fernglas_hoch.png
+wait 16
+wait 1400
+expect text:"Fernglas: Mausrad: 8- oder 15-fach  ·  F3: von außen, F1: hindurch  ·  kniend, liegend: ruhiger  ·  N: weg" exists
+expect text:"Entdeckt und auf der Karte: T-90M in 100 m." exists
+expect text:"T-90M" exists
+shot build/fernglas_8.png
+wait 16
+shot build/fernglas_8.png
+wait 16
+shot build/fernglas_8.png
+wait 16
+shot build/fernglas_8.png
+wait 16
+shot build/fernglas_8.png
+wait 16
+shot build/fernglas_8.png
+wait 16
+shot build/fernglas_8.png
+wait 16
+shot build/fernglas_8.png
+wait 16
+wheel 640,360 120
+wait 900
+shot build/fernglas_15.png
+wait 16
+shot build/fernglas_15.png
+wait 16
+shot build/fernglas_15.png
+wait 16
+shot build/fernglas_15.png
+wait 16
+shot build/fernglas_15.png
+wait 16
+shot build/fernglas_15.png
+wait 16
+shot build/fernglas_15.png
+wait 16
+shot build/fernglas_15.png
+wait 16
+key f3
+wait 200
+expect text:"Kamera: hinter der Figur" exists
+keydown right
+wait 1100
+keyup right
+wait 100
+shot build/fernglas_stehend.png
+wait 16
+shot build/fernglas_stehend.png
+wait 16
+shot build/fernglas_stehend.png
+wait 16
+shot build/fernglas_stehend.png
+wait 16
+shot build/fernglas_stehend.png
+wait 16
+shot build/fernglas_stehend.png
+wait 16
+shot build/fernglas_stehend.png
+wait 16
+shot build/fernglas_stehend.png
+wait 16
+# from the front
+keydown right
+wait 1300
+keyup right
+wait 100
+shot build/fernglas_vorn.png
+wait 16
+shot build/fernglas_vorn.png
+wait 16
+shot build/fernglas_vorn.png
+wait 16
+shot build/fernglas_vorn.png
+wait 16
+shot build/fernglas_vorn.png
+wait 16
+shot build/fernglas_vorn.png
+wait 16
+shot build/fernglas_vorn.png
+wait 16
+shot build/fernglas_vorn.png
+wait 16
+keydown shift
+wait 900
+shot build/fernglas_kniend.png
+wait 16
+shot build/fernglas_kniend.png
+wait 16
+shot build/fernglas_kniend.png
+wait 16
+shot build/fernglas_kniend.png
+wait 16
+shot build/fernglas_kniend.png
+wait 16
+shot build/fernglas_kniend.png
+wait 16
+shot build/fernglas_kniend.png
+wait 16
+shot build/fernglas_kniend.png
+wait 16
+keyup shift
+wait 900
+key z
+wait 3000
+shot build/fernglas_liegend.png
+wait 16
+shot build/fernglas_liegend.png
+wait 16
+shot build/fernglas_liegend.png
+wait 16
+shot build/fernglas_liegend.png
+wait 16
+shot build/fernglas_liegend.png
+wait 16
+shot build/fernglas_liegend.png
+wait 16
+shot build/fernglas_liegend.png
+wait 16
+shot build/fernglas_liegend.png
+wait 16
+key z
+wait 3000
+key f1
+wait 200
+key n
+wait 1800
+expect text:"Fernglas: Mausrad: 8- oder 15-fach  ·  F3: von außen, F1: hindurch  ·  kniend, liegend: ruhiger  ·  N: weg" missing
+expect text:"Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart" exists
+# the map: the tank is a find on it
+key m
+wait 600
+shot build/fernglas_karte.png
+wait 16
+key m
+wait 300
+# ---- the Wolf's fourth place
+cmd 16 10
+wait 600
+key e
+wait 1200
+expect text:"Beobachter" exists
+key f4
+wait 600
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  N: Fernglas  ·  E: aussteigen  ·  T: Türen und Luken" exists
+shot build/fernglas_beobachter.png
+wait 16
+shot build/fernglas_beobachter.png
+wait 16
+shot build/fernglas_beobachter.png
+wait 16
+shot build/fernglas_beobachter.png
+wait 16
+shot build/fernglas_beobachter.png
+wait 16
+shot build/fernglas_beobachter.png
+wait 16
+shot build/fernglas_beobachter.png
+wait 16
+shot build/fernglas_beobachter.png
+wait 16
+key n
+wait 1500
+expect text:"Fernglas: Mausrad: 8- oder 15-fach  ·  W A S D: fahren  ·  N: weg  ·  T: Türen und Luken" exists
+shot build/fernglas_beobachter_glas.png
+wait 16
+shot build/fernglas_beobachter_glas.png
+wait 16
+shot build/fernglas_beobachter_glas.png
+wait 16
+shot build/fernglas_beobachter_glas.png
+wait 16
+shot build/fernglas_beobachter_glas.png
+wait 16
+shot build/fernglas_beobachter_glas.png
+wait 16
+shot build/fernglas_beobachter_glas.png
+wait 16
+shot build/fernglas_beobachter_glas.png
+wait 16
+keydown w
+wait 2500
+shot build/fernglas_beobachter_fahrt.png
+wait 16
+shot build/fernglas_beobachter_fahrt.png
+wait 16
+shot build/fernglas_beobachter_fahrt.png
+wait 16
+shot build/fernglas_beobachter_fahrt.png
+wait 16
+shot build/fernglas_beobachter_fahrt.png
+wait 16
+shot build/fernglas_beobachter_fahrt.png
+wait 16
+shot build/fernglas_beobachter_fahrt.png
+wait 16
+shot build/fernglas_beobachter_fahrt.png
+wait 16
+keyup w
+key n
+wait 900
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  N: Fernglas  ·  E: aussteigen  ·  T: Türen und Luken" exists
+key f1
+wait 400
+key n
+wait 900
+expect text:"Fernglas: Mausrad: 8- oder 15-fach  ·  W A S D: fahren  ·  N: weg  ·  T: Türen und Luken" missing

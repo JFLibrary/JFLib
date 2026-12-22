@@ -272,6 +272,11 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
         t("1 2 3, Mausrad: Waffe  ·  4 5: Granate werfen  ·  F1 F3: Sicht  ·  M: Karte")
     });
     // (one line; two where the window is narrow)
+    // ((military wave 3) the field glasses: fernglas_hud.rs)
+    match crate::fernglas_hud::hilfe(s) {
+        Some(x) => hilfe = alloc::vec![x],
+        None => hilfe.push(t("N: Fernglas")),
+    }
     let zeile = hilfe.join("  ·  ");
     let zeilen = if crate::app::text_w(&zeile, ui.dp(15)) + ui.dp(40) > w { hilfe } else { alloc::vec![zeile] };
     let oben = y0 - ui.dp(12) - ui.dp(14) - ui.dp(22) * zeilen.len() as i32;

@@ -366,3 +366,5 @@ tigr_m_wrack2 fahrzeuge/tigr_m.jfs teile=1 zustand=ausgebrannt
 stormer_hvm fahrzeuge/stormer_hvm.jfs teile=1
 stormer_hvm_wrack1 fahrzeuge/stormer_hvm.jfs teile=1 zustand=beschaedigt
 stormer_hvm_wrack2 fahrzeuge/stormer_hvm.jfs teile=1 zustand=ausgebrannt
+# (military wave 3) the soldier's field glasses, in his hands (bild_fernglas.rs)
+munster_fernglas geraet/fernglas.jfs zustand=hand tex=256

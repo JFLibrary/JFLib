@@ -343,6 +343,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (military transport) a rough-terrain forklift for 6 t and 41 pallets, boxes, drums and a generator set as bodies of their own (`ladung.rs`): the tines take a load by its pockets, on the ground, on a trailer or in the hold of an aircraft; shut in, loads are strapped down and fly with it
 - **game2:** (military transport) a supply trailer with pallets under their nets, drawn by the lorry forwards and backwards; its sides let down for the forklift
 - **Tests:** (military transport) game2 groups `c5`, `ladung`, `versorgung`; tests/munster/c5.uis and stapler.uis; `--munster-bilder DIR --nur kosten` tells the airfield's frame time
+- **game2:** (military wave 3) the vehicles on wheels no longer tip over or swing round on level ground: tyres that hold by their slip angle, a stabiliser, a steering that follows the speed (`game2_core/fahrwerk.rs`; `--fahrwerk NAME|alle` prints the measuring table); the Wolf has an observer's place (F4); the soldier has field glasses (N): 8 and 15 times, the distance, what he makes out goes onto the map
+- **Tests:** (game 2, military wave 3) game2 groups `fahrwerk` (every vehicle on wheels: bends, slalom, braking, backing up, slopes, kerbs and craters, the heath) and `fernglas`; tests/munster/fernglas.uis; modeltool `soldat.jfs --param glas=1`
 
 ### Changed
 

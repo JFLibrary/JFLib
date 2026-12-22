@@ -24,6 +24,7 @@ let RAKETEN = []               // wo Lenkflugkörper stecken oder hängen: die M
 let RAKETEN_AN = "turm"        // woran: "rumpf", "turm" oder der Name eines Gelenks (des Starters)
 let NEBEL = [[0.9, 0.4, 0.8, 25, 45], ...]   // die Nebelwurfbecher im Bezug des Turms: x, y, z, Gier und Höhe in Grad; [] ohne
 let INSASSEN = [[0.55, 1.35, 0.6, 0], ...]    // wo man jemanden sitzen sieht (offene Fahrzeuge, Cockpits): Hüfte x, y, z, Gier; [] sonst
+let BEOBACHTER = [-0.34, 2.215, -1.15]          // nur wenn jemand darin stehen und sich umsehen kann (vierter Platz, F4): seine Augen; sonst weglassen
 ```
 
 ## Gelenke
