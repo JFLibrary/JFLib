@@ -83,7 +83,7 @@ fn laufrad(art = "a", gummi = true, platt = 0.0) {
   add(geom.merge([l.rotate_x(36.0 * k + 18) for k in 0..10]), DUNKEL, "loecher")
   add(geom.merge(wz.kranz_x(10, 0.166, 0.064, 0.0165, 0.034), wz.kranz_x(10, 0.340, 0.181, 0.008, 0.007)), STAHL, "muttern")
   // die Nabe mit dem Planetengetriebe, ihr Deckel; das Ventil
-  add(um_x([[0, 0.06], [0.138, 0.06], [0.138, 0.112], [0.126, 0.134], [0.112, 0.166], [0.094, 0.178], [0.048, 0.182], [0.044, 0.198], [0, 0.200]], 28, 35), FELGE, "nabe")
+  add(um_x([[0, 0.06], [0.138, 0.06], [0.138, 0.112], [0.126, 0.134], [0.112, 0.166], [0.094, 0.178], [0.048, 0.182], [0.044, 0.198], [0, 0.200]], 26, 35), FELGE, "nabe")
   add(geom.merge(wz.kranz_x(10, 0.084, 0.177, 0.008, 0.008, 11), wz.rohr_durch(0.006, [[0.060, 0.280, 0.010], [0.120, 0.288, 0.014], [0.160, 0.300, 0.016]], 5)), STAHL, "nabenschrauben")
   return t
 }

@@ -79,7 +79,7 @@ bau.bauen(M, T, "Kranwagen", {antrieb: "rad", stellung: eigen})
 let bild = params.get("bild", "")
 if bild == "" { bau.kameras(M, 11.5) }
 let kam = fn(n, a, z, fov, b = 1600, h = 1000) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, b, h) } }
-kam("seite", [19.0, 2.6, 0.6], [0.0, 2.0, 0.6], 38, 1800, 800)
+kam("seite", [19.0, 2.6, 0.6], [0.0, 1.95, 0.6], 27, 1800, 900)
 kam("vorn_links", [6.6, 1.75, 11.6], [-0.1, 2.0, 1.6], 42)
 kam("vorn_rechts", [-6.6, 2.6, 11.6], [0.1, 1.9, 1.6], 42)
 kam("hinten", [-6.4, 3.4, -10.6], [0.0, 1.9, -1.4], 42)
@@ -96,7 +96,7 @@ kam("ober_rechts", [-4.6, 3.7, -1.0], [-0.4, 2.4, -2.0], 46)
 kam("mitte", [4.6, 1.9, 1.0], [0.8, 1.3, 0.4], 50)
 kam("heck", [2.6, 1.7, -8.0], [0.0, 1.1, -4.9], 42)
 kam("rad", [3.2, 1.2, 4.2], [1.1, 0.8, 3.0], 44)
-kam("gestuetzt", [17.0, 5.0, 17.0], [0.0, 8.0, 2.0], 62, 1200, 1400)
+kam("gestuetzt", [30.0, 6.0, 31.0], [0.0, 17.6, 4.0], 58, 1200, 1500)
 kam("gestuetzt_nah", [8.6, 3.4, 9.0], [0.0, 2.0, 0.0], 48)
 let s = M.SEHSCHLITZ
 kam("fahrer", s, [s[0] - 0.10, s[1] - 0.16, s[2] + 2.0], 74)
