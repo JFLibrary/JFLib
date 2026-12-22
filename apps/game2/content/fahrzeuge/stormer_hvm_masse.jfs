@@ -1,0 +1,80 @@
+// (Munster) Die Maße des Stormer HVM: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und
+// Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: die Wanne 5,27 m lang (5,55 mit den Kästen am Heck), 2,76 m breit, über die Ketten 2,40, Bodenfreiheit 0,425, Kette 0,41 breit; das Dach auf
+// 1,93 m, der Werfer bis 3,05 m.  Triebrad vorn, Leitrad hinten, sechs Laufrollen, zwei Stützrollen.
+let NAME = "Stormer HVM"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: sechs schmale Doppelrollen je Seite an Drehstäben
+let ACHSEN_Z = [1.650, 0.990, 0.330, -0.330, -0.990, -1.650]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.305
+let ROLLE_Y = 0.365
+let AUS = 0.10
+let EIN = 0.13
+let SPUR = 0.995
+let ARM = 0.300
+let ARM_X = 0.795
+let ARM_Y = 0.500
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: schmal, ein Bolzen je Glied, der Führungszahn in der Mitte
+let GLIEDER = 92
+let TEILUNG = 0.1140
+let KETTENBREITE = 0.410
+let BOLZEN_Y = 0.035
+let AUF_ROLLE = 0.025
+let DURCHHANG = 0.010
+let ZAEHNE = 12
+let TRIEB = [2.230, 0.640]
+let LEIT = [-2.190, 0.545]
+let LEIT_R = 0.215
+let STUETZROLLEN = [[0.990, 0.775, 0.070], [-0.990, 0.765, 0.070]]
+
+// ---- der Werfer auf dem Dach: turm dreht sich (der Sockel mit seinen zwei Wangen), rohr hebt sich um die Zapfen (das Visier in der Mitte, beiderseits
+// ein Block aus vier Startrohren).  Eine Kanone hat er nicht: MUENDUNG ist die Vorderkante der Startrohre
+let DACH = 1.930
+let TURM_X = 0.000
+let TURM_Z = -1.050
+let ZAPFEN = [0.740, 0.000]
+let MUENDUNG = 0.985
+let MUENDUNGEN = [[0.0, 0.0, 0.985]]
+let RUECKLAUF = 0.0
+// (das Maschinengewehr sitzt fest an der Luke des Kommandanten im Wannendach)
+let TURM_MG = nil
+let BUG_MG = nil
+// vor dem großen Fenster des Visiers zwischen den Blöcken
+let OPTIK = [0.000, 0.215, 0.650]
+let NEBEL = [[0.985, 0.300, 0.130, 74, 40], [0.965, 0.300, 0.225, 54, 40], [0.915, 0.300, 0.310, 34, 40], [0.835, 0.300, 0.365, 16, 40],
+  [-0.985, 0.300, 0.130, -74, 40], [-0.965, 0.300, 0.225, -54, 40], [-0.915, 0.300, 0.310, -34, 40], [-0.835, 0.300, 0.365, -16, 40]]
+
+// ---- die Luke des Kommandanten im Wannendach hinter dem Fahrer.  Sie dreht sich nicht mit (LUKE_AN); ihre Zahlen stehen trotzdem im Bezug des Turms in
+// Ruhe
+let LUKE_AN = "wanne"
+let KUPPEL = [0.460, 1.470]
+let KUPPEL_Y = 0.180
+let LUKE = [0.785, 0.186, 1.470, -90, 100]
+let ANTENNEN = [[0.950, 1.930, -2.420], [-0.950, 1.930, -2.420]]
+let ANTENNEN_AM_TURM = false
+let SEHSCHLITZ = [0.500, 1.665, 1.860]
+let WANNE_MITTE = [0.0, 1.200, -0.060]
+let WANNE_HALB = [1.375, 0.725, 2.700]
+let TURM_MITTE = [0.0, 0.620, 0.200]
+let TURM_HALB = [0.850, 0.480, 0.800]
+
+// ---- die Gelenke: die Tür im Heck (ihr Scharnier rechts), die Luke des Fahrers im schrägen Bug, die Luke des Schützen hinter dem Werfer
+let GELENKE = [
+  {name: "hecktuer", an: "wanne", ort: [-0.510, 0.620, -2.600], achse: [0, 1, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "luke fahrer", an: "wanne", ort: [0.790, 1.739, 1.400], achse: [0, 0.5025, -0.8646], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke schuetze", an: "wanne", ort: [0.000, 1.962, -2.420], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+// ---- acht Flugkörper in ihren Rohren, abwechselnd links und rechts, von oben außen nach unten innen: ihre Mitte
+let RAKETEN = [[0.724, 0.104, 0.265], [-0.724, 0.104, 0.265], [0.516, 0.104, 0.265], [-0.516, 0.104, 0.265],
+  [0.724, -0.104, 0.265], [-0.724, -0.104, 0.265], [0.516, -0.104, 0.265], [-0.516, -0.104, 0.265]]
+let RAKETEN_AN = "rohr"
+let INSASSEN = []
+
+// ---- nur für das Modell: x der beiden Zahnkränze neben der Mitte der Kette; ein Startrohr: Halbmesser außen, innen, hinten, vorn
+let KRANZ = 0.100
+let ROHR = [0.092, 0.083, -0.460, 0.985]

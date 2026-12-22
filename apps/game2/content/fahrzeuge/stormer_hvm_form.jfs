@@ -1,0 +1,70 @@
+// (Munster) Die Form des Stormer HVM: die Umrisse der Wanne und was Wanne, Werfer, Gelenke und Wracks teilen.  Das kleine Werkzeug (Tafeln, Winkelspiegel,
+// Gitter, Schäkel) ist das des Puma (puma_form.jfs), Gepäck und Bolzen kommen vom Warrior (fv510_warrior_form.jfs).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("stormer_hvm_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let V = import("fv510_warrior_form.jfs")
+let kiste = ht.kiste
+let zy = wz.zy
+
+let zwischen = P.zwischen
+let normale = P.normale
+let tafel = P.tafel
+let auf_flaeche = P.auf_flaeche
+let punkt = P.punkt
+let winkelspiegel = P.winkelspiegel
+let schaekel = P.schaekel
+let hebeoese = P.hebeoese
+let gitter = P.gitter
+let bolzen_z = V.bolzen_z
+let kasten = V.kasten
+let kanister = V.kanister
+let rolle = V.rolle
+let riemen = V.riemen
+let rucksack = V.rucksack
+
+// ---- die Wanne: halbe Breite zwischen den Ketten, der Kästen darüber (außen und am Dach); Boden, Unterseite der Kästen, wo ihre Wand sich neigt, Dach
+let WU = 0.755
+let WO = 1.200
+let WD = 1.080
+let YU = 0.425
+let YS = 0.950
+let YK = 1.560
+let YD = M.DACH
+let HZ = -2.560        // die Heckwand; die Kästen daran reichen bis HK
+let HK = -2.780
+let KNICK = 1.050      // dort beginnt der Bug
+let NASE = [2.650, 1.000]
+let VORN = 2.480       // so weit reichen die Kästen über den Ketten
+let NEIGUNG = math.atan2(YD - NASE[1], NASE[0] - KNICK) * 180 / math.pi
+let UNTERBUG = math.atan2(0.830 - 0.425, 2.600 - 1.960) * 180 / math.pi
+// die Staukästen an den Seiten: außen, Unterkante, Oberkante; ihre Fugen von vorn
+let XK = 1.378
+let KU = 0.990
+let KO = 1.845
+let KZ = [0.860, -0.255, -1.370, -2.490]
+// der Raum hinten: halbe Breite, Boden, Decke, von z bis z; die Öffnung im Heck: halbe Breite, Schwelle, Sturz
+let RAUM = [0.700, 0.560, 1.872, -2.520, -0.200]
+let TOR = [0.450, 0.650, 1.750]
+// die Luke des Fahrers im Bug: Mitte x, z, Breite, Länge; die des Schützen im Dach: x0, z0, x1, z1
+let FAHRER = [0.500, 1.400, 0.500, 0.400]
+let SCHUETZE = [-0.290, -2.400, 0.290, -1.960]
+
+/// die Höhe des Daches bei z
+fn dach(z) { return z <= KNICK ? YD : YD - (z - KNICK) * (YD - NASE[1]) / (NASE[0] - KNICK) }
+/// auf den Bug: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(NEIGUNG).move(x, dach(z), z) }
+/// auf die untere Bugplatte: m steht auf y = 0 (außen), sein z läuft nach oben vorn
+fn am_unterbug(m, x, z) { return m.rotate_x(180 - UNTERBUG).move(x, YU + (z - 1.960) * (0.830 - 0.425) / (2.600 - 1.960), z) }
+
+// ---- die Seitenwand: unten senkrecht, über YK ein wenig nach innen geneigt
+let FW = math.atan2(WO - WD, YD - YK) * 180 / math.pi
+fn wand_x(y) { return y <= YK ? WO : WO - (y - YK) * (WO - WD) / (YD - YK) }
+/// an eine senkrechte Fläche links bei x: m steht in der xy-Ebene, die Rückseite auf z = 0, sein x läuft nach hinten; an die Heckwand (x wie im Wagen)
+fn an_seite(m, y, z, x = 1.200) { return m.rotate_y(90).move(x, y, z) }
+fn am_heck(m, x, y, ab = 0.0) { return m.rotate_y(180).move(x, y, HZ - ab) }
+
+/// der Umriss der Fahrerluke um den Ursprung, um e weiter
+fn lukenumriss(e = 0.0) { return wz.runde(-FAHRER[2] / 2 - e, -FAHRER[3] / 2 - e, FAHRER[2] / 2 + e, FAHRER[3] / 2 + e, 0.10 + e * 0.5, 5) }
