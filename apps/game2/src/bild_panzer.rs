@@ -1079,8 +1079,9 @@ impl Teile {
                 Was::Wasser | Was::Einschlag => return fx.once(s, Effect::Splash, &auf.sized(0.45 + 0.75 * mass)),
                 Was::Sprengung => {
                     let gross = clamp(1.35 * sqrt(v.mass / 7.0), 0.5, 3.2);
-                    fx.once(s, Effect::Explosion, &auf.sized(0.22 * gross).smoky(0.3))?;
-                    return fx.once(s, Effect::Splash, &auf.sized(1.5 * gross).strong(1.5));
+                    // (a flash at the surface, then a column of water as high as a house)
+                    fx.once(s, Effect::Explosion, &auf.sized(0.12 * gross).smoky(0.1))?;
+                    return fx.once(s, Effect::Splash, &auf.sized(2.3 * gross).strong(1.8));
                 }
                 Was::Aufschlag => return fx.once(s, Effect::Splash, &auf.sized(2.0).strong(1.4)),
                 _ => {}

@@ -13,9 +13,10 @@ use physics::Vec3;
 use physics::math::{clamp, max, min, sincos, sqrt};
 use render3d::{GpuClass, Ripple, Scene, Water, WaterCell, WaterDetail, WaterLook};
 
-/// a cell's edge (m), how far the map reaches (x0, z0, x1, z1): the river's whole course
+/// a cell's edge (m), how far the map reaches (x0, z0, x1, z1): the river as far as the map's own ground and trees (flugplatz.rs FLUR_AB; beyond
+/// it one sees it only from the air: bild_weite.rs)
 const ZELLE: f64 = 2.0;
-const FELD: [f64; 4] = [700.0, -1280.0, 1212.0, 1280.0];
+const FELD: [f64; 4] = [700.0, -1696.0, 1212.0, 1696.0];
 /// the woods' heights around: a square's edge (m)
 const KRONEN: f64 = 4.0;
 
@@ -218,7 +219,7 @@ impl Stand {
             if schnell > 0.25 && !unter {
                 let hin = if v > 0.0 { 1.0 } else { -1.0 };
                 let kraft = min(schnell, 6.0);
-                for (weit, push, foam) in [(0.86, 0.9, 0.22), (-0.92, -0.75, 0.55)] {
+                for (weit, push, foam) in [(0.86, 0.9, 0.14), (-0.92, -0.75, 0.27)] {
                     for seite in [-0.5, 0.5] {
                         let a = hin * weit * halb.z - mitte.z;
                         let o = [l.pos.x + vorn.x * a + quer[0] * seite * halb.x, l.pos.z + vorn.z * a + quer[1] * seite * halb.x];

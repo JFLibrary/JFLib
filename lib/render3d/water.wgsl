@@ -182,25 +182,54 @@ fn wave_tap(k: u32, q: vec2f, by: vec2f, dx: vec2f, dz: vec2f, share: f32) -> ve
     return vec4f(vec2f(g.x * r.x - g.y * r.y, g.y * r.x + g.x * r.y), v, s.w) * share;
 }
 
+// two numbers a square (0 .. 1), smooth between them, that never come back: q in squares
+fn wave_drift(q: vec2f) -> vec2f {
+    let i = floor(q);
+    let f = q - i;
+    let w = f * f * (3.0 - 2.0 * f);
+    var s = vec2f(0.0);
+    for (var k = 0u; k < 4u; k++) {
+        let c = vec2u(k & 1u, k >> 1u);
+        let n = vec2u(vec2i(i) + 4096) + c;
+        var h = (n.x * 0x9E3779B1u) ^ (n.y * 0x85EBCA77u);
+        h = (h ^ (h >> 15u)) * 0x2C1B3C6Du;
+        h = (h ^ (h >> 12u)) * 0x297A2D39u;
+        h = h ^ (h >> 15u);
+        let t = mix(1.0 - w, w, vec2f(c));
+        s += t.x * t.y * vec2f(f32(h & 0xFFFFu), f32(h >> 16u)) / 65535.0;
+    }
+    return s;
+}
+
 fn waves_at(p: vec2f, flow: vec2f, dx: vec2f, dz: vec2f) -> Waves {
+    // (from above one would see the tiles come back in rows: over some ninety metres each place takes them from a little beside it, and here the
+    // wind reaches down, there it does not)
+    let m = p - water.map.xy;
+    let bent = (wave_drift(m * 0.011) - 0.5) * 16.0;
+    let gust = wave_drift(m * vec2f(0.021, 0.013) + 31.7).x + 0.5 * wave_drift(m * 0.047 + 7.3).y;
+    let wind = mix(0.55, 1.45, smoothstep(0.35, 1.15, gust));
     // the current carries the pattern a while, then it starts again where it was; two of them take turns, so none is seen to jump
     let a = water.absorb.w;
     let b = fract(a + 0.5);
     let ka = 1.0 - abs(2.0 * a - 1.0);
     let kb = 1.0 - ka;
-    let qa = p - flow * ((a - 0.5) * water.body.w);
-    let qb = p - flow * ((b - 0.5) * water.body.w);
+    let qa = p + bent - flow * ((a - 0.5) * water.body.w);
+    let qb = p + bent - flow * ((b - 0.5) * water.body.w);
     // (the mean of two that have nothing to do with each other is flatter than either)
     let up = 1.0 / sqrt(ka * ka + kb * kb);
     var s = vec4f(0.0);
     let jump = vec2f(0.37, 0.61);
     // the swirls first: they say where it is smooth and where it is rough
-    let big = wave_tap(3u, qa, vec2f(0.0), dx, dz, ka) + wave_tap(3u, qb, jump, dx, dz, kb);
-    let rough = clamp(0.45 + 1.1 * (big.w - 0.5) * up * 2.0 + 0.55 * length(flow), 0.25, 1.6);
+    // (and once more turned and larger, so that the two together do not come back)
+    let l = 0.383;
+    let two = wave_tap(3u, qa.yx * l, jump.yx, dx.yx * l, dz.yx * l, ka) + wave_tap(3u, qb.yx * l, vec2f(0.0), dx.yx * l, dz.yx * l, kb);
+    let one = wave_tap(3u, qa, vec2f(0.0), dx, dz, ka) + wave_tap(3u, qb, jump, dx, dz, kb);
+    let big = vec4f(0.75 * one.xy + 0.65 * two.yx, 0.56 * one.z + 0.42 * two.z, mix(one.w, two.w, 0.5) * 1.35 - 0.175);
+    let rough = clamp(0.45 + 1.1 * (big.w - 0.5) * up * 2.0 + 0.55 * length(flow), 0.25, 1.6) * wind;
     for (var k = 0u; k < 2u; k++) {
         s += wave_tap(k, qa, vec2f(0.0), dx, dz, ka) + wave_tap(k, qb, jump, dx, dz, kb);
     }
-    let w = wave_tap(2u, p, water.turn[2].zw, dx, dz, 1.0);
+    let w = wave_tap(2u, p + bent.yx, water.turn[2].zw, dx, dz, 1.0) * vec4f(wind, wind, wind * wind, 1.0);
     var o: Waves;
     o.g = (s.xy * rough * up + big.xy * up) * water.waves.x + w.xy * water.waves.y;
     o.v = (s.z * rough * rough * up * up + big.z) * water.waves.x * water.waves.x + w.z * water.waves.y * water.waves.y;

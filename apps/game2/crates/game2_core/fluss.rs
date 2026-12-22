@@ -109,6 +109,68 @@ pub struct Ufer {
     pub bach: bool,
 }
 
+
+// ---- on through the land beyond the map (bild_weite.rs draws it there; one flies over it)
+
+/// from the map's own edge to where the land ends in the haze: past the lakes and the villages
+const NORD_PUNKTE: [[f64; 3]; 17] = [
+    [1135.0, -1280.0, 26.0],
+    [1160.0, -1600.0, 25.0],
+    [1190.0, -1960.0, 24.0],
+    [1320.0, -2550.0, 26.0],
+    [1040.0, -3250.0, 24.0],
+    [1230.0, -3950.0, 24.0],
+    [820.0, -4700.0, 26.0],
+    [1090.0, -5500.0, 24.0],
+    [640.0, -6300.0, 22.0],
+    [930.0, -7200.0, 24.0],
+    [560.0, -8100.0, 22.0],
+    [860.0, -9050.0, 22.0],
+    [430.0, -10100.0, 22.0],
+    [760.0, -11300.0, 20.0],
+    [380.0, -12700.0, 20.0],
+    [700.0, -14300.0, 20.0],
+    [450.0, -16300.0, 20.0],
+];
+const SUED_PUNKTE: [[f64; 3]; 17] = [
+    [930.0, 1280.0, 30.0],
+    [910.0, 1600.0, 28.0],
+    [935.0, 1960.0, 28.0],
+    [1010.0, 2430.0, 30.0],
+    [1230.0, 3050.0, 30.0],
+    [1360.0, 3750.0, 32.0],
+    [1330.0, 4400.0, 32.0],
+    [940.0, 5150.0, 34.0],
+    [1240.0, 6000.0, 34.0],
+    [820.0, 6900.0, 34.0],
+    [1150.0, 7900.0, 36.0],
+    [740.0, 8950.0, 36.0],
+    [1120.0, 10100.0, 38.0],
+    [700.0, 11400.0, 38.0],
+    [1060.0, 12900.0, 40.0],
+    [640.0, 14500.0, 40.0],
+    [900.0, 16300.0, 42.0],
+];
+pub const NORD: [[f64; 3]; 16 * JE + 1] = glatt(&NORD_PUNKTE);
+pub const SUED: [[f64; 3]; 16 * JE + 1] = glatt(&SUED_PUNKTE);
+/// half the width of the meadow it runs through out there: neither wood nor field in it
+pub const AUE: f64 = 36.0;
+
+/// how far the river's edge is out there (m, less than 0: in it), nothing where it is far
+pub fn draussen(x: f64, z: f64) -> Option<Ufer> {
+    if z.abs() < 1500.0 || !(100.0..1700.0).contains(&x) {
+        return None;
+    }
+    linie(if z < 0.0 { &NORD } else { &SUED }, x, z, 260.0, false)
+}
+
+/// the land out there with the river's valley in it, `h`: without
+pub fn tal(x: f64, z: f64, h: f64) -> f64 {
+    let Some(u) = draussen(x, z) else { return h };
+    let y = SPIEGEL - 2.5 * stufe(0.0, -10.0, u.d) + 1.2 * stufe(0.0, 8.0, u.d);
+    misch(h, y, stufe(250.0, 45.0, u.d) * stufe(1500.0, 1690.0, z.abs()))
+}
+
 /// the nearest edge of one line of points, not farther than `weit`
 fn linie(p: &[[f64; 3]], x: f64, z: f64, weit: f64, bach: bool) -> Option<Ufer> {
     let mut best: Option<Ufer> = None;
