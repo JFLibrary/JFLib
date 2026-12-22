@@ -48,7 +48,7 @@ fn hin(s: &mut Spiel, i: usize, ort: Vec3, blick: [f64; 2]) {
 
 /// the player sits in it, it flies its circle round the area (`grad` round it, 0 south, against the clock), its autopilot on
 fn kreist(s: &mut Spiel, i: usize, grad: f64) {
-    if s.panzer().is_none() || s.gefecht.as_ref().is_none_or(|g| g.mein != i) {
+    if s.modus != Modus::ImPanzer || s.gefecht.as_ref().is_none_or(|g| g.mein != i) {
         s.benutzen(&format!("panzer:{i}"));
     }
     let b = Bahn { an: true, ..Bahn::default() };
@@ -77,7 +77,8 @@ fn kreist(s: &mut Spiel, i: usize, grad: f64) {
 }
 
 /// the player: 0 on foot before its door, 1 in its cabin at the door looking to the rear, 2 at the first desk, four minutes round the area,
-/// 3 in the leader's place, 4 in the pilot's seat, 5 from outside, 6 on the glide path with the landing help -> there is one
+/// 3 in the leader's place, 4 in the pilot's seat, 5 from outside, 6 on the glide path with the landing help, 7 in the howitzer while it circles
+/// over him -> there is one
 pub fn stellen(s: &mut Spiel, wie: usize) -> bool {
     let Some(i) = nr(s) else { return false };
     match wie {
@@ -123,6 +124,14 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> bool {
                 lauf(s, 2);
             }
             lauf(s, 60 * 240);
+            // (on to the next vehicle as with the key; the Pegasus' crew flies on)
+            for _ in 0..if wie == 7 { 60 } else { 0 } {
+                if s.panzer().is_some_and(|p| p.bau.w.haubitze) {
+                    break;
+                }
+                s.tick(&Eingabe { wechsel: 1, ..Eingabe::default() });
+                lauf(s, 2);
+            }
         }
     }
     true

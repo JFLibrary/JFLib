@@ -258,6 +258,8 @@ fn kabine(c: &mut Ctx) -> Result<(), String> {
     c.check(peg(&s, 0).treppe() > 0.99, || format!("T klappt die Treppe nicht aus: {:.2}", peg(&s, 0).treppe()));
     let oben = gehe(&mut s, 0, 0.0, 10.1, 9);
     c.check((oben.y - 1.8).abs() < 0.08 && oben.x.abs() < 0.3, || format!("über die Treppe hinein: {oben:?}"));
+    // (in the narrow cabin the camera is the eye)
+    c.check(s.in_einer_kabine() && s.kamera_nah && s.kamera_abstand == 0.0, || format!("in der Kabine steht die Kamera {:.2} m hinter der Figur", s.kamera_abstand));
     // through to the rear: beside the desks on the left, then on the right, past the leader
     let weg = [(0.0, 9.0), (0.36, 7.9), (0.36, 5.4), (-0.36, 4.7), (-0.36, 1.7), (-0.26, 0.6), (-0.10, -0.6), (-0.05, -1.6), (-0.04, -3.2)];
     for (x, z) in weg {
@@ -286,6 +288,8 @@ fn kabine(c: &mut Ctx) -> Result<(), String> {
         a = gehe(&mut s, 0, x, z, 6);
     }
     c.check(a.y.abs() < 0.12 && a.x > 4.3, || format!("die Treppe hinunter: {a:?}"));
+    lauf(&mut s, 60, &NICHTS);
+    c.check(!s.in_einer_kabine() && !s.kamera_nah && s.kamera_abstand > 1.0, || format!("draußen steht die Kamera {:.2} m hinter der Figur", s.kamera_abstand));
     hin(&mut s, Vec3::new(0.0, 1.82, 10.1));
     s.tick(&Eingabe { auf: true, ..NICHTS });
     lauf(&mut s, 60 * 6, &NICHTS);

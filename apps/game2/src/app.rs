@@ -1395,7 +1395,7 @@ impl App2 {
                 App2::block(ui, w / 2, unten, 1, &zeilen, false);
             }
             // (Munster) the hook of a lorry, the eye of what it pulls
-            if let Some(z) = s.karte.as_ref().and_then(|_| crate::panzer_hud::laden(s).or_else(|| crate::geschuetz_hud::kuppeln(s))) {
+            if let Some(z) = s.karte.as_ref().and_then(|_| crate::panzer_hud::laden(s).or_else(|| crate::pegasus_hud::tuer(s)).or_else(|| crate::geschuetz_hud::kuppeln(s))) {
                 App2::block(ui, w / 2, unten - ui.dp(if s.modus == Modus::ZuFuss { 44 } else { 100 }), 1, &[z], true);
             }
         }
@@ -1407,6 +1407,7 @@ impl App2 {
         if self.scripted {
             let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE || self.gefangen { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
             App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s)), String::from(zeiger)], false);
+            App2::block(ui, w - m, m + ui.dp(120), 2, &crate::pegasus_hud::skript(s), false);
         }
     }
 

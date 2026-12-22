@@ -548,6 +548,8 @@ pub struct Spielerkarte {
     /// takes it)
     pub funde: Vec<(u32, [f64; 2])>,
     pub fliegt: bool,
+    /// opened from the Pegasus: the whole area, as near as it fits
+    ganz: bool,
     pub bahn: Option<([f64; 2], Form)>,
     /// the map's rectangle in the last frame (px), the bar of buttons under it
     pub flaeche: [i32; 4],
@@ -556,7 +558,7 @@ pub struct Spielerkarte {
 
 impl Default for Spielerkarte {
     fn default() -> Spielerkarte {
-        Spielerkarte { offen: false, mitte: [0.0; 2], stufe: 7, grund: None, kacheln: Vec::new(), grob: None, uhr: 0, ver: 0, marken: Vec::new(), art: 0, zug: None, gezeichnet: Vec::new(), funde: Vec::new(), fliegt: false, bahn: None, flaeche: [0; 4], leiste: [0; 4] }
+        Spielerkarte { offen: false, mitte: [0.0; 2], stufe: 7, grund: None, kacheln: Vec::new(), grob: None, uhr: 0, ver: 0, marken: Vec::new(), art: 0, zug: None, gezeichnet: Vec::new(), funde: Vec::new(), fliegt: false, ganz: false, bahn: None, flaeche: [0; 4], leiste: [0; 4] }
     }
 }
 
@@ -586,6 +588,7 @@ impl Spielerkarte {
         self.art = self.art.min(self.arten() as u8 - 1);
         let f = s.fokus();
         self.mitte = [f.x.clamp(-HALB, HALB), f.z.clamp(-HALB, HALB)];
+        self.ganz = self.fliegt;
     }
 
     pub fn grund(&mut self, g: &Arc<Gelaende>) -> Arc<Grund> {
@@ -780,6 +783,10 @@ impl Spielerkarte {
         ui.draw_color(0x6A8C_9670);
         ui.draw_frame(px, py, pw, ph, ui.dp(8), ui.dp(1).max(1));
         self.flaeche = [px + rand, py + kopf, pw - 2 * rand, ph - kopf - fuss];
+        if core::mem::take(&mut self.ganz) {
+            self.mitte = [0.0; 2];
+            self.stufe = (0..STUFEN).rev().find(|&k| 2.0 * HALB / mpp(k) < f64::from(self.flaeche[3])).unwrap_or(0);
+        }
         self.begrenzen();
         let f = self.flaeche;
         // the head: the name, the player's grid square
@@ -936,7 +943,8 @@ impl Spielerkarte {
         }
         self.leiste = [l0, y, zx + zw - l0, ui.dp(32)];
         let hilfe = t(if self.art as usize >= MARKEN.len() { "Klick: Dort fliegt der Autopilot" } else { "Klick: Marke setzen  ·  Rechtsklick: entfernen  ·  Ziehen: verschieben  ·  Rad oder + und -: Zoom" });
-        if x + ui.dp(20) < zx {
+        // (as long as it finds room: with the Pegasus' two kinds only in a wide window)
+        if crate::app::text_w(&hilfe, ui.dp(12)) < 2 * (zx - x - ui.dp(40)) {
             ui.next_rect_px(x + ui.dp(10), y, zx - x - ui.dp(20), ui.dp(32));
             ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &hilfe);
         }

@@ -485,7 +485,7 @@ const KASTEN: [[[f64; 3]; 2]; 41] = [
 
 impl Gefecht {
     /// the Pegasus whose door somebody on foot can reach: beside its stairs, on them or inside at the door
-    pub(crate) fn an_der_tuer(&self, sim: &Simulation, ort: Vec3) -> Option<usize> {
+    pub fn an_der_tuer(&self, sim: &Simulation, ort: Vec3) -> Option<usize> {
         self.panzer.iter().position(|p| {
             if p.pegasus().is_none() || !p.kabine_steht(sim) {
                 return false;
@@ -535,6 +535,11 @@ impl Spiel {
         self.figur = physics::CharacterState::new(l.transform_point(p.neben_sitz()));
         self.gier = atan2(-blick.x, -blick.z);
         true
+    }
+
+    /// on foot in the cabin: the camera is the eye there
+    pub fn in_einer_kabine(&self) -> bool {
+        self.modus == Modus::ZuFuss && self.gefecht.as_ref().is_some_and(|g| g.panzer.iter().any(|p| p.in_der_kabine(&self.sim, self.figur.position).is_some()))
     }
 
     /// what "use" on it says, by where the player stands

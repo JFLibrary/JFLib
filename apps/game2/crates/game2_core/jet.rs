@@ -167,6 +167,8 @@ pub struct Jet {
     pub ziel: Vec3,
     pub oben: Vec3,
     pub umsehen: [f64; 2],
+    /// (the Pegasus on its autopilot) where the view looks: it follows the autopilot's direction calmly
+    schau: Vec3,
     /// the gear 0 up .. 1 down, wanted down; seconds in which it does not move by itself (a key was pressed)
     pub fahrwerk: f64,
     pub unten: bool,
@@ -232,6 +234,7 @@ impl Jet {
             ziel: Vec3::ZERO,
             oben: Vec3::Y,
             umsehen: [0.0; 2],
+            schau: VORN,
             fahrwerk: 1.0,
             unten: true,
             von_hand: 0.0,
@@ -438,9 +441,11 @@ impl Panzer {
         if let Some(b) = bahn {
             j.schauen(if self.platz == Platz::Richtschuetze { [0.0; 2] } else { c.blick }, true, vorn);
             (j.ziel, j.oben, j.anflug) = (b.kurs(l.pos, v), Vec3::Y, false);
+            j.schau = einheit(j.schau + (j.ziel - j.schau) * (1.6 * DT), j.ziel);
             j.hebel = hin(j.hebel.min(VOLL), clamp(0.40 + 0.055 * (crate::pegasus::REISE - tempo) - 0.09 * j.laengs, 0.0, VOLL), 0.7 * DT);
         } else if da {
             j.schauen(c.blick, c.mg && self.platz != Platz::Richtschuetze, vorn);
+            j.schau = j.ziel;
             if c.vor != 0.0 || !j.anflug {
                 j.hebeln(c.vor);
             }
@@ -870,11 +875,12 @@ impl Panzer {
             return Some(v);
         }
         let vorn = l.rot.rotate(VORN);
-        let (ziel, oben) = if j.ziel == Vec3::ZERO { (einheit(Vec3::new(vorn.x, 0.0, vorn.z), VORN), Vec3::Y) } else { (j.ziel, j.oben) };
+        let (ziel, oben) = if j.ziel == Vec3::ZERO { (einheit(Vec3::new(vorn.x, 0.0, vorn.z), VORN), Vec3::Y) } else { (if j.selbst { j.schau } else { j.ziel }, j.oben) };
         if self.platz != Platz::Kommandant {
             let eye = l.transform_point(self.bau.luft.as_ref().map_or(Vec3::ZERO, |f| f.pilot));
             // (in the cockpit's own frame: his head goes as far as a head goes)
-            let w = crate::panzer::im_rumpf(&l, ziel);
+            // (the autopilot flies: he looks ahead, only a little where it turns)
+            let w = crate::panzer::im_rumpf(&l, ziel).map(|w| if j.selbst { 0.3 * w } else { w });
             let (gier, hoch) = (clamp(w[0] + j.umsehen[0], -2.3, 2.3), clamp(w[1] + j.umsehen[1], -0.75, 1.25));
             // (a little down: the glass in the middle, the panel below)
             let hoch = hoch - 0.06;

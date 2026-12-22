@@ -104,6 +104,8 @@ pub const FENSTER: &[&str] = &[
     "In den Pegasus steigen",
     "Pegasus",
     "Ins Cockpit setzen",
+    "T: Tür und Treppe öffnen",
+    "T: Tür und Treppe schließen",
     "An das Pult setzen",
     "An den Platz der Leitung setzen",
     "Autopilot ein.",

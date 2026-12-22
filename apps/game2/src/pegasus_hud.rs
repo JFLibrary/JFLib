@@ -47,6 +47,11 @@ fn blass(farbe: u32, f: &Fund) -> u32 {
     ((f64::from(farbe >> 24) * k) as u32) << 24 | farbe & 0x00FF_FFFF
 }
 
+/// a text's field (left, top, right, bottom) lies on none of the others
+fn frei(andere: &[[f64; 4]], f: &[f64; 4], luft: f64) -> bool {
+    andere.iter().all(|n| f[0] > n[2] + luft || f[2] < n[0] - luft || f[1] > n[3] || f[3] < n[1])
+}
+
 // ---- the map
 
 /// the finds on the map, under one's own side -> where they are drawn
@@ -68,8 +73,9 @@ pub fn karte(ui: &mut Ui, k: &Spielerkarte, s: &Spiel, e: f64) -> Vec<(u32, [f64
             linie(ui, k.punkt(p.von), k.punkt([p.von[0] + sn * 5200.0, p.von[1] - cs * 5200.0]), 1.4 * e, hell << 24 | 0x0030_78B8);
         }
     }
-    // ---- the finds: the ellipse, the sign in its middle, what is known
+    // ---- the finds: the ellipse, the sign in its middle, what is known (where two texts would lie on one another only the first: nearer all)
     let mut da = Vec::new();
+    let mut texte: Vec<[f64; 4]> = Vec::new();
     for f in a.gemeldet() {
         let l: Vec<[f64; 2]> = rund(f, 44).into_iter().map(|p| k.punkt(p)).collect();
         for i in 0..l.len() {
@@ -98,8 +104,15 @@ pub fn karte(ui: &mut Ui, k: &Spielerkarte, s: &Spiel, e: f64) -> Vec<(u32, [f64
             }
         }
         let dunkel = blass(0xFF3A_1512, f);
-        hell_schrift(ui, p[0] + r + 4.0 * e, p[1] - 1.0 * e, &format!("{}  {}", f.nr, t(f.kenntnis().name())), (12.0 * e) as i32, true, dunkel, 0);
-        hell_schrift(ui, p[0] + r + 4.0 * e, p[1] + 12.0 * e, &format!("{} %  ·  {}", sicher(f.wissen), alter(f.alter)), (11.0 * e) as i32, false, dunkel, 0);
+        let zeilen = [format!("{}  {}", f.nr, t(f.kenntnis().name())), format!("{} %  ·  {}", sicher(f.wissen), alter(f.alter))];
+        let x = p[0] + r + 4.0 * e;
+        let b = text_w(&zeilen[0], (12.0 * e) as i32).max(text_w(&zeilen[1], (11.0 * e) as i32));
+        let feld = [x, p[1] - 12.0 * e, x + f64::from(b), p[1] + 15.0 * e];
+        if frei(&texte, &feld, 3.0 * e) {
+            hell_schrift(ui, x, p[1] - 1.0 * e, &zeilen[0], (12.0 * e) as i32, true, dunkel, 0);
+            hell_schrift(ui, x, p[1] + 12.0 * e, &zeilen[1], (11.0 * e) as i32, false, dunkel, 0);
+            texte.push(feld);
+        }
         da.push((f.nr, f.ort));
     }
     da
@@ -122,6 +135,25 @@ pub fn hilfe(s: &Spiel, p: &Panzer, platz: Platz) -> Option<String> {
         z = format!("{z}  ·  {}", fuell(&t("X: Täuschkörper ({})"), &[format!("{}", p.nebel)]));
     }
     Some(z)
+}
+
+/// on foot at its door: the key that lets the stairs down or shuts them
+pub fn tuer(s: &Spiel) -> Option<String> {
+    let g = s.gefecht.as_ref().filter(|_| s.modus == Modus::ZuFuss)?;
+    let k = g.an_der_tuer(&s.sim, s.figur.position)?;
+    Some(t(if g.panzer[k].offen { "T: Tür und Treppe schließen" } else { "T: Tür und Treppe öffnen" }))
+}
+
+/// (a script's run only, not translated) where the player sits in it, what its autopilot does
+pub fn skript(s: &Spiel) -> Vec<String> {
+    let Some((p, k)) = drin(s) else { return Vec::new() };
+    let sitz = match (p.platz, p.am_pult()) {
+        (_, Some(n)) => format!("Pult {}", n + 1),
+        (Platz::Fahrer, _) => String::from("Pilot"),
+        _ => String::from("von außen"),
+    };
+    let bahn = if !k.bahn.an { "aus" } else if !p.kreist() { "wartet" } else if k.bahn.form == Form::Kreis { "Kreis" } else { "Rennbahn" };
+    alloc::vec![format!("Pegasus: {sitz}"), format!("Autopilot: {bahn}")]
 }
 
 /// the first line of the plate at the bottom left
@@ -199,6 +231,8 @@ pub fn im_blick(z: &mut Stift, w: i32, h: i32, s: &Spiel, p: &Panzer, sicht: &ga
     let weit = |f: &Fund| sqrt((f.ort[0] - hier.x) * (f.ort[0] - hier.x) + (f.ort[1] - hier.z) * (f.ort[1] - hier.z));
     let mut l: Vec<&Fund> = a.gemeldet().filter(|f| f.genau() && f.alter < 120.0).collect();
     l.sort_by(|a, b| weit(a).total_cmp(&weit(b)));
+    // (names that would lie on one another: the nearer one's stays, the other keeps its mark)
+    let mut namen: Vec<[f64; 4]> = Vec::new();
     for f in l.into_iter().take(6) {
         let d = weit(f);
         let boden = s.karte.as_ref().map_or(hier.y, |k| k.gelaende.hoehe(f.ort[0], f.ort[1]));
@@ -223,7 +257,12 @@ pub fn im_blick(z: &mut Stift, w: i32, h: i32, s: &Spiel, p: &Panzer, sicht: &ga
             }
         }
         let zeile = format!("{}  ·  {}", t(f.kenntnis().name()), if d < 950.0 { format!("{} m", (d / 10.0 + 0.5) as i64 * 10) } else { fuell(&t("{} km"), &[format!("{:.1}", d / 1000.0).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." })]) });
-        wort(z, q[0], q[1] - r - 6.0 * e, &zeile, 11.0, farbe, false);
+        let (x, y) = (q[0], q[1] - r - 6.0 * e);
+        let feld = [x, y - 11.0 * e, x + f64::from(text_w(&zeile, (11.0 * e) as i32)), y + 3.0 * e];
+        if frei(&namen, &feld, 4.0 * e) {
+            wort(z, x, y, &zeile, 11.0, farbe, false);
+            namen.push(feld);
+        }
     }
 }
 
@@ -233,6 +272,7 @@ pub fn ziele(z: &mut Stift, w: i32, h: i32, s: &Spiel, hoehe: f64, punkt: &dyn F
     let e = z.e;
     let drin = |q: &[f64; 2]| q[0] > -300.0 && q[1] > -300.0 && q[0] < f64::from(w) + 300.0 && q[1] < f64::from(h) + 300.0;
     let mut n = 0;
+    let mut texte: Vec<[f64; 4]> = Vec::new();
     for (i, f) in a.gemeldet().enumerate() {
         n += 1;
         let farbe = blass(0xF0FF_8A6A, f);
@@ -245,8 +285,16 @@ pub fn ziele(z: &mut Stift, w: i32, h: i32, s: &Spiel, hoehe: f64, punkt: &dyn F
         }
         if let Some(q) = punkt(Vec3::new(f.ort[0], hoehe, f.ort[1])).filter(drin) {
             let ziffer = if i < ZIFFERN { format!("[{}]  ", i + 1) } else { String::new() };
-            wort(z, q[0], q[1] - 12.0 * e, &format!("{ziffer}{}", t(f.kenntnis().name())), 14.0, farbe, true);
-            wort(z, q[0], q[1] + 20.0 * e, &format!("{} %  ·  {}", sicher(f.wissen), alter(f.alter)), 11.0, farbe, false);
+            let zeilen = [format!("{ziffer}{}", t(f.kenntnis().name())), format!("{} %  ·  {}", sicher(f.wissen), alter(f.alter))];
+            let halb = |k: usize, px: f64| 0.5 * f64::from(text_w(&zeilen[k], (px * e) as i32));
+            // (the digit always; the second line where it finds room)
+            wort(z, q[0], q[1] - 12.0 * e, &zeilen[0], 14.0, farbe, true);
+            texte.push([q[0] - halb(0, 14.0), q[1] - 26.0 * e, q[0] + halb(0, 14.0), q[1] - 8.0 * e]);
+            let feld = [q[0] - halb(1, 11.0), q[1] + 9.0 * e, q[0] + halb(1, 11.0), q[1] + 23.0 * e];
+            if frei(&texte, &feld, 3.0 * e) {
+                wort(z, q[0], q[1] + 20.0 * e, &zeilen[1], 11.0, farbe, true);
+                texte.push(feld);
+            }
         }
     }
     if n > 0 {
