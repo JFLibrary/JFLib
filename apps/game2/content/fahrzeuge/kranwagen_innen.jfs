@@ -34,8 +34,8 @@ let BEIFAHRER = M.INSASSEN[1]
 let RAD = [FAHRER[0], FAHRER[1] + 0.315, FAHRER[2] + 0.400]
 
 /// die Seite des Bretts zum Fahrer: z bei der Höhe y; m nach +z gebaut kommt darauf und sieht nach hinten
-let _FB = [4.880, 1.780, 0.300]
-fn _am_brett(m, x, y) { return W.zum_fahrer(m, x, y, _FB[0] + (y - _FB[1]) * _FB[2], 16.7) }
+let _FB = [4.8835, 1.780, 0.3387]
+fn _am_brett(m, x, y) { return W.zum_fahrer(m, x, y, _FB[0] + (y - _FB[1]) * _FB[2], 18.7) }
 fn brett() { return geom.intersection(zy([[4.960, 1.600], [5.300, 1.600], [5.300, 1.962], [5.020, 1.985], [4.946, 1.968], [4.862, 1.720]], -1.300, 1.300), K.huelle(0.061, 1.3)) }
 
 fn _brett(add) {
@@ -55,7 +55,7 @@ fn _brett(add) {
   add(geom.merge(ring), STAHL, "uhren ringe")
   add(geom.merge(blatt), DUNKEL, "uhren")
   add(geom.merge(zeiger), WEISS, "uhren zeiger")
-  let rahmen = fn(b, h, x, y) { return _am_brett(geom.merge(W.stirn([wz.runde(-b - 0.012, -h - 0.012, b + 0.012, h + 0.012, 0.008), wz.runde(-b, -h, b, h, 0.004)], -0.002, 0.012, 0.003)), x, y) }
+  let rahmen = fn(b, h, x, y) { return _am_brett(geom.merge(W.stirn([wz.runde(-b - 0.012, -h - 0.012, b + 0.012, h + 0.012, 0.008, 2), wz.runde(-b, -h, b, h, 0.004, 1)], -0.002, 0.012, 0.003)), x, y) }
   add(geom.merge(rahmen(0.055, 0.045, 0.720, 1.895), rahmen(0.120, 0.075, 0.160, 1.870), rahmen(0.100, 0.075, -0.140, 1.870), rahmen(0.085, 0.060, -0.640, 1.880)), SCHWARZ, "schirme rahmen")
   let bild = fn(b, h, x, y) { return _am_brett(kiste(-b, -h, -0.002, b, h, 0.004), x, y) }
   add(geom.merge(bild(0.054, 0.044, 0.720, 1.895), bild(0.119, 0.074, 0.160, 1.870), bild(0.099, 0.074, -0.140, 1.870), bild(0.084, 0.059, -0.640, 1.880)), SCHIRM, "schirme")
@@ -68,8 +68,8 @@ fn _brett(add) {
   add(geom.merge(z), "panzer_gruen", "schirme bild")
   // Schalter in Reihen, Drehknöpfe, Düsen der Lüftung
   let s = []
-  for k in 0..9 { s.push(_am_brett(geom.merge(kiste(-0.014, -0.012, -0.002, 0.014, 0.012, 0.008).bevel(0.003, 1), kiste(-0.007, -0.002, 0.005, 0.007, 0.008, 0.013)), 0.330 - 0.040 * k, 1.765)) }
-  for k in 0..4 { s.push(_am_brett(geom.merge(kiste(-0.014, -0.012, -0.002, 0.014, 0.012, 0.008).bevel(0.003, 1), kiste(-0.007, -0.002, 0.005, 0.007, 0.008, 0.013)), -0.520 - 0.040 * k, 1.780)) }
+  for k in 0..9 { s.push(_am_brett(geom.merge(kiste(-0.014, -0.012, -0.002, 0.014, 0.012, 0.008), kiste(-0.007, -0.002, 0.005, 0.007, 0.008, 0.013)), 0.330 - 0.040 * k, 1.765)) }
+  for k in 0..4 { s.push(_am_brett(geom.merge(kiste(-0.014, -0.012, -0.002, 0.014, 0.012, 0.008), kiste(-0.007, -0.002, 0.005, 0.007, 0.008, 0.013)), -0.520 - 0.040 * k, 1.780)) }
   for p in [[0.335, 1.900], [0.335, 1.840], [0.985, 1.820]] { s.push(_am_brett(um_z([[0, 0], [0.020, 0], [0.018, 0.015], [0, 0.017]], 14, 40), p[0], p[1])) }
   for x in [0.420, 1.045, -0.360, -0.980] { s.push(_am_brett(geom.merge(um_z([[0.030, 0.0], [0.038, 0.0], [0.038, 0.008], [0.030, 0.008]], 16, 30), kiste(-0.031, -0.0025, 0.0, 0.031, 0.0025, 0.006), kiste(-0.0025, -0.031, 0.0, 0.0025, 0.031, 0.006)), x, 1.915)) }
   add(geom.merge(s), SCHWARZ, "schalter")

@@ -68,6 +68,7 @@ fn seile() {
   }
   let r = M.KRAN.rolle
   l.push(wz.rohr_durch(0.010, [im_turm(M.KRAN.winde), im_rohr([r[0], y + r[1], z + r[2]])], 6))
+  model.allow("gelenk haken seile", ["turm *", "rohr *", "gelenk teleskop *"], 0.06)
   return [ht.teil(geom.merge(l), "kranwagen_seil", "gelenk haken seile")]
 }
 

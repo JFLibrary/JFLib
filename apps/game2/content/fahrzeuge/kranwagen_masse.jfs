@@ -52,7 +52,7 @@ let GELENKE = [
   {name: "teleskop 2", an: "teleskop 1", ort: [0.0, 0.0, 0.120], achse: [0, 0, 1], art: "schub", von: 0, bis: 7.0, ruhe: 0, tempo: 0.35, nutzen: "kran", wie: "teleskop 1"},
   {name: "teleskop 3", an: "teleskop 2", ort: [0.0, 0.0, 0.120], achse: [0, 0, 1], art: "schub", von: 0, bis: 7.0, ruhe: 0, tempo: 0.35, nutzen: "kran", wie: "teleskop 1"},
   {name: "teleskop 4", an: "teleskop 3", ort: [0.0, 0.0, 0.120], achse: [0, 0, 1], art: "schub", von: 0, bis: 7.0, ruhe: 0, tempo: 0.35, nutzen: "kran", wie: "teleskop 1"},
-  {name: "haken", an: "teleskop 4", ort: [0.0, -0.360, 0.490], achse: [0, -1, 0], art: "schub", von: 0.40, bis: 44.0, ruhe: 1.05, tempo: 1.0, nutzen: "kran", lot: true, hubseil: [[-0.110, -0.150], [0.110, -0.150], [-0.110, 0.150], [0.110, 0.150]]},
+  {name: "haken", an: "teleskop 4", ort: [0.0, -0.540, 0.490], achse: [0, -1, 0], art: "schub", von: 0.40, bis: 44.0, ruhe: 0.80, tempo: 1.0, nutzen: "kran", lot: true, hubseil: [[-0.110, -0.130], [0.110, -0.130], [-0.110, 0.130], [0.110, 0.130]]},
   {name: "stuetze vl", an: "wanne", ort: [1.160, 0.950, 1.960], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.95, ruhe: 0, tempo: 0.65, nutzen: "kran"},
   {name: "stuetze vr", an: "wanne", ort: [-1.160, 0.950, 1.690], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.95, ruhe: 0, tempo: 0.65, nutzen: "kran"},
   {name: "stuetze hl", an: "wanne", ort: [1.160, 0.950, -4.500], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.95, ruhe: 0, tempo: 0.65, nutzen: "kran"},

@@ -129,7 +129,7 @@ fn _antrieb(add) {
   let welle = fn(a, b) {
     let d = vec(b) - vec(a)
     let e = d.normalized()
-    return geom.merge(wz.rohr_durch(0.060, [vec(a), vec(a) + e * 0.08], 12), wz.rohr_durch(0.040, [vec(a) + e * 0.07, vec(b) - e * 0.07], 12), wz.rohr_durch(0.060, [vec(b) - e * 0.08, vec(b)], 12))
+    return geom.merge(wz.rohr_durch(0.060, [vec(a), vec(a) + e * 0.08], 9), wz.rohr_durch(0.040, [vec(a) + e * 0.07, vec(b) - e * 0.07], 9), wz.rohr_durch(0.060, [vec(b) - e * 0.08, vec(b)], 9))
   }
   add(geom.merge(welle([0, 0.680, 2.340], [0, 0.650, 1.400]), welle([0, 0.640, 1.310], [0, 0.690, 0.830]), welle([0, 0.690, 0.470], [0, 0.690, -0.230]), welle([0, 0.690, -0.510], [0, 0.700, -1.330]), welle([0, 0.700, -1.680], [0, 0.700, -2.970]), welle([0, 0.780, 2.540], [0, 0.740, 2.840])), STAHL, "wellen")
 }
@@ -140,19 +140,28 @@ let DECK_X = 1.374
 fn _riffel(x0, x1, z0, z1, y, nx, nz) {
   // Riffelblech: schräge kurze Stege, abwechselnd nach links und rechts
   let l = []
-  for i in 0..nx { for k in 0..nz { l.push(geom.cone(0.5, 1.0, 4, 0.30).rotate_y(45).scale(0.074, 0.006, 0.018).rotate_y((i + k) % 2 == 0 ? 45 : -45).move(x0 + (x1 - x0) * (i + 0.5) / nx, y - 0.001, z0 + (z1 - z0) * (k + 0.5) / nz)) } }
+  for i in 0..nx { for k in 0..nz { l.push(geom.cone(0.5, 1.0, 4, 0.30).rotate_y(45).scale(0.120, 0.006, 0.020).rotate_y((i + k) % 2 == 0 ? 45 : -45).move(x0 + (x1 - x0) * (i + 0.5) / nx, y - 0.001, z0 + (z1 - z0) * (k + 0.5) / nz)) } }
   return geom.merge(l)
 }
 fn _deck(add) {
   // die Platte mit dem Loch des Drehkranzes, der Kranz darin
   add(geom.region([[[-1.340, 5.040], [1.340, 5.040], [1.340, -3.230], [-1.340, -3.230]], kreis(0, -M.TURM_Z, 0.900, 40)], FLACH - OBEN, {bevel: 0.0}).rotate_x(-90).move(0, OBEN, 0), LACK, "deck")
   add(geom.merge(geom.lathe([[0, 1.300], [0.905, 1.300], [0.905, 1.545], [0.850, 1.568], [0.800, 1.568], [0.800, 1.548], [0, 1.548]], 48, 30).move(0, 0, M.TURM_Z)), DECK, "drehkranz bett")
-  add(wz.kranz_y(28, 0.826, 1.566, 0.013, 0.012).move(0, 0, M.TURM_Z), STAHL, "drehkranz schrauben")
+  add(wz.kranz_y(20, 0.826, 1.566, 0.014, 0.012).move(0, 0, M.TURM_Z), STAHL, "drehkranz schrauben")
+  // auf dem freien Deck: abgetretene Bleche mit ihren Schrauben, dazwischen Zurrmulden
+  let bl = []
+  let sr = []
+  for q in [[-1.120, -0.700, -0.060, 0.400], [0.060, -0.700, 1.120, 0.400], [-1.120, -4.880, -0.060, -2.780], [0.060, -4.880, 1.120, -2.780]] {
+    bl.push(wz.platte([runde(q[0], q[1], q[2], q[3], 0.03)], FLACH - 0.002, 0.007, 0.002))
+    for x in [q[0] + 0.040, q[2] - 0.040] { for z in [q[1] + 0.040, q[3] - 0.040] { sr.push(schraube(0.011, 0.006).move(x, FLACH + 0.004, z)) } }
+  }
+  add(geom.merge(bl), DECK, "deckbleche")
+  add(geom.merge(sr), STAHL, "deckbleche schrauben")
   // die Kante: ein Winkel aus Riffelblech, außen drei Längsrillen
   let ka = [kiste(1.180, FLACH - 0.002, -5.045, DECK_X - 0.002, RAND - 0.004, 3.170).bevel(0.004, 1), kiste(1.334, 1.528, -5.045, DECK_X - 0.004, RAND - 0.004, 3.170)]
   for y in [1.540, 1.558, 1.576] { ka.push(kiste(DECK_X - 0.006, y, -5.040, DECK_X, y + 0.008, 3.165)) }
   add(seiten(geom.merge(ka)), DECK, "deckkante")
-  add(seiten(_riffel(1.190, 1.365, -5.030, 0.480, RAND - 0.004, 2, 56)), DECK, "deckkante riffel")
+  add(seiten(_riffel(1.190, 1.365, -5.030, 0.480, RAND - 0.004, 1, 58)), DECK, "deckkante riffel")
   // die Leisten über den Rädern: geriffeltes Gummi
   let le = []
   for q in [[2.262, 3.170], [-0.130, 1.420], [-3.900, -0.755]] {
@@ -192,6 +201,8 @@ fn _seiten(add) {
     let zh = (s > 0 ? g[7] : g[8]).ort[2]
     let bl = [q for q in [[1.440, zv - 0.124], [zv + 0.124, 2.240], [-4.900, zh - 0.124], [zh + 0.124, -4.310]] if q[1] - q[0] > 0.03]
     add(links(geom.merge([_seitenblech(q[0], q[1]) for q in bl]), s), LACK, "schlitzbleche ${n}")
+    // die Gleitstücke, auf denen der Träger läuft
+    add(links(geom.merge([geom.merge(kiste(0.900, 0.801, z - 0.085, 1.034, 0.8175, z + 0.085), kiste(0.900, 1.0825, z - 0.085, 1.034, 1.099, z + 0.085)) for z in [zv, zh]]), s), GUMMI, "gleitstuecke ${n}")
     // im Schlitz: dunkle Rückwand
     add(links(geom.merge([kiste(0.760, 1.155, z - 0.124, 0.780, 1.530, z + 0.124) for z in [zv, zh]]), s), DUNKEL, "schlitz ${n}")
     add(links(geom.merge([schraube(0.010, 0.008).rotate_z(-90).move(1.371, y, z) for y in [0.680, 1.170, 1.480] for z in [s > 0 ? 1.480 : 1.880, s > 0 ? 1.790 : 2.200]]), s), DECK, "schlitz schrauben ${n}")
@@ -231,7 +242,7 @@ fn _haube(add) {
   add(geom.merge(ob + un), SCHWARZ, "haube dachgitter")
   add(geom.merge(kiste(-0.356, 2.329, 2.104, 0.356, 2.332, 3.056), kiste(-0.356, 1.839, 0.664, 0.356, 1.842, 1.856)), DUNKEL, "haube dachgitter grund")
   // oben auf den Seiten: Griffleisten, Ösen
-  add(seiten(geom.merge([rohr(0.010, [[0.700, 2.515, z], [0.700, 2.580, z], [0.700, 2.580, z + 0.240], [0.700, 2.525, z + 0.240]], 0.03, 8) for z in [2.120]] + [rohr(0.010, [[0.700, 1.980, z], [0.700, 2.030, z], [0.700, 2.030, z + 0.240], [0.700, 1.990, z + 0.240]], 0.03, 8) for z in [0.700, 1.500]])), SCHWARZ, "haube griffe")
+  add(seiten(geom.merge([rohr(0.010, [[0.700, 2.490, z], [0.700, 2.575, z], [0.700, 2.575, z + 0.240], [0.700, 2.490, z + 0.240]], 0.03, 6) for z in [2.120]] + [rohr(0.010, [[0.700, 1.960, z], [0.700, 2.030, z], [0.700, 2.030, z + 0.240], [0.700, 1.960, z + 0.240]], 0.03, 6) for z in [0.700, 1.500]])), SCHWARZ, "haube griffe")
   // der Auspuff links aus dem Dach der Haube, oben schräg abgeschnitten nach hinten
   let kr = fn(r, y, schief) { return [[0.960 + r * math.cos_deg(18.0 * k), y + schief * r * math.sin_deg(18.0 * k), 2.950 - r * math.sin_deg(18.0 * k)] for k in 0..20] }
   let auf = fn(l) { let m = cage.loft(l, true, "ngon", "ngon").mesh(0); return (m.check().outward ? m : m.flip()).smooth(40) }
@@ -281,7 +292,7 @@ let HINTEN = -4.975
 fn _am_heck(m) { return m.rotate_y(180).move(0, 0, HINTEN) }
 fn _heck(add) {
   // die Querwand: ein breites Blech mit abgeschrägten Ecken, die Ecksäulen
-  add(geom.region([[[-1.372, 0.900], [-1.260, 0.700], [1.260, 0.700], [1.372, 0.900], [1.372, 1.530], [-1.372, 1.530]], runde(-0.170, 0.740, 0.170, 1.060, 0.04)], 0.030, {bevel: 0.004}).rotate_y(180).move(0, 0, HINTEN + 0.030), LACK, "heckwand")
+  add(geom.region([[[-1.372, 0.620], [-0.780, 0.620], [-0.680, 0.700], [0.680, 0.700], [0.780, 0.620], [1.372, 0.620], [1.372, 1.530], [-1.372, 1.530]], runde(-0.170, 0.740, 0.170, 1.060, 0.04)], 0.030, {bevel: 0.004}).rotate_y(180).move(0, 0, HINTEN + 0.030), LACK, "heckwand")
   add(geom.merge(kiste(-0.380, 0.720, HINTEN + 0.028, 0.380, 1.100, HINTEN + 0.075)), SCHWARZ, "heckwand mitte")
   // die Leuchten in ihren Kästen, darunter die Warnstreifen
   let k = []
@@ -311,7 +322,7 @@ fn _heck(add) {
     kiste(-0.040, h[1] + 0.065, h[2] - 0.045, 0.040, h[1] + 0.180, h[2] + 0.085).bevel(0.010, 1)), SCHWARZ, "kupplung")
   add(geom.merge(geom.cylinder(0.024, 0.270, 12).move(h[0], h[1] - 0.075, h[2]), wz.rohr_durch(0.008, [[0.030, h[1] + 0.140, h[2]], [0.150, h[1] + 0.160, h[2]], [0.170, h[1] + 0.110, h[2] - 0.005]], 6)), STAHL, "kupplung bolzen")
   // zwei Schäkel links und rechts, Steckdosen und Anschlüsse
-  let au = flanke([[[-4.990, 0.760], [-5.050, 0.780], [-5.075, 0.830], [-5.050, 0.880], [-4.990, 0.900]], kreis(-5.040, 0.830, 0.018, 10)], -0.018, 0.036, 0.004)
+  let au = flanke([[[-4.970, 0.760], [-5.050, 0.780], [-5.075, 0.830], [-5.050, 0.880], [-4.970, 0.900]], kreis(-5.040, 0.830, 0.018, 10)], -0.018, 0.036, 0.004)
   let bo = geom.merge(geom.sweep(profile.circle(0.012, 7), [[-0.036, 0.830, -5.040], [-0.036, 0.760, -5.052], [-0.020, 0.722, -5.056], [0.020, 0.722, -5.056], [0.036, 0.760, -5.052], [0.036, 0.830, -5.040]], false, 60), walze(0.0165, -0.052, 0.052, 0.830, -5.040, 10))
   add(geom.merge(au.move(0.560, 0, 0), au.move(-0.560, 0, 0)), LACK, "heck augen")
   add(geom.merge(bo.move(0.560, 0, 0), bo.move(-0.560, 0, 0)), STAHL, "heck schaekel")
@@ -320,7 +331,7 @@ fn _heck(add) {
   add(_am_heck(geom.merge([W.stirn([runde(x - 0.230, 1.100, x + 0.230, 1.500, 0.05)], 0.000, 0.022, 0.006) for x in [0.260, -0.260]] + [W.stirn([runde(x - 0.225, 1.105, x + 0.225, 1.495, 0.05)], 0.024, 0.020, 0.006) for x in [0.260, -0.260]])), "kranwagen_boden", "unterlegplatten")
   add(_am_heck(geom.merge(kiste(-0.540, 1.285, 0.044, 0.540, 1.315, 0.052).bevel(0.003, 1), kiste(-0.545, 1.280, -0.002, -0.515, 1.320, 0.050), kiste(0.515, 1.280, -0.002, 0.545, 1.320, 0.050), kiste(-0.510, 1.080, -0.002, 0.510, 1.100, 0.052).bevel(0.003, 1), wz.griff(0.10, 0.028, 0.007).rotate_x(90).move(0, 1.300, 0.050))), SCHWARZ, "unterlegplatten halter")
   // Griffe oben auf dem Deck, die Ersatzhaken unter der Kante
-  add(seiten(geom.merge([rohr(0.010, [[1.080, FLACH - 0.004, z], [1.080, FLACH + 0.026, z], [1.080, FLACH + 0.026, z + 0.150], [1.080, FLACH - 0.004, z + 0.150]], 0.02, 8) for z in [-4.700, -3.300, 0.150]])), SCHWARZ, "deckgriffe")
+  add(seiten(geom.merge([rohr(0.010, [[1.080, FLACH - 0.004, z], [1.080, FLACH + 0.026, z], [1.080, FLACH + 0.026, z + 0.150], [1.080, FLACH - 0.004, z + 0.150]], 0.02, 6) for z in [-4.700, 0.150]])), SCHWARZ, "deckgriffe")
 }
 
 /// das ganze Fahrgestell (ohne Kabine)

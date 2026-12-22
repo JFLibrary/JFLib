@@ -89,8 +89,8 @@ fn rohr_teile() {
   add(auf(geom.merge(seiten(geom.merge(kn)), geom.merge([kiste(x - 0.007, q[1] - 0.003, 8.300, x + 0.007, q[1] + 0.030, 8.884) for x in [-0.150, 0.150]]))), LACK, "kragen knoten")
   add(auf(geom.merge(_kragenteile(0, 8.880, 8.985, 0.046), _kragenteile(0, 8.560, 8.620, 0.030))), SCHWARZ, "kragen beschlag")
   // der Beschlag des Hubzylinders unter dem Bauch
-  let a = [[BOLZEN - 0.300, 0.060], [BOLZEN - 0.100, -0.260], [BOLZEN + 0.100, -0.260], [BOLZEN + 0.300, 0.060]]
-  add(geom.merge([zy(a, x - 0.018, x + 0.018) for x in [-0.200, -0.055, 0.055, 0.200]] + [walze(0.045, -0.235, 0.235, -0.190, BOLZEN, 14)]), LACK, "zylinder beschlag")
+  let a = fn(y) { return [[BOLZEN - 0.300, y], [BOLZEN - 0.100, -0.260], [BOLZEN + 0.100, -0.260], [BOLZEN + 0.300, y]] }
+  add(geom.merge([zy(a(math.abs(x) > 0.1 ? -0.030 : -0.104), x - 0.018, x + 0.018) for x in [-0.200, -0.055, 0.055, 0.200]] + [walze(0.045, -0.235, 0.235, -0.190, BOLZEN, 14)]), LACK, "zylinder beschlag")
   // zwei Hubzylinder nebeneinander: die Augen, die Kolbenstange, das Rohr bis an den Bolzen
   let zv = [BOLZEN, -0.190]
   let zh = [0.420, -0.330]
@@ -114,10 +114,10 @@ fn rohr_teile() {
     fu.push(rohr(0.010, [[s * 0.165, 0.745, 4.300], [s * 0.165, 0.930, 4.420], [s * 0.165, 0.930, 8.200], [s * 0.165, 0.745, 8.320]], 0.06, 7))
     for zz in [5.350, 6.300, 7.250] { fu.push(wz.rohr_durch(0.0085, [[s * 0.165, 0.745, zz], [s * 0.165, 0.930, zz]], 6)) }
   }
-  for zz in [4.700, 7.900] { fu.push(walze(0.028, -0.110, 0.110, 0.790, zz, 12)); for s in [1, -1] { fu.push(kiste(s * 0.120 - 0.006, 0.745, zz - 0.030, s * 0.120 + 0.006, 0.815, zz + 0.030)) } }
+  for zz in [4.700, 7.900] { fu.push(walze(0.028, -0.116, 0.116, 0.790, zz, 10)); for s in [1, -1] { fu.push(kiste(s * 0.120 - 0.006, 0.745, zz - 0.030, s * 0.120 + 0.006, 0.815, zz + 0.030)) } }
   add(geom.merge(fu), SCHWARZ, "seilfuehrung")
   // Handlauf und Ösen auf dem Rücken, vorn ein Scheinwerfer unter dem Kasten
-  add(geom.merge([rohr(0.011, [[s * 0.150, 0.742, zz], [s * 0.150, 0.800, zz], [s * 0.150, 0.800, zz + 0.110], [s * 0.150, 0.742, zz + 0.110]], 0.03, 8) for s in [1, -1] for zz in [1.500, 3.500]]), STAHL, "oesen")
+  add(geom.merge([rohr(0.011, [[s * 0.150, 0.742, zz], [s * 0.150, 0.800, zz], [s * 0.150, 0.800, zz + 0.110], [s * 0.150, 0.742, zz + 0.110]], 0.03, 6) for s in [1, -1] for zz in [1.500, 3.500]]), STAHL, "oesen")
   return t
 }
 
@@ -133,22 +133,25 @@ fn _teleskop(k) {
   // an den Seiten eine dünne Gleitschiene: daran sieht man, dass er fährt
   let q = Q[k]
   add(seiten(kiste(q[0] - 0.002, q[1] * 0.30, -LANG + 0.300, q[0] + 0.004, q[1] * 0.38, 0.010)), STAHL, "schiene")
+  // hinten der Gleitschuh, der ihn im vorigen führt
+  let v = Q[k - 1]
+  add(geom.region([quer(v[0], v[1], -v[2] - 0.0005), quer(q[0], q[1], -0.002)], 0.120, {}).move(0, 0, -LANG + 0.120 * (k - 1) + 0.010), "kranwagen_gummi", "gleitschuh")
   return t + (k == 4 ? _kopf(n) : [])
 }
 let HO = M.GELENKE[4].ort        // die Achse der unteren Rollen
-let RU = 0.150                   // ihr Halbmesser (im Grund der Rille)
+let RU = 0.130                   // ihr Halbmesser (im Grund der Rille); so tief unter dem Bauch, dass die Flasche auch steil am Ausleger frei hängt
 let OBEN = [0.330, 0.360, 0.200] // die obere Rolle: z, y, Halbmesser
 /// eine Seilrolle um die x-Achse, Halbmesser r im Grund der Rille, b breit
-fn rolle(r, b = 0.050, n = 22) { return um_x([[0.024, -b * 0.34], [r * 0.34, -b * 0.34], [r * 0.40, -b * 0.16], [r * 0.78, -b * 0.16], [r * 0.86, -b * 0.5], [r + 0.020, -b * 0.5], [r - 0.008, -b * 0.10], [r - 0.008, b * 0.10], [r + 0.020, b * 0.5], [r * 0.86, b * 0.5], [r * 0.78, b * 0.16], [r * 0.40, b * 0.16], [r * 0.34, b * 0.34], [0.024, b * 0.34]], n, 30) }
+fn rolle(r, b = 0.050, n = 18) { return um_x([[0.024, -b * 0.36], [r * 0.34, -b * 0.30], [r * 0.80, -b * 0.16], [r * 0.86, -b * 0.5], [r + 0.020, -b * 0.5], [r - 0.008, 0], [r + 0.020, b * 0.5], [r * 0.86, b * 0.5], [r * 0.80, b * 0.16], [r * 0.34, b * 0.30], [0.024, b * 0.36]], n, 30) }
 fn _kopf(n) {
   let t = []
   let add = fn(m, mat, name) { t.push(teil(m, mat, "${n} kopf ${name}")) }
-  let u = [[0.060, -0.290], [0.220, -0.420], [0.360, -0.540], [0.600, -0.540], [0.690, -0.440], [0.690, -0.180], [0.640, 0.130], [0.550, 0.420], [0.450, 0.520], [0.220, 0.520], [0.090, 0.360]]
+  let u = [[0.060, -0.270], [0.200, -0.420], [0.330, -0.660], [0.400, -0.710], [0.580, -0.710], [0.650, -0.640], [0.690, -0.420], [0.690, -0.180], [0.640, 0.130], [0.550, 0.420], [0.450, 0.520], [0.220, 0.520], [0.090, 0.360]]
   add(seiten(flanke([u, kreis(0.350, -0.060, 0.090, 18)], 0.196, 0.026, 0.005)), LACK, "wangen")
-  add(geom.merge(geom.region([wz.runde(-0.200, -0.295, 0.200, 0.300, 0.03)], 0.030, {bevel: 0.004}).move(0, 0, 0.085), kiste(-0.012, -0.500, 0.370, 0.012, -0.170, 0.610), kiste(-0.200, -0.140, 0.140, 0.200, -0.112, 0.560), zy([[0.100, 0.140], [0.560, 0.110], [0.560, 0.138], [0.100, 0.168]], -0.198, 0.198)), LACK, "querbleche")
+  add(geom.merge(geom.region([wz.runde(-0.200, -0.295, 0.200, 0.300, 0.03)], 0.030, {bevel: 0.004}).move(0, 0, 0.085), kiste(-0.012, -0.680, 0.390, 0.012, -0.290, 0.590), kiste(-0.200, -0.320, 0.200, 0.200, -0.290, 0.590), kiste(-0.200, -0.640, 0.300, 0.200, -0.440, 0.324), zy([[0.100, 0.140], [0.560, 0.110], [0.560, 0.138], [0.100, 0.168]], -0.198, 0.198)), LACK, "querbleche")
   add(geom.merge(walze(0.030, -0.245, 0.245, HO[1], HO[2], 14), walze(0.034, -0.245, 0.245, OBEN[1], OBEN[0], 14)), STAHL, "achsen")
   add(geom.merge([seiten(um_x([[0, 0.222], [0.062, 0.222], [0.056, 0.236], [0, 0.238]], 14, 35).move(0, p[1], p[0])) for p in [[HO[2], HO[1]], [OBEN[0], OBEN[1]]]]), LACK, "achsdeckel")
-  add(geom.merge([rolle(RU).move(x, HO[1], HO[2]) for x in [-0.110, 0.110]] + [rolle(OBEN[2], 0.056, 26).move(0, OBEN[1], OBEN[0]), rolle(RU - 0.02, 0.040).move(0.045, HO[1], HO[2])]), SCHWARZ, "rollen")
+  add(geom.merge([rolle(RU).move(x, HO[1], HO[2]) for x in [-0.110, 0.110]] + [rolle(OBEN[2], 0.056, 22).move(0, OBEN[1], OBEN[0]), rolle(RU - 0.02, 0.040).move(0.045, HO[1], HO[2])]), SCHWARZ, "rollen")
   // das Seil von der oberen Rolle vorn hinab auf die untere, das feste Ende an der Wange
   let se = [wz.rohr_durch(0.010, [[0, OBEN[1] + 0.020, OBEN[0] + OBEN[2]], [0.110, HO[1], HO[2] + RU]], 6)]
   let bogen = fn(cy, cz, r, a0, a1, x) { return wz.rohr_durch(0.010, [[x, cy + r * math.sin_deg(a0 + (a1 - a0) * i / 10.0), cz + r * math.cos_deg(a0 + (a1 - a0) * i / 10.0)] for i in 0..11], 6) }
@@ -164,7 +167,7 @@ fn _kopf(n) {
   add(geom.merge([kiste(x - 0.012, -0.060, 0.560, x + 0.012, 0.180, 0.655) for x in [-0.170, 0.170]]), LACK, "warnschild halter")
   // kleine Kästen: links der Endschalter, rechts die Kamera, oben der Windmesser
   add(geom.merge(kiste(0.220, -0.060, 0.130, 0.300, 0.130, 0.330).bevel(0.008, 1), kiste(-0.290, 0.020, 0.180, -0.220, 0.160, 0.400).bevel(0.008, 1), kiste(0.220, 0.210, 0.300, 0.275, 0.300, 0.420).bevel(0.006, 1)), LACK, "kaesten")
-  add(geom.merge(um_z([[0, 0], [0.028, 0], [0.028, 0.040], [0.022, 0.040], [0.020, 0.030], [0, 0.030]], 14, 35).move(-0.255, 0.060, 0.398), rohr(0.007, [[0.260, 0.130, 0.260], [0.260, 0.170, 0.260], [0.248, 0.215, 0.340]], 0.03, 6), wz.rohr_durch(0.007, [[-0.170, 0.500, 0.330], [-0.170, 0.640, 0.330]], 6), geom.sphere(0.016, 8, 6).move(-0.170, 0.624, 0.330)), SCHWARZ, "geraete")
+  add(geom.merge(um_z([[0, 0], [0.028, 0], [0.028, 0.040], [0.022, 0.040], [0.020, 0.030], [0, 0.030]], 14, 35).move(-0.255, 0.060, 0.398), rohr(0.007, [[0.260, 0.130, 0.260], [0.260, 0.170, 0.260], [0.248, 0.215, 0.340]], 0.03, 6), wz.rohr_durch(0.007, [[-0.208, 0.500, 0.330], [-0.208, 0.640, 0.330]], 6), geom.sphere(0.016, 8, 6).move(-0.208, 0.624, 0.330)), SCHWARZ, "geraete")
   return t
 }
 
@@ -190,16 +193,16 @@ fn haken() {
   let t = []
   let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk haken ${name}")) }
   let y = -0.290
-  let u = [[-0.130, -0.075], [-0.205, -0.170], [-0.205, -0.380], [-0.120, -0.560], [0.120, -0.560], [0.205, -0.380], [0.205, -0.170], [0.130, -0.075]]
+  let u = [[-0.115, -0.075], [-0.180, -0.170], [-0.180, -0.380], [-0.110, -0.560], [0.110, -0.560], [0.180, -0.380], [0.180, -0.170], [0.115, -0.075]]
   add(geom.merge([flanke([u, kreis(0, -0.460, 0.045, 14)], x, 0.024, 0.005) for x in [0.160, -0.184]] + [flanke([u], -0.012, 0.024, 0.0)]), SCHWARZ, "gehaeuse")
   // gelbe Schrägen auf den Wangen
   let g = []
-  for k in 0..3 { let z = -0.150 + 0.115 * k; g.push([[z, -0.200], [z + 0.055, -0.200], [z + 0.125, -0.340], [z + 0.070, -0.340]]) }
-  add(seiten(geom.merge([flanke([p], 0.1835, 0.0025, 0.0) for p in g if p[2][0] < 0.204 && p[0][0] > -0.204])), GELB, "streifen")
+  for z in [-0.172, -0.090, -0.008] { g.push([[z, -0.200], [z + 0.044, -0.200], [z + 0.114, -0.360], [z + 0.070, -0.360]]) }
+  add(seiten(geom.merge([flanke([p], 0.1835, 0.0025, 0.0) for p in g])), GELB, "streifen")
   add(geom.merge([rolle(RU).move(x, y, 0) for x in [-0.110, 0.110]]), STAHL, "rollen")
-  add(geom.merge(walze(0.028, -0.215, 0.215, y, 0, 14), seiten(geom.merge(um_x([[0, 0.182], [0.052, 0.182], [0.046, 0.204], [0, 0.206]], 6, 20).move(0, y, 0), geom.merge([walze(0.014, 0.182, 0.196, p[1], p[0], 6) for p in [[-0.165, -0.190], [0.165, -0.190], [-0.085, -0.525], [0.085, -0.525]]])))), STAHL, "achse")
+  add(geom.merge(walze(0.028, -0.215, 0.215, y, 0, 14), seiten(geom.merge(um_x([[0, 0.182], [0.052, 0.182], [0.046, 0.204], [0, 0.206]], 6, 20).move(0, y, 0), geom.merge([walze(0.014, 0.182, 0.196, p[1], p[0], 6) for p in [[-0.145, -0.180], [0.145, -0.180], [-0.080, -0.525], [0.080, -0.525]]])))), STAHL, "achse")
   // die Bleche, die das Seil in den Rillen halten; das Seil darin
-  add(geom.merge([kiste(-0.162, -0.100, s * 0.178 - 0.006, 0.162, -0.078, s * 0.178 + 0.006) for s in [1, -1]] + [kiste(-0.162, -0.480, s * 0.140 - 0.010, 0.162, -0.450, s * 0.140 + 0.010) for s in [1, -1]]), SCHWARZ, "seilschutz")
+  add(geom.merge([kiste(-0.162, -0.100, s * 0.106 - 0.006, 0.162, -0.078, s * 0.106 + 0.006) for s in [1, -1]] + [kiste(-0.162, -0.480, s * 0.120 - 0.010, 0.162, -0.450, s * 0.120 + 0.010) for s in [1, -1]]), SCHWARZ, "seilschutz")
   let se = []
   for x in [-0.110, 0.110] { se.push(wz.rohr_durch(0.010, [[x, 0.004, -RU], [x, y, -RU]] + [[x, y - RU * math.sin_deg(18.0 * i), -RU * math.cos_deg(18.0 * i)] for i in 1..10] + [[x, y, RU], [x, 0.004, RU]], 6)) }
   add(geom.merge(se), SEIL, "seil")

@@ -6,7 +6,7 @@ let _defs = [
   ["kranwagen_rad_lack", {texture: "armor_paint", color: "#3d4032", tile: 1.0, wear: 0.42, seed: 629}],          // die Felgen: Lack unter Staub
   ["kranwagen_deck_lack", {texture: "armor_paint", color: "#4a4c40", tile: 1.0, wear: 0.62, seed: 612}],         // das Riffelblech, abgetreten
   ["kranwagen_schwarz_lack", {texture: "armor_paint", color: "#232421", tile: 1.4, wear: 0.34, seed: 613}],
-  ["kranwagen_innen_lack", {texture: "paint", color: "#6b6e63", tile: 1.2, wear: 0.18, seed: 614}],
+  ["kranwagen_innen_lack", {texture: "paint", color: "#7d8073", tile: 1.2, wear: 0.18, seed: 614}],
   ["kranwagen_brett", {texture: "paint", color: "#2a2c2d", tile: 0.6, wear: 0.22, seed: 615}],
   ["kranwagen_leiste", {texture: "rubber", color: "#4b4c48", tile: 0.5, wear: 0.55, seed: 616}],                 // die geriffelten Streifen über den Rädern
   ["kranwagen_reifen", {texture: "plaster", color: "#2c2b28", tile: 0.6, wear: 0.38, seed: 617}],
@@ -16,7 +16,7 @@ let _defs = [
   ["kranwagen_naht", {texture: "linen", color: "#4a4d3b", tile: 0.2, wear: 0.3, count: 40, seed: 620}],
   ["kranwagen_blank", {texture: "zinc", color: "#a3a5a2", tile: 0.7, wear: 0.45, seed: 621}],                    // Kolbenstangen
   ["kranwagen_alu", {texture: "zinc", color: "#8b8e8a", tile: 0.6, wear: 0.5, seed: 622}],
-  ["kranwagen_auspuff", {texture: "zinc", color: "#a08c76", tile: 0.5, wear: 0.65, seed: 623}],                  // Edelstahl, angelaufen
+  ["kranwagen_auspuff", {texture: "zinc", color: "#8f8576", tile: 0.5, wear: 0.65, seed: 623}],                  // Edelstahl, angelaufen
   ["kranwagen_seil", {texture: "cast_iron", color: "#5c5a55", tile: 0.12, wear: 0.5, seed: 624}],
   ["kranwagen_haken", {texture: "cast_iron", color: "#2f2a27", tile: 0.4, wear: 0.6, seed: 625}],
   ["kranwagen_weiss", {texture: "paint", color: "#e4e0d2", tile: 0.6, wear: 0.35, seed: 626}],

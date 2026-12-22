@@ -100,7 +100,7 @@ fn haut() { return geom.difference([huelle(), huelle(0.045, 1.10)] + _oeffnungen
 fn innenhaut() { return geom.difference([huelle(0.0455, UNTEN + 0.002), huelle(0.060, 1.10)] + _oeffnungen(0.006)) }
 
 /// ein Schraubenkopf auf der Ebene z = 0 (nach +z)
-fn _kopf(r = 0.0135, h = 0.010) { return geom.cone(r, h, 6, r * 0.8).rotate_x(90) }
+fn _kopf(r = 0.0135, h = 0.010) { return geom.cone(r, h, 5, r * 0.8).rotate_x(90) }
 fn _koepfe(p) { return geom.merge([_kopf().move(q[0], q[1], -0.001) for q in p]) }
 
 fn _schale(add) {
@@ -134,11 +134,10 @@ fn _schrauben(add) {
   // (und auf den zwei Eckplatten)
   let ek = []
   for q in [[1.960, 0.10], [1.960, 0.90], [2.340, 0.12], [2.340, 0.88], [2.720, 0.14], [2.720, 0.86], [1.780, 0.08], [1.780, 0.92], [1.500, 0.08], [1.500, 0.92], [1.280, 0.08], [1.280, 0.92]] {
-    let g = mass(q[0])
-    ek.push(_kopf().rotate_x(q[0] > GURT ? -28.0 : -12.0).rotate_y(58.3).move(g[0] + (g[2] - g[0]) * q[1], q[0], g[1] + (g[3] - g[1]) * q[1]))
+    ek.push(an_ecke(_kopf(), q[0], q[1]))
   }
   l.push(seiten(geom.merge(ek)))
-  let kopf_l = geom.cone(0.0135, 0.010, 6, 0.0108).rotate_z(-90)
+  let kopf_l = geom.cone(0.0135, 0.010, 5, 0.0108).rotate_z(-90)
   let s = []
   for p in [[3.330, 0.140], [3.330, 0.480], [3.330, 0.820], [3.560, 0.945], [3.860, 0.945], [4.130, 0.945], [4.350, 0.560], [4.440, 0.260]] { s.push(an_flanke(kopf_l.move(-0.001, p[1], p[0]))) }
   for p in [[3.330, 1.780], [4.630, 1.780], [4.720, 1.560], [4.640, 1.330], [4.860, 1.300]] { s.push(kopf_l.move(B - 0.001, p[1], p[0])) }
@@ -188,7 +187,7 @@ fn vorbau() {
     geom.extrude([[-1.374, -4.0], [-1.374, -5.162], [-1.190, -5.460], [1.190, -5.460], [1.374, -5.162], [1.374, -4.0]], 2.0).rotate_x(-90).move(0, 1.0, 0),
     geom.extrude([[-1.290, 0.780], [1.290, 0.780], [1.374, 0.935], [1.374, 1.300], [-1.374, 1.300], [-1.374, 0.935]], 4.0).move(0, 0, 5.0))
 }
-fn _am_vorbau(m) { return m.rotate_x(-2.94).move(0, 1.070, 5.4432) }
+fn _am_vorbau(m) { return m.rotate_x(2.94).move(0, 1.070, 5.4432) }
 let LAMPE = [1.020, 0.885]           // x der zwei Scheinwerfer
 fn _vorbau(add) {
   let l = [vorbau()]
@@ -238,10 +237,13 @@ fn _tritte(add) {
   add(seiten(geom.merge(kiste(1.262, 0.462, 4.140, 1.372, 0.492, 4.430).bevel(0.005, 1), walze_z(0.012, 4.150, 4.420, 1.330, 0.700, 8))), DECK, "leiter tritt")
 }
 
+/// auf die linke Eckplatte: m nach +z gebaut, auf der Höhe y, t: von der Flanke (0) zur Front (1)
+fn an_ecke(m, y, t) { let g = mass(y); return m.rotate_x(y > GURT ? -28.0 : -12.0).rotate_y(58.3).move(g[0] + (g[2] - g[0]) * t, y, g[1] + (g[3] - g[1]) * t) }
+
 /// die Spiegel: ein Bügel an der Ecke der Kabine, der große Kopf, darunter der kleine; links
 fn spiegel() {
   let z = 4.745
-  let t = [teil(geom.merge(rohr(0.0125, [[1.110, 2.420, 4.655], [1.300, 2.500, 4.700], [1.530, 2.500, z], [1.530, 1.660, z], [1.400, 1.620, z + 0.010], [1.340, 1.600, 4.785]], 0.060, 9), kiste(1.095, 2.370, 4.620, 1.150, 2.470, 4.680).bevel(0.006, 1), um_x([[0, 1.340], [0.050, 1.360], [0.050, 1.385], [0.030, 1.405], [0, 1.408]], 14, 35).move(0, 1.610, 4.780), kiste(1.512, 2.330, z - 0.050, 1.548, 2.380, z + 0.018).bevel(0.005, 1), kiste(1.512, 1.990, z - 0.050, 1.548, 2.040, z + 0.018).bevel(0.005, 1), kiste(1.512, 1.790, z - 0.050, 1.548, 1.830, z + 0.018).bevel(0.005, 1)), SCHWARZ, "arm")]
+  let t = [teil(geom.merge(rohr(0.0125, [[1.125, 2.420, 4.655], [1.300, 2.500, 4.700], [1.530, 2.500, z], [1.530, 1.660, z], [1.400, 1.620, z + 0.010], [1.340, 1.600, 4.785]], 0.060, 7), an_ecke(kiste(-0.036, -0.055, -0.004, 0.036, 0.055, 0.016).bevel(0.005, 1), 2.420, 0.25), um_x([[0, 1.340], [0.050, 1.360], [0.050, 1.385], [0.030, 1.405], [0, 1.408]], 14, 35).move(0, 1.610, 4.780), kiste(1.512, 2.330, z - 0.050, 1.548, 2.380, z + 0.018).bevel(0.005, 1), kiste(1.512, 1.990, z - 0.050, 1.548, 2.040, z + 0.018).bevel(0.005, 1), kiste(1.512, 1.790, z - 0.050, 1.548, 1.830, z + 0.018).bevel(0.005, 1)), SCHWARZ, "arm")]
   let k = fn(r, y0, y1) { return geom.lathe([[0, y0], [r * 0.8, y0], [r, y0 + 0.022], [r, y1 - 0.022], [r * 0.8, y1], [0, y1]], 18, 40).scale(1.0, 1.0, 0.72) }
   t.push(teil(geom.merge(k(0.118, 1.960, 2.410), k(0.112, 1.715, 1.905)).move(1.530, 0, z - 0.075), SCHWARZ, "kopf"))
   t.push(teil(geom.merge(kiste(1.445, 1.990, z - 0.168, 1.615, 2.380, z - 0.120), kiste(1.450, 1.735, z - 0.164, 1.610, 1.885, z - 0.120)), "kranwagen_spiegel", "glas"))
@@ -252,7 +254,7 @@ fn spiegel() {
 fn _dach(add) {
   add(geom.merge(wz.rohr_durch(0.0130, [[0.790, DACH - 0.004, 3.640], [0.790, DACH + 0.130, 3.640]], 8), geom.cylinder(0.052, 0.014, 16).move(0.790, DACH - 0.002, 3.640), geom.lathe([[0, 0.120], [0.062, 0.120], [0.068, 0.128], [0.068, 0.152], [0, 0.152]], 18, 35).move(0.790, DACH, 3.640)), SCHWARZ, "rundumlicht fuss")
   add(geom.lathe([[0, 0.151], [0.060, 0.151], [0.060, 0.205], [0.048, 0.236], [0.020, 0.246], [0, 0.247]], 18, 40).move(0.790, DACH, 3.640), ORANGE, "rundumlicht")
-  add(seiten(geom.merge([rohr(0.011, [[0.900, DACH - 0.004, z], [0.900, DACH + 0.045, z], [0.900, DACH + 0.045, z + 0.090], [0.900, DACH - 0.004, z + 0.090]], 0.03, 8) for z in [3.340, 3.960]])), STAHL, "dachoesen")
+  add(seiten(geom.merge([rohr(0.011, [[0.900, DACH - 0.004, z], [0.900, DACH + 0.045, z], [0.900, DACH + 0.045, z + 0.090], [0.900, DACH - 0.004, z + 0.090]], 0.03, 6) for z in [3.340, 3.960]])), STAHL, "dachoesen")
   // die Dachluke: ein flacher Deckel mit zwei Scharnieren
   add(geom.merge(wz.platte([runde(-0.330, 3.560, 0.330, 4.120, 0.05)], DACH - 0.002, 0.026, 0.006), wz.platte([runde(-0.270, 3.620, 0.270, 4.060, 0.04)], DACH + 0.022, 0.010, 0.004)), LACK, "dachluke")
   add(geom.merge([geom.merge(walze(0.012, x - 0.050, x + 0.050, DACH + 0.016, 3.548, 8), kiste(x - 0.045, DACH - 0.002, 3.500, x + 0.045, DACH + 0.008, 3.560)) for x in [-0.200, 0.200]] + [wz.griff(0.120, 0.030, 0.007).move(0, DACH + 0.030, 4.000)]), SCHWARZ, "dachluke beschlag")
@@ -307,7 +309,7 @@ fn tuer(o, scheibe = true) {
   add(geom.merge(fr(-0.020, 0.014, -0.006, 0.014, 0.004), fr(-0.003, 0.016, -0.052, 0.048, 0.0)), GUMMI, "fensterrahmen")
   if scheibe { add(an_flanke(flanke([_oben(fensterumriss(0.002))], -0.030, 0.012, 0.0)), GLAS, "scheibe") }
   // die Naht am Gurt, die Schrauben der Platte
-  let k = geom.cone(0.0135, 0.010, 6, 0.0108).rotate_z(-90)
+  let k = geom.cone(0.0135, 0.010, 5, 0.0108).rotate_z(-90)
   let l = [wz.naht([[B + 0.001, GURT, 3.448], [B + 0.001, GURT, 4.528]], 0.005)]
   add(geom.merge(l), LACK, "naht")
   let s = [k.move(B - 0.001, p[1], p[0]) for p in [[3.520, 1.810], [3.920, 1.810], [4.300, 1.810], [3.760, 1.560], [3.980, 1.390], [4.300, 1.390], [4.120, 1.600]]]
