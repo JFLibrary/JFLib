@@ -400,6 +400,26 @@ fn an_geparktem(s: &mut crate::t_verkehr::Strasse, sorte: Sorte, [spur, gegen]: 
     (nase, None)
 }
 
+/// two close behind each other come upon a parked car: how long until both are past (None: two minutes were not enough), else how near
+/// the one that stands is to the car
+fn zu_zweit(s: &mut crate::t_verkehr::Strasse, sorten: [Sorte; 2], spur: usize, [start, park]: [f64; 2]) -> (Option<u32>, f64) {
+    let auto = geparkt(&s.v.netz.clone(), spur, park);
+    let laengen = sorten.map(|x| x.werte());
+    s.v.nur_einer(sorten[0], spur as u16, start + laengen[0].hinten + laengen[1].vorn + 2.0);
+    let erster = s.v.wagen[0].clone();
+    s.v.nur_einer(sorten[1], spur as u16, start);
+    s.v.wagen.insert(0, erster);
+    let mut nase = f64::NAN;
+    for t in 0..120 * 60 {
+        s.v.wagen.truncate(2);
+        s.tick(&[auto]);
+        let noch = s.v.wagen.iter().filter(|f| f.route[f.i] == Stueck::Spur(spur as u16) && f.s - f.sorte.werte().hinten < park + auto.halb[1]).last();
+        let Some(f) = noch else { return (Some(t), 0.0) };
+        nase = park - auto.halb[1] - f.s - f.sorte.werte().vorn;
+    }
+    (None, nase)
+}
+
 fn parken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let eben = ohne_huegel(g)?;
     let (mut hang, mut flach) = (crate::t_verkehr::Strasse::auf(Some(g))?, crate::t_verkehr::Strasse::auf(Some(&eben))?);
@@ -430,8 +450,9 @@ fn parken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let je = if c.quick { 2 } else { 6 };
     let wahl: Vec<_> = (0..da).filter(|k| *k < je || *k + je >= da).map(|k| spuren[k]).collect();
     let (mut anders, mut lange, mut faelle, mut knapp) = ((0.0f64, String::new()), [0u32; 2], 0, f64::INFINITY);
+    let mut zwei = [0u32; 2];
     for (steigung, paar, orte) in &wahl {
-        for sorte in Sorte::ALLE {
+        for (nr, sorte) in Sorte::ALLE.into_iter().enumerate() {
             let (a, b) = (an_geparktem(&mut hang, sorte, *paar, *orte), an_geparktem(&mut flach, sorte, *paar, *orte));
             let wo = || format!("{sorte:?} in der {} bei {:.1} %", n.spuren[paar[0]].strasse, steigung * 100.0);
             faelle += 1;
@@ -445,9 +466,16 @@ fn parken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             if (a.0 - b.0).abs() > anders.0 {
                 anders = ((a.0 - b.0).abs(), wo());
             }
+            // (the second one does not follow the first up to the car, where it could not swing out any more)
+            let hinten = Sorte::ALLE[(nr + 1) % Sorte::ALLE.len()];
+            for (s, (l, boden)) in [&mut hang, &mut flach].into_iter().zip(zwei.iter_mut().zip(["", " ohne Hügel"])) {
+                let (t, nase) = zu_zweit(s, [sorte, hinten], paar[0], *orte);
+                c.check(t.is_some(), || format!("{hinten:?} hinter {}{boden} kommt an einem geparkten Wagen nicht vorbei: es steht {nase:.1} m davor", wo()));
+                *l = (*l).max(t.unwrap_or(0));
+            }
         }
     }
-    c.note(&format!("ein geparkter Wagen in {} Spuren von {:.1} bis {:.1} %, {faelle} Fälle: alle halten mindestens {knapp:.1} m davor, am Hang höchstens {:.0} cm anders als ohne Hügel ({}); ist der Gegenverkehr fort, sind sie nach höchstens {} s vorbei, ohne Hügel nach {} s", wahl.len(), wahl[0].0 * 100.0, wahl[wahl.len() - 1].0 * 100.0, anders.0 * 100.0, anders.1, lange[0] / 60, lange[1] / 60));
+    c.note(&format!("ein geparkter Wagen in {} Spuren von {:.1} bis {:.1} %, {faelle} Fälle: alle halten mindestens {knapp:.1} m davor, am Hang höchstens {:.0} cm anders als ohne Hügel ({}); ist der Gegenverkehr fort, sind sie nach höchstens {} s vorbei, ohne Hügel nach {} s; zwei hintereinander nach höchstens {} s, ohne Hügel nach {} s", wahl.len(), wahl[0].0 * 100.0, wahl[wahl.len() - 1].0 * 100.0, anders.0 * 100.0, anders.1, lange[0] / 60, lange[1] / 60, zwei[0] / 60, zwei[1] / 60));
     // the whole traffic with the tram behind the car, where the day's player leaves it (t_tag.rs), and at the end of that lane
     let q = [-617.31, 13.25];
     let spur = (0..n.spuren.len()).min_by(|&a, &b| n.spuren[a].weg.naechster(q).abstand.total_cmp(&n.spuren[b].weg.naechster(q).abstand)).ok_or("keine Spur")?;
@@ -457,6 +485,8 @@ fn parken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     for (park, huegel) in laeufe {
         let mut s = crate::t_verkehr::Strasse::auf(Some(if huegel { g } else { &eben }))?;
         let auto = geparkt(&s.v.netz.clone(), spur, park);
+        // (who is right behind it as it comes to stand there stays there: here nobody is)
+        s.v.wagen.retain(|f| f.route[f.i] != Stueck::Spur(spur as u16));
         let (mut steht, mut wer, mut dahinter) = (0u32, String::new(), 0usize);
         for _ in 0..minuten.unwrap_or(if c.quick { 2 } else { 6 }) * 3600 {
             s.tick(&[auto]);

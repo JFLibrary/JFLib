@@ -754,7 +754,7 @@ impl Verkehr {
         if let Some((l, v)) = self.vordermann(k).filter(|x| x.0 < 4.0) {
             out.push(alloc::format!("{l:.1} m hinter einem mit {v:.1} m/s"));
         }
-        for (l, i) in [false, true].iter().filter_map(|&p| self.im_weg(k, &u, 15.0, p)) {
+        for (l, i) in [false, true].iter().flat_map(|&p| self.im_weg(k, &u, 15.0, p)).flatten() {
             let h = &hindernisse[i];
             out.push(alloc::format!("{l:.1} m vor {:?} {} bei ({:.1}, {:.1}) mit {:.1} m/s", h.art, h.nr, h.ort.x, h.ort.z, h.tempo.length()));
         }
@@ -1017,18 +1017,21 @@ impl Verkehr {
     }
 
     /// what stands or walks in its corridor: the gap before it, what it is
-    /// (`leute`: the town's people, else everything but them)
-    fn im_weg(&self, k: usize, u: &Umfeld<'_>, weit: f64, leute: bool) -> Option<(f64, usize)> {
+    /// (`leute`: the town's people, else everything but them: the player's car by itself, then the nearest of the rest.  Another vehicle
+    /// that swings out round the car stands before it: did only the nearest count, the next one would follow that one up to the car,
+    /// too near to swing out itself, and stand there as long as the car does)
+    fn im_weg(&self, k: usize, u: &Umfeld<'_>, weit: f64, leute: bool) -> [Option<(f64, usize)>; 2] {
         let n = &*self.netz;
         let f = &self.wagen[k];
         let w = f.sorte.werte();
         let mitte = f.vor.wagen.pos;
-        let mut best: Option<(f64, usize)> = None;
+        let mut beide = [None; 2];
         let reich = w.vorn + weit + 3.0;
         for (i, h) in u.hindernisse.iter().enumerate() {
             if (h.art == Art::Passant) != leute {
                 continue;
             }
+            let best: &mut Option<(f64, usize)> = &mut beide[usize::from(h.art != Art::Wagen)];
             let verkehr = h.art == Art::Verkehr;
             // (the other vehicles: the one ahead and the junctions do it; only one that has swung out into this lane counts here)
             if verkehr && (h.nr == f.nr || !self.wagen.iter().any(|g| g.nr == h.nr && g.aus())) {
@@ -1076,7 +1079,7 @@ impl Verkehr {
                         // (what will be there in a moment: it need not stand before it already, only go slowly)
                         let luecke = if *t > 0.0 { luecke.max(1.2) } else { luecke };
                         if best.is_none_or(|b| luecke < b.0) {
-                            best = Some((luecke, i));
+                            *best = Some((luecke, i));
                         }
                         break;
                     }
@@ -1091,7 +1094,7 @@ impl Verkehr {
                     if (Vec3::new(p[0], h.ort.y, p[1]) - h.ort).length() < w.halb + LEIB + 0.04 {
                         let luecke = s - vorn + 0.6;
                         if best.is_none_or(|b| luecke < b.0) {
-                            best = Some((luecke, i));
+                            *best = Some((luecke, i));
                         }
                         break;
                     }
@@ -1108,12 +1111,12 @@ impl Verkehr {
                 if gleich > 0.8 && q[0] > 0.0 && q[0] < 5.0 && q[1] < -h.halb[1] + 0.3 {
                     let luecke = -h.halb[1] - q[1];
                     if luecke < weit && best.is_none_or(|b| luecke < b.0) {
-                        best = Some((luecke.max(0.0), i));
+                        *best = Some((luecke.max(0.0), i));
                     }
                 }
             }
         }
-        best
+        beide
     }
 
     /// round something that stands, on the left: how far aside and how long the swing is, if the road has the room (else it cannot be
@@ -1254,33 +1257,37 @@ impl Verkehr {
         let mut steht_vor = None;
         // (standing too it sees as far as the longest swing begins before something)
         for leute in [false, true] {
-            let Some((luecke, i)) = self.im_weg(k, u, weit.max(15.0), leute) else { continue };
-            let h = u.hindernisse[i];
-            let mut platz = 1.0;
-            if h.tempo.length() < 0.1 && steht_vor.is_none_or(|s: (Hindernis, f64)| luecke < s.1) {
-                steht_vor = Some((h, luecke));
-                // round something that stands there: from where the swing has its length up to it
-                let f = &self.wagen[k];
-                if f.quer_ziel == 0.0 && f.quer_bei(-w.hinten) == 0.0 && matches!(h.art, Art::Wagen | Art::Figur | Art::Passant) {
-                    if let Some((quer, lang, frei)) = self.vorbei(k, &h, bahn) {
-                        let braucht = lang - 0.9;
-                        if luecke > braucht {
-                            platz = braucht + 1.2;
-                            if frei && luecke < braucht + 4.0 && (h.art == Art::Wagen || f.gewartet > 3 * TAKTE) {
-                                self.wagen[k].schwenken(quer);
+            let da = self.im_weg(k, u, weit.max(15.0), leute);
+            for (luecke, i) in da.into_iter().flatten() {
+                let h = u.hindernisse[i];
+                let mut platz = 1.0;
+                if h.tempo.length() < 0.1 && steht_vor.is_none_or(|s: (Hindernis, f64)| luecke < s.1) {
+                    steht_vor = Some((h, luecke));
+                    // round something that stands there: from where the swing has its length up to it
+                    let f = &self.wagen[k];
+                    if f.quer_ziel == 0.0 && f.quer_bei(-w.hinten) == 0.0 && matches!(h.art, Art::Wagen | Art::Figur | Art::Passant) {
+                        if let Some((quer, lang, frei)) = self.vorbei(k, &h, bahn) {
+                            let braucht = lang - 0.9;
+                            if luecke > braucht {
+                                platz = braucht + 1.2;
+                                // (not while something else stands or drives before the car)
+                                let naeher = da.iter().flatten().any(|x| x.0 < luecke);
+                                if frei && !naeher && luecke < braucht + 4.0 && (h.art == Art::Wagen || f.gewartet > 3 * TAKTE) {
+                                    self.wagen[k].schwenken(quer);
+                                }
                             }
                         }
                     }
                 }
-            }
-            halten(luecke - platz, 0.0, &mut soll);
-            if luecke < platz + 0.1 {
-                soll = 0.0;
-            }
-            if !leute {
-                will = will.min(luecke - platz);
-            } else if luecke < 2.5 && winkt(self.wagen[k].gewartet) {
-                will = 0.0;
+                halten(luecke - platz, 0.0, &mut soll);
+                if luecke < platz + 0.1 {
+                    soll = 0.0;
+                }
+                if !leute {
+                    will = will.min(luecke - platz);
+                } else if luecke < 2.5 && winkt(self.wagen[k].gewartet) {
+                    will = 0.0;
+                }
             }
         }
         // over a square behind another one
