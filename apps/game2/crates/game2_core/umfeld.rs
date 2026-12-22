@@ -237,6 +237,8 @@ pub enum LautArt {
     Maschinenkanone,
     Raketenstart,
     Sprengung,
+    /// (wave 5, the story) the whistle of the arrival's train
+    Lokpfiff,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -258,6 +260,8 @@ pub enum DauerArt {
     Rotor { dreht: f64, last: f64, doppelt: bool },
     /// a jet's engines: how fast they turn 0 .. 1, their push 0 .. 1, the afterburner 0 .. 1
     Strahl { dreht: f64, schub: f64, nb: f64 },
+    /// (wave 5, the story) the arrival's engine: its speed, how much steam it lets off 0 .. 1
+    Lok { tempo: f64, dampf: f64 },
     /// hooves and iron tyres on cobbles: the speed (m/s)
     Gespann { tempo: f64 },
     /// people standing and talking: how many

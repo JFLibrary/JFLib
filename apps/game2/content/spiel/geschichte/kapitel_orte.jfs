@@ -9,8 +9,8 @@
 let orte = {
   markt: {ort: [-262.0, -0.15, -20.0], blick: [0.0, 1.0]},
   bahnhof: {ort: [-706.0, 0.0, 4.6], blick: [1.0, 0.0]},
-  // die Kammer hinter der Nische: man betritt sie aus der Halle des Rathauses
-  rathaus_kammer: {ort: [-231.73, 0.15, -57.11], blick: [0.0, 1.0]},
+  // die Kammer hinter der Nische: man betritt sie durch das Portal des Rathauses (in der Laube; seine Flügel sind gebacken und zu)
+  rathaus_kammer: {ort: [-232.55, 0.15, -49.35], blick: [0.0, 1.0]},
   // ---- das Schloss (baut jemand anders)
   // vor dem Tor, dort steht der Verwalter
   schloss_tor: nil,
@@ -40,9 +40,9 @@ let leute = [
   {name: "pfeiffer", hinweis: "Mit Ratsdiener Pfeiffer sprechen", dialog: "k_pfeiffer", art: "buerger", aussehen: 1206, haltung: "wartet",
     stellen: [{ort: [-236.6, 0.0, -44.2], blick: [-0.1, 0.99]}]},
   {name: "grabow", hinweis: "Mit Stellmacher Grabow sprechen", dialog: "k_grabow", art: "alter", aussehen: 1207, haltung: "steht",
-    stellen: [{ort: [578.0, 0.0, 795.0], blick: [0.6, -0.8]}]},
+    stellen: [{ort: [584.6, 0.0, 794.8], blick: [0.3, 0.95]}]},
   {name: "achenbach", hinweis: "Mit Frau Achenbach sprechen", dialog: "k_achenbach", art: "dame", aussehen: 1208, haltung: "steht",
-    stellen: [{ort: [664.0, 0.0, 797.5], blick: [0.0, 1.0]}]},
+    stellen: [{ort: [664.0, 0.02, 794.8], blick: [0.0, 1.0]}]},
   {name: "thiele", hinweis: "Mit dem Verwalter sprechen", dialog: "k_thiele", art: "alter", aussehen: 1209, haltung: "wartet",
     stellen: [{bei: "schloss_tor"}]},
   {name: "onkel", hinweis: "Mit dem Großonkel sprechen", dialog: "k_onkel", art: "alter", aussehen: 1210, haltung: "sitzt",

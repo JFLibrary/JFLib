@@ -7,7 +7,7 @@ node start
   if done(kapitel6) -> danach
   if flag(onkel.plan) and not flag(teil.blattgold) -> gold
   if flag(hinweis.wendt) -> bekannt
-  wendt: "Der Großneffe! Ich habe Sie gleich gesehen, vom Fenster aus, ich sehe alle gleich. Sie haben einen Koffer und keinen Hut."
+  wendt: "Der Großneffe! Ich habe Sie gleich gesehen, vom Fenster aus, ich sehe alle gleich. Sie hatten einen Koffer und keinen richtigen Hut."
   wendt: "Meine Kaminuhr ruckt. Ich bringe sie Ihnen vorbei, wenn Sie einmal nicht da sind. So hält man Leute nicht von der Arbeit ab."
   -> end
 

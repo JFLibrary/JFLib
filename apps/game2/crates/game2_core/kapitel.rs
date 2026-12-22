@@ -45,7 +45,7 @@ use crate::orte::Ort;
 use crate::passanten::{Art, Haltung};
 use crate::reparatur::{Banklaut, Laden, Wo};
 use crate::spiel::{Ereignis, Modus, Spiel, DT, REICHWEITE, TAKTE};
-use crate::umfeld::{Art as Hinderart, Hindernis};
+use crate::umfeld::{Art as Hinderart, Dauerlaut, DauerArt, Hindernis, Laut, LautArt};
 use crate::welt::{EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
 use crate::zug::{Phase as Zugphase, Zug};
 
@@ -62,6 +62,10 @@ pub const NR_GAST: u32 = 1_500_000;
 pub const NR_FILM: u32 = 2_000_000;
 /// how fast they turn (rad/s)
 const DREHEN: f64 = 4.0;
+/// the most points a customer takes round somebody; how long he waits before he does; when he says that he would like to pass
+const UM: usize = 4;
+const UM_NACH: u32 = 40;
+const VORBEI_NACH: u32 = 330;
 /// what was paid back with one instalment (Pfennig), the debt of the beginning
 const RATE: i64 = 2000;
 const SCHULDEN: i64 = 120_000;
@@ -75,7 +79,7 @@ pub struct Filmfigur {
     /// the way it has gone (its gait's phase)
     pub weg: f64,
     /// it has been placed once
-    da: bool,
+    pub da: bool,
 }
 
 /// a cutscene that runs
@@ -133,6 +137,9 @@ pub struct Gast {
     pub strecke: f64,
     /// ticks somebody stands in his way
     pub wartet: u32,
+    /// the points round whoever stands there, the next one last
+    pub um: [Vec3; UM],
+    pub um_n: u8,
     koerper: Option<BodyId>,
     ding: Option<Entity>,
 }
@@ -204,6 +211,25 @@ impl Kapitel {
         }
         // (the key held: it darkens while one holds it)
         s.max(f.halten as f64 / HALTEN as f64 * 0.6).clamp(0.0, 1.0)
+    }
+
+    /// where the door is the new arrival gets out of
+    fn tuer_ort(&self) -> Vec3 {
+        self.zug.as_ref().map_or(Vec3::ZERO, |z| self.daten.gleis.lage(z.s, crate::zug::TUER.0).transform_point(Vec3::new(1.4, 1.8, 0.0)))
+    }
+
+    /// the arrival's train as long as it is there: its engine, the carriages' wheels
+    pub fn dauerlaute(&self, out: &mut Vec<Dauerlaut>) {
+        let Some(z) = &self.zug else { return };
+        let g = &self.daten.gleis;
+        // (it works when it gains speed, it blows off a little when it stands)
+        let dampf = if z.a > 0.05 { 0.9 } else if z.v < 0.1 { 0.45 } else { 0.2 };
+        let (l, w) = (g.lage(z.s, 0), g.lage(z.s, 1));
+        let tempo = l.rot.rotate(Vec3::new(0.0, 0.0, z.v));
+        out.push(Dauerlaut { id: 11 << 32, art: DauerArt::Lok { tempo: z.v, dampf }, ort: l.pos, tempo });
+        if z.v > 0.2 {
+            out.push(Dauerlaut { id: 11 << 32 | 1, art: DauerArt::Bahn { tempo: z.v, last: 0.0 }, ort: w.pos, tempo });
+        }
     }
 
     /// the letterbox bars: 0 none, 1 full
@@ -315,6 +341,10 @@ impl Kapitel {
                 w.f64(g.tempo);
                 w.f64(g.strecke);
                 w.u32(g.wartet);
+                w.u8(g.um_n);
+                for p in &g.um[..g.um_n as usize] {
+                    w.vec3(*p);
+                }
             }
             None => w.bool(false),
         }
@@ -366,7 +396,13 @@ impl Kapitel {
                 3 => Gastphase::Geht,
                 _ => return Err(r.malformed("gast")),
             };
-            let g = Gast { kunde, weg, i, phase, ort: r.vec3()?, gier: r.finite()?, tempo: r.finite()?, strecke: r.finite()?, wartet: r.u32()?, koerper: None, ding: None };
+            let mut g = Gast { kunde, weg, i, phase, ort: r.vec3()?, gier: r.finite()?, tempo: r.finite()?, strecke: r.finite()?, wartet: r.u32()?, um: [Vec3::ZERO; UM], um_n: r.u8()?, koerper: None, ding: None };
+            if g.um_n as usize > UM {
+                return Err(r.malformed("gast"));
+            }
+            for p in &mut g.um[..g.um_n as usize] {
+                *p = r.vec3()?;
+            }
             if daten.besuch.wege.get(weg as usize).is_none_or(|w| i as usize >= w.len()) {
                 return Err(r.malformed("gast"));
             }
@@ -793,11 +829,11 @@ impl Spiel {
             let ort = self.boden_unter(p).unwrap_or(p);
             let v = q - p;
             let koerper = self.sim.add(RigidBody::kinematic(leib(), Iso::at(ort + Vec3::new(0.0, 0.9, 0.0))).with_layers(EBENE_LEUTE, u32::MAX)).ok();
-            k.gast = Some(Gast { kunde, weg: weg as u8, i: 1, phase: Gastphase::Kommt, ort, gier: atan2(-v.x, -v.z), tempo: 0.0, strecke: 0.0, wartet: 0, koerper, ding: None });
+            k.gast = Some(Gast { kunde, weg: weg as u8, i: 1, phase: Gastphase::Kommt, ort, gier: atan2(-v.x, -v.z), tempo: 0.0, strecke: 0.0, wartet: 0, um: [Vec3::ZERO; UM], um_n: 0, koerper, ding: None });
         }
         let Some(mut g) = k.gast else { return };
-        let weg = &d.besuch.wege[g.weg as usize];
-        let letzter = weg.len() - 1;
+        let g_weg = g.weg as usize;
+        let letzter = d.besuch.wege[g_weg].len() - 1;
         if g.koerper.is_none() {
             // (after a load)
             g.koerper = self.sim.add(RigidBody::kinematic(leib(), Iso::at(g.ort + Vec3::new(0.0, 0.9, 0.0))).with_layers(EBENE_LEUTE, u32::MAX)).ok();
@@ -810,6 +846,7 @@ impl Spiel {
         }
         // ---- his way: straight to the next point, never into somebody
         let ziel = match g.phase {
+            Gastphase::Kommt | Gastphase::Geht if g.um_n > 0 => Some(g.um[g.um_n as usize - 1]),
             Gastphase::Kommt | Gastphase::Geht => Some(punkt(g.weg as usize, g.i as usize)),
             _ => None,
         };
@@ -820,7 +857,9 @@ impl Spiel {
         if let Some(z) = ziel {
             let v = Vec3::new(z.x - g.ort.x, 0.0, z.z - g.ort.z);
             let l = v.length();
-            if l < 0.12 || l < 0.35 && g.i as usize != letzter && g.i != 0 {
+            if g.um_n > 0 && l < 0.03 {
+                g.um_n -= 1;
+            } else if g.um_n == 0 && (l < 0.12 || l < 0.35 && g.i as usize != letzter && g.i != 0) {
                 match (g.phase, g.i) {
                     (Gastphase::Kommt, i) if i as usize == letzter => {
                         g.phase = Gastphase::Steht;
@@ -854,7 +893,17 @@ impl Spiel {
                         halt = true;
                     }
                 }
+                // (close by somebody who stands is no reason to stop when the next steps go past him)
+                halt = halt && !self.strecke_frei(g.ort, g.ort + r * l.min(0.9), 0.24);
                 g.wartet = if halt { g.wartet + 1 } else { 0 };
+                // (somebody stays there: round him, when there is room; when not, he says so)
+                if g.wartet > 0 && g.wartet.is_multiple_of(UM_NACH) {
+                    self.vorbei(&mut g, |i| punkt(g_weg, i), letzter);
+                }
+                if g.wartet == VORBEI_NACH {
+                    let wer = self.werkbank.as_ref().map_or(String::new(), |b| b.daten.kunden[g.kunde as usize].wer.clone());
+                    self.melde("{} möchte gern vorbei.", alloc::vec![wer]);
+                }
                 tempo = if halt { 0.0 } else if dreht > 1.0 { 0.35 } else { schritt.min(0.5 + 1.6 * l) };
             }
         } else if let Gastphase::Nimmt(t) = g.phase {
@@ -924,6 +973,92 @@ impl Spiel {
     /// the ground under a point within a step's height
     fn boden_unter(&self, p: Vec3) -> Option<Vec3> {
         self.sim.world().ray_cast(p + Vec3::new(0.0, 0.6, 0.0), Vec3::new(0.0, -1.0, 0.0), 1.4, &Filter::mask(EBENE_WELT)).map(|(_, h)| h.point)
+    }
+
+    /// whether a person fits at a point: the ground no step off, no wall, nobody (each half a metre broad) nearer than `luft`
+    fn platz_da(&self, p: Vec3, hoch: f64, luft: f64) -> bool {
+        let Some(b) = self.boden_unter(Vec3::new(p.x, hoch, p.z)).filter(|b| (b.y - hoch).abs() < 0.35) else { return false };
+        let nah = self.hindernisse_jetzt().iter().filter(|o| o.nr != NR_GAST && (o.ort.y - hoch).abs() < 1.6).any(|o| {
+            let (s, c) = sincos(o.gier);
+            let (dx, dz) = (p.x - o.ort.x, p.z - o.ort.z);
+            let (x, z) = ((dx * c - dz * s).abs() - o.halb[0], (dx * s + dz * c).abs() - o.halb[1]);
+            let (x, z) = (x.max(0.0), z.max(0.0));
+            x * x + z * z < luft * luft
+        });
+        if nah {
+            return false;
+        }
+        let mut im = Vec::new();
+        self.sim.world().overlap(&Shape::capsule(0.56, 0.24), &Iso::at(b + Vec3::new(0.0, 1.05, 0.0)), &Filter::mask(EBENE_WELT), &mut im);
+        im.is_empty()
+    }
+
+    fn strecke_frei(&self, a: Vec3, b: Vec3, luft: f64) -> bool {
+        let v = b - a;
+        let n = 1 + (sqrt(v.x * v.x + v.z * v.z) / 0.15) as usize;
+        (1..=n).all(|i| {
+            let p = a + v * (i as f64 / n as f64);
+            self.platz_da(p, p.y, luft)
+        })
+    }
+
+    /// a customer's way round whoever stands before him: over the fewest points of a ring about that one to the next point of his
+    /// own way that is free (two may be left out); nothing changes when there is none
+    fn vorbei(&self, g: &mut Gast, punkt: impl Fn(usize) -> Vec3, letzter: usize) {
+        const RING: usize = 24;
+        const LUFT: f64 = 0.27;
+        let Some(o) = self.hindernisse_jetzt().iter().filter(|o| o.nr != NR_GAST).min_by(|a, b| (a.ort - g.ort).length().total_cmp(&(b.ort - g.ort).length())) else { return };
+        let mitte = o.ort;
+        let r = o.halb[0].max(o.halb[1]) * 1.42 + 0.33;
+        let ring: [Vec3; RING] = core::array::from_fn(|k| {
+            let (s, c) = sincos(k as f64 * (core::f64::consts::TAU / RING as f64));
+            Vec3::new(mitte.x + r * s, g.ort.y, mitte.z + r * c)
+        });
+        let frei: [bool; RING] = core::array::from_fn(|k| self.platz_da(ring[k], g.ort.y, LUFT));
+        let i = g.i as usize;
+        let kommt = g.phase == Gastphase::Kommt;
+        for ziel in (0..3).filter_map(|n| if kommt { Some(i + n).filter(|i| *i <= letzter) } else { i.checked_sub(n) }) {
+            let z = punkt(ziel);
+            let z = self.boden_unter(z).unwrap_or(z);
+            if !self.platz_da(z, z.y, LUFT) {
+                continue;
+            }
+            // (breadth first from the customer: the first point that sees the goal ends it)
+            let mut her = [u8::MAX; RING];
+            let mut tiefe = [0u8; RING];
+            let mut reihe: Vec<usize> = Vec::new();
+            for k in (0..RING).filter(|&k| frei[k] && self.strecke_frei(g.ort, ring[k], LUFT)) {
+                (her[k], tiefe[k]) = (k as u8, 1);
+                reihe.push(k);
+            }
+            let mut n = 0;
+            while n < reihe.len() {
+                let k = reihe[n];
+                n += 1;
+                if self.strecke_frei(ring[k], z, LUFT) {
+                    let (mut p, mut m) = (k, 0);
+                    loop {
+                        g.um[m] = ring[p];
+                        m += 1;
+                        if her[p] as usize == p {
+                            break;
+                        }
+                        p = her[p] as usize;
+                    }
+                    (g.um_n, g.i) = (m as u8, ziel as u8);
+                    return;
+                }
+                if tiefe[k] as usize == UM {
+                    continue;
+                }
+                for q in (0..RING).filter(|&q| frei[q]) {
+                    if her[q] == u8::MAX && self.strecke_frei(ring[k], ring[q], LUFT) {
+                        (her[q], tiefe[q]) = (k as u8, tiefe[k] + 1);
+                        reihe.push(q);
+                    }
+                }
+            }
+        }
     }
 
     /// what the town's life sees of the story (they stand like a parked thing: people go round them)
@@ -1010,17 +1145,21 @@ impl Spiel {
                 match n.as_str() {
                     "zug.ein" => {
                         if let Some(k) = self.kapitel.as_mut().filter(|k| k.zug.is_none()) {
-                            k.zug = Some(Zug::neu(&k.daten.gleis));
+                            let z = Zug::neu(&k.daten.gleis);
+                            self.laute.push(Laut { art: LautArt::Lokpfiff, ort: k.daten.gleis.lage(z.s, 0).pos });
+                            k.zug = Some(z);
                         }
                     }
                     "zug.tuer" => {
                         if let Some(z) = self.kapitel.as_mut().and_then(|k| k.zug.as_mut()) {
                             z.offen = true;
+                            self.laute.push(Laut { art: LautArt::Bahntuer, ort: self.kapitel.as_ref().map_or(Vec3::ZERO, |k| k.tuer_ort()) });
                         }
                     }
                     "zug.ab" => {
                         if let Some(z) = self.kapitel.as_mut().and_then(|k| k.zug.as_mut()) {
                             z.abfahren();
+                            self.laute.push(Laut { art: LautArt::Bahntuer, ort: self.kapitel.as_ref().map_or(Vec3::ZERO, |k| k.tuer_ort()) });
                         }
                     }
                     "tilgen" => self.tilgen(),

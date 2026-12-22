@@ -19,6 +19,7 @@ bars 0 1
 # ---- 2: vom Bahnsteig
 camera 540 eye -788.6 1.9 27.5 target -791.4 2.4 -30
 camera 1380 eye -788.7 1.8 26 target -791.0 2.0 4 ease out
+camera 1439 eye -788.7 1.8 26 target -791.0 2.0 4
 path brandes 540
   point -788.4 0.35 19.5 speed 1.1 wait 240
   point -788.5 0.35 14.5
@@ -32,7 +33,7 @@ path held 1380
   point -790.2 1.13 0.0 speed 0.75 wait 8
   point -790.05 0.75 0.0 speed 0.8
   point -789.4 0.35 0.05 speed 1.1 wait 40
-  point -787.4 0.35 0.8 speed 1.2
+  point -788.5 0.35 -0.55 speed 1.2
 # ---- 4: vor dem Bahnhof
 camera 2040 eye -763.2 2.0 11.4 target -750 1.6 3.0 fov 55
 camera 2699 eye -761.4 3.0 13.4 target -738 1.7 1.0 ease inout

@@ -10,7 +10,7 @@ node start
   if done(kapitel5) -> warten
   if flag(teile.da) -> warten
   if flag(onkel.plan) -> liste
-  onkel: "Setz dich auf die Kiste. Nicht auf die, da ist der Bürgermeister drin."
+  onkel: "Setz Dich auf die Kiste. Nicht auf die, da ist der Bürgermeister drin."
   -> frage
 
 node frage

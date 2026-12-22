@@ -975,6 +975,9 @@ impl Spiel {
         if let Some(l) = &self.leben {
             l.dauerlaute(out);
         }
+        if let Some(k) = &self.kapitel {
+            k.dauerlaute(out);
+        }
         // (Munster)
         for p in self.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.drehzahl > 100.0) {
             if let (Some(f), Some(b)) = (&p.flug, &p.bau.luft) {
