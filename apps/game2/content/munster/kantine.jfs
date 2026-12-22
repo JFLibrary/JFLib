@@ -1,0 +1,93 @@
+// (Munster) Die Kantine der Kaserne, 34 x 16 m: ein eingeschossiger Bau der 1970er Jahre, gelb verputzt auf einem Sockel aus Klinker, große Scheiben
+// zum Weg (+z), der Saal höher als der Rest mit einem Fensterband, hinten die Küche mit Rampe, auf dem Dach ihre Abluft.  Die Kästen in masse.jfs.
+//   modeltool kantine.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let k = import("kasernenbau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Kantine")
+mat.nimm(["putz_gelb", "putz_grau", "klinker_sockel", "sichtbeton", "platten", "dachpappe", "blech_grau", "zink", "stahl", "stahl_gelb", "stahl_weiss", "stahl_dunkel", "fensterrahmen", "fensterglas", "tuer", "blech_tor", "leuchte", "farbe_weiss",
+  "farbe_schwarz", "holz", "karton", "scheibe_oliv"])
+let s = b.neu()
+let H = 3.9
+// ---- der flache Teil: 34 x 13 m (z -7,5 bis 5,5), vorn Scheiben bis fast zum Boden, der Eingang
+let of = {vorn: [], hinten: [], links: [], rechts: []}
+for i in 0..8 {
+  let x = -14.7 + 4.2 * i
+  if i != 3 { of.vorn.push({x: x, y: 0.75, b: 3.4, h: 2.35, fl: 4, spr: 1}) }
+}
+for i in 0..6 { of.hinten.push({x: -14.0 + 4.6 * i, y: 1.9, b: 2.4, h: 1.1, fl: 3}) }
+for z in [-3.0, 3.0] {
+  of.links.push({x: z, y: 1.2, b: 2.4, h: 1.6, fl: 3})
+  of.rechts.push({x: z, y: 1.2, b: 2.4, h: 1.6, fl: 3})
+}
+let um = fn(m) { return m.move(0, 0, -1.0) }
+let v = b.vorn(5.5)
+let h = b.hinten(-7.5)
+let TX = -2.1
+k.mauer(s, v, 34.0, -0.4, H, [{x: TX, y: 0.18, b: 3.0, h: 2.6, fl: 3, glas: true}], of.vorn, "putz_gelb")
+k.mauer(s, h, 34.0, -0.4, H, [{x: 13.4, y: 1.05, b: 1.2, h: 2.1}, {x: 10.6, y: 1.05, b: 2.6, h: 2.5, art: "tor"}], [o for o in of.hinten if o.x < 8.5], "putz_gelb")
+k.mauer(s, fn(m) { return um(b.links(17)(m)) }, 12.4, -0.4, H, [], of.links, "putz_gelb")
+k.mauer(s, fn(m) { return um(b.rechts(-17)(m)) }, 12.4, -0.4, H, [], of.rechts, "putz_gelb")
+b.dazu(s, "sockel", "klinker_sockel", geom.merge(kasten(-17.03, -0.4, 5.4, TX - 1.5, 0.6, 5.53), kasten(TX + 1.5, -0.4, 5.4, 17.03, 0.6, 5.53), kasten(-17.03, -0.4, -7.53, -14.0, 0.6, -7.4), kasten(-12.8, -0.4, -7.53, -11.9, 0.6, -7.4), kasten(-9.3, -0.4, -7.53, 17.03, 0.6, -7.4),
+  kasten(-17.03, -0.4, -7.4, -16.9, 0.6, 5.4), kasten(16.9, -0.4, -7.4, 17.03, 0.6, 5.4)))
+k.flachdach(s, -17.0, -7.5, 17.0, 5.5, H, 0.35)
+// ---- der Saal: 17 x 8 m, 1,7 m höher, ringsum ein Band aus Fenstern
+let S0 = H + 0.20
+let sf = [{x: -6.0, y: S0 + 0.45, b: 5.2, h: 0.9, fl: 5}, {x: 0.0, y: S0 + 0.45, b: 5.2, h: 0.9, fl: 5}, {x: 6.0, y: S0 + 0.45, b: 5.2, h: 0.9, fl: 5}]
+let sa = fn(m) { return m.move(-4.0, 0, -0.4) }
+k.mauer(s, fn(m) { return sa(b.vorn(4)(m)) }, 18.4, S0, S0 + 1.75, [], sf, "putz_grau", "saal wand")
+k.mauer(s, fn(m) { return sa(b.hinten(-4)(m)) }, 18.4, S0, S0 + 1.75, [], sf, "putz_grau", "saal wand")
+k.mauer(s, fn(m) { return sa(b.links(9.2)(m)) }, 7.4, S0, S0 + 1.75, [], [], "putz_grau", "saal wand")
+k.mauer(s, fn(m) { return sa(b.rechts(-9.2)(m)) }, 7.4, S0, S0 + 1.75, [], [], "putz_grau", "saal wand")
+k.flachdach(s, -13.2, -4.4, 5.2, 3.6, S0 + 1.75, 0.30)
+// ---- vorn: ein Vorplatz, das Vordach über dem Eingang auf vier Stützen, das Schild
+b.dazu(s, "vorplatz", "platten", kasten(-16.0, -0.4, 5.5, 12.0, 0.06, 8.45))
+b.dazu(s, "schwelle", "sichtbeton", kasten(TX - 1.7, -0.3, 5.2, TX + 1.7, 0.18, 6.6))
+b.dazu(s, "vordach", "sichtbeton", kasten(TX - 2.8, 3.15, 5.5, TX + 2.8, 3.35, 8.3))
+b.dazu(s, "vordach blech", "zink", kasten(TX - 2.84, 3.35, 5.5, TX + 2.84, 3.39, 8.34))
+for q in [-1, 1] { b.dazu(s, "vordach stuetze", "stahl", geom.cylinder(0.05, 3.10, 14).move(TX + q * 2.5, 0.05, 8.0)) }
+for q in [-1, 1] { b.dazu(s, "lampe", "leuchte", kasten(TX + q * 1.2 - 0.5, 3.10, 6.7, TX + q * 1.2 + 0.5, 3.15, 6.9)) }
+k.schrift(s, fn(m) { return m.move(0, 0, 8.34) }, TX, 3.52, "KANTINE", 0.52)
+b.dazu(s, "schild halter", "stahl_dunkel", geom.merge(kasten(TX - 1.0, 3.39, 8.24, TX - 0.94, 4.0, 8.34), kasten(TX + 0.94, 3.39, 8.24, TX + 1.0, 4.0, 8.34)))
+// Tische im Freien
+for x in [-12.6, -7.9, 4.4, 9.0] {
+  b.dazu(s, "tisch", "holz", geom.merge(kasten(x - 0.9, 0.72, 6.65, x + 0.9, 0.77, 7.45), kasten(x - 0.9, 0.44, 6.05, x + 0.9, 0.48, 6.33), kasten(x - 0.9, 0.44, 7.77, x + 0.9, 0.48, 8.05)))
+  b.dazu(s, "tisch gestell", "stahl_dunkel", geom.merge([kasten(x + a - 0.03, 0.06, 6.15, x + a + 0.03, 0.10, 7.95) for a in [-0.6, 0.6]] + [kasten(x + a - 0.03, 0.10, z - 0.03, x + a + 0.03, y, z + 0.03) for a in [-0.6, 0.6] for z in [6.19]  for y in [0.44]]
+    + [kasten(x + a - 0.03, 0.10, 7.88, x + a + 0.03, 0.44, 7.94) for a in [-0.6, 0.6]] + [kasten(x + a - 0.03, 0.10, 7.02, x + a + 0.03, 0.72, 7.08) for a in [-0.6, 0.6]]))
+}
+// ---- hinten: die Rampe der Küche mit Stufen, Geländer, Paletten; Tonnen
+b.dazu(s, "rampe", "sichtbeton", kasten(-15.4, -0.4, -8.0, -7.6, 1.05, -7.5))
+b.dazu(s, "rampe kante", "stahl_gelb", kasten(-15.4, 0.95, -8.02, -7.6, 1.06, -8.0))
+// ---- auf dem Dach: Abluft der Küche, ihr Kanal, ein Oberlicht, eine Klimakiste
+let R = H + 0.26
+b.dazu(s, "abluft", "zink", geom.merge(kasten(-14.6, R, -6.2, -12.4, R + 1.2, -4.6), kasten(8.2, R, -5.6, 9.8, R + 1.0, -4.2)))
+b.dazu(s, "abluft rohr", "zink", geom.merge(geom.cylinder(0.32, 2.3, 18).move(-13.5, R + 1.15, -5.4), geom.cone(0.52, 0.22, 18, 0.10).move(-13.5, R + 3.55, -5.4), geom.cylinder(0.05, 0.25, 8).move(-13.5, R + 3.40, -5.4)))
+b.dazu(s, "oberlicht", "leuchte", geom.merge([geom.sphere(0.6, 16, 8).scale(1, 0.55, 1).move(x, R - 0.28, 1.6) for x in [8.5, 11.5, 14.5]]))
+b.dazu(s, "oberlicht rahmen", "stahl_weiss", geom.merge([geom.region([[[x - 0.75, -2.35], [x + 0.75, -2.35], [x + 0.75, -0.85], [x - 0.75, -0.85]], [[x - 0.62, -2.22], [x + 0.62, -2.22], [x + 0.62, -0.98], [x - 0.62, -0.98]]], 0.18).rotate_x(-90).move(0, R, 0) for x in [8.5, 11.5, 14.5]]))
+b.fallrohr(s, 16.7, 5.56, 0.02, H)
+b.fallrohr(s, -16.6, 5.56, 0.02, H)
+b.fallrohr(s, 16.4, -7.56, 0.02, H)
+b.wandlampe(s, h, 12.0, 3.62)
+b.fertig(s)
+b.regeln()
+k.regeln()
+k.hausregeln()
+model.allow("saal*", ["saal*", "dachplatte", "dachpappe", "dachblech"], 0.35)
+model.allow("wand", ["tor*", "schwelle", "vordach*", "rampe"], 0.35)
+model.allow("schwelle", ["vorplatz", "sockel", "eingang*", "wand"], 0.4)
+model.allow("vordach*", ["vordach*", "schild halter", "vorplatz"], 0.1)
+model.allow("schild*", ["schild*", "vordach*"], 0.05)
+model.allow("tisch*", "tisch*", 0.02)
+model.allow("rampe*", ["rampe*", "sockel", "wand"], 0.1)
+model.allow("abluft*", ["abluft*", "dachpappe"], 0.3)
+model.allow("oberlicht*", ["oberlicht*", "dachpappe", "dachplatte"], 0.5)
+model.allow("sockel", "vorplatz", 0.05)
+model.allow("fallrohr", ["dachplatte", "vorplatz"], 0.1)
+model.exempt(["tisch*", "vorplatz", "schild halter", "abluft*"], ["free_end", "floats"])
+model.expect_fit()
+model.budget(24000)
+model.camera("vorn", [8, 1.75, 27], [0, 2.4, 0], 62, 1800, 900)
+model.camera("schraeg", [28, 11, 24], [1, 2, 0], 48, 1600, 900)
+model.camera("hinten", [-24, 5, -22], [-3, 2, 0], 52, 1600, 900)

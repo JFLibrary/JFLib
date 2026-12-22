@@ -59,7 +59,44 @@ uh_tiger_wrack2 fahrzeuge/uh_tiger.jfs teile=1 zustand=ausgebrannt
 tigre_had fahrzeuge/tigre_had.jfs teile=1
 tigre_had_wrack1 fahrzeuge/tigre_had.jfs teile=1 zustand=beschaedigt
 tigre_had_wrack2 fahrzeuge/tigre_had.jfs teile=1 zustand=ausgebrannt
-munster_kaserne munster/kaserne.jfs
+munster_werkstatt munster/werkstatt.jfs
+munster_unterstand_1 munster/unterstand.jfs nummer=1
+munster_unterstand_2 munster/unterstand.jfs nummer=2
+munster_garagen munster/garagen.jfs
+munster_waschplatte munster/waschplatte.jfs
+munster_lagerhaus munster/lagerhaus.jfs
+munster_heizhaus munster/heizhaus.jfs
+munster_trafo munster/trafo.jfs
+munster_stab munster/stab.jfs
+munster_kaserne_1 munster/kaserne.jfs nummer=1
+munster_kaserne_4 munster/kaserne.jfs art=1 nummer=4
+munster_unterkunft_2 munster/unterkunft_b.jfs art=1 nummer=2
+munster_unterkunft_3 munster/unterkunft_b.jfs art=2 nummer=3
+munster_kantine munster/kantine.jfs
+munster_sanitaet munster/sanitaet.jfs
+munster_bunker munster/bunker.jfs
+munster_kasernentor munster/kasernentor.jfs
+munster_k_bank munster/kasernenklein.jfs art=bank
+munster_k_radstand munster/kasernenklein.jfs art=radstand
+munster_k_muell munster/kasernenklein.jfs art=muell
+munster_k_mast munster/kasernenklein.jfs art=mast
+munster_k_hecke munster/kasernenklein.jfs art=hecke
+munster_k_tisch munster/kasernenklein.jfs art=tisch
+munster_k_huette munster/kasernenklein.jfs art=huette
+munster_k_ballkorb munster/kasernenklein.jfs art=ballkorb
+munster_k_wegelampe munster/kasernenklein.jfs art=wegelampe
+munster_k_tafel munster/kasernenklein.jfs art=tafel
+munster_k_hydrant munster/kasernenklein.jfs art=hydrant
+munster_k_huerden munster/kasernenklein.jfs art=huerden
+munster_k_eskaladierwand munster/kasernenklein.jfs art=eskaladierwand
+munster_k_balken munster/kasernenklein.jfs art=balken
+munster_k_kriechbahn munster/kasernenklein.jfs art=kriechbahn
+munster_k_klettergeruest munster/kasernenklein.jfs art=klettergeruest
+munster_k_reifenbahn munster/kasernenklein.jfs art=reifenbahn
+munster_k_wegweiser_1 munster/kasernenklein.jfs art=wegweiser nr=1
+munster_k_wegweiser_2 munster/kasernenklein.jfs art=wegweiser nr=2
+munster_k_wegweiser_3 munster/kasernenklein.jfs art=wegweiser nr=3
+munster_belag munster/belag.jfs
 munster_wache munster/wache.jfs
 munster_tanklager munster/tanklager.jfs
 munster_flugleitung munster/flugleitung.jfs

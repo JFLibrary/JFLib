@@ -1,0 +1,63 @@
+// (Munster) Der Eingang des Munitionsbunkers: eine Stirnwand aus Beton vor dem Erdwall (den hebt das Gelände: crates/game2_core/kaserne.rs WALL),
+// 12 m breit und 5,6 m hoch, die Flügel fallen zu den Seiten ab bis 15 m; darin zwei Stahltore und eine Tür, davor Poller.  Die Wand steht mittig
+// auf z = 0, vorn +z, 1,2 m dick.  Die Kästen in masse.jfs.
+//   modeltool bunker.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let k = import("kasernenbau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Munitionsbunker")
+mat.nimm(["sichtbeton", "zink", "stahl", "stahl_gelb", "stahl_gruen", "stahl_dunkel", "stahl_rot", "leuchte", "farbe_weiss", "farbe_schwarz", "farbe_gelb", "rost"])
+let s = b.neu()
+let u = [[-15.0, -0.5], [15.0, -0.5], [15.0, 0.9], [9.0, 4.6], [6.0, 5.6], [-6.0, 5.6], [-9.0, 4.6], [-15.0, 0.9]]
+let loch = fn(x, l, h) { return [[x - l / 2, 0.0], [x + l / 2, 0.0], [x + l / 2, h], [x - l / 2, h]] }
+b.dazu(s, "wand", "sichtbeton", geom.region([u, loch(-3.2, 3.4, 3.4), loch(2.2, 3.4, 3.4), loch(5.2, 1.2, 2.2)], 1.2).move(0, 0, -0.6))
+b.dazu(s, "rueckseite", "stahl_dunkel", kasten(-5.2, -0.1, -0.58, 6.0, 3.6, -0.5))
+b.dazu(s, "kappe", "sichtbeton", geom.sweep(profile.rect(1.36, 0.16), [[-15.05, 0.93, 0], [-9.0, 4.68, 0], [-6.0, 5.68, 0], [6.0, 5.68, 0], [9.0, 4.68, 0], [15.05, 0.93, 0]]))
+// ---- die Tore: je zwei schwere Flügel mit Rippen, Bändern, Riegel und Vorhängeschloss
+for x in [-3.2, 2.2] {
+  for q in [-1, 1] {
+    b.dazu(s, "tor", "stahl_gruen", kasten(math.min(x + q * 0.01, x + q * 1.69), 0.03, 0.12, math.max(x + q * 0.01, x + q * 1.69), 3.38, 0.24))
+    let r = []
+    for y in [0.35, 1.25, 2.15, 3.05] { r.push(kasten(math.min(x + q * 0.12, x + q * 1.60), y, 0.24, math.max(x + q * 0.12, x + q * 1.60), y + 0.09, 0.30)) }
+    b.dazu(s, "tor rippe", "stahl_gruen", geom.merge(r))
+    b.dazu(s, "tor band", "stahl_dunkel", geom.merge(kasten(math.min(x + q * 1.50, x + q * 1.70), 0.50, 0.24, math.max(x + q * 1.50, x + q * 1.70), 0.72, 0.29), kasten(math.min(x + q * 1.50, x + q * 1.70), 2.65, 0.24, math.max(x + q * 1.50, x + q * 1.70), 2.87, 0.29)))
+  }
+  b.dazu(s, "tor riegel", "stahl_dunkel", geom.merge(kasten(x - 0.55, 1.62, 0.24, x + 0.55, 1.74, 0.31), kasten(x - 0.07, 1.44, 0.24, x + 0.07, 1.62, 0.30)))
+  b.dazu(s, "warnrand", "farbe_gelb", geom.region([[[x - 1.86, 0.0], [x + 1.86, 0.0], [x + 1.86, 3.56], [x - 1.86, 3.56]], [[x - 1.70, 0.0], [x + 1.70, 0.0], [x + 1.70, 3.40], [x - 1.70, 3.40]]], 0.006).move(0, 0, 0.6))
+}
+b.dazu(s, "tor", "stahl_gruen", kasten(4.60, 0.03, 0.12, 5.80, 2.18, 0.20))
+b.dazu(s, "tor riegel", "stahl_dunkel", kasten(4.70, 1.02, 0.20, 4.88, 1.08, 0.26))
+// ---- Schilder, Lampen, Löscher, Erdungsschiene
+k.schrift(s, b.vorn(0.6), -0.5, 4.05, "MUNITION", 0.46)
+b.dazu(s, "zeichen", "farbe_gelb", geom.extrude([[-0.42, 0.0], [0.42, 0.0], [0.0, 0.73]], 0.012).move(-0.5, 2.45, 0.606))
+b.dazu(s, "zeichen innen", "farbe_schwarz", geom.merge(kasten(-0.545, 2.72, 0.612, -0.455, 2.95, 0.616), kasten(-0.545, 2.58, 0.612, -0.455, 2.66, 0.616)))
+b.dazu(s, "schild rauchen", "farbe_weiss", geom.cylinder(0.24, 0.012, 28).rotate_x(90).move(-0.5, 2.05, 0.6))
+b.dazu(s, "schild rauchen ring", "stahl_rot", geom.region([[[0.24 * math.cos_deg(15 * i), 0.24 * math.sin_deg(15 * i)] for i in 0..24], [[0.18 * math.cos_deg(15 * i), 0.18 * math.sin_deg(15 * i)] for i in 0..24]], 0.006).move(-0.5, 2.05, 0.612))
+b.dazu(s, "schild rauchen balken", "stahl_rot", kasten(-0.20, -0.028, 0.0, 0.20, 0.028, 0.006).rotate_z(-45).move(-0.5, 2.05, 0.612))
+for x in [-5.6, 4.35] {
+  b.dazu(s, "wandlampe", "stahl_dunkel", kasten(x - 0.16, 3.7, 0.6, x + 0.16, 3.84, 0.75))
+  b.dazu(s, "wandlampe glas", "leuchte", kasten(x - 0.13, 3.67, 0.62, x + 0.13, 3.7, 0.74))
+}
+b.dazu(s, "schiene", "zink", kasten(-5.9, 0.5, 0.6, -5.2, 0.56, 0.63))
+// ---- Poller vor den Pfeilern zwischen den Toren
+for x in [-5.6, -0.5, 4.3] {
+  b.dazu(s, "poller", "stahl_gelb", geom.merge(geom.cylinder(0.11, 1.35, 16).move(x, -0.35, 1.15), geom.cone(0.11, 0.05, 16, 0.05).move(x, 1.0, 1.15)))
+  b.dazu(s, "poller streifen", "farbe_schwarz", geom.merge([geom.lathe([[0.10, y], [0.114, y], [0.114, y + 0.16], [0.10, y + 0.16], [0.10, y]], 16).move(x, 0, 1.15) for y in [0.35, 0.70]]))
+}
+b.fertig(s)
+b.regeln()
+model.allow("tor*", ["tor*"], 0.05)
+model.allow("tor*", "wand", 0.02)
+model.allow("rueckseite", "wand", 0.7)
+model.allow("kappe", ["wand", "kappe"], 0.35)
+model.allow("poller*", "poller*", 0.1)
+model.allow("schild*", "schild*", 0.02)
+model.allow("zeichen*", "zeichen*", 0.02)
+model.exempt(["poller streifen", "warnrand", "wand", "schild rauchen ring"], ["open"])
+model.exempt("poller", ["floats", "free_end"])
+model.expect_fit()
+model.budget(6000)
+model.camera("vorn", [5, 1.75, 18], [0, 2.3, 0], 62, 1800, 900)
+model.camera("nah", [-6.5, 1.75, 7], [-0.6, 2.0, 0], 62, 1600, 1000)

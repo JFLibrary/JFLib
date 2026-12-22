@@ -1,0 +1,301 @@
+// (Munster) Die Werkstatt der Kaserne, 56 x 30 m: links (x -28 bis 14) eine Halle, 10,2 m bis zum First, mit fünf Spuren, vorn (+z) fünf Tore von
+// 5,6 x 5,4 m, alle offen; die Spuren 1 und 2 gehen durch, an den drei anderen steht hinten Werkbank, Motorbock, Regal; unter Spur 3 eine Grube
+// mit Gitterrost, über allen ein Brückenkran von 12,5 t.  Rechts (x 14 bis 28) ein Anbau aus Klinker mit Büros und Ersatzteillager (nur außen).
+// Die Kästen in masse.jfs, die Spuren und die Grube auch in crates/game2_core/kaserne.rs.
+//   modeltool werkstatt.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let k = import("kasernenbau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Werkstatt")
+mat.nimm(["hallenboden", "sichtbeton", "klinker", "klinker_sockel", "putz_innen", "blech", "blech_dach", "blech_grau", "blech_tor", "stahl", "stahl_gelb", "stahl_rot", "stahl_weiss", "stahl_dunkel", "stahl_blau",
+  "zink", "fensterrahmen", "fensterglas", "leuchte", "farbe_weiss", "farbe_gelb", "farbe_schwarz", "farbe_rot", "holz", "gummi", "tuer", "schlauch", "dachpappe", "motor", "karton", "rost", "scheibe_oliv"])
+let s = b.neu()
+let SPUR = [-23.8, -15.4, -7.0, 1.4, 9.8]
+let TB = 2.8       // die halbe Breite eines Tors
+let TH = 5.4       // seine Höhe
+let TR = 8.4       // die Traufe (Unterseite des Dachs bei |z| = 15)
+let FI = 9.75      // der First
+let unter = fn(z) { return FI - (FI - TR) * math.abs(z) / 15.0 }
+
+// ---- der Boden: eine Platte, um die Grube herum; gelbe Striche an den Spuren, dazwischen gehen Menschen
+let boden = [[[-28, -15], [14, -15], [14, 15], [-28, 15]], [[-7.5, -7], [-6.5, -7], [-6.5, 9], [-7.5, 9]]]
+b.dazu(s, "boden", "hallenboden", geom.region(boden, 0.45).rotate_x(90))
+for x in SPUR {
+  for q in [-1, 1] { b.dazu(s, "strich", "farbe_gelb", kasten(x + q * 2.45 - 0.06, 0.0, x < -12 ? -14.2 : -10.4, x + q * 2.45 + 0.06, 0.006, 14.2)) }
+}
+// die Rinne vor den Toren, ihr Rost
+b.dazu(s, "rinnenrost", "stahl_dunkel", kasten(-27.4, 0.0, 14.30, 13.4, 0.008, 14.52))
+// ---- die Grube: Wände, Boden, eine Leiter, Nischen mit Licht; darüber der Rost aus Stäben in einem Rahmen
+b.dazu(s, "grube", "sichtbeton", geom.merge(kasten(-7.7, -1.8, -7.2, -7.5, -0.45, 9.2), kasten(-6.5, -1.8, -7.2, -6.3, -0.45, 9.2), kasten(-7.5, -1.8, -7.2, -6.5, -0.45, -7.0), kasten(-7.5, -1.8, 9.0, -6.5, -0.45, 9.2), kasten(-7.5, -1.8, -7.0, -6.5, -1.7, 9.0)))
+let rost = [kasten(-7.5, -0.05, -7.0, -7.42, 0.004, 9.0), kasten(-6.58, -0.05, -7.0, -6.5, 0.004, 9.0)]
+for i in 0..91 { rost.push(kasten(-7.42, -0.045, -6.96 + 0.1755 * i, -6.58, 0.0, -6.925 + 0.1755 * i)) }
+for i in 0..3 { rost.push(kasten(-7.22 + 0.22 * i - 0.015, -0.09, -7.0, -7.22 + 0.22 * i + 0.015, -0.045, 9.0)) }
+b.dazu(s, "grubenrost", "stahl", geom.merge(rost))
+for i in 0..5 { b.dazu(s, "grubenlicht", "leuchte", kasten(-7.5, -0.75, -5.6 + 3.2 * i, -7.47, -0.60, -4.7 + 3.2 * i)) }
+let lt = [kasten(-7.2, -1.7, -6.96, -7.15, -0.044, -6.925), kasten(-6.85, -1.7, -6.96, -6.8, -0.044, -6.925)]
+for i in 0..5 { lt.push(kasten(-7.15, -1.45 + 0.28 * i, -6.955, -6.85, -1.42 + 0.28 * i, -6.925)) }
+b.dazu(s, "grubenleiter", "stahl_gelb", geom.merge(lt))
+
+// ---- das Tragwerk: sechs Rahmen, der Kran auf seinen Schienen, Pfetten
+let RX = [-27.68, -19.6, -11.2, -2.8, 5.6, 13.46]
+let profil = b.traeger(0.30, 0.36, 0.014, 0.024)
+for x in RX {
+  // (an den Enden steht der Schutz dicht an der Wand: schmaler)
+  let sb = x < -27 || x > 13 ? 0.17 : 0.20
+  for q in [-1, 1] {
+    b.dazu(s, "stuetze", "stahl", geom.prism(profil, unter(14.36) - 0.34).move(x, 0.0, q * 14.36))
+    b.dazu(s, "stuetze", "stahl", kasten(x - 0.24, 0.0, math.min(q * 14.14, q * 14.60), x + 0.24, 0.025, math.max(q * 14.14, q * 14.60)))
+    // die Konsole der Kranbahn, unten ein gelber Anfahrschutz
+    b.dazu(s, "konsole", "stahl", geom.extrude([[0, 0], [0, -0.70], [0.12, -0.70], [0.62, -0.14], [0.62, 0]], 0.022).rotate_y(q > 0 ? 90 : -90).move(x, 6.62, q * 14.18))
+    b.dazu(s, "anfahrschutz", "stahl_gelb", geom.region([[[-sb, -0.23], [sb, -0.23], [sb, 0.23], [-sb, 0.23]], [[-sb + 0.012, -0.19], [sb - 0.012, -0.19], [sb - 0.012, 0.19], [-sb + 0.012, 0.19]]], 1.2).rotate_x(-90).move(x, 0.026, q * 14.36))
+    for j in 0..2 { b.dazu(s, "anfahrschutz streifen", "farbe_schwarz", geom.region([[[-sb - 0.004, -0.234], [sb + 0.004, -0.234], [sb + 0.004, 0.234], [-sb - 0.004, 0.234]], [[-sb, -0.23], [sb, -0.23], [sb, 0.23], [-sb, 0.23]]], 0.17).rotate_x(-90).move(x, 0.32 + 0.42 * j, q * 14.36)) }
+    // der Riegel unter dem Dach
+    b.dazu(s, "riegel", "stahl", b.balken(b.traeger(0.20, 0.34, 0.012, 0.02), [x, unter(14.56) - 0.17, q * 14.56], [x, FI - 0.17, 0]))
+    b.dazu(s, "riegel", "stahl", geom.extrude([[0, 0.0], [0, -0.8], [0.08, -0.8], [1.6, 0.144]], 0.014).rotate_y(q > 0 ? 90 : -90).move(x, unter(14.18) - 0.33, q * 14.18))
+  }
+}
+for i in 0..6 {
+  let z = 2.6 + 2.36 * i
+  for q in [-1, 1] { b.dazu(s, "pfette", "stahl", kasten(-27.9, unter(z) - 0.004, q * z - 0.05, 13.7, unter(z) + 0.144, q * z + 0.05)) }
+}
+// die Kranbahn: zwei Träger entlang x, darauf die Schiene; die Brücke steht zwischen Spur 3 und 4
+for q in [-1, 1] {
+  b.dazu(s, "kranbahn", "stahl", geom.merge(geom.extrude(b.traeger(0.22, 0.40, 0.012, 0.02), 41.0).rotate_y(90).move(-7.1, 6.82, q * 13.80), kasten(-27.6, 7.02, q * 13.80 - 0.03, 13.4, 7.07, q * 13.80 + 0.03)))
+  for x in [-27.62, 13.36] { b.dazu(s, "kranbahn puffer", "stahl_gelb", kasten(x - 0.06, 7.02, q * 13.80 - 0.09, x + 0.06, 7.30, q * 13.80 + 0.09)) }
+}
+let KX = -2.8
+for q in [-1, 1] {
+  // die Hauptträger, an ihren Enden die Kopfträger mit Rädern
+  b.dazu(s, "kran", "stahl_gelb", kasten(KX + q * 0.62 - 0.14, 7.16, -13.69, KX + q * 0.62 + 0.14, 7.80, 13.69, 0.015))
+  b.dazu(s, "kran kopf", "stahl_gelb", kasten(KX - 1.45, 7.13, q * 13.80 - 0.13, KX + 1.45, 7.42, q * 13.80 + 0.13, 0.012))
+  for a in [-1, 1] { b.dazu(s, "kran rad", "stahl_dunkel", geom.cylinder(0.14, 0.10, 16).rotate_x(90).move(KX + a * 1.15, 7.21, q * 13.80 - 0.05)) }
+  b.dazu(s, "kran schrift", "farbe_schwarz", b.ziffer("12,5 t", 0.34, 0.006).rotate_y(q * 90).move(KX + q * 0.76, 7.31, 3.0))
+}
+// die Katze auf den Trägern, ihr Seil, die Unterflasche mit dem Haken, das Bedienkabel
+let KZ = -3.6
+b.dazu(s, "kran katze", "stahl_dunkel", geom.merge(kasten(KX - 0.80, 7.82, KZ - 0.55, KX + 0.80, 7.94, KZ + 0.55), geom.cylinder(0.24, 0.9, 18).rotate_z(90).move(KX + 0.45, 8.16, KZ), kasten(KX - 0.72, 7.94, KZ - 0.32, KX - 0.45, 8.40, KZ + 0.32)))
+for a in [-1, 1] {
+  for c in [-1, 1] { b.dazu(s, "kran katze", "stahl_dunkel", geom.cylinder(0.09, 0.06, 12).rotate_x(90).move(KX + a * 0.62, 7.88, KZ + c * 0.55 - 0.03)) }
+  b.dazu(s, "kran seil", "zink", geom.cylinder(0.011, 1.62, 6).move(KX + a * 0.10, 6.32, KZ))
+}
+b.dazu(s, "kran flasche", "stahl_gelb", kasten(KX - 0.17, 6.02, KZ - 0.09, KX + 0.17, 6.34, KZ + 0.09, 0.02))
+b.dazu(s, "kran haken", "stahl_dunkel", geom.sweep(profile.circle(0.032, 8), [[KX, 6.04, KZ], [KX, 5.86, KZ], [KX + 0.11, 5.80, KZ], [KX + 0.13, 5.68, KZ], [KX + 0.02, 5.60, KZ], [KX - 0.10, 5.66, KZ], [KX - 0.11, 5.76, KZ]], false, 70))
+
+// ---- das Dach: zwei Seiten Blech, auf dem First ein Band aus Lichtplatten, Ortgang, Rinnen
+for q in [-1, 1] {
+  let p = [[1.7, unter(1.7) + 0.145], [15.45, unter(15.45) + 0.145], [15.45, unter(15.45) + 0.225], [1.7, unter(1.7) + 0.225]]
+  let pq = [[q * p[0][0], p[0][1]], [q * p[1][0], p[1][1]], [q * p[2][0], p[2][1]], [q * p[3][0], p[3][1]]]
+  b.dazu(s, "dach", "blech_dach", geom.extrude(q > 0 ? pq : [pq[3], pq[2], pq[1], pq[0]], 42.0).rotate_y(-90).move(-7.0, 0, 0))
+  b.dazu(s, "lichtband", "stahl_weiss", kasten(-27.6, unter(1.7) + 0.02, math.min(q * 1.62, q * 1.74), 13.6, unter(1.7) + 0.46, math.max(q * 1.62, q * 1.74)))
+  let l = [[q * 1.74, unter(1.7) + 0.46], [q * 0.0, FI + 0.62], [q * 0.0, FI + 0.66], [q * 1.74, unter(1.7) + 0.50]]
+  b.dazu(s, "lichtplatten", "leuchte", geom.extrude(q > 0 ? l : [l[3], l[2], l[1], l[0]], 41.2).rotate_y(-90).move(-7.0, 0, 0))
+  b.rinne(s, -28.0, 14.0, unter(15.45) + 0.145, q * 15.449, q)
+  for x in [-27.3, -7.0, 13.2] {
+    if q > 0 && x > -20 && x < 0 { continue }
+    let xx = q > 0 || x < 10 ? x : 12.9
+    b.fallrohr(s, xx, q * 15.156, 0.02, unter(15.45) - 0.55)
+    b.dazu(s, "fallrohr", "zink", geom.sweep(profile.circle(0.05, 10), [[xx, unter(15.45) + 0.085, q * 15.526], [xx, unter(15.45) - 0.10, q * 15.50], [xx, unter(15.45) - 0.42, q * 15.19], [xx, unter(15.45) - 0.60, q * 15.156]]))
+  }
+}
+for x in [-27.62, 13.62] { b.dazu(s, "lichtband", "stahl_weiss", geom.extrude([[-1.74, unter(1.7) + 0.02], [1.74, unter(1.7) + 0.02], [1.74, unter(1.7) + 0.46], [0, FI + 0.62], [-1.74, unter(1.7) + 0.46]], 0.04).rotate_y(-90).move(x, 0, 0)) }
+for j in 0..9 { b.dazu(s, "lichtband sprosse", "stahl_weiss", geom.extrude([[-1.74, unter(1.7) + 0.50], [0, FI + 0.66], [1.74, unter(1.7) + 0.50], [1.74, unter(1.7) + 0.54], [0, FI + 0.70], [-1.74, unter(1.7) + 0.54]], 0.05).rotate_y(-90).move(-27.6 + 5.15 * j, 0, 0)) }
+
+// ---- die Wände: vorn und hinten Pfeiler zwischen den Toren (Sockel, Blech), darüber ein Band mit Fenstern
+let luecken = [[-28.0, -26.6], [-21.0, -18.2], [-12.6, -9.8], [-4.2, -1.4], [4.2, 7.0], [12.6, 14.0]]
+for q in [-1, 1] {
+  let z0 = math.min(q * 14.66, q * 15.0)
+  let z1 = math.max(q * 14.66, q * 15.0)
+  for l in luecken {
+    b.dazu(s, "sockel", "klinker_sockel", kasten(l[0], 0.0, z0, l[1], 1.2, z1))
+    b.dazu(s, "blech", "blech", kasten(l[0], 1.2, math.min(q * 14.84, q * 14.94), l[1], TH + 0.02, math.max(q * 14.84, q * 14.94)))
+    b.dazu(s, "sockel kante", "zink", kasten(l[0], 1.2, math.min(q * 14.92, q * 15.03), l[1], 1.225, math.max(q * 14.92, q * 15.03)))
+  }
+  let f = []
+  for i in 0..5 { f.push({x: (SPUR[i] + 7.0) * q, y: 0.95, b: 5.2, h: 1.0, art: "fenster", fl: 5, sims: false}) }
+  let um = q > 0 ? b.vorn(14.94) : b.hinten(-14.94)
+  b.fassade(s, fn(m) { return um(m.move(-7.0 * q, TH, 0)) }, 42.0, unter(15.0) + 0.14 - TH, 0.10, "blech", f, "blech")
+  // der Rahmen der Tore
+  for x in SPUR {
+    b.dazu(s, "torrahmen", "stahl", geom.region([[[x - TB - 0.12, 0.0], [x + TB + 0.12, 0.0], [x + TB + 0.12, TH + 0.14], [x - TB - 0.12, TH + 0.14]], [[x - TB, 0.0], [x + TB, 0.0], [x + TB, TH], [x - TB, TH]]], 0.05).move(0, 0, q > 0 ? 14.94 : -14.99))
+    for a in [-1, 1] { b.dazu(s, "torrahmen", "stahl_gelb", kasten(x + a * (TB - 0.02) - 0.03, 0.0, math.min(q * 14.99, q * 15.02), x + a * (TB - 0.02) + 0.03, 1.4, math.max(q * 14.99, q * 15.02))) }
+  }
+}
+// die Giebelwände
+let giebel = fn(y0, halb) { return [[-halb, y0], [halb, y0], [halb, unter(halb) + 0.14], [0, FI + 0.14], [-halb, unter(halb) + 0.14]] }
+b.dazu(s, "sockel", "klinker_sockel", kasten(-28.0, 0.0, -14.66, -27.92, 1.2, 14.66))
+let lf = []
+for i in 0..4 { lf.push([[-11.9 + 7.0 * i, 3.6], [-8.4 + 7.0 * i, 3.6], [-8.4 + 7.0 * i, 5.0], [-11.9 + 7.0 * i, 5.0]]) }
+let gc = [giebel(1.2, 14.84)]
+for l in lf { gc.push(l) }
+let ug = b.rechts(-28.0)
+b.dazu(s, "blech", "blech", ug(geom.region(gc, 0.10).move(0, 0, -0.10)))
+for i in 0..4 { b.fenster(s, ug, "fenster", {x: -10.15 + 7.0 * i, y: 3.6, b: 3.5, h: 1.4, fl: 4, spr: 1, sims: false}, 0.10) }
+b.dazu(s, "innenwand", "putz_innen", geom.extrude(giebel(0.0, 14.84), 0.30).rotate_y(-90).move(13.85, 0, 0))
+b.dazu(s, "ortgang", "blech_grau", geom.extrude([[-15.4, unter(15.4) - 0.06], [0, FI - 0.06], [15.4, unter(15.4) - 0.06], [15.4, unter(15.4) + 0.24], [0, FI + 0.24], [-15.4, unter(15.4) + 0.24]], 0.05).rotate_y(-90).move(-28.024, 0, 0))
+b.dazu(s, "ortgang", "blech_grau", geom.extrude([[-15.4, unter(15.4) - 0.06], [0, FI - 0.06], [15.4, unter(15.4) - 0.06], [15.4, unter(15.4) + 0.24], [0, FI + 0.24], [-15.4, unter(15.4) + 0.24]], 0.05).rotate_y(-90).move(14.024, 0, 0))
+
+// ---- die Tore: offen hängen ihre Glieder unter der Decke; an den Spuren 3 bis 5 sind die hinteren zu
+fn offen(x, q) {
+  for i in 0..5 {
+    b.dazu(s, "torblatt", "blech_tor", kasten(x - TB - 0.024, TH + 0.42, math.min(q * (14.0 - 1.06 * i), q * (13.0 - 1.06 * i)), x + TB + 0.024, TH + 0.47, math.max(q * (14.0 - 1.06 * i), q * (13.0 - 1.06 * i))))
+  }
+  for a in [-1, 1] {
+    b.dazu(s, "torschiene", "zink", geom.sweep(profile.rect(0.05, 0.07), [[x + a * (TB + 0.05), 0.0, q * 14.62], [x + a * (TB + 0.05), TH - 0.05, q * 14.62], [x + a * (TB + 0.05), TH + 0.28, q * 14.50], [x + a * (TB + 0.05), TH + 0.44, q * 14.16], [x + a * (TB + 0.05), TH + 0.445, q * 8.6]]))
+    b.dazu(s, "torschiene", "zink", kasten(x + a * (TB + 0.05) - 0.015, TH + 0.45, q * 8.7 - 0.02, x + a * (TB + 0.05) + 0.015, unter(8.7) + 0.0, q * 8.7 + 0.02))
+  }
+}
+for x in SPUR { offen(x, 1) }
+offen(SPUR[0], -1)
+offen(SPUR[1], -1)
+for x in [SPUR[2], SPUR[3], SPUR[4]] {
+  let c = [[[x - TB + 0.01, 0.0], [x + TB - 0.01, 0.0], [x + TB - 0.01, TH], [x - TB + 0.01, TH]], [[x - 2.3, 2.3], [x + 2.3, 2.3], [x + 2.3, 3.1], [x - 2.3, 3.1]]]
+  b.dazu(s, "tor zu", "blech_tor", geom.region(c, 0.06).move(0, 0, -14.92))
+  b.fenster(s, b.hinten(-14.92), "torfenster", {x: -x, y: 2.3, b: 4.6, h: 0.8, fl: 5, sims: false}, 0.06)
+  for y in [1.1, 2.2, 3.25, 4.3] { b.dazu(s, "tor fuge", "stahl_dunkel", geom.merge(kasten(x - TB + 0.02, y, -14.926, x + TB - 0.02, y + 0.02, -14.92), kasten(x - TB + 0.02, y, -14.86, x + TB - 0.02, y + 0.02, -14.854))) }
+}
+// die Nummern der Spuren über den Toren, außen und innen; der Name des Baus
+for i in 0..5 {
+  let x = SPUR[i]
+  b.dazu(s, "nummer tafel", "farbe_weiss", kasten(x - 0.42, TH + 0.10, 14.99, x + 0.42, TH + 0.84, 15.01))
+  b.dazu(s, "nummer", "farbe_schwarz", b.ziffer("${i + 1}", 0.52, 0.008).move(x, TH + 0.21, 15.01))
+  if i < 2 {
+    b.dazu(s, "nummer tafel", "farbe_weiss", kasten(x - 0.42, TH + 0.10, -15.01, x + 0.42, TH + 0.84, -14.99))
+    b.dazu(s, "nummer", "farbe_schwarz", b.ziffer("${i + 1}", 0.52, 0.008).rotate_y(180).move(x, TH + 0.21, -15.01))
+  }
+}
+b.dazu(s, "schild", "farbe_weiss", kasten(-11.6, 8.62, 15.28, -2.4, 9.72, 15.34))
+b.dazu(s, "schild schrift", "farbe_schwarz", b.ziffer("WERKSTATT", 0.74, 0.012).move(-7.0, 8.80, 15.34))
+for x in [-10.6, -7.0, -3.4] { b.dazu(s, "schild halter", "stahl_dunkel", kasten(x - 0.04, 8.62, 15.0, x + 0.04, 9.66, 15.28)) }
+
+// ---- der Anbau: Klinker, zwei Geschosse, Flachdach mit Attika
+let AH = 7.1
+b.dazu(s, "anbau sockel", "klinker_sockel", geom.merge(kasten(14.0, -0.3, 14.7, 18.35, 0.45, 15.0), kasten(20.25, -0.3, 14.7, 28.0, 0.45, 15.0), kasten(27.7, -0.3, -14.7, 28.0, 0.45, 14.7),
+  kasten(14.0, -0.3, -15.0, 23.0, 0.45, -14.7), kasten(26.2, -0.3, -15.0, 28.0, 0.45, -14.7)))
+let af = []
+for i in 0..4 {
+  let x = -5.1 + 3.4 * i
+  if i != 1 { af.push({x: x, y: 0.95, b: 2.0, h: 1.5, art: "fenster", fl: 2}) }
+  af.push({x: x, y: 4.2, b: 2.0, h: 1.5, art: "fenster", fl: 2})
+}
+// (die Wände mit einer Tür oder einem Tor: ihr Umriss lässt sie frei)
+let mauer = fn(um, l, tuer, oeff) {
+  let u = [[-l / 2, 0.45], [tuer[0] - tuer[1], 0.45], [tuer[0] - tuer[1], tuer[2]], [tuer[0] + tuer[1], tuer[2]], [tuer[0] + tuer[1], 0.45], [l / 2, 0.45], [l / 2, AH], [-l / 2, AH]]
+  let c = [u]
+  for o in oeff { c.push([[o.x - o.b / 2, o.y], [o.x + o.b / 2, o.y], [o.x + o.b / 2, o.y + o.h], [o.x - o.b / 2, o.y + o.h]]) }
+  b.dazu(s, "anbau wand", "klinker", um(geom.region(c, 0.30).move(0, 0, -0.30)))
+  for o in oeff { b.fenster(s, um, "fenster", o, 0.30) }
+}
+mauer(fn(m) { return m.move(21.0, 0, 15.0) }, 14.0, [-1.7, 0.95, 2.55], af)
+b.tuer(s, fn(m) { return m.move(21.0, 0, 15.0) }, "eingang", {x: -1.7, y: 0.02, b: 1.9, h: 2.53, fl: 2, glas: true}, 0.30)
+let ah = [{x: 2.6, y: 0.95, b: 2.0, h: 1.5, art: "fenster", fl: 2}]
+for i in 0..4 { ah.push({x: -5.1 + 3.4 * i, y: 4.2, b: 2.0, h: 1.5, art: "fenster", fl: 2}) }
+mauer(fn(m) { return m.rotate_y(180).move(21.0, 0, -15.0) }, 14.0, [-3.6, 1.6, 3.0], ah)
+let as = []
+for i in 0..8 {
+  as.push({x: -12.25 + 3.5 * i, y: 0.5, b: 2.0, h: 1.5, art: "fenster", fl: 2})
+  as.push({x: -12.25 + 3.5 * i, y: 3.75, b: 2.0, h: 1.5, art: "fenster", fl: 2})
+}
+b.fassade(s, fn(m) { return m.rotate_y(90).move(28.0, 0.45, 0) }, 29.4, AH - 0.45, 0.30, "klinker", as, "anbau wand")
+// (dahinter ist nichts: innen dunkel)
+b.dazu(s, "anbau kern", "stahl_dunkel", kasten(14.0, -0.1, -14.5, 27.5, AH - 0.5, 14.5))
+b.dazu(s, "anbau dach", "dachpappe", kasten(14.02, AH - 0.40, -14.70, 27.70, AH - 0.16, 14.70))
+b.dazu(s, "attika", "zink", geom.merge(kasten(13.98, AH, 14.66, 28.05, AH + 0.05, 15.05), kasten(13.98, AH, -15.05, 28.05, AH + 0.05, -14.66), kasten(27.66, AH, -14.66, 28.05, AH + 0.05, 14.66)))
+// das Rolltor des Ersatzteillagers hinten, mit einer Stufe aus Beton
+b.dazu(s, "anbau tor", "blech_tor", kasten(23.0, 0.0, -14.86, 26.2, 3.0, -14.80))
+b.dazu(s, "anbau tor rahmen", "stahl_dunkel", geom.merge(kasten(22.92, 0.0, -15.03, 23.04, 3.10, -14.86), kasten(26.16, 0.0, -15.03, 26.28, 3.10, -14.86), kasten(23.04, 2.96, -15.03, 26.16, 3.10, -14.86)))
+// das Vordach am Eingang, die Lampe, ein Abstreifer, Lüfter auf dem Dach
+b.dazu(s, "vordach", "sichtbeton", kasten(17.7, 3.05, 15.0, 20.9, 3.20, 16.5))
+b.dazu(s, "vordach blech", "zink", kasten(17.67, 3.20, 15.0, 20.93, 3.23, 16.53))
+for x in [17.9, 20.7] { b.dazu(s, "vordach stuetze", "stahl", geom.cylinder(0.04, 3.03, 12).move(x, 0.02, 16.1)) }
+b.dazu(s, "lampe", "leuchte", kasten(18.9, 3.0, 15.6, 19.7, 3.05, 15.8))
+b.dazu(s, "tritt", "sichtbeton", kasten(17.6, -0.3, 14.7, 21.0, 0.02, 16.5))
+for z in [-9.0, -2.0, 6.0] { b.dazu(s, "luefter", "zink", geom.merge(kasten(20.4, AH - 0.16, z - 0.4, 21.2, AH + 0.35, z + 0.4), kasten(20.3, AH + 0.35, z - 0.5, 21.3, AH + 0.40, z + 0.5))) }
+b.dazu(s, "schild", "farbe_weiss", kasten(24.0, 3.10, 15.0, 27.2, 3.56, 15.03))
+b.dazu(s, "schild schrift", "farbe_schwarz", b.ziffer("ERSATZTEILE", 0.26, 0.008).move(25.6, 3.20, 15.03))
+
+// ---- Licht: über jeder Spur vier Leuchten unter den Pfetten
+for x in SPUR {
+  for z in [-7.32, -2.6, 2.6, 7.32] { b.leuchte(s, x, unter(z) - 0.004, z, 2.4, true) }
+}
+
+// ---- was darin steht: hinten an den Spuren 3 bis 5 (z unter -11), sonst zwischen den Spuren
+// die Rückwände der drei Stände: eine Trennwand mit Lochwand bleibt frei von den Toren
+k.werkbank(s, -8.6, -13.9, 0)
+k.werkbank(s, -5.6, -13.9, 0)
+k.schrank(s, -3.6, -13.9, 0, "stahl_blau")
+k.motorbock(s, 1.4, -12.4)
+k.werkzeugwagen(s, 3.6, -12.2, "stahl_rot")
+k.kompressor(s, -0.9, -13.8)
+k.regal(s, 8.6, -13.8, 0)
+k.regal(s, 11.5, -13.8, 0)
+k.schrank(s, 6.4, -13.9, 0, "stahl_blau")
+// zwischen den Spuren: Säulen einer fahrbaren Hebebühne, Wagen, Fässer, Reifen
+for z in [2.0, 6.5] { k.hebesaeule(s, -19.6, z, z < 4 ? 1 : -1) }
+for z in [2.0, 6.5] { k.hebesaeule(s, -11.2, z, z < 4 ? 1 : -1) }
+k.werkzeugwagen(s, -19.6, -4.4, "stahl_rot")
+k.werkzeugwagen(s, -11.2, -3.6, "stahl_blau")
+k.reifenstapel(s, -19.6, -8.2)
+k.reifenstapel(s, -19.6, -9.5)
+k.faesser(s, 5.6, -7.6)
+k.schweisswagen(s, 5.6, 1.6)
+k.werkzeugwagen(s, -2.8, 6.0, "stahl_gelb")
+k.leiter(s, -2.8, 2.0)
+k.kisten(s, 5.6, 7.4)
+k.schrott(s, -2.8, -8.0)
+// an der Innenwand: Waschbecken, Schränke, Schilder, eine Tür in den Anbau
+b.tuer(s, b.rechts(13.55), "innentuer", {x: 3.0, y: 0.0, b: 1.1, h: 2.13}, 0.02)
+for z in [-9.6, -8.4, -7.2] { k.schrank(s, 13.42, z, -90, "stahl_blau") }
+b.loescher(s, fn(m) { return m.rotate_y(-90).move(13.70, 0, 0) }, 6.0, 0.0)
+b.loescher(s, fn(m) { return m.rotate_y(90).move(-27.90, 0, 0) }, 2.0, 0.0)
+b.dazu(s, "tafel", "farbe_weiss", kasten(13.67, 1.2, -5.4, 13.70, 2.4, -3.0))
+b.dazu(s, "tafel zettel", "karton", geom.merge(kasten(13.662, 1.9, -5.2, 13.67, 2.2, -4.98), kasten(13.662, 1.5, -4.8, 13.67, 1.8, -4.58), kasten(13.662, 1.85, -4.1, 13.67, 2.15, -3.7), kasten(13.662, 1.4, -3.9, 13.67, 1.7, -3.4)))
+// die Schläuche der Absaugung an ihren Trommeln über den Pfeilern
+for x in [-19.6, -11.2, -2.8, 5.6] {
+  b.dazu(s, "absaugung", "stahl_weiss", geom.merge(geom.cylinder(0.42, 0.46, 20).rotate_z(90).move(x + 0.23, 6.05, 11.9), kasten(x - 0.30, 6.0, 11.85, x - 0.23, 6.1, 14.24), kasten(x - 0.30, 6.0, 14.18, x - 0.02, 6.1, 14.24)))
+  b.dazu(s, "absaugung schlauch", "schlauch", geom.sweep(profile.circle(0.075, 10), [[x, 6.0, 11.52], [x, 5.0, 11.50], [x + 0.03, 3.4, 11.48], [x + 0.02, 2.6, 11.52], [x, 2.35, 11.62], [x, 2.6, 11.72], [x, 2.75, 11.72]], false, 60))
+}
+
+b.fertig(s)
+b.regeln()
+k.regeln()
+model.allow("stuetze", ["riegel", "stuetze", "sockel", "konsole", "boden", "blech", "innenwand", "anfahrschutz*"], 0.4)
+model.allow("riegel", ["riegel", "stuetze", "blech", "innenwand"], 0.5)
+model.allow("konsole", ["kranbahn", "stuetze"], 0.05)
+model.allow("kran*", ["kran*"], 0.3)
+model.allow("pfette", ["riegel", "blech", "innenwand", "dach", "ortgang"], 0.4)
+model.allow("dach", ["ortgang", "innenwand", "blech", "lichtband", "pfette", "riegel"], 0.2)
+model.allow("lichtband*", ["lichtband*", "riegel", "lichtplatten", "dach", "innenwand", "blech"], 0.4)
+model.allow("lichtplatten", ["lichtplatten"], 0.1)
+model.allow("rinne", ["dach", "ortgang", "blech"], 0.1)
+model.allow("fallrohr", ["blech", "ortgang", "sockel*", "torrahmen", "schild*"], 0.06)
+model.allow("sockel*", ["sockel*", "blech", "torrahmen", "innenwand", "boden"], 0.2)
+model.allow("torrahmen", ["torrahmen", "blech", "sockel*", "tor zu", "torschiene"], 0.12)
+model.allow("torschiene", ["torschiene", "torblatt", "sockel", "blech", "pfette", "konsole"], 0.12)
+model.allow("tor*", ["tor*"], 0.1)
+model.allow("blech", "blech", 0.03)
+model.allow("innenwand", ["blech", "ortgang", "innentuer*", "anbau*", "sockel*"], 0.4)
+model.allow("anbau*", ["anbau*", "attika", "boden", "fenster*", "eingang*", "luefter", "ortgang", "sockel*", "innenwand"], 0.7)
+model.allow("attika", ["attika", "ortgang", "innenwand", "blech", "fallrohr"], 0.1)
+model.allow("absaugung*", ["absaugung*", "blech", "stuetze", "konsole", "kranbahn"], 0.4)
+model.allow("grube*", ["grube*", "boden"], 0.1)
+model.allow("schild*", ["schild*", "ortgang", "rinne", "dach"], 0.1)
+model.allow("ortgang", ["blech", "rinne", "ortgang"], 0.12)
+model.allow("vordach*", ["vordach*", "anbau wand", "tritt"], 0.05)
+model.allow("tritt", ["anbau*", "boden", "eingang*"], 0.5)
+model.allow("luefter", "luefter")
+model.allow("anfahrschutz*", ["anfahrschutz*", "boden", "torschiene"], 0.05)
+model.allow("*", ["strich", "rinnenrost"], 0.01)
+model.exempt(["pfette", "fallrohr", "rinne", "ortgang", "kranbahn", "torschiene", "kran haken", "kran seil", "absaugung schlauch", "attika", "riegel", "sockel kante", "lichtband*", "schild*", "kran kopf"], ["free_end"])
+model.exempt("anbau kern", ["hidden", "penetrates", "floats"])
+model.exempt("anfahrschutz*", ["open"])
+model.exempt("anbau wand", ["open"])
+model.expect_fit()
+model.budget(60000)
+model.camera("vorn", [-4, 3.0, 46], [-2, 4.2, 0], 62, 1800, 900)
+model.camera("schraeg", [-46, 14, 40], [-4, 3.5, 0], 50, 1600, 900)
+model.camera("innen", [-7.0, 1.7, 20.5], [-6.0, 3.6, -10], 75, 1800, 1000)
+model.camera("quer", [-26.5, 2.4, 11.5], [8, 2.6, -11], 75, 1800, 1000)
+model.camera("stand", [-2.2, 1.75, -4.0], [2.6, 1.3, -13.5], 62, 1600, 1000)
+model.camera("hinten", [40, 7, -38], [2, 3.5, 0], 52, 1600, 900)
