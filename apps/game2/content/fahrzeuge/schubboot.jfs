@@ -254,10 +254,10 @@ fn machen(M, N) {
     // der Süllrand um den Stand
     let ra = geom.difference(kiste(-hb, D - 0.004, K[1] - 0.060, hb, yf, zf + 0.060).bevel(0.010, 1), kiste(-K[0], D - 0.2, K[1], K[0], 9.0, K[2]))
     add(ra, N.lack, "rand")
-    let sch = [[0.030, 0.030, hb - 0.070, 0.520], [-hb + 0.070, 0.030, -0.030, 0.520]]
+    let sch = [[0.030, 0.030, hb - 0.070, 0.640], [-hb + 0.070, 0.030, -0.030, 0.640]]
     let an = fn(m) { return m.rotate_x(-16).move(0, yf, zf) }
     if !ohne.contains("scheiben") { add(geom.merge([an(stirn([runde(q[0] - 0.006, q[1] - 0.006, q[2] + 0.006, q[3] + 0.006, 0.040, 3)], -0.004, 0.006, 0.0)) for q in sch]), GLAS, "frontscheiben") }
-    let r = [an(stirn([runde(-hb + 0.010, -0.030, hb - 0.010, 0.570, 0.060, 4)] + [runde(q[0], q[1], q[2], q[3], 0.040, 3) for q in sch], -0.014, 0.026, 0.004))]
+    let r = [an(stirn([runde(-hb + 0.010, -0.030, hb - 0.010, 0.690, 0.060, 4)] + [runde(q[0], q[1], q[2], q[3], 0.040, 3) for q in sch], -0.014, 0.026, 0.004))]
     add(geom.merge(r), N.rahmen, "scheibenrahmen")
     let o = K[4]
     let bue = []
@@ -270,8 +270,18 @@ fn machen(M, N) {
       let z0 = zf - 0.230
       let z1 = K[1] - 0.030
       let n = 9
-      let ring = fn(z, tief) { let a = []; let p = [[hb - 0.012, o - 0.330], [hb - 0.014, o - 0.170], [hb - 0.110, o - 0.050], [hb - 0.240, o + 0.002], [0.0, o + 0.010], [-hb + 0.240, o + 0.002], [-hb + 0.110, o - 0.050], [-hb + 0.014, o - 0.170], [-hb + 0.012, o - 0.330]]; for k in p { a.push([k[0], k[1] - tief * (1.0 - math.abs(k[0]) * 0.6), z]) }; for k in 0..len(p) { let b = p[len(p) - 1 - k]; let e = math.abs(b[0]) > hb - 0.1; a.push([b[0] * (e ? 0.990 : 0.985), b[1] - (e && b[1] < o - 0.3 ? -0.006 : 0.007) - tief * (1.0 - math.abs(b[0]) * 0.6), z]) }; return a }
-      for i in 0..n + 1 { let u = 1.0 * i / n; let z = z0 + (z1 - z0) * u; let f = math.abs(math.sin_deg(u * 360.0)); q.push(ring(z, 0.022 * f)) }
+      // (Streifen von Saum zu Saum: ein Ring um das ganze Dach wäre vorn und hinten mit einem Tuch verschlossen)
+      let p = [[hb - 0.012, o - 0.230], [hb - 0.014, o - 0.130], [hb - 0.110, o - 0.040], [hb - 0.240, o + 0.002], [0.0, o + 0.010], [-hb + 0.240, o + 0.002], [-hb + 0.110, o - 0.040], [-hb + 0.014, o - 0.130], [-hb + 0.012, o - 0.230]]
+      let punkt = fn(k, i, innen) {
+        let u = 1.0 * i / n
+        let e = math.abs(k[0]) > hb - 0.1
+        let saum = k[1] < o - 0.2
+        let tief = saum ? 0.0 : 0.022 * math.abs(math.sin_deg(u * 360.0)) * (1.0 - math.abs(k[0]) * 0.6)
+        // (der Saum ein wenig bauchig: sein Rand hat Fläche)
+        let b = saum ? 1.0 + 0.004 * math.sin_deg(u * 180.0) * (innen ? -1.0 : 1.0) : 1.0
+        return innen ? [k[0] * (e ? 0.990 : 0.985) * b, k[1] - (saum ? 0.0 : 0.007) - tief, z0 + (z1 - z0) * u] : [k[0] * b, k[1] - tief, z0 + (z1 - z0) * u]
+      }
+      for k in p { q.push([punkt(k, i, false) for i in 0..n + 1] + [punkt(k, n - i, true) for i in 0..n + 1]) }
       let m = cage.loft(q, true, "ngon", "ngon").mesh(0).smooth(40)
       add(m.check().outward ? m : m.flip(), N.plane, "plane")
     }

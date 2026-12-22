@@ -408,7 +408,8 @@ Ende so viel stärker. **Ein Boot** hat `boot: 1`, dieselbe `bauart`, keine Schw
 **Ein Lastwagen** nennt, was er trägt: `let LADEGESTELL = {bauart: "irb", unten: [0.0, 1.66, -3.125], heck: -4.95}`: die Mitte der Unterseite des Pakets und z der letzten Rolle.
 
 Ein neues Glied kommt in `brueckenbau::STEHEN` (die Plätze am Ufer), ein neuer Zug aus Lastwagen, Glied und Boot in `faltbruecke::ZUEGE`. Prüfen: `--test schwimmbruecke --art NAME` (`--teil angaben` zuerst: Tragkraft, Fugen,
-Rampen, Überschneidungen), `modeltool … --pruefen` eingeklappt, mit `--param auf=1` und mit jeder Rampe an beiden Anschlägen.
+Rampen, Überschneidungen), `modeltool … --pruefen` in jeder Stellung,
+die es im Spiel einnimmt: eingeklappt, ausgeklappt, jede Rampe gelegt (die Parameter stehen oben in jedem Modell, etwa `schwimmt=1`, `rampen=links`).
 
 ## Blick und Zielen (`game2_core/sicht.rs`, `src/visier.rs`)
 
