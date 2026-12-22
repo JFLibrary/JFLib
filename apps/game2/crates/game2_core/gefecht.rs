@@ -177,6 +177,8 @@ pub struct Gefecht {
     /// a rope: who tows whom; the bridges that lie: whose, where, their bodies; what the player is told
     pub seil: Option<(usize, usize)>,
     pub bruecken: Vec<Bruecke>,
+    /// pallets, boxes, drums (ladung.rs)
+    pub ladung: crate::ladung::Ladung,
     pub ansage: Option<&'static str>,
     /// what the player's vehicle is getting beside another: 1 ammunition, 2 repairs, 3 both
     hilfe: u8,
@@ -251,6 +253,7 @@ impl Gefecht {
             meldung: None,
             seil: None,
             bruecken: Vec::new(),
+            ladung: crate::ladung::Ladung::default(),
             ansage: None,
             hilfe: 0,
             nebel: Vec::new(),
@@ -290,6 +293,14 @@ impl Gefecht {
     fn stellen(&mut self, sim: &mut Simulation, dinge: &mut World, kampf: bool, ausser: Option<usize>) {
         // (what hangs on the player's hook stays there)
         let mit = ausser.and_then(|i| self.gespann(i));
+        // (the loads: those on or in what is put somewhere else, or all of them, are back at their places too)
+        let bleibt = |i: usize| Some(i) == ausser || Some(i) == mit || self.panzer.get(i).and_then(|p| p.fracht).is_some_and(|(k, _)| Some(k) == ausser);
+        let bleibt: Vec<bool> = (0..self.panzer.len()).map(bleibt).collect();
+        self.ladung.hinstellen(sim, |s| match s.halt {
+            crate::ladung::Halt::Frei => kampf,
+            crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
+            crate::ladung::Halt::Weg => false,
+        });
         for i in 0..self.panzer.len() {
             if Some(i) == ausser || Some(i) == mit || self.panzer[i].fracht.is_some_and(|(k, _)| Some(k) == ausser) {
                 continue;
@@ -446,6 +457,7 @@ impl Gefecht {
             self.zustand(sim, i, ich.is_some() || auftrag.is_some(), laute);
         }
         self.kuppeln(sim);
+        self.laden(sim, spieler.is_some());
         self.legen(sim);
         if self.uhr.is_multiple_of(60) {
             self.versorgen(sim);
@@ -727,7 +739,7 @@ impl Gefecht {
             let schritt = g.v * DT - Vec3::new(0.0, 0.5 * faellt * DT * DT, 0.0);
             let l = schritt.length();
             let d = schritt * (1.0 / l.max(1e-9));
-            let welt = sim.world().ray_cast(g.ort, d, l, &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO));
+            let welt = sim.world().ray_cast(g.ort, d, l, &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO | crate::welt::EBENE_LADUNG));
             let grenze = welt.as_ref().map_or(l, |(_, h)| h.t);
             // (what a shell goes through falls with its way)
             let w = g.waffe;
@@ -804,6 +816,7 @@ impl Gefecht {
                 }
                 // (a car it meets flies; the kinematic ones, the traffic and the tram, stay)
                 let j = if w.kaliber < GEWEHR { GEWEHR_WUCHT } else if w.wucht > 0.0 { w.wucht } else { 9_000.0 * (w.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 } };
+                let j = self.ladung.masse(k).map_or(j, |m| j.min(4.0 * m));
                 sim.apply_impulse(k, d * j + Vec3::new(0.0, 0.25 * j, 0.0), h.point);
                 return false;
             }
@@ -960,6 +973,7 @@ impl Gefecht {
             (v.ladung, v.zu_fuss) = (w.ladung, von == ZU_FUSS);
         }
         laute.push(Laut { art: LautArt::Sprengung, ort });
+        self.ladung_wirft(sim, ort, w.spreng);
         for i in 0..self.panzer.len() {
             let p = &mut self.panzer[i];
             if p.zerstoert() {
@@ -1158,6 +1172,7 @@ impl Gefecht {
     /// after the physics' step
     pub fn nach_schritt(&mut self, sim: &mut Simulation, dinge: &mut World, drin: bool) {
         self.fracht_folgen(sim);
+        self.ladung_folgen(sim);
         for (i, p) in self.panzer.iter_mut().enumerate() {
             let ich = drin && i == self.mein;
             p.nach_schritt(sim, dinge, ich, ich || self.an);

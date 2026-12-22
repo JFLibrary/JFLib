@@ -45,6 +45,8 @@ pub const SCHWER_QUER_B: f64 = 13.0;
 pub const WENDEN: [[f64; 4]; 2] = [[-1170.5, -1000.0, BAHN_X - BAHN_B, -910.0], [-1170.5, 710.0, BAHN_X - BAHN_B, 800.0]];
 /// where the pallets and boxes wait [x0, z0, x1, z1]
 pub const PARK: [f64; 4] = [-936.0, 240.0, -906.0, 318.0];
+/// the forklift beside it (x, z, yaw: its forks towards the pallets)
+pub const STAPLER_STAND: [f64; 3] = [-945.0, 285.0, -core::f64::consts::FRAC_PI_2];
 /// its level place: its middle, its half sides
 pub const SCHWER_PLATZ: [f64; 4] = [-960.0, 190.0, 70.0, 140.0];
 

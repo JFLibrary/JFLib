@@ -1,0 +1,903 @@
+// ladung -- (Munster) pallets, boxes and drums: bodies of their own that stand, stack, tip and slide, the forks that take them from below, what
+// holds them in a plane's hold and on a trailer
+//
+//   Sorte        one kind: its model, its weight, its box, its pockets (where the tines go in)
+//   Stueck       one of them: its body, what holds it (Halt), whether the tines are in it
+//   Ladung       all of them, and the bodies of the forks and under the player's vehicle
+//   Gabelstand   what the forklift's driver has to know: how far, how high, how heavy (panzer_hud.rs)
+//   impl Gefecht laden (before the physics' step), ladung_folgen (after it), the hold's and the trailer's questions
+//
+// The forks.  A load is one box for the physics; its pockets are numbers (Tasche).  Tines that fit the pocket go in without touching; at any
+// other height or place they are a plate that pushes it.  Inside they push it to the side at the pocket's walls, the carriage pushes at its
+// front.  Once they press against the pocket's roof while they rise, a joint holds it on the forks (its frame goes with the mast); it is let
+// go as soon as it stands on something on the way down.  What lies on top is held by nothing but its friction.  What is too heavy, or has the
+// tines not far enough under it, stops the hydraulics.  Driving, the forks rise by themselves where the ground rises before them.
+//
+// A hold's cargo is lashed as soon as the hold is not open: it is a part of the plane then; open again it is free.  On a trailer it is
+// lashed while its side boards are shut, by a joint: its weight is on the trailer's wheels.
+//
+// Loads at rest sleep: they cost a few comparisons a tick.
+
+use alloc::vec::Vec;
+
+use physics::math::{clamp, sqrt};
+use physics::{BodyId, Filter, Iso, Joint, JointId, JointKind, MassProps, Quat, RigidBody, Shape, Simulation, Vec3};
+
+use crate::bauart::Gabel;
+use crate::gefecht::Gefecht;
+use crate::panzer::{gelenk_iso, Panzer};
+use crate::spiel::DT;
+use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_LADUNG, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
+
+/// the plate of the tines that do not fit; what pushes always: the forks' carriage, the body under a vehicle
+const EBENE_ZINKEN: u32 = 2048;
+const EBENE_SCHUB: u32 = 4096;
+
+/// where tines go in, along the load's z: from its bottom to the roof, the opening on both sides of its middle |x| (m)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tasche {
+    pub hoch: [f64; 2],
+    pub breit: [f64; 2],
+}
+
+/// one kind of load (kg, m; its frame: the middle of its bottom, the tines go in along z)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sorte {
+    pub datei: &'static str,
+    /// its name (German key)
+    pub name: &'static str,
+    pub masse: f64,
+    pub halb: Vec3,
+    /// how high its weight lies over its bottom, as a share of its height
+    pub schwer: f64,
+    pub tasche: Option<Tasche>,
+    pub rund: bool,
+}
+
+const fn sorte(datei: &'static str, name: &'static str, masse: f64, halb: [f64; 3], schwer: f64, tasche: Option<Tasche>) -> Sorte {
+    Sorte { datei, name, masse, halb: Vec3::new(halb[0], halb[1], halb[2]), schwer, tasche, rund: false }
+}
+
+const HOELZER: Option<Tasche> = Some(Tasche { hoch: [0.0, 0.140], breit: [0.050, 1.220] });
+const PALETTE: Option<Tasche> = Some(Tasche { hoch: [0.022, 0.122], breit: [0.073, 0.455] });
+
+/// an aluminium pallet of the air force on three timbers under its net (boxes; drums), a wooden one with boxes, with cans, three sizes of boxes,
+/// a drum, a power unit that is more than the forklift lifts
+pub const SORTEN: [Sorte; 9] = [
+    sorte("ladung_luftpalette", "Luftpalette mit Kisten", 3_400.0, [1.370, 1.050, 1.120], 0.42, HOELZER),
+    sorte("ladung_luftpalette_fass", "Luftpalette mit Fässern", 4_300.0, [1.370, 0.600, 1.120], 0.50, HOELZER),
+    sorte("ladung_palette", "Palette mit Kisten", 780.0, [0.600, 0.600, 0.500], 0.48, PALETTE),
+    sorte("ladung_palette_kanister", "Palette mit Kanistern", 860.0, [0.600, 0.335, 0.500], 0.52, PALETTE),
+    sorte("ladung_kiste_gross", "Große Kiste", 420.0, [0.600, 0.400, 0.400], 0.45, Some(Tasche { hoch: [0.0, 0.120], breit: [0.045, 0.505] })),
+    sorte("ladung_kiste_mittel", "Kiste", 190.0, [0.500, 0.290, 0.350], 0.45, Some(Tasche { hoch: [0.0, 0.120], breit: [0.040, 0.440] })),
+    sorte("ladung_kiste_klein", "Kleine Kiste", 38.0, [0.300, 0.170, 0.200], 0.45, None),
+    Sorte { datei: "ladung_fass", name: "Fass", masse: 195.0, halb: Vec3::new(0.292, 0.440, 0.292), schwer: 0.48, tasche: None, rund: true },
+    sorte("ladung_aggregat", "Stromaggregat", 7_400.0, [1.500, 0.950, 0.850], 0.42, Some(Tasche { hoch: [0.015, 0.160], breit: [0.180, 0.900] })),
+];
+
+/// a kind by its model's name
+pub fn sorte_nr(datei: &str) -> Option<usize> {
+    SORTEN.iter().position(|s| s.datei == datei)
+}
+
+/// what holds a load
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Halt {
+    /// nothing: it stands, falls, slides
+    Frei,
+    /// a forklift: which, where it lies in the frame of its forks
+    Gabel { wer: usize, rel: Iso, gelenk: JointId },
+    /// a plane's straps: which, where in its frame
+    Flugzeug { k: usize, rel: Iso },
+    /// a trailer's, by a joint, or (while a plane carries the trailer) as a part of it
+    Anhaenger { k: usize, rel: Iso, gelenk: Option<JointId> },
+    /// lost with the plane that carried it
+    Weg,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Stueck {
+    pub sorte: usize,
+    pub koerper: BodyId,
+    /// where it stands at the beginning (the middle of its bottom), its yaw
+    pub start: (Vec3, f64),
+    pub halt: Halt,
+    /// the tines are in its pocket
+    pub drin: bool,
+    /// the body's mask, not to wake it for nothing
+    maske: u32,
+}
+
+/// a forklift's forks as bodies on its chassis: the tines, the carriage; for which place of the arm
+struct Gabelkoerper {
+    wer: usize,
+    zinken: BodyId,
+    ruecken: BodyId,
+    gelenke: [JointId; 2],
+    werte: Vec<f64>,
+    /// where the chassis is held while the arm works: its tyres do not give when a load is moved to the side
+    steht: Option<Iso>,
+}
+
+#[derive(Default)]
+pub struct Ladung {
+    pub stuecke: Vec<Stueck>,
+    gabeln: Vec<Gabelkoerper>,
+    /// under the player's vehicle, while something low is near it: whose, the body
+    schuerze: Option<(usize, BodyId)>,
+}
+
+/// what the forklift's driver has to know
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Gabelstand {
+    /// something to lift ahead: how far to its pocket, how much higher the forks have to go (below 0: lower), how far to the left (below 0:
+    /// right), whether they point into it
+    Vor { sorte: usize, weit: f64, hoch: f64, seite: f64, gerade: bool },
+    /// the tines are in: how far they still have to go in before it can be lifted
+    Drin { sorte: usize, fehlt: f64 },
+    /// on the forks (kg); too heavy (kg)
+    Traegt(f64),
+    ZuSchwer(f64),
+}
+
+const FREI: u32 = EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER | EBENE_DECK | EBENE_LADUNG | EBENE_SCHUB;
+/// so much of a load's depth has to lie on the tines
+const DRIN: f64 = 0.62;
+/// tines that point into a pocket (the cosine of the angle between them)
+const GERADE: f64 = 0.990;
+/// how fast the forks rise by themselves before rising ground (m/s), how much air they keep over it (m)
+const SCHWIMMT: f64 = 1.3;
+const LUFT: f64 = 0.022;
+
+fn unten(h: Vec3) -> Iso {
+    Iso::at(Vec3::new(0.0, -h.y, 0.0))
+}
+
+/// the tines in the frame of a load: how far their tips are past its front (m; below 0: before it), what is wrong with where they are
+#[derive(Clone, Copy, Debug)]
+struct Blick {
+    tief: f64,
+    /// they point along the pocket
+    gerade: bool,
+    /// both in their openings: over its floor, under its roof; how far they are over the roof (below 0: under it)
+    hoehe: bool,
+    ueber: f64,
+    /// how far each has to go up (+) or down to fit; how far the load would have to go along its x at each tine's tip and at the front, there
+    fehlt: f64,
+    seite: [(f64, Vec3); 4],
+}
+
+/// `f`: the forks' frame in the load's; `x`: the tines' middles
+fn blick(s: &Sorte, g: &Gabel, f: &Iso, x: [f64; 2]) -> Option<Blick> {
+    let t = s.tasche?;
+    let d = f.rot.rotate(Vec3::Z);
+    let nach = if d.z < 0.0 { -1.0 } else { 1.0 };
+    let tiefe = s.halb.z;
+    let mut b = Blick { tief: f64::NEG_INFINITY, gerade: d.z.abs() > GERADE, hoehe: true, ueber: f64::NEG_INFINITY, fehlt: 0.0, seite: [(0.0, Vec3::ZERO); 4] };
+    if d.z.abs() < 0.7 {
+        return None;
+    }
+    let quer = if f.rot.rotate(Vec3::X).x < 0.0 { -1.0 } else { 1.0 };
+    for (i, x) in x.into_iter().enumerate() {
+        // (each has its own opening, on its side of the middle)
+        let v = if x < 0.0 { -quer } else { quer };
+        let (a, e) = (f.transform_point(Vec3::new(x, g.oben, g.von)), f.transform_point(Vec3::new(x, g.oben, g.bis)));
+        let (sa, se) = (a.z * nach, e.z * nach);
+        b.tief = b.tief.max(se + tiefe);
+        // (at the front, and at the tip or the far end)
+        for (n, z) in [-tiefe, clamp(se, -tiefe, tiefe)].into_iter().enumerate() {
+            let q = a + (e - a) * ((z - sa) / (se - sa).max(1e-6));
+            let (lo, hi) = (t.breit[0] + g.halb, t.breit[1] - g.halb);
+            let w = q.x * v;
+            b.seite[2 * i + n] = (if w < lo { v * (w - lo) } else if w > hi { v * (w - hi) } else { 0.0 }, q);
+            let (zu_tief, zu_hoch) = (t.hoch[0] - (q.y - g.dick), q.y - t.hoch[1]);
+            b.hoehe &= zu_tief < 0.006 && zu_hoch < 0.004;
+            b.ueber = b.ueber.max(zu_hoch);
+            if b.fehlt.abs() < zu_tief.max(zu_hoch) {
+                b.fehlt = if zu_tief > zu_hoch { zu_tief } else { -zu_hoch };
+            }
+        }
+    }
+    Some(b)
+}
+
+impl Ladung {
+    fn koerper(sorte: usize, ort: Vec3, gier: f64) -> RigidBody {
+        let s = &SORTEN[sorte];
+        let h = s.halb;
+        let form = if s.rund {
+            let ecken = (0..24).map(|k| {
+                let (sn, cs) = physics::math::sincos((k / 2) as f64 * core::f64::consts::TAU / 12.0);
+                Vec3::new(h.x * cs, if k % 2 == 0 { -h.y } else { h.y }, h.x * sn)
+            });
+            Shape::hull_from_points(&ecken.collect::<Vec<_>>()).unwrap_or(Shape::cuboid(h))
+        } else {
+            Shape::cuboid(h)
+        };
+        let (x, y, z) = (2.0 * h.x, 2.0 * h.y, 2.0 * h.z);
+        let k = s.masse / 12.0;
+        let m = MassProps::new(s.masse, Vec3::new(0.0, (s.schwer - 0.5) * y, 0.0), physics::Mat3::diagonal(Vec3::new(k * (y * y + z * z), k * (x * x + z * z), k * (x * x + y * y))));
+        RigidBody::dynamic(form, Iso::new(ort + Vec3::new(0.0, h.y, 0.0), Quat::from_axis_angle(Vec3::Y, gier)))
+            .with_mass(m)
+            .with_friction(0.6)
+            .with_damping(0.02, 0.15)
+            .with_rolling_resistance(if s.rund { 0.02 } else { 0.0 })
+            .with_layers(EBENE_LADUNG, FREI | EBENE_ZINKEN)
+    }
+
+    /// another one, at rest: the middle of its bottom, its yaw
+    pub fn dazu(&mut self, sim: &mut Simulation, sorte: usize, ort: Vec3, gier: f64) {
+        if let Ok(koerper) = sim.add(Ladung::koerper(sorte, ort, gier)) {
+            self.stuecke.push(Stueck { sorte, koerper, start: (ort, gier), halt: Halt::Frei, drin: false, maske: FREI | EBENE_ZINKEN });
+        }
+    }
+
+    /// all back to where they were, but what `bleibt` says
+    pub(crate) fn hinstellen(&mut self, sim: &mut Simulation, bleibt: impl Fn(&Stueck) -> bool) {
+        self.gabeln_weg(sim);
+        for s in self.stuecke.iter_mut().filter(|s| !bleibt(s)) {
+            sim.remove(s.koerper);
+            if let Ok(k) = sim.add(Ladung::koerper(s.sorte, s.start.0, s.start.1)) {
+                *s = Stueck { koerper: k, halt: Halt::Frei, drin: false, maske: FREI | EBENE_ZINKEN, ..*s };
+            }
+        }
+    }
+
+    /// the forks' bodies out of the world (their forklift is put somewhere else)
+    fn gabeln_weg(&mut self, sim: &mut Simulation) {
+        for g in self.gabeln.drain(..) {
+            sim.remove(g.zinken);
+            sim.remove(g.ruecken);
+        }
+        if let Some((_, k)) = self.schuerze.take() {
+            sim.remove(k);
+        }
+    }
+
+    /// what a forklift carries on its joints
+    pub fn auf_der_gabel(&self, wer: usize) -> impl Iterator<Item = &Stueck> + '_ {
+        self.stuecke.iter().filter(move |s| matches!(s.halt, Halt::Gabel { wer: w, .. } if w == wer))
+    }
+
+    /// how heavy the body is, where it is one of these
+    pub fn masse(&self, koerper: BodyId) -> Option<f64> {
+        self.stuecke.iter().find(|s| s.koerper == koerper && s.halt != Halt::Weg).map(|s| SORTEN[s.sorte].masse)
+    }
+
+    /// where they are, for the picture: the middle of the bottom; None: lost
+    pub fn lagen(&self, sim: &Simulation) -> Vec<Option<Iso>> {
+        self.stuecke.iter().map(|s| sim.iso(s.koerper).filter(|_| s.halt != Halt::Weg).map(|i| i.mul(&unten(SORTEN[s.sorte].halb)))).collect()
+    }
+
+    fn maske(&mut self, sim: &mut Simulation, n: usize, maske: u32) {
+        let s = &mut self.stuecke[n];
+        if s.maske != maske {
+            s.maske = maske;
+            sim.set_layers(s.koerper, EBENE_LADUNG, maske);
+        }
+    }
+
+    /// free again, where it is
+    fn frei(&mut self, sim: &mut Simulation, n: usize) {
+        let s = &mut self.stuecke[n];
+        match s.halt {
+            Halt::Gabel { gelenk, .. } | Halt::Anhaenger { gelenk: Some(gelenk), .. } => {
+                sim.remove_joint(gelenk);
+            }
+            Halt::Flugzeug { .. } | Halt::Anhaenger { .. } => {
+                sim.set_gravity_scale(s.koerper, 1.0);
+            }
+            _ => {}
+        }
+        s.halt = Halt::Frei;
+        self.maske(sim, n, FREI | EBENE_ZINKEN);
+    }
+
+    /// a part of something else: it follows, nothing pushes it
+    fn mit(&mut self, sim: &mut Simulation, n: usize, halt: Halt) {
+        let k = self.stuecke[n].koerper;
+        (self.stuecke[n].halt, self.stuecke[n].drin) = (halt, false);
+        sim.set_gravity_scale(k, 0.0);
+        sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
+        self.maske(sim, n, 0);
+    }
+
+    /// what stands on this one, on that, and so on
+    fn darauf(&self, sim: &Simulation, n: usize) -> Vec<usize> {
+        let mut alle = alloc::vec![n];
+        let mut i = 0;
+        while i < alle.len() {
+            let a = &self.stuecke[alle[i]];
+            let ha = SORTEN[a.sorte].halb;
+            if let Some(ia) = sim.iso(a.koerper) {
+                for (m, s) in self.stuecke.iter().enumerate().filter(|(_, s)| s.halt == Halt::Frei) {
+                    let Some(b) = sim.iso(s.koerper) else { continue };
+                    let q = ia.inverse_transform_point(b.transform_point(Vec3::new(0.0, -SORTEN[s.sorte].halb.y, 0.0)));
+                    if (q.y - ha.y).abs() < 0.05 && q.x.abs() < ha.x && q.z.abs() < ha.z && !alle.contains(&m) {
+                        alle.push(m);
+                    }
+                }
+            }
+            i += 1;
+        }
+        alle.remove(0);
+        alle
+    }
+}
+
+/// half of what a box covers along each axis of a frame it is turned in
+fn ausmass(rot: Quat, h: Vec3) -> Vec3 {
+    let (x, y, z) = (rot.rotate(Vec3::X * h.x), rot.rotate(Vec3::Y * h.y), rot.rotate(Vec3::Z * h.z));
+    Vec3::new(x.x.abs() + y.x.abs() + z.x.abs(), x.y.abs() + y.y.abs() + z.y.abs(), x.z.abs() + y.z.abs() + z.z.abs())
+}
+
+/// where a load is against a hold
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ort {
+    Draussen,
+    /// on a ramp, across the hinge, too close to a wall
+    Halb,
+    Drin,
+}
+
+impl Panzer {
+    /// the forks' frame against the vehicle, the tines' middles in it
+    fn gabel_lage(&self, g: &Gabel) -> (Iso, [f64; 2]) {
+        let b = &self.bau;
+        let x = g.zinken.map(|k| b.gelenke[k].ort.x + b.gelenke[k].achse.x * self.gelenke.get(k).copied().unwrap_or(0.0));
+        (gelenk_iso(b, &Iso::IDENTITY, self.turm, self.rohr, &self.gelenke, g.an), x)
+    }
+
+    /// the forks up or down by so much (m), the mast with them
+    fn heben(&mut self, um: f64) {
+        let b = self.bau.clone();
+        let Some(g) = &b.gabel else { return };
+        let x = &b.gelenke[g.hub];
+        // (the inner mast goes half the way)
+        let stufen = 1.0 + b.gelenke.iter().filter(|x| x.wie == Some(g.hub)).count() as f64;
+        self.gelenke[g.hub] = clamp(self.gelenke[g.hub] + um / stufen, x.von, x.bis);
+        for (k, x) in b.gelenke.iter().enumerate() {
+            if let Some(w) = x.wie {
+                self.gelenke[k] = self.gelenke[w];
+            }
+        }
+    }
+
+    /// what it weighs with what lies on its bed
+    pub fn gewicht(&self) -> f64 {
+        self.bau.w.masse + self.beladen
+    }
+}
+
+impl Gefecht {
+    /// before the physics' step
+    pub(crate) fn laden(&mut self, sim: &mut Simulation, drin: bool) {
+        if self.ladung.stuecke.is_empty() {
+            return;
+        }
+        for i in 0..self.panzer.len() {
+            if self.panzer[i].bau.gabel.is_some() {
+                self.gabeln(sim, i, drin && i == self.mein);
+            }
+        }
+        self.zurren(sim);
+        self.pritschen(sim);
+        self.schuerze(sim, drin);
+        // (whatever went through the ground after all is back at its place)
+        let n = (self.uhr % 256) as usize;
+        for k in (n..self.ladung.stuecke.len()).step_by(256) {
+            let s = self.ladung.stuecke[k];
+            if s.halt == Halt::Frei && sim.iso(s.koerper).is_some_and(|i| i.pos.y < s.start.0.y - 60.0) {
+                let h = SORTEN[s.sorte].halb.y;
+                sim.set_iso(s.koerper, Iso::new(s.start.0 + Vec3::new(0.0, h + 0.05, 0.0), Quat::from_axis_angle(Vec3::Y, s.start.1)));
+                sim.set_velocity(s.koerper, Vec3::ZERO, Vec3::ZERO);
+            }
+        }
+    }
+
+    /// one forklift's forks and what they do to the loads near them
+    fn gabeln(&mut self, sim: &mut Simulation, i: usize, faehrt: bool) {
+        let b = self.panzer[i].bau.clone();
+        let Some(g) = &b.gabel else { return };
+        let l = self.panzer[i].lage(sim);
+        let (fl, x) = self.panzer[i].gabel_lage(g);
+        let f = l.mul(&fl);
+        let weg = self.panzer[i].zerstoert() || self.panzer[i].fracht.is_some();
+        let nah: Vec<usize> = (0..self.ladung.stuecke.len()).filter(|&n| {
+            let s = &self.ladung.stuecke[n];
+            s.halt != Halt::Weg && sim.iso(s.koerper).is_some_and(|o| (o.pos - f.pos).length() < 7.0)
+        }).collect();
+        self.panzer[i].traegt_nicht = false;
+        let k = self.ladung.gabeln.iter().position(|x| x.wer == i);
+        if weg || nah.is_empty() {
+            for n in 0..self.ladung.stuecke.len() {
+                if matches!(self.ladung.stuecke[n].halt, Halt::Gabel { wer, .. } if wer == i) {
+                    self.ladung.frei(sim, n);
+                }
+            }
+            if let Some(k) = k {
+                let a = self.ladung.gabeln.swap_remove(k);
+                sim.remove(a.zinken);
+                sim.remove(a.ruecken);
+            }
+            return;
+        }
+        let werte = self.panzer[i].gelenke.clone();
+        // ---- did they rise or sink since the last tick (at the load's middle), did anything of the arm move
+        let mitte = Vec3::new(0.0, g.oben, g.weit + g.von);
+        let vorher = k.map(|k| gelenk_iso(&b, &Iso::IDENTITY, 0.0, 0.0, &self.ladung.gabeln[k].werte, g.an));
+        let hub = vorher.map_or(0.0, |v| fl.transform_point(mitte).y - v.transform_point(mitte).y);
+        let bewegt = vorher.is_none_or(|v| v != fl) || k.is_some_and(|k| self.ladung.gabeln[k].werte != werte);
+        self.gabelkoerper(sim, i, g, &fl, x, &werte, bewegt);
+        if let Some(k) = self.ladung.gabeln.iter_mut().find(|x| x.wer == i) {
+            let steht = self.panzer[i].arbeitet && self.panzer[i].tempo(sim).abs() < 0.05;
+            k.steht = if steht { k.steht.or(sim.iso(self.panzer[i].koerper)) } else { None };
+        }
+        // ---- what is on them: along with the mast, or down onto whatever comes under it
+        let mut getragen: Vec<usize> = Vec::new();
+        for &n in &nah {
+            let s = self.ladung.stuecke[n];
+            let Halt::Gabel { wer, rel, gelenk } = s.halt else { continue };
+            if wer != i {
+                continue;
+            }
+            if hub < -1e-7 && self.steht_auf(sim, n) {
+                self.ladung.frei(sim, n);
+                self.ladung.maske(sim, n, FREI);
+                continue;
+            }
+            getragen.push(n);
+            if bewegt {
+                sim.remove_joint(gelenk);
+                if let Some(gelenk) = self.fest(sim, i, s.koerper, &fl.mul(&rel)) {
+                    self.ladung.stuecke[n].halt = Halt::Gabel { wer, rel, gelenk };
+                }
+            }
+        }
+        // ---- the pockets
+        let (mut halt, mut neu, mut ueber) = (false, Vec::new(), f64::NEG_INFINITY);
+        for &n in &nah {
+            let s = self.ladung.stuecke[n];
+            if s.halt != Halt::Frei {
+                continue;
+            }
+            let so = &SORTEN[s.sorte];
+            let Some(o) = sim.iso(s.koerper) else { continue };
+            let u = o.mul(&unten(so.halb));
+            let bl = blick(so, g, &u.inv_mul(&f), x);
+            let passt = bl.is_some_and(|b| b.gerade && b.hoehe && b.seite.iter().all(|s| s.0 == 0.0));
+            let mut drin = s.drin;
+            match bl {
+                Some(b) if b.tief > 0.0 => drin |= passt && b.tief < 0.5,
+                _ => drin = false,
+            }
+            self.ladung.stuecke[n].drin = drin;
+            self.ladung.maske(sim, n, if drin || passt && bl.is_some_and(|b| b.tief > -1.5) { FREI } else { FREI | EBENE_ZINKEN });
+            let Some(bl) = bl.filter(|_| drin) else { continue };
+            // ---- the tines at the pocket's walls: they push it to the side, it pushes back
+            let quer = u.rot.rotate(Vec3::X);
+            let v = |sim: &Simulation, id: BodyId, p: Vec3| sim.velocity_at(id, p).unwrap_or(Vec3::ZERO).dot(quer);
+            for (e, q) in bl.seite.into_iter().filter(|s| s.0.abs() > 0.002) {
+                let p = u.transform_point(q);
+                let soll = clamp(8.0 * e, -0.8, 0.8);
+                let fehlt = soll - (v(sim, s.koerper, p) - v(sim, self.panzer[i].koerper, p));
+                if fehlt * e > 0.0 {
+                    let j = clamp(0.35 * so.masse * fehlt, -30_000.0 * DT, 30_000.0 * DT);
+                    sim.apply_impulse(s.koerper, quer * j, p);
+                    sim.apply_impulse(self.panzer[i].koerper, quer * -j, p);
+                }
+            }
+            // ---- at its roof
+            if bl.ueber > -0.003 {
+                ueber = ueber.max(bl.ueber);
+                if bl.tief < 2.0 * so.halb.z * DRIN {
+                    halt = true;
+                } else {
+                    neu.push(n);
+                }
+            }
+        }
+        // ---- taken up together, if they are not too heavy; the hydraulics give way before the back wheels do
+        if !neu.is_empty() || halt {
+            let last = |n: usize| {
+                let s = &self.ladung.stuecke[n];
+                let m = SORTEN[s.sorte].masse;
+                (m, m * sim.iso(s.koerper).map_or(0.0, |o| (f.inverse_transform_point(o.pos).z - g.von).max(0.3)))
+            };
+            let mut summe = (0.0, 0.0);
+            for &n in getragen.iter().chain(&neu) {
+                for m in core::iter::once(n).chain(self.ladung.darauf(sim, n)) {
+                    let (a, c) = last(m);
+                    summe = (summe.0 + a, summe.1 + c);
+                }
+            }
+            if halt || summe.0 > g.traegt * 1.02 || summe.1 > g.traegt * g.weit * 1.02 {
+                self.panzer[i].traegt_nicht = true;
+                if !halt && hub > 1e-7 {
+                    self.ansage = Some("Zu schwer für die Gabel.");
+                }
+                // (they stay at the roof)
+                self.panzer[i].heben(-(ueber + 0.002).max(0.0));
+            } else if hub > 1e-7 {
+                for n in neu {
+                    let k = self.ladung.stuecke[n].koerper;
+                    let Some(o) = sim.iso(k) else { continue };
+                    let rel = f.inv_mul(&o);
+                    if let Some(gelenk) = self.fest(sim, i, k, &fl.mul(&rel)) {
+                        self.ladung.stuecke[n].halt = Halt::Gabel { wer: i, rel, gelenk };
+                        self.ladung.maske(sim, n, FREI & !EBENE_SCHUB);
+                    }
+                }
+            }
+        }
+        self.vor_der_gabel(sim, i, g, &l, &fl, x, faehrt);
+    }
+
+    /// a load's body fixed at a place of a vehicle's frame (where its box' middle goes)
+    fn fest(&self, sim: &mut Simulation, i: usize, koerper: BodyId, wo: &Iso) -> Option<JointId> {
+        let p = &self.panzer[i];
+        sim.add_joint_local(Joint { a: p.koerper, b: koerper, frame_a: Iso::at(-p.bau.mitte).mul(wo), frame_b: Iso::IDENTITY, kind: JointKind::Fixed, collide_connected: false, user: 0 }).ok()
+    }
+
+    /// whether something is right under a load
+    fn steht_auf(&self, sim: &Simulation, n: usize) -> bool {
+        let s = &self.ladung.stuecke[n];
+        let Some(o) = sim.iso(s.koerper) else { return false };
+        let mut c = Vec::new();
+        let f = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_DECK | EBENE_LADUNG | EBENE_PANZER | EBENE_AUTO).excluding(s.koerper);
+        sim.world().contacts(&Shape::cuboid(SORTEN[s.sorte].halb), &o, 0.012, &f, &mut c);
+        c.iter().any(|(id, c)| c.normal.y > 0.6 && !self.ladung.stuecke.iter().any(|s| s.koerper == *id && matches!(s.halt, Halt::Gabel { .. })))
+    }
+
+    /// the tines and the carriage as bodies on the chassis, where the arm is now
+    #[allow(clippy::too_many_arguments)]
+    fn gabelkoerper(&mut self, sim: &mut Simulation, i: usize, g: &Gabel, fl: &Iso, x: [f64; 2], werte: &[f64], bewegt: bool) {
+        let p = &self.panzer[i];
+        let (chassis, zu) = (p.koerper, Iso::at(-p.bau.mitte));
+        let l = p.lage(sim);
+        let breite = x[0].max(x[1]) + g.halb;
+        let orte = [Iso::at(Vec3::new(0.0, g.oben - 0.5 * g.dick, 0.5 * (g.von + g.bis))), Iso::at(Vec3::new(0.0, g.oben + 0.56, g.von - 0.07))];
+        let k = self.ladung.gabeln.iter().position(|x| x.wer == i);
+        let gespreizt = k.is_some_and(|k| g.zinken.iter().any(|&z| self.ladung.gabeln[k].werte.get(z) != werte.get(z)));
+        if let Some(k) = k.filter(|_| gespreizt) {
+            // (the tines set apart: a wider plate)
+            let a = self.ladung.gabeln.swap_remove(k);
+            sim.remove(a.zinken);
+            sim.remove(a.ruecken);
+        }
+        let k = if gespreizt { None } else { k };
+        let gelenk = |sim: &mut Simulation, koerper: BodyId, o: &Iso| sim.add_joint_local(Joint { a: chassis, b: koerper, frame_a: zu.mul(fl).mul(o), frame_b: Iso::IDENTITY, kind: JointKind::Fixed, collide_connected: false, user: 0 });
+        match k {
+            Some(k) if bewegt => {
+                for (n, o) in orte.iter().enumerate() {
+                    let (id, alt) = (if n == 0 { self.ladung.gabeln[k].zinken } else { self.ladung.gabeln[k].ruecken }, self.ladung.gabeln[k].gelenke[n]);
+                    sim.remove_joint(alt);
+                    if let Ok(j) = gelenk(sim, id, o) {
+                        self.ladung.gabeln[k].gelenke[n] = j;
+                    }
+                }
+                self.ladung.gabeln[k].werte.clear();
+                self.ladung.gabeln[k].werte.extend_from_slice(werte);
+            }
+            Some(_) => {}
+            None => {
+                let v = sim.velocity(chassis).map_or(Vec3::ZERO, |v| v.0);
+                let mut koerper = |h: Vec3, o: &Iso, ebene: u32, maske: u32| {
+                    let r = RigidBody::dynamic(Shape::cuboid(h), l.mul(fl).mul(o)).with_velocity(v).with_friction(0.25).with_gravity_scale(0.0)
+                        .with_mass(MassProps::new(420.0, Vec3::ZERO, physics::Mat3::diagonal(Vec3::new(160.0, 190.0, 160.0)))).with_layers(ebene, maske);
+                    let id = sim.add(r).ok()?;
+                    Some((id, gelenk(sim, id, o).ok()?))
+                };
+                let a = koerper(Vec3::new(breite, 0.5 * g.dick, 0.5 * (g.bis - g.von)), &orte[0], EBENE_ZINKEN, EBENE_LADUNG | EBENE_PANZER | EBENE_AUTO);
+                let c = koerper(Vec3::new(0.62, 0.60, 0.07), &orte[1], EBENE_SCHUB, EBENE_LADUNG);
+                if let (Some(a), Some(c)) = (a, c) {
+                    self.ladung.gabeln.push(Gabelkoerper { wer: i, zinken: a.0, ruecken: c.0, gelenke: [a.1, c.1], werte: werte.to_vec(), steht: None });
+                }
+            }
+        }
+    }
+
+    /// what the driver would see to: the forks rise where the ground rises before them, he stops before what tines or mast would run into, the mast
+    /// stops under a roof
+    #[allow(clippy::too_many_arguments)]
+    fn vor_der_gabel(&mut self, sim: &Simulation, i: usize, g: &Gabel, l: &Iso, fl: &Iso, x: [f64; 2], faehrt: bool) {
+        let f = l.mul(fl);
+        let up = l.rot.rotate(Vec3::Y);
+        let boden = Filter::mask(EBENE_WELT | EBENE_DECK | EBENE_TUER);
+        // ---- the mast's head under a roof
+        let kopf = {
+            let p = &self.panzer[i];
+            let b = &p.bau;
+            let k = b.gelenke.iter().position(|x| x.wie == Some(g.hub)).unwrap_or(g.hub);
+            gelenk_iso(b, l, p.turm, p.rohr, &p.gelenke, k).transform_point(Vec3::new(0.0, g.kopf, 0.0))
+        };
+        if sim.world().ray_cast(kopf - up * 0.2, up, 0.27, &boden).is_some() {
+            self.panzer[i].traegt_nicht = true;
+        }
+        if !faehrt || self.panzer[i].arbeitet {
+            return;
+        }
+        // ---- the ground under the tines' tips and under what they carry
+        let mut punkte: Vec<Vec3> = x.iter().flat_map(|&x| [g.bis, 0.5 * (g.bis + g.von)].map(|z| f.transform_point(Vec3::new(x, g.oben - g.dick, z)))).collect();
+        for s in self.ladung.auf_der_gabel(i) {
+            let h = SORTEN[s.sorte].halb;
+            if let Some(o) = sim.iso(s.koerper) {
+                punkte.extend([(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0), (0.0, -1.0), (0.0, 1.0)].map(|(a, c)| o.transform_point(Vec3::new(a * h.x, -h.y, c * h.z))));
+            }
+        }
+        let v = self.panzer[i].tempo(sim);
+        if v.abs() > 0.05 {
+            let fehlt = punkte.iter().filter_map(|q| {
+                let (_, h) = sim.world().ray_cast(*q + Vec3::Y * 0.6, -Vec3::Y, 0.6 + LUFT, &boden)?;
+                (h.normal.y > 0.6).then_some(0.6 + LUFT - h.t)
+            }).fold(0.0, f64::max);
+            if fehlt > 0.0 {
+                self.panzer[i].heben(fehlt.min(SCHWIMMT * DT));
+            }
+        }
+        // ---- a wall before the tines, the lintel before the mast
+        if v > -0.05 {
+            let ahead = l.rot.rotate(Vec3::Z);
+            let brems = 0.4 + v.max(0.0) * v.max(0.0) / 5.0;
+            let mut platz = f64::INFINITY;
+            for (von, lang) in [(f.transform_point(Vec3::new(x[0], g.oben + 0.04, g.von)), g.bis - g.von + 0.05), (f.transform_point(Vec3::new(x[1], g.oben + 0.04, g.von)), g.bis - g.von + 0.05), (kopf - up * 0.05, 0.12)] {
+                if let Some((_, h)) = sim.world().ray_cast(von, ahead, lang + brems, &boden) {
+                    if h.normal.y.abs() < 0.6 {
+                        platz = platz.min(h.t - lang);
+                    }
+                }
+            }
+            if platz.is_finite() {
+                let p = &mut self.panzer[i];
+                p.fahrt = p.fahrt.min(sqrt(5.0 * platz.max(0.0)));
+            }
+        }
+    }
+
+    /// where a load is against a plane's hold
+    fn im_laderaum_von(&self, sim: &Simulation, k: usize, n: usize) -> (Ort, Iso) {
+        let (t, s) = (&self.panzer[k], &self.ladung.stuecke[n]);
+        let (Some(raum), Some(o)) = (t.laderaum(), sim.iso(s.koerper)) else { return (Ort::Draussen, Iso::IDENTITY) };
+        let l = t.lage(sim);
+        if (o.pos - l.pos).length() > 45.0 {
+            return (Ort::Draussen, Iso::IDENTITY);
+        }
+        let rel = l.inv_mul(&o);
+        let h = ausmass(rel.rot, SORTEN[s.sorte].halb);
+        let [von, bis] = raum.von_bis();
+        if rel.pos.x.abs() - h.x > raum.breite || rel.pos.z + h.z < von || rel.pos.z - h.z > bis || rel.pos.y.abs() > 8.0 {
+            return (Ort::Draussen, rel);
+        }
+        let innen = rel.pos.x.abs() + h.x < raum.breite + 0.05 && rel.pos.z - h.z > raum.heck - 0.02 && rel.pos.z + h.z < raum.schott + 0.02
+            && rel.pos.y - h.y > raum.boden - 0.12 && rel.pos.y + h.y < raum.decke + 0.05;
+        (if innen { Ort::Drin } else { Ort::Halb }, rel)
+    }
+
+    /// how much stands loose in a hold (kg)
+    pub(crate) fn lose_ladung(&self, sim: &Simulation, k: usize) -> f64 {
+        (0..self.ladung.stuecke.len()).filter(|&n| self.ladung.stuecke[n].halt == Halt::Frei && self.im_laderaum_von(sim, k, n).0 == Ort::Drin).map(|n| SORTEN[self.ladung.stuecke[n].sorte].masse).sum()
+    }
+
+    /// why the loads keep a plane's ramps open (what its pilot is told)
+    pub fn ladung_belegt(&self, sim: &Simulation, k: usize) -> Option<&'static str> {
+        let raum = self.panzer[k].laderaum()?;
+        if self.ladung.stuecke.is_empty() || !self.panzer[k].ladebereit(sim) {
+            return None;
+        }
+        let mut masse = self.panzer[k].zuladung;
+        for n in 0..self.ladung.stuecke.len() {
+            let s = &self.ladung.stuecke[n];
+            match (s.halt, self.im_laderaum_von(sim, k, n).0) {
+                (Halt::Weg | Halt::Flugzeug { .. } | Halt::Anhaenger { .. }, _) | (_, Ort::Draussen) => {}
+                (Halt::Gabel { .. }, _) => return Some("Erst die Last auf der Gabel absetzen."),
+                (Halt::Frei, Ort::Halb) => return Some("Auf der Laderampe steht noch Ladung."),
+                (Halt::Frei, Ort::Drin) => masse += SORTEN[s.sorte].masse,
+            }
+        }
+        (masse > raum.nutzlast).then_some("Zu viel Ladung für dieses Flugzeug.")
+    }
+
+    /// the planes' straps: tight while the hold is not open, off when it is
+    fn zurren(&mut self, sim: &mut Simulation) {
+        for k in 0..self.panzer.len() {
+            if self.panzer[k].laderaum().is_none() {
+                continue;
+            }
+            let (offen, aus) = (self.panzer[k].ladebereit(sim), self.panzer[k].zerstoert());
+            for n in 0..self.ladung.stuecke.len() {
+                let m = SORTEN[self.ladung.stuecke[n].sorte].masse;
+                match self.ladung.stuecke[n].halt {
+                    Halt::Flugzeug { k: w, .. } if w == k => {
+                        if aus {
+                            self.ladung.stuecke[n].halt = Halt::Weg;
+                            let id = self.ladung.stuecke[n].koerper;
+                            sim.set_layers(id, 0, 0);
+                        } else if offen {
+                            self.panzer[k].zuladung -= m;
+                            self.ladung.frei(sim, n);
+                        }
+                    }
+                    Halt::Frei if !offen && !aus => {
+                        if let (Ort::Drin, rel) = self.im_laderaum_von(sim, k, n) {
+                            self.panzer[k].zuladung += m;
+                            self.ladung.mit(sim, n, Halt::Flugzeug { k, rel });
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    /// what stands on a trailer's bed: how heavy it makes it; held while its side boards are shut
+    fn pritschen(&mut self, sim: &mut Simulation) {
+        for k in 0..self.panzer.len() {
+            let Some([boden, von, bis, halb]) = self.panzer[k].bau.pritsche else { continue };
+            let l = self.panzer[k].lage(sim);
+            let (offen, aus, fracht) = (self.panzer[k].offen, self.panzer[k].zerstoert(), self.panzer[k].fracht.is_some());
+            let mut schwer = 0.0;
+            for n in 0..self.ladung.stuecke.len() {
+                let s = self.ladung.stuecke[n];
+                let so = &SORTEN[s.sorte];
+                match s.halt {
+                    Halt::Anhaenger { k: w, rel, gelenk } if w == k => {
+                        schwer += so.masse;
+                        if (offen || aus) && !fracht {
+                            self.ladung.frei(sim, n);
+                        } else if fracht && gelenk.is_some() {
+                            // (tied down in a plane: a part of the trailer, as that is one of the plane)
+                            self.ladung.frei(sim, n);
+                            self.ladung.mit(sim, n, Halt::Anhaenger { k, rel, gelenk: None });
+                        } else if !fracht && gelenk.is_none() {
+                            sim.set_iso(s.koerper, l.mul(&rel));
+                            self.ladung.frei(sim, n);
+                            self.anbinden(sim, k, n, rel);
+                        }
+                    }
+                    Halt::Frei => {
+                        let Some(o) = sim.iso(s.koerper).filter(|o| (o.pos - l.pos).length() < 12.0) else { continue };
+                        let rel = l.inv_mul(&o);
+                        let h = ausmass(rel.rot, so.halb);
+                        if rel.pos.x.abs() < halb && rel.pos.z > von && rel.pos.z < bis && rel.pos.y - h.y > boden - 0.10 && rel.pos.y - h.y < boden + 3.0 {
+                            schwer += so.masse;
+                            if !offen && !aus && !fracht {
+                                self.anbinden(sim, k, n, rel);
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if self.panzer[k].beladen != schwer {
+                self.panzer[k].beladen = schwer;
+                self.panzer[k].ruhig = 0;
+            }
+        }
+    }
+
+    fn anbinden(&mut self, sim: &mut Simulation, k: usize, n: usize, rel: Iso) {
+        let id = self.ladung.stuecke[n].koerper;
+        if let Some(gelenk) = self.fest(sim, k, id, &rel) {
+            self.ladung.stuecke[n].halt = Halt::Anhaenger { k, rel, gelenk: Some(gelenk) };
+            self.ladung.stuecke[n].drin = false;
+        }
+    }
+
+    /// a body under the player's vehicle down to the ground, while something lower than its hull is near: nothing goes under its wheels
+    fn schuerze(&mut self, sim: &mut Simulation, drin: bool) {
+        let ich = self.panzer.get(self.mein).filter(|p| drin && p.bau.luft.is_none() && p.fracht.is_none() && !p.zerstoert());
+        let braucht = ich.is_some_and(|p| {
+            let (l, h) = (p.lage(sim), p.bau.halb);
+            let unten = p.bau.mitte.y - h.y;
+            let weit = sqrt(h.x * h.x + h.z * h.z) + 2.5;
+            self.ladung.stuecke.iter().any(|s| s.halt == Halt::Frei && sim.iso(s.koerper).is_some_and(|o| {
+                let q = l.inverse_transform_point(o.pos);
+                (o.pos - l.pos).length() < weit && q.y + SORTEN[s.sorte].halb.y < unten + 0.35 && q.y > 0.0
+            }))
+        });
+        if self.ladung.schuerze.is_some_and(|(k, _)| k != self.mein || !braucht) {
+            if let Some((_, k)) = self.ladung.schuerze.take() {
+                sim.remove(k);
+            }
+        }
+        let Some(p) = ich.filter(|_| braucht && self.ladung.schuerze.is_none()) else { return };
+        let (l, b) = (p.lage(sim), &p.bau);
+        let oben = b.mitte.y - b.halb.y;
+        let form = Shape::cuboid(Vec3::new(b.halb.x - 0.04, 0.5 * (oben - 0.16), b.halb.z - 0.04));
+        let wo = Iso::at(Vec3::new(0.0, 0.5 * (oben + 0.16), b.mitte.z));
+        // (not over something that lies there already)
+        let mut im = Vec::new();
+        sim.world().overlap(&form, &l.mul(&wo), &Filter::mask(EBENE_LADUNG), &mut im);
+        if oben < 0.30 || !im.is_empty() {
+            return;
+        }
+        let v = sim.velocity(p.koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
+        let r = RigidBody::dynamic(form, l.mul(&wo)).with_velocity(v.0).with_angular_velocity(v.1).with_friction(0.2).with_gravity_scale(0.0)
+            .with_mass(MassProps::new(500.0, Vec3::ZERO, physics::Mat3::diagonal(Vec3::new(900.0, 1000.0, 300.0)))).with_layers(EBENE_SCHUB, EBENE_LADUNG);
+        if let Ok(k) = sim.add(r) {
+            let _ = self.fest(sim, self.mein, k, &wo);
+            self.ladung.schuerze = Some((self.mein, k));
+        }
+    }
+
+    /// after the physics' step: what is tied down in a plane goes where that goes; a forklift that lifts stays where it stands
+    pub(crate) fn ladung_folgen(&mut self, sim: &mut Simulation) {
+        for g in &mut self.ladung.gabeln {
+            let k = self.panzer[g.wer].koerper;
+            let (Some(a), Some(b), Some((v, w))) = (g.steht, sim.iso(k), sim.velocity(k)) else { continue };
+            let (d, vorn) = (b.pos - a.pos, a.rot.inverse_rotate(b.rot.rotate(Vec3::Z)));
+            let um = physics::math::atan2(vorn.x, vorn.z);
+            if d.x * d.x + d.z * d.z > 0.02 * 0.02 || um.abs() > 0.01 {
+                // (something moved it that is stronger)
+                g.steht = None;
+            } else if d.x != 0.0 || d.z != 0.0 || um != 0.0 {
+                sim.set_iso(k, Iso::new(Vec3::new(a.pos.x, b.pos.y, a.pos.z), Quat::from_axis_angle(Vec3::Y, -um).mul(b.rot)));
+                sim.set_velocity(k, Vec3::new(0.0, v.y, 0.0), Vec3::new(w.x, 0.0, w.z));
+            }
+        }
+        for s in &self.ladung.stuecke {
+            let (k, rel) = match s.halt {
+                Halt::Flugzeug { k, rel } | Halt::Anhaenger { k, rel, gelenk: None } => (k, rel),
+                _ => continue,
+            };
+            let soll = self.panzer[k].lage(sim).mul(&rel);
+            if sim.iso(s.koerper).is_none_or(|i| (i.pos - soll.pos).length() > 1e-9 || i.rot != soll.rot) {
+                sim.set_iso(s.koerper, soll);
+                sim.set_velocity(s.koerper, Vec3::ZERO, Vec3::ZERO);
+            }
+        }
+    }
+
+    /// a blast throws what stands near it
+    pub(crate) fn ladung_wirft(&self, sim: &mut Simulation, ort: Vec3, weit: f64) {
+        for s in self.ladung.stuecke.iter().filter(|s| s.halt == Halt::Frei) {
+            let Some(o) = sim.iso(s.koerper) else { continue };
+            let d = o.pos - ort;
+            let l = d.length();
+            if l < 1.6 * weit {
+                let m = SORTEN[s.sorte].masse;
+                let v = 5.0 * (1.0 - l / (1.6 * weit)) * (300.0 / (300.0 + m));
+                sim.apply_impulse(s.koerper, (d * (1.0 / l.max(0.3)) + Vec3::Y * 0.6) * (m * v), o.pos - Vec3::Y * 0.1);
+            }
+        }
+    }
+
+    /// what the player's forks have before them, in them, on them
+    pub fn gabelstand(&self, sim: &Simulation) -> Option<Gabelstand> {
+        let p = self.mein().filter(|p| !p.zerstoert())?;
+        let g = p.bau.gabel.as_ref()?;
+        let getragen: f64 = (0..self.ladung.stuecke.len()).filter(|&n| matches!(self.ladung.stuecke[n].halt, Halt::Gabel { wer, .. } if wer == self.mein))
+            .flat_map(|n| core::iter::once(n).chain(self.ladung.darauf(sim, n))).map(|n| SORTEN[self.ladung.stuecke[n].sorte].masse).sum();
+        if getragen > 0.0 {
+            return Some(Gabelstand::Traegt(getragen));
+        }
+        let (fl, x) = p.gabel_lage(g);
+        let f = p.lage(sim).mul(&fl);
+        let mut best: Option<(f64, Gabelstand)> = None;
+        for (n, s) in self.ladung.stuecke.iter().enumerate().filter(|(_, s)| s.halt == Halt::Frei) {
+            let so = &SORTEN[s.sorte];
+            let Some(u) = sim.iso(s.koerper).filter(|o| (o.pos - f.pos).length() < 9.0).map(|o| o.mul(&unten(so.halb))) else { continue };
+            let Some(b) = blick(so, g, &u.inv_mul(&f), x) else { continue };
+            // (ahead of the tines, not beside them; of a stack the one whose pocket is nearest in height)
+            let q = f.inverse_transform_point(u.pos);
+            if q.x.abs() > so.halb.x + 0.6 || q.z < g.von || b.tief < -5.0 {
+                continue;
+            }
+            let rang = if s.drin { -10.0 } else { b.tief.abs() + 2.0 * b.fehlt.abs() };
+            if best.is_some_and(|b| b.0 <= rang) {
+                continue;
+            }
+            let stand = if s.drin {
+                let m = so.masse + self.ladung.darauf(sim, n).into_iter().map(|n| SORTEN[self.ladung.stuecke[n].sorte].masse).sum::<f64>();
+                if p.traegt_nicht && b.ueber > -0.006 && b.tief >= 2.0 * so.halb.z * DRIN { Gabelstand::ZuSchwer(m) } else { Gabelstand::Drin { sorte: s.sorte, fehlt: (2.0 * so.halb.z * DRIN - b.tief).max(0.0) } }
+            } else {
+                // (how far the forks have to go to the left: the load's x looks the other way when they come from its back)
+                let e = b.seite.iter().map(|s| s.0).fold(0.0, |a: f64, e| if e.abs() > a.abs() { e } else { a });
+                let links = f.rot.rotate(Vec3::X).dot(u.rot.rotate(Vec3::X));
+                Gabelstand::Vor { sorte: s.sorte, weit: (-b.tief).max(0.0), hoch: if b.hoehe { 0.0 } else { b.fehlt }, seite: -e * links, gerade: b.gerade }
+            };
+            best = Some((rang, stand));
+        }
+        best.map(|b| b.1)
+    }
+}

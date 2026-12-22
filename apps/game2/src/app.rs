@@ -271,7 +271,11 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             continue;
         }
         let fliegt = art.fliegt();
-        let steht = if fliegt {
+        let steht = if art == Art::Stapler {
+            // (the forklift waits where there is something for it to lift)
+            let [x, z, gier] = game2_core::flugplatz::STAPLER_STAND;
+            (Vec3::new(x, y, z), gier)
+        } else if fliegt {
             let p = PADS[luft % PADS.len()];
             luft += 1;
             (Vec3::new(p[0], y, p[1]), 0.0)

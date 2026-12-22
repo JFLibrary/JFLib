@@ -328,7 +328,7 @@ impl Panzer {
         self.fahrt = v.0.dot(ahead);
         self.lenk = 0.0;
         // ---- at rest it is held, whoever stands beside it
-        if self.ruhig > 60 && !frei && z.wende == 0.0 {
+        if self.ruhig > 60 && !frei && z.wende == 0.0 && self.beladen == 0.0 {
             sim.set_gravity_scale(self.koerper, 0.0);
             sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
             for k in self.ketten.iter_mut() {
@@ -348,7 +348,9 @@ impl Panzer {
             }
         }
         let n = b.n();
-        let teil = b.w.masse / (2.0 * n as f64);
+        // (what stands on its bed is on its springs: they are as much stiffer as it is heavier, air springs do that)
+        let schwer = self.beladen / b.w.masse;
+        let teil = (b.w.masse + self.beladen) / (2.0 * n as f64);
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
         let (rr, ry) = (b.rolle_r, b.rolle_y);
         let (dz, dx) = (0.675 * rr, 0.234 * b.breite);
@@ -379,11 +381,11 @@ impl Panzer {
                 }
                 let p = l.transform_point(Vec3::new(x, ry + hoch - rr, b.achsen[i]));
                 let vp = sim.velocity_at(self.koerper, p).unwrap_or(Vec3::ZERO);
-                let mut kraft = b.feder * b.feder_je[i] * druck.min(b.ein + b.ruhe) - b.daempfer * vp.dot(up);
+                let mut kraft = b.feder * (1.0 + schwer) * b.feder_je[i] * druck.min(b.ein + b.ruhe) - b.daempfer * (1.0 + schwer) * vp.dot(up);
                 // (what the step's gravity will do down a slope is held already)
                 let vp = vp - Vec3::Y * (9.81 * DT);
                 if hoch > b.ein {
-                    kraft += 4.25 * b.feder * (hoch - b.ein);
+                    kraft += 4.25 * b.feder * (1.0 + schwer) * (hoch - b.ein);
                 }
                 if kraft <= 0.0 {
                     continue;
@@ -406,7 +408,7 @@ impl Panzer {
         // ---- its legs: stiff springs under the two places, as far out as they are now; they carry less and less while it is hooked on
         if !haengt {
             let anteil = z.hebt_an.map_or(1.0, |(_, u)| u);
-            let m = b.w.masse * 9.81;
+            let m = (b.w.masse + self.beladen) * 9.81;
             let feder = m * (g.last + 0.06) / (0.02 * g.stuetzen.len() as f64);
             let daempfer = 0.13 * feder;
             for &(k, p) in &g.stuetzen {
@@ -579,7 +581,7 @@ impl Gefecht {
             }
             let (koerper, mitte, haken) = (self.panzer[i].koerper, self.panzer[i].bau.mitte, self.panzer[i].bau.haken.unwrap_or(Vec3::ZERO));
             let (v, fahrt) = (self.panzer[i].tempo(sim), self.panzer[i].fahrt);
-            self.panzer[i].last = self.panzer[k].bau.w.masse;
+            self.panzer[i].last = self.panzer[k].gewicht();
             let q = &mut self.panzer[k];
             q.ruhig = 0;
             let (Some(g), Some(z)) = (&q.bau.gezogen, q.zug.as_mut()) else { continue };

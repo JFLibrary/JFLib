@@ -790,9 +790,9 @@ impl Spiel {
         if let Some(j) = g.panzer.get_mut(g.mein).filter(|_| jet).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
             j.abstand = self.kamera.distance;
         }
-        let belegt = drin && g.mein().is_some() && g.rampe_belegt(&self.sim, g.mein);
+        let belegt = drin && g.mein().is_some() && (g.rampe_belegt(&self.sim, g.mein) || g.ladung_belegt(&self.sim, g.mein).is_some());
         if belegt {
-            if e.auf || e.vor > 0.0 { g.ansage = Some("Laderampe freihalten und Fahrzeuge vollständig einparken."); }
+            if e.auf || e.vor > 0.0 { g.ansage = Some(g.ladung_belegt(&self.sim, g.mein).unwrap_or("Laderampe freihalten und Fahrzeuge vollständig einparken.")); }
             b.auf = false;
             b.vor = -1.0;
             b.bremse = true;

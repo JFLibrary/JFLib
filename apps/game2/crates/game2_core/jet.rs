@@ -27,7 +27,7 @@ use crate::flugplatz::{self, Luftraum};
 use crate::munster::stufe;
 use crate::panzer::{einheit, hin, Befehl, Panzer, Platz, VORN};
 use crate::spiel::DT;
-use crate::welt::{EBENE_AUTO, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_AUTO, EBENE_LADUNG, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
 const G: f64 = 9.81;
 const GRAD: f64 = core::f64::consts::PI / 180.0;
@@ -794,7 +794,7 @@ impl Panzer {
         let rand = j.raum.is_some() && l.pos.x.abs().max(l.pos.z.abs()) > crate::munster::HALB - 60.0;
         let fest = f.ueber < 12.0 && !aussen && !(rand && f.ueber > 1.2);
         if self.deck.is_empty() {
-            sim.set_layers(self.koerper, EBENE_PANZER, if fest { EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER } else { 0 });
+            sim.set_layers(self.koerper, EBENE_PANZER, if fest { EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER | EBENE_LADUNG } else { 0 });
         }
         f.vorher = v_neu - Vec3::new(0.0, G * DT, 0.0);
         sim.set_velocity(self.koerper, v_neu, dreht);
@@ -845,7 +845,7 @@ impl Panzer {
         sim.set_iso(self.koerper, Iso::new(p + rot.rotate(self.bau.mitte) + Vec3::new(0.0, 0.05, 0.0), rot));
         let weiter = if n.y > 0.6 && !aussen { hin * (0.07 * flach.length()).min(13.0) } else { Vec3::ZERO };
         sim.set_velocity(self.koerper, weiter, Vec3::ZERO);
-        sim.set_layers(self.koerper, EBENE_PANZER, EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER);
+        sim.set_layers(self.koerper, EBENE_PANZER, EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER | EBENE_LADUNG);
         (j.liegt, j.fahrwerk, j.unten, j.boden) = (aussen, 1.0, true, true);
         (j.gas, j.nb, j.schirm) = ([0.0; 2], [0.0; 2], 0.0);
         (f.vorher, f.aufprall, f.ueber, f.luft) = (weiter, 60.0, 0.0, false);

@@ -137,7 +137,7 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     // (an aircraft has no turret, its missiles hang in places of their own: t_jet.rs)
     let jet = b.art.jet().is_some();
     for (g, wort) in [(game2_core::bauart::Gruppe::Wanne, "Wanne"), (game2_core::bauart::Gruppe::Turm, "Turm")] {
-        c.check(jet || b.koerper.iter().any(|k| k.gruppe == g), || format!("{n}: {wort} ohne Panzerung"));
+        c.check(jet || b.w.waffen.is_empty() && wort != "Wanne" || b.koerper.iter().any(|k| k.gruppe == g), || format!("{n}: {wort} ohne Panzerung"));
     }
     // every part in some body of its group (its corners a hand's breadth outside at most)
     for m in &b.module {
@@ -158,6 +158,8 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     let gezogen = b.gezogen.is_some();
     for t in [Teil::Motor, Teil::Getriebe, Teil::Tank, Teil::Turmkranz, Teil::Geschuetz, Teil::Optik] {
         if t == Teil::Geschuetz && b.w.waffen.is_empty() { continue; }
+        // (a vehicle without any weapon has no turret and no sight)
+        if matches!(t, Teil::Turmkranz | Teil::Optik) && b.w.waffen.is_empty() && !jet { continue; }
         c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe || jet && matches!(t, Teil::Getriebe | Teil::Turmkranz), || format!("{n}: {t:?} fehlt"));
     }
     c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))) || gezogen || b.w.waffen.is_empty(), || format!("{n}: keine Munition"));

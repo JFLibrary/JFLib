@@ -146,3 +146,6 @@ a400m_wrack2 fahrzeuge/a400m.jfs teile=1 zustand=ausgebrannt
 c5 fahrzeuge/c5.jfs teile=1
 c5_wrack1 fahrzeuge/c5.jfs teile=1 zustand=beschaedigt
 c5_wrack2 fahrzeuge/c5.jfs teile=1 zustand=ausgebrannt
+stapler fahrzeuge/stapler.jfs teile=1
+stapler_wrack1 fahrzeuge/stapler.jfs teile=1 zustand=beschaedigt
+stapler_wrack2 fahrzeuge/stapler.jfs teile=1 zustand=ausgebrannt

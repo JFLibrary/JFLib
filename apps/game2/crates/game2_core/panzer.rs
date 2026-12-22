@@ -393,9 +393,13 @@ pub struct Panzer {
     /// Carrier and pose of this tied-down vehicle's physics body in the hold.
     pub(crate) fracht: Option<(usize, Iso)>,
     pub zuladung: f64,
+    /// a trailer's: what stands on its bed (kg)
+    pub beladen: f64,
     pub(crate) deck: Vec<physics::BodyId>,
     /// somebody works with its arm (a crane, a blade, a digger): which of those joints the keys move, how fast the two they move go
     pub arbeitet: bool,
+    /// a forklift: what lies on its forks is too heavy, or something is over them (ladung.rs)
+    pub traegt_nicht: bool,
     pub griff: usize,
     /// it is towed: its wheels run free; the key for the rope or the bridge in this tick; its bridge lies somewhere; earth in its bucket (m³)
     pub geschleppt: bool,
@@ -513,8 +517,10 @@ impl Panzer {
             offen: false,
             fracht: None,
             zuladung: 0.0,
+            beladen: 0.0,
             deck: Vec::new(),
             arbeitet: false,
+            traegt_nicht: false,
             griff: 0,
             geschleppt: false,
             kuppelt: false,
@@ -1022,7 +1028,8 @@ impl Panzer {
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
         let gegen = soll * self.fahrt < -1e-9 || b.bremse;
         let rate = if gegen {
-            if self.bau.antrieb == Antrieb::Rad { 1.5 * BREMSE } else { BREMSE }
+            // (a forklift brakes so that a box on another stays there)
+            if self.bau.gabel.is_some() { 0.7 * BREMSE } else if self.bau.antrieb == Antrieb::Rad { 1.5 * BREMSE } else { BREMSE }
         } else if soll.abs() > self.fahrt.abs() {
             w.anzug.min(w.kraft / self.fahrt.abs().max(1.0)) * matt
         } else {
@@ -1076,8 +1083,8 @@ impl Panzer {
     /// the seats, what the player's eye and hand do in them
     fn setzen(&mut self, b: Option<&Befehl>) {
         let Some(b) = b else { return };
-        // (an aircraft has one seat)
-        let platz = b.platz.map(|p| if p == Platz::Richtschuetze && self.jet().is_some() { Platz::Fahrer } else { p });
+        // (an aircraft has one seat, a forklift too)
+        let platz = b.platz.map(|p| if p == Platz::Richtschuetze && (self.jet().is_some() || self.bau.gabel.is_some()) { Platz::Fahrer } else { p });
         if let Some(p) = platz.filter(|p| *p != self.platz) {
             self.platz = p;
             // (the driver looks ahead, out of his visor)
@@ -1239,7 +1246,8 @@ impl Panzer {
             return;
         };
         let arme = self.arme();
-        if arme.is_empty() || self.platz != Platz::Kommandant {
+        // (a forklift's driver works from his seat too)
+        if arme.is_empty() || self.platz != Platz::Kommandant && !(self.bau.gabel.is_some() && self.platz == Platz::Fahrer) {
             self.arbeitet = false;
             return;
         }
@@ -1253,15 +1261,22 @@ impl Panzer {
             self.griff = k as usize;
         }
         let g = self.bau.clone();
-        // (what turns about the upright goes with left and right, whichever is chosen)
-        let dreht = arme.iter().copied().find(|&k| g.gelenke[k].art != Bewegung::Schub && g.gelenke[k].achse.y.abs() > 0.5);
+        // (what turns about the upright goes with left and right, whichever is chosen; a forklift's forks move to the sides)
+        let dreht = arme.iter().copied().find(|&k| g.gelenke[k].art != Bewegung::Schub && g.gelenke[k].achse.y.abs() > 0.5)
+            .or_else(|| g.gabel.as_ref().map(|b| b.an));
         for (k, will) in [(Some(arme[self.griff.min(arme.len() - 1)]), b.vor), (dreht, -b.seite)] {
             let Some(k) = k.filter(|_| will != 0.0) else { continue };
             let x = &g.gelenke[k];
             let (lo, hi) = (x.von.min(x.bis), x.von.max(x.bis));
             // (an axis may look either way: left is left)
             let sinn = if Some(k) == dreht && x.achse.y < 0.0 { -1.0 } else { 1.0 };
+            let will = if self.traegt_nicht && Some(k) == g.gabel.as_ref().map(|b| b.hub) { will.min(0.0) } else { will };
             self.gelenke[k] = clamp(self.gelenke[k] + sinn * clamp(will, -1.0, 1.0) * x.tempo * DT, lo, hi);
+        }
+        for (k, x) in g.gelenke.iter().enumerate() {
+            if let Some(w) = x.wie {
+                self.gelenke[k] = self.gelenke[w];
+            }
         }
     }
 
@@ -2088,4 +2103,4 @@ pub fn an_iso(b: &Bauart, lage: &Iso, turm: f64, rohr: f64, werte: &[f64], an: A
 }
 
 /// the layers of what stands in the way of somebody getting out
-pub const IM_WEG: u32 = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_LEUTE | EBENE_PANZER | crate::welt::EBENE_DECK;
+pub const IM_WEG: u32 = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_LEUTE | EBENE_PANZER | crate::welt::EBENE_DECK | crate::welt::EBENE_LADUNG;

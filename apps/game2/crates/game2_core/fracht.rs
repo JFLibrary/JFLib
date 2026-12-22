@@ -10,7 +10,7 @@ use physics::{Iso, Quat, RigidBody, Shape, Simulation, Vec3};
 use crate::bauart::{Art, Bauart};
 use crate::gefecht::Gefecht;
 use crate::panzer::{Panzer, VORN};
-use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_SPERRE_2, EBENE_SPERRE_3, EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_LADUNG, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_SPERRE_2, EBENE_SPERRE_3, EBENE_TUER, EBENE_WELT};
 
 /// a second ramp, at the nose: its joint, its hinge (z), its measures and stops as the tail's
 #[derive(Clone, Debug, PartialEq)]
@@ -196,7 +196,7 @@ impl Laderaum {
     }
 
     /// where on its axis one is inside or on a ramp; where the camera stays low
-    fn von_bis(&self) -> [f64; 2] {
+    pub(crate) fn von_bis(&self) -> [f64; 2] {
         [self.fuss, self.bug.as_ref().map_or(self.schott, |b| b.fuss)]
     }
 
@@ -207,7 +207,7 @@ impl Laderaum {
 
 /// what a vehicle's body meets: the stops of every hold it does not fit into
 pub(crate) fn maske(b: &Bauart) -> u32 {
-    let normal = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER;
+    let normal = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER | EBENE_LADUNG;
     if b.luft.is_some() {
         return normal;
     }
@@ -258,10 +258,15 @@ impl Panzer {
         let mut teil = |ort: Vec3, halb: Vec3, rot: Quat, ebene: u32| {
             let at = l.mul(&Iso::new(ort, rot));
             if let Some(&id) = self.deck.get(i) {
-                sim.set_iso(id, at);
-                sim.set_layers(id, ebene, EBENE_PANZER);
+                // (what stands in it sleeps on while nothing moves)
+                if sim.iso(id).is_none_or(|a| (a.pos - at.pos).length() > 2e-4 || a.rot.x * at.rot.x + a.rot.y * at.rot.y + a.rot.z * at.rot.z + a.rot.w * at.rot.w < 1.0 - 1e-9) {
+                    sim.set_iso(id, at);
+                }
+                if sim.world().body(id).is_none_or(|b| b.layers != ebene) {
+                    sim.set_layers(id, ebene, EBENE_PANZER | EBENE_LADUNG);
+                }
             } else {
-                let body = RigidBody::kinematic(Shape::cuboid(halb), at).with_layers(ebene, EBENE_PANZER);
+                let body = RigidBody::kinematic(Shape::cuboid(halb), at).with_layers(ebene, EBENE_PANZER | EBENE_LADUNG);
                 self.deck.push(sim.add(body).expect("Laderaum"));
             }
             i += 1;
@@ -292,13 +297,25 @@ impl Gefecht {
         self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].ladebereit(sim))
     }
 
-    /// A vehicle must stand entirely on the flat deck, including its rotated corners and muzzle.
+    /// Whether a vehicle can be tied down where it is: a lorry and what it pulls only together, a forklift without anything on its forks.
     fn stellplatz(&self, sim: &Simulation, i: usize, k: usize) -> Option<Iso> {
+        let (p, t) = (&self.panzer[i], &self.panzer[k]);
+        let raum = t.laderaum()?;
+        if !t.ladebereit(sim) || !raum.passt(&p.bau) { return None; }
+        let paar = self.gespann(i).filter(|&j| self.panzer[j].fracht.is_none());
+        if self.gespann(i).is_some() && !raum.gespann || self.ladung.auf_der_gabel(i).next().is_some() { return None; }
+        let platz = self.platz_im_raum(sim, i, k)?;
+        if let Some(j) = paar { self.platz_im_raum(sim, j, k)?; }
+        let masse = p.gewicht() + paar.map_or(0.0, |j| self.panzer[j].gewicht());
+        (t.zuladung + masse + self.lose_ladung(sim, k) <= raum.nutzlast).then_some(platz)
+    }
+
+    /// A vehicle must stand entirely on the flat deck, including its rotated corners and muzzle.
+    fn platz_im_raum(&self, sim: &Simulation, i: usize, k: usize) -> Option<Iso> {
         let (p, t) = (&self.panzer[i], &self.panzer[k]);
         let b = &p.bau;
         let raum = t.laderaum()?;
-        if !raum.passt(b) || p.zerstoert() || !t.ladebereit(sim) || t.zuladung + b.w.masse > raum.nutzlast
-            || self.gespann(i).is_some() || self.seil.is_some_and(|(a, b)| a == i || b == i) { return None; }
+        if !raum.passt(b) || p.zerstoert() || self.seil.is_some_and(|(a, b)| a == i || b == i) { return None; }
         let (v, w) = sim.velocity(p.koerper)?;
         if v.length() > 0.65 || w.length() > 0.18 { return None; }
         let l = t.lage(sim);
@@ -316,7 +333,7 @@ impl Gefecht {
     }
 
     /// The vehicle overlapping the ramp or still loose on the floor prevents departure.
-    pub(crate) fn rampe_belegt(&self, sim: &Simulation, k: usize) -> bool {
+    pub fn rampe_belegt(&self, sim: &Simulation, k: usize) -> bool {
         let t = &self.panzer[k];
         let Some(raum) = t.laderaum() else { return false };
         if t.rampe() == 0.0 || !t.steht(sim) { return false; }
@@ -335,10 +352,12 @@ impl Gefecht {
     }
 
     pub(crate) fn fracht_sichern(&mut self, sim: &mut Simulation, drin: bool) {
+        // (a lorry and its trailer are let go together)
+        let anderer = self.gespann(self.mein);
         for i in 0..self.panzer.len() {
             let Some((k, _)) = self.panzer[i].fracht else { continue };
-            if self.panzer[k].zerstoert() || (drin && self.mein == i && self.zugang(sim, i)) {
-                self.panzer[k].zuladung -= self.panzer[i].bau.w.masse;
+            if self.panzer[k].zerstoert() || (drin && (self.mein == i || anderer == Some(i)) && self.zugang(sim, i)) {
+                self.panzer[k].zuladung -= self.panzer[i].gewicht();
                 let p = &mut self.panzer[i];
                 p.fracht = None;
                 sim.set_layers(p.koerper, EBENE_PANZER, maske(&p.bau));
@@ -351,9 +370,9 @@ impl Gefecht {
         for k in 0..self.panzer.len() {
             let Some(raum) = self.panzer[k].laderaum().filter(|_| self.panzer[k].ladebereit(sim)) else { continue };
             for i in 0..self.panzer.len() {
-                if self.panzer[i].fracht.is_some() || drin && self.mein == i { continue; }
+                if self.panzer[i].fracht.is_some() || drin && (self.mein == i || anderer == Some(i)) { continue; }
                 let Some(rel) = self.stellplatz(sim, i, k) else { continue };
-                self.panzer[k].zuladung += self.panzer[i].bau.w.masse;
+                self.panzer[k].zuladung += self.panzer[i].gewicht();
                 let p = &mut self.panzer[i];
                 p.fracht = Some((k, rel));
                 p.fahrt = 0.0;
@@ -409,7 +428,7 @@ impl Gefecht {
             let a = t.lage(sim).inverse_transform_point(ort);
             let [von, bis] = raum.ringsum();
             if a.x.abs() > 4.0 || a.y.abs() > 4.0 || !(von - 4.0..bis + if raum.bug.is_some() { 4.0 } else { 0.0 }).contains(&a.z) { return None; }
-            raum.grund(&p.bau, t.zuladung).map(|g| (t.nr, g))
+            raum.grund(&p.bau, t.zuladung + self.lose_ladung(sim, t.nr)).map(|g| (t.nr, g))
         })
     }
 

@@ -1,0 +1,29 @@
+// (Munster) Bleche und innere Teile des Geländestaplers (PANZER.md), in Millimetern.  Gepanzert ist er nicht: Rahmen und Mast sind dicker Baustahl, das
+// Gegengewicht ein massiver Gussblock, der von hinten alles aufhält; Haube und Kabine sind dünnes Blech und Glas.
+let KOERPER = [
+  // ---- der Rahmen, darüber die Haube des Motors, dahinter das Gegengewicht
+  {gruppe: "wanne", art: "zy", von: -0.500, bis: 0.500, punkte: [[-2.235, 0.580], [2.020, 0.540], [2.075, 0.820], [1.900, 1.395], [0.700, 1.460], [-2.235, 1.400]],
+   platten: ["Unterseite", "Nase", "Nase", "Bugdeckel", "Rahmen", "Gegengewicht"], dicke: [8, 25, 25, 4, 4, 20], seite: 15, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -0.550, bis: 0.550, punkte: [[-2.235, 1.395], [-0.810, 1.395], [-0.810, 1.830], [-2.235, 1.830]],
+   platten: ["Rahmen", "Haube", "Haube", "Gegengewicht"], dicke: [4, 2, 2, 20], seite: 2, seitenname: "Haube"},
+  {gruppe: "wanne", art: "zy", von: -1.180, bis: 1.180, punkte: [[-2.860, 0.700], [-2.700, 0.560], [-2.235, 0.560], [-2.235, 1.650], [-2.790, 1.650], [-2.880, 1.480]],
+   platten: ["Gegengewicht", "Gegengewicht", "Gegengewicht", "Gegengewicht", "Gegengewicht", "Gegengewicht"], dicke: [250, 250, 250, 250, 250, 250], seite: 250, seitenname: "Gegengewicht"},
+  // ---- die Kästen zwischen den Rädern
+  {gruppe: "wanne", art: "zy", von: 0.500, bis: 0.820, punkte: [[-0.560, 0.560], [0.540, 0.560], [0.540, 1.120], [-0.560, 1.120]],
+   platten: ["Tank", "Tank", "Tank", "Tank"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Tank"},
+  {gruppe: "wanne", art: "zy", von: -0.840, bis: -0.500, punkte: [[-0.560, 0.560], [0.540, 0.560], [0.540, 1.120], [-0.560, 1.120]],
+   platten: ["Öltank", "Öltank", "Öltank", "Batteriekasten"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Öltank"},
+  // ---- die Kabine: Blech und Scheiben
+  {gruppe: "wanne", art: "zy", von: -0.750, bis: 0.750, punkte: [[-0.800, 1.190], [0.640, 1.190], [0.838, 1.700], [0.664, 2.900], [0.600, 2.950], [-0.800, 2.950]],
+   platten: ["Kabinenboden", "Kabine", "Frontscheibe", "Frontscheibe", "Kabinendach", "Heckscheibe"], dicke: [3, 3, 1, 1, 4, 2], seite: 2, seitenname: "Kabine"},
+  // ---- der Mast: links und rechts je zwei Schienen
+  {gruppe: "wanne", art: "zy", von: 0.305, bis: 0.540, punkte: [[2.210, 0.360], [2.390, 0.360], [2.390, 2.850], [2.210, 2.850]],
+   platten: ["Mast", "Mast", "Mast", "Mast"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Mast"},
+  {gruppe: "wanne", art: "zy", von: -0.540, bis: -0.305, punkte: [[2.210, 0.360], [2.390, 0.360], [2.390, 2.850], [2.210, 2.850]],
+   platten: ["Mast", "Mast", "Mast", "Mast"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Mast"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.330, 0.900, -2.150], hi: [0.330, 1.720, -1.150]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.240, 0.600, -0.700], hi: [0.240, 1.120, 0.300]},
+  {name: "tank", gruppe: "wanne", lo: [0.510, 0.575, -0.545], hi: [0.810, 1.105, 0.525]},
+]

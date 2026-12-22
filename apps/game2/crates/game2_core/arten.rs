@@ -638,6 +638,18 @@ const C5: Werte = Werte {
     ..EUROFIGHTER
 };
 
+/// a rough-terrain forklift: slow, heavy, four driven and steered wheels as high as a man's hip
+const STAPLER: Werte = Werte {
+    masse: 16_800.0,
+    vor: 8.3,
+    zurueck: 6.5,
+    anzug: 1.7,
+    kraft: 6.0,
+    drehzahl: [750.0, 2300.0],
+    waffen: &[],
+    ..JEEP
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -703,6 +715,7 @@ arten! {
     Eurofighter "eurofighter" "Eurofighter" "In den Eurofighter steigen" 0 EUROFIGHTER;
     A400M "a400m" "A400M" "In die A400M steigen" 0 A400M;
     C5 "c5" "C-5 Super Galaxy" "In die C-5 steigen" 0 C5;
+    Stapler "stapler" "Geländestapler" "In den Geländestapler steigen" 0 STAPLER;
 }
 
 impl Art {
@@ -729,7 +742,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan")
+        matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan" | "stapler")
     }
 
     /// who stops beside it gets ammunition; is mended

@@ -455,6 +455,10 @@ fn gelenkname(n: &str) -> String {
         "teleskop" => "Teleskop",
         "loeffel" => "Löffel",
         "haken" => "Haken",
+        "heben" => "Gabel heben",
+        "neigen" => "Mast neigen",
+        "zinken links" => "Zinkenabstand",
+        "seitenschub" => "Seitenschub",
         _ => return String::from(n),
     };
     t(text)
@@ -482,6 +486,9 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         // (a jet has one seat; where the second one's plate would be, its flares)
         if jet && q == Platz::Richtschuetze {
             zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("X  {}", t("Täuschkörper")), &format!("{}", p.nebel), false);
+            continue;
+        }
+        if p.bau.gabel.is_some() && q == Platz::Richtschuetze {
             continue;
         }
         zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("F{}  {}", i + 1, t(name)), "", q == platz);
@@ -552,7 +559,9 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if fliegt && !jet && s.gefecht.as_ref().is_some_and(|g| g.an) {
         hilfe = format!("{hilfe}  ·  {}", t("unter 20 m: erst aus der Nähe zu entdecken"));
     }
-    if !p.arme().is_empty() && aussen_sitz {
+    if p.bau.gabel.is_some() {
+        hilfe = if p.arbeitet { t("W S: das gewählte Gelenk  ·  A D: Gabel zur Seite  ·  1: heben  ·  2: neigen  ·  3: Zinken  ·  B: wieder fahren") } else { format!("{hilfe}  ·  {}", t("B: Gabel heben, neigen, verschieben")) };
+    } else if !p.arme().is_empty() && aussen_sitz {
         hilfe = if p.arbeitet { t("W S: das gewählte Gelenk  ·  A D: drehen  ·  1 bis 9: Gelenk wählen  ·  B: wieder fahren") } else { format!("{hilfe}  ·  {}", t("B: am Arm arbeiten")) };
     }
     if (p.bau.seil.is_some() || p.bau.haken.is_some()) && aussen_sitz {
