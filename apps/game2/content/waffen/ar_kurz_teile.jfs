@@ -1,5 +1,6 @@
-// (Munster) Was die beiden kurzen Schwestern der Gewehre nach dem Muster des AR-15 teilen (Mk 18 CQBR, HK416 F-C), über ar_teile.jfs hinaus: der
-// kantige Handschutz mit Schienen auf allen vier Seiten in jeder Länge, der kurze Lauf.  Nur das Äußere; die Lage ist die von ar_teile.jfs.
+// (Munster) Was die beiden kurzen Schwestern der Gewehre nach dem Muster des AR-15 brauchen (Mk 18 CQBR, HK416 F-C), über ar_teile.jfs hinaus: der
+// kurze Lauf und, für den Mk 18, der kantige Handschutz mit Schienen auf allen vier Seiten in jeder Länge und Farbe.  Nur das Äußere; die Lage
+// ist die von ar_teile.jfs.
 let ww = import("waffe_werkzeug.jfs")
 let ar = import("ar_teile.jfs")
 
