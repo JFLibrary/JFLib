@@ -25406,7 +25406,7 @@ Kantenglättung"): Scene::set_antialias(Antialias::Temporal).  The scene is draw
 Split), each frame shifted by a part of a pixel; after its passes and before the exposure, the bloom and the last pass:
 
   motion     the instances that moved since the last frame once more: where each point was (their transform of the last frame,
-             a posed mesh's vertices of the last frame) minus where it is, into an Rg16Float image
+             a posed mesh's vertices of the last frame) minus where it is, into an Rgba16Float image (z: whether smoke says it)
   resolve    the frame averaged with the history, which is taken where the pixel's surface was (from the depth and the last
              camera, or from the motion image), drawn towards the colours around the pixel where it does not belong; and how far
              away the nearest of the 3 x 3 pixels is, into an R16Float image: the next frame's resolve sees by it what was uncovered
