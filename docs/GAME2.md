@@ -6150,5 +6150,9 @@ und auf Bildern (`--munster-bilder DIR --nur schwimmen`, Kosten `--nur schwimmen
 Schwallbrett, der Kopf bleibt drin, zu viel Schub, keine Schwimmlage, ohne Vorbereitung dicht, Löcher ohne Wasser, Schüsse ohne Rückstoß, ein Propeller verkehrt herum, keine Pumpen,
 eine Besatzung, die nie bereit macht, Zylinder, die falsch herum drücken, eine zu niedrige Wand.
 
+**Kosten** (RTX 2070 SUPER, dasselbe Programm mit und ohne die achtzehn neuen Modelle, je zwei Runden, `--munster-bilder DIR --nur zeichnen`, `--speicher --uebungsplatz`): die Bildzeit ändert
+sich nicht messbar (Heide am Boden 8,7 und 8,8 ms mit, 8,6 und 10,3 ms ohne; Hof 6,7 und 8,0 gegen 7,6 und 7,5; Gefecht nach 109 s 14,0 und 14,7 gegen 13,6 und 13,7; die Streuung zwischen zwei
+Runden ist größer als der Unterschied). Ein schwimmendes Fahrzeug vor der Kamera: 7,97 ms, ohne 7,90. Grafikspeicher 4864 statt 4755 MB, also 109 MB mehr, davon 74 MB Netze.
+
 **Offen**: Der BMP-3 liegt am tiefsten, bei der Einfahrt ist sein Deck kurz nur 12 cm über dem Wasser. Der vordere Wagen des Viking taucht dort bis 16 Grad ein, solange der hintere
 ihn mit den Ketten schiebt. Eine Scheibe, die nur halb im Wasser steht, liegt im Bild mit ihrer unteren Hälfte über der Oberfläche: Glas wird nach dem Wasser gezeichnet.
