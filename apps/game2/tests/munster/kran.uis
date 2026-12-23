@@ -47,7 +47,7 @@ keydown shift
 wait 3000
 keyup shift
 wait 1000
-expect text:"anschlagen" exists
+expect text:"Kiste, 0,19 t  ·  V: anschlagen" exists
 key v
 wait 300
 expect text:"Angeschlagen. Langsam anheben." exists
@@ -81,7 +81,7 @@ key tab
 # ---- the driver's pedal does nothing now, and says why
 key f1
 wait 500
-expect text:"F2: zum Kran  ·  B: einpacken" exists
+expect text:"Der Kran ist abgestützt.  ·  F2: zum Kran  ·  B: einpacken" exists
 keydown w
 wait 600
 keyup w
