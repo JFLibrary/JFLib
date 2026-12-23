@@ -96,6 +96,10 @@ fn permtest() -> i32 {
         t.check(audio::play(&Sound::tone(440.0, 10)).err() == Some(AudioError::Denied), "permtest: play refused");
         t.check(audio::play_file("app://hello.txt").err() == Some(AudioError::Denied), "permtest: play_file refused before reading");
         t.check(!audio::available() && !policy::audio_granted(), "permtest: available() is false");
+        audio::set_dry_run(true); // (were it not refused: silence, no device)
+        t.check(audio::Capture::open(&audio::CaptureConfig::new(48_000, 1)).err() == Some(AudioError::Denied) && !audio::capture_available(),
+            "permtest: Capture::open refused without audio.input");
+        audio::set_dry_run(false);
     }
     let caps = plat::capabilities();
     t.check(caps.supports(plat::CAP_PRINT | plat::CAP_FILE_WRITE), "permtest: print and files in capabilities()");

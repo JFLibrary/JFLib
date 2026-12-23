@@ -1,0 +1,4 @@
+#!args --check
+# voicetest is a console program: every test group of the voice chat, codec, front, jitter, relay and
+# chat with computed speech on a simulated network, net over real sockets on localhost; exit code 1 when
+# a check fails.  It opens no microphone and no loudspeaker (docs/VOICECHAT.md, "Tests").

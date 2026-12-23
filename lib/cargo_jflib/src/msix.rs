@@ -134,11 +134,12 @@ impl App<'_> {
              <uap:VisualElements DisplayName=\"{display}\" Description=\"{desc}\" BackgroundColor=\"transparent\"\n                          \
              Square150x150Logo=\"Assets\\Square150x150Logo.png\" Square44x44Logo=\"Assets\\Square44x44Logo.png\">\n        \
              <uap:DefaultTile Wide310x150Logo=\"Assets\\Wide310x150Logo.png\"/>\n      </uap:VisualElements>\n{}    </Application>\n  </Applications>\n  \
-             <Capabilities>\n{}    <rescap:Capability Name=\"runFullTrust\"/>\n  </Capabilities>\n</Package>\n",
+             <Capabilities>\n{}    <rescap:Capability Name=\"runFullTrust\"/>\n{}  </Capabilities>\n</Package>\n",
             xml(&self.identity_name()?), xml(&self.publisher()?), msix_version(&self.version)?, xml(self.meta.or("publisher", &self.display)),
             xml(self.meta.or("language", "de-DE")), xml(&exe),
             if ext.is_empty() { String::new() } else { format!("      <Extensions>\n{ext}      </Extensions>\n") },
-            caps.iter().map(|c| format!("    <Capability Name=\"{c}\"/>\n")).collect::<String>()))
+            caps.iter().map(|c| format!("    <Capability Name=\"{c}\"/>\n")).collect::<String>(),
+            if microphone(perms.as_deref()) { "    <DeviceCapability Name=\"microphone\"/>\n" } else { "" }))
     }
 
     /// the icon (h x h, at most w) centred on a transparent w x h canvas
@@ -225,6 +226,11 @@ fn capabilities(perms: Option<&[(String, Vec<String>)]>) -> Vec<&'static str> {
     c
 }
 
+/// audio.input: the device capability microphone, which comes after every other capability
+fn microphone(perms: Option<&[(String, Vec<String>)]>) -> bool {
+    perms.is_some_and(|p| p.iter().any(|(k, _)| k == "audio.input"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -237,6 +243,8 @@ mod tests {
         assert_eq!(capabilities(Some(&p(&["net.connect", "net.mdns"]))), ["internetClient", "privateNetworkClientServer"]);
         assert_eq!(capabilities(Some(&p(&["net.listen", "net.mdns"]))), ["internetClientServer", "privateNetworkClientServer"]);
         assert!(capabilities(Some(&p(&["fs.user"]))).is_empty());
+        assert!(microphone(Some(&p(&["audio.input"]))) && capabilities(Some(&p(&["audio.input"]))).is_empty());
+        assert!(!microphone(Some(&p(&["audio.output"]))) && !microphone(None));
     }
 
     #[test]

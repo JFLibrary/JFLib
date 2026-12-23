@@ -1,0 +1,18 @@
+# apps/voicechat/PACKAGE: the app's identity and packages (docs/PACKAGING.md)
+#   python tools/package.py voicechat --formats all
+# version= is the app's own version (MAJOR.MINOR.PATCH, docs/VERSIONING.md); the program reads it
+# as rt::app_version!(), the packages and lib/update use it.  The library has its own (Cargo.toml).
+display=Sprachchat
+version=0.1.0
+publisher=JFLib
+summary=Ein Sprachchat-Raum für mehrere Personen
+description=Sprachchat: Einer eröffnet einen Raum, die anderen treten bei; Sprechtaste, Sprachaktivierung oder offenes Mikrofon, Lautstärke und Stummschalten je Person. Das Beispiel zu lib/voice.
+generic=Sprachchat
+categories=Network;Telephony;
+deb_name=voicechat
+# Flatpak, AppStream and the MSIX identity: reverse DNS of a domain or project you control
+app_id=org.jflib.voicechat
+homepage=https://github.com/JFLibrary/JFLib
+default_win=winui
+default_linux=winui
+styles=winui

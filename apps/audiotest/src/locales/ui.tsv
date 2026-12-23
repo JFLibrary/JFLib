@@ -27,6 +27,16 @@ Frequenz (Hz)	Frequency (Hz)
 Lautstärke (%)	Volume (%)
 Abspielen	Play
 Anhalten	Stop
+Mikrofon	Microphone
+Zuhören	Listen
+Nicht mehr zuhören	Stop listening
+Als Sprache (Echo und Rauschen unterdrückt das System)	As speech (the system suppresses echo and noise)
+Kein Mikrofon: {}	No microphone: {}
+Mikrofon aus	Microphone off
+Wartet auf Ihre Erlaubnis	Waiting for your permission
+Hört zu	Listening
+Nicht erlaubt	Not allowed
+{} · Mikrofon: {} · Pegel: {} % · Gerätewechsel: {}	{} · Microphone: {} · Level: {} % · Device changes: {}
 Klang abspielen	Play a sound
 Glocke (WAV)	Bell (WAV)
 Glocke	Bell

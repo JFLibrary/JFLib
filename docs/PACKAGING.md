@@ -553,6 +553,7 @@ own repositories and bundles.
 | `net.connect`, `net.listen` | `--share=network` |
 | `secrets` | `--talk-name=org.freedesktop.secrets` (the Secret Service; plat does not use the Secret portal) |
 | `audio.output` | `--socket=pulseaudio` (`plat::audio` speaks the PulseAudio protocol, also to pipewire-pulse; the socket allows recording too, so only apps that play sound list the right; noted) |
+| `audio.input` | the same `--socket=pulseaudio` (`plat::audio::Capture`; noted) |
 | `recent` | `--filesystem=xdg-data/recently-used.xbel` (the host's list of recent files for `plat::recent_add` / `ui.recent_add`; it lists every program's recent files; noted) |
 | `gamepad` | `--device=input` (the evdev nodes below `/dev/input` for `plat::pad_watch` / `ui.gamepads`; it shows the nodes of every input device, keyboards too, and the app opens what the host lets the user open; noted). Flatpak 1.15.6 and newer: an older one refuses to build it ("Unknown device type input"), so the bundle is skipped and only the manifest written when the Flatpak in WSL / Linux is older (`flatpak_version` of the probe; WSL's Ubuntu 24.04 has 1.14.6); an installed app with it runs on an older Flatpak without `/dev/input` (no pads) |
 | `fs.user`, `url`, `print`, `autostart` | none: the file dialog, OpenURI, Print and Background portals; files of "Open with" come through the document portal |
@@ -602,14 +603,16 @@ or URL as its command-line argument; a `desktop:StartupTask` (`Enabled="false"`)
 allows `autostart` (or there is no PERMISSIONS); capabilities: `internetClient` for `net.connect`,
 `internetClientServer` and `privateNetworkClientServer` for `net.listen` (a full-trust app is not
 confined by them; they are shown in the Store, PERMISSIONS stays what plat enforces); `audio.output`
-needs none (playing sound is no MSIX capability, only recording is: `microphone`); `location`
+needs none (playing sound is no MSIX capability), `audio.input` is the device capability
+`microphone`; `location`
 and `sensors` declare nothing while `plat` has no Windows version (noted; the former will be the
 device capability `location`); `gamepad` needs none (XInput in a full-trust app; the capability list
 has nothing for it, `humaninterfacedevice` is the HID API's; noted).  An APK's `android/AndroidManifest.xml` stays the app's own file:
 with `location` in PERMISSIONS the build refuses a manifest without `ACCESS_FINE_LOCATION` or
-`ACCESS_COARSE_LOCATION`, with `net.connect` or `net.listen` one without `android.permission.INTERNET`
+`ACCESS_COARSE_LOCATION`, with `audio.input` one without `RECORD_AUDIO`, with `net.connect` or `net.listen` one without `android.permission.INTERNET`
 (`tools/android.py`, `cargo jflib android`).  The manifest `cargo jflib android` writes for an app without
-one has `INTERNET` when the app has no PERMISSIONS or names `net.connect` or `net.listen` there; without
+one has `RECORD_AUDIO` when PERMISSIONS name `audio.input` or the app has none, and `INTERNET` when the app has no PERMISSIONS
+or names `net.connect` or `net.listen` there; without
 it Android refuses the app every socket (`NetError::no_internet`, docs/ANDROID.md AN2).  The
 package folder holds `<App>.exe` (signed like the setup's, when a certificate is set), modules,
 further programs and notices; `MakeAppx pack` checks the manifest against the schema.

@@ -1,10 +1,18 @@
 /* The system's sounds for plat::audio::sound (lib/plat/android_audio.rs; the streams themselves
  * run on AAudio, android/audio.c): call(u32 kind) plays the default notification sound
  * (SOUND_NOTIFY) or a ToneGenerator beep on STREAM_SYSTEM (the others: it follows the system's
- * volume and mute) and answers one byte, 1 played / 0 not. */
+ * volume and mute) and answers one byte, 1 played / 0 not.
+ *
+ * The microphone's permission for plat::audio::Capture (android_capture.rs; its stream runs on AAudio
+ * too): CALL_MICROPHONE, u32 1 ask / 0 look -> u32 ASKING, GRANTED or REFUSED, from any thread.  Asking
+ * shows Android's question for RECORD_AUDIO, on the UI thread; the answer comes to
+ * GalleryActivity.onRequestPermissionsResult. */
 package org.jflib.gallery;
 
+import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.media.AudioManager;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
@@ -14,7 +22,10 @@ import android.os.Looper;
 import android.util.Log;
 
 final class GalleryAudio {
-    static final int CALL_SOUND = 40;
+    static final int CALL_SOUND = 40, CALL_MICROPHONE = 41;
+    private static final int ASKING = 1, GRANTED = 2, REFUSED = 3;
+    private static final int PERMISSION_CODE = 0x4A48; // not GallerySensors' or GalleryNotify's
+    private static boolean asking;
     // plat::audio::SOUND_*
     static final int SOUND_DEFAULT = 0, SOUND_INFO = 1, SOUND_WARNING = 2, SOUND_ERROR = 3, SOUND_QUESTION = 4, SOUND_NOTIFY = 5;
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -31,6 +42,40 @@ final class GalleryAudio {
             ok = false;
         }
         return new byte[] {(byte) (ok ? 1 : 0)};
+    }
+
+    static synchronized byte[] microphone(Activity activity, Context app, byte[] in) {
+        boolean ask = in != null && in.length >= 4 && in[0] == 1;
+        int answer = REFUSED;
+        if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) answer = GRANTED;
+        else if (asking) answer = ASKING;
+        else if (ask && activity != null) {
+            // no dialog for a permission that is not in the manifest: the answer comes at once, denied
+            asking = true;
+            main.post(() -> question(activity));
+            answer = ASKING;
+        }
+        return new byte[] {(byte) answer, 0, 0, 0};
+    }
+
+    private static void question(Activity activity) {
+        try {
+            if (!activity.isDestroyed()) {
+                activity.requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, PERMISSION_CODE);
+                return;
+            }
+        } catch (RuntimeException e) {
+            Log.i("jfgui", "microphone: " + e);
+        }
+        permissions(PERMISSION_CODE); // nobody will answer
+    }
+
+    /** GalleryActivity.onRequestPermissionsResult -> true when it was ours. */
+    static boolean permissions(int code) {
+        if (code != PERMISSION_CODE) return false;
+        synchronized (GalleryAudio.class) { asking = false; }
+        GalleryActivity.nativeEvent(GallerySystem.E_WAKE, 0, 0, 0, 0, 0);
+        return true;
     }
 
     private static boolean play(Context context, int kind) {

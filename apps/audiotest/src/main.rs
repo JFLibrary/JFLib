@@ -1,6 +1,6 @@
-// audiotest -- sound output of the library (plat::audio, ui.beep): a tone generator, a WAV /
-// Ogg Vorbis file played once (the app's assets: klang.wav, klang.oga; or one the user opens),
-// the system's sounds and a dialog that plays its own
+// audiotest -- sound output and input of the library (plat::audio, ui.beep): a tone generator, a
+// WAV / Ogg Vorbis file played once (the app's assets: klang.wav, klang.oga; or one the user
+// opens), the system's sounds and a dialog that plays its own, the microphone's level
 //
 //   python build_rs.py run audiotest
 //   python build_rs.py test audiotest           tests/*.uis: the UI headless, and the device
@@ -9,13 +9,16 @@
 //
 // The generator is a fill stream (plat::audio::Stream::open_fill, src/tone.rs): frequency,
 // volume and wave go to the audio thread through atomics.  The status line shows what the
-// stream reports (state, device, latency, underruns), refreshed by a timer while it plays.
+// stream reports (state, device, latency, underruns), refreshed by a timer while it plays.  The
+// microphone is open between its two clicks only, and only its level is shown: what it hears is
+// dropped (Capture::clear).
 #![no_std]
 #![no_main]
 #![deny(unsafe_code)]
 
 extern crate alloc;
 
+mod capture;
 mod selftest;
 mod tests;
 mod tone;
@@ -24,7 +27,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
 
-use plat::audio::{self, Config, Stream};
+use plat::audio::{self, Capture, CaptureConfig, CaptureState, Config, Stream};
 use ui::*;
 use ui::i18n::{t, tf, Catalog};
 
@@ -41,6 +44,9 @@ const ID_SOUNDS_ON: u32 = 130;
 const ID_DIALOG: u32 = 131;
 const ID_DLG: u32 = 140;
 const ID_PAGE: u32 = 150;
+const ID_MIC: u32 = 160;
+const ID_MIC_LEVEL: u32 = 161;
+const ID_MIC_VOICE: u32 = 162;
 
 const CMD_QUIT: u32 = 1;
 const TIMER_STATUS: u32 = 1;
@@ -82,6 +88,9 @@ struct Audiotest {
     note: String,
     sound_note: String,
     sounds_on: i32,
+    mic: Option<Capture>,
+    mic_note: String,
+    mic_voice: i32,
     dlg: Shared<i32>,
     fd: Shared<i32>,
     path: String,
@@ -100,6 +109,9 @@ impl Default for Audiotest {
             note: String::new(),
             sound_note: String::new(),
             sounds_on: 1,
+            mic: None,
+            mic_note: String::new(),
+            mic_voice: 1,
             dlg: Shared::new(0),
             fd: Shared::new(0),
             path: String::new(),
@@ -129,6 +141,40 @@ impl Audiotest {
             }
             Err(e) => self.note = tf("Kein Ton: {}", &[&format!("{e}")]),
         }
+    }
+
+    fn toggle_mic(&mut self, ui: &mut Ui) {
+        self.mic_note.clear();
+        if self.mic.take().is_some() {
+            return;
+        }
+        match Capture::open(&CaptureConfig { voice: self.mic_voice != 0, ..CaptureConfig::new(48_000, 1) }) {
+            Ok(c) => {
+                self.mic = Some(c);
+                ui.timer(TIMER_STATUS, 100);
+            }
+            Err(e) => self.mic_note = tf("Kein Mikrofon: {}", &[&format!("{e}")]),
+        }
+    }
+
+    fn mic_status(&self) -> String {
+        let Some(c) = &self.mic else {
+            return String::from(if self.mic_note.is_empty() { t("Mikrofon aus") } else { &self.mic_note });
+        };
+        let state = match c.state() {
+            CaptureState::Starting => t("Startet"),
+            CaptureState::Asking => t("Wartet auf Ihre Erlaubnis"),
+            CaptureState::Running => t("Hört zu"),
+            CaptureState::Paused => t("Pausiert"),
+            CaptureState::Denied => t("Nicht erlaubt"),
+            CaptureState::Lost => t("Kein Gerät"),
+            _ => "?",
+        };
+        let dev = c.device();
+        tf(
+            "{} · Mikrofon: {} · Pegel: {} % · Gerätewechsel: {}",
+            &[state, if dev.is_empty() { "?" } else { &dev }, &format!("{:.0}", c.level() * 100.0), &format!("{}", c.device_changes())],
+        )
     }
 
     fn status(&self) -> String {
@@ -203,6 +249,26 @@ impl App for Audiotest {
         ui.text(TS_CAPTION | TX_WRAP | TX_SECONDARY, &self.status());
         ui.box_end();
 
+        // the microphone
+        ui.box_begin(0, BOX_V | BOX_CARD | pad(16), 10);
+        ui.heading(2, TS_SUBTITLE, t("Mikrofon"));
+        let label = if self.mic.is_some() { t("Nicht mehr zuhören") } else { t("Zuhören") };
+        if ui.button(ID_MIC, label) & EV_ACT != 0 {
+            self.toggle_mic(ui);
+        }
+        if ui.switch(ID_MIC_VOICE, t("Als Sprache (Echo und Rauschen unterdrückt das System)"), &mut self.mic_voice) & EV_ACT != 0 && self.mic.is_some() {
+            self.mic = None; // asked for when the capture opens
+            self.toggle_mic(ui);
+        }
+        let level = self.mic.as_mut().map_or(0.0, |c| {
+            c.clear();
+            c.level()
+        });
+        ui.next_size(-1, 8);
+        ui.meter(ID_MIC_LEVEL, (level * 1000.0) as i64, 1000, 0);
+        ui.text(TS_CAPTION | TX_WRAP | TX_SECONDARY, &self.mic_status());
+        ui.box_end();
+
         // a sound once
         ui.box_begin(0, BOX_V | BOX_CARD | pad(16), 10);
         ui.heading(2, TS_SUBTITLE, t("Klang abspielen"));
@@ -265,7 +331,9 @@ impl App for Audiotest {
         match id {
             CMD_QUIT => ui.quit(),
             UIC_TIMER if arg == TIMER_STATUS => {
-                if self.stream.is_some() {
+                if self.mic.is_some() {
+                    ui.timer(TIMER_STATUS, 100);
+                } else if self.stream.is_some() {
                     ui.timer(TIMER_STATUS, 200);
                 }
             }

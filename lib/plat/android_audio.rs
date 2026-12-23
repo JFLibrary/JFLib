@@ -10,6 +10,7 @@
 //                             rate); after the end a buffer's worth of silence, then 0: AAudio
 //                             stops the stream (State::Ended; start() starts it again)
 //   kick / close              START / PAUSE / FLUSH (paused, the buffer dropped) / CLOSE
+//   input                     the microphone (android_capture.rs)
 //   system_sound(kind)        GalleryAudio over jfgui_host_call (CALL_SOUND): the notification
 //                             sound for SOUND_NOTIFY, ToneGenerator beeps for the others
 //                             (STREAM_SYSTEM: they follow the system's volume and mute)
@@ -23,6 +24,9 @@ use core::ffi::c_void;
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use super::{AudioError, D_RUNNING, Feed, W_PLAY};
+
+#[path = "android_capture.rs"]
+pub(crate) mod input;
 
 unsafe extern "C" {
     fn jfgui_host_audio_open(feed: *mut c_void, rate: i32, channels: i32, buffer_frames: i32) -> usize;

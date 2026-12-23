@@ -326,7 +326,11 @@ und iOS ([`apple_block.rs`](../lib/plat/apple_block.rs)). Die Sensoren und der S
 Android (`web_sensors.rs`) aus Core Motion und Core Location
 ([`apple_ios_motion.rs`](../lib/plat/apple_ios_motion.rs)): die Bewegung des Geräts mit 30 Hz, Bezug magnetisch
 Nord (mit Magnetometer, sonst beliebig), der Standort „beim Verwenden“ (`NSLocationWhenInUseUsageDescription` setzt
-`tools/apple.py` für Apps, deren PERMISSIONS `location` nennen oder die keine haben).
+`tools/apple.py` für Apps, deren PERMISSIONS `location` nennen oder die keine haben). Das Mikrofon
+([`apple_capture.rs`](../lib/plat/apple_capture.rs)) fragt auf macOS und iOS mit `NSMicrophoneUsageDescription`, das
+`tools/apple.py` und `cargo jflib` für Apps mit `audio.input` oder ohne PERMISSIONS setzen, auf dem Mac samt dem Entitlement
+`com.apple.security.device.audio-input`; ein Bundle ohne den Text beendet das System beim Fragen, deshalb verweigert
+`plat` dort vorher.
 
 - **Umgesetzt (2026-11-24), die Restliste:**
   - **Teilen:** `plat::share(&Share)` mit Titel, Text, Link und Dateien, Antwort über `share_poll`, `CAP_SHARE`.
@@ -739,7 +743,7 @@ Schließen gibt `Cancelled`. Ein echter Scan steht aus: Der Netzwerkscanner im L
 (kein `_uscan._tcp`, `icdd` fand 0 Geräte), so fand der Mac ihn nicht.
 
 **Ton (2026-12-05, Spiel 1, Welle 4):** `plat::audio` hat jetzt eine Ausgabe auf macOS und iOS
-([`apple_audio.rs`](../lib/plat/apple_audio.rs), [GUIDE.md, Abschnitt 33](GUIDE.md#33-sound-streams-short-sounds-the-systems-sounds)):
+([`apple_audio.rs`](../lib/plat/apple_audio.rs), [GUIDE.md, Abschnitt 33](GUIDE.md#33-sound-streams-short-sounds-the-systems-sounds-the-microphone)):
 Core Audios Ausgabe-Einheit, auf macOS AUHAL auf dem Standardgerät, auf iOS RemoteIO mit der Audio-Sitzung in der Kategorie
 Ambient. Der Feed rendert im Rückruf der Einheit auf Core Audios Echtzeit-Thread wie bei AAudio auf Android; ein Thread je Stream
 startet, pausiert und stoppt die Einheit, ein Lauscher auf das Standardgerät öffnet sie auf einem neuen. Gewählt statt einer

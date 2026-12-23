@@ -2,8 +2,10 @@
 // build_rs.py checks them, with the same messages (PERM_CASES there are the tests below).
 
 const KEYS_ARGS: [&str; 8] = ["fs.read", "fs.write", "process", "plugins", "url", "net.connect", "net.listen", "net.mdns"];
-const KEYS_FLAG: [&str; 10] =
-    ["fs.user", "print", "secrets", "autostart", "audio.output", "input.global", "screen.capture", "location", "sensors", "gamepad"];
+const KEYS_FLAG: [&str; 11] = [
+    "fs.user", "print", "secrets", "autostart", "audio.output", "audio.input", "input.global", "screen.capture", "location", "sensors",
+    "gamepad",
+];
 const KEYS_AGENT: [&str; 2] = ["agent.confirm", "agent.deny"];
 const KEYS_SANDBOX: [&str; 1] = ["sandbox"];
 const KEYS_PACKAGE: [&str; 1] = ["recent"];
@@ -214,7 +216,9 @@ mod tests {
         ("fs.read $PLUGIN/x", Some("unknown variable $PLUGIN")),
         ("audio.output\nask audio.output \"Klänge\"", None),
         ("audio.output on", Some("audio.output takes no arguments")),
-        ("ask audio.input", Some("audio.input cannot be asked for")),
+        ("audio.input\nask audio.input \"Mit den anderen sprechen\"", None),
+        ("audio.input on", Some("audio.input takes no arguments")),
+        ("ask audio.volume", Some("audio.volume cannot be asked for")),
         ("gamepad\nask gamepad \"Mit dem Pad spielen\"", None),
         ("gamepad 0", Some("gamepad takes no arguments")),
         ("net.mdns query\nask net.mdns announce \"Dienste im Netz anbieten\"", None),

@@ -746,6 +746,8 @@ def meta_checks(d):
     a4, n4 = pkg_linux.finish_args([("fs.user", []), ("audio.output", []), ("audio.output", [])])
     check(a4 == ["--share=ipc", "--socket=wayland", "--socket=fallback-x11", "--socket=pulseaudio"] and any(n.startswith("audio.output") for n in n4),
           "flatpak: audio.output: --socket=pulseaudio once, with a note")
+    a8, n8 = pkg_linux.finish_args([("audio.input", []), ("audio.output", [])])
+    check(a8 == a4 and any(n.startswith("audio.input") for n in n8), "flatpak: audio.input: the same socket, once, with a note")
     a6, n6 = pkg_linux.finish_args([("fs.user", []), ("location", []), ("sensors", [])])
     check(a6 == ["--share=ipc", "--socket=wayland", "--socket=fallback-x11"] and any(n.startswith("location") for n in n6)
           and any(n.startswith("sensors") for n in n6), "flatpak: location, sensors: no hole yet, noted")
@@ -819,6 +821,11 @@ def meta_checks(d):
     t_arch(d)
     caps, cnotes = pkg_msix.capabilities([("fs.user", []), ("audio.output", [])])
     check(caps == [] and any(n.startswith("audio.output") for n in cnotes), "msix: audio.output needs no capability (noted)")
+    caps, cnotes = pkg_msix.capabilities([("audio.input", [])])
+    mic = pkg_msix.appx_manifest(fixture_job(d, perms=[("audio.input", [])]), "winui")
+    check(caps == ["microphone"] and any(n.startswith("audio.input") for n in cnotes) and "microphone" not in xml2
+          and '<rescap:Capability Name="runFullTrust"/>\n    <DeviceCapability Name="microphone"/>\n  </Capabilities>' in mic
+          and mic.count("microphone") == 1, "msix: audio.input is the device capability microphone, after the others")
     caps, cnotes = pkg_msix.capabilities([("fs.user", []), ("gamepad", [])])
     check(caps == [] and any(n.startswith("gamepad") for n in cnotes), "msix: gamepad needs no capability (noted)")
     caps, cnotes = pkg_msix.capabilities([("location", []), ("sensors", [])])
