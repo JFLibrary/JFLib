@@ -48,7 +48,7 @@ type Teil = (&'static str, fn(&mut Ctx, &Arc<Gelaende>) -> Result<(), String>);
 /// (`--teil NAME`: only that one)
 fn alle(c: &mut Ctx, teile: &[Teil]) {
     let g = crate::app::munster_gelaende();
-    let nur = crate::arg("--teil");
+    let nur = crate::nur_teil();
     for (_, f) in teile.iter().filter(|t| nur.as_ref().is_none_or(|n| n == t.0)) {
         if let Err(e) = f(c, &g) {
             c.check(false, || e);

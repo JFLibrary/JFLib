@@ -304,6 +304,11 @@ pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("radar", include_str!("../tests/check_radar.uis"), &["kabine", "aufklaerung", "awacs", "luftlage", "fluss"]),
 ];
 
+/// `--teil NAME` of one group alone: only that one of its pieces (with --check it names a part of all the groups, TEILE)
+pub fn nur_teil() -> Option<String> {
+    arg("--teil").filter(|_| !flag("--check"))
+}
+
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
     for &name in names {
@@ -395,6 +400,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
+        // (a group that checked nothing has not passed)
+        if c.checks == 0 && !c.skipped {
+            c.check(false, || String::from("nichts geprüft"));
+        }
         out(&format!("{:<10} {:>8} checks, {} failed{} ({} ms)\n", group, c.checks, c.failed, if c.skipped { ", skipped" } else { "" }, ms));
         checks += c.checks;
         failed += c.failed;
