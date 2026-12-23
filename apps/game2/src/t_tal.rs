@@ -193,6 +193,40 @@ fn strassen(c: &mut Ctx, t: &Arc<Tal>, g: &Gelaende, sim: &Simulation) {
     c.check(n[1] > 2000 && teich == 0, || format!("der Boden des Tals steht an {teich} Stellen im Teich"));
     c.check(n[3] > 200 && keil == 0, || format!("vor {keil} Stellen von {} der Ufermauern steht ein Keil", n[3]));
     c.check(tief < 1500, || format!("die Wiesen liegen an {tief} Stellen zu tief"));
+    // ---- the quay walls: their face stands 5 cm before the plan's line (content/stadt/boden.jfs, bank), and the line may lie anywhere between
+    // the last metre of the land and the first of the water.  Wherever it does, the slope between two samples is under water at the face
+    let (mut n, mut hoch, mut wo) = (0u32, 0u32, None);
+    let [ua, ub] = g.stadtufer;
+    let nass = |x: i64, z: i64| t.werk.stadt(x as f64, z as f64) == Some(tal::FLUSS);
+    for l in 0..4u32 {
+        let s = 1i64 << l;
+        for z in (ua as i64 / s + 2)..(ub as i64 / s - 1) {
+            for x in -104 / s..144 / s {
+                let (x, z) = (x * s, z * s);
+                if nass(x, z) {
+                    continue;
+                }
+                for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
+                    if !nass(x + dx * s, z + dz * s) {
+                        continue;
+                    }
+                    let schritt = if dx != 0 && dz != 0 { core::f64::consts::SQRT_2 } else { 1.0 };
+                    let k = (1..=s).find(|&k| nass(x + dx * k, z + dz * k)).unwrap_or(s);
+                    // (land.bin knows which of the land's samples are nearer to it than a quarter of a metre, along x or z)
+                    let davor = if k == 1 && !t.werk.an_ufermauer(x as f64, z as f64) { 0.17 } else { (k - 1) as f64 * schritt };
+                    let hier = (davor + 0.05) / (s as f64 * schritt);
+                    let (a, b) = (t.bild(l, x, z).h as f64, t.bild(l, x + dx * s, z + dz * s).h as f64);
+                    n += 1;
+                    if a + (b - a) * hier > g.wasser(z as f64) - 0.05 {
+                        hoch += 1;
+                        wo.get_or_insert((l, x, z));
+                    }
+                }
+            }
+        }
+    }
+    c.note(&format!("die Ufermauern: {n} Hänge zwischen Land und Wasser"));
+    c.check(n > 4000 && hoch == 0, || format!("vor den Ufermauern steht an {hoch} von {n} Stellen ein Keil über dem Wasser, zuerst (Stufe, x, z) {wo:?}"));
     // ---- the castle's forecourt is cut into the hill (14 m high; the ground there would be up to 18.6): nothing of the valley in it
     let (mut n, mut hoch) = (0u32, 0u32);
     for z in -313..-303i64 {
