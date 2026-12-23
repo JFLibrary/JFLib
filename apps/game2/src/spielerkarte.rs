@@ -992,9 +992,10 @@ impl Spielerkarte {
             ui.draw_image(&q.bild, q.ver, ox + q.i * KANTE as i32, oy + q.k * KANTE as i32, KANTE as i32, KANTE as i32);
         }
         // ---- the names of the places
-        let namen: [(&str, f64, f64); 12] = [
+        let namen: [(&str, f64, f64); 13] = [
             ("Kaserne", 0.0, 1004.0),
             ("Werkstatt", 7.0, 929.0),
+            ("Containerplatz", 160.0, 953.0),
             ("Heliport", 545.0, 905.0),
             ("Flugplatz", -985.0, 700.0),
             ("Schießbahn 7", BAHN_X, -200.0),

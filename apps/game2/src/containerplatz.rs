@@ -13,6 +13,9 @@ use game2_core::ladung::sorte_nr;
 use game2_core::spiel::Spiel;
 use physics::Vec3;
 
+/// where the player begins there (x, z), what he looks at (x, z): militaer.rs
+pub const FUSS: [f64; 4] = [134.0, 950.5, 150.0, 956.0];
+
 /// the yard's free ground [x0, z0, x1, z1]
 pub const HOF: [f64; 4] = [120.0, 938.0, 200.0, 968.0];
 

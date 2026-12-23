@@ -1429,6 +1429,8 @@ pub const FENSTER: &[&str] = &[
     // ---- (Munster) containers and flat racks: the hook lorry, the lifter (hakenlader.rs, containerheber.rs, container_hud.rs)
     "Container-LKW",
     "In den Container-LKW steigen",
+    "Containerplatz",
+    "Container-LKW und Heber, Container und Pritschen",
     "Containerheber",
     "In den Containerheber steigen",
     "Container",

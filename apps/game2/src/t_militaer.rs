@@ -108,7 +108,7 @@ fn steht_dort(s: &Spiel, w: &Wahl, g: &Gelaende, weit: f64) -> Result<(), String
 }
 
 fn orte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "a400m"), (Standort::Fahrzeug, "c160"), (Standort::Fahrzeug, "ka_52"), (Standort::Fahrzeug, "feldhaubitze"), (Standort::Gegenseite, ""), (Standort::Raeumbahn, "")] {
+    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "a400m"), (Standort::Fahrzeug, "c160"), (Standort::Fahrzeug, "ka_52"), (Standort::Fahrzeug, "feldhaubitze"), (Standort::Gegenseite, ""), (Standort::Raeumbahn, ""), (Standort::Containerplatz, "")] {
         let (mut s, w) = spiel_bei(g, o, fz)?;
         let r = steht_dort(&s, &w, g, 1.0);
         c.check(r.is_ok(), || format!("gleich nach dem Beginn: {}", r.clone().err().unwrap_or_default()));
@@ -133,6 +133,10 @@ fn orte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 let frei = !g.baeume.iter().any(|b| b.art != munster::ZAUN && (b.ort.x - f.x).abs() < 3.0 && (b.ort.z - f.z).abs() < 3.0);
                 c.check(baeume >= 8 && frei && munster::wald(f.x, f.z) < 0.1, || format!("am Waldrand: {baeume} Kiefern vor ihm, frei {frei}, Wald {:.2}", munster::wald(f.x, f.z)));
                 c.note(&format!("der Waldrand: ({:.0}, {:.0}), {baeume} Kiefern 30 m vor ihm", f.x, f.z));
+            }
+            Standort::Containerplatz => {
+                let nah = s.gefecht.as_ref().map_or([0; 2], |gf| [gf.aufsaetze.alle.iter().filter(|a| (a.lage.pos - f).length() < 45.0).count(), gf.panzer.iter().filter(|p| crate::containerplatz::nur_dort(p.bau.art) && (p.lage(&s.sim).pos - f).length() < 60.0).count()]);
+                c.check(nah[0] >= 5 && nah[1] == 3, || format!("am Containerplatz: {} Container und Pritschen, {} Fahrzeuge in der Nähe", nah[0], nah[1]));
             }
             Standort::Raeumbahn => {
                 // (the last of the list: the arrows and the pad reach it, its line fits its row)
