@@ -375,6 +375,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **modeltool:** (GAME2, the terrain wave) `--grund FILE`: the ground a block stands on, so that the collision and the distant town measure heights from it (what one walks or drives on stays within a centimetre on a slope); points on a cell's border stay where they are, rails follow a hollow, a tree's leaves above 90 cm are no wall
 - **game2:** (GAME2, the terrain wave) Gerbersheim on its hills: every house, yard, quay and farm is built for the slope it stands on, castle Hohenkalm and the estate Lindenhof stand in the town, round it lie the valley with its river, woods, fields and villages; the tram, the traffic, the people, the player's car, the story and the errands run on it, saved games of the flat town are lifted onto it
 - **Tests:** (GAME2, the terrain wave) game2 groups `gelaende` (level places, seams, tracks, tram, traffic, people and cars on the slopes, saved games), `tal` (the valley) and `rundgang` (the figure runs along 86 ways of the plan)
+- **modeltool:** (terrain wave) `--modelle LIST.txt [--nur PREFIX,..] --pruefen`: builds and fit-checks every model of a game's list, each with its parameters; exit code 3 on a finding in any
 
 ### Changed
 
@@ -552,6 +553,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **Tests:** (game 2) `game2 --check --teil NAME`: the groups kaserne, raeumen, awacs, luftlage and kapitel read the part's name as one of their own parts and checked nothing (or one part) in the suite; they run whole there now, and a group that checks nothing without saying why fails
 - **game2:** (GAME2, the terrain wave) the second of two vehicles no longer follows the first one up to a parked car where it could not swing out any more (it stood as long as the car); people at a square's edge go round the corner of a stall instead of leaning against it
 - **game2:** the shift on the tram began with a black picture of up to 25 seconds when people stood at the stop: whoever waited close to the kerb counted as in the car's way, and the game waited for them in the dark. It now waits in the light, 12 seconds at most, the people clear the rails, a line says what one waits for, and the dark lasts about three seconds at most
+- **physics:** (game 2 terrain wave) A body sliding over a flat mesh or field of heights was now and then pushed down into the ground (a crate by up to 32 mm, and hopped at 0.45 m/s): at a flat edge the contact's normal took the side of the triangle GJK's normal leaned to, and a normal along the ground leans to either. The body's centre decides now, and for the simulation's manifolds the part of the body over the triangle; a triangle a box or hull only nears from beside gives no contact. Queries and the character controller no longer stop at the lower edge of a plank in a wall. The determinism checksums of physicstest changed with it (docs/PHYSICS.md)
+- **physics:** GJK on large shapes: a box of hundreds of metres or a triangle of more than 20 m no longer reports an overlap or a contact far beside the body (a box 0.48 m over a slope of 400 m counted as 3.4 m deep in it); casts of wheels fall back to Newton's method 18 times instead of 49 761 in all tests
+- **game2:** (training area) a dozer blade held up as for driving digs nothing when the bow dips: a recovery tank at full speed heaped up 1.1 m of earth before itself and sat on it
 
 ### Security
 

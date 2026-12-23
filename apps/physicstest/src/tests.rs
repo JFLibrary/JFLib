@@ -12,11 +12,13 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 use physics::math::{self, sqrt};
-use physics::{Aabb, BodyId, CAST_SKIN, ConvexHull, Filter, HullError, Iso, MeshError, MeshOptions, Quat, Shape, TriMesh, Vec3, World, query};
+use physics::{
+    Aabb, BodyId, CAST_SKIN, ConvexHull, Filter, HullError, Iso, MeshError, MeshOptions, Quat, RigidBody, Shape, SimParams, Simulation, TriMesh, Vec3, World, query,
+};
 
 pub const ALL: &[&str] = &[
-    "math", "hull", "ray", "distance", "cast", "tunnel", "seams", "bvh", "world", "fuzz", "edge", "character", "charfuzz", "platform", "platfuzz",
-    "shape", "mass", "motion", "contact", "stack", "joint", "ccd", "events", "dynfuzz", "vehicle", "vehiclefuzz", "heights",
+    "math", "hull", "ray", "distance", "cast", "tunnel", "seams", "bvh", "world", "fuzz", "bigbox", "edge", "character", "charfuzz", "platform",
+    "platfuzz", "shape", "mass", "motion", "contact", "stack", "joint", "ccd", "events", "dynfuzz", "vehicle", "vehiclefuzz", "heights",
 ];
 
 pub fn run(names: &[&str], quick: bool) -> i32 {
@@ -39,6 +41,7 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "bvh" => bvh_tests(&mut c),
             "world" => world_tests(&mut c),
             "fuzz" => fuzz_tests(&mut c),
+            "bigbox" => bigbox_tests(&mut c),
             "character" => crate::character::scenario_tests(&mut c),
             "charfuzz" => crate::character::fuzz_tests(&mut c),
             "platform" => crate::platform::scene_tests(&mut c),
@@ -817,6 +820,42 @@ fn seam_tests(c: &mut Ctx) {
     // the same with the active edges off shows the ghost collisions the test is about
     c.check(ghosts_off > 0, || "no ghost collision without active edges: the seam test sees nothing".into());
     out(&format!("  seams: {} blocked slides of {} (without active edges: {} ghost hits)\n", blocked, total, ghosts_off));
+    // falling along a wall of planks with 2 cm between them, pressed against it: the lower edges of the planks (their under
+    // side is a face seen from behind there, and concave from behind) are no ledges
+    {
+        let (mut pos, mut idx): (Vec<[f32; 3]>, Vec<u32>) = (Vec::new(), Vec::new());
+        for k in 0..12 {
+            let y0 = k as f32 * 0.25;
+            let o = pos.len() as u32;
+            for c in 0..8 {
+                pos.push([if c & 1 != 0 { 0.0 } else { -0.05 }, if c & 2 != 0 { y0 + 0.23 } else { y0 }, if c & 4 != 0 { 4.0 } else { -4.0 }]);
+            }
+            for q in [[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]] {
+                idx.extend([q[0], q[1], q[2], q[0], q[2], q[3]].map(|i| o + i));
+            }
+        }
+        let wall = Shape::mesh(TriMesh::new(&pos, &idx).unwrap());
+        let (mut ledges, mut total) = (0usize, 0usize);
+        let mut first = None;
+        for case in 0..c.n(4000) {
+            let (shape, r, low) = match case % 3 {
+                0 => (Shape::capsule(0.6, 0.3), 0.3, 0.9),
+                1 => (Shape::sphere(0.3), 0.3, 0.3),
+                _ => (Shape::cuboid(Vec3::new(0.3, 0.5, 0.3)), 0.3, 0.5),
+            };
+            // (a hair off the wall, on it, a hair in it)
+            let gap = [1e-3, 1e-6, 0.0, -1e-7][case / 3 % 4];
+            let iso = Iso::at(Vec3::new(r + gap, rng.range(1.0, 2.0) + low, rng.range(-2.0, 2.0)));
+            let m = Vec3::new(-rng.range(0.0, 2e-3), -rng.range(0.05, 0.6), 0.0);
+            total += 1;
+            if let Some(h) = query::cast(&shape, &iso, m, &wall, &Iso::IDENTITY).filter(|h| h.normal.y > 0.1) {
+                ledges += 1;
+                first.get_or_insert((case, gap, h.fraction, h.normal));
+            }
+        }
+        out(&format!("  seams: {ledges} ledges in {total} falls along a wall of planks\n"));
+        c.check(ledges == 0, || format!("{ledges} of {total} falls along a wall of planks stopped at a ledge, the first: {first:?}"));
+    }
     // straight down onto vertices, edges and faces: a hit at the surface with the face's normal
     for i in 0..=32 {
         for j in 0..=32 {
@@ -1188,6 +1227,170 @@ fn fuzz_tests(c: &mut Ctx) {
         }
     }
     out(&format!("  fuzz: largest asymmetry of separation {:.3e} (relative to the size)\n", asym));
+}
+
+// ---------------------------------------------------------------- large boxes
+
+/// the largest errors of `bigbox`: absolute (m) and relative to the size of the pair
+#[derive(Default)]
+struct BigErr {
+    sep: f64,
+    pen: f64,
+    rel: f64,
+}
+
+/// one pair of boxes in both argument orders against `refs::box_box`; `size` is the largest half size or
+/// distance from the origin involved
+fn check_box_pair(c: &mut Ctx, label: &dyn Fn() -> String, ha: Vec3, ia: &Iso, hb: Vec3, ib: &Iso, size: f64, err: &mut BigErr) {
+    let (sa, sb) = (Shape::cuboid(ha), Shape::cuboid(hb));
+    let r = refs::box_box(ha, ia, hb, ib);
+    // f64 resolves 1.1e-13 m at 1 km: a few hundred of its steps
+    let tol = 1e-10 + 1e-12 * size;
+    for (order, (s1, i1, h1, s2, i2, h2)) in [(&sa, ia, ha, &sb, ib, hb), (&sb, ib, hb, &sa, ia, ha)].into_iter().enumerate() {
+        let Some(s) = query::separation(s1, i1, s2, i2, f64::INFINITY) else {
+            c.check(false, || format!("{} order {}: no separation", label(), order));
+            continue;
+        };
+        let e = (s.distance - r).abs();
+        if r > 0.0 {
+            err.sep = err.sep.max(e);
+        } else {
+            err.pen = err.pen.max(e);
+        }
+        err.rel = err.rel.max(e / size);
+        c.check(e <= tol, || format!("{} order {}: distance {} vs reference {}", label(), order, s.distance, r));
+        c.check(unit(s.normal) && fin(s.point_a) && fin(s.point_b), || format!("{} order {}: {:?}", label(), order, s));
+        if r.abs() > tol {
+            let i = query::intersects(s1, i1, s2, i2);
+            c.check(i == (r <= 0.0), || format!("{} order {}: intersects {} at {}", label(), order, i, r));
+        }
+        if r > tol {
+            c.check(((s.point_a - s.point_b).length() - s.distance).abs() <= tol, || format!("{} order {}: witness points {:?}", label(), order, s));
+        } else if r < -tol {
+            // moving the first box by normal * (depth + a little) separates them
+            let moved = Iso::new(i1.pos + s.normal * (-s.distance + 1e-6 + tol), i1.rot);
+            let g = refs::box_box(h1, &moved, h2, i2);
+            c.check(g >= -tol, || format!("{} order {}: the normal {:?} does not separate ({})", label(), order, s.normal, g));
+        }
+    }
+}
+
+/// the pose of the slope test of 2026-12-06: a box of 400 m tilted by atan2(0.2, 1), a small box 0.48 m above
+fn slope_pose() -> (Vec3, Iso, Vec3, Iso) {
+    let slope = Quat::from_axis_angle(Vec3::X, math::atan2(0.2, 1.0));
+    let normal = slope.rotate(Vec3::Y);
+    let ia = Iso::new(normal * -1.0, slope);
+    let ib = Iso::new(
+        Vec3::new(8.02065244854488e-6, 0.9294240136559045, 0.1956159102173637),
+        Quat::new(0.10353569787814401, -6.883891251622601e-7, -8.103065290378146e-8, 0.9946257382877267),
+    );
+    (Vec3::new(200.0, 1.0, 200.0), ia, Vec3::new(0.8, 0.45, 2.1), ib)
+}
+
+fn bigbox_tests(c: &mut Ctx) {
+    let mut rng = Rng::new(12);
+    let mut err = BigErr::default();
+    // the slope test: 0.4787 m apart in both orders
+    let (ha, ia, hb, ib) = slope_pose();
+    check_box_pair(c, &|| "slope".into(), ha, &ia, hb, &ib, 300.0, &mut err);
+    let r = refs::box_box(ha, &ia, hb, &ib);
+    c.check((r - 0.4787).abs() < 1e-4, || format!("slope: reference {}", r));
+    // a Simulation with the big box fixed and the small one dynamic, no gravity: nothing touches, nothing moves
+    let mut sim = Simulation::with_params(SimParams { gravity: Vec3::ZERO, ..SimParams::default() });
+    let _ground = sim.add(RigidBody::fixed(Shape::cuboid(ha), ia));
+    let body = sim.add(RigidBody::dynamic(Shape::cuboid(hb), ib)).expect("body");
+    for _ in 0..3 {
+        sim.step(1.0 / 60.0);
+    }
+    let moved = sim.iso(body).map(|i| (i.pos - ib.pos).length());
+    c.check(moved.is_some_and(|m| m <= 1e-12), || format!("slope: the small box moved by {:?} m", moved));
+    let deepest = sim.manifolds().flat_map(|m| m.points[..m.count].to_vec()).fold(f64::INFINITY, |d, p| d.min(p.separation));
+    c.check(!(deepest < 0.0), || format!("slope: a contact at {} m", deepest));
+    // around it: within 0.5 m and 1e-5 rad
+    for case in 0..c.n(10_000) {
+        let p = ib.pos + rng.vec(-0.25, 0.25);
+        let q = ib.rot.mul(Quat::from_scaled_axis(rng.vec(-1e-5, 1e-5))).normalize();
+        let ibc = Iso::new(p, q);
+        check_box_pair(c, &|| format!("slope case {}", case), ha, &ia, hb, &ibc, 300.0, &mut err);
+    }
+    // random boxes up to a few km against small and large ones, near a face, an edge or a corner, a few mm
+    // to a metre apart or overlapping, the faces nearly parallel, a little tilted or anyhow; the pair up to
+    // 5 km from the origin (a large world)
+    for case in 0..c.n(20_000) {
+        let q = big_pair(&mut rng, case, true);
+        check_box_pair(c, &|| format!("case {} {:?} {:?} gap {}", case, q.ha, q.hb, q.gap), q.ha, &q.ia, q.hb, &q.ib, q.size, &mut err);
+    }
+    // casts: the second box apart from the first by 1 mm to 1 m, moved towards its face (straight, slanted or
+    // along it) by up to three times the gap and ten metres aside, or the first one moved towards the second
+    let mut hits = 0;
+    for case in 0..c.n(500) {
+        let q = big_pair(&mut rng, case, false);
+        let aside = rng.vec(-10.0, 10.0);
+        let r = -q.n * (q.gap * rng.range(0.0, 3.0)) + (aside - q.n * q.n.dot(aside)) * rng.range(0.0, 1.0);
+        let (sa, sb) = (Shape::cuboid(q.ha), Shape::cuboid(q.hb));
+        let label = format!("cast {} {:?} {:?} gap {}", case, q.ha, q.hb, q.gap);
+        let hit = if case % 2 == 0 { check_cast(c, &label, &sb, &q.ib, r, &sa, &q.ia) } else { check_cast(c, &label, &sa, &q.ia, -r, &sb, &q.ib) };
+        hits += hit.is_some() as usize;
+    }
+    out(&format!(
+        "  bigbox: largest error apart {:.3e} m, overlapping {:.3e} m, relative to the size {:.3e}; {} of {} casts hit\n",
+        err.sep,
+        err.pen,
+        err.rel,
+        hits,
+        c.n(500)
+    ));
+}
+
+/// two boxes for `bigbox`: B near a face of A (and that face's normal `n` in the world), `gap` apart along it
+/// (negative: overlapping); `size` the largest half size or distance from the origin
+struct BigPair {
+    ha: Vec3,
+    ia: Iso,
+    hb: Vec3,
+    ib: Iso,
+    n: Vec3,
+    gap: f64,
+    size: f64,
+}
+
+/// A up to 3.2 km (a quarter of the time B too), turned not at all, a little or anyhow, up to 5 km from the
+/// origin; B nearly parallel to A, tilted a little or anyhow, over a point of a face of A (a little past its
+/// edges at times), 1 mm to 1 m apart or (`overlap`) as often overlapping by as much
+fn big_pair(rng: &mut Rng, case: usize, overlap: bool) -> BigPair {
+    let ha = Vec3::new(10f64.powf_det(rng.range(0.0, 3.5)), 10f64.powf_det(rng.range(-1.0, 1.5)), 10f64.powf_det(rng.range(0.0, 3.5)));
+    let hb = if case % 4 == 0 {
+        Vec3::new(10f64.powf_det(rng.range(0.0, 3.3)), 10f64.powf_det(rng.range(-1.0, 1.5)), 10f64.powf_det(rng.range(0.0, 3.3)))
+    } else {
+        rng.vec(0.0, 1.0).abs() * 2.0 + Vec3::splat(0.05)
+    };
+    let ra = match case % 3 {
+        0 => Quat::IDENTITY,
+        1 => Quat::from_axis_angle(rng.dir(), rng.range(0.0, 0.4)),
+        _ => rng.quat(),
+    };
+    let far = if case % 2 == 0 { rng.vec(-5000.0, 5000.0) } else { Vec3::ZERO };
+    let ia = Iso::new(far, ra);
+    let rb = match rng.below(3) {
+        0 => Quat::from_scaled_axis(rng.vec(-1e-5, 1e-5)),
+        1 => Quat::from_scaled_axis(rng.vec(-0.2, 0.2)),
+        _ => rng.quat(),
+    };
+    // a point on a face of A, B's extent along the face's normal
+    let k = rng.below(3);
+    let side = if rng.below(2) == 0 { 1.0 } else { -1.0 };
+    let h3 = [ha.x, ha.y, ha.z];
+    let mut u = [0.0; 3];
+    for (i, ui) in u.iter_mut().enumerate() {
+        *ui = if i == k { side * h3[i] } else { rng.range(-1.05, 1.05) * h3[i] };
+    }
+    let n = [Vec3::X, Vec3::Y, Vec3::Z][k] * side;
+    let extent = hb.x * n.dot(rb.rotate(Vec3::X)).abs() + hb.y * n.dot(rb.rotate(Vec3::Y)).abs() + hb.z * n.dot(rb.rotate(Vec3::Z)).abs();
+    let sign = if overlap && rng.below(2) != 0 { -1.0 } else { 1.0 };
+    let gap = sign * 10f64.powf_det(rng.range(-3.0, 0.0));
+    let ib = ia.mul(&Iso::new(Vec3::new(u[0], u[1], u[2]) + n * (extent + gap), rb));
+    let size = ha.max_elem().max(hb.max_elem()).max(far.abs().max_elem());
+    BigPair { ha, ia, hb, ib, n: ia.transform_vector(n), gap, size }
 }
 
 // ---------------------------------------------------------------- edge cases

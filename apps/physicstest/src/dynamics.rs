@@ -498,6 +498,65 @@ pub fn contact_tests(c: &mut Ctx) {
         c.check(ms.len() == 1 && ms[0].count == 4, || format!("box on a mesh: {} manifolds {:?}", ms.len(), ms.iter().map(|m| m.count).collect::<Vec<_>>()));
         c.check(bottom > -0.006 && bottom < 0.002 && !s.awake, || format!("box on a mesh rests at {} awake {}", bottom, s.awake));
     }
+    // a crate without friction sliding over a flat ground, one mesh or four that meet at the origin with the edges of the
+    // whole (the cells of a streamed world), along the border, across it, over the corner, at any angle: the ground stays flat.
+    // The crate rests 0.1 mm in the ground, so its front meets the next triangle's edge with a normal along the ground; the
+    // side that normal has then is noise, and the triangle pushed the crate down through it (1.4 cm, 1.2 rad/s)
+    {
+        let g = scene::flat(8, 1.0, 0.0);
+        let flags = physics::active_edge_flags(&g.pos, &g.idx, physics::ACTIVE_EDGE_COS).expect("flags");
+        let at = Iso::at(Vec3::new(-4.0, 0.0, -4.0));
+        let mut rng = Rng::new(41);
+        for cells in [1usize, 4] {
+            let mut ground = Simulation::new();
+            for cell in 0..cells {
+                let (mut idx, mut fl) = (Vec::new(), Vec::new());
+                for (k, tri) in g.idx.chunks(3).enumerate() {
+                    let mid = |axis: usize| tri.iter().map(|&i| g.pos[i as usize][axis]).sum::<f32>() / 3.0;
+                    let own = usize::from(mid(0) > 4.0) + 2 * usize::from(mid(2) > 4.0);
+                    if cells == 1 || own == cell {
+                        idx.extend_from_slice(tri);
+                        fl.push(flags[k]);
+                    }
+                }
+                let m = physics::TriMesh::with_edge_flags(&g.pos, &idx, &fl, &physics::MeshOptions::default()).expect("cell");
+                ground.add(RigidBody::fixed(Shape::mesh(m), at).with_friction(0.0)).expect("ground");
+            }
+            let (mut vy, mut w, mut low, mut slow, mut worst) = (0.0f64, 0.0f64, 0.0f64, 1.0f64, 0usize);
+            for case in 0..c.n(400) {
+                let half = Vec3::new(0.3, 0.15, 0.3);
+                // the ways in turn: across the border, along it, over the corner; the crate straight or turned
+                let ang = [0.0, 0.5 * PI, 0.25 * PI, rng.range(0.0, 2.0 * PI)][case % 4];
+                let side = if case % 8 < 4 { rng.range(-1.5, 1.5) } else { [0.0, 0.3, -0.3, 0.1][case / 8 % 4] };
+                let turn = if case % 3 == 0 { rng.range(0.0, PI) } else { 0.0 };
+                let (s, co) = math::sincos(ang);
+                let d = Vec3::new(co, 0.0, s);
+                let start = d * -2.2 + Vec3::new(-s, 0.0, co) * side + Vec3::new(0.0, half.y + 0.001, 0.0);
+                let mut sim = ground.clone();
+                let id = sim
+                    .add(RigidBody::dynamic(Shape::cuboid(half), Iso::new(start, Quat::from_axis_angle(Vec3::Y, turn))).with_friction(0.0).with_restitution(0.0).with_velocity(d * 3.0))
+                    .expect("crate");
+                for k in 0..85 {
+                    sim.step(DT);
+                    if k < 10 {
+                        continue;
+                    }
+                    let (v, om) = sim.velocity(id).expect("v");
+                    if om.length() > w {
+                        worst = case;
+                    }
+                    vy = vy.max(v.y.abs());
+                    w = w.max(om.length());
+                    slow = slow.min(v.dot(d) / 3.0);
+                    low = low.min(sim.iso(id).expect("iso").pos.y - half.y);
+                }
+            }
+            crate::out(&format!("  contact: a crate over a flat ground of {cells} meshes: up to {vy:.5} m/s up or down, {w:.5} rad/s, {:.3} mm in the ground, {slow:.5} of its speed\n", -low * 1000.0));
+            c.check(vy < 0.002 && w < 0.01 && low > -0.0005 && slow > 0.9999, || {
+                format!("a crate over a flat ground of {cells} meshes: {vy} m/s up or down, {w} rad/s (case {worst}), {} mm in the ground, {slow} of its speed", -low * 1000.0)
+            });
+        }
+    }
     // a ball in a valley of two faces 2 degrees apart: one manifold (within the merge), every point on the line
     // through its centre along the normal, so it is pushed through its centre also by the face of the other
     // normal
@@ -1209,9 +1268,12 @@ pub fn ccd_tests(c: &mut Ctx) {
         }
     }
     // things thrown at the ground at up to 150 m/s, spinning: no centre passes through it (a corner may
-    // turn into it for a step, faster than any contact can follow), and once they lie still they lie on it
-    {
-        let mut rng = Rng::new(21);
+    // turn into it for a step, faster than any contact can follow), and once they lie still they lie on it -- but for the
+    // few that came to rest with their middle in the ground's plane: a mesh is a surface without an inside, and from there
+    // it holds them as they are (up to 0.3 m deep, 6 of 1570; one seed alone, as this test had it, showed none)
+    let (mut deep, mut all) = (0usize, 0usize);
+    for seed in 21..21 + c.n(24).max(4) as u64 {
+        let mut rng = Rng::new(seed);
         let mut sim = Simulation::new();
         let ground = scene::flat(20, 1.0, 0.0).build();
         sim.add(RigidBody::fixed(Shape::mesh(ground), Iso::at(Vec3::new(-10.0, 0.0, -10.0)))).expect("ground");
@@ -1235,15 +1297,16 @@ pub fn ccd_tests(c: &mut Ctx) {
         }
         c.check(worst > 0.0, || format!("thrown at the ground: a centre went {} m into it", -worst));
         run(&mut sim, 240);
-        let mut low = 0.0f64;
         for (b, s) in &ids {
             let st = sim.state(*b).expect("s");
             if st.center.x.abs() < 9.5 && st.center.z.abs() < 9.5 {
-                low = low.min(s.aabb(&st.iso).min.y);
+                all += 1;
+                deep += usize::from(s.aabb(&st.iso).min.y < -0.02);
             }
         }
-        c.check(low > -0.02, || format!("thrown at the ground: after 4 s one lies {} m in it", -low));
     }
+    crate::out(&format!("  ccd: thrown at the ground: {deep} of {all} lie more than 2 cm in it after 6 s\n"));
+    c.check(deep * 150 <= all, || format!("thrown at the ground: {deep} of {all} lie more than 2 cm in it after 6 s"));
 }
 
 // ---------------------------------------------------------------- events

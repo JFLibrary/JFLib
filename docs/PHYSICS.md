@@ -160,6 +160,22 @@ Viertelmillimeter.
   und Tetraeder. Jede Form ist ein Kern mit Stützfunktion (Punkt, Strecke, Quader, Hülle, Dreieck) und ein Rand (der Radius von
   Kugel und Kapsel). Der Rand bleibt außerhalb von GJK: Kugeln und Kapseln sind damit exakt rund, und ihre Kerne sind bei
   Berührung noch einen Radius auseinander, was jeden Cast gut konditioniert.
+- **Der nächste Punkt eines Dreiecks** (der Schritt von GJK mit drei Punkten): Ericsons Voronoi-Regionen, die Tripelprodukte der
+  Gewichte (va = n · (b × c) mit n = ab × ac) aber aus Kreuzprodukten, die Fläche als Projektion des Ursprungs auf die Ebene
+  (seit dem 6.12.2026). Ericson bildet sie mit der Identität von Lagrange aus Skalarprodukten (vc = d1 d4 − d3 d2); das löscht
+  Produkte der Größe |ab| |ac| |a|² aus, die Gewichte irren um rund ε |a|² |ab| |ac| / |n|², die Kreuzprodukte um ε |a|² / |n|:
+  um den Sinus des Dreieckswinkels weniger. Lange, dünne Dreiecke fern vom Ursprung entstehen auf jeder Fläche einer großen Form
+  (ein Quader von 400 m, die Breite eines kleinen Quaders); dort irrte die Identität um Zentimeter, und GJK hielt neben dem
+  nächsten Punkt an. Kein Tor zwischen beiden Wegen hielt die alten Bits und war genau: Auch in den Szenen der Prüfsummen
+  (Formen um 1 m) wich die Identität bei rund 300 Dreiecken um mehr als 100 ε |a| ab.
+- **GJK meldet keine Überlappung mehr, nachdem es eine trennende Ebene gesehen hat**: Ein Stützpunkt w mit v · w > 0 legt die
+  ganze Differenz jenseits von v · w / |v|. GJK hört auf, wenn |v|² − v · w unter 10⁻¹² |v|² fällt; v trägt aber Rundung von der
+  Größe der Punkte der Differenz (ε |w|), v · w also rund ε |w|², und unter einer Lücke von etwa |w| √(ε / 10⁻¹²) greift diese
+  Grenze nie (1,5 cm zwischen Formen von 1 m, Meter zwischen Quadern von einigen hundert Metern). GJK nahm dann weitere Punkte
+  derselben Fläche, und ein vierter in ihrer Ebene ergab ein flaches Tetraeder, das den Ursprung durch Rundung „enthielt“: eine
+  Überlappung, die EPA zu 3,4 m machte. Nach einer solchen Ebene (weiter als 10⁻¹² m) gilt das, wie ein v nahe 0, nicht mehr als
+  Überlappung; der Simplex davor ist so nah, wie es geht. In den Szenen der Prüfsummen geschah das einmal (eine Hülle 11 µm über
+  einem Dreieck der Karte, die als Überlappung galt).
 - **EPA** aus dem letzten Simplex von GJK, wenn sich die Kerne überlappen: ein Polyeder in der Minkowski-Differenz, je Schritt
   die nächste Fläche, ihr Stützpunkt, die sichtbaren Flächen weg, der Horizont neu verbunden. Eine flache Differenz (der
   Mittelpunkt einer Kugel genau in der Ebene eines Dreiecks) hat keinen Tetraeder; dann ist die Normale die der Ebene, auf der
@@ -172,7 +188,7 @@ Viertelmillimeter.
   mehr erlaubt (Rundung), ändert nichts, GJK rechnet bei dieser Zeit weiter. Bleibt GJK hängen oder gehen die 64 Schritte aus,
   übernimmt ein Newton-Verfahren auf dem Abstand: Er ist entlang einer geraden Bewegung eine konvexe Funktion der Zeit mit der
   Steigung n · r, also kommen Newton-Schritte von unten nie über den ersten Kontakt und konvergieren quadratisch. In allen Tests
-  zusammen geschah das einmal.
+  zusammen geschah das einmal; mit den Rädern als Zylinderhüllen 49 761-mal, seit dem genaueren Dreieck (oben) 18-mal.
 - **Kontakt am Start**: Berühren oder überlappen sich die Formen schon, meldet ein Cast einen Treffer bei 0 genau dann, wenn
   die Bewegung tiefer hineinführt (n · r < 0, mit der Normale aus GJK oder EPA). Weil der Abstand konvex in der Zeit ist, wird
   er bei n · r ≥ 0 nie kleiner: Gleiten an einer Fläche und Weggehen sind frei, ohne dass die Form erst um einen Rand
@@ -242,6 +258,7 @@ Kontakt einer Bewegung kommt aus einer Dreiteilungssuche nach dem Minimum der ko
 | `bvh` | der Baum einer Karte aus 3050 Dreiecken (jedes in einem Blatt, Boxen halten alles); 8000 Strahlen, 1000 `ray_all`, 1000 Casts, Kontakte, `intersects`, `separation`, nächste Punkte gegen `query::brute`, Bit für Bit | 0 anders |
 | `world` | Karte und 400 Körper in zufälligen Ebenen; 60 Runden mit Verschieben, Entfernen, Hinzufügen und `validate` der Bäume; je 40 Abfragen aller Arten mit vier Filtern gegen Schleifen über alle Körper, Bit für Bit; Generationen | 0 anders |
 | `fuzz` | 40 000 zufällige Paare mit Größen von 3 mm bis 300 m, ein Fünftel bei bis zu 10⁵ m: keine Panik, nichts nicht Endliches, Normalen der Länge 1, Brüche in [0, 1], `intersects` passt zum Abstand, Abstand symmetrisch | größte Asymmetrie 5 · 10⁻¹⁵ der Größe |
+| `bigbox` | große Quader in beiden Reihenfolgen gegen `refs::box_box` (Trennachsen über die 15 Achsen, entscheidet exakt über Überlappung und gibt die Tiefe; getrennt das Minimum über Ecken gegen den anderen Quader und Kantenpaare, beides in A's Rahmen): die Lage vom Hang des 6.12.2026 (400 m, ein Quader 0,48 m darüber) samt einer `Simulation` ohne Schwerkraft, in der sich nichts bewegt; 10 000 Lagen darum (0,5 m, 10⁻⁵ rad); 20 000 Quader bis 3,2 km gegen kleine und große, nahe einer Fläche, Kante oder Ecke, 1 mm bis 1 m getrennt oder überlappend, die Flächen fast parallel, leicht gekippt oder beliebig, bis 5 km vom Ursprung: Abstand auf 10⁻¹⁰ m + 10⁻¹² der Größe, `intersects`, die Normale trennt, die Punkte; 500 Casts solcher Paare gegen die Referenz der Gruppe `cast`; mit dem alten GJK 300 falsch (38 davon Casts) | größter Fehler 5,6 · 10⁻¹⁰ m getrennt, 2,0 · 10⁻¹⁰ m überlappend (1,9 · 10⁻¹³ der Größe) |
 | `character` | der Controller in Szenen mit genauen Erwartungen ([Tests des Controllers](#tests-des-controllers)) | 447 Prüfungen, 0 falsch |
 | `charfuzz` | 86 400 Schritte zufälliger Figuren auf 24 zufälligen, dichten Karten, Würfe bis 1000 m/s ([Tests des Controllers](#tests-des-controllers)) | 0 in etwas, 0 durch eine Wand |
 | `mass` bis `dynfuzz` | die Starrkörper ([Tests der Starrkörper](#tests-der-starrkörper)) | 1796 Prüfungen, 0 falsch |
@@ -252,7 +269,7 @@ Kontakt einer Bewegung kommt aus einer Dreiteilungssuche nach dem Minimum der ko
 ## Prüfsummen
 
 `physicstest --checksum` rechnet feste Szenarien und faltet die Bits jedes Ergebnisses (FNV-1a über `f64::to_bits`) in drei
-Zahlen; die dritte, über Starrkörper und Gelenke, steht unter [Prüfsumme der Starrkörper](#prüfsumme-der-starrkörper). Die erste (Zeile `physicstest checksum=`) seit Teil 1 unverändert: 20 000 Wurzeln (beide Wege), Sinus, Kosinus, atan2 und Drehungen; 20 Hüllen; der Baum und die Kantenbits einer Karte aus
+Zahlen; die dritte, über Starrkörper und Gelenke, steht unter [Prüfsumme der Starrkörper](#prüfsumme-der-starrkörper). Die Tabelle nennt den Stand bis zum 22.12.2026, die neuen Werte stehen unter [Die Seite an einer flachen Kante](#die-seite-an-einer-flachen-kante-spiel-2-geländewelle). Die erste (Zeile `physicstest checksum=`): 20 000 Wurzeln (beide Wege), Sinus, Kosinus, atan2 und Drehungen; 20 Hüllen; der Baum und die Kantenbits einer Karte aus
 7778 Dreiecken; eine Welt aus Karte und 300 Körpern über 10 Runden mit Verschieben, Entfernen und Hinzufügen, darin 3000 Strahlen,
 300 `ray_cast_all`, 1500 Casts, Überlappungen, Kontakte, nächste Punkte; 3000 Paare mit Abstand und Cast; sechs Läufer mit
 Kollidieren und Gleiten über 600 Schritte. Zusammen 294 963 Werte. Die zweite (`physicstest controller checksum=`, seit Teil 2):
@@ -276,6 +293,29 @@ Auf x86-64 und ARM64 rechnet die Wurzel der Prozessor, im Browser und im Android
 Rust-Versionen, zwei Optimierungsstufen. Nicht gelaufen: ein echtes Android-Gerät mit ARM64 (nur mit einem Ja des Nutzers je
 Gerät), iOS (`cargo check` der Crate für `aarch64-apple-ios` geht, gestartet nicht), Windows auf ARM64, Firefox und Safari
 (die WebAssembly-Arithmetik ist spezifiziert; nur V8 lief).
+
+### Seit GJK für große Formen (6.12.2026)
+
+Auf `main` seit dem 23.12.2026, zusammen mit der [Seite an einer flachen Kante](#die-seite-an-einer-flachen-kante-spiel-2-geländewelle). Dort stehen die Prüfsummen von heute; die Tabelle hier nennt die des
+einzelnen Zweigs.
+
+Alle fünf Zeilen änderten sich. Jede Szene rechnet in GJK den nächsten Punkt von Dreiecken (Abstände, Kontakte, Casts), und
+der kommt jetzt aus Kreuzprodukten statt aus Lagranges Identität ([Schmalphase](#schmalphase-gjk-epa-cast)): andere Rundung,
+also andere Bits, auch wo beide genau sind. In der Szene der Starrkörper kommt der eine Fall hinzu, in dem GJK eine
+Überlappung meldete, nachdem es eine trennende Ebene gesehen hatte (eine Hülle 11 µm über einem Dreieck der Karte); diese
+Korrektur allein, mit dem alten Dreieck, ergab dort `ff77f8d6668a2946` und ließ die vier anderen Zeilen gleich. Controller und
+Plattformen falten eine wechselnde Zahl Werte (die berührten Wände): 113 148 statt 113 214 und 94 967 statt 94 969. Die neuen
+Rechnungen sind wie die alten nur `+ − × ÷`. In Spiel 1 änderten sich `move`, `match` und `net`
+([GAME1.md](GAME1.md#prüfsummen)).
+
+| Ziel | Build | Abfragen | Controller | Starrkörper | Plattformen | Fahrzeuge |
+| --- | --- | --- | --- | --- | --- | --- |
+| Windows x86-64 (Ryzen 5 3600), Rust 1.100 | Entwicklung | `af78eb76bc2e82bc` | `5529d78ab7156e53` | `a0ac4bdd832bb057` | `01d831630f9e340d` | `865c27f67a3e25a1` |
+| Linux x86-64, statisch ohne libc, in WSL Ubuntu 24.04 | Entwicklung | gleich | gleich | gleich | gleich | gleich |
+| WebAssembly in Node 22.17.0 (V8): einfach, SIMD, Threads | Entwicklung | gleich (alle drei) | gleich | gleich | gleich | gleich |
+
+`build_rs.py test physicstest` (`--check`, mit `bigbox` 2 290 859 Prüfungen) bestand unter Windows und Linux (WSL). Nicht
+gelaufen: Release-Builds, macOS, Android, ARM64 unter `qemu-aarch64`.
 
 ## Messwerte
 
@@ -330,8 +370,11 @@ rund das 1,5- bis 3-Fache (nativ 65 und 31, WebAssembly 22 und 21 Schritte je ms
   sehr dünne Splitterdreiecke neben großen.
 - EPA mit flachen Minkowski-Differenzen außer dem Fall Kugelmitte in der Dreiecksebene (Kapselachse genau in einer
   Dreiecksebene, zwei koplanare Dreiecke: Netze sind keine Abfrageformen).
-- Die Rückfalllösung der Casts (Newton auf dem Abstand) lief in allen Tests einmal; geprüft ist sie damit nur durch diesen
-  Fall und durch denselben Vergleich mit der Referenz.
+- Die Rückfalllösung der Casts (Newton auf dem Abstand) lief vor den Fahrzeugen in allen Tests einmal, seit dem genaueren
+  Dreieck in GJK 18-mal (die Zylinderhüllen der Räder); geprüft ist sie durch diese Fälle und denselben Vergleich mit der
+  Referenz.
+- Große Formen außer Quadern: `bigbox` prüft Abstände und Casts von Quadern bis 3,2 km gegen exakte Trennachsen; große
+  Hüllen, Kapseln und Kugeln nur über denselben Code (das Dreieck und die Ebene in GJK sind für alle Formen dieselben).
 - Gleichzeitige Abfragen aus mehreren Threads (`World`, `Shape` und `TriMesh` sind `Send` und `Sync`, das prüft der Test beim
   Übersetzen; Abfragen nehmen `&self`, der Zähler `cast_fallbacks` ist atomar).
 - Das Gefühl der Bewegung (die Vorgaben des Controllers): das prüft der Nutzer von Hand, wenn eine Demo die Figur steuert.
@@ -827,7 +870,8 @@ ist, jedes Ereignis, alle 10 Schritte Lage und Kraft jedes Gelenks und die Zähl
 | WebAssembly in Node 22 (V8): einfach und SIMD | Entwicklung | `aa7dc55444fa40ef` | unverändert |
 
 Seit den [inneren Kanten an Ecken](#innere-kanten-an-ecken-militär-welle-1) (18.12.2026): `0619665da48872b8` mit 1 547 738 Werten unter Windows und Linux;
-die anderen Ziele sind dafür nicht gelaufen.
+die anderen Ziele sind dafür nicht gelaufen. Seit der [Seite an einer flachen Kante](#die-seite-an-einer-flachen-kante-spiel-2-geländewelle) (23.12.2026): `b7e9733e3ff19ad0`
+mit 1 547 773 Werten.
 
 `--check` bestand auf allen drei mit 2 049 533 Prüfungen. Nicht gelaufen: macOS (kein Mac in dieser Sitzung), Android
 (kein Emulator), ARM64 unter `qemu-aarch64` (nicht installiert), der Threads-Build für den Browser (braucht `rust-src`).
@@ -1118,8 +1162,8 @@ voller Last anderer Sitzungen (100 % vor und nach der Messung); seine Werte taug
 | 50 Autos, Strahl | 0,63 ms (13 µs je Auto) | 1,8 ms |
 
 Bei 60 Schritten je Sekunde brauchen 50 Autos mit Zylindern auf dem M2 rund 15 % eines Kerns, mit Strahlen rund 4 %. Der
-Zylinder kostet je Rad am meisten: eine Hülle aus 64 Punkten, und seine Casts enden oft in der Rückfalllösung von GJK
-([Grenzen](#grenzen-der-fahrzeuge)). Für Spiel 2 heißt das: das eigene Auto und die nahen mit Zylindern, der ferne Verkehr
+Zylinder kostet je Rad am meisten: eine Hülle aus 64 Punkten, und seine Casts endeten oft in der Rückfalllösung von GJK
+(bis zum 6.12.2026, [Grenzen](#grenzen-der-fahrzeuge)). Für Spiel 2 heißt das: das eigene Auto und die nahen mit Zylindern, der ferne Verkehr
 (Welle 4) mit Strahlen; eine eigene Form „Zylinder“ in GJK wäre schneller, aber eine neue Variante des öffentlichen
 `Shape`.
 
@@ -1142,14 +1186,16 @@ neben der Außenseite der Reifen, 18 m entlang (Radschritte, die ihn berühren).
   Boden hält ihn auf. Die Figur kommt trotzdem vor dem Auto heraus (aus der Überlappung, im nächsten Schritt), aber das
   Spiel sähe ein Einklemmen. Abhilfe wäre, den Schub an begehbarem Boden entlanggleiten zu lassen; das ändert das
   Verhalten bestehender Plattformen (und wohl ihre Prüfsumme), also ist es eine Frage an den Nutzer.
-- **GJK irrt bei sehr großen Quadern**: Mit einem Quader von 400 m als erster Form meldet `query::separation` für einen
-  kleinen Quader 0,48 m darüber eine Überlappung von 3,4 m (`intersects` sagt wahr), in umgekehrter Reihenfolge stimmt
-  es; die `Simulation` baut daraus ein Manifold und stößt den kleinen Quader 4 cm weg. Bis 200 m Größe stimmt es; nahe
-  der Lage sind 7 von 10 000 Lagen falsch. Gefunden mit einem Auto auf einem großen Quader als Hang; die Tests nehmen
-  Netze als Boden. Nicht behoben (bestehender Code, eine Frage an den Nutzer); die Zahlen stehen im Bericht der Welle.
+- **GJK irrte bei sehr großen Quadern** (behoben am 6.12.2026): Mit einem Quader von 400 m als erster Form meldete
+  `query::separation` für einen kleinen Quader 0,48 m darüber eine Überlappung von 3,4 m (`intersects` sagte wahr), in
+  umgekehrter Reihenfolge stimmte es; die `Simulation` baute daraus ein Manifold und stieß den kleinen Quader 4 cm weg. Zwei
+  Ursachen: GJK nahm nach einer trennenden Ebene einen vierten Punkt in der Ebene der Fläche und hielt das flache Tetraeder
+  für eine Überlappung, und der nächste Punkt eines langen, dünnen Dreiecks irrte um Zentimeter
+  ([Schmalphase](#schmalphase-gjk-epa-cast)). Die Gruppe `bigbox` prüft Quader bis 3,2 km in beiden Reihenfolgen.
 - **Die Hülle des Zylinders und GJK**: Casts einer Hülle, deren Kante parallel auf einer Fläche liegt (ein Rad auf ebenem
-  Boden), enden oft in der Rückfalllösung (Newton auf dem Abstand): in den Tests rund 49 000 Mal (vorher einmal in allen
-  Tests); die Ergebnisse stimmen auf 1 µm (gemessen an 200 Casts je Lage gegen Quader und Netz), es kostet Zeit.
+  Boden), endeten oft in der Rückfalllösung (Newton auf dem Abstand): in den Tests 49 761 Mal (vorher einmal in allen
+  Tests). Ursache war dieselbe Ungenauigkeit des Dreiecks in GJK; seit dem 6.12.2026 sind es 18, und `vehicle` und
+  `vehiclefuzz` brauchen statt 15 und 18 s rund 5 s (Entwicklungs-Build). Die Messwerte oben sind von vorher.
 - **Bordsteine sind hart**: Ein starres rundes Rad trifft eine starre Kante; bei 6 m/s über 12 cm misst das Fahrgestell
   für einen Schritt bis 13 g senkrecht (Kugel und Zylinder; ohne den starren Anschlag beim Zylinder die Hälfte). Ein
   echter Luftreifen federt ein paar Zentimeter. Eine Federung des Reifens oder ein Gummianschlag wären der nächste Schritt,
@@ -1232,7 +1278,58 @@ Plattformen `9608532cd3913bf2` und Fahrzeuge `41df1324afb92fa0` sind unveränder
 **Nicht gebaut und gefunden.**
 - Eine senkrechte Fläche, die gegen einen spitzen Buckel stößt, bekommt weiterhin eine waagerechte Normale. Das ist kein Geist: Das Höhenfeld hat dort wirklich
   eine Spitze. Ein Quader mit senkrechter Stirn, über Buckel gezogen, stößt sich daran; Fahrzeuge fahren auf ihren Rädern darüber.
-- Kontakte, deren Normale bei einigen Zentimetern Abstand an einer flachen Kante auf die Rückseite eines Dreiecks zeigt, gibt es weiterhin, schon vor dieser
-  Änderung. Ein Versuch, die Seite über den Mittelpunkt oder die Stützpunkte des Körpers zu wählen, machte es bei langen Körpern schlimmer und ist nicht drin.
-- Der Fix für GJK an großen Formen (Zweig `claude/lucid-chatelet-8cc0d7`, ef047ba45 vom 06.12.2026) ist nicht zusammengeführt. Er ist älter als die Höhenfelder,
-  und in einem Fall von 114 769 wählen Feld und Netz mit ihm bei gleichem Abstand verschiedene Dreiecke.
+- Kontakte, deren Normale bei einigen Zentimetern Abstand an einer flachen Kante auf die Rückseite eines Dreiecks zeigt, gab es weiterhin. Seit dem 23.12.2026 sind sie
+  behoben: [Die Seite an einer flachen Kante](#die-seite-an-einer-flachen-kante-spiel-2-geländewelle).
+- Der Fix für GJK an großen Formen (ef047ba45 vom 06.12.2026) fehlte hier noch; seit dem 23.12.2026 ist er drin. Bei gleichem Abstand wählten Feld und Netz mit ihm in einem Fall von
+  114 769 verschiedene Dreiecke; `separation` lässt den Kästen jetzt ein Haar Spiel, und beide nennen dasselbe.
+
+## Die Seite an einer flachen Kante (Spiel 2, Geländewelle)
+
+Der Anlass (23.12.2026): `game2 --test grenzen` lässt Kisten ohne Reibung über die Grenzen der Zellen rutschen. Eine schaukelte mit 1,19 rad/s. Nachgesehen drückte der ebene
+Boden sie 1,4 cm in sich hinein. Mit einer Zellgrenze hatte das nichts zu tun: Auf jedem ebenen Netz sprang eine rutschende Kiste, bis 0,45 m/s hoch und 32 mm tief.
+
+**Warum.** Vier Ursachen kamen zusammen:
+
+1. Eine ruhende Kiste steckt 0,1 mm im Boden. Kommt ihre Stirn an das nächste Dreieck, liegt der kürzeste Weg waagerecht, die Normale läuft also am Dreieck entlang. An einer
+   flachen Kante bekommt der Kontakt dafür die Normale des Dreiecks, und zwar auf der Seite, zu der GJKs Normale neigt. Bei einer waagerechten ist diese Neigung Rauschen.
+   Jedes zweite Mal zeigte der Boden nach unten.
+2. Solange sich die Kiste dem nächsten Dreieck nur von der Seite nähert, gibt es dort einen einzelnen Punkt mit dem Abstand zur Seite, als wäre es der Abstand nach unten. Der lag genau an
+   der Ecke der Kiste und verdrängte deren echten Kontakt aus den vieren. Die Ecke sackte ein.
+3. EPA findet selten den Weg durch die Oberseite des Körpers hinaus, 37 cm, obwohl unten 4 mm genügen.
+4. Der Boden der Stadt hat Dreiecke von über 20 m Länge. An ihnen gab GJK einen Kontakt 20 m neben der Kiste an. Das behebt der ältere Fix für
+   [große Formen](#seit-gjk-für-große-formen-6122026), der nie zusammengeführt war.
+
+**Was jetzt geschieht.**
+
+- **Abfragen und Controller** (`mesh.rs`, `fix_normal`): Neigt sich die Normale weniger als 5° aus der Ebene des Dreiecks, entscheidet der Mittelpunkt des Körpers über die Seite. An einer
+  Kante, die von einer der beiden Seiten aktiv ist, behält ein Körper neben dem Dreieck GJKs Normale. Sonst wäre die Unterkante eines Bretts in einer Wand ein Sims:
+  78 von 4000 Körpern, die an so einer Wand hinunterfielen, blieben vorher daran hängen.
+- **Manifolds** (`manifold.rs`, `mesh_pair`): Steht die Normale des Dreiecks mehr als 45° neben der von GJK, oder steckt ein Quader oder eine Hülle über 5 mm tief, wird das Stück des Körpers über dem
+  Dreieck von beiden Seiten gemessen. Es gilt die Seite des Mittelpunkts, außer der Körper steckte dort mit 80 % seiner Dicke hindurch; dann gilt die andere. Das braucht ein
+  langer Körper, dessen Bug auf einem Hang liegt und dessen Mitte unter der verlängerten Ebene dieses Hangs. Ist kein Teil des Körpers über dem Dreieck, entfällt der Kontakt.
+
+**Geprüft.**
+
+| Prüfung | vorher | jetzt |
+| --- | --- | --- |
+| `contact`: 400 Kisten über ebenen Boden, ein Netz: hoch und runter, Drehung, Tiefe | 0,45 m/s, 2,9 rad/s, 32 mm | 0,0001 m/s, 0,0007 rad/s, 0,1 mm |
+| dieselben über vier Netze, die in einem Punkt zusammenstoßen | 0,73 m/s, 2,9 rad/s, 20 mm | 0,0006 m/s, 0,004 rad/s, 0,17 mm |
+| `heights`: Schlitten von 0,6 bis 7 m Länge über welliges Land, Feld und Netz: Schritte, in denen der Boden nach unten drückt | 1058 von 28 800 | 0 |
+| `heights`: die gezogene Wanne ([Innere Kanten](#innere-kanten-an-ecken-militär-welle-1)) | 22,8 m | 22,8 m |
+| `seams`: Fallen an einer Bretterwand, Halt an einer Kante | 78 von 4000 | 0 |
+| `game2 --test grenzen`: acht Kisten über Zellgrenzen, auch über die Ecke von vier Zellen | bis 1,19 rad/s | bis 0,0012 rad/s |
+
+Der Aufwand liegt im Rauschen der Messung (`--bench`, alt und neu dreimal im Wechsel).
+
+Prüfsummen mit beiden Korrekturen, gleich unter Windows und Linux (`gametest --checksum` und `--storysum` sowie `animtest` blieben):
+
+| Abfragen | Controller | Starrkörper | Plattformen | Fahrzeuge | Höhenfelder | `gametest --netsum` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `c21c8155359d305f` | `5529d78ab7156e53` | `b7e9733e3ff19ad0` | `0d401143355c18ea` | `865c27f67a3e25a1` | `8cd25cf25dbdd6b5` | `688a4cc620a55f05` (176 821 Werte) |
+
+Die sechs Zeilen von physicstest sind auch in den drei WebAssembly-Bündeln in Node gleich. macOS, Android und ARM64 sind dafür nicht gelaufen; die Tabellen oben nennen dort den Stand davor. `--check` besteht mit 2 405 675 Prüfungen.
+
+**Geworfene Körper** (Gruppe `ccd`): Der Test nahm eine einzige Startzahl, bei der zufällig keiner einsank. Über 24 Startzahlen liegen 6 von 1570 Körpern mehr als 2 cm im Boden, vorher 8 von 1644. Sie
+kamen mit ihrer Mitte in der Ebene des Netzes zur Ruhe. Ein Netz ist eine Fläche ohne Inneres und hält sie dort. Der Test verlangt jetzt weniger als 1 von 150.
+
+**Offen.** EPA selbst ist nicht geändert. Die Abfragen (`query::contacts`, Casts) können den falschen Weg bei tiefem Eindringen weiterhin melden.

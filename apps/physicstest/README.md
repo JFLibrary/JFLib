@@ -9,7 +9,7 @@ Linux, the browser, Android and macOS.
 ```sh
 python build_rs.py test physicstest                       # tests/check.uis: --check on Windows and Linux
 python build_rs.py run physicstest -- --test seams        # one group (math hull ray distance cast tunnel
-                                                          # seams bvh world fuzz edge character charfuzz;
+                                                          # seams bvh world fuzz bigbox edge character charfuzz;
                                                           # platform platfuzz shape; the rigid bodies: mass
                                                           # motion contact stack joint ccd events dynfuzz;
                                                           # the vehicles: vehicle vehiclefuzz;
@@ -45,7 +45,7 @@ On a Mac: `python build_rs.py run physicstest --target mac -- --checksum`.
 | `src/dynamics.rs` | the rigid bodies: mass properties, motion, contacts, stacks, joints, sweeps, events, random scenes; `showcase`, the scene of their checksum and measurement |
 | `src/vehicle.rs` | the vehicles: the test car of 1912 against closed forms and brute force, random cars on random maps, figures among the bodies of a Simulation; their checksum and measurement, the casts compared |
 | `src/heights.rs` | a ground as a grid of heights against the same land as a mesh, bit for bit; heights that change under a car and boxes; their checksum and measurement |
-| `src/refs.rs` | the references: closest points, polytope distances by brute force, penetration by separating axes, first contact by bisection on the convex gap, the square root by an integer root |
+| `src/refs.rs` | the references: closest points, polytope distances by brute force, penetration by separating axes, two boxes by their 15 separating axes and their corners and edges, first contact by bisection on the convex gap, the square root by an integer root |
 | `src/scene.rs` | the meshes: hilly ground, boxes, steps, ramps, a flat grid |
 | `src/checksum.rs` | the determinism harness |
 | `src/bench.rs` | the measurements |

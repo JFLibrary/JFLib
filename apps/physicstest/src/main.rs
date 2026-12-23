@@ -1,8 +1,8 @@
 // physicstest -- lib/physics against independent references, its checksums and its measurements
 //
 //   physicstest --check [--quick]   every test group (tests/check.uis); exit code 1 when a check fails
-//   physicstest --test NAME         one group: math hull ray distance cast tunnel seams bvh world fuzz edge
-//                                   character charfuzz, moving platforms and set_shape: platform platfuzz shape,
+//   physicstest --test NAME         one group: math hull ray distance cast tunnel seams bvh world fuzz
+//                                   bigbox edge character charfuzz, moving platforms and set_shape: platform platfuzz shape,
 //                                   the rigid bodies: mass motion contact stack joint ccd events dynfuzz, the
 //                                   vehicles: vehicle vehiclefuzz, the height field: heights
 //   physicstest --checksum          the determinism harness: "physicstest checksum=HEX" over the bits of every

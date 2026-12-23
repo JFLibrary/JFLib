@@ -1091,6 +1091,10 @@ auf ihrem eigenen Zweig gemessen; alle Werte gleich unter Windows, Linux (WSL) u
   Clients mit dem Verstand der Bots gehen ihre Wege, die Entität des Raums hat 14 Felder, Protokoll 5. Gefaltet: 6927,
   6927, 6928 und 6938 Werte.
 
+**Seit dem 23.12.2026** sind `move`, `match` und `net` neu, gleich unter Windows und Linux (WSL): `849d0073abe79ac4`, `aeaf7160a071fb1e`, `53e36c128df6c4d4` (983 Schüsse, 762 Treffer, 164 Abschüsse).
+Die Physik wählt an flachen Kanten jetzt die richtige Seite eines Dreiecks ([PHYSICS.md](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle)), und damit laufen Figuren an manchen Kanten
+anders. `map` und `rays` blieben.
+
 Die Bots ohne das 14. Feld (die Entität des Raums mit ihren 13 Feldern von Welle 2) gaben `match` `56666dd5c38b3700` und
 `net` `8a504612e36bc834`, dieselbe Partie (986 / 741 / 162): Das 14. Feld ändert nur, was gefaltet wird. Den Kampf allein
 prüft das Duell der Gruppe `match` (oben; ohne Blockieren, wie die Bots vorher): Mit Mittel gibt es Bit für Bit die Summen

@@ -23,6 +23,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - A ray that meets two triangles of a `TriMesh` at the very same distance reports the one with the lower index, whatever the order of the tree
 
+### Fixed
+
+- (game 2 terrain wave) A body sliding over a flat mesh or field of heights was now and then pushed down into the ground (a crate by up to 32 mm, and hopped at 0.45 m/s): at a flat edge the contact's normal took the side of the triangle GJK's normal leaned to, and a normal along the ground leans to either. The body's centre decides now, and for the simulation's manifolds the part of the body over the triangle; a triangle a box or hull only nears from beside gives no contact. Queries and the character controller no longer stop at the lower edge of a plank in a wall. The determinism checksums of physicstest changed with it (docs/PHYSICS.md)
+- GJK on large shapes: a box of hundreds of metres or a triangle of more than 20 m no longer reports an overlap or a contact far beside the body (a box 0.48 m over a slope of 400 m counted as 3.4 m deep in it); casts of wheels fall back to Newton's method 18 times instead of 49 761 in all tests
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.

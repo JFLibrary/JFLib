@@ -2365,7 +2365,7 @@ Orte, an denen die Stufen beim Gehen am meisten ändern: `stufen_K_mit`, `_ohne`
 anderen Maschinen in dieser Runde). (2) Wenn die Stufen bleiben: der Fehler zweiseitig messen (der Sockel), und das Überblenden
 in render3d billiger machen (1,4 ms je Bild, die Spitzen von 34 bis 38 ms). (3) Die Bretter in der Webergasse (die Häuser).
 (4) Was im Speicher bleibt, ist die Kollision; nur die nahen Zellen bräuchten sie. (5) Die Ecke von vier Zellen für eine rutschende
-Kiste.
+Kiste (seit dem 23.12.2026 behoben, ein Fehler der Physik).
 
 ## Vor Welle 5: zweite Vorrunde zusammengeführt (Stand 11.12.2026)
 
@@ -5342,7 +5342,7 @@ Das Tal rechnet beim Laden 3 bis 5 s auf allen Kernen, neben dem Laden der Stadt
 | `daten`, `welt`, `spiel`, `bild`, `auto`, `takt` | ohne Fehler |
 | `render3dtest` (shaders, look, detail, terrain, plants, impostor, lods, celllods), Windows und Linux, dazu WebGPU in Chromium | ohne Fehler |
 | Truppenübungsplatz, 14 Bilder gegen das alte Programm | gleich; `11_dorf` und `02_heide_weit` streuen in fünf Punkten, das alte Programm gegen sich selbst ebenso |
-| alle Modelle des Tals mit `--pruefen` | 0 Befunde |
+| alle 40 Modelle des Tals mit `--pruefen` (`tests/landschaft_passung.uis` im modeltool, `--modelle modelle.txt --nur tal_`) | 0 Befunde |
 | `tests/stadt/fahrten.uis` im Fenster, mit der Stadt a4 und dem Tal | bis zum Ende ohne Fehler |
 
 Ruhe des Bildes im Gehen (`--ruhe --ruhe-teil orte`, Helligkeitsstufen von 255 zwischen zwei Bildern, die nicht von der Bewegung kommen):
@@ -6036,8 +6036,9 @@ In der gebackenen Welt geprüft:
 In `modeltool --test ferne` stehen die neuen Prüfungen: ein Haus 20 m hoch am Hang gibt dieselbe Kollision wie unten, Gehwege an einem Buckel bleiben auf 1 cm, die Grenze zweier Zellen passt Punkt auf
 Punkt, Schienen folgen einer Senke, zwischen zwei Beeten bleibt der Hof, das Laub eines Baums ist keine Wand, eine Hecke schon. Die dritte Zeile von `modeltool --checksum` heißt jetzt `stadt checksum=f5b4dee819289d33 results=25703614`.
 
-**Offen.** Im Marktviertel allein (`welt.py` ohne `--stadt`) meldet `--test grenzen` eine von acht Kisten: sie schaukelt an der Zellgrenze (−256, −70) mit 1,19 statt höchstens 1,0 rad/s. Der Boden ist dort eben, alle
-Kanten sind glatt; dieselbe Unruhe (0,44 rad/s) hat die Kiste auch in der flachen Stadt. In der ganzen Stadt besteht die Prüfung.
+**Eine Kiste schaukelte** im Marktviertel an der Zellgrenze (−256, −70) mit 1,19 rad/s, auf ebenem Boden mit glatten Kanten. Es war ein Fehler der Physik-Bibliothek, der jede Kiste auf jedem ebenen Netz traf
+([PHYSICS.md](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle)). Jetzt rutschen alle acht Kisten mit höchstens 0,0012 rad/s, auch über die Ecke von vier Zellen, die `--test grenzen` bis
+dahin ausließ.
 
 ### Was das Raster der Höhen nicht hat
 
@@ -6137,7 +6138,7 @@ Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Ko
 | `nachbau` | `f20f4499a36535d3` | `bb192cc4059f8478` | der stehende Wagen wird gehalten |
 | `welt` | `c403816dac1bf0a1` | `9157b4f5d064c9da` | dasselbe, in der ganzen Stadt auf den Hügeln (Stadt a4) |
 | `leute` | `e09b31bf9af18002` | `6de6a256fe16ff98` | die Höhen, neue Wege und Türschwellen in `wege.bin` (Stadt a2), das Vorbeifahren am geparkten Wagen, die Leute gehen um die Ecke |
-| `fahrten` | `da3ae38519d68e85` | `aa6ffd2d999ab9e0` | die Höhen, die neuen Wege, die Leute (Stadt a4) |
+| `fahrten` | `da3ae38519d68e85` | `40875513bc113d81` | die Höhen, die neuen Wege, die Leute (Stadt a4); seit der [Physik-Korrektur](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle) vom 23.12.2026, vorher `aa6ffd2d999ab9e0` |
 | `kapitel` | `28cde248cd63979b` | `80106668e85eb485` | die Höhen, der Zug bis in den Tunnel |
 | Szenen von `klang` | `2ecdf862667366c6` | `77fd14d9d7edfa0d` | die Quellen liegen auf den Hügeln |
 | `werkbank`, `schloss` | | unverändert | `7ebf31e3e8d20e67`, `9fa026d03821427b` |

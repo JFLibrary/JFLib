@@ -1,6 +1,6 @@
 #!args --check
 # physicstest is a console program: every test group of lib/physics against its references (math, hull,
-# ray, distance, cast, tunnel, seams, bvh, world, fuzz, edge), of the character controller (character,
+# ray, distance, cast, tunnel, seams, bvh, world, fuzz, bigbox, edge), of the character controller (character,
 # charfuzz), of moving platforms (platform, platfuzz, shape), of the rigid bodies (mass, motion, contact, stack,
 # joint, ccd, events, dynfuzz), of the vehicles (vehicle, vehiclefuzz) and of a ground as a grid of
 # heights (heights); exit code 1 when a check fails.  The determinism checksums (--checksum) are compared across the targets by hand

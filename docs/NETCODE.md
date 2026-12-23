@@ -456,7 +456,9 @@ Folge; auf Windows, macOS und in Node ist sie mit dem Siegel nicht neu gerechnet
 | WebAssembly in Node 22.17 (V8): einfach, SIMD, Threads (`tests/web.mjs`) | Entwicklung | `4118995e45c0c067` (alle drei) | `8edfe993e4ffcb65` (alle drei; für den Kern neu) |
 
 Die Grenze des Lag-Ausgleichs ging am 19.11.2026 von 200 auf 300 ms; damit treffen andere Schüsse, und die Prüfsumme der
-Sitzung wechselte von `52c4613d8ffdd103` (177 304 Werte, auf allen vier Zielen gleich) zu `4118995e45c0c067`.
+Sitzung wechselte von `52c4613d8ffdd103` (177 304 Werte, auf allen vier Zielen gleich) zu `4118995e45c0c067`. Seit dem 23.12.2026 ist sie
+`688a4cc620a55f05` (176 821 Werte, gleich unter Windows und Linux): Figuren laufen an manchen Kanten anders, weil die
+Physik genauer rechnet ([PHYSICS.md](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle)).
 
 **Teil 2 änderte sie nicht**: Die Sitzung hat keine Ereignisse und kein Verlassen, und ohne sie sind die Nachrichten die von
 Version 1 (`EXT` nicht gesetzt); der Umbau des Servers (der Zustand je Spieler im Raum, die Räume auf Threads) ergibt Bit für
