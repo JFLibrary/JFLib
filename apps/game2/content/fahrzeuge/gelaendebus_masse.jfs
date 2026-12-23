@@ -12,6 +12,7 @@ let ROLLE_R = 0.380
 let ROLLE_Y = 0.380
 let AUS = 0.15
 let EIN = 0.11
+let RUHE = 0.12
 let SPUR = 0.800
 let SPUR_JE = [0.800, 0.800]
 let REIFEN = 0.205
@@ -68,5 +69,6 @@ let INSASSEN = [[0.500, 1.100, 0.950, 0], [-0.500, 1.100, 0.950, 0], [0.575, 1.1
 let SEHSCHLITZ = [0.500, 1.850, 0.900]
 
 // ---- womit er zusammenstößt
-let WANNE_MITTE = [0.0, 1.270, 0.0]
-let WANNE_HALB = [0.960, 0.800, 2.150]
+// (die Unterkante 0,57 m hoch, die der Seitenwände liegt bei 0,52: über Wälle und Krater kommt er hinweg, ohne aufzusetzen)
+let WANNE_MITTE = [0.0, 1.320, 0.0]
+let WANNE_HALB = [0.960, 0.750, 2.150]
