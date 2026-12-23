@@ -300,7 +300,9 @@ pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
     ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud", "mast"]),
-    ("luft", include_str!("../tests/check_luft.uis"), &["flug", "jet", "pegasus", "abwurf", "lasten", "c5", "ladung", "versorgung", "kran", "drohnenkisten", "drohnenflug"]),
+    ("luft", include_str!("../tests/check_luft.uis"), &["flug", "pegasus", "c5", "ladung", "versorgung", "kran", "drohnenkisten", "drohnenflug"]),
+    ("jet", include_str!("../tests/check_jet.uis"), &["jet"]),
+    ("abwurf", include_str!("../tests/check_abwurf.uis"), &["abwurf", "lasten"]),
     ("radar", include_str!("../tests/check_radar.uis"), &["kabine", "aufklaerung", "awacs", "luftlage", "fluss"]),
 ];
 
