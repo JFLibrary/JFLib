@@ -1,0 +1,103 @@
+// (Munster) Die Wanne des MTU-20 auf der des T-55 (t55_wanne.jfs): statt des Turms eine runde Platte über dem Kranz mit dem Ring des Kommandanten,
+// dahinter das Hydraulikaggregat, auf den Kästen Unterlegbalken und Markierungsstangen.  Alles bleibt unter der Brücke, und unter dem MG, wenn es sich
+// dreht.  Dazu der Rahmen aus mtu_20_verlegung.jfs.
+
+let M = import("mtu_20_masse.jfs")
+let F = import("t55_wanne.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let vl = import("mtu_20_verlegung.jfs")
+
+let teil = wz.teil
+let kiste = wz.kiste
+let zy = wz.zy
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let DUNKEL = F.DUNKEL
+let YF = F.YF
+let YD = F.YD
+let Y = M.DACH
+let TZ = M.TURM_Z
+let TIEF = 0.430
+let LOCH = 0.255
+
+fn pruefe() {
+  let g = nil
+  for q in M.GELENKE { if q.name == "fahrerluke" { g = q } }
+  for n in F.FAHRERLUKE.keys() { assert("${g[n]}" == "${F.FAHRERLUKE[n]}", "fahrerluke, ${n}: nicht wie in t55_wanne.jfs") }
+  assert("${M.SEHSCHLITZ}" == "${F.SEHSCHLITZ}", "SEHSCHLITZ: nicht wie in t55_wanne.jfs")
+}
+fn loch_ring() { return geom.cylinder(LOCH, 1.0, 32).move(M.TURM_X, YD - TIEF, TZ) }
+
+/// die Platte über dem Turmkranz, rund und verschraubt; darin der Schacht mit dem Sitz des Kommandanten
+fn _platte(add) {
+  let R = 0.905
+  add(geom.lathe([[LOCH, YD - 0.006], [R + 0.040, YD - 0.006], [R + 0.040, YD + 0.018], [R + 0.032, YD + 0.024], [R, YD + 0.024], [R - 0.014, Y - 0.004], [R - 0.026, Y], [LOCH, Y], [LOCH, YD - 0.006]], 48, 30).move(0, 0, TZ), TARN, "ringplatte")
+  add(wz.kranz_y(28, R + 0.017, YD + 0.022, 0.012, 0.012).move(0, 0, TZ), STAHL, "ringplatte schrauben")
+  add(geom.lathe([[0, YD - TIEF - 0.004], [LOCH - 0.002, YD - TIEF - 0.004], [LOCH - 0.002, Y - 0.024], [LOCH - 0.010, Y - 0.024], [LOCH - 0.010, YD - TIEF + 0.008], [0, YD - TIEF + 0.008]], 28, 35).move(0, 0, TZ), DUNKEL, "ring schacht")
+  add(geom.merge(geom.lathe([[0, YD - 0.330], [0.160, YD - 0.330], [0.170, YD - 0.310], [0.160, YD - 0.270], [0, YD - 0.262]], 22, 35).move(0, 0, TZ - 0.020), geom.cylinder(0.040, 0.10, 12).move(0, YD - TIEF, TZ - 0.020)), "leder_schwarz", "kommandantensitz")
+  // auf der Platte: ein Lüfter, ein Deckel, vier Hebeösen, Trittstreifen, eine Dose für das Kabel
+  add(geom.merge(geom.lathe([[0, -0.01], [0.100, -0.01], [0.100, 0.026], [0.082, 0.044], [0, 0.048]], 24, 35).move(0.560, Y, TZ - 0.360), geom.lathe([[0, -0.01], [0.080, -0.01], [0.080, 0.018], [0.066, 0.030], [0, 0.032]], 20, 35).move(-0.590, Y, TZ - 0.300), kiste(-0.700, Y - 0.004, TZ + 0.080, -0.520, Y + 0.060, TZ + 0.290).bevel(0.008, 1)), GRUEN, "ringplatte deckel")
+  let oe = geom.region([[[-0.050, -0.012], [0.050, -0.012], [0.036, 0.050], [-0.036, 0.050]], wz.kreis(0, 0.022, 0.016, 10)], 0.022, {bevel: 0.003}).move(0, 0, -0.011)
+  add(geom.merge([oe.rotate_y(45 * q[2]).move(q[0], Y - 0.002, TZ + q[1]) for q in [[0.540, 0.540, 1], [-0.540, 0.540, -1], [0.540, -0.600, -1], [-0.540, -0.600, 1]]]), TARN, "ringplatte oesen")
+  add(geom.merge([kiste(0.500, Y - 0.002, TZ - 0.120 + 0.070 * k, 0.720, Y + 0.006, TZ - 0.096 + 0.070 * k) for k in 0..6]), F.LAPPEN, "trittstreifen")
+  add(geom.merge([schraube(0.008, 0.008).move(x, Y + 0.059, TZ + z) for x in [-0.680, -0.540] for z in [0.100, 0.270]] + [griff(0.080, 0.024, 0.006).move(-0.590, Y + 0.030, TZ - 0.300)]), STAHL, "ringplatte beschlag")
+}
+
+/// das Hydraulikaggregat hinter dem Ring: links die Pumpe unter ihrer Haube mit Lamellen, rechts der Öltank; Leitungen zu den Schienen und nach vorn
+let AG = [-1.060, -0.740]
+let AO = 1.660
+fn _aggregat(add) {
+  add(geom.merge(kiste(-0.020, YD - 0.006, AG[0], 0.800, AO - 0.012, AG[1]).bevel(0.012, 1), kiste(-0.036, AO - 0.026, AG[0] - 0.014, 0.816, AO, AG[1] + 0.014).bevel(0.007, 1)), TARN, "aggregat")
+  add(kiste(0.050, YD + 0.040, AG[1] - 0.002, 0.560, AO - 0.050, AG[1] + 0.004), DUNKEL, "aggregat grund")
+  add(geom.merge([geom.box(0.510, 0.007, 0.030).rotate_x(35).move(0.305, YD + 0.050 + 0.030 * k, AG[1] + 0.010) for k in 0..5] + [kiste(x - 0.008, YD + 0.030, AG[1] - 0.002, x + 0.008, AO - 0.040, AG[1] + 0.024) for x in [0.044, 0.305, 0.566]]), GRUEN, "aggregat lamellen")
+  add(geom.merge(kiste(-0.800, YD - 0.006, AG[0] + 0.010, -0.090, AO - 0.020, AG[1] - 0.010).bevel(0.030, 3), geom.lathe([[0, -0.01], [0.056, -0.01], [0.056, 0.026], [0.046, 0.036], [0, 0.038]], 18, 35).move(-0.640, AO - 0.022, -0.900)), GRUEN, "oeltank")
+  add(geom.merge([kiste(x - 0.015, YD - 0.002, AG[0] + 0.002, x + 0.015, AO - 0.014, AG[1] - 0.002).bevel(0.003, 1) for x in [-0.660 + 0.110, -0.200]] + [kiste(-0.400, YD + 0.050, AG[1] - 0.014, -0.374, AO - 0.060, AG[1] - 0.002).bevel(0.003, 1)]), STAHL, "oeltank baender")
+  add(geom.merge([schraube(0.011, 0.010).move(x, AO - 0.001, z) for x in [-0.020, 0.390, 0.798] for z in [AG[0], AG[1]]] + [griff(0.110, 0.028, 0.006).move(x, AO - 0.001, -0.900) for x in [0.190, 0.600]]), STAHL, "aggregat beschlag")
+  // zwei Leitungen am ersten Portal hoch zu den Schienen, zwei am Rand des Decks entlang nach vorn auf den Bug
+  let l = []
+  for i in 0..2 { let x = 0.620 + 0.036 * i; l.push(rohr_durch(0.011, W.rund([[x, 1.560, AG[0] + 0.010], [x, 1.560, -1.200 - 0.02 * i], [x, vl.B - 0.352, -1.330], [x, vl.B - 0.352, -1.560], [x, vl.B - 0.352, -2.780]], 0.06, 3), 7)) }
+  for i in 0..2 { let x = 0.930 + 0.034 * i; l.push(rohr_durch(0.011, W.rund([[0.780, 1.500 + 0.050 * i, -0.930 + 0.06 * i], [x, 1.500 + 0.050 * i, -0.930 + 0.06 * i], [x, YD + 0.014, -0.800 + 0.06 * i], [x, YD + 0.014, 0.800]], 0.05, 3), 7)) }
+  add(geom.merge(l), F.SCHWARZ, "aggregat leitungen")
+  add(geom.merge([kiste(0.590, vl.B - 0.372, z - 0.014, 0.686, vl.B - 0.330, z + 0.014).bevel(0.004, 1) for z in [-1.420, -2.780]] + [kiste(0.908, YD - 0.004, z - 0.018, 0.984, YD + 0.030, z + 0.018).bevel(0.004, 1) for z in [-0.440, 0.200, 0.786]]), GRUEN, "aggregat klammern")
+}
+
+fn text(zahl, h) { let g = geom.text(zahl, "Inter SemiBold", h, 0.005, {tracking: 40, tolerance: 0.004}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -h / 2, -0.001) }
+
+/// auf den Kästen: links zwei Unterlegbalken für die Enden der Brücke, rechts das Bündel Markierungsstangen; die Nummer
+fn _zubehoer(add, zahl) {
+  let y = YF + 0.268
+  add(geom.merge([kiste(a, y + 0.022, -1.360, a + 0.170, y + 0.122, 0.360).bevel(0.012, 1) for a in [1.080, 1.290]]), F.HOLZ, "unterlegbalken")
+  add(geom.merge([kiste(1.060, y - 0.016, z - 0.030, 1.480, y + 0.024, z + 0.030).bevel(0.005, 1) for z in [-1.180, -0.720, 0.180]]), GRUEN, "unterlegbalken auflage")
+  add(geom.merge([geom.sweep(profile.rect(0.004, 0.036), W.rund([[1.071, y + 0.010, z], [1.071, y + 0.126, z], [1.469, y + 0.126, z], [1.469, y + 0.010, z]], 0.018, 2), false, 40) for z in [-1.180, 0.180]]), F.PLANE, "unterlegbalken gurte")
+  let st = []
+  let sp = []
+  for k in 0..7 {
+    let a = -1.420 + 0.044 * (k % 4) + 0.022 * int(k / 4)
+    let h = y + 0.050 + 0.038 * int(k / 4)
+    st.push(um_z([[0, 0.560], [0.018, 0.560], [0.018, 2.160], [0, 2.160]], 8, 35).move(a, h, 0))
+    for z in [0.590, 1.260, 1.920] { sp.push(um_z([[0.0185, z], [0.0200, z], [0.0200, z + 0.200], [0.0185, z + 0.200], [0.0185, z]], 8, 35).move(a, h, 0)) }
+  }
+  add(geom.merge(st), "panzer_weiss", "stangen")
+  add(geom.merge(sp), F.ROT, "stangen ringe")
+  add(geom.merge([geom.merge(kiste(-1.480, y - 0.010, z - 0.020, -1.230, y + 0.034, z + 0.020).bevel(0.005, 1), rohr_durch(0.008, [[-1.452, y + 0.02, z], [-1.452, y + 0.116, z], [-1.254, y + 0.116, z], [-1.254, y + 0.02, z]], 6)) for z in [1.050, 1.720]]), GRUEN, "stangen halter")
+  let z = text(zahl, 0.150)
+  add(geom.merge(z.rotate_y(90).move(F.KX[1] + 0.0060, YF + 0.104, 1.190), z.rotate_y(-90).move(-F.KX[1] - 0.0060, YF + 0.104, 0.090)), "panzer_weiss", "nummer")
+}
+
+/// was zum Fahrgestell dazukommt, ohne den Rahmen
+fn eigenes(zahl = "63") {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _platte(add)
+  _aggregat(add)
+  _zubehoer(add, zahl)
+  return t
+}
+/// alles, was fest an der Wanne sitzt
+fn wanne() { return F.teile({loecher: [loch_ring()]}) + eigenes() + vl.rahmen() }

@@ -1,0 +1,78 @@
+// (Munster) Der Minenräumpanzer Keiler NG als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf); dazu lot=1: der Haken hängt senkrecht unter dem geneigten Ausleger, wie ihn das Spiel zeigt (keiler_masse.jfs, lot), und
+// bild=NAME[,NAME]: nur diese Kameras.  Das Fahrgestell ist das des Leopard 2 (leopard2_fahrwerk.jfs).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let lm = import("leopard_material.jfs")
+let km = import("keiler_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("keiler_masse.jfs")
+let F = import("leopard2_fahrwerk.jfs")
+let au = import("keiler_aufbau.jfs")
+let pf = import("keiler_pflug.jfs")
+let we = import("keiler_werfer.jfs")
+let kr = import("keiler_kran.jfs")
+let wa = import("keiler_waffe.jfs")
+let wr = import("keiler_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+lm.all()
+km.all()
+F.pruefe(M)
+
+let teile = int(params.get("teile", 0)) == 1
+let wert = fn(n) { for g in M.GELENKE { if g.name == n { return float(params.get("gelenk_${n}", int(params.get("auf", 0)) == 1 ? g.bis : g.ruhe)) } }; return 0.0 }
+
+fn gelenk(n) {
+  if n == "schild" || n.starts_with("fluegel") { return pf.gelenk(n) }
+  if n == "fahrerluke" || n == "dachluke" { return au.gelenk(n) }
+  if n.starts_with("klappe") || n.starts_with("werfer") || n.starts_with("rakete") || n.starts_with("leine") { return we.gelenk(n) }
+  if n != "haken" || teile { return kr.gelenk(n) }
+  // (für die Bilder: die Stränge so lang, wie der Haken unten ist; das Spiel zeichnet sie selbst)
+  let w = wert("haken")
+  let l = kr.haken(w > 0 ? w : 0.060)
+  if int(params.get("lot", 0)) == 0 { return l }
+  let r = wert("ausleger")
+  return [{m: t.m.move(0, -w, 0).rotate_z(r).move(0, w, 0), mat: t.mat, name: t.name} for t in l]
+}
+
+// was mit Absicht ineinander steckt: die Faltenbälge des Pflugs in ihren Zylindern im Bug, das innere Stück im Ausleger, das Seil in der Rolle, die
+// Gleitschuhe der Raketen um ihre Schienen
+model.allow("gelenk schild faltenbaelge", "wanne *")
+model.allow("gelenk teleskop *", "gelenk ausleger *")
+model.allow("gelenk haken *", "gelenk teleskop *")
+
+let T = {wanne: au.wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, luke: au.luke, antenne: F.antenne, laufrad: F.laufrad, treibrad: F.treibrad, leitrad: F.leitrad, stuetzrolle: F.stuetzrolle, glied: F.glied, schwinge: F.schwinge,
+  gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Keiler NG", {antrieb: "kette", luke_an: "wanne"})
+let nur = str(params.get("bild", ""))
+if nur == "" { bau.kameras(M, 8.3) }
+let kam = fn(n, a, z, fov) { if nur == "" || ",${nur},".contains(",${n},") { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("schraeg_l", [7.6, 3.4, 9.4], [0.0, 1.3, 0.8], 42)
+kam("schraeg_r", [-7.6, 3.4, 9.4], [0.0, 1.3, 0.8], 42)
+kam("seite_l", [17.0, 1.9, 0.6], [0.0, 1.4, 0.6], 36)
+kam("seite_r", [-17.0, 1.9, 0.6], [0.0, 1.4, 0.6], 36)
+kam("vorn", [0.0, 2.0, 17.0], [0.0, 1.4, 0.0], 26)
+kam("oben", [0.01, 17.0, 0.8], [0.0, 0.0, 0.7], 40)
+kam("heck_l", [6.4, 3.6, -8.4], [0.1, 1.6, -1.8], 40)
+kam("heck_r", [-6.4, 3.6, -8.4], [-0.1, 1.6, -1.8], 40)
+kam("pflug", [3.6, 2.2, 8.4], [0.4, 0.9, 4.4], 42)
+kam("pflug_h", [4.4, 1.6, 2.6], [1.4, 0.7, 4.4], 48)
+kam("aufbau", [4.6, 4.0, 4.8], [0.5, 2.0, 0.9], 38)
+kam("aufbau_r", [-4.6, 4.0, 4.8], [-0.5, 2.0, 0.9], 38)
+kam("kaesten", [3.4, 4.6, -5.6], [0.2, 2.1, -2.3], 40)
+kam("kasten_innen", [2.0, 4.4, -1.2], [0.6, 2.0, -2.4], 46)
+kam("kran", [-4.4, 3.7, -4.4], [-1.2, 2.3, -1.6], 40)
+kam("waffe", [1.7, 3.8, 2.7], [0.0, 2.8, 0.5], 34)
+kam("dach", [0.6, 6.4, 3.2], [0.2, 2.4, 0.4], 42)
+kam("spieler", [4.6, 1.7, 7.4], [0.4, 1.5, 1.6], 62)
+kam("weit", [13.0, 5.0, 13.0], [0.0, 2.4, 0.2], 40)
+kam("weit_r", [-13.0, 5.0, 13.0], [0.0, 2.4, 0.2], 40)
+kam("fahrer", [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1], M.SEHSCHLITZ[2]], [M.SEHSCHLITZ[0], 1.9, 8.0], 60)
+kam("visier", [M.TURM_X + M.OPTIK[0], M.DACH + M.ZAPFEN[0] + M.OPTIK[1], M.TURM_Z + M.ZAPFEN[1] + M.OPTIK[2] + 0.02], [M.TURM_X + M.OPTIK[0], 2.9, 9.0], 40)
+kam("unten", [3.6, 0.22, 7.6], [0.0, 0.9, 2.4], 52)
+kam("daneben", [7.2, 1.9, 1.6], [4.2, 0.3, -0.6], 30)
+model.budget(700000)

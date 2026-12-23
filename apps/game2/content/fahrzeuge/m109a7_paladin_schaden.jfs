@@ -1,0 +1,176 @@
+// (Munster) Werkzeug für die Wracks der M109A7 Paladin: das des Bradley (m2a3_bradley_schaden.jfs: auswählen, umfärben, Ruß, Durchschüsse, Asche,
+// geschmolzenes Aluminium), dazu was dieser anders hat: der Anstrich des Abrams, die Grube unter dem Turm, der Boden des Turms, das Laufwerk.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("m109a7_paladin_masse.jfs")
+let f = import("m2a3_bradley_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("m109a7_paladin_form.jfs")
+let B = import("m2a3_bradley_schaden.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let rohr_durch = wz.rohr_durch
+
+let RUSS = B.RUSS
+let SENG = B.SENG
+let ASCHE = B.ASCHE
+let BRAND = B.BRAND
+let STAHLB = B.STAHLB
+let SCHMELZE = B.SCHMELZE
+let VERKOHLT = B.VERKOHLT
+let ALU = B.ALU
+let ANGEBRANNT = B.ANGEBRANNT
+
+let zufall = B.zufall
+let ohne = B.ohne
+let nur = B.nur
+let bewegt = B.bewegt
+let gefaerbt = B.gefaerbt
+let auf_boden = B.auf_boden
+let russ = B.russ
+let russ_rand = B.russ_rand
+let durchschuss = B.durchschuss
+let schramme = B.schramme
+let haufen = B.haufen
+let auf = B.auf
+let hart = B.hart
+let zungen = B.zungen
+let glieder = B.glieder
+let tropfen = B.tropfen
+let wulst = B.wulst
+let weich = B.weich
+let kreisloch = B.kreisloch
+
+/// was bei einem Brand aus einem Material wird; "": es ist verbrannt.  Der Anstrich (Aluminium rostet nicht): farbe
+fn nach_brand(mat, farbe = "bradley_alu_brand_tarn") {
+  if mat == F.TARN { return farbe }
+  if mat == F.PLATTE { return farbe == ALU ? VERKOHLT : farbe }
+  if mat == "messing" { return STAHLB }
+  if mat == "bradley_boden" { return RUSS }
+  return B.NACH_BRAND.get(mat, mat)
+}
+fn verbrannt(liste, farbe = "bradley_alu_brand_tarn") { return [teil(t.m, nach_brand(t.mat, farbe), t.name) for t in liste if nach_brand(t.mat, farbe) != ""] }
+
+/// die Lamellen und Stege eines Gitters (wie puma_form.gitter), fein genug geteilt, dass sie durchhängen können
+fn lamellen(a, b, n, w = 46, rand = 0.035) {
+  let l = [cage.box(a - 2 * rand + 0.01, 0.006, math.min((b - 2 * rand) / n * 0.72, 0.030), 8, 1, 1).mesh(0).move(0, -0.003, 0).rotate_x(w).move(0, 0.013, -b / 2 + rand + (b - 2 * rand) * (i + 0.5) / n) for i in 0..n]
+  let m = int(a / 0.28)
+  for i in 1..m + 1 { l.push(cage.box(0.008, 0.018, b - 2 * rand + 0.004, 1, 1, 6).mesh(0).move(-a / 2 + a * i / (m + 1.0), -0.002, 0)) }
+  return geom.merge(l)
+}
+
+// ---- die Grube unter dem Turm und die Unterseite des Turms
+
+/// der Rand mit den Zähnen des Drehkranzes, was in den Kampfraum gestürzt ist
+fn grube(rand) {
+  let o = fn(m) { return m.move(0, 0, M.TURM_Z) }
+  let l = [teil(o(geom.merge([kiste(F.RING - 0.034, F.YD - 0.044, -0.017, F.RING + 0.002, F.YD - 0.002, 0.017).rotate_y(9.0 * i) for i in 0..40])), rand, "grube zaehne")]
+  let b = []
+  for i in 0..12 {
+    let a = zufall(i + 3, 0, 360)
+    let r = zufall(i + 50, 0.10, 0.62)
+    b.push(geom.box(zufall(i, 0.08, 0.34), zufall(i + 9, 0.04, 0.16), zufall(i + 20, 0.10, 0.42)).rotate_y(a).rotate_x(zufall(i + 30, -12, 12)).move(r * math.cos_deg(a), F.RAUM[1] + 0.036, r * math.sin_deg(a)))
+  }
+  // zwei Bleche der Bühne liegen schräg darüber
+  for s in [1, -1] { b.push(kiste(-0.40, 0, -0.28, 0.40, 0.020, 0.28).rotate_z(s * 12).rotate_y(s * 24 + 70).move(s * 0.32, F.RAUM[1] + 0.150, s * 0.24)) }
+  l.push(teil(o(geom.merge(b)), STAHLB, "grube truemmer"))
+  return l
+}
+
+/// unten am Turm: der Boden im Kranz, die abgerissenen Bleche und Stangen der Bühne, Leitungen
+fn drehkorb(wand, stahl) {
+  let l = [teil(geom.lathe([[0, 0.0], [0.840, 0.0], [0.840, -0.050], [0.956, -0.050], [0.956, 0.084], [0, 0.084]], 44, 35), stahl, "kranz unten")]
+  let b = []
+  for i in 0..14 {
+    if [1, 5, 6, 10].contains(i) { continue }
+    let h = zufall(i + 13, 0.12, 0.42)
+    let t = cage.box(0.39, h, 0.010, 2, 3, 1).mesh(0).move(0, -h, 0).soft_move([0.20, -h, 0], 0.5, [0, 0, zufall(i + 7, -0.18, 0.02)]).soft_move([-0.2, -h, 0], 0.3, [0, zufall(i + 8, 0, 0.12), 0])
+    b.push(t.move(0, -0.004, 0.852).rotate_y(i * 360.0 / 14))
+  }
+  l.push(teil(geom.merge(b), wand, "drehkorb"))
+  let s = []
+  for q in [[0.62, 0.62], [0.62, -0.62], [-0.62, 0.62], [-0.62, -0.62]] { s.push(rohr_durch(0.020, [[q[0], 0.01, q[1]], [q[0] * 0.98, -0.22, q[1] * 0.96], [q[0] * 0.84, -0.42 - 0.10 * q[0], q[1] * 0.62]], 8)) }
+  for i in 0..6 {
+    let a = 30 + i * 59
+    let r = zufall(i + 40, 0.2, 0.66)
+    s.push(rohr_durch(0.011, [[r * math.cos_deg(a), 0.01, r * math.sin_deg(a)], [r * 1.1 * math.cos_deg(a), -0.14, r * math.sin_deg(a)], [r * 1.2 * math.cos_deg(a + 14), -0.30, r * 1.1 * math.sin_deg(a + 9)]], 6))
+  }
+  l.push(teil(geom.merge(s), stahl, "streben"))
+  return l
+}
+
+// ---- das Laufwerk: in der Form das des Bradley, gröber (im Wrack liegt jedes Rad und jedes Glied einzeln im Netz)
+
+/// eine Doppelrolle vom Halbmesser r (m2a3_bradley_fahrwerk.jfs, _doppel)
+fn _doppel(r, gummi, name) {
+  let t = []
+  let q = r - 0.044
+  for s in [1, -1] {
+    let n = s > 0 ? 22 : 13
+    let m = fn(x) { return s > 0 ? x : x.mirror("x") }
+    if gummi { t.push(teil(m(um_x([[q, 0.050], [r, 0.054], [r, 0.185], [q, 0.189]], n, 40)), f.GUMMI, "reifen")) }
+    t.push(teil(m(um_x(s > 0 ? [[0, 0.068], [q + 0.001, 0.058], [q + 0.001, 0.186], [q - 0.022, 0.172], [q - 0.052, 0.116], [0.122, 0.092], [0, 0.092]] : [[0, 0.062], [q + 0.001, 0.058], [q + 0.001, 0.184], [q - 0.050, 0.116], [0, 0.092]], n, 30)), F.SAND, "schuessel"))
+  }
+  t.push(teil(wz.kranz_x(8, 0.100, 0.092, 0.012, 0.014), F.STAHL, "schrauben"))
+  t.push(teil(um_x([[0, 0.085], [0.082, 0.085], [0.080, 0.134], [0.054, 0.146], [0.046, 0.182], [0, 0.184]], 14, 35), F.SAND, "nabe"))
+  t.push(teil(um_x([[0, -0.262], [0.048, -0.262], [0.048, 0.090], [0, 0.090]], 12, 30), F.STAHL, "achse"))
+  return [teil(p.m, p.mat, "${name} ${p.name}") for p in t]
+}
+fn _treibrad() {
+  let t = []
+  let um = []
+  let lo = []
+  let pol = fn(r, a) { return [r * math.cos_deg(a), r * math.sin_deg(a)] }
+  for k in 0..M.ZAEHNE {
+    let a = 360.0 * k / M.ZAEHNE
+    for q in [[0.230, -12.0], [0.252, -7.4], [0.287, -3.0], [0.287, 3.0], [0.252, 7.4], [0.230, 12.0]] { um.push(pol(q[0], a + q[1])) }
+    let b = a + 180.0 / M.ZAEHNE
+    lo.push([[pol(0.188, b)[0] + 0.017 * math.cos_deg(72.0 * i), pol(0.188, b)[1] + 0.017 * math.sin_deg(72.0 * i)] for i in 0..5])
+  }
+  let kranz = geom.region([um, wz.kreis(0, 0, 0.130, 18)] + lo, 0.030).rotate_y(90)
+  t.push(teil(geom.merge(kranz.move(M.KRANZ - 0.015, 0, 0), kranz.mirror("x").move(-M.KRANZ + 0.015, 0, 0)), F.STAHL, "kranz"))
+  t.push(teil(um_x([[0, -0.270], [0.130, -0.270], [0.130, -0.170], [0.150, -0.160], [0.150, -0.120], [0.118, -0.100], [0.118, 0.100], [0.150, 0.120], [0.150, 0.160], [0, 0.172]], 18, 30), F.SAND, "trommel"))
+  t.push(teil(wz.kranz_x(8, 0.138, 0.159, 0.012, 0.014), F.STAHL, "kranzmuttern"))
+  t.push(teil(um_x([[0, 0.165], [0.122, 0.165], [0.118, 0.204], [0.070, 0.212], [0.062, 0.234], [0, 0.236]], 18, 35), F.SAND, "haube"))
+  return [teil(p.m, p.mat, "treibrad ${p.name}") for p in t]
+}
+/// ein Kettenglied mit seinem Bolzen
+fn glied(gummi = true) {
+  let T = M.TEILUNG
+  let k = [kiste(x[0], -0.020, 0.013, x[1], 0.013, T - 0.013) for x in [[-0.256, -0.168], [-0.098, 0.098], [0.168, 0.256]]]
+  for s in [1, -1] { for z in [[0.014, 0.044], [T - 0.044, T - 0.014]] { k.push(kiste(math.min(s * 0.096, s * 0.170), -0.018, z[0], math.max(s * 0.096, s * 0.170), 0.012, z[1])) } }
+  k.push(F.zwischen([[[-0.030, 0.0, 0.030], [0.030, 0.0, 0.030], [0.030, 0.0, T - 0.030], [-0.030, 0.0, T - 0.030]], [[-0.016, 0.090, 0.056], [0.016, 0.090, 0.056], [0.016, 0.090, T - 0.056], [-0.016, 0.090, T - 0.056]]]))
+  let d = gummi ? 0.0 : 0.010
+  return [teil(geom.merge(k), f.KETTE, "kette koerper"),
+    teil(geom.merge([kiste(x[0] + d, gummi ? -0.045 : -0.032, 0.028 + d, x[1] - d, -0.018, T - 0.028 - d) for x in [[-0.250, -0.174], [-0.086, 0.086], [0.174, 0.250]]]), gummi ? f.GUMMI : f.KETTE, "kette polster"),
+    teil(kiste(-0.2665, -0.014, -0.014, 0.2665, 0.014, 0.014), F.STAHL, "kette bolzen")]
+}
+
+fn seite(s) { return fn(m) { return s > 0 ? m.move(M.SPUR, 0, 0) : m.move(M.SPUR, 0, 0).mirror("x") } }
+
+/// die Räder und Arme einer Seite; y: die Höhe der Achsen, fehlt: diese Räder, schief: {"Nummer": Grad}; hang: so viel tiefer liegt der Drehpunkt
+fn raeder(s, gummi, y, fehlt, schief, hang = 0.0) {
+  let t = []
+  let hin = seite(s)
+  let w = math.asin((y - (M.ARM_Y - hang)) / M.ARM) * 180 / math.pi
+  for i in 0..len(M.ACHSEN_Z) {
+    let z = M.ACHSEN_Z[i]
+    if fehlt.contains(i) {
+      t.push(teil(hin(um_x([[0, -0.262], [0.048, -0.262], [0.048, -0.170], [0.038, -0.170], [0.038, -0.050], [0, -0.050]], 14).move(0, y, z)), F.STAHL, "achsstummel"))
+    } else {
+      let n = schief.get("${i}", 0.0)
+      t += bewegt(_doppel(M.ROLLE_R, gummi, "laufrad"), fn(m) { return hin(m.rotate_x(i * 37).rotate_z(n).move(0, y, z)) })
+    }
+    t += bewegt(f.schwinge(), fn(m) { return hin(m.rotate_x(w).move(M.ARM_X - M.SPUR, M.ARM_Y - hang, z + M.ARM * math.cos_deg(w))) })
+  }
+  return t
+}
+/// eine abgerissene Laufrolle, ihre Achse abgebrochen
+fn loses_rad(gummi) { return ohne(_doppel(M.ROLLE_R, gummi, "laufrad"), ["laufrad achse"]) + [teil(um_x([[0, -0.160], [0.048, -0.160], [0.048, 0.090], [0, 0.090]], 14, 30), F.STAHL, "laufrad nabe innen")] }
+/// Triebrad und Leitrad einer Seite (sie hängen fest an der Wanne)
+fn fest(s, gummi) {
+  let hin = seite(s)
+  return bewegt(_treibrad(), fn(m) { return hin(m.move(0, M.TRIEB[1], M.TRIEB[0])) }) + bewegt(_doppel(M.LEIT_R, gummi, "leitrad"), fn(m) { return hin(m.move(0, M.LEIT[1], M.LEIT[0])) })
+}

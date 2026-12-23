@@ -1,0 +1,132 @@
+// (Munster) Was die Brücke des SPRAT trägt und hinauslegt.  Fest am Wagen: zwei Schienen im Spalt zwischen den Fahrbahnen, von vor dem Stand des Schützen
+// bis vor die Kabine, auf ihren Stützen, drei Auflager mit Rollen quer über das Deck, und in der Nische der Kabine der Mast mit seinen Zahnstangen.
+// Beweglich sind (FAHRZEUG.md, "legen"):
+//   stuetzen    zwei Füße neben dem Mast; sie stützen den Wagen, wenn 26 m Brücke vor ihm hängen
+//   schlitten   der Wagen auf den Schienen; vorn steht er genau auf dem Mast und verlängert ihn
+//   senken      die Verlegezunge: ihr Schuh klettert im Schlitten und dann im Mast, die Bolzen ihrer zwei Zinken greifen in die Haken der Brücke
+// Schlitten und Zunge sind die des Leguan (brueckenleger_leguan_verlegung.jfs) in anderer Farbe: beide Brücken haben dieselbe Verlegetechnik.
+//
+// Wer wo fährt, quer gemessen (|x|): Zunge bis 0.335, ihre Ritzel bis 0.424, Backen und Mast 0.34 bis 0.455, Schienen 0.46 bis 0.54, die Stege der Brücke
+// ab 0.60, ihre Haken ab 0.50 (aber höher als die Schienen).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let V = import("brueckenleger_leguan_verlegung.jfs")
+let M = import("sprat_masse.jfs")
+let K = import("sprat_kabine.jfs")
+let Fw = import("sprat_fahrwerk.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr = K.rohr
+let kreis = wz.kreis
+let TARN = K.TARN
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let STAHL = K.STAHL
+let BLANK = "leguan_blank"
+let KOLBEN = "leguan_kolben"
+let SCHLAUCH = "leguan_schlauch"
+
+let B = M.GELENKE[1].ort[1]            // die Unterkante der Brücke
+let ZH = M.GELENKE[1].ort[2]           // der Schlitten hinten ...
+let ZV = ZH + M.GELENKE[1].bis         // ... und vorn: die Mitte des Mastes
+let AUFLAGER = [3.310, 0.550, -2.400]
+let UNTEN = 0.460                      // das untere Ende des Mastes
+
+let _FARBEN = {leopard_tarn: TARN, leopard_gruen_lack: GRUEN}
+fn _um(l) { return [teil(p.m, _FARBEN.get(p.mat, p.mat), p.name) for p in l] }
+
+fn _u(h) { return geom.prism([[0.340, -0.300], [0.454, -0.300], [0.454, 0.160], [0.340, 0.160], [0.340, 0.124], [0.426, 0.124], [0.426, -0.264], [0.340, -0.264]], h) }
+/// eine Laufrolle entlang x unter dem Gurt eines Stegs: ihre Oberkante auf B, links; der Bock steht auf y0 -> [Rolle, Bock]
+fn _rolle(xm, z, y0) {
+  let y = B - 0.071
+  let a = xm - 0.075
+  let b = xm + 0.075
+  return [um_x([[0, a + 0.004], [0.060, a + 0.004], [0.070, a + 0.014], [0.070, b - 0.014], [0.060, b - 0.004], [0, b - 0.004]], 14, 40).move(0, y, z),
+    geom.merge([zy([[z - 0.085, y0], [z + 0.085, y0], [z + 0.042, y + 0.034], [z - 0.042, y + 0.034]], x - 0.008, x + 0.008) for x in [a - 0.009, b + 0.009]] + [um_x([[0, a - 0.030], [0.022, a - 0.030], [0.022, b + 0.030], [0, b + 0.030]], 10, 35).move(0, y, z)])]
+}
+
+fn rahmen() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  let za = ZH - 0.380
+  let ze = ZV + 0.160
+  // ---- die Schienen: C-Profile, in denen die Rollen des Schlittens laufen; darunter ein Kasten mit Löchern
+  let c = geom.extrude([[0.462, -0.020], [0.540, -0.020], [0.540, 0.145], [0.462, 0.145], [0.462, 0.129], [0.526, 0.129], [0.526, -0.004], [0.462, -0.004]], ze - za).move(0, B, (za + ze) / 2)
+  let lo = [kreis(z, B - 0.118, 0.050, 12) for z in [-3.000, -1.900, -1.450, -1.000, -0.550, -0.100, 1.050, 1.500, 1.950, 2.400, 2.850, 3.800, 4.250, 4.700]]
+  let tr = geom.region([[[za, B - 0.110], [za + 0.300, B - 0.222], [ZV - 0.330, B - 0.222], [ZV - 0.330, B - 0.018], [za, B - 0.018]]] + lo, 0.074, {}).rotate_y(-90).move(0.538, 0, 0)
+  add(beide(c), TARN, "schienen")
+  add(beide(tr), TARN, "schienentraeger")
+  // hinten ein Querblech mit Puffern für den Schlitten, Querriegel unter der Bahn der Zunge
+  add(geom.merge([kiste(-0.540, B - 0.110, za - 0.016, 0.540, B + 0.145, za)] + [kiste(-0.466, B - 0.200, z - 0.045, 0.466, B - 0.060, z + 0.045).bevel(0.010, 1, "x") for z in [-1.230, 1.700, 4.500, 5.700]] + [beide(kiste(0.320, B + 0.140, za - 0.016, 0.460, B + 0.280, za).bevel(0.004, 1))]), TARN, "riegel")
+  add(beide(um_z([[0, za - 0.002], [0.040, za - 0.002], [0.040, za + 0.014], [0.030, za + 0.022], [0, za + 0.022]], 14, 35).move(0.390, B + 0.220, 0)), SCHLAUCH, "puffer")
+  // Stützen unter den Schienen: auf dem Mitteldeck, eine auf dem Dach der Kabine
+  let d = Fw.DECK - 0.004
+  let s = []
+  let n = []
+  for z in [-3.330, -1.230, 1.700, 4.500] {
+    s.push(geom.merge(zy([[z - 0.110, d], [z + 0.110, d], [z + 0.060, B - 0.216], [z - 0.060, B - 0.216]], 0.472, 0.532).bevel(0.006, 1), kiste(0.440, d, z - 0.130, 0.552, d + 0.018, z + 0.130)))
+    for q in [-0.1, 0.1] { n.push(schraube(0.012, 0.011).move(0.455, d + 0.017, z + q)) }
+  }
+  for z in [5.200, 6.280] { s.push(kiste(0.470, K.DACH - 0.002, z - 0.090, 0.534, B - 0.216, z + 0.090)) }
+  add(beide(geom.merge(s)), TARN, "schienenstuetzen")
+  // ---- die drei Auflager: ein Balken quer über das Deck, Beine, Rollen unter allen vier Stegen, außen Führungsbacken
+  let bl = []
+  let ro = []
+  let bo = []
+  for z in AUFLAGER {
+    bl.push(geom.extrude([[-1.980, B - 0.240], [-1.620, B - 0.330], [1.620, B - 0.330], [1.980, B - 0.240], [1.980, B - 0.170], [-1.980, B - 0.170]], 0.150).move(0, 0, z))
+    bl.push(beide(geom.merge(zy([[z - 0.110, 1.592], [z + 0.110, 1.592], [z + 0.062, B - 0.322], [z - 0.062, B - 0.322]], 1.340, 1.480).bevel(0.008, 1), kiste(1.300, 1.592, z - 0.130, 1.520, 1.612, z + 0.130), geom.extrude([[1.470, 2.000], [1.470, 2.080], [1.820, B - 0.255], [1.880, B - 0.255]], 0.060).move(0, 0, z))))
+    for q in [-0.1, 0.1] { n.push(schraube(0.014, 0.012).move(1.410 + q * 0.9, 1.611, z + q)) }
+    for x in [0.640, 1.900] { let r = _rolle(x, z, B - 0.185); ro.push(beide(r[0])); bo.push(beide(r[1])) }
+    bo.push(beide(geom.extrude([[1.880, B - 0.236], [1.990, B - 0.220], [2.044, B - 0.150], [2.044, B + 0.060], [2.032, B + 0.094], [2.008, B + 0.040], [2.008, B - 0.130], [1.970, B - 0.176], [1.880, B - 0.180]], 0.090).move(0, 0, z - 0.050)))
+  }
+  add(geom.merge(bl), TARN, "auflager")
+  // ---- vorn: zwei Wangen in der Nische, daran der Mast; auf ihnen das vorderste Rollenpaar
+  let NZ = K.NISCHE[1]
+  let wa = geom.region([[[NZ - 0.010, UNTEN + 0.060], [ZV - 0.260, UNTEN], [ZV + 0.156, UNTEN], [ZV + 0.156, B - 0.018], [NZ - 0.010, B - 0.018]], K.runde(6.480, 0.800, 6.600, 1.360, 0.040, 3), K.runde(6.480, 1.500, 6.600, 2.060, 0.040, 3)], 0.045, {}).rotate_y(-90).move(0.497, 0, 0)
+  add(beide(wa), TARN, "mastwangen")
+  add(beide(geom.merge(kiste(0.494, UNTEN, ZV + 0.110, 0.540, B - 0.022, ZV + 0.158), kiste(0.494, 1.410, NZ - 0.004, 0.810, 1.450, ZV - 0.330), kiste(0.494, 2.120, NZ - 0.004, 0.810, 2.160, ZV - 0.330))), TARN, "mastwangen raender")
+  add(beide(_u(B - 0.004 - UNTEN).move(0, UNTEN, ZV)), TARN, "mast")
+  add(geom.merge([kiste(-0.430, q[0], ZV - 0.302, 0.430, q[1], ZV - 0.232).bevel(0.008, 1, "x") for q in [[0.480, 0.690], [1.350, 1.530], [2.180, 2.330]]] + [geom.extrude([[-0.430, 0.690], [-0.370, 0.690], [0.430, 1.350], [0.370, 1.350]], 0.030).move(0, 0, ZV - 0.265), geom.extrude([[0.430, 0.690], [0.370, 0.690], [-0.430, 1.350], [-0.370, 1.350]], 0.030).move(0, 0, ZV - 0.265)]), TARN, "mast riegel")
+  add(beide(V.zahnstange(0.394, 0.427, UNTEN + 0.020, B - 0.008, ZV - 0.085)), BLANK, "zahnstange")
+  let r = _rolle(0.640, 6.560, B - 0.190)
+  ro.push(beide(r[0]))
+  bo.push(beide(geom.merge(r[1], kiste(0.494, B - 0.215, 6.460, 0.745, B - 0.180, 6.660).bevel(0.006, 1), geom.extrude([[0.494, B - 0.400], [0.494, B - 0.210], [0.720, B - 0.210]], 0.020).move(0, 0, 6.560))))
+  add(geom.merge(ro), BLANK, "rollen")
+  add(geom.merge(bo), GRUEN, "rollenboecke")
+  for p in [[6.980, 0.560], [6.980, 0.900], [6.980, 1.300], [6.980, 1.700], [6.980, 2.100], [6.980, 2.440]] { n.push(um_z([[0, ZV + 0.157], [0.013, ZV + 0.157], [0.011, ZV + 0.168], [0, ZV + 0.169]], 6, 40).move(0.517, p[1], 0)) }
+  add(beide(geom.merge(n)), STAHL, "verlegerahmen schrauben")
+  // zwei Arbeitsscheinwerfer unter den vordersten Rollen: sie leuchten die Stelle aus, an die die Brücke kommt
+  let hin = fn(m) { return m.rotate_x(12).move(0.650, B - 0.300, 6.800) }
+  add(beide(geom.merge(hin(um_z([[0, -0.060], [0.040, -0.058], [0.062, -0.020], [0.068, 0.020], [0.068, 0.034], [0.060, 0.038], [0, 0.032]], 18, 40)), kiste(0.494, B - 0.310, 6.775, 0.600, B - 0.290, 6.800))), SCHWARZ, "arbeitslicht")
+  add(beide(hin(um_z([[0, 0.030], [0.058, 0.032], [0.055, 0.042], [0, 0.050]], 16, 40))), K.LICHT, "arbeitslicht glas")
+  // ---- die Führungsrohre der zwei Stützen mit ihren Schellen und Leitungen
+  let x = 0.655
+  let z = M.GELENKE[0].ort[2] + 0.060
+  add(beide(geom.merge(geom.lathe([[0, 1.760], [0.066, 1.760], [0.078, 1.745], [0.078, 0.690], [0.088, 0.680], [0.088, 0.620], [0, 0.620]], 20, 32).move(x, 0, z), geom.merge([kiste(0.494, y, z - 0.060, 0.806, y + 0.060, z + 0.060).bevel(0.008, 1) for y in [0.780, 1.560]]))), GRUEN, "stuetzrohre")
+  add(beide(geom.merge(rohr(0.011, [[x, 1.750, z], [x, 1.830, z], [x, 1.850, 6.500], [x, 1.850, NZ - 0.004]], 0.05, 7), rohr(0.011, [[x + 0.085, 0.900, z], [x + 0.115, 0.900, z], [x + 0.115, 1.100, 6.520], [x + 0.115, 1.900, 6.480], [x + 0.115, 1.900, NZ - 0.004]], 0.04, 7))), SCHLAUCH, "stuetzschlaeuche")
+  return t
+}
+
+// ---- die Stützen: y = 0 die Sohle; ganz unten stehen sie auf dem Boden
+
+fn stuetzen() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(beide(m), mat, "gelenk stuetzen ${name}")) }
+  let x = 0.655
+  let z = 0.060
+  add(geom.merge(geom.prism(K.runde(-0.120, -0.150, 0.120, 0.150, 0.040, 3), 0.026).bevel(0.005, 1).move(x, 0, z), geom.merge([zy([[z - 0.120, 0.022], [z + 0.120, 0.022], [z + 0.040, 0.085], [z - 0.040, 0.085]], x + q - 0.007, x + q + 0.007) for q in [-0.052, 0.052]])), GRUEN, "fuesse")
+  add(geom.merge(geom.lathe([[0, 0.022], [0.040, 0.022], [0.046, 0.040], [0.046, 0.074], [0.034, 0.098], [0.0, 0.106]], 14, 40).move(x, 0, z), um_x([[0, x - 0.072], [0.013, x - 0.072], [0.013, x + 0.072], [0, x + 0.072]], 8).move(0, 0.060, z)), STAHL, "kugelkoepfe")
+  add(geom.lathe([[0, 0.094], [0.052, 0.094], [0.058, 0.106], [0.058, 1.180], [0, 1.180]], 18, 32).move(x, 0, z), KOLBEN, "stempel")
+  return t
+}
+
+fn gelenk(n) { return n == "stuetzen" ? stuetzen() : _um(n == "schlitten" ? V.schlitten() : V.zunge()) }

@@ -23,7 +23,7 @@ use crate::gefecht::{schwere, Geschoss};
 use crate::handwaffen::Handwaffe;
 use crate::panzer::{im_rumpf, Auftrag, Panzer};
 use crate::spiel::{Spiel, DT};
-use crate::waffen::{Flug, Waffe, GRANATE_40, PANZERFAUST_3, STINGER};
+use crate::waffen::{Flug, Waffe, GRANATE_40, IGLA_S, PANZERFAUST_3, RGW_90, RPG_29, STINGER};
 use crate::welt::{EBENE_TUER, EBENE_WELT};
 
 /// once locked, the seeker holds its target within this cone (the cosine of 6 degrees)
@@ -42,6 +42,10 @@ pub fn geschoss(w: &Handwaffe) -> Option<Rund> {
         "40 × 46 mm" => Some(Rund { waffe: GRANATE_40, masse: 0.23 }),
         "110 mm (Gefechtskopf)" => Some(Rund { waffe: PANZERFAUST_3, masse: 3.9 }),
         "70 mm (Flugkörper)" => Some(Rund { waffe: STINGER, masse: 10.1 }),
+        // (the model list)
+        "90 mm (Gefechtskopf)" => Some(Rund { waffe: RGW_90, masse: 2.4 }),
+        "105 mm (Gefechtskopf)" => Some(Rund { waffe: RPG_29, masse: 4.5 }),
+        "72 mm (Flugkörper)" => Some(Rund { waffe: IGLA_S, masse: 11.7 }),
         _ => None,
     }
 }

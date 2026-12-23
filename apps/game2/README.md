@@ -114,6 +114,8 @@ too high, too long, or no room left.
 
 The reconnaissance plane Pegasus stands north of the Eurofighter. T beside its door lets the stairs down; walk in and sit down with E. Fly over the area (V: the autopilot
 circles) and it finds the other side's vehicles by their radio and radar; F2 is a desk where you do it faster yourself. What it found is on the map (M).
+The flying radar E-3A AWACS stands at the northern end of the flight line, by the same keys: its radar sees what flies, also what keeps silent; F2 goes through its ten
+desks, the one at the aisle shows the air.
 The lorry pulls a field gun behind it (V hitches and unhitches it, T sets it up or packs it, B opens its map, A D turn it).
 Nothing of it is in Gerbersheim: its models, their list (`content/modelle_munster.txt`), its folder and its tool are apart from the town's.
 
@@ -170,7 +172,7 @@ same offscreen: a picture, a wait for a bake of WORLD, the picture after the swa
 
 **Controls.** The camera looks over the figure's right shoulder (S14; `game2_core/kamera.rs`): the figure a little left of the
 picture's middle, the eye 0.45 m right of and 0.3 m above the head, 2.1 m behind (the wheel: 1 to 4.5 m). W A S D walk along
-the camera's ground direction, Shift runs; the figure turns towards where it walks, so starting to walk forward turns it into
+the camera's ground direction, Shift runs (on the training area Ctrl held kneels, Z lies down); the figure turns towards where it walks, so starting to walk forward turns it into
 the view. The mouse turns the view around the figure (S36): the game holds the pointer (`ui.pointer_lock`) while it plays in the
 window in front; in every menu, in a dialog and at the bench it is free, and Esc or another window in front frees it at once and
 pauses the game. How fast the view follows is a slider in the pause menu (kept in `config://maus.ini`). Where the platform cannot

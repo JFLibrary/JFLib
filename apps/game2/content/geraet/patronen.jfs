@@ -1,0 +1,129 @@
+// (Munster) Patronen und leere Hülsen der Handwaffen (G15): art=patrone_KAL oder huelse_KAL mit KAL = 556 (die erste), 46, 545, 762x51, 762x54, 9, 12_70,
+// 127x99, 127x108; dazu gurt_762 (sieben Patronen 7,62 × 51 in Gliedern, wie sie auf dem Tisch liegen) und glied_762 (ein Glied allein).
+//   modeltool patronen.jfs --param art=huelse_762x51 --out DIR --cameras --tex 256 --pruefen
+// Sie liegen auf der Seite, die Spitze nach +z, auf Rand und Schulter: die Achse ist um den Kegel der Hülse geneigt (0,3 bis 2 Grad).  Nichts bewegt sich:
+// eine Gruppe, "koerper"; am Gurt "patrone" (die Hülsen mit Geschossen) und "glied" (die Glieder): jede Patrone verlässt ihn nach hinten (-z, 0,06 m).
+let B = import("geraet_bau.jfs")
+let teil = B.teil
+let art = params.get("art", "patrone_556")
+B.materialien()
+
+// die Umrisse in Millimetern: Hülse und ganze Patrone lang; die Durchmesser von Rand, Hülse hinten, an der Schulter, Hals; wo Schulter und Hals beginnen;
+// das Geschoss: Durchmesser, spitz (0: rund), sein Material, das der Hülse, die Farbe der Spitze (nil: keine)
+let KAL = {
+  "46": {l: 30.5, ganz: 38.5, rand: 8.0, d0: 8.0, d1: 7.9, hals: 5.35, s: 24.8, h: 26.6, g: 4.65, mat: "geraet_messing", kern: "geraet_brueniert", spitze: nil},
+  "545": {l: 39.6, ganz: 57.0, rand: 10.0, d0: 10.0, d1: 9.3, hals: 6.3, s: 30.4, h: 32.8, g: 5.6, mat: "geraet_stahlhuelse", kern: "geraet_kupfer", spitze: nil},
+  "556": {l: 44.7, ganz: 57.4, rand: 9.6, d0: 9.6, d1: 9.0, hals: 6.4, s: 36.5, h: 39.5, g: 5.7, mat: "geraet_messing", kern: "geraet_kupfer", spitze: "geraet_gruen"},
+  "762x51": {l: 51.2, ganz: 71.0, rand: 12.0, d0: 12.0, d1: 11.5, hals: 8.7, s: 39.6, h: 43.4, g: 7.8, mat: "geraet_messing", kern: "geraet_kupfer", spitze: nil},
+  "762x54": {l: 53.7, ganz: 77.2, rand: 14.4, d0: 12.4, d1: 11.6, hals: 8.6, s: 39.0, h: 44.0, g: 7.9, mat: "geraet_stahlhuelse", kern: "geraet_kupfer", spitze: "geraet_blank", randlos: false},
+  "9": {l: 19.2, ganz: 29.7, rand: 10.0, d0: 10.0, d1: 9.8, hals: 9.7, s: 18.0, h: 18.6, g: 9.0, mat: "geraet_messing", kern: "geraet_kupfer", spitze: nil, rund: true},
+  "127x99": {l: 99.0, ganz: 138.0, rand: 20.4, d0: 20.4, d1: 18.2, hals: 14.2, s: 76.0, h: 83.0, g: 12.95, mat: "geraet_messing", kern: "geraet_kupfer", spitze: "geraet_schwarz"},
+  "127x108": {l: 107.5, ganz: 147.5, rand: 21.7, d0: 21.7, d1: 19.0, hals: 14.0, s: 83.5, h: 90.0, g: 12.95, mat: "geraet_messing", kern: "geraet_kupfer", spitze: "geraet_rot"},
+}
+
+/// die Hülse entlang z, ihr Boden bei z = 0: Rand, Rille, Kegel, Schulter, Hals; offen: leer, der Hals innen hohl
+fn huelse(k, offen, n = 12) {
+  let r = fn(d) { return d / 2000.0 }
+  let z = fn(q) { return q / 1000.0 }
+  let dick = k.d0 * 0.105                                                 // so dick der Rand
+  let p = [[0, 0], [r(k.rand) * 0.93, 0], [r(k.rand), z(dick * 0.25)], [r(k.rand), z(dick)]]
+  if k.get("randlos", true) { p += [[r(k.d0) * 0.86, z(dick * 1.05)], [r(k.d0) * 0.86, z(dick * 1.75)], [r(k.d0) * 0.995, z(dick * 2.35)]] } else { p += [[r(k.d0), z(dick * 1.02)]] }
+  p += [[r(k.d1), z(k.s)], [r(k.hals), z(k.h)], [r(k.hals), z(k.l)]]
+  if !offen { return B.dreh_z(p + [[0, z(k.l)]], 0, n) }
+  let i = r(k.hals) - z(0.45 + k.d0 * 0.012)
+  return B.dreh_z(p + [[i, z(k.l)], [i, z(k.l - k.hals * 1.1)], [0, z(k.l - k.hals * 1.1)]], 0, n)
+}
+
+/// der Boden: ein Ring um das Zündhütchen; leer: mit dem Eindruck darin
+fn boden(k, offen, n = 10) {
+  let a = k.d0 / 2000.0 * 0.44
+  let l = [teil(B.dreh_z([[0, 0.0004], [a, 0.0004], [a, -0.00015], [a * 0.90, -0.00025], [0, -0.00025]], 0, n), k.mat == "geraet_messing" ? "geraet_kupfer" : "geraet_messing", "koerper zuendhuetchen")]
+  if offen { l.push(teil(B.dreh_z([[0, 0.0], [a * 0.36, 0.0], [a * 0.36, -0.00035], [0, -0.00035]], 0, 8), "geraet_dunkel", "koerper eindruck")) }
+  return l
+}
+
+/// das Geschoss: der Schaft im Hals, der Bogen zur Spitze (oder rund), die Farbe an der Spitze
+fn geschoss(k, n = 12) {
+  let r = k.g / 2000.0
+  let z0 = k.l / 1000.0
+  let l = k.ganz / 1000.0 - z0
+  let rund = k.get("rund", false)
+  let fn_r = fn(t) { return rund ? r * math.sqrt(math.max(0.0, 1 - math.pow(t, 2.4))) : r * (1 - 0.86 * math.pow(t, 1.75)) }
+  let zieh = rund ? 0.12 : 0.18                                            // so viel steht der Schaft gerade heraus
+  let p = [[0, z0 - 0.0020], [r, z0 - 0.0020], [r, z0 + l * zieh]]
+  let q = k.spitze != nil ? 0.70 : 0.90
+  let punkte = rund ? [0.3, 0.55, 0.75, 0.90] : k.spitze != nil ? [0.35, q] : [0.35, 0.68, q]
+  for t in punkte { p.push([fn_r(t), z0 + l * (zieh + (1 - zieh) * t)]) }
+  let hin = [z0 + l * (zieh + (1 - zieh) * punkte[len(punkte) - 1]), punkte[len(punkte) - 1]]
+  let ende = [[fn_r(1.0) * 0.8, z0 + l], [0, z0 + l]]
+  if k.spitze == nil { return [teil(B.dreh_z(p + ende, 0, n, 0, 50), k.kern, "koerper geschoss")] }
+  return [teil(B.dreh_z(p + [[0, hin[0]]], 0, n, 0, 50), k.kern, "koerper geschoss"), teil(B.dreh_z([[0, hin[0] - 0.0002], [fn_r(hin[1]), hin[0]], [fn_r(0.88), z0 + l * (zieh + (1 - zieh) * 0.88)]] + ende, 0, n, 0, 50), k.spitze, "koerper spitze")]
+}
+
+fn patrone(k, n = 12) { return [teil(huelse(k, false, n), k.mat, "koerper huelse")] + boden(k, false) + geschoss(k, n) }
+fn leer(k) {
+  let i = (k.hals / 2 - 0.45 - k.d0 * 0.012) / 1000
+  return [teil(huelse(k, true, 14), k.mat, "koerper huelse"), teil(B.dreh_z([[0, (k.l - k.hals * 1.1) / 1000 - 0.0002], [i * 0.96, (k.l - k.hals * 1.1) / 1000 - 0.0002], [i * 0.96, (k.l - k.hals * 1.1) / 1000 + 0.0004], [0, (k.l - k.hals * 1.1) / 1000 + 0.0004]], 0, 10), "geraet_dunkel", "koerper innen")] + boden(k, true)
+}
+
+/// hingelegt: um den Kegel zwischen Rand und Schulter geneigt
+fn gelegt(liste, r0, r1, z) { return B.hin(liste, fn(m) { return m.rotate_x(math.atan((r0 - r1) / z) * 180 / math.pi) }) }
+
+// ---- Schrot 12/70: die Hülse aus rotem Kunststoff im Messingboden, vorn der gefaltete Stern; leer: aufgefaltet und offen
+fn schrot(offen) {
+  let R = 0.01015
+  let t = [teil(B.dreh_z([[0, 0], [0.0108, 0], [0.01125, 0.0005], [0.01125, 0.0018], [0.0104, 0.0021], [0.0104, 0.0155], [0.0101, 0.0162], [0, 0.0162]], 0, 14), "geraet_messing", "koerper boden")]
+  t.push(teil(B.dreh_z([[0, 0.0006], [0.0031, 0.0006], [0.0031, -0.0002], [0, -0.0002]], 0, 10), "geraet_kupfer", "koerper zuendhuetchen"))
+  if offen {
+    t.push(teil(B.dreh_z([[0, 0.0140], [R, 0.0140], [R, 0.0575], [R + 0.0005, 0.0680], [R + 0.0002, 0.0695], [R - 0.0007, 0.0695], [R - 0.0009, 0.0575], [R - 0.0009, 0.0480], [0, 0.0480]], 0, 14), "geraet_rot", "koerper huelse"))
+    t.push(teil(B.dreh_z([[0, 0.0478], [R - 0.0012, 0.0478], [R - 0.0012, 0.0486], [0, 0.0486]], 0, 12), "geraet_dunkel", "koerper innen"))
+    t.push(teil(B.dreh_z([[0, 0.0], [0.0012, 0.0], [0.0012, -0.0004], [0, -0.0004]], 0, 8), "geraet_dunkel", "koerper eindruck"))
+  } else {
+    t.push(teil(B.dreh_z([[0, 0.0140], [R, 0.0140], [R, 0.0630], [R - 0.0004, 0.0645], [R - 0.0016, 0.0650], [R - 0.0024, 0.0642], [0, 0.0628]], 0, 14), "geraet_rot", "koerper huelse"))
+    t.push(teil(geom.merge([geom.box(0.0009, 0.0072, 0.0006).move(0, 0.0004, 0.0634).rotate_z(60 * i) for i in 0..6]), "geraet_dunkel", "koerper falten"))
+  }
+  t.push(teil(_laengs("12", 0.0078, R, 0.0360), "geraet_schrift", "koerper schrift"))
+  return t
+}
+/// Schrift längs auf einer liegenden Walze, links oben (zu +x hin geneigt)
+fn _laengs(s, h, r, z) { return B.schrift(s, h).rotate_y(90).move(r - 0.0001, 0, z).rotate_z(48) }
+
+// ---- der Gurt: Patronen nebeneinander, je zwei verbindet ein Glied (zwei Ringe um die eine, einer um die nächste)
+let AB = 0.0148
+fn _bogen(r, d, w0, w1, z0, z1, n = 7) {
+  // ein Stück Rohr um z: außen r + d, innen r, von w0 bis w1 Grad
+  let a = []
+  let b = []
+  for i in 0..n + 1 { let w = w0 + (w1 - w0) * 1.0 * i / n; a.push([(r + d) * math.cos_deg(w), (r + d) * math.sin_deg(w)]); b.push([r * math.cos_deg(w), r * math.sin_deg(w)]) }
+  let u = a + [b[n - i] for i in 0..n + 1]
+  return geom.region([u], z1 - z0, {smooth: 40}).move(0, 0, z0)
+}
+fn glied(r, weiter = true) {
+  let d = 0.0008
+  let l = [_bogen(r, d, -40, 220, 0.0150, 0.0205), _bogen(r, d, -40, 220, 0.0295, 0.0350), geom.box(0.0072, 0.0009, 0.0205).move(0, r + 0.0001, 0.0250)]
+  if weiter { l += [_bogen(r, d, -50, 230, 0.0212, 0.0288).move(AB, 0, 0), geom.box(AB, 0.0009, 0.0070).move(AB / 2, r + 0.0001, 0.0250)] }
+  return geom.merge(l)
+}
+fn gurt() {
+  let k = KAL["762x51"]
+  let t = []
+  let l = []
+  let hoch = [0.0, 0.0006, 0.0, 0.0004, 0.0, 0.0010, 0.0]                  // sie liegen nicht ganz gleich
+  for i in 0..7 {
+    for p in patrone(k, 10) { if p.name != "koerper zuendhuetchen" { t.push(teil(p.m.move((i - 3) * AB, 0, 0), p.mat, "patrone ${i} ${p.name.split(" ")[1]}")) } }
+    l.push(glied(0.00590, i < 6).move((i - 3) * AB, 0, 0))
+  }
+  return t + [teil(geom.merge(l), "geraet_brueniert", "glied kette")]
+}
+
+let t = []
+let o = {budget: 600, blick: [1.0, 0.75, 0.55], seite: [1.0, 0.10, 0.02]}
+if art == "gurt_762" { t = gurt(); o.budget = 4000; o.tief = {patrone: 0.004, glied: 0.004}; o.blick = [0.45, 0.9, 1.0] }
+else if art == "glied_762" { t = [teil(glied(0.0060), "geraet_brueniert", "koerper glied")] }
+else if art == "patrone_12_70" || art == "huelse_12_70" { t = schrot(art.starts_with("huelse")); o.budget = 600 }
+else {
+  let w = art.split("_")
+  let k = KAL[w[1]]
+  t = gelegt(w[0] == "huelse" ? leer(k) : patrone(k), k.rand / 2, k.d1 / 2, k.s)
+}
+B.fertig("Munition ${art}", t, o)

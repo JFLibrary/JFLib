@@ -1,0 +1,156 @@
+// (Munster) Der breite Minenräumpflug des Trojan: die Gruppe "gelenk schild" im Bezug seines Drehpunkts unter dem Bug (bei Wert 0 hoch getragen, bei 30
+// steht er in Arbeitsstellung: die Streichbleche 12 cm, die Zinken 28 cm im Boden) und das, was dafür an der Wanne sitzt (halter).  Zwei gewölbte
+// Streichbleche bilden von oben einen Pfeil und werfen die Erde nach beiden Seiten; davor stehen die Zinken, außen die Tastkufen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("challenger_fahrwerk.jfs")
+let wa = import("challenger_wanne.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let naht = wz.naht
+let LACK = "trojan_pflug_lack"
+let BLANK = "trojan_blank"
+let GELB = "trojan_gelb_lack"
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let STAHL = f.STAHL
+
+// gebaut wird er in Arbeitsstellung (der Boden bei y = -0.520), dann um so viel hochgeschwenkt
+let AN = 30.0
+fn hoch(m) { return m.rotate_x(-AN) }
+
+// das linke Streichblech: von der Nase (x = 0) nach außen (x = B) tritt es zurück; unten, oben
+let B = 1.800
+let ZN = 1.440
+let ZE = 0.860
+let YU = -0.640
+let H = 0.800
+let PF = math.atan2(ZN - ZE, B) * 180 / math.pi       // so weit steht es schräg
+let LG = math.hypot(ZN - ZE, B)
+/// die Wölbung: s entlang der Höhe (0..1) -> [vor, hoch]: unten schiebt es sich vor, oben rollt es nach vorn über
+fn w(s) { return [0.150 - 0.560 * s + 0.620 * s * s, YU + H * s] }
+fn _profil(s0, s1, d0, d1, n = 8) {
+  let l = []
+  for k in 0..n + 1 { let s = s0 + (s1 - s0) * k / n; l.push([w(s)[0] + d1, w(s)[1]]) }
+  for k in 0..n + 1 { let s = s1 - (s1 - s0) * k / n; l.push([w(s)[0] + d0, w(s)[1]]) }
+  return l
+}
+/// aus dem Bezug des Blechs (u nach außen entlang x, die Nase bei u = 0, vorn +z) an seinen Platz links
+fn an(m) { return m.rotate_y(PF).move(0, 0, ZN - 0.150) }
+/// etwas aus der xy-Ebene (nach +z) auf die Vorderseite bei u, s
+fn auf(m, u, s, d = 0.0) {
+  let a = math.atan2(-0.560 + 1.240 * s, H) * 180 / math.pi
+  return an(m.move(0, 0, d).rotate_x(a).move(u, w(s)[1], w(s)[0]))
+}
+
+/// falten: so viele Ecken haben die Faltenbälge (das Wrack nimmt weniger)
+fn gelenk(falten = 10) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(hoch(m), mat, "gelenk schild ${name}")) }
+  // die zwei Streichbleche, an der Nase auf Gehrung (die Enden stecken in der Nase), oben die Kante als Rohr
+  add(beide(an(zy(_profil(0.0, 1.0, -0.026, 0.0), 0.030, LG - 0.010))), LACK, "bleche")
+  add(beide(an(rohr_durch(0.024, [[0.040, YU + H, w(1.0)[0] - 0.013], [LG - 0.010, YU + H, w(1.0)[0] - 0.013]], 10))), LACK, "rand")
+  // die Nase: ein Keil vor der Mitte, unten spitz
+  let nase = fn(s, b, v) { return [[-b, w(s)[1], ZN - 0.150 + w(s)[0] - 0.040], [b, w(s)[1], ZN - 0.150 + w(s)[0] - 0.040], [0.030, w(s)[1], ZN - 0.150 + w(s)[0] + v], [-0.030, w(s)[1], ZN - 0.150 + w(s)[0] + v]] }
+  add(wa.zwischen([nase(0.0, 0.130, 0.110), nase(0.35, 0.120, 0.070)]), LACK, "nase")
+  add(wa.zwischen([nase(0.35, 0.120, 0.070), nase(0.75, 0.100, 0.052)]), LACK, "nase mitte")
+  add(wa.zwischen([nase(0.75, 0.100, 0.052), nase(1.03, 0.090, 0.060)]), LACK, "nase oben")
+  // unten die blanken Messer, zwei Reihen Schrauben
+  let me = []
+  let b = []
+  let n = 4
+  for i in 0..n {
+    let u0 = 0.110 + (LG - 0.130) * i / n
+    let u1 = 0.110 + (LG - 0.130) * (i + 1) / n - 0.008
+    me.push(an(zy([[w(0.0)[0] + 0.030, YU - 0.022], [w(0.0)[0] + 0.036, YU - 0.004], [w(0.17)[0] + 0.020, w(0.17)[1]], [w(0.17)[0] - 0.004, w(0.17)[1]], [w(0.0)[0] - 0.030, YU - 0.010]], u0, u1)))
+    for j in 0..3 { b.push(auf(schraube(0.018, 0.011).rotate_x(90), u0 + (u1 - u0) * (0.18 + 0.32 * j), 0.115, 0.020)) }
+  }
+  add(beide(geom.merge(me)), BLANK, "messer")
+  add(beide(geom.merge(b)), STAHL, "messer schrauben")
+  // die Zinken: gebogene Finger unter den Messern nach vorn, ihre Halter hinter dem Blech; in der Mitte ein stärkerer
+  let zinke = fn(l) { return [[-0.090, 0.120], [-0.050, 0.120], [0.020, -0.030], [0.120 * l, -0.105], [0.215 * l, -0.150], [0.200 * l, -0.166], [0.080 * l, -0.140], [-0.040, -0.075], [-0.100, 0.020]] }
+  let zi = []
+  let zh = []
+  for i in 0..7 {
+    let u = 0.260 + 0.252 * i
+    let p = [[q[0] + w(0.0)[0] - 0.020, q[1] + YU] for q in zinke(1.0)]
+    zi.push(an(zy(p, u - 0.022, u + 0.022)))
+    zh.push(an(kiste(u - 0.040, YU + 0.045, w(0.0)[0] - 0.150, u + 0.040, YU + 0.150, w(0.0)[0] - 0.062)))
+  }
+  let mi = zy([[ZN - 0.150 + w(0.0)[0] + 0.030 + q[0] * 1.05, YU + q[1] * 1.05] for q in zinke(1.0)], -0.034, 0.034)
+  add(geom.merge([beide(geom.merge(zi)), mi]), BLANK, "zinken")
+  add(beide(geom.merge(zh)), GRUEN, "zinken halter")
+  // hinter jedem Blech: ein Kastenträger, Rippen, eine Strebe zur Mitte
+  let traeger = an(zy([[-0.215, -0.420], [-0.040, -0.420], [-0.075, -0.230], [-0.215, -0.230]], 0.060, LG - 0.080).bevel(0.008, 1))
+  add(beide(traeger), TARN, "traeger")
+  let ri = []
+  for u in [0.420, 0.840, 1.260, 1.680] {
+    let p = []
+    for k in 0..7 { let s = 0.200 + 0.740 * k / 6; p.push([w(s)[0] - 0.020, w(s)[1]]) }
+    ri.push(an(zy(p + [[-0.030, 0.080], [-0.120, -0.060], [-0.200, -0.240], [-0.200, -0.430]], u - 0.010, u + 0.010)))
+  }
+  add(beide(geom.merge(ri)), TARN, "rippen")
+  // die Seitenwangen außen, davor eine Schürze, die die Erde vom Laufwerk weist
+  let pw = [[w(s / 6.0)[0] + 0.030, w(s / 6.0)[1]] for s in 0..7] + [[w(1.0)[0] - 0.050, w(1.0)[1]], [-0.060, -0.100], [-0.080, -0.400], [w(0.0)[0] - 0.080, YU + 0.010]]
+  add(beide(an(zy(pw, LG - 0.014, LG + 0.008))), LACK, "wangen")
+  // die Tastkufen: vor jedem Blech ein Arm mit einem breiten Teller, der auf dem Boden gleitet und die Tiefe hält
+  let ks = []
+  let kt = []
+  for x in [1.180] {
+    ks.push(geom.merge(rohr_durch(0.032, [[x, 0.150, 0.960], [x, 0.215, 1.080], [x, 0.215, 1.360], [x, 0.130, 1.450], [x, -0.420, 1.480]], 12), kiste(x - 0.060, 0.080, 0.930, x + 0.060, 0.190, 1.020).bevel(0.010, 1), geom.cylinder(0.046, 0.090, 14).move(x, -0.300, 1.4735)))
+    kt.push(zy([[1.300, -0.452], [1.318, -0.515], [1.370, -0.530], [1.620, -0.530], [1.720, -0.470], [1.710, -0.455], [1.610, -0.508], [1.380, -0.508], [1.336, -0.496], [1.318, -0.452]], x - 0.170, x + 0.170))
+    kt.push(kiste(x - 0.060, -0.512, 1.410, x + 0.060, -0.420, 1.550).bevel(0.010, 1))
+  }
+  add(beide(geom.merge(ks)), GRUEN, "kufen arme")
+  add(beide(geom.merge(kt)), LACK, "kufen")
+  // der Schubrahmen: zwei Arme vom Lager unter dem Bug zu den Trägern, dazwischen das Querrohr der Kolbenstangen
+  let arm = geom.merge(zy([[-0.060, -0.078], [0.050, -0.090], [0.820, -0.400], [0.980, -0.400], [0.980, -0.240], [0.800, -0.230], [-0.040, 0.078]], 0.800, 0.920),
+    um_x([[0, 0.790], [0.092, 0.790], [0.092, 0.930], [0, 0.930]], 24, 35), zy([[0.520, -0.130], [0.660, -0.160], [0.985, 0.060], [0.985, 0.130], [0.900, 0.120]], 0.835, 0.885))
+  t.push(teil(geom.merge(hoch(beide(arm))), TARN, "gelenk schild arme"))
+  t.push(teil(beide(geom.merge(um_x([[0, 0.758], [0.048, 0.758], [0.048, 0.966], [0.038, 0.974], [0, 0.974]], 16, 35), wz.kranz_x(6, 0.075, 0.928, 0.010, 0.010))), STAHL, "gelenk schild bolzen"))
+  // (von hier im Bezug des Gelenks: das Querrohr mit den Laschen; die Kolbenstangen stecken in Faltenbälgen, Bögen um den Drehpunkt)
+  let R = 0.520
+  let w0 = 8.0
+  let m0 = [R * math.cos_deg(w0), R * math.sin_deg(w0)]
+  let da = fn(m, mat, name) { t.push(teil(m, mat, "gelenk schild ${name}")) }
+  da(um_x([[0, -0.850], [0.055, -0.850], [0.055, 0.850], [0, 0.850]], 18, 35).move(0, m0[1], m0[0]), GRUEN, "querrohr")
+  let st = []
+  let falte = um_z([[0, -0.0145], [0.036, -0.0145], [0.050, 0.0], [0.036, 0.0145], [0, 0.0145]], falten, 25)
+  for x in [0.430, -0.430] { for i in 0..18 { let u = w0 + 5.0 + 3.1 * i; st.push(falte.rotate_x(-(u + 90.0)).move(x, R * math.sin_deg(u), R * math.cos_deg(u))) } }
+  da(geom.merge(st), f.GUMMI, "faltenbaelge")
+  da(beide(geom.merge(um_x([[0.056, 0.400], [0.082, 0.400], [0.082, 0.460], [0.056, 0.460], [0.056, 0.400]], 18, 35).move(0, m0[1], m0[0]), um_z([[0, 0.030], [0.044, 0.030], [0.044, 0.070], [0.030, 0.078], [0, 0.078]], 14, 35).rotate_x(-98.0).move(0.430, m0[1], m0[0]))), TARN, "laschen")
+  // gelbe Streifen an den Rändern, Zugösen oben, zwei Peilstangen
+  let sr = []
+  for i in 0..4 { sr.push(auf(geom.region([[[-0.055, -0.035], [0.055, 0.015], [0.055, 0.075], [-0.055, 0.025]]], 0.003), LG - 0.090, 0.360 + 0.170 * i, -0.0006)) }
+  add(beide(geom.merge(sr)), GELB, "streifen")
+  let oese = geom.region([[[-0.070, -0.010], [0.070, -0.010], [0.050, 0.090], [-0.050, 0.090]], wz.kreis(0, 0.048, 0.026, 12)], 0.030, {bevel: 0.004}).move(0, 0, -0.015)
+  add(beide(geom.merge([an(oese.move(u, YU + H + 0.018, w(1.0)[0] - 0.013)) for u in [0.500, 1.450]])), LACK, "zugoesen")
+  let ps = an(geom.merge(geom.cylinder(0.009, 0.330, 8), geom.sphere(0.018, 10, 6).move(0, 0.325, 0)).move(LG - 0.050, YU + H, w(1.0)[0] - 0.013))
+  t.push(teil(hoch(beide(ps)), "panzer_weiss", "gelenk schild peilstangen"))
+  return t
+}
+
+/// an der Wanne: die Lagerböcke unter dem Bug, die Zylinder der zwei Kolbenstangen (Namen ohne "wanne"); O der Ort des Gelenks
+fn halter(O) {
+  let t = []
+  let hin = fn(m) { return m.move(O[0], O[1], O[2]) }
+  let bock = fn(x0, x1) { return zy([[-0.330, 0.020], [-0.110, -0.100], [0.060, -0.110], [0.110, -0.040], [0.115, 0.060], [0.105, 0.160], [-0.100, 0.110]], x0, x1).bevel(0.006, 1) }
+  t.push(teil(hin(beide(geom.merge(bock(0.752, 0.784), bock(0.936, 0.968)))), TARN, "pflug boecke"))
+  let R = 0.520
+  let z = []
+  let a = 32.0
+  for x in [0.430, -0.430] {
+    let m = um_z([[0.0515, 0.0], [0.076, 0.0], [0.084, 0.014], [0.084, 0.050], [0.070, 0.062], [0.070, 0.240], [0, 0.240], [0, 0.040], [0.0515, 0.040], [0.0515, 0.0]], 16, 35)
+    z.push(m.rotate_x(-(a + 90.0)).move(x, R * math.sin_deg(a), R * math.cos_deg(a)))
+  }
+  t.push(teil(hin(geom.merge(z)), GRUEN, "pflug zylinder"))
+  return t
+}

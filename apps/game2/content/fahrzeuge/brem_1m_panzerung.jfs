@@ -1,0 +1,52 @@
+// (Munster) Panzerung und innere Teile des Bergepanzers BREM-1M (PANZER.md), in Millimetern: die Wanne des T-90 aus gewalztem und gegossenem Stahl
+// ohne Reaktivkästen, der Aufbau gegen Maschinenkanonen von vorn und Splitter von überall.  Der Ausleger, der Schild, die Ladefläche und das
+// Schnorchelrohr zählen nicht.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.
+let KOERPER = [
+  // ---- die Wanne zwischen den Ketten (so für jedes Fahrzeug auf t90_wanne.jfs)
+  {gruppe: "wanne", art: "zy", von: -1.060, bis: 1.060, punkte: [[-3.360, 0.800], [-3.060, 0.480], [2.600, 0.480], [3.300, 0.880], [1.960, 1.426], [-1.500, 1.400], [-3.360, 1.300], [-3.420, 1.200]],
+   platten: ["Heck unten", "Wannenboden", "Unterbug", "Oberbug", "Wannendach", "Motordeck", "Heck", "Heck"], dicke: [20, 20, 80, 130, 20, 15, 40, 40], seite: 70, seitenname: "Wannenseite"},
+  // die Schürzen vor den Ketten
+  {gruppe: "wanne", art: "zy", von: 1.060, bis: 1.790, punkte: [[-3.200, 0.720], [2.600, 0.720], [2.960, 0.760], [3.240, 0.960], [2.700, 1.163], [-3.200, 1.163]],
+   platten: ["Kettenraum", "Kettenraum", "Kettenraum", "Kettenblech", "Kettenblech", "Kettenraum"], dicke: [3, 3, 3, 3, 3, 3], seite: 4, seitenname: "Schürze"},
+  {gruppe: "wanne", art: "zy", von: -1.790, bis: -1.060, punkte: [[-3.200, 0.720], [2.600, 0.720], [2.960, 0.760], [3.240, 0.960], [2.700, 1.163], [-3.200, 1.163]],
+   platten: ["Kettenraum", "Kettenraum", "Kettenraum", "Kettenblech", "Kettenblech", "Kettenraum"], dicke: [3, 3, 3, 3, 3, 3], seite: 4, seitenname: "Schürze"},
+  // ---- der Aufbau, das Seilfenster der Winde davor
+  {gruppe: "wanne", art: "zy", von: -1.300, bis: 0.884, punkte: [[-0.900, 1.385], [1.900, 1.385], [1.420, 1.980], [-0.870, 1.980]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 60, 20, 25], seite: 30, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: -0.250, bis: 0.250, punkte: [[1.560, 1.210], [2.450, 1.210], [2.450, 1.560], [1.560, 1.560]],
+   platten: ["Oberbug", "Seilfenster", "Seilfenster", "Seilfenster"], dicke: [20, 30, 20, 30], seite: 25, seitenname: "Seilfenster"},
+  // ---- links: der Sockel des Krans, seine Säule, die zwei Kästen, dahinter Auspuff und Hakenkasten
+  {gruppe: "wanne", art: "zy", von: 0.884, bis: 1.715, punkte: [[0.990, 1.163], [1.920, 1.163], [1.920, 1.340], [1.840, 1.620], [1.080, 1.620], [0.990, 1.340]],
+   platten: ["Kransockel", "Kransockel", "Kransockel", "Kransockel", "Kransockel", "Kransockel"], dicke: [10, 25, 25, 20, 25, 25], seite: 25, seitenname: "Kransockel"},
+  {gruppe: "wanne", art: "xz", von: 1.620, bis: 2.230, punkte: [[1.186, 1.100], [1.484, 1.100], [1.695, 1.311], [1.695, 1.609], [1.484, 1.820], [1.186, 1.820], [0.975, 1.609], [0.975, 1.311]],
+   platten: ["Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 15, seitenname: "Kransäule"},
+  {gruppe: "wanne", art: "zy", von: 1.110, bis: 1.724, punkte: [[-0.400, 1.163], [0.960, 1.163], [0.960, 1.740], [-0.400, 1.740]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: 1.110, bis: 1.724, punkte: [[-1.420, 1.163], [-0.440, 1.163], [-0.440, 1.520], [-1.420, 1.520]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: 1.060, bis: 1.715, punkte: [[-3.190, 1.163], [-1.470, 1.163], [-1.470, 1.345], [-2.220, 1.335], [-3.190, 1.268]],
+   platten: ["Kettenblech", "Auspuff", "Auspuff", "Hakenkasten", "Hakenkasten"], dicke: [4, 5, 5, 4, 4], seite: 5, seitenname: "Auspuff"},
+  // ---- rechts: die Kästen neben dem Aufbau, dahinter die Tanks
+  {gruppe: "wanne", art: "zy", von: -1.724, bis: -1.300, punkte: [[-0.886, 1.163], [1.846, 1.163], [1.846, 1.620], [-0.886, 1.620]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.700, bis: -1.060, punkte: [[-3.190, 1.163], [-0.940, 1.163], [-0.940, 1.380], [-3.190, 1.372]],
+   platten: ["Kettenblech", "Kraftstofftank", "Kraftstofftank", "Kraftstofftank"], dicke: [4, 5, 5, 5], seite: 5, seitenname: "Kraftstofftank"},
+  // ---- der Ring des Kommandanten mit seinem Deckel, das MG auf dem Bock
+  {gruppe: "turm", art: "xz", von: -0.020, bis: 0.140, punkte: [[-0.178, -0.430], [0.178, -0.430], [0.430, -0.178], [0.430, 0.178], [0.178, 0.430], [-0.178, 0.430], [-0.430, 0.178], [-0.430, -0.178]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 20, seitenname: "Kuppel"},
+  {gruppe: "rohr", art: "zy", von: -0.110, bis: 0.230, punkte: [[-0.340, -0.100], [-0.130, -0.170], [0.240, -0.170], [0.340, -0.050], [0.340, 0.050], [0.240, 0.074], [-0.340, 0.074]],
+   platten: ["Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr"], dicke: [4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Maschinengewehr"},
+]
+let MODULE = [
+  // ---- in der Wanne
+  {name: "motor", gruppe: "wanne", lo: [-0.850, 0.560, -2.450], hi: [0.850, 1.280, -1.550]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.980, 0.560, -3.050], hi: [0.980, 1.080, -2.560]},
+  {name: "tank", gruppe: "wanne", lo: [-1.680, 1.185, -1.940], hi: [-1.130, 1.360, -0.960]},
+  {name: "tank", gruppe: "wanne", lo: [-1.680, 1.185, -3.170], hi: [-1.130, 1.360, -2.020]},
+  {name: "tank", gruppe: "wanne", lo: [-1.000, 0.540, 1.600], hi: [-0.450, 1.160, 2.400]},
+  // ---- im Aufbau: die Gurtkästen des MGs, die Winkelspiegel des Fahrers; der Ring, das MG
+  {name: "munition", gruppe: "wanne", lo: [-1.220, 1.480, -0.420], hi: [-0.820, 1.780, -0.020], abblasen: true},
+  {name: "optik", gruppe: "wanne", lo: [0.050, 1.890, 1.260], hi: [0.550, 1.975, 1.410]},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.290, -0.015, -0.290], hi: [0.290, 0.050, 0.290]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.040, -0.080, -0.300], hi: [0.040, 0.050, 0.310]},
+]

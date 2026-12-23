@@ -61,21 +61,30 @@ const SCHLUPF: f64 = 1.1;
 /// how far a tyre holds across (its share of the weight)
 const RAD_QUER: f64 = 0.80;
 
-/// the driver turns his head this far behind the visor; the bow machine gun's ball; its barrel in front of the ball's middle
-pub const KOPF_SEITE: f64 = 26.0 * GRAD;
-pub const KOPF_HOCH: [f64; 2] = [-12.0 * GRAD, 12.0 * GRAD];
+/// how far down and up the observer looks (all the way round to the sides)
+pub const BEOBACHTER_HOCH: [f64; 2] = [-60.0 * GRAD, 60.0 * GRAD];
+/// the bow machine gun's ball; its barrel in front of the ball's middle (how far a driver turns his head: sicht.rs)
 pub const BUG_SEITE: f64 = 19.0 * GRAD;
 pub const BUG_HOCH: [f64; 2] = [-10.0 * GRAD, 15.0 * GRAD];
 const BUG_TEMPO: f64 = 1.5;
 pub const BUG_ROHR: f64 = 0.30;
-/// the height of the picture in the visor, in that gun's own telescope (the real one shows 18 degrees, 1.8 times as large)
-pub const SCHLITZ_FELD: f64 = 34.0 * GRAD;
+/// the height of the picture in that gun's own telescope (the real one shows 18 degrees, 1.8 times as large)
 pub const KZF_FELD: f64 = 20.0 * GRAD;
 
 /// how far a shell is followed
 pub const WEIT: f64 = 2000.0;
-/// what is nearer is fired at as if it were here (the sight stands 45 cm beside the gun)
-const NAECHSTES: f64 = 30.0;
+/// what is nearer than this before the muzzles is fired at as if it were there (the sight stands up to a metre beside the gun: the shot
+/// would leave it askew); an aircraft's weapons hang wide apart
+const NAECHSTES: f64 = 7.0;
+const NAECHSTES_LUFT: f64 = 30.0;
+/// a direction as far as a rocket pod gives (to each side, up and down)
+fn behaelter(l: &Iso, d: Vec3, seite: f64, hoch: f64) -> Vec3 {
+    let q = im_rumpf(l, d);
+    l.rot.rotate(dreh([clamp(q[0], -seite, seite), clamp(q[1], -hoch, hoch)]).rotate(VORN))
+}
+
+/// so far off its rail (a cosine) a guided missile still turns to where the sight looks
+const SCHIENE: f64 = 0.80;
 
 /// seconds to put a new belt into a machine gun, its spread (rad), how far it fires
 pub const GURTZEIT: f64 = 4.5;
@@ -139,6 +148,8 @@ pub struct Befehl {
     pub kuppeln: bool,
     /// (a jet in the air) its gear
     pub auf: bool,
+    /// an engineers' tank: the key for its clearing line, held (raeumschnur.rs)
+    pub schnur: bool,
 }
 
 /// who the player is
@@ -148,11 +159,14 @@ pub enum Platz {
     Richtschuetze,
     #[default]
     Kommandant,
+    /// he stands on the bed of a light car and looks round, field glasses in his hand (fernglas.rs); the crew drives as he says.  Only
+    /// where the model's file names the place of his eyes (Bauart::beobachter)
+    Beobachter,
 }
 
 impl Platz {
-    /// in the order of their keys (F1, F2, F3)
-    pub const ALLE: [Platz; 3] = [Platz::Fahrer, Platz::Richtschuetze, Platz::Kommandant];
+    /// in the order of their keys (F1, F2, F3, F4)
+    pub const ALLE: [Platz; 4] = [Platz::Fahrer, Platz::Richtschuetze, Platz::Kommandant, Platz::Beobachter];
 
     pub fn nr(self) -> usize {
         self as usize
@@ -371,8 +385,8 @@ pub struct Panzer {
     pub nebel: u8,
     pub nebel_laedt: f64,
     pub wirft: bool,
-    /// the clouds there are (their middles, their radii): nobody locks on to what is behind them
-    pub wolken: Vec<(Vec3, f64)>,
+    /// the smoke there is (nebel.rs): nobody locks on to what is behind it
+    pub wolken: Arc<crate::nebel::Nebelbild>,
     /// what is heard of this tick
     pub laute: Vec<Laut>,
     /// what the Pegasus' crew tells the player in this tick (pegasus.rs)
@@ -389,6 +403,11 @@ pub struct Panzer {
     pub wende: f64,
     /// wheels: how far the steering is turned (radians, to the left)
     pub lenk: f64,
+    /// what the ground lets its tyres hold (1: concrete), the player's handbrake with the steering held (0..1; fahrwerk.rs)
+    pub(crate) griff_boden: f64,
+    pub(crate) handbremse: f64,
+    /// how far askew its tail runs (radians, + to the left)
+    pub(crate) schraeg: f64,
     /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
     pub gelenke: Vec<f64>,
     pub offen: bool,
@@ -411,6 +430,8 @@ pub struct Panzer {
     pub bruecke_weg: bool,
     pub legen: Legen,
     pub erde: f64,
+    /// its clearing lines (raeumschnur.rs)
+    pub raeumt: crate::raeumschnur::Geraet,
     /// where the bucket dug last
     pub grub: Vec3,
     /// a trailer's state (anhaenger.rs); what hangs on its hook (kg)
@@ -451,7 +472,7 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     let k = b.w.masse / 12.0;
     // (a helicopter's weight hangs under its rotor, between its wheels)
     // (and what stands on wheels has its weight so low that its tyres slide before it falls over)
-    let tief = if b.antrieb == Antrieb::Rad { (b.spur_je[0] / 1.05 - b.mitte.y).min(-0.12) } else { -0.12 };
+    let tief = if b.antrieb == Antrieb::Rad { crate::fahrwerk::schwerpunkt(b) } else { -0.12 };
     let mut schwer = Vec3::new(0.0, tief, b.luft.as_ref().map_or(0.0, |f| f.rotor.z - b.mitte.z));
     let mut form = Shape::cuboid(b.halb);
     if let Some(g) = &b.gezogen {
@@ -461,6 +482,9 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
         let ecken = (0..8).map(|k| Vec3::new(if k & 1 == 0 { b.halb.x } else { -b.halb.x }, if k & 2 == 0 { b.halb.y } else { -b.halb.y }, if k & 4 == 0 { b.halb.z } else { -b.halb.z }));
         let spitze = [(0.25, -0.12), (-0.25, -0.12), (0.25, 0.10), (-0.25, 0.10)].map(|(x, y)| g.oese + Vec3::new(x, y, -0.75 * g.oese.z.signum()) - b.mitte);
         form = Shape::hull_from_points(&ecken.chain(spitze).collect::<Vec<_>>()).unwrap_or(form);
+    }
+    if b.antrieb == Antrieb::Rad && b.gezogen.is_none() {
+        form = crate::fahrwerk::wanne(b).unwrap_or(form);
     }
     RigidBody::dynamic(form, o)
         .with_mass(MassProps::new(b.w.masse, schwer, Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
@@ -516,7 +540,7 @@ impl Panzer {
             nebel: if bau.art.jet().is_some() { crate::jet::FACKELN } else { NEBEL_LADUNGEN },
             nebel_laedt: 0.0,
             wirft: false,
-            wolken: Vec::new(),
+            wolken: Arc::default(),
             laute: Vec::new(),
             sagt: None,
             koerper,
@@ -524,6 +548,9 @@ impl Panzer {
             fahrt: 0.0,
             wende: 0.0,
             lenk: 0.0,
+            griff_boden: 1.0,
+            handbremse: 0.0,
+            schraeg: 0.0,
             gelenke: bau.gelenke.iter().map(|g| g.ruhe).collect(),
             offen: false,
             fracht: None,
@@ -539,6 +566,7 @@ impl Panzer {
             bruecke_weg: false,
             legen: Legen::Nichts,
             erde: 0.0,
+            raeumt: Default::default(),
             grub: Vec3::ZERO,
             turm: 0.0,
             turm_tempo: 0.0,
@@ -558,7 +586,7 @@ impl Panzer {
                 let mut x = Flug::neu();
                 x.jet = bau.art.jet().filter(|_| f.jet.is_some()).map(|w| alloc::boxed::Box::new(crate::jet::Jet::neu(w)));
                 if let Some(j) = x.jet.as_mut().filter(|_| f.zentrale.is_some()) {
-                    j.kabine = Some(crate::pegasus::Kabine::default());
+                    j.kabine = Some(crate::pegasus::Kabine::neu(bau.art));
                 }
                 x
             }),
@@ -602,6 +630,7 @@ impl Panzer {
             tempo: sim.velocity(self.koerper).map_or(Vec3::ZERO, |v| v.0),
             turm_da: e.is_none_or(|e| e.turm_ab.is_none()),
             wrack: e.is_some(),
+            geparkt: self.steht_leer(),
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
         }
     }
@@ -719,10 +748,11 @@ impl Panzer {
                 let up = einheit(Vec3::Y - f * f.y, l.rot.rotate(Vec3::Y));
                 return Some(View { eye: l.transform_point(self.bau.optik), forward: f, up });
             }
-            // (a pilot keeps his eyes on the horizon while the helicopter leans under him; he leans half as far as it into a turn)
+            // (a pilot keeps his eyes on the horizon while the helicopter leans under him, his head forward under the edge of the roof where the
+            // nose goes down; he leans half as far as it into a turn)
             Platz::Fahrer if self.bau.luft.is_some() => {
-                let eye = l.transform_point(self.bau.luft.as_ref().map_or(Vec3::ZERO, |f| f.pilot));
                 let v = l.rot.rotate(VORN);
+                let eye = l.transform_point(crate::flug::pilotenauge(&self.bau, -v.y));
                 let flach = einheit(Vec3::new(v.x, 0.0, v.z), VORN);
                 let nick = atan2(v.y, sqrt(v.x * v.x + v.z * v.z));
                 let gier = Quat::from_axis_angle(Vec3::Y, atan2(flach.x, flach.z) + self.kopf[0]);
@@ -740,22 +770,39 @@ impl Panzer {
                 let s = bug_iso(&self.bau, &l, self.bug);
                 (s.transform_point(Vec3::new(-0.06, 0.05, 0.10)), s.rot)
             }
-            Platz::Fahrer => (l.transform_point(self.bau.sehschlitz), l.rot.mul(dreh(self.kopf))),
+            Platz::Fahrer => (l.transform_point(self.bau.fahrerauge(self.kopf[0])), l.rot.mul(dreh(self.kopf))),
+            Platz::Beobachter => return self.ansicht_beobachter(&l),
         };
         Some(View { eye: auge, forward: rot.rotate(VORN), up: rot.rotate(Vec3::Y) })
+    }
+
+    /// whether it has this place
+    pub fn hat_platz(&self, p: Platz) -> bool {
+        p != Platz::Beobachter || self.bau.beobachter.is_some()
+    }
+
+    /// the observer's eyes: he turns with the car and looks where he likes, his legs take half of its leaning
+    fn ansicht_beobachter(&self, l: &Iso) -> Option<View> {
+        let eye = l.transform_point(self.bau.beobachter?);
+        let v = l.rot.rotate(VORN);
+        let flach = einheit(Vec3::new(v.x, 0.0, v.z), VORN);
+        let gier = Quat::from_axis_angle(Vec3::Y, atan2(flach.x, flach.z) + self.kopf[0]);
+        let forward = gier.rotate(dreh([0.0, self.kopf[1]]).rotate(VORN));
+        let oben = einheit(Vec3::Y + l.rot.rotate(Vec3::Y), Vec3::Y);
+        Some(View { eye, forward, up: einheit(oben - forward * oben.dot(forward), Vec3::Y) })
     }
 
     /// the vertical field of view of the seat when the game's own is `feld`
     pub fn blickfeld(&self, feld: f64) -> f64 {
         match self.platz {
-            Platz::Kommandant => feld,
+            Platz::Kommandant | Platz::Beobachter => feld,
             // (a jet's cockpit a little wider: its panel is in the picture)
             // (at a desk of the Pegasus he leans to the screen)
             Platz::Richtschuetze if self.am_pult().is_some() => feld + 0.10 - 0.42 * self.pegasus().map_or(0.0, |p| p.1.nah),
             _ if self.jet().is_some() => feld + 0.14,
-            Platz::Fahrer if self.flug.is_some() || self.zug.is_some() => feld,
+            Platz::Fahrer if self.kzf => KZF_FELD,
             Platz::Richtschuetze if self.feuerleit.is_some() => 45.0 * GRAD,
-            Platz::Fahrer => if self.kzf { KZF_FELD } else { SCHLITZ_FELD },
+            Platz::Fahrer => self.bau.fahrersicht().feld(feld),
             Platz::Richtschuetze => {
                 let (s, c) = sincos(0.5 * feld);
                 2.0 * atan2(s, c * self.zoom)
@@ -780,7 +827,8 @@ impl Panzer {
             let (s, c) = sincos(hoch);
             Vec3::new(d.x / weit * c, s, d.z / weit * c)
         };
-        let mut hoch = (54.0 * GRAD).min(ganz);
+        // (a mortar steeper still)
+        let mut hoch = if self.bau.w.rohr[0] > 0.6 { 66.0 * GRAD } else { 54.0 * GRAD }.min(ganz);
         for _ in 0..3 {
             let zu_hoch = im_rumpf(l, hin(hoch))[1] - ganz;
             if zu_hoch <= 0.0 {
@@ -802,10 +850,10 @@ impl Panzer {
         t[k] + (t[k + 1] - t[k]) * u
     }
 
-    /// what the middle of a view shows, at least NAECHSTES away
+    /// what the middle of a view shows, at least NAECHSTES before the muzzles
     pub fn blickpunkt(&self, sim: &Simulation, ziele: &[Ziel], v: &View, weit: f64) -> Vec3 {
         let t = strahl(sim, ziele, Some(self.nr), v.eye, v.forward, weit).map_or(weit, |h| h.t);
-        v.eye + v.forward * t.max(NAECHSTES)
+        v.eye + v.forward * t.max(if self.flug.is_some() { NAECHSTES_LUFT } else { self.bau.muendung + NAECHSTES })
     }
 
     /// what the bow machine gun would hit now, whether the driver's view is within its ball's reach
@@ -848,16 +896,18 @@ impl Panzer {
         self.stellung_tick(sim, &hand, &l);
         self.arbeiten(b);
         self.kuppelt = b.is_some_and(|b| b.kuppeln);
+        self.raeumt.haelt = b.is_some_and(|b| b.schnur);
         // (nobody drives while the player is the gunner: it rolls out)
         let faehrt = match hand {
             Hand::Niemand => None,
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some() || self.am_pult().is_some() && self.jet().is_some_and(|j| j.boden), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)
-            Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts => Some(Befehl { bremse: true, ..Befehl::default() }),
+            Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts || self.raeumt.an.is_some() => Some(Befehl { bremse: true, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
             Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };
+        self.handbremse = b.filter(|_| self.platz != Platz::Richtschuetze).map_or(0.0, |b| if b.bremse { b.seite.abs().min(1.0) } else { 0.0 });
         self.lenken(faehrt.as_ref(), v_vor);
         self.auge = b.and_then(|b| b.auge).filter(|_| self.flug.is_some() && self.platz == Platz::Kommandant);
         if self.flug.is_some() {
@@ -880,8 +930,9 @@ impl Panzer {
             (self.nebel, self.nebel_laedt, self.wirft) = (self.nebel - 1, if self.jet().is_some() { crate::jet::FACKEL_PAUSE } else { NEBEL_PAUSE }, true);
             self.laute.push(Laut { art: LautArt::Raketenstart, ort: l.transform_point(Vec3::new(0.0, self.bau.dach, 0.0)) });
         }
-        // (the hatch is open while the commander stands in it)
-        self.luke = hin(self.luke, if b.is_some() && self.platz == Platz::Kommandant { 1.0 } else { 0.0 }, DT / LUKE_ZEIT);
+        // (the hatch is open while the commander stands in it, or who aims over an open machine gun's sights)
+        let steht = self.platz == Platz::Kommandant || self.platz == Platz::Richtschuetze && self.bau.zielart() == crate::sicht::Zielart::Kimme;
+        self.luke = hin(self.luke, if b.is_some() && steht { 1.0 } else { 0.0 }, DT / LUKE_ZEIT);
         let wahl = match hand {
             Hand::Spieler(b) => b.waffe,
             Hand::Besatzung(a) => a.waffe,
@@ -906,7 +957,12 @@ impl Panzer {
         let w = self.waffe();
         // (a howitzer fires at its place only once it is laid)
         let gerichtet = self.feuerleit.is_none_or(|p| { let (q, _, _) = self.bogen(&l, p); game::camera::wrap_angle(q[0] - self.turm).abs() < 0.006 && (q[1] - self.rohr).abs() < 0.006 });
-        if gerichtet && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
+        let (zu, reicht) = (self.versperrt(), b.is_none() || self.reicht(sim));
+        let frei = !zu && reicht;
+        if druck && b.is_some() && !frei {
+            self.sagt = Some(if zu { "Das eigene Fahrzeug steht vor dem Rohr" } else { "Dorthin reicht die Waffe nicht" });
+        }
+        if gerichtet && frei && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
             self.feuern(sim, ziele, b.is_some());
         }
         self.maschinengewehre(sim, ziele, &l, &hand);
@@ -949,29 +1005,27 @@ impl Panzer {
         let deck = if bau.luft.is_none() { crate::welt::EBENE_DECK } else { 0 };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | deck);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
-        let rad = bau.antrieb == Antrieb::Rad;
-        // (the differentials: round a bend each driven wheel rolls its own way, and the motor pushes them all alike, by how far the
-        // middle is from the speed it wants)
-        let mitte = sim.velocity_at(self.koerper, l.pos).map_or(0.0, |v| v.dot(ahead));
-        let verteilt = rad;
         let bremst = (faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft) && !self.geschleppt && !rollt_frei;
-        let rad = rad || bau.antrieb == Antrieb::Luft;
+        // (among many only the player's own feels its way so finely)
+        let fein = matches!(hand, Hand::Spieler(_)) || ziele.len() <= 6;
+        if bau.antrieb == Antrieb::Rad {
+            self.raeder(sim, &l, fein, bremst);
+            return;
+        }
+        let rad = bau.antrieb == Antrieb::Luft;
         // (the six places under a wheel: along its rim, on two lines across the track)
         let (dz, dx) = (0.675 * rr, 0.234 * bau.breite);
         let stellen = [(0.0, dx), (0.0, -dx), (-dz, dx), (dz, dx), (-dz, -dx), (dz, -dx)];
-        // (among many only the player's own feels its way so finely)
-        let stellen = &stellen[..if matches!(hand, Hand::Spieler(_)) || ziele.len() <= 6 { 6 } else { 2 }];
+        let stellen = &stellen[..if fein { 6 } else { 2 }];
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
                 let x = if s == 0 { bau.spur_je[i] } else { -bau.spur_je[i] };
                 let z = bau.achsen[i];
-                // (a flat tyre stands a fifth of its height lower)
-                let platt = if rad && bau.antrieb == Antrieb::Rad && self.schaden.reifen & 1 << (2 * i + s) != 0 { 0.20 * rr } else { 0.0 };
                 let (mut hoch, mut normal) = (f64::NEG_INFINITY, up);
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
                     if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + bau.rolle_y + bau.aus + 0.02, &filter) {
-                        let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz) - platt;
+                        let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz);
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal) = (y, h.normal);
                         }
@@ -1007,8 +1061,6 @@ impl Panzer {
                 // (a wheel the motor does not turn rolls along; the brake is on all of them)
                 let tempo = if rad && (!bau.getrieben[i] || rollt_frei) && !bremst || self.geschleppt {
                     vp.dot(f)
-                } else if verteilt && !bremst {
-                    kette.tempo + vp.dot(f) - mitte
                 } else {
                     kette.tempo
                 };
@@ -1057,10 +1109,8 @@ impl Panzer {
         // (held up by a wall the tracks slip, but do not race)
         self.fahrt = clamp(self.fahrt, v - 1.4, v + 1.4);
         if self.bau.antrieb == Antrieb::Rad {
-            // the wheels follow the hand, no farther than the speed allows, nor than the tyres hold round the bend; the hull turns as
-            // they roll
-            let ganz = (self.bau.einschlag / (1.0 + 0.008 * v * v)).min(atan2(self.bau.radstand() * RAD_QUER * 9.81, (v * v).max(1e-6)));
-            self.lenk = hin(self.lenk, -clamp(b.seite, -1.0, 1.0) * ganz, 1.1 * DT);
+            // the wheels follow the hand (fahrwerk.rs); the hull turns as they roll
+            self.einschlagen(b.seite, v);
             self.wende = 0.0;
         }
         // steering: back it goes round as a car does
@@ -1103,7 +1153,7 @@ impl Panzer {
         let Some(b) = b else { return };
         // (an aircraft has one seat but for the desks of the Pegasus, a forklift too; beside a trailer one stands)
         let einer = self.jet().is_some_and(|j| j.kabine.is_none()) || self.bau.gabel.is_some();
-        let platz = b.platz.map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && einer { Platz::Fahrer } else { p });
+        let platz = b.platz.filter(|p| self.hat_platz(*p)).map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && einer { Platz::Fahrer } else { p });
         if let Some(p) = platz.filter(|p| *p != self.platz) {
             self.platz = p;
             // (the driver looks ahead, out of his visor)
@@ -1112,6 +1162,10 @@ impl Panzer {
         let zoom = self.bau.w.zoom;
         match self.platz {
             Platz::Kommandant => {}
+            Platz::Beobachter => {
+                self.kopf[0] = game::camera::wrap_angle(self.kopf[0] - b.blick[0]);
+                self.kopf[1] = clamp(self.kopf[1] - b.blick[1], BEOBACHTER_HOCH[0], BEOBACHTER_HOCH[1]);
+            }
             Platz::Richtschuetze => {
                 if b.zoom != 0.0 {
                     self.stufe = if b.zoom > 0.0 { (self.stufe + 1).min(zoom.len() - 1) } else { self.stufe.saturating_sub(1) };
@@ -1124,7 +1178,7 @@ impl Panzer {
                     self.kzf = b.zoom > 0.0;
                     self.kopf = self.bug;
                 }
-                let (seite, hoch) = if self.flug.is_some() || self.zug.is_some() { (115.0 * GRAD, [-62.0 * GRAD, 45.0 * GRAD]) } else if self.kzf { (BUG_SEITE, BUG_HOCH) } else { (KOPF_SEITE, KOPF_HOCH) };
+                let (seite, hoch) = if self.kzf { (BUG_SEITE, BUG_HOCH) } else { self.bau.fahrersicht().kopf() };
                 // (the telescope is turned with the gun: slower, as its picture is larger)
                 let fein = if self.kzf { 0.55 } else { 1.0 };
                 self.kopf[0] = clamp(self.kopf[0] - b.blick[0] * fein, -seite, seite);
@@ -1151,7 +1205,7 @@ impl Panzer {
                 self.turm = game::camera::wrap_angle(self.turm + dt);
             }
             if (q[1] - self.rohr).abs() < 0.05 {
-                self.rohr = clamp(q[1], self.rohr_tief(), w.rohr[1]);
+                self.rohr = clamp(q[1], self.rohr_tief(), self.rohr_hoch());
             }
         }
         let k = self.kranz();
@@ -1161,7 +1215,7 @@ impl Panzer {
                 // (as fast as it may still stop in time)
                 let hin_zu = |d: f64, tempo: f64, auf: f64| clamp(d.signum() * (sqrt(1.6 * auf * d.abs()) - 0.5 * auf * DT).max(0.0), -tempo, tempo);
                 let dt = game::camera::wrap_angle(soll[0] - self.turm);
-                let dr = clamp(soll[1], self.rohr_tief(), w.rohr[1]) - self.rohr;
+                let dr = clamp(soll[1], self.rohr_tief(), self.rohr_hoch()) - self.rohr;
                 self.turm_tempo = hin(self.turm_tempo, hin_zu(dt, w.turm_tempo * k, w.turm_auf), 2.0 * w.turm_auf * DT);
                 self.rohr_tempo = hin(self.rohr_tempo, hin_zu(dr, w.rohr_tempo * k.min(1.0), w.rohr_auf), 2.0 * w.rohr_auf * DT);
                 // (the last bit in one go)
@@ -1182,13 +1236,23 @@ impl Panzer {
                 self.rohr_tempo = hin(self.rohr_tempo, hoch * w.rohr_tempo * fein * if k > 0.0 { 1.0 } else { 0.4 }, w.rohr_auf * fein * DT);
             }
         }
+        let vorher = self.turm;
         self.turm = game::camera::wrap_angle(self.turm + self.turm_tempo * DT);
         if w.schwenk < core::f64::consts::PI {
             self.turm = clamp(self.turm, -w.schwenk, w.schwenk);
         }
+        // (its own crane or bridge in the way: the gun climbs over it first, the turret waits; where no height is free it turns past and holds
+        // its fire: `versperrt`)
+        let steigt = w.rohr_tempo * DT;
+        if let Some(q) = self.bau.frei(self.turm).filter(|_| self.schussfeld_gilt() && self.turm != vorher) {
+            if self.rohr + 0.5 * steigt < q[0] || self.rohr - 0.5 * steigt > q[1] {
+                (self.turm, self.turm_tempo) = (vorher, 0.0);
+                self.rohr = hin(self.rohr, clamp(self.rohr, q[0], q[1]), steigt);
+            }
+        }
         // (a gun knocked off its trunnions sinks)
         let r = if self.kanone_ganz() { self.rohr + self.rohr_tempo * DT } else { hin(self.rohr, 0.7 * w.rohr[0], 0.12 * DT) };
-        self.rohr = clamp(r, self.rohr_tief(), w.rohr[1]);
+        self.rohr = clamp(r, self.rohr_tief(), self.rohr_hoch());
         if self.rohr != r {
             self.rohr_tempo = 0.0;
         }
@@ -1198,11 +1262,45 @@ impl Panzer {
     /// how low the gun goes where it points now: over its own engine deck a tank's barrel stays up
     pub fn rohr_tief(&self) -> f64 {
         let w = &self.bau.w;
+        let frei = if self.schussfeld_gilt() { self.bau.frei(self.turm).map_or(w.rohr[0], |q| q[0]) } else { w.rohr[0] };
         if self.bau.antrieb != Antrieb::Kette || self.bau.art.dienst() {
-            return w.rohr[0];
+            return frei;
         }
         let hinten = clamp((self.turm.abs() - 105.0 * GRAD) / (25.0 * GRAD), 0.0, 1.0);
-        w.rohr[0] * (1.0 - 0.65 * hinten)
+        frei.max(w.rohr[0] * (1.0 - 0.65 * hinten))
+    }
+
+    /// how high (under its own bridge a machine gun stays down)
+    pub fn rohr_hoch(&self) -> f64 {
+        let ganz = self.bau.w.rohr[1];
+        if self.schussfeld_gilt() { self.bau.frei(self.turm).map_or(ganz, |q| q[1]).max(self.rohr_tief()) } else { ganz }
+    }
+
+    /// what stands on the hull stands where the table was reckoned: its bridge is on it, its crane at rest
+    fn schussfeld_gilt(&self) -> bool {
+        !self.bruecke_weg
+    }
+
+    /// its own hull is before the muzzle
+    pub fn versperrt(&self) -> bool {
+        self.schussfeld_gilt() && self.bau.frei(self.turm).is_none_or(|q| self.rohr < q[0] - 0.012 || self.rohr > q[1] + 0.012)
+    }
+
+    /// the weapon can go where the sight looks: an aircraft's gun has turned there, a guided missile sees that way from its rail (the
+    /// rockets go as far as their pods give, the display shows where)
+    pub fn reicht(&self, sim: &Simulation) -> bool {
+        let w = self.waffe();
+        if self.jet().is_some() {
+            return true;
+        }
+        match w.flug {
+            Flugart::Geschoss => self.flug.as_ref().is_none_or(|f| f.folgt),
+            Flugart::Lenk => {
+                let schiene = an_iso(&self.bau, &self.lage(sim), self.turm, self.rohr, &self.gelenke, self.bau.raketen_an).rot.rotate(VORN);
+                self.zielblick(sim).is_none_or(|v| v.forward.dot(schiene) > SCHIENE)
+            }
+            _ => true,
+        }
     }
 
     /// a guided missile needs its target before it leaves: the tank nearest to the middle of the sight, in sight, for a moment
@@ -1239,7 +1337,7 @@ impl Panzer {
             // (an aircraft's: rather one of the other side)
             let rang = c + if eigen.is_some() && z.seite != self.seite { 0.03 } else { 0.0 };
             // (12 degrees about the middle, 2.5 km, nothing of the town before it)
-            if verdeckt(&self.wolken, o, z.wanne_mitte()) {
+            if self.wolken.verdeckt(o, z.wanne_mitte()) {
                 continue;
             }
             // (the radar looks wider)
@@ -1265,8 +1363,8 @@ impl Panzer {
             return;
         };
         let arme = self.arme();
-        // (a forklift's driver works from his seat too)
-        if arme.is_empty() || self.platz != Platz::Kommandant && !(self.bau.gabel.is_some() && self.platz == Platz::Fahrer) {
+        // (a forklift's driver works from his seat too; a howitzer's loading aid is no crane, its key is the map's)
+        if arme.is_empty() || self.bau.w.haubitze || self.platz != Platz::Kommandant && !(self.bau.gabel.is_some() && self.platz == Platz::Fahrer) {
             self.arbeitet = false;
             return;
         }
@@ -1294,7 +1392,9 @@ impl Panzer {
         }
         for (k, x) in g.gelenke.iter().enumerate() {
             if let Some(w) = x.wie {
-                self.gelenke[k] = self.gelenke[w];
+                // (what turns goes as far of its own way as the other one of its: a plough's wings unfold while it comes down)
+                let v = &g.gelenke[w];
+                self.gelenke[k] = if x.art == Bewegung::Dreh && v.art == Bewegung::Dreh { x.von + (self.gelenke[w] - v.von) / (v.bis - v.von) * (x.bis - x.von) } else { self.gelenke[w] };
             }
         }
     }
@@ -1355,8 +1455,7 @@ impl Panzer {
 
     /// which way the rockets leave when somebody looks there: the pods give a little
     pub fn raketen_richtung(&self, l: &Iso, d: Vec3) -> Vec3 {
-        let q = im_rumpf(l, d);
-        l.rot.rotate(dreh([clamp(q[0], -5.0 * GRAD, 5.0 * GRAD), clamp(q[1], -16.0 * GRAD, 16.0 * GRAD)]).rotate(VORN))
+        behaelter(l, d, 5.0 * GRAD, 16.0 * GRAD)
     }
 
     /// a rocket or a missile leaves its pod or its rail
@@ -1371,6 +1470,9 @@ impl Panzer {
             let p = l.transform_point(meine.get(k.wrapping_sub(1) % meine.len().max(1)).copied().unwrap_or(self.bau.mitte));
             self.ruhig = 0;
             self.seit = 1.0e6;
+            if let Some(j) = self.flug.as_mut().and_then(|f| f.jet.as_mut()) {
+                j.schacht = 1.5;
+            }
             self.abschuss = Some((p - l.rot.rotate(Vec3::Y) * 0.4, voraus, self.fang.filter(|f| f.1 >= FANG).map(|f| f.0)));
             self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: p, richtung: voraus, kaliber: w.kaliber, flug: w.flug });
             self.laute.push(Laut { art: if w.gleitet { LautArt::Gurt } else { LautArt::Raketenstart }, ort: p });
@@ -1389,14 +1491,28 @@ impl Panzer {
         };
         // (to the point its sight shows)
         let d = match self.zielblick(sim).filter(|_| spieler) {
-            Some(v) => (self.blickpunkt(sim, ziele, &v, 900.0) - o).normalize_or_zero(),
+            Some(mut v) => {
+                // (a rocket goes to the display's mark)
+                if w.flug != Flugart::Lenk {
+                    v.forward = self.raketen_richtung(&l, v.forward);
+                }
+                let mut p = self.blickpunkt(sim, ziele, &v, WEIT);
+                // (an unguided one sinks a little on its way: the sight has reckoned with it)
+                if w.flug != Flugart::Lenk {
+                    let t = (p - o).length() / w.v0.max(1.0);
+                    p.y += 0.5 * crate::gefecht::schwere(w) * t * t;
+                }
+                (p - o).normalize_or_zero()
+            }
             // (a crew of its own lays the pods and the rails with the gun)
             None if self.flug.is_some() => self.visier_richtung(&l),
             None => r,
         };
         // (a pod's rockets leave it nearly straight, a missile has to see its target)
         let d = match (w.flug, self.flug.is_some()) {
-            (Flugart::Lenk, _) => if d.dot(r) > 0.80 { d } else { r },
+            (Flugart::Lenk, _) => if d.dot(r) > SCHIENE { d } else { r },
+            // (the pods hang metres beside the sight: near by they look inwards a little more)
+            _ if spieler => behaelter(&l, d, 11.0 * GRAD, 22.0 * GRAD),
             _ => self.raketen_richtung(&l, d),
         };
         let d = streuen(d, self.schuss.map_or(0, |s| s.nr) + 977, w.streut);
@@ -1413,7 +1529,8 @@ impl Panzer {
             return;
         }
         let w = self.waffe();
-        let rechner = self.bau.w.rechner;
+        // (only a telescope with its graticule leaves the drop to the gunner: its marks say how far to hold over)
+        let rechner = self.bau.w.rechner || self.bau.zielart() != crate::sicht::Zielart::Fernrohr;
         let (m, r) = self.muendung_von(sim, w);
         // to what the sight's middle shows; a tank that measures the distance lifts the gun for the shell's drop
         let d = match self.zielblick(sim).filter(|_| spieler && self.jet().is_none()) {
@@ -1444,7 +1561,7 @@ impl Panzer {
         // (a tank so near that the barrel reaches into it is hit all the same: the shell begins before it)
         let o = m - r * (self.bau.muendung - 0.8);
         let davor = ziele.iter().enumerate().filter(|(i, _)| *i != self.nr).filter_map(|(_, z)| z.strahl(o, r)).map(|x| x.0).fold(f64::INFINITY, f64::min);
-        self.abschuss = Some(if davor < self.bau.muendung - 0.8 { (o + r * (davor - 0.1), r, None) } else { (m - r * 1.5, d, None) });
+        self.abschuss = Some(if davor < self.bau.muendung - 0.8 { (o + r * (davor - 0.1), r, None) } else { (m - d * 1.5, d, None) });
         self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: m, richtung: d, kaliber: w.kaliber, flug: w.flug });
         self.laute.push(Laut { art: if w.kaliber >= 60.0 && w.rohrwaffe() { LautArt::Kanone } else if w.rohrwaffe() { LautArt::Maschinenkanone } else { LautArt::Raketenstart }, ort: m });
     }
@@ -1539,6 +1656,7 @@ impl Panzer {
         let (motor, offen) = (self.drehzahl > 100.0, self.offen);
         let lenkt = self.waffe().flug == Flugart::Lenk && bemannt;
         let hoch = self.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 12.0);
+        let steht = bemannt && self.fahrt.abs() < 0.2;
         // (in the air only the tail, its ramp level: fallschirm.rs)
         let heck = self.laderaum().filter(|_| self.jet().is_some_and(|j| j.heck)).map(|r| r.im_flug().0);
         let auf = offen || heck.is_some();
@@ -1546,6 +1664,8 @@ impl Panzer {
             Some(eben) => crate::fallschirm::gelenk(g, eben),
             None => if offen { g.bis } else { g.ruhe },
         };
+        // (who drives with his head out of his hatch has it open)
+        let draussen = bemannt && self.platz == Platz::Fahrer && self.bau.fahrersicht() == crate::sicht::Fahrersicht::Luke;
         // (what follows waits until the rest is open, the rest until that is shut again; a plane that kneels does so with its ramps)
         let paare = || self.bau.gelenke.iter().zip(&self.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Auf);
         let (frei, zu) = (paare().all(|(g, w)| g.folgt || *w == wohin(g)), paare().all(|(g, w)| !g.folgt || *w == g.ruhe));
@@ -1569,17 +1689,20 @@ impl Panzer {
                     }
                     continue;
                 }
+                (_, Nutzen::Auf) if draussen && g.name == "fahrerluke" => g.bis,
                 (_, Nutzen::Auf) => wohin(g),
                 // (the launcher is up while its missiles are chosen)
                 (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },
                 (_, Nutzen::Fahrwerk) => if hoch { g.bis } else { g.ruhe },
                 // (the barrel's rest lies down as soon as somebody is in it)
                 (_, Nutzen::Rohrstuetze) => if bemannt { g.bis } else { g.ruhe },
+                (_, Nutzen::Sporn) => if steht { g.bis } else { g.ruhe },
                 _ => continue,
             };
             *w = hin(*w, soll, g.tempo * DT);
         }
         self.legen_tick();
+        self.schnur_tick();
         // a torn track falls, a mended one comes up again
         for (l, k) in self.schaden.liegt.iter_mut().zip(self.schaden.kette) {
             *l = hin(*l, if k > 0.0 { 1.0 } else { 0.0 }, DT / KETTE_FAELLT);
@@ -1618,6 +1741,7 @@ impl Panzer {
             self.nebel += 1;
             fehlt = true;
         }
+        fehlt |= self.raeumt.nachladen(&self.bau, &mut self.gelenke);
         fehlt
     }
 
@@ -1674,8 +1798,15 @@ impl Panzer {
                 None => self.legen = Legen::Nichts,
             },
             Legen::Nichts => {
-                for k in reihe.into_iter().filter(|&k| !b.teil_der_bruecke(k)) {
-                    self.gelenke[k] = hin(self.gelenke[k], b.gelenke[k].ruhe, b.gelenke[k].tempo * DT);
+                // what carried it comes home the way it went, one after the other (all at once the empty tongue went through the cab);
+                // a support on which nothing hangs is up at once
+                let mut dran = true;
+                for k in reihe.into_iter().rev().filter(|&k| !b.teil_der_bruecke(k) && self.gelenke[k] != b.gelenke[k].ruhe).collect::<Vec<_>>() {
+                    let stuetze = b.gelenke[k].an == An::Wanne && b.gelenke.iter().all(|g| g.an != An::Gelenk(k));
+                    if stuetze || dran {
+                        self.gelenke[k] = hin(self.gelenke[k], b.gelenke[k].ruhe, b.gelenke[k].tempo * DT);
+                        dran &= stuetze;
+                    }
                 }
             }
         }
@@ -1723,7 +1854,7 @@ impl Panzer {
             raketen: self.bau.w.waffen.iter().zip(&self.waffen).find(|(w, _)| w.flug == Flugart::Lenk).map_or(0, |(_, s)| s.drin),
             reifen: self.schaden.reifen,
             bruecke_weg: self.bruecke_weg,
-            jet: self.jet().map(|j| Jetstand { nb: j.nb, gas: j.gas, schirm: j.schirm, tempo: j.tempo, last: j.last, alpha: j.alpha, leer: j.leer, boden: j.boden, traegt: core::array::from_fn(|k| self.waffen.get(k).map_or(0, |s| s.drin)) }),
+            jet: self.jet().map(|j| Jetstand { senkrecht: j.senkrecht, nb: j.nb, gas: j.gas, schirm: j.schirm, tempo: j.tempo, last: j.last, alpha: j.alpha, leer: j.leer, boden: j.boden, traegt: core::array::from_fn(|k| self.waffen.get(k).map_or(0, |s| s.drin)) }),
         }
     }
 }
@@ -1731,6 +1862,8 @@ impl Panzer {
 /// what a picture needs of a jet besides
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Jetstand {
+    /// (the F-35B) how far its nozzle is down (0 .. 1)
+    pub senkrecht: f64,
     /// the engines: the afterburner, the dry push (left, right)
     pub nb: [f64; 2],
     pub gas: [f64; 2],
@@ -1769,16 +1902,6 @@ pub fn streuen(r: Vec3, nr: u32, um: f64) -> Vec3 {
     let quer = r.any_perpendicular();
     let hoch = r.cross(quer);
     (r + quer * (z(0) * um) + hoch * (z(1) * um)).normalize_or_zero()
-}
-
-/// a cloud of smoke lies between two places
-pub fn verdeckt(wolken: &[(Vec3, f64)], a: Vec3, b: Vec3) -> bool {
-    let w = b - a;
-    let l2 = w.dot(w).max(1e-9);
-    wolken.iter().any(|&(m, r)| {
-        let t = clamp((m - a).dot(w) / l2, 0.0, 1.0);
-        (a + w * t - m).length() < r
-    })
 }
 
 /// the bow machine gun's muzzle and where it points

@@ -1,0 +1,72 @@
+// (Munster) Das Heizhaus der Kaserne, 18 x 12 m: rechts (+x) der Bau aus dunklem Klinker mit hohen Fenstern und einem Tor, 7,2 m hoch, links daneben
+// der gemauerte Schornstein, 24 m, mit Ringen aus Eisen und einer Leiter, dahinter ein Öltank in seiner Wanne.  Die Kästen in masse.jfs.
+//   modeltool heizhaus.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let k = import("kasernenbau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Heizhaus")
+mat.nimm(["klinker", "klinker_dunkel", "klinker_sockel", "sichtbeton", "dachpappe", "blech_tor", "zink", "stahl", "stahl_gelb", "stahl_weiss", "stahl_dunkel", "fensterrahmen", "fensterglas", "tuer", "leuchte", "farbe_weiss", "farbe_schwarz", "farbe_rot", "rost"])
+let s = b.neu()
+let H = 6.9
+let um = fn(m) { return m.move(2.7, 0, 0) }
+let v = fn(m) { return um(b.vorn(6)(m)) }
+let h = fn(m) { return um(b.hinten(-6)(m)) }
+let hoch = [{x: x, y: 1.5, b: 1.7, h: 4.2, fl: 3, spr: 5, rahmen: "stahl_dunkel"} for x in [-4.4, 1.5, 4.4]]
+let hhint = [{x: x, y: 1.5, b: 1.7, h: 4.2, fl: 3, spr: 5, rahmen: "stahl_dunkel"} for x in [-4.4, -1.45, 1.45, 4.4]]
+k.mauer(s, v, 12.6, -0.4, H, [{x: -1.55, y: 0.0, b: 2.8, h: 3.4, art: "tor"}], hoch, "klinker_dunkel")
+k.mauer(s, h, 12.6, -0.4, H, [], hhint, "klinker_dunkel")
+k.mauer(s, fn(m) { return um(b.links(6.3)(m)) }, 11.4, -0.4, H, [], [{x: x, y: 1.5, b: 1.7, h: 4.2, fl: 3, spr: 5, rahmen: "stahl_dunkel"} for x in [-3.2, 0.0, 3.2]], "klinker_dunkel")
+k.mauer(s, fn(m) { return um(b.rechts(-6.3)(m)) }, 11.4, -0.4, H, [{x: 3.2, y: 0.0, b: 1.1, h: 2.2}], [{x: -2.6, y: 1.5, b: 1.7, h: 4.2, fl: 3, spr: 5, rahmen: "stahl_dunkel"}], "klinker_dunkel")
+k.sturz(s, v, hoch, "klinker", 0.26)
+k.sturz(s, h, hhint, "klinker", 0.26)
+b.dazu(s, "gesims", "sichtbeton", um(geom.region([[[-6.38, -6.08], [6.38, -6.08], [6.38, 6.08], [-6.38, 6.08]], [[-6.2, -5.9], [6.2, -5.9], [6.2, 5.9], [-6.2, 5.9]]], 0.22).rotate_x(-90).move(0, 6.2, 0)))
+b.dazu(s, "attika", "zink", um(geom.region([[[-6.36, -6.06], [6.36, -6.06], [6.36, 6.06], [-6.36, 6.06]], [[-5.94, -5.64], [5.94, -5.64], [5.94, 5.64], [-5.94, 5.64]]], 0.05).rotate_x(-90).move(0, H, 0)))
+b.dazu(s, "dachpappe", "dachpappe", um(kasten(-6.02, H - 0.35, -5.72, 6.02, H - 0.20, 5.72)))
+b.dazu(s, "luefter", "zink", um(geom.merge([geom.cylinder(0.28, 0.6, 16).move(x, H - 0.25, 1.0) for x in [-3.0, 0.0, 3.0]] + [geom.cone(0.46, 0.22, 16, 0.10).move(x, H + 0.35, 1.0) for x in [-3.0, 0.0, 3.0]])))
+k.schrift(s, v, -1.55, 4.45, "HEIZHAUS", 0.40)
+b.wandlampe(s, v, -1.55, 3.75)
+// ---- der Schornstein: ein Sockel, darüber rund und nach oben schlanker, der Fuchs aus dem Haus, Ringe, Leiter, oben ein Kranz
+let CX = -6.8
+let CZ = 1.0
+let rad = fn(y) { return 1.02 - 0.42 * (y - 3.0) / 21.0 }
+b.dazu(s, "schornstein sockel", "klinker_dunkel", kasten(CX - 1.25, -0.4, CZ - 1.25, CX + 1.25, 3.0, CZ + 1.25))
+b.dazu(s, "schornstein kappe", "sichtbeton", kasten(CX - 1.32, 3.0, CZ - 1.32, CX + 1.32, 3.12, CZ + 1.32, 0.03))
+b.dazu(s, "schornstein", "klinker", geom.lathe([[0.0, 3.1], [rad(3.1), 3.1], [rad(22.6), 22.6], [rad(22.6) + 0.10, 22.9], [rad(22.6) + 0.10, 23.6], [rad(22.6) + 0.02, 24.0], [0.42, 24.0], [0.42, 22.0], [0.0, 22.0]], 24).move(CX, 0, CZ))
+b.dazu(s, "schornstein ring", "rost", geom.merge([geom.lathe([[rad(y) - 0.02, y], [rad(y) + 0.025, y], [rad(y + 0.12) + 0.025, y + 0.12], [rad(y + 0.12) - 0.02, y + 0.12], [rad(y) - 0.02, y]], 24).move(CX, 0, CZ) for y in [6.0, 9.0, 12.0, 15.0, 18.0, 21.0]]))
+b.dazu(s, "schornstein band", "farbe_rot", geom.merge([geom.lathe([[rad(y) - 0.02, y], [rad(y) + 0.008, y], [rad(y + 1.2) + 0.008, y + 1.2], [rad(y + 1.2) - 0.02, y + 1.2], [rad(y) - 0.02, y]], 24).move(CX, 0, CZ) for y in [19.6]]))
+b.dazu(s, "fuchs", "klinker_dunkel", kasten(CX + 1.25, 1.2, CZ - 0.7, -3.6, 2.7, CZ + 0.7))
+let lt = []
+for i in 0..62 {
+  let y = 3.4 + 0.31 * i
+  lt.push(geom.sweep(profile.circle(0.012, 6), [[CX - 0.18, y, CZ - rad(y) + 0.02], [CX - 0.18, y, CZ - rad(y) - 0.16], [CX + 0.18, y, CZ - rad(y) - 0.16], [CX + 0.18, y, CZ - rad(y) + 0.02]]))
+}
+b.dazu(s, "steigeisen", "stahl_dunkel", geom.merge(lt))
+b.dazu(s, "blitzableiter", "zink", geom.merge(geom.cylinder(0.012, 1.6, 6).move(CX + 0.55, 23.6, CZ), geom.sweep(profile.circle(0.008, 6), [[CX + rad(3.1) + 0.02, 3.12, CZ], [CX + rad(22.6) + 0.015, 22.6, CZ], [CX + rad(22.6) + 0.115, 22.9, CZ], [CX + rad(22.6) + 0.115, 23.6, CZ], [CX + 0.555, 24.02, CZ]])))
+// ---- der Tank hinter dem Schornstein, in einer Wanne, mit Rohr zum Haus
+b.dazu(s, "wanne", "sichtbeton", geom.region([[[-8.9, 1.0], [-4.2, 1.0], [-4.2, 5.4], [-8.9, 5.4]], [[-8.7, 1.2], [-4.4, 1.2], [-4.4, 5.2], [-8.7, 5.2]]], 1.0).rotate_x(-90).move(0, -0.3, 0))
+b.dazu(s, "wanne boden", "sichtbeton", kasten(-8.75, -0.3, -5.25, -4.35, 0.05, -1.15))
+b.dazu(s, "tank", "stahl_weiss", geom.lathe([[0, 0], [0.55, 0.02], [0.95, 0.16], [1.05, 0.38], [1.05, 3.2], [0.95, 3.42], [0.55, 3.56], [0, 3.58]], 24).rotate_z(-90).move(-8.35, 1.55, -3.2))
+b.dazu(s, "tank fuss", "stahl_dunkel", geom.merge([kasten(x - 0.08, 0.05, -4.0, x + 0.08, 0.72, -2.4) for x in [-7.6, -5.6]]))
+b.dazu(s, "tank dom", "stahl_dunkel", geom.merge(geom.cylinder(0.28, 0.16, 18).move(-6.6, 2.56, -3.2), geom.cylinder(0.03, 0.8, 8).move(-7.4, 2.5, -3.2)))
+b.dazu(s, "tank rohr", "stahl_gelb", geom.sweep(profile.circle(0.045, 10), [[-6.0, 2.55, -3.2], [-6.0, 2.95, -3.2], [-3.85, 2.95, -3.2], [-3.55, 2.95, -3.2]]))
+b.fallrohr(s, 8.7, 6.058, 0.02, 6.2)
+b.fallrohr(s, -3.3, -6.058, 0.02, 6.2)
+b.fertig(s)
+b.regeln()
+k.hausregeln()
+model.allow("schornstein*", ["schornstein*", "fuchs", "steigeisen", "blitzableiter"], 0.5)
+model.allow("fuchs", ["wand", "schornstein*"], 0.2)
+model.allow("attika", ["wand", "gesims"], 0.1)
+model.allow("dachpappe", ["wand", "luefter"], 0.2)
+model.allow("tank*", ["tank*", "wand", "wanne*"], 0.3)
+model.allow("wanne*", "wanne*", 0.1)
+model.allow("blitzableiter", "blitzableiter", 0.1)
+model.exempt(["steigeisen", "blitzableiter", "tank*", "attika", "luefter"], ["free_end", "floats"])
+model.exempt(["wanne", "schornstein ring", "schornstein band"], ["open"])
+model.expect_fit()
+model.budget(30000)
+model.camera("vorn", [4, 1.75, 34], [-1, 9.5, 0], 66, 1500, 1300)
+model.camera("schraeg", [-20, 9, 20], [0, 5, 0], 58, 1600, 1000)
+model.camera("hinten", [-20, 6, -18], [-1, 5, 0], 58, 1600, 1000)

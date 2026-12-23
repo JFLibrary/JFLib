@@ -1,0 +1,120 @@
+// (Munster) Die Form des BMP-2: der Umriss der Wanne und das Werkzeug, das Wanne, Kampfraum, Turm, Gelenke und Wracks teilen: auf Bug, Flanke, Heck
+// und Dach setzen, Winkelspiegel, Gitter, Schäkel.
+
+let M = import("bmp_2_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let kiste = wz.kiste
+let zy = wz.zy
+
+// ---- die Wanne: zwischen den Ketten (halbe Breite, Boden), über ihnen (Unterseite, halbe Breite unten), das Dach mit seiner halben Breite; die Flanke
+// neigt sich dazwischen um 14 Grad
+let WU = 1.060
+let YU = 0.420
+let YS = 1.100
+let WO = 1.400
+let YD = M.DACH
+let WD = 1.257
+let TG = 0.25536
+let NEIGUNG = 14.325
+let SNS = 0.24742
+let CSS = 0.96891
+let HZ = -3.225                       // die Heckplatte
+// der spitze Bug: die Kante zum Dach, die Nase, der Boden; in der Draufsicht läuft er vorn zusammen
+let BZ = 1.420
+let NZ = 3.330
+let NY = 1.170
+let UZ = 2.180
+let BW = 14.389
+let SN = 0.24850
+let CS = 0.96863
+let UW = 33.111                       // der Unterbug
+let USN = 0.54627
+let UCS = 0.83761
+let SPITZ = [[1.400, 2.550], [0.990, 3.330]]
+// der Kampfraum hinter dem Turm: halbe Breite unten und oben, Boden, die Stufe über den Ketten, Decke, z von bis; die Türen (x innen, außen, y unten, oben)
+let RAUM = [1.015, 1.200, 0.560, 1.135, 1.622, -3.180, -1.680]
+let TOR = [0.050, 0.735, 0.765, 1.500]
+// die Dachluken links: x innen, außen, z hinten, vorn
+let DACHLUKE = [0.082, 0.772, -2.985, -1.735]
+/// die Schießscharten in der Flanke [z], links und rechts; ihre Höhe
+let SCHARTEN = [-1.900, -2.350, -2.800]
+let SCHARTE_Y = 1.375
+
+fn _raumteile(e) {
+  let r = RAUM
+  let l = r[5] - (e > 0 ? 0.6 : 0.0)
+  return [kiste(-r[0] + e, r[2] + e, l, r[0] - e, r[4] - e, r[6] - e), kiste(-r[1] + e, r[3] + e, l, r[1] - e, r[4] - e, r[6] - e)]
+}
+fn _tore() { return [kiste(TOR[0], TOR[2], HZ - 0.2, TOR[1], TOR[3], HZ + 0.2), kiste(-TOR[1], TOR[2], HZ - 0.2, -TOR[0], TOR[3], HZ + 0.2)] }
+fn _dachloecher() { let l = DACHLUKE; return [kiste(l[0], 1.55, l[2], l[1], 2.0, l[3]), kiste(-l[1], 1.55, l[2], -l[0], 2.0, l[3])] }
+
+/// die Stücke des Rumpfs, konvex: das Prisma zwischen den Ketten mit dem Bug, der breite Kasten über ihnen (1 bis 2 mm versetzt, wo zwei Flächen sonst
+/// in einer Ebene lägen)
+fn stuecke() {
+  let s = SPITZ
+  let plan = geom.prism([[-s[0][0], -4], [s[0][0], -4], [s[0][0], s[0][1]], [s[1][0], s[1][1] + 0.01], [-s[1][0], s[1][1] + 0.01], [-s[0][0], s[0][1]]], 3)
+  let quer = geom.extrude([[-WO, YS - 0.01], [WO, YS - 0.01], [WO, YS], [WD, YD + 0.0001], [-WD, YD + 0.0001], [-WO, YS]], 9)
+  return [
+    geom.intersection(zy([[HZ + 0.002, 0.545], [-3.090, YU], [UZ, YU], [NZ, NY], [2.600, NY + (NZ - 2.600) * 0.25654 - 0.002], [1.500, 1.500], [HZ + 0.002, 1.500]], -WU, WU), plan),
+    geom.intersection(zy([[HZ, YS], [NZ - 0.1073, YS], [NZ, NY], [BZ, YD], [HZ, YD]], -WO, WO), quer, plan)]
+}
+/// der Rumpf mit Kampfraum, Hecktüren und Dachluken; loecher: was ihm noch fehlt (die Wracks)
+fn rumpf(loecher = []) { return geom.difference([geom.union(stuecke())] + _raumteile(0.0) + _tore() + _dachloecher() + loecher) }
+/// die Auskleidung des Kampfraums: 12 mm dicke helle Wände
+fn auskleidung(loecher = []) { return geom.difference([geom.union(_raumteile(0.0))] + _raumteile(0.012) + _dachloecher() + loecher) }
+
+// ---- auf die Flächen: m steht auf y = 0, vorn +z (Bug, Dach), oder es steht mit dem Rücken auf z = 0 in der xy-Ebene und schaut nach +z (Flanke, Heck)
+
+/// auf den Bug, s Meter unter die Kante zum Dach
+fn auf_bug(m, x, s) { return m.rotate_x(BW).move(x, YD - s * SN, BZ + s * CS) }
+fn bugpunkt(x, s, ab = 0.0) { return [x, YD - s * SN + ab * CS, BZ + s * CS + ab * SN] }
+/// unter die Nase, s Meter nach hinten
+fn unter_bug(m, x, s) { return m.rotate_x(180 - UW).move(x, NY - s * USN, NZ - s * UCS) }
+/// an die linke Flanke
+fn an_seite(m, y, z, ab = 0.0) { return m.rotate_x(-NEIGUNG).rotate_y(90).move(WO - (y - YS) * TG + ab * CSS, y + ab * SNS, z) }
+fn seite_x(y) { return WO - (y - YS) * TG }
+/// ans Heck
+fn an_heck(m, x, y, ab = 0.0) { return m.rotate_y(180).move(x, y, HZ - ab) }
+fn auf_dach(m, x, z) { return m.move(x, YD, z) }
+
+// ---- kleines Werkzeug
+
+/// ein Winkelspiegel auf y = 0, er schaut nach +z: der Block unter seinem Schirm, das Glas (ein Klotz bis hinter das Auge des Fahrers: von innen
+/// sieht er hindurch) -> [Block, Glas]
+fn winkelspiegel(b = 0.170, h = 0.080, t = 0.085) {
+  return [geom.merge(zy([[-t / 2, -0.015], [t / 2, -0.015], [t / 2, h * 0.18], [t / 2 - 0.012, h * 0.22], [t / 2 - 0.012, h * 0.84], [t / 2 + 0.004, h * 0.90], [t / 2, h], [-t / 2 + 0.015, h], [-t / 2, h * 0.75]], -b / 2, b / 2), kiste(-b / 2 - 0.012, -0.015, -t / 2 - 0.008, b / 2 + 0.012, 0.010, t / 2 + 0.010).bevel(0.003, 1)),
+    kiste(-b / 2 + 0.014, h * 0.24, -t / 2 + 0.012, b / 2 - 0.014, h * 0.82, t / 2 - 0.006)]
+}
+/// ein Schraubenkranz auf einem Rechteck: na und nb je Seite, der Rand a x b (x, z), auf y = 0
+fn schrauben(a, b, na, nb, r = 0.010, h = 0.009) {
+  let l = []
+  for i in 0..na { for s in [-1, 1] { l.push(wz.schraube(r, h).move(-a / 2 + a * i / math.max(na - 1, 1), 0, s * b / 2)) } }
+  for i in 1..nb - 1 { for s in [-1, 1] { l.push(wz.schraube(r, h).move(s * a / 2, 0, -b / 2 + b * i / (nb - 1))) } }
+  return geom.merge(l)
+}
+/// ein Gitter auf y = 0, die Mitte im Ursprung, b breit (x), l lang (z): Rahmen mit Stegen, Grund, n Lamellen quer
+fn gitter(b, l, n, stege = 2, hoch = 0.024, w = 40) {
+  let lam = []
+  for k in 0..n { lam.push(geom.box(b - 0.05, 0.026, 0.006).rotate_x(-w).move(0, 0.000, -l / 2 + 0.03 + (l - 0.06) * (k + 0.5) / n)) }
+  let st = [wz.platte([wz.runde(-b / 2, -l / 2, b / 2, l / 2, 0.02, 2), wz.runde(-b / 2 + 0.028, -l / 2 + 0.028, b / 2 - 0.028, l / 2 - 0.028, 0.008, 2)], -0.004, hoch + 0.004)]
+  for k in 1..stege + 1 { let x = -b / 2 + b * k / (stege + 1); st.push(kiste(x - 0.006, -0.002, -l / 2 + 0.02, x + 0.006, hoch + 0.002, l / 2 - 0.02)) }
+  return [geom.merge(st), kiste(-b / 2 + 0.02, -0.003, -l / 2 + 0.02, b / 2 - 0.02, 0.002, l / 2 - 0.02), geom.merge(lam)]
+}
+/// ein Schäkel am Auge bei (x, y, z): der Bolzen quer, der Bügel hängt
+fn schaekel(x, y, z) {
+  return geom.merge(wz.rohr_durch(0.015, [[x - 0.060, y, z], [x + 0.060, y, z]], 8),
+    geom.sweep(profile.circle(0.013, 7), [[x - 0.047, y + 0.018, z], [x - 0.047, y - 0.056, z], [x - 0.028, y - 0.098, z], [x + 0.028, y - 0.098, z], [x + 0.047, y - 0.056, z], [x + 0.047, y + 0.018, z]], false, 60))
+}
+/// eine Hebeöse auf y = 0, quer zu z
+fn oese() { return geom.region([[[-0.055, -0.01], [0.055, -0.01], [0.036, 0.052], [-0.036, 0.052]], wz.kreis(0, 0.024, 0.015, 10)], 0.022, {bevel: 0.003}).move(0, 0, -0.011) }
+/// eine Klammer um ein Seil oder einen Stiel: auf y = 0, quer zu z
+fn klammer(b = 0.05, h = 0.040) { return kiste(-b / 2, -0.004, -0.011, b / 2, h, 0.011).bevel(0.004, 1) }
+
+/// ein Lukendeckel auf y = 0, die Mitte im Ursprung, a breit (x), b lang (z), Ecken r: der Deckel mit seiner Prägung -> Mesh; das Polster darunter
+fn deckel(a, b, r = 0.09) {
+  let u = fn(e, q) { return wz.runde(-a / 2 + e, -b / 2 + e, a / 2 - e, b / 2 - e, q, 4) }
+  return geom.merge(wz.platte([u(0.0, r)], 0.000, 0.024, 0.008), wz.platte([u(0.070, math.max(r - 0.045, 0.02))], 0.022, 0.010, 0.004))
+}
+fn polster(a, b, r = 0.07) { return wz.platte([wz.runde(-a / 2 + 0.045, -b / 2 + 0.045, a / 2 - 0.045, b / 2 - 0.045, r, 4)], -0.026, 0.027, 0.004) }
+/// der Rahmen, auf dem er liegt
+fn lukenring(a, b, r = 0.09) { return wz.platte([wz.runde(-a / 2 - 0.022, -b / 2 - 0.022, a / 2 + 0.022, b / 2 + 0.022, r + 0.02, 4), wz.runde(-a / 2 + 0.030, -b / 2 + 0.030, a / 2 - 0.030, b / 2 - 0.030, math.max(r - 0.03, 0.015), 4)], -0.004, 0.018, 0.004) }

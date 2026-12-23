@@ -1,0 +1,66 @@
+// (Munster) Die Maße des Leclerc: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und
+// Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: die Wanne 6,88 m lang, mit dem Rohr nach vorn 9,87 m, 3,60 m breit (3,71 m über die Spiegel), 2,53 m bis zum Turmdach.
+let NAME = "Leclerc"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk (dieselben Zahlen wie MASSE in leclerc_fahrwerk.jfs): sechs Doppelrollen je Seite, 69 cm im Durchmesser, auf 4,32 m
+let ACHSEN_Z = [2.160, 1.296, 0.432, -0.432, -1.296, -2.160]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.345
+let ROLLE_Y = 0.435
+let AUS = 0.15
+let EIN = 0.20
+let SPUR = 1.3975
+let ARM = 0.420
+let ARM_X = 1.090
+let ARM_Y = 0.620
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: Glieder zu 160 mm, 635 mm breit, mit Gummipolstern
+let GLIEDER = 87
+let TEILUNG = 0.160
+let KETTENBREITE = 0.635
+let BOLZEN_Y = 0.055
+let AUF_ROLLE = 0.035
+let DURCHHANG = 0.012
+let ZAEHNE = 12
+let TRIEB = [-2.930, 0.765]
+let LEIT = [2.952, 0.745]
+let LEIT_R = 0.285
+let STUETZROLLEN = [[1.728, 0.960, 0.090], [0.0, 0.960, 0.090], [-1.728, 0.960, 0.090]]
+
+// ---- Wanne, Turm, Rohr
+let DACH = 1.500
+let TURM_X = 0.0
+let TURM_Z = 0.050
+let ZAPFEN = [0.450, 1.100]
+let MUENDUNG = 5.260
+let MUENDUNGEN = [[0.0, 0.0, 5.260]]
+let RUECKLAUF = 0.440
+let KUPPEL = [0.600, -0.300]
+let KUPPEL_Y = 1.125
+let LUKE = [0.600, 1.142, -0.672, 0, 100]
+let ANTENNEN = [[1.080, 1.050, -2.270], [-1.080, 1.050, -2.270]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.560, 1.362, 2.560]
+let OPTIK = [-0.750, 0.480, 0.520]
+let TURM_MG = [0.262, 0.020, 0.690]
+let BUG_MG = nil
+let WANNE_MITTE = [0.0, 1.010, -0.080]
+let WANNE_HALB = [1.850, 0.470, 3.480]
+let TURM_MITTE = [0.0, 0.540, -0.550]
+let TURM_HALB = [1.480, 0.480, 2.250]
+
+// ---- was sich bewegt: die Luke des Richtschützen (rechts im Turmdach, sie klappt nach hinten), die Luke des Fahrers (sie schwenkt nach hinten links)
+let GELENKE = [
+  {name: "richtluke", an: "turm", ort: [-0.600, 1.067, -0.628], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "fahrerluke", an: "wanne", ort: [0.930, 1.3867, 2.1713], achse: [0, -0.959739, -0.280893], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+// ---- die Nebelwerfer in den Seiten des Turms, im Bezug des Turms: [x, y, z, Gier, Höhe], sieben je Seite
+let NEBEL = [[1.440, 0.430, -1.095, 60, 24], [1.440, 0.430, -1.212, 74, 24], [1.440, 0.430, -1.328, 88, 24], [1.440, 0.430, -1.445, 102, 24], [1.430, 0.640, -1.150, 66, 36], [1.430, 0.640, -1.270, 82, 36], [1.430, 0.640, -1.390, 98, 36],
+  [-1.440, 0.430, -1.095, -60, 24], [-1.440, 0.430, -1.212, -74, 24], [-1.440, 0.430, -1.328, -88, 24], [-1.440, 0.430, -1.445, -102, 24], [-1.430, 0.640, -1.150, -66, 36], [-1.430, 0.640, -1.270, -82, 36], [-1.430, 0.640, -1.390, -98, 36]]
+let INSASSEN = []

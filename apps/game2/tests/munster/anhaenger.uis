@@ -21,7 +21,7 @@ keydown space
 wait 900
 keyup space
 wait 300
-expect text:"[V]  Geschütz anhängen" exists
+expect text:"V: Geschütz anhängen" exists
 key v
 wait 1800
 shot build/anhaenger_haengt.png

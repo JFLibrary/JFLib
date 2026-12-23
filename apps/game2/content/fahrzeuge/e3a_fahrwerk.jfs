@@ -1,0 +1,137 @@
+// (Munster) Das Fahrwerk der E-3A: das Bugbein (es klappt nach vorn), die zwei Hauptbeine mit je vier Rädern (sie klappen nach innen unter den Boden der
+// Kabine; was die Räder trägt, fährt dabei einen halben Meter aus), die Räder für sich, die Klappen: zwei lange am Bug, zwei große unter dem Bauch,
+// die nur offen sind, solange die Beine sich bewegen.  Jede Gruppe im Bezug ihres Gelenks, ausgefahren, so wie sie am Boden steht.
+
+let M = import("e3a_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let pf = import("pegasus_form.jfs")
+let pz = import("pegasus_zelle.jfs")
+let fo = import("e3a_form.jfs")
+let ze = import("e3a_zelle.jfs")
+let fl = import("e3a_fluegel.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let zahl = ze.zahl
+let W = ze.WEISS
+let S = ze.STAHL
+let BL = ze.BLANK
+let G = ze.GUMMI
+
+fn bein_bug() {
+  let y = zahl("rad bug").ort[1]
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.merge(um_x([[0, -0.416], [0.044, -0.416], [0.044, 0.416], [0, 0.416]], 12), um_x([[0, -0.150], [0.090, -0.150], [0.090, 0.150], [0, 0.150]], 18)), S, "bolzen")
+  add(geom.lathe([[0, -1.080], [0.078, -1.080], [0.094, -1.062], [0.094, -0.990], [0.078, -0.970], [0.078, -0.140], [0.092, -0.080], [0.092, 0.0], [0, 0.0]], 20, 35), W, "zylinder")
+  add(geom.cylinder(0.056, 0.560, 16).move(0, y + 0.020, 0), BL, "kolben")
+  add(geom.merge(geom.lathe([[0, y - 0.070], [0.070, y - 0.070], [0.082, y - 0.040], [0.082, y + 0.090], [0.062, y + 0.130], [0, y + 0.130]], 16, 35), um_x([[0, -0.270], [0.036, -0.270], [0.036, 0.270], [0, 0.270]], 14).move(0, y, 0)), W, "achse")
+  add(geom.merge(rohr_durch(0.018, [[0, -1.020, -0.084], [0, -1.230, -0.220], [0, y + 0.110, -0.070]], 8), um_x([[0, -0.046], [0.027, -0.046], [0.027, 0.046], [0, 0.046]], 10).move(0, -1.230, -0.220)), S, "schere")
+  // die Knickstrebe nach hinten oben, zwei Scheinwerfer, die Lenkzylinder, die Leitung
+  add(geom.merge([rohr_durch(0.022, [[s * 0.076, -0.700, -0.040], [s * 0.084, -0.180, -0.230]], 8) for s in [1, -1]] + [um_x([[0, -0.110], [0.028, -0.110], [0.028, 0.110], [0, 0.110]], 10).move(0, -0.180, -0.230)]), W, "strebe")
+  add(geom.merge([um_z([[0, 0.066], [0.040, 0.068], [0.078, 0.112], [0.084, 0.150], [0.076, 0.150], [0.070, 0.124], [0, 0.112]], 16, 40).move(s * 0.105, -0.800, 0.010) for s in [1, -1]] + [kiste(-0.130, -0.836, 0.056, 0.130, -0.764, 0.086).bevel(0.006, 1)]), S, "scheinwerfer")
+  add(geom.merge([um_z([[0, 0.118], [0.070, 0.124], [0.073, 0.144], [0, 0.151]], 16, 40).move(s * 0.105, -0.800, 0.010) for s in [1, -1]]), "panzer_glas", "scheinwerfer glas")
+  add(geom.merge([um_x([[0, 0.055], [0.032, 0.055], [0.032, 0.210], [0, 0.210]], 10).move(0, -0.940, 0.050), um_x([[0, -0.210], [0.032, -0.210], [0.032, -0.055], [0, -0.055]], 10).move(0, -0.940, 0.050)]), BL, "lenkung")
+  add(rohr_durch(0.008, [[0.066, -0.14, -0.050], [0.090, -0.50, -0.050], [0.076, -0.90, -0.060], [0.096, -1.16, -0.066], [0.070, y + 0.12, -0.050]], 6), G, "leitung")
+  return t
+}
+/// das Hauptbein: der Zylinder mit seinen Streben; der Kolben mit dem Balken ist ein eigenes Gelenk
+fn bein_haupt() {
+  let g = zahl("bein links")
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.merge(um_z([[0, -0.316], [0.064, -0.316], [0.064, 0.316], [0, 0.316]], 16), um_z([[0, -0.170], [0.128, -0.170], [0.128, 0.170], [0, 0.170]], 20)), S, "bolzen")
+  add(geom.lathe([[0, -1.140], [0.112, -1.140], [0.134, -1.118], [0.134, -1.040], [0.114, -1.016], [0.114, -0.180], [0.132, -0.100], [0.132, 0.0], [0, 0.0]], 24, 35), W, "zylinder")
+  // die Knickstrebe nach vorn oben, die Seitenstrebe nach innen, Leitungen
+  add(geom.merge(rohr_durch(0.034, [[0, -0.900, 0.090], [0, -0.300, 0.250], [0, -0.060, 0.262]], 10), um_x([[0, -0.050], [0.048, -0.050], [0.048, 0.050], [0, 0.050]], 12).move(0, -0.060, 0.252)), W, "strebe")
+  add(geom.merge(rohr_durch(0.026, [[-0.080, -0.860, -0.02], [-0.190, -0.300, -0.02], [-0.090, -0.200, -0.02]], 8), um_z([[0, -0.070], [0.036, -0.070], [0.036, 0.030], [0, 0.030]], 12).move(-0.190, -0.300, 0)), W, "seitenstrebe")
+  add(geom.merge(rohr_durch(0.010, [[-0.090, -0.16, -0.080], [-0.096, -0.60, -0.090], [-0.100, -1.08, -0.106], [-0.080, -1.13, -0.080]], 6), rohr_durch(0.010, [[-0.090, -0.16, 0.080], [-0.096, -0.66, 0.090], [-0.100, -1.08, 0.106], [-0.080, -1.13, 0.080]], 6)), G, "leitungen")
+  // die Verkleidung am Bein: eingefahren schließt sie den Schlitz im Flügel, sie hat deshalb dessen Form
+  let zu = fn(m) { return m.move(-g.ort[0], -g.ort[1], -g.ort[2]).rotate(-g.bis, vec(g.achse)) }
+  let z0 = fl.SCHLITZ[2] - 0.010
+  let z1 = fl.SCHLITZ[3] + 0.010
+  let zs = [z0 + (z1 - z0) * k / 3 for k in 0..4]
+  let r = [[pf.auf(fo.FLUEGEL, x, z, -1) for z in zs] for x in [2.400, 2.580, 2.750, 2.900]]
+  let m = cage.loft(r, false).solidify(0.012).mesh(0)
+  add(zu((m.check().outward ? m : m.flip()).smooth(40)), ze.U, "verkleidung")
+  add(zu(geom.merge([kiste(2.43, pf.auf(fo.FLUEGEL, 2.65, z, -1).y + 0.004, z - 0.012, 2.87, pf.auf(fo.FLUEGEL, 2.65, z, -1).y + 0.040, z + 0.012) for z in [-1.02, -1.38]])), W, "verkleidung rahmen")
+  let ya = pf.auf(fo.FLUEGEL, 2.65, -1.2, -1).y
+  add(zu(geom.merge([rohr_durch(0.016, [[x, ya + 0.02, z], [x, g.ort[1] - 0.06, -1.2 + (z + 1.2) * 0.45]], 6) for x in [2.52, 2.80] for z in [-1.02, -1.38]])), S, "halter")
+  return t
+}
+/// der Kolben mit dem Balken und den zwei Achsen (links)
+fn kolben() {
+  let y = zahl("rad vorn links").ort[1]
+  let a = zahl("rad vorn links").ort[2]
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.cylinder(0.082, -y - 0.420, 20).move(0, y + 0.020, 0), BL, "kolben")
+  add(wz.zy([[a + 0.10, y - 0.070], [a + 0.10, y + 0.070], [0.260, y + 0.130], [-0.260, y + 0.130], [-a - 0.10, y + 0.070], [-a - 0.10, y - 0.070], [-0.260, y - 0.110], [0.260, y - 0.110]], -0.095, 0.095).bevel(0.018, 1), W, "balken")
+  add(geom.lathe([[0, y + 0.100], [0.120, y + 0.100], [0.134, y + 0.130], [0.120, y + 0.220], [0.092, y + 0.250], [0, y + 0.250]], 20, 35), W, "kopf")
+  add(geom.merge([um_x([[0, -0.560], [0.054, -0.560], [0.054, 0.560], [0, 0.560]], 16).move(0, y, s * a) for s in [1, -1]]), S, "achsen")
+  add(geom.merge([um_x([[0, -0.225], [0.170, -0.225], [0.170, -0.125], [0, -0.125]], 20).move(0, y, s * a) for s in [1, -1]] + [um_x([[0, 0.125], [0.170, 0.125], [0.170, 0.225], [0, 0.225]], 20).move(0, y, s * a) for s in [1, -1]]), ze.DUNKEL, "bremsen")
+  // die Schere hinten, der Dämpfer, der den Balken hält, die Stangen der Bremsen, die Leitungen am Balken
+  add(geom.merge(rohr_durch(0.022, [[0, -1.090, -0.120], [0, -1.360, -0.330], [0, y + 0.200, -0.100]], 8), um_x([[0, -0.056], [0.032, -0.056], [0.032, 0.056], [0, 0.056]], 10).move(0, -1.360, -0.330)), S, "schere")
+  add(geom.merge(rohr_durch(0.026, [[0.0, y + 0.250, 0.070], [0.0, y + 0.150, 0.400]], 8), rohr_durch(0.016, [[0.0, y + 0.150, 0.400], [0.0, y + 0.080, 0.600]], 8)), BL, "daempfer")
+  add(geom.merge([rohr_durch(0.013, [[s * 0.112, y - 0.120, a], [s * 0.112, y - 0.120, -a]], 6) for s in [1, -1]]), S, "bremsstangen")
+  add(geom.merge([rohr_durch(0.009, [[s * 0.080, y + 0.240, -0.060], [s * 0.112, y + 0.120, -0.200], [s * 0.112, y + 0.090, -a + 0.09]], 6) for s in [1, -1]] + [rohr_durch(0.009, [[s * 0.080, y + 0.240, 0.060], [s * 0.112, y + 0.120, 0.220], [s * 0.112, y + 0.090, a - 0.09]], 6) for s in [1, -1]]), G, "leitungen")
+  return t
+}
+fn _paar(l, x) { return [teil(geom.merge(t.m.move(x, 0, 0), t.m.rotate_y(180).move(-x, 0, 0)), t.mat, t.name) for t in l] }
+fn rad_bug() { return _paar(lw.rad(M.ROLLE_R_B, 0.240, 0.200, G, W, BL, 26), 0.215) }
+fn rad_haupt() { return _paar(lw.rad(M.ROLLE_R, M.REIFEN, 0.255, G, W, BL, 26), 0.420) }
+
+/// eine Klappe des Bugschachts (links): die Haut hat die Form des Rumpfs, innen ein Rahmen; gebaut geschlossen, dann aufgeklappt
+fn klappe_bug() {
+  let g = zahl("klappe bug links")
+  let b = ze.BUGSCHACHT
+  let za = b[1] - 0.004
+  let zb = b[2] + 0.004
+  let auf = fn(m) { return m.move(-g.ort[0], -g.ort[1], -g.ort[2]).rotate(-g.bis, vec(g.achse)) }
+  let a = fn(x) { return fn(z) { return pz.t_bei_x(fo.RUMPF, z, x) } }
+  let t = [teil(auf(pz.blech_frei(fo.RUMPF, za, zb, a(0.003), a(b[0] - 0.004), 0.012, 0.0, 5, 0.42)), ze.U, "haut")]
+  let r = []
+  let n = 7
+  for i in 0..n { let z = za - 0.06 - (za - zb - 0.12) * i / (n - 1); r.push(pz.blech_frei(fo.RUMPF, z + 0.013, z - 0.013, a(0.030), a(b[0] - 0.060), 0.026, 0.011, 3)) }
+  for q in [[0.022, 0.044], [b[0] - 0.080, b[0] - 0.058]] { r.push(pz.blech_frei(fo.RUMPF, za - 0.04, zb + 0.04, a(q[0]), a(q[1]), 0.026, 0.011, 1, 0.42)) }
+  t.push(teil(auf(geom.merge(r)), W, "rahmen"))
+  let k = []
+  for f in [-0.40, -0.13, 0.13, 0.40] { let l = za - zb; let q = vec(g.ort) + vec(g.achse) * (f * l); k.push(lw.richten(geom.cylinder(0.014, 0.110, 8).move(0, -0.055, 0), g.achse).move(vec(g.achse) * (f * l) + vec(0, 0.010, 0))) }
+  t.push(teil(geom.merge(k), S, "scharnier"))
+  return t
+}
+/// eine der großen Klappen unter den Haupträdern (links), im Bezug ihres Scharniers in der Mitte des Bauchs; ihre Zunge schließt den Schlitz des Beins
+fn klappe_haupt() {
+  let g = zahl("klappe haupt links")
+  let q = ze.SCHACHT_ORT
+  let B = fo.BAUCH
+  let hin = fn(m) { return m.move(-g.ort[0], -g.ort[1], -g.ort[2]) }
+  let a = fn(x) { return fn(z) { return pz.t_bei_x(B, z, x) } }
+  let l = [pz.blech_frei(B, q[2] - 0.006, q[3] + 0.006, a(q[0] + 0.005), a(q[1] - 0.005), 0.014, 0.0, 10, 1.0)]
+  l.push(pz.blech_frei(B, -1.2 + q[4] - 0.006, -1.2 - q[4] + 0.006, a(q[1] - 0.006), fn(z) { return q[5] }, 0.014, 0.0, 5, 1.0))
+  let t = [teil(hin(geom.merge(l)), ze.U, "haut")]
+  // innen: die Rahmen, ein Blech mit Löchern wäre zu viel: Rippen quer, Leisten längs, eine Dichtung ringsum
+  let r = []
+  for i in 0..6 { let z = q[2] - 0.10 - (q[2] - q[3] - 0.20) * i / 5; r.push(pz.blech_frei(B, z + 0.016, z - 0.016, a(q[0] + 0.05), a(q[1] - 0.05), 0.040, 0.013, 6)) }
+  for x in [0.17, 0.78, 1.36, 1.92] { r.push(pz.blech_frei(B, q[2] - 0.06, q[3] + 0.06, a(x - 0.014), a(x + 0.014), 0.040, 0.013, 1, 1.0)) }
+  t.push(teil(hin(geom.merge(r)), W, "rahmen"))
+  let k = []
+  for z in [1.15, 0.38, -0.38, -1.15] { k.push(um_z([[0, z - 0.070], [0.018, z - 0.070], [0.018, z + 0.070], [0, z + 0.070]], 10).move(0, 0.012, 0)) }
+  t.push(teil(geom.merge(k), S, "scharnier"))
+  return t
+}
+fn gelenk(name) {
+  let links = !name.ends_with("rechts")
+  let l = []
+  if name == "bein bug" { l = bein_bug() }
+  else if name == "rad bug" { l = rad_bug() }
+  else if name.starts_with("bein") { l = bein_haupt() }
+  else if name.starts_with("kolben") { l = kolben() }
+  else if name.starts_with("rad") { l = rad_haupt() }
+  else if name.starts_with("klappe bug") { l = klappe_bug() }
+  else { l = klappe_haupt() }
+  return lw.teile(links ? l : lw.rechts(l), "gelenk ${name}")
+}

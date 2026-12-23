@@ -4699,8 +4699,8 @@ Gurts; Hülsen, die an etwas anderem als dem Boden abprallen; Treffer an Häuser
 
 ## Militär-Welle 2: der Soldat (Stand 21.12.2026)
 
-Der Wunsch des Nutzers: „Der Spieler soll sich ducken und hinlegen können (Shift und Z für hinlegen)", dazu Strg zum Laufen; und weil der Spieler jetzt Waffen
-trägt, ist er auf dem Übungsplatz ein Soldat, nicht der Mann von 1912. Dieser Teil der Welle entstand auf `claude/mil2-soldat`, neben dem Inventar und dem
+Der Wunsch des Nutzers: „Der Spieler soll sich ducken und hinlegen können (Shift und Z für hinlegen)", dazu Strg zum Laufen (seit dem 22.12.
+getauscht: Umschalt läuft, Strg duckt); und weil der Spieler jetzt Waffen trägt, ist er auf dem Übungsplatz ein Soldat, nicht der Mann von 1912. Dieser Teil der Welle entstand auf `claude/mil2-soldat`, neben dem Inventar und dem
 Schießen der Schwester. In der Stadt bleibt alles, wie es war (Umschalt läuft, `--sums` unverändert).
 
 **Der Soldat** (`content/militaer/soldat_bau.jfs`, das Modell `soldat.jfs`, gebacken als `munster_soldat`): ein Mann aus den Bausteinen der Leute
@@ -4715,12 +4715,16 @@ den Sitzen; die Besatzungen bleiben, wie sie waren.
 | Taste | | Kapsel | Kopf (Kamera) | Tempo |
 | --- | --- | --- | --- | --- |
 | – | stehen, gehen | 1,8 m | 1,62 m | 1,5 m/s |
-| Strg | laufen (nur stehend) | 1,8 m | 1,62 m | 4,5 m/s |
-| Umschalt gehalten | knien, in der Hocke gehen | 1,35 m (die Hocke des Controllers) | 1,2 m | 1,0 m/s |
+| Umschalt gehalten | laufen (nur stehend), wie in der Stadt | 1,8 m | 1,62 m | 4,5 m/s |
+| Strg gehalten | knien, in der Hocke gehen | 1,35 m (die Hocke des Controllers) | 1,2 m | 1,0 m/s |
 | Z (noch einmal Z oder Leertaste: aufstehen) | liegen, kriechen | 0,5 m um die Hüfte, dazu der Leib am Boden | 0,34 m | 0,45 m/s vorwärts, 0,3 seitwärts und zurück |
 
-- **Umschalt wird gehalten, nicht umgeschaltet**: in der Stadt läuft man mit gehaltenem Umschalt, der Finger kennt die Taste gehalten; eine Hocke ist meist kurz
-  (hinter einer Mauer, unter einem Ast, ein Blick über Deckung). Lässt man unter etwas Niedrigem los, bleibt er unten, bis Platz ist, und ein Hinweis sagt es.
+- **Umschalt läuft, Strg duckt** (der Wunsch des Nutzers nach dem Spielen, vorher umgekehrt; `app.rs` `lauf_tasten`): Umschalt läuft damit hier wie in der Stadt.
+  Beide zusammen: er duckt sich. Jede Taste des Spiels wirkt mit gehaltenem Strg oder Umschalt wie ohne. Strg+Q beendet das Spiel nur in den Menüs, nie, während
+  gespielt wird, wo auch immer der Fokus liegt. Bekommt ein anderes Fenster die Tastatur, ist keine Taste mehr gehalten. Geprüft in `--test soldat` (`tasten`) und im
+  Fenster mit `tests/munster/tasten.uis`. Was das System sich nimmt, kann das Spiel nicht aufhalten: Strg+Esc öffnet unter Windows das Startmenü.
+- **Strg wird gehalten, nicht umgeschaltet**: eine Hocke ist meist kurz (hinter einer Mauer, unter einem Ast, ein Blick über Deckung). Lässt man unter
+  etwas Niedrigem los, bleibt er unten, bis Platz ist, und ein Hinweis sagt es.
   Liegen ist ein Ort, an dem man bleibt: Z schaltet.
 - **Hinlegen** dauert 1 s, **Aufstehen** 1,15 s (aus dem Knien 0,75 und 0,8 s, Knien 0,3 s); solange geht er nicht. Springen nur stehend. Aufstehen geht nur, wo
   die Kapsel der Haltung Platz hat (unter 0,9 m bleibt er liegen, unter 1,5 m kniet er, steht aber nicht auf), Hinlegen nur, wo der Leib Platz hat.
@@ -5059,7 +5063,9 @@ weiteren Code.
 Anfluggeschwindigkeit (A400M: 360 km/h) und ab 40 m über Grund; sonst sagt ein Hinweis, warum nicht. Offen darf sie bleiben, sie bremst etwas; 12 %
 darüber oder unter 14 m schließt sie von selbst. Die **linke Maustaste** (Pad: RB) wirft die hinterste Last ab, gehalten eine nach der anderen im
 Abstand von einer Sekunde. Bei geschlossener oder halb offener Rampe, zu schnell, in Schräglage über 26 Grad, mit leerem Laderaum oder wenn die Last außerhalb
-des Platzes herunterkäme, löst sich nichts, und es steht da, warum.
+des Platzes herunterkäme, löst sich nichts, und es steht da, warum. Ebenso, was das offene Heck streifen würde (`Laderaum::faellt_frei`):
+Der Panzir-S1 (3,83 m) fliegt in der C-5 mit, ist zum Kippen über die Kante aber zu hoch. Der SPRAT (3,49 m) auch: Sein Mast ragt 5 m hinter die
+Mitte, und das Dach des Hecks fällt nach hinten ab. Beide müssen am Boden heraus.
 
 **Der Weg nach unten**: Ein kleiner Schirm zieht die Last über die Rampe, die Bremsen der Rollen halten sie dabei unter 6 m/s; an der Kante kippt sie und ist frei. Schneller
 darf sie nicht sein: Bei 8 m/s streift ein HMMWV den Heckkegel der C-160 (dort am Modell gemessen). Nach 1,2 s öffnen die großen Schirme
@@ -5125,7 +5131,7 @@ denn was in den einen passt, muss nicht in den anderen passen.
 | steigt mit | 9,8 m/s | 7,8 m/s |
 
 **Warum es nicht passt**: Wer mit einem Fahrzeug vor einer offenen Rampe steht, die er nicht hinaufkommt, liest den Grund mit Zahlen: „Zu breit für die Transall
-C-160: 3,40 m, höchstens 3,15 m.“ (`fracht::Grund`: zu schwer, kein Platz mehr, zu breit, zu hoch, zu lang; `panzer_hud::laden`). Das gilt auch für die A400M,
+C-160: 3,40 m, höchstens 2,95 m.“ (`fracht::Grund`: zu schwer, kein Platz mehr, zu breit, zu hoch, zu lang; `panzer_hud::laden`). Das gilt auch für die A400M,
 die bisher schwieg.
 
 **Wo sie steht**: auf dem Vorfeld zwischen dem Eurofighter und der A400M (x −981, z 475, Nase nach Westen, eine eigene gelbe Linie), ein HMMWV auf der Linie
@@ -5361,6 +5367,473 @@ unter Linux (WSL) `jet`, `abwurf`, `ladung`, `aufklaerung`, `lasten`, `versorgun
 **Offen**: Niemand ist sie bisher von Hand geflogen oder hat von Hand geladen. Eine Last im Laderaum lässt sich nicht einzeln verzurren, erst T sichert alle.
 Der Stapler stapelt nach Augenmaß, eine Marke für die Stelle, an der eine Last stehen wird, gibt es nicht.
 Zerdrückte Lasten sind dasselbe Modell, flacher und schief gezeichnet. Auf dem Pad liegt die Gabel nicht, sie braucht die Tastatur.
+
+## Die Modellliste (Stand 22.12.2026, in Arbeit)
+
+Der Wunsch: die Liste der Fahrzeuge, Flugzeuge und Waffen (`31_Modellliste.md`) nacheinander abarbeiten; der Fahrzeugplatz wird dafür nicht breiter,
+die Fahrzeuge stehen enger. Modelliert nach `PANZER.md`, `FAHRZEUG.md` und `WAFFE.md`, jedes mit zwei Wracks, die Passungsprüfung ohne Befund.
+
+**Der Platz.** Zwei Reihen (z = 766 und 816), immer 360 m breit: bis zwanzig Fahrzeuge stehen wie früher, bei 57 sind es 12,9 m von Mitte zu Mitte
+(`app.rs` `stellplatz`). Der Heliport hat auf derselben Fläche fünfzehn statt acht Landeplätze (47 × 55 m Abstand, `munster.rs` `PADS`). Neue Jets
+stehen auf einer eigenen Flugzeugreihe nördlich des Vorfelds (`flugplatz.rs` `LINIE`), einer neben dem anderen mit 7 m Luft.
+
+**Im Gefecht warten sie.** Was aus der Liste kommt (`Art::aus_der_liste`: alles nach dem Versorgungsanhänger in der Tabelle), bleibt auch im großen Gefecht auf dem
+Platz stehen, ohne eigene Besatzung, und zählt nicht für den Sieg (`Art::wartet`). So bleiben beide Seiten so stark, wie sie waren; fahren und
+fliegen kann der Spieler alles, auch im Gefecht.
+
+**Fahrzeuge und Flugzeuge:**
+
+| Gerät | Datei | was es kann |
+|---|---|---|
+| 2S19 Msta-S | `2s19_msta_s` | Panzerhaubitze, 152 mm, Feuerleitkarte wie die PzH 2000 |
+| AS90 | `as90` | Panzerhaubitze, 155 mm mit 39 Kaliberlängen, langsamer Turm; Feuerleitkarte wie die PzH 2000 |
+| M109A7 Paladin | `m109a7_paladin` | Panzerhaubitze, 155 mm mit 39 Kaliberlängen, auf dem Fahrwerk des Bradley |
+| BREM-1M | `brem_1m` | Bergepanzer auf der Wanne des T-90: Kran, Schild, Seil; repariert, was neben ihm steht |
+| NH90, NH90 Caïman | `nh90`, `nh90_caiman` | Transporthubschrauber ohne Waffen, Kabine mit Klappsitzen, Schiebetüren, Heckrampe |
+| Merlin HC4 | `merlin_hc4` | großer britischer Transporthubschrauber: drei Triebwerke, fünf Blätter, 16 Sitze, Heckrampe |
+| H145M | `h145m` | leichter Hubschrauber auf Kufen, der Heckrotor in einem Ring: Schiebetüren, Hecktüren, 8 Sitze |
+| UH-60M Black Hawk | `uh_60m_black_hawk` | amerikanischer Transporthubschrauber: zwei Schiebetüren, keine Rampe, 12 Sitze; der Heckrotor liegt 20 Grad schräg (`HECKROTOR_NEIGUNG`) |
+| Mi-8AMTSch, Mi-8 | `mi_8amtsch`, `mi_8` | Transporthubschrauber mit 18 Sitzen: der eine mit Heckrampe und Raketenbehältern zum Ansehen, der andere mit zwei Hecktoren |
+| F-35A | `f_35a` | ein Triebwerk, Kanone, zwei Meteor-ähnliche Flugkörper, zwei Lenkbomben hinter Schachttoren |
+| F-35B | `f_35b` | wie die F-35A, ohne Kanone; schwebt (V) auf Hubgebläse und Schwenkdüse |
+| IMR-3 | `imr_3` | Räumpanzer auf der Wanne des T-90: Schild in zwei Flügeln, Teleskoparm auf drehbarer Kabine |
+| Challenger 2 | `challenger_2` | Kampfpanzer, 120 mm mit gezogenem Rohr, zwei Munitionsarten |
+| Leclerc | `leclerc` | Kampfpanzer: leicht und schnell, 120-mm-Kanone mit Ladeautomat, zwei Mann im Turm |
+| FV510 Warrior | `fv510_warrior` | Schützenpanzer: 30-mm-Kanone mit zwei Ladestreifen zu drei Schuss, langsam und genau |
+| BMP-2 | `bmp_2` | Schützenpanzer: 30-mm-Kanone, ein Lenkflugkörper auf dem Turmdach |
+| VBCI | `vbci` | Schützenpanzer auf acht Rädern: 25-mm-Kanone, Ein-Mann-Turm, Heckrampe |
+| BREM-1 | `brem_1` | Bergepanzer auf der Wanne des T-72: Kran links, Schild, Seil; repariert, was neben ihm steht |
+| IMR-2 | `imr_2` | Räumpanzer auf der Wanne des T-72: Schild in zwei Flügeln, Teleskoparm mit Greifer neben der Kabine |
+| FMTV M1083 | `fmtv_m1083` | amerikanischer Lastwagen, drei Achsen, Plane und Bordwände; füllt Munition auf |
+| M-SHORAD | `m_shorad` | Flugabwehr auf acht Rädern: 30-mm-Kanone, vier kleine Flugkörper (die zwei großen sind nur zum Ansehen), vier Radare |
+| VBL | `vbl` | kleiner französischer Spähwagen, 12,7-mm-MG offen über der Dachluke |
+| CAESAR | `caesar` | 155-mm-Haubitze auf einem Lastwagen: schwenkt nur 17 Grad zu jeder Seite; der Sporn senkt sich, sobald das besetzte Fahrzeug steht (`nutzen: "sporn"`) |
+| EBG | `ebg` | französischer Pionierpanzer auf der Wanne des AMX-30: Räumschild, Baggerarm mit Löffel |
+| Serval Mistral | `serval_mistral` | gepanzerter Geländewagen: zwei Flugkörper gegen Fliegendes, daneben ein 12,7-mm-MG |
+| 2S22 Bohdana | `2s22_bohdana` | 155-mm-Haubitze auf einem achträdrigen Lastwagen: schwenkt 30 Grad zu jeder Seite, zwei Stützen am Heck senken sich im Stand |
+| Kosak-2 | `kosak_2` | gepanzerter Geländewagen mit acht Sitzen, 12,7-mm-MG in der Dachluke |
+| GBC 180 | `gbc_180` | französischer Lkw mit Motorhaube und drei Achsen: Plane, Bordwände, MG über dem Fahrerhaus; bringt Munition |
+| SPRAT | `sprat` | Brückenleger auf fünf Achsen: 26 m Brücke in zwei Hälften, sie fährt nach vorn hinaus |
+| KrAZ-6322 | `kraz_6322` | ukrainischer Lkw mit langer Haube und drei Achsen: Plane, Bordwände, Bänke, MG über dem Fahrerhaus; bringt Munition und zieht Anhänger |
+| MTU-20 | `mtu_20` | Brückenleger auf der Wanne des T-55: 20 m Brücke, deren Enden auf ihr gefaltet liegen |
+| Panzir-S1 | `panzir_s1` | Flugabwehr auf Rädern: vier 30-mm-Rohre, zwölf Raketen, die nur Fliegendes suchen, zwei Radare |
+| Stormer HVM | `stormer_hvm` | Flugabwehr auf Ketten: acht Starstreak in einem Werfer auf dem Dach, ohne Radar |
+| Foxhound | `foxhound` | leichtes geschütztes Radfahrzeug, L7A2 im Drehring |
+| Tigr-M | `tigr_m` | geschütztes Radfahrzeug, 12,7-mm-MG im Drehring |
+| MAN SV | `man_sv` | Lkw mit zwei Achsen: Plane, Bordwände, L7A2 über dem Fahrerhaus; bringt Munition und zieht Anhänger |
+| KamAZ-5350 | `kamaz_5350` | Lkw mit drei Achsen: Plane, Bordwände, Bänke, PKP über dem Fahrerhaus; bringt Munition und zieht Anhänger |
+| CRARRV | `crarrv` | Bergepanzer auf der Wanne des Challenger: Kran, Schild, Seil; repariert, was neben ihm steht |
+| Spike LR2, Kornet-EM | `spike_lr2`, `kornet_em` | Flugkörper auf dem Dreibein, ein Mann dahinter, dreht ringsum |
+| Mörser 120 mm | `moerser_120` | auf der Grundplatte, schießt steil (45° bis 80°) über die Feuerleitkarte |
+| 35-mm-Zwillingsflak | `flak_35_gdf` | am Haken eines Lastwagens, zwei Rohre, dreht ringsum, mit Radar wie der Gepard |
+| MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
+| Trojan | `trojan` | Pionierpanzer auf der Wanne des Challenger: Minenpflug, Baggerarm, Faschinenträger, Waffenstation |
+| Titan | `titan` | Brückenleger auf der Wanne des Challenger: Scherenbrücke von 26 m, klappt aufrecht auf und senkt sich dann |
+| M1150 ABV | `m1150_abv` | Minenräumer auf der Wanne des Abrams: Pflug über die ganze Breite, zwei Werfer für Räumschnüre unter Klappen (V, siehe „Minen räumen“) |
+| Keiler | `keiler` | der neue Minenräumer auf der Wanne des Leopard 2: Pflug mit ausklappenden Flügeln, zwei Werfer für Räumschnüre (V), Kran, Waffenstation |
+| M1074 JAB | `m1074_jab` | Brückenleger auf der Wanne des Abrams: Scherenbrücke von 19 m, klappt in Schritten auf |
+| M88A2 Hercules | `m88a2_hercules` | Bergepanzer: Bockkran, der über den Bug schwenkt, Räumschild, Winde |
+| Leclerc DNG | `leclerc_dng` | Bergepanzer auf der Wanne des Leclerc: Kran, Räumschild, Winde |
+| Orlan-10 | `orlan_10` | kleine Aufklärungsdrohne auf ihrer Startschiene am Rand des Vorfelds; nur zum Ansehen (`munster.rs`, Bau `drohne`) |
+
+Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
+solange der Suchkopf sein Ziel fasst, und schließen anderthalb Sekunden nach dem Abwurf. Die Nase folgt der Kanone beim Zielen jetzt enger.
+
+**Schweben** (`jet.rs` `Jetwerte::schwebt`, `Jet::senkrecht`): V unter 460 km/h schwenkt in viereinhalb Sekunden die Düse nach unten und öffnet die Tore; so
+viel, wie die Düse schon trägt, trägt der Flügel weniger. Dann sind W und S, A und D, Leertaste und Umschalt Geschwindigkeiten (26 vor, 9 zurück und zur
+Seite, 4,5 hinauf, 5 hinab, unter 22 m langsamer), die Nase dreht zur Marke. Noch einmal V: es nimmt Fahrt auf, die Düse geht erst so weit zurück, wie die
+Flügel tragen. Vom Boden steigt es nach V mit der Leertaste senkrecht. Geprüft in `--test jet` (`schweben`; `--art f_35b` für diesen Jet allein).
+
+**Was Männer tragen** (`anhaenger.rs` `Gezogen::tragbar`: die Öse näher als 2 m): Dreibeine und Mörser stehen auf ihren Beinen und auf der Mitte, auf
+steifen Federn, ohne Räder; kein Lastwagen hängt sie an. Auf dem Platz stehen sie feuerbereit in einer Linie hinter der ersten Reihe, auf der Karte
+haben die Flugkörper ein eigenes Zeichen (`Zeichen::Panzerabwehr`).
+
+**Die Waffenausgabe** (`game2_core/waffenausgabe.rs`, `content/munster/waffenausgabe.jfs`): ein offenes Dach an der Nordseite des Platzes, bei (-75, 708). Auf dem
+vorderen Tisch liegt jede Handwaffe, an der Wand hängen die langen Rohre, auf dem hinteren Tisch das Gerät und die Munition (`content/geraet/`: Granaten,
+Patronen und Hülsen, große Hülsen, Geschosse, Ausrüstung), daneben auf Böcken Bomben und Flugkörper. Zum Ansehen; genommen wird dort nichts. Wo etwas
+liegt, steht in der Tabelle `GERAET` (Modell `munster_lag_…`, Ort, Drehung); was nicht gebacken ist, fehlt einfach. Bilder: `--nur ausgabe`.
+
+**Der Soldat** hat eine Rolle, gewählt auf dem Militär-Schirm (`militaer.rs` `ROLLEN`): Schütze, MG- und Panzerabwehrschütze, Präzisionsschütze, Pionier,
+Sanitäter, Führer, Panzerbesatzung. Die Uniform folgt der Seite (blau deutsch, rot russisch); geladen wird `munster_soldat_SEITE_ROLLE`, ungebacken
+`munster_soldat`. Die Rolle ändert das Aussehen, nicht die Fähigkeiten.
+
+**Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD, RGW 90, RPG-29, Igla-S. Neu dafür in den Dateien: `SCHROT`,
+`SCHROT_STREUUNG` (neun Kugeln um die Mitte der Garbe), `JE_PATRONE` (die Röhre wird Patrone für Patrone gefüllt: nur so lange, wie welche fehlen),
+`OHNE_SCHAFT` (Pistole), `SCHALLDAEMPFER` (leiser, dumpfer Schuss, kein Mündungsfeuer). Der Vorderschaft der M870 geht nach dem Schuss von Hand
+zurück und vor und nimmt den Verschluss mit.
+
+**Handgranaten** (`wurf.rs`): 4 wirft eine Splittergranate, 5 eine Nebelhandgranate (vier und zwei hat er dabei). Die Waffe geht für den Wurf
+herunter und kommt danach wieder hoch. Die Granate fliegt gut 18 m weit, wenn man geradeaus wirft, prallt ab, rollt aus und liegt; vier Sekunden nach
+dem Wurf platzt sie, gegen dünnes Blech und Reifen, nicht gegen Panzerung. Die Nebelhandgranate raucht eine Dreiviertelminute, und die Besatzungen
+sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zünder, Abprallen an einer Wanne, Wolken).
+
+**Der Soldat hält sie.** `tools/soldat_posen.py` sucht für jede Waffe die sechs Haltungen (stehen, hocken, liegen; gehalten und gezielt). Neu ist der
+Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
+unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).
+
+## Munster: Fahrwerk der Radfahrzeuge, Beobachter und Fernglas (Stand 22.12.2026)
+
+**Warum sie umfielen.** Gemessen auf einer eigenen Ebene (`game2 --fahrwerk NAME|alle` schreibt die Tabelle, `--test fahrwerk` hält sie fest): Die
+Lenkung verlangte in drei Takten so viel Querkraft, wie die Reifen höchstens halten; die Kraft griff am Boden an, gut 0,7 m unter dem Schwerpunkt, und nur die
+Federn standen dagegen; und ein Reifen hielt gegen jedes Rutschen voll, bis er gar nicht mehr hielt, vorn und hinten im selben Augenblick. Der Wolf
+wankte in der Kurve um 19° und stand danach quer.
+
+**Was jetzt gilt** (`game2_core/fahrwerk.rs`, nur Räder; Ketten, Anhänger und Lafetten sind unberührt):
+
+- Der Reifen hält nach seinem Schräglauf (`halt`, `PEAK`), die hinteren etwas mehr als die vorderen: Zu schnell schiebt er über die Vorderräder nach außen,
+  das Heck bleibt, wo es ist. Rückwärts läuft die gelenkte Achse hinterher, dann ist es umgekehrt. Was der Reifen längs schiebt oder bremst, fehlt ihm quer.
+- Ein Stabilisator verbindet die Räder einer Achse (`STABIL`, schwere Laster haben keinen und wanken mehr), und auf ebenem Boden greift die Querkraft
+  näher am Schwerpunkt an (`HEBEL`). Am steilen Hang bleibt sie am Boden: Dort kann ein Fahrzeug noch umfallen.
+- Die Tasten kennen nur ganz oder gar nicht. `einschlagen` lenkt so weit, wie es das Tempo erlaubt (`ZUG`), braucht dafür ein Drittel einer Sekunde und mehr,
+  geht schneller zurück als hinaus und lenkt gegen, wenn das Heck kommt.
+- Mit Absicht rutscht es weiter: die Leertaste (Handbremse) bei eingeschlagenen Rädern.
+- Die Unterseite der Wanne steigt vor der ersten und hinter der letzten Achse an (`wanne`): Ein Trichterrand hält ihn nicht mehr mit der Kante auf. Hinter einem Haken
+  (`HAKEN`) bleibt sie unter ihm, sonst rutscht eine Zugöse unter das Heck, statt anzustoßen.
+
+Neue Radfahrzeuge brauchen dafür keine neuen Zahlen; alles folgt aus Masse, Achsen, Spur und Federn ihrer Datei. Die Gruppe `fahrwerk` nimmt jedes, das
+auf eigenen Rädern fährt, von selbst auf und wird rot, wenn es auf ebenem Boden durch Lenken oder Bremsen kippt, eine Seite hebt, mehr als 5° wankt oder hinten
+mehr als 9° wegrutscht, vorwärts wie rückwärts. Unter 13 km/h zählt statt des Winkels, wie schnell das Heck zur Seite geht (`SCHRITT`): Ein Vierachser dreht
+beim Bremsen um die Achse, auf der sein Gewicht liegt, die Mitte der hinteren wandert dabei langsam, ohne dass er rutscht. Auf der Heide darf eines von acht Rennen mit einem Überschlag enden, wenn es schneller als 80 km/h war.
+
+**Der Beobachter** (`Platz::Beobachter`, F4): ein vierter Platz für Fahrzeuge, deren Datei `BEOBACHTER = [x, y, z]` nennt, den Ort seiner Augen; bisher der
+Wolf. Er steht hinten, sieht sich ganz um, die Besatzung fährt nach seinen Tasten (W A S D) wie beim Kommandanten.
+
+**Das Fernglas** (`game2_core/fernglas.rs`; N, am Pad der linke Stick gedrückt) gehört dem Soldaten: zu Fuß auf dem Platz und am Beobachterplatz, nicht in der
+Stadt von 1912. Die Waffe geht erst weg, dann kommt das Glas ans Auge, nach dem Weglegen ist sie wieder da. 8- und 15-fach mit dem Mausrad, die Maus dreht so viel
+langsamer, wie das Bild näher ist. Die Hände zittern: im Liegen am wenigsten, kniend mehr, stehend mehr, im Gehen und im fahrenden Wagen am meisten. Laufen, Springen
+und die Zifferntasten nehmen es herunter; beim Hinlegen und Kriechen senkt er es und hebt es danach wieder. F3 zeigt ihn von außen, F1 geht zurück. Unter dem
+Strichkreuz (Tausendstel) stehen die Entfernung und die Vergrößerung. Ein Fahrzeug der anderen Seite, das er im Bild hält und das kein Hügel, Haus oder Wald
+verdeckt, steht nach ein bis zwei Sekunden mit Namen auf der Karte, wie ein Fund des Pegasus (`aufklaerung.rs` `gesehen`); wie weit das geht, hängt an der Größe des
+Fahrzeugs und an der Vergrößerung.
+
+Das Modell ist `content/geraet/fernglas.jfs` (`munster_fernglas`; ohne es gebacken arbeitet das Glas, man sieht es nur nicht). Wie er es hält, sucht
+`tools/glas_posen.py` und schreibt es nach `content/militaer/glashaltung.jfs`; geprüft mit `modeltool soldat.jfs --param glas=1 --pruefen --bewegung`. Für das Spiel ist es
+die Nummer nach der letzten Waffe (`soldat::GLAS`). Bild davor und hindurch: `src/bild_fernglas.rs`, `src/fernglas_hud.rs`. Geprüft in `--test fernglas`,
+Fensterskript `tests/munster/fernglas.uis`.
+
+## Munster: Die Anzeige (Stand 22.12.2026)
+
+Der Nutzer fand die Anzeige im Spiel „furchtbar und verbuggt“ und wollte alles neu. Aus drei Entwürfen (`Documents\JFLib-wip-archiv\hud-entwuerfe`) hat er C „Vier Ecken“
+gewählt, ohne Teile der anderen: Auch im Flug stehen Tempo und Höhe unten links beim Flugzeug. Die Stadt von 1912 behält ihre Anzeige.
+
+**Jede Ecke beantwortet eine Frage** (`src/ecken.rs`):
+
+| Ort | Frage | was dort steht |
+|---|---|---|
+| oben links | Wo bin ich? | die Karte um den Spieler, Norden, Blickrichtung in Grad, Planquadrat; wer sehr schnell oder außerhalb des Platzes ist, sieht einen größeren Ausschnitt |
+| oben rechts | Was ist los? | Gefecht „66 gegen 16“ oder, nur nahe der Schießbahn, die Treffer; darunter 5 s lang, was gerade geschah |
+| unten links | Wie geht es mir? | das Fahrzeug von oben mit Turm, Rohr, eigenem Sitz und Schaden, Tempo (Flugzeuge: und Höhe über Grund), was beschädigt (gelb) und was ausgefallen ist (rot, durchkreuzt), die Sitze |
+| unten rechts | Womit schieße ich? | die gewählte Waffe groß mit Schuss, Ladebalken und Geschoss, darüber die anderen; am Arm oder an der Gabel die Gelenke, im Laderaum eines Transporters Rampe und Lasten |
+| Mitte | | nur Zielmarken; ein roter Bogen zeigt, woher der Treffer kam; Dringendes („Feuer!“, „Hochziehen!“) unter einem roten Strich |
+| unten Mitte | | genau ein Hinweis: was eine Taste hier bewirkt, sonst 7 s lang die ersten Tasten des Platzes (dreimal je Platz und Spiel), danach nur „Tab Tasten“ |
+
+**Tab** gehalten zeigt alle Tasten des Platzes und ihre Knöpfe auf dem Pad (`src/tasten.rs`). Der Hinweis unten nennt, was zuletzt benutzt wurde: Tasten oder Pad. Unter der offenen
+Karte und in der Pause steht nichts von der Anzeige im Bild.
+
+**Kein Teil fragt nach der Art eines Fahrzeugs.** Was es hat (Waffen, Gelenke, Laderaum, Sitze, Module), sagt, was gezeigt wird; ein neues Fahrzeug braucht keinen Eintrag. Das Bild von
+oben und die Bilder der Waffen und Lasten von der Seite rechnet `src/hud_mini.rs` beim ersten Mal aus dem Modell selbst, in einem eigenen Thread. Schaden liegt dort, wo die Module
+in den `_masse.jfs` liegen.
+
+**Das Maß** (`src/hud.rs`): 1080 Einheiten sind die Höhe des Fensters, bei 4K ist also alles doppelt so groß wie bei 1080 Zeilen. In kleinen Fenstern bleibt die Schrift lesbar und die Platten
+werden schmaler. Breiten kommen aus dem gemessenen Text. Was nicht passt, wird erst kleiner und bricht dann um.
+
+**Auf dem Pad neu:** Y hängt an und löst (in jedem Fahrzeug), Kreuz links und rechts wechselt Waffe oder Gelenk, rechter Stick gedrückt wirft Täuschkörper, linker Stick gedrückt bedient
+Rampe, Tür und Fahrwerk, LB lässt den Hubschrauber sinken.
+
+**Dabei behoben** (unter anderem): Die Anzeige wuchs nicht mit dem Fenster, bei 4K war sie winzig, bei 1280 × 720 verdeckte sie das halbe rechte Bild. Die Hilfe lief aus ihrem Kasten,
+weil Breiten geschätzt waren. Tempo und Höhe standen im Flugzeug mehrmals da und widersprachen sich. Fahrzeuge nur mit MG nannten eine „Kanone“. Die Abwurfmarke lag auf dem Kompass. Bei Flugzeugen mit vier Triebwerken hieß es „Beide Triebwerke aus“, sobald links und
+rechts je eines fehlte; jetzt wird gezählt, auch bei der F-35 mit ihrem einen. Beim Schweben warnt nichts mehr „Zu langsam!“. Der Stapler hatte einen „Kommandanten“.
+
+**Platz für mehr.** Drei Stellen nehmen ohne Umbau weitere Zeilen auf. Bis zu vier Sitze: Was `tasten.rs` `plaetze` nennt, steht in der Reihe über der Ecke unten links (F1 bis F4). Was ein
+Fahrzeug außer seinen Waffen mitführt (`ecken.rs` `vorrat`: Nebel, Täuschkörper, später Räumschnüre), steht am Fuß dieser Ecke, eine Zeile je Art. Was der Spieler zu Fuß außer den zwei
+Waffen hat (`handwaffen`: Handgranaten mit 4 und 5), steht über der Waffe in seiner Hand; beim Wurf steht die Granate selbst groß dort. Mit einem vierten Sitz in jedem Fahrzeug, einer
+zweiten Vorratszeile und einem Fernglas passte alles in alle sechs Fenster (ein Probebau, nicht im Spiel). Die F-35B zeigt beim Schweben ihre eigenen Tasten.
+
+**Prüfen:** `game2 --test hud` (rund 41 000 Prüfungen, 15 s, ohne Fenster) zeichnet jede Art auf jedem Platz heil, am Arm, in der Luft, mit allem Schaden zugleich, verloren und mit Tab, dazu
+jede Handwaffe, in sechs Fenstern (640 × 400 bis 3840 × 2160) deutsch und englisch. Keine Platte liegt auf einer anderen oder reicht aus dem Fenster, kein Text aus seiner Platte oder auf
+einem anderen, keiner ist abgeschnitten. Jedes Modul hat bei Schaden seine Zeile und seine Stelle am Fahrzeug, keine Taste steht zweimal im Blatt, Hinweise und Meldungen gehen von
+selbst. `tests/munster/anzeige.uis` prüft im laufenden Spiel Tab, Karte, Pause, Schaden, Ende und die Größen, `schweben.uis` die Handgranaten und die schwebende F-35B; `cmd 33 K` (nur in Skripten) stellt das eigene Fahrzeug dafür hin (0 heil,
+1 beschädigt, 2 eben getroffen und in Brand, 3 alles ausgefallen, 4 verloren).
+
+**Zeit:** Die ganze Anzeige kostet 20 bis 50 µs CPU je Bild (Prüfgruppe `hud`, Leopard 2, nebenan liefen andere Programme).
+
+## Militär-Welle 3: Visiere, Fahrersichten und das Zielen (Stand 22.12.2026)
+
+Vorher sah jeder Fahrer durch denselben Panzerspiegel mit einem Kopf, der sich um 26 Grad drehte, auch im Wolf und im Lastwagen; jedes Dach-MG hatte die runde
+Scheibe der Turmoptik; und fast keine Waffe traf auf kurze Entfernung, wohin ihr Visier zeigte. Gemessen (`game2 --visiere`): 239 Befunde an 51 von 64 Arten.
+
+**Durch was man sieht** (`game2_core/sicht.rs`). `Fahrersicht`: der Schlitz des Tigers (Kopf ±10°), die Winkelspiegel der Kettenfahrzeuge (±12°, das Auge 25 cm
+hinter dem Glas in der Wanne), die breiteren der gepanzerten Radfahrzeuge (±28°), die Luke (wo der eigene Schild vor den Spiegeln steht: Trojan, M1150, IMR-3;
+der Deckel geht dafür auf), die Kabine (die eigenen Augen über Lenkrad und Armaturenbrett, ±115°, ohne Rahmen). `Zielart`: Fernrohr mit Strichbild, Rechner,
+Kimme und Korn, Station, Luftfahrzeug. Was eine Art hat, folgt aus ihren Maßen; `FAHRERSICHT` und `ZIELART` nennen eine Ausnahme.
+
+**Die Rahmen** (`src/visier.rs`). Schlitz und Spiegel gehören zur Wanne: dreht der Fahrer den Kopf, wandert das Fenster zur anderen Seite aus dem Bild und der
+nächste Spiegel kommt herein. Die Station hat einen Bildschirm mit Kreuz, gemessener Entfernung, Vergrößerung und dem Umriss der Wanne unter ihr. Über Kimme und
+Korn gibt es nichts als die Waffe: die Kornspitze steht in der Mitte (`OPTIK` hinter der Kimme auf ihrer Höhe), und dorthin geht der Schuss.
+
+**Das Zielen** (`panzer.rs`). Der Schuss geht auf den Punkt, den die Mitte des Bildes zeigt, ab 7 m vor der Mündung (vorher 30 m vom Auge). Der Fall ist überall
+eingerechnet außer beim Fernrohr ohne Rechner (Tiger, Sherman): dort stehen die Fallmarken jetzt auch bei der kleinsten Vergrößerung. Ungelenkte Raketen rechnen
+ihren Fall mit und gehen dorthin, wo ihre Marke steht (die Behälter geben zur Seite nur wenig her). Die Bordkanone eines Hubschraubers und seine Lenkraketen
+schießen nur, solange sie dem Visier folgen können (`Panzer::reicht`), sonst steht da „Dorthin reicht die Waffe nicht“.
+
+**Das eigene Fahrzeug im Weg** (`content/fahrzeuge/schussfeld.txt`, `Bauart::frei`). Für jede fünfte Gradzahl des Turms steht dort, wie tief und wie hoch das
+Rohr stehen darf, damit Schuss und Sichtlinie frei sind; ausgerechnet aus den gebackenen Modellen (`game2 --schussfeld DATEI --munster WELT`). Das Rohr hebt
+sich über Kran, Plane oder Luke, der Turm wartet so lange. Wo keine Höhe frei ist, dreht er vorbei und schießt nicht („Das eigene Fahrzeug steht vor dem Rohr“).
+Liegt die Brücke, gilt die Tabelle nicht.
+
+**Geprüft** in `game2 --test visiere --munster WELT` (`src/t_visiere.rs`): jede Art, jeder Platz, jede Waffe, fünf Entfernungen, vier Seiten des Turms. Ein
+Schuss auf eine Wand quer zur Blickrichtung muss das Visier treffen (2,5 Strich und die Streuung), gerade aus dem Rohr kommen und an allen eigenen Flächen
+vorbei; jede Mündung liegt am Rohr des Modells; vom Bild darf nur ein Teil und nie die Mitte verdeckt sein, das Auge nicht im Festen stehen; der Abzug gehalten kommen so viele Schüsse, wie Tempo und
+Nachladen hergeben, ohne dass das Bild springt. `--visiere DATEI [--nur NAME,..]` schreibt dieselben Zahlen als Tabelle.
+
+## Munster: Der Blick des Hubschrauberpiloten (Stand 22.12.2026)
+
+Wer im Hubschrauber vorn saß (F1) und Fahrt aufnahm, sah statt des Horizonts das Dach. Um schneller zu werden, neigt sich der Rumpf bis zu 37 Grad nach vorn, der Blick
+bleibt dabei fast waagerecht. Vom Sitz aus endet die Frontscheibe aber je nach Typ schon 26 bis 35 Grad über den Augen. Eine andere Blickrichtung hätte also nichts geholfen: Der
+Horizont lag wirklich hinter der Dachkante.
+
+Der Pilot beugt sich jetzt mit der Nase vor (`flug::pilotenauge`): höchstens 16 cm nach vorn und 5 cm nach unten, ohne Sprung und ohne Taste. Wohin er blickt, ist geblieben, die Maus dreht
+seinen Kopf wie bisher. `KOPF_VOR` in den `_masse.jfs` stellt das je Typ ein (sonst 0,27 m mal Sinus der Neigung). Die Ka-52 hat 0,13, ihre Scheibe reicht höher; weiter vorn sähe man durch eine
+Fuge zwischen Dach und Frontrahmen ins Freie (hinter ihr fehlt im Modell ein Spant). Visier (F2), Blick von außen (F3), Flugzeuge und das Bremsen mit hoher Nase sind unverändert.
+
+**Prüfen:** `game2 --test flug` (`pilotenblick`) fliegt jeden Hubschrauber 11 s voraus und zum Stand. Steht eine gebackene Welt bereit (`--munster`), gehen Strahlen vom Auge zum Horizont und
+3 Grad darüber durch das Modell selbst, nur Scheiben dürfen im Weg sein. Ohne Welt zählt, wie weit der Kopf vorgeht. Dazu: kein Sprung von einem Takt zum nächsten, und die Maus dreht mit
+gesenkter Nase genauso weit wie im Schweben. Die Gruppe hat 355 Prüfungen. Bleibt der Kopf am Sitz wie zuvor, scheitern 12 davon mit Welt und 6 ohne.
+
+| Hubschrauber | Nase unten | Kopf vor | Horizont frei |
+|---|---|---|---|
+| Ka-52 | 34° | 7 cm | 67 % |
+| UH Tiger, Tigre HAD | 37° | 16 cm | 94 % |
+| AH-64E Apache | 36° | 16 cm | 94 % |
+| Mi-24 | 34° | 15 cm | 100 % |
+| Mi-28N | 35° | 15 cm | 100 % |
+
+„Frei“ ist der schlechteste Augenblick des Flugs. Verlangt sind 60 %, denn die Streben der Scheiben stehen weiter im Bild.
+
+## Militär-Runde 3: die Kaserne hinter dem Hof (Stand 22.12.2026)
+
+Der Wunsch des Nutzers: „Die Kaserne und Garagen Stellplätze wird generell nach hinten ein wenig ausgebaut. Neue Gebäude wie z.B. eine Werkstatt."
+Der Hof und die vier Hallen an seiner Südseite bleiben, wie sie waren; dahinter liegt bis z = 1112 ein Kasernengelände mit eigenem Zaun und Westtor. Vor dem Tor führt eine Straße außen am Zaun entlang nach
+Norden zur Schießbahn der Infanterie; wo deren Sandweg den Zaun kreuzt (z = 739), hat er eine Lücke.
+
+**Wo was steht** (`crates/game2_core/kaserne.rs`, alles in Tabellen; x nach Osten, z nach Süden):
+
+| Tabelle | Inhalt |
+|---|---|
+| `FLAECHEN`, `ECKEN` | Straßen, Höfe und Wege als Rechtecke, die sich berühren und nie überlappen; die Innenkurven dazwischen mit ihrem Radius (meist 9 m) |
+| `HAEUSER` | siebzehn Bauten mit Front und Grundfläche: Werkstatt, zwei Unterstände, Garagen, Waschplatte, Lagerhaus, Heizhaus, Trafo, Stab, vier Unterkünfte (drei Bauformen), Kantine, Sanitätsgebäude, Munitionsbunker, Westtor |
+| `REIHEN` | die freien Stellplätze: 16 für Laster mit Anhänger (5 × 18 m), je zwölf in den beiden Unterständen (6,6 × 11 m) |
+| `KLEIN`, `BAEUME` | Lampen, Bänke, Fahrradständer, Müllnischen, Hecken, Wegweiser, Schaukästen, Sportplatz mit zwei Toren, Hindernisbahn, Grillhütte; Birken, Kiefern, Wacholder |
+| `WALL`, `GRUBE` | der Erdwall über dem Munitionsbunker (5 m, man kann hinauf); die Arbeitsgrube der Werkstatt, mit Rosten abgedeckt |
+
+`munster.rs` fragt dort nur nach: `platte` (Beton, nichts wächst, niemand gräbt), `wall`, `grube`, `weg` (die Besatzungen fahren hinten nur auf den
+Betonstraßen), `zaun`, `bauten`. Die Kästen für die Kollision stehen in `content/munster/masse.jfs`. Auf der Karte des Spielers erscheinen Straßen und
+Häuser von selbst, dazu die Namen „Kaserne" und „Werkstatt".
+
+**Die Werkstatt** (`content/munster/werkstatt.jfs`): fünf Spuren, jede mit offenem Tor nach Norden; hinter den Spuren 1 und 2 steht auch das Südtor offen, dort
+fährt man durch. Was auf einer Spur steht und nicht rollt, wird instand gesetzt, gleich welcher Seite es gehört (`gefecht.rs` `versorgen`, nach denselben Regeln wie beim
+Bergepanzer: `panzer.rs` `reparieren`). Ein Wrack bleibt ein Wrack.
+
+**Das Bild** (`src/bild_kaserne.rs`): Straßen, Bordsteine, Striche und die Linien des Sportplatzes werden aus den Tabellen gebaut, in Stücken; die Stoffe kommen aus
+`belag.jfs`. `lichter` stellt Lampen ans Auge: sechs in der Werkstatt, auch bei Tag, und in der Dämmerung die acht nächsten Laternen an Straßen und Wegen; sie werden mit dem Abstand
+weich ein- und ausgeblendet. Die Bauten teilen sich zwei Bibliotheken: `kasernenbau.jfs` (Einrichtung, Mauern, Dächer) und `kasernenklein.jfs` (alle
+Kleinteile, `art=`). Neu im `modeltool` sind die Texturen `clinker`, `pantile`, `asphalt` und `paver`.
+
+**Prüfen:** `--test kaserne` (`src/t_kaserne.rs`, `--teil lage,fahren,hallen,gehen,werkstatt`): nichts steht ineinander, auf einer Straße oder schwebt, kein Bordstein kreuzt eine Straße, der Zaun ist nur an Straßen, Tor und Pforte offen; ein Leopard und ein
+Lkw mit Anhänger fahren durch alle Straßen, in die Hallen hinein und wieder heraus, ohne etwas zu berühren; zu Fuß ist alles zu erreichen und man bleibt nirgends
+hängen; die Werkstatt repariert, daneben nicht. Jeder Prüfung wird auch etwas Falsches gezeigt, das sie finden muss. Bilder: `--munster-bilder ORDNER --nur kaserne`.
+
+**Was es kostet** (RTX 2070 SUPER, Stufe Voll, Median über 180 Bilder; gemessen wurde nur, wenn die Karte vorher ruhig war, „vorher" zweimal, „nachher" der
+eine Lauf, den kein anderes Programm störte; Stand vor dem Zusammenführen, also mit denselben Fahrzeugen):
+
+| Ort | GPU vorher | GPU nachher | Dreiecke der Kamera (Tausend) | Zeichenbefehle |
+|---|---|---|---|---|
+| Hof, Blick nach hinten von oben | 5,04 / 4,95 ms | 5,03 ms | 2442 → 2596 | 2793 → 3059 |
+| Hof, vom Boden | 5,08 / 5,01 ms | 5,27 ms | 2929 → 3039 | 3531 → 3686 |
+| Heide am Boden | 7,47 / 7,62 ms | 7,50 ms | gleich | gleich |
+| Kaserne, vom Tor nach Osten | – | 4,39 ms | 1065 | 1477 |
+| Kaserne, in der Werkstatt | – | 4,48 ms | 328 | 542 |
+
+Dazu 232 000 Dreiecke in den Modellen des Platzes und 18 MB Texturen. Die beiden Gefechtsbilder derselben Messung taugen nicht zum Vergleich: ihre Kamera folgt dem nächsten Paar, und das Gefecht verläuft anders.
+
+## Munster: die Schießbahn der Infanterie
+
+Westlich des Tanklagers, x -430 bis -285, z 692 bis 1082, auf Höhe des Lagers (12 m); geschossen wird nach Süden in einen neun Meter hohen Kugelfang vor dem
+Wald. Vom Hof führt ein Weg am Tanklager vorbei, gehend in knapp einer Minute (gemessen 59,8 s). Ein Sportplatz fürs Zielen: Pappe und Sperrholz, sonst nichts.
+
+| Datei | was |
+|---|---|
+| `game2_core/schiessbahn.rs` | alle Maße, das Gelände (`hoehe`, `sand`), was dort steht (`bauten`), die Scheiben, die Übung, was geschossen werden darf (`richtung`) |
+| `content/munster/schiess*.jfs` | Stand, Scheiben, Tafeln, Schiene, Munitionstisch, Fahne, Unterstand der Aufsicht, Werferstand, Betonklötze |
+| `src/bild_schiessbahn.rs` | die Scheiben im Bild mit ihren Löchern, die Bildschirme, die Lampen |
+| `src/schiessbahn_hud.rs` | die Anzeige am linken Rand; `schreiben` und `lesen` für die Bestwerte |
+| `src/t_schiessbahn.rs`, `src/t_schiessbahn_bilder.rs`, `tests/munster/schiessbahn.uis` | die Prüfungen, die Bilder (`--munster-bilder DIR --nur schiessbahn`) |
+
+**Die Bahnen.** Acht Bahnen von vier Metern unter einem Dach, jede mit Nummer, Auflage, Matte und Sandsäcken; Bahn 1 liegt links. Je Bahn stehen Ringscheiben auf 25 und
+50 m und Klappscheiben mit schlichtem Umriss auf 100, 200 und 300 m; auf 75 und 150 m fahren zwei Läuferscheiben quer über alle Bahnen. Ringscheiben bleiben stehen und
+behalten ihre Löcher (die letzten 60), Klappscheiben fallen und stehen nach drei Sekunden wieder auf. Rechts hinter einem Wall liegt die Werferbahn: Tafeln auf 30 bis 300 m
+vor Betonklötzen und zwei ausgebrannten Lastwagen, für HK69, Panzerfaust und Handgranaten.
+
+**Treffer.** `Bahn::verfolgen` sieht in jedem Takt, durch welche Scheibe der Schuss ging: von seinem Ort im Takt davor bis zu dem jetzt. Es zählt also der Ort, an dem
+das Geschoss wirklich war, mit Fall und Streuung. `ringe` gibt den Wert: zehn Ringe gleicher Breite, ein Umriss zählt zehn. Der Bildschirm der Bahn zeigt die zuletzt
+getroffene Scheibe mit ihren Löchern, das letzte rot.
+
+**Die Übung** beginnt und endet am Bildschirm (E). Welche Scheiben kommen, hängt von der Waffe ab (`Klasse::folge`), die Reihenfolge von der Nummer der Übung. Gezählt werden
+Treffer, Ringe und die Zeit, die die Scheiben standen. Wer den Stand verlässt oder die Waffe wechselt, bricht ab. Der Bestwert je Waffe steht in `config://schiessbahn.ini`
+(`waffe=ringe treffer zehntelsekunden`). Der Knopf daneben gibt neue Scheiben, die Tische dahinter füllen alles auf.
+
+**Was die Bahn nicht verlässt.** Auf der ganzen Fläche feuert eine Handwaffe nur vom Stand aus und nur in eine Richtung, die Wälle und Kugelfang auffangen, die Streuung der
+Waffe eingerechnet (`richtung`); sonst sagt ein Satz, warum nicht. Knapp über dem Kugelfang darf eine Gewehrkugel in den Wald dahinter gehen, dort ist bis zum Kartenrand
+nichts. Werfer und Handgranaten gehen nur auf der Werferbahn, Gewehre nur auf den anderen. Fahrzeuge fragt die Regel nicht; die Besatzungen eines Gefechts meiden die Fläche (`wege`).
+
+**Prüfen:** `--test schiessbahn`. Für Skripte: `cmd 95 K` stellt an Bahn K (8: Werferbahn), `cmd 96 M` legt das Auge auf die Scheibe in M Metern, `cmd 97 T` wählt die Tageszeit,
+`cmd 98 K` beginnt oder beendet die Übung.
+
+## Minen räumen: Keiler, M1150 ABV, Räumschnur und Räumbahn (Stand 22.12.2026)
+
+Zwei Fahrzeuge räumen Minen: der **Keiler** (`keiler*.jfs`, der neue auf dem Fahrgestell des Leopard 2) und der **M1150 ABV**. Beide haben vorn einen
+Minenpflug und hinten zwei Räumschnüre. Minen gibt es nur auf der **Räumbahn**; auf dem übrigen Platz liegt keine.
+
+**Die Räumbahn** (`game2_core/raeumbahn.rs`, Modelle `content/munster/raeumbahn.jfs`) liegt in der Senke zwischen Kaserne und Flugplatz, bei (-560, 674),
+und läuft von Süden nach Norden: Start, Feld 1 für den Pflug, ein Stück zum Anhalten mit der weißen Linie, Feld 2 für die Räumschnur, Panzerigel, Ziel.
+Sie hat zwei Spuren, je eine für ein Fahrzeug. Am Start warten der Keiler, der M1150 und ein Lkw mit neuen Schnüren (`src/raeumplatz.rs`). Auf dem
+Militär-Schirm ist sie der Standort „Räumbahn“, auf der Karte steht ihr Name. Das Gelände ist dort eben, die Wege der Besatzungen führen darum herum. R legt
+alle Minen neu und glättet den Boden.
+
+**Die Minen** (`game2_core/minen.rs`): Übungsminen, etwa die Hälfte halb eingegraben. Fährt eine Kette darüber, reißt sie; ein Rad verliert seinen Reifen.
+Zerstört wird davon nichts, zu Fuß löst man keine aus. Der gesenkte Pflug schiebt sie zur Seite, sie bleiben am Rand der Furche liegen.
+
+**Die Räumschnur** (`game2_core/raeumschnur.rs`, das Bild `src/bild_raeumen.rs`, die Hinweise `src/raeum_hud.rs`): im Stand V halten. Der Deckel klappt auf,
+der Werfer richtet sich auf, die Rakete zieht die Schnur in einem Bogen nach vorn. Die Schnur ist eine Reihe von Punkten im Abstand von einem Meter: Sie
+folgen der Bahn der Rakete und hängen bis zum Fahrzeug durch; ist die Rakete unten, fällt jeder für sich und bleibt auf dem Gelände liegen. Die Schnur
+schwenkt vom Werfer an der Seite vor die Mitte des Fahrzeugs, damit die Gasse genau vor ihm liegt. Fährt es unter ihr weg, bleibt das Seil auf dem Boden
+zurück. Sechs Sekunden später läuft die Zündung an ihr entlang und räumt eine Gasse von gut fünf Metern. Wer V zu früh loslässt, klappt den Werfer wieder ein
+und verliert nichts. Zwei Schnüre hat jedes Fahrzeug; neben einem Versorgungs-Lkw kommt alle acht Sekunden eine neue. Ein Streifen auf dem Boden zeigt vorher,
+wohin sie fällt, danach die Sekunden bis zur Zündung. Wer daneben steht, nimmt Schaden wie von einer Sprengladung.
+
+**Der Pflug** ist das Gelenk `schild` (B, dann W senken, S heben, B fahren). Unten läuft er auf seinen Gleitern: Er hält seine Tiefe, auch wenn sich
+der Bug beim Anfahren hebt, und bremst das Fahrzeug auf etwa 14 km/h. Beim Keiler klappen die äußeren Schare beim Senken von selbst aus
+(`nutzen: "mit"`: Drehen sich beide Gelenke, läuft das zweite im selben Verhältnis). Welche Fahrzeuge räumen, steht nur in ihrer `NAME_masse.jfs` (`RAEUMSCHNUR`).
+
+Geprüft in `--test raeumen` (Bahn, Schaden ohne Räumen, Schnur und Pflug beider Fahrzeuge, danach ein Leopard ohne Schaden, Abstand, Neuauflegen),
+Fensterskript `tests/munster/raeumen.uis`, Bilder `--munster-bilder DIR --nur raeumen`, die Kosten im Bild `--nur raeumen_kosten`.
+
+## Das fliegende Radar E-3A AWACS (Stand 22.12.2026)
+
+Der Wunsch: „Kannst du zusätzlich auf der gleichen Mechanik die E-3A AWACS hinzufügen“, mit einem Bild und der Seite der Luftwaffe dazu. Sie steht als letzte am
+nördlichen Ende der Linie der Flugzeuge (`flugplatz::LINIE_X`, z = -324, `awacs::STAND_Z`) und als letzte in der Liste der Fahrzeuge: die Nummern der anderen bleiben.
+
+**Das Flugzeug** (`content/fahrzeuge/e3a*.jfs`): 46,7 m lang, 44,4 m Spannweite, 13,0 m hoch; vierstrahliger Tiefdecker, die Kuppel mit dem Radar auf zwei Streben, sie
+dreht sich in zehn Sekunden einmal. Hellgrau, nur Nummern und Warnschriften, keine Hoheitszeichen. Vierrädrige Hauptfahrwerke, deren Federbeine ohne Last ausfahren, große Klappen, die nur für
+die Bewegung aufgehen. Die Tür schwenkt nach vorn, eine Treppe aus fünfzehn Stufen fährt heraus. Zwei Wracks.
+
+**Innen**: Eingang mit Schrank und Kiste, der Funker, drei Reihen zu drei Pulten (der Gang links), die Wand und der Tisch der Leitung, Gestelle mit Geräten, Teeküche,
+Sitze und Kojen; vorn das Cockpit mit zwei Piloten und dem Flugingenieur. Zu Fuß erreicht man das Pult am Gang jeder Reihe, die beiden dahinter mit F2.
+
+**Dieselbe Mechanik wie beim Pegasus**: Was von dessen Kabine und Autopilot als Konstanten im Kern stand, ist je Art eine Tabelle (`pegasus::Raum`: Laufboden, Tür, Treppe als Schräge
+oder Stufen, Gänge, Grenzen und erste Bahn des Autopiloten). Ein weiteres Flugzeug dieser Art braucht eine solche Tabelle, `PULTE` und `SCHIRME_…` in seiner
+`_masse.jfs`, einen Eintrag in `awacs::gehoer`, Flugwerte in `jet.rs` und einen Platz in `munster_hinstellen`. Für den Pegasus kommen dieselben Zahlen heraus wie vorher.
+
+**Was sie findet** (`game2_core/awacs.rs`, ohne Bild; eine Spielregel, keine Nachbildung echter Technik):
+- **Am Boden** hört sie nach derselben Regel wie der Pegasus, aber anders gut (`Gehoer`): Radare bis 9,5 km, Funk nur bis 4,2 km und ungenauer. Dafür arbeiten sechs
+  Leute an den Aufnahmen statt vier. Fliegen beide, kreuzen sich ihre Peilungen, und beide Besatzungen arbeiten an derselben Karte.
+- **In der Luft** sieht ihr Radar, was fliegt, auch was schweigt: Der Strahl geht alle zehn Sekunden herum, bis 14 km weit. Der erste Treffer ist ein Ort, ab dem zweiten hat die **Spur**
+  Höhe, Kurs und Tempo und wandert zwischen zwei Umläufen damit weiter. Wer tief und langsam hinter einem Hügel bleibt, wird oft nicht getroffen; nach 45 s ohne Treffer ist die Spur
+  weg. Welches Flugzeug es ist, sagt das Klangbild am Pult wie bei den anderen Funden.
+- Ist ihre Antenne zerschossen (Modul `optik`), hört sie nur noch.
+- **Übung** ohne Gefecht: Solange eine E-3A schaut, starten die Hubschrauber der anderen Seite, die auf dem Platz stehen, und fliegen eine niedrige Runde (480 m Radius, 38 bis 58 m
+  über Grund); danach landen sie. Eine Spur liegt dabei meist 140 m neben dem Hubschrauber: er kurvt, und zwischen zwei Umläufen läuft sie geradeaus weiter.
+- Ein Fund auf dem Radar steht, wo das Radar ihn hat; sein Funk sagt nur noch, wer er ist. Hören zwei Flugzeuge denselben Sender in derselben Sekunde, wird er nur einmal unschärfer.
+- Im Gefecht richten sich Flugabwehrwagen ohne Ziel nach einer Spur in 2400 m (`panzer_ki.rs`). Die Haubitzen bekommen nur, was am Boden steht.
+- **Leer auf ihrem Platz ist sie kein Ziel** (`beschuss::Ziel::geparkt`, `Panzer::steht_leer`): Sonst war sie 50 s nach Beginn des Gefechts zerstört, ehe jemand sie starten konnte.
+  War einmal jemand darin, ist sie ein Ziel wie die anderen. Die Schlacht (`--munster-schlacht`, 240 s) läuft damit Zeile für Zeile wie ohne sie.
+
+**Am Pult**: dieselben Tasten; T geht hier durch Funk, Radar, Luftziele und alles. Sechs Bilder statt fünf: neu ist die **Luftlage** (`schirme.rs`, `luftbild`) mit Strahl, Ringen alle
+zwei Kilometer, den Spuren mit Höhe und Fahrtstrich, den eigenen Flugzeugen und einer Liste. Sie steht groß am Pult am Gang jeder Reihe und an der Wand der Leitung. Auf der Karte (M) haben Luftziele
+einen Strich voraus (15 s) und Höhe und Tempo statt der Sicherheit; eigene Flugzeuge in der Luft zeigt sie dann mit ihrer Höhe.
+
+**Fliegen**: wie der Pegasus, schwerer und träger. Der Autopilot beginnt mit einer Rennbahn in 1700 m Höhe quer über den Platz. Die Startbahn reicht ihr.
+
+```sh
+build/win/game2.exe --test awacs         # Flug, Autopilot, Kabine, Plätze, vom Standplatz auf die Bahn und zurück, das Heck nach dem Brand
+build/win/game2.exe --test luftlage      # Radar, Übung, beide Flugzeuge zusammen, Gefecht, Bildschirme
+build/win/game2.exe --munster-bilder DIR --nur awacs_kabine,awacs_pult --welt build/game2-stadt   # auch awacs_stand, awacs_leitung, awacs_flug, awacs_landung, awacs_wrack
+python apps/game2/tools/munster.py --skripte awacs --spiel build/win/game2.exe
+```
+
+**Geprüft**: `modeltool e3a.jfs --pruefen` 0 Befunde in 17 Stellungen (Ruhe, Fahrwerk in zehn Stufen, Tür und Treppe, Ruder an beiden Anschlägen) und in beiden Wracks
+(intakt 204 792 Dreiecke). `--test awacs` 75 (Start nach 657 m, der Autopilot 1 m neben der Bahn, Landung mit 0,5 m/s Sinken), `luftlage` 59 (ein Hubschrauber
+nach 16 s auf der Karte; Funde nach zwei Minuten auf 160 m genau mit beiden Flugzeugen, 186 der Pegasus allein, 351 die E-3A allein), dazu `aufklaerung`, `pegasus`,
+`kabine`, `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `menu`, `daten`, `c5`, `abwurf` ohne Befund; in `militaer` fehlten auf diesem Stand nur die Kartenzeichen von
+Foxhound und Tigr-M. Unter Linux (WSL) `awacs`, `luftlage`, `aufklaerung`, `pegasus` ohne Befund, die Summen der Funde (`0x817ea860c21c66de`) und der Luftlage
+(`0x7f2c24f5bee56e9a`) sind dieselben. Fensterskripte `awacs`, `pegasus`, `karte`, `militaer`, `munster`. `--sums` der Stadt unverändert, `check --quick`. Absichtlich gebrochen und gefunden: die eigene Seite auf dem Radar, Sicht durch Hügel, Funk, der eine Spur verschiebt, eine zu hohe
+letzte Stufe, die leere Maschine als Ziel, ein Strahl, der überall zugleich ist.
+
+**Was sie kostet** (`--munster-bilder DIR --nur awacs_zeit`, RTX 2070 SUPER, 1920 × 1080, Median): vor ihrem Platz 5,53 ms je Bild, dieselbe Ansicht ohne sie 4,69; in der Kabine 6,04,
+am Pult in der Luft 4,22. Im Takt der Regeln (1 bis 2 ms) ist sie nicht zu messen. Die Luftlage neu zu malen kostet den Faden 28 ms (Entwicklungsbau).
+
+**Offen**: Von Hand geflogen und gespielt hat es noch niemand. In der Luft wechselt man in der Kabine nur die Plätze, umhergehen kann man dort nicht.
+
+## Rauch auf dem Übungsplatz, zweite Fassung (22.12.2026)
+
+Größer, dichter, vom Wind bewegt; was der Rauch im Bild verdeckt, verdeckt er auch für die Besatzungen.
+
+**Der Wind** steht an einer Stelle, `game2_core/nebel.rs` (`WIND`, `STEIGT`, `BOEEN`): 3,2 und 1,6 m/s am Boden, mit der Höhe mehr, in Böen, die mit ihm
+über die Heide ziehen. `bild_rauch.rs` (`wetter`) gibt ihn an render3d weiter (`Scene::set_gusts`), mit der Uhr der Regeln: Bild und Regel haben dieselbe Böe
+zur selben Zeit. In der Stadt weht es schwächer; ihre Schornsteine ziehen etwas mehr, dichter ist dort nichts geworden.
+
+**Was es gibt** (`bild_panzer.rs`): Über einem Wrack steht eine Säule (`Effect::Pyre`), die sich umbiegt und eine Fahne zieht, je nach Größe des Fahrzeugs, eine
+Minute voll und danach drei Minuten schwächer. Einschläge und Sprengungen lassen eine Wolke stehen (`Pall`), das Geschütz eine vor der Mündung (`Fume`), Ketten und
+Räder eine lange Staubfahne (`Wake`). Nebelgranaten geben Wolken (`Wall`), die mit dem Wind ziehen; jede brennt ungleichmäßig und verschieden lang (11 bis 18 s), also
+reißt eine Wand nach gut dreizehn Sekunden hier auf, während sie dort noch steht. Durch die eigene Optik sieht man vom eigenen Schuss wie bisher keinen Rauch.
+
+**Eine Salve** (`nebel::salve`): Wer Rohre nach beiden Seiten hat, wirft acht Wolken gleichmäßig über den Bogen, den sie erreichen, höchstens 45 Grad nach jeder
+Seite. Vorher flogen sie, wohin die Rohre gerade zeigten, und bei manchem Fahrzeug blieb genau vorn eine Lücke.
+
+**Die Sicht** (`Nebelbild`): Jede Wolke und jede Säule ist eine Reihe von Kugeln, die mit derselben Formel ziehen wie die Bälle im Bild. `dichte(a, b)` ist die
+optische Tiefe zwischen zwei Orten, ab `ZU` sieht niemand hindurch: keine Besatzung, kein Suchkopf. Das gilt in beide Richtungen und für Wände, Handgranaten und die
+Säulen der Wracks. Kurzer Rauch (Schuss, Einschlag, Staub) verdeckt nur im Bild: Er ist nach wenigen Sekunden verweht. Alles rechnet mit `physics::math`, also
+überall gleich.
+
+**Was ihn rührt** (`Wirbelfeld`): Unter einem Rotor öffnet sich ein Loch, ein Fahrzeug zieht eine Gasse; beides schließt sich, wenn die Luft sich legt. Auch das gilt
+für Bild und Regel.
+
+**Was es kostet** (RTX 2070 SUPER, 1080p, das ruhigste Zehntel der Bilder, vorher -> nachher, je zweimal im Wechsel): acht Nebelwolken von außen 0,57 -> 1,22 bis 1,30 ms, mitten darin 0,50 -> 0,33;
+zehn Wracks und sechzehn Wolken um die Kamera 1,39 -> 1,38 bis 1,58, quer dazu 1,18 -> 1,09, aus 200 m 0,33 -> 0,57; eine große Schlacht (fünf Zeitpunkte, nachher
+mit den neuen Fahrzeugen der Modellliste) 0,16 bis 0,38 -> 0,40 bis 0,62, einzeln auch 1,71 und 1,91 gemessen, nicht wiederholt; die Stadt (je einmal) 0,25 wie vorher. Die Regel rechnet im schlimmsten Fall (24 Säulen, 40 Wolken, 24 Wirbel) eine halbe Millisekunde im Takt, ein Blick
+0,6 µs. Der Platz für Teilchen (`bild_panzer.rs` `TEILCHEN`) ist sechsmal so groß (31 MB mehr auf der GPU): In einer großen Schlacht werden bis 6600 in der Sekunde geboren, mit dem alten Platz
+wären die Säulen nach wenigen Sekunden abgerissen.
+
+**Geprüft** in `--test nebel` (für den Vergleich mit dem Bild zusätzlich `--munster WELT --welt STADT`): die Formeln gegen die von render3d; eine Wand, die verdeckt und aufreißt;
+jede Salve gegen den Blick von vorn; Rotor und Durchfahrt; zwei Besatzungen mit einer Wand dazwischen; und das Bild selbst: Vor einer Schachbrettwand wird gemessen, wie viel an
+12 000 Stellen durch den Rauch kommt, gegen `dichte`. `--werte` schreibt die Messwerte heraus, `--tafel DIR` die Bilder. Bilderserien: `--rauch-bilder` mit `wand`, `heli`, `fern`; Kosten:
+`--kosten --nur schlimm` (zehn Wracks und sechzehn Wolken um die Kamera).
+
+## Militär-Runde 3: zusammengeführt (Stand 22.12.2026)
+
+Visiere und Fahrersichten, Fahrwerk und Fernglas, Rauch, Minenräumen, Schießbahn, Kaserne, Anzeige, E-3A und die Modellliste liegen auf `claude/mil3` beisammen, dazu
+Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flugzeugen statt 33.
+
+- **Platz auf der Karte** (`fuhrpark::platz`): Die Netz- und Texturplätze wachsen von selbst durch Verdoppeln und halten dabei kurz den alten und den neuen Platz.
+  Mit 258 Modellen waren das beim Laden 6,1 GB auf der Karte, danach 3,9 GB. Ab einem Viertel der Modelle sagt das Geladene, wie viel es wird, und der Platz wächst
+  einmal auf dieses Maß: 4,9 GB in der Spitze, danach wie vorher 3,9 GB (die Fassung mit 33 Arten: 2,5 und 2,6 GB). Am Bild ändert das nichts. Gemessen je Prozess mit den
+  Leistungszählern von Windows; die Summe der Karte taugt nicht, wenn nebenher andere rechnen.
+- **Was die Arten im Bild kosten** (RTX 2070 SUPER, 1080p, `--munster-bilder … --nur zeichnen`, GPU, Median von 180 Bildern, 33 -> 86 Arten): Heide am Boden
+  7,2 -> 8,2 ms, Heide weit 5,5 -> 6,7, über dem Hof 3,9 -> 6,1 (dreimal so viele Dreiecke), aus der Luft 3,6 -> 5,2, im Gefecht nach 73 s 8,2 -> 12,9. Gut eine halbe
+  Millisekunde davon kommt auch dort, wo kein einziges Fahrzeug mehr zu sehen ist: Jedes Netz hat seinen Zeichenbefehl, auch ohne sichtbare Instanz. Im Gefecht kostet
+  das Hochladen der bewegten Teile 1,3 statt 0,4 ms. Beides ist offen.
+- **Anzeige:** Ein langer Name (UH-60M Black Hawk) bekommt die Zeile für sich, der Zustand steht dann über der Höhe.
+- **Prüfung `visiere`:** Der Fahrer einer Kabine darf 82 % seines Blicks auf eigenen Teilen haben (kleine Panzerscheiben), ein Richtschütze 88 % (unter der eigenen Brücke).
+  Vor jedem Schuss wird das Geschütz geheilt: Granaten, die nah einschlagen, beschädigten es, und ein beschädigtes streut mit Absicht.
+- **Der volle Lauf** (Windows und Linux, 22.12.): 1785 von 1787 Skripten, rot nur `check.uis` auf beiden, das in einem Prozess länger als seine 15 Minuten brauchte. Seitdem hat `--check` sieben
+  Teile, die nebeneinander laufen (`--check --teil NAME`, `main.rs` `TEILE`; der längste 11 Minuten auf einem vollen Rechner). Der Nachlauf mit beiden gebackenen Welten: 31 von 32. Unter Linux
+  scheitert allein `boden` am Ladebildschirm der ganzen Stadt: der Speicherpuffer, den llvmpipe bindet, ist dafür zu klein (die Grenze aus Welle 5 Teil 1, siehe dort). Ohne die Stadt neben dem
+  Programm wird es dort wie bisher übersprungen; alles vom Übungsplatz ist auch unter Linux grün.
+- **Leere Gruppen** (gefunden und behoben 23.12., beim Zusammenführen mit dem Gelände): `--teil` hinter `--check` nennt einen Teil der ganzen Prüfung, `kaserne`, `raeumen`, `awacs`, `luftlage` und
+  `kapitel` lasen das Wort aber auch selbst, als Teil der Gruppe, und fanden keinen dieses Namens. In der Testsuite prüften `kaserne`, `raeumen` und `awacs` darum nichts, `luftlage` nur sein `radar`,
+  `kapitel` in der Stadt nur seine `wege`, und alle meldeten Erfolg. Jetzt laufen sie dort ganz (`main.rs` `teil()`), und eine Gruppe, die nichts prüft und nicht sagt, warum, ist rot. Mit dem Gelände
+  sind es acht Teile (`--teil gelaende`: `tal` und `gelaende`).
+
 
 ## Gelände: was sich in der Stadt bewegt (Stand 23.12.2026)
 

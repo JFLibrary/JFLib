@@ -1,0 +1,105 @@
+// (Munster) Der Drehring auf dem Dach des Tigr-M: turm der Ring mit dem Bock und dem Rückengurt, rohr die Wiege mit dem 12,7-mm-MG und seinem Kasten,
+// lauf das Rohr, luke der Deckel (PANZER.md sagt, in welchem Bezug).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("tigr_m_masse.jfs")
+let K = import("tigr_m_karosse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let TARN = K.TARN
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let STAHL = W.STAHL
+let WAFFE = "kamaz_5350_waffe"
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+let seiten = W.seiten
+
+/// der Ring: das feste Lager, darauf der drehende Teil
+fn ring() { return geom.lathe([[0.364, -0.040], [0.398, -0.040], [0.398, 0.000], [0.482, 0.000], [0.482, 0.020], [0.464, 0.025], [0.464, 0.042], [0.450, 0.050], [0.372, 0.050], [0.364, 0.042]], 40, 32) }
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(ring(), GRUEN, "ring")
+  add(geom.merge(wz.kranz_y(10, 0.473, 0.019, 0.008, 0.010), wz.kranz_y(8, 0.411, 0.049, 0.007, 0.006, 22.5)), STAHL, "ring schrauben")
+  // ---- der Bock: ein Kragarm vorn am Ring, seine zwei Rippen, darauf der Drehzapfen und die Gabel
+  add(geom.merge(zy([[0.376, 0.044], [0.452, 0.044], [ZZ + 0.066, 0.078], [ZZ + 0.066, 0.150], [ZZ - 0.066, 0.158], [0.376, 0.106]], -0.110, 0.110).bevel(0.008, 1),
+    geom.lathe([[0.088, 0.140], [0.088, 0.166], [0.060, 0.188], [0.054, ZY - 0.196], [0.082, ZY - 0.180], [0.082, ZY - 0.150], [0, ZY - 0.150], [0, 0.140]], 22, 35).move(0, 0, ZZ),
+    seiten(zy([[0.384, 0.096], [ZZ - 0.052, 0.150], [ZZ - 0.052, ZY - 0.200], [ZZ - 0.080, ZY - 0.200]], 0.032, 0.044))), GRUEN, "bock")
+  add(geom.merge(kiste(-0.092, ZY - 0.160, ZZ - 0.056, 0.092, ZY - 0.138, ZZ + 0.056).bevel(0.004, 1), seiten(geom.merge(zy([[ZZ - 0.056, ZY - 0.156], [ZZ + 0.056, ZY - 0.156], [ZZ + 0.036, ZY + 0.018], [ZZ + 0.016, ZY + 0.038], [ZZ - 0.016, ZY + 0.038], [ZZ - 0.036, ZY + 0.018]], 0.074, 0.090).bevel(0.003, 1), um_x([[0, 0.070], [0.028, 0.070], [0.028, 0.098], [0.020, 0.106], [0, 0.106]], 16, 35).move(0, ZY, ZZ)))), GRUEN, "gabel")
+  add(geom.merge(wz.kranz_y(6, 0.074, 0.165, 0.008, 0.009).move(0, 0, ZZ), seiten(geom.merge([um_z([[0, 0], [0.010, 0], [0.008, 0.010], [0, 0.011]], 7, 40).rotate_y(180).move(0.080, y, 0.3775) for y in [0.062, 0.090]])), rohr_durch(0.008, [[0.020, 0.200, ZZ + 0.050], [0.020, 0.205, ZZ + 0.090], [-0.090, 0.205, ZZ + 0.090]], 7)), STAHL, "bock schrauben")
+  // ---- hinten der Rückengurt des Schützen zwischen zwei Pfosten; links der Hebel der Ringbremse, ringsum vier Griffe
+  add(geom.merge(rohr_durch(0.0110, [[0.300, 0.046, -0.290], [0.286, 0.250, -0.312]], 8), rohr_durch(0.0110, [[-0.300, 0.046, -0.290], [-0.286, 0.250, -0.312]], 8), seiten(geom.lathe([[0, 0.044], [0.030, 0.044], [0.026, 0.066], [0, 0.066]], 12, 35).move(0.300, 0, -0.290)), rohr_durch(0.008, [[0.390, 0.048, 0.110], [0.350, 0.092, 0.150], [0.280, 0.088, 0.140]], 7), geom.sphere(0.015, 10, 7).move(0.280, 0.088, 0.140)), SCHWARZ, "lehne pfosten")
+  add(geom.sweep(profile.rect(0.005, 0.075), [[-0.288, 0.212, -0.304], [-0.200, 0.202, -0.366], [-0.070, 0.197, -0.400], [0.070, 0.197, -0.400], [0.200, 0.202, -0.366], [0.288, 0.212, -0.304]], false, 40), K.GURT, "lehne gurt")
+  add(geom.merge([wz.griff(0.130, 0.036, 0.008).move(0, 0.048, 0.411).rotate_y(a) for a in [52, -52, 104, -104]]), SCHWARZ, "griffe")
+  // rechts auf dem Ring ein Korb mit einem zweiten Gurtkasten
+  let kb = fn(m) { return m.move(0, 0, 0.500).rotate_y(-80) }
+  add(kb(geom.merge(kiste(-0.150, 0.020, -0.072, 0.150, 0.032, 0.076).bevel(0.003, 1), kiste(-0.152, 0.030, 0.066, 0.152, 0.090, 0.076), kiste(-0.156, 0.030, -0.070, -0.146, 0.090, 0.076), kiste(0.146, 0.030, -0.070, 0.156, 0.090, 0.076))), SCHWARZ, "kastenhalter")
+  add(kb(geom.merge(kiste(-0.140, 0.031, -0.050, 0.140, 0.232, 0.062).bevel(0.008, 1), kiste(-0.146, 0.206, -0.056, 0.146, 0.246, 0.068).bevel(0.005, 1), wz.griff(0.110, 0.026, 0.006).move(0, 0.244, 0.006), kiste(-0.022, 0.150, 0.060, 0.022, 0.222, 0.074).bevel(0.003, 1))), GRUEN, "ersatzkasten")
+  return t
+}
+
+/// der Deckel der Luke, geschlossen: das Scharnier (entlang x) im Ursprung, hinten auf dem Ring; der Deckel reicht nach +z
+fn luke() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "luke ${name}")) }
+  let z = 0.395
+  add(geom.lathe([[0, -0.004], [0.362, -0.004], [0.368, 0.002], [0.368, 0.012], [0.340, 0.024], [0, 0.028]], 34, 35).move(0, 0, z), TARN, "deckel")
+  add(geom.lathe([[0, -0.034], [0.290, -0.034], [0.320, -0.020], [0.340, 0.000], [0, 0.000]], 30, 35).move(0, 0, z), "kamaz_sitz", "polster")
+  add(geom.merge(W.walze(0.0120, -0.110, 0.110, 0.0, 0.0, 10), kiste(-0.100, 0.002, 0.0, -0.050, 0.032, 0.150).bevel(0.005, 1), kiste(0.050, 0.002, 0.0, 0.100, 0.032, 0.150).bevel(0.005, 1), wz.griff(0.150, 0.040, 0.008).move(0, 0.026, z + 0.160)), STAHL, "beschlag")
+  add(geom.merge(geom.lathe([[0.170, 0.020], [0.190, 0.020], [0.186, 0.036], [0.174, 0.036], [0.170, 0.020]], 22, 35).move(0, 0, z), geom.merge([kiste(-0.010, 0.022, 0.184, 0.010, 0.034, 0.310).bevel(0.003, 1).rotate_y(45.0 + 90 * i).move(0, 0, z) for i in 0..4])), TARN, "rippen")
+  return t
+}
+
+// ---- das MG, die Zapfen im Ursprung
+
+/// die Wiege: der Schlitten mit seinem Rückstoßdämpfer, die Zapfen, der Träger des Kastens
+fn wiege() {
+  let za = um_x([[0, 0.050], [0.020, 0.050], [0.020, 0.076], [0, 0.076]], 12, 30)
+  return geom.merge(kiste(-0.044, -0.098, -0.300, 0.044, -0.074, 0.330).bevel(0.005, 1), seiten(geom.merge(kiste(0.044, -0.092, -0.060, 0.058, 0.030, 0.070).bevel(0.004, 1), kiste(0.038, -0.092, 0.220, 0.050, -0.030, 0.300).bevel(0.003, 1), za)), seiten(um_z([[0, -0.250], [0.019, -0.250], [0.019, 0.140], [0.012, 0.150], [0.012, 0.300], [0, 0.300]], 10, 30).move(0.024, -0.112, 0)), kiste(0.050, -0.098, -0.090, 0.100, -0.082, 0.150).bevel(0.004, 1), kiste(0.096, -0.186, -0.150, 0.250, -0.174, 0.200).bevel(0.003, 1), kiste(0.092, -0.182, -0.080, 0.100, -0.082, 0.140))
+}
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  add(wiege(), GRUEN, "wiege")
+  // ---- der Kasten der Waffe mit Deckel und Zuführung, hinten die Bodenplatte mit den zwei Griffen und dem Abzug
+  add(geom.merge(kiste(-0.043, -0.074, -0.320, 0.043, 0.040, 0.250).bevel(0.008, 1), kiste(-0.047, -0.030, -0.290, 0.047, -0.004, 0.200).bevel(0.005, 1), zy([[-0.250, 0.036], [0.110, 0.036], [0.110, 0.066], [0.080, 0.080], [-0.200, 0.080], [-0.250, 0.060]], -0.040, 0.040).bevel(0.006, 1, "x"),
+    kiste(0.036, 0.018, -0.050, 0.074, 0.050, 0.110).bevel(0.005, 1), kiste(-0.070, 0.010, -0.040, -0.036, 0.042, 0.100).bevel(0.004, 1), um_z([[0, 0.244], [0.040, 0.244], [0.040, 0.350], [0.034, 0.364], [0, 0.364]], 16, 35),
+    kiste(-0.050, -0.064, -0.346, 0.050, 0.052, -0.316).bevel(0.007, 1)), WAFFE, "kasten der waffe")
+  add(geom.merge(seiten(geom.merge(rohr_durch(0.0085, [[0.040, 0.034, -0.334], [0.094, 0.034, -0.372], [0.096, 0.020, -0.392]], 7), rohr_durch(0.0085, [[0.040, -0.050, -0.334], [0.094, -0.058, -0.378], [0.096, -0.054, -0.392]], 7))), kiste(-0.026, -0.010, -0.366, 0.026, 0.010, -0.340).bevel(0.004, 1)), WAFFE, "griffbuegel")
+  add(seiten(geom.lathe([[0, -0.066], [0.015, -0.066], [0.0175, -0.050], [0.0150, -0.018], [0.0175, 0.012], [0.015, 0.030], [0, 0.030]], 12, 40).move(0.096, 0, -0.392)), K.GUMMI, "griffe")
+  // rechts der Spannhebel mit seiner Schiene, der Auswurf; die Kühlrippen des Deckels
+  add(geom.merge(kiste(-0.052, -0.046, -0.200, -0.042, -0.036, 0.170), rohr_durch(0.0080, [[-0.046, -0.041, -0.130], [-0.086, -0.041, -0.130]], 8), geom.sphere(0.0125, 8, 5).move(-0.088, -0.041, -0.130), geom.merge([kiste(-0.036, 0.078, -0.180 + 0.040 * i, 0.036, 0.085, -0.164 + 0.040 * i).bevel(0.002, 1) for i in 0..6]), um_z([[0, -0.328], [0.011, -0.328], [0.011, -0.236], [0, -0.236]], 8).move(0, 0.056, 0)), STAHL, "spannhebel")
+  // unter dem Rohr das Gasrohr bis zum Gasblock, der das Rohr umfasst (es gleitet darin)
+  add(geom.merge(um_z([[0, 0.240], [0.0165, 0.240], [0.0165, 0.520], [0.0130, 0.530], [0.0130, 0.760], [0.0175, 0.766], [0.0175, 0.830], [0.010, 0.842], [0, 0.842]], 12, 35).move(0, -0.046, 0), um_z([[0.0205, 0.768], [0.031, 0.768], [0.031, 0.826], [0.0205, 0.826], [0.0205, 0.768]], 16, 35), kiste(-0.010, -0.040, 0.772, 0.010, -0.022, 0.822)), WAFFE, "gasrohr")
+  // ---- links der Gurtkasten auf seinem Träger, die Klammern; der Gurt steigt aus ihm in die Zuführung; darunter rechts der Hülsenabweiser
+  add(geom.merge(kiste(0.104, -0.175, -0.140, 0.242, 0.030, 0.190).bevel(0.009, 1), kiste(0.100, 0.006, -0.146, 0.246, 0.024, 0.196).bevel(0.005, 1), kiste(0.150, 0.024, -0.146, 0.246, 0.044, 0.196).bevel(0.005, 1), wz.griff(0.110, 0.024, 0.006).rotate_y(90).move(0.200, 0.042, 0.025), geom.merge([kiste(0.238, -0.060, z - 0.016, 0.250, 0.020, z + 0.016).bevel(0.003, 1) for z in [-0.080, 0.130]])), GRUEN, "gurtkasten")
+  let gu = W.gurt([[0.128, -0.010], [0.126, 0.030], [0.112, 0.056], [0.090, 0.058], [0.066, 0.046], [0.040, 0.040]], 7, 0.0105, 0.140, -0.036)
+  add(geom.merge(gu[0], gu[1]), "kamaz_5350_messing", "gurt")
+  add(gu[2], W.DUNKEL, "gurt glieder")
+  add(geom.merge(zy([[-0.060, -0.066], [0.110, -0.066], [0.110, -0.056], [-0.060, -0.056]], -0.120, -0.040), zy([[-0.060, -0.200], [0.110, -0.200], [0.110, -0.056], [-0.060, -0.056]], -0.128, -0.119)), GRUEN, "huelsenblech")
+  // ---- die Kimme auf dem Deckel: ein Bock mit der Leiter; vorn steht das Korn auf dem Gasblock
+  add(geom.merge(kiste(-0.024, 0.078, -0.140, 0.024, 0.094, -0.084).bevel(0.003, 1), seiten(kiste(0.018, 0.090, -0.116, 0.024, 0.126, -0.096).bevel(0.002, 1)), kiste(-0.0185, 0.104, -0.109, -0.0045, 0.121, -0.103), kiste(0.0045, 0.104, -0.109, 0.0185, 0.121, -0.103), kiste(-0.0185, 0.094, -0.109, 0.0185, 0.106, -0.103),
+    kiste(-0.009, 0.028, 0.780, 0.009, 0.084, 0.812).bevel(0.003, 1), kiste(-0.0018, 0.080, 0.793, 0.0018, 0.116, 0.799), geom.torus(0.017, 0.0024, 16, 5).rotate_x(90).move(0, 0.103, 0.796)), WAFFE, "visier")
+  return t
+}
+
+/// das Rohr: hinten dick, in der Mitte der Tragegriff, vorn der Feuerdämpfer mit seinen Schlitzen
+fn lauf() {
+  let m = M.MUENDUNG
+  let t = [[0, 0.340], [0.028, 0.340], [0.028, 0.440], [0.024, 0.456], [0.0205, 0.740], [0.0200, 0.860], [0.0180, m - 0.210], [0.023, m - 0.200], [0.023, m - 0.176], [0.031, m - 0.160], [0.034, m - 0.120], [0.034, m - 0.012], [0.030, m], [0.013, m], [0.010, m - 0.050], [0, m - 0.050]]
+  let kr = []
+  for i in 0..6 { kr.push(kiste(-0.004, 0.031, m - 0.110, 0.004, 0.0355, m - 0.030).rotate_z(60.0 * i)) }
+  let ri = [um_z([[0.0225, 0.500 + 0.030 * i], [0.029, 0.503 + 0.030 * i], [0.029, 0.511 + 0.030 * i], [0.0222, 0.514 + 0.030 * i]], 10, 40) for i in 0..6]
+  return [teil(geom.merge([um_z(t, 16, 35)] + ri), WAFFE, "lauf rohr"),
+    teil(geom.merge(geom.merge(kr), um_z([[0, m - 0.052], [0.0128, m - 0.052], [0.0128, m - 0.044], [0, m - 0.044]], 12, 40)), W.DUNKEL, "lauf bohrung"),
+    teil(geom.merge(kiste(-0.012, 0.014, 0.446, 0.012, 0.040, 0.486).bevel(0.003, 1), rohr_durch(0.0065, [[0, 0.034, 0.466], [-0.046, 0.062, 0.466], [-0.058, 0.066, 0.476]], 6), geom.cylinder(0.0130, 0.110, 10).rotate_x(90).move(-0.058, 0.066, 0.472)), W.DUNKEL, "lauf tragegriff")]
+}

@@ -1,0 +1,125 @@
+// (Munster) Die Form des FV510 Warrior: die Umrisse von Wanne und Turm und was Wanne, Turm, Gelenke und Wracks teilen.  Das kleine Werkzeug
+// (Tafeln, Winkelspiegel, Gitter, Schäkel) ist das des Puma (puma_form.jfs), Farben und Rucksäcke kommen von der Challenger-Familie.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("fv510_warrior_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let kiste = ht.kiste
+let zy = wz.zy
+
+let zwischen = P.zwischen
+let normale = P.normale
+let tafel = P.tafel
+let auf_flaeche = P.auf_flaeche
+let punkt = P.punkt
+let winkelspiegel = P.winkelspiegel
+let schaekel = P.schaekel
+let hebeoese = P.hebeoese
+let gitter = P.gitter
+
+// ---- die Wanne: halbe Breite zwischen den Ketten, der Kästen darüber (außen und am Dach); Boden, Unterseite der Kästen, wo ihre Wand sich neigt, Dach
+let WU = 0.985
+let WO = 1.488
+let WD = 1.350
+let YU = 0.490
+let YS = 1.130
+let YK = 1.300
+let YD = M.DACH
+let HZ = -2.950        // die Heckwand; die Staukästen reichen bis HK
+let HK = -3.235
+let KNICK = 1.640      // dort beginnt der Bug
+let NASE = [3.060, 1.170]
+let NEIGUNG = math.atan2(YD - NASE[1], NASE[0] - KNICK) * 180 / math.pi
+// der Kampfraum: halbe Breite, Boden, Decke, von z bis z; die Öffnung im Heck: halbe Breite, Schwelle, Sturz
+let RAUM = [0.930, 0.600, 1.870, -2.900, -0.930]
+let TOR = [0.470, 0.670, 1.760]
+// die große Dachluke: x0, z0, x1, z1; die Luke des Fahrers: Mitte x, z, Breite, Tiefe
+let DACHLUKE = [-0.610, -2.660, 0.610, -1.640]
+let FAHRER = [0.700, 1.300, 0.560, 0.400]
+
+/// die Höhe des Daches bei z
+fn dach(z) { return z <= KNICK ? YD : YD - (z - KNICK) * (YD - NASE[1]) / (NASE[0] - KNICK) }
+/// auf den Bug: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(NEIGUNG).move(x, dach(z), z) }
+
+// ---- die Seitenwand: unten senkrecht, über YK ein wenig nach innen geneigt
+let FW = math.atan2(WO - WD, YD - YK) * 180 / math.pi
+fn wand_x(y) { return y <= YK ? WO : WO - (y - YK) * (WO - WD) / (YD - YK) }
+/// an die geneigte Wand links: m steht in der xy-Ebene, die Rückseite auf z = 0, sein x nach hinten; y: seine Höhe, ab: so weit davor
+fn an_wand(m, y, z, ab = 0.0) { return m.rotate_x(-FW).rotate_y(90).move(wand_x(y) + ab / math.cos_deg(FW), y, z) }
+/// an eine senkrechte Fläche links bei x; an die Heckwand (x wie im Wagen)
+fn an_seite(m, y, z, x) { return m.rotate_y(90).move(x, y, z) }
+fn am_heck(m, x, y, ab = 0.0) { return m.rotate_y(180).move(x, y, HZ - ab) }
+
+/// ein Bolzen mit Teller auf y = 0; ein einfacherer in der xy-Ebene, nach +z
+fn bolzen(r = 0.020, n = 8) { return geom.lathe([[0, -0.004], [r, -0.004], [r, 0.004], [r * 0.60, 0.006], [r * 0.54, 0.015], [0, 0.015]], n, 30) }
+fn bolzen_z(r = 0.018, n = 7) { return geom.lathe([[0, -0.004], [r, -0.004], [r * 0.90, 0.010], [0, 0.012]], n, 30).rotate_x(90) }
+
+// ---- der Turm: Unterkante, die Kante außen, das Dach; der Umriss an der Kante [x, z], vorn links beginnend, im Uhrzeigersinn
+let TU = 0.075
+let TM = 0.250
+let TO = 0.680
+let KANTE = [[0.470, 1.040], [0.890, 0.680], [1.000, 0.220], [1.000, -0.640], [0.800, -1.000], [-0.800, -1.000], [-1.000, -0.640], [-1.000, 0.220], [-0.890, 0.680], [-0.470, 1.040]]
+// die Kanten: 0 Wange, 1 Ecke, 2 Seite, 3 hintere Ecke, 4 Heck, 5 bis 8 dasselbe rechts, 9 vorn über der Kanone; so weit liegt das Dach zurück, der Boden
+let _OBEN = [0.330, 0.210, 0.110, 0.080, 0.050, 0.080, 0.110, 0.210, 0.330, 0.400]
+let _UNTEN = [0.090, 0.060, 0.050, 0.050, 0.050, 0.050, 0.050, 0.060, 0.090, 0.090]
+
+/// der Umriss g, jede Kante um s[i] nach innen gerückt: so bleiben alle Flächen dazwischen eben
+fn _rueck(g, s) {
+  let n = len(g)
+  let k = []
+  for i in 0..n {
+    let a = g[i]
+    let b = g[(i + 1) % n]
+    let l = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    k.push([a[0] + d[1] * s[i], a[1] - d[0] * s[i], d[0], d[1]])
+  }
+  let r = []
+  for i in 0..n {
+    let p = k[(i + n - 1) % n]
+    let q = k[i]
+    let w = p[2] * q[3] - p[3] * q[2]
+    let t = ((q[0] - p[0]) * q[3] - (q[1] - p[1]) * q[2]) / w
+    r.push([p[0] + p[2] * t, p[1] + p[3] * t])
+  }
+  return r
+}
+let KOPF = _rueck(KANTE, _OBEN)
+let FUSS = _rueck(KANTE, _UNTEN)
+fn _hoch(r, y) { return [[p[0], y, p[1]] for p in r] }
+/// der ganze Körper des Turms; seine geneigte Fläche an der Kante i, von außen gesehen gegen den Uhrzeigersinn
+fn turmkoerper() { return zwischen([_hoch(FUSS, TU), _hoch(KANTE, TM), _hoch(KOPF, TO)]) }
+fn flaeche(i) { let j = (i + 1) % 10; return [[KANTE[i][0], TM, KANTE[i][1]], [KANTE[j][0], TM, KANTE[j][1]], [KOPF[j][0], TO, KOPF[j][1]], [KOPF[i][0], TO, KOPF[i][1]]] }
+// der Schlitz der Kanone: halbe Breite, wo er im Dach beginnt
+let SCHLITZ = [0.420, 0.440]
+
+// ---- Gepäck
+
+/// ein Rucksack auf y = 0: der Sack, zwei Taschen, die Klappe
+fn rucksack(b, h, t) { return geom.merge(kiste(-b / 2, 0, -t / 2, b / 2, h, t / 2).bevel(0.048, 2), kiste(-b / 2 - 0.045, h * 0.10, -t * 0.34, -b / 2 + 0.02, h * 0.52, t * 0.34).bevel(0.020, 1), kiste(b / 2 - 0.02, h * 0.10, -t * 0.34, b / 2 + 0.045, h * 0.52, t * 0.34).bevel(0.020, 1), kiste(-b / 2 - 0.010, h * 0.78, -t / 2 - 0.010, b / 2 + 0.010, h + 0.030, t / 2 + 0.010).bevel(0.030, 1)) }
+/// ein Munitionskasten auf y = 0
+fn kasten(b, h, t) { return geom.merge(kiste(-b / 2, 0, -t / 2, b / 2, h * 0.84, t / 2).bevel(0.006, 1), kiste(-b / 2 - 0.004, h * 0.82, -t / 2 - 0.004, b / 2 + 0.004, h, t / 2 + 0.004).bevel(0.006, 1), wz.griff(b * 0.5, 0.026, 0.006).move(0, h, 0)) }
+/// ein Kanister auf y = 0, die Schmalseite nach +z
+fn kanister() { return geom.merge(kiste(-0.080, 0, -0.165, 0.080, 0.430, 0.165).bevel(0.024, 1), kiste(-0.066, 0.42, -0.120, 0.066, 0.464, 0.060).bevel(0.012, 1), kiste(0.074, 0.08, -0.016, 0.087, 0.36, 0.016), kiste(-0.087, 0.08, -0.016, -0.074, 0.36, 0.016)) }
+/// eine Rolle (Netz, Plane) entlang x von x0 bis x1, etwas uneben
+fn rolle(r, x0, x1, saat) { return wz.um_x([[0, x0], [r * 0.80, x0 + 0.005], [r * 0.97, x0 + 0.05], [r, (x0 * 2 + x1) / 3], [r * 0.93, (x0 + x1) / 2], [r, (x0 + x1 * 2) / 3], [r * 0.95, x1 - 0.05], [r * 0.78, x1 - 0.004], [0, x1]], 14, 50).jitter(r * 0.06, saat) }
+/// die Riemen darum bei den x der Liste
+fn riemen(r, xx) { return geom.merge([wz.um_x([[r - 0.006, x - 0.015], [r + 0.007, x - 0.015], [r + 0.007, x + 0.015], [r - 0.006, x + 0.015]], 14, 50) for x in xx]) }
+
+/// ein Drahtgitter aus flachen Stäben in der xy-Ebene von x0, y0 bis x1, y1: nx und ny Felder, ein Rahmen aus Rohr; biegsam: alles in Stücke geteilt,
+/// damit es sich im Wrack verbiegen lässt
+fn drahtkorb(x0, y0, x1, y1, nx, ny, r = 0.008, d = 0.0035, biegsam = false) {
+  if biegsam {
+    let w = [[x0 + (x1 - x0) * i / nx, y0, 0] for i in 0..nx] + [[x1, y0 + (y1 - y0) * i / ny, 0] for i in 0..ny] + [[x1 - (x1 - x0) * i / nx, y1, 0] for i in 0..nx] + [[x0, y1 - (y1 - y0) * i / ny, 0] for i in 0..ny + 1]
+    let l = [wz.rohr_durch(r, w, 5)]
+    for i in 1..nx { l.push(cage.box(2 * d, y1 - y0, 2 * d, 1, ny, 1).mesh(0).move(x0 + (x1 - x0) * i / nx, y0, 0)) }
+    for i in 1..ny { l.push(cage.box(x1 - x0, 2 * d, 1.2 * d, nx, 1, 1).mesh(0).move((x0 + x1) / 2, y0 + (y1 - y0) * i / ny - d, 0)) }
+    return geom.merge(l).smooth(24)
+  }
+  let l = [wz.rohr_durch(r, [[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], [x0, y0, 0]], 6)]
+  for i in 1..nx { let x = x0 + (x1 - x0) * i / nx; l.push(kiste(x - d, y0, -d, x + d, y1, d)) }
+  for i in 1..ny { let y = y0 + (y1 - y0) * i / ny; l.push(kiste(x0, y - d, -d * 0.6, x1, y + d, d * 0.6)) }
+  return geom.merge(l)
+}

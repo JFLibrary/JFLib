@@ -1,0 +1,31 @@
+// (Munster) Was nur der französische NH90 (Caïman) trägt: die Antennen auf Dach und Ausleger, eine andere Kugel mit zwei bedampften Fenstern vorn in der Nase.
+// WEG: diese Teile des deutschen (nh90_anbau.jfs, nh90_zelle.jfs) hat er nicht.  Alles im Bezug des Rumpfs, die Namen ohne "rumpf".
+let M = import("nh90_caiman_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let fo = import("nh90_form.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+
+let WEG = ["antennen dach", "antennen heck", "bugsicht"]
+
+/// eine breite, gepfeilte Blattantenne auf ihrem Sockel (h hoch, l lang), der Fuß auf y = 0
+fn _blatt(h, l) {
+  return geom.merge(lw.fluegel([[[0, 0.006, l * 0.50], [0, 0.006, -l * 0.50], 0.040, [1, 0, 0]], [[0, h * 0.72, l * 0.10], [0, h * 0.72, -l * 0.62], 0.032, [1, 0, 0]], [[0, h, -l * 0.18], [0, h, -l * 0.66], 0.018, [1, 0, 0]]], 7), kiste(-0.045, -0.030, -l * 0.55, 0.045, 0.012, l * 0.55).bevel(0.008, 1))
+}
+fn sicht() {
+  let k = lw.visierkugel(0.172, fo.RADOM, fo.STAHL, "tigre_had_gold", [[-22, 2, 0.070, 0.006], [25, 2, 0.048, 0.004], [8, 30, 0.024, 0.003]], 28)
+  // (die Kugel hängt um 0,243 unter ihrem Fuß)
+  return [teil(t.m.move(0, 0.085 + 0.172 * 1.92, 0).move(M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] - 0.150), t.mat, "sicht ${t.name}") for t in k if t.name != "kugelfuss"] + [
+    teil(wz.um_z([[0, -0.260], [0.120, -0.260], [0.180, -0.080], [0.194, -0.020], [0.180, 0.022], [0.158, 0.028], [0, 0.028]], 28, 35).move(M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] - 0.180), fo.STAHL, "sicht kragen")]
+}
+/// vorn auf dem Dach zwei Blätter hintereinander und die flache Dose der Satellitenverbindung
+fn dach() {
+  return [teil(geom.merge([_blatt(0.250, 0.270).rotate_z(-14).move(0.520, 2.655, 2.860), _blatt(0.250, 0.270).rotate_z(14).move(-0.520, 2.655, 2.860)]), fo.RADOM, "blaetter dach"),
+    teil(geom.lathe([[0, -0.020], [0.150, -0.020], [0.150, 0.030], [0.120, 0.062], [0.050, 0.074], [0, 0.076]], 24, 40).move(0, 2.690, 2.620), fo.RADOM, "satellitendose")]
+}
+/// das große Blatt oben auf dem Ausleger, das kleine darunter
+fn heck() {
+  return [teil(_blatt(0.460, 0.430).move(0, 2.722, -6.420), fo.RADOM, "blatt heck"), teil(mi.blattantenne(0.240, 0.260, 0.026).rotate_z(180).move(0, 1.800, -7.200), fo.RADOM, "blatt heck unten")]
+}

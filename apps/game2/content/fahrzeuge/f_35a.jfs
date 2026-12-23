@@ -1,0 +1,4 @@
+// (Munster) Das Jagdflugzeug F-35A als Modell; die Teile teilt es mit der F-35B (f35_*.jfs).  Die Parameter: f35_bau.jfs.
+let bau = import("f35_bau.jfs")
+let wr = import("f35_wrack.jfs")
+bau.bauen(import("f_35a_masse.jfs"), false, nil, wr)

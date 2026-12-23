@@ -1,0 +1,62 @@
+// (Munster) Das westliche Tor der Kaserne: eine Durchfahrt von 12 m (x -6 bis 6) zwischen zwei Pfeilern aus Klinker, das Schiebetor steht offen
+// hinter dem Zaun nach +x, zwei gehobene Schranken, daneben ein Postenhaus.  Der Zaun steht auf z = 0, innen ist +z.  Die Kästen in masse.jfs.
+//   modeltool kasernentor.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Kasernentor")
+mat.nimm(["klinker", "klinker_sockel", "sichtbeton", "zink", "stahl", "stahl_gruen", "stahl_weiss", "stahl_dunkel", "leuchte", "farbe_weiss", "farbe_rot", "farbe_schwarz", "farbe_gelb", "fensterrahmen", "fensterglas", "dachpappe", "draht"])
+let s = b.neu()
+for q in [-1, 1] {
+  b.dazu(s, "pfeiler", "klinker", kasten(math.min(q * 6.0, q * 6.7), -0.4, -0.35, math.max(q * 6.0, q * 6.7), 2.6, 0.35))
+  b.dazu(s, "pfeiler kappe", "sichtbeton", kasten(math.min(q * 5.94, q * 6.76), 2.6, -0.41, math.max(q * 5.94, q * 6.76), 2.72, 0.41, 0.02))
+  b.dazu(s, "pfeiler lampe", "stahl_dunkel", geom.merge(geom.cylinder(0.05, 0.12, 12).move(q * 6.35, 2.72, 0), geom.cone(0.24, 0.10, 16, 0.05).move(q * 6.35, 3.12, 0)))
+  b.dazu(s, "pfeiler licht", "leuchte", geom.cylinder(0.15, 0.30, 16).move(q * 6.35, 2.83, 0))
+}
+// ---- das Schiebetor, offen: ein Rahmen aus Rohr mit Stäben, unten der Laufträger, zwei Führungen
+let g = [kasten(6.9, 0.18, 0.62, 19.4, 0.36, 0.74), kasten(6.9, 1.96, 0.65, 19.4, 2.04, 0.71)]
+for i in 0..6 { g.push(kasten(6.9 + 2.484 * i, 0.36, 0.65, 6.98 + 2.484 * i, 1.96, 0.71)) }
+b.dazu(s, "tor", "stahl_gruen", geom.merge(g))
+b.dazu(s, "tor stab", "stahl_gruen", geom.merge([kasten(7.09 + 0.1242 * i, 0.36, 0.668, 7.11 + 0.1242 * i, 1.96, 0.692) for i in 0..99]))
+for x in [8.2, 11.4] {
+  b.dazu(s, "tor bock", "stahl", geom.merge(kasten(x - 0.25, 0.0, 0.50, x + 0.25, 0.18, 0.86), kasten(x - 0.05, 0.0, 0.88, x + 0.05, 2.25, 0.98), kasten(x - 0.05, 2.15, 0.54, x + 0.05, 2.25, 0.88)))
+}
+// ---- beiderseits bis zum Maschendraht ein festes Feld aus denselben Stäben, am Ende sein Pfosten
+for q in [-1, 1] {
+  let f = fn(a, y0, z0, e, y1, z1) { return kasten(math.min(q * a, q * e), y0, z0, math.max(q * a, q * e), y1, z1) }
+  b.dazu(s, "tor feld", "stahl_gruen", geom.merge([f(6.7, 0.14, -0.03, 10.12, 0.22, 0.03), f(6.7, 1.96, -0.03, 10.12, 2.04, 0.03)] + [f(6.81 + 0.1242 * i, 0.22, -0.012, 6.83 + 0.1242 * i, 1.96, 0.012) for i in 0..27]))
+  b.dazu(s, "tor pfosten", "stahl_gruen", f(10.12, -0.4, -0.04, 10.2, 2.12, 0.04))
+}
+b.dazu(s, "tor schiene", "stahl_dunkel", kasten(-6.0, -0.05, 0.60, 6.0, 0.006, 0.76))
+// ---- zwei Schranken, gehoben: der Kasten, der Baum fast senkrecht, rot-weiß
+for q in [-1, 1] {
+  b.dazu(s, "schranke", "stahl_weiss", kasten(q * 6.35 - 0.18, 0.0, 2.2, q * 6.35 + 0.18, 1.1, 2.6, 0.02))
+  b.dazu(s, "schranke fuss", "sichtbeton", kasten(q * 6.35 - 0.28, -0.3, 2.1, q * 6.35 + 0.28, 0.02, 2.7))
+  for i in 0..7 {
+    b.dazu(s, i % 2 == 0 ? "schranke baum weiss" : "schranke baum rot", i % 2 == 0 ? "farbe_weiss" : "farbe_rot", kasten(-0.05, 0.8 * i, -0.04, 0.05, 0.8 * i + 0.8, 0.04).rotate_z(q * 6).move(q * 6.35, 0.95, 2.66))
+  }
+}
+// ---- das Postenhaus: ein Kasten aus Klinker und Glas, 1,9 x 1,9 m, mit überstehendem Dach
+let P = -8.6
+b.dazu(s, "posten sockel", "sichtbeton", kasten(P - 1.05, -0.40, 1.75, P + 1.05, 0.08, 3.85))
+b.dazu(s, "posten bruestung", "klinker", kasten(P - 0.95, 0.08, 1.85, P + 0.95, 1.05, 3.75))
+b.dazu(s, "posten glas", "fensterglas", kasten(P - 0.90, 1.05, 1.90, P + 0.90, 2.25, 3.70))
+let pr = []
+for a in [-1, 1] { for c in [-1, 1] { pr.push(kasten(math.min(P + a * 0.95, P + a * 0.86), 1.05, math.min(2.8 + c * 0.95, 2.8 + c * 0.86), math.max(P + a * 0.95, P + a * 0.86), 2.25, math.max(2.8 + c * 0.95, 2.8 + c * 0.86))) } }
+b.dazu(s, "posten rahmen", "fensterrahmen", geom.merge(pr))
+b.dazu(s, "posten dach", "sichtbeton", kasten(P - 1.25, 2.25, 1.55, P + 1.25, 2.40, 4.05))
+b.dazu(s, "posten dach pappe", "dachpappe", kasten(P - 1.2, 2.40, 1.60, P + 1.2, 2.43, 4.0))
+b.dazu(s, "posten tuer", "stahl_gruen", kasten(P - 0.42, 0.10, 3.75, P + 0.42, 2.1, 3.79))
+b.dazu(s, "posten licht", "leuchte", kasten(P + 0.95, 2.19, 2.5, P + 1.15, 2.25, 3.1))
+// ---- ein Schild am Pfeiler, außen: Schritt fahren, Ausweis zeigen (ohne Wappen)
+b.dazu(s, "tafel", "farbe_weiss", kasten(6.06, 1.25, -0.375, 6.64, 2.05, -0.35))
+b.dazu(s, "tafel schrift", "farbe_schwarz", geom.merge(b.ziffer("SCHRITT", 0.11, 0.004).rotate_y(180).move(6.35, 1.72, -0.375), b.ziffer("FAHREN", 0.11, 0.004).rotate_y(180).move(6.35, 1.50, -0.375)))
+b.fertig(s)
+b.regeln()
+model.allow("*", "*", 0.12)
+model.exempt(["tor*", "schranke*", "tafel*", "pfeiler lampe"], ["free_end", "floats"])
+model.expect_fit()
+model.budget(8000)
+model.camera("aussen", [-7, 1.75, -16], [1, 1.8, 0], 62, 1800, 900)
+model.camera("innen", [3, 3.0, 17], [0, 1.4, 0], 62, 1800, 900)

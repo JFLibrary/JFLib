@@ -1,0 +1,2 @@
+// (Munster) Was die AS90 außer den Materialien der Challenger-Familie (challenger_material.jfs) braucht: die Deckel der Treibladungen.
+fn all() { model.material("as90_ladung", {color: "#8f7c5a", roughness: 0.8}) }

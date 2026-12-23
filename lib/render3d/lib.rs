@@ -64,6 +64,7 @@
 
 extern crate alloc;
 
+use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::cell::Cell;
@@ -114,7 +115,7 @@ pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
 pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
 pub use post::{Antialias, Outline};
 pub use quality::{GpuClass, Quality};
-pub use smoke::{Emission, Puff, SmokeDetail};
+pub use smoke::{Emission, Gusts, Puff, SmokeDetail, Stir};
 pub use smoke_sheet::Sheet;
 pub use temporal::{Temporal, TemporalStats};
 pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
@@ -602,6 +603,24 @@ impl Toon {
     }
 }
 
+/// the bounding sphere of points: around the middle of their box, as far as the farthest
+fn sphere<'a>(points: impl Iterator<Item = &'a [f32; 3]> + Clone) -> ([f64; 3], f64) {
+    let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
+    for p in points.clone() {
+        for k in 0..3 {
+            lo[k] = lo[k].min(p[k] as f64);
+            hi[k] = hi[k].max(p[k] as f64);
+        }
+    }
+    let center = [0.5 * (lo[0] + hi[0]), 0.5 * (lo[1] + hi[1]), 0.5 * (lo[2] + hi[2])];
+    let mut r2 = 0.0f64;
+    for p in points {
+        let d = math::sub([p[0] as f64, p[1] as f64, p[2] as f64], center);
+        r2 = r2.max(math::dot(d, d));
+    }
+    (center, math::sqrt(r2))
+}
+
 /// where a mesh lies in the pools, and its bounding sphere in its own coordinates
 #[derive(Clone, Copy, Debug)]
 pub struct MeshInfo {
@@ -609,7 +628,7 @@ pub struct MeshInfo {
     pub indices: u32,
     pub base_vertex: u32,
     pub vertices: u32,
-    /// its indices are 32 bits wide: more than 65536 vertices
+    /// its indices are 32 bits wide: more than 65536 vertices (a level that shares them: an index beyond 65535)
     pub wide: bool,
     pub center: [f64; 3],
     pub radius: f64,
@@ -845,6 +864,9 @@ pub struct Renderer {
     index_room: Vec<u32>,
     /// (G7f) per slot: how many live meshes take it as a detail level
     lod_users: Vec<u32>,
+    /// (game 2's model list) where levels share a mesh's vertices (add_mesh_level): by the first vertex, how many meshes
+    /// beyond the first hold the range; it comes free with the last of them
+    vertex_users: BTreeMap<u32, u32>,
     /// (G7f) the ranges of removed meshes (pool, first, count) with a submission after their removal: frames in flight
     /// may still read them, so they come free once it is done (Queue::write_buffer puts no barrier before its copies).
     /// The last such submission with the records and meshes counted then (no record and no new mesh since: no frame can
@@ -1116,6 +1138,7 @@ impl Renderer {
             mesh_ids: Ids::new(),
             index_room: Vec::new(),
             lod_users: Vec::new(),
+            vertex_users: BTreeMap::new(),
             plants: None,
             fenced: Vec::new(),
             stamp: None,
@@ -1304,19 +1327,7 @@ impl Renderer {
         if m.positions.iter().any(|p| !(p[0].is_finite() && p[1].is_finite() && p[2].is_finite())) {
             return Err(GpuError::Invalid("add_mesh: positions must be finite"));
         }
-        // the bounding sphere: around the middle of the box, as far as the farthest vertex
-        let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
-        for p in m.positions {
-            for k in 0..3 {
-                lo[k] = lo[k].min(p[k] as f64);
-                hi[k] = hi[k].max(p[k] as f64);
-            }
-        }
-        let center = [0.5 * (lo[0] + hi[0]), 0.5 * (lo[1] + hi[1]), 0.5 * (lo[2] + hi[2])];
-        let mut r2 = 0.0f64;
-        for p in m.positions {
-            r2 = r2.max(math::dot(math::sub([p[0] as f64, p[1] as f64, p[2] as f64], center), math::sub([p[0] as f64, p[1] as f64, p[2] as f64], center)));
-        }
+        let (center, radius) = sphere(m.positions.iter());
         let (dev, q) = (self.dev.clone(), self.dev.queue().clone());
         let (nv, ni) = (n as u32, m.indices.len() as u32);
         let wide = n > 1 << 16;
@@ -1359,15 +1370,73 @@ impl Renderer {
         // (G7f) a pending upload: the next removal needs a submission after it
         self.uploads += 1;
         q.write_buffer(&self.vertices.buf, base as u64 * 32, &vertices)?;
-        if wide {
-            q.write_buffer(&self.indices32.buf, first as u64 * 4, m.indices)?;
-        } else {
-            let mut short: Vec<u16> = m.indices.iter().map(|&v| v as u16).collect();
-            short.resize(room as usize, 0);
-            q.write_buffer(&self.indices16.buf, first as u64 * 2, &short)?;
-        }
-        let info = MeshInfo { first_index: first, indices: ni, base_vertex: base, vertices: nv, wide, center, radius: math::sqrt(r2) };
+        self.write_indices(wide, first, room, m.indices)?;
+        let info = MeshInfo { first_index: first, indices: ni, base_vertex: base, vertices: nv, wide, center, radius };
         self.set_mesh_slot(slot, id, info, room);
+        Ok(MeshId(id))
+    }
+
+    fn write_indices(&self, wide: bool, first: u32, room: u32, indices: &[u32]) -> Result<()> {
+        let q = self.dev.queue();
+        if wide {
+            return q.write_buffer(&self.indices32.buf, first as u64 * 4, indices);
+        }
+        let mut short: Vec<u16> = indices.iter().map(|&v| v as u16).collect();
+        short.resize(room as usize, 0);
+        q.write_buffer(&self.indices16.buf, first as u64 * 2, &short)
+    }
+
+    /// (game 2's model list) a coarser mesh over the vertices of one that is there: only its indices take room in the pools.
+    /// `level` has `of`'s positions, normals and uvs as add_mesh got them (the bounding sphere is worked out from those its
+    /// triangles use; nothing of them is copied) and its own indices.  Else a mesh like any other: for set_lods, for
+    /// instances, for remove_mesh, in any order (the vertices come free with the last mesh that uses them).  Its indices are
+    /// 16 bits wide when the highest is below 65536, whatever `of`'s are: vertices in an order that begins with the coarsest
+    /// level's make them so and lie together when it is drawn.  Invalid for a mesh the renderer does not have, a posed mesh
+    /// (its vertices are its instance's), another number of vertices, indices not in threes or out of range
+    pub fn add_mesh_level(&mut self, of: MeshId, level: &MeshData) -> Result<MeshId> {
+        // (L1: the stress test's denser meshes have vertices of their own)
+        if self.stress > 0 {
+            return self.add_mesh(level);
+        }
+        let Some(o) = self.mesh_ids.get(of.0) else { return Err(GpuError::Invalid("add_mesh_level: a mesh the renderer does not have")) };
+        if self.skins.posed_source(o).is_some() {
+            return Err(GpuError::Invalid("add_mesh_level: a posed mesh's vertices are its instance's"));
+        }
+        let (full, n) = (self.meshes[o], level.positions.len());
+        if n != full.vertices as usize || level.normals.len() != n || level.uvs.len() != n {
+            return Err(GpuError::Invalid("add_mesh_level: not the vertices of the mesh it is a level of"));
+        }
+        if level.indices.is_empty() || level.indices.len() % 3 != 0 || level.indices.iter().any(|&i| i as usize >= n) {
+            return Err(GpuError::Invalid("add_mesh_level: indices in threes and in range"));
+        }
+        let (center, radius) = sphere(level.indices.iter().map(|&i| &level.positions[i as usize]));
+        let dev = self.dev.clone();
+        let ni = level.indices.len() as u32;
+        let wide = level.indices.iter().any(|&i| i >= 1 << 16);
+        let room = if wide { ni } else { ni + (ni & 1) };
+        let index_pool = if wide { PoolOf::Indices32 } else { PoolOf::Indices16 };
+        self.reclaim(false)?;
+        if !self.pool(index_pool).fits(room) && !self.fenced.is_empty() {
+            self.reclaim(true)?;
+        }
+        let cap = self.pool(index_pool).cap;
+        let first = self.pool_mut(index_pool).alloc(&dev, room)?;
+        let Some((slot, id)) = self.mesh_ids.make() else {
+            self.pool_mut(index_pool).release(first, room);
+            return Err(GpuError::Unsupported("add_mesh_level: no place left for a mesh (2^24)"));
+        };
+        if let Some(v) = self.views.get_mut(slot).filter(|v| **v != 0) {
+            *v = 0;
+            self.views_gen += 1;
+            self.far_gen += 1;
+        }
+        if cap != self.pool(index_pool).cap {
+            self.bindings_gen += 1;
+        }
+        self.uploads += 1;
+        self.write_indices(wide, first, room, level.indices)?;
+        *self.vertex_users.entry(full.base_vertex).or_insert(0) += 1;
+        self.set_mesh_slot(slot, id, MeshInfo { first_index: first, indices: ni, base_vertex: full.base_vertex, vertices: full.vertices, wide, center, radius }, room);
         Ok(MeshId(id))
     }
 
@@ -1562,7 +1631,18 @@ impl Renderer {
         self.set_lod_users(m, false);
         self.lods[m].clear();
         let info = self.meshes[m];
-        let ranges = [(PoolOf::Vertices, info.base_vertex, info.vertices), (if info.wide { PoolOf::Indices32 } else { PoolOf::Indices16 }, info.first_index, self.index_room[m])];
+        // (vertices that levels share go with the last mesh that uses them)
+        let shared = self.vertex_users.get(&info.base_vertex).copied();
+        match shared {
+            Some(1) => {
+                self.vertex_users.remove(&info.base_vertex);
+            }
+            Some(k) => {
+                self.vertex_users.insert(info.base_vertex, k - 1);
+            }
+            None => {}
+        }
+        let ranges = [(PoolOf::Vertices, info.base_vertex, if shared.is_some() { 0 } else { info.vertices }), (if info.wide { PoolOf::Indices32 } else { PoolOf::Indices16 }, info.first_index, self.index_room[m])];
         match fence {
             None => {
                 for (p, first, n) in ranges {

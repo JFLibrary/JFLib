@@ -1,0 +1,41 @@
+// (Munster) Die gezogene 35-mm-Zwillingsflak, ein Geschütz gegen Flugzeuge auf einem Anhänger mit zwei Achsen: PANZER.md, FAHRZEUG.md („Anhänger“) und
+// fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_NAME).  Ohne Parameter steht sie, wie sie gezogen wird.  In
+// Stellung: auf=1 mit boden=1 (die vier Teller genau auf dem Boden), dazu turm=GRAD und rohr=-5 bis 85.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("flak_35_gdf_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("flak_35_gdf_masse.jfs")
+let la = import("flak_35_gdf_lafette.jfs")
+let ge = import("flak_35_gdf_geschuetz.jfs")
+let wr = import("flak_35_gdf_wrack.jfs")
+
+mat.all()
+pm.all()
+fm.all()
+
+// boden=1: die Stempel genau so weit unten, dass ihre Teller den Boden berühren (das Spiel tut es selbst)
+let boden = int(params.get("boden", 0)) == 1
+let stellung = fn(g) { return boden && g.nutzen == "senken" ? M.GELENKE[1].ort[1] + M.STUETZEN[0][2] : nil }
+let T = {wanne: la.wanne, turm: fn() { return ge.turm() }, rohr: ge.rohr, lauf: ge.lauf, laufrad: fn(a) { return la.laufrad(a) }, schwinge: la.schwinge, gelenk: la.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "35-mm-Zwillingsflak", {antrieb: "rad", stellung: stellung})
+bau.kameras(M, 6.6)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("fahrt", [-7.0, 3.0, -7.6], [0.0, 1.0, -0.2], 42)
+kam("stellung", [6.4, 3.0, 6.6], [0.0, 1.3, 0.5], 46)
+kam("profil", [30.0, 1.5, 0.0], [0.0, 1.3, 0.0], 18)
+kam("spieler", [4.1, 1.7, 3.0], [0.0, 1.2, 0.2], 58)
+kam("deichsel", [2.4, 2.1, -5.0], [0.0, 0.8, -2.5], 42)
+kam("aggregat", [-2.6, 2.2, -3.8], [0.0, 0.9, -1.6], 40)
+kam("platz", [1.5, 3.0, -2.7], [0.0, 1.7, -0.5], 42)
+kam("richtschuetze", [0.0, 0.92 + M.KUPPEL_Y, M.KUPPEL[1]], [0.0, 0.92 + M.KUPPEL_Y, 9.0], 62)
+// der Blick aus dem Visier, so hoch wie die Rohre gerade stehen (turm=0)
+let h = float(params.get("rohr", 0))
+let ob = [0.0, M.DACH + M.ZAPFEN[0] + M.OPTIK[1] * math.cos_deg(h) + M.OPTIK[2] * math.sin_deg(h), M.ZAPFEN[1] + M.OPTIK[2] * math.cos_deg(h) - M.OPTIK[1] * math.sin_deg(h)]
+kam("optik", ob, [0.0, ob[1] + 9.0 * math.sin_deg(h), ob[2] + 9.0 * math.cos_deg(h)], 45)
+kam("kasten", [3.0, 2.3, 0.6], [0.8, 1.35, -0.1], 40)
+kam("ausleger", [3.4, 1.5, 2.6], [1.0, 0.45, 0.5], 42)
+kam("unten", [2.8, 0.35, 3.4], [0.0, 0.7, 0.2], 46)
+kam("draufsicht", [0.01, 14.0, 0.0], [0.0, 0.0, 0.0], 40)
+kam("rohre", [1.9, 2.3, 5.2], [0.2, 1.65, 3.2], 34)
+model.budget(700000)

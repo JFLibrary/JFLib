@@ -1,0 +1,6 @@
+#!args --check --teil gelaende
+#!timeout 900
+#!independent
+# game2 --check, the part "gelaende" (main.rs TEILE), in the console -- the ground of the whole town: the valley with its river and woods, what drives and walks on the slopes.
+# What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
+# Groups: tal gelaende

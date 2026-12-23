@@ -1,0 +1,189 @@
+// (Munster) Was auf der Infanterieschießbahn sonst steht.
+//   art=munition   der Tisch mit Munition: offene Kisten, Magazine, Gurte, zwei Dosen; 2,1 x 0,8 m, 0,75 m hoch, darauf bis 1,1 m
+//   art=fahne      die rote Fahne an ihrem Mast, 7 m: es wird geschossen
+//   art=aufsicht   der Unterstand der Aufsicht: 4,2 x 3,0 m, Holz auf Betonsockel, großes Fenster nach +z, Tür rechts daneben, Lautsprecher auf dem Dach
+//   art=werfer     der Stand der Werferbahn: 16 x 9 m Beton, vorn ein Wall aus Betonteilen, 1,05 m hoch, mit einer Lücke; Anzeige, Schalter, Lampe;
+//                  kein Dach (der Rückstrahl)
+//   art=klotz      drei Betonklötze hinter einer Tafel der Werferbahn, 1,2 m hoch, angeschlagen
+// Geschossen wird nach +z.  Maße wie in schiessbahn.rs (SCHIRM_W, KNOPF_W, MUNITION), die Kästen in masse.jfs.
+//   modeltool schiessfeld.jfs --param art=aufsicht --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let t = import("schiessteile.jfs")
+let kasten = w.kasten
+let art = params.get("art", "munition")
+model.name("Schießbahn ${art}")
+mat.nimm(["platten", "sichtbeton", "stahl", "stahl_dunkel", "blech_dach", "zink", "holz", "sperrholz", "scheibe_oliv", "scheibe_hell", "gummi", "leuchte", "leuchte_gruen", "stahl_gelb", "stahl_rot", "stahl_weiss", "farbe_schwarz", "farbe_weiss", "farbe_rot", "fensterglas", "fensterrahmen", "tuer", "rost"])
+t.material()
+model.material("stoff_rot", {texture: "linen", color: "#b3271f", tile: 0.6, wear: 0.4, seed: 71})
+model.material("messing", {color: "#a98a4a", roughness: 0.38, metalness: 0.85})
+let s = b.neu()
+let budget = 6000
+
+if art == "munition" {
+  b.dazu(s, "tisch platte", "sperrholz", kasten(-1.05, 0.71, -0.40, 1.05, 0.75, 0.40, 0.004))
+  for x in [-0.95, 0.95] { for z in [-0.32, 0.32] { b.dazu(s, "tisch bein", "stahl_dunkel", kasten(x - 0.02, 0.0, z - 0.02, x + 0.02, 0.712, z + 0.02)) } }
+  for z in [-0.32, 0.32] { b.dazu(s, "tisch rahmen", "stahl_dunkel", kasten(-0.95, 0.66, z - 0.015, 0.95, 0.711, z + 0.015)) }
+  for x in [-0.95, 0.95] { b.dazu(s, "tisch rahmen", "stahl_dunkel", kasten(x - 0.015, 0.18, -0.32, x + 0.015, 0.21, 0.32)) }
+  // ---- zwei offene Kisten mit Patronen in Schachteln
+  let kiste = fn(x, z, lx, lz, h, voll) {
+    b.dazu(s, "kiste", "scheibe_oliv", geom.merge(kasten(x - lx, 0.75, z - lz, x + lx, 0.765, z + lz), kasten(x - lx, 0.765, z - lz, x + lx, 0.75 + h, z - lz + 0.012), kasten(x - lx, 0.765, z + lz - 0.012, x + lx, 0.75 + h, z + lz),
+      kasten(x - lx, 0.765, z - lz + 0.012, x - lx + 0.012, 0.75 + h, z + lz - 0.012), kasten(x + lx - 0.012, 0.765, z - lz + 0.012, x + lx, 0.75 + h, z + lz - 0.012)))
+    b.dazu(s, "kiste deckel", "scheibe_oliv", kasten(x - lx, 0.0, -0.012, x + lx, 2.0 * lz, 0.0).rotate_x(-14).move(0, 0.75 + h - 0.004, z - lz))
+    if voll {
+      for i in 0..4 { for k in 0..2 {
+        let qx = x - lx + 0.03 + (2.0 * lx - 0.06) * i / 4.0
+        b.dazu(s, "schachtel", "scheibe_hell", kasten(qx + 0.004, 0.764, z - lz + 0.02 + k * (lz - 0.02), qx + (2.0 * lx - 0.06) / 4.0 - 0.004, 0.75 + h - 0.03 - 0.025 * ((i + k) % 2), z - lz + 0.014 + (k + 1) * (lz - 0.02), 0.003))
+      } }
+    }
+  }
+  kiste(-0.72, 0.02, 0.24, 0.17, 0.17, true)
+  // ---- Magazine in einer Reihe, ein Gurt in seiner Kiste, Granaten für den Werfer in ihrer Lade
+  for k in 0..7 {
+    b.dazu(s, "magazin", "farbe_schwarz", geom.extrude([[-0.030, 0.0], [0.030, 0.0], [0.034, 0.11], [0.044, 0.19], [-0.014, 0.19], [-0.026, 0.11]], 0.024).rotate_x(90).move(-0.42 + 0.083 * k, 0.762, -0.08))
+  }
+  kiste(0.32, 0.02, 0.15, 0.12, 0.16, false)
+  for r in 0..3 { for k in 0..11 {
+    b.dazu(s, "gurt patrone", "messing", geom.cylinder(0.006, 0.07, 6).rotate_x(90).move(0.32 - 0.125 + 0.025 * k, 0.775 + 0.028 * r, -0.055 + 0.03 * (r % 2)))
+  } }
+  b.dazu(s, "lade", "holz", kasten(0.56, 0.75, -0.16, 0.98, 0.785, 0.20, 0.004))
+  for i in 0..5 { for k in 0..4 {
+    let q = [0.61 + 0.08 * i, -0.10 + 0.08 * k]
+    b.dazu(s, "granate huelse", "messing", geom.cylinder(0.021, 0.05, 12).move(q[0], 0.78, q[1]))
+    b.dazu(s, "granate", "scheibe_oliv", geom.lathe([[0.0, 0.0], [0.020, 0.0], [0.020, 0.018], [0.013, 0.036], [0.0, 0.040]], 12).move(q[0], 0.829, q[1]))
+  } }
+  // ---- darunter zwei Kisten
+  for x in [-0.45, 0.45] {
+    b.dazu(s, "vorrat", "scheibe_oliv", kasten(x - 0.36, 0.03, -0.20, x + 0.36, 0.36, 0.20, 0.008))
+    b.dazu(s, "vorrat leiste", "holz", geom.merge(kasten(x - 0.30, 0.0, -0.17, x - 0.22, 0.031, 0.17), kasten(x + 0.22, 0.0, -0.17, x + 0.30, 0.031, 0.17)))
+    b.dazu(s, "vorrat griff", "stahl_dunkel", kasten(x - 0.06, 0.22, 0.199, x + 0.06, 0.24, 0.215))
+  }
+  model.camera("vorn", [1.3, 1.6, 1.9], [0, 0.75, 0], 48, 1300, 900)
+} else if art == "fahne" {
+  b.dazu(s, "fuss", "sichtbeton", kasten(-0.25, -0.5, -0.25, 0.25, 0.10, 0.25, 0.02))
+  b.dazu(s, "mast", "stahl_weiss", geom.cone(0.045, 6.9, 14, 0.030).move(0, 0.09, 0))
+  b.dazu(s, "mast kugel", "stahl_weiss", geom.sphere(0.06, 14, 8).move(0, 6.95, 0))
+  let f = cage.box(1.5, 0.95, 0.012, 10, 4, 1).move(-0.79, 5.88, 0)
+  for k in 0..5 { f = f.soft_move([-0.35 - 0.30 * k, 6.35, 0], 0.42, [0, -0.02 * k, (k % 2 == 0 ? 1 : -1) * (0.05 + 0.022 * k)]) }
+  b.dazu(s, "fahne", "stoff_rot", f.subdivide(1).mesh(0).smooth(70))
+  for y in [5.95, 6.75] { b.dazu(s, "fahne ring", "stahl", geom.lathe([[0.036, 0], [0.050, 0], [0.050, 0.03], [0.036, 0.03], [0.036, 0]], 12).move(0, y, 0)) }
+  b.dazu(s, "leine", "stahl_dunkel", geom.cylinder(0.004, 5.6, 5).move(0.052, 1.1, 0))
+  b.dazu(s, "leine klampe", "stahl_dunkel", kasten(0.030, 1.08, -0.02, 0.075, 1.20, 0.02))
+  model.camera("vorn", [-3.0, 3.0, 9.0], [-0.4, 3.6, 0], 50, 900, 1100)
+} else if art == "aufsicht" {
+  budget = 9000
+  b.dazu(s, "sockel", "platten", kasten(-2.5, -0.4, -1.9, 2.5, 0.14, 2.3))
+  let H = 2.35
+  // ---- Wände: hinten und zu den Seiten Bretter, vorn Fenster über einer Brüstung, daneben die Tür
+  let brett = fn(m) { b.dazu(s, "wand", "holz", m) }
+  brett(kasten(-2.1, 0.14, -1.5, 2.1, H, -1.44))
+  brett(kasten(-2.1, 0.14, -1.44, -2.04, H, 1.44))
+  brett(geom.merge(kasten(2.04, 0.14, -1.44, 2.1, 1.0, 1.44), kasten(2.04, 1.0, -1.44, 2.1, 1.95, -0.6), kasten(2.04, 1.0, 0.7, 2.1, 1.95, 1.44), kasten(2.04, 1.95, -1.44, 2.1, H, 1.44)))
+  brett(geom.merge(kasten(-2.1, 0.14, 1.44, 1.0, 1.0, 1.5), kasten(-2.1, 1.0, 1.44, -1.95, 2.10, 1.5), kasten(0.85, 1.0, 1.44, 1.0, 2.10, 1.5), kasten(-2.1, 2.10, 1.44, 2.1, H, 1.5), kasten(1.92, 0.14, 1.44, 2.1, 2.10, 1.5)))
+  // ---- die Fenster
+  let fenster = fn(um, x0, x1, y0, y1, n) {
+    b.dazu(s, "fenster rahmen", "fensterrahmen", um(geom.merge(kasten(x0, y0, -0.02, x1, y0 + 0.05, 0.02), kasten(x0, y1 - 0.05, -0.02, x1, y1, 0.02), kasten(x0, y0 + 0.05, -0.02, x0 + 0.05, y1 - 0.05, 0.02), kasten(x1 - 0.05, y0 + 0.05, -0.02, x1, y1 - 0.05, 0.02))))
+    for k in 1..n { let x = x0 + (x1 - x0) * k / n; b.dazu(s, "fenster sprosse", "fensterrahmen", um(kasten(x - 0.025, y0 + 0.045, -0.018, x + 0.025, y1 - 0.045, 0.018))) }
+    b.dazu(s, "fenster glas", "fensterglas", um(kasten(x0 + 0.04, y0 + 0.04, -0.004, x1 - 0.04, y1 - 0.04, 0.004)))
+  }
+  fenster(fn(m) { return m.move(0, 0, 1.47) }, -1.95, 0.85, 1.0, 2.10, 3)
+  fenster(fn(m) { return m.rotate_y(90).move(2.07, 0, 0.05) }, -0.65, 0.65, 1.0, 1.95, 2)
+  // ---- die Tür
+  b.dazu(s, "tuer blatt", "tuer", kasten(1.04, 0.16, 1.45, 1.88, 2.06, 1.49, 0.004))
+  b.dazu(s, "tuer zarge", "stahl_dunkel", geom.merge(kasten(1.0, 0.14, 1.435, 1.04, 2.10, 1.505), kasten(1.88, 0.14, 1.435, 1.92, 2.10, 1.505), kasten(1.04, 2.06, 1.435, 1.88, 2.10, 1.505)))
+  b.dazu(s, "tuer griff", "stahl", geom.merge(kasten(1.10, 1.08, 1.488, 1.13, 1.18, 1.50), kasten(1.10, 1.14, 1.498, 1.22, 1.16, 1.53)))
+  // ---- das Dach: flach nach hinten geneigt, mit Überstand
+  b.dazu(s, "dach", "blech_dach", kasten(-2.5, -0.03, -2.0, 2.5, 0.05, 2.25, 0.006).rotate_x(-3.0).move(0, H + 0.115, 0))
+  b.dazu(s, "dach keil", "holz", geom.merge(kasten(-2.0, H - 0.01, 1.40, 2.0, H + 0.165, 1.50), kasten(-2.0, H - 0.01, -1.50, 2.0, H + 0.015, -1.40)))
+  // ---- innen: ein Pult mit Sprechstelle, ein Stuhl
+  b.dazu(s, "pult", "sperrholz", kasten(-1.90, 0.86, 0.75, 0.80, 0.90, 1.42, 0.004))
+  for x in [-1.80, -0.55, 0.70] { b.dazu(s, "pult bein", "stahl_dunkel", kasten(x - 0.02, 0.14, 0.82, x + 0.02, 0.862, 1.36)) }
+  b.dazu(s, "pult geraet", "stahl_dunkel", geom.extrude([[0, 0], [0.30, 0], [0.30, 0.08], [0, 0.20]], 0.46).rotate_y(90).move(-0.6, 0.899, 1.36))
+  b.dazu(s, "stuhl", "stahl_dunkel", geom.merge(geom.cylinder(0.22, 0.03, 14).move(-0.6, 0.14, 0.2), geom.cylinder(0.025, 0.415, 10).move(-0.6, 0.168, 0.2), kasten(-0.82, 0.58, -0.02, -0.38, 0.64, 0.42, 0.01), kasten(-0.80, 0.80, -0.06, -0.40, 1.10, -0.02, 0.01), kasten(-0.63, 0.57, -0.075, -0.57, 1.0, -0.015)))
+  // ---- Lampe über der Tür, Lautsprecher auf dem Dach, der rote Kasten mit dem Löscher
+  b.wandlampe(s, fn(m) { return m.move(0, 0, 1.50) }, 1.46, 2.16)
+  b.dazu(s, "lautsprecher mast", "stahl", geom.cylinder(0.03, 1.0, 10).move(-1.6, H + 0.10, -0.2))
+  for q in [-1, 1] {
+    b.dazu(s, "lautsprecher", "stahl_weiss", geom.lathe([[0.0, 0.0], [0.045, 0.0], [0.050, 0.10], [0.085, 0.22], [0.17, 0.34], [0.155, 0.34], [0.07, 0.22], [0.0, 0.20]], 18).rotate_x(90).rotate_y(q * 32).move(-1.6 + q * 0.03, H + 0.98, -0.19))
+  }
+  b.dazu(s, "feuerloescher", "stahl_rot", geom.merge(geom.cylinder(0.085, 0.50, 12).move(-2.24, 0.34, 0.9), geom.cone(0.085, 0.07, 12, 0.03).move(-2.24, 0.84, 0.9)))
+  b.dazu(s, "feuerloescher halter", "stahl_dunkel", geom.merge(kasten(-2.16, 0.45, 0.86, -2.095, 0.49, 0.94), kasten(-2.16, 0.72, 0.86, -2.095, 0.76, 0.94)))
+  model.camera("vorn", [4.0, 2.2, 6.5], [0, 1.2, 0], 48, 1300, 900)
+  model.camera("innen", [0.6, 1.7, -1.1], [-0.6, 1.2, 1.6], 74, 1300, 900)
+} else if art == "werfer" {
+  budget = 9000
+  b.dazu(s, "boden", "platten", kasten(-8.0, -0.4, -7.0, 8.0, 0.12, 1.4))
+  b.dazu(s, "linie", "farbe_rot", kasten(-7.6, 0.118, 0.14, 7.15, 0.123, 0.26))
+  b.dazu(s, "linie hinten", "stahl_gelb", geom.merge(kasten(-7.6, 0.118, -3.70, 7.6, 0.123, -3.62), kasten(-7.6, 0.118, -6.80, 7.6, 0.123, -6.72)))
+  // (hinter dem Schützen ein schraffiertes Feld: dort steht niemand)
+  for k in 0..15 { b.dazu(s, "schraffe", "stahl_gelb", geom.extrude([[0.0, 0.0], [0.10, 0.0], [1.60, 2.90], [1.50, 2.90]], 0.005).rotate_x(-90).move(-7.5 + 0.93 * k, 0.1195, -3.76)) }
+  // ---- vorn Betonteile, 2 m lang, 1,05 m hoch; rechts und links von der Mitte je eine Lücke zum Knien
+  let teil = fn(x) {
+    b.dazu(s, "beton", "sichtbeton", geom.extrude([[-0.30, 0.0], [0.30, 0.0], [0.30, 0.18], [0.13, 0.42], [0.10, 0.93], [-0.10, 0.93], [-0.13, 0.42], [-0.30, 0.18]], 1.98).rotate_y(90).move(x, 0.12, 0.95))
+    b.dazu(s, "beton oese", "stahl_dunkel", kasten(x - 0.10, 1.045, 0.935, x + 0.10, 1.075, 0.965))
+  }
+  for x in [-7.0, -5.0, -3.0, 1.0, 3.0, 5.0, 7.0] { teil(x) }
+  t.sandsack(s, 0.5, 1.046, 0.95)
+  t.sandsack(s, 1.05, 1.046, 0.95)
+  t.sandsack(s, 4.6, 1.046, 0.95)
+  // ---- die Deckung für den Wurf: ein Winkel aus Bohlen links am Rand
+  b.dazu(s, "deckung", "holz", geom.merge(kasten(7.2, 0.12, -2.6, 7.28, 1.35, 0.4), kasten(6.9, 0.12, -2.68, 7.28, 1.35, -2.6)))
+  for z in [-2.2, -1.0, 0.2] { b.dazu(s, "deckung pfosten", "holz", kasten(7.28, 0.12, z - 0.05, 7.38, 1.42, z + 0.05)) }
+  // ---- Anzeige, Schalter, zwei Lampen an Masten hinten
+  t.schirm(s, [-1.60, 1.42, 0.55], 143.8, 12.0, 0.12)
+  b.dazu(s, "schalter mast", "stahl", geom.cylinder(0.025, 0.92, 10).move(-2.35, 0.12, 0.585))
+  t.knopf(s, [-2.35, 1.10, 0.56], 180)
+  for x in [-7.6, 7.6] {
+    b.dazu(s, "licht mast", "stahl_dunkel", kasten(x - 0.05, 0.12, -6.55, x + 0.05, 4.30, -6.45, 0.006))
+    b.dazu(s, "licht arm", "stahl_dunkel", kasten(x - 0.03, 4.22, -6.46, x + 0.03, 4.28, -5.70))
+    b.dazu(s, "licht kasten", "stahl_dunkel", kasten(x - 0.28, 4.12, -5.98, x + 0.28, 4.225, -5.70, 0.006))
+    b.dazu(s, "licht glas", "leuchte", kasten(x - 0.24, 4.108, -5.95, x + 0.24, 4.121, -5.73))
+  }
+  model.camera("schraeg", [-6.5, 3.4, -9.0], [0, 0.6, 0], 60, 1500, 900)
+  model.camera("schuetze", [0.3, 1.78, -2.4], [-0.6, 1.1, 1.5], 72, 1500, 900)
+} else {
+  assert(art == "klotz", "schiessfeld.jfs: art=munition, fahne, aufsicht, werfer oder klotz")
+  let z = w.samen("klotz")
+  // (nach +z zeigt die Seite zum Stand: das Spiel dreht ihn um 180 Grad)
+  let k1 = fn(x, zz, grad, h) {
+    let m = cage.box(1.0, h + 0.2, 0.9, 4, 4, 3)
+    for k in 0..7 { m = m.soft_move([w.zw(z, -0.5, 0.5), 0.2 + w.zw(z, 0.3, h), 0.45], w.zw(z, 0.14, 0.26), [0, 0, -w.zw(z, 0.03, 0.10)]) }
+    m = m.soft_move([w.zw(z, -0.5, 0.5), h + 0.2, 0.45], 0.30, [0, -0.13, -0.08])
+    b.dazu(s, "klotz", "sichtbeton", m.mesh(0).smooth(28).rotate_y(grad).move(x, -0.2, zz))
+  }
+  k1(-1.12, 0.0, 3, 1.2)
+  k1(0.02, 0.08, -2, 1.2)
+  k1(1.16, -0.02, 4, 1.05)
+  for q in [[-0.7, 0.75, 0.10], [0.5, 0.85, 0.07], [1.3, 0.80, 0.12], [-1.5, 0.70, 0.06], [0.1, 0.70, 0.05]] {
+    b.dazu(s, "brocken", "sichtbeton", geom.box(2.0 * q[2], 1.4 * q[2], 1.6 * q[2]).bevel(0.25 * q[2]).rotate_y(q[0] * 71).move(q[0], 0.4 * q[2], q[1]))
+  }
+  model.camera("vorn", [2.0, 1.7, 5.0], [0, 0.6, 0], 48, 1100, 800)
+}
+b.fertig(s)
+b.regeln()
+t.regeln()
+model.allow("tisch*", ["tisch*", "kiste*", "lade"], 0.05)
+model.allow("kiste*", ["kiste*", "schachtel", "gurt*"], 0.05)
+model.allow(["schachtel", "magazin", "gurt patrone", "granate*", "lade", "vorrat*"], ["schachtel", "magazin", "gurt patrone", "granate*", "lade", "vorrat*", "tisch*", "kiste*"], 0.03)
+model.allow("mast*", ["*"], 0.06)
+model.allow("leine*", ["*"], 0.06)
+model.allow("fahne*", "fahne*", 0.05)
+model.allow("fenster*", ["fenster*", "wand"], 0.06)
+model.allow("tuer*", ["tuer*", "wand", "sockel"], 0.06)
+model.allow("dach*", ["dach*", "wand"], 0.12)
+model.allow("pult*", ["pult*", "wand"], 0.05)
+model.allow("stuhl", ["stuhl", "sockel"], 0.05)
+model.allow("lautsprecher*", ["lautsprecher*", "dach*"], 0.12)
+model.allow("feuerloescher*", ["feuerloescher*", "wand"], 0.06)
+model.allow("wandlampe*", ["*"], 0.05)
+model.allow(["linie*", "schraffe"], ["boden", "linie*", "schraffe", "schirm*", "sandsack"], 0.02)
+model.allow("beton*", ["beton*", "sandsack"], 0.06)
+model.allow("deckung*", "deckung*", 0.05)
+model.allow("licht*", "licht*", 0.06)
+model.allow("schalter*", "schalter*", 0.06)
+if art == "munition" { model.exempt(["magazin", "gurt patrone", "schachtel", "granate*"], ["floats"]) }
+if art == "klotz" { model.exempt(["klotz", "brocken"], ["floats"]) }
+model.exempt(["*"], ["free_end", "hidden", "coincident", "open"])
+model.budget(budget)
+model.expect_fit()

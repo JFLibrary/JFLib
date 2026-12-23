@@ -67,6 +67,8 @@ pub mod leben;
 pub mod orte;
 /// the roads the traffic drives on
 pub mod munster;
+/// the barracks of the training area
+pub mod kaserne;
 pub mod netz;
 /// the people of the town
 pub mod passanten;
@@ -95,20 +97,31 @@ pub mod jet;
 pub mod fracht;
 pub mod ladung;
 pub mod fallschirm;
+pub mod fernglas;
+pub mod fahrwerk;
 /// (Munster) what the Pegasus finds: directions, finds, the desks
 pub mod aufklaerung;
 /// (Munster) the reconnaissance plane Pegasus: its cabin and its autopilot
 pub mod pegasus;
+/// (Munster) the flying radar E-3A: its cabin, its ears, its radar
+pub mod awacs;
 pub mod gefecht;
+/// (Munster) the smoke that hides: the clouds of the smoke grenades, for the crews' eyes and for the picture
+pub mod nebel;
 pub mod handwaffen;
+/// (military round 3) the infantry's range beside the fuel depot
+pub mod schiessbahn;
 /// (military wave 2) the player's weapons on foot
 pub mod schuetze;
 pub mod haltung;
 pub mod panzer;
 pub mod panzer_ki;
 pub mod schleudersitz;
+pub mod sicht;
 pub mod soldat;
 pub mod waffen;
+/// (Munster, the model list) the shelter where the hand weapons and the gear lie
+pub mod waffenausgabe;
 /// (military wave 2) the player's launchers fire: their rounds, the Stinger's seeker, a target that flies over the range
 pub mod werfer;
 /// lines on the ground by their length
@@ -117,6 +130,11 @@ pub mod weg;
 pub mod wege;
 /// the static world
 pub mod welt;
+pub mod wurf;
+/// (military round 3) the clearing line, the practice mines, the lane they lie on
+pub mod minen;
+pub mod raeumbahn;
+pub mod raeumschnur;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

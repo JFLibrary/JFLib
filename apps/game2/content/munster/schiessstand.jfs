@@ -1,0 +1,104 @@
+// (Munster) Der Schützenstand der Infanterie, eine Bahn davon, 4 m breit: Betonboden, ein Pultdach auf Stahlstützen, vorn eine Blende aus Bohlen, die
+// zu hohe Schüsse fängt, rechts eine Trennwand zur nächsten Bahn; Auflagen zum Stehen und Knien, eine Matte mit Sandsack zum Liegen, die
+// Trefferanzeige, der Schalter für neue Scheiben.  Geschossen wird nach +z, die Linie ist z = 0, der Schütze steht dahinter.
+//   teil=bahn    die Bahn; die nächste schließt bei x = -2 und x = 2 ohne Lücke an (die Stützen und die Wand stehen bei x = -2)
+//   teil=wand    die Giebelwand am Ende x = 0 mit Stützen (Seite der ersten Bahn, sie steht nach +x); teil=wand1 am anderen Ende, ohne Stützen
+// Maße wie in schiessbahn.rs, die Kästen in masse.jfs.
+//   modeltool schiessstand.jfs --param teil=bahn --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let t = import("schiessteile.jfs")
+let kasten = w.kasten
+let teil = params.get("teil", "bahn")
+model.name("Schützenstand ${teil}")
+mat.nimm(["platten", "stahl", "stahl_dunkel", "blech_dach", "zink", "holz", "sperrholz", "leuchte", "leuchte_gruen", "stahl_gelb", "stahl_weiss", "farbe_schwarz", "farbe_weiss", "farbe_rot"])
+t.material()
+let s = b.neu()
+let BODEN = 0.12
+// ---- das Dach: vorn höher
+let Z0 = -7.2
+let Z1 = 2.0
+let hoch = fn(z) { return 2.72 + 0.52 * (z - Z0) / (Z1 - Z0) }
+let neig = 3.235
+let STUETZEN = [-6.7, -2.4, 1.75]
+let stuetzen = fn(x) {
+  for z in STUETZEN {
+    b.dazu(s, "stuetze", "stahl", kasten(x - 0.05, BODEN, z - 0.05, x + 0.05, hoch(z) - 0.118, z + 0.05, 0.008))
+    b.dazu(s, "fussplatte", "stahl_dunkel", kasten(x - 0.11, BODEN, z - 0.11, x + 0.11, BODEN + 0.018, z + 0.11, 0.004))
+  }
+  b.dazu(s, "sparren", "stahl", kasten(x - 0.04, -0.06, -4.6, x + 0.04, 0.06, 4.6).rotate_x(-neig).move(0, 0.5 * (hoch(Z0) + hoch(Z1)) - 0.06, 0.5 * (Z0 + Z1)))
+}
+if teil == "bahn" {
+  b.dazu(s, "boden", "platten", kasten(-2, -0.35, -7.0, 2, BODEN, 1.5))
+  // die Feuerlinie, die Mitte der Bahn
+  b.dazu(s, "linie", "farbe_rot", kasten(-1.93, BODEN - 0.002, -0.06, 1.93, BODEN + 0.003, 0.06))
+  b.dazu(s, "linie hinten", "stahl_gelb", kasten(-1.93, BODEN - 0.002, -3.36, 1.93, BODEN + 0.003, -3.28))
+  stuetzen(-2)
+  for z in STUETZEN { b.dazu(s, "raehm", "stahl", kasten(-2, hoch(z) - 0.25, z - 0.05, 2, hoch(z) - 0.13, z + 0.05)) }
+  b.dazu(s, "dach", "blech_dach", kasten(-2, 0.0, -4.62, 2, 0.03, 4.62).rotate_x(-neig).move(0, 0.5 * (hoch(Z0) + hoch(Z1)), 0.5 * (Z0 + Z1)))
+  b.rinne(s, -2, 2, hoch(Z0) - 0.01, Z0 + 0.01, -1)
+  // ---- die Blende: drei Bohlen, Zangen
+  for k in 0..3 { b.dazu(s, "blende", "holz", w.laengs(kasten(-2, 2.42 + 0.235 * k, 1.82, 2, 2.645 + 0.235 * k, 1.90))) }
+  for x in [-1.2, 0.0, 1.2] { b.dazu(s, "blende zange", "stahl_dunkel", kasten(x - 0.03, 2.40, 1.7995, x + 0.03, 3.10, 1.822)) }
+  // ---- Licht über dem Schützen und über dem Gang
+  b.leuchte(s, 0, hoch(-0.9) - 0.12, -0.9, 1.5, true)
+  b.leuchte(s, 0, hoch(-5.0) - 0.12, -5.0, 1.5, true)
+  for z in [-0.9, -5.0] { b.dazu(s, "leuchte halter", "stahl_weiss", geom.merge(kasten(-0.5, hoch(z) - 0.122, z - 0.02, -0.46, hoch(z) + 0.004, z + 0.02), kasten(0.46, hoch(z) - 0.122, z - 0.02, 0.5, hoch(z) + 0.004, z + 0.02))) }
+  // ---- die Trennwand zur nächsten Bahn (rechts vom Schützen)
+  b.dazu(s, "wand rahmen", "stahl", geom.region([[[0.0, BODEN + 0.10], [1.70, BODEN + 0.10], [1.70, 1.95], [0.0, 1.95]], [[0.05, BODEN + 0.15], [1.65, BODEN + 0.15], [1.65, 1.90], [0.05, 1.90]]], 0.05).rotate_y(-90).move(-1.975, 0, 0.0))
+  b.dazu(s, "wand platte", "sperrholz", kasten(-2.012, BODEN + 0.14, 0.04, -1.988, 1.91, 1.66))
+  b.dazu(s, "wand fuss", "stahl_dunkel", geom.merge(kasten(-2.03, BODEN, 0.02, -1.97, BODEN + 0.11, 0.08), kasten(-2.03, BODEN, 1.50, -1.97, BODEN + 0.11, 1.56)))
+  // ---- zwei Auflagen: hoch für den Stehenden (links außen), halbhoch für den Knienden
+  for a in [[1.10, 1.80, 1.24], [0.20, 0.90, 0.84]] {
+    b.dazu(s, "auflage", "holz", w.laengs(kasten(a[0], a[2] - 0.05, 0.62, a[1], a[2], 0.98, 0.006)))
+    for x in [a[0] + 0.08, a[1] - 0.08] {
+      for z in [0.70, 0.90] { b.dazu(s, "auflage bein", "holz", kasten(x - 0.035, BODEN, z - 0.035, x + 0.035, a[2] - 0.05, z + 0.035)) }
+      b.dazu(s, "auflage strebe", "holz", kasten(x - 0.02, BODEN + 0.22, 0.735, x + 0.02, BODEN + 0.29, 0.865))
+    }
+    t.sandsack(s, 0.5 * (a[0] + a[1]), a[2] - 0.004, 0.80)
+  }
+  // ---- die Matte, davor der Sandsack
+  b.dazu(s, "matte", "stoff_matte", kasten(-1.05, BODEN, -2.35, -0.25, BODEN + 0.03, -0.25, 0.008))
+  t.sandsack(s, -0.65, BODEN - 0.004, 0.42)
+  // ---- die Trefferanzeige rechts vorn, der Schalter links an der Wand der nächsten Bahn
+  t.schirm(s, [-1.45, 1.30, 1.10], 143.8, 12.0, BODEN)
+  t.knopf(s, [1.965, 1.22, 0.55], -90)
+} else {
+  // ---- die Giebelwand: unten Bretter, vorn bis zur Blende, hinten offen für den Weg zum Gang
+  let q = teil == "wand" ? 1 : -1
+  if q > 0 { stuetzen(0) }
+  let x0 = q > 0 ? 0.06 : -0.09
+  let c = [[2.4, BODEN + 0.06], [-1.9, BODEN + 0.06], [-1.9, hoch(1.9) - 0.16], [2.4, hoch(-2.4) - 0.16]]
+  b.dazu(s, "giebel", "holz", geom.region([c], 0.03).rotate_y(90).move(x0, 0, 0))
+  for z in [-2.3, -0.3, 1.80] {
+    b.dazu(s, "giebel leiste", "stahl", kasten(q > 0 ? x0 + 0.03 : x0 - 0.04, BODEN, z - 0.04, q > 0 ? x0 + 0.07 : x0, hoch(z) - 0.18, z + 0.04))
+  }
+  b.dazu(s, "dachkante", "zink", kasten(q > 0 ? 0.0 : -0.10, q > 0 ? -0.05 : -0.20, -4.64, q > 0 ? 0.10 : 0.0, 0.045, 4.64).rotate_x(-neig).move(0, 0.5 * (hoch(Z0) + hoch(Z1)), 0.5 * (Z0 + Z1)))
+  // (hier hängt der Schalter der ersten Bahn, sonst an der Trennwand der nächsten)
+  if q > 0 { b.dazu(s, "giebel halter", "stahl", kasten(0.015, 1.08, 0.44, 0.065, 1.36, 0.66, 0.004)) }
+  b.dazu(s, "schwelle", "platten", kasten(q > 0 ? 0.0 : -0.35, -0.35, -7.0, q > 0 ? 0.35 : 0.0, BODEN, 1.5))
+}
+b.fertig(s)
+b.regeln()
+t.regeln()
+model.allow("stuetze", ["raehm", "fussplatte", "boden", "sparren", "giebel*", "wand*", "schwelle", "blende*"], 0.08)
+model.allow("fussplatte", ["boden", "schwelle", "wand*", "giebel*"], 0.12)
+model.allow("raehm", ["sparren", "leuchte*"], 0.13)
+model.allow("sparren", ["dach", "rinne", "blende*", "dachkante", "giebel*"], 0.12)
+model.allow("dach", ["blende*", "rinne", "raehm", "leuchte*", "dachkante"], 0.08)
+model.allow("blende*", "blende*", 0.03)
+model.allow("wand*", "wand*", 0.06)
+model.allow("wand*", ["boden", "linie"], 0.02)
+model.allow("auflage*", ["auflage*", "sandsack"], 0.04)
+model.allow(["matte", "sandsack", "linie*", "schirm*"], ["boden", "linie*"], 0.01)
+model.allow("leuchte*", "leuchte*", 0.06)
+model.allow("giebel*", ["giebel*", "dachkante", "schwelle"], 0.06)
+// (der Schalter hängt an der Trennwand der nächsten Bahn)
+model.exempt(["schalter*"], ["floats"])
+model.exempt(["dach", "blende*", "raehm", "rinne", "boden", "linie*", "sparren", "matte", "dachkante", "giebel*", "schwelle", "wand*", "stuetze", "auflage*"], ["free_end", "hidden", "open", "coincident"])
+model.budget(9000)
+model.expect_fit()
+model.camera("schraeg", [3.0, 2.2, -6.4], [-0.6, 1.0, 0.6], 62, 1500, 950)
+model.camera("schuetze", [0.2, 1.78, -2.6], [-0.4, 1.0, 1.5], 72, 1500, 950)
+model.camera("vorn", [2.6, 1.7, 7.5], [0, 1.4, 0], 50, 1500, 950)

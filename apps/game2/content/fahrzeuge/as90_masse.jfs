@@ -1,0 +1,79 @@
+// (Munster) Die Maße der Panzerhaubitze AS90: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: die Wanne 7,20 m lang, 9,90 m mit dem Rohr nach vorn, 3,40 m breit über den Ketten, 2,49 m hoch bis zum Turmdach und 3,00 m bis auf
+// das Maschinengewehr; Bodenfreiheit 0,41 m, Auflage der Kette 4,59 m, Kette 550 mm breit; Triebrad vorn, Leitrad hinten, drei Stützrollen.
+let NAME = "AS90"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: sechs Doppelrollen je Seite an hydropneumatischen Federn
+let ACHSEN_Z = [2.295, 1.377, 0.459, -0.459, -1.377, -2.295]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.345
+let ROLLE_Y = 0.420
+let AUS = 0.13
+let EIN = 0.19
+let SPUR = 1.425
+let ARM = 0.400
+let ARM_X = 1.172
+let ARM_Y = 0.590
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: ein Bolzen je Glied, der Führungszahn in der Mitte, Gummipolster
+let GLIEDER = 92
+let TEILUNG = 0.1534
+let KETTENBREITE = 0.550
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.012
+let ZAEHNE = 11
+let TRIEB = [3.060, 0.720]
+let LEIT = [-3.020, 0.700]
+let LEIT_R = 0.265
+let STUETZROLLEN = [[1.836, 0.845, 0.090], [0.000, 0.845, 0.090], [-1.836, 0.845, 0.090]]
+
+// ---- Wanne, Turm, Rohr: der Turm sitzt weit hinten, die Schildzapfen liegen hinter seiner schrägen Stirn
+let DACH = 1.470
+let TURM_X = 0.0
+let TURM_Z = -1.100
+let ZAPFEN = [0.600, 1.000]
+let MUENDUNG = 6.550
+let MUENDUNGEN = [[0.0, 0.0, 6.550]]
+let RUECKLAUF = 0.600
+let KUPPEL = [-0.860, -0.250]
+let KUPPEL_Y = 1.170
+let LUKE = [-0.860, 1.174, -0.595, 0, 105]
+let ANTENNEN = [[1.300, 1.060, -2.200], [-1.300, 1.060, -2.200]]
+let ANTENNEN_AM_TURM = true
+// vor dem mittleren Winkelspiegel des Fahrers (links vorn), vor dem Fenster des Direktzielfernrohrs rechts an der Wiege
+let SEHSCHLITZ = [0.780, 1.545, 2.300]
+let OPTIK = [-0.530, 0.020, 1.500]
+// das 7,62-mm-MG rechts auf dem Ring der Kommandantenkuppel, wo sein Deckel es nicht trifft: seine Mündung bei Höhe 0 des Rohrs
+let TURM_MG = [-1.375, 0.760, -0.383]
+let BUG_MG = nil
+// je fünf Becher links und rechts unten vor der Stirn
+let NEBEL = [[0.670, 0.330, 2.045, 6, 38], [0.785, 0.330, 2.045, 16, 38], [0.900, 0.330, 2.040, 26, 38], [1.015, 0.330, 2.030, 36, 38], [1.150, 0.330, 2.000, 46, 38],
+  [-0.670, 0.330, 2.045, -6, 38], [-0.785, 0.330, 2.045, -16, 38], [-0.900, 0.330, 2.040, -26, 38], [-1.015, 0.330, 2.030, -36, 38], [-1.150, 0.330, 2.000, -46, 38]]
+let INSASSEN = []
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich sonst bewegt: die Rohrstütze klappt nach vorn auf den Bug; die Hecktür (ihr Scharnier rechts); hinten am Turm die zwei Klappen,
+// durch die er seine Geschosse bekommt; die Luken des Ladeschützen und des Fahrers
+let GELENKE = [
+  {name: "rohrstuetze", an: "wanne", ort: [0.0, 1.310, 2.850], achse: [1, 0, 0], art: "dreh", von: 0, bis: 107, ruhe: 0, tempo: 60, nutzen: "rohrstuetze"},
+  {name: "hecktuer", an: "wanne", ort: [-0.540, 0.520, -3.490], achse: [0, 1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "ladeklappe links", an: "turm", ort: [1.120, 0.290, -2.450], achse: [0, -1, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 70, nutzen: "haube"},
+  {name: "ladeklappe rechts", an: "turm", ort: [-1.120, 0.290, -2.450], achse: [0, 1, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 70, nutzen: "haube"},
+  {name: "luke ladeschuetze", an: "turm", ort: [0.860, 1.110, -0.595], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke fahrer", an: "wanne", ort: [1.190, 1.492, 1.830], achse: [0, -1, 0], art: "dreh", von: 0, bis: 96, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 0.945, 0.150]
+let WANNE_HALB = [1.700, 0.520, 3.560]
+let TURM_MITTE = [0.0, 0.585, -0.300]
+let TURM_HALB = [1.560, 0.455, 2.120]
+
+// ---- nur für das Modell: die Mitte der beiden Zahnkränze neben der Mitte der Kette
+let KRANZ = 0.124

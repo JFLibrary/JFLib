@@ -17,7 +17,7 @@ use game2_core::bauart::Art;
 use game2_core::flugplatz::{self, BAHN_X, BAHN_Z, PLATZ_Y};
 use game2_core::munster::Gelaende;
 use game2_core::panzer::{Panzer, Platz};
-use game2_core::pegasus::{Form, REISE, STAND_Z};
+use game2_core::pegasus::{Form, STAND_Z};
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
 use physics::math::{atan2, sqrt};
 use physics::Vec3;
@@ -82,17 +82,18 @@ fn start(c: &mut Ctx) -> Result<(), String> {
 }
 
 /// how far it is from its line, its height, its speed while it flies `t` seconds: the largest differences; its largest bank
-fn halten(s: &mut Spiel, t: u32) -> [f64; 4] {
+pub fn halten(s: &mut Spiel, t: u32) -> [f64; 4] {
+    let reise = p(s).raum().reise;
     let mut m = [0.0f64; 4];
     for _ in 0..60 * t {
         s.tick(&NICHTS);
         let (o, b) = (lage(s).pos, p(s).pegasus().map(|k| k.1.bahn).unwrap_or_default());
-        m = [m[0].max(b.ort(o.x, o.z).0.abs()), m[1].max((o.y - b.hoehe).abs()), m[2].max((v(s).length() - REISE).abs()), m[3].max(haltung(&lage(s))[2].abs())];
+        m = [m[0].max(b.ort(o.x, o.z).0.abs()), m[1].max((o.y - b.hoehe).abs()), m[2].max((v(s).length() - reise).abs()), m[3].max(haltung(&lage(s))[2].abs())];
     }
     m
 }
 
-fn bahn(s: &mut Spiel, f: impl FnOnce(&mut game2_core::pegasus::Bahn)) {
+pub fn bahn(s: &mut Spiel, f: impl FnOnce(&mut game2_core::pegasus::Bahn)) {
     let n = s.gefecht.as_ref().map_or(0, |g| g.mein);
     if let Some(k) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)).and_then(|p| p.kabine_mut()) {
         f(&mut k.bahn);
@@ -181,7 +182,7 @@ fn weiter(c: &mut Ctx) -> Result<(), String> {
 }
 
 /// down along the glide path to z0 (the way it flies: north) with the help, then braked -> where it touched, the sink rate, the roll
-fn hinunter(s: &mut Spiel, x: f64, z0: f64, y0: f64) -> (Vec3, f64, f64) {
+pub fn hinunter(s: &mut Spiel, x: f64, z0: f64, y0: f64) -> (Vec3, f64, f64) {
     let (mut k, mut sinkt) = (0, 0.0);
     while !j(s).boden && !p(s).zerstoert() && k < 60 * 200 {
         let o = lage(s).pos;
@@ -234,17 +235,17 @@ fn landung(c: &mut Ctx) -> Result<(), String> {
 }
 
 /// vehicle n, also while nobody sits in it
-fn peg(s: &Spiel, n: usize) -> &Panzer {
+pub fn peg(s: &Spiel, n: usize) -> &Panzer {
     s.gefecht.as_ref().map_or_else(|| p(s), |g| &g.panzer[n])
 }
 
 /// the figure in the aircraft's frame
-fn fuss(s: &Spiel, n: usize) -> Vec3 {
+pub fn fuss(s: &Spiel, n: usize) -> Vec3 {
     s.gefecht.as_ref().map_or(Vec3::ZERO, |g| g.panzer[n].lage(&s.sim).inverse_transform_point(s.figur.position))
 }
 
 /// on foot towards a place of the aircraft's frame (x to the left, z ahead) -> where he is then
-fn gehe(s: &mut Spiel, n: usize, x: f64, z: f64, sekunden: u32) -> Vec3 {
+pub fn gehe(s: &mut Spiel, n: usize, x: f64, z: f64, sekunden: u32) -> Vec3 {
     for _ in 0..60 * sekunden {
         let a = fuss(s, n);
         let d = Vec3::new(x - a.x, 0.0, z - a.z);

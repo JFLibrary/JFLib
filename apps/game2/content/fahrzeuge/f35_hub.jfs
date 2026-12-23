@@ -1,0 +1,330 @@
+// (Munster) Was nur die F-35B hat: hinter der Haube das Gebläse unter seinem großen Tor, dahinter zwei Klappen über dem zweiten Einlauf, im Bauch der Auslass
+// mit seinen Lamellen, unter den Flügeln die zwei seitlichen Düsen, hinten die Düse aus drei schräg geschnittenen Stücken, die sich gegeneinander drehen,
+// bis sie nach unten zeigt, darunter ihre zwei Tore.  Die Löcher in der Haut: C.LOCH (f_35b_masse.jfs), f35_zelle.jfs.  Im Bezug des Rumpfs.
+
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("f35_form.jfs")
+let ze = import("f35_zelle.jfs")
+let wa = import("f35_waffen.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let haut = lw.haut
+let zwei = fo.auf_beiden
+let fest = fo.fest
+let z = ze.z
+let S = ze.STAHL
+let W = ze.WEISS
+let HITZE = "f35_hitze"
+
+// ---- das Gebläse: die Mitte seines Schachts, sein Radius, der Boden der Wanne darüber
+let FAN_Z = 2.360
+let FAN_R = 0.590
+let BODEN = 3.000
+// ---- die Düse: ihre Achse, die Ebenen zwischen ihren Stücken, der Radius
+let ACHSE_Y = 2.130
+let SCHNITT = [-3.850, -4.450, -5.250, -5.550]
+let DUESE_R = 0.550
+let NEIGUNG = [[0, 0, 1], [-0.38268, 0, 0.92388], [0.38268, 0, 0.92388], [0, 0, 1]]
+
+/// wie weit ein Gelenk bei schweben = s ist (0 bis 1): erst die Tore, dann die Düse; nil: es gehört nicht dazu
+fn anteil(name, s) {
+  let stufe = fn(a, c) { let u = math.clamp((s - a) / (c - a), 0, 1); return u * u * (3 - 2 * u) }
+  if name.starts_with("duese ") { return stufe(0.35, 1.0) }
+  for q in ["geblaesetor", "hilfstor", "duesentor"] { if name.starts_with(q) { return stufe(0.0, 0.40) } }
+  return nil
+}
+fn _blech(c, d, glatt) { let m = c.solidify(d).mesh(0); return (m.check().outward ? m : m.flip()).smooth(glatt) }
+
+// ---- eine Wanne unter einem Loch im Rücken: ringsum Wände von der Haut bis hinab zu y
+fn _wanne(V, za, zb, t0, y) {
+  let l = []
+  let zs = fo.staffel(za, zb, [], 0.28)
+  let oben = [lw.unter(V, u, t0, 0.007) for u in zs]
+  l.push(zwei(_blech(cage.loft([[vec(p.x + 0.004, p.y, p.z) for p in oben], [vec(p.x + 0.004, y, p.z) for p in oben]], false), 0.010, 30)))
+  for u in [za, zb] {
+    let p = [lw.unter(V, u, t0 + (40.0 - 2 * t0) * k / 10.0, 0.007) for k in 0..11]
+    let r = [[q.x, q.y] for q in p] + [[p[10].x, y], [p[0].x, y]]
+    l.push(geom.region([r], 0.010, {}).move(0, 0, u - 0.005))
+  }
+  return geom.merge(l)
+}
+/// ein Boden darin (oder eine Platte): der Umriss folgt den Wänden; loch: [Mitte z, Radius] oder nil
+fn _boden(V, za, zb, t0, y, loch) {
+  let zs = fo.staffel(za, zb, [], 0.28)
+  let a = [[lw.punkt(V, u, t0).x + 0.002, u] for u in zs]
+  let n = len(a)
+  let r = a + [[-a[n - 1 - k][0], a[n - 1 - k][1]] for k in 0..n]
+  let u = [r]
+  if loch != nil { u.push(wz.kreis(0, loch[0], loch[1], 40)) }
+  return geom.region(u, 0.012, {}).rotate_x(90).move(0, y, 0)
+}
+/// ein Kranz Schaufeln um die y-Achse, die Mitte im Ursprung
+fn _schaufeln(n, r0, r1, sinn) {
+  let ringe = []
+  for q in [[r0, 0.090, 62.0], [(r0 + r1) / 2, 0.140, 47.0], [r1, 0.165, 36.0]] {
+    let s = math.sin_deg(q[2])
+    let c = math.cos_deg(q[2])
+    let d = vec(0, s, c * sinn) * (q[1] / 2)
+    let h = vec(0, c, -s * sinn) * 0.006
+    let o = vec(q[0], 0, 0)
+    ringe.push([o - d, o - h, o + d, o + h])
+  }
+  let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0)
+  m = (m.check().outward ? m : m.flip()).smooth(50)
+  return geom.merge([m.rotate_y(360.0 * k / n) for k in 0..n])
+}
+
+/// das Gebläse in seinem Schacht mit der Wanne darüber, unten der Kasten des Auslasses mit den Lamellen
+fn geblaese(C) {
+  let V = C.V
+  let h = C.LOCH
+  let t = []
+  let za = z(5.560)
+  let zb = z(h.fan_hinten) - 0.002
+  t.push(teil(_wanne(V, za, zb, h.t0, BODEN - 0.010), ze.SCHACHT, "geblaese wanne"))
+  t.push(teil(_boden(V, za, zb, h.t0, BODEN, [FAN_Z, FAN_R + 0.014]), ze.SCHACHT, "geblaese boden"))
+  // der Schacht, oben rund in den Boden gezogen, unten enger
+  t.push(teil(geom.lathe([[FAN_R - 0.070, 1.610], [FAN_R - 0.058, 1.610], [FAN_R + 0.012, 1.900], [FAN_R + 0.012, 2.940], [FAN_R + 0.050, 3.006], [FAN_R + 0.036, 3.012], [FAN_R + 0.010, 2.990], [FAN_R, 2.940], [FAN_R, 1.900]], 36, 35).move(0, 0, FAN_Z), ze.SCHACHT, "geblaese schacht"))
+  t.push(teil(geom.merge([geom.cylinder(0.009, 0.010, 6).move((FAN_R + 0.062) * math.sin_deg(q), BODEN - 0.002, (FAN_R + 0.062) * math.cos_deg(q) + FAN_Z) for q in [30, 45, 135, 150, 210, 225, 315, 330]]), S, "geblaese bolzen"))
+  // zwei Läufer, der untere dreht andersherum; dazwischen ist es dunkel
+  t.push(teil(geom.merge(_schaufeln(22, 0.160, FAN_R - 0.006, 1).move(0, 2.740, FAN_Z), _schaufeln(18, 0.160, FAN_R - 0.006, -1).move(0, 1.990, FAN_Z)), "f35_blatt", "geblaese schaufeln"))
+  // (hinten auf der Haut die Lager des Tors)
+  t.push(teil(geom.merge([kiste(x + d - 0.007, 3.215, 1.628, x + d + 0.007, 3.290, 1.688).bevel(0.004, 1) for x in [-0.300, 0.300] for d in [-0.054, 0.054]]), S, "geblaese lager"))
+  t.push(teil(geom.lathe([[0, 2.600], [0.168, 2.600], [0.168, 2.760], [0.140, 2.840], [0.080, 2.900], [0, 2.920]], 24, 40).move(0, 0, FAN_Z), S, "geblaese nabe"))
+  t.push(teil(geom.lathe([[0, 1.760], [0.090, 1.790], [0.168, 1.900], [0.168, 2.130], [0, 2.130]], 20, 40).move(0, 0, FAN_Z), S, "geblaese nabe unten"))
+  t.push(teil(geom.merge([geom.lathe([[0, y], [FAN_R + 0.004, y], [FAN_R + 0.004, y + 0.012], [0, y + 0.012]], 36).move(0, 0, FAN_Z) for y in [2.120, 2.598]]), ze.DUNKEL, "geblaese grund"))
+  // der Kasten unten: die Wände bis auf die Haut, oben die Platte mit dem runden Loch
+  let R = C.R
+  let x = h.aus_x
+  let ua = z(h.aus_vorn)
+  let ub = z(h.aus_hinten)
+  let w = [zwei(ze.schachtwand(R, x - 0.002, x + 0.010, ub - 0.010, ua + 0.010, 1.620, 0.006))]
+  for q in [[ua - 0.002, 1], [ub - 0.010, -1]] {
+    let u = [[a, lw.punkt(R, q[0], a < 0 ? -fo.t_bei(R, q[0], -a) : fo.t_bei(R, q[0], a)).y + 0.006] for a in [-x, -0.26, 0.0, 0.26, x]]
+    w.push(geom.region([u + [[x, 1.620], [-x, 1.620]]], 0.012, {}).move(0, 0, q[0]))
+  }
+  w.push(geom.region([[[-x - 0.010, ub - 0.010], [x + 0.010, ub - 0.010], [x + 0.010, ua + 0.010], [-x - 0.010, ua + 0.010]], wz.kreis(0, FAN_Z, FAN_R - 0.085, 40)], 0.012, {}).rotate_x(90).move(0, 1.622, 0))
+  t.push(teil(geom.merge(w), ze.KANAL, "auslass kasten"))
+  // die Lamellen quer, alle schräg nach hinten; ihre Lager an den Wänden
+  let l = []
+  let n = 8
+  for k in 0..n {
+    let u = ua - (ua - ub) * (k + 0.5) / n
+    let y = lw.punkt(R, u, 0.4).y
+    l.push(kiste(-x + 0.004, -0.006, -0.066, x - 0.004, 0.006, 0.066).bevel(0.004, 1).rotate_x(-32).move(0, y + 0.036, u))
+  }
+  t.push(teil(geom.merge(l), ze.KANTE, "auslass lamellen"))
+  let s = []
+  for a in [-0.260, 0.0, 0.260] { s.push(ze.schachtwand(R, a - 0.007, a + 0.007, ub, ua, 1.400, 0.075)) }
+  t.push(teil(geom.merge(s), S, "auslass stege"))
+  return t
+}
+/// der zweite Einlauf hinter dem Gebläse: eine Wanne, unten ein Gitter vor dem Dunkel, in der Mitte der Balken, auf dem die Klappen liegen
+fn hilfseinlauf(C) {
+  let V = C.V
+  let h = C.LOCH
+  let za = z(h.hilf_vorn) + 0.006
+  let zb = z(h.hilf_hinten) - 0.006
+  let t = [teil(_wanne(V, za, zb, h.t0, 2.560), ze.SCHACHT, "hilfseinlauf wanne"), teil(_boden(V, za, zb, h.t0, 2.572, nil), ze.DUNKEL, "hilfseinlauf grund")]
+  let b = []
+  let zs = [zb, (za + zb) / 2, za]
+  let r = [[vec(-0.022, lw.punkt(V, u, 20).y - 0.050, u), vec(0.022, lw.punkt(V, u, 20).y - 0.050, u), vec(0.022, lw.punkt(V, u, 20).y - 0.130, u), vec(-0.022, lw.punkt(V, u, 20).y - 0.130, u)] for u in zs]
+  let m = cage.loft(r, true, "ngon", "ngon").mesh(0)
+  b.push((m.check().outward ? m : m.flip()).flat())
+  t.push(teil(geom.merge(b), W, "hilfseinlauf balken"))
+  let g = []
+  for k in 0..7 { let u = zb + (za - zb) * (k + 0.5) / 7; let x = lw.punkt(V, u, h.t0).x; g.push(kiste(-x, -0.050, -0.007, x, 0.050, 0.007).rotate_x(28).move(0, 2.700, u)) }
+  for x in [-0.36, -0.12, 0.12, 0.36] { g.push(kiste(x - 0.007, 2.640, zb, x + 0.007, 2.700, za)) }
+  t.push(teil(geom.merge(g), S, "hilfseinlauf gitter"))
+  return t
+}
+/// die seitliche Düse unter dem linken Flügel (rechts gespiegelt): eine Grube in der unteren Schale, darin der Stutzen
+fn seitenduese(C) {
+  let q = C.LOCH.roll
+  let x = (q[0] + q[1]) / 2
+  let u = (q[2] + q[3]) / 2
+  let oben = fo.auf_fluegel(x, u, 1).y - 0.024
+  let unten = fo.auf_fluegel(x, u, -1).y
+  let t = [teil(zwei(kiste(q[0] - 0.003, oben - 0.010, q[3] - 0.003, q[1] + 0.003, oben + 0.002, q[2] + 0.003)), ze.SCHACHT, "seitenduese platte")]
+  t.push(teil(zwei(geom.lathe([[0.086, unten + 0.010], [0.112, unten + 0.006], [0.122, unten + 0.030], [0.122, oben - 0.004], [0.086, oben - 0.004]], 26, 35).move(x, 0, u)), HITZE, "seitenduese stutzen"))
+  t.push(teil(zwei(geom.merge([kiste(-0.088, unten + 0.030, -0.005, 0.088, unten + 0.070, 0.005).rotate_y(w).move(x, 0, u) for w in [0, 90]])), S, "seitenduese kreuz"))
+  t.push(teil(zwei(geom.cylinder(0.088, 0.010, 24).move(x, oben - 0.016, u)), ze.DUNKEL, "seitenduese grund"))
+  let p = [[q[0] - 0.030, q[2] + 0.030], [q[1] + 0.030, q[2] + 0.030], [q[1] + 0.030, q[3] - 0.030], [q[0] - 0.030, q[3] - 0.030], [q[0] - 0.030, q[2] + 0.030]]
+  t.push(teil(zwei(fo.band(fo.weg_fl(p, -1), 0.036)), ze.KANTE, "seitenduese rand"))
+  return t
+}
+/// hinten im Rumpf: der Raum um die Düse, der Kragen, an dem sie hängt, der Flammhalter darin
+fn duesenraum(C) {
+  let R = C.R
+  let t = []
+  let um = []
+  for k in 0..40 { let p = lw.punkt(R, z(12.340), k * 1.0); um.push([p.x * 0.970, 2.130 + (p.y - 2.130) * 0.966]) }
+  t.push(teil(geom.region([um, wz.kreis(0, ACHSE_Y, DUESE_R + 0.002, 40)], 0.012, {}).move(0, 0, z(12.352)), HITZE, "duesenraum wand"))
+  t.push(teil(haut(R, z(12.360), z(14.010), 8.60, 31.40, 0.008, 0.030, 0.42, 1.0, 45), HITZE, "duesenraum haut"))
+  t.push(teil(um_z([[DUESE_R - 0.012, -3.8515], [DUESE_R + 0.024, -3.8515], [DUESE_R + 0.024, -3.800], [DUESE_R + 0.004, -3.780], [DUESE_R + 0.004, -3.520], [DUESE_R - 0.050, -3.520], [DUESE_R - 0.050, -3.545], [DUESE_R - 0.012, -3.560]], 36, 35).move(0, ACHSE_Y, 0), S, "duesenraum kragen"))
+  for q in wa.duesenring(DUESE_R, 0.500) { if q.name == "flammhalter" || q.name == "grund" { t.push(teil(q.m.move(0, ACHSE_Y, -4.040), q.mat, "duesenraum ${q.name}")) } }
+  // hinten schließt eine Platte den Spalt über der Düse; unten bleibt er offen, dort schwenkt sie hindurch
+  let a = [lw.unter(R, z(14.030), 8.6 + 22.8 * k / 24.0, 0.012) for k in 0..25]
+  let i = []
+  for k in 0..25 { let w = 180.0 - 180.0 * k / 24.0; i.push([(DUESE_R + 0.052) * math.cos_deg(w), ACHSE_Y + (DUESE_R + 0.024) * math.sin_deg(w)]) }
+  let innen = [[-(DUESE_R + 0.052), a[24].y + 0.0]] + i + [[DUESE_R + 0.052, a[0].y + 0.0]]
+  t.push(teil(geom.region([[[p.x, p.y] for p in a] + innen], 0.010, {}).move(0, 0, z(14.034)), HITZE, "duesenraum platte"))
+  return t
+}
+fn hubteile(C, M) { return geblaese(C) + hilfseinlauf(C) + seitenduese(C) + duesenraum(C) }
+
+// ---- was sich bewegt
+
+/// die Haut eines Tors auf dem Rücken mit Rand und Rippen: von za bis zb (za darf eine Funktion von t sein), von ta bis tb
+fn _rueckentor(V, za, zb, ta, tb, ts, rippen) {
+  let vorn = fn(q) { return za(ta + (tb - ta) * q) }
+  let t = [teil(fo.blatt(V, vorn, fest(zb), fest(ta), fest(tb), [(x - ta) / (tb - ta) for x in ts], 0.013, 0.0, 0.42, 40), ze.L, "haut")]
+  let l = [fo.band(fo.weg(V, [[za(x) - 0.036, x] for x in ts], 0.20), 0.040), fo.band(fo.weg(V, [[zb + 0.036, x] for x in ts], 0.20), 0.040)]
+  for x in [ta + 0.30, tb - 0.30] { l.push(fo.band(fo.weg(V, [[za(x) - 0.060, x], [zb + 0.060, x]], 0.30), 0.040)) }
+  t.push(teil(geom.merge(l), ze.KANTE, "rand"))
+  let r = []
+  let a = za(ta) - 0.070
+  let b = zb + 0.070
+  for k in 0..rippen { let u = a + (b - a) * k / (rippen - 1.0); r.push(haut(V, u + 0.012, u - 0.012, ta + 0.30, tb - 0.30, 0.026, 0.012, 9.0, 1.0)) }
+  for x in [ta + 0.30, (ta + tb) / 2, tb - 0.30] { r.push(haut(V, a, b, x - 0.09, x + 0.09, 0.026, 0.012, 0.5, 0.2)) }
+  t.push(teil(geom.merge(r), W, "rippen"))
+  return t
+}
+fn _hin(t, o) { return [teil(q.m.move(-o[0], -o[1], -o[2]), q.mat, q.name) for q in t] }
+fn geblaesetor(C, M) {
+  let h = C.LOCH
+  let o = ze.zahl(M, "geblaesetor").ort
+  let t = _hin(_rueckentor(C.V, fn(x) { return ze.fan_linie(h, x) - 0.004 }, z(h.fan_hinten) + 0.004, h.t0 + 0.05, 39.95 - h.t0, [h.t0 + 0.05, 16.3, 17.5, 18.7, 20.0, 21.3, 22.5, 23.7, 39.95 - h.t0], 5), o)
+  // zwei Scharniere hinten auf der Haut, ihre Arme
+  let s = []
+  for x in [-0.300, 0.300] {
+    let y = lw.punkt(C.V, 1.72, 20.0 - 2.0).y - o[1]
+    s.push(wz.um_x([[0, -0.048], [0.013, -0.048], [0.013, 0.048], [0, 0.048]], 10).move(x, 0, 0))
+    s.push(kiste(x - 0.024, y - 0.040, 0.004, x + 0.024, -0.004, 0.150).bevel(0.006, 1))
+  }
+  t.push(teil(geom.merge(s), S, "scharnier"))
+  return t
+}
+fn hilfstor(C, M) {
+  let h = C.LOCH
+  let o = ze.zahl(M, "hilfstor links").ort
+  let t = _hin(_rueckentor(C.V, fest(z(h.hilf_vorn) - 0.004), z(h.hilf_hinten) + 0.004, h.t0 + 0.04, 19.97, [h.t0 + 0.04, 16.0, 17.0, 18.0, 19.0, 19.97], 5), o)
+  let a = ze.zahl(M, "hilfstor links").achse
+  t.push(teil(geom.merge([lw.richten(geom.cylinder(0.011, 0.090, 8).move(0, -0.045, 0), a).move(a[0] * d, a[1] * d, a[2] * d) for d in [-0.42, 0.0, 0.42]]), S, "scharnier"))
+  return t
+}
+fn duesentor(C, M) {
+  let R = C.R
+  let g = ze.zahl(M, "duesentor links")
+  let kante = fn(u) { return fo.t_bei(R, u, ze.duesentor_x(u) - 0.004) }
+  let hinten = z(14.036)
+  // (der Rand vorn gezackt: q geht von der Mitte nach außen, vorn ist die Kante bei x = 0.95)
+  let vorn = fn(q) { return ze.duesentor_vorn(0.950 * q) - 0.004 }
+  let mitte = fn(u) { return fo.t_bei(R, u, 0.003) }
+  let ts = [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0]
+  // (auf der Linie nach x geteilt, nicht nach t: die Punkte liegen dann vorn und hinten gleich)
+  let xb = fn(za, zb, xa, xe, d, tief, sz) {
+    let n = math.max(1, int(math.ceil((za(0.5) - zb(0.5)) / sz)))
+    let reihen = []
+    for i in 0..n + 1 {
+      let r = []
+      for q0 in ts {
+        let q = xa + (xe - xa) * q0
+        let u = zb(q) + (za(q) - zb(q)) * 1.0 * i / n
+        r.push(lw.unter(R, u, fo.t_bei(R, u, 0.003 + (ze.duesentor_x(u) - 0.007) * q), tief))
+      }
+      reihen.push(r)
+    }
+    return _blech(cage.loft(reihen, false), d, 45)
+  }
+  let t = [teil(xb(vorn, fest(hinten), 0.0, 1.0, 0.012, 0.0, 0.17), ze.U, "haut")]
+  let auf = fn(u, q) { let w = fo.t_bei(R, u, 0.003 + (ze.duesentor_x(u) - 0.007) * q); return [lw.punkt(R, u, w), lw.normale(R, u, w)] }
+  let l = [fo.band([auf(vorn(q) - 0.036, q) for q in [0.03] + [ts[i] for i in 1..8] + [0.97]], 0.040), fo.band([auf(hinten + 0.036, q) for q in [0.03] + [ts[i] for i in 1..8] + [0.97]], 0.040)]
+  for q in [0.040, 0.955] { l.push(fo.band([auf(u, q) for u in fo.staffel(vorn(q) - 0.060, hinten + 0.060, [], 0.17)], 0.040)) }
+  t.push(teil(geom.merge(l), ze.KANTE, "rand"))
+  let r = []
+  for k in 0..7 { let u = -3.850 - 1.500 * k / 6.0; r.push(xb(fest(u + 0.012), fest(u - 0.012), 0.03, 0.95, 0.020, 0.011, 9.0)) }
+  let laengs = fn(q) { return _blech(cage.loft([[lw.unter(R, u, fo.t_bei(R, u, ze.duesentor_x(u) * q + d), 0.011) for d in [-0.011, 0.011]] for u in fo.staffel(-5.360, -3.840, [], 0.20)], false), 0.020, 30) }
+  for q in [0.035, 0.950] { r.push(laengs(q)) }
+  t.push(teil(geom.merge(r), W, "rippen"))
+  t = _hin(t, g.ort)
+  let a = g.achse
+  t.push(teil(geom.merge([lw.richten(geom.cylinder(0.012, 0.100, 8).move(0, -0.050, 0), a).move(a[0] * d, a[1] * d, a[2] * d) for d in [-0.62, 0.0, 0.62]]), S, "scharnier"))
+  return t
+}
+
+/// ein Kreis in der Ebene mit der Normalen n um den Punkt (0, 0, u)
+fn _kreis(u, n, r, um = 36) { return [vec(n[2] * r * math.cos_deg(360.0 * k / um), r * math.sin_deg(360.0 * k / um), u - n[0] * r * math.cos_deg(360.0 * k / um)) for k in 0..um] }
+/// ein Kragen um diese Ebene, von a bis b entlang der Normalen
+fn _kragen(u, n, r0, r1, a, b) { return lw.richten(geom.lathe([[r0, a], [r1, a], [r1, b], [r0, b]], 36, 35), n).move(0, 0, u) }
+/// das Stück k der Düse (0, 1, 2), im Bezug seines Gelenks: der Ursprung in der Mitte seiner vorderen Ebene
+fn duesenstueck(M, k) {
+  let u = SCHNITT[k + 1] - SCHNITT[k]
+  let na = NEIGUNG[k]
+  let nb = NEIGUNG[k + 1]
+  let a = _kreis(0.0, na, DUESE_R)
+  let b = _kreis(u, nb, DUESE_R)
+  let zw = fn(f, r) { return [vec(a[i].x + (b[i].x - a[i].x) * f, a[i].y + (b[i].y - a[i].y) * f, 0) * r + vec(0, 0, a[i].z + (b[i].z - a[i].z) * f) for i in 0..len(a)] }
+  let t = [teil(_blech(cage.loft([a, zw(0.5, 1.0), b], true), 0.012, 40), "f35_duese", "mantel")]
+  let kr = [_kragen(0.0, na, DUESE_R - 0.012, DUESE_R + 0.020, -0.034, -0.002)]
+  if k < 2 { kr.push(_kragen(u, nb, DUESE_R - 0.012, DUESE_R + 0.020, 0.002, 0.034)) }
+  t.push(teil(geom.merge(kr), S, "lager"))
+  // Bolzen auf den Lagern, zwei Sicken dazwischen, der Antrieb mit seiner Leitung
+  let bo = []
+  for q in 0..12 { bo.push(lw.richten(geom.cylinder(0.010, 0.026, 6).move(DUESE_R + 0.020, -0.031, 0).rotate_y(30.0 * q), na)) }
+  t.push(teil(geom.merge(bo), HITZE, "bolzen"))
+  let si = []
+  for f in (k == 1 ? [0.36, 0.64] : [0.50]) { 
+    // (rundum ein Ring aus vier Ecken)
+    let e = [zw(f - 0.030, 0.990), zw(f - 0.018, 1.016), zw(f + 0.018, 1.016), zw(f + 0.030, 0.990)]
+    let m = cage.loft([[x[i % len(a)] for x in e] for i in 0..len(a) + 1], true, "ngon", "ngon").mesh(0)
+    si.push((m.check().outward ? m : m.flip()).smooth(25))
+  }
+  t.push(teil(geom.merge(si), HITZE, "sicken"))
+  if k == 2 {
+    for q in wa.duesenring(M.JET.duese_r, 1.000) { if q.name == "ring" || q.name == "bolzen" { t.push(teil(q.m.move(0, 0, u), q.mat, q.name)) } }
+  }
+  return t
+}
+fn gelenk(C, M, name) {
+  let l = []
+  if name == "geblaesetor" { l = geblaesetor(C, M) }
+  else if name.starts_with("hilfstor") { l = hilfstor(C, M) }
+  else if name.starts_with("duesentor") { l = duesentor(C, M) }
+  else { l = duesenstueck(M, name == "duese 1" ? 0 : (name == "duese 2" ? 1 : 2)) }
+  return lw.teile(name.ends_with("rechts") ? lw.rechts(l) : l, "gelenk ${name}")
+}
+/// die Lamellen am Ring des letzten Stücks, mit ihm geschwenkt
+fn lamellen(C, M, neigung, schweben) {
+  let s = anteil("duese 3", schweben)
+  let g = [ze.zahl(M, "duese 3"), ze.zahl(M, "duese 2"), ze.zahl(M, "duese 1")]
+  let t = []
+  for q in wa.lamelle(M) {
+    let a = []
+    for k in 0..M.JET.blaetter { a.push(q.m.rotate_x(-neigung).move(0, M.JET.duese_r, 0).rotate_z(360.0 * k / M.JET.blaetter)) }
+    let m = geom.merge(a).move(0, 0, SCHNITT[3] - SCHNITT[2])
+    for x in g { m = m.rotate(x.bis * s, vec(x.achse)).move(x.ort[0], x.ort[1], x.ort[2]) }
+    t.push(teil(m, q.mat, q.name))
+  }
+  return t
+}
+
+// ---- für die Wracks: dasselbe im Bezug des Rumpfs, die Tore zu, das über dem Gebläse halb aufgerissen; ausgebrannt nur, was aus Metall ist
+fn _an(C, M, name, wert) {
+  let g = ze.zahl(M, name)
+  return [teil(x.m.rotate(wert, vec(g.achse)).move(g.ort[0], g.ort[1], g.ort[2]), x.mat, x.name) for x in gelenk(C, M, name)]
+}
+fn wrackteile(C, M, verbrannt) {
+  let t = []
+  for k in 0..3 { t += [teil(x.m.move(0, ACHSE_Y, SCHNITT[k]), x.mat, "duese ${k + 1} ${x.name}") for x in duesenstueck(M, k)] }
+  t += lamellen(C, M, verbrannt ? 20 : 15, 0.0)
+  if verbrannt {
+    t = [teil(x.m.jitter(0.005, 4).smooth(28), x.mat, x.name) for x in t if !x.name.ends_with("bolzen")]
+    return t + [x for x in geblaese(C) if x.name != "geblaese bolzen" && x.name != "geblaese wanne" && x.name != "geblaese lager"] + [x for x in duesenraum(C) if x.name == "duesenraum wand" || x.name == "duesenraum kragen" || x.name == "duesenraum grund"]
+  }
+  t += hubteile(C, M)
+  t += _an(C, M, "geblaesetor", 34) + _an(C, M, "hilfstor links", 0) + _an(C, M, "hilfstor rechts", 22)
+  return t + _an(C, M, "duesentor links", 0) + _an(C, M, "duesentor rechts", 0)
+}

@@ -1,0 +1,74 @@
+// (Munster) Die Maße des Tigr-M (geschützter russischer Geländewagen, Drehring mit dem 12,7-mm-MG): was PANZER.md und FAHRZEUG.md verlangen, dazu ein
+// paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links,
+// z = 0 die Mitte zwischen den Achsen.  Wirklich: 5,70 m lang (mit dem Ersatzrad), 2,40 m breit, 2,40 m hoch (Dach), 0,40 m Bodenfreiheit.
+let NAME = "Tigr-M"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt; Radstand 3,30 m, Spurweite 1,84 m, Reifen 335/80 R 20
+let ACHSEN_Z = [1.650, -1.650]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.522
+let ROLLE_Y = 0.522
+let AUS = 0.17
+let EIN = 0.11
+let SPUR = 0.920
+let SPUR_JE = [0.920, 0.920]
+let REIFEN = 0.335
+let KETTENBREITE = 0.335
+// (Wendekreis etwa 21 m; geometrisch genügten 20 Grad, so weit schlagen die Räder in den großen Radkästen ein)
+let LENKEN = [1.0, 0]
+let EINSCHLAG = 30
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Drehring mitten auf dem Dach: turm der Ring mit dem Bock, rohr die Wiege mit MG und Kasten, lauf das Rohr
+let DACH = 2.400
+let TURM_X = 0.0
+let TURM_Z = -0.450
+let ZAPFEN = [0.450, 0.500]
+let MUENDUNG = 1.300
+let MUENDUNGEN = [[0.0, 0.0, 1.300]]
+let RUECKLAUF = 0.022
+let TURM_MG = nil
+let BUG_MG = nil
+// das Auge hinter der Kimme, so hoch wie die Spitze des Korns: sie steht in der Mitte des Bildes, wo der Schuss hingeht
+let OPTIK = [0.0, 0.1160, -0.370]
+let NEBEL = []
+
+// ---- die Luke sitzt im Ring und dreht sich mit; der Schütze steht auf dem Podest zwischen den Sitzen der zweiten Reihe
+let KUPPEL = [0.0, -0.110]
+let KUPPEL_Y = 0.050
+let LUKE = [0.0, 0.052, -0.395, 0, 102]
+
+let ANTENNEN = [[0.900, 2.400, -2.560], [-0.900, 2.400, -2.560]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt: je Seite zwei Türen (vorn angeschlagen), die Hecktür (rechts, außen angeschlagen; links daneben sitzt das Ersatzrad), die
+// Haube (an der Scheibe angeschlagen)
+let GELENKE = [
+  {name: "tuer vl", an: "wanne", ort: [1.184, 0.810, 0.956], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "tuer vr", an: "wanne", ort: [-1.184, 0.810, 0.956], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "tuer hl", an: "wanne", ort: [1.184, 0.810, 0.012], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "tuer hr", an: "wanne", ort: [-1.184, 0.810, 0.012], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "hecktuer", an: "wanne", ort: [-0.954, 0.880, -2.752], achse: [0, 1, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "motorhaube", an: "wanne", ort: [0.0, 1.606, 1.232], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 40, nutzen: "haube"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: links der Fahrer, rechts der Kommandant, dahinter die zweite Reihe, hinten je zwei auf den Bänken über den Rädern (sie sehen zur
+// Mitte); der Boden 0,46 m darunter
+let INSASSEN = [[0.600, 1.260, 0.160, 0], [-0.600, 1.260, 0.160, 0], [0.660, 1.260, -0.660, 0], [-0.660, 1.260, -0.660, 0], [0.740, 1.340, -1.420, -90], [-0.740, 1.340, -1.420, 90], [0.740, 1.340, -2.060, -90], [-0.740, 1.340, -2.060, 90]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte, hinter der linken Frontscheibe
+let SEHSCHLITZ = [0.600, 2.010, 0.110]
+
+// der Bolzen der Kupplung hinten
+let HAKEN = [0.0, 0.700, -2.900]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.420, -0.240]
+let WANNE_HALB = [1.180, 0.970, 2.850]
+let TURM_MITTE = [0.0, 0.320, 0.160]
+let TURM_HALB = [0.480, 0.320, 0.640]

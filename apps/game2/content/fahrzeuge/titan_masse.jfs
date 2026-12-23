@@ -1,0 +1,87 @@
+// (Munster) Die Maße des britischen Brückenlegers Titan (auf dem Fahrgestell des Challenger 2): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar
+// Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die
+// Mitte der aufliegenden Kette.  Wirklich: die Wanne 8,3 m lang, 3,5 m breit; die Scherenbrücke 26 m, gefaltet gut 13 m lang und 4,0 m hoch verladen.
+let NAME = "Titan"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des Challenger 2 (challenger_fahrwerk.jfs prüft, dass es dieselben Zahlen sind)
+let ACHSEN_Z = [2.395, 1.437, 0.479, -0.479, -1.437, -2.395]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.400
+let ROLLE_Y = 0.490
+let AUS = 0.16
+let EIN = 0.21
+let SPUR = 1.385
+let ARM = 0.440
+let ARM_X = 1.080
+let ARM_Y = 0.680
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 82 Glieder zu 190 mm, 650 mm breit, mit Gummipolstern
+let GLIEDER = 82
+let TEILUNG = 0.190
+let KETTENBREITE = 0.650
+let BOLZEN_Y = 0.055
+let AUF_ROLLE = 0.035
+let DURCHHANG = 0.012
+let ZAEHNE = 12
+let TRIEB = [-3.300, 0.800]
+let LEIT = [3.352, 0.720]
+let LEIT_R = 0.300
+let STUETZROLLEN = [[1.050, 1.020, 0.100], [-1.050, 1.020, 0.100]]
+
+// ---- der Ring des Kommandanten in der Mitte des flachen Aufbaus: turm der Ring mit Winkelspiegeln und Bock, rohr die Wiege mit dem MG, lauf das Rohr.
+// Er sitzt genau unter dem Spalt zwischen den zwei Fahrbahnen.  Unter der verladenen Brücke dreht sich das MG frei rundum, von -5 bis +3 Grad; nach vorn
+// (12 Grad nach jeder Seite) zeigt es durch den Spalt bis 45 Grad hinauf.  Liegt die Brücke, sind es rundum 45
+let DACH = 1.800
+let TURM_X = 0.0
+let TURM_Z = 0.350
+let ZAPFEN = [0.345, 0.550]
+let MUENDUNG = 1.000
+let MUENDUNGEN = [[0.0, 0.0, 1.000]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+// das Auge hinter der Kimme, so hoch wie die Spitze des Korns: sie steht in der Mitte des Bildes, wo der Schuss hingeht
+let OPTIK = [0.0, 0.1175, -0.160]
+let KUPPEL = [0.0, -0.030]
+let KUPPEL_Y = 0.100
+let LUKE = [0.0, 0.112, -0.375, 0, 100]
+
+// die Antenne auf dem hinteren Auflager: sie steht im Spalt zwischen den Fahrbahnen
+let ANTENNEN = [[0.350, 2.090, -3.390]]
+let ANTENNEN_AM_TURM = false
+
+// ---- drei Nebelwurfbecher an jeder vorderen Ecke der Wanne: sie werfen zur Seite, unter der Brücke hinaus; im Bezug des Rings, wenn er nach vorn steht
+let NEBEL = [[1.500, -0.130, 0.950, 50, 32], [1.550, -0.130, 0.840, 70, 32], [1.580, -0.130, 0.730, 90, 32], [-1.500, -0.130, 0.950, -50, 32], [-1.550, -0.130, 0.840, -70, 32], [-1.580, -0.130, 0.730, -90, 32]]
+
+// ---- was sich bewegt.  Gefaltet liegt die Brücke mit den Fahrbahnen nach außen über dem Fahrzeug, vorn im Kopf des Verlegearms.  Sie geht in dieser Reihe
+// hinaus: das Paket schwingt um den Kopf des Arms nach vorn hoch (bruecke), oben klappt die zweite Hälfte, die vor der ersten hängt, wie eine Schere nach
+// vorn und oben auf (haelfte; ihre Spitze bleibt dabei 1 m über dem Boden), das Stützschild setzt auf (stuetze), der Arm senkt die 26 m nach vorn (heben, das letzte Stück senken), bis ihre Spitzen
+// aufliegen.  heben und senken drehen um dieselbe Welle: so ist das vordere Ende nie höher als 8 m, wenn das Spiel anfängt, den Boden darunter zu suchen.
+// Im Bezug von bruecke (alles auf "bis"): der Ursprung die Welle im Kopf des Arms, 0,25 m über den Unterkanten der Spitzen
+let GELENKE = [
+  {name: "stuetze", an: "wanne", ort: [0.0, 0.450, 4.100], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.45, ruhe: 0, tempo: 0.35, nutzen: "legen"},
+  {name: "heben", an: "wanne", ort: [0.0, 0.800, 4.150], achse: [1, 0, 0], art: "dreh", von: -64, bis: 0, ruhe: -64, tempo: 8, nutzen: "legen"},
+  {name: "senken", an: "heben", ort: [0.0, 0.0, 0.0], achse: [1, 0, 0], art: "dreh", von: -16, bis: 0, ruhe: -16, tempo: 7, nutzen: "legen"},
+  {name: "bruecke", an: "senken", ort: [0.0, -0.550, 2.216], achse: [1, 0, 0], art: "dreh", von: -99.383, bis: 0, ruhe: -99.383, tempo: 9, nutzen: "legen"},
+  {name: "haelfte", an: "bruecke", ort: [0.0, -0.110, 11.399], achse: [-1, 0, 0], art: "dreh", von: -178.766, bis: 0, ruhe: -178.766, tempo: 15, nutzen: "legen"},
+  {name: "fahrerluke", an: "wanne", ort: [-0.365, 1.4152, 2.6382], achse: [0, 0.952187, 0.305516], art: "dreh", von: 0, bis: 145, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [0.0, 1.816, -1.180], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// die Fahrbahn der ganzen Brücke im Bezug von bruecke: 26 m, in der Mitte 14 cm überhöht, die Rampen 4,4 m lang (10 Grad)
+let BRUECKE = {breite: 4.0, gelenk: "bruecke", profil: [[24.399, -0.215], [20.007, 0.597], [11.399, 0.690], [2.791, 0.597], [-1.601, -0.215]]}
+
+// das Auge des Fahrers vor seinem Winkelspiegel auf dem Bugdach; er sieht zwischen den zwei Armen durch
+let SEHSCHLITZ = [0.0, 1.408, 2.905]
+
+// ---- womit es zusammenstößt: die Wanne mit dem Stützschild (die Brücke ragt vorn und hinten darüber hinaus, höher als 2,2 m)
+let WANNE_MITTE = [0.0, 1.150, 0.150]
+let WANNE_HALB = [1.780, 0.650, 4.100]
+let TURM_MITTE = [0.0, 0.220, 0.300]
+let TURM_HALB = [0.460, 0.220, 0.700]

@@ -648,6 +648,9 @@ pub struct Scene {
     exposure: f32,
     /// (engine wave 1) the wind, along x and z (m/s)
     wind: [f32; 2],
+    /// (2026-12-22) how restless it is, what stirs the smoke
+    gusts: Option<crate::smoke::Gusts>,
+    stirs: Vec<crate::smoke::Stir>,
     /// (GAME2 engine wave 1) heather, grass, flowers as fields (plants.rs); counts the terrains (their textures are others)
     pub(crate) plants: Option<alloc::boxed::Box<crate::plants::Plants>>,
     terrain_gen: u64,
@@ -940,6 +943,8 @@ impl Scene {
             punctual_up: 0,
             exposure: 1.0,
             wind: [0.0; 2],
+            gusts: None,
+            stirs: Vec::new(),
             plants: None,
             terrain_gen: 0,
             far: None,
@@ -1541,6 +1546,39 @@ impl Scene {
         self.wind
     }
 
+    /// (2026-12-22) how restless the wind is for puffs of smoke and dust born from now on (Emitter::puff; None, as at first: it blows evenly, as
+    /// strongly high up as at the ground).  Invalid for values out of range
+    pub fn set_gusts(&mut self, g: Option<&crate::smoke::Gusts>) -> Result<()> {
+        if let Some(g) = g {
+            g.check()?;
+        }
+        self.gusts = g.copied();
+        Ok(())
+    }
+
+    pub fn gusts(&self) -> Option<crate::smoke::Gusts> {
+        self.gusts
+    }
+
+    /// (2026-12-22) what stirs the puffs in the next frames, at most smoke::STIRS_MAX (none at first).  A puff is where it would be without them,
+    /// driven apart by what is there now: one that grows and fades softly is seen as air that blows and calms down.  Invalid for values out of
+    /// range and for too many
+    pub fn set_stirs(&mut self, v: &[crate::smoke::Stir]) -> Result<()> {
+        if v.len() > crate::smoke::STIRS_MAX {
+            return Err(GpuError::Invalid("Scene::set_stirs: at most smoke::STIRS_MAX"));
+        }
+        for s in v {
+            s.check()?;
+        }
+        self.stirs.clear();
+        self.stirs.extend_from_slice(v);
+        Ok(())
+    }
+
+    pub fn stirs(&self) -> &[crate::smoke::Stir] {
+        &self.stirs
+    }
+
     /// Tonemap::Neutral at first
     pub fn set_tonemap(&mut self, t: Tonemap) {
         self.tonemap = t;
@@ -2018,7 +2056,9 @@ impl Scene {
             p.origin = origin;
         }
         let o = p.origin;
-        let b = crate::smoke::Birth { emitter: &e, puff, aim: particles::Aim::new(&e, m.dir), emission: m, at: math::sub(m.at, o), to: math::sub(m.to.unwrap_or(m.at), o),
+        let g = self.gusts.unwrap_or(crate::smoke::Gusts { strength: 0.0, rise: 0.0, clock: 0.0 });
+        let gust_at = if g.strength > 0.0 { crate::smoke::gust_at(&g, self.wind, m.at, p.ring.epoch) } else { 0 };
+        let b = crate::smoke::Birth { gusts: [g.strength, g.rise], gust_at, emitter: &e, puff, aim: particles::Aim::new(&e, m.dir), emission: m, at: math::sub(m.at, o), to: math::sub(m.to.unwrap_or(m.at), o),
                                       ground: m.ground.map(|g| g - o[1]), wind: self.wind, time };
         p.ring.births(m.count, time, until, &mut |j, birth| crate::smoke::spawn(&b, serial.wrapping_add(j), j, birth));
         Ok(())
@@ -2780,7 +2820,7 @@ impl Scene {
             r.smoke_ready(&self.smoke_set, hdr)?;
             if let Some(p) = &mut self.smoke {
                 let s = &self.sun;
-                let fr = crate::smoke::Frame { settings: self.smoke_set, time: self.time, camera: &self.camera, origin: self.origin, sun: math::norm(s.direction), ambient: s.ambient, sky: self.look.sky,
+                let fr = crate::smoke::Frame { stirs: &self.stirs, settings: self.smoke_set, time: self.time, camera: &self.camera, origin: self.origin, sun: math::norm(s.direction), ambient: s.ambient, sky: self.look.sky,
                                                block: &block, shift, before: self.temporal.before_now, size, viewmodel: self.viewmodel.is_some(), air: self.look.air.is_some(), lights: &self.lights,
                                                punctual: (&self.punctual_buf, self.punctual_cap) };
                 self.upload.bytes += p.prepare(r, slot, &fr)?;

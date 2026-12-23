@@ -1,0 +1,123 @@
+// (Munster) Der SPRAT (Système de pose rapide de travures, 10x10) mit seiner Brücke von 26 m: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es
+// gibt (teile, zustand, turm, rohr, gelenk_..., auf, lenkung); dazu
+//   bruecke=fort      das Fahrzeug ohne seine Brücke (sie liegt irgendwo)
+//   bruecke=allein    nur die ausgefahrene Brücke, auf dem Boden
+//   besatzung=1, 2    die Figur des Spiels auf dem Platz des Fahrers, des Kommandanten
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fh = import("kamaz_fahrerhaus.jfs")
+let km = import("kamaz_5350_material.jfs")
+let tm = import("tigr_m_material.jfs")
+let lm = import("leclerc_material.jfs")
+let vm = import("vbci_material.jfs")
+let bm = import("brueckenleger_leguan_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("sprat_masse.jfs")
+let ka = import("sprat_kabine.jfs")
+let fw = import("sprat_fahrwerk.jfs")
+let vl = import("sprat_verlegung.jfs")
+let br = import("sprat_bruecke.jfs")
+let wa = import("gbc_180_waffe.jfs")          // (der Ring und das MG des GBC 180: dieselben Zahlen in _masse.jfs)
+
+let wr = import("sprat_wrack.jfs")
+
+// (nur, was ein Netz wirklich benutzt, kommt in das Modell)
+mat.all()
+pm.all()
+fh.all()
+km.all()
+tm.all()
+lm.all()
+vm.all()
+bm.all()
+
+let nur_mit = params.get("bruecke", "ja")
+
+fn wanne() { return ka.teile() + fw.teile() + vl.rahmen() }
+fn gelenk(n) {
+  if n == "tuer l" || n == "tuer r" { return [ht_teil(p, n) for p in ka.tuer_mit(n == "tuer l" ? 1 : -1)] }
+  if n == "haelfte vorn" || n == "haelfte hinten" { return nur_mit == "fort" ? [] : br.gelenk(n) }
+  return vl.gelenk(n)
+}
+let ht = import("../stilprobe/haus_teile.jfs")
+fn ht_teil(p, n) { let o = M.GELENKE[n == "tuer l" ? 5 : 6].ort; return ht.teil(p.m.move(-o[0], -o[1], -o[2]), p.mat, "gelenk ${n} ${p.name}") }
+
+// was mit Absicht ineinander steckt: die Kupplung der zwei Hälften, die Stempel der Stützen, der Schuh der Zunge in Schlitten und Mast
+model.allow("gelenk haelfte vorn *", "gelenk haelfte hinten *", 0.004)
+// (solange die vordere Hälfte draußen und die hintere noch nicht in ihre Linie gesenkt ist, hält die beiden nur die Hydraulik: sie berühren nichts)
+if float(params.get("gelenk_haelfte_vorn", 0)) > 9.3 && float(params.get("gelenk_haelfte_hinten", 0)) < 0.69 { model.exempt("gelenk haelfte *", "floats") }
+model.allow("gelenk stuetzen *", "wanne stuetzrohre")
+model.allow("gelenk senken *", ["wanne mast", "wanne zahnstange"], 0.012)
+
+let T = {wanne: wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, antenne: fw.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: gelenk, wrack: wr.wrack}
+if nur_mit == "allein" {
+  model.name("SPRAT: die Brücke")
+  for q in ["haelfte vorn", "haelfte hinten"] {
+    for t in br.gelenk(q) { model.add(t.m, t.mat, t.name) }
+    model.allow("gelenk ${q} *", "gelenk ${q} *")
+    model.exempt("gelenk ${q} *", ["free_end", "hidden", "coincident", "open"])
+  }
+} else {
+  bau.bauen(M, T, "SPRAT", {antrieb: "rad"})
+}
+bau.kameras(M, 14.3)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [30.0, 2.1, 1.4], [0.0, 1.9, 1.4], 27)
+kam("flanke_r", [-30.0, 2.1, 1.4], [0.0, 1.9, 1.4], 27)
+kam("schraeg_weit", [10.6, 4.2, 15.0], [0.0, 1.8, 1.6], 46)
+kam("schraeg_hinten", [-9.0, 5.0, -14.0], [0.0, 2.0, -1.0], 44)
+kam("front", [1.6, 1.7, 13.6], [0.0, 1.7, 6.0], 34)
+kam("kabine", [4.6, 1.9, 9.4], [0.3, 1.5, 6.3], 44)
+kam("kabine_r", [-4.6, 2.2, 8.8], [-0.4, 1.5, 6.1], 44)
+kam("nase", [1.9, 1.5, 9.4], [0.2, 1.4, 6.8], 46)
+kam("mast", [2.9, 3.0, 9.6], [0.0, 1.5, 6.8], 42)
+kam("dach", [2.6, 4.8, 8.4], [0.2, 2.3, 5.6], 42)
+kam("tuer", [4.4, 1.8, 6.2], [1.0, 1.5, 5.8], 42)
+kam("innen", [0.10, 2.14, 5.25], [0.65, 1.55, 6.6], 82)
+kam("innen_r", [-0.10, 2.14, 5.25], [-0.65, 1.55, 6.6], 82)
+kam("mitte_l", [6.4, 1.8, 0.9], [0.4, 1.5, 0.5], 42)
+kam("mitte_r", [-6.4, 1.8, 0.9], [-0.4, 1.5, 0.5], 42)
+kam("vorn_l", [6.4, 2.2, 3.6], [0.4, 1.7, 3.3], 42)
+kam("vorn_r", [-6.4, 2.2, 3.6], [-0.4, 1.7, 3.3], 42)
+kam("stand", [5.0, 2.6, -3.0], [0.4, 2.0, -5.0], 46)
+kam("stand_r", [-5.0, 3.0, -3.2], [-0.4, 2.0, -5.2], 46)
+kam("heck", [3.6, 2.6, -11.2], [0.0, 1.7, -6.6], 40)
+kam("heck_r", [-3.8, 3.6, -10.4], [0.0, 2.0, -6.2], 42)
+kam("waffe", [1.9, 4.0, -2.9], [0.0, 3.1, -4.7], 40)
+kam("unten", [4.2, 0.22, 7.8], [0.0, 0.9, 3.0], 50)
+kam("unten_h", [3.8, 0.20, -8.8], [0.0, 0.9, -4.0], 50)
+kam("rad", [3.6, 0.85, 5.4], [1.2, 0.70, 4.2], 42)
+kam("weit", [19.0, 8.0, 38.0], [0.0, 1.2, 13.0], 44)
+kam("weit_s", [44.0, 5.0, 13.0], [0.0, 2.0, 13.0], 44)
+kam("zunge", [-3.4, 4.8, 11.6], [0.0, 1.8, 8.0], 42)
+kam("kupplung", [3.4, 5.4, 17.4], [0.2, 2.6, 20.6], 40)
+kam("rampe", [3.6, 1.8, 18.4], [0.4, 0.2, 13.4], 44)
+kam("deck", [3.4, 5.4, -4.0], [0.0, 1.9, 0.2], 44)
+kam("deck_v", [3.2, 5.2, 7.6], [0.0, 1.9, 2.8], 44)
+kam("auge5", [5.6, 1.7, 9.2], [0.0, 1.9, 3.6], 62)
+kam("wrack_l", [13.5, 4.6, 8.0], [0.5, 1.5, 1.6], 50)
+kam("wrack_v", [6.5, 3.4, 15.0], [0.0, 1.5, 5.0], 46)
+kam("wrack_o", [8.5, 7.0, 2.0], [0.0, 2.2, 4.0], 50)
+kam("daneben", [7.2, 1.9, 1.6], [4.2, 0.3, -0.6], 30)
+// die Augen des Spiels, zum Prüfen: die Zieloptik (mit turm und rohr), der Fahrer
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let im_turm = fn(q) { return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z] }
+let punkt = fn(p) { return im_turm([p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]) }
+kam("auge_optik", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 40)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 65)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1, 2), wie das Spiel sie setzt (szene.rs, sitzen).  Nur für die Bilder
+let platz = int(params.get("besatzung", 0))
+if platz > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[platz - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz_vorn", [p[0] + 0.55, p[1] + 0.5, p[2] + 2.05], [p[0], p[1] + 0.1, p[2]], 46, 1600, 1000)
+  model.camera("platz", [p[0] + (p[0] > 0 ? 2.2 : -2.2), p[1] + 0.45, p[2] + 0.35], [p[0], p[1] + 0.05, p[2] + 0.25], 40, 1600, 1000)
+}

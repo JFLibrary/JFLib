@@ -1,0 +1,39 @@
+// (Munster) Das Maschinengewehr PKP Petscheneg: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die
+// Datei selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs.
+let NAME = "PKP Petscheneg"
+let ART = "Maschinengewehr"
+let KALIBER = "7,62 × 54 mm R"
+let LAENGE = 1.19
+let MASSE = 8.7                   // kg, mit Zweibein, ohne Gurt und Kasten
+let MAGAZIN = 100                 // Schuss im Gurt, der im Kasten liegt
+let GURT = true                   // gegurtet: der Gurt läuft rechts hinein, links fallen die Hülsen heraus und läuft der leere Gurt ab
+let FEUER = ["sicher", "dauer"]
+let SICHERUNG = [0, 90]
+let KADENZ = 650
+let V0 = 825
+let NACHLADEN = [7.0, 7.0]        // s: Deckel auf, Kasten ab, der neue Kasten an, Gurt einlegen, Deckel zu
+let VORRAT = 3                    // Kästen am Mann außer dem an der Waffe
+let STREUUNG = 0.9                // mrad: so weit streut die Waffe selbst, eingespannt
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 20
+let HAND_L = [0.0, -0.010, 0.250] // unter der Schale am Gasrohr, gleich vor dem Kasten
+let SCHULTER = [0.0, -0.016, -0.385]
+let MUENDUNG = [0.0, 0.052, 0.805]
+let AUSWURF = [0.0255, 0.046, 0.085]
+let AUSWURF_RICHTUNG = [0.95, 0.10, 0.10]
+let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.1110, -0.150], ziel: [0.0, 0.1110, 0.700], vergroesserung: 1.0}]
+let HALTEN = [-0.120, -0.180, 0.320]
+
+// ---- was sich bewegt (WAFFE.md); der Gurt rückt je Schuss um bis vor (nach links), dann setzt ihn das Spiel zurück; magazin ist der Kasten
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.052, 0.150], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.062, tempo: 0.5, tief: 0.04},
+  {name: "ladehebel", an: "waffe", ort: [-0.025, 0.044, 0.014], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.5, tief: 0.012},
+  {name: "deckel", an: "waffe", ort: [0.0, 0.074, 0.156], achse: [1, 0, 0], art: "dreh", von: 0, bis: 75, tempo: 150},
+  {name: "gurt", an: "waffe", ort: [0.0, 0.0668, 0.044], achse: [1, 0, 0], art: "schub", von: 0, bis: 0.0128, tempo: 0.2, tief: 0.03},
+  {name: "magazin", an: "waffe", ort: [-0.016, -0.004, 0.120], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.020, tempo: 0.4, tief: 0.012},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.036], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.020},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.017, -0.014], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 600, tief: 0.03},
+  {name: "zweibein", an: "waffe", ort: [0.0, 0.026, 0.655], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 180, tief: 0.012},
+]

@@ -34,6 +34,7 @@ pub fn run(c: &mut Ctx) {
         for art in Art::ALLE.into_iter().filter(|a| a.laderaum().is_some() && a.jet().is_some()) {
             heck(c, art)?;
             einer(c, art)?;
+            zu_hoch(c, art)?;
             mehrere(c, art)?;
             nicht(c, art)?;
             anzeige(c, art)?;
@@ -58,10 +59,10 @@ fn mit(s: &mut Spiel, f: impl FnOnce(&mut Jet)) {
     }
 }
 
-/// the vehicles a plane carries, the lightest first
+/// the vehicles a plane carries and drops, the lightest first
 pub fn ladungen(art: Art) -> Vec<Art> {
     let Some(raum) = art.laderaum() else { return Vec::new() };
-    let mut v: Vec<Art> = Art::ALLE.into_iter().filter(|a| game2_core::bauart::Bauart::lesen(*a).is_ok_and(|b| raum.passt(&b))).collect();
+    let mut v: Vec<Art> = Art::ALLE.into_iter().filter(|a| game2_core::bauart::Bauart::lesen(*a).is_ok_and(|b| raum.passt(&b) && raum.faellt_frei(&b))).collect();
     v.sort_by(|a, b| a.werte().masse.total_cmp(&b.werte().masse));
     v
 }
@@ -226,6 +227,26 @@ fn lage0(s: &Spiel) -> Iso {
     p(s).lage(&s.sim)
 }
 
+/// what it carries but is too tall to leave in the air stays in there, and one reads why
+fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let raum = art.laderaum().ok_or("kein Laderaum")?;
+    let mut n = 0;
+    for w in Art::ALLE {
+        let b = game2_core::bauart::Bauart::lesen(w)?;
+        if !raum.passt(&b) || raum.faellt_frei(&b) {
+            continue;
+        }
+        n += 1;
+        let mut s = ueber(art, &[w], 300.0, reise(art))?;
+        c.check(auf(&mut s), || format!("{}: Rampe", art.name()));
+        s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
+        c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.is_empty()), || format!("{}: {} fällt, obwohl es zu hoch ist", art.name(), w.name()));
+        c.check(gesagt(&s, "Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen."), || format!("{}, {}: {:?}", art.name(), w.name(), s.meldung));
+    }
+    c.check((n > 0) == (art == Art::C5), || format!("{}: {n} Arten sind zu hoch zum Abwerfen", art.name()));
+    Ok(())
+}
+
 /// the nearest a load's box and the plane's tail came (the plane's own frame): the load's highest point over the open tail
 fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
@@ -308,7 +329,8 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.check(ruck < 3.6, || format!("{n}, {w}: {ruck:.1} g beim Öffnen"));
         c.check(frei > 0.0, || format!("{n}, {w}: es streift das Flugzeug, {frei:.2} m"));
         c.check(kante > 1.0 && kante <= raum.rollt + 0.2, || format!("{n}, {w}: mit {kante:.2} m/s über die Kante der Rampe"));
-        c.check(konus > 0.15 && konus < 50.0, || format!("{n}, {w}: {konus:.2} m unter dem Heck hindurch"));
+        // (`faellt_frei` keeps 15 cm; the way it rolls and tips adds or takes a centimetre)
+        c.check(konus > 0.13 && konus < 50.0, || format!("{n}, {w}: {konus:.2} m unter dem Heck hindurch"));
         c.check(g.panzer[0].zuladung == 0.0 && g.panzer[0].schaden.struktur > 0.999, || format!("{n}, {w}: danach noch {:.0} kg im Flugzeug", g.panzer[0].zuladung));
         zeile.push(format!("{w} {tempo:.1} m/s {weg:.0} m {schief:.0} Grad {ruck:.1} g frei {frei:.2}, Kante {kante:.1} m/s, Heck {konus:.2} ({:.0} s)", k as f64 * DT));
         // and it drives (what is only pulled stands where it is, and one can step up to it)

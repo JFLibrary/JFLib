@@ -775,6 +775,10 @@ impl Regie {
                 LautArt::Kanone => Ton::Kanone,
                 LautArt::Einschlag => Ton::Einschlag,
                 LautArt::Mg => Ton::Mg,
+                LautArt::Gedaempft => {
+                    self.spiel(h, post, Wurf::neu(Ton::Mg, l.ort + Vec3::new(0.0, 1.2, 0.0)).g(0.16).hoehe(0.7));
+                    continue;
+                }
                 LautArt::Gurt => Ton::Gurt,
                 LautArt::Abpraller => Ton::Abpraller,
                 LautArt::Treffer => Ton::Panzertreffer,

@@ -46,10 +46,15 @@ pub fn run(c: &mut Ctx) {
 
 /// a game on the training area with the Pegasus (number 0) and these vehicles of the other side, the player in the plane
 fn spiel(g: &Arc<Gelaende>, andere: &[(Art, f64, f64)]) -> Result<Spiel, String> {
+    spiel_mit(g, &[Art::Pegasus], andere)
+}
+
+/// the same with these planes (numbers 0 ..), the player in the first
+pub fn spiel_mit(g: &Arc<Gelaende>, flieger: &[Art], andere: &[(Art, f64, f64)]) -> Result<Spiel, String> {
     let orte = game2_core::orte::Orte::eingebaut()?;
     let inhalt = Arc::new(game2_core::inhalt::Inhalt::eingebaut()?);
     let mut s = Spiel::munster(&orte, inhalt, g.clone())?;
-    crate::app::munster_hinstellen(&mut s, |a| a == Art::Pegasus);
+    crate::app::munster_hinstellen(&mut s, |a| flieger.contains(&a));
     for &(a, x, z) in andere {
         let o = (Vec3::new(x, g.hoehe(x, z) + 0.05, z), 0.0);
         s.panzer_dazu(a, o, o);
@@ -64,9 +69,17 @@ fn spiel(g: &Arc<Gelaende>, andere: &[(Art, f64, f64)]) -> Result<Spiel, String>
 
 /// the plane is put where it flies, once a tick: its place, where it heads
 fn fuehren(s: &mut Spiel, ort: Vec3, hin: Vec3) {
-    let Some(g) = s.gefecht.as_mut() else { return };
-    let i = g.panzer.iter().position(|p| p.pegasus().is_some()).unwrap_or(0);
-    let p = &mut g.panzer[i];
+    let i = s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.pegasus().is_some())).unwrap_or(0);
+    fuehren_nr(s, i, ort, hin);
+}
+
+/// the same with vehicle i, its crew aboard
+pub fn fuehren_nr(s: &mut Spiel, i: usize, ort: Vec3, hin: Vec3) {
+    let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(i)) else { return };
+    let reise = p.raum().reise;
+    if let Some(k) = p.kabine_mut() {
+        k.besetzt = true;
+    }
     let ueber = ort.y - 45.0;
     if let Some(f) = p.flug.as_mut() {
         (f.luft, f.dreht, f.ueber) = (true, 1.0, ueber);
@@ -77,23 +90,23 @@ fn fuehren(s: &mut Spiel, ort: Vec3, hin: Vec3) {
     let rot = Quat::from_axis_angle(Vec3::Y, atan2(hin.x, hin.z));
     let (k, m) = (p.koerper, p.bau.mitte);
     s.sim.set_iso(k, Iso::new(ort + rot.rotate(m), rot));
-    s.sim.set_velocity(k, hin * REISE, Vec3::ZERO);
+    s.sim.set_velocity(k, hin * reise, Vec3::ZERO);
 }
 
-fn a(s: &Spiel) -> &Aufklaerung {
+pub fn a(s: &Spiel) -> &Aufklaerung {
     match &s.gefecht {
         Some(g) => &g.aufklaerung,
         None => unreachable!("ein Spiel auf dem Platz hat Fahrzeuge"),
     }
 }
 
-fn wo(s: &Spiel, i: usize) -> [f64; 2] {
+pub fn wo(s: &Spiel, i: usize) -> [f64; 2] {
     let o = s.gefecht.as_ref().map_or(Vec3::ZERO, |g| g.panzer[i].lage(&s.sim).pos);
     [o.x, o.z]
 }
 
 /// so far a find is from its vehicle (m), its ellipse's long half axis
-fn daneben(s: &Spiel, f: &Fund) -> (f64, f64) {
+pub fn daneben(s: &Spiel, f: &Fund) -> (f64, f64) {
     let o = wo(s, f.wessen());
     (sqrt((o[0] - f.ort[0]) * (o[0] - f.ort[0]) + (o[1] - f.ort[1]) * (o[1] - f.ort[1])), f.ellipse().0[0])
 }
@@ -235,7 +248,7 @@ fn pult(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 }
 
 /// the finds as one number: every bit of their places and their certainty
-fn summe(a: &Aufklaerung) -> u64 {
+pub fn summe(a: &Aufklaerung) -> u64 {
     let mut h = 0xCBF2_9CE4_8422_2325u64;
     for f in &a.funde {
         for v in [u64::from(f.nr), f.ort[0].to_bits(), f.ort[1].to_bits(), f.wissen.to_bits(), f.alter.to_bits(), f.ellipse().0[0].to_bits(), f.ellipse().1.to_bits()] {

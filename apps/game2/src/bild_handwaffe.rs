@@ -61,11 +61,13 @@ pub struct Stand {
     /// the model's slider does not move, and the target must be seen through its notch
     pub rueckstrahl: Option<(u32, Vec3, Vec3)>,
     pub flieger: Vec<(usize, Vec3, Vec3)>,
+    /// (military wave 3) his field glasses (bild_fernglas.rs), also at an observer's place
+    pub glas: crate::bild_fernglas::Stand,
 }
 
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
-        let Some(sch) = s.schuetze.as_ref().filter(|_| s.modus == Modus::ZuFuss) else { return Stand::default() };
+        let Some(sch) = s.schuetze.as_ref().filter(|_| s.modus == Modus::ZuFuss) else { return Stand { glas: crate::bild_fernglas::Stand::von(s), ..Stand::default() } };
         let waffe = sch.fach().map(|f| f.waffe);
         Stand {
             waffe,
@@ -84,6 +86,7 @@ impl Stand {
             dreh: [0.0; 2],
             takt: s.takt as f64,
             rueckstrahl: sch.rueckstrahl,
+            glas: crate::bild_fernglas::Stand::von(s),
             flieger: s.gefecht.as_ref().map_or(Vec::new(), |g| {
                 g.geschosse.iter().filter(|x| x.von == ZU_FUSS).filter_map(|x| sch.waffen.iter().position(|w| geschoss(w).is_some_and(|r| r.waffe.name == x.waffe.name)).map(|k| (k, x.ort, x.v))).collect()
             }),
@@ -92,8 +95,9 @@ impl Stand {
 
     /// between two ticks (k: 0 the first, 1 the second)
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
+        let glas = crate::bild_fernglas::Stand::zwischen(&a.glas, &b.glas, k);
         if a.waffe != b.waffe || a.gelenke.len() != b.gelenke.len() {
-            return b.clone();
+            return Stand { glas, ..b.clone() };
         }
         let m = |x: f64, y: f64| x + (y - x) * k;
         let m2 = |x: [f64; 2], y: [f64; 2]| [m(x[0], y[0]), m(x[1], y[1])];
@@ -116,6 +120,7 @@ impl Stand {
             takt: m(a.takt, b.takt),
             // (a round in the air back along its way to where it was at this moment)
             flieger: b.flieger.iter().map(|&(w, o, v)| (w, o - v * (DT * (1.0 - k)), v)).collect(),
+            glas,
             ..b.clone()
         }
     }
@@ -168,7 +173,7 @@ pub fn im_auge(w: &Handwaffe, st: &Stand) -> Iso {
 }
 
 /// the eye's frame into the viewmodel's (the camera's: x right, y up, -z ahead)
-fn zur_kamera(i: &Iso) -> Iso {
+pub(crate) fn zur_kamera(i: &Iso) -> Iso {
     let c = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
     Iso::new(c.rotate(i.pos), c.mul(i.rot))
 }
@@ -215,6 +220,8 @@ const HUELSEN: usize = 60;
 struct Modellteile {
     modell: Modell,
     gelenk: Vec<Option<usize>>,
+    /// each group's parts as they are drawn in the world
+    stoffe: Vec<Vec<(MeshId, MaterialId)>>,
 }
 
 pub struct Teile {
@@ -223,11 +230,15 @@ pub struct Teile {
     /// per weapon, per group, per part: the viewmodel's instances (None: a part of glass the viewmodel cannot blend) and the world's
     vorn: Vec<Vec<Vec<Option<InstanceId>>>>,
     welt: Vec<Vec<Vec<InstanceId>>>,
+    /// one of each lies in the armoury's shelter
+    ausgelegt: bool,
     /// which weapon is shown in which of them; the lens is set
     gezeigt: [Option<usize>; 2],
     linse: bool,
     huelse: (MeshId, MaterialId),
     huelsen: Vec<Huelse>,
+    /// (military wave 3) his field glasses (None: a world baked without them)
+    glas: Option<crate::bild_fernglas::Teil>,
     /// ((military wave 2) the launchers) the instances of a round in the air (two for each weapon whose model has one: the Panzerfaust's
     /// warhead, the Stinger's missile) with the weapon's number; the last back blast seen
     fluege: Vec<(usize, Vec<InstanceId>)>,
@@ -305,20 +316,25 @@ impl Teile {
                 continue;
             }
             let f = lader.naechstes()?.ok_or("eine Waffe fehlt")?;
+            crate::fuhrpark::platz(r, 1, 1).map_err(|x| alloc::format!("{x}"))?;
             let modell = Modell::neu(r, &mut vorrat, &f)?;
             let gelenk = modell.gruppen.iter().map(|g| w.gelenke.iter().position(|j| j.name == g.name)).collect();
             let mut v1 = Vec::new();
             let mut v2 = Vec::new();
+            let mut stoffe = Vec::new();
             for g in &modell.gruppen {
                 let mut a = Vec::new();
                 let mut b = Vec::new();
+                let mut c = Vec::new();
                 for &(mesh, k) in &g.teile {
                     let m = &f.doc.materials[k];
                     let material = vorrat.stoff(r, m, [1.0; 3]).map_err(e)?;
                     // (the windows of the red dot sights are glass: the viewmodel blends nothing, there the frame is open)
                     a.push(if m.alpha_mode == gltf::AlphaMode::Blend { None } else { Some(s.add_viewmodel(Instance { mesh, material, transform: UNTEN }).map_err(e)?) });
                     b.push(s.add(Instance { mesh, material, transform: UNTEN }).map_err(e)?);
+                    c.push((mesh, material));
                 }
+                stoffe.push(c);
                 v1.push(a);
                 v2.push(b);
             }
@@ -335,11 +351,12 @@ impl Teile {
             }
             vorn.push(v1);
             weltinst.push(v2);
-            modelle.push(Some(Modellteile { modell, gelenk }));
+            modelle.push(Some(Modellteile { modell, gelenk, stoffe }));
         }
         let messing = r.add_material(&Material { metallic: 0.85, roughness: 0.38, ..Material::color(0.72, 0.52, 0.22) }).map_err(e)?;
         let huelse = (huelse_netz(r).map_err(e)?, messing);
-        Ok(Teile { waffen, modelle, vorn, welt: weltinst, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), fluege, strahl: None, schuss: None, wurf: 0, takt: 0.0 })
+        let glas = crate::bild_fernglas::Teil::neu(r, s, welt)?;
+        Ok(Teile { glas, waffen, modelle, vorn, welt: weltinst, ausgelegt: false, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), fluege, strahl: None, schuss: None, wurf: 0, takt: 0.0 })
     }
 
     /// the weapon `k`'s instances of one kind where its groups are (None: all of them out of sight)
@@ -366,16 +383,47 @@ impl Teile {
         Ok(())
     }
 
+    /// one of each in the armoury's shelter (waffenausgabe.rs), its joints at rest
+    fn auslegen(&self, s: &mut Scene, gel: &Gelaende) -> gpu::Result<()> {
+        let da = game2_core::waffenausgabe::lage(gel);
+        for (name, l) in game2_core::waffenausgabe::waffen() {
+            let Some(k) = self.waffen.iter().position(|w| w.datei == name) else { continue };
+            let Some(m) = self.modelle[k].as_ref() else { continue };
+            let f = gruppen(&self.waffen[k], &[]);
+            let l = da.mul(&l);
+            for (i, teile) in m.stoffe.iter().enumerate() {
+                let t = match m.gelenk[i] {
+                    Some(j) if !f[j].1 => continue,
+                    Some(j) => l.mul(&f[j].0),
+                    None => l,
+                };
+                for &(mesh, material) in teile {
+                    s.add(Instance { mesh, material, transform: transform(&t, [1.0; 3]) })?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// once a frame: the weapon where the player holds it, the flash and the cases of new shots.  `hand`: the figure's right hand in the
     /// world when it is in the picture over the shoulder
     /// `hand`: over the shoulder where the weapon is (true: the soldier's grip, its own placement; false: only the figure's right hand)
     pub fn setzen(&mut self, s: &mut Scene, mut fx: Option<&mut Effects>, gel: &Gelaende, st: &Stand, ansicht: &View, hand: Option<(Iso, bool)>) -> gpu::Result<()> {
+        if !self.ausgelegt {
+            self.ausgelegt = true;
+            self.auslegen(s, gel)?;
+        }
         // (through a magnifying sight the HUD's picture of it is all one sees: the weapon goes)
         let fernrohr = st.zielen > OKULAR && st.waffe.and_then(|k| self.waffen[k].visiere.get(st.visier)).is_some_and(|v| v.vergroesserung > 1.0);
         let vorn = st.waffe.filter(|_| st.ich && !fernrohr);
         let hinten = st.waffe.filter(|_| !st.ich && hand.is_some() && st.gezogen > 0.3);
-        if self.linse != vorn.is_some() {
-            self.linse = vorn.is_some();
+        // ((military wave 3) his field glasses on their way to the eyes, or in his hands as he is seen from outside)
+        let glas = match self.glas.as_mut() {
+            Some(g) => g.setzen(s, &st.glas, hand.filter(|h| h.1).map(|h| h.0))?,
+            None => false,
+        };
+        if self.linse != (vorn.is_some() || glas) {
+            self.linse = vorn.is_some() || glas;
             s.set_viewmodel(if self.linse { Some(Viewmodel::new(FELD, 0.01, 6.0)) } else { None }.as_ref())?;
         }
         for (art, jetzt) in [(0usize, vorn), (1, hinten)] {
@@ -419,12 +467,15 @@ impl Teile {
             }
             if neu && geschoss(w).is_none() {
                 let (gross, huelse) = match patrone(w).map(|p| p.0.kaliber) {
+                    // (the model list: a shotgun's plastic case, a pistol's short one)
+                    _ if w.schrot > 0 => (0.75, [0.0103, 0.0103, 0.068]),
+                    Some(x) if x > 8.0 => (0.4, [0.0049, 0.0049, 0.019]),
                     Some(x) if x > 7.0 => (0.7, [0.0062, 0.0062, 0.051]),
                     Some(x) if x > 5.0 => (0.55, [0.0048, 0.0048, 0.045]),
                     _ => (0.4, [0.0040, 0.0040, 0.030]),
                 };
                 if let Some(fx) = fx.as_deref_mut() {
-                    fx.once(s, Effect::Shot, &Dose::towards(m.to_array(), vor).sized(gross).smoky(rauch))?;
+                    fx.once(s, Effect::Shot, &Dose::towards(m.to_array(), vor).sized(if w.gedaempft { 0.08 } else { gross }).smoky(rauch))?;
                 }
                 // (out of the port, turning, a little different each time)
                 self.wurf = self.wurf.wrapping_add(1);
@@ -453,7 +504,7 @@ impl Teile {
             let (ton, _) = crate::bild_rauch::boden_staub(gel, x, z);
             let unten = gel.hoehe(x, z);
             fx.once(s, Effect::Blow, &Dose::new([x, unten + 0.1, z]).over_ground(unten).tinted(ton).sized(1.4))?;
-            fx.once(s, Effect::Dust, &Dose::towards([x, unten + 0.2, z], d.to_array()).over_ground(unten).tinted(ton).sized(1.4))?;
+            fx.once(s, Effect::Pall, &Dose::new([x, unten + 0.2, z]).over_ground(unten).tinted(ton.map(|v| 1.7 * v)).sized(0.75).strong(0.6))?;
         }
         self.strahl = Some(st.rueckstrahl.map_or(self.strahl.unwrap_or(0), |r| r.0));
         // ---- the rounds in the air: a tube's warhead or missile along its way (the grenade is too small and quick to see)

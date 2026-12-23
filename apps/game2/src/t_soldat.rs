@@ -1,11 +1,13 @@
 // t_soldat -- (military wave 2) game2 --test soldat: the soldier on the training area, without a window
 //
-//   stadt       in the town Shift and Z do nothing: the same bits with them as without, standing, the head where it was
+//   tasten      Shift runs in the town and on the training area, Ctrl crouches there and does nothing in the town (app.rs lauf_tasten; the
+//               window's keys with Ctrl and Shift held, and Ctrl+Q: tests/munster/tasten.uis)
+//   stadt       in the town crouching and Z do nothing: the same bits with them as without, standing, the head where it was
 //   hoehen      each stance's collision and head (the camera's pivot): standing, crouched, lying, and back
 //   wechsel     lying down and getting up take their time and nothing walks meanwhile; crouching is held: let go, it stands up
 //   dach        no getting up under something low: under 0.9 m it stays lying, under 1.5 m it crouches but does not stand, let go
-//               of Shift there it stays down; a hint says so
-//   tempo       the speeds: walking, running with Strg, crouched (no running), crawling forward and to the side
+//               of Ctrl there it stays down; a hint says so
+//   tempo       the speeds: walking, running with Shift, crouched (no running), crawling forward and to the side
 //   springen    a jump only standing; Space while lying gets up
 //   hang        lying on a slope the body lies along it (pitch from the ground under head and boots)
 //   wand        crawling headfirst into a wall stops before the head is in it; lying down facing a wall does not happen
@@ -32,6 +34,7 @@ use crate::t_panzer::lauf;
 use crate::Ctx;
 
 pub fn run(c: &mut Ctx) {
+    tasten(c);
     stadt(c);
     posen(c);
     let g = crate::app::munster_gelaende();
@@ -48,6 +51,23 @@ pub fn run(c: &mut Ctx) {
     };
     if let Err(e) = alle() {
         c.check(false, || e);
+    }
+}
+
+/// Shift and Ctrl held, in the town and on the training area -> (run, crouch)
+fn tasten(c: &mut Ctx) {
+    for (heide, umschalt, strg, soll) in [
+        (false, false, false, (false, false)),
+        (false, true, false, (true, false)),
+        (false, false, true, (false, false)),
+        (false, true, true, (true, false)),
+        (true, false, false, (false, false)),
+        (true, true, false, (true, false)),
+        (true, false, true, (false, true)),
+        (true, true, true, (true, true)),
+    ] {
+        let ist = crate::app::lauf_tasten(heide, umschalt, strg);
+        c.check(ist == soll, || format!("Platz {heide}, Umschalt {umschalt}, Strg {strg}: laufen, ducken {ist:?} statt {soll:?}"));
     }
 }
 
@@ -86,7 +106,7 @@ fn stadt(c: &mut Ctx) {
         b.tick(&Eingabe { ducken: true, hinlegen: k % 50 == 0, ..e });
     }
     let gleich = a.figur.position == b.figur.position && a.figur.velocity == b.figur.velocity && a.gier == b.gier && a.kamera.target == b.kamera.target;
-    c.check(gleich && !b.figur.crouched && b.haltung() == Haltung::Stehen && b.kopf() == KOPF, || format!("in der Stadt änderten Shift und Z etwas: {:?} statt {:?}, {:?}", b.figur.position, a.figur.position, b.haltung()));
+    c.check(gleich && !b.figur.crouched && b.haltung() == Haltung::Stehen && b.kopf() == KOPF, || format!("in der Stadt änderten Ducken und Z etwas: {:?} statt {:?}, {:?}", b.figur.position, a.figur.position, b.haltung()));
 }
 
 /// the pivot over the feet (the camera's height less its own spring)
@@ -161,12 +181,12 @@ fn dach(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         s.tick(&Eingabe { hinlegen: true, ducken: true, ..nichts() });
         lauf(&mut s, 90, &Eingabe { ducken: true, ..nichts() });
         let soll = if hocken_geht { Haltung::Hocken } else { Haltung::Liegen };
-        c.check(s.haltung() == soll, || format!("unter {hoch} m mit Shift: {:?} statt {soll:?}", s.haltung()));
+        c.check(s.haltung() == soll, || format!("unter {hoch} m mit Strg: {:?} statt {soll:?}", s.haltung()));
         if hocken_geht {
             s.meldung = None;
             lauf(&mut s, 60, &nichts());
             let hinweis = s.meldung.as_ref().is_some_and(|m| m.text == "Hier ist kein Platz zum Aufstehen.");
-            c.check(s.haltung() == Haltung::Hocken && s.figur.crouched && hinweis, || format!("unter {hoch} m Shift losgelassen: {:?}", s.haltung()));
+            c.check(s.haltung() == Haltung::Hocken && s.figur.crouched && hinweis, || format!("unter {hoch} m Strg losgelassen: {:?}", s.haltung()));
             // (out from under it, it stands up)
             lauf(&mut s, 240, &Eingabe { vor: 1.0, ..nichts() });
             c.check(s.haltung() == Haltung::Stehen, || format!("unter dem Dach heraus: {:?}", s.haltung()));
@@ -193,7 +213,7 @@ fn tempo(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let kriechen = tempo_bei(&mut s, &Eingabe { vor: 1.0, laufen: true, ..nichts() });
     let seite = tempo_bei(&mut s, &Eingabe { seite: 1.0, ..nichts() });
     let nah = |a: f64, b: f64| (a - b).abs() < 0.03 * b;
-    c.check(nah(gehen, 1.5) && nah(rennen, 4.5) && nah(hocken, 1.0) && nah(beides, 1.0), || format!("gehen {gehen:.2}, rennen {rennen:.2}, gehockt {hocken:.2}, gehockt mit Strg {beides:.2} m/s"));
+    c.check(nah(gehen, 1.5) && nah(rennen, 4.5) && nah(hocken, 1.0) && nah(beides, 1.0), || format!("gehen {gehen:.2}, rennen {rennen:.2}, gehockt {hocken:.2}, gehockt mit Umschalt {beides:.2} m/s"));
     c.check(nah(kriechen, KRIECHEN) && nah(seite, KRIECHEN_SEITE), || format!("kriechen {kriechen:.2}, zur Seite {seite:.2} m/s"));
     c.note(&format!("gehen {gehen:.2}, rennen {rennen:.2}, gehockt {hocken:.2}, kriechen {kriechen:.2}, zur Seite {seite:.2} m/s"));
     Ok(())
@@ -326,7 +346,7 @@ fn einsteigen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 }
 
 /// the soldier's skeleton without the fingers (tools/soldat_posen.py: the man of content/leute/mensch.jfs)
-fn skelett() -> anim::Skeleton {
+pub(crate) fn skelett() -> anim::Skeleton {
     use anim::{Bone, Skeleton, Transform};
     let sch = Vec3::new(0.212, 1.405, -0.01);
     let ell = sch + Vec3::new(0.363 - 0.215, 1.168 - 1.405, -0.03 + 0.01);
@@ -369,7 +389,7 @@ fn skelett() -> anim::Skeleton {
 }
 
 /// the weapons' scripts, for their shape (in the order of soldat::WAFFEN)
-const GESTALTEN: [&str; 9] = [
+const GESTALTEN: [&str; 19] = [
     include_str!("../content/waffen/g95.jfs"),
     include_str!("../content/waffen/g36.jfs"),
     include_str!("../content/waffen/m4a1.jfs"),
@@ -379,6 +399,16 @@ const GESTALTEN: [&str; 9] = [
     include_str!("../content/waffen/hk69a1.jfs"),
     include_str!("../content/waffen/panzerfaust_3.jfs"),
     include_str!("../content/waffen/fim_92_stinger.jfs"),
+    include_str!("../content/waffen/ak_12.jfs"),
+    include_str!("../content/waffen/pkp_petscheneg.jfs"),
+    include_str!("../content/waffen/m870.jfs"),
+    include_str!("../content/waffen/m1014.jfs"),
+    include_str!("../content/waffen/g95sd.jfs"),
+    include_str!("../content/waffen/mp7sd.jfs"),
+    include_str!("../content/waffen/p8.jfs"),
+    include_str!("../content/waffen/rgw_90.jfs"),
+    include_str!("../content/waffen/rpg_29.jfs"),
+    include_str!("../content/waffen/9k338_igla_s.jfs"),
 ];
 
 /// a weapon's script as a number: FNV-1a of its lines without comments (tools/soldat_posen.py: gestalt)
@@ -438,7 +468,7 @@ fn posen(c: &mut Ctx) {
             return;
         }
     };
-    c.check(h.clips.len() == 6 && h.posen.len() == WAFFEN.len() && h.posen.iter().all(|p| p.iter().all(|x| x.len() > 8)), || alloc::format!("{} Clips, {} Waffen", h.clips.len(), h.posen.len()));
+    c.check(h.clips.len() == 6 && h.posen.len() == WAFFEN.len() + 1 && h.posen.iter().all(|p| p.iter().all(|x| x.len() > 8)), || alloc::format!("{} Clips, {} Waffen", h.clips.len(), h.posen.len()));
     let waffen = match game2_core::handwaffen::Handwaffe::alle() {
         Ok(w) => w,
         Err(e) => {
@@ -493,7 +523,8 @@ fn posen(c: &mut Ctx) {
                     let d = (z - a).normalize_or_zero();
                     let e = m[kopf].pos + m[kopf].rot.rotate(auge) - a;
                     let (vor, quer) = (e.dot(d), (e - d * e.dot(d)).length());
-                    if quer > 0.015 || vor > 0.01 || vor < -0.15 {
+                    // (a pistol's eye point lies at arm's length: nearer to it with the arms bent)
+                    if quer > 0.015 || vor > if w.ohne_schaft { 0.24 } else { 0.01 } || vor < -0.15 {
                         blind = alloc::format!("{name} {haltung:?}: das Auge {:.0} mm neben der Visierlinie, {:.0} mm vor dem Augpunkt", quer * 1000.0, vor * 1000.0);
                     }
                     neben = neben.max(quer);

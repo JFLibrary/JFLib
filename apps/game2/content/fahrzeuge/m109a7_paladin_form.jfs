@@ -1,0 +1,151 @@
+// (Munster) Die Form der M109A7 Paladin: die Umrisse von Wanne und Turm und was Wanne, Turm, Gelenke und Wracks teilen.  Das kleine Werkzeug (Tafeln,
+// Winkelspiegel, Gitter, Schäkel) ist das des Puma (puma_form.jfs), unverändert.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("m109a7_paladin_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let kiste = ht.kiste
+let zy = wz.zy
+
+let zwischen = P.zwischen
+let normale = P.normale
+let enger = P.enger
+let tafel = P.tafel
+let auf_flaeche = P.auf_flaeche
+let punkt = P.punkt
+let klammer = P.klammer
+let winkelspiegel = P.winkelspiegel
+let schaekel = P.schaekel
+let gitter = P.gitter
+/// eine Hebeöse auf y = 0, quer zu z
+fn hebeoese() { return geom.region([[[-0.060, -0.01], [0.060, -0.01], [0.040, 0.056], [-0.040, 0.056]], wz.kreis(0, 0.026, 0.016, 8)], 0.024).move(0, 0, -0.012) }
+/// ein Bolzen mit Scheibe auf y = 0; derselbe in der xy-Ebene, nach +z
+fn bolzen(r = 0.022, n = 6) { return geom.lathe([[r, -0.004], [r, 0.005], [r * 0.56, 0.017], [0, 0.017], [0, -0.004]], n, 30) }
+fn bolzen_z(r = 0.022, n = 6) { return bolzen(r, n).rotate_x(90) }
+
+// ---- die Farben: der Sandton des Abrams; Laufwerk, Kleinteile, Inneres, Gepäck wie am Bradley
+let TARN = "abrams_tarn"
+let PLATTE = "bradley_platte_tarn"
+let SAND = "bradley_sand_lack"
+let WAFFE = "bradley_waffe"
+let GRUEN = "bradley_gruen_lack"
+let INNEN = "bradley_innen_lack"
+let SITZ = "bradley_sitz"
+let PLANE = "bradley_plane"
+let TASCHE = "bradley_tasche"
+let GURTB = "bradley_gurt"
+let LAPPEN = "bradley_gummi"
+let ORANGE = "bradley_orange"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let OPTIK = "panzer_optik"
+let HOLZ = "panzer_holz"
+
+// ---- die Wanne: halbe Breite zwischen den Ketten, der Kästen über ihnen; Boden, Unterseite der Kästen, Dach; die Heckwand
+let WU = 1.055
+let WO = 1.575
+let YU = 0.430
+let YS = 1.120
+let YD = M.DACH
+let HZ = -3.040
+// wo der lange, flache Bug beginnt, wo er endet
+let KNICK = 1.050
+let NASE = [3.100, 1.200]
+let NEIGUNG = math.atan2(YD - NASE[1], NASE[0] - KNICK) * 180 / math.pi
+// der Kampfraum unter dem Turm: halbe Breite, Boden, Decke, von z bis z; das Loch des Drehkranzes; die Tür: halbe Breite, Schwelle, Sturz
+let RAUM = [0.985, 0.560, 1.800, -2.980, 0.100]
+let RING = 1.060
+let TOR = [0.440, 0.630, 1.630]
+// der Platz des Fahrers: Mitte x, z, Breite, Tiefe der Luke; sein flacher Aufbau: x von bis, z hinten, vorn oben, vorn unten, das Dach
+let FAHRER = [0.800, 1.330, 0.500, 0.460]
+let HAUS = [0.450, 1.150, 1.000, 1.700, 1.850, 1.866]
+
+/// die Höhe des Daches bei z
+fn dach(z) { return z <= KNICK ? YD : YD - (z - KNICK) * (YD - NASE[1]) / (NASE[0] - KNICK) }
+/// auf den Bug: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(NEIGUNG).move(x, dach(z), z) }
+/// an die linke Seite: m steht in der xy-Ebene mit der Rückseite auf z = 0 (x läuft nach hinten)
+fn an_seite(m, y, z, x = 1.575) { return m.rotate_y(90).move(x, y, z) }
+
+// ---- der Turm: Unterkante, der Knick (die breiteste Stelle), wo die Seiten sich zum Dach brechen, das Dach; der Umriss am Knick [x, z], vorn
+// links beginnend, im Uhrzeigersinn
+let TU = 0.075
+let TK = 0.260
+let TS = 0.890
+let TO = 1.020
+let GURT = [[0.900, 1.600], [1.470, 0.960], [1.470, -2.150], [-1.470, -2.150], [-1.470, 0.960], [-0.900, 1.600]]
+let TH = -2.150
+// die Kanten: 0 Wange links, 1 Seite links, 2 Heck, 3 Seite rechts, 4 Wange rechts, 5 Stirn; so weit liegt das Dach hinter dem Knick (die Seiten
+// stehen bis TS senkrecht), so weit die Unterkante
+let OBEN = [0.220, 0.085, 0.050, 0.085, 0.220, 0.450]
+let UNTEN = [0.050, 0.030, 0.0, 0.030, 0.050, 0.090]
+let _US = (TS - TK) / (TO - TK)
+
+/// der Umriss, jede Kante um s[i] nach innen gerückt: so bleiben alle Flächen zwischen den Höhen eben
+fn rueck(s) {
+  let n = len(GURT)
+  let g = []
+  for i in 0..n {
+    let a = GURT[i]
+    let b = GURT[(i + 1) % n]
+    let l = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    g.push([a[0] + d[1] * s[i], a[1] - d[0] * s[i], d[0], d[1]])
+  }
+  let r = []
+  for i in 0..n {
+    let p = g[(i + n - 1) % n]
+    let q = g[i]
+    let k = p[2] * q[3] - p[3] * q[2]
+    let t = ((q[0] - p[0]) * q[3] - (q[1] - p[1]) * q[2]) / k
+    r.push([p[0] + p[2] * t, p[1] + p[3] * t])
+  }
+  return r
+}
+fn _bei_ts(e) { return rueck([OBEN[0] * _US + e, e, e, e, OBEN[4] * _US + e, OBEN[5] * _US + e]) }
+let DACHRING = rueck(OBEN)
+let BRUCH = _bei_ts(0.0)
+let FUSSRING = rueck(UNTEN)
+fn hoch(r, y) { return [[p[0], y, p[1]] for p in r] }
+/// die Hülle des Turms, um d kleiner (d = 0: die Außenhaut; sonst der Hohlraum mit Boden und Decke)
+fn huelle(d = 0.0) {
+  if d == 0.0 { return zwischen([hoch(FUSSRING, TU), hoch(GURT, TK), hoch(BRUCH, TS), hoch(DACHRING, TO)]) }
+  let v = (TO - d - TS) / (TO - TS)
+  let u = (TO - d - TK) / (TO - TK)
+  return zwischen([hoch(rueck([UNTEN[i] * 0.4 + d for i in 0..6]), TU + d), hoch(rueck([d for i in 0..6]), TK), hoch(_bei_ts(d), TS), hoch(rueck([OBEN[i] * (i > 0 && i < 4 ? v : u) + d for i in 0..6]), TO - d)])
+}
+/// die Flächen an der Kante i, von außen gesehen gegen den Uhrzeigersinn: die Wand vom Knick bis zum Bruch (Stirn und Wangen: bis zum Dach), der
+/// Bruch darüber, die Fläche unter dem Knick
+fn _feld(a, ya, b, yb, i) { let j = (i + 1) % 6; return [[a[i][0], ya, a[i][1]], [a[j][0], ya, a[j][1]], [b[j][0], yb, b[j][1]], [b[i][0], yb, b[i][1]]] }
+fn flaeche(i) { return i == 1 || i == 2 || i == 3 ? _feld(GURT, TK, BRUCH, TS, i) : _feld(GURT, TK, DACHRING, TO, i) }
+fn schraege(i) { return _feld(BRUCH, TS, DACHRING, TO, i) }
+fn unten(i) { return _feld(FUSSRING, TU, GURT, TK, i) }
+/// ein Stück eines Vierecks: von u0 bis u1 entlang, v0 bis v1 hinauf
+fn stueck(p, u0, u1, v0 = 0.0, v1 = 1.0) { return [punkt(p, u0, v0), punkt(p, u1, v0), punkt(p, u1, v1), punkt(p, u0, v1)] }
+let WAND = 1.470
+/// ein Viereck in der Seitenwand (s = 1: links) von z0 (vorn) bis z1 (hinten), y0 bis y1; zo: vorn oben, wenn es dort anders steht
+fn seitenfeld(s, z0, z1, y0, y1, zo = nil) {
+  let q = zo == nil ? z0 : zo
+  let p = [[s * WAND, y0, z0], [s * WAND, y0, z1], [s * WAND, y1, z1], [s * WAND, y1, q]]
+  return s > 0 ? p : [p[1], p[0], p[3], p[2]]
+}
+/// auf die linke Seitenwand des Turms bei y, z: m steht in der xy-Ebene mit der Rückseite auf z = 0 (x läuft nach hinten)
+fn an_turm(m, y, z, ab = 0.0) { return m.rotate_y(90).move(WAND + ab, y, z) }
+
+// der Schlitz der Haubitze: halbe Breite, seine Unterkante und sein hinteres Ende (im Bezug des Turms)
+let SCHLITZ = [0.470, 0.150, 0.600]
+// das Loch der Ladeklappe im Heck: halbe Breite, unten, oben
+let KLAPPE = [0.360, 0.480, 0.850]
+// die Türen in den Seiten: z von bis (vorn das Scharnier), y von bis
+let TUER = [-0.120, -0.800, 0.200, 0.850]
+// die Kuppel und die Luke des Richtschützen: x, z, Halbmesser des Lochs
+let KOMM = [M.KUPPEL[0], M.KUPPEL[1], 0.300]
+let RICHT = [0.740, -0.100, 0.280]
+
+/// das Laufwerk ist das des Bradley: seine Zahlen müssen es auch sein
+fn pruefe(B) {
+  for p in [[M.ROLLE_R, B.ROLLE_R], [M.ROLLE_Y, B.ROLLE_Y], [M.ARM, B.ARM], [M.ARM_Y, B.ARM_Y], [M.TEILUNG, B.TEILUNG], [M.LEIT_R, B.LEIT_R], [M.ZAEHNE, B.ZAEHNE], [M.KRANZ, B.KRANZ], [M.SPUR - M.ARM_X, B.SPUR - B.ARM_X], [M.SPUR - WU, 0.305]] {
+    assert(math.abs(p[0] - p[1]) < 1e-6, "das Laufwerk des Bradley hat andere Zahlen: ${p[0]} statt ${p[1]}")
+  }
+}

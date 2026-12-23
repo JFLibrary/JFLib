@@ -226,6 +226,8 @@ pub enum LautArt {
     Einschlag,
     Mg,
     Gurt,
+    /// (the model list) a shot through a suppressor
+    Gedaempft,
     /// a shell on armour: it glances off, it bites; a track tears; the ammunition burns, goes up; the turret comes down
     Abpraller,
     Treffer,

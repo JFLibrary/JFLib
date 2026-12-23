@@ -1,0 +1,63 @@
+// (Munster) Das Sanitätsgebäude der Kaserne, 28 x 11 m, ein Geschoss, weiß verputzt unter einem roten Satteldach; vorn (+z) der Eingang mit einer
+// breiten Rampe für Tragen und einem Vordach, daneben ein Schild mit dem weißen Kreuz auf Grün (Erste Hilfe).  Der Kasten in masse.jfs.
+//   modeltool sanitaet.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let k = import("kasernenbau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Sanitätsgebäude")
+mat.nimm(["putz_weiss", "klinker_sockel", "sichtbeton", "dachziegel", "zink", "stahl", "stahl_weiss", "stahl_dunkel", "fensterrahmen", "fensterglas", "tuer", "leuchte", "leuchte_gruen", "farbe_weiss", "farbe_schwarz", "holz"])
+let s = b.neu()
+let TR = 3.75
+let of = {vorn: [], hinten: [], links: [], rechts: []}
+for i in 0..8 {
+  let x = -12.25 + 3.5 * i
+  if i != 3 { of.vorn.push({x: x, y: 1.25, b: 1.7, h: 1.45, fl: 2}) }
+  if i != 1 { of.hinten.push({x: x, y: 1.25, b: 1.7, h: 1.45, fl: 2}) }
+}
+for q in ["links", "rechts"] {
+  for z in [-2.6, 2.6] { of[q].push({x: z, y: 1.25, b: 1.5, h: 1.45, fl: 2}) }
+  of[q].push({x: 0.0, y: 4.5, b: 1.0, h: 0.9, fl: 2})
+}
+let TX = -1.75
+let first = TR + 5.5 * math.tan_deg(32)
+k.haus(s, 28.0, 11.0, -0.4, TR, {vorn: [{x: TX, y: 0.36, b: 2.6, h: 2.45, fl: 2, glas: true}], hinten: [{x: -8.75, y: 0.36, b: 1.1, h: 2.2}]}, of, "putz_weiss", "wand", first)
+k.band(s, 28.0, 11.0, -0.4, 0.42, 0.03, "klinker_sockel", "sockel", [[TX - 1.3, TX + 1.3]], [[-9.3, -8.2]])
+k.satteldach(s, 28.0, 11.0, TR, 32, 0.6, 0.45, "dachziegel", [-13.6, 7.0, 13.6])
+// ---- vorn: das Podest mit einer Schräge zum Weg und einer Rampe zur Seite, Geländer, das Vordach
+b.dazu(s, "podest", "sichtbeton", kasten(TX - 2.4, -0.4, 5.5, TX + 2.4, 0.36, 7.6))
+b.dazu(s, "podest", "sichtbeton", geom.extrude([[7.6, 0.36], [10.0, 0.0], [10.0, -0.4], [7.6, -0.4]], 2.6).rotate_y(-90).move(TX, 0, 0))
+for q in [-1, 1] {
+  b.dazu(s, "gelaender", "stahl", geom.sweep(profile.circle(0.022, 8), [[TX + q * 2.3, 0.35, 5.7], [TX + q * 2.3, 1.28, 5.7], [TX + q * 2.3, 1.28, 7.5], [TX + q * 2.3, 0.35, 7.5]]))
+  b.dazu(s, "vordach stuetze", "stahl", geom.cylinder(0.05, 2.58, 14).move(TX + q * 2.1, 0.35, 7.3))
+}
+b.dazu(s, "vordach", "stahl_weiss", kasten(TX - 2.6, 2.92, 5.5, TX + 2.6, 3.08, 7.75))
+b.dazu(s, "vordach blech", "zink", kasten(TX - 2.64, 3.08, 5.52, TX + 2.64, 3.12, 7.79))
+b.dazu(s, "lampe", "leuchte", kasten(TX - 0.6, 2.87, 6.4, TX + 0.6, 2.92, 6.6))
+k.schrift(s, b.vorn(7.75), TX, 3.27, "SANITÄTSBEREICH", 0.34)
+b.dazu(s, "schild halter", "stahl_dunkel", geom.merge(kasten(TX - 1.0, 3.12, 7.66, TX - 0.94, 3.6, 7.75), kasten(TX + 0.94, 3.12, 7.66, TX + 1.0, 3.6, 7.75)))
+// das Kreuz neben der Tür, weiß auf Grün
+b.dazu(s, "zeichen", "leuchte_gruen", kasten(TX + 2.0, 1.75, 5.5, TX + 2.7, 2.45, 5.53))
+b.dazu(s, "zeichen kreuz", "farbe_weiss", geom.extrude([[-0.08, -0.25], [0.08, -0.25], [0.08, -0.08], [0.25, -0.08], [0.25, 0.08], [0.08, 0.08], [0.08, 0.25], [-0.08, 0.25], [-0.08, 0.08], [-0.25, 0.08], [-0.25, -0.08], [-0.08, -0.08]], 0.01).move(TX + 2.35, 2.10, 5.535))
+// eine Bank vor dem Haus, ein Schornstein, Lüfter, hinten Stufen
+b.dazu(s, "bank", "holz", geom.merge(kasten(6.2, 0.44, 5.75, 8.0, 0.48, 6.15), kasten(6.2, 0.62, 5.62, 8.0, 0.84, 5.66)))
+b.dazu(s, "bank gestell", "stahl_dunkel", geom.merge([kasten(x, 0.0, 5.80, x + 0.05, 0.44, 6.10) for x in [6.4, 7.75]] + [kasten(x, 0.40, 5.62, x + 0.05, 0.84, 5.80) for x in [6.4, 7.75]]))
+b.dazu(s, "schornstein", "putz_weiss", kasten(4.0, first - 1.1, -1.0, 4.7, first + 0.8, -0.4))
+b.dazu(s, "schornstein kopf", "sichtbeton", kasten(3.9, first + 0.8, -1.1, 4.8, first + 0.9, -0.3))
+for x in [-8.0, 9.5] { b.dazu(s, "luefter", "zink", geom.merge(geom.cylinder(0.10, 1.0, 12).move(x, TR + 1.7, -2.4), geom.cone(0.18, 0.10, 12, 0.03).move(x, TR + 2.65, -2.4))) }
+b.dazu(s, "stufen", "sichtbeton", geom.merge(kasten(7.9, -0.4, -6.6, 9.6, 0.36, -5.5), kasten(7.9, -0.4, -6.95, 9.6, 0.18, -6.6)))
+b.wandlampe(s, b.hinten(-5.5), -8.75, 2.75)
+b.fertig(s)
+b.regeln()
+k.hausregeln()
+model.allow("podest", ["podest", "sockel", "wand", "eingang*"], 0.4)
+model.allow("vordach*", ["vordach*", "podest", "fenster*"], 0.1)
+model.allow("gelaender", "podest", 0.03)
+model.allow("dach", "luefter", 1.0)
+model.allow("bank*", "bank*", 0.05)
+model.exempt(["gelaender", "bank*", "schild*", "luefter"], ["free_end", "floats"])
+model.expect_fit()
+model.budget(20000)
+model.camera("vorn", [6, 1.75, 23], [0, 2.4, 0], 62, 1800, 900)
+model.camera("schraeg", [23, 8, 20], [1, 2, 0], 48, 1600, 900)

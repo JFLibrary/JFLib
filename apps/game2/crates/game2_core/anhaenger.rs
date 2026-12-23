@@ -49,6 +49,11 @@ pub struct Gezogen {
 }
 
 impl Gezogen {
+    /// men carry it (a tripod, a mortar): it goes on no hook
+    pub fn tragbar(&self) -> bool {
+        self.oese.z > -2.0
+    }
+
     pub fn lesen(d: &Daten, gelenke: &[Gelenk]) -> Result<Gezogen, String> {
         let z = |n: &str| d.get(n).and_then(|v| v.zahl()).ok_or_else(|| format!("{n} fehlt oder ist keine Zahl"));
         let o = d.get("OESE").and_then(|v| v.zahlen::<3>()).ok_or("OESE: [x, y, z] erwartet")?;
@@ -372,7 +377,8 @@ impl Panzer {
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * n + g.stuetzen.len());
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             let mut rollt = None;
-            for i in 0..n {
+            // (what men carry has none: its file's are only a form)
+            for i in 0..if g.tragbar() { 0 } else { n } {
                 let x = if s == 0 { b.spur_je[i] } else { -b.spur_je[i] };
                 let luftlos = self.schaden.reifen & 1 << (2 * i + s) != 0;
                 let platt = if luftlos { 0.20 * rr } else { 0.0 };
@@ -424,10 +430,24 @@ impl Panzer {
         if !haengt {
             let anteil = z.hebt_an.map_or(1.0, |(_, u)| u);
             let m = (b.w.masse + self.beladen) * 9.81;
-            let feder = m * (g.last + 0.06) / (0.02 * g.stuetzen.len() as f64);
-            let daempfer = 0.13 * feder;
-            for &(k, p) in &g.stuetzen {
-                let o = l.inverse_transform_point(gelenk_iso(&b, l, self.turm, self.rohr, &self.gelenke, k).transform_point(p));
+            // (a tripod stands on them alone: they give a centimetre and a half under all of it)
+            let traegt = g.stuetzen.len() + if g.tragbar() { 2 * n } else { 0 };
+            let (feder, daempfer) = if g.tragbar() {
+                let f = m / (0.015 * traegt as f64);
+                (f, 0.022 * f)
+            } else {
+                let f = m * (g.last + 0.06) / (0.02 * g.stuetzen.len() as f64);
+                (f, 0.13 * f)
+            };
+            for i in 0..traegt {
+                let o = match g.stuetzen.get(i) {
+                    Some(&(k, p)) => l.inverse_transform_point(gelenk_iso(&b, l, self.turm, self.rohr, &self.gelenke, k).transform_point(p)),
+                    // (what men carry stands besides on its middle: a mortar's plate, a tripod's foot, where its file has the axle)
+                    None => {
+                        let j = i - g.stuetzen.len();
+                        Vec3::new(if j % 2 == 0 { b.spur_je[j / 2] } else { -b.spur_je[j / 2] }, 0.0, b.achsen[j / 2])
+                    }
+                };
                 let o = l.transform_point(Vec3::new(o.x, 0.0, o.z));
                 let Some((_, h)) = sim.world().ray_cast(o + up * 0.8, -up, 1.1, &filter) else { continue };
                 let v = sim.velocity_at(self.koerper, o).unwrap_or(Vec3::ZERO);
@@ -488,7 +508,7 @@ impl Gefecht {
     fn naechstes_paar(&self, sim: &Simulation, wer: Option<usize>, fuss: Option<Vec3>) -> Option<(usize, usize, [f64; 2])> {
         let n = self.panzer.len();
         let mut best: Option<(usize, usize, [f64; 2])> = None;
-        for k in (0..n).filter(|&k| self.panzer[k].zug.is_some()) {
+        for k in (0..n).filter(|&k| self.panzer[k].zug.is_some() && self.panzer[k].bau.gezogen.as_ref().is_some_and(|g| !g.tragbar())) {
             if fuss.is_some_and(|f| self.oese_ort(sim, k).is_none_or(|o| (o.0 - f).length() > 2.6)) {
                 continue;
             }

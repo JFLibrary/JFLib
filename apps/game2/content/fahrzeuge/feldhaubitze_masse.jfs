@@ -40,7 +40,7 @@ let KUPPEL_Y = 0.600
 let LUKE = nil
 let ANTENNEN = []
 let ANTENNEN_AM_TURM = false
-let SEHSCHLITZ = [0.400, 1.900, -1.600]
+let SEHSCHLITZ = [1.550, 1.720, -2.000]
 let INSASSEN = []
 
 // ---- gezogen: die Öse (Bezug der wanne, so wie sie fährt), wie weit sich das Gespann knickt (Grad), die Last an der Öse als Anteil des Gewichts

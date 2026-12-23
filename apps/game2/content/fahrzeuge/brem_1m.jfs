@@ -1,0 +1,81 @@
+// (Munster) Der Bergepanzer BREM-1M als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf); dazu lot=1: der Haken hängt senkrecht unter dem geneigten Ausleger, wie ihn das Spiel zeigt.  Das Laufwerk ist das des T-90M
+// (t_90m_fahrwerk.jfs), die Wanne t90_wanne.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let tm = import("t_90m_material.jfs")
+let wm = import("t90_wanne_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("brem_1m_masse.jfs")
+let F = import("t90_wanne.jfs")
+let f = import("t_90m_fahrwerk.jfs")
+let au = import("brem_1m_aufbau.jfs")
+let sc = import("brem_1m_schild.jfs")
+let kr = import("brem_1m_kran.jfs")
+let wa = import("brem_1m_waffe.jfs")
+let wr = import("brem_1m_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+tm.all()
+wm.all()
+F.pruefe(M)
+
+let teile = int(params.get("teile", 0)) == 1
+let wert = fn(n) { for g in M.GELENKE { if g.name == n { return float(params.get("gelenk_${n}", int(params.get("auf", 0)) == 1 ? g.bis : g.ruhe)) } }; return 0.0 }
+
+fn gelenk(n) {
+  if n == "schild" { return sc.gelenk() }
+  if n == "bordwand" || n == "fahrerluke" || n == "dachluke" { return au.gelenk(n) }
+  if n != "haken" || teile { return kr.gelenk(n) }
+  // (für die Bilder: die Stränge so lang, wie der Haken unten ist; das Spiel zeichnet sie selbst)
+  let w = wert("haken")
+  let l = kr.haken(w > 0.060 ? w : 0.060)
+  if int(params.get("lot", 0)) == 0 { return l }
+  let r = wert("ausleger")
+  return [{m: t.m.move(0, -w, 0).rotate_z(-r).move(0, w, 0), mat: t.mat, name: t.name} for t in l]
+}
+
+// was mit Absicht ineinander steckt: die Faltenbälge des Schilds in ihren Zylindern im Bug, das innere Stück im Ausleger, Seile in Rollen
+model.allow("gelenk schild faltenbaelge", "wanne *")
+model.allow("gelenk teleskop *", "gelenk ausleger *")
+model.allow("gelenk haken *", "gelenk teleskop *")
+
+let T = {wanne: au.wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, luke: wa.luke, antenne: au.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge,
+  gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "BREM-1M", {antrieb: "kette"})
+bau.kameras(M, 8.0)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("ganz", [8.6, 3.6, 9.6], [0.0, 1.2, 0.2], 36)
+kam("ganz_r", [-8.6, 3.6, 9.6], [0.0, 1.2, 0.2], 36)
+kam("profil", [40.0, 1.6, 0.0], [0.0, 1.6, 0.0], 14)
+kam("profil_r", [-40.0, 1.6, 0.0], [0.0, 1.6, 0.0], 14)
+kam("spieler", [4.9, 1.65, 4.0], [0.0, 1.2, 0.2], 66)
+kam("heck_l", [5.2, 3.4, -7.4], [0.2, 1.3, -1.6], 40)
+kam("heck_r", [-5.2, 3.4, -7.4], [-0.2, 1.3, -1.6], 40)
+kam("flanke", [16.0, 2.0, 0.0], [0.0, 1.3, 0.0], 32)
+kam("schild", [2.6, 2.0, 7.2], [0.2, 0.9, 3.4], 40)
+kam("schild_seite", [4.6, 0.9, 4.0], [0.3, 0.8, 3.2], 38)
+kam("stirn", [-0.3, 2.9, 5.6], [0.0, 1.5, 1.6], 42)
+kam("aufbau", [-4.6, 4.2, 4.0], [-0.4, 1.7, 0.5], 38)
+kam("kran", [4.2, 3.7, 3.4], [1.1, 1.9, 0.9], 38)
+kam("kopf", [4.0, 2.7, -4.4], [1.2, 1.7, -2.1], 36)
+kam("waffe", [-3.0, 3.3, 2.7], [-0.8, 2.3, 0.7], 34)
+kam("dach", [0.2, 6.4, 2.6], [-0.2, 2.0, 0.3], 40)
+kam("ladeflaeche", [-2.4, 3.9, -4.4], [0.0, 1.6, -1.7], 40)
+kam("heck", [-1.6, 2.2, -7.4], [0.0, 1.1, -3.4], 34)
+kam("weit", [15.0, 6.0, 15.0], [1.4, 2.4, 0.4], 25)
+kam("unten", [3.4, 0.22, 6.6], [0.0, 0.9, 1.8], 52)
+// die Augen des Spiels, zum Prüfen: das Visier des MGs (mit turm und rohr), der Kommandant in seiner Luke, der Fahrer
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let auge = fn(p) {
+  let q = [p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]
+  return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z]
+}
+kam("visier", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 30)
+kam("kommandant", [M.TURM_X + M.KUPPEL[0], M.DACH + M.KUPPEL_Y + 0.45, M.TURM_Z + M.KUPPEL[1]], [M.TURM_X, M.DACH, 9.0], 60)
+kam("fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 60)
+model.budget(700000)

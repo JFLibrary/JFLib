@@ -1,11 +1,10 @@
 // haltung -- (military wave 2) how the soldier holds himself on the training area: standing, crouching, lying.  Part of the
 // tick, deterministic like the rest; the town knows none of it (Spiel::gehen walks there as before, bit for bit).
 //
-//   keys        Shift held crouches (Eingabe::ducken), Z lies down and gets up again (hinlegen), Space gets up too, Strg runs
+//   keys        Ctrl held crouches (Eingabe::ducken), Z lies down and gets up again (hinlegen), Space gets up too, Shift runs as in the town
 //               (the window maps them on the training area only; the rules ignore ducken and hinlegen without it).  Crouching
-//               is held, not toggled: the town runs with Shift held, so the finger knows the key held; a crouch is mostly short
-//               (behind a wall, under a branch, a look over cover), and let go under something low the figure stays down until
-//               there is room.  Lying is a place one stays in: a toggle
+//               is held, not toggled, as running is: a crouch is mostly short (behind a wall, under a branch, a look over cover),
+//               and let go under something low the figure stays down until there is room.  Lying is a place one stays in: a toggle
 //   Stand       the stance the rules go by (its collision), where a change comes from and how far it is (wechsel 0 .. 1: the
 //               picture's transition and the camera's height), whether the player wants to lie, the body's slope when lying
 //   shapes      standing and crouching are lib/physics' controller with its crouch (1.8 and 1.35 m: kneeling); lying another controller
@@ -257,7 +256,7 @@ impl Spiel {
     pub(crate) fn soldat_gehen(&mut self, e: &Eingabe) {
         let h = self.haltung.haltung;
         let am_boden = self.figur.grounded;
-        // ---- what the player wants: Z lies down or gets up, Space gets up; Shift held crouches
+        // ---- what the player wants: Z lies down or gets up, Space gets up; Ctrl held crouches
         if e.hinlegen && am_boden && !self.haltung.legt_sich() {
             self.haltung.liegen = !self.haltung.liegen;
         }

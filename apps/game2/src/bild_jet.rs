@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 
 use game2_core::bauart::Bauart;
 use game2_core::gefecht::{Fackel, FACKEL_DAUER};
-use game2_core::panzer::Stand;
+use game2_core::panzer::{gelenk_iso, Stand};
 use game2_core::schleudersitz::Schirm;
 use physics::math::{clamp, sin, sincos, sqrt};
 use physics::{Iso, Quat, Vec3};
@@ -289,6 +289,15 @@ impl Eins {
     pub fn setzen(&mut self, s: &mut Scene, b: &Bauart, st: &Stand, takt: f64) -> gpu::Result<()> {
         let (Some(t), Some(j)) = (b.luft.as_ref().and_then(|f| f.jet.as_ref()), &st.jet) else { return Ok(()) };
         let l = st.lage;
+        // (a nozzle that turns down takes its leaves, its flame and its glow with it: from where its last piece rests to where it is now)
+        let lage = l;
+        let l = match b.gelenke.iter().position(|g| g.name == "duese 3") {
+            Some(k) if j.senkrecht > 0.0 => {
+                let ruhe: Vec<f64> = b.gelenke.iter().map(|g| g.ruhe).collect();
+                gelenk_iso(b, &l, 0.0, 0.0, &st.gelenke, k).mul(&gelenk_iso(b, &Iso::IDENTITY, 0.0, 0.0, &ruhe, k).inv_mul(&Iso::IDENTITY))
+            }
+            _ => l,
+        };
         for (d, o) in t.duesen.iter().enumerate().filter(|_| t.blaetter > 0) {
             let k = usize::from(o.x < 0.0);
             let (gas, nb) = (j.gas[k], j.nb[k]);
@@ -312,6 +321,7 @@ impl Eins {
             let hinten = l.mul(&Iso::at(*o + Vec3::new(0.0, 0.0, 0.42)));
             leg(s, &self.flammen[d][2], &if glut > 0.04 { transform(&hinten, [(0.86 * t.duese_r * glut) as f32, (0.86 * t.duese_r * glut) as f32, 1.0]) } else { UNTEN })?;
         }
+        let l = lage;
         for (stueck, waffe, nr) in &self.lasten {
             let l0 = t.lasten.iter().filter(|x| x.waffe == *waffe);
             let n = l0.clone().count();

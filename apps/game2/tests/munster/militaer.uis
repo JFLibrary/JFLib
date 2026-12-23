@@ -50,6 +50,18 @@ shot build/militaer_1280.png
 wait 16
 shot build/militaer_1280.png
 wait 16
+# (the model list) what he is, in the uniform of the side he plays
+expect "Soldat: Schütze" exists
+click "Soldat: Schütze"
+wait 50
+expect "Soldat: MG- und Panzerabwehrschütze" exists
+key tab
+wait 50
+key shift+tab
+wait 50
+key left
+wait 50
+expect "Soldat: Schütze" exists
 click "Hauptwaffe: G95"
 wait 50
 expect "Hauptwaffe: G36" exists

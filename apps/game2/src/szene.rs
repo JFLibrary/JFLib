@@ -476,9 +476,7 @@ impl Bild {
         self.im_panzer = s.modus == game2_core::spiel::Modus::ImPanzer;
         self.ab = match s.panzer().filter(|_| s.platz() == Some(game2_core::panzer::Platz::Fahrer)) {
             Some(p) if p.kzf => 0.25,
-            Some(p) if p.flug.is_some() => 0.10,
-            Some(p) if p.bau.art == game2_core::bauart::Art::Tiger => 0.40,
-            Some(_) => 0.16,
+            Some(p) => p.bau.fahrersicht().ab(),
             None => AB,
         };
         self.lenkrad = a.lenkrad + (b.lenkrad - a.lenkrad) * k;
@@ -634,7 +632,7 @@ struct Gpu {
     /// (the terrain wave) the valley round the whole town
     tal: Option<crate::bild_tal::Teile>,
     /// (Munster) the living screens of the Pegasus (made when somebody comes near)
-    schirme: Option<crate::schirme::Teile>,
+    schirme: Vec<crate::schirme::Teile>,
     r: Renderer,
     s: Scene,
     q: Quality,
@@ -757,6 +755,8 @@ pub struct Szene {
     takt: Gang,
     /// (military wave 2) the soldier's stances and weapon poses (game2_core soldat.rs)
     soldat: SoldatDaten,
+    /// (the model list) the soldier's uniform and outfit ("de_schuetze"): munster_soldat_…, where it is baked; else munster_soldat
+    pub uniform: String,
     /// how cells and textures load (laden(): threads in the window, in frames offscreen and in scripts)
     laden: Loading,
     /// the cells' textures go up within TEXTUR_BUDGET a frame ((before wave 5) their meshes within MESH_BUDGET) and the
@@ -922,7 +922,7 @@ impl Szene {
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
         let soldat = SoldatDaten::eingebaut()?;
-        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
+        Ok(Szene { uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -1185,7 +1185,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, tuer: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, tal: None, schirme: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
+            return Ok(Gpu { munster: None, tal: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1313,9 +1313,13 @@ impl Szene {
             leute.push(neu_figur(&mut r, &mut s, ps)?);
         }
         // ((military wave 2) the soldier: on the training area, where his model is baked; else the figure in olive as before)
-        let soldat = match welt.munster.as_ref().filter(|_| heide && welt.hat_munster("munster_soldat")) {
+        let mut name = format!("munster_soldat_{}", self.uniform);
+        if !welt.hat_munster(&name) {
+            name = String::from("munster_soldat");
+        }
+        let soldat = match welt.munster.as_ref().filter(|_| heide && welt.hat_munster(&name)) {
             Some(_) => {
-                let ordner = welt.munster_ordner("munster_soldat");
+                let ordner = welt.munster_ordner(&name);
                 let doc = crate::welt::glb_wenn_da(&ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
                 let imp = render3d::gltf::upload_with(&mut r, &doc, None, &mut |k, farbe| crate::welt::bild_in(&ordner, k, farbe)).map_err(|x| e("Soldat", x))?;
                 let skins = render3d::gltf::upload_skins(&mut r, &doc, &imp, None).map_err(|x| e("Soldat", x))?;
@@ -1398,6 +1402,8 @@ impl Szene {
         // (the training area's vehicles, then its ground: nothing of them is in the town)
         let (panzer, munster, handwaffen) = match &self.gelaende {
             Some(g) => {
+                // (the infantry's range has lamps; the smoke adds its own lights to them)
+                s.set_lights(&crate::bild_schiessbahn::lichter(g)).map_err(|x| e("Licht", x))?;
                 let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref(), self.sofort())?;
                 crate::ledger::posten(&r, "Fahrzeuge");
                 let munster = crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?;
@@ -1434,7 +1440,7 @@ impl Szene {
         // instance goes up anew and the smoke in the air is gone)
         // (the terrain wave: the valley's woods are as many)
         let origin = if heide || tal.is_some() { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, tal, schirme: None, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
+        let mut g = Gpu { munster, tal, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1776,7 +1782,10 @@ impl Szene {
         }
         if let Some(p) = g.panzer.as_mut() {
             if let Some(st) = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr)) {
-                p.rauch().eigene.extend(crate::schirme::licht(&st.lage, self.bild.ansicht.eye));
+                p.rauch().eigene.extend(crate::schirme::licht(game2_core::bauart::Art::ALLE[st.art], &st.lage, self.bild.ansicht.eye));
+            }
+            if let Some(gel) = self.gelaende.as_deref() {
+                p.rauch().eigene.extend(crate::bild_kaserne::lichter(gel, self.bild.ansicht.eye, self.bild.zeit == Tageszeit::Daemmerung));
             }
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
             // ((L1, L2 R2: --mip-strom) the vehicles' textures as large as they are seen)
@@ -1830,6 +1839,11 @@ impl Szene {
         self.stats.r3d_teile[..self.stats.r3d_n].copy_from_slice(&teile[..self.stats.r3d_n]);
         self.stats.frames += 1;
         Ok(())
+    }
+
+    /// (t_nebel.rs) the renderer and its scene, for a test's own things in it
+    pub fn an_gpu(&mut self) -> Option<(&mut Renderer, &mut Scene)> {
+        self.gpu.as_mut().map(|g| (&mut g.r, &mut g.s))
     }
 
     /// (engine wave 1; t_rauch.rs) the smoke of the next pictures finer or coarser, None: not drawn -> what the quality level gives it

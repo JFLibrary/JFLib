@@ -11,7 +11,9 @@
 //   (the Pegasus) what it found is drawn too (pegasus_hud.rs): that is all the map ever shows of the other side
 //   einheiten    what of the game is on it: one's own side's vehicles and the player (game2_core's Gefecht::seite says which side that is)
 //   Spielerkarte the map in a game: open, where it looks, how near, the markers, what it drew in the last frame (the tests read it)
+//   ecke         the small map in the display's corner (ecken.rs): the same squares about the player, made on a thread beside the game
 
+use alloc::boxed::Box;
 use alloc::format;
 use alloc::rc::Rc;
 use alloc::string::String;
@@ -27,6 +29,7 @@ use physics::math::{atan2, sincos, sqrt};
 use physics::{Quat, Vec3};
 use ui::*;
 
+use crate::hud::{Griff, Hud, Lager, Masz, Schrift, GELB, HELL, LEISE, OL, UR};
 use crate::texte::{fuell, t};
 
 /// a square of the map (px)
@@ -37,6 +40,8 @@ pub const STUFEN: usize = 16;
 const RAND: f64 = 240.0;
 /// a square of the grid (m): ten a side
 pub const NETZ: f64 = 256.0;
+/// the coarse whole's edge (px)
+const GROB: usize = 760;
 /// the squares the map keeps (each 256 KB)
 const BEHALTEN: usize = 160;
 
@@ -62,6 +67,11 @@ fn rest(v: f64, m: f64) -> f64 {
 fn glatt(a: f64, b: f64, x: f64) -> f64 {
     let u = ((x - a) / (b - a)).clamp(0.0, 1.0);
     u * u * (3.0 - 2.0 * u)
+}
+
+/// how far beside the area's square a place is (m; 0: in it)
+pub fn daneben(x: f64, z: f64) -> f64 {
+    (x.abs().max(z.abs()) - HALB).max(0.0)
 }
 
 /// the grid square of a place: "C4"
@@ -108,7 +118,8 @@ impl Grund {
         let teile = |linien: &[Vec<[f64; 2]>]| -> Vec<[f64; 4]> { linien.iter().flat_map(|p| p.windows(2).map(|w| [w[0][0], w[0][1], w[1][0], w[1][1]])).collect() };
         let masse = munster::Kollision::eingebaut().unwrap_or_default();
         let mut kaesten = Vec::new();
-        for b in &g.bauten {
+        // (what only stands about is no building)
+        for b in g.bauten.iter().filter(|b| b.art != "drohne" && (!b.art.starts_with("k_") || b.art == "k_huette")) {
             let rot = Quat::from_axis_angle(Vec3::Y, b.gier);
             let (u, v) = (rot.rotate(Vec3::X), rot.rotate(Vec3::Z));
             for &[x0, _, z0, x1, _, z1] in masse.von(b.art) {
@@ -343,7 +354,7 @@ pub fn malen(g: &Gelaende, grund: &Grund, mpp: f64, x0: f64, z0: f64, w: usize, 
         }
     }
     // ---- the grid, the area's edge, the range's danger area dashed
-    let gefahr = [BAHN_X - BAHN_B - 12.0, BAHN_ENDE - 24.0, BAHN_X + BAHN_B + 12.0, BAHN_Z + 14.0];
+    let gefahren = [[BAHN_X - BAHN_B - 12.0, BAHN_ENDE - 24.0, BAHN_X + BAHN_B + 12.0, BAHN_Z + 14.0], game2_core::schiessbahn::PLATZ];
     for py in 0..h {
         for px in 0..w {
             let (x, z) = welt(px as f64 + 0.5, py as f64 + 0.5);
@@ -358,12 +369,14 @@ pub fn malen(g: &Gelaende, grund: &Grund, mpp: f64, x0: f64, z0: f64, w: usize, 
             let kante = if ax <= 0.0 && az <= 0.0 { -ax.max(az) } else { sqrt(ax.max(0.0) * ax.max(0.0) + az.max(0.0) * az.max(0.0)) };
             auf(px, py, GRENZE, 0.9 * deckt(kante / mpp, 0.9));
             // (the dashes run along the edge, 10 px drawn, 6 px not)
+            for gefahr in gefahren {
             let (ax, az) = (((x - gefahr[0]).abs().min((x - gefahr[2]).abs())) / mpp, ((z - gefahr[1]).abs().min((z - gefahr[3]).abs())) / mpp);
             let innen = |v: f64, a: f64, b: f64| v > a - 2.0 * mpp && v < b + 2.0 * mpp;
             let strich = |s: f64| rest(s / mpp, 16.0) < 10.0;
             let a = if innen(z, gefahr[1], gefahr[3]) && strich(z) { deckt(ax, 0.8) } else { 0.0 };
             let b = if innen(x, gefahr[0], gefahr[2]) && strich(x) { deckt(az, 0.8) } else { 0.0 };
             auf(px, py, GEFAHR, 0.85 * a.max(b));
+            }
         }
     }
     let mut out = alloc::vec![255u8; w * h * 4];
@@ -400,6 +413,7 @@ pub enum Zeichen {
     Radpanzer,
     Aufklaerung,
     Flugabwehr,
+    Panzerabwehr,
     Artillerie,
     Pionier,
     Bergung,
@@ -411,15 +425,16 @@ pub enum Zeichen {
 /// a kind's symbol (None: a kind the map does not know yet; the group militaer asks that there is none)
 pub fn zeichen(a: Art) -> Option<Zeichen> {
     Some(match a.datei() {
-        "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" => Zeichen::Kampfpanzer,
-        "puma" | "bmp_3" | "m2a3_bradley" => Zeichen::Schuetzenpanzer,
+        "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" | "challenger_2" | "leclerc" => Zeichen::Kampfpanzer,
+        "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" | "bmp_2" | "vbci" => Zeichen::Schuetzenpanzer,
         "gtk_boxer" => Zeichen::Radpanzer,
-        "jeep" | "hmmwv" => Zeichen::Aufklaerung,
-        "skyranger_35" | "flakpanzer_gepard" => Zeichen::Flugabwehr,
-        "pzh_2000" | "feldhaubitze" => Zeichen::Artillerie,
-        "pionierpanzer_dachs" | "brueckenleger_leguan" => Zeichen::Pionier,
-        "bergepanzer_bueffel" => Zeichen::Bergung,
-        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" => Zeichen::Versorgung,
+        "jeep" | "hmmwv" | "foxhound" | "tigr_m" | "vbl" | "kosak_2" => Zeichen::Aufklaerung,
+        "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" | "stormer_hvm" | "m_shorad" | "serval_mistral" => Zeichen::Flugabwehr,
+        "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,
+        "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" | "caesar" | "2s22_bohdana" => Zeichen::Artillerie,
+        "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" => Zeichen::Pionier,
+        "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" | "brem_1" => Zeichen::Bergung,
+        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" | "man_sv" | "kamaz_5350" | "fmtv_m1083" | "gbc_180" | "kraz_6322" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
         _ if a.fliegt() => Zeichen::Hubschrauber,
         _ => return None,
@@ -519,6 +534,16 @@ struct Kachel {
     benutzt: u64,
 }
 
+/// the pixels a thread makes, once they are there
+type Fach = Arc<rt::sync::SpinLock<Option<Vec<u8>>>>;
+
+/// which square a thread makes for the corner (None: the coarse whole)
+struct Unterwegs {
+    was: Option<(usize, i32, i32)>,
+    grund: Arc<Grund>,
+    fach: Fach,
+}
+
 /// a press on the map: where it began (px), where the map looked then, whether it moved since
 #[derive(Clone, Copy)]
 struct Zug {
@@ -537,6 +562,7 @@ pub struct Spielerkarte {
     kacheln: Vec<Kachel>,
     /// the whole map coarse, while the squares of a zoom are not there yet: the picture, its version, its metres a pixel
     grob: Option<(Rc<Surface>, u32, f64)>,
+    unterwegs: Option<Unterwegs>,
     uhr: u64,
     ver: u32,
     pub marken: Vec<Marke>,
@@ -558,7 +584,7 @@ pub struct Spielerkarte {
 
 impl Default for Spielerkarte {
     fn default() -> Spielerkarte {
-        Spielerkarte { offen: false, mitte: [0.0; 2], stufe: 7, grund: None, kacheln: Vec::new(), grob: None, uhr: 0, ver: 0, marken: Vec::new(), art: 0, zug: None, gezeichnet: Vec::new(), funde: Vec::new(), fliegt: false, ganz: false, bahn: None, flaeche: [0; 4], leiste: [0; 4] }
+        Spielerkarte { offen: false, mitte: [0.0; 2], stufe: 7, grund: None, kacheln: Vec::new(), grob: None, unterwegs: None, uhr: 0, ver: 0, marken: Vec::new(), art: 0, zug: None, gezeichnet: Vec::new(), funde: Vec::new(), fliegt: false, ganz: false, bahn: None, flaeche: [0; 4], leiste: [0; 4] }
     }
 }
 
@@ -744,8 +770,8 @@ impl Spielerkarte {
 
     /// the squares of the view that are not there yet, made on all cores (at most as many as there are cores a frame), the oldest beyond
     /// BEHALTEN dropped
-    fn nachmalen(&mut self, g: &Arc<Gelaende>, grund: &Arc<Grund>, fehlen: Vec<(i32, i32)>) {
-        let m = mpp(self.stufe);
+    fn nachmalen(&mut self, stufe: usize, g: &Arc<Gelaende>, grund: &Arc<Grund>, fehlen: Vec<(i32, i32)>) {
+        let m = mpp(stufe);
         let n = fehlen.len().min((plat::cpu_count() as usize).clamp(2, 16));
         let fertig = rt::sync::SpinLock::new(Vec::with_capacity(n));
         let (gg, gr) = (&**g, &**grund);
@@ -758,7 +784,7 @@ impl Spielerkarte {
         });
         for (i, k, px) in core::mem::take(&mut *fertig.lock()) {
             self.ver = self.ver.wrapping_add(1);
-            self.kacheln.push(Kachel { stufe: self.stufe, i, k, bild: bild(&px, KANTE, KANTE), ver: self.ver, benutzt: self.uhr });
+            self.kacheln.push(Kachel { stufe, i, k, bild: bild(&px, KANTE, KANTE), ver: self.ver, benutzt: self.uhr });
         }
         if self.kacheln.len() > BEHALTEN {
             self.kacheln.sort_unstable_by_key(|k| core::cmp::Reverse(k.benutzt));
@@ -766,38 +792,136 @@ impl Spielerkarte {
         }
     }
 
-    /// the map over the middle of the window: its squares, the place names, the markers, one's own side, the player, the compass, the scale, the
-    /// bar with the kinds of marker -> the map is to close (its button)
-    pub fn zeichnen(&mut self, ui: &mut Ui, w: i32, h: i32, s: &Spiel, g: &Arc<Gelaende>, scripted: bool) -> bool {
+    /// the whole map coarse, at once, on all cores
+    fn grob_malen(&mut self, g: &Arc<Gelaende>, grund: &Arc<Grund>) {
+        if self.grob.is_some() {
+            return;
+        }
+        let (gm, o) = (2.0 * (HALB + RAND) / GROB as f64, -HALB - RAND);
+        let fertig = rt::sync::SpinLock::new(Vec::new());
+        let (gg, gr) = (&**g, &**grund);
+        let _ = plat::parallel_for(8, &|j, _| {
+            let px = malen(gg, gr, gm, o, o + (j * GROB / 8) as f64 * gm, GROB, GROB / 8);
+            fertig.lock().push((j, px));
+        });
+        let mut stuecke = core::mem::take(&mut *fertig.lock());
+        stuecke.sort_unstable_by_key(|x| x.0);
+        let alle: Vec<u8> = stuecke.into_iter().flat_map(|x| x.1).collect();
+        self.ver = self.ver.wrapping_add(1);
+        self.grob = Some((bild(&alle, GROB, GROB), self.ver, gm));
+    }
+
+    /// what the corner's thread has made; the next one, if something is wanted
+    fn nebenher(&mut self, g: &Arc<Gelaende>, grund: &Arc<Grund>, was: Option<Option<(usize, i32, i32)>>) {
+        if let Some(u) = &self.unterwegs {
+            let Some(px) = u.fach.lock().take() else { return };
+            // (not of another ground)
+            if Arc::ptr_eq(&u.grund, grund) {
+                self.ver = self.ver.wrapping_add(1);
+                match u.was {
+                    None => self.grob = Some((bild(&px, GROB, GROB), self.ver, 2.0 * (HALB + RAND) / GROB as f64)),
+                    Some((stufe, i, k)) => self.kacheln.push(Kachel { stufe, i, k, bild: bild(&px, KANTE, KANTE), ver: self.ver, benutzt: self.uhr }),
+                }
+            }
+            self.unterwegs = None;
+            return;
+        }
+        let Some(was) = was else { return };
+        let fach: Fach = Arc::new(rt::sync::SpinLock::new(None));
+        let (g, gr, f) = (g.clone(), grund.clone(), fach.clone());
+        let arbeit = move || {
+            let o = -HALB - RAND;
+            let px = match was {
+                None => malen(&g, &gr, 2.0 * (HALB + RAND) / GROB as f64, o, o, GROB, GROB),
+                Some((stufe, i, k)) => malen(&g, &gr, mpp(stufe), o + (i as usize * KANTE) as f64 * mpp(stufe), o + (k as usize * KANTE) as f64 * mpp(stufe), KANTE, KANTE),
+            };
+            *f.lock() = Some(px);
+        };
+        self.unterwegs = Some(Unterwegs { was, grund: grund.clone(), fach });
+        if plat::thread_spawn(2 << 20, Box::new(arbeit.clone())).is_none() {
+            arbeit();
+        }
+    }
+
+    /// the ground in a field of the window (px), its middle at `mitte`, about `soll` metres a pixel -> how many it is.  What is missing is
+    /// made beside the game, the coarse whole stands in for it; `warten`: at once (a script's run)
+    pub fn ecke(&mut self, ui: &mut Ui, f: [i32; 4], mitte: [f64; 2], soll: f64, g: &Arc<Gelaende>, warten: bool) -> f64 {
         self.uhr += 1;
         let grund = self.grund(g);
-        let e = ui.dp(100) as f64 / 100.0;
-        // ---- the panel: about 60 % of the window (each side 77.5 %)
-        let (pw, ph) = ((w as f64 * 0.775) as i32, (h as f64 * 0.775) as i32);
-        let (px, py) = ((w - pw) / 2, (h - ph) / 2);
-        let kopf = ui.dp(36);
-        let fuss = ui.dp(46);
-        let rand = ui.dp(8);
-        ui.draw_color(0xEE12_1610);
-        ui.draw_rrect(px, py, pw, ph, ui.dp(8));
-        ui.draw_color(0x6A8C_9670);
-        ui.draw_frame(px, py, pw, ph, ui.dp(8), ui.dp(1).max(1));
-        self.flaeche = [px + rand, py + kopf, pw - 2 * rand, ph - kopf - fuss];
+        let stufe = (0..STUFEN).min_by(|a, b| (mpp(*a) / soll - 1.0).abs().total_cmp(&(mpp(*b) / soll - 1.0).abs())).unwrap_or(0);
+        // (from far away the coarse picture is enough, at any scale)
+        let fern = soll > 1.2 * mpp(0);
+        let (m, o, kante) = (if fern { soll } else { mpp(stufe) }, -HALB - RAND, KANTE as i32);
+        let ox = f[0] + f[2] / 2 - ((mitte[0] - o) / m + 0.5) as i32;
+        let oy = f[1] + f[3] / 2 - ((mitte[1] - o) / m + 0.5) as i32;
+        let n = ((2.0 * (HALB + RAND) / m) as usize).div_ceil(KANTE) as i32;
+        let (i0, k0) = (((f[0] - ox).div_euclid(kante)).max(0), ((f[1] - oy).div_euclid(kante)).max(0));
+        let (i1, k1) = (((f[0] + f[2] - 1 - ox).div_euclid(kante)).min(n - 1), ((f[1] + f[3] - 1 - oy).div_euclid(kante)).min(n - 1));
+        let mut fehlen: Vec<(i32, i32)> = (k0..=k1).flat_map(|k| (i0..=i1).map(move |i| (i, k))).filter(|&(i, k)| !fern && !self.kacheln.iter().any(|q| q.stufe == stufe && q.i == i && q.k == k)).collect();
+        if warten {
+            self.grob_malen(g, &grund);
+            if !fehlen.is_empty() {
+                self.nachmalen(stufe, g, &grund, fehlen);
+            }
+        } else {
+            // (the nearest first)
+            fehlen.sort_unstable_by_key(|&(i, k)| {
+                let (x, y) = (ox + i * kante + kante / 2 - f[0] - f[2] / 2, oy + k * kante + kante / 2 - f[1] - f[3] / 2);
+                x * x + y * y
+            });
+            let was = if self.grob.is_none() { Some(None) } else { fehlen.first().map(|&(i, k)| Some((stufe, i, k))) };
+            self.nebenher(g, &grund, was);
+            if self.kacheln.len() > BEHALTEN {
+                self.kacheln.sort_unstable_by_key(|k| core::cmp::Reverse(k.benutzt));
+                self.kacheln.truncate(BEHALTEN);
+            }
+        }
+        ui.draw_clip(f[0], f[1], f[2], f[3]);
+        ui.draw_color(0xFFDD_DDD6);
+        ui.draw_rect(f[0], f[1], f[2], f[3]);
+        if let Some((b, ver, gm)) = &self.grob {
+            let k = gm / m;
+            ui.draw_image(b, *ver, ox, oy, (b.w as f64 * k) as i32, (b.h as f64 * k) as i32);
+        }
+        let uhr = self.uhr;
+        for q in self.kacheln.iter_mut().filter(|q| !fern && q.stufe == stufe && q.i >= i0 && q.i <= i1 && q.k >= k0 && q.k <= k1) {
+            q.benutzt = uhr;
+            ui.draw_image(&q.bild, q.ver, ox + q.i * kante, oy + q.k * kante, kante, kante);
+        }
+        ui.draw_unclip();
+        m
+    }
+
+    /// the map over the middle of the window: its squares, the place names, the markers, one's own side, the player, the compass, the scale, the
+    /// bar with the kinds of marker -> the map is to close (its button)
+    #[allow(clippy::too_many_arguments)]
+    pub fn zeichnen(&mut self, ui: &mut Ui, lager: &mut Lager, pad: bool, w: i32, h: i32, s: &Spiel, g: &Arc<Gelaende>, scripted: bool) -> bool {
+        self.uhr += 1;
+        let grund = self.grund(g);
+        let masz = Masz::neu(w, h, ui.dp(100) as f64 / 100.0);
+        let e = masz.s.max(ui.dp(100) as f64 / 100.0);
+        // ---- the panel: about 60 % of the window (each side 77.5 %), what lies behind it darker
+        ui.draw_color(0x8C0B_0D08);
+        ui.draw_rect(0, 0, w, h);
+        let (pw, ph) = (0.775 * masz.w, 0.775 * masz.h);
+        let (px, py) = (0.5 * (masz.w - pw), 0.5 * (masz.h - ph));
+        const FUSS: f64 = 58.0;
+        let ich = einheiten(s).into_iter().find(|u| u.meiner);
+        {
+            let mut hud = Hud { ui: &mut *ui, m: masz, lager: &mut *lager, pad };
+            hud.platte(px, py, pw, ph, OL | UR, 0.95);
+            let (x0, y0) = (hud.px(px + 7.0), hud.px(py + 7.0));
+            self.flaeche = [x0, y0, hud.px(px + pw - 7.0) - x0, hud.px(py + ph - FUSS) - y0];
+            let name = format!("{}  ·  {}", t("Karte"), t("Truppenübungsplatz Munster"));
+            let f = self.flaeche;
+            hud.sage(f, &name);
+        }
         if core::mem::take(&mut self.ganz) {
             self.mitte = [0.0; 2];
             self.stufe = (0..STUFEN).rev().find(|&k| 2.0 * HALB / mpp(k) < f64::from(self.flaeche[3])).unwrap_or(0);
         }
         self.begrenzen();
         let f = self.flaeche;
-        // the head: the name, the player's grid square
-        let ich = einheiten(s).into_iter().find(|u| u.meiner);
-        ui.next_rect_px(px + ui.dp(14), py + ui.dp(8), pw / 2, ui.dp(22));
-        ui.text(TS_BODY_STRONG, &format!("{}  ·  {}", t("Karte"), t("Truppenübungsplatz Munster")));
-        if let Some(u) = ich {
-            let q = fuell(&t("Planquadrat {}"), &[planquadrat(u.ort[0], u.ort[1])]);
-            ui.next_rect_px(px + pw / 2, py + ui.dp(8), pw / 2 - ui.dp(14), ui.dp(22));
-            ui.text(TS_BODY_STRONG | TX_RIGHT, &q);
-        }
         // ---- the squares of this zoom; where one is not there yet, the coarse whole
         let m = mpp(self.stufe);
         let o = -HALB - RAND;
@@ -809,22 +933,7 @@ impl Spielerkarte {
         let n = ((2.0 * (HALB + RAND) / m) as usize).div_ceil(KANTE) as i32;
         let (i0, k0) = (((f[0] - ox) / KANTE as i32).max(0), ((f[1] - oy) / KANTE as i32).max(0));
         let (i1, k1) = (((f[0] + f[2] - ox) / KANTE as i32).min(n - 1), ((f[1] + f[3] - oy) / KANTE as i32).min(n - 1));
-        if self.grob.is_none() {
-            let gm = 2.0 * (HALB + RAND) / 760.0;
-            let teile = 8usize;
-            let fertig = rt::sync::SpinLock::new(Vec::new());
-            let gr = &*grund;
-            let gg = &**g;
-            let _ = plat::parallel_for(teile, &|j, _| {
-                let px = malen(gg, gr, gm, o, o + (j * 95) as f64 * gm, 760, 95);
-                fertig.lock().push((j, px));
-            });
-            let mut stuecke = core::mem::take(&mut *fertig.lock());
-            stuecke.sort_unstable_by_key(|x| x.0);
-            let alle: Vec<u8> = stuecke.into_iter().flat_map(|x| x.1).collect();
-            self.ver = self.ver.wrapping_add(1);
-            self.grob = Some((bild(&alle, 760, 760), self.ver, gm));
-        }
+        self.grob_malen(g, &grund);
         let mut fehlen = Vec::new();
         for k in k0..=k1 {
             for i in i0..=i1 {
@@ -840,7 +949,7 @@ impl Spielerkarte {
                 let (x, y) = (ox + i * KANTE as i32 + KANTE as i32 / 2 - cx, oy + k * KANTE as i32 + KANTE as i32 / 2 - cy);
                 x * x + y * y
             });
-            self.nachmalen(g, &grund, fehlen);
+            self.nachmalen(self.stufe, g, &grund, fehlen);
         }
         ui.draw_clip(f[0], f[1], f[2], f[3]);
         ui.draw_color(0xFFDD_DDD6);
@@ -856,16 +965,19 @@ impl Spielerkarte {
             ui.draw_image(&q.bild, q.ver, ox + q.i * KANTE as i32, oy + q.k * KANTE as i32, KANTE as i32, KANTE as i32);
         }
         // ---- the names of the places
-        let namen: [(&str, f64, f64); 9] = [
-            ("Kaserne", 0.0, 990.0),
+        let namen: [(&str, f64, f64); 12] = [
+            ("Kaserne", 0.0, 1004.0),
+            ("Werkstatt", 7.0, 929.0),
             ("Heliport", 545.0, 905.0),
             ("Flugplatz", -985.0, 700.0),
             ("Schießbahn 7", BAHN_X, -200.0),
+            ("Schießbahn der Infanterie", 0.5 * (game2_core::schiessbahn::PLATZ[0] + game2_core::schiessbahn::PLATZ[2]), 900.0),
             ("Panzergelände", 440.0, 300.0),
             ("Furt", FURT[0], FURT[1] + 30.0),
             ("Panzergraben", 0.5 * (GRABEN[0] + GRABEN[1]), GRABEN[2] + 26.0),
             ("Übungsdorf", 720.0, -680.0),
             ("Höhenzug", -300.0, -880.0),
+            ("Räumbahn", game2_core::raeumbahn::X, game2_core::raeumbahn::ZIEL - 14.0),
         ];
         for (name, x, z) in namen {
             let p = self.punkt([x, z]);
@@ -882,6 +994,7 @@ impl Spielerkarte {
         let (selbst, andere): (Vec<Einheit>, Vec<Einheit>) = alle.into_iter().partition(|u| u.meiner);
         for (schicht, liste) in [andere, selbst].iter().enumerate() {
             if schicht == 1 {
+                crate::raeum_hud::karte(ui, &|o| self.punkt(o), s, e);
                 crate::abwurf_hud::karte(ui, &|o| self.punkt(o), f, s, e);
                 for mk in &self.marken {
                     let p = self.punkt(mk.ort);
@@ -918,51 +1031,102 @@ impl Spielerkarte {
         massstab(ui, f, m, e);
         kompass(ui, f, ich.map_or(0.0, |u| u.kurs), e);
         ui.draw_unclip();
-        // ---- the bar: the kinds of marker, what the mouse does, closing
-        let y = py + ph - fuss + ui.dp(7);
-        let mut x = px + ui.dp(14);
-        ui.next_rect_px(x, y + ui.dp(7), ui.dp(60), ui.dp(20));
-        ui.text(TS_BODY_STRONG, &t("Marke:"));
-        x += ui.dp(62);
-        let l0 = x;
+        // ---- the bar: the player's grid square, the kinds of marker, what the mouse does, closing
         let mut zu = false;
         let arten: Vec<(&str, u32)> = MARKEN.into_iter().chain(BAHNEN.into_iter().map(|b| (b.0, b.2))).take(self.arten()).collect();
+        let bahn = self.art as usize >= MARKEN.len();
+        let mut hud = Hud { ui: &mut *ui, m: masz, lager: &mut *lager, pad };
+        let (oben, grund_l) = (py + ph - FUSS + 9.0, py + ph - 22.0);
+        let mut x = px + 20.0;
+        if let Some(u) = ich {
+            let q = planquadrat(u.ort[0], u.ort[1]);
+            let (gross, klein) = (Schrift::neu(26.0, HELL).fett(), Schrift::neu(15.0, LEISE));
+            let r = hud.stumm(x, grund_l + 2.0, &q, gross);
+            hud.sage(r, &fuell(&t("Planquadrat {}"), &[q.clone()]));
+            x += hud.breit(&q, gross) + 9.0;
+            let wort = t("Planquadrat");
+            hud.stumm(x, grund_l + 1.0, &wort, klein);
+            x += hud.breit(&wort, klein) + 26.0;
+        }
+        // (closing at the right end)
+        let schliessen = [Griff::neu("M", "B", "schließen")];
+        let sf = Schrift::neu(17.0, HELL).fett();
+        let sb = hud.griffe_breit(&schliessen, sf) + 22.0;
+        let sx = px + pw - 12.0 - sb;
+        let feld = [hud.px(sx), hud.px(oben), hud.px(sb), hud.px(FUSS - 18.0)];
+        let ev = crate::militaer::platz(hud.ui, ID_ZU, &t("M  Schließen"), feld, false);
+        zu |= ev & EV_ACT != 0;
+        if ev & (EV_HOVER | EV_HELD) != 0 {
+            hud.rechteck(sx, oben, sb, FUSS - 18.0, 0x50FF_FFFF);
+        }
+        hud.griffe(sx + 11.0, grund_l, &schliessen, sf, None);
+        let l0 = hud.px(x);
+        const ZIFFER: [&str; 6] = ["1", "2", "3", "4", "5", "6"];
         for (k, (name, farbe)) in arten.iter().enumerate() {
-            let text = format!("{}  {}", k + 1, t(name));
-            ui.ts_font(TS_BODY);
-            let bw = ui.text.width(&text) + ui.dp(34);
             let an = k as u8 == self.art;
-            if crate::militaer::knopf(ui, ID_ART + k as u32, &text, [x, y, bw, ui.dp(32)], an, Some(*farbe), false) & EV_ACT != 0 {
+            let wort = t(name);
+            let wf = Schrift { fett: an, ..Schrift::neu(17.0, if an { HELL } else { LEISE }) };
+            let b = 26.0 + 38.0 + hud.breit(&wort, wf) + 24.0;
+            let feld = [hud.px(x), hud.px(oben), hud.px(b), hud.px(FUSS - 18.0)];
+            let ev = crate::militaer::platz(hud.ui, ID_ART + k as u32, &format!("{}  {wort}", k + 1), feld, false);
+            if ev & EV_ACT != 0 {
                 self.art = k as u8;
             }
-            x += bw + ui.dp(6);
+            if an || ev & (EV_HOVER | EV_HELD) != 0 {
+                hud.rechteck(x, oben, b, FUSS - 18.0, if an { 0x38FF_FFFF } else { 0x20FF_FFFF });
+            }
+            if an {
+                hud.rechteck(x, oben, b, 3.0, GELB);
+            }
+            hud.tasten_von(x + 8.0, grund_l, ZIFFER[k.min(5)], 24.0, false);
+            let p = [f64::from(hud.px(x + 53.0)), f64::from(hud.px(grund_l - 4.0))];
+            if k < MARKEN.len() {
+                marke(hud.ui, p, k as u8, masz.s);
+            } else {
+                kreis(hud.ui, p, 8.0 * masz.s, 2.4 * masz.s, *farbe);
+            }
+            hud.stumm(x + 72.0, grund_l, &wort, wf);
+            x += b + 4.0;
         }
-        let zw = ui.dp(150);
-        let zx = px + pw - ui.dp(14) - zw;
-        if crate::militaer::knopf(ui, ID_ZU, &t("M  Schließen"), [zx, y, zw, ui.dp(32)], false, None, false) & EV_ACT != 0 {
-            zu = true;
-        }
-        self.leiste = [l0, y, zx + zw - l0, ui.dp(32)];
-        let hilfe = t(if self.art as usize >= MARKEN.len() { "Klick: Dort fliegt der Autopilot" } else { "Klick: Marke setzen  ·  Rechtsklick: entfernen  ·  Ziehen: verschieben  ·  Rad oder + und -: Zoom" });
-        // (as long as it finds room: with the Pegasus' two kinds only in a wide window)
-        if crate::app::text_w(&hilfe, ui.dp(12)) < 2 * (zx - x - ui.dp(40)) {
-            ui.next_rect_px(x + ui.dp(10), y, zx - x - ui.dp(20), ui.dp(32));
-            ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &hilfe);
+        self.leiste = [l0, hud.px(oben), hud.px(sx + sb) - l0, hud.px(FUSS - 18.0)];
+        // (what the mouse does, as long as it finds room)
+        let hilfe = if bahn {
+            alloc::vec![Griff::neu("maus-l", "A", "Dort fliegt der Autopilot")]
+        } else {
+            alloc::vec![Griff::neu("maus-l", "A", "setzen"), Griff::neu("maus-r", "", "entfernen"), Griff::neu("maus", "RS", "ziehen: verschieben"), Griff::neu("maus-rad", "kreuz-v", "Zoom")]
+        };
+        for n in (1..=hilfe.len()).rev() {
+            // (the least needed goes first: how one moves it)
+            let l: Vec<Griff> = hilfe.iter().enumerate().filter(|(i, _)| n == hilfe.len() || *i != 2 && *i < n + 1).map(|x| x.1.clone()).collect();
+            let hf = Schrift::neu(16.0, LEISE);
+            let b = hud.griffe_breit(&l, hf);
+            if x + 16.0 + b < sx - 20.0 {
+                hud.griffe(sx - 20.0 - b, grund_l, &l, hf, None);
+                break;
+            }
         }
         // (a script's run only: what the map drew of the game, for tests/munster/karte.uis; not a text of the game, not translated)
         if scripted {
             let fremd = self.gezeichnet.iter().filter(|z| z.seite != meine_seite(s) && !z.meiner).count();
             let eigen = self.gezeichnet.len() - fremd;
-            crate::app::App2::block(ui, f[0] + f[2] - ui.dp(8), f[1] + f[3] - ui.dp(134), 2, &[format!("Karte: fremde {fremd}"), format!("Karte: eigene {eigen}"), format!("Karte: Marken {}", self.marken.len()), format!("Karte: Zoom {}", self.stufe), format!("Karte: Funde {}", self.funde.len())], false);
+            for z in [format!("Karte: fremde {fremd}"), format!("Karte: eigene {eigen}"), format!("Karte: Marken {}", self.marken.len()), format!("Karte: Zoom {}", self.stufe), format!("Karte: Funde {}", self.funde.len())] {
+                ui.sem_rect(K_TEXT, 0, f, Some(&z), 0);
+            }
         }
         zu
     }
 }
 
+/// how wide a text is
+fn breite(ui: &mut Ui, s: &str, px: i32, fett: bool) -> i32 {
+    ui.text.set_font(if fett { FONT_BOLD } else { FONT_REG }, px << 8);
+    ui.text.width(s)
+}
+
 /// a text with a light halo, readable on the map; `ax` 0 left, 1 centred
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn hell_schrift(ui: &mut Ui, x: f64, y: f64, s: &str, px: i32, fett: bool, farbe: u32, ax: u8) {
-    let b = if ax == 1 { crate::app::text_w(s, px) / 2 } else { 0 };
+    let b = if ax == 1 { breite(ui, s, px, fett) / 2 } else { 0 };
     let (x, y) = (x as i32 - b, y as i32);
     let font = ((px as u32) << 16) | if fett { FONT_BOLD } else { FONT_REG };
     ui.draw_color(0xC8F4_F2EA);
@@ -988,7 +1152,7 @@ pub(crate) fn kreis(ui: &mut Ui, m: [f64; 2], r: f64, dick: f64, farbe: u32) {
 }
 
 /// a marker: a target's cross hairs, a rally point's flag, a danger's triangle, a waypoint's diamond
-fn marke(ui: &mut Ui, p: [f64; 2], art: u8, e: f64) {
+pub(crate) fn marke(ui: &mut Ui, p: [f64; 2], art: u8, e: f64) {
     let farbe = MARKEN[art as usize % MARKEN.len()].1;
     let dunkel = 0xE018_1A16u32;
     let r = 8.0 * e;
@@ -1122,6 +1286,12 @@ pub(crate) fn zeichen_in(ui: &mut Ui, p: [f64; 2], bw: f64, bh: f64, art: Art, e
                 alt = neu;
             }
         }
+        Some(Zeichen::Panzerabwehr) => {
+            // (a point up from the two lower corners)
+            for k in [-1.0, 1.0] {
+                linie(ui, [p[0] + k * (0.5 * bw - 1.5), y1 - 1.5], [p[0], y0 + 1.5], d, dunkel);
+            }
+        }
         Some(Zeichen::Artillerie) => kreis(ui, p, 2.8 * e, 0.0, dunkel),
         Some(Zeichen::Pionier) => {
             let y = p[1] - 2.0 * e;
@@ -1186,7 +1356,7 @@ fn kompass(ui: &mut Ui, f: [i32; 4], kurs: f64, e: f64) {
     for (i, n) in ["N", if de { "O" } else { "E" }, "S", "W"].into_iter().enumerate() {
         let (s, k) = sincos(i as f64 * core::f64::consts::FRAC_PI_2);
         let px = (12.0 * e) as i32;
-        let w = crate::app::text_w(n, px);
+        let w = breite(ui, n, px, true);
         ui.draw_color(if i == 0 { 0xFFFF_6A4A } else { 0xFFF0_F0E8 });
         ui.draw_text((c[0] + s * r * 0.52) as i32 - w / 2, (c[1] - k * r * 0.52 + 4.5 * e) as i32, n, ((px as u32) << 16) | FONT_BOLD);
     }
@@ -1199,7 +1369,7 @@ fn kompass(ui: &mut Ui, f: [i32; 4], kurs: f64, e: f64) {
     let grad = (rest(kurs * 180.0 / core::f64::consts::PI, 360.0) + 0.5) as i64 % 360;
     let text = format!("{grad}°");
     let px = (12.0 * e) as i32;
-    let w = crate::app::text_w(&text, px);
+    let w = breite(ui, &text, px, true);
     ui.draw_color(0xD814_1813);
     ui.draw_rrect((c[0] - 0.5 * w as f64 - 6.0 * e) as i32, (c[1] + r + 5.0 * e) as i32, w + (12.0 * e) as i32, (18.0 * e) as i32, (4.0 * e) as i32);
     ui.draw_color(0xFFFF_B347);

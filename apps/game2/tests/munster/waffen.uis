@@ -11,12 +11,12 @@ click "Starten"
 wait 9000
 cmd 24 1
 wait 300
-expect text:"Hände" exists
-expect text:"G95" exists
+expect text:"3  Hände" exists
+expect text:"1  G95  ·  Einzelfeuer" exists
 expect text:"30 / 180" exists
 key 1
 wait 1200
-expect text:"Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart  ·  1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte" exists
+expect text:"rechte Maustaste: zielen  ·  R: nachladen  ·  B: Feuerart" exists
 shot build/waffen_g95_huefte.png
 wait 16
 shot build/waffen_g95_huefte.png
@@ -81,7 +81,7 @@ up 640,360 r
 # R reloads: the magazine out and in
 key r
 wait 600
-expect text:"lädt nach …" exists
+expect text:"G95  ·  lädt nach …" exists
 shot build/waffen_g95_laden.png
 wait 16
 shot build/waffen_g95_laden.png
@@ -102,7 +102,7 @@ expect text:"31 / 178" exists
 # B: automatic, a burst; once more: safe, nothing fires
 key b
 wait 100
-expect text:"Dauerfeuer" exists
+expect text:"G95  ·  Dauerfeuer" exists
 down 640,360
 wait 400
 shot build/waffen_g95_dauer.png
@@ -112,11 +112,11 @@ up 640,360
 wait 300
 key b
 wait 100
-expect text:"gesichert" exists
+expect text:"G95  ·  gesichert" exists
 down 640,360
 wait 300
 up 640,360
-expect text:"gesichert" exists
+expect text:"G95  ·  gesichert" exists
 # F3: over the shoulder, the weapon at the figure's hand; F1 back
 key f3
 wait 1600

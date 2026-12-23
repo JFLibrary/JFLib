@@ -50,7 +50,7 @@ pub fn run(c: &mut Ctx) {
         }
     };
     let mut messe = |name: &str, f: &mut dyn FnMut(&mut Ctx) -> Result<(), String>| {
-        if crate::arg("--teil").is_some_and(|t| !t.split(',').any(|x| x == name)) {
+        if crate::teil().is_some_and(|t| !t.split(',').any(|x| x == name)) {
             return;
         }
         let t0 = plat::time_us();

@@ -1,0 +1,86 @@
+// (Munster) Die Maße des amerikanischen Bergepanzers M88A2 Hercules: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.
+// Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Wirklich: 8,3 m lang, 3,43 m über die Ketten (3,6 m mit Schürzen), 3,1 m hoch mit dem MG.
+let NAME = "M88A2 Hercules"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: sechs Doppelrollen je Seite, das Triebrad hinten, das Leitrad vorn, drei Stützrollen
+let ACHSEN_Z = [2.300, 1.380, 0.460, -0.460, -1.380, -2.300]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.330
+let ROLLE_Y = 0.422
+let AUS = 0.13
+let EIN = 0.20
+let SPUR = 1.360
+let ARM = 0.440
+let ARM_X = 1.075
+let ARM_Y = 0.600
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 85 Glieder zu 176 mm, 711 mm breit, zwei Bolzen, Gummipolster im Winkel
+let GLIEDER = 85
+let TEILUNG = 0.1764
+let KETTENBREITE = 0.711
+let BOLZEN_Y = 0.060
+let AUF_ROLLE = 0.032
+let DURCHHANG = 0.010
+let ZAEHNE = 11
+let TRIEB = [-3.200, 0.800]
+let LEIT = [3.150, 0.780]
+let LEIT_R = 0.330
+let STUETZROLLEN = [[1.840, 0.985, 0.100], [0.0, 0.985, 0.100], [-1.840, 0.985, 0.100]]
+let KRANZ = 0.318
+
+// ---- die Kuppel des Kommandanten mitten auf dem Dach: turm der Ring mit Winkelspiegeln und Bock, rohr die Wiege mit dem 12,7-mm-MG, lauf sein Rohr
+let DACH = 2.620
+let TURM_X = 0.0
+let TURM_Z = 0.020
+let ZAPFEN = [0.405, 0.500]
+let MUENDUNG = 1.180
+let MUENDUNGEN = [[0.0, 0.0, 1.180]]
+let RUECKLAUF = 0.020
+let TURM_MG = nil
+let BUG_MG = nil
+// über der Waffe: neben ihr füllte der Laufmantel ein Drittel des Bildes
+// das Fenster im Gehäuse des Visiers rechts neben der Waffe
+let OPTIK = [-0.155, 0.018, 0.165]
+let KUPPEL = [0.0, 0.0]
+let KUPPEL_Y = 0.112
+let LUKE = [0.0, 0.119, -0.372, 0, 105]
+
+let ANTENNEN = [[1.215, 2.336, -1.130]]
+let ANTENNEN_AM_TURM = false
+
+// ---- die Nebelwerfer: sechs Becher an jeder vorderen Ecke des Aufbaus; ihre Zahlen im Bezug der Kuppel, wenn sie nach vorn steht
+let NEBEL = [[0.972, -0.880, 2.692, 34, 28], [1.059, -0.880, 2.582, 52, 28], [1.145, -0.880, 2.472, 70, 28], [0.972, -0.750, 2.692, 34, 28], [1.059, -0.750, 2.582, 52, 28], [1.145, -0.750, 2.472, 70, 28],
+  [-0.972, -0.880, 2.692, -34, 28], [-1.059, -0.880, 2.582, -52, 28], [-1.145, -0.880, 2.472, -70, 28], [-0.972, -0.750, 2.692, -34, 28], [-1.059, -0.750, 2.582, -52, 28], [-1.145, -0.750, 2.472, -70, 28]]
+
+// ---- was sich sonst bewegt.  Der Schild: bei 0 hoch getragen, ganz unten 0,15 m unter dem Boden: so verankert er den Panzer, wenn die Winde zieht.
+// Der Ausleger ist ein A aus zwei Beinen; seine Lager sitzen an den Schultern des Aufbaus.  Bei 0 liegt er auf dem Dach nach hinten, bei 90 steht er,
+// bei 140 lehnt er über den Bug; zur Seite dreht er nicht.  Der Haken hängt am Seil: lot sagt, dass seine Gruppe um ihren Ursprung (die Achse der
+// Seilrollen im Kopf) in die Senkrechte gedreht gehört, bevor sie sich nach unten schiebt; hubseil: wo die vier Stränge laufen, [x, z] im Bezug von
+// haken, von y = 0 an den oberen Rollen bis y = -0.42 an der Unterflasche
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.0, 0.660, 3.360], achse: [1, 0, 0], art: "dreh", von: 0, bis: 35.5, ruhe: 0, tempo: 12, nutzen: "arm"},
+  {name: "ausleger", an: "wanne", ort: [0.0, 2.640, 1.450], achse: [1, 0, 0], art: "dreh", von: 0, bis: 140, ruhe: 0, tempo: 8, nutzen: "arm"},
+  {name: "haken", an: "ausleger", ort: [0.0, 0.300, -4.900], achse: [0, -1, 0], art: "schub", von: 0, bis: 5.0, ruhe: 0, tempo: 0.6, nutzen: "arm", lot: true, hubseil: [[-0.045, -0.130], [0.045, -0.130], [-0.045, 0.130], [0.045, 0.130]]},
+  {name: "fahrerluke", an: "wanne", ort: [0.520, 2.650, 1.030], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [-0.520, 2.650, 1.030], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// ---- wo das Seil der Hauptwinde vorn aus dem Aufbau läuft, und was Erde schiebt
+let SEIL = [0.0, 1.470, 3.470]
+let WERKZEUGE = [{gelenk: "schild", kante: [0.0, -0.250, 1.066], breite: 3.46, art: "schild"}]
+
+// das Auge des Fahrers: links, vor seinem Fenster in der Front
+let SEHSCHLITZ = [0.320, 2.200, 2.830]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.520, 0.100]
+let WANNE_HALB = [1.760, 1.080, 3.950]
+let TURM_MITTE = [0.0, 0.330, 0.150]
+let TURM_HALB = [0.460, 0.290, 0.620]

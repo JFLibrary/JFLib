@@ -28,6 +28,7 @@ use base::rng::Pcg32;
 
 use crate::bauart::{Antrieb, Art, Bauart, Gruppe, Nutzen, Teil};
 use crate::beschuss::{abstand, beschuss, Anflug, Ausgang, Ergebnis, Ziel};
+use crate::nebel::{Nebelbild, Nebelwolke, Ruehrt, Saeule, Wirbelfeld};
 use crate::panzer::{gelenk_iso, turm_iso, Befehl, Ende, Flick, Hand, Legen, Panzer, Untergang, WEIT};
 use crate::panzer_ki::{Ki, Lagebild, Strassen};
 use crate::spiel::DT;
@@ -47,6 +48,8 @@ pub enum Was {
     Austritt,
     /// a shell, a rocket, a missile bursts (Vorfall::mass: how far)
     Sprengung,
+    /// a piece of a clearing line goes off (Vorfall::richtung: the way it runs; raeumschnur.rs)
+    Raeumung,
     /// a track tore (0 left, 1 right), is on its wheels again
     KetteRiss(u8),
     KetteGanz(u8),
@@ -148,6 +151,8 @@ pub struct Treffermeldung {
     pub teile: Vec<Teil>,
     pub kette: bool,
     pub ende: Option<Ende>,
+    /// the way it came from (a unit vector; a blast: from its middle)
+    pub her: Vec3,
 }
 
 /// a bridge that lies
@@ -179,11 +184,18 @@ pub struct Gefecht {
     pub bruecken: Vec<Bruecke>,
     /// pallets, boxes, drums (ladung.rs)
     pub ladung: crate::ladung::Ladung,
+    /// clearing lines on their way, the practice mines (raeumschnur.rs, minen.rs)
+    pub raeumen: crate::raeumschnur::Raeumen,
     pub ansage: Option<&'static str>,
     /// what the player's vehicle is getting beside another: 1 ammunition, 2 repairs, 3 both
     hilfe: u8,
-    /// the clouds of the smoke launchers: where, since when (s)
-    pub nebel: Vec<(Vec3, f64)>,
+    /// the clouds of the smoke launchers and grenades (nebel.rs), what of them hides something in this tick, what stirs them
+    pub nebel: Vec<Nebelwolke>,
+    pub nebelbild: Arc<Nebelbild>,
+    pub wirbel: Wirbelfeld,
+    /// hand grenades in the air and on the ground (wurf.rs), how many were thrown in all
+    pub wuerfe: [Option<crate::wurf::Geworfen>; crate::wurf::PLAETZE],
+    pub geworfen: u32,
     /// the jets' flares; the air they may use (the training area's: None elsewhere)
     pub fackeln: Vec<Fackel>,
     fackel: u32,
@@ -221,14 +233,6 @@ const FEUER: f64 = 0.035;
 /// ammunition goes up below this health
 const ZUENDET: f64 = 0.40;
 
-/// how long smoke stands (s), how far it reaches round its middle
-pub const NEBEL_DAUER: f64 = 22.0;
-
-pub fn nebel_radius(t: f64) -> f64 {
-    let u = (t / 1.6).min(1.0);
-    (2.0 + 5.0 * u * (2.0 - u)) * if t > NEBEL_DAUER - 5.0 { 0.4 + 0.12 * (NEBEL_DAUER - t) } else { 1.0 }
-}
-
 /// how long the crew mends something (s)
 pub fn flickzeit(f: Flick, b: &Bauart) -> f64 {
     match f {
@@ -258,9 +262,14 @@ impl Gefecht {
             seil: None,
             bruecken: Vec::new(),
             ladung: crate::ladung::Ladung::default(),
+            raeumen: Default::default(),
             ansage: None,
             hilfe: 0,
             nebel: Vec::new(),
+            nebelbild: Arc::default(),
+            wirbel: Wirbelfeld::default(),
+            wuerfe: Default::default(),
+            geworfen: 0,
             fackeln: Vec::new(),
             fackel: 0,
             luftraum: None,
@@ -321,8 +330,8 @@ impl Gefecht {
                 ort.y = h.point.y + 0.02;
             }
             // (a helicopter begins the fight in the air: on the ground it would be a target)
-            // (a jet waits for its pilot)
-            let luft = kampf && self.bau[art.nr()].luft.as_ref().is_some_and(|f| f.jet.is_none());
+            // (a jet waits for its pilot, so does what came with the model list)
+            let luft = kampf && !art.wartet() && self.bau[art.nr()].luft.is_some();
             if luft {
                 ort.y += 38.0;
             }
@@ -340,11 +349,14 @@ impl Gefecht {
         }
         self.geschosse.clear();
         self.nebel.clear();
+        self.wirbel.leeren();
+        self.wuerfe = Default::default();
         self.fackeln.clear();
         self.zielflug = None;
         self.schirme = Default::default();
         self.aufklaerung = Default::default();
         self.seil = None;
+        self.raeumen.legen();
         for b in self.bruecken.drain(..) {
             sim.remove(b.koerper);
         }
@@ -379,12 +391,50 @@ impl Gefecht {
         self.panzer.iter().map(|p| p.als_ziel(sim)).collect()
     }
 
-    fn melden(&mut self, was: Was, ort: Vec3, normal: Vec3, richtung: Vec3, panzer: Option<usize>) {
+    /// the number of the last thing that happened
+    pub(crate) fn vorfall_nr(&self) -> u32 {
+        self.vorfall
+    }
+
+    pub(crate) fn melden(&mut self, was: Was, ort: Vec3, normal: Vec3, richtung: Vec3, panzer: Option<usize>) {
         self.vorfall += 1;
         if self.vorfaelle.len() >= VORFAELLE {
             self.vorfaelle.remove(0);
         }
         self.vorfaelle.push(Vorfall { nr: self.vorfall, was, ort, normal, richtung, panzer: panzer.map(|p| p as u8), mass: 1.0, ladung: 0.0, gruppe: None, zu_fuss: false });
+    }
+
+    /// the smoke of this tick: what burns on, what goes out, what the rotors and the vehicles in it stir, where it is now
+    fn nebeln(&mut self, sim: &Simulation, ziele: &[Ziel]) {
+        for w in self.nebel.iter_mut() {
+            w.seit += DT;
+            if w.hang.is_none() {
+                // (it goes along the ground: how that slopes over the first metres downwind)
+                let hoch = |x: f64, z: f64| sim.world().ray_cast(w.ort + Vec3::new(x, 25.0, z), -Vec3::Y, 60.0, &Filter::mask(EBENE_WELT)).map_or(w.ort.y, |(_, h)| h.point.y);
+                let steil = |a: f64, b: f64, weit: f64| ((a - b) / weit).clamp(-0.3, 0.3);
+                w.hang = Some([steil(hoch(14.0, 0.0), hoch(-6.0, 0.0), 20.0), steil(hoch(0.0, 12.0), hoch(0.0, -8.0), 20.0)]);
+            }
+        }
+        self.nebel.retain(|w| w.seit < crate::nebel::DAUER);
+        let mut ruehrt = Vec::new();
+        for (i, (p, z)) in self.panzer.iter().zip(ziele).enumerate() {
+            let ort = z.lage.pos;
+            if let Some(f) = p.flug.as_ref().filter(|f| f.jet.is_none() && !p.zerstoert()) {
+                // (the air under a rotor, near the ground: the faster it flies, the more of it stays behind over the ground)
+                let v = z.tempo.length();
+                let stark = (1.0 - f.ueber / 22.0).clamp(0.0, 1.0) * ((f.dreht - 0.55) / 0.4).clamp(0.0, 1.0) * if f.luft { 1.0 } else { 0.5 } * (1.4 - v / 14.0).clamp(0.0, 1.0);
+                if let (true, Some(l)) = (stark > 0.05, p.bau.luft.as_ref()) {
+                    ruehrt.push(Ruehrt::rotor(i, Vec3::new(ort.x, ort.y - f.ueber, ort.z), f.ueber, l.rotor_r, l.sinn, stark));
+                }
+            } else if p.flug.is_none() && !z.wrack && z.tempo.length() > 1.5 && self.nebelbild.nahe(ort, 4.0) {
+                ruehrt.push(Ruehrt::fahrzeug(i, ort, 2.0 * p.bau.halb.x, z.tempo));
+            }
+        }
+        self.wirbel.tick(&ruehrt);
+        let saeulen: Vec<Saeule> = self.panzer.iter().zip(ziele).filter_map(|(p, z)| crate::nebel::saeule(&p.bau, &z.lage, p.schaden.ende.as_ref())).collect();
+        if !(self.nebel.is_empty() && saeulen.is_empty() && self.nebelbild.ballen.is_empty()) {
+            self.nebelbild = Arc::new(Nebelbild::neu(&self.nebel, &saeulen, self.uhr as f64 * DT, &self.wirbel.liste));
+        }
     }
 
     /// before the physics' step.  `spieler`: his hands, where he sits in a tank
@@ -397,11 +447,8 @@ impl Gefecht {
             self.noch_nicht(b);
         }
         let ziele = self.ziele(sim);
-        for w in self.nebel.iter_mut() {
-            w.1 += DT;
-        }
-        self.nebel.retain(|w| w.1 < NEBEL_DAUER);
-        let wolken: Vec<(Vec3, f64)> = self.nebel.iter().map(|w| (w.0 + Vec3::new(0.0, 2.2, 0.0), nebel_radius(w.1))).collect();
+        self.nebeln(sim, &ziele);
+        let wolken = self.nebelbild.clone();
         let hinweise = self.hinweise();
         for i in 0..self.panzer.len() {
             if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
@@ -413,8 +460,8 @@ impl Gefecht {
                     let geschosse = &self.geschosse;
                     self.zielflug.as_mut().map(|z| z.auftrag(&mut self.panzer[i], sim, geschosse))
                 }
-                // (no crew of its own flies a jet)
-                None if self.an && !self.panzer[i].zerstoert() && self.panzer[i].jet().is_none() => {
+                // (no crew of its own flies a jet or takes what only waits on the park)
+                None if self.an && !self.panzer[i].zerstoert() && !self.panzer[i].bau.art.wartet() => {
                     let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
                     Some(self.ki[i].tick(&bild))
                 }
@@ -431,7 +478,7 @@ impl Gefecht {
             if let Some(j) = p.flug.as_mut().and_then(|f| f.jet.as_mut()) {
                 j.raum = luftraum;
             }
-            p.wolken.clone_from(&wolken);
+            p.wolken = wolken.clone();
             p.vor_schritt(sim, &ziele, hand);
             if p.wirft && p.jet().is_some() {
                 // (a group of them out of both dispensers, down and to the sides)
@@ -446,15 +493,13 @@ impl Gefecht {
             } else if p.wirft {
                 // (they burst some thirty metres off, in a half circle where the launchers point)
                 let t = turm_iso(&p.bau, &p.lage(sim), p.turm);
-                let n = p.bau.nebel.len();
-                for k in (0..n).step_by(n.div_ceil(8)) {
-                    let (o, gier, _) = p.bau.nebel[k];
+                for (k, (o, gier)) in crate::nebel::salve(&p.bau.nebel).into_iter().enumerate() {
                     let d = t.rot.rotate(crate::panzer::dreh([gier, 0.0]).rotate(crate::panzer::VORN));
                     let mut q = t.transform_point(o) + Vec3::new(d.x, 0.0, d.z) * (26.0 + 5.0 * (k % 3) as f64);
                     if let Some((_, h)) = sim.world().ray_cast(q + Vec3::new(0.0, 25.0, 0.0), -Vec3::Y, 90.0, &Filter::mask(EBENE_WELT)) {
                         q.y = h.point.y;
                     }
-                    self.nebel.push((q, 0.0));
+                    self.nebel.push(Nebelwolke::neu(q));
                 }
             }
             laute.append(&mut p.laute);
@@ -476,6 +521,8 @@ impl Gefecht {
         self.kuppeln(sim);
         self.laden(sim, spieler.is_some());
         self.legen(sim);
+        self.schnur_tick(sim, laute);
+        self.minen_tick(sim, laute);
         if self.uhr.is_multiple_of(60) {
             self.versorgen(sim);
         }
@@ -487,10 +534,11 @@ impl Gefecht {
         }
         self.fackeln.retain(|f| f.seit < FACKEL_DAUER);
         self.fliegen(sim, laute);
+        self.wuerfe_tick(sim, laute);
         // ---- who is left
         if self.an && self.sieger.is_none() {
-            // (an empty jet at its place does not fight)
-            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && (p.jet().is_none() || spieler.is_some() && i == self.mein));
+            // (an empty jet at its place does not fight, nor does what waits on the park)
+            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && (!p.bau.art.wartet() || spieler.is_some() && i == self.mein));
             match (lebt(0), lebt(1)) {
                 (true, false) => self.sieger = Some(0),
                 (false, true) => self.sieger = Some(1),
@@ -575,8 +623,17 @@ impl Gefecht {
                 }
             }
         }
+        // (the barracks' workshop mends who stands on one of its lanes, of whichever side: kaserne.rs)
+        for (k, q) in self.panzer.iter_mut().enumerate() {
+            let hier = q.lage(sim).pos;
+            let steht = !q.zerstoert() && q.fahrt.abs() < 0.6 && !q.flug.as_ref().is_some_and(|f| f.luft);
+            if steht && crate::kaserne::werkstatt(hier.x, hier.z).is_some() && q.reparieren() && k == self.mein {
+                mein |= 4;
+            }
+        }
         match (self.hilfe, mein) {
             (a, b) if a == b => {}
+            (_, b) if b & 4 != 0 => self.ansage = Some("Die Werkstatt repariert …"),
             (_, 0) => self.ansage = Some("Fertig: weiter geht es."),
             (_, 1) => self.ansage = Some("Munition wird aufgefüllt …"),
             _ => self.ansage = Some("Die Besatzung des Bergepanzers repariert …"),
@@ -965,7 +1022,7 @@ impl Gefecht {
         }
         // ---- the player reads of it ((military wave 2) also of what he fired on foot)
         if (i == self.mein || g.von == self.mein || g.von == ZU_FUSS) && !gewehr {
-            self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && g.von != ZU_FUSS, zu_fuss: g.von == ZU_FUSS, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0) });
+            self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && g.von != ZU_FUSS, zu_fuss: g.von == ZU_FUSS, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0), her: d * -1.0 });
         }
     }
 
@@ -983,7 +1040,7 @@ impl Gefecht {
 
     /// a blast: thin steel near by gives way, tyres burst, a track may tear, a sight cracks; thick armour hardly feels it.  `an`: the one it
     /// went off at
-    fn sprengen(&mut self, sim: &mut Simulation, ort: Vec3, w: &Waffe, von: usize, an: Option<usize>, nr: u32, laute: &mut Vec<Laut>) {
+    pub(crate) fn sprengen(&mut self, sim: &mut Simulation, ort: Vec3, w: &Waffe, von: usize, an: Option<usize>, nr: u32, laute: &mut Vec<Laut>) {
         self.melden(Was::Sprengung, ort, Vec3::Y, Vec3::Y, an);
         self.gross(w.spreng);
         if let Some(v) = self.vorfaelle.last_mut() {
@@ -1040,7 +1097,7 @@ impl Gefecht {
             }
             if an != Some(i) && (i == self.mein || von == self.mein || von == ZU_FUSS) && (stark > 0.03 || riss) {
                 let ende = aus.then_some(if brennt { Ende::Ausgebrannt } else { Ende::Beschaedigt });
-                self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && von != ZU_FUSS, zu_fuss: von == ZU_FUSS, art, ausgang: Ausgang::Gesprengt, platte: String::new(), wirksam: 0.0, winkel: 0.0, teile, kette: riss, ende });
+                self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && von != ZU_FUSS, zu_fuss: von == ZU_FUSS, art, ausgang: Ausgang::Gesprengt, platte: String::new(), wirksam: 0.0, winkel: 0.0, teile, kette: riss, ende, her: (ort - l.pos).normalize_or_zero() });
             }
         }
     }

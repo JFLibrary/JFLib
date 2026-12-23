@@ -56,7 +56,7 @@ pub fn bilder(st: &mut Studio, dir: &str, w: u32, h: u32, will: &dyn Fn(&str) ->
     // (the vehicle park's concrete: on the heath the heather hides who lies)
     let ort = g.ort(-120.0, 790.0);
     let mut fehler = 0;
-    for (name, _) in DATEIEN {
+    for &(name, _) in DATEIEN {
         if !will(&format!("soldat_{name}")) {
             continue;
         }

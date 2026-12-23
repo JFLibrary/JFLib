@@ -1,0 +1,51 @@
+// (Munster) Panzerung und innere Teile des Pionierpanzers EBG (PANZER.md), in Millimetern: die Wanne des AMX-30 (amx30_panzerung.jfs), darauf der
+// Aufbau gegen Maschinengewehre und Splitter.  Arm und Schild bewegen sich und zählen nicht.
+let KOERPER = [
+  // die Wanne zwischen den Ketten: vorn, dahinter der Motorraum
+  {gruppe: "wanne", art: "zy", von: -0.945, bis: 0.945, punkte: [[-0.640, 0.440], [2.600, 0.440], [3.260, 0.960], [1.900, 1.500], [-0.640, 1.500]],
+   platten: ["Wannenboden", "Unterbug", "Bugplatte", "Wannendach", "Zwischenwand"], dicke: [15, 60, 80, 15, 5], seite: 35, seitenname: "untere Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -0.945, bis: 0.945, punkte: [[-3.300, 0.780], [-2.980, 0.440], [-0.640, 0.440], [-0.640, 1.500], [-3.240, 1.500], [-3.300, 1.440]],
+   platten: ["Heck unten", "Wannenboden", "Zwischenwand", "Motordeck", "Heck", "Heck"], dicke: [20, 15, 5, 12, 25, 30], seite: 30, seitenname: "untere Wannenseite"},
+  // die Kästen über den Ketten: die senkrechte Wand, darüber die Schräge zum Dach
+  {gruppe: "wanne", art: "zy", von: -1.150, bis: 1.150, punkte: [[-0.640, 1.100], [2.907, 1.100], [2.353, 1.320], [-0.640, 1.320]],
+   platten: ["Kettenraum", "Bugplatte", "Wannenseite", "Zwischenwand"], dicke: [12, 80, 5, 5], seite: 45, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.150, bis: 1.150, punkte: [[-3.300, 1.100], [-0.640, 1.100], [-0.640, 1.320], [-3.300, 1.320]],
+   platten: ["Kettenraum", "Zwischenwand", "Wannenseite", "Heck"], dicke: [12, 5, 5, 30], seite: 30, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.085, bis: 1.085, punkte: [[-3.300, 1.320], [2.353, 1.320], [1.900, 1.500], [-3.240, 1.500], [-3.300, 1.440]],
+   platten: ["Wannenseite", "Bugplatte", "Wannendach", "Heck", "Heck"], dicke: [5, 80, 14, 25, 30], seite: 40, seitenname: "Wannenseite"},
+  // ---- der Aufbau in Scheiben: vorn links läuft seine Ecke zurück, die linke Wand neigt sich oben nach innen; darunter der Keil über dem Bugdach
+  {gruppe: "wanne", art: "zy", von: -0.600, bis: 0.860, punkte: [[-0.620, 1.500], [2.057, 1.500], [1.660, 2.120], [-0.560, 2.120], [-0.620, 2.060]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck", "Aufbauheck"], dicke: [15, 40, 15, 18, 20], seite: 25, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: -0.600, bis: 0.860, punkte: [[1.900, 1.500], [2.110, 1.417], [2.057, 1.500]],
+   platten: ["Bugplatte", "Aufbaufront", "Zwischenwand"], dicke: [5, 40, 5], seite: 25, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 0.860, bis: 1.010, punkte: [[-0.620, 1.500], [2.025, 1.500], [2.025, 1.549], [1.660, 2.120], [-0.560, 2.120], [-0.620, 2.060]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaufront", "Aufbaudach", "Aufbauheck", "Aufbauheck"], dicke: [15, 35, 40, 15, 18, 20], seite: 25, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.010, bis: 1.110, punkte: [[-0.620, 1.320], [1.733, 1.320], [1.733, 2.006], [1.699, 2.060], [-0.620, 2.060]],
+   platten: ["Wannenseite", "Aufbaufront", "Aufbaufront", "Aufbauseite", "Aufbauheck"], dicke: [5, 35, 40, 25, 20], seite: 25, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.110, bis: 1.160, punkte: [[-0.620, 1.320], [1.558, 1.320], [1.558, 1.850], [-0.620, 1.850]],
+   platten: ["Wannenseite", "Aufbaufront", "Aufbauseite", "Aufbauheck"], dicke: [5, 35, 25, 20], seite: 25, seitenname: "Aufbauseite"},
+  // ---- vorn rechts der Kasten unter dem Arm, darauf seine Säule; auf dem Bugdach das Seilfenster der Winde
+  {gruppe: "wanne", art: "zy", von: -1.500, bis: -0.612, punkte: [[1.050, 1.500], [1.960, 1.500], [1.960, 1.590], [1.050, 1.590]],
+   platten: ["Wannendach", "Baggersockel", "Baggersockel", "Baggersockel"], dicke: [5, 15, 15, 15], seite: 15, seitenname: "Baggersockel"},
+  {gruppe: "wanne", art: "zy", von: -1.500, bis: -1.150, punkte: [[1.050, 1.116], [1.960, 1.116], [1.960, 1.500], [1.050, 1.500]],
+   platten: ["Kotflügel", "Baggersockel", "Zwischenwand", "Baggersockel"], dicke: [4, 15, 4, 12], seite: 15, seitenname: "Baggersockel"},
+  {gruppe: "wanne", art: "zy", von: -0.240, bis: 0.240, punkte: [[2.500, 1.262], [3.120, 1.016], [3.120, 1.300], [3.020, 1.340], [2.760, 1.340]],
+   platten: ["Bugplatte", "Seilfenster", "Seilfenster", "Seilfenster", "Seilfenster"], dicke: [5, 30, 20, 20, 20], seite: 25, seitenname: "Seilfenster"},
+  // ---- der Ring des Kommandanten mit seinem Deckel, das MG in seiner Wiege
+  {gruppe: "turm", art: "xz", von: -0.020, bis: 0.100, punkte: [[-0.166, -0.420], [0.166, -0.420], [0.400, -0.186], [0.400, 0.146], [0.166, 0.380], [-0.166, 0.380], [-0.400, 0.146], [-0.400, -0.186]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [20, 20, 20, 20, 20, 20, 20, 20], seite: 15, seitenname: "Kuppel"},
+  {gruppe: "rohr", art: "zy", von: -0.060, bis: 0.200, punkte: [[-0.300, -0.120], [0.240, -0.120], [0.240, 0.070], [-0.300, 0.070]],
+   platten: ["Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Maschinengewehr"},
+]
+let MODULE = [
+  // ---- in der Wanne
+  {name: "motor", gruppe: "wanne", lo: [-0.620, 0.520, -2.050], hi: [0.620, 1.400, -0.760]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.840, 0.620, -3.120], hi: [0.840, 1.340, -2.200]},
+  {name: "tank", gruppe: "wanne", lo: [0.960, 1.115, -2.950], hi: [1.135, 1.310, -0.760]},
+  {name: "tank", gruppe: "wanne", lo: [-1.135, 1.115, -2.950], hi: [-0.960, 1.310, -0.760]},
+  // ---- im Aufbau: hinten links die Sprengladungen und die Gurte des MGs, die Winkelspiegel des Fahrers unter der Dachkante; im Ring das MG
+  {name: "munition", gruppe: "wanne", lo: [0.560, 1.560, -0.540], hi: [0.980, 1.900, -0.100], abblasen: true},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.280, -0.015, -0.300], hi: [0.280, 0.050, 0.260]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.040, -0.080, -0.200], hi: [0.040, 0.060, 0.220]},
+  {name: "optik", gruppe: "wanne", lo: [0.420, 2.030, 1.420], hi: [0.840, 2.110, 1.620]},
+]

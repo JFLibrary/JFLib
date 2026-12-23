@@ -1,0 +1,68 @@
+// (Munster) Der amerikanische Bergepanzer M88A2 Hercules als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm,
+// rohr, gelenk_..., auf); dazu lot=0: der Haken bleibt im Bezug des Auslegers (sonst hängt er senkrecht, wie ihn das Spiel zeigt; m88a2_hercules_masse.jfs).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let am = import("abrams_material.jfs")
+let vm = import("m1150_abv_material.jfs")
+let em = import("m88a2_hercules_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("m88a2_hercules_masse.jfs")
+let f = import("m88a2_hercules_fahrwerk.jfs")
+let wa = import("m88a2_hercules_wanne.jfs")
+let sc = import("m88a2_hercules_schild.jfs")
+let kr = import("m88a2_hercules_kran.jfs")
+let wf = import("m88a2_hercules_waffe.jfs")
+let am_w = import("abrams_wanne.jfs")
+let wr = import("m88a2_hercules_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+am.all()
+vm.all()
+em.all()
+wf.pruefe()
+
+let teile = int(params.get("teile", 0)) == 1
+let wert = fn(n) { for g in M.GELENKE { if g.name == n { return float(params.get("gelenk_${n}", int(params.get("auf", 0)) == 1 ? g.bis : g.ruhe)) } }; return 0.0 }
+
+fn gelenk(n) {
+  if n == "schild" { return sc.gelenk() }
+  if n == "fahrerluke" || n == "dachluke" { return wa.luke(n) }
+  if n != "haken" || teile { return kr.gelenk(n) }
+  // (für die Bilder: die Stränge so lang, wie der Haken unten ist; das Spiel zeichnet sie selbst)
+  let w = wert("haken")
+  let l = kr.haken(w)
+  if int(params.get("lot", 1)) == 0 { return l }
+  let r = wert("ausleger")
+  return [{m: t.m.move(0, -w, 0).rotate_x(-r).move(0, w, 0), mat: t.mat, name: t.name} for t in l]
+}
+
+// was mit Absicht ineinander steckt: die Faltenbälge des Schilds in ihren Zylindern im Bug, die Seile in den Rollen
+model.allow("gelenk schild faltenbaelge", "wanne *")
+model.allow("gelenk haken *", "gelenk ausleger *")
+
+let T = {wanne: wa.wanne, turm: wf.turm, rohr: wf.rohr, lauf: wf.lauf, luke: wf.luke, antenne: am_w.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge,
+  gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "M88A2 Hercules", {antrieb: "kette"})
+bau.kameras(M, 8.3)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [17.0, 1.9, 0.2], [0.0, 1.5, 0.2], 32)
+kam("flanke_r", [-17.0, 1.9, 0.2], [0.0, 1.5, 0.2], 32)
+kam("schraeg_r", [-6.6, 3.3, 8.6], [-0.2, 1.4, 0.8], 40)
+kam("spieler", [5.0, 1.7, 6.2], [0.2, 1.6, 0.9], 62)
+kam("schild", [3.0, 1.9, 7.6], [0.2, 0.9, 3.9], 40)
+kam("schild_seite", [4.6, 1.0, 4.6], [0.3, 0.8, 3.7], 38)
+kam("aufbau", [4.6, 3.6, 4.8], [0.4, 2.1, 1.4], 38)
+kam("tuer", [4.4, 2.2, 1.6], [1.2, 1.8, 0.4], 44)
+kam("kopf", [-3.6, 3.8, -6.0], [-0.2, 2.6, -2.6], 38)
+kam("deck_h", [2.6, 4.4, -6.0], [0.1, 1.7, -2.4], 38)
+kam("waffe", [2.2, 3.9, 2.8], [0.0, 2.9, 0.4], 34)
+kam("dach", [1.4, 7.0, 3.6], [0.0, 2.4, 0.4], 42)
+kam("weit", [-13.0, 4.0, 13.0], [0.0, 3.0, 1.6], 44)
+kam("weit_s", [-22.0, 4.0, 2.0], [0.0, 3.6, 2.0], 32)
+kam("unten", [3.6, 0.22, 7.4], [0.0, 0.9, 2.4], 52)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 0.45, M.SEHSCHLITZ[2] + 3.0], 70)
+kam("auge_optik", [M.TURM_X + M.OPTIK[0], M.DACH + M.ZAPFEN[0] + M.OPTIK[1], M.TURM_Z + M.ZAPFEN[1] + M.OPTIK[2]], [M.TURM_X, M.DACH + M.ZAPFEN[0] + M.OPTIK[1], 12.0], 30)
+model.budget(700000)

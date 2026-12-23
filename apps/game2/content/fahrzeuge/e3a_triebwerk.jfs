@@ -1,0 +1,94 @@
+// (Munster) Die vier schlanken Triebwerke der E-3A unter dem Flügel: vorn die kurze dicke Haube des Bläsers mit blanker Lippe, dahinter ihr Austritt rundum,
+// dann der schmale Kern mit der Düse; der Bläser dreht sich (Gelenk "propeller ..."), der Stiel trägt sie weit vor der Vorderkante.
+
+let M = import("e3a_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let pf = import("pegasus_form.jfs")
+let fo = import("e3a_form.jfs")
+let ze = import("e3a_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let zwei = pf.zwei
+
+/// wo die Lippe vorn sitzt: x, y, z; innen, außen
+let ORTE = [[8.300, 1.800, 4.300], [14.350, 2.560, -0.200]]
+/// die Hülle außen, z hinter der Lippe: die Haube des Bläsers, der Kern
+let HAUBE = [[-0.180, 0.652], [-0.420, 0.690], [-0.800, 0.712], [-1.250, 0.708], [-1.620, 0.680], [-1.900, 0.640]]
+let KERN = [[-1.700, 0.500], [-2.000, 0.530], [-2.600, 0.545], [-3.200, 0.530], [-3.800, 0.490], [-4.350, 0.430], [-4.700, 0.392]]
+fn _r(L, z) {
+  for i in 0..len(L) - 1 { let a = L[i]; let b = L[i + 1]; if z <= a[0] && z >= b[0] { return a[1] + (b[1] - a[1]) * (a[0] - z) / (a[0] - b[0]) } }
+  return z > L[0][0] ? L[0][1] : L[len(L) - 1][1]
+}
+/// ein Triebwerk im Bezug seiner Lippe, die Achse z, nach vorn +z
+fn gondel() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // die Lippe, die Haube, innen der Kanal
+  add(um_z([[0.520, -0.240], [0.528, -0.140], [0.548, -0.055], [0.578, -0.008], [0.602, 0.0], [0.624, -0.024], [0.642, -0.090], [0.652, -0.180], [0.642, -0.240]], 32, 45), ze.BLANK, "lippe")
+  add(um_z([[q[1], q[0]] for q in HAUBE] + [[0.622, -1.900], [0.630, -1.300], [0.632, -0.180]], 32, 45), ze.L, "haube")
+  add(um_z([[0.528, -0.180], [0.542, -0.180], [0.542, -1.060], [0.518, -1.060], [0.516, -0.700], [0.514, -0.420]], 32, 45), ze.SCHACHT, "kanal")
+  // hinter dem Bläser: Dunkel und Leitschaufeln, der Austritt des Bläsers
+  add(um_z([[0, -1.010], [0.525, -1.010], [0.525, -0.980], [0, -0.980]], 32), ze.DUNKEL, "dunkel")
+  add(geom.merge([kiste(-0.007, 0.16, -0.055, 0.007, 0.522, 0.055).rotate_y(14).move(0, 0, -0.920).rotate_z(360.0 * k / 18) for k in 0..18] + [um_z([[0.140, -0.990], [0.190, -0.990], [0.190, -0.850], [0.140, -0.850]], 22, 35)]), ze.STAHL, "leitschaufeln")
+  add(um_z([[0.480, -1.640], [0.634, -1.640], [0.634, -1.600], [0.480, -1.600]], 32), ze.DUNKEL, "austritt dunkel")
+  add(geom.merge([kiste(-0.010, 0.490, -1.840, 0.010, 0.632, -1.610).rotate_z(360.0 * k / 16 + 11) for k in 0..16]), ze.STAHL, "austritt stege")
+  // der Kern, die Düse, der Kegel
+  add(um_z([[0.380, -1.680], [0.470, -1.690]] + [[q[1], q[0]] for q in KERN] + [[0.372, -4.700], [0.380, -3.600]], 32, 45), ze.L, "kern")
+  add(um_z([[0.384, -4.640], [0.388, -4.720], [0.366, -4.900], [0.340, -5.050], [0.326, -5.050], [0.346, -4.900], [0.366, -4.640]], 32, 45), "pegasus_heiss", "duese")
+  add(um_z([[0, -4.720], [0.370, -4.720], [0.370, -4.690], [0, -4.690]], 28), ze.DUNKEL, "duese innen")
+  add(um_z([[0, -4.710], [0.190, -4.710], [0.196, -4.790], [0.165, -4.950], [0.105, -5.110], [0.045, -5.200], [0, -5.206]], 24, 45), "pegasus_heiss", "kegel")
+  add(geom.merge([kiste(-0.008, 0.170, -4.850, 0.008, 0.362, -4.730).rotate_z(360.0 * k / 6 + 9) for k in 0..6]), ze.STAHL, "streben")
+  // Fugen, Klinken, Einlässe, das rote Band der Gefahr
+  let f = []
+  for q in [[HAUBE, -0.560], [HAUBE, -1.440], [KERN, -2.420], [KERN, -3.420], [KERN, -4.300]] { let r = _r(q[0], q[1]); f.push(um_z([[r - 0.005, q[1] - 0.007], [r + 0.0026, q[1]], [r - 0.005, q[1] + 0.007]], 32, 60)) }
+  for w in [-88, 92, 182] {
+    f.push(geom.sweep(profile.circle(0.0046, 3), [[_r(HAUBE, z) * math.cos_deg(w), _r(HAUBE, z) * math.sin_deg(w), z] for z in [-0.58, -0.80, -1.25, -1.42]], false, 60))
+    f.push(geom.sweep(profile.circle(0.0046, 3), [[_r(KERN, z) * math.cos_deg(w), _r(KERN, z) * math.sin_deg(w), z] for z in [-2.44, -2.60, -3.20, -3.40]], false, 60))
+  }
+  add(geom.merge(f), ze.FUGE, "fugen")
+  let k = []
+  for z in [-0.72, -1.02, -1.32] { k.push(kiste(-0.036, _r(HAUBE, z) - 0.005, z - 0.055, 0.036, _r(HAUBE, z) + 0.008, z + 0.055).bevel(0.003, 1).rotate_z(180)) }
+  for z in [-2.60, -2.95, -3.30] { k.push(kiste(-0.034, _r(KERN, z) - 0.005, z - 0.050, 0.034, _r(KERN, z) + 0.008, z + 0.050).bevel(0.003, 1).rotate_z(180)) }
+  add(geom.merge(k), ze.STAHL, "klinken")
+  add(geom.merge([um_z([[0, 0], [0.058, 0], [0.058, 0.12], [0.046, 0.145], [0.040, 0.145], [0.040, 0.02], [0, 0.02]], 14, 40).scale(1.5, 1, 1).move(0, _r(KERN, -2.90) + 0.034, -2.90).rotate_z(w) for w in [70, -70, 150]]), ze.FELD, "hutzen")
+  add(um_z([[0.700, -0.660], [0.7125, -0.674], [0.7155, -0.712], [0.704, -0.730]], 32, 45), "pegasus_rot", "band")
+  return t
+}
+/// der Stiel von der Gondel zum Flügel: vorn auf der Haube flach, hinten unter der Vorderkante
+fn stiel(k) {
+  let o = ORTE[k]
+  let s = pf.schnitt(fo.FLUEGEL, o[0])
+  let yw = pf.auf(fo.FLUEGEL, o[0], s[2] - 1.60, -1).y
+  let u = [
+    [[o[0], o[1] + 0.360, o[2] - 1.300], [o[0], o[1] + 0.300, o[2] - 4.550], 0.270, [1, 0, 0]],
+    [[o[0], o[1] + 0.700, o[2] - 1.500], [o[0], o[1] + 0.660, o[2] - 5.250], 0.290, [1, 0, 0]],
+    [[o[0], s[1] - 0.200, s[2] + 0.62], [o[0], yw + 0.100, s[2] - 2.55], 0.290, [1, 0, 0]],
+    [[o[0], s[1] + 0.055, s[2] + 0.16], [o[0], s[1] + 0.055, s[2] - 1.70], 0.250, [1, 0, 0]],
+  ]
+  let t = [teil(lw.fluegel(u, 9, 42), ze.L, "stiel")]
+  t.push(teil(lw.nasenleiste([u[1], u[2]], 0.05, 0.005, 4), ze.BLANK, "stielnase"))
+  // (an den inneren sitzt der Einlauf des Verdichters für die Kabinenluft auf der Haube)
+  if k == 0 { t.push(teil(geom.merge(um_z([[0.070, 0], [0.090, 0.02], [0.110, -0.02], [0.120, -0.20], [0.105, -0.90], [0, -1.30], [0, -0.30], [0.070, -0.30]], 18, 45)).move(o[0], o[1] + 0.800, o[2] - 0.860), ze.L, "verdichter")) }
+  return t
+}
+/// eine Gondel (links) an ihrem Platz, ohne den Stiel; der Stiel dazu
+fn an_ort(k) { let o = ORTE[k]; return [teil(q.m.move(o[0], o[1], o[2]), q.mat, "triebwerk ${NAMEN[k]} ${q.name}") for q in gondel()] }
+fn stiel_an_ort(k) { return [teil(q.m, q.mat, "triebwerk ${NAMEN[k]} ${q.name}") for q in stiel(k)] }
+let NAMEN = ["innen", "aussen"]
+fn teile() { return [teil(zwei(q.m), q.mat, q.name) for q in an_ort(0) + stiel_an_ort(0) + an_ort(1) + stiel_an_ort(1)] }
+/// der Bläser: die Haube mit ihrer Spirale, 20 verdrehte Schaufeln; die Achse z, nach vorn +z
+fn blaeser() {
+  let t = [teil(um_z([[0, -0.110], [0.165, -0.110], [0.165, -0.015], [0.152, 0.050], [0.112, 0.138], [0.056, 0.200], [0.021, 0.222], [0, 0.227]], 28, 45), ze.DUNKEL, "haube")]
+  let sch = lw.fluegel([
+    [[-0.040, 0.145, 0.044], [0.040, 0.145, -0.068], 0.020, [0.80, 0, 0.60]],
+    [[-0.076, 0.330, 0.048], [0.076, 0.330, -0.056], 0.013, [0.55, 0, 0.83]],
+    [[-0.098, 0.504, 0.036], [0.098, 0.504, -0.036], 0.009, [0.33, 0, 0.94]]], 5, 40)
+  t.push(teil(geom.merge([sch.rotate_z(360.0 * k / 18) for k in 0..18]), ze.STAHL, "schaufeln"))
+  let sp = []
+  for k in 0..13 { let u = k / 12.0; let r = 0.024 + 0.120 * u; let z = 0.226 - 0.112 * u - 0.092 * u * u * u; let w = 40 + 300 * u; sp.push([r * math.cos_deg(w), r * math.sin_deg(w), z + 0.003]) }
+  t.push(teil(geom.sweep(profile.circle(0.008, 5), sp, false, 60), ze.WEISS, "spirale"))
+  return t
+}
+fn gelenk(name) { let l = blaeser(); return lw.teile(name.ends_with("rechts") ? lw.rechts(l) : l, "gelenk ${name}") }

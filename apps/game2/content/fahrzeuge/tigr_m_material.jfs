@@ -1,0 +1,8 @@
+// (Munster) Was der Tigr-M außer den Farben des KamAZ (kamaz_fahrerhaus.jfs, kamaz_5350_material.jfs: derselbe grüne Anstrich, Planen, MG, Wracks) braucht:
+// das dicke, grünliche Glas, die rote Farbe des Feuerlöschers, die Säcke auf dem Dach.
+let _defs = [
+  ["tigr_m_scheibe", {color: "#86a096", roughness: 0.05, alpha: 0.30}],
+  ["tigr_m_rot_lack", {texture: "paint", color: "#8c2a20", tile: 0.6, wear: 0.3, seed: 341}],
+  ["tigr_m_ruck", {texture: "linen", color: "#4a4a36", tile: 0.4, wear: 0.4, count: 72, seed: 342}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

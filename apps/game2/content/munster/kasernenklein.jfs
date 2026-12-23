@@ -1,0 +1,278 @@
+// (Munster) Die kleinen Dinge der Kaserne, je art eines; der Fuß auf y = 0, mittig, vorn +z.  Größere stehen auch in masse.jfs.
+//
+//   bank             eine Bank, 1,8 m             radstand       ein Fahrradstand mit Dach, 4 x 2 m, vier Räder darin
+//   muell            Müllbehälter in ihrer Nische, 4,2 x 1,7 m   mast   ein Fahnenmast ohne Fahne, 10 m
+//   hecke            ein Stück Hecke, 5 x 0,9 x 1,1 m            wegweiser   vier Schilder an einem Pfosten
+//   tisch            ein Tisch mit zwei Bänken    huette         eine offene Hütte mit Tischen, davor der Grill, 7 x 5 m
+//   ballkorb         ein Tor, 5 x 2 m             wegelampe      eine Lampe für die Wege, 4,2 m
+//   tafel            ein Schaukasten              hydrant
+//   die Hindernisbahn: huerden (6 x 5 m), eskaladierwand (4 m), balken (8 m), kriechbahn (4 x 8 m), klettergeruest (5 m), reifenbahn (3 x 6 m)
+//   modeltool kasernenklein.jfs --param art=bank --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+// ein liegendes Brett entlang x: die Maserung mit ihm
+let brett = fn(x0, y0, z0, x1, y1, z1, f = 0.0) { return w.laengs(kasten(x0, y0, z0, x1, y1, z1, f)) }
+let art = params.get("art", "bank")
+let s = b.neu()
+let auge = [4, 1.7, 5]
+let ziel = [0, 0.8, 0]
+let nur = fn(l) { mat.nimm(l) }
+
+fn tischgruppe(x, z) {
+  b.dazu(s, "tisch", "holz", geom.merge([brett(x - 0.95, 0.72, z - 0.40 + 0.205 * i, x + 0.95, 0.76, z - 0.22 + 0.205 * i) for i in 0..4]
+    + [brett(x - 0.95, 0.44, z + q * 0.80 - 0.13, x + 0.95, 0.48, z + q * 0.80 + 0.13) for q in [-1, 1]]))
+  let g = []
+  for a in [-0.7, 0.7] {
+    for q in [-1, 1] { g.push(geom.sweep(profile.rect(0.045, 0.09), [[x + a, 0.0, z + q * 0.72], [x + a, 0.74, z + q * 0.22]])) }
+    g.push(kasten(x + a - 0.045, 0.36, z - 0.92, x + a, 0.44, z + 0.92))
+    g.push(kasten(x + a - 0.045, 0.66, z - 0.36, x + a, 0.72, z + 0.36))
+  }
+  b.dazu(s, "tisch gestell", "holz_dunkel", geom.merge(g))
+}
+
+if art == "bank" {
+  model.name("Bank")
+  nur(["holz", "sichtbeton", "stahl_dunkel"])
+  for x in [-0.65, 0.65] { b.dazu(s, "fuss", "sichtbeton", geom.extrude([[-0.26, 0], [0.22, 0], [0.22, 0.38], [-0.14, 0.38], [-0.26, 0.86], [-0.34, 0.86]], 0.10).rotate_y(-90).move(x, 0, 0)) }
+  for i in 0..3 { b.dazu(s, "latte", "holz", brett(-0.9, 0.38, -0.12 + 0.125 * i, 0.9, 0.42, -0.02 + 0.125 * i, 0.006)) }
+  for i in 0..2 { b.dazu(s, "latte", "holz", brett(-0.9, 0.50 + 0.17 * i, 0.0, 0.9, 0.62 + 0.17 * i, 0.04, 0.006).move(0, 0, -0.185 - 0.043 * i)) }
+}
+if art == "radstand" {
+  model.name("Fahrradstand")
+  nur(["zink", "stahl_gruen", "stahl_rot", "stahl_blau", "stahl_dunkel", "blech_dach", "gummi", "sichtbeton"])
+  for x in [-1.9, 1.9] {
+    b.dazu(s, "stuetze", "stahl_gruen", geom.merge(geom.cylinder(0.045, 2.25, 12).move(x, 0, -0.85), kasten(x - 0.12, 0, -0.97, x + 0.12, 0.012, -0.73)))
+    b.dazu(s, "stuetze", "stahl_gruen", geom.sweep(profile.rect(0.06, 0.08), [[x, 2.14, -1.0], [x, 2.34, 0.95]]))
+  }
+  b.dazu(s, "dach", "blech_dach", kasten(-2.1, 0.0, -1.05, 2.1, 0.04, 1.0).rotate_x(-5.86).move(0, 2.285, 0))
+  b.dazu(s, "buegel", "zink", geom.merge([kasten(-1.8, 0.04, -0.32, 1.8, 0.08, -0.28), kasten(-1.8, 0.04, 0.10, 1.8, 0.08, 0.14)] + [kasten(-1.8 + 3.55 * i, 0.0, -0.36, -1.75 + 3.55 * i, 0.04, 0.18) for i in 0..2]))
+  for x in [-1.35, -0.6, 0.15, 0.9, 1.3] {
+    for a in [-0.045, 0.045] { b.dazu(s, "buegel", "zink", geom.sweep(profile.circle(0.009, 6), [[x + a, 0.07, -0.30], [x + a, 0.50, -0.22], [x + a, 0.50, 0.04], [x + a, 0.07, 0.12]])) }
+  }
+  let rad = fn(x, farbe) {
+    for z in [0.0, 1.04] {
+      b.dazu(s, "rad reifen", "gummi", geom.torus(0.325, 0.02, 24, 6).move(0, -0.02, 0).rotate_z(90).move(x, 0.345, z - 0.1))
+      b.dazu(s, "rad speichen", "zink", geom.merge(geom.cylinder(0.022, 0.09, 8).rotate_z(90).move(x + 0.045, 0.345, z - 0.1), kasten(x - 0.003, 0.03, z - 0.104, x + 0.003, 0.66, z - 0.096), kasten(x - 0.003, 0.341, z - 0.41, x + 0.003, 0.349, z + 0.21)))
+    }
+    let r = profile.circle(0.016, 8)
+    b.dazu(s, "rad rahmen ${farbe}", farbe, geom.merge(geom.sweep(r, [[x, 0.345, -0.1], [x, 0.72, 0.02], [x, 0.96, 0.07]]), geom.sweep(r, [[x, 0.72, 0.02], [x, 0.76, 0.56], [x, 0.345, 0.50], [x, 0.60, 0.0]]), geom.sweep(r, [[x + 0.03, 0.345, 0.94], [x + 0.02, 0.35, 0.52]]), geom.sweep(r, [[x + 0.02, 0.36, 0.92], [x, 0.78, 0.58], [x, 0.86, 0.59]])))
+    b.dazu(s, "rad sattel", "stahl_dunkel", geom.merge(kasten(x - 0.06, 0.86, 0.50, x + 0.06, 0.92, 0.74, 0.01), kasten(x - 0.27, 0.95, 0.06, x + 0.27, 0.98, 0.09), kasten(x - 0.05, 0.60, 0.78, x + 0.05, 0.63, 1.18)))
+  }
+  rad(-1.35, "stahl_rot")
+  rad(-0.6, "stahl_dunkel")
+  rad(0.15, "stahl_blau")
+  rad(1.3, "stahl_gruen")
+  auge = [3.2, 1.7, 4.2]
+}
+if art == "muell" {
+  model.name("Müllplatz")
+  nur(["sichtbeton", "platten", "stahl_gruen", "stahl_blau", "stahl_dunkel", "zink", "gummi"])
+  b.dazu(s, "boden", "platten", kasten(-2.1, -0.3, -0.85, 2.1, 0.03, 0.95))
+  b.dazu(s, "nische", "sichtbeton", geom.merge(kasten(-2.1, 0.03, -0.85, 2.1, 1.45, -0.73), kasten(-2.1, 0.03, -0.73, -1.98, 1.45, 0.85), kasten(1.98, 0.03, -0.73, 2.1, 1.45, 0.85)))
+  for q in [[-1.02, "zink"], [0.5, "stahl_gruen"]] {
+    let x = q[0]
+    b.dazu(s, "behaelter ${q[1]}", q[1], geom.extrude([[-0.44, 0.22], [0.44, 0.22], [0.52, 1.15], [-0.52, 1.15]], 1.24).rotate_y(90).move(x, 0, 0.02))
+    b.dazu(s, "behaelter deckel", "stahl_dunkel", geom.extrude([[-0.56, 1.15], [0.56, 1.15], [0.50, 1.26], [0.0, 1.36], [-0.50, 1.26]], 1.32).rotate_y(90).move(x, 0, 0.02))
+    for a in [-0.5, 0.5] { for c in [-0.34, 0.34] { b.dazu(s, "behaelter rolle", "gummi", geom.cylinder(0.10, 0.05, 14).rotate_z(90).move(x + a + 0.025, 0.13, c + 0.02)) } }
+    for a in [-0.5, 0.5] { for c in [-0.34, 0.34] { b.dazu(s, "behaelter gabel", "zink", kasten(x + a - 0.04, 0.12, c, x + a + 0.04, 0.225, c + 0.04)) } }
+  }
+  b.dazu(s, "tonne", "stahl_blau", geom.merge(geom.extrude([[-0.24, 0.06], [0.22, 0.06], [0.29, 0.95], [-0.29, 0.95]], 0.46).rotate_y(90).move(1.6, 0, 0.0), kasten(1.34, 0.95, -0.32, 1.86, 1.02, 0.32, 0.01)))
+  auge = [2.6, 1.7, 5.2]
+}
+if art == "mast" {
+  model.name("Fahnenmast")
+  nur(["stahl_weiss", "zink", "sichtbeton", "stahl_dunkel"])
+  b.dazu(s, "fundament", "sichtbeton", kasten(-0.4, -0.4, -0.4, 0.4, 0.08, 0.4, 0.02))
+  b.dazu(s, "mast", "stahl_weiss", geom.lathe([[0, 0.08], [0.075, 0.08], [0.075, 2.0], [0.045, 9.8], [0, 9.8]], 16))
+  b.dazu(s, "knauf", "zink", geom.sphere(0.075, 14, 8).move(0, 9.77, 0))
+  b.dazu(s, "leine", "stahl_dunkel", geom.merge(geom.cylinder(0.004, 8.5, 5).move(0.10, 1.2, 0), geom.cylinder(0.004, 8.5, 5).move(0.12, 1.2, 0.02), kasten(0.045, 9.68, -0.012, 0.13, 9.71, 0.03), kasten(0.07, 1.19, -0.012, 0.13, 1.22, 0.03)))
+  auge = [6, 1.7, 11]
+  ziel = [0, 5, 0]
+}
+if art == "hecke" {
+  model.name("Hecke")
+  nur(["wacholder_masse", "hecke_laub"])
+  let z = w.samen("hecke ${params.get("nr", 1)}")
+  // ein Block aus Ballen, geschnitten: oben und an den Seiten fast eben
+  let l = []
+  for i in 0..6 { l.push(w.klumpen(0.55, 0.58, 0.47, 10, 7, 0.10, w.ganz(z, 1, 9999)).move(-2.1 + 0.84 * i, 0.55, w.zw(z, -0.02, 0.02))) }
+  b.dazu(s, "hecke", "hecke_laub", geom.merge(l))
+  b.dazu(s, "hecke kern", "hecke_laub", kasten(-2.42, 0.03, -0.38, 2.42, 1.06, 0.38, 0.10))
+  auge = [3.5, 1.7, 4]
+}
+if art == "wegweiser" {
+  model.name("Wegweiser")
+  nur(["zink", "farbe_weiss", "farbe_schwarz", "sichtbeton"])
+  b.dazu(s, "pfosten", "zink", geom.cylinder(0.038, 2.75, 12).move(0, -0.3, 0))
+  // (nr: welcher; die geraden zeigen nach +x des Modells, die ungeraden nach -x)
+  let t3 = ["WERKSTATT;WASCHPLATZ;LAGER;MUNITION", "BLOCK 1 - 2;STAB;SPORTPLATZ;KANTINE", "STAB;BLOCK 3 - 4;SANITÄT;GRILLPLATZ"]
+  let i = 0
+  for t in t3[params.get("nr", 1) - 1].split(";") {
+    let y = 2.18 - 0.27 * i
+    let q = i % 2 == 0 ? 1 : -1
+    b.dazu(s, "schild", "farbe_weiss", geom.extrude(q > 0 ? [[-0.62, 0], [0.62, 0], [0.76, 0.11], [0.62, 0.22], [-0.62, 0.22]] : [[-0.62, 0], [0.62, 0], [0.62, 0.22], [-0.62, 0.22], [-0.76, 0.11]], 0.012).move(0, y, 0.046))
+    b.dazu(s, "schild schrift", "farbe_schwarz", b.ziffer(t, 0.115, 0.003).move(0, y + 0.055, 0.052))
+    b.dazu(s, "schild schrift", "farbe_schwarz", b.ziffer(t, 0.115, 0.003).rotate_y(180).move(0, y + 0.055, 0.040))
+    i += 1
+  }
+  auge = [0.8, 1.7, 3.4]
+  ziel = [0, 1.6, 0]
+}
+if art == "tisch" {
+  model.name("Tisch mit Bänken")
+  nur(["holz", "holz_dunkel"])
+  tischgruppe(0, 0)
+}
+if art == "huette" {
+  model.name("Grillhütte")
+  nur(["holz", "holz_dunkel", "dachziegel_dunkel", "platten", "klinker", "stahl_dunkel", "zink", "leuchte"])
+  b.dazu(s, "boden", "platten", kasten(-3.5, -0.3, -2.5, 3.5, 0.04, 2.5))
+  for x in [-3.0, 0.0, 3.0] {
+    for z in [-2.0, 2.0] {
+      if x == 0.0 && z > 0 { continue }
+      b.dazu(s, "pfosten", "holz_dunkel", kasten(x - 0.08, 0.04, z - 0.08, x + 0.08, 2.35, z + 0.08))
+      if x != 0.0 { b.dazu(s, "pfosten", "holz_dunkel", geom.sweep(profile.rect(0.09, 0.09), [[x, 1.70, z], [x - (x > 0 ? 0.62 : -0.62), 2.36, z]])) }
+    }
+  }
+  for z in [-2.0, 2.0] { b.dazu(s, "raehm", "holz_dunkel", brett(-3.4, 2.35, z - 0.08, 3.4, 2.53, z + 0.08)) }
+  let tn = math.tan_deg(28)
+  for x in [-3.3, -2.2, -1.1, 0.0, 1.1, 2.2, 3.3] {
+    for q in [-1, 1] { b.dazu(s, "sparren", "holz_dunkel", geom.extrude(q > 0 ? [[2.5, 2.53 - 0.5 * tn], [0, 2.53 + 2.0 * tn], [0, 2.40 + 2.0 * tn], [2.5, 2.40 - 0.5 * tn]] : [[-2.5, 2.40 - 0.5 * tn], [0, 2.40 + 2.0 * tn], [0, 2.53 + 2.0 * tn], [-2.5, 2.53 - 0.5 * tn]], 0.07).rotate_y(-90).move(x, 0, 0)) }
+  }
+  let sr = 2.62 / math.cos_deg(28)
+  let f = geom.prism([[-3.6, 0], [3.6, 0], [3.6, -sr], [-3.6, -sr]], 0.08).uv(1).rotate_x(28).move(0, 2.53 - 0.62 * tn, 2.62)
+  b.dazu(s, "dach", "dachziegel_dunkel", f)
+  b.dazu(s, "dach", "dachziegel_dunkel", f.rotate_y(180))
+  b.dazu(s, "first", "dachziegel_dunkel", geom.sweep([[0.12, -0.05], [0.10, 0.05], [0, 0.09], [-0.10, 0.05], [-0.12, -0.05]], [[-3.62, 2.53 + 2.0 * tn + 0.08, 0], [3.62, 2.53 + 2.0 * tn + 0.08, 0]]))
+  b.dazu(s, "wand", "holz", brett(-2.92, 0.12, -2.03, 2.92, 1.35, -1.99))
+  tischgruppe(-1.6, 0)
+  tischgruppe(1.6, 0)
+  model.exempt(["tisch*"], ["floats"])
+  // der Grill: gemauert, davor
+  b.dazu(s, "grill", "klinker", geom.merge(kasten(4.2, -0.2, -0.6, 4.45, 0.75, 0.6), kasten(5.35, -0.2, -0.6, 5.6, 0.75, 0.6), kasten(4.45, -0.2, -0.6, 5.35, 1.5, -0.38)))
+  b.dazu(s, "grill rost", "stahl_dunkel", geom.merge([kasten(4.44, 0.72, -0.36 + 0.06 * i, 5.36, 0.735, -0.34 + 0.06 * i) for i in 0..16] + [kasten(4.44, 0.42, -0.38, 5.36, 0.45, 0.6)]))
+  auge = [7, 1.9, 8]
+  ziel = [0.6, 1.3, 0]
+}
+if art == "ballkorb" {
+  model.name("Tor")
+  nur(["stahl_weiss", "draht", "stahl_dunkel"])
+  b.dazu(s, "rahmen", "stahl_weiss", geom.merge(kasten(-2.56, 0, -0.06, -2.44, 2.12, 0.06, 0.01), kasten(2.44, 0, -0.06, 2.56, 2.12, 0.06, 0.01), kasten(-2.44, 2.0, -0.06, 2.44, 2.12, 0.06, 0.01)))
+  let r = profile.circle(0.02, 8)
+  for q in [-1, 1] { b.dazu(s, "buegel", "stahl_weiss", geom.sweep(r, [[q * 2.5, 2.08, -0.05], [q * 2.5, 2.05, -0.55], [q * 2.5, 0.03, -1.1], [q * 2.5, 0.03, -0.05]])) }
+  b.dazu(s, "buegel", "stahl_weiss", geom.cylinder(0.02, 5.0, 8).rotate_z(90).move(2.5, 0.03, -1.1))
+  let nz = geom.box(4.96, 2.09, 0.004)
+  b.dazu(s, "netz", "draht", nz.rotate_x(15.2).move(0, 0.03, -1.1))
+  for q in [-1, 1] { b.dazu(s, "netz", "draht", geom.extrude([[0.06, 0.03], [1.08, 0.03], [0.56, 2.03], [0.06, 2.05]], 0.004).rotate_y(90).move(q * 2.485, 0, 0)) }
+  auge = [4, 1.7, 7]
+}
+if art == "wegelampe" {
+  model.name("Wegelampe")
+  nur(["zink", "stahl_gruen", "stahl_dunkel", "leuchte", "sichtbeton"])
+  b.dazu(s, "fundament", "sichtbeton", geom.cylinder(0.20, 0.34, 14).move(0, -0.3, 0))
+  b.dazu(s, "mast", "stahl_gruen", geom.lathe([[0, 0.04], [0.06, 0.04], [0.06, 0.9], [0.04, 0.95], [0.035, 3.7], [0, 3.7]], 14))
+  b.dazu(s, "kopf", "stahl_dunkel", geom.merge(geom.cone(0.30, 0.14, 20, 0.06).move(0, 4.02, 0), geom.cylinder(0.09, 0.08, 14).move(0, 3.66, 0)))
+  b.dazu(s, "kopf glas", "leuchte", geom.lathe([[0, 3.74], [0.11, 3.74], [0.17, 4.02], [0, 4.02]], 18))
+  auge = [2.5, 1.7, 5]
+  ziel = [0, 2.2, 0]
+}
+if art == "tafel" {
+  model.name("Schaukasten")
+  nur(["stahl_gruen", "holz_dunkel", "farbe_weiss", "farbe_schwarz", "karton", "zink", "fensterglas", "putz_gelb"])
+  for x in [-0.85, 0.85] { b.dazu(s, "pfosten", "holz_dunkel", kasten(x - 0.05, -0.35, -0.05, x + 0.05, 2.1, 0.05)) }
+  b.dazu(s, "kasten", "stahl_gruen", geom.region([[[-0.80, 0.85], [0.80, 0.85], [0.80, 1.90], [-0.80, 1.90]], [[-0.74, 0.91], [0.74, 0.91], [0.74, 1.84], [-0.74, 1.84]]], 0.10).move(0, 0, -0.04))
+  b.dazu(s, "rueckwand", "putz_gelb", kasten(-0.76, 0.89, -0.03, 0.76, 1.86, 0.0))
+  b.dazu(s, "zettel", "farbe_weiss", geom.merge(kasten(-0.62, 1.40, 0.0, -0.36, 1.77, 0.004), kasten(-0.26, 1.30, 0.0, 0.10, 1.76, 0.004), kasten(0.22, 1.42, 0.0, 0.58, 1.68, 0.004), kasten(-0.60, 0.98, 0.0, -0.20, 1.26, 0.004), kasten(0.18, 0.96, 0.0, 0.44, 1.33, 0.004)))
+  b.dazu(s, "zettel schrift", "farbe_schwarz", geom.merge([kasten(-0.22, 1.36 + 0.05 * i, 0.004, 0.06 - 0.05 * (i % 3), 1.37 + 0.05 * i, 0.005) for i in 0..7] + [kasten(-0.58, 1.46 + 0.05 * i, 0.004, -0.40, 1.468 + 0.05 * i, 0.005) for i in 0..5]))
+  b.dazu(s, "dach", "zink", geom.extrude([[-0.22, 2.05], [0, 2.17], [0.22, 2.05], [0.22, 2.08], [0, 2.20], [-0.22, 2.08]], 2.0).rotate_y(-90))
+  auge = [1.0, 1.6, 3.2]
+  ziel = [0, 1.3, 0]
+}
+if art == "hydrant" {
+  model.name("Hydrant")
+  nur(["stahl_rot", "zink", "sichtbeton"])
+  b.dazu(s, "fuss", "sichtbeton", geom.cylinder(0.26, 0.33, 16).move(0, -0.3, 0))
+  b.dazu(s, "saeule", "stahl_rot", geom.lathe([[0, 0.03], [0.14, 0.03], [0.14, 0.09], [0.10, 0.11], [0.10, 0.72], [0.13, 0.74], [0.13, 0.80], [0.10, 0.90], [0, 0.94]], 18))
+  b.dazu(s, "stutzen", "zink", geom.merge(geom.cylinder(0.05, 0.36, 14).rotate_z(90).move(0.18, 0.58, 0), geom.cylinder(0.055, 0.12, 14).rotate_x(90).move(0, 0.50, 0.07), geom.cylinder(0.035, 0.06, 6).move(0, 0.92, 0)))
+  auge = [1.0, 1.4, 1.8]
+  ziel = [0, 0.45, 0]
+}
+// ---- die Hindernisbahn
+if art == "huerden" {
+  model.name("Hürden")
+  nur(["holz_dunkel", "holz"])
+  for i in 0..3 {
+    let z = -2.0 + 2.0 * i
+    let y = 0.55 + 0.28 * i
+    for x in [-2.4, 2.4] { b.dazu(s, "pfosten", "holz_dunkel", geom.cylinder(0.09, y + 0.65, 12).move(x, -0.4, z)) }
+    b.dazu(s, "balken", "holz", geom.cylinder(0.11, 5.4, 14).uv(1).rotate_z(90).move(2.7, y, z + 0.17))
+  }
+  auge = [6, 1.7, 7]
+}
+if art == "eskaladierwand" {
+  model.name("Eskaladierwand")
+  nur(["holz", "holz_dunkel", "stahl_dunkel"])
+  for x in [-1.9, 0.0, 1.9] { b.dazu(s, "pfosten", "holz_dunkel", kasten(x - 0.09, -0.4, -0.18, x + 0.09, 2.0, 0.0)) }
+  b.dazu(s, "wand", "holz", geom.merge([brett(-2.0, 0.02 + 0.198 * i, 0.0, 2.0, 0.215 + 0.198 * i, 0.06) for i in 0..10]))
+  b.dazu(s, "kappe", "holz", brett(-2.04, 2.0, -0.20, 2.04, 2.06, 0.08))
+  for x in [-1.9, 1.9] { b.dazu(s, "strebe", "holz_dunkel", geom.sweep(profile.rect(0.10, 0.10), [[x, -0.1, -1.25], [x, 1.5, -0.14]])) }
+}
+if art == "balken" {
+  model.name("Schwebebalken")
+  nur(["holz", "holz_dunkel"])
+  b.dazu(s, "balken", "holz", geom.merge(brett(-4.0, 0.70, -0.10, 0.0, 0.90, 0.10).rotate_y(-90), brett(0.0, 0.72, -0.09, 4.0, 0.90, 0.09).rotate_y(-90)))
+  for z in [-3.7, -1.3, 1.3, 3.7] { b.dazu(s, "bock", "holz_dunkel", geom.merge(geom.sweep(profile.rect(0.12, 0.12), [[-0.42, -0.1, z], [0, 0.72, z]]), geom.sweep(profile.rect(0.12, 0.12), [[0.42, -0.1, z], [0, 0.72, z]]), kasten(-0.30, 0.22, z - 0.05, 0.30, 0.32, z + 0.05))) }
+  b.dazu(s, "auftritt", "holz_dunkel", geom.merge(kasten(-0.3, -0.2, 4.15, 0.3, 0.42, 4.55), kasten(-0.3, -0.2, -4.55, 0.3, 0.42, -4.15)))
+  auge = [4, 1.7, 7]
+}
+if art == "kriechbahn" {
+  model.name("Kriechbahn")
+  nur(["holz_dunkel", "zink", "boden_sand"])
+  b.dazu(s, "sand", "boden_sand", kasten(-1.9, -0.2, -4.0, 1.9, 0.03, 4.0))
+  let d = []
+  for i in 0..5 {
+    let z = -3.8 + 1.9 * i
+    for x in [-1.9, 1.9] { b.dazu(s, "pfahl", "holz_dunkel", geom.cylinder(0.05, 0.92, 10).move(x, -0.35, z)) }
+    d.push(geom.cylinder(0.006, 3.8, 5).rotate_z(90).move(1.9, 0.52, z))
+    if i < 4 {
+      d.push(geom.sweep(profile.circle(0.006, 5), [[-1.9, 0.52, z], [1.9, 0.52, z + 1.9]]))
+      d.push(geom.sweep(profile.circle(0.006, 5), [[1.9, 0.53, z], [-1.9, 0.53, z + 1.9]]))
+    }
+  }
+  for x in [-1.9, 1.9] { d.push(geom.cylinder(0.006, 7.6, 5).rotate_x(90).move(x, 0.52, -3.8)) }
+  b.dazu(s, "draht", "zink", geom.merge(d))
+  auge = [4, 1.7, 7]
+}
+if art == "klettergeruest" {
+  model.name("Klettergerüst")
+  nur(["holz_dunkel", "holz", "zink", "seil"])
+  for x in [-3.0, 3.0] {
+    for z in [-1.1, 1.1] { b.dazu(s, "stamm", "holz_dunkel", geom.sweep(profile.circle(0.11, 12), [[x, -0.4, z], [x, 4.9, z * 0.12]])) }
+    b.dazu(s, "stamm", "holz_dunkel", kasten(x - 0.07, 1.6, -0.85, x + 0.07, 1.75, 0.85))
+  }
+  b.dazu(s, "querbalken", "holz_dunkel", geom.cylinder(0.12, 6.8, 14).uv(1).rotate_z(90).move(3.4, 4.85, 0))
+  for x in [-2.0, -0.9, 0.2] {
+    b.dazu(s, "tau", "seil", geom.merge(geom.cylinder(0.02, 4.35, 8).move(x, 0.42, 0), geom.sphere(0.055, 10, 6).move(x, 0.40, 0)))
+  }
+  // eine Strickleiter
+  for a in [1.2, 1.75] { b.dazu(s, "tau", "seil", geom.cylinder(0.014, 4.5, 6).move(a, 0.30, 0)) }
+  for i in 0..12 { b.dazu(s, "sprosse", "holz", geom.cylinder(0.018, 0.62, 8).rotate_z(90).move(1.785, 0.40 + 0.35 * i, 0)) }
+  auge = [6, 1.7, 8]
+  ziel = [0, 2.4, 0]
+}
+if art == "reifenbahn" {
+  model.name("Reifenbahn")
+  nur(["gummi"])
+  let r = geom.lathe([[0.30, 0.0], [0.45, 0.0], [0.52, 0.05], [0.52, 0.19], [0.45, 0.24], [0.30, 0.24], [0.27, 0.12], [0.30, 0.0]], 20)
+  for i in 0..6 { for q in [-1, 1] { b.dazu(s, "reifen", "gummi", r.move(q * 0.54 + 0.03 * ((i * 5) % 3 - 1), 0, -2.6 + 1.04 * i + (q > 0 ? 0.0 : 0.02))) } }
+}
+b.fertig(s)
+b.regeln()
+model.allow("*", "*", 0.15)
+model.exempt("*", ["free_end", "floats", "open", "hidden"])
+model.exempt("hecke*", ["penetrates"])
+model.expect_fit()
+model.budget(9000)
+model.camera("vorn", auge, ziel, 50, 1200, 900)

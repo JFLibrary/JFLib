@@ -1,0 +1,11 @@
+// (Munster) Der Anstrich des UH-60M: ein mattes, dunkles Olivgrün, überall gleich.  Scheiben, Cockpit, Blätter und was nach einem Absturz bleibt, teilt er mit den
+// anderen Hubschraubern (uh_tiger_material.jfs), die Kabine mit dem NH90 (nh90_material.jfs).
+let _defs = [
+  ["uh_60m_lack", {texture: "armor_paint", color: "#444a3a", tile: 2.6, wear: 0.26, seed: 1601}],
+  ["uh_60m_teile_lack", {texture: "armor_paint", color: "#3b4033", tile: 1.5, wear: 0.34, seed: 1602}],           // Kleinteile, Beschläge, aufgesetzte Leisten
+  ["uh_60m_angebrannt_lack", {texture: "burnt", color: "#444a3a", color2: "#393d31", tile: 2.6, wear: 0.24, seed: 1603}],
+  ["uh_60m_verkohlt_lack", {texture: "burnt", color: "#2c2d27", color2: "#23231f", tile: 1.9, wear: 0.34, seed: 1604}],
+  ["uh_60m_nummer", {texture: "paint", color: "#20221d", tile: 0.6, wear: 0.4, seed: 1605}],                       // die Nummer, matt schwarz
+  ["uh_60m_dachglas", {color: "#6f8f6a", roughness: 0.05, alpha: 0.42}],                                           // die grün getönten Scheiben im Dach
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

@@ -1,0 +1,219 @@
+// (Munster) Was die F-35 trägt und was hinten herauskommt: die zwei Waffenschächte mit ihren gezackten Toren und Trägern, die Kanone der A in ihrer Hutze
+// auf der linken Schulter, die runde Düse mit den gezackten Lamellen.  Die Lasten selbst sind die des Eurofighters (eurofighter_waffen.jfs).
+
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("f35_form.jfs")
+let ze = import("f35_zelle.jfs")
+let fw = import("f35_fahrwerk.jfs")
+let ew = import("eurofighter_waffen.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let zwei = fo.auf_beiden
+let z = ze.z
+let S = ze.STAHL
+let W = ze.WEISS
+
+// ---- die Schächte (links gebaut): der Kasten, Spanten, Leitungen, die Träger der Lasten
+fn dach(C) { return C.b ? 1.900 : 2.020 }
+fn _grenzen(C) {
+  let v = ze.schacht_vorn(C)
+  let h = ze.schacht_hinten(C)
+  return [v[1][1] + 0.012, h[1][1] - 0.012]
+}
+fn schachtteile(C, M) {
+  let R = C.R
+  let g = _grenzen(C)
+  let zv = g[0]
+  let zh = g[1]
+  let y1 = dach(C)
+  let x0 = ze.KIEL - 0.012
+  let x1 = ze.RAND + 0.004
+  let innen = lw.punkt(R, 0, fo.t_bei(R, 0, x0)).y + 0.016
+  let aussen = lw.punkt(R, 0, fo.t_bei(R, 0, x1)).y + 0.008
+  let w = [ze.schachtwand(R, x0, x0 + 0.012, zh, zv, y1), ze.schachtwand(R, x1, x1 + 0.006, zh, zv, y1, 0.006), kiste(x0, y1, zh, x1 + 0.006, y1 + 0.012, zv)]
+  // (vorn und hinten, unten so tief wie die Haut)
+  let stirn = fn(zz) {
+    let p = []
+    for x in [x0, 0.25, 0.42, 0.60, 0.76, x1 + 0.006] { p.push([x, lw.punkt(R, zz, fo.t_bei(R, zz, x)).y + 0.012]) }
+    return geom.region([p + [[x1 + 0.006, y1 + 0.012], [x0, y1 + 0.012]]], 0.012, {})
+  }
+  w.push(stirn(zv).move(0, 0, zv))
+  w.push(stirn(zh).move(0, 0, zh - 0.012))
+  let t = [teil(zwei(geom.merge(w)), ze.SCHACHT, "schacht waende")]
+  let r = []
+  let n = 9
+  for i in 0..n {
+    let zz = zh + 0.10 + (zv - zh - 0.20) * i / (n - 1.0)
+    r.push(kiste(x0 + 0.010, innen + 0.050, zz - 0.012, x0 + 0.034, y1, zz + 0.012))
+    r.push(kiste(x1 - 0.022, aussen + 0.060, zz - 0.012, x1 + 0.002, y1, zz + 0.012))
+    r.push(kiste(x0 + 0.010, y1 - 0.022, zz - 0.012, x1, y1 + 0.002, zz + 0.012))
+  }
+  r.push(kiste(x0 + 0.010, 1.520, zh, x0 + 0.026, 1.548, zv))
+  r.push(kiste(x1 - 0.016, 1.560, zh, x1 + 0.002, 1.588, zv))
+  t.push(teil(zwei(geom.merge(r)), ze.SCHACHT, "schacht spanten"))
+  // Leitungen an der Innenwand oben und außen, dazu ein paar Kästen
+  let k = []
+  for i in 0..3 { k.push(rohr_durch(0.0085, [[x0 + 0.048 + 0.022 * i, y1 - 0.028, zh + 0.03], [x0 + 0.048 + 0.022 * i, y1 - 0.028, zv - 0.04]], 6)) }
+  for i in 0..2 { k.push(rohr_durch(0.0070, [[x1 - 0.026, 1.640 + 0.022 * i, zh + 0.05], [x1 - 0.026, 1.640 + 0.022 * i, zv - 0.06]], 6)) }
+  t.push(teil(zwei(geom.merge(k)), S, "schacht leitungen"))
+  let b = [kiste(x1 - 0.070, 1.700, zv - 0.520, x1 + 0.003, 1.880, zv - 0.250).bevel(0.008, 1), kiste(x0 + 0.008, 1.580, zh + 0.140, x0 + 0.100, 1.760, zh + 0.440).bevel(0.008, 1)]
+  t.push(teil(zwei(geom.merge(b)), S, "schacht kaesten"))
+  // die Träger: innen an der Wand die Schiene des Flugkörpers, oben der Balken der Bombe
+  let q = []
+  for a in M.JET.lasten {
+    if a.ort[0] < 0 { continue }
+    let o = a.ort
+    if a.gruppe == "last meteor" {
+      q.push(kiste(x0 + 0.020, o[1] - 0.052, o[2] - 0.900, x0 + 0.130, o[1] + 0.052, o[2] + 0.700).bevel(0.010, 1))
+      for d in [-0.62, 0.42] { q.push(kiste(x0 + 0.120, o[1] - 0.030, o[2] + d - 0.090, o[0] - 0.082, o[1] + 0.030, o[2] + d + 0.090).bevel(0.006, 1)) }
+    } else {
+      q.push(kiste(o[0] - 0.050, o[1] + 0.150, o[2] - 0.480, o[0] + 0.050, y1 + 0.004, o[2] + 0.480).bevel(0.008, 1))
+      for d in [-0.330, 0.330] { for s in [1, -1] { q.push(rohr_durch(0.011, [[o[0] + s * 0.036, o[1] + 0.160, o[2] + d], [o[0] + s * 0.088, o[1] + 0.100, o[2] + d]], 8)) } }
+    }
+  }
+  t.push(teil(zwei(geom.merge(q)), ze.KANTE, "schacht traeger"))
+  return t
+}
+/// ein Tor, geschlossen gebaut (seine Ruhe), im Bezug seines Gelenks; links, rechts das Spiegelbild
+fn schachttor(C, M, name) {
+  let innen = name.starts_with("schachttor innen")
+  let g = ze.zahl(M, innen ? "schachttor innen links" : "schachttor aussen links")
+  let a = innen ? ze.KIEL + 0.004 : ze.TEIL + 0.003
+  let b = innen ? ze.TEIL - 0.003 : ze.RAND - 0.004
+  let m = innen ? 0.250 : 0.675
+  let xs = [a, (a + m) / 2, m, (m + b) / 2, b]
+  let t = [teil(q.m.move(-g.ort[0], -g.ort[1], -g.ort[2]), q.mat, q.name) for q in fw.klappe(C.R, xs, ze.schacht_vorn(C), ze.schacht_hinten(C), 9)]
+  // die Scharniere und die Stangen der Antriebe
+  let s = innen ? 1 : -1
+  let sch = []
+  for d in [-1.65, -0.85, -0.05, 0.75, 1.40] { sch.push(geom.cylinder(0.011, 0.110, 8).rotate_x(90).move(0, 0.003, d - 0.055)) }
+  t.push(teil(geom.merge(sch), S, "scharnier"))
+  return lw.teile(name.ends_with("rechts") ? lw.rechts(t) : t, "gelenk ${name}")
+}
+
+// ---- die Kanone der A: eine flache Hutze auf der linken Schulter, vorn die Öffnung; im Bezug des Turms (TURM_X, DACH, TURM_Z)
+fn turm(C, M) {
+  let R = C.R
+  let l = []
+  let hin = fn(m) { return m.move(-M.TURM_X, -M.DACH, -M.TURM_Z) }
+  // [s, Breite, Höhe über der Haut]
+  for q in [[6.560, 0.060, 0.094], [6.640, 0.080, 0.102], [6.900, 0.112, 0.100], [7.400, 0.142, 0.092], [8.000, 0.150, 0.080], [8.600, 0.122, 0.050], [9.200, 0.050, 0.008]] {
+    let zz = z(q[0])
+    let r = []
+    let grund = _oben(R, zz, M.TURM_X)
+    for k in 0..9 {
+      let a = -90.0 + 180.0 * k / 8
+      let x = M.TURM_X + q[1] * math.sin_deg(a)
+      r.push([x, _oben(R, zz, x) + q[2] * math.pow(math.cos_deg(a), 0.85), zz])
+    }
+    r.push([M.TURM_X + q[1], _oben(R, zz, M.TURM_X + q[1]) - 0.030, zz])
+    r.push([M.TURM_X, grund - 0.075, zz])
+    r.push([M.TURM_X - q[1], _oben(R, zz, M.TURM_X - q[1]) - 0.030, zz])
+    l.push(r)
+  }
+  let m = cage.loft(l, true, "ngon", "ngon").mesh(0)
+  let t = [teil(hin((m.check().outward ? m : m.flip()).smooth(45)), ze.L, "turm hutze")]
+  t.push(teil(um_z([[0.030, z(6.575)], [0.044, z(6.575)], [0.044, z(6.545)], [0.030, z(6.545)]], 16, 35).move(0, 0, -M.TURM_Z), S, "turm oeffnung"))
+  t.push(teil(um_z([[0, z(6.562)], [0.0305, z(6.562)], [0.0305, z(6.556)], [0, z(6.556)]], 14).move(0, 0, -M.TURM_Z), ze.DUNKEL, "turm schacht"))
+  let s = [fo.band([[vec(M.TURM_X + 0.0, _oben(R, z(q[0]), M.TURM_X) + q[1], z(q[0])), vec(0, 1, 0)] for q in [[7.00, 0.0865], [7.40, 0.0920], [7.80, 0.0865]]], 0.036)]
+  t.push(teil(hin(geom.merge(s)), ze.KANTE, "turm streifen"))
+  return t
+}
+/// die Höhe der Oberseite von R bei x
+fn _oben(R, zz, x) {
+  let a = lw.punkt(R, zz, 10.0)
+  let t = 10.0
+  while t < 20.0 {
+    let b = lw.punkt(R, zz, t + 0.5)
+    if b.x <= x { return b.y + (a.y - b.y) * (x - b.x) / math.max(0.0001, a.x - b.x) }
+    a = b
+    t += 0.5
+  }
+  return a.y
+}
+fn rohr(C, M) { return [teil(um_z([[0.018, M.MUENDUNG - 0.300], [0.027, M.MUENDUNG - 0.300], [0.027, M.MUENDUNG - 0.030], [0.018, M.MUENDUNG - 0.030]], 14, 35), S, "rohr mantel")] }
+fn lauf(C, M) { return [teil(um_z([[0.0125, M.MUENDUNG - 0.200], [0.0190, M.MUENDUNG - 0.200], [0.0190, M.MUENDUNG - 0.004], [0.0125, M.MUENDUNG]], 12, 35), S, "lauf rohr"), teil(um_z([[0, M.MUENDUNG - 0.140], [0.0128, M.MUENDUNG - 0.140], [0.0128, M.MUENDUNG - 0.134], [0, M.MUENDUNG - 0.134]], 10), ze.DUNKEL, "lauf seele")] }
+
+// ---- die Düse: der Ring, der Kanal mit dem Flammhalter; das Ende zeigt nach -z, die Mitte des Rings im Ursprung
+fn duesenring(r, lang) {
+  let t = []
+  let ring = um_z([[r - 0.030, -0.030], [r + 0.012, -0.036], [r + 0.020, 0.010], [r + 0.020, 0.120], [r - 0.030, 0.120]], 45, 35)
+  let kanal = um_z([[r - 0.050, -0.020], [r - 0.034, -0.020], [r - 0.034, lang], [r - 0.050, lang]], 40, 35)
+  let grund = um_z([[0, lang - 0.020], [r - 0.040, lang - 0.020], [r - 0.040, lang - 0.004], [0, lang - 0.004]], 36)
+  let f = lang * 0.60
+  let halter = geom.merge([um_z([[q - 0.018, f], [q, f - 0.034], [q + 0.018, f], [q + 0.012, f + 0.004], [q, f - 0.018], [q - 0.012, f + 0.004]], 32, 20) for q in [0.180, 0.370]] + [kiste(-0.014, 0.0, f - 0.010, 0.014, r - 0.040, f + 0.008).rotate_z(30.0 * k) for k in 0..12] + [um_z([[0, f - 0.240], [0.040, f - 0.180], [0.090, f - 0.020], [0.110, lang - 0.010], [0, lang - 0.010]], 18, 40)])
+  t.push(teil(ring, "f35_hitze", "ring"))
+  t.push(teil(kanal, "f35_keramik", "kanal"))
+  t.push(teil(grund, ze.DUNKEL, "grund"))
+  t.push(teil(halter, S, "flammhalter"))
+  // ein Kranz Bolzen auf dem Ring
+  t.push(teil(geom.merge([um_x([[0, 0], [0.009, 0], [0.009, 0.010], [0, 0.010]], 6).rotate_z(90).move(0, r + 0.018, 0.075).rotate_z(360.0 * k / 30) for k in 0..30]), S, "bolzen"))
+  return t
+}
+/// eine Lamelle im Bezug ihres Scharniers: zwei Bleche hintereinander, jedes mit einer Spitze am Ende, darunter der Streifen über dem Spalt zur nächsten
+fn lamelle(M) {
+  let r = M.JET.duese_r
+  let n = M.JET.blaetter
+  let L = M.LAMELLE
+  let w = 2 * r * math.tan(math.pi / n)
+  // [Anteil der Länge, Breite] je Blech; quer gewölbt; hinten läuft es in der Mitte spitz zu
+  let blech = fn(a, b, ba, bb, spitz, hoch, d) {
+    let ringe = []
+    for k in 0..4 {
+      let f = k / 3.0
+      let zz = -(a + (b - a) * f) * L
+      let br = w * (ba + (bb - ba) * f) / 2
+      let y = hoch + 0.016 * math.sin_deg(150.0 * (a + (b - a) * f))
+      let sp = fn(s) { return zz - (k == 3 ? spitz * L * (1 - math.abs(s)) * (1.04 - 0.04 * math.abs(s)) : 0.0) }
+      let l = []
+      for s in [-1.0, -0.5, 0.0, 0.5, 1.0] { l.push([s * br, y - 0.020 * s * s, sp(s)]) }
+      for s in [1.0, 0.5, 0.0, -0.5, -1.0] { l.push([s * br, y - 0.020 * s * s - d, sp(s)]) }
+      ringe.push(l)
+    }
+    let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0)
+    return (m.check().outward ? m : m.flip()).smooth(35)
+  }
+  let t = [teil(blech(-0.040, 0.420, 1.02, 0.94, 0.10, 0.010, 0.012), "f35_duese", "duesenblatt vorn")]
+  t.push(teil(blech(0.360, 0.850, 0.92, 0.76, 0.15, -0.001, 0.010), "f35_keramik", "duesenblatt hinten"))
+  // (der Streifen sitzt in der Lücke zur nächsten, eine halbe Teilung weiter, ein wenig tiefer)
+  t.push(teil(blech(0.000, 0.800, 0.42, 0.34, 0.10, -0.018, 0.008).rotate_z(180.0 / n).move(r * math.sin_deg(180.0 / n), -r * (1 - math.cos_deg(180.0 / n)), 0), "f35_hitze", "duesenblatt streifen"))
+  t.push(teil(kiste(-0.010, 0.014, -0.400 * L, 0.010, 0.032, -0.030).bevel(0.005, 1), "f35_hitze", "duesenblatt rippe"))
+  return t
+}
+fn lamellen(M, neigung) {
+  let t = []
+  let d = M.JET.duesen[0]
+  for q in lamelle(M) {
+    let a = []
+    for k in 0..M.JET.blaetter { a.push(q.m.rotate_x(-neigung).move(0, M.JET.duese_r, 0).rotate_z(360.0 * k / M.JET.blaetter).move(d[0], d[1], d[2])) }
+    t.push(teil(geom.merge(a), q.mat, q.name))
+  }
+  return t
+}
+/// der Ring der A, fest im Rumpf
+fn duese_fest(C, M) {
+  let d = M.JET.duesen[0]
+  let t = [teil(q.m.move(d[0], d[1], d[2]), q.mat, "duese ${q.name}") for q in duesenring(M.JET.duese_r, 1.000)]
+  // der Spalt zwischen der Haut und dem Ring
+  let um = []
+  for k in 0..40 { let p = lw.punkt(C.R, z(14.030), k * 1.0); um.push([p.x * 0.985, d[1] + (p.y - d[1]) * 0.985]) }
+  t.push(teil(geom.region([um, wz.kreis(0, d[1], M.JET.duese_r + 0.004, 45)], 0.012, {}).move(0, 0, z(14.034)), "f35_hitze", "duese platte"))
+  return t
+}
+/// jede Art einmal im Ursprung, oder alle an ihrem Platz
+fn lasten(M, einzeln) {
+  let t = []
+  for q in ew.LASTEN {
+    let l = nil
+    for a in M.JET.lasten {
+      if a.gruppe != q[0] { continue }
+      if l == nil { l = q[1](); if einzeln { t += l } }
+      if !einzeln { t += [teil(x.m.move(a.ort[0], a.ort[1], a.ort[2]), x.mat, x.name) for x in l] }
+    }
+  }
+  return t
+}

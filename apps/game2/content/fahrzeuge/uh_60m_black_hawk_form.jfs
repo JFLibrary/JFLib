@@ -1,0 +1,77 @@
+// (Munster) Die Form des UH-60M: die Querschnitte des Rumpfs, der Verkleidung über Getriebe und Steuerung und der Triebwerksgondeln, und was alle Dateien des
+// Hubschraubers davon brauchen.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.  Das Vorbild ist lang und niedrig: ein breiter,
+// fast senkrechter Kasten mit runden Kanten, das Dach läuft gerade in den Ausleger, der Bauch steigt hinter der Kabine sanft an.
+
+let M = import("uh_60m_black_hawk_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let teil = lw.teil
+let punkt = lw.punkt
+
+let L = "uh_60m_lack"
+let K = "uh_60m_teile_lack"
+let STAHL = "uh_tiger_kopf"
+let BLANK = "uh_tiger_blank"
+let DUNKEL = "panzer_dunkel"
+let GUMMI = "uh_tiger_gummi"
+let GLAS = "uh_tiger_scheibe"
+let RADOM = "uh_tiger_radom"
+let TAFEL = "uh_tiger_tafel"
+let OPTIK = "panzer_optik"
+
+/// die Zahlen eines Gelenks
+fn zahl(name) { for g in M.GELENKE { if g.name == name { return g } }; return nil }
+fn zwei(m) { return geom.merge(m, m.mirror("x")) }
+let tarn = mi.tarn
+
+// ---- der Rumpf: t = 0 unten in der Mitte, 1 die Kante des flachen Bauchs, 2 die Rundung der Kimm, 3 die Schwelle der Türen, 4 die breiteste Stelle, 5 die Unterkante
+// der Fenster, 6 die Oberkante der Türen, 7 die Rundung der Dachkante, 8 ihr Ende (vorn der Pfosten neben der Frontscheibe), 9 oben in der Mitte.
+let KABINE = [[0, 0.360], [0.800, 0.360], [1.045, 0.450], [1.145, 0.660], [1.180, 1.150], [1.175, 1.400], [1.125, 2.050], [1.050, 2.200], [0.900, 2.295], [0, 2.350]]
+let RUMPF = [
+  [4.180, [[0, 0.605], [0.290, 0.610], [0.445, 0.668], [0.540, 0.790], [0.584, 1.000], [0.574, 1.105], [0.522, 1.225], [0.452, 1.278], [0.335, 1.312], [0, 1.345]]],
+  [3.850, [[0, 0.470], [0.470, 0.475], [0.670, 0.550], [0.780, 0.720], [0.840, 1.050], [0.835, 1.230], [0.805, 1.390], [0.765, 1.450], [0.700, 1.490], [0, 1.560]], [0, 0, 0, 0, 0, 0, -0.03, -0.05, -0.06, 0.12]],
+  [2.920, [[0, 0.370], [0.740, 0.370], [0.975, 0.460], [1.085, 0.660], [1.135, 1.120], [1.130, 1.385], [1.055, 1.930], [0.980, 2.105], [0.840, 2.225], [0, 2.310]], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.06]],
+  [2.420, [[0, 0.360], [0.790, 0.360], [1.030, 0.450], [1.133, 0.660], [1.170, 1.145], [1.165, 1.396], [1.110, 2.030], [1.035, 2.185], [0.885, 2.285], [0, 2.345]]],
+  [1.900, KABINE],
+  [-1.550, KABINE],
+  [-2.700, [[0, 0.500], [0.700, 0.500], [0.930, 0.585], [1.030, 0.770], [1.075, 1.210], [1.070, 1.440], [1.020, 2.040], [0.945, 2.185], [0.800, 2.280], [0, 2.350]]],
+  [-4.400, [[0, 0.800], [0.420, 0.805], [0.585, 0.870], [0.665, 1.020], [0.700, 1.370], [0.695, 1.550], [0.650, 2.020], [0.595, 2.150], [0.480, 2.235], [0, 2.310]]],
+  [-7.000, [[0, 1.020], [0.220, 1.025], [0.325, 1.075], [0.380, 1.190], [0.405, 1.450], [0.400, 1.580], [0.370, 1.935], [0.330, 2.055], [0.260, 2.130], [0, 2.195]]],
+  [-8.250, [[0, 1.110], [0.120, 1.115], [0.185, 1.160], [0.225, 1.270], [0.240, 1.500], [0.235, 1.605], [0.215, 1.910], [0.185, 2.015], [0.135, 2.080], [0, 2.135]]],
+  [-8.980, [[0, 1.300], [0.022, 1.302], [0.036, 1.330], [0.046, 1.400], [0.052, 1.560], [0.052, 1.630], [0.046, 1.880], [0.038, 1.970], [0.028, 2.030], [0, 2.070]]],
+]
+/// der Querschnitt der Kabine ohne Ende: auf ihm laufen die Schiebetüren gerade nach hinten, auch wo der Rumpf schon schmaler wird
+let GERADE = [[3.000, KABINE], [-4.000, KABINE]]
+// ---- die Verkleidung über Steuerung und Getriebe, hinten der Ölkühler: t = 0 an der Seite unten, 4 oben in der Mitte
+let HAUBE = [
+  [3.000, [[0.520, 2.245], [0.490, 2.290], [0.380, 2.318], [0.190, 2.330], [0, 2.336]]],
+  [2.300, [[0.610, 2.270], [0.570, 2.440], [0.445, 2.535], [0.225, 2.575], [0, 2.590]]],
+  [1.300, [[0.630, 2.280], [0.595, 2.655], [0.475, 2.815], [0.240, 2.875], [0, 2.892]]],
+  [0.600, [[0.630, 2.280], [0.595, 2.765], [0.475, 2.940], [0.240, 3.005], [0, 3.022]]],
+  [-0.900, [[0.630, 2.280], [0.595, 2.785], [0.475, 2.955], [0.240, 3.020], [0, 3.036]]],
+  [-2.100, [[0.610, 2.280], [0.565, 2.710], [0.445, 2.860], [0.225, 2.918], [0, 2.934]]],
+  [-3.200, [[0.480, 2.270], [0.430, 2.520], [0.330, 2.625], [0.165, 2.665], [0, 2.676]]],
+  [-4.380, [[0.230, 2.255], [0.190, 2.345], [0.135, 2.378], [0.065, 2.392], [0, 2.396]]],
+]
+// ---- eine Triebwerksgondel, um ihre Mitte gebaut (x = 0 liegt auf GONDEL_X): t = 0 unten, 3 die Seite, 6 oben
+let GONDEL_X = 0.955
+fn _oval(a, b, y) { return [[a * math.pow(math.sin_deg(30.0 * k), 0.78), y - b * (math.cos_deg(30.0 * k) < 0 ? -1 : 1) * math.pow(math.abs(math.cos_deg(30.0 * k)), 0.78)] for k in 0..7] }
+let GONDEL = [[0.400, _oval(0.262, 0.262, 2.650)], [0.250, _oval(0.292, 0.300, 2.655)], [-0.150, _oval(0.305, 0.328, 2.665)], [-1.250, _oval(0.308, 0.338, 2.670)], [-1.960, _oval(0.300, 0.330, 2.665)]]
+
+/// ein Blech a mit einem Fenster i, seine Außenseite tief unter der Fläche, die Dicke nach innen
+fn rahmen(F, a, i, rz, rt, d, tief, glatt = 24, zk = []) {
+  let voll = lw.haut(F, a[0], a[1], a[2], a[3], d, tief).bounds().center
+  let m = lw.rahmen(F, a, i, rz, rt, d, tief, glatt, zk)
+  let n = lw.rahmen(F, a, i, rz, rt, d, tief + d, glatt, zk)
+  return m.bounds().center.distance(voll) <= n.bounds().center.distance(voll) ? m : n
+}
+
+let FUGE = 0.0018      // so weit endet jede Schale vor ihrer Grenze: die Fuge zwischen zweien
+/// eine Schale: [Name, z vorn, z hinten, t unten, t oben, "m" (geht über die Mitte) oder "s" (links und rechts), Farbe]
+fn blech(F, b, sz = 0.80, st = 1.0, glatt = 42) {
+  let ft = FUGE * 2.2
+  let m = lw.haut(F, b[1] - FUGE, b[2] + FUGE, b[3] + ft, b[4] - ft, 0.008, 0.0, sz, st, glatt)
+  if b[5] == "m" { return [teil(tarn(m), b[6], b[0])] }
+  return [teil(tarn(m), b[6], "${b[0]} links"), teil(tarn(m.mirror("x")), b[6], "${b[0]} rechts")]
+}

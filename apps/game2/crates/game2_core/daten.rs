@@ -199,7 +199,15 @@ impl Leser<'_> {
                         self.i += 1;
                         return Ok(Wert::Feld(f));
                     }
-                    let k = self.wort()?;
+                    // (a name in quotes: one that begins with a digit)
+                    let k = if self.s.get(self.i) == Some(&b'"') {
+                        match self.wert(tiefe + 1)? {
+                            Wert::Text(t) => t,
+                            _ => return Err(self.fehler("ein Name erwartet")),
+                        }
+                    } else {
+                        self.wort()?
+                    };
                     self.zeichen(b':')?;
                     let v = self.wert(tiefe + 1)?;
                     if f.iter().any(|(n, _)| *n == k) {

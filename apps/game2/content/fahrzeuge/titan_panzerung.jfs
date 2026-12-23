@@ -1,0 +1,61 @@
+// (Munster) Panzerung und innere Teile des Brückenlegers Titan (PANZER.md), in Millimetern: die Wanne ist die des Challenger 2 (abgeschrieben aus
+// challenger_panzerung.jfs), der flache Aufbau darauf dick genug gegen Maschinenkanonen von vorn.  Brücke, Arme und Stützschild bewegen sich und zählen
+// nicht; vor dem Bug stehen die Lagerböcke im Weg, auf dem Dach die Stützen der Brücke.
+let KOERPER = [
+  // ---- die Wanne des Challenger: zwischen den Ketten
+  {gruppe: "wanne", art: "zy", von: -1.015, bis: 1.015, punkte: [[-3.450, 0.500], [3.020, 0.500], [3.560, 0.660], [3.920, 1.000], [2.050, 1.600], [-1.720, 1.640], [-3.250, 1.640], [-3.880, 1.560], [-3.900, 1.160], [-3.800, 0.820]],
+   platten: ["Wannenboden", "Unterbug", "Unterbug", "Bugplatte", "Wannendach", "Motordeck", "Motordeck", "Heck", "Heck", "Heck unten"], dicke: [30, 90, 330, 200, 40, 20, 20, 30, 25, 20], seite: 60, seitenname: "untere Wannenseite"},
+  // die Kästen über den Ketten: die senkrechte Wand, darüber die Schräge zum Dach
+  {gruppe: "wanne", art: "zy", von: -1.715, bis: 1.715, punkte: [[-3.880, 1.270], [3.078, 1.270], [2.362, 1.500], [-3.880, 1.500]],
+   platten: ["Kettenraum", "Bugplatte", "Wannenseite", "Heck"], dicke: [15, 160, 5, 25], seite: 75, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.650, bis: 1.650, punkte: [[-3.880, 1.500], [2.362, 1.500], [2.050, 1.600], [-1.720, 1.640], [-3.250, 1.640], [-3.880, 1.560]],
+   platten: ["Wannenseite", "Bugplatte", "Wannendach", "Motordeck", "Motordeck", "Heck"], dicke: [5, 160, 40, 20, 20, 25], seite: 60, seitenname: "Wannenseite"},
+  // ---- der flache Aufbau in Scheiben: seine vorderen Ecken laufen zurück
+  {gruppe: "wanne", art: "zy", von: -0.710, bis: 0.710, punkte: [[-1.436, 1.560], [1.988, 1.560], [1.640, 1.800], [-1.340, 1.800]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 90, 25, 30], seite: 45, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 0.710, bis: 0.900, punkte: [[-1.436, 1.560], [1.888, 1.560], [1.450, 1.800], [-1.340, 1.800]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 85, 25, 30], seite: 45, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: -0.900, bis: -0.710, punkte: [[-1.436, 1.560], [1.888, 1.560], [1.450, 1.800], [-1.340, 1.800]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 85, 25, 30], seite: 45, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 0.900, bis: 1.040, punkte: [[-1.436, 1.560], [1.748, 1.560], [1.310, 1.800], [-1.340, 1.800]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 85, 25, 30], seite: 45, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: -1.040, bis: -0.900, punkte: [[-1.436, 1.560], [1.748, 1.560], [1.310, 1.800], [-1.340, 1.800]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 85, 25, 30], seite: 45, seitenname: "Aufbauseite"},
+  // ---- vor dem Bug: die Wangen mit den Lagern der Arme, daneben die Führungen des Stützschilds
+  {gruppe: "wanne", art: "zy", von: 0.478, bis: 0.518, punkte: [[3.300, 1.040], [3.600, 0.640], [4.030, 0.590], [4.270, 0.640], [4.335, 0.780], [4.300, 0.920], [4.200, 0.985], [3.560, 1.190], [3.300, 1.230]],
+   platten: ["Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock"], dicke: [40, 40, 40, 40, 40, 40, 40, 40, 40], seite: 40, seitenname: "Verlegebock"},
+  {gruppe: "wanne", art: "zy", von: -0.518, bis: -0.478, punkte: [[3.300, 1.040], [3.600, 0.640], [4.030, 0.590], [4.270, 0.640], [4.335, 0.780], [4.300, 0.920], [4.200, 0.985], [3.560, 1.190], [3.300, 1.230]],
+   platten: ["Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock", "Verlegebock"], dicke: [40, 40, 40, 40, 40, 40, 40, 40, 40], seite: 40, seitenname: "Verlegebock"},
+  {gruppe: "wanne", art: "zy", von: 0.735, bis: 0.885, punkte: [[3.500, 0.720], [3.580, 0.640], [4.075, 0.620], [4.075, 1.060], [3.500, 1.200]],
+   platten: ["Stützführung", "Stützführung", "Stützführung", "Stützführung", "Stützführung"], dicke: [20, 20, 22, 20, 20], seite: 22, seitenname: "Stützführung"},
+  {gruppe: "wanne", art: "zy", von: -0.885, bis: -0.735, punkte: [[3.500, 0.720], [3.580, 0.640], [4.075, 0.620], [4.075, 1.060], [3.500, 1.200]],
+   platten: ["Stützführung", "Stützführung", "Stützführung", "Stützführung", "Stützführung"], dicke: [20, 20, 22, 20, 20], seite: 22, seitenname: "Stützführung"},
+  // ---- auf dem Dach: die vier Stützen der Brücke, links die zwei Staukästen aus dünnem Blech
+  {gruppe: "wanne", art: "zy", von: 1.240, bis: 1.500, punkte: [[1.480, 1.594], [2.010, 1.594], [1.950, 2.270], [1.700, 2.270]],
+   platten: ["Wannendach", "Auflager", "Auflager", "Auflager"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Auflager"},
+  {gruppe: "wanne", art: "zy", von: -1.500, bis: -1.240, punkte: [[1.480, 1.594], [2.010, 1.594], [1.950, 2.270], [1.700, 2.270]],
+   platten: ["Wannendach", "Auflager", "Auflager", "Auflager"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Auflager"},
+  {gruppe: "wanne", art: "zy", von: 1.170, bis: 1.410, punkte: [[-3.560, 1.580], [-3.200, 1.632], [-3.310, 2.270], [-3.470, 2.270]],
+   platten: ["Motordeck", "Auflager", "Auflager", "Auflager"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Auflager"},
+  {gruppe: "wanne", art: "zy", von: -1.410, bis: -1.170, punkte: [[-3.560, 1.580], [-3.200, 1.632], [-3.310, 2.270], [-3.470, 2.270]],
+   platten: ["Motordeck", "Auflager", "Auflager", "Auflager"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Auflager"},
+  {gruppe: "wanne", art: "zy", von: 1.240, bis: 1.570, punkte: [[-1.720, 1.600], [-0.130, 1.600], [-0.130, 1.896], [-1.720, 1.896]],
+   platten: ["Wannendach", "Staukasten", "Staukasten", "Staukasten"], dicke: [20, 5, 5, 5], seite: 5, seitenname: "Staukasten"},
+  // ---- der Ring des Kommandanten mit seinem Deckel, das MG auf dem Bock
+  {gruppe: "turm", art: "xz", von: -0.020, bis: 0.105, punkte: [[-0.180, -0.435], [0.180, -0.435], [0.435, -0.180], [0.435, 0.180], [0.180, 0.435], [-0.180, 0.435], [-0.435, 0.180], [-0.435, -0.180]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 18, seitenname: "Kuppel"},
+  {gruppe: "rohr", art: "zy", von: -0.079, bis: 0.174, punkte: [[-0.060, -0.140], [0.370, -0.140], [0.370, 0.089], [-0.060, 0.089]],
+   platten: ["Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Maschinengewehr"},
+]
+let MODULE = [
+  // ---- in der Wanne
+  {name: "motor", gruppe: "wanne", lo: [-0.600, 0.600, -2.800], hi: [0.600, 1.520, -1.450]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.850, 0.620, -3.480], hi: [0.850, 1.400, -2.860]},
+  {name: "tank", gruppe: "wanne", lo: [1.060, 1.300, -3.000], hi: [1.660, 1.480, -0.900]},
+  {name: "tank", gruppe: "wanne", lo: [-1.660, 1.300, -3.000], hi: [-1.060, 1.480, -0.900]},
+  // ---- unter dem Aufbau: die Kiste mit den Gurten des MGs und den Nebelwurfkörpern, der Ring, das MG, die Sichtblöcke in der Front
+  {name: "munition", gruppe: "wanne", lo: [0.440, 1.050, 0.600], hi: [0.880, 1.420, 1.040], abblasen: true},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.300, -0.015, -0.300], hi: [0.300, 0.050, 0.300]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.040, -0.050, -0.050], hi: [0.040, 0.080, 0.360]},
+  {name: "optik", gruppe: "wanne", lo: [-0.700, 1.665, 1.660], hi: [0.700, 1.735, 1.725]},
+]

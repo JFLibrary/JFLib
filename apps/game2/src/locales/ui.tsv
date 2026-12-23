@@ -42,8 +42,6 @@ Erst anhalten.	Stop first.
 Hier kann man nicht aussteigen.	You cannot get out here.
 Hier ist kein Platz zum Aufstehen.	There is no room to stand up here.
 Hier ist kein Platz zum Hinlegen.	There is no room to lie down here.
-Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.	Hold Shift: kneel.  Z: lie down, again: get up.  Ctrl: run.
-Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen.	Pad: press the right stick: kneel and up again.  Cross down: lie down, again: get up.
 Das geht nicht.	That does not work.
 Neuer Auftrag: {}	New job: {}
 Auftrag erledigt: {}	Job done: {}
@@ -268,37 +266,27 @@ In den Tiger steigen	Climb into the Tiger
 Fahrer	Driver
 Richtschütze	Gunner
 Kommandant	Commander
+Beobachter	Observer
 8,8-cm-Kanone	8.8 cm gun
 Turm-MG	Turret MG
 Bug-MG	Bow MG
 bereit	ready
 leer	empty
 lädt, {} s	loading, {} s
-neuer Gurt, {} s	new belt, {} s
-Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  Mausrad: durch das Zielfernrohr des MGs  ·  E: aussteigen	Mouse: look and aim  ·  right mouse button: bow MG  ·  wheel: through the MG's own sight  ·  E: get out
-W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom	W A S D: lay the gun  ·  left mouse button: gun  ·  right mouse button: turret MG  ·  wheel: zoom
-Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen	Mouse: look  ·  wheel: distance  ·  W A S D: drive  ·  E: get out
 In den Sherman steigen	Climb into the Sherman
 In den Leopard 2 steigen	Climb into the Leopard 2
 In den Abrams steigen	Climb into the Abrams
 76-mm-Kanone	76 mm gun
 120-mm-Kanone	120 mm gun
 zerstört	destroyed
-W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen	W A S D: drive  ·  mouse: look around  ·  E: get out
+Entdeckt und auf der Karte: {} in {} m.	Spotted and on the map: {} at {} m.
 Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu.	The fight begins. Climb into a tank, or watch.
 {}: ausgebrannt	{}: burnt out
 {}: außer Gefecht	{}: knocked out
-E: aussteigen  ·  R: alle Panzer neu aufstellen	E: get out  ·  R: put all tanks back
 Feuer! Die Besatzung löscht.	Fire! The crew is putting it out.
 Feuer! Nichts mehr zum Löschen da.	Fire! Nothing left to put it out with.
-Linke Kette gerissen	Left track broken
-Rechte Kette gerissen	Right track broken
-wird geflickt, {} s	being repaired, {} s
 {} ausgefallen	{} out of action
-Bereitschaftsmunition abgebrannt, Nachladen dauert länger	Ready ammunition burnt, loading takes longer
 Zum Flicken anhalten.	Stop to repair.
-G: Gefecht beginnen	G: begin the fight
-Gefecht: {} gegen {}  ·  R: alle neu aufstellen	Fight: {} against {}  ·  R: put all back
 Abgeprallt	Ricochet
 Nicht durchschlagen	Not penetrated
 Kette getroffen	Track hit
@@ -317,6 +305,24 @@ Zieloptik	Gun sight
 Splitter	Blast
 Sprenggranate	HE shell
 125-mm-Kanone	125 mm gun
+152-mm-Haubitze	152 mm howitzer
+25-mm-Bordkanone	25 mm aircraft cannon
+Kornet	Kornet
+RGW 90	RGW 90
+RPG-29	RPG-29
+Igla-S	Igla-S
+120-mm-Mörser	120 mm mortar
+Konkurs	Konkurs
+4 x 30-mm-Flak	4 x 30 mm AA gun
+Flugabwehrrakete	Anti-aircraft missile
+L7A2	L7A2
+MAG 58	MAG 58
+PKP	PKP
+Starstreak	Starstreak
+M240B	M240B
+30-mm-Kanone	30 mm gun
+Mistral	Mistral
+PKM	PKM
 155-mm-Haubitze	155 mm howitzer
 30-mm-Maschinenkanone	30 mm autocannon
 25-mm-Maschinenkanone	25 mm autocannon
@@ -350,13 +356,7 @@ Heckrotor ausgefallen! Schnell fliegen oder landen.	Tail rotor lost! Fly fast or
 Sinkt zu schnell!	Sinking too fast!
 Höher geht es nicht.	No higher than this.
 Der Rotor läuft hoch.	The rotor runs up.
-Leertaste: abheben	Space: take off
 Ziel erfasst	Target locked
-erfasst ...	locking ...
-W A S D: Visier  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  Leertaste, Umschalt: steigen, sinken	W A S D: sight  ·  left mouse button: fire  ·  wheel: zoom  ·  Space, Shift: climb, sink
-W S: vor, zurück  ·  A D: drehen  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  Maus: zielen  ·  linke Maustaste: Feuer  ·  E: aussteigen	W S: forward, back  ·  A D: turn  ·  Space: climb  ·  Shift: sink  ·  mouse: aim  ·  left mouse button: fire  ·  E: get out
-1 bis {}: Waffe	1 to {}: weapon
-T: Türen und Luken	T: doors and hatches
 {} Reifen platt	{} flat tyres
 Puma	Puma
 In den Puma steigen	Get into the Puma
@@ -377,19 +377,12 @@ Das Gefecht beginnt: Die anderen kommen von Norden.	The fight begins: the others
 Alle Fahrzeuge stehen wieder auf dem Platz.	All vehicles are back on the park.
 Schießbahn 7	Range 7
 {} Treffer  ·  {} Punkte	{} hits  ·  {} points
-weitester Treffer: {} m	farthest hit: {} m
 Treffer auf {} m: +{}	Hit at {} m: +{}
 Boxer	Boxer
 In den Boxer steigen	Get into the Boxer
 {} m  ·  Flugzeit {} s	{} m  ·  time of flight {} s
 gerichtet	laid
 richtet ...	laying ...
-X: Nebel ({})	X: smoke ({})
-B: Feuerleitkarte	B: fire control map
-W S: das gewählte Gelenk  ·  A D: drehen  ·  1 bis 9: Gelenk wählen  ·  B: wieder fahren	W S: the joint chosen  ·  A D: turn  ·  1 to 9: choose a joint  ·  B: drive again
-B: am Arm arbeiten	B: work with the arm
-V: anhängen, abhängen	V: hook on, let go
-V: Brücke ablegen, aufnehmen	V: lay the bridge, take it up
 Abgehängt.	Let go.
 Angehängt. Langsam anfahren.	Hooked on. Pull away slowly.
 Zum Anhängen näher heranfahren.	Drive nearer to hook on.
@@ -422,6 +415,7 @@ In den LKW steigen	Get into the lorry
 Fertig: weiter geht es.	Done: on you go.
 Munition wird aufgefüllt …	Taking on ammunition …
 Die Besatzung des Bergepanzers repariert …	The recovery vehicle's crew is mending it …
+Die Werkstatt repariert …	The workshop is mending it …
 BMP-3	BMP-3
 In den BMP-3 steigen	Get into the BMP-3
 Mi-24	Mi-24
@@ -432,16 +426,12 @@ Gepard	Gepard
 In den Gepard steigen	Get into the Gepard
 PzH 2000	PzH 2000
 In die PzH 2000 steigen	Get into the PzH 2000
-W A S D: Ziel verschieben  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  B: Karte schließen	W A S D: move the target  ·  left button: fire  ·  wheel: zoom  ·  B: close the map
-unter 20 m: erst aus der Nähe zu entdecken	below 20 m: hard to find from afar
 Dachs	Dachs
 In den Dachs steigen	Get into the Dachs
 Büffel	Büffel
 In den Büffel steigen	Get into the Büffel
 Bradley	Bradley
 In den Bradley steigen	Get into the Bradley
-Bild auf, Bild ab: anderes Fahrzeug	Page Up, Page Down: another vehicle
-Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.  M: map.
 T-64BV	T-64BV
 In den T-64BV steigen	Get into the T-64BV
 Leguan	Leguan
@@ -449,6 +439,7 @@ In den Leguan steigen	Get into the Leguan
 Schild	Blade
 Drehkranz	Slewing ring
 Ausleger	Boom
+Stiel	Stick
 Teleskop	Telescope
 Löffel	Bucket
 Haken	Hook
@@ -474,12 +465,58 @@ fahrbereit	ready to travel
 in Stellung	set up
 die Mannschaft arbeitet …	the crew is at work …
 Die Mannschaft dreht das Geschütz …	The crew turns the gun …
-V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug	V: unhitch  ·  mouse: look around  ·  E: step away  ·  Page Up, Page Down: another vehicle
-W A S D: Rohr richten  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  B: Feuerleitkarte	W A S D: lay the barrel  ·  left mouse button: fire  ·  wheel: zoom  ·  B: fire control map
-B: Feuerleitkarte  ·  A D: das Geschütz drehen  ·  T: fahrbereit machen  ·  Maus: umsehen  ·  E: weggehen	B: fire control map  ·  A D: turn the gun  ·  T: make ready to travel  ·  mouse: look around  ·  E: step away
-T: in Stellung gehen  ·  A D: das Geschütz drehen  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt es mit V an	T: set up  ·  A D: turn the gun  ·  mouse: look around  ·  E: step away  ·  the lorry hitches it with V
-Maus: umsehen  ·  E: weggehen	mouse: look around  ·  E: step away
 nicht in Stellung	not set up
+In die Msta-S steigen	Get into the Msta-S
+In den NH90 steigen	Get into the NH90
+In den NH90 Caïman steigen	Get into the NH90 Caïman
+In die F-35A steigen	Get into the F-35A
+In die F-35B steigen	Get into the F-35B
+In die BREM-1M steigen	Get into the BREM-1M
+In den IMR-3 steigen	Get into the IMR-3
+In den Challenger 2 steigen	Get into the Challenger 2
+An die Spike LR2 treten	Step up to the Spike LR2
+An die Kornet-EM treten	Step up to the Kornet-EM
+An den Mörser treten	Step up to the mortar
+In den CRARRV steigen	Get into the CRARRV
+An die Zwillingsflak treten	Step up to the twin AA gun
+In den MTU-90 steigen	Get into the MTU-90
+In den Trojan steigen	Get into the Trojan
+In den Titan steigen	Get into the Titan
+In den M1150 ABV steigen	Get into the M1150 ABV
+In den Warrior steigen	Get into the Warrior
+In den M1074 JAB steigen	Get into the M1074 JAB
+In die AS90 steigen	Get into the AS90
+In die M109A7 steigen	Get into the M109A7
+In den M88A2 steigen	Get into the M88A2
+In den BMP-2 steigen	Get into the BMP-2
+In den Panzir steigen	Get into the Panzir
+In den Foxhound steigen	Get into the Foxhound
+In den MAN SV steigen	Get into the MAN SV
+In den Leclerc steigen	Get into the Leclerc
+In den Leclerc DNG steigen	Get into the Leclerc DNG
+In den KamAZ steigen	Get into the KamAZ
+In den Tigr steigen	Get into the Tigr
+In den Stormer steigen	Get into the Stormer
+In den VBCI steigen	Get into the VBCI
+In die BREM-1 steigen	Get into the BREM-1
+In den IMR-2 steigen	Get into the IMR-2
+In den FMTV steigen	Get into the FMTV
+In den M-SHORAD steigen	Get into the M-SHORAD
+In den VBL steigen	Get into the VBL
+In den CAESAR steigen	Get into the CAESAR
+In den EBG steigen	Get into the EBG
+In den Serval steigen	Get into the Serval
+In die Bohdana steigen	Get into the Bohdana
+In den Kosak-2 steigen	Get into the Kosak-2
+In den GBC 180 steigen	Get into the GBC 180
+In den SPRAT steigen	Get into the SPRAT
+In den KrAZ-6322 steigen	Get into the KrAZ-6322
+In den MTU-20 steigen	Get into the MTU-20
+In den Merlin steigen	Get into the Merlin
+In die H145M steigen	Get into the H145M
+In den Black Hawk steigen	Get into the Black Hawk
+In den Mi-8AMTSch steigen	Get into the Mi-8AMTSh
+In den Mi-8 steigen	Get into the Mi-8
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -493,22 +530,14 @@ Zu breit für die {}: {} m, höchstens {} m.	Too wide for the {}: {} m, at most 
 Zu hoch für die {}: {} m, höchstens {} m.	Too high for the {}: {} m, at most {} m.
 Zu lang für die {}: {} m, höchstens {} m.	Too long for the {}: {} m, at most {} m.
 Laderampe freihalten und Fahrzeuge vollständig einparken.	Clear the ramp and park vehicles fully inside.
-T: Laderampe öffnen	T: open cargo ramp
-V: {} zum Ausladen übernehmen	V: take control of {} to unload
-V: Fahrzeug sichern und ins Cockpit wechseln	V: secure vehicle and switch to cockpit
 Gerade auf den Ladeboden fahren und anhalten.	Drive straight into the hold and stop.
 In die C-5 steigen	Board the C-5
 C-5 Super Galaxy	C-5 Super Galaxy
 Fahrzeug in der C-5 gesichert.	Vehicle secured in the C-5.
 In den Geländestapler steigen	Get into the rough-terrain forklift
 Geländestapler	Rough-terrain forklift
-Im Laderaum: {} kg  ·  T: schließen und sichern	In the hold: {} kg  ·  T: close and secure
-Auf der Gabel: {} kg  ·  1, dann S: absetzen  ·  B: fahren	On the forks: {} kg  ·  1, then S: set down  ·  B: drive
-Auf der Gabel: {} kg  ·  B: absetzen	On the forks: {} kg  ·  B: set down
 Zu schwer für die Gabel: {} kg	Too heavy for the forks: {} kg
 Noch {} cm einfahren	Drive in another {} cm
-1, dann W: anheben	1, then W: lift
-B: anheben	B: lift
 gerade davor fahren	line up straight in front of it
 Gabel {} cm höher	forks {} cm higher
 Gabel {} cm tiefer	forks {} cm lower
@@ -531,11 +560,57 @@ Gabel heben	Lift
 Mast neigen	Tilt mast
 Zinkenabstand	Fork spacing
 Seitenschub	Side shift
-B: Gabel heben, neigen, verschieben	B: lift, tilt, shift the forks
-W S: das gewählte Gelenk  ·  A D: Gabel zur Seite  ·  1: heben  ·  2: neigen  ·  3: Zinken  ·  B: wieder fahren	W S: the chosen joint  ·  A D: forks to the side  ·  1: lift  ·  2: tilt  ·  3: spacing  ·  B: drive again
-Gesichert: {} kg  ·  T: Rampe	Secured: {} kg  ·  T: ramp
-Rampe offen  ·  Bild ab: nächstes Fahrzeug	Ramp open  ·  Page Down: next vehicle
-Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  rechte Maustaste: umsehen  ·  T: Fahrwerk, am Boden Rampe und Türen  ·  B: Anflughilfe  ·  E: aussteigen	Mouse: flight direction  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  right mouse button: look around  ·  T: landing gear, ramp and doors on the ground  ·  B: approach assist  ·  E: get out
+2S19 Msta-S	2S19 Msta-S
+NH90	NH90
+NH90 Caïman	NH90 Caïman
+F-35A	F-35A
+F-35B	F-35B
+BREM-1M	BREM-1M
+IMR-3	IMR-3
+Challenger 2	Challenger 2
+Spike LR2	Spike LR2
+Kornet-EM	Kornet-EM
+Mörser 120 mm	120 mm mortar
+CRARRV	CRARRV
+35-mm-Zwillingsflak	35 mm twin AA gun
+MTU-90	MTU-90
+Trojan	Trojan
+Titan	Titan
+M1150 ABV	M1150 ABV
+FV510 Warrior	FV510 Warrior
+M1074 JAB	M1074 JAB
+AS90	AS90
+M109A7 Paladin	M109A7 Paladin
+M88A2 Hercules	M88A2 Hercules
+BMP-2	BMP-2
+Panzir-S1	Panzir-S1
+Foxhound	Foxhound
+MAN SV	MAN SV
+Leclerc	Leclerc
+Leclerc DNG	Leclerc DNG
+KamAZ-5350	KamAZ-5350
+Tigr-M	Tigr-M
+Stormer HVM	Stormer HVM
+VBCI	VBCI
+BREM-1	BREM-1
+IMR-2	IMR-2
+FMTV M1083	FMTV M1083
+M-SHORAD	M-SHORAD
+VBL	VBL
+CAESAR	CAESAR
+EBG	EBG
+Serval Mistral	Serval Mistral
+2S22 Bohdana	2S22 Bohdana
+Kosak-2	Kosak-2
+GBC 180	GBC 180
+SPRAT	SPRAT
+KrAZ-6322	KrAZ-6322
+MTU-20	MTU-20
+Merlin HC4	Merlin HC4
+H145M	H145M
+UH-60M Black Hawk	UH-60M Black Hawk
+Mi-8AMTSch	Mi-8AMTSch
+Mi-8	Mi-8
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
@@ -551,7 +626,6 @@ Ruder	Control surfaces
 Täuschkörper	Flares
 Anflughilfe	Landing aid
 Bahn {}  ·  {} km	Runway {}  ·  {} km
-Boden {} m	Ground {} m
 Bremsschirm	Braking parachute
 Fahrwerk	Landing gear
 Flugplatz {} km	Airfield {} km
@@ -565,10 +639,9 @@ Zu langsam! Schub geben, Nase senken.	Too slow! Add thrust, lower the nose.
 Fahrwerk! Taste T.	Landing gear! Press T.
 Ein Triebwerk ausgefallen.	One engine out.
 Die Triebwerke laufen hoch.	The engines spool up.
-Maus hoch: abheben	Mouse up: take off
-V: Bremsschirm  ·  Leertaste: bremsen	V: braking parachute  ·  Space: brake
-W: Schub  ·  A D oder Maus: lenken  ·  die Startbahn liegt im Westen	W: thrust  ·  A D or mouse: steer  ·  the runway lies to the west
-Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen	Mouse: where it flies  ·  W S: thrust  ·  A D: roll  ·  Space: brake  ·  left mouse button: fire  ·  right: look round  ·  T: gear, canopy  ·  B: landing aid  ·  V: braking parachute  ·  E: get out
+Zum Schweben erst langsamer werden: unter 460 km/h.	Slow down before hovering: below 460 km/h.
+Die Düse schwenkt nach unten …	The nozzle swings down …
+Es nimmt Fahrt auf …	Gathering speed …
 Militär	Military
 Militär-Menü	Military menu
 Ausrüstung, Karte und Standort wählen, dann Starten.	Choose equipment, map and place, then start.
@@ -578,6 +651,23 @@ Zweitwaffe	Second weapon
 keine	none
 Zu Fuß: 1 und 2 die Waffen, 3 die Hände, R nachladen. Die Wahl wird gespeichert.	On foot: 1 and 2 the weapons, 3 the hands, R reloads. The choice is kept.
 Waffenkammer	Armoury
+Soldat	Soldier
+Schütze	Rifleman
+Helm, Weste, Magazintaschen	Helmet, vest, magazine pouches
+MG- und Panzerabwehrschütze	MG and anti-tank gunner
+Gurttaschen, Rucksack für Munition	Belt pouches, ammunition rucksack
+Präzisionsschütze	Marksman
+Entfernungsmesser, Funkgerät	Range finder, radio
+Pionier	Engineer
+Werkzeug, Drahtrolle	Tools, wire reel
+Sanitäter	Medic
+Sanitätsrucksack	Medic's rucksack
+Führer	Leader
+Funkgerät mit Antenne, Kartentasche	Radio with aerial, map case
+Panzerbesatzung	Tank crew
+Kombination, Sprechhaube	Overall, crew helmet
+Deutschland	Germany
+Russland	Russia
 Karte	Map
 Lüneburger Heide  ·  2,5 × 2,5 km	Lüneburg Heath  ·  2.5 × 2.5 km
 Die Karte wird gezeichnet …	Drawing the map …
@@ -607,6 +697,7 @@ Tab, Pfeile, Enter  ·  Pad: Kreuz, A, B  ·  Esc: zurück	Tab, arrows, Enter  �
 Das Gefecht beginnt: Die anderen kommen von Süden.	The fight begins: the others come from the south.
 Planquadrat {}	Grid square {}
 Kaserne	Barracks
+Werkstatt	Workshop
 Heliport	Heliport
 Panzergelände	Driving ground
 Furt	Ford
@@ -617,11 +708,10 @@ Ziel	Target
 Sammelpunkt	Rally point
 Gefahr	Danger
 Wegpunkt	Waypoint
-Marke:	Marker:
 M  Schließen	M  Close
-Klick: Marke setzen  ·  Rechtsklick: entfernen  ·  Ziehen: verschieben  ·  Rad oder + und -: Zoom	Click: set a marker  ·  right click: remove  ·  drag: move  ·  wheel or + and -: zoom
-M: Karte	M: map
 Sturmgewehr	Assault rifle
+Pistole	Pistol
+Flinte	Shotgun
 Kurzwaffe der Besatzungen	Crews' personal weapon
 Maschinengewehr	Machine gun
 Präzisionsgewehr	Marksman rifle
@@ -1492,20 +1582,14 @@ Einzelfeuer	Single shot
 Dauerfeuer	Automatic
 gesichert	safe
 lädt nach …	reloading …
-Rechte Maustaste: zielen und aufschalten  ·  linke: Feuer  ·  R: neues Rohr  ·  B: Feuerart	Right mouse button: aim and lock on  ·  left: fire  ·  R: new tube  ·  B: fire mode
-Linke Maustaste: Feuer  ·  rechte: zielen, die Striche nach der Entfernung  ·  R: neues Rohr  ·  B: Feuerart	Left mouse button: fire  ·  right: aim, the marks by the range  ·  R: new tube  ·  B: fire mode
-Linke Maustaste: Feuer  ·  rechte: zielen  ·  Mausrad am Auge: Entfernung  ·  R: nachladen  ·  B: Feuerart	Left mouse button: fire  ·  right: aim  ·  wheel at the eye: range  ·  R: reload  ·  B: fire mode
-Mausrad: Entfernung  ·  M: Karte	Wheel: range  ·  M: map
 Klappvisier {} m	Leaf sight {} m
 Aufgeschaltet	Locked on
 Suchkopf erfasst …	Seeker acquiring …
 Suchkopf: kein Ziel	Seeker: no target
-Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Umschalt) oder stehen.	Not lying down: the back blast would go over your legs. Kneel (Shift) or stand.
+Das eigene Fahrzeug steht vor dem Rohr	Your own vehicle is in front of the gun
+Dorthin reicht die Waffe nicht	The weapon cannot point there
+Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Strg) oder stehen.	Not lying down: the back blast would go over your legs. Kneel (Ctrl) or stand.
 Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehmen und halten, bis „Aufgeschaltet“ steht.	No lock: put a helicopter or an aircraft in the middle and hold it until “Locked on” shows.
-Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart	Left mouse button: fire  ·  right: aim  ·  R: reload  ·  B: fire mode
-Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
-Mausrad: anderes Visier  ·  M: Karte	Mouse wheel: other sight  ·  M: map
-1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte	1 2 3, mouse wheel: weapon  ·  F1 F3: view  ·  M: map
 waagerecht	level
 öffnet …	opening …
 schließt …	closing …
@@ -1521,7 +1605,6 @@ Laderaum leer	Hold empty
 außerhalb	outside the area
 zu tief	too low
 Abwurfstelle: {}	Drop point: {}
-V: Rampe  ·  linke Maustaste: die hinterste Last abwerfen, gehalten eine nach der anderen  ·  Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk  ·  M: Karte	V: ramp  ·  left mouse button: drop the rearmost load, held: one after another  ·  mouse: flight direction  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  T: landing gear  ·  M: map
 Die Last ist gelandet.	The load has landed.
 Die Last ist hart aufgeschlagen: zu tief abgeworfen.	The load hit hard: dropped too low.
 Zu tief: Die Rampe schließt.	Too low: the ramp is closing.
@@ -1533,12 +1616,11 @@ Zum Abwerfen erst die Rampe öffnen: Taste V.	Open the ramp first: key V.
 Die Rampe ist noch nicht unten.	The ramp is not down yet.
 Zu schnell zum Abwerfen: erst langsamer fliegen.	Too fast to drop: slow down first.
 Zum Abwerfen gerade fliegen.	Fly level to drop.
+Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen.	Too tall to drop: it would scrape the tail. Land and unload.
 Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.	Not here: the load would come down outside the training area.
 In den Pegasus steigen	Board the Pegasus
 Pegasus	Pegasus
 Ins Cockpit setzen	Sit down in the cockpit
-T: Tür und Treppe öffnen	T: open the door and the stairs
-T: Tür und Treppe schließen	T: shut the door and the stairs
 An das Pult setzen	Sit down at the desk
 An den Platz der Leitung setzen	Sit down in the leader's place
 Autopilot ein.	Autopilot on.
@@ -1614,38 +1696,273 @@ ganzer Platz	whole area
 {}, davon {} erkannt	{}, {} identified
 Kreis	Circle
 Rennbahn	Racetrack
-Klick: Dort fliegt der Autopilot	Click: the autopilot flies there
 Pult	Desk
 Pult {}	Desk {}
 Platz der Leitung	Leader's place
 Radius {} m	Radius {} m
 Höhe {} m	Height {} m
-X: Täuschkörper ({})	X: flares ({})
 {} km	{} km
-Beide Triebwerke aus! Gleiten und landen.	Both engines out! Glide and land.
 Flügel verloren!	Wing lost!
-W S: Fund wählen  ·  linke Maustaste halten: abhören  ·  1 2 3: benennen  ·  B: auf die Karte  ·  T: Funk, Radar  ·  A D: Himmelsviertel  ·  V: Kreis, Rennbahn  ·  F2: nächstes Pult	W S: choose a contact  ·  hold the left mouse button: listen  ·  1 2 3: name it  ·  B: onto the map  ·  T: radio, radar  ·  A D: quarter  ·  V: circle, racetrack  ·  F2: next desk
-Autopilot  ·  W S: Höhe  ·  A D: Radius  ·  Maus: umsehen  ·  V: selbst fliegen  ·  F2: ans Pult  ·  M: Kreis auf die Karte setzen	Autopilot  ·  W S: height  ·  A D: radius  ·  mouse: look round  ·  V: fly it yourself  ·  F2: to the desk  ·  M: lay the circle on the map
-Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk, am Boden Tür und Treppe  ·  V: Autopilot  ·  B: Anflughilfe  ·  E: aufstehen	Mouse: where it flies  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  T: gear, on the ground door and stairs  ·  V: autopilot  ·  B: landing aid  ·  E: get up
 Am Boden hören die Antennen nichts: erst starten, dann übernimmt der Autopilot (V).	On the ground the aerials hear nothing: take off first, then the autopilot takes over (V).
 Die Antennen suchen. Ein Kreis um das Gelände bringt Peilungen aus vielen Richtungen.	The aerials are searching. A circle round the area brings bearings from many directions.
 {} Funde auf der Karte (M). Schneller geht es selbst am Pult: F2.	{} contacts on the map (M). It goes faster at the desk yourself: F2.
-Fund {} ist erkannt und steht auf der Karte. W S: der nächste.	Contact {} is identified and on the map. W S: the next one.
 Fund {}: Welcher Name passt zum Klangbild rechts?	Contact {}: which name fits the sound picture on the right?
-Fund {} schweigt gerade. W S: einen anderen wählen.	Contact {} is silent just now. W S: choose another.
 Fund {} wird abgehört …	Listening to contact {} …
-Fund {}: linke Maustaste halten, um ihn abzuhören.	Contact {}: hold the left mouse button to listen to it.
-1 bis {}: auf einen Fund des Pegasus richten	1 to {}: aim at a contact of the Pegasus
+In die E-3A steigen	Board the E-3A
+E-3A AWACS	E-3A AWACS
+E-3A: neuer Fund auf der Karte (M).	E-3A: new contact on the map (M).
+E-3A: Luftziel auf dem Radar, es steht auf der Karte (M).	E-3A: aircraft on the radar, it is on the map (M).
+Flugzeug	Aircraft
+Radarkontakt	Radar contact
+Luftlage	Air picture
+Radar ein	Radar on
+Radar gestört	Radar out of order
+am Boden: Radar aus	on the ground: radar off
+Gegner	Other side
+Eigene	Own side
+kein Flugzeug zu sehen	no aircraft in sight
+Boden und Luft	ground and air
+nur Luftziele	aircraft only
+Funk, Radar, Luftziele	radio, radar, aircraft
+Fund {} ist auf dem Radar: alle zehn Sekunden ein neues Echo.	Contact {} is on the radar: a new echo every ten seconds.
+Das Radar sieht, was fliegt; wer am Boden funkt, wird angepeilt.	The radar sees what flies; whoever sends on the ground is located by direction.
 An den Versorgungsanhänger treten	Step up to the supply trailer
 Versorgungsanhänger	Supply trailer
 Anhänger anhängen	Hitch the trailer
 Anhänger abhängen	Unhitch the trailer
-T: Bordwände öffnen	T: lower the sides
-T: Bordwände schließen	T: raise the sides
 Bordwände offen	sides down
 abgestellt	parked
 geladen: {} kg	loaded: {} kg
 Die Bordwände erst im Stand öffnen.	Stop before lowering the sides.
 Die Ladung steht über den Rand: weiter in die Mitte setzen.	The load hangs over the edge: put it further to the middle.
-T: Bordwände  ·  V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug	T: sides  ·  V: unhitch  ·  Mouse: look around  ·  E: walk away  ·  Page Up, Page Down: another vehicle
-T: Bordwände  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt ihn mit V an	T: sides  ·  Mouse: look around  ·  E: walk away  ·  the lorry hitches it with V
+Abstand	distance
+Abwurf bis {} km/h	drop up to {} km/h
+Am Arm	At the arm
+Arm	Arm
+Auf der Gabel: {} kg	On the forks: {} kg
+Autopilot	Autopilot
+Bild ab	PgDn
+Bordwände	side boards
+Bordwände schließen	close the side boards
+Bordwände öffnen	open the side boards
+Brücke ablegen, aufnehmen	lay the bridge, take it up
+Das Gelände wird geladen …	Loading the area …
+Die Startbahn liegt im Westen.	The runway is to the west.
+Dort fliegt der Autopilot	the autopilot flies there
+Entfernung	distance to it
+Esc	Esc
+Fahrwerk draußen	gear down
+Fahrwerk läuft	gear moving
+Fahrwerk; am Boden Haube	gear; on the ground the canopy
+Fahrwerk; am Boden Rampe und Türen	gear; on the ground ramp and doors
+Fahrwerk; am Boden Tür und Treppe	gear; on the ground door and stairs
+Fahrzeug sichern und ins Cockpit wechseln	tie the vehicle down and go to the cockpit
+Feuer	fire
+Feuerart	fire mode
+Feuerleitkarte	fire control map
+Flugzeit	flight time
+Fund wählen	choose a find
+Fund {} ist erkannt und steht auf der Karte.	Find {} is identified and is on the map.
+Fund {} schweigt gerade.	Find {} is silent now.
+Funk, Radar	radio, radar
+Gabel	Forks
+Gabel bewegen	move the forks
+Gabel zur Seite	forks sideways
+Gamepad	Gamepad
+Gefecht beginnen	start the fight
+Gefecht: {} gegen {}	Fight: {} against {}
+Gelenk wählen	choose a joint
+Gesichert: {} kg	Tied down: {} kg
+Himmelsviertel	quarter of the sky
+Im Laderaum: {} kg	In the hold: {} kg
+Karte schließen	close the map
+Kreis, Rennbahn	circle, racetrack
+LS drücken	press LS
+Laderampe öffnen	lower the ramp
+Last abwerfen, gehalten: alle nacheinander	drop a load, held: all in turn
+Leertaste	Space
+Linke Kette	Left track
+Mausrad	mouse wheel
+Platz wechseln	change seat
+RS drücken	press RS
+Radius	radius
+Rampe offen	Ramp open
+Rechte Kette	Right track
+Rohr richten	aim the barrel
+Schub	throttle
+Schub {} %	Throttle {} %
+Sicht: Auge, Schulter	view: eye, shoulder
+Start	Start
+Steuerkreuz ab	d-pad down
+Steuerkreuz auf, ab	d-pad up, down
+Steuerkreuz links, rechts	d-pad left, right
+Strg	Ctrl
+Tab	Tab
+Tasten	keys
+Tür und Treppe schließen	close door and stairs
+Tür und Treppe öffnen	open door and stairs
+Türen und Luken	doors and hatches
+Umschalt	Shift
+Unter 20 m entdeckt der Gegner einen erst aus der Nähe.	Below 20 m the enemy only spots you from close by.
+Visier	sight
+Waffe wechseln	change weapon
+Ziel verschieben	move the target
+Zielfernrohr des MGs	the machine gun's telescope
+Zinken	fork spacing
+Zoom	zoom
+Zu Fuß	On foot
+Zum Anhängen mit einem Lkw davor fahren, dann V.	To hitch it up drive a truck in front of it, then V.
+abheben	take off
+abhängen	unhitch
+absetzen	put down
+abwerfen	drop
+alle neu aufstellen	reset all vehicles
+alles heil	all intact
+am Arm arbeiten	work the arm
+anderes Fahrzeug	another vehicle
+anheben	lift
+anhängen, abhängen	hitch, unhitch
+ans Pult	to the desk
+auf die Karte	onto the map
+auf einen Fund richten	lay on a find
+aufstehen	get up
+aussteigen	get out
+beim Zielen: Entfernung	while aiming: range
+beim Zielen: anderes Visier	while aiming: other sight
+benennen	name it
+bremsen	brake
+das Geschütz drehen	turn the gun
+das gewählte Gelenk	the chosen joint
+den Kreis auf die Karte setzen	put the circle on the map
+der nächste	the next one
+drehen	turn
+einen anderen wählen	choose another one
+einsteigen, benutzen	get in, use
+entfernen	remove
+erfasst …	locking on …
+erst die Rampe öffnen	open the ramp first
+fahrbereit machen	make it ready to tow
+fahren	drive
+feuern	fire
+gegen	against
+gehen	walk
+gleich in ein Fahrzeug	straight into a vehicle
+halten: Fund {} abhören	hold: listen to find {}
+halten: abhören	hold: listen
+heben	raise
+hinlegen, aufstehen	lie down, get up
+hoch: abheben	up: take off
+hält die Höhe	holds its height
+in Stellung gehen	bring it into position
+kein Ziel	no target
+knien	kneel
+laufen	run
+lenken	steer
+linke Maustaste	left mouse button
+lädt langsamer	loads more slowly
+m über Grund	m above ground
+nachladen	reload
+neigen	tilt
+neues Rohr	new tube
+nächstes Fahrzeug	next vehicle
+nächstes Pult	next desk
+rechte Maustaste	right mouse button
+rollen	roll
+schließen	close
+schließen und sichern	close and tie down
+selbst fliegen	fly yourself
+setzen	set
+sinken	down
+sinkt {} m/s	sinking {} m/s
+springen	jump
+steigen	up
+steigt {} m/s	climbing {} m/s
+umsehen	look around
+und ab {} m	and from {} m
+vor, zurück	forward, back
+weggehen	walk away
+wieder fahren	drive again
+wohin es fliegt	steer
+ziehen: verschieben	drag: move the map
+zielen	aim
+zielen und aufschalten	aim and lock on
+zweimal: Schleudersitz	twice: ejection seat
+{} gerissen	{} torn
+{} zum Ausladen übernehmen	take over the {} to unload it
+{}: fertig in {} s	{}: ready in {} s
+Alle Triebwerke aus! Gleiten und landen.	All engines out! Glide and land.
+{} Triebwerke ausgefallen.	{} engines out.
+Düse nach hinten	nozzle back
+Es schwebt.	It is hovering.
+Granate werfen	throw a grenade
+schweben	hover
+seitwärts	sideways
+senkrecht steigen	rise straight up
+weiterfliegen	fly on
+wohin die Nase zeigt	where the nose points
+Handgranate	Hand grenade
+Nebelhandgranate	Smoke hand grenade
+Triebwerk aus! Gleiten und landen, oder zweimal E.	Engine out! Glide and land, or press E twice.
+Das Triebwerk läuft hoch.	The engine spools up.
+8- oder 15-fach	8 or 15 times
+Fernglas	Field glasses
+Fernglas weg	put the glasses away
+Kniend und liegend ist das Fernglas ruhiger.	Kneeling and lying the field glasses are steadier.
+Bild auf	PgUp
+Schießbahn der Infanterie	Infantry range
+Am Schützenstand, Scheiben bis 300 m	At the firing stand, targets out to 300 m
+Übung beginnen oder abbrechen	Start or stop the exercise
+Neue Scheiben	New targets
+Munition auffüllen	Refill ammunition
+Munition aufgefüllt.	Ammunition refilled.
+Neue Scheiben auf dieser Bahn.	New targets on this lane.
+Übung abgebrochen.	Exercise stopped.
+Übung abgebrochen: den Stand verlassen.	Exercise stopped: you left the stand.
+Übung abgebrochen: eine andere Waffe in der Hand.	Exercise stopped: another weapon in your hands.
+Übung beendet.	Exercise finished.
+Übung beendet: ein neuer Bestwert.	Exercise finished: a new best result.
+Übung: Die Scheiben kommen einzeln hoch.	Exercise: the targets come up one at a time.
+Erst an die Bahn treten.	Step up to the lane first.
+Erst eine Waffe in die Hand nehmen: 1 oder 2.	Take a weapon in your hands first: 1 or 2.
+Für diese Waffe gibt es hier kein Ziel.	There is no target for this weapon here.
+Auf der Schießbahn wird nur vom Stand aus geschossen.	On the range one fires from the stand only.
+Der Lauf zeigt nicht in die Bahn.	The muzzle does not point down the range.
+Zu weit zur Seite: Der Schuss ginge über den Wall.	Too far to the side: the shot would clear the bank.
+Zu hoch: Der Schuss ginge über den Kugelfang.	Too high: the shot would clear the butt.
+Werfer und Handgranaten nur auf der Werferbahn, rechts hinter dem Wall.	Launchers and hand grenades on their own lane only, to the right behind the bank.
+Hier nur Werfer und Handgranaten. Gewehre und Pistolen: links auf den Bahnen 1 bis 8.	Launchers and hand grenades only. Rifles and pistols: lanes 1 to 8, to the left.
+Werferbahn	Launcher lane
+Schießbahn: Bahn {}	Range: lane {}
+Übung: Scheibe {} von {}	Exercise: target {} of {}
+Jetzt: {} m	Now: {} m
+Achtung ...	Ready ...
+{} Treffer  ·  {} Ringe  ·  {} s	{} hits  ·  {} points  ·  {} s
+Ergebnis: {} von {} Ringen	Result: {} of {} points
+{} von {} Scheiben  ·  {} Schuss  ·  {} s	{} of {} targets  ·  {} shots  ·  {} s
+Neuer Bestwert	New best result
+{} Schuss  ·  {} Treffer  ·  {} Ringe	{} shots  ·  {} hits  ·  {} points
+{} m: neben den Ringen	{} m: outside the rings
+{} m: Ring {}	{} m: ring {}
+{} m: Treffer	{} m: hit
+Bestwert {}: {} Ringe, {} s	Best with {}: {} points, {} s
+Räumbahn	Clearing lane
+Zwei Felder mit Übungsminen, die Räumpanzer bereit	Two fields of practice mines, the clearing tanks ready
+Räumschnur	Clearing line
+Die Räumschnur fliegt über das Feld …	The clearing line is flying over the field …
+Räumschnur zündet in {} s	Clearing line goes off in {} s
+Räumschnur zündet	Clearing line going off
+Pflug	Plough
+Pflug senken	lower the plough
+Pflug heben	raise the plough
+halten: Der Werfer richtet sich auf, {} %	hold: the launcher is rising, {} %
+Der Werfer klappt ein …	The launcher is folding up …
+Keine Räumschnur mehr. Neben einem Versorgungs-Lkw halten: Er bringt neue.	No clearing line left. Stop beside a supply lorry: it brings new ones.
+Die Rakete zieht die Räumschnur über das Feld.	The rocket pulls the clearing line over the field.
+Die Räumschnur liegt und zündet gleich. Abstand halten!	The clearing line is down and about to go off. Keep away!
+Die Gasse ist geräumt.	The lane is clear.
+Die Räumschnur ist gezündet. Hier lagen keine Minen.	The clearing line has gone off. There were no mines here.
+Eine Übungsmine: Die Kette ist gerissen.	A practice mine: the track is torn.
+Eine Übungsmine: Ein Reifen ist platt.	A practice mine: a tyre is flat.
+Keiler	Keiler
+In den Keiler steigen	Get into the Keiler
+halten: Räumschnur	hold: clearing line

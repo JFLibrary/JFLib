@@ -1,0 +1,17 @@
+// (Munster) Die Materialien nur des NH90: der Laderaum hell und benutzt, die Sitze, die Leuchten.  Den Anstrich, die Scheiben, das Cockpit, die Blätter und
+// was nach einem Absturz davon bleibt, teilt er mit den anderen Hubschraubern (uh_tiger_material.jfs), der französische mit dem Tigre (tigre_had_material.jfs).
+let _defs = [
+  ["nh90_innen", {texture: "paint", color: "#8d918b", tile: 1.1, wear: 0.30, seed: 1401}],                     // die Wände der Kabine
+  ["nh90_spant", {texture: "paint", color: "#73776f", tile: 0.9, wear: 0.34, seed: 1402}],
+  ["nh90_matte", {texture: "linen", color: "#777a70", tile: 0.6, wear: 0.4, count: 30, seed: 1403}],          // gesteppte Matten
+  ["nh90_boden", {texture: "paint", color: "#2f3230", tile: 1.0, wear: 0.62, seed: 1404}],                    // rutschfester Belag
+  ["nh90_alu", {texture: "zinc", color: "#a5abac", tile: 0.6, wear: 0.35, roughness: 0.38, seed: 1405}],
+  ["nh90_sitz", {texture: "linen", color: "#4b4f3b", tile: 0.3, wear: 0.4, count: 46, seed: 1406}],
+  ["nh90_gurt", {texture: "linen", color: "#7d785c", tile: 0.2, wear: 0.3, count: 40, seed: 1407}],
+  ["nh90_warn", {texture: "paint", color: "#d39a24", tile: 0.6, wear: 0.36, seed: 1408}],
+  ["nh90_rot", {texture: "paint", color: "#a63426", tile: 0.6, wear: 0.30, seed: 1409}],
+  ["nh90_lampe", {color: "#f1ecd4", roughness: 0.3}],
+  ["nh90_melder", {color: "#8a5c3c", roughness: 0.14, metallic: 0.5}],                                       // das bedampfte Fenster des Hinderniswarners
+  ["nh90_schacht", {texture: "paint", color: "#a9ac9c", tile: 0.9, wear: 0.4, seed: 1410}],                   // Schächte und Beine des Fahrwerks
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

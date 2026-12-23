@@ -15,8 +15,16 @@ expect text:"[E]  In den Tiger steigen" exists
 key e
 wait 1500
 expect text:"F3  Kommandant" exists
-expect text:"Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen  ·  Bild auf, Bild ab: anderes Fahrzeug  ·  M: Karte" exists
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen" exists
+# (Tab held: every key of the seat, and nothing of the corners)
+keydown tab
+wait 100
 expect text:"G: Gefecht beginnen" exists
+expect text:"Mausrad: Abstand" exists
+expect text:"F3  Kommandant" missing
+keyup tab
+wait 100
+expect text:"G: Gefecht beginnen" missing
 shot build/tiger_kommandant.png
 keydown w
 wait 2500
@@ -75,7 +83,7 @@ expect text:"Bug-MG  ·  bereit" missing
 # the fight
 key g
 wait 1500
-expect text:"Gefecht: 35 gegen 15  ·  R: alle neu aufstellen" exists
+expect text:"Gefecht: 89 gegen 16" exists
 shot build/tiger_gefecht_0.png
 wait 25000
 shot build/tiger_gefecht_1.png
@@ -87,7 +95,7 @@ wait 30000
 shot build/tiger_gefecht_4.png
 key r
 wait 1500
-expect text:"G: Gefecht beginnen" exists
+expect text:"Gefecht: 89 gegen 16" missing
 expect text:"F3  Kommandant" exists
 shot build/tiger_neu.png
 key e

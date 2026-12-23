@@ -1,0 +1,443 @@
+// (Munster) Die Zelle der F-35 (A und B): die Haut des Vorderrumpfs und des Mittelrumpfs als Bleche mit gezackten Rändern, die helleren Streifen darüber,
+// die zwei Einläufe mit ihrer Beule, das kantige Fenster des Sensors unter der Nase, die Schächte von Bug- und Hauptfahrwerk, die Ausleger, an denen
+// das Leitwerk sitzt, alles Kleine außen.  Im Bezug des Rumpfs.  Jede Funktion bekommt C, die Map aus f35_form.formen (C.V, C.R, C.KZ, C.b).
+
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("f35_form.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let haut = lw.haut
+let rohr_durch = wz.rohr_durch
+let zwei = fo.auf_beiden
+let fest = fo.fest
+let zacke = fo.zacke
+
+let L = "f35_lack"
+let U = "f35_unten_lack"
+let RADOM = "f35_radom"
+let KANTE = "f35_kante"
+let FUGE = "f35_fuge"
+let WEISS = "f35_weiss"
+let SCHACHT = "f35_schacht"
+let KANAL = "f35_kanal"
+let BLANK = "f35_blank"
+let STAHL = "f35_stahl"
+let GUMMI = "f35_gummi"
+let INNEN = "f35_innen"
+let TAFEL = "f35_tafel"
+let SENSOR = "f35_sensor"
+let DUNKEL = "panzer_dunkel"
+
+/// z zum Abstand s von der Nase
+fn z(s) { return fo.NASE - s }
+/// was ein Gelenk in den Maßen sagt
+fn zahl(M, name) { for g in M.GELENKE { if g.name == name { return g } }; assert(false, "${name}: kein Gelenk") }
+
+// ---- die gezackten Linien quer über den Rumpf, unten über x (gerade: die gleiche Linie links und rechts)
+let BUG_X = 0.250                      // halbe Breite des Bugfahrwerkschachts
+let KIEL = 0.075                       // die halbe Breite des Kiels zwischen den Waffenschächten, die Teilung ihrer Tore, ihr äußerer Rand
+let TEIL = 0.420
+let RAND = 0.930
+let RAD_X = 0.945                      // von hier an der Schacht des Hauptfahrwerks
+fn radom_linie(t) { return zacke([[-20, 6.640], [-15, 6.760], [-10, 6.620], [-5.5, 6.740], [-3, 6.740], [3, 6.740], [5.5, 6.740], [10, 6.620], [15, 6.760], [20, 6.640]])(t) }
+let BUGTOR_VORN = [[0.0, 6.075], [0.125, 6.045], [0.250, 5.985]]
+let BUGTOR_HINTEN = [[0.0, 4.150], [0.125, 4.070], [0.250, 4.150]]
+/// die vordere und die hintere Linie der Waffenschächte (C.b: die B hat kürzere)
+fn schacht_vorn(C) { let a = C.b ? z(6.940) : z(6.640); return [[-RAND, a - 0.100], [-0.675, a], [-TEIL, a - 0.100], [-0.250, a], [-KIEL, a - 0.080], [KIEL, a - 0.080], [0.250, a], [TEIL, a - 0.100], [0.675, a], [RAND, a - 0.100]] }
+fn schacht_hinten(C) { let a = z(10.760); return [[-RAND, a + 0.100], [-0.675, a], [-TEIL, a + 0.100], [-0.250, a], [-KIEL, a + 0.080], [KIEL, a + 0.080], [0.250, a], [TEIL, a + 0.100], [0.675, a], [RAND, a + 0.100]] }
+let RADTOR_VORN = [[0.945, 1.240], [1.120, 1.330], [1.300, 1.240], [1.470, 1.330], [1.640, 1.240]]
+let RADTOR_HINTEN = [[0.945, -1.060], [1.120, -1.150], [1.300, -1.060], [1.470, -1.150], [1.640, -1.060]]
+
+/// das x der Seite bei t (für die Linien der Haupttore)
+fn _x(F, zz, t) { return lw.punkt(F, zz, t).x }
+
+/// die Seite über den Toren des Fahrwerks, von x = 1.6205 bis zur Kante
+fn _seite(R, za, zb) { return fo.blatt(R, fest(za), fest(zb), fn(u) { return fo.t_bei(R, u, 1.6205) }, fest(10.0), [0.0, 0.25, 0.5, 0.75, 1.0], 0.010, 0.0, 0.34) }
+
+// ---- was nur die B anders hat: C.LOCH (f_35b_masse.jfs) nennt die Löcher im Rücken und im Bauch
+/// bis zu diesem t reicht der Mittelrumpf oben nach innen (bei der B steckt dort der Schacht des Gebläses)
+fn INNEN_T(C) { return C.b ? 16.5 : 18.0 }
+/// von hier an (Abstand von der Nase) schließt er sich über der Mitte
+fn ruecken_ab(C) { return C.b ? 8.200 : 7.900 }
+/// die gezackte vordere Kante des Tors über dem Gebläse, z über t
+fn fan_linie(h, t) { return zacke([[h.t0, z(h.fan_vorn)], [17.5, z(h.fan_vorn - 0.060)], [20.0, z(h.fan_vorn)], [22.5, z(h.fan_vorn - 0.060)], [40.0 - h.t0, z(h.fan_vorn)]])(t) }
+/// die äußere Kante der Tore unter der schwenkbaren Düse (x über z) und ihre gezackte vordere (z über x)
+fn duesentor_x(u) { let q = math.clamp((z(12.360) - u) / 1.676, 0, 1); return 0.950 - 0.335 * q }
+fn duesentor_vorn(x) { return zacke([[0.0, -3.700], [0.238, -3.760], [0.475, -3.700], [0.713, -3.760], [0.950, -3.700]])(math.abs(x)) }
+
+// ---- die Bleche: jede Funktion gibt eins; so kann ein Wrack einzelne weglassen oder eindrücken
+let TS = [k / 20.0 for k in 0..21]
+fn bleche(C, ohne = [], sz = 0.42, nur = nil) {
+  let V = C.V
+  let R = C.R
+  let t = []
+  let add = fn(name, mat, f) { if !ohne.contains(name) && (nur == nil || nur.contains(name)) { t.push(teil(f(), mat, name)) } }
+  let je = fn(a, b, n) { return [a + (b - a) * 1.0 * k / n for k in 0..n + 1] }
+  let q40 = [k / 40.0 for k in 0..41]
+  let rund = fn(q) { return -20.0 + 40.0 * q }
+  // ---- der Vorderrumpf
+  add("radom", RADOM, fn() { return fo.blatt(V, fest(z(0.0)), fn(q) { return radom_linie(rund(q)) + 0.002 }, fest(-20.0), fest(20.0), q40, 0.010, 0.0, 0.22) })
+  let oben_q = fn(a, b, n) { return je(a, b, n) }
+  add("bug oben", L, fn() { return fo.blatt(V, fn(q) { return radom_linie(10.0 + 20.0 * q) - 0.002 }, fest(z(2.550)), fest(10.0), fest(30.0), TS, 0.010, 0.0, 0.30) })
+  add("bug seite", U, fn() { return zwei(fo.blatt(V, fn(q) { return radom_linie(3.0 + 7.0 * q) - 0.002 }, fest(z(2.550)), fn(u) { return fo.t_bei(V, u, BUG_X) }, fest(10.0), je(0, 1, 7), 0.010, 0.0, 0.30)) })
+  let bx = [-0.250, -0.125, 0.0, 0.125, 0.250]
+  add("bug unten", U, fn() { return fo.bodenblatt(V, bx, fest(6.738), fn(x) { return zacke(BUGTOR_VORN)(math.abs(x)) + 0.003 }, 0.010, 0.0, 0.40) })
+  add("cockpit seite", L, fn() { return zwei(fo.blatt(V, fest(z(2.552)), fest(z(5.350)), fest(10.0), fo.kante, je(0, 1, 8), 0.010, 0.0, 0.20)) })
+  add("bug seite mitte", U, fn() { return zwei(fo.blatt(V, fest(z(2.552)), fest(z(4.400)), fn(u) { return fo.t_bei(V, u, BUG_X) }, fest(10.0), je(0, 1, 8), 0.010, 0.0, 0.25)) })
+  let seite = fn(sa, sb, x, weit = 0.25) { return fo.blatt(V, fest(z(sa)), fest(z(sb)), fn(u) { return fo.t_bei(V, u, x) }, fest(10.0), je(0, 1, 10), 0.010, 0.0, weit, 50) }
+  // (bei der B ist unten der Auslass des Gebläses offen)
+  add("bug seite hinten", U, fn() { return zwei(C.b ? geom.merge(seite(4.402, C.LOCH.aus_vorn, BUG_X), seite(C.LOCH.aus_vorn, 6.600, C.LOCH.aus_x + 0.030, 0.46)) : seite(4.402, 6.600, BUG_X)) })
+  add("bug kiel", U, fn() { return fo.bodenblatt(V, bx, fn(x) { return zacke(BUGTOR_HINTEN)(math.abs(x)) - 0.003 }, fest(z(C.b ? C.LOCH.aus_vorn : 6.600)), 0.010, 0.0, sz) })
+  add("ruecken vorn", L, fn() { return ruecken_vorn(C) })
+  add("ruecken seite", L, fn() { return zwei(haut(V, z(5.352), z(C.b ? 9.150 : 8.380), 10.0, C.b ? C.LOCH.t0 - 1.0 : 15.0, 0.010, 0.0, sz, 1.0, 40)) })
+  // ---- der Mittelrumpf
+  add("einlauf aussen", L, fn() { return zwei(geom.merge(haut(R, z(5.440), z(6.600), 1.6, 10.0, 0.010, 0.0, 0.3, 0.7, 40), haut(R, z(5.440), z(6.600), 10.0, INNEN_T(C), 0.010, 0.0, 0.3, 1.0, 40))) })
+  let vorn = schacht_vorn(C)
+  let hinten = schacht_hinten(C)
+  let sx = [-RAND, -0.802, -0.675, -0.548, -TEIL, -0.335, -0.250, -KIEL]
+  let mx = sx + [0.0] + [-sx[len(sx) - 1 - k] for k in 0..len(sx)]
+  add("bauch vorn", U, fn() {
+    if !C.b { return fo.bodenblatt(R, mx, fest(z(6.250)), fn(x) { return zacke(vorn)(x) + 0.003 }, 0.010, 0.0, sz) }
+    // (um den Auslass des Gebläses: davor, dahinter, daneben)
+    let h = C.LOCH
+    let ax = [-h.aus_x, -TEIL, -0.250, -KIEL, 0.0, KIEL, 0.250, TEIL, h.aus_x]
+    let vor = fn(x) { return zacke(vorn)(x) + 0.003 }
+    return geom.merge([fo.bodenblatt(R, ax, fest(z(5.500)), fest(z(h.aus_vorn)), 0.010, 0.0, sz), fo.bodenblatt(R, ax, fest(z(h.aus_hinten)), vor, 0.010, 0.0, sz), zwei(fo.bodenblatt(R, [h.aus_x, 0.675, 0.802, RAND], fest(z(5.500)), vor, 0.010, 0.0, sz))])
+  })
+  add("bauch kiel", U, fn() { return fo.bodenblatt(R, [-KIEL, 0.0, KIEL], fn(x) { return zacke(vorn)(x) + 0.002 }, fn(x) { return zacke(hinten)(x) - 0.002 }, 0.010, 0.0, 1.0) })
+  let rx = [RAD_X, 1.032, 1.120, 1.210, 1.300, 1.385, 1.470, 1.555, 1.630]
+  // (vor, über und hinter den Schächten des Hauptfahrwerks)
+  add("seite vorn", U, fn() { return zwei(geom.merge(fo.bodenblatt(R, [0.932] + rx, fest(z(6.602)), fn(x) { return zacke(RADTOR_VORN)(x) + 0.003 }, 0.010, 0.0, sz), _seite(R, z(6.602), z(7.350)))) })
+  add("seite schacht", U, fn() { return zwei(_seite(R, z(7.350), z(9.710))) })
+  add("seite hinten", U, fn() { return zwei(geom.merge(fo.bodenblatt(R, [0.932] + rx, fn(x) { return zacke(RADTOR_HINTEN)(x) - 0.003 }, fest(z(10.760)), 0.010, 0.0, sz), _seite(R, z(9.710), z(10.760)))) })
+  add("bauch hinten", U, fn() { return geom.merge(fo.bodenblatt(R, mx, fn(x) { return zacke(hinten)(x) - 0.003 }, fest(z(11.300)), 0.010, 0.0, sz), zwei(fo.blatt(R, fest(z(10.762)), fest(z(11.300)), fn(u) { return fo.t_bei(R, u, RAND) }, fest(10.0), je(0, 1, 7), 0.010, 0.0, sz))) })
+  if C.b {
+    // (unter der schwenkbaren Düse sind zwei Tore; daneben bleibt die Seite)
+    add("heck unten", U, fn() { return geom.merge([haut(R, z(11.302), z(12.200), -10, 10, 0.010, 0.0, sz, 1.0, 40), fo.bodenblatt(R, [-0.950, -0.713, -0.475, -0.238, 0.0, 0.238, 0.475, 0.713, 0.950], fest(z(12.198)), fn(x) { return duesentor_vorn(x) + 0.003 }, 0.010, 0.0, sz),
+      zwei(fo.blatt(R, fest(z(12.198)), fest(z(14.040)), fn(u) { return fo.t_bei(R, u, duesentor_x(u)) }, fest(10.0), je(0, 1, 6), 0.010, 0.0, 0.20, 50))]) })
+  } else {
+    add("heck unten", U, fn() { return haut(R, z(11.302), z(14.040), -10, 10, 0.010, 0.0, 0.30, 1.0, 50) })
+  }
+  add("schulter", L, fn() { return zwei(haut(R, z(6.602), z(8.400), 10.0, INNEN_T(C), 0.010, 0.0, sz, 1.0, 40)) })
+  add("ruecken mitte", L, fn() { return geom.merge(haut(R, z(8.402), z(11.300), 10.0, 30.0, 0.010, 0.0, sz, 1.0, 40), haut(R, z(ruecken_ab(C)), z(8.402), 16.5, 23.5, 0.010, 0.0, sz, 1.0, 40)) })
+  add("heck oben", L, fn() { return haut(R, z(11.302), z(14.040), 10.0, 30.0, 0.010, 0.0, 0.30, 1.0, 50) })
+  return t
+}
+/// der Rücken hinter der Haube (die B hat dort das Tor des Gebläses und zwei Klappen: f35_hub.jfs)
+fn ruecken_vorn(C) {
+  if !C.b { return haut(C.V, z(5.352), z(8.380), 15.0, 25.0, 0.010, 0.0, 0.42, 1.0, 40) }
+  let h = C.LOCH
+  let ta = h.t0 - 1.0
+  let tb = 41.0 - h.t0
+  let l = [fo.blatt(C.V, fest(z(5.352)), fn(q) { return fan_linie(h, ta + (tb - ta) * q) + 0.002 }, fest(ta), fest(tb), [(t - ta) / (tb - ta) for t in [ta, h.t0, 16.3, 17.5, 18.7, 20.0, 21.3, 22.5, 23.7, 40.0 - h.t0, tb]], 0.010, 0.0, 0.42, 40)]
+  l.push(haut(C.V, z(h.fan_hinten), z(h.hilf_vorn), h.t0 - 1.0, 41.0 - h.t0, 0.010, 0.0, 0.42, 1.0, 40))
+  l.push(haut(C.V, z(h.hilf_hinten), z(9.150), h.t0 - 1.0, 41.0 - h.t0, 0.010, 0.0, 0.42, 1.0, 40))
+  l.push(zwei(haut(C.V, z(h.fan_vorn), z(h.fan_hinten), h.t0 - 1.0, h.t0, 0.010, 0.0, 0.42, 1.0, 40)))
+  l.push(zwei(haut(C.V, z(h.hilf_vorn), z(h.hilf_hinten), h.t0 - 1.0, h.t0, 0.010, 0.0, 0.42, 1.0, 40)))
+  return geom.merge(l)
+}
+
+// ---- die Ausleger beiderseits der Düse: sie tragen Seiten- und Höhenleitwerk.  Ringe [s, x innen, x außen, y unten, y oben, y der Kante]
+let AUSLEGER = [[10.900, 1.100, 1.655, 2.060, 2.540, 2.290], [11.600, 0.980, 1.645, 1.980, 2.560, 2.280], [12.400, 0.900, 1.630, 1.960, 2.540, 2.250], [13.200, 0.840, 1.615, 1.980, 2.500, 2.225], [13.900, 0.830, 1.600, 2.020, 2.440, 2.210], [14.350, 0.880, 1.570, 2.070, 2.370, 2.205], [14.620, 0.960, 1.520, 2.120, 2.310, 2.205]]
+fn ausleger_ring(q) {
+  let zz = z(q[0])
+  let b = q[2] - q[1]
+  return [vec(q[2], q[5] + 0.014, zz), vec(q[2] - b * 0.16, q[4] - 0.075, zz), vec(q[2] - b * 0.34, q[4] - 0.018, zz), vec(q[2] - b * 0.55, q[4], zz), vec(q[1] + b * 0.10, q[4] - 0.030, zz), vec(q[1], q[4] - 0.110, zz),
+    vec(q[1], q[3] + 0.100, zz), vec(q[1] + b * 0.10, q[3] + 0.020, zz), vec(q[2] - b * 0.55, q[3], zz), vec(q[2] - b * 0.30, q[3] + 0.030, zz), vec(q[2] - b * 0.12, q[3] + 0.105, zz), vec(q[2], q[5] - 0.014, zz)]
+}
+fn ausleger() {
+  let m = cage.loft([ausleger_ring(q) for q in AUSLEGER], true, "ngon", "ngon").mesh(0)
+  m = (m.check().outward ? m : m.flip()).smooth(38)
+  let s = []
+  for k in 0..len(AUSLEGER) - 1 { if k > 0 { s.push(AUSLEGER[k]) } }
+  let ringe = [ausleger_ring([q[0] - 0.010 + 0.020 * k, q[1], q[2] + 0.0012, q[3] - 0.0012, q[4] + 0.0012, q[5]]) for q in [[13.200, 0.840, 1.615, 1.980, 2.500, 2.225]] for k in 0..2]
+  let n = cage.loft(ringe, true, "ngon", "ngon").mesh(0)
+  let hint = []
+  for q in [[14.350, 0.879, 1.572, 2.068, 2.372, 2.205], [14.480, 0.918, 1.548, 2.092, 2.343, 2.205], [14.624, 0.958, 1.522, 2.118, 2.312, 2.205]] { hint.push(ausleger_ring(q)) }
+  let h = cage.loft(hint, true, "ngon", "ngon").mesh(0)
+  return [teil(zwei(m), L, "ausleger"), teil(zwei((n.check().outward ? n : n.flip()).flat()), FUGE, "ausleger fuge"), teil(zwei((h.check().outward ? h : h.flip()).smooth(38)), KANTE, "ausleger ende")]
+}
+
+// ---- die Streifen über den Rändern der Bleche und die Fugen darin
+/// frei: ein Kasten [von, bis], in dem keine sind (ein Wrack, dem dort das Blech fehlt)
+fn streifen(C, frei = nil) {
+  let V = C.V
+  let R = C.R
+  let W = fo.weg
+  let l = []
+  let fu = []
+  let dazu = fn(liste, m) {
+    if frei != nil { let c = m.bounds().center; if c.x > frei[0][0] && c.x < frei[1][0] && c.y > frei[0][1] && c.y < frei[1][1] && c.z > frei[0][2] && c.z < frei[1][2] { return nil } }
+    liste.push(m)
+  }
+  let beid = fn(p, b, ohne_fuge = false) { let m = fo.band(p, b); dazu(l, m); dazu(l, m.mirror("x")); if !ohne_fuge { let f = fo.fuge(p, 0.0026); dazu(fu, f); dazu(fu, f.mirror("x")) } }
+  let eins = fn(p, b) { dazu(l, fo.band(p, b)); dazu(fu, fo.fuge(p)) }
+  // das Radom, dahinter der Ring vor der Haube
+  // (an der scharfen Kante hört jeder Streifen auf)
+  beid(W(V, [[radom_linie(3), 3], [radom_linie(5.5), 5.5], [radom_linie(9.7), 9.7]], 0.14), 0.060)
+  eins(W(V, [[radom_linie(10.4), 10.4], [radom_linie(15), 15], [radom_linie(20), 20], [radom_linie(15), 25], [radom_linie(10.4), 29.6]], 0.14), 0.060)
+  // die Kante der Haube entlang, hinter ihr quer mit Zacken
+  beid(W(V, [[z(2.60), fo.kante(z(2.60)) - 0.42], [z(2.80), fo.kante(z(2.80)) - 0.40], [z(3.10), fo.kante(z(3.10)) - 0.36], [z(3.45), fo.kante(z(3.45)) - 0.34], [z(5.42), fo.KANTE - 0.34]], 0.16), 0.050, true)
+  eins(W(V, [[z(5.40), fo.KANTE - 0.3], [z(5.50), 16.6], [z(5.40), 18.4], [z(5.48), 20], [z(5.40), 21.6], [z(5.50), 23.4], [z(5.40), 40.3 - fo.KANTE]], 0.12), 0.055)
+  beid(W(V, [[z(5.35), 15.0], [z(5.42), 12.4], [z(5.36), 10.6]], 0.12), 0.050)
+  // die scharfe Kante des Vorderrumpfs: ein schmaler Streifen darüber und darunter
+  beid(W(V, [[z(2.02), 9.50], [z(4.12), 9.58]], 0.28), 0.040, true)
+  // die Seiten: ein Wartungsfeld vor dem Cockpit, die Felder darunter
+  let feld = fn(F, p, b = 0.032) { beid(W(F, p + [p[0]], 0.16), b) }
+  // (neben dem Cockpit bei der B nur links: rechts liegt der Rüssel)
+  let neben = fn(p) { if C.b { eins(W(V, p + [p[0]], 0.16), 0.032) } else { feld(V, p) } }
+  feld(V, [[z(2.10), 11.2], [z(2.46), 11.2], [z(2.52), 12.4], [z(2.42), 13.8], [z(2.12), 13.8], [z(2.04), 12.4]])
+  neben([[z(3.05), 11.0], [z(3.95), 11.0], [z(4.06), 12.0], [z(3.95), 13.2], [z(3.05), 13.2], [z(2.95), 12.0]])
+  neben([[z(4.30), 11.0], [z(4.90), 11.0], [z(5.00), 12.1], [z(4.90), 13.3], [z(4.30), 13.3], [z(4.20), 12.1]])
+  feld(V, [[z(2.75), 4.4], [z(3.50), 4.4], [z(3.60), 6.0], [z(3.50), 7.6], [z(2.75), 7.6], [z(2.65), 6.0]])
+  feld(V, [[z(3.75), 4.4], [z(4.45), 4.4], [z(4.55), 6.0], [z(4.45), 7.6], [z(3.75), 7.6], [z(3.65), 6.0]])
+  // der Rand der Bugtore
+  beid(fo.weg_unten(V, [[6.110, 0.0], [6.082, 0.125], [6.010, 0.286], [4.120, 0.286], [4.028, 0.125], [4.110, 0.0]]), 0.046, true)
+  // der Einlauf: ein breiter Rand hinter der Lippe, eine Naht mit Zacken dahinter
+  beid(W(R, [[z(5.90), 2.4], [z(5.98), 4.0], [z(5.90), 5.8], [z(5.98), 7.6], [z(5.90), 9.0], [z(5.94), 9.7]], 0.14), 0.050)
+  beid(W(R, [[z(5.95), 10.3], [z(5.88), 11.4], [z(5.96), 13.0], [z(5.90), 14.6], [z(5.94), 15.6]], 0.14), 0.050)
+  // der Rücken: zwei lange Streifen, quer darüber die Fugen
+  if !C.b {
+    beid(W(V, [[z(5.46), 16.4], [z(7.40), 16.6], [z(8.10), 16.9]], 0.24), 0.045)
+    eins(W(V, [[z(6.62), 16.5], [z(6.54), 18.2], [z(6.62), 20], [z(6.54), 21.8], [z(6.62), 23.5]], 0.14), 0.045)
+  } else {
+    // (um das Tor des Gebläses und die zwei Klappen dahinter)
+    let h = C.LOCH
+    let u = h.t0 - 0.30
+    beid(W(V, [[z(5.46), u], [z(h.hilf_hinten + 0.05), u]], 0.24), 0.045, true)
+    eins(W(V, [[z(h.fan_hinten + 0.045), u], [z(h.fan_hinten + 0.045), 40 - u]], 0.14), 0.040)
+    eins(W(V, [[z(h.hilf_hinten + 0.045), u], [z(h.hilf_hinten + 0.045), 40 - u]], 0.14), 0.045)
+    // (unten um den Auslass; die Tore der Düse)
+    let a = h.aus_x + 0.030
+    let r = [[z(h.aus_vorn - 0.030), 0.0], [z(h.aus_vorn - 0.030), a], [z(h.aus_hinten + 0.030), a], [z(h.aus_hinten + 0.030), 0.0]]
+    beid(fo.weg_unten(R, r, 0.20), 0.036, true)
+    beid(fo.weg_unten(R, [[duesentor_vorn(x) + 0.034, x] for x in [0.0, 0.238, 0.475, 0.713, 0.950]], 0.20), 0.040, true)
+    beid(W(R, [[u, fo.t_bei(R, u, duesentor_x(u)) + 0.22] for u in fo.staffel(-3.720, -5.420, [], 0.17)], 0.30), 0.034, true)
+  }
+  // die Schulter und der Rücken über dem Flügel
+  beid(W(R, [[z(6.70), 11.2], [z(6.62), 12.2], [z(6.70), 13.4], [z(6.62), 14.6], [z(6.70), 15.4]], 0.14), 0.045)
+  beid(W(R, [[z(6.75), 10.55], [z(11.60), 10.55]], 0.36), 0.050)
+  beid(W(R, [[z(6.70), 13.4], [z(8.42), 13.6], [z(11.30), 13.8], [z(12.30), 14.0]], 0.30), 0.045)
+  eins(W(R, [[z(8.42), 10.6], [z(8.50), 12.0], [z(8.42), 13.6], [z(8.50), 15.0], [z(8.42), 16.6], [z(8.50), 18.3], [z(8.42), 20], [z(8.50), 21.7], [z(8.42), 23.4], [z(8.50), 25.0], [z(8.42), 26.4], [z(8.50), 28.0], [z(8.42), 29.4]], 0.16), 0.050)
+  eins(W(R, [[z(11.30), 10.6], [z(11.22), 12.2], [z(11.30), 14.0], [z(11.22), 16.0], [z(11.30), 18.0], [z(11.22), 20], [z(11.30), 22.0], [z(11.22), 24.0], [z(11.30), 26.0], [z(11.22), 27.8], [z(11.30), 29.4]], 0.16), 0.050)
+  eins(W(R, [[z(12.62), 13.0], [z(12.56), 15.0], [z(12.62), 17.5], [z(12.56), 20], [z(12.62), 22.5], [z(12.56), 25.0], [z(12.62), 27.0]], 0.14), 0.045)
+  eins(W(R, [[z(13.46), 12.6], [z(13.46), 27.4]], 0.14), 0.045)
+  feld(R, [[z(7.10), 11.4], [z(7.90), 11.4], [z(8.02), 12.3], [z(7.90), 13.1], [z(7.10), 13.1], [z(6.98), 12.3]])
+  feld(R, [[z(8.80), 11.4], [z(9.60), 11.4], [z(9.72), 12.4], [z(9.60), 13.3], [z(8.80), 13.3], [z(8.68), 12.4]])
+  feld(R, [[z(9.95), 11.4], [z(10.80), 11.4], [z(10.92), 12.4], [z(10.80), 13.3], [z(9.95), 13.3], [z(9.83), 12.4]])
+  feld(R, [[z(8.90), 15.2], [z(9.70), 15.2], [z(9.84), 17.0], [z(9.70), 18.8], [z(8.90), 18.8], [z(8.76), 17.0]])
+  feld(R, [[z(10.05), 15.2], [z(10.75), 15.2], [z(10.89), 17.0], [z(10.75), 18.8], [z(10.05), 18.8], [z(9.91), 17.0]])
+  // unten: um die Waffenschächte und die Schächte des Fahrwerks, die Felder dahinter
+  let sv = [[q[1] + 0.030, q[0]] for q in schacht_vorn(C)]
+  let sh = [[q[1] - 0.030, q[0]] for q in schacht_hinten(C)]
+  eins(fo.weg_unten(R, sv, 0.14), 0.046)
+  eins(fo.weg_unten(R, sh, 0.14), 0.046)
+  beid(fo.weg_unten(R, [[q[1] + 0.030, q[0]] for q in RADTOR_VORN], 0.10), 0.046, true)
+  beid(fo.weg_unten(R, [[q[1] - 0.030, q[0]] for q in RADTOR_HINTEN], 0.10), 0.046, true)
+  beid(W(R, [[1.270, fo.t_bei(R, 1.270, 1.6205) + 0.18], [0.200, fo.t_bei(R, 0.200, 1.6205) + 0.18], [-1.090, fo.t_bei(R, -1.090, 1.6205) + 0.18]], 0.34), 0.040, true)
+  beid(W(R, [[z(9.95), 5.4], [z(10.05), 6.6], [z(9.95), 7.8], [z(10.05), 9.2]], 0.10), 0.040)
+  eins(W(R, [[z(11.30), -9.4], [z(11.22), -6.5], [z(11.30), -3.4], [z(11.22), 0], [z(11.30), 3.4], [z(11.22), 6.5], [z(11.30), 9.4]], 0.14), 0.050)
+  feld(R, [[z(11.45), 0.8], [z(12.05), 0.8], [z(12.17), 2.4], [z(12.05), 4.2], [z(11.45), 4.2], [z(11.38), 2.4]])
+  if !C.b {
+    eins(W(R, [[z(12.62), -8.0], [z(12.56), -4.0], [z(12.62), 0], [z(12.56), 4.0], [z(12.62), 8.0]], 0.14), 0.045)
+    eins(W(R, [[z(13.46), -8.6], [z(13.46), 8.6]], 0.14), 0.045)
+    // der Fanghaken in seiner schmalen Klappe
+    eins(fo.weg_unten(R, [[z(12.10), 0.0], [z(12.20), 0.090], [z(13.36), 0.090], [z(13.42), 0.0], [z(13.36), -0.090], [z(12.20), -0.090], [z(12.10), 0.0]], 0.16), 0.030)
+  }
+  return [teil(geom.merge(l), KANTE, "streifen"), teil(geom.merge(fu), FUGE, "fugen")]
+}
+
+// ---- der Einlauf: außen seine Wand mit der scharfen Lippe, innen die Beule des Vorderrumpfs; hinten wird es dunkel
+fn einlauf(C) {
+  let R = C.R
+  let t = []
+  let z0 = z(5.350)
+  let ts = [1.6, 2.4, 2.8, 3.2, 3.6, 4.0, 4.4, 4.8, 5.2, 5.6, 6.0, 6.4, 7.2, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0] + (C.b ? [] : [17.0, 18.0])
+  let reihe = fn(zz, tief, vor = 0.0) { return [lw.unter(R, zz, q, tief) + vec(0, 0, vor) for q in ts] }
+  let blech = fn(r, d) { let m = cage.loft(r, false).solidify(d).mesh(0); return (m.check().outward ? m : m.flip()).smooth(40) }
+  t.push(teil(zwei(blech([reihe(z(5.470), -0.0026), reihe(z(5.410), -0.0026), reihe(z0, -0.0020)], 0.012)), KANTE, "einlauf rand"))
+  t.push(teil(zwei(blech([reihe(z0 - 0.004, -0.0030), reihe(z0, 0.006, 0.014), reihe(z0, 0.018, 0.016), reihe(z0, 0.030, 0.004), reihe(z(5.400), 0.038)], 0.004)), KANTE, "einlauf lippe"))
+  t.push(teil(zwei(blech([reihe(z(5.396), 0.038), reihe(z(5.520), 0.046), reihe(z(5.80), 0.058), reihe(z(6.15), 0.070), reihe(z(6.520), 0.080)], 0.010)), KANAL, "einlauf kanal"))
+  // die dunkle Wand hinten
+  let um = []
+  for k in 0..40 { let p = lw.punkt(R, z(6.500), k * 1.0); um.push([p.x * 0.965, 1.78 + (p.y - 1.78) * 0.93]) }
+  // (bei der B geht mitten hindurch der Schacht des Gebläses)
+  let ende = C.b ? zwei(geom.region([[p for p in um if p[0] > 0.640]], 0.016, {})) : geom.region([um], 0.016, {})
+  t.push(teil(ende.move(0, 0, z(6.500)), DUNKEL, "einlauf ende"))
+  return t
+}
+
+// ---- das Fenster des Sensors unter der Nase: ein kantiger Körper aus dunklen Scheiben in hellen Leisten
+fn _facetten(C) {
+  let y = fn(x, zz) { return lw.punkt(C.V, zz, fo.t_bei(C.V, zz, math.abs(x))).y }
+  let oben = [[0.0, 6.900], [0.150, 6.740], [0.205, 6.500], [0.180, 6.260], [0.080, 6.120], [-0.080, 6.120], [-0.180, 6.260], [-0.205, 6.500], [-0.150, 6.740]]
+  let unten = [[0.0, 6.730], [0.078, 6.660], [0.106, 6.510], [0.094, 6.370], [0.040, 6.290], [-0.040, 6.290], [-0.094, 6.370], [-0.106, 6.510], [-0.078, 6.660]]
+  return [[vec(p[0], y(p[0], p[1]) + 0.012, p[1]) for p in oben], [vec(p[0], y(p[0], p[1]) - 0.135 + 0.05 * (6.73 - p[1]), p[1]) for p in unten]]
+}
+fn sensor(C) {
+  let r = _facetten(C)
+  let m = cage.loft(r, true, "ngon", "ngon").mesh(0)
+  let t = [teil((m.check().outward ? m : m.flip()).flat(), SENSOR, "sensor scheiben")]
+  let l = []
+  let n = len(r[0])
+  let stab = fn(a, b, d) { return geom.sweep(profile.rect(d, d * 0.7), [a, b], false, 30) }
+  for k in 0..n {
+    let a = r[0][k]
+    let b = r[1][k]
+    l.push(stab(a, b, 0.013))
+    l.push(stab(b, r[1][(k + 1) % n], 0.012))
+    l.push(stab(a + vec(0, -0.010, 0), r[0][(k + 1) % n] + vec(0, -0.010, 0), 0.022))
+  }
+  t.push(teil(geom.merge(l), KANTE, "sensor leisten"))
+  return t
+}
+
+// ---- die Schächte des Fahrwerks: Wände, Spanten, Leitungen
+fn _wand(l, x0, y0, z0, x1, y1, z1) { l.push(kiste(x0, y0, z0, x1, y1, z1)) }
+/// eine senkrechte Wand längs, unten so tief wie die Haut
+fn schachtwand(F, x0, x1, z0, z1, oben, hoch = 0.012) {
+  let u = []
+  for k in 0..9 { let zz = z0 + (z1 - z0) * k / 8.0; u.push([zz, lw.punkt(F, zz, fo.t_bei(F, zz, x0)).y + hoch]) }
+  return wz.zy(u + [[z1, oben], [z0, oben]], x0, x1)
+}
+fn bugschacht(C) {
+  let w = []
+  let x = BUG_X + 0.004
+  // (vorn höher: dort liegt das Rad; hinten unter dem Boden des Cockpits)
+  let h = [[4.060, 5.400, 1.872], [5.400, 6.085, 2.125]]
+  for q in h { w.push(zwei(schachtwand(C.V, x, x + 0.014, q[0] - 0.012, q[1] + 0.012, q[2] + 0.012))) }
+  _wand(w, -x, 1.872, 4.050, x, 1.886, 5.400)
+  _wand(w, -x, 2.125, 5.386, x, 2.139, 6.097)
+  _wand(w, -x, 1.872, 5.386, x, 2.139, 5.400)
+  _wand(w, -x, 1.380, 4.046, x, 1.886, 4.060)
+  _wand(w, -x, 1.545, 6.083, x, 2.139, 6.097)
+  let t = [teil(geom.merge(w), SCHACHT, "bugschacht waende")]
+  let r = []
+  for q in [[4.46, 1.872], [5.03, 1.872], [5.33, 1.872], [5.62, 2.125], [5.90, 2.125]] {
+    r.push(kiste(-x, q[1] - 0.026, q[0] - 0.014, x, q[1] + 0.002, q[0] + 0.014))
+    for s in [1, -1] { r.push(kiste(math.min(s * x, s * (x - 0.020)), 1.500 + 0.09 * (q[0] - 4.4), q[0] - 0.012, math.max(s * x, s * (x - 0.020)), q[1] - 0.02, q[0] + 0.012)) }
+  }
+  t.push(teil(geom.merge(r), SCHACHT, "bugschacht spanten"))
+  let k = []
+  for q in [0.0, 0.024, 0.048] { k.push(rohr_durch(0.0065, [[0.215 - q, 1.56, 4.064], [0.215 - q, 1.825, 4.064], [0.215 - q, 1.844, 4.20], [0.215 - q, 1.844, 5.37]], 6)) }
+  k.push(kiste(-0.256, 1.68, 4.42, -0.180, 1.80, 4.66).bevel(0.008, 1))
+  t.push(teil(geom.merge(k), STAHL, "bugschacht leitungen"))
+  return t
+}
+/// der Schacht des linken Rads (rechts gespiegelt): zwischen dem Waffenschacht und der Außenhaut
+fn radschacht(C) {
+  let R = C.R
+  let w = []
+  let z0 = -1.165
+  let z1 = 1.345
+  let xi = RAD_X + 0.002
+  let boden = lw.punkt(R, 0, fo.t_bei(R, 0, xi)).y + 0.016
+  w.push(schachtwand(R, xi - 0.012, xi, z0, z1, 2.080))
+  // (oben schräg: über dem Rad höher als innen)
+  w.push(geom.prism([[xi - 0.012, -2.068], [xi - 0.012, -2.080], [1.180, -2.342], [1.560, -2.342], [1.560, -2.330], [1.186, -2.330]], z1 - z0).rotate_x(90).move(0, 0, z0))
+  // die Stirnwände, nach dem Umriss der Außenhaut
+  let stirn = fn(zz) {
+    let p = []
+    for x in [xi, 1.10, 1.22, 1.32, 1.42, 1.50, 1.56] { let q = lw.unter(R, zz, fo.t_bei(R, zz, x), 0.016); p.push([q.x, q.y]) }
+    return geom.region([p + [[1.585, 2.080], [1.560, 2.336], [1.183, 2.336], [xi, 2.074]]], 0.012, {})
+  }
+  w.push(stirn(z0).move(0, 0, z0 - 0.006))
+  w.push(stirn(z1).move(0, 0, z1 - 0.006))
+  let t = [teil(zwei(geom.merge(w)), SCHACHT, "radschacht waende")]
+  let r = []
+  for zz in [-0.70, -0.25, 0.20, 0.65, 1.10] {
+    r.push(kiste(xi, boden + 0.02, zz - 0.012, xi + 0.018, 2.050, zz + 0.012))
+    r.push(geom.prism([[xi + 0.006, -2.060], [xi + 0.006, -2.086], [1.180, -2.336], [1.545, -2.336], [1.545, -2.306], [1.194, -2.306]], 0.024).rotate_x(90).move(0, 0, zz - 0.012))
+  }
+  r.push(kiste(xi, 1.62, z0 + 0.01, xi + 0.014, 1.65, z1 - 0.01))
+  // (die zwei Lager des Beins)
+  r.push(kiste(1.290, 2.100, -0.965, 1.352, 2.336, -0.855).bevel(0.010, 1))
+  r.push(kiste(1.597, 2.060, -0.875, 1.612, 2.300, -0.765))
+  t.push(teil(zwei(geom.merge(r)), SCHACHT, "radschacht spanten"))
+  let k = []
+  for q in [0.0, 0.026] { k.push(rohr_durch(0.0075, [[xi + 0.030 + q, 1.42, -1.150], [xi + 0.022 + q, 1.72, -1.150], [xi + 0.020, 1.74 + q, -1.05], [xi + 0.020, 1.74 + q, 1.33]], 6)) }
+  k.push(kiste(xi - 0.004, 1.42, -0.62, xi + 0.060, 1.58, -0.34).bevel(0.008, 1))
+  k.push(geom.cylinder(0.045, 0.30, 12).rotate_x(90).move(1.10, 2.165, -0.99))
+  t.push(teil(zwei(geom.merge(k)), STAHL, "radschacht leitungen"))
+  return t
+}
+
+// ---- Kleinteile: die Fenster der Wärmebilder rundum, Fühler, Lichter, Tankklappe, Gitter, Zeichen
+fn _scheibe(F, zz, t, b, h, rot = 0) {
+  // (ein kleines viereckiges Fenster mit Rahmen, flach auf der Haut)
+  let g = geom.region([wz.runde(-b / 2 - 0.022, -h / 2 - 0.022, b / 2 + 0.022, h / 2 + 0.022, 0.012, 2), wz.runde(-b / 2, -h / 2, b / 2, h / 2, 0.008, 2)], 0.012, {bevel: 0.003})
+  let s = geom.region([wz.runde(-b / 2, -h / 2, b / 2, h / 2, 0.008, 2)], 0.008, {})
+  let hin = fn(m) { return lw.auflegen(F, zz, t, m.rotate_z(rot), -0.004) }
+  return [hin(g), hin(s)]
+}
+fn kleinteile(C, M) {
+  let V = C.V
+  let R = C.R
+  let t = []
+  let rahmen = []
+  let fenster = []
+  let dazu = fn(q, beide) { for i in 0..2 { let z_ = i == 0 ? rahmen : fenster; z_.push(q[i]); if beide { z_.push(q[i].mirror("x")) } } }
+  dazu(_scheibe(V, z(2.280), 7.6, 0.110, 0.110, 45), true)
+  dazu(_scheibe(V, z(2.300), 20.0, 0.120, 0.120, 45), false)
+  if !C.b { dazu(_scheibe(V, z(5.950), 20.0, 0.120, 0.120, 45), false) }
+  dazu(_scheibe(R, z(11.900), 0.0, 0.120, 0.120, 45), false)
+  t.push(teil(geom.merge(rahmen), KANTE, "sensoren rahmen"))
+  t.push(teil(geom.merge(fenster), SENSOR, "sensoren fenster"))
+  // vier Fühler um den Bug
+  let f = []
+  for q in [[1.10, 8.6], [1.22, 11.8]] {
+    let zz = z(q[0])
+    f.push(zwei(geom.merge(lw.auflegen(V, zz, q[1], um_z([[0, -0.01], [0.024, -0.01], [0.022, 0.006], [0.012, 0.014], [0, 0.014]], 12, 35)), rohr_durch(0.0075, [lw.unter(V, zz, q[1], 0.0), lw.unter(V, zz + 0.02, q[1], -0.052), lw.unter(V, zz + 0.05, q[1], -0.068)], 8), rohr_durch(0.0065, [lw.unter(V, zz + 0.04, q[1], -0.066), lw.unter(V, zz + 0.135, q[1], -0.072)], 8))))
+  }
+  t.push(teil(geom.merge(f), STAHL, "fuehler"))
+  // Antennenblätter unten und oben, die Bodenplatte des Funkgeräts
+  let blatt = fn(h, l) { return lw.fluegel([[[0, -0.010, l / 2], [0, -0.010, -l / 2], 0.018, [1, 0, 0]], [[0, h, -l * 0.10], [0, h, -l * 0.50], 0.012, [1, 0, 0]]], 5) }
+  t.push(teil(geom.merge(blatt(0.10, 0.20).move(0, lw.punkt(R, z(9.20), 20).y, z(9.20)), blatt(0.09, 0.18).rotate_z(180).move(0, lw.punkt(V, z(4.95), 0).y, z(4.95))), KANTE, "antennen"))
+  // Streifen fürs Fliegen im Verband, Lichter
+  let st = []
+  for q in [[V, 1.98, 2.34, 10.65, 10.95], [V, 5.60, 6.10, 11.2, 11.55]] { st.push(zwei(haut(q[0], z(q[1]), z(q[2]), q[3], q[4], 0.003, -0.0028, 0.2))) }
+  t.push(teil(geom.merge(st), "f35_licht", "lichtstreifen"))
+  let li = fn(s) { return lw.auflegen(R, z(5.62), s > 0 ? 9.55 : 9.55, geom.region([[[-0.055, -0.016], [0.040, -0.020], [0.055, 0.0], [0.040, 0.020], [-0.055, 0.016]]], 0.012, {bevel: 0.004}), -0.002) }
+  t.push(teil(li(1), "f35_rot", "licht links"))
+  t.push(teil(li(1).mirror("x"), "f35_gruen", "licht rechts"))
+  // die Klappe des Tankstutzens (A: auf dem Rücken; B: der Rüssel rechts neben dem Cockpit)
+  let klappe = []
+  let zei = []
+  if C.b {
+    let p = fo.weg(V, [[z(2.95), 10.9], [z(3.20), 10.5], [z(4.75), 10.5], [z(4.95), 10.9], [z(4.75), 11.5], [z(3.20), 11.5], [z(2.95), 10.9]], 0.16)
+    klappe.push(fo.band(p, 0.036, 0.0034).mirror("x"))
+  } else {
+    let p = fo.weg(V, [[z(7.00), 19.2], [z(7.52), 18.9], [z(7.62), 20], [z(7.52), 21.1], [z(7.00), 20.8], [z(7.00), 19.2]], 0.16)
+    klappe.push(fo.band(p, 0.034, 0.0034))
+    zei.push(fo.band(fo.weg(V, [[z(6.72), 18.7], [z(6.95), 18.9]], 0.2), 0.022, 0.0030))
+    zei.push(zei[0].mirror("x"))
+  }
+  t.push(teil(geom.merge(klappe), KANTE, "tankklappe"))
+  // Gitter: die Kühler auf der linken Schulter, der Auslass zwischen den Leitwerken
+  let gi = []
+  for i in 0..7 { gi.push(haut(R, z(7.22 + 0.075 * i), z(7.255 + 0.075 * i), 14.2, 15.2, 0.004, -0.0036, 0.2)) }
+  for i in 0..6 { gi.push(zwei(haut(R, z(11.70 + 0.070 * i), z(11.735 + 0.070 * i), 16.4, 17.8, 0.004, -0.0036, 0.2))) }
+  t.push(teil(geom.merge(gi), FUGE, "gitter"))
+  // die neutrale Nummer am Bug, Warnzeichen: Dreiecke am Einlauf und unter der Haube, kurze Hinweise
+  let schrift = fn(text, h, F, zz, tt, seiten = true) {
+    let g = geom.text(text, "Inter SemiBold", h, 0.003, {tolerance: h / 16})
+    let m = g.m.move(-g.w / 2, -h / 2, 0)
+    zei.push(lw.auflegen(F, zz, tt, m, 0.0004))
+    if seiten { zei.push(lw.auflegen(F, zz, 40 - tt, m.rotate_z(180), 0.0004)) }
+  }
+  schrift(M.NUMMER, 0.200, V, z(1.55), 12.0)
+  schrift("NO STEP", 0.040, R, z(6.30), 12.6)
+  schrift("DANGER", 0.050, V, z(3.05), 8.7)
+  t.push(teil(geom.merge(zei), "f35_zeichen", "zeichen"))
+  let dr = fn(a) { return geom.region([[[-a, -a * 0.6], [a, -a * 0.6], [0, a * 1.13]], [[-a * 0.55, -a * 0.36], [a * 0.55, -a * 0.36], [0, a * 0.60]]], 0.003, {}) }
+  let w = []
+  for q in [[V, 3.62, 13.95, 0.055], [R, 5.62, 7.6, 0.060], [R, 11.50, 8.4, 0.060]] { let m = lw.auflegen(q[0], z(q[1]), q[2], dr(q[3]), 0.0004); w.push(m); w.push(m.mirror("x")) }
+  t.push(teil(geom.merge(w), "f35_warnung", "warnzeichen"))
+  return t
+}
+
+/// alles Feste der Zelle, was beide haben
+fn zellenteile(C, M) { return bleche(C) + ausleger() + streifen(C) + einlauf(C) + sensor(C) + bugschacht(C) + radschacht(C) + kleinteile(C, M) }

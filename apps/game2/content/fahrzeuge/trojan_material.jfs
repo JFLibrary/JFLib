@@ -1,0 +1,13 @@
+// (Munster) Die Materialien nur des Pionierpanzers Trojan; sein Anstrich ist der der Challenger-Familie (challenger_material.jfs), das Übrige: panzer_material.jfs.
+let _defs = [
+  ["trojan_pflug_lack", {texture: "armor_paint", color: "#4d5139", tile: 1.1, wear: 0.95, seed: 471}],         // die Streichbleche: bis auf den Stahl zerkratzt
+  ["trojan_blank", {texture: "cast_iron", color: "#8a8780", tile: 0.5, wear: 0.35, seed: 472}],                // Schneiden, Zinken, Zähne: blank geschliffen
+  ["trojan_wetz_lack", {texture: "armor_paint", color: "#6d6a5c", tile: 0.9, wear: 1.0, seed: 473}],           // das Innere des Löffels
+  ["trojan_gelb_lack", {texture: "armor_paint", color: "#a07f2c", tile: 0.7, wear: 0.65, seed: 474}],          // Warnstreifen, Markierungsstangen
+  ["trojan_kolben", {texture: "zinc", color: "#9da09d", tile: 0.4, wear: 0.15, seed: 475}],                    // verchromte Kolbenstangen
+  ["trojan_rohre", {texture: "rubber", color: "#4a4a46", tile: 0.7, wear: 0.55, seed: 476}],                   // die Kunststoffrohre der Faschine, staubgrau
+  ["trojan_pflug_brand", {texture: "burnt", color: "#6d5b47", color2: "#54473a", tile: 1.6, wear: 0.95, seed: 477}],
+  ["trojan_schmelze", {texture: "burnt", color: "#2a2826", color2: "#191817", tile: 0.9, wear: 0.2, seed: 478}],  // was von den Rohren blieb: zusammengeschmolzen
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
