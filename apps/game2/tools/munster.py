@@ -158,7 +158,9 @@ def main():
                 if ziel.exists():
                     shutil.rmtree(ziel)
                 shutil.copytree(d, ziel)
-        if fahrzeug and "meshes" in glb(ziel / "model.glb"):
+        # (and a weapon made of J4FF's model: content/waffen/vorlage.jfs)
+        vorlage = name.startswith("munster_waffe_") and any(m["name"].startswith("vorlage_") for m in glb(ziel / "model.glb")["materials"])
+        if (fahrzeug or vorlage) and "meshes" in glb(ziel / "model.glb"):
             subprocess.run([spiel, "--modell-fertig", name, "--munster", aus], check=True, stdout=subprocess.DEVNULL)
             (ziel / "fertig.bin").unlink(missing_ok=True)
             kleiner(ziel)

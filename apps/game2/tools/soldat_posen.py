@@ -461,7 +461,8 @@ class Tiefen:
             self.t[s] = np.maximum(self.t[s], d)
 
     def _innen(self, p, tri, a, e):
-        """the cells of a box inside the closed part: along each line in z the crossings of its triangles, odd inside"""
+        """the cells of a box inside the closed part: along each line in z the crossings of its triangles, in
+        less out (a part may be several bodies stuck into each other: J4FF's weapons)"""
         h, (nx, ny, nz) = self.h, e - a
         wechsel = np.zeros((nx, ny, nz + 1), dtype=np.int32)
         # (the lines a hair beside the cells' middles: no line through an edge)
@@ -480,8 +481,8 @@ class Tiefen:
             v = ((bx - ax) * (gy - ay) - (gx - ax) * (by - ay)) / f
             drin = (u >= 0) & (v >= 0) & (u + v <= 1)
             z = np.clip(np.ceil(az + u * (bz - az) + v * (cz - az)), 0, nz).astype(int)
-            np.add.at(wechsel, (gx[drin], gy[drin], z[drin]), 1)
-        return np.cumsum(wechsel, axis=2)[:, :, :nz] % 2 == 1
+            np.add.at(wechsel, (gx[drin], gy[drin], z[drin]), -1 if f > 0 else 1)
+        return np.cumsum(wechsel, axis=2)[:, :, :nz] != 0
 
     def _abstand(self, innen):
         """each inner cell's distance to the next outer one less half a cell (the exact distance transform, axis by axis, up to 8 cm)"""
@@ -626,7 +627,7 @@ class Waffe:
 
     def __init__(self, name):
         d = ROOT / "apps/game2/content/waffen"
-        teile = glb_teile(gebaut(f"apps/game2/content/waffen/{name}.jfs", name, list(d.glob("*.jfs"))))
+        teile = glb_teile(gebaut(f"apps/game2/content/waffen/{name}.jfs", name, [*d.glob("*.jfs"), *d.parent.glob("vorlagen/waffen/*.cell")]))
         p = np.vstack([abtasten(pos, tri, None, 0.012)[0] for _, pos, tri, _ in teile])
         self.punkte = p[duenn(p, 0.009)]
         zu = [(n, pos, tri, None, 0.0) for n, pos, tri, _ in teile if geschlossen(tri)]
@@ -862,8 +863,8 @@ def parameter(name, haltung, zielt, zahm=0):
     # (the MG5's sight sits 30 cm before its pad: aiming, the body bends further over it, lying it turns further; its head and
     # the G28's turn further to the stock)
     weit_vorn = name in ("mg5", "rpg_29", "m240b") and zielt
-    # (tubes with their sight far out beside them: lying, the head leans away from it, the body turns further)
-    seitlich = name in ("rgw_90", "rpg_29", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm") and haltung == "liegen"
+    # (tubes with their sight far out beside them, or close to the helmet: lying, the head leans away from it, the body turns further)
+    seitlich = name in ("panzerfaust_3", "rgw_90", "rpg_29", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm") and haltung == "liegen"
     p = [("dreh", 15.0, 0.0, 45.0, 0.003), ("links", 0.0, -45.0, 45.0, 0.0005)]
     p += [("ellbogen_r", 0.0, -60.0, 60.0, 0.0004), ("ellbogen_l", 0.0, -60.0, 60.0, 0.0004)]
     if haltung == "liegen":
@@ -1160,9 +1161,11 @@ def pruefen(posen, jobs):
 
 
 def gestalt(name):
-    """the weapon's script as a number (FNV-1a of its lines without comments; game2 --test soldat works it out too)"""
+    """the weapon's script as a number (FNV-1a of its lines without comments; of a weapon after a model made elsewhere the line that names it and
+    its checksum too; game2 --test soldat works it out as well)"""
     h = 0xCBF29CE484222325
-    for z in (ROOT / f"apps/game2/content/waffen/{name}.jfs").read_text(encoding="utf-8").splitlines():
+    text = lambda n: (ROOT / f"apps/game2/content/waffen/{n}.jfs").read_text(encoding="utf-8").splitlines()
+    for z in text(name) + [z for z in text(name + "_masse") if z.startswith("let VORLAGE")]:
         z = z.split("//")[0].rstrip()
         for b in (z + "\n").encode() if z else b"":
             h = (h ^ b) * 0x100000001B3 % 2**64

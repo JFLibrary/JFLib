@@ -48,6 +48,8 @@ mod motion_api;
 mod lettering;
 /// (GAME2 wave 5) geom.paving, m.uv_path
 mod paving;
+/// (Munster) geom.parts
+mod parts;
 /// (GAME2 lettering) the fonts geom.text knows: name and file (the checks of group schrift)
 pub fn lettering_fonts() -> &'static [(&'static str, &'static [u8])] {
     lettering::FONTS
@@ -141,6 +143,8 @@ pub fn api() -> Api {
         .func("geom.text_size(text: str, font: str, cap: float, tracking: float = 0): map", "die Maße einer Zeile wie geom.text, ohne Körper: {w, cap, xh, asc, desc, ink, glyphs}")
         .func("geom.region(contours: list, depth: float, options: map = {}): mesh", "eine Fläche aus Umrissen [[[x, y], ...], ...] (Ansicht von vorn; äußere Umrisse und Löcher in beliebiger Richtung) als Körper von z = 0 bis depth: ein Rahmen, ein Ring, eine Platte mit Öffnungen; options {rule: \"evenodd\" (ein Umriss in einem anderen ist ein Loch) oder \"nonzero\", bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}")
         // (GAME2 wave 5) host/paving.rs
+        // (Munster) host/parts.rs
+        .func("geom.parts(file: str, sum: str = \"\"): list", "die Teile eines anderswo gebauten Modells aus einer .cell-Datei (modeltool --vorlage) neben dem Skript: [{group: Name des Teils, material: 0 oder 1, m: mesh mit seiner UV}]; sum: die Prüfsumme der Datei, für die das Skript gemacht ist (eine andere ist ein Fehler)")
         .func("geom.paving(contours: list, ways: list, y: float, options: map = {}): mesh", "eine Fläche des Bodens [[[x, z], ...], ...] (gerade oder ungerade: ein Umriss in einem anderen ist ein Loch) als Pflaster auf der Höhe y, nur die Oberseite: ihre UV laufen mit den Wegen ways, einer Liste von {points: [[x, z], ...], half: halbe Breite, on: true: über die Enden hinaus gerade weiter}; jeder Weg nimmt seinen Streifen, der erste zuerst (an einer Kreuzung läuft er durch), der letzte auch, was übrig bleibt; an jeder Biegung drehen sich die Reihen mit; options {tile: Meter je Wiederholung des Materials (1), rows: true: u quer zum Weg (Reihen von Bordstein zu Bordstein), sonst längs, across, along: Meter Boden je Meter Textur quer und längs (1), without: Wege, deren Streifen frei bleibt (dort liegt ein anderer Stein), only: true: nur die Streifen der Wege}")
         .namespace("profile", "Profile: Listen von Punkten [x, y]")
         .func("profile.rect(w: float, h: float): list", "Rechteck um den Ursprung")
@@ -170,7 +174,7 @@ pub fn api() -> Api {
         .func("vec.lerp(a: list, b: list, t: float): list", "a + (b - a) * t mit Listen aus 2 Zahlen: eine Liste")
         .namespace("model", "das Modell: Teile, Materialien und die Regeln, die der Bericht prüft")
         .func("model.add(m: mesh, material: str | map = \"grau\", name?: str): int", "Teil des Modells; material: Name oder {color, roughness, metallic}; ohne name teil1, teil2, ...")
-        .func("model.material(name: str, props: map): str", "Material festlegen: props {color: \"#rrggbb\" oder [r, g, b], roughness = 0.8, metallic = 0} (Farben in sRGB, 0 bis 1)")
+        .func("model.material(name: str, props: map): str", "Material festlegen: props {color: \"#rrggbb\" oder [r, g, b], roughness = 0.8, metallic = 0} (Farben in sRGB, 0 bis 1); {pictures: \"../ordner/name\"} statt einer erzeugten Textur die Bilder name_farbe, name_normal und name_orm (.jxl, modeltool --vorlage-bild) eines anderswo gebauten Modells, für geom.parts")
         .func("model.name(text: str): nil", "Name des Modells")
         .func("model.budget(triangles: int): nil", "höchstens so viele Dreiecke (Prüfung im Bericht, mit der Zeile der Regel)")
         .func("model.expect_size(x?: float, y?: float, z?: float, tolerance: float = 0.001): nil", "erwartete Maße der Box in Metern (Prüfung im Bericht, mit der Zeile der Regel); eine Achse ohne Wert (nil) wird nicht geprüft")
@@ -184,7 +188,7 @@ pub fn api() -> Api {
         .func("model.read_data(name: str): any", "die Daten, die der Lauf mit --daten name=DATEI bekam (JSON, wie model.write_data sie schreibt)")
         .func("model.surface(parts: list<str>): nil", "diese Teile sind zusammen eine geschlossene Fläche (ein Körper, nach Kleidung geteilt): die Prüfungen nehmen sie verschweißt als ein Teil")
         // (GAME2 wave 5)
-        .func("model.sheet(parts: list<str>): nil", "diese Teile (Namen mit * als Platzhalter) sind ein Blatt ohne Rückseite, das auf einem anderen Teil liegt (das Pflaster aus geom.paving): die Prüfungen verlangen nicht, dass sie geschlossen sind, alles andere schon")
+        .func("model.sheet(parts: list<str>): nil", "diese Teile (Namen mit * als Platzhalter) sind ein Blatt ohne Rückseite, das auf einem anderen Teil liegt (das Pflaster aus geom.paving): oder Teile eines anderswo gebauten Modells (geom.parts), deren Körper sich berühren: die Prüfungen verlangen nicht, dass sie geschlossen sind, alles andere schon")
         // (GAME2 quality round) the fit check (fit.rs): what is meant, and the check as a rule of the model
         .func("model.allow(a: str | list<str>, b: str | list<str>, depth?: float): nil", "Passung: Stücke der Teile a und b dürfen ineinander stecken, bis depth Meter tief (ohne depth beliebig tief: Balken im Putz, Ziegel aufeinander); Namen mit * als Platzhalter, @name für ein Material; a und b dürfen gleich sein (die Stücke eines Teils untereinander)")
         .func("model.exempt(parts: str | list<str>, kinds: str | list<str>): nil", "Passung: diese Teile dürfen das zeigen: \"floats\" (schwebt), \"hidden\" (liegt ganz in einem anderen), \"coincident\" (liegt genau auf einem anderen), \"free_end\" (ein Stab, dessen Ende nichts berührt), \"open\" (eine Öffnung ohne Füllung), \"penetrates\" (steckt beliebig tief in allem)")
@@ -1029,6 +1033,7 @@ impl ModelHost<'_> {
                 "text" | "text_size" => self.text_fn(cx, name, f, args),
                 "region" => self.region_fn(cx, name, args),
                 "paving" => self.paving_fn(cx, name, args),
+                "parts" => self.parts_fn(cx, name, args),
                 _ => Err(Fail::Unknown),
             },
             "cage" => self.cage_fn(cx, name, f, args),
@@ -1678,7 +1683,10 @@ impl ModelHost<'_> {
                     let s = shown(cx, arg(args, 0));
                     return Err(throw(cx, name, &format!("name muss ein str sein, nicht {}", s)));
                 };
-                let def = material_from_map(cx, name, &n, arg(args, 1))?;
+                let mut def = material_from_map(cx, name, &n, arg(args, 1))?;
+                if let Some(t) = self.pictures_of(cx, name, arg(args, 1))? {
+                    def.texture = Some(t);
+                }
                 // a second definition with other values: the first is lost, or the parts added in between keep it
                 // (two materials of one name); redefining a built-in one that no part uses yet is what it is for
                 if let Some((old, at)) = self.defined.iter().find(|(m, _)| m.name == n) {

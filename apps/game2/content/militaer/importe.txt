@@ -6,3 +6,5 @@
 ../waffen
 ../spiel
 ../geraet
+# (Munster) die Teile der Waffen nach J4FFs Modellen
+../vorlagen

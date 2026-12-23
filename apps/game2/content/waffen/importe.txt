@@ -2,3 +2,5 @@
 # Materialien der Fahrzeuge
 ../stilprobe
 ../fahrzeuge
+# (Munster) die Teile der Waffen nach J4FFs Modellen
+../vorlagen

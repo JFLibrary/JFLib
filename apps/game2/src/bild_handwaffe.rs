@@ -29,7 +29,7 @@ use physics::{Iso, Quat, Vec3};
 use render3d::effects::{Dose, Effect, Effects};
 use render3d::{Instance, InstanceId, Material, MaterialId, MeshData, MeshId, Renderer, Scene, Viewmodel};
 
-use crate::fuhrpark::{transform, Lader, Modell, Vorrat};
+use crate::fuhrpark::{transform, Lader, MipStrom, Modell, Vorrat};
 use crate::szene::FELD;
 use crate::welt::Welt;
 
@@ -226,6 +226,10 @@ struct Modellteile {
 
 pub struct Teile {
     waffen: Arc<Vec<Handwaffe>>,
+    /// their materials; per weapon its streamed textures there, where one of it lies in the armoury (strom)
+    vorrat: Vorrat,
+    mip: Vec<Vec<usize>>,
+    lager: Vec<(usize, Vec3)>,
     modelle: Vec<Option<Modellteile>>,
     /// per weapon, per group, per part: the viewmodel's instances (None: a part of glass the viewmodel cannot blend) and the world's
     vorn: Vec<Vec<Vec<Option<InstanceId>>>>,
@@ -288,26 +292,30 @@ fn huelse_netz(r: &mut Renderer) -> gpu::Result<MeshId> {
     r.add_mesh(&MeshData { positions: &p, normals: &q, uvs: &uv, indices: &ix })
 }
 
+/// a weapon's model's groups: a part belongs to the one its name begins with ("magazin koerper")
+pub fn gruppierung(w: &Handwaffe) -> crate::fuhrpark::Gruppierung {
+    let mut namen: Vec<String> = w.gelenke.iter().map(|g| g.name.clone()).collect();
+    namen.push(String::from("waffe"));
+    Arc::new(move |n: &str| n.split_once(' ').map(|x| x.0).filter(|x| namen.iter().any(|m| m == x)).map(String::from))
+}
+
 impl Teile {
-    /// the nine models from the training area's bake (a weapon that is not baked is not drawn)
+    /// the models from the training area's bake (a weapon that is not baked is not drawn).  Their textures go up small, larger what is in
+    /// the hands or near (strom)
     pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt) -> Result<Teile, String> {
         let waffen = Arc::new(Handwaffe::alle()?);
         let e = |x: gpu::GpuError| alloc::format!("{x}");
         let mut vorrat = Vorrat::default();
+        vorrat.strom = Some(MipStrom::default());
         let auftraege: Vec<(String, Option<crate::fuhrpark::Gruppierung>)> = waffen
             .iter()
             .filter(|w| welt.hat_munster(&alloc::format!("munster_waffe_{}", w.datei)))
-            .map(|w| {
-                // (a part belongs to the group its name begins with: "magazin koerper")
-                let mut namen: Vec<String> = w.gelenke.iter().map(|g| g.name.clone()).collect();
-                namen.push(String::from("waffe"));
-                let g: crate::fuhrpark::Gruppierung = Arc::new(move |n: &str| n.split_once(' ').map(|x| x.0).filter(|x| namen.iter().any(|m| m == x)).map(String::from));
-                (welt.munster_ordner(&alloc::format!("munster_waffe_{}", w.datei)), Some(g))
-            })
+            .map(|w| (welt.munster_ordner(&alloc::format!("munster_waffe_{}", w.datei)), Some(gruppierung(w))))
             .collect();
         let mut lader = Lader::neu(auftraege);
         let mut modelle = Vec::new();
         let (mut vorn, mut weltinst, mut fluege) = (Vec::new(), Vec::new(), Vec::new());
+        let mut mip: Vec<Vec<usize>> = alloc::vec![Vec::new(); waffen.len()];
         for w in waffen.iter() {
             if !welt.hat_munster(&alloc::format!("munster_waffe_{}", w.datei)) {
                 modelle.push(None);
@@ -334,6 +342,9 @@ impl Teile {
                     b.push(s.add(Instance { mesh, material, transform: UNTEN }).map_err(e)?);
                     c.push((mesh, material));
                 }
+                for &(_, material) in &c {
+                    mip[modelle.len()].extend(vorrat.eintraege_von(material));
+                }
                 stoffe.push(c);
                 v1.push(a);
                 v2.push(b);
@@ -356,7 +367,11 @@ impl Teile {
         let messing = r.add_material(&Material { metallic: 0.85, roughness: 0.38, ..Material::color(0.72, 0.52, 0.22) }).map_err(e)?;
         let huelse = (huelse_netz(r).map_err(e)?, messing);
         let glas = crate::bild_fernglas::Teil::neu(r, s, welt)?;
-        Ok(Teile { glas, waffen, modelle, vorn, welt: weltinst, ausgelegt: false, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), fluege, strahl: None, schuss: None, wurf: 0, takt: 0.0 })
+        for m in &mut mip {
+            m.sort_unstable();
+            m.dedup();
+        }
+        Ok(Teile { glas, vorrat, mip, lager: Vec::new(), waffen, modelle, vorn, welt: weltinst, ausgelegt: false, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), fluege, strahl: None, schuss: None, wurf: 0, takt: 0.0 })
     }
 
     /// the weapon `k`'s instances of one kind where its groups are (None: all of them out of sight)
@@ -383,11 +398,35 @@ impl Teile {
         Ok(())
     }
 
+    /// (once a frame) the weapons' textures as large as they are seen: whole on the one in the hands, by their distance on those that lie in the
+    /// armoury; a small one's worth of the others stays.  `fy` the view's pixels per unit of tan(angle), `sofort`: up at once (a picture)
+    pub fn strom(&mut self, r: &mut Renderer, st: &Stand, auge: Vec3, fy: f64, sofort: bool) -> gpu::Result<()> {
+        let Some(m) = self.vorrat.strom.as_mut() else { return Ok(()) };
+        m.sofort = sofort;
+        for &e in st.waffe.iter().chain(st.flieger.iter().map(|f| &f.0)).flat_map(|&k| &self.mip[k]) {
+            m.wunsch(e, 4096.0);
+        }
+        for &(k, ort) in &self.lager {
+            let d = ((ort - auge).length() - 0.5).max(0.3);
+            for &e in self.mip[k].iter().filter(|_| d < 60.0) {
+                let dichte = m.eintraege[e].dichte as f64;
+                m.wunsch(e, if dichte > 0.0 { 0.5 * fy / (d * dichte) } else { 0.0 });
+            }
+        }
+        self.vorrat.stroemen(r)
+    }
+
+    /// (the measurement) bytes of the weapons' textures on the GPU now, and if each were whole
+    pub fn strom_stand(&self) -> (u64, u64) {
+        self.vorrat.strom.as_ref().map_or((0, 0), |m| (m.bytes(), m.voll_bytes()))
+    }
+
     /// one of each in the armoury's two shelters (waffenausgabe.rs), its joints at rest
-    fn auslegen(&self, s: &mut Scene, gel: &Gelaende) -> gpu::Result<()> {
+    fn auslegen(&mut self, s: &mut Scene, gel: &Gelaende) -> gpu::Result<()> {
         for (name, l) in game2_core::waffenausgabe::waffen(gel) {
             let Some(k) = self.waffen.iter().position(|w| w.datei == name) else { continue };
             let Some(m) = self.modelle[k].as_ref() else { continue };
+            self.lager.push((k, l.pos));
             let f = gruppen(&self.waffen[k], &[]);
             for (i, teile) in m.stoffe.iter().enumerate() {
                 let t = match m.gelenk[i] {

@@ -17,6 +17,7 @@ Griffstücks).
 | `waffe_bau.jfs` | stellt die Gruppen zusammen, die Passung, die Kameras (für alle) |
 | `waffe_werkzeug.jfs` | Seitenansichten mit Fasen auf beiden Seiten, Querschnitte, Drehkörper, Picatinny-Schiene, Langlöcher, Klappvisiere, Feuerdämpfer, Rotpunktvisiere |
 | `waffe_material.jfs` | die Materialien aller Waffen (`waffe_…`); dazu `panzer_dunkel`, `panzer_optik`, `panzer_gummi` aus `../fahrzeuge/panzer_material.jfs` |
+| `vorlage.jfs` | die Waffen nach J4FFs Modellen: ihre Teile in den Gruppen, ihre Bilder als Stoffe (unten) |
 | `ar_teile.jfs` | was G95, M4A1 und G28 teilen (Gehäuse nach dem Muster des AR-15, Griff, Pufferrohr, Magazin); Abzug, Sicherung und Fang leihen auch andere |
 
 | | Name | Datei | Art | Länge |
@@ -52,7 +53,7 @@ gehört zu einem Gelenk und entsteht **im Bezug dieses Gelenks** (die Achse durc
 | `zweibein` | Joch und Beine, angelegt | `dreh`, auf `bis` stehen die Beine senkrecht |
 | `zielfernrohr` | Zielfernrohr mit Montage (G28) | `schub` nach oben |
 | `visier` | das Klappvisier (HK69A1, auf dem Lauf), das Visier links am Rohr (Panzerfaust 3, Stinger) | `dreh`; beim HK69A1 klappt es auf, bei den Rohren klappt es weg |
-| `vordergriff` | der Vordergriff der Panzerfaust 3 | `dreh`, klappt nach vorn an |
+| `vordergriff` | der Vordergriff (RGW 90) | `dreh`, klappt nach vorn an |
 | `rohr` | das Rohr (Panzerfaust 3), das Startrohr (Stinger), mit Kappen | `schub` nach vorn: abnehmen |
 | `geschoss` | der Gefechtskopf der Panzerfaust 3, hängt am Rohr | `schub` nach vorn |
 | `rakete` | der Flugkörper im Startrohr, hängt am Rohr | `schub` nach vorn |
@@ -62,6 +63,25 @@ Was abgenommen wird (Magazin, Rohr, Geschoss, Flugkörper, Batterie, Lauf, Zielf
 hinaus nimmt das Spiel das Teil ganz weg und lässt es fallen, fliegen oder legt es ab. Die Kappen des Startrohrs (`rohr kappe vorn`, `rohr kappe
 hinten`) sind eigene Teile: beim Start blendet das Spiel sie aus. Der Gurt rückt je Schuss um `bis` (eine Teilung) vor, dann setzt ihn das Spiel
 zurück. Das Griffstück von Panzerfaust und Stinger ist die Gruppe `waffe`; es bleibt in der Hand, das Rohr wechselt.
+
+## Nach J4FFs Modellen (Stand 23.12.2026)
+
+Einige Waffen haben ihre Gestalt aus J4FFs Spiel DAY ZERO, mit J4FFs Zustimmung (`../vorlagen/README.md`). Ihr Hauptskript sind dann 15
+Zeilen: `vorlage.jfs` liest die Teile, `NAME_masse.jfs` sagt, wohin sie gehören. Alles andere bleibt, wie es hier steht: Punkte, Gelenke, Passung.
+
+| Datei | Inhalt |
+| --- | --- |
+| `../vorlagen_waffen.txt` | welche Waffen, was von J4FFs Datei fehlt (die lose Patrone, das offene Zweibein), welche Aufschriften aus den Bildern verschwinden |
+| `../vorlagen/waffen/NAME.cell`, `bilder/NAME_{a,b}_{farbe,normal,orm}.jxl` | die gepackte Datei und ihre Bilder, geschrieben von `tools/waffen_vorlagen.py --aus ORDNER` |
+| `VORLAGE` in `NAME_masse.jfs` | `datei`, `summe` (eine andere Datei ist ein Fehler), `ort` (J4FFs Ursprung liegt auf der Seelenachse, unserer im Griff), `gedreht`, `erlaubt`, `schwebt` |
+| `teile` an einem Gelenk | welche von J4FFs Teilen mit ihm gehen, wenn sie anders heißen als das Gelenk |
+
+- J4FFs Gewehre haben nur Kimme und Korn. Wo unsere Waffe ein Rotpunktvisier hat, bleibt es (die Anzeige im Spiel hängt daran): es sitzt auf
+  J4FFs Schiene, J4FFs Klappvisiere liegen darunter umgelegt (`gedreht`).
+- Von zwei Stellungen desselben Teils (Zweibein offen und zu) liegt nur eine in der gepackten Datei.
+- Rund 50 000 Dreiecke, Bilder 1024 Texel (Rauheit und Glanz 512). Das Spiel zeichnet sie so nur nah vor dem Auge: bis zu fünf fernere Stufen, deren Fläche
+  um höchstens 0,3 bis 16 mm abweicht, jede erst dort, wo das unter 0,7 Bildpunkten bleibt (`geom::simplify::simplify_across_seams`, über J4FFs Texturnähte hinweg), und die feinen Bilder lädt es nur für die Waffe in der Hand (`fuhrpark.rs`, `bild_handwaffe.rs`).
+- Keine Namen von Herstellern, keine Logos, keine Zeichen einer Armee: `putzen:a=X,Y,B,H` in `vorlagen_waffen.txt` füllt die Stelle vom Rand her.
 
 ## `NAME_masse.jfs`
 
@@ -149,4 +169,4 @@ Gebacken werden sie mit dem Übungsplatz (`../modelle_munster.txt`, `munster_waf
 
 Wie die Fahrzeuge: klar gebaute Formen mit Fasen, matt, klare Farben (schwarz, RAL 8000, oliv), etwas feiner, denn man sieht sie aus einer
 Armlänge; erkennbar am Umriss und an den richtigen Einzelheiten (Schienen, Bolzen, Auswurffenster, Hebel, Visiere, Mündungen). Höchstens
-14 000 Dreiecke mit `teile=1`, Texturen 256 Texel; eine ferne Stufe gibt es nicht.
+14 000 Dreiecke mit `teile=1`, Texturen 256 Texel; eine ferne Stufe gibt es nicht (anders die nach J4FFs Modellen, oben).

@@ -1,0 +1,66 @@
+// (Munster) Die Waffen nach J4FFs Modellen (../vorlagen/waffen/NAME.cell, WAFFE.md): was jedes Hauptskript NAME.jfs hier holt.
+//
+//   lade(M, mehr)   liest die Teile der Datei, die NAME_masse.jfs nennt, und gibt {waffe, gelenk}: die Gruppen für waffe_bau.jfs.
+//             mehr: eigene Teile {m, mat, name} dazu, im Bezug der Waffe (ein Rotpunktvisier auf der Schiene); das erste Wort ihres
+//             Namens ist ihre Gruppe
+//
+// In NAME_masse.jfs:
+//   VORLAGE = {datei, summe, ort, gedreht, erlaubt, schwebt}   die Datei; ihre Prüfsumme (eine andere Datei ist ein Fehler: Griff, Visier und Haltungen
+//             gelten für diese Gestalt); wohin ihr Ursprung kommt (er liegt auf der Seelenachse, unserer im Griff); Teile, die ein für
+//             alle Mal anders stehen als dort: [{teil, um, achse, grad}] im Bezug der Waffe (eine Klappkimme umgelegt); in derselben Zeile
+//             wie datei: an ihr hängen die Haltungen (tools/soldat_posen.py: gestalt)
+//             erlaubt: [[Teil, Teil, Tiefe]] was ineinander stecken darf, schwebt: [Teil] was Luft um sich hat (Passung, model.allow, model.exempt)
+//   GELENKE   je Gelenk teile: [NAME, ..], welche Teile der Vorlage mit ihm gehen (ohne: das Teil, das heißt wie es)
+// Was zu keinem Gelenk gehört, ist die Gruppe waffe.
+
+/// ein Stoff einer Vorlage (a oder b) mit ihren Bildern; sein Name sagt dem Spiel, wie fein es sie nimmt (fuhrpark.rs)
+fn stoff(datei, k) { return model.material("vorlage_${datei}_${k}", {color: "#ffffff", pictures: "../vorlagen/waffen/bilder/${datei}_${k}"}) }
+
+fn lade(M, mehr = []) {
+  let V = M.VORLAGE
+  let ort = V.ort
+  let stoffe = {}
+  // (seine Körper stecken ineinander und berühren sich)
+  model.sheet(["* vorlage_a", "* vorlage_b"])
+  for e in V.get("erlaubt", []) { model.allow(e[0], e[1], e[2]) }
+  // (in der Hand des Soldaten, ../militaer/soldat.jfs, heißen die Teile "hand ...")
+  for n in V.get("schwebt", []) { model.exempt([n, "hand ${n}"], "floats") }
+  // welches Gelenk nimmt welches Teil
+  let nimmt = {}
+  for g in M.GELENKE {
+    for t in g.get("teile", [g.name]) {
+      assert(!nimmt.has(t), "${V.datei}: das Teil ${t} hängt an zwei Gelenken")
+      nimmt[t] = g.name
+    }
+  }
+  let gruppen = {waffe: []}
+  for g in M.GELENKE { gruppen[g.name] = [] }
+  let da = {}
+  for t in geom.parts("../vorlagen/waffen/${V.datei}.cell", V.summe) {
+    da[t.group] = true
+    let wer = nimmt.get(t.group, "waffe")
+    let k = t.material == 0 ? "a" : "b"
+    if !stoffe.has(k) { stoffe[k] = stoff(V.datei, k) }
+    let m = t.m.move(ort[0], ort[1], ort[2])
+    for d in V.get("gedreht", []) {
+      if d.teil == t.group { m = m.move(-d.um[0], -d.um[1], -d.um[2]).rotate(d.grad, d.achse).move(d.um[0], d.um[1], d.um[2]) }
+    }
+    gruppen[wer].push({m: m, mat: stoffe[k], name: "${wer} ${t.group} vorlage_${k}"})
+  }
+  for t in nimmt.keys() { assert(da.has(t), "${V.datei}: die Vorlage hat kein Teil ${t}") }
+  for d in V.get("gedreht", []) { assert(da.has(d.teil), "${V.datei}: die Vorlage hat kein Teil ${d.teil} (gedreht)") }
+  for t in mehr { gruppen[t.name.split(" ")[0]].push(t) }
+  // ein Gelenk baut seine Gruppe im eigenen Bezug: die Teile um seinen Ort im Bezug der Waffe zurück
+  fn im_bezug(name) {
+    let p = [0.0, 0.0, 0.0]
+    let a = name
+    while a != "waffe" {
+      let wo = nil
+      for h in M.GELENKE { if h.name == a { wo = h } }
+      p = [p[0] + wo.ort[0], p[1] + wo.ort[1], p[2] + wo.ort[2]]
+      a = wo.an
+    }
+    return [{m: t.m.move(-p[0], -p[1], -p[2]), mat: t.mat, name: t.name} for t in gruppen[name]]
+  }
+  return {waffe: fn() { return gruppen.waffe }, gelenk: im_bezug}
+}

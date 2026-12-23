@@ -1,0 +1,6 @@
+# (Munster) the weapons after J4FF's models: what content/vorlagen/waffen has of them (tools/waffen_vorlagen.py; the lines are explained there)
+g95 ohne=patrone putzen:a=1601,1057,29,22;1641,1451,25,17;1615,1470,31,24;1048,1208,23,40;1194,1215,11,33;1193,1245,12,3;1193,1242,8,2;1125,1655,13,21;749,2012,20,12;753,2009,11,14
+g95sd ohne=patrone putzen:a=1682,235,27,20;1036,1009,24,18;1014,1028,29,22;1805,1620,19,38;1939,1632,12,33;596,1223,18,10;377,1746,12,10;383,1751,12,8;377,1746,12,10;383,1751,12,8
+mg5 ohne=patrone,bein_links_offen,bein_rechts_offen putzen:a=454,686,23,11;741,1274,11,8
+panzerfaust_3 ohne=zusammengelegt_klappe_vorn putzen:a=914,147,106,17;290,775,47,9;1668,1797,27,5
+p8 ohne=patrone putzen:a=772,138,36,23;1538,569,24,30;1260,1182,26,10;1301,1291,16,10;1343,838,14,8;567,1493,14,5;203,1831,18,10

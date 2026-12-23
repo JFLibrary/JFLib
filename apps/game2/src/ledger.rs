@@ -168,6 +168,9 @@ pub fn stand(was: &str, sz: &Szene, dev: &gpu::Device) {
     let h = rt::heap::stats();
     let b = dev.memory_budget().map_or(String::from("unbekannt"), |b| format!("{:.0} MB, davon belegt {:.0} MB", mb(b.budget), mb(b.usage)));
     out(&format!("    Budget der Grafikkarte: {b}; der Heap {:.0} MB vom System (kleine Blöcke {:.0} MB in Gebrauch in {:.0} MB Stücken, Seiten {:.0} MB, vorgehalten {:.0} MB)\n", mb(h.from_system()), mb(h.small_in_use()), mb(h.small_chunks), mb(h.runs), mb(h.runs_cached)));
+    if let Some((jetzt, voll)) = sz.waffen_strom() {
+        out(&format!("    Texturen der Handwaffen: {:.1} MB statt {:.0} MB\n", mb(jetzt), mb(voll)));
+    }
     if let Some(m) = sz.mip_stand() {
         out(&format!("    Mip-Strom: {} Texturen der Fahrzeuge, {} kleiner als voll, {:.0} MB statt {:.0} MB; {} größer, {} kleiner gemacht, {:.0} MB hochgeladen, {} Bilder vertagt\n", m[2], m[3], mb(m[0]), mb(m[1]), m[4], m[5], mb(m[6]), m[7]));
     }
