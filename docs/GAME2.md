@@ -6138,10 +6138,10 @@ LKW von 19,5 t mit höchstens 103 kN aus einer Grube mit 26 Grad steilem Rand, d
 
 Der Arm folgt dem Boden: Kommen die Vorderräder an einem Buckel tiefer als 14 cm oder höher als 42 cm, hebt oder senkt er nach und geht danach zurück.
 
-**Geprüft**: `abschleppen` in zehn Teilen mit 572 Prüfungen (`--teil daten,heben,schleppen,werkstatt,nein,wracks,winde,kran,schaden,gleich`), auf dem echten Gelände und auf Rampen, Buckeln und
+**Geprüft**: `abschleppen` in zehn Teilen mit 577 Prüfungen (`--teil daten,heben,schleppen,werkstatt,nein,wracks,winde,kran,schaden,gleich`), auf dem echten Gelände und auf Rampen, Buckeln und
 Schwellen; zwei Läufe gleichen sich bis aufs Bit. Die Anzeige in `hud`, die Tasten im Fensterskript `bison`. Absichtlich gebrochen und gefunden: Ketten und zu schwere Fahrzeuge erlaubt; nichts, was den Bison an der Winde und am Hang hält; kein Anschlag für den Knick (er kippt dann bergab beim Bremsen um), dazu ein Arm, der dem Boden nicht folgt.
 `modeltool --pruefen`: 0 Befunde am heilen Bison (Räder an beiden Anschlägen, Hubarm, Kran und Stützen in allen Stellungen, Türen offen) und an beiden Wracks; 89 980 Dreiecke.
 
 **Offen**: Wo eine steile Rampe mit einem scharfen Knick beginnt (11 Grad), streifen die angehobenen Räder kurz den Boden, bevor der Arm nachkommt. Die 16 t des Hubarms sind eine Annahme, eine
-öffentliche Angabe dazu fand sich nicht. Die Räder eines Wracks drehen sich beim Schleppen nicht mit, weil jedes Wrack ein starres Modell ist; bei einem liegengebliebenen Fahrzeug drehen sie
-sich. Am Pad liegen die Stützen des Krans nicht auf einem Knopf. Eine Laterne steht mitten in der Straße zum Hof bei (0, 727), schon länger; wer schleppt, muss um sie herum.
+öffentliche Angabe dazu fand sich nicht. Die Räder eines Wracks drehen sich beim Schleppen nicht mit, weil jedes Wrack ein starres Modell ist; bei einem liegengebliebenen Fahrzeug drehen sich die
+hinteren, die angehobenen stehen. Am Pad liegen die Stützen des Krans nicht auf einem Knopf. Eine Laterne steht mitten in der Straße zum Hof bei (0, 727), schon länger; wer schleppt, muss um sie herum.

@@ -465,6 +465,8 @@ pub struct Panzer {
     pub hubarm: Option<alloc::boxed::Box<crate::abschleppen::Hubarm>>,
     pub am_hubarm: bool,
     pub(crate) mitbremse: f64,
+    /// how far the wheels of its first axle have rolled: as far as the others, but not while they hang on such an arm
+    pub vorn_weg: [f64; 2],
     pub(crate) hublast: [f64; 2],
     /// where the bucket dug last
     pub grub: Vec3,
@@ -635,6 +637,7 @@ impl Panzer {
             hubarm: crate::abschleppen::Hubarm::neu(bau),
             am_hubarm: false,
             mitbremse: 0.0,
+            vorn_weg: [0.0; 2],
             hublast: [0.0; 2],
             grub: Vec3::ZERO,
             turm: bau.kran.as_ref().map_or(0.0, |k| k.ruhe[0]),
@@ -1261,6 +1264,9 @@ impl Panzer {
         for (k, t) in self.ketten.iter_mut().zip(tempo) {
             k.tempo = t;
             k.weg += t * DT;
+        }
+        if !self.am_hubarm {
+            self.vorn_weg = [0, 1].map(|k| self.vorn_weg[k] + tempo[k] * DT);
         }
         // the motor: four gears, idling when nobody asks
         let t = self.ketten[0].tempo.abs().max(self.ketten[1].tempo.abs());
@@ -1982,6 +1988,7 @@ impl Panzer {
             luke: self.luke,
             antenne: self.antenne,
             weg: [self.ketten[0].weg, self.ketten[1].weg],
+            vorn_weg: self.vorn_weg,
             tempo: [self.ketten[0].tempo, self.ketten[1].tempo],
             hub: [self.ketten[0].rollen.map(|r| r.hub), self.ketten[1].rollen.map(|r| r.hub)],
             liegt: self.schaden.liegt,
@@ -2111,6 +2118,7 @@ pub struct Stand {
     pub luke: f64,
     pub antenne: [f64; 2],
     pub weg: [f64; 2],
+    pub vorn_weg: [f64; 2],
     pub tempo: [f64; 2],
     pub hub: [[f64; ACHSEN]; 2],
     /// the tracks: 0 on their wheels .. 1 torn, on the ground
@@ -2176,6 +2184,7 @@ impl Stand {
             luke: m(a.luke, b.luke),
             antenne: m2(a.antenne, b.antenne),
             weg: m2(a.weg, b.weg),
+            vorn_weg: m2(a.vorn_weg, b.vorn_weg),
             tempo: m2(a.tempo, b.tempo),
             zoom: m(a.zoom, b.zoom),
             liegt: m2(a.liegt, b.liegt),

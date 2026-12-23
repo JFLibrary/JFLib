@@ -360,8 +360,13 @@ fn schleppen(c: &mut Ctx) -> Result<(), String> {
         fahren(&mut s, 60 * 8, &mut f, |s, _| gas(if tempo(s, WAGEN) < 3.0 { 1.0 } else { 0.0 }));
         c.note(&format!("{n} über Schwellen: {f}"));
         c.check(f.spalt < 0.05 && f.knick < 6.0 && f.neigung[0] < 6.0 && f.tief > 0.05, || format!("{n} über Schwellen: {f}"));
+        // (its lifted wheels stand still, the others roll)
+        let rollt = |s: &Spiel| [p(s, LAST).vorn_weg[0], p(s, LAST).ketten[0].weg];
+        let r = rollt(&s);
         let mut f = Fahrt::default();
         fahren(&mut s, 60 * 45, &mut f, |_, _| gas(1.0));
+        let r = [0, 1].map(|k| rollt(&s)[k] - r[k]);
+        c.check(r[0] == 0.0 && r[1] > 100.0, || format!("{n}: geschleppt rollen die Räder vorn {:.1} m, hinten {:.1} m", r[0], r[1]));
         let (v, o) = (tempo(&s, WAGEN), lage(&s, WAGEN).pos);
         fahren(&mut s, 60 * 6, &mut f, |_, _| bremse());
         let weg = (lage(&s, WAGEN).pos - o).length();
