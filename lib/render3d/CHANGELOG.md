@@ -32,6 +32,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (engine wave L2) `Ktx2::write_zstd(level)`; `Ktx2::read` reads KTX2 files packed with Zstandard (supercompression scheme 2), files without as before. render3d depends on compress
 - (engine wave L2) `Renderer::trim()` (texture arrays and mesh pools cut to what they hold and an eighth more, for a world that puts all it draws up at once) and `Renderer::replace_texture_levels(id, levels)` (a texture's levels changed in place, its id and the materials that name it stay); `Scene::set_cpu_clock`, `Scene::cpu_parts` (prepare's CPU time by part)
 - (game 2's model list) `Renderer::add_mesh_level(of, &MeshData)`: a detail level over the vertices of the mesh it stands for -- only its indices take room in the pools (16 bits wide when the highest is below 65536), it draws the same pixels as a level with vertices of its own, and the vertices come free with the last mesh that uses them, in whatever order they are removed
+- (GAME2, the terrain wave) `TerrainDesc::tints` with `TerrainSource::tints` (the land's own colour per sample, multiplied onto its layers: fields of one texture in many colours) and `PlantKind::land` (how much of it the plants take on); `Renderer::mean_color` is public
+- (GAME2, the terrain wave) `Renderer::add_impostor_tinted` (an impostor's colours times its instance's material: one tree in many greens), `ImpostorBake::levels` with `Renderer::add_impostor_levels` (the atlases' mip levels worked out on another thread)
+- (GAME2, the terrain wave) `Scene::set_mask_first(on)`, `mask_first()`: the camera's MASK lists draw their coverage into the depth first and their light once where they are the nearest -- the same picture, in a wood 10.4 instead of 14.5 ms
+- (GAME2, the terrain wave) `Detail::flow`: flowing water, the normal maps go along the material's v with the scene's clock and its waves mirror the sky
 
 ### Changed
 
@@ -43,6 +47,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (engine wave 1) `Scene::set_air(Option<&Air>)` (docs/RENDER3D.md "Luft"): a physical atmosphere after Hillaire 2020 over a scene: the sky with the sun's disc behind everything that is drawn, haze on everything far, `Fog` that lies on the land in banks (by height, everywhere or along a `FogBand`, shafts of sunlight in it), a layer of `Clouds` whose shadows drift over the land with `Scene::wind`; `Scene::air_light(sun)`: the sun's colour on the ground, the `SkyLight` and an exposure that follow from it; `AirModel` (the tables on the CPU in f64, the sky's radiance), `Air::for_class`; blended instances and particles are seen through the same air (air_over.wgsl); `AIR_WGSL`, `PARTICLES_AIR_WGSL`. Off as before: the same pictures byte for byte
 - (engine wave L2) Impostors of the style-1 picture are drawn as coverage first and then lit once per pixel (0.85 -> 0.35 ms on the heath of game 2's training area); smoke's sort and its passes over the picture run only with a puff in view (0.17 -> 0.03 ms without); `prepare` allocates nothing per posed figure
 - Anti-aliasing over time keeps its history while the view turns: what was uncovered is told by the depths, not by the motion on the screen, so thin bars no longer come and go. Smoke marks its own motion. `Scene::set_temporal_cut` also starts the phases anew
+- (GAME2, the terrain wave) `Renderer::reserve_textures` makes exactly the room asked for (an array of 330 layers asked for 360 had 660)
 
 ### Fixed
 

@@ -368,6 +368,13 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **geom:** (GAME2, the terrain wave) A model laid on a heightfield: `Heightfield::drape` (cut along the grid's triangles, every point raised by the ground below it; closed stays closed, neighbours still meet), `raise` (without cuts), `slope` (without steps between triangles), `range`, `level`; the heights as whole steps for a file (`to_steps`, `set_steps`) and a part of them (`cut`)
 - **modeltool:** (GAME2, the terrain wave) geom.terrain: a ground of heights the script lays its models on (`height`, `slope`, `range`, `drape`, `raise`, `cut`)
 - **game2:** (GAME2, the terrain wave) The ground of Gerbersheim: heights from the approved plan as grids every 4 and 8 m (tools/gelaende.py), read by the content's scripts and by the game alike; the bake lays streets, kerbs and rails on it and raises houses and trees to their place
+- **render3d:** (GAME2, the terrain wave) `TerrainDesc::tints` with `TerrainSource::tints` (the land's own colour per sample, multiplied onto its layers: fields of one texture in many colours) and `PlantKind::land` (how much of it the plants take on); `Renderer::mean_color` is public
+- **render3d:** (GAME2, the terrain wave) `Renderer::add_impostor_tinted` (an impostor's colours times its instance's material: one tree in many greens), `ImpostorBake::levels` with `Renderer::add_impostor_levels` (the atlases' mip levels worked out on another thread)
+- **render3d:** (GAME2, the terrain wave) `Scene::set_mask_first(on)`, `mask_first()`: the camera's MASK lists draw their coverage into the depth first and their light once where they are the nearest -- the same picture, in a wood 10.4 instead of 14.5 ms
+- **render3d:** (GAME2, the terrain wave) `Detail::flow`: flowing water, the normal maps go along the material's v with the scene's clock and its waves mirror the sky
+- **modeltool:** (GAME2, the terrain wave) `--grund FILE`: the ground a block stands on, so that the collision and the distant town measure heights from it (what one walks or drives on stays within a centimetre on a slope); points on a cell's border stay where they are, rails follow a hollow, a tree's leaves above 90 cm are no wall
+- **game2:** (GAME2, the terrain wave) Gerbersheim on its hills: every house, yard, quay and farm is built for the slope it stands on, castle Hohenkalm and the estate Lindenhof stand in the town, round it lie the valley with its river, woods, fields and villages; the tram, the traffic, the people, the player's car, the story and the errands run on it, saved games of the flat town are lifted onto it
+- **Tests:** (GAME2, the terrain wave) game2 groups `gelaende` (level places, seams, tracks, tram, traffic, people and cars on the slopes, saved games), `tal` (the valley) and `rundgang` (the figure runs along 86 ways of the plan)
 
 ### Changed
 
@@ -429,6 +436,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (training area Munster) the display on the training area anew, "four corners" (`src/ecken.rs`, `hud.rs`, `hud_mini.rs`, `tasten.rs`): map top left, fight and messages top right, the vehicle from above with its damage and speed bottom left, the weapon bottom right, one hint at the bottom; it grows with the window (4K twice as large as 1080 lines), Tab held shows every key and pad button of the seat, nothing of it stands under the open map or in the pause; a red bow shows from where one was hit (`Treffermeldung::her`); nothing asks for a kind of vehicle; on a pad hitching, weapon and joint, flares, ramp and door, and a helicopter going down have buttons
 - **Tests:** (game2, training area Munster) group `hud`: every vehicle on every seat, whole, hurt, lost, at its arm and in the air, and every hand weapon in six windows, German and English (no plate on another, no text cut or outside its plate); tests/munster/anzeige.uis; `cmd 33 K` puts the vehicle into the state to show
 - **game2:** on the training area Shift runs and Ctrl held kneels (before the other way round; the town, Z, the pad and the aircraft's Shift as before): texts, hints, docs; while it plays Ctrl+Q ends nothing
+- **render3d:** (GAME2, the terrain wave) `Renderer::reserve_textures` makes exactly the room asked for (an array of 330 layers asked for 360 had 660)
 
 ### Deprecated
 
@@ -542,6 +550,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** no key stays held when another window gets the keyboard while the map is open, nor after both Shifts; on macOS the wheel changes the weapon with Shift held too (it comes sideways there)
 - **game2:** (training area Munster) A helicopter's pilot (F1) sees the horizon through the windscreen while the nose is down to gather speed: his head bends forward under the edge of the roof (`flug::pilotenauge`), in all six kinds; the gunner's sight and the view from outside are as before. Group flug sends rays through the baked cockpit
 - **Tests:** (game 2) `game2 --check --teil NAME`: the groups kaserne, raeumen, awacs, luftlage and kapitel read the part's name as one of their own parts and checked nothing (or one part) in the suite; they run whole there now, and a group that checks nothing without saying why fails
+- **game2:** (GAME2, the terrain wave) the second of two vehicles no longer follows the first one up to a parked car where it could not swing out any more (it stood as long as the car); people at a square's edge go round the corner of a stall instead of leaning against it
 
 ### Security
 
