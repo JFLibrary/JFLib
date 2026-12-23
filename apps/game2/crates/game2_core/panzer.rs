@@ -406,6 +406,8 @@ pub struct Panzer {
     /// what the ground lets its tyres hold (1: concrete), the player's handbrake with the steering held (0..1; fahrwerk.rs)
     pub(crate) griff_boden: f64,
     pub(crate) handbremse: f64,
+    /// the foot is on the brake: that is on every wheel, the motor's and the others
+    pub(crate) fussbremse: bool,
     /// how far askew its tail runs (radians, + to the left)
     pub(crate) schraeg: f64,
     /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
@@ -552,6 +554,7 @@ impl Panzer {
             lenk: 0.0,
             griff_boden: 1.0,
             handbremse: 0.0,
+            fussbremse: false,
             schraeg: 0.0,
             gelenke: bau.gelenke.iter().map(|g| g.ruhe).collect(),
             offen: false,
@@ -1100,6 +1103,7 @@ impl Panzer {
         let soll = if b.bremse { 0.0 } else if b.vor > 0.0 { w.vor * schnell * b.vor.min(1.0) } else { w.zurueck * b.vor.max(-1.0) };
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
         let gegen = soll * self.fahrt < -1e-9 || b.bremse;
+        self.fussbremse = gegen;
         let rate = if gegen {
             // (a forklift brakes so that a box on another stays there)
             if self.bau.gabel.is_some() { 0.7 * BREMSE } else if self.bau.antrieb == Antrieb::Rad { 1.5 * BREMSE } else { BREMSE }

@@ -931,7 +931,7 @@ const MISTRAL_3: Werte = Werte { turm_tempo: 60.0 * GRAD, rohr_tempo: 40.0 * GRA
 const PICKUP_DOPPEL: Werte = Werte { masse: 2_100.0, vor: 47.2, zurueck: 9.7, anzug: 4.4, kraft: 50.0, drehzahl: [750.0, 4000.0], waffen: &[], ..JEEP };
 
 /// the old one: two doors, a long bed, only the rear wheels driven
-const PICKUP_EINZEL: Werte = Werte { masse: 1_300.0, vor: 38.9, zurueck: 8.3, anzug: 3.4, kraft: 38.0, drehzahl: [850.0, 5000.0], waffen: &[], ..JEEP };
+const PICKUP_EINZEL: Werte = Werte { masse: 1_300.0, vor: 36.0, zurueck: 8.3, anzug: 3.4, kraft: 38.0, drehzahl: [850.0, 5000.0], waffen: &[], ..JEEP };
 
 /// the heavy one: twin tyres behind, a service body with lids
 const PICKUP_SCHWER: Werte = Werte { masse: 4_200.0, vor: 40.3, zurueck: 6.9, anzug: 4.0, kraft: 52.0, drehzahl: [650.0, 3200.0], waffen: &[], ..JEEP };

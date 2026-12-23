@@ -507,7 +507,7 @@ fn posen(c: &mut Ctx) {
             return;
         }
     };
-    c.check(h.clips.len() == 6 && h.posen.len() == WAFFEN.len() + 1 && h.posen.iter().all(|p| p.iter().all(|x| x.len() > 8)), || alloc::format!("{} Clips, {} Waffen", h.clips.len(), h.posen.len()));
+    c.check(h.clips.len() == 6 && h.posen.len() == WAFFEN.len() + 1 + game2_core::drohnenkiste::ARTEN.len() && h.posen.iter().all(|p| p.iter().all(|x| x.len() > 8)), || alloc::format!("{} Clips, {} Waffen", h.clips.len(), h.posen.len()));
     let waffen = match game2_core::handwaffen::Handwaffe::alle() {
         Ok(w) => w,
         Err(e) => {
