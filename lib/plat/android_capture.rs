@@ -16,7 +16,8 @@
 //                             use goes out.  One caller at a time (Turn): what the app wants now and what
 //                             the stream does stay the same thing, whichever thread calls start() or pause()
 //
-// A disconnected microphone makes audio.c reopen the stream on the new default one (device_changes()).
+// A disconnected microphone makes audio.c reopen the stream on the new default one, on a thread of its own: kick, which
+// Capture calls for device() and device_changes(), takes over the count and the new device's id.
 // Android hands an app in the background silence instead of the microphone.
 
 use super::super::capture::{D_ASKING, D_DENIED, InCore, Sink};
@@ -114,8 +115,7 @@ fn make(d: &Dev, t: &mut Turn) -> Result<(), AudioError> {
         return Err(AudioError::Unavailable);
     }
     (t.h, t.running) = (h, want);
-    // SAFETY: our open handle.
-    core.set_device(&alloc::format!("{}", unsafe { jfgui_host_audio_info(h, INFO_DEVICE) }));
+    name(core, h);
     core.dev.store(D_RUNNING, Ordering::Release);
     Ok(())
 }
@@ -156,7 +156,16 @@ pub(crate) fn kick(d: &Dev) {
         }
         t.running = want;
     }
-    core.changes.store(changes(&t), Ordering::Relaxed);
+    let n = changes(&t);
+    if core.changes.swap(n, Ordering::Relaxed) != n {
+        name(core, t.h);
+    }
+}
+
+// the device's name: AAudio has only its id
+fn name(core: &InCore, h: usize) {
+    // SAFETY: an open handle (the caller holds its Turn).
+    core.set_device(&alloc::format!("{}", unsafe { jfgui_host_audio_info(h, INFO_DEVICE) }));
 }
 
 // how often another device was taken: by the stream (there is one), and by those before it

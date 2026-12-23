@@ -339,11 +339,13 @@ impl Capture {
 
     /// the microphone's name ("" not known)
     pub fn device(&self) -> String {
+        self.follow();
         self.core.device.lock().clone()
     }
 
     /// how often the capture followed a new default microphone
     pub fn device_changes(&self) -> u32 {
+        self.follow();
         self.core.changes.load(Ordering::Relaxed)
     }
 
@@ -371,6 +373,14 @@ impl Capture {
                 _ => {}
             },
             Source::Device(None) => {}
+        }
+    }
+
+    // Android's stream takes another device without telling us (audio.c): it is asked when the app is
+    fn follow(&self) {
+        match &self.src {
+            Source::Device(Some(d)) if cfg!(target_os = "android") => input::kick(d),
+            _ => self.look(),
         }
     }
 }

@@ -24,7 +24,8 @@ struct jf_audio {
     void *feed;
     void (*recorded)(void *sink, const float *data, int32_t frames, int32_t rate); /* a capture's, else NULL */
     int32_t voice;
-    int32_t rate, channels, buffer, playing, closing, changes, refs, xruns;
+    int32_t rate, channels, buffer, playing, closing, refs, xruns;
+    int32_t changes, device; /* atomic: read without the lock */
     pthread_mutex_t lock;
 };
 
@@ -73,6 +74,7 @@ static aaudio_result_t audio_make(struct jf_audio *a) {
         return r;
     }
     a->stream = s;
+    __atomic_store_n(&a->device, AAudioStream_getDeviceId(s), __ATOMIC_RELEASE);
     return AAUDIO_OK;
 }
 
@@ -100,7 +102,7 @@ static void *audio_reopen(void *user) {
         nanosleep(&t, NULL);
         pthread_mutex_lock(&a->lock);
     }
-    if (!__atomic_load_n(&a->closing, __ATOMIC_ACQUIRE)) a->changes++;
+    if (!__atomic_load_n(&a->closing, __ATOMIC_ACQUIRE)) __atomic_add_fetch(&a->changes, 1, __ATOMIC_ACQ_REL);
     pthread_mutex_unlock(&a->lock);
     audio_release(a);
     return NULL;
@@ -192,10 +194,14 @@ int32_t jfgui_host_audio_ctl(uintptr_t h, int32_t op) {
     return r;
 }
 
-/* the stream's rate, buffer size, frames played, underruns, device changes, device id, state */
+/* the stream's rate, buffer size, frames played, underruns, device changes, device id, state.  The changes and the id of
+ * the device taken last come without the lock, which audio_reopen holds while AAudio opens the new one: an app asks for
+ * them in every frame */
 int64_t jfgui_host_audio_info(uintptr_t h, int32_t what) {
     struct jf_audio *a = (struct jf_audio *)h;
     if (!a) return -1;
+    if (what == INFO_CHANGES) return __atomic_load_n(&a->changes, __ATOMIC_ACQUIRE);
+    if (what == INFO_DEVICE) return __atomic_load_n(&a->device, __ATOMIC_ACQUIRE);
     pthread_mutex_lock(&a->lock);
     AAudioStream *s = a->stream;
     int64_t v = -1;
@@ -204,8 +210,6 @@ int64_t jfgui_host_audio_info(uintptr_t h, int32_t what) {
         case INFO_BUFFER: v = s ? AAudioStream_getBufferSizeInFrames(s) : 0; break;
         case INFO_READ: v = s ? AAudioStream_getFramesRead(s) : 0; break;
         case INFO_XRUNS: v = a->xruns + (s ? AAudioStream_getXRunCount(s) : 0); break;
-        case INFO_CHANGES: v = a->changes; break;
-        case INFO_DEVICE: v = s ? AAudioStream_getDeviceId(s) : 0; break;
         case INFO_STATE: v = s ? AAudioStream_getState(s) : 0; break;
     }
     pthread_mutex_unlock(&a->lock);
