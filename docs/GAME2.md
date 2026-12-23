@@ -6087,7 +6087,8 @@ dicht hinter sich, ein beladener, der Heber, sechs Container (zwei davon gestape
 **Was steht** (`game2_core/container.rs`). Container und Pritsche sind dasselbe Ding auf denselben Ecken (20 Fuß: 6,06 m lang, 2,44 m breit), ein „Aufsatz“; die Datei kennt
 kein Fahrzeug. Abgesetzt bewegt ihn die Physik nicht mehr: Seine Wände sind kinematische Körper an einem festen Ort. Er kriecht, sinkt und wackelt deshalb nicht, was auch
 dagegen fährt oder daneben einschlägt, und nach Laden eines Spielstands steht er bis auf das letzte Bit am selben Ort. Er steht waagerecht: die Unterseite auf der Höhe des
-höchsten Punkts unter ihm, vier Füße gehen bis 60 cm hinunter auf den Boden. Reicht das nicht, heißt es „Hier ist es zu steil.“
+höchsten Punkts unter ihm, vier Füße gehen bis 60 cm hinunter auf den Boden. Reicht das nicht, heißt es „Hier ist es zu steil.“ Gras und Heide unter ihm liegen platt
+(`bild_container.rs` `aufgesetzt`), nichts wächst durch seinen Boden.
 
 **Die Schnittstelle für das, was später kommt** (Gefechtsstände, Raketenwerfer, Radar, Munition; noch nichts davon ist gebaut):
 
