@@ -97,6 +97,7 @@ pub mod kran;
 pub mod drohnenflug;
 pub mod drohnenkiste;
 pub(crate) mod aufsatz_speicher;
+mod aufsatz_kran;
 pub mod container;
 pub mod containerheber;
 pub mod hakenlader;

@@ -366,18 +366,24 @@ impl Laderaum {
 
     /// what keeps a vehicle out, `drin` kg being in there (None: it goes in)
     pub fn grund(&self, b: &Bauart, drin: f64) -> Option<Grund> {
-        let hoch = hoehe(b);
+        self.grund_beladen(b, [0.0; 2], drin)
+    }
+
+    /// ... with a load on its back: how high that reaches, how heavy it is (kg)
+    pub fn grund_beladen(&self, b: &Bauart, [oben, last]: [f64; 2], drin: f64) -> Option<Grund> {
+        let hoch = hoehe(b).max(oben);
+        let masse = b.w.masse + last;
         let (lang, platz) = (2.0 * b.halb.z, self.schott - self.heck);
-        if b.w.masse > self.nutzlast {
-            Some(Grund::Schwer(b.w.masse, self.nutzlast))
+        if masse > self.nutzlast {
+            Some(Grund::Schwer(masse, self.nutzlast))
         } else if b.halb.x + LUFT_SEITE >= self.breite {
             Some(Grund::Breit(2.0 * b.halb.x, 2.0 * (self.breite - LUFT_SEITE)))
         } else if hoch >= self.hoch {
             Some(Grund::Hoch(hoch, self.hoch))
         } else if lang >= platz {
             Some(Grund::Lang(lang, platz))
-        } else if drin + b.w.masse > self.nutzlast {
-            Some(Grund::Voll(b.w.masse, self.nutzlast - drin))
+        } else if drin + masse > self.nutzlast {
+            Some(Grund::Voll(masse, self.nutzlast - drin))
         } else {
             None
         }
@@ -643,7 +649,7 @@ impl Gefecht {
             let a = t.lage(sim).inverse_transform_point(ort);
             let [von, bis] = raum.ringsum();
             if a.x.abs() > 4.0 || a.y.abs() > 4.0 || !(von - 4.0..bis + if raum.bug.is_some() { 4.0 } else { 0.0 }).contains(&a.z) { return None; }
-            raum.grund(&p.bau, t.zuladung + self.lose_ladung(sim, t.nr)).map(|g| (t.nr, g))
+            raum.grund_beladen(&p.bau, if p.hoch_beladen > 0.0 { [p.hoch_beladen, p.beladen] } else { [0.0; 2] }, t.zuladung + self.lose_ladung(sim, t.nr)).map(|g| (t.nr, g))
         })
     }
 

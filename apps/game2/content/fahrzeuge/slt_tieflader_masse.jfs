@@ -59,6 +59,8 @@ let SATTEL = true
 // Spitze, von x bis x (je Seite); die Fahrbahn so weit über dem Scharnier, wenn sie liegt
 // (sinkt: so viel tiefer liegt es, wenn der Tieflader ein Wrack ist, slt_tieflader_wrack.jfs)
 let TIEFBETT = {hoehe: 1.220, von: -4.950, bis: 4.760, halb: 1.650, traegt: 70000, sinkt: 0.180}
+// ---- wo ein Container oder eine Ladepritsche darauf steht (game2_core container.rs): so hoch, seine Mitte bei z
+let AUFLAGE = [1.220, 0.000]
 let RAMPEN = {lang: 2.700, fuss: 2.300, von: 0.550, bis: 1.650, dick: 0.100}
 // ---- die Zurrösen im Rand des Decks: so weit außen, so hoch, bei diesen z (je Seite)
 let ZURR = {x: 1.560, y: 1.225}

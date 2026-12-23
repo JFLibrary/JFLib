@@ -153,6 +153,8 @@ pub struct Aufsatz {
     pub start_auf: Option<usize>,
     /// it was just put there: what is on it is tied down with the next tick (`verzurrt`), it is locked onto the vehicle it begins on
     pub(crate) frisch: bool,
+    /// a crane has it on its hook (kran.rs): it is a body that hangs, and stays one
+    pub am_haken: bool,
     /// its walls, then its leaves, then what is in it; while it falls: one body
     koerper: Vec<BodyId>,
     /// the layer its bodies are in (EBENE_WELT: it stands; EBENE_DECK: on its way), 0: no bodies of its own
@@ -357,6 +359,7 @@ impl Aufsaetze {
             start_verzurrt: true,
             start_auf: None,
             frisch: true,
+            am_haken: false,
             koerper: Vec::new(),
             ebene: 0,
             still: 0,
@@ -694,7 +697,7 @@ impl Aufsaetze {
             if a.still == 0 || (a.lage.pos - a.alt.pos).length() > 0.006 || a.lage.rot.conjugate().mul(a.alt.rot).to_scaled_axis().length() > 0.006 {
                 (a.alt, a.still) = (a.lage, 0);
             }
-            a.still += 1;
+            a.still = if a.am_haken { 0 } else { a.still + 1 };
             if a.still > 60 {
                 let l = a.lage;
                 let auf = self.liegt_auf(sim, n, hoch, wagen);
@@ -867,6 +870,7 @@ impl Aufsatz {
             start_verzurrt,
             start_auf: (start_auf != u32::MAX).then_some(start_auf as usize),
             frisch,
+            am_haken: false,
             koerper: Vec::new(),
             ebene: 0,
             still,

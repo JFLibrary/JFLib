@@ -628,13 +628,30 @@ impl Gefecht {
     pub(crate) fn last_setzen(&mut self, sim: &mut Simulation, k: usize) {
         let last = self.aufsaetze.auf_fahrzeug(k);
         let was = last.map(|n| self.als_was(sim, n));
+        // (a low-loader: its own file reckons its weight; as large as it is with the load on it)
+        if let Some(t) = &self.panzer[k].tief {
+            let geladen = t.geladen.clone();
+            self.umladen(sim, k, &geladen);
+            let p = &mut self.panzer[k];
+            let h = p.bau.halb;
+            let mut v: Vec<Vec3> = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().flat_map(|(a, c)| [-h.y, h.y].map(|y| Vec3::new(a * h.x, y, c * h.z))).collect();
+            if let (Some([y, z]), Some(w)) = (p.bau.auflage, was) {
+                let o = y + crate::container::SORTEN[w.sorte].hoch + w.dazu - p.bau.mitte.y;
+                v.extend([(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(a, c)| Vec3::new(a * BREIT, o, z + c * LANG - p.bau.mitte.z)));
+            }
+            if let Ok(f) = Shape::hull_from_points(&v) {
+                sim.set_shape(p.koerper, f);
+            }
+            (p.hoch_beladen, p.ruhig) = (0.0, 0);
+            return;
+        }
         let p = &mut self.panzer[k];
         let b = p.bau.clone();
         let Some([y, z]) = b.auflage else { return };
         let Some(leer) = p.leer.or_else(|| sim.mass(p.koerper)) else { return };
         p.leer = Some(leer);
         let mut m = leer;
-        p.beladen = 0.0;
+        (p.beladen, p.hoch_beladen) = (0.0, 0.0);
         if let (Some(n), Some(w)) = (last, was) {
             let a = &self.aufsaetze.alle[n];
             let l = a.als_last(w.masse - a.masse(), a.art().boden + 0.9).transformed(&Iso::at(Vec3::new(0.0, y, z) - b.mitte));
@@ -643,7 +660,7 @@ impl Gefecht {
             // (so high at most that its tyres slide before it falls over, as with every one of them: fahrwerk.rs)
             mitte.y = mitte.y.min(crate::fahrwerk::schwerpunkt(&b) + 0.16);
             m = MassProps::new(ganz, mitte, leer.inertia_about(mitte).add(&l.inertia_about(mitte)));
-            p.beladen = w.masse;
+            (p.beladen, p.hoch_beladen) = (w.masse, y + a.art().hoch + w.dazu);
         }
         sim.set_mass(p.koerper, m);
         if let Some(f) = form(&b, was.map(|w| crate::container::SORTEN[w.sorte].hoch + w.dazu)) {

@@ -438,6 +438,8 @@ pub struct Panzer {
     pub zuladung: f64,
     /// a trailer's: what stands on its bed (kg)
     pub beladen: f64,
+    /// (hakenlader.rs) how high a container on its back reaches over the ground, 0: none there
+    pub hoch_beladen: f64,
     pub(crate) deck: Vec<physics::BodyId>,
     /// its hook or its frame is at work: it is held where it stands (hakenlader.rs, containerheber.rs); its mass with nothing on it
     pub(crate) belegt: bool,
@@ -615,6 +617,7 @@ impl Panzer {
             fracht: None,
             zuladung: 0.0,
             beladen: 0.0,
+            hoch_beladen: 0.0,
             deck: Vec::new(),
             belegt: false,
             grenze: 1.0,

@@ -168,6 +168,8 @@ pub enum Was {
     Stueck(usize),
     /// its number in Gefecht::panzer
     Panzer(usize),
+    /// its number in Aufsaetze::alle: a container, a flat rack (aufsatz_kran.rs)
+    Aufsatz(usize),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -223,6 +225,8 @@ pub struct Kran {
     pub stoesst: bool,
     /// how it stood when `lage` was asked for last (turn, angle, way of a section)
     gesagt: (u32, usize),
+    /// where the container it just let go of has come to rest (aufsatz_kran.rs)
+    abgesetzt: Option<&'static str>,
 }
 
 impl Kran {
@@ -245,6 +249,7 @@ impl Kran {
             voll: false,
             stoesst: false,
             gesagt: (0, 0),
+            abgesetzt: None,
         }))
     }
 
@@ -433,6 +438,10 @@ impl Gefecht {
                 }
             }
             Was::Panzer(n) => (self.panzer[n].am_haken, self.panzer[n].ruhig) = (false, 0),
+            Was::Aufsatz(n) => {
+                let was = self.vom_kran(sim, n);
+                k.abgesetzt = was;
+            }
         }
         (k.zug, k.zug_ruhig, k.v) = (0.0, 0.0, Vec3::ZERO);
     }
@@ -774,6 +783,7 @@ impl Gefecht {
         let unten = match x.was {
             Was::Stueck(n) => self.ladung.stuecke[n].halb().y,
             Was::Panzer(n) => self.panzer[n].bau.mitte.y,
+            Was::Aufsatz(n) => self.aufsaetze.alle[n].koerper_mitte().pos.y,
         };
         let von = o.pos - Vec3::Y * (0.5 * unten);
         let h = self.darunter(sim, von, 60.0, x.koerper)?;
@@ -864,6 +874,9 @@ impl Gefecht {
                 return;
             }
             (self.panzer[n].am_haken, self.panzer[n].ruhig) = (true, 0);
+        }
+        if let Was::Aufsatz(n) = x.was {
+            self.gefuehrt(sim, n, x.masse, x.traege);
         }
         let pp = o.transform_point(x.punkt);
         let v = sim.velocity_at(x.koerper, pp).unwrap_or(Vec3::ZERO);
@@ -968,6 +981,16 @@ impl Gefecht {
             };
             self.nehmbar(&mut nimm, b.art.name(), masse, mitte, 0.45 + hoch, NEBEN[1], ort, l);
         }
+        for (n, a) in self.aufsaetze.alle.iter().enumerate().filter(|(_, a)| flach(a.lage.pos - ort) < 9.0) {
+            let Some((x, grund)) = self.am_haken_moeglich(sim, n) else { continue };
+            let h = x.halb;
+            let l = match grund {
+                Some(w) => Err(w),
+                // (its body and how hard it is to turn: once it hangs, `anschlagen`)
+                None => Ok(Last { was: Was::Aufsatz(n), koerper: x.koerper, punkt: Vec3::new(0.0, h.y + x.hoch, 0.0), masse: x.masse, traege: 1.0, hoch: x.hoch, ecken: [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)].map(|(a, c)| [1.0, 0.94].map(|y| Vec3::new(a * (h.x - 0.08), y * h.y, c * (h.z - 0.09)))), traverse: false, weich: 0.0, von: ort, frei: false }),
+            };
+            self.nehmbar(&mut nimm, a.art().name, x.masse, x.mitte, x.hoch, NEBEN[1], ort, l);
+        }
         bester.map(|b| (b.1, b.2))
     }
 
@@ -982,10 +1005,14 @@ impl Gefecht {
     fn anschlagen(&mut self, sim: &mut Simulation, i: usize, kb: &Kranbau, k: &mut Kran) {
         k.gesagt = (0, 0);
         let was = match self.griff(sim, i, k.ort) {
-            Some((g, Ok(x))) if g.passt => {
+            Some((g, Ok(mut x))) if g.passt => {
                 match x.was {
                     Was::Stueck(n) => self.ladung.an_den_kran(n, i),
                     Was::Panzer(n) => (self.panzer[n].am_haken, self.panzer[n].ruhig) = (true, 0),
+                    Was::Aufsatz(n) => {
+                        let Some(q) = self.an_den_kran(sim, n) else { return };
+                        (x.koerper, x.traege) = q;
+                    }
                 }
                 // (the rope is let out as far as the slings need it)
                 let p = sim.iso(x.koerper).map_or(k.ort, |o| o.transform_point(x.punkt));
@@ -1011,7 +1038,7 @@ impl Gefecht {
         let ruhig = sim.velocity(x.koerper).is_none_or(|v| v.0.length() < 0.25);
         let was = if k.zug_ruhig < 0.10 * x.masse * SCHWERE && ruhig {
             self.loslassen(sim, k);
-            "Gelöst."
+            k.abgesetzt.take().unwrap_or("Gelöst.")
         } else {
             "Die Last hängt noch am Seil: Erst absetzen."
         };
@@ -1040,6 +1067,7 @@ impl Gefecht {
         let name = |w: Was| match w {
             Was::Stueck(n) => SORTEN[self.ladung.stuecke[n].sorte].name,
             Was::Panzer(n) => self.panzer[n].bau.art.name(),
+            Was::Aufsatz(n) => self.aufsaetze.alle[n].art().name,
         };
         Some(Kranstand {
             hoch: k.hoch,

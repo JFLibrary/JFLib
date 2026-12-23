@@ -211,7 +211,7 @@ pub fn weiter(s: &mut Spiel, weg: f64, v: f64, seite: f64) {
 }
 
 /// how two poses differ (m, degrees)
-fn ab(a: &Iso, b: &Iso) -> (f64, f64) {
+pub fn ab(a: &Iso, b: &Iso) -> (f64, f64) {
     ((a.pos - b.pos).length(), a.rot.conjugate().mul(b.rot).to_scaled_axis().length().to_degrees())
 }
 

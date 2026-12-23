@@ -400,7 +400,8 @@ impl Gefecht {
         let p = &self.panzer[k];
         let [y, z] = p.bau.auflage?;
         let l = p.lage(sim);
-        let f = federn(&p.bau, masse, z);
+        // (a low-loader lies on its tractor and is held: it does not give)
+        let f = if p.tief.is_some() { [0.0; 2] } else { federn(&p.bau, masse, z) };
         let (leer, voll) = if self.aufsaetze.auf_fahrzeug(k).is_some() { (l.mul(&gefedert(f).inv_mul(&Iso::IDENTITY)), l) } else { (l, l.mul(&gefedert(f))) };
         Some((voll.mul(&Iso::at(Vec3::new(0.0, y, z))), leer, f))
     }
