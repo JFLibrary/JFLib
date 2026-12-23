@@ -1,5 +1,6 @@
-// t_rundgang -- (terrain wave) game2 --test rundgang --welt WORLD --wege apps/game2/tests/rundgang.txt: the figure runs along the
-// town's ways in the baked world with its valley.  The file: a way per line, "NAME X Z X Z ..", metres.  Along each way: it arrives, its feet stay on the ground (the terrain's
+// t_rundgang -- (terrain wave) game2 --test rundgang [--welt TOWN] [--wege FILE]: the figure runs along the 86 ways of the plan
+// (tests/rundgang.txt, or FILE: a way per line, "NAME X Z X Z ..", metres) in the baked town with its valley (--welt, else the one
+// beside the program; skipped without it).  Along each way: it arrives, its feet stay on the ground (the terrain's
 // height, a roadway 15 cm lower, steps up to 60 cm), nothing throws it up or lets it fall.
 
 use alloc::format;
@@ -24,17 +25,23 @@ pub fn run(c: &mut Ctx) {
 }
 
 fn laufen(c: &mut Ctx) -> Result<(), String> {
-    let (Some(f), Some(o)) = (crate::arg("--wege"), crate::arg("--welt")) else {
-        c.note("ohne --wege und --welt: nichts geprüft");
+    let Some(o) = crate::arg("--welt").or_else(crate::welt::stadt) else {
+        c.skip("keine gebackene Stadt (--welt, game2-stadt neben dem Programm)");
         return Ok(());
     };
-    let t = plat::read_file(&f).ok_or("--wege: keine Datei")?;
-    let t = String::from_utf8(t).map_err(|_| "--wege: kein UTF-8")?;
-    let g = Gelaende::eingebaut()?;
     let welt = crate::welt::Welt::laden(&o)?;
+    if !welt.ganze_stadt(&Orte::eingebaut()?) {
+        c.skip(&format!("{o} ist nicht die ganze Stadt"));
+        return Ok(());
+    }
+    let t = match crate::arg("--wege") {
+        Some(f) => String::from_utf8(plat::read_file(&f).ok_or("--wege: keine Datei")?).map_err(|_| "--wege: kein UTF-8")?,
+        None => String::from(include_str!("../tests/rundgang.txt")),
+    };
+    let g = Gelaende::eingebaut()?;
     let boden = |x: f64, z: f64| g.hoehe(x, z);
     let mut sim: Option<Spiel> = None;
-    for z in t.lines() {
+    for z in t.lines().filter(|z| !z.starts_with('#')) {
         let mut w = z.split_whitespace();
         let Some(name) = w.next() else { continue };
         let zahlen: Vec<f64> = w.filter_map(|x| x.parse().ok()).collect();
