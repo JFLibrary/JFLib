@@ -213,12 +213,18 @@ fn baum(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
         }
         let steht = |s: &Spiel| s.karte.as_ref().is_some_and(|k| !k.gefallen.iter().any(|f| gel.baeume[f.baum].ort == ort));
         let vorher = steht(&s);
-        let mut t = 0;
+        // (it falls as the frame comes to it, not when that has gone through it)
+        let (mut t, mut faellt) = (0, 0.0);
         while lage(&s).pos.z > ort.z - 12.0 && t < 60 * 40 {
             s.tick(&Eingabe { vor: 1.0, ..NICHTS });
             t += 1;
+            if faellt == 0.0 && !steht(&s) {
+                faellt = lage(&s).pos.z - ort.z;
+            }
         }
         let l = lage(&s).pos;
+        let bug = s.gefecht.as_ref().map_or(0.0, |g| g.panzer[w[2]].bau.halb.z);
+        c.check(faellt > bug + 1.0 && faellt < bug + 6.0, || format!("Baum, Last {last}: er fällt {faellt:.1} m vor der Mitte des Hebers, dessen Bug ist bei {bug:.1} m"));
         c.check(vorher && !steht(&s) && l.z <= ort.z - 12.0 && (l.x - ort.x).abs() < 1.0, || format!("Baum bei {:.0}, {:.0}, Last {last}: stand {vorher}, steht {}, der Heber ist nach {t} Takten {:.1} m vor ihm", ort.x, ort.z, steht(&s), l.z - ort.z));
     }
     Ok(())
