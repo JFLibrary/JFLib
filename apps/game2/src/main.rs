@@ -153,6 +153,7 @@ mod t_raeumen_bilder;
 mod t_anhaenger;
 mod t_tieflader;
 mod t_abschleppen;
+mod t_abschleppen_bilder;
 mod t_tieflader_bilder;
 mod t_c5;
 mod t_ladung;

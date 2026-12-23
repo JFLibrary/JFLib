@@ -140,7 +140,7 @@ impl Gefechtsbild {
             verzurrt: g.palettiert(),
             raketen: crate::bild_raeumen::Rakete::alle(s),
             kraene: g.kranbilder(&s.sim),
-            ketten: g.panzer.iter().enumerate().flat_map(|(k, p)| p.tief.iter().flat_map(move |t| t.ketten.iter().map(move |x| (k, *x)))).collect(),
+            ketten: g.panzer.iter().enumerate().flat_map(|(k, p)| p.tief.iter().flat_map(move |t| t.ketten.iter().map(move |x| (k, *x)))).chain(g.hubketten(&s.sim)).collect(),
             windenseile: g.windenseile(&s.sim),
         }
     }

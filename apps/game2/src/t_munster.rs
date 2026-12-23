@@ -1141,6 +1141,10 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     if nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with("slt"))) {
         sitze += crate::t_tieflader_bilder::bilder(&mut st, &mut foto, dir, (w, h), m, &will)?;
     }
+    // (--nur bison, or one of its pictures: a game of its own too)
+    if nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with("bison"))) {
+        sitze += crate::t_abschleppen_bilder::bilder(&mut st, &mut foto, dir, (w, h), m, &will)?;
+    }
     // (--nur kaserne, or one of its pictures)
     if nur.as_ref().is_none_or(|l| l.iter().any(|x| x.starts_with("kaserne") || "kaserne".starts_with(x.as_str()))) {
         crate::t_kaserne::bilder(&mut st, &mut foto)?;

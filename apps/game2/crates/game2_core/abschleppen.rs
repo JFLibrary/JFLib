@@ -894,18 +894,18 @@ pub(crate) fn gehalten() -> Befehl {
 }
 
 impl Gefecht {
-    /// the chains that hold the axle on the fork: from the fork's eyes round the axle beside it
-    pub fn hubketten(&self, sim: &Simulation) -> Vec<(Vec3, Vec3)> {
+    /// the chains that hold the axle on the fork, from its eyes round the axle beside it: whose, both ends in its frame
+    pub fn hubketten(&self, sim: &Simulation) -> Vec<(usize, [Vec3; 2])> {
         let mut v = Vec::new();
-        for p in self.panzer.iter() {
+        for (i, p) in self.panzer.iter().enumerate() {
             let (Some(h), Some(hb)) = (&p.hubarm, &p.bau.hubarm) else { continue };
             let Some(q) = h.an.filter(|_| h.phase == Phase::Traegt).and_then(|k| self.panzer.get(k)) else { continue };
             let g = crate::panzer::gelenk_iso(&p.bau, &p.lage(sim), p.turm, p.rohr, &p.gelenke, hb.brille);
-            let l = q.lage(sim);
+            let (l, mein) = (q.lage(sim), p.lage(sim));
             let a = aufnahme(&q.bau);
             for o in &hb.ketten {
                 let s = o.x.signum();
-                v.push((g.transform_point(*o), l.transform_point(a + Vec3::new(s * (o.x.abs() + 0.10), 0.14 * q.bau.rolle_r + 0.08, 0.0))));
+                v.push((i, [l.transform_point(a + Vec3::new(s * (o.x.abs() + 0.10), 0.14 * q.bau.rolle_r + 0.08, 0.0)), g.transform_point(*o)].map(|p| mein.inverse_transform_point(p))));
             }
         }
         v
