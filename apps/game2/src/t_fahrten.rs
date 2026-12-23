@@ -566,9 +566,12 @@ impl Bot<'_> {
                 zurueck += 1;
                 let l = self.s.auto_lage();
                 let hs = crate::t_tag::alles(&self.s);
-                let frei = |r: f64| !hs.iter().any(|h| {
-                    let q = l.inverse_transform_point(h.ort);
-                    (h.art != Hinderart::Wagen || h.nr != 0) && q.x.abs() < 1.9 && q.z > 1.5 && q.z < 2.2 + h.halb[1] + r + 0.6
+                // (what lies behind it, not only whose middle: a tram stands beside the car as long as it is)
+                let frei = |r: f64| !hs.iter().filter(|h| h.art != Hinderart::Wagen || h.nr != 0).any(|h| {
+                    (0..=(r / 0.5) as usize + 1).any(|i| [-0.8, 0.0, 0.8].iter().any(|x| {
+                        let p = l.transform_point(Vec3::new(*x, 0.0, 2.3 + 0.5 * i as f64));
+                        h.abstand(Vec3::new(p.x, h.ort.y, p.z)) < 0.3
+                    }))
                 });
                 if let Some(r) = [4.5, 2.2].into_iter().find(|r| frei(*r)) {
                     self.c.note(&format!("Takt {}: setzt bei ({:.1}, {:.1}) zurück", self.s.takt, l.pos.x, l.pos.z));
