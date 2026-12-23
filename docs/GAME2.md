@@ -5894,7 +5894,8 @@ neben dem Wagen und nicht, wo die Stempel den Hang nicht ausgleichen. Solange et
 **Haken und Seil** (`am_seil`): Der leere Haken ist ein gerechnetes Pendel; er legt sich auf den Boden oder auf die Last. Eine angeschlagene Last bleibt der Körper, der sie
 war. Das Seil ist eine steife Feder, die nur zieht, vom Kopf des Auslegers zu dem Punkt, an dem die Ketten zusammenlaufen. So pendelt sie, dreht sich, setzt auf und stößt an
 nach den Regeln der Physik. Pendeln und Drehen klingen ab; steht der Kran, hängt nach einer Weile alles still. Fahrzeuge hängen an einer Traverse über ihrem Schwerpunkt.
-Lösen geht erst, wenn das Seil schlaff ist.
+Lösen geht erst, wenn das Seil schlaff ist. Fährt der Ausleger ein, sinkt die Last mit seinem Kopf: vorher den Haken nachziehen, sonst schleift sie
+am nächsten Lkw.
 
 **Tragkraft** (`Kranbau::traegt`): eine Tabelle nach Ausladung, dazwischen gerade Linien, runde Zahlen des Spiels. Der schwere: 70 t bei 3 m, 25 t bei 8 m, 10 t bei 15 m,
 3,2 t bei 30 m; der mittlere: 20 t, 7,6 t bei 8 m, 2,7 t bei 15 m; der leichte: 3 t bei 8 m, 1,1 t bei 14 m. Gewogen wird, was das Seil zieht. Bei 100 % hält jede Bewegung an,
@@ -5909,9 +5910,13 @@ dem Haken mit gestricheltem Lot und Höhe, eine Marke an dem, was sich anschlage
 
 **Prüfen:** `--test kran`, jede Übung mit jedem der drei, `--nur kran_leicht` nur mit einem: fahren und nicht kippen, abstützen am Hang und neben einer Mauer, Palette auf den Lkw
 und mitfahren, Wolf versetzen, Wrack heben, zu schwer, zu weit, ohne Stützen, Last und Ausleger gegen die Mauer, ruhiges Seil, zwei gleiche Läufe; am Stellplatz abstützen, einmal
-rundum, einpacken, vorwärts vom Hof. `--bruch WAS` macht absichtlich etwas falsch, das eine Prüfung finden muss (`lahm`, `flach`, `schief`, `stark`, `geist`, `zittert`, `anders`,
-`zugestellt`). Dazu `--test hud` (jeder Platz mit und ohne Last in jedem Fenster), `tests/munster/kran.uis`, Bilder mit `--munster-bilder ORDNER --nur kran` (oder `kran_mittel`,
+rundum, einpacken, die Palette auf den Lkw daneben, vorwärts vom Hof. `--bruch WAS` macht absichtlich etwas falsch, das eine Prüfung finden muss (`lahm`, `flach`, `schief`, `stark`, `geist`, `zittert`, `anders`,
+`zugestellt`, `schleift`). Dazu `--test hud` (jeder Platz mit und ohne Last in jedem Fenster), `tests/munster/kran.uis`, Bilder mit `--munster-bilder ORDNER --nur kran` (oder `kran_mittel`,
 `kran_leicht`).
+
+**Kosten im Bild** (RTX 2070 SUPER, 1080p, `--munster-bilder ... --nur zeichnen`, abwechselnd mit und ohne den ganzen Kranplatz, je zwei bis drei Läufe, der bessere Wert): Heide am
+Boden 8,5 -> 8,5 ms, in der Werkstatt 7,2 -> 7,2, vor den drei Kränen 8,0 -> 7,2, vom Tor nach Osten 6,6 -> 8,8. Die Karte war dabei nicht ruhig, die Werte streuen um zwei
+Millisekunden in beide Richtungen; ein Aufpreis der Kräne hebt sich davon nicht ab, ein kleinerer wäre so nicht zu sehen.
 
 **Grenzen:** Die Besatzungen des Computers benutzen sie nicht. Sie heben keine Hubschrauber und Flugzeuge, nichts, in dem noch jemand sitzt oder das auf der Seite liegt. Ein Fahrzeug, das man
 auf die Ladefläche eines Lkw setzt, steht auf dessen Rumpfkasten; Fahrzeuge gehören auf den Tieflader.

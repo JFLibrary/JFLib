@@ -31,6 +31,9 @@ use crate::panzer::{gelenk_iso, hin, rohr_iso, turm_iso, Befehl, Panzer, Platz};
 use crate::spiel::DT;
 use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_LADUNG, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
+/// how thick a crane's own ropes are against the tow rope the pictures draw (bild_panzer.rs `tau`, 44 mm): 20 mm, as in the block and on the drum
+const HUBSEIL: f64 = 0.010 / 0.022;
+
 const GRAD: f64 = core::f64::consts::PI / 180.0;
 const SCHWERE: f64 = 9.81;
 
@@ -1135,12 +1138,12 @@ impl Gefecht {
             let haken = Iso::new(spitze + d * ((r - kb.flasche).max(0.05) / r), rot);
             let mut seile: Vec<(Vec3, Vec3, f64)> = b.gelenke[kb.haken].hubseil.iter().map(|q| {
                 let q = Vec3::new(q[0], 0.0, q[1]);
-                (spitze + lotrecht.rotate(q), haken.transform_point(q), 1.0)
+                (spitze + lotrecht.rotate(q), haken.transform_point(q), HUBSEIL)
             }).collect();
             // ---- from the winch along the boom to its head
             let ende = turm_iso(b, &l, p.turm).mul(&rohr_iso(b, p.rohr));
             let oben = ende.transform_point(kb.kopf - b.gelenke[kb.haken].ort + kb.rolle + Vec3::new(0.0, 0.0, kb.stufen * s[AUSFAHREN]));
-            seile.push((turm_iso(b, &l, p.turm).transform_point(kb.winde), oben, 1.0));
+            seile.push((turm_iso(b, &l, p.turm).transform_point(kb.winde), oben, HUBSEIL));
             // ---- the slings
             if let Some((x, o)) = k.last.as_ref().and_then(|x| sim.iso(x.koerper).map(|o| (x, o))) {
                 let da = weich(2.0 * x.weich - 1.0);

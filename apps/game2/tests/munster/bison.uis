@@ -7,7 +7,7 @@ click "Militär"
 wait 300
 click "Starten"
 wait 9000
-cmd 16 107
+cmd 16 124
 wait 800
 expect text:"[E]  In den Bison steigen" exists
 key e
