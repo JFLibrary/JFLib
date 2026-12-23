@@ -198,7 +198,7 @@ mount calls. Everything is in the
   [accessibility](https://docs.rs/jflib/latest/jflib/guide/index.html#19-accessibility-screen-readers),
   [secrets](https://docs.rs/jflib/latest/jflib/guide/index.html#20-secrets-passwords-tokens-keys),
   [desktop integration](https://docs.rs/jflib/latest/jflib/guide/index.html#21-desktop-integration-keeping-awake-autostart-taskbar-file-types-recent-files-monitors-global-shortcuts-the-screen)
-  and [sound](https://docs.rs/jflib/latest/jflib/guide/index.html#33-sound-streams-short-sounds-the-systems-sounds)
+  and [sound](https://docs.rs/jflib/latest/jflib/guide/index.html#33-sound-streams-short-sounds-the-systems-sounds-the-microphone)
 - [App permissions](https://github.com/JFLibrary/JFLib/blob/main/docs/PERMISSIONS.md) and
   [the file namespace](https://github.com/JFLibrary/JFLib/blob/main/docs/VFS.md)
 - [API reference](https://github.com/JFLibrary/JFLib/blob/main/docs/API.md#plat): every public
