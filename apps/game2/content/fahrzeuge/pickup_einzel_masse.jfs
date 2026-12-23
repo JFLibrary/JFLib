@@ -65,5 +65,6 @@ let INSASSEN = [[0.360, 0.760, -0.130, 0], [-0.360, 0.760, -0.130, 0]]
 let SEHSCHLITZ = [0.360, 1.510, -0.180]
 
 // ---- womit er zusammenstößt
-let WANNE_MITTE = [0.0, 0.690, -0.230]
-let WANNE_HALB = [0.870, 0.400, 2.600]
+// (die Unterkante 0,38 m hoch wie beim größeren: über einen Kraterrand von 0,3 m kommt er hinweg)
+let WANNE_MITTE = [0.0, 0.735, -0.230]
+let WANNE_HALB = [0.870, 0.355, 2.600]

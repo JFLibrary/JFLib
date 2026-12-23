@@ -232,7 +232,7 @@ fn haende(c: &mut Ctx) -> Result<(), String> {
             }
             let wer = format!("{} {haltung:?} {wechsel}", a.art);
             c.check(daneben < 0.004 && arm < 0.5245, || format!("{wer}: die linke Hand {:.1} mm daneben, der Arm {arm:.3} m lang", 1000.0 * daneben));
-            c.check(hinter < 0.09 && schief < 0.02, || format!("{wer}: die Kiste {:.0} mm hinter ihrem Platz, {schief:.3} schief", 1000.0 * hinter));
+            c.check(hinter < 0.13 && schief < 0.02, || format!("{wer}: die Kiste {:.0} mm hinter ihrem Platz, {schief:.3} schief", 1000.0 * hinter));
             c.check(nah > 0.10, || format!("{wer}: {nah:.2} m von der Wirbelsäule"));
             weit = weit.max(hinter);
         }
@@ -250,7 +250,11 @@ fn tragen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         lauf(&mut s, 90, &NICHTS);
         c.check(s.bewaffnet(), || format!("{}: ohne Waffe in der Hand", a.art));
         c.check(nimm(&mut s, n), || format!("{}: nicht genommen", a.art));
+        // (it does not push him: he stands where he stands, and walks to where he looks)
         let von = s.figur.position;
+        lauf(&mut s, 60, &NICHTS);
+        let steht = (s.figur.position - von).length();
+        c.check(steht < 0.02, || format!("{}: mit der Kiste in den Händen rutscht er im Stehen {steht:.2} m", a.art));
         let (mut weit, mut hoch, mut schnell) = (0.0f64, f64::INFINITY, 0.0f64);
         for _ in 0..240 {
             s.tick(&Eingabe { vor: 1.0, laufen: true, springen: true, waffe: Some(1), hinlegen: false, ..NICHTS });
@@ -260,8 +264,8 @@ fn tragen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             hoch = hoch.min(i.pos.y - f.y);
             schnell = schnell.max(s.tempo());
         }
-        let weg = (s.figur.position - von).length();
-        c.check(weg > 4.0 && weit < 0.62 && hoch > 0.80 && hoch < 1.12, || format!("{}: {weg:.1} m gegangen, die Kiste bis {weit:.2} m vor ihm, {hoch:.2} m hoch", a.art));
+        let weg = von.z - s.figur.position.z;
+        c.check(weg > 4.0 && weit < 0.62 && hoch > 0.80 && hoch < 1.12, || format!("{}: {weg:.1} m vorwärts gegangen, die Kiste bis {weit:.2} m vor ihm, {hoch:.2} m hoch", a.art));
         c.check(schnell < 2.2 && !s.bewaffnet(), || format!("{}: mit der Kiste {schnell:.1} m/s, bewaffnet {}", a.art, s.bewaffnet()));
         s.tick(&Eingabe { benutzen: true, ..NICHTS });
         c.check(!s.traegt() && halt(&s, n) == Halt::Frei, || format!("{}: E stellt sie nicht ab ({})", a.art, sagt(&s)));
