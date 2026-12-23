@@ -672,12 +672,23 @@ fn zeichen(c: &mut Ctx) -> Result<(), String> {
     for (art, _) in WAGEN {
         let n = art.datei();
         for (zustand, o) in [("", format!("{welt}/{n}")), ("_wrack1", format!("{welt}/{n}_wrack1")), ("_wrack2", format!("{welt}/{n}_wrack2"))] {
-            let Some(d) = crate::welt::glb_wenn_da(&o)? else {
+            if plat::file_exists(&format!("{o}/model.glb")) != 1 {
                 c.note(&format!("SKIP {n}{zustand}: not baked"));
                 continue;
-            };
+            }
+            // (the meshes as the picture has them: fertig.cell)
+            let b = game2_core::bauart::Bauart::lesen(art)?;
+            let d = crate::fuhrpark::Lader::neu(vec![(o, Some(crate::bild_panzer::gruppierung(&b)))]).naechstes()?.ok_or("kein Modell")?;
+            let mut je: Vec<(String, f64)> = Vec::new();
+            d.je_dreieck(None, &mut |stoff, p, _| {
+                let f = flaeche(p);
+                match je.iter_mut().find(|j| j.0 == stoff) {
+                    Some(j) => j.1 += f,
+                    None => je.push((String::from(stoff), f)),
+                }
+            });
             let mut mass = Flaechen::default();
-            for (m, f) in d.meshes.iter().flat_map(|m| &m.primitives).filter_map(|p| Some((&d.materials[p.material?], flaeche(p)))) {
+            for (m, f) in je.iter().filter_map(|(n, f)| Some((d.doc.materials.iter().find(|m| m.name == *n)?, *f))) {
                 let k = m.base_color_factor;
                 let k = if bruch("kreuz") && m.name == "sani_zeichen_weiss" { [0.5, 0.01, 0.01, 1.0] } else { k };
                 match m.name.as_str() {
@@ -691,11 +702,13 @@ fn zeichen(c: &mut Ctx) -> Result<(), String> {
                     }
                     _ => {}
                 }
+                // (the glass of its tail lights and of its indicators)
                 if m.base_color_texture.is_none() && k[0] > 0.12 && k[0] > 3.0 * k[1] && k[0] > 3.0 * k[2] {
+                    c.check(["panzer_rot", "lkw_man_hx_orange"].contains(&m.name.as_str()), || format!("{n}{zustand}: {} ist rot: {k:?}", m.name));
                     mass.rot += f;
                 }
             }
-            c.check(mass.rot < 0.30, || format!("{n}{zustand}: {:.2} m² sind rot", mass.rot));
+            c.check(mass.rot < 0.40, || format!("{n}{zustand}: {:.2} m² sind rot", mass.rot));
             c.check(if art.sanitaet() { mass.weiss > 0.10 && mass.gruen > 0.3 || zustand == "_wrack2" } else { mass.weiss == 0.0 && mass.gruen == 0.0 }, || format!("{n}{zustand}: das Kreuz {:.2} m², sein Grund {:.2} m²", mass.weiss, mass.gruen));
             if zustand.is_empty() {
                 c.note(&format!("{n}: Kreuz {:.2} m² auf {:.2} m² Grün, Rot {:.3} m²", mass.weiss, mass.gruen, mass.rot));
@@ -712,10 +725,11 @@ struct Flaechen {
     rot: f64,
 }
 
-/// the area of a mesh's triangles (m²)
-fn flaeche(p: &gltf::Primitive) -> f64 {
-    let v = |k: u32| { let q = p.positions[k as usize]; Vec3::new(q[0] as f64, q[1] as f64, q[2] as f64) };
-    p.indices.chunks_exact(3).map(|t| { let (a, b, c) = (v(t[0]), v(t[1]), v(t[2])); let n = (b - a).cross(c - a); 0.5 * sqrt(n.dot(n)) }).sum()
+/// a triangle's area (m²)
+fn flaeche(p: [[f32; 3]; 3]) -> f64 {
+    let [a, b, c] = p.map(|q| Vec3::new(f64::from(q[0]), f64::from(q[1]), f64::from(q[2])));
+    let n = (b - a).cross(c - a);
+    0.5 * sqrt(n.dot(n))
 }
 
 /// the four at their places on the training area
