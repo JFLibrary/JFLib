@@ -14,7 +14,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use game2_core::gelaende::Gelaende;
-use game2_core::tal::{self, Art, Band, Bandstoff, Boden, Tal, Werk, HALB, N, RASTER};
+use game2_core::tal::{self, Art, Band, Bandstoff, Boden, Tal, Werk, HALB};
 use physics::math::sincos;
 use physics::{Quat, Vec3};
 use render3d::impostor::{ImpostorBake, ImpostorLevels};
@@ -595,7 +595,8 @@ impl Teile {
         gleise(h.r, s, &t.werk, schwelle, schiene).map_err(fehler)?;
         if let Some((doc, g)) = h.modell("portal", &[])? {
             for p in &t.werk.portale {
-                let gier = physics::math::atan2(p.hin * p.schraeg, p.hin);
+                // (square to the ground's grid, not to the line: so the earth meets the wall's face all along)
+                let gier = if p.hin > 0.0 { 0.0 } else { core::f64::consts::PI };
                 for &(mesh, k) in &g[0] {
                     let material = h.stoff(&doc, k, [1.0; 3])?;
                     h.r.set_far_caster(mesh, true).map_err(fehler)?;
@@ -722,8 +723,8 @@ impl Teile {
             let arten = kraut_arten(h.r).map_err(fehler)?;
             s.set_plants(&arten).map_err(fehler)?;
             s.set_plant_share(q.plants).map_err(fehler)?;
-            let maske: Vec<[u8; 2]> = t.kraut.iter().map(|&k| [k, 0]).collect();
-            s.set_plant_mask(Some(&PlantMask::new([-HALB, -HALB], RASTER, N as u32, N as u32, &maske))).map_err(fehler)?;
+            let (n, maske) = t.maske();
+            s.set_plant_mask(Some(&PlantMask::new([-HALB, -HALB], 1.0, n as u32, n as u32, &maske))).map_err(fehler)?;
         }
         zeit("Kraut");
         crate::out(&format!("  Tal: {} Gewächse, {zahl} Instanzen, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", t.gewaechse.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));

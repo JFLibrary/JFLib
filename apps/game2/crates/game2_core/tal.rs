@@ -43,6 +43,12 @@ pub const FAHRBAHN: u8 = 2;
 pub const FLUSS: u8 = 3;
 pub const FELD: u8 = 4;
 pub const BAHN: u8 = 5;
+/// (only to Werk::fein) a park's lawn; a roadway less than half a metre from land; land less than a quarter of a metre from a roadway
+/// of the town, under its kerb; the castle with its forecourt, cut into the hill
+const RASEN: u8 = 6;
+const WEGRAND: u8 = 7;
+const SAUM: u8 = 8;
+const SCHLOSS: u8 = 9;
 
 /// the ground's layers in the picture
 pub const WIESE: usize = 0;
@@ -163,8 +169,6 @@ pub struct Portal {
     pub z: f64,
     pub hin: f64,
     pub y: f64,
-    /// the way of the rails out of it (x a metre along z)
-    pub schraeg: f64,
 }
 
 /// the walls of the two mouths, how high the earth lies over the rails behind them, how deep one looks in
@@ -279,7 +283,7 @@ fn land_lesen(b: &[u8]) -> Vec<LandBlock> {
         while art.len() < nx * nz && p + 1 < b.len() {
             let w = u16::from_le_bytes([b[p], b[p + 1]]);
             p += 2;
-            art.resize(art.len() + (w >> 3) as usize, (w & 7) as u8);
+            art.resize(art.len() + (w >> 4) as usize, (w & 15) as u8);
         }
         art.resize(nx * nz, GEBAUT);
         out.push(LandBlock { x0, z0, nx, nz, art });
@@ -428,7 +432,7 @@ impl Werk {
         let mut w = Werk { land: land_lesen(LAND_BIN), wege, strasse, feldweg, gewanne: Vec::new(), portale: Vec::new(), g };
         w.portale = PORTAL_Z.iter().map(|&(z, hin)| {
             let (x, y) = w.gleis(z);
-            Portal { x: x + GLEISMITTE, z, hin, y: y + SCHIENE, schraeg: (w.gleis(z + 8.0).0 - w.gleis(z - 8.0).0) / 16.0 }
+            Portal { x: x + GLEISMITTE, z, hin, y: y + SCHIENE }
         }).collect();
         w.gewanne = (0..GN * GN).map(|n| w.gewann(n % GN, n / GN)).collect();
         w
@@ -438,8 +442,39 @@ impl Werk {
         &self.g
     }
 
-    /// what the plan has at a place of the cells (None: no cell there)
+    /// what lies at a place of the cells (None: no cell there): what the plan has, over the tunnel its meadow
     pub fn stadt(&self, x: f64, z: f64) -> Option<u8> {
+        self.fein(x, z).map(|a| match a {
+            RASEN | SCHLOSS => GEBAUT,
+            WEGRAND => FAHRBAHN,
+            SAUM => LAND,
+            a => a,
+        })
+    }
+
+    /// the same with the park's lawn, the edges of the roadways and the castle (RASEN, WEGRAND, SAUM, SCHLOSS)
+    fn fein(&self, x: f64, z: f64) -> Option<u8> {
+        self.plan(x, z).map(|a| if a == BAHN && !Self::offen(z) { LAND } else { a })
+    }
+
+    /// is a place of the plan's water no river but the pond in the castle's park
+    fn teich(x: f64, z: f64) -> bool {
+        x > 440.0 && z < -390.0
+    }
+
+    /// is there a railway in the plan, but it runs in the tunnel below: the town has nothing there, the ground is the valley's
+    pub fn ueber_tunnel(&self, x: f64, z: f64) -> bool {
+        !Self::offen(z) && self.plan(x, z) == Some(BAHN)
+    }
+
+    /// how far a place lies beside the ballast of the town's railway (content/stadt/boden.jfs: GLEISBETT, where its slopes are 12 cm down;
+    /// less than 0: on it), and how high its top is
+    pub fn stadtbett(&self, x: f64, z: f64) -> (f64, f64) {
+        let (gx, gy) = self.gleis(z);
+        ((-3.88 - (x - gx)).max(x - gx - 4.89), gy)
+    }
+
+    fn plan(&self, x: f64, z: f64) -> Option<u8> {
         if vom_kasten(&GUT, x, z) <= 0.0 {
             return Some(GEBAUT);
         }
@@ -537,6 +572,10 @@ impl Werk {
             if let Some(h) = self.am_portal(p, x, z, roh) {
                 return h;
             }
+            if z == p.z && Self::draussen(x, z) > 0.0 {
+                // (in the wall's face the cutting goes on as before it: its slopes, no wedge of earth before the wings)
+                return self.hoehe_tal(x, z + 0.01 * p.hin, ds, dw);
+            }
         }
         let frei = Self::draussen(x, z);
         if frei <= 0.0 {
@@ -593,12 +632,16 @@ impl Werk {
     fn am_portal(&self, p: &Portal, x: f64, z: f64, roh: f64) -> Option<f64> {
         // (into the hill: more than 0)
         let tief = (p.z - z) * p.hin;
-        let q = (x - (p.x + p.schraeg * (z - p.z))).abs();
-        if tief <= 0.0 {
+        let q = (x - p.x).abs();
+        if tief < 0.0 {
             return None;
         }
-        if tief < PORTAL_TIEF + 1.0 && q < 5.6 {
+        // (from the wall's face on, there before its pillars too, till behind the dark at its end: no slope of grass in the mouth)
+        if tief < PORTAL_TIEF + 2.0 && q < if tief == 0.0 { 7.8 } else { 5.6 } {
             return Some(p.y - SCHIENE - UNTER_SCHOTTER - 0.3);
+        }
+        if tief == 0.0 {
+            return None;
         }
         let kamm = p.y + PORTAL_HOCH - 0.47 * (q - PORTAL_HALB).max(0.0) - 0.20 * (tief - 14.0).max(0.0);
         let n = 0.5 * (rausch(x, z, 9.0, 406) - 0.5) * stufe(8.0, 16.0, tief);
@@ -751,6 +794,7 @@ impl Werk {
     /// the layers and the colour of a place; how much grows there
     fn decke(&self, x: f64, z: f64, h: f64, ds: f64, dw: f64) -> ([u8; 4], [u8; 4], u8) {
         let w = self.g.wasser(clamp(z, -9000.0, 9000.0));
+        let fein_art = self.fein(x, z);
         let stadt = self.stadt(x, z);
         let (df, _) = if (x - 170.0).abs() < 2400.0 { self.ufer(x, z) } else { (99.0, 1.0) };
         let mut g = [0.0f64; 4];
@@ -870,9 +914,13 @@ impl Werk {
                 *t = mische(*t, c, hang.max(k));
             }
         }
-        if matches!(stadt, Some(GEBAUT | FAHRBAHN | BAHN)) {
-            // (the town lies on it)
-            kraut = 0.0;
+        if fein_art == Some(RASEN) {
+            // (the park: a meadow over the town's lawn; along its paths it is mown, and there it has that one's light green, for a strip of it is
+            // seen)
+            let gebaut = |d: f64| [(d, 0.0), (-d, 0.0), (0.0, d), (0.0, -d), (d, d), (-d, d), (d, -d), (-d, -d)].iter().any(|q| !matches!(self.fein(x + q.0, z + q.1), None | Some(RASEN | LAND | FELD)));
+            let k = if gebaut(2.0) { 1.0 } else if gebaut(4.0) { 0.5 } else { 0.0 };
+            ton = [mische(0.90, 1.35, k), mische(1.00, 1.80, k), mische(0.85, 1.35, k)];
+            kraut *= 0.9 - 0.45 * k;
         }
         mal(&mut ton, [1.0 + 0.10 * fein, 1.0 + 0.08 * fein, 1.0 + 0.06 * fein], 1.0);
         let s: f64 = g.iter().sum::<f64>().max(1e-6);
@@ -1507,7 +1555,7 @@ impl Tal {
     fn unter_stadt(&self, s: i64, x: i64, z: i64) -> f64 {
         const KNAPP: f64 = -0.02;
         let w = &self.werk;
-        let art = |x: i64, z: i64| w.stadt(x as f64, z as f64);
+        let art = |x: i64, z: i64| w.fein(x as f64, z as f64);
         let [ua, ub] = w.g.stadtufer;
         // (behind the quay walls: deep under the bed, so steep that no slope between two samples stands out before the wall; far off, where
         // that would tilt the light on the banks, less so, and the samples next to the wall go down with it)
@@ -1516,37 +1564,67 @@ impl Tal {
             4 => (-16.0, 1),
             _ => (-12.0, s / 3),
         };
-        let tief = |a: Option<u8>, z: i64| match a {
+        // (near, where the picture has every metre, a road has its edge: in the hamlets a verge of earth slopes down to it, 0.6 m wide, in the
+        // town a kerb stands on it.  The meadow comes up to both; the ground falls away behind)
+        let dorf = z > 600;
+        let wiese = |a: Option<u8>| matches!(a, None | Some(LAND | FELD));
+        let am_land = |x: i64, z: i64| (-1..=1).any(|k| (-1..=1).any(|i| matches!(art(x + i, z + k), None | Some(LAND | FELD | SAUM))));
+        let tief = |a: Option<u8>, x: i64, z: i64| match a {
             None | Some(LAND | FELD) => 0.0,
-            Some(FLUSS) => if (z as f64) < ua || (z as f64) > ub { 0.0 } else { bett },
-            Some(FAHRBAHN) => -0.21,
+            Some(SAUM) => if s == 1 { -0.17 } else { 0.0 },
+            // (a hand's breadth over the town's lawn)
+            Some(RASEN) => 0.05,
+            Some(SCHLOSS) => -9.0,
+            Some(WEGRAND) if s == 1 => if dorf { -0.12 } else { -0.36 },
+            Some(FAHRBAHN) if s == 1 && am_land(x, z) => if dorf { -0.30 } else { -0.60 },
+            Some(FLUSS) if Werk::teich(x as f64, z as f64) => -6.0,
+            // (from the last row outside the walls' ends on: right at them the grid is at the town's height, halfway to it stood a ridge
+            // across the water)
+            Some(FLUSS) => if (z as f64) < ua - 1.5 || (z as f64) > ub + 1.5 { 0.0 } else { bett },
+            Some(FAHRBAHN | WEGRAND) => -0.21,
             Some(_) => -0.07,
         };
         let hier = art(x, z);
-        let eigen = tief(hier, z);
+        let eigen = tief(hier, x, z);
         if eigen <= -1.0 {
             return eigen;
         }
+        const RUNDUM: [(i64, i64); 8] = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)];
+        // (near: a place of the town within a metre of the wall lies under its paving and goes down as well, or the slope stood before the
+        // wall as a wedge; not where a meadow lies next to it, that would sink with it)
+        let p = if p == 0 && !wiese(hier) && !RUNDUM.iter().any(|d| wiese(art(x + d.0 * s, z + d.1 * s))) { 1 } else { p };
         if p > 0 {
-            for (dx, dz) in [(-p, 0), (p, 0), (0, -p), (0, p), (-p, -p), (p, -p), (-p, p), (p, p)] {
-                let t = tief(art(x + dx, z + dz), z + dz);
+            for (dx, dz) in RUNDUM {
+                let t = tief(art(x + dx * p, z + dz * p), x + dx * p, z + dz * p);
                 if t <= -1.0 {
                     return t;
                 }
             }
         }
-        // (the portals' earth is the valley's)
-        if w.portale.iter().any(|p| (x as f64 - p.x).abs() < 20.0 && (z as f64 - p.z) * p.hin <= 0.0 && (z as f64 - p.z).abs() < 44.0) {
+        // (the portals' earth is the valley's, but for a road of the town that ends on it)
+        if RUNDUM.iter().chain([&(0, 0)]).all(|d| tief(art(x + d.0 * s, z + d.1 * s), x + d.0 * s, z + d.1 * s) > -0.1) && w.portale.iter().any(|p| (x as f64 - p.x).abs() < 20.0 && (z as f64 - p.z) * p.hin <= 0.0 && (z as f64 - p.z).abs() < 44.0) {
             return 0.0;
         }
         let mut m = eigen;
+        // (the ballast lies at the line's height, before the tunnel a metre under the ground beside it: down to it, every sample whose
+        // slope would reach over it)
+        let (fx, fz) = (x as f64, z as f64);
+        if (fx + 800.0).abs() < 60.0 && fz < 260.0 && Werk::offen(fz) {
+            let (neben, oben) = w.stadtbett(fx, fz);
+            if neben < s as f64 {
+                m = m.min(oben - 0.12 - w.g.hoehe(fx, fz));
+            }
+        }
         // (a road's edge lies somewhere between two samples: the one on the meadow goes down too; a pavement's edge is level with it)
         let mut rundum = f64::MAX;
-        for (dx, dz) in [(-s, 0), (s, 0), (0, -s), (0, s), (-s, -s), (s, -s), (-s, s), (s, s)] {
-            let t = tief(art(x + dx, z + dz), z + dz);
+        for (dx, dz) in RUNDUM {
+            let t = tief(art(x + dx * s, z + dz * s), x + dx * s, z + dz * s);
             rundum = rundum.min(t);
         }
-        if rundum <= -0.2 {
+        if s == 1 && wiese(hier) {
+            // (up to the kerb, up to the pavement)
+            m = m.min(if rundum < -0.01 { -0.01 } else { 0.0 });
+        } else if rundum <= -0.2 {
             m = m.min(-0.19);
         } else if rundum < -0.01 && eigen == 0.0 {
             m = m.min(-0.03);
@@ -1556,6 +1634,31 @@ impl Tal {
             m -= 0.05 * s as f64;
         }
         m + KNAPP
+    }
+
+    /// where the herbs grow, metre by metre from -HALB on, and how many a side: on the land the picture shows and on the park's lawn
+    pub fn maske(&self) -> (usize, Vec<[u8; 2]>) {
+        let n = 2 * (N - 1) + 1;
+        let mut aus = Vec::with_capacity(n * n);
+        for k in 0..n {
+            let (a, b) = (&self.kraut[(k / 2) * N..(k / 2 + 1) * N], &self.kraut[k.div_ceil(2) * N..(k.div_ceil(2) + 1) * N]);
+            for i in 0..n {
+                let (l, r) = (i / 2, i.div_ceil(2));
+                aus.push([((a[l] as u32 + a[r] as u32 + b[l] as u32 + b[r] as u32 + 2) / 4) as u8, 0]);
+            }
+        }
+        for q in &ZELLEN {
+            let von = |v: f64| clamp(v + HALB, 0.0, 2.0 * HALB) as usize;
+            for k in von(q[1])..=von(q[3]) {
+                for i in von(q[0])..=von(q[2]) {
+                    let (x, z) = (i as f64 - HALB, k as f64 - HALB);
+                    if matches!(self.werk.fein(x, z), Some(GEBAUT | FAHRBAHN | BAHN | SCHLOSS)) || Werk::teich(x, z) && self.werk.stadt(x, z) == Some(FLUSS) {
+                        aus[k * n + i][0] = 0;
+                    }
+                }
+            }
+        }
+        (n, aus)
     }
 
     /// the lowest and the highest of its heights
@@ -1572,7 +1675,18 @@ impl Tal {
             for i in 0..N {
                 let (x, z) = (stelle(i), stelle(k));
                 if ZELLEN.iter().any(|q| vom_kasten(q, x, z) < -0.5) && !w.portale.iter().any(|p| (x - p.x).abs() < 20.0 && (z - p.z) * p.hin < 0.0 && (z - p.z).abs() < 44.0) {
-                    h[k * N + i] -= 0.6;
+                    // (over the tunnel nothing of the town carries: there it stays where it is, up to the town's own ground beside it)
+                    if (x + 800.0).abs() < 60.0 && [-RASTER, 0.0, RASTER].iter().any(|d| w.ueber_tunnel(x + d, z)) {
+                        continue;
+                    }
+                    // (the castle's forecourt lies metres below the hill it is cut into: out of its way, the samples beside it too)
+                    let schloss = (x - 410.0).abs() < 60.0 && (z + 345.0).abs() < 50.0 && (-1..=1).any(|a| (-1..=1).any(|b| w.fein(x + a as f64 * RASTER, z + b as f64 * RASTER) == Some(SCHLOSS)));
+                    h[k * N + i] -= if schloss { 9.0 } else if Werk::teich(x, z) { 4.0 } else { 0.6 };
+                    // (and under the ballast, wherever that lies)
+                    let (neben, oben) = w.stadtbett(x, z);
+                    if neben < RASTER && z < 260.0 && Werk::offen(z) {
+                        h[k * N + i] = h[k * N + i].min((oben - 0.5) as f32);
+                    }
                 }
             }
         }
@@ -1785,7 +1899,7 @@ pub fn portal_koerper(p: &Portal) -> Vec<(Vec3, Vec3)> {
         kiste(a, b, -1.0, PORTAL_HOCH - 0.3, PORTAL_DICK, PORTAL_TIEF + 0.4);
     }
     kiste(-4.4, 4.4, 6.2, PORTAL_HOCH + 0.9, 0.0, PORTAL_DICK);
-    kiste(-4.4, 4.4, 6.2, PORTAL_HOCH + 0.05, PORTAL_DICK, PORTAL_TIEF + 2.4);
+    kiste(-4.4, 4.4, 6.2, PORTAL_HOCH + 0.05, PORTAL_DICK, PORTAL_TIEF + 3.0);
     kiste(-5.4, 5.4, -1.0, PORTAL_HOCH - 0.3, PORTAL_TIEF, PORTAL_TIEF + 0.4);
     v
 }
