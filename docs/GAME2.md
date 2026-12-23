@@ -6464,14 +6464,18 @@ was in den Dateien liegt, in `content/vorlagen/README.md`.
 fernen Stufen hatten so viele Dreiecke wie die nahe. `geom::simplify::simplify_across_seams` vereinfacht deshalb zuerst die Form allein und gibt danach jedem Dreieck das Feld zurück, auf
 dem es liegt. Liegt es über mehreren, lief ein Streifen des falschen Felds darüber (schwarz quer über das sandfarbene Gehäuse des MG5). Darum bleiben Nähte stehen, an denen links und
 rechts verschiedene Farben liegen, und was dann noch nicht passt, bekommt eine einzige, passende Farbe. Körper, die sich an einer Kante berühren (die Glieder des Gurts), werden vorher
-getrennt. Eine Stufe erscheint erst, wo ihre Abweichung unter 0,7 Bildpunkten liegt:
+getrennt. Eine Stufe erscheint erst, wo ihre Abweichung unter 0,7 Bildpunkten liegt.
+
+Zweimal hielt das zuerst nicht, was es verspricht, und erst der Vergleich aus 2,4 m zeigte es (`--munster-bilder ORDNER --nur soldat_g95`, dasselbe mit `--waffen-voll` ohne Stufen): Der Abstand
+galt nur für das, was verloren geht, und Dreiecke legten sich quer über die Schlitze des Handschutzes; `two_sided` misst jetzt auch die neuen Dreiecke. Und Ecken auf einer schmalen Kante, die in der
+Stufe fehlt, gaben dem ganzen Dreieck deren Licht. So sind es nun:
 
 | Dreiecke aus | 0,3 m | 1 m | 3 m | 10 m | 30 m | unser altes Modell, überall |
 |---|---|---|---|---|---|---|
-| G95 | 49 557 | 16 007 | 7 937 | 2 303 | 2 137 | 5 374 |
-| MG5 (mit Gurt) | 53 847 | 20 153 | 17 503 | 11 831 | 11 587 | 5 776 |
-| P8 | 51 816 | 5 088 | 1 914 | 430 | 322 | 4 250 |
-| Panzerfaust 3 | 53 542 | 19 904 | 8 734 | 2 070 | 1 622 | 3 008 |
+| G95 | 49 557 | 23 923 | 11 763 | 2 337 | 2 151 | 5 374 |
+| MG5 (mit Gurt) | 53 847 | 25 454 | 21 733 | 12 451 | 11 865 | 5 776 |
+| P8 | 51 816 | 5 834 | 2 228 | 460 | 328 | 4 250 |
+| Panzerfaust 3 | 53 542 | 27 614 | 11 300 | 2 170 | 1 678 | 3 008 |
 
 Beim MG5 bleibt der Gurt fein: J4FFs Glieder haben viele kleine Durchbrüche, und Löcher schließt der Vereinfacher nicht. `modeltool --vorlage … --dreiecke N` (`dreiecke=N` in der Liste)
 macht dasselbe schon beim Packen.
@@ -6484,17 +6488,18 @@ macht dasselbe schon beim Packen.
 |---|---|---|---|---|
 | Grafikspeicher auf der Heide (`--speicher`) | 5 315 MB | 5 330 MB | 5 321 MB | 5 317 MB |
 | davon Netze | 2 051 MB | 2 065 MB | 2 057 MB | 2 054 MB |
-| J4FFs Dateien im Repo | – | 8,8 MB | 6,8 MB | 6,1 MB |
+| J4FFs Dateien im Repo | – | 8,8 MB | 7,4 MB | 6,5 MB |
 
-Für alle 58 Waffen wären es nach dieser Rechnung rund 160 MB Netze mit 50 000 Dreiecken, 60 MB mit 20 000 und 30 MB mit 10 000.
+Der Speicher ist vor den beiden Berichtigungen an den Stufen gemessen. Für alle 58 Waffen wären es nach dieser Rechnung rund 160 MB Netze mit 50 000 Dreiecken, 60 MB mit 20 000 und 30 MB mit 10 000.
 
 Die Ansichten von `--nur zeichnen` zeigen keine dieser Waffen und sagen deshalb nichts über sie. Gemessen ist neben einem Soldaten und an seinem Auge (`--munster-bilder ORDNER --nur
 soldat_g95,soldat_mg5 --bench-detail`): Das Bild hat 1 bis 3 % mehr Dreiecke als mit den alten Waffen, die Waffe in der Hand kostet beim G95 0,13 bis 0,15 ms statt 0,16 ms, beim MG5 0,20 ms statt
 0,15 ms. Auf der Karte liefen dabei andere Programme mit, kleine Unterschiede der ganzen Bildzeit (5 bis 7 ms) sind so nicht zu sehen.
 
-**Mit weniger Dreiecken** gehen beim G95 und bei der P8 kaum Einzelheiten verloren. Das MG5 trägt 20 000 mit kleinen Fehlern am Deckel; mit 10 000 fallen Deckel, Schiene und Gurt zusammen.
+**Mit weniger Dreiecken** schon beim Packen: Das G95 verliert mit 20 000 fast nichts und ist mit 10 000 noch brauchbar. Die P8 bekommt am Schlitten Schlieren, wo ein Dreieck über mehreren Feldern
+der Bilder liegt. Das MG5 trägt 20 000 mit kleinen Fehlern an Deckel und Griff, mit 10 000 zerfällt es.
 
-**Offen.** Die übrigen Waffen, die stehenden (Mörser, Panzerabwehr) und die Granaten.
+**Offen.** Die übrigen 53 Waffen (`munster_waffe_*`), sobald feststeht, mit wie vielen Dreiecken. Handgranaten, Mörser, Panzerabwehr auf Dreibein und alle Fahrzeuge bleiben unsere eigenen.
 
 ## Der Landstrich: 100 × 60 km um zwei Flugplätze (Stand 23.12.2026)
 
