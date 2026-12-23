@@ -6587,7 +6587,7 @@ Der Nutzer am 23.12.2026: „mittlerweile ist es fast unspielbar geworden … fu
 der Wald, alles was sich bewegt“, und beim Schießen „wackelt das ganze Bild“. Die Prüfungen bis dahin sahen das stehende oder langsam gehende Bild an, ohne Fenster und
 mit vollen 82 Bildern je Sekunde; dort war fast nichts davon zu sehen.
 
-**Die Hauptursache: der Bildtakt (`takt.rs`).** Er wählt, bei jedem wievielten Wechsel der Anzeige ein Bild kommt, nach dem, was die Bilder kosten. Fünf langsame
+**Zu wenige Bilder, erste Ursache: der Bildtakt (`takt.rs`).** Er wählt, bei jedem wievielten Wechsel der Anzeige ein Bild kommt, nach dem, was die Bilder kosten. Fünf langsame
 unter den letzten 48 (Nachladen, ein Build nebenher) schickten ihn alle acht Bilder eine Stufe hinauf, bis an die Grenze von zwölf Wechseln; hinunter ging es eine Stufe
 je 90 Bilder, bei 14 Bildern je Sekunde also alle sechs Sekunden. Und wenige Bilder haben je mehr Schritte des Spiels nachzuholen, waren also teurer: Das hielt ihn oben.
 Gemessen im Fenster auf dem Übungsplatz: **13 bis 18 Bilder je Sekunde**, bei 25 ms Prozessor und 16 ms Grafikkarte je Bild; im Spiel der Zahlen (`--test takt`) fällt ein
@@ -6599,15 +6599,39 @@ Drittel mehr als das mittlere (auf einem Rechner voller anderer Arbeit braucht j
 (`gebraucht_mit`: ein früheres Bild hat weniger davon), und der Takt geht in einem Zug dorthin, wo es passt, nach einer halben Sekunde auch hinunter. Hält ein kürzerer Takt
 nicht, wartet der nächste Versuch länger (bis 4 s). Eine Grafikkarte, die mangels Arbeit ihren Takt senkt, braucht je Bild länger, als sie müsste: Ist nur sie knapp darüber, wird
 es versucht. Dasselbe Spiel der Zahlen: 78 statt 22 Bilder je Sekunde. `--mitschnitt` schreibt nach `takt.txt`, was der Takt bei jedem Bild wusste und tat.
+Im Fenster (Übungsplatz ohne Landstrich, 2400 × 1280, Fassung zum Entwickeln, Rechner zu 30 bis 46 % belegt, alt und neu im Wechsel, je zwei Läufe): im Mittel über sieben Lagen alt 30 und 29 Bilder je
+Sekunde, neu 52 und 39. Im Stehen sind es 21 und 21 gegen 55 und 32, im Dauerfeuer 33 und 41 gegen 41 und 33, also kein Unterschied.
+Bei ganz ausgelastetem Rechner gibt es vom fertigen Takt nur zwei gestörte Läufe (eigene Prüfungen liefen auf Prozessor und Karte mit): 23 bis 28 und 4 bis 18 Bilder je Sekunde.
+
+**Zweite Ursache: die Grafikkarte ist voll.** Mit dem Landstrich belegt das Spiel im Fenster knapp 6 GB. Zeichnet nebenher ein anderes Programm (ein Bilderlauf eines anderen Arbeitsbaums hält 1 bis 5 GB),
+passt es nicht mehr auf eine Karte mit 8 GB, und Windows lagert einen Teil des Spiels in den Arbeitsspeicher aus. Gemessen mit dem Release-Build im Dorf (`--landstrich 1912 --ort dorf`, 2400 × 1280):
+
+| | Bilder je Sekunde | Grafikkarte je Bild | ausgelagert |
+|---|---|---|---|
+| zwei andere Programme zeichnen mit | 6 bis 11 | 93 bis 161 ms | 1,6 bis 2,3 GB |
+| die Karte fast für sich | 33 bis 41 | 8 bis 10,5 ms | 0,1 GB |
+
+Dagegen hilft kein Takt und keine Glättung. Welche der beiden Ursachen der Nutzer beim Spielen vor sich hatte, ist nicht gemessen. Wer Bilder rechnen lässt, sieht vorher nach, ob er spielt.
 
 **Was dazukam.**
 
 | Was man sah | Warum | Jetzt |
 |---|---|---|
 | Treppen an allen Umrissen (Figuren, Bäume, Schatten), sobald sich viel bewegt | Ein Pixel ohne brauchbare Vergangenheit zeigte eine einzige Stelle: ein Bild ohne Kantenglättung. Je weniger Bilder je Sekunde oder je schneller der Blick, desto mehr Pixel | Solche Pixel werden im einen Bild entlang ihrer Kante geglättet (`along_edge`, render3d) |
-| Der Boden flimmert beim Laufen (2,7-mal so stark wie mit FXAA) | Feinere Texturstufen und volle Schärfung auch in Bewegung, acht gemittelte Bilder aus verschiedenen Orten | Vier Bilder in Bewegung, feinere Stufen nur im Stehen, Schärfung erst mit genug Bildern |
+| Boden, Wald und Figuren ziehen nach, sobald sich etwas bewegt | Feinere Texturstufen und volle Schärfung auch in Bewegung, acht gemittelte Bilder aus verschiedenen Orten | Vier Bilder in Bewegung, feinere Stufen nur im Stehen, Schärfung erst mit genug Bildern |
 | Die Wolken zerfallen beim Drehen in ein Punktraster | Rauschen je Pixel, das erst über viele Bilder verschwindet | Ohne dieses Rauschen gerechnet; es verdeckte nichts |
 | Ein Schuss schüttelt das ganze Bild | Kamerazittern (Leopard 10 Umkehrungen, 24 Pixel; Puma 19 Umkehrungen) und ein Rückstoß der Handwaffe, der je Takt sprang | Ein einziger Stoß, der ausläuft (`ruck`); Handwaffe 1,0 statt 4,1 Pixel je Bild |
+
+**Gemessen** (`--bewegung`, Schwenk, Gehen, Rennen auf der Heide, 16 Proben je Pixel in der Referenz; beide Fassungen aus demselben Code, nur die Glättung verschieden; Stufen von 255):
+
+| | Nachbilder alt | neu | FXAA | Flimmern alt | neu | FXAA |
+|---|---|---|---|---|---|---|
+| 82 Bilder je Sekunde | 2,21 bis 2,83 | 1,10 bis 1,44 | 1,5 bis 2,6 | 0,27 bis 0,49 | 0,28 bis 0,53 | 0,8 bis 1,2 |
+| 20 Bilder je Sekunde | 2,67 bis 2,90 | 1,60 bis 1,87 | 2,2 bis 3,1 | 0,37 bis 0,82 | 0,37 bis 0,74 | 0,8 bis 1,2 |
+
+Die Nachbilder gehen also um ein Drittel bis die Hälfte zurück und liegen jetzt unter denen von FXAA; vorher lagen sie meist darüber. Das **Flimmern** im Spiel hat die neue Glättung kaum
+geändert (bei 82 Bildern eine Spur mehr, bei 20 eine Spur weniger). Die feinen Einzelheiten in Bewegung liegen bei 84 bis 94 % der Referenz, vorher bei 99 bis 122 %: mehr als da war, durch Schärfung und
+doppelte Kanten. Im Landstrich (Samen 1912; Dorf, Feld, Strom, Straße; `--landstrich 1912 --ort dorf`) dasselbe Bild. Wer vergleicht: gleiche `--proben` für beide, sonst flimmert die Referenz selbst verschieden stark.
 
 **Prüfungen.** `render3dtest --test temporal` (Teile `swinging`, `clouds`, `thicket`; `--part NAME,..` nur diese) und `game2 --test handwaffen,panzer` fallen mit dem alten
 Stand durch, `game2 --test takt` mit neun Prüfungen. `game2 --bewegung DIR [--nur schwenk_schnell,..] [--rate 41,82.5]` hält jedes Bild ohne Fenster gegen eine Referenz aus vielen Stellen je Pixel;
