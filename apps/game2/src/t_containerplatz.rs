@@ -11,6 +11,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+use game2_core::bauart::Art;
 use game2_core::container::{Halt, LADEPRITSCHE};
 use game2_core::munster::Gelaende;
 use game2_core::panzer::Ende;
@@ -100,6 +101,19 @@ fn platz(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
     let l = last(&s);
     lauf(&mut s, 60 * 20, &NICHTS);
     c.check(a[..n] == alle(&s)[..n] && weit(&a, &alle(&s)) < 0.01 && weit(&l, &last(&s)) < 0.01, || format!("nach 20 s: {:.4} m, die Lasten {:.4} m", weit(&a, &alle(&s)), weit(&l, &last(&s))));
+    // ---- the drivers sit in their cabs, nobody stands in a hatch that is not there; what stands on the ground presses down what grows there, what
+    // stands on another one or on the lorry does not
+    let g = s.gefecht.as_ref().ok_or("gefecht")?;
+    let steht = |k: usize| {
+        let mut st = g.panzer[k].stand(&s.sim);
+        st.luke = 1.0;
+        crate::bild_panzer::kommandant(&g.panzer[k].bau, &st).is_some()
+    };
+    let hx = g.panzer.iter().position(|p| p.bau.art == Art::LkwHx).ok_or("kein Lkw mit Luke")?;
+    c.check(!w.into_iter().any(steht) && steht(hx), || format!("in einer Luke stehen {:?}, im Lkw mit Luke {}", w.map(steht), steht(hx)));
+    let platt: Vec<bool> = g.aufsaetze.alle.iter().map(|a| crate::bild_container::steht_auf(&a.lage, &|x, z| gel.hoehe(x, z))).collect();
+    let soll_platt: Vec<bool> = (0..=n).map(|i| halt(&s, i) == Halt::Steht { auf: None }).collect();
+    c.check(platt == soll_platt, || format!("das Gras liegt platt unter {platt:?}, es stehen am Boden {soll_platt:?}"));
     // ---- a fight begins: they stay; all put back: the loaded one is loaded, everything at its place
     einsteigen(&mut s, w[0]);
     c.check(auf_oder_ab(&mut s) && halt(&s, 0) == Halt::Fahrzeug { k: w[0] }, || format!("vom Stellplatz aus: {:?} {:?}", halt(&s, 0), crate::t_container::stand(&s)));
@@ -265,7 +279,9 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, will: &dyn Fn(&str) -> bool) -> 
                 let (gx, gz) = ((h(8.0, 0.0) - h(-8.0, 0.0)) / 16.0, (h(0.0, 8.0) - h(0.0, -8.0)) / 16.0);
                 let krumm = [(8.0, 0.0), (-8.0, 0.0), (0.0, 8.0), (0.0, -8.0), (4.0, 4.0), (-4.0, 4.0)].iter().map(|(a, b)| (h(*a, *b) - h(0.0, 0.0) - gx * a - gz * b).abs()).fold(0.0, f64::max);
                 let g = physics::math::sqrt(gx * gx + gz * gz);
-                if g > 0.045 && g < 0.085 && best.is_none_or(|b| krumm < b.3) {
+                // (not where reeds stand: they grow at the river's height)
+                let schilf = [-20.0, 0.0, 20.0].iter().any(|d| [h(*d, 0.0), h(0.0, *d)].iter().any(|y| (y - game2_core::fluss::SPIEGEL).abs() < 0.6));
+                if !schilf && game2_core::munster::wald(x, z) < 0.1 && g > 0.045 && g < 0.085 && best.is_none_or(|b| krumm < b.3) {
                     best = Some((x, z, physics::math::atan2(gx, gz) + core::f64::consts::FRAC_PI_2, krumm));
                 }
             }
@@ -282,7 +298,7 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, will: &dyn Fn(&str) -> bool) -> 
         let l = wo(&st.s, 0);
         foto(st, "container_hang", l.transform_point(Vec3::new(9.0, 1.5, 8.0)), l.transform_point(Vec3::new(0.0, 1.2, 0.0)), 50.0)?;
         foto(st, "container_hang_fuss", l.transform_point(Vec3::new(3.6, 0.7, 5.6)), l.transform_point(Vec3::new(1.0, 0.0, 2.9)), 40.0)?;
-        foto(st, "container_hang_kante", l.transform_point(Vec3::new(-0.1, 1.2, 14.0)), l.transform_point(Vec3::new(0.0, 1.2, 0.0)), 38.0)?;
+        foto(st, "container_hang_kante", l.transform_point(Vec3::new(6.5, 1.4, 6.0)), l.transform_point(Vec3::new(0.0, 0.9, 0.6)), 44.0)?;
     }
     // ---- the lifter: over it, up, onto the lorry, on top of another; a rack
     if will("heber") || will("container_heber") {
@@ -313,27 +329,43 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, will: &dyn Fn(&str) -> bool) -> 
         greift_zu_ende(&mut st.s);
     }
     if will("container_stapel") {
-        // (the stack in the row: another one from the ground on top of the second)
-        let u = wo(&st.s, 1);
-        hin(&mut st.s, w[2], u.transform_point(Vec3::new(0.0, 0.1, 10.4)), game2_core::container::gier(u.rot) + core::f64::consts::PI);
+        // (two across before the lifter between the lorries: the nearer one onto the farther one)
+        hin(&mut st.s, w[2], c(144.0, 0.05, 948.0), -core::f64::consts::FRAC_PI_2);
         einsteigen(&mut st.s, w[2]);
-        foto(st, "container_stapel_vor", u.transform_point(Vec3::new(9.0, 3.4, 13.0)), u.transform_point(Vec3::new(0.0, 2.2, 3.0)), 60.0)?;
+        if let Some(g) = st.s.gefecht.as_mut() {
+            for (x, schief) in [(149.0, 0.03), (152.0, -0.02)] {
+                g.aufsaetze.dazu(&mut st.s.sim, game2_core::container::CONTAINER, 0, c(x, 0.0, 948.0), core::f64::consts::PI + schief);
+            }
+        }
+        lauf(&mut st.s, 60, &NICHTS);
+        let (a, b) = (c(161.0, 3.4, 939.0), c(149.0, 2.6, 948.0));
+        foto(st, "container_stapel_0", a, b, 60.0)?;
+        greift(&mut st.s);
+        foto(st, "container_stapel_1", a, b, 60.0)?;
+        st.s.tick(&V);
+        lauf(&mut st.s, 60 * 11, &NICHTS);
+        foto(st, "container_stapel_2", a, b, 60.0)?;
+        greift_zu_ende(&mut st.s);
+        foto(st, "container_stapel_3", a, b, 60.0)?;
     }
     // ---- both wrecks of both
     for (k, n) in [(0, "container_wrack"), (2, "containerheber_wrack")] {
         if !will(n) {
             continue;
         }
-        let q = c(150.0 + 14.0 * k as f64, 0.1, 947.0);
-        hin(&mut st.s, w[k], q, 0.6);
+        // (the other one back to its place: nothing stands before the picture)
+        let [x, z, gier] = WAGEN[2 - k].1;
+        hin(&mut st.s, w[2 - k], c(x, 0.05, z), gier);
+        hin(&mut st.s, w[k], c(152.0, 0.1, 948.0), 0.6 + core::f64::consts::PI);
         for (i, ende, takte) in [(1, Ende::Beschaedigt, 240), (2, Ende::Ausgebrannt, 60 * 45)] {
             if let Some(g) = st.s.gefecht.as_mut() {
                 g.panzer[w[k]].schaden.ende = None;
                 g.beenden(&mut st.s.sim, w[k], ende, i == 2);
             }
             lauf(&mut st.s, takte, &NICHTS);
-            let (a, b) = (von(&st.s, w[k], 7.4, 3.0, 11.0), von(&st.s, w[k], 0.0, 1.5, 0.4));
-            foto(st, &format!("{n}_{i}"), a, b, 48.0)?;
+            let (a, b) = (von(&st.s, w[k], -7.4, 3.0, 10.6), von(&st.s, w[k], 0.0, 1.7, 0.2));
+            foto(st, &format!("{n}_{i}"), a, b, 52.0)?;
+            foto(st, &format!("{n}_{i}_heck"), von(&st.s, w[k], -8.0, 3.4, -9.0), b, 52.0)?;
         }
     }
     Ok(())

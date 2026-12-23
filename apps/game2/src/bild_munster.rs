@@ -772,6 +772,16 @@ impl Teile {
         self.weite.setzen(s, auge)?;
         self.ladung.setzen(s, &st.ladung)?;
         self.container.setzen(s, &st.container)?;
+        // (a container presses down what grows under it: nothing comes up through its floor)
+        for (l, h) in self.container.aufgesetzt(|x, z| self.quelle.0.hoehe(x, z)) {
+            for k in 0..=(2.0 * h.z) as usize {
+                for x in [-h.x, 0.0, h.x] {
+                    let o = l.transform_point(Vec3::new(x, 0.0, (k as f64 - h.z).min(h.z)));
+                    self.maske.setzen(o.x, o.z, 0.85, |q| *q = [q[0].min(40), 255]);
+                }
+            }
+            self.maske.nachsenden(s)?;
+        }
         self.wuerfe.setzen(s, &st.wuerfe)?;
         self.drohnen.setzen(s, &st.drohnen)?;
         self.schiessbahn.setzen(r, s, &st.schiessbahn)?;

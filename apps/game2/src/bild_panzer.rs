@@ -1746,10 +1746,15 @@ impl Teile {
     }
 }
 
+/// one sees who sits in it and its table has no place for a hatch
+fn ohne_luke(b: &Bauart) -> bool {
+    !b.insassen.is_empty() && b.kuppel == [0.0, 0.0]
+}
+
 /// where the figure stands in the hatch (its feet, its yaw); None while the lid is shut
-fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
-    // (a forklift has no hatch: its driver sits in his cab, `sitz`)
-    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() || b.gabel.is_some() {
+pub(crate) fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
+    // (a forklift has no hatch: its driver sits in his cab, `sitz`; nor has a lorry whose table names none)
+    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() || b.gabel.is_some() || ohne_luke(b) {
         return None;
     }
     let t = turm_iso(b, &st.lage, if b.luke_fest { 0.0 } else { st.turm });

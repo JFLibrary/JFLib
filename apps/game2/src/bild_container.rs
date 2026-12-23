@@ -4,7 +4,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::container::{tuer_angel, FUSS_ORT, INHALTE, SORTEN};
+use game2_core::container::{tuer_angel, BREIT, FUSS_ORT, INHALTE, LANG, SORTEN};
 use game2_core::ladung;
 use game2_core::spiel::Spiel;
 use physics::{Iso, Quat, Vec3};
@@ -143,6 +143,8 @@ impl Modelle {
 
 struct Eins {
     war: Lage,
+    /// where it pressed down what grows there the last time
+    platt: Option<Vec3>,
     /// the body with what is in it, the leaves, the feet's pieces from above for each foot
     fest: Vec<InstanceId>,
     tueren: [Vec<InstanceId>; 2],
@@ -153,6 +155,11 @@ pub struct Teile {
     modelle: Modelle,
     alle: Vec<Eins>,
     gurte: Vec<(Gurt, Vec<InstanceId>)>,
+}
+
+/// upright and at most a foot over the ground: nothing that grows there stands up through its floor
+pub(crate) fn steht_auf(l: &Iso, boden: &impl Fn(f64, f64) -> f64) -> bool {
+    l.rot.rotate(Vec3::Y).y > 0.9 && l.pos.y < boden(l.pos.x, l.pos.z) + 0.35
 }
 
 /// a leaf's hinge in its frame, turned as far as it is open
@@ -177,6 +184,20 @@ impl Teile {
         Teile { modelle, alle: Vec::new(), gurte: Vec::new() }
     }
 
+    /// what has come to stand on the ground since the last time: its place, for what grows under it (`boden`: how high the ground is)
+    pub fn aufgesetzt(&mut self, boden: impl Fn(f64, f64) -> f64) -> Vec<(Iso, Vec3)> {
+        let mut neu = Vec::new();
+        for e in &mut self.alle {
+            let l = &e.war.lage;
+            if e.platt.is_some_and(|p| (p - l.pos).length() < 0.05) || !steht_auf(l, &boden) {
+                continue;
+            }
+            e.platt = Some(l.pos);
+            neu.push((*l, Vec3::new(BREIT, 0.0, LANG)));
+        }
+        neu
+    }
+
     pub fn setzen(&mut self, s: &mut Scene, st: &Stand) -> gpu::Result<()> {
         let leg = |s: &mut Scene, n: &Netz, i: &Iso| n.iter().map(|&(mesh, material)| s.add(Instance { mesh, material, transform: transform(i, [1.0; 3]) })).collect::<gpu::Result<Vec<_>>>();
         // (another game: others)
@@ -189,7 +210,7 @@ impl Teile {
             for l in &st.alle {
                 let mut fest = leg(s, &self.modelle.sorten[l.sorte as usize], &l.lage)?;
                 fest.extend(leg(s, &self.modelle.inhalte[l.inhalt as usize], &l.lage)?);
-                let mut e = Eins { war: *l, fest, tueren: Default::default(), fuesse: Default::default() };
+                let mut e = Eins { war: *l, platt: None, fest, tueren: Default::default(), fuesse: Default::default() };
                 if SORTEN[l.sorte as usize].tueren {
                     for (k, t) in e.tueren.iter_mut().enumerate() {
                         *t = leg(s, &self.modelle.tueren[k], &tuer(l, k))?;

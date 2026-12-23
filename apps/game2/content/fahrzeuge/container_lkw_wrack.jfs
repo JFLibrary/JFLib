@@ -60,7 +60,7 @@ fn _arm(grad, schub) {
   return _gelenk("hakenarm", A.gelenk("hakenarm") + bewegt(A.gelenk("hakenschub"), fn(m) { return m.move(0, 0, schub) }), grad) + _gelenk("zylinder", A.gelenk("zylinder") + bewegt(A.gelenk("kolben"), fn(m) { return m.move(0, 0, -l) }), d)
 }
 
-// ---- beschädigt: rechts drei Reifen ohne Luft, der Arm auf halbem Weg stehen geblieben, sein Öl ausgelaufen
+// ---- beschädigt: rechts drei Reifen ohne Luft, das Öl des Arms ausgelaufen
 
 fn _haengt(m) { return m.rotate_z(H.NEIG).move(-0.045, -0.083, 0) }
 fn _loch(r, saat, s, x, y, z, name) { return W.an_seite(W.durchschuss(r, saat, name, SENG), s, x, y, z) }
@@ -103,7 +103,8 @@ fn _beschaedigt() {
   add2(kiste(-1.135, 2.560, 1.415 + dz, -1.120, 2.640, 1.845 + dz).soft_move([-1.12, 2.64, 1.50 + dz], 0.30, [-0.05, -0.02, 0]), K.SCHWARZ, "filterturm rest")
   t += W.an_seite(W.russ(0.180, 9, "russ turm", SENG, 1.5), -1, 1.1508, 2.260, 1.630 + dz)
   // ---- der Hakenarm, die Klauen
-  t += _arm(47, -0.10)
+  // (in Ruhe: ein Container, der noch auf ihm steht, passt darüber)
+  t += _arm(0, 0)
   t += _gelenk("riegel l", A.gelenk("riegel l"), 34) + _gelenk("riegel r", A.gelenk("riegel r"), 0)
   t = bewegt(t, _haengt)
   // ---- die Räder: rechts das erste, dritte und vierte platt, vorn eingeschlagen
@@ -126,7 +127,7 @@ fn _beschaedigt() {
   return t
 }
 
-// ---- ausgebrannt: auf den Felgen, die Kabine eingefallen; ohne Druck ist der Arm nach hinten gesunken, sein Haken liegt auf dem Boden
+// ---- ausgebrannt: auf den Felgen, die Kabine eingefallen
 
 let _EIGEN = {container_lkw_arm_lack: "panzer_brand", container_lkw_blank: "panzer_stahl_brand", container_lkw_gelb: "panzer_brand", container_lkw_schleif: "panzer_stahl_brand"}
 fn verbrannt(liste, eigen = {}) { return H.verbrannt([teil(t.m, t.mat, t.name) for t in liste if _EIGEN.get(t.mat, "") == ""], eigen) + [teil(t.m, eigen.get(t.name, _EIGEN[t.mat]), t.name) for t in liste if _EIGEN.get(t.mat, "") != ""] }
@@ -186,12 +187,8 @@ fn _ausgebrannt() {
   let ob = _rechts(cage.box(0.600, 0.560, 0.730, 5, 5, 6).mesh(0).move(0.865, 0.565, 0.310).soft_move([1.17, 0.85, 0.35], 0.42, [0.075, 0.02, 0]).soft_move([0.90, 1.13, 0.30], 0.36, [0, 0.060, 0]))
   add(W.hart(ob), BRAND, "oelbehaelter")
   add(W.hart(_rechts(cage.sheet(0.590, 0.720, 6, 7).solidify(0.006).mesh(0).move(0, 0, 0).soft_move([0.29, 0, 0], 0.40, [-0.06, 0.200, 0]).rotate_z(24).move(0.830, 1.236, 0.320))), STAHLB, "oelbehaelter deckel")
-  // ---- Arm und Klauen
-  // (der Winkel, bei dem der Haken den Boden berührt)
-  let tief = fn(g) { return geom.merge([q.m for q in bewegt(_arm(g, -0.62), _gesackt)]).bounds().min.y }
-  let g = [150.0, 176.0]
-  for i in 0..12 { let m = (g[0] + g[1]) / 2; if tief(m) > 0.0006 { g[0] = m } else { g[1] = m } }
-  let arm = bewegt(_arm(g[0], -0.62), _gesackt)
+  // ---- Arm und Klauen (in Ruhe: ein Container, der noch auf ihm steht, passt darüber)
+  let arm = bewegt(_arm(0, 0), _gesackt)
   t += verbrannt(_gelenk("riegel l", A.gelenk("riegel l"), 0) + _gelenk("riegel r", A.gelenk("riegel r"), 0))
   t = bewegt(t, _gesackt) + verbrannt(arm)
   // ---- die Türen: rechts hängt sie an einem Scharnier, links liegt sie am Boden
