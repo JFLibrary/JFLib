@@ -6029,7 +6029,11 @@ Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug kl
 nach einer Sekunde aufgesattelt ist. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
 in drei Stellungen, Türen offen) und an allen vier Wracks; mit `teile=1` 73 596 Dreiecke die Zugmaschine, 28 220 der Tieflader.
 
-**Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren.
+Der linke Stick am Pad klappt zu Fuß überall dort die Rampen, wo der Hinweis es sagt, auch hinter ihnen und auf dem Deck; erst weiter weg nimmt er das Fernglas
+(`app::pad_glas`, geprüft in `hud`).
+
+**Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren. Hängen an einem ausgebrannten Wrack lose Teile, stehen sie auf dem Deck neben dem Rand
+in der Luft.
 
 ## Der Spähwagen Fennek (Stand 23.12.2026)
 
