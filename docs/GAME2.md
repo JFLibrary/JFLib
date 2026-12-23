@@ -6064,7 +6064,9 @@ stehen (`panzer_ki.rs` `dreht_im_stand`). Jetzt fahren sie im Bogen herum, und w
 113 km/h, ohne von selbst zu kippen oder zu schleudern. Hinter einer Kuppe steht ein T-90M in 621 m Entfernung mit ausgefahrenem Mast auf der Karte und sonst nicht. In
 einem Gefecht zwei gegen zwei meldet er von fünf der sechs versuchten Startplätze aus, zuerst nach 52 bis 77 s.
 
-**Geprüft** in `--test mast` (`t_mast.rs`: Gelenke, Fahren und MG am Mast, Blick, Kuppe, was nicht gesehen werden darf, Schwenk der Besatzung, Nebel, Wenden auf Rädern, Gefecht; `--werte`
+**Geprüft** in `--test mast` (`t_mast.rs`, 51 Prüfungen: Gelenke, Fahren und MG am Mast, Blick, Kuppe, was nicht gesehen werden darf, Schwenk der Besatzung, Nebel, Wenden auf Rädern, Gefecht; `--werte`
 schreibt den Lauf des Gefechts mit), dazu das Fensterskript `fennek` und die Bilder `--munster-bilder DIR --nur fennek`.
+Zwanzig absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Sicht durch Hügel, Rauch oder Wald, eigene Fahrzeuge als Fund, Tempo und MG am Mast, ein Kopf, der sich mit dem
+Wagen dreht, ein zu kurzer Mast, falscher Ort und falsche Entfernung, kein Schwenk, ein zerstörter Kopf oder ein leerer Wagen, der weiter sieht, Wenden auf der Stelle.
 
 **Offen**: Im Wald und hinter ihm nützt der Mast nichts, er ist niedriger als die Bäume. Der eingefahrene Kopf steht sichtbar auf dem Dach, nur sein Kasten liegt darin.
