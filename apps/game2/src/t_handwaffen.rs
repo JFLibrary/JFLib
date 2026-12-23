@@ -7,6 +7,8 @@
 //              and belt; empty a click; what is carried runs out; R with empty hands puts everything back as ever
 //   sicht      first person with a weapon, F3 over the shoulder, aiming always through the sight; the scope narrows the view; the recoil
 //              throws the view up and it settles
+//   blick      (2026-12-23) what a shot does to the picture: four pictures a tick as the window draws them, with and without the shots.  A burst
+//              lifts the view, it does not shake; a tank gun pushes the picture once and it settles; an automatic cannon leaves it alone
 //   bahn       a shot at a target of the range folds it and counts, one beside the next one does not; the bullet falls on its way
 //   panzer     a bullet stops at a tank's armour: sparks, no harm, no crew wakes; a bullet into a trunk fells no tree
 //   haltung    (merged with the soldier) kneeling and lying steady the weapon (spread and sway) and lower the eye, lying it is before
@@ -39,6 +41,7 @@ pub fn run(c: &mut Ctx) {
         kadenz(c, &g)?;
         laden(c, &g)?;
         sicht(c, &g)?;
+        blick(c, &g)?;
         haltung(c, &g)?;
         bahn(c, &g)?;
         panzer(c, &g)?;
@@ -402,6 +405,89 @@ fn sicht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let bleibt = s.kamera.pitch - nick;
     c.check(hoch > 0.4 * kick && rest < 0.05 * kick && bleibt > 0.2 * kick && bleibt < 0.4 * kick, || format!("der Rückstoß: {hoch:.4} hoch, nach 0,5 s {rest:.5}, im Blick bleiben {bleibt:.4} (Stoß {kick:.4})"));
     c.note(&format!("Rückstoß je Schuss: G28 {:.2}°", kick.to_degrees()));
+    Ok(())
+}
+
+/// the pictures' views of `takte` ticks, four a tick as the window makes them (app::zwischenbild), and how many pixels of a picture 1440 high a
+/// radian is in them
+fn blicke(s: &mut Spiel, takte: usize, e: &Eingabe) -> Vec<(game::camera::View, f64)> {
+    use crate::szene::{Bild, LebenBild, Moment};
+    let mut bild = Bild::neu(&s.orte);
+    let (mut vorher, mut leben) = (Moment::von(s), [LebenBild::von(s), LebenBild::von(s)]);
+    let mut v = Vec::new();
+    for _ in 0..takte {
+        s.tick(e);
+        let jetzt = Moment::von(s);
+        leben.swap(0, 1);
+        leben[1] = LebenBild::von(s);
+        for k in 0..4 {
+            let m = (&vorher, &jetzt, k as f64 / 4.0);
+            bild.setzen(s, m.0, m.1, m.2, Default::default(), &[]);
+            crate::app::zwischenbild(&mut bild, s, m, &leben, [0.0; 2], (0.0, 0.0));
+            let (hs, hc) = physics::math::sincos(0.5 * bild.fov);
+            v.push((bild.ansicht, 720.0 * hc / hs));
+        }
+        vorher = jetzt;
+    }
+    v
+}
+
+/// how often a curve turns round (by more than `rauh`)
+fn wenden(x: &[f64], rauh: f64) -> usize {
+    let (mut n, mut auf, mut aussen) = (0, true, x[0]);
+    for &v in x {
+        if auf == (v > aussen) && v != aussen {
+            aussen = v;
+        } else if (v - aussen).abs() > rauh {
+            (n, auf, aussen) = (n + 1, !auf, v);
+        }
+    }
+    n
+}
+
+fn blick(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let ruhig = Eingabe::default();
+    let gier = |v: &game::camera::View| physics::math::atan2(v.forward.x, v.forward.z);
+    // ---- a burst from the hip: what is left of the view's way without its climb (the mean over a shot and a half to both sides)
+    let mut wege = Vec::new();
+    for feuert in [false, true] {
+        let mut s = spiel(g, "g36", "")?;
+        s.tick(&Eingabe { waffe: Some(0), ..ruhig });
+        lauf(&mut s, 90, &Eingabe { arbeit: false, ..ruhig });
+        let vorher = schuesse(&s);
+        let v = blicke(&mut s, 80, &Eingabe { feuer: feuert, halten: feuert, ..ruhig });
+        c.check((schuesse(&s) - vorher > 10) == feuert, || format!("blick: {} Schüsse in 80 Takten", schuesse(&s) - vorher));
+        wege.push(v);
+    }
+    let auf: Vec<f64> = wege[1].iter().zip(&wege[0]).map(|((a, px), (b, _))| (a.forward.y - b.forward.y) * px).collect();
+    let quer: Vec<f64> = wege[1].iter().zip(&wege[0]).map(|((a, px), (b, _))| game::camera::wrap_angle(gier(a) - gier(b)) * px).collect();
+    let zittern = |x: &[f64]| {
+        let n = 30;
+        (n + 60..x.len() - n).map(|i| (x[i] - x[i - n..=i + n].iter().sum::<f64>() / (2 * n + 1) as f64).abs()).fold(0.0f64, f64::max)
+    };
+    let (a, b, sprung) = (zittern(&auf), zittern(&quer), auf.windows(2).map(|p| (p[1] - p[0]).abs()).fold(0.0f64, f64::max));
+    c.note(&format!("Dauerfeuer G36: das Bild zittert um {a:.1} px hoch und {b:.1} px quer (1440 Zeilen), der größte Schritt von Bild zu Bild {sprung:.1} px, nach 1,3 s steht es {:.0} px höher", auf[auf.len() - 1]));
+    c.check(a < 2.0 && b < 2.0 && sprung < 2.0 && auf[auf.len() - 1] > 5.0, || format!("Dauerfeuer: {a:.2} px hoch, {b:.2} px quer, Schritt {sprung:.2} px, am Ende {:.1} px", auf[auf.len() - 1]));
+    // ---- from a vehicle: a tank gun, an automatic cannon
+    for (art, schwer) in [(Art::Leopard, true), (Art::Puma, false)] {
+        let mut wege = Vec::new();
+        for feuert in [false, true] {
+            // (the gunner's seat: his sight)
+            let mut s = crate::t_panzer::besetzt_mit(art)?;
+            s.tick(&Eingabe { platz: Some(1), ..ruhig });
+            lauf(&mut s, 240, &ruhig);
+            let v = blicke(&mut s, 60, &Eingabe { feuer: feuert, halten: feuert && !schwer, ..ruhig });
+            let nr = s.panzer().and_then(|p| p.schuss).map_or(0, |x| x.nr);
+            c.check((nr > 0) == feuert, || format!("blick: {} schoss {nr} mal", art.name()));
+            wege.push(v);
+        }
+        let auf: Vec<f64> = wege[1].iter().zip(&wege[0]).map(|((a, px), (b, _))| (a.forward.y - b.forward.y) * px).collect();
+        let ort: Vec<f64> = wege[1].iter().zip(&wege[0]).map(|((a, _), (b, _))| (a.eye - b.eye).length()).collect();
+        let (hoch, weg, n) = (auf.iter().fold(0.0f64, |m, x| m.max(x.abs())), ort.iter().fold(0.0f64, |m, x| m.max(*x)), wenden(&auf, 0.5));
+        let sprung = ort.windows(2).map(|p| (p[1] - p[0]).abs()).fold(0.0f64, f64::max);
+        c.note(&format!("Schuss des {}: das Bild geht um {hoch:.1} px hoch, das Auge um {:.1} cm weg ({:.1} cm von Bild zu Bild), {n} Umkehren", art.name(), weg * 100.0, sprung * 100.0));
+        c.check(hoch < if schwer { 12.0 } else { 1.5 } && n <= 2 && sprung < 0.02, || format!("Schuss des {}: {hoch:.1} px, {n} Umkehren, {:.1} cm von Bild zu Bild", art.name(), sprung * 100.0));
+    }
     Ok(())
 }
 

@@ -154,9 +154,10 @@ pub fn im_auge(w: &Handwaffe, st: &Stand) -> Iso {
         pos += Vec3::new(0.05 * a, 0.03 * a, -0.04 * a);
         rot = dreh(Vec3::Z, 0.45 * a).mul(dreh(Vec3::X, -0.15 * a)).mul(rot);
     }
-    // ---- the recoil: back and the muzzle up
-    pos += Vec3::new(0.0, 0.0, -3.5 * st.rueck[1]);
-    rot = dreh(Vec3::X, -2.0 * st.rueck[1]).mul(dreh(Vec3::Y, -st.rueck[0])).mul(rot);
+    // ---- the recoil: back and the muzzle up (the view goes up by about half of what it did until 2026-12-23, the weapon as far as ever)
+    let stoss = 0.0060 / game2_core::schuetze::RUECK;
+    pos += Vec3::new(0.0, 0.0, -3.5 * stoss * st.rueck[1]);
+    rot = dreh(Vec3::X, -2.0 * stoss * st.rueck[1]).mul(dreh(Vec3::Y, -stoss * st.rueck[0])).mul(rot);
     // ---- from the hip the weapon sways beside the view (through the sight the view sways with it)
     let s = [st.schwanken[0] * (1.0 - st.zielen), st.schwanken[1] * (1.0 - st.zielen)];
     pos += Vec3::new(-3.0 * s[0], 3.0 * s[1], 0.0);

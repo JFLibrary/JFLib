@@ -71,7 +71,7 @@ fn besetzt() -> Result<Spiel, String> {
     besetzt_mit(Art::Tiger)
 }
 
-fn besetzt_mit(art: Art) -> Result<Spiel, String> {
+pub(crate) fn besetzt_mit(art: Art) -> Result<Spiel, String> {
     besetzt_auf(ebene()?, art)
 }
 

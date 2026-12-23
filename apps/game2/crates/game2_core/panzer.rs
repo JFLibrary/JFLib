@@ -2283,6 +2283,8 @@ impl Stand {
             turm: a.turm + game::camera::wrap_angle(b.turm - a.turm) * k,
             rohr: m(a.rohr, b.rohr),
             zurueck: m(a.zurueck, b.zurueck),
+            // (a shot between the two: not fired yet up to its tick's moment)
+            seit: if b.seit >= a.seit { m(a.seit, b.seit) } else { (b.seit - DT * (1.0 - k)).max(0.0) },
             luke: m(a.luke, b.luke),
             antenne: m2(a.antenne, b.antenne),
             weg: m2(a.weg, b.weg),

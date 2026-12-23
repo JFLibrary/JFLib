@@ -53,12 +53,17 @@ pub const SCHWANKEN: f64 = 0.0011;
 const SCHWANKEN_HUEFTE: f64 = 2.5;
 const SCHWANKEN_LAUFEN: f64 = 2.0;
 /// the recoil: rad of the view for each m/s the weapon is thrown back; of a kick so much stays in the view (the rest settles back), the
-/// settling's speed (rad/s: critically damped, the view is back after about a quarter of a second) and what is left of it after a tick,
-/// e^(-RUECK_OMEGA DT) (a tick is taken whole: a step of Euler's damped it to half)
-const RUECK: f64 = 0.0060;
+/// settling's speed (rad/s: critically damped, the view is back after about four tenths of a second) and what is left of it after a tick,
+/// e^(-RUECK_OMEGA DT) (a tick is taken whole: a step of Euler's damped it to half); how far aside a kick goes at most (of its height); how
+/// much of what stays comes into the view a tick.  ((2026-12-23, the user: with every shot the whole picture wobbles) 0.0060 at 16 rad/s, 0.4
+/// aside, what stays at once: in a burst the picture shook 12 times a second by three pixels and more, through a sight by ten.  The weapon in the
+/// picture kicks as before, bild_handwaffe.rs)
+pub const RUECK: f64 = 0.0034;
 const RUECK_BLEIBT: f64 = 0.28;
-const RUECK_OMEGA: f64 = 16.0;
-const RUECK_TAKT: f64 = 0.765_928_338_364_648_7;
+const RUECK_OMEGA: f64 = 10.0;
+const RUECK_TAKT: f64 = 0.846_481_724_890_614_1;
+const RUECK_SEITE: f64 = 0.15;
+const RUECK_NACH: f64 = 0.2;
 /// a cartridge's gas pushes back as much again as the bullet's momentum times this
 const GAS: f64 = 1.7;
 /// drawing or putting away takes this plus this per kg; up to the eye this plus this per kg (s)
@@ -163,6 +168,8 @@ pub struct Schuetze {
     /// the view thrown by the last shots [right, up] (rad) and its speed (it settles back); the heat of a burst (rad more spread)
     pub rueck: [f64; 2],
     rueck_v: [f64; 2],
+    /// what of the kicks is still to stay in the view [right, up] (rad)
+    rueck_nach: [f64; 2],
     pub hitze: f64,
     /// shots fired in all (the dice of their spread), empty clicks, the last one was a tracer
     pub schuesse: u32,
@@ -212,6 +219,7 @@ impl Schuetze {
             seit: 1.0,
             rueck: [0.0; 2],
             rueck_v: [0.0; 2],
+            rueck_nach: [0.0; 2],
             hitze: 0.0,
             schuesse: 0,
             klicks: 0,
@@ -457,15 +465,25 @@ impl Schuetze {
         Some(self.schuesse)
     }
 
-    /// the kick of the shot just fired: the view goes up and a little aside (its dice: the shot's number) -> what stays in the view [right, up]
-    pub fn stoss(&mut self, w: &Handwaffe, nr: u32) -> [f64; 2] {
+    /// the kick of the shot just fired: the view goes up and a little aside (its dice: the shot's number); what stays in it follows (`bleiben`)
+    pub fn stoss(&mut self, w: &Handwaffe, nr: u32) {
         let k = Schuetze::rueckstoss(w);
-        let seite = (Pcg32::derive(0x7275_6563_6B, nr as u64).f64() - 0.5) * 0.8;
+        let seite = (Pcg32::derive(0x7275_6563_6B, nr as u64).f64() - 0.5) * 2.0 * RUECK_SEITE;
         // (a critically damped spring thrown with this speed comes as far as the kick at its highest: v / (omega e))
         let v = RUECK_OMEGA * core::f64::consts::E * (1.0 - RUECK_BLEIBT);
         self.rueck_v[0] += k * seite * v;
         self.rueck_v[1] += k * v;
-        [k * seite * RUECK_BLEIBT, k * RUECK_BLEIBT]
+        self.rueck_nach[0] += k * seite * RUECK_BLEIBT;
+        self.rueck_nach[1] += k * RUECK_BLEIBT;
+    }
+
+    /// a tick: what of the kicks stays in the view now [right, up] (rad)
+    fn bleiben(&mut self) -> [f64; 2] {
+        let b = self.rueck_nach.map(|x| x * RUECK_NACH);
+        for k in 0..2 {
+            self.rueck_nach[k] -= b[k];
+        }
+        b
     }
 
     /// where each joint of the weapon in the hands stands now (its file's order, degrees or metres; beyond `bis` + WEG: out of sight)
@@ -690,9 +708,7 @@ impl Spiel {
             let auf = quer.cross(d);
             d = (d + quer * (r * ca) + auf * (r * sa)).normalize_or_zero();
             let leucht = sch.leucht;
-            let bleibt = sch.stoss(&w, nr);
-            self.kamera.yaw = game::camera::wrap_angle(self.kamera.yaw - bleibt[0]);
-            self.kamera.pitch = clamp(self.kamera.pitch + bleibt[1], self.kamera.pitch_min, self.kamera.pitch_max);
+            sch.stoss(&w, nr);
             if self.gefecht.is_none() {
                 self.gefecht_anlegen();
             }
@@ -731,6 +747,11 @@ impl Spiel {
                 None => crate::umfeld::LautArt::Mg,
             };
             self.laute.push(crate::umfeld::Laut { art: laut, ort });
+        }
+        let bleibt = sch.bleiben();
+        if zu_fuss && bleibt[1] > 1e-7 {
+            self.kamera.yaw = game::camera::wrap_angle(self.kamera.yaw - bleibt[0]);
+            self.kamera.pitch = clamp(self.kamera.pitch + bleibt[1], self.kamera.pitch_min, self.kamera.pitch_max);
         }
         // (the soldier's picture: the weapon in his hands (soldat::WAFFEN) and whether it is at the eye)
         self.soldat_waffe = sch.hand.and(sch.waffe()).filter(|_| zu_fuss).and_then(|w| crate::soldat::waffe_nr(w.datei));
