@@ -74,3 +74,4 @@ let TURM_HALB = [1.000, 0.720, 1.028]
 
 // ---- nur für das Modell: die zwei Sitze unter den vorderen Luken (Hüfte x, y, z, Gier)
 let SITZE = [[0.420, 1.180, 0.640, 0], [-0.420, 1.180, 0.640, 0]]
+let WASSER = {watet: 1.2}    // so tief (m) durch Wasser, ohne Vorbereitung (öffentliche Angabe)

@@ -1,0 +1,209 @@
+// (Munster) Die Bayraktar TB2: das feste Fahrwerk (zwei Blattfedern, das lenkbare Bugrad), die Kamerakugel, der Propeller, der Deckel auf der Nase.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let O = import("bayraktar_tb2_form.jfs")
+let M = import("bayraktar_tb2_masse.jfs")
+let Z = import("bayraktar_tb2_zelle.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = dw.um_x
+let um_z = dw.um_z
+let seiten = W.seiten
+let rohr = W.rohr
+let walze = W.walze
+let F = O.F
+
+let LACK = "bayraktar_tb2_lack"
+let RUDER = "bayraktar_tb2_ruder_lack"
+let NASE = "bayraktar_tb2_nase_lack"
+let DUNKEL = "bayraktar_tb2_dunkel_lack"
+let KOHLE = "bayraktar_tb2_kohle"
+let FUGE = "bayraktar_tb2_fuge"
+let WARN = "bayraktar_tb2_warn"
+let METALL = "bayraktar_tb2_metall"
+let GUMMI = "bayraktar_tb2_gummi"
+let LOCH = "panzer_dunkel"
+let GLAS = "panzer_optik"
+
+// ---- was fest am Rumpf sitzt
+
+/// eine Blattfeder des Hauptfahrwerks (links): vom Rumpfboden schräg hinaus zum Achsstummel
+fn _feder() {
+  let l = []
+  for q in [[0.120, 0.638, -0.150, 0.080, 0.016], [0.240, 0.622, -0.155, 0.078, 0.016], [0.340, 0.575, -0.170, 0.072, 0.0155], [0.500, 0.470, -0.205, 0.062, 0.0145], [0.660, 0.350, -0.250, 0.052, 0.0135], [0.750, 0.262, -0.292, 0.044, 0.0130], [0.782, 0.205, -0.318, 0.036, 0.0130], [0.788, 0.150, -0.330, 0.030, 0.0130]] { l.push(q) }
+  let ringe = []
+  for i in 0..len(l) {
+    let q = l[i]
+    let a = l[math.max(0, i - 1)]
+    let b = l[math.min(len(l) - 1, i + 1)]
+    let d = vec(b[0] - a[0], b[1] - a[1], 0).normalized()
+    let n = vec(-d.y, d.x, 0)        // quer zur Feder, nach oben außen
+    let r = []
+    for k in 0..12 { let w = 30.0 * k + 15; let c = math.cos_deg(w); let s = math.sin_deg(w); let e = fn(v) { return (v < 0 ? -1.0 : 1.0) * math.pow(math.abs(v), 0.55) }; r.push(vec(q[0], q[1], q[2]) + vec(0, 0, 1) * (q[3] * e(c)) + n * (q[4] * e(s))) }
+    ringe.push(r)
+  }
+  return dw.aussen(cage.loft(ringe, true, "ngon", "ngon").mesh(0), 40)
+}
+fn fest(add) {
+  add(_feder(), NASE, "bein links feder")
+  add(_feder().mirror("x"), NASE, "bein rechts feder")
+  let halt = geom.merge(kiste(0.140, 0.596, -0.250, 0.235, 0.660, -0.055).bevel(0.010, 1).rotate_z(0))
+  add(seiten(halt), RUDER, "bein sockel")
+  add(seiten(geom.merge([wz.schraube(0.0090, 0.0080).rotate_x(180).move(x, 0.5965, z) for x in [0.160, 0.215] for z in [-0.225, -0.080]])), METALL, "bein sockel schrauben")
+  // Achsstummel mit Bremssattel und Leitung
+  let sp = geom.merge(walze(0.0165, 0.770, 0.8130, 0.170, -0.330, 14), um_x([[0, 0.8000], [0.034, 0.8000], [0.034, 0.8080], [0, 0.8080]], 20, 35).move(0, 0.170, -0.330), walze(0.0120, 0.8080, 0.8748, 0.170, -0.330, 12), kiste(0.778, 0.196, -0.372, 0.8080, 0.236, -0.318).bevel(0.005, 1))
+  let lt = rohr(0.0042, [[0.793, 0.232, -0.345], [0.770, 0.290, -0.318], [0.660, 0.372, -0.268], [0.500, 0.492, -0.222], [0.340, 0.594, -0.188], [0.250, 0.640, -0.170]], 0.05, 6)
+  for s in ["links", "rechts"] { let q = fn(m) { return s == "links" ? m : m.mirror("x") }; add(q(sp), METALL, "bein ${s} achse"); add(q(lt), KOHLE, "bein ${s} leitung") }
+  // die Schale des Bugbeins, der Ring der Kamera
+  add(geom.lathe([[0, 0.590], [0.056, 0.590], [0.064, 0.598], [0.064, 0.625], [0, 0.625]], 28, 35).move(0, 0, 1.250), DUNKEL, "bugbein schale")
+  add(geom.merge([wz.schraube(0.0065, 0.006).rotate_x(180).move(0.050 * math.cos_deg(60.0 * k), 0.5915, 1.250 + 0.050 * math.sin_deg(60.0 * k)) for k in 0..6]), METALL, "bugbein schale schrauben")
+  add(geom.lathe([[0, 0.592], [0.142, 0.592], [0.158, 0.600], [0.165, 0.622], [0.165, 0.650], [0, 0.650]], 40, 35).move(0, 0, 2.080), NASE, "kamera kragen")
+  add(geom.merge([wz.schraube(0.0060, 0.005).rotate_x(180).move(0.146 * math.cos_deg(30.0 * k + 15), 0.5955, 2.080 + 0.146 * math.sin_deg(30.0 * k + 15)) for k in 0..12]), METALL, "kamera kragen schrauben")
+}
+
+// ---- die Räder
+
+/// ein Rad: die Achse entlang x, außen +x; r der Reifen, b seine halbe Breite, rf die Felge
+fn _rad(g, r, b, rf, scheibe) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk ${g} ${name}")) }
+  let p = [[rf, -b * 0.62], [rf + 0.010, -b * 0.92], [rf + (r - rf) * 0.55, -b], [r * 0.972, -b * 0.64], [r * 0.984, -b * 0.42], [r * 0.955, -b * 0.36], [r * 1.0, -b * 0.30], [r * 1.0, b * 0.30], [r * 0.955, b * 0.36], [r * 0.984, b * 0.42], [r * 0.972, b * 0.64], [rf + (r - rf) * 0.55, b], [rf + 0.010, b * 0.92], [rf, b * 0.62], [rf, -b * 0.62]]
+  add(um_x(p, 28, 38), GUMMI, "reifen")
+  add(um_x([[0.022, -b * 0.30], [rf * 0.60, -b * 0.22], [rf * 0.86, -b * 0.66], [rf + 0.004, -b * 0.72], [rf + 0.004, b * 0.72], [rf * 0.88, b * 0.68], [rf * 0.62, b * 0.30], [0.034, b * 0.44], [0.030, b * 0.72], [0.022, b * 0.72], [0.022, -b * 0.30]], 20, 30), RUDER, "felge")
+  let sc = [wz.schraube(0.0052, 0.006).rotate_z(-90).move(b * 0.26 + 0.001, rf * 0.50 * math.cos_deg(60.0 * k), rf * 0.50 * math.sin_deg(60.0 * k)) for k in 0..6]
+  // (außen die Kappe über der Achse; das Bugrad hat stattdessen auf beiden Seiten ein Lager, durch das sie geht)
+  if scheibe { sc.push(um_x([[0, b * 0.60], [0.0225, b * 0.60], [0.0225, b * 0.80], [0.016, b * 0.90], [0, b * 0.90]], 18, 35)) } else {
+    for q in [[-0.80, -0.20], [0.60, 0.86]] { sc.push(um_x([[0.0106, b * q[0]], [0.0225, b * q[0]], [0.0225, b * q[1]], [0.0106, b * q[1]], [0.0106, b * q[0]]], 18, 35)) }
+  }
+  if scheibe { sc.push(um_x([[0.024, -b * 0.66], [rf * 0.80, -b * 0.66], [rf * 0.80, -b * 0.55], [0.024, -b * 0.55], [0.024, -b * 0.66]], 32, 35)) }
+  add(geom.merge(sc), METALL, "schrauben")
+  let lo = [um_x([[0, b * 0.20], [rf * 0.105, b * 0.20], [rf * 0.105, b * 0.40], [0, b * 0.40]], 8).move(0, rf * 0.70 * math.cos_deg(60.0 * k + 30), rf * 0.70 * math.sin_deg(60.0 * k + 30)) for k in 0..6]
+  add(geom.merge(lo), LOCH, "loecher")
+  add(wz.rohr_durch(0.0030, [[b * 0.42, rf * 0.80, 0], [b * 0.80, rf * 0.72, 0]], 6), KOHLE, "ventil")
+  return t
+}
+fn _bugbein() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk bugrad lenkung ${name}")) }
+  // das Rohr mit dem Federbalg, darunter die Gabel um das Rad
+  add(geom.merge(geom.lathe([[0, -0.012], [0.040, -0.012], [0.040, -0.022], [0.027, -0.030], [0.025, -0.120], [0.021, -0.124], [0.021, -0.190], [0, -0.190]], 22, 35)), NASE, "rohr")
+  let ba = [[0, -0.122], [0.024, -0.122]]
+  for k in 0..5 { ba += [[0.031, -0.128 - 0.013 * k], [0.024, -0.1345 - 0.013 * k]] }
+  ba += [[0.024, -0.188], [0, -0.188]]
+  add(geom.lathe(ba, 14, 25), GUMMI, "balg")
+  add(geom.merge(geom.lathe([[0, -0.186], [0.029, -0.186], [0.032, -0.194], [0.032, -0.232], [0, -0.232]], 20, 35), kiste(-0.052, -0.262, -0.026, 0.052, -0.226, 0.026).bevel(0.008, 2), seiten(W.flanke([[[-0.0255, -0.232], [0.022, -0.232], [0.010, -0.330], [-0.038, -0.462], [-0.050, -0.472], [-0.070, -0.472], [-0.080, -0.460], [-0.080, -0.440], [-0.036, -0.320]]], 0.0430, 0.0090, 0.0025))), NASE, "gabel")
+  add(geom.merge(walze(0.0100, -0.0590, 0.0590, -0.450, -0.060, 12), seiten(walze(0.0155, 0.0515, 0.0570, -0.450, -0.060, 6)), seiten(geom.merge([wz.schraube(0.0060, 0.0050).rotate_z(-90).move(0.0515, -0.250, z) for z in [-0.012, 0.012]]))), METALL, "achse")
+  // die Schere vor dem Federbein, die Lenkstange
+  add(geom.merge(seiten(rohr(0.0050, [[0.013, -0.108, 0.022], [0.016, -0.150, 0.064], [0.013, -0.212, 0.026]], 0.01, 7)), walze(0.0060, -0.0200, 0.0200, -0.150, 0.064, 8), walze(0.0060, -0.0180, 0.0180, -0.108, 0.024, 8), walze(0.0060, -0.0180, 0.0180, -0.212, 0.028, 8)), METALL, "schere")
+  add(geom.merge(kiste(0.030, -0.021, -0.012, 0.090, -0.013, 0.012).bevel(0.002, 1), geom.cylinder(0.0065, 0.016, 8).move(0.080, -0.030, 0)), METALL, "lenkhebel")
+  add(geom.merge(kiste(-0.0440, -0.246, 0.0245, 0.0440, -0.238, 0.0275)), WARN, "warnbalken")
+  return t
+}
+
+// ---- die Kamerakugel
+
+fn _kamera_schwenk() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk kamera schwenk ${name}")) }
+  add(geom.lathe([[0, -0.022], [0.118, -0.022], [0.140, -0.018], [0.146, -0.010], [0.146, -0.002], [0.134, 0.001], [0, 0.001]], 36, 35), LACK, "drehkranz")
+  add(geom.lathe([[0.1430, -0.0080], [0.1485, -0.0058], [0.1430, -0.0035], [0.1430, -0.0080]], 36, 35), KOHLE, "dichtung")
+  // die zwei Arme um die Kugel
+  let arm = geom.region([[[-0.056, -0.012], [0.056, -0.012], [0.060, -0.120], [0.056, -0.184], [0.040, -0.220], [0.016, -0.234], [-0.016, -0.234], [-0.040, -0.220], [-0.056, -0.184], [-0.060, -0.120]]], 0.024, {bevel: 0.007}).rotate_y(90).move(0.1505, 0, 0)
+  add(seiten(arm), LACK, "arme")
+  add(seiten(kiste(0.095, -0.036, -0.048, 0.168, -0.006, 0.048).bevel(0.010, 2)), LACK, "schultern")
+  add(seiten(geom.merge(um_x([[0, 0.1730], [0.033, 0.1730], [0.033, 0.1775], [0.028, 0.1800], [0, 0.1800]], 20, 35).move(0, -0.175, 0), geom.merge([wz.schraube(0.0045, 0.0040).rotate_z(-90).move(0.1735, -0.175 + 0.043 * math.cos_deg(60.0 * k), 0.043 * math.sin_deg(60.0 * k)) for k in 0..6]))), METALL, "lager")
+  return t
+}
+fn _kamera_neigung() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk kamera neigung ${name}")) }
+  // die Kugel, an den Seiten abgeflacht; ein Band und Fugen darum
+  let r = 0.147
+  let p = [[0, -r]]
+  for k in 1..13 { let a = -90.0 + 141.0 * k / 12; p.push([r * math.cos_deg(a), r * math.sin_deg(a)]) }
+  p.push([0, p[12][1]])
+  add(um_z(p, 32, 30), LACK, "kugel")
+  add(seiten(um_x([[0, 0.130], [0.026, 0.130], [0.026, 0.1530], [0, 0.1530]], 20, 35)), METALL, "zapfen")
+  add(geom.merge([geom.torus(math.sqrt(r * r - z * z) + 0.0002, 0.0014, 34, 4).move(0, -0.0014, 0).rotate_x(90).move(0, 0, z) for z in [-0.010, 0.066]]), FUGE, "kugel fugen")
+  // vorn das Feld der Fenster: eine flache Stirn mit dem großen Objektiv, darüber und darunter die kleinen
+  add(um_z([[0, 0.080], [0.101, 0.080], [0.101, 0.1140], [0.096, 0.1195], [0, 0.1195]], 36, 35), DUNKEL, "stirn")
+  let f = [[0.034, 0.012, 0.044, 0.1300], [-0.050, 0.030, 0.024, 0.1290], [-0.046, -0.030, 0.021, 0.1290], [0.014, -0.060, 0.013, 0.1270], [-0.010, 0.074, 0.012, 0.1270]]
+  let fa = []
+  let gl = []
+  for q in f { let l = dw.linse(q[2], q[2] + (q[2] > 0.03 ? 0.0085 : 0.0050), q[3], 0.030, q[2] > 0.03 ? 26 : q[2] > 0.02 ? 16 : 10); fa.push(l[0].move(q[0], q[1], 0)); gl.push(l[1].move(q[0], q[1], 0)) }
+  add(geom.merge(fa), KOHLE, "fassungen")
+  add(geom.merge(gl), GLAS, "glas")
+  add(geom.merge([um_z([[0, 0.1185], [0.0045, 0.1185], [0.0045, 0.1220], [0, 0.1220]], 7).move(0.090 * math.cos_deg(45.0 * k + 10), 0.090 * math.sin_deg(45.0 * k + 10), 0) for k in 0..8]), METALL, "stirn schrauben")
+  // hinten ein runder Deckel
+  add(um_z([[0, -0.1490], [0.046, -0.1490], [0.052, -0.1440], [0.052, -0.1300], [0, -0.1300]], 24, 35), RUDER, "deckel")
+  add(geom.merge([um_z([[0, -0.1520], [0.0045, -0.1520], [0.0045, -0.1480], [0, -0.1480]], 7).move(0.040 * math.cos_deg(60.0 * k), 0.040 * math.sin_deg(60.0 * k), 0) for k in 0..6]), METALL, "deckel schrauben")
+  return t
+}
+
+// ---- der Propeller: zwei Blätter, die Haube nach hinten
+
+let BLATT = [[0.040, 0.050, 0.040, 72.0, 0.50], [0.085, 0.062, 0.034, 66.0, 0.46], [0.140, 0.092, 0.026, 56.0, 0.42], [0.220, 0.118, 0.020, 44.0, 0.40], [0.320, 0.122, 0.0155, 33.5, 0.40], [0.430, 0.112, 0.0125, 26.5, 0.41], [0.540, 0.096, 0.0100, 21.5, 0.43], [0.650, 0.078, 0.0080, 18.0, 0.46], [0.730, 0.060, 0.0065, 16.0, 0.50], [0.780, 0.040, 0.0052, 15.0, 0.55], [0.800, 0.018, 0.0040, 14.5, 0.62]]
+fn blattstueck(r0, r1) {
+  let l = [dw.blattwert(BLATT, r0)]
+  for q in BLATT { if q[0] > r0 + 0.002 && q[0] < r1 - 0.002 { l.push(q) } }
+  l.push(dw.blattwert(BLATT, r1))
+  return dw.blatt(l, 1, 7)
+}
+/// der Propeller; bis: so weit reicht das zweite Blatt (am Wrack)
+fn propeller(bis = 0.800, ohne_band = false) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk propeller ${name}")) }
+  let z = -0.075
+  let zwei = fn(a, b) { return geom.merge(a.move(0, 0, z), b.rotate_z(180).move(0, 0, z)) }
+  add(zwei(blattstueck(0.040, 0.800), blattstueck(0.040, bis)), KOHLE, "blaetter")
+  let band = dw.blatt([dw.blattwert(BLATT, r) for r in [0.690, 0.730, 0.752]], 1, 8, 0.0011)
+  add(bis > 0.79 ? zwei(band, band) : band.move(0, 0, z), WARN, "spitzen")
+  // die Nabe: Flansch, Blattfüße, Haube
+  add(um_z([[0, -0.020], [0.085, -0.020], [0.092, -0.014], [0.092, -0.006], [0.060, -0.0005], [0, -0.0005]], 28, 35), METALL, "flansch")
+  let hb = [[0, -0.300], [0.022, -0.296], [0.046, -0.276], [0.068, -0.240], [0.084, -0.190], [0.0925, -0.135], [0.096, -0.080], [0.096, -0.026], [0.090, -0.0205], [0, -0.0205]]
+  add(um_z(hb, 30, 40), NASE, "haube")
+  add(zwei(geom.lathe([[0, 0.060], [0.034, 0.060], [0.034, 0.100], [0.030, 0.108], [0, 0.108]], 20, 35), geom.lathe([[0, 0.060], [0.034, 0.060], [0.034, 0.100], [0.030, 0.108], [0, 0.108]], 20, 35)), METALL, "blattfuesse")
+  let sr = []
+  for k in 0..8 { let a = 45.0 * k + 22.5; sr.push(wz.schraube(0.0042, 0.0034).move(0, 0.0950, 0).rotate_z(a).move(0, 0, -0.036)) }
+  add(geom.merge(sr), METALL, "haube schrauben")
+  add(um_z([[0.0945, -0.054], [0.0970, -0.052], [0.0945, -0.050], [0.0945, -0.054]], 30, 35), FUGE, "haube fuge")
+  return t
+}
+
+// ---- der Deckel über dem Gerätefach
+
+fn _deckel() {
+  let t = []
+  let o = M.GELENKE[3].ort
+  let B = Z.BUCHT
+  let add = fn(m, mat, name) { t.push(teil(m.move(-o[0], -o[1], -o[2]), mat, "gelenk deckel ${name}")) }
+  add(lw.haut(F, B[0] - 0.0025, B[1] + 0.0025, B[2] + 0.025, B[3] - 0.025, 0.008, 0.0, 99.0, 0.5), LACK, "blech")
+  // innen ein Rahmen, zwei Rippen; außen Fuge, Verschlüsse, Griffmulde, Zeichen
+  add(geom.merge([geom.sweep(profile.rect(0.018, 0.012), [lw.unter(F, z, B[2] + 0.5 + (B[3] - B[2] - 1.0) * k / 12.0, 0.013) for k in 0..13], false, 50) for z in [1.660, 1.370, 1.080]]), RUDER, "rippen")
+  add(walze(0.0032, -0.055, 0.055, o[1], o[2], 8), METALL, "scharnier")
+  let ve = []
+  for z in [1.500, 1.240] { for t in [B[2] + 0.45, B[3] - 0.45] { ve.push(dw.kopf(F, z, t, 0.0105, 12)) } }
+  for t in [12.2, 15.8] { ve.push(dw.kopf(F, 1.062, t, 0.0105, 12)) }
+  for t in [12.4, 13.4, 14.6, 15.6] { ve.push(dw.kopf(F, 1.692, t, 0.0055)) }
+  add(geom.merge(ve), METALL, "verschluesse")
+  add(geom.merge(dw.fuge(F, 1.640, 1.130, 11.6, 16.4, 0.0016)), FUGE, "sicke")
+  add(lw.auflegen(F, 1.090, 14.0, geom.region([wz.runde(-0.040, -0.010, 0.040, 0.010, 0.008, 3)], 0.0026, {}).rotate_z(0), -0.0010), LOCH, "griffmulde")
+  add(geom.merge([lw.auflegen(F, 1.385, t, dw.dreieck(0.050, 0.0024).rotate_z(90), -0.0010) for t in [12.6, 15.4]]), WARN, "zeichen")
+  return t
+}
+
+fn gelenk(name) {
+  if name == "propeller" { return propeller() }
+  if name == "kamera schwenk" { return _kamera_schwenk() }
+  if name == "kamera neigung" { return _kamera_neigung() }
+  if name == "deckel" { return _deckel() }
+  if name == "bugrad lenkung" { return _bugbein() }
+  if name == "bugrad" { return _rad("bugrad", 0.150, 0.036, 0.074, false) }
+  if name == "rad links" { return _rad("rad links", 0.170, 0.040, 0.082, true) }
+  assert(name == "rad rechts", "ein Gelenk ${name} gibt es nicht")
+  return [teil(q.m.mirror("x"), q.mat, q.name) for q in _rad("rad rechts", 0.170, 0.040, 0.082, true)]
+}

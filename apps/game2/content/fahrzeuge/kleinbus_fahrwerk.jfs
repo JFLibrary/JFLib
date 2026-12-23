@@ -1,0 +1,17 @@
+// (Munster) Das Fahrwerk des Kleinbusses: Räder, Achsen, Rahmen, das Getriebe quer unter dem Motor mit seinen Wellen, Tank, Auspuff.
+
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let M = import("kleinbus_masse.jfs")
+
+/// das Rad; gummi: false ohne Reifen, platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0) { return Z.rad({gruppe: "laufrad ${art}", r: M.ROLLE_R, felge: 0.206, b: 0.1025, art: "alu", speichen: 7, tief: 0.006, n: 32, lang: 0.030, schraeg: 10, gummi: gummi, platt: platt}) }
+fn schwinge() { return Z.achse({spur: M.SPUR, feder: "schraube", x: 0.170, hoch: 0.095, bremse: "scheibe"}) }
+fn unten(add) {
+  Z.unterbau(add, {x: [0.395, 0.455], profil: [[2.160, 0.400], [2.160, 0.500], [1.900, 0.530], [1.500, 0.530], [1.400, 0.444], [-2.500, 0.444], [-2.500, 0.360], [-1.950, 0.395], [-1.150, 0.395], [-1.000, 0.345], [1.200, 0.345], [1.450, 0.420], [1.900, 0.420]],
+    quer: [[1.880, 0.430, 0.40, 0.080], [0.800, 0.355, 0.40, 0.080], [-0.150, 0.355, 0.40, 0.080], [-0.980, 0.360, 0.40, 0.080], [-2.440, 0.365, 0.40, 0.075]],
+    // (die Welle zwischen den Achsen gibt es nicht: ihr Stück steckt im Getriebe)
+    getriebe: [1.420, 1.800, 0.400], wellen: [[1.500, 0.400, 1.600, 0.400]], tank: [0.456, 0.235, -0.950, 0.800, 0.444, -0.050],
+    auspuff: [[-0.150, 0.480, 1.560], [-0.220, 0.350, 1.150], [-0.240, 0.300, 0.500], [-0.240, 0.300, -0.900], [-0.300, 0.408, -1.300], [-0.300, 0.408, -1.850], [-0.520, 0.340, -2.150], [-0.620, 0.290, -2.480]], topf: [-0.800, -0.200, -0.240, 0.318, 0.075]})
+}

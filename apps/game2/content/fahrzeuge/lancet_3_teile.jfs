@@ -1,0 +1,203 @@
+// (Munster) Die Lancet-3 aus ihren Teilen, nur von außen: rumpf() die glatte Röhre mit zwei Flügelkreuzen, gelenk(name) Propeller, Kamerakopf, Ruder.
+// Der Bezug: lancet_3_masse.jfs.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let mv = import("mavic_3_teile.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_z = dw.um_z
+let walze = W.walze
+
+let LACK = "lancet_3_lack"
+let FLUEGEL = "lancet_3_fluegel_lack"
+let RUDER = "lancet_3_ruder_lack"
+let DUNKEL = "lancet_3_dunkel_lack"
+let KOHLE = "lancet_3_kohle"
+let FUGE = "lancet_3_fuge"
+let SCHRIFT = "lancet_3_schrift"
+let WARN = "lancet_3_warn"
+let METALL = "lancet_3_metall"
+let KUPFER = "lancet_3_kupfer"
+let GUMMI = "lancet_3_gummi"
+let GLAS = "panzer_optik"
+
+// ---- die Form der Röhre: rund, [z, Halbmesser]
+let RF = [[0.7690, 0.0500], [0.7640, 0.0525], [0.7200, 0.0560], [0.6500, 0.0588], [0.5600, 0.0600], [0.3000, 0.0600], [0.0000, 0.0600], [-0.3000, 0.0600], [-0.4600, 0.0596], [-0.5600, 0.0560], [-0.6300, 0.0500], [-0.6800, 0.0430], [-0.6980, 0.0390]]
+let F = [dw.oval(q[0], q[1], -q[1], q[1], 0.0, 2.0, 2.0, 7) for q in RF]
+
+// ---- die Flügel: ein Blatt nach +x, um 45, 135, 225 und 315 Grad gedreht; Schnitte [Nase, Hinterkante, halbe Dicke, oben]
+fn _schnitt(x, zn, zh, d) { return [[x, 0, zn], [x, 0, zh], d, [0, 1, 0]] }
+let VORN = [_schnitt(0.0540, 0.3450, 0.2250, 0.0066), _schnitt(0.2600, 0.3380, 0.2260, 0.0060), _schnitt(0.4760, 0.3300, 0.2280, 0.0052), _schnitt(0.4920, 0.3230, 0.2320, 0.0042), _schnitt(0.5000, 0.3060, 0.2460, 0.0024)]
+let RA = 0.1150
+let RB = 0.4600
+fn _hinten(x) { return _schnitt(x, -0.3400, -0.4450, 0.0060 - 0.0020 * (x - 0.054)) }
+let CR = 0.70
+let LAGEN = [["oben links", 45], ["oben rechts", 135], ["unten rechts", 225], ["unten links", 315]]
+
+// ---- der Rumpf
+
+/// etwas aus der xy-Ebene (nach +z) auf die Röhre beim Winkel w (0: +x, 90: oben), seine x-Achse nach hinten; r der Halbmesser dort
+fn _an_rohr(m, z, w, r) { return m.rotate_y(90).move(r, 0, z).rotate_z(w) }
+
+/// dasselbe auf beide Seiten, w über der Mitte: rechts steht es auf dem Kopf, sonst wäre es dort verkehrt
+fn _beidseitig(m, z, w, r) { return geom.merge(_an_rohr(m, z, w, r), _an_rohr(m.rotate_z(180), z, 180 - w, r)) }
+/// die Röhre ist bei BRUCH aus zwei Stücken gefügt (eine Fuge; am Wrack ist sie dort gebrochen)
+let BRUCH = 0.1500
+
+fn _roehre(add) {
+  for g in [["vorn", 0.7690, BRUCH], ["hinten", BRUCH, -0.6980]] {
+    let n = "roehre ${g[0]}"
+    let hier = fn(z) { return z <= g[1] + 0.0001 && z > g[2] + 0.0001 }
+    add(dw.stueck(F, g[1], g[2], 40), LACK, n)
+    let fu = [dw.ringfuge(F, z, 0.0009, 28) for z in [0.7200, 0.5600, 0.1495, -0.2300, -0.5600, -0.6300] if hier(z)]
+    // Deckel (nur als Zeichnung) oben und seitlich, mit ihren Schrauben
+    let sr = []
+    for d in [[0.5200, 0.3900, 11.4, 16.6, 3], [0.1200, -0.0900, 10.8, 17.2, 4], [0.0300, -0.0500, 5.0, 9.0, 2], [0.0300, -0.0500, 19.0, 23.0, 2], [-0.2500, -0.3200, 12.0, 16.0, 2], [-0.4700, -0.5450, 5.0, 9.0, 2], [-0.4700, -0.5450, 19.0, 23.0, 2]] {
+      if !hier(d[0]) { continue }
+      fu.push(dw.fuge(F, d[0], d[1], d[2], d[3], 0.0008, 0.010, 0.4))
+      let z0 = d[0] - 0.0090
+      let z1 = d[1] + 0.0090
+      for k in 0..d[4] { for t in [d[2] + 0.45, d[3] - 0.45] { let z = z0 + (z1 - z0) * 1.0 * k / (d[4] - 1); sr.push(lw.richten(mv.schraube(0.0028), lw.normale(F, z, t)).move(lw.punkt(F, z, t))) } }
+    }
+    for z in [0.7300, 0.5520] { if hier(z) { for k in 0..8 { let t = 1.5 + 3.5 * k; sr.push(lw.richten(mv.schraube(0.0026), lw.normale(F, z, t)).move(lw.punkt(F, z, t))) } } }
+    add(geom.merge(fu), FUGE, "${n} fugen")
+    add(geom.merge(sr), METALL, "${n} schrauben")
+  }
+  // ein schlichtes dunkles Band, Warnzeichen ohne Text, eine Nummer
+  add(um_z([[0.0594, 0.6150], [0.0603, 0.6150], [0.0606, 0.6000], [0.0594, 0.6000], [0.0594, 0.6150]], 32, 30), DUNKEL, "roehre vorn band")
+  add(_beidseitig(dw.dreieck(0.026, 0.0012), 0.2050, 8, 0.0594), WARN, "roehre vorn warnzeichen")
+  add(_beidseitig(geom.merge([geom.box(0.0240, 0.0030, 0.0012).move(0, 0.0060 - 0.0070 * k, 0.0006) for k in 0..3]), -0.1600, 6, 0.0594), WARN, "roehre hinten warnstriche")
+  let nr = geom.text("18", "Inter SemiBold", 0.046, 0.0014, {tolerance: 0.0008}).m
+  let bb = nr.bounds()
+  add(_beidseitig(nr.move(-bb.center.x, -bb.center.y, 0), 0.4500, 14, 0.0596), SCHRIFT, "roehre vorn nummer")
+  // auf dem Rücken eine flache Antenne, eine kleine Kuppel, hinten zwei Drähte
+  add(dw.fluegel([[[0, 0.0580, -0.1300], [0, 0.0580, -0.1800], 0.0030, [1, 0, 0]], [[0, 0.0960, -0.1480], [0, 0.0960, -0.1820], 0.0022, [1, 0, 0]], [[0, 0.1000, -0.1580], [0, 0.1000, -0.1800], 0.0012, [1, 0, 0]]], 0.0, 1.0, 6, 0.0, 40), KOHLE, "roehre hinten antenne")
+  add(geom.lathe([[0, 0.0], [0.0165, 0.0], [0.0165, 0.0030], [0.0140, 0.0075], [0.0080, 0.0100], [0, 0.0105]], 20, 40).move(0, 0.0585, 0.1780), "lancet_3_kuppel", "roehre vorn kuppel")
+  add(geom.merge([wz.rohr_durch(0.0016, W.rund([[s * 0.0280, 0.0500, -0.5000], [s * 0.0330, 0.0620, -0.5040], [s * 0.0480, 0.1100, -0.5700]], 0.010, 3), 5) for s in [1, -1]]), KOHLE, "roehre hinten draehte")
+  add(geom.merge([geom.lathe([[0, -0.0020], [0.0050, -0.0020], [0.0050, 0.0040], [0.0028, 0.0075], [0, 0.0075]], 10, 35).rotate_z(-s * 28).move(s * 0.0265, 0.0510, -0.5000) for s in [1, -1]]), GUMMI, "roehre hinten draehte fuss")
+  // hinten Schlitze um den Motor
+  let sl = []
+  for k in 0..10 { let t = 1.4 + 2.8 * k; sl.push(lw.richten(kiste(-0.0025, -0.0040, -0.0170, 0.0025, 0.0006, 0.0170), lw.normale(F, -0.5950, t)).move(lw.punkt(F, -0.5950, t))) }
+  add(geom.merge(sl), "panzer_dunkel", "roehre hinten schlitze")
+  // eine Buchse mit Kappe an der linken Seite
+  add(_an_rohr(um_z([[0, -0.0040], [0.0100, -0.0040], [0.0100, 0.0040], [0.0085, 0.0055], [0, 0.0055]], 14, 30), -0.1850, 334, 0.0590), DUNKEL, "roehre hinten buchse")
+  add(_an_rohr(um_z([[0, 0.0050], [0.0040, 0.0050], [0.0040, 0.0075], [0, 0.0075]], 10, 30), -0.1850, 334, 0.0590), METALL, "roehre hinten buchse knopf")
+}
+/// ein Flügelblatt nach +x mit seiner Wurzel -> Teile
+fn _blatt_vorn() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, name)) }
+  add(dw.fluegel(VORN, 0.0, 1.0, 8, 0.0, 40), FLUEGEL, "blatt")
+  add(mv.strang([[[0.0560, 0, 0.3620], 0.0040, 0.0030], [[0.0580, 0, 0.3500], 0.0085, 0.0105], [[0.0580, 0, 0.2200], 0.0085, 0.0105], [[0.0560, 0, 0.2060], 0.0040, 0.0030]], 12, 3.0), DUNKEL, "wurzel")
+  add(geom.merge([mv.schraube(0.0030).move(0.0610, 0.0101, z) for z in [0.3350, 0.2850, 0.2350]] + [mv.schraube(0.0030).rotate_x(180).move(0.0610, -0.0101, z) for z in [0.3350, 0.2850, 0.2350]]), METALL, "wurzel schrauben")
+  add(geom.merge([dw.fluegelfuge([[VORN[1], c] for c in [0.05, 0.15, 0.30, 0.50, 0.75, 0.97]], h, 0.0, 0.0008) for h in [1.0, -1.0]] + [dw.fluegelfuge([[VORN[0], 0.62], [VORN[1], 0.62], [VORN[2], 0.62]], h, 0.0, 0.0007) for h in [1.0, -1.0]]), FUGE, "fugen")
+  add(dw.fluegel([[[0.4420, 0, 0.3316], [0.4420, 0, 0.2274], 0.0057, [0, 1, 0]], [[0.4600, 0, 0.3310], [0.4600, 0, 0.2274], 0.00565, [0, 1, 0]]], 0.0, 1.0, 8, 0.0, 40), WARN, "band")
+  return l
+}
+fn _blatt_hinten() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, name)) }
+  let e = [_hinten(0.0540), _hinten(RA - 0.0015)]
+  let a = [_hinten(RB + 0.0015), _hinten(0.4780), _schnitt(0.4930, -0.3450, -0.4400, 0.0040), _schnitt(0.5000, -0.3600, -0.4280, 0.0022)]
+  let v = dw.ruderschnitt(_hinten(RA), CR, 0.0018)
+  add(geom.merge(dw.fluegel(e, 0.0, 1.0, 8, 0.0, 40), dw.fluegel(a, 0.0, 1.0, 8, 0.0, 40), dw.fluegel([_hinten(RA - 0.0020), _hinten(RB + 0.0020)], 0.0, v, 7, 0.0, 40)), FLUEGEL, "blatt")
+  add(dw.lager(_hinten(RA), _hinten(RB), CR, [0.12, 0.5, 0.88], 0.0, 0.016), METALL, "lager")
+  add(mv.strang([[[0.0560, 0, -0.3250], 0.0040, 0.0030], [[0.0580, 0, -0.3370], 0.0085, 0.0100], [[0.0575, 0, -0.4500], 0.0085, 0.0100], [[0.0550, 0, -0.4640], 0.0040, 0.0030]], 12, 3.0), DUNKEL, "wurzel")
+  add(geom.merge([mv.schraube(0.0030).move(0.0610, 0.0096, z) for z in [-0.3520, -0.3950, -0.4380]] + [mv.schraube(0.0030).rotate_x(180).move(0.0610, -0.0096, z) for z in [-0.3520, -0.3950, -0.4380]]), METALL, "wurzel schrauben")
+  add(geom.merge([dw.fluegelfuge([[_hinten(0.0700), 0.40], [_hinten(0.4700), 0.40]], h, 0.0, 0.0007) for h in [1.0, -1.0]]), FUGE, "fugen")
+  return l
+}
+fn rumpf() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, "rumpf ${name}")) }
+  _roehre(add)
+  for q in LAGEN {
+    let w = q[1]
+    for t in _blatt_vorn() { add(t.m.rotate_z(w), t.mat, "fluegel vorn ${q[0]} ${t.name}") }
+    for t in _blatt_hinten() { add(t.m.rotate_z(w), t.mat, "fluegel hinten ${q[0]} ${t.name}") }
+  }
+  // die Staudrucksonde an einer Spitze des vorderen Kreuzes
+  add(geom.merge(W.walze_z(0.0032, 0.3000, 0.3700, 0.4700, 0, 8), W.walze_z(0.0018, 0.3690, 0.4200, 0.4700, 0, 6)).rotate_z(135), METALL, "fluegel vorn oben rechts sonde")
+  // der Träger des Motors: eine Scheibe, vier Streben, der Ständer mit seiner Wicklung
+  add(um_z([[0, -0.6960], [0.0370, -0.6960], [0.0370, -0.7010], [0.0340, -0.7030], [0, -0.7030]], 24, 30), DUNKEL, "motor scheibe")
+  add(um_z([[0, -0.7020], [0.0200, -0.7020], [0.0200, -0.7110], [0, -0.7110]], 18, 30), "panzer_dunkel", "motor staender")
+  add(geom.merge([kiste(-0.0024, 0.0185, -0.7105, 0.0024, 0.0236, -0.7035).rotate_z(30.0 * k) for k in 0..12]), KUPFER, "motor wicklung")
+  add(geom.merge([mv.schraube(0.0028).rotate_x(-90).move(0.0300, 0, -0.7027).rotate_z(45.0 + 90.0 * k) for k in 0..4]), METALL, "motor schrauben")
+  return l
+}
+
+// ---- der Propeller: Glocke, Nabe, zwei verwundene Blätter mit rotem Band; der Bezug die Vorderkante der Glocke, nach -z
+
+/// die Blattform [r, Tiefe, halbe Dicke, Winkel, vor]
+let PB = [[0.0120, 0.0180, 0.0046, 40.0, 0.50], [0.0280, 0.0240, 0.0040, 37.0, 0.46], [0.0550, 0.0330, 0.0032, 31.0, 0.40], [0.0900, 0.0340, 0.0025, 24.5, 0.36], [0.1250, 0.0290, 0.0018, 20.0, 0.36], [0.1550, 0.0230, 0.0014, 17.0, 0.40], [0.1780, 0.0150, 0.0010, 15.0, 0.50], [0.1890, 0.0060, 0.0007, 14.0, 0.75]]
+fn propeller(b1 = 0.1890, b2 = 0.1890) {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, "gelenk propeller ${name}")) }
+  add(um_z([[0, 0.0], [0.0272, 0.0], [0.0272, -0.0180], [0.0245, -0.0215], [0.0100, -0.0225], [0, -0.0225]], 24, 32), DUNKEL, "glocke")
+  add(um_z([[0.0266, -0.0030], [0.0278, -0.0030], [0.0278, -0.0060], [0.0266, -0.0060], [0.0266, -0.0030]], 24, 30), METALL, "glocke ring")
+  add(geom.merge([kiste(-0.0018, 0.0120, -0.0229, 0.0018, 0.0225, -0.0200).rotate_z(40.0 * k) for k in 0..9]), "panzer_dunkel", "glocke fenster")
+  add(um_z([[0, -0.0215], [0.0140, -0.0215], [0.0145, -0.0230], [0.0145, -0.0290], [0.0120, -0.0300], [0, -0.0300]], 18, 32), METALL, "flansch")
+  add(um_z([[0, -0.0290], [0.0135, -0.0290], [0.0135, -0.0450], [0, -0.0450]], 18, 32), KOHLE, "nabe")
+  add(um_z([[0, -0.0440], [0.0120, -0.0440], [0.0120, -0.0480], [0.0085, -0.0500], [0.0085, -0.0580], [0.0050, -0.0660], [0, -0.0680]], 14, 32), METALL, "mutter")
+  let bl = []
+  let ba = []
+  for q in [[0, b1], [180, b2]] {
+    let s = [p for p in PB if p[0] < q[1] - 0.001]
+    s.push(q[1] < 0.1885 ? dw.blattwert(PB, q[1]) : PB[len(PB) - 1])
+    bl.push(dw.blatt(s, 1, 6, 0.0, 0.03).rotate_z(q[0]).move(0, 0, -0.0370))
+    if q[1] > 0.17 { ba.push(dw.blatt([dw.blattwert(PB, 0.1480), PB[5], dw.blattwert(PB, 0.1640)], 1, 6, 0.0003, 0.03).rotate_z(q[0]).move(0, 0, -0.0370)) }
+  }
+  add(geom.merge(bl), KOHLE, "blaetter")
+  if len(ba) > 0 { add(geom.merge(ba), WARN, "blaetter band") }
+  return l
+}
+fn blattstueck(r0) { return dw.blatt([dw.blattwert(PB, r0)] + [q for q in PB if q[0] > r0 + 0.001], 1, 6, 0.0, 0.03) }
+
+// ---- der Kopf der Kamera: ein Ring mit zwei Wangen, dazwischen die Kugel (Halbmesser 0,040)
+
+fn _rollen() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, name)) }
+  add(um_z([[0, 0.0], [0.0480, 0.0], [0.0500, 0.0020], [0.0497, 0.0120], [0.0470, 0.0150], [0.0280, 0.0150], [0.0260, 0.0140], [0, 0.0140]], 30, 32), DUNKEL, "ring")
+  // die Wangen: außen in der Flucht der Nase, vorn rund um die Achse der Kugel
+  let u = [[0.0100, -0.0290], [0.0600, -0.0215]] + [[0.0600 + 0.0215 * math.sin_deg(22.5 * k), -0.0215 * math.cos_deg(22.5 * k)] for k in 1..8] + [[0.0600, 0.0215], [0.0100, 0.0290]]
+  let wange = dw.aussen(geom.region([u], 0.0062, {bevel: 0.0012}).rotate_y(90).mirror("z").mirror("x"), 30)
+  let g = wange.bounds()
+  add(W.seiten(wange.move(0.0408 - g.min.x, 0, 0.0100 - g.min.z)), DUNKEL, "wangen")
+  add(W.seiten(geom.merge(walze(0.0100, 0.0460, 0.0482, 0.0, 0.0600, 16), walze(0.0040, 0.0480, 0.0492, 0.0, 0.0600, 6))), METALL, "wangen lager")
+  add(um_z([[0, 0.0130], [0.0230, 0.0130], [0.0210, 0.0190], [0, 0.0190]], 20, 32), GUMMI, "balg")
+  return l
+}
+fn _kugel() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, name)) }
+  let p = [[0, -0.0400]]
+  for k in 1..14 { let a = -90.0 + 10.0 * k; p.push([0.0400 * math.cos_deg(a), 0.0400 * math.sin_deg(a)]) }
+  // (vorn eine ebene Scheibe)
+  let zf = 0.0400 * math.sin_deg(50)
+  p.push([0, zf])
+  add(um_z([[q[0], q[1]] for q in p], 30, 40), LACK, "kugel")
+  add(um_z([[0, zf - 0.001], [0.0246, zf - 0.001], [0.0246, zf + 0.0012], [0.0232, zf + 0.0022], [0, zf + 0.0022]], 26, 32), KOHLE, "blende")
+  let a = dw.linse(0.0115, 0.0138, zf + 0.0062, 0.0050, 24)
+  let b = dw.linse(0.0045, 0.0060, zf + 0.0050, 0.0038, 16)
+  add(geom.merge(a[0].move(0, -0.0045, 0), b[0].move(-0.0072, 0.0150, 0), b[0].move(0.0072, 0.0150, 0)), KOHLE, "objektive")
+  add(geom.merge(a[1].move(0, -0.0045, 0), b[1].move(-0.0072, 0.0150, 0), b[1].move(0.0072, 0.0150, 0)), GLAS, "objektive glas")
+  add(geom.merge([mv.schraube(0.0016).rotate_x(90).move(0.0215, 0, zf + 0.0020).rotate_z(30.0 + 60.0 * k) for k in 0..6]), METALL, "schrauben")
+  add(W.seiten(walze(0.0085, 0.0370, 0.0410, 0, 0, 14)), METALL, "welle")
+  return l
+}
+fn _ruder() { return [teil(dw.ruder([_hinten(RA + 0.0015), _hinten(RB - 0.0015)], CR, 5, 0.0), RUDER, "blatt"), teil(geom.merge([dw.fluegelfuge([[_hinten(x), 0.76], [_hinten(x), 0.97]], h, 0.0, 0.0007) for x in [0.2300, 0.3450] for h in [1.0, -1.0]]), FUGE, "fugen")] }
+fn gelenk(name) {
+  if name == "propeller" { return propeller() }
+  if name.starts_with("ruder") {
+    // (gebaut am Blatt nach +x, in den Bezug des Scharniers verschoben und in seine Lage gedreht)
+    let w = [q[1] for q in LAGEN if "ruder ${q[0]}" == name][0]
+    return [teil(t.m.move(-RA, 0, 0.4135).rotate_z(w), t.mat, "gelenk ${name} ${t.name}") for t in _ruder()]
+  }
+  let l = name == "kamera rollen" ? _rollen() : _kugel()
+  return [teil(t.m, t.mat, "gelenk ${name} ${t.name}") for t in l]
+}

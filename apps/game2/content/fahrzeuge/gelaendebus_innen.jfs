@@ -1,0 +1,110 @@
+// (Munster) Das Innere des Geländebusses: vorn zwei Sitze auf den Radkästen, dazwischen die Haube des Motors mit dem Schalthebel, ein Blechbrett; dahinter
+// links eine Bank für zwei neben dem Durchgang, hinten eine zweite, dann der Laderaum; Gummiboden, Rippen, Pappverkleidung.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let B = import("zivil_bus_teile.jfs")
+let F = import("gelaendebus_form.jfs")
+let M = import("gelaendebus_masse.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+let seiten = W.seiten
+let H = M.INSASSEN
+let K = F.K
+let LACK = F.LACK
+let PAPPE = "zivil_brett_hell"
+let KU = "zivil_kunststoff"
+let b = F.BODEN
+let XH = 0.262                 // halb so breit ist die Motorhaube
+let XV = 0.440                 // die Innenseite der vorderen Radkästen, von z bis z, ihre Oberkante
+let ZV = [0.662, 1.638]
+let YV = 0.897
+let XK = 0.681                 // die der hinteren
+let ZR = [-1.600, -0.700]
+
+fn _vorn(add) {
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  // der Boden: Fußraum vor den Rädern, die Streifen neben der Motorhaube, die Radkästen
+  add(geom.merge(kiste(-0.900, b - 0.022, ZV[1] - 0.006, 0.900, b - 0.004, 1.960), kiste(-0.640, b - 0.022, 1.955, 0.640, b - 0.004, 2.120), seiten(kiste(0.240, b - 0.022, 0.650, XV + 0.010, b - 0.004, 1.645))), LACK, "bodenblech")
+  add(geom.merge(kiste(-0.880, b - 0.005, ZV[1] + 0.002, 0.880, b, 1.950), kiste(-0.620, b - 0.005, 1.945, 0.620, b, 2.095), seiten(kiste(0.250, b - 0.005, 0.655, XV - 0.002, b, 1.642))), "zivil_gummi", "boden")
+  let p = [[ZV[0], b - 0.020], [ZV[0], YV - 0.10], [ZV[0] + 0.10, YV], [ZV[1] - 0.10, YV], [ZV[1], YV - 0.10], [ZV[1], b - 0.020]]
+  l(wz.zy([p[len(p) - 1 - i] for i in 0..len(p)] + Z.versetzt(p, 0.008), XV, 0.872), LACK, "radkasten vorn")
+  l(wz.zy(p, XV - 0.008, XV).bevel(0.003, 1), LACK, "radkasten vorn wand")
+  l(kiste(XV + 0.02, YV - 0.004, ZV[0] + 0.11, 0.860, YV + 0.003, ZV[1] - 0.11), "zivil_gummi", "radkasten matte")
+  // die Schweller unter den Türen
+  l(geom.merge(kiste(0.860, b - 0.022, 0.400, K.breite(0.6, 0.0) - 0.074, b - 0.002, ZV[0] + 0.004)), LACK, "schweller")
+  // die Verkleidung der Stirnseite
+  add(Z.stueck(K.bug, -0.800, 0.800, b, 1.345, 14, 3, 0.010, {tief: 0.052}), PAPPE, "stirn innen")
+  // das Blechbrett; seinen Tunnel mit den Hebeln braucht dieser Wagen nicht
+  let weg = ["tunnel", "tunnel blech", "schalthebel", "schaltknauf", "handbremse"]
+  Z.brett(fn(m, mat, name) { if !weg.contains(name) { add(m, mat, name) } }, {art: "alt", halb: 0.850, vorn: 1.985, hinten: 1.590, oben: 1.390, fahrer: H[0][0], boden: b, blech: LACK, pedale: 1.790})
+  // (das Rohr, an dem das Brett hängt, von Wand zu Wand)
+  let xb = K.breite(1.300, 1.780) - 0.006
+  add(W.rohr(0.016, [[-xb, 1.300, 1.780], [xb, 1.300, 1.780]], 0.02, 8), SCHWARZ, "brett rohr")
+  Z.lenkrad(add, {art: "alt", r: 0.205, ort: [H[0][0], H[0][1] + 0.315, H[0][2] + 0.400], w: 58, saeule: 0.50})
+  // die Motorhaube zwischen den Sitzen: gepolstert, mit Riegeln; darauf der Schalthebel, daneben die Hebel für Allrad und Handbremse
+  let h = [[0.480, b - 0.004], [1.660, b - 0.004], [1.660, 0.800], [1.600, 0.920], [1.300, 1.010], [0.550, 1.010], [0.480, 0.950]]
+  add(wz.zy([h[len(h) - 1 - i] for i in 0..len(h)], -XH, XH).bevel(0.018, 2).smooth(40), LACK, "motorhaube innen")
+  add(wz.zy([[1.270, 1.006], [1.270, 1.030], [0.570, 1.030], [0.545, 1.006]], -XH + 0.030, XH - 0.030).bevel(0.010, 1), "zivil_sitz", "motorhaube polster")
+  l(geom.merge([kiste(XH - 0.004, 0.760, z - 0.020, XH + 0.012, 0.840, z + 0.020).bevel(0.004, 1) for z in [0.640, 1.420]]), "panzer_stahl", "motorhaube riegel")
+  add(geom.merge(geom.cone(0.055, 0.060, 14, 0.016).rotate_x(16).move(0, 0.968, 1.400), W.rohr(0.0085, [[0, 0.99, 1.405], [0, 1.140, 1.400], [0.040, 1.330, 1.300]], 0.08, 8), W.rohr(0.0085, [[-0.120, 0.955, 1.420], [-0.120, 1.132, 1.389]], 0.03, 8), W.rohr(0.010, [[0.180, 0.935, 1.440], [0.180, 1.060, 1.400], [0.180, 1.130, 1.300]], 0.03, 8)), SCHWARZ, "hebel")
+  add(geom.merge(geom.sphere(0.024, 14, 10).move(0.040, 1.332, 1.299), geom.sphere(0.018, 12, 8).move(-0.120, 1.125, 1.389), W.rohr(0.0145, [[0.180, 1.085, 1.364], [0.180, 1.132, 1.297]], 0.02, 8)), "zivil_gummi", "hebel knauf")
+  for k in [0, 1] {
+    let n = k == 0 ? "fahrer" : "beifahrer"
+    Z.sitz(add, {h: H[k], b: 0.460, l: 0.560, w: 12, boden: YV + 0.002, wangen: false, kopf: false, name: "sitz ${n}"})
+  }
+  Z.gurt(add, [0.862, 1.720, 0.435], [0.898, 0.720, 0.435], [0.262, 1.060, 0.800], "gurt fahrer")
+  Z.gurt(add, [-0.862, 1.720, 0.435], [-0.898, 0.720, 0.435], [-0.262, 1.060, 0.800], "gurt beifahrer")
+}
+let SCHWARZ = "zivil_schwarz_lack"
+
+fn _hinten(add) {
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  let re = fn(m, mat, name) { add(m.mirror("x"), mat, name) }
+  let S = F.SEITE
+  // der Boden mit Gummimatte, die Kanten an den Türen
+  add(geom.merge(kiste(-XK, b - 0.022, -1.892, XK, b - 0.004, 0.655), seiten(kiste(XK, b - 0.022, ZR[1], 0.870, b - 0.004, 0.655)), seiten(kiste(XK, b - 0.022, -1.830, 0.870, b - 0.004, ZR[0])), kiste(0.865, b - 0.022, ZR[1], 0.930, b - 0.004, 0.404)), LACK, "boden hinten blech")
+  add(geom.merge(kiste(-XK, b - 0.005, -1.886, XK, b, 0.658), seiten(kiste(XK, b - 0.005, ZR[1], 0.865, b, 0.655)), seiten(kiste(XK, b - 0.005, -1.800, 0.865, b, ZR[0]))), "zivil_gummi", "boden hinten")
+  add(geom.merge([kiste(-0.620, b - 0.001, -1.860 + 0.062 * k, 0.620, b + 0.003, -1.836 + 0.062 * k) for k in 0..9]), "zivil_gummi", "boden rippen")
+  add(geom.merge(kiste(-0.700, b - 0.006, -1.888, 0.700, b + 0.003, -1.858), kiste(-0.872, b - 0.006, S[2] + 0.03, -0.846, b + 0.003, S[0] - 0.03)), "zivil_riffel", "einstiegskanten")
+  l(B.radkasten(K, XK, ZR[0], ZR[1], b - 0.02, 0.900), LACK, "radkasten hinten")
+  // die Rippen an den Pfosten, Spriegel unter dem Himmel
+  let yo = K.rinne(0.0) - 0.004
+  l(geom.merge(B.rippe(K, 0.433, b, yo, 0.052, 0.040, 8), B.rippe(K, ZEK, b, yo - 0.02, 0.050, 0.030, 8)), LACK, "rippen")
+  add(B.rippe(K, -0.603, b, yo, 0.080, 0.034, 8), LACK, "rippe l")
+  re(B.rippe(K, -0.628, b, yo, 0.036, 0.034, 8), LACK, "rippe r")
+  B.himmel(add, K, 0.420, 1.420, 4, 0.950)
+  B.himmel(add, K, 1.415, 1.800, 6, 0.950, 0.0125)
+  B.himmel(add, K, -1.850, 0.425, 6, 0.950)
+  add(geom.merge([B.spriegel(K, z, 0.040, 0.034, 0.95) for z in [0.433, -0.603]]), LACK, "spriegel")
+  // Pappe unter den Fenstern
+  let v = {tief: 0.036, fase: 0.003}
+  add(Z.stueck(K.flanke, -0.565, 0.410, b, G + 0.030, 3, 6, 0.008, v), PAPPE, "pappe l")
+  l(geom.merge(Z.stueck(K.flanke, -1.690, ZR[0] + 0.02, b, G + 0.030, 1, 6, 0.008, v), Z.stueck(K.flanke, ZR[0] - 0.01, -0.640, 0.880, G + 0.030, 3, 4, 0.008, v)), PAPPE, "pappe hinten")
+  // die Bänke, eine Haltestange hinter dem Beifahrer, ein Feuerlöscher, die Leuchte
+  Z.bank(add, {x0: -0.100, x1: 0.800, h: [H[2][1], H[2][2]], boden: b, l: 0.52, w: 12, plaetze: 2, kopf: false, name: "sitz mitte"})
+  Z.bank(add, {x0: -0.620, x1: 0.620, h: [H[4][1], H[4][2]], boden: b, l: 0.52, w: 12, plaetze: 2, kopf: false, name: "sitz hinten"})
+  add(geom.merge(W.rohr(0.014, [[-0.330, b - 0.004, 0.560], [-0.330, 1.420, 0.500], [-0.800, 1.420, 0.500], [-0.800, b - 0.004, 0.560]], 0.08, 8)), SCHWARZ, "haltestange")
+  add(geom.merge(geom.cylinder(0.055, 0.300, 16).move(-0.560, 0.700, 0.485), geom.sphere(0.055, 16, 8).scale(1, 0.6, 1).move(-0.560, 1.000, 0.485)), "zivil_rot", "feuerloescher")
+  add(geom.merge(geom.cylinder(0.018, 0.060, 10).move(-0.560, 1.020, 0.485), Z.klotz(0.030, 0.020, 0.110, -0.560, 1.075, 0.470, 0.005), kiste(-0.620, b - 0.001, 0.435, -0.500, 0.702, 0.535), kiste(-0.625, 0.880, 0.480, -0.495, 0.896, 0.555)), SCHWARZ, "feuerloescher halter")
+  let y = K.dach(0.0, -0.200)[1]
+  add(kiste(-0.090, y - 0.052, -0.240, 0.090, y - 0.020, -0.160).bevel(0.008, 1), "zivil_behaelter", "innenleuchte")
+  add(kiste(-0.072, y - 0.058, -0.228, 0.072, y - 0.048, -0.172).bevel(0.003, 1), "zivil_licht", "innenleuchte glas")
+}
+let G = F.GURT
+let ZEK = F.ECKE_Z + 0.030
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _vorn(add)
+  _hinten(add)
+  return t
+}
+/// der Motor: von unten sieht man Block und Wanne, vorn den Kühler
+fn motor(add) {
+  add(geom.merge(kiste(-0.150, 0.600, 0.830, 0.150, 0.920, 1.420).bevel(0.016, 1), kiste(-0.130, 0.480, 0.900, 0.130, 0.610, 1.380).bevel(0.020, 1), kiste(-0.170, 0.520, 0.760, 0.170, 0.860, 0.850).bevel(0.020, 1)), "zivil_motor", "motor")
+  add(geom.merge(kiste(-0.330, 0.690, 2.010, 0.330, 1.120, 2.060).bevel(0.004, 1), W.rohr(0.020, [[0.100, 0.840, 1.410], [0.100, 0.800, 1.700], [0.200, 0.760, 2.015]], 0.08, 10), W.rohr(0.020, [[-0.100, 0.600, 1.410], [-0.100, 0.590, 1.700], [-0.220, 0.720, 2.015]], 0.08, 10)), "zivil_kunststoff", "kuehler")
+}

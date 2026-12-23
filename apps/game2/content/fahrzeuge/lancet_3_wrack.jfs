@@ -1,0 +1,80 @@
+// (Munster) Die zerbrochene Lancet-3 am Boden, ohne Schiene und Kiste: die Röhre hinter dem vorderen Flügelkreuz durchgebrochen, zwei Flügel ab, die Kugel der
+// Kamera herausgefallen, ein Blatt des Propellers ab.  Zu sehen sind nur dunkle Bruchflächen und Fasern.  Kein Feuer.
+let ht = import("../stilprobe/haus_teile.jfs")
+let lw = import("luft_werkzeug.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let M = import("lancet_3_masse.jfs")
+let T = import("lancet_3_teile.jfs")
+
+let teil = ht.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let ohne = W.ohne
+let auf_boden = W.auf_boden
+
+/// eine Zahl zwischen a und b, zu jeder Saat dieselbe
+fn _zahl(saat, a, b) { let q = math.sin_deg(saat * 78.233 + 11.0) * 437.58; return a + (b - a) * (q - math.floor(q)) }
+/// ein Splitter der Haut: ein flaches, schiefes Dreieck in der xz-Ebene
+fn _splitter(saat, r) { return wz.platte([[[-r * _zahl(saat, 0.5, 1.0), -r * 0.45], [r * _zahl(saat + 1, 0.4, 1.0), -r * _zahl(saat + 2, 0.1, 0.6)], [r * _zahl(saat + 3, -0.5, 0.5), r * _zahl(saat + 4, 0.5, 1.1)]]], 0, 0.0020, 0.0) }
+/// ein Gelenk an seinem Platz am Rumpf, um w gedreht
+fn _an(n, teile, w) { let g = [q for q in M.GELENKE if q.name == n][0]; return bewegt(teile, fn(m) { return m.rotate(w, vec(g.achse)).move(g.ort[0], g.ort[1], g.ort[2]) }) }
+/// der Bruch der Röhre: eine dunkle Scheibe, zerrissene Zungen der Haut und Fasern, die in die Richtung s (1: nach vorn) abstehen
+fn _bruch(s, saat, name) {
+  let z = T.BRUCH
+  let r = 0.0600
+  let l = [teil(dw.um_z([[0, z - 0.0020], [r * 0.95, z - 0.0020], [r * 0.95, z + 0.0020], [0, z + 0.0020]], 28, 30), "panzer_dunkel", "${name} bruchflaeche")]
+  let zu = []
+  let n = 14
+  for k in 0..n {
+    let a = 360.0 * k / n
+    let b = 360.0 * (k + 1) / n
+    let c = a + (b - a) * _zahl(saat + k * 7, 0.2, 0.8)
+    let p = vec(r * 0.985 * math.cos_deg(a), r * 0.985 * math.sin_deg(a), z - s * 0.0060)
+    let q = vec(r * 0.985 * math.cos_deg(b), r * 0.985 * math.sin_deg(b), z - s * 0.0060)
+    let e = r * _zahl(saat + k * 3, 0.90, 1.08)
+    let m = vec(e * math.cos_deg(c), e * math.sin_deg(c), z + s * _zahl(saat + k, 0.0100, 0.0480))
+    let d = (q - p).cross(m - p).normalized() * 0.0018
+    zu.push(dw.aussen(cage.loft([[p, q, m], [p + d, q + d, m + d * 0.4]], true, "ngon", "ngon").mesh(0), 20))
+  }
+  l.push(teil(geom.merge(zu), T.LACK, "${name} bruch haut"))
+  let fa = []
+  for k in 0..16 { let a = 22.5 * k + 8; let f = _zahl(saat + k + 50, 0.62, 0.90); let o = _zahl(saat + k + 80, 0.014, 0.040); fa.push(wz.rohr_durch(0.0013, [[r * f * math.cos_deg(a), r * f * math.sin_deg(a), z], [r * (f + 0.06) * math.cos_deg(a + 6), r * (f + 0.06) * math.sin_deg(a + 6), z + s * o]], 4)) }
+  l.push(teil(geom.merge(fa), T.KOHLE, "${name} bruch fasern"))
+  return l
+}
+
+fn wrack() {
+  let r = T.rumpf()
+  let t = []
+  // ---- vorn: die Röhre liegt auf dem Bauch, die beiden unteren Flügel sind abgerissen, die oberen stehen; die Nase eingedrückt
+  let v = ohne(nur(r, ["rumpf roehre vorn", "rumpf fluegel vorn"]), ["rumpf fluegel vorn unten"])
+  // (von den unteren sind die Wurzeln noch da)
+  v += nur(r, ["rumpf fluegel vorn unten links wurzel", "rumpf fluegel vorn unten rechts wurzel"])
+  v += _an("kamera rollen", T.gelenk("kamera rollen"), 34.0) + _bruch(-1.0, 5, "rumpf roehre vorn")
+  v = [teil(q.name.starts_with("rumpf roehre vorn") || q.name.starts_with("gelenk") ? q.m.soft_move([0.0500, -0.0200, 0.7600], 0.150, [-0.0170, 0.0080, -0.0060]).smooth(40) : q.m, q.mat, q.name) for q in v]
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate_z(9).rotate_y(-16).move(0.060, 0, 0.060) }))
+  // ---- hinten: das Bruchende am Boden, das Heck auf den Spitzen seiner unteren Flügel
+  let h = nur(r, ["rumpf roehre hinten", "rumpf fluegel hinten", "rumpf motor"]) + _bruch(1.0, 31, "rumpf roehre hinten")
+  for q in T.LAGEN { h += _an("ruder ${q[0]}", T.gelenk("ruder ${q[0]}"), q[0] == "oben links" ? 20.0 : q[0] == "unten rechts" ? -14.0 : 5.0) }
+  h += _an("propeller", T.propeller(0.1890, 0.0620), 74.0)
+  t += auf_boden(bewegt(h, fn(m) { return m.rotate_x(28.2).rotate_y(21).move(-0.200, 0, -0.350) }))
+  // ---- die beiden Flügel flach am Boden
+  let fl = fn(n, w, dreh, x, z) { return auf_boden(bewegt(ohne(nur(r, ["rumpf fluegel vorn ${n}"]), ["rumpf fluegel vorn ${n} wurzel"]), fn(m) { return m.rotate_z(-w).move(-0.280, 0, -0.280).rotate_y(dreh).move(x, 0, z) })) }
+  t += fl("unten links", 315, -38, 0.560, 0.420) + fl("unten rechts", 225, 118, -0.620, 0.330)
+  // ---- die Kugel, das Blatt, Splitter
+  t += auf_boden(bewegt(T.gelenk("kamera neigung"), fn(m) { return m.rotate_x(-42).rotate_z(25).rotate_y(60).move(0.040, 0, 1.060) }))
+  t += auf_boden([teil(T.blattstueck(0.0640).rotate_x(90).rotate_y(140).move(-0.420, 0, -0.640), T.KOHLE, "blatt")])
+  let s1 = []
+  let s2 = []
+  for k in 0..30 {
+    let w = 360.0 * _zahl(k * 3 + 1, 0.0, 1.0)
+    let e = _zahl(k * 5 + 2, 0.10, 0.62)
+    let m = _splitter(k * 7, _zahl(k + 90, 0.008, 0.026)).rotate_y(w).move(e * math.sin_deg(w) - 0.03, 0.0, e * math.cos_deg(w) + 0.02)
+    if k % 3 == 0 { s2.push(m) } else { s1.push(m) }
+  }
+  t.push(teil(geom.merge(s1), T.LACK, "splitter haut"))
+  t.push(teil(geom.merge(s2), T.KOHLE, "splitter kohle"))
+  return [teil(q.m, q.mat, "wrack ${q.name}") for q in t]
+}

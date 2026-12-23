@@ -262,6 +262,8 @@ pub enum DauerArt {
     Rotor { dreht: f64, last: f64, doppelt: bool },
     /// a jet's engines: how fast they turn 0 .. 1, their push 0 .. 1, the afterburner 0 .. 1
     Strahl { dreht: f64, schub: f64, nb: f64 },
+    /// (the model list) a small drone: its propellers 0 .. 1, how hard they work 0 .. 1, how large it is (1: a small petrol engine)
+    Drohne { dreht: f64, last: f64, gross: f64 },
     /// (wave 5, the story) the arrival's engine: its speed, how much steam it lets off 0 .. 1
     Lok { tempo: f64, dampf: f64 },
     /// hooves and iron tyres on cobbles: the speed (m/s)

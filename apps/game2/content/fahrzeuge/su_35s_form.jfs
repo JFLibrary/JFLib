@@ -1,0 +1,160 @@
+// (Munster) Die Form der Su-35S: der Rumpf mit der hängenden Nase, dem Buckel hinter der Haube und den Vorflügelwurzeln, die in den Flügel laufen, die
+// zwei Gondeln der Triebwerke darunter, der Heckausleger, die Träger des Leitwerks, die Haube, der Flügel, das Leitwerk.  In den Tabellen steht vorn der
+// Abstand s von der Nase; z = NASE - s.
+//
+//   formen() -> eine Map:
+//     R    der Rumpf, t = 0 unten in der Mitte, 10 die Kante, 20 oben in der Mitte
+//     G    eine Gondel um x = 0 (sie steht bei x = +-GX), ebenso; ihr Einlauf ist schräg geschnitten: oben steht er weiter vorn
+//     H    der Heckausleger
+//     B    ein Leitwerksträger um x = 0 (er steht bei x = +-BX)
+//     KZ   Frontscheibe und Haube, t = 0 ihre Kante auf dem Rumpf, 8 oben in der Mitte
+
+let lw = import("luft_werkzeug.jfs")
+let fo = import("f35_form.jfs")
+let jw = import("su_35s_werkzeug.jfs")
+
+let NASE = 12.600
+let GX = 1.170
+let BX = 2.170
+fn z(s) { return NASE - s }
+
+// ---- der Flügel
+fn fl_vorn(x) { return 2.270 - 0.900 * (x - 2.600) }
+fn fl_hinten(x) { return -2.850 - 0.174 * (x - 2.600) }
+fn fl_mitte(x) { return 2.370 - 0.035 * (x - 2.600) }
+fn fl_dicke(x) { return 0.340 - 0.0560 * (x - 2.600) }
+let WURZEL = 2.600
+let ENDE = 7.180
+let FL = {T: [[x, fl_vorn(x), fl_hinten(x), fl_dicke(x)] for x in [2.400, 7.200]], hin: fn(d, h, zz) { return vec(h, fl_mitte(h) + d, zz) }}
+/// die Scharniere des Vorflügels und des Flaperons
+fn nase_z(x) { return fl_vorn(x) - 0.620 + 0.055 * (x - 2.700) }
+fn klappe_z(x) { return -1.860 - 0.2485 * (x - 2.660) }
+let NASE_X = [2.700, 7.080]
+let KLAPPE_X = [2.660, 5.350]
+
+// ---- das Leitwerk: das Seitenleitwerk steht senkrecht, das Höhenleitwerk dreht sich als Ganzes
+let FINNE_X = 2.130
+let FINNE_Y = 2.500
+let FI = {T: [[0.000, -2.100, -6.150, 0.200], [3.340, -4.802, -6.396, 0.076], [3.400, -4.880, -6.400, 0.060]], hin: fn(d, h, zz) { return vec(FINNE_X + d, FINNE_Y + h, zz) }}
+fn ruder_z(h) { return -4.950 - 0.2985 * (h - 0.420) }
+let RUDER_H = [0.420, 3.120]
+let HOEHE_Y = 2.340
+let HO = {T: [[2.660, -3.950, -7.150, 0.160], [4.860, -5.976, -7.682, 0.064], [4.940, -6.090, -7.690, 0.040]], hin: fn(d, h, zz) { return vec(h, HOEHE_Y + d, zz) }}
+
+// ---- der Rumpf: [s, Kante x, y; unten y, Griff x, Griff an der Kante x, y; oben Griff an der Kante x, y, Griff x, y]
+let _R = [
+  [0.000, 0.012, 2.420, 2.409, 0.007, 0.00, 0.006, 0.00, 0.006, 0.007, 2.431],
+  [0.060, 0.058, 2.421, 2.366, 0.032, 0.00, 0.030, 0.00, 0.030, 0.032, 2.477],
+  [0.200, 0.122, 2.424, 2.304, 0.067, 0.00, 0.066, 0.00, 0.066, 0.067, 2.545],
+  [0.500, 0.224, 2.432, 2.210, 0.123, 0.00, 0.122, 0.00, 0.122, 0.123, 2.654],
+  [1.000, 0.352, 2.448, 2.098, 0.194, 0.00, 0.192, 0.00, 0.193, 0.194, 2.796],
+  [1.600, 0.466, 2.468, 2.000, 0.256, 0.00, 0.257, 0.00, 0.259, 0.256, 2.938],
+  [2.200, 0.554, 2.492, 1.924, 0.305, 0.00, 0.312, 0.00, 0.312, 0.305, 3.058],
+  [2.800, 0.620, 2.516, 1.866, 0.341, 0.00, 0.358, 0.00, 0.352, 0.341, 3.156],
+  [3.600, 0.684, 2.552, 1.806, 0.380, 0.00, 0.412, 0.00, 0.410, 0.376, 3.286],
+  [4.400, 0.722, 2.592, 1.770, 0.410, 0.00, 0.460, 0.00, 0.480, 0.400, 3.400],
+  [5.200, 0.744, 2.628, 1.756, 0.430, 0.00, 0.490, 0.00, 0.540, 0.420, 3.486],
+  [6.000, 0.760, 2.652, 1.762, 0.450, 0.00, 0.480, 0.00, 0.560, 0.440, 3.560],
+  [6.400, 0.796, 2.648, 1.780, 0.500, 0.04, 0.440, 0.04, 0.540, 0.470, 3.590],
+  [7.000, 0.930, 2.620, 1.812, 0.640, 0.16, 0.300, 0.18, 0.400, 0.540, 3.625],
+  [7.600, 1.100, 2.582, 1.852, 0.740, 0.34, 0.170, 0.36, 0.220, 0.620, 3.590],
+  [8.200, 1.300, 2.544, 1.900, 0.800, 0.56, 0.100, 0.56, 0.120, 0.670, 3.540],
+  [8.800, 1.520, 2.508, 1.956, 0.860, 0.80, 0.070, 0.78, 0.080, 0.690, 3.478],
+  [9.400, 1.800, 2.462, 2.010, 0.940, 1.00, 0.055, 1.02, 0.070, 0.710, 3.410],
+  [9.800, 2.060, 2.428, 2.044, 1.040, 1.10, 0.050, 1.20, 0.070, 0.720, 3.362],
+  [10.330, 2.600, 2.376, 2.076, 1.300, 1.20, 0.060, 1.60, 0.080, 0.720, 3.296],
+  [10.900, 2.600, 2.370, 2.088, 1.700, 0.20, 0.110, 1.58, 0.100, 0.720, 3.226],
+  [11.200, 2.600, 2.370, 2.090, 1.800, 0.14, 0.120, 1.56, 0.100, 0.720, 3.190],
+  [12.200, 2.600, 2.370, 2.092, 1.800, 0.14, 0.120, 1.50, 0.100, 0.720, 3.080],
+  [13.600, 2.600, 2.370, 2.100, 1.800, 0.16, 0.110, 1.44, 0.100, 0.710, 2.956],
+  [14.800, 2.600, 2.370, 2.112, 1.600, 0.40, 0.040, 1.40, 0.100, 0.700, 2.866],
+  [16.200, 2.600, 2.364, 2.140, 1.600, 0.40, 0.030, 1.36, 0.110, 0.700, 2.808],
+  [17.200, 2.600, 2.356, 2.180, 1.600, 0.40, 0.020, 1.30, 0.110, 0.700, 2.780],
+  [17.900, 2.560, 2.350, 2.220, 1.500, 0.40, 0.020, 1.30, 0.090, 0.700, 2.766],
+]
+let R_ENDE = 17.900
+/// die halbe Dicke der Kante: vorn ein dünner Grat, dann so dick wie die Wurzel des Flügels, hinten wieder dünn
+fn _kantendicke(s) {
+  if s < 10.330 { return 0.007 }
+  let zz = z(s)
+  return zz > fl_hinten(WURZEL) ? math.max(0.007, jw.halb(FL, WURZEL, zz)) : 0.012 + 0.020 * math.clamp((s - 15.45) / 0.6, 0, 1)
+}
+/// ein Querschnitt des Rumpfs bei s
+fn _rumpf(s) { return jw.schnitt(fo.werte(_R, s), _kantendicke(s)) }
+
+// ---- eine Gondel: [s, halbe Breite, unten, oben, wie kantig]
+let _G = [
+  [9.950, 0.500, 1.170, 2.196, 8.0],
+  [10.500, 0.520, 1.124, 2.196, 8.0],
+  [11.300, 0.540, 1.090, 2.176, 7.0],
+  [12.400, 0.550, 1.080, 2.176, 5.5],
+  [13.400, 0.570, 1.096, 2.330, 4.2],
+  [14.600, 0.606, 1.170, 2.540, 3.2],
+  [15.800, 0.644, 1.280, 2.670, 2.6],
+  [16.900, 0.664, 1.370, 2.716, 2.2],
+  [17.800, 0.658, 1.404, 2.712, 2.0],
+  [18.450, 0.636, 1.418, 2.692, 2.0],
+]
+let G_ENDE = 18.450
+/// so weit steht der schräge Einlauf oben vor: am Rand bei s = 9.95 um 1.10 m, bis s = 11.30 verliert es sich
+fn _lippe(s, y) { let k = math.clamp((11.300 - s) / 1.350, 0, 1); return 1.100 * k * math.clamp((y - 1.170) / 1.026, 0, 1) }
+
+// ---- der Heckausleger und ein Leitwerksträger: [s, halbe Breite, unten, oben, wie kantig]
+let _H = [
+  [15.600, 0.420, 2.080, 2.836, 2.6], [17.000, 0.440, 2.110, 2.800, 2.6], [18.200, 0.400, 2.170, 2.776, 2.5], [19.400, 0.340, 2.226, 2.756, 2.4],
+  [20.400, 0.296, 2.262, 2.742, 2.3], [21.200, 0.262, 2.284, 2.726, 2.2], [21.620, 0.236, 2.304, 2.708, 2.1], [21.820, 0.176, 2.352, 2.662, 2.0], [21.900, 0.070, 2.436, 2.576, 2.0],
+]
+let _B = [
+  [14.600, 0.300, 2.240, 2.500, 3.0], [15.600, 0.420, 2.180, 2.546, 3.4], [16.600, 0.452, 2.126, 2.578, 3.6], [17.800, 0.452, 2.104, 2.586, 3.6],
+  [18.700, 0.440, 2.130, 2.570, 3.4], [19.300, 0.380, 2.190, 2.530, 3.0], [19.700, 0.260, 2.262, 2.476, 2.6], [19.860, 0.110, 2.330, 2.420, 2.2],
+]
+// ---- Frontscheibe und Haube: [s, die Höhe ihres Scheitels, wie rund]
+let _KANZEL = [[3.720, 3.330, 2.00], [3.960, 3.462, 2.00], [4.260, 3.620, 2.00], [4.560, 3.758, 2.05], [4.900, 3.884, 2.10], [5.200, 3.960, 2.15], [5.500, 4.008, 2.20], [5.800, 4.020, 2.20], [6.100, 3.996, 2.15],
+  [6.400, 3.936, 2.10], [6.700, 3.850, 2.05], [6.950, 3.760, 2.00], [7.150, 3.690, 2.00]]
+let SCHEIBE_VORN = 3.720
+let BOGEN = 4.740              // hier stoßen Frontscheibe und Haube aneinander
+let HAUBE_HINTEN = 7.150
+let KANTE = 15.10              // das t der Haubenkante auf dem Rumpf
+
+/// das t der Haubenkante bei z: vorn läuft sie von der Mitte zur Seite
+fn kante(zz) {
+  let u = math.clamp((NASE - zz - SCHEIBE_VORN) / 0.900, 0, 1)
+  return 20.0 - (20.0 - KANTE) * math.pow(u, 0.55)
+}
+fn formen() {
+  let R = []
+  for s in fo.staffel(0.0, R_ENDE, [0.03, 0.08, 0.20, 0.34, 0.55, 1.00, 2.80, 3.72, 4.74, 5.50, 6.40, 7.10, 7.15, 7.60, 8.80, 10.33, 10.60, 11.10, 12.40, 13.70, 14.80, 15.45, 16.20], 0.500) { R.push([z(s), _rumpf(s)]) }
+  let G = []
+  for s in fo.staffel(9.950, G_ENDE, [10.40, 11.30, 12.40, 13.70, 15.20, 16.80, 17.80], 0.800) {
+    let w = fo.werte(_G, s)
+    let q = jw.oval(w[1], w[2], w[3], w[4])
+    G.push([z(s), q, [_lippe(s, p[1]) for p in q]])
+  }
+  let H = []
+  for s in fo.staffel(15.600, 21.900, [21.62, 21.78, 21.86], 0.800) { let w = fo.werte(_H, s); H.push([z(s), jw.oval(w[1], w[2], w[3], w[4])]) }
+  let B = []
+  for s in fo.staffel(14.600, 19.860, [19.30, 19.72], 0.800) { let w = fo.werte(_B, s); B.push([z(s), jw.oval(w[1], w[2], w[3], w[4])]) }
+  // die Haube auf der Kante; hinten geht sie in den Buckel über
+  let KZ = []
+  for s in fo.staffel(SCHEIBE_VORN, HAUBE_HINTEN, [4.700, 4.740, 4.780, 7.070], 0.180) {
+    let zz = z(s)
+    let w = fo.werte(_KANZEL, s)
+    let t0 = kante(zz)
+    let e = lw.punkt(R, zz, t0)
+    let g = math.clamp((s - 6.500) / 0.650, 0, 1)
+    g = g * g * (3 - 2 * g)
+    let l = []
+    for k in 0..9 {
+      let a = 11.25 * k
+      let x = k == 8 ? 0.0 : e.x * math.pow(math.cos_deg(a), 2.0 / w[2])
+      let y = e.y + math.max(0.004, w[1] - e.y) * (k == 0 ? 0.0 : math.pow(math.sin_deg(a), 2.0 / w[2]))
+      let r = lw.punkt(R, zz, t0 + (20.0 - t0) * k / 8.0)
+      l.push([x + (r.x - x) * g, y + (r.y - y) * g])
+    }
+    KZ.push([zz, l])
+  }
+  return {R: R, G: G, H: H, B: B, KZ: KZ}
+}
+/// ein Netz im Bezug der Gondel (der Träger) an beide Plätze
+fn an_gondeln(m) { let q = m.move(GX, 0, 0); return geom.merge(q, q.mirror("x")) }
+fn an_traeger(m) { let q = m.move(BX, 0, 0); return geom.merge(q, q.mirror("x")) }

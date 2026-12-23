@@ -512,6 +512,10 @@ fn rakete(c: &mut Ctx, art: Art) -> Result<(), String> {
     let mut s = ebene()?;
     let o = (Vec3::new(X, 0.0, 0.0), 0.0);
     s.panzer_dazu(art, o, o);
+    // (what stands on the ground waits ready to fire, as the training area puts it down: app.rs)
+    if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.last_mut()).filter(|p| p.bau.gezogen.is_some()) {
+        p.hinstellen(true);
+    }
     let f = (Vec3::new(X + 120.0, 70.0, -1000.0), 0.5 * core::f64::consts::PI);
     s.panzer_dazu(opfer, f, f);
     if let Some(f) = s.gefecht.as_mut().and_then(|g| g.panzer[1].flug.as_mut()) {
@@ -545,6 +549,7 @@ fn rakete(c: &mut Ctx, art: Art) -> Result<(), String> {
     let g = s.gefecht.as_ref().ok_or("rakete")?;
     c.note(&format!("{n}: Rakete gegen {} auf 1000 m: gefangen nach {:.1} s, getroffen nach {:.1} s, danach {:.0} %", opfer.name(), gefangen as f64 * DT, getroffen as f64 * DT, 100.0 * g.panzer[1].schaden.struktur));
     c.check(gefangen > 0, || format!("{n}: die Rakete fängt nichts"));
+    c.check(g.panzer[0].schuss.is_some(), || format!("{n}: die Rakete verlässt ihr Rohr nicht"));
     c.check(getroffen > geschossen && geschossen > 0, || format!("{n}: die Rakete trifft nicht"));
     Ok(())
 }

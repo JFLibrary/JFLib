@@ -1,0 +1,4 @@
+#!args --test water --validate
+#!timeout 900
+# (GAME2, the river) a part of the validation (validate.uis): the water under VK_LAYER_KHRONOS_validation and synchronization validation; a
+# validation error fails

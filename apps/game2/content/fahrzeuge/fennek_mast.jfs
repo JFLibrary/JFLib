@@ -1,0 +1,94 @@
+// (Munster) Der Mast des Fennek mit dem Beobachtungskopf: zwei Rohre, die ineinander gleiten; das obere trägt den Kasten, der eingefahren im Schacht
+// im Dach liegt, auf ihm dreht sich der Teller mit seinem Arm, daran nickt die Optik: Wärmebild hinter der großen Linse, darunter Tagkamera und
+// Entfernungsmesser.  Vier Gelenke (fennek_masse.jfs), jedes im eigenen Bezug; was fest steht, der Schacht und die Führung, gehört zur Wanne.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("fennek_masse.jfs")
+let K = import("fennek_karosse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let runde = wz.runde
+let platte = wz.platte
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let GUMMI = K.GUMMI
+let STAHL = K.STAHL
+let ORT = M.GELENKE[4].ort
+let BLICK_Y = M.GELENKE[7].ort[1]
+let TIEF = 0.410               // so tief ist der Schacht unter der Oberseite des Dachs
+
+/// der Schacht im Dach, die Führung des Masts bis auf den Boden, die Winde daneben (im Bezug der Wanne)
+fn fest() {
+  let hin = fn(m) { return m.move(ORT[0], ORT[1], ORT[2]) }
+  let x = K.SCHACHT[0]
+  let z = K.SCHACHT[1]
+  let u = -TIEF
+  let hoehe = K.DACH - K.BODEN
+  return [
+    teil(hin(geom.merge(kiste(-x - 0.012, u - 0.012, -z - 0.012, -x, -0.026, z + 0.012), kiste(x, u - 0.012, -z - 0.012, x + 0.012, -0.026, z + 0.012), kiste(-x - 0.004, u - 0.012, -z - 0.012, x + 0.004, -0.026, -z), kiste(-x - 0.004, u - 0.012, z, x + 0.004, -0.026, z + 0.012),
+      platte([[[-x - 0.006, -z - 0.006], [x + 0.006, -z - 0.006], [x + 0.006, z + 0.006], [-x - 0.006, z + 0.006]], wz.kreis(0, 0, 0.104, 24)], u - 0.012, 0.012, 0.0))), SCHWARZ, "schacht"),
+    // das Führungsrohr, viereckig, unten sein Fuß
+    teil(hin(geom.merge(kiste(-0.122, -hoehe, -0.122, -0.106, u - 0.010, 0.122), kiste(0.106, -hoehe, -0.122, 0.122, u - 0.010, 0.122), kiste(-0.110, -hoehe, -0.122, 0.110, u - 0.010, -0.106), kiste(-0.110, -hoehe, 0.106, 0.110, u - 0.010, 0.122), kiste(-0.160, -hoehe - 0.004, -0.160, 0.160, -hoehe + 0.014, 0.160).bevel(0.004, 1),
+      // oben die Gleitstücke, zwischen denen das weite Rohr läuft
+      geom.merge([kiste(0.0852, u - 0.110, -0.030, 0.112, u - 0.030, 0.030).rotate_y(90.0 * i) for i in 0..4]))), GRUEN, "mastfuehrung"),
+    teil(hin(geom.merge(W.walze(0.060, -0.250, -0.120, -1.000, 0.0, 18), kiste(-0.276, -1.090, -0.080, -0.246, -0.900, 0.080).bevel(0.008, 1), W.rohr(0.007, [[-0.180, -0.940, 0.0], [-0.180, -0.700, 0.0], [-0.120, -0.640, 0.0]], 0.03, 6))), SCHWARZ, "mastantrieb")]
+}
+
+/// die untere Stufe: das weite Rohr mit seinem Kragen
+fn _unten() {
+  return [teil(um_z([[0.070, 0.430], [0.086, 0.430], [0.086, 1.250], [0.070, 1.250], [0.070, 0.430]], 28, 30).rotate_x(90), GRUEN, "rohr"),
+    teil(geom.lathe([[0.0612, -0.452], [0.098, -0.452], [0.098, -0.430], [0.092, -0.418], [0.0612, -0.418], [0.0612, -0.452]], 28, 30), SCHWARZ, "kragen")]
+}
+
+/// die obere Stufe: das enge Rohr, darauf der Kasten mit der Elektronik
+fn _oben() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.lathe([[0, -1.225], [0.062, -1.225], [0.062, -0.380], [0, -0.380]], 28, 30), SCHWARZ, "rohr")
+  add(geom.prism([[-0.205, -0.140], [-0.170, -0.175], [0.170, -0.175], [0.205, -0.140], [0.205, 0.140], [0.170, 0.175], [-0.170, 0.175], [-0.205, 0.140]], 0.382).bevel(0.010, 1).move(0, -0.386, 0), GRUEN, "kasten")
+  add(geom.merge(geom.prism([[-0.190, -0.130], [-0.160, -0.160], [0.160, -0.160], [0.190, -0.130], [0.190, 0.130], [0.160, 0.160], [-0.160, 0.160], [-0.190, 0.130]], 0.014).bevel(0.004, 1).move(0, -0.006, 0),
+    kiste(-0.120, -0.340, 0.172, 0.120, -0.120, 0.182).bevel(0.004, 1), kiste(-0.120, -0.340, -0.182, 0.120, -0.120, -0.172).bevel(0.004, 1)), GRUEN, "kasten deckel")
+  // Kühlrippen an den Seiten, Schrauben, der Stecker mit dem Kabel zum Teller
+  add(geom.merge([kiste(s * 0.2085 - 0.0055, -0.330, -0.105 + 0.035 * i, s * 0.2085 + 0.0055, -0.080, -0.093 + 0.035 * i) for s in [1, -1] for i in 0..7]), SCHWARZ, "kasten rippen")
+  add(geom.merge([geom.cylinder(0.0075, 0.007, 6).move(x, 0.006, z) for x in [-0.168, 0.168] for z in [-0.120, 0.0, 0.120]]), STAHL, "schrauben")
+  add(geom.lathe([[0, 0.004], [0.112, 0.004], [0.112, 0.014], [0.104, 0.019], [0, 0.019]], 32, 30), SCHWARZ, "lager")
+  return t
+}
+
+/// der Teller, der Arm links, der die Optik trägt, der Schleifring
+fn _kopf() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.merge(geom.lathe([[0, 0.001], [0.098, 0.001], [0.098, 0.020], [0.086, 0.028], [0, 0.028]], 32, 30), geom.prism([[-0.060, -0.070], [0.200, -0.070], [0.232, -0.050], [0.232, 0.050], [0.200, 0.070], [-0.060, 0.070]], 0.020).bevel(0.006, 1).move(0, 0.018, 0)), GRUEN, "teller")
+  add(geom.merge(W.zwischen([[0.196, 0.030, -0.052], [0.232, 0.030, -0.052], [0.232, 0.030, 0.052], [0.196, 0.030, 0.052]], [[0.196, BLICK_Y + 0.020, -0.042], [0.232, BLICK_Y + 0.020, -0.042], [0.232, BLICK_Y + 0.020, 0.042], [0.196, BLICK_Y + 0.020, 0.042]]), um_x([[0, 0.188], [0.058, 0.188], [0.062, 0.196], [0.062, 0.236], [0.050, 0.248], [0, 0.250]], 24, 35).move(0, BLICK_Y, 0)), GRUEN, "arm")
+  add(wz.kranz_x(6, 0.040, 0.245, 0.0060, 0.007).move(0, BLICK_Y, 0), STAHL, "arm schrauben")
+  add(W.rohr(0.0070, [[0.214, 0.060, -0.052], [0.214, 0.080, -0.086], [0.200, 0.180, -0.086], [0.200, 0.215, -0.040]], 0.03, 6), GUMMI, "kabel")
+  return t
+}
+
+/// die Optik, die Achse des Nickens im Ursprung: der Kasten, vorn die große Linse, darunter das Fenster mit zwei kleinen
+fn _blick() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let y = 0.062
+  add(geom.merge(kiste(-0.170, -0.128, -0.150, 0.170, 0.190, 0.150).bevel(0.016, 2), kiste(-0.140, 0.020, -0.172, 0.140, 0.150, -0.144).bevel(0.008, 1), um_x([[0, 0.160], [0.046, 0.160], [0.046, 0.190], [0, 0.190]], 20, 30)), GRUEN, "kasten")
+  // die Blenden: um die Linse ein Kragen, über allem ein Dach gegen Regen
+  add(geom.merge(um_z([[0.092, 0.146], [0.112, 0.146], [0.112, 0.176], [0.104, 0.184], [0.092, 0.184], [0.092, 0.146]], 36, 30).move(-0.030, y, 0), kiste(-0.176, 0.184, -0.120, 0.176, 0.194, 0.205).bevel(0.004, 1), kiste(0.104, y - 0.070, 0.146, 0.150, y + 0.090, 0.160).bevel(0.004, 1)), GRUEN, "blenden")
+  add(geom.merge(um_z([[0.080, 0.148], [0.093, 0.148], [0.093, 0.178], [0.080, 0.174], [0.080, 0.148]], 32, 30).move(-0.030, y, 0), W.stirn([runde(-0.136, -0.110, 0.136, -0.058, 0.014, 3), runde(-0.124, -0.100, 0.124, -0.068, 0.010, 3)], 0.144, 0.014, 0.003), um_z([[0.012, 0.150], [0.018, 0.150], [0.018, 0.156], [0.012, 0.156], [0.012, 0.150]], 16, 30).move(-0.074, -0.084, 0), um_z([[0.010, 0.150], [0.016, 0.150], [0.016, 0.156], [0.010, 0.156], [0.010, 0.150]], 16, 30).move(0.076, -0.084, 0)), SCHWARZ, "ringe")
+  add(geom.merge(um_z([[0, 0.150], [0.081, 0.150], [0.081, 0.160], [0.050, 0.167], [0, 0.170]], 32, 40).move(-0.030, y, 0), kiste(-0.126, -0.102, 0.146, 0.126, -0.066, 0.1525), um_z([[0, 0.150], [0.013, 0.150], [0.012, 0.156], [0, 0.158]], 14, 40).move(-0.074, -0.084, 0), um_z([[0, 0.150], [0.011, 0.150], [0.010, 0.155], [0, 0.157]], 14, 40).move(0.076, -0.084, 0)), "panzer_optik", "glas")
+  add(geom.merge([geom.cylinder(0.0070, 0.006, 6).rotate_z(90).move(-0.169, yy, z) for yy in [-0.090, 0.150] for z in [-0.110, 0.0, 0.110]] + [kiste(-0.176, 0.010, -0.080, -0.166, 0.070, 0.060).bevel(0.003, 1)]), STAHL, "schrauben")
+  return t
+}
+
+/// die Teile eines seiner vier Gelenke, ohne den Namen des Gelenks davor
+fn gelenk(name) {
+  if name == "mast unten" { return _unten() }
+  if name == "mast oben" { return _oben() }
+  if name == "mast kopf" { return _kopf() }
+  return _blick()
+}

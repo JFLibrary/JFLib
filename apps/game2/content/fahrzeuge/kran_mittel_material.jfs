@@ -1,0 +1,11 @@
+// (Munster) Die Materialien des mittleren Kranwagens: der Dreifarb-Fleckentarn auf allen großen Blechen, seine Farben allein auf Rahmen, Zylindern und
+// Kleinteilen.  Das Übrige teilt er mit dem schweren (kranwagen_material.jfs): Gummi, Glas, Seil, Warnfarben, Wracks.
+let _defs = [
+  ["kran_mittel_tarn", {texture: "camo_nato", color: "#4f5a3f", color2: "#5a4638", tile: 3.8, wear: 0.40, seed: 91}],
+  ["kran_mittel_gruen_lack", {texture: "armor_paint", color: "#4f5a3f", tile: 2.0, wear: 0.32, seed: 650}],
+  ["kran_mittel_kopf_lack", {texture: "armor_paint", color: "#1f211c", tile: 1.6, wear: 0.34, seed: 651}],          // der dunkle Kopf des Auslegers und seine Kragen
+  ["kran_mittel_holz", {texture: "oak", color: "#5d4d3b", tile: 0.6, wear: 0.7, seed: 653}],
+  ["kran_mittel_innen_lack", {texture: "paint", color: "#6c7164", tile: 1.2, wear: 0.24, seed: 652}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

@@ -1,0 +1,54 @@
+// (Munster) Die Materialien nur der An-26: oben ein mattes helles Grau in drei Tönen, die sich kaum unterscheiden (Blech für Blech ein anderer), unten ein
+// dunkleres, das Radom anthrazit; Fahrwerk und Schächte hell, der Laderaum in warmem Graugrün, das Cockpit türkis; und was nach dem Absturz davon bleibt.
+// Ohne Hoheitszeichen, ohne Namen, eine neutrale Nummer und die üblichen Warnungen.
+let _defs = [
+  ["an_26_lack", {texture: "paint", color: "#a4aaab", tile: 2.8, wear: 0.20, seed: 2201}],
+  ["an_26_b_lack", {texture: "paint", color: "#abb0b0", tile: 2.6, wear: 0.24, seed: 2202}],
+  ["an_26_c_lack", {texture: "paint", color: "#9ca3a5", tile: 2.7, wear: 0.26, seed: 2203}],
+  ["an_26_bauch_lack", {texture: "paint", color: "#727a7e", tile: 2.4, wear: 0.38, seed: 2204}],
+  ["an_26_radom", {texture: "paint", color: "#3d4245", tile: 1.6, wear: 0.20, seed: 2205}],
+  ["an_26_kante", {texture: "paint", color: "#7b8385", tile: 1.2, wear: 0.34, seed: 2206}],                   // Nasenkanten: warme Luft hält sie eisfrei
+  ["an_26_feld", {texture: "paint", color: "#7d8586", tile: 1.2, wear: 0.28, seed: 2207}],                    // Antennen, Beschläge, Klappen
+  ["an_26_steg", {texture: "paint", color: "#61676a", tile: 0.8, wear: 0.42, relief: 2.0, seed: 2208}],       // rauer Laufweg auf dem Rücken
+  ["an_26_fuge", {color: "#5d6466", roughness: 0.8}],
+  ["an_26_zeichen", {texture: "paint", color: "#38434f", tile: 0.8, wear: 0.32, seed: 2209}],                 // neutrale Nummer, Schablonenschrift
+  ["an_26_hell", {texture: "paint", color: "#cdd2cb", tile: 0.8, wear: 0.30, seed: 2210}],                    // Fahrwerk
+  ["an_26_schacht", {texture: "paint", color: "#adb3a5", tile: 0.9, wear: 0.38, seed: 2211}],
+  ["an_26_innen", {texture: "paint", color: "#b4b8a5", tile: 1.3, wear: 0.30, seed: 2212}],                   // die Wände des Laderaums
+  ["an_26_spant", {texture: "paint", color: "#929b87", tile: 0.9, wear: 0.34, seed: 2213}],
+  ["an_26_matte", {texture: "linen", color: "#a5a18d", tile: 0.7, wear: 0.4, count: 30, seed: 2214}],         // die gesteppten Matten dazwischen
+  ["an_26_boden", {texture: "paint", color: "#5c605d", tile: 1.4, wear: 0.62, seed: 2215}],
+  ["an_26_alu", {texture: "zinc", color: "#a5abae", tile: 0.6, wear: 0.38, roughness: 0.36, seed: 2216}],
+  ["an_26_stahl", {texture: "cast_iron", color: "#4c5153", tile: 0.5, wear: 0.4, seed: 2217}],
+  ["an_26_blatt", {texture: "paint", color: "#2b2e30", tile: 0.9, wear: 0.24, seed: 2218}],
+  ["an_26_auspuff", {texture: "cast_iron", color: "#4a423b", tile: 0.6, wear: 0.6, seed: 2219}],
+  ["an_26_gelb", {texture: "paint", color: "#d8aa33", tile: 0.6, wear: 0.36, seed: 2220}],
+  ["an_26_rot", {texture: "paint", color: "#a63527", tile: 0.6, wear: 0.30, seed: 2221}],
+  ["an_26_weiss", {texture: "paint", color: "#e2e1d8", tile: 0.6, wear: 0.24, seed: 2222}],
+  ["an_26_cockpit", {texture: "paint", color: "#5f908b", tile: 0.7, wear: 0.24, seed: 2223}],
+  ["an_26_tafel", {texture: "paint", color: "#2c3032", tile: 0.7, wear: 0.2, seed: 2224}],
+  ["an_26_brett", {texture: "paint", color: "#4f7f7b", tile: 0.7, wear: 0.24, seed: 2229}],                    // die Tafeln mit den Uhren
+  ["an_26_pult", {texture: "paint", color: "#5b625f", tile: 0.8, wear: 0.26, seed: 2225}],
+  ["an_26_polster", {texture: "linen", color: "#6a5f45", tile: 0.35, wear: 0.4, count: 44, seed: 2226}],
+  ["an_26_netz", {texture: "linen", color: "#7f7a4e", tile: 0.25, wear: 0.35, count: 40, seed: 2227}],
+  ["an_26_gurt", {texture: "linen", color: "#9a916a", tile: 0.2, wear: 0.3, count: 40, seed: 2228}],
+  ["an_26_scheibe", {color: "#8fa3a4", roughness: 0.05, alpha: 0.15}],
+  ["an_26_sprung", {color: "#e2eae8", roughness: 0.5, alpha: 0.55}],
+  ["an_26_gummi", {color: "#1c1c1c", roughness: 0.93}],
+  ["an_26_schirm", {color: "#0b1617", roughness: 0.12}],
+  ["an_26_bild", {color: "#86d3a2", roughness: 0.5}],
+  ["an_26_licht", {color: "#a9b398", roughness: 0.6}],                                                         // die Streifen fürs Fliegen im Verband
+  ["an_26_glanz", {color: "#eef2ef", roughness: 0.15}],
+  ["an_26_lampe", {color: "#f1ecd4", roughness: 0.3}],
+  ["an_26_licht_rot", {color: "#b3261c", roughness: 0.25}],
+  ["an_26_licht_gruen", {color: "#2b9160", roughness: 0.25}],
+  ["an_26_schmutz", {color: "#1f1c18", roughness: 0.95, alpha: 0.34}],                                         // Ruß der Auslässe
+  // ---- nach dem Absturz
+  ["an_26_blech", {texture: "zinc", color: "#83868a", tile: 0.7, wear: 0.9, roughness: 0.5, seed: 2230}],
+  ["an_26_angebrannt_lack", {texture: "burnt", color: "#83898a", color2: "#5a554c", tile: 5.0, wear: 0.34, seed: 2231}],
+  ["an_26_verkohlt_lack", {texture: "burnt", color: "#4a4b4a", color2: "#3a352e", tile: 2.6, wear: 0.46, seed: 2232}],
+  ["an_26_gerippe_brand", {texture: "burnt", color: "#7d7a6f", color2: "#66625a", tile: 1.2, wear: 0.08, seed: 2233}],
+  ["an_26_russ_duenn", {color: "#1a1714", roughness: 0.97, alpha: 0.42}],                                      // Ruß, der sich auf den Lack gelegt hat
+  ["an_26_schmelze", {texture: "zinc", color: "#7e7c77", tile: 0.7, wear: 1.0, roughness: 0.6, seed: 2234}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

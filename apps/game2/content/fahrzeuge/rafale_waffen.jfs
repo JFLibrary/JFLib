@@ -1,0 +1,143 @@
+// (Munster) Was die Rafale trägt, und was hinten herauskommt: die Kanone in der Schulter des rechten Kanals, Pylone, Schienen und Auswerfer, die zwei
+// dicht beieinander liegenden Schubdüsen mit ihren Lamellen.  Die Lasten selbst sind die des Eurofighters (eurofighter_waffen.jfs).
+
+let M = import("rafale_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("rafale_form.jfs")
+let ze = import("rafale_zelle.jfs")
+let ew = import("eurofighter_waffen.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let zwei = fo.auf_beiden
+let z = ze.z
+
+// ---- die Kanone: außen nur die Öffnung mit ihrer Hutze; der Lauf im Bezug der Schildzapfen
+fn turm() {
+  let l = []
+  for q in [[2.230, 0.046, 0.046], [2.020, 0.068, 0.062], [1.560, 0.086, 0.072], [0.900, 0.088, 0.070], [0.300, 0.050, 0.036]] {
+    let r = []
+    for k in 0..14 { r.push([q[1] * math.cos_deg(360.0 * k / 14), q[2] * math.sin_deg(360.0 * k / 14) - 0.006, q[0]]) }
+    l.push(r)
+  }
+  return [teil(fo.dicht(l, 45), ze.L, "turm hutze")]
+}
+fn rohr() { return [teil(um_z([[0.021, 2.060], [0.034, 2.060], [0.034, 2.246], [0.040, 2.252], [0.040, 2.280], [0.021, 2.280]], 14, 35), ze.STAHL, "rohr mantel")] }
+fn lauf() { return [teil(um_z([[0.015, 2.090], [0.023, 2.090], [0.023, 2.296], [0.015, 2.300]], 12, 35), ze.STAHL, "lauf rohr"), teil(um_z([[0, 2.090], [0.015, 2.090], [0.015, 2.096], [0, 2.096]], 10), ze.DUNKEL, "lauf seele")] }
+
+// ---- die Lasten: jede Art einmal im Ursprung, oder alle an ihrem Platz
+let ARTEN = ["last iris", "last meteor", "last bombe"]
+fn lasten(einzeln) {
+  let t = []
+  for q in ew.LASTEN {
+    if !ARTEN.contains(q[0]) { continue }
+    let l = q[1]()
+    if einzeln { t += l; continue }
+    for a in M.JET.lasten { if a.gruppe == q[0] { t += [teil(x.m.move(a.ort[0], a.ort[1], a.ort[2]), x.mat, x.name) for x in l] } }
+  }
+  return t
+}
+
+// ---- Pylone (links gebaut), Schienen, Auswerfer
+/// ein Pylon unter dem Flügel bei x von vorn bis hinten, unten bei y
+fn _pylon(x, nase, hinten, y, d) {
+  // (hinter dem Scharnier des Vorflügels: der soll sich noch bewegen)
+  let vorn = math.min(nase, fo.nase_z(x) - 0.070)
+  let n = 8
+  let ringe = []
+  for k in 0..3 {
+    let f = k / 2.0
+    let l = []
+    for i in 0..2 * n {
+      let a = 360.0 * i / (2 * n)
+      let c = 0.5 - 0.5 * math.cos_deg(a)
+      let zz = vorn + f * 0.03 + (hinten + f * 0.10 - vorn - f * 0.03) * c
+      let w = (i < n ? 1 : -1) * math.max(0.004, lw.profildicke(math.clamp(c, 0, 1)) * d)
+      let oben = fo.auf_fluegel(x + w, zz, -1).y + 0.012
+      l.push([x + w, k == 0 ? oben : k == 1 ? (oben + y) / 2 : y, zz])
+    }
+    ringe.push(l)
+  }
+  return fo.dicht(ringe, 40)
+}
+fn pylone(bis = 99.0) {
+  let t = []
+  let p = []
+  let s = []
+  for a in M.JET.lasten {
+    let o = a.ort
+    if o[0] < 0 || o[0] > bis { continue }
+    if a.gruppe == "last bombe" {
+      let y = o[1] + 0.162
+      p.push(_pylon(o[0], o[2] + 0.980, o[2] - 1.150, y, 0.058))
+      s.push(kiste(o[0] - 0.032, y - 0.020, o[2] - 0.420, o[0] + 0.032, y + 0.012, o[2] + 0.420).bevel(0.006, 1))
+      for d in [-0.260, 0.260] { for b in [1, -1] { s.push(rohr_durch(0.012, [[o[0] + b * 0.022, y - 0.004, o[2] + d], [o[0] + b * 0.090, o[1] + 0.104, o[2] + d]], 8)) } }
+    }
+    if a.gruppe == "last meteor" && o[0] > 2 {
+      // (außen: ein kurzer Pylon mit einer Schiene)
+      let y = o[1] + 0.150
+      p.push(_pylon(o[0], o[2] + 0.180, o[2] - 1.420, y, 0.040))
+      s.push(wz.zy([[o[2] - 1.560, y - 0.040], [o[2] + 0.640, y - 0.040], [o[2] + 0.860, y - 0.006], [o[2] + 0.640, y + 0.030], [o[2] - 1.480, y + 0.030]], o[0] - 0.036, o[0] + 0.036).bevel(0.008, 1))
+      for d in [-0.720, 0.420] { s.push(kiste(o[0] - 0.016, o[1] + 0.080, o[2] + d - 0.090, o[0] + 0.016, y - 0.030, o[2] + d + 0.090)) }
+    }
+    if a.gruppe == "last meteor" && o[0] < 2 {
+      // (am Bauch: zwei Auswerfer je Flugkörper)
+      for d in [-0.620, 0.620] {
+        let h = lw.punkt(fo.R, o[2] + d, fo.t_bei(fo.R, o[2] + d, o[0]))
+        s.push(kiste(o[0] - 0.040, o[1] + 0.080, o[2] + d - 0.150, o[0] + 0.040, h.y + 0.040, o[2] + d + 0.150).bevel(0.010, 1))
+      }
+    }
+  }
+  t.push(teil(zwei(geom.merge(p)), ze.U, "pylone"))
+  t.push(teil(zwei(geom.merge(s)), ze.FELD, "traeger"))
+  return t
+}
+
+// ---- die Schubdüsen: der Ring am Heck, innen der Kanal mit dem Flammhalter, dazwischen der flache Keil
+fn duesen() {
+  let r = M.JET.duese_r
+  let t = []
+  let an = fn(m) { return geom.merge([m.move(d[0], d[1], d[2]) for d in M.JET.duesen]) }
+  t.push(teil(an(um_z([[r - 0.040, -0.024], [r + 0.020, -0.034], [r + 0.036, 0.050], [r + 0.036, 0.180], [r - 0.040, 0.180]], 36, 35)), "rafale_hitze", "duesen ringe"))
+  t.push(teil(an(um_z([[r - 0.050, -0.010], [r - 0.036, -0.010], [r - 0.036, 0.960], [r - 0.050, 0.960]], 32, 35)), "rafale_hitze", "duesen kanal"))
+  t.push(teil(an(um_z([[0, 0.900], [r - 0.040, 0.900], [r - 0.040, 0.915], [0, 0.915]], 28)), ze.DUNKEL, "duesen grund"))
+  let halter = geom.merge([um_z([[q - 0.015, 0.660], [q, 0.630], [q + 0.015, 0.660], [q + 0.010, 0.664], [q, 0.644], [q - 0.010, 0.664]], 28, 20) for q in [0.115, 0.240]] + [kiste(-0.011, 0.0, 0.650, 0.011, r - 0.034, 0.665).rotate_z(40.0 * k) for k in 0..9] + [um_z([[0, 0.520], [0.028, 0.560], [0.056, 0.660], [0.064, 0.900], [0, 0.900]], 16, 40)])
+  t.push(teil(an(halter), ze.STAHL, "duesen flammhalter"))
+  // das Heck um die Ringe: eine Platte mit zwei Löchern, dazwischen der Keil
+  let ende = z(14.450)
+  let um = []
+  for k in 0..40 { let p = lw.punkt(fo.R, ende + 0.002, k * 1.0); um.push([p.x * 0.998, 2.130 + (p.y - 2.130) * 0.998]) }
+  let u = [um] + [wz.kreis(d[0], d[1], r - 0.006, 36) for d in M.JET.duesen]
+  t.push(teil(geom.region(u, 0.012, {}).move(0, 0, ende + 0.002), "rafale_hitze", "heck platte"))
+  t.push(teil(wz.zy([[ende + 0.010, 1.930], [ende + 0.010, 2.330], [ende - 0.440, 2.250], [ende - 0.560, 2.140], [ende - 0.440, 2.010]], -0.046, 0.046).bevel(0.016, 2), "rafale_hitze", "heck keil"))
+  return t
+}
+/// eine Lamelle im Bezug ihres Scharniers: sie reicht nach -z, außen +y; sanft gewölbt, zum Ende schmaler
+fn lamelle() {
+  let r = M.JET.duese_r
+  let n = M.JET.blaetter
+  let w = 2 * r * math.sin_deg(180.0 / n)
+  let e = M.LAMELLE
+  let ringe = []
+  for q in [[0.030, 1.10, 0.0], [-0.28 * e, 1.10, 0.012], [-0.63 * e, 1.01, 0.011], [-e, 0.84, -0.006]] {
+    let b = w * q[1] / 2
+    let l = []
+    for s in [-1.0, -0.5, 0.0, 0.5, 1.0] { l.push([s * b, q[2] - 0.016 * s * s, q[0]]) }
+    for s in [1.0, 0.0, -1.0] { l.push([s * b, q[2] - 0.016 * s * s - 0.011, q[0]]) }
+    ringe.push(l)
+  }
+  return [teil(fo.dicht(ringe, 40), "rafale_duese", "duesenblatt blech"), teil(kiste(-0.009, 0.006, -0.84 * e, 0.009, 0.026, -0.030).bevel(0.005, 1), "rafale_hitze", "duesenblatt rippe")]
+}
+/// alle Lamellen an ihrem Platz, so weit nach innen geneigt
+fn lamellen(neigung) {
+  let t = []
+  for q in lamelle() {
+    let a = []
+    for d in M.JET.duesen { for k in 0..M.JET.blaetter { a.push(q.m.rotate_x(-neigung).move(0, M.JET.duese_r, 0).rotate_z(360.0 * k / M.JET.blaetter).move(d[0], d[1], d[2])) } }
+    t.push(teil(geom.merge(a), q.mat, q.name))
+  }
+  return t
+}
+fn waffenteile() { return pylone() + duesen() }

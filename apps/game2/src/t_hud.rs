@@ -21,7 +21,7 @@ use game2_core::beschuss::Ausgang;
 use game2_core::gefecht::Treffermeldung;
 use game2_core::munster::Gelaende;
 use game2_core::panzer::{Ende, Platz, Untergang};
-use game2_core::spiel::{Hinweis, Modus, Spiel, DT};
+use game2_core::spiel::{Eingabe, Hinweis, Modus, Spiel, DT};
 use physics::math::sincos;
 use physics::Vec3;
 use ui::{App, AppDesc, Runtime, Ui};
@@ -30,6 +30,7 @@ use crate::bild_handwaffe::Stand as Hand;
 use crate::ecken::{self, Ecken, Umfeld};
 use crate::hud::{Gemessen, Masz};
 use crate::spielerkarte::Spielerkarte;
+use crate::t_panzer::lauf;
 use crate::tasten::blatt;
 use crate::texte::t;
 use crate::Ctx;
@@ -48,6 +49,8 @@ pub fn run(c: &mut Ctx) {
         schaden(c, &mut b);
         ruhe(c, &mut b);
         alle_fenster(c, &mut b, platz);
+        kran(c, &mut Buehne::neu(crate::t_munster::spiel(&g)?, &g)?)?;
+        tieflader(c, &g)?;
         let mut b = Buehne::neu(crate::t_handwaffen::spiel(&g, "g95", "panzerfaust_3")?, &g)?;
         zu_fuss(c, &mut b, &g)
     };
@@ -431,6 +434,101 @@ fn platz(c: &mut Ctx, b: &mut Buehne) {
             }
         }
     }
+}
+
+/// (kran_hud.rs) a crane at work, on each of its seats and in every window: on its pads, its hook over a load, the load on it
+fn kran(c: &mut Ctx, b: &mut Buehne) -> Result<(), String> {
+    let nr = arten(&b.da.borrow().s).into_iter().find(|x| x.1 == Art::Kranwagen).ok_or("kein Kranwagen")?.0;
+    let sagt = |l: &[Gemessen], s: &str| l.iter().any(|g| matches!(g, Gemessen::Schrift(_, x) if x.contains(s)));
+    b.setzen(nr, Platz::Richtschuetze);
+    let l = b.bild();
+    c.check(sagt(&l, "nicht abgestützt") && sagt(&l, "Stützen ausfahren"), || String::from("Kran auf seinen Rädern: es fehlt, dass er auf die Stützen muss"));
+    let (last, schwer) = {
+        let mut da = b.da.borrow_mut();
+        crate::t_kran::aufbauen(&mut da.s);
+        let n = crate::t_kran::uebungslast(&da.s).ok_or("keine Last am Kran")?;
+        let sorte = da.s.gefecht.as_ref().map_or(0, |g| g.ladung.stuecke[n].sorte);
+        (crate::t_ladung::wo(&da.s, n).pos, format!("{} t", crate::hud::komma(game2_core::ladung::SORTEN[sorte].masse / 1000.0, 2)))
+    };
+    for (haengt, was) in [(false, "auf den Stützen"), (true, "mit Last")] {
+        if haengt {
+            crate::t_kran::aufnehmen(&mut b.da.borrow_mut().s, last, 62.0, 2.0)?;
+        }
+        alle_fenster(c, b, |c, b| {
+            for platz in [Platz::Fahrer, Platz::Richtschuetze, Platz::Kommandant] {
+                if let Some(p) = b.da.borrow_mut().s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(nr)) {
+                    p.platz = platz;
+                }
+                ordentlich(c, b, &format!("Kranwagen {platz:?}, {was}"), 5);
+                b.da.borrow_mut().tab = true;
+                ordentlich(c, b, &format!("Kranwagen {platz:?}, {was}, Tasten"), 1);
+                b.da.borrow_mut().tab = false;
+                blatt_pruefen(c, &b.da.borrow().s, &format!("Kranwagen {platz:?}, {was}"));
+            }
+        });
+    }
+    b.da.borrow_mut().fenster = FENSTER[1];
+    let l = b.bild();
+    let fehlt: Vec<&str> = [schwer.as_str(), "Last über Grund", "%", "Ausladung"].into_iter().filter(|w| !sagt(&l, w)).collect();
+    c.check(fehlt.is_empty(), || format!("am Kran mit Last fehlt in der Anzeige: {fehlt:?}"));
+    Ok(())
+}
+
+/// (slt_hud.rs) the heavy transporter in every window: what is on it with its weight, the ramps, before them how far and to which side, why not;
+/// tied down or not; on foot the keys beside it and at a wreck
+fn tieflader(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
+    use crate::t_tieflader as slt;
+    let sagt = |l: &[Gemessen], s: &str| l.iter().any(|g| matches!(g, Gemessen::Schrift(_, x) if x.contains(s)));
+    let mut b = Buehne::neu(slt::heide(gel, [-20.0, 240.0], [-60.0, 130.0], &[(Art::Leopard, 8.0, 0.0), (Art::Feldhaubitze, 60.0, 0.0)])?, gel)?;
+    // (something done in the game, then what the picture has to say, what not)
+    let mut sehen = |c: &mut Ctx, was: &str, tun: &mut dyn FnMut(&mut Spiel) -> Result<(), String>, muss: &[&str], nicht: &[&str]| -> Result<(), String> {
+        tun(&mut b.da.borrow_mut().s)?;
+        let foot = b.da.borrow().s.modus == Modus::ZuFuss;
+        b.da.borrow_mut().ecken.neues_spiel();
+        let l = b.bild();
+        let texte = || l.iter().filter_map(|g| if let Gemessen::Schrift(_, x) = g { Some(x.as_str()) } else { None }).collect::<Vec<_>>().join(" | ");
+        for m in muss {
+            c.check(sagt(&l, m), || format!("{was}: „{m}“ fehlt: {}", texte()));
+        }
+        for m in nicht {
+            c.check(!sagt(&l, m), || format!("{was}: „{m}“ steht da: {}", texte()));
+        }
+        alle_fenster(c, &mut b, |c, b| {
+            ordentlich(c, b, was, if foot { 2 } else { 4 });
+            b.da.borrow_mut().tab = true;
+            ordentlich(c, b, &format!("{was}, Tasten"), 1);
+            b.da.borrow_mut().tab = false;
+        });
+        b.da.borrow_mut().fenster = FENSTER[1];
+        blatt_pruefen(c, &b.da.borrow().s, was);
+        Ok(())
+    };
+    let hinein = |s: &mut Spiel, k: usize| {
+        s.benutzen(&format!("panzer:{k}"));
+        lauf(s, 20, &slt::ruhe());
+    };
+    sehen(c, "SLT leer", &mut |s| { s.tick(&Eingabe { nebel: true, ..slt::ruhe() }); Ok(()) }, &["nichts geladen", "0,0 von 70 t", "Rundumleuchten an", "Zug: ", "oben"], &["-0,0", "klappen", "verzurrt", "Bordwände"])?;
+    sehen(c, "SLT, Rampen unten", &mut |s| { slt::klappen(s, true); Ok(()) }, &["Rampen hoch", "unten"], &["Rampen herunter"])?;
+    // ---- a Leopard before the ramps, on the deck, tied down
+    sehen(c, "Leopard vor den Rampen", &mut |s| { hinein(s, slt::LAST); Ok(()) }, &["noch "], &["zu schwer", "verzurren"])?;
+    sehen(c, "Leopard oben, lose", &mut |s| slt::hinauf(s, slt::LAST).map(|_| ()), &["verzurren"], &["losmachen", "noch "])?;
+    sehen(c, "SLT, Leopard lose", &mut |s| { hinein(s, slt::ZUG); slt::klappen(s, false); Ok(()) }, &["nicht verzurrt", "lose", "Leopard 2"], &["Rampen hoch"])?;
+    sehen(c, "SLT, Leopard verzurrt", &mut |s| { slt::taste_b(s); lauf(s, 10, &slt::ruhe()); Ok(()) }, &["von 70 t", "verzurrt", "Leopard 2"], &["nicht verzurrt", "lose"])?;
+    sehen(c, "Tieflader mit Leopard", &mut |s| { hinein(s, slt::TIEF); Ok(()) }, &["aufgesattelt", "geladen: "], &["Bordwände", "Zum Anhängen"])?;
+    // ---- on foot beside it; the rope at a wreck
+    sehen(c, "zu Fuß am Tieflader", &mut |s| { let o = slt::lage(s, slt::TIEF).transform_point(Vec3::new(2.8, 0.1, 0.0)); slt::zu_fuss(s, o); Ok(()) }, &["Rampen herunter", "losmachen"], &["Bordwände"])?;
+    // ---- the pad's stick does what the hint says, all along the trailer and behind its ramps; away from it it takes the field glasses
+    let mut da = b.da.borrow_mut();
+    let bett = da.s.gefecht.as_ref().and_then(|g| g.panzer[slt::TIEF].bau.tiefbett.as_ref()).map(|b| (b.hals[1], b.bis, b.lang)).ok_or("der Tieflader hat kein Bett")?;
+    for (x, z, dort) in [(2.8, bett.0 + 0.3, true), (3.5, 0.0, true), (0.0, bett.1 + bett.2, true), (0.0, bett.1 + bett.2 + 12.0, false)] {
+        let o = slt::lage(&da.s, slt::TIEF).transform_point(Vec3::new(x, 0.1, z));
+        slt::hinstellen(&mut da.s, o);
+        lauf(&mut da.s, 10, &slt::ruhe());
+        let sagt = crate::slt_hud::hinweis(&da.s).is_some_and(|v| v.iter().any(|g| g.tasten == "T" && g.pad == "LS_drücken"));
+        let glas = crate::app::pad_glas(&da.s);
+        c.check(sagt == dort && glas != dort, || format!("zu Fuß bei x {x:.1}, z {z:.1} am Tieflader: der Hinweis nennt den Stick {sagt}, der Stick nimmt das Fernglas {glas}"));
+    }
+    Ok(())
 }
 
 /// the player's vehicle as the display has to show it (`cmd 33 K` in a script too): 0 whole, 1 some of it hurt, 2 just hit from the right and

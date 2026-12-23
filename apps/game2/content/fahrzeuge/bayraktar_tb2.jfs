@@ -1,0 +1,80 @@
+// (Munster) Die Drohne Bayraktar TB2, abgestellt auf dem Flugplatz.  Gruppen: rumpf und die Gelenke (Bezug: der Boden unter ihren Rädern), start (was dabei
+// steht: Keile, Bodenwagen mit Kabel, Tritt, Löscher); die Maße: bayraktar_tb2_masse.jfs.  Parameter: start=0 die Drohne allein, teile=1 jede Gruppe in
+// ihrem Bezug, gelenk_NAME=WERT ein Gelenk gestellt (Leerzeichen als _), zustand=beschaedigt nach einer Bruchlandung, bild=a,b nur diese Kameras,
+// passung=2 die Passung mit so vielen Millimetern statt der üblichen.
+let pm = import("panzer_material.jfs")
+let pb = import("panzer_bau.jfs")
+let om = import("bayraktar_tb2_material.jfs")
+let M = import("bayraktar_tb2_masse.jfs")
+let te = import("bayraktar_tb2_teile.jfs")
+let bo = import("bayraktar_tb2_boden.jfs")
+let wr = import("bayraktar_tb2_wrack.jfs")
+
+pm.all()
+om.all()
+model.name("Bayraktar TB2")
+
+// ---- die Passung: jede Gruppe in sich; ein Gelenk sitzt in dem, woran es hängt; Keile, Stecker und Rumpf berühren sich
+pb.passung()
+let P = float(params.get("passung", 4)) / 1000.0
+let alle = ["rumpf *", "start *"]
+for g in M.GELENKE { alle.push("gelenk ${g.name} *") }
+for a in alle { model.allow(a, a) }
+for g in M.GELENKE { model.allow("gelenk ${g.name} *", g.an == "rumpf" ? "rumpf *" : "gelenk ${g.an} *", P) }
+model.allow("start *", "rumpf *", P)
+model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+
+let teile = int(params.get("teile", 0)) == 1
+let mit_start = int(params.get("start", 1)) == 1
+let zustand = params.get("zustand", "heil")
+let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
+let hier = fn(m) { return m }
+if zustand != "heil" {
+  assert(zustand == "beschaedigt", "zustand: die Bayraktar TB2 gibt es nur heil und beschaedigt")
+  setze(wr.wrack(), hier)
+} else {
+  setze(te.rumpf(), hier)
+  for g in M.GELENKE {
+    let q = g
+    let kette = [g]
+    while q.an != "rumpf" { q = [k for k in M.GELENKE if k.name == q.an][0]; kette.push(q) }
+    setze(te.gelenk(g.name), fn(m) {
+      if teile { return m }
+      let r = m
+      for k in kette { let w = float(params.get("gelenk_${k.name.replace(" ", "_")}", k.ruhe)); r = r.rotate(w, vec(k.achse)).move(k.ort[0], k.ort[1], k.ort[2]) }
+      return r
+    })
+  }
+  if mit_start { setze(bo.start(), hier) }
+}
+
+let nur = params.get("bild", "")
+let kam = fn(n, a, z, fov) { if nur == "" || ",${nur},".contains(",${n},") { model.camera(n, a, z, fov, 1600, 1000) } }
+if zustand == "heil" {
+  kam("schraeg", [6.4, 3.4, 7.2], [0.2, 0.75, -0.1], 42)
+  kam("spieler", [4.2, 1.7, 5.6], [0.2, 0.95, 0.6], 50)
+  kam("seite", [22.0, 1.35, -0.2], [0.0, 1.05, -0.2], 19)
+  kam("vorn", [0.0, 1.5, 19.0], [0.0, 1.05, 0.0], 24)
+  kam("oben", [0.01, 18.0, -0.2], [0.0, 0.0, -0.2], 42)
+  kam("hinten", [-4.4, 2.5, -6.2], [0.0, 1.05, -0.6], 44)
+  kam("nase", [1.70, 1.35, 4.40], [0.05, 0.85, 2.20], 36)
+  kam("kamera", [0.85, 0.62, 3.10], [0.0, 0.50, 2.05], 34)
+  kam("fach", [-1.25, 2.15, 2.15], [0.0, 1.10, 1.35], 36)
+  kam("motor", [1.45, 1.75, -2.55], [0.0, 1.05, -0.85], 38)
+  kam("fahrwerk", [1.90, 0.55, 0.60], [0.55, 0.40, -0.30], 38)
+  kam("bugrad", [0.95, 0.45, 1.75], [0.0, 0.32, 1.20], 34)
+  kam("lasten", [3.05, 1.00, 1.45], [1.70, 1.05, 0.0], 38)
+  kam("leitwerk", [2.70, 2.15, -4.60], [0.30, 1.65, -3.00], 36)
+  kam("spitze", [6.60, 1.95, 1.60], [5.45, 1.38, 0.05], 36)
+  kam("wagen", [0.35, 1.45, 3.05], [1.65, 0.50, 1.75], 40)
+  kam("tritt", [-2.10, 1.05, 2.40], [-0.75, 0.40, 1.35], 36)
+  kam("unten", [1.5, 0.12, 2.9], [0.0, 0.85, 0.2], 52)
+} else {
+  kam("schraeg", [6.6, 3.8, 7.4], [0.2, 0.5, -0.1], 46)
+  kam("spieler", [4.4, 1.7, 5.4], [0.2, 0.7, 0.2], 54)
+  kam("rechts", [-6.6, 2.4, 4.8], [-0.4, 0.5, 0.0], 48)
+  kam("hinten", [3.4, 2.3, -6.2], [0.2, 0.7, -0.6], 46)
+  kam("bruch", [3.6, 1.6, 2.3], [1.9, 0.75, 0.0], 40)
+  kam("oben", [0.01, 18.0, -0.2], [0.0, 0.0, -0.2], 44)
+}
+model.budget(90000)

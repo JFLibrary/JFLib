@@ -1,0 +1,115 @@
+// (Munster, die Modellliste) Das Regal der Drohnenkisten neben der Waffenausgabe: sechs Stahlstützen, zwei Böden aus Bohlen, hinten eine Wand aus Brettern, darüber ein kleines
+// Pultdach aus demselben Blech, unter seiner Kante eine aufgerollte Plane.  5,4 x 0,75 m ohne den Dachüberstand; acht Kisten (../geraet/drohnenkiste.jfs) stehen nebeneinander,
+// vier auf jedem Boden: wo, sagt kistenregal_masse.jfs (PLAETZE).  Das Modell ist leer, was darin steht, stellt das Spiel hinein.
+//   modeltool kistenregal.jfs --out DIR --cameras --tex 512 --pruefen        boden=0: ohne den Beton darunter (steht es auf dem der Waffenausgabe)
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let M = import("kistenregal_masse.jfs")
+let kasten = w.kasten
+model.name("Kistenregal")
+mat.nimm(["platten", "stahl", "stahl_dunkel", "blech_dach", "zink", "sperrholz", "scheibe_oliv", "leuchte"])
+model.material("wand_hell", {texture: "boards", color: "#b3a482", color2: "#a08f6c", tile: 1.2, count: 8, wear: 0.35, seed: 32})     // (wie an der Waffenausgabe)
+model.material("plane_oliv", {texture: "linen", color: "#5a6043", tile: 0.4, wear: 0.4, count: 48, seed: 33})
+let s = b.neu()
+let G = 0.06                       // die Oberseite des Betons
+if int(params.get("boden", 1)) == 1 { let q = M.BETON; b.dazu(s, "boden", "platten", kasten(q[0], q[1], q[2], q[3], q[4], q[5])) }
+
+fn kreis(r, n) { return [[r * math.cos_deg(360.0 * k / n + 15.0), r * math.sin_deg(360.0 * k / n + 15.0)] for k in 0..n] }
+
+// ---- das Dach: vorn höher
+let HH = 1.97
+let HV = 2.11
+let hoch = fn(z) { return HH + (HV - HH) * (z + 0.35) / 0.70 }
+let neig = math.atan2(HV - HH, 0.70) * 180.0 / math.pi
+let auf = fn(m) { return m.rotate_x(-neig).move(0, hoch(0.0), 0) }
+
+// ---- die Stützen mit ihren Fußplatten und Ankern
+let XS = [-2.665, 0.0, 2.665]
+for q in M.STUETZEN {
+  b.dazu(s, "stuetze", "stahl", kasten(q[0] - 0.025, G + 0.0115, q[1] - 0.025, q[0] + 0.025, hoch(q[1]) - 0.0795, q[1] + 0.025, 0.005))
+  b.dazu(s, "fussplatte", "stahl_dunkel", kasten(q[0] - 0.025 - (q[0] > 0.1 ? 0.0 : 0.045), G, q[1] - 0.045, q[0] + 0.025 + (q[0] < -0.1 ? 0.0 : 0.045), G + 0.012, q[1] + 0.045, 0.003))
+  for d in [-1.0, 1.0] { if d * q[0] < 0.1 { b.dazu(s, "bolzen", "zink", geom.cylinder(0.010, 0.006, 6).move(q[0] + d * 0.048, G + 0.0105, q[1])) } }
+}
+
+// die Maserung läuft die Bohle entlang, jede an einer anderen Stelle des Holzes
+fn maser(m, k) { return m.move(0.37 * k, 0, 0.23 * k).uv(1.0).move(-0.37 * k, 0, -0.23 * k) }
+
+// ---- zwei Böden: vorn und hinten ein Rahmen, dazwischen Querträger, darauf vier Bohlen je Feld
+for i in 0..2 {
+  let y = M.BOEDEN[i]
+  let u = y - 0.035                // die Unterseite der Bohlen
+  let h = i == 0 ? 0.038 : 0.065   // (unten bleibt nur wenig über dem Beton)
+  for x in XS { b.dazu(s, "traeger", "stahl", kasten(x - 0.020, u - h, -0.326, x + 0.020, u, 0.326, 0.003)) }
+  for f in [[-2.640, -0.025], [0.025, 2.640]] {
+    // der Rahmen steckt in den Stützen, vorn schließt er mit ihnen ab
+    for z in [-0.350, 0.350] { b.dazu(s, "rahmen", "stahl", kasten(f[0] - 0.002, u - h, z - 0.020, f[1] + 0.002, z > 0.0 ? y - 0.004 : u, z + 0.020, 0.004)) }
+    for k in 1..4 { let x = f[0] + (f[1] - f[0]) * k / 4.0; b.dazu(s, "traeger", "stahl", kasten(x - 0.015, u - h + 0.004, -0.332, x + 0.015, u, 0.332)) }
+    for k in 0..4 {
+      let z = -0.296 + 0.1562 * k
+      b.dazu(s, "bohlen", "sperrholz", maser(kasten(f[0] + 0.004 + 0.003 * (k % 2), u - 0.001, z, f[1] - 0.004 - 0.003 * ((k + 1) % 2), y, z + 0.150, 0.004), k + 4 * i))
+    }
+  }
+  // Schrauben vorn an jeder Stütze
+  for x in XS { for d in [-0.012, 0.012] { b.dazu(s, "schrauben", "zink", geom.cylinder(0.0065, 0.008, 6).rotate_x(90).move(x + d, u - h / 2 + d * 0.8, 0.3735)) } }
+}
+// unter jedem Platz vorn am Rahmen ein leeres Schild
+for p in M.PLAETZE {
+  let y = p.ort[1] < 0.5 ? 0.112 : 1.000
+  b.dazu(s, "schild", "zink", kasten(p.ort[0] - 0.070, y - 0.016, 0.369, p.ort[0] + 0.070, y + 0.016, 0.3735, 0.0012))
+}
+
+// ---- hinten die Wand aus Brettern mit Leisten, wie an der Waffenausgabe; an den Enden je ein Kreuz aus Flachstahl
+// (zwei Felder: zwischen ihnen gehen die Querträger des oberen Bodens nach hinten durch)
+for q in [[0.152, 0.945], [1.052, 1.796]] {
+  b.dazu(s, "wand", "wand_hell", kasten(-2.686, q[0], M.WAND[0], 2.686, q[1], M.WAND[1]))
+  for x in [-2.666, -1.3325, 0.0, 1.3325, 2.666] { b.dazu(s, "leiste", "scheibe_oliv", kasten(x - 0.020, q[0], M.WAND[1] - 0.001, x + 0.020, q[1], M.WAND[1] + 0.012, 0.003)) }
+}
+b.dazu(s, "wand rand", "stahl_dunkel", kasten(-2.686, 1.795, -0.3245, 2.686, 1.830, -0.288, 0.004))
+for d in [-1.0, 1.0] {
+  for q in [[0.22, 0.95], [1.08, 1.80]] {
+    let x = d * 2.6923
+    b.dazu(s, "kreuz", "stahl_dunkel", geom.sweep(profile.rect(0.0045, 0.030), [[x, q[0], -0.350], [x, q[1], 0.350]], false, 30))
+    b.dazu(s, "kreuz", "stahl_dunkel", geom.sweep(profile.rect(0.0045, 0.030), [[x + d * 0.0043, q[1], -0.350], [x + d * 0.0043, q[0], 0.350]], false, 30))
+    for e in [[q[1] - 0.012, -0.340], [q[0] + 0.012, 0.340]] { b.dazu(s, "kreuz schrauben", "zink", geom.cylinder(0.0075, 0.0105, 6).rotate_z(-90).move(d > 0.0 ? 2.6895 : -2.7000, e[0], e[1])) }
+  }
+}
+
+// ---- das Dach: Rähme, Sparren, Blech, die Blende vorn, die Rinne hinten
+for z in [-0.35, 0.35] { b.dazu(s, "raehm", "stahl", kasten(-2.80, hoch(z) - 0.080, z - 0.030, 2.80, hoch(z), z + 0.030, 0.005)) }
+for x in [-2.76, -1.38, 0.0, 1.38, 2.76] { b.dazu(s, "sparren", "stahl", auf(kasten(x - 0.025, -0.004, -0.52, x + 0.025, 0.056, 0.70, 0.004))) }
+b.dazu(s, "dach", "blech_dach", auf(kasten(-2.87, 0.053, -0.56, 2.87, 0.078, 0.715)))
+b.dazu(s, "blende", "scheibe_oliv", auf(kasten(-2.88, -0.030, 0.714, 2.88, 0.095, 0.736, 0.004)))
+b.rinne(s, -2.87, 2.87, hoch(-0.56) + 0.060, -0.545, -1)
+b.fallrohr(s, 2.80, -0.610, G, hoch(-0.56) + 0.010)
+// eine Leuchte je Feld, vorn unter den Sparren
+for x in [-1.38, 1.38] {
+  b.dazu(s, "lampe kasten", "stahl_dunkel", kasten(x - 0.42, hoch(0.15) - 0.050, 0.150, x + 0.42, hoch(0.15) - 0.003, 0.260, 0.005))
+  b.dazu(s, "lampe", "leuchte", kasten(x - 0.40, hoch(0.15) - 0.072, 0.165, x + 0.40, hoch(0.15) - 0.0495, 0.245, 0.008))
+}
+// die Plane, aufgerollt an der Blende, mit drei Riemen
+let py = hoch(0.62) - 0.075
+b.dazu(s, "plane", "plane_oliv", geom.cylinder(0.052, 5.30, 12).rotate_z(-90).move(-2.65, py, 0.62))
+for x in [-2.10, 0.16, 2.10] { b.dazu(s, "plane riemen", "stahl_dunkel", geom.region([kreis(0.0580, 12), kreis(0.0505, 12)], 0.035, {}).rotate_y(90).move(x - 0.0175, py, 0.62)) }
+for x in [-2.60, -1.38, 0.0, 1.38, 2.60] { b.dazu(s, "plane halter", "stahl_dunkel", kasten(x - 0.010, py + 0.0505, 0.600, x + 0.010, hoch(0.60) + (math.abs(x) > 2.0 ? 0.0545 : -0.002), 0.640)) }
+
+b.fertig(s)
+b.regeln()
+model.allow("rinne*", ["*"], 0.02)
+model.allow("fallrohr*", ["*"], 0.02)
+model.allow("sparren", ["raehm", "dach", "blende"], 0.012)          // (auf die Rähme gekämmt)
+model.allow("traeger", ["rahmen", "traeger", "stuetze"], 0.024)     // (zwischen die Rahmen geschweißt)
+model.allow("rahmen", "stuetze", 0.003)
+model.allow("dach", "blende", 0.003)
+model.allow("kreuz schrauben", ["kreuz", "stuetze"], 0.006)
+model.allow("leiste", ["wand", "wand rand"], 0.002)
+model.allow("lampe*", ["lampe*", "sparren"], 0.004)
+model.allow("plane*", ["plane*", "sparren", "dach"], 0.006)
+// (das äußere Flacheisen jedes Kreuzes liegt auf dem inneren und hängt an seinen Schrauben; Bohlen liegen auf ihren Trägern, Rähme, Blende und Plane laufen über ihre Halter hinaus)
+model.exempt(["kreuz", "bohlen", "raehm", "blende", "plane", "lampe kasten", "rinne", "fallrohr"], ["free_end"])
+model.budget(6000)
+model.expect_fit()
+model.camera("vorn", [1.2, 1.70, 5.6], [0.0, 1.02, 0.0], 46, 1600, 900)
+model.camera("schraeg", [-3.9, 1.75, 3.3], [-0.5, 0.95, 0.0], 50, 1600, 900)
+model.camera("hinten", [3.6, 2.6, -4.2], [0.0, 0.95, 0.0], 48, 1600, 900)
+model.camera("nah", [-0.75, 1.62, 1.75], [-1.35, 1.05, 0.1], 52, 1600, 900)

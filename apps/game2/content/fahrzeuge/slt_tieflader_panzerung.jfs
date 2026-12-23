@@ -1,0 +1,20 @@
+// (Munster) Bleche des Tiefladers (PANZER.md), in Millimetern: ein schwerer Rahmen, ein Deck, der Hals.  Nichts daran ist Panzerung, nichts kann
+// ausfallen als seine Reifen.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -1.650, bis: 1.650, punkte: [[-4.950, 1.090], [4.760, 1.090], [4.760, 1.216], [-4.950, 1.216]],
+   platten: ["Deck", "Deck", "Deck", "Deck"], dicke: [10, 12, 14, 12], seite: 12, seitenname: "Deck"},
+  {gruppe: "wanne", art: "zy", von: -0.620, bis: 0.620, punkte: [[-5.050, 0.640], [4.700, 0.640], [4.700, 1.090], [-5.050, 1.090]],
+   platten: ["Rahmen", "Heckträger", "Rahmen", "Rahmen"], dicke: [12, 12, 12, 12], seite: 12, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -1.630, bis: 1.630, punkte: [[4.660, 0.640], [4.750, 0.640], [4.750, 1.090], [4.660, 1.090]],
+   platten: ["Heckträger", "Heckträger", "Heckträger", "Heckträger"], dicke: [10, 10, 10, 10], seite: 10, seitenname: "Heckträger"},
+  {gruppe: "wanne", art: "zy", von: -1.640, bis: 1.640, punkte: [[-5.560, 0.780], [-4.950, 0.780], [-4.950, 1.214], [-5.560, 1.214]],
+   platten: ["Eckkasten", "Eckkasten", "Eckkasten", "Eckkasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Eckkasten"},
+  // ---- der Hals: sein Fuß, das schräge Stück, das gerade
+  {gruppe: "wanne", art: "zy", von: -0.720, bis: 0.720, punkte: [[-5.560, 0.760], [-5.050, 0.760], [-5.050, 1.220], [-5.500, 1.360]],
+   platten: ["Hals", "Hals", "Hals", "Hals"], dicke: [14, 14, 14, 14], seite: 14, seitenname: "Hals"},
+  {gruppe: "wanne", art: "zy", von: -0.720, bis: 0.720, punkte: [[-5.560, 0.760], [-5.500, 1.360], [-6.300, 1.950], [-6.300, 1.606]],
+   platten: ["Hals", "Hals", "Hals", "Hals"], dicke: [14, 14, 14, 14], seite: 14, seitenname: "Hals"},
+  {gruppe: "wanne", art: "zy", von: -0.720, bis: 0.720, punkte: [[-9.900, 1.606], [-6.300, 1.606], [-6.300, 1.950], [-9.600, 1.950], [-9.900, 1.760]],
+   platten: ["Hals", "Hals", "Hals", "Hals", "Hals"], dicke: [14, 14, 14, 14, 14], seite: 14, seitenname: "Hals"},
+]
+let MODULE = []

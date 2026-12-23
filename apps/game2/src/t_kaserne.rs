@@ -31,7 +31,7 @@ type P = [f64; 2];
 type Ding = (&'static str, f64, f64, f64);
 
 pub fn run(c: &mut Ctx) {
-    let nur = crate::arg("--teil");
+    let nur = crate::nur_teil();
     let will = |n: &str| nur.as_deref().is_none_or(|v| v.split(',').any(|v| v == n));
     let mut alle = || -> Result<(), String> {
         let g = crate::app::munster_gelaende();
