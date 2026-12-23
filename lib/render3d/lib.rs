@@ -1689,9 +1689,14 @@ impl Renderer {
     /// (GAME2 L2) the texture arrays and the meshes' pools made as small as what they hold and an eighth more (4 layers, 64 Ki
     /// elements at least): for a world that puts up all it draws at once and keeps it (game 2's training area), where growing
     /// by doubling left up to half of each empty.  Each that shrinks is made anew, what it holds copied on the GPU (ids, layers
-    /// and places stay); what comes beyond the room grows it again as before.  -> bytes of GPU memory freed
+    /// and places stay); what comes beyond the room grows it again as before.  It waits for the GPU after each one, so that the
+    /// old one is gone before the next is made: without that nearly all of them were there twice for a moment (game 2's training
+    /// area: 4.8 GB, 7.1 GB while it trimmed), and a card of 8 GB had no room for it (the browser cannot wait: there they go
+    /// when its event loop comes).  -> bytes of GPU memory freed
     pub fn trim(&mut self) -> Result<u64> {
         let dev = self.dev.clone();
+        // (what loading left behind first)
+        let _ = dev.wait_idle();
         let mut freed = self.textures.trim(&dev)?;
         for p in [&mut self.vertices, &mut self.indices16, &mut self.indices32] {
             let b = p.trim(&dev, 64 << 10)?;
@@ -1699,6 +1704,7 @@ impl Renderer {
                 freed += b;
                 // (the pools are bound: scenes make their groups again)
                 self.bindings_gen += 1;
+                let _ = dev.wait_idle();
             }
         }
         Ok(freed)

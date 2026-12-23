@@ -65,7 +65,8 @@ for i in &imported.instances { scene.add(*i)?; }
   Schatten](#werfer-der-schatten-game2-welle-4b)); `Renderer::add_impostor(&ImpostorBake)`, `is_impostor(mesh)`,
   `render3d::impostor::{bake, ImpostorPart, ImpostorBake, IMPOSTOR_ATLAS_MAX, hemi_oct_dir, frame_dir, frame_axes}`
   ([Impostoren](#impostoren-game2-welle-4b)); `Renderer::reserve_textures(size, srgb, layers)` (Platz in den Arrays vorweg: ein
-  Array wächst durch Kopieren aller Ebenen); `VS_IMPOSTOR_SPV`, `FS_IMPOSTOR_SPV`, `VS_IMPOSTOR_SHADOW_SPV`, `FS_IMPOSTOR_SHADOW_SPV`,
+  Array wächst durch Kopieren aller Ebenen), `Renderer::trim()` (Arrays und Pools so klein wie ihr Inhalt; wartet nach jedem auf die
+  GPU, damit nie alle zugleich doppelt daliegen: der Übungsplatz von `game2` lud sonst auf 8 GB nicht mehr); `VS_IMPOSTOR_SPV`, `FS_IMPOSTOR_SPV`, `VS_IMPOSTOR_SHADOW_SPV`, `FS_IMPOSTOR_SHADOW_SPV`,
   `FS_LOOK_IMPOSTOR_SPV`, `FS_LOOK_SPLIT_IMPOSTOR_SPV`.
 - **(GAME2 Welle 5) Das ruhige Bild** ([Zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5),
   [Texturen unter flachem Winkel](#texturen-unter-flachem-winkel-glanz-in-der-ferne-game2-welle-5)): `Antialias::Temporal`,
