@@ -420,6 +420,8 @@ pub struct Panzer {
     pub(crate) lenkt_bis: [f64; 2],
     /// how steeply it points up (the sine)
     pub(crate) steigt: f64,
+    /// the foot is on the brake: that is on every wheel, the motor's and the others
+    pub(crate) fussbremse: bool,
     /// how far askew its tail runs (radians, + to the left)
     pub(crate) schraeg: f64,
     /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
@@ -591,6 +593,7 @@ impl Panzer {
             lenk: 0.0,
             griff_boden: 1.0,
             handbremse: 0.0,
+            fussbremse: false,
             schraeg: 0.0,
             steigt: 0.0,
             schritt: f64::INFINITY,
@@ -1194,6 +1197,7 @@ impl Panzer {
         let soll = if self.mast_haelt() { clamp(soll, -crate::mast::SCHRITT, crate::mast::SCHRITT) } else { soll };
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
         let gegen = soll * self.fahrt < -1e-9 || b.bremse || self.fahrt.abs() > self.schritt + 0.2;
+        self.fussbremse = gegen;
         let rate = if gegen {
             // (a forklift brakes so that a box on another stays there)
             if self.bau.gabel.is_some() { 0.7 * BREMSE } else if self.bau.antrieb == Antrieb::Rad { 1.5 * BREMSE * if self.bau.sattel { 0.42 + 0.58 * zieht } else { 1.0 } } else { BREMSE }

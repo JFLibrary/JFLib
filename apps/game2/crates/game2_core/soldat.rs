@@ -47,6 +47,8 @@ pub const GLAS: usize = WAFFEN.len();
 pub const GLASHALTUNG_JFS: &str = include_str!("../../content/militaer/glashaltung.jfs");
 /// the drones' boxes in both his hands, after the field glasses: the first one's number (the order of drohnenkiste.rs' ARTEN)
 pub const KISTE: usize = GLAS + 1;
+/// so much of its length an arm stretches after a box he carries
+const ARM_REICHT: f64 = 0.998;
 pub const KISTENHALTUNG_JFS: &str = include_str!("../../content/militaer/kistenhaltung.jfs");
 /// the stances' clips: kneeling, walking crouched, lying, crawling, lying down from standing and from kneeling
 const CLIPS: [&str; 6] = ["hocken", "hockgang", "liegen", "kriechen", "hinlegen", "hocken_liegen"];
@@ -399,7 +401,8 @@ impl Haltungen {
         }
     }
 
-    /// both hands to box `k` where it is (`schub`: the root's place): the walk moves the shoulders, not the box
+    /// both hands to box `k` where it is (`schub`: the root's place): the walk moves the shoulders, not the box.  Where they rise so far that the
+    /// arms are too short for it, it comes after the hands: it is drawn in the right one (waffe_iso)
     fn an_die_kiste(&self, k: usize, sk: &Skeleton, st: &Stand, schub: Vec3, out: &mut Pose, model: &mut [Transform]) {
         let (Some(ort), Some(g)) = (self.kisten.get(k), self.griffe.get(KISTE + k)) else { return };
         let [y, z] = kistenort(ort, st);
@@ -407,7 +410,26 @@ impl Haltungen {
         // (the left hand the mirror image of the right one)
         let (p, q) = (rechts.pos, rechts.rot);
         let links = Iso::new(Vec3::new(-p.x, p.y, p.z), Quat::new(q.x, -q.y, -q.z, q.w));
-        for (arm, hand) in self.arme.iter().zip([rechts, links]) {
+        let haende = [rechts, links];
+        // ---- how far the box comes after them: towards the shoulders until both arms reach it
+        let mut nach = Vec3::ZERO;
+        for _ in 0..24 {
+            let mut fehlt = Vec3::ZERO;
+            for (arm, hand) in self.arme.iter().zip(&haende) {
+                let (a, b, c) = (model[arm.upper].pos, model[arm.lower].pos, model[arm.end].pos);
+                let d = hand.pos + nach - a;
+                let (weit, lang) = (d.length(), ARM_REICHT * ((b - a).length() + (c - b).length()));
+                if weit > lang {
+                    fehlt += d * ((lang - weit) / weit);
+                }
+            }
+            if fehlt.length() < 1e-4 {
+                break;
+            }
+            // (straight before him it stays: both arms alike)
+            nach += Vec3::new(0.0, fehlt.y, fehlt.z) * 0.6;
+        }
+        for (arm, hand) in self.arme.iter().zip(haende.map(|h| Iso::new(h.pos + nach, h.rot))) {
             let ellbogen = model[arm.lower].pos;
             if two_bone(sk, out, model, *arm, hand.pos, ellbogen, 1.0).is_ok() {
                 out.local[arm.end].rot = model[arm.lower].rot.conjugate().mul(hand.rot).normalize();
