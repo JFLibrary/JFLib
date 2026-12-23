@@ -343,6 +343,9 @@ fn ausstoss(c: &mut Ctx) -> Result<(), String> {
     let tor = |z: f64| vorn.y + (hinten.y - vorn.y) * (z - vorn.z) / (hinten.z - vorn.z);
     // (half its width between the edges)
     let weit = |z: f64| if z > -12.2 { 1.59 + 0.10 * (z + 10.0) } else { 1.37 + 0.141 * (z + 12.2) };
+    // (the rule's own limit, whatever kinds there are)
+    let grenze = tor(ende.z - 1.0 - 0.9) - raum.boden - raum.hoch_abwurf;
+    c.check(grenze > 0.1, || format!("{n}: was gerade noch fallen darf, streift das Tor: {grenze:.2} m"));
     let mut arten = 0;
     for w in Bauart::alle()?.iter().filter(|w| raum.passt(w)) {
         arten += 1;
@@ -351,7 +354,8 @@ fn ausstoss(c: &mut Ctx) -> Result<(), String> {
         let luft = tor(ende.z - 1.0 - 0.9) - hoch;
         let seite = weit(ende.z - 0.5 - w.halb.z + w.mitte.z) - w.halb.x - 0.1;
         c.note(&format!("{n}: {} rollt hinaus, {luft:.2} m unter dem Tor, {seite:.2} m neben der Plattform", w.art.name()));
-        c.check(luft > 0.1, || format!("{n}: {} streift das Tor: {luft:.2} m", w.art.name()));
+        // (what is carried only and unloaded on the ground, over the lowered ramp, never passes under it like this)
+        c.check(luft > 0.1 || !raum.faellt_frei(w), || format!("{n}: {} streift das Tor: {luft:.2} m", w.art.name()));
         // (what is too wide back there is carried, not dropped, and a floating bridge's link; so is what is too tall for the roof that falls behind it: t_abwurf.rs measures that)
         let unter = raum.rumpf_abwurf.is_none_or(|[oben, je]| w.mitte.y + w.halb.y <= oben - je * w.halb.z);
         c.check((seite > 0.03 && unter && w.ponton.is_none()) == raum.faellt_frei(w), || format!("{n}: {} neben der Kante der Öffnung {seite:.2} m, niedrig genug: {unter}, fällt frei: {}", w.art.name(), raum.faellt_frei(w)));
