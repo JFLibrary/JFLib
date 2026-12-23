@@ -10,6 +10,7 @@
 //   nichts     one's own, behind a wood, behind a hill, in a cloud of smoke: nothing
 //   besatzung  while the player drives his observer sweeps the head by himself and reports
 //   nebel      the smoke leaves the hull's corners, wherever the turret points
+//   wende      crews on wheels whose way begins behind them drive round to it
 //   gefecht    a crew of its own: it looks for a place, the mast goes out there, it reports to the player's side and lives
 
 use alloc::format;
@@ -36,14 +37,15 @@ const FREI: [f64; 2] = [-60.0, 700.0];
 
 pub fn run(c: &mut Ctx) {
     let g = crate::app::munster_gelaende();
-    for (name, f) in [("technik", technik as fn(&mut Ctx, &Arc<Gelaende>) -> Result<(), String>), ("fahren", fahren), ("blick", blick), ("kuppe", kuppe), ("nichts", nichts), ("besatzung", besatzung), ("nebel", nebel), ("gefecht", gefecht)] {
+    for (name, f) in [("technik", technik as fn(&mut Ctx, &Arc<Gelaende>) -> Result<(), String>), ("fahren", fahren), ("blick", blick), ("kuppe", kuppe), ("nichts", nichts), ("besatzung", besatzung), ("nebel", nebel), ("wende", wende), ("gefecht", gefecht)] {
         if let Err(e) = f(c, &g) {
             c.check(false, || format!("{name}: {e}"));
         }
     }
 }
 
-/// the yaw that looks from one place to the other
+/// the way from one place to the other (rad: 0 along +z, to the left positive); a vehicle that shall look along it stands with the yaw of the
+/// way back (panzer.rs `lage_von`: a yaw of 0 looks along -z)
 pub fn richtung(a: [f64; 2], b: [f64; 2]) -> f64 {
     atan2(b[0] - a[0], b[1] - a[1])
 }
@@ -52,9 +54,9 @@ pub fn richtung(a: [f64; 2], b: [f64; 2]) -> f64 {
 fn neu(g: &Arc<Gelaende>, a: [f64; 2], b: [f64; 2], andere: &[(Art, [f64; 2], u8)]) -> Result<Spiel, String> {
     let mut s = crate::t_handwaffen::spiel(g, "g95", "p8")?;
     let o = |p: [f64; 2], gier: f64| (Vec3::new(p[0], g.hoehe(p[0], p[1]) + 0.05, p[1]), gier);
-    s.panzer_dazu(Art::Fennek, o(a, richtung(a, b)), o(a, richtung(a, b)));
+    s.panzer_dazu(Art::Fennek, o(a, richtung(b, a)), o(a, richtung(b, a)));
     for &(art, p, seite) in andere {
-        s.panzer_dazu(art, o(p, richtung(p, a)), o(p, richtung(p, a)));
+        s.panzer_dazu(art, o(p, richtung(a, p)), o(p, richtung(a, p)));
         if let Some(x) = s.gefecht.as_mut() {
             x.partei(seite);
         }
@@ -250,7 +252,7 @@ fn fahren(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // (round to it from both sides: it stops there)
     let mut an = [false; 2];
     for r in [1.0, -1.0] {
-        for _ in 0..900 {
+        for _ in 0..3600 {
             s.tick(&Eingabe { seite: r, ..NICHTS });
             durch |= ab(&s).abs() < halb - 0.01;
             an[usize::from(ab(&s) > 0.0)] |= ab(&s).abs() < halb + 0.01;
@@ -473,11 +475,36 @@ fn nebel(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     Ok(())
 }
 
+/// crews on wheels whose way begins behind them: they drive round to it, they cannot turn standing (panzer_ki.rs `dreht_im_stand`)
+fn wende(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    for art in [Art::Boxer, Art::Hmmwv, Art::Fennek] {
+        let mut s = crate::t_handwaffen::spiel(g, "g95", "p8")?;
+        for (a, x, z, seite) in [(Art::Leopard, 300.0, 700.0, 0), (art, 0.0, 560.0, 0), (Art::T90M, -40.0, -560.0, 1)] {
+            let [x, z] = g.freier_platz(x, z);
+            // (its own side stands with its back to the others)
+            let o = (Vec3::new(x, g.hoehe(x, z) + 0.05, z), core::f64::consts::PI);
+            s.panzer_dazu(a, o, o);
+            if let Some(g) = s.gefecht.as_mut() {
+                g.partei(seite);
+            }
+        }
+        s.benutzen("panzer:0");
+        s.tick(&Eingabe { gefecht: true, ..NICHTS });
+        let ort = |s: &Spiel| s.gefecht.as_ref().and_then(|g| g.panzer.get(1)).map(|p: &Panzer| p.lage(&s.sim).pos);
+        let start = ort(&s).ok_or("kein Fahrzeug")?;
+        lauf(&mut s, 60 * 30, &NICHTS);
+        let weit = ort(&s).map_or(0.0, |o| (o - start).length());
+        c.check(weit > 40.0, || format!("{art:?}: der Weg beginnt hinter ihm, nach 30 s ist er {weit:.0} m weit"));
+        c.note(&format!("{art:?}, mit dem Rücken zum Weg: nach 30 s {weit:.0} m weit"));
+    }
+    Ok(())
+}
+
 fn gefecht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = crate::t_handwaffen::spiel(g, "g95", "p8")?;
     let mut dazu = |art: Art, x: f64, z: f64, seite: u8| {
         let [x, z] = g.freier_platz(x, z);
-        let o = (Vec3::new(x, g.hoehe(x, z) + 0.05, z), if seite == 0 { core::f64::consts::PI } else { 0.0 });
+        let o = (Vec3::new(x, g.hoehe(x, z) + 0.05, z), if seite == 0 { 0.0 } else { core::f64::consts::PI });
         s.panzer_dazu(art, o, o);
         if let Some(g) = s.gefecht.as_mut() {
             g.partei(seite);
@@ -498,7 +525,7 @@ fn gefecht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let werte = crate::flag("--werte");
     for n in 0..60 * 150u32 {
         s.tick(&NICHTS);
-        if werte && n % 120 == 0 {
+        if werte && n % 300 == 0 {
             if let Some(g) = &s.gefecht {
                 let (p, k) = (&g.panzer[1], &g.ki[1]);
                 let l = p.lage(&s.sim).pos;

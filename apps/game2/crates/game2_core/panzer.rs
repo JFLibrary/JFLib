@@ -267,8 +267,8 @@ pub struct Auftrag {
     /// smoke; a howitzer's place to fire at
     pub nebel: bool,
     pub bogen: Option<Vec3>,
-    /// the observation head's mast out (mast.rs)
-    pub mast: bool,
+    /// the observation head's mast out (mast.rs): where its observer looks, to the left of the car's bearing (rad)
+    pub mast: Option<f64>,
 }
 
 /// whose hands are on it
