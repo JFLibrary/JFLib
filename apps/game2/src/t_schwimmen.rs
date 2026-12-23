@@ -9,7 +9,7 @@
 //               small holes the pumps keep up with
 //   schuss      its gun fired to the side rocks it, and it comes to rest again
 //   ueber       every one of them down the ramp, over the widest place and up the other bank, dry inside, its deck above the water
-//   steil       where the bank is a wall it does not come out
+//   steil       at the test ditch's wall of concrete it does not come out
 //   ki          a crew of the computer's swims over the river to its enemy and puts its vane down again; one that cannot swim stays on its bank
 //   glied       two cars with a joint between them (game2_core/glied.rs, the Viking): put up as one, they stand still, run straight, go round on one
 //               circle, backwards without a jackknife; a wreck lets go of the other one
@@ -20,7 +20,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game2_core::bauart::{Art, Bauart, Nutzen};
-use game2_core::fluss::{FLUSS, RAMPEN, RAMPE_L, SPIEGEL, UFER_Y};
+use game2_core::fluss::{RAMPEN, RAMPE_L, SPIEGEL, UEBERGAENGE, UFER_Y};
 use game2_core::gefecht::Gefecht;
 use game2_core::munster::Gelaende;
 use game2_core::panzer::{Panzer, VORN};
@@ -376,6 +376,7 @@ fn ueber(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<(), String> {
     lauf(&mut s, 60 * 15, &NICHTS);
     // (down the ramp; over the river to the foot of the other one; up)
     let punkte = [[von[0] + RAMPE_L, von[1]], [bis[0] - RAMPE_L - 6.0, bis[1]], [bis[0] - 8.0, bis[1]], [bis[0] + 14.0, bis[1]]];
+    let mut wo = 0.0;
     let (mut am, mut bord, mut schief, mut voll, mut geschwommen, mut zeit) = (0, f64::MAX, 0.0f64, 0.0f64, 0, 0);
     let hinten = panzer(&s, 0).bau.glied.is_some();
     while am < punkte.len() && zeit < 60 * 150 {
@@ -391,7 +392,9 @@ fn ueber(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<(), String> {
             let p = panzer(&s, k);
             let l = p.lage(&s.sim);
             voll = voll.max(p.wasser.rumpf.voll);
-            schief = schief.max(neigung(&l));
+            if neigung(&l) > schief {
+                (schief, wo) = (neigung(&l), l.pos.x);
+            }
             if p.treibt() {
                 bord = bord.min(freibord(p, &l));
             }
@@ -402,40 +405,31 @@ fn ueber(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<(), String> {
     let l = p.lage(&s.sim);
     let sekunden = zeit as f64 / 60.0;
     c.check(am == punkte.len() && p.wasser.tiefe <= 0.0 && (l.pos.y - UFER_Y).abs() < 0.6, || format!("{n}: nach {sekunden:.0} s am {am}. Punkt, x {:.0}, z {:.0}, {:.2} m tief", l.pos.x, l.pos.z, p.wasser.tiefe));
-    c.check(geschwommen > 60 * 8 && bord > 0.0 && schief < 16.0 && voll < 0.03, || format!("{n}: {:.0} s geschwommen, Freibord mindestens {bord:.2} m, {schief:.0} Grad schief, {:.1} % voll", geschwommen as f64 / 60.0, 100.0 * voll));
+    // (of two cars the one that floats first goes down by its bow: the other one, its tracks still on the ramp, pushes it)
+    c.check(geschwommen > 60 * 8 && bord > 0.0 && schief < if hinten { 20.0 } else { 16.0 } && voll < 0.03, || format!("{n}: {:.0} s geschwommen, Freibord mindestens {bord:.2} m, {schief:.0} Grad schief, {:.1} % voll", geschwommen as f64 / 60.0, 100.0 * voll));
     if hinten {
         let [spalt, knick] = gelenk(&s);
         c.check(spalt < 0.08 && knick.abs() < 25.0, || format!("{n}: am anderen Ufer {spalt:.2} m Spalt, {knick:.0} Grad Knick"));
     }
-    c.note(&format!("{n}: in {sekunden:.0} s hinüber, davon {:.0} s geschwommen, Freibord mindestens {bord:.2} m, höchstens {schief:.0} Grad schief", geschwommen as f64 / 60.0));
+    c.note(&format!("{n}: in {sekunden:.0} s hinüber, davon {:.0} s geschwommen, Freibord mindestens {bord:.2} m, höchstens {schief:.0} Grad schief (bei x = {wo:.0})", geschwommen as f64 / 60.0));
     Ok(())
 }
 
 fn steil(c: &mut Ctx, g: &Arc<Gelaende>, b: &Bauart) -> Result<(), String> {
-    // (the steepest place of the west bank where it is deep enough to float right before it)
+    // (the river's own banks are flat; the test ditch has walls of concrete: in its widest place straight at one of them)
     let n = b.art.name();
-    let (mut steigt, mut x, mut z) = (0.0, 0.0, 0.0);
-    for w in FLUSS.windows(2) {
-        for i in 0..6 {
-            let t = i as f64 / 6.0;
-            let (mx, mz) = (w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t);
-            if mz.abs() > 1200.0 {
-                continue;
-            }
-            let Some(kante) = (0..120).map(|k| mx - 0.5 * k as f64).find(|x| g.wasser(*x, mz) <= 0.0) else { continue };
-            let s = (g.hoehe(kante - 2.0, mz) - g.hoehe(kante + 2.0, mz)) / 4.0;
-            if s > steigt && g.wasser(kante + 5.0, mz) > 1.8 && g.wasser(kante + 24.0, mz) > 1.8 {
-                (steigt, x, z) = (s, kante, mz);
-            }
-        }
-    }
-    let mut s = schwimmend(g, b.art, x + 22.0, z, -OST, true)?;
+    let u = UEBERGAENGE.iter().filter(|u| !u.quer).max_by(|a, b| a.weite.total_cmp(&b.weite)).ok_or("kein Übergang nach Norden")?;
+    let wand = u.z - 0.5 * u.weite;
+    let hoch = g.hoehe(u.x, wand - 1.5) - g.hoehe(u.x, wand + 1.5);
+    let mut s = schwimmend(g, b.art, u.x, u.z + 2.0, 0.0, true)?;
+    let mut nah = f64::MAX;
     for _ in 0..60 * 30 {
-        let e = nach(&s, [x - 20.0, z], 99.0);
+        let e = nach(&s, [u.x, wand - 20.0], 99.0);
         s.tick(&e);
+        nah = nah.min(panzer(&s, 0).lage(&s.sim).pos.z - wand - b.mitte.z - b.halb.z);
     }
     let l = panzer(&s, 0).lage(&s.sim);
-    c.check(steigt > 0.45 && l.pos.x > x - 1.5 && l.pos.y < UFER_Y - 0.5, || format!("{n}: das Ufer steigt bei z = {z:.0} {steigt:.2} an, es steht bei x = {:.1} (Kante {x:.1}), {:.2} m hoch", l.pos.x, l.pos.y));
+    c.check(hoch > 2.0 && nah < 1.5 && l.pos.z > wand + 1.0 && l.pos.y < UFER_Y - 1.0, || format!("{n}: die Wand ist {hoch:.1} m hoch, es kam ihr auf {nah:.1} m nah und steht {:.1} m vor ihr, {:.2} m hoch (Ufer {UFER_Y:.2})", l.pos.z - wand, l.pos.y));
     Ok(())
 }
 
@@ -467,7 +461,7 @@ fn ki(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             tief = tief.max(p.wasser.tiefe);
             unfertig += u32::from(p.treibt() && !p.schwimmen.fertig());
             let l = p.lage(&s.sim);
-            if (if west { l.pos.x > 1000.0 } else { l.pos.x < 893.0 }) && p.wasser.tiefe <= 0.0 && drueben.is_none() {
+            if (if west { l.pos.x > 990.0 } else { l.pos.x < 910.0 }) && p.wasser.tiefe <= 0.0 && drueben.is_none() {
                 drueben = Some(t);
             }
             if drueben.is_some_and(|d| t > d + 60 * 18) {

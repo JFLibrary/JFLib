@@ -432,6 +432,11 @@ pub(crate) fn voraus(p: &mut Panzer, l: &Iso, w: &dyn Gewaesser) {
 }
 
 impl Panzer {
+    /// it is on its way through the water, or only just out of it: no place to stand and fight
+    pub(crate) fn quert(&self) -> bool {
+        self.treibt() || self.schwimmen.bereit && (self.wasser.tiefe > 0.25 || self.schwimmen.trocken > 0.0 && self.schwimmen.trocken < 3.0)
+    }
+
     /// its crew waits at the bank until it is ready
     pub(crate) fn wartet_am_ufer(&self) -> bool {
         self.schwimmen.vor_wasser && !self.schwimmen.fertig() && !self.treibt()
