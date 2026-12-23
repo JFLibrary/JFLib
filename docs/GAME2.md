@@ -6124,7 +6124,7 @@ ohne Gelenk `plane`, aber mit `bordwand l`, gilt als offene Pritsche ohne Schien
 
 **Der Stellplatz**: auf der Straße vor dem Sanitätsgebäude der Kaserne (x 26 bis 76, z 1058), hintereinander mit dem Bug nach Osten, hinter jedem Platz für die Trage.
 
-**Prüfen:** `--test sanitaet`, `--nur NAME` nur mit einem: fahren, Kurve, Slalom, Bremsen, rückwärts; Türen vor Trage und zurück, mit der Trage losfahren, im Fahren öffnen, Mauer und Spieler
+**Prüfen:** `--test sanitaet`, `--nur NAME` nur mit einem, `--teil NAME` nur eine Übung: fahren, Kurve, Slalom, Bremsen, rückwärts; Türen vor Trage und zurück, mit der Trage losfahren, im Fahren öffnen, Mauer und Spieler
 dahinter, zu Fuß; Blaulicht; Ladung und Plätze des LKW; ein Gefecht, in dem den Besatzungen ein Sanitätsfahrzeug am nächsten steht; verirrte Treffer bis zum Wrack; das Zeichen: jede gebackene
 Farbtextur beider Welten wird nach einem roten Kreuz abgesucht, dazu die Farben der Modelle und die Texte; der Stellplatz; zwei gleiche Läufe. `--bruch WAS` macht absichtlich etwas falsch, das eine Prüfung finden muss
 (`lahm`, `glatt`, `hastig`, `ziel`, `bett`, `heil`, `kreuz`, `zugestellt`, `anders`). Dazu `tests/munster/sanitaet.uis`, Bilder mit `--munster-bilder ORDNER --nur sani` (oder `lkw_zwei`,
