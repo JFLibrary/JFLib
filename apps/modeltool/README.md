@@ -211,6 +211,9 @@ build/win/modeltool.exe haus.jfs --pruefen                    # the check in the
 build/win/modeltool.exe --report haus.jfs --pruefen            # the JSON alone
 build/win/modeltool.exe --stilprobe DIR --pruefen --regeln apps/modeltool/tests/stilprobe_regeln.jfs [--no-images]
                                                                # the built-in style sample of game 2, posed as its pictures
+build/win/modeltool.exe --modelle apps/game2/content/modelle.txt --nur tal_ --pruefen --no-images
+                                                               # every model of a list (NAME SCRIPT [PARAM=VALUE ...]), here the
+                                                               # valley's; reports and sheets in build/modelle/NAME, or --out DIR
 ```
 
 The findings come grouped: the same kind between parts of the same two names is one construction's defect repeated

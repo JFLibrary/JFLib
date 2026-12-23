@@ -24,6 +24,10 @@
 //                                                floating, penetrating, hidden pieces, free ends, empty openings; the
 //                                                list pruefung.txt and the inspection sheet pruefbogen_N.png; exit 3 on
 //                                                a finding (also --report; --stilprobe DIR --pruefen: the style sample)
+//   modeltool --modelle LIST.txt [--nur PREFIX,..] [--out DIR] --pruefen   (GAME2 terrain wave) every model of a list, one per
+//                                                line: NAME SCRIPT [PARAM=VALUE ...], the script beside the list
+//                                                (apps/game2/content/modelle.txt); reports and sheets in DIR/NAME; exit 3 on
+//                                                a finding in any
 //   modeltool FILE.jfs --bewegung [--posen P,..] [--regeln R.jfs]  (GAME2 quality round 2) the motion check of the
 //                                                skinned figures (motion.rs, motionrun.rs): test poses, drift, weights,
 //                                                joints, stretch, the surface crossing itself, the fit in each pose; the
@@ -241,11 +245,53 @@ fn usage() -> i32 {
     out("        modeltool --bench DATEI.jfs [--runs N] [--param ...]   (die Messung nach G6 von JFScript)\n");
     out("        modeltool --stilprobe ORDNER [--views markt,ecke,erker,figur,auto] [--light morgen,abend] [--res BxH] [--tex N] [--no-alt] [--bench]\n");
     out("        modeltool DATEI.jfs --pruefen [--regeln REGELN.jfs] | --stilprobe ORDNER --pruefen [--regeln REGELN.jfs] [--no-images]   (die Passung)\n");
+    out("        modeltool --modelle LISTE.txt [--nur ANFANG,..] [--out ORDNER] --pruefen   (jedes Modell einer Liste: NAME SKRIPT [NAME=WERT ...])\n");
     out("        modeltool DATEI.jfs --bewegung [--posen P,..] [--regeln REGELN.jfs] | --stilprobe ORDNER --bewegung [--posen P,..] [--no-images]   (die Bewegung)\n");
     out("        modeltool --szene DATEI.jfs --out ORDNER [--views A,B] [--light morgen,abend] [--res BxH] [--tex N] [--eye X,Y,Z --target X,Y,Z [--fov G]] [--bench]   (eine Szene im Bild von Spiel 2)\n");
     out("Schreibt ORDNER/report.json, model.glb, front.png, side.png, top.png, iso.png und sheet.png (vorn | rechts über oben | schräg).\n");
     out("Exit-Code 0: gebaut und alle Prüfungen bestanden; 1: Fehler im Skript; 3: gebaut, aber eine Prüfung fehlgeschlagen; 2: Aufruf.\n");
     0
+}
+
+/// (GAME2 terrain wave) builds and checks every model of a list (a line: NAME SCRIPT [PARAM=VALUE ...], the script beside the
+/// list) whose name starts with one of `nur` (comma separated) -> the worst exit code; no model at all is a fault too
+fn modelle(liste: &str, nur: Option<&str>, dir: &str, o: &Options) -> i32 {
+    let liste = liste.replace('\\', "/");
+    let Some(text) = plat::read_file(&liste).and_then(|b| String::from_utf8(b).ok()) else {
+        err(&format!("modeltool: kann {liste} nicht lesen\n"));
+        return 2;
+    };
+    let ordner = run::script_dir(&liste);
+    let (mut worst, mut n, mut rot) = (0, 0usize, Vec::new());
+    for z in text.lines().map(str::trim).filter(|z| !z.is_empty() && !z.starts_with('#')) {
+        let mut w = z.split_whitespace();
+        let (Some(name), Some(skript)) = (w.next(), w.next()) else {
+            err(&format!("modeltool: {liste}: NAME SKRIPT erwartet: {z}\n"));
+            return 2;
+        };
+        if nur.is_some_and(|f| !f.split(',').any(|f| name.starts_with(f))) {
+            continue;
+        }
+        let params: Vec<(String, String)> = w.filter_map(|p| p.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let file = format!("{ordner}{skript}");
+        let Some(src) = plat::read_file(&file).and_then(|b| String::from_utf8(b).ok()) else {
+            err(&format!("modeltool: {name}: kann {file} nicht lesen\n"));
+            return 2;
+        };
+        let von = run::script_dir(&file);
+        let code = build(&file, &src, &format!("{}/{name}/", dir.trim_end_matches(['/', '\\'])), &params, o, &mut |p: &str| run::file_loader(&von, p));
+        worst = worst.max(code);
+        n += 1;
+        if code != 0 {
+            rot.push(name.to_string());
+        }
+    }
+    if n == 0 {
+        err(&format!("modeltool: kein Modell in {liste}\n"));
+        return 2;
+    }
+    out(&format!("modeltool: {n} Modelle, {} mit Fehlern{}{}\n", rot.len(), if rot.is_empty() { "" } else { ": " }, rot.join(", ")));
+    worst
 }
 
 /// the sources the problems point into: the script and its modules
@@ -693,6 +739,11 @@ fn run_main() -> i32 {
             worst = worst.max(code);
         }
         return worst;
+    }
+    // (GAME2 terrain wave) the models of a list, each as if it were called alone
+    if let Some(liste) = value("--modelle") {
+        let nur = value("--nur");
+        return modelle(&liste, nur.as_deref(), value("--out").as_deref().unwrap_or("build/modelle"), &o);
     }
     // parameters
     let mut params: Vec<(String, String)> = Vec::new();
