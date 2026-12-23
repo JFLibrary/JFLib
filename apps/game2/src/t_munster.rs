@@ -454,7 +454,8 @@ fn versorgen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 fn wechseln(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = spiel(g)?;
     lauf(&mut s, 60, &Eingabe::default());
-    let n = s.gefecht.as_ref().map_or(0, |g| g.panzer.len());
+    // (a rear car has no seat of its own: its front one stands for both)
+    let n = s.gefecht.as_ref().map_or(0, |g| g.panzer.iter().filter(|p| !p.bau.nachlaeufer()).count());
     let mein = |s: &Spiel| s.gefecht.as_ref().map_or(0, |g| g.mein);
     let mut da = Vec::new();
     for _ in 0..n {
