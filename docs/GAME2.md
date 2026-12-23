@@ -5869,6 +5869,8 @@ Drei geländegängige Autokrane mit Teleskopausleger. Anders als die Kräne der 
 | Kranwagen, mittel | `kran_mittel*.jfs` | drei, alle lenken | 29 t | 20 t bei 3 m | bis 26 m |
 | Kranwagen, leicht | `kran_leicht*.jfs` | zwei, beide lenken gegeneinander | 16 t | 10 t bei 2,5 m | bis 18 m |
 
+Beim mittleren und beim leichten lenkt die Hinterachse nur im Schritt gegen (`GEGEN_BIS`: bis 12 km/h, ab 24 km/h steht sie gerade). Ohne das warf sie den leichten auf der Heide herum.
+
 Sie stehen im Kasernenbereich auf dem Beton hinter der Werkstatt (`kranplatz.rs`, x -34 bis 34, z 944 bis 968). Dabei stehen zwei Lkw mit offener Ladefläche, ein leichter Spähwagen
 und neben jedem Kran einige Lasten zum Üben; vor den Toren der Werkstatt bleibt der Hof frei. Alle schauen nach Süden zur Straße, man fährt also vorwärts vom Hof. Die zwei Lkw stehen auch
 nach dem Zurücksetzen wieder offen da (`Panzer::offen_da`).

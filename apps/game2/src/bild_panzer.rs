@@ -1377,7 +1377,7 @@ impl Eins {
                 let seite = if k == 0 { 1.0 } else { -1.0 };
                 for i in 0..b.raeder {
                     let r = if b.rad[i] == 1 { b.luft.as_ref().map_or(b.rolle_r, |f| f.rolle_r_b) } else { b.rolle_r };
-                    let ort = l.mul(&Iso::new(Vec3::new(seite * b.spur_je[i], b.rolle_y - b.rolle_r + r + st.hub[k][i], b.achsen[i]), Quat::from_axis_angle(Vec3::Y, st.lenk * b.lenken[i])));
+                    let ort = l.mul(&Iso::new(Vec3::new(seite * b.spur_je[i], b.rolle_y - b.rolle_r + r + st.hub[k][i], b.achsen[i]), Quat::from_axis_angle(Vec3::Y, b.rad_lenkt(i, st.lenk, st.lenk_gegen))));
                     let rollt = um_x(st.weg[k] / r);
                     leg(s, &self.rollen[k][i], &ort.mul(&if k == 0 { rollt } else { rollt.mul(&wende) }))?;
                     let halter = l.mul(&Iso::at(Vec3::new(seite * b.spur_je[i], b.rolle_y + st.hub[k][i], b.achsen[i])));

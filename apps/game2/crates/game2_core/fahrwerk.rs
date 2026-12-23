@@ -151,12 +151,16 @@ impl Panzer {
         // (the front tyres run askew a little more than the rear ones: that much farther)
         let [vorn, hinten] = [0, 1].map(|k| schraeglauf(zug / (HAELT * 9.81 * VORN_HINTEN[k]), PEAK[k]));
         // (rear wheels that steer against the front ones turn it as well)
-        let gegen = if b.lenken.contains(&0.0) { 1.0 } else { 1.0 - b.lenken[b.n() - 1] };
+        let gegen = if b.lenken.contains(&0.0) { 1.0 } else { 1.0 - b.rad_lenkt(b.n() - 1, 1.0, self.lenk_gegen) };
         b.einschlag.min((atan2(b.radstand() * zug, (v * v).max(1e-6)) + vorn - hinten) / gegen)
     }
 
     /// the steering follows the hand: `seite` -1 left .. 1 right, `v` the speed ahead
     pub(crate) fn einschlagen(&mut self, seite: f64, v: f64) {
+        // (steered against the front ones the rear wheels turn it on the spot at a walk; fast they would throw it round: there they stand straight)
+        if let Some([a, b]) = self.bau.gegen_bis {
+            self.lenk_gegen = hin(self.lenk_gegen, 1.0 - anteil(a, b, v.abs()), DT);
+        }
         // (backing up the steered wheels run behind: the wheels go back before the speed asks for it)
         let ganz = self.einschlag(if v < 0.0 { v - ZURUECK * clamp(-v, 0.0, 1.0) } else { v });
         let rutscht = self.schraeg - clamp(self.schraeg, -GEGEN[0], GEGEN[0]);
@@ -258,7 +262,7 @@ impl Panzer {
                 let grenze = kraft.min(12.0 * teil * sattel[i] * 9.81) * DT;
                 self.ketten[s].rollen[i].traegt = true;
                 // ---- the tyre: the way it rolls, across it
-                let hin = l.rot.rotate(dreh([self.lenk * b.lenken[i], 0.0]).rotate(VORN));
+                let hin = l.rot.rotate(dreh([b.rad_lenkt(i, self.lenk, self.lenk_gegen), 0.0]).rotate(VORN));
                 let f = (hin - r.normal * hin.dot(r.normal)).normalize_or_zero();
                 let q = r.normal.cross(f);
                 let (vf, vq) = (r.v.dot(f), r.v.dot(q));

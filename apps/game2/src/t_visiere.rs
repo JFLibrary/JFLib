@@ -106,7 +106,7 @@ fn lagen(b: &Bauart, st: &Stand, name: &str) -> Vec<Iso> {
             for k in 0..2 {
                 let seite = if k == 0 { 1.0 } else { -1.0 };
                 for i in (0..b.raeder).filter(|&i| b.rad[i] == art) {
-                    v.push(l.mul(&Iso::new(Vec3::new(seite * b.spur_je[i], b.rolle_y + st.hub[k][i], b.achsen[i]), Quat::from_axis_angle(Vec3::Y, st.lenk * b.lenken[i] + if k == 0 { 0.0 } else { core::f64::consts::PI }))));
+                    v.push(l.mul(&Iso::new(Vec3::new(seite * b.spur_je[i], b.rolle_y + st.hub[k][i], b.achsen[i]), Quat::from_axis_angle(Vec3::Y, b.rad_lenkt(i, st.lenk, st.lenk_gegen) + if k == 0 { 0.0 } else { core::f64::consts::PI }))));
                 }
             }
             v
