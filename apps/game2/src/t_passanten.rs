@@ -558,6 +558,8 @@ fn tempo(c: &mut Ctx, netz: &Arc<Netz>) {
         r
     };
     let mut vorher: Vec<Option<(f64, Vec3, u16, usize)>> = vec![None; b.p.leute.len()];
+    // (near the focus: how long each has not got on in all, where and why the last time)
+    let mut fest: Vec<(u32, String)> = vec![(0, String::new()); b.p.leute.len()];
     for t in 0..takte {
         b.tick(&[]);
         for (i, m) in b.p.leute.iter().enumerate() {
@@ -574,6 +576,12 @@ fn tempo(c: &mut Ctx, netz: &Arc<Netz>) {
                         *s += v;
                     }
                     still[k] += (grund < 0.25 * schritt) as u64;
+                    if k == 0 && grund < 0.25 * schritt {
+                        fest[i].0 += 1;
+                        if fest[i].0 % 120 == 60 {
+                            fest[i].1 = format!("{i} bei ({:.1}, {:.1}): {}", m.ort.x, m.ort.z, b.p.steht_weil(i, &[]));
+                        }
+                    }
                     sprung[k] = sprung[k].max(grund / schritt);
                 }
             }
@@ -588,6 +596,8 @@ fn tempo(c: &mut Ctx, netz: &Arc<Netz>) {
         })
         .collect();
     c.note(&format!("Tempo der Gehenden gegen ihr eigenes, {} s am Markt: {}", takte / 60, zeilen.join("; ")));
+    fest.sort_by_key(|f| core::cmp::Reverse(f.0));
+    c.note(&format!("am Markt kommen am längsten nicht weiter: {}", fest.iter().take(4).map(|f| format!("{:.0} s {}", f.0 as f64 * DT, f.1)).collect::<Vec<_>>().join("; ")));
     // (as fast over the ground at every distance as near the focus; far away nobody stands still between its steps, nobody leaps)
     let grund = |k: usize| summe[k][1] / summe[k][2].max(1e-9);
     for k in 1..4 {
