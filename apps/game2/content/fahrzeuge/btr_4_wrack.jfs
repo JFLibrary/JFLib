@@ -124,7 +124,7 @@ fn _ausgebrannt_wanne() {
   let i0 = ra.teile(false)
   t += R.verbrannt(C, ohne(i0, ["wanne fahrer sitz", "wanne kommandant sitz", "wanne raum sitz 2", "wanne raum lampen", "wanne raum loescher", "wanne brett tafel", "wanne uhren"]))
   let h = M.INSASSEN[0]
-  for s in [1, -1] { add(ra.sitz()[1].move(s * h[0], h[1] - 0.026, h[2]), STAHLB, s > 0 ? "fahrer gestell" : "kommandant gestell") }
+  for s in [1, -1] { add(ra.sitz()[1].move(s * h[0], h[1] - 0.034, h[2]), STAHLB, s > 0 ? "fahrer gestell" : "kommandant gestell") }
   let bo = F.HINTEN[2] + 0.012
   let p = M.SITZE[2]
   let m1 = ra.sitz()[1].move(0, 0.45, 0).rotate_x(80).rotate_z(5)

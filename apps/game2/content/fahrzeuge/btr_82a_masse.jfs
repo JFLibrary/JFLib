@@ -45,7 +45,7 @@ let ANTENNEN_AM_TURM = false
 
 // ---- der Fahrer links vorn hinter seiner Scheibe: man sieht ihn und er sieht aus dem Modell
 let INSASSEN = [[0.450, 1.035, 1.900, 0]]
-let SEHSCHLITZ = [0.450, 1.795, 1.990]
+let SEHSCHLITZ = [0.450, 1.775, 1.990]
 
 // ---- womit es zusammenstößt
 let WANNE_MITTE = [0.0, 1.240, 0.0]
