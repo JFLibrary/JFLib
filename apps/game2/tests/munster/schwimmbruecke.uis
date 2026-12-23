@@ -31,7 +31,7 @@ shot build/schwimmbruecke_rampe.png
 wait 16
 # ---- into the water, the floats out
 keydown w
-wait 24000
+wait 8000
 keyup w
 wait 2500
 expect text:"B: Schwimmkörper ausklappen" exists
@@ -175,7 +175,7 @@ wait 16
 shot build/schwimmbruecke_bruecke.png
 wait 16
 keydown w
-wait 9000
+wait 4500
 keyup w
 wait 1500
 shot build/schwimmbruecke_darauf.png

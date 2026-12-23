@@ -50,6 +50,7 @@ pub fn run(c: &mut Ctx) {
     lauf("lang", &mut |c| lang(c, &g));
     lauf("faehre", &mut |c| faehre(c, &g));
     lauf("bruecke", &mut |c| bruecke(c, &g));
+    lauf("mitten", &mut |c| mitten(c, &g));
     lauf("treffer", &mut |c| treffer(c, &g));
     crate::t_faltbruecke::teile(&mut |n, f| lauf(n, &mut |c| f(c, &g)));
 }
@@ -642,6 +643,35 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let verdreht = p.wer.iter().zip(&p.heim).map(|(&k, h)| game::camera::wrap_angle(gier(&s, k) - h.1).abs()).fold(0.0, f64::max);
         c.check(daneben < 2.5 && verdreht < 0.25, || format!("{}: sie stehen bis zu {daneben:.1} m und {:.0} Grad neben ihrem Platz", art.name(), 57.3 * verdreht));
         c.check(p.wer.iter().all(|&k| !panzer(&s, k).zerstoert() && !glied(&s, k).offen && panzer(&s, k).wasser.nass.is_none()), || String::from("eines ist nicht heil und trocken zurück"));
+    }
+    Ok(())
+}
+
+/// the order to build from a link the player has afloat and folded out already: that one takes part, first of all, and all of them find their
+/// places on the bank afterwards
+fn mitten(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    for art in [M3, Art::Efa].into_iter().filter(|x| crate::arg("--art").is_none_or(|a| a == x.datei())) {
+        let (n, wer) = (art.name(), uferplaetze(art));
+        let mut s = spiel(g, &wer)?;
+        let ich = wer.len() - 1;
+        aufs_wasser(&mut s, ich, 948.0, 640.0, 0.4);
+        einsteigen(&mut s, ich);
+        lauf(&mut s, 60, &NICHTS);
+        s.tick(&Eingabe { waffe: Some(0), ..NICHTS });
+        let plan = |s: &Spiel| s.gefecht.as_ref().and_then(|g| g.schwimm.plan.clone());
+        let Some(p) = plan(&s) else {
+            c.check(false, || format!("{n}: aus dem Wasser wird der Befehl nicht angenommen: {}", ansage(&s)));
+            continue;
+        };
+        c.check(p.wer[0] == ich, || format!("{n}: das schwimmende Glied ist nicht das erste: {:?}", p.wer));
+        let t = bis(&mut s, 600.0, &NICHTS, |s| plan(s).is_none_or(|p| p.fertig));
+        let reihe = s.gefecht.as_ref().map_or(0, |g| g.reihe(ich).len());
+        c.check(t.is_some() && plan(&s).is_some() && reihe == p.wer.len(), || format!("{n}: mit dem schwimmenden Glied wird die Brücke nicht fertig: {reihe} von {}, {t:?}", p.wer.len()));
+        s.tick(&Eingabe { waffe: Some(1), ..NICHTS });
+        let ab = bis(&mut s, 700.0, &NICHTS, |s| plan(s).is_none());
+        let daneben = p.wer.iter().map(|&k| weit(wo(&s, k), wer[k].1, wer[k].2)).fold(0.0, f64::max);
+        c.note(&format!("{n}: aus dem Wasser gebaut in {:.0} s, abgebaut in {:.0} s, höchstens {daneben:.1} m neben dem Platz", t.unwrap_or(999.0), ab.unwrap_or(999.0)));
+        c.check(ab.is_some() && daneben < 2.5, || format!("{n}: nach dem Rückbau steht eines {daneben:.1} m neben seinem Platz"));
     }
     Ok(())
 }

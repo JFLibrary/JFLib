@@ -6123,7 +6123,7 @@ Computers bauen und abbauen lassen.
 - **Zu Fuß** geht man über die Decks. In die Brückenfahrzeuge, Lastwagen und Boote steigt man ein, in ein Glied der Faltbrücke nicht: Es hat keinen Motor.
 
 **Die Besatzungen** (`brueckenbau.rs`): Auf 1 fahren so viele, wie die Stelle braucht, nacheinander über die Gasse zur Rampe, schwimmen auf, klappen auf und legen sich von unterstrom an die Reihe; das erste legt seine
-Rampen ans nahe Ufer, das letzte ans ferne. Wer in einem sitzt, fährt mit; wer selbst steuert, hat es für sich, 1 gibt es der Besatzung zurück. Auf 2 geht alles rückwärts, jedes steht danach wieder auf seinem Platz.
+Rampen ans nahe Ufer, das letzte ans ferne. Was schon frei und leer im Wasser schwimmt, macht als Erstes mit. Wer in einem sitzt, fährt mit; wer selbst steuert, hat es für sich, 1 gibt es der Besatzung zurück. Auf 2 geht alles rückwärts, jedes steht danach wieder auf seinem Platz.
 Ist ein Glied verloren oder steht etwas darauf, sagt das Spiel es.
 
 **Die Faltbrücken** (`faltbruecke.rs`): Das Glied liegt gefaltet auf dem Lastwagen. Der setzt rückwärts die nördliche Rampe hinunter, bis es hinter seinem Heck tief genug ist; auf B gleitet es über die Rollen, kippt, schwimmt und klappt
@@ -6134,5 +6134,5 @@ Gliedern sind länger (fünf bis sechs) und haben eigene Uferglieder; hier hat j
 
 @@SCHWIMMKOSTEN@@
 
-**Geprüft** in `--test schwimmbruecke` (Teile `angaben`, `einfahrt`, `koppeln`, `lang`, `faehre`, `bruecke`, `treffer`, `abladen`, `boot`, `aussteigen`, `faehrbau`, einzeln mit `--teil NAME`, eine Art mit `--art NAME`) und im Fensterskript
+**Geprüft** in `--test schwimmbruecke` (Teile `angaben`, `einfahrt`, `koppeln`, `lang`, `faehre`, `bruecke`, `mitten`, `treffer`, `abladen`, `boot`, `aussteigen`, `faehrbau`, einzeln mit `--teil NAME`, eine Art mit `--art NAME`) und im Fensterskript
 `schwimmbruecke`. Bilder: `--munster-bilder DIR --nur schwimmbruecke [--art amphibie_m3|efa|pmm_2m]` und `--nur faltbruecke [--art irb|pmp]`. @@SCHWIMMFEHLER@@

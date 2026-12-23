@@ -318,6 +318,11 @@ impl Rampe {
         self.legt >= 1.0
     }
 
+    /// they are in their places and stay there
+    pub(crate) fn weg(&self) -> bool {
+        self.legt <= 0.0 && !self.soll
+    }
+
     /// nothing of them touches the ground or is on the way there
     fn los(&self) -> bool {
         self.legt <= 0.0 && !self.soll || self.ausgelegt() && self.angehoben && !self.unten
@@ -732,8 +737,10 @@ impl Gefecht {
                 if let Some(q) = self.panzer[i].ponton.as_mut() {
                     q.aus = !q.aus;
                 }
-                if aus { "Die Schwimmkörper klappen ein …" } else { "Die Schwimmkörper klappen aus …" }
-            });
+                // (the line at the bottom says it as long as they move: ponton_hud.rs)
+                ""
+            })
+            .filter(|s| !s.is_empty());
         }
         if b.auf && schwimmt {
             self.ansage = Some(self.rampen_taste(sim, i));

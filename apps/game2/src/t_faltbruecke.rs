@@ -135,7 +135,7 @@ fn abladen(c: &mut Ctx, g: &Arc<Gelaende>, z: &Zug) -> Result<(), String> {
     let oben = bis(&mut s, 60.0, &Eingabe { bremse: true, ..NICHTS }, |s| auf_dem_laster(s, 0) == Some(1) && s.gefecht.as_ref().is_some_and(|g| g.schwimm.gleiten.is_empty()));
     let rel = panzer(&s, 0).lage(&s.sim).inv_mul(&panzer(&s, 1).lage(&s.sim));
     let unten = rel.transform_point(b.mitte - Vec3::new(0.0, b.halb.y, 0.0));
-    c.note(&format!("{name}: in {:.0} s wieder oben ({sagt})", oben.unwrap_or(99.0)));
+    c.note(&format!("{name}: in {:.0} s wieder oben", oben.unwrap_or(99.0)));
     c.check(oben.is_some() && (unten - soll).length() < 0.03, || format!("{name}: das Glied kommt nicht wieder herauf: {oben:?}, {:.2} m daneben ({sagt})", (unten - soll).length()));
     let hoch = bis(&mut s, 40.0, &Eingabe { vor: 0.6, ..NICHTS }, |s| wo(s, 0).x < r[0] - 12.0);
     c.check(hoch.is_some() && auf_dem_laster(&s, 0) == Some(1), || format!("{name}: beladen kommt er die Rampe nicht hinauf (x = {:.1})", wo(&s, 0).x));

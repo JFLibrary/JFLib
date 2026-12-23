@@ -67,6 +67,13 @@ pub struct Gleiten {
     seit: f64,
 }
 
+impl Gleiten {
+    /// it folds up first, the winch pulls it after that
+    pub fn faltet(&self) -> bool {
+        self.auf && self.von.is_none()
+    }
+}
+
 /// how steeply it tips over the last roller; how far behind that its near end is afloat (m)
 const KIPPT: f64 = 13.0 * GRAD;
 const DAHINTER: f64 = 1.3;
@@ -323,7 +330,8 @@ impl Gefecht {
                 return "Rückwärts weiter ins Wasser: hinter dem Heck ist es noch zu flach.";
             }
             self.schwimm.gleiten.push(Gleiten { laster: i, glied: k, s: 0.0, auf: false, kehrt: self.liegt_kehrt(k), von: None, v: 0.0, seit: 0.0 });
-            return "Das Glied gleitet ins Wasser …";
+            // (the line at the bottom says it as long as it moves: ponton_hud.rs)
+            return "";
         }
         match self.holbar(sim, i) {
             None => "Hier ist kein Glied zum Aufladen: mit dem Heck davor fahren.",
@@ -333,7 +341,7 @@ impl Gefecht {
             Some((_, d, ..)) if d > NAH => "Näher mit dem Heck heran.",
             Some((k, _, _, kehrt)) => {
                 self.schwimm.gleiten.push(Gleiten { laster: i, glied: k, s: 0.0, auf: true, kehrt, von: None, v: 0.0, seit: 0.0 });
-                "Das Glied faltet sich, dann zieht die Winde es herauf …"
+                ""
             }
         }
     }

@@ -66,7 +66,7 @@ fn am_laster(s: &Spiel) -> Option<Vec<Griff>> {
         return Some(v);
     }
     if let Some(x) = g.schwimm.gleiten.iter().find(|x| x.laster == g.mein) {
-        return Some(alloc::vec![Griff::wort(t(if x.auf { "Die Winde zieht das Glied herauf …" } else { "Das Glied gleitet ins Wasser …" }))]);
+        return Some(alloc::vec![Griff::wort(t(if x.faltet() { "Das Glied faltet sich, dann zieht die Winde es herauf …" } else if x.auf { "Die Winde zieht das Glied herauf …" } else { "Das Glied gleitet ins Wasser …" }))]);
     }
     if g.traegt_glied(g.mein).is_some() {
         if g.wurf_bereit(&s.sim, g.mein) {

@@ -21,7 +21,7 @@ use physics::{Filter, Simulation, Vec3};
 use crate::fluss;
 use crate::gefecht::Gefecht;
 use crate::panzer::{im_rumpf, Auftrag};
-use crate::schwimmbruecke::{voraus, wickel};
+use crate::schwimmbruecke::{Rampe, voraus, wickel};
 use crate::spiel::DT;
 use crate::welt::EBENE_WELT;
 
@@ -172,20 +172,23 @@ impl Gefecht {
         let n = ((max(u1 - u0 + 1.6 - 2.0 * ragt, a.teilung) / a.teilung) + 0.999) as usize;
         let lang = n as f64 * a.teilung;
         let anfang = clamp(0.5 * (u0 + u1) - 0.5 * lang, min(t0, 0.5 * (t0 + t1 - lang)), max(t1 - lang, 0.5 * (t0 + t1 - lang)));
-        // ---- who goes: those nearest to the ramp first; the player's own only where there is none too many (he rides along)
+        // ---- who goes: those afloat, then those nearest to the ramp; the player's own only where there is none too many (he rides along)
         let rampe = fluss::RAMPEN[s.rampe].0;
+        let schwimmt = |k: usize| self.panzer[k].ponton.as_ref().is_some_and(|q| q.schwimmt);
         let mut frei: Vec<(f64, usize)> = (0..self.panzer.len())
             .filter(|&k| self.panzer[k].bau.art == self.panzer[i].bau.art && self.panzer[k].faehrt() && self.panzer[k].fracht.is_none())
-            .filter(|&k| self.panzer[k].ponton.as_ref().is_some_and(|q| q.schritt == Schritt::Nichts && !q.schwimmt && !q.offen))
+            // (on land; or one the player has afloat already, free and empty)
+            .filter(|&k| self.panzer[k].ponton.as_ref().is_some_and(|q| q.schritt == Schritt::Nichts && if q.schwimmt { q.last < 300.0 && q.rampen.iter().all(Rampe::weg) } else { !q.offen }))
+            .filter(|&k| !schwimmt(k) || self.reihe(k).len() == 1)
             .map(|k| {
                 let o = self.panzer[k].lage(sim).pos;
                 ((o.z - rampe[1]).abs() + 0.2 * (o.x - s.gasse).abs(), k)
             })
             .filter(|x| x.0 < 260.0)
             .collect();
-        frei.sort_by(|a, b| a.0.total_cmp(&b.0));
+        frei.sort_by(|a, b| schwimmt(b.1).cmp(&schwimmt(a.1)).then(a.0.total_cmp(&b.0)));
         if frei.len() > n {
-            frei.retain(|x| x.1 != i);
+            frei.retain(|x| x.1 != i || schwimmt(i));
         }
         if frei.len() < n {
             return "Dafür stehen zu wenige Brückenfahrzeuge am Ufer.";
@@ -196,10 +199,14 @@ impl Gefecht {
         let vorn = if a.quer { -strom } else { hin };
         let gier = physics::math::atan2(-vorn.x, -vorn.z);
         let plaetze = (0..n).map(|k| von + hin * (anfang + (k as f64 + 0.5) * a.teilung) - vorn * if a.quer { a.mitte } else { 0.0 }).map(|q| [q.x, q.z]).collect();
-        let heim = wer.iter().map(|&k| { let l = self.panzer[k].lage(sim); ([l.pos.x, l.pos.z], self.panzer[k].richtung(sim)) }).collect();
+        // (one that is afloat goes to its place on the bank afterwards)
+        let heim = wer.iter().map(|&k| {
+            let (l, platz) = (self.panzer[k].lage(sim).pos, self.aufstellung[k].1);
+            if schwimmt(k) { ([platz.0.x, platz.0.z], platz.1) } else { ([l.x, l.z], self.panzer[k].richtung(sim)) }
+        }).collect();
         for &k in &wer {
             if let Some(q) = self.panzer[k].ponton.as_mut() {
-                q.schritt = Schritt::Land(0);
+                q.schritt = if q.schwimmt { Schritt::Hin } else { Schritt::Land(0) };
             }
         }
         self.schwimm.plan = Some(Bauplan { hin, gier, plaetze, wer, heim, rampe: s.rampe, abbau: false, fertig: false });
