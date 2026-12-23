@@ -31,6 +31,9 @@ shot build/kisten_arbeit.png
 wait 2400
 expect text:"[E]  Kiste abstellen" missing
 shot build/kisten_platz.png
+# (he turns to the open box beside it)
+cmd 140 6
+wait 300
 expect text:"[E]  Drohne einpacken" exists
 key e
 wait 3200

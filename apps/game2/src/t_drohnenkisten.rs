@@ -42,6 +42,7 @@ pub fn run(c: &mut Ctx) {
         laden(c, &g)?;
         klappe(c, &g)?;
         aufstellen(c, &g)?;
+        skript(c, &g)?;
         zurueck(c, &g)
     };
     if let Err(e) = alle() {
@@ -513,6 +514,41 @@ fn aufstellen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     hin(&mut s, REGAL[0], REGAL[1] + 1.6, 0.0);
     let warum = hinstellen(&mut s);
     c.check(warum == Some("Hier ist kein Platz.") && s.drohnen.plaetze.is_empty(), || format!("am Regal: {warum:?}"));
+    Ok(())
+}
+
+/// what the window script kisten.uis does, by the same scenes: every hint is there where he looks, E and the left button do what they say
+fn skript(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use crate::t_drohnen_bilder::stellen;
+    let mut s = spiel(g, |a| a == Art::ManSv)?;
+    let sagt = |s: &Spiel| s.hinweis.as_ref().map(|h| h.text.clone()).unwrap_or_default();
+    let e = Eingabe { benutzen: true, ..NICHTS };
+    let links = Eingabe { feuer: true, ..NICHTS };
+    stellen(&mut s, 0)?;
+    s.tick(&e);
+    c.check(s.traegt(), || String::from("Skript: E hebt die Kiste der Puma nicht"));
+    stellen(&mut s, 1)?;
+    lauf(&mut s, 24, &NICHTS);
+    for _ in 0..2 {
+        s.tick(&links);
+        lauf(&mut s, 24, &NICHTS);
+    }
+    c.check(s.drohnen.arbeit.is_some(), || format!("Skript: zweimal links stellt sie nicht auf ({})", sagt(&s)));
+    lauf(&mut s, 200, &NICHTS);
+    c.check(!s.traegt() && s.drohnen.arbeit.is_none(), || String::from("Skript: nach dem Aufbau noch nicht fertig"));
+    stellen(&mut s, 6)?;
+    s.tick(&e);
+    lauf(&mut s, 200, &NICHTS);
+    c.check(s.traegt() && sagt(&s) == "Kiste abstellen", || format!("Skript: E packt sie nicht ein ({})", sagt(&s)));
+    stellen(&mut s, 2)?;
+    lauf(&mut s, 24, &NICHTS);
+    c.check(sagt(&s) == "Kiste einladen", || format!("Skript: hinter dem Lkw steht „{}“", sagt(&s)));
+    s.tick(&e);
+    lauf(&mut s, 36, &NICHTS);
+    c.check(!s.traegt() && sagt(&s) == "Kiste ausladen", || format!("Skript: eingeladen steht „{}“", sagt(&s)));
+    s.tick(&e);
+    lauf(&mut s, 36, &NICHTS);
+    c.check(s.traegt() && sagt(&s) == "Kiste einladen", || format!("Skript: ausgeladen steht „{}“", sagt(&s)));
     Ok(())
 }
 
