@@ -552,7 +552,10 @@ fn umkehren(c: &mut Ctx) -> Result<(), String> {
         s.tick(&V);
         lauf(&mut s, wuerfel(200), &NICHTS);
         if geht(&s) {
+            let auf = |s: &Spiel| matches!(stand(s), Some(Hakenstand::Geht { auf: true, .. }));
+            let vorher = auf(&s);
             s.tick(&B);
+            c.check(!geht(&s) || auf(&s) != vorher, || format!("umkehren {i}: B kehrt nicht um"));
             lauf(&mut s, wuerfel(300), &NICHTS);
         }
         if geht(&s) && matches!(stand(&s), Some(Hakenstand::Geht { auf: true, .. })) {
@@ -682,6 +685,18 @@ fn pritsche(c: &mut Ctx) -> Result<(), String> {
         let weit = vorher.iter().zip(&los).map(|(a, b)| (a.pos - b.pos).length()).fold(0.0, f64::max);
         let frei = s.gefecht.as_ref().is_some_and(|g| paletten.iter().all(|k| g.ladung.stuecke[*k].halt == game2_core::ladung::Halt::Frei));
         c.check(frei && weit < 0.01, || format!("losgebunden: frei {frei}, {weit:.3} m woanders"));
+        // ---- tied down it goes up; loosened on the lorry they stay there, and slide as it goes down
+        s.tick(&B);
+        c.check(auf_oder_ab(&mut s) && halt(&s, n) == (Halt::Fahrzeug { k: 0 }), || format!("Pritsche: wieder hinauf: {:?}", stand(&s)));
+        s.tick(&B);
+        lauf(&mut s, 60, &NICHTS);
+        let oben = da(&s);
+        c.check(vorher.iter().zip(&oben).all(|(a, b)| (a.pos - b.pos).length() < 0.01), || "auf dem Wagen losgebunden rutschen sie gleich".into());
+        s.tick(&V);
+        let a = ansage(&mut s);
+        lauf(&mut s, 60 * 14, &NICHTS);
+        let weit = vorher.iter().zip(&da(&s)).map(|(a, b)| (a.pos - b.pos).length()).fold(0.0, f64::max);
+        c.check(a.starts_with("Achtung") && weit > 0.3, || format!("lose abgesetzt: „{a}“, sie rutschen {weit:.2} m"));
     }
     Ok(())
 }
@@ -840,6 +855,10 @@ fn speichern(c: &mut Ctx) -> Result<(), String> {
                 if x.modus != game2_core::spiel::Modus::ImPanzer {
                     x.benutzen("panzer:0");
                 }
+                // (it goes on from where it was, not from somewhere else on its way)
+                lauf(x, 5, &NICHTS);
+                let d = ab(&wo(x, n), &vorher.1);
+                c.check(d.0 < 0.15 && d.1 < 2.0, || format!("{sorte} nach {sekunden} s, {wer} Spiel: nach dem Laden springt er {d:?}"));
                 lauf(x, 60, &NICHTS);
                 let gut = fertig(x, 60);
                 let [y, z] = p(x).bau.auflage.unwrap_or_default();
@@ -923,7 +942,7 @@ const EINS: Eingabe = Eingabe { waffe: Some(0), ..NICHTS };
 const ZWEI: Eingabe = Eingabe { waffe: Some(1), ..NICHTS };
 
 /// one before a lifter that looks to -z at (X0, z): its middle so far before the vehicle's middle, so far to the side, turned so far from across
-fn davor(s: &mut Spiel, sorte: usize, inhalt: usize, weit: f64, seite: f64, um: f64) -> usize {
+pub fn davor(s: &mut Spiel, sorte: usize, inhalt: usize, weit: f64, seite: f64, um: f64) -> usize {
     let l = lage(s);
     let rot = l.rot.mul(Quat::from_axis_angle(Vec3::Y, um + core::f64::consts::FRAC_PI_2));
     let ort = l.transform_point(Vec3::new(seite, 0.0, weit));
@@ -1371,6 +1390,9 @@ fn heber_speichern(c: &mut Ctx) -> Result<(), String> {
             if x.modus != game2_core::spiel::Modus::ImPanzer {
                 x.benutzen("panzer:0");
             }
+            lauf(x, 5, &NICHTS);
+            let (d, arm) = (ab(&wo(x, n), &vorher.1), p(x).gelenke.iter().zip(&vorher.3).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max));
+            c.check(d.0 < 0.15 && d.1 < 3.0 && arm < 0.10, || format!("heber nach {sekunden} s, {wer} Spiel: nach dem Laden springt er {d:?}, der Arm {arm:.3}"));
             for _ in 0..60 * 60 {
                 x.tick(&NICHTS);
                 if !lauft(x) {
