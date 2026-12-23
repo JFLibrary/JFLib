@@ -4361,7 +4361,7 @@ im Kasten), bringt sie, und an beiden Enden steht jemand und sagt zwei oder drei
 - **Über Land** geht es nach Erlenried und zum „Vorwerk des Guts Lindenhof“. Das Gut selbst ist im Plan nur ein Feld: Das Vorwerk ist ein Hof in Erlenried
   gegenüber dem Dorfplatz, bis es das Gut gibt.
 - Zwischen dem Stadtrand und Erlenried hat die gebackene Stadt keine Zelle. Dort lag bis zur Geländewelle ein eigenes Modell (Kiesband, Bankette,
-  Wiesen, Telegrafenstangen, Apfelbäume); seitdem gehört die Straße zum [Tal](#geländewelle-das-tal-um-die-stadt-stand-23122026). Der Verkehr
+  Wiesen, Telegrafenstangen, Apfelbäume); seitdem gehört die Straße zum [Tal](#geländewelle-das-tal-um-die-stadt-stand-22122026). Der Verkehr
   fährt bis zum Dorfplatz und wendet dort.
 - Lohn: 3 bis 5,50 Mark in der Stadt, 9 bis 13,50 über Land. Es gibt keine Uhr, die mitläuft, und keinen Abzug.
 
@@ -5246,6 +5246,119 @@ Pegasus dort gebraucht wird, müsste sie nur Gesehenes zeigen (nicht geändert).
 erscheinen erst näher heran. Die beiden Bildschirme am Tisch der Leitung sind breiter als ihr Bild. In der Luft kann man in der Kabine nicht umhergehen, nur
 die Plätze wechseln.
 
+## Geländewelle: das Tal um die Stadt (Stand 22.12.2026)
+
+(Fertig und geprüft am 23.12.2026.) Rings um die Stadt liegt ein Flusstal: Felder, Wiesen, Obst, Wälder an den Hängen, die Kalme, zwei Landstraßen, die Bahn bis in ihre Tunnel. Man kann
+überall hingehen und hinfahren, bis 1 500 m von der Mitte. Dahinter geht das Land im Bild weiter bis zum Dunst.
+
+| Datei | Inhalt |
+|---|---|
+| `game2_core/tal.rs` | das Tal in Zahlen, ohne Bild: `Werk` (was wo liegt), `Tal` (Höhen und Farben alle 2 m, alles was wächst, Bänder, Kollision) |
+| `src/bild_tal.rs` | zeichnet es: Gelände, Bänder, Schwellen und Schienen, Bäume, der Wald dahinter, was die Augen im Wald sehen |
+| `src/bild_belag.rs` | rechnet drei Texturen beim Laden: Landstraße mit Fahrspuren, Schotter, Wellen |
+| `content/landschaft/*.jfs` | die Modelle (`tal_*` in `modelle.txt`): Bäume, Sträucher, Tunnel, Heuhaufen, Garben, Masten, Schlagbaum, die fernen Dörfer |
+| `content/landschaft/land.bin`, `tools/landschaft.py` | je Meter der Stadtzellen, was dort liegt (gebaut, Land, Feld, Fahrbahn und ihr Rand, Bahn, Fluss und die Punkte gleich hinter seiner Mauer, Rasen des Parks, Schloss), aus dem Plan |
+| `game2_core/landstrasse.rs` | nur noch der Verlauf der Straße nach Erlenried und die Kollision des Tals (`boden`) |
+
+**Der Boden.** Ein Raster von 2 m über ±1 536 m. In den Zellen der Stadt und unter den Straßen ist es `hoehe` auf das letzte Bit, draußen kommen
+Ackerraine, Mulden und Gräben dazu (im Mittel 17 cm, höchstens 0,9 m neben den freigegebenen Höhen). Die Kollision sind dieselben Dreiecke, die das
+Bild nah zeigt. Unter dem, was die Stadt gebaut hat, geht das gezeichnete Gelände wenige Zentimeter bis 120 m tiefer, je nachdem, was darüber liegt:
+So stößt es überall dicht an und schaut nirgends heraus, auch nicht vor den Ufermauern: Deren Stirn steht nur 5 cm vor der Linie des Plans, und so nah
+dahinter kann ein Punkt der Wiese liegen; das Gelände fällt dort 120 m auf einen Meter, sonst stand es als grünes Dreieck vor der Mauer. Die Wiesen
+reichen bis an Bordstein und Bankett auf `hoehe`, unter dem Schotter der Stadt folgt es dem Gleis (vor dem Nordtunnel liegt das einen Meter tiefer als
+der Boden daneben), im Teich des Schlossparks geht es unter dessen Grund, unter dem Schloss und seinem in den Hang geschnittenen Vorplatz 9 m tief. In
+der Kollision trägt in den Zellen der Boden der Stadt, nur über dem Tunnel, wo sie nichts hat, der des Tals. Hinter ±1 536 m rechnet `fern` die Hänge
+weiter (Raster 16 und 64 m), bis 18 km.
+
+**Was darauf liegt.** Gewanne von etwa 215 m mit gemeinsamer Pflugrichtung, darin Streifen: Roggen, Stoppeln mit Garben, Acker, Klee, Wiesen mit
+Heuhaufen in Schwaden; Obst und Gärten am Stadtrand nach dem Plan. Die Farben der Felder sind Farben des Geländes (`TerrainSource::tints`), auch das
+Gras darauf nimmt sie an. Wo es wächst, sagt eine Maske auf den Meter genau (`Tal::maske`); im Schlosspark liegt eine Wiese über dem Rasen der Stadt,
+an den Wegen gemäht. Die Bäume stehen nach einem festen Würfel je Rasterzelle, unter Windows und Linux gleich.
+
+| | |
+|---|---|
+| Gewächse im Tal | 89 400, davon 50 100 hohe Bäume im Bestand |
+| dahinter | 81 100 Waldstücke, nur ferne Bilder |
+| Baumarten | Buche, Eiche, Fichte (je am Rand und im Bestand mit hoher Krone), Birke, Linde, Apfel, Birne, Weide, Pappel, Sträucher |
+| Stufen eines Baums | nah bis etwa 56 m, zwei gröbere bis etwa 140 m, dann ein Bild aus 8 × 8 Richtungen der oberen Halbkugel |
+| Texturen | 46 MB auf der Grafikkarte |
+
+**Im Bestand** sind die Stämme hoch und kahl. Dort ist es dunkel wie unter Bäumen; die Belichtung steigt mit der Tiefe im Wald bis auf das 2,7-fache
+(`Tal::waldtiefe`), allein nach dem Ort, also in jedem Bild gleich.
+
+**Der Fluss** ist eine Fläche von Rand zu Rand der Welt auf `Gelaende::wasser(z)`, auch durch die Stadt. Seine Wellen treiben mit 0,5 m/s flussab
+(`Detail::flow` in render3d). Draußen stehen Schilf, Weiden und Pappeln am Ufer; hinein kommt man nicht, die Kollision endet am Wasser.
+
+**Die Bahn** liegt außerhalb der Stadtzellen auf einem Planum mit Gräben, darauf Schotter, Schwellen, Schienen und alle 48 m ein Telegrafenmast. Bei z
+−408 und z 980 gehen beide Gleise in Tunnel: Portale aus Bruchstein mit Flügelmauern, dahinter 7 m Gewölbe, dann Schwarz. Die Straße nach Lindenhof
+führt über den nördlichen.
+
+**Der Rand der Welt** ist ein Dickicht aus Sträuchern, zwei tief. Wo eine Landstraße hinausführt, steht ein geschlossener Schlagbaum.
+
+**Wetter.** Der Nebel am Morgen liegt im ganzen Tal auf den Uferwiesen statt nur an der Stadt (`luft.rs`), der Dunst und das Wetter Nebel füllen das
+Tal; die Hänge stehen darüber. Im Wald ist die Belichtung bei Nebel kleiner (1,7-fach), denn sein Licht kommt von allen Seiten.
+
+### Was render3d dafür kann
+
+[RENDER3D.md](RENDER3D.md): Farben des Landes (`TerrainDesc::tints`), Pflanzen, die sie annehmen (`PlantKind::land`), fließendes Wasser
+(`Detail::flow`), getönte Impostoren (`add_impostor_tinted`) und ihre vorgerechneten Stufen (`ImpostorBake::levels`), ausgeschnittene Blätter in zwei
+Schritten (`Scene::set_mask_first`: erst was sie bedecken, dann einmal das Licht). Ohne diese Schalter ist jedes Bild Byte für Byte das alte.
+
+### Kosten
+
+Zeit der Grafikkarte je Bild, 1920 × 1080, RTX 2070 SUPER, Release, Welt a4, klarer Morgen; abwechselnd ohne und mit Tal (`--ohne-tal`), je drei Läufe
+bei sonst ruhender Karte, der kleinste Median aus zwölf Bildern. Ziel (S39): 12,1 ms.
+
+| Blick | ohne Tal | mit Tal | davon Schatten |
+|---|---|---|---|
+| Markt | 5,1 ms | 4,9 ms | 1,1 ms |
+| Terrasse des Schlosses über Stadt und Tal | 4,7 ms | 4,9 ms | 0,9 ms |
+| 16 m über dem Schlosspark | 5,3 ms | 5,5 ms | 0,8 ms |
+| Bahnsteig nach Süden | 3,7 ms | 4,6 ms | 0,7 ms |
+| Alte Brücke flussauf | 4,1 ms | 4,8 ms | 0,5 ms |
+| Uferwiese im hohen Gras | 3,0 ms | 5,1 ms | 0,4 ms |
+| Waldrand, die Stadt dahinter | 3,4 ms | 6,7 ms | 1,9 ms |
+| mitten im Wald | 2,0 ms | 10,7 ms | 5,4 ms |
+
+Ohne das Tal ist draußen leeres Land. Im Wald kostet der Schatten der Kronen die Hälfte; die zwei Schritte der ausgeschnittenen Blätter
+(`set_mask_first`) sparen dort 4 ms (14,5 auf 10,4). Speicher am Markt (`--speicher`): Grafikkarte 2 107 auf 2 428 MB, Arbeitsspeicher 530 auf 673 MB.
+Das Tal rechnet beim Laden 3 bis 5 s auf allen Kernen, neben dem Laden der Stadt her.
+
+### Geprüft
+
+| Prüfung | Ergebnis |
+|---|---|
+| `--test tal`, Windows und Linux | 32 von 32, Summe des Tals auf beiden `5201545fd3821389` |
+| 27 absichtliche Fehler (Boden 2 cm zu hoch, Ufermauer fehlt, Baum auf der Straße, Gras im Tunnel, ein Keil Wiese vor der Ufermauer, Tal über dem Vorplatz, ein Bit anders ...) | jeder fällt auf |
+| `--test boden` auf der Stadt a4 | 13 von 13; neu: meldet jede Stelle, an der das Tal über dem liegt, was die Stadt gebaut hat |
+| `grenzen`, `gelaende`, `fahrten --nur land` | 98, 9 401, 252 ohne Fehler; die beiden letzten auch unter Linux |
+| `daten`, `welt`, `spiel`, `bild`, `auto`, `takt` | ohne Fehler |
+| `render3dtest` (shaders, look, detail, terrain, plants, impostor, lods, celllods), Windows und Linux, dazu WebGPU in Chromium | ohne Fehler |
+| Truppenübungsplatz, 14 Bilder gegen das alte Programm | gleich; `11_dorf` und `02_heide_weit` streuen in fünf Punkten, das alte Programm gegen sich selbst ebenso |
+| alle Modelle des Tals mit `--pruefen` | 0 Befunde |
+| `tests/stadt/fahrten.uis` im Fenster, mit der Stadt a4 und dem Tal | bis zum Ende ohne Fehler |
+
+Ruhe des Bildes im Gehen (`--ruhe --ruhe-teil orte`, Helligkeitsstufen von 255 zwischen zwei Bildern, die nicht von der Bewegung kommen):
+
+| Ort | Flimmern | Pixel über 4 Stufen |
+|---|---|---|
+| über dem Schlosspark, die Stadt im Tal | 0,10 | 0,00 % |
+| Schloss von der Straße | 0,18 | 0,04 % |
+| Nordtunnel | 0,25 | 0,05 % |
+| Schlossstraße über die Stadt | 0,28 | 0,08 % |
+| Dorfrand von Erlenried | 0,29 | 0,18 % |
+
+### Offen
+
+- Neben einer Fahrbahn ohne Gehweg liegt die Wiese bis zu 12 cm unter dem Bordstein: Das Gelände hat einen Punkt je Meter.
+- Gleich hinter der Ufermauer ist der Boden unter dem Gras dunkel, und ab 120 m Entfernung liegt dort ein schmaler dunkler Saum: So steil fällt das
+  Gelände hinter ihr ab.
+- Die Gärten und der Friedhof der Stadt haben noch ihren glatten, hellen Rasen ohne Gras; der Schotter im Bahnhof ist glatter als der draußen.
+- Unmittelbar vor dem Auge flimmert Laub im Gehen noch sichtbar (Allee: 1,8 % der Pixel über vier Stufen).
+- Schwächere Karten sind nur als Bild geprüft (`--klasse mittel`, `niedrig`), nicht gemessen; der Wald ist dort der teuerste Ort.
+- `--test boden` läuft unter Linux nur mit einer echten Grafikkarte: Der Software-Treiber hat zu kleine Puffer für die Netze der Stadt, auch ohne Tal.
+- Die Dörfer hinter dem Weltrand sind Umrisse, keine Orte.
+
 ## Munster: C-5 Super Galaxy, Geländestapler, Paletten und Versorgungsanhänger (Stand 22.12.2026)
 
 Der Wunsch des Nutzers: „US Air Force C5 Super Galaxy Frachtflugzeug. Nicht verkleinert, Originalmaße. Dass man wirklich mit mehreren Fahrzeugen
@@ -5364,119 +5477,6 @@ unter Linux (WSL) `jet`, `abwurf`, `ladung`, `aufklaerung`, `lasten`, `versorgun
 Der Stapler stapelt nach Augenmaß, eine Marke für die Stelle, an der eine Last stehen wird, gibt es nicht.
 Zerdrückte Lasten sind dasselbe Modell, flacher und schief gezeichnet. Auf dem Pad liegt die Gabel nicht, sie braucht die Tastatur.
 
-## Geländewelle: das Tal um die Stadt (Stand 23.12.2026)
-
-Rings um die Stadt liegt ein Flusstal: Felder, Wiesen, Obst, Wälder an den Hängen, die Kalme, zwei Landstraßen, die Bahn bis in ihre Tunnel. Man kann
-überall hingehen und hinfahren, bis 1 500 m von der Mitte. Dahinter geht das Land im Bild weiter bis zum Dunst.
-
-| Datei | Inhalt |
-|---|---|
-| `game2_core/tal.rs` | das Tal in Zahlen, ohne Bild: `Werk` (was wo liegt), `Tal` (Höhen und Farben alle 2 m, alles was wächst, Bänder, Kollision) |
-| `src/bild_tal.rs` | zeichnet es: Gelände, Bänder, Schwellen und Schienen, Bäume, der Wald dahinter, was die Augen im Wald sehen |
-| `src/bild_belag.rs` | rechnet drei Texturen beim Laden: Landstraße mit Fahrspuren, Schotter, Wellen |
-| `content/landschaft/*.jfs` | die Modelle (`tal_*` in `modelle.txt`): Bäume, Sträucher, Tunnel, Heuhaufen, Garben, Masten, Schlagbaum, die fernen Dörfer |
-| `content/landschaft/land.bin`, `tools/landschaft.py` | je Meter der Stadtzellen, was dort liegt (gebaut, Land, Feld, Fahrbahn und ihr Rand, Bahn, Fluss und die Punkte gleich hinter seiner Mauer, Rasen des Parks, Schloss), aus dem Plan |
-| `game2_core/landstrasse.rs` | nur noch der Verlauf der Straße nach Erlenried und die Kollision des Tals (`boden`) |
-
-**Der Boden.** Ein Raster von 2 m über ±1 536 m. In den Zellen der Stadt und unter den Straßen ist es `hoehe` auf das letzte Bit, draußen kommen
-Ackerraine, Mulden und Gräben dazu (im Mittel 17 cm, höchstens 0,9 m neben den freigegebenen Höhen). Die Kollision sind dieselben Dreiecke, die das
-Bild nah zeigt. Unter dem, was die Stadt gebaut hat, geht das gezeichnete Gelände wenige Zentimeter bis 120 m tiefer, je nachdem, was darüber liegt:
-So stößt es überall dicht an und schaut nirgends heraus, auch nicht vor den Ufermauern: Deren Stirn steht nur 5 cm vor der Linie des Plans, und so nah
-dahinter kann ein Punkt der Wiese liegen; das Gelände fällt dort 120 m auf einen Meter, sonst stand es als grünes Dreieck vor der Mauer. Die Wiesen
-reichen bis an Bordstein und Bankett auf `hoehe`, unter dem Schotter der Stadt folgt es dem Gleis (vor dem Nordtunnel liegt das einen Meter tiefer als
-der Boden daneben), im Teich des Schlossparks geht es unter dessen Grund, unter dem Schloss und seinem in den Hang geschnittenen Vorplatz 9 m tief. In
-der Kollision trägt in den Zellen der Boden der Stadt, nur über dem Tunnel, wo sie nichts hat, der des Tals. Hinter ±1 536 m rechnet `fern` die Hänge
-weiter (Raster 16 und 64 m), bis 18 km.
-
-**Was darauf liegt.** Gewanne von etwa 215 m mit gemeinsamer Pflugrichtung, darin Streifen: Roggen, Stoppeln mit Garben, Acker, Klee, Wiesen mit
-Heuhaufen in Schwaden; Obst und Gärten am Stadtrand nach dem Plan. Die Farben der Felder sind Farben des Geländes (`TerrainSource::tints`), auch das
-Gras darauf nimmt sie an. Wo es wächst, sagt eine Maske auf den Meter genau (`Tal::maske`); im Schlosspark liegt eine Wiese über dem Rasen der Stadt,
-an den Wegen gemäht. Die Bäume stehen nach einem festen Würfel je Rasterzelle, unter Windows und Linux gleich.
-
-| | |
-|---|---|
-| Gewächse im Tal | 89 400, davon 50 100 hohe Bäume im Bestand |
-| dahinter | 81 100 Waldstücke, nur ferne Bilder |
-| Baumarten | Buche, Eiche, Fichte (je am Rand und im Bestand mit hoher Krone), Birke, Linde, Apfel, Birne, Weide, Pappel, Sträucher |
-| Stufen eines Baums | nah bis etwa 56 m, zwei gröbere bis etwa 140 m, dann ein Bild aus 8 × 8 Richtungen der oberen Halbkugel |
-| Texturen | 46 MB auf der Grafikkarte |
-
-**Im Bestand** sind die Stämme hoch und kahl. Dort ist es dunkel wie unter Bäumen; die Belichtung steigt mit der Tiefe im Wald bis auf das 2,7-fache
-(`Tal::waldtiefe`), allein nach dem Ort, also in jedem Bild gleich.
-
-**Der Fluss** ist eine Fläche von Rand zu Rand der Welt auf `Gelaende::wasser(z)`, auch durch die Stadt. Seine Wellen treiben mit 0,5 m/s flussab
-(`Detail::flow` in render3d). Draußen stehen Schilf, Weiden und Pappeln am Ufer; hinein kommt man nicht, die Kollision endet am Wasser.
-
-**Die Bahn** liegt außerhalb der Stadtzellen auf einem Planum mit Gräben, darauf Schotter, Schwellen, Schienen und alle 48 m ein Telegrafenmast. Bei z
-−408 und z 980 gehen beide Gleise in Tunnel: Portale aus Bruchstein mit Flügelmauern, dahinter 7 m Gewölbe, dann Schwarz. Die Straße nach Lindenhof
-führt über den nördlichen.
-
-**Der Rand der Welt** ist ein Dickicht aus Sträuchern, zwei tief. Wo eine Landstraße hinausführt, steht ein geschlossener Schlagbaum.
-
-**Wetter.** Der Nebel am Morgen liegt im ganzen Tal auf den Uferwiesen statt nur an der Stadt (`luft.rs`), der Dunst und das Wetter Nebel füllen das
-Tal; die Hänge stehen darüber. Im Wald ist die Belichtung bei Nebel kleiner (1,7-fach), denn sein Licht kommt von allen Seiten.
-
-### Was render3d dafür kann
-
-[RENDER3D.md](RENDER3D.md): Farben des Landes (`TerrainDesc::tints`), Pflanzen, die sie annehmen (`PlantKind::land`), fließendes Wasser
-(`Detail::flow`), getönte Impostoren (`add_impostor_tinted`) und ihre vorgerechneten Stufen (`ImpostorBake::levels`), ausgeschnittene Blätter in zwei
-Schritten (`Scene::set_mask_first`: erst was sie bedecken, dann einmal das Licht). Ohne diese Schalter ist jedes Bild Byte für Byte das alte.
-
-### Kosten
-
-Zeit der Grafikkarte je Bild, 1920 × 1080, RTX 2070 SUPER, Release, Welt a4, klarer Morgen; abwechselnd ohne und mit Tal (`--ohne-tal`), je drei Läufe
-bei sonst ruhender Karte, der kleinste Median aus zwölf Bildern. Ziel (S39): 12,1 ms.
-
-| Blick | ohne Tal | mit Tal | davon Schatten |
-|---|---|---|---|
-| Markt | 5,1 ms | 4,9 ms | 1,1 ms |
-| Terrasse des Schlosses über Stadt und Tal | 4,7 ms | 4,9 ms | 0,9 ms |
-| 16 m über dem Schlosspark | 5,3 ms | 5,5 ms | 0,8 ms |
-| Bahnsteig nach Süden | 3,7 ms | 4,6 ms | 0,7 ms |
-| Alte Brücke flussauf | 4,1 ms | 4,8 ms | 0,5 ms |
-| Uferwiese im hohen Gras | 3,0 ms | 5,1 ms | 0,4 ms |
-| Waldrand, die Stadt dahinter | 3,4 ms | 6,7 ms | 1,9 ms |
-| mitten im Wald | 2,0 ms | 10,7 ms | 5,4 ms |
-
-Ohne das Tal ist draußen leeres Land. Im Wald kostet der Schatten der Kronen die Hälfte; die zwei Schritte der ausgeschnittenen Blätter
-(`set_mask_first`) sparen dort 4 ms (14,5 auf 10,4). Speicher am Markt (`--speicher`): Grafikkarte 2 107 auf 2 428 MB, Arbeitsspeicher 530 auf 673 MB.
-Das Tal rechnet beim Laden 3 bis 5 s auf allen Kernen, neben dem Laden der Stadt her.
-
-### Geprüft
-
-| Prüfung | Ergebnis |
-|---|---|
-| `--test tal`, Windows und Linux | 32 von 32, Summe des Tals auf beiden `5201545fd3821389` |
-| 27 absichtliche Fehler (Boden 2 cm zu hoch, Ufermauer fehlt, Baum auf der Straße, Gras im Tunnel, ein Keil Wiese vor der Ufermauer, Tal über dem Vorplatz, ein Bit anders ...) | jeder fällt auf |
-| `--test boden` auf der Stadt a4 | 13 von 13; neu: meldet jede Stelle, an der das Tal über dem liegt, was die Stadt gebaut hat |
-| `grenzen`, `gelaende`, `fahrten --nur land` | 98, 9 401, 252 ohne Fehler; die beiden letzten auch unter Linux |
-| `daten`, `welt`, `spiel`, `bild`, `auto`, `takt` | ohne Fehler |
-| `render3dtest` (shaders, look, detail, terrain, plants, impostor, lods, celllods), Windows und Linux, dazu WebGPU in Chromium | ohne Fehler |
-| Truppenübungsplatz, 14 Bilder gegen das alte Programm | gleich; `11_dorf` und `02_heide_weit` streuen in fünf Punkten, das alte Programm gegen sich selbst ebenso |
-| alle Modelle des Tals mit `--pruefen` | 0 Befunde |
-| `tests/stadt/fahrten.uis` im Fenster, mit der Stadt a4 und dem Tal | bis zum Ende ohne Fehler |
-
-Ruhe des Bildes im Gehen (`--ruhe --ruhe-teil orte`, Helligkeitsstufen von 255 zwischen zwei Bildern, die nicht von der Bewegung kommen):
-
-| Ort | Flimmern | Pixel über 4 Stufen |
-|---|---|---|
-| über dem Schlosspark, die Stadt im Tal | 0,10 | 0,00 % |
-| Schloss von der Straße | 0,18 | 0,04 % |
-| Nordtunnel | 0,25 | 0,05 % |
-| Schlossstraße über die Stadt | 0,28 | 0,08 % |
-| Dorfrand von Erlenried | 0,29 | 0,18 % |
-
-### Offen
-
-- Neben einer Fahrbahn ohne Gehweg liegt die Wiese bis zu 12 cm unter dem Bordstein: Das Gelände hat einen Punkt je Meter.
-- Gleich hinter der Ufermauer ist der Boden unter dem Gras dunkel, und ab 120 m Entfernung liegt dort ein schmaler dunkler Saum: So steil fällt das
-  Gelände hinter ihr ab.
-- Die Gärten und der Friedhof der Stadt haben noch ihren glatten, hellen Rasen ohne Gras; der Schotter im Bahnhof ist glatter als der draußen.
-- Unmittelbar vor dem Auge flimmert Laub im Gehen noch sichtbar (Allee: 1,8 % der Pixel über vier Stufen).
-- Schwächere Karten sind nur als Bild geprüft (`--klasse mittel`, `niedrig`), nicht gemessen; der Wald ist dort der teuerste Ort.
-- `--test boden` läuft unter Linux nur mit einer echten Grafikkarte: Der Software-Treiber hat zu kleine Puffer für die Netze der Stadt, auch ohne Tal.
-- Die Dörfer hinter dem Weltrand sind Umrisse, keine Orte.
-
 ## Gelände: was sich in der Stadt bewegt (Stand 22.12.2026)
 
 Straßenbahn, Verkehr, Leute, der Wagen des Spielers, Geschichte, Botengänge, Fahrgäste und Schichten laufen auf dem Gelände. **Eine Höhe kommt immer aus
@@ -5551,5 +5551,3 @@ Windows und Linux (WSL) rechnen dieselben Summen; die Gruppen `gelaende`, `verke
   Zellrändern, auch mit dem Programm vor dieser Welle.
 - Steht das Schloss in der Welt: `wege.py --release` noch einmal, dann `gelaende`, `passanten`, `fahrten`, `schloss`, `boden`, `grenzen`, `kapitel` und `--sums`.
 - Der Übungsplatz ist unverändert: 17 seiner 18 Gruppen ohne Befund; in `munster` schlägt `Stadt morgen klar` fehl, auch mit dem Programm vor dieser Welle.
-
- 
