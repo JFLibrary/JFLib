@@ -74,10 +74,10 @@ wait 4000
 keyup space
 expect text:"Haken über Grund" exists
 shot build/kran_abgesetzt.png
-key tab
-wait 400
+keydown tab
+wait 600
 shot build/kran_tasten.png
-key tab
+keyup tab
 # ---- the driver's pedal does nothing now, and says why
 key f1
 wait 500
