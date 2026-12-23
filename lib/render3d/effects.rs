@@ -76,12 +76,20 @@ pub enum Effect {
     Wake,
     /// (2026-12-22) a smoke screen's cloud that goes with the wind and tears as its source weakens (a grenade's, about 8 m across)
     Wall,
+    /// (water) once: something strikes water: a white column that goes up and falls back, a crown around it, drops, a mist that drifts off (a
+    /// shell of 0.1 m; along its direction: up)
+    Splash,
+    /// (water) what wheels and tracks throw up out of water (a track)
+    Churn,
+    /// (water) the spray a rotor drives off a water's surface, along its direction (a metre)
+    Mist,
 }
 
 impl Effect {
-    pub const ALL: [Effect; 24] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Spray, Effect::Screen, Effect::Trail, Effect::Jet, Effect::Wash,
+    pub const ALL: [Effect; 27] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Spray, Effect::Screen, Effect::Trail, Effect::Jet, Effect::Wash,
                                    Effect::Flare, Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip,
-                                   Effect::Pyre, Effect::Pall, Effect::Fume, Effect::Wake, Effect::Wall];
+                                   Effect::Pyre, Effect::Pall, Effect::Fume, Effect::Wake, Effect::Wall,
+                                   Effect::Splash, Effect::Churn, Effect::Mist];
 }
 
 /// (engine wave 1) where and how much of an effect.  Made with `new` and changed field by field (it may grow)
@@ -626,6 +634,60 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
                 e.color = [[0.80, 0.80, 0.79, 0.94], [0.84, 0.84, 0.84, 0.0]];
                 (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through, p.wind) = (0.55, [0.07, 0.42], 0.35, [1.1, 0.5], 0.5, 1.3, 0.9);
                 p.turn = [0.02, 0.2];
+            }));
+        }
+        Effect::Splash => {
+            // the column
+            add(Many::Once(30.0), Way::Along, 0.1, true, puff(s, Sheet::Spray, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([0.8, 1.7], [2.0, 10.5], 0.12, 0.20);
+                (e.size, e.gravity, e.drag) = ([0.55, 1.9], 7.4, 0.45);
+                e.color = [[0.80, 0.84, 0.86, 0.95], [0.86, 0.89, 0.91, 0.0]];
+                (p.grow, p.fade, p.thin, p.shade, p.through, p.wind) = (0.6, [0.02, 0.55], 0.25, 0.3, 1.5, 0.3);
+                p.turn = [0.0, 0.5];
+            }));
+            // the crown
+            add(Many::Once(22.0), Way::Along, 0.05, true, puff(s + 1, Sheet::Spray, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([0.45, 1.0], [1.4, 5.2], 1.05, 0.30);
+                (e.size, e.gravity, e.drag) = ([0.35, 1.35], 7.8, 0.7);
+                e.color = [[0.78, 0.83, 0.86, 0.80], [0.86, 0.89, 0.91, 0.0]];
+                (p.grow, p.fade, p.thin, p.shade, p.through, p.wind) = (0.7, [0.03, 0.45], 0.3, 0.25, 2.0, 0.3);
+                p.turn = [0.0, 0.8];
+            }));
+            add(Many::Once(44.0), Way::Along, 0.1, false, streak(s + 2, false, |e| {
+                (e.life, e.speed, e.spread, e.radius, e.stretch) = ([0.6, 1.6], [3.5, 12.5], 0.50, 0.15, 0.010);
+                (e.size, e.gravity, e.drag) = ([0.055, 0.035], 9.8, 0.35);
+                e.color = [[0.80, 0.85, 0.88, 0.85]; 2];
+            }));
+            // what hangs on
+            add(Many::Once(7.0), Way::Along, 0.6, true, puff(s + 3, Sheet::Wisp, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([1.8, 3.6], [0.6, 3.4], 0.7, 0.4);
+                (e.size, e.gravity, e.drag) = ([1.2, 4.2], 0.12, 1.5);
+                e.color = [[0.82, 0.86, 0.89, 0.34], [0.86, 0.89, 0.92, 0.0]];
+                (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.6, [0.12, 0.25], 0.5, [0.3, 1.0], 0.2, 2.5);
+            }));
+        }
+        Effect::Churn => {
+            add(Many::Second(36.0), Way::Along, 0.0, true, puff(s, Sheet::Spray, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([0.35, 0.80], [1.2, 4.2], 0.50, 0.24);
+                (e.size, e.gravity, e.drag) = ([0.26, 1.0], 7.0, 0.6);
+                e.color = [[0.78, 0.83, 0.86, 0.72], [0.86, 0.89, 0.91, 0.0]];
+                (p.grow, p.fade, p.thin, p.shade, p.through, p.wind) = (0.7, [0.04, 0.4], 0.3, 0.2, 2.2, 0.3);
+                p.turn = [0.0, 0.8];
+            }));
+            add(Many::Second(26.0), Way::Along, 0.0, false, streak(s + 1, false, |e| {
+                (e.life, e.speed, e.spread, e.radius, e.stretch) = ([0.35, 0.90], [1.8, 5.6], 0.60, 0.24, 0.012);
+                (e.size, e.gravity, e.drag) = ([0.030, 0.018], 9.8, 0.4);
+                e.color = [[0.80, 0.85, 0.88, 0.80]; 2];
+            }));
+        }
+        Effect::Mist => {
+            add(Many::Second(64.0), Way::Along, 0.0, true, puff(s, Sheet::Spray, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([0.8, 1.9], [4.5, 11.5], 0.26, 0.5);
+                (e.size, e.gravity, e.drag) = ([0.9, 4.2], 0.35, 1.05);
+                e.color = [[0.82, 0.86, 0.89, 0.42], [0.86, 0.89, 0.92, 0.0]];
+                (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.6, [0.10, 0.35], 0.4, [0.5, 1.2], 0.2, 2.5);
+                p.turn = [0.1, 0.8];
+                p.stirred = false;
             }));
         }
     }

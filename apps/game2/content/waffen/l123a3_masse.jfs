@@ -1,0 +1,39 @@
+// (Munster) Der 40-mm-Granatwerfer L123A3, für sich getragen: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel
+// liest die Datei selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs.
+let NAME = "L123A3"
+let ART = "40-mm-Granatwerfer"
+let KALIBER = "40 × 46 mm"
+let LAENGE = 0.67                 // m, die Schulterstütze ausgezogen
+let MASSE = 2.8                   // kg, leer, mit Stütze
+let MAGAZIN = 1                   // eine Granate im Lauf
+let FEUER = ["sicher", "einzel"]
+let SICHERUNG = [0, 90]
+let KADENZ = 7                    // Schuss je Minute höchstens: jeder will von Hand geladen sein
+let V0 = 76
+let NACHLADEN = [3.4, 3.4]        // s: Lauf zur Seite, Hülse heraus, Granate hinein, Lauf zu
+let VORRAT = 11                   // Granaten am Mann außer dem in der Waffe
+let STREUUNG = 2.4                // mrad: so weit streut die Waffe selbst, eingespannt
+let REICHWEITE = 350              // m, so weit reicht das Klappvisier
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 18
+let HAND_L = [0.0, 0.016, 0.200]  // unten am Handschutz um den Lauf
+let SCHULTER = [0.0, 0.018, -0.322]
+let MUENDUNG = [0.0, 0.050, 0.348]
+let AUSWURF = [0.075, 0.050, 0.090] // die Hülse zieht man bei nach links geschwenktem Lauf hinten heraus
+let AUSWURF_RICHTUNG = [0.60, 0.30, -0.74]
+// durch die Kerbe des Schiebers über das Korn: der Lauf zeigt dabei für 100 m nach oben; marken: die Striche des Schiebers
+let VISIERE = [{name: "Klappvisier", auge: [0.0, 0.1504, -0.130], ziel: [0.0, 0.1345, 0.224], vergroesserung: 1.0, marken: [50, 100, 150, 200, 250, 300, 350]}]
+let HALTEN = [-0.110, -0.175, 0.300]
+
+// ---- was sich bewegt (WAFFE.md): der Lauf schwenkt um den Zapfen oben, sein hinteres Ende nach links, mit ihm sein Handschutz; das Visier steht in
+// Ruhe und klappt nach vorn auf die Schiene; der Schaft schiebt sich auf seinem Rohr nach vorn
+let GELENKE = [
+  {name: "lauf", an: "waffe", ort: [0.0, 0.050, 0.224], achse: [0, -1, 0], art: "dreh", von: 0, bis: 38, tempo: 130, tief: 0.012},
+  {name: "geschoss", an: "lauf", ort: [0.0, 0.0, -0.104], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.003},
+  {name: "visier", an: "waffe", ort: [0.0, 0.1100, 0.050], achse: [1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 240, tief: 0.006},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.0130, 0.031], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.016},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0210, -0.010], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 600, tief: 0.025},
+  {name: "schaft", an: "waffe", ort: [0.0, 0.0560, -0.1600], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.060, tempo: 0.3, tief: 0.03},
+]

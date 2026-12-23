@@ -1,0 +1,66 @@
+// (Munster) Die Maße der Zugmaschine des SLT Mammut (8x8, geschützte Kabine, zwei Winden, Sattelkupplung): was PANZER.md und FAHRZEUG.md verlangen,
+// dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z,
+// +x links, z = 0 die Mitte der vier Achsen.  Länge und Breite nach den Angaben der Bundeswehr (9,46 m, 2,55 m), das Übrige nach dem Foto geschätzt.
+let NAME = "SLT Mammut"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die beiden vorderen lenken; einzelne Reifen 16.00 R 20
+let ACHSEN_Z = [3.170, 1.240, -1.460, -2.950]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.672
+let ROLLE_Y = 0.672
+let AUS = 0.18
+let EIN = 0.16
+let SPUR = 1.055
+let SPUR_JE = [1.055, 1.055, 1.055, 1.055]
+let REIFEN = 0.430
+let KETTENBREITE = 0.430
+let LENKEN = [1.0, 0.64, 0.0, 0.0]
+let EINSCHLAG = 36
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet; die Luke im Dach bleibt zu
+let DACH = 3.640
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[0.960, 3.655, 3.520], [-0.420, 3.655, 2.560]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- vier Mann: vorn Fahrer und Beifahrer, dahinter zwei auf der Bank; der Boden 0,46 m unter den Hüften
+let INSASSEN = [[0.680, 1.960, 3.480, 0], [-0.680, 1.960, 3.480, 0], [0.600, 1.990, 2.560, 0], [-0.600, 1.990, 2.560, 0]]
+let SEHSCHLITZ = [0.680, 2.735, 3.430]
+let FAHRERSICHT = "kabine"
+
+// ---- was sich bewegt: die Türen; die zwei Rundumleuchten (ihr Spiegel läuft um, solange sie an sind)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.262, 1.560, 4.330], achse: [0, -1, 0], art: "dreh", von: 0, bis: 66, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.262, 1.560, 4.330], achse: [0, 1, 0], art: "dreh", von: 0, bis: 66, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "leuchte l", an: "wanne", ort: [0.845, 3.560, 4.400], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 720, nutzen: "leuchte"},
+  {name: "leuchte r", an: "wanne", ort: [-0.845, 3.560, 4.400], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 130, tempo: 720, nutzen: "leuchte"},
+]
+
+// ---- die Sattelkupplung: daran hängt nur ein Auflieger, der seinen Königszapfen nennt (SATTEL).  Die Winden: wo ihre zwei Seile hinten herauskommen
+let HAKEN = [0.0, 1.600, -2.100]
+let SATTEL = true
+let WINDEN = [[0.400, 2.040, -0.640], [-0.400, 2.040, -0.640]]
+
+// ---- womit sie zusammenstößt
+let WANNE_MITTE = [0.0, 2.080, 0.140]
+let WANNE_HALB = [1.265, 1.280, 4.700]

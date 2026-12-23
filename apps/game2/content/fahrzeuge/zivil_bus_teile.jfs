@@ -1,0 +1,298 @@
+// (Munster) Bausteine der drei Transporter (Kastenwagen, Kleinbus, Geländebus): was ein geschlossener Kasten mehr hat als ein Pickup.  Alles liegt auf der
+// Form K des Wagens (zivil_kabine.jfs, form: flanke(z, y), dach(w, z), hinten(s, y), lauf(z, achse, e) ...) und wird links gebaut.  Werkzeug und kleine
+// Teile: zivil_teile.jfs.
+//
+//   Haut        seitenblech(K, o)       ein Seitenblech, auch mit Radlauf, die Ober- und Unterkante frei
+//               fenster(add, F, zelle, breiten, o)   ein festes Fenster im Blechfeld zelle: Blech, Gummi, Scheibe
+//               sicke(F, p, b, h, r)    eine eingeprägte Sicke rund um ein Feld
+//               dach(add, K, lack, o)   das ganze Dach mit Längssicken; himmel(add, K, z0, z1)
+//               zarge(F, p, tief, b)    der Rahmen hinter einer Türöffnung, mit Dichtung
+//               s_bei(K, x, y)          die Stelle s der Rückwand, an der sie bei y die Breite x hat
+//   Türen       schiebetuer(add, K, o)  das Blatt; laufwagen, laufschiene: was daran und darin läuft
+//               flugtuer(add, F, o)     ein Blatt einer Hecktür (oder jede flache Tür auf einer Form F(u, v)); baender(add, ...)
+//               heckklappe(add, K, o)   eine Klappe mit Fenster, oben angeschlagen
+//   Innen       rippe, spriegel, zurrschiene, trennwand, radkasten, kabinenboden, konsole, sitzkasten
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let kiste = ht.kiste
+let seiten = W.seiten
+
+fn s_bei(K, x, y) {
+  let a = 0.0
+  let e = K.hinten_l
+  for k in 0..30 { let m = (a + e) / 2; if K.hinten(m, y)[0] < x { a = m } else { e = m } }
+  return (a + e) / 2
+}
+fn _wert(v, u) { return type(v) == "fn" ? v(u) : v }
+
+// ---- die Haut
+
+/// ein Seitenblech, links.  o: {z: [hinten, vorn], u, o: Unter- und Oberkante (Zahl oder fn(z)), achse: z eines Rades darin (nil: keins), n: Felder senkrecht, d,
+/// weit: so weit höchstens zwei Stellen}
+fn seitenblech(K, o) {
+  let a = o.z[0]
+  let b = o.z[1]
+  let l = [a, b]
+  let A = o.get("achse", nil)
+  if A != nil {
+    let B = K.o.lauf[0]
+    for e in [-0.004, 0.0, 0.004, 0.014, 0.034, 0.066, 0.11, 0.17, 0.25, 0.34] { l.push(A - B + e); l.push(A + B - e) }
+  }
+  l.sort()
+  let q = [a]
+  for z in l { if z > q[len(q) - 1] + 0.0015 && z < b - 0.0015 { q.push(z) } }
+  q.push(b)
+  let w = o.get("weit", 0.5)
+  let zs = [a]
+  for i in 0..len(q) - 1 { let n = int(math.ceil((q[i + 1] - q[i]) / w)); for k in 1..n + 1 { zs.push(q[i] + (q[i + 1] - q[i]) * k * 1.0 / n) } }
+  let st = []
+  for z in zs {
+    let u = _wert(o.u, z)
+    if A != nil && math.abs(z - A) < K.o.lauf[0] { u = math.max(u, K.lauf(z, A, 0.0)) }
+    st.push([z, u, math.max(_wert(o.o, z), u + 0.004)])
+  }
+  return Z.feld(K.flanke, st, o.get("n", 6), o.get("d", 0.010), {ein: o.get("ein", 0.0)})
+}
+
+/// ein festes Fenster.  zelle: die Ecken des Felds [[u, v], ...], breiten: so breit ist das Blech je Seite; o: {lack (nil: kein Blech), r: runde Ecken, name, l}
+fn fenster(add, F, zelle, breiten, o = {}) {
+  let i = Z.versetzt(zelle, breiten)
+  let r = o.get("r", 0.055)
+  let n = o.get("n", 4)
+  let l = o.get("l", 0.40)
+  let name = o.get("name", "fenster")
+  let mi = o.get("mitte", nil)
+  if o.get("lack", nil) != nil {
+    let q = Z.paar(Z.umriss(zelle, 0.003, n), Z.umriss(i, r, n), l)
+    add(Z.rahmen(F, q[0], q[1], 0.012, {mitte: mi, ein: o.get("ein", 0.0)}), o.lack, "${name} blech")
+  }
+  let g = Z.paar(Z.umriss(Z.versetzt(i, -0.010), r, n), Z.umriss(Z.versetzt(i, 0.014), r, n), l)
+  add(Z.rahmen(F, g[0], g[1], 0.018, {tief: -0.004, fase: 0.003, mitte: mi}), "zivil_gummi", "${name} gummi")
+  add(Z.flaeche(F, Z.umriss(Z.versetzt(i, 0.004), r, n), l, o.get("nv", 2), 0.004, {tief: 0.004, fase: 0.0, mitte: mi}), "zivil_scheibe", "${name} scheibe")
+}
+/// eine Sicke rund um das Feld p: b breit, h hoch
+fn sicke(F, p, b = 0.026, h = 0.006, r = 0.05) {
+  let q = Z.paar(Z.umriss(p, r, 4), Z.umriss(Z.versetzt(p, b), r * 0.7, 4), 0.45)
+  return Z.rahmen(F, q[0], q[1], 0.010, {tief: -h, fase: 0.005})
+}
+/// die Bolzen der Vordertür in ihrer Achse (x, z): sie halten sie in jeder Stellung an den Bändern
+fn tuerbolzen(add, x, z, ys, r = 0.0078) { add(geom.merge([geom.cylinder(r, 0.080, 8).move(x, y - 0.040, z) for y in ys]), "zivil_schwarz_lack", "bolzen") }
+/// die Bänder der Motorhaube bei ±x mit ihrem Auge (ort: die Achse, y und z); der Bock dazu unter dem Windlauf, tief genug für das Innenblech
+fn haubenband(add, x, ort) { add(seiten(geom.merge(W.rohr(0.012, [[x, ort[0] - 0.081, ort[1] + 0.096], [x, ort[0] - 0.105, ort[1] + 0.006]], 0.02, 8), W.walze(0.032, x - 0.006, x + 0.006, ort[0] - 0.105, ort[1] + 0.006, 14))), "panzer_stahl", "baender") }
+fn haubenbock(add, x, ort) {
+  add(seiten(geom.merge(kiste(x - 0.011, ort[0] - 0.190, ort[1] + 0.036, x + 0.011, ort[0] - 0.096, ort[1] + 0.098).bevel(0.004, 1), kiste(x - 0.009, ort[0] - 0.188, ort[1] - 0.004, x + 0.009, ort[0] - 0.155, ort[1] + 0.060), kiste(x - 0.014, ort[0] - 0.188, ort[1] + 0.034, x + 0.014, ort[0] - 0.062, ort[1] + 0.054))), "zivil_schwarz_lack", "haubenbock")
+}
+/// die Bänder einer Vordertür in der Fuge davor (z die Mitte der Fuge), schmal genug für 6 mm
+fn tuerband(add, K, z, ys, xi, name = "tuerband") { add(seiten(geom.merge([kiste(xi, y - 0.032, z - 0.0028, K.breite(y, 0.0) - 0.0005, y + 0.032, z + 0.0028) for y in ys])), "zivil_schwarz_lack", name) }
+/// der Rahmen hinter einer Türöffnung p: tief unter der Haut, b breit, vorn seine Dichtung -> [Blech, Gummi]
+fn zarge(F, p, tief, b = 0.045, l = 0.45) {
+  let a = Z.versetzt(p, -0.012)
+  let q = Z.paar(a, Z.versetzt(p, b), l)
+  let g = Z.paar(Z.versetzt(p, 0.012), Z.versetzt(p, 0.028), l)
+  return [Z.rahmen(F, q[0], q[1], 0.020, {tief: tief + 0.010}), Z.rahmen(F, g[0], g[1], 0.012, {tief: tief, fase: 0.004})]
+}
+
+/// das Dach.  o: {vs: die Teilung längs (0 hinten bis 1 vorn), sicken: [w, ...] der Längssicken, sicken_z: [von, bis], d}
+fn dach(add, K, lack, o = {}) {
+  let F = fn(w, v) { let a = K.dach_hinten(w); return K.dach(w, a + (K.dach_vorn(w) - a) * v) }
+  let ws = o.get("ws", [-1.0, -0.99, -0.97, -0.94, -0.89, -0.8, -0.6, -0.3, 0.0, 0.3, 0.6, 0.8, 0.89, 0.94, 0.97, 0.99, 1.0])
+  let g = Z.gitter(F, ws, o.get("vs", [k / 10.0 for k in 0..11]))
+  add(Z.schale(g.p, g.n, 0.010, {glatt: 45}), lack, "dach")
+  let s = o.get("sicken", [])
+  if len(s) > 0 {
+    let z = o.sicken_z
+    let n = o.get("sicken_n", 7)
+    add(geom.merge([Z.leiste(K.dach, [[w, z[0] + (z[1] - z[0]) * k * 1.0 / n] for k in 0..n + 1], 0.060, 0.008, {rund: false}) for w in s]), lack, "dachsicken")
+  }
+}
+/// der Dachhimmel von z0 bis z1, tief unter dem Blech
+fn himmel(add, K, z0, z1, n = 6, w = 0.93, tief = 0.014) {
+  let g = Z.gitter(K.dach, [-w, -w * 0.91, -w * 0.65, 0.0, w * 0.65, w * 0.91, w], [z0 + (z1 - z0) * k * 1.0 / n for k in 0..n + 1])
+  add(Z.schale(g.p, g.n, 0.012, {tief: tief, glatt: 50}), "zivil_himmel", "himmel")
+}
+
+// ---- Türen
+
+/// das Blatt einer Schiebetür, geschlossen.  o: {z: [vorn, hinten], u, o: Unter- und Oberkante, lack, dick, gurt: Unterkante des Fensters (nil: ohne), breiten: sein
+/// Rahmen (vorn, oben, hinten, unten), griff: [z, y], griff_innen, griff_art, innen: das Material der Verkleidung, arm: die Höhe des Arms hinten, stufe: Oberkante der Trittstufe, auf
+/// der die Rolle des unteren Arms läuft, leiste}
+fn schiebetuer(add, K, o) {
+  let F = K.flanke
+  let zv = o.z[0]
+  let zh = o.z[1]
+  let d = o.get("dick", 0.055)
+  let gu = o.get("gurt", nil)
+  let ob = gu == nil ? o.o : gu
+  let zs = [zh, zh + 0.03, (zh * 2 + zv) / 3, (zh + zv * 2) / 3, zv - 0.03, zv]
+  add(Z.feld(F, [[z, o.u, ob] for z in zs], gu == nil ? 10 : 7, 0.010, {ein: 0.004}), o.lack, "blech")
+  let e = Z.versetzt([[zv, o.u], [zv, o.o], [zh, o.o], [zh, o.u]], [0.010, 0.008, 0.010, 0.008])
+  let q = Z.paar(e, Z.versetzt(e, 0.055), 0.4)
+  add(Z.rahmen(F, q[0], q[1], d - 0.010, {tief: 0.0095, ein: 0.010}), o.lack, "kante")
+  let v = Z.versetzt([[zv, o.u], [zv, ob], [zh, ob], [zh, o.u]], [0.045, gu == nil ? 0.045 : 0.0, 0.045, 0.045])
+  add(Z.flaeche(F, v, 0.6, gu == nil ? 8 : 5, 0.006, {tief: d - 0.007, fase: 0.002}), o.get("innen", o.lack), "innenblech")
+  if gu != nil { fenster(add, F, [[zv, gu + 0.001], [zv, o.o], [zh, o.o], [zh, gu + 0.001]], o.breiten, {lack: o.lack, name: "fenster", r: o.get("r", 0.055), ein: 0.004}) }
+  let h = o.griff
+  Z.griff(add, fn(m) { return Z.auf(F, h[0], h[1], m) }, "griff", {art: o.get("griff_art", "neu"), farbe: o.get("griff_farbe", "zivil_kunststoff"), l: 0.200})
+  let hi = o.get("griff_innen", h)
+  add(Z.auf(F, hi[0], hi[1] - 0.02, geom.merge(Z.tafel(0.050, 0.180, 0.012, 0.014, 0.003), W.rohr(0.010, [[0, -0.075, 0.008], [0, -0.070, 0.045], [0, 0.070, 0.045], [0, 0.075, 0.008]], 0.02, 6)).rotate_y(180), {vor: -d - 0.0005}), "zivil_kunststoff", "griff innen")
+  // die drei Arme, die in den Schienen laufen: hinten in halber Höhe, vorn oben und unten
+  let xm = K.breite(o.arm, 0.0)
+  let xu = K.breite(o.u + 0.03, 0.0) - d
+  let xo = K.breite(o.o - 0.03, 0.0) - d
+  add(geom.merge(kiste(xm - 0.052, o.arm - 0.016, zh - 0.050, xm - 0.022, o.arm + 0.016, zh + 0.030), kiste(xu - 0.110, o.u + 0.012, zv - 0.075, xu + 0.006, o.u + 0.022, zv - 0.020), geom.cylinder(0.016, o.u + 0.014 - o.stufe - 0.001, 10).move(xu - 0.100, o.stufe + 0.001, zv - 0.047),
+    kiste(xo - 0.050, o.o - 0.040, zv - 0.075, xo + 0.006, o.o - 0.030, zv - 0.020), geom.cylinder(0.012, 0.018, 10).move(xo - 0.042, o.o - 0.032, zv - 0.047)), "zivil_schwarz_lack", "arme")
+  if o.get("leiste", nil) != nil { add(Z.leiste(F, [[zh + 0.006, o.leiste], [(zv + zh) / 2, o.leiste], [zv - 0.006, o.leiste]], 0.090, 0.012), "zivil_kunststoff", "schutzleiste") }
+}
+/// der Laufwagen hinten: er sitzt in der Schiene und fährt mit; z: die hintere Kante des Blatts, y: die Höhe der Schiene
+fn laufwagen(add, K, z, y) {
+  let x = K.breite(y, 0.0)
+  add(geom.merge(kiste(x - 0.048, y - 0.020, z - 0.128, x + 0.004, y + 0.020, z - 0.0495).bevel(0.004, 1), W.walze(0.0335, x - 0.054, x - 0.016, y, z - 0.089, 14), kiste(x - 0.006, y - 0.013, z - 0.112, x + 0.016, y + 0.013, z - 0.074).bevel(0.004, 1)), "zivil_schwarz_lack", "laufwagen")
+}
+/// die Schiene in der Seitenwand: der Kanal hinter dem Schlitz von y0 bis y1, z0 (hinten) bis z1; ihre zwei Lippen außen
+fn laufschiene(add, K, z0, z1, y0, y1) {
+  let x = K.breite((y0 + y1) / 2, 0.0)
+  add(geom.merge(kiste(x - 0.066, y0 - 0.012, z0, x - 0.058, y1 + 0.012, z1), kiste(x - 0.064, y0 - 0.012, z0, x - 0.009, y0 - 0.004, z1), kiste(x - 0.064, y1 + 0.004, z0, x - 0.009, y1 + 0.012, z1), kiste(x - 0.064, y0 - 0.012, z0, x - 0.004, y1 + 0.012, z0 + 0.008)), "zivil_schwarz_lack", "laufschiene")
+  add(geom.merge([Z.leiste(K.flanke, [[z0 - 0.006, y], [(z0 + z1) / 2, y], [z1, y]], 0.014, 0.006) for y in [y0 - 0.006, y1 + 0.006]]), "zivil_alu", "laufschiene lippen")
+}
+
+/// ein Türblatt auf einer Form F(u, v), geschlossen.  o: {u: [u0, u1], v: [unten, oben], dick, lack, innen: Material innen (nil: Lack), nu, nv, ein: Schräge der Kante je Seite
+/// (bei u1, oben, bei u0, unten), sicken: [[u0, v0, u1, v1], ...], fenster: [u0, v0, u1, v1] mit r, gurt: Teilung darunter}
+fn flugtuer(add, F, o) {
+  let u0 = o.u[0]
+  let u1 = o.u[1]
+  let v0 = o.v[0]
+  let v1 = o.v[1]
+  let d = o.get("dick", 0.055)
+  let g = o.get("gurt", nil)
+  let oben = g == nil ? v1 : g
+  let mi = o.get("mitte", nil)
+  let nu = o.get("nu", 5)
+  let us = [u0] + [u0 + (u1 - u0) * k * 1.0 / nu for k in 1..nu] + [u1]
+  add(Z.feld(F, [[u, v0, oben] for u in us], o.get("nv", 8), 0.010, {ein: 0.003, mitte: mi}), o.lack, "blech")
+  let e = Z.versetzt([[u1, v0], [u1, v1], [u0, v1], [u0, v0]], o.get("ein", 0.008))
+  let q = Z.paar(e, Z.versetzt(e, 0.050), 0.3)
+  add(Z.rahmen(F, q[0], q[1], d - 0.010, {tief: 0.0095, ein: 0.008, mitte: mi}), o.lack, "kante")
+  let w = Z.versetzt([[u1, v0], [u1, oben], [u0, oben], [u0, v0]], [0.040, g == nil ? 0.040 : -0.020, 0.040, 0.040])
+  add(Z.flaeche(F, w, 0.3, g == nil ? 8 : 5, 0.006, {tief: d - 0.007, fase: 0.002, mitte: mi}), o.get("innen", o.lack), "innenblech")
+  if g != nil { fenster(add, F, [[u1, g + 0.001], [u1, v1], [u0, v1], [u0, g + 0.001]], o.breiten, {lack: o.lack, r: o.get("r", 0.055), mitte: mi, l: 0.25, ein: 0.003}) }
+  let s = o.get("sicken", [])
+  if len(s) > 0 { add(geom.merge([sicke(F, [[k[2], k[1]], [k[2], k[3]], [k[0], k[3]], [k[0], k[1]]], 0.024, 0.006, o.get("sicke_r", 0.04)) for k in s]), o.lack, "sicken") }
+}
+/// Bänder einer Tür an der senkrechten Achse (x, z): je Höhe eine Hülse und ein Lappen zu ziel(y) -> [x, z] -> an der Tür; mit wagen: die zwei Hülsen des
+/// Rahmens darüber und darunter mit ihrem Lappen
+fn baender(add, x, z, ys, ziel, wagen = false, name = "baender", mat = "zivil_schwarz_lack") {
+  let l = []
+  for y in ys {
+    let e = ziel(y)
+    let dx = e[0] - x
+    let dz = e[1] - z
+    let r = math.hypot(dx, dz)
+    let w = math.atan2(dx, dz) * 180 / math.pi
+    for q in (wagen ? [[-0.052, 0.030], [0.022, 0.030]] : [[-0.021, 0.042]]) {
+      l.push(geom.cylinder(0.0105, q[1], 10).move(x, y + q[0], z))
+      l.push(geom.box(0.007, q[1], r).move(0, 0, r / 2).rotate_y(w).move(x, y + q[0], z))
+    }
+  }
+  add(geom.merge(l), mat, name)
+}
+
+/// die Heckklappe: ein Blatt über die ganze Breite mit Fenster, oben angeschlagen, geschlossen.  o: {s: halbe Breite, s_u: unten, u, o, gurt, dick, lack, innen, breiten, r}
+fn heckklappe(add, K, o) {
+  let F = K.hinten
+  let s = o.s
+  let d = o.get("dick", 0.055)
+  add(Z.feld(F, [[s * k / 5.0, o.u, o.gurt] for k in -5..6], 7, 0.010, {ein: 0.003}), o.lack, "blech")
+  let e = Z.versetzt([[s, o.u], [s, o.o], [-s, o.o], [-s, o.u]], 0.008)
+  let q = Z.paar(e, Z.versetzt(e, 0.055), 0.25)
+  add(Z.rahmen(F, q[0], q[1], d - 0.010, {tief: 0.0095, ein: 0.008}), o.lack, "kante")
+  add(Z.flaeche(F, Z.versetzt([[s, o.u], [s, o.gurt], [-s, o.gurt], [-s, o.u]], [0.045, -0.015, 0.045, 0.045]), 0.3, 5, 0.008, {tief: d - 0.008, fase: 0.003}), o.get("innen", "zivil_brett_hell"), "verkleidung")
+  fenster(add, F, [[s, o.gurt + 0.001], [s, o.o], [-s, o.o], [-s, o.gurt + 0.001]], o.breiten, {lack: o.lack, name: "fenster", r: o.get("r", 0.07), l: 0.30, ein: 0.003})
+}
+
+// ---- innen
+
+/// eine Rippe an der Innenseite der Flanke; ein Spriegel unter dem Dach
+fn rippe(K, z, y0, y1, b = 0.060, t = 0.034, n = 5) { return Z.stueck(K.flanke, z - b / 2, z + b / 2, y0, y1, 1, n, t, {tief: 0.0095, fase: 0.007}) }
+fn spriegel(K, z, b = 0.060, t = 0.030, w = 0.975) { return Z.stueck(K.dach, -w, w, z - b / 2, z + b / 2, 14, 1, t, {tief: 0.0095, fase: 0.006}) }
+/// eine Zurrschiene mit ihren Löchern entlang z bei x (Rückseite), y -> [Schiene, Löcher]
+fn zurrschiene(x, y, z0, z1) {
+  let n = int((z1 - z0 - 0.06) / 0.10)
+  let ab = (z1 - z0 - (n - 1) * 0.10) / 2
+  return [kiste(x - 0.012, y - 0.022, z0, x, y + 0.022, z1).bevel(0.004, 1), geom.merge([geom.box(0.002, 0.018, 0.050).move(x - 0.0122, y - 0.009, z0 + ab + 0.10 * k) for k in 0..n])]
+}
+/// die Trennwand bei z, von y0 bis unter das Dach.  o: {mat, fenster: [x0, y0, x1, y1] oder nil, sicken: [y, ...], d}
+fn trennwand(add, K, z, y0, o) {
+  let ge = [y0]
+  let yo = K.rinne(z)
+  for k in 1..7 { ge.push(y0 + (yo - 0.02 - y0) * k / 6.0) }
+  let r = [[K.breite(y, z) - 0.013, y] for y in ge]
+  for w in [0.965, 0.90, 0.75, 0.50, 0.25] { let q = K.dach(w, z); r.push([q[0] - 0.013 * w, q[1] - 0.013]) }
+  let p = r + [[0.0, K.dach(0.0, z)[1] - 0.013]] + [[-r[len(r) - 1 - i][0], r[len(r) - 1 - i][1]] for i in 0..len(r)]
+  let f = o.get("fenster", nil)
+  let u = [p]
+  if f != nil { u.push(wz.runde(f[0], f[1], f[2], f[3], 0.05, 4)) }
+  add(geom.region(u, 0.012, {}).move(0, 0, z), o.mat, "trennwand")
+  if f != nil {
+    add(geom.region([wz.runde(f[0] - 0.014, f[1] - 0.014, f[2] + 0.014, f[3] + 0.014, 0.060, 4), wz.runde(f[0] + 0.012, f[1] + 0.012, f[2] - 0.012, f[3] - 0.012, 0.042, 4)], 0.022, {bevel: 0.003}).move(0, 0, z - 0.005), "zivil_gummi", "trennwand gummi")
+    add(geom.region([wz.runde(f[0] + 0.004, f[1] + 0.004, f[2] - 0.004, f[3] - 0.004, 0.048, 4)], 0.004, {}).move(0, 0, z + 0.004), "zivil_scheibe", "trennwand scheibe")
+  }
+  add(geom.merge([geom.box((K.breite(y, z) - 0.09) * 2, 0.050, 0.030).bevel(0.008, 1).move(0, y - 0.025, z + 0.006) for y in o.get("sicken", [])]), o.mat, "trennwand sicken")
+}
+/// ein Radkasten innen, links: ein gefaster Kasten von x bis an die Flanke, z0 bis z1, von y0 bis y1
+fn radkasten(K, x, z0, z1, y0, y1, r = 0.10) {
+  let p = [[z0, y0], [z0, y1 - r], [z0 + r, y1], [z1 - r, y1], [z1, y1 - r], [z1, y0]]
+  return geom.merge(wz.zy([p[len(p) - 1 - i] for i in 0..len(p)] + Z.versetzt(p, 0.008), x, K.breite(y0 + 0.1, 0.0) - 0.012), wz.zy(p, x - 0.008, x).bevel(0.003, 1))
+}
+/// der Boden vorn: die Schweller mit ihren Einstiegen, die Platte bis zu den Radhäusern, der schmale Fußraum dazwischen, die Spritzwand.
+/// o: {tuer: [vorn, hinten], u, o: Unter- und Oberkante des Schwellers, stufe: Höhe der Trittstufe, boden, x: Innenkante der Trittstufe, hinten, rad: z, ab dem die Radhäuser
+/// kommen, x_rad: ihre Innenseite, wand: z der Spritzwand, oben: ihre Oberkante, rad_oben: Oberkante der Radhäuser, belag}
+fn kabinenboden(add, K, lack, o) {
+  let zv = o.tuer[0]
+  let zh = o.tuer[1]
+  let b = o.boden
+  let bel = o.get("belag", "zivil_teppich")
+  add(seiten(Z.stueck(K.flanke, zh, zv, o.u, o.o, 3, 3, 0.012)), lack, "schweller")
+  let xa = K.breite(o.o, 0.0) - 0.010
+  add(seiten(geom.merge(kiste(o.x - 0.004, o.stufe - 0.020, zh, xa, o.stufe, zv), kiste(xa - 0.052, o.stufe - 0.010, zh, xa, o.o + 0.002, zv), kiste(o.x - 0.012, o.stufe - 0.018, zh, o.x, b - 0.002, zv))), lack, "schweller innen")
+  add(seiten(geom.merge([kiste(o.x + 0.010, o.stufe - 0.001, zh + 0.05, xa - 0.060, o.stufe + 0.004, zv - 0.05)] + [kiste(o.x + 0.025 + 0.030 * k, o.stufe + 0.003, zh + 0.07, o.x + 0.035 + 0.030 * k, o.stufe + 0.007, zv - 0.07) for k in 0..int((xa - 0.075 - o.x) / 0.030)])), "zivil_kunststoff", "trittstufe")
+  add(geom.merge(kiste(-o.x, b - 0.022, o.hinten, o.x, b - 0.004, o.rad), kiste(-o.x_rad, b - 0.022, o.rad - 0.002, o.x_rad, b - 0.004, o.wand + 0.002)), lack, "bodenblech")
+  add(geom.merge(kiste(-o.x + 0.006, b - 0.005, o.hinten + 0.006, o.x - 0.006, b, o.rad), kiste(-o.x_rad + 0.004, b - 0.005, o.rad - 0.004, o.x_rad - 0.004, b, o.wand - 0.004), kiste(-o.x_rad + 0.004, b, 0.0, o.x_rad - 0.004, b + 0.34, 0.012).move(0, -b, 0).rotate_x(36).move(0, b, o.wand - 0.200)), bel, "boden")
+  // (über den Radhäusern reicht die Spritzwand bis an die Seiten)
+  let xw = K.breite(o.oben - 0.1, o.wand) - 0.030
+  add(geom.merge(kiste(-o.x_rad, b - 0.020, o.wand, o.x_rad, o.rad_oben + 0.004, o.wand + 0.012), kiste(-xw, o.rad_oben, o.wand, xw, o.oben, o.wand + 0.012)), lack, "spritzwand")
+  // die Pfosten vor der Tür
+  add(seiten(kiste(o.x + 0.02, o.stufe - 0.01, zv - 0.012, K.breite(1.0, zv) - 0.070, K.gurt(zv) - 0.01, zv + 0.030)), "zivil_brett", "pfosten vorn")
+}
+/// der Teppich über einem vorderen Radhaus, soweit es in die Kabine ragt: von z0 bis zur Spritzwand
+fn radhausteppich(add, K, achse, x, z0, z1, u) {
+  let w = [p for p in K.laufweg(achse, 0.030, u, 24) if p[0] <= z1 && p[0] >= z0 - 0.05]
+  let q = [[z1, w[0][1]]] + w
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  Z.radhaus(l, q, x, fn(z, y) { return K.breite(y, z) - 0.020 }, "zivil_teppich", "radhaus teppich", {wand: false})
+  add(seiten(W.flanke([q + [[w[len(w) - 1][0], u], [z1, u]]], x - 0.006, 0.006, 0.0)), "zivil_teppich", "radhaus teppich wand")
+}
+/// das Armaturenbrett von zivil_teile.jfs ohne Konsole (drei sitzen nebeneinander): der Hebel sitzt in der Mitte des Bretts, die Handbremse links neben dem Fahrersitz.
+/// o wie Z.brett; bremse: [x, z] der Handbremse
+fn brett(add, o) {
+  let weg = ["konsole", "becherhalter", "schalthebel", "schaltknauf", "handbremse"]
+  Z.brett(fn(m, mat, name) { if !weg.contains(name) { add(m, mat, name) } }, o)
+  let H = o.hinten
+  let O = o.oben
+  let hx = o.get("hebel_x", 0.0)
+  add(geom.merge(wz.zy([[H + 0.100, O - 0.180], [H + 0.012, O - 0.180], [H - 0.070, O - 0.255], [H - 0.070, O - 0.300], [H + 0.020, O - 0.420], [H + 0.100, O - 0.420]], hx - 0.095, hx + 0.095).bevel(0.014, 2).smooth(40)), "zivil_brett", "schaltkonsole")
+  add(geom.merge(geom.cone(0.040, 0.050, 14, 0.014), W.rohr(0.0075, [[0, 0.03, 0], [0, 0.150, -0.020]], 0.02, 8)).rotate_x(-42).move(hx, O - 0.224, H - 0.030), "zivil_gummi", "schalthebel")
+  add(geom.sphere(0.024, 12, 8).scale(1, 1.2, 1).move(0, 0.140, -0.021).rotate_x(-42).move(hx, O - 0.224, H - 0.030), "zivil_alu", "schaltknauf")
+  let b = o.get("bremse", nil)
+  if b != nil { add(geom.merge(W.rohr(0.010, [[b[0], o.boden + 0.10, b[1] - 0.02], [b[0], o.boden + 0.240, b[1] + 0.06], [b[0], o.boden + 0.300, b[1] + 0.20]], 0.03, 8), W.rohr(0.0145, [[b[0], o.boden + 0.262, b[1] + 0.105], [b[0], o.boden + 0.302, b[1] + 0.205]], 0.02, 8), Z.klotz(0.050, 0.180, 0.120, b[0], o.boden + 0.080, b[1], 0.012)), "zivil_kunststoff", "handbremse") }
+}
+/// ein Kasten unter einem Sitz: von x0 bis x1, die Mitte z, die Oberkante y
+fn sitzkasten(add, x0, x1, z, boden, y, name) { add(kiste(x0, boden - 0.002, z - 0.205, x1, y, z + 0.215).bevel(0.014, 1), "zivil_kunststoff", name) }
+/// der Motor von zivil_teile.jfs in einem kurzen Vorbau: dazu die Welle des Lüfters, die dort erst ab 1,04 m Länge entsteht
+fn motor(add, o) {
+  Z.motor(add, o)
+  let l = math.min(0.62, o.z[1] - o.z[0] - 0.42)
+  let zf = (o.z[0] + o.z[1]) / 2 + 0.02 + l / 2
+  if o.z[1] - zf <= 0.22 { add(wz.um_z([[0, zf - 0.010], [0.024, zf - 0.010], [0.024, o.z[1] - 0.100], [0, o.z[1] - 0.100]], 12).move(0, (o.y + o.h) / 2 - 0.03, 0), "zivil_kunststoff", "luefter welle") }
+}

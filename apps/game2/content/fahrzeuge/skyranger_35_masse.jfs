@@ -77,3 +77,4 @@ let TURM_HALB = [1.200, 0.400, 1.420]
 // ---- nur für das Modell: die zwei Plätze der Bedienung unter den Luken (Hüfte x, y, z, Gier), der Innenraum (zwei Ecken)
 let SITZE = [[0.480, 1.400, 0.260, 0], [-0.480, 1.400, 0.260, 0]]
 let RAUM = [[-0.790, 1.045, -3.170], [0.790, 2.110, 0.950]]
+let WASSER = {watet: 1.5}    // so tief (m) durch Wasser, ohne Vorbereitung (öffentliche Angabe)

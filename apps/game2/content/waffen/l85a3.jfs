@@ -1,0 +1,67 @@
+// (Munster) Das Sturmgewehr L85A3 als Modell: das Gehäuse der L85 (l85_teile.jfs) in mattem Braun, das Magazin hinter dem Griff, der lange kantige
+// Handschutz mit Langlöchern und der durchgehenden Schiene, das Zielfernrohr weit hinten, umgelegte Klappvisiere.  WAFFE.md und
+// waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let ar = import("ar_teile.jfs")
+let lt = import("l85_teile.jfs")
+let M = import("l85a3_masse.jfs")
+
+pm.all()
+wm.all()
+lt.materialien()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let S = lt.SEELE
+let SCHIENE = lt.OBEN + 0.0095    // die Oberkante der Schiene
+let HG = 0.335                    // das Ende des Handschutzes
+// (Abzug, Wahlhebel, Fang und Magazin wie beim AR-15, an diesem Gehäuse)
+let o = {k: 1.0, mat: lt.BRAUN, ambi: false, breite: 2 * lt.HALB, fang_x: 0.0172, mag: "waffe_kunststoff"}
+
+/// der Handschutz: ein langes Achteck um den Lauf, oben die Schiene, an den Seiten zwei Reihen Langlöcher, unten eine Reihe und vorn eine Schiene
+fn handschutz() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe handschutz ${name}")) }
+  let c = 0.0515
+  let q = [[-0.0215, 0.0390], [-0.0140, 0.0270], [0.0140, 0.0270], [0.0215, 0.0390], [0.0215, 0.0650], [0.0135, lt.OBEN], [-0.0135, lt.OBEN], [-0.0215, 0.0650]]
+  add(ww.laengs(q, 0.084, HG, 0.0026), lt.BRAUN, "rohr")
+  add(ww.laengs([[p[0] * 0.80, c + (p[1] - c) * 0.80] for p in q], HG - 0.0010, HG + 0.0006), "panzer_dunkel", "innen")
+  add(ww.laengs([[p[0] * 1.05, c + (p[1] - c) * 1.04] for p in q], 0.0780, 0.0920, 0.0016), lt.BRAUN, "fassung")
+  let l = []
+  for i in 0..6 {
+    let z = 0.104 + i * 0.038
+    l.push(ww.langloch(0.0215, 0.0520, z, z + 0.026, 0.0078))
+    l.push(ww.langloch(0.0, 0.0, z, z + 0.026, 0.0062).rotate_z(-32).move(0.01775, 0.0330, 0))
+  }
+  for i in 0..3 { l.push(ww.langloch(0.0, 0.0, 0.104 + i * 0.038, 0.130 + i * 0.038, 0.0070).rotate_z(-90).move(0.0, 0.0270, 0)) }
+  add(ww.seiten(geom.merge(l)), "panzer_dunkel", "langloecher")
+  add(ww.schiene(0.246, 0.326, 0).rotate_z(180).move(0, 0.0275, 0), lt.BRAUN, "schiene unten")
+  add(ww.seiten(geom.merge(ww.walze_x(0.0028, 0.0220, 0.0236, 0.0410, 0.0850, 8), ww.walze_x(0.0028, 0.0220, 0.0236, 0.0630, 0.0850, 8))), lt.STAHL, "schrauben")
+  add(geom.sweep(profile.circle(0.0016, 6), [[0.0200, 0.0600, 0.3240], [0.0290, 0.0600, 0.3240], [0.0290, 0.0440, 0.3240], [0.0200, 0.0440, 0.3240]], false, 40), lt.STAHL, "oese")
+  return t
+}
+
+fn waffe() {
+  let t = lt.gehaeuse() + handschutz() + lt.zielfernrohr(-0.120, SCHIENE, M.VISIERE[0].auge[1], M.VISIERE[1].auge[1])
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  add(ww.schiene(-0.160, HG, lt.OBEN - 0.0002), lt.BRAUN, "schiene")
+  add(geom.merge(ww.klappvisier(0.300, 0.028, SCHIENE), ww.klappvisier(-0.158, 0.026, SCHIENE)), lt.SCHWARZ, "klappvisiere")
+  // der Lauf mit seinem Ring vorn, der Feuerdämpfer
+  add(ww.dreh([[0, 0.090], [0.0095, 0.090], [0.0095, 0.3630], [0, 0.3630]], S, 16), lt.STAHL, "lauf")
+  add(ww.dreh([[0, 0.3420], [0.0116, 0.3420], [0.0122, 0.3430], [0.0122, 0.3490], [0.0116, 0.3500], [0, 0.3500]], S, 18), lt.STAHL, "laufring")
+  let fd = ww.feuerdaempfer(0.0112, 0.3600, M.MUENDUNG[2], S, 5)
+  add(fd[0], lt.STAHL, "feuerdaempfer")
+  add(fd[1], "panzer_dunkel", "feuerdaempfer schlitze")
+  return t
+}
+
+let G = {verschluss: lt.verschluss, ladehebel: lt.ladehebel}
+let GO = {fang: ar.fang, abzug: ar.abzug, sicherung: ar.sicherung, magazin: ar.magazin}
+fn gelenk(n) { return G.has(n) ? G[n]() : GO[n](o) }
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(14000)

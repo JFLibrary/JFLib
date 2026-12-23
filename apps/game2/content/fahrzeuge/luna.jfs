@@ -1,0 +1,21 @@
+// (Munster) Die kleine Aufklärungsdrohne LUNA auf ihrem Katapult, das auf einem zweirädrigen Anhänger steht.  Gruppen: rumpf und die Gelenke (Bezug der Drohne),
+// start (Katapult und Anhänger, Bezug des Bodens); die Maße: luna_masse.jfs.  Die Parameter stehen bei bauen in luna_werkzeug.jfs (start=0, teile=1,
+// gelenk_NAME=WERT, zustand=beschaedigt).  Ohne Parameter liegt sie zum Start bereit.
+let dw = import("luna_werkzeug.jfs")
+let om = import("luna_material.jfs")
+let M = import("luna_masse.jfs")
+let te = import("luna_teile.jfs")
+let wr = import("luna_wrack.jfs")
+
+om.all()
+dw.bauen(M, te, wr.wrack, "LUNA")
+dw.kameras(M, M.SPANNWEITE, [
+  ["nase", [-1.05, 1.45, 1.75], [0.0, 1.22, 0.50], 34],
+  ["motor", [1.05, 1.85, -0.85], [0.0, 1.50, 0.02], 34],
+  ["kamera", [0.95, 0.92, 1.05], [0.0, 1.10, 0.36], 32],
+  ["leitwerk", [1.25, 1.35, -2.15], [0.0, 0.90, -1.15], 34],
+  ["ende", [2.60, 1.60, 1.10], [1.70, 1.15, 0.0], 34],
+  ["anhaenger", [2.10, 0.95, 1.75], [0.10, 0.50, 0.45], 42],
+  ["schlitten", [-1.10, 1.05, -0.85], [0.0, 0.85, -0.15], 38],
+  ["schienenkopf", [1.30, 1.65, 3.45], [0.0, 1.05, 2.05], 40],
+])

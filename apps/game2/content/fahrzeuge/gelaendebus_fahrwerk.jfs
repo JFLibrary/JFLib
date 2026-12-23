@@ -1,0 +1,15 @@
+// (Munster) Das Fahrwerk des Geländebusses: Stahlräder mit grobem Profil, zwei starre Achsen an Blattfedern, Leiterrahmen, Getriebe mit Verteiler, Wellen
+// zu beiden Achsen, Tank, Auspuff.
+
+let Z = import("zivil_teile.jfs")
+let M = import("gelaendebus_masse.jfs")
+
+/// das Rad; gummi: false ohne Reifen, platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0) { return Z.rad({gruppe: "laufrad ${art}", r: M.ROLLE_R, felge: 0.195, b: 0.1025, art: "stahl", farbe: "gelaendebus_lack", loecher: 8, schuessel: 0.02, tief: 0.015, n: 26, lang: 0.055, schraeg: 20, gummi: gummi, platt: platt}) }
+fn schwinge() { return Z.achse({spur: M.SPUR, feder: "blatt", bremse: "trommel", x: 0.410, hoch: 0.185, dick: 1.1, lang: 0.44}) }
+fn unten(add) {
+  Z.unterbau(add, {x: [0.355, 0.425], profil: [[2.110, 0.520], [2.110, 0.600], [-1.900, 0.600], [-1.900, 0.520]],
+    quer: [[2.050, 0.530, 0.365, 0.070], [0.620, 0.525, 0.365, 0.070], [-0.420, 0.525, 0.365, 0.070], [-1.500, 0.530, 0.365, 0.070], [-1.860, 0.530, 0.365, 0.070]],
+    getriebe: [0.120, 0.800, 0.500], wellen: [[0.150, 0.470, -1.080, 0.390], [0.620, 0.420, 1.080, 0.390]], tank: [-0.780, 0.380, -0.540, -0.460, 0.605, 0.180],
+    auspuff: [[0.220, 0.640, 1.350], [0.240, 0.480, 1.000], [0.240, 0.440, 0.700], [0.240, 0.440, -0.700], [0.240, 0.510, -1.000], [0.240, 0.510, -1.400], [0.560, 0.450, -1.640], [0.620, 0.420, -1.990]], topf: [-0.500, 0.080, 0.240, 0.440, 0.062]})
+}

@@ -1,0 +1,59 @@
+// (Munster) Das Fahrwerk des Fennek: große Räder mit groben Stollen, an jedem zwei Querlenker, Welle und Federbein; Getriebe und Wellen liegen im
+// Rumpf, außen nur ihre Manschetten.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("fennek_masse.jfs")
+let K = import("fennek_karosse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let STAHL = W.STAHL
+let DUNKEL = W.DUNKEL
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let REIFEN = {r: M.ROLLE_R, wulst: 0.252, b: 0.158, tief: 0.021, n: 18, lang: 0.084, schraeg: 24}
+let WAND = K.WI - M.SPUR       // die Wand des Rumpfs im Bezug der Radmitte
+
+/// die Felge: der Ring, außen das verschraubte Horn, die gewölbte Schüssel
+fn felge() {
+  return um_x([[0, 0.000], [0.130, 0.000], [0.180, -0.026], [0.212, -0.098], [0.236, -0.130], [0.268, -0.133], [0.268, -0.118], [0.250, -0.108], [0.250, 0.110], [0.268, 0.120], [0.268, 0.135], [0.244, 0.138], [0.230, 0.122], [0.220, 0.052], [0.200, 0.026], [0.178, 0.028], [0.150, 0.054], [0.134, 0.060], [0, 0.060]], 32, 32)
+}
+
+/// das ganze Rad: die Achse im Ursprung entlang x, außen +x; gummi = false: nur die Felge; platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "laufrad ${art} ${name}")) }
+  if gummi { add(platt > 0.0 ? W.reifen_platt(REIFEN, platt) : W.reifen(REIFEN), "boxer_reifen", "reifen") }
+  add(felge(), GRUEN, "felge")
+  // zehn runde Löcher in der Schüssel, der Kranz der Radmuttern, die Schrauben des Horns, die Leitung der Reifendruckregelung
+  add(geom.merge([um_x([[0, 0.0], [0.018, 0.0], [0.018, 0.0040], [0, 0.0040]], 10, 30).scale(1, 1, 1.15).rotate_z(48).move(0.0385, 0.1665, 0).rotate_x(36.0 * i + 18) for i in 0..10]), DUNKEL, "felge loecher")
+  add(geom.merge(wz.kranz_x(8, 0.108, 0.059, 0.0140, 0.022), wz.kranz_x(16, 0.256, 0.134, 0.0062, 0.009), W.rohr(0.0052, [[0.118, 0.0, 0.0], [0.126, 0.076, 0.022], [0.088, 0.156, 0.046], [0.126, 0.226, 0.066]], 0.04, 5), geom.cylinder(0.010, 0.026, 8).rotate_z(-90).move(0.118, 0.224, 0.066)), STAHL, "muttern")
+  add(um_x([[0, 0.056], [0.080, 0.056], [0.080, 0.070], [0.068, 0.080], [0.056, 0.084], [0.050, 0.112], [0.038, 0.124], [0, 0.126]], 20, 35), GRUEN, "nabe")
+  add(wz.kranz_x(8, 0.068, 0.078, 0.0060, 0.007), STAHL, "nabenschrauben")
+  return t
+}
+
+/// was mit dem Rad auf und ab geht, links, im Bezug der Radmitte (innen -x)
+fn schwinge() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  add(geom.merge(um_x([[0, -0.058], [0.165, -0.058], [0.165, -0.038], [0, -0.038]], 24, 30), um_x([[0, 0.002], [0.074, 0.002], [0.074, -0.080], [0, -0.080]], 16, 35)), STAHL, "bremse")
+  add(geom.merge(kiste(-0.090, 0.024, -0.180, -0.020, 0.124, -0.106).bevel(0.010, 1), zy([[-0.042, -0.140], [0.042, -0.140], [0.056, 0.0], [0.040, 0.200], [-0.040, 0.200], [-0.056, 0.0]], -0.116, -0.074).bevel(0.008, 1), um_x([[0, -0.135], [0.070, -0.135], [0.086, -0.120], [0.086, -0.074], [0, -0.074]], 18, 35)), SCHWARZ, "radtraeger")
+  let wand = WAND + 0.016
+  let arm = fn(a, y1, b, x1) { return geom.merge(wz.rohr_durch(0.023, [[a[0], a[1], 0.012], [x1, y1, b]], 8), wz.rohr_durch(0.023, [[a[0], a[1], -0.012], [x1, y1, -b]], 8), W.walze_z(0.031, -b - 0.042, -b + 0.042, x1, y1, 12), W.walze_z(0.031, b - 0.042, b + 0.042, x1, y1, 12)) }
+  add(geom.merge(arm([-0.120, -0.126], -0.030, 0.210, wand), arm([-0.120, 0.184], 0.186, 0.150, wand), geom.sphere(0.032, 10, 6).move(-0.120, -0.146, 0), geom.sphere(0.028, 10, 6).move(-0.120, 0.172, 0)), SCHWARZ, "lenker")
+  // die Welle mit ihren Manschetten
+  add(um_x([[0, WAND + 0.002], [0.024, WAND + 0.002], [0.024, -0.130], [0, -0.130]], 12), STAHL, "welle")
+  add(geom.merge(um_x([[0, WAND + 0.002], [0.064, WAND + 0.002], [0.064, WAND + 0.020], [0.052, WAND + 0.028], [0.057, WAND + 0.042], [0.045, WAND + 0.054], [0.050, WAND + 0.068], [0.036, WAND + 0.080], [0, WAND + 0.082]], 14, 40), um_x([[0, -0.216], [0.034, -0.212], [0.045, -0.184], [0.039, -0.172], [0.052, -0.150], [0.046, -0.130], [0, -0.130]], 14, 40)), K.GUMMI, "manschetten")
+  // das Federbein vor der Welle, oben am Anschlag im Radkasten
+  let wi = []
+  for k in 0..33 { wi.push([0.052 * math.cos_deg(k * 60.0), 0.150 + 0.310 * k / 32.0, 0.052 * math.sin_deg(k * 60.0)]) }
+  add(geom.merge(geom.cylinder(0.027, 0.320, 12).move(0, 0.010, 0), geom.cylinder(0.013, 0.220, 8).move(0, 0.310, 0), geom.cylinder(0.064, 0.016, 16).move(0, 0.132, 0), geom.cylinder(0.064, 0.018, 16).move(0, 0.468, 0), geom.sweep(profile.circle(0.0100, 5), wi, false, 80)).rotate_z(5).move(-0.330, -0.090, 0.090), "kamaz_alu", "federbein")
+  add(wz.rohr_durch(0.0140, [[-0.108, 0.036, 0.110], [-0.190, 0.050, 0.176], [WAND + 0.002, 0.120, 0.186]], 8), STAHL, "spurstange")
+  return t
+}

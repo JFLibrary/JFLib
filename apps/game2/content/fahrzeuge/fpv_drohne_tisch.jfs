@@ -1,0 +1,314 @@
+// (Munster) Worauf die FPV-Drohne steht und was dabei liegt (Gruppe start): ein Feldtisch mit Platte aus Sperrholz und gekreuzten Beinen, der Bock, Brille mit
+// Kopfband, Handsteuerung, die offene Akkukiste, Lader, Propeller und Kleinzeug; unter dem Tisch der Stromspeicher, dahinter ein Klapphocker.
+// Der Bezug des Bodens; H die Höhe der Tischplatte.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let mv = import("mavic_3_teile.jfs")
+let mt = import("mavic_3_tisch.jfs")
+let M = import("fpv_drohne_masse.jfs")
+let T = import("fpv_drohne_teile.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let seiten = W.seiten
+let rohr = W.rohr
+let rohr_durch = wz.rohr_durch
+let walze = W.walze
+let runde = wz.runde
+let platte = wz.platte
+
+let HOLZ = "fpv_drohne_sperrholz"
+let BOCK = "fpv_drohne_bock"
+let ROHR = "fpv_drohne_rohr"
+let FILZ = "fpv_drohne_filz"
+let METALL = "fpv_drohne_metall"
+let GUMMI = "fpv_drohne_gummi"
+let SCHWARZ = "fpv_drohne_schwarz"
+let BRILLE = "fpv_drohne_brille"
+let FUNKE = "fpv_drohne_funke"
+let KISTE = "fpv_drohne_kiste"
+let STROM = "fpv_drohne_strom"
+let SCHIRM = "fpv_drohne_schirm"
+let ANZEIGE = "fpv_drohne_anzeige"
+let GURT = "fpv_drohne_gurt"
+let OLIV = "fpv_drohne_gurt_oliv"
+let TUCH = "fpv_drohne_tuch"
+let WARN = "fpv_drohne_warn"
+let GRUEN = "fpv_drohne_gruen"
+
+let H = 0.800
+let LX = 0.620
+let LZ = 0.330
+
+/// ein Dreieck als Warnzeichen in der xy-Ebene, b breit
+fn _dreieck(b, d = 0.0006) { return geom.region([[[-b * 0.5, -b * 0.29], [b * 0.5, -b * 0.29], [0.0, b * 0.577]], [[-b * 0.27, -b * 0.155], [0.0, b * 0.31], [b * 0.27, -b * 0.155]]], d, {}) }
+
+// ---- der Tisch: Sperrholz in einem Rahmen aus Winkeln, an jeder Seite ein Kreuz aus Rohren, unten und oben Querrohre
+
+fn _tisch(add) {
+  add(geom.prism(runde(-LX, -LZ, LX, LZ, 0.014, 4), 0.0150).bevel(0.0015, 1).move(0, H - 0.0150, 0), HOLZ, "tisch platte")
+  // die Kante der Lagen, der Rahmen darunter
+  add(platte([runde(-LX - 0.0006, -LZ - 0.0006, LX + 0.0006, LZ + 0.0006, 0.0146, 4), runde(-LX + 0.002, -LZ + 0.002, LX - 0.002, LZ - 0.002, 0.012, 4)], H - 0.0088, 0.0018, 0.0), "fpv_drohne_kante", "tisch kante")
+  let ra = 0.0300
+  add(platte([runde(-LX + ra, -LZ + ra, LX - ra, LZ - ra, 0.006, 2), runde(-LX + ra + 0.0040, -LZ + ra + 0.0040, LX - ra - 0.0040, LZ - ra - 0.0040, 0.003, 2)], H - 0.0480, 0.0332, 0.0008), ROHR, "tisch rahmen")
+  add(geom.merge([mv.schraube(0.0045, 6).move(x, H, z) for x in [-0.560, 0.0, 0.560] for z in [-0.3080, 0.3080]]), METALL, "tisch schrauben")
+  for s in [1, -1] {
+    let n = s > 0 ? "links" : "rechts"
+    let xa = s * 0.5500
+    let xi = s * 0.5240
+    let yo = H - 0.0350
+    // zwei Rohre, die sich kreuzen, mit einem Bolzen in der Mitte
+    add(geom.merge(rohr_durch(0.0110, [[xa, yo, 0.2700], [xa, 0.0180, -0.2700]], 12), rohr_durch(0.0110, [[xi, yo, -0.2700], [xi, 0.0180, 0.2700]], 12)), ROHR, "tisch kreuz ${n}")
+    let ym = (yo + 0.0180) / 2
+    add(geom.merge(walze(0.0045, s * 0.5370 - 0.0280, s * 0.5370 + 0.0280, ym, 0, 8), walze(0.0090, s * 0.5370 - 0.0290, s * 0.5370 - 0.0240, ym, 0, 6), walze(0.0090, s * 0.5370 + 0.0240, s * 0.5370 + 0.0290, ym, 0, 6), walze(0.0080, s * 0.5370 - 0.0025, s * 0.5370 + 0.0025, ym, 0, 10)), METALL, "tisch kreuz ${n} bolzen")
+    // die Füße quer, mit Kappen
+    add(geom.merge([dw.aussen(geom.lathe([[0, 0.0], [0.0150, 0.0], [0.0155, 0.0040], [0.0145, 0.0300], [0.0110, 0.0330], [0, 0.0330]], 12, 35), 35).move(p[0], 0, p[1]) for p in [[xa, -0.2700], [xi, 0.2700]]]), GUMMI, "tisch fuesse ${n}")
+  }
+  add(geom.merge([walze(0.0090, -0.5500, 0.5500, 0.1000, -0.2125, 10), walze(0.0090, -0.5240, 0.5240, 0.1000, 0.2125, 10), walze(0.0090, -0.5870, 0.5870, H - 0.0350, 0.2700, 10), walze(0.0090, -0.5870, 0.5870, H - 0.0350, -0.2700, 10)]), ROHR, "tisch querrohre")
+  // zwei Ketten halten die Kreuze zusammen, eine Schnalle vorn am Rahmen
+  add(seiten(rohr_durch(0.0025, [[0.5420 - 0.0010 * k, 0.2000 - 0.0400 * math.sin_deg(18.0 * k), -0.1385 + 0.0277 * k] for k in 0..11], 5)), METALL, "tisch ketten")
+  add(geom.merge(kiste(-0.0200, H - 0.0420, LZ - ra - 0.0010, 0.0200, H - 0.0200, LZ - ra + 0.0060).bevel(0.002, 1), kiste(-0.0120, H - 0.0380, LZ - ra + 0.0050, 0.0120, H - 0.0240, LZ - ra + 0.0100).bevel(0.0015, 1)), METALL, "tisch schnalle")
+}
+
+// ---- Arbeitsmatte und Bock der Drohne
+
+fn _bock(add) {
+  let q = fn(m) { return m.move(M.START[0], 0, M.START[2]) }
+  add(q(geom.prism(runde(-0.2200, -0.1900, 0.2200, 0.1900, 0.010, 3), 0.0030).move(0, H, 0)), "fpv_drohne_matte", "matte")
+  add(q(geom.merge([kiste(-0.2100, H + 0.0025, -0.1801 + 0.0600 * k, 0.2100, H + 0.0033, -0.1789 + 0.0600 * k) for k in 0..7] + [kiste(-0.2101 + 0.0600 * k, H + 0.0025, -0.1795, -0.2089 + 0.0600 * k, H + 0.0032, 0.1795) for k in 0..8])), "fpv_drohne_matte_strich", "matte striche")
+  // der Bock: eine Grundplatte, zwei Bretter mit einem Ausschnitt, Rundhölzer; oben Filz.  Hier gilt der Bezug der Drohne
+  let d = fn(m) { return m.move(M.START[0], M.START[1], M.START[2]) }
+  add(d(geom.prism(runde(-0.0900, -0.0750, 0.0900, 0.0750, 0.008, 3), 0.0080).bevel(0.001, 1).move(0, -0.0900, 0)), BOCK, "bock grundplatte")
+  let au = [[0.0345 * math.cos_deg(-15.0 * k), -0.0340 + 0.0345 * math.sin_deg(-15.0 * k)] for k in 0..13]
+  let u = [[0.0850, -0.0825], [0.0850, -0.0060], [0.0810, -0.0018], [0.0385, -0.0018], [0.0345, -0.0060]] + au + [[-0.0345, -0.0060], [-0.0385, -0.0018], [-0.0810, -0.0018], [-0.0850, -0.0060], [-0.0850, -0.0825]]
+  add(d(geom.merge([geom.region([u], 0.0090, {}).move(0, 0, z - 0.0045) for z in [0.0450, -0.0450]])), BOCK, "bock bretter")
+  add(d(geom.merge([W.walze_z(0.0060, -0.0560, 0.0560, x, -0.0580, 10) for x in [-0.0680, 0.0680]])), BOCK, "bock rundhoelzer")
+  add(d(seiten(geom.merge([kiste(0.0390, -0.0022, z - 0.0050, 0.0805, 0.0, z + 0.0050) for z in [0.0450, -0.0450]]))), FILZ, "bock filz")
+}
+
+// ---- die Brille: ein Kasten mit gerundeten Ecken, Schaumstoff am Gesicht, Kopfband, zwei Antennen; sie steht auf y = 0, vorn +z
+
+fn _brille(add) {
+  let q = fn(m) { return m.rotate_y(-10).move(0.1750, H, -0.0750) }
+  let Y = 0.0440
+  let S = [[[0, Y, 0.0420], 0.0760, 0.0350], [[0, Y, 0.0400], 0.0815, 0.0400], [[0, Y, 0.0330], 0.0850, 0.0430], [[0, Y, -0.0060], 0.0850, 0.0430], [[0, Y, -0.0220], 0.0800, 0.0400], [[0, Y, -0.0240], 0.0780, 0.0380]]
+  add(q(mv.strang(S, 24, 5.5, 40)), BRILLE, "brille gehaeuse")
+  // vorn eine dunkle Blende mit Kamera, Schlitze, ein Zeichen aus Strichen
+  add(q(platte([runde(-0.0600, -0.0260, 0.0600, 0.0260, 0.012, 4)], 0, 0.0016, 0.0006).rotate_x(90).move(0, Y, 0.0412)), SCHWARZ, "brille blende")
+  let li = mv.auge(0.0078, 18)
+  add(q(li[0].move(0, Y + 0.0040, 0.0428)), "fpv_drohne_kante", "brille kamera")
+  add(q(li[1].move(0, Y + 0.0040, 0.0428)), "panzer_optik", "brille kamera glas")
+  add(q(geom.merge([kiste(s * 0.0440 - 0.0100, Y - 0.0140 + 0.0050 * k, 0.0420, s * 0.0440 + 0.0100, Y - 0.0120 + 0.0050 * k, 0.0432) for k in 0..6 for s in [1, -1]])), "fpv_drohne_kante", "brille schlitze")
+  // Knöpfe und Räder oben, ein Steckplatz an der Seite
+  add(q(geom.merge([mv.scheibe(0.0050, 0, 0.0026, 14).move(-0.0400 + 0.0150 * k, Y + 0.0424, 0.0140) for k in 0..3] + [walze(0.0070, 0.0300, 0.0420, Y + 0.0410, 0.0140, 16)])), SCHWARZ, "brille knoepfe")
+  add(q(mv.scheibe(0.0020, 0, 0.0012, 10, 0.0003).move(0.0100, Y + 0.0428, 0.0140)), GRUEN, "brille lampe")
+  add(q(seiten(kiste(0.0838, Y - 0.0180, -0.0160, 0.0890, Y + 0.0180, 0.0040).bevel(0.0015, 1))), SCHWARZ, "brille laschen")
+  // der Schaumstoff am Gesicht: ein Rahmen, unten die Aussparung der Nase
+  let ge = [[0.0720, 0.0340], [0.0780, 0.0260], [0.0780, -0.0220], [0.0700, -0.0350], [0.0420, -0.0370], [0.0220, -0.0300], [0.0120, -0.0140]]
+  let gi = [[0.0620, 0.0230], [0.0660, 0.0180], [0.0660, -0.0150], [0.0600, -0.0240], [0.0430, -0.0255], [0.0310, -0.0200], [0.0200, -0.0040]]
+  let zu = fn(l) { return l + [[-l[len(l) - 1 - k][0], l[len(l) - 1 - k][1]] for k in 0..len(l)] }
+  add(q(geom.region([zu(ge), zu(gi)], 0.0260, {bevel: 0.0030}).rotate_y(180).move(0, Y, -0.0215)), FILZ, "brille schaum")
+  add(q(geom.merge([mv.strang([[[s * 0.0320, Y + 0.0020, -0.0220], 0.0200, 0.0160], [[s * 0.0320, Y + 0.0020, -0.0290], 0.0170, 0.0130]], 16, 3.0) for s in [1, -1]])), "panzer_optik", "brille linsen")
+  // das Kopfband: von den Laschen im Bogen nach hinten, auf der Kante liegend; oben ein zweites
+  let bo = [[0.0880, Y, -0.0040], [0.0885, Y, -0.0200], [0.0880, Y - 0.0060, -0.0500], [0.0820, Y - 0.0160, -0.0900], [0.0640, 0.0190, -0.1250], [0.0350, 0.0178, -0.1480], [0.0, 0.0178, -0.1560]]
+  let um = bo + [[-bo[5 - k][0], bo[5 - k][1], bo[5 - k][2]] for k in 0..6]
+  add(q(T.band(um, 0.0340, 0.0024)), GURT, "brille band")
+  add(q(T.band([[0, Y + 0.0425, 0.0020], [0, Y + 0.0440, -0.0140], [0.0020, Y + 0.0440, -0.0400], [0.0050, Y + 0.0300, -0.0800], [0.0040, 0.0480, -0.1300], [0, 0.0380, -0.1520], [0, 0.0240, -0.1586]], 0.0240, 0.0020, [1, 0, 0])), GURT, "brille band oben")
+  add(q(kiste(-0.0140, Y + 0.0405, -0.0030, 0.0140, Y + 0.0460, 0.0060).bevel(0.0015, 1)), SCHWARZ, "brille lasche oben")
+  add(q(geom.region([runde(-0.0030, 0.0, 0.0270, 0.0400, 0.004, 2), runde(0.0010, 0.0040, 0.0230, 0.0360, 0.003, 2)], 0.0028, {}).rotate_y(-52).move(0.0560, 0.0008, -0.1310)), SCHWARZ, "brille schnalle")
+  // die Antennen oben an den Ecken
+  for s in [1, -1] {
+    let k = fn(m) { return q(m.rotate_z(-s * 16).move(s * 0.0660, Y + 0.0400, 0.0200)) }
+    add(k(geom.lathe([[0, -0.0040], [0.0040, -0.0040], [0.0040, 0.0070], [0.0024, 0.0080], [0, 0.0080]], 6, 25)), "fpv_drohne_gelb", s > 0 ? "brille antenne links buchse" : "brille antenne rechts buchse")
+    add(k(geom.lathe([[0, 0.0070], [0.0018, 0.0070], [0.0018, 0.0300], [0.0110, 0.0310], [0.0124, 0.0350], [0.0118, 0.0420], [0.0070, 0.0470], [0, 0.0480]], 16, 38)), "fpv_drohne_druck", s > 0 ? "brille antenne links" : "brille antenne rechts")
+  }
+}
+
+// ---- die Handsteuerung: sie liegt auf dem Rücken, zwei Knüppel, Schalter, ein kleiner Schirm, oben der Bügel und die Antenne
+
+fn _funke(add) {
+  let q = fn(m) { return m.rotate_y(7).move(0.1750, H, 0.1950) }
+  let u = [[0.0520, 0.0750], [0.0700, 0.0720], [0.0850, 0.0560], [0.0880, 0.0300], [0.0860, -0.0300], [0.0800, -0.0520], [0.0660, -0.0620], [0.0400, -0.0660]]
+  let um = u + [[-u[7 - k][0], u[7 - k][1]] for k in 0..8]
+  let ring = fn(f, y) { return [[p[0] * f, y, p[1] * f] for p in um] }
+  add(q(dw.aussen(cage.loft([ring(0.86, 0.0), ring(0.95, 0.0040), ring(1.0, 0.0120), ring(1.0, 0.0330), ring(0.985, 0.0370), ring(0.955, 0.0390)], true, "ngon", "ngon").mesh(0), 40)), FUNKE, "funke koerper")
+  add(q(seiten(mv.strang([[[0.0840, 0.0190, 0.0500], 0.0040, 0.0090], [[0.0880, 0.0190, 0.0300], 0.0050, 0.0120], [[0.0875, 0.0190, -0.0200], 0.0050, 0.0120], [[0.0835, 0.0190, -0.0380], 0.0040, 0.0090]], 10, 3.0))), GUMMI, "funke griffe")
+  // die Knüppel in ihren Fassungen
+  for s in [1, -1] {
+    let n = s > 0 ? "links" : "rechts"
+    let k = fn(m) { return q(m.move(s * 0.0480, 0.0388, -0.0060)) }
+    add(k(platte([runde(-0.0250, -0.0250, 0.0250, 0.0250, 0.006, 3), [[0.0190 * math.cos_deg(22.5 * i), 0.0190 * math.sin_deg(22.5 * i)] for i in 0..16]], -0.0004, 0.0030, 0.0006)), METALL, "funke fassung ${n}")
+    add(k(geom.lathe([[0, -0.0010], [0.0192, -0.0010], [0.0192, 0.0004], [0.0150, 0.0016], [0.0090, 0.0040], [0, 0.0050]], 18, 40)), GUMMI, "funke balg ${n}")
+    add(k(geom.lathe([[0, 0.0040], [0.0026, 0.0040], [0.0022, 0.0170], [0.0044, 0.0180], [0.0050, 0.0250], [0.0044, 0.0262], [0, 0.0256]], 12, 32).rotate_x(s > 0 ? 12 : -3)), METALL, "funke knueppel ${n}")
+    add(k(geom.merge(kiste(-0.0120, -0.0004, 0.0275, 0.0120, 0.0016, 0.0310).bevel(0.0005, 1), kiste(-0.0020, 0.0010, 0.0268, 0.0020, 0.0036, 0.0317).bevel(0.0005, 1))), SCHWARZ, "funke trimmung ${n}")
+    // Kippschalter an der oberen Kante
+    add(q(geom.merge([geom.merge(geom.lathe([[0, -0.0010], [0.0040, -0.0010], [0.0040, 0.0022], [0.0026, 0.0030], [0, 0.0030]], 6, 25), geom.lathe([[0, 0.0020], [0.0013, 0.0020], [0.0019, 0.0120], [0.0012, 0.0134], [0, 0.0134]], 8, 35).rotate_x(i == 0 ? 20 : -20)).move(s * (0.0330 + 0.0180 * i), 0.0385, -0.0470) for i in 0..2])), METALL, "funke schalter ${n}")
+  }
+  // Schirm, Tasten, Lampe
+  add(q(platte([runde(-0.0240, 0.0290, 0.0240, 0.0620, 0.003, 2)], 0.0384, 0.0016, 0.0004)), SCHWARZ, "funke schirm rand")
+  add(q(platte([runde(-0.0210, 0.0320, 0.0210, 0.0590, 0.0015, 2)], 0.0396, 0.0007, 0.0)), SCHIRM, "funke schirm")
+  add(q(geom.merge([kiste(-0.0180, 0.0402, 0.0350 + 0.0050 * k, -0.0180 + [0.0200, 0.0300, 0.0140, 0.0260][k], 0.0405, 0.0362 + 0.0050 * k) for k in 0..4] + [kiste(0.0080 + 0.0030 * k, 0.0402, 0.0555 - 0.0020 * k, 0.0098 + 0.0030 * k, 0.0405, 0.0565) for k in 0..3])), ANZEIGE, "funke schirm striche")
+  add(q(geom.merge([mv.scheibe(0.0036, 0, 0.0018, 12).move(x, 0.0386, z) for x in [-0.0330, 0.0330] for z in [0.0380, 0.0520]])), SCHWARZ, "funke tasten")
+  add(q(mv.scheibe(0.0050, 0, 0.0018, 14).move(0, 0.0386, 0.0160)), WARN, "funke taste")
+  add(q(mv.scheibe(0.0016, 0, 0.0010, 8, 0.0003).move(0, 0.0388, -0.0020)), GRUEN, "funke lampe")
+  // der Bügel und die Antenne hinten an der Oberkante, der Haken für den Gurt
+  add(q(rohr(0.0045, [[-0.0400, 0.0200, -0.0600], [-0.0400, 0.0260, -0.0840], [0.0400, 0.0260, -0.0840], [0.0400, 0.0200, -0.0600]], 0.012, 8)), METALL, "funke buegel")
+  add(q(geom.merge(walze(0.0055, -0.0120, 0.0120, 0.0130, -0.0665, 10), kiste(-0.0080, 0.0070, -0.0680, 0.0080, 0.0190, -0.0600).bevel(0.0015, 1), rohr_durch(0.0042, [[0.0, 0.0130, -0.0660], [0.0560, 0.0110, -0.0760]], 8))), SCHWARZ, "funke antenne")
+  add(q(geom.torus(0.0060, 0.0013, 14, 5).rotate_x(70).move(0, 0.0440, 0.0070)), METALL, "funke oese")
+}
+
+// ---- die Akkukiste mit ihrem Deckel, der Lader
+
+let KX = 0.4400
+let KZ = -0.1200
+let KW = 0.1300
+let KD = 0.1000
+let KH = 0.1100
+let FACH = [[-0.0900, -0.0420], [-0.0300, -0.0420], [0.0300, -0.0420], [0.0900, -0.0420], [-0.0900, 0.0420], [-0.0300, 0.0420], [0.0300, 0.0420], [0.0900, 0.0420]]
+
+fn _kiste(add) {
+  let q = fn(m) { return m.move(KX, H, KZ) }
+  add(q(mt.schale(KW, KD, KH, 0.012, 0.003, 0.004, 0.002, 4)), KISTE, "kiste schale")
+  add(q(platte([runde(-KW - 0.0030, -KD - 0.0030, KW + 0.0030, KD + 0.0030, 0.015, 4), runde(-KW + 0.0015, -KD + 0.0015, KW - 0.0015, KD - 0.0015, 0.0105, 4)], KH - 0.0100, 0.0105, 0.0010)), KISTE, "kiste rand")
+  add(q(geom.merge([kiste(x - 0.0120, 0.0060, KD - 0.0040, x + 0.0120, KH - 0.0095, KD + 0.0022).bevel(0.0012, 1) for x in [-0.0850, 0.0850]] + [kiste(s > 0 ? KW - 0.0040 : -KW - 0.0022, 0.0060, -0.0120, s > 0 ? KW + 0.0022 : -KW + 0.0040, KH - 0.0095, 0.0120).bevel(0.0012, 1) for s in [1, -1]])), KISTE, "kiste sicken")
+  add(q(geom.merge([geom.merge(rohr(0.0035, [[s * (KW + 0.0010), 0.0800, -0.0300], [s * (KW + 0.0120), 0.0740, -0.0300], [s * (KW + 0.0120), 0.0740, 0.0300], [s * (KW + 0.0010), 0.0800, 0.0300]], 0.008, 6), geom.merge([kiste(s > 0 ? KW - 0.0010 : -KW - 0.0040, 0.0720, z - 0.0060, s > 0 ? KW + 0.0040 : -KW + 0.0010, 0.0880, z + 0.0060).bevel(0.001, 1) for z in [-0.0300, 0.0300]])) for s in [1, -1]])), METALL, "kiste griffe")
+  // der Schaumstoff mit acht Fächern, fünf davon voll: man sieht die Kappen und die gelben Stecker
+  let loch = [runde(f[0] - 0.0235, f[1] - 0.0310, f[0] + 0.0235, f[1] + 0.0310, 0.004, 1) for f in FACH]
+  add(q(platte([runde(-KW + 0.0045, -KD + 0.0045, KW - 0.0045, KD - 0.0045, 0.008, 3)] + loch, 0.0400, 0.0450, 0.0)), FILZ, "kiste schaum")
+  add(q(geom.prism(runde(-KW + 0.0070, -KD + 0.0070, KW - 0.0070, KD - 0.0070, 0.006, 2), 0.0370).move(0, 0.0035, 0)), GUMMI, "kiste schaum boden")
+  let fo = ["fpv_drohne_folie", "fpv_drohne_folie_2", "fpv_drohne_folie", "", "fpv_drohne_folie_2", "", "", "fpv_drohne_folie"]
+  let ro = []
+  let sw = []
+  let ge = []
+  for k in 0..8 {
+    if fo[k] == "" { continue }
+    let f = FACH[k]
+    let i = f[1] > 0 ? 1.0 : -1.0
+    // (nur der obere Teil: der Rest steckt im Schaumstoff)
+    add(q(mv.strang([[[f[0], 0.0400, f[1]], 0.0220, 0.0290], [[f[0], 0.0900, f[1]], 0.0220, 0.0290], [[f[0], 0.0945, f[1]], 0.0208, 0.0278], [[f[0], 0.0960, f[1]], 0.0186, 0.0258]], 16, 7.0, 40)), fo[k], "kiste akku ${k + 1}")
+    let w = k % 2 == 0 ? 10.0 : -14.0
+    let leg = fn(m) { return q(m.rotate_y(w).move(f[0], 0.0960, f[1])) }
+    let a = T.adern([[0.0120, -0.0020, -0.0140], [0.0120, 0.0090, -0.0140], [0.0060, 0.0100, 0.0060], [-0.0010, 0.0050, 0.0060]], 0.0018, [0.0, 0.0, 0.0023], 0.006, 5)
+    ro.push(leg(a[0]))
+    sw.push(leg(a[1]))
+    ge.push(leg(T.stecker()[0].m.scale(0.8, 0.9, 0.9).move(-0.0085, 0.0050, 0.0060)))
+  }
+  add(geom.merge(ro), "fpv_drohne_rot", "kiste akkus kabel rot")
+  add(geom.merge(sw), SCHWARZ, "kiste akkus kabel schwarz")
+  add(geom.merge(ge), "fpv_drohne_gelb", "kiste akkus stecker")
+  // Scharniere hinten, der Verschluss vorn (offen), ein Warnzeichen
+  add(q(geom.merge([geom.merge(walze(0.0032, x - 0.0160, x + 0.0160, KH + 0.0040, -KD - 0.0085, 8), kiste(x - 0.0150, KH - 0.0260, -KD - 0.0090, x + 0.0150, KH + 0.0020, -KD + 0.0010)) for x in [-0.0800, 0.0800]])), METALL, "kiste scharniere")
+  add(q(geom.merge(kiste(-0.0140, KH - 0.0400, KD - 0.0010, 0.0140, KH - 0.0120, KD + 0.0050).bevel(0.001, 1), kiste(-0.0100, -0.0320, -0.0015, 0.0100, 0.0020, 0.0015).bevel(0.001, 1).rotate_x(-14).move(0, KH - 0.0280, KD + 0.0070), walze(0.0022, -0.0120, 0.0120, KH - 0.0280, KD + 0.0062, 8))), METALL, "kiste verschluss")
+  add(q(_dreieck(0.0300, 0.0010).move(-0.0480, 0.0500, KD - 0.0012)), WARN, "kiste marke")
+}
+/// der Deckel der Akkukiste im Bezug seines Scharniers: zu liegt er in +z
+fn deckel() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, "gelenk kiste deckel ${name}")) }
+  let zm = KD + 0.0085
+  let auf = fn(m) { return m.rotate_x(180).move(0, 0.0250, zm) }
+  add(auf(mt.schale(KW, KD, 0.0245, 0.012, 0.003, 0.003, 0.002, 4)), KISTE, "schale")
+  add(auf(platte([runde(-KW - 0.0030, -KD - 0.0030, KW + 0.0030, KD + 0.0030, 0.015, 4), runde(-KW + 0.0015, -KD + 0.0015, KW - 0.0015, KD - 0.0015, 0.0105, 4)], 0.0150, 0.0092, 0.0010)), KISTE, "rand")
+  add(auf(platte([runde(-0.0950, -0.0660, 0.0950, 0.0660, 0.010, 3), runde(-0.0890, -0.0600, 0.0890, 0.0600, 0.007, 3)], -0.0012, 0.0020, 0.0005)), KISTE, "sicke")
+  add(auf(geom.prism(runde(-KW + 0.0045, -KD + 0.0045, KW - 0.0045, KD - 0.0045, 0.008, 3), 0.0110).move(0, 0.0028, 0)), FILZ, "schaum")
+  // innen ein aufgeklebtes Blatt mit Strichen, kein Text
+  add(auf(geom.merge(kiste(-0.0700, 0.0136, -0.0450, 0.0700, 0.0142, 0.0450))), "fpv_drohne_feld", "blatt")
+  add(auf(geom.merge([kiste(-0.0600, 0.0140, -0.0330 + 0.0110 * k, -0.0600 + [0.0800, 0.1150, 0.1000, 0.1180, 0.0700, 0.1050, 0.0500][k], 0.0145, -0.0312 + 0.0110 * k) for k in 0..7])), SCHWARZ, "blatt striche")
+  add(geom.merge([geom.merge(walze(0.0032, x + d - 0.0050, x + d + 0.0050, 0, 0, 8), kiste(x + d - 0.0046, 0.0008, -0.0008, x + d + 0.0046, 0.0036, 0.0080)) for x in [-0.0800, 0.0800] for d in [-0.0214, 0.0214]]), METALL, "scharniere")
+  add(kiste(-0.0110, 0.0060, 2 * KD + 0.0070, 0.0110, 0.0180, 2 * KD + 0.0150).bevel(0.001, 1), METALL, "haken")
+  return l
+}
+fn _lader(add) {
+  let q = fn(m) { return m.rotate_y(-12).move(0.4850, H, 0.1300) }
+  let p = fn(v) { let c = math.cos_deg(-12); let s = math.sin_deg(-12); return [v[0] * c + v[2] * s + 0.4850, v[1] + H, -v[0] * s + v[2] * c + 0.1300] }
+  add(q(geom.box(0.1200, 0.0460, 0.1000).bevel(0.005, 2).move(0, 0.0030, 0)), STROM, "lader")
+  add(q(geom.merge([geom.cylinder(0.0070, 0.0036, 10).move(x, 0, z) for x in [-0.0460, 0.0460] for z in [-0.0360, 0.0360]])), GUMMI, "lader fuesse")
+  add(q(platte([runde(-0.0440, -0.0300, 0.0100, 0.0160, 0.003, 2)], 0.0485, 0.0013, 0.0004)), SCHIRM, "lader schirm")
+  add(q(geom.merge([kiste(-0.0380, 0.0496, -0.0240 + 0.0080 * k, -0.0380 + [0.0300, 0.0400, 0.0240, 0.0360, 0.0180][k], 0.0500, -0.0216 + 0.0080 * k) for k in 0..5])), ANZEIGE, "lader schirm striche")
+  add(q(geom.lathe([[0, 0.0], [0.0090, 0.0], [0.0086, 0.0070], [0.0076, 0.0080], [0, 0.0080]], 18, 32).move(0.0350, 0.0486, -0.0060)), SCHWARZ, "lader drehknopf")
+  add(q(geom.merge([mv.scheibe(0.0034, 0, 0.0016, 10).move(-0.0350 + 0.0180 * k, 0.0486, 0.0310) for k in 0..3])), SCHWARZ, "lader tasten")
+  add(q(mv.scheibe(0.0020, 0, 0.0012, 8, 0.0003).move(0.0350, 0.0486, 0.0310)), GRUEN, "lader lampe")
+  add(q(geom.merge([kiste(0.0594, 0.0120, -0.0330 + 0.0085 * k, 0.0606, 0.0380, -0.0300 + 0.0085 * k) for k in 0..8])), "fpv_drohne_kante", "lader schlitze")
+  // der Akku, der gerade geladen wird, sein Stecker, die Kabel in den Lader
+  let ak = fn(m) { return m.rotate_y(6).move(0.3400, H + 0.0002, 0.1500) }
+  for t in T.akku("fpv_drohne_folie_2") { add(ak(t.m), t.mat, "lader akku ${t.name}") }
+  let a = T.adern([[0.3330, H + 0.0290, 0.0840], [0.3320, H + 0.0280, 0.0660], [0.3500, H + 0.0100, 0.0480], [0.3720, H + 0.0062, 0.0460], [0.3790, H + 0.0062, 0.0460]], 0.0019, [0.0024, 0.0, 0.0], 0.010, 5)
+  let e = p([-0.0590, 0.0200, -0.0200])
+  let b = T.adern([[0.4000, H + 0.0062, 0.0460], [0.4080, H + 0.0062, 0.0470], [0.4140, H + 0.0100, 0.0640], [0.4100, H + 0.0190, 0.0880], e], 0.0019, [0.0, 0.0024, 0.0], 0.010, 5)
+  add(geom.merge(a[0], b[0]), "fpv_drohne_rot", "lader kabel rot")
+  add(geom.merge(a[1], b[1]), SCHWARZ, "lader kabel schwarz")
+  for t in T.stecker() { add(t.m.scale(0.9, 1.0, 1.0).move(0.3890, H + 0.0056, 0.0460), t.mat, "lader stecker ${t.name}") }
+  // das Netzkabel über die Kante hinunter zum Stromspeicher
+  add(rohr(0.0034, [p([0.0590, 0.0070, -0.0420]), p([0.0720, 0.0064, -0.0460]), [0.5950, H + 0.0036, 0.0700], [0.6150, H + 0.0044, 0.0500], [0.6280, H + 0.0010, 0.0420], [0.6330, H - 0.0400, 0.0400], [0.6350, 0.4000, 0.0300], [0.6100, 0.0900, 0.0600], [0.5900, 0.0040, 0.1100], [0.4900, 0.0036, 0.1800], [0.3900, 0.0036, 0.2000], [0.3400, 0.0300, 0.1700], [0.3200, 0.1500, 0.1300], [0.3180, 0.1500, 0.1060]], 0.040, 5), SCHWARZ, "lader netzkabel")
+}
+
+// ---- links auf dem Tisch: Ersatzpropeller, Schale mit Schrauben, Klebeband, Schraubendreher, Kabelbinder
+
+fn _kleines(add) {
+  let l = fn(m) { return m.move(0, H, 0) }
+  for k in 0..2 { for t in T.blaetter(k == 0 ? 1 : -1, [0.1016, 0.1016, 0.1016], 4) { add(l(t.m.rotate_y(-30 + 14 * k).move(-0.5050, 0.0002 + 0.0087 * k, 0.2220)), k == 0 ? t.mat : "fpv_drohne_blatt_2", "ersatzpropeller ${k + 1} ${t.name}") } }
+  add(l(dw.aussen(geom.lathe([[0, 0.0], [0.0330, 0.0], [0.0400, 0.0080], [0.0440, 0.0200], [0.0455, 0.0206], [0.0455, 0.0214], [0.0432, 0.0210], [0.0385, 0.0086], [0.0320, 0.0014], [0, 0.0014]], 22, 38), 38).move(-0.5400, 0, -0.2350)), METALL, "schale")
+  let sr = []
+  for k in 0..11 { let r = 0.0240 * math.sqrt((k + 0.5) / 11.0); let w = 137.5 * k; sr.push(geom.merge(geom.cylinder(0.0025, 0.0024, 6), geom.cylinder(0.0014, 0.0110, 6).move(0, 0.0022, 0)).rotate_x(90).move(0, 0.0036, -0.0060).rotate_y(k * 71.0).move(-0.5400 + r * math.cos_deg(w), 0, -0.2350 + r * math.sin_deg(w))) }
+  add(l(geom.merge(sr)), SCHWARZ, "schale schrauben")
+  add(l(geom.lathe([[0.0260, 0.0002], [0.0420, 0.0002], [0.0424, 0.0010], [0.0424, 0.0184], [0.0420, 0.0190], [0.0260, 0.0190], [0.0260, 0.0002]], 26, 35).move(-0.5350, 0, -0.1250)), "fpv_drohne_band", "klebeband")
+  add(l(geom.lathe([[0.0245, 0.0], [0.0264, 0.0], [0.0264, 0.0194], [0.0245, 0.0194], [0.0245, 0.0]], 18, 35).move(-0.5350, 0, -0.1250)), BOCK, "klebeband kern")
+  let dr = fn(x, z, w, mat, n) {
+    let k = fn(m) { return l(m.rotate_x(90).rotate_y(w).move(x, 0.0085, z)) }
+    add(k(geom.lathe([[0, 0.0], [0.0050, 0.0], [0.0084, 0.0060], [0.0084, 0.0220], [0.0062, 0.0300], [0.0078, 0.0420], [0.0070, 0.0780], [0.0040, 0.0820], [0, 0.0820]], 10, 32)), mat, "${n} griff")
+    add(k(geom.merge(geom.cylinder(0.0018, 0.0640, 6).move(0, 0.0810, 0), geom.cylinder(0.0036, 0.0060, 8).move(0, 0.0800, 0))), METALL, "${n} klinge")
+  }
+  dr(-0.5550, -0.0520, 4.0, "fpv_drohne_gelb", "schraubendreher gelb")
+  dr(-0.5250, -0.0500, -3.0, "fpv_drohne_rot", "schraubendreher rot")
+  // Kabelbinder, lose nebeneinander, mit ihren Köpfen
+  add(l(geom.merge([geom.merge(kiste(-0.0014, 0.0002 + 0.0012 * k, -0.0650, 0.0014, 0.0012 + 0.0012 * k, 0.0650), kiste(-0.0026, 0.0002 + 0.0012 * k, 0.0640, 0.0026, 0.0032 + 0.0012 * k, 0.0700).bevel(0.0005, 1)).rotate_y([78.0, 88.0, 97.0, 84.0][k]).move(0.0100, 0, 0.2700 + 0.0040 * k) for k in 0..4])), SCHWARZ, "kabelbinder")
+}
+
+// ---- unter dem Tisch: der Stromspeicher; dahinter ein Klapphocker
+
+fn _strom(add) {
+  let q = fn(m) { return m.move(0.2600, 0, 0.0) }
+  add(q(geom.box(0.3000, 0.2100, 0.2000).bevel(0.012, 2).move(0, 0.0100, 0)), STROM, "strom gehaeuse")
+  add(q(geom.merge([geom.cylinder(0.0140, 0.0120, 12).move(x, 0, z) for x in [-0.1200, 0.1200] for z in [-0.0720, 0.0720]])), GUMMI, "strom fuesse")
+  add(q(geom.merge(kiste(-0.1300, 0.0300, 0.0985, 0.1300, 0.1950, 0.1020).bevel(0.001, 1))), "fpv_drohne_kante", "strom front")
+  add(q(geom.merge([dw.um_z([[0.0130, 0.1000], [0.0230, 0.1000], [0.0230, 0.1050], [0.0215, 0.1060], [0.0150, 0.1060], [0.0130, 0.1030], [0.0130, 0.1000]], 16, 32).move(x, 0.1500, 0) for x in [0.0, 0.0580]])), SCHWARZ, "strom dosen")
+  add(q(geom.merge(kiste(-0.1150, 0.1200, 0.1012, -0.0400, 0.1750, 0.1028))), SCHIRM, "strom schirm")
+  add(q(geom.merge([kiste(-0.1080 + 0.0110 * k, 0.1300, 0.1024, -0.1000 + 0.0110 * k, 0.1420, 0.1032) for k in 0..5] + [kiste(-0.1080, 0.1550, 0.1024, -0.0700, 0.1590, 0.1032)])), ANZEIGE, "strom anzeige")
+  add(q(geom.merge([dw.um_z([[0, 0.1010], [0.0070, 0.1010], [0.0070, 0.1040], [0.0060, 0.1048], [0, 0.1048]], 10, 32).move(x, 0.0700, 0) for x in [-0.1000, -0.0700, -0.0400, 0.0, 0.0300]])), METALL, "strom buchsen")
+  add(q(dw.um_z([[0, 0.1010], [0.0090, 0.1010], [0.0090, 0.1050], [0.0080, 0.1060], [0, 0.1060]], 14, 32).move(0.0900, 0.0700, 0)), GRUEN, "strom schalter")
+  add(q(rohr(0.0100, [[-0.1000, 0.2100, 0], [-0.1000, 0.2560, 0], [0.1000, 0.2560, 0], [0.1000, 0.2100, 0]], 0.030, 10)), SCHWARZ, "strom griff")
+  add(q(_dreieck(0.0400).move(0.1000, 0.1200, 0.1018)), "fpv_drohne_gelb", "strom marke")
+  // der Stecker in der rechten Dose
+  add(q(dw.um_z([[0, 0.1025], [0.0128, 0.1025], [0.0140, 0.1080], [0.0140, 0.1180], [0.0070, 0.1300], [0.0045, 0.1380], [0, 0.1380]], 14, 35).move(0.0580, 0.1500, 0)), SCHWARZ, "strom stecker")
+}
+fn _hocker(add) {
+  let q = fn(m) { return m.rotate_y(14).move(-0.1600, 0, -0.6400) }
+  let h = 0.4300
+  for x in [0.1700, -0.1700] {
+    add(q(geom.merge(rohr_durch(0.0090, [[x, h, -0.1500], [x, 0.0120, 0.1500]], 10), rohr_durch(0.0090, [[x * 0.88, h, 0.1500], [x * 0.88, 0.0120, -0.1500]], 10))), ROHR, x > 0 ? "hocker kreuz links" : "hocker kreuz rechts")
+  }
+  add(q(geom.merge(walze(0.0085, -0.1780, 0.1780, h, -0.1500, 10), walze(0.0085, -0.1780, 0.1780, h, 0.1500, 10), walze(0.0080, -0.1700, 0.1700, 0.0700, 0.1084, 10), walze(0.0080, -0.1496, 0.1496, 0.0700, -0.1084, 10))), ROHR, "hocker querrohre")
+  add(q(seiten(geom.merge(walze(0.0040, 0.1380, 0.1810, (h + 0.0120) / 2, 0, 8), walze(0.0075, 0.1790, 0.1830, (h + 0.0120) / 2, 0, 6)))), METALL, "hocker bolzen")
+  add(q(geom.merge([geom.lathe([[0, 0.0], [0.0120, 0.0], [0.0125, 0.0040], [0.0118, 0.0240], [0, 0.0260]], 10, 35).move(p[0], 0, p[1]) for p in [[0.1700, 0.1500], [-0.1700, 0.1500], [0.1496, -0.1500], [-0.1496, -0.1500]]])), GUMMI, "hocker fuesse")
+  // das Tuch: es hängt ein wenig durch und läuft um die Querrohre
+  let um = fn(z, a0, a1) { return [[0, h + 0.0098 * math.sin_deg(a0 + (a1 - a0) * k / 4.0), z + 0.0098 * math.cos_deg(a0 + (a1 - a0) * k / 4.0)] for k in 0..5] }
+  let we = um(0.1500, -70, 95) + [[0, h + 0.0098 - 0.0240 * (1.0 - math.pow(z / 0.1400, 2)), z] for z in [0.1100, 0.0700, 0.0250, -0.0250, -0.0700, -0.1100]] + um(-0.1500, 85, 250)
+  add(q(T.band(we, 0.2800, 0.0022, [1, 0, 0])), TUCH, "hocker tuch")
+}
+
+fn start() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, "start ${name}")) }
+  _tisch(add)
+  _bock(add)
+  _brille(add)
+  _funke(add)
+  _kiste(add)
+  _lader(add)
+  _kleines(add)
+  _strom(add)
+  _hocker(add)
+  return l
+}

@@ -1,0 +1,7 @@
+// (Munster) Was die Stugna-P außer den Materialien der Gestellwaffen (bodenwaffe_material.jfs) und des Bildschirms (bodenwaffe_schirm.jfs) braucht:
+// der rote und der grüne Taster im Koffer.
+let _defs = [
+  ["stugna_taste_rot", {color: "#8c2f22", roughness: 0.45}],
+  ["stugna_taste_gruen", {color: "#4c7a4c", roughness: 0.45}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

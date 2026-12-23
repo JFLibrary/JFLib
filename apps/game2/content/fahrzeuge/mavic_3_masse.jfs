@@ -1,0 +1,23 @@
+// (Munster) Die Maße der Kameradrohne Mavic 3.  Sie wird nur angesehen: darum nur, was sie beschreibt, und ihre Gelenke.
+// Nur Zahlen, Texte und Listen.  Der Bezug der Drohne (Gruppe rumpf): der Boden unter ihren Füßen, die Mitte zwischen ihren Armen, vorn +z, +x links.
+let NAME = "Mavic 3"
+// ausgeklappt, ohne die Propeller
+let LAENGE = 0.34
+let BREITE = 0.28
+let HOEHE = 0.108
+
+// ---- wo ihr Bezug steht: auf der Matte auf dem Tisch (Boden y = 0).  Der Tisch und alles darauf ist eine eigene Gruppe, start
+let START = [-0.360, 0.784, 0.0]
+let START_NEIGUNG = 0.0
+
+// ---- was sich bewegt: die Propeller (vorn links und hinten rechts laufen andersherum), die Kamera schwenkt und neigt sich (0 nach vorn, 90 nach unten).
+// Der Deckel des Koffers hängt an der Gruppe start: sein Ort gilt im Bezug des Bodens; 0 ist zu, er steht offen
+let GELENKE = [
+  {name: "propeller vorn links", an: "rumpf", ort: [0.1265, 0.0785, 0.1220], achse: [0, 1, 0], art: "dreh", von: 0, bis: 360, ruhe: 62, tempo: 3600},
+  {name: "propeller vorn rechts", an: "rumpf", ort: [-0.1265, 0.0785, 0.1220], achse: [0, 1, 0], art: "dreh", von: 0, bis: 360, ruhe: 18, tempo: 3600},
+  {name: "propeller hinten links", an: "rumpf", ort: [0.1210, 0.0785, -0.1660], achse: [0, 1, 0], art: "dreh", von: 0, bis: 360, ruhe: 142, tempo: 3600},
+  {name: "propeller hinten rechts", an: "rumpf", ort: [-0.1210, 0.0785, -0.1660], achse: [0, 1, 0], art: "dreh", von: 0, bis: 360, ruhe: 74, tempo: 3600},
+  {name: "kamera schwenk", an: "rumpf", ort: [0.0, 0.0715, 0.1310], achse: [0, 1, 0], art: "dreh", von: -30, bis: 30, ruhe: 0, tempo: 60},
+  {name: "kamera neigung", an: "kamera schwenk", ort: [0.0, -0.0355, 0.0], achse: [1, 0, 0], art: "dreh", von: -30, bis: 90, ruhe: 0, tempo: 60},
+  {name: "koffer deckel", an: "start", ort: [0.420, 0.8990, -0.2435], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 108, ruhe: 104, tempo: 90},
+]

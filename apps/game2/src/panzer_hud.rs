@@ -144,6 +144,7 @@ pub fn mitte(h: &mut Hud, s: &Spiel, p: &Panzer, st: &Stand, platz: Platz, b: &B
         return;
     }
     match platz {
+        Platz::Richtschuetze if p.bau.kran.is_some() => {}
         Platz::Richtschuetze => {
             let r = RADIUS * b.h;
             let zoom = format!("{}×", crate::hud::komma(p.bau.w.zoom[p.stufe], 1).trim_end_matches(",0").trim_end_matches(".0"));
@@ -195,6 +196,7 @@ pub fn mitte(h: &mut Hud, s: &Spiel, p: &Panzer, st: &Stand, platz: Platz, b: &B
             }
         }
         // (from outside nothing is aimed at in a tank: the middle stays free)
+        Platz::Beobachter if p.mast.is_some() => crate::mast_hud::mitte(h, s, p, b),
         Platz::Kommandant | Platz::Beobachter => {}
     }
 }

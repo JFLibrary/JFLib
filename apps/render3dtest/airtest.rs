@@ -32,11 +32,11 @@ fn add(a: V, b: V) -> V {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }
 
-fn mul(a: V, k: f64) -> V {
+pub(crate) fn mul(a: V, k: f64) -> V {
     [a[0] * k, a[1] * k, a[2] * k]
 }
 
-fn dot(a: V, b: V) -> f64 {
+pub(crate) fn dot(a: V, b: V) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
@@ -44,7 +44,7 @@ fn cross(a: V, b: V) -> V {
     [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 }
 
-fn norm(a: V) -> V {
+pub(crate) fn norm(a: V) -> V {
     mul(a, 1.0 / cpu::sqrt(dot(a, a)))
 }
 
@@ -259,13 +259,13 @@ fn turned(d: V, c: f64, phi: f64) -> V {
 // ---------------------------------------------------------------- pictures
 
 /// a camera at eye looking along d, `fov` degrees high
-fn look(eye: V, d: V, fov: f64, aspect: f64) -> Camera {
+pub(crate) fn look(eye: V, d: V, fov: f64, aspect: f64) -> Camera {
     let up = if d[1].abs() > 0.99 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
     Camera::look_at(eye, add(eye, d), up, fov * PI / 180.0, aspect, 0.1, f64::INFINITY)
 }
 
 /// the direction through a pixel's middle
-fn ray(c: &Camera, w: u32, h: u32, x: u32, y: u32) -> V {
+pub(crate) fn ray(c: &Camera, w: u32, h: u32, x: u32, y: u32) -> V {
     let (s, co) = cpu::sincos(0.5 * c.fov_y);
     let t = s / co;
     let nx = (x as f64 + 0.5) / w as f64 * 2.0 - 1.0;
@@ -273,27 +273,27 @@ fn ray(c: &Camera, w: u32, h: u32, x: u32, y: u32) -> V {
     norm(add(c.forward, add(mul(cross(c.forward, c.up), nx * t * c.aspect), mul(c.up, ny * t))))
 }
 
-struct Pic {
+pub(crate) struct Pic {
     w: u32,
-    px: Vec<f32>,
+    pub(crate) px: Vec<f32>,
 }
 
 impl Pic {
-    fn at(&self, x: u32, y: u32) -> V {
+    pub(crate) fn at(&self, x: u32, y: u32) -> V {
         let i = 4 * (y * self.w + x) as usize;
         [self.px[i] as f64, self.px[i + 1] as f64, self.px[i + 2] as f64]
     }
 
-    fn bad(&self) -> usize {
+    pub(crate) fn bad(&self) -> usize {
         self.px.iter().filter(|v| !v.is_finite() || **v < 0.0).count()
     }
 }
 
-struct Lab {
-    dev: Device,
+pub(crate) struct Lab {
+    pub(crate) dev: Device,
     off: Off,
-    r: Renderer,
-    s: Scene,
+    pub(crate) r: Renderer,
+    pub(crate) s: Scene,
 }
 
 const PW: u32 = 64;
@@ -302,7 +302,7 @@ const ASPECT: f64 = PW as f64 / PH as f64;
 
 impl Lab {
     /// a scene in linear light into 32-bit floats
-    fn new(t: &mut T, dev: &Device, w: u32, h: u32) -> Option<Lab> {
+    pub(crate) fn new(t: &mut T, dev: &Device, w: u32, h: u32) -> Option<Lab> {
         let off = t.res(Off::new(dev, w, h, Format::Rgba32Float), "target")?;
         let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba32Float)), "Renderer::new")?;
         let mut s = t.res(Scene::new(&r), "Scene::new")?;
@@ -311,7 +311,7 @@ impl Lab {
         Some(Lab { dev: dev.clone(), off, r, s })
     }
 
-    fn pic(&mut self, t: &mut T, what: &str) -> Option<Pic> {
+    pub(crate) fn pic(&mut self, t: &mut T, what: &str) -> Option<Pic> {
         let px = shot(t, &self.dev, &mut self.off, &mut self.r, &mut self.s, what)?;
         Some(Pic { w: self.off.w, px: px.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect() })
     }
@@ -327,7 +327,7 @@ impl Lab {
 }
 
 /// an air for the comparisons: a sun of 1 (so a radiance is the reference's), no disc
-fn bare(haze: f32) -> Air {
+pub(crate) fn bare(haze: f32) -> Air {
     let mut a = Air::new([1.0; 3]);
     a.disc = 0.0;
     a.haze = haze;
@@ -335,7 +335,7 @@ fn bare(haze: f32) -> Air {
 }
 
 /// a material without light of its own, black or shining
-fn matte(shines: f32) -> Material {
+pub(crate) fn matte(shines: f32) -> Material {
     let mut m = Material::color(0.0, 0.0, 0.0);
     m.roughness = 1.0;
     m.emissive = [shines; 3];

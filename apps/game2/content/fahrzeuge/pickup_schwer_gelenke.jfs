@@ -1,0 +1,54 @@
+// (Munster) Was sich am schweren Pickup an Gelenken bewegt (pickup_schwer_masse.jfs, GELENKE), jedes im Bezug seines Gelenks, geschlossen: vier Türen, die
+// Motorhaube, die Heckklappe, sechs Klappen am Aufbau.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let ZK = import("zivil_kabine.jfs")
+let A = import("pickup_schwer_aufbau.jfs")
+let F = import("pickup_schwer_form.jfs")
+let M = import("pickup_schwer_masse.jfs")
+let teil = ht.teil
+let K = F.K
+let LACK = F.LACK
+
+/// eine linke Tür in den Maßen des Wagens
+fn tuer(vorn) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let q = {u: F.TUER_U, gurt: K.gurt, lack: LACK, ein: 0.014, griff_farbe: "zivil_chrom"}
+  if vorn {
+    q["z"] = F.TUER_V
+    q["rahmen"] = F.FENSTER_V
+    q["breiten"] = [0.040, 0.044, 0.056, 0.004]
+    q["griff"] = [0.480, 1.225]
+  } else {
+    q["z"] = F.TUER_H
+    q["rahmen"] = F.FENSTER_H
+    q["breiten"] = [0.050, 0.044, 0.050, 0.004]
+    q["griff"] = [-0.395, 1.230]
+  }
+  Z.tuer(add, K.flanke, q)
+  if vorn { Z.spiegel(add, {ort: [0.978, 1.365, 1.170], art: "gross", b: 0.200, h: 0.350, t: 0.095, arm: 0.105, hoch: 0.165, w: 9}) }
+  return t
+}
+fn motorhaube() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  ZK.haube(add, K, LACK, F.KOT_V)
+  ZK.haubenband(add, K, F.BAND_X, F.BAND)
+  return t
+}
+
+/// die Teile eines Gelenks im Bezug des Wagens, geschlossen
+fn am_wagen(name) {
+  if name == "motorhaube" { return motorhaube() }
+  if name == "heckklappe" { return A.heckklappe() }
+  let w = name.split(" ")
+  let t = w[0] == "tuer" ? tuer(w[1][0] == "v") : A.klappe(w[1][0])
+  return w[1][1] == "l" ? t : W.bewegt(t, fn(m) { return m.mirror("x") })
+}
+fn gelenk(name) {
+  let o = [g for g in M.GELENKE if g.name == name][0].ort
+  return [teil(t.m.move(-o[0], -o[1], -o[2]), t.mat, "gelenk ${name} ${t.name}") for t in am_wagen(name)]
+}

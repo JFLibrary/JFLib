@@ -296,6 +296,10 @@ pub fn hindernis(x: f64, z: f64, boden: f64) -> f64 {
     if r < FLUR_AB {
         return boden + if frei(x, z) { 0.0 } else { KRONEN };
     }
+    // (over the river's meadow neither crowns nor maize)
+    if crate::fluss::draussen(x, z).is_some_and(|u| u.d + 0.5 * u.breite < crate::fluss::AUE) {
+        return boden;
+    }
     let (i, k) = flur(x, z);
     boden + match art(i, k) {
         a if a.wald() => KRONEN,

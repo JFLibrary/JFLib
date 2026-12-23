@@ -1,0 +1,36 @@
+// (Munster) Die Materialien des SLT Mammut, für die Zugmaschine und den Tieflader: der Dreifarb-Fleckentarn, seine Farben allein, Belag, Sitze, Gummi,
+// Glas, Warntafeln; für die Wracks angebrannt, verkohlt, verrostet.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["slt_tarn", {texture: "camo_nato", color: "#4e583e", color2: "#5a4a3d", tile: 2.7, wear: 0.42, seed: 742}],
+  ["slt_lack", {texture: "armor_paint", color: "#4d573d", tile: 2.0, wear: 0.32, seed: 743}],
+  ["slt_dunkel_lack", {texture: "armor_paint", color: "#2e3233", tile: 1.8, wear: 0.30, seed: 744}],          // der schwarze Ton des Tarns, auf Winden und Tank
+  ["slt_schwarz", {texture: "armor_paint", color: "#1e1f1e", tile: 1.6, wear: 0.28, seed: 745}],
+  ["slt_innen", {texture: "paint", color: "#5f645a", tile: 1.2, wear: 0.18, seed: 746}],                     // die Verkleidung der Kabine
+  ["slt_brett", {texture: "paint", color: "#26282a", tile: 0.6, wear: 0.25, seed: 747}],
+  ["slt_sitz", {texture: "linen", color: "#33372c", tile: 0.4, wear: 0.35, count: 64, seed: 748}],
+  ["slt_gurt", {texture: "linen", color: "#6a684a", tile: 0.2, wear: 0.3, count: 40, seed: 749}],
+  ["slt_belag", {texture: "rubber", color: "#2a2b2a", tile: 0.8, wear: 0.60, seed: 750}],                    // der Gleitschutz auf Deck und Rampen, Matten
+  ["slt_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.6, wear: 0.36, seed: 751}],
+  ["slt_gummi", {color: "#1c1c1a", roughness: 0.92}],
+  ["slt_auspuff", {texture: "cast_iron", color: "#4f423b", tile: 0.5, wear: 0.75, seed: 752}],
+  ["slt_motor", {texture: "cast_iron", color: "#6a6d6c", tile: 0.4, wear: 0.45, seed: 753}],
+  ["slt_blank", {texture: "zinc", color: "#9a9d9a", tile: 0.6, wear: 0.55, seed: 754}],
+  ["slt_seil", {texture: "zinc", color: "#6f716d", tile: 0.12, wear: 0.7, seed: 755}],                        // die aufgewickelten Drahtseile
+  ["slt_scheibe", {color: "#9fb4ae", roughness: 0.05, alpha: 0.22}],
+  ["slt_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
+  ["slt_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["slt_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["slt_orange", {color: "#d9731a", roughness: 0.25}],
+  ["slt_haube", {color: "#e8851c", roughness: 0.08, alpha: 0.42}],                                            // die Hauben der Rundumleuchten
+  ["slt_rot", {texture: "paint", color: "#b3211c", tile: 0.6, wear: 0.26, seed: 756}],
+  ["slt_weiss", {texture: "paint", color: "#dedcd2", tile: 0.6, wear: 0.28, seed: 757}],
+  ["slt_schrift", {color: "#141414", roughness: 0.8}],
+  ["slt_marke", {color: "#c9c7b4", roughness: 0.85}],
+  // ---- die Wracks
+  ["slt_verkohlt_tarn", {texture: "burnt", color: "#4a4a38", color2: "#54402e", tile: 2.5, wear: 0.86, seed: 758}],
+  ["slt_rost_brand", {texture: "burnt", color: "#7d5a40", color2: "#6b4a34", tile: 2.1, wear: 1.0, seed: 759}],
+  ["slt_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 760}],
+  ["slt_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 761}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

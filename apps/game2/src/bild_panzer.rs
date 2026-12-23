@@ -112,6 +112,11 @@ pub struct Gefechtsbild {
     pub verzurrt: Vec<(Wer, Vec3)>,
     /// the rockets that pull a clearing line (bild_raeumen.rs)
     pub raketen: Vec<crate::bild_raeumen::Rakete>,
+    /// the cranes' blocks, ropes and slings (kran.rs)
+    pub kraene: Vec<game2_core::kran::Kranbild>,
+    /// the chains on low-loaders: whose, both ends in its frame; the ropes of the winches (bild_tieflader.rs)
+    pub ketten: Vec<(usize, [Vec3; 2])>,
+    pub windenseile: Vec<(Vec3, Vec3)>,
 }
 
 impl Gefechtsbild {
@@ -134,6 +139,9 @@ impl Gefechtsbild {
             abwuerfe: g.schirme.abwuerfe.clone(),
             verzurrt: g.palettiert(),
             raketen: crate::bild_raeumen::Rakete::alle(s),
+            kraene: g.kranbilder(&s.sim),
+            ketten: g.panzer.iter().enumerate().flat_map(|(k, p)| p.tief.iter().flat_map(move |t| t.ketten.iter().map(move |x| (k, *x)))).collect(),
+            windenseile: g.windenseile(&s.sim),
         }
     }
 
@@ -169,6 +177,9 @@ impl Gefechtsbild {
             abwuerfe: b.abwuerfe.iter().map(|y| a.abwuerfe.iter().find(|x| x.nr == y.nr).map_or_else(|| y.clone(), |x| Abwurf::zwischen(x, y, k))).collect(),
             verzurrt: b.verzurrt.clone(),
             raketen: crate::bild_raeumen::Rakete::zwischen(&a.raketen, &b.raketen, k),
+            kraene: b.kraene.iter().map(|y| a.kraene.iter().find(|x| x.wer == y.wer).map_or_else(|| y.clone(), |x| game2_core::kran::Kranbild::zwischen(x, y, k))).collect(),
+            ketten: b.ketten.clone(),
+            windenseile: if a.windenseile.len() == b.windenseile.len() { a.windenseile.iter().zip(&b.windenseile).map(|(x, y)| (x.0.lerp(y.0, k), x.1.lerp(y.1, k))).collect() } else { b.windenseile.clone() },
         }
     }
 
@@ -194,8 +205,9 @@ struct Streifen {
 }
 
 /// the effects of the training area
-const EFFEKTE: [Effect; 21] = [Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Wall, Effect::Trail, Effect::Jet, Effect::Wash, Effect::Flare,
-                               Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip, Effect::Pyre, Effect::Pall, Effect::Fume, Effect::Wake];
+const EFFEKTE: [Effect; 24] = [Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Wall, Effect::Trail, Effect::Jet, Effect::Wash, Effect::Flare,
+                               Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip, Effect::Pyre, Effect::Pall, Effect::Fume, Effect::Wake,
+                               Effect::Splash, Effect::Churn, Effect::Mist];
 
 /// the lives of tracers (s): the next shorter one of what a bullet flies (it must not come out behind the wall it meets)
 const LEUCHTSPUR: [f32; 5] = [0.03, 0.08, 0.2, 0.5, 1.2];
@@ -272,6 +284,9 @@ struct Quellen {
     rauch: [Source; 2],
     strahl: [Source; 2],
     wirbel: [Source; 6],
+    /// (water) what the tracks throw up out of it, what a rotor drives off it
+    gischt: [Source; 2],
+    spruehen: [Source; 6],
 }
 
 impl Quellen {
@@ -284,6 +299,8 @@ impl Quellen {
         rauch: [Source::new(Effect::Smoke); 2],
         strahl: [Source::new(Effect::Flare); 2],
         wirbel: [Source::new(Effect::Wash); 6],
+        gischt: [Source::new(Effect::Churn); 2],
+        spruehen: [Source::new(Effect::Mist); 6],
     };
 }
 
@@ -323,6 +340,8 @@ pub struct Teile {
     vorfall: u32,
     /// a hole, a dent, a scratch
     flecken: [Netz; 3],
+    /// the materials of what is whole, as they are, how warm each is (erwaermen)
+    warm: Vec<(MaterialId, render3d::MaterialDesc, f32)>,
     marken: Vec<Marke>,
     naechste: usize,
     /// the guided missiles in the air: which kind's (and which weapon's of a jet), its instances; where each one's trail has got to, its flame
@@ -342,6 +361,8 @@ pub struct Teile {
     tau: Netz,
     bruecken: Vec<(usize, usize, Stueck)>,
     seile: Vec<Stueck>,
+    /// (the SLT) chains, winch ropes, beacons
+    geschirr: crate::bild_tieflader::Geschirr,
     /// (L1; L2 R2, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two
     /// wrecks
     vorrat: Vorrat,
@@ -492,6 +513,20 @@ fn flecken(r: &mut Renderer) -> gpu::Result<[Netz; 3]> {
     Ok([alloc::vec![(stern, russ), (lippe, blank), (dunkel, loch)], alloc::vec![(stern, russ), (delle, blank)], alloc::vec![(strich, blank)]])
 }
 
+/// how warm a vehicle's material is in the thermal picture (0 as cold as the ground .. 1)
+fn waerme(name: &str) -> f32 {
+    let hat = |l: &[&str]| l.iter().any(|x| name.contains(x));
+    if hat(&["glas", "optik", "scheibe"]) {
+        0.0
+    } else if hat(&["auspuff"]) {
+        1.0
+    } else if hat(&["gummi", "reifen", "kette"]) {
+        0.72
+    } else {
+        0.50
+    }
+}
+
 /// where the exhaust comes out: beside the middle, how high, how far back
 fn auspuff(b: &Bauart) -> [f64; 3] {
     match b.art {
@@ -536,6 +571,7 @@ impl Teile {
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
         // (game2 --speicher: what the wrecks bring of textures and meshes)
         let mut wracks = (0u64, 0u64);
+        let mut warm: Vec<(MaterialId, render3d::MaterialDesc, f32)> = Vec::new();
         for (i, (art, k, name)) in namen.iter().enumerate() {
             crate::fuhrpark::platz(r, i, namen.len()).map_err(e)?;
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
@@ -561,6 +597,11 @@ impl Teile {
                 mip[*art][*k] = e;
             }
             if *k == 0 {
+                for id in gruppen.iter().flat_map(|g| g.1.iter()).map(|x| x.1) {
+                    if let Some((name, d)) = v.beschreibung(id).filter(|_| warm.iter().all(|w| w.0 != id)) {
+                        warm.push((id, d, waerme(name)));
+                    }
+                }
                 let mut rohr = f.dreiecke("rohr");
                 rohr.extend(f.dreiecke("lauf"));
                 arten[*art] = Some(Artteile { gruppen, wrack: [None, None], flaechen: [if f.dreiecke("wanne").is_empty() { f.dreiecke("rumpf") } else { f.dreiecke("wanne") }, f.dreiecke("turm"), rohr] });
@@ -587,6 +628,7 @@ impl Teile {
             gelaende: gelaende.clone(),
             vorfall: 0,
             flecken: flecken(r).map_err(e)?,
+            warm,
             flieger: Vec::new(),
             schweife: Vec::new(),
             schnurraketen: Default::default(),
@@ -597,6 +639,7 @@ impl Teile {
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
+            geschirr: crate::bild_tieflader::Geschirr::neu(r).map_err(e)?,
             marken: Vec::new(),
             naechste: 0,
             vorrat: v,
@@ -804,13 +847,20 @@ impl Teile {
             let b = self.bau[st.art].clone();
             // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there; over iron sights it
             // carries the front one)
-            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme;
+            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme && b.kran.is_none();
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt)?;
         }
         // (a clearing line's rocket in the air: its joint's model, there)
         for r in &g.raketen {
             if let Some(t) = self.eins.get(r.von).filter(|e| !e.fort).and_then(|e| e.gelenke.get(r.gelenk)) {
                 leg(s, t, &r.lage)?;
+            }
+        }
+        // (a crane's block where it swings)
+        for k in &g.kraene {
+            let n = g.panzer.get(k.wer).and_then(|st| self.bau[st.art].kran.as_ref()).map(|b| b.haken);
+            if let Some(t) = self.eins.get(k.wer).filter(|e| !e.fort).zip(n).and_then(|(e, n)| e.gelenke.get(n)) {
+                leg(s, t, &k.haken)?;
             }
         }
         // ---- the bridges that lie
@@ -831,15 +881,15 @@ impl Teile {
             leg(s, &self.bruecken[k].2, i)?;
         }
         // ---- the ropes: thin black bars from hook to hook, from a crane's head down to its block
-        let mut taue: Vec<(Vec3, Vec3)> = g.seil.into_iter().collect();
-        for st in g.panzer.iter().filter(|p| !p.ende.is_some_and(|e| e.wrack)) {
+        let mut taue: Vec<(Vec3, Vec3, f64)> = g.seil.into_iter().map(|(a, b)| (a, b, 1.0)).chain(g.kraene.iter().flat_map(|k| k.seile.iter().copied())).collect();
+        for st in g.panzer.iter().filter(|p| !p.ende.is_some_and(|e| e.wrack) && self.bau[p.art].kran.is_none()) {
             let b = &self.bau[st.art];
             for (k, x) in b.gelenke.iter().enumerate().filter(|(_, x)| !x.hubseil.is_empty()) {
                 let i = gelenk_iso(b, &st.lage, st.turm, st.rohr, &st.gelenke, k);
                 let w = st.gelenke[k];
                 taue.extend(x.hubseil.iter().filter(|_| w > 0.05).map(|q| {
                     let unten = Vec3::new(q[0], 0.0, q[1]);
-                    (i.transform_point(unten - x.achse * w), i.transform_point(unten))
+                    (i.transform_point(unten - x.achse * w), i.transform_point(unten), 1.0)
                 }));
             }
         }
@@ -851,13 +901,17 @@ impl Teile {
             self.seile.push(neu);
         }
         for (n, stueck) in self.seile.iter().enumerate() {
-            let t = taue.get(n).map_or(UNTEN, |&(a, b)| {
+            let t = taue.get(n).map_or(UNTEN, |&(a, b, dick)| {
                 let w = b - a;
-                transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [1.0, 1.0, w.length() as f32])
+                transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [dick as f32, dick as f32, w.length() as f32])
             });
             for &id in stueck {
                 s.set_transform(id, &t)?;
             }
+        }
+        self.geschirr.setzen(s, g, &self.bau, auge)?;
+        for st in g.panzer.iter().filter(|st| st.leuchtet) {
+            self.rauch.eigene.extend(crate::bild_tieflader::lichter(&self.bau[st.art], st, auge));
         }
         self.marken_setzen(s, g)?;
         self.wolken_setzen(s, g, takt, innen, auge)
@@ -1057,6 +1111,7 @@ impl Teile {
         // machine guns' bullets)
         if v.mass * 88.0 < game2_core::gefecht::GEWEHR {
             return match v.was {
+                Was::Wasser => fx.once(s, Effect::Splash, &Dose::new(o).sized(0.16).strong(0.5)),
                 Was::Einschlag => {
                     let ton = if v.ort.y - unten > 0.4 { [0.62, 0.50, 0.40] } else { ton };
                     fx.once(s, Effect::Chip, &Dose::towards(o, n).tinted(ton))
@@ -1065,7 +1120,23 @@ impl Teile {
                 _ => Ok(()),
             };
         }
+        // (water) in it no earth goes up but water, and little of the fire is seen
+        if let Some(y) = gel.spiegel(v.ort.x, v.ort.z).filter(|y| y - unten > 0.4 && v.ort.y - y < 1.5) {
+            let auf = Dose::new([v.ort.x, y, v.ort.z]);
+            match v.was {
+                Was::Wasser | Was::Einschlag => return fx.once(s, Effect::Splash, &auf.sized(0.45 + 0.75 * mass)),
+                Was::Sprengung => {
+                    let gross = clamp(1.35 * sqrt(v.mass / 7.0), 0.5, 3.2);
+                    // (a flash at the surface, then a column of water as high as a house)
+                    fx.once(s, Effect::Explosion, &auf.sized(0.12 * gross).smoky(0.1))?;
+                    return fx.once(s, Effect::Splash, &auf.sized(2.3 * gross).strong(1.8));
+                }
+                Was::Aufschlag => return fx.once(s, Effect::Splash, &auf.sized(2.0).strong(1.4)),
+                _ => {}
+            }
+        }
         match v.was {
+            Was::Wasser => fx.once(s, Effect::Splash, &Dose::new(o).sized(0.45 + 0.75 * mass)),
             Was::Einschlag => {
                 // (less of it where it comes in close by: its dust would be as large in the picture as the house)
                 let weit = (v.ort - auge).length();
@@ -1351,6 +1422,12 @@ impl Eins {
         if blick.dt <= 0.0 {
             return Ok(());
         }
+        // (water) what lies under it neither burns nor smokes
+        if game2_core::waten::geloescht(gel, b, &st.lage) {
+            self.quellen.saeule = None;
+            self.abblasen = None;
+            return Ok(());
+        }
         if st.ende.is_some() {
             return self.untergang(s, &mut rauch.fx, b, st, blick);
         }
@@ -1418,7 +1495,11 @@ impl Eins {
                     s.emit(streifen.spuren[i], (k.von + k.richtung * 1.2).to_array(), r, 1)?;
                 }
             }
-            if let Some((p, n)) = k.treffer {
+            // (water) a bullet ends at its surface
+            let weit = k.treffer.map_or(k.weit, |(p, _)| (p - k.von).length());
+            if let Some((_, p)) = game2_core::waten::durchs_wasser(gel, k.von, k.richtung, weit) {
+                fx.once(s, Effect::Splash, &Dose::new(p.to_array()).sized(if k.leucht { 0.24 } else { 0.18 }).strong(0.5))?;
+            } else if let Some((p, n)) = k.treffer {
                 let o = (p + n * 0.04).to_array();
                 if k.stahl {
                     fx.once(s, Effect::Steel, &Dose::towards(o, n.to_array()).sized(0.30).strong(0.16).smoky(0.3))?;
@@ -1524,6 +1605,12 @@ impl Eins {
             let r = (0.72 + 0.16 * sin(uhr * 2.1 + 1.7 * i as f64)) * f.rotor_r;
             let (x, z) = (l.pos.x + co * r, l.pos.z + si * r);
             let y = gel.hoehe(x, z);
+            // (water) over it: spray
+            if let Some(y) = gel.spiegel(x, z).filter(|w| w - y > 0.15) {
+                let d = Dose::towards([x, y + 0.2, z], [co, 0.12, si]).sized(1.35).strong(1.7 * k).over_ground(y);
+                rauch.fx.run(s, &mut q.spruehen[i], &d, blick.dt)?;
+                continue;
+            }
             let d = Dose::towards([x, y + 0.3, z], [co, 0.10, si]).sized(1.25).strong(k * (0.20 + 0.95 * viel)).over_ground(y).tinted(ton);
             rauch.fx.run(s, quelle, &d, blick.dt)?;
         }
@@ -1559,6 +1646,13 @@ impl Eins {
                 let o = l.transform_point(Vec3::new(x, 0.34, z));
                 let (ton, viel) = boden_staub(gel, o.x, o.z);
                 let schnell = clamp((v - 0.6) / 8.0, 0.0, 1.0);
+                // (water) out of it they throw water: the more the faster, less of it once they are deep under
+                if let Some(y) = gel.spiegel(o.x, o.z).filter(|y| y - gel.hoehe(o.x, o.z) > 0.10) {
+                    let tief = clamp((y - gel.hoehe(o.x, o.z) - 0.9) / 0.8, 0.0, 1.0);
+                    let dose = Dose::towards([o.x, y + 0.05, o.z], d.to_array()).over_ground(y).sized(0.8 + 0.9 * schnell);
+                    fx.run(s, &mut q.gischt[k], &dose.strong((0.4 + 1.7 * schnell) * (1.0 - 0.75 * tief)), dt)?;
+                    continue;
+                }
                 let dose = Dose::towards(o.to_array(), d.to_array()).over_ground(gel.hoehe(o.x, o.z)).tinted(ton);
                 fx.run(s, quelle, &dose.sized(0.9 + 0.6 * schnell).strong(2.4 * viel * (0.25 + 0.75 * schnell)), dt)?;
                 // (what hangs on behind it, far longer the faster it goes)
@@ -1593,6 +1687,19 @@ impl Teile {
     /// (the Pegasus) its desks and their screens
     pub fn zentrale(&self, art: usize) -> Option<&game2_core::pegasus::Zentrale> {
         self.bau[art].luft.as_ref()?.zentrale.as_ref()
+    }
+
+    /// the thermal picture (mast.rs): what is whole glows in a red that nothing else has, szene.rs makes the picture of it; `hell`: how bright
+    /// a light of 1 has to be under the picture's exposure (None: everything as it was)
+    pub fn erwaermen(&self, r: &mut Renderer, hell: Option<f32>) -> gpu::Result<()> {
+        for (id, d, k) in &self.warm {
+            let mut d = *d;
+            if let Some(h) = hell {
+                d.material.emissive = [k * h, 0.0, 0.0];
+            }
+            r.set_material_desc(*id, &d)?;
+        }
+        Ok(())
     }
 
     /// where the others sit: in the vehicles near by whose motor runs, the player's own place left out
