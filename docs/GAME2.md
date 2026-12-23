@@ -6447,7 +6447,54 @@ Bilder: `--munster-bilder DIR --nur pflanze` (`t_pflanzen_bilder.rs`: jede Bauma
 **Geprüft.** `modeltool --pruefen` 0 Befunde an den sieben Bäumen und an 13 Soldaten (jede Nation als Schütze und als Jetpilot, dazu der ohne Nation, mit Bewegung).
 `modeltool --test kachel` 125 Prüfungen. `game2 --test` waffen, handwaffen, werfer, soldat, militaer, munster ohne Fehler unter Windows und Linux. Die Summen der Stadt sind unverändert.
 
-**Offen.** Waffen sind in J4FFs Ordner keine; unsere bleiben, bis welche kommen. Dann gehören sie in dieselbe Liste, dazu Griffe, Visierlinie, Mündung und bewegliche Teile.
+## Munster: Waffen von J4FF (Stand 23.12.2026)
+
+J4FFs Waffen aus DAY ZERO kamen einen Tag nach den Pflanzen. Fünf sind eingebaut: G95, G95SD, MG5, P8 und Panzerfaust 3, in der Hand, am Boden, an der Waffenausgabe und bei
+allen Soldaten. Sie sind mit rund 50 000 Dreiecken zehnmal so fein wie unsere, und ihre Teile (Verschluss, Ladehebel, Magazin, Gurt, Abzug, Sicherung, Klappen) sind eigene
+Knoten auf ihrem Drehpunkt. Deshalb bewegt sich alles weiter, was sich bei uns bewegt hat. Wie eine Waffe hereinkommt, steht in `content/waffen/WAFFE.md` („Nach J4FFs Modellen“),
+was in den Dateien liegt, in `content/vorlagen/README.md`.
+
+| Schritt | Wo |
+|---|---|
+| J4FFs GLB packen: Teile nach ihren Namen, Bilder auf 1024 Texel, Aufschriften weg | `content/vorlagen_waffen.txt`, `tools/waffen_vorlagen.py`, `modeltool --vorlage` |
+| Teile lesen, auf unseren Ursprung im Griff setzen, unser Rotpunkt auf J4FFs Schiene | `content/waffen/vorlage.jfs`, `VORLAGE` in `NAME_masse.jfs` |
+| Griffe, Schulter, Mündung, Auswurf, Visier neu gemessen, Haltungen neu gesucht | `NAME_masse.jfs`, `tools/soldat_posen.py`, `content/militaer/waffenhaltung.jfs` |
+
+**Detailstufen.** J4FFs Bilder bestehen aus Hunderten kleiner Felder, an jeder harten Kante stößt eines ans andere. An solchen Nähten darf der Vereinfacher keinen Punkt bewegen, und die
+fernen Stufen hatten so viele Dreiecke wie die nahe. `geom::simplify::simplify_across_seams` vereinfacht deshalb zuerst die Form allein und gibt danach jedem Dreieck das Feld zurück, auf
+dem es liegt. Liegt es über mehreren, lief ein Streifen des falschen Felds darüber (schwarz quer über das sandfarbene Gehäuse des MG5). Darum bleiben Nähte stehen, an denen links und
+rechts verschiedene Farben liegen, und was dann noch nicht passt, bekommt eine einzige, passende Farbe. Körper, die sich an einer Kante berühren (die Glieder des Gurts), werden vorher
+getrennt. Eine Stufe erscheint erst, wo ihre Abweichung unter 0,7 Bildpunkten liegt:
+
+| Dreiecke aus | 0,3 m | 1 m | 3 m | 10 m | 30 m | unser altes Modell, überall |
+|---|---|---|---|---|---|---|
+| G95 | 49 557 | 16 007 | 7 937 | 2 303 | 2 137 | 5 374 |
+| MG5 (mit Gurt) | 53 847 | 20 153 | 17 503 | 11 831 | 11 587 | 5 776 |
+| P8 | 51 816 | 5 088 | 1 914 | 430 | 322 | 4 250 |
+| Panzerfaust 3 | 53 542 | 19 904 | 8 734 | 2 070 | 1 622 | 3 008 |
+
+Beim MG5 bleibt der Gurt fein: J4FFs Glieder haben viele kleine Durchbrüche, und Löcher schließt der Vereinfacher nicht. `modeltool --vorlage … --dreiecke N` (`dreiecke=N` in der Liste)
+macht dasselbe schon beim Packen.
+
+**Texturen.** Von einer Waffe liegen 128 Texel im Speicher, die vollen Bilder nur für die in der Hand (`szene.rs`, `waffen_strom`; `--speicher` nennt beide Zahlen).
+
+**Kosten.** RTX 2070 Super, alle fünf Waffen zusammen gegen unsere alten; J4FFs Modelle daneben auch schon beim Packen auf 20 000 und 10 000 Dreiecke vereinfacht:
+
+| | unsere alten | J4FF, 50 000 | 20 000 | 10 000 |
+|---|---|---|---|---|
+| Grafikspeicher auf der Heide (`--speicher`) | 5 315 MB | 5 330 MB | 5 321 MB | 5 317 MB |
+| davon Netze | 2 051 MB | 2 065 MB | 2 057 MB | 2 054 MB |
+| J4FFs Dateien im Repo | – | 8,8 MB | 6,8 MB | 6,1 MB |
+
+Für alle 58 Waffen wären es nach dieser Rechnung rund 160 MB Netze mit 50 000 Dreiecken, 60 MB mit 20 000 und 30 MB mit 10 000.
+
+Die Ansichten von `--nur zeichnen` zeigen keine dieser Waffen und sagen deshalb nichts über sie. Gemessen ist neben einem Soldaten und an seinem Auge (`--munster-bilder ORDNER --nur
+soldat_g95,soldat_mg5 --bench-detail`): Das Bild hat 1 bis 3 % mehr Dreiecke als mit den alten Waffen, die Waffe in der Hand kostet beim G95 0,13 bis 0,15 ms statt 0,16 ms, beim MG5 0,20 ms statt
+0,15 ms. Auf der Karte liefen dabei andere Programme mit, kleine Unterschiede der ganzen Bildzeit (5 bis 7 ms) sind so nicht zu sehen.
+
+**Mit weniger Dreiecken** gehen beim G95 und bei der P8 kaum Einzelheiten verloren. Das MG5 trägt 20 000 mit kleinen Fehlern am Deckel; mit 10 000 fallen Deckel, Schiene und Gurt zusammen.
+
+**Offen.** Die übrigen Waffen, die stehenden (Mörser, Panzerabwehr) und die Granaten.
 
 ## Der Landstrich: 100 × 60 km um zwei Flugplätze (Stand 23.12.2026)
 
