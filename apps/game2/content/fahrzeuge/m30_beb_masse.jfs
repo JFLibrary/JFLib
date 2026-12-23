@@ -45,7 +45,7 @@ let GELENKE = []
 
 // ---- die Hüfte des Bootsführers und seines Gehilfen; sein Auge hinter der Scheibe
 let INSASSEN = [[0.420, 1.300, 0.620, 0], [-0.420, 1.300, 0.620, 0]]
-let SEHSCHLITZ = [0.420, 2.080, 0.880]
+let SEHSCHLITZ = [0.420, 2.080, 0.810]
 
 // ---- die Maße für das Modell (schubboot.jfs): halbe Breite, halbe Länge, das Deck (y), so hoch läuft der Boden am Bug auf; die Kabine: halbe Breite, von bis (z), ihr Boden, ihr Dach
 let BOOT = {b: 1.5, hl: 3.5, deck: 1.15, kiel: 0.62, kabine: [1.000, -0.150, 1.700, 0.620, 2.520], raeder: 0}

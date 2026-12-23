@@ -66,7 +66,7 @@ let GELENKE = [
 
 // ---- die Hüfte des Fahrers (links) und des Kommandanten (rechts); der Boden 0,43 m darunter; das Auge des Fahrers hinter seiner Frontscheibe
 let INSASSEN = [[1.100, 1.390, 5.080, 0], [-1.100, 1.390, 5.080, 0]]
-let SEHSCHLITZ = [1.100, 2.170, 5.300]
+let SEHSCHLITZ = [1.100, 2.170, 5.270]
 
 // ---- womit er zusammenstößt: die Wanne mit den Schläuchen und den Paketen darauf
 let WANNE_MITTE = [0.0, 2.450, 0.0]
