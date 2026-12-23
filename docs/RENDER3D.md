@@ -82,6 +82,15 @@ for i in &imported.instances { scene.add(*i)?; }
 - **(GAME2, der Fluss) Wasser** ([Wasser](#wasser-game2-der-fluss)): `Scene::set_water(Option<&Water>)`, `has_water()`, `set_water_look(&WaterLook)`, `set_ripples(&[Ripple])`, `set_water_dry(Option<&DryBox>)`, zum Testen
   `ripple_field()`; `Water { corner, cell, size, cells, look, detail }` (`new`, `middle`, `look_around`), `WaterCell { level, flow, foam, skyline }` (`DRY`, `at`), `WaterLook`, `WaterDetail`
   (`for_class`), `Ripple` (`new`, `foaming`), `RIPPLES_MAX`; `PlantKind::heights`, `near`; `Effect::{Splash, Churn, Mist}`.
+- **(GAME2, der Landstrich) Große Wasser, Schnitt im Gelände**: `WaterSheet::new(&Water, &[WaterKind; WATER_KINDS], &[[u8; 4]])` (auf jedem Faden), `area`, `pieces`;
+  `WaterKind::{of, new, moving}`; `Scene::set_water_sheet(k, Option<Arc<WaterSheet>>, at_once)`, `water_sheets_coming()`, `WATER_SHEETS`, `WATER_KINDS`
+  ([Wasserblätter](#wasserblätter-game2-der-landstrich)); `Scene::set_terrain_cut(Option<&TerrainCut>)`, `TerrainCut { corner, edge, size, hidden, keep, holes }`, `TerrainHole`
+  ([Schnitt](#schnitt-im-gelände-game2-der-landstrich)).
+- **(GAME2, die Wälder des Landstrichs) Laub, bemalter Boden**: `MaterialDesc::leaves: Option<Leaves>`, `Leaves { through, step, tints_impostor }` (`new`): Karten voller Blätter behalten von
+  beiden Seiten die Normale ihrer Krone, lassen Licht durch (`through`), werden je ganzer Zahl in u dunkler (`step`), und ein Impostor nimmt ihre Grundfarbe als Ton. `Scene::set_ground_paint(Option<&GroundPaint>)`,
+  `paint_ground(stufe, ecke, größe, &[GroundTexel])`, `show_ground_paint(stufe, rechteck)`, `GROUND_LEVELS`: zwei Quadrate von Texeln um das Auge geben dem Gelände Farbe
+  (das Muster der Schichten bleibt) und sagen, welche Pflanzenarten dort wachsen (`PlantKind::on`, ein Bit je `GroundTexel::kind`); bemalter Boden ist nie metallisch.
+  `Renderer::add_impostor_levels(&bake, breite, &farbe, &normalen)` nimmt fertige Stufen, `ImpostorBake::broad()` sagt, wie schmal das Viereck sein darf.
 - **Die Tabelle der Split-Sum-Näherung**: `DFG`, `DFG_N`, `dfg_table()` ([PBR](#pbr-g5c)).
 - **Umgebungslicht** ([Umgebung](#umgebungslicht-g5c)): `Renderer::set_environment(&EnvironmentData::{Sky(Sky), Faces { size, rgba }})`, `Sky { zenith, horizon, ground, sun, glow }` (`Sky::DEFAULT`, `radiance(richtung)`), `Scene::set_environment(Option<f32>)` (Some(k): die Umgebung mal k statt `Sun::ambient`), zum Testen `Renderer::environment() -> Option<&Environment { size, levels, sh }>`, `env_dir`, `env_face`, `to_half`, `from_half`, `SKY_SIZE`.
 - **Punkt- und Spotlichter** ([Lichter](#punkt--und-spotlichter-g5c)): `Scene::set_lights(&[Light])`, `Scene::lights()`, `Light { kind, pos, direction, color, intensity, range }`, `Light::point(pos, color, intensity, range)`, `LightKind::{Point, Spot { inner, outer }}`; aus glTF `Imported::lights` und `Imported::suns`.
@@ -421,6 +430,13 @@ scene.prepare(&mut r)?;
 - **Bindungen**: eine eigene Gruppe 0 (Ansicht, Licht, Materialien, Punktlichter, Höhen `R32Float`, Gewichte `Rgba8Unorm`, der Uniform-Block des Geländes, die Stücke), Gruppen 1 und 2 wie der Hauptdurchgang; im Browser die Push-Werte als Gruppe 3. Die Shader sind `draw.wgsl` mit `terrain.wgsl` dahinter (`TERRAIN_WGSL`), vorübersetzt als drei neue Einstiegspunkte; die Wörter der alten sind dieselben. Die Pipelines macht der Renderer mit dem ersten Gelände einer Szene.
 - **Barrieren: keine neue.** Uniform-Block und Stücke gehen mit den Kopien am Anfang des Bildes hoch (hinter der Barriere gegen das Bild davor, vor der nach den Kopien); die Texturen schreibt `write_texture` mit seinen eigenen Übergängen; das Gelände liest nur in Vertex- und Fragment-Shadern. Die Validierung mit Synchronisationsprüfung meldet 0 Fehler (`validate_terrain.uis`).
 - **Qualität nach der GPU**: `TerrainDesc::for_class(class)` setzt den Block (High 62, Medium 46, Low und Software 30) und so viele Stufen, dass es so weit reicht wie vorher; Begründung bei den [Messwerten](#g7j-gelände).
+
+### Schnitt im Gelände (GAME2, der Landstrich)
+
+`Scene::set_terrain_cut(Some(&TerrainCut))` lässt Teile des Geländes aus dem Bild (nicht aus seinen Schatten): `hidden` je Quadrat eines Rasters (bis 4096), `keep` zwei Rechtecke, in denen es doch
+gezeichnet wird, `holes` bis zu acht Kästen in beliebiger Lage. Gedacht für ein Land, das fern aus eigenen Flächen besteht (die groben Stufen des Geländes stächen sonst durch sie), und für Tunnelmünder,
+vor denen der Hang fehlen muss. Ohne Schnitt laufen die alten Shader: Das Bild ist Byte für Byte, was es war. Die Kästen und angeschnittene Quadrate wirken nur in einer Szene mit Luft oder dem
+Bild von Stil 1; sonst fallen nur Stücke weg, die ganz in verdeckten Quadraten liegen. Geprüft mit `render3dtest --test region`.
 
 ## Skinning (G7i)
 
@@ -1148,7 +1164,25 @@ Was schwimmt, wie tief etwas eintaucht, wohin es treibt: Das sagt das Spiel, hie
 0,3 bis 6 m Tiefe übrig lässt (unter 3 %); was davor oder heraus steht, Byte für Byte wie ohne Wasser; eine Platte im Spiegel (98 von 100 Pixeln unter 5 % neben Fresnel, daneben nichts von ihr);
 die Ringe nach allen Seiten gleich, 2,3 m/s schnell, nach einer halben Minute weg, am Ort, auch wenn das Auge fährt; der Blick unter Wasser; im trockenen Quader Byte für Byte wie ohne Wasser, daneben wie mit; aus und wieder wie vorher; was verweigert wird.
 
-**Nicht gebaut**: Flächen, die sich heben (Wellen sind nur im Licht), Fälle und Gefälle innerhalb eines Wassers, Schatten auf der Fläche außer denen der Wolken, Kaustik am Grund.
+### Wasserblätter (GAME2, der Landstrich)
+
+Ein Land mit Hunderten Flüssen, Seen und einem Meer passt nicht in eine Karte. Dafür hat eine Szene bis zu vier Blätter (`WATER_SHEETS`), jedes eine eigene Karte mit eigener Zellengröße, eines
+im anderen: Wo ein feineres Blatt liegt, zeichnet ein gröberes nichts.
+
+```rust
+let b = Arc::new(WaterSheet::new(&karte, &arten, &anteile)?);           // im Hintergrund: Flächen und Texturen fertig gepackt
+scene.set_water_sheet(0, Some(b), false)?;                              // geht in Stücken von rund 4 MB je Bild hoch, bis dahin liegt das alte
+if scene.water_sheets_coming() == 0 { /* das nächste */ }
+```
+
+- **Arten**: Je Zelle ein Gemisch aus vier `WaterKind` (Trübung, eigene Farbe, Wellen der Strömung, Wind, Dünung). So geht ein Fluss ohne Kante in das Meer über, ein Moorsee ist braun, ein Bergbach klar.
+- **Gefälle**: Die Flächen sind Vierecke mit vier eigenen Höhen, so wenige, wie dem Spiegel auf einen Fingerbreit folgen. Zellen nebeneinander dürfen also verschieden hoch liegen (ein Fluss fällt).
+- `at_once: true` lädt ganz in diesem Bild (für Bilder ohne Fenster).
+- Das Blatt des einfachen Wassers (`set_water`) ist davon unberührt.
+- **Geprüft** (`render3dtest --test region`, auf Voll und Basis): Zwei Blätter, die sich treffen, zeigen das Bild einer Karte (höchstens 0,00025 auseinander); ein großes Blatt in Stücken lässt das alte
+  Bild Byte für Byte stehen, bis es ganz da ist; weggenommen das Bild von vorher; was verweigert wird.
+
+**Nicht gebaut**: Flächen, die sich heben (Wellen sind nur im Licht), Fälle und Gefälle innerhalb eines Wassers von `set_water`, Schatten auf der Fläche außer denen der Wolken, Kaustik am Grund.
 
 ## Tests
 

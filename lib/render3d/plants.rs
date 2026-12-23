@@ -33,7 +33,7 @@ pub const PLANT_PARTS_MAX: usize = 2;
 const LISTS_A_KIND: usize = 2 * PLANT_LEVELS_MAX + 1;
 const LISTS: usize = PLANT_KINDS_MAX * LISTS_A_KIND;
 const DRAWS: usize = LISTS * PLANT_PARTS_MAX;
-const KIND_WORDS: usize = 40;
+const KIND_WORDS: usize = 44;
 const HEAD_WORDS: usize = 56;
 /// plants.wgsl PlantsU
 const BLOCK_WORDS: usize = HEAD_WORDS + PLANT_KINDS_MAX * KIND_WORDS + 4 * LISTS + 8 * DRAWS;
@@ -122,6 +122,9 @@ pub struct PlantKind {
     pub shadow: Option<u32>,
     /// the hash's own number: another one, other places
     pub seed: u32,
+    /// (GAME2, the region) where a terrain has a paint (Scene::set_ground_paint): a bit for each GroundTexel::kind it grows on (what is not
+    /// painted counts as kind 0)
+    pub on: u32,
 }
 
 impl PlantKind {
@@ -129,7 +132,7 @@ impl PlantKind {
     /// 25 m, none beyond 120 m
     pub fn new(levels: Vec<PlantLevel>, height: f32) -> PlantKind {
         PlantKind { levels, height, spacing: 0.5, density: 1.0, full: 25.0, reach: 120.0, grow: 1.5, layers: [1.0; 4], from: 0.0, to: 0.2, steepest: 1.0, upright: 0.5, size: [0.8, 1.2],
-                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, lies: 0.8, heights: [f32::NEG_INFINITY, f32::INFINITY], near: 0.0, shadow: None, seed: 1 }
+                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, lies: 0.8, heights: [f32::NEG_INFINITY, f32::INFINITY], near: 0.0, shadow: None, seed: 1, on: u32::MAX }
     }
 
     fn check(&self) -> Result<()> {
@@ -512,6 +515,7 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
             [b(ends[0]), b(ends[1]), b(ends[2]), b(d.ground)],
             [b(if d.patch > 0.0 { 1.0 / d.patch } else { 0.0 }), b(d.patches), b(radius[k] as f32), b(d.soft)],
             [b(d.foot), b(d.lies), b((d.heights[0] as f64 - f.origin[1]).clamp(-1e9, 1e9) as f32), b((d.heights[1] as f64 - f.origin[1]).clamp(-1e9, 1e9) as f32)],
+            [d.on, 0, 0, 0],
         ];
         for (i, row) in rows.iter().enumerate() {
             let at = HEAD_WORDS + k * KIND_WORDS + 4 * i;
@@ -723,7 +727,7 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
         place.push(dev.create_bind_group(&BindGroupDesc {
             layout: &pl.place_layout,
             entries: &[whole(0, view), tex(11, heights), tex(12, weights), whole(13, ground), whole(16, &g.ubo), whole(17, &g.cells), whole(18, &g.plants), whole(19, &g.counts), whole(20, &g.draws),
-                       tex(21, mask.view()), BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }],
+                       tex(21, mask.view()), BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }, tex(24, &terrain.paint.color_view), tex(25, &terrain.paint.what_view)],
         })?);
     }
     let mut render = Vec::new();
@@ -810,6 +814,8 @@ impl Pipelines {
             b(20, BindingKind::StorageBuffer, cs),
             b(21, BindingKind::Texture, cs),
             b(22, BindingKind::Sampler, cs),
+            b(24, BindingKind::Texture, cs),
+            b(25, BindingKind::Texture, cs),
         ])?;
         let draw_layout = dev.create_bind_group_layout(&[
             b(0, BindingKind::UniformBuffer, v | f),

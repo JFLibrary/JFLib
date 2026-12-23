@@ -216,6 +216,26 @@ fn look_shadow(p: vec3f, ng: vec3f, px: vec3f, py: vec3f, pix: vec2f) -> f32 {
     return sun_shadow(p, ng);
 }
 
+// (GAME2, the region's woods) the same for leaves: the cascade that holds the point, one tap a little beside it, elsewhere in each frame (the
+// leaves are finer than a penumbra; over time the taps settle)
+fn leaf_shadow(p: vec3f, pix: vec2f) -> f32 {
+    let n = u32(lights.shadow.x);
+    let lo = 3.0 / lights.shadow.y;
+    let turn = fract(52.9829189 * fract(dot(pix + 5.588238 * f32(look.ground.w), vec2f(0.06711056, 0.00583715)))) * 6.2831853;
+    let beside = vec2f(cos(turn), sin(turn)) * (1.3 / lights.shadow.y);
+    for (var k = 0u; k < n; k++) {
+        let c = lights.cascades[k];
+        let q = vec4f(p, 1.0);
+        let s = vec3f(dot(c.u, q), dot(c.v, q), dot(c.d, q));
+        if look_inside(s, lo) {
+            let e = max(abs(s.x - 0.5), abs(s.y - 0.5)) / (0.5 - lo);
+            let v = textureSampleCompareLevel(shadow_map, shadow_cmp, s.xy + beside, k, s.z + c.info.x * c.info.y * 2.0);
+            return select(v, mix(v, 1.0, smoothstep(1.0 - max(look.soft.w, 0.05), 1.0, e)), k + 1u == n);
+        }
+    }
+    return 1.0;
+}
+
 // ---------------------------------------------------------------- the sun's shadows beyond the cascades (GAME2 engine wave 1; far_shadow.rs)
 
 struct FarMap {
@@ -348,6 +368,11 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     var bump = false;
     var ao = 1.0;
     var emissive = m.emissive;
+    // (GAME2, the region's woods) leaves: deep in a crown less light (a whole number in u a step)
+    let leaf = m.flags & LEAVES;
+    if leaf != 0u {
+        c = c * max(1.0 - f32((m.leaves >> 8u) & 255u) * (1.0 / 255.0) * floor(uv.x + 1e-4), 0.08);
+    }
     // the detail textures' weight, fading between fade0 and fade1 from the eye
     var d: Detail;
     var dw = 0.0;
@@ -411,9 +436,12 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     if bump {
         n = bumped(ng, tn, px, py, dx, dy);
     }
+    // (a card of leaves has its crown's normal on both sides)
     if back {
-        n = -n;
-        ng = -ng;
+        if leaf == 0u {
+            n = -n;
+            ng = -ng;
+        }
     }
     var v = -view.dir.xyz;
     if view.dir.w == 0.0 {
@@ -421,7 +449,12 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     }
     // the sun's shadow, once for both looks (one copy of the shadow's code in the shader)
     var sun = 1.0;
-    if lights.shadow.x > 0.0 && dot(n, lights.sun_dir.xyz) > 0.0 {
+    let nl = dot(n, lights.sun_dir.xyz);
+    if leaf != 0u {
+        // (what one leaf lets through the next one still has: never quite dark in there)
+        let some = 0.35 * f32(m.leaves & 255u) * (1.0 / 255.0);
+        sun = some + (1.0 - some) * leaf_shadow(world, pix);
+    } else if lights.shadow.x > 0.0 && nl > 0.0 {
         sun = look_shadow(world, ng, px, py, pix);
     }
     // (engine wave 1) what stands farther away in the sun's way than the cascades reach: hills, woods, houses; the clouds
@@ -444,6 +477,12 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     let a = max(roughness * roughness, ALPHA_MIN);
     // (direct() is 0 where the sun is behind the surface, where no shadow was looked up)
     var light = direct(n, v, lights.sun_dir.xyz, c_diff, f0, a * a) * lights.sun_color.xyz * sun;
+    if leaf != 0u {
+        // (its face, and what comes through from behind: yellower)
+        let through = f32(m.leaves & 255u) * (1.0 / 255.0);
+        let lit = vec3f(max(nl, 0.0) * (1.0 - 0.35 * through)) + vec3f(1.10, 1.12, 0.55) * (through * 0.55 * clamp(0.30 - nl, 0.0, 1.0));
+        light = c_diff * lights.sun_color.xyz * lit * (sun * (1.0 / PI));
+    }
     let count = u32(lights.shadow.z);
     for (var i = 0u; i < count; i++) {
         light = light + punctual_light(punctual[i], world, n, v, c_diff, f0, a * a);
@@ -459,8 +498,18 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
         diffuse = sh_irradiance(n) * lights.env.x;
         specular = textureSampleLevel(env_cube, env_smp, reflect(-v, n), roughness * lights.env.y).xyz * lights.env.x;
     }
+    if leaf != 0u {
+        // (from leaf to leaf the light goes on: more of it than one bounce, and nothing of a mirror)
+        diffuse = diffuse * (1.0 + 1.25 * f32(m.leaves & 255u) * (1.0 / 255.0));
+        specular = vec3f(0.0);
+    }
     out.direct = light + emissive;
     out.ambient = (specular * spec + diffuse * c_diff * (1.0 - spec)) * ao;
+    if leaf != 0u {
+        // (leaves are holes too: what the picture's depths say of corners counts for half of them)
+        out.direct = out.direct + 0.5 * out.ambient;
+        out.ambient = 0.5 * out.ambient;
+    }
     return out;
 }
 
@@ -577,6 +626,19 @@ fn fs_look_mask(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) ve
     return look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
 }
 
+// (GAME2, the region's woods) a MASK fragment's coverage alone, as fs_look_mask and fs_look_split_mask decide it: a pass of these writes the depth
+// of cards full of leaves, and the lit pass after it (depth equal) shades each pixel once (look.rs Pipes::mask_cover)
+@fragment
+fn fs_look_mask_cover(f: VsOut) {
+    let dx = dpdxFine(f.uv);
+    let dy = dpdyFine(f.uv);
+    let m = materials[f.material];
+    let c = base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w);
+    if c.w < m.alpha_cutoff || look_faded(f.fade, f.position.xy) {
+        discard;
+    }
+}
+
 @fragment
 fn fs_look_split(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit {
     let dx = dpdxFine(f.uv);
@@ -652,7 +714,7 @@ fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
     }
     let m = impostor_material(f.material);
     far_out = lights.sun_dir.xyz * f.radius_frames.x;
-    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }
 
 // (L2) an impostor's coverage alone, as fs_look_impostor and fs_look_split_impostor decide it (the frames' albedo, its alpha, the
@@ -682,5 +744,5 @@ fn fs_look_split_impostor(f: ImpOut) -> LookSplit {
     }
     let m = impostor_material(f.material);
     far_out = lights.sun_dir.xyz * f.radius_frames.x;
-    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }

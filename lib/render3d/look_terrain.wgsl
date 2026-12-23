@@ -81,6 +81,33 @@ fn terrain_look(f: TerrainOut, px: vec3f, py: vec3f) -> LookLight {
     if !(dot(n, n) > 0.0) {
         n = ng;
     }
+    // (GAME2, the region) the paint: the layers' pattern in the colour the place has
+    let g0 = ground_at(0u, f.world.xz);
+    var paint = vec4f(0.0);
+    var near = 0.0;
+    let side = 1.0 / terrain.paint_more.x;
+    if g0.z > 0.0 {
+        let uv = (g0.xy + 0.5) * side;
+        paint = textureSampleLevel(ground_color, smp, uv, 0, 0.0) * g0.z;
+        near = textureSampleLevel(ground_what, smp, uv, 0, 0.0).z * g0.z;
+    }
+    if g0.z < 1.0 {
+        let g1 = ground_at(1u, f.world.xz);
+        let part = (1.0 - g0.z) * g1.z;
+        if part > 0.0 {
+            let uv = (g1.xy + 0.5) * side;
+            paint += textureSampleLevel(ground_color, smp, uv, 1, 0.0) * part;
+            near += textureSampleLevel(ground_what, smp, uv, 1, 0.0).z * part;
+        }
+    }
+    if paint.w > 0.004 {
+        let root = paint.xyz / paint.w;
+        let mean = terrain.mean[0].xyz * w.x + terrain.mean[1].xyz * w.y + terrain.mean[2].xyz * w.z + terrain.mean[3].xyz * w.w;
+        let away = smoothstep(terrain.paint_more.y, terrain.paint_more.z, length(view.eye.xyz - f.world));
+        // (two thirds of the pattern: what a texture of dry grass has between its blades is too deep for moss and leaves)
+        let pattern = mix(vec3f(1.0), min(c / max(mean, vec3f(0.002)), vec3f(16.0)), 0.66);
+        c = mix(c, root * root * pattern, paint.w * mix(near, 1.0, away));
+    }
     let l0 = terrain.layers[0];
     let l1 = terrain.layers[1];
     let l2 = terrain.layers[2];
@@ -91,7 +118,8 @@ fn terrain_look(f: TerrainOut, px: vec3f, py: vec3f) -> LookLight {
     let m3 = materials[l3.x];
     var m = m0;
     m.roughness = m0.roughness * w.x + m1.roughness * w.y + m2.roughness * w.z + m3.roughness * w.w;
-    m.metallic = m0.metallic * w.x + m1.metallic * w.y + m2.metallic * w.z + m3.metallic * w.w;
+    // (painted ground is no metal: a layer whose metallic comes from its texture has the factor 1 here, the texture is not read)
+    m.metallic = (m0.metallic * w.x + m1.metallic * w.y + m2.metallic * w.z + m3.metallic * w.w) * (1.0 - clamp(paint.w, 0.0, 1.0));
     m.emissive = m0.emissive * w.x + m1.emissive * w.y + m2.emissive * w.z + m3.emissive * w.w;
     m.textures = vec4u(NO_TEXTURE);
     m.emissive_texture = NO_TEXTURE;
@@ -110,5 +138,26 @@ fn fs_terrain_look(f: TerrainOut) -> @location(0) vec4f {
 fn fs_terrain_look_split(f: TerrainOut) -> LookSplit {
     let px = dpdxFine(f.world);
     let py = dpdyFine(f.world);
+    return look_split(terrain_look(f, px, py));
+}
+
+// (GAME2, the region) with a TerrainCut
+@fragment
+fn fs_terrain_look_cut(f: TerrainOut) -> @location(0) vec4f {
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    if terrain_cut(f.world) {
+        discard;
+    }
+    return look_out(terrain_look(f, px, py));
+}
+
+@fragment
+fn fs_terrain_look_split_cut(f: TerrainOut) -> LookSplit {
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    if terrain_cut(f.world) {
+        discard;
+    }
     return look_split(terrain_look(f, px, py));
 }

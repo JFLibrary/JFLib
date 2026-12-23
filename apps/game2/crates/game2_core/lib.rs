@@ -93,6 +93,11 @@ pub mod flug;
 pub mod flugplatz;
 pub mod jet;
 pub mod faltbruecke;
+/// (the region) solid ground between its two airfields: tiles round whatever moves
+pub mod land_boden;
+pub mod land_spiel;
+pub mod land_kaserne;
+pub mod land_bahn;
 pub mod fracht;
 pub mod ladung;
 pub mod kran;

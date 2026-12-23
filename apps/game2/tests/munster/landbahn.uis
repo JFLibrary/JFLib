@@ -1,0 +1,26 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (the region) by train: the Leopard on the loading yard's platform, the choice on the land's map, the dark picture, the other town
+click "Militär"
+wait 600
+click "Landstrich"
+wait 100
+size 1600 900
+click "Starten"
+wait 9000
+cmd 110 5
+wait 2500
+shot build/landbahn_rampe.png
+key m
+wait 900
+shot build/landbahn_karte.png
+key down
+key down
+key down
+wait 200
+shot build/landbahn_wahl.png
+key enter
+wait 1600
+shot build/landbahn_fahrt.png
+wait 6000
+shot build/landbahn_da.png

@@ -755,19 +755,31 @@ impl Textures {
     /// a new array, the layers in use copied across (Renderer::trim) -> bytes freed
     pub fn trim(&mut self, dev: &Device) -> Result<u64> {
         let before = self.bytes();
+        // ((the region) the small ones first, each old array gone before the next is made: the largest needs the most room beside itself)
+        let mut list: Vec<(u64, usize, usize, u32)> = Vec::new();
         for s in 0..2 {
             for c in 0..CLASSES {
                 let (used, cap) = (self.arrays[s][c].used, self.arrays[s][c].cap);
                 let keep = used.saturating_add((used / 8).max(4)).min(self.max_layers);
                 if cap > keep {
-                    let size = CLASS_MIN << c;
-                    self.remake(dev, s, c, size, c as u32 + 8, keep)?;
-                    // (the old one goes before the next is made: Renderer::trim)
-                    let _ = dev.wait_idle();
+                    list.push(((keep as u64) << (2 * c), s, c, keep));
                 }
             }
         }
+        list.sort_unstable();
+        for (_, s, c, keep) in list {
+            self.remake(dev, s, c, CLASS_MIN << c, c as u32 + 8, keep)?;
+            Textures::settle(dev)?;
+        }
         Ok(before.saturating_sub(self.bytes()))
+    }
+
+    /// what was let go of is freed now: the GPU has finished with it (the browser frees on its own and cannot wait)
+    pub(crate) fn settle(dev: &Device) -> Result<()> {
+        match dev.wait_idle() {
+            Err(GpuError::Unsupported(_)) => Ok(()),
+            r => r,
+        }
     }
 
     /// (GAME2 wave 4b) grow: twice the layers or `want`, whichever is more

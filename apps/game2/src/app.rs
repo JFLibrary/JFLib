@@ -40,6 +40,7 @@
 // workshop's door, 12 beside the car, 13 in the workshop at the bench (the door open), 14 morning / evening, 15
 // (wave 5) the coachman's job taken on: his watch in the pocket.
 
+use alloc::boxed::Box;
 use alloc::format;
 use alloc::rc::Rc;
 use alloc::string::String;
@@ -147,6 +148,8 @@ pub const CMD_SCHWIMMBRUECKE: u32 = 89;
 pub const CMD_SCHWIMMEN: u32 = 92;
 /// (Munster, water) t_fluss_bilder::stellen: a tank at the ford or at a ramp into the river, the player at its bank
 pub const CMD_FLUSS: u32 = 62;
+/// (the region) the player at a town's barracks (t_land_boden.rs `stellen`)
+pub const CMD_KASERNE: u32 = 110;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -307,19 +310,73 @@ enum Beginn {
 
 /// the training area's ground, its rows worked out on every core
 pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
+    // (`--landstrich [SEED]`: with the region round it)
+    let land = crate::flag("--landstrich").then(|| landstrich(crate::arg("--landstrich").and_then(|s| s.parse().ok()).unwrap_or(SAMEN)));
+    munster_gelaende_in(land)
+}
+
+/// the region's seed unless another is asked for
+pub const SAMEN: u64 = 1912;
+
+/// (the region, `--landstrich SEED`) made once, kept as long as the program runs
+pub fn landstrich(seed: u64) -> game2_core::flugplatz::Land {
+    landstrich_mit(seed, &|_, _| {})
+}
+
+static LAND: rt::sync::SpinLock<Option<(u64, game2_core::flugplatz::Land)>> = rt::sync::SpinLock::new(None);
+
+/// the region of that seed where it is made already
+fn landstrich_da(seed: u64) -> Option<game2_core::flugplatz::Land> {
+    (*LAND.lock()).filter(|l| l.0 == seed).map(|l| l.1)
+}
+
+/// `melde`: how far it is (0 .. 1), what it does
+fn landstrich_mit(seed: u64, melde: &dyn Fn(f32, &str)) -> game2_core::flugplatz::Land {
+    if let Some(l) = landstrich_da(seed) {
+        return l;
+    }
+    let l = landstrich::Landstrich::neu(seed, landstrich::Zone::Mitteleuropa, &landstrich::Werk { uhr: &|| plat::time_us() as u64, melde, viele: &|n, f| { let _ = plat::parallel_for(n, &|i, _| f(i)); }, kisten: &|k| { let k: Vec<rt::sync::SpinLock<Option<Box<dyn FnOnce() + Send + '_>>>> = k.into_iter().map(|f| rt::sync::SpinLock::new(Some(f))).collect(); let _ = plat::parallel_for(k.len(), &|i, _| { let f = k[i].lock().take(); if let Some(f) = f { f() } }); } });
+    let mut t = String::from("  Landstrich: ");
+    for (was, us) in &l.zeiten {
+        t.push_str(&format!("{was} {:.1} s, ", *us as f64 / 1e6));
+    }
+    crate::out(&format!("{t}Samen {seed}\n"));
+    let l = game2_core::flugplatz::Land(Box::leak(Box::new(l)));
+    *LAND.lock() = Some((seed, l));
+    l
+}
+
+/// (the region) M shows the land instead of the training area: where the player is outside its square or flies high
+fn landkarte_soll(s: &Spiel) -> bool {
+    let Some(k) = s.karte.as_ref().filter(|k| k.gelaende.land.is_some()) else { return false };
+    let o = s.fokus();
+    o.x.abs().max(o.z.abs()) > game2_core::munster::HALB || o.y - k.gelaende.hoehe(o.x, o.z) > 150.0
+}
+
+/// a region that is being made in the background: how far (in thousandths), what is being made, the land and its map once they are there
+#[derive(Clone)]
+struct Landbau {
+    seed: u64,
+    weit: Arc<core::sync::atomic::AtomicU32>,
+    was: Arc<rt::sync::SpinLock<String>>,
+    fertig: Arc<rt::sync::SpinLock<Option<(game2_core::flugplatz::Land, crate::landkarte::Blatt)>>>,
+}
+
+pub fn munster_gelaende_in(land: Option<game2_core::flugplatz::Land>) -> Arc<game2_core::munster::Gelaende> {
     use game2_core::munster::{Gelaende, Vorarbeit, N};
-    let v = Vorarbeit::neu();
-    let fertig = rt::sync::SpinLock::new(Vec::with_capacity(N));
+    let fertig = |mut g: Gelaende| { g.mit_land(land); Arc::new(g) };
+    let v = Vorarbeit::mit(land.is_some());
+    let da = rt::sync::SpinLock::new(Vec::with_capacity(N));
     let ganz = plat::parallel_for(N, &|k, _| {
         let r = v.reihe(k);
-        fertig.lock().push((k, r));
+        da.lock().push((k, r));
     });
-    let mut reihen = core::mem::take(&mut *fertig.lock());
+    let mut reihen = core::mem::take(&mut *da.lock());
     if ganz.is_ok() && reihen.len() == N {
         reihen.sort_unstable_by_key(|x| x.0);
-        Arc::new(Gelaende::aus(v, reihen.into_iter().map(|x| x.1).collect()))
+        fertig(Gelaende::aus(v, reihen.into_iter().map(|x| x.1).collect()))
     } else {
-        Arc::new(Gelaende::neu())
+        fertig(Gelaende::neu())
     }
 }
 
@@ -542,6 +599,9 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     schwimmbruecken_hinstellen(s, &hat);
     // the ribbon bridges: each bay on its lorry, each boat afloat
     game2_core::faltbruecke::hinstellen(s, &hat);
+    if s.karte.as_ref().is_some_and(|k| k.gelaende.land.is_some()) {
+        ostplatz_hinstellen(s, &hat);
+    }
 }
 
 /// (Munster, water) the floating bridges' vehicles on the river's bank, as many of a kind as reach over it, and one for the player; the
@@ -554,6 +614,42 @@ fn schwimmbruecken_hinstellen(s: &mut Spiel, hat: &impl Fn(Art) -> bool) {
             s.panzer_dazu(art, o, o);
             if let Some(g) = s.gefecht.as_mut() {
                 g.partei(0);
+            }
+        }
+    }
+}
+
+/// (the region) what stands at its other airfield: a few of the red side's vehicles on the park and beside it, the large transports and a jet on the
+/// aprons.  They wait: no crew takes them (Panzer::ruht).  Last of all, so that the others keep their numbers
+fn ostplatz_hinstellen(s: &mut Spiel, hat: &impl Fn(Art) -> bool) {
+    use game2_core::flugplatz::{HANGARS, LINIE, LINIE_X, OST, SCHWER_STAND, STAND};
+    use game2_core::munster::{LAGER_Y, PADS};
+    let y = LAGER_Y + 0.02;
+    let [sx, sz, sg] = STAND;
+    // (in one row before whoever begins there)
+    let hof = |k: usize| (-56.0 + 16.0 * (k + k / 3) as f64, 778.0, 0.0);
+    // (what one crosses the land with: into the air, over a river, over a broken bridge)
+    let stehen: [(Art, (f64, f64, f64)); 12] = [
+        (Art::C5, (SCHWER_STAND[0], SCHWER_STAND[1], SCHWER_STAND[2])),
+        (Art::A400M, (sx, HANGARS[1][1] + 36.0, sg)),
+        (Art::C160, (sx, sz + 55.0, sg)),
+        (Art::F35A, (LINIE_X, LINIE[3] - 12.0, sg)),
+        (Art::T90M, hof(0)),
+        (Art::Bmp3, hof(1)),
+        (Art::TigrM, hof(2)),
+        (Art::Kamaz5350, hof(3)),
+        (Art::Mtu90, hof(4)),
+        (Art::Brem1M, hof(5)),
+        (Art::Jeep, (sx + 21.0, sz + 55.0, sg)),
+        (Art::Mi28N, (PADS[0][0], PADS[0][1], 0.0)),
+    ];
+    for (art, (x, z, gier)) in stehen.into_iter().filter(|q| hat(q.0)) {
+        let o = (Vec3::new(OST + x, y, z), gier);
+        s.panzer_dazu(art, o, o);
+        if let Some(g) = s.gefecht.as_mut() {
+            g.partei(1);
+            if let Some(p) = g.panzer.last_mut() {
+                p.ruht = true;
             }
         }
     }
@@ -597,6 +693,10 @@ pub struct App2 {
     orte: Arc<Orte>,
     /// (Munster) the training area's ground once it was made; the scene is the one of it
     gelaende: Option<Arc<game2_core::munster::Gelaende>>,
+    /// (the region) the one the scene shows, its making, its map
+    szene_land: Option<game2_core::flugplatz::Land>,
+    landbau: Option<(plat::Job, Landbau)>,
+    landkarte: crate::landkarte::Landkarte,
     heide: bool,
     inhalt: Arc<Inhalt>,
     spiel: Option<Spiel>,
@@ -751,6 +851,9 @@ impl App2 {
             welt,
             orte,
             gelaende: None,
+            szene_land: None,
+            landbau: None,
+            landkarte: crate::landkarte::Landkarte::neu(),
             heide: false,
             inhalt,
             spiel: None,
@@ -861,10 +964,12 @@ impl App2 {
     fn karte(&mut self, g: Option<Arc<game2_core::munster::Gelaende>>) {
         // (another uniform on the training area: its figure is loaded with the scene)
         let uniform = if g.is_some() { self.heim.wahl.uniform() } else { String::new() };
-        if g.is_some() == self.heide && (g.is_none() || uniform == self.szene.borrow().uniform) {
+        let land = g.as_ref().and_then(|g| g.land);
+        if g.is_some() == self.heide && (g.is_none() || uniform == self.szene.borrow().uniform && land == self.szene_land) {
             return;
         }
         self.heide = g.is_some();
+        self.szene_land = land;
         let sz = match (g, &self.welt) {
             (Some(g), Some(w)) => Szene::munster(w.clone(), Arc::new(Spiel::munster_orte(&self.orte)), g),
             _ => Szene::neu(self.welt.clone(), self.orte.clone(), None),
@@ -886,6 +991,8 @@ impl App2 {
     fn militaer_oeffnen(&mut self) {
         let w = self.welt.clone();
         self.heim.fahrzeuge(crate::militaer::fahrzeuge(|a| w.as_ref().is_some_and(|w| w.hat_munster(a.datei()))));
+        self.runde_merken();
+        self.heim.landbild = self.landkarte.ganzes();
         self.zustand = Zustand::Militaer;
         self.hinweis_menu.clear();
     }
@@ -893,7 +1000,7 @@ impl App2 {
     /// (military wave 1) the home screen's frame: its map's picture once the ground is made (in its second frame: the first shows the screen)
     fn militaer_bild(&mut self, ui: &mut Ui, w: i32, h: i32) {
         if self.heim.braucht_vorschau() && self.shown == Zustand::Militaer {
-            let g = self.gelaende.get_or_insert_with(munster_gelaende).clone();
+            let g = self.gelaende.get_or_insert_with(|| munster_gelaende_in(None)).clone();
             let grund = self.spielerkarte.grund(&g);
             self.heim.vorschau(&g, &grund);
         }
@@ -919,12 +1026,77 @@ impl App2 {
         if self.scripted { "mem://game2/schiessbahn.ini" } else { "config://schiessbahn.ini" }
     }
 
+    /// (the region) the seed of the land one plays in (None: the training area alone)
+    fn land_soll(&self) -> Option<u64> {
+        if crate::flag("--landstrich") {
+            return Some(crate::arg("--landstrich").and_then(|s| s.parse().ok()).unwrap_or(SAMEN));
+        }
+        self.heim.wahl.land().then_some(self.heim.wahl.samen)
+    }
+
+    /// (the region) made in the background while the loading screen shows how far it is -> it is there
+    fn land_bereit(&mut self) -> bool {
+        use core::sync::atomic::Ordering::Relaxed;
+        let Some(seed) = self.land_soll() else { return true };
+        if let Some((job, b)) = &self.landbau {
+            // (a script's clock does not wait for it: it is waited for)
+            if self.scripted {
+                let _ = job.wait();
+            } else if !job.done() {
+                return false;
+            }
+            let fertig = b.fertig.lock().take();
+            if let Some((land, blatt)) = fertig {
+                self.landkarte.ganz(land, blatt);
+            }
+            let gleich = b.seed == seed;
+            self.landbau = None;
+            if gleich {
+                return true;
+            }
+        }
+        if landstrich_da(seed).is_some() {
+            return true;
+        }
+        let b = Landbau { seed, weit: Arc::default(), was: Arc::new(rt::sync::SpinLock::new(String::new())), fertig: Arc::new(rt::sync::SpinLock::new(None)) };
+        let mut job = plat::Job::new();
+        let c = b.clone();
+        job.set(1, move |_, _| {
+            let land = landstrich_mit(c.seed, &|v, was| {
+                c.weit.store((v * 970.0) as u32, Relaxed);
+                *c.was.lock() = String::from(was);
+            });
+            *c.was.lock() = String::from("Landkarte");
+            *c.fertig.lock() = Some((land, crate::landkarte::malen(land, crate::landkarte::GANZ, 2000)));
+        });
+        job.start();
+        self.landbau = Some((job, b));
+        false
+    }
+
+    /// (the region) who holds which barracks when a game is left: the next one in the same land goes on with that
+    fn runde_merken(&mut self) {
+        if let Some(r) = self.spiel.as_ref().filter(|_| !self.heim.runde_neu).and_then(crate::militaer::Runde::von) {
+            self.heim.runde = Some(r);
+        }
+    }
+
     fn munster_spiel(&mut self) {
-        let g = self.gelaende.get_or_insert_with(munster_gelaende).clone();
+        let land = self.land_soll().map(landstrich);
+        if self.gelaende.as_ref().is_none_or(|g| g.land != land) {
+            self.gelaende = None;
+        }
+        self.landkarte.offen = false;
+        let g = self.gelaende.get_or_insert_with(|| munster_gelaende_in(land)).clone();
         self.karte(Some(g.clone()));
         let mut s = Spiel::munster(&self.orte, self.inhalt.clone(), g).unwrap_or_else(|e| panic!("{e}"));
         let w = self.welt.clone();
         munster_hinstellen(&mut s, |a| w.as_ref().is_some_and(|w| w.hat_munster(a.datei())));
+        // (the region: the round goes on)
+        self.heim.runde_neu = false;
+        if let (Some(k), Some(r)) = (s.karte.as_mut().and_then(|k| k.kasernen.as_mut()), self.heim.runde.as_ref().filter(|r| land.is_some_and(|l| l.0.seed == r.samen))) {
+            k.setzen(&r.kasernen.iter().map(|k| k.seite).collect::<Vec<_>>());
+        }
         // ((military wave 1) the player where the home screen says, on the side it says)
         crate::militaer::aufstellen(&mut s, &self.heim.wahl);
         // ((military wave 2) with the weapons chosen there)
@@ -1048,6 +1220,9 @@ impl App2 {
         if self.lade_bilder < 2 {
             return;
         }
+        if matches!(self.beginn, Some(Beginn::Munster)) && !self.land_bereit() {
+            return;
+        }
         if let Some(was) = self.beginn.take() {
             self.lade_seit = now;
             // ((S35) a new game not before the screen could be read: one that only flashes up looks like a fault; a saved game goes on
@@ -1118,7 +1293,13 @@ impl App2 {
             App2::panel(ui, w, h, 440, 170);
             ui.heading(1, TS_TITLE, &t(NAME));
         }
-        ui.text(TS_BODY | TX_WRAP, &t(if heide { "Der Übungsplatz wird geladen …" } else { "Gerbersheim wird geladen …" }));
+        // ((the region) while it is being made: what of it, how far)
+        let land = self.landbau.as_ref().map(|(_, b)| (b.weit.load(core::sync::atomic::Ordering::Relaxed) as f64 / 1000.0, b.was.lock().clone()));
+        let p = land.as_ref().map_or(p, |l| l.0 as _);
+        match &land {
+            Some((_, was)) => ui.text(TS_BODY | TX_WRAP, &format!("{} {} …", t("Das Land entsteht:"), t(was))),
+            None => ui.text(TS_BODY | TX_WRAP, &t(if heide { "Der Übungsplatz wird geladen …" } else { "Gerbersheim wird geladen …" })),
+        };
         ui.spacer(10);
         ui.next_size(-1, 0);
         ui.progress(ID_BALKEN, (p * 100.0) as i32, 100);
@@ -1633,6 +1814,7 @@ impl App2 {
         self.lautstaerken(ui);
         ui.spacer(4);
         if self.menueknopf(ui, ID_MENU, &t(if self.heide { "Militär-Menü" } else { "Hauptmenü" })) {
+            self.runde_merken();
             self.spiel = None;
             if self.heide { self.militaer_oeffnen() } else { self.zustand = Zustand::Start }
         }
@@ -1772,6 +1954,8 @@ impl App2 {
         // ((military wave 3) through the field glasses, on foot and at an observer's place: under everything else)
         crate::fernglas_hud::zeichnen(ui, &mut self.fernglasbild, w, h, s, &sz.bild.leben.waffe.glas, &sz.bild.ansicht, sz.bild.fov);
         self.ecken.zeichnen(ui, w, h, u);
+        crate::land_hud::fahrt(ui, w, h, s);
+        crate::land_hud::zeichnen(ui, w, h, s);
     }
 
     /// (wave 5, klang) the bench: the tools and the drawers at the bottom, what is wanted, a line at the chosen part, the spare
@@ -2135,9 +2319,38 @@ impl App for App2 {
                     }
                     // ((military wave 1) M opens and closes the map, Esc closes it; while it is open + - and 1 to 4 are its own)
                     if self.heide && self.zustand == Zustand::Spielen && !k.repeat {
+                        // ((the region) away from the area in the west, or high over it, M is the land's map)
+                        if (code == plat::KC_M || code == plat::KC_ESCAPE) && self.landkarte.offen {
+                            self.landkarte.offen = false;
+                            self.esc = self.ver;
+                            continue;
+                        }
+                        if self.landkarte.offen {
+                            if let Some(s) = self.spiel.as_mut() {
+                                let ihre = self.landkarte.taste(code, k.ch, s);
+                                // (at a loading ramp: the train goes)
+                                if self.landkarte.ab.take().is_some_and(|z| s.bahn_fahren(z)) {
+                                    self.landkarte.offen = false;
+                                }
+                                if ihre {
+                                    continue;
+                                }
+                            }
+                        }
+                        if code == plat::KC_M && !self.spielerkarte.offen {
+                            if let Some(s) = self.spiel.as_ref().filter(|s| landkarte_soll(s)) {
+                                self.landkarte.oeffnen(s);
+                                self.esc = self.ver;
+                                continue;
+                            }
+                        }
                         if code == plat::KC_M || code == plat::KC_ESCAPE && self.spielerkarte.offen {
                             if self.spielerkarte.offen {
                                 self.spielerkarte.offen = false;
+                                // ((the region) M once more: the whole land)
+                                if let Some(s) = self.spiel.as_ref().filter(|s| code == plat::KC_M && s.karte.as_ref().is_some_and(|k| k.gelaende.land.is_some())) {
+                                    self.landkarte.oeffnen(s);
+                                }
                             } else if let Some(s) = &self.spiel {
                                 self.spielerkarte.oeffnen(s);
                             }
@@ -2393,6 +2606,11 @@ impl App for App2 {
                 self.gespraech(ui, w, h);
                 if let Some(s) = &self.spiel {
                     self.zwischen.buch(ui, w, h, s);
+                }
+                if self.landkarte.offen && self.heide {
+                    if let Some(s) = self.spiel.as_ref() {
+                        self.landkarte.zeichnen(ui, w, h, s);
+                    }
                 }
                 if self.spielerkarte.offen && self.heide {
                     if let (Some(s), Some(g)) = (self.spiel.as_ref(), self.gelaende.clone()) {
@@ -2670,6 +2888,16 @@ impl App for App2 {
             CMD_SCHWIMMEN if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {
                     if let Err(e) = crate::t_schwimmen_bilder::stellen(s, arg as usize) {
+                        panic!("cmd {id} {arg}: {e}");
+                    }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_KASERNE if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Err(e) = crate::t_land_boden::stellen(s, arg as usize) {
                         panic!("cmd {id} {arg}: {e}");
                     }
                     self.vorher = Some(Moment::von(s));

@@ -6448,3 +6448,134 @@ Bilder: `--munster-bilder DIR --nur pflanze` (`t_pflanzen_bilder.rs`: jede Bauma
 `modeltool --test kachel` 125 Prüfungen. `game2 --test` waffen, handwaffen, werfer, soldat, militaer, munster ohne Fehler unter Windows und Linux. Die Summen der Stadt sind unverändert.
 
 **Offen.** Waffen sind in J4FFs Ordner keine; unsere bleiben, bis welche kommen. Dann gehören sie in dieselbe Liste, dazu Griffe, Visierlinie, Mündung und bewegliche Teile.
+
+## Der Landstrich: 100 × 60 km um zwei Flugplätze (Stand 23.12.2026)
+
+Auftrag des Nutzers (23.12.2026): eine Karte von 100 km (West–Ost) × 60 km (Nord–Süd, die Breite der Front) aus einem Startwert, links und rechts je die
+Kaserne mit Flugplatz. Nach der Probekarte vom selben Tag der volle Generator: „richtige hochwertige Maps", jedes Land ein anderes, echte Städte und Dörfer,
+ein Straßennetz mit Sinn, Felder, Flüsse, Seen, Brücken (manche gesprengt), Wälder, Hütten im Gebirge, je Stadt eine kleine Kaserne, ein Schienennetz.
+Der Entwurf mit allen Abfragen steht in `apps/game2/crates/landstrich/ENTWURF.md`.
+
+**Herkunft.** Die Idee, eine Karte aus einem Startwert zu erzeugen, stammt aus einem anderen Spiel, der Quelltext ist eigener.
+
+### Aufbau (`apps/game2/crates/landstrich`, ohne Abhängigkeiten, no_std, nur ganze Zahlen und einfaches f32)
+
+- **Landschaft** (`entwurf`, `form`, `stroeme`, `wasser`, `seen`, `gelaende`): 16 Arten Land (`seed % 16`: Kammgebirge, Hochgebirgsrand, Seenplatte, Küste,
+  Heide und Moor, Karst, Vulkanland, Stromland …) mit Zutaten an freien Stellen; Abtragung auf Rastern von 200 bis 25 m; Flüsse mit Schleifen, Altarmen,
+  Inseln, Deichen, Schleusen, Stauseen. Jede Stelle hat Bodengüte, Nässe, Gestein und Höhenstufe; danach richten sich Orte, Felder und Wälder.
+- **Orte** (`orte`, `siedlung/`): 4 bis 8 Großstädte, 14 bis über 30 Städte, um 600 bis 750 Dörfer, um 400 Weiler, um 1 100 einzelne Plätze (Hütten, Burgruinen,
+  Türme, Mühlen …). 18 Stadtarten mal 7 Bauweisen, 24 Arten Viertel, 14 Dorfarten. Jede Stadt wächst von ihrem Kern nach außen: Hauptlinien, Viertel,
+  Blöcke, Grundstücke, Häuser.
+- **Netz** (`netz`): erst die Bahn, dann Autobahnen, Haupt-, Nebenstraßen, Wege, Pass- und Waldwege, gesucht über ein gebogenes Netz von 60 m, das keine
+  Klasse steiler steigen lässt, als sie darf: Lieber gibt es einen Umweg, einen Tunnel oder eine Talbrücke. Zwischen beiden Hauptkasernen fährt immer
+  eine Bahn, und **sie kommt in jede Stadt**: ein Gleisstück am Stadtrand mit Bahnhof und einer Rampe, an der Panzer abladen (`Kaserne::rampe`; an etwa
+  der Hälfte der Kasernen ein eigenes Anschlussgleis). Über Wasser sind Brücken in der Mitte des Landes häufiger gesprengt; jede Lücke ist höchstens
+  21 m weit, ein Brückenleger reicht hinüber.
+- **Flur** (`flur`, `wildnis`): Gemarkungen mit rechteckigen Feldern nach Boden und Gegend, Feldwege, Weiden, Almen, Wälder (mindestens 19 % des Landes).
+- **Prüfen** (`pruefen::alles`): Ist jeder Ort zu erreichen, mit und ohne Brückenleger? Passen Straße und Schiene aufeinander, steht nichts auf der Fahrbahn
+  oder im Wasser, wie steil, wie hoch, wie tief? Das sagt jeder Lauf von `game2 --landkarte ORDNER --landstrich SAMEN [--ort X,Z,BREITE] [--breite PIXEL]`,
+  der auch die Karte als PNG schreibt.
+
+Koordinaten: Der Übungsplatz behält seinen Ursprung (0, 0) und ist der westliche Platz; der östliche ist derselbe Platz, 88 km weiter östlich
+(`flugplatz::OST`, `flugplatz::platz(x)`). Das Land reicht von x −6 bis 94 km und z −30 bis 30 km. Es entsteht in 30 bis 60 s.
+
+**Geprüft** (Startwerte 1 bis 16 und 1912, 23.12.2026): Mit einem Brückenleger ist jede Stadt und jedes Dorf zu erreichen; je Land fehlen bis zu drei Weiler
+und 9 bis 46 einsame Hütten. Ohne Brückenleger sind bis zu drei Dörfer abgeschnitten. In drei Ländern liegt eine Straße an ein oder zwei
+Bahnübergängen ein bis zwei Meter falsch.
+
+### Im Spiel
+
+- Militär → Karte → **Landstrich**, dazu der Startwert (jeder ist ein anderes Land). Auf der Befehlszeile `--landstrich [SAMEN]`.
+- `bild_land/`: fern Quadrate von 2 km mit einem Bild des ganzen Landes (22 m je Texel), jenseits des Randes gespiegelt; bis 9,5 km um das
+  Auge Quadrate von 1 km mit Feldern, Wäldern, Häusern, Straßen, Brücken, Wasser, im Hintergrund gebaut; dicht am Boden das Gelände selbst.
+- Der Luftraum ist das Rechteck des Landes: 2,6 km vor dem Rand dreht ein Flugzeug um. Die Landehilfe nimmt den Platz, der voraus liegt.
+- M zeigt außerhalb des Übungsplatzes und in der Luft die Landkarte mit Ortsnamen, + und − wechseln zwischen Land und Umgebung.
+
+### Das Bild der Städte und Dörfer (23.12.2026)
+
+`apps/game2/src/bild_land/haeuser/`: alles, was `typen.rs` an Häusern, Flächen, Zäunen, Dingen und Bäumen kennt, im Stil des Spiels. Farben kommen aus einer
+Tafel (`farben.rs`), feinere Muster aus Feintexturen (`stoffe.rs`), Fenster und Türen aus einem Atlas (`fenster.rs`).
+
+- **Drei Stufen**: *fern* je km² ein Netz mit Baukörper und Dach; *mittel* bis 1 900 m in Zellen von 200 m, die Geschosse als Bild; *nah* bis 155 m mit
+  eingesetzten Fenstern, Gewänden, Läden, Balken, Gauben. Andere Weiten zum Vergleichen: `--haus-stufen NAH,MITTEL`. Eine Stufe geht erst, wenn die nächste da
+  ist (`zellen.rs`).
+- **Flächen** (`flaechen.rs`): beliebige Vielecke in Schichten auf einem Raster, das nur vom Boden abhängt; deshalb flimmert nichts übereinander. Wo der
+  Boden eben ist, liegen bis zu 4 × 4 Felder als eines. Was keine Fläche deckt (neben den Straßen), ist kurzer Rasen, zwischen Gepflastertem Pflaster.
+  In Orten kommt auch das Fernbild auf den Boden herunter (`Welt::senken`); Bänder von Straße, Bahn und Fluss fragen das ebenso.
+- **Bild und Körper**: gleiche Fußbodenhöhe, gleiche Dinge. `--test landstrich --teil deckung` (`t_land_haus.rs`) vergleicht für jede Hausart Dach und
+  Körper von oben und jedes feste Ding mit seinem Modell; dazu sagt es, was die dichtesten Quadrate an Zeit und Speicher kosten.
+- **Was fällt**: gefallene Bäume liegen, überfahrene Autos sind platt, überfahrene Mauern liegen als Steine da (`Zellen::gefallen`; Bilder `ort_vorher`,
+  `ort_umgefahren`, `ort_neu`).
+- **Bilder**: `--landstrich-bilder ORDNER --nur ort_..` (Gasse, Markt, Kaserne, jede Hausart, Dorfformen, aus 60 bis 600 m), beliebige Stelle mit
+  `--blicke NAME:x,z,h,x,z,h`, `--messen` misst die GPU, `--flug kamera` fliegt schnell darüber und langsam hindurch.
+- **Speicher**: `bild_land::platz` legt den Platz in den Netzbecken nach `Renderer::trim` an. Reicht er nicht, verdoppelt sich das Becken (und das Bild stockt):
+  wer viele Netze dazutut, zieht `PLATZ` nach.
+
+### Das Bild der Wälder und Felder (23.12.2026)
+
+**Wo jeder Baum steht** sagt `landstrich::baeume`: `im_kasten(land, kasten, hin)` (Bäume), `kleines` (Stümpfe, liegende Stämme, Windwurf, Holzpolter, Reisig,
+Steine, Ameisenhaufen), `staemme` (was ein Fahrzeug aufhält; `Landstrich::staemme`, daraus baut `land_boden.rs` die Körper). Bild und Körper fragen dasselbe,
+immer mit demselben Ergebnis. Der Wald besteht aus **Beständen** (`bestand`, um 180 m groß): Arten nach Boden, Höhe und Nässe, ein Alter (Kultur, Dickung,
+Stangen, Baumholz, Altholz), Reihen mit Rückegassen oder freier Stand, ein Waldboden. 250 bis 500 Bäume je Hektar, dazu Jungwuchs. Wege, Schneisen, Wasser und
+Orte bleiben frei. Außerhalb: Alleen, Ufergehölz, Hecken, Obstwiesen, Einzelbäume, Heide, Moor, Baumgrenze. `Landstrich::kronen` nennt die Höhe des Bestands.
+
+Das Bild (`apps/game2/src/bild_land/`):
+
+- **Bäume** (`baeume/`, `wald/waldung.rs`): 27 Baumformen aus Code (dazu Kiefer, Birke, Wacholder des Übungsplatzes), drei Stufen, danach Bilder (Impostor). Um das
+  Auge in Quadraten von 100 m: ganze Modelle bis 175 m, alle als Bild bis 520 m, die hohen bis 1 450 m; darüber hinaus ein Kronendach je Bestand bis 9,5 km
+  (`wald/dach.rs`), das auch die fernen Schatten wirft. Die Bäume der Orte sind dieselben Modelle.
+- **Waldboden und Wiesen** (`grund.rs`): render3ds `GroundPaint` gibt jeder Stelle ihre Farbe und sagt, was dort wächst; acht Pflanzenarten (kurzes und hohes Gras,
+  Blumen, Farn, Heidelbeeren, Falllaub, Heide, Schilf). Außerhalb der Plätze ersetzen sie die des Übungsplatzes.
+- **Felder nah** (`felder/nah.rs`, `halme.rs`): 16 Früchte als Pflanzen in ihren Reihen bis 135 m, in drei Stufen. Wo ein Fahrzeug fährt, liegen sie (`walzen`),
+  ein neues Spiel richtet sie auf. Dazu Strohballen, Weidezäune, Vogelscheuchen (`wald/kleines.rs`).
+- **Felder fern** (`felder/mod.rs`): je Frucht ein Bild von 192 m, je Feld anders verschoben, mit Fahrgassen, Lagerkorn und einer Feintextur.
+- **Unter Bäumen** gewöhnt sich das Auge an das Dunkel (`Teile::unten`, höchstens fast doppelte Belichtung).
+- **Bilder und Messen**: `--landstrich-bilder ORDNER --wald [--nur wald_fichten,feld_mais,luft_0800 ..]`, `--blick NAME:x,z,h,x,z,h`, `--messen`; `fahrt` (Waldweg, 25 m/s) und
+  `flug` (230 m/s) sagen für jedes langsame Bild, welcher Teil es aufhielt.
+
+### Fester Boden, Kasernen einnehmen (23.12.2026)
+
+- **Boden** (`game2_core/land_boden.rs`, `land_spiel.rs`): Kacheln von 64 × 64 m um alles, was sich bewegt: Höhen im Meterraster (dieselben Punkte wie das
+  nahe Gelände im Bild), Häuser als ein Körper je Trakt mit Dach, Mauern, große Dinge, Baumstämme, Brücken mit Seitenwänden, Pfeilern und Lücke. Was am
+  Boden steht, behält seine Kachel, wie weit der Spieler auch weg ist. Ein Takt baut höchstens 8 Reihen Höhen und 14 Körper; was sofort da sein muss, wird
+  sofort fertig. Alles folgt aus dem Spielstand, nie aus der Uhr: zwei gleiche Läufe sind bitgleich.
+- **Flugzeuge** brauchen Boden erst unter 70 m und unter 135 m/s (`Panzer::unten` ist gesetzt, solange keiner da ist: die Höhe von Kronen, Dächern, Wasser).
+  Sie landen und starten, wo es eben genug ist. Fallschirmlasten, Schleudersitz, Schwimmen, Waten, Brückenleger gehen überall; Geschosse und Blicke treffen
+  auch ohne Kachel das Land und seine Häuser (`land_boden::strahl`). Krater gibt es außerhalb des westlichen Platzes nur als schwarze Stellen.
+- **Tunnel**: Sohle, Wände, Decke als Körper, an jedem Mund ein Loch in der Kachel (`land_boden::loch`, `TUNNELHOCH`); unter Tage zählt kein Wasser, das darüber
+  steht (`Gelaende::unter_tage`, `Gewaesser::spiegel_an`). Um einen Brückenleger liegt der Boden so weit, wie seine Brücke reicht.
+- **Fragen an die Kiste** (`landstrich/abfragen.rs`): `staemme(kasten)` (noch leer), `fahrbahnen`, `fahrbahn`, `bruecken`, `ortsbruecken` (die der Ortsstraßen, mit Höhen), `kronen`. Für das Bild: `LandBoden::gefallen`,
+  `liegt(x, z)`, `ist_platt(..)` sagen, welche Bäume liegen und welche Mauern und Autos überfahren sind; `gesprengt`, welche Brücken im Spiel fielen.
+- **Kasernen** (`land_kaserne.rs`): je Stadt eine (`Bestand::kaserne`, sonst eine Attrappe am Ortsrand), dazu die beiden großen: West gehört am Anfang Blau, Ost
+  Rot. Wer 30 s im Umkreis von 16 m am Fahnenmast bleibt, zu Fuß oder im Fahrzeug, ohne wachen Gegner im Umkreis von 200 m, nimmt sie ein; die Fahne wechselt.
+  Die Runde bleibt, solange das Programm läuft: Im Militär-Menü beginnt man an jeder eigenen Kaserne („Neue Runde" setzt sie zurück).
+- **Mit der Bahn** (`land_bahn.rs`, `landstrich/bahn.rs`): Wer mit seinem Fahrzeug an einer Verladerampe steht (Verladebahnhof jeder Hauptkaserne, Bahnhof
+  jeder Stadt), öffnet mit M die Landkarte, wählt mit den Pfeiltasten ein Ziel und fährt mit Enter ab: Das Bild wird 3 s dunkel, das Fahrzeug steht an der
+  anderen Rampe. Die Entfernung ist die der Gleise. Es geht in jede Stadt, die nicht dem Gegner gehört; Anhänger und Ladung müssen vorher herunter. Der Zug
+  selbst ist nicht zu sehen. Prüfen: `--teil bahn`, im Fenster `tests/munster/landbahn.uis`.
+- **Ausfahrt**: Mit einem Landstrich führt eine Betonstraße vom Westtor der Kaserne zum Südrand der Karte (120, 1280), Höhe 12,70 m (`munster::AUSFAHRT`);
+  dort beginnt die Hauptstraße der Kaserne (`netz::AUSFAHRT`).
+- **Prüfen**: `--test landstrich`, einzelne Teile mit `--teil kachel|quer|strasse|landen|abwurf|schlag|wald|fuss|tunnel|bruecke|kaserne|rand|kosten|gleich|land`,
+  in einem anderen Land mit `--boden-samen N`;
+  das Fenster dazu: `tests/munster/landkaserne.uis`.
+
+### Wege und Wasser im Bild (23.12.2026)
+
+`apps/game2/src/bild_land/wege/`, `wasser.rs`, `ufer.rs`, `untergrund.rs`, `feines.rs`. Zwei Schichten: was von fern da ist (Quadrate von 1 km), und Feines in Quadraten von 250 m bis 620 m um das Auge.
+
+- **Straßen** (`linien`, `belag`): Region und Ortsstraßen sind ein Plan (`Netzplan`): an jeder Kreuzung laufen zwei Arme durch, die anderen münden mit gerundeten Ecken, Haltlinien, Wartelinien, Bordsteinen.
+  Je Klasse eigener Belag, Bankette, Markierung; nahebei Leitpfosten, Leitplanken, Schilder ohne Marken und Ortsnamen (`zeichen`), Flicken, Risse, Pfützen (`zubehoer`).
+- **Brücken** (`bruecken`): Platte, Balken, Steinbogen, Fachwerk, Stahlbogen, Schrägseil, Holz, Talbrücken. **Maße stehen einmal, in der Kiste** (`landstrich/bruecken.rs`): `Bruecke::koerper`, `stuetzen`,
+  `schollen`; Bild und Körper (`land_boden.rs`) nehmen dieselben. Gesprengte haben abgebrochene Enden mit Bewehrung, liegende Schollen (auch als Körper), hängende Schienen, Absperrungen.
+- **Bahn** (`schienen`): Schotterbett, Schwellen, Schienen, Masten mit Fahrdraht, Signale, Übergänge mit Schranken und Andreaskreuz; auch die Gleise der Orte und Werke.
+- **Verladebahnhof** je Hauptkaserne (`landstrich/ladehof.rs`): ein Ort für sich mit zwei Ladegleisen, Kopf- und Seitenrampe (`Bestand::rampen`, `Rampe::koerper`: befahrbar, 1,25 m), Halle, Straße zum Tor.
+- **Tunnel** (`tunnel`): Portale, Röhre mit Lampen, das Gelände davor ausgespart (`TerrainCut::holes`, dieselben Kästen schneiden die fernen Flächen).
+- **Wasser** (`wasser`, `ufer`): drei Blätter um das Auge (2,5, 20, 80 m je Zelle, `WaterSheet`), im Hintergrund gerechnet; vier Arten Wasser; das Meer geht am Rand des Landes gespiegelt weiter. Ufer aus Schilf, Kies,
+  Sand, Wiese; Staumauern, Deichwege, Schleusen, Stege mit Booten, Durchlässe unter Dämmen. Ein See endet an seinem Damm, dahinter geht das Tal weiter.
+- **Bilder dazu**: `game2 --landstrich-bilder ORDNER --landstrich SAMEN --wege [--nur strasse_,bruecke_weg2] [--messen] [--liste] [--blick "NAME:x,z,h,x,z,h"]` (`t_wege_bilder.rs`); `--leicht` lädt nur drei Fahrzeuge;
+  `--durch` zählt, wo der Boden durch Brücken und Wege kommt, `--profil X,Z,X,Z` zeigt die Höhen entlang einer Linie.
+
+### Grenzen dieser Probekarte
+
+- Krater und fallende Bäume sieht man nur am westlichen Platz; im Land fallen die Stämme (als Körper), im Bild bisher nur die Bäume der Orte.
+- Im Wald stehen aus der Nähe keine einzelnen Bäume, nur Kronendach und Waldrand.

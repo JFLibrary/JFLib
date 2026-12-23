@@ -1,0 +1,32 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (the region) the military home screen's second map: chosen, another seed and back, begun: the land is made while the loading screen says what
+# of it, then the game begins on the airfield in the west; from the air M is the land's map, + its near one; the pause goes back to the choice
+click "Militär"
+wait 600
+expect "Landstrich" exists
+expect "Startwert: 1912" exists
+click "Landstrich"
+wait 100
+expect text:"Das Land entsteht beim Start: etwa eine halbe Minute." exists
+size 1600 900
+wait 100
+shot build/landstrich_wahl.png
+size 1280 720
+wait 100
+shot build/landstrich_wahl_1280.png
+click "Starten"
+wait 9000
+cmd 20 3
+key f3
+wait 2500
+shot build/landstrich_flug.png
+key m
+wait 600
+shot build/landstrich_karte.png
+key plus
+wait 4000
+shot build/landstrich_karte_nah.png
+key m
+wait 300
+shot build/landstrich_karte_zu.png

@@ -16,7 +16,7 @@ use alloc::vec::Vec;
 use physics::math::{clamp, max, min, sqrt};
 use physics::Vec3;
 
-use crate::munster::{rausch, stufe};
+use crate::munster::{rausch, stufe, HALB};
 
 /// the water's level, everywhere the same
 pub const SPIEGEL: f64 = 6.0;
@@ -162,6 +162,11 @@ pub fn draussen(x: f64, z: f64) -> Option<Ufer> {
         return None;
     }
     linie(if z < 0.0 { &NORD } else { &SUED }, x, z, 260.0, false)
+}
+
+/// (a region) its own river begins where the map's square ends or a little farther out: between the two the map's river goes on
+pub fn zwischen(x: f64, z: f64) -> bool {
+    z.abs() < 2100.0 && z.abs() > HALB - 1.0 && linie(if z < 0.0 { &NORD } else { &SUED }, x, z, 4.0, false).is_some_and(|u| u.d < 0.0)
 }
 
 /// the land out there with the river's valley in it, `h`: without

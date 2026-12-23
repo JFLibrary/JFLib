@@ -663,7 +663,7 @@ impl Spiel {
             let hoch = l.pos.y - k.hoehe(l.pos.x, l.pos.z) > 3.0;
             // (what a lifter carries before itself reaches a tree before its hull does)
             if let Some((m, r, halb)) = g.rahmen_umriss(&self.sim, p.nr).filter(|_| tempo > 0.05) {
-                if k.unter(&mut self.sim, m, r, halb, [v.x, v.z]) > 0 {
+                if k.unter(&mut self.sim, m, r, halb, [v.x, v.z], p.bau.w.masse) > 0 {
                     self.laute.push(Laut { art: LautArt::Aufschlag, ort: m });
                 }
             }
@@ -672,7 +672,7 @@ impl Spiel {
             }
             let vorn = l.rot.rotate(panzer::VORN);
             let m = l.transform_point(Vec3::new(0.0, 0.0, p.bau.mitte.z));
-            let n = k.unter(&mut self.sim, m, [vorn.x, vorn.z], [p.bau.halb.x + 0.15, p.bau.halb.z + 0.25], [v.x, v.z]);
+            let n = k.unter(&mut self.sim, m, [vorn.x, vorn.z], [p.bau.halb.x + 0.15, p.bau.halb.z + 0.25], [v.x, v.z], p.bau.w.masse);
             if n > 0 {
                 let b = (1.0 - 1400.0 * n as f64 / p.bau.w.masse).max(0.7);
                 self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
@@ -769,7 +769,7 @@ impl Spiel {
         let netz = wege.map(Strassen::offen).unwrap_or_default();
         let Ok(bau) = Bauart::alle() else { return };
         let mut g = Gefecht::neu(bau, Arc::new(netz));
-        g.luftraum = self.karte.is_some().then_some(crate::flugplatz::LUFTRAUM);
+        g.luftraum = self.karte.is_some().then_some(crate::flugplatz::Luftraum::ueber(self.karte.as_ref().and_then(|k| k.gelaende.land)));
         g.wasser = self.karte.as_ref().map(|k| k.gelaende.clone());
         g.wasserwege = ueber_den_fluss;
         if self.karte.is_some() {
@@ -1127,7 +1127,7 @@ impl Spiel {
             let p = l.transform_point(Vec3::new(x, 1.0, z));
             let boden = self.sim.world().ray_cast(p + Vec3::new(0.0, 1.5, 0.0), Vec3::new(0.0, -1.0, 0.0), 5.0, &Filter::mask(EBENE_WELT | crate::welt::EBENE_DECK)).map(|(_, h)| h.point);
             // (into water too deep to stand in: at its surface, waten.rs)
-            let nass = self.schwimmhoehe(p.x, p.z).map(|y| Vec3::new(p.x, y, p.z)).filter(|n| boden.is_none_or(|b| b.y < n.y));
+            let nass = self.schwimmhoehe(p.x, p.z).filter(|_| self.karte.as_ref().is_some_and(|k| k.gelaende.spiegel_an(p).is_some())).map(|y| Vec3::new(p.x, y, p.z)).filter(|n| boden.is_none_or(|b| b.y < n.y));
             let Some(point) = nass.or(boden) else { continue };
             let st = CharacterState::new(point + Vec3::new(0.0, 0.01, 0.0));
             let mut im = Vec::new();
@@ -1367,6 +1367,8 @@ impl Spiel {
         if self.meldung.as_ref().is_some_and(|m| m.bis <= self.takt) {
             self.meldung = None;
         }
+        // (0, the region) the ground under all that moves
+        self.land_tick();
         // (1) a dialog
         if self.gespraech.is_some() {
             self.gespraech_tick(e);
@@ -1505,6 +1507,9 @@ impl Spiel {
                 }
             }
         }
+        // (6b, the region) the barracks
+        self.kasernen_tick();
+        self.bahn_tick();
         // (7) the story
         self.story.update();
         self.geschichte();

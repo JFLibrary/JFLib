@@ -60,7 +60,12 @@ const HTRIM: usize = 4;
 const CENTER: usize = 5;
 const SEAM: usize = 6;
 /// terrain.wgsl's TerrainU
-const UBO_BYTES: u64 = 16 * 3 + 16 * TERRAIN_LAYERS as u64 + 16 * TERRAIN_LEVELS_MAX as u64;
+const UBO_BYTES: u64 = 16 * 3 + 16 * TERRAIN_LAYERS as u64 + 16 * TERRAIN_LEVELS_MAX as u64 + 16 * (2 + CUT_KEEP + CUT_SQUARES / 128 + 3 * CUT_HOLES) as u64
+    + 4 * crate::ground_paint::PAINT_WORDS as u64;
+/// (TerrainCut) rectangles, squares, boxes at most
+const CUT_KEEP: usize = 2;
+const CUT_SQUARES: usize = 4096;
+const CUT_HOLES: usize = 8;
 const PATCH_BYTES: u64 = 16;
 /// the side of the cells of the boxes' heights (samples)
 const CELL: i64 = 8;
@@ -78,6 +83,79 @@ pub struct TerrainLayer {
 impl TerrainLayer {
     pub const fn new(material: MaterialId, scale: f32) -> TerrainLayer {
         TerrainLayer { material, scale }
+    }
+}
+
+/// (GAME2, the region) where a terrain is not drawn (Scene::set_terrain_cut): squares of the land other meshes stand in for, and boxes that are
+/// open, a tunnel's mouth.  Whatever asks for its heights goes on as before; shadows are still cast by what is open.  Drawn with look.wgsl's
+/// pipelines (a scene with the picture of style 1); without one a terrain is drawn as if there were none of this
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TerrainCut {
+    /// the first square's corner (x, z), a square's edge (m), how many (x, z): at most 4096 of them
+    pub corner: [f64; 2],
+    pub edge: f64,
+    pub size: [u32; 2],
+    /// row by row (x runs first): it is hidden
+    pub hidden: Vec<bool>,
+    /// at most two rectangles (x0, z0, x1, z1) where it is drawn all the same
+    pub keep: Vec<[f64; 4]>,
+    /// at most eight; the ones that count most first
+    pub holes: Vec<TerrainHole>,
+}
+
+/// (GAME2, the region) a box in which a terrain's faces are left out
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TerrainHole {
+    pub middle: [f64; 3],
+    /// the ways its edges run (units, square to each other), half its lengths along them
+    pub axes: [[f64; 3]; 3],
+    pub half: [f64; 3],
+}
+
+impl TerrainCut {
+    pub(crate) fn check(&self) -> Result<()> {
+        let n = self.size[0] as usize * self.size[1] as usize;
+        let fine = n <= CUT_SQUARES && self.hidden.len() == n && (n == 0 || self.edge > 0.0 && self.edge.is_finite()) && self.keep.len() <= CUT_KEEP && self.holes.len() <= CUT_HOLES
+            && self.holes.iter().all(|h| h.half.iter().all(|v| *v > 0.0));
+        if fine { Ok(()) } else { Err(GpuError::Invalid("Scene::set_terrain_cut: at most 4096 squares (as many flags), 2 rectangles, 8 boxes with an extent")) }
+    }
+
+    /// is all of a rectangle hidden
+    fn covers(&self, r: [f64; 4]) -> bool {
+        if self.hidden.is_empty() || self.keep.iter().any(|k| r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1]) {
+            return false;
+        }
+        let f = |v: f64, o: f64| math::floor((v - o) / self.edge) as i64;
+        let (x0, z0, x1, z1) = (f(r[0], self.corner[0]), f(r[1], self.corner[1]), f(r[2], self.corner[0]), f(r[3], self.corner[1]));
+        if x0 < 0 || z0 < 0 || x1 >= self.size[0] as i64 || z1 >= self.size[1] as i64 {
+            return false;
+        }
+        (z0..=z1).all(|z| (x0..=x1).all(|x| self.hidden[(z * self.size[0] as i64 + x) as usize]))
+    }
+
+    /// the uniform block's words, relative to an origin
+    fn words(&self, o: V3) -> [u32; 4 * (2 + CUT_KEEP + CUT_SQUARES / 128 + 3 * CUT_HOLES)] {
+        let mut w = [0u32; 4 * (2 + CUT_KEEP + CUT_SQUARES / 128 + 3 * CUT_HOLES)];
+        let f = |v: f64| (v as f32).to_bits();
+        let any = !self.hidden.is_empty();
+        w[..4].copy_from_slice(&[f(self.corner[0] - o[0]), f(self.corner[1] - o[2]), f(if any { 1.0 / self.edge } else { 0.0 }), f(1.0)]);
+        w[4..8].copy_from_slice(&[self.size[0], self.size[1], self.keep.len() as u32, self.holes.len() as u32]);
+        for (k, r) in self.keep.iter().enumerate() {
+            w[8 + 4 * k..12 + 4 * k].copy_from_slice(&[f(r[0] - o[0]), f(r[1] - o[2]), f(r[2] - o[0]), f(r[3] - o[2])]);
+        }
+        let at = 8 + 4 * CUT_KEEP;
+        for (i, _) in self.hidden.iter().enumerate().filter(|h| *h.1) {
+            w[at + i / 32] |= 1 << (i % 32);
+        }
+        let at = at + CUT_SQUARES / 32;
+        for (k, h) in self.holes.iter().enumerate() {
+            for a in 0..3 {
+                let n = h.axes[a].map(|v| v / h.half[a]);
+                let d = -(0..3).map(|i| n[i] * (h.middle[i] - o[i])).sum::<f64>();
+                w[at + 12 * k + 4 * a..at + 12 * k + 4 * a + 4].copy_from_slice(&[f(n[0]), f(n[1]), f(n[2]), f(d)]);
+            }
+        }
+        w
     }
 }
 
@@ -256,6 +334,10 @@ pub(crate) struct Terrain {
     triangles: [u64; VIEWS],
     /// (GAME2 wave 2b) how its scene is drawn this frame (look.rs): look.wgsl's pipeline of that variant in the camera's pass
     pub look: Option<crate::look::Variant>,
+    /// (GAME2, the region) where it is not drawn
+    pub cut: Option<Box<TerrainCut>>,
+    /// (GAME2, the region) what is painted on it (one texel of nothing: none)
+    pub paint: Box<crate::ground_paint::Paint>,
 }
 
 /// the cells (w, h) of a kind of piece of block m and window s
@@ -426,6 +508,8 @@ impl Terrain {
             patches_info: [0; VIEWS],
             triangles: [0; VIEWS],
             look: None,
+            cut: None,
+            paint: Box::new(crate::ground_paint::Paint::new(dev, &crate::ground_paint::GroundPaint { size: 1, ..crate::ground_paint::GroundPaint::new(64, [1.0; 2]) })?),
         })
     }
 
@@ -603,6 +687,12 @@ impl Terrain {
         (&self.gpu.heights_view, &self.gpu.weights_view, &self.gpu.ubo)
     }
 
+    /// (GAME2, the region) another paint: the groups name its textures
+    pub(crate) fn set_paint(&mut self, p: crate::ground_paint::Paint) {
+        *self.paint = p;
+        self.gpu.seen = None;
+    }
+
     /// (GAME2 engine wave 1) the least and the greatest height about the rectangle min ..= max (x, z from the terrain's origin),
     /// by a level that has some ten samples along it and the next coarser one (the morph lies between the two); None beyond the
     /// windows
@@ -647,7 +737,8 @@ impl Terrain {
                 layout: &p.layout,
                 entries: &[e(0, u), e(2, lights), e(3, &r.material_buf), e(6, punctual), BindEntry { binding: 11, resource: Resource::Texture(&self.gpu.heights_view) },
                            BindEntry { binding: 12, resource: Resource::Texture(&self.gpu.weights_view) }, e(13, &self.gpu.ubo), e(14, &self.gpu.patches),
-                           crate::scene::look_entry(lights)],
+                           crate::scene::look_entry(lights), BindEntry { binding: 24, resource: Resource::Texture(&self.paint.color_view) },
+                           BindEntry { binding: 25, resource: Resource::Texture(&self.paint.what_view) }],
             })
         };
         let mut groups = Vec::with_capacity(ubos.len());
@@ -706,6 +797,13 @@ impl Terrain {
             words[28 + 4 * k..32 + 4 * k].copy_from_slice(&[e[0] as i32 as u32, e[1] as i32 as u32, f(c[0]), f(c[1])]);
             starts.push(e);
         }
+        if let Some(c) = &self.cut {
+            let c = c.words(origin);
+            words[28 + 4 * TERRAIN_LEVELS_MAX..28 + 4 * TERRAIN_LEVELS_MAX + c.len()].copy_from_slice(&c);
+        }
+        let mean = core::array::from_fn(|k| r.mean_color(d.layers[k].unwrap_or(first).material));
+        let at = words.len() - crate::ground_paint::PAINT_WORDS;
+        words[at..].copy_from_slice(&self.paint.words(origin, mean));
         // the pieces of every level with their boxes (relative to origin)
         let mut all: Vec<(usize, [i32; 4], [f64; 6])> = Vec::new();
         let mut list = Vec::new();
@@ -725,6 +823,13 @@ impl Terrain {
                 let (lo, hi) = range.unwrap_or((0.0, 0.0));
                 let bx = [d.origin[0] + x0 as f64 * sk - origin[0], d.origin[1] + lo as f64 - origin[1], d.origin[2] + z0 as f64 * sk - origin[2],
                           d.origin[0] + (x0 + pw) as f64 * sk - origin[0], d.origin[1] + hi as f64 - origin[1], d.origin[2] + (z0 + ph) as f64 * sk - origin[2]];
+                // (GAME2, the region) nothing of it would be seen
+                if let Some(c) = &self.cut {
+                    let (x, z) = (d.origin[0] + x0 as f64 * sk, d.origin[2] + z0 as f64 * sk);
+                    if kind != SEAM && c.covers([x, z, x + pw as f64 * sk, z + ph as f64 * sk]) {
+                        continue;
+                    }
+                }
                 let row = if kind == SEAM { s + 1 } else { pw + 1 };
                 all.push((kind, [x0 as i32, z0 as i32, k as i32, row as i32], bx));
             }
@@ -780,7 +885,7 @@ impl Terrain {
             e.set_bind_group(0, g);
         } else {
             // (GAME2 wave 2b) look.wgsl's for a scene with the picture of style 1
-            let main = self.look.and_then(|v| r.look.pipes(v)).and_then(|l| l.terrain.as_ref()).unwrap_or(&p.main);
+            let main = self.look.and_then(|v| r.look.pipes(v)).and_then(|l| l.terrain_cut.as_ref().filter(|_| self.cut.is_some()).or(l.terrain.as_ref())).unwrap_or(&p.main);
             e.set_render_pipeline(main);
             e.set_bind_group(0, g);
             e.set_bind_group(1, &r.textures.group);
@@ -841,6 +946,9 @@ impl Pipelines {
             b(14, BindingKind::StorageBufferRead, v),
             // (GAME2 wave 2b) look.wgsl's Look
             b(8, BindingKind::UniformBuffer, f),
+            // (GAME2, the region) the paint
+            b(24, BindingKind::Texture, f),
+            b(25, BindingKind::Texture, f),
         ])?;
         let (vs, fs, vd) = modules(dev)?;
         let main_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&layout, &r.textures.layout, &r.shadow.layout], push_constants: 4 })?;
