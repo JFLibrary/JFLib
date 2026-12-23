@@ -5362,7 +5362,7 @@ unter Linux (WSL) `jet`, `abwurf`, `ladung`, `aufklaerung`, `lasten`, `versorgun
 Der Stapler stapelt nach Augenmaß, eine Marke für die Stelle, an der eine Last stehen wird, gibt es nicht.
 Zerdrückte Lasten sind dasselbe Modell, flacher und schief gezeichnet. Auf dem Pad liegt die Gabel nicht, sie braucht die Tastatur.
 
-## Gelände: was sich in der Stadt bewegt (Stand 22.12.2026)
+## Gelände: was sich in der Stadt bewegt (Stand 23.12.2026)
 
 Straßenbahn, Verkehr, Leute, der Wagen des Spielers, Geschichte, Botengänge, Fahrgäste und Schichten laufen auf dem Gelände. **Eine Höhe kommt immer aus
 `Gelaende` oder aus der gebackenen Kollision.** `Orte` trägt das Gelände (`Orte.gelaende`, einmal gelesen, von allen geteilt).
@@ -5382,6 +5382,7 @@ in der gebackenen Kollision).
   bergab mit der Bremse und bremst früher. Ein stehender Wagen ohne Stufe wird gehalten. Wer in der Schicht selbst fährt, braucht am Schloßberg Stufe 4 statt 1 und darf bergab
   nicht zu spät bremsen. Die Stange folgt dem Fahrdraht auch im Knick.
 - **Verkehr** (`verkehr.rs`): Wagen, Karren und Pferd liegen je für sich auf der Fahrbahn; bergauf ziehen sie langsamer an, bergab bremsen sie früher.
+  Um einen geparkten Wagen fahren sie am Hang wie auf der Ebene (siehe unten).
 - **Leute** (`passanten.rs`, `wege.rs`, `bild_leute.rs`): sie gehen auf dem Boden ihrer Wege, die Füße folgen der Neigung, der Körper bleibt aufrecht (jedes Gelenk rückt um die Höhe
   des Bodens unter ihm). Dasselbe gilt für die Figur des Spielers. In eine Tür steigen sie Stufe für Stufe bis zur gebackenen Schwelle.
 - **Wagen des Spielers** (`spiel.rs`): die Feder und der Motor waren schon richtig; neu hält der Fuß auf der Bremse den stehenden Wagen, wenn niemand eine Taste drückt.
@@ -5389,20 +5390,39 @@ in der gebackenen Kollision).
   übrigen Leute beginnen neu, weil ihre Wege neu gebaut sind.
 - **Zug der Ankunft** (`zug.rs`, `kapitel_orte.jfs`): er fährt nach Süden bis in den Tunnel und ist erst dort fort (z 992, vorher z 470 auf freiem Feld).
 
+### Hinter einem geparkten Wagen
+
+Wer an einem Wagen vorbei will, der in der Spur steht, hält rund 11 m davor, wartet den Gegenverkehr ab und schert links aus. Zwei Fälle, in denen ein Fahrzeug
+trotzdem sehr lange stand, mit den Hügeln und ohne sie; die Steigung ändert den Abstand um höchstens 1 cm:
+
+- **Zwei hintereinander** (behoben): das zweite sah nur das Nächste vor sich, also das erste, folgte ihm bis dicht an den Wagen und hatte keinen Platz mehr zum Ausscheren. Der
+  Wagen des Spielers zählt jetzt für sich, auch wenn ein anderes Fahrzeug davor ist.
+- **Am Ende der Spur** (so geblieben): hinter dem Wagen muss das Fahrzeug vor der Kreuzung wieder in seiner Spur sein. In der Bahnhofstraße (10 m breit, Spur 63 m lang) geht das,
+  solange die Mitte des Wagens mindestens 18 m vor dem Ende der Spur steht; näher an der Kreuzung steht die Spur, bis der Spieler wegfährt. Dasselbe gilt für ein Fahrzeug,
+  das schon näher als 10 m dahinter ist, wenn der Spieler abstellt. Ob es dort enger vorbei, zurück oder über den Gehweg darf, ist noch zu entscheiden.
+
+Die 122 bis 199 s mitten in der Spur sind Warten auf Gegenverkehr und Straßenbahn: solange der Bahnwagen näher als rund 140 m ist, auch wenn er am Bahnhof steht, schert niemand aus.
+
+| Ein Wagen steht 30 Minuten in der Bahnhofstraße, der ganze Verkehr: das längste Stehen | vorher | jetzt |
+|---|---|---|
+| mitten in der Spur (23 von 63 m), Hügel und flach | 1375 s, 958 s | 199 s, 122 s |
+| am Ende der Spur (62 von 63 m), Hügel und flach | 1722 s, 1670 s | unverändert |
+
 ### Prüfen und Zahlen
 
 ```
-build/win/game2.exe --test gelaende [--teil eben,naehte,strecken,bahn,verkehr,leute,wagen,stand,welt] --welt build/game2-stadt
+build/win/game2.exe --test gelaende [--teil eben,naehte,strecken,bahn,verkehr,parken,leute,wagen,stand,welt] --welt build/game2-stadt
 build/win/game2.exe --verkehr-bilder DIR --nur hang_ --welt build/game2-stadt       # Fahrzeuge und Straßenbahn am steilsten Stück
 build/win/game2.exe --leute-bilder DIR --nur hang --welt build/game2-stadt          # Leute am Hang und auf den Stufen einer Tür
 build/win/game2.exe --fahrten-bilder DIR --nur film --welt build/game2-stadt        # die Zwischensequenzen, der Zug nach Süden
 python apps/game2/tools/wege.py --release --welt build/game2-stadt                  # nach jedem Backen, das Bordsteine oder Türen ändert
 ```
 
-Die Gruppe `gelaende` prüft den Markt (genau 0), die ebenen Flächen, die Ränder der Raster (0,0 mm), die Neigungen, eine Runde der Bahn, zwölf Minuten Verkehr, die Leute an vier
-Orten, den Wagen an drei steilen Stellen in drei Richtungen, einen alten Spielstand und in der gebackenen Stadt Fahrbahnen, Schienen und Gehwege an rund 21 000 Stellen gegen `hoehe`.
+Die Gruppe `gelaende` prüft den Markt (genau 0), die ebenen Flächen, die Ränder der Raster (0,0 mm), die Neigungen, eine Runde der Bahn, zwölf Minuten Verkehr, das Vorbeifahren an
+einem geparkten Wagen in zwölf Spuren (`--minuten 30`: die Tabelle oben), die Leute an vier Orten, den Wagen an drei steilen Stellen in drei Richtungen, einen alten Spielstand und in der gebackenen Stadt Fahrbahnen, Schienen und Gehwege an rund 21 000 Stellen gegen `hoehe`.
 Dreizehn Fehler sind je einmal eingebaut worden (Höhen 2 mm höher, ein Raster verschoben, Höhen mal 1,1, Bahn 3 cm zu hoch, Bahn ungehalten, Rad 6 cm zu hoch, Fahrzeug kriecht im Stand,
-Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Kollision 5 cm höher, Fahrzeug liegt eben auf dem Hang), alle hat die Gruppe gefunden.
+Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Kollision 5 cm höher, Fahrzeug liegt eben auf dem Hang), alle hat die Gruppe gefunden; dazu zwei für den geparkten Wagen
+(das Fahrzeug hält am Hang zu nah davor, das zweite sieht nur das erste).
 
 | | flache Stadt | Gelände |
 |---|---|---|
@@ -5421,18 +5441,18 @@ Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Ko
 | Prüfsumme (`--sums`) | vorher | jetzt | warum |
 |---|---|---|---|
 | `nachbau` | `f20f4499a36535d3` | `bb192cc4059f8478` | der stehende Wagen wird gehalten |
-| `welt` | `c403816dac1bf0a1` | `d0225a81fd1ebdd2` | dasselbe, in der ganzen Stadt auf den Hügeln |
-| `leute` | `e09b31bf9af18002` | `03fb99274517ead9` | die Höhen, neue Türschwellen in `wege.bin` |
-| `fahrten` | `da3ae38519d68e85` | `88a8af5bffad6e4c` | die Höhen |
+| `welt` | `c403816dac1bf0a1` | `9157b4f5d064c9da` | dasselbe, in der ganzen Stadt auf den Hügeln (Stadt a3) |
+| `leute` | `e09b31bf9af18002` | `a76dbd3180d64f6d` | die Höhen, neue Wege und Türschwellen in `wege.bin` (Stadt a2), das Vorbeifahren am geparkten Wagen |
+| `fahrten` | `da3ae38519d68e85` | `05bb6d46b052789c` | die Höhen, die neuen Wege (Stadt a3) |
 | `kapitel` | `28cde248cd63979b` | `80106668e85eb485` | die Höhen, der Zug bis in den Tunnel |
 | Szenen von `klang` | `2ecdf862667366c6` | `77fd14d9d7edfa0d` | die Quellen liegen auf den Hügeln |
 | `werkbank`, `schloss` | | unverändert | `7ebf31e3e8d20e67`, `9fa026d03821427b` |
 
-Windows und Linux (WSL) rechnen dieselben Summen; die Gruppen `gelaende`, `verkehr`, `spiel`, `kamera`, `speichern`, `leben`, `auto` und zwei Teile von `fahrten` liefen auf beiden.
+Auf der Stadt a1 rechneten Windows und Linux (WSL) dieselben Summen; `welt`, `leute` und `fahrten` in der Tabelle sind auf a2 und a3 bisher nur unter Windows gerechnet.
 
-**Offen** (geprüft auf der Stadt a1; Schloss und Gut stehen dort noch nicht):
-- Die gebackene Kollision glättet an manchen Knicken des Geländes, dort liegt sie bis 7 cm neben `hoehe`. Daran scheitern in `gelaende` zwei Prüfungen (37 von 2370 Stellen der Schienen,
-  263 von 10121 der Gehwege), in `passanten` 2103 von 6,17 Millionen (zwei Wege am Schloss) und in `fahrten --nur orte` fünf Halte (3 bis 5 cm). `boden` und `grenzen` finden Lücken an
-  Zellrändern, auch mit dem Programm vor dieser Welle.
-- Steht das Schloss in der Welt: `wege.py --release` noch einmal, dann `gelaende`, `passanten`, `fahrten`, `schloss`, `boden`, `grenzen`, `kapitel` und `--sums`.
+**Offen** (geprüft auf den Städten a2 und a3, mit Schloss und Gut in der Welt):
+- **Vorplatz des Schlosses**: der Boden des Tals liegt dort 1 bis 2 m über dem Pflaster und deckt Treppenfuß und Rampe zu; `schloss` ist darum rot (der Wagen kommt nicht auf die Rampe).
+- `passanten`: am Markt kommen die Leute im Umkreis von 30 m mit 94 statt 98 % ihres Tempos voran (seit den neuen Wegen aus a2, die Ursache ist noch nicht gefunden); eine Lücke
+  im Stoß am Holzsteg über den Mühlgraben (6,7; 26,6).
+- `boden`: 1094 Stellen ohne Boden am Nordtunnel (über ihm trägt künftig das Tal).
 - Der Übungsplatz ist unverändert: 17 seiner 18 Gruppen ohne Befund; in `munster` schlägt `Stadt morgen klar` fehl, auch mit dem Programm vor dieser Welle.
