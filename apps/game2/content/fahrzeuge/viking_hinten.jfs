@@ -1,4 +1,4 @@
-// (Munster) Der BvS10 Viking, hinterer Wagen (der vordere: viking.jfs): FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
+// (Munster) Der Viking, hinten (der vordere: viking.jfs): FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
 // gelenk_NAME, auf); bild=a,b: nur diese Kameras.
 let mat = import("../stilprobe/material.jfs")
 let pm = import("panzer_material.jfs")
@@ -16,6 +16,6 @@ for m in [mat, pm, cm, fm, vm] { m.all() }
 
 let T = {wanne: fn() { return wa.aussen() + wa.raum() }, gelenk: wa.gelenk, laufrad: f.laufrad, leitrad: f.leitrad, treibrad: f.treibrad, stuetzrolle: f.stuetzrolle, glied: f.glied,
   schwinge: f.schwinge, wrack: wr.wrack}
-bau.bauen(M, T, "BvS10 Viking, hinterer Wagen", {antrieb: "kette", stellung: SB.stellung})
+bau.bauen(M, T, "Viking, hinten", {antrieb: "kette", stellung: SB.stellung})
 SB.kameras(M, 5.0)
 model.budget(700000)

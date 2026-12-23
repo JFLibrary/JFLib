@@ -16,8 +16,8 @@ use physics::Vec3;
 use crate::hud::{Griff, GELB, GRUEN, HELL, LEISE, ROT};
 use crate::texte::{fuell, t};
 
-/// a row: its text, its colour, a bar (0 .. 1)
-pub type Zeile = (String, u32, Option<f64>);
+/// a row: its text, its colour, a bar (0 .. 1), shorter words where the corner is narrow
+pub type Zeile = (String, u32, Option<f64>, Option<String>);
 
 /// so far from the bank the hint comes (m)
 const NAH: f64 = 22.0;
@@ -31,19 +31,19 @@ pub fn zeilen(p: &Panzer) -> Vec<Zeile> {
     let (s, w) = (&p.schwimmen, &p.wasser);
     let tief = w.tiefe > p.bau.wasser.watet - 0.1;
     v.push(if s.fertig() {
-        (t("schwimmbereit"), GRUEN, None)
+        (t("schwimmbereit"), GRUEN, None, None)
     } else if s.bereit {
-        (t("wird schwimmbereit"), GELB, Some(s.stand))
+        (t("wird schwimmbereit"), GELB, Some(s.stand), None)
     } else {
-        (t("nicht schwimmbereit"), if tief { ROT } else { LEISE }, None)
+        (t("nicht schwimmbereit"), if tief { ROT } else { LEISE }, None, None)
     });
     let voll = w.rumpf.voll;
     if voll > 0.004 || tief {
-        let zahl = (voll * 100.0 + 0.5) as i64;
-        v.push((fuell(&t("Wasser im Rumpf {} %"), &[format!("{zahl}")]), if voll > 0.12 { ROT } else if voll > 0.03 { GELB } else { HELL }, Some(voll.min(1.0))));
+        let zahl = [format!("{}", (voll * 100.0 + 0.5) as i64)];
+        v.push((fuell(&t("Wasser im Rumpf {} %"), &zahl), if voll > 0.12 { ROT } else if voll > 0.03 { GELB } else { HELL }, Some(voll.min(1.0)), Some(fuell(&t("Wasser {} %"), &zahl))));
     }
     if !s.loecher.is_empty() {
-        v.push((fuell(&t("{} Lecks im Rumpf"), &[format!("{}", s.loecher.len())]), GELB, None));
+        v.push((fuell(&t("{} Lecks im Rumpf"), &[format!("{}", s.loecher.len())]), GELB, None, None));
     }
     v
 }

@@ -2282,7 +2282,7 @@ In das ACV steigen	Get into the ACV
 ACV	ACV
 In den Viking steigen	Get into the Viking
 BvS10 Viking	BvS10 Viking
-BvS10 Viking, hinterer Wagen	BvS10 Viking, rear car
+Viking, hinten	Viking, rear car
 Der hintere Wagen hat sich gelöst.	The rear car has come loose.
 Zwei Wagen mit Gelenk lassen sich hier nicht verzurren.	Two cars with a joint cannot be tied down here.
 Zwei Wagen mit Gelenk hebt der Kran nicht.	The crane does not lift two cars with a joint.
@@ -2305,6 +2305,7 @@ schwimmbereit	ready to swim
 wird schwimmbereit	getting ready to swim
 nicht schwimmbereit	not ready to swim
 Wasser im Rumpf {} %	Water in the hull {} %
+Wasser {} %	Water {} %
 {} Lecks im Rumpf	{} leaks in the hull
 Wird schwimmbereit …	Getting ready to swim …
 Wird schwimmbereit: noch nicht ins Wasser fahren.	Getting ready to swim: do not drive into the water yet.

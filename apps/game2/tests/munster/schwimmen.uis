@@ -36,7 +36,7 @@ keyup w
 cmd 92 33
 wait 6000
 expect text:"nicht schwimmbereit" exists
-expect text:"Wasser im Rumpf" exists
+expect text:"Wasser" exists
 shot build/schwimmen_5_laeuft_voll.png
 key z
 wait 7000

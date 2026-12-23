@@ -1153,7 +1153,7 @@ arten! {
     Fuchs "fuchs" "Fuchs" "In den Fuchs steigen" 0 FUCHS;
     Acv "acv" "ACV" "In das ACV steigen" 0 ACV;
     Viking "viking" "BvS10 Viking" "In den Viking steigen" 0 VIKING;
-    VikingHinten "viking_hinten" "BvS10 Viking, hinterer Wagen" "In den Viking steigen" 0 VIKING_HINTEN;
+    VikingHinten "viking_hinten" "Viking, hinten" "In den Viking steigen" 0 VIKING_HINTEN;
     Btr82A "btr_82a" "BTR-82A" "In den BTR-82A steigen" 1 BTR_82A;
     Btr4 "btr_4" "BTR-4E" "In den BTR-4E steigen" 0 BTR_4;
 }

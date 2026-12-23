@@ -1,7 +1,7 @@
-// (Munster) Die Maße des BvS10 Viking, hinterer Wagen: ein eigener Kettenwagen, den das Gelenk und die Welle vom vorderen (viking_masse.jfs) treiben und führen
+// (Munster) Die Maße des Viking, hinten: ein eigener Kettenwagen, den das Gelenk und die Welle vom vorderen (viking_masse.jfs) treiben und führen
 // (ANTRIEB "glied": FAHRZEUG.md, „Zwei Wagen“).  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links,
 // z = 0 die Mitte der aufliegenden Kette; das Gelenk sitzt vorn.  Das Laufwerk ist das des vorderen: viking_fahrwerk.jfs baut beide.
-let NAME = "BvS10 Viking, hinterer Wagen"
+let NAME = "Viking, hinten"
 let ANTRIEB = "glied"
 
 let ACHSEN_Z = [0.860, 0.430, 0.0, -0.430, -0.860]
