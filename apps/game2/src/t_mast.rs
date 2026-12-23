@@ -146,6 +146,11 @@ fn auge_noetig(g: &Gelaende, a: [f64; 2], b: [f64; 2]) -> (f64, f64) {
 
 /// two open places of the heath so far apart with what is asked of the way between them
 pub fn paar(g: &Gelaende, weit: f64, gut: &dyn Fn(f64, f64) -> bool) -> Option<([f64; 2], [f64; 2])> {
+    paar_mit(g, weit, &|hoch, holz, _, _| gut(hoch, holz))
+}
+
+/// ... and of the two themselves
+fn paar_mit(g: &Gelaende, weit: f64, gut: &dyn Fn(f64, f64, [f64; 2], [f64; 2]) -> bool) -> Option<([f64; 2], [f64; 2])> {
     let offen = |p: [f64; 2]| p[0].abs() < 940.0 && p[1].abs() < 940.0 && [[0.0, 0.0], [16.0, 0.0], [-16.0, 0.0], [0.0, 16.0], [0.0, -16.0]].iter().all(|q| wald(p[0] + q[0], p[1] + q[1]) < 0.02);
     // (level enough for a car to stand upright)
     let eben = |p: [f64; 2]| {
@@ -164,7 +169,7 @@ pub fn paar(g: &Gelaende, weit: f64, gut: &dyn Fn(f64, f64) -> bool) -> Option<(
                 continue;
             }
             let (hoch, holz) = auge_noetig(g, a, b);
-            if gut(hoch, holz) {
+            if gut(hoch, holz, a, b) {
                 return Some((a, b));
             }
         }
@@ -413,7 +418,11 @@ fn nichts(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(schau(a, b, Art::T90M, 1, false)? == 1, || String::from("ein T-90M im Freien wird nicht gesehen: die Prüfung prüft nichts"));
     c.check(schau(a, b, Art::T90M, 1, true)? == 0, || String::from("ein T-90M hinter einer Wand aus Nebel wird gesehen"));
     c.check(schau(a, b, Art::Leopard, 0, false)? == 0, || String::from("ein eigenes Fahrzeug kommt als Fund auf die Karte"));
-    for (was, p) in [("einem Hügel", paar(g, 620.0, &|h, holz| h > 6.0 && holz == 0.0)), ("einem Wald", paar(g, 420.0, &|h, holz| h < 0.5 && holz > 90.0))] {
+    // (a wood between whose trunks a ray goes through: only its leaves hide him)
+    let welt = neu(g, FREI, [FREI[0], 0.0], &[])?;
+    let hoch = |p: [f64; 2], y: f64| Vec3::new(p[0], g.hoehe(p[0], p[1]) + y, p[1]);
+    let stamm = |a: [f64; 2], b: [f64; 2]| [3.3, 3.4, 3.5].iter().any(|&y| [1.6, 1.9, 2.2].iter().any(|&z| !sicht(&welt, hoch(a, y), hoch(b, z))));
+    for (was, p) in [("einem Hügel", paar(g, 620.0, &|h, holz| h > 6.0 && holz == 0.0)), ("einem Wald", paar_mit(g, 420.0, &|h, holz, a, b| h < 0.5 && holz > 90.0 && !stamm(a, b)))] {
         let (a, b) = p.ok_or_else(|| format!("auf der Heide liegt nichts hinter {was}"))?;
         c.check(schau(a, b, Art::T90M, 1, false)? == 0, || format!("ein Panzer hinter {was} wird gesehen ({a:?} nach {b:?})"));
     }
@@ -443,7 +452,9 @@ fn besatzung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     lauf(&mut s, 240, &NICHTS);
     let ruht = s.gefecht.as_ref().is_some_and(|g| g.panzer[0].mast.as_ref().is_some_and(|m| !m.besetzt && m.erkannt().next().is_none()));
     c.check(ruht, || String::from("ohne Besatzung sieht der Kopf weiter"));
-    c.note(&format!("der Beobachter meldet einen T-90M 50 Grad neben der Fahrtrichtung nach {:.0} s", n as f64 * DT));
+    if funde(&s) == 1 {
+        c.note(&format!("der Beobachter meldet einen T-90M 50 Grad neben der Fahrtrichtung nach {:.0} s", n as f64 * DT));
+    }
     Ok(())
 }
 
@@ -553,6 +564,6 @@ fn gefecht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(aus > 60 * 10 && weg > 60.0, || format!("der Mast ist nur {:.0} s draußen, er fährt {weg:.0} m weit", t(aus)));
     c.check(lebt > 60 * 60, || format!("er lebt nur {:.0} s", t(lebt)));
     c.check(schnell < 1.8 * SCHRITT && kippt > 0.75, || format!("mit dem Mast draußen {schnell:.1} m/s, aufrecht {kippt:.2}"));
-    c.note(&format!("im Gefecht: erste Meldung nach {:.0} s, {:.0} s mit dem Mast draußen, nie näher als {nah:.0} m, gelebt {:.0} s", gemeldet.unwrap_or(-1.0), t(aus), t(lebt)));
+    c.note(&format!("im Gefecht: erste Meldung {}, {:.0} s mit dem Mast draußen, nie näher als {nah:.0} m, gelebt {:.0} s", gemeldet.map_or(String::from("nie"), |x| format!("nach {x:.0} s")), t(aus), t(lebt)));
     Ok(())
 }
