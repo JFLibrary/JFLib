@@ -41,8 +41,11 @@ const EBEN: Grob = Grob { ab: f32::INFINITY, kleinst: 0.0, auf: 0.0, fehler: 0.0
 /// nobody bumps into what begins higher than this unless it is large (a roof, a wall: the camera and rays still meet them); what
 /// stands out less than 30 cm there (beams, shutters, gutters) is not there
 const HOCH: f32 = 2.3;
-/// the trees' wood and crowns that begin higher than this are not there
+/// the trees' wood that begins higher than this is not there
 const KRONE: f32 = 2.3;
+/// nor a clump of leaves that begins higher than this: one bends a low twig aside (an apple tree beside a pavement was a wall); a hedge
+/// and a bush begin at the ground
+const LAUB: f32 = 0.9;
 
 /// what a run of it found
 #[derive(Clone, Debug, Default)]
@@ -127,7 +130,7 @@ pub fn bauen_auf(geo: &Geo, umgebung: Option<&Geo>, id: CellId, o: &BakeOptions,
         teile.push(Teil {
             p: p.positions.iter().map(lokal).collect(),
             d: p.indices.clone(),
-            grob: if baum { Grob { ab: grund + KRONE, kleinst: f32::INFINITY, auf: 0.0, fehler: 0.06, weit: 0.12, immer: art == "foliage", boden: false } } else if BODEN.contains(&p.name.as_str()) { EBEN } else if !boeden.is_empty() { Grob::default() } else { Grob { ab: HOCH, kleinst: 2.0, auf: 0.3, fehler: 0.05, weit: 0.1, immer: false, boden: false } },
+            grob: if baum { Grob { ab: grund + if art == "foliage" { LAUB } else { KRONE }, kleinst: f32::INFINITY, auf: 0.0, fehler: 0.06, weit: 0.12, immer: art == "foliage", boden: false } } else if BODEN.contains(&p.name.as_str()) { EBEN } else if !boeden.is_empty() { Grob::default() } else { Grob { ab: HOCH, kleinst: 2.0, auf: 0.3, fehler: 0.05, weit: 0.1, immer: false, boden: false } },
         });
     }
     let h = huelle(&teile, &masse, &gelaende);

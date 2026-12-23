@@ -557,6 +557,30 @@ fn gelaende(c: &mut Ctx, g: &Geo) {
     let bild = |g: Geo, grund: &Grund| crate::fern::bauen(g, &[], ort(), &tx, img_dds::BCQ_NORMAL, true, grund).map(|f| (f.zelle.counts().instance_triangles, f.bild().map(|b| b.0)));
     let (unten, oben) = (bild(g.clone(), &Grund::default()), bild(hoch, &zwanzig));
     c.check(unten.is_ok() && unten == oben, || format!("gelaende: der Stellvertreter am Boden {unten:?}, 20 m höher {oben:?}"));
+    // ---- a tree's low clump of leaves is no wall, a hedge is one, also up the hill
+    let kasten = |name: &str, stoff: u32, lo: P, hi: P| {
+        let mut p = GeoPart { name: String::from(name), material: stoff, ..GeoPart::default() };
+        p.positions = (0..8).map(|i| [if i & 1 == 0 { lo[0] } else { hi[0] }, 20.0 + if i & 2 == 0 { lo[1] } else { hi[1] }, if i & 4 == 0 { lo[2] } else { hi[2] }]).collect();
+        (p.normals, p.uvs) = (vec![[0.0, 1.0, 0.0]; 8], vec![[0.0; 2]; 8]);
+        p.indices = vec![0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5];
+        p
+    };
+    let stoff = |name: &str, texture: &str| GeoMaterial { name: String::from(name), color: [0.5; 3], alpha: 1.0, metallic: 0.0, roughness: 0.8, texture: String::from(texture) };
+    let garten = Geo {
+        name: String::from("garten"),
+        materials: vec![stoff("laub", "tex foliage color=#3e5d25"), stoff("rinde", "tex bark color=#3e3525"), stoff("hof", "")],
+        parts: vec![kasten("hof", 2, [0.0, -0.2, 0.0], [32.0, 0.0, 32.0]), kasten("laub", 0, [4.0, 1.2, 4.0], [7.0, 3.5, 7.0]), kasten("stamm", 1, [5.3, 0.0, 5.3], [5.7, 1.4, 5.7]), kasten("hecke", 0, [14.0, 0.0, 4.0], [17.0, 1.5, 7.0])],
+        skinned: 0,
+    };
+    let frei = crate::kollision::bauen_auf(&garten, None, id, &o, &[], &zwanzig).map(|(d, _)| match d.colliders.first().map(|c| &c.shape) {
+        Some(ColliderShape::Mesh { positions, indices, .. }) => {
+            let t: Vec<Dreieck> = indices.chunks_exact(3).map(|i| [i[0], i[1], i[2]].map(|k| positions[k as usize])).collect();
+            let b = Baum::neu(&t);
+            [[4.5f32, 1.4], [5.5, 0.8], [15.5, 1.4]].map(|[x, y]| b.treffer([x, 20.0 + y, 12.0], [0.0, 0.0, -1.0], 0.0, 10.0, &|_| true).map_or(10.0, |h| h.t))
+        }
+        _ => [0.0; 3],
+    });
+    c.check(matches!(frei, Ok([laub, stamm, hecke]) if laub == 10.0 && (stamm - 6.3).abs() < 0.1 && (hecke - 5.0).abs() < 0.2), || format!("gelaende: bis zum Laub eines Baums, zum Stamm, zur Hecke {frei:?} m"));
     // ---- a slope across the border of two blocks, each plate cut along the grid of the heights; the right one has a corner on the
     // border that the left one has not
     let hang = |krumm: f64| feld(33, move |x: f64, z: f64| 6.0 + 0.05 * x + krumm * (z - 14.0) * (z - 14.0));
