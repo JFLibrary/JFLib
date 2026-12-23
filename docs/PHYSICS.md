@@ -1332,7 +1332,7 @@ Prüfsummen mit beiden Korrekturen, gleich unter Windows und Linux (`gametest --
 | --- | --- | --- | --- | --- | --- | --- |
 | `c21c8155359d305f` | `5529d78ab7156e53` | `b7e9733e3ff19ad0` | `0d401143355c18ea` | `865c27f67a3e25a1` | `8cd25cf25dbdd6b5` | `688a4cc620a55f05` (176 821 Werte) |
 
-Die sechs Zeilen von physicstest sind auch in den drei WebAssembly-Bündeln in Node gleich. macOS, Android und ARM64 sind dafür nicht gelaufen; die Tabellen oben nennen dort den Stand davor. `--check` besteht mit 2 405 675 Prüfungen.
+Die sechs Zeilen von physicstest sind auch in den drei WebAssembly-Bündeln in Node gleich. macOS, Android und ARM64 sind dafür nicht gelaufen; die Tabellen oben nennen dort den Stand davor. `--check` besteht mit 2 405 680 Prüfungen (Windows).
 
 **Geworfene Körper** (Gruppe `ccd`): Der Test nahm eine einzige Startzahl, bei der zufällig keiner einsank. Über 24 Startzahlen liegen 6 von 1570 Körpern mehr als 2 cm im Boden, vorher 8 von 1644. Sie
 kamen mit ihrer Mitte in der Ebene des Netzes zur Ruhe. Ein Netz ist eine Fläche ohne Inneres und hält sie dort. Der Test verlangt jetzt weniger als 1 von 150.
