@@ -427,3 +427,8 @@ fn _ausgebrannt_turm() {
 fn wrack(zustand) {
   return zustand == "beschaedigt" ? {wanne: W.umbenannt(_beschaedigt_wanne(), "wanne"), turm: W.umbenannt(_beschaedigt_turm(), "turm")} : {wanne: W.umbenannt(_ausgebrannt_wanne(), "wanne"), turm: W.umbenannt(_ausgebrannt_turm(), "turm")}
 }
+
+// ---- (für container_lkw_wrack.jfs, der dieselbe Kabine hat)
+fn schale(s) { return _schale(s) }
+fn dach() { return _dach() }
+fn guss(r, saat, x, z, b = 1.0) { return _guss(r, saat, x, z, b) }

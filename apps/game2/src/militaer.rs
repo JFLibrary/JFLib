@@ -123,19 +123,21 @@ pub enum Standort {
     Raeumbahn,
     /// (water) the paved bank of the river, between the ramps and the test ditch
     Uferplatz,
+    /// the containers' yard, between the hook lorry and the row of containers (containerplatz.rs)
+    Containerplatz,
 }
 
 impl Standort {
-    pub const ALLE: [Standort; 9] = [Standort::Hof, Standort::Flugplatz, Standort::Heliport, Standort::Schiessbahn, Standort::Waldrand, Standort::Fahrzeug, Standort::Gegenseite, Standort::Raeumbahn, Standort::Uferplatz];
+    pub const ALLE: [Standort; 10] = [Standort::Hof, Standort::Flugplatz, Standort::Heliport, Standort::Schiessbahn, Standort::Waldrand, Standort::Fahrzeug, Standort::Gegenseite, Standort::Raeumbahn, Standort::Uferplatz, Standort::Containerplatz];
 
     /// its word in the file
     pub fn wort(self) -> &'static str {
-        ["hof", "flugplatz", "heliport", "schiessbahn", "waldrand", "fahrzeug", "gegenseite", "raeumbahn", "uferplatz"][self as usize]
+        ["hof", "flugplatz", "heliport", "schiessbahn", "waldrand", "fahrzeug", "gegenseite", "raeumbahn", "uferplatz", "containerplatz"][self as usize]
     }
 
     /// its name and the line under it (German keys)
     pub fn name(self) -> &'static str {
-        ["Kasernenhof", "Flugplatz", "Hubschrauberlandeplatz", "Schießbahn der Infanterie", "Waldrand", "Im Fahrzeug", "Gegenseite", "Räumbahn", "Uferplatz"][self as usize]
+        ["Kasernenhof", "Flugplatz", "Hubschrauberlandeplatz", "Schießbahn der Infanterie", "Waldrand", "Im Fahrzeug", "Gegenseite", "Räumbahn", "Uferplatz", "Containerplatz"][self as usize]
     }
 
     pub fn text(self) -> &'static str {
@@ -149,6 +151,7 @@ impl Standort {
             "Bei den roten Fahrzeugen im Norden: Sie spielen Rot",
             "Zwei Felder mit Übungsminen, die Räumpanzer bereit",
             "Am Fluss: Rampen ins Wasser, daneben der Testgraben",
+            "Container-LKW und Heber, Container und Pritschen",
         ][self as usize]
     }
 }
@@ -333,6 +336,10 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
             let [x, z] = game2_core::fluss::FUSS;
             hinstellen(s, boden(x, z), auge(boden(x + 60.0, z)));
         }
+        Standort::Containerplatz => {
+            let [x, z, a, b] = crate::containerplatz::FUSS;
+            hinstellen(s, boden(x, z), auge(boden(a, b)));
+        }
         Standort::Gegenseite => {
             // (south of the red vehicles that stand in the north, the middle of their row before him)
             let rot: Vec<Vec3> = s.gefecht.as_ref().map_or(Vec::new(), |gf| gf.panzer.iter().filter(|p| p.seite == 1 && p.flug.is_none()).map(|p| p.lage(&s.sim).pos).filter(|o| o.z < 0.0).collect());
@@ -349,7 +356,7 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
 pub fn orte(g: &Gelaende) -> [[f64; 2]; Standort::ALLE.len()] {
     let [x, z, _] = game2_core::flugplatz::STAND;
     let (a, b) = (PADS[1], PADS[7]);
-    [[-8.0, 742.0], [x + 4.0, z + 14.0], [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])], game2_core::schiessbahn::START, waldrand(g).0, [0.5 * (HOF[0] + HOF[2]), 0.5 * (HOF[1] + HOF[3])], [100.0, -936.0], [game2_core::raeumbahn::FUSS[0], game2_core::raeumbahn::FUSS[1]], game2_core::fluss::FUSS]
+    [[-8.0, 742.0], [x + 4.0, z + 14.0], [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])], game2_core::schiessbahn::START, waldrand(g).0, [0.5 * (HOF[0] + HOF[2]), 0.5 * (HOF[1] + HOF[3])], [100.0, -936.0], [game2_core::raeumbahn::FUSS[0], game2_core::raeumbahn::FUSS[1]], game2_core::fluss::FUSS, [crate::containerplatz::FUSS[0], crate::containerplatz::FUSS[1]]]
 }
 
 // ---- the buttons of the military screens

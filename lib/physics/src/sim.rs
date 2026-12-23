@@ -836,6 +836,37 @@ impl Simulation {
         true
     }
 
+    /// another shape for a body while the simulation runs (a lorry that takes a container onto its back) -> false, and
+    /// nothing changed, when the id is dead or the body moves and the shape is a mesh.  Its place, its velocity and its
+    /// mass stay ([`Simulation::set_mass`]); it wakes, and so does what touched it.  As [`World::set_shape`] it grows into
+    /// whatever is there: ask [`World::overlap`] first
+    pub fn set_shape(&mut self, id: BodyId, shape: Shape) -> bool {
+        let Some((moves, center)) = self.rb(id).map(|r| (r.moves(), r.mass.center)) else {
+            return false;
+        };
+        if moves && !shape.is_convex() {
+            return false;
+        }
+        let (extent_max, extent_min) = extents(&shape, center);
+        self.wake_touching(id.index());
+        if !self.world.set_shape(id, shape) {
+            return false;
+        }
+        if let Some(r) = self.rb_mut(id) {
+            (r.extent_max, r.extent_min) = (extent_max, extent_min);
+        }
+        // the contacts of the old one
+        let slot = id.index();
+        let before = self.constraints.len();
+        self.constraints.retain(|c| c.a != slot && c.b != slot);
+        if self.constraints.len() != before {
+            self.order = sort_order(&self.constraints);
+        }
+        self.dirty.push(slot);
+        self.wake_slot(slot);
+        true
+    }
+
     /// is it awake (a static body never is)
     pub fn is_awake(&self, id: BodyId) -> bool {
         self.rb(id).is_some_and(|r| r.awake)

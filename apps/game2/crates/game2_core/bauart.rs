@@ -208,6 +208,8 @@ pub enum Nutzen {
     Schwimmen,
     Propeller,
     Ruder,
+    /// a hook lorry's arm, a container lifter's frame: hakenlader.rs, containerheber.rs say where they stand
+    Haken,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -418,6 +420,13 @@ pub struct Bauart {
     pub ponton: Option<crate::schwimmbruecke::Angaben>,
     /// it carries a link of a floating bridge (faltbruecke.rs)
     pub ladegestell: Option<crate::faltbruecke::Ladegestell>,
+    /// where a container's or a rack's underside lies locked on it: how high, its middle's z (container.rs); the arm that brings one there
+    pub auflage: Option<[f64; 2]>,
+    pub hakenarm: Option<crate::hakenlader::Hakenarm>,
+    /// boom and frame that lift containers (GREIFER: containerheber.rs)
+    pub greifer: Option<crate::containerheber::Greifbau>,
+    /// rams that follow what they push (zylinder.rs)
+    pub zylinder: Vec<crate::zylinder::Zylinder>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -758,6 +767,7 @@ impl Bauart {
                 "schwimmen" => Nutzen::Schwimmen,
                 "propeller" => Nutzen::Propeller,
                 "ruder" => Nutzen::Ruder,
+                "haken" => Nutzen::Haken,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -869,6 +879,10 @@ impl Bauart {
         let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let gabel = d.get("GABEL").map(|g| Gabel::lesen(g, &gelenke)).transpose()?;
         let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
+        let auflage = d.get("AUFLAGE").map(|v| v.zahlen::<2>().ok_or("AUFLAGE: [Höhe, z] erwartet")).transpose()?;
+        let hakenarm = d.get("HAKENARM").map(|h| crate::hakenlader::Hakenarm::lesen(h, &gelenke, auflage)).transpose()?;
+        let greifer = d.get("GREIFER").map(|h| crate::containerheber::Greifbau::lesen(h, &gelenke)).transpose()?;
+        let zylinder = crate::zylinder::lesen(d.get("ZYLINDER"), &gelenke)?;
         let wasser = crate::wasser::Angaben::lesen(&d, kette, gezogen.is_none(), w.masse)?;
         let ponton = crate::schwimmbruecke::Angaben::lesen(&d, &gelenke)?;
         // (a floating bridge's link has them in PONTON)
@@ -962,6 +976,10 @@ impl Bauart {
             lkwbett,
             kran,
             ladeflaeche,
+            auflage,
+            hakenarm,
+            zylinder,
+            greifer,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {
@@ -991,6 +1009,7 @@ impl Bauart {
         }
         // (what only floats has its wheels on paper, within its hull)
         let schwebt = b.antriebslos() || b.ponton.as_ref().is_some_and(|a| a.boot);
+        crate::zylinder::pruefen(&b)?;
         if !schwebt && (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
             return Err(format!("ROLLE_Y ist {}, BOLZEN_Y + AUF_ROLLE + ROLLE_R sind {}", b.rolle_y, b.bolzen_y + b.auf_rolle + b.rolle_r));
         }

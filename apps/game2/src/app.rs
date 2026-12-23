@@ -127,6 +127,8 @@ pub const CMD_HECK: u32 = 32;
 pub const CMD_ANZEIGE: u32 = 33;
 /// (Munster) the scout car Fennek and the player, as t_mast_bilder::stellen puts them
 pub const CMD_FENNEK: u32 = 34;
+/// (Munster) the player at the containers' yard, as t_containerplatz::stellen puts him
+pub const CMD_CONTAINER: u32 = 37;
 /// (military round 3) on foot at that lane of the infantry's range (8: the launchers'), looking down it; the eye put on its nearest target up at
 /// that distance (Spiel::ziel_auf); the time of day of that number (Tageszeit::ALLE); the exercise at that lane begun or ended
 pub const CMD_SCHIESSBAHN: u32 = 95;
@@ -321,7 +323,7 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
 
 /// what stands in the two rows on the park's concrete: what drives by itself
 fn auf_dem_hof(a: Art) -> bool {
-    !a.gezogen() && !matches!(a, Art::Stapler | Art::Fennek) && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a) && !crate::schwimmplatz::nur_dort(a) && !crate::kranplatz::nur_dort(a) && !a.brueckenglied() && !a.slt() && !a.zivil()
+    !a.gezogen() && !matches!(a, Art::Stapler | Art::Fennek) && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a) && !crate::schwimmplatz::nur_dort(a) && !crate::kranplatz::nur_dort(a) && !a.brueckenglied() && !crate::containerplatz::nur_dort(a) && !a.slt() && !a.zivil()
 }
 
 /// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
@@ -461,7 +463,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let mut linie = game2_core::flugplatz::LINIE[3] - 4.0;
     let mut stellung = 0.0;
     let mut halle = 0usize;
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !a.nachlaeufer() && !crate::schwimmplatz::nur_dort(*a) && !crate::raeumplatz::nur_dort(*a) && !crate::kranplatz::nur_dort(*a) && !a.brueckenglied()) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !a.nachlaeufer() && !crate::schwimmplatz::nur_dort(*a) && !crate::raeumplatz::nur_dort(*a) && !crate::kranplatz::nur_dort(*a) && !a.brueckenglied() && !crate::containerplatz::nur_dort(*a)) {
         // (a jet on the flight line, beside the one before it)
         if art.jet().is_some() {
             let halb = s.gefecht.as_ref().and_then(|g| g.bau[art.nr()].luft.as_ref().and_then(|f| f.jet.as_ref()).map(|j| j.spitze.x.abs())).unwrap_or(6.0);
@@ -528,7 +530,9 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             g.partei(0);
         }
     }
-    // (at the river, after it again)
+    // (the hook lorries and the container lifter with their containers and racks)
+    crate::containerplatz::hinstellen(s, &hat);
+    // (at the river, after all that stands on land; the bridges last)
     crate::schwimmplatz::hinstellen(s, &hat);
     schwimmbruecken_hinstellen(s, &hat);
     // the ribbon bridges: each bay on its lorry, each boat afloat
@@ -2598,6 +2602,22 @@ impl App for App2 {
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;
                 }
+                ui.focus(ID_VIEW);
+            }
+            CMD_CONTAINER if self.scripted => {
+                let wohin = self.spiel.as_mut().map(|s| crate::t_containerplatz::stellen(s, arg as usize));
+                match wohin {
+                    Some(Ok(Some((o, z)))) => self.stelle(o, z),
+                    Some(Ok(None)) => {
+                        if let Some(s) = self.spiel.as_ref() {
+                            self.vorher = Some(Moment::von(s));
+                            self.jetzt = self.vorher.clone();
+                        }
+                    }
+                    Some(Err(e)) => panic!("cmd {id} {arg}: {e}"),
+                    None => {}
+                }
+                self.zustand = Zustand::Spielen;
                 ui.focus(ID_VIEW);
             }
             CMD_KISTE if self.scripted => {

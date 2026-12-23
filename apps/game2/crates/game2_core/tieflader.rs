@@ -658,7 +658,7 @@ impl Gefecht {
             // ---- what stands on it
             let drauf = self.auf_deck(sim, k);
             let kg = |fest: bool| drauf.iter().filter(|x| x.2 == fest).map(|x| self.panzer[x.0].gewicht()).sum::<f64>();
-            let (fest_kg, lose_kg) = (kg(true), kg(false));
+            let (fest_kg, lose_kg) = (kg(true) + self.aufsaetze.auf_fahrzeug(k).map_or(0.0, |n| self.als_was(sim, n).masse), kg(false));
             let geladen: Vec<usize> = drauf.iter().filter(|x| x.2).map(|x| x.0).collect();
             if self.panzer[k].tief.as_ref().is_some_and(|t| t.geladen != geladen) {
                 self.umladen(sim, k, &geladen);
@@ -752,7 +752,7 @@ impl Gefecht {
     }
 
     /// its mass with everything that is tied down on it now
-    fn umladen(&mut self, sim: &mut Simulation, k: usize, geladen: &[usize]) {
+    pub(crate) fn umladen(&mut self, sim: &mut Simulation, k: usize, geladen: &[usize]) {
         let koerper = self.panzer[k].koerper;
         let mitte = self.panzer[k].bau.mitte;
         let Some(eigen) = self.panzer[k].tief.as_ref().and_then(|t| t.eigen).or_else(|| sim.mass(koerper)) else { return };
@@ -760,6 +760,11 @@ impl Gefecht {
         for &i in geladen {
             let (Some((_, rel)), Some(m)) = (self.panzer[i].fracht, sim.mass(self.panzer[i].koerper)) else { continue };
             teile.push(m.transformed(&Iso::at(-mitte).mul(&rel)));
+        }
+        // (a container locked onto its deck: aufsatz_kran.rs, containerheber.rs)
+        if let (Some(n), Some([y, z])) = (self.aufsaetze.auf_fahrzeug(k), self.panzer[k].bau.auflage) {
+            let a = &self.aufsaetze.alle[n];
+            teile.push(a.als_last(self.als_was(sim, n).masse - a.masse(), a.art().boden + 0.9).transformed(&Iso::at(Vec3::new(0.0, y, z) - mitte)));
         }
         if let Some(m) = zusammen(&teile) {
             sim.set_mass(koerper, m);
@@ -1059,7 +1064,7 @@ impl Gefecht {
         let p = self.panzer.get(k).filter(|p| !p.zerstoert())?;
         let t = p.tief.as_ref()?;
         let drauf = self.auf_deck(sim, k);
-        let kg = drauf.iter().map(|x| self.panzer[x.0].gewicht()).sum();
+        let kg = drauf.iter().map(|x| self.panzer[x.0].gewicht()).sum::<f64>() + self.aufsaetze.auf_fahrzeug(k).map_or(0.0, |n| self.als_was(sim, n).masse);
         Some(Bereit { auf: k, liegen: p.rampen_liegen(), bewegt: !p.rampen_liegen() && (t.unten || !p.rampen_oben()), drauf: drauf.len(), fest: drauf.iter().filter(|x| x.2).count(), kg, zurrt: self.zurrbar(sim, k) })
     }
 

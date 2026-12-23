@@ -191,6 +191,8 @@ pub struct Gefecht {
     pub schwimm: crate::schwimmbruecke::Verband,
     /// pallets, boxes, drums (ladung.rs)
     pub ladung: crate::ladung::Ladung,
+    /// containers and flat racks (container.rs)
+    pub aufsaetze: crate::container::Aufsaetze,
     /// clearing lines on their way, the practice mines (raeumschnur.rs, minen.rs)
     pub raeumen: crate::raeumschnur::Raeumen,
     pub ansage: Option<&'static str>,
@@ -301,6 +303,7 @@ impl Gefecht {
             paare: Vec::new(),
             schwimm: Default::default(),
             ladung: crate::ladung::Ladung::default(),
+            aufsaetze: Default::default(),
             raeumen: Default::default(),
             ansage: None,
             hilfe: 0,
@@ -377,9 +380,11 @@ impl Gefecht {
                 }
             }
         }
+        let bleibt_dran = self.aufsaetze_hinstellen(sim, &bleibt, kampf);
         self.ladung.hinstellen(sim, |s| match s.halt {
             crate::ladung::Halt::Frei | crate::ladung::Halt::Hand | crate::ladung::Halt::Aufgebaut => kampf,
             crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Kran { wer: k } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
+            crate::ladung::Halt::Aufsatz { n, .. } => bleibt_dran[n],
             // (one in the air has nothing that carries it down any more)
             crate::ladung::Halt::Weg | crate::ladung::Halt::Schirm | crate::ladung::Halt::Auf { .. } => false,
         });
@@ -417,6 +422,7 @@ impl Gefecht {
             self.ki[i] = Ki::neu(i);
             self.faellt[i] = 0.0;
         }
+        self.aufsaetze_aufsitzen(sim);
         self.geschosse.clear();
         self.nebel.clear();
         self.wirbel.leeren();
@@ -461,7 +467,14 @@ impl Gefecht {
 
     /// the tanks as the others see them
     pub fn ziele(&self, sim: &Simulation) -> Vec<Ziel> {
-        self.panzer.iter().map(|p| p.als_ziel(sim)).collect()
+        let mut v: Vec<Ziel> = self.panzer.iter().map(|p| p.als_ziel(sim)).collect();
+        // (a container on a lorry has no body a shot would meet)
+        for a in &self.aufsaetze.alle {
+            if let crate::container::Halt::Fahrzeug { k } | crate::container::Halt::Haken { k } | crate::container::Halt::Rahmen { k, .. } = a.halt {
+                v[k].last = Some(a.kasten());
+            }
+        }
+        v
     }
 
     /// the number of the last thing that happened
@@ -637,6 +650,9 @@ impl Gefecht {
         }
         self.kuppeln(sim);
         self.laden(sim, spieler.is_some());
+        self.haken_tick(sim, spieler);
+        self.heber_tick(sim, spieler);
+        self.aufsaetze.tueren_tick(sim, DT);
         self.legen(sim);
         self.schwimmen(sim, laute);
         self.schnur_tick(sim, laute);
@@ -673,6 +689,9 @@ impl Gefecht {
         // (a tractor whose rope is on something: its winches, tieflader.rs)
         if self.winde.is_some_and(|w| w.zug == i || w.auf == i) {
             self.winde_taste(sim);
+            return;
+        }
+        if self.haken_taste(sim, i) || self.heber_taste(sim, i) {
             return;
         }
         if self.panzer[i].bau.haken.is_some() && self.panzer[i].bau.glied.is_none() || self.panzer[i].zug.is_some() {
@@ -1408,6 +1427,12 @@ impl Gefecht {
         self.fracht_folgen(sim);
         self.tieflader_nach(sim);
         self.abwurf_folgen(sim);
+        self.haken_folgen(sim);
+        self.heber_folgen(sim);
+        if self.aufsaetze.unruhig() {
+            let wagen: Vec<_> = self.panzer.iter().map(|p| (p.koerper, p.lage(sim))).collect();
+            self.aufsaetze.folgen(sim, &wagen);
+        }
         self.ladung_folgen(sim);
         self.kraene_folgen(sim);
         for (i, p) in self.panzer.iter_mut().enumerate() {

@@ -6216,3 +6216,67 @@ Runden ist größer als der Unterschied). Ein schwimmendes Fahrzeug vor der Kame
 
 **Offen**: Der BMP-3 liegt am tiefsten, bei der Einfahrt ist sein Deck kurz nur 12 cm über dem Wasser. Der vordere Wagen des Viking taucht dort bis 16 Grad ein, solange der hintere
 ihn mit den Ketten schiebt. Eine Scheibe, die nur halb im Wasser steht, liegt im Bild mit ihrer unteren Hälfte über der Oberfläche: Glas wird nach dem Wasser gezeichnet.
+
+## Container, Ladepritschen, der Container-LKW und der Containerheber (Stand 23.12.2026)
+
+Container und flache Pritschen für Paletten, die ein LKW mit einem Hakenarm allein auf seinen Rücken zieht und absetzt, und ein großer Radlader, der sie von oben greift,
+dreht, auf LKW setzt und stapelt. Sie stehen auf dem Ladehof der Kaserne (`src/containerplatz.rs`, x 120 bis 200, z 938 bis 968): ein leerer Container-LKW mit einem Container
+dicht hinter sich, ein beladener, der Heber, sechs Container (zwei davon gestapelt), drei Pritschen, zwei davon mit Munition, Kisten und Fässern, eine unverzurrt.
+
+**Was steht** (`game2_core/container.rs`). Container und Pritsche sind dasselbe Ding auf denselben Ecken (20 Fuß: 6,06 m lang, 2,44 m breit), ein „Aufsatz“; die Datei kennt
+kein Fahrzeug. Abgesetzt bewegt ihn die Physik nicht mehr: Seine Wände sind kinematische Körper an einem festen Ort. Er kriecht, sinkt und wackelt deshalb nicht, was auch
+dagegen fährt oder daneben einschlägt, und nach Laden eines Spielstands steht er bis auf das letzte Bit am selben Ort. Er steht waagerecht: die Unterseite auf der Höhe des
+höchsten Punkts unter ihm, vier Füße gehen bis 60 cm hinunter auf den Boden. Reicht das nicht, heißt es „Hier ist es zu steil.“ Gras und Heide unter ihm liegen platt
+(`bild_container.rs` `aufgesetzt`), nichts wächst durch seinen Boden.
+
+**Die Schnittstelle für das, was später kommt** (Gefechtsstände, Raketenwerfer, Radar, Munition; noch nichts davon ist gebaut):
+
+- `SORTEN` und `INHALTE`: Eine neue Sorte ist eine Zeile (Modell, Gewicht, Wände, Raum), ein neuer Inhalt auch (Name, Gewicht, Modell, was davon im Weg ist).
+  `Aufsaetze::fuellen(sim, n, "Kisten")` tauscht den Inhalt eines stehenden Containers.
+- `Aufsaetze::stand(n)`: Wo er steht, ob er ruht, wie schief, was darin ist, ob die Türen offen sind, ob einer auf ihm steht. `Aufsaetze::innen(n)`: der freie Raum darin
+  (Bezug und halbe Größe). Ein Gefechtsstand fragt also „ruht er, ist er offen“ und setzt seine Tische in `innen`.
+- `Aufsaetze::stelle(sim, sorte, ort, gier, ohne)`: Kann hier einer stehen, wie, sonst warum nicht. Dieselbe Frage stellt der Umriss am Boden.
+- `Halt` sagt, wer ihn hat: der Boden, ein anderer Container, ein Fahrzeug, ein Haken, ein Rahmen, niemand. Wer einen bewegt, tut es über `nehmen`, `bewegen`, `absetzen`,
+  `verriegeln`, `fallen`.
+- Fahrzeuge melden sich mit Zahlen in ihrer Datei (`AUFLAGE`, `HAKENARM`, `GREIFER`, siehe `FAHRZEUG.md`).
+
+**Der Container-LKW** (`content/fahrzeuge/container_lkw*.jfs`, `hakenlader.rs`): vier Achsen, 17,5 t, die Kabine des Lkw der HX-Reihe, ein Hakenarm, der 14,5 t zieht.
+
+- Rückwärts vor den Bügel fahren. Unten rechts steht von oben gesehen, wie man dazu steht, mit Abstand, Seite (bis 28 cm) und Winkel (bis 10 Grad); passt es, ist alles grün.
+- **V** nimmt auf und setzt ab, jeder Schritt ist zu sehen: Der Arm schwenkt aus, der Haken greift unter den Bügel, der Container kippt bis 39,7 Grad, rollt über die zwei
+  Rollen auf den Rahmen und verriegelt, zusammen 27,8 s. V hält jederzeit an, **B** kehrt um.
+- Hinauf und hinunter sind derselbe Weg, eine reine Funktion der Zeit: Hundertmal nacheinander steht er am selben Ort, ohne Abweichung. Steht er etwas schief davor, zieht der
+  Haken den Container im ersten Drittel gerade.
+- Beladen zeigt der Umriss hinter dem Wagen, wo er stehen wird: grün, oder rot mit dem Grund. Steht jemand oder etwas im Weg, hält der Ablauf an und geht von selbst weiter,
+  sobald es frei ist. Auf dem Rahmen gehört die Last zum Wagen: Gewicht, Schwerpunkt und Umriss zählen mit.
+
+**Die Ladepritsche**: Paletten, Kisten und Fässer stellt der Stapler oder ein Kran darauf. Verzurrt (zu Fuß mit E, am Steuer mit B) sind sie ein Teil der Pritsche und haben Gurte;
+unverzurrt rutschen sie beim Ankippen herunter. Davor warnen die Anzeige und die Meldung beim Start.
+
+**Der Containerheber** (`containerheber*.jfs`, `containerheber.rs`): zwei Achsen, beide gelenkt, Teleskoparm, 24 t. Quer vor den Container fahren, V: Der Rahmen geht darüber,
+verriegelt in den vier Ecken (bei der Pritsche greifen vier Arme unter ihren Rand), hebt, dreht und holt ihn heran. V setzt ihn ab: auf den Boden, auf einen LKW oder obenauf,
+je nachdem, was davor steht; 1 heißt immer auf den Boden. B gibt den Rahmen von Hand: W, S heben und senken (1) oder aus- und einfahren (2), A, D drehen. Er prüft vorher den
+ganzen Weg: Reichweite, Abstand zu den eigenen Rädern und dass der Arm nicht auf den eigenen Rahmen kommt. Leer fährt er mit dem Rahmen längs vor sich; vor einer Wand oder
+einem Fahrzeug hält er damit an, Bäume drückt er um wie jedes andere Fahrzeug.
+
+**Wer sie sonst nimmt** (`aufsatz_kran.rs`): Die drei Kranwagen schlagen sie an wie jede Last. Über einem Sitz, also Container-LKW, Tieflader oder einem anderen Container, führen
+ihn die Halteseile an seinen Platz; beim Lösen verriegelt er dort. Auf dem Boden steht er danach waagerecht auf seinen Füßen. In die Laderäume fährt der Container-LKW, soweit
+Höhe und Gewicht passen: mit einem Container (4,0 m hoch) nur in die C-5, mit einer Pritsche auch in A400M und Il-76MD.
+
+**Speichern**: Der Abschnitt „AUFS“ hält jeden Container fest, dazu die Fahrzeuge, die gerade einen haben, samt der Stellung ihres Arms. Ein Spielstand mitten im Ablauf geht
+genau dort weiter.
+
+**Geprüft** in `--test container` (`t_container.rs`, `t_containerplatz.rs`, `t_container_kran.rs`): hundertmal auf und ab bis auf das letzte Bit gleich, schief herangefahren,
+Hänge bis 5 Grad in alle Richtungen, gefahren, jederzeit angehalten und umgekehrt, etwas oder jemand im Weg, verzurrte und lose Paletten, zerstört in jeder Phase, Türen, Beschuss,
+Spielstände mitten im Ablauf; für den Heber dasselbe, dazu Stapeln, auf den Wagen und herunter, von Hand, Balken und Wände; kein Sprung zwischen zwei Takten; der Platz auf seinem
+echten Boden, Absetzen auf der Heide; Kran, Tieflader, Laderäume. Beide Fahrzeuge stehen in `hud` in jedem Zustand, dazu das Fensterskript `container` und die Bilder
+`--munster-bilder DIR --nur container`. Einundzwanzig absichtliche Fehler in einer Kopie des Kerns, jeder gefunden (fünf davon erst, nachdem die Prüfungen nachgeschärft waren).
+
+**Gemessen** (RTX 2070 SUPER, 1920 x 1080, dieselbe Welt einmal ohne und einmal mit den Fahrzeugen und Containern): am Hof 6,5 und 6,7 ms, in der Kaserne vom Tor nach Osten,
+wo man den Ladehof sieht, 5,6 und 6,45 ms, auf der Heide und im Gefecht kein Unterschied über dem Rauschen. Auf der Grafikkarte rund 45 MB mehr (Netze 31 MB, Texturen 14 MB).
+Ein Takt mit laufendem Heber 0,04 ms, was die Anzeige fragt höchstens 0,16 ms (beides im Prüfbau ohne Optimierung). Die Prüfsumme eines festen Ablaufs (auf, fahren, ab, heben,
+stapeln) ist unter Windows und Linux gleich.
+
+**Offen**: Ein beladener Wagen sinkt beim Loslassen knapp 15 mm ein. Wer mit dem Heber eine halbe Minute mit Vollgas gegen einen Balken drückt, schiebt sich langsam darunter
+durch. Mit einer Last am Rahmen ist nur vorwärts langsam, rückwärts nicht. Im Laderaum eines Flugzeugs wird nicht abgesetzt, nur hinein- und hinausgefahren. Auf der Betonstraße 4
+kommt der Container-LKW am Ende die steile Böschung nicht hinauf.

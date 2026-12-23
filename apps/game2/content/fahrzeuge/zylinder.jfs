@@ -1,0 +1,55 @@
+// (Munster) Hubzylinder, die dem folgen, was sie bewegen (ZYLINDER in NAME_masse.jfs; das Spiel rechnet dasselbe: game2_core/zylinder.rs): für die
+// Bilder und die Passung in modeltool stellt stellung(M) ihre zwei Gelenke aus den Werten der übrigen (Option `stellung` von fahrzeug_bau.jfs); für ein
+// Wrack werte(M, z, w): w(g) der Wert des Gelenks g.
+
+fn _finde(M, n) { return [g for g in M.GELENKE if g.name == n][0] }
+/// der Wert eines Gelenks, wie fahrzeug_bau.jfs ihn nimmt; was mit einem anderen geht, hat dessen Wert
+fn _wert(M) {
+  return fn(g) {
+    let q = g.get("wie", nil) == nil ? g : _finde(M, g.wie)
+    return float(params.get("gelenk_${q.name.replace(" ", "_")}", int(params.get("auf", 0)) == 1 ? q.bis : q.ruhe))
+  }
+}
+/// einen Punkt im Bezug des Gelenks n in den der wanne
+fn _punkt(M, n, p, wert) {
+  let v = vec(p)
+  let an = n
+  while an != "wanne" {
+    let g = _finde(M, an)
+    let w = wert(g)
+    let a = vec(g.achse)
+    if g.art == "schub" { v = v + a * w } else { v = v * math.cos_deg(w) + a.cross(v) * math.sin_deg(w) + a * (a.dot(v) * (1.0 - math.cos_deg(w))) }
+    v = v + vec(g.ort)
+    an = g.an
+  }
+  return v
+}
+/// eine Richtung zurück aus dem Bezug der wanne in den dessen, woran das Gelenk g hängt
+fn _zurueck(M, an, v, wert) {
+  let weg = []
+  let n = an
+  while n != "wanne" { let g = _finde(M, n); weg.push(g); n = g.an }
+  let q = v
+  for i in 0..len(weg) {
+    let g = weg[len(weg) - 1 - i]
+    if g.art != "schub" { let a = vec(g.achse); let w = -wert(g); q = q * math.cos_deg(w) + a.cross(q) * math.sin_deg(w) + a * (a.dot(q) * (1.0 - math.cos_deg(w))) }
+  }
+  return q
+}
+/// [Drehung in Grad, Auszug] des Zylinders z
+fn werte(M, z, wert) {
+  let d = _finde(M, z.dreh)
+  let p = _zurueck(M, d.an, _punkt(M, z.an, z.auge, wert) - _punkt(M, d.an, d.ort, wert), wert)
+  let a = vec(d.achse)
+  let r = vec(_finde(M, z.schub).achse)
+  p = p - a * a.dot(p)
+  return [math.atan2(a.dot(r.cross(p)), r.dot(p)) * 180 / math.pi, p.length() - z.lang]
+}
+fn stellung(M) {
+  let wert = _wert(M)
+  return fn(g) {
+    if int(params.get("teile", 0)) == 1 { return nil }
+    for z in M.ZYLINDER { if g.name == z.dreh || g.name == z.schub { return werte(M, z, wert)[g.name == z.dreh ? 0 : 1] } }
+    return nil
+  }
+}

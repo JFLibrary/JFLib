@@ -367,6 +367,14 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         } else if ponton.is_some() {
             alle.extend([Griff::neu("1", "", "Brücke bauen lassen"), Griff::neu("2", "", "Brücke abbauen lassen")]);
         }
+        if let Some((wie, k, v)) = crate::container_hud::tasten(s, p) {
+            if wie.is_empty() {
+                kurz.splice(2..2, k);
+            } else {
+                (art, kurz) = (wie, k);
+            }
+            alle.extend(v);
+        }
         if p.raeumt() {
             alle.push(Griff::neu("V", "Y", "halten: Räumschnur"));
         }

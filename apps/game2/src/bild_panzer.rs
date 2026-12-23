@@ -1795,7 +1795,7 @@ pub(crate) fn hat_ausguck(b: &Bauart) -> bool {
 }
 
 /// where the figure stands in the hatch (its feet, its yaw); None while the lid is shut
-fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
+pub(crate) fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
     // (a forklift has no hatch: its driver sits in his cab, `sitz`)
     // (nor has a cab without a ring for a gun: its file says so with KUPPEL and KUPPEL_Y at nought)
     if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() || b.gabel.is_some() || !hat_ausguck(b) {

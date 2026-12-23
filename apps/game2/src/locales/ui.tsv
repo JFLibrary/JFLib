@@ -2435,3 +2435,120 @@ Wird schwimmbereit: noch nicht ins Wasser fahren.	Getting ready to swim: do not 
 Schwimmbereit machen: Schwallbrett hoch, Lenzpumpen an.	Getting ready to swim: trim vane up, bilge pumps on.
 Schwallbrett runter, Lenzpumpen aus.	Trim vane down, bilge pumps off.
 Schwallbrett runter: So läuft Wasser hinein!	Trim vane down: water runs in like this!
+Container-LKW	Container lorry
+In den Container-LKW steigen	Get into the container lorry
+Containerheber	Container lifter
+In den Containerheber steigen	Get into the container lifter
+Container	Container
+Ladepritsche	Flat rack
+Kisten	crates
+Hier ist kein fester Boden.	There is no firm ground here.
+Da steht jemand im Weg.	Somebody is standing in the way.
+Ein Fahrzeug steht im Weg.	A vehicle is standing in the way.
+Da liegt etwas im Weg.	Something is lying in the way.
+Da steht etwas im Weg.	Something is standing in the way.
+Da steht schon einer.	One is standing there already.
+Türen schließen	Close the doors
+Türen öffnen	Open the doors
+Paletten losbinden	Untie the pallets
+Paletten verzurren	Tie down the pallets
+Darauf steht noch einer.	Another one is still standing on it.
+Da ist noch jemand drin.	Somebody is still inside.
+Die Türen sind noch offen.	The doors are still open.
+Zu schwer für diesen Wagen.	Too heavy for this vehicle.
+Angehalten.	Stopped.
+Weiter.	Going on.
+Hinter dem Wagen steht nichts, was der Haken greifen kann.	There is nothing behind the lorry that the hook can take.
+Achtung: Die Paletten sind nicht verzurrt. B kehrt um.	Careful: the pallets are not tied down. B turns back.
+Der Haken nimmt auf …	The hook is loading …
+Der Haken kommt nicht an den Bügel.	The hook does not reach the bar.
+Der Haken setzt ab …	The hook is setting it down …
+Umgekehrt.	Turned back.
+Der Haken arbeitet: V hält an, B kehrt um.	The hook is working: V stops, B turns back.
+Hier ist keine Ladepritsche zum Verzurren.	There is no flat rack here to tie anything on.
+Abgesetzt.	Set down.
+Verriegelt.	Locked.
+Die Paletten sind verzurrt.	The pallets are tied down.
+Die Paletten sind losgebunden.	The pallets are untied.
+Der Arm fährt aus	The arm swings out
+Der Arm fährt ein	The arm swings in
+Der Haken greift	The hook takes hold
+Der Haken löst sich	The hook lets go
+Er zieht auf	Pulling it on
+Er lässt ab	Letting it down
+Er verriegelt	Locking
+Er entriegelt	Unlocking
+So weit reicht der Arm nicht.	The arm does not reach that far.
+Der Arm käme auf den Rahmen: weiter weg oder quer davor.	The arm would come down on the frame: further away, or side on.
+Zu nah am Wagen: erst weiter hinaus.	Too close to the vehicle: further out first.
+Der Heber arbeitet: V hält an, B kehrt um.	The lifter is working: V stops, B turns back.
+Der Rahmen stößt an: erst heben (B).	The frame would hit something: raise it first (B).
+Der Haken des Wagens arbeitet noch.	The lorry's hook is still working.
+Die Ladung ist zu hoch für den Rahmen.	The load is too high for the frame.
+Der Wagen fährt noch.	The lorry is still moving.
+Der Heber setzt ab …	The lifter is setting it down …
+Vor dem Heber steht nichts, was er greifen kann.	There is nothing in front of the lifter that it can take.
+Der Heber greift …	The lifter is taking hold …
+Der Wagen darunter ist zerstört.	The lorry under it is destroyed.
+Rahmen von Hand.	Frame by hand.
+Fahren.	Driving.
+Absetzen auf den Boden.	Setting down on the ground.
+Absetzen auf Wagen oder Stapel.	Setting down on a lorry or a stack.
+Auf dem Wagen verriegelt.	Locked onto the lorry.
+Gestapelt.	Stacked.
+Aufgenommen.	Taken up.
+Der Rahmen geht darüber	The frame moves over it
+Der Rahmen geht zurück	The frame moves back
+Er hebt	Lifting
+Er setzt ab	Setting down
+auf den Wagen	onto the lorry
+obenauf	on top
+Greifrahmen	Lifting frame
+Hakenarm	Hook arm
+Vor dem Rahmen steht nichts.	Nothing in front of the frame.
+Hinter dem Wagen steht nichts.	Nothing behind the lorry.
+hebt bis {}	lifts up to {}
+noch {}	{} to go
+{} zu nah	{} too close
+Seite	Offset
+genau	exact
+{} links	{} left
+{} rechts	{} right
+Winkel	Angle
+Nicht verzurrt!	Not tied down!
+Der Rahmen passt.	The frame fits.
+Der Haken passt.	The hook fits.
+Näher heran.	Closer.
+Ein Stück vor.	A little forward.
+Rückwärts heran.	Back up to it.
+Gerade davor stellen.	Line up straight.
+angehalten	stopped
+verriegelt	locked
+Hier kann er stehen.	It can stand here.
+Er passt auf den Wagen.	It fits onto the lorry.
+Er passt obenauf.	It fits on top.
+aus, ein	out, in
+heben, senken	raise, lower
+Hebel	lever
+greifen	take hold
+Die Paletten sind nicht verzurrt.	The pallets are not tied down.
+aufnehmen	load
+weiter	go on
+anhalten	stop
+wieder absetzen	set down again
+wieder aufnehmen	take up again
+auf den Wagen setzen	set onto the lorry
+obenauf setzen	set on top
+auf den Boden	onto the ground
+gewählter Hebel	chosen lever
+Hebel: hoch, weit	lever: up, out
+Rahmen drehen	turn the frame
+greifen, absetzen	take hold, set down
+aufnehmen, absetzen, anhalten	load, set down, stop
+Rahmen von Hand, umkehren	frame by hand, turn back
+umkehren; verzurren	turn back; tie down
+Boden oder Wagen, Stapel	ground, or lorry and stack
+Quer vor den Container fahren; auf Lkw und Stapel hebt er ebenso.	Drive up side on to the container; it lifts onto lorries and stacks as well.
+Rückwärts vor den Bügel fahren, bis alles grün ist.	Back up to the bar until everything is green.
+Containerplatz	Container yard
+Container-LKW und Heber, Container und Pritschen	Container lorry and lifter, containers and racks

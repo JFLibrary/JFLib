@@ -1,0 +1,18 @@
+// (Munster) Die Materialien von Container und Ladepritsche (aufsatz_bau.jfs): matter Lack in Bronzegrün, innen heller Lack, Siebdruckplatten, blanke
+// Stellen an Eckbeschlägen und Bügel, Zurrgurte.
+let _defs = [
+  ["aufsatz_lack", {texture: "armor_paint", color: "#4e5540", tile: 2.4, wear: 0.44, seed: 640}],
+  ["aufsatz_rahmen_lack", {texture: "armor_paint", color: "#464c3a", tile: 1.5, wear: 0.50, seed: 641}],
+  ["aufsatz_ecke", {texture: "cast_iron", color: "#4d5143", tile: 0.4, wear: 0.62, seed: 642}],
+  ["aufsatz_innen_lack", {texture: "paint", color: "#a7ab9c", tile: 1.6, wear: 0.28, seed: 643}],
+  ["aufsatz_boden", {texture: "boards", color: "#6d5b45", tile: 1.1, wear: 0.60, seed: 644}],
+  ["aufsatz_bohlen", {texture: "oak", color: "#6f5f49", tile: 0.7, wear: 0.72, seed: 645}],
+  ["aufsatz_stahl", {texture: "cast_iron", color: "#74736c", tile: 0.4, wear: 0.60, seed: 646}],
+  ["aufsatz_blank", {texture: "zinc", color: "#9b9d99", tile: 0.5, wear: 0.60, seed: 647}],
+  ["aufsatz_gummi", {color: "#1d1d1b", roughness: 0.92}],
+  ["aufsatz_dunkel", {color: "#1f201c", roughness: 0.88}],
+  ["aufsatz_gelb", {texture: "armor_paint", color: "#c39a30", tile: 0.6, wear: 0.42, seed: 648}],
+  ["aufsatz_leuchte", {color: "#e4e6dc", roughness: 0.30}],
+  ["aufsatz_gurt", {texture: "linen", color: "#b27d2e", tile: 0.15, wear: 0.35, count: 48, seed: 649}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

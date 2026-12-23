@@ -1020,6 +1020,9 @@ const IRB: Werte = Werte { masse: 6_350.0, ..VERSORGUNGSANHAENGER };
 const PMP: Werte = Werte { masse: 6_790.0, ..VERSORGUNGSANHAENGER };
 const M30_BEB: Werte = Werte { masse: 6_800.0, vor: 6.5, zurueck: 2.6, anzug: 1.2, kraft: 9.0, drehzahl: [700.0, 2800.0], waffen: &[], ..JEEP };
 const BMK_130: Werte = Werte { masse: 3_700.0, vor: 4.6, zurueck: 1.9, anzug: 1.0, kraft: 9.0, drehzahl: [600.0, 2000.0], waffen: &[], ..JEEP };
+/// (containers) a lorry with a hook that takes containers onto its back (hakenlader.rs); a wheeled lifter for them (containerheber.rs)
+const CONTAINER_LKW: Werte = Werte { masse: 17_500.0, vor: 23.6, zurueck: 5.0, anzug: 2.1, kraft: 13.0, drehzahl: [600.0, 2100.0], waffen: &[], gurt: 0, mg_vorrat: 0, ..LKW_HX };
+const CONTAINERHEBER: Werte = Werte { masse: 53_000.0, vor: 9.7, zurueck: 6.5, anzug: 0.9, kraft: 5.0, drehzahl: [700.0, 2200.0], waffen: &[], ..JEEP };
 
 struct Eintrag {
     datei: &'static str,
@@ -1179,6 +1182,8 @@ arten! {
     VikingHinten "viking_hinten" "Viking, hinten" "In den Viking steigen" 0 VIKING_HINTEN;
     Btr82A "btr_82a" "BTR-82A" "In den BTR-82A steigen" 1 BTR_82A;
     Btr4 "btr_4" "BTR-4E" "In den BTR-4E steigen" 0 BTR_4;
+    ContainerLkw "container_lkw" "Container-LKW" "In den Container-LKW steigen" 0 CONTAINER_LKW;
+    Containerheber "containerheber" "Containerheber" "In den Containerheber steigen" 0 CONTAINERHEBER;
 }
 
 impl Art {
@@ -1205,7 +1210,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || self.brueckenglied() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus")
+        self.repariert() || self.bringt_munition() || self.brueckenglied() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus" | "container_lkw" | "containerheber")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as

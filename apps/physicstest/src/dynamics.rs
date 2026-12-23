@@ -147,8 +147,36 @@ fn set_mass(c: &mut Ctx) {
     c.check(!sim.set_mass(boden, neu) && !sim.set_mass(id, MassProps::new(0.0, Vec3::ZERO, m.inertia)) && sim.mass(id).is_some_and(|x| x.mass == ganz), || "set_mass: takes what is not valid".into());
 }
 
+/// a body that gets another shape while it lies there (Simulation::set_shape)
+fn set_shape(c: &mut Ctx) {
+    let mut sim = Simulation::new();
+    let boden = floor(&mut sim, 20.0);
+    let half = Vec3::new(1.0, 0.5, 2.0);
+    let id = sim.add(RigidBody::dynamic(Shape::cuboid(half), Iso::at(Vec3::new(0.0, 0.5, 0.0)))).expect("box");
+    let oben = sim.add(RigidBody::dynamic(Shape::cuboid(Vec3::splat(0.25)), Iso::at(Vec3::new(0.0, 1.25, 0.0)))).expect("box on it");
+    for _ in 0..240 {
+        sim.step(1.0 / 60.0);
+    }
+    let (a, m) = (sim.iso(id).expect("iso"), sim.mass(id));
+    c.check(!sim.is_awake(id) && !sim.is_awake(oben), || "set_shape: does not sleep before".into());
+    // flatter by half: what stood on it falls onto it, it itself stays where it is (its bottom is now a quarter over the floor and falls)
+    c.check(sim.set_shape(id, Shape::cuboid(Vec3::new(1.0, 0.25, 2.0))), || "set_shape: refused".into());
+    c.check(sim.is_awake(id) && sim.is_awake(oben) && sim.iso(id) == Some(a) && sim.mass(id) == m, || "set_shape: place, mass or sleep".into());
+    for _ in 0..300 {
+        sim.step(1.0 / 60.0);
+    }
+    let (u, o) = (sim.iso(id).expect("iso").pos, sim.iso(oben).expect("iso").pos);
+    c.check((u.y - 0.25).abs() < 0.01 && (o.y - 0.75).abs() < 0.02, || format!("set_shape: lies at {}, {} instead of 0.25, 0.75", u.y, o.y));
+    // a mesh is for what does not move, a dead body has no shape
+    let netz = physics::TriMesh::new(&[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], &[0, 1, 2]).expect("mesh");
+    c.check(!sim.set_shape(id, Shape::mesh(netz)) && sim.set_shape(boden, Shape::cuboid(Vec3::new(20.0, 0.5, 20.0))), || "set_shape: a mesh for a moving body".into());
+    sim.remove(oben);
+    c.check(!sim.set_shape(oben, Shape::sphere(1.0)), || "set_shape: a dead one".into());
+}
+
 pub fn mass_tests(c: &mut Ctx) {
     set_mass(c);
+    set_shape(c);
     let rho = 750.0;
     // sphere and box in closed form
     let m = Shape::sphere(0.4).mass_properties(rho).expect("sphere");

@@ -440,7 +440,14 @@ pub struct Panzer {
     pub zuladung: f64,
     /// a trailer's: what stands on its bed (kg)
     pub beladen: f64,
+    /// (hakenlader.rs) how high a container on its back reaches over the ground, 0: none there
+    pub hoch_beladen: f64,
     pub(crate) deck: Vec<physics::BodyId>,
+    /// its hook or its frame is at work: it is held where it stands (hakenlader.rs, containerheber.rs); its mass with nothing on it
+    pub(crate) belegt: bool,
+    pub(crate) leer: Option<MassProps>,
+    /// this share of its speed, no more (a container on its frame)
+    pub(crate) grenze: f64,
     /// somebody works with its arm (a crane, a blade, a digger): which of those joints the keys move, how fast the two they move go
     pub arbeitet: bool,
     /// a forklift: what lies on its forks is too heavy, or something is over them (ladung.rs)
@@ -551,6 +558,8 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     }
     if b.antrieb == Antrieb::Rad && b.gezogen.is_none() {
         form = crate::fahrwerk::wanne(b).unwrap_or(form);
+        // (one that takes containers onto its back is only as high as its frame: hakenlader.rs)
+        form = crate::hakenlader::form(b, None).unwrap_or(form);
     }
     RigidBody::dynamic(form, o)
         .with_mass(MassProps::new(b.w.masse, schwer, traegheit_wanne(b)))
@@ -636,7 +645,11 @@ impl Panzer {
             fracht: None,
             zuladung: 0.0,
             beladen: 0.0,
+            hoch_beladen: 0.0,
             deck: Vec::new(),
+            belegt: false,
+            grenze: 1.0,
+            leer: None,
             arbeitet: false,
             traegt_nicht: false,
             gehoben: 0.0,
@@ -722,6 +735,7 @@ impl Panzer {
             wrack: e.is_some(),
             geparkt: self.steht_leer() || self.wasser.verloren(),
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
+            last: None,
         }
     }
 
@@ -1015,7 +1029,7 @@ impl Panzer {
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some() || self.am_pult().is_some() && self.jet().is_some_and(|j| j.boden), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)
-            Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts || self.raeumt.an.is_some() => Some(Befehl { bremse: true, ..Befehl::default() }),
+            Hand::Spieler(_) if self.arbeitet || self.belegt || self.legen != Legen::Nichts || self.raeumt.an.is_some() => Some(Befehl { bremse: true, ..Befehl::default() }),
             // (schwimmbruecke.rs) folded out it goes by its jets alone, its wheels stand straight
             Hand::Spieler(_) | Hand::Besatzung(_) if self.ponton.as_ref().is_some_and(|q| q.aus || q.offen) || self.bau.ponton.as_ref().is_some_and(|a| a.boot) => Some(Befehl { bremse: true, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
@@ -1262,12 +1276,14 @@ impl Panzer {
         let (schnell, matt) = (matt * (0.55 + 0.45 * zieht), matt * zieht);
         // (a heavy train climbs as fast as its motor lifts it: tieflader.rs)
         let schnell = if self.bau.sattel && self.steigt > 0.0 { schnell.min(w.kraft * w.masse / ((w.masse + self.last) * 9.81 * self.steigt) / w.vor) } else { schnell };
+        // (what it does with a container lets it go no faster: hakenlader.rs, containerheber.rs)
+        let schnell = schnell * self.grenze;
         let soll = if b.bremse { 0.0 } else if b.vor > 0.0 { w.vor * schnell * b.vor.min(1.0) } else { w.zurueck * b.vor.max(-1.0) };
         let soll = clamp(soll, -self.schritt, self.schritt);
         // (with the head on its mast a walk at most)
         let soll = if self.mast_haelt() { clamp(soll, -crate::mast::SCHRITT, crate::mast::SCHRITT) } else { soll };
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
-        let gegen = soll * self.fahrt < -1e-9 || b.bremse || self.fahrt.abs() > self.schritt + 0.2;
+        let gegen = soll * self.fahrt < -1e-9 || b.bremse || self.fahrt.abs() > self.schritt + 0.2 || self.grenze == 0.0 && self.fahrt > 0.0;
         self.fussbremse = gegen;
         let rate = if gegen {
             // (a forklift brakes so that a box on another stays there)

@@ -42,6 +42,8 @@ pub struct Ziel {
     pub geparkt: bool,
     /// flares and foil hang behind it: a radar loses it for a moment
     pub stoert: bool,
+    /// a container on it (container.rs): a box, half its size
+    pub last: Option<(Iso, Vec3)>,
 }
 
 /// the first thing on a ray
@@ -144,10 +146,39 @@ impl Ziel {
     }
 }
 
+/// where a ray goes into a box: how far, the outward direction of that side
+fn kasten_strahl(l: &Iso, h: Vec3, o: Vec3, d: Vec3) -> Option<(f64, Vec3)> {
+    let (p, r) = (l.inverse_transform_point(o), l.rot.inverse_rotate(d));
+    let (mut ein, mut aus, mut n) = (0.0, f64::INFINITY, None);
+    for (k, (p, r, h)) in [(p.x, r.x, h.x), (p.y, r.y, h.y), (p.z, r.z, h.z)].into_iter().enumerate() {
+        if r.abs() < 1e-12 {
+            if p.abs() > h {
+                return None;
+            }
+            continue;
+        }
+        let (a, b) = ((-h - p) / r, (h - p) / r);
+        if a.min(b) > ein {
+            (ein, n) = (a.min(b), Some((k, -r.signum())));
+        }
+        aus = aus.min(a.max(b));
+    }
+    let (k, s) = n.filter(|_| ein <= aus)?;
+    Some((ein, l.rot.rotate([Vec3::X, Vec3::Y, Vec3::Z][k] * s)))
+}
+
 /// the first thing a ray meets within `weit`; `ohne`: a tank it does not see (its own)
 pub fn strahl(sim: &Simulation, ziele: &[Ziel], ohne: Option<usize>, o: Vec3, d: Vec3, weit: f64) -> Option<Treff> {
     let mut best = sim.world().ray_cast(o, d, weit, &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO)).map(|(k, h)| Treff { t: h.t, ort: h.point, normal: h.normal, koerper: Some(k), panzer: None });
     for (i, z) in ziele.iter().enumerate().filter(|(i, _)| Some(*i) != ohne) {
+        // (thin sheet, but it sets a fuse off)
+        if let Some((l, h)) = z.last {
+            if let Some((t, n)) = kasten_strahl(&l, h, o, d) {
+                if t <= weit && best.is_none_or(|b| t < b.t) {
+                    best = Some(Treff { t, ort: o + d * t, normal: n, koerper: None, panzer: None });
+                }
+            }
+        }
         if let Some((t, n)) = z.strahl(o, d) {
             if t <= weit && best.is_none_or(|b| t < b.t) {
                 best = Some(Treff { t, ort: o + d * t, normal: n, koerper: None, panzer: Some(i) });

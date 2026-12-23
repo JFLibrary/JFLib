@@ -748,3 +748,18 @@ pmp_wrack2 fahrzeuge/pmp.jfs teile=1 zustand=ausgebrannt
 bmk_130 fahrzeuge/bmk_130.jfs teile=1
 bmk_130_wrack1 fahrzeuge/bmk_130.jfs teile=1 zustand=beschaedigt
 bmk_130_wrack2 fahrzeuge/bmk_130.jfs teile=1 zustand=ausgebrannt
+# the hook lorry, the container lifter; containers, flat racks, their doors, feet and boxes (game2_core container.rs)
+container_lkw fahrzeuge/container_lkw.jfs teile=1
+container_lkw_wrack1 fahrzeuge/container_lkw.jfs teile=1 zustand=beschaedigt
+container_lkw_wrack2 fahrzeuge/container_lkw.jfs teile=1 zustand=ausgebrannt
+containerheber fahrzeuge/containerheber.jfs teile=1
+containerheber_wrack1 fahrzeuge/containerheber.jfs teile=1 zustand=beschaedigt
+containerheber_wrack2 fahrzeuge/containerheber.jfs teile=1 zustand=ausgebrannt
+munster_container militaer/aufsatz.jfs art=container tex=1024
+munster_container_tuer_l militaer/aufsatz.jfs art=container_tuer_l tex=512
+munster_container_tuer_r militaer/aufsatz.jfs art=container_tuer_r tex=512
+munster_ladepritsche militaer/aufsatz.jfs art=ladepritsche tex=1024
+munster_container_kisten militaer/aufsatz.jfs art=container_kisten tex=512
+munster_aufsatz_fuss1 militaer/aufsatz.jfs art=aufsatz_fuss1 tex=256
+munster_aufsatz_fuss2 militaer/aufsatz.jfs art=aufsatz_fuss2 tex=256
+munster_aufsatz_fuss3 militaer/aufsatz.jfs art=aufsatz_fuss3 tex=256

@@ -661,6 +661,12 @@ impl Spiel {
             let tempo = sqrt(v.x * v.x + v.z * v.z);
             // (a load under its canopies: neither the pond nor the trees far below it reach it)
             let hoch = l.pos.y - k.hoehe(l.pos.x, l.pos.z) > 3.0;
+            // (what a lifter carries before itself reaches a tree before its hull does)
+            if let Some((m, r, halb)) = g.rahmen_umriss(&self.sim, p.nr).filter(|_| tempo > 0.05) {
+                if k.unter(&mut self.sim, m, r, halb, [v.x, v.z]) > 0 {
+                    self.laute.push(Laut { art: LautArt::Aufschlag, ort: m });
+                }
+            }
             if fliegt || hoch || tempo < 0.8 {
                 continue;
             }
@@ -933,6 +939,7 @@ impl Spiel {
             crate::schwimmen::wellengang(&mut g);
             crate::waten::lose(&mut g, &mut self.sim, k);
         }
+        g.aufsaetze.figur = (self.modus == Modus::ZuFuss).then_some(self.figur.position);
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
         let am_pult = drin && g.mein().is_some_and(|p| p.am_pult().is_some());
         if let Some(w) = g.aufklaeren(&self.sim, self.karte.as_ref().map(|k| &*k.gelaende), am_pult.then_some(&b)) {
@@ -1465,6 +1472,9 @@ impl Spiel {
                         } else {
                             self.hinweis = Some(Hinweis { text, anker });
                         }
+                    } else if let Some(g) = self.gefecht.as_mut() {
+                        // (a container's doors, a rack's straps)
+                        self.hinweis = g.aufsatz_von_hand(&mut self.sim, self.figur.position, e.benutzen).map(|(text, anker)| Hinweis { text: String::from(text), anker });
                     }
                 }
                 Modus::ImPanzer => {

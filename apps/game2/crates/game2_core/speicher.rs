@@ -41,6 +41,8 @@ const KAPITEL_VERSION: u16 = 1;
 /// (wave 5, part 2) the errands and the taxi rides (fahrten.rs), when the game has them; a save without them starts them anew
 const FAHR_TAG: [u8; 4] = *b"FAHR";
 const FAHR_VERSION: u16 = 1;
+/// (Munster) the containers and the lorries under them (aufsatz_speicher.rs), when there are some; a save without them leaves them as they are
+use crate::aufsatz_speicher as aufs;
 
 fn schreib_strs(w: &mut Writer, v: &[String]) {
     w.u32(v.len() as u32);
@@ -139,6 +141,9 @@ pub fn speichern(s: &Spiel) -> Vec<u8> {
     }
     if let Some(f) = &s.fahrten {
         b.section(FAHR_TAG, FAHR_VERSION, |o| f.schreiben(o));
+    }
+    if let Some(g) = s.gefecht.as_ref().filter(|g| !g.aufsaetze.alle.is_empty()) {
+        b.section(aufs::TAG, aufs::VERSION, |o| aufs::schreiben(g, &s.sim, o));
     }
     b.finish()
 }
@@ -277,6 +282,18 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
         }
         _ => None,
     };
+    let aufsaetze = match (&s.gefecht, f.section(aufs::TAG)) {
+        (Some(_), Some(sec)) => {
+            if sec.version > aufs::VERSION {
+                return Err(format!("ein Spielstand einer neueren Version (Abschnitt {})", sec.version));
+            }
+            let mut r = sec.reader();
+            let st = aufs::Gelesen::lesen(&mut r).map_err(|e| format!("{e}"))?;
+            r.end().map_err(|e| format!("{e}"))?;
+            Some(st)
+        }
+        _ => None,
+    };
     // the story first: a refused read leaves it as it was
     let st = f.need(STATE_TAG).map_err(|e| format!("{e}"))?;
     let mut story = s.story.clone();
@@ -320,6 +337,9 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     }
     s.kapitel_uebernehmen(kapitel);
     s.fahrten_uebernehmen(fahrten);
+    if let (Some(a), Some(g)) = (aufsaetze, s.gefecht.as_mut()) {
+        a.uebernehmen(g, &mut s.sim);
+    }
     if let Some(h) = s.schloss.as_mut() {
         h.frisch();
     }

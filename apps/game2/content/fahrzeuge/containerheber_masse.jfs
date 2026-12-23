@@ -1,0 +1,97 @@
+// (Munster) Die Maße des Containerhebers, eines großen Radladers mit Teleskoparm und Greifrahmen fürs Gelände: was PANZER.md und FAHRZEUG.md verlangen,
+// dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn (der Rahmen)
+// +z, +x links, z = 0 ungefähr die Mitte zwischen den Achsen.
+let NAME = "Containerheber"
+let ANTRIEB = "rad"
+
+// ---- zwei Achsen mit großen Reifen, beide angetrieben und gelenkt
+let ACHSEN_Z = [2.300, -2.500]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.930
+let ROLLE_Y = 0.930
+let AUS = 0.10
+let EIN = 0.11
+let SPUR = 1.480
+let SPUR_JE = [1.480, 1.480]
+let REIFEN = 0.640
+let KETTENBREITE = 0.640
+let LENKEN = [1.0, -1.0]
+let EINSCHLAG = 24
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+// (ohne Federung: nur die Reifen geben nach)
+let RUHE = 0.055
+
+// ---- unbewaffnet
+let DACH = 3.360
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[1.500, 3.300, -1.050]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt.  ausleger: der Arm um seinen Bolzen am Heck (nach oben +); teleskop, teleskop 2: seine Schüsse, jeder so weit wie der andere;
+// neigen, wiegen: der Kopf des Rahmens (hält ihn eben); drehen: der Rahmen darunter; schieben, quer: der Rahmen in seinem Schlitten längs und quer;
+// riegel: die vier Bolzen in den Ecken; klemme: die Greifarme an die Pritsche heran; greifarm: sie klappen herunter
+let GELENKE = [
+  {name: "ausleger", an: "wanne", ort: [0.0, 2.900, -3.600], achse: [-1, 0, 0], art: "dreh", von: -6, bis: 42, ruhe: 16.1, tempo: 10, nutzen: "haken"},
+  {name: "teleskop", an: "ausleger", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "schub", von: 0, bis: 2.400, ruhe: 0.39, tempo: 0.4, nutzen: "haken"},
+  {name: "teleskop 2", an: "teleskop", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "schub", von: 0, bis: 2.400, ruhe: 0.39, tempo: 0.4, nutzen: "mit", wie: "teleskop"},
+  {name: "neigen", an: "teleskop 2", ort: [0.0, -0.250, 8.000], achse: [1, 0, 0], art: "dreh", von: -14, bis: 46, ruhe: 16.1, tempo: 20, nutzen: "haken"},
+  {name: "wiegen", an: "neigen", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "dreh", von: -8, bis: 8, ruhe: 0, tempo: 10, nutzen: "haken"},
+  {name: "drehen", an: "wiegen", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "dreh", von: -112, bis: 202, ruhe: 90, tempo: 20, nutzen: "haken"},
+  {name: "schieben", an: "drehen", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "schub", von: -0.800, bis: 0.800, ruhe: 0, tempo: 0.2, nutzen: "haken"},
+  {name: "quer", an: "schieben", ort: [0.0, 0.0, 0.0], achse: [1, 0, 0], art: "schub", von: -0.300, bis: 0.300, ruhe: 0, tempo: 0.2, nutzen: "haken"},
+  {name: "riegel vl", an: "quer", ort: [1.128, -1.600, 2.927], achse: [0, 1, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 90, nutzen: "haken"},
+  {name: "riegel vr", an: "quer", ort: [-1.128, -1.600, 2.927], achse: [0, 1, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 90, nutzen: "mit", wie: "riegel vl"},
+  {name: "riegel hl", an: "quer", ort: [1.128, -1.600, -2.927], achse: [0, 1, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 90, nutzen: "mit", wie: "riegel vl"},
+  {name: "riegel hr", an: "quer", ort: [-1.128, -1.600, -2.927], achse: [0, 1, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 90, nutzen: "mit", wie: "riegel vl"},
+  {name: "klemme l", an: "quer", ort: [1.450, -1.240, 0.0], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.150, ruhe: 0, tempo: 0.2, nutzen: "haken"},
+  {name: "klemme r", an: "quer", ort: [-1.450, -1.240, 0.0], achse: [1, 0, 0], art: "schub", von: 0, bis: 0.150, ruhe: 0, tempo: 0.2, nutzen: "mit", wie: "klemme l"},
+  {name: "greifarm vl", an: "klemme l", ort: [0.0, 0.0, 2.300], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 60, nutzen: "haken"},
+  {name: "greifarm hl", an: "klemme l", ort: [0.0, 0.180, -2.300], achse: [1, 0, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 60, nutzen: "mit", wie: "greifarm vl"},
+  {name: "greifarm vr", an: "klemme r", ort: [0.0, 0.0, 2.300], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 60, nutzen: "mit", wie: "greifarm vl"},
+  {name: "greifarm hr", an: "klemme r", ort: [0.0, 0.180, -2.300], achse: [1, 0, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 60, nutzen: "mit", wie: "greifarm vl"},
+  {name: "hubzylinder", an: "wanne", ort: [0.0, 1.200, 1.300], achse: [1, 0, 0], art: "dreh", von: 20, bis: 52, ruhe: 41.13, tempo: 20, nutzen: "haken"},
+  {name: "hubstange", an: "hubzylinder", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.700, ruhe: 0.483, tempo: 0.5, nutzen: "haken"},
+  {name: "neigezylinder", an: "teleskop 2", ort: [0.0, 0.080, 6.900], achse: [1, 0, 0], art: "dreh", von: 0, bis: 6, ruhe: 1.408, tempo: 20, nutzen: "haken"},
+  {name: "neigestange", an: "neigezylinder", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.400, ruhe: 0.165, tempo: 0.5, nutzen: "haken"},
+  {name: "tuer l", an: "wanne", ort: [1.640, 1.500, 0.700], achse: [0, -1, 0], art: "dreh", von: 0, bis: 80, ruhe: 0, tempo: 100, nutzen: "tuer"},
+]
+
+// ---- Arm und Rahmen: seine Gelenke; kopf: das Gelenk des Rahmens (y, z) bei waagrechtem, eingefahrenem Arm; haengt: von dort bis zur Unterseite des
+// Rahmens; fahrt: wo die Oberseite einer Last beim Fahren ist (y, z); pritsche: so hoch liegt der Rahmen über der Unterseite einer Pritsche; vorn: wo der
+// Wagen vorn endet; was er hebt (kg); arm_unten: wo jeder Schuss des Arms eingefahren endet, wie tief dort seine Unterseite liegt (Bezug des Arms: z, y),
+// arm_breit: seine halbe Breite
+let GREIFER = {ausleger: "ausleger", teleskop: "teleskop", neigung: "neigen", wiege: "wiegen", drehen: "drehen", schieben: "schieben", quer: "quer", riegel: "riegel vl", arm: "greifarm vl", klemme: "klemme l",
+  kopf: [2.650, 4.400], haengt: 1.600, fahrt: [3.500, 4.900], pritsche: 2.950, vorn: 3.340, traegt: 24000,
+  arm_unten: [[5.600, -0.300], [6.500, -0.250], [7.600, -0.200]], arm_breit: 0.340}
+
+// die Zylinder, die folgen (game2_core/zylinder.rs): zwei heben den Arm, zwei kleine neigen den Kopf
+let ZYLINDER = [
+  {dreh: "hubzylinder", schub: "hubstange", an: "ausleger", auge: [0.0, -0.450, 2.600], lang: 2.540},
+  {dreh: "neigezylinder", schub: "neigestange", an: "neigen", auge: [0.0, 0.300, -0.050], lang: 0.970},
+]
+
+// ---- der Fahrer in der Kabine links neben dem Arm; sein Auge
+let INSASSEN = [[1.020, 1.980, -0.250, 0]]
+let SEHSCHLITZ = [1.020, 2.730, -0.200]
+
+// ---- womit er zusammenstößt: Fahrgestell, Kabine und Gegengewicht (Rahmen und Last haben ihren eigenen Körper: containerheber.rs)
+let WANNE_MITTE = [0.0, 1.900, -0.500]
+let WANNE_HALB = [1.830, 1.400, 3.700]

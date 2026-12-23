@@ -136,6 +136,7 @@ impl Ecken {
                 crate::raeum_hud::marke(h, s, &b);
                 crate::kran_hud::mitte(h, s, p, &b);
                 crate::ponton_hud::marke(h, s, &b);
+                crate::container_hud::mitte(h, s, &b);
                 crate::panzer_hud::mitte(h, s, p, st, platz, &b);
             }
         } else if s.drohnen.steuert.is_some() {
@@ -156,7 +157,7 @@ impl Ecken {
             zustand(h, bilder, u.welt, p, platz, st, s, u.warten);
             if p.arbeitet {
                 gelenke(h, p);
-            } else if !crate::kran_hud::ecke(h, s) && !crate::slt_hud::ecke(h, bilder, u.welt, s, p, u.warten) && !crate::ponton_hud::ecke(h, s) && !laderaum(h, bilder, u.welt, s, p, u.warten) {
+            } else if !crate::kran_hud::ecke(h, s) && !crate::container_hud::ecke(h, s) && !crate::slt_hud::ecke(h, bilder, u.welt, s, p, u.warten) && !crate::ponton_hud::ecke(h, s) && !laderaum(h, bilder, u.welt, s, p, u.warten) {
                 waffen(h, p, platz);
             }
         } else if s.drohnen.steuert.is_some() {
@@ -182,7 +183,7 @@ impl Ecken {
                 }
             }
             let kaputt = !p.faehrt() && p.flug.is_none() && p.schaden.flickt.is_none() && p.schaden.brennt == 0.0 && p.tempo(&s.sim).abs() > 0.4;
-            rat = rat.or_else(|| crate::jet_hud::boden(p)).or_else(|| crate::flug_hud::boden(p)).or_else(|| crate::pegasus_hud::rat(s, p)).or_else(|| crate::raeum_hud::hinweis(s)).or_else(|| crate::kran_hud::hinweis(s)).or_else(|| crate::ponton_hud::hinweis(s)).or_else(|| crate::mast_hud::rat(p)).or_else(|| kaputt.then(|| alloc::vec![Griff::wort(t("Zum Flicken anhalten."))]));
+            rat = rat.or_else(|| crate::jet_hud::boden(p)).or_else(|| crate::flug_hud::boden(p)).or_else(|| crate::pegasus_hud::rat(s, p)).or_else(|| crate::raeum_hud::hinweis(s)).or_else(|| crate::kran_hud::hinweis(s)).or_else(|| crate::ponton_hud::hinweis(s)).or_else(|| crate::container_hud::hinweis(s)).or_else(|| crate::mast_hud::rat(p)).or_else(|| kaputt.then(|| alloc::vec![Griff::wort(t("Zum Flicken anhalten."))]));
         }
         if let Some(p) = p.filter(|p| p.zerstoert()) {
             zu_ende(h, p);

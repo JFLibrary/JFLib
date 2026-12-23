@@ -1,0 +1,49 @@
+// (Munster) Das Fahrwerk des Containerhebers: das große Rad mit seiner Nabe, die halbe Starrachse mit dem Lenkzylinder.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("containerheber_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let STAHL = W.STAHL
+let SCHWARZ = "stapler_schwarz"
+let FELGE = "stapler_lack_hell"
+let REIFEN = {r: M.ROLLE_R, wulst: 0.424, b: 0.320, tief: 0.042, n: 18, lang: 0.112, schraeg: 26}
+
+fn felge() {
+  return um_x([[0, -0.030], [0.250, -0.030], [0.310, 0.010], [0.380, 0.024], [0.386, -0.230], [0.422, -0.266], [0.468, -0.274], [0.468, -0.246], [0.434, -0.226], [0.434, 0.226], [0.468, 0.246], [0.468, 0.274], [0.422, 0.266], [0.398, 0.220], [0.386, 0.060], [0.310, 0.046], [0.246, 0.012], [0, 0.012]], 40, 28)
+}
+/// das ganze Rad: die Achse im Ursprung entlang x, außen +x; platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "laufrad ${art} ${name}")) }
+  if gummi { add(platt > 0.0 ? W.reifen_platt(REIFEN, platt) : W.reifen(REIFEN), "stapler_reifen", "reifen") }
+  add(felge(), FELGE, "felge")
+  // das Planetengetriebe in der Nabe: Trommel, Deckel, der Kranz der Muttern, Ölschraube
+  add(um_x([[0, 0.0], [0.210, 0.0], [0.210, 0.150], [0.196, 0.168], [0.160, 0.174], [0.154, 0.216], [0.138, 0.230], [0, 0.232]], 30, 30), SCHWARZ, "nabe")
+  add(geom.merge(wz.kranz_x(16, 0.262, 0.012, 0.018, 0.030), wz.kranz_x(10, 0.180, 0.169, 0.010, 0.012, 18), W.walze(0.016, 0.228, 0.244, 0.080, 0.0, 8)), STAHL, "muttern")
+  add(um_x([[0.396, 0.222], [0.412, 0.222], [0.412, 0.232], [0.396, 0.232], [0.396, 0.222]], 40), STAHL, "sprengring")
+  add(wz.rohr_durch(0.008, [[0.170, 0.402, 0], [0.262, 0.366, 0]], 7), SCHWARZ, "ventil")
+  return t
+}
+
+/// links, im Bezug der Radmitte (innen -x): das halbe Achsrohr bis zur Mitte, der Achsschenkel, der Lenkzylinder dahinter
+fn schwinge() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  add(um_x([[0, -M.SPUR], [0.236, -M.SPUR], [0.232, -1.330], [0.180, -1.250], [0.140, -1.200], [0.120, -1.130], [0.114, -0.560], [0.146, -0.530], [0.156, -0.430], [0.136, -0.370], [0.112, -0.350], [0.112, 0.020], [0, 0.020]], 28, 30), SCHWARZ, "achsrohr")
+  let r = []
+  for a in [0, 60, 120, 180, 240, 300] { r.push(kiste(-1.260, 0.108, -0.010, -1.010, 0.196, 0.010).rotate_x(a)) }
+  r.push(wz.kranz_x(12, 0.212, -1.332, 0.011, 0.014, 15))
+  // die Auflage des Rahmens auf der Achse
+  r.push(kiste(-0.810, 0.080, -0.150, -0.590, 0.200, 0.150).bevel(0.012, 1))
+  add(geom.merge(r), SCHWARZ, "rippen")
+  add(geom.merge(geom.cylinder(0.066, 0.380, 16).move(-0.240, -0.190, 0), geom.cylinder(0.046, 0.420, 12).move(-0.240, -0.210, 0), kiste(-0.310, -0.155, -0.092, -0.170, 0.155, 0.092).bevel(0.026, 1)), STAHL, "achsschenkel")
+  add(geom.merge(um_x([[0, -1.180], [0.050, -1.180], [0.050, -0.800], [0.040, -0.786], [0, -0.786]], 16, 30).move(0, 0.066, -0.222), kiste(-1.080, 0.020, -0.235, -1.030, 0.110, -0.090), kiste(-0.880, 0.020, -0.235, -0.830, 0.110, -0.090)), SCHWARZ, "lenkzylinder")
+  add(geom.merge(W.walze(0.022, -0.800, -0.540, 0.066, -0.222, 10), geom.sphere(0.036, 10, 8).move(-0.530, 0.066, -0.222), kiste(-0.560, 0.040, -0.215, -0.270, 0.085, -0.060).bevel(0.010, 1)), "stapler_blank", "lenkstange")
+  add(W.rohr(0.011, [[-1.040, 0.105, -0.190], [-0.980, 0.200, -0.100], [-0.720, 0.215, -0.080], [-0.450, 0.165, -0.060]], 0.06, 6), "stapler_gummi", "schlauch")
+  return t
+}

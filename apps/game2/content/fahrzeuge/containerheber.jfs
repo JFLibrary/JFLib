@@ -1,0 +1,74 @@
+// (Munster) Der Containerheber: ein großer Radlader mit Teleskoparm und Greifrahmen, der Container und Ladepritschen von oben greift, dreht, stapelt und
+// auf Wagen setzt.  FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf, lenkung); besatzung=1: der
+// Fahrer; kopf=Y,Z,GRAD: der Rahmen (seine Unterseite) steht dort, waagrecht, so gedreht (0: längs, 90: quer; sonst die Fahrstellung).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let sm = import("stapler_material.jfs")
+let cm = import("containerheber_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let zyl = import("zylinder.jfs")
+let M = import("containerheber_masse.jfs")
+let ge = import("containerheber_fahrgestell.jfs")
+let ka = import("containerheber_kabine.jfs")
+let fw = import("containerheber_fahrwerk.jfs")
+let ar = import("containerheber_arm.jfs")
+
+mat.all()
+pm.all()
+sm.all()
+cm.all()
+
+fn wanne() { return ge.teile() + ka.teile() }
+fn gelenk(name) { return name == "tuer l" ? ka.tuer() : ar.gelenk(name) }
+fn wrack(zustand) { return import("containerheber_wrack.jfs").wrack(zustand) }
+
+/// wie die Gelenke für einen Ort des Rahmens stehen (containerheber.rs: Greifbau::stellung, ohne Neigung des Wagens)
+fn stellung_fuer(y, z, dreh) {
+  let G = M.GREIFER
+  let l = M.GELENKE[0].ort
+  let dy = y + G.haengt - l[1]
+  let dz = z - l[2]
+  let hoch = G.kopf[0] - l[1]
+  let r = math.sqrt(dy * dy + dz * dz - hoch * hoch)
+  let a = (math.atan2(dy, dz) - math.atan2(hoch, r)) * 180 / math.pi
+  let t = (r - (G.kopf[1] - l[2])) / 2
+  return {ausleger: a, teleskop: t, "teleskop 2": t, neigen: a, drehen: float(dreh)}
+}
+let kopf = params.get("kopf", "3.5,4.9,90").split(",")
+let ST = stellung_fuer(float(kopf[0]), float(kopf[1]), float(kopf[2]))
+// (gelenk_NAME=WERT geht vor: fahrzeug_bau.jfs)
+let zs = zyl.stellung(M)
+let T = {wanne: wanne, antenne: ka.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: gelenk, wrack: wrack}
+if params.get("kopf", "") != "" { for n in ST { params["gelenk_${n.replace(" ", "_")}"] = "${ST[n]}" } }
+bau.bauen(M, T, "Containerheber", {antrieb: "rad", stellung: zs})
+model.allow("gelenk *", "gelenk *", 0.080)
+model.allow("gelenk ausleger *", "wanne *", 0.120)
+model.allow("gelenk hub*", "wanne *", 0.080)
+
+let bild = params.get("bild", "")
+if bild == "" { bau.kameras(M, 10.0) }
+let kam = fn(n, a, z, fov) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("vorn_links", [9.5, 4.6, 11.0], [0.0, 2.2, 1.2], 44)
+kam("hinten_rechts", [-8.5, 4.6, -10.0], [0.0, 2.0, -0.4], 44)
+kam("flanke", [18.0, 2.6, 0.6], [0.0, 2.4, 0.6], 42)
+kam("flanke_r", [-18.0, 2.6, 0.6], [0.0, 2.4, 0.6], 42)
+kam("rahmen", [3.6, 6.4, 8.8], [0.0, 3.8, 4.9], 50)
+kam("rahmen_unten", [3.2, 1.6, 8.0], [0.0, 3.6, 4.9], 50)
+kam("kopf_nah", [2.2, 5.6, 6.4], [0.0, 4.3, 4.8], 42)
+kam("kabine", [4.2, 3.0, 2.6], [1.0, 2.3, 0.0], 44)
+kam("kabine_innen", [1.9, 2.9, -0.1], [0.7, 2.2, 0.3], 60)
+kam("oben", [5.0, 9.0, -6.0], [0.0, 2.0, 0.0], 50)
+kam("arm", [2.6, 3.0, 4.6], [0.0, 2.2, 0.4], 50)
+kam("fahrer", [1.02, 2.73, -0.2], [0.95, 2.62, 2.0], 74)
+kam("weit", [21.0, 5.0, 8.0], [0.0, 3.2, 3.0], 44)
+model.budget(700000)
+
+if int(params.get("besatzung", 0)) > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[0]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+}

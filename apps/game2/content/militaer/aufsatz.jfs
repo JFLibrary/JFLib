@@ -1,0 +1,54 @@
+// (Munster) Container und Ladepritsche für Hakenlader und Containerheber: art=container, container_tuer_l, container_tuer_r, container_kisten,
+// ladepritsche, aufsatz_fuss1 .. aufsatz_fuss3 (aufsatz_bau.jfs; die Maße: game2_core/container.rs).  Das Spiel setzt sie zusammen (bild_container.rs).
+//   modeltool militaer/aufsatz.jfs --param art=container --out DIR --cameras --pruefen
+//   ganz=1: alles an seinem Platz; tuer=GRAD: so weit offen; fuss=METER: so weit draußen; voll=1: mit den Kisten; kipp=GRAD: um die hintere Kante gekippt
+let A = import("aufsatz_bau.jfs")
+let art = params.get("art", "container")
+import("aufsatz_material.jfs").all()
+if art == "container_kisten" || int(params.get("voll", 0)) > 0 { import("ladung_material.jfs").all() }
+model.name("Aufsatz ${art}")
+let ganz = int(params.get("ganz", 0)) > 0
+let teile = A.ARTEN[art]()
+let hin = fn(l, f, vor) { return [{m: f(t.m), mat: t.mat, name: vor + t.name} for t in l] }
+if ganz {
+  let w = float(params.get("tuer", 0))
+  let f = float(params.get("fuss", 0))
+  if art == "container" { for s in [1, -1] { teile += hin(A.tuer(s), fn(m) { return m.rotate_y(-s * w).move(s * A.TUER[0], A.TUER[1], A.TUER[2]) }, s > 0 ? "tuer l " : "tuer r ") } }
+  for k in 1..4 { for x in [1, -1] { for z in [1, -1] { teile += hin(A.fuss(k), fn(m) { return m.move(x * A.FUSS[0], -math.max(0.0, f - 0.2 * (3 - k)), z * A.FUSS[1]) }, "f${k} ") } } }
+  if int(params.get("voll", 0)) > 0 { teile += hin(A.kisten(), fn(m) { return m }, "in ") }
+}
+let kipp = float(params.get("kipp", 0))
+if kipp != 0.0 { teile = hin(teile, fn(m) { return m.move(0, 0, A.LANG).rotate_x(-kipp).move(0, 0, -A.LANG) }, "") }
+for t in teile { model.add(t.m, t.mat, t.name) }
+model.allow("*", "*", 0.013)
+model.allow(["*ecken unten", "*ecken oben"], "*", 0.060)
+model.allow(["*holme", "*pfosten", "*aussenrahmen", "*stirnwand", "*hakenrahmen"], "*", 0.050)
+model.allow(["*quertraeger", "*fusshuelsen", "*kufen", "*laufrollen halter"], "*", 0.110)
+model.allow(["*leuchten", "*lueftung", "*zurringe", "*zurroesen", "*buegel*", "*stangen*", "*scharniere", "*dichtung", "*rahmen"], "*", 0.030)
+model.allow(["*netz", "*gurte", "*baender", "*schnur"], "*", 0.030)
+model.allow("*griffe", "*", 0.020)
+model.allow(["*dichtung", "*kern"], "*", 0.030)
+model.allow(["*beschlaege", "*verschluesse", "*kanten", "*ringe"], "*", 0.024)
+model.allow(["*f1 fuss rohr", "*f2 fuss rohr", "*f3 fuss rohr"], "*", 0.060)
+model.allow(["*boden schienen", "*boden"], ["*boden schienen", "*boden"], 0.020)
+model.exempt("*", ["free_end", "hidden", "coincident", "open"])
+// (die Verschlüsse der Blechkisten liegen gedreht einen Hauch über dem Blech)
+model.exempt("*verschluesse", "floats")
+model.exempt("*wanne", "floats")
+model.expect_fit()
+model.budget(120000)
+let bild = params.get("bild", "")
+let kam = fn(n, a, z, fov) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, 1500, 950) } }
+if art.starts_with("aufsatz_fuss") { kam("schraeg", [0.6, 0.4, 0.8], [0, 0.12, 0], 30) }
+else if art.starts_with("container_tuer") { kam("aussen", [1.6, 0.9, -3.2], [-0.5, 0, 0], 42); kam("innen", [-2.0, 0.6, 3.2], [-0.5, 0, 0], 42) }
+else {
+  kam("vorn_links", [5.6, 3.0, 7.0], [0, 1.05, 0.4], 42)
+  kam("hinten_rechts", [-5.4, 2.9, -7.0], [0, 1.05, -0.4], 42)
+  kam("von_links", [10.5, 1.5, 0.0], [0, 1.2, 0], 38)
+  kam("buegel", [1.6, 2.1, 5.2], [0, 1.1, 3.0], 42)
+  kam("unten", [2.6, 0.35, 4.6], [0, 1.9, -0.6], 56)
+  kam("von_hinten", [0.9, 1.75, -5.6], [0, 1.25, 0], 48)
+  kam("oben", [0.6, 10.5, -4.2], [0, 0, -1.2], 40)
+  kam("drinnen", [0.0, 1.75, -2.2], [0, 1.2, 2.5], 74)
+  kam("ecke", [2.3, 0.9, -4.2], [1.05, 0.35, -2.8], 36)
+}
