@@ -25521,9 +25521,14 @@ scene and its frame before: another scene, a frame that never went out, another 
   - `clamp: f32` -- how far from the mean of the pixels around it the history may lie, in their standard deviations (0.5 ..= 8): smaller, less
     ghosting and more flicker
   - `sharpness: f32` -- 0 ..= 1: the sharpening after it
-  - `mip_bias: f32` -- the textures' mip levels shifted by this (-3 ..= 0): a pixel sees several places of its square, so finer levels settle
+  - `mip_bias: f32` -- the textures' mip levels shifted by this (-3 ..= 0) while the camera stands: a pixel sees several places of its square, so finer
+    levels settle
+  - `mip_moving: f32` -- (2026-12-23) the same while the camera moves: a pixel's mean holds few frames then (`moving`), finer levels shimmer
   - `filter: f32` -- how fast a sample's weight falls with its distance from the pixel's middle (1 ..= 50: exp(-filter d^2), d in pixels): small,
     a soft picture with the calmest edges; large, each pixel the mean of its own square
+  - `row_still: u32` -- (2026-12-23) after how many frames in a row outside the colours around its pixel the history is drawn in whole, standing still and moving
+    by a pixel a frame and more (1 ..= 7)
+  - `row_moving: u32`
 
 **`impl Temporal`**
 
@@ -25537,6 +25542,8 @@ scene and its frame before: another scene, a frame that never went out, another 
   - `triangles: u64`
   - `vertices: u64`
   - `shift: [f32; 2]` -- this frame's shift in pixels (x right, y down)
+  - `starts: u32` -- (2026-12-23) how many of the scene's pictures so far had no history (the first one, after a cut, after a picture that was drawn elsewhere or
+    never went out): a game that plays on has one
 
 **`impl Scene`**
 

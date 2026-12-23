@@ -5,6 +5,10 @@
 //              and than no anti-aliasing); while the camera walks, what its error changes from frame to frame (the flicker) is
 //              at most 0.6 of FXAA's, and standing still the bars do not shimmer; a box that crosses the picture leaves nothing behind and stays as sharp as a still one
 //              (and without its motion it does not: the test can tell); a swinging wire stays whole and single;
+//              the view swinging round someone near by several degrees a frame (2026-12-23: every outline fell into stairs, all of the picture did
+//              with few frames a second) shows edges as smooth as FXAA's, and the clouds' edges no pattern of dots;
+//              running past open ground and thickets the picture is as right and as calm as FXAA's (2026-12-23: the ground flickered 2.7 times as
+//              much, what was seen between blades was of another place);
 //              thin bars stay while the view turns by several pixels a frame (2026-12-22: they came and went, all that moved on the screen
 //              was taken for uncovered); the sky that a near post uncovers is clean; what breathes (some hundredths of a pixel a frame) has a
 //              calm outline, and what it uncovers as the eye goes by it is as clean as behind what stands still; a posed figure likewise, with its joints; a viewmodel that kicks
@@ -19,9 +23,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use gpu::*;
-use render3d::{Antialias, Camera, Instance, InstanceId, Material, Renderer, Sampling, Scene, SkyLight, Sun, Temporal, TextureData, TextureRef, Tonemap, Transform, Viewmodel};
+use render3d::{Air, Antialias, Camera, Clouds, Instance, InstanceId, Material, Renderer, Sampling, Scene, SkyLight, Sun, Temporal, TextureData, TextureRef, Tonemap, Transform, Viewmodel};
 
 use crate::common::*;
+use crate::cpu;
 use crate::skinlimb;
 use crate::tests::{T, on_levels, shot};
 
@@ -114,6 +119,7 @@ fn plain(sharpness: f32) -> Temporal {
     let mut p = Temporal::new();
     p.sharpness = sharpness;
     p.mip_bias = 0.0;
+    p.mip_moving = 0.0;
     // (the reference is the mean of each pixel's square)
     p.filter = 50.0;
     p
@@ -121,15 +127,14 @@ fn plain(sharpness: f32) -> Temporal {
 
 pub fn temporal(t: &mut T) {
     on_levels(t, &mut |t, dev, level| {
-        still_and_walk(t, dev, level);
-        turning(t, dev, level);
-        moving(t, dev, level);
-        passing(t, dev, level);
-        breathing(t, dev, level);
-        arms(t, dev, level);
-        wire(t, dev, level);
-        posed(t, dev, level);
-        histories(t, dev, level);
+        // (--part swinging,clouds: only these)
+        let part = plat::arg_value("--part");
+        type Part = fn(&mut T, &Device, &str);
+        let parts: [(&str, Part); 12] = [("still", still_and_walk), ("turning", turning), ("swinging", swinging), ("clouds", clouds_turn), ("thicket", thicket), ("moving", moving),
+                                         ("passing", passing), ("breathing", breathing), ("arms", arms), ("wire", wire), ("posed", posed), ("histories", histories)];
+        for (_, f) in parts.iter().filter(|p| part.as_ref().is_none_or(|q| q.split(',').any(|n| n == p.0))) {
+            f(t, dev, level);
+        }
     });
 }
 
@@ -237,6 +242,268 @@ fn turning(t: &mut T, dev: &Device, level: &str) {
         ways.push(errs.iter().map(|e| part(e).iter().map(|v| v.abs()).sum::<f64>() / n).sum::<f64>() / steps as f64);
     }
     t.ok(ways[1] < 0.7 * ways[0], &format!("{level}: turning, thin bars {:.3} steps from the mean of 25 samples in squares of 5 pixels, FXAA {:.3} (at most 0.7 of it; 0.79 when all that moves on the screen counted as uncovered)", ways[1], ways[0]));
+}
+
+/// (2026-12-23) the view swings round someone who stands near, four degrees a picture and more, as a quick turn of the mouse does at 40 pictures a
+/// second: he stays in the middle, everything behind him goes by.  Most pixels at an outline have no history of use then; they showed the one place
+/// of their square that the frame's shift hit, stairs along every edge.  Held against the mean of 25 samples a pixel, where a single sample is wrong
+fn swinging(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    // someone: a trunk, a head, two arms askew; trees farther off
+    let q = |a: f64| quat([0.0, 0.0, 1.0], a);
+    let mut parts = vec![([0.0, 1.0, -2.0], q(0.03), [0.22, 0.42, 0.14]), ([0.0, 1.62, -2.0], q(0.2), [0.11, 0.14, 0.11]), ([-0.32, 1.02, -2.0], q(-0.16), [0.06, 0.36, 0.06]), ([0.32, 1.02, -2.0], q(0.21), [0.06, 0.36, 0.06])];
+    for k in 0..14 {
+        let a = 0.45 * k as f64;
+        parts.push(([14.0 * cpu::sincos(a).0, 2.0, -2.0 - 14.0 * cpu::sincos(a).1], q(0.05 * (k % 5) as f64 - 0.1), [0.5 + 0.1 * (k % 3) as f32, 2.0, 0.3]));
+    }
+    for (pos, rot, scale) in parts {
+        if t.res(w.s.add(Instance { mesh: w.cube, material: w.red, transform: Transform { pos, rot, scale } }), "a part").is_none() {
+            return;
+        }
+    }
+    let round = |k: i32| {
+        let a = 0.075 * k as f64 + 0.004 * (k * 7 % 5) as f64;
+        Camera::look_at([3.0 * cpu::sincos(a).0, 1.7, -2.0 + 3.0 * cpu::sincos(a).1], [0.0, 1.45, -2.0], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY)
+    };
+    let steps = 6usize;
+    let (mut refs, mut edges) = (Vec::new(), Vec::new());
+    for k in 0..steps {
+        w.s.set_camera(&round(k as i32 - 3));
+        let Some(m) = mean(t, dev, &mut w, 5) else { return };
+        w.s.set_antialias(Antialias::None);
+        let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a single sample") else { return };
+        // (above the floor's horizon and on whoever stands there: the floor's noise is no outline)
+        edges.push(greys(&i).iter().zip(&m).map(|(a, b)| (a - b).abs() > 12.0).collect::<Vec<bool>>());
+        refs.push(m);
+    }
+    let shots = plat::arg_value("--thicket-shots").filter(|_| level == "Voll");
+    let (mut wrong, mut gones) = (Vec::new(), Vec::new());
+    for (name, aa) in [("none", Antialias::None), ("fxaa", Antialias::Fxaa), ("game", Antialias::Temporal)] {
+        w.s.set_antialias(aa);
+        t.res(w.s.set_temporal(&Temporal::new()), "set_temporal");
+        w.s.set_temporal_cut();
+        let (mut sum, mut left) = (0.0, 0usize);
+        for k in -16i32..steps as i32 {
+            w.s.set_camera(&round(k - 3));
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "swinging") else { return };
+            if let Some(d) = shots.as_ref().filter(|_| k == 3) {
+                t.ok(plat::write_file(&format!("{d}/swing_{name}.png"), &crate::looktest::png(&i, W, H)), "write");
+            }
+            if k >= 0 {
+                let (g, r) = (greys(&i), &refs[k as usize]);
+                sum += off_by(&g, r, &|n| edges[k as usize][n]);
+                // what is seen where nothing like it is
+                {
+                    let gone = |n: usize| {
+                        let (x, y, w) = (n % W as usize, n / W as usize, W as usize);
+                        if x == 0 || x + 1 == w || y == 0 || y >= H as usize / 2 {
+                            return false;
+                        }
+                        // (a thin bar half a pixel aside is there: the pixels around it in the reference)
+                        let around = || (0..9).map(|q| r[(y + q / 3 - 1) * w + x + q % 3 - 1]);
+                        g[n] > around().fold(0.0, f64::max) + 8.0 || g[n] < around().fold(255.0, f64::min) - 8.0
+                    };
+                    left += (0..g.len()).filter(|&n| gone(n)).count();
+                    if let Some(d) = shots.as_ref().filter(|_| k == 3 && aa == Antialias::Temporal) {
+                        let px: Vec<u8> = (0..g.len()).flat_map(|n| if gone(n) { [255, 0, 0, 255] } else { [r[n] as u8, r[n] as u8, r[n] as u8, 255] }).collect();
+                        t.ok(plat::write_file(&format!("{d}/swing_gone.png"), &crate::looktest::png(&px, W, H)), "write");
+                    }
+                }
+            }
+        }
+        wrong.push(sum / steps as f64);
+        gones.push(left);
+    }
+    t.ok(wrong[2] < 1.1 * wrong[1], &format!("{level}: the view swings round someone, the outlines {:.2} steps from the mean of 25 samples, FXAA {:.2} (at most 1.1 of it), without anti-aliasing {:.2}", wrong[2], wrong[1], wrong[0]));
+    t.ok(gones[2] as f64 <= 1.2 * gones[1] as f64, &format!("{level}: the view swings round someone, {} pixels of {steps} pictures show what is nowhere near, FXAA {} (at most 1.2 times as many), without anti-aliasing {}", gones[2], gones[1], gones[0]));
+}
+
+/// (2026-12-23) the sky while the view turns by four degrees a picture: the clouds as smooth as those of who looks at them for a while.  Each pixel
+/// had noise of its own for its steps through them, for the frames to average: turning, their edges were a pattern of dots
+const DOTS: f64 = 1.0;
+
+fn clouds_turn(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    let mut a = Air::new([3.0, 2.9, 2.7]);
+    a.clouds = Some(Clouds::new(0.4));
+    if t.res(w.s.set_air(Some(&a)), "set_air").is_none() {
+        return;
+    }
+    w.s.set_antialias(Antialias::Temporal);
+    let mut p = Temporal::new();
+    p.sharpness = 0.0;
+    t.res(w.s.set_temporal(&p), "set_temporal");
+    let look = |k: i32| {
+        let a = 0.07 * k as f64;
+        Camera::look_at([0.0, 2.0, 0.0], [cpu::sincos(a).0, 2.55, -cpu::sincos(a).1], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY)
+    };
+    let shots = plat::arg_value("--thicket-shots").filter(|_| level == "Voll");
+    let mut got = Vec::new();
+    for (n, turns) in [false, true].into_iter().enumerate() {
+        w.s.set_temporal_cut();
+        let mut img = Vec::new();
+        for k in -32..=0 {
+            w.s.set_camera(&look(if turns { k } else { 0 }));
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "the sky") else { return };
+            img = i;
+        }
+        if let Some(d) = &shots {
+            t.ok(plat::write_file(&format!("{d}/clouds_{n}.png"), &crate::looktest::png(&img, W, H)), "write");
+        }
+        got.push(greys(&img));
+    }
+    // a chessboard's share of what the two differ by, in the upper half of the picture
+    let d: Vec<f64> = got[1].iter().zip(&got[0]).map(|(a, b)| a - b).collect();
+    let w = W as usize;
+    let at = |x: usize, y: usize| d[y * w + x];
+    let (mut sum, mut n) = (0.0, 0.0);
+    for y in 1..H as usize / 2 {
+        for x in 1..w - 1 {
+            sum += (at(x, y) - 0.5 * (at(x - 1, y) + at(x + 1, y)) - 0.5 * (at(x, y - 1) + at(x, y + 1)) + 0.25 * (at(x - 1, y - 1) + at(x + 1, y - 1) + at(x - 1, y + 1) + at(x + 1, y + 1))).abs();
+            n += 1.0;
+        }
+    }
+    t.ok(sum / n < DOTS, &format!("{level}: the clouds while the view turns: a pattern of dots of {:.3} steps beside who looks at them for a while (at most {DOTS})", sum / n));
+}
+
+/// a after b
+fn mul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
+    [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+     a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]
+}
+
+/// a picture's values blurred a little (1 2 1 in both directions): what of an error is left is light in the wrong place, not softness
+fn soft(e: &[f64]) -> Vec<f64> {
+    let (w, h) = (W as usize, H as usize);
+    let at = |x: isize, y: isize| e[y.clamp(0, h as isize - 1) as usize * w + x.clamp(0, w as isize - 1) as usize];
+    let mut o = vec![0.0; e.len()];
+    for y in 0..h as isize {
+        for x in 0..w as isize {
+            let mut s = 0.0;
+            for (j, b) in [(-1, 0.25), (0, 0.5), (1, 0.25)] {
+                for (i, a) in [(-1, 0.25), (0, 0.5), (1, 0.25)] {
+                    s += a * b * at(x + i, y + j);
+                }
+            }
+            o[y as usize * w + x as usize] = s;
+        }
+    }
+    o
+}
+
+/// (2026-12-23, the user: what moves is smeared and flickers) one runs past open ground, a thicket, a dense one, 8 cm a picture: hundreds of
+/// thin blades one behind the other, each on a way of its own over the picture, all of them uncovering what is behind them all the time.
+/// Every picture is held against the one of who stands at its place: how much of the fine detail is there, what is wrong in it after a blur, and
+/// by how much that changes from picture to picture (the flicker).  At least as good as FXAA in all three, which has no history to go wrong:
+/// with the textures a level too fine, eight frames and the sharpening at full strength while moving the ground flickered 2.7 times as much
+fn thicket(t: &mut T, dev: &Device, level: &str) {
+    for (name, blades, fine_least, ghosts_most, flicker_most) in [("open ground", 0, 90.0, 0.9, 1.15), ("a thicket", 400, 88.0, 0.9, 1.0), ("a dense thicket", 1400, 90.0, 1.05, 1.12)] {
+        run_past(t, dev, level, name, blades, fine_least, ghosts_most, flicker_most);
+    }
+}
+
+/// `--thicket "name=value,..;.."`: the same with other settings (aa=fxaa|none, Temporal's fields), `--thicket-shots DIR`: a picture of each
+#[allow(clippy::too_many_arguments)]
+fn run_past(t: &mut T, dev: &Device, level: &str, name: &str, blades: usize, fine_least: f64, ghosts_most: f64, flicker_most: f64) {
+    let Some(mut w) = world(t, dev) else { return };
+    let mut seed = 0x2F6E_2B1Du32;
+    let mut dice = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed as f64 / 4_294_967_296.0
+    };
+    let mut kinds = Vec::new();
+    for c in [[0.05, 0.10, 0.03], [0.35, 0.33, 0.12], [0.14, 0.20, 0.06], [0.30, 0.12, 0.22]] {
+        let Some(m) = t.res(w.r.add_material(&Material::color(c[0], c[1], c[2])), "material") else { return };
+        kinds.push(m);
+    }
+    for k in 0..blades {
+        let (x, z) = (dice() * 16.0 - 8.0, -0.6 - 9.0 * dice());
+        let (h, lean, turn) = (0.25 + 0.35 * dice(), 0.5 * dice() - 0.25, 3.1 * dice());
+        let rot = mul(quat([0.0, 0.0, 1.0], lean), quat([0.0, 1.0, 0.0], turn));
+        let blade = Instance { mesh: w.cube, material: kinds[k % kinds.len()], transform: Transform { pos: [x, 0.9 * h, z], rot, scale: [0.02, h as f32, 0.006] } };
+        if t.res(w.s.add(blade), "blade").is_none() {
+            return;
+        }
+    }
+    let run = |k: i32| {
+        let x = 0.08 * k as f64;
+        Camera::look_at([x, 1.5, 1.0], [x, 0.7, -4.0], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY)
+    };
+    let shots = plat::arg_value("--thicket-shots").filter(|_| level == "Voll");
+    let steps = 6usize;
+    // (the reference: the same place looked at for 64 frames, so nothing but the motion is told apart)
+    let mut refs = Vec::new();
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+    for k in 0..steps {
+        w.s.set_camera(&run(k as i32 - 3));
+        w.s.set_temporal_cut();
+        let mut img = Vec::new();
+        for _ in 0..64 {
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "standing") else { return };
+            img = i;
+        }
+        if let Some(d) = shots.as_ref().filter(|_| k == 3) {
+            t.ok(plat::write_file(&format!("{d}/{blades}_reference.png"), &crate::looktest::png(&img, W, H)), "write");
+        }
+        refs.push(greys(&img));
+    }
+    let fine = |g: &[f64]| g.iter().zip(soft(g)).map(|(a, b)| (a - b).abs()).sum::<f64>();
+    let mut way = |t: &mut T, file: &str, aa: Antialias, set: &Temporal| -> Option<(f64, f64, f64)> {
+        w.s.set_antialias(aa);
+        t.res(w.s.set_temporal(set), "set_temporal");
+        w.s.set_temporal_cut();
+        let (mut sharp, mut whole, mut ghost) = (0.0, 0.0, Vec::new());
+        for k in -24i32..steps as i32 {
+            w.s.set_camera(&run(k - 3));
+            let i = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "running")?;
+            if let Some(d) = shots.as_ref().filter(|_| k == 3) {
+                t.ok(plat::write_file(&format!("{d}/{blades}_{file}.png"), &crate::looktest::png(&i, W, H)), "write");
+            }
+            if k >= 0 {
+                let (g, r) = (greys(&i), &refs[k as usize]);
+                sharp += fine(&g);
+                whole += fine(r);
+                ghost.push(soft(&g.iter().zip(r).map(|(a, b)| a - b).collect::<Vec<f64>>()));
+            }
+        }
+        let n = (ghost.len() * ghost[0].len()) as f64;
+        let error = ghost.iter().flatten().map(|v| v.abs()).sum::<f64>() / n;
+        // (what changes from picture to picture at a place of the screen: all runs by, so nothing of an error stays where it is)
+        let flick = ghost.windows(2).map(|p| p[0].iter().zip(&p[1]).map(|(a, b)| (a - b).abs()).sum::<f64>()).sum::<f64>() / (n - ghost[0].len() as f64);
+        Some((sharp / whole * 100.0, error, flick))
+    };
+    let game = Temporal::new();
+    for part in plat::arg_value("--thicket").iter().flat_map(|s| s.split(';')) {
+        let (mut p, mut aa) = (game, Antialias::Temporal);
+        for q in part.split(',') {
+            let Some((n, v)) = q.split_once('=') else { continue };
+            let f = v.parse::<f32>().unwrap_or(0.0);
+            match n {
+                "still" => p.still = f as u32,
+                "moving" => p.moving = f as u32,
+                "phases" => p.phases = f as u32,
+                "clamp" => p.clamp = f,
+                "sharpness" => p.sharpness = f,
+                "mip_bias" => p.mip_bias = f,
+                "mip_moving" => p.mip_moving = f,
+                "filter" => p.filter = f,
+                "row_still" => p.row_still = f as u32,
+                "row_moving" => p.row_moving = f as u32,
+                "aa" => aa = if v == "fxaa" { Antialias::Fxaa } else { Antialias::None },
+                _ => {}
+            }
+        }
+        if let Some((a, b, c)) = way(t, &part.replace(['=', ','], "_"), aa, &p) {
+            plat::write_stdout(format!("  {level} {name}, {part:<40} fine {a:.1} %  wrong {b:.2}  flicker {c:.2}\n").as_bytes());
+        }
+    }
+    let (Some(f), Some(g)) = (way(t, "fxaa", Antialias::Fxaa, &game), way(t, "game", Antialias::Temporal, &game)) else { return };
+    t.ok(g.0 > fine_least && g.0 < 125.0, &format!("{level}: running past {name}, {:.1} % of the fine detail of who stands there (at least {fine_least}, at most 125; FXAA {:.1})", g.0, f.0));
+    t.ok(g.1 < ghosts_most * f.1, &format!("{level}: running past {name}, {:.2} steps wrong after a blur, FXAA {:.2} (at most {ghosts_most} of it)", g.1, f.1));
+    t.ok(g.2 < flicker_most * f.2, &format!("{level}: running past {name}, flicker {:.2} steps, FXAA {:.2} (at most {flicker_most} of it)", g.2, f.2));
 }
 
 /// the means over squares of 2 r + 1 pixels (at the borders over what is there)

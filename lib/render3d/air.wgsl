@@ -478,7 +478,9 @@ fn air_pixel(at: vec2f, d: f32) -> AirWay {
                 l += sun_disc(mu) * (disc * (0.4 + 0.6 * sqrt(max(1.0 - x * x, 0.0))));
             }
         }
-        let c = clouds_at(dir, nu, noise);
+        // ((2026-12-23) without the pixel's noise: the field goes evenly between two places, so it hides no steps, and where the picture moves the
+        // frames do not average it: the clouds' edges came apart into a pattern of dots that ran along)
+        let c = clouds_at(dir, nu, 0.5);
         if c.c.w > 0.0 {
             let a = air_haze(h0, h0 + air.sun_h.z, c.way, nu);
             l = l * (1.0 - c.c.w) + c.c.xyz * a.t + a.s * c.c.w;

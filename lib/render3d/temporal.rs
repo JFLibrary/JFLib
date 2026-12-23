@@ -39,24 +39,32 @@ pub struct Temporal {
     pub clamp: f32,
     /// 0 ..= 1: the sharpening after it
     pub sharpness: f32,
-    /// the textures' mip levels shifted by this (-3 ..= 0): a pixel sees several places of its square, so finer levels settle
+    /// the textures' mip levels shifted by this (-3 ..= 0) while the camera stands: a pixel sees several places of its square, so finer
+    /// levels settle
     pub mip_bias: f32,
+    /// (2026-12-23) the same while the camera moves: a pixel's mean holds few frames then (`moving`), finer levels shimmer
+    pub mip_moving: f32,
     /// how fast a sample's weight falls with its distance from the pixel's middle (1 ..= 50: exp(-filter d^2), d in pixels): small,
     /// a soft picture with the calmest edges; large, each pixel the mean of its own square
     pub filter: f32,
+    /// (2026-12-23) after how many frames in a row outside the colours around its pixel the history is drawn in whole, standing still and moving
+    /// by a pixel a frame and more (1 ..= 7)
+    pub row_still: u32,
+    pub row_moving: u32,
 }
 
 impl Temporal {
     /// 16 places, 64 frames standing and 8 moving, 1.25 deviations, a sharpening of 0.7, one mip level finer, samples weighted by
     /// exp(-8 d^2): measured in game 2's town against pictures with 36 samples a pixel (game2 --ruhe)
     pub const fn new() -> Temporal {
-        Temporal { phases: 16, still: 64, moving: 8, clamp: 1.25, sharpness: 0.7, mip_bias: -1.0, filter: 8.0 }
+        Temporal { phases: 16, still: 64, moving: 4, clamp: 1.25, sharpness: 0.7, mip_bias: -1.0, mip_moving: 0.0, filter: 8.0, row_still: 7, row_moving: 3 }
     }
 
     fn check(&self) -> Result<()> {
         let fine = (2..=64).contains(&self.phases) && (1..=100).contains(&self.still) && (1..=100).contains(&self.moving) && self.clamp.is_finite() && (0.5..=8.0).contains(&self.clamp)
-            && (0.0..=1.0).contains(&self.sharpness) && (-3.0..=0.0).contains(&self.mip_bias) && (1.0..=50.0).contains(&self.filter);
-        if fine { Ok(()) } else { Err(GpuError::Invalid("Temporal: phases 2 ..= 64, still and moving 1 ..= 100, clamp 0.5 ..= 8, sharpness 0 ..= 1, mip_bias -3 ..= 0, filter 1 ..= 50")) }
+            && (0.0..=1.0).contains(&self.sharpness) && (-3.0..=0.0).contains(&self.mip_bias) && (-3.0..=0.0).contains(&self.mip_moving) && (1.0..=50.0).contains(&self.filter)
+            && (1..=7).contains(&self.row_still) && (1..=7).contains(&self.row_moving);
+        if fine { Ok(()) } else { Err(GpuError::Invalid("Temporal: phases 2 ..= 64, still and moving 1 ..= 100, clamp 0.5 ..= 8, sharpness 0 ..= 1, mip_bias and mip_moving -3 ..= 0, filter 1 ..= 50, row_still and row_moving 1 ..= 7")) }
     }
 }
 
@@ -76,6 +84,9 @@ pub struct TemporalStats {
     pub vertices: u64,
     /// this frame's shift in pixels (x right, y down)
     pub shift: [f32; 2],
+    /// (2026-12-23) how many of the scene's pictures so far had no history (the first one, after a cut, after a picture that was drawn elsewhere or
+    /// never went out): a game that plays on has one
+    pub starts: u32,
 }
 
 /// bytes of temporal.wgsl's Temporal and of a Mover
@@ -142,11 +153,15 @@ pub(crate) struct SceneTemporal {
     shifts: u32,
     /// this scene's own number (a history belongs to one)
     pub uid: u64,
+    /// pictures without a history so far
+    starts: Cell<u32>,
     /// frames since the last cut; the next frame starts a new history
     index: u32,
     cut: bool,
     last: Option<Seen>,
     now: Option<Seen>,
+    /// how far the camera moves, 0 (it stands) ..= 1 (a pixel a frame and more), following over some frames
+    pace: f32,
     moved: Vec<Moved>,
     /// an instance of the viewmodel came or went in this frame
     arms_changed: bool,
@@ -176,7 +191,7 @@ pub(crate) struct SceneTemporal {
 impl SceneTemporal {
     pub(crate) fn new() -> SceneTemporal {
         static NEXT: AtomicU64 = AtomicU64::new(1);
-        SceneTemporal { settings: Temporal::new(), on: false, size: (0, 0), subpixel: None, shifts: 0, uid: NEXT.fetch_add(1, Ordering::Relaxed), index: 0, cut: true, last: None, now: None, moved: Vec::new(), arms_changed: false,
+        SceneTemporal { settings: Temporal::new(), on: false, size: (0, 0), subpixel: None, shifts: 0, starts: Cell::new(0), uid: NEXT.fetch_add(1, Ordering::Relaxed), index: 0, cut: true, last: None, now: None, pace: 0.0, moved: Vec::new(), arms_changed: false,
                         place: Vec::new(), posed: Vec::new(), posed_now: Vec::new(), posed_bits: Vec::new(), words: Vec::new(), up: Vec::new(), movers: None, before: None, group: None, group_of: 0, draws: Vec::new(),
                         copies: Vec::new(), mover_bytes: 0, stats: TemporalStats::default(), before_now: None }
     }
@@ -237,6 +252,23 @@ impl SceneTemporal {
         if self.on {
             self.note(id, i, Some(*was), true);
         }
+    }
+
+    /// (prepare, before the look's block) the shift of the textures' mip levels in this frame, by the way of the camera since the last one: how
+    /// far it turned, and how far what is four metres away moved past it, in pixels of a picture of this height.  It goes from one to the other
+    /// over some frames, so no texture jumps
+    pub(crate) fn mip_shift(&mut self, camera: &Camera, height: u32) -> f32 {
+        if !self.on {
+            return 0.0;
+        }
+        if let Some(l) = self.last.filter(|_| self.continues()) {
+            let turned = math::len(math::sub(camera.forward, l.camera.forward)).max(math::len(math::sub(camera.up, l.camera.up)));
+            let gone = math::len(math::sub(camera.eye, l.camera.eye)) / 4.0;
+            let pixels = (turned + gone) * 0.5 * height as f64 / math::tan(0.5 * camera.fov_y.clamp(0.01, 3.0));
+            let goal = pixels.min(1.0) as f32;
+            self.pace += (goal - self.pace) * if goal > self.pace { 0.4 } else { 0.1 };
+        }
+        self.settings.mip_bias + (self.settings.mip_moving - self.settings.mip_bias) * self.pace
     }
 
     /// (Scene::submitted) the frame went out
@@ -524,6 +556,7 @@ impl Renderer {
         let to = 1 - set.last.get();
         set.last.set(to);
         set.of.set((k.uid, s.frame_number()));
+        k.starts.set(k.starts.get().wrapping_add(!kept as u32));
         e.begin_render(&RenderPassDesc { color: &[at(&set.hist[to], Load::Discard, Layout::Undefined), at(&set.stood[to], Load::Discard, Layout::Undefined)], depth: None });
         e.set_render_pipeline(&p.resolve);
         e.set_bind_group(0, if kept { &set.g_resolve[to] } else { &set.g_first });
@@ -616,7 +649,7 @@ impl Scene {
         w[56..60].copy_from_slice(&[st.still as f32, st.moving as f32, st.clamp, DRAWN_IN]);
         let ratio = if last.exposure > 0.0 { fr.exposure / last.exposure } else { 1.0 };
         w[60..64].copy_from_slice(&[st.sharpness, ratio, self.auto_exposure().is_some() as u32 as f32, st.filter]);
-        w[64..66].copy_from_slice(&[fr.block[46], fr.block[47]]);
+        w[64..68].copy_from_slice(&[fr.block[46], fr.block[47], st.row_still as f32, st.row_moving as f32]);
         // the viewmodel's lens now and in the last frame
         let arms = arms_now.map(|c| (c.view_block(origin, (0.5, 0.5)), arms_then.unwrap_or(c).view_block(origin, (0.5, 0.5))));
         let mut arms_moved = if self.temporal.arms_changed { FAR_MOVED } else { 0.0 };
@@ -789,7 +822,7 @@ impl Scene {
 
     /// (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing
     pub fn temporal_stats(&self) -> TemporalStats {
-        self.temporal.stats
+        TemporalStats { starts: self.temporal.starts.get(), ..self.temporal.stats }
     }
 
     /// (GAME2 wave 5; tests, pictures of reference) the picture drawn shifted by a part of a pixel (x right, y down), for a target

@@ -26,7 +26,7 @@
 //     like the world's, `stood` says with a distance below 0 where it was.  What it covers anew and what it uncovers start anew, as soon as it or
 //     the world behind it goes another way than the other; its own colours are drawn in at once while it moves (a weapon in automatic fire
 //     had what it covered showing through it: it kicks before several frames in a row have said anything)
-// fs_sharpen: what the resampling softens comes back: a sharpening that never leaves the range of the pixel's neighbours (AMD's
+// fs_sharpen: a pixel that has seen few frames is smoothed along its edges within the one (along_edge).  The others: what the resampling softens comes back: a sharpening that never leaves the range of the pixel's neighbours (AMD's
 //   RCAS, FidelityFX FSR 1, MIT licence, after its formulas), back into the scene's image for the passes after it.
 
 struct Temporal {
@@ -45,7 +45,8 @@ struct Temporal {
     // the sharpening (0 ..= 1), the last frame's light in this frame's exposure, 1: the automatic exposure is on, how fast a
     // sample's weight falls with its distance from the pixel's middle
     gain: vec4f,
-    // zz, zw (depth = zz + zw / z; orthographic zz + zw z)
+    // zz, zw (depth = zz + zw / z; orthographic zz + zw z); after how many frames in a row outside the colours around the pixel the history is
+    // drawn in whole: standing still, moving by a pixel and more a frame
     lens: vec4f,
     // the viewmodel's lens: fx, fy, zz, zw (clip x = fx x, clip y = fy y, depth = zz + zw / z in the camera's space)
     arms: vec4f,
@@ -112,6 +113,8 @@ const NEARER_BY: f32 = 0.02;
 // hundredths of a pixel: at its outline the nearest of the 3 x 3 was the figure in one frame and the ground in the next, as the frame's
 // shift had it, and each change threw the pixel's history away)
 const BY_ITSELF: f32 = 0.25;
+// a pixel that has seen fewer frames than this is smoothed along its edges, one with a single frame wholly (along_edge)
+const FEW: f32 = 4.0;
 
 // ---------------------------------------------------------------- what moved
 
@@ -380,13 +383,28 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     var drawn = 0.0;
     if far > 1.0 {
         outside = min(select(kept, kept - 8.0, kept >= 8.0) + 1.0, 7.0);
+        let row = mix(t.lens.z, t.lens.w, clamp(pixels, 0.0, 1.0));
         // (a viewmodel that moves is no wire: at once)
-        drawn = select(mix(outside * outside / 49.0, 1.0, max(bare, select(0.0, clamp(pixels, 0.0, 1.0), arms))), 1.0, kept >= 8.0);
+        drawn = select(mix(min(outside * outside / (row * row), 1.0), 1.0, max(bare, select(0.0, clamp(pixels, 0.0, 1.0), arms))), 1.0, kept >= 8.0);
         was = mix(was, mid + off / far, drawn);
     }
     // how many frames the mean holds: fewer while the pixel moves (each resampling softens it), fewer when the history lay
     // far outside
-    let limit = mix(t.limits.x, t.limits.y, clamp(pixels, 0.0, 1.0));
+    // ((2026-12-23) beside a thing that is nearer the pixel shows what is behind it, but its history is where the thing was: the eye goes by, what
+    // is behind goes another way over the picture, and that history is of another place.  With the view only turning both go the same way)
+    var own_way = textureLoad(motion, p, 0).xy;
+    if own_way.x > 0.5 * STILL {
+        own_way = vec2f(0.0);
+        let z = textureLoad(depth, p, 0);
+        if away(z) > 0.0 {
+            let here = (vec2f(p) + 0.5) * t.size.zw - vec2f(t.shift.x, -t.shift.y) * 0.5;
+            let then = t.reproject * vec4f(here.x * 2.0 - 1.0, 1.0 - here.y * 2.0, z, 1.0);
+            own_way = vec2f(then.x, -then.y) / max(then.w, 1e-6) * 0.5 + 0.5 - here;
+        }
+    }
+    let beside = clamp(2.0 * length((own_way - move_by) * t.size.xy) - 0.5, 0.0, 1.0);
+    let most_frames = mix(t.limits.x, t.limits.y, clamp(pixels, 0.0, 1.0));
+    let limit = mix(most_frames, min(most_frames, 2.0), beside);
     var n = min(seen + 1.0, limit);
     n = mix(n, min(n, t.limits.w), clamp((far - 1.0) * 0.25, 0.0, 1.0) * drawn);
     if itself != (h.w < 0.0) || bare > 0.5 || covers {
@@ -399,6 +417,92 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     return Resolved(vec4f(unsqueeze(from_ycocg(c), e), (n + (outside + select(0.0, 8.0, bare > 0.5)) / 16.0) * mark), stands);
 }
 
+// ---------------------------------------------------------------- a single frame's edges
+
+// how bright a place of the picture is to the eye (0 ..= 1)
+fn bright(c: vec3f, ex: f32) -> f32 {
+    return sqrt(dot(squeeze(c, ex), vec3f(0.299, 0.587, 0.114)));
+}
+
+fn bright_at(p: vec2i, top: vec2i, ex: f32) -> f32 {
+    return bright(textureLoad(src, clamp(p, vec2i(0), top), 0).xyz, ex);
+}
+
+fn bright_between(uv: vec2f, ex: f32) -> f32 {
+    return bright(textureSampleLevel(src, smp, uv, 0.0).xyz, ex);
+}
+
+// (2026-12-23) a pixel that has seen one or two frames shows one or two places of its square: what a fast turn of the view uncovers, the outlines of
+// all that goes another way than what is behind it, everything after a cut.  That is a picture without anti-aliasing, and with few frames a second it
+// is most of the picture.  So these pixels are smoothed along their edges within the one frame, as FXAA 3.11 does (Timothy Lottes, NVIDIA; post.wgsl
+// fs_fxaa, four steps along an edge): the place of the picture to read instead of the pixel's middle
+fn along_edge(at: vec2f, ex: f32) -> vec2f {
+    let p = vec2i(at);
+    let top = vec2i(t.size.xy) - 1;
+    let pos = at * t.size.zw;
+    let m = bright_at(p, top, ex);
+    let n = bright_at(p + vec2i(0, -1), top, ex);
+    let s = bright_at(p + vec2i(0, 1), top, ex);
+    let w = bright_at(p + vec2i(-1, 0), top, ex);
+    let e = bright_at(p + vec2i(1, 0), top, ex);
+    let most_of = max(max(max(n, s), max(w, e)), m);
+    let range = most_of - min(min(min(n, s), min(w, e)), m);
+    if range < max(0.05, 0.125 * most_of) {
+        return pos;
+    }
+    let nw = bright_at(p + vec2i(-1, -1), top, ex);
+    let ne = bright_at(p + vec2i(1, -1), top, ex);
+    let sw = bright_at(p + vec2i(-1, 1), top, ex);
+    let se = bright_at(p + vec2i(1, 1), top, ex);
+    let flat = abs(nw + sw - 2.0 * w) + 2.0 * abs(n + s - 2.0 * m) + abs(ne + se - 2.0 * e);
+    let steep = abs(nw + ne - 2.0 * n) + 2.0 * abs(w + e - 2.0 * m) + abs(sw + se - 2.0 * s);
+    let horz = flat >= steep;
+    // across the edge: its two sides, the steeper one is where it lies
+    let a = select(w, n, horz);
+    let b = select(e, s, horz);
+    let first = abs(a - m) >= abs(b - m);
+    let across = select(vec2f(t.size.z, 0.0), vec2f(0.0, t.size.w), horz) * select(1.0, -1.0, first);
+    let step = select(vec2f(0.0, t.size.w), vec2f(t.size.z, 0.0), horz);
+    let half = 0.5 * (select(b, a, first) + m);
+    let limit = 0.25 * max(abs(a - m), abs(b - m));
+    let on = pos + 0.5 * across;
+    // along it to both ends
+    var way = array<f32, 5>(1.0, 2.5, 4.5, 8.5, 14.0);
+    var back = way[4];
+    var fore = way[4];
+    var end_back = 0.0;
+    var end_fore = 0.0;
+    var done_back = false;
+    var done_fore = false;
+    for (var i = 0; i < 5; i++) {
+        if !done_back {
+            end_back = bright_between(on - step * way[i], ex) - half;
+            if abs(end_back) >= limit {
+                done_back = true;
+                back = way[i];
+            }
+        }
+        if !done_fore {
+            end_fore = bright_between(on + step * way[i], ex) - half;
+            if abs(end_fore) >= limit {
+                done_fore = true;
+                fore = way[i];
+            }
+        }
+        if done_back && done_fore {
+            break;
+        }
+    }
+    let end = select(end_fore, end_back, back < fore);
+    let good = (end < 0.0) != (m - half < 0.0);
+    let edge = select(0.0, 0.5 - min(back, fore) / (back + fore), good);
+    // (a dot, thinner than an edge: by how far it stands out from what is around it)
+    let around = (2.0 * (n + s + w + e) + nw + ne + sw + se) / 12.0;
+    let out = clamp(abs(around - m) / range, 0.0, 1.0);
+    let dot_of = (3.0 - 2.0 * out) * out * out;
+    return pos + across * max(edge, 0.75 * dot_of * dot_of);
+}
+
 // ---------------------------------------------------------------- sharpening
 
 @fragment
@@ -408,8 +512,14 @@ fn fs_sharpen(@builtin(position) at: vec4f) -> @location(0) vec4f {
     let ex = exposure();
     let here = textureLoad(src, p, 0);
     let e = squeeze(here.xyz, ex);
-    // (a pixel that has seen few frames is rough enough: the sharpening comes with their number)
-    let seen = clamp(abs(here.w) * 0.2, 0.2, 1.0);
+    // (a pixel that has seen few frames is rough enough, sharpened it flickers: the sharpening comes with their number)
+    let frames = floor(abs(here.w));
+    let few = clamp((FEW - frames) / (FEW - 1.0), 0.0, 1.0);
+    if few > 0.0 {
+        let c = textureSampleLevel(src, smp, along_edge(at.xy, ex), 0.0).xyz;
+        return vec4f(mix(here.xyz, c, few), 1.0);
+    }
+    let seen = clamp((frames - 1.0) / 7.5, 0.0, 1.0);
     let b = squeeze(textureLoad(src, clamp(p + vec2i(0, -1), vec2i(0), top), 0).xyz, ex);
     let d = squeeze(textureLoad(src, clamp(p + vec2i(-1, 0), vec2i(0), top), 0).xyz, ex);
     let f = squeeze(textureLoad(src, clamp(p + vec2i(1, 0), vec2i(0), top), 0).xyz, ex);

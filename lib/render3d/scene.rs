@@ -2786,9 +2786,10 @@ impl Scene {
                 need.main[run.double as usize][run.class.index().min(1)][run.mirrored as usize] = true;
             }
         }
+        let mip_bias = self.temporal.mip_shift(&self.camera, r.depth.as_ref().map_or(0, |d| d.height()));
         let fr = crate::look::Frame { camera: &self.camera, sun: &self.sun, origin: self.origin, time: self.time, viewmodel: self.viewmodel.is_some(),
                                       tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need,
-                                      temporal: self.temporal.on, turn: self.temporal.turn(), mip_bias: if self.temporal.on { self.temporal.settings.mip_bias } else { 0.0 },
+                                      temporal: self.temporal.on, turn: self.temporal.turn(), mip_bias,
                                       plants: self.terrain.is_some() && self.plants.as_ref().is_some_and(|p| p.wanted()), far: self.far.is_some() };
         crate::look::prepare(&mut self.look, r, &fr, &mut lights)?;
         if let Some(t) = &mut self.terrain {
