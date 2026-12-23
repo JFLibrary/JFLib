@@ -927,7 +927,7 @@ const BISON: Werte = Werte {
     vor: 23.5,
     zurueck: 4.5,
     anzug: 2.0,
-    kraft: 12.0,
+    kraft: 12.6,
     drehzahl: [600.0, 1900.0],
     turm_tempo: 16.0 * GRAD,
     rohr_tempo: 8.0 * GRAD,
