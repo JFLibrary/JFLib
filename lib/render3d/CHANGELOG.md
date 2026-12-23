@@ -47,7 +47,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (engine wave L2) Impostors of the style-1 picture are drawn as coverage first and then lit once per pixel (0.85 -> 0.35 ms on the heath of game 2's training area); smoke's sort and its passes over the picture run only with a puff in view (0.17 -> 0.03 ms without); `prepare` allocates nothing per posed figure
 - Anti-aliasing over time keeps its history while the view turns: what was uncovered is told by the depths, not by the motion on the screen, so thin bars no longer come and go. Smoke marks its own motion. `Scene::set_temporal_cut` also starts the phases anew
 - Anti-aliasing over time while things move: a pixel that moves keeps 4 frames instead of 8 (`Temporal::moving`), what lies outside the colours around it for three frames in a row is gone (`row_moving`, new, with `row_still`), a pixel beside something nearer that goes another way over the picture keeps two, the sharpening comes with the number of frames, and the textures' finer mip levels (`mip_bias`) are for a camera that stands (`mip_moving`, new: 0 while it moves). Running, open ground flickered 2.7 times as much as with FXAA; now as little, and as sharp as standing
-- A pixel that has seen fewer than four frames is smoothed along its edges within the one frame, as FXAA does: with few frames a second, or a quick turn, every outline was a stair
+- A pixel that has seen one or two frames is smoothed along its edges within the one frame, as FXAA does: with few frames a second, or a quick turn, every outline was a stair
 - The clouds have no noise of each pixel's own any more: while the view turned, their edges fell into a pattern of dots
 
 ### Fixed

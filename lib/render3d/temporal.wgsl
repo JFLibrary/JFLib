@@ -113,8 +113,9 @@ const NEARER_BY: f32 = 0.02;
 // hundredths of a pixel: at its outline the nearest of the 3 x 3 was the figure in one frame and the ground in the next, as the frame's
 // shift had it, and each change threw the pixel's history away)
 const BY_ITSELF: f32 = 0.25;
-// a pixel that has seen fewer frames than this is smoothed along its edges, one with a single frame wholly (along_edge)
-const FEW: f32 = 4.0;
+// a pixel that has seen fewer frames than this is smoothed along its edges, one with a single frame wholly, with two by half (along_edge).  (Up to
+// three frames the blades of a thicket lost a sixth of their fine detail)
+const FEW: f32 = 3.0;
 
 // ---------------------------------------------------------------- what moved
 
@@ -500,7 +501,7 @@ fn along_edge(at: vec2f, ex: f32) -> vec2f {
     let around = (2.0 * (n + s + w + e) + nw + ne + sw + se) / 12.0;
     let out = clamp(abs(around - m) / range, 0.0, 1.0);
     let dot_of = (3.0 - 2.0 * out) * out * out;
-    return pos + across * max(edge, 0.75 * dot_of * dot_of);
+    return pos + across * max(edge, 0.6 * dot_of * dot_of);
 }
 
 // ---------------------------------------------------------------- sharpening

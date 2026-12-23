@@ -6456,7 +6456,19 @@ Der Nutzer am 23.12.2026: „mittlerweile ist es fast unspielbar geworden … fu
 der Wald, alles was sich bewegt“, und beim Schießen „wackelt das ganze Bild“. Die Prüfungen bis dahin sahen das stehende oder langsam gehende Bild an, ohne Fenster und
 mit vollen 82 Bildern je Sekunde; dort war fast nichts davon zu sehen.
 
-**Woran es lag.**
+**Die Hauptursache: der Bildtakt (`takt.rs`).** Er wählt, bei jedem wievielten Wechsel der Anzeige ein Bild kommt, nach dem, was die Bilder kosten. Fünf langsame
+unter den letzten 48 (Nachladen, ein Build nebenher) schickten ihn alle acht Bilder eine Stufe hinauf, bis an die Grenze von zwölf Wechseln; hinunter ging es eine Stufe
+je 90 Bilder, bei 14 Bildern je Sekunde also alle sechs Sekunden. Und wenige Bilder haben je mehr Schritte des Spiels nachzuholen, waren also teurer: Das hielt ihn oben.
+Gemessen im Fenster auf dem Übungsplatz: **13 bis 18 Bilder je Sekunde**, bei 25 ms Prozessor und 16 ms Grafikkarte je Bild; im Spiel der Zahlen (`--test takt`) fällt ein
+ruhiges Spiel mit 82 Bildern durch sechs langsame Bilder alle drei Sekunden dauerhaft auf 22. Bei so wenigen Bildern steht jedes vier- bis zwölfmal so lange, und fast kein Pixel
+hat eine Vergangenheit, die passt: alles Bewegte ist verwischt, treppig und unruhig. Ohne Fenster gibt es keinen Bildtakt; darum sah es keine Prüfung.
+
+Jetzt zählt nur die letzte Sekunde (und nur, was seit der letzten Änderung kam), ein Fünftel der Bilder darf zu spät sein, die Schritte des Spiels zählen für sich
+(`gebraucht_mit`: ein früheres Bild hat weniger davon), und der Takt geht in einem Zug dorthin, wo es passt, nach einer halben Sekunde auch hinunter. Hält ein kürzerer Takt
+nicht, wartet der nächste Versuch länger (bis 6 s). Eine Grafikkarte, die mangels Arbeit ihren Takt senkt, braucht je Bild länger, als sie müsste: Ist nur sie knapp darüber, wird
+es versucht. Dasselbe Spiel der Zahlen: 78 statt 22 Bilder je Sekunde.
+
+**Was dazukam.**
 
 | Was man sah | Warum | Jetzt |
 |---|---|---|
@@ -6466,5 +6478,5 @@ mit vollen 82 Bildern je Sekunde; dort war fast nichts davon zu sehen.
 | Ein Schuss schüttelt das ganze Bild | Kamerazittern (Leopard 10 Umkehrungen, 24 Pixel; Puma 19 Umkehrungen) und ein Rückstoß der Handwaffe, der je Takt sprang | Ein einziger Stoß, der ausläuft (`ruck`); Handwaffe 1,0 statt 4,1 Pixel je Bild |
 
 **Prüfungen.** `render3dtest --test temporal` (Teile `swinging`, `clouds`, `thicket`; `--part NAME,..` nur diese) und `game2 --test handwaffen,panzer` fallen mit dem alten
-Stand durch. `game2 --bewegung DIR [--nur schwenk_schnell,..] [--rate 41,82.5]` hält jedes Bild ohne Fenster gegen eine Referenz aus vielen Stellen je Pixel;
+Stand durch, `game2 --test takt` mit neun Prüfungen. `game2 --bewegung DIR [--nur schwenk_schnell,..] [--rate 41,82.5]` hält jedes Bild ohne Fenster gegen eine Referenz aus vielen Stellen je Pixel;
 `game2 --mitschnitt DIR --stumm` spielt sich selbst im echten Fenster, behält die Bilder und sagt, wie viele es je Sekunde sind und was sie kosten.

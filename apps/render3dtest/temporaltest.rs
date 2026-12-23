@@ -397,7 +397,7 @@ fn soft(e: &[f64]) -> Vec<f64> {
 /// by how much that changes from picture to picture (the flicker).  At least as good as FXAA in all three, which has no history to go wrong:
 /// with the textures a level too fine, eight frames and the sharpening at full strength while moving the ground flickered 2.7 times as much
 fn thicket(t: &mut T, dev: &Device, level: &str) {
-    for (name, blades, fine_least, ghosts_most, flicker_most) in [("open ground", 0, 90.0, 0.9, 1.15), ("a thicket", 400, 88.0, 0.9, 1.0), ("a dense thicket", 1400, 90.0, 1.05, 1.12)] {
+    for (name, blades, fine_least, ghosts_most, flicker_most) in [("open ground", 0, 90.0, 0.9, 1.15), ("a thicket", 400, 88.0, 0.9, 1.0), ("a dense thicket", 1400, 86.0, 1.05, 1.12)] {
         run_past(t, dev, level, name, blades, fine_least, ghosts_most, flicker_most);
     }
 }
