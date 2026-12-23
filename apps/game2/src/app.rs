@@ -295,7 +295,7 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
 
 /// what stands in the two rows on the park's concrete: what drives by itself
 fn auf_dem_hof(a: Art) -> bool {
-    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a) && !crate::kranplatz::nur_dort(a) && !a.slt()
+    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a) && !crate::kranplatz::nur_dort(a) && !crate::bergeplatz::nur_dort(a) && !a.slt()
 }
 
 /// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
@@ -427,7 +427,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     // ---- the model list (2026-12-22), after all the others for the same reason: they stay where they stand, also in the fight
     let mut linie = game2_core::flugplatz::LINIE[3] - 4.0;
     let mut stellung = 0.0;
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !crate::raeumplatz::nur_dort(*a) && !crate::kranplatz::nur_dort(*a)) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !crate::raeumplatz::nur_dort(*a) && !crate::kranplatz::nur_dort(*a) && !crate::bergeplatz::nur_dort(*a)) {
         // (a jet on the flight line, beside the one before it)
         if art.jet().is_some() {
             let halb = s.gefecht.as_ref().and_then(|g| g.bau[art.nr()].luft.as_ref().and_then(|f| f.jet.as_ref()).map(|j| j.spitze.x.abs())).unwrap_or(6.0);
@@ -472,6 +472,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     // (then the crane with what one can try it on)
     crate::kranplatz::hinstellen(s, &hat);
     crate::schwertransport::hinstellen(s, &hat);
+    crate::bergeplatz::hinstellen(s, &hat);
 }
 
 /// a lorry of its own on the heavy apron, behind it the supply trailer, loaded, its eye half a metre behind the hook: V, and it goes

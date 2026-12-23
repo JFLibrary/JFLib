@@ -356,11 +356,14 @@ impl Gefecht {
                 ort.y += 38.0;
             }
             let (seite, bereit) = (self.panzer[i].seite, self.panzer[i].zug.as_ref().is_some_and(|z| z.von_anfang));
-            let offen = self.panzer[i].offen_da;
+            let (offen, panne) = (self.panzer[i].offen_da, self.panzer[i].panne);
             self.panzer[i] = Panzer::neu(sim, dinge, &self.bau[art.nr()], i, ort, gier);
             self.panzer[i].seite = seite;
             self.panzer[i].hinstellen(bereit);
             (self.panzer[i].offen, self.panzer[i].offen_da) = (offen, offen);
+            if panne {
+                self.panzer[i].liegenbleiben();
+            }
             if let Some(f) = self.panzer[i].flug.as_mut().filter(|_| luft) {
                 f.in_der_luft();
             }

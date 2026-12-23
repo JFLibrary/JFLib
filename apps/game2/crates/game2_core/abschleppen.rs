@@ -21,7 +21,7 @@ use alloc::vec::Vec;
 use physics::math::{atan2, clamp, sincos, sqrt};
 use physics::{Filter, Iso, Joint, JointId, JointKind, Quat, Shape, Simulation, Vec3};
 
-use crate::bauart::{Antrieb, Bauart, Gelenk, ACHSEN};
+use crate::bauart::{Antrieb, Bauart, Gelenk, Teil, ACHSEN};
 use crate::daten::Daten;
 use crate::gefecht::Gefecht;
 use crate::panzer::{hin, Befehl, Ende, Panzer, Platz, VORN};
@@ -265,6 +265,8 @@ pub struct Anfahrt {
     pub grund: Option<Nein>,
     /// so far it still has to go back (+) or ahead (-) until the axle is in reach, so far its tail has to the left (+), so askew they stand
     pub rest: f64,
+    /// how far the axle is behind the arm's bolt
+    pub weit: f64,
     pub seite: f64,
     pub winkel: f64,
     /// what would lie on the fork, what the whole weighs (kg); the middle of its front axle in the world
@@ -318,6 +320,17 @@ impl Panzer {
     /// who drives it holds it with the brake: its arm or its winch works
     pub fn hubarm_haelt(&self) -> bool {
         self.hubarm.as_ref().is_some_and(|h| h.arbeitet())
+    }
+
+    /// its motor is dead, a tyre flat: it waits for the recovery lorry, and does again when all are put up anew
+    pub fn liegenbleiben(&mut self) {
+        self.panne = true;
+        for (m, t) in self.bau.module.iter().zip(self.schaden.teile.iter_mut()) {
+            if m.teil == Teil::Motor {
+                *t = 0.0;
+            }
+        }
+        self.schaden.reifen |= 1;
     }
 
     /// the slide, the arm, its section
@@ -553,7 +566,7 @@ impl Gefecht {
             (rest == 0.0 && ((hb.gabel(s).y - a.y).abs() > 0.02 || unten > a.y + 0.01 || a.y + 0.6 * HUB > hb.gabel([0.0, VIERTEL, s[2]]).y)).then_some(Nein::Hoehe)
         });
         let ruht = q.tempo(sim).abs() < 0.3;
-        Some(Anfahrt { wer: k, grund, rest, seite: a.x, winkel, kg: q.vorderlast(sim), ganz: q.gewicht(), achse, passt: grund.is_none() && rest == 0.0 && a.x.abs() < DANEBEN && winkel.abs() < SCHRAEG && ruht })
+        Some(Anfahrt { wer: k, grund, rest, weit, seite: a.x, winkel, kg: q.vorderlast(sim), ganz: q.gewicht(), achse, passt: grund.is_none() && rest == 0.0 && a.x.abs() < DANEBEN && winkel.abs() < SCHRAEG && ruht })
     }
 
     /// how low the fork may lie so far behind the bolt (the vehicle's frame): the arm a hand's breadth over the ground all along
