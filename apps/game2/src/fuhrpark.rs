@@ -60,7 +60,7 @@ fn vorlage(name: &str) -> bool {
     name.starts_with("vorlage_")
 }
 const TEXEL_VORLAGE: u32 = 1024;
-/// the levels of detail of its 50,000 triangles: how far the surface may be off (m).  Each is shown where that is less than UNSICHTBAR lines of a
+/// the levels of detail of a weapon with it, 50,000 triangles: how far the surface may be off (m).  Each is shown where that is less than UNSICHTBAR lines of a
 /// view of 1080
 const STUFEN_VORLAGE: [f64; 5] = [0.0003, 0.0008, 0.0022, 0.006, 0.016];
 const UNSICHTBAR: f64 = 0.7;
@@ -1048,7 +1048,8 @@ impl Modell {
                 let mut vor = dreiecke;
                 // (Munster: cards of leaves are not joined into fewer: their far picture comes early)
                 let karten = doc.materials.get(z.stoff).is_some_and(|m| pflanze(&m.name));
-                let fein = doc.materials.get(z.stoff).is_some_and(|m| vorlage(&m.name));
+                // (and our own sight on such a weapon by the same measure: a mesh of its own, small as it is)
+                let fein = doc.materials.iter().any(|m| vorlage(&m.name));
                 if fein {
                     let b = g.bounds().map_or(0.0, |b| (b.max - b.min).length());
                     let farbe = farben[z.stoff].get_or_insert_with(|| farbe_klein(doc, ordner, z.stoff));
@@ -1067,7 +1068,7 @@ impl Modell {
                             continue;
                         }
                         let unter = (UNSICHTBAR * b / (1080.0 * ab)).min(4.0) as f32;
-                        if unter <= WEG {
+                        if unter <= 0.1 * WEG {
                             break;
                         }
                         stufen.push((Roh { stoff: z.stoff, p: s.mesh.positions_f32(), n: s.mesh.normals_f32(), uv: s.mesh.uvs_f32(), ix: s.mesh.indices.clone() }, unter));
@@ -1104,6 +1105,13 @@ impl Modell {
         let mut gruppen = Vec::new();
         // (Munster: a tank's groups are from a link of 73 cm to a hull of 7 m; the shares of STUFEN and WEG are those of a car of 4 m)
         let klein = f.ordner.rsplit('/').next().is_some_and(ist_panzer);
+        // (Munster: a weapon after J4FF's model goes as a whole, its sight not before its barrel)
+        let laenge = |teile: &mut dyn Iterator<Item = &FertigTeil>| {
+            let mut k = [(f32::MAX, f32::MIN); 3];
+            teile.flat_map(|t| &t.voll.p).for_each(|p| (0..3).for_each(|i| k[i] = (k[i].0.min(p[i]), k[i].1.max(p[i]))));
+            k.iter().map(|(a, b)| b - a).fold(0.0, f32::max)
+        };
+        let ganz = f.doc.materials.iter().any(|m| vorlage(&m.name)).then(|| laenge(&mut f.gruppen.iter().flat_map(|g| &g.1)));
         for (name, liste) in &f.gruppen {
             let mut teile = Vec::new();
             let ecken = || liste.iter().flat_map(|t| t.voll.p.iter());
@@ -1125,7 +1133,8 @@ impl Modell {
                 for (ix, unter) in &t.stufen {
                     lods.push(Lod { mesh: Some(r.add_mesh_level(voll, &netz(ix)).map_err(e)?), below: *unter * massstab });
                 }
-                lods.push(Lod { mesh: None, below: WEG * massstab });
+                let weg = ganz.map_or(massstab, |g| laenge(&mut core::iter::once(t)) / g.max(1e-3));
+                lods.push(Lod { mesh: None, below: WEG * weg });
                 r.set_lods(voll, &lods).map_err(e)?;
                 teile.push((voll, t.voll.stoff));
             }
