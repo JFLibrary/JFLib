@@ -70,6 +70,28 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> Result<(), String> {
             hin(s, a, r[0] - 12.0, r[1], OST);
             einsteigen(s, a);
         }
+        // (the EFA lies along the bridge: two of them couple end to end, one alone is the ferry)
+        1 if art == Art::Efa => {
+            aufs_wasser(s, a, 930.0, Z, OST);
+            aufs_wasser(s, b, 930.0 + teilung + 1.2, Z + 0.7, OST + 0.04);
+            einsteigen(s, b);
+        }
+        3 if art == Art::Efa => {
+            let x = w + 0.5 * teilung + 2.6;
+            aufs_wasser(s, a, x, Z, OST);
+            einsteigen(s, a);
+            lauf(s, 60, &ruhe);
+            s.tick(&Eingabe { auf: true, ..ruhe });
+            bis(s, 60.0, &ruhe, |s| glied(s, a).rampen[1].liegt() && glied(s, a).rampen[0].ausgelegt()).ok_or("die Rampen liegen nicht")?;
+            let l = leopard(s)?;
+            hin(s, l, w - 24.0, Z, OST);
+            einsteigen(s, l);
+            if !fahren(s, l, &[[w - 10.0, Z], [x, Z]], 1.6, 70.0, |_| {}) {
+                return Err(String::from("der Leopard 2 kommt nicht auf die Fähre"));
+            }
+            lauf(s, 120, &Eingabe { bremse: true, ..ruhe });
+            einsteigen(s, a);
+        }
         1 => {
             aufs_wasser(s, a, 942.0, Z, 0.0);
             aufs_wasser(s, b, 942.0 + teilung + 1.2, Z + 0.7, 0.08);
@@ -187,12 +209,12 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
     }
     if f.will(&name("5_faehre")) {
         stellen(&mut st.s, 10 * nr + 3)?;
-        let b = m[1];
+        let (b, los) = if art == Art::Efa { (a, Eingabe { vor: 1.0, ..ruhe }) } else { (m[1], Eingabe { seite: 1.0, laufen: true, ..ruhe }) };
         let o = (wo(&st.s, a) + wo(&st.s, b)) * 0.5;
         f.von(&mut st, &name("5_faehre_ufer"), ueber(o.x - 13.0, 4.5, o.z + 17.0), ueber(o.x - 1.0, 1.2, o.z), 55.0)?;
         st.tick(&Eingabe { auf: true, ..ruhe }, zeit())?;
         weiter(&mut st, 7.0, &ruhe)?;
-        weiter(&mut st, 16.0, &Eingabe { seite: 1.0, laufen: true, ..ruhe })?;
+        weiter(&mut st, 16.0, &los)?;
         let o = (wo(&st.s, a) + wo(&st.s, b)) * 0.5;
         f.von(&mut st, &name("5_faehre_fahrt"), ueber(o.x + 15.0, 3.0, o.z + 14.0), ueber(o.x, 1.4, o.z), 50.0)?;
         f.von(&mut st, &name("5_faehre_oben"), ueber(o.x + 2.0, 30.0, o.z + 20.0), ueber(o.x, 0.0, o.z), 45.0)?;
@@ -223,8 +245,12 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
         f.von(&mut st, &name("7_bruecke_rampe"), ueber(we - 11.0, 3.1, Z + 4.0), ueber(we + 9.0, 0.9, Z), 55.0)?;
         f.von(&mut st, &name("7_bruecke_auge"), ueber(we + 6.0, 2.75, Z + 0.4), ueber(os, 1.2, Z), 62.0)?;
         f.von(&mut st, &name("7_bruecke_wasser"), ueber(mitte + 6.0, 1.3, Z + 21.0), ueber(mitte - 6.0, 0.8, Z), 58.0)?;
-        // ---- the tank over it
-        let weg: Vec<[f64; 2]> = [-14.0, -4.0, 6.0, 14.0, 22.0, 30.0].into_iter().map(|d| [we + d, Z]).chain([[mitte, Z]]).collect();
+        // ---- the tank over it, in the row's own line
+        let p = st.s.gefecht.as_ref().and_then(|g| g.schwimm.plan.as_ref()).map_or(Vec::new(), |p| p.wer.clone());
+        let (Some(&von), Some(&bis_da)) = (p.first(), p.last()) else { return Err(String::from("keine Reihe")) };
+        let (von, bis_da) = (wo(&st.s, von), wo(&st.s, bis_da));
+        let linie = |x: f64| [x, von.z + (x - von.x) * (bis_da.z - von.z) / (bis_da.x - von.x)];
+        let weg: Vec<[f64; 2]> = [-14.0, -4.0, 6.0, 14.0, 22.0, 30.0].into_iter().map(|d| linie(we + d)).chain([linie(mitte)]).collect();
         let da = fahren(&mut st.s, l, &weg, 3.2, 60.0, |_| {});
         if !da {
             out(&format!("FAIL der Leopard 2 kommt nicht bis zur Mitte (x = {:.1})\n", wo(&st.s, l).x));

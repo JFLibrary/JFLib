@@ -251,6 +251,11 @@ impl Angaben {
         if ende > 1 { self.umriss[0] } else { 0.5 * self.teilung }
     }
 
+    /// half the width of its road, from the road's middle
+    pub fn strasse(&self) -> f64 {
+        self.deck.first().map_or(0.0, |(m, h)| if self.quer { h.z - (m.z - self.mitte).abs() } else { h.x - m.x.abs() })
+    }
+
     /// a place on the road's line, so far out of its middle at an end
     pub fn bahn(&self, ende: usize, weit: f64) -> Vec3 {
         Vec3::new(0.0, self.hoehe, self.mitte) + self.raus(ende) * weit
