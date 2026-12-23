@@ -1,0 +1,27 @@
+// (Munster) Bleche und innere Teile des Sanitätswagens mit drei Achsen (PANZER.md), in Millimetern: Kabine und Abteil halten Gewehrmunition und
+// Splitter.  Die geneigten Flanken sind zwei Stufen.  Es gibt keine Munition an Bord.  (0.1: innen offen)
+let KOERPER = [
+  // ---- die Stoßstange, der Motor unter der Kabine
+  {gruppe: "wanne", art: "xz", von: 0.620, bis: 0.950, punkte: [[-1.200, 3.030], [1.200, 3.030], [1.200, 3.230], [0.980, 3.440], [-0.980, 3.440], [-1.200, 3.230]], platten: ["Stoßstange", "Stoßstange", "Stoßstange", "Stoßstange", "Stoßstange", "Stoßstange"], dicke: [6, 6, 8, 8, 8, 6], seite: 6, seitenname: "Stoßstange"},
+  {gruppe: "wanne", art: "zy", von: -0.260, bis: 0.260, punkte: [[1.780, 0.660], [2.860, 0.660], [2.860, 0.955], [1.780, 0.955]], platten: ["Motorblock", "Motorblock", "Motorblock", "Motorblock"], dicke: [8, 12, 8, 12], seite: 12, seitenname: "Motorblock"},
+  // ---- die Kabine: unten zwischen den Vorderrädern, darüber bis zum Knick, oben in zwei Stufen
+  {gruppe: "wanne", art: "zy", von: -0.520, bis: 0.520, punkte: [[1.685, 0.960], [3.180, 0.960], [3.180, 1.240], [1.685, 1.240]], platten: ["Boden", "Kühlergrill", "offen", "offen"], dicke: [14, 6, 0.1, 0.1], seite: 8, seitenname: "Radkasten"},
+  {gruppe: "wanne", art: "zy", von: -1.110, bis: 1.110, punkte: [[1.685, 1.240], [3.180, 1.240], [2.730, 1.930], [1.685, 1.930]], platten: ["Boden", "Bug", "offen", "offen"], dicke: [12, 12, 0.1, 0.1], seite: 12, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -1.110, bis: 1.110, punkte: [[0.060, 0.960], [1.685, 0.960], [1.685, 1.930], [0.060, 1.930]], platten: ["Boden", "offen", "offen", "offen"], dicke: [14, 0.1, 0.1, 0.1], seite: 12, seitenname: "Mannschaftstür"},
+  {gruppe: "wanne", art: "zy", von: -1.060, bis: 1.060, punkte: [[0.060, 1.930], [2.730, 1.930], [2.445, 2.325], [0.060, 2.325]], platten: ["offen", "Frontscheibe", "offen", "offen"], dicke: [0.1, 12, 0.1, 0.1], seite: 12, seitenname: "Türfenster"},
+  {gruppe: "wanne", art: "zy", von: -0.970, bis: 0.970, punkte: [[0.060, 2.325], [2.445, 2.325], [2.160, 2.720], [0.060, 2.720]], platten: ["offen", "Frontscheibe", "Dach", "offen"], dicke: [0.1, 12, 8, 0.1], seite: 12, seitenname: "Türfenster"},
+  // ---- das Abteil: unten der Trog zwischen den Rädern, darüber bis zum Knick, oben in zwei Stufen
+  {gruppe: "wanne", art: "zy", von: -0.720, bis: 0.720, punkte: [[-3.280, 0.960], [0.060, 0.960], [0.060, 1.200], [-3.280, 1.200]], platten: ["Boden", "offen", "offen", "Hecktür"], dicke: [12, 0.1, 0.1, 12], seite: 10, seitenname: "Radkasten"},
+  {gruppe: "wanne", art: "zy", von: -1.210, bis: 1.210, punkte: [[-3.280, 1.200], [0.120, 1.200], [0.120, 1.990], [-3.280, 1.990]], platten: ["Radkasten", "Stirnwand", "offen", "Hecktür"], dicke: [8, 10, 0.1, 12], seite: 12, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.140, bis: 1.140, punkte: [[-3.280, 1.990], [0.120, 1.990], [0.120, 2.390], [-3.280, 2.390]], platten: ["offen", "Stirnwand", "offen", "Hecktür"], dicke: [0.1, 10, 0.1, 12], seite: 12, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -0.980, bis: 0.980, punkte: [[-3.280, 2.390], [0.120, 2.390], [0.120, 2.680], [-0.060, 2.800], [-2.860, 2.800], [-3.280, 2.540]], platten: ["offen", "Stirnwand", "Dach", "Dach", "Dach", "Hecktür"], dicke: [0.1, 10, 8, 8, 8, 12], seite: 12, seitenname: "Seitenwand"},
+  // ---- darunter: der Rahmen, links und rechts die Kästen, links mit dem Tank
+  {gruppe: "wanne", art: "zy", von: -0.430, bis: 0.430, punkte: [[-3.280, 0.480], [1.780, 0.480], [1.780, 0.800], [-3.280, 0.800]], platten: ["Rahmen", "Rahmen", "Rahmen", "Heckträger"], dicke: [6, 6, 6, 6], seite: 6, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: 0.740, bis: 1.180, punkte: [[-0.480, 0.560], [1.560, 0.560], [1.560, 0.955], [-0.480, 0.955]], platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.180, bis: -0.740, punkte: [[-0.480, 0.560], [1.560, 0.560], [1.560, 0.955], [-0.480, 0.955]], platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Staukasten"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.250, 0.670, 1.800], hi: [0.250, 0.945, 2.840]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.180, 0.490, 0.820], hi: [0.180, 0.780, 1.620]},
+  {name: "tank", gruppe: "wanne", lo: [0.760, 0.580, -0.440], hi: [1.160, 0.935, 0.480]},
+]

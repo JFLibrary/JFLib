@@ -1,0 +1,40 @@
+// (Munster) Das Innere des Sanitätswagens mit drei Achsen: vorn der Platz des Fahrers, dahinter tiefer der helle Raum mit zwei Sitzen, links die weißen
+// Schienen der Trage; auf den Borden über den Rädern Taschen, Sauerstoff, der Monitor, darüber Schränke, an der Decke Leuchten.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("sani_teile.jfs")
+let V = import("sani_werkzeug.jfs")
+let M = import("sani_dreiachs_masse.jfs")
+let K = import("sani_dreiachs_karosse.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+let HELL = S.HELL
+let GRAU = S.GRAU
+
+fn vorn() { return V.fuehrerhaus({h: M.INSASSEN[0], boden: K.BODEN_V, b: 0.980, brett: [2.470, 2.640, 1.905], konsole: [1.700, 1.638, 0.200]}) }
+fn hinten() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let nah = fn(liste, f, vor) { for q in S.hin(liste, f) { add(q.m, q.mat, "${vor} ${q.name}") } }
+  let a = M.GELENKE[5].ort
+  nah(S.schienen(a[2] - M.GELENKE[5].bis - 0.105, a[2] + 0.130, a[1] - 0.060 - K.BODEN_H, HELL), fn(m) { return m.move(a[0], a[1] - 0.060, 0) }, "trage")
+  for k in 2..4 { let h = M.INSASSEN[k]; nah(S.klappsitz([0, h[1], 0], K.BODEN_H), fn(m) { return m.rotate_y(h[3]).move(h[0], 0, h[2]) }, "sani ${k - 1}") }
+  // die Borde: rechts Taschen und Flaschen, links Monitor und Decken; darüber an der Wand die Schränke
+  let y = K.UNTEN2 + 0.061
+  for q in [[-1.300, "lkw_man_hx_plane"], [-1.700, "sani_tuch_grau"], [-2.900, "lkw_man_hx_plane"]] { nah(S.tasche(0.340, 0.280, 0.230, q[1]), fn(m) { return m.rotate_y(90).move(-0.960, y, q[0]) }, "bord") }
+  for z in [-2.150, -2.300, -2.450] { nah(S.flasche(0.058, 0.420), fn(m) { return m.move(-1.000, y, z) }, "bord") }
+  nah(S.schrank(2.300, 0.320, 0.240, 4), fn(m) { return m.rotate_y(90).move(-1.030, 2.080, -1.600) }, "wand r")
+  nah(S.schrank(2.300, 0.320, 0.240, 4), fn(m) { return m.rotate_y(-90).move(1.030, 2.080, -1.600) }, "wand l")
+  add(geom.merge(kiste(0.800, y - 0.002, -1.450, 1.080, y + 0.240, -1.130).bevel(0.014, 2)), GRAU, "monitor")
+  add(kiste(0.794, y + 0.050, -1.410, 0.802, y + 0.205, -1.210), "panzer_optik", "monitor bild")
+  nah(S.tasche(0.420, 0.260, 0.260, "sani_tuch_oliv"), fn(m) { return m.rotate_y(90).move(0.960, y, -2.050) }, "bord")
+  nah(S.tasche(0.360, 0.300, 0.220, "lkw_man_hx_plane"), fn(m) { return m.rotate_y(90).move(0.960, y, -2.550) }, "bord")
+  nah(S.loescher(), fn(m) { return m.rotate_y(90).move(-0.560, K.BODEN_H, -3.080) }, "heck")
+  add(geom.merge(wz.rohr_durch(0.012, [[0.300, 2.620, -2.900], [0.300, 2.620, -0.300]], 8), geom.merge([geom.cylinder(0.009, 0.138, 8).move(0.300, 2.618, z) for z in [-2.750, -1.600, -0.400]])), GRAU, "haltestange")
+  for z in [-0.700, -1.700, -2.600] { nah(S.leuchte(0.60), fn(m) { return m.move(-0.150, K.DACH - 0.054, z) }, "decke") }
+  add(kiste(-0.080, K.DACH_V - 0.078, 1.900, 0.080, K.DACH_V - 0.052, 2.060).bevel(0.006, 1), "sani_leuchte", "kabinenleuchte")
+  // der Rahmen um den Durchgang vom Platz der Mannschaft nach hinten
+  add(geom.difference(kiste(-0.900, K.BODEN_H - 0.002, 0.050, 0.900, 2.600, 0.130), kiste(-0.850, 0.9, 0.0, 0.850, 2.550, 0.2)), HELL, "durchgang")
+  return t
+}
+fn teile() { return [teil(p.m, p.mat, "wanne ${p.name}") for p in vorn() + hinten()] }

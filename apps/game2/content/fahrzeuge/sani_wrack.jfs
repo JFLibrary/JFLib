@@ -52,8 +52,8 @@ fn _achse(o, i, s, y) { return bewegt(o.F.schwinge(), fn(m) { let q = m.move(o.M
 fn loecher(o, unten, oben, brand = false) {
   let t = []
   let flanke = fn(z) { return z < o.K.F.bis ? o.K.F2 : o.K.F }
-  for q in unten { let f = flanke(q[1]); t += W.an_seite(W.durchschuss(0.0155, int(q[0] * 90 + q[1] * 17) + 60, "loch flanke", SENG, brand), q[2], f.b + 0.0006, q[0], q[1]) }
-  for q in oben { let f = flanke(q[1]); t += bewegt(W.an_seite(W.durchschuss(0.0150, int(q[0] * 70 + q[1] * 23) + 90, "loch flanke oben", SENG, brand), 1, 0.0006, (q[0] - f.knick) / math.cos_deg(f.kipp), q[1]), fn(m) { let a = V.an_flanke(f, m); return q[2] > 0 ? a : a.mirror("x") }) }
+  for q in unten { let f = flanke(q[1]); t += W.an_seite(W.durchschuss(0.0155, int(q[0] * 90 + q[1] * 17) + 60, "loch flanke", SENG, brand), q[2], f.b + 0.0006 + f.get("auf", 0.0), q[0], q[1]) }
+  for q in oben { let f = flanke(q[1]); t += bewegt(W.an_seite(W.durchschuss(0.0150, int(q[0] * 70 + q[1] * 23) + 90, "loch flanke oben", SENG, brand), 1, 0.0006 + f.get("auf", 0.0), (q[0] - f.knick) / math.cos_deg(f.kipp), q[1]), fn(m) { let a = V.an_flanke(f, m); return q[2] > 0 ? a : a.mirror("x") }) }
   return t
 }
 /// Sprünge im Fenster einer linken Tür, im Bezug der Wanne; u: der Umriss des Fensters
@@ -86,7 +86,6 @@ fn beschaedigt(o) {
   let f = s.feld
   add(s.an(geom.merge([W.spruenge(f[0], f[1], f[2], f[3], s.treffer[j][0], s.treffer[j][1], 5 + j * 9, 18 - j * 3).move(0, 0, s.z + 0.0002 + j * 0.0004) for j in 0..len(s.treffer)])), SPRUNG, "spruenge")
   t += loecher(o, o.unten, o.oben)
-  for q in o.russ { t += W.an_seite(W.russ(q[0], int(q[0] * 100), "russ flanke", SENG, 1.3), q[3], (q[2] < o.K.F.bis ? o.K.F2.b : o.K.F.b) + 0.0008, q[1], q[2]) }
   // die Lampe links und ein Blaulicht zerschlagen
   let b = o.M.BLAULICHT[o.licht == "l" ? 0 : 1]
   add(geom.merge(kiste(b[0] - 0.150, b[1] - 0.052, b[2] - 0.060, b[0] - 0.040, b[1] - 0.030, b[2] + 0.060).bevel(0.004, 1), kiste(b[0] + 0.090, b[1] - 0.052, b[2] - 0.062, b[0] + 0.155, b[1] - 0.010, b[2] + 0.050).bevel(0.010, 1)), S.BLAU, "blaulicht rest")
@@ -127,7 +126,7 @@ fn ausgebrannt(o) {
   let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
   // die Hülle: links rostig, rechts steht noch Farbe unter dem Ruß; das Glas, die Dichtungen, die Lampen sind fort
   for h in o.K.haeute() { add(geom.difference(h, kiste(-3, -1, -6, 0.0, 4, 6)), ROST, "haut l"); add(geom.difference(h, kiste(0.0, -1, -6, 3, 4, 6)), VERKOHLT, "haut r") }
-  t += verbrannt(weg(k, ["haut", "vorbau", "innenhaut", "innenhaut hinten", "wischer", "grill", "grill stege", "ansaugrohr", "steckdosen", "hecktritt", "stossstange einsatz", "gitter"] + [q.name.replace("wanne ", "") for q in k if (q.name.contains("spiegel") || q.name.contains("blaulicht") || q.name.contains("strahler") || q.name.contains("licht") || q.name.contains("griffe") || q.name.contains("radlauf rand") || q.name.contains("lampe ring"))] + o.weg_brand), o.eigen)
+  t += verbrannt(weg(k, ["haut", "vorbau", "haut hinten", "trog", "innenhaut", "innenhaut mitte", "innenhaut hinten", "wischer", "grill", "grill stege", "ansaugrohr", "steckdosen", "hecktritt", "stossstange einsatz", "gitter"] + [q.name.replace("wanne ", "") for q in k if (q.name.contains("spiegel") || q.name.contains("blaulicht") || q.name.contains("strahler") || q.name.contains("licht") || q.name.contains("griffe") || q.name.contains("radlauf rand") || q.name.contains("lampe ring"))] + o.weg_brand), o.eigen)
   t += W.gefaerbt([q for q in k if q.name.contains("lampe spiegel") || q.name.contains("gitter ")], RUSS)
   t += o.brand()
   // innen: Gestelle und Federn der Sitze, das Lenkrad ohne Kranz, die Schienen, das Gestell einer Trage, Asche

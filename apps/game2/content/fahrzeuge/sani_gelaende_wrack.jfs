@@ -29,7 +29,7 @@ fn _brand() {
   t.push(teil(geom.merge(kiste(-0.670, 1.000, K.BUG - 0.022, 0.670, 1.370, K.BUG - 0.012), W.seiten(kiste(0.680, 0.950, K.BUG - 0.0225, 1.020, 1.160, K.BUG - 0.0125))), X.RUSS, "bug loch"))
   return t
 }
-fn O() { return {M: M, K: K, I: I, F: F, G: G, licht: "r", weg: [], weg_brand: ["grill grund", "lampenfeld l", "lampenfeld r"], russ: [[0.340, 1.120, 2.480, 1], [0.260, 1.000, -0.950, 1]], eigen: {}, spiegel: [K.B, 1.610, 0.965],
+fn O() { return {M: M, K: K, I: I, F: F, G: G, licht: "r", weg: [], weg_brand: ["grill grund", "lampenfeld l", "lampenfeld r"], eigen: {}, spiegel: [K.B, 1.610, 0.965],
   scheibe: {umriss: K.scheibenumriss(), an: K.an_scheibe, z: -0.004, feld: [-0.800, 0.110, 0.800, 0.760], treffer: [[0.420, 0.480, 0.030], [-0.300, 0.330, 0.024]]},
   unten: [[1.180, -1.020, 1], [1.460, -0.880, 1], [0.980, 1.000, 1], [1.180, -2.560, -1], [1.420, -0.850, -1]], oben: [[1.900, -0.860, 1], [2.220, -1.660, 1], [1.650, -2.440, 1], [2.050, -1.650, -1]],
   gang: [-0.180, -1.400], tank: 0.0, bug: 2.600, heck: K.HECK, asche: [[0.300, -1.000], [-0.350, -2.150], [0.250, -2.300]],

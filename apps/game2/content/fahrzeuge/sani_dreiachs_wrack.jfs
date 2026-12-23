@@ -1,0 +1,37 @@
+// (Munster) Die zwei Wracks des Sanitätswagens mit drei Achsen; das Gemeinsame steht in sani_wrack.jfs.
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let V = import("sani_werkzeug.jfs")
+let X = import("sani_wrack.jfs")
+let M = import("sani_dreiachs_masse.jfs")
+let K = import("sani_dreiachs_karosse.jfs")
+let I = import("sani_dreiachs_innen.jfs")
+let F = import("sani_dreiachs_fahrwerk.jfs")
+let G = import("sani_dreiachs_gelenke.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+
+fn _tueren_beschaedigt() {
+  let o = O()
+  let loch = fn(y, z) { return X.loecher(o, [[y, z, 1]], []) }
+  let t = X.an(o, "tuer l", 41, [0, 0, -1.5], loch(1.620, 2.250) + loch(1.480, 1.900) + X.fenstersprung(o, K.tuerplan(0).fenster, 2.050, 2.240, 7))
+  t += X.an(o, "tuer hl", 0, [0, 0, 0], loch(1.780, 0.950) + loch(1.300, 0.480))
+  t += X.an(o, "tuer r", 0) + X.an(o, "hecktuer l", 118, [0, 0, 1.0]) + X.an(o, "hecktuer r", 72)
+  return t
+}
+fn _tueren_ausgebrannt() { let o = O(); return X.tuer_verbrannt(o, "tuer l", 55, [0, 0, -4.0], X.ROST) + X.tuer_verbrannt(o, "tuer hl", 34, [0, 0, -2.0], X.VERKOHLT) + X.tuer_verbrannt(o, "hecktuer l", 104, [0, 0, -2.0], X.ROST) }
+/// vom Grill hängen drei Stege
+fn _brand() {
+  let z = K.NASE[0]
+  let g = [cage.box(1.960, 0.014, 0.026, 26, 1, 1).mesh(0).move(0, 1.030 + 0.070 * q, z - 0.020).soft_move([0.50 - 0.6 * q, 1.030 + 0.070 * q, z], 0.60, [0, -0.050, -0.014]) for q in 0..3]
+  return [teil(W.hart(geom.merge(g + [kiste(-0.990, 0.992, z - 0.040, -0.968, 1.222, z), kiste(0.968, 0.992, z - 0.040, 0.990, 1.222, z)])), X.STAHLB, "grill")]
+}
+fn O() { return {M: M, K: K, I: I, F: F, G: G, licht: "r", weg: [], weg_brand: [], eigen: {}, spiegel: [K.B, 1.960, 2.700],
+  scheibe: {umriss: K.scheibenumriss(), an: K.an_scheibe, z: -0.004, feld: [-0.880, 0.130, 0.880, 0.840], treffer: [[0.460, 0.550, 0.030], [-0.360, 0.380, 0.024]]},
+  unten: [[1.700, 1.520, 1], [1.550, -0.880, 1], [1.780, -1.500, 1], [1.420, -2.450, 1], [1.500, -1.500, -1], [1.650, 1.420, -1]], oben: [[2.300, -0.500, 1], [2.480, -1.700, 1], [2.250, -2.550, 1], [2.350, -1.600, -1]],
+  gang: [-0.300, -2.050], tank: 0.4, bug: 3.200, heck: K.HECK, asche: [[0.300, -0.500], [-0.250, -2.900], [0.350, -2.200]],
+  tueren_beschaedigt: _tueren_beschaedigt, tueren_ausgebrannt: _tueren_ausgebrannt, brand: _brand} }
+fn wrack(zustand) {
+  let t = zustand == "beschaedigt" ? X.beschaedigt(O()) : X.ausgebrannt(O()) + X.tuer_am_boden(O(), "tuer r", -2.500, 2.600, 28)
+  return {wanne: W.umbenannt(t, "wanne"), turm: []}
+}
