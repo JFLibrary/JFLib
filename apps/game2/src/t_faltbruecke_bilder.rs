@@ -66,7 +66,9 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> Result<(), String> {
             hinunter(s, a)?;
             s.tick(&Eingabe { arbeit: true, bremse: true, ..ruhe });
             bis(s, 40.0, &Eingabe { bremse: true, ..ruhe }, |s| glied(s, b).offen).ok_or("das Glied klappt nicht auf")?;
-            aufs_wasser(s, boot, wo(s, b).x, wo(s, b).z + 12.5, 0.0);
+            // (its bow a metre from the link's side: farther down the bank is too near for its stern)
+            let weit = panzer(s, b).bau.ponton.as_ref().map_or(0.0, |a| a.umriss[0]) + panzer(s, boot).bau.halb.z + 1.0;
+            aufs_wasser(s, boot, wo(s, b).x, wo(s, b).z + weit, 0.0);
             einsteigen(s, boot);
         }
         _ => {

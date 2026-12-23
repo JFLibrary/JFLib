@@ -109,10 +109,11 @@ pub fn hinweis(s: &Spiel) -> Option<Vec<Griff>> {
         let steht = p.fahrt.abs() < 0.3 && p.wasser.tiefe <= 0.0;
         return (steht && g.schwimm.plan.is_none()).then(|| alloc::vec![Griff::neu("1", "", "Brücke bauen lassen"), Griff::wort(t("selbst: über die Rampe ins Wasser"))]);
     }
-    if !q.offen {
+    // (a boat has nothing to unfold)
+    if !q.offen && !boot {
         return Some(if q.aus { alloc::vec![Griff::wort(t("Die Schwimmkörper klappen aus …"))] } else { alloc::vec![Griff::neu("B", "", "Schwimmkörper ausklappen")] });
     }
-    if !q.aus {
+    if !q.aus && !boot {
         return Some(alloc::vec![Griff::wort(t("Die Schwimmkörper klappen ein …"))]);
     }
     let mut v = Vec::new();
