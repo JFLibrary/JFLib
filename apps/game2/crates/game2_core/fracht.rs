@@ -122,7 +122,8 @@ pub const C160: Laderaum = Laderaum {
     breite: 1.575,
     nutzlast: 16_000.0,
     hoch: 2.95,
-    hoch_abwurf: 2.95,
+    // (as high as the hold is it would strike the door: t_jet.rs `ausstoss` measures it)
+    hoch_abwurf: 2.67,
     abfall: 0.0,
     rumpf_abwurf: Some([3.82, 0.65]),
     oeffnung: Some([1.5956, 0.141]),
