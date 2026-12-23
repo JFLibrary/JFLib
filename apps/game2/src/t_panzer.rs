@@ -45,6 +45,19 @@ pub fn ebene() -> Result<Spiel, String> {
     Ok(s)
 }
 
+/// a straight kilometre of slabs, 12 m wide and 16 m long, for what drives fast on wheels.  Over the plain, one box of 1.8 km, a hull that stands
+/// 30 cm clear is taken for touching it now and then (the known error of lib/physics' GJK on large boxes, docs/GAME2.md wave 1b: below a gap of
+/// about 1.5 % of the shape's reach), and from 80 km/h on such a push turned three light cars by 0.1 to 0.3 degrees; slabs of 40 x 120 m still
+/// did it to one.  A hull that really scrapes does so on these too
+fn strecke() -> Result<Spiel, String> {
+    let mut s = crate::t_spiel::nachbau_spiel()?;
+    for k in 0..70 {
+        let z = 96.0 - 16.0 * f64::from(k);
+        welt::kiste(&mut s.sim, Vec3::new(X - 6.0, -1.0, z - 16.0), Vec3::new(X + 6.0, 0.0, z));
+    }
+    Ok(s)
+}
+
 pub fn p(s: &Spiel) -> &Panzer {
     s.panzer().unwrap_or_else(|| unreachable!())
 }
@@ -59,7 +72,10 @@ fn besetzt() -> Result<Spiel, String> {
 }
 
 fn besetzt_mit(art: Art) -> Result<Spiel, String> {
-    let mut s = ebene()?;
+    besetzt_auf(ebene()?, art)
+}
+
+fn besetzt_auf(mut s: Spiel, art: Art) -> Result<Spiel, String> {
     let o = (Vec3::new(X, 0.0, 0.0), 0.0);
     s.panzer_dazu(art, o, o);
     lauf(&mut s, 60, &Eingabe::default());
@@ -94,7 +110,13 @@ pub fn run(c: &mut Ctx) {
             return;
         }
     };
-    for b in &bau {
+    // (--nur NAME,..: these kinds alone, how they drive; --alles: every failure instead of the first twelve)
+    let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
+    let dabei = |b: &Bauart| nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei() == x.as_str()));
+    for b in bau.iter().filter(|b| dabei(b)) {
+        if crate::flag("--alles") {
+            c.shown = 0;
+        }
         arten(c, b);
         if b.antrieb == Antrieb::Kette {
             kette(c, b);
@@ -103,9 +125,12 @@ pub fn run(c: &mut Ctx) {
     let mut alle = || -> Result<(), String> {
         // (the helicopters: t_flug.rs)
         // (what is pulled does not drive: t_anhaenger.rs)
-        for b in bau.iter().filter(|b| b.antrieb != Antrieb::Luft && b.gezogen.is_none()) {
+        for b in bau.iter().filter(|b| b.antrieb != Antrieb::Luft && b.gezogen.is_none() && dabei(b)) {
+            if crate::flag("--alles") {
+                c.shown = 0;
+            }
             steht(c, b.art)?;
-            fahren(c, b.art)?;
+            fahren(c, b.art, b.antrieb == Antrieb::Rad)?;
             if b.gelenke.iter().any(|g| g.nutzen == Nutzen::Sporn) {
                 sporn(c, b.art)?;
             }
@@ -114,6 +139,9 @@ pub fn run(c: &mut Ctx) {
             } else {
                 lenken(c, b.art)?;
             }
+        }
+        if nur.is_some() {
+            return Ok(());
         }
         bordstein(c)?;
         hang(c)?;
@@ -362,18 +390,22 @@ fn steht(c: &mut Ctx, art: Art) -> Result<(), String> {
     Ok(())
 }
 
-fn fahren(c: &mut Ctx, art: Art) -> Result<(), String> {
-    let mut s = besetzt_mit(art)?;
+fn fahren(c: &mut Ctx, art: Art, rad: bool) -> Result<(), String> {
+    let mut s = besetzt_auf(if rad { strecke()? } else { ebene()? }, art)?;
     let (n, w) = (art.name(), p(&s).bau.w);
     let von = lage(&s).pos;
     let mut steil = 0.0f64;
-    for _ in 0..1080 {
+    for t in 0..1080 {
         s.tick(&Eingabe { vor: 1.0, ..Eingabe::default() });
         steil = steil.max(neigung(&lage(&s)));
+        if crate::flag("--alles") && (t < 20 || t % 60 == 0) {
+            let l = lage(&s);
+            c.note(&format!("SPUR {n} {t}: x {:.3e} gier {:.3e} rollt {:.3e} v {:.2} lenkt {:.2e} feder {:?}", l.pos.x - von.x, l.rot.rotate(Vec3::Z).x, l.rot.rotate(Vec3::X).y, p(&s).tempo(&s.sim), p(&s).lenk, p(&s).ketten.iter().flat_map(|k| k.rollen.iter().take(2)).map(|r| (r.hub * 1e6) as i64).collect::<Vec<_>>()));
+        }
     }
     let (l, v) = (lage(&s), p(&s).tempo(&s.sim));
     let k = p(&s).ketten[0].tempo;
-    c.note(&format!("{n}: nach 18 s {:.1} km/h, {:.0} m weit, die Wanne nickt höchstens {steil:.1} Grad", v * 3.6, (l.pos - von).length()));
+    c.note(&format!("{n}: nach 18 s {:.1} km/h, {:.0} m weit, {:.2} m zur Seite, die Wanne nickt höchstens {steil:.1} Grad", v * 3.6, (l.pos - von).length(), l.pos.x - von.x));
     // (what drives 100 km/h needs its time)
     c.check(v > 0.85 * w.vor.min(26.0), || format!("{n} fahren: nur {:.1} m/s", v));
     c.check((l.pos.x - von.x).abs() < 0.3 && l.pos.z < von.z - 40.0, || format!("{n} fahren: nicht geradeaus: {:?}", l.pos - von));
