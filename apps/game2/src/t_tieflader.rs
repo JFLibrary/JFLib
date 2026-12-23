@@ -378,6 +378,19 @@ fn fussspitzen(s: &Spiel, boden: impl Fn(Vec3) -> f64) -> [f64; 2] {
 }
 
 fn rampen(c: &mut Ctx) -> Result<(), String> {
+    // ---- what the display is told of them: up at rest, on their way, lying; the key for the chains with nothing on the deck says so
+    let mut s = hof(&[])?;
+    lauf(&mut s, 120, &ruhe());
+    let stand = |s: &Spiel| g(s).tieflader_stand(&s.sim, TIEF).map(|b| (b.liegen, b.bewegt));
+    let oben = stand(&s);
+    taste_b(&mut s);
+    c.check(text(&s).contains("steht nichts"), || format!("B in der Zugmaschine, das Deck leer: {}", text(&s)));
+    taste_t(&mut s);
+    lauf(&mut s, 30, &ruhe());
+    let unterwegs = stand(&s);
+    lauf(&mut s, 60 * 9, &ruhe());
+    let unten = stand(&s);
+    c.check([oben, unterwegs, unten] == [Some((false, false)), Some((false, true)), Some((true, false))], || format!("die Rampen für die Anzeige (liegen, bewegt): {oben:?}, {unterwegs:?}, {unten:?}"));
     // ---- flat, before a rise, before a hollow
     for (grad, was) in [(0.0, "eben"), (3.5, "vor einem Anstieg"), (-3.5, "vor einer Senke")] {
         let mut s = crate::t_panzer::ebene()?;

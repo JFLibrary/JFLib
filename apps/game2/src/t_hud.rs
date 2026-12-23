@@ -508,7 +508,7 @@ fn tieflader(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
         s.benutzen(&format!("panzer:{k}"));
         lauf(s, 20, &slt::ruhe());
     };
-    sehen(c, "SLT leer", &mut |s| { s.tick(&Eingabe { nebel: true, ..slt::ruhe() }); Ok(()) }, &["nichts geladen", "0,0 von 70 t", "Rundumleuchten an", "Zug: "], &["verzurrt", "Bordwände"])?;
+    sehen(c, "SLT leer", &mut |s| { s.tick(&Eingabe { nebel: true, ..slt::ruhe() }); Ok(()) }, &["nichts geladen", "0,0 von 70 t", "Rundumleuchten an", "Zug: ", "oben"], &["-0,0", "klappen", "verzurrt", "Bordwände"])?;
     sehen(c, "SLT, Rampen unten", &mut |s| { slt::klappen(s, true); Ok(()) }, &["Rampen hoch", "unten"], &["Rampen herunter"])?;
     // ---- a Leopard before the ramps, on the deck, tied down
     sehen(c, "Leopard vor den Rampen", &mut |s| { hinein(s, slt::LAST); Ok(()) }, &["noch "], &["zu schwer", "verzurren"])?;
@@ -517,7 +517,19 @@ fn tieflader(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
     sehen(c, "SLT, Leopard verzurrt", &mut |s| { slt::taste_b(s); lauf(s, 10, &slt::ruhe()); Ok(()) }, &["von 70 t", "verzurrt", "Leopard 2"], &["nicht verzurrt", "lose"])?;
     sehen(c, "Tieflader mit Leopard", &mut |s| { hinein(s, slt::TIEF); Ok(()) }, &["aufgesattelt", "geladen: "], &["Bordwände", "Zum Anhängen"])?;
     // ---- on foot beside it; the rope at a wreck
-    sehen(c, "zu Fuß am Tieflader", &mut |s| { let o = slt::lage(s, slt::TIEF).transform_point(Vec3::new(2.8, 0.1, 0.0)); slt::zu_fuss(s, o); Ok(()) }, &["Rampen herunter", "losmachen"], &["Bordwände"])
+    sehen(c, "zu Fuß am Tieflader", &mut |s| { let o = slt::lage(s, slt::TIEF).transform_point(Vec3::new(2.8, 0.1, 0.0)); slt::zu_fuss(s, o); Ok(()) }, &["Rampen herunter", "losmachen"], &["Bordwände"])?;
+    // ---- the pad's stick does what the hint says, all along the trailer and behind its ramps; away from it it takes the field glasses
+    let mut da = b.da.borrow_mut();
+    let bett = da.s.gefecht.as_ref().and_then(|g| g.panzer[slt::TIEF].bau.tiefbett.as_ref()).map(|b| (b.hals[1], b.bis, b.lang)).ok_or("der Tieflader hat kein Bett")?;
+    for (x, z, dort) in [(2.8, bett.0 + 0.3, true), (3.5, 0.0, true), (0.0, bett.1 + bett.2, true), (0.0, bett.1 + bett.2 + 12.0, false)] {
+        let o = slt::lage(&da.s, slt::TIEF).transform_point(Vec3::new(x, 0.1, z));
+        slt::hinstellen(&mut da.s, o);
+        lauf(&mut da.s, 10, &slt::ruhe());
+        let sagt = crate::slt_hud::hinweis(&da.s).is_some_and(|v| v.iter().any(|g| g.tasten == "T" && g.pad == "LS_drücken"));
+        let glas = crate::app::pad_glas(&da.s);
+        c.check(sagt == dort && glas != dort, || format!("zu Fuß bei x {x:.1}, z {z:.1} am Tieflader: der Hinweis nennt den Stick {sagt}, der Stick nimmt das Fernglas {glas}"));
+    }
+    Ok(())
 }
 
 /// the recovery lorry's display (abschlepp_hud.rs): the arm folded up, on its way, the way to the axle, why it does not go, the load, the winch

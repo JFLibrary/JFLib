@@ -144,6 +144,7 @@ let SPUR_JE = [1.20, 1.20, 1.20, 1.20]        // je Achse
 let REIFEN = 0.36                             // die Breite
 let LENKEN = [1.0, 0.62, 0.0, 0.0]            // je Achse: ihr Anteil am Einschlag (1 ganz, 0 starr, -0.5 gegenläufig)
 let EINSCHLAG = 32                            // ganz, in Grad
+let GEGEN_BIS = [12, 24]                      // freiwillig, km/h: bis zum ersten lenken gegenläufige Achsen mit, ab dem zweiten stehen sie gerade
 let ANGETRIEBEN = [1, 1, 1, 1]
 let KETTENBREITE = 0.36                       // gleich REIFEN (die Panzerung liest es)
 ```
@@ -434,7 +435,7 @@ let ZIELART = "kimme"            // "fernrohr" (Strichbild mit Fallmarken), "rec
 - Was am eigenen Fahrzeug vor das Rohr kommen kann (Kran, Brücke, Plane, Luke), steht in `schussfeld.txt`, ausgerechnet aus den gebackenen Modellen:
   `game2 --schussfeld DATEI --munster WELT [--nur NAME,..]`. Dort hebt sich das Rohr von selbst darüber, sodass Schuss und Sichtlinie frei sind; wo keine Höhe frei ist, schießt es nicht. Nach einer Änderung an solchen Teilen neu rechnen.
 - `MUENDUNGEN`, `TURM_MG` und `BUG_MG` liegen am Ende ihres Rohrs, höchstens 15 cm vom Rand des Modells. Der Schuss geht von dort ins Fadenkreuz.
-- Eine neue Art mit Kanone oder MG bekommt ihre Zeile in `schussfeld.txt` (keine Ausgabe heißt: ringsum frei, dann keine Zeile). Ein Hubschrauber braucht keine;
+- Eine neue Art mit Kanone oder MG, auch ein Flugkörper auf eigenem Dreibein (sein Koffer steht daneben am Boden), bekommt ihre Zeile in `schussfeld.txt` (keine Ausgabe heißt: ringsum frei, dann keine Zeile). Ein Hubschrauber braucht keine;
   hängt seine Kanone neben dem Rumpf (`TURM_X` über 0,5 m), dreht sie von selbst kaum zum Rumpf hin.
 - Geprüft wird alles in `game2 --test visiere --munster WELT`; `game2 --visiere DATEI --munster WELT --nur NAME` schreibt die Zahlen eines Fahrzeugs: ob jede Waffe in
   14 bis 1200 m ihr Visier trifft, ob der Schuss durchs eigene Fahrzeug geht, was das Bild verdeckt.

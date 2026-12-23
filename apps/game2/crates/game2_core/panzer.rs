@@ -267,8 +267,8 @@ pub struct Auftrag {
     /// smoke; a howitzer's place to fire at
     pub nebel: bool,
     pub bogen: Option<Vec3>,
-    /// the observation head's mast out (mast.rs)
-    pub mast: bool,
+    /// the observation head's mast out (mast.rs): where its observer looks, to the left of the car's bearing (rad)
+    pub mast: Option<f64>,
 }
 
 /// whose hands are on it
@@ -411,6 +411,8 @@ pub struct Panzer {
     pub wende: f64,
     /// wheels: how far the steering is turned (radians, to the left)
     pub lenk: f64,
+    /// how much the axles steered against the front ones follow it (1 at a walk, 0 fast; Bauart::gegen_bis)
+    pub lenk_gegen: f64,
     /// what the ground lets its tyres hold (1: concrete), the player's handbrake with the steering held (0..1; fahrwerk.rs)
     pub(crate) griff_boden: f64,
     pub(crate) handbremse: f64,
@@ -600,6 +602,7 @@ impl Panzer {
             fahrt: 0.0,
             wende: 0.0,
             lenk: 0.0,
+            lenk_gegen: 1.0,
             griff_boden: 1.0,
             handbremse: 0.0,
             fussbremse: false,
@@ -1155,7 +1158,7 @@ impl Panzer {
                 r.traegt = true;
                 // the track's grip
                 // (a wheel that is steered rolls its own way)
-                let hin = if rad { l.rot.rotate(dreh([self.lenk * bau.lenken[i], 0.0]).rotate(VORN)) } else { ahead };
+                let hin = if rad { l.rot.rotate(dreh([bau.rad_lenkt(i, self.lenk, self.lenk_gegen), 0.0]).rotate(VORN)) } else { ahead };
                 let f = (hin - normal * hin.dot(normal)).normalize_or_zero();
                 let q = normal.cross(f);
                 let grenze = kraft * DT;
@@ -1996,6 +1999,7 @@ impl Panzer {
             ende: e,
             turm_ab: e.and_then(|e| e.turm_ab).and_then(|k| sim.iso(k)).map(|i| Iso::new(i.transform_point(-self.bau.luft.as_ref().map_or(self.bau.turm_mitte, |f| f.wrack_mitte)), i.rot)),
             lenk: self.lenk,
+            lenk_gegen: self.lenk_gegen,
             gelenke: core::array::from_fn(|k| self.gelenke.get(k).copied().unwrap_or(0.0)),
             rotor: self.flug.as_ref().map_or([0.0; 2], |f| [f.winkel, f.dreht]),
             luft: self.flug.as_ref().is_some_and(|f| f.luft),
@@ -2128,6 +2132,7 @@ pub struct Stand {
     /// the steered wheels, the joints (Bauart::gelenke), the rotors: their angle, their speed (0 .. 1), the missiles that still hang there,
     /// the flat tyres
     pub lenk: f64,
+    pub lenk_gegen: f64,
     pub gelenke: [f64; GELENKE],
     pub rotor: [f64; 2],
     /// a helicopter: in the air, how high above what is below
@@ -2180,6 +2185,7 @@ impl Stand {
             },
             bug: m2(a.bug, b.bug),
             lenk: m(a.lenk, b.lenk),
+            lenk_gegen: m(a.lenk_gegen, b.lenk_gegen),
             gelenke: core::array::from_fn(|i| a.gelenke[i] + game::camera::wrap_angle(b.gelenke[i] - a.gelenke[i]) * k),
             rotor: [a.rotor[0] + game::camera::wrap_angle(b.rotor[0] - a.rotor[0]) * k, m(a.rotor[1], b.rotor[1])],
             hub,

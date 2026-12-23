@@ -1,0 +1,6 @@
+#!args --check --teil jet
+#!timeout 900
+#!independent
+# game2 --check, the part "jet" (main.rs TEILE), in the console -- the training area's jets and transport planes, what they load.
+# What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
+# Groups: jet

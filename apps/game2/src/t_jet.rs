@@ -243,8 +243,8 @@ fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
     let alle: &[(Art, Option<&str>)] = match trager {
         Art::A400M => &[(Art::Hmmwv, None), (Art::LkwHx, None), (Art::Boxer, None), (Art::Bmp3, None), (Art::Bradley, None), (Art::Sherman, None), (Art::Leopard, Some("Schwer"))],
         Art::Il76 => &[(Art::Hmmwv, None), (Art::Boxer, None), (Art::Bmp2, None), (Art::Sherman, None), (Art::LkwHx, Some("Hoch")), (Art::Bmp3, Some("Breit")), (Art::Leopard, Some("Schwer"))],
-        // (its roof is too low for all of them)
-        Art::An26 => &[(Art::Jeep, Some("Hoch")), (Art::Hmmwv, Some("Hoch")), (Art::LkwHx, Some("Schwer"))],
+        // (its roof is too low for all of them but the pickups)
+        Art::An26 => &[(Art::PickupDoppel, None), (Art::Jeep, Some("Hoch")), (Art::Hmmwv, Some("Hoch")), (Art::LkwHx, Some("Schwer"))],
         Art::C130J => &[(Art::Jeep, None), (Art::Hmmwv, None), (Art::LkwHx, Some("Schwer")), (Art::Boxer, Some("Schwer")), (Art::Bmp3, Some("Breit")), (Art::Leopard, Some("Schwer"))],
         _ => &[(Art::Jeep, None), (Art::Hmmwv, None), (Art::LkwHx, Some("Schwer")), (Art::Boxer, Some("Schwer")), (Art::Bmp3, Some("Schwer")), (Art::Leopard, Some("Schwer"))],
     };
@@ -294,7 +294,7 @@ fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
     }
     c.note(&format!("{n}: hinein passen {:?}", hinein.iter().map(|a| a.name()).collect::<Vec<_>>()));
     if trager == Art::An26 {
-        c.check(hinein.is_empty(), || format!("{n}: hinein passen {}", hinein.len()));
+        c.check(hinein == [Art::PickupDoppel, Art::PickupEinzel], || format!("{n}: hinein passen {:?}", hinein.iter().map(|a| a.name()).collect::<Vec<_>>()));
         return Ok(());
     }
     c.check(if trager == Art::Il76 { hinein.contains(&Art::Jeep) && hinein.contains(&Art::Boxer) && !hinein.contains(&Art::LkwHx) && !hinein.contains(&Art::Leopard) } else if klein { hinein.contains(&Art::Jeep) && hinein.contains(&Art::Hmmwv) && !hinein.contains(&Art::Bmp2) && !hinein.contains(&Art::Boxer) } else { hinein.contains(&Art::Boxer) && !hinein.contains(&Art::Leopard) }, || format!("{n}: was hineinpasst: {hinein:?}"));
@@ -352,8 +352,9 @@ fn ausstoss(c: &mut Ctx) -> Result<(), String> {
         let seite = weit(ende.z - 0.5 - w.halb.z + w.mitte.z) - w.halb.x - 0.1;
         c.note(&format!("{n}: {} rollt hinaus, {luft:.2} m unter dem Tor, {seite:.2} m neben der Plattform", w.art.name()));
         c.check(luft > 0.1, || format!("{n}: {} streift das Tor: {luft:.2} m", w.art.name()));
-        // (what is too wide back there is carried, not dropped)
-        c.check((seite > 0.03) == raum.faellt_frei(w), || format!("{n}: {} neben der Kante der Öffnung {seite:.2} m, fällt frei: {}", w.art.name(), raum.faellt_frei(w)));
+        // (what is too wide back there is carried, not dropped; so is what is too tall for the roof that falls behind it: t_abwurf.rs measures that)
+        let unter = raum.rumpf_abwurf.is_none_or(|[oben, je]| w.mitte.y + w.halb.y <= oben - je * w.halb.z);
+        c.check((seite > 0.03 && unter) == raum.faellt_frei(w), || format!("{n}: {} neben der Kante der Öffnung {seite:.2} m, niedrig genug: {unter}, fällt frei: {}", w.art.name(), raum.faellt_frei(w)));
     }
     c.check(arten >= 2, || format!("{n}: {arten} Arten passen hinein"));
     Ok(())

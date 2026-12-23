@@ -323,6 +323,8 @@ pub struct Bauart {
     // ---- wheels: per axle how far from the middle, its share of the steering, whether the motor turns it; the full lock (radians)
     pub spur_je: Vec<f64>,
     pub lenken: Vec<f64>,
+    /// axles that steer against the front ones do so up to the first speed, from the second on they stand straight (m/s; none: at any speed)
+    pub gegen_bis: Option<[f64; 2]>,
     pub getrieben: Vec<bool>,
     pub einschlag: f64,
     // ---- the track
@@ -876,6 +878,7 @@ impl Bauart {
             lenken,
             getrieben,
             einschlag: sonst("EINSCHLAG", 30.0) * GRAD,
+            gegen_bis: if d.get("GEGEN_BIS").is_some() { zahlen("GEGEN_BIS")?.get(..2).map(|v| [v[0] / 3.6, v[1] / 3.6]) } else { None },
             glieder: if kette { z("GLIEDER")? as usize } else { 0 },
             teilung,
             breite,
@@ -962,6 +965,11 @@ impl Bauart {
             return Err(format!("GLIEDER: {}", b.glieder));
         }
         Ok(b)
+    }
+
+    /// how far this axle's wheels are turned (radians, to the left) with the steering at `lenk`; `gegen`: how much the counter-steered ones follow
+    pub fn rad_lenkt(&self, i: usize, lenk: f64, gegen: f64) -> f64 {
+        lenk * self.lenken[i] * if self.lenken[i] < 0.0 { gegen } else { 1.0 }
     }
 
     /// from the front axle to the middle of those that do not steer (m)

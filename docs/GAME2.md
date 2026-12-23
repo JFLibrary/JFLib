@@ -5869,6 +5869,8 @@ Drei geländegängige Autokrane mit Teleskopausleger. Anders als die Kräne der 
 | Kranwagen, mittel | `kran_mittel*.jfs` | drei, alle lenken | 29 t | 20 t bei 3 m | bis 26 m |
 | Kranwagen, leicht | `kran_leicht*.jfs` | zwei, beide lenken gegeneinander | 16 t | 10 t bei 2,5 m | bis 18 m |
 
+Beim mittleren und beim leichten lenkt die Hinterachse nur im Schritt gegen (`GEGEN_BIS`: bis 12 km/h, ab 24 km/h steht sie gerade). Ohne das warf sie den leichten auf der Heide herum.
+
 Sie stehen im Kasernenbereich auf dem Beton hinter der Werkstatt (`kranplatz.rs`, x -34 bis 34, z 944 bis 968). Dabei stehen zwei Lkw mit offener Ladefläche, ein leichter Spähwagen
 und neben jedem Kran einige Lasten zum Üben; vor den Toren der Werkstatt bleibt der Hof frei. Alle schauen nach Süden zur Straße, man fährt also vorwärts vom Hof. Die zwei Lkw stehen auch
 nach dem Zurücksetzen wieder offen da (`Panzer::offen_da`).
@@ -5959,7 +5961,9 @@ Auf jeder Seite muss gut ein halber Meter aufliegen. Liegt ein Ende nicht auf, f
 des Waldes ringsum) und sagt je Bild, was die Fläche rührt: Rümpfe, Räder, Ketten, Schwimmer, Einschläge, der Wind eines Rotors. Schilf ist eine achte Pflanzenart, die nur in einem Band um den Spiegel wächst.
 Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stadt bekommt nichts davon.
 
-@@KOSTEN@@
+**Was es kostet** (RTX 2070 SUPER, 1080p, GPU, Median von 180 Bildern): das Wasser selbst am Ufer 1,7 ms, am Graben 1,5, im Wald 0,8, aus 30 m Höhe 1,3, aus der Luft 0,6; ein ganzes Bild am Ufer 9,3 ms.
+Abseits des Flusses, abwechselnd mit dem Stand davor gemessen, je zweimal, der bessere Wert: Heide am Boden 8,6 -> 9,2 ms (0,25 davon die Pflanzen), Heide weit 7,3 -> 7,6, Hof 6,3 -> 6,3, Gefecht nach 73 s
+10,9 -> 11,6. Auf der Karte sind es am Hof 53 MB mehr (3.918 -> 3.971), im Gefecht 119. Die Stadt kostet so viel wie vorher (6,1 und 5,8 ms am Markt), ihre Summen sind dieselben.
 
 **Geprüft** in `--test fluss` (14 Teile, je einzeln mit `--teil NAME`, die Brückenleger mit `--art NAME`), im Fensterskript `fluss` und in `render3dtest --test water` und `plants`. Bilder: `--munster-bilder DIR --nur fluss`
 (`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
@@ -6018,9 +6022,62 @@ Rampen herunter: 6 s. Der Leopard ist nach 9 s oben und fährt dabei bis 15 Grad
 verzurrt gar nicht. Über die Heide (105 s, 14 m Höhenunterschied) neigt sich der Zug höchstens 4,2 Grad gegen den Boden. 68 Arten passen auf das Deck; zu lang sind
 der Brückenleger SPRAT (14,3 m) und der schwere Kranwagen (10,5 m).
 
-**Geprüft**: `tieflader` in 14 Teilen mit 149 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, fünfzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
+**Geprüft**: `tieflader` in 15 Teilen mit 158 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt; auf dem Hof unter allen Fahrzeugen
+ist der Zug vom ersten Takt an und nach dem Aufstellen aufgesattelt, seine Rampen haben Platz, voraus ist frei), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, sechzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
 erlaubt; Ketten, die nicht halten; eine Ladung ohne Gewicht; lose Ladung, die klebt; starre Achsen; ein Zug, den im Stand nichts hält; kein Schritttempo auf den Rampen; zu schwache
-Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
+Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken; ein Zug, der erst
+nach einer Sekunde aufgesattelt ist. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
 in drei Stellungen, Türen offen) und an allen vier Wracks; mit `teile=1` 73 596 Dreiecke die Zugmaschine, 28 220 der Tieflader.
 
-**Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren.
+Der linke Stick am Pad klappt zu Fuß überall dort die Rampen, wo der Hinweis es sagt, auch hinter ihnen und auf dem Deck; erst weiter weg nimmt er das Fernglas
+(`app::pad_glas`, geprüft in `hud`).
+
+**Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren. Hängen an einem ausgebrannten Wrack lose Teile, stehen sie auf dem Deck neben dem Rand
+in der Luft.
+
+## Der Spähwagen Fennek (Stand 23.12.2026)
+
+Ein Radspähwagen, der hinter einer Kuppe steht und nur mit dem Kopf auf seinem Mast darüber schaut. `content/fahrzeuge/fennek*.jfs`, Art `Fennek`, gebaut nach
+`FAHRZEUG.md`; Form und Maße nach öffentlichen Bildern und Angaben (5,58 m lang, 2,55 m breit, Dach 1,79 m, Radstand 3,00 m, 10,3 t, 115 km/h, drei Mann; der
+Kopf bis 3,30 m über dem Boden). Er steht in einer Lücke am Hof bei (-30, 741), Nase nach Norden; der Fahrzeughof ist nicht breiter geworden.
+
+**Die Plätze**: F1 Fahrer hinter der großen Frontscheibe, F2 Waffenstation (12,7 mm, Bildschirm wie die Nachbarn), F3 außen, F4 Beobachter. Die sechs Nebelbecher
+sitzen an der Wanne (`NEBEL_AN = "wanne"`): Die Salve dreht sich nicht mit der Waffenstation.
+
+**Der Mast** (`game2_core/mast.rs`). Das Modell nennt ihn mit seinen Gelenken: `nutzen: "mast"` (das untere Rohr, `schub`; das obere geht mit `"mit"` mit), zweimal
+`nutzen: "kopf"` (drehen, nicken) und `MAST_AUGE`, das Auge im Kopf. Mehr braucht ein anderes Fahrzeug dafür nicht (`bauart.rs`: `Bauart::mast`).
+
+- **B** fährt ihn aus und ein, an jedem Platz (am Pad das Steuerkreuz zur Seite). Hinaus geht er nur bis Schritt; solange er draußen ist, fährt der Wagen höchstens
+  1,4 m/s, was auch das Pedal sagt, und die Anzeige sagt, warum.
+- Das MG kommt an den Rohren nicht vorbei: Steht es darüber, dreht die Station erst zur Seite, danach bleibt sie davor stehen (`Technik::sperrt`, aus Rohrlänge und
+  Ort des Mastes gerechnet). Ist der Mast
+  eingefahren, hebt sich das Rohr über dem Kopf, den Luken und den Kästen auf dem Dach (`schussfeld.txt`).
+- **Durch den Kopf** (F4): die Maus dreht ihn ganz herum, um so viel langsamer, wie das Bild näher ist (2-, 6-, 14-fach, Mausrad). Er bleibt auf seiner Richtung und
+  waagerecht, während der Wagen unter ihm fährt. Unter dem Kreuz stehen Entfernung, Vergrößerung und Bildart, am Rand die Höhe des Masts.
+- **N** schaltet das Wärmebild ein: Fahrzeuge, Motoren und Einschläge hell, Himmel und Gelände grau (`szene.rs` `waermebild`, `bild_panzer.rs`). Damit wird ein Fahrzeug
+  ein Viertel weiter weg erkannt.
+- **Der Fund**: Was der Kopf im Bild hat, wird nach einer halben bis zwei Sekunden mit Namen genannt und steht genau auf der Karte (`aufklaerung.rs` `vom_mast`), wenn
+  kein Hügel, Haus, Wald oder Rauch dazwischen liegt. Die Feuerleitkarte der Haubitzen legt sich darauf, und die eigenen Besatzungen wissen davon (`hinweise`), auch
+  ohne den Pegasus.
+- Sitzt der Spieler am Steuer oder an der Waffe, schwenkt der Beobachter den Kopf selbst über 78 Grad nach jeder Seite und meldet.
+- Der Kopf ist ein eigenes Teil im Schaden (`optik` der Wanne). Ohne ihn bleibt der Schirm dunkel; das MG behält sein Visier.
+
+**Im Gefecht** (`spaeher.rs`): Seine Besatzung nimmt den Weg, auf dem der nächste Gegner zu den eigenen kommt, und sucht in der Nähe einen Ort, von dem der Kopf ein
+Stück dieses Wegs sieht und der Wagen selbst nicht zu sehen ist (kein Wald dazwischen, nicht näher als 370 m daran). Findet sie keinen, sucht sie weiter ringsum. Dort
+fährt sie den Mast aus, schwenkt den Kopf um die Richtung, aus der er kommt, wartet so lange, wie er bis dahin brauchen kann, und meldet. Steht der Wagen selbst in Sicht
+von etwas, das ihm schaden kann, wird er getroffen oder kommt ihm jemand auf 330 m nah: Mast ein, Nebel, weg hinter die nächste Kuppe. Mit dem MG schießt sie nur auf das,
+was es durchschlägt.
+
+Dabei fiel ein älterer Fehler auf: Die Besatzungen aller Radfahrzeuge wollten auf der Stelle drehen wie ein Panzer, wenn ihr Weg hinter ihnen begann, und blieben dann
+stehen (`panzer_ki.rs` `dreht_im_stand`). Jetzt fahren sie im Bogen herum, und wer dabei hängen bleibt, setzt zurück.
+
+**Gemessen**: Das Auge steht mit dem Mast 1,59 m über dem Dach, eingefahren 0,34 m, dazwischen liegen 3,0 s. Mit dem Mast draußen fährt er höchstens 1,5 m/s, sonst
+113 km/h, ohne von selbst zu kippen oder zu schleudern. Hinter einer Kuppe steht ein T-90M in 621 m Entfernung mit ausgefahrenem Mast auf der Karte und sonst nicht. In
+einem Gefecht zwei gegen zwei meldet er von fünf der sechs versuchten Startplätze aus, zuerst nach 52 bis 77 s.
+
+**Geprüft** in `--test mast` (`t_mast.rs`, 51 Prüfungen: Gelenke, Fahren und MG am Mast, Blick, Kuppe, was nicht gesehen werden darf, Schwenk der Besatzung, Nebel, Wenden auf Rädern, Gefecht; `--werte`
+schreibt den Lauf des Gefechts mit), dazu das Fensterskript `fennek` und die Bilder `--munster-bilder DIR --nur fennek`.
+Zwanzig absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Sicht durch Hügel, Rauch oder Wald, eigene Fahrzeuge als Fund, Tempo und MG am Mast, ein Kopf, der sich mit dem
+Wagen dreht, ein zu kurzer Mast, falscher Ort und falsche Entfernung, kein Schwenk, ein zerstörter Kopf oder ein leerer Wagen, der weiter sieht, Wenden auf der Stelle.
+
+**Offen**: Im Wald und hinter ihm nützt der Mast nichts, er ist niedriger als die Bäume. Der eingefahrene Kopf steht sichtbar auf dem Dach, nur sein Kasten liegt darin.

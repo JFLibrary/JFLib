@@ -532,7 +532,7 @@ pub fn run(c: &mut Ctx) {
         }
     };
     // (--teil NAME: one of them alone)
-    let teil = crate::arg("--teil");
+    let teil = crate::nur_teil();
     let an = |n: &str| teil.as_deref().is_none_or(|t| t == n);
     match spiel(&w) {
         Ok(mut s) => {

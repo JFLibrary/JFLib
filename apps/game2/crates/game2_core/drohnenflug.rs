@@ -692,7 +692,8 @@ impl Spiel {
             return false;
         }
         let d = d * (1.0 / l);
-        let rand = 0.45 * g.art().halb;
+        // (what hovers stops with its rotors clear of the wall)
+        let rand = if g.art().flaeche() { 0.45 * g.art().halb } else { g.art().halb + 0.15 };
         let f = Filter::mask(crate::panzer::IM_WEG & !EBENE_LEUTE);
         self.sim.world().ray_cast(a, d, l + rand, &f).is_some_and(|(_, h)| h.t > 0.0) || self.karte.as_ref().is_some_and(|k| k.im_baum(b + d * rand))
     }

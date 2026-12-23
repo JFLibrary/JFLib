@@ -35,8 +35,9 @@ let AUS = 0.14
 let EIN = 0.16
 
 // ---- die Augen: es gibt nur einen Platz; das Wärmebild im Behälter rechts am Einlauf
-let PILOT = [0.0, 2.660, 4.150]
-let SCHUETZE = [0.0, 2.620, 4.150]
+// (81 cm über der Hüfte wie in den anderen Jets: er sieht über die Nase hinweg)
+let PILOT = [0.0, 2.710, 4.150]
+let SCHUETZE = [0.0, 2.660, 4.150]
 let OPTIK = [-0.820, 1.130, 4.180]
 let INSASSEN = [[0.0, 1.900, 3.860, 0]]
 
