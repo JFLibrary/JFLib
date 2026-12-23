@@ -349,17 +349,20 @@ const LUFT_SEITE: f64 = 0.10;
 
 /// a vehicle's height, its turret included
 pub fn hoehe(b: &Bauart) -> f64 {
-    (b.mitte.y + b.halb.y).max(b.dach + b.turm_mitte.y + b.turm_halb.y)
+    // (a floating bridge's link has its folded floats on top of its hull)
+    let oben = b.koerper.iter().filter(|_| b.ponton.is_some()).map(|k| k.hi.y).fold(b.mitte.y + b.halb.y, f64::max);
+    oben.max(b.dach + b.turm_mitte.y + b.turm_halb.y)
 }
 
 impl Laderaum {
     /// does it leave in the air without scraping the open tail: its hull and its turret, each as high as it is at its aft end,
-    /// and as wide as its hull is there
+    /// and as wide as its hull is there; a floating bridge's link, long and high to its very end with its floats, never does
     pub fn faellt_frei(&self, b: &Bauart) -> bool {
         let rumpf = (b.mitte.y + b.halb.y, b.halb.z);
         let turm = (b.dach + b.turm_mitte.y + b.turm_halb.y, b.mitte.z - (b.turm_z + b.turm_mitte.z - b.turm_halb.z));
         let breit = b.halb.x + LUFT_SEITE + 0.03;
-        [rumpf, turm].into_iter().all(|(hoch, hinten)| hoch <= self.hoch_abwurf - self.abfall * hinten.max(0.0))
+        b.ponton.is_none()
+            && [rumpf, turm].into_iter().all(|(hoch, hinten)| hoch <= self.hoch_abwurf - self.abfall * hinten.max(0.0))
             && self.rumpf_abwurf.is_none_or(|[hoch, je]| rumpf.0 <= hoch - je * rumpf.1)
             && self.oeffnung.is_none_or(|[weit, enger]| breit <= weit - enger * (b.halb.z - b.mitte.z))
     }

@@ -618,7 +618,7 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         // (a crew's look ahead: the bridge carries, no water too deep before it)
         let mut haelt = 0u32;
         let drueben = fahren(&mut s, 0, &weg, 3.4, 120.0, |s| {
-            haelt += u32::from(panzer(s, 0).wasser.zu_tief[0]);
+            haelt += u32::from(game2_core::waten::zu_tief_voraus(panzer(s, 0), &s.sim, &**g)[0]);
             for (t, &k) in tief.iter_mut().zip(&p.wer) {
                 *t = t.min(glied(s, k).frei);
             }
@@ -639,8 +639,10 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let stand: Vec<String> = p.wer.iter().map(|&k| format!("{k}: {:?} ({:.0}, {:.0})", glied(&s, k).schritt, wo(&s, k).x, wo(&s, k).z)).collect();
         c.check(t.is_some(), || format!("{}: der Rückbau wird in 700 s nicht fertig: {stand:?}", art.name()));
         c.note(&format!("{}: abgebaut in {:.0} s", art.name(), t.unwrap_or(999.0)));
-        let daneben = p.wer.iter().zip(&p.heim).map(|(&k, h)| weit(wo(&s, k), h.0[0], h.0[1])).fold(0.0, f64::max);
-        let verdreht = p.wer.iter().zip(&p.heim).map(|(&k, h)| game::camera::wrap_angle(gier(&s, k) - h.1).abs()).fold(0.0, f64::max);
+        // (where they stood at the beginning, behind the tank)
+        let platz = uferplaetze(art);
+        let daneben = p.wer.iter().map(|&k| weit(wo(&s, k), platz[k - 1].1, platz[k - 1].2)).fold(0.0, f64::max);
+        let verdreht = p.wer.iter().map(|&k| game::camera::wrap_angle(gier(&s, k) - platz[k - 1].3).abs()).fold(0.0, f64::max);
         c.check(daneben < 2.5 && verdreht < 0.25, || format!("{}: sie stehen bis zu {daneben:.1} m und {:.0} Grad neben ihrem Platz", art.name(), 57.3 * verdreht));
         c.check(p.wer.iter().all(|&k| !panzer(&s, k).zerstoert() && !glied(&s, k).offen && panzer(&s, k).wasser.nass.is_none()), || String::from("eines ist nicht heil und trocken zurück"));
     }

@@ -6134,5 +6134,5 @@ Gliedern sind länger (fünf bis sechs) und haben eigene Uferglieder; hier hat j
 
 @@SCHWIMMKOSTEN@@
 
-**Geprüft** in `--test schwimmbruecke` (Teile `angaben`, `einfahrt`, `koppeln`, `lang`, `faehre`, `bruecke`, `mitten`, `treffer`, `abladen`, `boot`, `aussteigen`, `faehrbau`, einzeln mit `--teil NAME`, eine Art mit `--art NAME`) und im Fensterskript
+**Geprüft** in `--test schwimmbruecke` (Teile `angaben`, `einfahrt`, `koppeln`, `lang`, `faehre`, `bruecke`, `mitten`, `treffer`, `abladen`, `boot`, `allein`, `aussteigen`, `faehrbau`, einzeln mit `--teil NAME`, eine Art mit `--art NAME`) und im Fensterskript
 `schwimmbruecke`. Bilder: `--munster-bilder DIR --nur schwimmbruecke [--art amphibie_m3|efa|pmm_2m]` und `--nur faltbruecke [--art irb|pmp]`. @@SCHWIMMFEHLER@@

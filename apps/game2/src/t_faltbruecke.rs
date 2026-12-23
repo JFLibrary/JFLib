@@ -34,6 +34,7 @@ type Teil<'a> = &'a mut dyn FnMut(&mut Ctx, &Arc<Gelaende>) -> Result<(), String
 pub(crate) fn teile(lauf: &mut dyn FnMut(&str, Teil)) {
     lauf("abladen", &mut |c, g| zuege().try_for_each(|z| abladen(c, g, z)));
     lauf("boot", &mut |c, g| zuege().try_for_each(|z| boot(c, g, z)));
+    lauf("allein", &mut |c, g| zuege().try_for_each(|z| allein(c, g, z)));
     lauf("aussteigen", &mut |c, g| zuege().try_for_each(|z| aussteigen(c, g, z)));
     lauf("faehrbau", &mut |c, g| zuege().try_for_each(|z| faehrbau(c, g, z)));
 }
@@ -225,6 +226,28 @@ fn boot(c: &mut Ctx, g: &Arc<Gelaende>, z: &Zug) -> Result<(), String> {
 /// what the one on foot is told now
 fn zettel(s: &Spiel) -> String {
     s.hinweis.as_ref().map_or(String::new(), |h| h.text.clone())
+}
+
+/// one bay afloat alone: nobody gets into it; hit it sinks, without the water that went along with it
+fn allein(c: &mut Ctx, g: &Arc<Gelaende>, z: &Zug) -> Result<(), String> {
+    let n = z.glied.name();
+    let mut s = spiel(g, &[(z.glied, 850.0, 560.0, OST)])?;
+    aufs_wasser(&mut s, 0, 940.0, 560.0, 0.0);
+    lauf(&mut s, 120, &NICHTS);
+    s.benutzen("panzer:0");
+    lauf(&mut s, 30, &NICHTS);
+    c.check(s.modus == Modus::ZuFuss, || format!("{n}: man sitzt in dem Glied"));
+    let masse = |s: &Spiel| s.sim.mass(panzer(s, 0).koerper).map_or(0.0, |m| m.mass);
+    let (frei, vorher) = (glied(&s, 0).frei, masse(&s));
+    if let Some(gf) = s.gefecht.as_mut() {
+        gf.beenden(&mut s.sim, 0, game2_core::panzer::Ende::Ausgebrannt, false);
+    }
+    lauf(&mut s, 25 * 60, &NICHTS);
+    let tief = fluss::SPIEGEL - wo(&s, 0).y;
+    c.note(&format!("{n}: allein {frei:.2} m über dem Wasser, {vorher:.0} kg bewegen sich mit ihm; getroffen liegt es {tief:.1} m tief und wiegt {:.0} kg", masse(&s)));
+    c.check(frei > 0.3 && tief > 1.5, || format!("{n}: das getroffene Glied sinkt nicht: {tief:.2} m"));
+    c.check(vorher > z.glied.werte().masse + 500.0 && (masse(&s) - z.glied.werte().masse).abs() < 1.0, || format!("{n}: es sinkt mit {:.0} kg", masse(&s)));
+    Ok(())
 }
 
 fn aussteigen(c: &mut Ctx, g: &Arc<Gelaende>, z: &Zug) -> Result<(), String> {
