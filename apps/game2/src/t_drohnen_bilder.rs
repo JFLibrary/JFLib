@@ -34,7 +34,16 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> Result<(), String> {
     match wie {
         0 => {
             hin(s, REGAL[0] + 0.92, REGAL[1] + 1.55, 0.0);
-            s.kamera.pitch = -0.1;
+            // (down the shelf until he looks at the Puma's box)
+            for k in 0..40 {
+                s.kamera.pitch = 0.35 - 0.03 * k as f64;
+                s.kamera_setzen();
+                crate::t_pegasus_bilder::lauf(s, 2);
+                if s.hinweis.as_ref().is_some_and(|h| h.text == "RQ-20 Puma aufheben") {
+                    return Ok(());
+                }
+            }
+            return Err(String::from("vor dem Regal kein Hinweis auf die Kiste der Puma"));
         }
         1 => hin(s, HOF[0], HOF[1], 0.4),
         3..=5 => {
