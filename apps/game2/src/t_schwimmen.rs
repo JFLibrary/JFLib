@@ -37,7 +37,7 @@ use crate::Ctx;
 
 pub fn run(c: &mut Ctx) {
     let gel = crate::app::munster_gelaende();
-    let (teil, nur) = (crate::arg("--teil"), crate::arg("--art"));
+    let (teil, nur) = (crate::nur_teil(), crate::arg("--art"));
     // (the front car stands for both)
     let alle: Vec<Arc<Bauart>> = match Bauart::alle() {
         Ok(b) => b.into_iter().filter(|b| b.wasser.schwimmt() && !b.nachlaeufer() && nur.as_deref().is_none_or(|n| n == b.art.datei())).collect(),

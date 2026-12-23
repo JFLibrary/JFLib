@@ -673,21 +673,29 @@ impl Gefecht {
                 self.ansage = Some(if self.panzer[k].bau.nachlaeufer() { "Der hintere Wagen hat sich gelöst." } else { "Der Anhänger hat sich gelöst." });
                 continue;
             }
-            let (koerper, mitte, haken) = (self.panzer[i].koerper, self.panzer[i].bau.mitte, self.panzer[i].bau.haken.unwrap_or(Vec3::ZERO));
             let (v, fahrt) = (self.panzer[i].tempo(sim), self.panzer[i].fahrt);
             // (a rear car runs by itself, and rests with the front one)
             let glied = self.panzer[k].bau.nachlaeufer();
             self.panzer[i].last = if glied { 0.0 } else { self.panzer[k].gewicht() };
             let q = &mut self.panzer[k];
             q.ruhig = if glied { q.ruhig } else { 0 };
-            let (Some(g), Some(z)) = (&q.bau.gezogen, q.zug.as_mut()) else { continue };
+            let Some(z) = q.zug.as_mut() else { continue };
             // (its brakes take hold as the lorry's do: with what its wheels are slower than the ground)
             z.bremse = clamp((v.abs() - fahrt.abs() - 0.06) * 9.0, 0.0, 6.0);
             let Some((von, u)) = hebt else { continue };
             // ---- the eye held at a place that goes over to the pin, once there it turns on it as far as the two may bend
             let u = (u - HEBEN / von.length().max(0.3) * DT).max(0.0);
-            z.hebt_an = (u > 0.0).then_some((von, u));
             z.klirrt = u == 0.0;
+            self.einhaengen(sim, i, k, von, u);
+        }
+    }
+
+    /// the eye held at a place between where it was (`von` from the pin, u = 1) and the pin itself (u = 0): there the two hang together
+    pub(crate) fn einhaengen(&mut self, sim: &mut Simulation, i: usize, k: usize, von: Vec3, u: f64) {
+        let (koerper, mitte, haken) = (self.panzer[i].koerper, self.panzer[i].bau.mitte, self.panzer[i].bau.haken.unwrap_or(Vec3::ZERO));
+        let q = &mut self.panzer[k];
+        if let (Some(g), Some(z)) = (&q.bau.gezogen, q.zug.as_mut()) {
+            z.hebt_an = (u > 0.0).then_some((von, u));
             if let Some(j) = z.gelenk.take() {
                 sim.remove_joint(j);
             }

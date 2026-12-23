@@ -35,6 +35,14 @@ const GRAD: f64 = core::f64::consts::PI / 180.0;
 /// slower than this a tail's slide counts by how fast it goes sideways, against this speed (m/s: 13 km/h)
 const SCHRITT: f64 = 3.6;
 
+/// the plain, 8 km wide, for the wheels alone.  A hull over so large a box is taken for touching it now and then though it is 40 cm above (the
+/// known error of lib/physics' GJK on very large boxes, docs/GAME2.md wave 1b; from 60 km/h on it looks that far ahead), and the push threw
+/// light vehicles: no ground of the game is one box of that size, so here the hull leaves it out
+fn flaeche(sim: &mut Simulation) {
+    let r = RigidBody::fixed(Shape::cuboid(Vec3::new(4000.0, 0.5, 4000.0)), Iso::at(Vec3::new(0.0, -0.5, 0.0)));
+    let _ = sim.add(r.with_layers(welt::EBENE_WELT, u32::MAX & !welt::EBENE_PANZER));
+}
+
 /// a vehicle alone on a plain
 pub struct Wagen {
     pub sim: Simulation,
@@ -77,9 +85,7 @@ impl Wagen {
     }
 
     pub fn eben(bau: &Arc<Bauart>) -> Wagen {
-        Wagen::neu(bau, 0.0, |sim| {
-            welt::kiste(sim, Vec3::new(-4000.0, -1.0, -4000.0), Vec3::new(4000.0, 0.0, 4000.0));
-        })
+        Wagen::neu(bau, 0.0, flaeche)
     }
 
     pub fn tick(&mut self, b: &Befehl) {
@@ -327,7 +333,7 @@ impl Heide {
 
 /// --fahrwerk NAME|alle: the table and the heath of one of them, of all
 pub fn messen(name: &str) -> i32 {
-    let bau = match Bauart::alle() {
+    let mut bau = match Bauart::alle() {
         Ok(b) => b,
         Err(e) => {
             crate::out(&format!("game2: {e}\n"));
@@ -335,6 +341,17 @@ pub fn messen(name: &str) -> i32 {
         }
     };
     let nur = Art::ALLE.into_iter().find(|a| a.datei() == name);
+    // (other data for it than those built in: to tune them without a build each time)
+    if let (Some(datei), Some(art)) = (crate::arg("--masse"), nur) {
+        let neu = plat::read_file(&datei).ok_or_else(|| format!("{datei} ist nicht zu lesen")).and_then(|b| Bauart::aus(art, &String::from_utf8_lossy(&b), art.texte()[1]));
+        match neu {
+            Ok(b) => bau.iter_mut().filter(|x| x.art == art).for_each(|x| *x = Arc::new(b.clone())),
+            Err(e) => {
+                crate::out(&format!("game2: {e}\n"));
+                return 1;
+            }
+        }
+    }
     if name != "alle" && !auf_raedern(&bau).iter().any(|b| Some(b.art) == nur) {
         crate::out(&format!("game2: {name}: kein Fahrzeug auf Rädern (alle oder {})\n", auf_raedern(&bau).iter().map(|b| b.art.datei()).collect::<Vec<_>>().join(", ")));
         return 2;
@@ -352,12 +369,32 @@ pub fn messen(name: &str) -> i32 {
 
 pub fn heide(bau: &[Arc<Bauart>], nur: Option<Art>, sek: f64, aus: &mut dyn FnMut(String)) -> Result<(), String> {
     let mut h = Heide::neu()?;
+    let name_zeigen = nur.is_some();
     aus(String::from("| Fahrzeug | Fahrten | km | höchstens km/h | umgekippt | Wanken ° | Schräglauf hinten ° | davon über 20° s | Seite in der Luft s |"));
     for b in auf_raedern(bau).iter().filter(|b| nur.is_none_or(|a| a == b.art)) {
         let mut alle = Fahrt::default();
         let (mut kippt, mut wo) = (0, String::new());
         for k in 0..STARTS.len() {
-            let f = h.fahrt(b, k, sek, &mut |_, _, _| {});
+            // (where its tail slid the longest without a stop, how fast it was as it began)
+            let (mut jetzt, mut lang) = ((0u32, Vec3::ZERO, 0.0f64), (0u32, Vec3::ZERO, 0.0f64));
+            let (mut alt, mut tempo) = (0u32, 0.0f64);
+            let f = h.fahrt(b, k, sek, &mut |w, _, f| {
+                if f.rutscht == alt {
+                    jetzt.0 = 0;
+                } else if jetzt.0 == 0 {
+                    jetzt = (1, w.lage().pos, tempo);
+                } else {
+                    jetzt.0 += 1;
+                }
+                if jetzt.0 > lang.0 {
+                    lang = jetzt;
+                }
+                (alt, tempo) = (f.rutscht, w.tempo());
+            });
+            if name_zeigen {
+                aus(format!("Fahrt {k}: hinten {:.1} von {:.0} s weggerutscht, am längsten {:.1} s ab ({:.0}, {:.0}) aus {:.0} km/h; bis {:.0} Grad geneigt", f.rutscht as f64 * DT, f.ticks as f64 * DT,
+                    lang.0 as f64 * DT, lang.1.x, lang.1.z, lang.2 * 3.6, f.m.wank));
+            }
             if f.m.liegt {
                 kippt += 1;
                 wo.push_str(&format!(" {k}@{:.0}s", f.ticks as f64 * DT));
@@ -374,7 +411,7 @@ pub const GRUND: [(&str, u8); 4] = [("Bordstein schräg", 0), ("Wurzeln", 1), ("
 /// a plain with something every few metres on the way (-z) from 60 m on
 pub fn grund(sim: &mut Simulation, art: u8) {
     if art != 2 {
-        welt::kiste(sim, Vec3::new(-4000.0, -1.0, -4000.0), Vec3::new(4000.0, 0.0, 4000.0));
+        flaeche(sim);
     }
     let klotz = |sim: &mut Simulation, half: Vec3, ort: Vec3, q: Quat| {
         let _ = sim.add(RigidBody::fixed(Shape::cuboid(half), Iso::new(ort, q)).with_layers(welt::EBENE_WELT, u32::MAX));

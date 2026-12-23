@@ -257,6 +257,13 @@ pub(crate) fn liege_taste(code: u32, ch: u32) -> bool {
     code == plat::KC_Y && zeichen == 'z' || code == plat::KC_Z && zeichen != 'y'
 }
 
+/// (Munster) the pad's left stick pressed: the field glasses -> false: T, on foot at a door, a ramp or side boards, in every seat but the observer's
+pub(crate) fn pad_glas(s: &Spiel) -> bool {
+    let ort = s.figur.position;
+    let tuer = || s.gefecht.as_ref().is_some_and(|g| g.an_der_tuer(&s.sim, ort).or_else(|| g.am_heck(&s.sim, ort)).or_else(|| g.neben_dem_tieflader(&s.sim, ort)).or_else(|| g.am_anhaenger(&s.sim, ort)).is_some());
+    s.platz() == Some(game2_core::panzer::Platz::Beobachter) || s.modus == Modus::ZuFuss && !tuer()
+}
+
 /// (military wave 2) the pad's stances on foot: the right stick pressed (`stick`), the cross down pressed (`runter`), whether he lies and
 /// whether the pad kneels now -> (the pad kneels, Z's press: lie down or get up).  The stick kneels and stands up; lying it gets him up onto
 /// the knee; the cross lies down and gets up, standing
@@ -2239,9 +2246,7 @@ impl App for App2 {
         if self.heide && self.zustand == Zustand::Spielen && !karte_offen {
             // (the left stick pressed: T, or the field glasses where they are at hand and nothing there has a door, a ramp or side boards)
             if let Some(s) = self.spiel.as_ref().filter(|_| self.pad.tuer) {
-                let ort = s.figur.position;
-                let tuer = s.gefecht.as_ref().is_some_and(|g| g.an_der_tuer(&s.sim, ort).or_else(|| g.am_heck(&s.sim, ort)).or_else(|| g.am_anhaenger(&s.sim, ort)).is_some());
-                let glas = s.platz() == Some(game2_core::panzer::Platz::Beobachter) || s.modus == Modus::ZuFuss && !tuer;
+                let glas = pad_glas(s);
                 self.fernglas |= glas;
                 self.auf |= !glas;
             }

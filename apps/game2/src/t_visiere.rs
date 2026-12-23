@@ -659,14 +659,18 @@ pub fn messen(b: &Bauart) -> Result<Befund, String> {
             }
             let st = p(&s).stand(&s.sim);
             let (o, r) = p(&s).bohrung(&s.sim);
-            let mut wege = vec![(o + r * 0.06, "")];
+            let l = turm_iso(b, &st.lage, st.turm).mul(&rohr_iso(b, st.rohr));
+            // (a missile on its tripod leaves a tube that lies above the trunnions; it is as thick as it is)
+            let mut wege = match dreibein(b) {
+                Some(halb) => b.muendungen.iter().flat_map(|m| [(l.transform_point(*m) + r * 0.06, ""), (l.transform_point(*m - Vec3::Y * halb) + r * 0.06, "unten ")]).collect(),
+                None => vec![(o + r * 0.06, "")],
+            };
             if b.w.gurt > 0 {
-                let l = turm_iso(b, &st.lage, st.turm).mul(&rohr_iso(b, st.rohr));
                 wege.push((l.transform_point(b.turm_mg) + r * 0.06, "MG "));
             }
             for (o, was) in wege {
                 if let Some(x) = eigen(m, b, &st, o, r, 12.0, &EIGENE) {
-                    f.hinein.push((w, format!("{was}{} {:.1} m", x.1, x.0)));
+                    f.hinein.push((w, format!("{was}{} {:.1} m, Rohr {:.1}, Weg {:.1} Grad", x.1, x.0, st.rohr / GRAD, atan2(r.y, sqrt(r.x * r.x + r.z * r.z)) / GRAD)));
                 }
             }
         }
@@ -700,12 +704,19 @@ fn prozent(x: f64) -> String {
 /// the parts a gun does not stand against
 const EIGENE: [&str; 3] = ["lauf", "rakete", "rohr"];
 
+/// a missile on a tripod of its own: half as thick as it is (m)
+fn dreibein(b: &Bauart) -> Option<f64> {
+    b.w.waffen.first().filter(|w| w.flug == Flug::Lenk && b.gezogen.as_ref().is_some_and(|g| g.tragbar())).map(|w| 0.0005 * w.kaliber)
+}
+
 /// schussfeld.txt's row of a kind: for every fifth degree the lowest and the highest (degrees) at which nothing of its own stands before
 /// its guns; empty: free all round
 fn schussfeld(b: &Bauart) -> Result<String, String> {
     let grad = |x: f64| (x / GRAD + 200.5) as i32 - 200;
     let (ganz, unten, oben) = (b.w.schwenk, grad(b.w.rohr[0]), grad(b.w.rohr[1]));
-    if b.luft.is_some() || !b.w.waffen.first().is_some_and(|w| w.rohrwaffe()) || b.art.gezogen() || oben - unten > 100 {
+    // (a missile on its tripod too: its case with the screen stands beside it on the ground)
+    let dreibein = dreibein(b);
+    if dreibein.is_none() && (b.luft.is_some() || !b.w.waffen.first().is_some_and(|w| w.rohrwaffe()) || b.art.gezogen() || oben - unten > 100) {
         return Ok(String::new());
     }
     let Some(m) = Modellnetz::lesen(b) else { return Err(format!("{} ist nicht in der Welt", b.art.datei())) };
@@ -716,6 +727,10 @@ fn schussfeld(b: &Bauart) -> Result<String, String> {
     let frei = |st: &Stand| {
         let l = turm_iso(b, &st.lage, st.turm).mul(&rohr_iso(b, st.rohr));
         let mut orte: Vec<Vec3> = b.muendungen.clone();
+        // (over what stands on the ground beside it the whole missile goes)
+        if let Some(halb) = dreibein {
+            orte.extend(b.muendungen.iter().map(|m| *m - Vec3::Y * halb));
+        }
         if b.w.gurt > 0 {
             orte.push(b.turm_mg);
         }

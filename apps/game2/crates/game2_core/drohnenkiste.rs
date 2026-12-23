@@ -553,25 +553,31 @@ impl Spiel {
         if let Some(boden) = k.boden {
             f = f.excluding(boden);
         }
-        let mut im = Vec::new();
-        let raum = kaesten.iter().copied().chain([[offen.x - h.z, 0.0, -h.x, offen.x + h.z, 2.0 * h.y, h.x]]);
-        for [x0, y0, z0, x1, y1, z1] in raum {
-            let y0 = y0.max(0.10).min(y1 - 0.02);
-            let halb = Vec3::new(0.5 * (x1 - x0), 0.5 * (y1 - y0), 0.5 * (z1 - z0));
-            let wo = lage.mul(&Iso::at(Vec3::new(0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1))));
-            self.sim.world().overlap(&Shape::cuboid(halb), &wo, &f, &mut im);
-        }
+        let im_weg = |lage: &Iso| {
+            let mut im = Vec::new();
+            let raum = kaesten.iter().copied().chain([[offen.x - h.z, 0.0, -h.x, offen.x + h.z, 2.0 * h.y, h.x]]);
+            for [x0, y0, z0, x1, y1, z1] in raum {
+                let y0 = y0.max(0.10).min(y1 - 0.02);
+                let halb = Vec3::new(0.5 * (x1 - x0), 0.5 * (y1 - y0), 0.5 * (z1 - z0));
+                let wo = lage.mul(&Iso::at(Vec3::new(0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1))));
+                self.sim.world().overlap(&Shape::cuboid(halb), &wo, &f, &mut im);
+            }
+            !im.is_empty()
+        };
+        // (a shelf before him tilts the plane through the points, and the boxes tilted with it may miss it: then upright, where he stands)
+        let voll = im_weg(&lage) || steil > 0.13 && im_weg(&Iso::new(Vec3::new(ort.x, self.figur.position.y, ort.z), rot));
         let nass = punkte.iter().any(|p| k.wasser(p.x, p.z) > 0.03);
         let warum = if fehlt {
             Some("Hier ist kein ebener Boden.")
         } else if nass {
             Some("Nicht im Wasser.")
+        } else if voll {
+            // (before the slope: what stands there tilts the plane through the points as well)
+            Some("Hier ist kein Platz.")
         } else if steil > 0.13 {
             Some("Hier ist es zu steil.")
         } else if schief > 0.07 {
             Some("Hier ist kein ebener Boden.")
-        } else if !im.is_empty() {
-            Some("Hier ist kein Platz.")
         } else {
             None
         };
