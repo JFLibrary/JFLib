@@ -6024,3 +6024,51 @@ Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug kl
 in drei Stellungen, Türen offen) und an allen vier Wracks; mit `teile=1` 73 596 Dreiecke die Zugmaschine, 28 220 der Tieflader.
 
 **Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren.
+
+## Munster: Sanitätsfahrzeuge und der LKW mit zwei Achsen (Stand 23.12.2026)
+
+Drei Sanitätsfahrzeuge und der leere LKW, nach fünf Fotos des Nutzers. Regeln in `game2_core/sanitaet.rs`, Anzeige in `sanitaet_hud.rs`, Blaulicht im Bild in `bild_sanitaet.rs`, der
+Stellplatz in `sanplatz.rs`.
+
+| | Dateien | Achsen | Gewicht | Tempo | Plätze |
+|---|---|---|---|---|---|
+| LKW, zwei Achsen | `lkw_zwei*.jfs` | zwei, offene Pritsche mit Bänken | 8,9 t | 90 km/h | 2 + 6 auf den Bänken |
+| Sanitäts-LKW | `lkw_sani*.jfs` | dasselbe Fahrgestell, Koffer mit zwei Hecktüren | 11 t | 90 km/h | 4 |
+| Sanitätsgeländewagen | `sani_gelaende*.jfs` | zwei, geschützt, eine breite Hecktür zur Seite | 9,5 t | 100 km/h | 3 |
+| Sanitätswagen, drei Achsen | `sani_dreiachs*.jfs` | drei, geschützt, zwei Hecktüren | 13 t | 97 km/h | 4 |
+
+**Das Zeichen** ist ein weißes Kreuz auf grünem Grund (Entscheidung des Nutzers). Das rote Kreuz ist gesetzlich geschützt und kommt nirgends vor. Das weiße ist Geometrie, keine Textur, und
+steht nur an einer Stelle: `zeichen` in `sani_teile.jfs`. Auf der Karte ist das Zeichen der Sanitätsfahrzeuge ebenso weiß auf grün. Von den Fotos sind keine Marken, Kennzeichen und
+Flaggen übernommen.
+
+**Bedienen.** Sie sind unbewaffnet.
+
+| Taste | Pad | |
+|---|---|---|
+| T | linker Stick gedrückt | Türen und Trage: erst gehen die Türen auf, dann fährt die Trage auf ihren Schienen heraus und neigt sich am Ende; noch einmal: alles zurück. Auch zu Fuß, am Heck und neben dem Wagen |
+| X | rechter Stick gedrückt | Blaulicht an und aus (kein Ton) |
+
+Offen wird nur im Stand. Wer mit der Trage draußen Gas gibt, schließt damit: Die Bremse hält, bis die Trage drin ist. Steht hinten etwas im Weg (Mauer, Fahrzeug, Ladung) oder der Spieler
+selbst, bleibt die Trage drin, bis Platz ist; der Hinweis sagt es. Auf der Trage liegt eine zugedeckte Übungspuppe aus Kunststoff ohne Gesicht oder nichts. Verletzte und Blut gibt es nicht.
+
+**Blaulicht** (`blitz`): je Lampe ein Doppelblitz alle 0,8 s, benachbarte Lampen im Wechsel. Im Bild leuchtet die Haube in drei Stufen, dazu ein Schein und ein schwaches blaues
+Punktlicht auf der Umgebung. Es läuft weiter, wenn der Fahrer aussteigt.
+
+**Niemand zielt auf sie.** Für die Besatzungen ist ein Sanitätsfahrzeug, was sonst ein leeres Fahrzeug ist (`Ziel::geparkt`): Es wird nie ausgewählt, auch nicht als nächstes Ziel, eine Meldung der
+Aufklärung schickt niemanden hin (`hinweise`), und geschossen wird nicht, solange eines in der Schusslinie steht. Ein verirrter Treffer beschädigt es wie jedes Fahrzeug.
+
+**Wieder fit werden** (`hilfe`) ist nur vorbereitet: Der Spieler zu Fuß kann im Spiel noch nicht angeschlagen sein. `Gefecht::hilfe(sim, ort)` nennt schon heute das Fahrzeug, das helfen würde: Es
+steht, seine Türen sind offen, und man ist an seinem Heck.
+
+**Der LKW mit zwei Achsen** hat ein Bett wie die anderen Lkw mit Pritsche (T: Bordwände; vom Kran, vom Stapler oder von Hand beladen; geschlossen ist alles verzurrt). Er hat keine Plane: `LADEFLAECHE`
+ohne Gelenk `plane`, aber mit `bordwand l`, gilt als offene Pritsche ohne Schienen (`bauart.rs`).
+
+**Der Stellplatz**: auf der Straße vor dem Sanitätsgebäude der Kaserne (x 26 bis 76, z 1058), hintereinander mit dem Bug nach Osten, hinter jedem Platz für die Trage.
+
+**Prüfen:** `--test sanitaet`, `--nur NAME` nur mit einem: fahren, Kurve, Slalom, Bremsen, rückwärts; Türen vor Trage und zurück, mit der Trage losfahren, im Fahren öffnen, Mauer und Spieler
+dahinter, zu Fuß; Blaulicht; Ladung und Plätze des LKW; ein Gefecht, in dem den Besatzungen ein Sanitätsfahrzeug am nächsten steht; verirrte Treffer bis zum Wrack; das Zeichen: jede gebackene
+Farbtextur beider Welten wird nach einem roten Kreuz abgesucht, dazu die Farben der Modelle und die Texte; der Stellplatz; zwei gleiche Läufe. `--bruch WAS` macht absichtlich etwas falsch, das eine Prüfung finden muss
+(`lahm`, `glatt`, `hastig`, `ziel`, `bett`, `heil`, `kreuz`, `zugestellt`, `anders`). Dazu `tests/munster/sanitaet.uis`, Bilder mit `--munster-bilder ORDNER --nur sani` (oder `lkw_zwei`,
+`lkw_sani`; mit `--zeit abend` für das Blaulicht).
+
+**Grenzen:** Die Besatzungen des Computers fahren die Sanitätsfahrzeuge nicht. Auf den Bänken des LKW sitzen Mitfahrer, solange der Motor läuft, wie bei den anderen Lkw; der Spieler selbst fährt vorn mit.
