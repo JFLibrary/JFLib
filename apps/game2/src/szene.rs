@@ -1620,6 +1620,7 @@ impl Szene {
         // shoulder is put there)
         let mut griff: Option<Iso> = None;
         let mut hand: Option<(Iso, bool)> = None;
+        let mut kiste: Option<Iso> = None;
         if let Some(fg) = g.figuren.as_mut() {
             let sk = &fg.rig.skeleton;
             let base = fg.rig.base;
@@ -1655,7 +1656,13 @@ impl Szene {
                 let ort = x.stellen(&lage, &mut g.s, &self.fd)?;
                 // (the weapon over the shoulder in his right hand, by its grip)
                 if let (Some(ort), Spielerlage::Fuss(_, Some((b, _)))) = (ort, &lage) {
-                    hand = b.waffe.and_then(|k| game2_core::soldat::waffe_iso(&ort, &x.fig.model, &x.haltungen, k)).map(|i| (i, true));
+                    let i = b.waffe.and_then(|k| game2_core::soldat::waffe_iso(&ort, &x.fig.model, &x.haltungen, k));
+                    // (a drone's box between both hands: it is drawn where they have it)
+                    if b.waffe.is_some_and(|k| k >= game2_core::soldat::KISTE) {
+                        kiste = i;
+                    } else {
+                        hand = i.map(|i| (i, true));
+                    }
                 }
             }
             let weg = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
@@ -1741,6 +1748,10 @@ impl Szene {
             for (f, fb) in fg.leute.iter_mut().zip(&self.bild.leute) {
                 setze(f, fb, &mut g.s, &fg.gang)?;
             }
+        }
+        let munster = &mut self.bild.leben.munster;
+        if let (Some(i), Some(l)) = (kiste, munster.traegt.and_then(|n| munster.ladung.get_mut(n))) {
+            l.1 = Some(i);
         }
         if let Some((fig, leute)) = &g.platzhalter {
             let kiste = |s: &mut Scene, id: InstanceId, fb: Option<&Figurbild>| {

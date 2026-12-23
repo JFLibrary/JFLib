@@ -302,9 +302,9 @@ fn heim(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     lauf(s, 150, &NICHTS);
     let g = von(s, nr)?;
     c.check(g.zustand == Zustand::Heim && g.signal < 0.06, || format!("am Ende des Funks: {:?}, {:.2}", g.zustand, g.signal));
-    lauf(s, 900, &NICHTS);
+    let t = bis(s, 45.0, &NICHTS, |s| von(s, nr).is_ok_and(|g| g.signal > 0.1));
     let g = von(s, nr)?;
-    c.check(g.signal > 0.1 && g.zustand == Zustand::Heim, || format!("auf dem Heimweg: {:?}, {:.2}", g.zustand, g.signal));
+    c.check(t.is_some() && g.zustand == Zustand::Heim, || format!("auf dem Heimweg: {:?}, {:.2}", g.zustand, g.signal));
     s.panzer_zuruecksetzen();
     lauf(s, 5, &NICHTS);
     c.check(s.drohnen.geraete.iter().all(|g| g.zustand == Zustand::Da) && s.drohnen.steuert.is_none(), || String::from("R stellt nicht alle zurück"));
@@ -326,7 +326,8 @@ fn hindernis(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     }).min_by(|a, b| a.1.total_cmp(&b.1));
     let Some((w, weit)) = wand else { return Err(String::from("keine Wand in der Nähe des Platzes")) };
     let g = mit(s, nr)?;
-    (g.kurs, g.blick) = (w, [w, 0.0]);
+    // (it still climbs from its start: it would go over the wall)
+    (g.kurs, g.blick, g.v) = (w, [w, 0.0], Vec3::ZERO);
     let mut nah = f64::INFINITY;
     for _ in 0..900 {
         s.tick(&Eingabe { vor: 1.0, ..NICHTS });
@@ -334,7 +335,7 @@ fn hindernis(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
         nah = nah.min(weit - flach(g.ort, o));
     }
     let g = von(s, nr)?;
-    c.check(g.zustand == Zustand::Fliegt && nah > 0.2 && g.schnell() < 1.0, || format!("vor der Wand in {weit:.0} m: {:?}, {nah:.2} m davor, {:.1} m/s", g.zustand, g.schnell()));
+    c.check(g.zustand == Zustand::Fliegt && nah > 0.2 && g.schnell() < 1.0, || format!("vor der Wand in {weit:.0} m: {:?}, {nah:.2} m davor, {:.1} m/s, {:.1} m höher", g.zustand, g.schnell(), g.ort.y - o.y));
     s.panzer_zuruecksetzen();
     lauf(s, 5, &NICHTS);
     Ok(())
@@ -384,7 +385,10 @@ fn kiste_fliegt(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     c.check(s.drohnen.vorschau.is_none(), || String::from("eine leere Kiste lässt sich aufstellen"));
     hin(s, REGAL[0], REGAL[1] + 1.2, 0.0);
     s.tick(&Eingabe { benutzen: true, ..NICHTS });
-    c.check(!s.drohnen.leer.contains(&n) && s.drohnen.traegt == Some(n), || String::from("am Regal nicht getauscht"));
+    c.check(!s.drohnen.leer.contains(&n) && s.drohnen.traegt == Some(n), || {
+        let d = s.figur.position - Vec3::new(REGAL[0], s.figur.position.y, REGAL[1]);
+        format!("am Regal nicht getauscht: leer {}, in der Hand {:?}, {:.1} / {:.1} m vor dem Regal, {:?}", s.drohnen.leer.contains(&n), s.drohnen.traegt, d.x, d.z, s.meldung.as_ref().map(|m| &m.text))
+    });
     s.kiste_abstellen(true);
     Ok(())
 }

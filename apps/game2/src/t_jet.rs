@@ -352,7 +352,8 @@ fn ausstoss(c: &mut Ctx) -> Result<(), String> {
         let seite = weit(ende.z - 0.5 - w.halb.z + w.mitte.z) - w.halb.x - 0.1;
         c.note(&format!("{n}: {} rollt hinaus, {luft:.2} m unter dem Tor, {seite:.2} m neben der Plattform", w.art.name()));
         c.check(luft > 0.1, || format!("{n}: {} streift das Tor: {luft:.2} m", w.art.name()));
-        c.check(seite > 0.03, || format!("{n}: {} streift die Kante der Öffnung: {seite:.2} m", w.art.name()));
+        // (what is too wide back there is carried, not dropped)
+        c.check((seite > 0.03) == raum.faellt_frei(w), || format!("{n}: {} neben der Kante der Öffnung {seite:.2} m, fällt frei: {}", w.art.name(), raum.faellt_frei(w)));
     }
     c.check(arten >= 2, || format!("{n}: {arten} Arten passen hinein"));
     Ok(())

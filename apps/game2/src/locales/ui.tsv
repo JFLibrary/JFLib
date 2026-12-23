@@ -1669,7 +1669,7 @@ Zum Abwerfen erst die Rampe öffnen: Taste V.	Open the ramp first: key V.
 Die Rampe ist noch nicht unten.	The ramp is not down yet.
 Zu schnell zum Abwerfen: erst langsamer fliegen.	Too fast to drop: slow down first.
 Zum Abwerfen gerade fliegen.	Fly level to drop.
-Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen.	Too tall to drop: it would scrape the tail. Land and unload.
+Zu groß zum Abwerfen: Es streift das Heck. Landen und ausladen.	Too big to drop: it would scrape the tail. Land and unload.
 Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.	Not here: the load would come down outside the training area.
 In den Pegasus steigen	Board the Pegasus
 Pegasus	Pegasus
@@ -2130,6 +2130,7 @@ Es steht unten, das Seil ist ausgehängt.	It is down, the rope is off.
 Hinter dem Tieflader ist kein Platz für die Rampen.	There is no room for the ramps behind the low-loader.
 Ketten gelöst.	Chains off.
 Nicht verzurrt: Es steht nicht ganz auf dem Deck.	Not tied down: it is not fully on the deck.
+Nicht verzurrt: Es hängt noch am Haken des Krans.	Not tied down: it still hangs on the crane's hook.
 Nicht verzurrt: Luftfahrzeuge gehören nicht auf den Tieflader.	Not tied down: aircraft do not belong on the low-loader.
 Nicht verzurrt: zu breit für den Tieflader.	Not tied down: too wide for the low-loader.
 Nicht verzurrt: zu lang für den Tieflader.	Not tied down: too long for the low-loader.
