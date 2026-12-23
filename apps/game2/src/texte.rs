@@ -1771,7 +1771,6 @@ pub const FENSTER: &[&str] = &[
     "Mitte",
     "Heck {} cm nach links",
     "Heck {} cm nach rechts",
-    "Winkel",
     "Winde anhalten",
     "Winde an",
     "Winde an, aus",
