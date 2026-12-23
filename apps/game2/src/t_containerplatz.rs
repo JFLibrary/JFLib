@@ -4,6 +4,7 @@
 //   platz     what stands there stands on concrete, still, tied down as it says; after a fight begins and ends the loaded lorry is loaded again
 //   auf       from its place the empty lorry takes the container behind it, drives out onto the heath with it, sets it down there, on soft ground
 //   heber     from its place the lifter takes what lies across before it, puts it onto the empty lorry, the lorry drives off with it
+//   baum      on the heath the lifter drives on through a tree, its frame bare, then with a container on it: the tree falls, as before every other vehicle
 //   stellen   (cmd 37 N) the player beside the empty lorry, the loaded one, the lifter, the container that lies across (window scripts)
 
 use alloc::format;
@@ -28,7 +29,7 @@ use crate::Ctx;
 
 pub fn run(c: &mut Ctx) {
     let g = crate::app::munster_gelaende();
-    for (n, f) in [("platz", platz as fn(&mut Ctx, &Arc<Gelaende>) -> Result<(), String>), ("auf", auf), ("heber", heber)] {
+    for (n, f) in [("platz", platz as fn(&mut Ctx, &Arc<Gelaende>) -> Result<(), String>), ("auf", auf), ("heber", heber), ("baum", baum)] {
         if let Err(e) = f(c, &g) {
             c.check(false, || format!("Containerplatz, {n}: {e}"));
         }
@@ -187,6 +188,39 @@ fn heber(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
     let a = lage(&s).pos;
     weiter(&mut s, 5.0, 3.0, 0.0);
     c.check((lage(&s).pos - a).length() > 4.5, || String::from("der Lkw fährt mit dem Container nicht ab"));
+    Ok(())
+}
+
+fn baum(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
+    // (a tree that stands by itself on even land, free for 34 m before it and 24 m behind)
+    let ort = gel.baeume.iter().map(|b| b.ort).find(|o| {
+        o.x.abs() < 400.0 && o.z.abs() < 550.0
+            && !gel.baeume.iter().any(|b| b.ort != *o && (b.ort.x - o.x).abs() < 7.0 && b.ort.z - o.z > -24.0 && b.ort.z - o.z < 34.0)
+            && !gel.bauten.iter().any(|b| (b.ort.x - o.x).abs() < 40.0 && (b.ort.z - o.z).abs() < 60.0)
+            && (-5i32..8).all(|k| (gel.hoehe(o.x, o.z + 4.0 * f64::from(k)) - o.y).abs() < 0.04 * 4.0 * f64::from(k.abs()) + 0.10)
+    });
+    let ort = ort.ok_or("kein Baum für sich allein")?;
+    for last in [false, true] {
+        let mut s = crate::t_munster::spiel(gel)?;
+        let w = wagen(&s)?;
+        hin(&mut s, w[2], Vec3::new(ort.x, gel.hoehe(ort.x, ort.z + 26.0) + 0.10, ort.z + 26.0), 0.0);
+        einsteigen(&mut s, w[2]);
+        if last {
+            let (z, Some(g)) = (ort.z + 26.0 - 5.2, s.gefecht.as_mut()) else { return Err("gefecht".into()) };
+            let n = g.aufsaetze.dazu(&mut s.sim, game2_core::container::CONTAINER, 0, Vec3::new(ort.x, gel.hoehe(ort.x, z), z), core::f64::consts::FRAC_PI_2);
+            lauf(&mut s, 60, &NICHTS);
+            c.check(greift(&mut s) && s.gefecht.as_ref().is_some_and(|g| g.am_rahmen(w[2]) == Some(n)), || format!("Baum: er nimmt den Container nicht: {:?}", s.gefecht.as_ref().and_then(|g| g.heberstand(&s.sim))));
+        }
+        let steht = |s: &Spiel| s.karte.as_ref().is_some_and(|k| !k.gefallen.iter().any(|f| gel.baeume[f.baum].ort == ort));
+        let vorher = steht(&s);
+        let mut t = 0;
+        while lage(&s).pos.z > ort.z - 12.0 && t < 60 * 40 {
+            s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+            t += 1;
+        }
+        let l = lage(&s).pos;
+        c.check(vorher && !steht(&s) && l.z <= ort.z - 12.0 && (l.x - ort.x).abs() < 1.0, || format!("Baum bei {:.0}, {:.0}, Last {last}: stand {vorher}, steht {}, der Heber ist nach {t} Takten {:.1} m vor ihm", ort.x, ort.z, steht(&s), l.z - ort.z));
+    }
     Ok(())
 }
 

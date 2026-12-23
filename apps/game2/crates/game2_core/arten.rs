@@ -990,7 +990,7 @@ const KLEINBUS: Werte = Werte { masse: 2_000.0, vor: 45.8, zurueck: 9.0, anzug: 
 const GELAENDEBUS: Werte = Werte { masse: 1_900.0, vor: 29.2, zurueck: 7.0, anzug: 3.6, kraft: 28.0, drehzahl: [800.0, 4200.0], waffen: &[], ..JEEP };
 /// (containers) a lorry with a hook that takes containers onto its back (hakenlader.rs); a wheeled lifter for them (containerheber.rs)
 const CONTAINER_LKW: Werte = Werte { masse: 17_500.0, vor: 23.6, zurueck: 5.0, anzug: 2.1, kraft: 13.0, drehzahl: [600.0, 2100.0], waffen: &[], gurt: 0, mg_vorrat: 0, ..LKW_HX };
-const CONTAINERHEBER: Werte = Werte { masse: 53_000.0, vor: 9.7, zurueck: 7.5, anzug: 0.9, kraft: 5.0, drehzahl: [700.0, 2200.0], waffen: &[], ..JEEP };
+const CONTAINERHEBER: Werte = Werte { masse: 53_000.0, vor: 9.7, zurueck: 6.5, anzug: 0.9, kraft: 5.0, drehzahl: [700.0, 2200.0], waffen: &[], ..JEEP };
 
 struct Eintrag {
     datei: &'static str,

@@ -797,7 +797,7 @@ impl Gefecht {
         if t <= s.hebt() {
             // ---- the bare frame: nobody under it, nothing before it
             let l = s.wagen(b, t).mul(&s.griff(b, t).0);
-            return self.rahmen_frei(sim, g, k, &l, Some(a.n));
+            return self.rahmen_frei(sim, g, k, &l, Some(a.n), false);
         }
         let (l, _) = s.aufsatz(t);
         let nah = t < s.zeit[3] + 1.0;
@@ -814,13 +814,15 @@ impl Gefecht {
         None
     }
 
-    fn rahmen_frei(&self, sim: &Simulation, _g: &Greifbau, k: usize, l: &Iso, n: Option<usize>) -> Option<&'static str> {
+    fn rahmen_frei(&self, sim: &Simulation, _g: &Greifbau, k: usize, l: &Iso, n: Option<usize>, faehrt: bool) -> Option<&'static str> {
         let h = Vec3::new(BREIT - 0.05, 0.20, LANG - 0.05);
         let o = l.mul(&Iso::at(Vec3::new(0.0, 0.24, 0.0)));
+        // (as it drives trees are no hindrance: they fall, `rahmen_umriss`)
+        let baum = |b: BodyId| faehrt && sim.world().body(b).is_some_and(|b| crate::munster::ist_stamm(&b.shape));
         let frage = |maske: u32| {
             let mut v = Vec::new();
             sim.world().overlap(&Shape::cuboid(h), &o, &Filter::mask(maske), &mut v);
-            v.iter().any(|b| *b != self.panzer[k].koerper && n.is_none_or(|n| !self.aufsaetze.koerper(n).contains(b)))
+            v.iter().any(|b| *b != self.panzer[k].koerper && n.is_none_or(|n| !self.aufsaetze.koerper(n).contains(b)) && !baum(*b))
         };
         let figur = self.aufsaetze.figur.is_some_and(|f| {
             let q = l.inverse_transform_point(f + Vec3::new(0.0, 1.7, 0.0));
@@ -900,11 +902,21 @@ impl Gefecht {
         }
         let voraus = 0.25 + 0.25 * v.max(0.0) + v * v / 8.0;
         let l = p.lage(sim).mul(&Iso::at(Vec3::new(0.0, 0.0, voraus))).mul(&h.griff.iso());
-        let grund = self.rahmen_frei(sim, g, h.k, &l, None);
+        let grund = self.rahmen_frei(sim, g, h.k, &l, None, true);
         if grund.is_some() && self.uhr.is_multiple_of(40) {
             self.ansage = Some(STOESST);
         }
         grund.is_some()
+    }
+
+    /// what the frame, or the load on it, pushes down as it drives (Karte::unter): its middle on the ground, the way of its long side, half its width
+    /// and length
+    pub fn rahmen_umriss(&self, sim: &Simulation, k: usize) -> Option<(Vec3, [f64; 2], [f64; 2])> {
+        let h = self.heber(k).filter(|h| h.lauf.is_none())?;
+        let p = self.panzer[k].lage(sim);
+        let l = p.mul(&h.griff.iso());
+        let r = l.rot.rotate(Vec3::Z);
+        Some((Vec3::new(l.pos.x, p.pos.y, l.pos.z), [r.x, r.z], [BREIT + 0.15, LANG + 0.25]))
     }
 
     /// (it is a wreck, or on a plane) what it had falls
@@ -1130,7 +1142,7 @@ impl Gefecht {
         let voraus = |x: f64, a: f64, weit: f64| x + if x > a { weit } else if x < a { -weit } else { 0.0 };
         let luft = if selbst { 0.45 } else { 0.05 };
         let v = Griff { hoch: voraus(neu.hoch, alt.hoch, luft), weit: voraus(neu.weit, alt.weit, luft), dreh: voraus(neu.dreh, alt.dreh, 0.02) };
-        let Some(n) = n else { return self.rahmen_frei(sim, g, k, &l.mul(&v.iso()), None) };
+        let Some(n) = n else { return self.rahmen_frei(sim, g, k, &l.mul(&v.iso()), None, false) };
         let was = self.als_was(sim, n);
         let last = v.iso().mul(&Iso::at(Vec3::new(0.0, -g.ueber(was.sorte), 0.0)));
         let vorn = [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)].iter().map(|(x, z)| last.transform_point(Vec3::new(x * BREIT, 0.0, z * LANG))).map(|q| q.z).fold(f64::INFINITY, f64::min);

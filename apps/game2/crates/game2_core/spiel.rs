@@ -660,6 +660,12 @@ impl Spiel {
             let tempo = sqrt(v.x * v.x + v.z * v.z);
             // (a load under its canopies: neither the pond nor the trees far below it reach it)
             let hoch = l.pos.y - k.hoehe(l.pos.x, l.pos.z) > 3.0;
+            // (what a lifter carries before itself reaches a tree before its hull does)
+            if let Some((m, r, halb)) = g.rahmen_umriss(&self.sim, p.nr).filter(|_| tempo > 0.05) {
+                if k.unter(&mut self.sim, m, r, halb, [v.x, v.z]) > 0 {
+                    self.laute.push(Laut { art: LautArt::Aufschlag, ort: m });
+                }
+            }
             if fliegt || hoch || tempo < 0.8 {
                 continue;
             }

@@ -1067,6 +1067,15 @@ fn feld(x: f64, z: f64) -> usize {
     i(z) * FELDER + i(x)
 }
 
+/// half as high as a trunk's body, a fence post's
+const STAMM: f64 = 1.9;
+const PFOSTEN: f64 = 1.0;
+
+/// (a body of the world) a tree's trunk or a fence post: what a vehicle pushes down
+pub fn ist_stamm(s: &Shape) -> bool {
+    matches!(s, Shape::Capsule { half_height, .. } if *half_height == STAMM || *half_height == PFOSTEN)
+}
+
 impl Karte {
     pub fn neu(sim: &mut Simulation, gelaende: Arc<Gelaende>) -> Result<Karte, String> {
         let masse = Kollision::eingebaut()?;
@@ -1076,7 +1085,7 @@ impl Karte {
         for (i, b) in gelaende.baeume.iter().enumerate() {
             gitter[feld(b.ort.x, b.ort.z)].push(i as u32);
             let r = PFLANZEN[b.art as usize].1 * b.gross;
-            stamm.push(if r > 0.0 { sim.add(RigidBody::fixed(Shape::capsule(if b.art == ZAUN { 1.0 } else { 1.9 }, r), Iso::at(b.ort + Vec3::new(0.0, if b.art == ZAUN { 1.0 } else { 1.7 }, 0.0))).with_layers(EBENE_WELT, u32::MAX)).ok() } else { None });
+            stamm.push(if r > 0.0 { sim.add(RigidBody::fixed(Shape::capsule(if b.art == ZAUN { PFOSTEN } else { STAMM }, r), Iso::at(b.ort + Vec3::new(0.0, if b.art == ZAUN { 1.0 } else { 1.7 }, 0.0))).with_layers(EBENE_WELT, u32::MAX)).ok() } else { None });
         }
         let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
         let liegt = alloc::vec![false; stamm.len()];
