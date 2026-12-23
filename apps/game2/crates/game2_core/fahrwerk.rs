@@ -21,7 +21,7 @@
 //                 with the steering held the tail comes round: that is the way to slide on purpose
 
 use physics::math::{atan2, clamp, sqrt};
-use physics::{Filter, Iso, Shape, Simulation, Vec3};
+use physics::{BodyId, Filter, Iso, Shape, Simulation, Vec3};
 
 use crate::bauart::{Bauart, ACHSEN};
 use crate::munster::Gelaende;
@@ -134,6 +134,8 @@ fn schraeglauf(haelt: f64, peak: f64) -> f64 {
 /// a wheel on the ground: how deep it is in its springs, the place, the ground's normal, how fast it moves there
 #[derive(Clone, Copy)]
 struct Rad {
+    /// the body it stands on
+    wer: BodyId,
     druck: f64,
     hoch: f64,
     p: Vec3,
@@ -149,12 +151,16 @@ impl Panzer {
         // (the front tyres run askew a little more than the rear ones: that much farther)
         let [vorn, hinten] = [0, 1].map(|k| schraeglauf(zug / (HAELT * 9.81 * VORN_HINTEN[k]), PEAK[k]));
         // (rear wheels that steer against the front ones turn it as well)
-        let gegen = if b.lenken.contains(&0.0) { 1.0 } else { 1.0 - b.lenken[b.n() - 1] };
+        let gegen = if b.lenken.contains(&0.0) { 1.0 } else { 1.0 - b.rad_lenkt(b.n() - 1, 1.0, self.lenk_gegen) };
         b.einschlag.min((atan2(b.radstand() * zug, (v * v).max(1e-6)) + vorn - hinten) / gegen)
     }
 
     /// the steering follows the hand: `seite` -1 left .. 1 right, `v` the speed ahead
     pub(crate) fn einschlagen(&mut self, seite: f64, v: f64) {
+        // (steered against the front ones the rear wheels turn it on the spot at a walk; fast they would throw it round: there they stand straight)
+        if let Some([a, b]) = self.bau.gegen_bis {
+            self.lenk_gegen = hin(self.lenk_gegen, 1.0 - anteil(a, b, v.abs()), DT);
+        }
         // (backing up the steered wheels run behind: the wheels go back before the speed asks for it)
         let ganz = self.einschlag(if v < 0.0 { v - ZURUECK * clamp(-v, 0.0, 1.0) } else { v });
         let rutscht = self.schraeg - clamp(self.schraeg, -GEGEN[0], GEGEN[0]);
@@ -192,6 +198,9 @@ impl Panzer {
         let mut raeder = [[None::<Rad>; ACHSEN]; 2];
         let mut platten = [[None::<(physics::BodyId, f64)>; ACHSEN]; 2];
         let halb = 0.5 * (b.achsen[0] + b.achsen[n - 1]);
+        // (tieflader.rs: what it stands on where that drives itself; what lies on its saddle)
+        let unterlage = self.unterlage;
+        let sattel = crate::tieflader::unter_dem_sattel(&b, self.auflast);
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
                 let (x, z) = (if s == 0 { b.spur_je[i] } else { -b.spur_je[i] }, b.achsen[i]);
@@ -201,13 +210,13 @@ impl Panzer {
                     (r.hub, r.traegt) = (hin(r.hub, b.ein, 0.15 * DT), false);
                     continue;
                 }
-                let (mut hoch, mut normal, mut worauf) = (f64::NEG_INFINITY, up, None);
+                let (mut hoch, mut normal, mut wer) = (f64::NEG_INFINITY, up, self.koerper);
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
                     if let Some((id, h)) = sim.world().ray_cast(von, -up, 0.45 + ry + b.aus + 0.02, &filter) {
                         let y = 0.45 - h.t + sqrt(rr * rr - dz * dz) - platt;
                         if y > hoch && h.normal.dot(up) > 0.3 {
-                            (hoch, normal, worauf) = (y, h.normal, Some(id));
+                            (hoch, normal, wer) = (y, h.normal, id);
                         }
                     }
                 }
@@ -218,13 +227,15 @@ impl Panzer {
                 if druck > 0.0 {
                     let p = l.transform_point(Vec3::new(x, ry + hoch - rr, z));
                     // (schwimmbruecke.rs) on a plate of a floating bridge: over that it rolls, that it pushes down
-                    let platte = worauf.and_then(|id| Some((id, crate::schwimmbruecke::platte(sim, id)?)));
-                    let mit = platte.and_then(|(id, _)| sim.velocity_at(id, p)).unwrap_or(Vec3::ZERO);
+                    let platte = crate::schwimmbruecke::platte(sim, wer).map(|m| (wer, m));
+                    let schwankt = platte.and_then(|(id, _)| sim.velocity_at(id, p)).unwrap_or(Vec3::ZERO);
                     if platte.is_some() {
-                        self.unter = mit;
+                        self.unter = schwankt;
                     }
                     platten[s][i] = platte;
-                    raeder[s][i] = Some(Rad { druck: druck.min(b.ein + b.ruhe), hoch, p, normal, v: sim.velocity_at(self.koerper, p).unwrap_or(Vec3::ZERO) - mit });
+                    // (on a deck that drives: against that)
+                    let boden = if unterlage.is_some_and(|u| u.deck == wer) { unterlage.map_or(Vec3::ZERO, |u| sim.velocity_at(u.traeger, p).unwrap_or(Vec3::ZERO) - u.zieht) } else { schwankt };
+                    raeder[s][i] = Some(Rad { wer, druck: druck.min(b.ein + b.ruhe), hoch, p, normal, v: sim.velocity_at(self.koerper, p).unwrap_or(Vec3::ZERO) - boden });
                 }
             }
         }
@@ -235,16 +246,17 @@ impl Panzer {
         self.schraeg = if am_boden < 3 || v.dot(ahead) < 2.5 { 0.0 } else { atan2(v.dot(l.rot.rotate(Vec3::X)), v.dot(ahead)) };
         // ---- the differentials: round a bend each driven wheel rolls its own way, and the motor pushes them all alike, by how far the
         // middle is from the speed it wants
-        let mitte = sim.velocity_at(self.koerper, l.pos).map_or(0.0, |v| (v - self.unter).dot(ahead));
+        let mitte = sim.velocity_at(self.koerper, l.pos).map_or(0.0, |v| (v - self.unter - self.boden_tempo(sim, None, l.pos)).dot(ahead));
         let last = schwer(&b);
         let (stabil, daempfer) = (misch(STABIL, last), b.daempfer * DAEMPFT[1]);
         let gewicht = b.mitte.y + schwerpunkt(&b);
         // (what a step's gravity will do down a slope is held already: it does not creep)
         let faellt = Vec3::Y * (9.81 * DT);
-        let mut stoesse = [(Vec3::ZERO, Vec3::ZERO); 4 * ACHSEN];
+        let mut stoesse = [(Vec3::ZERO, Vec3::ZERO, None::<BodyId>); 4 * ACHSEN];
         let mut zahl = 0;
         for i in 0..n {
-            let feder = b.feder * b.feder_je[i];
+            let feder = b.feder * b.feder_je[i] * sattel[i];
+            let daempfer = daempfer * sattel[i];
             let tief = |s: usize| raeder[s][i].map_or(0.0, |r| r.druck);
             let sinkt = |s: usize| raeder[s][i].map_or(0.0, |r| r.v.dot(up));
             let gegen = stabil * feder * (tief(0) - tief(1)) - DAEMPFT[0] * b.daempfer * (sinkt(0) - sinkt(1)) * f64::from(u8::from(raeder[0][i].is_some() && raeder[1][i].is_some()));
@@ -261,26 +273,28 @@ impl Panzer {
                 if kraft <= 0.0 {
                     continue;
                 }
-                let grenze = kraft.min(12.0 * teil * 9.81) * DT;
+                let grenze = kraft.min(12.0 * teil * sattel[i] * 9.81) * DT;
                 self.ketten[s].rollen[i].traegt = true;
                 // ---- the tyre: the way it rolls, across it
-                let hin = l.rot.rotate(dreh([self.lenk * b.lenken[i], 0.0]).rotate(VORN));
+                let hin = l.rot.rotate(dreh([b.rad_lenkt(i, self.lenk, self.lenk_gegen), 0.0]).rotate(VORN));
                 let f = (hin - r.normal * hin.dot(r.normal)).normalize_or_zero();
                 let q = r.normal.cross(f);
                 let (vf, vq) = (r.v.dot(f), r.v.dot(q));
                 // (under more than its share it holds a little less of it)
                 let schwerer = 1.0 - 0.06 * (kraft / (teil * 9.81) - 1.0).clamp(-1.0, 2.0);
-                let haelt = HAELT * self.griff_boden * schwerer * grenze;
+                let auf = unterlage.filter(|u| u.deck == r.wer);
+                let (griff, mit) = auf.map_or((HAELT * self.griff_boden, 1.0), |u| (crate::tieflader::LOSE_HAELT, u.mit));
+                let haelt = griff * schwerer * grenze;
                 let kriecht = 1.0 - anteil(KRIECHT[0], KRIECHT[1], vf.abs());
                 let zieht = halt(atan2(vq.abs(), vf.abs().max(0.5)), PEAK[k]);
                 let hinten = if heck { self.handbremse } else { 0.0 };
-                let quer = haelt * VORN_HINTEN[k] * (zieht + (1.0 - zieht) * kriecht) * (1.0 - (1.0 - HANDBREMSE) * hinten);
+                let quer = haelt * self.gleitet * VORN_HINTEN[k] * (zieht + (1.0 - zieht) * kriecht) * (1.0 - (1.0 - HANDBREMSE) * hinten);
                 // (what stops its slide at once is the most: both wheels of an axle push at the same roll)
                 // (schwimmbruecke.rs) a link under it gives way
                 let packt = platten[s][i].map_or(1.0, |(_, m)| crate::schwimmbruecke::weich(m, b.w.masse));
-                let jq = clamp(-(vq - faellt.dot(q)) * teil * 0.6 * packt, -quer, quer);
+                let jq = clamp(-(vq - faellt.dot(q)) * teil * mit * 0.6 * packt, -quer, quer);
                 // (a wheel the motor does not turn rolls along; the brake is on all of them)
-                let tempo = if self.geschleppt || !b.getrieben[i] && !bremst {
+                let tempo = if self.geschleppt || !b.getrieben[i] && !bremst && !self.fussbremse {
                     vf
                 } else if bremst {
                     self.ketten[s].tempo
@@ -289,19 +303,23 @@ impl Panzer {
                 };
                 // (what it holds across it cannot push; the handbrake does not care)
                 let uebrig = sqrt((1.0 - (jq / haelt) * (jq / haelt)).max(0.12)).max(hinten);
-                let jl = clamp((tempo - vf) * teil * 0.8 * packt, -haelt * uebrig, haelt * uebrig);
+                let jl = clamp((tempo - vf) * teil * mit * 0.8 * packt, -haelt * uebrig, haelt * uebrig);
                 // (on level ground the tyre pulls nearer to the weight: an axle's roll centre)
                 let hebel = misch(HEBEL, last) * gewicht * anteil(EBEN[1], EBEN[0], r.normal.y);
-                stoesse[zahl] = (up * grenze + f * jl, r.p);
-                stoesse[zahl + 1] = (q * jq, r.p + up * hebel);
+                let traeger = auf.map(|u| u.traeger);
+                stoesse[zahl] = (up * grenze + f * jl, r.p, traeger);
+                stoesse[zahl + 1] = (q * jq, r.p + up * hebel, traeger);
                 zahl += 2;
                 if let Some((id, _)) = platten[s][i] {
                     self.drueckt.push((id, up * grenze + f * jl + q * jq, r.p));
                 }
             }
         }
-        for &(j, p) in &stoesse[..zahl] {
+        for &(j, p, traeger) in &stoesse[..zahl] {
             sim.apply_impulse(self.koerper, j, p);
+            if let Some(t) = traeger {
+                sim.apply_impulse(t, -j, p);
+            }
         }
     }
 }

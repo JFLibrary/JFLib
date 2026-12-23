@@ -1,0 +1,6 @@
+#!args --check --teil platz
+#!timeout 900
+#!independent
+# game2 --check, the part "platz" (main.rs TEILE), in the console -- the training area: its ground, places and fight, the barracks with the workshop.
+# What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
+# Groups: munster kaserne

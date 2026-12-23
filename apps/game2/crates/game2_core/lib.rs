@@ -93,8 +93,13 @@ pub mod jet;
 pub mod faltbruecke;
 pub mod fracht;
 pub mod ladung;
+pub mod kran;
+pub mod drohnenflug;
+pub mod drohnenkiste;
 pub mod fallschirm;
 pub mod fernglas;
+/// (Munster) a scout car's observation head on its mast
+pub mod mast;
 pub mod fahrwerk;
 /// (Munster) what the Pegasus finds: directions, finds, the desks
 pub mod aufklaerung;
@@ -137,6 +142,8 @@ pub mod wurf;
 pub mod minen;
 pub mod raeumbahn;
 pub mod raeumschnur;
+/// (Munster) the low-loader: its deck, its ramps, what is tied down on it, its winches
+pub mod tieflader;
 // (Munster, water) floating bridges: the links, the computer's crews that build them
 pub mod schwimmbruecke;
 pub mod brueckenbau;

@@ -1,0 +1,22 @@
+// (Munster) Die Materialien nur der Spy'Ranger 330 und ihres Katapults: ein dunkleres mattes Grau, Kufe und Heckrohr aus Kohlefaser, die Kamerakugel weiß, das
+// Katapult schwarz mit schwarzweiß geringelten Beinen.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["spy_ranger_330_grau_lack", {texture: "paint", color: "#757b7e", tile: 0.8, wear: 0.20, seed: 901}],
+  ["spy_ranger_330_ruder_lack", {texture: "paint", color: "#62686c", tile: 0.6, wear: 0.24, seed: 902}],
+  ["spy_ranger_330_weiss_lack", {texture: "paint", color: "#c3c6c4", tile: 0.4, wear: 0.15, seed: 903}],
+  ["spy_ranger_330_faser", {texture: "linen", color: "#2b2e31", tile: 0.10, wear: 0.1, count: 40, seed: 904}],
+  ["spy_ranger_330_kohle", {color: "#1d1f21", roughness: 0.46}],
+  ["spy_ranger_330_schrift", {color: "#1f2326", roughness: 0.9}],
+  ["spy_ranger_330_warn", {texture: "paint", color: "#a8402c", tile: 0.3, wear: 0.3, seed: 905}],
+  ["spy_ranger_330_linse", {color: "#1a2b3e", roughness: 0.04}],
+  ["spy_ranger_330_ir", {color: "#5a3a34", roughness: 0.08}],
+  // ---- das Katapult
+  ["spy_ranger_330_schwarz_lack", {texture: "armor_paint", color: "#2e3134", tile: 0.6, wear: 0.30, seed: 911}],
+  ["spy_ranger_330_alu_lack", {texture: "zinc", color: "#a2a7a6", tile: 0.4, wear: 0.2, seed: 912}],
+  ["spy_ranger_330_gummi", {color: "#1b1b1a", roughness: 0.92}],
+  ["spy_ranger_330_seil", {color: "#b9b4a2", roughness: 0.95}],
+  ["spy_ranger_330_stoff", {texture: "linen", color: "#4f5648", tile: 0.16, wear: 0.4, count: 40, seed: 913}],
+  ["spy_ranger_330_gurt", {texture: "linen", color: "#2f332e", tile: 0.08, wear: 0.3, count: 40, seed: 914}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

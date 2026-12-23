@@ -1,0 +1,26 @@
+// (Munster) Die Materialien nur der Lancet-3 und ihrer Startschiene: ein stumpfer Sandton, die Flügel eine Spur grauer, Kohlefaser, Aluminium, Kiste, Seil.
+let _defs = [
+  ["lancet_3_lack", {texture: "paint", color: "#a3977d", tile: 0.80, wear: 0.16, seed: 3201}],
+  ["lancet_3_fluegel_lack", {texture: "paint", color: "#978d77", tile: 0.70, wear: 0.18, seed: 3202}],
+  ["lancet_3_ruder_lack", {texture: "paint", color: "#8a816d", tile: 0.50, wear: 0.20, seed: 3203}],
+  ["lancet_3_dunkel_lack", {texture: "paint", color: "#43443f", tile: 0.40, wear: 0.22, seed: 3204}],
+  ["lancet_3_kohle", {color: "#212324", roughness: 0.50}],
+  ["lancet_3_fuge", {color: "#4c473b", roughness: 0.90}],
+  ["lancet_3_schrift", {color: "#38352d", roughness: 0.90}],
+  ["lancet_3_warn", {texture: "paint", color: "#a83c2a", tile: 0.4, wear: 0.22, seed: 3205}],
+  ["lancet_3_metall", {texture: "zinc", color: "#a2a6a7", tile: 0.25, wear: 0.25, roughness: 0.36, seed: 3206}],
+  ["lancet_3_kupfer", {color: "#935733", roughness: 0.45, metallic: 0.6}],
+  ["lancet_3_gummi", {color: "#1c1c1b", roughness: 0.93}],
+  ["lancet_3_kuppel", {color: "#d8d6cc", roughness: 0.45}],
+  // ---- die Schiene und was dabei liegt
+  ["lancet_3_alu", {texture: "zinc", color: "#aeb2b3", tile: 0.5, wear: 0.30, roughness: 0.42, seed: 3211}],
+  ["lancet_3_schiene_lack", {texture: "paint", color: "#5b6049", tile: 0.7, wear: 0.36, seed: 3212}],
+  ["lancet_3_kiste_lack", {texture: "paint", color: "#4f553f", tile: 0.8, wear: 0.32, seed: 3213}],
+  ["lancet_3_schaum", {texture: "wool", color: "#3a3c3d", tile: 0.10, wear: 0.1, seed: 3214}],
+  ["lancet_3_seil", {texture: "linen", color: "#b8a679", tile: 0.08, wear: 0.35, count: 32, seed: 3215}],
+  ["lancet_3_gummiseil", {texture: "linen", color: "#2e302f", tile: 0.06, wear: 0.25, count: 32, seed: 3216}],
+  ["lancet_3_sack", {texture: "linen", color: "#8d8366", tile: 0.14, wear: 0.35, count: 40, seed: 3217}],
+  ["lancet_3_band", {texture: "linen", color: "#b23a2a", tile: 0.12, wear: 0.2, count: 40, seed: 3218}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

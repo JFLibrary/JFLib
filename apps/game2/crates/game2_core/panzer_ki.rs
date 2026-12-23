@@ -20,7 +20,7 @@ use physics::math::{atan2, clamp, sincos, sqrt};
 use physics::{Filter, Simulation, Vec3};
 use base::rng::Pcg32;
 
-use crate::bauart::Gruppe;
+use crate::bauart::{Antrieb, Gruppe};
 use crate::beschuss::{beschuss, strahl, Anflug, Ausgang, Ziel};
 use crate::gefecht::weite;
 use crate::panzer::{im_rumpf, turm_iso, Auftrag, Panzer, FANG};
@@ -28,6 +28,10 @@ use crate::spiel::{gier_von_iso, DT};
 use crate::umfeld::{Art as Hinderart, Hindernis};
 use crate::waffen::{Flug, Munition};
 use crate::welt::{EBENE_TUER, EBENE_WELT};
+
+/// a scout car's crew
+#[path = "spaeher.rs"]
+pub mod spaeher;
 
 /// a street between two junctions: its middle
 #[derive(Clone, Debug)]
@@ -167,6 +171,8 @@ pub struct Lagebild<'a> {
     pub uhr: u64,
     /// what the Pegasus found for this crew's side: whose vehicle, where it probably is (none without it: aufklaerung.rs)
     pub hinweise: &'a [(usize, Vec3)],
+    /// the small drones in the air (drohnenflug.rs)
+    pub drohnen: &'a [crate::gefecht::Luftziel],
 }
 
 impl Lagebild<'_> {
@@ -187,6 +193,11 @@ const REAKTION: f64 = 1.9;
 const FEHLER: f64 = 0.0065;
 /// what cannot turn standing (Werte::kreis) drives round at this speed where another turns on the spot (m/s)
 const KRIECHEN: f64 = 2.0;
+
+/// it turns standing: not a car, its wheels only turn it as they roll (fahrwerk.rs; its `kreis` says nothing)
+fn dreht_im_stand(p: &Panzer) -> bool {
+    p.bau.antrieb != Antrieb::Rad && p.bau.w.kreis == 0.0
+}
 
 /// what a crew is doing
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -265,6 +276,10 @@ pub struct Ki {
     dort: f64,
     /// how long it has been in this fight (a helicopter waits behind the others at first)
     dabei: f64,
+    /// (a scout car's) where it looks from
+    pub spaeht: spaeher::Spaeher,
+    /// the small drone it shoots at, for how long (s)
+    pub drohne: Option<(u32, f64)>,
 }
 
 /// a fight of so many is the tanks' for this long (s)
@@ -300,7 +315,9 @@ impl Ki {
             heil: 1.0,
             winkel: nr as f64 * 2.4,
             dabei: 0.0,
+            drohne: None,
             dort: 0.0,
+            spaeht: spaeher::Spaeher::default(),
         }
     }
 
@@ -452,6 +469,10 @@ impl Ki {
                 self.zielpunkt(b, p, z, muendung);
             }
             a = self.schiessen(b, p, z, &l, i);
+            self.drohne = None;
+        } else if let Some(auf) = self.drohne(b, p, &l, auge, muendung) {
+            self.weg_seit += DT;
+            a = auf;
         } else {
             self.weg_seit += DT;
             a.richten = match (self.blick, self.zuletzt) {
@@ -467,13 +488,47 @@ impl Ki {
         }
         a.nebel = nebel;
         // ---- the way (who works rather than fights stays where he is)
-        if p.faehrt() && !p.bau.art.dienst() {
+        if p.mast.is_some() && p.kopf_ganz() && p.faehrt() {
+            self.spaehen(b, p, &l, &mut a);
+        } else if p.faehrt() && !p.bau.art.dienst() {
             self.fahren(b, p, &l, &mut a);
         } else {
             (a.bremse, self.klemmt) = (true, 0.0);
             self.tun = if self.ziel.is_some() { Tun::Kaempft } else { Tun::Steht };
         }
         a
+    }
+
+    /// nobody else is there: a small drone of the other side near by.  It is heard only from close, a flak finds it from farther; then the machine
+    /// gun or an automatic cannon at it, wide at first
+    fn drohne(&mut self, b: &Lagebild, p: &Panzer, l: &physics::Iso, auge: Vec3, muendung: Vec3) -> Option<Auftrag> {
+        if b.drohnen.is_empty() {
+            self.drohne = None;
+            return None;
+        }
+        let mal = if self.radar { 3.0 } else { 1.0 };
+        let z = b.drohnen.iter().filter(|z| z.seite != p.seite && (z.ort - auge).length() < z.laut * mal && b.frei(auge, z.ort, z.halb + 0.3))
+            .min_by(|x, y| (x.ort - auge).length().total_cmp(&(y.ort - auge).length()))?;
+        let seit = self.drohne.filter(|d| d.0 == z.nr).map_or(0.0, |d| d.1) + DT;
+        self.drohne = Some((z.nr, seit));
+        // (which of its weapons is for that: the first that fires fast and straight, else the machine gun beside the gun)
+        let kanone = p.bau.w.waffen.iter().position(|w| w.tempo > 0.0 && w.flug == Flug::Geschoss && w.kaliber < 60.0);
+        let v0 = kanone.map_or(900.0, |k| p.bau.w.waffen[k].v0);
+        let weit = (z.ort - muendung).length();
+        let t = weit / v0;
+        let (s, c) = sincos(0.9 * seit + self.nr as f64);
+        let um = (0.55 + 0.010 * weit) * if self.radar { 0.4 } else { 1.0 } / (1.0 + 0.12 * seit);
+        let ziel = z.ort + z.v * t + Vec3::new(c * um, 0.5 * 9.81 * t * t + s * um, 0.0);
+        let soll = im_rumpf(l, ziel - muendung);
+        let mut a = Auftrag { richten: Some(soll), waffe: kanone.map(|k| k as u8), ..Auftrag::default() };
+        let liegt = game::camera::wrap_angle(soll[0] - p.turm).abs() < 0.012 && (soll[1] - p.rohr).abs() < 0.012;
+        if liegt && seit > REAKTION && (b.uhr + 11 * self.nr as u64) % 100 < 55 {
+            match kanone {
+                Some(_) => a.feuer = p.geladen() >= 1.0 && p.granaten() > 0 && p.kanone_ganz(),
+                None => a.mg = true,
+            }
+        }
+        Some(a)
     }
 
     /// the gun on the target: ahead of where it is, above it for the drop; the shot when it rests there
@@ -661,11 +716,11 @@ impl Ki {
                 self.tun = Tun::Kaempft;
                 // (turning it would only take its gun off the target while that is laid; what cannot turn standing keeps still and
                 // leaves it to its turret)
-                let dreht = p.bau.w.kreis == 0.0 || p.bau.w.schwenk < core::f64::consts::PI;
+                let dreht = dreht_im_stand(p) || p.bau.w.schwenk < core::f64::consts::PI;
                 if dreht && w.abs() > 0.35 && (p.geladen() < 0.6 || w.abs() > 1.4) {
                     a.bremse = false;
                     a.seite = -clamp(1.5 * w, -0.7, 0.7);
-                    if p.bau.w.kreis > 0.0 {
+                    if !dreht_im_stand(p) {
                         a.vor = KRIECHEN / p.bau.w.vor;
                     }
                 }
@@ -724,10 +779,11 @@ impl Ki {
                 vorher = s;
             }
         }
-        let reise = (0.62 * p.bau.w.vor).min(9.5);
+        // (a scout car is there and gone before the others)
+        let reise = (0.62 * p.bau.w.vor).min(if p.mast.is_some() { 14.0 } else { 9.5 });
         let tempo = (reise / (1.0 + 2.6 * biegt)).max(2.4) * clamp(1.25 - 1.3 * w.abs(), 0.0, 1.0);
         // (what cannot turn standing drives round instead)
-        let steht = p.bau.w.kreis == 0.0;
+        let steht = dreht_im_stand(p);
         let tempo = if steht { tempo } else { tempo.max(KRIECHEN) };
         let mut vor = if w.abs() > 0.95 && steht { 0.0 } else { tempo / p.bau.w.vor };
         if v > tempo + 1.5 {
@@ -780,8 +836,8 @@ impl Ki {
             self.wartet = 0.0;
         }
         a.vor = vor;
-        // ---- stuck on something
-        if !halt && vor > 0.12 && v < 0.35 {
+        // ---- stuck on something (also what only creeps round: a fast one does that with less of its throttle than others start with)
+        if !halt && vor > (0.8 * KRIECHEN / p.bau.w.vor).min(0.12) && v < 0.35 {
             self.klemmt += DT;
             if self.klemmt > 2.2 {
                 self.stecken(b, hier);

@@ -809,23 +809,29 @@ impl Simulation {
         self.rb(id).map(|r| r.mass)
     }
 
-    /// give a dynamic body other mass properties where it is (its shape stays: a load taken up, a part folded out).  It
-    /// goes on moving as it did, its new centre of mass with the velocity of that point.  -> false when the id is dead,
-    /// the body is not dynamic or the properties are not valid ([`MassProps::is_valid`])
+    /// other mass properties for a dynamic body while the simulation runs (a lorry that is loaded, a tank that empties) ->
+    /// false, and nothing changed, when the id is dead, the body is not dynamic or they are not valid.  The body stays where
+    /// it is and every point of it keeps its velocity (its centre of mass moves in it, so [`Simulation::velocity`] is
+    /// another point's from now on); it wakes.  A body with `fixed_rotation` keeps its rotation
     pub fn set_mass(&mut self, id: BodyId, mass: MassProps) -> bool {
-        let Some(shape) = self.world.body(id).map(|b| b.shape.clone()) else {
+        if !mass.is_valid() {
+            return false;
+        }
+        let Some(b) = self.world.body(id) else {
             return false;
         };
-        let Some(r) = self.rb_mut(id).filter(|r| r.dynamic() && mass.is_valid()) else {
+        let (extent_max, extent_min) = extents(&b.shape, mass.center);
+        let Some(r) = self.rb_mut(id).filter(|r| r.dynamic()) else {
             return false;
         };
-        let center = r.iso().transform_point(mass.center);
+        let iso = r.iso();
+        let center = iso.transform_point(mass.center);
         r.v += r.w.cross(center - r.center);
         r.center = center;
         r.inv_mass = 1.0 / mass.mass;
         r.inv_inertia = if r.fixed_rotation { Mat3::ZERO } else { mass.inertia.inverse().unwrap_or(Mat3::ZERO) };
         r.mass = mass;
-        (r.extent_max, r.extent_min) = extents(&shape, mass.center);
+        (r.extent_max, r.extent_min) = (extent_max, extent_min);
         self.wake_slot(id.index());
         true
     }

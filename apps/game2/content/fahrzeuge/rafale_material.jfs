@@ -1,0 +1,45 @@
+// (Munster) Die Materialien der Rafale: ein mattes mittleres Grau, unten und an den Einläufen etwas heller, das Radom und die Felder der Antennen dunkler;
+// Scheiben, Cockpit, Düsen, Fahrwerk, Schächte; und was nach dem Absturz davon bleibt.  Ohne Hoheitszeichen und ohne Schrift.  Was sie trägt, ist das
+// des Eurofighters (eurofighter_waffen.jfs), darum sind auch dessen Materialien da.
+let em = import("eurofighter_material.jfs")
+let _defs = [
+  ["rafale_lack", {texture: "paint", color: "#777f84", tile: 2.8, wear: 0.16, roughness: 0.64, seed: 1301}],
+  ["rafale_unten_lack", {texture: "paint", color: "#8b9397", tile: 2.8, wear: 0.19, roughness: 0.64, seed: 1302}],
+  ["rafale_radom", {texture: "paint", color: "#5f666a", tile: 1.5, wear: 0.14, roughness: 0.60, seed: 1303}],
+  ["rafale_feld", {texture: "paint", color: "#697175", tile: 1.1, wear: 0.18, roughness: 0.62, seed: 1304}],         // Antennenfelder, Vorderkanten
+  ["rafale_fuge", {color: "#4a5154", roughness: 0.8}],
+  ["rafale_zeichen", {texture: "paint", color: "#525a5e", tile: 0.8, wear: 0.30, seed: 1305}],                       // eine neutrale Nummer, Trittmarken
+  ["rafale_warnung", {texture: "paint", color: "#93574c", tile: 0.8, wear: 0.30, seed: 1306}],
+  ["rafale_weiss", {texture: "paint", color: "#e0e1da", tile: 0.7, wear: 0.25, seed: 1307}],                         // Fahrwerk, Schächte
+  ["rafale_schacht", {texture: "paint", color: "#bfc2b8", tile: 0.8, wear: 0.34, seed: 1308}],
+  ["rafale_kanal", {texture: "paint", color: "#a9aeae", tile: 1.0, wear: 0.18, seed: 1309}],                         // der Einlauf innen
+  ["rafale_blank", {texture: "zinc", color: "#a7abad", tile: 0.4, wear: 0.3, roughness: 0.30, seed: 1310}],
+  ["rafale_stahl", {texture: "cast_iron", color: "#565a5c", tile: 0.4, wear: 0.35, seed: 1311}],
+  ["rafale_duese", {texture: "cast_iron", color: "#4d4844", tile: 0.5, wear: 0.45, seed: 1312}],                     // die Lamellen
+  ["rafale_hitze", {texture: "cast_iron", color: "#3a3633", tile: 0.6, wear: 0.5, seed: 1313}],
+  ["rafale_gummi", {color: "#1c1c1c", roughness: 0.92}],
+  ["rafale_scheibe", {color: "#a39f86", roughness: 0.04, alpha: 0.13}],                                              // Frontscheibe und Haube, ein Hauch von Gold
+  ["rafale_glas", {color: "#b9d4c2", roughness: 0.04, alpha: 0.05}],
+  ["rafale_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["rafale_innen", {texture: "paint", color: "#50575a", tile: 0.7, wear: 0.24, seed: 1314}],
+  ["rafale_tafel", {texture: "paint", color: "#23282a", tile: 0.6, wear: 0.2, seed: 1315}],
+  ["rafale_schirm", {color: "#0c1718", roughness: 0.10}],
+  ["rafale_bild", {color: "#86d2a4", roughness: 0.5}],
+  ["rafale_polster", {texture: "linen", color: "#4a4f43", tile: 0.3, wear: 0.4, count: 48, seed: 1316}],
+  ["rafale_gurt", {texture: "linen", color: "#848166", tile: 0.2, wear: 0.3, count: 40, seed: 1317}],
+  ["rafale_gelb", {texture: "paint", color: "#cfa63a", tile: 0.6, wear: 0.35, seed: 1318}],
+  ["rafale_rot", {color: "#a3241c", roughness: 0.35}],
+  ["rafale_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  ["rafale_licht", {color: "#a0ab90", roughness: 0.6}],                                                               // die Streifen fürs Fliegen im Verband
+  // ---- nach dem Absturz
+  ["rafale_blech", {texture: "zinc", color: "#6f7274", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 1319}],
+  ["rafale_grundierung", {texture: "paint", color: "#7c8468", tile: 0.9, wear: 0.4, seed: 1320}],
+  ["rafale_angebrannt_lack", {texture: "burnt", color: "#767d80", color2: "#5f5a51", tile: 2.6, wear: 0.22, seed: 1321}],
+  ["rafale_verkohlt_lack", {texture: "burnt", color: "#444645", color2: "#36312a", tile: 1.9, wear: 0.30, seed: 1322}],
+  ["rafale_gerippe_brand", {texture: "burnt", color: "#7c786f", color2: "#69645b", tile: 1.0, wear: 0.06, seed: 1323}],
+  ["rafale_alu", {texture: "zinc", color: "#7b7974", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 1324}],
+]
+fn all() {
+  em.all()
+  for d in _defs { model.material(d[0], d[1]) }
+}

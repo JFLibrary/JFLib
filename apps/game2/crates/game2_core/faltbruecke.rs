@@ -254,12 +254,12 @@ impl Gefecht {
             }
             let l = self.panzer[k - 1].lage(sim);
             let ort = auf_dem_weg(g, &b, &l, 0.0, 0.0, false);
-            self.festmachen(sim, k - 1, k, &ort);
+            self.glied_festmachen(sim, k - 1, k, &ort);
         }
     }
 
     /// from now on it goes where the lorry goes
-    fn festmachen(&mut self, sim: &mut Simulation, laster: usize, glied: usize, ort: &Iso) {
+    fn glied_festmachen(&mut self, sim: &mut Simulation, laster: usize, glied: usize, ort: &Iso) {
         let l = self.panzer[laster].lage(sim);
         let p = &mut self.panzer[glied];
         p.fracht = Some((laster, l.inv_mul(&ort.mul(&Iso::at(p.bau.mitte)))));
@@ -365,7 +365,7 @@ impl Gefecht {
         let (bi, bk) = (self.panzer[i].bau.clone(), self.panzer[k].bau.clone());
         let Some(gestell) = bi.ladegestell.as_ref() else { return true };
         if self.panzer[i].zerstoert() || self.panzer[k].zerstoert() {
-            return self.panzer[k].fracht.is_none() || g.s < 0.5 || { self.loslassen(sim, k, Vec3::ZERO); true };
+            return self.panzer[k].fracht.is_none() || g.s < 0.5 || { self.glied_ablassen(sim, k, Vec3::ZERO); true };
         }
         let l = self.panzer[i].lage(sim);
         let spiegel = self.panzer[k].wasser.spiegel.or(self.panzer[i].wasser.spiegel).unwrap_or(fluss::SPIEGEL);
@@ -388,7 +388,7 @@ impl Gefecht {
             if self.eingeklappt(k) && weit < 1.2 && ruhig {
                 g.von = Some(ziel.inv_mul(&ort));
                 g.s = ganz;
-                self.festmachen(sim, i, k, &ort);
+                self.glied_festmachen(sim, i, k, &ort);
                 if let Some(q) = self.panzer[k].ponton.as_mut() {
                     (q.schwimmt, q.offen, q.aus, q.halt) = (false, false, false, None);
                 }
@@ -434,7 +434,7 @@ impl Gefecht {
         if g.s < ganz {
             return false;
         }
-        self.loslassen(sim, k, l.rot.rotate(Vec3::new(0.0, 0.0, -0.9 * g.v)));
+        self.glied_ablassen(sim, k, l.rot.rotate(Vec3::new(0.0, 0.0, -0.9 * g.v)));
         if self.mein == i {
             self.ansage = Some("Das Glied schwimmt und klappt auf.");
         }
@@ -442,7 +442,7 @@ impl Gefecht {
     }
 
     /// a link is on its own again
-    fn loslassen(&mut self, sim: &mut Simulation, k: usize, v: Vec3) {
+    fn glied_ablassen(&mut self, sim: &mut Simulation, k: usize, v: Vec3) {
         let p = &mut self.panzer[k];
         let Some((laster, rel)) = p.fracht.take() else { return };
         sim.set_layers(p.koerper, EBENE_PANZER, crate::fracht::maske(&p.bau));

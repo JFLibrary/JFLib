@@ -55,6 +55,8 @@ pub const ABSTAND_PANZER: f64 = 11.0;
 pub const NICK_PANZER: f64 = -0.14;
 /// behind a lorry with something on its hook: both in the picture
 pub const ABSTAND_GESPANN: f64 = 23.0;
+/// behind the tractor of a low-loader
+pub const ABSTAND_SATTELZUG: f64 = 27.0;
 /// behind a helicopter: higher over its ground point, farther away
 pub const LUFT_DREHPUNKT: f64 = 5.6;
 pub const ABSTAND_LUFT: f64 = 19.0;

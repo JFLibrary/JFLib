@@ -1,0 +1,15 @@
+// (Munster) Das Fahrwerk des Kastenwagens: Räder, Achsen, Rahmen, Getriebe, Wellen, Tank, Auspuff, Ersatzrad.
+
+let Z = import("zivil_teile.jfs")
+let M = import("kastenwagen_masse.jfs")
+
+/// das Rad; gummi: false ohne Reifen, platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0) { return Z.rad({gruppe: "laufrad ${art}", r: M.ROLLE_R, felge: 0.208, b: 0.110, art: "stahl", loecher: 12, schuessel: 0.02, tief: 0.006, n: 34, lang: 0.030, schraeg: 10, gummi: gummi, platt: platt}) }
+fn schwinge() { return Z.achse({spur: M.SPUR, feder: "blatt", x: 0.270, hoch: 0.250, bremse: "scheibe"}) }
+fn unten(add) {
+  Z.unterbau(add, {x: [0.440, 0.510], profil: [[2.560, 0.500], [2.560, 0.600], [2.250, 0.640], [1.450, 0.640], [1.250, 0.560], [-1.150, 0.560], [-1.350, 0.665], [-2.350, 0.665], [-2.950, 0.610], [-2.950, 0.500], [-2.350, 0.560], [-1.400, 0.560], [-1.200, 0.440], [1.280, 0.440], [1.500, 0.540], [2.250, 0.540]],
+    quer: [[2.200, 0.550, 0.45, 0.080], [0.900, 0.450, 0.45, 0.080], [-0.200, 0.450, 0.45, 0.080], [-1.100, 0.460, 0.45, 0.080], [-2.900, 0.510, 0.45, 0.080]],
+    getriebe: [0.900, 1.720, 0.440], wellen: [[0.930, 0.420, -0.250, 0.400], [-0.250, 0.400, -1.720, 0.350]], tank: [0.511, 0.300, -0.950, 0.830, 0.560, 0.100],
+    auspuff: [[-0.180, 0.620, 1.650], [-0.260, 0.400, 1.250], [-0.260, 0.350, 0.500], [-0.260, 0.350, -1.050], [-0.340, 0.500, -1.450], [-0.340, 0.500, -2.150], [-0.560, 0.400, -2.500], [-0.720, 0.360, -2.880]], topf: [-0.750, -0.100, -0.260, 0.350, 0.085],
+    ersatzrad: [-2.560, 0.440, 0.330, 0.100]})
+}

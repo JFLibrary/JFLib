@@ -192,6 +192,15 @@ pub enum Nutzen {
     Mit,
     /// a clearing line's launcher, its rocket, its folded line (raeumschnur.rs)
     Schnur,
+    /// a crane's outriggers, its boom's sections, its hook: kran.rs says where they stand
+    Kran,
+    /// a beacon's mirror: it runs while the beacons are on
+    Leuchte,
+    /// a low-loader's ramps and their feet (tieflader.rs)
+    Auffahrt,
+    /// an observation head's mast, the head on it (mast.rs)
+    Mast,
+    Kopf,
     /// a floating bridge's: floats, ramps, the crane that lays them, bolts, jets (schwimmbruecke.rs)
     Ponton,
 }
@@ -243,6 +252,15 @@ impl Gabel {
         let k = |n: &str| gelenke.iter().position(|g| g.name == n).ok_or_else(|| format!("GABEL: das Gelenk {n} gibt es nicht"));
         Ok(Gabel { an: k("seitenschub")?, hub: k("heben")?, zinken: [k("zinken links")?, k("zinken rechts")?], oben: z("oben")?, dick: z("dick")?, von: z("von")?, bis: z("bis")?, halb: z("halb")?, traegt: z("traegt")?, weit: z("weit")?, kopf: z("kopf")? })
     }
+}
+
+/// a lorry's bed (LADEFLAECHE): how high, from z to z, half its width; its tarpaulin pushed together to the front: where that ends, how high the
+/// rails lie on which it runs
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lkwbett {
+    pub bett: [f64; 4],
+    pub frei: f64,
+    pub schiene: f64,
 }
 
 /// what only a helicopter has
@@ -305,6 +323,8 @@ pub struct Bauart {
     // ---- wheels: per axle how far from the middle, its share of the steering, whether the motor turns it; the full lock (radians)
     pub spur_je: Vec<f64>,
     pub lenken: Vec<f64>,
+    /// axles that steer against the front ones do so up to the first speed, from the second on they stand straight (m/s; none: at any speed)
+    pub gegen_bis: Option<[f64; 2]>,
     pub getrieben: Vec<bool>,
     pub einschlag: f64,
     // ---- the track
@@ -354,9 +374,13 @@ pub struct Bauart {
     pub raketen: Vec<Vec3>,
     pub raketen_an: An,
     pub nebel: Vec<(Vec3, f64, f64)>,
+    /// they sit on the hull and do not turn with the turret (NEBEL_AN: "wanne")
+    pub nebel_fest: bool,
     pub insassen: Vec<(Vec3, f64)>,
     /// the eyes of somebody who stands in it and looks round (BEOBACHTER; panzer.rs: Platz::Beobachter)
     pub beobachter: Option<Vec3>,
+    /// an observation head on a mast (MAST_AUGE: its eye): the observer looks through it (mast.rs)
+    pub mast: Option<crate::mast::Technik>,
     /// where a recovery vehicle's rope comes out
     pub seil: Option<Vec3>,
     /// what moves earth: the joint, the middle of its edge in that joint's frame, how wide it is, a blade (else a bucket)
@@ -366,11 +390,21 @@ pub struct Bauart {
     /// the pin a trailer's eye hangs on; what only a trailer has
     pub haken: Option<Vec3>,
     pub gezogen: Option<crate::anhaenger::Gezogen>,
+    /// (tieflader.rs) the pin is a saddle, or goes on one: only such two go together; where its winches' ropes leave the tractor; the
+    /// low-loader's deck, ramps and eyes
+    pub sattel: bool,
+    pub winden: Vec<Vec3>,
+    pub tiefbett: Option<crate::tieflader::Tiefbett>,
     /// a forklift's forks; a trailer's bed for pallets: how high, from z to z, half its width
     pub gabel: Option<Gabel>,
     /// an engineers' tank's clearing lines: its launchers (raeumschnur.rs)
     pub schnur: Vec<crate::raeumschnur::Werfer>,
     pub pritsche: Option<[f64; 4]>,
+    /// a lorry's bed, open to a crane while its sides and its tarpaulin are; a crane's own numbers (kran.rs)
+    pub lkwbett: Option<Lkwbett>,
+    pub kran: Option<crate::kran::Kranbau>,
+    /// where a man puts boxes (LADEFLAECHE: drohnenkiste.rs)
+    pub ladeflaeche: Option<crate::drohnenkiste::Ladeflaeche>,
     /// (wasser.rs) how deep it wades, what swims of it
     pub wasser: crate::wasser::Angaben,
     /// (schwimmbruecke.rs) a link of a floating bridge
@@ -464,6 +498,11 @@ impl Bauart {
     /// a link of a floating bridge without an engine: nobody sits in it, a lorry carries it, a boat pushes it
     pub fn antriebslos(&self) -> bool {
         self.gezogen.is_some() && self.ponton.is_some()
+    }
+
+    /// the bed loads are held on: a trailer's, a lorry's
+    pub fn bett(&self) -> Option<[f64; 4]> {
+        self.pritsche.or(self.lkwbett.map(|l| l.bett))
     }
 
     /// the joints of a bridge in the order they go out (back in the other one): first what puts its pieces together, then what carries
@@ -696,11 +735,16 @@ impl Bauart {
                 "jet" => Nutzen::Jet,
                 "mit" => Nutzen::Mit,
                 "schnur" => Nutzen::Schnur,
+                "kran" => Nutzen::Kran,
+                "leuchte" => Nutzen::Leuchte,
+                "auffahrt" => Nutzen::Auffahrt,
+                "mast" => Nutzen::Mast,
+                "kopf" => Nutzen::Kopf,
                 "ponton" => Nutzen::Ponton,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
-            gelenke.push(Gelenk { name: String::from(wort("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen, lot: matches!(g.get("lot"), Some(Wert::Bool(true))), hubseil: g.get("hubseil").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<2>()).collect(), folgt: folgen.contains(&wort("name")?), wie: if nutzen == Nutzen::Mit { Some(namen.iter().position(|g| Ok(*g) == wort("wie")).ok_or_else(|| format!("GELENKE {i}: wie: das Gelenk gibt es nicht"))?) } else { None } });
+            gelenke.push(Gelenk { name: String::from(wort("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen, lot: matches!(g.get("lot"), Some(Wert::Bool(true))), hubseil: g.get("hubseil").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<2>()).collect(), folgt: folgen.contains(&wort("name")?), wie: if nutzen == Nutzen::Mit || nutzen == Nutzen::Kran && g.get("wie").is_some() { Some(namen.iter().position(|g| Ok(*g) == wort("wie")).ok_or_else(|| format!("GELENKE {i}: wie: das Gelenk gibt es nicht"))?) } else { None } });
         }
         for (i, g) in gelenke.iter().enumerate() {
             let (mut an, mut n) = (g.an, 0);
@@ -811,7 +855,17 @@ impl Bauart {
         let wasser = crate::wasser::Angaben::lesen(&d, kette, gezogen.is_none(), w.masse)?;
         let ponton = crate::schwimmbruecke::Angaben::lesen(&d, &gelenke)?;
         let ladegestell = crate::faltbruecke::Ladegestell::lesen(&d)?;
-        let b = Bauart {
+        let ladeflaeche = d.get("LADEFLAECHE").map(|w| crate::drohnenkiste::Ladeflaeche::lesen(w, |n| gelenke.iter().position(|g| g.name == n))).transpose()?;
+        let kran = crate::kran::Kranbau::lesen(&d, &gelenke)?;
+        // (a lorry's four numbers with a tarpaulin that opens; a pickup's or a van's names are the line above alone)
+        let lkwbett = d.get("LADEFLAECHE").and_then(|v| v.zahlen::<4>()).and_then(|bett| {
+            let stueck = |n: &str| gelenke.iter().find(|g| g.name == n).map(|g| g.ort);
+            let (vorn, naechstes) = (stueck("plane")?, stueck("plane 2")?);
+            Some(Lkwbett { bett, frei: vorn.z + naechstes.z, schiene: vorn.y })
+        });
+        let winden = reihe("WINDEN", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect();
+        let tiefbett = crate::tieflader::Tiefbett::lesen(&d, &gelenke)?;
+        let mut b = Bauart {
             art,
             w,
             antrieb,
@@ -832,6 +886,7 @@ impl Bauart {
             lenken,
             getrieben,
             einschlag: sonst("EINSCHLAG", 30.0) * GRAD,
+            gegen_bis: if d.get("GEGEN_BIS").is_some() { zahlen("GEGEN_BIS")?.get(..2).map(|v| [v[0] / 3.6, v[1] / 3.6]) } else { None },
             glieder: if kette { z("GLIEDER")? as usize } else { 0 },
             teilung,
             breite,
@@ -870,13 +925,21 @@ impl Bauart {
             raketen,
             raketen_an,
             nebel,
+            nebel_fest: matches!(d.get("NEBEL_AN"), Some(Wert::Text(t)) if t == "wanne"),
             insassen,
             beobachter: d.get("BEOBACHTER").and_then(|v| v.zahlen::<3>()).map(v3),
+            mast: None,
             werkzeuge,
             haken: d.get("HAKEN").and_then(|v| v.zahlen::<3>()).map(v3),
             gezogen,
+            sattel: ja("SATTEL").unwrap_or(false),
+            winden,
+            tiefbett,
             gabel,
             schnur,
+            lkwbett,
+            kran,
+            ladeflaeche,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {
@@ -901,6 +964,9 @@ impl Bauart {
             daempfer,
             ruhe,
         };
+        if let Some(auge) = d.get("MAST_AUGE").and_then(|v| v.zahlen::<3>()).map(v3) {
+            b.mast = Some(crate::mast::Technik::aus(&b, auge)?);
+        }
         // (what only floats has its wheels on paper, within its hull)
         let schwebt = b.antriebslos() || b.ponton.as_ref().is_some_and(|a| a.boot);
         if !schwebt && (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
@@ -910,6 +976,11 @@ impl Bauart {
             return Err(format!("GLIEDER: {}", b.glieder));
         }
         Ok(b)
+    }
+
+    /// how far this axle's wheels are turned (radians, to the left) with the steering at `lenk`; `gegen`: how much the counter-steered ones follow
+    pub fn rad_lenkt(&self, i: usize, lenk: f64, gegen: f64) -> f64 {
+        lenk * self.lenken[i] * if self.lenken[i] < 0.0 { gegen } else { 1.0 }
     }
 
     /// from the front axle to the middle of those that do not steer (m)

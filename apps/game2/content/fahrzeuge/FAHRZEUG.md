@@ -82,6 +82,31 @@ von einem Anhänger Gewicht, Schwenkbereich (`schwenk`) und wie schnell ihn die 
 In `NAME_panzerung.jfs` entfallen `getriebe` und `munition`. Die zwei Wracks stehen mit gespreizten Holmen; ihr Rohr bleibt so hoch, dass es in jeder Richtung über ihnen frei
 steht, denn zerstört werden kann er auch auf dem Marsch.
 
+### Der Tieflader (`TIEFBETT`)
+
+Ein Anhänger, auf den andere Fahrzeuge fahren oder gezogen werden (`game2_core/tieflader.rs`; das Vorbild ist `slt_tieflader*.jfs`, die Zugmaschine `slt_mammut*.jfs`). Es gilt
+alles aus „Anhänger“; `OESE` ist die Mitte seines Königszapfens. Das Spiel kennt kein bestimmtes Fahrzeug: Wessen Datei ein `TIEFBETT` hat, der trägt, wessen Datei
+`WINDEN` hat, der zieht.
+
+```js
+let SATTEL = true                // auf beiden Seiten: ein Sattel trägt nur, was einen Königszapfen hat, und umgekehrt; nichts sonst hängt sich daran
+let TIEFBETT = {hoehe: 1.220, von: -4.950, bis: 4.760, halb: 1.650, traegt: 70000, sinkt: 0.180}
+                                 // das Deck: Höhe, von z bis z, halbe Breite, Traglast (kg); so viel tiefer liegt es als Wrack
+let RAMPEN = {lang: 2.700, fuss: 2.300, von: 0.550, bis: 1.650, dick: 0.100}
+                                 // je Seite: vom Deck bis zum Knick, der Fuß dahinter, von x bis x, die Dicke
+let ZURR = {x: 1.560, y: 1.225}  // die Ösen im Rand des Decks: so weit außen, so hoch, dazu ihre z
+let ZURR_Z = [4.560, 3.400, 2.040, 0.680, -0.680, -2.040, -3.400, -4.720]
+let ROLLEN_SEIL = [[0.400, 2.080, -6.300], [-0.400, 2.080, -6.300]]   // worüber die Seile der Winden laufen
+let HALS = {hoehe: 2.000, von: -9.900, bis: -5.100, halb: 1.050, unten: 1.600}   // der Schwanenhals, ein eigener Körper
+let WINDEN = [[0.400, 2.040, -0.640], [-0.400, 2.040, -0.640]]        // an der Zugmaschine: wo ihre Seile herauskommen
+```
+
+- Vier Gelenke mit `nutzen: "auffahrt"`: `rampe l`, `rampe r` und an ihnen `fuss l`, `fuss r`. Bei 0 stehen die Rampen; `bis` ist der Wert auf ebenem Boden, das Spiel dreht
+  weiter oder weniger weit, bis der Fuß aufliegt. Zwei Stützen mit `nutzen: "stuetzrad"`.
+- `LENKEN` rechnet das Spiel mit dem Tangens des Knicks: der Anteil einer Achse ist ihr Abstand hinter der festen, geteilt durch den Weg vom Zapfen bis zur festen. So rollen
+  alle auf Kreisen um denselben Punkt.
+- Rundumleuchten sind Gelenke mit `art: "dauer"` und `nutzen: "leuchte"`; ihr Licht setzt das Spiel an ihren Ort.
+
 ## Räder (`antrieb: "rad"`)
 
 Keine Kette: `treibrad`, `leitrad`, `glied`, `stuetzrolle` und ihre Zahlen entfallen; **`BOLZEN_Y = 0`, `AUF_ROLLE = 0`** stehen trotzdem da. `laufrad a` ist ein ganzes
@@ -100,6 +125,7 @@ let SPUR_JE = [1.20, 1.20, 1.20, 1.20]        // je Achse
 let REIFEN = 0.36                             // die Breite
 let LENKEN = [1.0, 0.62, 0.0, 0.0]            // je Achse: ihr Anteil am Einschlag (1 ganz, 0 starr, -0.5 gegenläufig)
 let EINSCHLAG = 32                            // ganz, in Grad
+let GEGEN_BIS = [12, 24]                      // freiwillig, km/h: bis zum ersten lenken gegenläufige Achsen mit, ab dem zweiten stehen sie gerade
 let ANGETRIEBEN = [1, 1, 1, 1]
 let KETTENBREITE = 0.36                       // gleich REIFEN (die Panzerung liest es)
 ```
@@ -325,6 +351,11 @@ let PRITSCHE = [1.320, -3.500, 3.420, 1.160]   // ein Anhänger für Lasten: Hö
 ```
 
 Ein Gelenk mit `nutzen: "mit"` bewegt niemand: `wie: "heben"` nennt das Gelenk, dem es folgt (der innere Mast dem Gabelträger, der zweite Zinken dem ersten).
+
+Ein Beobachtungskopf auf einem Mast (`game2_core/mast.rs`, Vorbild `fennek*.jfs`): das untere Rohr ist ein Gelenk mit `art: "schub"`, `nutzen: "mast"`, das obere
+folgt ihm mit `nutzen: "mit"`; darauf sitzen zwei Gelenke mit `nutzen: "kopf"`, erst das Drehen (ganz herum), dann das Nicken. `MAST_AUGE = [x, y, z]` in der
+Massendatei nennt das Auge im Rahmen des zweiten. Dazu gehören `BEOBACHTER` (sein Platz, F4) und in der Panzerung ein `optik` der Wanne: der Kopf als Teil im Schaden.
+Taste, Sicht, Karte und Besatzung folgen daraus. `NEBEL_AN = "wanne"`: Die Nebelbecher sitzen an der Wanne und drehen nicht mit dem Turm.
 Drehen sich beide, läuft es im selben Verhältnis: Ist das andere auf halbem Weg, ist es das auch (die Flügel des Pflugs vom Keiler).
 
 Ein Minenräumpanzer hat Werfer für Räumschnüre. Alles daran sind Gelenke mit `nutzen: "schnur"`, die das Spiel bewegt (`raeumschnur.rs`):
@@ -431,7 +462,7 @@ let ZIELART = "kimme"            // "fernrohr" (Strichbild mit Fallmarken), "rec
 - Was am eigenen Fahrzeug vor das Rohr kommen kann (Kran, Brücke, Plane, Luke), steht in `schussfeld.txt`, ausgerechnet aus den gebackenen Modellen:
   `game2 --schussfeld DATEI --munster WELT [--nur NAME,..]`. Dort hebt sich das Rohr von selbst darüber, sodass Schuss und Sichtlinie frei sind; wo keine Höhe frei ist, schießt es nicht. Nach einer Änderung an solchen Teilen neu rechnen.
 - `MUENDUNGEN`, `TURM_MG` und `BUG_MG` liegen am Ende ihres Rohrs, höchstens 15 cm vom Rand des Modells. Der Schuss geht von dort ins Fadenkreuz.
-- Eine neue Art mit Kanone oder MG bekommt ihre Zeile in `schussfeld.txt` (keine Ausgabe heißt: ringsum frei, dann keine Zeile). Ein Hubschrauber braucht keine;
+- Eine neue Art mit Kanone oder MG, auch ein Flugkörper auf eigenem Dreibein (sein Koffer steht daneben am Boden), bekommt ihre Zeile in `schussfeld.txt` (keine Ausgabe heißt: ringsum frei, dann keine Zeile). Ein Hubschrauber braucht keine;
   hängt seine Kanone neben dem Rumpf (`TURM_X` über 0,5 m), dreht sie von selbst kaum zum Rumpf hin.
 - Geprüft wird alles in `game2 --test visiere --munster WELT`; `game2 --visiere DATEI --munster WELT --nur NAME` schreibt die Zahlen eines Fahrzeugs: ob jede Waffe in
   14 bis 1200 m ihr Visier trifft, ob der Schuss durchs eigene Fahrzeug geht, was das Bild verdeckt.

@@ -1,0 +1,6 @@
+#!args --check --teil radar
+#!timeout 900
+#!independent
+# game2 --check, the part "radar" (main.rs TEILE), in the console -- the training area's reconnaissance: cabins, sensors, the flying radar; the river.
+# What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
+# Groups: kabine aufklaerung awacs luftlage fluss

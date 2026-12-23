@@ -1,0 +1,43 @@
+// (Munster) Panzerung und innere Teile des Fennek (PANZER.md), in Millimetern: dünner Schutz gegen Gewehrmunition und Splitter, der Bug am dicksten.
+// Die geneigten Seiten über der Gürtellinie sind zwei Stufen, die schrägen Ecken des Bugs auch.  (0.1: innen offen)
+let KOERPER = [
+  // ---- der Bug zwischen den Rädern, die Kotflügel, davor die Ecken mit den Lampen
+  {gruppe: "wanne", art: "zy", von: -0.560, bis: 0.560, punkte: [[0.900, 0.420], [2.250, 0.420], [2.700, 0.740], [2.644, 1.020], [1.520, 1.245], [0.900, 1.245]],
+   platten: ["Unterseite", "Unterbug", "Bug", "Bugdach", "offen", "offen"], dicke: [8, 12, 12, 9, 0.1, 0.1], seite: 6, seitenname: "Radkasten"},
+  {gruppe: "wanne", art: "zy", von: 0.560, bis: 1.230, punkte: [[0.900, 1.110], [1.860, 1.110], [1.860, 1.175], [1.520, 1.243], [0.900, 1.243]], platten: ["Radkasten", "offen", "Bugdach", "offen", "offen"], dicke: [6, 0.1, 9, 0.1, 0.1], seite: 9, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -1.230, bis: -0.560, punkte: [[0.900, 1.110], [1.860, 1.110], [1.860, 1.175], [1.520, 1.243], [0.900, 1.243]], platten: ["Radkasten", "offen", "Bugdach", "offen", "offen"], dicke: [6, 0.1, 9, 0.1, 0.1], seite: 9, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: 0.560, bis: 0.900, punkte: [[1.860, 1.110], [2.100, 0.725], [2.590, 0.740], [2.540, 1.040], [1.860, 1.175]], platten: ["Radkasten", "Unterbug", "Bug", "Bugdach", "offen"], dicke: [6, 8, 12, 9, 0.1], seite: 9, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.900, bis: -0.560, punkte: [[1.860, 1.110], [2.100, 0.725], [2.590, 0.740], [2.540, 1.040], [1.860, 1.175]], platten: ["Radkasten", "Unterbug", "Bug", "Bugdach", "offen"], dicke: [6, 8, 12, 9, 0.1], seite: 9, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: 0.900, bis: 1.200, punkte: [[1.860, 1.110], [2.100, 0.725], [2.440, 0.740], [2.390, 1.069], [1.860, 1.175]], platten: ["Radkasten", "Unterbug", "Bug", "Bugdach", "offen"], dicke: [6, 8, 12, 9, 0.1], seite: 9, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -1.200, bis: -0.900, punkte: [[1.860, 1.110], [2.100, 0.725], [2.440, 0.740], [2.390, 1.069], [1.860, 1.175]], platten: ["Radkasten", "Unterbug", "Bug", "Bugdach", "offen"], dicke: [6, 8, 12, 9, 0.1], seite: 9, seitenname: "Kotflügel"},
+  // ---- die Kabine: der Boden mit seinen Kimmen, darüber bis zur Gürtellinie, dann zwei Stufen mit der Frontscheibe, das Dach, hinten das Motordeck
+  {gruppe: "wanne", art: "zy", von: -1.000, bis: 1.000, punkte: [[-0.890, 0.420], [0.880, 0.420], [0.880, 0.600], [-0.890, 0.600]], platten: ["Boden", "Radkasten", "offen", "Radkasten"], dicke: [10, 6, 0.1, 6], seite: 9, seitenname: "Schweller"},
+  {gruppe: "wanne", art: "zy", von: -1.235, bis: 1.235, punkte: [[-0.890, 0.600], [0.880, 0.600], [0.880, 1.245], [-0.890, 1.245]], platten: ["offen", "Radkasten", "offen", "Radkasten"], dicke: [0.1, 6, 0.1, 6], seite: 11, seitenname: "Tür"},
+  {gruppe: "wanne", art: "zy", von: -1.180, bis: 1.180, punkte: [[-2.830, 1.245], [1.520, 1.245], [1.260, 1.500], [-2.750, 1.500]], platten: ["offen", "Frontscheibe", "offen", "Heckwand"], dicke: [0.1, 14, 0.1, 8], seite: 9, seitenname: "Seitenfenster"},
+  {gruppe: "wanne", art: "zy", von: -1.070, bis: 1.070, punkte: [[-2.750, 1.500], [1.260, 1.500], [0.970, 1.790], [-1.100, 1.790], [-2.720, 1.600]], platten: ["offen", "Frontscheibe", "Dach", "Motordeck", "Heckwand"], dicke: [0.1, 14, 8, 6, 8], seite: 9, seitenname: "Seitenfenster"},
+  // ---- hinten: unten schmal zwischen den Rädern, darüber in voller Breite, die Ecken hinter den Rädern
+  {gruppe: "wanne", art: "zy", von: -0.560, bis: 0.560, punkte: [[-2.800, 0.720], [-2.300, 0.420], [-0.890, 0.420], [-0.890, 1.245], [-2.830, 1.245], [-2.880, 1.100]], platten: ["Boden", "Boden", "offen", "offen", "Heckwand", "Heckwand"], dicke: [8, 8, 0.1, 0.1, 8, 8], seite: 6, seitenname: "Radkasten"},
+  {gruppe: "wanne", art: "zy", von: 0.560, bis: 1.235, punkte: [[-2.870, 1.110], [-0.890, 1.110], [-0.890, 1.245], [-2.830, 1.245]], platten: ["Radkasten", "offen", "offen", "Heckwand"], dicke: [6, 0.1, 0.1, 8], seite: 9, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.235, bis: -0.560, punkte: [[-2.870, 1.110], [-0.890, 1.110], [-0.890, 1.245], [-2.830, 1.245]], platten: ["Radkasten", "offen", "offen", "Heckwand"], dicke: [6, 0.1, 0.1, 8], seite: 9, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: 0.560, bis: 1.235, punkte: [[-2.800, 0.720], [-2.100, 0.720], [-1.900, 1.110], [-2.870, 1.110]], platten: ["Unterseite", "Radkasten", "offen", "Heckwand"], dicke: [6, 6, 0.1, 8], seite: 9, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.235, bis: -0.560, punkte: [[-2.800, 0.720], [-2.100, 0.720], [-1.900, 1.110], [-2.870, 1.110]], platten: ["Unterseite", "Radkasten", "offen", "Heckwand"], dicke: [6, 6, 0.1, 8], seite: 9, seitenname: "Seitenwand"},
+  // ---- der Kopf auf dem Mast, wie er eingefahren steht
+  {gruppe: "wanne", art: "xz", von: 1.810, bis: 2.260, punkte: [[0.390, -0.900], [0.730, -0.900], [0.730, -0.560], [0.390, -0.560]], platten: ["Beobachtungskopf", "Beobachtungskopf", "Beobachtungskopf", "Beobachtungskopf"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Beobachtungskopf"},
+  // ---- die Waffenstation: der Kranz, die Gabel, die Wiege mit Waffe, Kasten und Visier
+  {gruppe: "turm", art: "xz", von: 0.000, bis: 0.125, punkte: [[-0.200, -0.200], [0.200, -0.200], [0.280, 0.0], [0.200, 0.200], [-0.200, 0.200], [-0.280, 0.0]],
+   platten: ["Drehkranz", "Drehkranz", "Drehkranz", "Drehkranz", "Drehkranz", "Drehkranz"], dicke: [12, 12, 12, 12, 12, 12], seite: 10, seitenname: "Drehkranz"},
+  {gruppe: "turm", art: "xz", von: 0.125, bis: 0.430, punkte: [[-0.170, -0.090], [0.170, -0.090], [0.170, 0.090], [-0.170, 0.090]], platten: ["Gabel", "Gabel", "Gabel", "Gabel"], dicke: [10, 10, 10, 10], seite: 8, seitenname: "Gabel"},
+  {gruppe: "rohr", art: "zy", von: -0.395, bis: 0.338, punkte: [[-0.310, -0.160], [0.190, -0.160], [0.420, -0.080], [0.420, 0.080], [0.190, 0.135], [-0.310, 0.135]],
+   platten: ["Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation"], dicke: [5, 5, 5, 5, 5, 5], seite: 5, seitenname: "Waffenstation"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.420, 0.560, -2.500], hi: [0.420, 1.230, -1.420]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.200, 0.470, -1.400], hi: [0.200, 0.800, -1.160]},
+  {name: "tank", gruppe: "wanne", lo: [0.620, 1.140, -2.060], hi: [1.040, 1.420, -1.240]},
+  {name: "munition", gruppe: "wanne", lo: [-1.040, 1.140, -1.660], hi: [-0.640, 1.400, -1.220]},
+  {name: "optik", gruppe: "wanne", lo: [0.420, 1.900, -0.860], hi: [0.700, 2.220, -0.580]},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.195, 0.000, -0.180], hi: [0.195, 0.080, 0.180]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.060, -0.070, -0.300], hi: [0.060, 0.080, 0.400]},
+  {name: "munition", gruppe: "rohr", lo: [-0.390, -0.155, -0.170], hi: [-0.200, 0.090, 0.180]},
+  {name: "optik", gruppe: "rohr", lo: [0.192, -0.068, -0.145], hi: [0.332, 0.125, 0.200]},
+]

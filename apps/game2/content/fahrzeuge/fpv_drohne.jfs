@@ -1,0 +1,87 @@
+// (Munster) Eine FPV-Drohne auf einem kleinen Bock auf einem Feldtisch, nur von außen.  Gruppen: rumpf und die Gelenke (Bezug der Drohne), start (Tisch,
+// Brille, Handsteuerung, Akkukiste, Lader; Bezug des Bodens); die Maße: fpv_drohne_masse.jfs.  Parameter: start=0 die Drohne allein in ihrem Bezug, teile=1 jede Gruppe in ihrem
+// Bezug, gelenk_NAME=WERT ein Gelenk gestellt (Leerzeichen als _), zustand=beschaedigt abgestürzt am Boden, bild=a,b nur diese Kameras, passung=0.5 die
+// Passung der Gelenke in Millimetern, fein=1 die Prüfung auf so viele Millimeter (nur mit start=0 sinnvoll).
+let pm = import("panzer_material.jfs")
+let pb = import("panzer_bau.jfs")
+let om = import("fpv_drohne_material.jfs")
+let M = import("fpv_drohne_masse.jfs")
+let te = import("fpv_drohne_teile.jfs")
+let ti = import("fpv_drohne_tisch.jfs")
+let wr = import("fpv_drohne_wrack.jfs")
+
+pm.all()
+om.all()
+model.name("FPV-Drohne")
+
+let teile = int(params.get("teile", 0)) == 1
+let mit_start = int(params.get("start", 1)) == 1
+let zustand = params.get("zustand", "heil")
+
+// ---- die Passung: jede Gruppe in sich; ein Gelenk sitzt in dem, woran es hängt; die Arme liegen auf dem Filz des Bocks
+pb.passung()
+let P = float(params.get("passung", 1)) / 1000.0
+let alle = ["rumpf *", "start *"]
+for g in M.GELENKE { alle.push("gelenk ${g.name} *") }
+for a in alle { model.allow(a, a) }
+for g in M.GELENKE { model.allow("gelenk ${g.name} *", ["rumpf", "start"].contains(g.an) ? "${g.an} *" : "gelenk ${g.an} *", g.an == "start" ? 0.003 : P) }
+model.allow("start *", "rumpf *", 0.001)
+model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+let fein = float(params.get("fein", 0)) / 1000.0
+if fein > 0 { model.expect_fit(fein, fein) }
+
+let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
+let hier = fn(m) { return m }
+let lage = teile || !mit_start ? hier : fn(m) { return m.rotate_x(-M.START_NEIGUNG).move(M.START[0], M.START[1], M.START[2]) }
+if zustand != "heil" {
+  assert(zustand == "beschaedigt", "zustand: die FPV-Drohne gibt es nur heil und beschaedigt")
+  setze(wr.wrack(), hier)
+} else {
+  setze(te.rumpf(), lage)
+  for g in M.GELENKE {
+    let q = g
+    let kette = [g]
+    while q.an != "rumpf" && q.an != "start" { q = [k for k in M.GELENKE if k.name == q.an][0]; kette.push(q) }
+    if q.an == "start" && !mit_start { continue }
+    let wo = q.an == "start" ? hier : lage
+    setze(q.an == "start" ? ti.deckel() : te.gelenk(g.name), fn(m) {
+      if teile { return m }
+      let r = m
+      for k in kette { let w = float(params.get("gelenk_${k.name.replace(" ", "_")}", k.ruhe)); r = r.rotate(w, vec(k.achse)).move(k.ort[0], k.ort[1], k.ort[2]) }
+      return wo(r)
+    })
+  }
+  if mit_start { setze(ti.start(), hier) }
+}
+
+let nur = params.get("bild", "")
+let kam = fn(n, a, z, fov) { if nur == "" || ",${nur},".contains(",${n},") { model.camera(n, a, z, fov, 1600, 1000) } }
+// (die nahen Kameras gelten im Bezug der Drohne)
+let o = mit_start ? M.START : [0.0, 0.0, 0.0]
+let nah = fn(n, a, z, fov) { kam(n, [a[0] + o[0], a[1] + o[1], a[2] + o[2]], [z[0] + o[0], z[1] + o[1], z[2] + o[2]], fov) }
+if zustand == "heil" {
+  if mit_start {
+    kam("schraeg", [1.20, 1.75, 1.75], [0.02, 0.66, -0.08], 42)
+    kam("spieler", [2.3, 1.7, 4.4], [0.0, 0.58, -0.10], 24)
+    kam("seite", [-6.0, 0.95, -0.15], [0.0, 0.58, -0.15], 17)
+    kam("vorn", [0.0, 1.05, 5.0], [0.0, 0.56, 0.0], 22)
+    kam("oben", [0.01, 3.4, -0.12], [0.0, 0.75, -0.13], 34)
+    kam("brille", [0.36, 1.18, 0.62], [0.17, 0.83, 0.02], 34)
+    kam("band", [-0.10, 1.12, -0.62], [0.16, 0.84, -0.12], 32)
+    kam("kiste", [0.62, 1.42, 0.58], [0.43, 0.86, -0.06], 36)
+    kam("kleines", [-0.72, 1.18, 0.62], [-0.47, 0.81, 0.02], 38)
+    kam("hinten", [-1.25, 1.35, -1.85], [0.0, 0.55, -0.15], 38)
+  }
+  nah("drohne", [0.34, 0.24, 0.46], [0.0, 0.015, 0.0], 36)
+  nah("bug", [0.10, 0.06, 0.36], [0.0, 0.010, 0.08], 30)
+  nah("flanke", [0.62, 0.03, 0.02], [0.0, 0.01, -0.01], 32)
+  nah("heck", [-0.20, 0.20, -0.40], [0.0, 0.03, -0.06], 36)
+  nah("motor", [0.225, 0.110, 0.235], [0.122, 0.022, 0.112], 32)
+  nah("ruecken", [0.0, 0.42, -0.16], [0.0, 0.05, -0.02], 38)
+} else {
+  kam("schraeg", [0.62, 0.52, 0.72], [0.0, 0.03, 0.0], 40)
+  kam("spieler", [2.4, 1.7, 3.8], [0.0, 0.05, 0.0], 12)
+  kam("nah", [-0.32, 0.24, 0.42], [0.0, 0.03, 0.03], 40)
+  kam("oben", [0.01, 1.6, 0.0], [0.0, 0.0, 0.0], 38)
+}
+model.budget(60000)

@@ -120,7 +120,7 @@ impl Grund {
         let masse = munster::Kollision::eingebaut().unwrap_or_default();
         let mut kaesten = Vec::new();
         // (what only stands about is no building)
-        for b in g.bauten.iter().filter(|b| b.art != "drohne" && (!b.art.starts_with("k_") || b.art == "k_huette") && (!b.art.starts_with("fluss") || b.art == "flusswand")) {
+        for b in g.bauten.iter().filter(|b| !b.art.starts_with("drohne") && (!b.art.starts_with("k_") || b.art == "k_huette") && (!b.art.starts_with("fluss") || b.art == "flusswand")) {
             let rot = Quat::from_axis_angle(Vec3::Y, b.gier);
             let (u, v) = (rot.rotate(Vec3::X), rot.rotate(Vec3::Z));
             for &[x0, _, z0, x1, _, z1] in masse.von(b.art) {
@@ -455,13 +455,13 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" | "challenger_2" | "leclerc" => Zeichen::Kampfpanzer,
         "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" | "bmp_2" | "vbci" => Zeichen::Schuetzenpanzer,
         "gtk_boxer" => Zeichen::Radpanzer,
-        "jeep" | "hmmwv" | "foxhound" | "tigr_m" | "vbl" | "kosak_2" => Zeichen::Aufklaerung,
-        "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" | "stormer_hvm" | "m_shorad" | "serval_mistral" => Zeichen::Flugabwehr,
-        "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,
+        "jeep" | "hmmwv" | "foxhound" | "tigr_m" | "vbl" | "kosak_2" | "fennek" => Zeichen::Aufklaerung,
+        "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" | "stormer_hvm" | "m_shorad" | "serval_mistral" | "mistral_3" => Zeichen::Flugabwehr,
+        "spike_lr2" | "kornet_em" | "stugna_p" | "akeron_mp" => Zeichen::Panzerabwehr,
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" | "caesar" | "2s22_bohdana" => Zeichen::Artillerie,
         "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "amphibie_m3" | "efa" | "pmm_2m" | "m1977_cbt" | "irb" | "m30_beb" | "kraz_pmp" | "pmp" | "bmk_130" => Zeichen::Pionier,
         "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" | "brem_1" => Zeichen::Bergung,
-        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" | "man_sv" | "kamaz_5350" | "fmtv_m1083" | "gbc_180" | "kraz_6322" => Zeichen::Versorgung,
+        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" | "man_sv" | "kamaz_5350" | "fmtv_m1083" | "gbc_180" | "kraz_6322" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
         _ if a.fliegt() => Zeichen::Hubschrauber,
         _ => return None,

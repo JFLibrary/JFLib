@@ -1,0 +1,64 @@
+// (Munster) Die Pistole Fort-17 als Modell, kurz und schwarz: der Schlitten mit rundem Rücken und schrägen Riefen hinten und vorn, das Griffstück aus
+// Kunststoff mit dem großen, runden Abzugsbügel, der Schiene vorn und einem Griff mit Mulden für die Finger; hinten das runde Schlagstück
+// mit seinem Loch.  Die Teile der Familie stehen in pistole_teile.jfs.  WAFFE.md und waffe_bau.jfs sagen, welche Parameter es gibt
+// (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let pi = import("pistole_teile.jfs")
+let M = import("fort_17_masse.jfs")
+
+pm.all()
+wm.all()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let KUNST = "waffe_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let S = M.MUENDUNG[1]
+let LINIE = M.VISIERE[0].auge[1]
+let FUGE = 0.0120
+let OBEN = 0.0385
+let ORT = M.GELENKE[5].ort
+let A = M.GELENKE[5].achse
+let H = 0.0840                    // so lang ist der Griff
+
+fn waffe() {
+  let t = pi.lauf(S, 0.0280, 0.0550, OBEN - 0.0014, M.MUENDUNG[2], 0.1234, 0.0154, 0.0066, 0.0340)
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  // ---- das Griffstück: der Rahmen, hinten der Sporn, vorn die Schiene
+  add(ww.profil([[-0.0370, FUGE - 0.0001], [0.1140, FUGE - 0.0001], [0.1140, 0.0010], [0.1110, -0.0050], [0.0840, -0.0056], [0.0700, -0.0042], [-0.0350, -0.0040]], 0.0272, 0.0022), KUNST, "rahmen")
+  add(ww.profil([[-0.0320, FUGE - 0.0006], [-0.0430, FUGE - 0.0010], [-0.0490, 0.0084], [-0.0490, 0.0056], [-0.0420, 0.0012], [-0.0385, -0.0070], [-0.0300, -0.0070]], 0.0226, 0.0020), KUNST, "sporn")
+  t += pi.nuten(0.0860, 0.1138, 0.0135, 0.0016, -0.0052, [0.0890, 0.0980, 0.1060])
+  // der Griff: vorn Mulden für die Finger, hinten der Bauch der Rückenplatte; an den Seiten Noppen
+  add(ww.griff([[0.0205, -0.0036]] + pi.griff_umriss(ORT, A, H, [[0.016, 0.0226], [0.028, 0.0246], [0.040, 0.0224], [0.052, 0.0246], [0.064, 0.0226], [0.084, 0.0256], [0.084, -0.0252], [0.066, -0.0262], [0.040, -0.0262], [0.016, -0.0218]]) + [[-0.0320, -0.0036]], 0.0300, 0.0036), KUNST, "griff")
+  add(ww.profil(pi.griff_umriss(ORT, A, H, [[0.0786, 0.0268], [0.0844, 0.0272], [0.0844, -0.0262], [0.0786, -0.0264]]), 0.0312, 0.0020), KUNST, "griff rand")
+  t += pi.noppen(ORT, A, H, 0.0148, 0.0220, 0.0720, -0.0150, 0.0120, 0.0054, KUNST)
+  // der Bügel: ein großer, runder Bogen
+  add(ww.buegel([[0.0150, -0.0030], [0.0170, -0.0150], [0.0230, -0.0240], [0.0330, -0.0295], [0.0460, -0.0310], [0.0590, -0.0290], [0.0690, -0.0230], [0.0745, -0.0140], [0.0760, -0.0030]], 0.0120, 0.0042), KUNST, "buegel")
+  add(ww.seiten(ww.flanke([ww.kreis(0.0125, -0.0140, 0.0042, 12)], 0.0112, 0.0044, 0.0010)), SCHWARZ, "magazinknopf")
+  add(geom.merge(ww.walze_x(0.0017, -0.0142, 0.0142, 0.0030, 0.0420, 8), ww.walze_x(0.0017, -0.0142, 0.0142, 0.0006, 0.0040, 8), ww.walze_x(0.0030, -0.0146, -0.0130, 0.0062, 0.0410, 12)), STAHL, "bolzen")
+  return t
+}
+
+/// der Schlitten: der Rücken rund, vorn und hinten fünf und sieben schräge Riefen
+fn verschluss() {
+  let t = pi.schlitten({s: S, q: [[-0.0130, FUGE], [0.0130, FUGE], [0.0130, 0.0270], [0.0118, 0.0325], [0.0088, 0.0366], [0.0045, OBEN], [-0.0045, OBEN], [-0.0088, 0.0366], [-0.0118, 0.0325], [-0.0130, 0.0270]], hinten: -0.0400, vorn: 0.1234, mat: SCHWARZ, fenster: [0.0290, 0.0545, 0.0235], nut: true,
+    riefen: [[-0.0345, 7, 0.0038, 0.0019, 0.0145, 0.0275, 15], [0.0900, 5, 0.0038, 0.0019, 0.0145, 0.0275, 15]]})
+  return t + pi.visiere(S, -0.0335, 0.1130, OBEN, LINIE, STAHL, 0.0090)
+}
+
+fn gelenk(n) {
+  if n == "verschluss" { return verschluss() }
+  if n == "fang" { return pi.fang(0.0290, STAHL) }
+  if n == "sicherung" { return pi.sicherung(0.0180, STAHL, 0.0276) }
+  if n == "abzug" { return pi.abzug(SCHWARZ) }
+  if n == "schlagstueck" { return pi.schlagstueck(STAHL, true) }
+  return pi.magazin(A, {l: 0.0760, mat: STAHL, boden: KUNST, vor: 0.0276, zurueck: 0.0250})
+}
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(8000)

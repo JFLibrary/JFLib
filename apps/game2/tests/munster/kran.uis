@@ -1,0 +1,105 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster, military round 3) the heavy crane lorry on the yard behind the workshop (`cmd 16 86`: its number in arten.rs), by its keys and hints: as
+# its driver, out onto its pads, over to the row on its right (the third place from the south: two crates), the hook down, the upper one slung, up,
+# round, set down on the free concrete, off the hook, folded up, away
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 86
+wait 800
+expect text:"[E]  In den Kranwagen steigen" exists
+key e
+wait 1200
+key f1
+wait 800
+expect text:"F1  Fahrer" exists
+shot build/kran_fahrer.png
+key f2
+wait 600
+expect text:"F2  Kranführer" exists
+expect text:"nicht abgestützt" exists
+expect text:"B: Stützen ausfahren" exists
+# ---- without its pads it lifts nothing
+keydown w
+wait 500
+keyup w
+expect text:"Erst die Stützen ausfahren (B)." exists
+key b
+wait 14000
+expect text:"steht fest" exists
+shot build/kran_steht.png
+# ---- up with the boom, round to the right until the hook hangs over the crates
+keydown w
+wait 6000
+keyup w
+wait 1500
+keydown d
+wait 8400
+keyup d
+wait 5000
+shot build/kran_ueber.png
+expect text:"Ausladung" exists
+expect text:"Haken über Grund" exists
+# ---- down to the upper one, slung, up
+keydown shift
+wait 3000
+keyup shift
+wait 1000
+expect text:"anschlagen" exists
+key v
+wait 300
+expect text:"Angeschlagen. Langsam anheben." exists
+keydown space
+wait 7000
+keyup space
+wait 1000
+expect text:"Last über Grund" exists
+shot build/kran_last.png
+# ---- back towards the front, down on the free concrete between the row and the pad, off the hook
+keydown a
+wait 6400
+keyup a
+wait 5000
+keydown shift
+wait 12000
+keyup shift
+wait 1000
+key v
+wait 300
+expect text:"Gelöst." exists
+keydown space
+wait 4000
+keyup space
+expect text:"Haken über Grund" exists
+shot build/kran_abgesetzt.png
+key tab
+wait 400
+shot build/kran_tasten.png
+key tab
+# ---- the driver's pedal does nothing now, and says why
+key f1
+wait 500
+expect text:"F2: zum Kran  ·  B: einpacken" exists
+keydown w
+wait 600
+keyup w
+expect text:"Er fährt nicht an: Der Ausleger ist noch oben (B packt ein)." exists
+key f3
+wait 600
+shot build/kran_aussen.png
+key f2
+wait 400
+# ---- folded up by itself
+key b
+wait 60000
+expect text:"nicht abgestützt" exists
+shot build/kran_eingepackt.png
+key f1
+wait 500
+keydown w
+wait 4000
+keyup w
+shot build/kran_faehrt.png
+expect_nowarn

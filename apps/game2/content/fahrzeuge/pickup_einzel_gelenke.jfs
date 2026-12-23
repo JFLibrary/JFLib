@@ -1,0 +1,47 @@
+// (Munster) Was sich am alten Pickup mit Einzelkabine an Gelenken bewegt (pickup_einzel_masse.jfs, GELENKE), jedes im Bezug seines Gelenks,
+// geschlossen: zwei Türen mit Dreiecksfenstern und Kurbeln, die Motorhaube, die Heckklappe.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let ZK = import("zivil_kabine.jfs")
+let F = import("pickup_einzel_form.jfs")
+let M = import("pickup_einzel_masse.jfs")
+let teil = ht.teil
+let K = F.K
+let LACK = F.LACK
+
+/// die linke Tür in den Maßen des Wagens
+fn tuer() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  Z.tuer(add, K.flanke, {z: F.TUER, u: F.TUER_U, gurt: K.gurt, lack: LACK, ein: 0.014, rahmen: F.FENSTER, breiten: [0.034, 0.036, 0.040, 0.004], ri: 0.040, griff: [-0.195, 0.985], griff_art: "alt", kurbel: true, leiste: 0.640})
+  // der Steg des Dreiecksfensters
+  add(Z.leiste(K.flanke, [[0.430, 1.066], [0.427, 1.220], [0.424, 1.378]], 0.020, 0.016, {tief: 0.014}), "zivil_gummi", "fenstersteg")
+  Z.spiegel(add, {ort: [0.842, 1.030, 0.600], art: "alt", b: 0.170, h: 0.115, t: 0.050, arm: 0.050, hoch: 0.095, farbe: "zivil_chrom", rohr: "zivil_chrom", w: 9})
+  return t
+}
+fn motorhaube() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  ZK.haube(add, K, LACK, F.KOT_V, {us: [-1.0, -0.95, -0.90, -0.85, -0.80, -0.75, -0.70, -0.60, -0.3, 0.0, 0.3, 0.60, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.0]})
+  ZK.haubenband(add, K, F.BAND_X, F.BAND)
+  return t
+}
+fn heckklappe() {
+  let t = []
+  ZK.heckklappe(fn(m, mat, name) { t.push(teil(m, mat, name)) }, F.P, {s: F.KLAPPE, u: 0.590, o: 1.052, innen: F.TOR, lack: LACK, material: LACK, griff: 0.985, griff_farbe: "zivil_chrom"})
+  return t
+}
+
+/// die Teile eines Gelenks im Bezug des Wagens, geschlossen
+fn am_wagen(name) {
+  if name == "tuer l" { return tuer() }
+  if name == "tuer r" { return W.bewegt(tuer(), fn(m) { return m.mirror("x") }) }
+  if name == "motorhaube" { return motorhaube() }
+  return heckklappe()
+}
+fn gelenk(name) {
+  let o = [g for g in M.GELENKE if g.name == name][0].ort
+  return [teil(t.m.move(-o[0], -o[1], -o[2]), t.mat, "gelenk ${name} ${t.name}") for t in am_wagen(name)]
+}

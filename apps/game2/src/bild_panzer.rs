@@ -112,6 +112,11 @@ pub struct Gefechtsbild {
     pub verzurrt: Vec<(Wer, Vec3)>,
     /// the rockets that pull a clearing line (bild_raeumen.rs)
     pub raketen: Vec<crate::bild_raeumen::Rakete>,
+    /// the cranes' blocks, ropes and slings (kran.rs)
+    pub kraene: Vec<game2_core::kran::Kranbild>,
+    /// the chains on low-loaders: whose, both ends in its frame; the ropes of the winches (bild_tieflader.rs)
+    pub ketten: Vec<(usize, [Vec3; 2])>,
+    pub windenseile: Vec<(Vec3, Vec3)>,
 }
 
 impl Gefechtsbild {
@@ -134,6 +139,9 @@ impl Gefechtsbild {
             abwuerfe: g.schirme.abwuerfe.clone(),
             verzurrt: g.palettiert(),
             raketen: crate::bild_raeumen::Rakete::alle(s),
+            kraene: g.kranbilder(&s.sim),
+            ketten: g.panzer.iter().enumerate().flat_map(|(k, p)| p.tief.iter().flat_map(move |t| t.ketten.iter().map(move |x| (k, *x)))).collect(),
+            windenseile: g.windenseile(&s.sim),
         }
     }
 
@@ -169,6 +177,9 @@ impl Gefechtsbild {
             abwuerfe: b.abwuerfe.iter().map(|y| a.abwuerfe.iter().find(|x| x.nr == y.nr).map_or_else(|| y.clone(), |x| Abwurf::zwischen(x, y, k))).collect(),
             verzurrt: b.verzurrt.clone(),
             raketen: crate::bild_raeumen::Rakete::zwischen(&a.raketen, &b.raketen, k),
+            kraene: b.kraene.iter().map(|y| a.kraene.iter().find(|x| x.wer == y.wer).map_or_else(|| y.clone(), |x| game2_core::kran::Kranbild::zwischen(x, y, k))).collect(),
+            ketten: b.ketten.clone(),
+            windenseile: if a.windenseile.len() == b.windenseile.len() { a.windenseile.iter().zip(&b.windenseile).map(|(x, y)| (x.0.lerp(y.0, k), x.1.lerp(y.1, k))).collect() } else { b.windenseile.clone() },
         }
     }
 
@@ -329,6 +340,8 @@ pub struct Teile {
     vorfall: u32,
     /// a hole, a dent, a scratch
     flecken: [Netz; 3],
+    /// the materials of what is whole, as they are, how warm each is (erwaermen)
+    warm: Vec<(MaterialId, render3d::MaterialDesc, f32)>,
     marken: Vec<Marke>,
     naechste: usize,
     /// the guided missiles in the air: which kind's (and which weapon's of a jet), its instances; where each one's trail has got to, its flame
@@ -348,6 +361,8 @@ pub struct Teile {
     tau: Netz,
     bruecken: Vec<(usize, usize, Stueck)>,
     seile: Vec<Stueck>,
+    /// (the SLT) chains, winch ropes, beacons
+    geschirr: crate::bild_tieflader::Geschirr,
     /// (L1; L2 R2, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two
     /// wrecks
     vorrat: Vorrat,
@@ -498,6 +513,20 @@ fn flecken(r: &mut Renderer) -> gpu::Result<[Netz; 3]> {
     Ok([alloc::vec![(stern, russ), (lippe, blank), (dunkel, loch)], alloc::vec![(stern, russ), (delle, blank)], alloc::vec![(strich, blank)]])
 }
 
+/// how warm a vehicle's material is in the thermal picture (0 as cold as the ground .. 1)
+fn waerme(name: &str) -> f32 {
+    let hat = |l: &[&str]| l.iter().any(|x| name.contains(x));
+    if hat(&["glas", "optik", "scheibe"]) {
+        0.0
+    } else if hat(&["auspuff"]) {
+        1.0
+    } else if hat(&["gummi", "reifen", "kette"]) {
+        0.72
+    } else {
+        0.50
+    }
+}
+
 /// where the exhaust comes out: beside the middle, how high, how far back
 fn auspuff(b: &Bauart) -> [f64; 3] {
     match b.art {
@@ -542,6 +571,7 @@ impl Teile {
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
         // (game2 --speicher: what the wrecks bring of textures and meshes)
         let mut wracks = (0u64, 0u64);
+        let mut warm: Vec<(MaterialId, render3d::MaterialDesc, f32)> = Vec::new();
         for (i, (art, k, name)) in namen.iter().enumerate() {
             crate::fuhrpark::platz(r, i, namen.len()).map_err(e)?;
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
@@ -567,6 +597,11 @@ impl Teile {
                 mip[*art][*k] = e;
             }
             if *k == 0 {
+                for id in gruppen.iter().flat_map(|g| g.1.iter()).map(|x| x.1) {
+                    if let Some((name, d)) = v.beschreibung(id).filter(|_| warm.iter().all(|w| w.0 != id)) {
+                        warm.push((id, d, waerme(name)));
+                    }
+                }
                 let mut rohr = f.dreiecke("rohr");
                 rohr.extend(f.dreiecke("lauf"));
                 arten[*art] = Some(Artteile { gruppen, wrack: [None, None], flaechen: [if f.dreiecke("wanne").is_empty() { f.dreiecke("rumpf") } else { f.dreiecke("wanne") }, f.dreiecke("turm"), rohr] });
@@ -593,6 +628,7 @@ impl Teile {
             gelaende: gelaende.clone(),
             vorfall: 0,
             flecken: flecken(r).map_err(e)?,
+            warm,
             flieger: Vec::new(),
             schweife: Vec::new(),
             schnurraketen: Default::default(),
@@ -603,6 +639,7 @@ impl Teile {
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
+            geschirr: crate::bild_tieflader::Geschirr::neu(r).map_err(e)?,
             marken: Vec::new(),
             naechste: 0,
             vorrat: v,
@@ -810,13 +847,20 @@ impl Teile {
             let b = self.bau[st.art].clone();
             // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there; over iron sights it
             // carries the front one)
-            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme;
+            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme && b.kran.is_none();
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt)?;
         }
         // (a clearing line's rocket in the air: its joint's model, there)
         for r in &g.raketen {
             if let Some(t) = self.eins.get(r.von).filter(|e| !e.fort).and_then(|e| e.gelenke.get(r.gelenk)) {
                 leg(s, t, &r.lage)?;
+            }
+        }
+        // (a crane's block where it swings)
+        for k in &g.kraene {
+            let n = g.panzer.get(k.wer).and_then(|st| self.bau[st.art].kran.as_ref()).map(|b| b.haken);
+            if let Some(t) = self.eins.get(k.wer).filter(|e| !e.fort).zip(n).and_then(|(e, n)| e.gelenke.get(n)) {
+                leg(s, t, &k.haken)?;
             }
         }
         // ---- the bridges that lie
@@ -837,15 +881,15 @@ impl Teile {
             leg(s, &self.bruecken[k].2, i)?;
         }
         // ---- the ropes: thin black bars from hook to hook, from a crane's head down to its block
-        let mut taue: Vec<(Vec3, Vec3)> = g.seil.into_iter().collect();
-        for st in g.panzer.iter().filter(|p| !p.ende.is_some_and(|e| e.wrack)) {
+        let mut taue: Vec<(Vec3, Vec3, f64)> = g.seil.into_iter().map(|(a, b)| (a, b, 1.0)).chain(g.kraene.iter().flat_map(|k| k.seile.iter().copied())).collect();
+        for st in g.panzer.iter().filter(|p| !p.ende.is_some_and(|e| e.wrack) && self.bau[p.art].kran.is_none()) {
             let b = &self.bau[st.art];
             for (k, x) in b.gelenke.iter().enumerate().filter(|(_, x)| !x.hubseil.is_empty()) {
                 let i = gelenk_iso(b, &st.lage, st.turm, st.rohr, &st.gelenke, k);
                 let w = st.gelenke[k];
                 taue.extend(x.hubseil.iter().filter(|_| w > 0.05).map(|q| {
                     let unten = Vec3::new(q[0], 0.0, q[1]);
-                    (i.transform_point(unten - x.achse * w), i.transform_point(unten))
+                    (i.transform_point(unten - x.achse * w), i.transform_point(unten), 1.0)
                 }));
             }
         }
@@ -857,13 +901,17 @@ impl Teile {
             self.seile.push(neu);
         }
         for (n, stueck) in self.seile.iter().enumerate() {
-            let t = taue.get(n).map_or(UNTEN, |&(a, b)| {
+            let t = taue.get(n).map_or(UNTEN, |&(a, b, dick)| {
                 let w = b - a;
-                transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [1.0, 1.0, w.length() as f32])
+                transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [dick as f32, dick as f32, w.length() as f32])
             });
             for &id in stueck {
                 s.set_transform(id, &t)?;
             }
+        }
+        self.geschirr.setzen(s, g, &self.bau, auge)?;
+        for st in g.panzer.iter().filter(|st| st.leuchtet) {
+            self.rauch.eigene.extend(crate::bild_tieflader::lichter(&self.bau[st.art], st, auge));
         }
         self.marken_setzen(s, g)?;
         self.wolken_setzen(s, g, takt, innen, auge)
@@ -1331,7 +1379,7 @@ impl Eins {
                 let seite = if k == 0 { 1.0 } else { -1.0 };
                 for i in 0..b.raeder {
                     let r = if b.rad[i] == 1 { b.luft.as_ref().map_or(b.rolle_r, |f| f.rolle_r_b) } else { b.rolle_r };
-                    let ort = l.mul(&Iso::new(Vec3::new(seite * b.spur_je[i], b.rolle_y - b.rolle_r + r + st.hub[k][i], b.achsen[i]), Quat::from_axis_angle(Vec3::Y, st.lenk * b.lenken[i])));
+                    let ort = l.mul(&Iso::new(Vec3::new(seite * b.spur_je[i], b.rolle_y - b.rolle_r + r + st.hub[k][i], b.achsen[i]), Quat::from_axis_angle(Vec3::Y, b.rad_lenkt(i, st.lenk, st.lenk_gegen))));
                     let rollt = um_x(st.weg[k] / r);
                     leg(s, &self.rollen[k][i], &ort.mul(&if k == 0 { rollt } else { rollt.mul(&wende) }))?;
                     let halter = l.mul(&Iso::at(Vec3::new(seite * b.spur_je[i], b.rolle_y + st.hub[k][i], b.achsen[i])));
@@ -1643,6 +1691,19 @@ impl Teile {
         self.bau[art].luft.as_ref()?.zentrale.as_ref()
     }
 
+    /// the thermal picture (mast.rs): what is whole glows in a red that nothing else has, szene.rs makes the picture of it; `hell`: how bright
+    /// a light of 1 has to be under the picture's exposure (None: everything as it was)
+    pub fn erwaermen(&self, r: &mut Renderer, hell: Option<f32>) -> gpu::Result<()> {
+        for (id, d, k) in &self.warm {
+            let mut d = *d;
+            if let Some(h) = hell {
+                d.material.emissive = [k * h, 0.0, 0.0];
+            }
+            r.set_material_desc(*id, &d)?;
+        }
+        Ok(())
+    }
+
     /// where the others sit: in the vehicles near by whose motor runs, the player's own place left out
     pub fn sitze(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<Iso> {
         let mut v: Vec<(f64, Iso)> = Vec::new();
@@ -1687,10 +1748,16 @@ impl Teile {
     }
 }
 
+/// there is a hatch or a ring in its roof somebody can stand in
+pub(crate) fn hat_ausguck(b: &Bauart) -> bool {
+    b.kuppel != [0.0; 2] || b.kuppel_y != 0.0
+}
+
 /// where the figure stands in the hatch (its feet, its yaw); None while the lid is shut
 fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
     // (a forklift has no hatch: its driver sits in his cab, `sitz`)
-    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() || b.gabel.is_some() {
+    // (nor has a cab without a ring for a gun: its file says so with KUPPEL and KUPPEL_Y at nought)
+    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() || b.gabel.is_some() || !hat_ausguck(b) {
         return None;
     }
     let t = turm_iso(b, &st.lage, if b.luke_fest { 0.0 } else { st.turm });

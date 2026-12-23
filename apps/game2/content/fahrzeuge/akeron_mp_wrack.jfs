@@ -1,0 +1,70 @@
+// (Munster) Die zwei Wracks der Akeron MP (PANZER.md, „Die Wracks“): aus den Teilen der heilen.  Beschädigt: das vordere Bein ist weggeschlagen, sie
+// ist mit der Mündung auf den Boden gesunken, Löcher, der Bildschirm blind.  Ausgebrannt: links hinten eingeknickt, das Startrohr in der Mitte
+// aufgerissen, die Puffer fort.
+let W = import("jeep_werkzeug.jfs")
+let B = import("bodenwaffe_teile.jfs")
+let S = import("bodenwaffe_schirm.jfs")
+let rt = import("rohr_teile.jfs")
+let M = import("akeron_mp_masse.jfs")
+let T = import("akeron_mp_teile.jfs")
+
+let teil = B.teil
+let bewegt = B.bewegt
+
+fn _bein(name) { return B.am_gelenk(B.finde(M, name), 0.0, T.gelenk(name)) }
+fn _rohr(teile, hoch) { return bewegt(teile, fn(m) { return m.rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
+fn _hin(teile, gier) { return bewegt(teile, fn(m) { return m.rotate_y(gier).move(M.TURM_X, M.DACH, M.TURM_Z) }) }
+fn _zurueck(teile) { return bewegt(teile, fn(m) { return m.move(-M.TURM_X, -M.DACH, -M.TURM_Z) }) }
+fn _im_rohr(teile) { return bewegt(teile, fn(m) { return m.move(M.RAKETEN[0][0], M.RAKETEN[0][1], M.RAKETEN[0][2]) }) }
+fn _kopf(teile) { return [q for q in teile if !q.name.starts_with("gelenk")] }
+/// der Sand dieser Waffe in den Farben, die das gemeinsame Werkzeug kennt; danach brennt er wie alles andere
+fn _verbrannt(teile) { return B.verbrannt([teil(q.m, q.mat == T.SAND || q.mat == T.GESTELL || q.mat == S.RAHMEN ? B.GRUEN : q.mat, q.name) for q in teile]) }
+/// angesengt: der Sand rußig, das Glas dunkel
+fn _angesengt(teile) { return [teil(q.m, q.mat == T.SAND || q.mat == T.GESTELL ? "akeron_sand_brand" : q.mat, q.name) for q in B.angesengt(teile)] }
+let BILD = ["rohr schirm himmel", "rohr schirm heide", "rohr schirm wald", "rohr schirm kreuz"]
+
+fn _beschaedigt() {
+  let unten = T.wanne() + _bein("bein links") + _bein("bein rechts")
+  let oben = T.turm()
+  let r = _angesengt(W.ohne(T.rohr(), BILD)) + _im_rohr(_angesengt(T.rakete()))
+  r += bewegt(S.blind(0.0830, 0.0610, "schirm", W.spruenge), fn(m) { return m.move(T.X, 0.0960, -0.2930) })
+  r += W.an_seite(W.durchschuss(0.010, 11, "loch startrohr", B.SENG), 1, T.R + 0.0005, M.ROHR_Y + 0.006, 0.300) + W.an_seite(W.durchschuss(0.009, 12, "loch startrohr", B.SENG), -1, T.R + 0.0005, M.ROHR_Y - 0.008, -0.300) + W.an_seite(W.durchschuss(0.007, 13, "loch geraet", B.SENG), 1, T.X + 0.0672, 0.114, -0.120)
+  oben = _hin(oben + _rohr(r, -3.0), 9.0)
+  // um die Linie durch die zwei hinteren Füße nach vorn gesunken, bis die Mündung aufliegt
+  let lage = B.kippt(_kopf(unten) + oben, [0.0, 0.0, -0.432], [1.0, 0.0, 0.0], 70.0)
+  unten = B.gestell_kippt(unten, lage)
+  oben = bewegt(oben, lage)
+  unten += B.liegt(T.gelenk("bein vorn"), 0.215, 0.440, 0.0, 58.0, -0.420, 0.180)
+  unten.push(teil(B.splitter(18, 0.60, 0.05, 0.15, 21), B.STAHL, "splitter"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn _ausgebrannt() {
+  let unten = _verbrannt(T.wanne()) + _verbrannt(_bein("bein vorn")) + _verbrannt(_bein("bein rechts"))
+  let fort = ["rohr startrohr", "rohr baender", "rohr ring", "rohr striche", "rohr dose", "rohr geraet linsen", "rohr schirm tasten", "rohr griffe fuss"] + BILD
+  let r = _verbrannt(W.ohne(T.rohr(), fort))
+  // das Startrohr: hinten noch da, vor dem vorderen Sattel zerrissen
+  let hoch = fn(m) { return m.move(0, M.ROHR_Y, 0) }
+  r.push(teil(hoch(rt.mantel(T.R, T.RI, -0.6900, 0.2400, 32)), B.BRAND, "startrohr"))
+  r.push(teil(hoch(B.zacken(T.R, 0.0044, 0.2390, 12, 331, 0.085)), B.BRAND, "startrohr riss"))
+  r.push(teil(hoch(geom.merge(rt.band(T.R, -0.5520, -0.5300, 0.0040, 32), rt.band(T.R, -0.3860, -0.3700, 0.0028, 32), rt.band(T.R, -0.6860, -0.6660, 0.0060, 32))), B.STAHLB, "startrohr baender"))
+  r.push(teil(hoch(rt.dreh([[0, -0.2600], [T.RI + 0.0010, -0.2600], [T.RI + 0.0010, -0.2500], [0, -0.2500]], 0.0, 24)), B.RUSS, "startrohr russ"))
+  let oben = _hin(_verbrannt(T.turm()) + _rohr(r, 11.0), 24.0)
+  // um die Linie durch die Füße vorn und rechts nach links hinten gesunken
+  let lage = B.kippt(_kopf(unten) + oben, [0.0, 0.0, 0.520], [0.3195, 0.0, 0.9476], -70.0)
+  unten = B.gestell_kippt(unten, lage)
+  oben = bewegt(oben, lage)
+  unten += B.liegt(_verbrannt(T.gelenk("bein links")), 0.215, 0.460, 143.130, 30.0, 0.560, 0.120)
+  // das vordere Stück des Rohrs davor am Boden
+  let stueck = [teil(geom.merge(rt.mantel(T.R, T.RI, 0.0, 0.2900, 28), rt.band(T.R, 0.2300, 0.2520, 0.0040, 28), rt.band(T.R, 0.0800, 0.0960, 0.0028, 28), B.zacken(T.R, 0.0044, 0.0010, 11, 351, 0.070).mirror("z")), B.BRAND, "startrohr stueck")]
+  unten += B.auf_boden(bewegt(stueck, fn(m) { return m.rotate_y(41.0).move(0.280, 0.0, 0.900) }))
+  unten.push(W.asche(0.18, 0.018, 91, 0.120, 0.0, 0.330, B.ASCHE))
+  unten.push(W.asche(0.15, 0.016, 92, 0.340, 0.0, 0.850, B.ASCHE))
+  unten.push(teil(B.splitter(32, 0.95, 0.05, 0.25, 113), B.STAHLB, "splitter"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn wrack(zustand) {
+  let w = zustand == "beschaedigt" ? _beschaedigt() : _ausgebrannt()
+  return {wanne: W.umbenannt(w.wanne, "wanne"), turm: W.umbenannt(w.turm, "turm")}
+}

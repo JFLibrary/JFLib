@@ -1,0 +1,12 @@
+// (Munster) Das L85A3 mit Schalldämpfer als Modell: das L85A3 (l85a3.jfs) mit einem Schalldämpfer auf dem Lauf, an der Stelle des
+// Feuerdämpfers.  sd_teile.jfs setzt es zusammen und sagt, wie; die Parameter sind die jeder Waffe (teile, gelenk_NAME, auf, halb).
+let sd = import("sd_teile.jfs")
+let A = import("l85a3.jfs")
+let M = import("l85a3_sd_masse.jfs")
+
+fn waffe() { return sd.ohne(A.waffe(), "waffe feuerdaempfer") + sd.daempfer(0.3540, M.MUENDUNG[2], 0.0190, M.MUENDUNG[1], "waffe_schwarz") }
+let gelenk = A.gelenk
+
+sd.bauen(M, {waffe: waffe, gelenk: gelenk}, A.M)
+sd.kameras(M)
+sd.budget(14000)

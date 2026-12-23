@@ -1,0 +1,166 @@
+// (Munster) Die Form der Il-76MD: der Rumpf als Verlauf von Querschnitten (Tabellen, dazwischen glatt), Flügel, Finne und Höhenleitwerk als Schnitte.
+// Was darauf liegt, holt sich seine Punkte hier; die Haut selbst: luft_werkzeug.haut über den Formen.  Meter, vorn +z, +x links, der Platz bei y = 0.
+//
+//   RUMPF   vom Bug bis zur Schwelle der Rampe, t = 0 unten in der Mitte, 7 die breiteste Stelle, 14 oben in der Mitte
+//   HECK    hinter der Schwelle, unten offen: t = 0 die Kante, an der die Heckklappen hängen, 3 die breiteste Stelle, 10 oben in der Mitte
+//   KONUS   dahinter, wieder geschlossen, bis zum Stand am Heck: t = 0 unten in der Mitte, 1 die Kante von HECK, 4 die breiteste Stelle, 11 oben
+//   KINN    die Verkleidung des Radars unter dem verglasten Bug
+
+let lw = import("luft_werkzeug.jfs")
+let teil = lw.teil
+
+// ---- der Laderaum: Boden, Decke, halbe Breite, die Schwelle hinten, das Schott vorn
+let BODEN = 2.05
+let DECKE = 5.45
+let BREIT = 1.725
+let HINTEN = -8.90
+let VORN = 11.10
+let MITTE = 3.50
+let RADIUS = 2.40
+let N = 14
+
+/// der Wert jeder Spalte einer Tabelle bei z (Catmull und Rom, nie weit über die Nachbarn hinaus)
+fn werte(T, z) {
+  let n = len(T)
+  if z >= T[0][0] { return T[0] }
+  if z <= T[n - 1][0] { return T[n - 1] }
+  let i = 0
+  while z < T[i + 1][0] { i += 1 }
+  let b = T[i]
+  let c = T[i + 1]
+  let a = T[math.max(0, i - 1)]
+  let d = T[math.min(n - 1, i + 2)]
+  let h = b[0] - c[0]
+  let u = (b[0] - z) / h
+  let l = [z]
+  for k in 1..len(b) {
+    let m0 = i > 0 ? (c[k] - a[k]) / (a[0] - c[0]) * h : c[k] - b[k]
+    let m1 = i < n - 2 ? (d[k] - b[k]) / (b[0] - d[0]) * h : c[k] - b[k]
+    let u2 = u * u
+    let u3 = u2 * u
+    let v = b[k] * (2 * u3 - 3 * u2 + 1) + m0 * (u3 - 2 * u2 + u) + c[k] * (3 * u2 - 2 * u3) + m1 * (u3 - u2)
+    l.push(math.clamp(v, math.min(b[k], c[k]), math.max(b[k], c[k])))
+  }
+  return l
+}
+
+// ---- [z, halbe Breite, unten, die Höhe der breitesten Stelle, oben, wie eckig die untere Hälfte ist (2: eine Ellipse)]
+let _RUMPF = [
+  [18.30, 0.10, 3.20, 3.30, 3.40, 2.0],
+  [18.22, 0.46, 2.88, 3.31, 3.76, 2.0],
+  [18.00, 0.86, 2.52, 3.32, 4.12, 2.0],
+  [17.55, 1.27, 2.13, 3.34, 4.44, 2.0],
+  [16.90, 1.62, 1.78, 3.36, 4.67, 2.0],
+  [16.20, 1.89, 1.52, 3.39, 4.86, 2.0],
+  [15.20, 2.13, 1.29, 3.43, 5.58, 2.0],
+  [14.20, 2.29, 1.17, 3.47, 5.82, 2.0],
+  [12.90, 2.38, 1.11, 3.50, 5.89, 2.0],
+  [11.60, 2.40, 1.10, 3.50, 5.90, 2.0],
+  [-3.60, 2.40, 1.10, 3.50, 5.90, 2.0],
+  [-6.30, 2.40, 1.27, 3.50, 5.90, 2.4],
+  [-8.90, 2.40, 1.63, 3.50, 5.90, 3.0],
+]
+fn _halb(b, u, m, o, p) {
+  let l = []
+  for k in 0..N + 1 {
+    let a = 180.0 * k / N
+    let s = math.sin_deg(a)
+    let c = math.abs(math.cos_deg(a))
+    if k == 0 { l.push([0.0, u]) }
+    else if k == N { l.push([0.0, o]) }
+    else if k <= 7 { l.push([b * math.pow(s, 2.0 / p), m - (m - u) * (k == 7 ? 0.0 : math.pow(c, 2.0 / p))]) }
+    else { l.push([b * s, m + (o - m) * c]) }
+  }
+  return l
+}
+let RUMPF = [[z, _halb(w[1], w[2], w[3], w[4], w[5])] for z in [18.30, 18.24, 18.12, 17.95, 17.72, 17.42, 17.05, 16.62, 16.20, 15.86, 15.52, 15.20, 14.86, 14.50, 14.00, 13.40, 12.60, 11.60, -3.60, -5.00, -6.30, -7.60, -8.90] for w in [werte(_RUMPF, z)]]
+
+// ---- das Heck: die Kante steigt gerade an (an ihr hängen die Heckklappen), der Rücken bleibt gerade
+let STEIL = 0.264
+let ENDE = -19.20
+fn kante_y(z) { return 1.93 + (HINTEN - z) * STEIL }
+fn kante_x(z) { return z > -12.85 ? 1.76 : 1.76 - 0.42 * (-12.85 - z) / 6.35 }
+/// die Unterseite von Rampe und Klappen, zu: in der Mitte 30 cm tiefer als an den Kanten
+fn bauch_y(z, x) { let k = x / kante_x(z); return kante_y(z) - 0.30 * (1 - k * k) }
+let _HECK = [[-8.90, 2.40, 3.50, 5.90], [-12.00, 2.38, 3.74, 5.90], [-15.00, 2.20, 4.26, 5.90], [-17.40, 1.92, 4.74, 5.90], [-19.20, 1.68, 5.02, 5.90]]
+fn _seite(ex, ey, b, m) {
+  // eine Kurve zweiten Grades von der Kante zur breitesten Stelle, dort senkrecht
+  let yc = ey + (m - ey) * 0.40
+  let q = fn(f) { let g = 1.0 - f; return [ex * g * g + 2 * b * g * f + b * f * f, ey * g * g + 2 * yc * g * f + m * f * f] }
+  return [q(0.0), q(0.36), q(0.70)]
+}
+fn _oben(b, m, o) { return [[k == 7 ? 0.0 : b * math.cos_deg(90.0 * k / 7), m + (o - m) * math.sin_deg(90.0 * k / 7)] for k in 0..8] }
+let HECK = [[z, _seite(kante_x(z), kante_y(z), w[1], w[2]) + _oben(w[1], w[2], w[3])] for z in [-8.90, -10.80, -12.80, -14.40, -16.00, -17.60, -19.20] for w in [werte(_HECK, z)]]
+// ---- der Konus bis zum Stand am Heck: [z, halbe Breite, unten, breiteste Stelle, oben]
+let _KONUS = [[-19.20, 1.68, 4.35, 5.02, 5.90], [-20.60, 1.42, 4.31, 5.06, 5.90], [-22.00, 1.17, 4.26, 5.07, 5.90], [-23.00, 1.02, 4.22, 5.06, 5.90], [-24.20, 0.93, 4.20, 5.04, 5.86], [-24.90, 0.84, 4.28, 5.02, 5.74], [-25.30, 0.70, 4.42, 5.00, 5.58]]
+fn _konus(z) {
+  let w = werte(_KONUS, z)
+  let f = math.clamp((ENDE - z) / 3.0, 0.0, 1.0)
+  let s = _seite(kante_x(ENDE) * w[1] / 1.68, w[2] + 0.30 * (1 - f) + 0.02, w[1], w[3])
+  let u = [[w[1] * math.pow(math.sin_deg(22.5 * k), 0.80), w[3] - (w[3] - w[2]) * math.pow(math.cos_deg(22.5 * k), 0.80)] for k in 1..4]
+  let l = [[0.0, w[2]]]
+  for k in 0..3 { l.push([s[k][0] * (1 - f) + u[k][0] * f, s[k][1] * (1 - f) + u[k][1] * f]) }
+  return l + _oben(w[1], w[3], w[4])
+}
+let KONUS = [[z, _konus(z)] for z in [-19.20, -20.60, -22.00, -23.00, -23.60, -24.20, -24.90, -25.30]]
+
+// ---- die Verkleidung des Radars unter dem Bug: [z, halbe Breite, unten, oben (steckt im Rumpf)]
+let _KINN = [[17.42, 0.12, 2.08, 2.26], [17.30, 0.46, 1.78, 2.34], [16.95, 0.82, 1.42, 2.40], [16.40, 1.07, 1.12, 2.30], [15.70, 1.18, 0.94, 2.10], [14.95, 1.12, 0.90, 1.95], [14.30, 0.90, 0.98, 1.85], [13.90, 0.56, 1.10, 1.70]]
+let KINN = [[z, [[0.0, w[2]]] + [[w[1] * math.sin_deg(90.0 * k / 6), w[3] - (w[3] - w[2]) * math.cos_deg(90.0 * k / 6)] for k in 1..7]] for z in [17.42, 17.30, 16.95, 16.40, 15.70, 14.95, 14.30, 13.90] for w in [werte(_KINN, z)]]
+
+/// wo auf der Form (links, zwischen t a und b, dort steigt sie) die Höhe y liegt
+fn t_bei(F, z, y, a = 0.0, b = 14.0) {
+  let lo = a
+  let hi = b
+  for i in 0..30 { let m = (lo + hi) / 2; if lw.punkt(F, z, m).y < y { lo = m } else { hi = m } }
+  return (lo + hi) / 2
+}
+/// die halbe Breite eines Kreises um die Mitte des Rumpfs, r der Halbmesser, bei y
+fn breit(r, y) { return math.sqrt(math.max(0.0, r * r - (y - MITTE) * (y - MITTE))) }
+
+// ---- die Tragfläche: [x, y, Nase, Scharnier, Hinterkante, Dicke]
+let _FL = [[0.0, 6.12, 7.62, -0.38, -2.05, 1.12], [2.30, 6.00, 6.40, 0.04, -2.20, 1.10], [9.30, 5.63, 2.69, -1.90, -3.51, 0.74], [25.0, 4.81, -5.63, -7.81, -8.58, 0.32]]
+/// ein Schnitt des Flügels bei x (gerade zwischen den Schnitten der Tabelle)
+fn schnitt(x) {
+  let i = 0
+  while i < len(_FL) - 2 && x > _FL[i + 1][0] { i += 1 }
+  let a = _FL[i]
+  let b = _FL[i + 1]
+  let f = (x - a[0]) / (b[0] - a[0])
+  return [a[k] + (b[k] - a[k]) * f for k in 0..6]
+}
+/// oben (seite 1) oder unten (-1) auf dem Flügel, c: der Teil der Tiefe
+fn auf_fluegel(x, c, seite, mehr = 0.0) {
+  let s = schnitt(x)
+  return vec(x, s[1] + seite * (s[5] * lw.profildicke(c) + mehr), s[2] + c * (s[4] - s[2]))
+}
+// ---- die Finne (y statt x), das Höhenleitwerk
+let _FINNE = [[5.60, 0.0, -15.75, -21.20, -23.55, 0.95], [13.85, 0.0, -21.05, -24.50, -25.95, 0.60]]
+let _OBEN = [[0.30, 14.28, -21.00, -24.50, -26.00, 0.62], [8.50, 14.20, -26.15, -27.63, -28.27, 0.26]]
+fn _zwischen(T, x) { let f = (x - T[0][0]) / (T[1][0] - T[0][0]); return [T[0][k] + (T[1][k] - T[0][k]) * f for k in 0..6] }
+fn finne(y) { return _zwischen(_FINNE, y) }
+fn hoehe(x) { return _zwischen(_OBEN, x) }
+
+// ---- die Triebwerke: die Mitte der Einlauflippe (innen, außen)
+let TRIEBWERK = [[6.35, 4.24, 7.55], [10.60, 4.01, 5.30]]
+
+/// Ringe zu einem Körper, die Enden zu
+fn ringe_zu(ringe, glatt) {
+  let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(glatt)
+}
+/// ein Blech aus Reihen von Punkten, d dick
+fn blech(reihen, d, glatt = 32) {
+  let m = cage.loft(reihen, false).solidify(d).mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(glatt)
+}
+/// ein Quader zwischen zwei Punkten a und b (seine Mittellinie), breit und hoch
+fn balken(a, b, breit, hoch) {
+  let v = (vec(b) - vec(a)).normalized()
+  let q = math.abs(v.y) > 0.95 ? vec(1, 0, 0) : vec(0, 1, 0).cross(v).normalized()
+  let o = v.cross(q).normalized()
+  let ring = fn(p) { return [p + q * (breit / 2) + o * (hoch / 2), p - q * (breit / 2) + o * (hoch / 2), p - q * (breit / 2) - o * (hoch / 2), p + q * (breit / 2) - o * (hoch / 2)] }
+  let m = cage.loft([ring(vec(a)), ring(vec(b))], true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).flat()
+}
+fn zwei(m) { return geom.merge(m, m.mirror("x")) }

@@ -203,7 +203,8 @@ impl Maske {
             let r = match b.art {
                 "halle" | "hangar" => 16.0,
                 "kaserne" => 12.0,
-                "findling" | "igel" | "drohne" => 1.2,
+                "findling" | "igel" => 1.2,
+                a if a.starts_with("drohne") => 1.2,
                 "lampe" | "bahnschild" | "windsack" => 0.6,
                 "schiessaufsicht" => 2.6,
                 s if s.starts_with("fluss") => 0.6,

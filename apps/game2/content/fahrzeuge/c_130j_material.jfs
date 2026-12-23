@@ -1,0 +1,53 @@
+// (Munster) Die Materialien nur der C-130J: ein mattes mittleres Grau in drei Tönen, die sich kaum unterscheiden (Blech für Blech ein anderer), das Radom
+// schwarz, Vorderkanten und Laufwege dunkler; Fahrwerk und Schächte hell, der Laderaum in hellem Graugrün; und was nach dem Absturz davon bleibt.
+// Ohne Hoheitszeichen, ohne Namen, eine neutrale Nummer und die üblichen Warnungen.
+let _defs = [
+  ["c_130j_lack", {texture: "paint", color: "#767d81", tile: 2.8, wear: 0.20, seed: 1301}],
+  ["c_130j_b_lack", {texture: "paint", color: "#7c8386", tile: 2.6, wear: 0.24, seed: 1302}],
+  ["c_130j_c_lack", {texture: "paint", color: "#6f777b", tile: 2.7, wear: 0.26, seed: 1303}],
+  ["c_130j_bauch_lack", {texture: "paint", color: "#7a807f", tile: 2.4, wear: 0.38, seed: 1304}],
+  ["c_130j_radom", {texture: "paint", color: "#24272a", tile: 1.6, wear: 0.20, seed: 1305}],
+  ["c_130j_kante", {texture: "paint", color: "#555c60", tile: 1.2, wear: 0.34, seed: 1306}],                   // Nasenkanten: warme Luft hält sie eisfrei
+  ["c_130j_feld", {texture: "paint", color: "#626a6b", tile: 1.2, wear: 0.28, seed: 1307}],                    // Antennen, Beschläge, Klappen
+  ["c_130j_steg", {texture: "paint", color: "#4c5255", tile: 0.8, wear: 0.42, relief: 2.0, seed: 1308}],       // rauer Laufweg auf dem Rücken
+  ["c_130j_fuge", {color: "#454b4e", roughness: 0.8}],
+  ["c_130j_zeichen", {texture: "paint", color: "#40474a", tile: 0.8, wear: 0.32, seed: 1309}],                 // neutrale Nummer, Schablonenschrift
+  ["c_130j_hell", {texture: "paint", color: "#dbdbd2", tile: 0.8, wear: 0.30, seed: 1310}],                    // Fahrwerk
+  ["c_130j_schacht", {texture: "paint", color: "#bcbeb0", tile: 0.9, wear: 0.38, seed: 1311}],
+  ["c_130j_innen", {texture: "paint", color: "#aab0a4", tile: 1.3, wear: 0.30, seed: 1312}],                   // die Wände des Laderaums
+  ["c_130j_spant", {texture: "paint", color: "#8d9686", tile: 0.9, wear: 0.34, seed: 1313}],
+  ["c_130j_matte", {texture: "linen", color: "#90948a", tile: 0.7, wear: 0.4, count: 30, seed: 1314}],         // die gesteppten Matten dazwischen
+  ["c_130j_boden", {texture: "paint", color: "#565d5f", tile: 1.4, wear: 0.62, seed: 1315}],
+  ["c_130j_alu", {texture: "zinc", color: "#a5abae", tile: 0.6, wear: 0.38, roughness: 0.36, seed: 1316}],
+  ["c_130j_stahl", {texture: "cast_iron", color: "#4c5153", tile: 0.5, wear: 0.4, seed: 1317}],
+  ["c_130j_blatt", {texture: "paint", color: "#232628", tile: 0.9, wear: 0.24, seed: 1318}],
+  ["c_130j_auspuff", {texture: "cast_iron", color: "#4a423b", tile: 0.6, wear: 0.6, seed: 1319}],
+  ["c_130j_gelb", {texture: "paint", color: "#d8aa33", tile: 0.6, wear: 0.36, seed: 1320}],
+  ["c_130j_rot", {texture: "paint", color: "#a63527", tile: 0.6, wear: 0.30, seed: 1321}],
+  ["c_130j_weiss", {texture: "paint", color: "#e2e1d8", tile: 0.6, wear: 0.24, seed: 1322}],
+  ["c_130j_cockpit", {texture: "paint", color: "#666d70", tile: 0.7, wear: 0.24, seed: 1323}],
+  ["c_130j_tafel", {texture: "paint", color: "#2c3032", tile: 0.7, wear: 0.2, seed: 1324}],
+  ["c_130j_pult", {texture: "paint", color: "#565c5e", tile: 0.8, wear: 0.26, seed: 1325}],
+  ["c_130j_polster", {texture: "linen", color: "#4f5547", tile: 0.35, wear: 0.4, count: 44, seed: 1326}],
+  ["c_130j_netz", {texture: "linen", color: "#9d3d2d", tile: 0.25, wear: 0.35, count: 40, seed: 1327}],
+  ["c_130j_gurt", {texture: "linen", color: "#8d8763", tile: 0.2, wear: 0.3, count: 40, seed: 1328}],
+  ["c_130j_scheibe", {color: "#8fa3a4", roughness: 0.05, alpha: 0.15}],
+  ["c_130j_sprung", {color: "#e2eae8", roughness: 0.5, alpha: 0.55}],
+  ["c_130j_gummi", {color: "#1c1c1c", roughness: 0.93}],
+  ["c_130j_schirm", {color: "#0b1617", roughness: 0.12}],
+  ["c_130j_bild", {color: "#86d3a2", roughness: 0.5}],
+  ["c_130j_licht", {color: "#a9b398", roughness: 0.6}],                                                         // die Streifen fürs Fliegen im Verband
+  ["c_130j_glanz", {color: "#eef2ef", roughness: 0.15}],
+  ["c_130j_lampe", {color: "#f1ecd4", roughness: 0.3}],
+  ["c_130j_licht_rot", {color: "#b3261c", roughness: 0.25}],
+  ["c_130j_licht_gruen", {color: "#2b9160", roughness: 0.25}],
+  ["c_130j_schmutz", {color: "#1f1c18", roughness: 0.95, alpha: 0.34}],                                         // Ruß der Auslässe
+  // ---- nach dem Absturz
+  ["c_130j_blech", {texture: "zinc", color: "#83868a", tile: 0.7, wear: 0.9, roughness: 0.5, seed: 1330}],
+  ["c_130j_angebrannt_lack", {texture: "burnt", color: "#6a7174", color2: "#5a554c", tile: 5.0, wear: 0.34, seed: 1331}],
+  ["c_130j_verkohlt_lack", {texture: "burnt", color: "#4a4b4a", color2: "#3a352e", tile: 2.6, wear: 0.46, seed: 1332}],
+  ["c_130j_gerippe_brand", {texture: "burnt", color: "#7d7a6f", color2: "#66625a", tile: 1.2, wear: 0.08, seed: 1333}],
+  ["c_130j_russ_duenn", {color: "#1a1714", roughness: 0.97, alpha: 0.42}],                                      // Ruß, der sich auf den Lack gelegt hat
+  ["c_130j_schmelze", {texture: "zinc", color: "#7e7c77", tile: 0.7, wear: 1.0, roughness: 0.6, seed: 1334}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

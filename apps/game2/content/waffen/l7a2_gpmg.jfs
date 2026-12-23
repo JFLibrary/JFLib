@@ -1,0 +1,40 @@
+// (Munster) Das Maschinengewehr L7A2 als Modell: das Gehäuse der Familie (mag_teile.jfs) mit dem gerippten Deckel, Kimme und Korn, dem glatten Lauf
+// mit Tragegriff, dem langen schlanken Feuerdämpfer und dem schwarzen Schaft mit abgesetzter Wange.  WAFFE.md und waffe_bau.jfs sagen, welche
+// Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let ar = import("ar_teile.jfs")
+let mt = import("mag_teile.jfs")
+let M = import("l7a2_gpmg_masse.jfs")
+
+pm.all()
+wm.all()
+
+let teil = ww.teil
+let KUNST = "waffe_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let LINIE = M.VISIERE[0].auge[1]
+let o = {k: 1.0, schwarz: SCHWARZ, griff: "waffe_griff", trage: KUNST, mat: SCHWARZ}
+
+/// das Gehäuse mit der aufgestellten Kimme; der Schaft fällt nach hinten ab, unten ist er für die linke Hand ausgeschnitten
+fn waffe() {
+  let t = mt.gehaeuse(o) + mt.kimme(o, LINIE)
+  t += mt.schaft([[-0.0980, 0.0660], [-0.0980, 0.0120], [-0.1280, 0.0080], [-0.1900, 0.0040], [-0.2300, -0.0080], [-0.2560, -0.0420], [-0.2900, -0.0660], [-0.3610, -0.0740], [-0.3610, 0.0540], [-0.2000, 0.0600], [-0.1300, 0.0660]], 0.0400, KUNST, -0.3600, -0.0740, 0.0550, "panzer_gummi")
+  t.push(teil(ww.seiten(ww.flanke([[[-0.1500, 0.0500], [-0.1500, 0.0240], [-0.2360, 0.0140], [-0.2760, -0.0340], [-0.3380, -0.0500], [-0.3380, 0.0420]]], 0.0196, 0.0018, 0.0008)), KUNST, "waffe schaft felder"))
+  return t
+}
+
+/// der glatte Lauf, vorn der lange, schlanke Feuerdämpfer mit Schlitzen
+fn lauf() {
+  let fd = ww.feuerdaempfer(0.0122, 0.7950, M.MUENDUNG[2], mt.S, 5)
+  return mt.lauf(o, 0.7600, 0.7960, LINIE) + mt.am_lauf([teil(fd[0], STAHL, "feuerdaempfer"), teil(fd[1], "panzer_dunkel", "feuerdaempfer schlitze")])
+}
+
+fn gelenk(n) { return n == "deckel" ? mt.deckel(o) : n == "lauf" ? lauf() : n == "abzug" ? ar.abzug(o) : mt.gelenk(n, o) }
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(14000)

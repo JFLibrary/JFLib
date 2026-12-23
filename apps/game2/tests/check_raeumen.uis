@@ -1,0 +1,6 @@
+#!args --check --teil raeumen
+#!timeout 900
+#!independent
+# game2 --check, the part "raeumen" (main.rs TEILE), in the console -- the training area: clearing mines, smoke walls and who sees through them, the infantry's range.
+# What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
+# Groups: raeumen nebel schiessbahn

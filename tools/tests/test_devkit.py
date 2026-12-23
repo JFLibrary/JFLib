@@ -1193,6 +1193,19 @@ class TestJobs(Temp):
         self.assertIn("apps/y: unknown test lock gpu", bad[1])
         self.assertIn("apps/z/tests/jobs.txt:1:", bad[2])
 
+    def test_independent_marker(self):
+        """#!independent among a script's first five lines: beside the app's others, which keep their order; the same script
+        on the two targets still one after the other"""
+        self.app("o", {"a.uis": "", "b.uis": "#!args --x\n#!independent\n", "c.uis": "", "d.uis": "\n\n\n\n\n#!independent\n"})
+        with mock.patch.object(build_rs, "ROOT", self.dir), mock.patch.object(build_rs, "apps", lambda: ["o"]):
+            self.assertEqual(build_rs.test_marker_lint(), [])
+            units, _, _ = build_rs.test_units([(g, g, "o", "exe") for g in ("win", "linux")], 2)
+        w = {u.script.name: u for u in units if u.folder == "win"}
+        self.assertEqual((w["a.uis"].locks, w["b.uis"].locks), ({"app:o"}, {"script:o/b.uis"}))
+        self.assertIsNone(w["b.uis"].prev)
+        self.assertIs(w["c.uis"].prev, w["a.uis"])
+        self.assertIs(w["d.uis"].prev, w["c.uis"])
+
     def test_only_marker(self):
         """#!only OS... among a script's first five lines: the systems it runs on (SCRIPT_OS names), skipped and counted
         on the others; the lint reports unknown names"""

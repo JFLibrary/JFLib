@@ -1157,7 +1157,7 @@ impl Gefecht {
             q.rampen[1].soll = false;
         }
         if !a.stuecke.is_empty() {
-            self.kran_tick(sim, i, q, l, a);
+            self.rampenkran_tick(sim, i, q, l, a);
         }
         for k in &a.klappen {
             self.klappe_tick(sim, i, q, l, a, k);
@@ -1183,7 +1183,7 @@ impl Gefecht {
     }
 
     /// ramps in pieces: one after the other, each up from its place, over, down; the crane that carries them serves one end at a time
-    fn kran_tick(&mut self, sim: &Simulation, i: usize, q: &mut Ponton, l: &Iso, a: &Angaben) {
+    fn rampenkran_tick(&mut self, sim: &Simulation, i: usize, q: &mut Ponton, l: &Iso, a: &Angaben) {
         let bau = self.panzer[i].bau.clone();
         let p = &mut self.panzer[i];
         let an = (0..2).find(|&e| q.rampen[e].legt > 0.0).or_else(|| (0..2).find(|&e| q.rampen[e].soll));

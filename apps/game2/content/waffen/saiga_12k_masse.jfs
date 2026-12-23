@@ -1,0 +1,38 @@
+// (Munster) Die Selbstladeflinte Saiga-12K: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei
+// selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs.
+let NAME = "Saiga-12K"
+let ART = "Flinte"
+let KALIBER = "12/70"
+let LAENGE = 0.91                 // m, der Schaft ausgeklappt
+let MASSE = 3.6                   // kg, mit leerem Magazin
+let MAGAZIN = 8                   // Patronen im Kastenmagazin
+let FEUER = ["sicher", "einzel"]
+let SICHERUNG = [0, 26]           // der lange Hebel rechts: oben gesichert, unten feuerbereit
+let KADENZ = 240                  // Selbstlader, nur Einzelfeuer: so viele Schuss je Minute höchstens
+let V0 = 390
+let NACHLADEN = [2.8, 3.6]        // s: das ganze Magazin auf einmal (darum kein JE_PATRONE)
+let VORRAT = 4                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 2.5                // mrad: so weit streut die Waffe selbst, eingespannt (die Mitte der Garbe)
+let SCHROT = 9                    // Kugeln je Schuss (8,4 mm)
+let SCHROT_STREUUNG = 14          // mrad: so weit gehen sie um die Mitte der Garbe auseinander
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 20
+let HAND_L = [0.0, 0.003, 0.268]  // unten am Handschutz, vor dem Magazin
+let SCHULTER = [0.0, -0.030, -0.300]
+let MUENDUNG = [0.0, 0.0365, 0.610]
+let AUSWURF = [-0.0190, 0.0590, 0.110]
+let AUSWURF_RICHTUNG = [-0.85, 0.45, 0.10]
+let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.1030, -0.120], ziel: [0.0, 0.1030, 0.400], vergroesserung: 1.0}]
+let HALTEN = [-0.105, -0.155, 0.290]
+
+// ---- was sich bewegt (WAFFE.md): der Ladehebel sitzt fest am Verschlussträger und geht mit ihm; der Schaft klappt nach links an das Gehäuse
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.0593, 0.1550], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.090, tempo: 0.6, tief: 0.12},
+  {name: "ladehebel", an: "verschluss", ort: [-0.0162, -0.0048, -0.0627], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.002, tempo: 0.6, tief: 0.012},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.0188, 0.0376], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.026},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0319, -0.0137], achse: [1, 0, 0], art: "dreh", von: 0, bis: 26, tempo: 300, tief: 0.040},
+  {name: "magazin", an: "waffe", ort: [0.0, -0.0011, 0.1322], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.05},
+  {name: "schaft", an: "waffe", ort: [0.0260, 0.0230, -0.0945], achse: [0, -1, 0], art: "dreh", von: 0, bis: 180, tempo: 240, tief: 0.01},
+]

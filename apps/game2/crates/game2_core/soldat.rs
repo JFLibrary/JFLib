@@ -11,6 +11,7 @@
 //                aims, the aim's pitch, the speed and the turn of a lying body
 //   pose()       the pose into `out` -> the root's place in the figure's frame: the pelvis over the figure's place and the lowest
 //                point that can touch the ground on it (standing, the gait's own height: gang.rs, its jump included)
+//   KISTE        a drone's box carried before him (drohnenkiste.rs, kistenhaltung.jfs): both arms reach for it wherever his gait moves them
 //   waffe_iso()  where the weapon sits: the figure's placement, the right hand of the pose, the weapon's grip (the same in every pose)
 //
 // The files are written by apps/game2/tools/soldat_posen.py and checked by content/militaer/soldat.jfs (modeltool: fit and motion of
@@ -20,6 +21,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use anim::ik::{two_bone, TwoBone};
 use anim::{Clip, Interp, Pose, Skeleton, Track, Transform, Wrap};
 use physics::{Iso, Quat, Vec3};
 
@@ -32,13 +34,22 @@ pub const HALTUNGEN_JFS: &str = include_str!("../../content/militaer/haltungen.j
 pub const WAFFENHALTUNG_JFS: &str = include_str!("../../content/militaer/waffenhaltung.jfs");
 
 /// the weapons the soldier can hold, in the order of the files (tools/soldat_posen.py WAFFEN)
-pub const WAFFEN: [&str; 19] = [
+pub const WAFFEN: [&str; 58] = [
     "g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger", // the model list
     "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd", "p8", "rgw_90", "rpg_29", "9k338_igla_s",
+    "hk416_f", "ak_74m", "l85a3", "hk416_f_sd", "m4a1_sd", "ak_12_sd", "l85a3_sd", "maljuk_sd",
+    "mk_18_cqbr", "pp_2000", "aks_74u", "l22a2", "hk416_f_c", "m240b", "pkm", "l7a2_gpmg", "mag_58",
+    "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr", "saiga_12k", "m17", "mp_443_gratsch", "fort_17", "l131a1", "glock_17_fr",
+    "m320_glm", "l123a3", "hk269_f", "gp_34", "gp_25", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm",
 ];
 /// (military wave 3) his field glasses, held as a weapon is (fernglas.rs): their number after the weapons'
 pub const GLAS: usize = WAFFEN.len();
 pub const GLASHALTUNG_JFS: &str = include_str!("../../content/militaer/glashaltung.jfs");
+/// the drones' boxes in both his hands, after the field glasses: the first one's number (the order of drohnenkiste.rs' ARTEN)
+pub const KISTE: usize = GLAS + 1;
+/// so much of its length an arm stretches after a box he carries
+const ARM_REICHT: f64 = 0.998;
+pub const KISTENHALTUNG_JFS: &str = include_str!("../../content/militaer/kistenhaltung.jfs");
 /// the stances' clips: kneeling, walking crouched, lying, crawling, lying down from standing and from kneeling
 const CLIPS: [&str; 6] = ["hocken", "hockgang", "liegen", "kriechen", "hinlegen", "hocken_liegen"];
 const SCHLEIFE: [bool; 6] = [true, true, true, true, false, false];
@@ -87,13 +98,46 @@ pub struct SoldatDaten {
     pub griffe: Vec<(Vec3, [f64; 3])>,
     pub fuer: Vec<Fuer>,
     pub posen: Vec<[[Knochen; 2]; 3]>,
+    pub kisten: Vec<Kistenort>,
+}
+
+/// where a carried box is, standing and kneeling: its bottom over his feet, its middle before him (m)
+pub type Kistenort = [[f64; 2]; 2];
+
+/// the same in a stance or a change of it
+pub fn kistenort(k: &Kistenort, st: &Stand) -> [f64; 2] {
+    let tief = |h: Haltung| if h == Haltung::Stehen { 0.0 } else { 1.0 };
+    let t = tief(st.von) + (tief(st.haltung) - tief(st.von)) * weich(st.wechsel.clamp(0.0, 1.0));
+    [k[0][0] + (k[1][0] - k[0][0]) * t, k[0][1] + (k[1][1] - k[0][1]) * t]
 }
 
 impl SoldatDaten {
     pub fn eingebaut() -> Result<SoldatDaten, String> {
         let mut d = SoldatDaten::lesen(HALTUNGEN_JFS, WAFFENHALTUNG_JFS)?;
         d.glas_dazu(GLASHALTUNG_JFS)?;
+        d.kisten_dazu(KISTENHALTUNG_JFS)?;
         Ok(d)
+    }
+
+    /// the drones' boxes after them (KISTE): where one lies in the right hand, the upper body and the box' place standing and kneeling
+    fn kisten_dazu(&mut self, text: &str) -> Result<(), String> {
+        let d = Daten::lesen(text).map_err(|e| format!("kistenhaltung.jfs: {e}"))?;
+        for a in &crate::drohnenkiste::ARTEN {
+            let fehlt = |was: &str| format!("kistenhaltung.jfs: {}: {was} fehlt", a.art);
+            let k = d.get("kisten").and_then(|k| k.get(a.art)).ok_or_else(|| fehlt("alles"))?;
+            let punkt = |n: &str| k.get("griff").and_then(|g| g.get(n)).and_then(|v| v.zahlen::<3>()).ok_or_else(|| fehlt("griff"));
+            let (ort, dreh) = (punkt("ort")?, punkt("dreh")?);
+            let je = |h: &str| -> Result<(Knochen, [f64; 2]), String> {
+                let x = k.get(h).ok_or_else(|| fehlt(h))?;
+                Ok((knochen(x.get("pose").ok_or_else(|| fehlt("pose"))?, a.art)?, x.get("ort").and_then(|v| v.zahlen::<2>()).ok_or_else(|| fehlt("ort"))?))
+            };
+            let ((steht, oben), (kniet, unten)) = (je("stehen")?, je("hocken")?);
+            self.griffe.push((Vec3::new(ort[0], ort[1], ort[2]), dreh));
+            // (nobody lies down with one)
+            self.posen.push([[steht.clone(), steht], [kniet.clone(), kniet.clone()], [kniet.clone(), kniet]]);
+            self.kisten.push([oben, unten]);
+        }
+        Ok(())
     }
 
     /// the field glasses after the weapons (GLAS): where they sit in the right hand, per stance before the chest and at the eyes
@@ -160,7 +204,7 @@ impl SoldatDaten {
             };
             posen.push([[je("stehen", "halten")?, je("stehen", "zielen")?], [je("hocken", "halten")?, je("hocken", "zielen")?], [je("liegen", "halten")?, je("liegen", "zielen")?]]);
         }
-        Ok(SoldatDaten { ablaeufe, auflage, griffe, fuer, posen })
+        Ok(SoldatDaten { ablaeufe, auflage, griffe, fuer, posen, kisten: Vec::new() })
     }
 }
 
@@ -187,6 +231,9 @@ pub struct Haltungen {
     pub posen: Vec<[Vec<(usize, Option<Quat>, Option<Quat>)>; 3]>,
     /// the bones that bend with the aim's pitch
     wirbel: [usize; 2],
+    /// the boxes' places, the right and the left arm (they reach for a box)
+    kisten: Vec<Kistenort>,
+    arme: [TwoBone; 2],
 }
 
 /// a clip of rotations from keys (a loop: the first key again at the end)
@@ -250,7 +297,10 @@ impl Haltungen {
             };
             posen.push([paare(&je[0][0], &je[0][1]), paare(&je[1][0], &je[1][1]), paare(&je[2][0], &je[2][1])]);
         }
-        Ok(Haltungen { clips, schritt, auflage, becken: finde("pelvis")?, hand_r: finde("hand_r")?, griffe, posen, wirbel: [finde("spine_02")?, finde("spine_03")?] })
+        let arm = |n: &str| -> Result<TwoBone, String> { Ok(TwoBone { upper: finde(&format!("upperarm_{n}"))?, lower: finde(&format!("forearm_{n}"))?, end: finde(&format!("hand_{n}"))? }) };
+        let arme = [arm("r")?, arm("l")?];
+        let wirbel = [finde("spine_02")?, finde("spine_03")?];
+        Ok(Haltungen { clips, schritt, auflage, becken: finde("pelvis")?, hand_r: finde("hand_r")?, griffe, posen, wirbel, kisten: d.kisten.clone(), arme })
     }
 
     /// the points that can touch the ground, in the model's frame of a pose's placements
@@ -274,7 +324,7 @@ pub struct Soldatwerk {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Soldatbild {
     pub stand: Stand,
-    /// an index of WAFFEN, or GLAS
+    /// an index of WAFFEN, GLAS, or KISTE and more
     pub waffe: Option<usize>,
     pub zielt: bool,
     /// the aim's pitch (rad, positive: up)
@@ -351,6 +401,43 @@ impl Haltungen {
         }
     }
 
+    /// both hands to box `k` where it is (`schub`: the root's place): the walk moves the shoulders, not the box.  Where they rise so far that the
+    /// arms are too short for it, it comes after the hands: it is drawn in the right one (waffe_iso)
+    fn an_die_kiste(&self, k: usize, sk: &Skeleton, st: &Stand, schub: Vec3, out: &mut Pose, model: &mut [Transform]) {
+        let (Some(ort), Some(g)) = (self.kisten.get(k), self.griffe.get(KISTE + k)) else { return };
+        let [y, z] = kistenort(ort, st);
+        let rechts = Iso::at(Vec3::new(0.0, y, z) - schub).mul(&Iso::new(g.rot.conjugate().rotate(-g.pos), g.rot.conjugate()));
+        // (the left hand the mirror image of the right one)
+        let (p, q) = (rechts.pos, rechts.rot);
+        let links = Iso::new(Vec3::new(-p.x, p.y, p.z), Quat::new(q.x, -q.y, -q.z, q.w));
+        let haende = [rechts, links];
+        // ---- how far the box comes after them: towards the shoulders until both arms reach it
+        let mut nach = Vec3::ZERO;
+        for _ in 0..24 {
+            let mut fehlt = Vec3::ZERO;
+            for (arm, hand) in self.arme.iter().zip(&haende) {
+                let (a, b, c) = (model[arm.upper].pos, model[arm.lower].pos, model[arm.end].pos);
+                let d = hand.pos + nach - a;
+                let (weit, lang) = (d.length(), ARM_REICHT * ((b - a).length() + (c - b).length()));
+                if weit > lang {
+                    fehlt += d * ((lang - weit) / weit);
+                }
+            }
+            if fehlt.length() < 1e-4 {
+                break;
+            }
+            // (straight before him it stays: both arms alike)
+            nach += Vec3::new(0.0, fehlt.y, fehlt.z) * 0.6;
+        }
+        for (arm, hand) in self.arme.iter().zip(haende.map(|h| Iso::new(h.pos + nach, h.rot))) {
+            let ellbogen = model[arm.lower].pos;
+            if two_bone(sk, out, model, *arm, hand.pos, ellbogen, 1.0).is_ok() {
+                out.local[arm.end].rot = model[arm.lower].rot.conjugate().mul(hand.rot).normalize();
+                sk.model_from(out, arm.end, model);
+            }
+        }
+    }
+
     /// the pose of a frame into `out` (`model`: the placements it leaves) -> the root's place in the figure's frame and the turn of the
     /// whole figure about its place (lying along the slope)
     #[allow(clippy::too_many_arguments)]
@@ -402,6 +489,9 @@ impl Haltungen {
                 Vec3::new(-m.x, if tief.is_finite() { -tief } else { 0.0 }, -m.z)
             }
         };
+        if let Some(k) = b.waffe.and_then(|w| w.checked_sub(KISTE)) {
+            self.an_die_kiste(k, sk, st, schub, out, model);
+        }
         // ---- lying along the slope: pitch about the figure's left, roll about its forward (by the share of lying in a change)
         let anteil = if liegend(st.haltung) { weich(st.wechsel) } else if liegend(st.von) { 1.0 - weich(st.wechsel) } else { 0.0 };
         let neig = Quat::from_axis_angle(Vec3::Z, st.neigung[1] * anteil).mul(Quat::from_axis_angle(Vec3::X, -st.neigung[0] * anteil));
