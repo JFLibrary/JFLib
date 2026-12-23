@@ -217,6 +217,7 @@ fn limits(t: &mut T) {
     for k in 0..3000u64 {
         r.message(1, &say(1, 0, k as u16, 60), k * 2 * MS, &mut Everyone); // ten times too fast for 6 s
     }
+    flush(&mut r);
     let passed = r.stats.sent;
     t.check((300..=350).contains(&passed) && r.stats.refused == 3000 - passed, &format!("relay: 500 packets a second for 6 s: {passed} pass"));
     let mut r = relay(RelayConfig::DEFAULT, &[(1, 1, 0), (2, 2, 0)]);
@@ -232,6 +233,7 @@ fn limits(t: &mut T) {
     let mut r = relay(RelayConfig { speech_bytes: 40, ..RelayConfig::DEFAULT }, &[(1, 1, 0), (2, 2, 0)]);
     r.message(1, &say(1, 0, 0, 40), 0, &mut Everyone);
     r.message(1, &say(1, 0, 1, 41), 0, &mut Everyone);
+    flush(&mut r);
     t.check(r.stats.sent == 1 && r.stats.refused == 1, "relay: packets above the server's bitrate are refused");
 
     // a listener: the loudest voices, among equals those that spoke first
@@ -244,19 +246,19 @@ fn limits(t: &mut T) {
     }
     for (channel, want, what) in [(0u8, [1u16, 2, 3, 4], "equally loud, the first four"), (1, [37, 38, 39, 40], "the four loudest")] {
         let mut r = relay(RelayConfig { voices: 4, ..RelayConfig::DEFAULT }, &members);
-        let (mut got, mut most) = (Vec::new(), 0);
+        let (mut first, mut got, mut most) = (Vec::new(), Vec::new(), 0);
         for k in 0..50u64 {
             (1..41).for_each(|c| _ = r.message(c, &say(c as u16 + 1, channel, k as u16, 60), (k * 20) * MS + c as u64, &mut Loud));
             let o = flush(&mut r);
             let v: Vec<u16> = o.iter().filter(|m| m.conn == 0).flat_map(voices).map(|v| v.0).collect();
-            if k > 0 {
-                most = most.max(v.len());
-                got = v;
+            if k == 0 {
+                first = v.clone();
             }
+            most = most.max(v.len());
+            got = v;
         }
-        got.sort_unstable();
-        // (while voices get louder than the ones before them, a round may hold one or two more)
-        t.check(want.iter().all(|w| got.contains(w)) && (channel != 0 || got == want), &format!("relay: 40 speak at once, a listener gets {what} ({got:?}, at most {most})"));
+        // (from the first round on, in which each voice of channel 1 is louder than all that came before it)
+        t.check(first == want && got == want && most == 4, &format!("relay: 40 speak at once, a listener gets {what} ({first:?}, {got:?}, at most {most})"));
     }
     // one message for all voices of a round, split where it would be too long
     let mut r = relay(RelayConfig { voices: 40, ..RelayConfig::DEFAULT }, &members);

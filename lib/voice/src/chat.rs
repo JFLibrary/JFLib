@@ -434,7 +434,8 @@ impl Chat {
 
     // ------------------------------------------------------------ listening
 
-    /// the channels heard: a bit each (u64::MAX, all of them, until the app says otherwise)
+    /// the channels heard: a bit each (u64::MAX, all of them, until the app says otherwise).  What waits of a channel
+    /// that is no longer heard falls silent with the next 20 ms, as with mute
     pub fn listen(&mut self, channels: u64) {
         if self.channels != channels {
             self.channels = channels;
@@ -607,6 +608,10 @@ impl Chat {
                 }
                 gain *= if p.muted { 0.0 } else { p.volume };
                 place = p.place;
+            }
+            // (it came while the channel was heard; the ramp takes it out without a click)
+            if self.channels >> channel & 1 == 0 {
+                gain = 0.0;
             }
             v.ramp.add(&frame, place.0 * gain, place.1 * gain, &mut self.mixed);
         }

@@ -96,7 +96,8 @@ while let Some(m) = relay.take_out() {
 - **Je Sprecher** stellt der Hörer ein: Lautstärke (0 bis 4), stumm (der Server wird es gesagt und schickt nichts mehr),
   den Ort im Stereobild (`place(peer, links, rechts)`) und einen eigenen Filter (`set_filter`), der die 20 ms vor dem Mischen
   verändern darf (eine Wand dazwischen, ein Telefon). Kanal und Lautstärke gehören zum einzelnen Paket: Was im Jitterpuffer
-  wartet, klingt so, wie es gesendet wurde.
+  wartet, klingt so, wie es gesendet wurde. Nur was nicht mehr gehört werden soll (`mute`, ein mit `listen` abgewählter
+  Kanal), verstummt mit den nächsten 20 ms, auch wenn davon noch etwas wartet.
 - **Der Server** kann jemanden stumm schalten (`relay.mute`); der Client erfährt es (`Status::Muted`) und sendet nichts mehr,
   und täte er es doch, ginge es nicht weiter. `relay.leave` nimmt jemanden ganz heraus, auch wenn die Verbindung steht
   (`Status::Left`); ein `join` lässt ihn wieder ein. Ein Server hat einen `Relay`, solange er läuft: Er zählt die Aufnahmen
@@ -128,7 +129,8 @@ for s in chat.speakers().map(|s| s.peer).collect::<Vec<_>>() {
 
 Der Server darf auch selbst leiser machen (ein Wert zwischen 0 und 1); dann braucht der Client keine Orte. Mehr als
 `RelayConfig::voices` Stimmen zugleich (8, wenn die App nichts sagt) hört niemand: Es gewinnen die lautesten, unter gleich lauten
-die, die zuerst sprachen.
+die, die zuerst sprachen. Wer das ist, steht am Ende einer Runde fest: Kommt nach einer Stimme noch eine lautere, geht die
+leisere nicht mehr hinaus.
 
 ### Mit `game::net` auf einer Verbindung
 
@@ -316,7 +318,7 @@ ersetzen sie nicht. `voicetest --wav DIR` schreibt die Stimmen vor und nach dem 
 | `front` | 12 | Sprache gegen Rauschen, Pegel, Rumpeln, NaN, die Übergänge der Lautstärke beim Mischen |
 | `jitter` | 14 | Verluste, Schwankungen, Pausen, Verspätetes und Doppeltes nach dem Ende, ein Stau, Umläufe von `seq`, 200 000 sinnlose Pakete |
 | `relay` | 33 | Räume, Umzüge mit Paketen unterwegs, Kanäle, Stummschalten, `Hearing`, Kontingente, die lautesten Stimmen, 100 000 zufällige Nachrichten |
-| `chat` | 54 | Clients und Server auf einem simulierten Netz: Gesagtes kommt an, auch mit Verlusten und mitten im Wort; die drei Arten zu sprechen, was einen Schub beendet, eine Schlange, die niemand leert, nichts von dem, was niemand hören soll, alles je Sprecher, keine Verschlüsselung, 20 000 zufällige Nachrichten |
+| `chat` | 56 | Clients und Server auf einem simulierten Netz: Gesagtes kommt an, auch mit Verlusten und mitten im Wort; die drei Arten zu sprechen, was einen Schub beendet, eine Schlange, die niemand leert, nichts von dem, was niemand hören soll, alles je Sprecher, keine Verschlüsselung, 20 000 zufällige Nachrichten |
 | `net` | 17 | `game::net`, Nachrichten der App und Stimmen auf einer echten Verbindung, über UDP und WebSocket auf localhost |
 
 `apps/voicechat`: das Fenster im Skript und zwei Personen in einem Raum (`--test room`), das Mikrofon dabei `jfgui_AUDIO_INPUT=silence`.

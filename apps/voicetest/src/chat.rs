@@ -308,6 +308,25 @@ fn waiting(t: &mut T) {
     let (heard, now) = (seen.load(Relaxed), c.speakers().next().map(|s| s.channel));
     t.check(heard == 111_222 && now == Some(2), &format!("chat: a filter is told the channel of the frame it gets, not of the last one that came ({heard})"));
     t.check(levels[2] > 0.02 && levels[5] < 0.2 * levels[2], &format!("chat: ... and the server's volume is the frame's own ({levels:.3?})"));
+    // a channel given up while its speech waits: down with the next 20 ms, silent after them; another channel goes on
+    let mut c = joined(ChatConfig::DEFAULT);
+    for k in 0..10u16 {
+        c.message(&voice(1, 7, 255, 1 | if k == 0 { 0x40 } else { 0 }, k, &speech()), 0);
+        c.message(&voice(1, 8, 255, 2 | if k == 0 { 0x40 } else { 0 }, k, &speech()), 0);
+    }
+    c.place(7, 1.0, 0.0);
+    c.place(8, 0.0, 1.0);
+    let sides = |c: &mut Chat, frames: usize| {
+        let mut out = alloc::vec![0.0f32; 2 * FRAME * frames];
+        c.play(&mut out);
+        let side = |s: usize| rms(&out.iter().skip(s).step_by(2).copied().collect::<Vec<f32>>());
+        (side(0), side(1), out[out.len() - 2])
+    };
+    let before = sides(&mut c, 3);
+    c.listen(1 << 2);
+    let (down, after) = (sides(&mut c, 1), sides(&mut c, 4));
+    t.check(before.0 > 0.02 && before.1 > 0.02 && down.2 == 0.0 && after.0 == 0.0, &format!("chat: a channel given up falls silent at once, whatever of it waits ({before:.3?}, {down:.3?}, {after:.3?})"));
+    t.check(after.1 > 0.02, "chat: ... the others go on");
     // speech for the join before, overtaken by the server's word of the new one
     let mut c = joined(ChatConfig::DEFAULT);
     c.message(&state(2), 0);

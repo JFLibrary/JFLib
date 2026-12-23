@@ -133,6 +133,17 @@ pub(crate) fn add_voice(to: &mut Vec<u8>, h: &Head, speech: &[u8]) {
     to.extend_from_slice(speech);
 }
 
+/// the voices add_voice wrote one after the other: whose each is, and its bytes
+pub(crate) fn entries(b: &[u8]) -> impl Iterator<Item = (u16, &[u8])> {
+    let mut rest = b;
+    core::iter::from_fn(move || {
+        let &[n, p0, p1, ..] = rest else { return None };
+        let (entry, after) = rest.split_at_checked(ENTRY + n as usize)?;
+        rest = after;
+        Some((u16::from_le_bytes([p0, p1]), entry))
+    })
+}
+
 fn speech(b: &[u8]) -> Option<&[u8]> {
     (MIN_BYTES..=MAX_BYTES).contains(&b.len()).then_some(b)
 }

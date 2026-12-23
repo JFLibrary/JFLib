@@ -96334,7 +96334,8 @@ What it holds for others is bounded: 32 voices, 64 packets each, 64 messages to 
 - **`fn record(&mut self, samples: &[f32])`**
   the microphone's samples, as they come: 16 kHz, mono
 - **`fn listen(&mut self, channels: u64)`**
-  the channels heard: a bit each (u64::MAX, all of them, until the app says otherwise)
+  the channels heard: a bit each (u64::MAX, all of them, until the app says otherwise).  What waits of a channel
+  that is no longer heard falls silent with the next 20 ms, as with mute
 - **`fn set_volume(&mut self, peer: u16, volume: f32)`**
   how loud this user wants the peer (0 ..= 4, 1 is as it came)
 - **`fn volume(&self, peer: u16) -> f32`**
@@ -96583,7 +96584,8 @@ its clients sent and sends what comes out
 The relay never decodes speech, never stores it and never writes it down: a packet goes out in the round it came
 in.  It trusts no client: who speaks is the connection's peer, not a number in the message; a speaker has an
 allowance (50 packets a second, 15 at once after a stall) and a largest packet; a listener gets the loudest
-`voices` at a time, whatever the others send.  All voices for one listener in a round share one message.
+`voices` at a time, whatever the others send and in whatever order it arrives: which ones they are is settled when
+the round is over.  All voices for one listener in a round share one message.
 
 Every join has a number, and every message names the one it belongs to (wire.rs): speech said for the room before,
 or still on its way from it, reaches nobody after a move on the same connection.

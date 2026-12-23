@@ -12,7 +12,8 @@
 // The relay never decodes speech, never stores it and never writes it down: a packet goes out in the round it came
 // in.  It trusts no client: who speaks is the connection's peer, not a number in the message; a speaker has an
 // allowance (50 packets a second, 15 at once after a stall) and a largest packet; a listener gets the loudest
-// `voices` at a time, whatever the others send.  All voices for one listener in a round share one message.
+// `voices` at a time, whatever the others send and in whatever order it arrives: which ones they are is settled when
+// the round is over.  All voices for one listener in a round share one message.
 //
 // Every join has a number, and every message names the one it belongs to (wire.rs): speech said for the room before,
 // or still on its way from it, reaches nobody after a move on the same connection.
@@ -108,7 +109,8 @@ struct Member {
     spoke_ns: Option<u64>,
     /// what it hears lately
     hears: Vec<Voice>,
-    bundle: Vec<u8>,
+    /// what came for it in this round: the entries of VOICES messages, without their head
+    round: Vec<u8>,
 }
 
 struct Voice {
@@ -146,21 +148,43 @@ impl Member {
         ok
     }
 
-    /// is this voice among the `most` loudest it hears?
+    /// a packet of this voice came: is it among the `most` loudest it hears so far?
     fn admits(&mut self, peer: u16, channel: u8, volume: f32, now_ns: u64, most: usize) -> bool {
         self.hears.retain(|v| now_ns.saturating_sub(v.last_ns) < HOLD_NS);
-        let since_ns = match self.hears.iter_mut().find(|v| v.peer == peer) {
-            Some(v) => {
-                (v.channel, v.volume, v.last_ns) = (channel, volume, now_ns);
-                v.since_ns
-            }
-            None => {
-                self.hears.push(Voice { peer, channel, volume, since_ns: now_ns, last_ns: now_ns });
-                now_ns
-            }
-        };
-        let ahead = |v: &&Voice| v.volume > volume || v.volume == volume && (v.since_ns, v.peer) < (since_ns, peer);
+        match self.hears.iter_mut().find(|v| v.peer == peer) {
+            Some(v) => (v.channel, v.volume, v.last_ns) = (channel, volume, now_ns),
+            None => self.hears.push(Voice { peer, channel, volume, since_ns: now_ns, last_ns: now_ns }),
+        }
+        self.among(peer, most)
+    }
+
+    fn among(&self, peer: u16, most: usize) -> bool {
+        let Some(v) = self.hears.iter().find(|v| v.peer == peer) else { return false };
+        let ahead = |o: &&Voice| o.volume > v.volume || o.volume == v.volume && (o.since_ns, o.peer) < (v.since_ns, v.peer);
         self.hears.iter().filter(ahead).count() < most
+    }
+
+    /// the round is over: its voices as messages, without those that louder ones pushed out after they came (and
+    /// without who left or was muted meanwhile)
+    fn deal(&mut self, conn: u32, cfg: &RelayConfig, out: &mut VecDeque<Message>, stats: &mut RelayStats) {
+        let mut round = core::mem::take(&mut self.round);
+        let mut data = Vec::new();
+        for (_, entry) in wire::entries(&round).filter(|(peer, _)| self.among(*peer, cfg.voices)) {
+            if data.len() + entry.len() > cfg.message_bytes && !data.is_empty() {
+                out.push_back(Message { conn, reliable: false, data: core::mem::take(&mut data) });
+            }
+            if data.is_empty() {
+                data.extend(wire::voices(self.id));
+            }
+            data.extend_from_slice(entry);
+            stats.sent += 1;
+            stats.sent_bytes += entry.len() as u64;
+        }
+        if !data.is_empty() {
+            out.push_back(Message { conn, reliable: false, data });
+        }
+        round.clear();
+        self.round = round; // (its memory serves the next one)
     }
 }
 
@@ -209,7 +233,7 @@ impl Relay {
             refilled_ns,
             spoke_ns: None,
             hears: Vec::new(),
-            bundle: Vec::new(),
+            round: Vec::new(),
         };
         // (speech still waiting for the connection belongs to the room or peer it was before)
         self.out.retain(|o| o.conn != conn || o.reliable);
@@ -292,7 +316,7 @@ impl Relay {
 
     fn pass_on(&mut self, from: u32, room: u64, head: Head, speech: &[u8], now_ns: u64, hearing: &mut dyn Hearing) {
         let cfg = &self.cfg;
-        for (&conn, m) in self.members.iter_mut().filter(|(conn, m)| **conn != from && m.room == room) {
+        for (_, m) in self.members.iter_mut().filter(|(conn, m)| **conn != from && m.room == room) {
             if m.channels >> head.channel & 1 == 0 || m.unheard.contains(&head.peer) || !m.voice(cfg) {
                 continue;
             }
@@ -302,19 +326,10 @@ impl Relay {
                 m.hears.retain(|v| v.peer != head.peer);
                 continue;
             }
-            if !m.admits(head.peer, head.channel, volume, now_ns, cfg.voices) {
-                continue;
+            // (one that is not will hardly be at the end of the round, and need not wait for it)
+            if m.admits(head.peer, head.channel, volume, now_ns, cfg.voices) {
+                wire::add_voice(&mut m.round, &Head { volume: byte, ..head }, speech);
             }
-            let size = wire::ENTRY + speech.len();
-            if m.bundle.len() + size > cfg.message_bytes && !m.bundle.is_empty() {
-                self.out.push_back(Message { conn, reliable: false, data: core::mem::take(&mut m.bundle) });
-            }
-            if m.bundle.is_empty() {
-                m.bundle.extend(wire::voices(m.id));
-            }
-            wire::add_voice(&mut m.bundle, &Head { volume: byte, ..head }, speech);
-            self.stats.sent += 1;
-            self.stats.sent_bytes += size as u64;
         }
     }
 
@@ -322,8 +337,8 @@ impl Relay {
     /// the round are one message
     pub fn take_out(&mut self) -> Option<Message> {
         if self.out.is_empty() {
-            for (&conn, m) in self.members.iter_mut().filter(|(_, m)| !m.bundle.is_empty()) {
-                self.out.push_back(Message { conn, reliable: false, data: core::mem::take(&mut m.bundle) });
+            for (&conn, m) in self.members.iter_mut().filter(|(_, m)| !m.round.is_empty()) {
+                m.deal(conn, &self.cfg, &mut self.out, &mut self.stats);
             }
         }
         self.out.pop_front()
