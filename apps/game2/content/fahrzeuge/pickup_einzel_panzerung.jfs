@@ -46,6 +46,11 @@ let KOERPER = [
    platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [3.5, 3.5, 3.5, 3.5], seite: 3.5, seitenname: "Rahmen"},
   {gruppe: "wanne", art: "zy", von: -0.405, bis: -0.335, punkte: [[-0.560, 0.205], [0.820, 0.205], [0.820, 0.279], [-0.560, 0.279]],
    platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [3.5, 3.5, 3.5, 3.5], seite: 3.5, seitenname: "Rahmen"},
+  // ---- was unter dem Boden hängt: Getriebe und Tank, in seinem eigenen Blech
+  {gruppe: "wanne", art: "zy", von: -0.160, bis: 0.140, punkte: [[-0.010, 0.160], [0.800, 0.160], [0.800, 0.285], [-0.010, 0.285]],
+   platten: ["Getriebegehäuse", "Getriebegehäuse", "Getriebegehäuse", "Getriebegehäuse"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Getriebegehäuse"},
+  {gruppe: "wanne", art: "zy", von: -0.730, bis: -0.430, punkte: [[-1.040, 0.325], [-0.630, 0.325], [-0.630, 0.590], [-1.040, 0.590]],
+   platten: ["Tank", "Tank", "Tank", "Tank"], dicke: [1.5, 1.5, 1.5, 1.5], seite: 1.5, seitenname: "Tank"},
 ]
 let MODULE = [
   {name: "motor", gruppe: "wanne", lo: [-0.245, 0.470, 1.198], hi: [0.245, 0.965, 1.818]},
