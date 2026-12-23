@@ -402,8 +402,10 @@ impl Gefecht {
             // (onto the street, wherever its height is)
             // (a boat lies on the water)
             let boot = self.bau[art.nr()].ponton.as_ref().is_some_and(|a| a.boot);
-            if let Some((_, h)) = sim.world().ray_cast(ort + Vec3::new(0.0, 14.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 40.0, &Filter::mask(EBENE_WELT)).filter(|_| !boot) {
-                ort.y = h.point.y + 0.02;
+            // (close to its place first: what stands under a roof stays under it; from above only where there is no ground near)
+            let grund = |hoch: f64, tief: f64| sim.world().ray_cast(ort + Vec3::new(0.0, hoch, 0.0), Vec3::new(0.0, -1.0, 0.0), tief, &Filter::mask(EBENE_WELT)).map(|(_, h)| h.point.y);
+            if let Some(y) = grund(1.2, 2.4).or_else(|| grund(14.0, 40.0)).filter(|_| !boot) {
+                ort.y = y + 0.02;
             }
             // (a helicopter begins the fight in the air: on the ground it would be a target)
             // (a jet waits for its pilot, so does what came with the model list)
