@@ -555,6 +555,8 @@ impl Gefecht {
                 Some(Nein::Breit(..)) => Some("Nicht verzurrt: zu breit für den Tieflader."),
                 Some(Nein::Lang(..)) => Some("Nicht verzurrt: zu lang für den Tieflader."),
                 Some(Nein::Fliegt) => Some("Nicht verzurrt: Luftfahrzeuge gehören nicht auf den Tieflader."),
+                // (kran.rs: it stands only when its slings are off)
+                None if p.am_haken => Some("Nicht verzurrt: Es hängt noch am Haken des Krans."),
                 None if v.0.length() > 2.0 * STEHT || v.1.length() > 0.25 => Some("Zum Verzurren muss das Fahrzeug stehen."),
                 None if !self.ganz_drauf(bett, i, &rel) => Some("Nicht verzurrt: Es steht nicht ganz auf dem Deck."),
                 None => None,

@@ -166,7 +166,9 @@ fn regal(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         c.check(da, || format!("{name}: kein Hinweis „{soll}“ vor dem Regal"));
         s.tick(&Eingabe { benutzen: true, ..NICHTS });
         c.check(s.traegt() == da && s.getragene().is_some_and(|a| a.art == name) == da && halt(&s, n) == Halt::Hand, || format!("{name}: E nimmt sie nicht"));
-        c.check(s.hinweis.as_ref().is_some_and(|h| h.text == "Kiste abstellen"), || format!("{name}: in der Hand steht kein Hinweis zum Abstellen"));
+        // (the tick that takes it says nothing yet)
+        lauf(&mut s, 1, &NICHTS);
+        c.check(s.hinweis.as_ref().is_some_and(|h| h.text == "Kiste abstellen"), || format!("{name}: in der Hand steht {:?} statt „Kiste abstellen“", s.hinweis.as_ref().map(|h| &h.text)));
         // (away from the shelf with it)
         hin(&mut s, REGAL[0] + 6.0 * seite, REGAL[1] + 9.0, core::f64::consts::PI);
         c.check(s.kiste_abstellen(false), || format!("{name}: nicht abgestellt ({})", sagt(&s)));
@@ -192,7 +194,7 @@ fn regal(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 fn haende(c: &mut Ctx) -> Result<(), String> {
     use game2_core::gang::{Gang, GangDaten, Gangwerk};
     use game2_core::haltung::{Haltung, Stand};
-    use game2_core::soldat::{kistenort, Haltungen, Puffer, SoldatDaten, Soldatbild, Soldatwerk, KISTE};
+    use game2_core::soldat::{kistenort, waffe_iso, Haltungen, Puffer, SoldatDaten, Soldatbild, Soldatwerk, KISTE};
     let d = SoldatDaten::eingebaut()?;
     let sk = crate::t_soldat::skelett();
     let h = Haltungen::neu(&d, &sk)?;
@@ -201,11 +203,14 @@ fn haende(c: &mut Ctx) -> Result<(), String> {
     let arme = [[finde("upperarm_r")?, finde("forearm_r")?, finde("hand_r")?], [finde("upperarm_l")?, finde("forearm_l")?, finde("hand_l")?]];
     let brust = finde("spine_02")?;
     let (mut p, mut puffer, mut m) = (sk.rest_pose(), Puffer::neu(&sk), Vec::new());
+    let mut weit = 0.0f64;
     for (k, a) in ARTEN.iter().enumerate() {
         let griff = h.griffe[KISTE + k];
         for (haltung, von, wechsel) in [(Haltung::Stehen, Haltung::Stehen, 1.0), (Haltung::Hocken, Haltung::Hocken, 1.0), (Haltung::Hocken, Haltung::Stehen, 0.5)] {
             let mut st = Stand::in_haltung(haltung);
             (st.von, st.wechsel) = (von, wechsel);
+            // (the worst of all phases: the hands beside the box, the box behind its place, askew, near his spine)
+            let (mut daneben, mut hinter, mut schief, mut nah, mut arm) = (0.0f64, 0.0f64, 0.0f64, f64::INFINITY, 0.0f64);
             for schritt in 0..12 {
                 let t = schritt as f64 / 12.0;
                 for tempo in [0.0, 1.5] {
@@ -214,24 +219,25 @@ fn haende(c: &mut Ctx) -> Result<(), String> {
                     let werk = Soldatwerk { phase: [t; 2], zeit: t, zielen: 0.0 };
                     let (schub, _) = h.pose(&gang, &gw, &sk, &b, &werk, &mut p, &mut puffer, &mut m);
                     let [hoch, vor] = kistenort(&d.kisten[k], &st);
-                    let kiste = Vec3::new(0.0, hoch, vor);
-                    for (s, arm) in arme.iter().enumerate() {
-                        // (where the box is seen from this hand: the left one's the mirror image)
-                        let hand = m[arm[2]];
-                        let mut g = griff.pos;
-                        if s == 1 {
-                            g.x = -g.x;
-                        }
-                        let fehlt = (hand.pos + schub + hand.rot.rotate(g) - kiste).length();
-                        let gebeugt = (m[arm[2]].pos - m[arm[0]].pos).length();
-                        c.check(fehlt < 0.004 && gebeugt < 0.5245, || format!("{} {haltung:?} {wechsel} Schritt {t:.2} bei {tempo} m/s: Hand {s} {:.1} mm daneben, der Arm {gebeugt:.3} m lang", a.art, 1000.0 * fehlt));
-                    }
-                    let nah = kiste.z - SORTEN[ERSTE + k].halb.z - (m[brust].pos + schub).z;
-                    c.check(nah > 0.10, || format!("{} {haltung:?}: {nah:.2} m von der Wirbelsäule", a.art));
+                    // (it is drawn in his right hand; the left one's the mirror image)
+                    let kiste = waffe_iso(&physics::Iso::at(schub), &m, &h, KISTE + k).ok_or("kein Griff")?;
+                    let links = m[arme[1][2]];
+                    let g = Vec3::new(-griff.pos.x, griff.pos.y, griff.pos.z);
+                    daneben = daneben.max((links.pos + schub + links.rot.rotate(g) - kiste.pos).length());
+                    hinter = hinter.max((kiste.pos - Vec3::new(0.0, hoch, vor)).length());
+                    schief = schief.max((kiste.rot.rotate(Vec3::Y) - Vec3::Y).length().max((kiste.rot.rotate(Vec3::Z) - Vec3::Z).length()));
+                    nah = nah.min(kiste.pos.z - SORTEN[ERSTE + k].halb.z - (m[brust].pos + schub).z);
+                    arm = arme.iter().fold(arm, |w, a| w.max((m[a[2]].pos - m[a[0]].pos).length()));
                 }
             }
+            let wer = format!("{} {haltung:?} {wechsel}", a.art);
+            c.check(daneben < 0.004 && arm < 0.5245, || format!("{wer}: die linke Hand {:.1} mm daneben, der Arm {arm:.3} m lang", 1000.0 * daneben));
+            c.check(hinter < 0.09 && schief < 0.02, || format!("{wer}: die Kiste {:.0} mm hinter ihrem Platz, {schief:.3} schief", 1000.0 * hinter));
+            c.check(nah > 0.10, || format!("{wer}: {nah:.2} m von der Wirbelsäule"));
+            weit = weit.max(hinter);
         }
     }
+    c.note(&format!("die Kisten gehen bis {:.0} mm mit den Händen", 1000.0 * weit));
     Ok(())
 }
 

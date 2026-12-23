@@ -35,6 +35,8 @@ pub struct Stand {
     pub braende: Vec<Brand>,
     /// pallets, boxes, drums (bild_ladung.rs)
     pub ladung: Vec<crate::bild_ladung::Lage>,
+    /// which of them the player has in his hands
+    pub traegt: Option<usize>,
     /// the small drones that are set up, their open boxes (bild_drohnen.rs)
     pub drohnen: Vec<crate::bild_ladung::Lage>,
     /// hand grenades on their way (wurf.rs)
@@ -51,7 +53,7 @@ pub struct Stand {
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s), wasser: crate::bild_wasser::Stand::von(s), takt: s.takt }
+        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), traegt: s.drohnen.traegt, drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s), wasser: crate::bild_wasser::Stand::von(s), takt: s.takt }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
