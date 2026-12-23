@@ -62,10 +62,10 @@ let BLAULICHT = [[0.660, 2.890, 2.060], [-0.660, 2.890, 2.060], [-0.780, 2.896, 
 let BLAULICHT_BREIT = [0.380, 0.380, 0]
 
 // ---- die Hüften: der Fahrer, der Beifahrer, hinter diesem ein Sanitäter, der zweite hinten rechts neben der Trage, er sieht nach hinten
-let INSASSEN = [[0.560, 1.690, 1.930, 0], [-0.560, 1.690, 1.930, 0], [-0.560, 1.480, 0.780, 0], [-0.400, 1.480, -0.950, 180]]
+let INSASSEN = [[0.560, 1.620, 1.930, 0], [-0.560, 1.620, 1.930, 0], [-0.560, 1.480, 0.780, 0], [-0.400, 1.480, -0.950, 180]]
 
 // das Auge des Fahrers, 0,75 m über seiner Hüfte
-let SEHSCHLITZ = [0.560, 2.440, 1.880]
+let SEHSCHLITZ = [0.560, 2.370, 1.880]
 
 // ---- der Bolzen der Anhängerkupplung
 let HAKEN = [0.0, 0.760, -3.430]
