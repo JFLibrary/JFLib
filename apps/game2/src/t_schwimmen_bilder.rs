@@ -152,24 +152,29 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
         if !["1_bereit", "2_einfahrt", "3_mitte", "4_heck", "5_fahrer", "6_ausfahrt"].iter().any(|x| f.will(&name(x))) || finde(&st.s, datei).is_none() {
             continue;
         }
+        // (afterwards it goes back to its place: the next one needs the ramp)
+        let Some(wer) = finde(&st.s, datei) else { continue };
+        let Some(daheim) = st.s.gefecht.as_ref().map(|g| g.panzer[wer].lage(&st.s.sim).pos) else { continue };
         stellen(&mut st.s, 10 + k)?;
+        // (from its right: the sun stands there)
         let von = |s: &Spiel, x: f64, y: f64, z: f64| lage(s).transform_point(Vec3::new(x, y, z));
-        let (a, b) = (von(&st.s, 5.2, 2.4, 9.0), von(&st.s, 0.0, 1.2, 0.6));
+        let (a, b) = (von(&st.s, -5.2, 2.4, 9.0), von(&st.s, 0.0, 1.2, 0.6));
         f.von(&mut st, &name("1_bereit"), a, b, 52.0)?;
         bis(&mut st, [rampe[0] + RAMPE_L, rampe[1]], 3.0, |l| l.pos.x > rampe[0] + 14.0)?;
-        let (a, b) = (von(&st.s, 9.0, 3.4, 9.5), von(&st.s, 0.0, 0.8, 0.0));
+        let (a, b) = (von(&st.s, -9.0, 3.4, 9.5), von(&st.s, 0.0, 0.8, 0.0));
         f.von(&mut st, &name("2_einfahrt"), a, b, 56.0)?;
         let vor_der_rampe = [drueben[0] - RAMPE_L - 6.0, drueben[1]];
         bis(&mut st, vor_der_rampe, 99.0, |l| l.pos.x > 938.0)?;
-        let (a, b) = (von(&st.s, 9.5, 3.0, 7.0), von(&st.s, 0.0, 1.0, -0.6));
+        let (a, b) = (von(&st.s, -9.5, 3.0, 7.0), von(&st.s, 0.0, 1.0, -0.6));
         f.von(&mut st, &name("3_mitte"), a, b, 56.0)?;
         let (a, b) = (von(&st.s, -4.4, 3.8, -12.5), von(&st.s, 0.0, 0.9, 0.0));
         f.von(&mut st, &name("4_heck"), a, b, 58.0)?;
         f.sitz(&mut st, &name("5_fahrer"), 0)?;
         bis(&mut st, vor_der_rampe, 99.0, |l| l.pos.x > vor_der_rampe[0] - 4.0)?;
         bis(&mut st, [drueben[0] + 14.0, drueben[1]], 99.0, |l| l.pos.x > drueben[0] - 8.0)?;
-        let (a, b) = (von(&st.s, 8.0, 2.2, 11.0), von(&st.s, 0.0, 1.0, 0.0));
+        let (a, b) = (von(&st.s, -8.0, 2.2, 11.0), von(&st.s, 0.0, 1.0, 0.0));
         f.von(&mut st, &name("6_ausfahrt"), a, b, 54.0)?;
+        hin(&mut st.s, wer, daheim, OST);
     }
     if f.will("schwimmen_sinkt") {
         stellen(&mut st.s, 33)?;
