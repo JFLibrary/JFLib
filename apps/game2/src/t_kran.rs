@@ -141,7 +141,7 @@ fn text(s: &Spiel) -> String {
     s.meldung.as_ref().map(|m| m.text.clone()).unwrap_or_default()
 }
 
-fn stand(s: &Spiel) -> Kranstand {
+pub(crate) fn stand(s: &Spiel) -> Kranstand {
     s.gefecht.as_ref().and_then(|g| g.kranstand(&s.sim, g.mein)).unwrap_or_else(|| unreachable!())
 }
 
@@ -186,7 +186,7 @@ pub(crate) fn uebungslast(s: &Spiel) -> Option<usize> {
 }
 
 /// the levers until the crane stands so: turned towards a place, at this angle, its hook over the place.  false: it did not get there
-fn hin(s: &mut Spiel, ziel: Vec3, winkel: f64) -> bool {
+pub(crate) fn hin(s: &mut Spiel, ziel: Vec3, winkel: f64) -> bool {
     let mut steht = 0;
     for _ in 0..60 * 150 {
         let l = lage(s);
@@ -260,7 +260,7 @@ pub(crate) fn aufnehmen(s: &mut Spiel, ziel: Vec3, winkel: f64, hoch: f64) -> Re
 }
 
 /// down, until it stands, and off the hook
-fn absetzen(s: &mut Spiel) -> Result<(), String> {
+pub(crate) fn absetzen(s: &mut Spiel) -> Result<(), String> {
     let mut n = 0;
     while stand(s).last.is_some_and(|l| l.1) && n < 60 * 90 {
         s.tick(&Eingabe { sinken: true, ..RUHE });

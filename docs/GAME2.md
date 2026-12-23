@@ -5965,3 +5965,62 @@ Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stad
 (`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
 schwach, ein vollgelaufener Rumpf trägt, nichts läuft voll, keine Strömung am Schwimmer, Mannschaften sehen das Wasser nicht oder halten die Brücke für Wasser, Geschosse fallen durch, Lasten sinken nie, eine zu kurze
 Brücke liegt, ein Übergang ist zu weit, Wege durchs Wasser, Feuer unter Wasser. Beim letzten fiel ein echter auf: Ein umgekipptes Wrack brannte unter Wasser weiter.
+
+## Der Schwerlasttransporter SLT Mammut (Stand 22.12.2026)
+
+Eine Zugmaschine 8x8 und ein Tieflader mit sieben Achsen, auf dem Panzer wirklich verladen und gefahren werden. Regeln: `game2_core/tieflader.rs`, das Gespann selbst
+rechnet weiter `anhaenger.rs`. Die Modelle `slt_mammut*.jfs` und `slt_tieflader*.jfs` (heil und je zwei Wracks) haben keine Marken, Hoheitszeichen oder
+Kennzeichen; Länge, Breite und Traglast folgen den Angaben der Bundeswehr, alles Übrige ist nach einem Foto geschätzt. Er steht aufgesattelt am Südrand des Hofs
+(`schwertransport.rs`), voraus der Weg hinaus, hinter ihm Platz zum Auffahren.
+
+**Tasten**
+
+| | in der Zugmaschine | zu Fuß am Tieflader | im Fahrzeug darauf |
+|---|---|---|---|
+| V | aufsatteln, absatteln; am Seil: Winden an, halt | an einem Fahrzeug: Seil einhängen; Winden an, halt | |
+| T | Rampen herunter, hoch; Seil aushängen | dasselbe | |
+| B | verzurren, losmachen | dasselbe | dasselbe |
+| X | Rundumleuchten | | |
+
+**Verladen.** Mit eigener Kraft fährt alles hinauf, was passt. Vor den Rampen steht unten, wie weit es noch ist und wie viele Zentimeter zu welcher Seite, oder warum es nicht geht:
+zu schwer, zu breit, zu lang, mit dem, was schon steht, zusammen zu schwer (70 t), jeweils mit beiden Zahlen. Auf den Rampen fährt niemand schneller als Schritt. Mehrere
+kleine Fahrzeuge stehen hintereinander, solange Platz und Gewicht reichen.
+
+**Verzurren** gilt für alles, was still und ganz auf dem Deck steht, gleich wie es dorthin kam. Setzt es ein Kranwagen dort ab, muss erst dessen Haken gelöst sein. Danach ist die Ladung ein Teil des Tiefladers:
+`Simulation::set_mass` gibt ihm Masse, Schwerpunkt und Trägheit beider, und was die Ladung stößt, stößt ihn. Ketten mit Spannern gehen von ihr zu den Ösen im Rand des Decks. Lose
+hält sie nur die Reibung (0,30): In einer Vollbremsung rutscht ein Leopard fast einen Meter, die Anzeige warnt vorher. Wer in dem verladenen Panzer sitzt, bleibt darin.
+
+**Die Winden** ziehen, was nicht fährt, auch ausgebrannte Wracks: zu Fuß an sein Ende treten, V hängt die zwei Seile ein, noch einmal V zieht. Stehen darf es bis 34 m
+hinter dem Deck und nicht zu schräg; sonst steht da, warum nicht.
+
+**Das Gespann** knickt am Sattel, die Achsen des Tiefladers lenken nach dem Knick, sein Hals drückt auf die hinteren Achsen der Zugmaschine. Beladen ist es träge (Zahlen unten).
+Steht es, wird es gehalten, auch am Hang und auch mit offenen Rampen; mit offenen Rampen fährt es nicht los. Allein steht der Tieflader auf seinen Stützen. Wird die Zugmaschine
+zerstört, bleibt die Ladung fest; wird es der Tieflader, steht sie frei darauf. Fremde Besatzungen benutzen ihn nicht, schießen aber darauf.
+
+```sh
+build/win/game2.exe --test tieflader                 # nur die Regeln, ohne gebackene Welt
+build/win/game2.exe --test hud --munster WELT --welt build/game2-stadt
+build/win/game2.exe --munster-bilder DIR --nur slt --munster WELT --welt build/game2-stadt    # auch einzeln: slt_leer, slt_rampen, slt_beladen, slt_winde ...
+python apps/game2/tools/munster.py --skripte slt --aus WELT --spiel build/win/game2.exe
+```
+
+**Was er kann** (`--test tieflader`, mit einem Leopard 2 von 66,5 t auf 28 t Tieflader, gerechnet, nicht vom Vorbild gemessen):
+
+| | leer | beladen |
+|---|---|---|
+| 30 km/h nach | 6 s | 14 s |
+| Bremsweg aus 30 km/h | 7,5 m | 9,9 m |
+| höchstens auf der Ebene | | 58 km/h |
+| 12 % bergauf | | 11 km/h |
+| engster Kreis (Zugmaschine, Tieflader) | | 12,1 m, 10,3 m |
+
+Rampen herunter: 6 s. Der Leopard ist nach 9 s oben und fährt dabei bis 15 Grad steil, mit der Winde dauert es 32 s. In einer Vollbremsung aus 29 km/h rutscht er lose 0,91 m,
+verzurrt gar nicht. Über die Heide (105 s, 14 m Höhenunterschied) neigt sich der Zug höchstens 4,2 Grad gegen den Boden. 68 Arten passen auf das Deck; zu lang sind
+der Brückenleger SPRAT (14,3 m) und der schwere Kranwagen (10,5 m).
+
+**Geprüft**: `tieflader` in 14 Teilen mit 149 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, fünfzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
+erlaubt; Ketten, die nicht halten; eine Ladung ohne Gewicht; lose Ladung, die klebt; starre Achsen; ein Zug, den im Stand nichts hält; kein Schritttempo auf den Rampen; zu schwache
+Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
+in drei Stellungen, Türen offen) und an allen vier Wracks; mit `teile=1` 73 596 Dreiecke die Zugmaschine, 28 220 der Tieflader.
+
+**Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren.

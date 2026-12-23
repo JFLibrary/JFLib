@@ -1269,6 +1269,7 @@ pub const FENSTER: &[&str] = &[
     "Hinter dem Tieflader ist kein Platz für die Rampen.",
     "Ketten gelöst.",
     "Nicht verzurrt: Es steht nicht ganz auf dem Deck.",
+    "Nicht verzurrt: Es hängt noch am Haken des Krans.",
     "Nicht verzurrt: Luftfahrzeuge gehören nicht auf den Tieflader.",
     "Nicht verzurrt: zu breit für den Tieflader.",
     "Nicht verzurrt: zu lang für den Tieflader.",
