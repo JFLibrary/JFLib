@@ -17,6 +17,8 @@
 //   DIR gets of each case: NAME_RATE.png, the picture in the middle with its reference under it; NAME_RATE_reihe.png, a part of eight
 //   pictures one after the other, three times as large: the game's, the references.
 //
+//   --ort NAME | X,Z,X,Z   somewhere else than on the heath: where one stands, what one looks at.  With --landstrich [SEED] by name: feld (a field
+//                          before a wood), dorf (a village's street), strasse (a main road), strom (the great river's bank)
 //   --versuch "N:kanten=aus;N2:still=8,moving=4"   the same states drawn once more with other settings (kanten=aus|fxaa|zeitlich, or
 //                          the names of --zeitlich), each measured like the game's
 
@@ -80,6 +82,34 @@ const FAELLE: [Fall; 12] = [
     Fall { name: "kanone", was: Was::Wagen { art: Art::Leopard, vor: 0.0, seite: 0.0, feuert: true }, hand: RUHIG },
 ];
 
+/// (--ort) where the player stands and what he looks at, there and in the window (mitschnitt.rs); None: on the heath
+pub(crate) fn ort(gel: &game2_core::munster::Gelaende) -> Result<Option<([f64; 2], Vec3)>, String> {
+    let Some(a) = crate::arg("--ort") else { return Ok(None) };
+    let auf = |x: f64, z: f64, y: f64| Vec3::new(x, gel.hoehe(x, z) + y, z);
+    let v: Vec<f64> = a.split(',').filter_map(|t| t.trim().parse().ok()).collect();
+    if let [x, z, p, q] = v[..] {
+        return Ok(Some(([x, z], auf(p, q, 3.0))));
+    }
+    let l = gel.land.ok_or("--ort mit einem Namen braucht --landstrich")?.0;
+    use landstrich::orte::OrtArt;
+    use landstrich::typen::{Decke, Klasse};
+    let da = match a.as_str() {
+        // (the first of a row of thrown places that is as it should be)
+        "feld" => (0..400_000i64).map(|n| (-4000.0 + 96_000.0 * game2_core::munster::wurf(n, 40, 4711), -28_000.0 + 56_000.0 * game2_core::munster::wurf(n, 41, 4711))).find(|&(x, z)| {
+            let d = |a: f64, b: f64| l.fluren.decke((x + a) as f32, (z + b) as f32);
+            // (not on the training area itself)
+            (x.abs() > 6000.0 || z.abs() > 6000.0) && matches!(d(0.0, 0.0), Decke::Feld | Decke::Wiese) && d(30.0, 0.0) == d(0.0, 0.0) && d(80.0, 0.0).wald() && d(120.0, 30.0).wald() && d(120.0, -30.0).wald()
+        }).map(|(x, z)| ([x, z], auf(x + 80.0, z, 5.0))),
+        "dorf" => l.orte.iter().filter(|o| o.art == OrtArt::Dorf).nth(40).map(|o| ([o.x as f64 - 190.0, o.z as f64 + 10.0], auf(o.x as f64, o.z as f64, 4.0))),
+        "strasse" => l.netz.strassen.iter().filter(|s| s.klasse == Klasse::Haupt && s.punkte.len() > 60).nth(4).map(|s| ([s.punkte[30].0 as f64, s.punkte[30].1 as f64], auf(s.punkte[34].0 as f64, s.punkte[34].1 as f64, 1.0))),
+        "strom" => l.wasser.stroeme.first().map(|s| s.punkte[s.punkte.len() / 2]).map(|p| ([p.0 as f64 - 110.0, p.1 as f64], auf(p.0 as f64 + 60.0, p.1 as f64 - 200.0, 0.0))),
+        _ => return Err(format!("--ort {a}: feld, dorf, strasse, strom oder vier Zahlen")),
+    };
+    let (o, z) = da.ok_or_else(|| format!("--ort {a}: das gibt es in diesem Land nicht"))?;
+    out(&format!("  Ort {a}: {:.0}, {:.0}\n", o[0], o[1]));
+    Ok(Some((o, z)))
+}
+
 fn g(e: gpu::GpuError) -> String {
     format!("{e}")
 }
@@ -101,6 +131,7 @@ struct Lauf {
 fn hinstellen(st: &mut Studio, w: &Was) -> Result<Eingabe, String> {
     let ruhig = Eingabe::default();
     let gel = st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;
+    let woanders = ort(&gel)?;
     let s = &mut st.s;
     s.modus = Modus::ZuFuss;
     let hin = |s: &mut game2_core::spiel::Spiel, x: f64, z: f64, ziel: Vec3| {
@@ -113,17 +144,20 @@ fn hinstellen(st: &mut Studio, w: &Was) -> Result<Eingabe, String> {
     let e = match *w {
         Was::Fuss { ort, ziel, vor, seite, laufen } => {
             s.tick(&Eingabe { waffe: Some(2), ..ruhig });
-            hin(s, ort[0], ort[1], Vec3::new(ziel[0], ziel[1], ziel[2]));
+            let (ort, ziel) = woanders.unwrap_or((ort, Vec3::new(ziel[0], ziel[1], ziel[2])));
+            hin(s, ort[0], ort[1], ziel);
             Eingabe { vor, seite, laufen, ..ruhig }
         }
         Was::Waffe { name, zielt, feuert } => {
-            hin(s, BAHN_X, BAHN_Z, Vec3::new(BAHN_X, 14.0, BAHN_Z - 150.0));
+            let (ort, ziel) = woanders.unwrap_or(([BAHN_X, BAHN_Z], Vec3::new(BAHN_X, 14.0, BAHN_Z - 150.0)));
+            hin(s, ort[0], ort[1], ziel);
             s.bewaffnen(name, "")?;
             s.tick(&Eingabe { waffe: Some(0), ..ruhig });
             Eingabe { mg: zielt, halten: feuert, feuer: false, ..ruhig }
         }
         Was::Wagen { art, vor, seite, feuert } => {
-            hin(s, HEIDE[0], HEIDE[1], Vec3::new(WALD[0], WALD[1], WALD[2]));
+            let (ort, ziel) = woanders.unwrap_or((HEIDE, Vec3::new(WALD[0], WALD[1], WALD[2])));
+            hin(s, ort[0], ort[1], ziel);
             let i = s.auf_die_bahn(art, 6.0).ok_or("kein Fahrzeug")?;
             for _ in 0..60 {
                 s.tick(&ruhig);
@@ -145,6 +179,13 @@ fn hinstellen(st: &mut Studio, w: &Was) -> Result<Eingabe, String> {
 
 fn laufen(st: &mut Studio, f: &Fall, rate: f64) -> Result<Lauf, String> {
     let e = hinstellen(st, &f.was)?;
+    if crate::flag("--ort") {
+        // (what stands there comes in)
+        st.bild(crate::szene::Tageszeit::Morgen);
+        for _ in 0..60 {
+            st.zeichnen()?;
+        }
+    }
     let n = VORLAUF + REIHE;
     let zeiten = bildzeiten(rate, 1000.0, n);
     let mut maus = Maus::neu(f.hand, 1000.0);

@@ -11,6 +11,7 @@
 // Of all pictures of the phases it says how many there were a second and what they cost (--bilder-je 0: only that, nothing is kept and nothing slows it).
 //
 //   jfgui_TEST_MONITOR=3 jfgui_TEST_NOACTIVATE=1 game2 --mitschnitt DIR --stumm [--size 1280x720] [--bilder-je 12]
+//   --landstrich [SEED] --ort feld|dorf|strasse|strom   out there in the region (bewegung.rs, ort)
 //   (from a folder with game2-munster and game2-stadt beside the program, as the player's)
 
 use alloc::format;
@@ -220,9 +221,16 @@ impl Regie {
 /// the player on the heath
 pub(crate) fn hinstellen(s: &mut game2_core::spiel::Spiel) {
     let Some(gel) = s.karte.as_ref().map(|k| k.gelaende.clone()) else { return };
-    s.figur = physics::CharacterState::new(gel.ort(HEIDE[0], HEIDE[1]) + Vec3::new(0.0, 0.05, 0.0));
+    let (ort, ziel) = match crate::bewegung::ort(&gel) {
+        Ok(o) => o.unwrap_or((HEIDE, Vec3::new(WALD[0], WALD[1], WALD[2]))),
+        Err(e) => {
+            crate::out(&format!("game2 --mitschnitt: {e}\n"));
+            return;
+        }
+    };
+    s.figur = physics::CharacterState::new(gel.ort(ort[0], ort[1]) + Vec3::new(0.0, 0.05, 0.0));
     s.kamera_setzen();
-    let (gier, nick) = s.blick_auf(Vec3::new(WALD[0], WALD[1], WALD[2]));
+    let (gier, nick) = s.blick_auf(ziel);
     (s.kamera.yaw, s.kamera.pitch, s.gier) = (gier, nick, gier);
     s.kamera_setzen();
 }
