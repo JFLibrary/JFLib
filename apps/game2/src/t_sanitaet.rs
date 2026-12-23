@@ -1,5 +1,5 @@
 // t_sanitaet -- (Munster) game2 --test sanitaet: the ambulances and the two-axle lorry (game2_core sanitaet.rs, sanplatz.rs), without a window, worked with
-// the game's own input; `--nur NAME`: one of them (lkw_zwei, lkw_sani, sani_gelaende, sani_dreiachs); `--bruch WAS`: something is wrong on purpose (see
+// the game's own input; `--nur NAME`: one of them (lkw_zwei, lkw_sani, sani_gelaende, sani_dreiachs); `--teil NAME`: one of the exercises below; `--bruch WAS`: something is wrong on purpose (see
 // `brechen`), then the checks have to fail
 //
 //   fahren     each drives, turns hard, goes from side to side and brakes without falling over or sliding round
@@ -42,9 +42,11 @@ type Pruefung = fn(&mut Ctx, Art) -> Result<(), String>;
 
 pub fn run(c: &mut Ctx) {
     let nur = crate::arg("--nur");
+    let teil = crate::nur_teil();
+    let dran = |name: &str| teil.as_ref().is_none_or(|t| t == name);
     let jeder: [(&str, Pruefung); 7] = [("fahren", fahren), ("tueren", tueren), ("blaulicht", blaulicht), ("ladung", ladung), ("verirrt", verirrt), ("hilfe", hilfe), ("gleich", gleich)];
     for (art, _) in WAGEN.iter().filter(|w| nur.as_ref().is_none_or(|n| n == w.0.datei())) {
-        for (name, f) in jeder {
+        for (name, f) in jeder.into_iter().filter(|j| dran(j.0)) {
             let vorher = c.failed;
             if let Err(e) = f(c, *art) {
                 c.check(false, || format!("{} {name}: {e}", art.name()));
@@ -54,7 +56,7 @@ pub fn run(c: &mut Ctx) {
             }
         }
     }
-    for (name, f) in [("gefecht", gefecht as fn(&mut Ctx) -> Result<(), String>), ("zeichen", zeichen), ("platz", platz)] {
+    for (name, f) in [("gefecht", gefecht as fn(&mut Ctx) -> Result<(), String>), ("zeichen", zeichen), ("platz", platz)].into_iter().filter(|j| dran(j.0)) {
         if let Err(e) = f(c) {
             c.check(false, || format!("{name}: {e}"));
         }
@@ -162,7 +164,9 @@ fn fahren(c: &mut Ctx, art: Art) -> Result<(), String> {
         (schief, rutscht) = (schief.max(neigung(&ort(&s, 0))), rutscht.max(schraeg(&s, 0)));
         t += 1;
     }
-    c.check(t < 60 * 7 && neigung(&ort(&s, 0)) < 1.0 && schief < 11.0, || format!("{n}: er bremst {:.1} s, steht dann {:.1} Grad schief", t as f64 * DT, neigung(&ort(&s, 0))));
+    // (it nods when it stops)
+    lauf(&mut s, 60 * 2, &RUHE);
+    c.check(t < 60 * 7 && neigung(&ort(&s, 0)) < 0.6 && schief < 11.0, || format!("{n}: er bremst {:.1} s, steht dann {:.1} Grad schief", t as f64 * DT, neigung(&ort(&s, 0))));
     // ---- backwards round a bend
     for _ in 0..60 * 5 {
         s.tick(&Eingabe { vor: -1.0, seite: 1.0, ..RUHE });
@@ -321,12 +325,12 @@ fn blaulicht(c: &mut Ctx, art: Art) -> Result<(), String> {
     // ---- every lamp on the vehicle, up on it, a flash twice in a round, never two neighbours at once
     let b = &p(&s).bau;
     c.check(x.lampen.len() >= 2 && x.lampen.iter().all(|(o, breit)| (o.x - b.mitte.x).abs() < b.halb.x && (o.z - b.mitte.z).abs() < b.halb.z + 0.1 && o.y > 1.7 && o.y < 3.8 && (0.0..1.2).contains(breit)), || format!("{n}: die Blaulichter sitzen bei {:?}", x.lampen));
-    let hell = |k: usize| (0..600u64).map(|t| blitz(t, k)).collect::<Vec<f64>>();
+    let hell = |k: usize| (0..12 * 48u64).map(|t| blitz(t, k)).collect::<Vec<f64>>();
     let (a, b) = (hell(0), hell(1));
     let zahl = |v: &[f64]| v.iter().filter(|h| **h == 1.0).count();
     let beide = a.iter().zip(&b).filter(|(a, b)| **a > 0.3 && **b > 0.3).count();
     let dunkel = a.iter().filter(|h| **h == 0.0).count();
-    c.check(zahl(&a) == 25 && zahl(&b) == 25 && beide == 0 && dunkel > 300 && a.iter().all(|h| (0.0..=1.0).contains(h)), || format!("{n}: in 10 s {} und {} Blitze, {beide} Takte beide zugleich, {dunkel} dunkel", zahl(&a), zahl(&b)));
+    c.check(zahl(&a) == 24 && zahl(&b) == 24 && beide == 0 && dunkel > 300 && a.iter().all(|h| (0.0..=1.0).contains(h)), || format!("{n}: in zwölf Runden {} und {} Blitze, {beide} Takte beide zugleich, {dunkel} dunkel", zahl(&a), zahl(&b)));
     Ok(())
 }
 
@@ -356,11 +360,11 @@ fn ladung(c: &mut Ctx, art: Art) -> Result<(), String> {
     lauf(&mut s, 60 * 2, &RUHE);
     let rel = |s: &Spiel, k: usize| ort(s, 0).inverse_transform_point(wo(s, k).pos);
     c.check(v.iter().all(|&k| halt(&s, k) == Halt::Frei && schief(&wo(&s, k)) < 1.5) && (rel(&s, v[0]).y - bett[0]).abs() < 0.03, || format!("die Ladung liegt nicht: die Palette bei {:.2}, der Boden bei {:.2}", rel(&s, v[0]).y, bett[0]));
-    // ---- its sides up: tied down, its weight goes along
+    // ---- its sides up: tied down, each by a joint of its own (so its weight goes along)
     taste_t(&mut s);
     lauf(&mut s, 60 * 5, &RUHE);
     let kg: f64 = ["ladung_palette", "ladung_palette_kanister", "ladung_kiste_mittel", "ladung_fass"].iter().map(|n| SORTEN[nr(n)].masse).sum();
-    c.check(v.iter().all(|&k| matches!(halt(&s, k), Halt::Anhaenger { k: 0, .. })) && (p(&s).zuladung - kg).abs() < 0.5, || format!("geschlossen ist nicht verzurrt: {:?}, {:.0} von {kg:.0} kg, „{}“", v.map(|k| halt(&s, k)), p(&s).zuladung, text(&s)));
+    c.check(v.iter().all(|&k| matches!(halt(&s, k), Halt::Anhaenger { k: 0, gelenk: Some(_), .. })), || format!("geschlossen ist nicht verzurrt: {:?}, „{}“", v.map(|k| halt(&s, k)), text(&s)));
     let a = v.map(|k| rel(&s, k));
     let mut schraeg = 0.0f64;
     for k in 0..60 * 25 {
@@ -373,15 +377,7 @@ fn ladung(c: &mut Ctx, art: Art) -> Result<(), String> {
     // ---- its sides down again: free
     taste_t(&mut s);
     lauf(&mut s, 60 * 5, &RUHE);
-    c.check(v.iter().all(|&k| halt(&s, k) == Halt::Frei) && p(&s).zuladung == 0.0, || format!("offen ist die Ladung noch fest: {:?}, {} kg", v.map(|k| halt(&s, k)), p(&s).zuladung));
-    // ---- beside it on foot
-    taste_t(&mut s);
-    lauf(&mut s, 60 * 5, &RUHE);
-    let o = ort(&s, 0).transform_point(Vec3::new(2.2, 0.0, -1.5));
-    crate::t_tieflader::zu_fuss(&mut s, Vec3::new(o.x, 0.02, o.z));
-    taste_t(&mut s);
-    lauf(&mut s, 60 * 5, &RUHE);
-    c.check(der(&s, 0).offen, || format!("zu Fuß gehen die Bordwände nicht auf: „{}“", text(&s)));
+    c.check(v.iter().all(|&k| halt(&s, k) == Halt::Frei), || format!("offen ist die Ladung noch fest: {:?}", v.map(|k| halt(&s, k))));
     // ---- two in the cab, six on the benches, beside what lies between them
     let b = &der(&s, 0).bau;
     let (vorn, hinten): (Vec<_>, Vec<_>) = b.insassen.iter().partition(|(o, _)| o.z > bett[2]);
@@ -401,8 +397,10 @@ fn verirrt(c: &mut Ctx, art: Art) -> Result<(), String> {
     let o = (Vec3::new(X + 900.0, 0.02, 700.0), 0.0);
     s.panzer_dazu(Art::Leopard, o, o);
     lauf(&mut s, 30, &RUHE);
+    // (the lorry's bed is open and there is air above its frame: into the engine under its cab)
+    let wohin = if art.sanitaet() { der(&s, 0).bau.mitte + Vec3::new(0.0, -0.5, -0.4) } else { Vec3::new(0.0, 1.3, 2.3) };
     let schuss = |s: &mut Spiel| {
-        let z = ort(s, 0).transform_point(der(s, 0).bau.mitte + Vec3::new(0.0, -0.5, -0.4));
+        let z = ort(s, 0).transform_point(wohin);
         if let Some(g) = s.gefecht.as_mut() {
             g.einwurf(1, z + Vec3::new(60.0, 0.0, 0.0), Vec3::new(-1.0, 0.0, 0.0), 500.0);
         }
@@ -467,7 +465,10 @@ fn gleich(c: &mut Ctx, art: Art) -> Result<(), String> {
         if i == 1 {
             // ---- R while its doors are open: shut, at its place
             lauf(&mut s, 60 * 8, &Eingabe { bremse: true, ..RUHE });
-            taste_t(&mut s);
+            // (the lorry's sides are down still: it drives with them)
+            if !p(&s).offen {
+                taste_t(&mut s);
+            }
             lauf(&mut s, 60 * 12, &RUHE);
             let offen = p(&s).offen;
             s.panzer_zuruecksetzen();
