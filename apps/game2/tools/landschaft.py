@@ -17,6 +17,7 @@ and writes for each whole metre what lies there:
     7  a roadway, less than half a metre from land
     8  land, less than a quarter of a metre from a roadway of the town: under its kerb
     9  the castle, its forecourt and its ramp: cut into the hill, metres below the ground's height
+   10  land, less than a quarter of a metre from the river: behind the face of a quay wall
 
 land.bin: per block (the town, the hamlets) x0, z0, nx, nz as i32, then row by row runs (u16: length * 16 + class) that fill the
 rows; the number of blocks (i32) first.  --pruefen: nothing written, exit 1 when the file is not what the plan gives.
@@ -116,7 +117,7 @@ def bauen():
         netz = raster(1)
         # ---- where land and a roadway meet, to the quarter of a metre
         fein = raster(4)
-        LAND, WEG = (1, 4), 2
+        LAND, WEG, FLUSS = (1, 4), 2, 3
         rund = [(a, b) for a in range(-2, 3) for b in range(-2, 3) if a * a + b * b <= 4]
         neu = [bytearray(r) for r in netz]
         for z in range(1, nz - 1):
@@ -127,8 +128,10 @@ def bauen():
                     if (r[x - 1] in LAND or r[x + 1] in LAND or netz[z - 1][x] in LAND or netz[z + 1][x] in LAND) and any(fein[4 * z + a][4 * x + b] in LAND for a, b in rund):
                         neu[z][x] = 7
                 elif c in LAND and nr == 0:
-                    if WEG in (r[x - 1], r[x + 1], netz[z - 1][x], netz[z + 1][x]) and any(fein[4 * z + a][4 * x + b] == WEG for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1))):
-                        neu[z][x] = 8
+                    rundum = (r[x - 1], r[x + 1], netz[z - 1][x], netz[z + 1][x])
+                    for was, art in ((WEG, 8), (FLUSS, 10)):
+                        if was in rundum and any(fein[4 * z + a][4 * x + b] == was for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1))):
+                            neu[z][x] = art
                 if 355 < x0 + x < 460 and -390 < z0 + z < -300 and im_ring(SCHLOSS, x0 + x, z0 + z):
                     neu[z][x] = 9
         netz = neu
@@ -141,8 +144,8 @@ def bauen():
                     b += 1
                 out.append(struct.pack('<H', (b - a) * 16 + r[a]))
                 a = b
-        anteil = [sum(r.count(c) for r in netz) / (nx * nz) for c in range(10)]
-        print(f'  {nx - 1} x {nz - 1} m: ' + ', '.join(f'{n} {100 * a:.2f} %' for n, a in zip(('gebaut', 'Land', 'Fahrbahn', 'Fluss', 'Feld', 'Bahn', 'Rasen', 'Fahrbahn am Land', 'Land am Bordstein', 'Schloss'), anteil)))
+        anteil = [sum(r.count(c) for r in netz) / (nx * nz) for c in range(11)]
+        print(f'  {nx - 1} x {nz - 1} m: ' + ', '.join(f'{n} {100 * a:.2f} %' for n, a in zip(('gebaut', 'Land', 'Fahrbahn', 'Fluss', 'Feld', 'Bahn', 'Rasen', 'Fahrbahn am Land', 'Land am Bordstein', 'Schloss', 'Land an der Ufermauer'), anteil)))
     return b''.join(out)
 
 

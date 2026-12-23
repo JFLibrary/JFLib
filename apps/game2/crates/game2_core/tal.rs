@@ -49,6 +49,8 @@ const RASEN: u8 = 6;
 const WEGRAND: u8 = 7;
 const SAUM: u8 = 8;
 const SCHLOSS: u8 = 9;
+/// land less than a quarter of a metre from the river: behind the face of a quay wall
+const UFERSAUM: u8 = 10;
 
 /// the ground's layers in the picture
 pub const WIESE: usize = 0;
@@ -447,14 +449,19 @@ impl Werk {
         self.fein(x, z).map(|a| match a {
             RASEN | SCHLOSS => GEBAUT,
             WEGRAND => FAHRBAHN,
-            SAUM => LAND,
+            SAUM | UFERSAUM => LAND,
             a => a,
         })
     }
 
-    /// the same with the park's lawn, the edges of the roadways and the castle (RASEN, WEGRAND, SAUM, SCHLOSS)
+    /// the same with the park's lawn, the edges of the roadways and the castle (RASEN, WEGRAND, SAUM, SCHLOSS, UFERSAUM)
     fn fein(&self, x: f64, z: f64) -> Option<u8> {
         self.plan(x, z).map(|a| if a == BAHN && !Self::offen(z) { LAND } else { a })
+    }
+
+    /// does a sample of the meadow lie right on the line of a quay wall (less than a quarter of a metre from it)
+    pub fn an_ufermauer(&self, x: f64, z: f64) -> bool {
+        self.fein(x, z) == Some(UFERSAUM)
     }
 
     /// is a place of the plan's water no river but the pond in the castle's park
@@ -917,7 +924,7 @@ impl Werk {
         if fein_art == Some(RASEN) {
             // (the park: a meadow over the town's lawn; along its paths it is mown, and there it has that one's light green, for a strip of it is
             // seen)
-            let gebaut = |d: f64| [(d, 0.0), (-d, 0.0), (0.0, d), (0.0, -d), (d, d), (-d, d), (d, -d), (-d, -d)].iter().any(|q| !matches!(self.fein(x + q.0, z + q.1), None | Some(RASEN | LAND | FELD)));
+            let gebaut = |d: f64| [(d, 0.0), (-d, 0.0), (0.0, d), (0.0, -d), (d, d), (-d, d), (d, -d), (-d, -d)].iter().any(|q| !matches!(self.fein(x + q.0, z + q.1), None | Some(RASEN | LAND | FELD | UFERSAUM)));
             let k = if gebaut(2.0) { 1.0 } else if gebaut(4.0) { 0.5 } else { 0.0 };
             ton = [mische(0.90, 1.35, k), mische(1.00, 1.80, k), mische(0.85, 1.35, k)];
             kraut *= 0.9 - 0.45 * k;
@@ -1560,18 +1567,24 @@ impl Tal {
         // (behind the quay walls: deep under the bed, so steep that no slope between two samples stands out before the wall; far off, where
         // that would tilt the light on the banks, less so, and the samples next to the wall go down with it)
         let (bett, p) = match s {
-            1 | 2 => (-24.0, 0),
+            // (a wall's face stands 5 cm before the plan's line, up to 4.2 m high: a sample of the meadow right on the line, and the slope is
+            // 6 m down there)
+            1 => (-120.0, 0),
+            // (from 120 m on no grass hides how so deep a drop darkens the meadow beside it: the samples right on the line go under water
+            // themselves, behind the wall's coping, and the others are far enough from it, 17 cm at least; across, two samples are 2.8 m apart)
+            2 => (-56.0, 0),
             4 => (-16.0, 1),
-            _ => (-12.0, s / 3),
+            _ => (-18.0, s / 3),
         };
         // (near, where the picture has every metre, a road has its edge: in the hamlets a verge of earth slopes down to it, 0.6 m wide, in the
         // town a kerb stands on it.  The meadow comes up to both; the ground falls away behind)
         let dorf = z > 600;
-        let wiese = |a: Option<u8>| matches!(a, None | Some(LAND | FELD));
-        let am_land = |x: i64, z: i64| (-1..=1).any(|k| (-1..=1).any(|i| matches!(art(x + i, z + k), None | Some(LAND | FELD | SAUM))));
+        let wiese = |a: Option<u8>| matches!(a, None | Some(LAND | FELD | UFERSAUM));
+        let am_land = |x: i64, z: i64| (-1..=1).any(|k| (-1..=1).any(|i| matches!(art(x + i, z + k), None | Some(LAND | FELD | SAUM | UFERSAUM))));
         let tief = |a: Option<u8>, x: i64, z: i64| match a {
             None | Some(LAND | FELD) => 0.0,
             Some(SAUM) => if s == 1 { -0.17 } else { 0.0 },
+            Some(UFERSAUM) => if s == 2 { -4.5 } else { 0.0 },
             // (a hand's breadth over the town's lawn)
             Some(RASEN) => 0.05,
             Some(SCHLOSS) => -9.0,
