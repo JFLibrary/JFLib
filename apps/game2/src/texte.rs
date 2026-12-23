@@ -1432,7 +1432,7 @@ pub const FENSTER: &[&str] = &[
     "Sanitäts-LKW",
     "Sanitätsgeländewagen",
     "In den Sanitätsgeländewagen steigen",
-    "Sanitätswagen, drei Achsen",
+    "Sanitätswagen 6x6",
     "In den Sanitätswagen steigen",
     "Türen und Trage",
     "Türen und Trage öffnen",

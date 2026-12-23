@@ -6094,7 +6094,7 @@ Stellplatz in `sanplatz.rs`.
 | LKW, zwei Achsen | `lkw_zwei*.jfs` | zwei, offene Pritsche mit Bänken | 8,9 t | 90 km/h | 2 + 6 auf den Bänken |
 | Sanitäts-LKW | `lkw_sani*.jfs` | dasselbe Fahrgestell, Koffer mit zwei Hecktüren | 11 t | 90 km/h | 4 |
 | Sanitätsgeländewagen | `sani_gelaende*.jfs` | zwei, geschützt, eine breite Hecktür zur Seite | 9,5 t | 100 km/h | 3 |
-| Sanitätswagen, drei Achsen | `sani_dreiachs*.jfs` | drei, geschützt, zwei Hecktüren | 13 t | 97 km/h | 4 |
+| Sanitätswagen 6x6 | `sani_dreiachs*.jfs` | drei, geschützt, zwei Hecktüren | 13 t | 97 km/h | 4 |
 
 **Das Zeichen** ist ein weißes Kreuz auf grünem Grund (Entscheidung des Nutzers). Das rote Kreuz ist gesetzlich geschützt und kommt nirgends vor. Das weiße ist Geometrie, keine Textur, und
 steht nur an einer Stelle: `zeichen` in `sani_teile.jfs`. Auf der Karte ist das Zeichen der Sanitätsfahrzeuge ebenso weiß auf grün. Von den Fotos sind keine Marken, Kennzeichen und

@@ -46,7 +46,7 @@ fn zurren(b: &Bereit) -> Option<Griff> {
 }
 
 /// the pad's button for T here: none where its stick is for the field glasses
-fn stick(s: &Spiel) -> &'static str {
+pub(crate) fn stick(s: &Spiel) -> &'static str {
     if crate::app::pad_glas(s) { "" } else { "LS_drücken" }
 }
 

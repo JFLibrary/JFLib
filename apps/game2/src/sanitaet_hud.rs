@@ -17,7 +17,7 @@ use crate::texte::t;
 pub fn hinweis(s: &Spiel) -> Option<Vec<Griff>> {
     let g = s.gefecht.as_ref().filter(|_| s.modus == Modus::ZuFuss)?;
     let p = &g.panzer[g.am_sanitaetswagen(&s.sim, s.figur.position)?];
-    let mut v = alloc::vec![Griff::neu("T", "LS_drücken", if p.offen { "Türen und Trage schließen" } else { "Türen und Trage öffnen" })];
+    let mut v = alloc::vec![Griff::neu("T", crate::slt_hud::stick(s), if p.offen { "Türen und Trage schließen" } else { "Türen und Trage öffnen" })];
     if p.offen && p.trage_wartet && p.trage_drin() {
         v.push(Griff::wort(t("Für die Trage ist hinten kein Platz.")));
     }
@@ -42,9 +42,9 @@ pub fn zeilen(p: &Panzer) -> Vec<(String, u32)> {
 }
 
 /// its keys for the sheet
-pub fn tasten(p: &Panzer) -> Vec<Griff> {
+pub fn tasten(s: &Spiel, p: &Panzer) -> Vec<Griff> {
     if p.bau.sanitaet.is_none() {
         return Vec::new();
     }
-    alloc::vec![Griff::neu("T", "LS_drücken", "Türen und Trage"), Griff::neu("X", "RS_drücken", "Blaulicht")]
+    alloc::vec![Griff::neu("T", crate::slt_hud::stick(s), "Türen und Trage"), Griff::neu("X", "RS_drücken", "Blaulicht")]
 }

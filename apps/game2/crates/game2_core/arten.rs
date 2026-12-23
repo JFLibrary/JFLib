@@ -1142,7 +1142,7 @@ arten! {
     LkwZwei "lkw_zwei" "LKW, zwei Achsen" "In den LKW steigen" 0 LKW_ZWEI;
     LkwSani "lkw_sani" "Sanitäts-LKW" "In den Sanitäts-LKW steigen" 0 LKW_SANI;
     SaniGelaende "sani_gelaende" "Sanitätsgeländewagen" "In den Sanitätsgeländewagen steigen" 0 SANI_GELAENDE;
-    SaniDreiachs "sani_dreiachs" "Sanitätswagen, drei Achsen" "In den Sanitätswagen steigen" 0 SANI_DREIACHS;
+    SaniDreiachs "sani_dreiachs" "Sanitätswagen 6x6" "In den Sanitätswagen steigen" 0 SANI_DREIACHS;
 }
 
 impl Art {

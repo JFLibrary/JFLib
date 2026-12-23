@@ -336,7 +336,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             alle.push(Griff::neu("V", "Y", if p.bau.sattel { "aufsatteln, absatteln" } else { "anhängen, abhängen" }));
         }
         let mut tief = crate::slt_hud::tasten(s, p);
-        let sani = crate::sanitaet_hud::tasten(p);
+        let sani = crate::sanitaet_hud::tasten(s, p);
         kurz.splice(2..2, sani.iter().cloned());
         if tief.is_empty() {
             tief = sani;
