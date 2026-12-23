@@ -13,7 +13,7 @@ shot build/schwimmen_ort.png
 cmd 92 3
 wait 800
 expect text:"nicht schwimmbereit" exists
-expect text:"Z: schwimmbereit machen" exists
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  Z: schwimmbereit machen  ·  E: aussteigen" exists
 shot build/schwimmen_1_trocken.png
 key z
 wait 700
@@ -25,7 +25,7 @@ expect text:"wird schwimmbereit" missing
 shot build/schwimmen_2_bereit.png
 keydown w
 wait 14000
-expect text:"schwimmen" exists
+expect text:"schwimmbereit" exists
 shot build/schwimmen_3_fluss.png
 key c
 wait 900
@@ -36,7 +36,8 @@ keyup w
 cmd 92 33
 wait 6000
 expect text:"nicht schwimmbereit" exists
-expect text:"Wasser" exists
+expect text:"Wasser 3 %" exists
+expect text:"Z: schwimmbereit machen" exists
 shot build/schwimmen_5_laeuft_voll.png
 key z
 wait 7000

@@ -6128,6 +6128,7 @@ der Modellliste auf ihrem Platz (`Art::wartet`), damit beide Seiten so stark ble
 
 **Das Bild:** Schraubenwasser am Heck so stark wie der Schub, Strahlen aus den Lenzrohren, solange etwas zu lenzen ist, Schaum und Ringe im Kielwasser
 (`bild_wasser.rs`, `bild_panzer.rs`). Eine Scheibe, deren Mitte unter Wasser ist, wird nicht gezeichnet (`Eins::glas`).
+In der Kabine liegt keine Wasserfläche: `WASSER.innen` sagt, was innen trocken ist (`bild_wasser::innen`, `Scene::set_water_dry`), für den eigenen Wagen oder den nächsten.
 
 **Gemessen** (`--test schwimmen`; über den Fluss: von der mittleren Rampe zur Rampe gegenüber, 85 m Wasser und die Strömung dazu):
 

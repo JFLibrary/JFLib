@@ -242,6 +242,8 @@ pub struct Angaben {
     pub punkte: Vec<Vec3>,
     pub lenz: Vec<Vec3>,
     pub auge: Option<Vec3>,
+    /// what is dry inside, for the picture: from which z on, then at two heights [y, half as wide, up to which z]
+    pub innen: Option<[[f64; 3]; 3]>,
 }
 
 impl Angaben {
@@ -253,7 +255,7 @@ impl Angaben {
             (_, true) if masse > 5500.0 => 0.8,
             _ => 0.6,
         };
-        let mut a = Angaben { watet, rumpf: Vec::new(), schub: if kette { Schub::Kette } else { Schub::Schraube }, tempo: [2.2, 1.0], punkte: Vec::new(), lenz: Vec::new(), auge: None };
+        let mut a = Angaben { watet, rumpf: Vec::new(), schub: if kette { Schub::Kette } else { Schub::Schraube }, tempo: [2.2, 1.0], punkte: Vec::new(), lenz: Vec::new(), auge: None, innen: None };
         let Some(w) = d.get("WASSER") else { return Ok(a) };
         if let Some(v) = w.get("watet") {
             a.watet = v.zahl().filter(|v| (0.1..12.0).contains(v)).ok_or("WASSER: watet: eine Tiefe in m erwartet")?;
@@ -288,6 +290,10 @@ impl Angaben {
         }
         if let Some(v) = w.get("auge") {
             a.auge = Some(ort(v).ok_or("WASSER: auge: [x, y, z] erwartet")?);
+        }
+        if let Some(v) = w.get("innen") {
+            let q: Vec<[f64; 3]> = v.liste().unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<3>()).collect();
+            a.innen = Some(<[[f64; 3]; 3]>::try_from(q).ok().filter(|q| q[1][0] < q[2][0] && q[1][1] > 0.0 && q[1][2] > q[0][0]).ok_or("WASSER: innen: [[von z, 0, 0], [y, halbe Breite, bis z], [y, halbe Breite, bis z]] erwartet")?);
         }
         if a.schwimmt() && a.schub != Schub::Kette && a.punkte.is_empty() {
             return Err(String::from("WASSER: schub: eine Schraube oder ein Strahl braucht ihren Ort"));

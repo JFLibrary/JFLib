@@ -80,6 +80,8 @@ let WASSER = {
   antrieb: "schraube", tempo: [2.8, 1.2],
   schub: [[1.060, 0.830, -3.080], [-1.060, 0.830, -3.080]], lenz: [[1.010, 2.525, -0.200], [-1.010, 2.525, -0.200]],
   auge: [0.520, 2.800, 1.950],
+  // was innen trocken ist: von z an, dann bei zwei Höhen [y, halbe Breite, bis z]
+  innen: [[-3.280, 0, 0], [1.660, 1.460, 2.910], [2.300, 0.970, 2.360]],
 }
 let RAKETEN = []
 let RAKETEN_AN = "turm"

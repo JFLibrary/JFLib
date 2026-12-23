@@ -17,7 +17,7 @@ use alloc::vec::Vec;
 use core::f64::consts::PI;
 
 use gpu::*;
-use render3d::{Camera, GpuClass, Instance, MaterialId, MeshId, Ripple, Sun, Transform, Water, WaterCell, WaterDetail};
+use render3d::{Camera, DryBox, GpuClass, Instance, MaterialId, MeshId, Ripple, Sun, Transform, Water, WaterCell, WaterDetail};
 
 use crate::airtest::{Lab, Pic, bare, dot, look, matte, mul, norm, ray};
 use crate::common::*;
@@ -437,6 +437,26 @@ fn off(t: &mut T, dev: &Device) -> Option<Pic> {
     }
     let with = with?;
     t.ok(p.l.s.has_water() && with.px != before.px && with.bad() == 0, &format!("running water, foam, rings: {} values that are no light", with.bad()));
+    // ---- a dry box: in it the picture without the water, beside it the one with it
+    let b = DryBox { center: [0.0; 3], axes: [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]], half: [3.0, 1.0, 4.0] };
+    t.res(p.l.s.set_water_dry(Some(&b)), "set_water_dry")?;
+    let hole = p.l.pic(t, "with a dry box")?;
+    t.res(p.l.s.set_water_dry(None), "set_water_dry")?;
+    let again = p.l.pic(t, "without it again")?;
+    let (mut inside, mut outside) = ([0u32; 2], [0u32; 2]);
+    for i in 0..W * H {
+        let r = ray(&cam, W, H, i % W, i / W);
+        let s = -cam.eye[1] / r[1];
+        let (x, z) = (cam.eye[0] + s * r[0], cam.eye[2] + s * r[2]);
+        let same = |q: &Pic| q.at(i % W, i / W) == hole.at(i % W, i / W);
+        // (a pixel's width beside its edges nothing is asked)
+        if s > 0.0 && x.abs() < 3.8 && z.abs() < 2.6 {
+            inside = [inside[0] + 1, inside[1] + u32::from(same(&before))];
+        } else if s < 0.0 || x.abs() > 4.2 || z.abs() > 3.4 {
+            outside = [outside[0] + 1, outside[1] + u32::from(same(&again))];
+        }
+    }
+    t.ok(inside[0] > 300 && inside[0] == inside[1] && outside[0] > 2000 && outside[0] == outside[1], &format!("a dry box: {} of {} pixels in it as without water, {} of {} beside it as with it", inside[1], inside[0], outside[1], outside[0]));
     t.res(p.l.s.set_water(None), "set_water")?;
     p.l.s.set_time(0.0);
     let after = p.l.pic(t, "after")?;
@@ -444,10 +464,13 @@ fn off(t: &mut T, dev: &Device) -> Option<Pic> {
     // ---- what is refused, and that it leaves the water as it was
     let ok = |r: Result<()>| matches!(r, Err(GpuError::Invalid(_)));
     t.ok(ok(p.l.s.set_water_look(&w.look)), "a look without a water is refused");
+    t.ok(ok(p.l.s.set_water_dry(None)), "a dry box without a water is refused");
     t.res(p.l.s.set_water(Some(&still())), "set_water")?;
     let mut l = still().look;
     l.waves = f32::NAN;
     t.ok(ok(p.l.s.set_water_look(&l)), "a look that is not a number is refused");
+    let d = [DryBox { half: [1.0, 0.0, 1.0], ..b }, DryBox { center: [f64::NAN; 3], ..b }, DryBox { axes: [[0.5, 0.0, 0.0]; 3], ..b }];
+    t.ok(d.iter().all(|d| ok(p.l.s.set_water_dry(Some(d)))), "dry boxes out of range are refused");
     let r = [Ripple::new([f64::NAN, 0.0], 1.0, 1.0), Ripple::new([0.0; 2], 0.0, 1.0), Ripple::new([0.0; 2], 1.0, f32::INFINITY), Ripple::new([0.0; 2], 1.0, 1.0).foaming(-1.0)];
     t.ok(r.iter().all(|r| ok(p.l.s.set_ripples(&[*r]))), "ripples out of range are refused");
     let bad = |f: &dyn Fn(&mut Water)| { let mut w = still(); f(&mut w); w };

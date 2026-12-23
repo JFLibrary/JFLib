@@ -49,6 +49,8 @@ struct Water {
     tile: array<vec4f, 4>,
     // how each is turned: cos, sin; z, w: its own way (tiles, for the third)
     turn: array<vec4f, 4>,
+    // the dry box (a hull's inside): the rows that take a place (relative to the origin) into it, -1 .. 1 along each of its axes
+    dry: array<vec4f, 3>,
 }
 
 // a disc that stirs the ripples (water.rs Ripple): the place (x, z relative to the origin), the radius, foam a second; how much it pushes
@@ -154,6 +156,12 @@ fn vs_water(@builtin(vertex_index) vi: u32, @builtin(instance_index) i: u32) -> 
     out.p = water.base.xyz + vec3f(t.x + c.x * t.w, t.y, t.z + c.y * t.w);
     out.position = water.now * vec4f(out.p, 1.0);
     return out;
+}
+
+// inside a hull there is no surface (water.rs DryBox)
+fn dry_at(p: vec3f) -> bool {
+    let q = vec4f(p, 1.0);
+    return max(abs(dot(water.dry[0], q)), max(abs(dot(water.dry[1], q)), abs(dot(water.dry[2], q)))) < 1.0;
 }
 
 // the waves at a place: the slopes, the variance the texture's levels left out, the height
@@ -402,7 +410,7 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     let dz = dpdy(f.p.xz);
     let uv = (f.p.xz - water.map.xy) * water.map.zw;
     let cell = textureSampleLevel(flow_map, clamp_smp, uv, 0.0);
-    if d0 > f.position.z || cell.w < 0.25 {
+    if d0 > f.position.z || cell.w < 0.25 || dry_at(f.p) {
         discard;
     }
     var v = f.p - air.eye.xyz;
@@ -520,7 +528,7 @@ fn fs_water_moved(f: WaterOut) -> @location(0) vec4f {
     let at = vec2i(f.position.xy);
     let d0 = textureLoad(depth, at, 0);
     let cell = textureSampleLevel(flow_map, clamp_smp, (f.p.xz - water.map.xy) * water.map.zw, 0.0);
-    if d0 > f.position.z || cell.w < 0.25 {
+    if d0 > f.position.z || cell.w < 0.25 || dry_at(f.p) {
         discard;
     }
     let bed = air_place(f.position.xy, far_of(d0));

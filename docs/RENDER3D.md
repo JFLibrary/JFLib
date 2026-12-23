@@ -78,7 +78,7 @@ for i in &imported.instances { scene.add(*i)?; }
   samples)`; `Scene::set_far_shadows(Option<&FarShadows>)`, `far_shadows()`, `invalidate_far_shadows(min, max)`, `far_shadow_stats()`,
   `Renderer::set_far_caster(mesh, bool)`, `is_far_caster`, `FarShadows::{new, with_size, with_spacing, for_quality}`; `Quality::plants`, `Quality::far_shadows`;
   `Scene::take_pass_times() -> Vec<PassTimes>` (was Pflanzen und ferne Schatten je Bild auf der GPU brauchen); `PLANTS_WGSL`, `FAR_SHADOW_WGSL` und ihre SPIR-V-Wörter.
-- **(GAME2, der Fluss) Wasser** ([Wasser](#wasser-game2-der-fluss)): `Scene::set_water(Option<&Water>)`, `has_water()`, `set_water_look(&WaterLook)`, `set_ripples(&[Ripple])`, zum Testen
+- **(GAME2, der Fluss) Wasser** ([Wasser](#wasser-game2-der-fluss)): `Scene::set_water(Option<&Water>)`, `has_water()`, `set_water_look(&WaterLook)`, `set_ripples(&[Ripple])`, `set_water_dry(Option<&DryBox>)`, zum Testen
   `ripple_field()`; `Water { corner, cell, size, cells, look, detail }` (`new`, `middle`, `look_around`), `WaterCell { level, flow, foam, skyline }` (`DRY`, `at`), `WaterLook`, `WaterDetail`
   (`for_class`), `Ripple` (`new`, `foaming`), `RIPPLES_MAX`; `PlantKind::heights`, `near`; `Effect::{Splash, Churn, Mist}`.
 - **Die Tabelle der Split-Sum-Näherung**: `DFG`, `DFG_N`, `dfg_table()` ([PBR](#pbr-g5c)).
@@ -1136,6 +1136,8 @@ scene.set_ripples(&[Ripple::new([x, z], 1.2, 0.8).foaming(1.0)])?;      // je Bi
   Schaum; höchstens 128 je Bild, die nächsten zählen.
 - **Schaum**: aus der Karte (`WaterCell::foam`), aus den Ringen und am Rand, mit der Strömung. Wenig davon liegt in Fäden um Löcher, viel als Decke mit Löchern; in der Ferne bleibt das Mittel davon.
 - **Unter Wasser**: Liegt das Auge unter dem Spiegel seiner Zelle, kommt der Dunst des Wassers über das Bild, und die Fläche zeigt von unten die Welt darüber.
+- **Trocken** (`set_water_dry(Some(&DryBox { center, axes, half }))`): ein Quader, in dem keine Fläche gezeichnet wird und in dem das Auge nicht unter Wasser ist: der Innenraum eines
+  schwimmenden Rumpfs, der tiefer liegt als der Spiegel draußen. Er liegt zwischen Innen- und Außenhaut; ragt er hinaus, fehlt draußen Wasser. Einer je Szene, ohne ihn wie vorher.
 - **Bewegung**: Das Wasser schreibt sich mit seiner Strömung in das Bewegungsbild der [zeitlichen Kantenglättung](#zeitliche-kantenglättung-game2-welle-5), wo der Grund nicht mehr durchscheint.
 - **Qualität** (`WaterDetail::for_class`): High 24 Schritte und 512 Zellen, Medium 16 und 512, Low 10 und 256, Software weder Schritte noch Ringe.
 
@@ -1143,7 +1145,7 @@ Was schwimmt, wie tief etwas eintaucht, wohin es treibt: Das sagt das Spiel, hie
 
 **Geprüft** (`render3dtest --test water`, auf Voll und Basis): an stillem Wasser mit leuchtenden und dunklen Platten, der Unterschied zweier Bilder gegen das Gesetz auf der CPU. Was der Grund aus
 0,3 bis 6 m Tiefe übrig lässt (unter 3 %); was davor oder heraus steht, Byte für Byte wie ohne Wasser; eine Platte im Spiegel (98 von 100 Pixeln unter 5 % neben Fresnel, daneben nichts von ihr);
-die Ringe nach allen Seiten gleich, 2,3 m/s schnell, nach einer halben Minute weg, am Ort, auch wenn das Auge fährt; der Blick unter Wasser; aus und wieder wie vorher; was verweigert wird.
+die Ringe nach allen Seiten gleich, 2,3 m/s schnell, nach einer halben Minute weg, am Ort, auch wenn das Auge fährt; der Blick unter Wasser; im trockenen Quader Byte für Byte wie ohne Wasser, daneben wie mit; aus und wieder wie vorher; was verweigert wird.
 
 **Nicht gebaut**: Flächen, die sich heben (Wellen sind nur im Licht), Fälle und Gefälle innerhalb eines Wassers, Schatten auf der Fläche außer denen der Wolken, Kaustik am Grund.
 

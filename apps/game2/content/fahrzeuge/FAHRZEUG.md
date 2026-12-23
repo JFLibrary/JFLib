@@ -408,7 +408,8 @@ let WASSER = {
   schub: [[1.06, 0.83, -3.08], [-1.06, 0.83, -3.08]],  // wo die Propeller oder Strahlen schieben (Pflicht für "schraube" und "strahl"; zwei: sie lenken mit ihrem Unterschied)
   lenz: [[1.01, 2.52, -0.20], [-1.01, 2.52, -0.20]],   // wo die Lenzpumpen das Wasser hinauswerfen, zur Seite, auf der das Rohr liegt
   auge: [0.52, 2.80, 1.95],                         // wem das Schwallbrett die Sicht nimmt (Winkelspiegel oder Frontscheibe): der Kopf des Fahrers in seiner offenen Luke, solange es steht
-}
+  innen: [[-3.28, 0, 0], [1.66, 1.46, 2.91], [2.30, 0.97, 2.36]],  // wer Scheiben hat: der trockene Innenraum, sonst läge die Wasserfläche darin: ab welchem z, dann in
+}                                                   //   zwei Höhen [y, halbe Breite, bis z]; dazwischen gerade.  Alles zwischen Innen- und Außenhaut: darüber hinaus fehlte draußen Wasser
 ```
 
 Alles ist freiwillig. Ohne `WASSER` watet ein Kampfpanzer (Kette, über 30 t) 1,2 m tief, eine leichtere Kette 1,0 m, ein Lastwagen (über 5,5 t) 0,8 m, ein leichter Wagen und ein Anhänger 0,6 m.

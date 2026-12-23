@@ -324,3 +324,23 @@ impl Teile {
         s.set_ripples(&v)
     }
 }
+
+/// the dry inside of a vehicle that floats (WASSER.innen): the water's surface would else be drawn in its cabin, where it lies lower than the
+/// river.  None where no water stands at it, where none is said, and once its roof is under
+pub fn innen(gel: &Gelaende, b: &Bauart, l: &physics::Iso) -> Option<render3d::DryBox> {
+    let [[hinten, ..], unten, oben] = b.wasser.innen?;
+    let auf = |x: f64, y: f64, z: f64| l.rot.rotate(Vec3::new(x, y, z));
+    // (how high it stands at the hull, in the vehicle's frame)
+    let y = (gel.spiegel(l.pos.x, l.pos.z)? - l.pos.y) * auf(0.0, 1.0, 0.0).y;
+    if !(0.3..b.dach).contains(&y) {
+        return None;
+    }
+    let k = (y - unten[0]) / (oben[0] - unten[0]);
+    let (breit, vorn) = (unten[1] + k * (oben[1] - unten[1]), unten[2] + k * (oben[2] - unten[2]));
+    let mitte = l.transform_point(Vec3::new(0.0, y, 0.5 * (vorn + hinten)));
+    Some(render3d::DryBox {
+        center: mitte.to_array(),
+        axes: [auf(1.0, 0.0, 0.0).to_array(), auf(0.0, 1.0, 0.0).to_array(), auf(0.0, 0.0, 1.0).to_array()],
+        half: [breit.max(0.1), 1.0, (0.5 * (vorn - hinten)).max(0.1)],
+    })
+}

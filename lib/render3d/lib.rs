@@ -123,7 +123,7 @@ pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_
 pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, PassTimes, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
 pub use scene::skin::{SKIN_JOINTS_MAX, SkinData, SkinInfo, SkinStats};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
-pub use water::{Ripple, Water, WaterCell, WaterDetail, WaterLook};
+pub use water::{DryBox, Ripple, Water, WaterCell, WaterDetail, WaterLook};
 pub use texture::{TexelFormat, TextureLevels, bc7_to_rgba, rgba_to_bc7};
 
 /// what a depth attachment of this engine clears to (reverse Z: 0 is infinitely far)

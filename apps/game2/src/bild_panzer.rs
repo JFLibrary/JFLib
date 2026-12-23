@@ -869,6 +869,13 @@ impl Teile {
             let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme && b.kran.is_none();
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt, &self.gelaende)?;
         }
+        // (schwimmen.rs) no water in the cabin one sees into: one's own, else the nearest one's
+        if s.has_water() {
+            let weit = |i: usize| if innen && g.mein == Some(i) { -1.0 } else { (g.panzer[i].lage.pos - auge).length() };
+            let nah = (0..g.panzer.len()).filter(|&i| self.bau[g.panzer[i].art].wasser.innen.is_some()).map(|i| (weit(i), i)).filter(|x| x.0 < 60.0).min_by(|a, b| a.0.total_cmp(&b.0));
+            let kasten = nah.and_then(|(_, i)| crate::bild_wasser::innen(&self.gelaende, &self.bau[g.panzer[i].art], &g.panzer[i].lage));
+            s.set_water_dry(kasten.as_ref())?;
+        }
         // (a clearing line's rocket in the air: its joint's model, there)
         for r in &g.raketen {
             if let Some(t) = self.eins.get(r.von).filter(|e| !e.fort).and_then(|e| e.gelenke.get(r.gelenk)) {

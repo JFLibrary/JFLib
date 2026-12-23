@@ -5,6 +5,7 @@
 //   w.look_around(&|x, z| tops_of_trees(x, z), 160.0);     how high woods and banks stand around, for what the picture does not show
 //   scene.set_water(Some(&w))?;
 //   each frame: scene.set_ripples(&[Ripple::new(at, 1.2, 0.8)])?;   what stirs it: hulls, wheels, shells, a rotor's wind
+//   scene.set_water_dry(Some(&DryBox { .. }))?;            the inside of a hull that floats, for an eye in it: no surface there
 //
 // The surface is drawn over the finished picture of everything solid, before what is seen through (blended instances, smoke): a pass of its
 // own that reads the depth buffer and a copy of the picture.  Only where there is water in the view does it cost anything.  The bed is the
@@ -118,6 +119,37 @@ pub struct Water {
     pub cells: Vec<WaterCell>,
     pub look: WaterLook,
     pub detail: WaterDetail,
+}
+
+/// (GAME2, what swims) a box without water in it: the inside of a hull that floats lower than its cabin's window sill, which the surface
+/// would cut through.  The hull's own walls hide the box's sides: a little smaller than the hull it shows from outside nowhere
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DryBox {
+    /// its middle (the world)
+    pub center: [f64; 3],
+    /// its axes, each of length 1, square to each other
+    pub axes: [[f64; 3]; 3],
+    /// half as long along each (m)
+    pub half: [f64; 3],
+}
+
+impl DryBox {
+    fn fine(&self) -> bool {
+        self.center.iter().all(|v| v.is_finite()) && self.half.iter().all(|v| *v > 0.0 && *v <= 1000.0) && self.axes.iter().all(|a| (math::len(*a) - 1.0).abs() < 1e-3)
+    }
+
+    /// the rows that take a place relative to `origin` into it: -1 ..= 1 along each axis inside
+    fn rows(&self, origin: V3) -> [[f64; 4]; 3] {
+        let c = [self.center[0] - origin[0], self.center[1] - origin[1], self.center[2] - origin[2]];
+        core::array::from_fn(|i| {
+            let a = self.axes[i].map(|v| v / self.half[i]);
+            [a[0], a[1], a[2], -(a[0] * c[0] + a[1] * c[1] + a[2] * c[2])]
+        })
+    }
+
+    fn holds(&self, p: V3) -> bool {
+        self.rows([0.0; 3]).iter().all(|r| (r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + r[3]).abs() < 1.0)
+    }
 }
 
 /// a surface's tile: so many cells a side
@@ -381,7 +413,7 @@ impl Set {
 // ---------------------------------------------------------------- the scene's part
 
 /// words of water.wgsl's Water
-const WORDS: usize = 112;
+const WORDS: usize = 124;
 const BLOCK_BYTES: u64 = 4 * WORDS as u64;
 const PUSH_BYTES: u64 = 32;
 /// a cell of the ripples (m), the waves' speed in it (m/s), a step (s), the most of them a frame
@@ -425,6 +457,7 @@ pub(crate) struct SceneWater {
     pushed: u32,
     /// the eye is under the surface
     below: bool,
+    dry: Option<DryBox>,
     last: Option<f64>,
     now: f64,
     /// how far the wind has carried its waves (m)
@@ -471,7 +504,7 @@ impl SceneWater {
         }
         let device = |size: u64, usage| dev.create_buffer(&BufferDesc { size, usage, memory: MemoryKind::Device });
         Ok(SceneWater { ubo: device(BLOCK_BYTES, BufferUsage::UNIFORM)?, tiles: device(16 * all.len().max(1) as u64, BufferUsage::STORAGE)?, pushes: device(PUSH_BYTES * RIPPLES_MAX as u64, BufferUsage::STORAGE)?,
-                        map: map.clone(), all, maps: None, ripples: None, stage: (0..frames).map(|_| None).collect(), seen: 0, pushed: 0, below: false, last: None, now: 0.0, drift: [0.0; 2] })
+                        map: map.clone(), all, maps: None, ripples: None, stage: (0..frames).map(|_| None).collect(), seen: 0, pushed: 0, below: false, dry: None, last: None, now: 0.0, drift: [0.0; 2] })
     }
 
     fn make_maps(&self, dev: &Device) -> Result<[Texture; 3]> {
@@ -564,7 +597,7 @@ impl SceneWater {
             (i >= 0.0 && j >= 0.0 && i < m.size[0] as f64 && j < m.size[1] as f64).then(|| m.cells[j as usize * m.size[0] as usize + i as usize]).filter(|c| !c.level.is_nan())
         };
         let own = cell_at(eye[0], eye[2]).map(|c| c.level);
-        self.below = own.is_some_and(|y| eye[1] < y);
+        self.below = own.is_some_and(|y| eye[1] < y) && !self.dry.is_some_and(|d| d.holds(eye));
         // ---- the ripples: the field in whole cells around the eye (a little ahead of it), its steps
         let rip = self.ripples.as_mut().ok_or(GpuError::Invalid("water: no ripples"))?;
         let on = rip.n > 0;
@@ -637,6 +670,11 @@ impl SceneWater {
             o[80 + 4 * i..84 + 4 * i].copy_from_slice(&[(1.0 / tile) as f32, (q[0] - math::floor(q[0])) as f32, (q[1] - math::floor(q[1])) as f32, steep]);
             let w = if i == 2 { at(-self.drift[0], -self.drift[1]) } else { [0.0; 2] };
             o[96 + 4 * i..100 + 4 * i].copy_from_slice(&[c as f32, s as f32, (w[0] - math::floor(w[0])) as f32, (w[1] - math::floor(w[1])) as f32]);
+        }
+        // (none: nothing is within 1 of 2)
+        let dry = self.dry.map_or([[0.0, 0.0, 0.0, 2.0]; 3], |d| d.rows(fr.origin));
+        for (i, r) in dry.iter().enumerate() {
+            o[112 + 4 * i..116 + 4 * i].copy_from_slice(&r.map(|v| v as f32));
         }
         let n = self.all.len().max(1) as u64;
         let st = match &self.stage[slot] {
@@ -801,6 +839,17 @@ impl Scene {
             w.map.look = was;
             return Err(e);
         }
+        Ok(())
+    }
+
+    /// (GAME2, what swims) where no water is drawn from the next frame on, None (at first): everywhere there is.  Invalid without water or for
+    /// a box that is none
+    pub fn set_water_dry(&mut self, b: Option<&DryBox>) -> Result<()> {
+        let Some(w) = self.water.as_deref_mut() else { return Err(GpuError::Invalid("Scene::set_water_dry: no water")) };
+        if b.is_some_and(|b| !b.fine()) {
+            return Err(GpuError::Invalid("Scene::set_water_dry: a DryBox has a value out of range"));
+        }
+        w.dry = b.copied();
         Ok(())
     }
 

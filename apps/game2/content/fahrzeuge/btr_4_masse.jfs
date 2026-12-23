@@ -77,6 +77,8 @@ let WASSER = {
   antrieb: "schraube", tempo: [2.8, 1.1],
   schub: [[1.200, 1.030, -3.200], [-1.200, 1.030, -3.200]], lenz: [[1.005, 2.250, 0.200], [-1.005, 2.250, 0.200]],
   auge: [0.460, 2.360, 2.150],
+  // was innen trocken ist: von z an, dann bei zwei Höhen [y, halbe Breite, bis z]
+  innen: [[-3.300, 0, 0], [1.300, 1.420, 3.660], [2.050, 1.050, 2.680]],
 }
 // die zwei Lenkwaffen in ihren Rohren, rechts an der Welle der Kanone
 let RAKETEN = [[-0.705, 0.330, 0.050], [-0.705, 0.160, 0.050]]
