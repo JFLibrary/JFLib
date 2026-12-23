@@ -1,0 +1,236 @@
+// (Munster) Arm und Greifrahmen des Containerhebers, jedes Stück im Bezug seines Gelenks (containerheber_masse.jfs, GELENKE).  ausleger, teleskop,
+// teleskop 2: die drei Schüsse; neigen, wiegen: das Kreuzgelenk am Kopf; drehen: der Drehkranz mit seinem Schlitten; schieben: die Schienen längs mit
+// den Querrohren; quer: der Rahmen; riegel: die vier Bolzen für die Ecken eines Containers; klemme, greifarm: die Arme für die Pritsche; die Zylinder.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("containerheber_masse.jfs")
+let F = import("containerheber_fahrgestell.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let kreis = wz.kreis
+let flanke = W.flanke
+let seiten = W.seiten
+let rohr = W.rohr
+let walze = W.walze
+let ARM = "containerheber_arm_lack"
+let SCHUSS = "containerheber_schuss"
+let LACK = F.LACK
+let SCHWARZ = F.SCHWARZ
+let GELB = F.GELB
+let GUMMI = F.GUMMI
+let STAHL = F.STAHL
+let BLANK = "stapler_blank"
+
+/// die Schüsse: halbe Breite, unten, oben, Blech, von z, bis z
+let A1 = [0.330, -0.300, 0.500, 0.028, -0.420, 5.600]
+let A2 = [0.285, -0.250, 0.430, 0.026, 0.600, 6.500]
+let A3 = [0.240, -0.200, 0.360, 0.024, 1.200, 7.600]
+fn _achteck(b, u, o, f) { return [[-b + f, u], [b - f, u], [b, u + f], [b, o - f], [b - f, o], [-b + f, o], [-b, o - f], [-b, u + f]] }
+/// ein hohler Kasten entlang z
+fn _kasten(a, z0, z1) { return geom.region([_achteck(a[0], a[1], a[2], 0.050), _achteck(a[0] - a[3], a[1] + a[3], a[2] - a[3], 0.038)], z1 - z0, {}).move(0, 0, z0) }
+/// ein Kragen: innen genau auf dem Schuss b, außen um e über dem Schuss a
+fn _kragen(a, b, e, z0, z1) { return geom.region([_achteck(a[0] + e, a[1] - e, a[2] + e, 0.055), _achteck(b[0] - 0.0004, b[1] + 0.0004, b[2] - 0.0004, 0.050)], z1 - z0, {bevel: 0.004}).move(0, 0, z0) }
+/// Gleitstücke hinten außen auf dem Schuss b: bis an die Innenwand von a
+fn _gleiter(a, b, z0, z1) {
+  let i = [a[0] - a[3] + 0.0004, a[1] + a[3] - 0.0004, a[2] - a[3] + 0.0004]
+  return geom.merge(seiten(geom.merge(kiste(b[0] - 0.004, -0.120, z0, i[0], 0.280, z1), kiste(0.080, i[1], z0, b[0] - 0.070, b[1] + 0.004, z1), kiste(0.080, b[2] - 0.004, z0, b[0] - 0.070, i[2], z1))))
+}
+
+// die Hubzylinder: Mitte bei x = HX
+let HX = 0.2025
+let HL = M.ZYLINDER[0].lang
+let HA = M.ZYLINDER[0].auge
+let NX = 0.100
+let NL = M.ZYLINDER[1].lang
+let NA = M.ZYLINDER[1].auge
+
+fn ausleger(add) {
+  add(_kasten(A1, A1[4], A1[5] - 0.090), ARM, "schuss")
+  add(_kragen(A1, A2, 0.018, A1[5] - 0.100, A1[5]), ARM, "kragen")
+  // hinten zu; um den Bolzen dicke Augen; Längsrippen
+  add(kiste(-0.300, -0.270, A1[4] + 0.010, 0.300, 0.470, A1[4] + 0.030), ARM, "deckel")
+  add(seiten(flanke([kreis(0, 0, 0.270, 26), kreis(0, 0, 0.1085, 20)], 0.326, 0.052, 0.008)), ARM, "auge")
+  add(seiten(geom.merge(kiste(0.328, 0.080, 0.360, 0.338, 0.120, 5.300), kiste(0.328, 0.080, 2.000, 0.338, 0.480, 2.040), kiste(0.328, -0.280, 3.200, 0.338, 0.480, 3.240), kiste(0.328, -0.280, 4.500, 0.338, 0.480, 4.540))), ARM, "rippen")
+  // die Laschen der Hubzylinder mit ihrem Bolzen
+  let l = [seiten(zy([[HA[2] - 0.380, -0.290], [HA[2] + 0.480, -0.290], [HA[2] + 0.110, HA[1] - 0.080], [HA[2] + 0.040, HA[1] - 0.110], [HA[2] - 0.050, HA[1] - 0.110], [HA[2] - 0.110, HA[1] - 0.070]], x - 0.018, x + 0.018)) for x in [0.115, 0.290]]
+  add(geom.merge(l), ARM, "hublaschen")
+  add(geom.merge(walze(0.046, -0.330, 0.330, HA[1], HA[2], 18), seiten(um_x([[0, 0.326], [0.068, 0.326], [0.068, 0.340], [0, 0.340]], 18, 30).move(0, HA[1], HA[2]))), STAHL, "hubbolzen")
+  // oben zwei Leitungen, ein Kabelschlepp rechts, die Lampen unter dem Kragen
+  add(geom.merge([rohr(0.016, [[x, 0.516, -0.100], [x, 0.516, 5.420]], 0.03, 8) for x in [-0.120, -0.070, 0.090]] + [kiste(-0.150, 0.496, z - 0.020, 0.120, 0.538, z + 0.020).bevel(0.004, 1) for z in [0.300, 1.500, 2.700, 3.900, 5.100]]), SCHWARZ, "leitungen")
+  add(kiste(-0.392, 0.180, 0.700, -0.328, 0.300, 5.200).bevel(0.006, 1), SCHWARZ, "kabelkanal")
+  let la = []
+  let gl = []
+  for x in [-0.230, 0.230] { la.push(geom.merge(kiste(x - 0.070, -0.400, 5.250, x + 0.070, -0.325, 5.360).bevel(0.012, 1), kiste(x - 0.015, -0.330, 5.290, x + 0.015, -0.296, 5.320))); gl.push(kiste(x - 0.060, -0.390, 5.356, x + 0.060, -0.335, 5.366).bevel(0.003, 1)) }
+  add(geom.merge(la), SCHWARZ, "lampen gehaeuse")
+  add(geom.merge(gl), "stapler_licht", "lampen glas")
+}
+fn teleskop(add) {
+  add(_kasten(A2, A2[4], A2[5] - 0.090), SCHUSS, "schuss")
+  add(_kragen(A2, A3, 0.018, A2[5] - 0.100, A2[5]), ARM, "kragen")
+  add(_gleiter(A1, A2, A2[4] + 0.010, A2[4] + 0.150), STAHL, "gleitstuecke")
+}
+fn teleskop2(add) {
+  add(_kasten(A3, A3[4], A3[5]), SCHUSS, "schuss")
+  add(_gleiter(A2, A3, A3[4] + 0.010, A3[4] + 0.150), STAHL, "gleitstuecke")
+  // der Kopf: zwei Wangen mit dem Auge für das Kreuz
+  let o = M.GELENKE[3].ort
+  let u = [[7.200, -0.196], [7.560, -0.200], [7.840, -0.400], [7.930, -0.425], [8.060, -0.425], [8.140, -0.370], [8.172, -0.260], [8.120, -0.110], [7.950, 0.060], [7.680, 0.340], [7.200, 0.350]]
+  add(seiten(flanke([u, kreis(o[2], o[1], 0.0605, 18)], 0.183, 0.052, 0.006)), ARM, "kopf wangen")
+  add(geom.merge(seiten(kiste(0.234, -0.195, 7.250, 0.243, 0.330, 7.590).bevel(0.003, 1)), kiste(-0.236, 0.330, 7.300, 0.236, 0.372, 7.640).bevel(0.008, 1), kiste(-0.236, -0.212, 7.300, 0.236, -0.176, 7.560).bevel(0.008, 1)), ARM, "kopf")
+  add(kiste(-0.110, 0.370, 7.350, 0.110, 0.430, 7.560).bevel(0.010, 1), SCHWARZ, "ventilblock")
+  add(geom.merge([rohr(0.013, [[x, 0.400, 7.540], [x, 0.420, 7.700], [x * 2.4, 0.200, 8.020], [x * 2.4, -0.080, 8.140]], 0.12, 8) for x in [-0.110, -0.070, 0.070, 0.110]]), GUMMI, "schlaeuche")
+}
+
+fn hubzylinder(add) {
+  let r = um_z([[0.060, -2.380], [0.095, -2.380], [0.095, -0.280], [0.060, -0.280], [0.060, -2.380]], 24, 30)
+  add(seiten(r.move(HX, 0, 0)), LACK, "rohr")
+  add(seiten(geom.merge(um_z([[0.0496, -2.455], [0.108, -2.455], [0.108, -2.350], [0.0496, -2.350], [0.0496, -2.455]], 24, 30), um_z([[0, -0.300], [0.104, -0.300], [0.104, -0.240], [0.060, -0.200], [0.055, -0.050], [0, -0.050]], 22, 30)).move(HX, 0, 0)), SCHWARZ, "kopf")
+  add(seiten(um_x([[0.0455, HX - 0.064], [0.088, HX - 0.064], [0.088, HX + 0.064], [0.0455, HX + 0.064], [0.0455, HX - 0.064]], 22, 30)), SCHWARZ, "auge")
+  add(seiten(rohr(0.013, [[HX, 0.090, -0.340], [HX, 0.124, -0.370], [HX, 0.124, -2.260], [HX, 0.096, -2.300]], 0.03, 8)), SCHWARZ, "leitung")
+}
+fn hubstange(add) {
+  add(seiten(um_z([[0, -HL + 0.050], [0.050, -HL + 0.050], [0.050, -0.560], [0, -0.560]], 20, 30).move(HX, 0, 0)), BLANK, "stange")
+  add(seiten(geom.merge(um_x([[0.0455, HX - 0.060], [0.082, HX - 0.060], [0.082, HX + 0.060], [0.0455, HX + 0.060], [0.0455, HX - 0.060]], 22, 30).move(0, 0, -HL))), STAHL, "auge")
+}
+fn neigezylinder(add) {
+  add(seiten(um_z([[0.030, 0.060], [0.046, 0.060], [0.046, 0.880], [0.0240, 0.880], [0.0240, 0.840], [0.030, 0.840], [0.030, 0.060]], 18, 30).move(NX, 0, 0)), LACK, "rohr")
+  add(geom.merge(walze(0.026, -0.218, 0.218, 0, 0, 14), seiten(walze(0.044, NX - 0.030, NX + 0.030, 0, 0, 16)), seiten(um_z([[0, 0.020], [0.040, 0.020], [0.040, 0.080], [0, 0.080]], 16, 30).move(NX, 0, 0))), STAHL, "lager")
+}
+fn neigestange(add) {
+  add(seiten(um_z([[0, 0.300], [0.0245, 0.300], [0.0245, NL - 0.020], [0, NL - 0.020]], 14, 30).move(NX, 0, 0)), BLANK, "stange")
+  add(seiten(um_x([[0.0215, NX - 0.028], [0.042, NX - 0.028], [0.042, NX + 0.028], [0.0215, NX + 0.028], [0.0215, NX - 0.028]], 18, 30).move(0, 0, NL)), STAHL, "auge")
+}
+
+/// so viel tiefer als 1 m hängt die Unterseite des Rahmens unter dem Kreuz (die Maße von drehen, schieben und quer gelten für 1 m)
+let TIEFER = M.GREIFER.haengt - 1.0
+fn neigen(add) {
+  add(kiste(-0.150, -0.095, -0.095, 0.150, 0.095, 0.095).bevel(0.018, 1), ARM, "kreuz")
+  add(geom.merge(walze(0.060, -0.250, 0.250, 0, 0, 20), seiten(um_x([[0, 0.240], [0.090, 0.240], [0.090, 0.256], [0, 0.256]], 20, 30)), W.walze_z(0.050, -0.235, 0.235, 0, 0, 18), um_z([[0, 0.212], [0.072, 0.212], [0.072, 0.226], [0, 0.226]], 18, 30), um_z([[0, 0.212], [0.072, 0.212], [0.072, 0.226], [0, 0.226]], 18, 30).mirror("z")), STAHL, "bolzen")
+  // die Hebel für die Neigezylinder
+  add(geom.merge([seiten(zy([[-0.090, 0.060], [0.090, 0.060], [0.020, NA[1] + 0.020], [NA[2] + 0.030, NA[1] + 0.045], [NA[2] - 0.030, NA[1] + 0.045], [NA[2] - 0.050, NA[1] - 0.010]], x - 0.010, x + 0.010)) for x in [0.058, 0.142]]), ARM, "hebel")
+  add(walze(0.022, -0.164, 0.164, NA[1], NA[2], 14), STAHL, "hebelbolzen")
+}
+fn wiegen(add) {
+  let u = [[-0.150, -0.330], [0.150, -0.330], [0.130, -0.020], [0.092, 0.075], [0.0, 0.110], [-0.092, 0.075], [-0.130, -0.020]]
+  let w = geom.region([u, kreis(0, 0, 0.0505, 18)], 0.050, {bevel: 0.006})
+  add(geom.merge(w.move(0, 0, 0.158), w.move(0, 0, -0.208)), ARM, "gabel")
+  // die Säule: sie hält den Rahmen so tief unter dem Arm, dass der auch über einem längs stehenden Container Platz hat
+  let v = TIEFER
+  add(geom.merge(kiste(-0.215, -0.345, -0.215, 0.215, -0.305, 0.215).bevel(0.008, 1), geom.lathe([[0, -0.340 - v + 0.02], [0.190, -0.340 - v + 0.02], [0.160, -0.660 - v + 0.45], [0.160, -0.340], [0, -0.340]], 28, 30)), ARM, "saeule")
+  add(geom.merge([zy([[0.130, -0.340], [0.205, -0.340], [0.180, -0.480], [0.300, -0.315 - v], [0.130, -0.315 - v]], -0.010, 0.010).rotate_y(45.0 + 90.0 * k) for k in 0..4]), ARM, "saeule rippen")
+  add(geom.merge(rohr(0.014, [[0.060, -0.300, 0.236], [0.060, -0.420, 0.236], [0.060, -0.560, 0.200], [0.060, -0.312 - v, 0.200]], 0.06, 7), rohr(0.014, [[-0.060, -0.300, 0.236], [-0.060, -0.420, 0.236], [-0.060, -0.560, 0.200], [-0.060, -0.312 - v, 0.200]], 0.06, 7)), GUMMI, "schlaeuche")
+  let tief = fn(m) { return m.move(0, -v, 0) }
+  add(tief(geom.lathe([[0, -0.336], [0.340, -0.336], [0.340, -0.300], [0, -0.300]], 32, 30)), ARM, "flansch")
+  add(tief(geom.merge(geom.lathe([[0.200, -0.386], [0.325, -0.386], [0.325, -0.334], [0.200, -0.334], [0.200, -0.386]], 36, 30), geom.merge([geom.cylinder(0.013, 0.012, 6).move(0.300, -0.301, 0).rotate_y(22.5 * k + 11) for k in 0..16]))), STAHL, "kranz oben")
+}
+
+// Schienen und Querrohre: Maße, die beide Seiten brauchen
+let SCH = [0.250, 0.350, -0.605, -0.490]
+let QR = [1.440, 1.560]
+fn drehen(add) {
+  add(geom.merge(geom.lathe([[0.200, -0.426], [0.335, -0.426], [0.335, -0.3856], [0.200, -0.3856], [0.200, -0.426]], 36, 30), geom.merge([kiste(-0.012, -0.424, 0.330, 0.012, -0.392, 0.350).rotate_y(7.5 * k) for k in 0..48])), STAHL, "kranz unten")
+  add(kiste(-0.440, -0.468, -0.620, 0.440, -0.424, 0.620).bevel(0.010, 1), LACK, "platte")
+  // zwei Drehwerke
+  add(geom.merge([geom.merge(geom.cylinder(0.062, 0.124, 18).move(0, -0.426, z), geom.cylinder(0.082, 0.020, 18).move(0, -0.428, z), kiste(-0.045, -0.390, z - 0.050, 0.110, -0.330, z + 0.050).bevel(0.010, 1)) for z in [-0.460, 0.460]]), SCHWARZ, "drehwerke")
+  let g = []
+  for x in [-0.300, 0.300] { for z in [-0.480, 0.480] { g.push(geom.difference(kiste(x - 0.085, -0.635, z - 0.120, x + 0.085, -0.460, z + 0.120).bevel(0.008, 1), kiste(x - 0.0498, SCH[2] + 0.0002, z - 0.3, x + 0.0498, SCH[3] - 0.0002, z + 0.3))) } }
+  add(geom.merge(g), LACK, "fuehrungen")
+  add(geom.merge(um_z([[0.0236, -0.500], [0.046, -0.500], [0.046, 0.500], [0.0236, 0.500], [0.0236, -0.500]], 20, 30).move(0, -0.548, 0), kiste(-0.030, -0.505, -0.080, 0.030, -0.460, 0.080), kiste(-0.030, -0.505, -0.450, 0.030, -0.460, -0.380), kiste(-0.030, -0.505, 0.380, 0.030, -0.460, 0.450)), SCHWARZ, "schubzylinder")
+}
+fn schieben(add) {
+  add(seiten(kiste(SCH[0], SCH[2], -QR[0] - 0.010, SCH[1], SCH[3], QR[0] + 0.010)), LACK, "schienen")
+  add(geom.merge([kiste(-1.040, SCH[2], QR[0], 1.040, SCH[3], QR[1]), kiste(-1.040, SCH[2], -QR[1], 1.040, SCH[3], -QR[0])]), LACK, "querrohre")
+  add(W.walze_z(0.024, -QR[0] - 0.010, QR[0] + 0.010, 0, -0.548, 14), BLANK, "schubstange")
+  add(geom.merge(um_x([[0.0236, -0.320], [0.046, -0.320], [0.046, 0.320], [0.0236, 0.320], [0.0236, -0.320]], 20, 30).move(0, -0.548, 1.640), kiste(-0.200, -0.580, 1.550, -0.150, -0.515, 1.610), kiste(0.150, -0.580, 1.550, 0.200, -0.515, 1.610)), SCHWARZ, "querzylinder")
+}
+
+/// schräge schwarze Streifen auf eine Fläche: l lang (x), h hoch, um den Ursprung, nach +z
+fn _streifen(l, h, b = 0.090) {
+  let s = []
+  let n = int(l / (2 * b))
+  for k in 0..n { let x = -l / 2 + (l - (2 * n - 1) * b - h * 0.6) / 2 + 2 * b * k; s.push(geom.region([[[x, -h / 2], [x + b, -h / 2], [x + b + h * 0.6, h / 2], [x + h * 0.6, h / 2]]], 0.0014, {})) }
+  return geom.merge(s)
+}
+let HAUPT = [0.620, 0.780, -0.930, -0.660]
+let ENDE = [2.830, 3.030]
+fn quer(add) {
+  add(seiten(kiste(HAUPT[0], HAUPT[2], -2.850, HAUPT[1], HAUPT[3], 2.850).bevel(0.010, 1)), LACK, "laengstraeger")
+  add(geom.merge([kiste(-0.625, -0.900, z - 0.060, 0.625, -0.740, z + 0.060) for z in [-1.900, -0.700, 0.700, 1.900]]), LACK, "quertraeger")
+  // vier Führungen auf den Längsträgern für die Querrohre, vorn die Enden der Kolbenstange
+  let g = []
+  for x in [-0.700, 0.700] { for z in [-1.500, 1.500] { g.push(geom.difference(kiste(x - 0.100, -0.670, z - 0.120, x + 0.100, -0.440, z + 0.120).bevel(0.008, 1), kiste(x - 0.3, SCH[2] + 0.0002, z - 0.0598, x + 0.3, SCH[3] - 0.0002, z + 0.0598))) } }
+  add(geom.merge(g), LACK, "fuehrungen")
+  add(walze(0.024, -0.660, 0.660, -0.548, 1.640, 12), BLANK, "querstange")
+  add(seiten(kiste(0.640, -0.664, 1.605, 0.680, -0.505, 1.675).bevel(0.006, 1)), LACK, "querstange halter")
+  // die Endträger, gelb mit schwarzen Streifen; die Ecken
+  let e = kiste(-1.060, -0.925, ENDE[0] + 0.020, 1.060, -0.705, ENDE[1] - 0.012).bevel(0.010, 1)
+  add(geom.merge(e, e.mirror("z")), GELB, "endtraeger")
+  let st = geom.merge(_streifen(2.050, 0.190).move(0, -0.815, ENDE[1] - 0.0124), _streifen(2.050, 0.140).rotate_x(-90).move(0, -0.7054, (ENDE[0] + ENDE[1]) / 2 + 0.004))
+  add(geom.merge(st, st.mirror("z")), SCHWARZ, "streifen")
+  let ec = kiste(1.036, -0.994, ENDE[0], 1.222, -0.680, ENDE[1]).bevel(0.010, 1)
+  add(ecken4(ec), GELB, "ecken")
+  let ea = geom.merge(geom.cylinder(0.048, 0.060, 16).move(1.128, -0.682, 2.927), geom.cylinder(0.020, 0.090, 10).move(1.128, -0.680, 2.927), kiste(1.100, -0.640, 2.870, 1.156, -0.612, 2.984).bevel(0.004, 1), kiste(1.050, -1.0002, 2.840, 1.090, -0.990, 2.880))
+  add(ecken4(ea), STAHL, "ecken beschlag")
+  // Schrägen vom Längsträger zur Ecke
+  add(ecken4(geom.sweep(profile.rect(0.090, 0.110), [[0.740, -0.800, 2.380], [1.100, -0.800, 2.870]], false, 30)), LACK, "schraegen")
+  // die Taschen, in denen die Greifarme sitzen, darüber eine Rolle; die Auflagen der eingeklappten Arme
+  let t = geom.difference(kiste(0.420, -0.705, 2.235, 1.340, -0.575, 2.365).bevel(0.006, 1), kiste(0.3, -0.6802, 2.2598, 1.5, -0.5998, 2.3402))
+  add(ecken4(t), LACK, "taschen")
+  add(geom.merge(seiten(kiste(0.770, -0.738, -0.640, 1.490, -0.698, -0.560).bevel(0.005, 1)), seiten(geom.merge(kiste(0.770, -0.738, 0.560, 1.490, -0.698, 0.640).bevel(0.005, 1), kiste(1.380, -0.700, 0.570, 1.440, -0.516, 0.630)))), LACK, "auflagen")
+  // Ventile und Schläuche in der Mitte
+  add(geom.merge(kiste(-0.260, -0.735, -0.960, 0.260, -0.660, -0.780).bevel(0.010, 1), seiten(rohr(0.014, [[0.200, -0.690, -0.900], [0.560, -0.690, -0.900], [0.580, -0.700, -1.100], [0.580, -0.700, -2.200], [0.700, -0.640, -2.500], [1.060, -0.690, -2.820]], 0.08, 7)), seiten(rohr(0.014, [[0.200, -0.690, -0.840], [0.540, -0.690, -0.840], [0.560, -0.700, -0.600], [0.560, -0.700, 2.200], [0.700, -0.640, 2.500], [1.060, -0.690, 2.820]], 0.08, 7))), GUMMI, "schlaeuche")
+}
+fn ecken4(m) { let s = m.mirror("x"); return geom.merge(m, s, m.mirror("z"), s.mirror("z")) }
+
+/// ein Bolzen im Bezug seiner Ecke (y = 0: die Unterseite des Rahmens): offen steht der Kopf längs, um 90 Grad gedreht quer unter dem Blech der Ecke
+fn riegel(add) {
+  add(geom.merge(geom.cylinder(0.0220, 0.080, 14).move(0, -0.036, 0), cage.loft([[[-0.011, -0.100, -0.026], [0.011, -0.100, -0.026], [0.011, -0.100, 0.026], [-0.011, -0.100, 0.026]], [[-0.022, -0.064, -0.047], [0.022, -0.064, -0.047], [0.022, -0.064, 0.047], [-0.022, -0.064, 0.047]], [[-0.022, -0.034, -0.047], [0.022, -0.034, -0.047], [0.022, -0.034, 0.047], [-0.022, -0.034, 0.047]]], true, "ngon", "ngon").mesh(0).flat()), STAHL, "bolzen")
+}
+
+fn klemme(add) {
+  let r = kiste(-0.860, -0.040, 2.260, -0.034, 0.040, 2.340)
+  add(geom.merge(r, r.mirror("z")), BLANK, "rohre")
+  add(geom.merge(kiste(-0.078, -0.075, 2.220, -0.028, 0.075, 2.380).bevel(0.008, 1), kiste(-0.078, -0.075, -2.380, -0.028, 0.258, -2.220).bevel(0.008, 1)), LACK, "lager")
+  add(geom.merge(walze(0.030, -0.090, 0.076, 0.0, 2.300, 16), walze(0.030, -0.090, 0.076, 0.180, -2.300, 16)), STAHL, "bolzen")
+}
+let GREIF = 3.200
+/// ein Greifarm im Bezug seines Bolzens, eingeklappt: er liegt nach hinten (-z); unten, am Ende, der Fuß nach innen
+fn greifarm(add) {
+  add(geom.merge(kiste(-0.018, -0.050, -GREIF, 0.010, 0.050, 0.055), kiste(0.034, -0.050, -GREIF, 0.052, 0.050, 0.055), kiste(-0.010, -0.034, -GREIF + 0.02, 0.040, 0.034, -0.090)), LACK, "arm")
+  add(kiste(-0.128, -0.085, -GREIF - 0.040, 0.052, 0.085, -GREIF).bevel(0.008, 1), GELB, "fuss")
+  add(geom.merge(kiste(-0.030, -0.045, -GREIF + 0.260, -0.016, 0.045, -GREIF + 0.420).bevel(0.004, 1), kiste(-0.126, -0.080, -GREIF - 0.001, -0.030, 0.080, -GREIF + 0.006)), GUMMI, "polster")
+  add(kiste(-0.019, -0.051, -GREIF + 0.010, 0.053, 0.051, -GREIF + 0.180), GELB, "spitze")
+}
+
+fn gelenk(name) {
+  let t = []
+  let add = fn(m, mat, n) { t.push(teil(m, mat, "gelenk ${name} ${n}")) }
+  let spiegel = fn(m, mat, n) { add(m.mirror("x"), mat, n) }
+  if name == "ausleger" { ausleger(add) }
+  if name == "teleskop" { teleskop(add) }
+  if name == "teleskop 2" { teleskop2(add) }
+  if name == "hubzylinder" { hubzylinder(add) }
+  if name == "hubstange" { hubstange(add) }
+  if name == "neigezylinder" { neigezylinder(add) }
+  if name == "neigestange" { neigestange(add) }
+  if name == "neigen" { neigen(add) }
+  if name == "wiegen" { wiegen(add) }
+  let tiefer = fn(m, mat, n) { add(m.move(0, -TIEFER, 0), mat, n) }
+  if name == "drehen" { drehen(tiefer) }
+  if name == "schieben" { schieben(tiefer) }
+  if name == "quer" { quer(tiefer) }
+  if name.starts_with("riegel") { riegel(add) }
+  if name == "klemme l" { klemme(add) }
+  if name == "klemme r" { klemme(spiegel) }
+  if name == "greifarm vl" { greifarm(add) }
+  if name == "greifarm vr" { greifarm(spiegel) }
+  if name == "greifarm hl" { greifarm(fn(m, mat, n) { add(m.mirror("z"), mat, n) }) }
+  if name == "greifarm hr" { greifarm(fn(m, mat, n) { add(m.mirror("x").mirror("z"), mat, n) }) }
+  return t
+}

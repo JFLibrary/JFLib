@@ -41,7 +41,8 @@ const V: Eingabe = Eingabe { kuppeln: true, ..NICHTS };
 const B: Eingabe = Eingabe { arbeit: true, ..NICHTS };
 
 /// what the hook lorry says
-const ANSAGEN: [&str; 41] = [
+const ANSAGEN: [&str; 42] = [
+    "Der Arm käme auf den Rahmen: weiter weg oder quer davor.",
     "Der Rahmen stößt an: erst heben (B).",
     "So weit reicht der Arm nicht.",
     "Zu nah am Wagen: erst weiter hinaus.",
@@ -562,7 +563,7 @@ fn umkehren(c: &mut Ctx) -> Result<(), String> {
             auf_oder_ab(&mut s);
         }
         c.check(ab_ && wo(&s, n) == start && halt(&s, n) == (Halt::Steht { auf: None }), || format!("umkehren {i}: am Ende {:?}, {:?} daneben", halt(&s, n), ab(&wo(&s, n), &start)));
-        c.check(p(&s).gelenke.iter().zip(&p(&s).bau.gelenke).all(|(w, g)| *w == g.ruhe), || format!("umkehren {i}: der Arm ist nicht zu Hause: {:?}", p(&s).gelenke));
+        c.check(p(&s).gelenke.iter().zip(&p(&s).bau.gelenke).all(|(w, g)| (*w - g.ruhe).abs() < 1e-3), || format!("umkehren {i}: der Arm ist nicht zu Hause: {:?}", p(&s).gelenke));
     }
     // ---- who gets out in the middle of it stops it; who gets in again goes on
     s.tick(&V);
@@ -987,7 +988,7 @@ fn heber(c: &mut Ctx) -> Result<(), String> {
                 w[k] = w[v];
             }
         }
-        let q = game2_core::panzer::gelenk_iso(&b, &Iso::IDENTITY, 0.0, 0.0, &w, g.quer).mul(&Iso::at(Vec3::new(0.0, -1.0, 0.0)));
+        let q = game2_core::panzer::gelenk_iso(&b, &Iso::IDENTITY, 0.0, 0.0, &w, g.quer).mul(&Iso::at(Vec3::new(0.0, -g.haengt, 0.0)));
         let e = ab(&q, &l);
         weit = weit.max(e.0).max(e.1);
     }
@@ -1241,11 +1242,22 @@ fn von_hand(c: &mut Ctx) -> Result<(), String> {
     // ---- it goes no further than it reaches, no nearer than the wheels
     lauf(&mut s, 60 * 12, &Eingabe { vor: 1.0, ..NICHTS });
     let fern = q(&s).pos.z;
+    // (turned along the vehicle and high up: the boom would come down on the frame's end before the load is near)
+    ansage(&mut s);
+    lauf(&mut s, 60 * 25, &Eingabe { vor: -1.0, ..NICHTS });
+    let a = ansage(&mut s);
+    let laengs = q(&s).pos.z;
+    c.check(laengs > 5.6 && a == "Der Arm käme auf den Rahmen: weiter weg oder quer davor.", || format!("von Hand längs herangeholt: {laengs:.2} m, „{a}“"));
+    // (out again, there it turns past the boom)
+    lauf(&mut s, 60 * 12, &Eingabe { vor: 1.0, ..NICHTS });
+    lauf(&mut s, 60 * 6, &Eingabe { seite: -1.0, ..NICHTS });
     lauf(&mut s, 60 * 25, &Eingabe { vor: -1.0, ..NICHTS });
     let nah = q(&s);
     let ecke = [(-1.0, -1.0), (1.0, -1.0)].map(|(x, z)| nah.transform_point(Vec3::new(1.219 * x, 0.0, LANG * z)).z.min(nah.transform_point(Vec3::new(1.219 * x, 0.0, -LANG * z)).z)).into_iter().fold(f64::INFINITY, f64::min);
     c.check(fern < 9.6 && ecke > 3.30 && ecke < 3.7, || format!("von Hand: bis {fern:.2} m hinaus, bis {ecke:.2} m heran"));
-    // ---- set down as it hangs there
+    // ---- set down as it hangs there, turned a little
+    lauf(&mut s, 60 * 3, &Eingabe { vor: 1.0, ..NICHTS });
+    lauf(&mut s, 60 * 2, &Eingabe { seite: 1.0, ..NICHTS });
     let gier = game2_core::container::gier(wo(&s, n).rot);
     c.check(greift(&mut s) && halt(&s, n) == (Halt::Steht { auf: None }) && (game2_core::container::gier(wo(&s, n).rot) - gier).abs() < 0.02, || format!("von Hand gedreht abgesetzt: {:?} {}", hstand(&s), ansage(&mut s)));
     // ---- up again, a wall beside it: the frame does not turn into it

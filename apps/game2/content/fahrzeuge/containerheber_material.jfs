@@ -1,0 +1,7 @@
+// (Munster) Die Materialien, die der Containerheber über die des Geländestaplers hinaus hat (stapler_material.jfs): der Lack des Arms, die großen
+// Reifen, die Gleitflächen der Schüsse.
+let _defs = [
+  ["containerheber_arm_lack", {texture: "armor_paint", color: "#5f6442", tile: 2.6, wear: 0.36, seed: 680}],
+  ["containerheber_schuss", {texture: "armor_paint", color: "#4d5138", tile: 1.8, wear: 0.50, seed: 681}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

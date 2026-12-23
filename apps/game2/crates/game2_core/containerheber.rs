@@ -53,6 +53,8 @@ const DREHWEIT: f64 = 7.15;
 const SITZ: [f64; 2] = [3.4, 0.35];
 /// with a load it goes at this share of its speed
 const LANGSAM: f64 = 0.45;
+/// how high the frame's beams stand over its underside
+const RAHMEN_HOCH: f64 = 0.42;
 
 /// boom and frame: the joints, their reach
 #[derive(Clone, Debug, PartialEq)]
@@ -75,7 +77,7 @@ pub struct Greifbau {
     lang: f64,
     hoch: f64,
     /// from that joint down to the frame's underside
-    haengt: f64,
+    pub haengt: f64,
     /// what it lifts (kg), where its front ends (z), where it carries the top of a load [y, z], how high its frame is over a rack's underside
     pub traegt: f64,
     pub vorn: f64,
@@ -83,6 +85,9 @@ pub struct Greifbau {
     pub pritsche: f64,
     /// each joint's stops, in the order of `Stellung`
     grenzen: [[f64; 2]; 7],
+    /// the boom from behind: where each section ends drawn in, how deep its underside is there, in the boom's own frame [z, y]; half its width
+    arm_unten: [[f64; 2]; 3],
+    arm_breit: f64,
 }
 
 /// boom, sections, tilt along, tilt across, turn, shift along the frame, across it
@@ -101,11 +106,19 @@ impl Greifbau {
         let stufen = 1.0 + gelenke.iter().filter(|g| g.wie == Some(teleskop)).count() as f64;
         grenzen[1] = grenzen[1].map(|x| x * stufen);
         let [_, _, neigung, wiege, drehen, schieben, quer] = j;
+        let mut arm_unten = [[0.0; 2]; 3];
+        let v = w.get("arm_unten").and_then(|v| v.liste()).unwrap_or(&[]);
+        if v.len() != 3 {
+            return Err("GREIFER: arm_unten: drei Schüsse [z, y] erwartet".into());
+        }
+        for (a, v) in arm_unten.iter_mut().zip(v) {
+            *a = v.zahlen::<2>().ok_or("GREIFER: arm_unten: [z, y] erwartet")?;
+        }
         Ok(Greifbau {
             ausleger, teleskop, stufen, neigung, wiege, drehen, schieben, quer,
             riegel: k("riegel")?, arm: k("arm")?, klemme: k("klemme")?,
             lager: [l.y, l.z], lang: kopf[1] - l.z, hoch: kopf[0] - l.y,
-            haengt: z("haengt")?, traegt: z("traegt")?, vorn: z("vorn")?, fahrt, pritsche: z("pritsche")?, grenzen,
+            haengt: z("haengt")?, traegt: z("traegt")?, vorn: z("vorn")?, fahrt, pritsche: z("pritsche")?, grenzen, arm_unten, arm_breit: z("arm_breit")?,
         })
     }
 
@@ -128,6 +141,25 @@ impl Greifbau {
 
     pub fn geht(&self, s: &Stellung) -> bool {
         s.iter().zip(&self.grenzen).all(|(x, g)| *x >= g[0] - 1e-9 && *x <= g[1] + 1e-9)
+    }
+
+    /// whether the boom would lie on its own frame (or on what hangs there): one end of it points back under the boom, and that is too steep
+    fn arm_liegt_auf(&self, l: &Iso, s: &Stellung, last: bool) -> bool {
+        let (c, n, je) = (cos(s[0]), sin(s[0]), s[1] / self.stufen);
+        let drin = |x: f64, y: f64, z: f64| {
+            let p = l.transform_point(Vec3::new(x, y, z));
+            if p.x.abs() > self.arm_breit {
+                return false;
+            }
+            let (y, z) = (p.y - self.lager[0], p.z - self.lager[1]);
+            let (y, z) = (y * c - z * n, y * n + z * c);
+            self.arm_unten.iter().enumerate().find(|(i, q)| z < q[0] + *i as f64 * je).is_some_and(|(_, q)| y > q[1] - 0.02)
+        };
+        (-12..=12).any(|i| {
+            let e = i as f64 / 12.0;
+            drin(0.70, RAHMEN_HOCH, e * LANG) || drin(-0.70, RAHMEN_HOCH, e * LANG) || drin(e * BREIT, RAHMEN_HOCH, LANG) || drin(e * BREIT, RAHMEN_HOCH, -LANG)
+                || last && (drin(BREIT, 0.0, e * LANG) || drin(-BREIT, 0.0, e * LANG))
+        })
     }
 
     fn setzen(&self, gelenke: &mut [f64], s: &Stellung) {
@@ -343,6 +375,7 @@ const DRIN: &str = "Da ist noch jemand drin.";
 const OFFEN: &str = "Die Türen sind noch offen.";
 const SCHWER: &str = "Zu schwer für diesen Wagen.";
 const REICHT: &str = "So weit reicht der Arm nicht.";
+const AUF_IHM: &str = "Der Arm käme auf den Rahmen: weiter weg oder quer davor.";
 const NAH: &str = "Zu nah am Wagen: erst weiter hinaus.";
 const ARBEITET: &str = "Der Heber arbeitet: V hält an, B kehrt um.";
 const STOESST: &str = "Der Rahmen stößt an: erst heben (B).";
@@ -372,9 +405,18 @@ impl Gefecht {
         Some((voll.mul(&Iso::at(Vec3::new(0.0, y, z))), leer, f))
     }
 
-    /// the way between the bare frame at `a` and the load carried at `z`, over the load at rest there
+    /// the way between the bare frame at `a` and the load carried at `z`, over the load at rest there; where the boom would come down on the frame as
+    /// that turns on its way out, it turns further out first
     #[allow(clippy::too_many_arguments)]
-    fn strecke(&self, sim: &Simulation, k: usize, was: Was, (ruhe, fuesse): (Iso, [f64; 4]), worauf: Worauf, leer: Iso, a: Griff, z: Griff, last: Option<Iso>) -> Result<Strecke, Fehlt> {
+    fn strecke(&self, sim: &Simulation, k: usize, was: Was, liegt: (Iso, [f64; 4]), worauf: Worauf, leer: Iso, a: Griff, z: Griff, last: Option<Iso>) -> Result<Strecke, Fehlt> {
+        match self.strecke_so(sim, k, was, liegt, worauf, leer, a, z, last, false) {
+            Err(Fehlt { grund: Some(AUF_IHM), .. }) => self.strecke_so(sim, k, was, liegt, worauf, leer, a, z, last, true),
+            s => s,
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn strecke_so(&self, sim: &Simulation, k: usize, was: Was, (ruhe, fuesse): (Iso, [f64; 4]), worauf: Worauf, leer: Iso, a: Griff, z: Griff, last: Option<Iso>, aussen: bool) -> Result<Strecke, Fehlt> {
         let b = &self.panzer[k].bau;
         let Some(g) = &b.greifer else { return Err(Fehlt::default()) };
         let nein = |grund| Fehlt { grund: Some(grund), ..Fehlt::default() };
@@ -433,6 +475,13 @@ impl Gefecht {
         let oben = Punkt { ort: auf_ihm.ort + hoch, kippt: Quat::IDENTITY, ..auf_ihm };
         let y = anfang.ort.y.max(oben.ort.y);
         weiter(&mut p, Punkt { ort: Vec3::new(anfang.ort.x, y, anfang.ort.z), ..anfang }, LEER);
+        if aussen {
+            let q = leer.inverse_transform_point(oben.ort);
+            let w = leer.transform_point(Vec3::new(0.0, q.y, q.z.max(DREHWEIT)));
+            let w = Vec3::new(w.x, y, w.z);
+            weiter(&mut p, Punkt { ort: w, ..anfang }, LEER);
+            weiter(&mut p, Punkt { ort: w, ..oben }, LEER);
+        }
         weiter(&mut p, Punkt { ort: Vec3::new(oben.ort.x, y, oben.ort.z), ..oben }, LEER);
         weiter(&mut p, oben, LEER);
         let t0 = p[p.len() - 1].zeit;
@@ -467,8 +516,12 @@ impl Gefecht {
         for i in 0..=80 {
             let t = t4 * i as f64 / 80.0;
             let (l, d) = s.griff(b, t);
-            if !g.geht(&g.stellung(&l, d)) {
+            let s = g.stellung(&l, d);
+            if !g.geht(&s) {
                 return Err(nein(REICHT));
+            }
+            if g.arm_liegt_auf(&l, &s, t > t2) {
+                return Err(nein(AUF_IHM));
             }
             if t > t2 && ecken(&l) < g.vorn {
                 return Err(nein(NAH));
@@ -1050,8 +1103,12 @@ impl Gefecht {
     /// whether the frame can go there with what it carries
     #[allow(clippy::too_many_arguments)]
     fn griff_frei(&self, sim: &Simulation, k: usize, g: &Greifbau, n: Option<usize>, alt: &Griff, neu: &Griff, selbst: bool) -> Option<&'static str> {
-        if !g.geht(&g.stellung(&neu.iso(), neu.dreh)) {
+        let s = g.stellung(&neu.iso(), neu.dreh);
+        if !g.geht(&s) {
             return Some(REICHT);
+        }
+        if g.arm_liegt_auf(&neu.iso(), &s, n.is_some()) {
+            return Some(AUF_IHM);
         }
         let l = self.panzer[k].lage(sim);
         // (a little ahead in the way it goes)
