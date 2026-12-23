@@ -5961,7 +5961,9 @@ Auf jeder Seite muss gut ein halber Meter aufliegen. Liegt ein Ende nicht auf, f
 des Waldes ringsum) und sagt je Bild, was die Fläche rührt: Rümpfe, Räder, Ketten, Schwimmer, Einschläge, der Wind eines Rotors. Schilf ist eine achte Pflanzenart, die nur in einem Band um den Spiegel wächst.
 Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stadt bekommt nichts davon.
 
-@@KOSTEN@@
+**Was es kostet** (RTX 2070 SUPER, 1080p, GPU, Median von 180 Bildern): das Wasser selbst am Ufer 1,7 ms, am Graben 1,5, im Wald 0,8, aus 30 m Höhe 1,3, aus der Luft 0,6; ein ganzes Bild am Ufer 9,3 ms.
+Abseits des Flusses, abwechselnd mit dem Stand davor gemessen, je zweimal, der bessere Wert: Heide am Boden 8,6 -> 9,2 ms (0,25 davon die Pflanzen), Heide weit 7,3 -> 7,6, Hof 6,3 -> 6,3, Gefecht nach 73 s
+10,9 -> 11,6. Auf der Karte sind es am Hof 53 MB mehr (3.918 -> 3.971), im Gefecht 119. Die Stadt kostet so viel wie vorher (6,1 und 5,8 ms am Markt), ihre Summen sind dieselben.
 
 **Geprüft** in `--test fluss` (14 Teile, je einzeln mit `--teil NAME`, die Brückenleger mit `--art NAME`), im Fensterskript `fluss` und in `render3dtest --test water` und `plants`. Bilder: `--munster-bilder DIR --nur fluss`
 (`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
