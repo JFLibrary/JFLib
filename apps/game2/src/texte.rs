@@ -1535,6 +1535,7 @@ pub const FENSTER: &[&str] = &[
     "obenauf setzen",
     "auf den Boden",
     "gewählter Hebel",
+    "Hebel: hoch, weit",
     "Rahmen drehen",
     "greifen, absetzen",
     "aufnehmen, absetzen, anhalten",

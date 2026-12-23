@@ -225,8 +225,8 @@ pub fn ecke(h: &mut Hud, s: &Spiel) -> bool {
             let Some(a) = l.n.map(|n| &g.aufsaetze.alle[n]) else { return true };
             let q = p.lage(&s.sim).inv_mul(&a.lage);
             let ende = p.bau.greifer.as_ref().map(|k| k.vorn).or(p.bau.hakenarm.as_ref().map(|k| k.walze[1])).unwrap_or(0.0);
-            von_oben(h, x + 22.0, y + 72.0, 118.0, hoch - 88.0, &q, ende, l.heber, f);
-            let (zx, zb) = (x + 156.0, b - 156.0 - 22.0);
+            von_oben(h, x + 22.0, y + 72.0, 98.0, hoch - 88.0, &q, ende, l.heber, f);
+            let (zx, zb) = (x + 134.0, b - 134.0 - 22.0);
             // (the way the driver has to go, and as far as the bar is: from the vehicle's end to its nearest edge)
             let halb = |w: f64| LANG * physics::math::cos(w).abs() + BREIT * physics::math::sin(w).abs();
             let ab = if l.heber { q.pos.z - halb(gier(q.rot)) - ende } else { ende - q.transform_point(BUEGEL_ORT).z };
@@ -330,7 +330,7 @@ pub fn tasten(s: &Spiel, p: &Panzer) -> Option<(&'static str, Vec<Griff>, Vec<Gr
     }
     let g = s.gefecht.as_ref()?;
     if heber && hand(g) {
-        let v = alloc::vec![Griff::neu("W S", "RT LT", "gewählter Hebel"), Griff::neu("1", "kreuz-h", "heben, senken"), Griff::neu("2", "kreuz-h", "aus, ein"), Griff::neu("A D", "LS", "Rahmen drehen"), griff(V, "greifen, absetzen"), griff(B, "wieder fahren")];
+        let v = alloc::vec![Griff::neu("W S", "RT LT", "gewählter Hebel"), Griff::neu("1 2", "kreuz-h", "Hebel: hoch, weit"), Griff::neu("A D", "LS", "Rahmen drehen"), griff(V, "greifen, absetzen"), griff(B, "wieder fahren")];
         return Some((" rahmen", v.clone(), v));
     }
     let v = alloc::vec![griff(V, "aufnehmen, absetzen, anhalten"), griff(B, if heber { "Rahmen von Hand, umkehren" } else { "umkehren; verzurren" })];

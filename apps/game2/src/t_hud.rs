@@ -505,10 +505,12 @@ fn container(c: &mut Ctx, b: &mut Buehne) -> Result<(), String> {
         lauf(s, 30, &ruhe);
     };
     sehen(c, "Container-LKW vor einem Container", &mut |s| hinein(s, lkw), &["Container", "2,4 t", "Abstand", "Seite", "Winkel", "Der Haken passt.", "aufnehmen"]);
-    sehen(c, "Container-LKW nimmt auf", &mut |s| { s.tick(&V); lauf(s, 60 * 5, &ruhe) }, &["Der Haken greift", "anhalten", "wieder absetzen"]);
+    let greift = |s: &Spiel| matches!(s.gefecht.as_ref().and_then(|g| g.hakenstand(&s.sim)), Some(game2_core::hakenlader::Hakenstand::Geht { was: "Der Haken greift", .. }));
+    sehen(c, "Container-LKW nimmt auf", &mut |s| { s.tick(&V); while !greift(s) && s.takt % 6000 != 0 { s.tick(&ruhe) } }, &["Der Haken greift", "anhalten", "wieder absetzen"]);
     sehen(c, "Container-LKW angehalten", &mut |s| { s.tick(&V); lauf(s, 60, &ruhe) }, &["angehalten", "weiter"]);
     sehen(c, "Container-LKW beladen", &mut |s| { s.tick(&V); lauf(s, 60 * 40, &ruhe) }, &["Hier kann er stehen.", "absetzen"]);
-    sehen(c, "Containerheber leer", &mut |s| hinein(s, heber), &["Greifrahmen", "leer", "hebt bis 24,0 t"]);
+    sehen(c, "Containerheber weit vor einem Container", &mut |s| hinein(s, heber), &["Container, Kisten", "noch ", "Näher heran."]);
+    sehen(c, "Containerheber leer", &mut |s| { crate::t_anhaenger::hinsetzen(s, heber, Vec3::new(160.0, 12.1, 820.0), 0.0); lauf(s, 60, &ruhe) }, &["Greifrahmen", "leer", "hebt bis 24,0 t"]);
     sehen(c, "Containerheber vor einem Container", &mut |s| { let _ = crate::t_containerplatz::stellen(s, 4); }, &["Container, Kisten", "7,8 t", "Der Rahmen passt.", "aufnehmen"]);
     sehen(c, "Containerheber hebt", &mut |s| { s.tick(&V); lauf(s, 60 * 6, &ruhe) }, &["anhalten"]);
     sehen(c, "Containerheber trägt", &mut |s| lauf(s, 60 * 60, &ruhe), &["Hier kann er stehen.", "absetzen", "von Hand"]);
