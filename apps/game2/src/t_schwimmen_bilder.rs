@@ -179,7 +179,7 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
     if f.will("schwimmen_sinkt") {
         stellen(&mut st.s, 33)?;
         let mut n = 0;
-        while st.s.panzer().is_some_and(|p| p.wasser.rumpf.voll < 0.24) && n < 60 * 240 {
+        while st.s.panzer().is_some_and(|p| p.wasser.rumpf.voll < 0.16) && n < 60 * 240 {
             st.s.tick(&RUHE);
             n += 1;
         }
@@ -187,7 +187,9 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
             st.tick(&RUHE, zeit())?;
         }
         let l = lage(&st.s);
-        f.von(&mut st, "schwimmen_sinkt", l.transform_point(Vec3::new(-8.0, 4.0, 8.0)), l.pos, 56.0)?;
+        let mut auge = l.transform_point(Vec3::new(-7.0, 0.0, 7.0));
+        auge.y = SPIEGEL + 2.6;
+        f.von(&mut st, "schwimmen_sinkt", auge, Vec3::new(l.pos.x, SPIEGEL, l.pos.z), 56.0)?;
     }
     Ok(f.fehler)
 }
