@@ -26,3 +26,14 @@ pub fn hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
         }
     }
 }
+
+/// (the window script: `cmd 36 N`) where the player stands on foot beside the N-th of them (its driver's door; 10 more: a good metre behind it), what
+/// he looks at
+pub fn stellen(s: &Spiel, n: usize) -> Option<(Vec3, Vec3)> {
+    let g = s.gefecht.as_ref()?;
+    let art = WAGEN.get(n % 10)?.0;
+    let p = g.panzer.iter().find(|p| p.bau.art == art)?;
+    let (l, m, h) = (p.lage(&s.sim), p.bau.mitte, p.bau.halb);
+    let (o, z) = if n < 10 { (Vec3::new(h.x + 1.3, 0.0, p.bau.sehschlitz.z), p.bau.sehschlitz) } else { (Vec3::new(-0.2, 0.0, m.z - h.z - 1.1), Vec3::new(0.0, 1.6, m.z - h.z)) };
+    Some((l.transform_point(o), l.transform_point(z)))
+}

@@ -127,6 +127,8 @@ pub const CMD_HECK: u32 = 32;
 pub const CMD_ANZEIGE: u32 = 33;
 /// (Munster) the scout car Fennek and the player, as t_mast_bilder::stellen puts them
 pub const CMD_FENNEK: u32 = 34;
+/// (Munster) on foot at an ambulance or the two-axle lorry, as sanplatz::stellen puts the player (0 to 3: beside it, 10 more: at its rear)
+pub const CMD_SANITAET: u32 = 36;
 /// (military round 3) on foot at that lane of the infantry's range (8: the launchers'), looking down it; the eye put on its nearest target up at
 /// that distance (Spiel::ziel_auf); the time of day of that number (Tageszeit::ALLE); the exercise at that lane begun or ended
 pub const CMD_SCHIESSBAHN: u32 = 95;
@@ -2556,6 +2558,13 @@ impl App for App2 {
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;
                 }
+                ui.focus(ID_VIEW);
+            }
+            CMD_SANITAET if self.scripted => {
+                let hin = self.spiel.as_ref().and_then(|s| crate::sanplatz::stellen(s, arg as usize));
+                let Some((o, ziel)) = hin else { panic!("cmd {id} {arg}: geht nicht") };
+                self.beginn = None;
+                self.stelle(o, ziel);
                 ui.focus(ID_VIEW);
             }
             CMD_FENNEK if self.scripted => {
