@@ -835,10 +835,15 @@ impl Passanten {
 
     /// ... and which of m's ways it lies on
     fn voraus_auf(&self, m: &Passant) -> (Vec3, usize) {
+        self.voraus_bis(m, 4.5, false)
+    }
+
+    /// ... over a square at most `weit` ahead; `mitte`: there and on every other way so far, on the way's middle
+    fn voraus_bis(&self, m: &Passant, weit: f64, mitte: bool) -> (Vec3, usize) {
         let Some(st) = m.route.get(m.k as usize) else { return (m.ort, 0) };
         let n = &self.netz;
         let platz = n.kanten[st.kante as usize].art == crate::wege::Wegart::Platz;
-        let mut rest = if platz { 4.5 } else { 1.2 + 0.9 * m.wer.tempo };
+        let mut rest = if platz || mitte { weit } else { 1.2 + 0.9 * m.wer.tempo };
         let (mut k, mut s, mut st) = (m.k as usize, m.s, *st);
         let mut am_ende = false;
         loop {
@@ -863,7 +868,7 @@ impl Passanten {
         // to the right of where it goes (z grows to the south: right of (dx, dz) is (-dz, dx))
         let vz = if st.vor { 1.0 } else { -1.0 };
         let (rx, rz) = (-l.dz * vz, l.dx * vz);
-        let quer = if am_ende {
+        let quer = if am_ende || mitte {
             0.0
         } else if platz {
             (m.wer.seite * 2.0 - 1.0) * (l.frei * 0.8).min(3.0)
@@ -871,6 +876,27 @@ impl Passanten {
             (0.15 + m.wer.seite * 0.9).min(l.frei * 0.85)
         };
         (l.ort + Vec3::new(rx * quer, 0.0, rz * quer), k)
+    }
+
+    /// where one goes who does not get on: a corner of the free ground may lie between it and the point far ahead (a passage between
+    /// two stalls that begins beside a square: one stands at the square's edge and leans against the stall).  Then a nearer point it
+    /// can go to straight; after half a second at that edge along the way's middle, until it gets on again
+    fn um_die_ecke(&self, m: &Passant) -> Vec3 {
+        let weit = self.voraus(m);
+        let Some(st) = m.route.get(m.k as usize).filter(|_| m.fest > 0) else { return weit };
+        let frei = |z: &Vec3| {
+            let (dx, dz) = (z.x - m.ort.x, z.z - m.ort.z);
+            let d = sqrt(dx * dx + dz * dz);
+            // (one it stands at already leads nowhere)
+            let l = d.max(0.5);
+            d > 0.2 && [0.15, 0.3, 0.5].iter().all(|d| self.raum(m, Vec3::new(m.ort.x + dx * d / l, m.ort.y, m.ort.z + dz * d / l)).luft > -0.02)
+        };
+        let am_rand = m.fest > 30 && self.raum(m, m.ort).luft < 0.3;
+        if !am_rand && frei(&weit) {
+            return weit;
+        }
+        let naeher = [(1.6, false), (0.7, false), (0.7, true), (0.3, true)];
+        naeher[if am_rand { 2 } else { 0 }..].iter().map(|w| self.voraus_bis(m, w.0, w.1).0).find(frei).unwrap_or_else(|| self.netz.lage_flach(st.kante, m.s).ort)
     }
 
     /// does a narrow piece of pavement begin just ahead with somebody in it who comes toward m (or about to enter it from the
@@ -2140,7 +2166,7 @@ impl Teil for Passanten {
                 [0.0; 2]
             } else {
                 let ziel = match m.tun {
-                    Tun::Geht => self.umweg(m, self.voraus(m), &g),
+                    Tun::Geht => self.umweg(m, self.um_die_ecke(m), &g),
                     Tun::Ab => {
                         // (round what stands in the way there: the player's car at the kerb)
                         let z = &self.netz.ziele[m.her as usize];

@@ -447,18 +447,18 @@ fn vorlagen(c: &mut Ctx) {
     let b = Baum::neu(&d);
     let neben = (0..=22).map(|i| 1.0 + i as f32).map(|x| b.treffer([x, 5.0, 0.03], [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).map_or(9.0, |h| (5.0 - h.t - tief(x)).abs())).fold(0.0, f32::max);
     c.check(neben < 0.018, || format!("vorlagen: Schienen durch eine Senke liegen bis zu {neben} m neben ihr"));
-    // a yard cut along the grid of the heights, a bed 2 cm high on some of its pieces: the bed is not kept, the yard under it is
+    // a yard cut along the grid of the heights under two beds with 10 cm between them, where no ray of its pieces begins: the yard is there
     let mut hof = Teil { grob: schiene, ..Teil::default() };
     for (i, k) in (0..8).flat_map(|i| (0..8).map(move |k| (i as f32, k as f32))) {
         let n = hof.p.len() as u32;
         hof.p.extend([[i, 0.0, k], [i, 0.0, k + 1.0], [i + 1.0, 0.0, k + 1.0], [i + 1.0, 0.0, k]]);
         hof.d.extend([0, 1, 2, 0, 2, 3].map(|q| n + q));
     }
-    let h = huelle(&[hof, kiste([2.3, -0.013, 2.4], [5.8, 0.017, 6.3])], &crate::kollision::MASSE, &Grund::default());
+    let h = huelle(&[hof, kiste([2.0, -0.02, 2.0], [3.42, 0.12, 6.0]), kiste([3.52, -0.02, 2.0], [5.0, 0.12, 6.0])], &crate::kollision::MASSE, &Grund::default());
     let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
     let b = Baum::neu(&d);
     let leer = (0..1600).map(|i| [0.11 + 0.2 * (i % 40) as f32, 5.0, 0.107 + 0.2 * (i / 40) as f32]).filter(|&o| b.treffer(o, [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).is_none()).count();
-    c.check(leer == 0 && h.huelle.len() == 1, || format!("vorlagen: der Hof unter einem Beet hat an {leer} von 1600 Stellen ein Loch ({} Körper)", h.huelle.len()));
+    c.check(leer == 0 && h.huelle.len() == 3, || format!("vorlagen: der Hof zwischen zwei Beeten hat an {leer} von 1600 Stellen ein Loch ({} Körper)", h.huelle.len()));
     // a coping 12 cm high around a corner, in five pieces, one of them the bend: no floor inside it
     let mut kante = Teil::default();
     let mut dazu = |t: Teil| {
@@ -557,6 +557,30 @@ fn gelaende(c: &mut Ctx, g: &Geo) {
     let bild = |g: Geo, grund: &Grund| crate::fern::bauen(g, &[], ort(), &tx, img_dds::BCQ_NORMAL, true, grund).map(|f| (f.zelle.counts().instance_triangles, f.bild().map(|b| b.0)));
     let (unten, oben) = (bild(g.clone(), &Grund::default()), bild(hoch, &zwanzig));
     c.check(unten.is_ok() && unten == oben, || format!("gelaende: der Stellvertreter am Boden {unten:?}, 20 m höher {oben:?}"));
+    // ---- a tree's low clump of leaves is no wall, a hedge is one, also up the hill
+    let kasten = |name: &str, stoff: u32, lo: P, hi: P| {
+        let mut p = GeoPart { name: String::from(name), material: stoff, ..GeoPart::default() };
+        p.positions = (0..8).map(|i| [if i & 1 == 0 { lo[0] } else { hi[0] }, 20.0 + if i & 2 == 0 { lo[1] } else { hi[1] }, if i & 4 == 0 { lo[2] } else { hi[2] }]).collect();
+        (p.normals, p.uvs) = (vec![[0.0, 1.0, 0.0]; 8], vec![[0.0; 2]; 8]);
+        p.indices = vec![0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5];
+        p
+    };
+    let stoff = |name: &str, texture: &str| GeoMaterial { name: String::from(name), color: [0.5; 3], alpha: 1.0, metallic: 0.0, roughness: 0.8, texture: String::from(texture) };
+    let garten = Geo {
+        name: String::from("garten"),
+        materials: vec![stoff("laub", "tex foliage color=#3e5d25"), stoff("rinde", "tex bark color=#3e3525"), stoff("hof", "")],
+        parts: vec![kasten("hof", 2, [0.0, -0.2, 0.0], [32.0, 0.0, 32.0]), kasten("laub", 0, [4.0, 1.2, 4.0], [7.0, 3.5, 7.0]), kasten("stamm", 1, [5.3, 0.0, 5.3], [5.7, 1.4, 5.7]), kasten("hecke", 0, [14.0, 0.0, 4.0], [17.0, 1.5, 7.0])],
+        skinned: 0,
+    };
+    let frei = crate::kollision::bauen_auf(&garten, None, id, &o, &[], &zwanzig).map(|(d, _)| match d.colliders.first().map(|c| &c.shape) {
+        Some(ColliderShape::Mesh { positions, indices, .. }) => {
+            let t: Vec<Dreieck> = indices.chunks_exact(3).map(|i| [i[0], i[1], i[2]].map(|k| positions[k as usize])).collect();
+            let b = Baum::neu(&t);
+            [[4.5f32, 1.4], [5.5, 0.8], [15.5, 1.4]].map(|[x, y]| b.treffer([x, 20.0 + y, 12.0], [0.0, 0.0, -1.0], 0.0, 10.0, &|_| true).map_or(10.0, |h| h.t))
+        }
+        _ => [0.0; 3],
+    });
+    c.check(matches!(frei, Ok([laub, stamm, hecke]) if laub == 10.0 && (stamm - 6.3).abs() < 0.1 && (hecke - 5.0).abs() < 0.2), || format!("gelaende: bis zum Laub eines Baums, zum Stamm, zur Hecke {frei:?} m"));
     // ---- a slope across the border of two blocks, each plate cut along the grid of the heights; the right one has a corner on the
     // border that the left one has not
     let hang = |krumm: f64| feld(33, move |x: f64, z: f64| 6.0 + 0.05 * x + krumm * (z - 14.0) * (z - 14.0));

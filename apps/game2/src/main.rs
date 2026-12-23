@@ -161,6 +161,7 @@ mod t_fahrten;
 mod t_schicht;
 mod t_tag;
 mod t_gelaende;
+mod t_rundgang;
 mod t_grenzen;
 mod t_hud;
 mod t_kamera;
@@ -286,12 +287,12 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "nebel", "raeumen", "kaserne", "visiere", "hud"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "rundgang", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "nebel", "raeumen", "kaserne", "visiere", "hud"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
     ("wege", include_str!("../tests/check_wege.uis"), &["kapitel", "fahrten"]),
-    ("gelaende", include_str!("../tests/check_gelaende.uis"), &["tal", "gelaende"]),
+    ("gelaende", include_str!("../tests/check_gelaende.uis"), &["tal", "gelaende", "rundgang"]),
     ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
     ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud"]),
@@ -320,6 +321,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "grenzen" => t_grenzen::run(&mut c),
             // (terrain wave) the town's hills and what moves on them
             "gelaende" => t_gelaende::run(&mut c),
+            "rundgang" => t_rundgang::run(&mut c),
             // ((before wave 5, S33) a freshly baked cell in the running game)
             "tausch" => t_tausch::run(&mut c),
             // (wave 5)

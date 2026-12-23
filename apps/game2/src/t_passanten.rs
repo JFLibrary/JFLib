@@ -597,6 +597,8 @@ fn tempo(c: &mut Ctx, netz: &Arc<Netz>) {
         .collect();
     c.note(&format!("Tempo der Gehenden gegen ihr eigenes, {} s am Markt: {}", takte / 60, zeilen.join("; ")));
     fest.sort_by_key(|f| core::cmp::Reverse(f.0));
+    // (between the stalls they squeeze past each other or turn back after some seconds; nobody leans against a stall for a minute)
+    c.check(fest[0].0 < 30 * 60, || format!("jemand kommt am Markt {:.0} s nicht weiter: {}", fest[0].0 as f64 * DT, fest[0].1));
     c.note(&format!("am Markt kommen am längsten nicht weiter: {}", fest.iter().take(4).map(|f| format!("{:.0} s {}", f.0 as f64 * DT, f.1)).collect::<Vec<_>>().join("; ")));
     // (as fast over the ground at every distance as near the focus; far away nobody stands still between its steps, nobody leaps)
     let grund = |k: usize| summe[k][1] / summe[k][2].max(1e-9);
