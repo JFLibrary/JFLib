@@ -179,6 +179,8 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
             [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)].iter().any(|d| matches!(t.werk.stadt(x + d.0, z + d.1), None | Some(tal::LAND | tal::FELD | tal::FLUSS)))
         })
     };
+    // (the river's bed between its quay walls: up to 5 m under the town)
+    let am_wasser = |x: f64, z: f64| tal.as_ref().is_some_and(|t| [(0.0, 0.0), (1.5, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.0, -1.5)].iter().any(|d| t.werk.stadt(x + d.0, z + d.1) == Some(tal::FLUSS)));
     let mut vom_tal = 0u32;
     // (what the plan has where there is none: [built, land, roadway, river, field, railway], places)
     let mut wo = [0u32; 6];
@@ -195,7 +197,7 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
     }
     let s = welt.koll.cell_size;
     let f = Filter::mask(EBENE_WELT);
-    let (mut n, mut fehlt) = (0u32, Vec::new());
+    let (mut n, mut fehlt, mut zugedeckt) = (0u32, Vec::new(), Vec::new());
     for pc in &welt.koll.cells {
         let (ox, oz) = (pc.id.x as f64 * s, pc.id.z as f64 * s);
         for k in 0..64 {
@@ -205,9 +207,17 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
                 let (x, z) = (ox + bei(i), oz + bei(k));
                 n += 1;
                 let y = sim.world().ray_cast(Vec3::new(x, 60.0, z), Vec3::new(0.0, -1.0, 0.0), 200.0, &f).map(|(_, h)| h.point.y);
-                if y.is_none() && traegt(x, z) {
+                // (what the town has built lies on the valley's ground, nowhere under it)
+                if let (Some(t), Some(y)) = (&tal, y) {
+                    let (i, k) = ((x + 4096.0) as i64 - 4096, (z + 4096.0) as i64 - 4096);
+                    if matches!(t.werk.stadt(x, z), Some(tal::GEBAUT | tal::FAHRBAHN | tal::BAHN)) && [(0, 0), (1, 0), (0, 1), (1, 1)].iter().all(|d| t.bild(0, i + d.0, k + d.1).h as f64 > y + 0.05) {
+                        zugedeckt.push((x, z, y));
+                    }
+                }
+                // (over the tunnel the ballast lies deep below the ground)
+                if y.is_none() && traegt(x, z) || tal.as_ref().is_some_and(|t| z < tal::PORTAL_Z[0].0 && (x - t.werk.gleis(z).0).abs() < 8.0) {
                     vom_tal += 1;
-                } else if y.is_none_or(|y| y - gelaende.hoehe(x, z) < -4.0) {
+                } else if y.is_none_or(|y| y - gelaende.hoehe(x, z) < if am_wasser(x, z) { -6.0 } else { -4.0 }) {
                     fehlt.push((x, z, y));
                     if let Some(a) = tal.as_ref().and_then(|t| t.werk.stadt(x, z)) {
                         wo[a as usize] += 1;
@@ -217,6 +227,7 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
         }
     }
     c.note(&format!("die ganze Welt: {} Blöcke, {dreiecke} Dreiecke, {:.0} MB Kollision; {n} Strahlen, {vom_tal} mal trägt das Tal, {} ohne Boden", welt.koll.cells.len(), bytes as f64 / 1e6, fehlt.len()));
+    c.check(zugedeckt.is_empty(), || format!("das Tal liegt an {} Stellen über dem, was die Stadt gebaut hat, zuerst {:?}", zugedeckt.len(), &zugedeckt[..zugedeckt.len().min(8)]));
     c.check(fehlt.is_empty(), || format!("kein Boden an {} Stellen (gebaut, Land, Fahrbahn, Fluss, Feld, Bahn: {wo:?}), zuerst {:?}", fehlt.len(), &fehlt[..fehlt.len().min(8)]));
     Ok(())
 }
