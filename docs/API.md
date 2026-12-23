@@ -23424,7 +23424,10 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   (GAME2 L2) the texture arrays and the meshes' pools made as small as what they hold and an eighth more (4 layers, 64 Ki
   elements at least): for a world that puts up all it draws at once and keeps it (game 2's training area), where growing
   by doubling left up to half of each empty.  Each that shrinks is made anew, what it holds copied on the GPU (ids, layers
-  and places stay); what comes beyond the room grows it again as before.  -> bytes of GPU memory freed
+  and places stay); what comes beyond the room grows it again as before.  It waits for the GPU after each one, so that the
+  old one is gone before the next is made: without that nearly all of them were there twice for a moment (game 2's training
+  area: 4.8 GB, 7.1 GB while it trimmed), and a card of 8 GB had no room for it (the browser cannot wait: there they go
+  when its event loop comes).  -> bytes of GPU memory freed
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
   (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
@@ -25802,6 +25805,7 @@ water -- (GAME2, the river) still and running water of a scene with air (docs/RE
   w.look_around(&|x, z| tops_of_trees(x, z), 160.0);     how high woods and banks stand around, for what the picture does not show
   scene.set_water(Some(&w))?;
   each frame: scene.set_ripples(&[Ripple::new(at, 1.2, 0.8)])?;   what stirs it: hulls, wheels, shells, a rotor's wind
+  scene.set_water_dry(Some(&DryBox { .. }))?;            the inside of a hull that floats, for an eye in it: no surface there
 
 The surface is drawn over the finished picture of everything solid, before what is seen through (blended instances, smoke): a pass of its
 own that reads the depth buffer and a copy of the picture.  Only where there is water in the view does it cost anything.  The bed is the
@@ -25860,6 +25864,13 @@ The ripples are a field of cells around the eye that goes with it, stepped sixty
   - `look: WaterLook`
   - `detail: WaterDetail`
 
+- **`struct DryBox`**
+  (GAME2, what swims) a box without water in it: the inside of a hull that floats lower than its cabin's window sill, which the surface
+  would cut through.  The hull's own walls hide the box's sides: a little smaller than the hull it shows from outside nowhere
+  - `center: [f64; 3]` -- its middle (the world)
+  - `axes: [[f64; 3]; 3]` -- its axes, each of length 1, square to each other
+  - `half: [f64; 3]` -- half as long along each (m)
+
 **`impl Water`**
 
 - **`fn new(corner: [f64; 2], cell: f64, size: [u32; 2]) -> Water`**
@@ -25894,6 +25905,9 @@ RIPPLES_MAX: usize = 128
 - **`fn has_water(&self) -> bool`**
 - **`fn set_water_look(&mut self, l: &WaterLook) -> Result<()>`**
   (GAME2, the river) how the water looks from the next frame on (its map stays).  Invalid without water or for values out of range
+- **`fn set_water_dry(&mut self, b: Option<&DryBox>) -> Result<()>`**
+  (GAME2, what swims) where no water is drawn from the next frame on, None (at first): everywhere there is.  Invalid without water or for
+  a box that is none
 - **`fn set_ripples(&mut self, v: &[Ripple]) -> Result<()>`**
   (GAME2, the river) what stirs the water in the next frames (none at first): the nearest RIPPLES_MAX to the eye count.  Invalid for
   values out of range
@@ -84591,6 +84605,11 @@ target as the queries (checked by physicstest's checksums).
   false, and nothing changed, when the id is dead, the body is not dynamic or they are not valid.  The body stays where
   it is and every point of it keeps its velocity (its centre of mass moves in it, so [`Simulation::velocity`] is
   another point's from now on); it wakes.  A body with `fixed_rotation` keeps its rotation
+- **`fn set_shape(&mut self, id: BodyId, shape: Shape) -> bool`**
+  another shape for a body while the simulation runs (a lorry that takes a container onto its back) -> false, and
+  nothing changed, when the id is dead or the body moves and the shape is a mesh.  Its place, its velocity and its
+  mass stay ([`Simulation::set_mass`]); it wakes, and so does what touched it.  As [`World::set_shape`] it grows into
+  whatever is there: ask [`World::overlap`] first
 - **`fn is_awake(&self, id: BodyId) -> bool`**
   is it awake (a static body never is)
 - **`fn set_iso(&mut self, id: BodyId, iso: Iso) -> bool`**
