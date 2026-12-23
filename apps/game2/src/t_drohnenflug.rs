@@ -335,7 +335,7 @@ fn hindernis(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
         nah = nah.min(weit - flach(g.ort, o));
     }
     let g = von(s, nr)?;
-    c.check(g.zustand == Zustand::Fliegt && nah > 0.2 && g.schnell() < 1.0, || format!("vor der Wand in {weit:.0} m: {:?}, {nah:.2} m davor, {:.1} m/s, {:.1} m höher", g.zustand, g.schnell(), g.ort.y - o.y));
+    c.check(g.zustand == Zustand::Fliegt && nah > g.art().halb && g.schnell() < 1.0, || format!("vor der Wand in {weit:.0} m: {:?}, {nah:.2} m davor, {:.1} m/s, {:.1} m höher", g.zustand, g.schnell(), g.ort.y - o.y));
     s.panzer_zuruecksetzen();
     lauf(s, 5, &NICHTS);
     Ok(())
