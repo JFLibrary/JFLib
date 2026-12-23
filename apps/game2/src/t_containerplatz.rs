@@ -268,6 +268,24 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, will: &dyn Fn(&str) -> bool) -> 
     } else {
         auf_oder_ab(&mut st.s);
     }
+    // ---- a rack with pallets tied down on it, half way up (as beside a template: the rack tilted, the arm over it)
+    if will("container_pritsche_zieht") {
+        if st.s.gefecht.as_ref().is_some_and(|g| g.aufsaetze.auf_fahrzeug(w[0]).is_some()) {
+            auf_oder_ab(&mut st.s);
+        }
+        let [x, z, _] = PLAETZE[4].2;
+        hin(&mut st.s, w[0], c(x, 0.05, z - 9.3), 0.0);
+        st.s.tick(&V);
+        lauf(&mut st.s, 60 * 16, &NICHTS);
+        foto(st, "container_pritsche_zieht", c(x - 13.5, 2.6, z - 13.0), c(x, 2.1, z - 6.6), 56.0)?;
+        greift_zu_ende(&mut st.s);
+        lauf(&mut st.s, 60 * 20, &NICHTS);
+        foto(st, "container_pritsche_oben", c(x - 9.5, 3.2, z - 18.0), c(x, 1.8, z - 9.0), 52.0)?;
+        auf_oder_ab(&mut st.s);
+        let [x, z, gier] = WAGEN[0].1;
+        hin(&mut st.s, w[0], c(x, 0.05, z), gier);
+        auf_oder_ab(&mut st.s);
+    }
     // ---- on the heath, across a slope: where it stands on its feet
     if ["container_hang", "container_heide"].iter().any(|n| will(n)) {
         let mut best: Option<(f64, f64, f64, f64)> = None;
