@@ -680,7 +680,8 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
   soldiers' cloth and the leaves of the trees so.
 - **A model made elsewhere as parts** (`--vorlage A.glb --out ZIEL.cell [--ohne NAME,..] [--dreiecke N]`, `src/vorlage.rs`): the meshes of the
   glTF's nodes as groups of their names, small (positions, normals and uv quantized, about a fifth of the glTF); `--dreiecke` simplifies them
-  together, the surface off by the same everywhere. `--vorlage-bild A.png --out ZIEL.jxl --n 1024 [--art farbe|normal|orm] [--guete 90]
+  together, the surface off by the same everywhere (with `--farben A.png,B.png`, the materials' colour pictures, seams between like colours
+  may go). `--vorlage-bild A.png --out ZIEL.jxl --n 1024 [--art farbe|normal|orm] [--guete 90]
   [--putzen X,Y,B,H;..]` makes the pictures (JPEG XL; squares of the original lose their lettering, filled from their rims), with a .jxl it
   writes the PNG again. In a script `geom.parts(file, sum)` gives the parts `[{group, material, m}]` and
   `model.material(name, {pictures: "../ordner/name"})` wears `name_farbe/_normal/_orm.jxl` at their own size, whatever `--tex` says. Game 2's

@@ -4,7 +4,8 @@
 //
 // The game itself never shows the aiming soldier from outside (at the eye the camera is his eye), so nothing else shows whether the poses of
 // waffenhaltung.jfs hold in the game's own drawing: here the rules aim and only the picture's camera stands elsewhere.  soldat_NAME_BILD is
-// one picture (--nur soldat_mg5: one weapon's).
+// one picture (--nur soldat_mg5: one weapon's).  With --bench-detail what a frame costs with the weapon beside the camera and at the eye
+// (im_bild.rs): none of the places of --nur zeichnen shows one.
 
 use alloc::format;
 use alloc::string::String;
@@ -75,6 +76,9 @@ pub fn bilder(st: &mut Studio, dir: &str, w: u32, h: u32, will: &dyn Fn(&str) ->
             weiter(st, 60, e, m, blick)?;
             let img = st.bild_lesen(1)?;
             fehler += u32::from(!speichern(dir, &format!("soldat_{name}_{bild}"), &img, w, h));
+            if crate::flag("--bench-detail") && ["rechts", "auge"].contains(&bild) {
+                crate::im_bild::hier(&format!("soldat_{name}_{bild}"), &st.dev, &mut st.off, &mut st.sz, 90)?;
+            }
             Ok(())
         };
         foto(st, "gehalten", &ruhig, Some(&RECHTS))?;
