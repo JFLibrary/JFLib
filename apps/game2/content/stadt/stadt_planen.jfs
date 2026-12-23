@@ -822,6 +822,22 @@ fn _boden_bei(at) {
 /// was die Bäume eines Laufs taten: je Art wie viele, die kleinste Größe, die nicht gebauten
 let baum_stat = {arten: {}, orte: {}, s_min: 1.0, s_summe: 0.0, n: 0, weg: []}
 
+/// die Schneise im Schlosspark: von der Terrasse vor dem Tor (von) sieht man über Stadt und Tal, vom Chor der Stadtkirche (a) bis zur Alten
+/// Brücke (b); kein Baum steht darin oder näher als frei Meter an ihren Rändern
+let SCHNEISE = {von: [388.0, -317.0], a: [-190.0, -130.0], b: [0.0, 30.0], frei: 5.0}
+
+fn _in_schneise(p) {
+  let v = SCHNEISE.von
+  if p[0] >= v[0] || p[1] <= v[1] || p[0] < 200.0 { return false }
+  // (rechts von der Linie nach a, links von der nach b; der Abstand in Metern)
+  let seite = fn(q) {
+    let dx = q[0] - v[0]
+    let dz = q[1] - v[1]
+    return ((p[0] - v[0]) * dz - (p[1] - v[1]) * dx) / math.sqrt(dx * dx + dz * dz)
+  }
+  return seite(SCHNEISE.a) > -SCHNEISE.frei && seite(SCHNEISE.b) < SCHNEISE.frei
+}
+
 /// die Bäume im Bereich: seine Art nach dem Platz, so groß, wie der Platz erlaubt (pf.masse); die zu engen nennt der Lauf
 /// (baum_stat.weg).  [{t (der Baum des Plans), art, s, y}]
 fn baeume(b) {
@@ -834,6 +850,11 @@ fn baeume(b) {
     if grund == "water" || grund == "road" || grund == "rail" {
       print("${wer} bei ${wo}: auf ${grund}, nicht gebaut")
       baum_stat.weg.push({wer: wer, at: t.at, grund: "auf ${grund}"})
+      continue
+    }
+    if _in_schneise(t.at) {
+      print("${wer} bei ${wo}: in der Schneise vor dem Schloss, nicht gebaut")
+      baum_stat.weg.push({wer: wer, at: t.at, grund: "in der Schneise vor dem Schloss"})
       continue
     }
     let pl = _platz(t)

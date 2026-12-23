@@ -47,7 +47,8 @@ pub struct Grob {
     pub weit: f64,
     /// with these at any height
     pub immer: bool,
-    /// one walks on it: what of it looks up stays, whatever lies on it (a bed 2 cm thick covers it and is not kept itself: a hole)
+    /// one walks on it: what of it looks up stays, whatever lies on it (the rays of a small piece may all begin under two beds, and the
+    /// strip between them would be a hole)
     pub boden: bool,
 }
 
