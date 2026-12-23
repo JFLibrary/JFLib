@@ -40,6 +40,9 @@ pub struct Laderaum {
     /// that much less for every metre its high end sticks out aft of its middle: the tail's roof falls towards the back, and the load tips only
     /// once its middle is over the edge
     pub abfall: f64,
+    /// the hull's own limit where the tail's roof falls towards its end: so high at most, so much less for each metre its aft end lies behind its
+    /// middle (it leaves with that end tipping up into it; the drops of t_abwurf.rs measured it)
+    pub rumpf_abwurf: Option<[f64; 2]>,
     /// half the open tail's width where the ramp's edge lies in the air, and how much less it is for every metre a load's aft end sticks out behind its
     /// middle: a tail that narrows is too tight for what is long and wide (None: it is as wide as the hold)
     pub oeffnung: Option<[f64; 2]>,
@@ -83,6 +86,7 @@ pub const A400M: Laderaum = Laderaum {
     hoch: 3.78,
     hoch_abwurf: 3.78,
     abfall: 0.0,
+    rumpf_abwurf: None,
     oeffnung: None,
     decke: 5.32,
     rampe: [22.0, 36.0, 3.0, 0.07],
@@ -120,6 +124,7 @@ pub const C160: Laderaum = Laderaum {
     hoch: 2.95,
     hoch_abwurf: 2.95,
     abfall: 0.0,
+    rumpf_abwurf: Some([3.82, 0.65]),
     oeffnung: Some([1.5956, 0.141]),
     decke: 4.16,
     rampe: [14.0, 29.9, 2.1, 0.06],
@@ -157,6 +162,7 @@ pub const C130J: Laderaum = Laderaum {
     hoch: 2.74,
     hoch_abwurf: 2.74,
     abfall: 0.0,
+    rumpf_abwurf: Some([2.95, 0.40]),
     oeffnung: None,
     decke: 3.90,
     rampe: [15.5, 34.2, 1.55, 0.06],
@@ -195,6 +201,7 @@ pub const AN26: Laderaum = Laderaum {
     hoch: 1.85,
     hoch_abwurf: 0.85,
     abfall: 0.0,
+    rumpf_abwurf: None,
     oeffnung: None,
     decke: 3.25,
     rampe: [16.4, 40.3, 1.665, 0.06],
@@ -233,6 +240,7 @@ pub const IL_76MD: Laderaum = Laderaum {
     hoch: 3.30,
     hoch_abwurf: 2.45,
     abfall: 0.0,
+    rumpf_abwurf: None,
     oeffnung: None,
     decke: 5.45,
     rampe: [14.79, 30.75, 3.7, 0.07],
@@ -279,6 +287,7 @@ pub const C5: Laderaum = Laderaum {
     hoch: 4.05,
     hoch_abwurf: 3.60,
     abfall: 0.052,
+    rumpf_abwurf: None,
     oeffnung: None,
     decke: 6.65,
     rampe: [12.4, 23.9, 3.5, 0.07],
@@ -353,6 +362,7 @@ impl Laderaum {
         let turm = (b.dach + b.turm_mitte.y + b.turm_halb.y, b.mitte.z - (b.turm_z + b.turm_mitte.z - b.turm_halb.z));
         let breit = b.halb.x + LUFT_SEITE + 0.03;
         [rumpf, turm].into_iter().all(|(hoch, hinten)| hoch <= self.hoch_abwurf - self.abfall * hinten.max(0.0))
+            && self.rumpf_abwurf.is_none_or(|[hoch, je]| rumpf.0 <= hoch - je * rumpf.1)
             && self.oeffnung.is_none_or(|[weit, enger]| breit <= weit - enger * (b.halb.z - b.mitte.z))
     }
 

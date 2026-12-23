@@ -9,8 +9,10 @@ let ACHSEN_Z = [1.525, -1.525]
 let ROLLEN_ART = ["a", "a"]
 let ROLLE_R = 0.350
 let ROLLE_Y = 0.350
-let AUS = 0.11
+let AUS = 0.13
 let EIN = 0.09
+// (Blattfedern: härter als die der anderen Radfahrzeuge, er wankt weniger)
+let RUHE = 0.10
 let SPUR = 0.705
 let SPUR_JE = [0.705, 0.705]
 let REIFEN = 0.205
@@ -63,5 +65,6 @@ let INSASSEN = [[0.360, 0.760, -0.130, 0], [-0.360, 0.760, -0.130, 0]]
 let SEHSCHLITZ = [0.360, 1.510, -0.180]
 
 // ---- womit er zusammenstößt
-let WANNE_MITTE = [0.0, 0.690, -0.230]
-let WANNE_HALB = [0.870, 0.400, 2.600]
+// (die Unterkante 0,38 m hoch wie beim größeren: über einen Kraterrand von 0,3 m kommt er hinweg)
+let WANNE_MITTE = [0.0, 0.735, -0.230]
+let WANNE_HALB = [0.870, 0.355, 2.600]

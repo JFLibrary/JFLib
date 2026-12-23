@@ -513,7 +513,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     if hat(Art::Fennek) {
         let steht = (Vec3::new(-30.0, y, HOF[1] + 11.0), 0.0);
         let [x, z] = frei(s, -420.0 + 52.0 * blau as f64, 560.0);
-        let kaempft = (Vec3::new(x, hoch(s, x, z), z), core::f64::consts::PI);
+        let kaempft = (Vec3::new(x, hoch(s, x, z), z), 0.0);
         s.panzer_dazu(Art::Fennek, steht, kaempft);
         if let Some(g) = s.gefecht.as_mut() {
             g.partei(0);

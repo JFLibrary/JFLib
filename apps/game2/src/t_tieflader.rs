@@ -11,6 +11,7 @@
 //               weight costs; backwards; over the heath and its ways
 //   lose        not tied down it slides in the same stop, tied down it does not
 //   nein        too heavy, too wide, too long, an aircraft, half on it: the reason
+//   kran        a crane sets a vehicle on it: no chains while its slings are on, then as for any other
 //   winde       a wreck comes up by the winches and is tied down; askew, too far, the ramps up: the reason
 //   schaden     the tractor lost, the trailer lost, all put up again
 //   stellt_ab   the loaded trailer put down on its legs: it does not tip, creep or rock
@@ -51,6 +52,7 @@ pub const ALLE: &[(&str, Pruefung)] = &[
     ("gelaende", gelaende),
     ("lose", lose),
     ("nein", nein),
+    ("kran", kran),
     ("winde", winde),
     ("schaden", schaden),
     ("stellt_ab", stellt_ab),
@@ -813,6 +815,45 @@ pub(crate) fn zu_fuss(s: &mut Spiel, ort: Vec3) {
 
 pub(crate) fn hinstellen(s: &mut Spiel, ort: Vec3) {
     s.figur = physics::CharacterState::new(ort);
+}
+
+fn kran(c: &mut Ctx) -> Result<(), String> {
+    use crate::t_kran::{absetzen, aufbauen, aufnehmen, hin, stand};
+    let mut s = hof(&[(Art::Jeep, 9.0, 0.0)])?;
+    // (beside the deck: what it takes stands on its other side)
+    let deck = lage(&s, TIEF).transform_point(Vec3::new(0.0, 1.22, 0.0));
+    let (k, wolf) = (LAST + 1, LAST + 2);
+    for (art, x) in [(Art::Kranwagen, 9.0), (Art::Jeep, 17.0)] {
+        let o = (Vec3::new(deck.x + x, 0.02, deck.z), 0.0);
+        s.panzer_dazu(art, o, o);
+    }
+    lauf(&mut s, 60, &ruhe());
+    s.benutzen(&format!("panzer:{k}"));
+    lauf(&mut s, 60, &ruhe());
+    aufbauen(&mut s);
+    let von = lage(&s, wolf).pos;
+    aufnehmen(&mut s, von, 58.0, 4.5)?;
+    if !hin(&mut s, deck, 58.0) {
+        return Err(format!("der Wolf kommt nicht über den Tieflader: {:?} „{}“", stand(&s), text(&s)));
+    }
+    lauf(&mut s, 60 * 5, &ruhe());
+    let mut n = 0;
+    while stand(&s).last.is_some_and(|l| l.1) && n < 60 * 90 {
+        s.tick(&Eingabe { sinken: true, ..ruhe() });
+        n += 1;
+    }
+    lauf(&mut s, 60 * 2, &Eingabe { sinken: true, ..ruhe() });
+    lauf(&mut s, 60, &ruhe());
+    let m = mit(&mut s, |g, sim| g.festzurren(sim, TIEF)).flatten();
+    c.check(m.is_some_and(|m| m.contains("am Haken")) && !fest(&s, wolf) && stand(&s).last.is_some(), || format!("er steht noch am Haken: {m:?}, verzurrt {}", fest(&s, wolf)));
+    absetzen(&mut s)?;
+    lauf(&mut s, 60, &ruhe());
+    let m = mit(&mut s, |g, sim| g.festzurren(sim, TIEF)).flatten();
+    c.check(m.is_some_and(|m| m.starts_with("Verzurrt")) && fest(&s, wolf), || format!("vom Haken: {m:?}, {:?}", auf(&s, wolf)));
+    // (tied down it is nothing for the hook)
+    c.check(stand(&s).greift.is_none_or(|g| !g.passt || g.name != p(&s, wolf).bau.art.name()), || String::from("der Kran hebt, was verzurrt ist"));
+    c.note(&format!("der Wolf vom Kran auf das Deck, {:.2} m neben der Achse", auf(&s, wolf).pos.x));
+    Ok(())
 }
 
 fn winde(c: &mut Ctx) -> Result<(), String> {

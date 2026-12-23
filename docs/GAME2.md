@@ -5869,6 +5869,8 @@ Drei geländegängige Autokrane mit Teleskopausleger. Anders als die Kräne der 
 | Kranwagen, mittel | `kran_mittel*.jfs` | drei, alle lenken | 29 t | 20 t bei 3 m | bis 26 m |
 | Kranwagen, leicht | `kran_leicht*.jfs` | zwei, beide lenken gegeneinander | 16 t | 10 t bei 2,5 m | bis 18 m |
 
+Beim mittleren und beim leichten lenkt die Hinterachse nur im Schritt gegen (`GEGEN_BIS`: bis 12 km/h, ab 24 km/h steht sie gerade). Ohne das warf sie den leichten auf der Heide herum.
+
 Sie stehen im Kasernenbereich auf dem Beton hinter der Werkstatt (`kranplatz.rs`, x -34 bis 34, z 944 bis 968). Dabei stehen zwei Lkw mit offener Ladefläche, ein leichter Spähwagen
 und neben jedem Kran einige Lasten zum Üben; vor den Toren der Werkstatt bleibt der Hof frei. Alle schauen nach Süden zur Straße, man fährt also vorwärts vom Hof. Die zwei Lkw stehen auch
 nach dem Zurücksetzen wieder offen da (`Panzer::offen_da`).
@@ -5965,3 +5967,108 @@ Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stad
 (`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
 schwach, ein vollgelaufener Rumpf trägt, nichts läuft voll, keine Strömung am Schwimmer, Mannschaften sehen das Wasser nicht oder halten die Brücke für Wasser, Geschosse fallen durch, Lasten sinken nie, eine zu kurze
 Brücke liegt, ein Übergang ist zu weit, Wege durchs Wasser, Feuer unter Wasser. Beim letzten fiel ein echter auf: Ein umgekipptes Wrack brannte unter Wasser weiter.
+
+## Der Schwerlasttransporter SLT Mammut (Stand 22.12.2026)
+
+Eine Zugmaschine 8x8 und ein Tieflader mit sieben Achsen, auf dem Panzer wirklich verladen und gefahren werden. Regeln: `game2_core/tieflader.rs`, das Gespann selbst
+rechnet weiter `anhaenger.rs`. Die Modelle `slt_mammut*.jfs` und `slt_tieflader*.jfs` (heil und je zwei Wracks) haben keine Marken, Hoheitszeichen oder
+Kennzeichen; Länge, Breite und Traglast folgen den Angaben der Bundeswehr, alles Übrige ist nach einem Foto geschätzt. Er steht aufgesattelt am Südrand des Hofs
+(`schwertransport.rs`), voraus der Weg hinaus, hinter ihm Platz zum Auffahren.
+
+**Tasten**
+
+| | in der Zugmaschine | zu Fuß am Tieflader | im Fahrzeug darauf |
+|---|---|---|---|
+| V | aufsatteln, absatteln; am Seil: Winden an, halt | an einem Fahrzeug: Seil einhängen; Winden an, halt | |
+| T | Rampen herunter, hoch; Seil aushängen | dasselbe | |
+| B | verzurren, losmachen | dasselbe | dasselbe |
+| X | Rundumleuchten | | |
+
+**Verladen.** Mit eigener Kraft fährt alles hinauf, was passt. Vor den Rampen steht unten, wie weit es noch ist und wie viele Zentimeter zu welcher Seite, oder warum es nicht geht:
+zu schwer, zu breit, zu lang, mit dem, was schon steht, zusammen zu schwer (70 t), jeweils mit beiden Zahlen. Auf den Rampen fährt niemand schneller als Schritt. Mehrere
+kleine Fahrzeuge stehen hintereinander, solange Platz und Gewicht reichen.
+
+**Verzurren** gilt für alles, was still und ganz auf dem Deck steht, gleich wie es dorthin kam. Setzt es ein Kranwagen dort ab, muss erst dessen Haken gelöst sein. Danach ist die Ladung ein Teil des Tiefladers:
+`Simulation::set_mass` gibt ihm Masse, Schwerpunkt und Trägheit beider, und was die Ladung stößt, stößt ihn. Ketten mit Spannern gehen von ihr zu den Ösen im Rand des Decks. Lose
+hält sie nur die Reibung (0,30): In einer Vollbremsung rutscht ein Leopard fast einen Meter, die Anzeige warnt vorher. Wer in dem verladenen Panzer sitzt, bleibt darin.
+
+**Die Winden** ziehen, was nicht fährt, auch ausgebrannte Wracks: zu Fuß an sein Ende treten, V hängt die zwei Seile ein, noch einmal V zieht. Stehen darf es bis 34 m
+hinter dem Deck und nicht zu schräg; sonst steht da, warum nicht.
+
+**Das Gespann** knickt am Sattel, die Achsen des Tiefladers lenken nach dem Knick, sein Hals drückt auf die hinteren Achsen der Zugmaschine. Beladen ist es träge (Zahlen unten).
+Steht es, wird es gehalten, auch am Hang und auch mit offenen Rampen; mit offenen Rampen fährt es nicht los. Allein steht der Tieflader auf seinen Stützen. Wird die Zugmaschine
+zerstört, bleibt die Ladung fest; wird es der Tieflader, steht sie frei darauf. Fremde Besatzungen benutzen ihn nicht, schießen aber darauf.
+
+```sh
+build/win/game2.exe --test tieflader                 # nur die Regeln, ohne gebackene Welt
+build/win/game2.exe --test hud --munster WELT --welt build/game2-stadt
+build/win/game2.exe --munster-bilder DIR --nur slt --munster WELT --welt build/game2-stadt    # auch einzeln: slt_leer, slt_rampen, slt_beladen, slt_winde ...
+python apps/game2/tools/munster.py --skripte slt --aus WELT --spiel build/win/game2.exe
+```
+
+**Was er kann** (`--test tieflader`, mit einem Leopard 2 von 66,5 t auf 28 t Tieflader, gerechnet, nicht vom Vorbild gemessen):
+
+| | leer | beladen |
+|---|---|---|
+| 30 km/h nach | 6 s | 14 s |
+| Bremsweg aus 30 km/h | 7,5 m | 9,9 m |
+| höchstens auf der Ebene | | 58 km/h |
+| 12 % bergauf | | 11 km/h |
+| engster Kreis (Zugmaschine, Tieflader) | | 12,1 m, 10,3 m |
+
+Rampen herunter: 6 s. Der Leopard ist nach 9 s oben und fährt dabei bis 15 Grad steil, mit der Winde dauert es 32 s. In einer Vollbremsung aus 29 km/h rutscht er lose 0,91 m,
+verzurrt gar nicht. Über die Heide (105 s, 14 m Höhenunterschied) neigt sich der Zug höchstens 4,2 Grad gegen den Boden. 68 Arten passen auf das Deck; zu lang sind
+der Brückenleger SPRAT (14,3 m) und der schwere Kranwagen (10,5 m).
+
+**Geprüft**: `tieflader` in 14 Teilen mit 149 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, fünfzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
+erlaubt; Ketten, die nicht halten; eine Ladung ohne Gewicht; lose Ladung, die klebt; starre Achsen; ein Zug, den im Stand nichts hält; kein Schritttempo auf den Rampen; zu schwache
+Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
+in drei Stellungen, Türen offen) und an allen vier Wracks; mit `teile=1` 73 596 Dreiecke die Zugmaschine, 28 220 der Tieflader.
+
+**Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren.
+
+## Der Spähwagen Fennek (Stand 23.12.2026)
+
+Ein Radspähwagen, der hinter einer Kuppe steht und nur mit dem Kopf auf seinem Mast darüber schaut. `content/fahrzeuge/fennek*.jfs`, Art `Fennek`, gebaut nach
+`FAHRZEUG.md`; Form und Maße nach öffentlichen Bildern und Angaben (5,58 m lang, 2,55 m breit, Dach 1,79 m, Radstand 3,00 m, 10,3 t, 115 km/h, drei Mann; der
+Kopf bis 3,30 m über dem Boden). Er steht in einer Lücke am Hof bei (-30, 741), Nase nach Norden; der Fahrzeughof ist nicht breiter geworden.
+
+**Die Plätze**: F1 Fahrer hinter der großen Frontscheibe, F2 Waffenstation (12,7 mm, Bildschirm wie die Nachbarn), F3 außen, F4 Beobachter. Die sechs Nebelbecher
+sitzen an der Wanne (`NEBEL_AN = "wanne"`): Die Salve dreht sich nicht mit der Waffenstation.
+
+**Der Mast** (`game2_core/mast.rs`). Das Modell nennt ihn mit seinen Gelenken: `nutzen: "mast"` (das untere Rohr, `schub`; das obere geht mit `"mit"` mit), zweimal
+`nutzen: "kopf"` (drehen, nicken) und `MAST_AUGE`, das Auge im Kopf. Mehr braucht ein anderes Fahrzeug dafür nicht (`bauart.rs`: `Bauart::mast`).
+
+- **B** fährt ihn aus und ein, an jedem Platz (am Pad das Steuerkreuz zur Seite). Hinaus geht er nur bis Schritt; solange er draußen ist, fährt der Wagen höchstens
+  1,4 m/s, was auch das Pedal sagt, und die Anzeige sagt, warum.
+- Das MG kommt an den Rohren nicht vorbei: Steht es darüber, dreht die Station erst zur Seite, danach bleibt sie davor stehen (`Technik::sperrt`, aus Rohrlänge und
+  Ort des Mastes gerechnet).
+- **Durch den Kopf** (F4): die Maus dreht ihn ganz herum, um so viel langsamer, wie das Bild näher ist (2-, 6-, 14-fach, Mausrad). Er bleibt auf seiner Richtung und
+  waagerecht, während der Wagen unter ihm fährt. Unter dem Kreuz stehen Entfernung, Vergrößerung und Bildart, am Rand die Höhe des Masts.
+- **N** schaltet das Wärmebild ein: Fahrzeuge, Motoren und Einschläge hell, Himmel und Gelände grau (`szene.rs` `waermebild`, `bild_panzer.rs`). Damit wird ein Fahrzeug
+  ein Viertel weiter weg erkannt.
+- **Der Fund**: Was der Kopf im Bild hat, wird nach einer halben bis zwei Sekunden mit Namen genannt und steht genau auf der Karte (`aufklaerung.rs` `vom_mast`), wenn
+  kein Hügel, Haus, Wald oder Rauch dazwischen liegt. Die Feuerleitkarte der Haubitzen legt sich darauf, und die eigenen Besatzungen wissen davon (`hinweise`), auch
+  ohne den Pegasus.
+- Sitzt der Spieler am Steuer oder an der Waffe, schwenkt der Beobachter den Kopf selbst über 78 Grad nach jeder Seite und meldet.
+- Der Kopf ist ein eigenes Teil im Schaden (`optik` der Wanne). Ohne ihn bleibt der Schirm dunkel; das MG behält sein Visier.
+
+**Im Gefecht** (`spaeher.rs`): Seine Besatzung nimmt den Weg, auf dem der nächste Gegner zu den eigenen kommt, und sucht in der Nähe einen Ort, von dem der Kopf ein
+Stück dieses Wegs sieht und der Wagen selbst nicht zu sehen ist (kein Wald dazwischen, nicht näher als 370 m daran). Findet sie keinen, sucht sie weiter ringsum. Dort
+fährt sie den Mast aus, schwenkt den Kopf um die Richtung, aus der er kommt, wartet so lange, wie er bis dahin brauchen kann, und meldet. Steht der Wagen selbst in Sicht
+von etwas, das ihm schaden kann, wird er getroffen oder kommt ihm jemand auf 330 m nah: Mast ein, Nebel, weg hinter die nächste Kuppe. Mit dem MG schießt sie nur auf das,
+was es durchschlägt.
+
+Dabei fiel ein älterer Fehler auf: Die Besatzungen aller Radfahrzeuge wollten auf der Stelle drehen wie ein Panzer, wenn ihr Weg hinter ihnen begann, und blieben dann
+stehen (`panzer_ki.rs` `dreht_im_stand`). Jetzt fahren sie im Bogen herum, und wer dabei hängen bleibt, setzt zurück.
+
+**Gemessen**: Das Auge steht mit dem Mast 1,59 m über dem Dach, eingefahren 0,34 m, dazwischen liegen 3,0 s. Mit dem Mast draußen fährt er höchstens 1,5 m/s, sonst
+113 km/h, ohne von selbst zu kippen oder zu schleudern. Hinter einer Kuppe steht ein T-90M in 621 m Entfernung mit ausgefahrenem Mast auf der Karte und sonst nicht. In
+einem Gefecht zwei gegen zwei meldet er von fünf der sechs versuchten Startplätze aus, zuerst nach 52 bis 77 s.
+
+**Geprüft** in `--test mast` (`t_mast.rs`, 51 Prüfungen: Gelenke, Fahren und MG am Mast, Blick, Kuppe, was nicht gesehen werden darf, Schwenk der Besatzung, Nebel, Wenden auf Rädern, Gefecht; `--werte`
+schreibt den Lauf des Gefechts mit), dazu das Fensterskript `fennek` und die Bilder `--munster-bilder DIR --nur fennek`.
+Zwanzig absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Sicht durch Hügel, Rauch oder Wald, eigene Fahrzeuge als Fund, Tempo und MG am Mast, ein Kopf, der sich mit dem
+Wagen dreht, ein zu kurzer Mast, falscher Ort und falsche Entfernung, kein Schwenk, ein zerstörter Kopf oder ein leerer Wagen, der weiter sieht, Wenden auf der Stelle.
+
+**Offen**: Im Wald und hinter ihm nützt der Mast nichts, er ist niedriger als die Bäume. Der eingefahrene Kopf steht sichtbar auf dem Dach, nur sein Kasten liegt darin.

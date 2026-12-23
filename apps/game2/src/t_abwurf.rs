@@ -248,7 +248,7 @@ fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.is_empty()), || format!("{}: {} fällt, obwohl es zu groß ist", art.name(), w.name()));
         c.check(gesagt(&s, "Zu groß zum Abwerfen: Es streift das Heck. Landen und ausladen."), || format!("{}, {}: {:?}", art.name(), w.name(), s.meldung));
     }
-    c.check((n > 0) == matches!(art, Art::C5 | Art::Il76 | Art::C160), || format!("{}: {n} Arten sind zu groß zum Abwerfen", art.name()));
+    c.check((n > 0) == matches!(art, Art::C5 | Art::Il76 | Art::C160 | Art::C130J), || format!("{}: {n} Arten sind zu groß zum Abwerfen", art.name()));
     Ok(())
 }
 
@@ -558,7 +558,7 @@ fn tief(c: &mut Ctx, art: Art) -> Result<(), String> {
             zeile.push(format!("{} aus {h:.0} m: {:.2}", a.name(), f.schaden.struktur));
         }
     }
-    // the lowest height from which it is safe, a little over which the pilot is told to stay
+    // the lowest height from which it is safe (in steps of ten metres): the pilot is told to stay over it
     let mut ab = 0.0;
     for h in (5..16).map(|k| 10.0 * k as f64) {
         let mut s = ueber(art, &[was[0]], h, reise(art))?;
@@ -568,7 +568,7 @@ fn tief(c: &mut Ctx, art: Art) -> Result<(), String> {
             break;
         }
     }
-    c.check(ab > 50.0 && ab < SICHER && ab > SICHER - 50.0, || format!("{n}: sicher ab {ab:.0} m, gesagt wird {SICHER:.0} m"));
+    c.check(ab > 50.0 && ab <= SICHER && ab > SICHER - 50.0, || format!("{n}: sicher ab {ab:.0} m, gesagt wird {SICHER:.0} m"));
     c.note(&format!("{n}: {}; sicher ab {ab:.0} m", zeile.join("; ")));
     Ok(())
 }

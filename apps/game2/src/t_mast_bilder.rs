@@ -42,8 +42,9 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> bool {
     }
     let (Some(k), Some(g)) = (nr(s, Art::T90M), s.karte.as_ref().map(|k| k.gelaende.clone())) else { return false };
     let Some((a, b)) = (if wie == 1 { kuppe_ort(&g) } else { crate::t_mast::paar(&g, 700.0, &|h, holz| h < 0.5 && holz == 0.0) }) else { return false };
-    stell_hin(s, i, a, richtung(a, b));
-    stell_hin(s, k, b, richtung(b, a));
+    // (richtung is the way there, a vehicle's yaw the one back)
+    stell_hin(s, i, a, richtung(b, a));
+    stell_hin(s, k, b, richtung(a, b));
     s.benutzen(&format!("panzer:{i}"));
     lauf(s, 90);
     true
