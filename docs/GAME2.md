@@ -5835,6 +5835,95 @@ Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flug
   sind es acht Teile (`--teil gelaende`: `tal` und `gelaende`).
 
 
+## Gelände: die Stadt am Hang gebaut (Stand 23.12.2026)
+
+Das [Fundament](#gelände-für-die-ganze-stadt-das-fundament-stand-22122026) legte die Stadt grob auf ihre Hügel. Jetzt ist jedes Haus, jeder Hof und jedes Ufer für seinen Boden
+gebaut. Der Plan bleibt flach, die Höhen kommen beim Bauen dazu. Der Markt liegt weiter auf 0.
+
+| Was | Wie es am Hang gebaut ist | Datei |
+|---|---|---|
+| Haus | Die Geschosse sind waagrecht. Das Erdgeschoss liegt auf dem höchsten Gehweg vor der Front, bis 20 cm tiefer, wenn die Haustür sonst mehr als zwei Stufen bräuchte. Der Sockel reicht unter den tiefsten Boden; jede Tür hat ihre eigenen Stufen, jedes Tor und jeder Laden seine eigene Schwelle. Steht der Sockel hoch heraus, hat er Kellerfenster; steigt der Boden über ihn, steigt er in Stufen mit. | `hang.jfs`, `haus.jfs` |
+| Hof | Alles steht aufrecht. Schuppen haben einen Sockel, der ausgleicht, ein Zaun geht von Pfosten zu Pfosten mit, eine Mauer in Stufen von 2,6 m. Fällt ein Hof mehr als 80 cm, teilt ihn eine Trockenmauer mit Stufen im Weg. | `hof.jfs`, `strassen.jfs` |
+| Fluss und Mühlgraben | Ufermauern aus Quadern, 3 bis 4 m hoch, mit Fuß und Geländer; vier Treppen zum Wasser, zwei Stege mit Kahn. Die Pfeiler der Alten Brücke, die Joche der Stege und das Mühlrad reichen bis hinunter. | `ufer.jfs`, `bruecke.jfs`, `muehle.jfs` |
+| Kirche, Bahnhof, Rathaus | auf der Höhe vor ihrem Eingang; Sockel und Strebepfeiler reichen bis in den Boden | `einzel.jfs`, `kirche.jfs` |
+| Erlenried | Wohnhaus wie in der Stadt, Stall und Scheune eben auf einem Sockel | `weiler.jfs` |
+| Schloss Hohenkalm | in vier Zellen der Stadt (2,−4 bis 3,−3), Vorhof auf 14 m, Innenhof auf 20 m. Wo Vorplatz und Rampe in den Hang schneiden, halten ihn Stützmauern. Durch den Park führt eine Schneise (7 Bäume des Plans weniger): von der Terrasse vor dem Tor sieht man über die Stadt. Seine Orte (`schloss_orte.jfs`) sind Anker der Stadt. | `schloss_hof.jfs`, `einzel_plan.jfs`, `stadt_planen.jfs` (`SCHNEISE`) |
+| Bahn | Das Schotterbett liegt überall auf der Höhe der Bahnlinie, nicht auf dem Boden daneben: der liegt am Bahnhof bis 24 cm tiefer und vor dem Nordtunnel bis 80 cm höher. | `gelaende.jfs` (`bahn`), `boden.jfs` (`bettung`) |
+| Straßenmöbel | Masten und Säulen stehen auf dem tiefsten Boden um ihren Fuß; die Stufe eines Brunnens gleicht die Schräge des Platzes aus. | `stadt_auftrag.jfs`, `moebel.jfs` |
+| Gut Lindenhof | in einer eigenen Zelle (−7,−6) auf 23 m, nur der Hof mit seinen Bauten | `gut.jfs`, `stadtplan.jfs` (`GUT`) |
+
+Gemessen um 901 Häuser: 835 stehen auf schrägem Boden, im Median fällt er um 20 cm, bei 95 % unter 52 cm, höchstens 71 cm. Die steilste Gasse ist die Kirchhofgasse mit
+5,9 %. Treppen in Gassen braucht die Stadt darum keine.
+
+**Wer zeichnet was.** Wiese, Feld, Obstwiese und das Wasser von Fluss und Mühlgraben sind in den Zellen nur Kollision (`nur_stoss`, Auftrag `tal: true`). Ihr Bild kommt vom Tal
+des Spiels. Bett, Ufer, Wege, Höfe und der Rasen in der Stadt bleiben in den Zellen.
+
+**Ohne Gelände** baut `--param gelaende=0` (`stadt.jfs`) die flache Stadt zum Vergleich; sonst liegt alles auf seinen Hügeln, auch das Marktviertel (`markt.jfs`).
+
+### Das Backen kennt den Boden (`modeltool --grund`)
+
+Kollision und ferne Stadt maßen ihre Höhen von y = 0. In der Unterstadt und auf dem Schloßberg galt deshalb vieles als „hoch oben“: Poller, Bänke und Stufen fehlten in der Kollision, und
+an Zellgrenzen klafften beim Vereinfachen Spalten. `welt.py` schreibt jetzt zu jeder Zelle ihren Boden als Textdatei (`grund_von`), `modeltool` misst von ihm:
+
+- Was man betritt oder befährt, behält in der Kollision seine Höhe auf 1 cm (bis dahin 3 cm).
+- Punkte auf der Grenze einer Zelle bleiben, wo sie sind; T-Stöße einer schrägen Grenze sind glatt.
+- Eine Platte nur für die Füße kommt nicht ins ferne Bild.
+- Viele Stücke eines Teils werden nur dann eine Platte, wenn sie auch eben liegen: die Schienen einer Straße durch eine Senke waren ein gerades Brett, 4 cm über der Fahrbahn.
+- Was betreten wird, bleibt auch dort, wo etwas darauf liegt: kleine Stücke eines Hofs unter zwei Beeten galten als verdeckt, und der Streifen zwischen den Beeten war ein Loch.
+- Laub, das höher als 90 cm über dem Boden beginnt, hält niemanden auf; Stämme, Äste, Büsche und Hecken schon.
+
+### Zahlen und Prüfung
+
+| | flach (vor der Welle) | am Hang |
+|---|---|---|
+| Zellen | 72 | 73 (mit dem Gut) |
+| Dreiecke aller Zellen (voller Stand) | 43,3 Millionen | 49,2 Millionen (mit Schloss und Gut) |
+| dichteste Zelle | | −2,0 mit 2,95 Millionen |
+| Befunde der Passung | 0 | 0 |
+| kahle Wände | 0 | 0 |
+
+Gebacken (`welt.py --stadt --release`, 73 Zellen):
+
+| | flach | am Hang |
+|---|---|---|
+| nah | 424 MB | 462 MB |
+| fern | 133 MB | 147 MB |
+| Kollision | 9,9 MB, 1,14 Millionen Dreiecke | 12,1 MB, 1,36 Millionen Dreiecke |
+| Dauer, alles neu | | 13,5 min |
+
+Ein Bild kostet so viel wie in der grob aufgelegten Stadt des Fundaments (`--bench-teil stadt --nur fahren`, 1920 × 1080, RTX 2070 SUPER, Median der GPU): 5,7 ms gegen 5,6 ms.
+
+In der gebackenen Welt geprüft:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Fahrbahnen (`--test gelaende --teil welt`) | 9273 Stellen, im Mittel 0,4 mm neben dem Gelände, 3 weiter als 2 cm |
+| Schienen | 2370 Stellen, keine weiter als 2 cm |
+| Gehwege | 10121 Stellen, keine weiter als 3 cm |
+| Marktviertel (`--test boden`) | 81184 Strahlen, kein Loch, nichts zu tief |
+| Kanten der Zellen (`--test grenzen`) | 98 von 98 |
+| Wege zu Fuß (eine eigene Prüfung, `rundgang`, noch nicht im Repo: eine Figur läuft 86 Wege des Plans ab, dazu Bahnhof, Markt, Alte Brücke, Schloss am Stück) | 82 ohne Befund, kein Fall. Zwei Gehwege beginnen vor einem Mast (−176, −20) und vor dem Wagen des Onkels (−302, 13); Uferweg und Festplatzweg gehen hinter z 270 im Tal weiter, das diese Prüfung nicht lädt. |
+
+In `modeltool --test ferne` stehen die neuen Prüfungen: ein Haus 20 m hoch am Hang gibt dieselbe Kollision wie unten, Gehwege an einem Buckel bleiben auf 1 cm, die Grenze zweier Zellen passt Punkt auf
+Punkt, Schienen folgen einer Senke, zwischen zwei Beeten bleibt der Hof, das Laub eines Baums ist keine Wand, eine Hecke schon. Die dritte Zeile von `modeltool --checksum` heißt jetzt `stadt checksum=f5b4dee819289d33 results=25703614`.
+
+**Offen.** Im Marktviertel allein (`welt.py` ohne `--stadt`) meldet `--test grenzen` eine von acht Kisten: sie schaukelt an der Zellgrenze (−256, −70) mit 1,19 statt höchstens 1,0 rad/s. Der Boden ist dort eben, alle
+Kanten sind glatt; dieselbe Unruhe (0,44 rad/s) hat die Kiste auch in der flachen Stadt. In der ganzen Stadt besteht die Prüfung.
+
+### Was das Raster der Höhen nicht hat
+
+Die freigegebenen Höhen blieben, wie sie sind. An vier Stellen fehlt ihnen etwas; dort hilft der Bau:
+
+- der Fuß der Freitreppe, der Streifen z 39,5 bis 42 des Vorhofs und die Kehre der Rampe: mit Mauern gelöst;
+- die Bahnlinie: `hoehe` liegt neben ihr nicht auf ihrer Höhe (z −412 bis −330 und um z −86 und 94): mit dem eigenen Schotterbett gelöst.
+
+### Der Plan aller Zellen in einem Lauf
+
+`content/welt/planen.jfs` schreibt die Aufträge aller 73 Zellen in einem Lauf. Mit dem Gelände brauchte er mehr als die erlaubten 200 Millionen Schritte und brach ab. Ein Baum misst jetzt nur noch, was
+in seiner Nähe steht (Netz über die Bauplätze, Umrisse der Sonderbauten und der Linien des Bodens), und die Platten einer Zelle, die ihre acht Nachbarn brauchen, werden einmal gerechnet. Die Aufträge sind
+Byte für Byte dieselben, etwa 30 % der Schritte bleiben frei. Vor einem langen Backen zeigt `modeltool apps/game2/content/welt/planen.jfs --lauf` in 5 s, ob der Plan durchläuft.
+
+
 ## Gelände: was sich in der Stadt bewegt (Stand 23.12.2026)
 
 Straßenbahn, Verkehr, Leute, der Wagen des Spielers, Geschichte, Botengänge, Fahrgäste und Schichten laufen auf dem Gelände. **Eine Höhe kommt immer aus
