@@ -107,6 +107,7 @@ impl Spiel {
         let d = Vec3::new(s.v.x - wish.x, s.v.y, s.v.z - wish.z);
         s.v = s.v - d * (haelt * DT).min(0.5) - Vec3::new(0.0, 9.81 * DT, 0.0);
         let filter = Filter::mask(EBENE_WELT);
+        let land = self.karte.as_ref().and_then(|k| k.gelaende.land);
         // (the seat and the canopy fall on their own)
         for (o, v) in [(&mut s.sitz, &mut s.sitz_v), (&mut s.haube, &mut s.haube_v)] {
             if *v == Vec3::ZERO {
@@ -119,6 +120,10 @@ impl Spiel {
                 Some((_, h)) => (*o, *v) = (h.point, Vec3::ZERO),
                 None => *o = *o + weg,
             }
+            // (a region: they come down where no body is the ground)
+            if let Some(h) = land.filter(|_| flugplatz::draussen(o.x, o.z)).map(|l| crate::land_boden::fest(l, o.x, o.z)).filter(|h| o.y < *h) {
+                (o.y, *v) = (h, Vec3::ZERO);
+            }
             if o.y < -60.0 {
                 *v = Vec3::ZERO;
             }
@@ -127,9 +132,10 @@ impl Spiel {
             (s.sitz, s.sitz_v) = (s.ort - Vec3::new(0.0, 0.1, 0.0), s.v);
         }
         let weg = s.v * DT;
-        let aussen = flugplatz::draussen(s.ort.x, s.ort.z) && self.karte.is_some();
+        // (with a region he walks on from wherever he comes down)
+        let aussen = flugplatz::draussen(s.ort.x, s.ort.z) && self.karte.is_some() && land.is_none();
         let unten = if aussen {
-            let h = crate::munster::fern(s.ort.x, s.ort.z);
+            let h = crate::munster::fern(None, s.ort.x, s.ort.z);
             (s.ort.y + weg.y < h).then(|| Vec3::new(s.ort.x, h, s.ort.z))
         } else {
             let von = s.ort + Vec3::new(0.0, 0.9, 0.0);

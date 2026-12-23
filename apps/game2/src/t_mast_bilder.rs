@@ -45,6 +45,8 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> bool {
     // (richtung is the way there, a vehicle's yaw the one back)
     stell_hin(s, i, a, richtung(b, a));
     stell_hin(s, k, b, richtung(a, b));
+    // (a tick between: who gets in as the car is put somewhere else finds its mast's head pointing where it did before)
+    lauf(s, 2);
     s.benutzen(&format!("panzer:{i}"));
     lauf(s, 90);
     true

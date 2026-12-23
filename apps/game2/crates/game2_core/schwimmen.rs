@@ -357,6 +357,11 @@ impl Gewaesser for Wellig<'_> {
         self.w.spiegel(x, z).map(|s| s + self.hoch * (0.6 * a + 0.4 * b))
     }
 
+    // (in a tunnel under a river there is none)
+    fn spiegel_an(&self, p: Vec3) -> Option<f64> {
+        self.w.spiegel_an(p).and_then(|_| self.spiegel(p.x, p.z))
+    }
+
     fn stroemung(&self, x: f64, z: f64) -> [f64; 2] {
         self.w.stroemung(x, z)
     }

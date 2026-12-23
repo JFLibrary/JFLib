@@ -19,6 +19,10 @@
 //   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py; (L2) fertig.cell,
 //                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
+//   game2 --landstrich [SEED]      the training area with the region of 100 x 60 km round it and its second airfield (crate landstrich)
+//   game2 --landkarte DIR --landstrich [SEED] [--ort X,Z,WIDTH] [--breite PIXELS]   the region (or a piece of it) as a map, what is in it in numbers
+//   game2 --landstrich-bilder DIR --landstrich [SEED] [--nur NAME,..]   that region in pictures (src/t_landstrich.rs)
+//   game2 --landstrich-bilder DIR --landstrich [SEED] --flug [ART]   from one airfield to the other, what a frame costs on the way
 //   game2 --munster-bilder DIR --nur soldat[_WAFFE] [--uniform ru_mg]   (military wave 2) the soldier with each weapon (src/t_soldat_bilder.rs)
 //   game2 --visiere FILE [--nur NAME,..]   (military round 3) every seat's view and every weapon against its sight as a table (src/t_visiere.rs)
 //   game2 --munster-bilder DIR --nur schiessbahn[_NN_NAME] [--zeit daemmerung]   (military round 3) the infantry's range (src/t_schiessbahn_bilder.rs)
@@ -98,6 +102,7 @@ mod bild_raeumen;
 mod bild_flugplatz;
 mod bild_fallschirm;
 mod bild_jet;
+mod bild_land;
 mod bild_weite;
 mod bild_wasser;
 mod jet_hud;
@@ -222,6 +227,13 @@ mod t_pegasus_bilder;
 mod t_krater;
 mod t_gefecht;
 mod t_handwaffen;
+mod landkarte;
+mod land_hud;
+mod bild_fahnen;
+mod t_landstrich;
+mod t_wege_bilder;
+mod t_land_boden;
+mod t_land_haus;
 mod t_munster;
 mod t_kaserne;
 mod t_schiessbahn;
@@ -251,6 +263,7 @@ mod visier;
 mod t_soldat;
 mod t_soldat_bilder;
 mod t_waffen;
+mod t_wald_bilder;
 mod t_werfer;
 mod texte;
 mod tiefe;
@@ -276,6 +289,11 @@ pub fn arg(name: &str) -> Option<String> {
 
 pub fn flag(name: &str) -> bool {
     plat::args().iter().any(|a| a == name)
+}
+
+/// (pictures of the land, `--leicht`) only a few kinds of vehicle are loaded: a third of the GPU's memory, half the time
+pub fn leicht(a: game2_core::bauart::Art) -> bool {
+    !flag("--leicht") || matches!(a.datei(), "leopard" | "brueckenleger_leguan" | "jeep")
 }
 
 /// the counters of a test group and its first failures
@@ -319,17 +337,17 @@ impl Ctx {
 }
 
 /// the options of a run with the window (the others are handled before it)
-const FENSTER: &[&str] = &["--mitschnitt", "--bilder-je", "--welt", "--abend", "--beobachten", "--ohne-leben", "--kapitel", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--klasse", "--rate", "--zeiten", "--kanten", "--anisotropie", "--leute", "--autos",
+const FENSTER: &[&str] = &["--mitschnitt", "--bilder-je", "--landstrich", "--welt", "--abend", "--beobachten", "--ohne-leben", "--kapitel", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--klasse", "--rate", "--zeiten", "--kanten", "--anisotropie", "--leute", "--autos",
     // the UI library's own (lib/ui)
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "landstrich"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
     ("wege", include_str!("../tests/check_wege.uis"), &["kapitel", "fahrten"]),
-    ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
+    ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne", "landstrich"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
     ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud", "mast", "sanitaet"]),
     ("luft", include_str!("../tests/check_luft.uis"), &["flug", "pegasus", "c5", "ladung", "versorgung", "kran", "abschleppen", "drohnenkisten", "drohnenflug"]),
@@ -383,6 +401,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "flug" => t_flug::run(&mut c),
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),
+            "landstrich" => t_landstrich::run(&mut c),
             // (military round 3) the back of the barracks
             "kaserne" => t_kaserne::run(&mut c),
             "pegasus" => t_pegasus::run(&mut c),
@@ -480,6 +499,12 @@ fn run() -> i32 {
                 1
             }
         };
+    }
+    if let Some(dir) = arg("--landkarte") {
+        return t_landstrich::karte(&dir);
+    }
+    if let Some(dir) = arg("--landstrich-bilder") {
+        return t_landstrich::bilder(&dir);
     }
     if let Some(dir) = arg("--munster-bilder") {
         return t_munster::bilder(&dir);

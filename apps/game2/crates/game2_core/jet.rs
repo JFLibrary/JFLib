@@ -677,6 +677,17 @@ impl Panzer {
             return;
         };
         let w = j.w;
+        // (a region: its ground is there now, what broke up in the air over it comes down onto that)
+        if j.liegt && self.unten.is_none() && j.raum.is_some_and(|r| r.land.is_some()) {
+            if let Some((_, h)) = sim.world().ray_cast(l.pos + Vec3::new(0.0, 1.0, 0.0), -Vec3::Y, 900.0, &Filter::mask(EBENE_WELT)) {
+                let i = sim.iso(self.koerper).unwrap_or(*l);
+                sim.set_iso(self.koerper, Iso::new(i.pos + Vec3::new(0.0, h.point.y + 0.05 - l.pos.y, 0.0), i.rot));
+                (j.liegt, j.boden, j.frei) = (false, true, 0);
+                (f.vorher, f.ueber, f.jet) = (Vec3::ZERO, 0.0, Some(j));
+                self.flug = Some(f);
+                return;
+            }
+        }
         if j.liegt {
             sim.set_gravity_scale(self.koerper, 0.0);
             sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
@@ -694,6 +705,18 @@ impl Panzer {
             self.flug = Some(f);
             return;
         }
+        // (a region: broken and down on a slope or among trunks it lies as it fell, no air turns it over)
+        if tot && v.length() < 26.0 && j.raum.is_some_and(|r| r.land.is_some()) && sim.world().ray_cast(l.pos + Vec3::new(0.0, 1.0, 0.0), -Vec3::Y, 9.0, &Filter::mask(EBENE_WELT)).is_some() {
+            (j.boden, j.haelt, j.gas, j.nb, j.schirm, j.tempo) = (true, true, [0.0; 2], [0.0; 2], 0.0, v.length());
+            f.dreht = hin(f.dreht, 0.0, DT / 2.0);
+            (f.vorher, f.ueber, f.luft) = (v - Vec3::new(0.0, G * DT, 0.0), 0.0, false);
+            // (it scrapes to a stop)
+            let k = 1.0 - 1.5 * DT;
+            sim.set_velocity(self.koerper, Vec3::new(v.x * k, v.y, v.z * k), om * (1.0 - 1.5 * DT));
+            f.jet = Some(j);
+            self.flug = Some(f);
+            return;
+        }
         let b = b.filter(|_| !tot && !j.leer);
         // (the Pegasus on its autopilot: it flies with nobody at its controls, and nobody's keys move them)
         let bahn = j.kabine.map(|k| k.bahn).filter(|b| b.an && !tot && !j.leer && !j.boden && (f.ueber > crate::pegasus::FREI || j.selbst));
@@ -705,13 +728,20 @@ impl Panzer {
         // ---- what is below, what is ahead
         let (vorn, up) = (l.rot.rotate(VORN), l.rot.rotate(Vec3::Y));
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
-        let aussen = j.raum.is_some() && flugplatz::draussen(l.pos.x, l.pos.z);
+        // (with a region the ground is solid there too, wherever it is low enough to touch it: land_boden.rs)
+        let land = j.raum.and_then(|r| r.land);
+        let aussen = j.raum.is_some() && flugplatz::draussen(l.pos.x, l.pos.z) && (land.is_none() || self.unten.is_some());
         j.grund = if aussen {
-            flugplatz::hindernis(l.pos.x, l.pos.z, crate::munster::fern(l.pos.x, l.pos.z))
+            self.unten.unwrap_or_else(|| flugplatz::hindernis(land, l.pos.x, l.pos.z, crate::munster::fern(land, l.pos.x, l.pos.z)))
         } else {
             // (a plane that kneels is so far into the ground with its zero)
             let von = l.transform_point(Vec3::new(0.0, 0.7 + j.kniet * self.bau.luft.as_ref().map_or(0.0, |f| f.kniet), 0.0));
-            sim.world().ray_cast(von, -Vec3::Y, 9000.0, &filter).map_or(l.pos.y - 9000.0, |(_, h)| h.point.y)
+            let h = sim.world().ray_cast(von, -Vec3::Y, 9000.0, &filter).map_or(l.pos.y - 9000.0, |(_, h)| h.point.y);
+            // (a region's woods: their crowns, as from higher up)
+            match land.filter(|_| !j.boden && flugplatz::draussen(l.pos.x, l.pos.z)).map(|g| g.0.kronen(l.pos.x as f32, l.pos.z as f32) as f64) {
+                Some(k) if k > 0.0 => h.max(crate::munster::fern(land, l.pos.x, l.pos.z) + k),
+                _ => h,
+            }
         };
         // (over water its surface is what is below)
         let wasser = self.wasser.spiegel.filter(|s| !aussen && *s > j.grund);
@@ -875,12 +905,10 @@ impl Panzer {
         let mut ziel = if j.ziel == Vec3::ZERO { vorn } else { j.ziel };
         j.umkehr = false;
         if let Some(r) = j.raum {
-            let d = Vec3::new(l.pos.x, 0.0, l.pos.z);
-            let weit = d.length();
-            if weit > r.umkehr && da {
+            let (zu, heim) = r.rand(l.pos);
+            if zu > 0.0 && da {
                 // (gently round, the mark with it: the pilot sees where he goes)
-                let heim = einheit(Vec3::new(-d.x, 0.0, -d.z), VORN);
-                let zu = stufe(r.umkehr, r.weit, weit);
+                let heim = einheit(heim, VORN);
                 if j.ziel.dot(heim) < 0.55 {
                     j.umkehr = true;
                     let seite = if j.ziel.cross(heim).y >= 0.0 { 1.0 } else { -1.0 };
@@ -1110,7 +1138,7 @@ impl Panzer {
                 let weiter = if k == 0 && !j.boden { 2.5 * tempo } else { 0.0 };
                 let Some((_, h)) = sim.world().ray_cast(o, d, 1.15 * lang + 0.2 + weiter, &filter) else { continue };
                 // (the wall at the map's edge is for those on the ground)
-                if j.raum.is_some() && flugplatz::draussen(h.point.x, h.point.z) {
+                if j.raum.is_some() && (land.is_none() && flugplatz::draussen(h.point.x, h.point.z) || land.is_some() && crate::land_boden::am_rand(h.point)) {
                     continue;
                 }
                 let zu = -v.dot(h.normal);
@@ -1139,6 +1167,13 @@ impl Panzer {
                 schlaegt = Some((Vec3::new(l.pos.x, s, l.pos.z), Vec3::Y));
             }
         }
+        // (into the crowns of a region's wood)
+        if schlaegt.is_none() && land.is_some() && !aussen && !j.boden && tempo > 20.0 && l.pos.y + 0.5 < j.grund && flugplatz::draussen(l.pos.x, l.pos.z) {
+            let y = crate::munster::fern(land, l.pos.x, l.pos.z);
+            if j.grund > y + 5.0 {
+                schlaegt = Some((Vec3::new(l.pos.x, y, l.pos.z), Vec3::Y));
+            }
+        }
         if let Some((o, n)) = schlaegt {
             self.zerschellen(sim, &mut f, &mut j, o, n, aussen);
             f.jet = Some(j);
@@ -1146,7 +1181,7 @@ impl Panzer {
             return;
         }
         // (the wall at the map's edge does not hold it, nor does the ground it flies over; near it its body is there)
-        let rand = j.raum.is_some() && l.pos.x.abs().max(l.pos.z.abs()) > crate::munster::HALB - 60.0;
+        let rand = land.is_none() && j.raum.is_some() && (l.pos.x - flugplatz::platz(l.pos.x)).abs().max(l.pos.z.abs()) > crate::munster::HALB - 60.0;
         let fest = f.ueber < 12.0 && !aussen && !(rand && f.ueber > 1.2);
         if self.deck.is_empty() {
             sim.set_layers(self.koerper, EBENE_PANZER, if fest { EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER | EBENE_LADUNG } else { 0 });
@@ -1314,10 +1349,12 @@ impl Panzer {
         let weit = j.abstand + 2.6 * stufe(60.0, 260.0, j.tempo) + 1.6 * 0.5 * (j.nb[0] + j.nb[1]);
         let um = l.transform_point(Vec3::new(0.0, 2.2, -1.0)) + up * (0.21 * weit);
         let mut eye = um - f * weit;
-        if j.raum.is_some() && flugplatz::draussen(eye.x, eye.z) {
-            eye.y = eye.y.max(crate::munster::fern(eye.x, eye.z) + 1.5);
+        let land = j.raum.and_then(|r| r.land);
+        let fest = land.is_some() && self.unten.is_none();
+        if j.raum.is_some() && !fest && flugplatz::draussen(eye.x, eye.z) {
+            eye.y = eye.y.max(crate::munster::fern(j.raum.and_then(|r| r.land), eye.x, eye.z) + 1.5);
         } else if let Some((_, h)) = sim.world().ray_cast(um, -f, weit + 0.6, &Filter::mask(EBENE_WELT | EBENE_TUER)) {
-            if !flugplatz::draussen(h.point.x, h.point.z) || j.raum.is_none() {
+            if !flugplatz::draussen(h.point.x, h.point.z) || j.raum.is_none() || fest {
                 eye = um - f * (h.t - 0.6).max(1.0);
             }
         }
@@ -1328,14 +1365,14 @@ impl Panzer {
     pub fn bombe_faellt(&self, sim: &Simulation) -> Option<(Vec3, f64)> {
         let l = self.lage(sim);
         let (mut p, mut v) = (l.pos, sim.velocity(self.koerper)?.0);
-        let weit = self.jet()?.raum.is_some();
+        let raum = self.jet()?.raum;
         let dt = 0.1;
         for k in 0..400 {
             let n = p + v * dt - Vec3::new(0.0, 0.5 * G * dt * dt, 0.0);
             let d = n - p;
             let lang = d.length().max(1e-9);
-            if weit && flugplatz::draussen(n.x, n.z) {
-                let h = crate::munster::fern(n.x, n.z);
+            if let Some(r) = raum.filter(|_| flugplatz::draussen(n.x, n.z)) {
+                let h = crate::munster::fern(r.land, n.x, n.z);
                 if n.y < h {
                     return Some((Vec3::new(n.x, h, n.z), k as f64 * dt));
                 }

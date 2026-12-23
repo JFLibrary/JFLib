@@ -727,6 +727,22 @@ Karte	Map
 Lüneburger Heide  ·  2,5 × 2,5 km	Lüneburg Heath  ·  2.5 × 2.5 km
 Die Karte wird gezeichnet …	Drawing the map …
 Weitere Karten folgen.	More maps will follow.
+Landstrich	Region
+100 × 60 km  ·  zwei Flugplätze, Städte, Dörfer	100 × 60 km  ·  two airfields, cities, villages
+Startwert	Seed
+Startwert: jeder ist ein anderes Land	Seed: each one is another country
+Das Land entsteht beim Start: etwa eine halbe Minute.	The land is made when you start: about half a minute.
+Das Land entsteht:	The land is being made:
+Gebirge und Täler	mountains and valleys
+Bäche und Seen	streams and lakes
+Städte und Dörfer	cities and villages
+Straßen	roads
+Häuser	houses
+Felder und Wälder	fields and woods
+fertig	done
+Landkarte	the map
+20 km breit   + ganzes Land   M schließen	20 km wide   + the whole land   M close
+100 km breit   + Umgebung   M schließen	100 km wide   + surroundings   M close
 Standort	Place
 Kasernenhof	Barracks yard
 Flugplatz	Airfield
@@ -2656,3 +2672,24 @@ Blaulicht an	Blue lights on
 Trage draußen	Stretcher out
 Die Trage fährt	The stretcher moves
 Türen offen	Doors open
+Kaserne Ost	East barracks
+Eigene Kaserne	Own barracks
+88 km weiter östlich: Sie spielen Rot	88 km farther east: you play red
+Noch keine: 30 s am Fahnenmast einer Stadtkaserne	None yet: 30 s at the flagpole of a town's barracks
+Kaserne {}	{} barracks
+{} von {} eigenen: dort beginnen	{} of {} of yours: begin there
+Die Runde läuft: {} von {} Stadtkasernen	Round in progress: {} of {} town barracks
+Neue Runde	New round
+Das Land ist noch da: Es beginnt sofort.	The land is still there: it begins at once.
+Gegner in der Nähe: erst müssen sie weg.	Opponents near by: they have to go first.
+wird eingenommen: noch {} s	being taken: {} s left
+Kaserne {} eingenommen: Ab jetzt können Sie hier beginnen.	{} barracks taken: from now on you can begin here.
+Verladerampe {}	Loading ramp {}
+M: Karte öffnen und das Ziel wählen	M: open the map and choose where to
+Von hier führt kein Gleis zu eigenen Städten.	No track leads from here to a town of yours.
+Mit der Bahn nach	By train to
+Mit der Bahn nach {}, {} km	By train to {}, {} km
+Pfeile wählen, Enter fährt ab	Arrows choose, Enter departs
+Abgeladen in {}.	Unloaded in {}.
+Erst die Ladung absetzen.	Set the load down first.
+bei {}	near {}

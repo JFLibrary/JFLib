@@ -37,11 +37,16 @@ pub fn run(c: &mut Ctx) {
         let t0 = plat::time_us();
         let g = crate::app::munster_gelaende();
         let t1 = plat::time_us();
+        // (--teil wieder_da: only that)
+        if crate::nur_teil().as_deref() == Some("wieder_da") {
+            return wieder_da(c, &g);
+        }
         let mut s = spiel(&g)?;
         let t2 = plat::time_us();
         c.note(&format!("das Gelände in {:.2} s, das Spiel darin in {:.2} s; {} Bäume, {} dahinter, {} Bauten", (t1 - t0) as f64 / 1e6, (t2 - t1) as f64 / 1e6, g.baeume.len(), g.ferne.len(), g.bauten.len()));
         boden(c, &g, &s)?;
         aufstellung(c, &mut s)?;
+        wieder_da(c, &g)?;
         antreten(c, &g)?;
         wege(c, &g)?;
         baum(c, &g)?;
@@ -187,6 +192,37 @@ fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
         }
     }
     c.check(s.modus == Modus::ZuFuss && (s.figur.position.y - LAGER_Y).abs() < 0.1, || format!("die Figur steht auf {:.2} m", s.figur.position.y));
+    Ok(())
+}
+
+/// put back to their places, and at a fight's beginning, all stand as high as they did: nothing that belongs under a roof is on it (the user's
+/// picture of 2026-12-23: pickups and vans on the barracks' shelter)
+fn wieder_da(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let mut s = spiel(g)?;
+    let wo = |s: &Spiel| s.gefecht.as_ref().map_or(Vec::new(), |g| g.panzer.iter().map(|p| p.lage(&s.sim).pos).collect::<Vec<_>>());
+    lauf(&mut s, 30, &Eingabe::default());
+    let erst = wo(&s);
+    for beginn in [false, true] {
+        if beginn {
+            let Spiel { gefecht, sim, dinge, .. } = &mut s;
+            gefecht.as_mut().ok_or("gefecht")?.beginnen(sim, dinge, false);
+        } else {
+            s.panzer_zuruecksetzen();
+        }
+        let jetzt = wo(&s);
+        let g = s.gefecht.as_ref().ok_or("gefecht")?;
+        let mut da = 0;
+        for (i, (a, b)) in erst.iter().zip(&jetzt).enumerate() {
+            let (art, steht, kaempft) = &g.aufstellung[i];
+            // (another place for the fight, or the air: not the same height)
+            if beginn && (steht.0 != kaempft.0 || g.panzer[i].bau.luft.is_some()) {
+                continue;
+            }
+            da += 1;
+            c.check((a.y - b.y).abs() < 0.35, || format!("{} steht nach {} {:.2} m höher als zuerst", art.name(), if beginn { "dem Beginn des Gefechts" } else { "R" }, b.y - a.y));
+        }
+        c.check(da > 20, || format!("nur {da} Fahrzeuge verglichen"));
+    }
     Ok(())
 }
 

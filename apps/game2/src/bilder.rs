@@ -191,7 +191,7 @@ impl Studio {
         let g = crate::app::munster_gelaende();
         let orte = game2_core::orte::Orte::eingebaut()?;
         let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
-        crate::app::munster_hinstellen(&mut s, |a| welt.hat_munster(a.datei()));
+        crate::app::munster_hinstellen(&mut s, |a| crate::leicht(a) && welt.hat_munster(a.datei()));
         let mut sz = Szene::munster(welt, s.orte.clone(), g)?;
         sz.uniform = crate::arg("--uniform").unwrap_or_else(|| String::from("de_schuetze"));
         let dev = device()?;

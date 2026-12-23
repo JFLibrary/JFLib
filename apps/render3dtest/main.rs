@@ -131,6 +131,8 @@
 //                    the old picture (airtest.rs)
 //        water       (GAME2, the river) water: what a bed's light loses by its depth, the mirror by Fresnel's law, the rings of a push, the eye
 //                    under water, off again = the old picture (watertest.rs)
+//        region      (GAME2, the region) waters in sheets one within the other, a terrain left out where other meshes stand in for it
+//                    (landtest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -242,6 +244,8 @@ mod planttest;
 #[cfg(not(target_arch = "wasm32"))]
 mod farshadowtest;
 mod temporaltest;
+#[cfg(not(target_arch = "wasm32"))]
+mod landtest;
 #[cfg(not(target_arch = "wasm32"))]
 mod watertest;
 #[cfg(not(target_arch = "wasm32"))]

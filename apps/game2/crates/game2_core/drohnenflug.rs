@@ -433,7 +433,16 @@ fn umgekehrt(l: &Iso) -> Iso {
 
 /// the ground's height, beyond the map's edge too
 fn grund(k: &Karte, x: f64, z: f64) -> f64 {
-    if x.abs() < HALB - 1.0 && z.abs() < HALB - 1.0 { k.hoehe(x, z) } else { crate::munster::fern(x, z) }
+    if k.gelaende.land.is_some() || x.abs() < HALB - 1.0 && z.abs() < HALB - 1.0 { k.hoehe(x, z) } else { crate::munster::fern(None, x, z) }
+}
+
+/// so high something stands over the ground there: the crowns of a wood, a region's houses
+fn darueber(k: &Karte, x: f64, z: f64) -> f64 {
+    match k.gelaende.land.filter(|_| !crate::land_boden::auf_karte(x, z)) {
+        Some(l) => l.0.kronen(x as f32, z as f32).max(l.0.dach(x as f32, z as f32)) as f64 * 1.2,
+        None if crate::munster::wald(x, z) > 0.2 => 17.0,
+        None => 0.0,
+    }
 }
 
 impl Spiel {
@@ -704,7 +713,7 @@ impl Spiel {
         (0..=5).map(|i| {
             let t = sekunden * i as f64 / 5.0;
             let (x, z) = (g.ort.x + g.v.x * t, g.ort.z + g.v.z * t);
-            grund(k, x, z) + if crate::munster::wald(x, z) > 0.2 { 17.0 } else { 0.0 }
+            grund(k, x, z) + darueber(k, x, z)
         }).fold(f64::NEG_INFINITY, f64::max)
     }
 
@@ -837,15 +846,22 @@ impl Spiel {
         }
         if b.feuer && a.flaeche() && matches!(g.zustand, Zustand::Fliegt | Zustand::Start) {
             let v = g.ansicht(&self.drohnen.modelle[g.art]);
-            match self.sim.world().ray_cast(v.eye, v.forward, 5000.0, &Filter::mask(crate::welt::EBENE_WELT)) {
-                Some((_, h)) => {
-                    g.kreis = Some(([h.point.x, h.point.z], a.kreis, true));
-                    g.haelt = Some(h.point);
+            match self.drohne_sieht(v.eye, v.forward) {
+                Some(p) => {
+                    g.kreis = Some(([p.x, p.z], a.kreis, true));
+                    g.haelt = Some(p);
                 }
                 None => self.melde("Dort ist kein Boden im Bild.", Vec::new()),
             }
             b.feuer = false;
         }
+    }
+
+    /// the ground or what stands on it in the middle of its picture (a region's land too, where no body is the ground)
+    fn drohne_sieht(&self, o: Vec3, d: Vec3) -> Option<Vec3> {
+        let h = self.sim.world().ray_cast(o, d, 5000.0, &Filter::mask(crate::welt::EBENE_WELT)).map(|(_, h)| (h.t, h.point));
+        let land = self.karte.as_ref().and_then(|k| k.gelaende.land).and_then(|l| crate::land_boden::strahl(l, o, d, h.map_or(5000.0, |h| 0.99 * h.0)));
+        land.map(|x| o + d * x.0).or(h.map(|h| h.1))
     }
 
     /// the hand rests: the camera holds the place it looks at, however the drone flies
@@ -856,7 +872,7 @@ impl Spiel {
         g.ruhig += DT;
         if g.haelt.is_none() && g.ruhig > 0.12 && g.ruhig < 0.12 + 1.5 * DT && !matches!(g.zustand, Zustand::Rollt(_) | Zustand::RolltHeim(_) | Zustand::Start) && g.art().form != Form::Schwebt {
             let v = g.ansicht(&self.drohnen.modelle[g.art]);
-            g.haelt = self.sim.world().ray_cast(v.eye, v.forward, 5000.0, &Filter::mask(crate::welt::EBENE_WELT)).map(|(_, h)| h.point);
+            g.haelt = self.drohne_sieht(v.eye, v.forward);
         }
         if let Some(p) = g.haelt {
             let d = p - g.ort;
@@ -1167,7 +1183,7 @@ impl Spiel {
         let hin = if zurueck { -1.0 } else { 1.0 };
         g.v = Vec3::new(s * v * hin, 0.0, c * v * hin);
         g.ort = g.ort + g.v * DT;
-        g.ort.y = PLATZ_Y.max(self.karte.as_ref().map_or(PLATZ_Y, |k| k.hoehe(g.ort.x, g.ort.z)));
+        g.ort.y = self.karte.as_ref().map_or(PLATZ_Y, |k| if k.gelaende.land.is_some() { k.hoehe(g.ort.x, g.ort.z) } else { PLATZ_Y.max(k.hoehe(g.ort.x, g.ort.z)) });
         (g.nick, g.roll) = (0.0, 0.0);
         if weit < if heim && letzte { 0.25 } else { 2.5 } {
             let weiter = k + 1;

@@ -28,6 +28,10 @@ pub const STAHL: f64 = 7850.0;
 pub trait Gewaesser {
     /// the level where water can stand (the ground may lie higher), None: no water there
     fn spiegel(&self, x: f64, z: f64) -> Option<f64>;
+    /// the same for something at that place, how high it is included: in a tunnel the brook on the mountain over it is not there
+    fn spiegel_an(&self, p: Vec3) -> Option<f64> {
+        self.spiegel(p.x, p.z)
+    }
     /// how fast it flows (m/s, x and z)
     fn stroemung(&self, x: f64, z: f64) -> [f64; 2];
     /// the ground's height
@@ -128,7 +132,7 @@ pub fn wirken(sim: &mut Simulation, id: BodyId, rahmen: Vec3, rumpf: &Rumpf, w: 
     if !a.is_finite() || !b.is_finite() {
         return None;
     }
-    let trocken = |p: Vec3| w.spiegel(p.x, p.z).is_none();
+    let trocken = |p: Vec3| w.spiegel_an(p).is_none();
     let ecke = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
     let m = (a + b) * 0.5;
     if trocken(ecke(m.x, m.y, m.z)) && [(a.x, a.z), (a.x, b.z), (b.x, a.z), (b.x, b.z)].into_iter().all(|(x, z)| trocken(ecke(x, m.y, z))) {
@@ -161,7 +165,7 @@ pub fn wirken(sim: &mut Simulation, id: BodyId, rahmen: Vec3, rumpf: &Rumpf, w: 
                 let (x, z) = (k.mitte.x - k.halb.x + h.x * (2 * ix + 1) as f64, k.mitte.z - k.halb.z + h.z * (2 * iz + 1) as f64);
                 // (a column has one level: asked once)
                 let saeule = l.transform_point(Vec3::new(x, k.mitte.y, z));
-                let Some(s) = w.spiegel(saeule.x, saeule.z) else { continue };
+                let Some(s) = w.spiegel_an(saeule) else { continue };
                 let mut fluss = None;
                 for iy in 0..n[1] {
                     let ort = l.transform_point(Vec3::new(x, k.mitte.y - k.halb.y + h.y * (2 * iy + 1) as f64, z));

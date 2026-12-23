@@ -66,6 +66,8 @@ pub fn posten(r: &render3d::Renderer, was: &str) {
         let platz = p[0].1 as u64 * 32 + p[1].1 as u64 * 2 + p[2].1 as u64 * 4;
         zeile(&format!("  # nach {was}: {} Texturen in {:.1} MB Arrays, Netze {:.1} MB in {:.1} MB Platz, {} Meshes, {} Materialien; der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat",
             r.texture_count(), mb(r.texture_bytes()), mb(netze(r)), mb(platz), r.mesh_count(), r.material_count(), mb(ws), mb(pr)));
+        // (what bild_land::PLATZ is made of)
+        zeile(&format!("  #   im Netzbecken: {} Ecken, {} und {} Indizes", p[0].0, p[1].0, p[2].0));
     }
 }
 
@@ -158,7 +160,7 @@ fn laufen() -> Result<(), String> {
 }
 
 /// what the GPU holds now (render3d's count and the allocator's blocks) and the process
-fn stand(was: &str, sz: &Szene, dev: &gpu::Device) {
+pub fn stand(was: &str, sz: &Szene, dev: &gpu::Device) {
     let (t, m, platz) = sz.gpu_speicher();
     let (ws, pr) = prozess();
     out(&format!("  {was}: der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat; die Grafikkarte {:.0} MB in Blöcken (davon {:.0} MB für die CPU sichtbar), {:.0} MB Texturen, {:.0} MB Netze in {:.0} MB Platz; {} Instanzen\n", mb(ws), mb(pr), mb(dev.memory_reserved()), mb(dev.memory_reserved_host()), mb(t), mb(m), mb(platz), sz.instanzen()));

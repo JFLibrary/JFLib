@@ -26,17 +26,40 @@ const QUADRAT: f64 = 2000.0;
 const SEITEN: i64 = 9;
 const RING: [f64; 2] = [16_500.0, 36_000.0];
 /// texels a side of a parcel's texture
-const N: usize = 256;
+pub(crate) const N: usize = 256;
 
 /// what has a texture: the kinds of parcels, then younger pines, younger broadleaves, the tracks between the fields
-const KIEFERN_JUNG: usize = 10;
-const LAUB_JUNG: usize = 11;
-const WEG: usize = 12;
-const BILDER: usize = 13;
+pub(crate) const KIEFERN_JUNG: usize = 10;
+pub(crate) const LAUB_JUNG: usize = 11;
+pub(crate) const WEG: usize = 12;
+pub(crate) const BILDER: usize = 13;
 
-type Netz = (Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<[f32; 2]>, Vec<u32>);
+pub(crate) type Netz = (Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<[f32; 2]>, Vec<u32>);
 /// an outline: each corner with who lies behind the edge that begins there
-type Umriss = Vec<([f64; 2], u32)>;
+pub(crate) type Umriss = Vec<([f64; 2], u32)>;
+
+/// whose parcels they are: the training area's own surroundings, or a region's (bild_landstrich.rs)
+pub(crate) trait Boden {
+    fn hoehe(&self, x: f64, z: f64) -> f64;
+    fn stelle(&self, i: i64, k: i64) -> [f64; 2];
+    fn art(&self, i: i64, k: i64) -> Flur;
+}
+
+struct Umland;
+
+impl Boden for Umland {
+    fn hoehe(&self, x: f64, z: f64) -> f64 {
+        hoehe_fern(x, z)
+    }
+
+    fn stelle(&self, i: i64, k: i64) -> [f64; 2] {
+        stelle(i, k)
+    }
+
+    fn art(&self, i: i64, k: i64) -> Flur {
+        art(i, k)
+    }
+}
 
 /// noise that comes back after `p` squares
 fn kachel(u: f64, v: f64, p: i64, samen: u64) -> f64 {
@@ -113,7 +136,7 @@ fn texel(nr: usize, u: f64, v: f64) -> [f64; 3] {
     }
 }
 
-fn textur(a: usize) -> Vec<u8> {
+pub(crate) fn textur(a: usize) -> Vec<u8> {
     let mut p = vec![255u8; N * N * 4];
     for y in 0..N {
         for x in 0..N {
@@ -149,8 +172,8 @@ const NIEMAND: u32 = u32::MAX;
 const RAND: u32 = u32::MAX - 1;
 
 /// a parcel's outline, its edges with the number of the neighbour in `nachbarn`
-fn umriss(i: i64, k: i64, nachbarn: &mut Vec<(i64, i64)>) -> Umriss {
-    let s = stelle(i, k);
+pub(crate) fn umriss(b: &dyn Boden, i: i64, k: i64, nachbarn: &mut Vec<(i64, i64)>) -> Umriss {
+    let s = b.stelle(i, k);
     let w = 900.0;
     let mut p = vec![([s[0] - w, s[1] - w], NIEMAND), ([s[0] + w, s[1] - w], NIEMAND), ([s[0] + w, s[1] + w], NIEMAND), ([s[0] - w, s[1] + w], NIEMAND)];
     nachbarn.clear();
@@ -159,7 +182,7 @@ fn umriss(i: i64, k: i64, nachbarn: &mut Vec<(i64, i64)>) -> Umriss {
             if (di, dk) == (0, 0) {
                 continue;
             }
-            let q = stelle(i + di, k + dk);
+            let q = b.stelle(i + di, k + dk);
             let d = 0.5 * (q[0] * q[0] + q[1] * q[1] - s[0] * s[0] - s[1] * s[1]);
             nachbarn.push((i + di, k + dk));
             p = schneiden(&p, [q[0] - s[0], q[1] - s[1]], d, nachbarn.len() as u32 - 1);
@@ -169,8 +192,12 @@ fn umriss(i: i64, k: i64, nachbarn: &mut Vec<(i64, i64)>) -> Umriss {
 }
 
 /// what of an outline lies outside the map's square: up to four pieces
-fn draussen(p: Umriss) -> Vec<Umriss> {
+pub(crate) fn draussen(p: Umriss, ost: f64) -> Vec<Umriss> {
     let r = FLUR_AB;
+    if ost != 0.0 {
+        let hin = |p: Umriss, d: f64| -> Umriss { p.into_iter().map(|(q, k)| ([q[0] + d, q[1]], k)).collect() };
+        return draussen(hin(p, -ost), 0.0).into_iter().map(|p| hin(p, ost)).collect();
+    }
     let alle = |f: &dyn Fn(&[f64; 2]) -> bool| p.iter().all(|q| f(&q.0));
     if alle(&|q| q[0] >= r) || alle(&|q| q[0] <= -r) || alle(&|q| q[1] >= r) || alle(&|q| q[1] <= -r) {
         return vec![p];
@@ -297,7 +324,7 @@ fn strom(linie: &[[f64; 3]], samen: i64) -> [Netz; 4] {
         for (j, seite) in [-1.0, 1.0].into_iter().enumerate() {
             if wurf(s as i64 / 3, samen + j as i64, 152) < 0.55 {
                 let ort = |s: usize| { let (n, d) = (quer(s), seite * (0.5 * p[s][2] + 9.0)); [p[s][0] + n[0] * d, p[s][1] + n[1] * d] };
-                baumreihe(&mut netze[3], [ort(s), ort(s + 1)], [0.0; 2], samen * 977 + 2 * s as i64 + j as i64);
+                baumreihe(&Umland, &mut netze[3], [ort(s), ort(s + 1)], [0.0; 2], samen * 977 + 2 * s as i64 + j as i64);
             }
         }
     }
@@ -308,8 +335,8 @@ fn strom(linie: &[[f64; 3]], samen: i64) -> [Netz; 4] {
 }
 
 /// the height of a parcel's surface
-fn hoehe(a: Flur, x: f64, z: f64) -> f64 {
-    let h = hoehe_fern(x, z);
+fn hoehe(b: &dyn Boden, a: Flur, x: f64, z: f64) -> f64 {
+    let h = b.hoehe(x, z);
     if a.wald() {
         // (the crowns: no smooth roof)
         h + KRONEN + 4.5 * (rausch(x, z, 95.0, 91) - 0.5) + 3.0 * (rausch(x, z, 37.0, 92) - 0.5)
@@ -319,7 +346,7 @@ fn hoehe(a: Flur, x: f64, z: f64) -> f64 {
 }
 
 /// a parcel into a mesh: its surface in small faces that follow the land, a wood's wall where its neighbour is none
-fn stueck(m: &mut Netz, a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], nachbarn: &[(i64, i64)]) {
+pub(crate) fn stueck(b: &dyn Boden, m: &mut Netz, a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], nachbarn: &[(i64, i64)]) {
     let fein: usize = if a.wald() { 4 } else { 2 };
     let c = p.iter().fold([0.0, 0.0], |s, q| [s[0] + q.0[0] / p.len() as f64, s[1] + q.0[1] / p.len() as f64]);
     let w = weite(a);
@@ -337,7 +364,7 @@ fn stueck(m: &mut Netz, a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], nachba
     };
     let normale = |x: f64, z: f64| {
         let d = if a.wald() { 14.0 } else { 30.0 };
-        let v = Vec3::new(hoehe(a, x - d, z) - hoehe(a, x + d, z), 2.0 * d, hoehe(a, x, z - d) - hoehe(a, x, z + d)).normalize_or_zero();
+        let v = Vec3::new(hoehe(b, a, x - d, z) - hoehe(b, a, x + d, z), 2.0 * d, hoehe(b, a, x, z - d) - hoehe(b, a, x, z + d)).normalize_or_zero();
         [v.x as f32, v.y as f32, v.z as f32]
     };
     for i in 0..p.len() {
@@ -351,7 +378,7 @@ fn stueck(m: &mut Netz, a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], nachba
             for e in 0..=j {
                 let s = if j == 0 { 0.0 } else { e as f64 / j as f64 };
                 let (x, z) = (a0[0] + (a1[0] - a0[0]) * s, a0[1] + (a1[1] - a0[1]) * s);
-                r.push(punkt(m, x, hoehe(a, x, z), z, normale(x, z), uv(x, z)));
+                r.push(punkt(m, x, hoehe(b, a, x, z), z, normale(x, z), uv(x, z)));
             }
             reihen.push(r);
         }
@@ -366,7 +393,7 @@ fn stueck(m: &mut Netz, a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], nachba
         }
         // ---- the wood's edge
         let k = p[i].1;
-        let wand = a.wald() && k != NIEMAND && (k == RAND || nachbarn.get(k as usize).is_none_or(|n| !art(n.0, n.1).wald()));
+        let wand = a.wald() && k != NIEMAND && (k == RAND || nachbarn.get(k as usize).is_none_or(|n| !b.art(n.0, n.1).wald()));
         if !wand {
             continue;
         }
@@ -382,10 +409,10 @@ fn stueck(m: &mut Netz, a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], nachba
             let t = s.map(|s| (l * s / w) as f32);
             let hoch = (KRONEN / w) as f32;
             let u = [
-                punkt(m, q[0][0], hoehe(a, q[0][0], q[0][1]), q[0][1], n, [t[0], 0.0]),
-                punkt(m, q[1][0], hoehe(a, q[1][0], q[1][1]), q[1][1], n, [t[1], 0.0]),
-                punkt(m, q[0][0], hoehe_fern(q[0][0], q[0][1]) - 2.0, q[0][1], n, [t[0], hoch]),
-                punkt(m, q[1][0], hoehe_fern(q[1][0], q[1][1]) - 2.0, q[1][1], n, [t[1], hoch]),
+                punkt(m, q[0][0], hoehe(b, a, q[0][0], q[0][1]), q[0][1], n, [t[0], 0.0]),
+                punkt(m, q[1][0], hoehe(b, a, q[1][0], q[1][1]), q[1][1], n, [t[1], 0.0]),
+                punkt(m, q[0][0], b.hoehe(q[0][0], q[0][1]) - 2.0, q[0][1], n, [t[0], hoch]),
+                punkt(m, q[1][0], b.hoehe(q[1][0], q[1][1]) - 2.0, q[1][1], n, [t[1], hoch]),
             ];
             m.3.extend([u[0], u[1], u[2], u[1], u[3], u[2]]);
         }
@@ -393,10 +420,10 @@ fn stueck(m: &mut Netz, a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], nachba
 }
 
 /// a narrow flat piece: a fan over its outline
-fn platt(m: &mut Netz, p: &Umriss, mitte: [f64; 2]) {
+fn platt(b: &dyn Boden, m: &mut Netz, p: &Umriss, mitte: [f64; 2]) {
     let o = m.0.len() as u32;
     for (q, _) in p {
-        m.0.push([(q[0] - mitte[0]) as f32, hoehe_fern(q[0], q[1]) as f32, (q[1] - mitte[1]) as f32]);
+        m.0.push([(q[0] - mitte[0]) as f32, b.hoehe(q[0], q[1]) as f32, (q[1] - mitte[1]) as f32]);
         m.1.push([0.0, 1.0, 0.0]);
         m.2.push([(q[0] / 48.0) as f32, (q[1] / 48.0) as f32]);
     }
@@ -406,7 +433,7 @@ fn platt(m: &mut Netz, p: &Umriss, mitte: [f64; 2]) {
 }
 
 /// open land: the track along its edges, then the strips it is sown in
-fn acker(netze: &mut [Netz], a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], [i, k]: [i64; 2]) {
+pub(crate) fn acker(b: &dyn Boden, netze: &mut [Netz], a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], [i, k]: [i64; 2]) {
     const RAIN: f64 = 2.8;
     let c = p.iter().fold([0.0, 0.0], |s, q| [s[0] + q.0[0] / p.len() as f64, s[1] + q.0[1] / p.len() as f64]);
     let mut rest = p.clone();
@@ -425,7 +452,7 @@ fn acker(netze: &mut [Netz], a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], [
         let rand = schneiden(&rest, [-n[0], -n[1]], -d, NIEMAND);
         rest = schneiden(&rest, n, d, NIEMAND);
         if rand.len() > 2 {
-            platt(&mut netze[WEG], &rand, mitte);
+            platt(b, &mut netze[WEG], &rand, mitte);
         }
     }
     if rest.len() < 3 {
@@ -448,13 +475,13 @@ fn acker(netze: &mut [Netz], a: Flur, p: &Umriss, quer: bool, mitte: [f64; 2], [
         }
         vorher = x;
         if s.len() > 2 {
-            stueck(&mut netze[nummer(x)], x, &s, quer, mitte, &[]);
+            stueck(b, &mut netze[nummer(x)], x, &s, quer, mitte, &[]);
         }
     }
 }
 
 /// a row of trees along an edge
-fn baumreihe(m: &mut Netz, [a, b]: [[f64; 2]; 2], mitte: [f64; 2], samen: i64) {
+pub(crate) fn baumreihe(boden: &dyn Boden, m: &mut Netz, [a, b]: [[f64; 2]; 2], mitte: [f64; 2], samen: i64) {
     let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
     let l = sqrt(dx * dx + dz * dz);
     if l < 50.0 {
@@ -469,7 +496,7 @@ fn baumreihe(m: &mut Netz, [a, b]: [[f64; 2]; 2], mitte: [f64; 2], samen: i64) {
         let (br, ho) = if luecke { (1.2, 1.5) } else { (2.8 + 2.4 * w(2), 6.0 + 6.5 * w(3)) };
         let weg = 1.6 * (w(4) - 0.5);
         let (x, z) = (a[0] + dx * t + q[0] * weg, a[1] + dz * t + q[1] * weg);
-        let y = hoehe_fern(x, z);
+        let y = boden.hoehe(x, z);
         for (u, v, nu, ny) in [(-1.0, -1.0, -0.8, 0.5), (-1.0, 0.62 * ho, -0.6, 0.8), (0.0, ho, 0.0, 1.0), (1.0, 0.62 * ho, 0.6, 0.8), (1.0, -1.0, 0.8, 0.5)] {
             m.0.push([(x + q[0] * u * br - mitte[0]) as f32, (y + v) as f32, (z + q[1] * u * br - mitte[1]) as f32]);
             m.1.push([(q[0] * nu) as f32, ny as f32, (q[1] * nu) as f32]);
@@ -564,7 +591,7 @@ fn strassen() -> Netz {
 }
 
 /// the roof of crowns over the map's own woods
-fn kronendach(g: &Gelaende) -> Netz {
+pub(crate) fn kronendach(g: &Gelaende) -> Netz {
     const SCHRITT: f64 = 20.0;
     let n = (FLUR_AB / SCHRITT) as i64 + 1;
     let wald = |i: i64, k: i64| {
@@ -609,7 +636,7 @@ fn kronendach(g: &Gelaende) -> Netz {
 }
 
 /// the faces turned so that they look the way their normals do
-fn richten(m: &mut Netz) {
+pub(crate) fn richten(m: &mut Netz) {
     for t in m.3.chunks_exact_mut(3) {
         let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(m.0[i as usize]));
         if (b - a).cross(c - a).dot(Vec3::from(m.1[t[0] as usize])) < 0.0 {
@@ -618,7 +645,7 @@ fn richten(m: &mut Netz) {
     }
 }
 
-fn flaeche(m: &mut Netz, e: [[f32; 3]; 4], n: [f32; 3]) {
+pub(crate) fn flaeche(m: &mut Netz, e: [[f32; 3]; 4], n: [f32; 3]) {
     let k = m.0.len() as u32;
     m.0.extend(e);
     m.1.extend([n; 4]);
@@ -669,7 +696,7 @@ fn dorf(nr: usize, d: &[f64; 3]) -> (Netz, Netz) {
     (wand, dach)
 }
 
-fn nummer(a: Flur) -> usize {
+pub(crate) fn nummer(a: Flur) -> usize {
     Flur::ALLE.iter().position(|x| *x == a).unwrap_or(0)
 }
 
@@ -697,33 +724,33 @@ fn quadrat(qx: i64, qz: i64) -> ([f64; 2], Vec<Netz>) {
             if a == Flur::See {
                 continue;
             }
-            let u = umriss(i, k, &mut nachbarn);
+            let u = umriss(&Umland, i, k, &mut nachbarn);
             let offen = matches!(a, Flur::Stoppel | Flur::Acker | Flur::Saat | Flur::Mais | Flur::Wiese);
             let jung = rausch(o[0], o[1], 620.0, 99) + 0.5 * wurf(i, k, 98) > 0.92;
             if offen && o[0] * o[0] + o[1] * o[1] < 9_000.0 * 9_000.0 {
                 for e in 0..u.len() {
                     let Some(&(ni, nk)) = nachbarn.get(u[e].1 as usize) else { continue };
                     if (i, k) < (ni, nk) && wurf(i * 31 + ni, k * 31 + nk, 100) < 0.30 && !art(ni, nk).wald() && art(ni, nk) != Flur::See {
-                        baumreihe(&mut netze[if wurf(i, nk, 105) < 0.5 { LAUB_JUNG } else { nummer(Flur::Laubwald) }], [u[e].0, u[(e + 1) % u.len()].0], mitte, i * 1013 + k * 7 + ni);
+                        baumreihe(&Umland, &mut netze[if wurf(i, nk, 105) < 0.5 { LAUB_JUNG } else { nummer(Flur::Laubwald) }], [u[e].0, u[(e + 1) % u.len()].0], mitte, i * 1013 + k * 7 + ni);
                     }
                 }
             }
-            for p in draussen(u) {
+            for p in draussen(u, 0.0) {
                 let (teile, am_fluss) = ohne_fluss(p);
                 for p in teile.into_iter().filter(|p| p.iter().any(|q| q.0[0].abs().max(q.0[1].abs()) > FLUR_AB + 0.01)) {
                     let quer = wurf(i, k, 97) < 0.35;
                     if offen && am_fluss {
                         // (at the river meadows)
-                        stueck(&mut netze[nummer(Flur::Wiese)], Flur::Wiese, &p, quer, mitte, &nachbarn);
+                        stueck(&Umland, &mut netze[nummer(Flur::Wiese)], Flur::Wiese, &p, quer, mitte, &nachbarn);
                     } else if offen {
-                        acker(&mut netze, a, &p, quer, mitte, [i, k]);
+                        acker(&Umland, &mut netze, a, &p, quer, mitte, [i, k]);
                     } else {
                         let nr = match a {
                             Flur::Kiefern if jung => KIEFERN_JUNG,
                             Flur::Laubwald if jung => LAUB_JUNG,
                             _ => nummer(a),
                         };
-                        stueck(&mut netze[nr], a, &p, quer, mitte, &nachbarn);
+                        stueck(&Umland, &mut netze[nr], a, &p, quer, mitte, &nachbarn);
                     }
                 }
             }
@@ -765,7 +792,7 @@ fn ring() -> Vec<Netz> {
     netze
 }
 
-fn hin(r: &mut Renderer, s: &mut Scene, m: &Netz, material: MaterialId, ort: [f64; 2]) -> gpu::Result<usize> {
+pub(crate) fn hin(r: &mut Renderer, s: &mut Scene, m: &Netz, material: MaterialId, ort: [f64; 2]) -> gpu::Result<usize> {
     if m.3.is_empty() {
         return Ok(0);
     }
@@ -775,9 +802,9 @@ fn hin(r: &mut Renderer, s: &mut Scene, m: &Netz, material: MaterialId, ort: [f6
 }
 
 /// how high over the ground the roof of crowns lies: the trees' own tops stand out of it
-const DACH: f64 = 10.5;
+pub(crate) const DACH: f64 = 10.5;
 /// from which height of the eye it begins to rise out of the ground, where it has its place
-const DACH_AB: [f64; 2] = [70.0, 170.0];
+pub(crate) const DACH_AB: [f64; 2] = [70.0, 170.0];
 
 pub struct Weite {
     dach: InstanceId,

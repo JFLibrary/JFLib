@@ -148,7 +148,7 @@ key f1
 wait 500
 keydown w
 wait 2500
-expect text:"Mit dem Mast draußen nur im Schritt." exists
+expect text:"Mit dem Mast draußen nur im Schritt.  ·  B: Mast einfahren" exists
 shot build/fennek_schritt.png
 wait 16
 shot build/fennek_schritt.png

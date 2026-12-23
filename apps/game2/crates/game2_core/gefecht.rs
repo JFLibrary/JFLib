@@ -341,6 +341,9 @@ impl Gefecht {
         let nr = self.panzer.len();
         self.aufstellung.push((art, steht, kaempft));
         self.panzer.push(Panzer::neu(sim, dinge, &self.bau[art.nr()], nr, steht.0, steht.1));
+        if let Some(p) = self.panzer.last_mut() {
+            p.land = self.luftraum.and_then(|r| r.land);
+        }
         self.ki.push(Ki::neu(nr));
         self.faellt.push(0.0);
         self.aufladen(sim);
@@ -402,8 +405,10 @@ impl Gefecht {
             // (onto the street, wherever its height is)
             // (a boat lies on the water)
             let boot = self.bau[art.nr()].ponton.as_ref().is_some_and(|a| a.boot);
-            if let Some((_, h)) = sim.world().ray_cast(ort + Vec3::new(0.0, 14.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 40.0, &Filter::mask(EBENE_WELT)).filter(|_| !boot) {
-                ort.y = h.point.y + 0.02;
+            // (close to its place first: what stands under a roof stays under it; from above only where there is no ground near)
+            let grund = |hoch: f64, tief: f64| sim.world().ray_cast(ort + Vec3::new(0.0, hoch, 0.0), Vec3::new(0.0, -1.0, 0.0), tief, &Filter::mask(EBENE_WELT)).map(|(_, h)| h.point.y);
+            if let Some(y) = grund(1.2, 2.4).or_else(|| grund(14.0, 40.0)).filter(|_| !boot) {
+                ort.y = y + 0.02;
             }
             // (a helicopter begins the fight in the air: on the ground it would be a target)
             // (a jet waits for its pilot, so does what came with the model list)
@@ -412,9 +417,10 @@ impl Gefecht {
                 ort.y += 38.0;
             }
             let (seite, bereit) = (self.panzer[i].seite, self.panzer[i].zug.as_ref().is_some_and(|z| z.von_anfang));
-            let (offen, panne) = (self.panzer[i].offen_da, self.panzer[i].panne_da);
+            let (offen, panne, ruht) = (self.panzer[i].offen_da, self.panzer[i].panne_da, self.panzer[i].ruht);
             self.panzer[i] = Panzer::neu(sim, dinge, &self.bau[art.nr()], i, ort, gier);
             self.panzer[i].seite = seite;
+            (self.panzer[i].land, self.panzer[i].ruht) = (self.luftraum.and_then(|r| r.land), ruht);
             self.panzer[i].hinstellen(bereit);
             (self.panzer[i].offen, self.panzer[i].offen_da) = (offen, offen);
             if panne {
@@ -574,7 +580,7 @@ impl Gefecht {
                     self.zielflug.as_mut().map(|z| z.auftrag(&mut self.panzer[i], sim, geschosse))
                 }
                 // (no crew of its own flies a jet or takes what only waits on the park)
-                None if self.an && !self.panzer[i].zerstoert() && !self.panzer[i].wasser.verloren() && !self.panzer[i].bau.art.wartet() => {
+                None if self.an && !self.panzer[i].zerstoert() && !self.panzer[i].wasser.verloren() && !self.panzer[i].bau.art.wartet() && !self.panzer[i].ruht => {
                     let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: self.wasserwege.as_ref().filter(|_| self.panzer[i].bau.schwimmer()).unwrap_or(&self.strassen), wolken: &wolken, uhr: self.uhr, drohnen: &self.drohnen, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
                     Some(self.ki[i].tick(&bild))
                 }
@@ -682,7 +688,7 @@ impl Gefecht {
         // ---- who is left
         if self.an && self.sieger.is_none() {
             // (an empty jet at its place does not fight, nor does what waits on the park)
-            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && !p.wasser.verloren() && (!p.bau.art.wartet() || spieler.is_some() && i == self.mein));
+            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && !p.wasser.verloren() && (!p.bau.art.wartet() && !p.ruht || spieler.is_some() && i == self.mein));
             match (lebt(0), lebt(1)) {
                 (true, false) => self.sieger = Some(0),
                 (false, true) => self.sieger = Some(1),
@@ -1005,6 +1011,10 @@ impl Gefecht {
             let d = schritt * (1.0 / l.max(1e-9));
             let welt = sim.world().ray_cast(g.ort, d, l, &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO | crate::welt::EBENE_LADUNG));
             let grenze = welt.as_ref().map_or(l, |(_, h)| h.t);
+            // (a region: where no body is the ground its height is, and its houses'.  With no body in this step it counts right to the end of it: in the
+            // next one the shell would be under the roof already)
+            let land = self.luftraum.and_then(|r| r.land).and_then(|k| crate::land_boden::strahl(k, g.ort, d, l)).filter(|t| welt.is_none() || t.0 < grenze - 0.6);
+            let grenze = land.map_or(grenze, |t| t.0);
             // (what a shell goes through falls with its way)
             let w = g.waffe;
             let pen = (g.durchschlag - w.abfall * g.weit * 0.001).max(5.0);
@@ -1095,6 +1105,19 @@ impl Gefecht {
                     _ => return false,
                 }
             }
+            if let Some((t, n)) = land {
+                let p = g.ort + d * t;
+                if scharf {
+                    self.sprengen(sim, p + n * 0.15, &w, g.von, None, g.nr, laute);
+                } else {
+                    self.melden(Was::Einschlag, p, n, d, None);
+                    self.gross(w.kaliber / 88.0);
+                    if w.kaliber >= GEWEHR {
+                        laute.push(Laut { art: LautArt::Einschlag, ort: p });
+                    }
+                }
+                return false;
+            }
             if let Some((k, h)) = welt {
                 if scharf {
                     self.sprengen(sim, h.point + h.normal * 0.15, &w, g.von, None, g.nr, laute);
@@ -1115,7 +1138,7 @@ impl Gefecht {
             g.v.y -= faellt * DT;
             g.weit += l;
             // (beyond the map no body is the ground)
-            if self.luftraum.is_some() && crate::flugplatz::draussen(g.ort.x, g.ort.z) && g.ort.y < crate::munster::fern(g.ort.x, g.ort.z) {
+            if self.luftraum.is_some_and(|r| r.land.is_none() && crate::flugplatz::draussen(g.ort.x, g.ort.z) && g.ort.y < crate::munster::fern(r.land, g.ort.x, g.ort.z)) {
                 if scharf {
                     self.sprengen(sim, g.ort, &w, g.von, None, g.nr, laute);
                 }
@@ -1369,7 +1392,7 @@ impl Gefecht {
                 if u.knall && hier(STICHFLAMME) {
                     u.wrack = true;
                     // (beyond the map nothing carries a body: the pieces stay together)
-                    let haelt = p.jet().is_none() || luftraum.is_none() || !crate::flugplatz::draussen(l.pos.x, l.pos.z);
+                    let haelt = p.jet().is_none() || luftraum.is_none_or(|r| r.land.is_some()) || !crate::flugplatz::draussen(l.pos.x, l.pos.z);
                     u.turm_ab = if !haelt { None } else if p.flug.is_some() { heck_werfen(sim, p, &l, uhr) } else if p.zug.is_some() { None } else { turm_werfen(sim, p, &l, uhr) };
                     if let Some(f) = p.flug.as_mut() {
                         (f.luft, f.dreht) = (false, 0.0);
