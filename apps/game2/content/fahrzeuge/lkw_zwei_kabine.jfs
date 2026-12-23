@@ -121,11 +121,11 @@ fn glas() { return an_scheibe(stirn([scheibenumriss(-0.002)], -0.026, 0.006, 0.0
 fn _scheibe(add) {
   add(glas(), GLAS, "scheibe")
   add(an_scheibe(geom.merge(stirn([scheibenumriss(-0.024), scheibenumriss(0.016)], -0.002, 0.012, 0.004), stirn([scheibenumriss(0.002), scheibenumriss(0.016)], -0.048, 0.048, 0.0))), GUMMI, "scheibengummi")
-  // der schwarze Windlauf darunter mit Schlitzen, darauf zwei Wischer
-  add(geom.merge(an_scheibe(stirn([[[-1.010, -0.002], [1.010, -0.002], [1.004, 0.034], [-1.004, 0.034]]], -0.002, 0.014, 0.004)), geom.merge([an_scheibe(kiste(-0.930 + 0.062 * k, 0.008, 0.008, -0.892 + 0.062 * k, 0.026, 0.0145)) for k in 0..31 if k != 7 && k != 22])), SCHWARZ, "windlauf")
+  // der schwarze Windlauf darunter mit Schlitzen, darauf zwei Wischer: sie liegen unten an der Scheibe, dem Fahrer nicht im Blick
+  add(geom.merge(an_scheibe(stirn([[[-1.010, -0.002], [1.010, -0.002], [1.004, 0.034], [-1.004, 0.034]]], -0.002, 0.014, 0.004)), geom.merge([an_scheibe(kiste(-0.930 + 0.062 * k, 0.008, 0.008, -0.892 + 0.062 * k, 0.026, 0.0145)) for k in 0..31 if k != 10 && k != 25])), SCHWARZ, "windlauf")
   let w = []
-  for x in [-0.480, 0.480] {
-    w.push(an_scheibe(geom.merge(um_z([[0, 0.006], [0.020, 0.006], [0.018, 0.034], [0, 0.036]], 12, 35).move(x, 0.018, 0), wz.rohr_durch(0.0070, [[x, 0.018, 0.030], [x + 0.050, 0.140, 0.034], [x + 0.110, 0.360, 0.028]], 6), kiste(-0.007, -0.330, 0.0125, 0.007, 0.330, 0.028).rotate_z(-15).move(x + 0.110, 0.420, 0))))
+  for x in [-0.280, 0.640] {
+    w.push(an_scheibe(geom.merge(um_z([[0, 0.006], [0.020, 0.006], [0.018, 0.034], [0, 0.036]], 12, 35).move(x, 0.018, 0), wz.rohr_durch(0.0070, [[x, 0.018, 0.030], [x - 0.130, 0.080, 0.034], [x - 0.330, 0.140, 0.028]], 6), kiste(-0.007, -0.330, 0.0125, 0.007, 0.330, 0.028).rotate_z(80).move(x - 0.350, 0.144, 0))))
   }
   add(geom.merge(w), SCHWARZ, "wischer")
 }
