@@ -37,6 +37,7 @@ fn nein(n: Nein, name: String) -> Griff {
         Nein::Voll(hat, darf) => wort("Zusammen zu schwer für den Tieflader: {} t, höchstens {} t.", &[tonnen(hat), tonnen(darf)]),
         Nein::Breit(hat, darf) => wort("{} ist zu breit für den Tieflader: {} m, höchstens {} m.", &[name, meter(hat), meter(darf)]),
         Nein::Lang(hat, darf) => wort("{} ist zu lang für den Tieflader: {} m, höchstens {} m.", &[name, meter(hat), meter(darf)]),
+        Nein::Gelenk => wort("Zwei Wagen mit Gelenk lassen sich hier nicht verzurren.", &[]),
         Nein::Fliegt => wort("Luftfahrzeuge gehören nicht auf den Tieflader.", &[]),
     }
 }

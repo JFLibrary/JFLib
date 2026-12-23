@@ -1,0 +1,45 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster, water) a vehicle that swims, headless: the BTR-82A at the head of the ramp (`cmd 92 3`): it says it is not ready, the hint names the key,
+# Z puts the vane up, it says so while it goes, then that it is ready; down the ramp, afloat: other keys, the driver looks over the vane; over the
+# river and up the other bank, Z again.  Then afloat and not ready (`cmd 92 33`): the water in the hull is counted.  Pictures build/schwimmen_*.png
+click "Militär"
+wait 300
+click "Uferplatz"
+wait 100
+click "Starten"
+wait 9000
+shot build/schwimmen_ort.png
+cmd 92 3
+wait 800
+expect text:"nicht schwimmbereit" exists
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  Z: schwimmbereit machen  ·  E: aussteigen" exists
+shot build/schwimmen_1_trocken.png
+key z
+wait 700
+expect text:"wird schwimmbereit" exists
+expect text:"Schwimmbereit machen: Schwallbrett hoch, Lenzpumpen an." exists
+wait 6500
+expect text:"schwimmbereit" exists
+expect text:"wird schwimmbereit" missing
+shot build/schwimmen_2_bereit.png
+keydown w
+wait 14000
+expect text:"schwimmbereit" exists
+shot build/schwimmen_3_fluss.png
+key c
+wait 900
+shot build/schwimmen_4_fahrer.png
+key c
+wait 300
+keyup w
+cmd 92 33
+wait 6000
+expect text:"nicht schwimmbereit" exists
+expect text:"Wasser 3 %" exists
+expect text:"Z: schwimmbereit machen" exists
+shot build/schwimmen_5_laeuft_voll.png
+key z
+wait 7000
+expect text:"nicht schwimmbereit" missing
+shot build/schwimmen_6_lenzt.png

@@ -955,6 +955,8 @@ impl Gefecht {
                 Err("In diesem Fahrzeug sitzt noch jemand.")
             } else if p.fahrt.abs() > 0.3 && !p.zerstoert() {
                 Err("Das Fahrzeug rollt noch.")
+            } else if b.nachlaeufer() && p.zug.as_ref().is_some_and(|z| z.an.is_some()) || self.hinterer(n).is_some_and(|k| self.panzer[k].zug.as_ref().is_some_and(|z| z.an == Some(n))) {
+                Err("Zwei Wagen mit Gelenk hebt der Kran nicht.")
             } else if p.zug.as_ref().is_some_and(|z| z.an.is_some()) || self.panzer.iter().any(|q| q.zug.as_ref().is_some_and(|z| z.an == Some(n))) {
                 Err("Erst den Anhänger abhängen.")
             } else if !p.deck.is_empty() || p.offen && b.lastanhaenger() {

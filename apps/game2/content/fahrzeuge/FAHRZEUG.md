@@ -49,6 +49,7 @@ let GELENKE = [
 - `nutzen`: wer es bewegt. `tuer`, `rampe`, `plane`, `bordwand`, `haube`, `luke`: auf und zu mit einer Taste; `arm`: der Arbeitsplatz, Gelenk für Gelenk in der
   Reihenfolge der Liste (Schild, Bagger, Kran, Stütze, Winde, Brücke); `werfer`: klappt aus, wenn Lenkflugkörper gewählt sind; `radar`: von selbst;
   `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten; `sporn`: am Boden, solange das bemannte Fahrzeug steht, oben, sobald es fährt; `legen`: eine Brücke fährt von selbst aus und ein (unten, `BRUECKE`); `spreizen`, `senken`, `stuetzrad`: ein Anhänger (unten).
+  Ein Fahrzeug, das schwimmt: `schwimmen`: Schwallbrett, Lenzrohre, Ansaugmast, auf `bis`, solange es schwimmbereit ist; `propeller` (`art: "dauer"`): dreht mit dem Wasserantrieb; `ruder`: Ruder, schwenkbare Propeller, die Klappen hinter einem Wasserstrahl, sie folgen dem Lenken (`bis` lenkt nach rechts).
 - Namen: klein, ohne Umlaute, mit Leerzeichen erlaubt. Kolben und Gestänge, die zwei Teile verbinden, gehören als kurze Stücke zu einem davon (das Spiel
   streckt nichts); ihre Enden liegen so in Buchsen, dass es bei jeder Stellung gut aussieht.
 
@@ -106,6 +107,21 @@ let WINDEN = [[0.400, 2.040, -0.640], [-0.400, 2.040, -0.640]]        // an der 
 - `LENKEN` rechnet das Spiel mit dem Tangens des Knicks: der Anteil einer Achse ist ihr Abstand hinter der festen, geteilt durch den Weg vom Zapfen bis zur festen. So rollen
   alle auf Kreisen um denselben Punkt.
 - Rundumleuchten sind Gelenke mit `art: "dauer"` und `nutzen: "leuchte"`; ihr Licht setzt das Spiel an ihren Ort.
+
+## Zwei Wagen (`let ANTRIEB = "glied"`)
+
+Ein Kettenfahrzeug aus zwei Wagen mit einem Gelenk dazwischen (`game2_core/glied.rs`; das Vorbild ist `viking*.jfs`). Jeder Wagen ist ein eigenes Modell mit
+eigenen Dateien, Wracks und einer eigenen Zeile in `arten.rs`. Beide zeigen nach **vorn** (+z).
+
+- Der vordere nennt wie jeder andere sein Laufwerk (`ANTRIEB = "kette"`), dazu den Bolzen und den hinteren: `let HAKEN = [0.0, 0.700, -2.050]`,
+  `let GLIED = "viking_hinten"`. In `arten.rs` sagt `kreis`, wie eng er wendet; auf der Stelle dreht er nicht.
+- Der hintere nennt `ANTRIEB = "glied"`, alle Schlüssel des Laufwerks, `let OESE = [0.0, 0.700, 2.050]` (sie liegt auf dem Bolzen) und `let KNICK = 32`. Er hat weder
+  Motor noch Sitze noch Waffe; seine Ketten laufen so schnell wie die des vorderen und drehen ihn, bis beide auf demselben Kreis fahren.
+- `kreis` und `KNICK` gehören zusammen: Auf einem Kreis vom Radius r knickt das Gelenk um 2·atan(Abstand Bolzen–Mitte / r), das muss unter `KNICK` bleiben, und
+  bei `KNICK` dürfen sich die Ecken der beiden Kästen nicht berühren.
+- Was über das Gelenk geht (Schläuche), endet in beiden Modellen auf der Achse des Bolzens: So schließt es bei jedem Knick.
+
+Wer den vorderen aufstellt, bekommt den hinteren dazu. Beide lassen sich nicht abkuppeln und nicht verladen; wird einer zum Wrack, bleibt der andere übrig.
 
 ## Räder (`antrieb: "rad"`)
 
@@ -389,12 +405,27 @@ let WASSER = {
           [-1.2, 0.60, 3.1, 1.2, 1.40, 3.9, 0.5]],  //   mit einer siebten Zahl: wie viel des Kastens dicht ist (0 bis 1; ein schräger Bug etwa die Hälfte)
   antrieb: "schraube",                              // "schraube", "strahl" oder "kette" (sie paddelt); ohne Angabe: Ketten paddeln, Räder haben eine Schraube
   tempo: [2.8, 1.2],                                // so schnell schwimmt es vor und zurück (m/s); eine Zahl allein: zurück 0,45 davon
-}
+  schub: [[1.06, 0.83, -3.08], [-1.06, 0.83, -3.08]],  // wo die Propeller oder Strahlen schieben (Pflicht für "schraube" und "strahl"; zwei: sie lenken mit ihrem Unterschied)
+  lenz: [[1.01, 2.52, -0.20], [-1.01, 2.52, -0.20]],   // wo die Lenzpumpen das Wasser hinauswerfen, zur Seite, auf der das Rohr liegt
+  auge: [0.52, 2.80, 1.95],                         // wem das Schwallbrett die Sicht nimmt (Winkelspiegel oder Frontscheibe): der Kopf des Fahrers in seiner offenen Luke, solange es steht
+  innen: [[-3.28, 0, 0], [1.66, 1.46, 2.91], [2.30, 0.97, 2.36]],  // wer Scheiben hat: der trockene Innenraum, sonst läge die Wasserfläche darin: ab welchem z, dann in
+}                                                   //   zwei Höhen [y, halbe Breite, bis z]; dazwischen gerade.  Alles zwischen Innen- und Außenhaut: darüber hinaus fehlte draußen Wasser
 ```
 
 Alles ist freiwillig. Ohne `WASSER` watet ein Kampfpanzer (Kette, über 30 t) 1,2 m tief, eine leichtere Kette 1,0 m, ein Lastwagen (über 5,5 t) 0,8 m, ein leichter Wagen und ein Anhänger 0,6 m.
 Ohne `rumpf` schwimmt es nicht: Tiefer als `watet` läuft es voll. Mit `rumpf` muss er mehr als das 1,1-fache des Gewichts tragen (Prüfgruppe `fluss`, Teil `angaben`): Raum aller Kästen in m³ mal 1000 kg.
-Wie tief es liegt, folgt daraus: Eintauchtiefe = Gewicht / (1000 kg/m³ × Fläche der Kästen von oben). Liegt der Schwerpunkt der Kästen nicht über dem des Fahrzeugs, schwimmt es vorn oder hinten tiefer.
+Wie tief es liegt, folgt daraus: Eintauchtiefe = Gewicht / (1000 kg/m³ × Fläche der Kästen von oben). Heil schwimmt es waagerecht, auch wenn die Mitte der Kästen vor oder hinter `WANNE_MITTE` liegt (`schwimmen::trimm`: so ist es beladen); schief liegt es erst durch Löcher, Wellen und Schub.
+
+**Was sich fürs Wasser bewegt**, sind Gelenke mit eigenem `nutzen` (`game2_core/schwimmen.rs`):
+
+| `nutzen` | tut |
+|---|---|
+| `"schwimmen"` | steht an Land auf `ruhe`, schwimmbereit (Z) auf `bis`: Schwallbrett und Streben, Strahldeckel, Ansaugmast, Lenzrohre. Bereit ist es, wenn alle dort sind |
+| `"propeller"` | dreht sich mit dem Schub, Art `"dauer"`; `tempo` in Grad je Sekunde bei voller Fahrt |
+| `"ruder"` | folgt dem Lenken und dreht den Schub mit; ohne Ruder lenken zwei Schubpunkte mit ihrem Unterschied, bei einem allein die Vorderräder |
+
+Die Luke des Fahrers (`fahrerluke` oder `luke fahrer`) geht dabei auf, wenn `auge` dasteht. Ein Fahrzeug aus zwei Wagen (`GLIED`) gibt beiden ihr `WASSER`; bereit gemacht
+und gelenkt wird der vordere. Bilder mit allem draußen: `modeltool ..._heil.jfs --param wasser=1`, geprüft wird es auch so (`--pruefen`). Prüfgruppe: `schwimmen`.
 
 ## Schwimmbrücken (`game2_core/schwimmbruecke.rs`, `brueckenbau.rs`, `faltbruecke.rs`)
 

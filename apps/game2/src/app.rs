@@ -139,6 +139,8 @@ pub const CMD_UEBUNG: u32 = 98;
 pub const CMD_RAEUMEN: u32 = 90;
 /// (water) t_schwimmbruecke_bilder::stellen: the player at the ramp, beside another link, before the bridge, on the ferry
 pub const CMD_SCHWIMMBRUECKE: u32 = 89;
+/// (Munster, water) t_schwimmen_bilder::stellen: a vehicle that swims at the river, the player in it
+pub const CMD_SCHWIMMEN: u32 = 92;
 /// (Munster, water) t_fluss_bilder::stellen: a tank at the ford or at a ramp into the river, the player at its bank
 pub const CMD_FLUSS: u32 = 62;
 
@@ -319,7 +321,7 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
 
 /// what stands in the two rows on the park's concrete: what drives by itself
 fn auf_dem_hof(a: Art) -> bool {
-    !a.gezogen() && !matches!(a, Art::Stapler | Art::Fennek) && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a) && !crate::kranplatz::nur_dort(a) && !a.brueckenglied() && !a.slt() && !a.zivil()
+    !a.gezogen() && !matches!(a, Art::Stapler | Art::Fennek) && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a) && !crate::schwimmplatz::nur_dort(a) && !crate::kranplatz::nur_dort(a) && !a.brueckenglied() && !a.slt() && !a.zivil()
 }
 
 /// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
@@ -459,7 +461,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let mut linie = game2_core::flugplatz::LINIE[3] - 4.0;
     let mut stellung = 0.0;
     let mut halle = 0usize;
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !crate::raeumplatz::nur_dort(*a) && !crate::kranplatz::nur_dort(*a) && !a.brueckenglied()) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !a.nachlaeufer() && !crate::schwimmplatz::nur_dort(*a) && !crate::raeumplatz::nur_dort(*a) && !crate::kranplatz::nur_dort(*a) && !a.brueckenglied()) {
         // (a jet on the flight line, beside the one before it)
         if art.jet().is_some() {
             let halb = s.gefecht.as_ref().and_then(|g| g.bau[art.nr()].luft.as_ref().and_then(|f| f.jet.as_ref()).map(|j| j.spitze.x.abs())).unwrap_or(6.0);
@@ -526,6 +528,8 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             g.partei(0);
         }
     }
+    // (at the river, after it again)
+    crate::schwimmplatz::hinstellen(s, &hat);
     schwimmbruecken_hinstellen(s, &hat);
     // the ribbon bridges: each bay on its lorry, each boat afloat
     game2_core::faltbruecke::hinstellen(s, &hat);
@@ -2267,7 +2271,12 @@ impl App for App2 {
                 self.auf |= !glas;
             }
             if let Some(p) = self.spiel.as_ref().filter(|s| s.modus == Modus::ImPanzer).and_then(|s| s.panzer()) {
-                self.kuppeln |= self.pad.hupe;
+                // (Y in one that swims: ready for the water, unless there is something at its hook)
+                if self.spiel.as_ref().is_some_and(crate::tasten::schwimmknopf) {
+                    self.hinlegen |= self.pad.hupe;
+                } else {
+                    self.kuppeln |= self.pad.hupe;
+                }
                 self.nebel |= self.pad.knien;
                 let (n, jetzt) = if p.arbeitet { (p.arme().len(), p.griff) } else { (p.waffen.len(), p.wahl) };
                 // (a scout car has one weapon: the cross to the sides sends its mast up and down)
@@ -2619,6 +2628,16 @@ impl App for App2 {
             CMD_FLUSS if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {
                     if let Err(e) = crate::t_fluss_bilder::stellen(s, arg as usize) {
+                        panic!("cmd {id} {arg}: {e}");
+                    }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_SCHWIMMEN if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Err(e) = crate::t_schwimmen_bilder::stellen(s, arg as usize) {
                         panic!("cmd {id} {arg}: {e}");
                     }
                     self.vorher = Some(Moment::von(s));

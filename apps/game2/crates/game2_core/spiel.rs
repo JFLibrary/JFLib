@@ -177,6 +177,7 @@ pub struct Eingabe {
     /// (military wave 2, on foot on the training area only: haltung.rs) crouch while held (Ctrl); lie down or get up (Z, a press)
     pub ducken: bool,
     pub hinlegen: bool,
+    /// (schwimmen.rs: in a vehicle that swims `hinlegen` makes it ready for the water, or puts all that away again)
     /// (military wave 3: fernglas.rs) the field glasses to the eyes, or down again (N, a press)
     pub fernglas: bool,
     /// (military round 3: kran.rs) a crane: its boom out (1) or in (-1), what hangs on its hook turned to the left (1) or right
@@ -757,11 +758,14 @@ impl Spiel {
 
     /// the fight without a vehicle yet: the kinds, the roads of the map, its air (the first vehicle, the player's first shot on foot)
     pub(crate) fn gefecht_anlegen(&mut self) {
-        let netz = self.karte.as_ref().map(|k| Strassen::offen(crate::munster::wege(&k.gelaende, 40.0))).unwrap_or_default();
+        let wege = self.karte.as_ref().map(|k| crate::munster::wege(&k.gelaende, 40.0));
+        let ueber_den_fluss = self.karte.as_ref().zip(wege.clone()).map(|(k, w)| Arc::new(Strassen::offen(crate::schwimmen::netz(w, &|a, b| crate::munster::trocken(&k.gelaende, a, b)))));
+        let netz = wege.map(Strassen::offen).unwrap_or_default();
         let Ok(bau) = Bauart::alle() else { return };
         let mut g = Gefecht::neu(bau, Arc::new(netz));
         g.luftraum = self.karte.is_some().then_some(crate::flugplatz::LUFTRAUM);
         g.wasser = self.karte.as_ref().map(|k| k.gelaende.clone());
+        g.wasserwege = ueber_den_fluss;
         if self.karte.is_some() {
             g.raeumen = crate::raeumschnur::Raeumen::neu(crate::raeumbahn::minen());
         }
@@ -887,6 +891,10 @@ impl Spiel {
             // (a gun on a trailer goes into its place or out of it)
             g.ansage = if p.bau.lastanhaenger() || p.bau.lkwbett.is_some() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
         }
+        // (Z on foot lies down)
+        if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.hinlegen) {
+            g.ansage = p.schwimmbereit_machen().or(g.ansage.take());
+        }
         if let Some(k) = g.an_der_tuer(&self.sim, self.figur.position).filter(|_| !drin && e.auf && self.modus == Modus::ZuFuss) {
             g.panzer[k].offen = !g.panzer[k].offen;
         }
@@ -919,8 +927,10 @@ impl Spiel {
                 crate::waten::tick(p, &mut self.sim, k);
                 if g.an {
                     crate::waten::voraus(p, &self.sim, k);
+                    crate::schwimmen::voraus(p, &p.lage(&self.sim), k);
                 }
             }
+            crate::schwimmen::wellengang(&mut g);
             crate::waten::lose(&mut g, &mut self.sim, k);
         }
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
@@ -1058,7 +1068,7 @@ impl Spiel {
         let von = if drin { i64::from(vor) } else { 0 };
         let neu = (0..n).map(|k| ((hier + von + k * i64::from(vor)) % n + n) % n).find(|&k| {
             let p = &g.panzer[k as usize];
-            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite || p.pegasus().is_some()) && g.zugang(&self.sim, k as usize)
+            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite || p.pegasus().is_some()) && g.zugang(&self.sim, k as usize) && !p.bau.nachlaeufer()
         });
         let Some(k) = neu.filter(|&k| !drin || k != hier) else { return };
         if let Some(g) = self.gefecht.as_mut() {
@@ -1564,6 +1574,8 @@ impl Spiel {
         } else if aktion == "auto" {
             self.einsteigen();
         } else if let Some(n) = aktion.strip_prefix("panzer:").and_then(|n| n.parse::<usize>().ok()) {
+            // (a rear car has no seat for the player: he gets into the front one)
+            let n = self.gefecht.as_ref().map_or(n, |g| g.vorderer(n));
             let sitz = self.sitz_in_der_kabine(n);
             if let Some(g) = self.gefecht.as_mut().filter(|g| n < g.panzer.len() && g.zugang(&self.sim, n)) {
                 g.mein = n;

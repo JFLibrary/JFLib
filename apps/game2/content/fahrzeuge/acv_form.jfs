@@ -1,0 +1,81 @@
+// (Munster) Die Form des ACV: ein schmaler Boden zwischen den Rädern, darüber breite Seitenkästen mit einem Knick, vorn der hohe Schiffsbug; seine Räume und
+// Öffnungen, und wie etwas auf Wand, Bug, Haube, die Ecken und das Heck kommt.  Das Werkzeug ist schwimmer_werkzeug.jfs.
+let M = import("acv_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let kiste = S.kiste
+let zy = wz.zy
+let runde = wz.runde
+
+// die Farben: der eigene Tarn, sonst die der Boxer-Familie
+let C = {tarn: "acv_tarn", gruen: "boxer_gruen_lack", schwarz: "boxer_schwarz_lack", innen: "boxer_innen_lack", boden: "boxer_boden", sitz: "boxer_sitz", plane: "panzer_plane",
+  reifen: "boxer_reifen", gummi: "boxer_gummi", orange: "boxer_orange", stahl: "panzer_stahl", dunkel: "panzer_dunkel", glas: "tigr_m_scheibe", licht: "panzer_glas", rot: "panzer_rot", optik: "panzer_optik",
+  weiss: "panzer_weiss", holz: "panzer_holz", auspuff: "panzer_auspuff", angebrannt: "boxer_angebrannt_tarn", verkohlt: "boxer_ausgebrannt_tarn", seng: "boxer_angesengt", asche: "boxer_asche", sprung: "kamaz_sprung"}
+
+// ---- der Körper: der Boden (halbe Breite RU, oben RS auf YS), der Knick auf YK, die senkrechte Wand B bis YO, die Schräge zum Dach BD auf YD
+let RU = 0.740
+let RS = 0.800
+let UNTEN = 0.550
+let YS = 1.300
+let B = 1.550
+let YK = 1.850
+let YO = 2.340
+let BD = 1.340
+let YD = 2.580
+let HZ = -4.220
+let HY = 1.600
+let HD = -4.110
+let HU = [-4.050, 0.930]
+let NASE = [4.800, 2.080]
+let KINN = [4.700, 1.950]
+let FUSS = [3.050, UNTEN]
+let STIRN = [2.300, YD]
+let _st = (B - RS) / (YK - YS)
+let K = {laengs: [[[-2.900, UNTEN], FUSS, KINN, NASE, STIRN, [HD, YD], [HZ, HY], HU]],
+  quer: [[-0.700, YS - 0.100 / _st], [0.700, YS - 0.100 / _st], [B, YK], [B, YO], [BD, YD], [-BD, YD], [-B, YO], [-B, YK]],
+  dazu: [[[-RU, UNTEN], [RU, UNTEN], [RS, YS], [RS, 2.0], [-RS, 2.0], [-RS, YS]]],
+  grund: [[-B, HZ], [B, HZ], [B, 3.450], [1.430, 4.320], [1.120, 4.800], [-1.120, 4.800], [-1.430, 4.320], [-B, 3.450]]}
+let H = 0.050
+
+// ---- wohin etwas kommt
+let FW = math.atan2(B - BD, YD - YO) * 180 / math.pi
+let FU = math.atan2(B - RS, YK - YS) * 180 / math.pi
+fn wand_x(y) { return y < YK ? RS + (y - YS) * _st : y <= YO ? B : B - (y - YO) * (B - BD) / (YD - YO) }
+/// an die linke Wand: m steht in der xy-Ebene, die Rückseite auf z = 0 (sein x läuft nach hinten); unter YK an die Unterseite des Seitenkastens
+fn an_wand(m, y, z, ab = 0.0) { return y > YO ? m.rotate_x(-FW).rotate_y(90).move(wand_x(y) + ab / math.cos_deg(FW), y, z) : y < YK ? m.rotate_x(FU).rotate_y(90).move(wand_x(y) + ab / math.cos_deg(FU), y, z) : m.rotate_y(90).move(B + ab, y, z) }
+let BUGW = math.atan2(STIRN[1] - NASE[1], NASE[0] - STIRN[0]) * 180 / math.pi
+fn haube(z) { return z <= STIRN[0] ? YD : NASE[1] + (NASE[0] - z) * (STIRN[1] - NASE[1]) / (NASE[0] - STIRN[0]) }
+/// auf die Haube: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(BUGW).move(x, haube(z), z) }
+/// die große Bugplatte: m in der xy-Ebene, nach vorn unten +z
+let UW = math.atan2(KINN[0] - FUSS[0], KINN[1] - FUSS[1]) * 180 / math.pi
+fn an_unterbug(m, x, y, ab = 0.0) { return m.rotate_x(UW).move(x, y - ab * math.sin_deg(UW), FUSS[0] + (y - FUSS[1]) * (KINN[0] - FUSS[0]) / (KINN[1] - FUSS[1]) + ab * math.cos_deg(UW)) }
+/// die linke Ecke des Bugs (dort sitzen die Lichter): m in der xy-Ebene um seinen Ursprung, u nach vorn innen entlang der Ecke
+let EW = math.atan2(4.800 - 4.320, 1.430 - 1.120) * 180 / math.pi
+fn an_ecke(m, u, y, ab = 0.0) { let n = [math.sin_deg(EW), math.cos_deg(EW)]; return m.rotate_y(EW).move(1.275 - u * n[1] + ab * n[0], y, 4.560 + u * n[0] + ab * n[1]) }
+let HW = math.atan2(HD - HZ, YD - HY) * 180 / math.pi
+/// an die Heckwand über ihrem Knick (x wie im Wagen, y die Höhe): m in der xy-Ebene, nach außen +z
+fn am_heck(m, x, y, ab = 0.0) { return m.rotate_y(180).rotate_x(HW).move(x, y, HZ + (y - HY) * (HD - HZ) / (YD - HY) - ab / math.cos_deg(HW)) }
+
+// ---- die Räume: links vorn Fahrer und Kommandant, hinten die Mannschaft; [von z, bis z, Boden, von x, bis x]
+let VORN = [0.250, 2.560, 0.980, 0.260, 1.280]
+let HINTEN = [-4.400, 0.050, 0.970, -1.130, 1.130]
+fn raum(r, e = 0.0) { return geom.intersection(S.voll(K, H + e), kiste(r[3] + e, r[2] + e, r[0] + e, r[4] - e, 3, r[1] - e)) }
+
+// ---- die Öffnungen (als Schneider; e: so viel enger)
+let RAMPE = [0.700, 1.030, 2.420]
+fn rampe(e = 0.0) { return S.von_vorn(runde(-RAMPE[0] + e, RAMPE[1] + e, RAMPE[0] - e, RAMPE[2] - e, 0.05, 2), -4.6, -3.9) }
+let FAHRER = [0.840, 1.720, 0.300]
+let KOMMANDANT = [M.TURM_X + M.KUPPEL[0], M.TURM_Z + M.KUPPEL[1], 0.300]
+let DLUKE = [0.060, -3.300, 0.860, -1.700]
+fn dachluke(s, e = 0.0) { let l = DLUKE; return [[s * p[0], p[1]] for p in runde(l[0] + e, l[1] + e, l[2] - e, l[3] - e, 0.07, 3)] }
+fn lichtnische() { let l = []; for s in [1, -1] { l.push(S.seite(s, an_ecke(kiste(-0.150, -0.095, -0.120, 0.150, 0.095, 0.2), 0.0, 1.985))) }; return l }
+// das Dach ist eine eigene Platte in einem rechteckigen Ausschnitt (runde Löcher in den Körper zu schneiden, dauerte ein Vielfaches)
+/// der Schacht des Ansaugmasts, rechts vorn neben dem Kühler
+let MAST = [-0.960, 2.060, 0.140, 0.105]
+fn mastloch(e = 0.0) { return runde(MAST[0] - MAST[2] + e, MAST[1] - MAST[3] + e, MAST[0] + MAST[2] - e, MAST[1] + MAST[3] - e, 0.012, 2) }
+fn mastschacht() { return kiste(MAST[0] - MAST[2], YD - 0.460, MAST[1] - MAST[3], MAST[0] + MAST[2], YD - 0.020, MAST[1] + MAST[3]) }
+let DP = [-1.220, -3.920, 1.220, 2.180]
+fn dachausschnitt(t = 0.0) { return kiste(DP[0], YD - H - t, DP[1], DP[2], YD + 0.2, DP[3]) }
+fn dachloecher(e = 0.0) { return [dachluke(1, e), dachluke(-1, e), wz.kreis(FAHRER[0], FAHRER[1], FAHRER[2] - e, 32), wz.kreis(KOMMANDANT[0], KOMMANDANT[1], KOMMANDANT[2] - e, 32), mastloch(e)] }
+fn dachplatte(y0, h, e = 0.0, mehr = []) { return wz.platte([[[DP[0], DP[1]], [DP[2], DP[1]], [DP[2], DP[3]], [DP[0], DP[3]]]] + dachloecher(e) + mehr, y0, h) }

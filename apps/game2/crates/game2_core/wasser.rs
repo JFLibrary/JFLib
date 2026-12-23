@@ -115,8 +115,8 @@ pub struct Nass {
 }
 
 /// the drag of a hull's sides: to the side, up and down, ahead; what its waves take out of its motion (1/s, of the water it pushes away)
-const WIDERSTAND: [f64; 3] = [1.1, 1.3, 0.42];
-const WELLEN: [f64; 3] = [0.16, 1.5, 0.05];
+pub(crate) const WIDERSTAND: [f64; 3] = [1.1, 1.3, 0.42];
+pub(crate) const WELLEN: [f64; 3] = [0.16, 1.5, 0.05];
 
 /// what the water does to a body in this tick.  `rahmen`: where the hull's frame lies in the body's (a vehicle's body has its origin at
 /// Bauart::mitte: pass -mitte; a pontoon: zero).  -> None: it touches no water.  Before `Simulation::step`, once per tick of `dt` seconds
@@ -237,6 +237,13 @@ pub struct Angaben {
     pub schub: Schub,
     /// how fast it swims (m/s) ahead and back
     pub tempo: [f64; 2],
+    /// (schwimmen.rs) where it pushes (none: at its tracks), where the bilge pumps' pipes end, the driver's eye when his head is out of the
+    /// hatch because the vane stands before his periscope
+    pub punkte: Vec<Vec3>,
+    pub lenz: Vec<Vec3>,
+    pub auge: Option<Vec3>,
+    /// what is dry inside, for the picture: from which z on, then at two heights [y, half as wide, up to which z]
+    pub innen: Option<[[f64; 3]; 3]>,
 }
 
 impl Angaben {
@@ -248,7 +255,7 @@ impl Angaben {
             (_, true) if masse > 5500.0 => 0.8,
             _ => 0.6,
         };
-        let mut a = Angaben { watet, rumpf: Vec::new(), schub: if kette { Schub::Kette } else { Schub::Schraube }, tempo: [2.2, 1.0] };
+        let mut a = Angaben { watet, rumpf: Vec::new(), schub: if kette { Schub::Kette } else { Schub::Schraube }, tempo: [2.2, 1.0], punkte: Vec::new(), lenz: Vec::new(), auge: None, innen: None };
         let Some(w) = d.get("WASSER") else { return Ok(a) };
         if let Some(v) = w.get("watet") {
             a.watet = v.zahl().filter(|v| (0.1..12.0).contains(v)).ok_or("WASSER: watet: eine Tiefe in m erwartet")?;
@@ -274,6 +281,19 @@ impl Angaben {
         };
         if let Some(v) = w.get("tempo") {
             a.tempo = v.zahlen::<2>().or(v.zahl().map(|v| [v, 0.45 * v])).filter(|t| t[0] > 0.0 && t[1] >= 0.0).ok_or("WASSER: tempo: m/s vor, zurück erwartet")?;
+        }
+        let ort = |v: &crate::daten::Wert| v.zahlen::<3>().map(|q| Vec3::new(q[0], q[1], q[2]));
+        for (name, liste) in [("schub", &mut a.punkte), ("lenz", &mut a.lenz)] {
+            for q in w.get(name).and_then(|v| v.liste()).unwrap_or(&[]) {
+                liste.push(ort(q).ok_or_else(|| format!("WASSER: {name}: Orte [x, y, z] erwartet"))?);
+            }
+        }
+        if let Some(v) = w.get("auge") {
+            a.auge = Some(ort(v).ok_or("WASSER: auge: [x, y, z] erwartet")?);
+        }
+        if let Some(v) = w.get("innen") {
+            let q: Vec<[f64; 3]> = v.liste().unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<3>()).collect();
+            a.innen = Some(<[[f64; 3]; 3]>::try_from(q).ok().filter(|q| q[1][0] < q[2][0] && q[1][1] > 0.0 && q[1][2] > q[0][0]).ok_or("WASSER: innen: [[von z, 0, 0], [y, halbe Breite, bis z], [y, halbe Breite, bis z]] erwartet")?);
         }
         Ok(a)
     }

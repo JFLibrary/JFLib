@@ -224,6 +224,8 @@ struct Artteile {
     wrack: [Option<[Netz; 2]>; 2],
     /// the faces of the hull, the turret, the mantlet with the barrel
     flaechen: [Vec<Dreieck>; 3],
+    /// (schwimmen.rs) the panes, where the middle of each is in its group
+    glas: Vec<(MeshId, Vec3)>,
 }
 
 impl Artteile {
@@ -252,6 +254,8 @@ struct Eins {
     glieder: [Vec<Stueck>; 2],
     /// the joints (Bauart::gelenke), the rotors, their blurred discs, the tail rotor and its disc, the missiles on their rails
     gelenke: Vec<Stueck>,
+    /// (schwimmen.rs) the panes of the hull and of its joints (which one), their middles: under water they are not drawn
+    glas: Vec<(InstanceId, Option<usize>, Vec3)>,
     rotoren: [Stueck; 2],
     scheiben: [Stueck; 3],
     heck: Stueck,
@@ -286,6 +290,9 @@ struct Quellen {
     wirbel: [Source; 6],
     /// (water) what the tracks throw up out of it, what a rotor drives off it
     gischt: [Source; 2],
+    /// (schwimmen.rs) behind the screws or jets, out of the bilge pumps' pipes
+    heck: [Source; 2],
+    lenz: [Source; 2],
     spruehen: [Source; 6],
 }
 
@@ -300,6 +307,8 @@ impl Quellen {
         strahl: [Source::new(Effect::Flare); 2],
         wirbel: [Source::new(Effect::Wash); 6],
         gischt: [Source::new(Effect::Churn); 2],
+        heck: [Source::new(Effect::Churn); 2],
+        lenz: [Source::new(Effect::Churn); 2],
         spruehen: [Source::new(Effect::Mist); 6],
     };
 }
@@ -602,9 +611,11 @@ impl Teile {
                         warm.push((id, d, waerme(name)));
                     }
                 }
+                let glas = gruppen.iter().flat_map(|g| g.1.iter()).filter(|x| v.beschreibung(x.1).is_some_and(|d| d.1.blend));
+                let glas = glas.filter_map(|x| r.mesh_info(x.0).map(|i| (x.0, Vec3::new(i.center[0], i.center[1], i.center[2])))).collect();
                 let mut rohr = f.dreiecke("rohr");
                 rohr.extend(f.dreiecke("lauf"));
-                arten[*art] = Some(Artteile { gruppen, wrack: [None, None], flaechen: [if f.dreiecke("wanne").is_empty() { f.dreiecke("rumpf") } else { f.dreiecke("wanne") }, f.dreiecke("turm"), rohr] });
+                arten[*art] = Some(Artteile { gruppen, glas, wrack: [None, None], flaechen: [if f.dreiecke("wanne").is_empty() { f.dreiecke("rumpf") } else { f.dreiecke("wanne") }, f.dreiecke("turm"), rohr] });
             } else if let Some(a) = arten[*art].as_mut() {
                 let mut hol = |n: &str| gruppen.iter().position(|g| g.0 == n).map(|i| gruppen.swap_remove(i).1).unwrap_or_default();
                 a.wrack[k - 1] = Some([hol("wrack wanne"), hol("wrack turm")]);
@@ -701,6 +712,13 @@ impl Teile {
         let (rotoren, heck, rumpf) = ([eins("rotor 1")?, eins("rotor 2")?], eins("heckrotor")?, eins("rumpf")?);
         let (mut wanne, bugmg, turm, rohr, lauf, luke) = (eins("wanne")?, eins("bugmg")?, eins("turm")?, eins("rohr")?, eins("lauf")?, eins("luke")?);
         wanne.extend(rumpf);
+        // (the instances of a group stand in the order of its meshes)
+        let mut glas = Vec::new();
+        for (name, an, inst) in core::iter::once((String::from("wanne"), None, &wanne)).chain(b.gelenke.iter().zip(&gelenke).enumerate().map(|(k, (g, i))| (alloc::format!("gelenk {}", g.name), Some(k), i))) {
+            for (x, &id) in a.gruppe(&name).iter().zip(inst) {
+                glas.extend(a.glas.iter().find(|m| m.0 == x.0).map(|m| (id, an, m.1)));
+            }
+        }
         let (trieb, leit) = ([eins("treibrad")?, eins("treibrad")?], [eins("leitrad")?, eins("leitrad")?]);
         let mut scheiben = [Vec::new(), Vec::new(), Vec::new()];
         if let Some(f) = b.luft.as_ref().filter(|f| f.jet.is_none()) {
@@ -737,6 +755,7 @@ impl Teile {
             leit,
             glieder,
             gelenke,
+            glas,
             rotoren,
             scheiben,
             heck,
@@ -848,7 +867,14 @@ impl Teile {
             // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there; over iron sights it
             // carries the front one)
             let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme && b.kran.is_none();
-            self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt)?;
+            self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt, &self.gelaende)?;
+        }
+        // (schwimmen.rs) no water in the cabin one sees into: one's own, else the nearest one's
+        if s.has_water() {
+            let weit = |i: usize| if innen && g.mein == Some(i) { -1.0 } else { (g.panzer[i].lage.pos - auge).length() };
+            let nah = (0..g.panzer.len()).filter(|&i| self.bau[g.panzer[i].art].wasser.innen.is_some()).map(|i| (weit(i), i)).filter(|x| x.0 < 60.0).min_by(|a, b| a.0.total_cmp(&b.0));
+            let kasten = nah.and_then(|(_, i)| crate::bild_wasser::innen(&self.gelaende, &self.bau[g.panzer[i].art], &g.panzer[i].lage));
+            s.set_water_dry(kasten.as_ref())?;
         }
         // (a clearing line's rocket in the air: its joint's model, there)
         for r in &g.raketen {
@@ -1292,7 +1318,7 @@ impl Eins {
     }
 
     /// every instance where the Stand says
-    fn setzen(&mut self, s: &mut Scene, b: &Bauart, st: &Stand, optik: bool, plaetze: &mut Vec<[f64; 3]>, takt: f64) -> gpu::Result<()> {
+    fn setzen(&mut self, s: &mut Scene, b: &Bauart, st: &Stand, optik: bool, plaetze: &mut Vec<[f64; 3]>, takt: f64, gel: &Gelaende) -> gpu::Result<()> {
         let l = st.lage;
         // ---- its wreck, where the kind has one (a tank baked without stays as it is)
         if let Some(e) = st.ende.filter(|e| e.wrack) {
@@ -1339,6 +1365,15 @@ impl Eins {
             // (a floating bridge's ramp hangs on its crane or lies on the bank)
             let rampe = st.ponton.as_ref().zip(b.ponton.as_ref()).and_then(|(q, a)| a.stuecke.iter().zip(&q.teile).find(|(x, _)| x.gelenk == k).and_then(|(_, t)| *t));
             leg(s, t, &if fort { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else if let Some(r) = rampe { l.mul(&r) } else { gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k) })?;
+        }
+        // (what one sees through is drawn over the water: a pane under it would lie on top of it)
+        if let Some(y) = (!self.glas.is_empty()).then(|| gel.spiegel(l.pos.x, l.pos.z)).flatten() {
+            for &(id, an, mitte) in &self.glas {
+                let i = an.map_or(l, |k| gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k));
+                if i.transform_point(mitte).y < y - 0.05 {
+                    s.set_transform(id, &UNTEN)?;
+                }
+            }
         }
         if !self.raketen.is_empty() {
             let i = an_iso(b, &l, st.turm, st.rohr, &st.gelenke, b.raketen_an);
@@ -1637,6 +1672,9 @@ impl Eins {
             for (quelle, x) in q.auspuff.iter_mut().zip([-x, x]) {
                 fx.run(s, quelle, &Dose::towards(l.transform_point(Vec3::new(x, y, z)).to_array(), hinten).sized(1.1).strong(0.45 + 1.1 * st.gas), dt)?;
             }
+        }
+        if b.schwimmer() && blick.weit < AUSPUFF_WEIT {
+            crate::bild_wasser::schwimmt(s, fx, gel, b, st, [&mut q.heck, &mut q.lenz], dt)?;
         }
         let ende = b.achsen[0] + 0.5;
         for (k, quelle) in q.staub.iter_mut().enumerate() {

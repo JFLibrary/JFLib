@@ -1,0 +1,27 @@
+// (Munster) Panzerung und innere Teile des BTR-4E (PANZER.md), in Millimetern: dünner Stahl gegen Gewehre und schwere Maschinengewehre.  Der Körper in Lagen
+// übereinander, jede so breit wie die Schräge in ihrer Mitte.  (0.1: innen offen)
+let KOERPER = [
+  // ---- der Boden zwischen den Rädern
+  {gruppe: "wanne", art: "zy", von: -0.800, bis: 0.800, punkte: [[-3.060, 0.505], [-2.800, 0.475], [2.700, 0.475], [3.160, 0.626], [3.997, 1.310], [-3.439, 1.310], [-3.345, 0.700]], platten: ["Unterseite", "Unterseite", "Unterseite", "Bug", "offen", "Heck", "Unterseite"], dicke: [7, 7, 7, 12, 0.1, 8, 7], seite: 9, seitenname: "Radkasten"},
+  // ---- vor den ersten Rädern ist der Rumpf bis unten breit
+  {gruppe: "wanne", art: "zy", von: -1.410, bis: 1.410, punkte: [[2.623, 1.310], [2.814, 0.612], [3.160, 0.626], [3.997, 1.310]], platten: ["Radkasten", "Unterseite", "Bug", "offen"], dicke: [7, 7, 12, 0.1], seite: 10, seitenname: "Bugecke"},
+  // ---- die Seitenkästen mit der Schräge zum Dach, in drei Lagen
+  {gruppe: "wanne", art: "zy", von: -1.390, bis: 1.390, punkte: [[-3.440, 1.310], [3.997, 1.310], [4.046, 1.350], [4.066, 1.460], [3.560, 1.557], [-3.478, 1.557]], platten: ["Unterseite", "Bug", "Bug", "Haube", "offen", "Heck"], dicke: [7, 12, 12, 9, 0.1, 8], seite: 12, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.265, bis: 1.265, punkte: [[-3.478, 1.557], [3.340, 1.557], [2.978, 1.803], [-3.517, 1.803]], platten: ["offen", "Frontscheibe", "offen", "Heck"], dicke: [0.1, 12, 0.1, 8], seite: 12, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.140, bis: 1.140, punkte: [[-3.517, 1.803], [2.978, 1.803], [2.720, 2.050], [-3.555, 2.050]], platten: ["offen", "Frontscheibe", "Dach", "Heck"], dicke: [0.1, 12, 7, 8], seite: 12, seitenname: "Obere Seitenwand"},
+  // ---- die Station: ihr Kasten, unten der Ring
+  {gruppe: "turm", art: "zy", von: -0.510, bis: 0.510, punkte: [[-0.700, 0.070], [0.300, 0.070], [0.350, 0.130], [0.320, 0.290], [0.070, 0.585], [-0.580, 0.585], [-0.700, 0.430]], platten: ["Turmboden", "Turmfront", "Turmfront", "Turmfront", "Turmdach", "Turmheck", "Turmheck"], dicke: [7, 12, 12, 12, 7, 8, 8], seite: 9, seitenname: "Turmseite"},
+  // ---- an der Welle links das Visier, rechts die Lenkwaffen
+  {gruppe: "rohr", art: "zy", von: 0.590, bis: 0.870, punkte: [[-0.200, -0.150], [0.345, -0.150], [0.345, 0.300], [-0.200, 0.300]], platten: ["Optikkasten", "Optikfenster", "Optikkasten", "Optikkasten"], dicke: [5, 4, 5, 5], seite: 5, seitenname: "Optikkasten"},
+]
+let MODULE = [
+  // hinter dem Fahrer der Motor, davor unter dem Boden das Getriebe, hinten unter den Sitzen die Tanks
+  {name: "motor", gruppe: "wanne", lo: [-0.550, 0.700, 0.600], hi: [0.550, 1.700, 1.560]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.350, 0.520, -0.200], hi: [0.350, 0.800, 0.560]},
+  {name: "tank", gruppe: "wanne", lo: [0.850, 1.360, -2.300], hi: [1.200, 1.560, -0.400]},
+  // die Gurte im Kasten unter der Station
+  {name: "munition", gruppe: "wanne", lo: [-0.300, 1.720, -1.400], hi: [0.300, 1.970, -0.800], abblasen: false},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.500, 0.006, -0.500], hi: [0.500, 0.070, 0.500]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.080, -0.070, -0.310], hi: [0.080, 0.070, 0.310]},
+  {name: "optik", gruppe: "rohr", lo: [0.610, -0.120, -0.100], hi: [0.850, 0.270, 0.335]},
+]

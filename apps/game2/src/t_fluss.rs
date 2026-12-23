@@ -74,7 +74,7 @@ const OST: f64 = -0.5 * core::f64::consts::PI;
 const NICHTS: Eingabe = crate::t_jet::NICHTS;
 
 /// the training area with these kinds alone (their place, their yaw), settled
-fn spiel(g: &Arc<Gelaende>, wer: &[(Art, f64, f64, f64)]) -> Result<Spiel, String> {
+pub(crate) fn spiel(g: &Arc<Gelaende>, wer: &[(Art, f64, f64, f64)]) -> Result<Spiel, String> {
     let orte = game2_core::orte::Orte::eingebaut()?;
     let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
     for &(a, x, z, gier) in wer {
@@ -91,7 +91,7 @@ fn lauf(s: &mut Spiel, n: u32, e: &Eingabe) {
     }
 }
 
-fn panzer(s: &Spiel, k: usize) -> &Panzer {
+pub(crate) fn panzer(s: &Spiel, k: usize) -> &Panzer {
     s.gefecht.as_ref().and_then(|g| g.panzer.get(k)).unwrap_or_else(|| unreachable!())
 }
 

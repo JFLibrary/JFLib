@@ -186,7 +186,7 @@ fn _gelenk(name, wert, b = nil) {
   for g in M.GELENKE {
     if g.name == name {
       let w = wert * (g.achse[0] + g.achse[1] + g.achse[2])
-      return hin(ge.gelenk(name), fn(m) { let q = b == nil ? m : b(m); return (math.abs(g.achse[1]) > 0.5 ? q.rotate_y(w) : q.rotate_z(w)).move(g.ort[0], g.ort[1], g.ort[2]) })
+      return hin(ge.gelenk(name), fn(m) { let q = b == nil ? m : b(m); return (math.abs(g.achse[0]) > 0.5 ? q.rotate_x(w) : (math.abs(g.achse[1]) > 0.5 ? q.rotate_y(w) : q.rotate_z(w))).move(g.ort[0], g.ort[1], g.ort[2]) })
     }
   }
   assert(false, "kein Gelenk ${name}")
@@ -288,7 +288,9 @@ fn _beschaedigt() {
   // das Schwallbrett ist aus den Riegeln gesprungen und steht schief von der Nase ab
   let sb = wa.schwallbrett()
   let an = fn(m) { return m.move(0, -F.bugpunkt(0, 1.175)[1] - 0.035, -F.bugpunkt(0, 1.175)[2] - 0.015).rotate_x(19).rotate_z(-3.2).move(0.0, F.bugpunkt(0, 1.175)[1] + 0.060, F.bugpunkt(0, 1.175)[2] + 0.015) }
-  w += [teil(an(sb[0]), TARN, "schwallbrett"), teil(sb[1], STAHL, "schwallbrett beschlag")]
+  w += [teil(an(sb[0]), TARN, "schwallbrett"), teil(geom.merge(sb[1], an(sb[2])), STAHL, "schwallbrett beschlag")]
+  // die Deckel der Wasserstrahlen: der linke hängt ein Stück offen
+  w += _gelenk("strahldeckel l", 27) + _gelenk("strahldeckel r", 0) + _gelenk("propeller l", 0) + _gelenk("propeller r", 40)
   // die rechte Lampe zerschlagen, ihr Bügel eingedrückt
   for s in [1, -1] { for p in wa.lampe() { if s < 0 && p.name == "lampe glas" { continue }; let m = s < 0 && p.name == "lampe buegel" ? p.m.soft_move([0.0, 0.19, 0.04], 0.24, [0.04, -0.08, -0.06]) : p.m; w.push(teil(F.auf_bug(m, s * 1.170, 0.300), p.mat, p.name)) } }
   w.push(teil(F.auf_bug(um_z([[0, 0.028], [0.063, 0.028], [0.063, 0.034], [0, 0.032]], 16).move(0, 0.092, 0), -1.170, 0.300), DUNKEL, "lampe innen"))
@@ -299,7 +301,8 @@ fn _beschaedigt() {
   w += _nur(ganz, "wanne", ["schmutzfaenger hinten", "schmutzfaenger leiste"])
   w += [teil(wz.blech([[3.308, 0.870], [3.322, 0.720], [3.300, 0.560]], 0.012, 1.140, 1.628).mirror("x"), f.GUMMI, "schmutzfaenger"), teil(geom.merge([wz.schraube(0.009, 0.009).rotate_x(62).move(-x, 0.872, 3.302) for x in [1.18, 1.32, 1.46, 1.60]]), STAHL, "schmutzfaenger schrauben")]
   // der Ansaugmast ist vorn aus seinen Schellen gerissen
-  for p in _nur(ganz, "wanne", ["ansaugmast"]) { w.push(p.name == "wanne ansaugmast schellen" ? p : teil(p.m.move(1.085, -YM - 0.074, 3.000).rotate_y(11).rotate_z(3).rotate_x(-2).move(-1.085, YM + 0.082, -3.000), p.mat, p.name)) }
+  w += _nur(ganz, "wanne", ["ansaugmast schellen"])
+  for p in wa.ansaugmast() { w.push(teil(p.m.move(1.085, -YM - 0.074, 3.000).rotate_y(11).rotate_z(3).rotate_x(-2).move(-1.085, YM + 0.082, -3.000), p.mat, p.name)) }
   // links fehlt die Schaufel (sie liegt neben ihm), rechts hängt das Seil herunter
   w.push(teil(wz.stiel(F.WO + 0.026, 1.275, -1.02, -0.36, 0.015), "bmp_3_holz", "werkzeug"))
   w.push(teil(geom.merge(geom.extrude([[-0.085, -0.012], [0.075, -0.018], [0.075, 0.018], [-0.085, 0.012]], 0.090).rotate_z(90).move(F.WO + 0.026, 1.275, -0.320), geom.merge([F.klammer(0.052, 0.046).rotate_z(-90).move(F.WO, q[0], q[1]) for q in [[1.275, 0.62], [1.275, 1.46], [1.275, -0.90], [1.275, -0.52]]])), STAHL, "werkzeug stahl"))
@@ -544,7 +547,7 @@ fn _ausgebrannt() {
   // am Heck: die Deckel der Wasserstrahlen, einer hängt schief, einer ist fort; der verbogene Halter der Ersatzglieder
   let d = wa.strahldeckel()
   w.push(teil(F.an_heck(geom.merge(d).move(0, -0.194, 0).rotate_x(-24).rotate_z(9).move(0, 0.194, 0.004), wa.STRAHL[0], wa.STRAHL[1]), ALU, "strahldeckel"))
-  w.push(teil(F.an_heck(um_z([[0, 0.002], [0.170, 0.002], [0.170, 0.006], [0, 0.006]], 24), -wa.STRAHL[0], wa.STRAHL[1]), RUSS, "strahlrohr innen"))
+  w += _um(_gelenk("propeller l", 15) + _gelenk("propeller r", 50))
   w += _um(_nur(ganz, "wanne", ["ersatzglieder", "stufe"]))
   // die Ränder der Löcher, aufgebogen; Schmelze läuft an der Flanke herunter
   for l in LOECHER {

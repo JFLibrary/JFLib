@@ -1,0 +1,90 @@
+// (Munster) Die Maße des Schützenpanzerwagens BTR-82A (acht Räder, 30-mm-Kanone auf dem Turm, ein Wasserstrahl im Heck): was PANZER.md und FAHRZEUG.md
+// verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.
+// Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen der ersten und letzten Achse.  Das Vorbild: 7,58 x 2,99 x 2,73 m, Bodenfreiheit 0,475 m.
+let NAME = "BTR-82A"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die vorderen zwei lenken; zwischen der zweiten und dritten sitzt die Tür
+let ACHSEN_Z = [2.200, 0.867, -0.867, -2.200]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.560
+let ROLLE_Y = 0.560
+let AUS = 0.17
+let EIN = 0.14
+let SPUR = 1.205
+let SPUR_JE = [1.205, 1.205, 1.205, 1.205]
+let REIFEN = 0.330
+let KETTENBREITE = 0.330
+let LENKEN = [1.0, 0.62, 0.0, 0.0]
+let EINSCHLAG = 29.0
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Turm: ein flacher Kegel, darauf zwei Wangen, zwischen ihnen oben die 30-mm-Kanone mit dem MG daneben; das Visier geht mit ihr
+let DACH = 1.960
+let TURM_X = 0.0
+let TURM_Z = 0.950
+let ZAPFEN = [0.500, -0.160]
+let MUENDUNG = 2.020
+let MUENDUNGEN = [[0.0, 0.0, 2.020]]
+let RUECKLAUF = 0.040
+let TURM_MG = [-0.190, 0.020, 0.760]
+let BUG_MG = nil
+let OPTIK = [0.055, 0.260, 0.225]
+// drei Becher vorn auf jeder Wange
+let NEBEL = [[0.225, 0.600, 0.095, 8, 45], [0.320, 0.600, 0.095, 20, 45], [0.415, 0.600, 0.095, 32, 45], [-0.300, 0.600, 0.095, -8, 45], [-0.390, 0.600, 0.095, -20, 45], [-0.480, 0.600, 0.095, -32, 45]]
+
+// ---- die Luke des Kommandanten sitzt rechts vorn im Dach und dreht sich nicht mit (LUKE_AN); ihre Zahlen im Bezug des Turms, wie er in Ruhe steht
+let LUKE_AN = "wanne"
+let KUPPEL = [-0.500, 0.780]
+let KUPPEL_Y = 0.060
+let LUKE = [-0.772, 0.050, 0.780, 90, 132]
+let ANTENNEN = [[0.840, 1.960, -0.980]]
+let ANTENNEN_AM_TURM = false
+
+// ---- der Fahrer links vorn hinter seiner Scheibe: man sieht ihn und er sieht aus dem Modell
+let INSASSEN = [[0.450, 1.035, 1.900, 0]]
+let SEHSCHLITZ = [0.450, 1.775, 1.990]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.240, 0.0]
+let WANNE_HALB = [1.470, 0.720, 3.760]
+let TURM_MITTE = [0.0, 0.370, -0.120]
+let TURM_HALB = [0.560, 0.350, 0.600]
+
+// ---- was sich sonst bewegt: die zweiteiligen Seitentüren (die obere Hälfte schwingt nach vorn, die untere klappt als Tritt herab), Luken; fürs Wasser das
+// Schwallbrett mit seinen Streben, die Lenzrohre, am Heck die Deckel des Wasserstrahls, dahinter Ruder und Schraube
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.284, 1.576, 0.352], achse: [0.6020, -0.7985, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.284, 1.576, 0.352], achse: [0.6020, 0.7985, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "tritt l", an: "wanne", ort: [1.372, 0.792, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 94, ruhe: 0, tempo: 75, nutzen: "tuer"},
+  {name: "tritt r", an: "wanne", ort: [-1.372, 0.792, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 94, ruhe: 0, tempo: 75, nutzen: "tuer"},
+  {name: "fahrerluke", an: "wanne", ort: [0.772, 2.010, 1.730], achse: [0, 0, -1], art: "dreh", von: 0, bis: 132, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke l", an: "wanne", ort: [0.846, 1.986, -0.480], achse: [0, 0, -1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke r", an: "wanne", ort: [-0.846, 1.986, -0.480], achse: [0, 0, 1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "schwallbrett", an: "wanne", ort: [0.0, 1.474, 3.742], achse: [1, 0, 0], art: "dreh", von: 0, bis: 118, ruhe: 0, tempo: 40, nutzen: "schwimmen"},
+  {name: "streben", an: "schwallbrett", ort: [0.0, 0.072, -0.190], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 143, ruhe: 0, tempo: 48, nutzen: "schwimmen"},
+  {name: "lenzrohre", an: "wanne", ort: [0.0, 1.960, -1.100], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.150, ruhe: 0, tempo: 0.10, nutzen: "schwimmen"},
+  {name: "strahldeckel l", an: "wanne", ort: [0.252, 0.950, -3.716], achse: [0, -1, 0], art: "dreh", von: 0, bis: 98, ruhe: 0, tempo: 50, nutzen: "schwimmen"},
+  {name: "strahldeckel r", an: "wanne", ort: [-0.252, 0.950, -3.716], achse: [0, 1, 0], art: "dreh", von: 0, bis: 98, ruhe: 0, tempo: 50, nutzen: "schwimmen"},
+  {name: "ruder", an: "wanne", ort: [0.0, 0.950, -3.610], achse: [0, 1, 0], art: "dreh", von: -24, bis: 24, ruhe: 0, tempo: 60, nutzen: "ruder"},
+  {name: "propeller", an: "wanne", ort: [0.0, 0.950, -3.430], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1500, nutzen: "propeller"},
+]
+// im Wasser: das Deck ragt eine Handbreit heraus, ein Strahl im Heck schiebt, seine Ruder und die Vorderräder lenken
+let WASSER = {
+  watet: 1.2,
+  rumpf: [[-0.800, 0.475, -3.000, 0.800, 1.310, 2.800, 0.98], [-1.400, 0.475, 2.800, 1.400, 1.310, 3.550, 0.62], [-1.350, 0.700, -3.600, 1.350, 1.310, -3.000, 0.60], [-1.350, 1.310, -3.700, 1.350, 1.640, 3.500, 0.95], [-1.100, 1.640, -3.500, 1.100, 1.960, 2.300, 0.95]],
+  antrieb: "strahl", tempo: [2.6, 1.0],
+  schub: [[0.0, 0.950, -3.720]], lenz: [[0.955, 2.160, -1.100], [-0.955, 2.160, -1.100]],
+  auge: [0.460, 2.260, 1.750],
+  // was innen trocken ist: von z an, dann bei zwei Höhen [y, halbe Breite, bis z]
+  innen: [[-1.300, 0, 0], [1.310, 1.440, 3.280], [1.960, 0.950, 2.020]],
+}
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+// die Kupplung hinten
+let HAKEN = [0.0, 0.800, -3.780]
+
+// ---- nur für das Modell und fürs Absitzen: sechs Plätze auf der Bank in der Mitte, Rücken an Rücken (Hüfte x, y, z, Gier)
+let SITZE = [[0.250, 1.010, -0.200, 90], [0.250, 1.010, -0.660, 90], [0.250, 1.010, -1.120, 90], [-0.250, 1.010, -0.200, -90], [-0.250, 1.010, -0.660, -90], [-0.250, 1.010, -1.120, -90]]

@@ -1,0 +1,168 @@
+// (Munster) Die zwei Wracks des Fuchs (PANZER.md, "Die Wracks"), gebaut aus den Teilen des heilen: beschädigt (von links vorn getroffen: die Scheibe
+// gesprungen, das vordere linke Rad abgerissen, der Motor hat gebrannt, die Mannschaft ist über Türen und Luken hinaus) und ausgebrannt (rechts ein Loch in
+// der Schräge, Türen offen und verzogen, ohne Reifen auf den Felgen).  Das Werkzeug: schwimmer_wrack.jfs.
+let M = import("fuchs_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let W = import("jeep_werkzeug.jfs")
+let V = import("fv510_warrior_form.jfs")
+let P = import("puma_form.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let R = import("schwimmer_wrack.jfs")
+let F = import("fuchs_form.jfs")
+let f = import("fuchs_fahrwerk.jfs")
+let wa = import("fuchs_wanne.jfs")
+let ra = import("fuchs_raum.jfs")
+let ge = import("fuchs_gelenke.jfs")
+let mg = import("fuchs_waffe.jfs")
+
+let teil = S.teil
+let kiste = S.kiste
+let ohne = W.ohne
+let nur = W.nur
+let bewegt = W.bewegt
+let auf_boden = W.auf_boden
+let zufall = W.zufall
+let C = F.C
+let YD = F.YD
+let T = R.flecken(C, F)
+let STAHLB = R.STAHLB
+let BRAND = R.BRAND
+let RUSS = R.RUSS
+
+fn _gel(name, wert, schief = nil) { return R.gelenk(M, ge, name, wert, schief) }
+fn _gelb(name, wert, tarn = nil) { return R.verbrannt(C, _gel(name, wert), tarn) }
+/// das Brett: beide Tafeln, die obere hängt an der unteren
+fn _brett(a, b) { return _gel("schwallbrett", a) + R.kette(M, ge, [["schwallbrett oben", b], ["schwallbrett", a]]) }
+
+// ---- beschädigt
+
+fn _beschaedigt_wanne() {
+  let w = wa.aussen(false)
+  let weg = ["wanne scheibe", "wanne spiegel arm l", "wanne spiegel kopf l", "wanne spiegel glas l", "wanne scheinwerfer glas l", "wanne scheinwerfer buegel l", "wanne netz", "wanne nebelkappen", "wanne gitter lamellen", "wanne kanister", "wanne werkzeug", "wanne leiter l", "wanne schlusslicht rot r"]
+  let t = ohne(w, weg)
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(wa.koerper(), C.tarn, "koerper")
+  t += ra.teile()
+  // ---- die Scheibe steht noch, von einem Einschlag gesprungen
+  t += nur(w, ["wanne scheibe rahmen", "wanne scheibe schrauben"])
+  add(nur(w, ["wanne scheibe"])[0].m, C.glas, "scheibe")
+  add(F.an_scheibe(W.spruenge(-0.72, 0.13, 0.72, 0.56, 0.380, 0.330, 4, 14).move(0, 0, -0.013)), C.sprung, "scheibe spruenge")
+  add(F.an_scheibe(W.spruenge(-0.72, 0.13, 0.72, 0.56, -0.300, 0.260, 9, 9).move(0, 0, -0.012)), C.sprung, "scheibe spruenge 2")
+  // ---- der Motor hat gebrannt: das Gitter verzogen, Ruß über Dach und linker Schräge
+  t += bewegt(W.gefaerbt(nur(w, ["wanne gitter lamellen"]), STAHLB), fn(m) { return m.soft_move([0.62, YD, 0.80], 0.42, [0.02, -0.040, 0.02]) })
+  t += T.dach(T.russ(0.50, 5, "russ dach", 0.7), 0.46, 1.060) + T.dach(T.russ(0.30, 6, "russ dach 2"), -0.20, 1.420) + T.wand(T.russ(0.25, 7, "russ wand", 0.8), 1, 1.970, 1.240)
+  // ---- Türen und Luken offen
+  t += _gel("tuer l", 58) + _gel("tuer r", 31) + _gel("hecktuer l", 104) + _gel("hecktuer r", 76) + _gel("luke fahrer", 110) + _gel("rundluke", 84) + _gel("dachluke l", 0) + _gel("dachluke r", 101)
+  // ---- fürs Wasser: das Brett halb aufgesprungen, ein Propeller schief
+  t += _brett(9, 0) + _gel("streben", 0) + _gel("lenzrohre", 0) + _gel("ruder l", 0) + R.kette(M, ge, [["propeller l", 20], ["ruder l", 0]]) + _gel("ruder r", 24) + R.kette(M, ge, [["propeller r", 65], ["ruder r", 24]])
+  t += R.blind(C, w, ["wanne scheinwerfer glas l", "wanne schlusslicht rot r"])
+  t += bewegt(nur(w, ["wanne spiegel arm l", "wanne spiegel kopf l"]) + R.blind(C, w, ["wanne spiegel glas l"]), fn(m) { return W.um(m, [1.270, F.haube(2.93), 2.930], 16, 0, -34) })
+  t += bewegt(nur(w, ["wanne scheinwerfer buegel l"]), fn(m) { return m.soft_move([1.20, 1.50, 3.29], 0.24, [0.02, -0.03, -0.060]) })
+  t += nur(w, ["wanne kanister halter"]) + bewegt(nur(w, ["wanne leiter l"]), fn(m) { return m.soft_move([1.40, 0.76, 2.85], 0.30, [-0.05, 0.04, -0.03]) })
+  t.push(teil(nur(w, ["wanne kanister"])[0].m, C.gruen, "kanister"))
+  t += nur(w, ["wanne werkzeug halter"])
+  // ---- Treffer: links zwei Durchschüsse, rechts einer, Schrammen
+  t += T.wand(T.loch(0.036, 11, "loch wand"), 1, 1.900, -0.050) + T.wand(T.loch(0.030, 12, "loch wand 2"), 1, 1.560, 2.030) + T.wand(T.schramme(0.38, 14, "schramme l"), 1, 1.800, 1.250)
+  t += T.wand(T.loch(0.032, 13, "loch wand r"), -1, 1.960, -1.020) + T.wand(T.schramme(0.32, -18, "schramme r"), -1, 2.120, 1.150) + T.bug(T.schramme(0.30, 24, "schramme bug"), 1.180, 3.050)
+  t += T.heck(T.schramme(0.26, 12, "schramme heck"), 0.0, 1.245, 0.004)
+  // ---- die Räder: links fehlt das erste und liegt daneben, zwei sind platt
+  t += R.raeder(M, f, C, 13.0, ["l1", "r0", "r2"], ["l0"], {l0: [2.450, 3.000]})
+  // ---- rundum: Splitter, das Netz vom Dach, eine Kiste, ein Rucksack
+  add(W.truemmer(16, 0.80, 2.05, 0.65, 3), C.stahl, "splitter")
+  add(W.truemmer(12, 0.70, 1.00, 4.15, 5), C.dunkel, "splitter glas")
+  t += auf_boden([teil(V.rolle(0.085, -0.520, 0.520, 4).rotate_y(24).move(-1.45, 0, -4.20), C.plane, "netz am boden")])
+  t += auf_boden([teil(V.kasten(0.20, 0.26, 0.36).rotate_y(31).move(1.15, 0, -4.35), C.gruen, "kiste am boden")])
+  t += auf_boden([teil(V.rucksack(0.36, 0.34, 0.22).rotate_x(-86).rotate_y(-40).move(1.95, 0, -3.60), C.plane, "rucksack am boden")])
+  return t
+}
+fn _antennen() {
+  let a = M.ANTENNEN[0]
+  return bewegt(wa.antenne(), fn(m) { return m.move(a[0], a[1], a[2]) }) + R.antenne_geknickt(C, M.ANTENNEN[1], wa.antenne())
+}
+fn _rohr(teile, grad, zurueck = 0.0) { return bewegt(teile, fn(m) { return m.move(0, 0, -zurueck).rotate_x(-grad).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
+
+fn _beschaedigt_turm() {
+  let t = mg.turm() + _rohr(mg.rohr() + mg.lauf(), -9.0) + R.luke(M, mg.luke(), 96)
+  return t
+}
+
+// ---- ausgebrannt
+
+/// die Federung ist ausgeglüht: alles außer den Rädern liegt fast auf dem Bauch, vorn links am tiefsten
+let TIEF = 0.318
+fn gesackt(m) { return m.rotate_x(0.5).rotate_z(-0.8).move(0, -TIEF, 0) }
+
+/// das Loch in der rechten Schräge, in ihrer Ebene
+let LOCH = [[-0.280, -0.100], [-0.110, -0.170], [0.140, -0.160], [0.290, -0.050], [0.240, 0.110], [0.050, 0.180], [-0.200, 0.140]]
+let WL = [1.980, -0.880]
+fn _wandloch() { return S.seite(-1, F.an_wand(geom.extrude(LOCH, 0.40).move(0, 0, -0.05), WL[0], WL[1])) }
+
+fn _ausgebrannt_wanne() {
+  let w = wa.aussen(false, "")
+  let t = R.verbrannt(C, ohne(w, ["wanne scheibe", "wanne wischer", "wanne blende", "wanne spiegel", "wanne scheinwerfer glas", "wanne scheinwerfer blinker", "wanne nebelkappen", "wanne gitter", "wanne kanister", "wanne kiste rechts", "wanne schleppstange", "wanne werkzeug", "wanne netz", "wanne heckkiste", "wanne luefter", "wanne griffe",
+    "wanne dach naehte", "wanne bug naehte", "wanne heck naehte", "wanne schlusslicht", "wanne auspuff", "wanne motorklappe", "wanne rundluke", "wanne trittstreifen"]))
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(wa.koerper([_wandloch()]), C.verkohlt, "koerper")
+  add(ra.verkleidung([_wandloch()]), RUSS, "raum waende")
+  // ---- der Bug: der Rahmen der Scheibe leer, die Blende verbogen, die Spiegel hängen
+  t += R.verbrannt(C, nur(w, ["wanne scheibe rahmen", "wanne scheibe schrauben"]))
+  add(F.an_scheibe(R.scherben(F.SCHEIBE, 21).move(0, 0, -0.034)), RUSS, "scheibe scherben")
+  t += bewegt(R.verbrannt(C, nur(w, ["wanne blende"])), fn(m) { return W.um(m, [0.0, YD + 0.030, 2.395], 21, 0, -2) })
+  t += bewegt(R.verbrannt(C, nur(w, ["wanne spiegel arm l"])), fn(m) { return m.soft_move([1.56, 2.03, 3.06], 0.50, [0.02, -0.28, 0.08]) }) + bewegt(R.verbrannt(C, nur(w, ["wanne spiegel arm r", "wanne spiegel kopf r"])), fn(m) { return W.um(m, [-1.270, F.haube(2.93), 2.930], 10, 0, 28) })
+  t += T.bug(T.russ(0.44, 41, "russ bug", 0.8), 0.92, 3.100)
+  t += R.verbrannt(C, _brett(0, 0), C.angebrannt) + _gelb("streben", 0)
+  // ---- das Dach: Gitter durchgesackt, die runde Luke aufgesprungen, Asche
+  let g = P.gitter(wa.GITTER[2], wa.GITTER[3], 14, 48, 0.045)
+  let hin = fn(m) { return m.move(wa.GITTER[0], YD, wa.GITTER[1]) }
+  add(hin(g[0]), BRAND, "gitter rahmen")
+  add(hin(g[1].soft_move([0.05, 0.01, 0.0], 0.42, [0, -0.034, 0.015])), STAHLB, "gitter lamellen")
+  add(hin(g[2]), RUSS, "gitter grund")
+  t += R.verbrannt(C, nur(w, ["wanne motorklappe"]), BRAND) + R.verbrannt(C, nur(w, ["wanne rundluke"]), C.angebrannt) + R.verbrannt(C, nur(w, ["wanne luefter"]), BRAND)
+  t += _gelb("luke fahrer", 118) + _gelb("rundluke", 97, BRAND) + _gelb("dachluke l", 106)
+  t += T.dach(T.russ(0.30, 42, "russ dach", 0.8), -0.40, 0.780, 0.019) + T.dach(T.russ(0.26, 43, "russ dach hinten", 0.8), 0.0, -1.320)
+  for q in [[0.20, 0.022, 0.150, 1.450, 2], [0.17, 0.020, -0.100, -2.420, 3]] { t.push(W.asche(q[0], q[1], q[4], q[2], YD, q[3], C.asche)) }
+  // ---- innen: von den Sitzen blieben die Gestelle, zwei sind gestürzt; Asche
+  let i0 = ra.teile(false)
+  t += R.verbrannt(C, ohne(i0, ["wanne fahrer sitz", "wanne kommandant sitz", "wanne raum sitz 1", "wanne raum sitz 6", "wanne raum lampen", "wanne raum kasten", "wanne uhren", "wanne brett tafel"]))
+  let bo = F.HINTEN[2] + 0.012
+  for s in [1, -1] { add(ra.bank()[1].move(s * M.INSASSEN[0][0], F.VORN[2] + 0.460, M.INSASSEN[0][2]), STAHLB, "sitz gestell ${S.lr(s)}") }
+  for q in [[1, 80, 5], [6, -76, -7]] {
+    let p = M.SITZE[q[0]]
+    let m = ra.bank()[1].move(0, 0.45, 0).rotate_x(q[1]).rotate_z(q[2])
+    add(m.move(0, bo - 0.003 - m.bounds().min.y, 0.22).rotate_y(p[3]).move(p[0] * 0.8, 0, p[2]), STAHLB, "raum sitz ${q[0]} gestell")
+  }
+  add(geom.merge([geom.box(zufall(i + 70, 0.05, 0.24), zufall(i + 80, 0.02, 0.08), zufall(i + 90, 0.06, 0.28)).rotate_y(zufall(i + 60, 0, 180)).move(zufall(i + 100, -0.22, 0.22), bo - 0.004, zufall(i + 110, -2.60, -0.45)) for i in 0..9]), STAHLB, "raum truemmer")
+  for q in [[0.28, 0.045, 0.05, -2.30, 5], [0.28, 0.040, -0.06, -1.10, 6]] { add(pw.haufen(q[0], q[1], q[4]).move(q[2], bo + 0.006, q[3]), C.asche, "raum asche") }
+  // ---- die Flanken: links Auspuff und Schiene verbogen, rechts das Loch mit seinen Zacken, die Kiste eingebeult
+  t += bewegt(R.verbrannt(C, nur(w, ["wanne auspuff mantel", "wanne auspuff schirm"])), fn(m) { return m.soft_move([1.57, 1.52, -2.86], 1.10, [0.05, -0.12, 0]) })
+  add(S.seite(-1, F.an_wand(R.zacken(LOCH, 15), WL[0], WL[1])), BRAND, "wandloch zacken")
+  t += T.wand(T.loch(0.046, 46, "loch wand l", true), 1, 1.900, 1.150) + T.wand(T.loch(0.040, 47, "loch band l", true), 1, 1.560, -1.050) + T.wand(T.loch(0.044, 48, "loch wand r", true), -1, 1.900, 1.600)
+  t += R.verbrannt(C, nur(w, ["wanne schleppstange"]))
+  add(S.seite(-1, W.hart(cage.box(0.260, 0.290, 0.900, 4, 4, 8).mesh(0).move(1.350, F.YK + 0.010, -2.410).soft_move([1.44, 1.96, -2.30], 0.40, [-0.07, -0.08, 0.02]))), C.angebrannt, "kiste rechts")
+  // ---- das Heck: die Türen offen, eine hängt; die Kisten eingebeult
+  t += _gelb("hecktuer l", 109, C.angebrannt) + _gelb("hecktuer r", 58) + _gelb("tuer r", 66)
+  t += bewegt(R.verbrannt(C, nur(w, ["wanne heckkiste"]), BRAND), fn(m) { return m.soft_move([1.10, 1.85, F.HZ], 0.34, [0.02, -0.03, 0.045]) })
+  t += R.verbrannt(C, nur(w, ["wanne schlusslicht l", "wanne schlusslicht r"]))
+  t += _gelb("ruder l", -18) + R.verbrannt(C, R.kette(M, ge, [["propeller l", 40], ["ruder l", -18]])) + _gelb("ruder r", 0) + R.verbrannt(C, R.kette(M, ge, [["propeller r", 10], ["ruder r", 0]])) + _gelb("lenzrohre", 0)
+  t = bewegt(t, gesackt)
+  // ---- die Felgen auf dem Boden
+  t += R.felgen(M, f, C, 11.0, 0.300)
+  // ---- rundum: die linke Tür, ein Lukendeckel, Kanister, Asche
+  t += auf_boden(bewegt(R.verbrannt(C, ge.gelenk("tuer l"), C.angebrannt), fn(m) { return m.rotate_z(88).rotate_y(-28).move(2.75, 0, 3.10) }))
+  t += auf_boden(bewegt(R.verbrannt(C, ge.gelenk("dachluke r")), fn(m) { return m.rotate_z(176).rotate_y(28).move(-2.45, 0, -2.90) }))
+  t += auf_boden([teil(W.kanister().rotate_x(-87).rotate_y(50).move(-2.30, 0, -0.60), STAHLB, "kanister am boden")])
+  add(W.truemmer(20, 1.0, -2.05, -1.00, 9), STAHLB, "splitter")
+  for q in [[0.34, 0.034, -1.95, -1.55, 51], [0.30, 0.030, 0.80, -4.35, 52], [0.32, 0.034, -1.45, 3.55, 53]] { add(pw.haufen(q[0], q[1], q[4]).move(q[2], 0.010, q[3]), C.asche, "asche am boden") }
+  return t
+}
+fn _ausgebrannt_turm() {
+  let t = R.verbrannt(C, ohne(mg.turm(), ["turm lehne"])) + _rohr(R.verbrannt(C, ohne(mg.rohr(), ["rohr gurt"]) + mg.lauf()), -14.0, M.RUECKLAUF) + R.luke(M, R.verbrannt(C, mg.luke()), 104)
+  t += R.verbrannt(C, bewegt(nur(mg.turm(), ["turm lehne pfosten"]), fn(m) { return m.soft_move([0.31, 0.22, -0.25], 0.30, [-0.03, -0.05, -0.04]) }))
+  return R.mit(M, t, gesackt)
+}
+
+/// das Wrack: die zwei Gruppen, jeder Name mit ihr davor
+fn wrack(zustand) {
+  return zustand == "beschaedigt" ? {wanne: W.umbenannt(_beschaedigt_wanne() + _antennen(), "wanne"), turm: W.umbenannt(_beschaedigt_turm(), "turm")} : {wanne: W.umbenannt(_ausgebrannt_wanne(), "wanne"), turm: W.umbenannt(_ausgebrannt_turm(), "turm")}
+}

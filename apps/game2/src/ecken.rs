@@ -197,7 +197,7 @@ impl Ecken {
                 None => (alloc::vec![e], Some(format!("[E]  {}", t(&x.text)))),
             }
         });
-        let hier = || am_tieflader.clone().or_else(|| crate::panzer_hud::laden(s)).or_else(|| crate::pegasus_hud::tuer(s).or_else(|| crate::geschuetz_hud::kuppeln(s)).map(|g| alloc::vec![g]));
+        let hier = || am_tieflader.clone().or_else(|| crate::panzer_hud::laden(s)).or_else(|| crate::pegasus_hud::tuer(s).or_else(|| crate::geschuetz_hud::kuppeln(s)).map(|g| alloc::vec![g])).or_else(|| crate::wasser_hud::hinweis(s));
         let neu = || {
             // (told a few times only; with a pad what it has)
             let oft = erklaert.iter().find(|e| e.0 == *rolle).map_or(0, |e| e.1);
@@ -735,6 +735,7 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
     if let Some((text, anteil)) = crate::mast_hud::stand(p) {
         zeilen.push(Zeile { text, marke: None, farbe: GELB, anteil: Some(anteil), kurz: None });
     }
+    zeilen.extend(crate::wasser_hud::zeilen(p).into_iter().map(|(text, farbe, anteil, kurz)| Zeile { anteil, kurz, ..Zeile::sagt(text, farbe) }));
     if schaeden.is_empty() {
         if zeilen.is_empty() && p.zug.is_none() {
             zeilen.push(Zeile::sagt(t("alles heil"), LEISE));

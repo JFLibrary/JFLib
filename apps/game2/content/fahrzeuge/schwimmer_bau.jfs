@@ -1,0 +1,47 @@
+// (Munster) Was die Hauptskripte der Schwimmpanzer teilen: der Parameter wasser=1 (alles, was zum Schwimmen ausfährt, steht auf "bis"; ruder=GRAD stellt die
+// Ruder) und die Kameras.  bild=a,b: nur diese Kameras (alle zusammen dauern eine halbe Minute).
+
+/// was fahrzeug_bau.jfs unter o.stellung fragt: der Wert eines Gelenks, nil: sein üblicher
+fn stellung(g) {
+  if int(params.get("wasser", 0)) != 1 { return nil }
+  if g.nutzen == "schwimmen" { return g.bis }
+  if g.nutzen == "ruder" { return float(params.get("ruder", 0)) }
+  return nil
+}
+
+/// die Kameras, l: die Länge des Wagens; die Augen des Spiels kommen aus M
+fn kameras(M, l, mehr = []) {
+  let f = l / 7.0
+  let w = params.get("bild", "")
+  let nur = w == "" ? [] : w.split(",")
+  let kam = fn(n, a, z, fov) { if len(nur) == 0 || nur.contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+  let k = fn(n, a, z, fov) { kam(n, [a[0] * f, a[1], a[2] * f], [z[0] * f, z[1], z[2] * f], fov) }
+  k("schraeg", [5.4, 3.0, 7.6], [0.0, 1.25, 0.2], 42)
+  k("heck", [-5.2, 2.8, -7.6], [0.0, 1.25, -0.3], 42)
+  k("auge", [4.6, 1.7, 6.0], [0.0, 1.45, 0.4], 56)
+  k("auge_heck", [4.4, 1.6, -5.8], [0.0, 1.30, -0.6], 56)
+  k("flanke", [10.5, 1.6, 0.0], [0.0, 1.25, 0.0], 42)
+  k("flanke_r", [-10.5, 1.6, 0.0], [0.0, 1.25, 0.0], 42)
+  k("front", [0.0, 1.6, 10.0], [0.0, 1.25, 0.0], 26)
+  k("hinten", [0.0, 1.6, -10.0], [0.0, 1.25, 0.0], 26)
+  k("dach", [2.6, 6.0, -2.6], [0.0, 1.9, 0.0], 50)
+  k("dach_vorn", [-2.2, 5.2, 4.2], [0.0, 1.9, 0.8], 46)
+  k("bug", [2.2, 2.4, 5.8], [0.1, 1.30, 2.9], 38)
+  k("unten", [2.9, 0.30, 5.4], [0.0, 0.85, 1.4], 50)
+  k("unten_heck", [2.6, 0.45, -5.2], [0.0, 0.90, -2.2], 46)
+  k("raum", [0.10, 1.85, -5.0], [0.0, 1.35, -1.6], 50)
+  k("waffe", [M.TURM_X / f + 1.5, M.DACH + 0.75, M.TURM_Z / f + 1.7], [M.TURM_X / f, M.DACH + 0.25, M.TURM_Z / f + 0.1], 38)
+  k("waffe_r", [M.TURM_X / f - 1.6, M.DACH + 0.85, M.TURM_Z / f - 1.5], [M.TURM_X / f, M.DACH + 0.25, M.TURM_Z / f + 0.2], 38)
+  for q in mehr { kam(q[0], q[1], q[2], q[3]) }
+  // die Augen des Spiels: die Optik des Schützen (mit turm und rohr), der Fahrer
+  let hoch = float(params.get("rohr", 0))
+  let gier = float(params.get("turm", 0))
+  let im_turm = fn(q) { return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z] }
+  let punkt = fn(p) { return im_turm([p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]) }
+  // (sein Kopf in der offenen Luke, mit wasser=1: über das Schwallbrett)
+  let kopf = M.WASSER.get("auge", [])
+  if len(kopf) == 3 { kam("auge_luke", kopf, [kopf[0], kopf[1] - 2.0, kopf[2] + 20.0], 62) }
+  kam("auge_optik", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 50)
+  kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.0, M.SEHSCHLITZ[2] + 12.0], 62)
+  kam("auge_fahrer_l", M.SEHSCHLITZ, [M.SEHSCHLITZ[0] + 9.0, M.SEHSCHLITZ[1] - 1.6, M.SEHSCHLITZ[2] + 6.0], 62)
+}

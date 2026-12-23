@@ -63,7 +63,7 @@ impl ImWasser {
 
 /// one vehicle in this tick, before its own step: how deep it stands, what runs in, what the water pushes
 pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
-    p.wasser.nass = None;
+    let vorher = p.wasser.nass.take();
     if p.fracht.is_some() {
         return;
     }
@@ -90,7 +90,9 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
     let je = if tot && im_wasser {
         0.2
     } else if schwimmt {
-        if im_wasser { p.wasser.leck / max(raum, 1e-6) } else { -0.04 }
+        // (a floating bridge's link pumps in schwimmbruecke.rs, everything else that swims in schwimmen.rs)
+        let q = if bau.ponton.is_some() { p.wasser.leck } else { crate::schwimmen::zulauf(p, &l, vorher) };
+        if im_wasser { q / max(raum, 1e-6) } else { -0.04 }
     } else if zu_tief > 0.05 {
         clamp(0.05 + 0.12 * zu_tief, 0.05, 0.25)
     } else if zu_tief < -0.2 {
@@ -111,7 +113,8 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
     if p.schaden.brennt > 0.0 && geloescht(w, &bau, &l) {
         p.schaden.brennt = 0.0;
     }
-    p.wasser.nass = wirken(sim, p.koerper, -bau.mitte, &p.wasser.rumpf, w, DT);
+    let wellig = crate::schwimmen::wellig(p, w);
+    p.wasser.nass = wirken(sim, p.koerper, -bau.mitte, &p.wasser.rumpf, &wellig, DT);
 }
 
 /// its middle lies under water, whichever way up it is (one that swims has it there anyway: nearly all of it): nothing on it burns or smokes

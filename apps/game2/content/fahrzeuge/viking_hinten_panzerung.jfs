@@ -1,0 +1,10 @@
+// (Munster) Panzerung des Viking, hinterer Wagen (PANZER.md), in Millimetern: Stahl mit aufgeschraubten Platten; keine Waffe, kein Motor, der Tank zwischen
+// den Ketten.  Die geneigten Wände in zwei Lagen.  (0.1: innen offen)
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.440, bis: 0.440, punkte: [[-1.550, 0.420], [1.500, 0.420], [1.720, 0.660], [1.720, 0.930], [-1.750, 0.930], [-1.750, 0.640]], platten: ["Unterseite", "Unterseite", "Stirnwand", "offen", "Heck", "Unterseite"], dicke: [12, 12, 10, 0.1, 10, 12], seite: 12, seitenname: "Untere Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.100, bis: 1.100, punkte: [[-1.750, 0.930], [1.720, 0.930], [1.720, 1.300], [1.707, 1.420], [-1.750, 1.420]], platten: ["Unterseite", "Stirnwand", "Stirnwand", "offen", "Heck"], dicke: [10, 10, 10, 0.1, 10], seite: 12, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.043, bis: 1.043, punkte: [[-1.750, 1.420], [1.707, 1.420], [1.600, 2.240], [-1.750, 2.240]], platten: ["offen", "Stirnwand", "Dach", "Hecktür"], dicke: [0.1, 10, 8, 10], seite: 11, seitenname: "Obere Seitenwand"},
+]
+let MODULE = [
+  {name: "tank", gruppe: "wanne", lo: [-0.360, 0.480, -0.800], hi: [0.360, 0.900, 0.400]},
+]

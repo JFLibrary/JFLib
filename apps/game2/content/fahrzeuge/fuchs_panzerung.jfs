@@ -1,0 +1,26 @@
+// (Munster) Panzerung und innere Teile des Fuchs (PANZER.md), in Millimetern: Stahl gegen Gewehrmunition und Splitter, die Scheiben zählen wie 8 mm.  Der
+// Körper in vier Lagen übereinander, jede so breit wie die Schräge in ihrer Mitte.  (0.1: innen offen)
+let KOERPER = [
+  // ---- zwischen den Rädern
+  {gruppe: "wanne", art: "zy", von: -0.800, bis: 0.800, punkte: [[-2.560, 0.460], [2.500, 0.460], [3.060, 0.760], [3.290, 1.120], [-3.320, 1.120]], platten: ["Unterseite", "Bug", "Bug", "offen", "Heck"], dicke: [6, 9, 9, 0.1, 8], seite: 8, seitenname: "Radkasten"},
+  // ---- das Band über den Rädern
+  {gruppe: "wanne", art: "zy", von: -1.470, bis: 1.470, punkte: [[-3.320, 1.120], [3.290, 1.120], [3.470, 1.400], [3.500, 1.500], [3.095, 1.660], [-3.234, 1.660]], platten: ["Unterseite", "Bug", "Bug", "Bugplatte", "offen", "Heck"], dicke: [6, 9, 9, 8, 0.1, 8], seite: 9, seitenname: "Seitenwand"},
+  // ---- die Schräge
+  {gruppe: "wanne", art: "zy", von: -1.360, bis: 1.360, punkte: [[-3.234, 1.660], [2.953, 1.660], [2.677, 1.980], [-3.195, 1.980]], platten: ["offen", "Frontscheibe", "offen", "Hecktür"], dicke: [0.1, 8, 0.1, 8], seite: 9, seitenname: "Obere Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.360, bis: 1.360, punkte: [[2.880, 1.660], [3.095, 1.660], [2.880, 1.745]], platten: ["offen", "Bugplatte", "offen"], dicke: [0.1, 8, 0.1], seite: 9, seitenname: "Obere Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.120, bis: 1.120, punkte: [[-3.195, 1.980], [2.677, 1.980], [2.400, 2.300], [-3.140, 2.300]], platten: ["offen", "Frontscheibe", "Dach", "Hecktür"], dicke: [0.1, 8, 6, 8], seite: 9, seitenname: "Obere Seitenwand"},
+  // ---- der Ring der Luke, das MG mit seiner Trommel
+  {gruppe: "turm", art: "xz", von: 0.000, bis: 0.048, punkte: [[-0.187, -0.452], [0.187, -0.452], [0.452, -0.187], [0.452, 0.187], [0.187, 0.452], [-0.187, 0.452], [-0.452, 0.187], [-0.452, -0.187]],
+   platten: ["Drehring", "Drehring", "Drehring", "Drehring", "Drehring", "Drehring", "Drehring", "Drehring"], dicke: [8, 8, 8, 8, 8, 8, 8, 8], seite: 5, seitenname: "Luke"},
+  {gruppe: "rohr", art: "zy", von: -0.040, bis: 0.040, punkte: [[-0.450, -0.090], [0.150, -0.070], [0.150, 0.050], [-0.450, 0.050]], platten: ["MG", "MG", "MG", "MG"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "MG"},
+  {gruppe: "rohr", art: "zy", von: 0.040, bis: 0.140, punkte: [[-0.100, -0.136], [0.060, -0.136], [0.060, 0.030], [-0.100, 0.030]], platten: ["Munitionstrommel", "Munitionstrommel", "Munitionstrommel", "Munitionstrommel"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Munitionstrommel"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.500, 0.900, 0.120], hi: [0.700, 1.780, 1.150]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.350, 0.500, -0.400], hi: [0.350, 0.780, 1.500]},
+  {name: "tank", gruppe: "wanne", lo: [0.850, 1.500, -0.350], hi: [1.200, 1.780, 0.950]},
+  {name: "munition", gruppe: "wanne", lo: [-1.180, 1.500, 1.260], hi: [-0.860, 1.820, 1.620]},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.350, 0.002, -0.350], hi: [0.350, 0.044, 0.350]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.026, -0.048, -0.250], hi: [0.026, 0.046, 0.150]},
+  {name: "optik", gruppe: "rohr", lo: [-0.014, 0.052, -0.112], hi: [0.014, 0.100, -0.068]},
+]

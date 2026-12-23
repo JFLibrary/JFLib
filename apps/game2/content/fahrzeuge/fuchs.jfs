@@ -1,0 +1,26 @@
+// (Munster) Der Transportpanzer Fuchs in der schwimmfähigen Ausführung: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm,
+// rohr, gelenk_NAME, auf, lenkung); dazu wasser=1: bereit zum Schwimmen; bild=a,b: nur diese Kameras.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let bm = import("boxer_fahrmodul_material.jfs")
+let hm = import("hmmwv_material.jfs")
+let tm = import("tigr_m_material.jfs")
+let km = import("kamaz_5350_material.jfs")
+let fh = import("kamaz_fahrerhaus.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let SB = import("schwimmer_bau.jfs")
+let M = import("fuchs_masse.jfs")
+let f = import("fuchs_fahrwerk.jfs")
+let wa = import("fuchs_wanne.jfs")
+let ra = import("fuchs_raum.jfs")
+let ge = import("fuchs_gelenke.jfs")
+let mg = import("fuchs_waffe.jfs")
+let wr = import("fuchs_wrack.jfs")
+
+for m in [mat, pm, bm, hm, tm, km, fh] { m.all() }
+
+let T = {wanne: fn() { return wa.aussen() + ra.teile() }, antenne: wa.antenne, turm: mg.turm, rohr: mg.rohr, lauf: mg.lauf, luke: mg.luke, gelenk: ge.gelenk,
+  laufrad: f.laufrad, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "Fuchs", {antrieb: "rad", stellung: SB.stellung})
+SB.kameras(M, 6.8)
+model.budget(700000)

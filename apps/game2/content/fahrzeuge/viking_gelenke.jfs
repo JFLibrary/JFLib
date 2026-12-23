@@ -1,0 +1,67 @@
+// (Munster) Was sich am vorderen Wagen des Viking bewegt (viking_masse.jfs, GELENKE): vier Türen, aus der Haut des Körpers geschnitten; fürs Wasser das
+// Schwallbrett mit seinen Streben.
+let M = import("viking_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let L = import("schwimmer_luken.jfs")
+let F = import("viking_form.jfs")
+let wa = import("viking_wanne.jfs")
+let W = import("jeep_werkzeug.jfs")
+let P = import("puma_form.jfs")
+
+let teil = S.teil
+let kiste = S.kiste
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let rohr_durch = wz.rohr_durch
+let C = F.C
+let H = F.H
+
+/// das Blech einer Tür über dem Umriss u(e), außen die aufgeschraubte Platte p, Scharniere bei z (die Achse des Gelenks), der Griff bei [y, z]
+fn _tuer(g, s, u, p, z, gr, fenster) {
+  let n = "gelenk " + g
+  let h = fn(m) { return L.heim(M, g)(S.seite(s, m)) }
+  let loch = fenster ? S.von_der_seite(F.tuerfenster(0.0), 1, 0.80) : nil
+  let ohne = fn(m) { return loch == nil ? m : geom.difference(m, loch) }
+  let v = fn(e) { return S.von_der_seite(u(e), 1, 0.80) }
+  let t = [teil(h(ohne(geom.intersection(S.schale(F.K, 0.0, H - 0.008), v(0.007)))), C.tarn, n + " blatt"),
+    teil(h(ohne(geom.intersection(S.schale(F.K, H - 0.009, H - 0.001), v(0.026)))), C.innen, n + " innen"),
+    teil(h(wa.feld(F.K, p)), C.tarn, n + " platte"), teil(h(wa.feldbolzen(p)), C.stahl, n + " bolzen"),
+    teil(h(geom.merge([geom.merge(geom.cylinder(0.013, 0.090, 10).move(1.112, y - 0.045, z), kiste(1.097, y - 0.034, z - 0.110, 1.111, y + 0.034, z).bevel(0.003, 1)) for y in [1.090, 1.340]] + [F.an_wand(griff(0.150, 0.036), gr[0], gr[1], 0.010), F.an_wand(griff(0.150, 0.030).rotate_x(180), gr[0] + 0.02, gr[1], -H + 0.002)])), C.stahl, n + " beschlag")]
+  if fenster {
+    t.push(teil(h(geom.difference(S.aufsatz(F.K, S.von_der_seite(F.tuerfenster(-0.028), 1, 0.80), 0.010), loch)), C.gruen, n + " rahmen"))
+    t.push(teil(h(geom.intersection(S.schale(F.K, 0.010, 0.030), loch)), C.glas, n + " scheibe"))
+  }
+  return t
+}
+let PV = [[0.020, 1.030], [0.740, 1.030], [0.740, 1.400], [0.020, 1.400]]
+let PH = [[-1.140, 1.030], [-0.320, 1.030], [-0.320, 1.400], [-1.140, 1.400]]
+
+// ---- fürs Wasser
+
+// das Schwallbrett: halbe Breite, Länge.  Es liegt auf der Haube, seine Oberseite ist gerippt
+let SB = [0.940, 0.340]
+fn schwallbrett() {
+  let n = "gelenk schwallbrett"
+  let l = fn(m) { return m.rotate_x(F.BUGW) }
+  let ri = []
+  for x in [-0.90, -0.46, 0.0, 0.46, 0.90] { ri.push(kiste(x - 0.008, 0.008, -SB[1] + 0.020, x + 0.008, 0.026, -0.030)) }
+  for z in [-0.050, -SB[1] + 0.036] { ri.push(kiste(-0.91, 0.008, z - 0.007, 0.91, 0.024, z + 0.007)) }
+  let sch = [geom.merge(S.scharnier_x(0.096, 0.011).move(x, 0, 0), l(kiste(x - 0.040, -0.008, -0.090, x + 0.040, 0.014, 0.008).bevel(0.003, 1))) for x in [-0.620, 0.0, 0.620]]
+  return [teil(l(geom.merge(platte([runde(-SB[0], -SB[1], SB[0], -0.014, 0.05, 3)], -0.009, 0.019, 0.004), geom.merge(ri))), C.tarn, n + " tafel"),
+    teil(geom.merge(sch + [l(kiste(s * 0.930 - 0.016, -0.006, -0.290, s * 0.930 + 0.016, 0.022, -0.236).bevel(0.003, 1)) for s in [1, -1]] + [l(griff(0.120, 0.024).move(0, 0.018, -0.290))]), C.stahl, n + " beschlag")]
+}
+/// die zwei Streben: neben dem Brett nach hinten gelegt, ihr Zapfen am Rand des Bretts ist der Ursprung
+fn streben() {
+  let l = []
+  for s in [1, -1] { l.push(rohr_durch(0.009, [[s * 0.968, 0.0, 0.0], [s * 0.968, 0.0, -0.412]], 8).rotate_x(F.BUGW)); l.push(S.scharnier_x(0.060, 0.011).move(s * 0.950, 0, 0)); l.push(geom.sphere(0.0125, 8, 6).move(s * 0.968, -0.0125, -0.412).rotate_x(F.BUGW)) }
+  return [teil(geom.merge(l), C.stahl, "gelenk streben stangen")]
+}
+
+fn gelenk(n) {
+  let s = n.ends_with(" r") ? -1 : 1
+  if n.starts_with("tuer") { return _tuer(n, s, F.tuer, PV, 0.812, [1.480, 0.020], true) }
+  if n.starts_with("hintertuer") { return _tuer(n, s, F.hintertuer, PH, -0.248, [1.480, -1.060], false) }
+  return {"schwallbrett": schwallbrett, "streben": streben}[n]()
+}

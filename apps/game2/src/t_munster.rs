@@ -182,7 +182,8 @@ fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
         c.check(ab < 0.25, || format!("{n} steht {ab:.2} m neben seinem Platz"));
         for q in g.panzer[..i].iter().filter(|q| steht(q)) {
             let d = (q.lage(&s.sim).pos - l.pos).length();
-            c.check(d > 6.0, || format!("{n} und {} stehen {d:.1} m auseinander", q.bau.art.name()));
+            // (two cars with a joint between them stand as one)
+            c.check(d > 6.0 || g.vorderer(p.nr) == q.nr, || format!("{n} und {} stehen {d:.1} m auseinander", q.bau.art.name()));
         }
     }
     c.check(s.modus == Modus::ZuFuss && (s.figur.position.y - LAGER_Y).abs() < 0.1, || format!("die Figur steht auf {:.2} m", s.figur.position.y));
@@ -455,8 +456,8 @@ fn versorgen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 fn wechseln(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = spiel(g)?;
     lauf(&mut s, 60, &Eingabe::default());
-    // (nobody sits in a bay of a ribbon bridge)
-    let n = s.gefecht.as_ref().map_or(0, |g| g.panzer.iter().filter(|p| !p.bau.antriebslos()).count());
+    // (nobody sits in a bay of a ribbon bridge; a rear car has no seat of its own: its front one stands for both)
+    let n = s.gefecht.as_ref().map_or(0, |g| g.panzer.iter().filter(|p| !p.bau.antriebslos() && !p.bau.nachlaeufer()).count());
     let mein = |s: &Spiel| s.gefecht.as_ref().map_or(0, |g| g.mein);
     let mut da = Vec::new();
     for _ in 0..n {
@@ -915,7 +916,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 pub fn bilder(dir: &str) -> i32 {
     // (the jet's are in their own file)
-    crate::t_mast_bilder::bilder(dir).or_else(|| crate::t_schiessbahn_bilder::bilder(dir)).or_else(|| crate::t_drohnen_bilder::bilder(dir)).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_schwimmbruecke_bilder::bilder(dir)).or_else(|| crate::t_faltbruecke_bilder::bilder(dir)).or_else(|| crate::t_fluss_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
+    crate::t_mast_bilder::bilder(dir).or_else(|| crate::t_schiessbahn_bilder::bilder(dir)).or_else(|| crate::t_drohnen_bilder::bilder(dir)).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_schwimmen_bilder::bilder(dir)).or_else(|| crate::t_schwimmbruecke_bilder::bilder(dir)).or_else(|| crate::t_faltbruecke_bilder::bilder(dir)).or_else(|| crate::t_fluss_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
 }
 
 pub fn uebrige(dir: &str) -> i32 {

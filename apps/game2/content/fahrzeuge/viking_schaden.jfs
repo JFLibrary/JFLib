@@ -1,0 +1,72 @@
+// (Munster) Das Laufwerk des Viking in den Wracks, für beide Wagen: Rollen, Schwingen und Räder einer Seite in jedem Zustand, das Gummiband, abgeworfen
+// neben dem Wagen oder bis auf seine Stäbe verbrannt.
+let wz = import("panzer_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let kt = import("panzer_kette.jfs")
+let W = import("jeep_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let R = import("schwimmer_wrack.jfs")
+let M = import("viking_masse.jfs")
+let F = import("viking_form.jfs")
+let f = import("viking_fahrwerk.jfs")
+let teil = S.teil
+let um_x = wz.um_x
+let bewegt = W.bewegt
+let C = F.C
+
+/// das Laufwerk einer Seite (s: 1 links) ohne Band.  rad(i) -> [y, kippen, gieren] der Rolle, nil: sie fehlt; tief: so viel liegt die Wanne tiefer; gummi
+fn laufwerk(s, rad, tief = 0.0, gummi = true) {
+  let hin = fn(m) { let q = m.move(M.SPUR, 0, 0); return s > 0 ? q : q.mirror("x") }
+  let t = []
+  let py = M.ARM_Y - tief
+  let ruhe = math.asin((M.ROLLE_Y - M.ARM_Y) / M.ARM) * 180 / math.pi
+  for i in 0..len(M.ACHSEN_Z) {
+    let r = rad(i)
+    let y = r == nil ? M.ROLLE_R + 0.030 : r[0]
+    let pz = M.ACHSEN_Z[i] + M.ARM * math.cos_deg(ruhe)
+    let w = math.asin(math.clamp((y - py) / M.ARM, -0.95, 0.95)) * 180 / math.pi
+    t += bewegt(f.schwinge(), fn(m) { return hin(m.rotate_x(w).move(M.ARM_X - M.SPUR, py, pz)) })
+    let z = pz - M.ARM * math.cos_deg(w)
+    if r == nil {
+      t.push(teil(hin(geom.merge(um_x([[0, -0.262], [0.036, -0.262], [0.036, 0.040], [0.028, 0.060], [0, 0.062]], 12, 30), wz.kranz_x(5, 0.020, 0.060, 0.005, 0.009)).move(0, y, z)), C.stahl, "achse"))
+    } else { t += bewegt(f.laufrad("a", gummi, false), fn(m) { return hin(m.rotate_x(i * 53).rotate_z(r[1]).rotate_y(r[2]).move(0, y, z)) }) }
+  }
+  t += bewegt(f.treibrad(false), fn(m) { return hin(m.move(0, M.TRIEB[1] - tief, M.TRIEB[0])) })
+  t += bewegt(f.leitrad(gummi, false), fn(m) { return hin(m.move(0, M.LEIT[1] - tief, M.LEIT[0])) })
+  for q in M.STUETZROLLEN { t += bewegt(f.stuetzrolle(gummi), fn(m) { return hin(m.move(0, q[1] - tief, q[0])) }) }
+  return t
+}
+/// eine Rolle, die neben dem Wagen liegt, mit ihrer Nabe
+fn rolle() { return [p for p in f.laufrad("a", true, false) if p.name != "laufrad a schrauben"] + [teil(um_x([[0, -0.200], [0.045, -0.200], [0.045, 0.200], [0, 0.200]], 14, 30), C.stahl, "laufrad a achse")] }
+/// das ganze Band einer Seite an seinem Platz
+fn band(s) { return bewegt(kt.kette(M, f.glied(true, false)), fn(m) { let q = m.move(M.SPUR, 0, 0); return s > 0 ? q : q.mirror("x") }) }
+/// ein glatter Weg durch die Punkte [[x, y, z], ...]
+fn glatt(p, n = 7) {
+  let l = []
+  let m = len(p)
+  for i in 0..m - 1 {
+    let a = p[i > 0 ? i - 1 : 0]
+    let b = p[i]
+    let c = p[i + 1]
+    let d = p[i + 2 < m ? i + 2 : m - 1]
+    for k in 0..n {
+      let u = 1.0 * k / n
+      l.push([0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u) for j in 0..3])
+    }
+  }
+  l.push(p[m - 1])
+  return l
+}
+/// das abgeworfene Band auf dem Boden, seine Stollen unten: der Weg [[x, z], ...]
+fn liegend(p) { return pw.liegend(M, f.glied(true, false), glatt([[q[0], M.BOLZEN_Y + 0.0062, q[1]] for q in p]), false) }
+/// was vom verbrannten Band bleibt: seine Stäbe, quer im Ruß unter den Rollen
+fn staebe(s, saat) {
+  let l = []
+  for k in 0..26 {
+    if W.zufall(saat + k) < 0.12 { continue }
+    let z = 1.62 - 0.128 * k + W.zufall(saat + k * 3, -0.03, 0.03)
+    l.push(um_x([[0, -0.30], [0.0075, -0.30], [0.0075, 0.30], [0, 0.30]], 6, 50).rotate_y(W.zufall(saat + k * 7, -16, 16)).move(s * (M.SPUR + W.zufall(saat + k * 5, -0.05, 0.09)), 0.0060, z))
+  }
+  let a = [pw.haufen(0.34, 0.026, saat + 60 + k).scale(1.0, 1.0, 1.7).move(s * M.SPUR, 0.012, 1.15 - 1.15 * k) for k in 0..3]
+  return [teil(geom.merge(l), R.STAHLB, "band staebe ${S.lr(s)}"), teil(geom.merge(a), C.asche, "band asche ${S.lr(s)}")]
+}

@@ -54,7 +54,7 @@ pub fn run(c: &mut Ctx) {
         for art in Art::ALLE.into_iter().filter(|a| a.werte().radar && !a.wartet()) {
             flak(c, art)?;
         }
-        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_none() && !a.fliegt()) {
+        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_none() && !a.fliegt() && !a.nachlaeufer()) {
             rakete(c, art)?;
         }
         Ok(())

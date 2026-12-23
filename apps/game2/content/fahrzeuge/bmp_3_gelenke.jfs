@@ -1,8 +1,13 @@
-// (Munster) Was sich am BMP-3 an Gelenken bewegt (FAHRZEUG.md): die zwei Türen im Heck und die zwei Dachluken über dem Gang.  Jedes Teil im Bezug
+// (Munster) Was sich am BMP-3 an Gelenken bewegt (FAHRZEUG.md): die zwei Türen im Heck, die zwei Dachluken über dem Gang, die Luke des Fahrers; fürs
+// Wasser das Schwallbrett, die Deckel der Wasserstrahlen mit ihren Rädern und der Ansaugmast.  Jedes Teil im Bezug
 // seines Gelenks, so wie es bei 0 steht (geschlossen).
 
 let f = import("bmp_3_fahrwerk.jfs")
 let wz = import("panzer_werkzeug.jfs")
+let M = import("bmp_3_masse.jfs")
+let F = import("bmp_3_form.jfs")
+let wa = import("bmp_3_wanne.jfs")
+let S = import("schwimmer_werkzeug.jfs")
 
 let teil = wz.teil
 let kiste = wz.kiste
@@ -51,8 +56,22 @@ fn luke() {
   return t
 }
 
+/// was fürs Wasser ausfährt, und die Luke des Fahrers: an seinem Ort gebaut, in den Bezug des Gelenks zurückgeschoben -> Teile, nil: keins davon
+fn _wasser(name) {
+  let g = [q for q in M.GELENKE if q.name == name][0]
+  let hin = fn(l) { return [teil(p.m.move(-g.ort[0], -g.ort[1], -g.ort[2]), p.mat, p.name) for p in l] }
+  if name == "luke fahrer" { let l = wa.LUKEN[0]; let d = wa.deckel(l[3], l[4], l[5]); return hin([teil(d[0].move(l[1], F.YD, l[2]), TARN, "deckel"), teil(d[1].move(l[1], F.YD, l[2]), STAHL, "beschlag")]) }
+  if name == "schwallbrett" { let b = wa.schwallbrett(); return hin([teil(b[0], TARN, "tafel"), teil(b[2], STAHL, "lappen")]) }
+  if name.starts_with("strahldeckel") { let d = wa.strahldeckel(); let x = g.ort[0]; return hin([teil(F.an_heck(d[0], x, F.STRAHL[1]), TARN, "deckel"), teil(F.an_heck(d[1], x, F.STRAHL[1]), STAHL, "beschlag")]) }
+  if name == "ansaugmast" { return hin(wa.ansaugmast()) }
+  if name.starts_with("propeller") { let m = S.propeller(F.STRAHL_R - 0.012, 5); return [teil(name.ends_with("l") ? m : m.mirror("x"), STAHL, "rad")] }
+  return nil
+}
+
 /// die Teile eines Gelenks; rechts stehen dieselben gespiegelt
 fn gelenk(name) {
+  let w = _wasser(name)
+  if w != nil { return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in w] }
   let links = name.ends_with("links")
   let t = name.starts_with("tuer") ? tuer(links) : luke()
   return [teil(links ? p.m : p.m.mirror("x"), p.mat, "gelenk ${name} ${p.name}") for p in t]

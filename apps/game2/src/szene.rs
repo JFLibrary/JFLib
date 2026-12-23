@@ -510,7 +510,7 @@ impl Bild {
         self.im_panzer = s.modus == game2_core::spiel::Modus::ImPanzer;
         self.ab = match s.panzer().filter(|_| s.platz() == Some(game2_core::panzer::Platz::Fahrer)) {
             Some(p) if p.kzf => 0.25,
-            Some(p) => p.bau.fahrersicht().ab(),
+            Some(p) => p.fahrersicht().ab(),
             None => AB,
         };
         self.waerme = self.im_panzer && s.platz() == Some(game2_core::panzer::Platz::Beobachter) && s.panzer().and_then(|p| p.mast.as_ref()).is_some_and(|m| m.waerme);

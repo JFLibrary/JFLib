@@ -809,7 +809,7 @@ pub fn tabelle(datei: &str) -> i32 {
         }
     };
     let mut o = String::new();
-    for b in bau.iter().filter(|b| nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei().starts_with(x.as_str())))) {
+    for b in bau.iter().filter(|b| !b.nachlaeufer()).filter(|b| nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei().starts_with(x.as_str())))) {
         let t0 = plat::time_us();
         match messen(b) {
             Ok(f) => o.push_str(&bericht(b, &f)),
@@ -892,7 +892,7 @@ pub fn run(c: &mut Ctx) {
     // (--nur NAME,..: these kinds; --alles: every failure instead of the group's first twelve)
     let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
     // (nobody sits in a bay of a floating bridge)
-    for b in bau.iter().filter(|b| !b.antriebslos() && nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei() == x.as_str()))) {
+    for b in bau.iter().filter(|b| !b.antriebslos() && !b.nachlaeufer() && nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei() == x.as_str()))) {
         if crate::flag("--alles") {
             c.shown = 0;
         }

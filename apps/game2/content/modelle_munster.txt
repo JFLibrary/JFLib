@@ -684,6 +684,24 @@ kleinbus_wrack2 fahrzeuge/kleinbus.jfs teile=1 zustand=ausgebrannt
 gelaendebus fahrzeuge/gelaendebus.jfs teile=1
 gelaendebus_wrack1 fahrzeuge/gelaendebus.jfs teile=1 zustand=beschaedigt
 gelaendebus_wrack2 fahrzeuge/gelaendebus.jfs teile=1 zustand=ausgebrannt
+fuchs fahrzeuge/fuchs.jfs teile=1
+fuchs_wrack1 fahrzeuge/fuchs.jfs teile=1 zustand=beschaedigt
+fuchs_wrack2 fahrzeuge/fuchs.jfs teile=1 zustand=ausgebrannt
+acv fahrzeuge/acv.jfs teile=1
+acv_wrack1 fahrzeuge/acv.jfs teile=1 zustand=beschaedigt
+acv_wrack2 fahrzeuge/acv.jfs teile=1 zustand=ausgebrannt
+viking fahrzeuge/viking.jfs teile=1
+viking_wrack1 fahrzeuge/viking.jfs teile=1 zustand=beschaedigt
+viking_wrack2 fahrzeuge/viking.jfs teile=1 zustand=ausgebrannt
+viking_hinten fahrzeuge/viking_hinten.jfs teile=1
+viking_hinten_wrack1 fahrzeuge/viking_hinten.jfs teile=1 zustand=beschaedigt
+viking_hinten_wrack2 fahrzeuge/viking_hinten.jfs teile=1 zustand=ausgebrannt
+btr_82a fahrzeuge/btr_82a.jfs teile=1
+btr_82a_wrack1 fahrzeuge/btr_82a.jfs teile=1 zustand=beschaedigt
+btr_82a_wrack2 fahrzeuge/btr_82a.jfs teile=1 zustand=ausgebrannt
+btr_4 fahrzeuge/btr_4.jfs teile=1
+btr_4_wrack1 fahrzeuge/btr_4.jfs teile=1 zustand=beschaedigt
+btr_4_wrack2 fahrzeuge/btr_4.jfs teile=1 zustand=ausgebrannt
 # (water) what stands at the river and the test ditch (fluss.rs)
 munster_flusswand munster/fluss.jfs art=wand tex=512
 munster_flussschild8 munster/fluss.jfs art=schild weite=8 tex=256

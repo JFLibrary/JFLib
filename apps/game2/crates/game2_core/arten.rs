@@ -988,6 +988,24 @@ const KLEINBUS: Werte = Werte { masse: 2_000.0, vor: 45.8, zurueck: 9.0, anzug: 
 
 /// the boxy off-road bus: slow, all four wheels driven
 const GELAENDEBUS: Werte = Werte { masse: 1_900.0, vor: 29.2, zurueck: 7.0, anzug: 3.6, kraft: 28.0, drehzahl: [800.0, 4200.0], waffen: &[], ..JEEP };
+/// (the swimmers, 2026-12-22: schwimmen.rs) the German one: six wheels, a boat's hull, two screws that turn to steer, a machine gun on its hatch's ring
+const FUCHS: Werte = Werte { masse: 16_800.0, vor: 26.7, zurueck: 5.0, anzug: 2.7, kraft: 16.0, drehzahl: [650.0, 2500.0], rohr: [-12.0 * GRAD, 55.0 * GRAD], waffen: &[MG3], ..HMMWV };
+
+/// the American one: eight wheels under a ship's bow, two screws in nozzles, a heavy machine gun in a remote station
+const ACV: Werte = Werte { masse: 29_500.0, vor: 29.0, zurueck: 5.5, anzug: 2.6, kraft: 16.0, drehzahl: [650.0, 2300.0], rohr: [-12.0 * GRAD, 50.0 * GRAD], waffen: &[M2_127], ..HMMWV };
+
+/// the British one: two cars on rubber tracks with a joint between them (glied.rs), which swim by their tracks; the front one has the motor, and pulls as if
+/// it were alone: the rear one runs by itself
+const VIKING: Werte = Werte { masse: 5_600.0, vor: 18.0, zurueck: 4.5, anzug: 2.2, kraft: 13.0, wenden: 0.75, gegenlauf: true, kreis: 8.0, drehzahl: [700.0, 2600.0], waffen: &[L7A2], ..HMMWV };
+
+/// its rear car
+const VIKING_HINTEN: Werte = Werte { masse: 4_400.0, ..VERSORGUNGSANHAENGER };
+
+/// the Russian one: eight wheels, long sloping walls, the BMP-3's thin barrel on a small turret, one water jet in the stern
+const BTR_82A: Werte = Werte { masse: 15_400.0, vor: 22.2, zurueck: 4.5, anzug: 2.9, kraft: 19.0, wenden: 0.5, drehzahl: [750.0, 2600.0], rohr: [-5.0 * GRAD, 60.0 * GRAD], waffen: &[A72_30], gurt: 300, ..BMP_3 };
+
+/// the Ukrainian one: eight wheels, a long bonnet under two big panes, a station with a 30 mm gun and two missiles, two screws in nozzles behind the wheels
+const BTR_4: Werte = Werte { masse: 19_300.0, vor: 30.5, zurueck: 5.0, anzug: 2.8, kraft: 18.0, wenden: 0.5, drehzahl: [700.0, 2400.0], rohr: [-5.0 * GRAD, 60.0 * GRAD], waffen: &[A42_BMP, BARJER], ..BMP_3 };
 
 /// the amphibious bridging vehicle (schwimmbruecke.rs): four tall wheels, a boat's hull, its floats folded on top; British and German crews
 /// have the same one
@@ -1155,6 +1173,12 @@ arten! {
     KrazPmp "kraz_pmp" "KrAZ-6322 PMP" "In den KrAZ-6322 PMP steigen" 0 KRAZ_PMP;
     Pmp "pmp" "PMP" "An das Brückenglied treten" 0 PMP;
     Bmk130 "bmk_130" "BMK-130M" "In das Schubboot steigen" 0 BMK_130;
+    Fuchs "fuchs" "Fuchs" "In den Fuchs steigen" 0 FUCHS;
+    Acv "acv" "ACV" "In das ACV steigen" 0 ACV;
+    Viking "viking" "BvS10 Viking" "In den Viking steigen" 0 VIKING;
+    VikingHinten "viking_hinten" "Viking, hinten" "In den Viking steigen" 0 VIKING_HINTEN;
+    Btr82A "btr_82a" "BTR-82A" "In den BTR-82A steigen" 1 BTR_82A;
+    Btr4 "btr_4" "BTR-4E" "In den BTR-4E steigen" 0 BTR_4;
 }
 
 impl Art {
@@ -1223,7 +1247,12 @@ impl Art {
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
     pub fn gezogen(self) -> bool {
-        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120" | "irb" | "pmp" | "slt_tieflader" | "stugna_p" | "akeron_mp" | "mistral_3")
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120" | "irb" | "pmp" | "slt_tieflader" | "stugna_p" | "akeron_mp" | "mistral_3" | "viking_hinten")
+    }
+
+    /// it only stands behind the one it belongs to, which brings it along (glied.rs)
+    pub fn nachlaeufer(self) -> bool {
+        self.datei() == "viking_hinten"
     }
 
     pub fn repariert(self) -> bool {

@@ -199,7 +199,7 @@ fn einheiten(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 lauf(&mut s, takte, &Eingabe::default());
             }
             let e = spielerkarte::einheiten(&s);
-            let eigene = s.gefecht.as_ref().map_or(0, |gf| gf.panzer.iter().filter(|p| p.seite == seite).count());
+            let eigene = s.gefecht.as_ref().map_or(0, |gf| gf.panzer.iter().filter(|p| p.seite == seite && gf.vorderer(p.nr) == p.nr).count());
             let fremde = e.iter().filter(|u| u.seite != seite).count();
             let ich = e.iter().filter(|u| u.meiner).count();
             let fahrzeuge = e.iter().filter(|u| u.nr.is_some()).count();

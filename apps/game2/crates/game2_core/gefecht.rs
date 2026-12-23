@@ -228,6 +228,8 @@ pub struct Gefecht {
     pub aufstellung: Vec<(Art, Standplatz, Standplatz)>,
     pub ki: Vec<Ki>,
     pub strassen: Arc<Strassen>,
+    /// (schwimmen.rs) the ways of those that swim: the same, and on over the river
+    pub wasserwege: Option<Arc<Strassen>>,
     geschoss: u32,
     vorfall: u32,
     geburten: u32,
@@ -322,6 +324,7 @@ impl Gefecht {
             aufstellung: Vec::new(),
             ki: Vec::new(),
             strassen,
+            wasserwege: None,
             geschoss: 0,
             vorfall: 0,
             geburten: 0,
@@ -338,11 +341,20 @@ impl Gefecht {
         self.ki.push(Ki::neu(nr));
         self.faellt.push(0.0);
         self.aufladen(sim);
+        if let Some(h) = self.mit_glied(art) {
+            // (its rear car right after it: glied.rs)
+            let [steht, kaempft] = [steht, kaempft].map(|(o, g)| (crate::glied::dahinter(&self.bau[art.nr()], &self.bau[h.nr()], o, g), g));
+            self.dazu(sim, dinge, h, steht, kaempft);
+        }
     }
 
     /// the last one put up fights for this side
     pub fn partei(&mut self, seite: u8) {
         if let Some(p) = self.panzer.last_mut() {
+            p.seite = seite;
+        }
+        let i = self.vorderer(self.panzer.len().saturating_sub(1));
+        if let Some(p) = self.panzer.get_mut(i) {
             p.seite = seite;
         }
     }
@@ -543,15 +555,15 @@ impl Gefecht {
                 }
                 // (no crew of its own flies a jet or takes what only waits on the park)
                 None if self.an && !self.panzer[i].zerstoert() && !self.panzer[i].wasser.verloren() && !self.panzer[i].bau.art.wartet() => {
-                    let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr, drohnen: &self.drohnen, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
+                    let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: self.wasserwege.as_ref().filter(|_| self.panzer[i].bau.schwimmer()).unwrap_or(&self.strassen), wolken: &wolken, uhr: self.uhr, drohnen: &self.drohnen, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
                     Some(self.ki[i].tick(&bild))
                 }
                 None if !self.an => self.uebungsfahrt(sim, i),
                 None => None,
             };
             // (waten.rs) no crew drives into water too deep for it
-            // (those that build a bridge know how far in they may go)
-            let auftrag = if bau.is_some() { auftrag } else { auftrag.map(|a| crate::waten::meiden(a, &self.panzer[i])) };
+            // (those that build a bridge know how far in they may go; one that swims makes itself ready first)
+            let auftrag = if bau.is_some() { auftrag } else { auftrag.map(|a| crate::schwimmen::besatzung(crate::waten::meiden(a, &self.panzer[i]), &mut self.panzer[i])) };
             let hand = match (ich, &auftrag) {
                 (Some(b), _) => Hand::Spieler(b),
                 (None, Some(a)) => Hand::Besatzung(a),
@@ -663,7 +675,7 @@ impl Gefecht {
             self.winde_taste(sim);
             return;
         }
-        if self.panzer[i].bau.haken.is_some() || self.panzer[i].zug.is_some() {
+        if self.panzer[i].bau.haken.is_some() && self.panzer[i].bau.glied.is_none() || self.panzer[i].zug.is_some() {
             if !self.kuppeln_anhaenger(sim, Some(i), None) {
                 self.ansage = Some("Hier ist nichts zum Anhängen.");
             }
@@ -1090,6 +1102,9 @@ impl Gefecht {
         let mut teile: Vec<Teil> = Vec::new();
         let (mut knall, mut abblasen, mut brand) = (false, None, false);
         let p = &mut self.panzer[i];
+        if was == Was::Durchschlag {
+            crate::schwimmen::loch(p, sim, e.ort, g.waffe.kaliber);
+        }
         let mut riss = None;
         if p.bau.antrieb == Antrieb::Rad {
             // (a tyre: it drives on, lame)

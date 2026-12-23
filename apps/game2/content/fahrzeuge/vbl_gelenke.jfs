@@ -1,5 +1,5 @@
 // (Munster) Was sich am VBL an Gelenken bewegt (vbl_masse.jfs, GELENKE): zwei Seitentüren mit kleinem Fenster, die Hecktür, die Klappe über dem Motor
-// und zwei Dachluken.  Jedes im Bezug seines Gelenks, geschlossen.
+// und zwei Dachluken, fürs Wasser das Schwallblech und die Schraube.  Jedes im Bezug seines Gelenks, geschlossen.
 
 let ht = import("../stilprobe/haus_teile.jfs")
 let wz = import("panzer_werkzeug.jfs")
@@ -162,6 +162,8 @@ fn gelenk(name) {
   if name == "motorklappe" { t = hin(motorklappe()) }
   if name == "dachluke l" { t = hin(dachluke()) }
   if name == "dachluke r" { t = rechts(hin(dachluke())) }
+  if name == "schwallblech" { let b = K.schwallblech(); t = hin([teil(b[0], TARN, "tafel"), teil(b[1], SCHWARZ, "lappen")]) }
+  if name == "propeller" { t = [teil(K.schraube(), STAHL, "schraube")] }
   assert(len(t) > 0, "kein Gelenk ${name}")
   return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
 }

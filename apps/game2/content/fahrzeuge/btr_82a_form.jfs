@@ -1,0 +1,94 @@
+// (Munster) Die Form des BTR-82A: ein schmaler Boden zwischen den Rädern, darüber die Seitenkästen mit der langen Schräge zum Dach; vor den ersten und hinter
+// den letzten Rädern ist der Rumpf bis unten breit wie ein Boot, zwischen dem zweiten und dritten sitzt der Kasten der Tür.  Dazu Raum und Öffnungen, und wie
+// etwas auf Wand, Haube, Scheibe und Heck kommt.  Das Werkzeug ist schwimmer_werkzeug.jfs.
+let M = import("btr_82a_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let kiste = S.kiste
+let zy = wz.zy
+let runde = wz.runde
+
+let C = {tarn: "btr_82a_tarn", gruen: "bmp_3_gruen_lack", schwarz: "boxer_schwarz_lack", innen: "bmp_3_innen_lack", boden: "boxer_boden", sitz: "bmp_3_sitz", plane: "bmp_3_plane",
+  reifen: "boxer_reifen", gummi: "bmp_3_gummi", orange: "boxer_orange", stahl: "panzer_stahl", dunkel: "panzer_dunkel", glas: "tigr_m_scheibe", licht: "panzer_glas", rot: "panzer_rot", optik: "panzer_optik",
+  weiss: "panzer_weiss", holz: "bmp_3_holz", auspuff: "bmp_3_auspuff", angebrannt: "btr_82a_angebrannt", verkohlt: "btr_82a_verkohlt", seng: "bmp_3_angesengt", asche: "bmp_3_asche", sprung: "hmmwv_sprung"}
+
+// ---- der Körper
+let RU = 0.800
+let UNTEN = 0.475
+let YS = 1.310                 // die Unterseite der Seitenkästen
+let B = 1.470
+let BD = 0.980
+let YD = 1.960
+let NASE = [3.780, 1.430]
+let KINN = [3.740, 1.340]
+let BUGFUSS = [3.015, 0.580]        // (nicht genau 45 Grad: sonst wechselt die Textur von Dreieck zu Dreieck ihre Richtung)
+let FUSS = [2.660, 1.650]
+let STIRN = [2.060, YD]
+let HZ = -3.760
+let HY = 1.280
+let HK = [-3.620, 1.700]
+let HU = [-3.135, 0.620]
+let _haube0 = NASE[0] - (YD - NASE[1]) * (NASE[0] - FUSS[0]) / (FUSS[1] - NASE[1])
+let _steil = (FUSS[0] - STIRN[0]) / (STIRN[1] - FUSS[1])
+/// der Kasten der Tür: [z, y]
+let TK = [[-0.434, 1.440], [-0.280, 0.740], [0.280, 0.740], [0.434, 1.440]]
+let TX = 1.360
+let K = {laengs: [[HU, [-2.800, UNTEN], [2.750, UNTEN], BUGFUSS, KINN, NASE, [_haube0, YD], [-2.950, YD], HK, [HZ, HY]],
+    [[-2.950, 0.9], [FUSS[0] + 0.05 * _steil, 0.9], [FUSS[0] + 0.05 * _steil, FUSS[1] - 0.05], STIRN, [-2.950, YD]]],
+  quer: [[-B, YS], [B, YS], [BD, YD], [-BD, YD]], dazu: [[[-0.700, UNTEN], [0.700, UNTEN], [RU, 0.560], [RU, 1.500], [-RU, 1.500], [-RU, 0.560]]],
+  keile: fn(d) {
+    let b = B - 0.020 - d
+    return [zy(S.enger([[2.600, 1.330], [2.890, 0.300], [5.0, 0.300], [5.0, 1.330]], d), -b, b), zy(S.enger([[-2.700, 1.330], [-2.950, 0.300], [-5.0, 0.300], [-5.0, 1.330]], d), -b, b), zy(S.enger(TK, d), -TX + d, TX - d)]
+  },
+  grund: [[-1.200, HZ - 0.02], [1.200, HZ - 0.02], [B, -2.850], [B, 2.720], [1.100, NASE[0] + 0.01], [-1.100, NASE[0] + 0.01], [-B, 2.720], [-B, -2.850]]}
+let H = 0.050
+
+// ---- wohin etwas kommt
+let FW = math.atan2(B - BD, YD - YS) * 180 / math.pi
+fn wand_x(y) { return B - (y - YS) * (B - BD) / (YD - YS) }
+/// an die linke Schräge: m steht in der xy-Ebene, die Rückseite auf z = 0 (sein x läuft nach hinten); y die Höhe
+fn an_wand(m, y, z, ab = 0.0) { return m.rotate_x(-FW).rotate_y(90).move(wand_x(y) + ab * math.cos_deg(FW), y + ab * math.sin_deg(FW), z) }
+let BUGW = math.atan2(FUSS[1] - NASE[1], NASE[0] - FUSS[0]) * 180 / math.pi
+fn haube(z) { return NASE[1] + (NASE[0] - z) * (FUSS[1] - NASE[1]) / (NASE[0] - FUSS[0]) }
+/// auf die Haube: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(BUGW).move(x, haube(z), z) }
+let SW = math.atan2(FUSS[0] - STIRN[0], STIRN[1] - FUSS[1]) * 180 / math.pi
+let SL = math.hypot(FUSS[0] - STIRN[0], STIRN[1] - FUSS[1])
+/// auf die Scheibe: m in der xy-Ebene, y ab ihrem Fuß die Schräge hinauf, nach vorn +z
+fn an_scheibe(m) { return m.rotate_x(-SW).move(0, FUSS[1], FUSS[0]) }
+/// die große Platte unter der Nase: m in der xy-Ebene, nach vorn unten +z
+let UW = math.atan2(KINN[0] - BUGFUSS[0], KINN[1] - BUGFUSS[1]) * 180 / math.pi
+fn an_unterbug(m, x, y, ab = 0.0) { return m.rotate_x(UW).move(x, y - ab * math.sin_deg(UW), BUGFUSS[0] + (y - BUGFUSS[1]) * (KINN[0] - BUGFUSS[0]) / (KINN[1] - BUGFUSS[1]) + ab * math.cos_deg(UW)) }
+let HW = math.atan2(HK[0] - HZ, HK[1] - HY) * 180 / math.pi
+/// an die Heckwand über ihrem Knick (x wie im Wagen, y die Höhe): m in der xy-Ebene, nach außen +z
+fn am_heck(m, x, y, ab = 0.0) { return m.rotate_y(180).rotate_x(HW).move(x, y, HZ + (y - HY) * (HK[0] - HZ) / (HK[1] - HY) - ab / math.cos_deg(HW)) }
+
+// ---- der Raum: [von z, bis z, Boden]; dahinter der Motor
+let RAUM = [-1.280, 2.340, 0.530]
+fn raum(e = 0.0) { return geom.intersection(S.voll(K, H + e), kiste(-2, RAUM[2] + e, RAUM[0] + e, 2, 3, RAUM[1] - e)) }
+
+// ---- die Öffnungen (als Schneider; e: so viel enger)
+let TUER = [[-0.330, 0.800], [0.330, 0.800], [0.330, 1.800], [-0.330, 1.800]]
+let TEIL_Y = 1.330             // hier stoßen die zwei Hälften der Tür zusammen
+fn tuer(e = 0.0) { return S.enger(TUER, e) }
+// zwei Scheiben in der Schräge vor Fahrer und Kommandant
+let SCHEIBE = [[0.170, 0.075], [0.735, 0.075], [0.700, 0.510], [0.205, 0.510]]
+fn scheibe_u(s, e = 0.0) { return S.enger([[s * p[0], p[1]] for p in SCHEIBE], e) }
+fn scheibe(s, e = 0.0) { return an_scheibe(S.von_vorn(scheibe_u(s, e), -0.2, 0.2)) }
+fn oeffnungen(e = 0.0) {
+  let l = []
+  for s in [1, -1] { l += [scheibe(s, e), S.von_der_seite(tuer(e), s, 0.60)] }
+  return l
+}
+let FAHRER = [0.500, 1.730, 0.225]
+let KOMMANDANT = [M.TURM_X + M.KUPPEL[0], M.TURM_Z + M.KUPPEL[1], 0.225]
+let DLUKE = [0.290, -0.800, 0.800, -0.160]
+fn dachluke(s, e = 0.0) { let l = DLUKE; return [[s * p[0], p[1]] for p in runde(l[0] + e, l[1] + e, l[2] - e, l[3] - e, 0.12, 4)] }
+// das Dach ist eine eigene Platte in einem rechteckigen Ausschnitt (runde Löcher in den Körper zu schneiden, dauerte ein Vielfaches)
+let DP = [-0.900, -0.950, 0.900, 2.020]
+fn dachausschnitt(t = 0.0) { return kiste(DP[0], YD - H - t, DP[1], DP[2], YD + 0.2, DP[3]) }
+fn dachloecher(e = 0.0) { return [dachluke(1, e), dachluke(-1, e), wz.kreis(FAHRER[0], FAHRER[1], FAHRER[2] - e, 32), wz.kreis(KOMMANDANT[0], KOMMANDANT[1], KOMMANDANT[2] - e, 32)] }
+fn dachplatte(y0, h, e = 0.0, mehr = []) { return wz.platte([[[DP[0], DP[1]], [DP[2], DP[1]], [DP[2], DP[3]], [DP[0], DP[3]]]] + dachloecher(e) + mehr, y0, h) }
+
+// ---- der Schacht des Wasserstrahls im Heck: halbe Breite, unten, oben, hinten; die Bohrung
+let JET = {b: 0.320, y0: 0.680, y1: 1.300, z: -3.700, r: 0.200, y: 0.950}

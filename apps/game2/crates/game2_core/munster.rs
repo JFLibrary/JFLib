@@ -1637,3 +1637,14 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
     }
     (knoten, kanten)
 }
+
+/// one drives there straight from one place to the other: no water, no wood, no wall (the ways to the river: schwimmen.rs)
+pub fn trocken(g: &Gelaende, a: [f64; 2], b: [f64; 2]) -> bool {
+    let (x, z) = (b[0] - a[0], b[1] - a[1]);
+    let n = (physics::math::sqrt(x * x + z * z) / 2.0) as i32 + 1;
+    (0..=n).all(|i| {
+        let t = i as f64 / n as f64;
+        let (x, z) = (a[0] + x * t, a[1] + z * t);
+        g.steil(x, z) < 0.42 && wald(x, z) < 0.55 && g.wasser(x, z) <= 0.0 && !g.bauten.iter().any(|b| (b.ort.x - x).abs() < 4.0 && (b.ort.z - z).abs() < 4.0)
+    })
+}

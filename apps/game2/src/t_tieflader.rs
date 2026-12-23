@@ -281,6 +281,7 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
         c.check(geht.contains(&art.name()), || format!("{} passt nicht: {:?}", art.name(), Bauart::lesen(art).ok().and_then(|b| bett.grund(&b, b.w.masse, 0.0))));
     }
     c.check(Bauart::alle()?.iter().filter(|b| b.luft.is_some()).all(|b| bett.grund(b, b.w.masse, 0.0) == Some(Nein::Fliegt)), || String::from("ein Luftfahrzeug darf hinauf"));
+    c.check(Bauart::alle()?.iter().filter(|b| b.glied.is_some()).all(|b| bett.grund(b, b.w.masse, 0.0) == Some(Nein::Gelenk)), || String::from("zwei Wagen mit Gelenk dürfen hinauf"));
     // ---- each reason, on a Leopard that is made so
     let leo = Bauart::lesen(Art::Leopard)?;
     let mut breit = leo.clone();

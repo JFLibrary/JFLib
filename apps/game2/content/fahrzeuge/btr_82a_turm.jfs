@@ -1,0 +1,111 @@
+// (Munster) Der Turm des BTR-82A: turm der flache Kegel mit den zwei schrägen Wangen, rohr die Wiege zwischen ihnen mit Kanone, MG und dem Visier darüber,
+// lauf das Rohr der 30 mm (PANZER.md sagt, in welchem Bezug).
+let M = import("btr_82a_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let F = import("btr_82a_form.jfs")
+
+let teil = S.teil
+let kiste = S.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let runde = wz.runde
+let C = F.C
+
+let PROFIL = [[0, 0.002], [0.620, 0.002], [0.640, 0.022], [0.640, 0.046], [0.530, 0.296], [0.505, 0.312], [0, 0.318]]
+let KW = math.atan2(0.640 - 0.530, 0.296 - 0.046) * 180 / math.pi
+/// an den Kegel: m steht mit dem Rücken auf z = 0 und schaut nach +z; az: der Winkel von vorn nach links, y die Höhe
+fn an_kegel(m, az, y, ab = 0.0) { return m.rotate_x(-KW).move(0, y, 0.640 - (y - 0.046) * (0.640 - 0.530) / 0.250 + ab).rotate_y(az) }
+// der Schlitz der Wiege: von x, bis x (rechts liegt das MG)
+let SL = [-0.245, 0.145]
+/// der Kegel mit seinem Schlitz
+fn kegel(weg = []) { return geom.difference([geom.lathe(PROFIL, 56, 34), kiste(SL[0], 0.040, -0.750, SL[1], 1.0, 0.300)] + weg) }
+/// eine Wange: der Umriss [z, y] zwischen zwei x, oben außen schmaler
+let WANGE = [[0.130, 0.250], [-0.295, 0.700], [-0.640, 0.700], [-0.690, 0.560], [-0.600, 0.080], [0.060, 0.080]]
+fn wange(x0, x1) {
+  let s = x1 > 0 ? 1 : -1
+  let a = math.abs(s > 0 ? x0 : x1)
+  let b = math.abs(s > 0 ? x1 : x0)
+  return S.seite(s, geom.intersection([zy(WANGE, a, b + 0.2), geom.extrude([[a - 0.1, 0.0], [b, 0.0], [b, 0.200], [b - 0.150, 0.720], [a - 0.1, 0.720]], 4)]).bevel(0.008, 1))
+}
+let WX = [[0.145, 0.530], [-0.530, -0.245]]
+
+/// ein Nebelwurfbecher auf der Wange, Nummer i -> [Becher, Kappe, Bock]; die Mündung steht in masse.jfs (NEBEL)
+fn becher(i) {
+  let q = M.NEBEL[i]
+  let o = fn(m) { return m.rotate_x(-q[4]).rotate_y(q[3]).move(q[0], q[1], q[2]) }
+  return [o(um_z([[0, -0.200], [0.034, -0.200], [0.041, -0.190], [0.041, -0.030], [0.045, -0.026], [0.045, 0.0], [0.038, 0.0], [0, -0.004]], 16, 35)), o(um_z([[0, -0.006], [0.038, -0.006], [0.036, 0.006], [0, 0.009]], 14, 30)), o(um_z([[0.030, -0.250], [0.046, -0.236], [0.050, -0.190], [0, -0.186], [0, -0.250]], 14, 40))]
+}
+
+/// die Nummer auf beiden Seiten des Kegels, Ziffer für Ziffer
+fn nummer(text, hoch = 0.130) {
+  let l = []
+  let n = len(text)
+  for s in [1, -1] { for i in 0..n {
+    let g = geom.text(text.slice(i, i + 1), "Inter SemiBold", hoch, 0.006, {})
+    l.push(an_kegel(g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -hoch / 2, -0.0020), s * 62 + 10.5 * (i - (n - 1) / 2.0), 0.165))
+  } }
+  return geom.merge(l)
+}
+
+fn turm(ohne = [], text = "318") {
+  let t = []
+  let add = fn(m, mat, name) { if len(ohne.filter(fn(o) { return name.starts_with(o) })) == 0 { t.push(teil(m, mat, "turm ${name}")) } }
+  add(geom.cylinder(0.560, 0.050, 48).move(0, -0.044, 0), C.stahl, "kranz")
+  add(kegel(), C.tarn, "kegel")
+  add(geom.merge([wange(w[0], w[1]) for w in WX]), C.tarn, "wangen")
+  // die Zapfenlager in den Wangen, hinten der Bügel, der sie verbindet, mit dem Kasten für die Hülsen
+  let z = M.ZAPFEN
+  add(geom.merge(um_x([[0, 0.528], [0.070, 0.528], [0.070, 0.500], [0.082, 0.480], [0, 0.440]], 22, 35).move(0, z[0], z[1]), S.seite(-1, um_x([[0, 0.528], [0.070, 0.528], [0.070, 0.500], [0.082, 0.480], [0, 0.440]], 22, 35).move(0, z[0], z[1]))), C.gruen, "zapfenlager")
+  add(geom.merge([S.seite(s, wz.kranz_x(6, 0.052, 0.526, 0.007, 0.007).move(0, z[0], z[1])) for s in [1, -1]]), C.stahl, "zapfenlager schrauben")
+  add(geom.merge(kiste(-0.440, 0.330, -0.800, 0.440, 0.540, -0.640).bevel(0.014, 1), kiste(-0.450, 0.532, -0.810, 0.450, 0.548, -0.655).bevel(0.005, 1)), C.tarn, "heckkasten")
+  // Winkelspiegel vorn im Kegel und an den Seiten der Wangen
+  add(geom.merge([an_kegel(kiste(-0.085, -0.040, -0.030, 0.085, 0.040, 0.030).bevel(0.006, 1), a, 0.210) for a in [32, -36]]), C.gruen, "spiegel")
+  add(geom.merge([an_kegel(kiste(-0.066, -0.024, 0.026, 0.066, 0.024, 0.033), a, 0.210) for a in [32, -36]]), C.optik, "spiegel glas")
+  let b = [becher(i) for i in 0..6]
+  add(geom.merge([q[2] for q in b]), C.tarn, "nebel bock")
+  add(geom.merge([q[0] for q in b]), C.gruen, "nebel becher")
+  add(geom.merge([q[1] for q in b]), C.gummi, "nebel kappen")
+  add(geom.merge([griff(0.240, 0.050, 0.010).rotate_x(90).rotate_y(90).rotate_x(90).move(0.512, 0.330, -0.380), P.hebeoese().rotate_y(90).move(0.330, 0.690, -0.560), P.hebeoese().rotate_y(90).move(-0.380, 0.690, -0.560)]), C.stahl, "griffe")
+  if text != "" { add(nummer(text), C.weiss, "nummer") }
+  return t
+}
+
+// ---- die Wiege und das Rohr, im Bezug der Schildzapfen
+
+let VIS = [0.055, 0.260]       // die Mitte des Visiers
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  let mg = M.TURM_MG
+  // die Wiege: die Welle mit ihren zwei Armen, darauf der Kasten der Kanone, vorn die Hülse
+  add(geom.merge(um_x([[0, -0.235], [0.060, -0.235], [0.066, -0.225], [0.066, 0.125], [0.060, 0.135], [0, 0.135]], 24, 32), kiste(-0.090, -0.085, -0.400, 0.090, 0.085, 0.300).bevel(0.014, 1), kiste(-0.105, 0.078, -0.300, 0.105, 0.096, 0.160).bevel(0.005, 1),
+    um_z([[0, 0.280], [0.066, 0.280], [0.066, 0.400], [0.056, 0.412], [0.050, 0.480], [0, 0.480]], 22, 32)), C.gruen, "wiege")
+  add(geom.merge([wz.schraube(0.010, 0.008).move(x, 0.094, z) for x in [-0.085, 0.085] for z in [-0.260, -0.060, 0.120]]), C.stahl, "schrauben")
+  add(kiste(-0.070, -0.060, -0.460, 0.070, 0.060, -0.390).bevel(0.010, 1), C.dunkel, "verschluss")
+  // das MG rechts daneben in seinem Mantel
+  add(geom.merge(kiste(mg[0] - 0.040, -0.050, -0.240, mg[0] + 0.040, 0.075, 0.260).bevel(0.008, 1), um_z([[0, 0.250], [0.034, 0.250], [0.034, 0.420], [0.026, 0.430], [0, 0.430]], 16, 32).move(mg[0], mg[1], 0)), C.gruen, "mg mantel")
+  add(um_z([[0, 0.420], [0.011, 0.420], [0.011, 0.600], [0.016, 0.606], [0.016, mg[2]], [0.009, mg[2]], [0.009, mg[2] - 0.02], [0, mg[2] - 0.02]], 12, 30).move(mg[0], mg[1], 0), C.stahl, "mg")
+  // das Visier auf seinem Bock: zwei Fenster übereinander, der Laden darüber
+  let v = VIS
+  add(geom.merge(kiste(v[0] - 0.040, 0.088, -0.060, v[0] + 0.040, 0.200, 0.080).bevel(0.008, 1), kiste(v[0] - 0.088, v[1] - 0.082, -0.080, v[0] + 0.088, v[1] + 0.094, 0.180).bevel(0.012, 1),
+    geom.region([runde(v[0] - 0.090, v[1] - 0.084, v[0] + 0.090, v[1] + 0.096, 0.014, 3), runde(v[0] - 0.066, v[1] - 0.056, v[0] + 0.066, v[1] + 0.066, 0.010, 2)], 0.020, {bevel: 0.004}).move(0, 0, 0.176), kiste(v[0] - 0.096, v[1] + 0.092, -0.070, v[0] + 0.096, v[1] + 0.102, 0.230).bevel(0.004, 1)), C.tarn, "visier")
+  add(kiste(v[0] - 0.068, v[1] - 0.058, 0.170, v[0] + 0.068, v[1] + 0.068, 0.186), C.optik, "visier glas")
+  add(geom.merge([rohr_durch(0.008, [[v[0] - 0.060, v[1] - 0.020, -0.076], [v[0] - 0.070, v[1] - 0.060, -0.150], [v[0] - 0.080, 0.090, -0.180]], 7)]), C.gummi, "visier kabel")
+  return t
+}
+
+/// das Rohr, das zurückläuft: dünn, mit zwei Ringen und dem kurzen Mündungsstück
+fn lauf() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "lauf ${name}")) }
+  let b = M.MUENDUNG
+  add(um_z([[0, 0.30], [0.040, 0.30], [0.040, 0.640], [0.034, 0.660], [0.031, 1.240], [0.027, 1.260], [0.024, b - 0.120], [0, b - 0.120]], 22, 25), C.schwarz, "rohr")
+  add(geom.merge(um_z([[0.024, 0.620], [0.050, 0.620], [0.050, 0.655], [0.024, 0.655]], 22, 30), um_z([[0.022, 1.225], [0.042, 1.225], [0.045, 1.240], [0.045, 1.290], [0.040, 1.300], [0.022, 1.300]], 22, 30), um_z([[0, b - 0.130], [0.044, b - 0.130], [0.047, b - 0.118], [0.047, b - 0.082], [0.032, b - 0.076], [0.032, b], [0.0165, b], [0.0165, b - 0.02], [0, b - 0.02]], 22, 25)), C.stahl, "ringe")
+  add(um_z([[0, b - 0.021], [0.017, b - 0.021], [0.017, b - 0.014], [0, b - 0.014]], 12, 30), C.dunkel, "seele")
+  return t
+}

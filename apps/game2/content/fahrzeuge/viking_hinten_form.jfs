@@ -1,0 +1,44 @@
+// (Munster) Die Form des hinteren Wagens des Viking: ein Kasten mit leicht zurückliegender Stirn; Querschnitt und Farben aus viking_form.jfs.
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("viking_hinten_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let V = import("viking_form.jfs")
+let kiste = ht.kiste
+let runde = wz.runde
+
+let C = V.C
+let B = V.B
+let BD = V.BD
+let YB = V.YB
+let YK = V.YK
+let YD = V.YD
+let H = V.H
+let UNTEN = V.UNTEN
+let HZ = -1.750
+let VZ = 1.720
+let VK = 1.300          // darüber neigt sich die Stirn zurück
+let VO = 1.600
+let K = {laengs: [[[HZ, 0.640], [-1.550, UNTEN], [1.500, UNTEN], [VZ, 0.660], [VZ, VK], [VO, YD], [HZ, YD]]], quer: V.QUER, dazu: V.DAZU}
+
+let wand_x = V.wand_x
+let an_wand = V.an_wand
+fn am_heck(m, x, y, ab = 0.0) { return m.rotate_y(180).move(x, y, HZ - ab) }
+let VW = math.atan2(VZ - VO, YD - VK) * 180 / math.pi
+fn stirn_z(y) { return y <= VK ? VZ : VZ - (y - VK) * (VZ - VO) / (YD - VK) }
+/// an die Stirn: m in der xy-Ebene, nach außen +z
+fn an_stirn(m, x, y, ab = 0.0) { return y > VK ? m.rotate_x(-VW).move(x, y, stirn_z(y) + ab / math.cos_deg(VW)) : m.move(x, y, VZ + ab) }
+// (für die Flecken im Wrack: statt der Haube die Stirn)
+fn auf_bug(m, x, z) { return m }
+
+let RAUM = [-1.710, 1.660, 0.975]
+fn raum(e = 0.0) { return geom.intersection(S.voll(K, H + e), kiste(-2, RAUM[2] + e, RAUM[0] + e, 2, 3, RAUM[1] - e)) }
+let TUER = [-0.400, 0.985, 0.400, 2.120]
+let TFENSTER = [-0.210, 1.600, 0.210, 1.980]
+fn tuer(e = 0.0) { let q = TUER; return S.von_vorn(runde(q[0] + e, q[1] + e, q[2] - e, q[3] - e, 0.05, 2), -2.1, -1.5) }
+fn tuerfenster(e = 0.0) { let q = TFENSTER; return S.von_vorn(runde(q[0] + e, q[1] + e, q[2] - e, q[3] - e, 0.04, 3), -2.1, -1.5) }
+let DLUKE = [0.060, -1.240, 0.740, -0.320]
+fn dachluke(s, e = 0.0) { let l = DLUKE; return [[s * p[0], p[1]] for p in runde(l[0] + e, l[1] + e, l[2] - e, l[3] - e, 0.06, 3)] }
+let DP = [-0.900, -1.640, 0.900, 1.480]
+fn dachausschnitt(t = 0.0) { return kiste(DP[0], YD - H - t, DP[1], DP[2], YD + 0.2, DP[3]) }
+fn dachplatte(y0, h, e = 0.0, mehr = []) { return wz.platte([[[DP[0], DP[1]], [DP[2], DP[1]], [DP[2], DP[3]], [DP[0], DP[3]]], dachluke(1, e), dachluke(-1, e)] + mehr, y0, h) }

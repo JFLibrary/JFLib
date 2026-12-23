@@ -454,8 +454,8 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
     Some(match a.datei() {
         "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" | "challenger_2" | "leclerc" => Zeichen::Kampfpanzer,
         "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" | "bmp_2" | "vbci" => Zeichen::Schuetzenpanzer,
-        "gtk_boxer" => Zeichen::Radpanzer,
-        "jeep" | "hmmwv" | "foxhound" | "tigr_m" | "vbl" | "kosak_2" | "fennek" => Zeichen::Aufklaerung,
+        "gtk_boxer" | "btr_4" | "btr_82a" | "acv" | "fuchs" => Zeichen::Radpanzer,
+        "jeep" | "hmmwv" | "foxhound" | "viking_hinten" | "viking" | "tigr_m" | "vbl" | "kosak_2" | "fennek" => Zeichen::Aufklaerung,
         "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" | "stormer_hvm" | "m_shorad" | "serval_mistral" | "mistral_3" => Zeichen::Flugabwehr,
         "spike_lr2" | "kornet_em" | "stugna_p" | "akeron_mp" => Zeichen::Panzerabwehr,
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" | "caesar" | "2s22_bohdana" => Zeichen::Artillerie,
@@ -511,7 +511,8 @@ pub fn einheiten(s: &Spiel) -> Vec<Einheit> {
     if let Some(g) = &s.gefecht {
         for p in &g.panzer {
             let meiner = drin && p.nr == g.mein;
-            if p.seite != seite && !meiner {
+            // (a rear car is where its front one is)
+            if p.seite != seite && !meiner || g.vorderer(p.nr) != p.nr {
                 continue;
             }
             let l = p.lage(&s.sim);

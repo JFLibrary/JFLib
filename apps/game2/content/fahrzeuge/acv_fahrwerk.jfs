@@ -1,0 +1,27 @@
+// (Munster) Das Fahrwerk des ACV: das große Rad und was mit ihm auf und ab geht (schwimmer_werkzeug.jfs); fest an der Wanne die Achsgetriebe und die Dome der
+// Federbeine unter den Seitenkästen.
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let F = import("acv_form.jfs")
+let teil = S.teil
+let um_x = wz.um_x
+let kiste = S.kiste
+
+let RAD = {reifen: {r: 0.670, wulst: 0.272, b: 0.204, tief: 0.028, n: 18, lang: 0.104, schraeg: 24}, speichen: 0, mulden: 8, muttern: 10, kreis: 0.150, nabe: [0.128, 0.136], topf: 0.044}
+let laufrad = S.lauf(RAD, F.C)
+let INNEN = -0.570
+fn schwinge() { return S.schwinge(F.C, INNEN, 0.600) }
+
+fn unten() {
+  let l = []
+  let d = []
+  for z in F.M.ACHSEN_Z {
+    l.push(um_x([[0, -0.780], [0.100, -0.780], [0.140, -0.690], [0.140, 0.690], [0.100, 0.780], [0, 0.780]], 16, 35).move(0, 0.690, z))
+    // (der Dom, in dem das Federbein steckt: vom Seitenkasten herab)
+    d.push(geom.lathe([[0.062, 1.140], [0.088, 1.140], [0.092, 1.156], [0.092, 1.560], [0.062, 1.560]], 20, 35).move(F.M.SPUR - 0.415, 0, z))
+    d.push(kiste(0.760, 1.180, z - 0.050, F.M.SPUR - 0.470, 1.330, z + 0.050).bevel(0.008, 1))
+  }
+  let q = geom.merge(d)
+  return [teil(geom.merge(l), F.C.gruen, "wanne achsgetriebe"), teil(wz.beide(q), F.C.gruen, "wanne federdome"),
+    teil(geom.merge([wz.naht([[-0.735, F.UNTEN - 0.001, z], [0.735, F.UNTEN - 0.001, z]], 0.006) for z in [1.55, 0.0, -1.55]]), F.C.tarn, "wanne boden naehte")]
+}

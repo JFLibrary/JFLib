@@ -1,0 +1,8 @@
+// (Munster) Die eigenen Materialien des BTR-82A: der Dreifarbtarn (Grün, helles Sandgrau, Schwarz) in großen Flecken, heil und angebrannt.  Alles andere kommt
+// aus bmp_3_material.jfs und boxer_fahrmodul_material.jfs.
+let _defs = [
+  ["btr_82a_tarn", {texture: "camo_nato", color: "#565c40", color2: "#8b8565", tile: 4.8, wear: 0.60, seed: 311}],
+  ["btr_82a_angebrannt", {texture: "burnt", color: "#565c40", color2: "#7d785c", tile: 3.2, wear: 0.46, seed: 312}],
+  ["btr_82a_verkohlt", {texture: "burnt", color: "#434834", color2: "#6b6552", tile: 2.8, wear: 0.68, seed: 313}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

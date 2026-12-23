@@ -68,6 +68,8 @@ pub enum Nein {
     Lang(f64, f64),
     /// an aircraft
     Fliegt,
+    /// two cars with a joint (glied.rs)
+    Gelenk,
 }
 
 /// a low-loader's state
@@ -222,6 +224,8 @@ impl Tiefbett {
         let darf = self.halb + UEBERSTAND;
         if b.luft.is_some() {
             Some(Nein::Fliegt)
+        } else if b.glied.is_some() || b.nachlaeufer() {
+            Some(Nein::Gelenk)
         } else if kg > self.traegt {
             Some(Nein::Schwer(kg, self.traegt))
         } else if aussen > darf || b.halb.x > darf + 0.35 {
@@ -554,6 +558,7 @@ impl Gefecht {
                 Some(Nein::Voll(..)) => Some("Nicht verzurrt: zusammen zu schwer, der Tieflader trägt 70 Tonnen."),
                 Some(Nein::Breit(..)) => Some("Nicht verzurrt: zu breit für den Tieflader."),
                 Some(Nein::Lang(..)) => Some("Nicht verzurrt: zu lang für den Tieflader."),
+                Some(Nein::Gelenk) => Some("Zwei Wagen mit Gelenk lassen sich hier nicht verzurren."),
                 Some(Nein::Fliegt) => Some("Nicht verzurrt: Luftfahrzeuge gehören nicht auf den Tieflader."),
                 // (kran.rs: it stands only when its slings are off)
                 None if p.am_haken => Some("Nicht verzurrt: Es hängt noch am Haken des Krans."),

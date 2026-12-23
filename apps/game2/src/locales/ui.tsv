@@ -313,6 +313,7 @@ RPG-29	RPG-29
 Igla-S	Igla-S
 120-mm-Mörser	120 mm mortar
 Konkurs	Konkurs
+Barjer	Barrier
 4 x 30-mm-Flak	4 x 30 mm AA gun
 Flugabwehrrakete	Anti-aircraft missile
 L7A2	L7A2
@@ -339,6 +340,7 @@ AIM-120	AIM-120
 12,7-mm-Bordkanone	12.7 mm chin gun
 12,7-mm-MG	12.7 mm MG
 MG5	MG5
+MG3	MG3
 Raketen	Rockets
 Spike	Spike
 TOW	TOW
@@ -2280,6 +2282,20 @@ EFA	EFA
 In den EFA steigen	Get into the EFA
 PMM-2M	PMM-2M
 In den PMM-2M steigen	Get into the PMM-2M
+In den Fuchs steigen	Get into the Fuchs
+Fuchs	Fuchs
+In das ACV steigen	Get into the ACV
+ACV	ACV
+In den Viking steigen	Get into the Viking
+BvS10 Viking	BvS10 Viking
+Viking, hinten	Viking, rear car
+Der hintere Wagen hat sich gelöst.	The rear car has come loose.
+Zwei Wagen mit Gelenk lassen sich hier nicht verzurren.	Two cars with a joint cannot be tied down here.
+Zwei Wagen mit Gelenk hebt der Kran nicht.	The crane does not lift two cars with a joint.
+In den BTR-82A steigen	Get into the BTR-82A
+BTR-82A	BTR-82A
+In den BTR-4E steigen	Get into the BTR-4E
+BTR-4E	BTR-4E
 Der Motor ist abgesoffen.	The engine is drowned.
 Wasser dringt ein: zurück ans Ufer!	Water is coming in: back to the bank!
 Das Fahrzeug sinkt: Du bist ausgestiegen.	The vehicle is sinking: you got out.
@@ -2405,3 +2421,17 @@ M30 BEB	M30 BEB
 KrAZ-6322 PMP	KrAZ-6322 PMP
 PMP	PMP
 BMK-130M	BMK-130M
+schwimmbereit machen	make ready to swim
+wieder fahrbereit machen	make ready to drive again
+schwimmen	swim
+schwimmbereit	ready to swim
+wird schwimmbereit	getting ready to swim
+nicht schwimmbereit	not ready to swim
+Wasser im Rumpf {} %	Water in the hull {} %
+Wasser {} %	Water {} %
+{} Lecks im Rumpf	{} leaks in the hull
+Wird schwimmbereit …	Getting ready to swim …
+Wird schwimmbereit: noch nicht ins Wasser fahren.	Getting ready to swim: do not drive into the water yet.
+Schwimmbereit machen: Schwallbrett hoch, Lenzpumpen an.	Getting ready to swim: trim vane up, bilge pumps on.
+Schwallbrett runter, Lenzpumpen aus.	Trim vane down, bilge pumps off.
+Schwallbrett runter: So läuft Wasser hinein!	Trim vane down: water runs in like this!
