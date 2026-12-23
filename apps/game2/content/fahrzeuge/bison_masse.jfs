@@ -67,6 +67,10 @@ let GELENKE = [
   {name: "hubbrille", an: "hubschuss", ort: [0.0, 2.420, 0.0], achse: [0, 0, 1], art: "dreh", von: -60, bis: 60, ruhe: 0, tempo: 60, nutzen: "hubarm"},
   {name: "tuer l", an: "wanne", ort: [1.296, 2.360, 4.890], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
   {name: "tuer r", an: "wanne", ort: [-1.296, 2.360, 4.890], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "leuchte vl", an: "wanne", ort: [1.000, 3.415, 4.500], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 720, nutzen: "leuchte"},
+  {name: "leuchte vr", an: "wanne", ort: [-1.000, 3.415, 4.500], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 130, tempo: 720, nutzen: "leuchte"},
+  {name: "leuchte hl", an: "wanne", ort: [1.140, 3.128, -0.300], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 70, tempo: 720, nutzen: "leuchte"},
+  {name: "leuchte hr", an: "wanne", ort: [-1.140, 3.128, -0.300], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 200, tempo: 720, nutzen: "leuchte"},
 ]
 let RAKETEN = []
 let RAKETEN_AN = "wanne"

@@ -445,6 +445,12 @@ pub struct Panzer {
     /// a crane's outriggers, levers, hook (kran.rs); it hangs on such a hook itself
     pub kran: Option<alloc::boxed::Box<crate::kran::Kran>>,
     pub am_haken: bool,
+    /// a recovery lorry's lift arm (abschleppen.rs); its front lies on such an arm itself: how hard its brakes work with the lorry's (m/s²); what
+    /// lies on this one's arm (N) and where (z)
+    pub hubarm: Option<alloc::boxed::Box<crate::abschleppen::Hubarm>>,
+    pub am_hubarm: bool,
+    pub(crate) mitbremse: f64,
+    pub(crate) hublast: [f64; 2],
     /// where the bucket dug last
     pub grub: Vec3,
     /// a trailer's state (anhaenger.rs); what hangs on its hook (kg)
@@ -603,10 +609,14 @@ impl Panzer {
             raeumt: Default::default(),
             kran: crate::kran::Kran::neu(bau),
             am_haken: false,
+            hubarm: crate::abschleppen::Hubarm::neu(bau),
+            am_hubarm: false,
+            mitbremse: 0.0,
+            hublast: [0.0; 2],
             grub: Vec3::ZERO,
-            turm: 0.0,
+            turm: bau.kran.as_ref().map_or(0.0, |k| k.ruhe[0]),
             turm_tempo: 0.0,
-            rohr: if bau.kran.is_some() { 0.0 } else { 0.03 },
+            rohr: bau.kran.as_ref().map_or(0.03, |k| k.ruhe[1]),
             rohr_tempo: 0.0,
             seit: 1.0e6,
             schuss: None,
@@ -943,6 +953,8 @@ impl Panzer {
             Hand::Niemand => None,
             // (a crane that stands on its pads or has its boom up does not drive, nor one whose driver has climbed into the crane's cab: its brake is on)
             Hand::Spieler(_) if self.kran.is_some() && (self.platz == Platz::Richtschuetze || self.kran_haelt()) => Some(Befehl { bremse: true, ..Befehl::default() }),
+            // (abschleppen.rs: who lifts something or pulls with the winch stands on the brake)
+            Hand::Spieler(_) if self.hubarm_haelt() => Some(crate::abschleppen::gehalten()),
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some() || self.am_pult().is_some() && self.jet().is_some_and(|j| j.boden), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)

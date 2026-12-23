@@ -314,8 +314,11 @@ impl Gefecht {
         // (what hangs on the player's hook stays there)
         let mit = ausser.and_then(|i| self.gespann(i));
         self.kraene_leeren(sim, ausser);
+        self.hubarme_leeren(sim, ausser);
+        // (... and what lies on his lift arm: abschleppen.rs)
+        let auf_dem_arm = ausser.and_then(|i| self.panzer.get(i)).and_then(|p| p.hubarm.as_ref()).and_then(|h| h.an.filter(|_| h.beladen()));
         // (the loads: those on or in what is put somewhere else, or all of them, are back at their places too)
-        let bleibt = |i: usize| Some(i) == ausser || Some(i) == mit || self.panzer.get(i).and_then(|p| p.fracht).is_some_and(|(k, _)| Some(k) == ausser);
+        let bleibt = |i: usize| Some(i) == ausser || Some(i) == mit || Some(i) == auf_dem_arm || self.panzer.get(i).and_then(|p| p.fracht).is_some_and(|(k, _)| Some(k) == ausser);
         let mut bleibt: Vec<bool> = (0..self.panzer.len()).map(bleibt).collect();
         // (what is tied down on a low-loader, that and its tractor stay together: tieflader.rs)
         for _ in 0..3 {
@@ -463,6 +466,7 @@ impl Gefecht {
         self.uhr += 1;
         self.gespanne(sim);
         self.tieflader_vor(sim, spieler);
+        self.hubarme_vor();
         self.fracht_sichern(sim, spieler.is_some());
         self.abwerfen(sim, spieler, laute);
         if let Some(b) = spieler {
@@ -494,7 +498,7 @@ impl Gefecht {
                     let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
                     Some(self.ki[i].tick(&bild))
                 }
-                None if !self.an => self.uebungsfahrt(sim, i),
+                None if !self.an && !self.panzer[i].am_hubarm => self.uebungsfahrt(sim, i),
                 None => None,
             };
             let hand = match (ich, &auftrag) {
@@ -558,6 +562,7 @@ impl Gefecht {
         }
         self.ziehen(sim);
         self.winden_ziehen(sim);
+        self.hubarme(sim);
         for f in self.fackeln.iter_mut() {
             f.ort = f.ort + f.v * DT;
             f.v = f.v * (1.0 - 0.9 * DT) - Vec3::new(0.0, 6.0 * DT, 0.0);
@@ -585,6 +590,10 @@ impl Gefecht {
         // (a tractor whose rope is on something: its winches, tieflader.rs)
         if self.winde.is_some_and(|w| w.zug == i || w.auf == i) {
             self.winde_taste(sim);
+            return;
+        }
+        if self.panzer[i].hubarm.is_some() {
+            self.hubarm_kuppeln(sim, i);
             return;
         }
         if self.panzer[i].bau.haken.is_some() || self.panzer[i].zug.is_some() {
@@ -639,9 +648,10 @@ impl Gefecht {
 
     /// once a second: who stands beside a lorry or a recovery vehicle of his side
     fn versorgen(&mut self, sim: &Simulation) {
-        let mut mein = 0;
+        let (mut mein, mut bison) = (0, false);
         for i in 0..self.panzer.len() {
             let p = &self.panzer[i];
+            let hubarm = p.hubarm.is_some();
             let (munition, werkstatt) = (p.bau.art.bringt_munition(), p.bau.art.repariert());
             if !(munition || werkstatt) || p.zerstoert() || p.fahrt.abs() > 0.6 {
                 continue;
@@ -657,6 +667,7 @@ impl Gefecht {
                 let neu = u8::from(munition && q.munition_nehmen()) | u8::from(werkstatt && q.reparieren()) << 1;
                 if k == self.mein {
                     mein |= neu;
+                    bison |= hubarm && neu != 0;
                 }
             }
         }
@@ -673,6 +684,7 @@ impl Gefecht {
             (_, b) if b & 4 != 0 => self.ansage = Some("Die Werkstatt repariert …"),
             (_, 0) => self.ansage = Some("Fertig: weiter geht es."),
             (_, 1) => self.ansage = Some("Munition wird aufgefüllt …"),
+            _ if bison => self.ansage = Some("Die Besatzung des Bergewagens repariert …"),
             _ => self.ansage = Some("Die Besatzung des Bergepanzers repariert …"),
         }
         self.hilfe = mein;
@@ -744,7 +756,7 @@ impl Gefecht {
     }
 
     /// where a rope holds the one of a number: at its front or its back, whichever is nearer
-    fn haken(&self, sim: &Simulation, k: usize, a: Vec3) -> Vec3 {
+    pub(crate) fn haken(&self, sim: &Simulation, k: usize, a: Vec3) -> Vec3 {
         let b = &self.panzer[k].bau;
         let l = self.panzer[k].lage(sim);
         let q = [1.0, -1.0].map(|s| l.transform_point(Vec3::new(0.0, 0.75, b.mitte.z + s * b.halb.z)));
@@ -765,9 +777,26 @@ impl Gefecht {
         }
         let Some((i, k)) = self.seil else { return };
         let Some((a, b)) = self.seil_enden(sim) else { return };
-        self.panzer[k].geschleppt = true;
         let w = b - a;
         let l = w.length();
+        // (a recovery lorry's winch has a rope of its own length: abschleppen.rs)
+        if let Some(h) = &self.panzer[i].hubarm {
+            if l > crate::abschleppen::SEIL_LANG + 4.0 || self.panzer[i].zerstoert() {
+                (self.seil, self.ansage) = (None, Some("Das Seil ist gerissen."));
+                return;
+            }
+            if l > h.seil {
+                let d = w * (1.0 / l);
+                let (ki, kk) = (self.panzer[i].koerper, self.panzer[k].koerper);
+                let v = (sim.velocity_at(kk, b).unwrap_or(Vec3::ZERO) - sim.velocity_at(ki, a).unwrap_or(Vec3::ZERO)).dot(d);
+                let f = h.zugkraft(l, v, self.panzer[k].bau.w.masse);
+                (self.panzer[k].geschleppt, self.panzer[k].ruhig) = (true, 0);
+                sim.apply_impulse(kk, d * (-f * DT), b);
+                sim.apply_impulse(ki, d * (f * DT), a);
+            }
+            return;
+        }
+        self.panzer[k].geschleppt = true;
         if l > 30.0 {
             self.seil = None;
             self.ansage = Some("Das Seil ist gerissen.");

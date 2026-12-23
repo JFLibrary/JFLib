@@ -93,6 +93,7 @@ pub mod jet;
 pub mod fracht;
 pub mod ladung;
 pub mod kran;
+pub mod abschleppen;
 pub mod fallschirm;
 pub mod fernglas;
 pub mod fahrwerk;

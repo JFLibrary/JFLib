@@ -85,6 +85,9 @@ pub struct Kranbau {
     /// the winch (`turm`), the sheave on the head (the last section)
     pub winde: Vec3,
     pub rolle: Vec3,
+    /// how it lies while it drives (its turn, the boom's angle); between which turns the boom has to be how high to clear its own cab and body
+    pub ruhe: [f64; 2],
+    pub frei: Vec<[f64; 3]>,
     /// the boom's highest angle, how fast it turns and rises
     pub steigt: f64,
     pub tempo: [f64; 2],
@@ -145,10 +148,22 @@ impl Kranbau {
             oberwagen: [teil(0)?, teil(1)?],
             winde: v("winde")?,
             rolle: v("rolle")?,
+            ruhe: g.get("ruhe").and_then(|v| v.zahlen::<2>()).unwrap_or([0.0; 2]).map(|w| w * GRAD),
+            frei: g.get("frei").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<3>()).map(|f| f.map(|w| w * GRAD)).collect(),
             steigt: z("steigt")? * GRAD,
             tempo: tempo.map(|t| t * GRAD),
             tragkraft,
         }))
+    }
+
+    /// so high the boom has to be for a turn past its own cab and body
+    fn drueber(&self) -> f64 {
+        self.frei.iter().fold(0.0, |a, f| f64::max(a, f[2]))
+    }
+
+    /// the boom would lie in its own cab or body (its turn, its angle)
+    fn im_wagen(&self, dreht: f64, hoch: f64) -> bool {
+        self.frei.iter().any(|f| hoch < f[2] && [dreht, dreht + core::f64::consts::TAU].iter().any(|w| *w > f[0] && *w < f[1]))
     }
 
     /// what it lifts at a radius (kg): between the table's rows on a line, nothing beyond its last one
@@ -603,10 +618,12 @@ impl Gefecht {
                 ziel[HAKEN] = Some(h.ruhe);
             } else if s[AUSFAHREN] > 0.0 {
                 ziel[AUSFAHREN] = Some(0.0);
-            } else if s[DREHEN] != 0.0 {
-                ziel[DREHEN] = Some(0.0);
-            } else if s[HEBEN] > 0.0 {
-                ziel[HEBEN] = Some(0.0);
+            } else if s[DREHEN] != kb.ruhe[0] && s[HEBEN] < kb.drueber() {
+                ziel[HEBEN] = Some(kb.drueber());
+            } else if s[DREHEN] != kb.ruhe[0] {
+                ziel[DREHEN] = Some(kb.ruhe[0]);
+            } else if s[HEBEN] > kb.ruhe[1] {
+                ziel[HEBEN] = Some(kb.ruhe[1]);
             } else if seil != h.ruhe {
                 ziel[HAKEN] = Some(h.ruhe);
             } else if k.tempo == [0.0; 4] {
@@ -664,7 +681,7 @@ impl Gefecht {
             }
             let mut n = mit(t * DT);
             if let Some(r) = rest.filter(|r| r.abs() <= t.abs() * DT) {
-                n[a] = if a == DREHEN { 0.0 } else { s[a] + r };
+                n[a] = if a == DREHEN { ziel[a].unwrap_or(0.0) } else { s[a] + r };
             }
             if a == DREHEN {
                 n[a] = game::camera::wrap_angle(n[a]);
@@ -680,6 +697,10 @@ impl Gefecht {
                     (k.voll, k.tempo[a]) = (true, 0.0);
                     continue;
                 }
+            }
+            if kb.im_wagen(n[DREHEN], n[HEBEN]) && !kb.im_wagen(s[DREHEN], s[HEBEN]) {
+                (k.stoesst, k.tempo[a]) = (true, 0.0);
+                continue;
             }
             // (into something, or deeper into what it is in already)
             let tief = self.klemmt(sim, i, bau, kb, last.as_ref(), l, n);
@@ -934,7 +955,7 @@ impl Gefecht {
         }
         for (n, p) in self.panzer.iter().enumerate() {
             let b = &p.bau;
-            if n == i || b.antrieb == Antrieb::Luft || p.fracht.is_some() || p.am_haken {
+            if n == i || b.antrieb == Antrieb::Luft || p.fracht.is_some() || p.am_haken || p.am_hubarm {
                 continue;
             }
             let Some(o) = sim.iso(p.koerper).filter(|o| flach(o.pos - ort) < 9.0) else { continue };

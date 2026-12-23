@@ -10,8 +10,16 @@ let teil = ht.teil
 fn finde(name) { for g in M.GELENKE { if g.name == name { return g } }; return nil }
 let TUER = finde("tuer l").ort
 
+/// in einer Rundumleuchte läuft der Spiegel um, davor das Licht; nach +z hell
+fn leuchte(name) {
+  let h = name.starts_with("leuchte v") ? 0.042 : 0.034
+  return [teil(geom.merge(geom.cylinder(0.008, h + 0.004, 6).move(0, -h - 0.004, 0), geom.box(0.064, 1.7 * h, 0.007).move(0, 0.10 * h, -0.012)), "bison_blank", "gelenk ${name} spiegel"),
+    teil(geom.sphere(0.028, 8, 6).scale(1, 1.1, 0.6).move(0, 0.10 * h, 0.006), K.ORANGE, "gelenk ${name} licht")]
+}
+
 fn teile(name) {
   if name.starts_with("hub") { return H.gelenk(name) }
+  if name.starts_with("leuchte") { return leuchte(name) }
   if !name.starts_with("tuer") { return C.gelenk(name) }
   let l = K.tuer(TUER)
   let s = name == "tuer l" ? 1 : -1

@@ -26,6 +26,7 @@ let _defs = [
   ["bison_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
   ["bison_licht", {color: "#dfe6e6", roughness: 0.10}],
   ["bison_orange", {color: "#d4701c", roughness: 0.3}],
+  ["bison_haube", {color: "#e8851c", roughness: 0.08, alpha: 0.42}],                                          // die Hauben der Rundumleuchten
   ["bison_spiegel", {color: "#b4c2c8", roughness: 0.04}],
   ["bison_schirm", {color: "#1d3a44", roughness: 0.12}],
   // ---- die Wracks

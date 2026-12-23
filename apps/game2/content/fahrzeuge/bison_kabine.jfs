@@ -258,11 +258,11 @@ fn _dach(add) {
   for s in [1, -1] {
     k.push(links(zy([[4.360, DACH - 0.010], [4.700, DACH - 0.010], [4.830, DACH + 0.090], [4.790, DACH + 0.140], [4.360, DACH + 0.120]], 0.870, 1.130).bevel(0.012, 1), s))
     f.push(links(geom.lathe([[0, 0.108], [0.066, 0.108], [0.070, 0.114], [0.070, 0.140], [0, 0.140]], 18, 35).move(1.000, DACH, 4.500), s))
-    o.push(links(geom.lathe([[0, 0.139], [0.062, 0.139], [0.062, 0.212], [0.052, 0.246], [0.024, 0.258], [0, 0.260]], 18, 40).move(1.000, DACH, 4.500), s))
+    o.push(links(geom.lathe([[0, 0.260], [0.024, 0.258], [0.052, 0.246], [0.062, 0.212], [0.062, 0.139], [0.059, 0.139], [0.059, 0.211], [0.050, 0.243], [0.023, 0.255], [0, 0.257]], 18, 40).move(1.000, DACH, 4.500), s))
   }
   add(geom.merge(k), LACK, "dachkaesten")
   add(geom.merge(f), SCHWARZ, "rundumlicht fuss")
-  add(geom.merge(o), ORANGE, "rundumlicht")
+  add(geom.merge(o), "bison_haube", "rundumlicht")
   add(geom.merge([geom.merge(kiste(x - 0.050, DACH - 0.004, 4.560, x + 0.050, DACH + 0.012, 4.640).bevel(0.004, 1), kiste(x - 0.040, DACH + 0.008, 4.575, x + 0.040, DACH + 0.045, 4.632).bevel(0.008, 1)) for x in [-0.460, 0.0, 0.460]]), LICHT, "kennleuchten")
   add(seiten(geom.merge([rohr(0.012, [[1.060, DACH - 0.004, z], [1.060, DACH + 0.050, z], [1.060, DACH + 0.050, z + 0.100], [1.060, DACH - 0.004, z + 0.100]], 0.03, 5) for z in [3.200, 4.120]])), STAHL, "dachoesen")
   // die Luke über dem Beifahrer: ein flacher Deckel, zwei Scharniere, Griff
