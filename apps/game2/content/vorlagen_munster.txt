@@ -1,0 +1,7 @@
+# content/vorlagen_munster.txt: which models of modelle_munster.txt are made from J4FF's files instead of their own script (tools/vorlagen.py
+# explains a line; without the folder of those files each comes from its script as before, one that has none ("-" there) is left out).
+# The trees keep their own crowns and take J4FF's needles and leaves for their cards (vorlagen_stoffe.txt).
+# The factors (ton:) bring the mean colour of a plant to what our own had, which the heath's light and ground were made for.
+# what only these files have: ferns and herbs on the floor of the wood (bild_munster.rs, kraut_arten)
+munster_waldboden pflanzen/farn.glb,pflanzen/waldkraeuter.glb einfach=1 viertel=1 hoch=0.70 tief=0.03 stoff:Fern=pflanze_farn stoff:Herbs=pflanze_kraeuter ton:pflanze_farn=1.3,0.95,2.0 ton:pflanze_kraeuter=1.3,1.0,1.6
+munster_waldboden_fern pflanzen/farn.glb,pflanzen/waldkraeuter.glb einfach=1 viertel=1 hoch=0.70 tief=0.03 dicht=0.28 stoff:Fern=pflanze_farn stoff:Herbs=pflanze_kraeuter ton:pflanze_farn=1.3,0.95,2.0 ton:pflanze_kraeuter=1.3,1.0,1.6

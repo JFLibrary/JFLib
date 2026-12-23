@@ -96,6 +96,9 @@ mod zellstufe;
 mod fern;
 #[cfg(not(target_arch = "wasm32"))]
 mod glbbilder;
+// (Munster) a seamless tile out of a picture painted for one garment (--kachel)
+#[cfg(not(target_arch = "wasm32"))]
+mod kachel;
 // (L2 platte) every texture of a baked world's models once, cut to what the game takes, packed with Zstandard
 #[cfg(not(target_arch = "wasm32"))]
 mod teilen;
@@ -626,6 +629,11 @@ fn run_main() -> i32 {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = value("--glb-bilder") {
         return glbbilder::command(&dir, &args);
+    }
+    // (Munster) a tile of cloth (kachel.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(ziel) = value("--kachel") {
+        return kachel::command(&ziel, &args);
     }
     // (L2 platte) the textures of a baked world's models shared (teilen.rs)
     #[cfg(not(target_arch = "wasm32"))]

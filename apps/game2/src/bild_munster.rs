@@ -907,7 +907,7 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
         d.double_sided = true;
         h.r.add_material_desc(&d).map_err(fehler)
     };
-    let (gruen, gelb, weiss, stiele) = (stoff([1.0; 3])?, stoff([0.90, 0.62, 0.04])?, stoff([0.80, 0.78, 0.70])?, stoff([0.16, 0.19, 0.06])?);
+    let (gruen, gelb, weiss, stiele, halm) = (stoff([1.0; 3])?, stoff([0.90, 0.62, 0.04])?, stoff([0.80, 0.78, 0.70])?, stoff([0.16, 0.19, 0.06])?, stoff([0.19, 0.26, 0.10])?);
     let nah = kraut::halme(h.r, 14, 0.15, 0.32, 0.011, 3, 1).map_err(fehler)?;
     let weit = kraut::halme(h.r, 7, 0.16, 0.32, 0.026, 1, 2).map_err(fehler)?;
     let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, gruen)], 9.0), PlantLevel::new(&[(weit, gruen)], 0.0)], 0.34);
@@ -934,13 +934,29 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
     (a.patch, a.patches, a.through, a.ground, a.shadow, a.seed) = (26.0, 0.62, 0.45, 0.35, Some(1), 71);
     a.tints = [[0.100, 0.150, 0.045], [0.235, 0.225, 0.095]];
     out.push(a);
-    for (k, farbe) in [(0u32, gelb), (1, weiss)] {
+    // (made elsewhere, content/vorlagen_munster.txt, where it is baked)
+    let gebaut = |h: &mut Holer, name: &str| -> Result<Option<Netz>, String> { if h.welt.hat_munster(&format!("munster_{name}")) { Ok(Some(h.ganz(name)?)) } else { Ok(None) } };
+    // (the floor of the wood, where it is baked: ferns and herbs in patches, where the ground is a wood's)
+    if let (Some(n), Some(f)) = (gebaut(h, "waldboden")?, gebaut(h, "waldboden_fern")?) {
+        let mut a = PlantKind::new(vec![stufe(&n, 14.0), stufe(&f, 0.0)], 0.7);
+        (a.spacing, a.density, a.full, a.reach, a.grow) = (2.3, 0.9, 40.0, 170.0, 1.7);
+        // (not on the bare earth of the open heath: there the heather and the sand between count against it)
+        (a.layers, a.from, a.to) = ([-1.5, -0.4, -1.0, 1.0], 0.45, 0.70);
+        (a.size, a.sway, a.foot, a.soft, a.upright) = ([0.7, 1.15], 0.12, 0.45, 0.72, 0.4);
+        (a.patch, a.patches, a.through, a.ground, a.seed) = (19.0, 0.55, 0.45, 0.7, 81);
+        a.tints = [[0.80, 0.86, 0.80], [1.25, 1.14, 1.15]];
+        out.push(a);
+    }
+    // (render3d takes eight kinds: with the wood's floor the flowers are one, each between yellow and white, on as much of the land and as close as both were)
+    let eine = out.len() + 2 > render3d::PLANT_KINDS_MAX;
+    for (k, farbe) in [(0u32, gelb), (1, weiss)].into_iter().take(if eine { 1 } else { 2 }) {
         let (kopf, stiel) = kraut::blueten(h.r, 5, 0.14, 0.36, 0.05, 5, 7 + k as u64).map_err(fehler)?;
+        let (farbe, stiele) = if eine { (gruen, halm) } else { (farbe, stiele) };
         let mut a = PlantKind::new(vec![PlantLevel::new(&[(kopf, farbe), (stiel, stiele)], 0.0)], 0.36);
-        (a.spacing, a.density, a.full, a.reach, a.grow) = (0.8, 0.7, 18.0, 60.0, 1.8);
+        (a.spacing, a.density, a.full, a.reach, a.grow) = (if eine { 0.75 } else { 0.8 }, 0.7, 18.0, 60.0, 1.8);
         (a.layers, a.from, a.to) = ([0.4, 1.0, 0.1, 0.1], 0.15, 0.8);
-        (a.size, a.sway, a.foot, a.soft, a.patch, a.patches, a.seed) = ([0.7, 1.15], 0.18, 0.3, 0.7, 7.0, 0.28, 71 + k);
-        (a.tints, a.through, a.ground) = ([[0.95, 0.95, 0.95], [1.0, 1.0, 1.0]], 0.4, 0.8);
+        (a.size, a.sway, a.foot, a.soft, a.patch, a.patches, a.seed) = ([0.7, 1.15], 0.18, 0.3, 0.7, 7.0, if eine { 0.5 } else { 0.28 }, if eine { 72 } else { 71 + k });
+        (a.tints, a.through, a.ground) = (if eine { [[0.90, 0.62, 0.04], [0.80, 0.78, 0.70]] } else { [[0.95, 0.95, 0.95], [1.0, 1.0, 1.0]] }, 0.4, 0.8);
         out.push(a);
     }
     Ok(out)

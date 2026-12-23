@@ -6399,3 +6399,52 @@ Farbtextur beider Welten wird nach einem roten Kreuz abgesucht, dazu die Farben 
 `lkw_sani`; mit `--zeit abend` für das Blaulicht).
 
 **Grenzen:** Die Besatzungen des Computers fahren die Sanitätsfahrzeuge nicht. Auf den Bänken des LKW sitzen Mitfahrer, solange der Motor läuft, wie bei den anderen Lkw, und nur, wo vor ihnen keine Ladung steht (`beinfreiheit` in `bild_ladung.rs`, gilt für alle Fahrzeuge); der Spieler selbst fährt vorn mit.
+
+## Munster: Pflanzen und Uniformen von J4FF (Stand 23.12.2026)
+
+Farne und Kräuter im Wald, die Nadeln und Blätter der Bäume und der Stoff aller Soldaten kommen aus J4FFs Spiel DAY ZERO, mit J4FFs Zustimmung. Pflanzen und Waffen
+dürfen auf dem Übungsplatz als Einziges etwas feiner sein als der Rest; Fahrzeuge, Bauten und Gelände bleiben, wie sie sind. In Gerbersheim ist nichts geändert.
+
+**Wie es hereinkommt.** Zwei Listen sagen, was welche Datei nimmt, `tools/vorlagen.py` macht es daraus, und `tools/munster.py` ruft es bei jedem Modell auf:
+
+| Liste | Was sie sagt |
+|---|---|
+| `content/vorlagen_munster.txt` | ein Modell ganz aus J4FFs Datei: Höhe, Drehung, Name und Farbton der Stoffe, wie viele Büschel für die fernere Stufe bleiben |
+| `content/vorlagen_stoffe.txt` | nur neue Oberflächen auf unserem Modell: eine nahtlose Kachel (`kachel`) oder ein Zweig mit seinen Löchern (`ausschnitt`), und welches Material sie nimmt (`stoff`) |
+
+Der Ordner kommt aus `--vorlagen DIR`, sonst aus der Umgebung (`JF_VORLAGEN`), sonst ist es `content/vorlagen`. Fehlt er, entsteht jedes Modell wie bisher aus
+seinem Skript, und der Wald hat keine Farne. `vorlagen.py --liste` zeigt jede Zeile mit Dreiecken und Maßen, `--sammeln` legt nach `content/vorlagen` nur das, was die
+Listen brauchen (49 MB statt des ganzen Ordners). An J4FFs Dateien wird nie geschrieben.
+
+**Die Uniformen.** Unsere Soldaten behalten Form, Skelett und Ausrüstung. J4FFs Bilder sind aber für J4FFs eigene Schnitte gemalt, mit Nähten, Taschen und Abzeichen an festen
+Stellen. `modeltool --kachel` (`kachel.rs`) legt deshalb aus den sauberen Feldern eines Bildes eine nahtlose Kachel zusammen: Stücke überlappen und werden dort
+geschnitten, wo sie sich am wenigsten unterscheiden, Relief und Rauheit an denselben Stellen. So gibt es keine Abzeichen und keine Flaggen darauf. Alle sechs Nationen haben
+Tarnstoff, Weste, Taschen, Polster, Handschuhe, Stiefel und Kombi, die Piloten dazu Fliegerkombi, Weste und Helm.
+
+**Die Bäume.** J4FFs Bäume wurden ganz eingebaut und daneben gestellt. Ihre Kronen sind gröber als unsere: ein geschlossener Kern mit abstehenden Büscheln. Blätter und
+Nadeln sind dagegen feiner gemalt. Deshalb behalten Kiefer, Birke und Wacholder unsere Krone und unseren Stamm und tragen J4FFs Zweige auf ihren Karten. Wind, Umfallen,
+Zerbrechen, Stufen und Fernbilder laufen damit weiter wie bisher.
+
+**Der Boden.** Neu sind Farne und Kräuter im Wald (`munster_waldboden`, eine eigene Pflanzenart in `bild_munster.rs`). render3d nimmt acht Arten; dafür sind
+gelbe und weiße Blumen jetzt eine Art, jede Pflanze zwischen Gelb und Weiß. Zwei Dinge brauchten J4FFs Dateien dafür:
+
+- `einfach=1`: J4FFs Halme liegen doppelt, je ein Dreieck für jede Seite. render3d zeichnet Bodenpflanzen von beiden Seiten, die zwei stritten sich, und die Rückseiten wurden
+  braun. Das zweite fällt weg, und die Normalen folgen stärker dem Boden (`soft`).
+- `viertel=1`: Auf J4FFs Bildern (2048 Texel) stehen vier Pflanzen, jede nutzt genau ein Viertel. Nur dieses kommt mit, gleich scharf bei einem Viertel des Speichers.
+
+Das trockene Gras bleibt unseres (Entscheidung des Nutzers, 23.12.2026): J4FFs war eingebaut und wirkte aus der Nähe wie ein Getreidefeld, unseres ist feiner.
+Auch das Schilf bleibt unseres. J4FFs steht in dunklen Klötzen, unseres ist höher und feiner. Heidekraut gibt es bei J4FF nicht, die Blumen dort haben
+keine Stiele: Auch dort sind unsere geblieben.
+
+**Speicher.** Nach dem Laden belegt der Übungsplatz 4790 MB auf der Grafikkarte, vorher 4765 MB (`--speicher --uebungsplatz`, RTX 2070 SUPER). Beim Laden wachsen die Texturstapel
+durch Verdoppeln, `Renderer::trim` verkleinert sie danach und hält dabei alte und neue kurz zugleich; der Grafikspeicher steht dann bei 7,6 von 8 GB. Mit J4FFs ganzen
+2048er-Bildern kam ein neuer Stapel dazu, und das Laden brach mit „out of GPU or host memory“ ab. Deshalb gibt es `viertel`. Wer weitere große Texturen bringt, muss diese Spitze
+im Blick haben.
+
+**Bildzeit.** Gleich geblieben: Heide am Boden 8,6 ms, Heide weit 7,1 ms, Hof 6,5 ms, jeweils vorher und nachher (Median der Grafikkarte, im Wechsel gemessen, 1080p, `--nur zeichnen`).
+Bilder: `--munster-bilder DIR --nur pflanze` (`t_pflanzen_bilder.rs`: jede Baumart nah, mittel und fern, jeder Boden in drei Höhen, Waldboden, Ufer, Schilf).
+
+**Geprüft.** `modeltool --pruefen` 0 Befunde an den sieben Bäumen und an 13 Soldaten (jede Nation als Schütze und als Jetpilot, dazu der ohne Nation, mit Bewegung).
+`modeltool --test kachel` 125 Prüfungen. `game2 --test` waffen, handwaffen, werfer, soldat, militaer, munster ohne Fehler unter Windows und Linux. Die Summen der Stadt sind unverändert.
+
+**Offen.** Waffen sind in J4FFs Ordner keine; unsere bleiben, bis welche kommen. Dann gehören sie in dieselbe Liste, dazu Griffe, Visierlinie, Mündung und bewegliche Teile.

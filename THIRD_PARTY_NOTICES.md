@@ -55,6 +55,7 @@ Portions of this software are copyright © 1996-2026 The FreeType Project
 | AWS Architecture Icons | Icon package 2026-07-31 | CC BY-ND 2.0 | `apps/JFDiagrammer/stencils/aws_*` (JFDiagrammer's AWS stencils) | `CC-BY-ND-2.0.txt` |
 | Kubernetes icons | kubernetes/community `icons/` a620d469 (2026-11-18) | Apache-2.0 (or CC BY 4.0) | `apps/JFDiagrammer/stencils/kubernetes` (JFDiagrammer's Kubernetes stencil) | `apps/JFDiagrammer/stencils/k8s_common/LICENSE-Apache-2.0.txt`, `README.md` |
 | WordCraft icon motifs | 2026 | MIT | style `jfoffice` (`icons.bin`, also used by `backupcraft` and `netlab`) | `styles/jfoffice/LICENSE-icons.txt`, `styles/netlab/LICENSE-icons.txt` |
+| J4FF's models and pictures (DAY ZERO) | 2026-12-23 | by J4FF's permission, passed on by the repository's owner on 2026-12-23; not under this repository's licences | `apps/game2/content/vorlagen` (game 2's training area) | `apps/game2/content/vorlagen/README.md` |
 | HarfRust and its crates | see notice | MIT, Apache-2.0, Zlib, Unicode-3.0 | `lib/text_shape` | `lib/text_shape/NOTICE.md` |
 
 ## libjxl

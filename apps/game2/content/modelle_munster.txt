@@ -40,6 +40,9 @@ munster_gras1 munster/gras.jfs variante=1
 munster_gras2 munster/gras.jfs variante=2
 munster_gras_fern1 munster/gras.jfs variante=1 stufe=1
 munster_gras_fern2 munster/gras.jfs variante=2 stufe=1
+# (no script: made from the files content/vorlagen_munster.txt names, left out without them)
+munster_waldboden -
+munster_waldboden_fern -
 munster_findling munster/findling.jfs
 munster_halle munster/halle.jfs
 munster_hangar munster/hangar.jfs

@@ -993,6 +993,12 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     foto(&mut st, "12_wald", auf(-330.0, 620.0, 1.8), auf(-400.0, 560.0, 2.5), 60.0)?;
     foto(&mut st, "13_luftbild", Vec3::new(-300.0, 330.0, 1180.0), Vec3::new(80.0, 0.0, 100.0), 60.0)?;
     foto(&mut st, "14_luft_nord", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0), 60.0)?;
+    // ---- what grows there from close by (t_pflanzen_bilder.rs)
+    if will("pflanze") || nur.as_ref().is_some_and(|l| l.iter().any(|x| x.starts_with("pflanze"))) {
+        for (n, auge, ziel, fov) in crate::t_pflanzen_bilder::orte(&g) {
+            foto(&mut st, &n, auge, ziel, fov)?;
+        }
+    }
     // ---- (engine wave 1) the sky: towards the sun and away from it, from the heath and from a helicopter's height
     {
         let s = crate::szene::licht(crate::szene::Ort::Heide, m, st.sz.bild.wetter).sonne;

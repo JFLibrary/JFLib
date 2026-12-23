@@ -355,6 +355,7 @@ builds by hand, Ctrl+Q ends.
 | `src/geodatei.rs`, `src/texkern.rs`, `src/texquelle.rs`, `src/farbe.rs`, `src/bild.rs` | (game 2 before wave 5) the files between the stages (a run's geometry `.geo`, a texture's levels), where a bake's textures come from, colours and PNGs without a renderer |
 | `src/zellkern.rs`, `src/stufenkern.rs` | (game 2 before wave 5) the bake of a scene into cells and the levels of one mesh, without scripts, renderer and encoder (until then in cellbake.rs and gruppen.rs) |
 | `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`) |
+| `src/kachel.rs`, `tests/kachel.uis` | (Munster) a seamless tile of cloth out of a picture painted for one garment (`--kachel`), its tests (group `kachel`) |
 | `src/teilen.rs` | (L2) a world's textures once by their content, cut and packed (`--bilder-teilen`) |
 | `tests/ferne.uis`, `src/selftest_ferne.rs` | (game 2, foundation round) their tests (group `ferne`) |
 | `src/kennung.rs`, `build.rs` | (game 2 before wave 5) the marks of the stages (`--stufen-kennung`): a hash over every source a stage's code can reach |
@@ -670,6 +671,12 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
   tower, foundations far below the doors): openings that begin there stay open, nothing is made coarser for lying high.
 - **A model's textures** (`--glb-bilder DIR --glb FILE.glb`, `src/glbbilder.rs`): the pictures of a .glb as KTX2 files in BC7 with their
   levels, for a game that puts them on the GPU as they are (`gltf::load_without_images`, `render3d::gltf::upload_with`).
+- **A tile of cloth** (`--kachel ZIEL --farbe A --normal B --orm C --felder X,Y,W,H;.. [--n 1024] [--teile 8] [--ueber 64] [--drehen]
+  [--ton R,G,B] [--samen 1]`, `src/kachel.rs`): a picture painted for one garment has its seams, pockets and badges on it; from its clean
+  fields a tile without a seam is quilted (pieces laid over each other and cut where they differ least), the normals and the roughness from
+  the same places (`--normal` and `--orm` may be left out). `--kachel ZIEL --farbe A --ausschnitt X,Y,N,N [--kopf]` takes a square of a
+  picture as it is instead, with its holes (`--kopf`: upside down): a twig for the cards of a tree. `apps/game2/tools/vorlagen.py` makes the
+  soldiers' cloth and the leaves of the trees so.
 - **A world's textures once** (`--bilder-teilen WELT [--kappen DATEI] [--zstd N]`, `src/teilen.rs`; L2, docs/ENGINE_LEISTUNG.md
   "Umsetzung L2: Platte, Teil 1"): every texture the models' `bilder/liste.txt` name goes once by its content into `WELT/texturen/HASH.ktx2`,
   the lists name it there; `--kappen` cuts the levels the game does not take, `--zstd` packs the levels with Zstandard (KTX2 scheme 2).

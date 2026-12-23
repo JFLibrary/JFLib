@@ -211,6 +211,7 @@ mod t_aufklaerung;
 mod t_awacs;
 mod t_awacs_bilder;
 mod t_pegasus;
+mod t_pflanzen_bilder;
 mod t_pegasus_bilder;
 mod t_krater;
 mod t_gefecht;

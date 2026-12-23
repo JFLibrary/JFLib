@@ -47,6 +47,13 @@ fn ist_panzer(name: &str) -> bool {
     game2_core::bauart::Art::ALLE.iter().any(|a| name.strip_prefix(a.datei()).is_some_and(|r| r.is_empty() || r.starts_with('_')))
 }
 
+/// (Munster) a material of what grows there, by its name: its cards of leaves are not joined into fewer, its textures (pictures of whole twigs,
+/// four and more of them on one) go up as large as they are baked (tools/teilen.py: PFLANZEN, keep in step)
+fn pflanze(name: &str) -> bool {
+    ["kiefer_", "birke_", "wacholder_", "heide_", "gras_", "pflanze_"].iter().any(|p| name.starts_with(p))
+}
+const TEXEL_PFLANZE: u32 = 2048;
+
 /// a material by its name and its tint
 struct Stoff {
     name: String,
@@ -332,7 +339,7 @@ impl Vorrat {
             } else {
                 n
             };
-            let n = n.max(self.mindestens);
+            let n = if pflanze(&m.name) { TEXEL_PFLANZE } else { n.max(self.mindestens) };
             let mut nr = [None; 4];
             let mut eine = |v: &mut Vorrat, t: &Option<gltf::TextureRef>, n: u32, srgb: bool, k: usize| {
                 v.strom_neu = None;
@@ -1004,7 +1011,7 @@ impl Modell {
                 };
                 let mut vor = dreiecke;
                 // (Munster: cards of leaves are not joined into fewer: their far picture comes early)
-                let karten = doc.materials.get(z.stoff).is_some_and(|m| ["kiefer_", "birke_", "wacholder_", "heide_", "gras_"].iter().any(|p| m.name.starts_with(p)));
+                let karten = doc.materials.get(z.stoff).is_some_and(|m| pflanze(&m.name));
                 for (anteil, fehler, unter) in STUFEN {
                     if dreiecke < 150 || karten {
                         break;

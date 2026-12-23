@@ -3,10 +3,11 @@ build/game2-munster and links that beside the program (build/win/game2-munster),
 it the start menu has no training area.  The town's world (tools/welt.py) knows nothing of it.
 
     python apps/game2/tools/munster.py [NAME ..] [--aus build/game2-munster] [--tex 1024] [--modeltool build/release/win/modeltool.exe]
-    [--spiel build/release/win/game2.exe] [--neu] [--nur-kleiner] [--netze] [--link] [--skripte [NAME ..] [--welt build/game2-stadt]]
+    [--spiel build/release/win/game2.exe] [--vorlagen DIR] [--neu] [--nur-kleiner] [--netze] [--link] [--skripte [NAME ..] [--welt build/game2-stadt]]
 
 Each model: its glTF (modeltool) and its pictures as textures that go onto the GPU as they are, in AUS/NAME (tex=N on a model's line: its own size).  NAME: the beginning of the
-names in modelle_munster.txt (none: all of them; --neu: those that are not baked yet).  A vehicle is then made small and quick to read: the
+names in modelle_munster.txt (none: all of them; --neu: those that are not baked yet).  Some are made from files of somebody else's instead of
+their script, where these are there (tools/vorlagen.py).  A vehicle is then made small and quick to read: the
 game works its groups and their levels out once (game2 --modell-fertig -> fertig.cell: (L2) version 3 of the cell file, a tenth of the
 fertig.bin of bakes before), of the glTF only the materials stay, and the textures
 lose the sizes the game does not take (--nur-kleiner: only this, for models that are there).  A tree of the heath gets its far pictures worked
@@ -24,6 +25,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import vorlagen
 from teilen import LEER, teilen
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -116,7 +118,7 @@ def main():
     spiel = ROOT / arg("--spiel", "build/release/win/game2.exe")
     schalter = ("--neu", "--nur-kleiner", "--netze", "--link", "--skripte")
     # (a switch it does not know, --help too, bakes nothing)
-    fremd = [a for a in sys.argv[1:] if a.startswith("--") and a not in (*schalter, "--aus", "--tex", "--modeltool", "--spiel", "--welt")]
+    fremd = [a for a in sys.argv[1:] if a.startswith("--") and a not in (*schalter, "--aus", "--tex", "--modeltool", "--spiel", "--welt", "--vorlagen")]
     if fremd:
         raise SystemExit(__doc__ if fremd[0] == "--help" else f"unknown switch: {' '.join(fremd)} (--help)")
     nur = [a for k, a in enumerate(sys.argv[1:]) if not a.startswith("--") and not (sys.argv[k].startswith("--") and sys.argv[k] not in schalter)]
@@ -145,7 +147,13 @@ def main():
         if "--nur-kleiner" not in sys.argv:
             with tempfile.TemporaryDirectory(dir=ROOT / "build") as t:
                 d = Path(t) / name
-                subprocess.run([exe, script, "--out", d, "--no-images", "--force", "--tex", eigen[0] if eigen else tex, *parameter], check=True, stdout=subprocess.DEVNULL)
+                # (a model made elsewhere where content/vorlagen_munster.txt names one and its files are there, else its script)
+                if not vorlagen.machen(name, d / "model.glb", exe):
+                    if w[1] == "-":
+                        print(f"{name}: ausgelassen (seine Vorlage fehlt)", flush=True)
+                        continue
+                    subprocess.run([exe, script, "--out", d, "--no-images", "--force", "--tex", eigen[0] if eigen else tex, *parameter], check=True, stdout=subprocess.DEVNULL)
+                    vorlagen.einkleiden(name, d / "model.glb", exe)
                 subprocess.run([exe, "--glb-bilder", d / "bilder", "--glb", d / "model.glb", "--bc7", "normal"], check=True, stdout=subprocess.DEVNULL)
                 if ziel.exists():
                     shutil.rmtree(ziel)

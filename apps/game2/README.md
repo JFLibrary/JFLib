@@ -123,6 +123,8 @@ Nothing of it is in Gerbersheim: its models, their list (`content/modelle_munste
 python apps/game2/tools/munster.py                        # its models into build/game2-munster, linked beside the program (--munster DIR: another folder)
 python apps/game2/tools/teilen.py build/game2-munster --munster   # (L2) a bake from before: its textures once in texturen/, cut and packed (munster.py does it itself)
 python apps/game2/tools/munster.py a400m c160             # the transports and their wrecks
+python apps/game2/tools/munster.py --vorlagen DIR         # the same with J4FF's plants and cloth out of DIR (below; else JF_VORLAGEN, or content/vorlagen)
+python apps/game2/tools/vorlagen.py --liste               # which models take which of those files, their triangles and sizes, what is missing
 python apps/game2/tools/munster.py --skripte              # its window scripts (tests/munster; they need the bake, the suite leaves them out)
 python apps/game2/tools/munster.py --skripte fracht       # drive the Wolf into the A400M, secure it and unload it (c160: the HMMWV into the Transall)
 python apps/game2/tools/munster.py --skripte pegasus      # the reconnaissance plane: its door, cabin, desks, the map with its finds, the howitzer
@@ -134,6 +136,11 @@ build/release/win/game2.exe --test jet                    # the jet flown in num
 build/release/win/game2.exe --zeit abend --wetter nebel    # its time of day (morgen, mittag, abend, daemmerung) and weather (klar, dunstig, nebel): also in its
                                                           # pause menu, and with --munster-bilder
 ```
+
+**J4FF's plants and uniforms** (docs/GAME2.md "Pflanzen und Uniformen von J4FF"): the training area's ferns and herbs, the needles and leaves of its trees and its
+soldiers' cloth come from J4FF's game DAY ZERO, with J4FF's permission. `content/vorlagen_munster.txt` and `content/vorlagen_stoffe.txt` say what takes which file,
+`tools/vorlagen.py` does it, and `tools/vorlagen.py --sammeln --vorlagen DIR` puts only what they take of J4FF's folder into `content/vorlagen`. Without that folder each
+model comes from its own script as before, and the wood has no ferns.
 
 The errands, the taxi and the tram shift (wave 5, part 2) need the whole town (`welt.py --stadt`):
 

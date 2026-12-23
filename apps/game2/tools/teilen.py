@@ -87,6 +87,7 @@ def bilder_weg(welt):
 
 # ---- the sizes the training area's game takes (apps/game2/src/fuhrpark.rs Vorrat::texturen, bild_munster.rs Teile::neu: keep in step)
 TEXEL, TEXEL_KLEIN = 512, 256
+PFLANZEN, TEXEL_PFLANZE = ("kiefer_", "birke_", "wacholder_", "heide_", "gras_", "pflanze_"), 2048
 GROSS = ("bahn_rot", "bahn_hell", "eiche_hell", "lack_farbe", "fell", "wagenholz", "wagenbrett", "eiche")
 
 
@@ -122,7 +123,7 @@ def kappen_munster(aus, datei):
                 n = TEXEL
             elif ist_panzer(name) or ist_panzer(o.name):
                 n = 2 * TEXEL if name.endswith(("_tarn", "_lack")) else TEXEL
-            n = max(n, mindestens)
+            n = TEXEL_PFLANZE if name.startswith(PFLANZEN) else max(n, mindestens)
             q = m.get("pbrMetallicRoughness", {})
             for t, art, k in ((q.get("baseColorTexture"), "farbe", n), (m.get("normalTexture"), "daten", n), (q.get("metallicRoughnessTexture"), "daten", n // 2)):
                 i = quelle(t)

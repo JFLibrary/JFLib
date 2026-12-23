@@ -1,0 +1,95 @@
+# content/vorlagen_stoffe.txt: the soldiers' cloth and the trees' leaves out of J4FF's pictures (tools/vorlagen.py, modeltool --kachel); without
+# the folder of those files every material is what its own script makes it (content/militaer/soldat_uniform.jfs, the trees').  Three kinds of lines:
+#
+#   kachel NAME farbe=FILE [normal=FILE] [orm=FILE] felder=X,Y,W,H;.. n=TEXELS teile=PIECES ueber=TEXELS dichte=TEXELS_A_METRE [drehen=1] [samen=N]
+#          a seamless tile, quilted out of the clean fields of a picture: no seams, no pockets, no badges, no flags
+#   ausschnitt NAME farbe=FILE ausschnitt=X,Y,N,N [kopf=1]
+#          a square of a picture as it is, with its holes: a twig for a card (kopf: upside down, for one that hangs from its card's other end)
+#   stoff MODEL MATERIAL=TILE[*FACTOR | *R,G,B] ..
+#          the models whose name begins so take the tile for the material (FACTOR: its brightness, or its colour); the later line wins
+#
+# The outlines of the soldiers and of the trees stay as they are: only their surface is new.
+
+# ---- the soldier without a nation, and de
+kachel de_tarn farbe=uniformen/texturen/uniform_de_farbe.png normal=uniformen/texturen/uniform_de_normal.png orm=uniformen/texturen/uniform_de_orm.png felder=25,70,740,240;25,350,730,240;975,75,790,410 n=1024 teile=8 ueber=64 dichte=1136 drehen=1
+kachel de_polster farbe=uniformen/texturen/ausruestung_de_farbe.png normal=uniformen/texturen/ausruestung_de_normal.png orm=uniformen/texturen/ausruestung_de_orm.png felder=395,555,135,160 n=256 teile=4 ueber=32 dichte=939
+kachel de_stiefel farbe=uniformen/texturen/ausruestung_de_farbe.png normal=uniformen/texturen/ausruestung_de_normal.png orm=uniformen/texturen/ausruestung_de_orm.png felder=789,1537,165,80;1722,1548,165,85 n=256 teile=8 ueber=32 dichte=1051
+kachel de_handschuh farbe=uniformen/texturen/handschuh_de_farbe.png normal=uniformen/texturen/handschuh_de_normal.png orm=uniformen/texturen/handschuh_de_orm.png felder=290,740,350,370 n=512 teile=4 ueber=48 dichte=4987
+kachel de_kombi farbe=uniformen/texturen/kombi_de_farbe.png normal=uniformen/texturen/kombi_de_normal.png orm=uniformen/texturen/kombi_de_orm.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel de_flieger farbe=uniformen/texturen/kombi_de_farbe_2.png normal=uniformen/texturen/kombi_de_normal.png orm=uniformen/texturen/kombi_de_orm_2.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel de_flughelm farbe=uniformen/texturen/satz_pilot_de_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_de_orm.png felder=60,110,500,360 n=512 teile=4 ueber=48 dichte=2205
+kachel de_fliegerweste farbe=uniformen/texturen/satz_pilot_de_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_de_orm.png felder=970,1310,310,240 n=256 teile=4 ueber=48 dichte=1330
+stoff munster_soldat tarn=de_tarn helm=de_tarn weste=de_tarn tasche=de_tarn*0.9 polster=de_polster stiefel=de_stiefel handschuh=de_handschuh overall=de_kombi
+stoff munster_soldat_de_ tarn=de_tarn helm=de_tarn weste=de_tarn tasche=de_tarn*0.9 polster=de_polster stiefel=de_stiefel handschuh=de_handschuh overall=de_kombi
+stoff munster_soldat_de_pilot overall=de_flieger weste=de_fliegerweste tasche=de_fliegerweste*0.9 flughelm=de_flughelm
+
+# ---- ru
+kachel ru_tarn farbe=uniformen/texturen/uniform_ru_farbe.png normal=uniformen/texturen/uniform_fr_normal.png orm=uniformen/texturen/uniform_ru_orm.png felder=50,95,790,525;975,95,770,205;975,345,720,260 n=1024 teile=8 ueber=64 dichte=1136 drehen=1
+kachel ru_tuch farbe=uniformen/texturen/ausruestung_ru_farbe.png normal=uniformen/texturen/ausruestung_ru_normal.png orm=uniformen/texturen/ausruestung_ru_orm.png felder=550,335,300,205 n=512 teile=8 ueber=64 dichte=950
+kachel ru_polster farbe=uniformen/texturen/ausruestung_ru_farbe.png normal=uniformen/texturen/ausruestung_ru_normal.png orm=uniformen/texturen/ausruestung_ru_orm.png felder=545,665,140,140 n=256 teile=4 ueber=32 dichte=939
+kachel ru_stiefel farbe=uniformen/texturen/ausruestung_ru_farbe.png normal=uniformen/texturen/ausruestung_ru_normal.png orm=uniformen/texturen/ausruestung_ru_orm.png felder=884,1524,155,88;1836,1512,165,85 n=256 teile=8 ueber=32 dichte=1051
+kachel ru_handschuh farbe=uniformen/texturen/handschuh_ru_farbe.png normal=uniformen/texturen/handschuh_de_normal.png orm=uniformen/texturen/handschuh_de_orm.png felder=290,740,350,370 n=512 teile=4 ueber=48 dichte=4987
+kachel ru_kombi farbe=uniformen/texturen/kombi_ru_farbe.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_ru_orm.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel ru_flieger farbe=uniformen/texturen/kombi_ru_farbe_2.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_ru_orm_2.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel ru_flughelm farbe=uniformen/texturen/satz_pilot_ru_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_ru_orm.png felder=60,110,500,360 n=512 teile=4 ueber=48 dichte=2205
+kachel ru_fliegerweste farbe=uniformen/texturen/satz_pilot_ru_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_ru_orm.png felder=970,1310,310,240 n=256 teile=4 ueber=48 dichte=1330
+stoff munster_soldat_ru_ tarn=ru_tarn helm=ru_tarn weste=ru_tuch tasche=ru_tuch*0.9 polster=ru_polster stiefel=ru_stiefel handschuh=ru_handschuh overall=ru_kombi
+stoff munster_soldat_ru_pilot overall=ru_flieger weste=ru_fliegerweste tasche=ru_fliegerweste*0.9 flughelm=ru_flughelm
+
+# ---- us
+kachel us_tarn farbe=uniformen/texturen/uniform_us_farbe.png normal=uniformen/texturen/uniform_fr_normal.png orm=uniformen/texturen/uniform_us_orm.png felder=50,95,790,525;975,95,770,205;975,345,720,260 n=1024 teile=8 ueber=64 dichte=1136 drehen=1
+kachel us_polster farbe=uniformen/texturen/ausruestung_us_farbe.png normal=uniformen/texturen/ausruestung_de_normal.png orm=uniformen/texturen/ausruestung_us_orm.png felder=395,555,135,160 n=256 teile=4 ueber=32 dichte=939
+kachel us_stiefel farbe=uniformen/texturen/ausruestung_us_farbe.png normal=uniformen/texturen/ausruestung_de_normal.png orm=uniformen/texturen/ausruestung_us_orm.png felder=789,1537,165,80;1722,1548,165,85 n=256 teile=8 ueber=32 dichte=1051
+kachel us_handschuh farbe=uniformen/texturen/handschuh_us_farbe.png normal=uniformen/texturen/handschuh_de_normal.png orm=uniformen/texturen/handschuh_de_orm.png felder=290,740,350,370 n=512 teile=4 ueber=48 dichte=4987
+kachel us_kombi farbe=uniformen/texturen/kombi_us_farbe.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_us_orm.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel us_flieger farbe=uniformen/texturen/kombi_us_farbe_2.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_us_orm_2.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel us_flughelm farbe=uniformen/texturen/satz_pilot_us_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_us_orm.png felder=60,110,500,360 n=512 teile=4 ueber=48 dichte=2205
+kachel us_fliegerweste farbe=uniformen/texturen/satz_pilot_us_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_us_orm.png felder=970,1310,310,240 n=256 teile=4 ueber=48 dichte=1330
+stoff munster_soldat_us_ tarn=us_tarn helm=us_tarn weste=us_tarn tasche=us_tarn*0.9 polster=us_polster stiefel=us_stiefel handschuh=us_handschuh overall=us_kombi
+stoff munster_soldat_us_pilot overall=us_flieger weste=us_fliegerweste tasche=us_fliegerweste*0.9 flughelm=us_flughelm
+
+# ---- ua
+kachel ua_tarn farbe=uniformen/texturen/uniform_ua_farbe.png normal=uniformen/texturen/uniform_fr_normal.png orm=uniformen/texturen/uniform_ua_orm.png felder=50,95,790,525;975,95,770,205;975,345,720,260 n=1024 teile=8 ueber=64 dichte=1136 drehen=1
+kachel ua_polster farbe=uniformen/texturen/ausruestung_ua_farbe.png normal=uniformen/texturen/ausruestung_de_normal.png orm=uniformen/texturen/ausruestung_ua_orm.png felder=395,555,135,160 n=256 teile=4 ueber=32 dichte=939
+kachel ua_stiefel farbe=uniformen/texturen/ausruestung_ua_farbe.png normal=uniformen/texturen/ausruestung_de_normal.png orm=uniformen/texturen/ausruestung_ua_orm.png felder=789,1537,165,80;1722,1548,165,85 n=256 teile=8 ueber=32 dichte=1051
+kachel ua_handschuh farbe=uniformen/texturen/handschuh_ua_farbe.png normal=uniformen/texturen/handschuh_de_normal.png orm=uniformen/texturen/handschuh_de_orm.png felder=290,740,350,370 n=512 teile=4 ueber=48 dichte=4987
+kachel ua_kombi farbe=uniformen/texturen/kombi_ua_farbe.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_ua_orm.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel ua_flieger farbe=uniformen/texturen/kombi_ua_farbe_2.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_ua_orm_2.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel ua_flughelm farbe=uniformen/texturen/satz_pilot_ua_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_ua_orm.png felder=60,110,500,360 n=512 teile=4 ueber=48 dichte=2205
+kachel ua_fliegerweste farbe=uniformen/texturen/satz_pilot_ua_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_ua_orm.png felder=970,1310,310,240 n=256 teile=4 ueber=48 dichte=1330
+stoff munster_soldat_ua_ tarn=ua_tarn helm=ua_tarn weste=ua_tarn tasche=ua_tarn*0.9 polster=ua_polster stiefel=ua_stiefel handschuh=ua_handschuh overall=ua_kombi
+stoff munster_soldat_ua_pilot overall=ua_flieger weste=ua_fliegerweste tasche=ua_fliegerweste*0.9 flughelm=ua_flughelm
+
+# ---- gb
+kachel gb_tarn farbe=uniformen/texturen/uniform_gb_farbe.png normal=uniformen/texturen/uniform_fr_normal.png orm=uniformen/texturen/uniform_gb_orm.png felder=50,95,790,525;975,95,770,205;975,345,720,260 n=1024 teile=8 ueber=64 dichte=1136 drehen=1
+kachel gb_polster farbe=uniformen/texturen/ausruestung_gb_farbe.png normal=uniformen/texturen/ausruestung_gb_normal.png orm=uniformen/texturen/ausruestung_gb_orm.png felder=280,560,250,130 n=256 teile=4 ueber=32 dichte=939
+kachel gb_stiefel farbe=uniformen/texturen/ausruestung_gb_farbe.png normal=uniformen/texturen/ausruestung_gb_normal.png orm=uniformen/texturen/ausruestung_gb_orm.png felder=618,1428,155,84 n=256 teile=8 ueber=32 dichte=1051
+kachel gb_handschuh farbe=uniformen/texturen/handschuh_gb_farbe.png normal=uniformen/texturen/handschuh_de_normal.png orm=uniformen/texturen/handschuh_de_orm.png felder=290,740,350,370 n=512 teile=4 ueber=48 dichte=4987
+kachel gb_kombi farbe=uniformen/texturen/kombi_gb_farbe.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_gb_orm.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel gb_flieger farbe=uniformen/texturen/kombi_gb_farbe_2.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_gb_orm_2.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel gb_flughelm farbe=uniformen/texturen/satz_pilot_gb_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_gb_orm.png felder=60,110,500,360 n=512 teile=4 ueber=48 dichte=2205
+kachel gb_fliegerweste farbe=uniformen/texturen/satz_pilot_gb_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_gb_orm.png felder=970,1310,310,240 n=256 teile=4 ueber=48 dichte=1330
+stoff munster_soldat_gb_ tarn=gb_tarn helm=gb_tarn weste=gb_tarn tasche=gb_tarn*0.9 polster=gb_polster stiefel=gb_stiefel handschuh=gb_handschuh overall=gb_kombi
+stoff munster_soldat_gb_pilot overall=gb_flieger weste=gb_fliegerweste tasche=gb_fliegerweste*0.9 flughelm=gb_flughelm
+
+# ---- fr
+kachel fr_tarn farbe=uniformen/texturen/uniform_fr_farbe.png normal=uniformen/texturen/uniform_fr_normal.png orm=uniformen/texturen/uniform_fr_orm.png felder=50,95,790,525;975,95,770,205;975,345,720,260 n=1024 teile=8 ueber=64 dichte=1136 drehen=1
+kachel fr_tuch farbe=uniformen/texturen/ausruestung_fr_farbe.png normal=uniformen/texturen/ausruestung_fr_normal.png orm=uniformen/texturen/ausruestung_fr_orm.png felder=970,505,300,215 n=512 teile=8 ueber=64 dichte=950
+kachel fr_polster farbe=uniformen/texturen/ausruestung_fr_farbe.png normal=uniformen/texturen/ausruestung_fr_normal.png orm=uniformen/texturen/ausruestung_fr_orm.png felder=335,960,145,125 n=256 teile=4 ueber=32 dichte=939
+kachel fr_stiefel farbe=uniformen/texturen/ausruestung_fr_farbe.png normal=uniformen/texturen/ausruestung_fr_normal.png orm=uniformen/texturen/ausruestung_fr_orm.png felder=846,1495,165,88 n=256 teile=8 ueber=32 dichte=1051
+kachel fr_handschuh farbe=uniformen/texturen/handschuh_fr_farbe.png normal=uniformen/texturen/handschuh_de_normal.png orm=uniformen/texturen/handschuh_fr_orm.png felder=290,740,350,370 n=512 teile=4 ueber=48 dichte=4987
+kachel fr_kombi farbe=uniformen/texturen/kombi_fr_farbe.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_fr_orm.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel fr_flieger farbe=uniformen/texturen/kombi_fr_farbe_2.png normal=uniformen/texturen/kombi_fr_normal.png orm=uniformen/texturen/kombi_fr_orm_2.png felder=980,60,500,480 n=512 teile=4 ueber=48 dichte=1058
+kachel fr_flughelm farbe=uniformen/texturen/satz_pilot_fr_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_fr_orm.png felder=60,110,500,360 n=512 teile=4 ueber=48 dichte=2205
+kachel fr_fliegerweste farbe=uniformen/texturen/satz_pilot_fr_farbe.png normal=uniformen/texturen/satz_pilot_de_normal.png orm=uniformen/texturen/satz_pilot_fr_orm.png felder=970,1310,310,240 n=256 teile=4 ueber=48 dichte=1330
+stoff munster_soldat_fr_ tarn=fr_tarn helm=fr_tarn weste=fr_tuch tasche=fr_tuch*0.9 polster=fr_polster stiefel=fr_stiefel handschuh=fr_handschuh overall=fr_kombi
+stoff munster_soldat_fr_pilot overall=fr_flieger weste=fr_fliegerweste tasche=fr_fliegerweste*0.9 flughelm=fr_flughelm
+
+# ---- the trees: our crowns with J4FF's needles and leaves
+kachel nadeln farbe=pflanzen/texturen/nadeln_farn.png felder=4,4,1016,1016 n=1024 teile=4 ueber=96 dichte=900
+ausschnitt kiefer_zweig farbe=pflanzen/texturen/nadeln_farn.png ausschnitt=0,1024,1024,1024
+ausschnitt birke_zweig farbe=pflanzen/texturen/blaetter_birke_pappel.png ausschnitt=1024,0,1024,1024
+ausschnitt fichte_zweig farbe=pflanzen/texturen/nadeln_farn.png ausschnitt=1024,0,1024,1024 kopf=1
+stoff munster_kiefer kiefer_karte=kiefer_zweig*0.22,0.24,0.25 kiefer_masse=nadeln*0.20,0.24,0.25
+stoff munster_birke birke_karte=birke_zweig*0.33,0.37,0.30
+stoff munster_wacholder wacholder_karte=fichte_zweig*0.21,0.225,0.25 wacholder_masse=nadeln*0.21,0.23,0.26

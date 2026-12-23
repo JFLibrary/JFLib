@@ -1,0 +1,4 @@
+#!args --test kachel
+#!timeout 60
+# (Munster) a seamless tile of cloth out of a picture painted for one garment (kachel.rs): every texel out of a clean field, across the
+# tile's edge no harder a step than inside it, twice the same tile, wrong fields and sizes refused

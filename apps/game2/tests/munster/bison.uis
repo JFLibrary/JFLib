@@ -1,6 +1,6 @@
 #!args --welt build/game2-stadt
 #!timeout 900
-# (Munster) the recovery lorry Bison on the park's south-eastern edge (`cmd 16 107`: its number in arten.rs), by its keys and hints: at its wheel, the
+# (Munster) the recovery lorry Bison on the park's south-eastern edge (`cmd 16 124`: its number in arten.rs), by its keys and hints: at its wheel, the
 # beacons, the lift arm out; backwards up to the one that has broken down behind it, under its axle, up, away with it round a bend, down again, the arm
 # folded up; then its winch's rope
 click "Militär"
