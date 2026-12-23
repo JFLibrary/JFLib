@@ -566,12 +566,13 @@ impl Spiel {
             Some("Hier ist kein ebener Boden.")
         } else if nass {
             Some("Nicht im Wasser.")
+        } else if !im.is_empty() {
+            // (before the slope: what stands there tilts the plane through the points as well)
+            Some("Hier ist kein Platz.")
         } else if steil > 0.13 {
             Some("Hier ist es zu steil.")
         } else if schief > 0.07 {
             Some("Hier ist kein ebener Boden.")
-        } else if !im.is_empty() {
-            Some("Hier ist kein Platz.")
         } else {
             None
         };

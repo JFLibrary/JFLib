@@ -60,7 +60,8 @@
 //   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
 //                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
 //   game2 --fahrwerk NAME|alle     (military wave 3) how a wheeled vehicle ("jeep") drives, in numbers: bends, slalom, braking, obstacles, slopes,
-//                                  the heath under random keys, as Markdown (src/t_fahrwerk.rs)
+//                                  the heath under random keys, as Markdown (src/t_fahrwerk.rs); --masse FILE: with these data (a
+//                                  NAME_masse.jfs) instead of those built in
 //   game2 --mip-strom              (L1; L2, R2) Munster's vehicle textures only as large as they are seen (fuhrpark.rs MipStrom); off by
 //                                  default (docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher")
 //   game2 --kaskaden-takt A,B,C,D   (L1, a prototype) cascade k drawn every k-th number's frame (render3d's set_cascade_every)
