@@ -49,18 +49,24 @@ let RAKETEN_AN = "wanne"
 let AUFLAGE = [1.420, -1.920]
 
 // ---- was sich bewegt.  hakenarm: der ganze Arm um sein Lager auf dem Rahmen, von der Ruhe über oben nach hinten; hakenschub: der Balken in ihm, vorn an
-// ihm der Pfosten mit dem Haken; riegel: die zwei Klauen, die den Aufsatz auf dem Rahmen halten
+// ihm der Pfosten mit dem Haken; riegel: die zwei Klauen, die den Aufsatz auf dem Rahmen halten; zylinder, kolben: die zwei Hubzylinder des Arms, die
+// ihm folgen (ZYLINDER, game2_core/zylinder.rs)
 let GELENKE = [
   {name: "hakenarm", an: "wanne", ort: [0.0, 1.220, -2.350], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 162, ruhe: 0, tempo: 20, nutzen: "haken"},
   {name: "hakenschub", an: "hakenarm", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "schub", von: -0.750, bis: 0.500, ruhe: 0, tempo: 0.30, nutzen: "haken"},
   {name: "riegel l", an: "wanne", ort: [0.560, 1.330, -0.300], achse: [0, 0, -1], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 90, nutzen: "haken"},
   {name: "riegel r", an: "wanne", ort: [-0.560, 1.330, -0.300], achse: [0, 0, 1], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 90, nutzen: "haken"},
+  {name: "zylinder", an: "wanne", ort: [0.0, 0.980, 1.100], achse: [1, 0, 0], art: "dreh", von: -2, bis: 30, ruhe: 0.432, tempo: 20, nutzen: "haken"},
+  {name: "kolben", an: "zylinder", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.600, ruhe: 0, tempo: 0.5, nutzen: "haken"},
   {name: "tuer l", an: "wanne", ort: [1.238, 1.480, 4.625], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
   {name: "tuer r", an: "wanne", ort: [-1.238, 1.480, 4.625], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
 ]
 
 // ---- der Hakenarm: seine Gelenke, die Walzen am Heck (Achse y, z und ihr Halbmesser), was er hebt (kg)
 let HAKENARM = {dreh: "hakenarm", schub: "hakenschub", riegel: ["riegel l", "riegel r"], walze: [1.290, -4.620, 0.130], traegt: 14500}
+
+// die Hubzylinder: hinten am Arm sitzt das Auge der Stange; lang: vom Bolzen am Rahmen bis dahin, wenn sie eingefahren ist
+let ZYLINDER = [{dreh: "zylinder", schub: "kolben", an: "hakenarm", auge: [0.0, -0.220, 0.800], lang: 2.6501}]
 
 // ---- die Hüften: der Fahrer, der Beifahrer; der Boden 0,46 m darunter
 let INSASSEN = [[0.660, 1.888, 3.860, 0], [-0.660, 1.888, 3.860, 0]]

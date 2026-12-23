@@ -1,0 +1,30 @@
+// (Munster) Die Kabine des Container-LKW: die des Lkw der HX-Reihe (lkw_man_hx_kabine.jfs, lkw_man_hx_innen.jfs, lkw_man_hx_gelenke.jfs), um DZ nach
+// vorn gerückt, ohne Waffe: auf dem Loch im Dach liegt ein runder Deckel.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let HM = import("lkw_man_hx_masse.jfs")
+let K = import("lkw_man_hx_kabine.jfs")
+let I = import("lkw_man_hx_innen.jfs")
+let G = import("lkw_man_hx_gelenke.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+
+/// so weit weiter vorn als beim Vorbild
+let DZ = 0.710
+fn vor(liste) { return W.bewegt(liste, fn(m) { return m.move(0, 0, DZ) }) }
+
+/// was der Lkw der HX-Reihe an der Kabine und in ihr hat und dieser nicht
+let OHNE = ["wanne luke deckel", "wanne munitionskaesten"]
+fn deckel() {
+  let z = HM.TURM_Z
+  let d = K.DACH
+  let l = [geom.lathe([[0, d + 0.012], [0.430, d + 0.012], [0.462, d + 0.018], [0.462, d + 0.030], [0.440, d + 0.044], [0.300, d + 0.052], [0, d + 0.054]], 40, 30).move(0, 0, z)]
+  return [teil(l[0], K.TARN, "wanne dachdeckel"),
+    teil(geom.merge([geom.merge(kiste(x - 0.030, d + 0.020, z - 0.500, x + 0.030, d + 0.056, z - 0.400).bevel(0.005, 1), wz.rohr_durch(0.011, [[x - 0.045, d + 0.032, z - 0.490], [x + 0.045, d + 0.032, z - 0.490]], 8)) for x in [-0.160, 0.160]] + [wz.griff(0.16, 0.040).move(0, d + 0.046, z + 0.300)]), K.STAHL, "wanne dachdeckel beschlag")]
+}
+fn teile() { return vor(W.ohne(K.teile() + I.teile(), OHNE) + deckel()) }
+/// (die Nummern des Vorbilds bleiben weg)
+fn tuer(name) { return [t for t in G.gelenk(name) if !t.name.ends_with("nummer")] }

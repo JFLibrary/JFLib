@@ -97,6 +97,7 @@ pub(crate) mod aufsatz_speicher;
 pub mod container;
 pub mod containerheber;
 pub mod hakenlader;
+pub mod zylinder;
 pub mod fallschirm;
 pub mod fernglas;
 pub mod fahrwerk;

@@ -1,0 +1,188 @@
+// (Munster) Fahrgestell und Aufbau des Container-LKW: der Leiterrahmen für vier Achsen mit seinem Hilfsrahmen, der Antrieb, Tank, Batterien,
+// Hydraulikbehälter, Kotflügel, die Auflagen für den Aufsatz, am Heck die zwei großen Rollen.  Räder, halbe Achsen, Motor, Ersatzrad, kleiner Kran und
+// Luftfilterturm sind die des Lkw der HX-Reihe (lkw_man_hx_fahrwerk.jfs).  Der Hakenarm: container_lkw_haken.jfs.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("container_lkw_masse.jfs")
+let F = import("lkw_man_hx_fahrwerk.jfs")
+let KA = import("container_lkw_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let runde = wz.runde
+let seiten = W.seiten
+let flanke = W.flanke
+let rohr = W.rohr
+let walze = W.walze
+let walze_z = W.walze_z
+let GRUEN = F.GRUEN
+let SCHWARZ = F.SCHWARZ
+let GUMMI = F.GUMMI
+let ALU = F.ALU
+let ORANGE = F.ORANGE
+let STAHL = F.STAHL
+let ARM = "container_lkw_arm_lack"
+let SCHLEIF = "container_lkw_schleif"
+
+let laufrad = F.laufrad
+let schwinge = F.schwinge
+let antenne = F.antenne
+
+/// der Rahmen: innen, außen, unten, oben; darauf der Hilfsrahmen des Hakenladers bis HILF
+let RAHMEN = [0.380, 0.445, 0.920, 1.165]
+let HILF = 1.250
+let HINTEN = -4.850
+fn rahmen() {
+  let r = RAHMEN
+  let l = [seiten(zy([[HINTEN, r[2] + 0.030], [-4.500, r[2]], [4.310, r[2]], [4.640, 0.700], [4.710, 0.700], [4.710, 0.960], [4.510, r[3]], [HINTEN, r[3]]], r[0], r[1]))]
+  // die Querträger: wo die Hubzylinder liegen, tief unter ihnen
+  for z in [2.610, 1.900, -3.900, -4.700] { l.push(kiste(-r[0] - 0.01, r[2] + 0.030, z - 0.050, r[0] + 0.01, r[3] - 0.030, z + 0.050)) }
+  for z in [0.980, -0.900] { l.push(kiste(-r[0] - 0.01, r[2] - 0.050, z - 0.050, r[0] + 0.01, r[2] - 0.008, z + 0.050)); l.push(seiten(kiste(r[0] - 0.03, r[2] - 0.050, z - 0.050, r[0] + 0.004, r[2] + 0.060, z + 0.050))) }
+  l.push(kiste(-1.130, 0.700, 4.610, 1.130, 0.960, 4.660))
+  return geom.merge(l)
+}
+fn hilfsrahmen() {
+  let r = RAHMEN
+  let l = [seiten(kiste(r[0], r[3] - 0.002, HINTEN, r[1], HILF, 1.780).bevel(0.004, 1))]
+  for z in [1.720, 0.560, -3.600, -4.790] { l.push(kiste(-r[0] - 0.01, r[3] + 0.004, z - 0.045, r[0] + 0.01, HILF - 0.004, z + 0.045)) }
+  // mit dem Rahmen verschraubt: Laschen außen
+  for z in [1.500, 0.300, -0.700, -1.500, -3.000, -4.200] { l.push(seiten(kiste(r[1] - 0.002, 1.060, z - 0.070, r[1] + 0.010, HILF - 0.010, z + 0.070))); for v in [-0.040, 0.040] { for y in [1.090, 1.215] { l.push(seiten(um_x([[0, r[1] + 0.006], [0.011, r[1] + 0.006], [0.011, r[1] + 0.018], [0, r[1] + 0.018]], 6).move(0, y, z + v))) } } }
+  return geom.merge(l)
+}
+fn _boecke() {
+  let l = []
+  for z in M.ACHSEN_Z { for e in [-0.540, 0.540] { l.push(zy([[z + e - 0.050, 0.840], [z + e + 0.050, 0.840], [z + e + 0.075, 1.080], [z + e - 0.075, 1.080]], 0.440, 0.580).bevel(0.008, 1)) } }
+  return seiten(geom.merge(l))
+}
+
+fn _antrieb(add) {
+  // der Motor des Vorbilds unter der vorgerückten Kabine
+  let l = []
+  F.antrieb(fn(m, mat, name) { l.push(teil(m, mat, name)) })
+  for t in KA.vor(W.nur(l, ["motor block", "motor kopf", "motor kruemmer", "kuehler", "luefter"])) { add(t.m, t.mat, t.name) }
+  add(geom.merge(kiste(-0.180, 0.990, 2.270, 0.180, 1.340, 3.050).bevel(0.045, 1), um_z([[0, 2.190], [0.120, 2.190], [0.120, 2.280], [0, 2.280]], 18, 30).move(0, 1.140, 0), kiste(-0.170, 0.560, 0.520, 0.170, 0.890, 0.860).bevel(0.045, 1)), F.MOTOR, "getriebe")
+  let welle = fn(a, b) {
+    let d = vec(b) - vec(a)
+    let e = d.normalized()
+    let p = [vec(a), vec(a) + e * 0.07, vec(a) + e * 0.09, vec(b) - e * 0.09, vec(b) - e * 0.07, vec(b)]
+    return geom.merge(wz.rohr_durch(0.054, [p[0], p[1]], 12), wz.rohr_durch(0.034, [p[1] - e * 0.01, p[4] + e * 0.01], 12), wz.rohr_durch(0.054, [p[4], p[5]], 12))
+  }
+  add(geom.merge(welle([0, 1.110, 2.200], [0, 0.830, 0.850]), welle([0, 0.670, 0.850], [0, 0.650, 1.410]), welle([0, 0.650, 1.750], [0, 0.650, 3.340]), welle([0, 0.700, 0.530], [0, 0.660, -1.650]), welle([0, 0.650, -1.990], [0, 0.640, -3.100])), STAHL, "wellen")
+}
+
+/// ein Kasten mit Deckel zur Seite: von z0 bis z1, y0 bis y1, außen bei x; links
+fn _kasten(x0, x, y0, y1, z0, z1) {
+  return [geom.merge(kiste(x0, y0, z0, x, y1, z1).bevel(0.012, 1), flanke([runde(z0 + 0.030, y0 + 0.030, z1 - 0.030, y1 - 0.030, 0.02)], x - 0.004, 0.014, 0.005)),
+    geom.merge([walze_z(0.010, z - 0.045, z + 0.045, x + 0.008, y1 - 0.028, 8) for z in [z0 + 0.12, z1 - 0.12]] + [kiste(x + 0.006, y0 + 0.030, z - 0.020, x + 0.022, y0 + 0.095, z + 0.020).bevel(0.004, 1) for z in [z0 + 0.12, z1 - 0.12]])]
+}
+fn _links(add) {
+  // hinter dem ersten Rad die Batterien
+  let k = _kasten(0.500, 1.170, 0.640, 1.200, 2.300, 2.790)
+  add(k[0], GRUEN, "batteriekasten")
+  add(geom.merge(k[1], kiste(0.440, 0.950, 2.360, 0.520, 1.150, 2.730)), STAHL, "batteriekasten beschlag")
+  // zwischen den Achspaaren der Tank aus Aluminium, seine Bänder, der Stutzen
+  let u = runde(0.530, 0.550, 1.180, 1.130, 0.120, 5)
+  add(geom.merge([geom.extrude(u, 1.540).bevel(0.012, 1, "x").move(0, 0, -0.110)] + [geom.extrude(runde(0.518, 0.538, 1.192, 1.142, 0.128, 5), 0.020).move(0, 0, z) for z in [-0.870, 0.650]]), ALU, "tank")
+  let ba = []
+  for z in [-0.560, 0.340] { ba.push(geom.region([runde(0.522, 0.542, 1.188, 1.138, 0.124, 5), runde(0.530, 0.550, 1.180, 1.130, 0.120, 5)], 0.055, {}).move(0, 0, z - 0.027)); ba.push(kiste(0.440, 1.010, z - 0.050, 0.560, 1.100, z + 0.050)); ba.push(kiste(0.440, 0.512, z - 0.040, 1.080, 0.546, z + 0.040)); ba.push(kiste(0.445, 0.515, z - 0.040, 0.500, 1.050, z + 0.040)) }
+  add(geom.merge(ba), SCHWARZ, "tankbaender")
+  add(geom.lathe([[0, -0.01], [0.062, -0.01], [0.062, 0.020], [0.052, 0.030], [0.050, 0.052], [0.030, 0.058], [0, 0.059]], 20, 35).rotate_z(-45).move(1.140, 1.092, 0.520), SCHWARZ, "tankdeckel")
+}
+fn _rechts(add) {
+  let r = fn(m) { return m.mirror("x") }
+  // der Schalldämpfer hinter dem ersten Rad, sein Hitzeblech, das Rohr hinauf neben dem Luftfilterturm
+  add(r(geom.merge(geom.extrude(runde(0.560, 0.640, 1.150, 1.200, 0.110, 4), 0.480).bevel(0.010, 1, "x").move(0, 0, 2.545), rohr(0.052, [[0.700, 1.180, 2.350], [0.640, 1.320, 2.350], [0.560, 1.400, 2.350], [0.560, 2.720, 2.350], [0.560, 2.840, 2.350], [0.700, 2.905, 2.270]], 0.10, 12))), F.AUSPUFF, "auspuff")
+  let h = [flanke([runde(2.330, 0.690, 2.760, 1.150, 0.03)], 1.160, 0.008, 0.002)]
+  for k in 0..5 { h.push(kiste(1.164, 0.745 + 0.085 * k, 2.370, 1.174, 0.775 + 0.085 * k, 2.720).bevel(0.003, 1)) }
+  for z in [2.390, 2.700] { h.push(kiste(0.440, 1.090, z - 0.030, 1.172, 1.150, z + 0.030)) }
+  h.push(geom.region([wz.kreis(0.560, 2.350, 0.074, 16), wz.kreis(0.560, 2.350, 0.068, 16)], 1.020, {}).rotate_x(90).move(0, 2.600, 0))
+  for y in [1.640, 2.540] { h.push(kiste(0.490, y, 2.342, 0.630, y + 0.020, 2.358)) }
+  add(r(geom.merge(h)), SCHWARZ, "hitzeblech")
+  // der Behälter des Hydrauliköls mit Schauglas, Einfüllstutzen und Filter; davor die Pumpe
+  let o = _kasten(0.560, 1.170, 0.560, 1.150, -0.060, 0.680)
+  add(r(o[0]), ARM, "oelbehaelter")
+  add(r(geom.merge(o[1], um_z([[0, -0.030], [0.052, -0.030], [0.052, 0.0], [0, 0.0]], 16).rotate_x(-90).move(1.040, 1.152, 0.520), geom.lathe([[0, -0.004], [0.070, -0.004], [0.070, 0.070], [0.060, 0.090], [0, 0.092]], 18, 30).move(0.720, 1.148, 0.120), kiste(0.440, 1.020, 0.040, 0.570, 1.100, 0.140), kiste(0.440, 1.020, 0.480, 0.570, 1.100, 0.580))), STAHL, "oelbehaelter beschlag")
+  add(r(kiste(1.180, 0.720, 0.290, 1.1875, 0.960, 0.330).bevel(0.002, 1)), F.LICHT, "oelbehaelter schauglas")
+  add(r(geom.merge([rohr(0.018, [[0.640 + 0.090 * k, 1.140, 0.300], [0.640 + 0.090 * k, 1.200, 0.300], [0.500, 1.215, 0.260 - 0.05 * k], [0.420, 1.205, 0.180 - 0.05 * k]], 0.05, 8) for k in 0..2])), GUMMI, "schlaeuche")
+  // drei Luftflaschen, ihr Halter
+  let fl = []
+  for q in [[0.800, 1.030], [1.020, 1.030], [0.910, 0.790]] { fl.push(um_z([[0, -0.890], [0.050, -0.886], [0.092, -0.855], [0.104, -0.810], [0.104, -0.240], [0.092, -0.195], [0.050, -0.164], [0, -0.160]], 20, 40).move(q[0], q[1], 0)) }
+  add(r(geom.merge(fl)), GRUEN, "luftflaschen")
+  add(r(geom.merge([geom.merge(kiste(0.440, 1.140, z - 0.022, 1.130, 1.162, z + 0.022), kiste(0.680, 0.680, z - 0.022, 1.140, 0.700, z + 0.022), kiste(0.680, 0.690, z - 0.022, 0.700, 1.150, z + 0.022), kiste(1.122, 0.690, z - 0.022, 1.142, 1.150, z + 0.022)) for z in [-0.740, -0.310]])), SCHWARZ, "luftflaschen halter")
+  add(r(geom.merge([kiste(1.176, y, -0.880, 1.206, y + 0.095, 0.690).bevel(0.008, 1) for y in [0.600, 0.860]] + [kiste(1.146, 0.580, z - 0.025, 1.178, 1.200, z + 0.025) for z in [-0.840, -0.110]] + [kiste(0.440, 1.170, z - 0.025, 1.178, 1.200, z + 0.025) for z in [-0.840, -0.110]])), GRUEN, "seitenschutz")
+}
+
+// ---- die Kotflügel: flach, dass ein Container darüber Platz hat
+
+fn _kotfluegel(add) {
+  let k = []
+  for q in [[[2.280, 1.000], [2.280, 1.250], [2.165, 1.386], [0.995, 1.386], [0.880, 1.250], [0.880, 1.000]], [[-1.100, 0.940], [-1.100, 1.230], [-1.215, 1.386], [-3.875, 1.386], [-3.990, 1.230], [-3.990, 0.900]]] { k.push(seiten(wz.blech(q, 0.008, 0.830, 1.212))); k.push(seiten(wz.blech(q, 0.022, 1.196, 1.216))) }
+  add(geom.merge(k), GUMMI, "kotfluegel hinten")
+  let h = []
+  for z in [2.255, 0.905, -1.125, -2.545, -3.965] { h.push(kiste(0.440, 1.110, z - 0.020, 0.850, 1.150, z + 0.020)); h.push(kiste(0.820, 1.110, z - 0.020, 0.850, z == -2.545 ? 1.380 : 1.225, z + 0.020)) }
+  add(seiten(geom.merge(h)), SCHWARZ, "kotfluegel halter")
+  add(seiten(kiste(0.830, 0.400, -4.000, 1.214, 0.940, -3.988)), GUMMI, "lappen hinten")
+}
+
+// ---- wo der Aufsatz liegt: vier Auflagen je Seite unter seinen Kufen, die Lager der Klauen, am Heck die Rollen
+
+let AUFLAGEN = [0.980, -1.250, -2.900, -4.080]
+fn _auflagen(add) {
+  let y = M.AUFLAGE[0]
+  let l = []
+  let p = []
+  for z in AUFLAGEN {
+    l.push(geom.merge(kiste(0.440, 1.175, z - 0.070, 0.625, 1.190, z + 0.070), kiste(0.440, y - 0.034, z - 0.070, 0.625, y - 0.020, z + 0.070), kiste(0.470, 1.185, z - 0.066, 0.482, y - 0.024, z + 0.066), kiste(0.600, 1.185, z - 0.066, 0.612, y - 0.024, z + 0.066), kiste(0.440, 1.185, z - 0.006, 0.612, y - 0.024, z + 0.006)))
+    p.push(kiste(0.462, y - 0.022, z - 0.066, 0.604, y - 0.002, z + 0.066).bevel(0.004, 1))
+  }
+  // vorn eine Führung außen neben den Kufen
+  l.push(zy([[0.910, 1.180], [1.050, 1.180], [1.050, 1.470], [0.950, 1.470], [0.910, 1.400]], 0.612, 0.628).bevel(0.003, 1))
+  add(seiten(geom.merge(l)), ARM, "auflagen")
+  add(seiten(geom.merge(p)), GUMMI, "auflagen polster")
+  // die Lager der Klauen
+  add(seiten(geom.merge([geom.merge(kiste(0.440, 1.180, z - 0.008, 0.610, 1.300, z + 0.008), zy([[z - 0.008, 1.290], [z + 0.008, 1.290], [z + 0.008, 1.372], [z - 0.008, 1.372]], 0.530, 0.592)) for z in [-0.350, -0.250]] + [walze_z(0.016, -0.375, -0.225, 0.560, 1.330, 12), kiste(0.440, 1.180, -0.360, 0.610, 1.194, -0.240)])), ARM, "riegel lager")
+  let w = M.HAKENARM.walze
+  // die Rollen: außen ein niedriger Bund, der die Kufen führt
+  let r = um_x([[0.030, 0.462], [w[2] - 0.006, 0.462], [w[2], 0.470], [w[2], 0.598], [0.144, 0.602], [0.144, 0.622], [0.138, 0.628], [0.030, 0.628], [0.030, 0.462]], 32, 30).move(0, w[0], w[1])
+  add(seiten(r), SCHLEIF, "heckrollen")
+  let b = zy([[-4.800, 0.950], [-4.440, 0.950], [-4.420, 1.180], [-4.560, 1.340], [-4.680, 1.340], [-4.775, 1.250]], 0.0, 0.012)
+  add(seiten(geom.merge(b.move(0.442, 0, 0), b.move(0.636, 0, 0), kiste(0.450, 0.950, -4.790, 0.640, 0.966, -4.440), kiste(0.450, 0.960, -4.460, 0.640, 1.120, -4.446), um_x([[0, 0.440], [0.0295, 0.440], [0.0295, 0.664], [0, 0.664]], 16, 30).move(0, w[0], w[1]), um_x([[0, 0.644], [0.046, 0.644], [0.046, 0.658], [0, 0.658]], 6, 30).move(0, w[0], w[1]))), ARM, "heckrollen halter")
+}
+
+fn _heck(add) {
+  // Lampen, Querträger mit Unterfahrschutz, Kupplung, Zugösen, Dosen des Vorbilds, weiter hinten und etwas tiefer
+  let l = W.nur(F.teile(), ["wanne schlusslicht", "wanne hecktraeger", "wanne kupplung hinten", "wanne zugoesen", "wanne steckdosen"])
+  for t in W.bewegt(l, fn(m) { return m.move(0, -0.062, -0.672) }) { add(t.m, t.mat, t.name.slice(6, len(t.name))) }
+  // rot-weiß ist hier nichts: zwei gelbe Rückstrahler, zwei Lampen, die nach hinten auf den Haken leuchten
+  add(seiten(um_z([[0, -4.874], [0.030, -4.874], [0.030, -4.850], [0, -4.850]], 14).move(0.560, 0.592, 0)), ORANGE, "rueckstrahler")
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  add(rahmen(), SCHWARZ, "rahmen")
+  add(hilfsrahmen(), ARM, "hilfsrahmen")
+  add(_boecke(), SCHWARZ, "federboecke")
+  _antrieb(add)
+  _links(add)
+  _rechts(add)
+  // Ersatzrad, kleiner Kran, Luftfilterturm zwischen Kabine und Hakenarm
+  let z = []
+  F.ersatzrad(fn(m, mat, name) { z.push(teil(m, mat, name)) })
+  F.traeger(fn(m, mat, name) { z.push(teil(m, mat, name)) })
+  for q in KA.vor(W.ohne(z, ["antennenplatte"])) { add(q.m, q.mat, q.name) }
+  let a = M.ANTENNEN[0]
+  add(kiste(a[0] - 0.060, a[1] - 0.030, a[2] - 0.060, a[0] + 0.060, a[1] + 0.001, a[2] + 0.060).bevel(0.005, 1), SCHWARZ, "antennenplatte")
+  // zwei Arbeitslampen oben am Gestell, sie leuchten nach hinten
+  add(geom.merge([geom.merge(kiste(x - 0.060, 2.590, 2.030, x + 0.060, 2.700, 2.100).bevel(0.012, 1), kiste(x - 0.014, 2.545, 2.060, x + 0.014, 2.600, 2.090)) for x in [-0.300, 0.050]]), SCHWARZ, "arbeitslampen")
+  add(geom.merge([kiste(x - 0.050, 2.600, 2.024, x + 0.050, 2.690, 2.034).bevel(0.004, 1) for x in [-0.300, 0.050]]), F.LICHT, "arbeitslampen glas")
+  _kotfluegel(add)
+  _auflagen(add)
+  _heck(add)
+  return t
+}

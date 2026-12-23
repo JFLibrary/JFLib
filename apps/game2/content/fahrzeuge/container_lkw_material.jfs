@@ -1,0 +1,9 @@
+// (Munster) Die Materialien, die der Container-LKW über die des Lkw der HX-Reihe hinaus hat (lkw_man_hx_material.jfs): der Lack des Hakenarms, blanke
+// Kolbenstangen, die gelben Streifen am Haken, Schläuche.
+let _defs = [
+  ["container_lkw_arm_lack", {texture: "armor_paint", color: "#454d37", tile: 1.6, wear: 0.46, seed: 660}],
+  ["container_lkw_blank", {texture: "zinc", color: "#b0b3b2", tile: 0.6, wear: 0.30, seed: 661}],
+  ["container_lkw_gelb", {texture: "armor_paint", color: "#c39a30", tile: 0.6, wear: 0.42, seed: 662}],
+  ["container_lkw_schleif", {texture: "zinc", color: "#7f807b", tile: 0.4, wear: 0.65, seed: 663}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

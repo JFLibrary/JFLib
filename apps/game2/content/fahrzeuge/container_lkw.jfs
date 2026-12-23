@@ -1,0 +1,62 @@
+// (Munster) Der Container-LKW: ein geländegängiger Vierachser mit der Kabine des Lkw der HX-Reihe und einem Hakenarm, der Container und Ladepritschen
+// allein aufnimmt und absetzt.  FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf, lenkung);
+// besatzung=1: der Fahrer (nur für die Bilder).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let lm = import("lkw_man_hx_material.jfs")
+let cm = import("container_lkw_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let zyl = import("zylinder.jfs")
+let M = import("container_lkw_masse.jfs")
+let ka = import("container_lkw_kabine.jfs")
+let fw = import("container_lkw_fahrwerk.jfs")
+let ha = import("container_lkw_haken.jfs")
+
+mat.all()
+pm.all()
+lm.all()
+cm.all()
+
+fn wanne() { return ka.teile() + fw.teile() }
+fn gelenk(name) { return name.starts_with("tuer") ? ka.tuer(name) : ha.gelenk(name) }
+fn wrack(zustand) { return import("container_lkw_wrack.jfs").wrack(zustand) }
+
+let T = {wanne: wanne, antenne: fw.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: gelenk, wrack: wrack}
+bau.bauen(M, T, "Container-LKW", {antrieb: "rad", stellung: zyl.stellung(M)})
+// (die Hubzylinder liegen zwischen den Laschen des Arms, ihr Bolzen steckt im Rahmen; die Klauen in ihren Lagern)
+model.allow("gelenk kolben *", ["gelenk hakenarm *", "gelenk zylinder *"], 0.080)
+model.allow("gelenk zylinder *", ["gelenk hakenarm *", "wanne *"], 0.080)
+model.allow("gelenk riegel*", "wanne *", 0.060)
+model.allow("gelenk hakenschub *", ["gelenk hakenarm *", "wanne *"], 0.030)
+
+let bild = params.get("bild", "")
+if bild == "" { bau.kameras(M, 9.9) }
+let kam = fn(n, a, z, fov) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("vorn_links", [7.0, 3.2, 9.4], [0.0, 1.5, 0.6], 42)
+kam("hinten_rechts", [-6.6, 3.4, -9.4], [0.0, 1.4, -0.6], 42)
+kam("hinten_links", [6.6, 3.0, -8.6], [0.0, 1.4, -0.8], 42)
+kam("flanke", [15.0, 2.0, 0.0], [0.0, 1.8, 0.0], 40)
+kam("flanke_r", [-15.0, 2.0, 0.0], [0.0, 1.8, 0.0], 40)
+kam("oben", [3.6, 7.5, -3.8], [0.0, 1.0, -0.4], 50)
+kam("haken", [2.4, 3.6, 0.2], [0.0, 2.5, 1.3], 46)
+kam("heck", [2.8, 2.2, -7.4], [0.0, 1.2, -4.0], 40)
+kam("rahmen", [2.2, 2.6, -3.6], [0.0, 1.1, -1.2], 56)
+kam("seite_l", [4.2, 1.4, 0.0], [0.6, 1.0, 0.0], 50)
+kam("seite_r", [-4.2, 1.4, 0.0], [-0.6, 1.0, 0.0], 50)
+kam("fahrer", [0.66, 2.638, 3.81], [0.66, 2.35, 5.8], 70)
+kam("griff", [0.95, 3.35, 2.02], [0.0, 2.93, 1.22], 46)
+kam("klaue", [-0.05, 1.02, 0.35], [0.56, 1.36, -0.30], 46)
+kam("rollen", [1.5, 1.75, -5.6], [0.45, 1.30, -4.55], 40)
+kam("weit", [17.0, 4.0, -7.0], [0.0, 2.2, -4.0], 44)
+kam("unten", [2.4, 0.30, 2.6], [0.0, 1.0, -1.0], 60)
+model.budget(700000)
+
+if int(params.get("besatzung", 0)) > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[int(params.get("besatzung", 1)) - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+}

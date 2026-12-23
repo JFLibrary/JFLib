@@ -30,7 +30,7 @@ pub const BREIT: f64 = 1.219;
 pub const LANG: f64 = 3.029;
 pub const BUEGEL: [f64; 2] = [1.570, 0.100];
 /// where the feet are (|x|, |z|), how far they go out at most
-pub const FUSS_ORT: [f64; 2] = [1.085, 2.880];
+pub const FUSS_ORT: [f64; 2] = [1.000, 2.790];
 pub const FUSS: f64 = 0.60;
 /// so far apart two may be and count as at the same place
 const GLEICH: f64 = 1e-9;
@@ -77,10 +77,12 @@ pub const SORTEN: [Sorte; 2] = [
     Sorte { datei: "ladepritsche", name: "Ladepritsche", masse: 2_050.0, hoch: 1.600, schwer: 0.35, boden: 0.300, raum: [1.219, 2.300, -3.029, 2.960], kaesten: &PRITSCHE, tueren: false, traegt: false },
 ];
 
-/// a door's leaf: half its size, its hinge (|x|, y of its middle, z), how far it opens (radians), how fast
-const TUER: ([f64; 3], [f64; 3]) = ([0.575, 1.170, 0.025], [1.165, 1.330, -3.000]);
-pub const TUER_AUF: f64 = 1.95;
-const TUER_TEMPO: f64 = 0.85;
+/// a door's leaf: half its size, its hinge outside at the back corner (|x|, y of its middle, z), its middle from there; how far it opens (out to
+/// the back and round to its side: radians), how fast
+const TUER: ([f64; 3], [f64; 3]) = ([0.575, 1.170, 0.025], [1.195, 1.330, -3.045]);
+const TUER_AN: [f64; 2] = [0.605, 0.045];
+pub const TUER_AUF: f64 = 4.33;
+const TUER_TEMPO: f64 = 1.45;
 
 /// what is in one: its name (German key), its weight, its model, what of it is in the way in there (its frame is the Aufsatz')
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -92,10 +94,17 @@ pub struct Inhalt {
     pub kaesten: &'static [Kasten],
 }
 
+/// the boxes' two rows, each lower at its back
+const KISTEN: [Kasten; 4] = [
+    ([0.752, 0.850, 1.050], [0.398, 0.690, 1.650]),
+    ([-0.752, 0.850, 1.050], [0.398, 0.690, 1.650]),
+    ([0.670, 0.671, -1.215], [0.220, 0.511, 0.615]),
+    ([-0.670, 0.671, -1.215], [0.220, 0.511, 0.615]),
+];
 /// nothing; boxes on both sides of an aisle
 pub const INHALTE: [Inhalt; 2] = [
     Inhalt { name: "leer", masse: 0.0, schwer: 0.0, datei: None, kaesten: &[] },
-    Inhalt { name: "Kisten", masse: 5_400.0, schwer: 0.95, datei: Some("container_kisten"), kaesten: &[([0.780, 0.910, 0.650], [0.370, 0.750, 2.150]), ([-0.780, 0.910, 0.650], [0.370, 0.750, 2.150])] },
+    Inhalt { name: "Kisten", masse: 5_400.0, schwer: 0.95, datei: Some("container_kisten"), kaesten: &KISTEN },
 ];
 
 pub fn inhalt_nr(name: &str) -> Option<usize> {
@@ -214,13 +223,18 @@ pub fn drehung(gier: f64) -> Quat {
     Quat::from_axis_angle(Vec3::Y, gier)
 }
 
+/// a leaf's hinge in the Aufsatz' frame
+pub fn tuer_angel(seite: usize) -> Vec3 {
+    let [x, y, z] = TUER.1;
+    Vec3::new(if seite == 0 { x } else { -x }, y, z)
+}
+
 /// a leaf's middle and turn in the Aufsatz' frame (0: the left one, as seen from its front)
 pub fn tuer_lage(seite: usize, auf: f64) -> Iso {
     let s = if seite == 0 { 1.0 } else { -1.0 };
     // (from its hinge it reaches to the middle, opening it swings out to the back and round to its side)
-    let q = Quat::from_axis_angle(Vec3::Y, s * auf);
-    let [x, y, z] = TUER.1;
-    Iso::new(Vec3::new(s * x, y, z) + q.rotate(Vec3::new(-s * TUER.0[0], 0.0, 0.0)), q)
+    let q = Quat::from_axis_angle(Vec3::Y, -s * auf);
+    Iso::new(tuer_angel(seite) + q.rotate(Vec3::new(-s * TUER_AN[0], 0.0, TUER_AN[1])), q)
 }
 
 fn v3(p: [f64; 3]) -> Vec3 {
@@ -631,7 +645,8 @@ impl Aufsaetze {
                 // (it stops at whoever stands there)
                 let h = v3(TUER.0) + Vec3::new(0.02, -0.05, 0.04);
                 let mut v = Vec::new();
-                sim.world().overlap(&Shape::cuboid(h), &l, &Filter::mask(EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER | EBENE_LADUNG), &mut v);
+                sim.world().overlap(&Shape::cuboid(h), &l, &Filter::mask(EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER | EBENE_LADUNG | EBENE_WELT | EBENE_TUER | EBENE_DECK), &mut v);
+                v.retain(|b| !self.alle[n].koerper.contains(b));
                 let figur = self.figur.is_some_and(|f| {
                     let q = l.inverse_transform_point(f + Vec3::new(0.0, 0.9, 0.0));
                     q.x.abs() < h.x + 0.28 && q.z.abs() < h.z + 0.30 && q.y.abs() < h.y + 0.8

@@ -776,6 +776,7 @@ impl Gefecht {
                 for &x in &h.riegel {
                     g[x] = r * b.gelenke[x].bis;
                 }
+                crate::zylinder::stellen(&b, g);
             }
             if t > hebt {
                 let (l, f) = if t >= a.weg.zeit[3] {

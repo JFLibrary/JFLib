@@ -825,6 +825,7 @@ impl Gefecht {
                     w[x] = w[v];
                 }
             }
+            crate::zylinder::stellen(&bau, w);
         }
     }
 

@@ -26,7 +26,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
-use game2_core::container::{schief as neigung, Halt, BUEGEL_ORT, CONTAINER, FUSS, LADEPRITSCHE, LANG};
+use game2_core::container::{FUSS_ORT, schief as neigung, Halt, BUEGEL_ORT, CONTAINER, FUSS, LADEPRITSCHE, LANG};
 use game2_core::containerheber::{Heberstand, Worauf};
 use game2_core::hakenlader::{Hakenstand, SEITE, WINKEL};
 use game2_core::spiel::{Eingabe, Spiel, DT};
@@ -220,7 +220,7 @@ fn luft(s: &Spiel, n: usize) -> (f64, f64) {
     let g = s.gefecht.as_ref().unwrap_or_else(|| unreachable!());
     let mut v = (f64::INFINITY, f64::NEG_INFINITY);
     for (k, f) in f.iter().enumerate() {
-        let (x, z) = (if k & 1 == 0 { 1.085 } else { -1.085 }, if k & 2 == 0 { 2.880 } else { -2.880 });
+        let (x, z) = (if k & 1 == 0 { FUSS_ORT[0] } else { -FUSS_ORT[0] }, if k & 2 == 0 { FUSS_ORT[1] } else { -FUSS_ORT[1] });
         let q = l.transform_point(Vec3::new(x, -f, z));
         let y = g.aufsaetze.boden(&s.sim, q + Vec3::new(0.0, 1.0, 0.0), 3.0).unwrap_or(-9.0);
         v = (v.0.min(q.y - y), v.1.max(q.y - y));
@@ -720,6 +720,16 @@ fn tueren(c: &mut Ctx) -> Result<(), String> {
         let l = wo(s, n);
         s.sim.world().ray_cast(l.transform_point(von), l.rot.rotate(d), 9.0, &physics::Filter::mask(game2_core::welt::EBENE_WELT)).map(|(_, h)| h.t)
     };
+    // ---- on its way a leaf is never in the room, nor in a wall: it goes round outside
+    for k in 0..2 {
+        for i in 0..=87 {
+            let l = game2_core::container::tuer_lage(k, (0.05 * i as f64).min(game2_core::container::TUER_AUF));
+            for (x, z) in [(-0.575, -0.025), (0.575, -0.025), (-0.575, 0.025), (0.575, 0.025), (0.0, -0.025), (0.0, 0.025)] {
+                let q = l.transform_point(Vec3::new(x, 0.0, z));
+                c.check(i == 0 || q.z < -2.97 || q.x.abs() > 1.214, || format!("der Flügel {k} steckt bei {:.2} in ihm: {q:?}", 0.05 * i as f64));
+            }
+        }
+    }
     // ---- shut: from behind one meets the leaf; open: the wall at the front, from inside too
     let zu = strahl(&s, Vec3::new(0.4, 1.4, -5.0), Vec3::Z);
     s.gefecht.as_mut().unwrap_or_else(|| unreachable!()).aufsaetze.alle[n].offen = true;
@@ -752,12 +762,12 @@ fn tueren(c: &mut Ctx) -> Result<(), String> {
     c.check(hin(&t).as_deref() == Some("Türen öffnen"), || format!("hinter ihm: {:?}", hin(&t)));
     t.tick(&Eingabe { benutzen: true, ..NICHTS });
     // (the leaf waits for who stands in its way)
-    lauf(&mut t, 60, &NICHTS);
+    lauf(&mut t, 120, &NICHTS);
     let halb = t.gefecht.as_ref().map_or([9.0; 2], |g| g.aufsaetze.alle[0].tueren);
     t.figur.position = Vec3::new(X0, 0.02, -LANG - 2.6);
     lauf(&mut t, 60 * 4, &NICHTS);
     let ganz = t.gefecht.as_ref().is_some_and(|g| g.aufsaetze.stand(0).offen);
-    c.check(halb[1] < 1.0 && ganz, || format!("von Hand: {halb:?} vor ihm, dann offen {ganz}"));
+    c.check(halb[0] < 1.0 && ganz, || format!("von Hand: {halb:?} vor ihm, dann offen {ganz}"));
     // ---- in he goes, on foot, over the sill, up to the front wall
     t.gier = core::f64::consts::PI;
     t.kamera.yaw = core::f64::consts::PI;
@@ -775,7 +785,7 @@ fn tueren(c: &mut Ctx) -> Result<(), String> {
     c.check((q.y - 0.16).abs() < 1e-9 && h.x > 1.1 && h.y > 2.3 && h.z > 2.9, || format!("sein Raum: {q:?}, {h:?}"));
     c.check(g.aufsaetze.fuellen(&mut s.sim, n, "Kisten") && g.aufsaetze.stand(n).inhalt == "Kisten" && !g.aufsaetze.fuellen(&mut s.sim, n, "Drache"), || "füllen".into());
     let mitte = strahl(&s, Vec3::new(0.0, 1.4, -2.5), Vec3::Z);
-    let seite = strahl(&s, Vec3::new(0.8, 1.4, -2.5), Vec3::Z);
+    let seite = strahl(&s, Vec3::new(0.8, 0.9, -2.5), Vec3::Z);
     c.check(mitte.is_some_and(|t| t > 5.0) && seite.is_some_and(|t| t < 1.2), || format!("die Kisten darin: Gang {mitte:?}, Seite {seite:?}"));
     Ok(())
 }

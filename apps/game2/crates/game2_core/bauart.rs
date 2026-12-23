@@ -376,6 +376,8 @@ pub struct Bauart {
     pub hakenarm: Option<crate::hakenlader::Hakenarm>,
     /// boom and frame that lift containers (GREIFER: containerheber.rs)
     pub greifer: Option<crate::containerheber::Greifbau>,
+    /// rams that follow what they push (zylinder.rs)
+    pub zylinder: Vec<crate::zylinder::Zylinder>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -805,6 +807,7 @@ impl Bauart {
         let auflage = d.get("AUFLAGE").map(|v| v.zahlen::<2>().ok_or("AUFLAGE: [Höhe, z] erwartet")).transpose()?;
         let hakenarm = d.get("HAKENARM").map(|h| crate::hakenlader::Hakenarm::lesen(h, &gelenke, auflage)).transpose()?;
         let greifer = d.get("GREIFER").map(|h| crate::containerheber::Greifbau::lesen(h, &gelenke)).transpose()?;
+        let zylinder = crate::zylinder::lesen(d.get("ZYLINDER"), &gelenke)?;
         let b = Bauart {
             art,
             w,
@@ -873,6 +876,7 @@ impl Bauart {
             schnur,
             auflage,
             hakenarm,
+            zylinder,
             greifer,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
@@ -895,6 +899,7 @@ impl Bauart {
             daempfer,
             ruhe,
         };
+        crate::zylinder::pruefen(&b)?;
         if (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
             return Err(format!("ROLLE_Y ist {}, BOLZEN_Y + AUF_ROLLE + ROLLE_R sind {}", b.rolle_y, b.bolzen_y + b.auf_rolle + b.rolle_r));
         }

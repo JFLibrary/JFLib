@@ -1,0 +1,114 @@
+// (Munster) Der Hakenarm des Container-LKW, jedes Stück im Bezug seines Gelenks (container_lkw_masse.jfs, GELENKE).  hakenarm: das Lager und der äußere
+// Balken; hakenschub: der innere, vorn an ihm der Pfosten mit dem Haken; zylinder, kolben: die zwei Hubzylinder; riegel: die Klauen.
+//
+// Der Haken greift von unten hinter den Bügel und über ihn hinweg nach vorn, offen nach vorn unten: der Arm dreht sich beim Heben um 150 Grad um den
+// Bügel, am Boden zeigt dieselbe Öffnung nach oben.  Kein Punkt des Hakens ist weiter als 9 cm hinter oder über der Mitte des Bügels: da ist die Wand.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("container_lkw_masse.jfs")
+let F = import("container_lkw_fahrwerk.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let seiten = W.seiten
+let rohr = W.rohr
+let ARM = F.ARM
+let STAHL = F.STAHL
+let SCHWARZ = F.SCHWARZ
+let GUMMI = F.GUMMI
+let SCHLEIF = F.SCHLEIF
+let BLANK = "container_lkw_blank"
+let GELB = "container_lkw_gelb"
+
+/// wo der Bügel im Bezug des Arms ist, wenn alles verriegelt ist [z, y]
+let O = M.GELENKE[0].ort
+let BUEGEL = [M.AUFLAGE[1] + 3.129 - O[2], M.AUFLAGE[0] + 1.570 - O[1]]
+let AUGE = M.ZYLINDER[0].auge
+let ZX = 0.260
+
+fn hakenarm(add) {
+  // der äußere Balken: ein Kasten, vorn offen für den inneren; hinten die Wangen mit dem Lager
+  let b = geom.extrude([[-0.155, 0.032], [0.155, 0.032], [0.155, 0.176], [-0.155, 0.176]], 3.200).move(0, 0, 1.350)
+  add(geom.difference(b, geom.extrude([[-0.141, 0.046], [0.141, 0.046], [0.141, 0.162], [-0.141, 0.162]], 3.000).move(0, 0, 1.520)), ARM, "balken")
+  add(seiten(zy([[-0.300, 0.020], [-0.200, -0.110], [0.120, -0.110], [0.620, -0.270], [0.930, -0.270], [1.150, 0.034], [1.150, 0.110], [-0.250, 0.170]], 0.154, 0.176)), ARM, "wangen")
+  add(seiten(zy([[0.680, -0.290], [0.920, -0.290], [0.920, -0.120], [0.760, 0.060], [0.680, 0.060]], 0.330, 0.352)), ARM, "zylinderlaschen")
+  add(geom.merge(W.walze(0.062, -0.300, 0.300, 0.0, 0.0, 22), W.walze(0.075, -0.176, 0.176, 0.0, 0.0, 22), W.walze(0.045, -0.366, 0.366, AUGE[1], AUGE[2], 18), kiste(-0.340, -0.110, 0.690, 0.340, 0.046, 0.770).bevel(0.008, 1)), STAHL, "bolzen")
+  // vorn ein Kragen, oben die Gleitleiste
+  add(geom.difference(kiste(-0.172, 0.018, 2.850, 0.172, 0.188, 2.950).bevel(0.005, 1), kiste(-0.1384, 0.0488, 2.7, 0.1384, 0.1592, 3.1)), ARM, "kragen")
+  add(geom.merge(rohr(0.012, [[0.120, 0.186, -0.150], [0.120, 0.186, 2.780], [0.120, 0.186, 2.860]], 0.03, 8), rohr(0.012, [[0.085, 0.186, -0.150], [0.085, 0.186, 2.860]], 0.03, 8), geom.merge([kiste(0.060, 0.174, z - 0.020, 0.145, 0.202, z + 0.020).bevel(0.003, 1) for z in [0.100, 1.000, 1.900, 2.700]])), SCHWARZ, "leitungen")
+}
+
+/// der Umriss des Hakens und des Pfostens [[z, y], ...], um die Mitte des Bügels
+fn _hakenumriss() {
+  let r = 0.0860
+  let i = 0.0340
+  let l = [[-0.030, -0.620], [-0.086, -0.340]]
+  // außen herum von hinten (180 Grad) bis vorn oben
+  for k in 0..11 { let a = 180.0 - 14.2 * k; l.push([r * math.cos_deg(a), r * math.sin_deg(a)]) }
+  // die Nase, innen zurück um den Bügel
+  l += [[0.0560, 0.0240], [0.0440, 0.0140]]
+  for k in 0..9 { let a = 30.0 + 18.75 * k; l.push([i * math.cos_deg(a), i * math.sin_deg(a)]) }
+  // der Rachen: hinunter und nach vorn auslaufend
+  l += [[-0.0320, -0.0300], [0.0060, -0.1000], [0.0480, -0.1560], [0.1000, -0.1800], [0.2060, -0.1900], [0.2700, -0.3000], [0.2700, -0.6200]]
+  return l
+}
+fn hakenschub(add) {
+  let z = BUEGEL[0]
+  let y = BUEGEL[1]
+  // der innere Balken, blank von den Gleitleisten
+  add(kiste(-0.1385, 0.049, 1.100, 0.1385, 0.159, 3.700), SCHLEIF, "balken")
+  // die Ecke: ein Kasten mit Rippen, der Pfosten hinauf
+  add(geom.merge(zy([[z - 0.120, 0.034], [z + 0.300, 0.034], [z + 0.330, 0.080], [z + 0.330, 0.420], [z - 0.022, 0.420], [z - 0.120, 0.230]], -0.120, 0.120).bevel(0.010, 1), zy([[z - 0.022, 0.400], [z + 0.330, 0.400], [z + 0.280, y - 0.540], [z - 0.022, y - 0.540]], -0.116, 0.116).bevel(0.010, 1)), ARM, "pfosten")
+  add(seiten(zy([[z - 0.300, 0.036], [z + 0.260, 0.036], [z + 0.260, 0.560], [z + 0.010, 0.560], [z - 0.030, 0.340], [z - 0.300, 0.176]], 0.118, 0.146)), ARM, "pfosten wangen")
+  add(zy([[p[0] + z, p[1] + y] for p in _hakenumriss()], -0.040, 0.040), STAHL, "haken")
+  // seitlich zwei Wangen am Fuß des Hakens
+  add(seiten(zy([[z - 0.026, y - 0.700], [z + 0.250, y - 0.700], [z + 0.250, y - 0.330], [z + 0.120, y - 0.250], [z - 0.010, y - 0.360]], 0.038, 0.062).bevel(0.004, 1)), ARM, "haken wangen")
+  // die Falle, die den Bügel hält: ein Hebel seitlich am Haken
+  add(seiten(zy([[z - 0.052, y - 0.200], [z + 0.020, y - 0.200], [z + 0.090, y - 0.110], [z + 0.074, y - 0.066], [z + 0.040, y - 0.076], [z - 0.052, y - 0.160]], 0.041, 0.051)), SCHWARZ, "falle")
+  add(W.walze(0.014, -0.058, 0.058, y - 0.178, z - 0.020, 10), STAHL, "falle bolzen")
+  // gelbe Streifen vorn am Pfosten: der Fahrer sieht im Spiegel, wo der Haken ist
+  add(geom.merge([kiste(-0.1205, y - 0.820 + 0.110 * k, z + 0.270, 0.1205, y - 0.765 + 0.110 * k, z + 0.300).rotate_x(0) for k in 0..2]), GELB, "streifen")
+  // auf dem Pfosten Tritte, unten der Bolzen der Schubzylinder
+  add(geom.merge([rohr(0.010, [[-0.110, y0, z + 0.300], [-0.110, y0, z + 0.370], [0.110, y0, z + 0.370], [0.110, y0, z + 0.300]], 0.02, 8) for y0 in [0.520, 0.800]]), SCHWARZ, "tritte")
+}
+
+fn zylinder(add) {
+  // hinten am Rahmen vorn: das Auge, das Rohr, sein Kopf (innen hohl: darin läuft die Stange)
+  let r = um_z_rohr(0.066, 0.040, -0.080, -2.400)
+  add(seiten(r.move(ZX, 0, 0)), ARM, "rohr")
+  add(seiten(geom.merge(um_z_rohr(0.076, 0.034, -2.330, -2.450), um_z_rohr(0.074, 0.040, -0.075, -0.150)).move(ZX, 0, 0)), STAHL, "kopf")
+  add(seiten(geom.merge(W.walze(0.062, ZX - 0.034, ZX + 0.034, 0.0, 0.0, 20), wz.um_z([[0, -0.110], [0.056, -0.110], [0.056, -0.030], [0, -0.030]], 18, 30).move(ZX, 0, 0))), STAHL, "auge")
+  // der Bolzen, auf dem beide sitzen: quer durch den Rahmen
+  add(W.walze(0.034, -0.384, 0.384, 0.0, 0.0, 16), STAHL, "bolzen")
+  add(seiten(rohr(0.011, [[ZX, 0.060, -0.180], [ZX, 0.092, -0.200], [ZX, 0.092, -2.220], [ZX, 0.070, -2.270]], 0.03, 8)), SCHWARZ, "leitung")
+}
+/// ein Rohr entlang z: außen r, innen i, von z0 bis z1
+fn um_z_rohr(r, i, z0, z1) { let a = math.min(z0, z1); let b = math.max(z0, z1); return wz.um_z([[i, a], [r, a], [r, b], [i, b], [i, a]], 24, 30) }
+fn kolben(add) {
+  let l = M.ZYLINDER[0].lang
+  add(seiten(wz.um_z([[0, -l + 0.040], [0.0345, -l + 0.040], [0.0345, -0.560], [0, -0.560]], 18, 30).move(ZX, 0, 0)), BLANK, "stange")
+  add(seiten(geom.merge(um_x([[0.0455, ZX - 0.034], [0.070, ZX - 0.034], [0.070, ZX + 0.034], [0.0455, ZX + 0.034], [0.0455, ZX - 0.034]], 22, 30).move(0, 0, -l), wz.um_z([[0, -l + 0.050], [0.048, -l + 0.050], [0.048, -l + 0.120], [0, -l + 0.120]], 16, 30).move(ZX, 0, 0))), STAHL, "auge")
+}
+
+/// die linke Klaue im Bezug ihres Bolzens, offen; verriegelt (um 70 Grad gedreht) greift sie von innen über den Fuß der Kufe
+fn riegel(add) {
+  let u = [[-0.030, -0.030], [0.030, -0.030], [0.034, 0.020], [-0.010, 0.062], [-0.070, 0.074], [-0.076, 0.100], [-0.046, 0.106], [-0.046, 0.132], [-0.106, 0.132], [-0.112, 0.050], [-0.060, 0.030]]
+  add(geom.extrude(u, 0.070).rotate_z(70), STAHL, "klaue")
+  add(geom.merge(W.walze_z(0.034, -0.040, 0.040, 0, 0, 16)), STAHL, "nabe")
+}
+
+fn gelenk(name) {
+  let t = []
+  let add = fn(m, mat, n) { t.push(teil(m, mat, "gelenk ${name} ${n}")) }
+  if name == "hakenarm" { hakenarm(add) }
+  if name == "hakenschub" { hakenschub(add) }
+  if name == "zylinder" { zylinder(add) }
+  if name == "kolben" { kolben(add) }
+  if name == "riegel l" { riegel(add) }
+  if name == "riegel r" { riegel(fn(m, mat, n) { add(m.mirror("x"), mat, n) }) }
+  return t
+}
