@@ -36,7 +36,7 @@ use crate::zellkern::{BakeOptions, ausschnitt, flatten_t_junctions, in_grid_plan
 pub const MASSE: Masse = Masse { auf: 0.06, kleinst: 0.45, loch: 7.0, schwelle: 0.6, boeden: [f32::INFINITY; 4], frei: 2.0, fehler: 0.015, weit: 0.03, seite: 0.0, fuge: 0.004 };
 /// (GAME2, the terrain wave) what is walked and driven on, by its names in the town (content/stadt/boden.jfs, bahn.jfs): it keeps to a centimetre.
 /// On the hills the usual 3 cm drew the bends of a street straight over 40 m, and a foot stood in the paving
-const BODEN: [&str; 14] = ["fahrbahn", "platz", "gehweg", "gasse", "pfad", "hof", "gruen", "land", "gleisbett", "bankett", "bordstein", "schiene", "schloss pflaster", "schloss rasen"];
+const BODEN: [&str; 16] = ["fahrbahn", "platz", "gehweg", "gasse", "pfad", "hof", "gruen", "land", "gleisbett", "bankett", "bordstein", "schiene", "schloss pflaster", "schloss rasen", "ufermauer", "bruecke bohlen"];
 const EBEN: Grob = Grob { ab: f32::INFINITY, kleinst: 0.0, auf: 0.0, fehler: 0.005, weit: 0.01, immer: true, boden: true };
 /// nobody bumps into what begins higher than this unless it is large (a roof, a wall: the camera and rays still meet them); what
 /// stands out less than 30 cm there (beams, shutters, gutters) is not there
