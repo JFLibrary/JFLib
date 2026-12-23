@@ -4,7 +4,7 @@
 // whole; a cylinder keeps its hard edges on its caps; small pieces go whole; borders locked meet their neighbour
 // without a crack; deviation() against every triangle by brute force; the same bits twice.  (GAME2 before wave 5, S32) With
 // max_distance no vertex of the original ends up farther than that from the result, where without it a twig loses its end;
-// the pieces of a mesh.
+// the pieces of a mesh; (Munster) two_sided keeps the slots of a plate open.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -282,6 +282,29 @@ fn no_point_farther_than_max_distance() {
 }
 
 #[test]
+fn holes_stay_open_two_sided() {
+    // a plate with six slots, each round at its ends: one way nothing keeps a triangle from lying across a slot
+    let end = cylinder(0.008, 0.1, 16).unwrap();
+    let mut cut = Vec::new();
+    for i in 0..6 {
+        let x = -0.15 + 0.06 * i as f64;
+        cut.extend([cuboid(0.03, 0.1, 0.016).unwrap().translated(Vec3::new(x, 0.0, 0.0)), end.translated(Vec3::new(x - 0.015, 0.0, 0.0)), end.translated(Vec3::new(x + 0.015, 0.0, 0.0))]);
+    }
+    let m = crate::csg::difference(&cuboid(0.4, 0.04, 0.06).unwrap(), &cut.iter().collect::<Vec<_>>()).unwrap();
+    // (one vertex a point: the shape alone, as simplify_across_seams asks)
+    let m = Mesh::from_triangles(m.positions.clone(), m.indices.clone()).unwrap();
+    let limit = 0.002;
+    let o = Options { max_distance: limit, ..Options::new(0) };
+    let one = simplify(&m, &o).unwrap();
+    let two = simplify(&m, &Options { two_sided: true, ..o }).unwrap();
+    assert!(deviation(&one.mesh, &m) > 2.0 * limit, "one way: {} off", deviation(&one.mesh, &m));
+    assert!(deviation(&two.mesh, &m) <= limit + 1e-12, "two ways: {} off", deviation(&two.mesh, &m));
+    assert!(deviation(&m, &two.mesh) <= 1.5 * limit);
+    assert!(two.mesh.triangle_count() * 2 < m.triangle_count(), "{} of {} triangles", two.mesh.triangle_count(), m.triangle_count());
+    assert_eq!(two.mesh.check().closed(), m.check().closed(), "{:?} -> {:?}", m.check(), two.mesh.check());
+}
+
+#[test]
 fn pieces_of_a_mesh() {
     let big = cuboid(2.0, 2.0, 2.0).unwrap();
     let screw = cuboid(0.01, 0.01, 0.01).unwrap().translated(Vec3::new(1.2, 1.0, 0.0));
@@ -399,6 +422,37 @@ fn across_the_seams_of_an_atlas() {
     let s = simplify_across_seams(&g, &Options::new(2), 1.0, None).unwrap();
     assert!(s.mesh.triangle_count() == 2 && subset(&g, &s.mesh));
     assert_eq!(simplify_across_seams(&Mesh::new(), &Options::new(0), 1.0, None).unwrap().mesh.triangle_count(), 0);
+}
+
+#[test]
+fn light_of_what_is_left() {
+    // the top of a slab with a bevel of 4 mm on either side, one chart: from where 1 cm is nothing it is flat, its corners those of the bevels, where the
+    // normals lean outwards; and it is lit as flat
+    let line = [(-0.5, -0.004, -1.0), (-0.496, 0.0, 0.0), (-0.2, 0.0, 0.0), (0.2, 0.0, 0.0), (0.496, 0.0, 0.0), (0.5, -0.004, 1.0)];
+    let (mut p, mut n, mut ix) = (Vec::new(), Vec::new(), Vec::new());
+    for i in 0..21u32 {
+        for (k, &(x, y, lean)) in line.iter().enumerate() {
+            p.push(Vec3::new(x, y, 0.05 * i as f64));
+            n.push(Vec3::new(lean, 1.0, 0.0).try_normalize().unwrap());
+            if i > 0 && k > 0 {
+                let d = 6 * i + k as u32;
+                ix.extend([d - 7, d - 1, d, d - 7, d, d - 6]);
+            }
+        }
+    }
+    let mut m = Mesh::from_triangles(p, ix).unwrap();
+    m.normals = n;
+    // (one colour all over: no seam holds anything)
+    let grey = Picture { n: 1, rgba: &[128, 128, 128, 255], alike: 8.0 };
+    let s = simplify_across_seams(&m, &Options { max_distance: 0.01, two_sided: true, ..Options::new(0) }, 0.02, Some(&grey)).unwrap().mesh;
+    assert!(s.triangle_count() * 4 < m.triangle_count(), "{} of {} triangles", s.triangle_count(), m.triangle_count());
+    for t in 0..s.triangle_count() {
+        let c = s.corners(t);
+        let flat = (c[1] - c[0]).cross(c[2] - c[0]).try_normalize().unwrap();
+        // (the light in the middle of a triangle: near its own plane's)
+        let light = s.triangle(t).iter().fold(Vec3::ZERO, |a, &v| a + s.normals[v as usize]).try_normalize().unwrap();
+        assert!(light.dot(flat) > 0.97, "triangle {t}: {light:?} on {flat:?}");
+    }
 }
 
 #[test]

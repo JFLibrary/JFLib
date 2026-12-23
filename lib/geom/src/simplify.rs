@@ -24,6 +24,9 @@
 //                    too).  With max_distance every point a collapse took is kept on the triangle nearest to
 //                    it and followed through every later collapse: one that would leave a point farther than that from the
 //                    triangles that take its place is not made, the next best neighbour is tried instead.
+//                    (Munster) That is one way only: a triangle drawn across a slot loses no point of the surface and still
+//                    covers what was open.  With two_sided the triangles a collapse moves are looked at too: places all
+//                    over them, no farther than max_distance from the original's surface.
 //
 //   Across seams     (Munster) simplify_across_seams: a model painted on an atlas of hundreds of small charts has a seam at every
 //                    hard edge and a corner of seams at every corner: nothing of it may move.  There the shape alone is
@@ -64,12 +67,16 @@ pub struct Options {
     /// `f64::INFINITY` (the default): not looked at, the same bits as before.  (Pieces dropped whole are not counted: pieces()
     /// tells them)
     pub max_distance: f64,
+    /// (Munster) with `max_distance`: no triangle that a collapse moves ends up farther than that from the original's surface
+    /// either (seen at places all over it, at most 12 steps along its longest side), so slots and holes stay open; false (the
+    /// default): only what is lost counts, the same bits as before
+    pub two_sided: bool,
 }
 
 impl Options {
     /// down to `target` triangles, any error, every piece kept, borders and seams sliding along themselves
     pub const fn new(target: usize) -> Options {
-        Options { target, max_error: f64::INFINITY, drop_below: 0.0, lock_border: false, lock_seams: false, max_distance: f64::INFINITY }
+        Options { target, max_error: f64::INFINITY, drop_below: 0.0, lock_border: false, lock_seams: false, max_distance: f64::INFINITY, two_sided: false }
     }
 }
 
@@ -273,7 +280,13 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
     let far = o.max_distance * o.max_distance;
     let mut carried: Vec<Vec<u32>> = if keep_near { vec![Vec::new(); nt] } else { Vec::new() };
     let mut homes: Vec<(u32, u32)> = Vec::new();
+    // (two_sided: the original's surface, dropped pieces too: where they were the level may lie)
+    let original = (keep_near && o.two_sided).then(|| Bvh::new((0..nt).map(|t| [0, 1, 2].map(|k| corner(&tri, t, k))).collect()));
     let mut removed = vec![false; np];
+    // (a collapse refused once is refused again until something changes at one of its two points: the pass of the refusal, the pass of a point's
+    // last change.  Points carried onto a triangle next to them only make it harder)
+    let mut refused: BTreeMap<(u32, u32), usize> = BTreeMap::new();
+    let mut changed = vec![0usize; np];
     let (mut error, mut collapses, mut passes) = (0.0f64, 0usize, 0usize);
     while count > o.target {
         passes += 1;
@@ -384,6 +397,13 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
             }
             if touched[u as usize] || touched[v as usize] {
                 continue;
+            }
+            if keep_near {
+                if refused.get(&(u, v)).is_some_and(|&k| changed[u as usize] < k && changed[v as usize] < k) {
+                    continue;
+                }
+                // (one that is made changes its points: this says nothing then)
+                refused.insert((u, v), passes);
             }
             // the link condition: the points next to both are those across the edge's triangles
             let mut nu: Vec<u32> = Vec::new();
@@ -501,6 +521,9 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
                     }
                     homes.push((x, best.1));
                 }
+                if let Some(tree) = original.as_ref().filter(|_| valid) {
+                    valid = tris_at(u).iter().filter(|t| !shared.contains(t)).all(|&t| lies_on(tree, &moved(t), o.max_distance));
+                }
                 if !valid {
                     continue;
                 }
@@ -535,7 +558,10 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
             touched[v as usize] = true;
             for &x in &nu {
                 touched[x as usize] = true;
+                changed[x as usize] = passes;
             }
+            changed[u as usize] = passes;
+            changed[v as usize] = passes;
             if e > error {
                 error = e;
             }
@@ -571,6 +597,20 @@ pub fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error> {
         indices,
     };
     Ok(Simplified { mesh, error, dropped, dropped_triangles, collapses, passes })
+}
+
+/// (Munster) whether a triangle lies within `within` of the surface in `tree`: its places on a grid, about four times `within` apart, 2 to 12
+/// steps along its longest side, the middles first (what spans a hole shows there soonest)
+fn lies_on(tree: &Bvh, c: &[Vec3; 3], within: f64) -> bool {
+    let far = within * within;
+    let near = |p: Vec3| tree.any_near(p, far);
+    if ![(c[0] + c[1] + c[2]) / 3.0, (c[0] + c[1]) * 0.5, (c[1] + c[2]) * 0.5, (c[2] + c[0]) * 0.5].into_iter().all(near) {
+        return false;
+    }
+    let long = (c[1] - c[0]).length().max((c[2] - c[1]).length()).max((c[0] - c[2]).length());
+    let steps = if within > 0.0 { (long / (4.0 * within)).clamp(2.0, 12.0) as usize } else { 12 };
+    let f = 1.0 / steps as f64;
+    (0..=steps).all(|i| (0..=steps - i).all(|k| near(c[0] + (c[1] - c[0]) * (i as f64 * f) + (c[2] - c[0]) * (k as f64 * f))))
 }
 
 /// (Munster) the points of a mesh with bodies that touch cut apart: for every corner (three a triangle) its point there, and for each such point
@@ -702,7 +742,8 @@ impl Picture<'_> {
 /// So neither the surface nor the picture on it moves farther than asked ([`Options::max_distance`], `shift`): for levels seen from where that is
 /// less than a pixel.  A chart smaller than twice `shift` may go.  With the `picture` only seams between places that do not look alike count: two
 /// charts of the same black metal are one, and a triangle that would still show something else than what lies under it shows one place of the
-/// right colour instead (its three corners at the same UV).  A corner on a vertex of its chart is that vertex, with the original's position,
+/// right colour instead (its three corners at the same UV).  The light too: where a corner's normal belongs to a bevel or a groove that is gone,
+/// the triangle takes the normals of what is left of the original under it.  A corner on a vertex of its chart is that vertex, with the original's position,
 /// normal and UV; others are new.
 pub fn simplify_across_seams(m: &Mesh, o: &Options, shift: f64, picture: Option<&Picture>) -> Result<Simplified, Error> {
     m.validate()?;
@@ -765,6 +806,10 @@ pub fn simplify_across_seams(m: &Mesh, o: &Options, shift: f64, picture: Option<
     let uv_at = |(k, w, _): (u32, [f64; 3], f64)| {
         let v = m.triangle(k as usize).map(|v| m.uvs[v as usize]);
         [0, 1].map(|c| w[0] * v[0][c] + w[1] * v[1][c] + w[2] * v[2][c])
+    };
+    let normal_at = |(k, w, _): (u32, [f64; 3], f64)| {
+        let v = m.triangle(k as usize).map(|v| m.normals[v as usize]);
+        (v[0] * w[0] + v[1] * w[1] + v[2] * w[2]).normalize_or_zero()
     };
     if let Some(p) = picture {
         // (a little inside the two triangles: the picture's texels at a chart's edge are half the next one's)
@@ -925,6 +970,22 @@ pub fn simplify_across_seams(m: &Mesh, o: &Options, shift: f64, picture: Option<
             let off = |c: &[f64; 3]| (0..3).map(|i| (c[i] - mean[i]) * (c[i] - mean[i])).sum::<f64>();
             real.iter().zip(&c).filter_map(|(u, c)| Some((off(c.as_ref()?), (*u)?))).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1)
         });
+        // (light: a corner on a narrow bevel or in a groove that is gone here has a normal that would shade the whole triangle; then the original's
+        // normals a little inside it, or their mean, whichever comes closest to what the original shows all over the triangle)
+        let light = {
+            let c = s.mesh.corners(t);
+            let own = at.map(|x| normal_at(x)).map(|x| if x.dot(n) > 0.0 { x } else { n });
+            let real = PLACES.map(|w| {
+                let q = c[0] * w[0] + c[1] * w[1] + c[2] * w[2];
+                tree.closest_of(q, f64::INFINITY, |k| facing[k as usize].dot(n) > 0.5).map(normal_at).filter(|x| x.dot(n) > 0.0).unwrap_or(n)
+            });
+            let off = |v: &[Vec3; 3]| PLACES.iter().zip(&real).map(|(w, r)| 1.0 - (v[0] * w[0] + v[1] * w[1] + v[2] * w[2]).normalize_or_zero().dot(*r)).sum::<f64>();
+            let mean = real.iter().fold(Vec3::ZERO, |a, x| a + *x).normalize_or_zero();
+            let (inside, whole) = ([real[1], real[2], real[3]], [mean; 3]);
+            let (a, b, d) = (off(&own), off(&inside), off(&whole));
+            // (up to about 10 degrees off on the mean its own normals stay: a round surface keeps its smooth light)
+            if a <= 0.015 * PLACES.len() as f64 || (a <= b && a <= d) { None } else if b <= d { Some(inside) } else { Some(whole) }
+        };
         for (k, (tri, w, _)) in at.into_iter().enumerate() {
             let sv = s.mesh.triangle(t)[k] as usize;
             let point = s.mesh.uvs[sv][0] as u32;
@@ -939,6 +1000,7 @@ pub fn simplify_across_seams(m: &Mesh, o: &Options, shift: f64, picture: Option<
                 }
             };
             let uv = one.unwrap_or(uv);
+            let nn = light.map_or(nn, |l| l[k]);
             let key = (point, [nn.x.to_bits(), nn.y.to_bits(), nn.z.to_bits(), uv[0].to_bits(), uv[1].to_bits()]);
             let v = *have.entry(key).or_insert_with(|| {
                 out.positions.push(p);

@@ -1057,6 +1057,8 @@ impl Modell {
                     for ab in STUFEN_VORLAGE {
                         let mut o = geom::simplify::Options::new(4);
                         o.max_distance = ab;
+                        // (and nothing across the slots of a handguard)
+                        o.two_sided = true;
                         // (a piece that is gone is off by half of itself)
                         o.drop_below = 2.0 * ab;
                         let Ok(s) = geom::simplify::simplify_across_seams(&g, &o, 2.0 * ab, bild.as_ref()) else { break };
@@ -1130,7 +1132,7 @@ impl Modell {
                 let netz = |ix| MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: ix };
                 let voll = r.add_mesh(&netz(&z.ix)).map_err(e)?;
                 let mut lods: Vec<Lod> = Vec::new();
-                for (ix, unter) in &t.stufen {
+                for (ix, unter) in t.stufen.iter().filter(|_| !(ganz.is_some() && crate::flag("--waffen-voll"))) {
                     lods.push(Lod { mesh: Some(r.add_mesh_level(voll, &netz(ix)).map_err(e)?), below: *unter * massstab });
                 }
                 let weg = ganz.map_or(massstab, |g| laenge(&mut core::iter::once(t)) / g.max(1e-3));

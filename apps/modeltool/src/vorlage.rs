@@ -364,6 +364,8 @@ fn weniger(netze: &mut [CellMesh], stoffe: &[usize], farben: &[(usize, Vec<u8>)]
     let bei = |fehler: f64| -> Result<Vec<Mesh>, String> {
         let mut o = geom::simplify::Options::new(4);
         o.max_distance = fehler;
+        o.two_sided = true;
+        o.drop_below = 2.0 * fehler;
         let bild = |k: usize| farben.get(stoffe[k]).map(|(n, rgba)| geom::simplify::Picture { n: *n, rgba, alike: 32.0 });
         alt.iter().enumerate().map(|(k, m)| geom::simplify::simplify_across_seams(m, &o, 2.0 * fehler, bild(k).as_ref()).map(|s| s.mesh).map_err(|e| format!("{e:?}"))).collect()
     };

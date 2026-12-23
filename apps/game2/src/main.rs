@@ -63,6 +63,7 @@
 //   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
 //   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass; with
 //                                  --nur soldat_NAME --bench-detail beside a soldier with that weapon and at his eye
+//                                  (--waffen-voll: the weapons after J4FF's models without their levels of detail, to compare pictures)
 //                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
 //   game2 --fahrwerk NAME|alle     (military wave 3) how a wheeled vehicle ("jeep") drives, in numbers: bends, slalom, braking, obstacles, slopes,
 //                                  the heath under random keys, as Markdown (src/t_fahrwerk.rs); --masse FILE: with these data (a
