@@ -200,6 +200,12 @@ impl Griff {
     fn fahrt(g: &Greifbau, nah: f64) -> Griff {
         Griff { hoch: g.fahrt[0], weit: g.fahrt[1], dreh: if nah < 0.0 { -RECHTS } else { RECHTS } }
     }
+
+    /// the bare frame as it drives with it: along the vehicle, so that it passes between trees; where something stands ahead that it could take
+    /// it is across (`fahrt`)
+    fn leer(g: &Greifbau) -> Griff {
+        Griff { dreh: 0.0, ..Griff::fahrt(g, 0.0) }
+    }
 }
 
 /// a place on the way in the world: the middle of the frame's underside, its turn as the joint counts it plus the vehicle's yaw, how it leans
@@ -535,7 +541,7 @@ impl Gefecht {
     fn vor_dem_heber(&self, sim: &Simulation, k: usize) -> Option<usize> {
         let l = self.panzer[k].lage(sim);
         let g = self.panzer[k].bau.greifer.as_ref()?;
-        let h = self.heber(k).map_or(Griff::fahrt(g, 1.0), |h| h.griff);
+        let h = self.heber(k).map_or(Griff::leer(g), |h| h.griff);
         let mut best: Option<(f64, usize)> = None;
         for (n, a) in self.aufsaetze.alle.iter().enumerate() {
             if !matches!(a.halt, Halt::Steht { .. } | Halt::Fahrzeug { .. }) || self.aufsaetze.drauf(n).is_some() {
@@ -834,7 +840,8 @@ impl Gefecht {
         // ---- every one of them has its state
         for k in 0..self.panzer.len() {
             if let Some(g) = self.panzer[k].bau.greifer.as_ref().filter(|_| self.heber_nr(k).is_none()) {
-                self.aufsaetze.heber.push(Heber { k, griff: Griff::fahrt(g, 1.0), hand: false, hebel: 0, boden: false, lauf: None, fest: None, tempo: [0.0; 2], schloss: [0.0; 3], steht: None });
+                let griff = if self.vor_dem_heber(sim, k).is_some() { Griff::fahrt(g, 1.0) } else { Griff::leer(g) };
+                self.aufsaetze.heber.push(Heber { k, griff, hand: false, hebel: 0, boden: false, lauf: None, fest: None, tempo: [0.0; 2], schloss: [0.0; 3], steht: None });
             }
         }
         for i in 0..self.aufsaetze.heber.len() {
@@ -1060,12 +1067,13 @@ impl Gefecht {
                 will[2] = -clamp(b.seite, -1.0, 1.0);
             } else if faehrt {
                 // (down, in, across: as it is carried)
-                let mut z = Griff::fahrt(g, h.griff.dreh);
+                let davor = if n.is_none() { self.vor_dem_heber(sim, k) } else { None };
+                let mut z = if n.is_some() || davor.is_some() { Griff::fahrt(g, h.griff.dreh) } else { Griff::leer(g) };
                 z.hoch = g.fahrt[0] - crate::container::SORTEN[crate::container::CONTAINER].hoch + g.ueber(sorte);
                 if n.is_none() {
                     // (bare it rises by itself over what stands ahead that it could take)
                     let l = self.panzer[k].lage(sim);
-                    let oben = self.vor_dem_heber(sim, k).map(|m| &self.aufsaetze.alle[m]).map_or(0.0, |a| l.inverse_transform_point(a.lage.pos).y + g.ueber(a.sorte));
+                    let oben = davor.map(|m| &self.aufsaetze.alle[m]).map_or(0.0, |a| l.inverse_transform_point(a.lage.pos).y + g.ueber(a.sorte));
                     z.hoch = g.fahrt[0].max(oben + UEBER);
                 }
                 let nah = |x: f64| if x.abs() < 0.01 { 0.0 } else { clamp(3.0 * x, -1.0, 1.0) };

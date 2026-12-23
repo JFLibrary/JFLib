@@ -447,7 +447,8 @@ fn auf_dem_platz(c: &mut Ctx) -> Result<(), String> {
     // (and on the racks beside the containers)
     let viele = viele + if s.gefecht.as_ref().is_some_and(|g| !g.aufsaetze.alle.is_empty()) { crate::containerplatz::lasten() } else { 0 };
     let wo = |s: &Spiel| s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.lagen(&s.sim));
-    lauf(&mut s, 60, &NICHTS);
+    // (a loaded lorry settles on its springs first)
+    lauf(&mut s, 60 * 4, &NICHTS);
     let a = wo(&s);
     lauf(&mut s, 60 * 10, &NICHTS);
     let (weit, wer) = a.iter().zip(wo(&s)).map(|(a, b)| a.zip(b).map_or(99.0, |(a, b)| (a.pos - b.pos).length().max(1.0 - b.rot.rotate(Vec3::Y).y))).enumerate().fold((0.0, 0), |m, (k, w)| if w > m.0 { (w, k) } else { m });

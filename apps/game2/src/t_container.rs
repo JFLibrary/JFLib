@@ -1467,6 +1467,15 @@ fn heber_weg(c: &mut Ctx) -> Result<(), String> {
     ende(&mut s, 0);
     lauf(&mut s, 60 * 10, &NICHTS);
     c.check(matches!(halt(&s, n), Halt::Steht { .. }) && wo(&s, n).pos.y.abs() < 0.6, || format!("heber_weg: beim Tragen zerstört: {:?} bei {:?}", halt(&s, n), wo(&s, n).pos));
+    // ---- bare it goes between two trees five metres apart: its frame lies along it
+    let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+    let l = lage(&s);
+    for x in [-2.5, 2.5] {
+        let _ = s.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(0.15, 4.0, 0.15)), Iso::at(l.transform_point(Vec3::new(x, 4.0, 18.0)))).with_layers(game2_core::welt::EBENE_WELT, u32::MAX));
+    }
+    lauf(&mut s, 60 * 12, &Eingabe { vor: 1.0, ..NICHTS });
+    let weg = l.inverse_transform_point(lage(&s).pos).z;
+    c.check(weg > 28.0, || format!("heber_weg: zwischen zwei Bäumen kommt er {weg:.1} m weit: {}", ansage(&mut s)));
     Ok(())
 }
 
