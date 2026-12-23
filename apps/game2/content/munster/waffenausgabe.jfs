@@ -71,8 +71,9 @@ let tisch = fn(x0, x1, z0, z1, h, strebe) {
 tisch(-5.7, 5.7, -2.35, KAMMER ? -0.95 : -1.65, 0.96, KAMMER)
 tisch(-5.7, 5.7, 0.50, 1.90, 0.94, true)
 // ---- unter dem hinteren Tisch Kisten, am Ende ein Fass mit Sand
-for k in 0..7 {
-  let x = -4.95 + 1.62 * float(k)
+// (in der Kammer hat er Streben zwischen den Beinen: je eine Kiste in die Mitte seiner sechs Felder)
+for k in 0..(KAMMER ? 6 : 7) {
+  let x = KAMMER ? -4.667 + 1.8667 * float(k) : -4.95 + 1.62 * float(k)
   let h = k % 3 == 1 ? 0.30 : 0.42
   b.dazu(s, "kiste", "scheibe_oliv", kasten(x - 0.42, 0.075, -2.18, x + 0.42, 0.075 + h, -1.80, 0.008))
   b.dazu(s, "kiste beschlag", "stahl_dunkel", geom.merge(kasten(x - 0.30, 0.075 + 0.72 * h, -1.803, x - 0.22, 0.075 + 0.9 * h, -1.788, 0.002), kasten(x + 0.22, 0.075 + 0.72 * h, -1.803, x + 0.30, 0.075 + 0.9 * h, -1.788, 0.002),

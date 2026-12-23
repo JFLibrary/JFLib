@@ -20,7 +20,7 @@ use physics::math::{atan2, clamp, sincos, sqrt};
 use physics::{Filter, Simulation, Vec3};
 use base::rng::Pcg32;
 
-use crate::bauart::Gruppe;
+use crate::bauart::{Antrieb, Gruppe};
 use crate::beschuss::{beschuss, strahl, Anflug, Ausgang, Ziel};
 use crate::gefecht::weite;
 use crate::panzer::{im_rumpf, turm_iso, Auftrag, Panzer, FANG};
@@ -193,6 +193,11 @@ const REAKTION: f64 = 1.9;
 const FEHLER: f64 = 0.0065;
 /// what cannot turn standing (Werte::kreis) drives round at this speed where another turns on the spot (m/s)
 const KRIECHEN: f64 = 2.0;
+
+/// it turns standing: not a car, its wheels only turn it as they roll (fahrwerk.rs; its `kreis` says nothing)
+fn dreht_im_stand(p: &Panzer) -> bool {
+    p.bau.antrieb != Antrieb::Rad && p.bau.w.kreis == 0.0
+}
 
 /// what a crew is doing
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -711,11 +716,11 @@ impl Ki {
                 self.tun = Tun::Kaempft;
                 // (turning it would only take its gun off the target while that is laid; what cannot turn standing keeps still and
                 // leaves it to its turret)
-                let dreht = p.bau.w.kreis == 0.0 || p.bau.w.schwenk < core::f64::consts::PI;
+                let dreht = dreht_im_stand(p) || p.bau.w.schwenk < core::f64::consts::PI;
                 if dreht && w.abs() > 0.35 && (p.geladen() < 0.6 || w.abs() > 1.4) {
                     a.bremse = false;
                     a.seite = -clamp(1.5 * w, -0.7, 0.7);
-                    if p.bau.w.kreis > 0.0 {
+                    if !dreht_im_stand(p) {
                         a.vor = KRIECHEN / p.bau.w.vor;
                     }
                 }
@@ -778,7 +783,7 @@ impl Ki {
         let reise = (0.62 * p.bau.w.vor).min(if p.mast.is_some() { 14.0 } else { 9.5 });
         let tempo = (reise / (1.0 + 2.6 * biegt)).max(2.4) * clamp(1.25 - 1.3 * w.abs(), 0.0, 1.0);
         // (what cannot turn standing drives round instead)
-        let steht = p.bau.w.kreis == 0.0;
+        let steht = dreht_im_stand(p);
         let tempo = if steht { tempo } else { tempo.max(KRIECHEN) };
         let mut vor = if w.abs() > 0.95 && steht { 0.0 } else { tempo / p.bau.w.vor };
         if v > tempo + 1.5 {
@@ -831,8 +836,8 @@ impl Ki {
             self.wartet = 0.0;
         }
         a.vor = vor;
-        // ---- stuck on something
-        if !halt && vor > 0.12 && v < 0.35 {
+        // ---- stuck on something (also what only creeps round: a fast one does that with less of its throttle than others start with)
+        if !halt && vor > (0.8 * KRIECHEN / p.bau.w.vor).min(0.12) && v < 0.35 {
             self.klemmt += DT;
             if self.klemmt > 2.2 {
                 self.stecken(b, hier);

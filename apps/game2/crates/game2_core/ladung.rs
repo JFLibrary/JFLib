@@ -417,6 +417,10 @@ impl Ladung {
         sim.set_gravity_scale(k, 0.0);
         sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
         self.maske(sim, n, 0);
+        // (what he carries is nowhere in anybody's way, least of all in his own: it would push him back at every step)
+        if halt == Halt::Hand {
+            sim.set_layers(k, 0, 0);
+        }
     }
 
     /// what stands on this one, on that, and so on

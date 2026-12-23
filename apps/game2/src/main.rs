@@ -60,7 +60,8 @@
 //   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
 //                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
 //   game2 --fahrwerk NAME|alle     (military wave 3) how a wheeled vehicle ("jeep") drives, in numbers: bends, slalom, braking, obstacles, slopes,
-//                                  the heath under random keys, as Markdown (src/t_fahrwerk.rs)
+//                                  the heath under random keys, as Markdown (src/t_fahrwerk.rs); --masse FILE: with these data (a
+//                                  NAME_masse.jfs) instead of those built in
 //   game2 --mip-strom              (L1; L2, R2) Munster's vehicle textures only as large as they are seen (fuhrpark.rs MipStrom); off by
 //                                  default (docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher")
 //   game2 --kaskaden-takt A,B,C,D   (L1, a prototype) cascade k drawn every k-th number's frame (render3d's set_cascade_every)
@@ -159,6 +160,7 @@ mod t_fluss_bilder;
 mod t_anhaenger;
 mod t_tieflader;
 mod t_tieflader_bilder;
+mod t_tieflader_hof;
 mod t_sanitaet;
 mod t_sanitaet_bilder;
 mod t_c5;
@@ -303,9 +305,16 @@ pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
     ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud", "mast", "sanitaet"]),
-    ("luft", include_str!("../tests/check_luft.uis"), &["flug", "jet", "pegasus", "abwurf", "lasten", "c5", "ladung", "versorgung", "kran", "drohnenkisten", "drohnenflug"]),
+    ("luft", include_str!("../tests/check_luft.uis"), &["flug", "pegasus", "c5", "ladung", "versorgung", "kran", "drohnenkisten", "drohnenflug"]),
+    ("jet", include_str!("../tests/check_jet.uis"), &["jet"]),
+    ("abwurf", include_str!("../tests/check_abwurf.uis"), &["abwurf", "lasten"]),
     ("radar", include_str!("../tests/check_radar.uis"), &["kabine", "aufklaerung", "awacs", "luftlage", "fluss"]),
 ];
+
+/// `--teil NAME` of one group alone: only that one of its pieces (with --check it names a part of all the groups, TEILE)
+pub fn nur_teil() -> Option<String> {
+    arg("--teil").filter(|_| !flag("--check"))
+}
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -354,7 +363,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "awacs" => t_awacs::run(&mut c),
             "luftlage" => t_awacs::run_luftlage(&mut c),
             "anhaenger" => t_anhaenger::run(&mut c),
-            "tieflader" => t_tieflader::run(&mut c),
+            "tieflader" => {
+                t_tieflader::run(&mut c);
+                t_tieflader_hof::run(&mut c);
+            }
             "sanitaet" => t_sanitaet::run(&mut c),
             // (military wave 1) the home screen's choice, the places, the player's map
             "militaer" => t_militaer::run(&mut c),
@@ -396,6 +408,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
+        // (a group that checked nothing has not passed)
+        if c.checks == 0 && !c.skipped {
+            c.check(false, || String::from("nichts geprüft"));
+        }
         out(&format!("{:<10} {:>8} checks, {} failed{} ({} ms)\n", group, c.checks, c.failed, if c.skipped { ", skipped" } else { "" }, ms));
         checks += c.checks;
         failed += c.failed;

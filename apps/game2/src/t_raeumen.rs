@@ -43,7 +43,7 @@ fn art(name: &str) -> Result<Art, String> {
 pub fn run(c: &mut Ctx) {
     let g = crate::app::munster_gelaende();
     // (`--teil NAME`: only one of them, so that they can run side by side)
-    let teil = crate::arg("--teil");
+    let teil = crate::nur_teil();
     let mut lauf = |n: &str, f: &mut dyn FnMut(&mut Ctx) -> Result<(), String>| {
         if teil.as_deref().is_none_or(|t| t == n) {
             if let Err(e) = f(c) {

@@ -55,6 +55,8 @@ const OBEN: f64 = 0.85;
 const BREIT: f64 = 0.30;
 /// the turret goes out of their way by itself (rad/s)
 const WEG_DAVON: f64 = 0.9;
+/// so near to the edge it counts as there (rad)
+const AM_RAND: f64 = 1e-3;
 /// so long between two reports of a car the player is not in (s)
 const MELDEPAUSE: f64 = 14.0;
 
@@ -103,7 +105,8 @@ pub struct Mast {
     pub selbst: bool,
     /// where the car pointed a tick ago
     kurs: Option<f64>,
-    /// the crew's sweep: to the left or the right; whom it stays on (where the head looks then), for how long
+    /// the crew's sweep: about where (to the left of the car's bearing), to the left or the right; whom it stays on (where the head looks then), for how long
+    mitte: f64,
     links: bool,
     bleibt: Option<([f64; 2], f64)>,
     /// the vehicles in the picture: whose, for how long (s); from ZEIT on it is on the map
@@ -168,8 +171,12 @@ impl Panzer {
         let mut sagt = None;
         match hand {
             Hand::Niemand => {}
-            Hand::Besatzung(a) => m.gewollt = a.mast && (m.gewollt || !schnell),
+            Hand::Besatzung(a) => {
+                m.gewollt = a.mast.is_some() && (m.gewollt || !schnell);
+                m.mitte = a.mast.unwrap_or(0.0);
+            }
             Hand::Spieler(b) => {
+                m.mitte = 0.0;
                 if b.arbeit {
                     sagt = Some(if !m.gewollt && schnell {
                         "Zum Ausfahren des Masts langsamer fahren."
@@ -203,7 +210,7 @@ impl Panzer {
         let bau = self.bau.clone();
         let g = &bau.gelenke;
         // (not while the barrel is over it: the turret goes aside first)
-        let frei = t.sperrt.is_none_or(|[mitte, halb]| wrap_angle(self.turm - mitte).abs() >= halb - 1e-6);
+        let frei = t.sperrt.is_none_or(|[mitte, halb]| wrap_angle(self.turm - mitte).abs() >= halb - AM_RAND);
         let soll = if m.gewollt { if frei { g[t.hub].bis } else { self.gelenke[t.hub] } } else { g[t.hub].ruhe };
         self.gelenke[t.hub] = hin(self.gelenke[t.hub], soll, g[t.hub].tempo * DT);
         // (somebody at its screen: where he looks, level; else home)
@@ -228,10 +235,11 @@ impl Panzer {
         let Some([mitte, halb]) = self.bau.mast.and_then(|t| t.sperrt).filter(|_| self.mast_haelt()) else { return };
         let (a, n) = (wrap_angle(vorher - mitte), wrap_angle(self.turm - mitte));
         let seite = if a < 0.0 { -1.0 } else { 1.0 };
-        if a.abs() < halb - 1e-6 {
+        // (its stabilizer moves it by a hair on a slope: that is still at the edge, and from there it turns away again)
+        if a.abs() < halb - AM_RAND {
             (self.turm, self.turm_tempo) = (wrap_angle(mitte + hin(a, seite * halb, WEG_DAVON * DT)), 0.0);
         } else if n.abs() < halb {
-            (self.turm, self.turm_tempo) = (wrap_angle(mitte + seite * halb), 0.0);
+            (self.turm, self.turm_tempo) = (wrap_angle(mitte + seite * halb), if (n - a) * seite > 0.0 { self.turm_tempo } else { 0.0 });
         }
     }
 
@@ -277,9 +285,9 @@ impl Mast {
             }
             return;
         }
-        let ende = if self.links { SCHWENKT } else { -SCHWENKT };
+        let ende = wrap_angle(self.mitte + if self.links { SCHWENKT } else { -SCHWENKT });
         self.blick = zu(self.blick, [ende, -0.6 * GRAD], SCHWENK_TEMPO * DT);
-        if wrap_angle(self.blick[0] - ende).abs() < 1e-3 {
+        if wrap_angle(self.blick[0] - ende).abs() < 0.02 {
             self.links = !self.links;
         }
     }
