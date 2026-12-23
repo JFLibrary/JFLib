@@ -2432,8 +2432,8 @@ impl App for App2 {
                     CMD_TUER => self.stelle(w.welt(Vec3::new(4.15, 0.0, 1.6)), w.welt(Vec3::new(4.15, 1.4, 0.0))),
                     CMD_PANZER => {
                         let steht = self.spiel.as_ref().and_then(|s| s.gefecht.as_ref()).and_then(|g| {
-                            let mut alle = g.panzer.iter().filter(|p| p.bau.art.nr() == arg as usize % 100);
-                            let p = if arg < 100 { alle.next() } else { alle.next_back() }?;
+                            let mut alle = g.panzer.iter().filter(|p| p.bau.art.nr() == arg as usize % 1000);
+                            let p = if arg < 1000 { alle.next() } else { alle.next_back() }?;
                             Some((g.aufstellung[p.nr].1, p.bau.halb.x + if p.bau.art == Art::C5 { 2.1 } else { 1.6 }))
                         });
                         if let Some(((o, g), weit)) = steht {

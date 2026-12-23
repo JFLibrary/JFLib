@@ -14,7 +14,7 @@ key e
 wait 1200
 expect text:"Bison" exists
 expect text:"Hubarm: eingeklappt" exists
-expect text:"T: Hubarm ausklappen" exists
+expect text:"T: Hubarm ausklappen  ·  V: Seil der Winde einhängen" exists
 shot build/bison_aussen.png
 key f1
 wait 800
@@ -36,14 +36,15 @@ expect text:"klappt aus" exists
 wait 14000
 expect text:"Hubarm: unten" exists
 expect text:"Abstand" exists
-expect text:"m zurück" exists
+expect text:"Winkel" exists
+expect text:"passt" exists
 shot build/bison_hubarm.png
 key v
 wait 500
 expect text:"Noch zu weit weg: Weiter zurück." exists
 # ---- backwards up to it
 keydown s
-wait 2600
+wait 3100
 keyup s
 keydown space
 wait 1200
@@ -87,7 +88,7 @@ expect text:"Hubarm: eingeklappt" exists
 key v
 wait 700
 expect text:"Winde" exists
-expect text:"T: Seil aushängen" exists
+expect text:"V: Winde an  ·  T: Seil aushängen" exists
 key v
 wait 1200
 expect text:"zieht" exists
@@ -96,5 +97,6 @@ key v
 wait 500
 key t
 wait 500
-expect text:"T: Seil aushängen" missing
+expect text:"V: Winde an  ·  T: Seil aushängen" missing
+expect text:"hält" missing
 expect_nowarn
