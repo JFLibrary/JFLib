@@ -364,7 +364,7 @@ impl Gefecht {
                 }
             }
         }
-        let bleibt_dran = self.aufsaetze_hinstellen(sim, &bleibt);
+        let bleibt_dran = self.aufsaetze_hinstellen(sim, &bleibt, kampf);
         self.ladung.hinstellen(sim, |s| match s.halt {
             crate::ladung::Halt::Frei | crate::ladung::Halt::Hand | crate::ladung::Halt::Aufgebaut => kampf,
             crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Kran { wer: k } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
@@ -404,6 +404,7 @@ impl Gefecht {
             self.ki[i] = Ki::neu(i);
             self.faellt[i] = 0.0;
         }
+        self.aufsaetze_aufsitzen(sim);
         self.geschosse.clear();
         self.nebel.clear();
         self.wirbel.leeren();

@@ -35,6 +35,8 @@ pub struct Stand {
     pub braende: Vec<Brand>,
     /// pallets, boxes, drums (bild_ladung.rs)
     pub ladung: Vec<crate::bild_ladung::Lage>,
+    /// containers and flat racks (bild_container.rs)
+    pub container: crate::bild_container::Stand,
     /// which of them the player has in his hands
     pub traegt: Option<usize>,
     /// the small drones that are set up, their open boxes (bild_drohnen.rs)
@@ -53,7 +55,7 @@ pub struct Stand {
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), traegt: s.drohnen.traegt, drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s), wasser: crate::bild_wasser::Stand::von(s), takt: s.takt }
+        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), container: crate::bild_container::Stand::von(s), traegt: s.drohnen.traegt, drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s), wasser: crate::bild_wasser::Stand::von(s), takt: s.takt }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
@@ -62,6 +64,7 @@ impl Stand {
             *x = (y.0.lerp(x.0, k), y.1 + (x.1 - y.1) * k);
         }
         crate::bild_ladung::zwischen(&a.ladung, &mut out.ladung, k);
+        crate::bild_container::Stand::zwischen(&a.container, &mut out.container, k);
         crate::bild_ladung::zwischen(&a.wuerfe, &mut out.wuerfe, k);
         crate::bild_ladung::zwischen(&a.drohnen, &mut out.drohnen, k);
         out.schiessbahn = crate::bild_schiessbahn::Stand::zwischen(&a.schiessbahn, &b.schiessbahn, k);
@@ -133,6 +136,7 @@ pub struct Teile {
     weite: crate::bild_weite::Weite,
     krater: crate::bild_krater::Krater,
     ladung: crate::bild_ladung::Teile,
+    container: crate::bild_container::Teile,
     wuerfe: crate::bild_ladung::Teile,
     drohnen: crate::bild_ladung::Teile,
     schiessbahn: crate::bild_schiessbahn::Teile,
@@ -657,6 +661,10 @@ impl Teile {
             });
         }
         let ladung = crate::bild_ladung::Teile::neu(arten);
+        let container = crate::bild_container::Teile::neu(crate::bild_container::Modelle::neu(|n, halb| match h.gruppen(n, &[])? {
+            Some(mut g) => Ok(g.remove(0)),
+            None => crate::bild_ladung::ersatz(h.r, halb).map_err(fehler),
+        })?);
         let mut arten = Vec::new();
         for x in &game2_core::wurf::WUERFE {
             arten.push(match h.gruppen(&alloc::format!("munster_{}", x.datei), &[])? {
@@ -705,7 +713,7 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung, wuerfe, drohnen, schiessbahn, raeumen, wasser: Default::default(), takt: 0 })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung, container, wuerfe, drohnen, schiessbahn, raeumen, wasser: Default::default(), takt: 0 })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -763,6 +771,7 @@ impl Teile {
         self.flugplatz.setzen(s, auge)?;
         self.weite.setzen(s, auge)?;
         self.ladung.setzen(s, &st.ladung)?;
+        self.container.setzen(s, &st.container)?;
         self.wuerfe.setzen(s, &st.wuerfe)?;
         self.drohnen.setzen(s, &st.drohnen)?;
         self.schiessbahn.setzen(r, s, &st.schiessbahn)?;

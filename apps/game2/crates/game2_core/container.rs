@@ -149,6 +149,10 @@ pub struct Aufsatz {
     /// where it stands at the beginning
     pub start: (Vec3, f64),
     pub start_verzurrt: bool,
+    /// ... or on whose back
+    pub start_auf: Option<usize>,
+    /// it was just put there: what is on it is tied down with the next tick (`verzurrt`), it is locked onto the vehicle it begins on
+    pub(crate) frisch: bool,
     /// its walls, then its leaves, then what is in it; while it falls: one body
     koerper: Vec<BodyId>,
     /// the layer its bodies are in (EBENE_WELT: it stands; EBENE_DECK: on its way), 0: no bodies of its own
@@ -351,6 +355,8 @@ impl Aufsaetze {
             verzurrt: true,
             start: (ort, gier),
             start_verzurrt: true,
+            start_auf: None,
+            frisch: true,
             koerper: Vec::new(),
             ebene: 0,
             still: 0,
@@ -724,7 +730,7 @@ impl Aufsaetze {
             if weg[n] {
                 neu.dazu(sim, a.sorte, a.inhalt, a.start.0, a.start.1);
                 if let Some(x) = neu.alle.last_mut() {
-                    (x.verzurrt, x.start_verzurrt) = (a.start_verzurrt, a.start_verzurrt);
+                    (x.verzurrt, x.start_verzurrt, x.start_auf) = (a.start_verzurrt, a.start_verzurrt, a.start_auf);
                 }
             } else {
                 neu.alle.push(a);
@@ -834,6 +840,8 @@ impl Aufsatz {
         w.vec3(self.start.0);
         w.f64(self.start.1);
         w.bool(self.start_verzurrt);
+        w.u32(self.start_auf.map_or(u32::MAX, |k| k as u32));
+        w.bool(self.frisch);
         w.u32(self.still);
         iso(w, &self.alt);
         w.u32(self.stuetze.map_or(u32::MAX, |s| s.0 as u32));
@@ -844,6 +852,7 @@ impl Aufsatz {
         use crate::aufsatz_speicher::{lies_iso, zahlen};
         let (lage, fuesse, tueren) = (lies_iso(r)?, zahlen(r)?, zahlen::<2>(r)?);
         let (offen, verzurrt, ort, um, start_verzurrt) = (r.bool()?, r.bool()?, r.vec3()?, r.finite()?, r.bool()?);
+        let (start_auf, frisch) = (r.u32()?, r.bool()?);
         let (still, alt, stuetze, dort) = (r.u32()?, lies_iso(r)?, r.u32()?, lies_iso(r)?);
         Ok(Aufsatz {
             sorte,
@@ -856,6 +865,8 @@ impl Aufsatz {
             verzurrt,
             start: (ort, um),
             start_verzurrt,
+            start_auf: (start_auf != u32::MAX).then_some(start_auf as usize),
+            frisch,
             koerper: Vec::new(),
             ebene: 0,
             still,

@@ -1310,8 +1310,3 @@ impl Aufsaetze {
         self.heber.retain(|h| bleibt.get(h.k) == Some(&true));
     }
 }
-
-/// a turn about the upright, for the pictures: where the frame's long side points
-pub fn laengs(dreh: f64) -> [f64; 2] {
-    [sin(dreh), cos(dreh)]
-}

@@ -329,6 +329,14 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             kurz.insert(2, Griff::neu("B", "RS_drücken", if p.kran_haelt() { "einpacken" } else { "Stützen ausfahren" }));
             alle.push(kurz[2].clone());
         }
+        if let Some((wie, k, v)) = crate::container_hud::tasten(s, p) {
+            if wie.is_empty() {
+                kurz.splice(2..2, k);
+            } else {
+                (art, kurz) = (wie, k);
+            }
+            alle.extend(v);
+        }
         if p.raeumt() {
             alle.push(Griff::neu("V", "Y", "halten: Räumschnur"));
         }

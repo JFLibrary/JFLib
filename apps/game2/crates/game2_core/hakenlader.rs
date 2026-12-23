@@ -571,10 +571,11 @@ impl Gefecht {
     }
 
     /// (Gefecht::stellen) all back to their places but what stays on a vehicle that stays -> which stay
-    pub(crate) fn aufsaetze_hinstellen(&mut self, sim: &mut Simulation, bleibt: &[bool]) -> Vec<bool> {
+    pub(crate) fn aufsaetze_hinstellen(&mut self, sim: &mut Simulation, bleibt: &[bool], kampf: bool) -> Vec<bool> {
         let dran = |h: Halt| match h {
             Halt::Fahrzeug { k } | Halt::Haken { k } | Halt::Rahmen { k, .. } | Halt::Flugzeug { k, .. } => bleibt[k],
-            Halt::Steht { .. } | Halt::Frei => false,
+            // (in the fight they stand where they were put, as the loads do)
+            Halt::Steht { .. } | Halt::Frei => kampf,
         };
         let v: Vec<bool> = self.aufsaetze.alle.iter().map(|a| dran(a.halt)).collect();
         self.aufsaetze.haken.retain(|a| bleibt[a.k] && v[a.n]);
@@ -586,6 +587,41 @@ impl Gefecht {
         }
         self.aufsaetze.hinstellen(sim, |a| dran(a.halt));
         v
+    }
+
+    /// (after the vehicles) those that begin on one's back are locked onto it again
+    pub(crate) fn aufsaetze_aufsitzen(&mut self, sim: &mut Simulation) {
+        for n in 0..self.aufsaetze.alle.len() {
+            let a = &self.aufsaetze.alle[n];
+            if let Some(k) = a.start_auf.filter(|_| a.frisch && matches!(a.halt, Halt::Steht { .. })) {
+                self.aufsitzen(sim, n, k);
+            }
+        }
+    }
+
+    fn aufsitzen(&mut self, sim: &mut Simulation, n: usize, k: usize) {
+        let Some((p, [y, z])) = self.panzer.get(k).and_then(|p| p.bau.auflage.map(|a| (p, a))) else { return };
+        if p.zerstoert() || self.aufsaetze.auf_fahrzeug(k).is_some() {
+            return;
+        }
+        self.aufsaetze.alle[n].lage = p.lage(sim).mul(&Iso::at(Vec3::new(0.0, y, z)));
+        self.aufsaetze.verriegeln(sim, n, Halt::Fahrzeug { k });
+        self.last_setzen(sim, k);
+    }
+
+    /// what stands on a rack that was just put there is tied down, before it can slide
+    fn frische_verzurren(&mut self, sim: &mut Simulation) {
+        for n in 0..self.aufsaetze.alle.len() {
+            let a = &mut self.aufsaetze.alle[n];
+            if !core::mem::replace(&mut a.frisch, false) || !a.verzurrt {
+                continue;
+            }
+            let (l, s, h) = (a.lage, a.art(), a.halt);
+            self.ladung.auf_den_aufsatz(sim, n, &l, s);
+            if let Halt::Fahrzeug { k } = h {
+                self.last_setzen(sim, k);
+            }
+        }
     }
 
     /// the lorry's weight and shape with what is locked on it, or without
@@ -626,9 +662,8 @@ impl Gefecht {
         let sitz = p.lage(sim).mul(&Iso::at(Vec3::new(0.0, y, z)));
         // (put down well above it, so that it stands on nothing; then locked)
         let n = self.aufsaetze.dazu(sim, sorte, inhalt, sitz.pos + Vec3::Y * 60.0, crate::container::gier(sitz.rot));
-        self.aufsaetze.alle[n].lage = sitz;
-        self.aufsaetze.verriegeln(sim, n, Halt::Fahrzeug { k });
-        self.last_setzen(sim, k);
+        self.aufsaetze.alle[n].start_auf = Some(k);
+        self.aufsitzen(sim, n, k);
         Some(n)
     }
 
@@ -686,6 +721,9 @@ impl Gefecht {
     pub(crate) fn haken_tick(&mut self, sim: &mut Simulation, befehl: Option<&Befehl>) {
         for p in self.panzer.iter_mut().filter(|p| p.belegt) {
             p.belegt = false;
+        }
+        if self.aufsaetze.alle.iter().any(|a| a.frisch) {
+            self.frische_verzurren(sim);
         }
         // ---- the driver's other key: turn round; at rest: tie down or loosen what is on a rack
         if let Some(b) = befehl.filter(|_| self.panzer.get(self.mein).is_some_and(|p| p.bau.hakenarm.is_some() && !p.zerstoert())) {
