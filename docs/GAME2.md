@@ -6121,7 +6121,8 @@ unverzurrt rutschen sie beim Ankippen herunter. Davor warnen die Anzeige und die
 **Der Containerheber** (`containerheber*.jfs`, `containerheber.rs`): zwei Achsen, beide gelenkt, Teleskoparm, 24 t. Quer vor den Container fahren, V: Der Rahmen geht darüber,
 verriegelt in den vier Ecken (bei der Pritsche greifen vier Arme unter ihren Rand), hebt, dreht und holt ihn heran. V setzt ihn ab: auf den Boden, auf einen LKW oder obenauf,
 je nachdem, was davor steht; 1 heißt immer auf den Boden. B gibt den Rahmen von Hand: W, S heben und senken (1) oder aus- und einfahren (2), A, D drehen. Er prüft vorher den
-ganzen Weg: Reichweite, Abstand zu den eigenen Rädern und dass der Arm nicht auf den eigenen Rahmen kommt.
+ganzen Weg: Reichweite, Abstand zu den eigenen Rädern und dass der Arm nicht auf den eigenen Rahmen kommt. Leer fährt er mit dem Rahmen längs vor sich; vor einer Wand oder
+einem Fahrzeug hält er damit an, Bäume drückt er um wie jedes andere Fahrzeug.
 
 **Wer sie sonst nimmt** (`aufsatz_kran.rs`): Die drei Kranwagen schlagen sie an wie jede Last. Über einem Sitz, also Container-LKW, Tieflader oder einem anderen Container, führen
 ihn die Halteseile an seinen Platz; beim Lösen verriegelt er dort. Auf dem Boden steht er danach waagerecht auf seinen Füßen. In die Laderäume fährt der Container-LKW, soweit
@@ -6135,3 +6136,12 @@ Hänge bis 5 Grad in alle Richtungen, gefahren, jederzeit angehalten und umgekeh
 Spielstände mitten im Ablauf; für den Heber dasselbe, dazu Stapeln, auf den Wagen und herunter, von Hand, Balken und Wände; kein Sprung zwischen zwei Takten; der Platz auf seinem
 echten Boden, Absetzen auf der Heide; Kran, Tieflader, Laderäume. Beide Fahrzeuge stehen in `hud` in jedem Zustand, dazu das Fensterskript `container` und die Bilder
 `--munster-bilder DIR --nur container`. Einundzwanzig absichtliche Fehler in einer Kopie des Kerns, jeder gefunden (fünf davon erst, nachdem die Prüfungen nachgeschärft waren).
+
+**Gemessen** (RTX 2070 SUPER, 1920 x 1080, dieselbe Welt einmal ohne und einmal mit den Fahrzeugen und Containern): am Hof 6,5 und 6,7 ms, in der Kaserne vom Tor nach Osten,
+wo man den Ladehof sieht, 5,6 und 6,45 ms, auf der Heide und im Gefecht kein Unterschied über dem Rauschen. Auf der Grafikkarte rund 45 MB mehr (Netze 31 MB, Texturen 14 MB).
+Ein Takt mit laufendem Heber 0,04 ms, was die Anzeige fragt höchstens 0,16 ms (beides im Prüfbau ohne Optimierung). Die Prüfsumme eines festen Ablaufs (auf, fahren, ab, heben,
+stapeln) ist unter Windows und Linux gleich.
+
+**Offen**: Ein beladener Wagen sinkt beim Loslassen knapp 15 mm ein. Wer mit dem Heber eine halbe Minute mit Vollgas gegen einen Balken drückt, schiebt sich langsam darunter
+durch. Mit einer Last am Rahmen ist nur vorwärts langsam, rückwärts nicht. Im Laderaum eines Flugzeugs wird nicht abgesetzt, nur hinein- und hinausgefahren. Auf der Betonstraße 4
+kommt der Container-LKW am Ende die steile Böschung nicht hinauf.
