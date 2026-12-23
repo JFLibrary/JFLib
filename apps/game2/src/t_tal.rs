@@ -22,7 +22,7 @@ use physics::{Filter, Simulation, Vec3};
 use crate::Ctx;
 
 /// the sum of the valley as it is meant to be (a change of tal.rs, of the heights or of land.bin changes it: look at the pictures, then here)
-const SUMME: u64 = 0xe5bf_f286_1d00_94b5;
+const SUMME: u64 = 0x4dbb_9d15_24cf_c77a;
 
 fn in_zelle(x: f64, z: f64, rand: f64) -> bool {
     ZELLEN.iter().any(|k| x > k[0] - rand && z > k[1] - rand && x < k[2] + rand && z < k[3] + rand)
@@ -158,6 +158,100 @@ fn strassen(c: &mut Ctx, t: &Arc<Tal>, g: &Gelaende, sim: &Simulation) {
         z += 3.0;
     }
     c.check(n > 1000 && weit < 0.03, || format!("Schotter: {n} Strahlen, {weit:.3} m neben dem Bett"));
+    // ---- the drawn ground in the cells, metre by metre: under every roadway and the pond, level with the meadows up to their kerbs
+    let (mut strasse, mut teich, mut tief, mut keil, mut n) = (0u32, 0u32, 0u32, 0u32, [0u32; 4]);
+    let mut wo = None;
+    for q in &tal::ZELLEN[..2] {
+        for z in q[1] as i64..q[3] as i64 {
+            for x in q[0] as i64..q[2] as i64 {
+                let (fx, fz) = (x as f64, z as f64);
+                let d = || t.bild(0, x, z).h as f64 - g.hoehe(fx, fz);
+                match t.werk.stadt(fx, fz) {
+                    Some(tal::FAHRBAHN) => {
+                        n[0] += 1;
+                        if d() > -0.13 {
+                            strasse += 1;
+                            wo.get_or_insert((x, z));
+                        }
+                    }
+                    // (behind a quay wall the ground under the paving goes down with the bed)
+                    Some(tal::GEBAUT) if fz > g.stadtufer[0] && fz < g.stadtufer[1] => {
+                        let rund = |a: u8| (-1..=1).any(|k| (-1..=1).any(|i| t.werk.stadt(fx + i as f64, fz + k as f64) == Some(a)));
+                        if rund(tal::FLUSS) && !rund(tal::LAND) && !rund(tal::FELD) {
+                            (n[3], keil) = (n[3] + 1, keil + (d() > -5.0) as u32);
+                        }
+                    }
+                    Some(tal::FLUSS) if fx > 440.0 && fz < -390.0 => (n[1], teich) = (n[1] + 1, teich + (d() > -2.0) as u32),
+                    Some(tal::LAND | tal::FELD) if fz > g.stadtufer[0] + 4.0 => (n[2], tief) = (n[2] + 1, tief + (d() < -0.04) as u32),
+                    _ => {}
+                }
+            }
+        }
+    }
+    c.note(&format!("das Bild in den Zellen: {} Fahrbahn, {} Teich, {} Wiese und Feld, davon {tief} tiefer", n[0], n[1], n[2]));
+    c.check(n[0] > 40_000 && strasse == 0, || format!("der Boden des Tals steht an {strasse} Stellen aus einer Fahrbahn, zuerst bei {wo:?}"));
+    c.check(n[1] > 2000 && teich == 0, || format!("der Boden des Tals steht an {teich} Stellen im Teich"));
+    c.check(n[3] > 200 && keil == 0, || format!("vor {keil} Stellen von {} der Ufermauern steht ein Keil", n[3]));
+    c.check(tief < 1500, || format!("die Wiesen liegen an {tief} Stellen zu tief"));
+    // ---- the castle's forecourt is cut into the hill (14 m high; the ground there would be up to 18.6): nothing of the valley in it
+    let (mut n, mut hoch) = (0u32, 0u32);
+    for z in -313..-303i64 {
+        for x in 367..419i64 {
+            n += 1;
+            let bild = (0..4u32).any(|l| {
+                let ecke = |v: i64, d: i64| ((v >> l) + d) << l;
+                [(0, 0), (1, 0), (0, 1), (1, 1)].iter().any(|d| (367..419).contains(&ecke(x, d.0)) && (-313..-303).contains(&ecke(z, d.1)) && t.bild(l, ecke(x, d.0), ecke(z, d.1)).h > 13.5)
+            });
+            hoch += (bild || herab(sim, x as f64 + 0.3, z as f64 + 0.3).is_none_or(|y| y > 13.5)) as u32;
+        }
+    }
+    c.check(n == 520 && hoch == 0, || format!("auf dem Vorplatz des Schlosses liegt an {hoch} Stellen von {n} das Tal"));
+    // ---- the town's own ballast lies at the line's height: nothing of the valley over it, near or far, in the picture or underfoot
+    let (mut n, mut hoch, mut im_weg) = (0u32, 0u32, 0u32);
+    let mut z = tal::PORTAL_Z[0].0 - 6.0;
+    while z < 254.0 {
+        let (x, soll) = t.werk.gleis(z);
+        // (in the mouth: from under its vault, on the valley's own ballast; at its sides the picture may rise behind the lining)
+        let mund = z < tal::PORTAL_Z[0].0 + 4.0;
+        for q in if mund { [-2.0, -1.0, 0.0, 2.0, 4.0] } else { [-3.8, -2.0, 0.0, 2.0, 4.8] } {
+            n += 1;
+            let hoechstens = if mund { 0.03 } else { -0.1 };
+            im_weg += sim.world().ray_cast(Vec3::new(x + q, soll + 2.0, z), Vec3::new(0.0, -1.0, 0.0), 20.0, &Filter::mask(EBENE_WELT)).is_none_or(|(_, h)| h.point.y > soll + hoechstens) as u32;
+            for l in 0..if mund { 1 } else if z < tal::PORTAL_Z[0].0 + 8.0 { 3 } else { 4u32 } {
+                let ecke = |v: f64, d: i64| ((((v + 4096.0) as i64 - 4096) >> l) + d) << l;
+                hoch += [(0, 0), (1, 0), (0, 1), (1, 1)].iter().any(|d| t.bild(l, ecke(x + q, d.0), ecke(z, d.1)).h as f64 > soll - 0.02) as u32;
+            }
+        }
+        z += 3.0;
+    }
+    c.check(n > 1000 && hoch == 0 && im_weg == 0, || format!("über dem Schotter der Stadt: {n} Stellen, das Tal ist {hoch} mal im Bild und {im_weg} mal im Weg"));
+    // (the southern mouth: the valley's own ballast)
+    let mut mund = 0u32;
+    let mut z = tal::PORTAL_Z[1].0 - 9.0;
+    while z < tal::PORTAL_Z[1].0 + 6.5 {
+        let (x, soll) = t.werk.gleis(z);
+        // (within the arch; before the wall from pillar to pillar and a little beyond, where the cutting's slope begins)
+        for q in if z < tal::PORTAL_Z[1].0 { [-8.5, 0.0, 2.0, 8.5] } else { [-2.0, 0.0, 2.0, 4.0] } {
+            mund += (t.bild(0, (x + q + 4096.0) as i64 - 4096, z as i64).h as f64 > soll + if q.abs() > 5.0 { 0.9 } else { -0.02 }) as u32;
+        }
+        z += 1.0;
+    }
+    c.check(mund == 0, || format!("im Mund des südlichen Tunnels steht an {mund} Stellen Gras"));
+    // ---- and over the tunnel, where the town has none, it is the ground
+    let (mut n, mut weit) = (0u32, 0.0f64);
+    let mut z = -508.0;
+    while z < tal::PORTAL_Z[0].0 - 10.0 {
+        let (x, _) = t.werk.gleis(z);
+        for q in [-4.0, -1.0, 2.0, 4.5] {
+            if t.werk.ueber_tunnel(x + q, z) {
+                n += 1;
+                // (a trunk's top or the portal's wall may stand on it)
+                weit = weit.max(herab(sim, x + q, z).map_or(99.0, |y| t.hoehe(x + q, z) - y));
+            }
+        }
+        z += 3.0;
+    }
+    c.check(n > 60 && weit < 0.01, || format!("über dem Tunnel: {n} Stellen, der Boden {weit:.3} m daneben"));
     let kies = t.baender().iter().filter(|b| b.stoff == Bandstoff::Kies).count();
     c.check(kies >= 3, || format!("nur {kies} Bänder der Straßen"));
 }
@@ -183,6 +277,15 @@ fn fluss(c: &mut Ctx, t: &Arc<Tal>, g: &Gelaende, sim: &Simulation) {
         z += 4.0;
     }
     c.check(n > 400 && nass == 0, || format!("an {nass} Stellen ist der Fluss zu flach"));
+    // (and in the picture, metre by metre through the town and past the ends of its walls)
+    let mut heraus = 0;
+    for z in ua as i64 - 20..ub as i64 + 20 {
+        let (x, halb, _) = t.werk.fluss(z as f64);
+        for q in [-0.7, -0.3, 0.0, 0.3, 0.7] {
+            heraus += (t.bild(0, (x + q * halb + 4096.0) as i64 - 4096, z).h as f64 > g.wasser(z as f64) - 0.4) as u32;
+        }
+    }
+    c.check(heraus == 0, || format!("an {heraus} Stellen steht Boden aus dem Fluss"));
     c.check(trocken * 50 < n, || format!("an {trocken} Stellen von {n} steht das Ufer unter Wasser"));
     // (a sphere rolled towards the river stops at its edge)
     let (x, halb, _) = t.werk.fluss(700.0);
