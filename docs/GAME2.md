@@ -6042,7 +6042,8 @@ sitzen an der Wanne (`NEBEL_AN = "wanne"`): Die Salve dreht sich nicht mit der W
 - **B** fährt ihn aus und ein, an jedem Platz (am Pad das Steuerkreuz zur Seite). Hinaus geht er nur bis Schritt; solange er draußen ist, fährt der Wagen höchstens
   1,4 m/s, was auch das Pedal sagt, und die Anzeige sagt, warum.
 - Das MG kommt an den Rohren nicht vorbei: Steht es darüber, dreht die Station erst zur Seite, danach bleibt sie davor stehen (`Technik::sperrt`, aus Rohrlänge und
-  Ort des Mastes gerechnet).
+  Ort des Mastes gerechnet). Ist der Mast
+  eingefahren, hebt sich das Rohr über dem Kopf, den Luken und den Kästen auf dem Dach (`schussfeld.txt`).
 - **Durch den Kopf** (F4): die Maus dreht ihn ganz herum, um so viel langsamer, wie das Bild näher ist (2-, 6-, 14-fach, Mausrad). Er bleibt auf seiner Richtung und
   waagerecht, während der Wagen unter ihm fährt. Unter dem Kreuz stehen Entfernung, Vergrößerung und Bildart, am Rand die Höhe des Masts.
 - **N** schaltet das Wärmebild ein: Fahrzeuge, Motoren und Einschläge hell, Himmel und Gelände grau (`szene.rs` `waermebild`, `bild_panzer.rs`). Damit wird ein Fahrzeug
