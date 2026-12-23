@@ -125,7 +125,8 @@ pub fn run(c: &mut Ctx) {
     let mut alle = || -> Result<(), String> {
         // (the helicopters: t_flug.rs)
         // (what is pulled does not drive: t_anhaenger.rs)
-        for b in bau.iter().filter(|b| b.antrieb != Antrieb::Luft && b.gezogen.is_none() && dabei(b)) {
+        // (nor does a boat, on land: t_faltbruecke.rs)
+        for b in bau.iter().filter(|b| b.antrieb != Antrieb::Luft && b.gezogen.is_none() && !b.art.boot() && dabei(b)) {
             if crate::flag("--alles") {
                 c.shown = 0;
             }

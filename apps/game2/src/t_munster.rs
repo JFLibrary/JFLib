@@ -171,14 +171,16 @@ fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     lauf(s, 90, &Eingabe::default());
     let g = s.gefecht.as_ref().ok_or("aufstellung")?;
     c.check(g.panzer.len() >= Art::ALLE.len(), || format!("es stehen {} von {} da", g.panzer.len(), Art::ALLE.len()));
-    for (i, p) in g.panzer.iter().enumerate() {
+    // (a bay of a ribbon bridge lies on its lorry: t_faltbruecke.rs)
+    let steht = |p: &game2_core::panzer::Panzer| !p.bau.antriebslos();
+    for (i, p) in g.panzer.iter().enumerate().filter(|x| steht(x.1)) {
         let l = p.lage(&s.sim);
         let n = p.bau.art.name();
         let soll = g.aufstellung[i].1 .0;
         let hof = soll.x >= HOF[0] && soll.z >= HOF[1];
         let ab = (l.pos - Vec3::new(soll.x, if hof { LAGER_Y } else { l.pos.y }, soll.z)).length();
         c.check(ab < 0.25, || format!("{n} steht {ab:.2} m neben seinem Platz"));
-        for q in &g.panzer[..i] {
+        for q in g.panzer[..i].iter().filter(|q| steht(q)) {
             let d = (q.lage(&s.sim).pos - l.pos).length();
             c.check(d > 6.0, || format!("{n} und {} stehen {d:.1} m auseinander", q.bau.art.name()));
         }

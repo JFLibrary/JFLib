@@ -56,8 +56,7 @@ let INSASSEN = [[0.540, 1.770, 1.850, 0], [-0.540, 1.770, 1.850, 0]]
 let FAHRERSICHT = "kabine"
 let SEHSCHLITZ = [0.540, 2.550, 1.920]
 
-// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
-let HAKEN = [0.0, 0.960, -4.530]
+// (kein HAKEN: über der Anhängerkupplung liegt das Glied, und über das Heck gleitet es hinaus)
 
 // ---- wo der gefaltete Ponton liegt: die Mitte seiner Unterseite auf den Rollen, dazu z der letzten Rolle, über die er hinausgleitet und kippt.  Frei ist
 // ein Kasten von 6,80 m Länge, 3,15 m Breite und 2,25 m Höhe: er beginnt bei z = 0,41 vor den Anschlägen und steht hinten 1,25 m über das Gestell hinaus

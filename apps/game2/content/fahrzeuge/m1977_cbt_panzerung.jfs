@@ -31,6 +31,8 @@ let KOERPER = [
   // ---- der Leiterrahmen mit Getriebe und Wellen, darauf der Hilfsrahmen und die Palette, vorn ihr hoher Rahmen mit dem Hakenarm
   {gruppe: "wanne", art: "zy", von: -0.425, bis: 0.425, punkte: [[-4.850, 0.860], [3.760, 0.860], [3.760, 1.120], [-4.850, 1.120]],
    platten: ["Rahmen", "Rahmen", "Rahmen", "Heckträger"], dicke: [4, 4, 4, 8], seite: 8, seitenname: "Rahmen"},
+  {gruppe: "wanne", art: "zy", von: -0.250, bis: 0.250, punkte: [[-0.340, 0.640], [1.210, 0.640], [1.210, 0.860], [-0.340, 0.860]],
+   platten: ["Getriebegehäuse", "Getriebegehäuse", "Getriebegehäuse", "Getriebegehäuse"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Getriebegehäuse"},
   {gruppe: "wanne", art: "zy", von: -0.425, bis: 0.425, punkte: [[3.760, 0.860], [3.950, 0.800], [4.460, 0.800], [4.460, 1.040], [3.800, 1.120], [3.760, 1.120]],
    platten: ["Rahmen", "Rahmen", "Rahmen", "Rahmen", "Rahmen", "Rahmen"], dicke: [4, 4, 8, 4, 4, 4], seite: 8, seitenname: "Rahmen"},
   {gruppe: "wanne", art: "zy", von: -0.620, bis: 0.620, punkte: [[-4.740, 1.120], [0.780, 1.120], [0.780, 1.300], [0.500, 1.630], [-4.740, 1.630]],

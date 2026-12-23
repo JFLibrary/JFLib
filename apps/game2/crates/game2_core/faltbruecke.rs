@@ -1050,7 +1050,7 @@ pub struct Zug {
 /// on the paved bank's northern end: one behind the other west of the lane, side by side east of it; the boats below the ramp
 pub const ZUEGE: [Zug; 2] = [
     Zug { laster: Art::M1977Cbt, glied: Art::Irb, boot: Art::M30Beb, plaetze: [[833.0, 499.5], [820.0, 499.5], [807.0, 499.5]], anleger: 558.0 },
-    Zug { laster: Art::KrazPmp, glied: Art::Pmp, boot: Art::Bmk130, plaetze: [[875.0, 499.5], [875.0, 505.5], [875.0, 511.5]], anleger: 571.0 },
+    Zug { laster: Art::KrazPmp, glied: Art::Pmp, boot: Art::Bmk130, plaetze: [[875.0, 499.2], [875.0, 505.5], [875.0, 511.8]], anleger: 571.0 },
 ];
 
 /// a boat's place at the near bank: as near as it floats (x)
