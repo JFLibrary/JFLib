@@ -93,6 +93,9 @@ pub mod flugplatz;
 pub mod jet;
 pub mod fracht;
 pub mod ladung;
+pub mod kran;
+pub mod drohnenflug;
+pub mod drohnenkiste;
 pub(crate) mod aufsatz_speicher;
 pub mod container;
 pub mod containerheber;
@@ -100,6 +103,8 @@ pub mod hakenlader;
 pub mod zylinder;
 pub mod fallschirm;
 pub mod fernglas;
+/// (Munster) a scout car's observation head on its mast
+pub mod mast;
 pub mod fahrwerk;
 /// (Munster) what the Pegasus finds: directions, finds, the desks
 pub mod aufklaerung;
@@ -108,6 +113,11 @@ pub mod pegasus;
 /// (Munster) the flying radar E-3A: its cabin, its ears, its radar
 pub mod awacs;
 pub mod gefecht;
+/// (Munster, water) the river, the test ditch, the paved place on the bank; what water does to a body
+pub mod fluss;
+pub mod wasser;
+/// (Munster, water) vehicles that wade, flood and sink; the player who swims
+pub mod waten;
 /// (Munster) the smoke that hides: the clouds of the smoke grenades, for the crews' eyes and for the picture
 pub mod nebel;
 pub mod handwaffen;
@@ -137,6 +147,8 @@ pub mod wurf;
 pub mod minen;
 pub mod raeumbahn;
 pub mod raeumschnur;
+/// (Munster) the low-loader: its deck, its ramps, what is tied down on it, its winches
+pub mod tieflader;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

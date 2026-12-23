@@ -685,6 +685,24 @@ const STAPLER: Werte = Werte {
     ..JEEP
 };
 
+/// (the heavy transporter, tieflader.rs) a tractor of eight driven wheels with what lies on its saddle by itself: 500 kW before 28 t
+const SLT_MAMMUT: Werte = Werte {
+    masse: 28_000.0,
+    vor: 24.7,
+    zurueck: 5.0,
+    anzug: 2.7,
+    kraft: 17.9,
+    drehzahl: [600.0, 2100.0],
+    waffen: &[],
+    ..JEEP
+};
+
+/// its low-loader: seven axles under a deck for one tank or several smaller vehicles
+const SLT_TIEFLADER: Werte = Werte {
+    masse: 28_000.0,
+    ..VERSORGUNGSANHAENGER
+};
+
 /// a trailer for supplies (anhaenger.rs, ladung.rs): it only rolls, nobody turns it by hand
 const VERSORGUNGSANHAENGER: Werte = Werte {
     masse: 4_900.0,
@@ -861,6 +879,9 @@ const M_SHORAD: Werte = Werte { masse: 20_500.0, vor: 26.9, zurueck: 6.0, anzug:
 /// the small French scout car: low, light, quick
 const VBL: Werte = Werte { masse: 3_600.0, vor: 26.4, anzug: 3.6, kraft: 21.0, drehzahl: [750.0, 4000.0], waffen: &[M2_127], ..HMMWV };
 
+/// the German scout car: low and wide, quick, the machine gun on a station fired from inside, behind it the observation head on its mast (mast.rs)
+const FENNEK: Werte = Werte { masse: 10_300.0, vor: 31.9, zurueck: 7.5, anzug: 3.6, kraft: 17.2, drehzahl: [700.0, 2800.0], turm_tempo: 70.0 * GRAD, turm_auf: 4.0, rohr_tempo: 45.0 * GRAD, rohr_auf: 3.0, rohr: [-15.0 * GRAD, 55.0 * GRAD], stabil: Stabil::Ganz, zoom: [1.5, 4.0, 10.0], zoom_tempo: [0.55, 0.22, 0.08], rechner: true, waffen: &[M2_127], loescher: 1, ..HMMWV };
+
 /// a howitzer on a lorry's bed: it only swings a little to each side, the lorry turns for the rest, its spade goes down when it stands
 const CAESAR: Werte = Werte { masse: 17_700.0, vor: 25.0, zurueck: 5.0, anzug: 2.5, kraft: 14.0, drehzahl: [600.0, 2300.0], schwenk: 17.0 * GRAD, turm_tempo: 8.0 * GRAD, rohr_tempo: 8.0 * GRAD, rohr: [0.0, 66.0 * GRAD], waffen: &[CAESAR_155], gurt: 0, mg_vorrat: 0, ..PZH_2000 };
 
@@ -900,6 +921,73 @@ const UH_60M: Werte = Werte { masse: 8_000.0, vor: 81.7, zurueck: 15.0, anzug: 6
 /// the Russian ones: round, heavy, slower than the western transports (the rocket pods are only to look at)
 const MI_8: Werte = Werte { masse: 10_500.0, vor: 69.4, zurueck: 13.0, anzug: 5.0, kraft: 9.5, wenden: 0.80, ..NH90 };
 
+/// (military round 3) the cranes on three and on two axles: lighter, livelier
+const KRAN_MITTEL: Werte = Werte { masse: 29_000.0, vor: 21.0, anzug: 2.1, kraft: 10.0, turm_tempo: 12.0 * GRAD, rohr_tempo: 5.5 * GRAD, rohr: [0.0, 80.0 * GRAD], drehzahl: [600.0, 2100.0], ..KRANWAGEN };
+const KRAN_LEICHT: Werte = Werte { masse: 16_100.0, vor: 22.0, anzug: 2.4, kraft: 11.0, turm_tempo: 15.0 * GRAD, rohr_tempo: 6.5 * GRAD, rohr: [0.0, 78.0 * GRAD], drehzahl: [600.0, 2300.0], ..KRANWAGEN };
+
+/// (military round 3) the crane on four axles: heavy, slow to start; what its crane does is in its own file (KRAN) and in kran.rs
+const KRANWAGEN: Werte = Werte {
+    masse: 44_000.0,
+    vor: 20.0,
+    zurueck: 4.0,
+    anzug: 1.7,
+    kraft: 9.4,
+    drehzahl: [600.0, 1900.0],
+    turm_tempo: 10.0 * GRAD,
+    rohr_tempo: 4.5 * GRAD,
+    rohr: [0.0, 82.0 * GRAD],
+    zoom: [1.0; 3],
+    zoom_tempo: [1.0; 3],
+    waffen: &[],
+    gurt: 0,
+    mg_vorrat: 0,
+    ..LKW_HX
+};
+
+/// four turboprops, a hold for light vehicles
+const C130J: Werte = Werte { masse: 60_000.0, vor: 180.0, anzug: 2.6, ..A400M };
+
+/// two turboprops, a low hold: no vehicle goes in
+const AN26: Werte = Werte { masse: 21_000.0, vor: 145.0, anzug: 2.4, drehzahl: [500.0, 860.0], ..A400M };
+
+/// two engines, a delta wing with canards: a gun, two and four missiles against what flies, four bombs
+const RAFALE: Werte = Werte { masse: 15_500.0, vor: 395.0, anzug: 9.0, waffen: &[NEXTER_30, MICA, METEOR, LENKBOMBE], ..EUROFIGHTER };
+
+/// four jet engines, a hold 20 m long: 47 t
+const IL_76MD: Werte = Werte { masse: 110_000.0, vor: 230.0, anzug: 3.0, ..C5 };
+
+/// two engines set wide apart, ten stores
+const SU_35S: Werte = Werte { masse: 25_300.0, vor: 400.0, anzug: 9.0, waffen: &[GSCH_30, R_73, R_77, LENKBOMBE], ..EUROFIGHTER };
+
+/// one engine, small and nimble
+const F_16AM: Werte = Werte { masse: 11_500.0, vor: 395.0, anzug: 9.0, waffen: &[M61_20, AIM_9, AIM_120_2, LENKBOMBE], ..EUROFIGHTER };
+
+/// the gunner sits a few steps away at a screen
+const STUGNA_P: Werte = Werte { waffen: &[STUGNA], ..SPIKE_LR2 };
+
+const AKERON_MP: Werte = Werte { waffen: &[AKERON], ..SPIKE_LR2 };
+
+/// against what flies, one man at the pole
+const MISTRAL_3: Werte = Werte { turm_tempo: 60.0 * GRAD, rohr_tempo: 40.0 * GRAD, waffen: &[MISTRAL_1], ..SPIKE_LR2 };
+
+// ---- (2026-12-22) the motor pool's civilian cars: unarmed, light and quick; they stand in the barracks' west shelter
+/// a pickup of today: four doors, a short bed, all four wheels driven
+const PICKUP_DOPPEL: Werte = Werte { masse: 2_100.0, vor: 47.2, zurueck: 9.7, anzug: 4.4, kraft: 50.0, drehzahl: [750.0, 4000.0], waffen: &[], ..JEEP };
+
+/// the old one: two doors, a long bed, only the rear wheels driven
+const PICKUP_EINZEL: Werte = Werte { masse: 1_300.0, vor: 36.0, zurueck: 8.3, anzug: 3.4, kraft: 38.0, drehzahl: [850.0, 5000.0], waffen: &[], ..JEEP };
+
+/// the heavy one: twin tyres behind, a service body with lids
+const PICKUP_SCHWER: Werte = Werte { masse: 4_200.0, vor: 40.3, zurueck: 6.9, anzug: 4.0, kraft: 52.0, drehzahl: [650.0, 3200.0], waffen: &[], ..JEEP };
+
+/// a panel van: high roof, the rear wheels drive
+const KASTENWAGEN: Werte = Werte { masse: 2_300.0, vor: 43.0, zurueck: 8.5, anzug: 3.4, kraft: 40.0, drehzahl: [750.0, 4000.0], waffen: &[], ..JEEP };
+
+/// a minibus with nine seats, the front wheels drive
+const KLEINBUS: Werte = Werte { masse: 2_000.0, vor: 45.8, zurueck: 9.0, anzug: 3.5, kraft: 42.0, drehzahl: [750.0, 4200.0], waffen: &[], ..JEEP };
+
+/// the boxy off-road bus: slow, all four wheels driven
+const GELAENDEBUS: Werte = Werte { masse: 1_900.0, vor: 29.2, zurueck: 7.0, anzug: 3.6, kraft: 28.0, drehzahl: [800.0, 4200.0], waffen: &[], ..JEEP };
 /// (containers) a lorry with a hook that takes containers onto its back (hakenlader.rs); a wheeled lifter for them (containerheber.rs)
 const CONTAINER_LKW: Werte = Werte { masse: 17_500.0, vor: 23.6, zurueck: 5.0, anzug: 2.1, kraft: 13.0, drehzahl: [600.0, 2100.0], waffen: &[], gurt: 0, mg_vorrat: 0, ..LKW_HX };
 const CONTAINERHEBER: Werte = Werte { masse: 53_000.0, vor: 9.7, zurueck: 7.5, anzug: 0.9, kraft: 5.0, drehzahl: [700.0, 2200.0], waffen: &[], ..JEEP };
@@ -1026,6 +1114,27 @@ arten! {
     Mi8Amtsch "mi_8amtsch" "Mi-8AMTSch" "In den Mi-8AMTSch steigen" 1 MI_8;
     Mi8 "mi_8" "Mi-8" "In den Mi-8 steigen" 0 MI_8;
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
+    Kranwagen "kranwagen" "Kranwagen, schwer" "In den Kranwagen steigen" 0 KRANWAGEN;
+    KranMittel "kran_mittel" "Kranwagen, mittel" "In den Kranwagen steigen" 0 KRAN_MITTEL;
+    KranLeicht "kran_leicht" "Kranwagen, leicht" "In den Kranwagen steigen" 0 KRAN_LEICHT;
+    SltMammut "slt_mammut" "SLT Mammut" "In den SLT Mammut steigen" 0 SLT_MAMMUT;
+    SltTieflader "slt_tieflader" "Tieflader" "An den Tieflader treten" 0 SLT_TIEFLADER;
+    Fennek "fennek" "Fennek" "In den Fennek steigen" 0 FENNEK;
+    C130J "c_130j" "C-130J" "In die C-130J steigen" 0 C130J;
+    An26 "an_26" "An-26" "In die An-26 steigen" 0 AN26;
+    Rafale "rafale" "Rafale" "In die Rafale steigen" 0 RAFALE;
+    Il76 "il_76md" "Il-76MD" "In die Il-76MD steigen" 0 IL_76MD;
+    Su35S "su_35s" "Su-35S" "In die Su-35S steigen" 1 SU_35S;
+    F16AM "f_16am" "F-16AM" "In die F-16AM steigen" 0 F_16AM;
+    StugnaP "stugna_p" "Stugna-P" "An die Stugna-P treten" 0 STUGNA_P;
+    AkeronMp "akeron_mp" "Akeron MP" "An die Akeron MP treten" 0 AKERON_MP;
+    Mistral3 "mistral_3" "Mistral 3" "An die Mistral 3 treten" 0 MISTRAL_3;
+    PickupDoppel "pickup_doppel" "Pickup, Doppelkabine" "In den Pickup steigen" 0 PICKUP_DOPPEL;
+    PickupEinzel "pickup_einzel" "Pickup, Einzelkabine" "In den Pickup steigen" 0 PICKUP_EINZEL;
+    PickupSchwer "pickup_schwer" "Schwerer Pickup" "In den Pickup steigen" 0 PICKUP_SCHWER;
+    Kastenwagen "kastenwagen" "Kastenwagen" "In den Kastenwagen steigen" 0 KASTENWAGEN;
+    Kleinbus "kleinbus" "Kleinbus" "In den Kleinbus steigen" 0 KLEINBUS;
+    Gelaendebus "gelaendebus" "Geländebus" "In den Geländebus steigen" 0 GELAENDEBUS;
     ContainerLkw "container_lkw" "Container-LKW" "In den Container-LKW steigen" 0 CONTAINER_LKW;
     Containerheber "containerheber" "Containerheber" "In den Containerheber steigen" 0 CONTAINERHEBER;
 }
@@ -1054,18 +1163,29 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "container_lkw" | "containerheber")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus" | "container_lkw" | "containerheber")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
     /// even as they were). The player can drive every one of them, also in the fight
     pub fn wartet(self) -> bool {
-        self.jet().is_some() || self.aus_der_liste()
+        self.jet().is_some() || self.aus_der_liste() || self.slt()
     }
 
-    /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
+    /// the heavy transporter: it has a place of its own (app.rs)
+    pub fn slt(self) -> bool {
+        matches!(self, Self::SltMammut | Self::SltTieflader)
+    }
+
+    /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their
+    /// numbers); not the flying radar and the Fennek, whose crews take part
     pub fn aus_der_liste(self) -> bool {
-        self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A
+        self.nr() > Self::Versorgungsanhaenger.nr() && !matches!(self, Self::E3A | Self::Fennek) && !self.slt()
+    }
+
+    /// a civilian car of the motor pool: they stand in the barracks' west shelter (kaserne.rs REIHEN[1]), not in the park's two rows
+    pub fn zivil(self) -> bool {
+        matches!(self.datei(), "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus")
     }
 
     /// who stops beside it gets ammunition; is mended
@@ -1075,7 +1195,7 @@ impl Art {
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
     pub fn gezogen(self) -> bool {
-        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120")
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120" | "slt_tieflader" | "stugna_p" | "akeron_mp" | "mistral_3")
     }
 
     pub fn repariert(self) -> bool {
@@ -1093,6 +1213,12 @@ impl Art {
             Self::Eurofighter => Some(crate::jet::EUROFIGHTER),
             Self::A400M => Some(crate::jet::A400M),
             Self::C160 => Some(crate::jet::C160),
+            Self::C130J => Some(crate::jet::C130J),
+            Self::An26 => Some(crate::jet::AN26),
+            Self::Rafale => Some(crate::jet::RAFALE),
+            Self::Il76 => Some(crate::jet::IL_76MD),
+            Self::Su35S => Some(crate::jet::SU_35S),
+            Self::F16AM => Some(crate::jet::F_16AM),
             Self::C5 => Some(crate::jet::C5),
             Self::F35A => Some(crate::jet::F_35A),
             Self::F35B => Some(crate::jet::F_35B),
@@ -1107,6 +1233,9 @@ impl Art {
         match self {
             Self::A400M => Some(&crate::fracht::A400M),
             Self::C160 => Some(&crate::fracht::C160),
+            Self::C130J => Some(&crate::fracht::C130J),
+            Self::An26 => Some(&crate::fracht::AN26),
+            Self::Il76 => Some(&crate::fracht::IL_76MD),
             Self::C5 => Some(&crate::fracht::C5),
             _ => None,
         }

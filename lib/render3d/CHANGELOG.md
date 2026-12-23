@@ -32,6 +32,9 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (engine wave L2) `Ktx2::write_zstd(level)`; `Ktx2::read` reads KTX2 files packed with Zstandard (supercompression scheme 2), files without as before. render3d depends on compress
 - (engine wave L2) `Renderer::trim()` (texture arrays and mesh pools cut to what they hold and an eighth more, for a world that puts all it draws up at once) and `Renderer::replace_texture_levels(id, levels)` (a texture's levels changed in place, its id and the materials that name it stay); `Scene::set_cpu_clock`, `Scene::cpu_parts` (prepare's CPU time by part)
 - (game 2's model list) `Renderer::add_mesh_level(of, &MeshData)`: a detail level over the vertices of the mesh it stands for -- only its indices take room in the pools (16 bits wide when the highest is below 65536), it draws the same pixels as a level with vertices of its own, and the vertices come free with the last mesh that uses them, in whatever order they are removed
+- Water (docs/RENDER3D.md "Wasser"): `Scene::set_water(Option<&Water>)`, `set_water_look`, `set_ripples`, `has_water`, `ripple_field`; `Water`, `WaterCell`, `WaterLook`, `WaterDetail`, `Ripple`: a surface over the finished picture with current, waves, depth by Beer's law, a mirror of the picture and the sky, foam, rings from what stirs it, the eye under water; in the motion image of the temporal anti-aliasing
+- `PlantKind::heights`: a kind of plant that keeps to a band of heights; `near`: a tall one draws back right before the eye
+- `Effect::Splash`, `Churn`, `Mist`: water thrown up by what strikes it, what drives in it, a rotor over it
 
 ### Changed
 

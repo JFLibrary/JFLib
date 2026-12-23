@@ -1,0 +1,33 @@
+// (Munster) Der Geländebus, unbewaffnet: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf, lenkung);
+// dazu besatzung=N: die Figur des Spiels auf Platz N, kisten=N: Kisten im Laderaum.  Nur für die Bilder.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let zm = import("gelaendebus_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("gelaendebus_masse.jfs")
+let ka = import("gelaendebus_karosse.jfs")
+let inn = import("gelaendebus_innen.jfs")
+let fw = import("gelaendebus_fahrwerk.jfs")
+let ge = import("gelaendebus_gelenke.jfs")
+let wr = import("gelaendebus_wrack.jfs")
+let zb = import("zivil_bilder.jfs")
+
+mat.all()
+pm.all()
+zm.all()
+
+fn wanne() {
+  let t = []
+  let add = fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) }
+  fw.unten(add)
+  inn.motor(add)
+  return ka.teile() + inn.teile() + t
+}
+
+let T = {wanne: wanne, antenne: ka.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Geländebus", {antrieb: "rad"})
+bau.kameras(M, 4.40)
+zb.kameras(M, 4.40, 2.10)
+model.budget(700000)
+zb.besatzung(M, int(params.get("besatzung", 0)))
+zb.kisten(M, int(params.get("kisten", 0)))

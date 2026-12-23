@@ -1,0 +1,23 @@
+// (Munster) Die Materialien nur der Puma, ihres Ständers und ihres Koffers: ein warmes mattes Grau, Kinn und Bauch braun abgesetzt (dort setzt sie auf), der
+// Ständer sandfarben, der Koffer dunkel.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["rq_20_puma_haut_lack", {texture: "paint", color: "#94978d", tile: 0.7, wear: 0.20, seed: 841}],
+  ["rq_20_puma_grau_lack", {texture: "paint", color: "#7c8079", tile: 0.6, wear: 0.22, seed: 842}],
+  ["rq_20_puma_braun_lack", {texture: "paint", color: "#6f6353", tile: 0.4, wear: 0.40, seed: 843}],
+  ["rq_20_puma_dunkel_lack", {texture: "armor_paint", color: "#34383a", tile: 0.5, wear: 0.25, seed: 844}],
+  ["rq_20_puma_kohle", {color: "#1f2122", roughness: 0.50}],
+  ["rq_20_puma_schrift", {color: "#2c3032", roughness: 0.9}],
+  ["rq_20_puma_warn", {texture: "paint", color: "#a8402c", tile: 0.3, wear: 0.3, seed: 845}],
+  ["rq_20_puma_linse", {color: "#1b2b3d", roughness: 0.04}],
+  ["rq_20_puma_ir", {color: "#5a3a34", roughness: 0.08}],
+  // ---- Ständer, Koffer, Ladegerät
+  ["rq_20_puma_sand_lack", {texture: "paint", color: "#857a5e", tile: 0.5, wear: 0.35, seed: 851}],
+  ["rq_20_puma_koffer_lack", {texture: "armor_paint", color: "#33373a", tile: 0.5, wear: 0.40, seed: 852}],
+  ["rq_20_puma_schaum", {color: "#4b4f52", roughness: 0.96}],
+  ["rq_20_puma_gurt", {texture: "linen", color: "#5c5a45", tile: 0.12, wear: 0.4, count: 40, seed: 853}],
+  ["rq_20_puma_gummi", {color: "#1c1c1b", roughness: 0.92}],
+  ["rq_20_puma_akku", {texture: "paint", color: "#a08c5c", tile: 0.3, wear: 0.2, seed: 854}],
+  ["rq_20_puma_schirm", {color: "#16242b", roughness: 0.10}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

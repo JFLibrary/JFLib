@@ -1,0 +1,34 @@
+// (Munster) Der kleine Bildschirm der Gestellwaffen (Stugna-P im Koffer, Akeron MP am Gerät): ein Bild von der Heide (dunkler Himmel, Waldrand,
+// Boden, ein feines Kreuz) und die graue Blende um ihn, samt ihren Materialien.
+let ht = import("../stilprobe/haus_teile.jfs")
+let rt = import("rohr_teile.jfs")
+
+let RAHMEN = "schirm_rahmen"
+let _defs = [
+  ["schirm_himmel", {color: "#1f2a26", roughness: 0.18}],
+  ["schirm_heide", {color: "#566a5c", roughness: 0.18}],
+  ["schirm_wald", {color: "#3a4a41", roughness: 0.18}],
+  ["schirm_strich", {color: "#c3dcc6", roughness: 0.30}],
+  ["schirm_rahmen", {texture: "paint", color: "#565a50", tile: 0.40, wear: 0.05, seed: 561}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
+
+// der Waldrand: seine Höhen über der Mitte (Anteile der Bildhöhe)
+let _WALD = [0.054, 0.022, 0.031, 0.080, 0.063, 0.022, 0.018, 0.045, 0.094, 0.071, 0.031, 0.022, 0.058]
+
+/// das Bild, b breit, h hoch, die Mitte im Ursprung; man sieht es von -z -> Teile "NAME ..."
+fn bild(b, h, name) {
+  let x = b / 2
+  let u = [[-x, -h * 0.0625], [x, -h * 0.0625], [x, h * 0.040]]
+  for i in 0..13 { u.push([x * 0.92 - x * 0.1533 * i, h * _WALD[i]]) }
+  u.push([-x, h * 0.031])
+  let s = h * 0.0036
+  let l = b * 0.21
+  let k = geom.merge(rt.kiste(-l, -s, -0.0008, -b * 0.036, s, 0.0020), rt.kiste(b * 0.036, -s, -0.0008, l, s, 0.0020), rt.kiste(-s, h * 0.054, -0.0008, s, h * 0.25, 0.0020), rt.kiste(-s, -h * 0.25, -0.0008, s, -h * 0.054, 0.0020))
+  return [ht.teil(rt.kiste(-x, 0.0, 0.0, x, h / 2, 0.0030), "schirm_himmel", "${name} himmel"), ht.teil(rt.kiste(-x, -h / 2, 0.0, x, -h * 0.0625, 0.0030), "schirm_heide", "${name} heide"),
+    ht.teil(geom.region([u], 0.0030, {}).rotate_y(180).move(0, 0, 0.0025), "schirm_wald", "${name} wald"), ht.teil(k, "schirm_strich", "${name} kreuz")]
+}
+/// derselbe Schirm blind: dunkles Glas mit Sprüngen
+fn blind(b, h, name, spruenge) {
+  return [ht.teil(rt.kiste(-b / 2, -h / 2, 0.0, b / 2, h / 2, 0.0030), "panzer_dunkel", "${name} dunkel"), ht.teil(spruenge(-b / 2, -h / 2, b / 2, h / 2, b * 0.12, h * 0.06, 61).scale(1, 1, 0.3).move(0, 0, -0.0006), "waffe_weiss", "${name} spruenge")]
+}

@@ -129,6 +129,8 @@
 //        air         (engine wave 1) the air over a scene: the sky, the light of the air before things, fog and clouds against an integration
 //                    in f64, all orders of scattering against light paths at random, any height of sun and eye, far out, off again =
 //                    the old picture (airtest.rs)
+//        water       (GAME2, the river) water: what a bed's light loses by its depth, the mirror by Fresnel's law, the rings of a push, the eye
+//                    under water, off again = the old picture (watertest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -240,6 +242,8 @@ mod planttest;
 #[cfg(not(target_arch = "wasm32"))]
 mod farshadowtest;
 mod temporaltest;
+#[cfg(not(target_arch = "wasm32"))]
+mod watertest;
 #[cfg(not(target_arch = "wasm32"))]
 mod smoketest;
 #[cfg(not(target_arch = "wasm32"))]

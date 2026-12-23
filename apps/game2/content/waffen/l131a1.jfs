@@ -1,0 +1,21 @@
+// (Munster) Die Pistole L131A1 als Modell, ganz schwarz: der kastige Schlitten, nur hinten gerieft, das Griffstück mit den Mulden für die Finger.
+// Alles Gemeinsame mit der Glock 17 FR steht in glock_teile.jfs.  WAFFE.md und waffe_bau.jfs sagen, welche Parameter es gibt (teile,
+// gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let gt = import("glock_teile.jfs")
+let M = import("l131a1_masse.jfs")
+
+pm.all()
+wm.all()
+
+let o = {kunst: "waffe_kunststoff", mulden: true, riefen: false, beidseitig: false, trichter: false}
+
+fn waffe() { return gt.waffe(M, o) }
+
+fn gelenk(n) { return gt.gelenk(M, o, n) }
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(8000)

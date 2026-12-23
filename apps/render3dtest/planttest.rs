@@ -137,6 +137,10 @@ fn reference(w: &World, clip: &RefClip, k: usize, cam: &Camera) -> BTreeMap<(i64
             }
             let Some(under) = clip.under(px, pz) else { continue };
             let (y, l) = (under.p[1], under.w);
+            // (the band of heights it keeps to, thinner in a tenth of it at both ends, no more than 25 cm)
+            let [low_y, high_y] = d.heights.map(|v| f64::from(v).clamp(-1e9, 1e9));
+            let soft = (0.1 * (high_y - low_y)).min(0.25);
+            grows *= ((y - low_y) / soft).clamp(0.0, 1.0) * ((high_y - y) / soft).clamp(0.0, 1.0);
             // (the slope: the plane of the triangle, by two steps within it)
             let e = 1e-4;
             let slope = |dx: f64, dz: f64| match (clip.height(px + dx, pz + dz), clip.height(px - dx, pz - dz)) {
@@ -156,6 +160,13 @@ fn reference(w: &World, clip: &RefClip, k: usize, cam: &Camera) -> BTreeMap<(i64
             let scale = (d.size[0] as f64 + (d.size[1] - d.size[0]) as f64 * low(h2)) * (1.0 + (d.grow as f64 - 1.0) * there)
                 * { let l = ((grows - luck) / (d.density as f64).max(1e-3)).clamp(0.0, 1.0); (0.55 + 0.9 * l).min(1.0) * (16.0 * l).min(1.0) } * seen * seen * (3.0 - 2.0 * seen);
             // the view: the sphere around it against the six planes
+            // (right before the eye it draws back)
+            let near = d.near as f64;
+            let clear = if near > 0.0 { step(near, 2.0 * near + 1e-3, sqrt(ex * ex + ez * ez)) } else { 1.0 };
+            if near > 0.0 && clear <= 0.0 {
+                continue;
+            }
+            let scale = scale * clear;
             let r = w.radius[k] * scale + 0.5 * d.sway as f64;
             let inside = view.distances(pos).iter().fold(f64::INFINITY, |a, v| a.min(*v)) + r;
             if inside < -0.01 {
@@ -288,6 +299,9 @@ fn kinds(s: &Stuff) -> Vec<PlantKind> {
     (b.layers, b.from, b.to) = ([1.0, 0.0, 0.3, 0.0], 0.15, 0.5);
     let mut c = PlantKind::new(vec![PlantLevel::new(&[(s.foot, s.holes)], 0.0)], 0.12);
     (c.spacing, c.density, c.full, c.reach, c.seed, c.steepest, c.size) = (1.3, 1.0, 40.0, 40.0, 21, 0.35, [1.0, 2.0]);
+    // (the second keeps to a band of heights)
+    b.heights = [-1.5, 9.0];
+    b.near = 3.0;
     vec![a, b, c]
 }
 
@@ -603,6 +617,12 @@ fn pictures(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let mut bad = all[0].clone();
     bad.from = bad.to;
     t.ok(g.s.set_plants(&[bad]).is_err(), &format!("{level}: from = to is refused"));
+    let mut bad = kinds(&g.st).remove(0);
+    bad.heights = [2.0, 2.0];
+    t.ok(g.s.set_plants(&[bad]).is_err(), &format!("{level}: a band of no height is refused"));
+    let mut bad = kinds(&g.st).remove(0);
+    bad.near = 11.0;
+    t.ok(g.s.set_plants(&[bad]).is_err(), &format!("{level}: drawn back farther than 10 m is refused"));
     let mut bad = all[0].clone();
     bad.levels[0].parts[0].0 = MeshId(9999);
     t.ok(g.s.set_plants(&[all[0].clone(), bad]).is_err() && g.s.plants().is_empty(), &format!("{level}: a mesh the renderer does not have"));

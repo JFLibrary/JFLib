@@ -1,5 +1,5 @@
-// (Munster) Die Uniform der Soldaten mit Nation und Rolle (soldat.jfs --param nation=de|ru --param rolle=...): die Stoffe je Nation,
-// Feldbluse und Hose, die Kombination der Panzerbesatzung, die Stiefel, die Handschuhe.  Der Körper darunter ist der des Soldaten in
+// (Munster) Die Uniform der Soldaten mit Nation und Rolle (soldat.jfs --param nation=de|ru|us|ua|gb|fr --param rolle=...): die Stoffe je Nation,
+// Feldbluse und Hose, die Kombination der Panzerbesatzung und der Piloten, die Stiefel, die Handschuhe.  Der Körper darunter ist der des Soldaten in
 // soldat_bau.jfs (dieselben Ringe, dieselben Ärmel und Hosenbeine: die Posen der Waffen gelten für diese Oberfläche); dazu Falten, Nähte,
 // Taschen, Bündchen.  Die Teile heißen wie dort ("s0 tarn bluse"); was man weglassen kann, steht in soldat_ausruestung.jfs.
 // Keine Hoheitszeichen, keine Namen, keine Abzeichen.
@@ -9,7 +9,7 @@ let T = import("soldat_werkzeug.jfs")
 
 // ================================================================== die Stoffe
 
-/// für beide Nationen
+/// für alle Nationen
 let _alle = [
   ["schnalle", {color: "#2a2b28", roughness: 0.55}],
   ["naht", {color: "#2b2d22", roughness: 0.95}],
@@ -18,7 +18,7 @@ let _alle = [
   ["glas", {color: "#333c3b", roughness: 0.2}],
   ["auge", {color: "#f1ede4", roughness: 0.25}],
   ["weiss", {color: "#e8e6dc", roughness: 0.85}],
-  ["zeichen", {color: "#2f8a4a", roughness: 0.8}],            // das grüne Kreuz des Sanitäters
+  ["zeichen", {color: "#2f8a4a", roughness: 0.8}],            // das grüne Feld im Zeichen des Sanitäters, sein Kreuz ist weiß
   ["schirm", {color: "#4f8f86", roughness: 0.2}],             // der Bildschirm des Steuergeräts
   ["karte", {color: "#d9d2ac", roughness: 0.8}],
   ["karte_wald", {color: "#7f9a62", roughness: 0.8}],
@@ -55,12 +55,102 @@ let _nation = {
     ["lack", {texture: "armor_paint", color: "#47513a", tile: 0.3, wear: 0.3, relief: 0.3, seed: 729}],
     ["overall", {texture: "linen", color: "#3a3d3a", tile: 0.14, wear: 0.25, count: 48, seed: 730}],
   ],
+  // kleine Flecken in Oliv und Braun auf Sandgrün; Taschen, Gurte und Stiefel in Sandbraun
+  us: [
+    ["tarn", {texture: "boulder", color: "#978f68", color2: "#61583a", tile: 0.36, wear: 0.9, relief: 0.05, roughness: 0.92, seed: 751}],
+    ["weste", {texture: "boulder", color: "#8c855f", color2: "#564e32", tile: 0.32, wear: 0.9, relief: 0.05, roughness: 0.92, seed: 752}],
+    ["tasche", {texture: "linen", color: "#8f7c56", tile: 0.10, wear: 0.2, count: 40, seed: 753}],
+    ["gurt", {texture: "linen", color: "#7a6846", tile: 0.06, wear: 0.2, count: 24, seed: 754}],
+    ["polster", {texture: "rubber", color: "#5f543c", tile: 0.2, wear: 0.15, seed: 756}],
+    ["stiefel", {texture: "leather", color: "#93764c", tile: 0.2, wear: 0.25, seed: 757}],
+    ["handschuh", {texture: "leather", color: "#7d6a47", tile: 0.12, wear: 0.1, seed: 758}],
+    ["lack", {texture: "armor_paint", color: "#7f7050", tile: 0.3, wear: 0.3, relief: 0.3, seed: 759}],
+    ["overall", {texture: "linen", color: "#8b8159", tile: 0.14, wear: 0.25, count: 48, seed: 760}],
+    ["naht", {color: "#4d4430", roughness: 0.95}],
+  ],
+  // eckige Punkte wie auf einem Bildschirm in Oliv und Braun: "wool" so weit gekachelt, dass ein Bildpunkt 8 mm groß ist und von seinem Gewebe nur
+  // Stufen und Haken bleiben (gezeichnet für 512 Texel); Weste und Taschen in dunklem Oliv
+  ua: [
+    ["tarn", {texture: "wool", color: "#7d7c54", color2: "#3a3120", tile: 4.1, wear: 1.0, count: 317, relief: 0.0, roughness: 0.92, seed: 50}],
+    ["weste", {texture: "linen", color: "#4d5439", tile: 0.12, wear: 0.15, count: 40, seed: 762}],
+    ["tasche", {texture: "linen", color: "#454b32", tile: 0.10, wear: 0.2, count: 40, seed: 763}],
+    ["gurt", {texture: "linen", color: "#363b28", tile: 0.06, wear: 0.2, count: 24, seed: 764}],
+    ["polster", {texture: "rubber", color: "#2b2d27", tile: 0.2, wear: 0.15, seed: 766}],
+    ["stiefel", {texture: "leather", color: "#6a5136", tile: 0.2, wear: 0.25, seed: 767}],
+    ["handschuh", {texture: "leather", color: "#3a3b30", tile: 0.12, wear: 0.1, seed: 768}],
+    ["lack", {texture: "armor_paint", color: "#4a5037", tile: 0.3, wear: 0.3, relief: 0.3, seed: 769}],
+    ["overall", {texture: "linen", color: "#5f6345", tile: 0.14, wear: 0.25, count: 48, seed: 770}],
+  ],
+  // Pinselstriche quer in Grün, Braun und Sand (das Muster der Findlinge, fünfmal so breit gezogen wie hoch); Weste und Magazintaschen im selben
+  // Muster, die Gurte in Olivbraun
+  gb: [
+    ["tarn", {texture: "boulder", color: "#88885a", color2: "#52412c", tile: [1.4, 0.28], wear: 1.0, relief: 0.0, roughness: 0.92, seed: 43}],
+    ["weste", {texture: "boulder", color: "#7c7d52", color2: "#4a3a27", tile: [1.2, 0.24], wear: 1.0, relief: 0.0, roughness: 0.92, seed: 49}],
+    ["tasche", {texture: "linen", color: "#6c6846", tile: 0.10, wear: 0.2, count: 40, seed: 773}],
+    ["gurt", {texture: "linen", color: "#565139", tile: 0.06, wear: 0.2, count: 24, seed: 774}],
+    ["polster", {texture: "rubber", color: "#3c3b2e", tile: 0.2, wear: 0.15, seed: 776}],
+    ["stiefel", {texture: "leather", color: "#4d3422", tile: 0.2, wear: 0.25, seed: 777}],
+    ["handschuh", {texture: "leather", color: "#6a6146", tile: 0.12, wear: 0.1, seed: 778}],
+    ["lack", {texture: "armor_paint", color: "#525a3b", tile: 0.3, wear: 0.3, relief: 0.3, seed: 779}],
+    ["overall", {texture: "linen", color: "#545947", tile: 0.14, wear: 0.25, count: 48, seed: 780}],
+  ],
+  // große Flecken in Braun, Oliv und Dunkelgrün auf Sand; Weste und Taschen in Erdbraun
+  fr: [
+    ["tarn", {texture: "boulder", color: "#92825a", color2: "#454128", tile: 0.64, wear: 1.0, relief: 0.05, roughness: 0.92, seed: 41}],
+    ["weste", {texture: "linen", color: "#6d5a3c", tile: 0.12, wear: 0.15, count: 40, seed: 782}],
+    ["tasche", {texture: "linen", color: "#614f35", tile: 0.10, wear: 0.2, count: 40, seed: 783}],
+    ["gurt", {texture: "linen", color: "#4b3e2b", tile: 0.06, wear: 0.2, count: 24, seed: 784}],
+    ["polster", {texture: "rubber", color: "#302d26", tile: 0.2, wear: 0.15, seed: 786}],
+    ["stiefel", {texture: "leather", color: "#3b2a1d", tile: 0.2, wear: 0.25, seed: 787}],
+    ["handschuh", {texture: "leather", color: "#2e2b26", tile: 0.12, wear: 0.1, seed: 788}],
+    ["lack", {texture: "armor_paint", color: "#5c573d", tile: 0.3, wear: 0.3, relief: 0.3, seed: 789}],
+    ["overall", {texture: "linen", color: "#5b5a40", tile: 0.14, wear: 0.25, count: 48, seed: 790}],
+  ],
 }
-/// nur die Stoffe, die ein Teil trägt (jeder kostet im Spiel seine Bilder)
-fn stoffe(nation, g) {
+/// was der Pilot der Nation statt ihrer eigenen Stoffe trägt: DE Steingrauoliv, RU blau mit hellem Helm, US sandfarben, UA und GB im Muster ihrer
+/// Uniform, FR dunkelgrün mit schwarzem Helm
+let FLIEGER = {
+  de: [
+    ["overall", {texture: "linen", color: "#6d705c", tile: 0.14, wear: 0.25, count: 48, seed: 711}],
+    ["weste", {texture: "linen", color: "#484c38", tile: 0.12, wear: 0.15, count: 40, seed: 712}],
+    ["flughelm", {texture: "armor_paint", color: "#5b6048", tile: 0.4, wear: 0.12, relief: 0.2, seed: 713}],
+  ],
+  ru: [
+    ["overall", {texture: "linen", color: "#4a5461", tile: 0.14, wear: 0.25, count: 48, seed: 731}],
+    ["weste", {texture: "linen", color: "#4c5239", tile: 0.12, wear: 0.15, count: 40, seed: 732}],
+    ["flughelm", {color: "#b9bab3", roughness: 0.5}],
+  ],
+  us: [
+    ["overall", {texture: "linen", color: "#a08d67", tile: 0.14, wear: 0.25, count: 48, seed: 761}],
+    ["weste", {texture: "linen", color: "#5f5c40", tile: 0.12, wear: 0.15, count: 40, seed: 762}],
+    ["tasche", {texture: "linen", color: "#6d6848", tile: 0.10, wear: 0.2, count: 40, seed: 763}],
+    ["flughelm", {color: "#85867d", roughness: 0.5}],
+  ],
+  ua: [
+    ["overall", {texture: "wool", color: "#7d7c54", color2: "#3a3120", tile: 4.1, wear: 1.0, count: 317, relief: 0.0, roughness: 0.92, seed: 50}],
+    ["flughelm", {texture: "armor_paint", color: "#4a5338", tile: 0.4, wear: 0.12, relief: 0.2, seed: 771}],
+  ],
+  gb: [
+    ["overall", {texture: "boulder", color: "#88885a", color2: "#52412c", tile: [1.4, 0.28], wear: 1.0, relief: 0.0, roughness: 0.92, seed: 43}],
+    ["weste", {texture: "linen", color: "#5b5a3e", tile: 0.12, wear: 0.15, count: 40, seed: 781}],
+    ["flughelm", {texture: "armor_paint", color: "#38432f", tile: 0.4, wear: 0.12, relief: 0.2, seed: 782}],
+  ],
+  fr: [
+    ["overall", {texture: "linen", color: "#47513d", tile: 0.14, wear: 0.25, count: 48, seed: 791}],
+    ["weste", {texture: "linen", color: "#33372b", tile: 0.12, wear: 0.15, count: 40, seed: 792}],
+    ["flughelm", {texture: "armor_paint", color: "#2c2e2d", tile: 0.4, wear: 0.12, relief: 0.2, seed: 793}],
+  ],
+}
+/// nur die Stoffe, die ein Teil trägt (jeder kostet im Spiel seine Bilder); was die Nation selbst nennt, geht dem für alle vor, `statt` beiden
+fn stoffe(nation, g, statt = []) {
   let da = {}
   for t in g.teile { da[t.mat] = true }
-  for d in _alle + _nation[nation] { if da.get(d[0], false) { model.material(d[0], d[1]) } }
+  let vor = {}
+  for d in statt { vor[d[0]] = true }
+  let der = [d for d in _nation[nation] if !vor.get(d[0], false)] + statt
+  let eigen = {}
+  for d in der { eigen[d[0]] = true }
+  for d in [d for d in _alle if !eigen.get(d[0], false)] + der { if da.get(d[0], false) { model.material(d[0], d[1]) } }
 }
 
 // ================================================================== Bluse, Hose, Kombination
@@ -138,11 +228,25 @@ fn aermeltaschen(g, stoff) {
   M.beide(g, stoff, "ellbogen", fn(s) { return s > 0 ? e : e.mirror("x") }, "arm")
 }
 
-/// die Hosenbeine: die Weiten aus mensch.jfs (hosenbeine, w = 1.12), Falten in der Kniekehle, über den Stiefeln gebauscht
+/// das linke Hosenbein von oben nach unten: x, y, z seiner Achse, die Halbmesser quer und tief (mensch.jfs, hosenbeine), alle mal _BEIN_W
+let _BEIN = [[0.094, 0.93, 0.0, 0.088, 0.1], [0.098, 0.82, 0.005, 0.085, 0.1], [0.1, 0.68, 0.01, 0.074, 0.085], [0.101, 0.54, 0.015, 0.064, 0.072],
+             [0.102, 0.46, 0.012, 0.061, 0.07], [0.104, 0.34, 0.002, 0.0605, 0.0695], [0.1045, 0.26, -0.004, 0.0625, 0.071], [0.105, 0.215, -0.008, 0.0595, 0.069], [0.105, 0.198, -0.008, 0.049, 0.058]]
+let _BEIN_W = 1.12
+/// ein Punkt auf ihm in der Höhe y, w Grad von vorn nach außen, `vor` über dem Stoff
+fn am_bein(y, w, vor) {
+  let i = 1
+  while i < len(_BEIN) - 1 && _BEIN[i][1] > y { i += 1 }
+  let a = _BEIN[i - 1]
+  let b = _BEIN[i]
+  let t = (y - a[1]) / (b[1] - a[1])
+  let l = fn(n) { return a[n] + (b[n] - a[n]) * t }
+  // (die Grenzfläche eines Schlauchs aus acht Punkten liegt um den Faktor 0,905 innen)
+  return vec(l(0) + (l(3) * _BEIN_W * 0.905 + vor) * math.sin_deg(w), y, l(2) + (l(4) * _BEIN_W * 0.905 + vor) * math.cos_deg(w))
+}
+/// die Hosenbeine: Falten in der Kniekehle, über den Stiefeln gebauscht
 fn hosenbeine(g, stoff) {
-  let w = 1.12
-  let st = [[0.094, 0.93, 0.0, 0.088, 0.1], [0.098, 0.82, 0.005, 0.085, 0.1], [0.1, 0.68, 0.01, 0.074, 0.085], [0.101, 0.54, 0.015, 0.064, 0.072],
-            [0.102, 0.46, 0.012, 0.061, 0.07], [0.104, 0.34, 0.002, 0.0605, 0.0695], [0.1045, 0.26, -0.004, 0.0625, 0.071], [0.105, 0.215, -0.008, 0.0595, 0.069], [0.105, 0.198, -0.008, 0.049, 0.058]]
+  let w = _BEIN_W
+  let st = _BEIN
   let falten = fn(t) { return _huegel(t, 0.43, 0.16) + 0.8 * _huegel(t, 0.74, 0.2) + 0.4 * _huegel(t, 0.12, 0.1) }
   let k = _faltig([[[a[0], a[1], a[2]], a[3] * w, a[4] * w] for a in st], 3, falten, 0.006)
   M.beide(g, stoff, "bein", fn(s) { let m = k.mesh(1); return s > 0 ? m : m.mirror("x") }, "bein")
@@ -163,6 +267,26 @@ fn beintaschen(g, stoff) {
     for k in l.keys() {
       let m = geom.merge(l[k])
       M.dazu(g, k, "beintasche_${sd}", e > 0 ? m : m.mirror("x"), "bein_${sd}")
+    }
+  }
+}
+
+/// die Taschen der Fliegerkombination: flach, am Oberschenkel vorn außen und an der Wade außen, jede mit Reißverschluss und Zug
+fn fliegertaschen(g, stoff) {
+  let s = T.satz()
+  for q in [[0.655, 0.8, 14, 70, 19, 26], [0.3, 0.425, 28, 104, 34, 34]] {
+    let reihen = [[am_bein(y, w, 0.0075) for w in list.linspace(q[2], q[3], 6)] for y in list.linspace(q[0], q[1], 5)]
+    T.rein(s, stoff, cage.loft(reihen, false, "none", "none").solidify(0.0135, 0.5).mesh(0))
+    // (der Reißverschluss an der vorderen Kante, darauf sein Zug)
+    let zug = fn(a, b, vor) { return [am_bein(q[0] + (q[1] - q[0]) * t, q[4] + (q[5] - q[4]) * t, vor) for t in list.linspace(a, b, 5)] }
+    T.rein(s, "schnalle", T.schnur(zug(0.06, 0.94, 0.0074), 0.0026, 5))
+    T.rein(s, "metall", T.schnur(zug(0.8, 0.91, 0.0094), 0.0027, 5))
+  }
+  for e in [1, -1] {
+    let sd = e > 0 ? "l" : "r"
+    for k in s.keys() {
+      let m = geom.merge(s[k])
+      M.dazu(g, k, "fliegertasche_${sd}", e > 0 ? m : m.mirror("x"), "bein_${sd}")
     }
   }
 }
@@ -189,15 +313,15 @@ fn koppel(g, stoff) {
 }
 
 /// Bluse und Hose; oder die Kombination (stoff overall): dieselben Hüllen in einem Stück, der Reißverschluss vom Schritt zum Hals, Brusttaschen,
-/// Schulterschlaufen, ein Gürtel aus Stoff
-fn kleid(g, stoff) {
+/// Schulterschlaufen, ein Gürtel aus Stoff.  flieger: die des Piloten mit flachen Taschen an den Beinen
+fn kleid(g, stoff, flieger = false) {
   let kombi = stoff == "overall"
   hosenbeine(g, stoff)
   M.rumpf(g, stoff, "bund", [{y: 0.82, rx: 0.152, rz: 0.118}, {y: 0.88, rx: 0.18, rz: 0.13}, {y: 0.96, rx: 0.176, rz: 0.126}, {y: 1.04, rx: 0.165, rz: 0.12}, {y: 1.1, rx: 0.155, rz: 0.112}], 1, 1, "becken")
   M.rumpf(g, stoff, "bluse", S.BLUSE, 1.0, 1.02)
   aermel(g, stoff)
   aermeltaschen(g, stoff)
-  beintaschen(g, stoff)
+  if flieger { fliegertaschen(g, stoff) } else { beintaschen(g, stoff) }
   kragen(g, stoff)
   koppel(g, stoff)
   // (die Bluse unter dem Koppel: die Leiste vorn, die man unter der Weste sieht)

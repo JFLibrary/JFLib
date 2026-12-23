@@ -101,6 +101,7 @@ mod store;
 mod temporal;
 mod terrain;
 mod texture;
+pub mod water;
 
 pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
 
@@ -122,6 +123,7 @@ pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_
 pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, PassTimes, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
 pub use scene::skin::{SKIN_JOINTS_MAX, SkinData, SkinInfo, SkinStats};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
+pub use water::{Ripple, Water, WaterCell, WaterDetail, WaterLook};
 pub use texture::{TexelFormat, TextureLevels, bc7_to_rgba, rgba_to_bc7};
 
 /// what a depth attachment of this engine clears to (reverse Z: 0 is infinitely far)
@@ -331,6 +333,24 @@ pub const VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH;
 /// (engine wave 1) smoke, dust and fire: the puffs (smoke.rs), the making of their pictures (smoke_sheet.rs)
 pub const SMOKE_WGSL: &str = concat!(include_str!("smoke.wgsl"), include_str!("air_over.wgsl"));
 pub const SMOKE_SHEET_WGSL: &str = include_str!("smoke_sheet.wgsl");
+/// (GAME2, the river) water (water.rs): it lies in the same air
+pub const WATER_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("air.wgsl"), include_str!("water.wgsl"));
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_WATER_SPV: &[u32] = spv::VS_WATER;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_WATER_SPV: &[u32] = spv::FS_WATER;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_WATER_MOVED_SPV: &[u32] = spv::FS_WATER_MOVED;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_WATER_COPY_SPV: &[u32] = spv::FS_WATER_COPY;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_UNDER_SPV: &[u32] = spv::FS_UNDER;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_RIPPLE_PUSH_SPV: &[u32] = spv::VS_RIPPLE_PUSH;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_RIPPLE_PUSH_SPV: &[u32] = spv::FS_RIPPLE_PUSH;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_RIPPLE_STEP_SPV: &[u32] = spv::FS_RIPPLE_STEP;
 #[cfg(not(target_arch = "wasm32"))]
 pub const CS_SMOKE_SPV: &[u32] = spv::CS_SMOKE;
 #[cfg(not(target_arch = "wasm32"))]
@@ -2217,6 +2237,7 @@ impl Renderer {
             e.copy_buffer(&f.stage, PHEAD_AT, &p.list.buf, 0, BLEND_HEAD);
         }
         self.smoke_copies(e, s);
+        self.water_copies(e, s);
         if let Some(up) = &s.full_up {
             let n = s.slots.len() as u64;
             e.copy_buffer(up, 0, &s.spheres, 0, n * 16);

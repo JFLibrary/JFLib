@@ -1,0 +1,74 @@
+// (Munster) Das Maschinengewehr PKM als Modell, die ältere Schwester des PKP Petscheneg: dasselbe Gehäuse mit Deckel, Gurt und grünem Kasten
+// (pkp_petscheneg.jfs), aber der schlanke, glatte Wechsellauf mit dem langen Feuerdämpfer, das Zweibein in der Mitte am Gasrohr, Schaft aus
+// Schichtholz und Griff aus Bakelit.  WAFFE.md und waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let sd = import("sd_teile.jfs")   // (zuerst: danach setzt das Skript der Schwester nichts selbst ins Modell)
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let hm = import("holz_material.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
+let A = import("pkp_petscheneg.jfs")
+let M = import("pkm_masse.jfs")
+
+pm.all()
+wm.all()
+hm.all()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let HOLZ = "waffe_schichtholz"
+let BAKELIT = "waffe_bakelit"
+let S = A.S
+let GAS = A.GAS
+let VOR = 0.030                   // so viel weiter vorn als beim PKP sitzt der Gasblock
+
+/// die Teile der Schwester, deren Name so beginnt
+fn von(teile, anfang) { return [t for t in teile if t.name.starts_with(anfang)] }
+
+fn waffe() {
+  let alt = A.waffe()
+  let t = []
+  // das Gehäuse mit dem Griff aus Bakelit, die Kimme
+  for q in A.gehaeuse() + von(alt, "waffe kimme") { t.push(q.name == "waffe griff" ? teil(q.m, BAKELIT, q.name) : q) }
+  // der Rahmenschaft aus Holz, seine Platte aus Stahl
+  for q in von(alt, "waffe schaft") { t.push(teil(q.m, q.name == "waffe schaft" ? HOLZ : q.name == "waffe schaft polster" ? SCHWARZ : q.mat, q.name)) }
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  // das Gasrohr unter dem Lauf mit seinem Bund am Gehäuse, vorn die Schelle mit den Ohren des Zweibeins, die Bügel für den Riemen
+  add(geom.merge(ww.walze(0.0085, 0.205, 0.548, GAS, 14), ww.dreh([[0, 0.210], [0.0125, 0.210], [0.0125, 0.226], [0.0110, 0.230], [0, 0.230]], GAS, 14)), STAHL, "gasrohr")
+  let zb = M.GELENKE[8].ort
+  add(geom.merge(ww.dreh([[0.0080, zb[2] - 0.0130], [0.0125, zb[2] - 0.0130], [0.0125, zb[2] + 0.0130], [0.0080, zb[2] + 0.0130]], GAS, 16), ww.seiten(kiste(0.0085, zb[1] - 0.0055, zb[2] - 0.0075, 0.0130, GAS - 0.0010, zb[2] + 0.0075).bevel(0.0012, 1))), SCHWARZ, "schelle")
+  add(geom.merge(wz.rohr_durch(0.0020, [[-0.0100, -0.0510, -0.306], [-0.0100, -0.0690, -0.302], [0.0100, -0.0690, -0.302], [0.0100, -0.0510, -0.306]], 8), wz.rohr_durch(0.0020, [[0.0100, GAS, 0.5070], [0.0230, GAS, 0.5080], [0.0230, GAS, 0.5240], [0.0100, GAS, 0.5250]], 8)), STAHL, "riemenbuegel")
+  return t
+}
+
+/// der Wechsellauf (der Ursprung auf der Seelenachse an der Vorderseite des Gehäuses): schlank und glatt, hinten der Bund, zwei Ringe für den
+/// Tragegriff; Tragegriff, Gasblock und Korn von der Schwester; vorn der lange, schlanke Feuerdämpfer
+fn lauf() {
+  let g = M.GELENKE[7].ort
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m.move(0, -g[1], -g[2]), mat, "lauf ${name}")) }
+  add(ww.dreh([[0, 0.180], [0.0135, 0.180], [0.0135, 0.246], [0.0122, 0.250], [0.0114, 0.520], [0.0098, 0.590], [0.0098, 0.716], [0, 0.716]], S, 18), STAHL, "rohr")
+  let ring = fn(z0, z1, r) { return ww.dreh([[0.0110, z0], [r - 0.0015, z0], [r, z0 + 0.0015], [r, z1 - 0.0015], [r - 0.0015, z1], [0.0110, z1]], S, 20) }
+  add(geom.merge(ring(0.2165, 0.236, 0.0190), ring(0.301, 0.315, 0.0190), ring(0.405, 0.419, 0.0190)), SCHWARZ, "ringe")
+  for q in A.lauf() {
+    let n = q.name.replace("waffe lauf ", "")
+    if n == "gasblock" || n == "gasregler" { add(q.m.move(0, 0, VOR), q.mat, n) }
+    if n == "kornhalter" || n == "korn" || n == "tragegriff" { add(q.m, q.mat, n) }
+    if n == "tragegriff walze" { add(q.m, BAKELIT, n) }
+  }
+  let fd = ww.feuerdaempfer(0.0122, 0.718, M.MUENDUNG[2], S, 4)
+  add(geom.merge(fd[0], ww.dreh([[0.0090, 0.7140], [0.0130, 0.7140], [0.0136, 0.7150], [0.0136, 0.7230], [0.0130, 0.7240], [0.0090, 0.7240]], S, 16)), STAHL, "feuerdaempfer")
+  add(fd[1], "panzer_dunkel", "feuerdaempfer schlitze")
+  return t
+}
+
+/// das Zweibein der Schwester mit kürzeren Beinen
+fn zweibein() { return [teil(t.name == "zweibein joch" ? t.m : t.m.scale(1, 1, 0.84), t.mat, t.name) for t in A.zweibein()] }
+
+fn gelenk(n) { return n == "lauf" ? lauf() : n == "zweibein" ? zweibein() : A.gelenk(n) }
+
+sd.bauen(M, {waffe: waffe, gelenk: gelenk}, M)
+sd.kameras(M)
+sd.budget(14000)

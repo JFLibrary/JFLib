@@ -186,6 +186,10 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
     c.check(!ziehen.is_empty(), || String::from("niemand hat einen Haken"));
     for b in &ziehen {
         let h = b.haken.ok_or("haken")?;
+        // (a saddle lies on the frame between the last axles: t_tieflader.rs)
+        if b.sattel {
+            continue;
+        }
         // (a small car's hangs lower than a lorry's: 0.55 m at the VBL)
         c.check(h.y > 0.5 && h.y < 1.2 && h.z < b.mitte.z - b.halb.z + 0.4, || format!("{}: der Haken bei {h:?}", b.art.name()));
     }
@@ -667,7 +671,7 @@ fn schaden(c: &mut Ctx) -> Result<(), String> {
 /// a missile on its tripod (the model list): it stands still, the gunner lays it by his keys, it goes up to the tank and hits it; the lorry does not
 /// take it on its hook
 fn dreibein(c: &mut Ctx) -> Result<(), String> {
-    for (art, gegner) in [(Art::SpikeLr2, Art::T90M), (Art::Kornet, Art::Leopard)] {
+    for (art, gegner) in [(Art::SpikeLr2, Art::T90M), (Art::Kornet, Art::Leopard), (Art::StugnaP, Art::T90M), (Art::AkeronMp, Art::T90M)] {
         let n = art.name();
         let mut s = ebene()?;
         let o = (Vec3::new(X, 0.05, 0.0), 0.0);

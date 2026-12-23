@@ -1,0 +1,12 @@
+// (Munster) Der Karabiner M4A1 mit Schalldämpfer als Modell: der M4A1 (m4a1.jfs) mit einem Schalldämpfer auf dem Lauf, an der Stelle des
+// Feuerdämpfers.  sd_teile.jfs setzt es zusammen und sagt, wie; die Parameter sind die jeder Waffe (teile, gelenk_NAME, auf, halb).
+let sd = import("sd_teile.jfs")
+let A = import("m4a1.jfs")
+let M = import("m4a1_sd_masse.jfs")
+
+fn waffe() { return sd.ohne(A.waffe(), "waffe feuerdaempfer") + sd.daempfer(0.4780, M.MUENDUNG[2], 0.0190, M.MUENDUNG[1], "waffe_schwarz") }
+let gelenk = A.gelenk
+
+sd.bauen(M, {waffe: waffe, gelenk: gelenk}, A.M)
+sd.kameras(M)
+sd.budget(14000)

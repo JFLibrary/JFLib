@@ -1,0 +1,23 @@
+// (Munster) Die Materialien nur der Desert Hawk III, ihres Ständers und ihres Koffers: sandfarben mit eckigen Flecken in Graubraun und Grau, der Koffer
+// mittelgrau, der Ständer aus hellgrauem Rohr.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["desert_hawk_iii_sand_lack", {texture: "paint", color: "#ab9f82", tile: 0.6, wear: 0.22, seed: 881}],
+  ["desert_hawk_iii_braun_lack", {texture: "paint", color: "#80745c", tile: 0.6, wear: 0.24, seed: 882}],
+  ["desert_hawk_iii_grau_lack", {texture: "paint", color: "#827f74", tile: 0.6, wear: 0.24, seed: 883}],
+  ["desert_hawk_iii_dunkel_lack", {texture: "armor_paint", color: "#383a38", tile: 0.5, wear: 0.25, seed: 884}],
+  ["desert_hawk_iii_kohle", {color: "#202122", roughness: 0.50}],
+  ["desert_hawk_iii_schrift", {color: "#33342f", roughness: 0.9}],
+  ["desert_hawk_iii_warn", {texture: "paint", color: "#a8402c", tile: 0.3, wear: 0.3, seed: 885}],
+  ["desert_hawk_iii_linse", {color: "#1a2b3e", roughness: 0.04}],
+  ["desert_hawk_iii_ir", {color: "#5a3a34", roughness: 0.08}],
+  // ---- Ständer, Koffer, Bodenantenne
+  ["desert_hawk_iii_rohr", {texture: "paint", color: "#8f8f88", tile: 0.4, wear: 0.30, seed: 891}],
+  ["desert_hawk_iii_koffer_lack", {texture: "paint", color: "#666a6b", tile: 0.6, wear: 0.35, seed: 892}],
+  ["desert_hawk_iii_schaum", {color: "#3a3e42", roughness: 0.96}],
+  ["desert_hawk_iii_gummi", {color: "#1b1b1a", roughness: 0.92}],
+  ["desert_hawk_iii_gelb", {texture: "paint", color: "#c79a2c", tile: 0.3, wear: 0.2, seed: 893}],
+  ["desert_hawk_iii_akku", {texture: "paint", color: "#4d5f73", tile: 0.3, wear: 0.2, seed: 894}],
+  ["desert_hawk_iii_schirm", {color: "#16242b", roughness: 0.10}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

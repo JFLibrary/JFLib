@@ -136,6 +136,8 @@ impl Spiel {
             let lang = weg.length().max(1e-9);
             self.sim.world().ray_cast(von, weg * (1.0 / lang), lang + 0.9, &filter).filter(|(_, h)| h.normal.y > 0.2).map(|(_, h)| h.point)
         };
+        // (into the water: he swims, waten.rs)
+        let unten = unten.or_else(|| self.schwimmhoehe(s.ort.x, s.ort.z).filter(|y| !aussen && s.ort.y + weg.y < *y).map(|y| Vec3::new(s.ort.x, y, s.ort.z)));
         s.ort = s.ort + weg;
         self.gier = game::camera::wrap_angle(self.gier + game::camera::wrap_angle(self.kamera.yaw - self.gier) * (1.2 * DT));
         self.figur.position = s.ort;

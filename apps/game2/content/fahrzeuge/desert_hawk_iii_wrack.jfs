@@ -1,0 +1,43 @@
+// (Munster) Die zerbrochene Desert Hawk III, wie sie nach einem Absturz am Boden liegt: der Flügel ist vom Rumpf gerissen, sein linkes Außenstück abgebrochen, der
+// Rumpf liegt auf der Seite, ein Blatt des Propellers fehlt, das andere ist verbogen.  Ständer, Koffer und Bodenantenne daneben sind heil.
+
+let dw = import("luna_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("desert_hawk_iii_masse.jfs")
+let T = import("desert_hawk_iii_teile.jfs")
+
+let teil = dw.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let auf_boden = W.auf_boden
+
+fn wrack() {
+  let r = T.rumpf()
+  let t = []
+  // ---- der Rumpf liegt auf der rechten Seite: auf der Nase, einer Hälfte des Höhenleitwerks und der Seitenflosse; oben die Stelle, an der der Flügel saß
+  let v = nur(r, ["rumpf vorn", "rumpf heck", "rumpf leitwerk"])
+  let p = dw.an(M, "propeller", T.gelenk_kurz(0.60), 58.0)
+  v += [teil(q.m.soft_move([-0.127, 0.115, 0.364], 0.105, [0.012, 0.004, -0.050]).smooth(40), q.mat, q.name) for q in p]
+  v += dw.an(M, "kamera schwenk", T.gelenk("kamera schwenk") + dw.an(M, "kamera neigung", T.gelenk("kamera neigung"), 34.0), 62.0)
+  v += dw.an(M, "hoehenruder", T.gelenk("hoehenruder"), 17.0) + dw.an(M, "seitenruder", T.gelenk("seitenruder"), 18.0)
+  v.push(teil(lw.haut(T.F, 0.148, -0.076, 7.3, 10.7, 0.0030, -0.0005), T.DUNKEL, "rumpf vorn sattel"))
+  v.push(teil(geom.merge([dw.kopf(T.F, z, 9.0, 0.0060) for z in [0.105, -0.028]]), T.STAHL, "rumpf vorn sattel gewinde"))
+  v.push(teil(geom.merge([geom.merge([W.rohr(0.0013, [[x, lw.punkt(T.F, z, 9.0).y - 0.004, z], [x * 1.3, lw.punkt(T.F, z, 9.0).y + 0.012, z - 0.004], [x * 2.6, lw.punkt(T.F, z, 9.0).y + 0.019, z + 0.018]], 0.006, 5) for x in [-0.006, 0.004]]) for z in [0.060, 0.010]]), T.WARN, "rumpf vorn sattel kabel"))
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate_z(-101).rotate_x(10.2).rotate_y(-14) }))
+  // ---- der Flügel liegt davor, das linke Außenstück ist ab
+  let f = nur(r, ["rumpf fluegel mitte", "rumpf fluegel rechts"]) + dw.an(M, "querruder rechts", T.gelenk("querruder rechts"), 18.0)
+  f.push(teil(dw.fasern(T.A, T.NAHT - 0.002, 1.0, 21, 9), T.KOHLE, "rumpf fluegel mitte bruch"))
+  f.push(teil(geom.merge(W.walze(0.0050, 0.260, 0.342, 0.1010, 0.068, 8), W.walze(0.0036, 0.260, 0.322, 0.0990, -0.010, 8)), T.KOHLE, "rumpf fluegel mitte holm"))
+  t += auf_boden(bewegt(f, fn(m) { return m.move(0.150, 0, 0).rotate_z(2.6).rotate_x(-2.0).rotate_y(29).move(-0.180, 0, 0.560) }))
+  let l = nur(r, ["rumpf fluegel links"]) + dw.an(M, "querruder links", T.gelenk("querruder links"), 20.0)
+  l.push(teil(dw.fasern(T.A, T.NAHT + 0.002, -1.0, 47, 9), T.KOHLE, "rumpf fluegel links bruch"))
+  t += auf_boden(bewegt(l, fn(m) { return m.move(-0.500, 0, 0).rotate_z(-4.0).rotate_x(1.5).rotate_y(-58).move(0.480, 0, 0.180) }))
+  // ---- was einzeln liegt: das Blattende, ein Akku mit gelbem Band, Splitter
+  t += auf_boden([teil(T.blattende().rotate_x(90).rotate_z(7).rotate_y(64).move(0.230, 0, 0.480), T.KOHLE, "blatt")])
+  t += auf_boden([teil(dw.akku(0.132, 0.064, 0.092).rotate_y(-20).move(0.300, 0, -0.160), T.AKKU, "akku"), teil(dw.kiste(-0.0670, 0.012, -0.012, 0.0670, 0.0652, 0.012).rotate_y(-20).move(0.300, 0, -0.160), T.GELB, "akku band")])
+  let s = dw.splitter(20, 0.66, 0.04, 0.22, 29)
+  t.push(teil(s[0], T.SAND, "splitter haut"))
+  t.push(teil(s[1], T.KOHLE, "splitter kohle"))
+  return t
+}

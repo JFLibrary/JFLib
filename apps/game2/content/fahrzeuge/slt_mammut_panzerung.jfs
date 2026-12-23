@@ -1,0 +1,43 @@
+// (Munster) Bleche und innere Teile der Zugmaschine (PANZER.md), in Millimetern.  Die Kabine ist geschützt: Panzerstahl gegen Gewehrgeschosse und
+// Splitter, dickes Glas; hinter ihr ist nichts mehr Panzerung, nur Blech, Tank, Winden, Rahmen.
+let KOERPER = [
+  // ---- die Kabine: unten bis zur Kante, darüber der schräge Aufsatz; die Stoßstange davor
+  {gruppe: "wanne", art: "xz", von: 1.470, bis: 2.240, punkte: [[-1.250, 2.200], [1.250, 2.200], [1.250, 4.520], [1.050, 4.670], [-1.050, 4.670], [-1.250, 4.520]],
+   platten: ["Rückwand", "Tür", "Bug", "Bug", "Bug", "Tür"], dicke: [8, 10, 10, 10, 10, 10], unten: 10, oben: 0.1, seitenname: "Kabinenboden"},
+  {gruppe: "wanne", art: "xz", von: 2.240, bis: 2.955, punkte: [[-1.250, 2.200], [1.250, 2.200], [1.250, 4.460], [1.050, 4.610], [-1.050, 4.610], [-1.250, 4.460]],
+   platten: ["Rückwand", "Seitenscheibe", "Kabinensäule", "Frontscheibe", "Kabinensäule", "Seitenscheibe"], dicke: [8, 8, 10, 9, 10, 8], unten: 0.1, oben: 0.1, seitenname: "offen"},
+  {gruppe: "wanne", art: "zy", von: -1.120, bis: 1.120, punkte: [[2.150, 2.955], [4.745, 2.955], [4.235, 3.620], [2.400, 3.620]],
+   platten: ["offen", "Kabinenaufsatz", "Dach", "Kabinenaufsatz"], dicke: [0.1, 8, 7, 8], seite: 8, seitenname: "Kabinenaufsatz"},
+  {gruppe: "wanne", art: "zy", von: -1.270, bis: 1.270, punkte: [[4.640, 0.900], [4.760, 0.900], [4.870, 1.215], [4.870, 1.500], [4.640, 1.500]],
+   platten: ["Stoßstange", "Stoßstange", "Stoßstange", "Stoßstange", "Stoßstange"], dicke: [5, 5, 5, 5, 5], seite: 5, seitenname: "Stoßstange"},
+  // ---- Motor, Getriebe, der Leiterrahmen
+  {gruppe: "wanne", art: "zy", von: -0.290, bis: 0.290, punkte: [[2.400, 0.800], [3.900, 0.800], [3.900, 1.420], [2.400, 1.420]],
+   platten: ["Motorblock", "Motorblock", "Motorblock", "Motorblock"], dicke: [8, 12, 8, 12], seite: 12, seitenname: "Motorblock"},
+  {gruppe: "wanne", art: "zy", von: -0.462, bis: 0.462, punkte: [[-4.560, 0.950], [2.400, 0.950], [2.400, 1.260], [-4.560, 1.260]],
+   platten: ["Rahmen", "Rahmen", "Rahmen", "Heckträger"], dicke: [5, 8, 5, 8], seite: 8, seitenname: "Rahmen"},
+  // ---- der Kühlerturm, das Gestell mit dem Ersatzrad, das Haus der Winden, darunter die Trommeln
+  {gruppe: "wanne", art: "zy", von: -1.222, bis: 1.222, punkte: [[1.540, 1.512], [2.165, 1.512], [2.165, 2.660], [2.135, 2.950], [1.600, 2.950], [1.540, 2.660]],
+   platten: ["Kühler", "Kühler", "Kühler", "Kühler", "Kühler", "Kühler"], dicke: [2, 2, 2, 2, 2, 2], seite: 2, seitenname: "Kühler"},
+  {gruppe: "wanne", art: "zy", von: -0.760, bis: -0.280, punkte: [[0.560, 1.900], [0.920, 1.540], [1.540, 1.540], [1.900, 1.900], [1.520, 2.880], [0.940, 2.880]],
+   platten: ["Ersatzrad", "Ersatzrad", "Ersatzrad", "Ersatzrad", "Ersatzrad", "Ersatzrad"], dicke: [6, 6, 6, 6, 6, 6], seite: 6, seitenname: "Ersatzrad"},
+  {gruppe: "wanne", art: "zy", von: 0.230, bis: 0.980, punkte: [[1.010, 1.560], [1.450, 1.560], [1.450, 2.560], [1.010, 2.560]],
+   platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [1.5, 1.5, 1.5, 1.5], seite: 1.5, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.215, bis: 1.215, punkte: [[-0.560, 2.170], [0.860, 2.170], [0.860, 2.850], [-0.560, 2.850]],
+   platten: ["Windenhaus", "Windenhaus", "Windenhaus", "Windenhaus"], dicke: [3, 3, 2, 3], seite: 3, seitenname: "Windenhaus"},
+  {gruppe: "wanne", art: "zy", von: -0.670, bis: 0.670, punkte: [[-0.530, 1.430], [-0.010, 1.430], [-0.010, 1.950], [-0.530, 1.950]],
+   platten: ["Winden", "Winden", "Winden", "Winden"], dicke: [12, 12, 12, 12], seite: 12, seitenname: "Winden"},
+  {gruppe: "wanne", art: "zy", von: -1.165, bis: 1.165, punkte: [[-1.790, 2.084], [-0.560, 2.084], [-0.560, 2.200], [-1.790, 2.200]],
+   platten: ["Bühne", "Bühne", "Bühne", "Bühne"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Bühne"},
+  // ---- zwischen den Achsen: links der Tank, rechts Batterien und Luft; oben die Sattelplatte
+  {gruppe: "wanne", art: "zy", von: 0.560, bis: 1.225, punkte: [[-0.520, 0.560], [0.290, 0.560], [0.290, 1.420], [-0.520, 1.420]],
+   platten: ["Tank", "Tank", "Tank", "Tank"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Tank"},
+  {gruppe: "wanne", art: "zy", von: -1.235, bis: -0.560, punkte: [[-0.500, 0.580], [0.270, 0.580], [0.270, 1.430], [-0.500, 1.430]],
+   platten: ["Batteriekasten", "Batteriekasten", "Batteriekasten", "Batteriekasten"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Batteriekasten"},
+  {gruppe: "wanne", art: "zy", von: -0.500, bis: 0.500, punkte: [[-2.600, 1.260], [-1.660, 1.260], [-1.660, 1.596], [-2.600, 1.596]],
+   platten: ["Sattelplatte", "Sattelplatte", "Sattelplatte", "Sattelplatte"], dicke: [20, 20, 25, 20], seite: 20, seitenname: "Sattelplatte"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.270, 0.840, 2.440], hi: [0.270, 1.400, 3.860]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.200, 0.970, 1.560], hi: [0.200, 1.250, 2.390]},
+  {name: "tank", gruppe: "wanne", lo: [0.590, 0.590, -0.490], hi: [1.200, 1.390, 0.260]},
+]

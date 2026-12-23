@@ -1,0 +1,161 @@
+// (Munster) Was bei der abgestellten Bayraktar TB2 am Boden steht (Gruppe start): Keile vor den Rädern, der Bodenwagen mit dem Stromkabel, darauf die Haube
+// der Kamera, ein Tritt am Gerätefach, ein Feuerlöscher.  Der Bezug des Bodens; x, z wie die Drohne.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let O = import("bayraktar_tb2_form.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = dw.um_x
+let um_z = dw.um_z
+let seiten = W.seiten
+let rohr = W.rohr
+let walze = W.walze
+
+let WAGEN = "bayraktar_tb2_wagen_lack"
+let ALU = "bayraktar_tb2_alu_lack"
+let DUNKEL = "bayraktar_tb2_dunkel_lack"
+let KOHLE = "bayraktar_tb2_kohle"
+let GUMMI = "bayraktar_tb2_gummi"
+let METALL = "bayraktar_tb2_metall"
+let WARN = "bayraktar_tb2_warn"
+let GELB = "bayraktar_tb2_gelb"
+let SEIL = "bayraktar_tb2_seil"
+let HAUBE = "bayraktar_tb2_haube"
+let LOCH = "panzer_dunkel"
+let GLAS = "panzer_optik"
+
+/// ein Keil, die schräge Seite nach +z zum Rad hin, l breit (x), auf y = 0, seine Spitze bei z = 0
+fn _keil(l) { return wz.zy([[-0.130, 0.0], [0.0, 0.0], [-0.004, 0.012], [-0.070, 0.078], [-0.100, 0.078], [-0.130, 0.020]], -l / 2, l / 2).bevel(0.004, 1) }
+/// ein Paar um ein Rad vom Halbmesser r bei x, z, mit seinem Seil
+fn _paar(add, n, x, z, r, l) {
+  let k = r * 0.62 + 0.010
+  add(geom.merge(_keil(l).move(x, 0, z - k), _keil(l).rotate_y(180).move(x, 0, z + k)), GELB, "keile ${n}")
+  let s = []
+  for d in [1, -1] { for i in 0..2 { s.push(kiste(-l / 2 + 0.010, 0.0, -0.006, l / 2 - 0.010, 0.0035, 0.006).rotate_x(0).move(0, 0.0765, 0).move(x, 0, z + d * (k + 0.078 + 0.014 * i))) } }
+  add(geom.merge(s), GUMMI, "keile ${n} rippen")
+  let a = l / 2 - 0.018
+  let q = x > 0 ? 1.0 : -1.0
+  add(geom.merge(rohr(0.0055, [[x + q * a, 0.050, z - k - 0.088], [x + q * (a + 0.045), 0.040, z - k - 0.090], [x + q * (a + 0.080), 0.0060, z - 0.060], [x + q * (a + 0.095), 0.0058, z + 0.050], [x + q * (a + 0.045), 0.040, z + k + 0.090], [x + q * a, 0.050, z + k + 0.088]], 0.05, 7)), SEIL, "keile ${n} seil")
+}
+
+// ---- der Bodenwagen: ein Kasten auf zwei Rädern und einem Fuß, die Tafel zur Drohne hin (-x)
+
+let WX = 1.780
+let WZ = 1.780
+fn _wagen(add) {
+  let q = fn(m) { return m.move(WX, 0, WZ) }
+  // der Kasten mit abgesetztem Deckel, Kanten aus Winkeln
+  add(q(kiste(-0.260, 0.235, -0.430, 0.260, 0.660, 0.430).bevel(0.014, 2)), WAGEN, "wagen kasten")
+  add(q(kiste(-0.275, 0.664, -0.445, 0.275, 0.706, 0.445).bevel(0.012, 2)), WAGEN, "wagen deckel")
+  add(q(geom.merge(kiste(-0.262, 0.655, -0.432, 0.262, 0.666, 0.432))), GUMMI, "wagen dichtung")
+  add(q(geom.merge([kiste(x - 0.016, 0.225, z - 0.016, x + 0.016, 0.652, z + 0.016).bevel(0.004, 1) for x in [-0.252, 0.252] for z in [-0.422, 0.422]] + [kiste(-0.268, 0.222, -0.438, 0.268, 0.250, 0.438).bevel(0.006, 1)])), DUNKEL, "wagen rahmen")
+  // zur Drohne die Tafel: Rahmen, drei runde Anzeigen, Schalter, zwei Steckdosen, eine Lampe
+  let zu = fn(m) { return m.rotate_y(-90).move(WX - 0.2600, 0, WZ) }       // aus der xy-Ebene, nach +z, an die Wand bei -x: x wird z
+  add(zu(geom.region([wz.runde(-0.330, 0.330, 0.330, 0.620, 0.016, 3), wz.runde(-0.312, 0.348, 0.312, 0.602, 0.010, 3)], 0.014, {bevel: 0.003}).move(0, 0, -0.002)), DUNKEL, "wagen tafel rahmen")
+  add(zu(geom.region([wz.runde(-0.314, 0.346, 0.314, 0.604, 0.010, 3)], 0.005, {}).move(0, 0, -0.001)), ALU, "wagen tafel")
+  let uh = []
+  let ug = []
+  let ur = []
+  for k in 0..3 { let u = W.uhr(0.042, -70.0 + 55 * k); let hin = fn(m) { return zu(m.move(-0.220 + 0.112 * k, 0.535, 0.004)) }; ur.push(hin(u[0])); ug.push(hin(u[1])); uh.push(hin(u[2])) }
+  add(geom.merge(ur), KOHLE, "wagen uhren ringe")
+  add(geom.merge(ug), "bayraktar_tb2_licht_weiss", "wagen uhren")
+  add(geom.merge(uh), KOHLE, "wagen uhren zeiger")
+  let sc = []
+  for k in 0..6 { sc.push(um_z([[0, 0.002], [0.011, 0.002], [0.011, 0.009], [0, 0.009]], 12).move(-0.255 + 0.055 * k, 0.420, 0)); sc.push(wz.rohr_durch(0.0034, [[-0.255 + 0.055 * k, 0.420, 0.007], [-0.255 + 0.055 * k, k % 2 == 0 ? 0.432 : 0.408, 0.026]], 7)) }
+  for x in [-0.322, 0.322] { for y in [0.339, 0.611] { sc.push(um_z([[0, 0.010], [0.0055, 0.010], [0.0055, 0.0155], [0, 0.0155]], 6).move(x, y, 0)) } }
+  add(zu(geom.merge(sc)), METALL, "wagen schalter")
+  let di = fn(x) { return geom.merge(um_z([[0.030, 0.0], [0.045, 0.0], [0.045, 0.010], [0.040, 0.026], [0.032, 0.026], [0.030, 0.022], [0.030, 0.0]], 16, 35), geom.merge([um_z([[0, 0.002], [0.0040, 0.002], [0.0040, 0.016], [0, 0.018]], 5).move(0.015 * math.cos_deg(72.0 * j), 0.015 * math.sin_deg(72.0 * j), 0) for j in 0..5])).move(x, 0.400, 0) }
+  add(zu(geom.merge(di(0.180), di(0.262))), KOHLE, "wagen steckdosen")
+  add(zu(geom.merge([um_z([[0, 0.002], [0.010, 0.002], [0.010, 0.010], [0.006, 0.015], [0, 0.016]], 14, 45).move(0.150 + 0.036 * k, 0.540, 0) for k in 0..2])), "bayraktar_tb2_licht_gruen", "wagen lampe gruen")
+  add(zu(um_z([[0, 0.002], [0.010, 0.002], [0.010, 0.010], [0.006, 0.015], [0, 0.016]], 14, 45).move(0.240, 0.540, 0)), "bayraktar_tb2_licht_rot", "wagen lampe rot")
+  // an der Außenseite ein Lüftungsgitter, vorn und hinten Griffe, Verschlüsse am Deckel
+  let gi = [geom.region([wz.runde(-0.200, 0.330, 0.200, 0.580, 0.014, 3), wz.runde(-0.184, 0.346, 0.184, 0.564, 0.008, 3)], 0.010, {bevel: 0.002}).move(0, 0, -0.002)]
+  for k in 0..8 { gi.push(kiste(-0.186, -0.0020, -0.013, 0.186, 0.0020, 0.013).rotate_x(38).move(0, 0.362 + 0.0265 * k, 0.002)) }
+  let ab = fn(m) { return m.rotate_y(90).move(WX + 0.2600, 0, WZ) }
+  add(ab(geom.merge(gi)), DUNKEL, "wagen gitter")
+  add(ab(kiste(-0.186, 0.344, -0.004, 0.186, 0.566, 0.0008)), LOCH, "wagen gitter dunkel")
+  let ve = []
+  for z in [-0.250, 0.250] { ve.push(kiste(-0.283, 0.632, z - 0.022, -0.258, 0.686, z + 0.022).bevel(0.004, 1)); ve.push(kiste(0.258, 0.650, z - 0.040, 0.281, 0.690, z + 0.040).bevel(0.004, 1)) }
+  add(q(geom.merge(ve)), METALL, "wagen verschluesse")
+  add(q(geom.merge(wz.griff(0.200, 0.052, 0.0085).rotate_x(90).move(0, 0.530, 0.430), wz.griff(0.200, 0.052, 0.0085).rotate_x(-90).move(0, 0.530, -0.430))), KOHLE, "wagen griffe")
+  // die Räder hinten (+z ist zur Nase hin: hier -z), der Fuß vorn, die Deichsel hochgestellt
+  let rad = um_x([[0.079, -0.028], [0.086, -0.032], [0.115, -0.036], [0.140, -0.026], [0.146, 0.0], [0.140, 0.026], [0.115, 0.036], [0.086, 0.032], [0.079, 0.028], [0.079, -0.028]], 22, 40)
+  let felge = geom.merge(um_x([[0, -0.026], [0.024, -0.034], [0.030, -0.034], [0.036, -0.014], [0.070, -0.012], [0.082, -0.032], [0.082, 0.032], [0.070, 0.012], [0.036, 0.014], [0.030, 0.034], [0.024, 0.036], [0, 0.036]], 15, 32))
+  add(q(seiten(rad.move(0.315, 0.146, -0.270))), GUMMI, "wagen reifen")
+  add(q(seiten(felge.move(0.315, 0.146, -0.270))), ALU, "wagen felgen")
+  add(q(geom.merge(walze(0.0120, -0.300, 0.300, 0.146, -0.270, 12), seiten(kiste(0.170, 0.140, -0.300, 0.190, 0.236, -0.240).bevel(0.004, 1)), geom.cylinder(0.018, 0.200, 14).move(0, 0.030, 0.330), geom.lathe([[0, 0], [0.060, 0], [0.060, 0.006], [0.028, 0.020], [0.024, 0.034], [0, 0.034]], 20, 35).move(0, 0, 0.330))), METALL, "wagen achse")
+  add(q(geom.merge(rohr(0.0130, [[-0.060, 0.262, 0.440], [-0.060, 0.262, 0.500], [-0.060, 0.560, 0.565], [-0.020, 0.780, 0.612]], 0.05, 8), rohr(0.0130, [[0.060, 0.262, 0.440], [0.060, 0.262, 0.500], [0.060, 0.560, 0.565], [0.020, 0.780, 0.612]], 0.05, 8), walze(0.0130, -0.075, 0.075, 0.560, 0.565, 10), walze(0.0150, -0.110, 0.110, 0.782, 0.6125, 12), seiten(kiste(0.040, 0.240, 0.425, 0.080, 0.284, 0.450).bevel(0.004, 1)))), DUNKEL, "wagen deichsel")
+  add(q(seiten(walze(0.0185, 0.050, 0.116, 0.782, 0.6125, 14))), GUMMI, "wagen deichsel griffe")
+  add(q(geom.merge([dw.dreieck(0.085, 0.0020).rotate_y(90).move(0.2596, 0.300, 0.330), dw.dreieck(0.085, 0.0020).rotate_y(-90).move(-0.2596, 0.285, -0.340)])), WARN, "wagen zeichen")
+
+  // auf dem Deckel: die Haube der Kamera (Stoff mit Zugband) und aufgerolltes Seil
+  let r = 0.175
+  let hb = [[r - 0.014, 0.0], [r + 0.006, 0.0], [r + 0.012, 0.012], [r + 0.004, 0.026], [r, 0.040], [r * 0.985, 0.090], [r * 0.90, 0.150], [r * 0.72, 0.205], [r * 0.44, 0.242], [r * 0.16, 0.256], [0, 0.258], [0, 0.246], [r * 0.40, 0.232], [r * 0.68, 0.196], [r * 0.86, 0.146], [r * 0.93, 0.090], [r - 0.014, 0.030], [r - 0.014, 0.0]]
+  add(q(geom.lathe(hb, 20, 45).jitter(0.0016, 5).smooth(50).move(-0.020, 0.7055, -0.190)), HAUBE, "haube stoff")
+  add(q(geom.merge(geom.merge([geom.sweep(profile.rect(0.020, 0.0026), [[-0.020 + (hb[j][0] + 0.0012) * math.cos_deg(a), 0.7060 + hb[j][1] + 0.0004, -0.190 + (hb[j][0] + 0.0012) * math.sin_deg(a)] for j in [4, 5, 6, 7, 8, 10]], false, 60) for a in [20, 110, 200, 290]]), geom.torus(r + 0.0060, 0.0050, 26, 6).move(-0.020, 0.7230, -0.190))), KOHLE, "haube baender")
+  add(q(dw.faehnchen(0.26, 0.030, 0.4).rotate_x(-90).rotate_y(200).move(-0.020 + (r + 0.004) * math.cos_deg(65), 0.7085, -0.190 + (r + 0.004) * math.sin_deg(65))), "bayraktar_tb2_band", "haube band")
+  let ro = []
+  for k in 0..3 { ro.push(geom.torus(0.082 - 0.006 * (k % 2), 0.0062, 18, 4).move(0.004 * k, 0.7055 + 0.0105 * k, 0.260 - 0.003 * k)) }
+  add(q(geom.merge(ro)), SEIL, "seilrolle")
+  add(q(geom.merge(geom.merge([geom.torus(0.022, 0.0040, 10, 4).rotate_z(90).rotate_y(90.0 * k + 45).move(0.088 * math.cos_deg(90.0 * k + 45), 0.7270, 0.260 - 0.088 * math.sin_deg(90.0 * k + 45)) for k in 0..2]))), WARN, "seilrolle bund")
+}
+
+/// das Kabel vom Wagen über den Boden zur Steckdose links am Rumpf
+fn _kabel(add) {
+  let a = [WX - 0.262, 0.400, WZ + 0.262]
+  let s = lw.punkt(O.F, 0.860, 7.8)
+  let n = lw.normale(O.F, 0.860, 7.8)
+  let p = fn(d, y) { return [s.x + n.x * d, s.y + n.y * d + y, s.z + n.z * d] }
+  let weg = [[a[0] - 0.050, a[1], a[2]], [a[0] - 0.120, a[1] - 0.010, a[2]], [a[0] - 0.210, 0.200, a[2] - 0.020], [a[0] - 0.250, 0.0135, a[2] - 0.080], [1.120, 0.0125, 2.150], [0.860, 0.0125, 2.250], [0.760, 0.0125, 2.000], [0.960, 0.0125, 1.750], [1.060, 0.0125, 1.450], [0.860, 0.0125, 1.180], [0.700, 0.0135, 1.000], [0.590, 0.140, 0.880], [0.560, 0.560, 0.850], [0.520, 0.800, 0.857], p(0.085, -0.006), p(0.060, 0)]
+  add(geom.sweep(profile.circle(0.0120, 6), W.rund(weg, 0.16, 3), false, 60), KOHLE, "kabel")
+  let st = um_z([[0, 0.004], [0.028, 0.004], [0.028, 0.020], [0.036, 0.021], [0.036, 0.034], [0.028, 0.036], [0.026, 0.060], [0.016, 0.078], [0.0135, 0.098], [0, 0.098]], 16, 35)
+  add(geom.merge(st.rotate_y(-90).move(a[0] + 0.0050, a[1], a[2]), lw.richten(st.rotate_x(-90), n).move(s.x, s.y, s.z)), DUNKEL, "kabel stecker")
+}
+
+/// der Tritt rechts am Gerätefach: zwei Stufen, Aluminium
+fn _tritt(add) {
+  let q = fn(m) { return m.rotate_y(90).move(-0.930, 0, 1.360) }           // vorn (+z) zeigt nach +x, zur Drohne
+  let holm = []
+  for x in [-0.215, 0.215] {
+    holm.push(rohr(0.0145, [[x * 1.12, 0.010, -0.330], [x, 0.470, 0.010], [x, 0.492, 0.030]], 0.03, 8))
+    holm.push(rohr(0.0145, [[x * 1.12, 0.010, 0.215], [x, 0.466, 0.050]], 0.03, 8))
+  }
+  holm.push(walze(0.0100, -0.232, 0.232, 0.130, 0.175, 10))
+  holm.push(walze(0.0100, -0.222, 0.222, 0.300, 0.112, 10))
+  holm.push(seiten(kiste(0.212, 0.262, -0.140, 0.226, 0.276, 0.125)))
+  add(q(geom.merge(holm)), ALU, "tritt holme")
+  let st = fn(y, z, t, b) { return geom.merge([kiste(-b, y - 0.024, z - t, b, y, z + t).bevel(0.006, 1)]) }
+  add(q(geom.merge(st(0.498, 0.020, 0.120, 0.226), st(0.262, -0.142, 0.095, 0.226))), ALU, "tritt stufen")
+  let ri = []
+  for k in 0..7 { ri.push(kiste(-0.205, 0.4965, -0.074 + 0.030 * k, 0.205, 0.5010, -0.062 + 0.030 * k)) }
+  for k in 0..5 { ri.push(kiste(-0.205, 0.2605, -0.212 + 0.032 * k, 0.205, 0.2650, -0.200 + 0.032 * k)) }
+  add(q(geom.merge(ri)), GUMMI, "tritt rippen")
+  add(q(geom.merge([geom.lathe([[0, 0], [0.024, 0], [0.024, 0.030], [0.018, 0.040], [0, 0.040]], 10, 35).move(x * 1.12, 0, z) for x in [-0.215, 0.215] for z in [-0.334, 0.217]])), GUMMI, "tritt fuesse")
+  add(q(seiten(geom.merge([W.walze(0.0070, 0.200, 0.236, 0.4600, z, 6) for z in [0.000, 0.052]]))), METALL, "tritt bolzen")
+}
+
+/// ein Feuerlöscher mit Schlauch
+fn _loescher(add) {
+  let q = fn(m) { return m.rotate_y(-35).move(1.200, 0, 1.050) }
+  add(q(geom.lathe([[0, 0.0], [0.070, 0.0], [0.076, 0.012], [0.076, 0.360], [0.070, 0.402], [0.050, 0.436], [0.026, 0.450], [0, 0.450]], 20, 40)), "bayraktar_tb2_loescher", "loescher")
+  add(q(geom.merge(geom.lathe([[0.070, -0.0], [0.080, 0.0], [0.080, 0.030], [0.0755, 0.036], [0.070, 0.036], [0.070, 0.0]], 20, 35), geom.lathe([[0.0755, 0.210], [0.0772, 0.210], [0.0772, 0.290], [0.0755, 0.290], [0.0755, 0.210]], 20, 35))), DUNKEL, "loescher fuss")
+  add(q(geom.merge(geom.cylinder(0.020, 0.050, 16).move(0, 0.445, 0), kiste(-0.012, 0.486, -0.030, 0.012, 0.500, 0.100).bevel(0.004, 1), kiste(-0.010, 0.520, -0.028, 0.010, 0.532, 0.105).rotate_x(-6).move(0, -0.004, 0).bevel(0.003, 1), kiste(-0.008, 0.494, -0.026, 0.008, 0.530, -0.010), um_z([[0, 0.018], [0.014, 0.018], [0.014, 0.032], [0, 0.032]], 14).move(0, 0.468, 0))), METALL, "loescher ventil")
+  add(q(geom.merge(rohr(0.0085, [[0.018, 0.470, 0.0], [0.070, 0.474, 0.0], [0.103, 0.420, 0.004], [0.098, 0.250, 0.010], [0.088, 0.170, 0.012]], 0.04, 9), wz.rohr_durch(0.0130, [[0.088, 0.175, 0.012], [0.090, 0.070, 0.012]], 12), kiste(0.070, 0.105, 0.000, 0.094, 0.125, 0.024))), KOHLE, "loescher schlauch")
+  add(q(geom.torus(0.012, 0.0022, 14, 6).rotate_x(90).move(-0.018, 0.512, 0.010)), WARN, "loescher ring")
+}
+
+fn start() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "start ${name}")) }
+  _paar(add, "links", 0.850, -0.330, 0.170, 0.170)
+  _paar(add, "rechts", -0.850, -0.330, 0.170, 0.170)
+  _wagen(add)
+  _kabel(add)
+  _tritt(add)
+  _loescher(add)
+  return t
+}

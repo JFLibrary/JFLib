@@ -1,0 +1,39 @@
+// (Munster) Der M4A1 mit Schalldämpfer (m4a1_masse.jfs; die GELENKE sind dieselben): was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.
+// Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs.
+let NAME = "M4A1 SD"
+let ART = "Sturmgewehr"
+let KALIBER = "5,56 × 45 mm"
+let LAENGE = 1.00                 // m, der Schaft ausgezogen, mit Schalldämpfer (ohne ihn 0,84)
+let MASSE = 3.8                   // kg, mit Visier, leerem Magazin und Schalldämpfer (0,5 kg)
+let MAGAZIN = 30
+let FEUER = ["sicher", "einzel", "dauer"]
+let SICHERUNG = [0, 90, 180]      // so steht das Gelenk sicherung für jede Art zu feuern (Grad)
+let KADENZ = 800                  // Schuss je Minute im Dauerfeuer
+let V0 = 880                      // m/s an der Mündung
+let NACHLADEN = [2.4, 3.0]        // s: mit einer Patrone im Lauf, leergeschossen
+let VORRAT = 6                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 0.45               // mrad: so weit streut die Waffe selbst, eingespannt
+
+let SCHALLDAEMPFER = true         // der Schuss klingt gedämpft, kein Mündungsfeuer
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 24
+let HAND_L = [0.0, 0.032, 0.235]  // unten am runden Handschutz
+let SCHULTER = [0.0, 0.021, -0.287]
+let MUENDUNG = [0.0, 0.058, 0.712]
+let AUSWURF = [-0.0125, 0.058, 0.069]
+let AUSWURF_RICHTUNG = [-0.80, 0.45, -0.20]
+let VISIERE = [{name: "Rotpunkt", auge: [0.0, 0.124, -0.100], ziel: [0.0, 0.124, 0.121], vergroesserung: 1.0}]
+let HALTEN = [-0.105, -0.165, 0.290]
+
+// ---- was sich bewegt (WAFFE.md)
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.058, 0.112], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.6, tief: 0.10},
+  {name: "ladehebel", an: "waffe", ort: [0.0, 0.082, -0.056], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.070, tempo: 0.6, tief: 0.02},
+  {name: "fang", an: "waffe", ort: [0.0138, 0.026, 0.082], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.016, 0.032], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.022, -0.008], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, tempo: 600, tief: 0.012},
+  {name: "magazin", an: "waffe", ort: [0.0, -0.034, 0.131], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.07},
+  {name: "schaft", an: "waffe", ort: [0.0, 0.058, -0.175], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.080, tempo: 0.3, tief: 0.04},
+]

@@ -1,0 +1,37 @@
+// (Munster) Das Sturmgewehr AK-74M: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.
+// Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs.
+let NAME = "AK-74M"
+let ART = "Sturmgewehr"
+let KALIBER = "5,45 × 39 mm"
+let LAENGE = 0.94                 // m, der Schaft ausgeklappt
+let MASSE = 3.6                   // kg, mit leerem Magazin
+let MAGAZIN = 30
+let FEUER = ["sicher", "einzel", "dauer"]
+let SICHERUNG = [0, 26, 13]       // der lange Hebel rechts: oben gesichert, eine Raste tiefer Dauerfeuer, ganz unten Einzelfeuer
+let KADENZ = 650
+let V0 = 900
+let NACHLADEN = [2.6, 3.4]        // s: mit einer Patrone im Lauf, leergeschossen
+let VORRAT = 6                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 0.55               // mrad: so weit streut die Waffe selbst, eingespannt
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 20
+let HAND_L = [0.0, 0.004, 0.250]  // unten am Handschutz
+let SCHULTER = [0.0, -0.035, -0.300]
+let MUENDUNG = [0.0, 0.032, 0.640]
+let AUSWURF = [-0.0165, 0.052, 0.098]
+let AUSWURF_RICHTUNG = [-0.80, 0.50, 0.20]
+let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.0915, -0.120], ziel: [0.0, 0.0915, 0.536], vergroesserung: 1.0}]
+let HALTEN = [-0.105, -0.150, 0.290]
+
+// ---- was sich bewegt (WAFFE.md): im Bezug dessen, woran es hängt, bei 0 so, wie das Modell gebaut ist.  Der Ladehebel sitzt fest am
+// Verschlussträger und geht mit ihm; einen Verschlussfang hat die Waffe nicht.  Der Schaft klappt nach links an das Gehäuse
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.052, 0.136], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.6, tief: 0.12},
+  {name: "ladehebel", an: "verschluss", ort: [-0.0142, -0.0042, -0.055], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.002, tempo: 0.6, tief: 0.01},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.0165, 0.033], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.022},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.028, -0.012], achse: [1, 0, 0], art: "dreh", von: 0, bis: 26, tempo: 300, tief: 0.035},
+  {name: "magazin", an: "waffe", ort: [0.0, -0.001, 0.116], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.05},
+  {name: "schaft", an: "waffe", ort: [0.0225, 0.0210, -0.0830], achse: [0, -1, 0], art: "dreh", von: 0, bis: 180, tempo: 240, tief: 0.01},
+]

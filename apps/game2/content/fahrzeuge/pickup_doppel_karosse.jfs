@@ -1,0 +1,132 @@
+// (Munster) Die Karosserie des Pickups mit Doppelkabine: Bug mit Grill und Lampen, Kabine, Pritsche mit Überrollbügel, Heck.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let ZK = import("zivil_kabine.jfs")
+let F = import("pickup_doppel_form.jfs")
+let M = import("pickup_doppel_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let seiten = W.seiten
+let K = F.K
+let P = F.P
+let LACK = F.LACK
+let KU = "zivil_kunststoff"
+
+// ---- der Bug
+let LAMPE_S = [K.bug_x(0.488), K.bug_z(2.185)]
+/// das Feld des linken Scheinwerfers: zur Seite hin höher und spitz
+fn lampenfeld() { return [[LAMPE_S[0], 0.912], [LAMPE_S[1], 0.922], [LAMPE_S[1], 1.014], [LAMPE_S[0], 1.018]] }
+
+fn _bug(add) {
+  let s1 = LAMPE_S[0]
+  let sr = K.bug_z(2.023)
+  let sl = LAMPE_S[1]
+  // der Grill: ein Rahmen, drei Querbalken, dahinter das Gitter
+  let g = [[-s1 + 0.012, 1.024], [s1 - 0.012, 1.024], [s1 - 0.012, 0.850], [0.400, 0.700], [-0.400, 0.700], [-s1 + 0.012, 0.850]]
+  let r = fn(e, q) { return Z.umriss(Z.versetzt(g, e), q, 4) }
+  add(Z.rahmen(K.bug, Z.dichter(r(0.0, 0.020), 0.10), Z.dichter(r(0.0, 0.020), 0.10).map(fn(p) { return [p[0] * 0.925, 0.862 + (p[1] - 0.862) * 0.80] }), 0.068, {tief: -0.012, fase: 0.006}), KU, "grill rahmen")
+  add(Z.flaeche(K.bug, r(0.012, 0.02), 0.08, 4, 0.006, {tief: 0.052, fase: 0.0}), "panzer_dunkel", "grill grund")
+  let b = []
+  for y in [0.765, 0.835, 0.905, 0.970] { let e = y < 0.85 ? 0.400 + (s1 - 0.412) * (y - 0.70) / 0.15 : s1 - 0.012; b.push(Z.leiste(K.bug, [[(e - 0.028) * (-1 + k / 6.0), y] for k in 0..13], 0.034, 0.026, {tief: 0.032})) }
+  add(geom.merge(b), KU, "grill balken")
+  add(geom.merge([Z.leiste(K.bug, [[s, s * s > 0.15 ? 0.80 : 0.725], [s, 0.86], [s, 1.000]], 0.006, 0.012, {tief: 0.044}) for s in [-0.44 + 0.055 * k for k in 0..17]]), "zivil_schwarz_lack", "grill gitter")
+  add(geom.merge(Z.leiste(K.bug, [[(s1 - 0.040) * (-1 + k / 6.0), 0.937] for k in 0..13], 0.010, 0.012, {tief: 0.010})), "zivil_alu", "grill zier")
+  // die Scheinwerfer
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  let d = LAMPE_S[1] - s1
+  Z.lampe(l, K.bug, lampenfeld(), {name: "scheinwerfer", tief: 0.060, r: 0.014, linsen: [[s1 + 0.080, 0.972, 0.033], [s1 + 0.178, 0.970, 0.033]], leiste: [[s1 + 0.007, 0.930], [s1 + d * 0.60, 0.935], [s1 + d * 0.66, 0.952], [s1 + d * 0.66, 0.998]],
+    blinker: [[s1 + d * 0.72, 0.934], [sl - 0.006, 0.936], [sl - 0.006, 1.002], [s1 + d * 0.72, 1.004]]})
+  // der Stoßfänger: oben in Wagenfarbe, unten schwarz mit Schlitz, Nebellampen, Unterfahrschutz
+  let vo = fn(s) { return s < s1 + 0.004 ? 0.850 : Z.misch(0.904, 0.912, math.clamp((s - s1) / d, 0.0, 1.0)) }
+  let vu = fn(s) { return s < 0.60 ? Z.misch(0.700, 0.688, math.clamp((s - 0.40) / 0.2, 0.0, 1.0)) : 0.688 }
+  let st = [[0.404, 0.703, 0.712]]
+  for k in 1..5 { let s = Z.misch(0.404, s1 - 0.008, k / 4.0); st.push([s, vu(s), 0.700 + 0.150 * (s - 0.400) / (s1 - 0.412)]) }
+  l(Z.feld(K.bug, st, 3, 0.020), LACK, "stossfaenger mitte")
+  let s2 = [s1 - 0.006]
+  for k in 1..14 { let s = Z.misch(s1 - 0.006, sr, k / 13.0); s2.push(s) }
+  l(Z.feld(K.bug, [[s, vu(s), s > sl + 0.002 ? 0.884 : 0.905] for s in s2], 5, 0.018), LACK, "stossfaenger oben")
+  let n = 36
+  add(Z.stueck(K.bug, -sr, sr, 0.590, fn(s) { return vu(math.abs(s)) - 0.004 }, n, 3, 0.030, {tief: -0.006, fase: 0.006}), KU, "stossfaenger")
+  // (links und rechts neben dem Schlitz)
+  l(Z.stueck(K.bug, 0.430, sr, 0.405, 0.5885, 14, 5, 0.030, {tief: -0.002, fase: 0.006}), KU, "stossfaenger ecke")
+  add(Z.stueck(K.bug, -0.432, 0.432, 0.405, 0.470, 14, 3, 0.030, {tief: 0.0, fase: 0.006}), KU, "stossfaenger unten")
+  add(Z.stueck(K.bug, -0.440, 0.440, 0.462, 0.598, 12, 2, 0.008, {tief: 0.037, fase: 0.0}), "panzer_dunkel", "schlitz grund")
+  add(geom.merge([Z.leiste(K.bug, [[0.436 * (-1 + k / 5.0), y] for k in 0..11], 0.012, 0.016, {tief: 0.036}) for y in [0.500, 0.530, 0.560]]), KU, "schlitz balken")
+  add(geom.merge(Z.stueck(K.bug, -0.330, 0.330, 0.395, 0.452, 10, 3, 0.014, {tief: -0.014, fase: 0.005}), kiste(-0.310, 0.392, 2.10, 0.310, 0.402, 2.505)), "zivil_alu", "unterfahrschutz")
+  let nl = fn(m) { return Z.auf(K.bug, 0.640, 0.505, m) }
+  l(nl(geom.region([Z.umriss([[-0.085, -0.050], [0.085, -0.050], [0.070, 0.050], [-0.070, 0.050]], 0.016, 4)], 0.010, {bevel: 0.003})), "panzer_dunkel", "nebellampe mulde")
+  Z.rundlampe(l, fn(m) { return nl(m.move(0, 0, 0.012)) }, 0.034, "nebellampe", KU)
+  Z.schild(add, fn(m) { return Z.auf(K.bug, 0.0, 0.640, m, {vor: 0.007}) }, "kennzeichen vorn")
+  // der Träger dahinter, der obere Querträger mit dem Haubenschloss, die Kühlermaske
+  add(geom.merge(kiste(-0.62, 0.560, 2.330, 0.62, 0.680, 2.390).bevel(0.008, 1), kiste(-0.62, 0.985, 2.330, 0.62, 1.012, 2.400).bevel(0.005, 1), seiten(kiste(0.44, 0.60, 2.310, 0.475, 1.00, 2.390)), seiten(kiste(0.45, 0.916, 2.045, 0.79, 0.934, 2.335))), "zivil_schwarz_lack", "vorbau")
+}
+
+// ---- die Kabine
+fn _kabine(add) {
+  ZK.kotfluegel(add, K, LACK, {achse: F.AV, hinten: 0.991, vorn: F.KOT_V, stufen: [[2.023, 0.888], [2.183, 1.020]]})
+  ZK.windlauf(add, K)
+  ZK.frontscheibe(add, K, LACK, {rinne_bis: -0.97})
+  Z.wischer(add, K.scheibe, 0.42, [0.05, 0.055], [0.86, 0.10], "wischer l")
+  Z.wischer(add, K.scheibe, -0.30, [-0.72, 0.075], [-0.02, 0.055], "wischer r")
+  ZK.dach(add, K, LACK, {})
+  ZK.hinten(add, K, LACK, {u: F.SCHWELLER, tuer_h: -0.991, kante: [[-0.991, 1.222], [-0.838, 1.716]], fenster: 0.600, gurt: 1.236, fenster_o: 1.700, geteilt: true})
+  ZK.boden(add, K, LACK, {z: [0.985, -0.985], u: F.SCHWELLER, o: 0.494, boden: F.BODEN, wand: 0.992, hinten: -1.062, trittbrett: [0.330, 0.905, -0.960, 0.960]})
+  ZK.saeule_b(add, K, LACK, -0.210, -0.020, F.BODEN + 0.02)
+  ZK.tuerband(add, K, 0.984, [0.590, 0.990], 0.780, "tuerband vorn")
+  ZK.tuerband(add, K, -0.112, [0.590, 0.990], 0.800, "tuerband hinten")
+  ZK.haubenbock(add, K, 0.700, F.HAUBE)
+  // die Radhäuser, die Radlaufkanten
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  Z.radhaus(l, K.laufweg(F.AV, 0.012, 0.42, 24), 0.440, fn(z, y) { return K.breite(y, z) - 0.012 }, "zivil_schwarz_lack", "radhaus vorn")
+  Z.radhaus(l, K.laufweg(F.AH, 0.012, 0.42, 24), 0.600, fn(z, y) { return P.seite(z, y)[0] - 0.010 }, "zivil_schwarz_lack", "radhaus hinten")
+  l(Z.leiste(K.flanke, K.laufweg(F.AV, 0.024, 0.412, 30), 0.075, 0.026), KU, "radlauf vorn")
+  l(Z.leiste(P.seite, K.laufweg(F.AH, 0.024, 0.412, 30), 0.075, 0.026), KU, "radlauf hinten")
+  Z.schmutzfaenger(add, 0.690, 0.905, 0.210, 0.470, F.AH - 0.468, "schmutzfaenger hinten")
+}
+
+// ---- Pritsche, Bügel, Heck
+fn _pritsche(add) {
+  ZK.pritsche(add, P, {K: K, achse: F.AH, vorn: F.PRITSCHE_V, ecke: -2.500, u: 0.620, uv: 0.440, xi: 0.800, xr: 0.560, boden: F.LADEN, tor: F.TOR, kasten: [-2.075, -1.106, 0.985], lampe: F.LAMPE_H, lack: LACK, innen: "zivil_ladewanne"})
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  let h = F.LAMPE_H
+  Z.heckleuchte(l, P.heck, h[0], h[1], h[2], h[3], [["zivil_rot", 0.40], ["zivil_licht", 0.16], ["zivil_orange", 0.16], ["zivil_rot", 0.28]])
+  // der Überrollbügel: zwei Bögen auf den Bordwänden, nach hinten abgestützt; die Füße mit ihren Schrauben
+  let R = F.RAND + 0.012
+  let bogen = fn(z, y, x, r) { return W.rohr(r, [[-0.846, R, z], [-x - 0.03, y - 0.06, z], [-x + 0.05, y, z], [x - 0.05, y, z], [x + 0.03, y - 0.06, z], [0.846, R, z]], 0.13, 10) }
+  add(geom.merge(bogen(-1.215, 1.755, 0.640, 0.032), bogen(-1.375, 1.725, 0.650, 0.026), seiten(W.rohr(0.028, [[0.656, 1.680, -1.215], [0.735, 1.620, -1.480], [0.846, R, -2.080]], 0.40, 10)), geom.merge([wz.rohr_durch(0.016, [[x, 1.752, -1.225], [x, 1.724, -1.368]], 8) for x in [-0.44, 0.0, 0.44]])), "zivil_schwarz_lack", "buegel")
+  add(seiten(geom.merge([geom.merge(geom.box(0.110, 0.010, 0.130).bevel(0.003, 1), geom.lathe([[0, 0], [0.043, 0.0], [0.043, 0.012], [0.034, 0.026], [0, 0.026]], 12, 35)).move(0.846, F.RAND + 0.012, z) for z in [-1.215, -1.375, -2.085]] + [wz.schraube(0.008, 0.007).move(0.846 + 0.043 * a, F.RAND + 0.021, z + 0.050 * b) for z in [-1.215, -2.085] for a in [1, -1] for b in [1, -1]])), "zivil_schwarz_lack", "buegel fuesse")
+  // zwei Arbeitsscheinwerfer oben am Bügel, die dritte Bremsleuchte am Dach
+  for s in [1, -1] { let hin = fn(m) { return m.rotate_y(180).rotate_x(12).move(s * 0.300, 1.795, -1.420) }; Z.rundlampe(add, hin, 0.038, "arbeitslampe ${s > 0 ? "l" : "r"}", KU); add(geom.merge(hin(wz.um_z([[0, -0.060], [0.026, -0.058], [0.043, -0.024], [0, -0.024]], 18, 35)), kiste(s * 0.300 - 0.010, 1.738, -1.395, s * 0.300 + 0.010, 1.775, -1.365)), KU, "arbeitslampe ${s > 0 ? "l" : "r"} gehaeuse") }
+  add(Z.klotz(0.300, 0.020, 0.024, 0, K.dach(0.0, -1.070)[1] - 0.010, -1.070, 0.005), "zivil_rot", "bremslicht oben")
+  // der Stoßfänger hinten mit Trittstufe, Kennzeichen, Anhängerkupplung
+  let q = P.l
+  add(Z.stueck(P.heck, -q, q, 0.500, 0.690, 30, 4, 0.030, {tief: -0.022, fase: 0.007}), KU, "stossfaenger hinten")
+  add(geom.merge(kiste(-0.80, 0.664, -2.772, 0.80, 0.684, -2.560), kiste(-0.62, 0.520, -2.600, 0.62, 0.640, -2.540).bevel(0.008, 1), seiten(kiste(0.80, 0.664, -2.70, 0.880, 0.684, -2.50))), "zivil_schwarz_lack", "stossfaenger traeger")
+  // (die Lager der Heckklappe)
+  l(kiste(0.660, 0.690, -2.757, 0.720, 0.748, -2.720), "panzer_stahl", "klappe lager")
+  l(geom.merge([Z.klotz(0.300, 0.004, 0.012, 0.560, 0.686, -2.765 + 0.022 * k, 0.001) for k in 0..4]), "zivil_alu", "trittstufe rillen")
+  add(Z.stueck(P.heck, -0.330, 0.330, 0.690, 0.7185, 6, 1, 0.050, {tief: -0.018, fase: 0.005}), KU, "trittstufe")
+  Z.schild(add, fn(m) { return Z.auf(P.heck, 0.0, 0.595, m, {vor: 0.024}) }, "kennzeichen hinten")
+  add(seiten(Z.klotz(0.050, 0.020, 0.024, 0.300, 0.600, -2.792, 0.005)), "zivil_licht", "kennzeichenleuchte")
+  l(Z.leiste(P.heck, [[0.52, 0.545], [0.70, 0.545]], 0.040, 0.008, {tief: -0.021}), "zivil_rot", "rueckstrahler")
+  add(geom.merge(W.rohr(0.020, [[0, 0.450, -2.560], [0, 0.440, -2.770], [0, 0.500, -2.830]], 0.04, 10).move(0, 0, 0.055), kiste(-0.045, 0.440, -2.560, 0.045, 0.540, -2.500)), "panzer_stahl", "kupplung")
+  add(geom.sphere(0.025, 16, 12).move(0, 0.515, -2.775), "zivil_blank", "kupplung kugel")
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _bug(add)
+  _kabine(add)
+  _pritsche(add)
+  return t
+}
+
+/// die Dachantenne: der Fuß auf y = 0, ein kurzer schräger Stab
+fn antenne() {
+  return [teil(Z.stab([[[-0.020, -0.004, 0.045], [0.020, -0.004, 0.045], [0.020, -0.004, -0.045], [-0.020, -0.004, -0.045]], [[-0.013, 0.022, 0.022], [0.013, 0.022, 0.022], [0.013, 0.026, -0.034], [-0.013, 0.026, -0.034]]], 30), KU, "antenne fuss"), teil(geom.cone(0.0035, 0.330, 7, 0.0020).rotate_x(-38).move(0, 0.018, -0.008), "zivil_gummi", "antenne stab")]
+}

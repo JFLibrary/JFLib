@@ -1,0 +1,42 @@
+// (Munster) Das Maschinengewehr M240B: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.
+// Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs.
+let NAME = "M240B"
+let ART = "Maschinengewehr"
+let KALIBER = "7,62 × 51 mm"
+let LAENGE = 1.26
+let MASSE = 12.5                  // kg, mit Zweibein, ohne Gurt
+let MAGAZIN = 100                 // Schuss im Gurt
+let GURT = true                   // gegurtet: der Gurt läuft links hinein, Hülsen fallen unten, Glieder rechts heraus
+let FEUER = ["sicher", "dauer"]
+let SICHERUNG = [0, 0.005]        // der Knopf quer durch das Gehäuse (m): durchgedrückt schießt sie
+let KADENZ = 650
+let V0 = 850
+let NACHLADEN = [7.0, 7.0]        // s: Deckel auf, Gurt einlegen, Deckel zu
+let VORRAT = 3                    // Gurte am Mann außer dem in der Waffe
+let STREUUNG = 0.8                // mrad: so weit streut die Waffe selbst, eingespannt
+let LAUFWECHSEL = 6.0             // s, ein heißer Lauf gegen den zweiten
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 18
+let HAND_L = [0.0, 0.000, 0.275]  // unten am Handschutz, gleich vor dem Gehäuse: weiter vorn reicht der Arm nicht
+let SCHULTER = [0.0, 0.000, -0.370]
+let MUENDUNG = [0.0, 0.052, 0.890]
+let AUSWURF = [0.0, -0.004, 0.138]
+let AUSWURF_RICHTUNG = [0.0, -1.0, 0.10]
+// das Zielfernrohr auf dem Deckel (3,4-fach), darauf das kleine Rotpunktvisier
+let VISIERE = [{name: "Zielfernrohr", auge: [0.0, 0.1450, -0.085], ziel: [0.0, 0.1450, 0.143], vergroesserung: 3.4},
+  {name: "Rotpunkt", auge: [0.0, 0.1810, -0.085], ziel: [0.0, 0.1810, 0.087], vergroesserung: 1.0}]
+let HALTEN = [-0.120, -0.200, 0.320]
+
+// ---- was sich bewegt (WAFFE.md); der Gurt rückt je Schuss um bis vor, dann setzt ihn das Spiel zurück
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.052, 0.150], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.066, tempo: 0.5, tief: 0.04},
+  {name: "ladehebel", an: "waffe", ort: [-0.0265, 0.043, 0.166], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.110, tempo: 0.5, tief: 0.012},
+  {name: "deckel", an: "waffe", ort: [0.0, 0.078, 0.205], achse: [1, 0, 0], art: "dreh", von: 0, bis: 75, tempo: 150},
+  {name: "gurt", an: "waffe", ort: [0.012, 0.0690, 0.109], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.0126, tempo: 0.2, tief: 0.03},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.038], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.014},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0120, -0.0120], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.005, tempo: 0.05, tief: 0.03},
+  {name: "lauf", an: "waffe", ort: [0.0, 0.052, 0.245], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, tempo: 0.3, tief: 0.045},
+  {name: "zweibein", an: "waffe", ort: [0.0, 0.0, 0.600], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 180, tief: 0.012},
+]

@@ -1,0 +1,67 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster) the heavy transporter SLT Mammut on the southern edge of the park (`cmd 16 89`: the tractor's number in arten.rs), by its keys and hints: at its
+# wheel, the beacons, the ramps down; on foot beside the low-loader; into the Leopard next to it by hand would be long, so the script looks at the train
+# itself: the ramps up again, off with it round a bend, uncoupled, coupled again
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 89
+wait 800
+expect text:"[E]  In den SLT Mammut steigen" exists
+key e
+wait 1200
+expect text:"SLT Mammut" exists
+expect text:"nichts geladen" exists
+expect text:"0,0 von 70 t" exists
+shot build/slt_aussen.png
+key f1
+wait 800
+expect text:"F1  Fahrer" exists
+shot build/slt_fahrer.png
+key f3
+wait 400
+key x
+wait 700
+expect text:"Rundumleuchten an" exists
+shot build/slt_leuchten.png
+# ---- the ramps down: it does not drive off so
+key t
+wait 7500
+expect text:"T: Rampen hoch" exists
+shot build/slt_rampen.png
+keydown w
+wait 600
+keyup w
+expect text:"Erst die Rampen hochklappen: T." exists
+key b
+wait 500
+expect text:"Auf dem Tieflader steht nichts." exists
+key t
+wait 7500
+expect text:"T: Rampen hoch" missing
+# ---- away, round a bend
+keydown w
+wait 5000
+keydown d
+wait 4500
+shot build/slt_kurve.png
+keyup d
+keyup w
+keydown space
+wait 4000
+keyup space
+# ---- off the saddle and on again
+key v
+wait 1500
+expect text:"ohne Tieflader" exists
+shot build/slt_abgesattelt.png
+key v
+wait 2500
+expect text:"ohne Tieflader" missing
+keydown tab
+wait 200
+shot build/slt_tasten.png
+keyup tab
+expect_nowarn

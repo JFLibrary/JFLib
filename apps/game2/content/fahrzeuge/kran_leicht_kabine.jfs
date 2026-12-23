@@ -1,0 +1,294 @@
+// (Munster) Die Kabine des leichten Kranwagens, außen: ein kurzer, kantiger Blechkasten mit großen, fast rechteckigen Frontscheiben.  Sein Dach ist
+// nur über dem Fahrer hoch; in der Mitte und rechts liegt es tiefer, darüber ruht der Ausleger.  Die tiefe Stoßstange schließt vorn mit dem Blech ab,
+// darin die runden Lampen, darunter ein Rammschutz aus Rohr und Blech.  In den hinteren Ecken je eine Nische für die schwarzen Stützen.
+// Innen: kran_leicht_innen.jfs.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let KM = import("kran_mittel_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let runde = wz.runde
+let kreis = wz.kreis
+let seiten = W.seiten
+let flanke = W.flanke
+let stirn = W.stirn
+let rohr = W.rohr
+let walze = W.walze
+let innen = KM.innen
+let gerundet = KM.gerundet
+let links = KM.links
+
+let TARN = "kran_leicht_tarn"
+let GRUEN = "kran_mittel_gruen_lack"
+let BRAUN = "kran_leicht_rohr"
+let INNEN = "kran_mittel_innen_lack"
+let SCHWARZ = "kranwagen_schwarz_lack"
+let DECK = "kranwagen_deck_lack"
+let GUMMI = "kranwagen_gummi"
+let GLAS = "kranwagen_scheibe"
+let LICHT = "kranwagen_licht"
+let ORANGE = "kranwagen_orange"
+let WEISS = "kranwagen_weiss"
+let ROT = "kranwagen_rot"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+
+let GURT = 1.600
+let B = 1.236                    // die halbe Breite am Gurt
+let FRONT = 3.690                // z der Front am Gurt
+let HINTEN = 2.100
+let UNTEN = 0.978
+let TRAUFE = 2.350
+let DACH = 2.500                 // über dem Fahrer
+let TIEF = 2.335                 // in der Mitte und rechts
+let ECK = 0.055                  // die Fase der vorderen Ecken
+let NEIG = 6.843                 // so weit lehnt sich die Front zurück, so weit neigen sich die Flanken nach innen (Grad)
+let NEIG_SEITE = 3.816
+let MULDE = [[-1.500, TIEF], [0.300, TIEF], [0.470, 2.520], [-1.500, 2.520]]
+
+/// die halbe Breite und das z der Front auf der Höhe y
+fn mass(y) {
+  let h = math.max(y - GURT, 0.0)
+  return [B - h * 0.0667, FRONT - h * 0.120]
+}
+fn _ring(y, e, rein, hinten) {
+  let q = mass(math.min(y, TRAUFE))
+  let b = q[0] - e - rein
+  let z = q[1] - e - rein
+  let c = ECK - 0.586 * e
+  return [[b, y, hinten], [b, y, z - c], [b - c, y, z], [-b + c, y, z], [-b, y, z - c], [-b, y, hinten]]
+}
+/// der ganze Körper der Kabine, um e kleiner, unten bei y = u; mit = false: überall so hoch wie über dem Fahrer
+fn huelle(e = 0.0, u = UNTEN, mit = true) {
+  let h = HINTEN + e
+  let m = cage.loft([_ring(u, e, 0.0, h), _ring(GURT, e, 0.0, h), _ring(TRAUFE - 0.414 * e, e, 0.0, h), _ring(DACH - e, e, 0.150 - 0.586 * e, h + 0.060)], true, "ngon", "ngon").mesh(0).flat()
+  let k = m.check().outward ? m : m.flip()
+  return mit ? geom.difference(k, geom.extrude(innen(MULDE, -e), 4.0).move(0, 0, 3.000)) : k
+}
+/// auf die Ebene der Frontscheiben (y ab dem Gurt), das Blech darunter, die Flanke links über dem Gurt (z wahr)
+fn an_scheibe(m) { return m.rotate_x(-NEIG).move(0, GURT, FRONT) }
+fn an_bug(m) { return m.move(0, GURT, FRONT) }
+fn an_flanke(m) { return m.rotate_z(NEIG_SEITE).move(B, GURT, 0) }
+
+/// die Frontscheibe der Seite s in ihrer Ebene, um e kleiner: vor dem Fahrer höher, zur Mitte hin abfallend; rechts rechteckig
+fn scheibenumriss(s, e = 0.0) { return gerundet(innen(s > 0 ? [[0.058, 0.052], [1.112, 0.052], [1.068, 0.692], [0.480, 0.692], [0.058, 0.612]] : [[0.058, 0.052], [1.112, 0.052], [1.074, 0.612], [0.058, 0.612]], e), 0.040) }
+/// die Tür und ihr Fenster in der Ansicht von links
+fn tuerumriss(e = 0.0) { return innen([[2.600, 1.024], [3.540, 1.024], [3.540, 1.600], [3.462, 2.292], [2.600, 2.292]], e) }
+fn fensterumriss(e = 0.0) { return gerundet(innen([[2.662, 1.672], [3.468, 1.672], [3.402, 2.236], [2.662, 2.236]], e), 0.045) }
+
+/// die Nische der Stütze auf der Seite s: von z bis z, ab x, bis y; ihre oberen Ecken sind abgeschrägt
+let NISCHE_X = 0.925
+let NISCHE_Y = 1.535
+fn nische_z(s) { return s > 0 ? [2.318, 2.522] : [2.092, 2.292] }
+fn _bogen(s, g) {
+  let z = nische_z(s)
+  let y = NISCHE_Y + g
+  return [[z[0] - g, 0.860], [z[1] + g, 0.860], [z[1] + g, y - 0.060], [z[1] + g - 0.060, y], [z[0] - g + 0.060, y], [z[0] - g, y - 0.060]]
+}
+fn _nische(s, g = 0.0) { return links(zy(_bogen(s, g), NISCHE_X - g, 1.6), s) }
+/// was aus der Haut geschnitten ist; g: so viel größer
+fn _oeffnungen(g = 0.0) {
+  let l = [_nische(1, g), _nische(-1, g)]
+  for s in [1, -1] {
+    l.push(links(zy(tuerumriss(-g), 1.0, 1.6), s))
+    l.push(links(an_scheibe(geom.region([scheibenumriss(s, -g)], 0.4, {}).move(0, 0, -0.2)), s))
+    l.push(links(kiste(0.460 - g, 1.780 - g, 1.9, 0.940 + g, 2.160 + g, 2.3), s))
+  }
+  return l
+}
+fn haut() { return geom.difference([huelle(), huelle(0.034, 0.9)] + _oeffnungen()) }
+fn innenhaut() { return geom.difference([huelle(0.0345, UNTEN + 0.002), huelle(0.046, 0.9)] + _oeffnungen(0.006)) }
+
+fn _schale(add) {
+  add(haut(), TARN, "haut")
+  add(innenhaut(), INNEN, "innenhaut")
+  // die Nischen ausgekleidet: ein Bogen aus Blech, dahinter die Wand
+  let ni = []
+  for s in [1, -1] {
+    let a = _bogen(s, 0.012)
+    let i = _bogen(s, 0.0)
+    let u = [[a[0][0], 0.970], [i[0][0], 0.970], i[5], i[4], i[3], i[2], [i[1][0], 0.970], [a[1][0], 0.970], a[2], a[3], a[4], a[5]]
+    ni.push(links(geom.merge(flanke([u], NISCHE_X - 0.012, B - NISCHE_X + 0.009, 0.0), kiste(NISCHE_X - 0.014, 0.970, a[0][0], NISCHE_X, NISCHE_Y + 0.012, a[1][0])), s))
+  }
+  add(geom.merge(ni), SCHWARZ, "nischen")
+  add(geom.difference([geom.intersection(huelle(0.030, 0.90, false), kiste(-1.4, 0.968, 2.0, 1.4, 0.994, 3.8)), _nische(1, 0.006), _nische(-1, 0.006)]), INNEN, "boden")
+  for s in [1, -1] { add(links(geom.difference(geom.intersection(geom.difference(huelle(0.0352, 0.92, false), huelle(0.0465, 0.9, false)), zy(tuerumriss(-0.012), 1.0, 1.6)), zy(tuerumriss(0.014), 1.0, 1.6)), s), GUMMI, "tuerdichtung ${s > 0 ? "l" : "r"}") }
+  // die Regenleiste ringsum unter der Dachkante, die Kanten des tiefen Dachs, die Fugen
+  let y = 2.318
+  let q = mass(y)
+  let r = fn(s) { return [[s * (q[0] + 0.003), y, HINTEN + 0.010], [s * (q[0] + 0.003), y, q[1] - ECK], [s * (q[0] - ECK + 0.002), y, q[1] + 0.003]] }
+  add(geom.sweep(profile.rect(0.012, 0.016), r(1) + [r(-1)[2], r(-1)[1], r(-1)[0]], false, 40), TARN, "regenleiste")
+  let f = [wz.naht([[-B + ECK, GURT + 0.012, FRONT], [B - ECK, GURT + 0.012, FRONT]], 0.0045), wz.naht([[0, GURT - 0.010, FRONT + 0.0005], [0, 1.200, FRONT + 0.0005]], 0.0040)]
+  for s in [1, -1] { f.push(wz.naht([[s * (B + 0.0005), GURT + 0.006, HINTEN + 0.010], [s * (B + 0.0005), GURT + 0.006, 2.586]], 0.0045)) }
+  add(geom.merge(f), TARN, "fugen")
+}
+
+fn _scheiben(add) {
+  for s in [1, -1] {
+    let n = s > 0 ? "l" : "r"
+    let hin = fn(m) { return links(an_scheibe(m), s) }
+    let u = fn(e) { return scheibenumriss(s, e) }
+    add(hin(stirn([u(-0.002)], -0.024, 0.008, 0.0)), GLAS, "scheibe ${n}")
+    add(hin(geom.merge(stirn([u(-0.018), u(0.014)], -0.016, 0.024, 0.004), stirn([u(0.001), u(0.014)], -0.046, 0.024, 0.0))), GUMMI, "scheibengummi ${n}")
+    add(links(kiste(0.459, 1.779, HINTEN + 0.012, 0.941, 2.161, HINTEN + 0.018), s), GLAS, "heckscheibe ${n}")
+    add(links(geom.region([runde(0.444, 1.764, 0.956, 2.176, 0.02), runde(0.472, 1.792, 0.928, 2.148, 0.02)], 0.054, {bevel: 0.003}).rotate_y(180).move(1.400, 0, HINTEN + 0.048), s), GUMMI, "heckscheibengummi ${n}")
+  }
+  // die Wischer: von unten zur Mitte hin
+  let w = []
+  for x in [0.840, -0.300] {
+    w.push(an_scheibe(geom.merge(um_z([[0, -0.002], [0.024, -0.002], [0.020, 0.032], [0, 0.034]], 12, 35).move(x, 0.018, 0), wz.rohr_durch(0.0075, [[x, 0.018, 0.028], [x - 0.100, 0.055, 0.038], [x - 0.330, 0.112, 0.028]], 6), kiste(-0.300, -0.0055, 0.008, 0.300, 0.0055, 0.026).rotate_z(-7).move(x - 0.330, 0.112, 0))))
+  }
+  add(geom.merge(w), SCHWARZ, "wischer")
+}
+
+// ---- der Bug: die schwarze Haube des Zughakens, Griffe, Luftschlitze; die Stoßstange mit den Lampen, darunter der Rammschutz
+let LAMPE = [0.950, 1.062, 0.092]
+let STANGE = [0.900, 1.212, 3.660, 3.750]     // y unten, oben, z hinten, vorn
+fn _bug(add) {
+  // rechts der Mitte die Haube: zwei Wangen und eine schräge Klappe
+  add(an_bug(geom.merge(zy([[-0.004, -0.345], [0.160, -0.345], [0.030, -0.120], [-0.004, -0.120]], -0.480, -0.140).bevel(0.005, 1), kiste(-0.500, -0.132, -0.004, -0.120, -0.110, 0.044).bevel(0.004, 1))), SCHWARZ, "bughaube")
+  add(an_bug(stirn([runde(0.120, -0.345, 0.560, -0.150, 0.015)], -0.002, 0.009, 0.003)), TARN, "bugklappe")
+  let b = [an_bug(um_z([[0, -0.004], [0.036, -0.004], [0.036, 0.010], [0.022, 0.014], [0.022, 0.026], [0, 0.027]], 16, 35).move(0.660, -0.235, 0))]
+  for q in [[0.690, 0.300], [-0.780, 0.300]] { b.push(an_bug(wz.griff(q[1], 0.042, 0.0085).rotate_x(90).move(q[0], -0.045, 0))) }
+  for x in [0.170, 0.510] { b.push(an_bug(kiste(x - 0.018, -0.172, -0.003, x + 0.018, -0.140, 0.016).bevel(0.003, 1))) }
+  add(geom.merge(b), SCHWARZ, "bugbeschlag")
+  add(an_bug(geom.merge([kiste(-0.390 + 0.050 * k, -0.078, -0.002, -0.360 + 0.050 * k, -0.046, 0.004) for k in 0..5])), DUNKEL, "bugschlitze")
+}
+fn _stossstange(add) {
+  let s = STANGE
+  let x = 1.249
+  let l = um_z([[0, s[3] - 0.045], [LAMPE[2], s[3] - 0.045], [LAMPE[2], s[3] + 0.1], [0, s[3] + 0.1]], 22)
+  // unten nach hinten eingezogen, die Ecken im Grundriss gefast
+  let m = geom.intersection(zy([[s[2], s[0]], [s[3] - 0.050, s[0]], [s[3], s[0] + 0.085], [s[3], s[1] - 0.010], [s[3] - 0.010, s[1]], [s[2], s[1]]], -x, x), geom.extrude([[-x, -3.3], [-x, -s[3] + 0.070], [-x + 0.070, -s[3] - 0.004], [x - 0.070, -s[3] - 0.004], [x, -s[3] + 0.070], [x, -3.3]], 1.0).rotate_x(-90).move(0, 1.0, 0))
+  add(geom.difference([m, l.move(LAMPE[0], LAMPE[1], 0), l.move(-LAMPE[0], LAMPE[1], 0)]), TARN, "stossstange")
+  for v in [1, -1] {
+    let n = v > 0 ? "l" : "r"
+    let la = fn(p) { return links(um_z(p, 24, 40).move(LAMPE[0], LAMPE[1], s[3]), v) }
+    let r = LAMPE[2]
+    add(la([[r - 0.014, -0.047], [r + 0.012, -0.002], [r + 0.012, 0.010], [r - 0.012, 0.013], [r - 0.014, -0.047]]), SCHWARZ, "lampenring ${n}")
+    add(la([[0, -0.047], [r - 0.006, -0.047], [r - 0.013, 0.004], [r * 0.5, 0.015], [0, 0.018]]), LICHT, "lampenglas ${n}")
+    // auf der Stange: der Blinker, daneben die kleine Tarnleuchte
+    add(links(geom.merge(kiste(1.060, s[1] - 0.004, 3.664, 1.200, s[1] + 0.010, 3.730).bevel(0.003, 1), kiste(0.880, s[1] - 0.004, 3.668, 1.010, s[1] + 0.040, 3.722).bevel(0.006, 1), kiste(1.232, 1.020, 2.548, 1.2415, 1.080, 2.588)), v), SCHWARZ, "blinker fuss ${n}")
+    add(links(geom.merge(kiste(1.068, s[1] + 0.008, 3.666, 1.192, s[1] + 0.056, 3.724).bevel(0.010, 1), kiste(1.238, 1.026, 2.554, 1.250, 1.074, 2.582).bevel(0.003, 1)), v), ORANGE, "blinker ${n}")
+    add(links(um_z([[0, 3.720], [0.017, 3.720], [0.015, 3.732], [0, 3.734]], 12, 40).move(0.945, s[1] + 0.018, 0), v), LICHT, "tarnleuchte ${n}")
+  }
+  // in der Mitte die Kupplung zum Schieben, zwei Zugaugen mit Schäkeln
+  add(geom.merge(stirn([runde(-0.480, 0.960, -0.140, 1.160, 0.015)], s[3] - 0.004, 0.018, 0.005), um_z([[0.030, s[3]], [0.062, s[3]], [0.056, s[3] + 0.066], [0.030, s[3] + 0.066], [0.030, s[3]]], 18, 35).move(-0.230, 1.060, 0), kiste(-0.450, 1.040, s[3], -0.310, 1.080, s[3] + 0.046).bevel(0.006, 1), walze(0.013, -0.460, -0.300, 1.060, s[3] + 0.036, 8)), SCHWARZ, "schleppmaul")
+  let y = 1.010
+  let au = flanke([[[s[3] - 0.010, y - 0.045], [s[3] + 0.045, y - 0.036], [s[3] + 0.066, y], [s[3] + 0.045, y + 0.036], [s[3] - 0.010, y + 0.045]], kreis(s[3] + 0.034, y, 0.016, 10)], -0.014, 0.028, 0.004)
+  let bo = geom.merge(geom.sweep(profile.circle(0.0105, 7), [[-0.030, y, s[3] + 0.034], [-0.030, y - 0.060, s[3] + 0.044], [-0.016, y - 0.092, s[3] + 0.048], [0.016, y - 0.092, s[3] + 0.048], [0.030, y - 0.060, s[3] + 0.044], [0.030, y, s[3] + 0.034]], false, 60), walze(0.0145, -0.044, 0.044, y, s[3] + 0.034, 10))
+  add(seiten(au.move(0.720, 0, 0)), GRUEN, "zugaugen")
+  add(seiten(bo.move(0.720, 0, 0)), STAHL, "schaekel")
+  // der Rammschutz: ein schräges Blech von der Stange nach hinten unten, davor zwei Bügel aus Rohr
+  add(zy([[2.960, 0.640], [3.560, 0.880], [3.560, 0.904], [2.960, 0.664]], -0.560, 0.560), TARN, "rammblech")
+  let ra = [rohr(0.020, [[v * 0.300, 0.912, 3.690], [v * 0.300, 0.840, 3.660], [v * 0.300, 0.600, 2.980], [v * 0.300, 0.650, 2.900]], 0.05, 8) for v in [1, -1]]
+  ra.push(rohr(0.022, [[-0.620, 0.912, 3.680], [-0.620, 0.830, 3.660], [0.620, 0.830, 3.660], [0.620, 0.912, 3.680]], 0.07, 8))
+  add(geom.merge(ra), GRUEN, "rammbuegel")
+  // die Schürzen unter den Türen und der Front
+  add(seiten(geom.merge(kiste(1.120, 0.870, 2.590, 1.226, 0.982, 3.480), kiste(0.0, 0.930, 3.440, 1.226, 0.980, 3.664))), TARN, "schuerzen")
+}
+
+/// der Tritt links: ein brauner Bügel von der Schürze nach hinten, daran hängt die Stufe
+fn tritt() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.merge(rohr(0.0165, [[1.205, 0.935, 3.500], [1.205, 0.720, 3.330], [1.205, 0.720, 2.980], [1.205, 0.900, 2.960]], 0.05, 8), kiste(1.120, 0.708, 3.010, 1.216, 0.730, 3.300).bevel(0.004, 1)), BRAUN, "trittbuegel")
+  let l = []
+  for z in [3.030, 3.280] { l.push(kiste(1.196, 0.430, z - 0.007, 1.222, 0.722, z + 0.007)) }
+  l.push(kiste(1.110, 0.420, 3.016, 1.232, 0.440, 3.294).bevel(0.004, 1))
+  add(geom.merge(l), SCHWARZ, "tritte")
+  add(geom.merge([kiste(1.118 + 0.028 * k, y, 3.030, 1.129 + 0.028 * k, y + 0.007, 3.280) for k in 0..4 for y in [0.438]] + [kiste(1.126 + 0.028 * k, 0.728, 3.030, 1.137 + 0.028 * k, 0.735, 3.280) for k in 0..3]), DECK, "trittbleche")
+  return t
+}
+fn _tritte(add) {
+  for q in tritt() { add(seiten(q.m), q.mat, q.name) }
+  // hinter der Tür ein Griff am Blech
+  add(seiten(an_flanke(rohr(0.0105, [[-0.002, 0.090, 2.540], [0.042, 0.090, 2.540], [0.042, 0.500, 2.540], [-0.002, 0.500, 2.540]], 0.03, 8))), SCHWARZ, "griffe")
+}
+
+/// der Spiegel links: ein Bügel von der Dachkante herab bis unter das Fenster, daran ein einziger hoher Kopf
+fn spiegel() {
+  let z = 3.720
+  let t = [teil(geom.merge(rohr(0.0125, [[1.150, 2.270, 3.590], [1.290, 2.330, 3.660], [1.395, 2.330, z], [1.395, 1.540, z], [1.300, 1.500, 3.690], [1.205, 1.490, 3.665]], 0.07, 7), kiste(1.128, 2.240, 3.570, 1.172, 2.300, 3.612).bevel(0.005, 1), kiste(1.186, 1.460, 3.640, 1.226, 1.520, 3.682).bevel(0.005, 1), kiste(1.380, 2.120, z - 0.045, 1.410, 2.150, z + 0.012), kiste(1.380, 1.820, z - 0.045, 1.410, 1.850, z + 0.012)), SCHWARZ, "arm")]
+  t.push(teil(geom.region([runde(-0.098, 1.720, 0.098, 2.250, 0.045, 3)], 0.062, {bevel: 0.018}).move(1.395, 0, z - 0.096), SCHWARZ, "kopf"))
+  t.push(teil(kiste(1.316, 1.746, z - 0.0995, 1.474, 2.224, z - 0.094), "kranwagen_spiegel", "glas"))
+  return t
+}
+
+let LAMPE_DACH = [0.840, 2.330]
+fn _dach(add) {
+  let o = LAMPE_DACH
+  add(geom.lathe([[0, -0.004], [0.070, -0.004], [0.070, 0.020], [0.060, 0.030], [0, 0.030]], 20, 35).move(o[0], DACH, o[1]), SCHWARZ, "rundumlicht fuss")
+  add(geom.lathe([[0, 0.029], [0.057, 0.029], [0.057, 0.130], [0.044, 0.160], [0.018, 0.170], [0, 0.171]], 20, 40).move(o[0], DACH, o[1]), ROT, "rundumlicht")
+  // eine helle Kennleuchte vorn auf der Schräge über dem Fahrer, eine rechts auf der Kante des tiefen Dachs
+  let kn = fn(m) { return m.rotate_x(-45).move(1.000, 2.425, mass(TRAUFE)[1] - 0.075) }
+  add(geom.merge(kn(kiste(-0.046, -0.018, -0.004, 0.046, 0.018, 0.010).bevel(0.004, 1)), kiste(-1.046, TIEF - 0.004, 3.480, -0.954, TIEF + 0.010, 3.520).bevel(0.004, 1)), SCHWARZ, "kennleuchten fuss")
+  add(geom.merge(kn(kiste(-0.038, -0.012, 0.008, 0.038, 0.012, 0.024).bevel(0.004, 1)), kiste(-1.038, TIEF + 0.008, 3.486, -0.962, TIEF + 0.024, 3.514).bevel(0.004, 1)), LICHT, "kennleuchten")
+  // auf dem tiefen Dach zwei Sicken, zwei Gummileisten unter dem Ausleger, der Halter der Antenne, Ösen
+  add(geom.merge([kiste(x - 0.024, TIEF - 0.004, 2.240, x + 0.024, TIEF + 0.010, 3.420).bevel(0.005, 1) for x in [-0.520, -0.800]]), TARN, "dach sicken")
+  add(geom.merge([kiste(-0.270, TIEF - 0.004, z, 0.270, TIEF + 0.034, z + 0.065).bevel(0.008, 1) for z in [2.380, 3.080]]), GUMMI, "mulde leisten")
+  add(kiste(-1.075, TIEF - 0.004, 2.205, -0.965, TIEF + 0.004, 2.315).bevel(0.003, 1), SCHWARZ, "antennenhalter")
+  add(geom.merge([rohr(0.010, [[p[0], p[1] - 0.004, p[2]], [p[0], p[1] + 0.036, p[2]], [p[0], p[1] + 0.036, p[2] + 0.090], [p[0], p[1] - 0.004, p[2] + 0.090]], 0.025, 6) for p in [[0.640, DACH, 2.300], [0.640, DACH, 3.180], [-0.660, TIEF, 2.300], [-0.660, TIEF, 3.300]]]), STAHL, "dachoesen")
+  // die Rückwand: Sicken, der Kasten der Lüftung
+  add(geom.merge([kiste(x - 0.028, 1.100, HINTEN - 0.010, x + 0.028, 1.700, HINTEN + 0.006).bevel(0.005, 1) for x in [-0.700, -0.240, 0.240, 0.700]]), TARN, "rueckwand sicken")
+}
+
+/// die festen Lappen der Türscharniere links, ihre Achse bei o
+let ANGELN = [1.180, 1.540]
+fn _angeln(o) {
+  let l = []
+  for y in ANGELN {
+    l.push(kiste(B - 0.004, y - 0.040, o[2] + 0.010, B + 0.008, y + 0.040, o[2] + 0.050).bevel(0.003, 1))
+    for v in [-0.044, 0.024] { l.push(geom.cylinder(0.0130, 0.020, 12).move(o[0] + 0.002, y + v, o[2])); l.push(kiste(B - 0.003, y + v, o[2], B + 0.010, y + v + 0.020, o[2] + 0.024)) }
+  }
+  return geom.merge(l)
+}
+/// die Nummer des Wagens, h hoch; sie steht nur vorn rechts auf dem Blech unter der Scheibe
+fn _zahl(h) { let z = geom.text("31", "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: 0.002}); return z.m.move(-z.w / 2, 0, 0) }
+
+/// alles, was fest an der Kabine sitzt; o: die Achse der linken Tür
+fn teile(o) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _schale(add)
+  _scheiben(add)
+  _bug(add)
+  _stossstange(add)
+  _tritte(add)
+  for s in [1, -1] { for p in spiegel() { add(links(p.m, s), p.mat, "spiegel ${p.name} ${s > 0 ? "l" : "r"}") } }
+  _dach(add)
+  add(seiten(_angeln(o)), SCHWARZ, "tuerangeln")
+  add(an_bug(_zahl(0.110).move(-0.860, -0.280, -0.0008)), WEISS, "nummer")
+  return t
+}
+
+// ---- die linke Tür im Bezug der wanne
+
+/// der Umriss des Fensters auf der Flanke: y ab dem Gurt, entlang der geneigten Fläche
+fn _oben(u) { return [[p[0], (p[1] - GURT) / math.cos_deg(NEIG_SEITE)] for p in u] }
+fn _stueck(a, b, e, f) { return geom.difference(geom.intersection(geom.difference(huelle(a, 0.92, false), huelle(b, 0.9, false)), zy(tuerumriss(e), 1.0, 1.6)), zy(fensterumriss(-f), 0.9, 1.7)) }
+/// scheibe = false: ohne Glas
+fn tuer(o, scheibe = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(_stueck(0.0, 0.026, 0.0050, 0.0), TARN, "blatt")
+  add(_stueck(0.0255, 0.036, 0.012, 0.004), INNEN, "innen")
+  let fr = fn(a, b, x, d, f) { return an_flanke(flanke([_oben(fensterumriss(a)), _oben(fensterumriss(b))], x, d, f)) }
+  let h = fn(y) { return (y - GURT) / math.cos_deg(NEIG_SEITE) }
+  add(geom.merge(fr(-0.016, 0.014, -0.006, 0.013, 0.004), fr(0.001, 0.014, -0.040, 0.036, 0.0), an_flanke(kiste(-0.030, h(1.675), 2.930, 0.002, h(2.233), 2.952))), GUMMI, "fensterrahmen")
+  if scheibe { add(an_flanke(flanke([_oben(fensterumriss(0.002))], -0.022, 0.007, 0.0)), GLAS, "scheibe") }
+  add(wz.naht([[B + 0.0005, GURT + 0.006, 2.612], [B + 0.0005, GURT + 0.006, 3.528]], 0.0045), TARN, "naht")
+  add(geom.merge(flanke([runde(2.655, 1.480, 2.835, 1.570, 0.015)], B - 0.004, 0.008, 0.003), rohr(0.009, [[B + 0.002, 1.528, 2.680], [B + 0.030, 1.528, 2.690], [B + 0.030, 1.528, 2.780], [B + 0.002, 1.528, 2.795]], 0.015, 8), um_x([[0, B], [0.011, B], [0.009, B + 0.009], [0, B + 0.010]], 10, 40).move(0, 1.500, 2.815)), SCHWARZ, "griff")
+  let a = []
+  for y in ANGELN { a.push(geom.cylinder(0.0125, 0.044, 12).move(o[0] + 0.002, y - 0.022, o[2])); a.push(kiste(B - 0.004, y - 0.022, o[2] - 0.022, B + 0.010, y + 0.022, o[2] - 0.002)); a.push(kiste(B - 0.004, y - 0.040, o[2] - 0.130, B + 0.008, y + 0.040, o[2] - 0.018).bevel(0.003, 1)) }
+  add(geom.merge(a), SCHWARZ, "scharnier")
+  add(geom.merge(kiste(B - 0.110, 1.090, 2.900, B - 0.035, 1.280, 3.380).bevel(0.012, 1), kiste(B - 0.105, 1.560, 2.680, B - 0.035, 1.605, 3.080).bevel(0.012, 1), um_x([[0, B - 0.050], [0.026, B - 0.050], [0.026, B - 0.034], [0, B - 0.034]], 12, 40).move(0, 1.430, 3.280), wz.rohr_durch(0.006, [[B - 0.048, 1.430, 3.280], [B - 0.062, 1.370, 3.240], [B - 0.090, 1.370, 3.240]], 6)), SCHWARZ, "tasche")
+  return t
+}

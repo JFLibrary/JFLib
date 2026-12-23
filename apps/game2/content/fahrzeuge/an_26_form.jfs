@@ -1,0 +1,168 @@
+// (Munster) Die Form der An-26: der Rumpf als Verlauf von Querschnitten, der Flügel, das Leitwerk als Schnitte über ihrem Grundriss, die Gondeln.  Was darauf liegt, holt sich seine Punkte hier; die Haut selbst: luft_werkzeug.haut über den Formen.
+//
+//   RUMPF    t = 0 unten in der Mitte, 1 die Kante des Bugschachts, 2 die Kante des flachen Bauchs (hinten: der Öffnung über der Rampe),
+//            8 die breiteste Stelle, 16 oben in der Mitte
+//   fl(x)    der Flügel bei x: [Vorderkante, Scharnier, Hinterkante, y, Dicke]; ebenso finne und flosse
+
+let M = import("an_26_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ef = import("eurofighter_form.jfs")
+let werte = ef.werte
+let staffel = ef.staffel
+let zwei = ef.zwei
+let teil = lw.teil
+
+// ---- [z, halbe Breite, unten, oben, Höhe der größten Breite, wie eckig unten, oben, halbe Breite des flachen Bauchs]
+let _RUMPF = [
+  [9.560, 0.010, 2.140, 2.160, 2.150, 2.0, 2.0, 0.002],
+  [9.546, 0.100, 2.045, 2.250, 2.150, 2.0, 2.0, 0.012],
+  [9.470, 0.330, 1.810, 2.460, 2.150, 2.0, 2.0, 0.040],
+  [9.280, 0.580, 1.570, 2.620, 2.150, 2.0, 2.0, 0.110],
+  [9.000, 0.790, 1.370, 2.710, 2.150, 2.05, 2.0, 0.220],
+  [8.780, 0.930, 1.280, 2.760, 2.160, 2.2, 2.0, 0.380],
+  [8.360, 1.130, 1.220, 3.110, 2.200, 2.3, 2.05, 0.430],
+  [7.950, 1.270, 1.1614, 3.380, 2.250, 2.4, 2.15, 0.480],
+  [7.500, 1.370, 1.0971, 3.560, 2.290, 2.5, 2.25, 0.540],
+  [7.100, 1.420, 1.040, 3.650, 2.320, 2.6, 2.3, 0.610],
+  [6.960, 1.432, 1.020, 3.675, 2.330, 2.7, 2.32, 0.650],
+  [6.400, 1.455, 1.020, 3.720, 2.350, 2.8, 2.35, 0.720],
+  [5.600, 1.460, 1.020, 3.740, 2.360, 2.9, 2.4, 0.800],
+  [-4.100, 1.460, 1.020, 3.740, 2.360, 2.9, 2.4, 0.800],
+  [-5.900, 1.460, 1.170, 3.740, 2.400, 2.9, 2.4, 1.250],
+  [-7.500, 1.430, 1.730, 3.740, 2.560, 2.8, 2.4, 1.250],
+  [-9.150, 1.320, 2.310, 3.740, 2.860, 2.6, 2.3, 1.225],
+  [-10.400, 1.100, 2.610, 3.740, 3.020, 2.4, 2.2, 0.850],
+  [-11.800, 0.800, 2.880, 3.735, 3.200, 2.2, 2.1, 0.480],
+  [-13.100, 0.480, 3.130, 3.690, 3.360, 2.0, 2.0, 0.200],
+  [-13.900, 0.230, 3.310, 3.590, 3.440, 2.0, 2.0, 0.070],
+  [-14.150, 0.120, 3.390, 3.540, 3.460, 2.0, 2.0, 0.030],
+  [-14.250, 0.040, 3.440, 3.500, 3.470, 2.0, 2.0, 0.010],
+]
+/// wo Bleche aneinanderstoßen: dort hat die Form einen Querschnitt
+let STOSS = [9.546, 9.47, 9.28, 9.00, 8.78, 8.68, 7.78, 7.10, 6.96, 5.95, 5.60, 3.90, 1.90, 0.10, -1.70, -3.30, -4.10, -4.32, -5.18, -5.90, -7.50, -9.15, -10.4, -11.80, -13.10, -13.90, -14.15]
+fn _hoch(x, e) { return x <= 0 ? 0.0 : math.pow(x, e) }
+/// die halbe Breite des Bugschachts (t = 1)
+let SCHACHT_X = 0.300
+fn _querschnitt(w) {
+  let flach = w[7]
+  let l = [[0.0, w[2]], [math.min(flach * 0.75, SCHACHT_X), w[2]], [flach, w[2]]]
+  for k in 1..7 {
+    let a = 90 - 15.0 * k
+    l.push([flach + (w[1] - flach) * _hoch(math.cos_deg(a), 2.0 / w[5]), w[4] - (w[4] - w[2]) * _hoch(math.sin_deg(a), 2.0 / w[5])])
+  }
+  for k in 1..9 {
+    let a = 11.25 * k
+    l.push([k == 8 ? 0.0 : w[1] * _hoch(math.cos_deg(a), 2.0 / w[6]), w[4] + (w[3] - w[4]) * _hoch(math.sin_deg(a), 2.0 / w[6])])
+  }
+  return l
+}
+let RUMPF = [[z, _querschnitt(werte(_RUMPF, z))] for z in staffel(9.56, -14.25, STOSS, 1.15)]
+/// welches t eine Form bei z in der Höhe y hat (zwischen dem Bauch und der Mitte oben)
+fn t_bei(z, y) {
+  let a = 2.0
+  let b = 16.0
+  for i in 0..22 { let m = (a + b) / 2; if lw.punkt(RUMPF, z, m).y < y { a = m } else { b = m } }
+  return (a + b) / 2
+}
+/// eine dunkle Fuge auf der Form durch Punkte [[z, t], ...]: sie knickt nur dort, wo die Form knickt
+let _STUFEN = [q[0] for q in RUMPF]
+fn weg(p) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let f = [0.0]
+    let dz = b[0] - a[0]
+    let dt = b[1] - a[1]
+    if math.abs(dt) > 0.001 { for k in int(math.ceil(math.min(a[1], b[1]) + 0.01))..int(math.floor(math.max(a[1], b[1]) - 0.01)) + 1 { f.push((k - a[1]) * 1.0 / dt) } }
+    if math.abs(dz) > 0.001 { for z in _STUFEN { let u = (z - a[0]) / dz; if u > 0.002 && u < 0.998 { f.push(u) } } }
+    f.sort()
+    for u in f { l.push([a[0] + dz * u, a[1] + dt * u]) }
+  }
+  l.push(p[len(p) - 1])
+  return l
+}
+fn fuge(p, r = 0.0052) { return geom.sweep(profile.circle(r, 3), [lw.unter(RUMPF, q[0], q[1], -0.0012) for q in weg(p)], false, 60) }
+
+// ---- der Flügel: in der Mitte bis hinter die Triebwerke gleich tief, außen läuft er zu und hängt ein wenig
+let KNICK = 4.55
+let AUSSEN = 14.6
+fn fl(x) {
+  let f = math.max(0.0, (x - KNICK) / (AUSSEN - KNICK))
+  return [1.00 - 1.35 * f, -1.50 + 0.48 * f, -2.45 + 1.15 * f, 3.82 - 0.32 * f, 0.62 - 0.47 * f]
+}
+/// die halbe Dicke des Flügels bei x und z
+fn halb(x, z) { let s = fl(x); return math.max(0.010, s[4] * lw.profildicke(math.clamp((s[0] - z) / (s[0] - s[2]), 0, 1))) }
+/// ein Punkt auf dem Flügel, oben (1) oder unten (-1)
+fn auf_fluegel(x, z, seite, mehr = 0.0) { return vec(x, fl(x)[3] + seite * (halb(math.abs(x), z) + mehr), z) }
+/// eine Fuge auf dem Flügel durch Punkte [[x, z], ...]
+fn fuge_fl(p, seite, r = 0.0052) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    // (an der Nase enger: dort ist er am rundesten)
+    let n = math.max(1, int(math.ceil(math.max(math.abs(a[0] - b[0]) / 6.0, math.abs(a[1] - b[1]) / 0.34))))
+    for k in 0..n { l.push(auf_fluegel(a[0] + (b[0] - a[0]) * 1.0 * k / n, a[1] + (b[1] - a[1]) * 1.0 * k / n, seite, 0.0010)) }
+  }
+  let e = p[len(p) - 1]
+  l.push(auf_fluegel(e[0], e[1], seite, 0.0010))
+  return geom.sweep(profile.circle(r, 3), l, false, 60)
+}
+/// ein Blech auf dem Flügel, oben oder unten: von x0 bis x1, zwischen den Anteilen c0 und c1 seiner Tiefe
+fn feld_fl(x0, x1, c0, c1, seite, d = 0.0060) {
+  let z = fn(x, c) { let q = fl(x); return q[0] + (q[2] - q[0]) * c }
+  let xs = [x0, x1]
+  if x0 < KNICK - 0.01 && x1 > KNICK + 0.01 { xs = [x0, KNICK, x1] }
+  let n = 5
+  let m = cage.loft([[auf_fluegel(x, z(x, c0 + (c1 - c0) * k * 1.0 / n), seite, 0.0) for k in 0..n + 1] for x in xs], false).solidify(d).mesh(0)
+  // (die Dicke soll nach außen gehen)
+  let a = auf_fluegel((x0 + x1) / 2, z((x0 + x1) / 2, (c0 + c1) / 2), seite, 0.0).y
+  let b = m.bounds()
+  let o = m.check().outward ? m : m.flip()
+  return o.move(0, seite * d * 0.55, 0).smooth(42)
+}
+
+// ---- das Leitwerk: [x oder y, die andere Höhe, Vorderkante, Scharnier, Hinterkante, Dicke]
+fn finne(y) { let f = (y - 3.8) / 4.72; return [y, 0.0, -9.75 - 2.45 * f, -12.75 - 0.45 * f, -14.05 - 0.05 * f, 0.46 - 0.24 * f] }
+fn flosse(x) { let f = (x - 0.25) / 4.735; return [x, 3.52 + 0.58 * f, -11.10 - 1.25 * f, -12.90 - 0.18 * f, -13.75 + 0.32 * f, 0.36 - 0.20 * f] }
+fn fluegel_als(x) { let s = fl(x); return [x, s[3], s[0], s[1], s[2], s[4]] }
+
+/// ein Körper aus Ringen, seine Flächen nach außen
+fn ringe(r, glatt = 40) {
+  let m = cage.loft(r, true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(glatt)
+}
+/// der feste Teil einer Fläche von der Nase bis kurz vor das Scharnier (bis = 3) oder bis zur Hinterkante (bis = 4), durch Schnitte wie oben
+let _TEILE = [1.0, 0.82, 0.60, 0.40, 0.24, 0.12, 0.045, 0.010, 0, -0.010, -0.045, -0.12, -0.24, -0.40, -0.60, -0.82, -1.0]
+fn fest(schnitte, bis = 3, dicker = 0.0, glatt = 42) {
+  let r = []
+  for s in schnitte {
+    let f = (s[2] - s[bis]) / (s[2] - s[4])
+    r.push([vec(s[0], s[1] + (q > 0 ? 1 : -1) * (math.max(math.abs(q) > 0.9 ? 0.010 : 0.0, s[5] * lw.profildicke(math.abs(q) * f)) + dicker), s[2] + math.abs(q) * f * (s[4] - s[2])) for q in _TEILE])
+  }
+  return ringe(r, glatt)
+}
+/// die Nasenkante davon, ein wenig dicker als die Fläche
+fn nase(schnitte, c = 0.085, d = 0.006) { return lw.nasenleiste([[[s[0], s[1], s[2]], [s[0], s[1], s[4]], s[5], [0, 1, 0]] for s in schnitte], c, d) }
+/// die bewegliche Hinterkante hinter dem Scharnier, vorn rund
+fn ruder(schnitte, spalt = 0.030) {
+  let r = []
+  for s in schnitte {
+    let d = s[5] * lw.profildicke((s[2] - s[3]) / (s[2] - s[4]))
+    let a = s[3] - spalt
+    let mitte = (s[3] + s[4]) / 2
+    let dm = s[5] * lw.profildicke((s[2] - mitte) / (s[2] - s[4]))
+    let ring = [vec(s[0], s[1], a)]
+    for p in [[0.10, 0.50], [0.36, 0.84], [0.85, 0.975]] { ring.push(vec(s[0], s[1] + d * p[1], a - d * p[0])) }
+    ring.push(vec(s[0], s[1] + dm, mitte))
+    ring.push(vec(s[0], s[1] + 0.012, s[4]))
+    ring.push(vec(s[0], s[1] - 0.012, s[4]))
+    ring.push(vec(s[0], s[1] - dm, mitte))
+    for p in [[0.85, 0.975], [0.36, 0.84], [0.10, 0.50]] { ring.push(vec(s[0], s[1] - d * p[1], a - d * p[0])) }
+    r.push(ring)
+  }
+  return ringe(r, 44)
+}
+fn zahl(name) { for g in M.GELENKE { if g.name == name { return g } }; assert(false, "${name}: kein Gelenk") }

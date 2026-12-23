@@ -1,0 +1,6 @@
+// (Munster) Der Anstrich des schweren Pickups: dunkelgrau; das Übrige aus zivil_material.jfs
+let zm = import("zivil_material.jfs")
+fn all() {
+  zm.all()
+  zm.lack("pickup_schwer", "#4a4f54", 9, {farbe2: "#3c4044"})
+}

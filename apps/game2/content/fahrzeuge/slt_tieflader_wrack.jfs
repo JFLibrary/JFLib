@@ -1,0 +1,110 @@
+// (Munster) Die zwei Wracks des Tiefladers (PANZER.md, „Die Wracks“): aus den Teilen des heilen, mit Weglassen, Verbiegen und anderem Material.
+// Alles liegt in der Gruppe wanne; was darauf stand, ist ein eigenes Fahrzeug.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let M = import("slt_tieflader_masse.jfs")
+let A = import("slt_tieflader_aufbau.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let nur = W.nur
+let ohne = W.ohne
+let bewegt = W.bewegt
+let auf_boden = W.auf_boden
+let zufall = W.zufall
+let SENG = "slt_angesengt"
+let ASCHE = "slt_asche"
+let ROST = "slt_rost_brand"
+let VERKOHLT = "slt_verkohlt_tarn"
+let RUSS = W.RUSS
+let STAHLB = W.STAHLB
+let H = A.H
+let B = A.B
+
+fn _gelenk(name, teile, wert) {
+  let g = [q for q in M.GELENKE if q.name == name][0]
+  let a = g.achse
+  return bewegt(teile, fn(m) { return (g.art == "schub" ? m.move(a[0] * wert, a[1] * wert, a[2] * wert) : m.rotate(wert, vec(a))).move(g.ort[0], g.ort[1], g.ort[2]) })
+}
+/// eine Rampe mit ihrem Fuß, beide in ihrer Stellung
+fn _rampe(n, r, f, tausch) { return _gelenk("rampe ${n}", tausch(A.gelenk("rampe ${n}") + _gelenk("fuss ${n}", A.gelenk("fuss ${n}"), f)), r) }
+fn _rad(teile, i, s, y, w = 0.0, dreh = 0.0) { return bewegt(teile, fn(m) { let q = m.rotate_x(dreh); return (s > 0 ? q : q.rotate_y(180)).rotate_y(w).move(s * M.SPUR, y, M.ACHSEN_Z[i]) }) }
+fn _achse(i, s, y) { return bewegt(A.schwinge(), fn(m) { let q = m.move(M.SPUR, y, M.ACHSEN_Z[i]); return s > 0 ? q : q.mirror("x") }) }
+let GLEICH = fn(l) { return l }
+
+// ---- beschädigt: links hinten vier Reifen platt, die linke Rampe hängt halb herab, ein Rad liegt daneben
+
+let PLATT = 0.355
+fn _haengt(m) { return m.rotate_z(-1.7).move(0.0, -0.030, 0) }
+
+fn _beschaedigt() {
+  let a = A.wanne()
+  let t = ohne(a, ["wanne tafel oben grund l", "wanne tafel oben streifen l", "wanne tafel unten grund l", "wanne tafel unten streifen l", "wanne schlusslicht rot l", "wanne schlusslicht orange l", "wanne schlusslicht weiss l", "wanne ersatzrad reifen", "wanne ersatzrad felge", "wanne schlaeuche"])
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  t += bewegt(nur(a, ["wanne tafel unten grund l", "wanne tafel unten streifen l"]), fn(m) { return W.um(m, [1.120, 0.990, -5.580], 0, 0, -38) })
+  t += _rampe("r", 0.0, 0.0, GLEICH) + _rampe("l", 61.0, 23.0, GLEICH)
+  // Einschläge im Rand, im Hals, im Eckkasten; ein Krater im Deck
+  for q in [[1.150, -2.250], [1.130, -1.900], [1.160, 0.900], [1.140, 3.350]] { t += W.an_seite(W.durchschuss(0.016, int(q[1] * 60 + 300), "loch rand", SENG), 1, B + 0.0006, q[0], q[1] + 0.02) }
+  for q in [[1.780, -7.900], [1.700, -7.300]] { t += W.an_seite(W.durchschuss(0.017, int(-q[1] * 60), "loch hals", SENG), 1, 0.7206, q[0], q[1]) }
+  t += W.an_seite(W.schramme(0.60, 12, "schramme", SENG), 1, B + 0.0008, 1.010, -5.250)
+  t += W.an_decke(W.russ(0.55, 25, "russ deck", SENG, 1.0), 0.950, H + 0.0008, -1.100)
+  add(pw.fleck(0.120, 7, 0.0020).rotate_x(-90).move(0.950, H + 0.0035, -1.100), RUSS, "loch deck")
+  t = bewegt(t, _haengt)
+  for n in ["l", "r"] { t += _gelenk("stuetze ${n}", A.gelenk("stuetze ${n}"), 0.0) }
+  for i in 0..7 { for s in [1, -1] {
+    let platt = s > 0 && i < 4
+    t += bewegt(_achse(i, s, M.ROLLE_Y), _haengt)
+    if s > 0 && i == 4 { continue }
+    t += auf_boden(_rad(platt ? A.laufrad("a", true, PLATT) : A.laufrad("a"), i, s, 0.0, i == 0 ? 8.0 : 0.0, platt ? 0.0 : 19.0 + 41.0 * i))
+  } }
+  // am Boden: das Rad der fünften Achse, das Ersatzrad, Splitter, eine Spur Öl
+  t += auf_boden(bewegt(A.laufrad("a"), fn(m) { return m.rotate_z(90).rotate_y(20).move(2.750, 0, -1.700) }))
+  t += auf_boden(bewegt(nur(a, ["wanne ersatzrad reifen", "wanne ersatzrad felge"]), fn(m) { return m.move(0, -2.0, 7.4).rotate_x(4).move(-2.300, 0, -7.600) }))
+  add(pw.fleck(0.42, 9, 0.0020).rotate_x(-90).scale(1.0, 1, 1.30).move(0.700, 0.001, -1.500), A.DUNKEL, "lache")
+  add(W.truemmer(20, 0.80, 2.30, -0.60, 5), A.STAHL, "splitter")
+  return t
+}
+
+// ---- ausgebrannt: ohne Reifen auf den Felgen, das Deck eingesunken, die rechte Rampe abgerissen, die linke am Boden
+
+/// was bei dem Brand aus jedem Material wird; was fehlt, ist verbrannt
+let _BRAND = {slt_tarn: VERKOHLT, slt_lack: ROST, slt_schwarz: STAHLB, slt_blank: STAHLB, slt_weiss: RUSS, slt_belag: RUSS, panzer_stahl: STAHLB, panzer_dunkel: RUSS}
+fn verbrannt(liste) {
+  let l = []
+  for t in liste { let m = _BRAND.get(t.mat, ""); if m != "" { l.push(teil(t.m, m, t.name)) } }
+  return l
+}
+let TIEF = M.ROLLE_Y - 0.272 - 0.0110
+fn _gesackt(m) { return m.rotate_z(0.4).move(0, -TIEF, 0) }
+
+fn _ausgebrannt() {
+  let a = A.wanne()
+  let weg = ["wanne deck", "wanne fahrbahn", "wanne riffel", "wanne schlaeuche", "wanne spritzlappen", "wanne schlusslicht", "wanne ersatzrad reifen", "wanne anschluesse", "wanne seitenlichter", "wanne tafel oben", "wanne tafel hinten streifen", "wanne tafel unten streifen", "wanne tafelhalter", "wanne leiter", "wanne zurrmulden", "wanne zurroesen"]
+  let t = verbrannt(ohne(a, weg))
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // das Deck: ein Blech, zwischen den Trägern durchgesackt, wo es am heißesten war
+  let senk = fn(m) { let d = m; for q in [[1.050, -1.300, 1.10, -0.170], [-1.050, 0.200, 0.95, -0.110], [1.050, 2.500, 0.80, -0.070], [-1.000, -3.100, 0.80, -0.080]] { d = d.soft_move([q[0], H, q[1]], q[2], [0, q[3], 0]) }; return d }
+  add(W.hart(senk(cage.box(2 * (B - 0.030), 0.020, A.Z1 - A.Z0, 14, 1, 40).mesh(0).move(0, H - 0.024, (A.Z0 + A.Z1) / 2))), ROST, "deck")
+  t += bewegt(verbrannt(nur(a, ["wanne zurroesen"])), senk)
+  t += bewegt(verbrannt(nur(a, ["wanne leiter", "wanne tafelhalter"])), fn(m) { return m.soft_move([1.60, H + 0.60, -5.30], 0.60, [0.16, -0.200, 0.10]).smooth(40) })
+  t += _rampe("l", 104.0, 0.0, verbrannt)
+  t.push(W.asche(0.60, 0.050, 71, 0.900, H - 0.150, -1.300, ASCHE))
+  t.push(W.asche(0.45, 0.045, 72, -0.900, H - 0.100, 0.300, ASCHE))
+  t += W.an_seite(W.russ(0.40, 61, "russ rand", SENG, 1.0), -1, B + 0.0008, 1.030, -5.250)
+  t = bewegt(t, _gesackt)
+  for n in ["l", "r"] { t += _gelenk("stuetze ${n}", verbrannt(A.gelenk("stuetze ${n}")), 0.0) }
+  for i in 0..7 { for s in [1, -1] {
+    t += bewegt(verbrannt(_achse(i, s, M.ROLLE_Y)), _gesackt)
+    t += bewegt(_rad(verbrannt(A.laufrad("a", false)), i, s, M.ROLLE_Y, 0.0, 17.0 + 40.0 * i), _gesackt)
+    t += bewegt(W.reifen_verbrannt(M.ROLLE_R * 0.86, 5 + 9 * i + (s > 0 ? 0 : 7), ASCHE), fn(m) { return m.scale(1.3, 1, 1).move(s * (M.SPUR + 0.04), 0, M.ACHSEN_Z[i]) })
+  } }
+  // am Boden: die rechte Rampe hinter dem Heck, Splitter
+  t += auf_boden(bewegt(verbrannt(A.gelenk("rampe r")), fn(m) { return m.rotate_x(-88).rotate_y(24).move(-1.650, 0, 8.300) }))
+  add(W.truemmer(30, 1.2, 2.5, 1.40, 113), STAHLB, "splitter")
+  return t
+}
+
+fn wrack(zustand) { return {wanne: W.umbenannt(zustand == "beschaedigt" ? _beschaedigt() : _ausgebrannt(), "wanne"), turm: []} }

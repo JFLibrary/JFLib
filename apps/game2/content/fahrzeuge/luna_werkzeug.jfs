@@ -1,0 +1,454 @@
+// (Munster) Werkzeug für die kleinen Aufklärungsdrohnen LUNA, RQ-20 Puma, Leleka-100, Desert Hawk III und Spy'Ranger 330: der Rumpf als glatte Form aus
+// einer Tabelle, Flügel und Flossen mit ihren Rudern, der Propeller, die Kamerakugel, der Koffer, Kleinteile, was ihre Wracks brauchen, und das
+// Hauptskript, das alle gleich aufstellt (bauen).  Der Bezug überall: y nach oben, vorn +z, +x links.  Das Vorbild ist orlan_10*.jfs.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let pm = import("panzer_material.jfs")
+let pb = import("panzer_bau.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+
+let STAHL = "panzer_stahl"
+let LOCH = "panzer_dunkel"
+
+fn aussen(m, glatt = 38) { return (m.check().outward ? m : m.flip()).smooth(glatt) }
+
+// ---- der Rumpf: eine Form wie in luft_werkzeug.jfs, aber aus einer Tabelle [z, b, y0, y1, mitte, eu, eo] von vorn nach hinten: halbe Breite, unten, oben, wo er
+// am breitesten ist (Anteil der Höhe, 0.5), wie kastig er unten und oben ist (2 rund, 4 kastig).  t = 0 unten, n oben, 2 n wieder unten
+
+fn _schnitt(q, n) {
+  let ym = q[2] + (q[3] - q[2]) * q[4]
+  let p = []
+  for k in 0..n + 1 {
+    let a = -90.0 + 180.0 * k / n
+    let s = math.sin_deg(a)
+    let e = 2.0 / (s < 0 ? q[5] : q[6])
+    p.push([k == 0 || k == n ? 0.0 : q[1] * math.pow(math.abs(math.cos_deg(a)), e), ym + (s < 0 ? q[2] - ym : q[3] - ym) * math.pow(math.abs(s), e)])
+  }
+  return [q[0], p]
+}
+/// die Form: zwischen zwei Zeilen je m Schritte, glatt und ohne Überschwingen
+fn form(tabelle, m = 3, n = 9) {
+  let tab = [[1.0 * s[0], 1.0 * s[1], 1.0 * s[2], 1.0 * s[3], len(s) > 4 ? 1.0 * s[4] : 0.5, len(s) > 5 ? 1.0 * s[5] : 2.3, len(s) > 6 ? 1.0 * s[6] : 2.3] for s in tabelle]
+  let k = len(tab)
+  let st = fn(i, j) { return (tab[i + 1][j] - tab[i][j]) / (tab[i + 1][0] - tab[i][0]) }
+  let steil = fn(i, j) {
+    if i == 0 { return st(0, j) }
+    if i == k - 1 { return st(k - 2, j) }
+    let a = st(i - 1, j)
+    let b = st(i, j)
+    return a * b <= 0 ? 0.0 : 2.0 * a * b / (a + b)
+  }
+  let F = []
+  for i in 0..k - 1 {
+    let d = tab[i + 1][0] - tab[i][0]
+    for g in 0..m {
+      let u = 1.0 * g / m
+      let q = [tab[i][0] + d * u]
+      for j in 1..7 { q.push((1 + 2 * u) * (1 - u) * (1 - u) * tab[i][j] + u * (1 - u) * (1 - u) * d * steil(i, j) + u * u * (3 - 2 * u) * tab[i + 1][j] + u * u * (u - 1) * d * steil(i + 1, j)) }
+      F.push(_schnitt(q, n))
+    }
+  }
+  F.push(_schnitt(tab[k - 1], n))
+  return F
+}
+fn _n(F) { return len(F[0][1]) - 1 }
+/// ein volles Stück der Form von z0 (vorn) bis z1
+fn stueck(F, z0, z1, glatt = 38) {
+  let zs = [z0]
+  for s in F { if s[0] < z0 - 0.001 && s[0] > z1 + 0.001 { zs.push(s[0]) } }
+  zs.push(z1)
+  return aussen(cage.loft([[lw.punkt(F, z, 1.0 * t) for t in 0..2 * _n(F)] for z in zs], true, "ngon", "ngon").mesh(0), glatt)
+}
+/// ein Streifen der Form von t0 bis t1 als voller Körper (innen gerade geschlossen): so bekommt der Bauch seine eigene Farbe
+fn streifen(F, z0, z1, t0, t1, glatt = 38) {
+  let zs = [z0]
+  for s in F { if s[0] < z0 - 0.001 && s[0] > z1 + 0.001 { zs.push(s[0]) } }
+  zs.push(z1)
+  return aussen(cage.loft([[lw.punkt(F, z, 1.0 * t) for t in t0..t1 + 1] for z in zs], true, "ngon", "ngon").mesh(0), glatt)
+}
+/// eine ovale Öffnung in der Form um (z, t), halbe Achsen az (Meter) und at (in t): [das Dunkle, die Lippe]
+fn oeffnung(F, z, t, az, at, r = 0.0036) {
+  let ri = fn(f, tief) { return [lw.unter(F, z + az * f * math.cos_deg(22.5 * k), t + at * f * math.sin_deg(22.5 * k), tief) for k in 0..16] }
+  return [aussen(cage.loft([ri(1.0, 0.004), ri(1.0, -0.0012), ri(0.80, -0.0028), ri(0.35, -0.0028)], true, "ngon", "ngon").mesh(0), 50), geom.sweep(profile.circle(r, 5), ri(1.03, 0.0), true, 60)]
+}
+/// die Punkte einer Linie auf der Form von [z, t] nach [z, t]: auch an jedem Querschnitt und jeder Längskante, damit sie nirgends in der Haut verschwindet
+fn strecke(F, a, b) {
+  let l = [0.0, 1.0]
+  for s in F { if math.abs(b[0] - a[0]) > 0.0001 { l.push((s[0] - a[0]) / (b[0] - a[0])) } }
+  for k in -_n(F)..3 * _n(F) + 1 { if math.abs(b[1] - a[1]) > 0.0001 { l.push((k - a[1]) / (1.0 * b[1] - a[1])) } }
+  l = [u for u in l if u >= 0 && u <= 1]
+  l.sort()
+  let p = []
+  let vor = -1.0
+  for u in l { if u > vor + 0.002 && (u == 1.0 || u < 0.998) { p.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); vor = u } }
+  return p
+}
+/// eine gerade Linie auf der Form
+fn strich(F, a, b, r = 0.0011, tief = 0.0, n = 4) { return lw.linie(F, strecke(F, a, b), r, tief, n) }
+/// eine Fuge rund um die Form bei z
+fn ring(F, z, r = 0.0012) { return lw.linie(F, [[z, 1.0 * t] for t in 0..2 * _n(F) + 1], r, 0.0, 4) }
+/// die Fuge um eine Klappe von z0 bis z1 (nach hinten), von t0 bis t1
+fn klappe(F, z0, z1, t0, t1, r = 0.0011) {
+  let e = [[z0, t0], [z0, t1], [z1, t1], [z1, t0], [z0, t0]]
+  let l = [e[0]]
+  for k in 0..4 { let s = strecke(F, e[k], e[k + 1]); l += s.slice(1, len(s)) }
+  return lw.linie(F, l, r, 0.0, 4)
+}
+/// der Kopf einer Schraube in der Haut, mit Schlitz
+fn kopf(F, z, t, r = 0.0040) { return lw.richten(geom.merge(geom.cylinder(r, 0.0035, 6).move(0, -0.002, 0), geom.box(r * 1.4, 0.0010, r * 0.3).move(0, 0.0014, 0)), lw.normale(F, z, t)).move(lw.punkt(F, z, t)) }
+/// Köpfe an den Stellen [[z, t], ...], auch auf der anderen Seite
+fn koepfe(F, l, r = 0.0040) { return geom.merge([kopf(F, p[0], p[1], r) for p in l] + [kopf(F, p[0], 2.0 * _n(F) - p[1], r) for p in l]) }
+/// Schlitze: a Stück von z an nach hinten, ab Meter auseinander, von t0 bis t1, der obere Punkt um schraeg zurück
+fn schlitze(F, z, t0, t1, a, ab, schraeg = 0.008, r = 0.0024) { return geom.merge([strich(F, [z - ab * k, t0], [z - ab * k - schraeg, t1], r, 0.0, 4) for k in 0..a]) }
+/// eine Nummer auf beide Seiten der Form: ihre Mitte bei z und t
+fn nummer(F, z, t, text, hoch) {
+  let g = geom.text(text, "Inter SemiBold", hoch, 0.0040, {tracking: 40, tolerance: 0.0010})
+  let m = g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -hoch / 2, 0)
+  return geom.merge(lw.auflegen(F, z, t, m, -0.0028), lw.auflegen(F, z, 2.0 * _n(F) - t, m.rotate_z(180), -0.0028))
+}
+
+// ---- Flügel und Flossen.  Ein Schnitt ist [nase, hinterkante, dicke, oben] wie in luft_werkzeug.jfs; eine Fläche ist eine Liste davon
+
+/// die Schnitte einer Fläche als Funktion ihrer Stelle entlang der Achse a (0: x, 1: y), dazwischen gerade
+fn quer(sn, a = 0) {
+  return fn(w) {
+    let i = 0
+    while i < len(sn) - 2 && w > sn[i + 1][0][a] { i += 1 }
+    let p = sn[i]
+    let q = sn[i + 1]
+    let f = (w - p[0][a]) / (1.0 * q[0][a] - p[0][a])
+    return [vec(p[0]).lerp(q[0], f), vec(p[1]).lerp(q[1], f), p[2] + (q[2] - p[2]) * f, vec(p[3]).normalized().lerp(vec(q[3]).normalized(), f)]
+  }
+}
+/// ein Stück der Fläche durch Schnitte, von c0 bis c1 ihrer Tiefe (0 die Nase, 1 die Hinterkante); mehr: so viel dicker (ein Farbfeld, ein Band)
+fn profil(sn, c0 = 0.0, c1 = 1.0, n = 8, mehr = 0.0) {
+  let h = fn(c) { return math.max(0.05, lw.profildicke(c)) }
+  let ringe = []
+  for s in sn {
+    let nase = vec(s[0])
+    let zu = vec(s[1]) - nase
+    let o = vec(s[3]).normalized()
+    let v = zu.normalized() * -mehr
+    let r = []
+    let c_ = fn(q) { return c0 + (c1 - c0) * math.pow(q, c0 == 0.0 ? 1.7 : 1.0) }
+    for k in 0..n + 1 { let c = c_(1.0 - 1.0 * k / n); r.push(nase + zu * c + (c0 == 0.0 && k == n ? v : o * (h(c) * s[2] + mehr))) }
+    for k in (c0 == 0.0 ? 1 : 0)..n + 1 { let c = c_(1.0 * k / n); r.push(nase + zu * c - o * (h(c) * s[2] + mehr)) }
+    ringe.push(r)
+  }
+  return aussen(cage.loft(ringe, true, "ngon", "ngon").mesh(0), 40)
+}
+/// eine Fläche mit einem Ruder: A die Schnitte (quer), stellen, an denen sie knickt, r = [von, bis] des Ruders, c seine Achse in der Tiefe.  -> {fest, ruder, ort,
+/// achse}: ort liegt am inneren Ende der Achse, achse zeigt nach außen
+fn flosse(A, stellen, r, c, n = 8, spalt = 0.0032) {
+  let zw = fn(a, b) { return [A(a)] + [A(s) for s in stellen if s > a + 0.0005 && s < b - 0.0005] + [A(b)] }
+  let ende = stellen[len(stellen) - 1]
+  let tief = (vec(A(r[0])[1]) - A(r[0])[0]).length()
+  let d = spalt / tief / 2
+  let l = []
+  if r[0] > stellen[0] + 0.001 { l.push(profil(zw(stellen[0], r[0]), 0.0, 1.0, n)) }
+  l.push(profil(zw(r[0], r[1]), 0.0, c - d, n))
+  if r[1] < ende - 0.001 { l.push(profil(zw(r[1], ende), 0.0, 1.0, n)) }
+  let a = A(r[0])
+  let b = A(r[1])
+  let pa = vec(a[0]).lerp(a[1], c)
+  let pb_ = vec(b[0]).lerp(b[1], c)
+  return {fest: geom.merge(l), ruder: profil(zw(r[0] + 0.0025, r[1] - 0.0025), c + d, 1.0, 4), ort: pa, achse: (pb_ - pa).normalized()}
+}
+/// kurze Stifte auf der Achse eines Ruders (f aus flosse), so weit vom inneren Ende entfernt: sie halten es in jeder Stellung
+fn stifte(f, stellen, r = 0.0024, halb = 0.008) { return geom.merge([rohr_durch(r, [f.ort + f.achse * (d - halb), f.ort + f.achse * (d + halb)], 6) for d in stellen]) }
+/// das Gelenk n aus der Liste der Maße
+fn gelenk_von(M, n) { return [g for g in M.GELENKE if g.name == n][0] }
+/// ein Ruder im Bezug seines Gelenks; prüft, dass die Achse der Maße auf dem Scharnier liegt
+fn am_scharnier(M, n, f, m, gespiegelt = false) {
+  let g = gelenk_von(M, n)
+  let o = vec(g.ort)
+  let p = gespiegelt ? vec(-f.ort.x, f.ort.y, f.ort.z) : f.ort
+  let a = gespiegelt ? vec(-f.achse.x, f.achse.y, f.achse.z) : f.achse
+  let ab = (o - p).cross(a).length()
+  assert(ab < 0.0012, "${n}: das Scharnier liegt bei ${p}, seine Achse ${a}")
+  assert(math.abs(vec(g.achse).normalized().dot(a)) > 0.99995, "${n}: die Achse ist ${a}")
+  return (gespiegelt ? m.mirror("x") : m).move(-o.x, -o.y, -o.z)
+}
+/// der Stellmotor unter einer Fläche bei x: eine flache Wanne, Hebel, Stange zum Ruder; A die Schnitte, c die Achse des Ruders -> [Wanne, Stange]
+fn stellmotor(A, x, c, l = 0.050, b = 0.020) {
+  let s = A(x)
+  let p = fn(q, tief) { return vec(s[0]).lerp(s[1], q) - vec(s[3]).normalized() * (lw.profildicke(q) * s[2] + tief) }
+  let t = (vec(s[1]) - s[0]).length()
+  let q0 = c - (l + 0.012) / t
+  let a = p(q0, 0.0)
+  let e = p(q0 + l / t, 0.0)
+  let h = p(c + 0.012 / t, 0.010)
+  return [
+    geom.merge(cage.loft([[a + vec(-b * f, 0.004, 0), a + vec(b * f, 0.004, 0), e + vec(b * f, 0.004, 0), e + vec(-b * f, 0.004, 0)] for f in [0.5]] + [[a + vec(-b * 0.5, -0.004, -0.004), a + vec(b * 0.5, -0.004, -0.004), e + vec(b * 0.5, -0.004, 0), e + vec(-b * 0.5, -0.004, 0)]] + [[a + vec(-b * 0.32, -0.0075, -0.012), a + vec(b * 0.32, -0.0075, -0.012), e + vec(b * 0.32, -0.0070, 0.006), e + vec(-b * 0.32, -0.0070, 0.006)]], true, "ngon", "ngon").mesh(0).flat()),
+    geom.merge(rohr_durch(0.0011, [e + vec(0, -0.0045, 0.004), h], 5), geom.cylinder(0.0020, 0.0040, 6).rotate_z(90).move(h.x + 0.002, h.y, h.z))]
+}
+/// das kleine Horn am Ruder, an dem die Stange endet
+fn horn(A, x, c) {
+  let s = A(x)
+  let t = (vec(s[1]) - s[0]).length()
+  let p = fn(q, tief) { return vec(s[0]).lerp(s[1], q) - vec(s[3]).normalized() * (lw.profildicke(q) * s[2] + tief) }
+  let a = p(c + 0.008 / t, -0.002)
+  let b = p(c + 0.030 / t, -0.001)
+  let h = p(c + 0.012 / t, 0.0125)
+  return aussen(cage.loft([[a + vec(d, 0, 0), b + vec(d, 0, 0), h + vec(d, 0, -0.003), h + vec(d, 0, 0.003)] for d in [-0.0035, -0.0020]], true, "ngon", "ngon").mesh(0), 20)
+}
+
+// ---- der Propeller: Blätter nach +y und -y, die Achse z, die Nabe im Ursprung, vorn +z
+
+/// ein Schnitt durch ein Blatt beim Halbmesser r; o: {R, steigung, tiefe (die größte), wurzel}
+fn _blattschnitt(o, r, mehr = 0.0) {
+  let f = r / o.R
+  let w = math.min(46.0, math.atan2(o.steigung, 2.0 * math.pi * r) * 180 / math.pi)
+  let t = o.tiefe * (f < 0.16 ? 0.52 : f < 0.42 ? 0.52 + 0.48 * math.sin_deg(90.0 * (f - 0.16) / 0.26) : f < 0.90 ? 1.0 - 0.42 * math.pow((f - 0.42) / 0.48, 1.6) : 0.58 - 3.4 * (f - 0.90)) + mehr
+  let d = o.tiefe * (f < 0.16 ? 0.30 : 0.30 - 0.21 * math.min(1.0, (f - 0.16) / 0.55)) + mehr
+  // (die Hinterkante läuft gerade, die Vorderkante ist gebogen)
+  let c = math.cos_deg(w)
+  let s = math.sin_deg(w)
+  let v = 0.42 * t
+  return [[-v * c, r, v * s], [(t - v) * c, r, -(t - v) * s], d, [s, 0, c]]
+}
+let _STATIONEN = [0.12, 0.17, 0.25, 0.36, 0.48, 0.60, 0.72, 0.82, 0.90, 0.96, 1.0]
+/// ein Blatt, von und bis als Anteil des Halbmessers
+fn blatt(o, bis = 1.0, von = 0.12) { return profil([_blattschnitt(o, o.R * f) for f in _STATIONEN if f >= von - 0.001 && f <= bis + 0.001], 0.0, 1.0, 5) }
+/// der Propeller als Teile: o: {R, steigung, tiefe, z (die Ebene der Blätter), haube: Profil [[r, z], ...] der Nabenhaube, nabe: halbe Breite des Halters; klapp: Blätter an
+/// Bolzen}; mat: {blatt, haube, band (nil: ohne), stahl}; bis: das zweite Blatt nur so weit (am Wrack)
+fn propeller(o, mat, bis = 1.0) {
+  let hin = fn(m) { return m.move(0, 0, o.z) }
+  let t = [teil(hin(geom.merge(blatt(o), blatt(o, bis).rotate_z(180))), mat.blatt, "blaetter")]
+  t.push(teil(um_z(o.haube, 20, 40), mat.haube, "haube"))
+  let b = o.nabe
+  let r = o.R * 0.17
+  // der Halter: zwei Backen um die Wurzel jedes Blatts, quer der Bolzen
+  let h = [kiste(-b, -r, o.z - 0.40 * b, b, r, o.z + 0.40 * b).bevel(b * 0.20, 1)]
+  t.push(teil(geom.merge(h), mat.halter, "halter"))
+  t.push(teil(geom.merge([geom.merge(um_z([[0, o.z - 0.62 * b], [b * 0.34, o.z - 0.62 * b], [b * 0.34, o.z + 0.62 * b], [0, o.z + 0.62 * b]], 10, 35).move(0, s * r * 0.78, 0), um_z([[0, o.z - 0.70 * b], [b * 0.18, o.z - 0.70 * b], [b * 0.18, o.z + 0.72 * b], [0, o.z + 0.72 * b]], 6, 35).move(0, s * r * 0.78, 0)) for s in [1, -1]]), mat.stahl, "bolzen"))
+  if mat.band != nil {
+    let q = [_blattschnitt(o, o.R * f, 0.0010) for f in [0.86, 0.90, 0.93]]
+    let band = hin(profil(q, 0.0, 1.0, 5))
+    t.push(teil(bis > 0.93 ? geom.merge(band, band.rotate_z(180)) : band, mat.band, "spitzen"))
+  }
+  return t
+}
+
+// ---- Kameras
+
+/// ein Objektiv nach +z, vorn bei z = 0, tief nach hinten: [Fassung, Glas, Ring]
+fn objektiv(r, tief = 0.020, vor = 0.003, n = 16) {
+  return [
+    um_z([[r * 0.90, -tief], [r * 1.22, -tief], [r * 1.22, vor * 0.6], [r * 1.14, vor], [r * 1.02, vor], [r * 0.90, -0.0015], [r * 0.90, -tief]], n, 35),
+    um_z([[0, -tief * 0.8], [r * 0.93, -tief * 0.8], [r * 0.93, -0.0016], [r * 0.62, 0.0002], [0, 0.0013]], n, 50),
+    geom.torus(r * 0.60, r * 0.035, n, 3).rotate_x(90).move(0, 0, 0.0002)]
+}
+/// eine Kamerakugel um den Ursprung, der Blick nach +z; fenster: [[x, y, r, "glas" oder "ir"], ...]; mat: {kugel, ring, glas, ir, stahl}
+fn kugel(r, fenster, mat, zapfen = 0.0025, n = 26) {
+  let t = [teil(geom.sphere(r, n, int(n * 0.55)).move(0, -r, 0), mat.kugel, "kugel")]
+  let ra = []
+  let gl = []
+  let ir = []
+  let fe = []
+  for f in fenster {
+    // (so weit vorn, dass die Kugel auch an dem Rand der Fassung, der ihrer Mitte am nächsten ist, nicht durch das Glas kommt)
+    let d = math.max(0.0, math.sqrt(f[0] * f[0] + f[1] * f[1]) - f[2] * 1.10)
+    let z = math.sqrt(r * r - d * d) + 0.0017
+    let o = objektiv(f[2], r * 0.55, 0.0020)
+    let hin = fn(m) { return m.move(f[0], f[1], z) }
+    ra.push(hin(o[0]))
+    if f[3] == "ir" { ir.push(hin(o[1])) } else { gl.push(hin(o[1])) }
+    fe.push(hin(o[2]))
+  }
+  // eine Fuge um die Kugel, die Lager an beiden Seiten
+  ra.push(geom.torus(r * 0.997, 0.0009, 28, 5).rotate_z(90).move(-r * 0.0, 0, 0).rotate_z(0))
+  t.push(teil(geom.merge(ra), mat.ring, "ringe"))
+  if len(gl) > 0 { t.push(teil(geom.merge(gl), mat.glas, "glas")) }
+  if len(ir) > 0 { t.push(teil(geom.merge(ir), mat.ir, "glas waerme")) }
+  t.push(teil(geom.merge(W.seiten(W.walze(r * 0.20, r * 0.90, r + zapfen, 0, 0, 12)), geom.merge(fe)), mat.stahl, "zapfen"))
+  return t
+}
+/// die Gabel über einer Kugel vom Halbmesser r, deren Mitte tief unter dem Ursprung liegt: Drehkranz (Halbmesser rk), Arme, Lager
+fn gabel(r, tief, rk, mat, luft = 0.0040) {
+  let d = r * 0.16
+  let x = r + luft
+  // (wo die Arme neben dem Drehkranz stehen, hängen sie an einem Balken)
+  let balken = x > rk - 0.002 ? [kiste(-x - d, -0.0130, -r * 0.36, x + d, -0.0080, r * 0.36).bevel(0.0015, 1)] : []
+  return [
+    teil(geom.lathe([[0, -0.012], [rk * 0.90, -0.012], [rk, -0.008], [rk, 0.002], [0, 0.002]], 24, 35), mat.ring, "drehkranz"),
+    teil(geom.merge(balken + [W.seiten(W.flanke([[[-r * 0.42, -0.010], [r * 0.42, -0.010], [r * 0.32, -tief - r * 0.12], [r * 0.16, -tief - r * 0.30], [-r * 0.16, -tief - r * 0.30], [-r * 0.32, -tief - r * 0.12]]], x, d, d * 0.25))]), mat.gabel, "gabel"),
+    teil(geom.merge(W.seiten(um_x([[0, x + d * 0.5], [r * 0.22, x + d * 0.5], [r * 0.22, x + d + 0.0015], [r * 0.16, x + d + 0.0030], [0, x + d + 0.0030]], 12, 35).move(0, -tief, 0)), geom.merge([geom.cylinder(0.0022, 0.0020, 6).move(rk * 0.84 * math.cos_deg(60.0 * k + 30), -0.0135, rk * 0.84 * math.sin_deg(60.0 * k + 30)) for k in 0..6])), mat.stahl, "lager")]
+}
+
+// ---- der Koffer: unten eine Wanne b x t x h, darüber ein Deckel der Höhe d, das Scharnier hinten (bei z = -t / 2)
+
+/// die Wanne auf y = 0, mittig; schaum: die Umrisse [[x, z], ...] der Ausschnitte; mat: {schale, schaum, dunkel, stahl, griff} -> Teile
+fn koffer(b, t, h, schaum, mat, rippen = 5) {
+  let w = 0.012
+  let r = 0.035
+  let rand = fn(x) { return wz.runde(-b / 2 - x, -t / 2 - x, b / 2 + x, t / 2 + x, r + x, 4) }
+  let l = [teil(geom.merge(wz.platte([rand(0)], 0.006, 0.014, 0.004), wz.platte([rand(0), rand(-w)], 0.012, h - 0.030, 0.0), wz.platte([rand(0.010), rand(-w)], h - 0.030, 0.026, 0.003)), mat.schale, "koffer")]
+  let ri = []
+  for k in 0..rippen { let x = -b * 0.38 + b * 0.76 * k / (rippen - 1); ri.push(kiste(x - 0.011, 0.010, t / 2 - 0.002, x + 0.011, h - 0.028, t / 2 + 0.008).bevel(0.003, 1)); ri.push(kiste(x - 0.011, 0.010, -t / 2 - 0.008, x + 0.011, h - 0.028, -t / 2 + 0.002).bevel(0.003, 1)) }
+  for z in [-t * 0.30, t * 0.30] { ri.push(W.seiten(kiste(b / 2 - 0.002, 0.010, z - 0.011, b / 2 + 0.008, h - 0.028, z + 0.011).bevel(0.003, 1))) }
+  for x in [-b * 0.36, b * 0.36] { for z in [-t * 0.32, t * 0.32] { ri.push(geom.cylinder(0.020, 0.010, 12).move(x, 0, z)) } }
+  l.push(teil(geom.merge(ri), mat.schale, "koffer rippen"))
+  l.push(teil(geom.merge(wz.platte([rand(-w + 0.001)], 0.019, h * 0.40, 0.0), wz.platte([rand(-w + 0.001)] + schaum, h * 0.40 + 0.019, h * 0.60 - 0.031, 0.0)), mat.schaum, "koffer schaum"))
+  // vorn der Griff und zwei Verschlüsse, seitlich je ein Griff
+  let vorn = t / 2 + 0.008
+  l.push(teil(geom.merge(W.rohr(0.0075, [[-0.070, h * 0.55, vorn - 0.002], [-0.070, h * 0.55 - 0.012, vorn + 0.024], [0.070, h * 0.55 - 0.012, vorn + 0.024], [0.070, h * 0.55, vorn - 0.002]], 0.012, 8), kiste(-0.084, h * 0.55 - 0.012, vorn - 0.008, -0.056, h * 0.55 + 0.012, vorn + 0.006).bevel(0.003, 1), kiste(0.056, h * 0.55 - 0.012, vorn - 0.008, 0.084, h * 0.55 + 0.012, vorn + 0.006).bevel(0.003, 1), W.seiten(W.rohr(0.0060, [[b / 2, h * 0.62, -0.055], [b / 2 + 0.024, h * 0.58, -0.055], [b / 2 + 0.024, h * 0.58, 0.055], [b / 2, h * 0.62, 0.055]], 0.012, 6))), mat.griff, "koffer griffe"))
+  let vs = []
+  for x in [-b * 0.29, b * 0.29] { vs.push(kiste(x - 0.022, h - 0.070, vorn - 0.006, x + 0.022, h - 0.016, vorn + 0.010).bevel(0.004, 1)); vs.push(kiste(x - 0.015, h - 0.022, vorn + 0.004, x + 0.015, h + 0.010, vorn + 0.012).bevel(0.002, 1)) }
+  l.push(teil(geom.merge(vs), mat.dunkel, "koffer verschluesse"))
+  l.push(teil(geom.merge([W.walze(0.0060, x - 0.030, x + 0.030, h, -t / 2 - 0.014, 10) for x in [-b * 0.30, b * 0.30]] + [kiste(x - 0.012, h - 0.030, -t / 2 - 0.014, x + 0.012, h - 0.002, -t / 2 - 0.007) for x in [-b * 0.30, b * 0.30]]), mat.stahl, "koffer scharniere"))
+  return l
+}
+/// sein Deckel, das Scharnier im Ursprung, geschlossen nach +z; noppen: [Spalten, Zeilen] des Schaums
+fn kofferdeckel(b, t, d, mat, noppen, rippen = 5) {
+  let w = 0.012
+  let r = 0.035
+  let hin = fn(m) { return m.move(0, 0, t / 2 + 0.014) }
+  let rand = fn(x) { return wz.runde(-b / 2 - x, -t / 2 - x, b / 2 + x, t / 2 + x, r + x, 4) }
+  let l = [teil(hin(geom.merge(wz.platte([rand(0.010), rand(-w)], 0.001, 0.022, 0.003), wz.platte([rand(0), rand(-w)], 0.020, d - 0.034, 0.0), wz.platte([rand(0)], d - 0.016, 0.014, 0.005))), mat.schale, "deckel")]
+  let ri = []
+  for k in 0..rippen { let x = -b * 0.38 + b * 0.76 * k / (rippen - 1); ri.push(kiste(x - 0.011, d - 0.004, -t * 0.42, x + 0.011, d + 0.006, t * 0.42).bevel(0.003, 1)) }
+  l.push(teil(hin(geom.merge(ri)), mat.schale, "deckel rippen"))
+  let sch = [wz.platte([rand(-w + 0.001)], d - 0.040, 0.025, 0.0)]
+  // (die Noppen stehen dicht an dicht wie in einem Eierkarton)
+  let g = math.min((b - 0.080) / (noppen[0] - 1.0), (t - 0.080) / (noppen[1] - 1.0))
+  let kegel = geom.cone(g * 0.60, 0.020, 4, g * 0.16).flat().rotate_y(45).rotate_x(180)
+  for i in 0..noppen[0] { for j in 0..noppen[1] { sch.push(kegel.move(-b / 2 + 0.040 + (b - 0.080) * i / (noppen[0] - 1.0), d - 0.039, -t / 2 + 0.040 + (t - 0.080) * j / (noppen[1] - 1.0))) } }
+  l.push(teil(hin(geom.merge(sch)), mat.schaum, "deckel schaum"))
+  l.push(teil(geom.merge([kiste(x - 0.012, 0.004, 0.0045, x + 0.012, 0.030, 0.0150) for x in [-b * 0.30, b * 0.30]] + [W.walze(0.0050, x - 0.046, x - 0.032, 0, 0, 8) for x in [-b * 0.30, b * 0.30]] + [kiste(x - 0.046, -0.002, 0.0, x - 0.034, 0.010, 0.0160) for x in [-b * 0.30, b * 0.30]]), mat.stahl, "deckel scharniere"))
+  return l
+}
+
+// ---- Kleinteile
+
+/// ein Kabel mit runden Bögen
+fn kabel(r, p, ecke = 0.06, n = 6) { return rohr_durch(r, W.rund(p, ecke, 3), n) }
+/// ein Kabel, aufgerollt auf dem Boden: w Windungen um den Ursprung
+fn rolle(r, R, w = 3) { return rohr_durch(r, [[(R + 0.6 * r * math.sin_deg(47.0 * k)) * math.cos_deg(24.0 * k), r * (1.0 + 1.5 * k / 15.0), (R - 0.8 * r * math.cos_deg(31.0 * k)) * math.sin_deg(24.0 * k)] for k in 0..15 * w + 1], 5) }
+/// ein rotes Fähnchen (vor dem Flug abnehmen), es hängt am Ursprung nach -y
+fn faehnchen(l = 0.110, b = 0.022) { return cage.loft([[vec(-b / 2 * math.cos_deg(26.0 * k), -0.006 - l * k / 6.0, 0.010 * math.sin_deg(55.0 * k) - b / 2 * math.sin_deg(26.0 * k)), vec(b / 2 * math.cos_deg(26.0 * k), -0.006 - l * k / 6.0, 0.010 * math.sin_deg(55.0 * k) + b / 2 * math.sin_deg(26.0 * k))] for k in 0..7], false).solidify(0.0014).mesh(0) }
+/// ein Akku: ein gefaster Block mit Stecker, auf y = 0
+fn akku(b, h, l) { return kiste(-b / 2, 0, -l / 2, b / 2, h, l / 2).bevel(0.005, 1) }
+
+// ---- für die Wracks
+
+/// eine Zahl zwischen a und b, zu jeder Saat dieselbe
+fn zahl(saat, a, b) { let q = math.sin_deg(saat * 78.233 + 11.0) * 437.58; return a + (b - a) * (q - math.floor(q)) }
+fn _splitter(saat, r) { return wz.platte([[[-r * zahl(saat, 0.5, 1.0), -r * 0.45], [r * zahl(saat + 1, 0.4, 1.0), -r * zahl(saat + 2, 0.1, 0.6)], [r * zahl(saat + 3, -0.5, 0.5), r * zahl(saat + 4, 0.5, 1.1)]]], 0, 0.0022, 0.0) }
+/// n Splitter der Haut auf dem Boden um (x, z), bis weit entfernt: [hell, dunkel]
+fn splitter(n, weit, x, z, saat = 0) {
+  let a = []
+  let b = []
+  for k in 0..n {
+    let w = 360.0 * zahl(k * 3 + 1 + saat, 0.0, 1.0)
+    let e = weit * zahl(k * 5 + 2 + saat, 0.22, 1.0)
+    let m = _splitter(k * 7 + saat, zahl(k + 90 + saat, 0.009, 0.030)).rotate_y(w).move(e * math.sin_deg(w) + x, 0.0, e * math.cos_deg(w) * 0.9 + z)
+    if k % 3 == 0 { b.push(m) } else { a.push(m) }
+  }
+  return [geom.merge(a), geom.merge(b)]
+}
+/// Fasern am Bruch einer Fläche: an der Stelle w der Schnitte A stehen sie nach s (1: nach außen) heraus; achse: 0 x, 1 y
+fn fasern(A, w, s, saat, n = 9, achse = 0) {
+  let q = A(w)
+  let l = []
+  for k in 0..n {
+    let c = 0.05 + 0.86 * k / (n - 1.0)
+    let p = vec(q[0]).lerp(q[1], c) + vec(q[3]).normalized() * (q[2] * lw.profildicke(c) * zahl(saat + k, -0.8, 0.8))
+    let e = zahl(saat + 3 * k, 0.012, 0.042)
+    let a = achse == 0 ? vec(s, 0, 0) : vec(0, s, 0)
+    l.push(rohr_durch(0.0014, [p - a * 0.004, p + a * e + vec(achse == 0 ? 0 : zahl(saat + 5 * k, -0.008, 0.008), achse == 1 ? 0 : zahl(saat + 5 * k, -0.010, 0.010), zahl(saat + 7 * k, -0.012, 0.012))], 4))
+  }
+  return geom.merge(l)
+}
+/// Fasern am Bruch des Rumpfs bei z, sie stehen nach s (1: nach vorn) heraus
+fn fasern_rumpf(F, z, s, saat, f = 0.93) {
+  let l = []
+  let ym = (lw.punkt(F, z, 0.0).y + lw.punkt(F, z, 1.0 * _n(F)).y) / 2
+  for k in 0..2 * _n(F) {
+    let p = lw.punkt(F, z, 1.0 * k)
+    l.push(rohr_durch(0.0018, [[p.x * f, ym + (p.y - ym) * f, z - s * 0.004], [p.x * 0.97 + zahl(saat + 2 * k, -0.006, 0.006), ym + (p.y - ym) * 0.97 + zahl(saat + 3 * k, -0.006, 0.006), z + s * zahl(saat + k, 0.010, 0.036)]], 4))
+  }
+  return geom.merge(l)
+}
+fn _eng(p, ym) { return [p.x * 0.94, ym + (p.y - ym) * 0.94] }
+/// die dunkle Fläche in einem Bruch des Rumpfs bei z
+fn bruchflaeche(F, z, d = 0.0025) {
+  let ym = (lw.punkt(F, z, 0.0).y + lw.punkt(F, z, 1.0 * _n(F)).y) / 2
+  return geom.region([[_eng(lw.punkt(F, z, 1.0 * k), ym) for k in 0..2 * _n(F)]], d, {}).move(0, 0, z - d / 2)
+}
+/// ein Gelenk an seinem Platz am Rumpf, um w gedreht
+fn an(M, n, teile, w) { let g = gelenk_von(M, n); return W.bewegt(teile, fn(m) { return m.rotate(w, vec(g.achse)).move(g.ort[0], g.ort[1], g.ort[2]) }) }
+fn wrackteile(liste) { return [teil(q.m, q.mat, "wrack ${q.name}") for q in liste] }
+
+// ---- das Hauptskript aller fünf
+
+/// M die Maße, te die Teile (rumpf, gelenk, start; start(true): die Drohne liegt nicht mehr darauf, ihr Kabel hängt lose), wrack die Funktion des Wracks.
+/// Parameter: start=0 die Drohne allein in ihrem Bezug (wie im Flug), teile=1 jede Gruppe in ihrem Bezug, gelenk_NAME=WERT ein Gelenk gestellt (Leerzeichen als _), zustand=beschaedigt zerbrochen am Boden neben dem, worauf sie stand (start=0: ohne das)
+fn bauen(M, te, wrack, titel) {
+  pm.all()
+  model.name(titel)
+  // die Passung: jede Gruppe in sich; ein Gelenk sitzt höchstens 3 mm tief in dem, woran es hängt; die Drohne liegt in ihren Polstern
+  pb.passung()
+  let gruppe = fn(n) { return n == "rumpf" || n == "start" ? "${n} *" : "gelenk ${n} *" }
+  let alle = ["rumpf *", "start *"] + ["gelenk ${g.name} *" for g in M.GELENKE]
+  for a in alle { model.allow(a, a) }
+  let tief = float(params.get("tief", 0.003))
+  for g in M.GELENKE { model.allow("gelenk ${g.name} *", gruppe(g.an), tief) }
+  model.allow("start *", "rumpf *", 0.002)
+  model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+
+  let teile = int(params.get("teile", 0)) == 1
+  let steht = int(params.get("start", 1)) == 1
+  let zustand = params.get("zustand", "heil")
+  let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
+  let hier = fn(m) { return m }
+  let lage = teile || !steht ? hier : fn(m) { return m.rotate_x(-M.START_NEIGUNG).move(M.START[0], M.START[1], M.START[2]) }
+  let heil = zustand == "heil"
+  assert(heil || zustand == "beschaedigt", "zustand: die kleinen Drohnen gibt es nur heil und beschaedigt")
+  if heil { setze(te.rumpf(), lage) } else { setze(wrackteile(wrack()), steht ? fn(m) { return m.rotate_y(M.WRACK[2]).move(M.WRACK[0], 0, M.WRACK[1]) } : hier) }
+  for g in M.GELENKE {
+    let q = g
+    let kette = [g]
+    while q.an != "rumpf" && q.an != "start" { q = gelenk_von(M, q.an); kette.push(q) }
+    let am_boden = q.an == "start"
+    if am_boden ? !steht : !heil { continue }
+    setze(te.gelenk(g.name), fn(m) {
+      if teile { return m }
+      let r = m
+      for k in kette { let w = float(params.get("gelenk_${k.name.replace(" ", "_")}", k.ruhe)); r = r.rotate(w, vec(k.achse)).move(k.ort[0], k.ort[1], k.ort[2]) }
+      return am_boden ? r : lage(r)
+    })
+  }
+  if steht { setze(te.start(!heil), hier) }
+  model.budget(35000)
+}
+/// die Kameras: liste [[Name, Auge, Ziel, Winkel], ...] im Bezug des Bodens, so wie sie heil auf ihrem Gestell steht; ohne Gestell und als Wrack nur die allgemeinen; l die Spannweite
+fn kameras(M, l, liste) {
+  let steht = int(params.get("start", 1)) == 1
+  let heil = params.get("zustand", "heil") == "heil"
+  let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+  let y = heil && steht ? M.START[1] : heil ? 0.0 : 0.15
+  let x = heil || !steht ? 0.0 : M.WRACK[0] * 0.7
+  let u = heil || !steht ? 0.0 : M.WRACK[1] * 0.7
+  kam("schraeg", [x + 0.80 * l, y + 0.45 * l, u + 0.90 * l], [x, y * 0.85, u + 0.04 * l], 38)
+  kam("spieler", [x + 3.4, heil && !steht ? 1.0 : 1.7, u + 3.6], [x, y * 0.80, u], 40)
+  kam("fern", [x + 10.0, heil && !steht ? 1.0 : 1.7, u + 11.0], [x, y * 0.80, u], 26)
+  kam("seite", [x + 3.4 * l, y + 0.02, u], [x, y - 0.03 * l, u], 20)
+  kam("vorn", [x, y + 0.10 * l, u + 2.4 * l], [x, y - 0.03 * l, u], 28)
+  kam("oben", [x + 0.01, y + 2.4 * l, u], [x, y, u], 28)
+  kam("hinten", [x - 0.80 * l, y + 0.42 * l, u - 0.92 * l], [x, y * 0.9, u - 0.02 * l], 38)
+  if heil && steht { for k in liste { kam(k[0], k[1], k[2], k[3]) } }
+  // das Wrack von vier Seiten aus der Hocke: ob jedes Stück auf dem Boden liegt
+  if !heil {
+    let g = steht ? [M.WRACK[0], M.WRACK[1]] : [0.0, 0.0]
+    for k in [["nah_vl", 1.0, 0.8], ["nah_vr", -1.0, 0.7], ["nah_hr", -0.8, -1.0], ["nah_hl", 1.0, -0.8]] { kam(k[0], [g[0] + k[1] * l * 0.75, 0.10 * l + 0.06, g[1] + k[2] * l * 0.75], [g[0], 0.10, g[1]], 40) }
+  }
+}

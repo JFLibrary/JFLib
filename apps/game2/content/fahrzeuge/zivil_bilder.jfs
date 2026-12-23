@@ -1,0 +1,55 @@
+// (Munster) Für die Bilder der zivilen Wagen: Kameras, die Figur des Spiels auf einem Platz, Kisten auf der Ladefläche.  Nichts davon kommt ins Spiel.
+
+/// die Kameras; l, h: Länge und Höhe des Wagens
+fn kameras(M, l, h) {
+  let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+  let f = l / 5.35
+  let p = M.INSASSEN[0]
+  let s = M.SEHSCHLITZ
+  let L = M.LADEFLAECHE
+  // (blick=x,y,z,x,y,z,Grad: eine freie Kamera, wo sie steht, wohin sie sieht)
+  let b = params.get("blick", "")
+  if b != "" { let v = [float(q) for q in b.split(",")]; kam("frei", [v[0], v[1], v[2]], [v[3], v[4], v[5]], v[6]); return nil }
+  kam("seite", [10.5 * f, 1.35, 0.0], [0.0, 0.92, 0.0], 31)
+  kam("augenhoehe", [4.0 * f, 1.68, 4.1 * f], [0.0, 0.85, 0.2], 48)
+  kam("heck", [-3.6 * f, 2.05, -4.9 * f], [0.0, 0.85, -0.7], 46)
+  kam("front", [0.0, 1.10, 8.6 * f], [0.0, 0.92, 0.0], 24)
+  kam("hinten_gerade", [0.0, 1.10, -8.6 * f], [0.0, 0.92, 0.0], 24)
+  kam("bug_nah", [1.35, 1.35, M.ACHSEN_Z[0] + 2.6], [0.25, 0.80, M.ACHSEN_Z[0] + 0.6], 44)
+  kam("motor", [1.25, 2.25, M.ACHSEN_Z[0] + 1.35], [0.0, 0.95, M.ACHSEN_Z[0] + 0.10], 46)
+  kam("fahrer", s, [s[0] * 0.75, s[1] - 0.20, s[2] + 1.0], 70)
+  kam("innen", [p[0] - 0.05, p[1] + 0.86, p[2] - 0.35], [-0.10, p[1] + 0.25, p[2] + 0.70], 78)
+  kam("durch_die_tuer", [p[0] + 1.75, p[1] + 0.75, p[2] - 0.45], [0.05, p[1] + 0.12, p[2] + 0.25], 52)
+  kam("ladeflaeche", [1.15, 2.60, L.von - 0.95], [0.0, L.boden + 0.10, (L.von + L.bis) / 2], 50)
+  kam("oben", [0.02, 9.6 * f, 0.0], [0.0, 0.6, 0.0], 34)
+  kam("unten", [2.1, 0.22, 3.6 * f], [0.0, 0.50, 0.4], 48)
+  kam("flanke_nah", [3.1, 1.45, 0.7], [0.75, 0.95, 0.0], 44)
+  kam("heck_nah", [1.5, 1.45, L.von - 1.75], [0.35, 0.85, L.von], 44)
+}
+
+/// die Figur auf Platz nr (1 bis ...), wie das Spiel sie setzt (szene.rs, sitzen): die Hüfte auf INSASSEN, die Pose aus ../spiel/fahrer.jfs
+fn besatzung(M, nr) {
+  if nr <= 0 { return nil }
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[nr - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr)
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz", [p[0] + 2.2, p[1] + 0.35, p[2] + 0.35], [p[0], p[1] + 0.05, p[2] + 0.25], 40, 1600, 1000)
+  model.camera("platz_oben", [p[0] + 0.8, p[1] + 1.6, p[2] - 0.9], [p[0], p[1] + 0.1, p[2] + 0.3], 40, 1600, 1000)
+}
+
+/// n Kisten von 1,30 x 0,55 x 0,45 m auf der Ladefläche, zwei nebeneinander, sonst quer davor; probe: genau so groß wie LADEFLAECHE sagt
+fn kisten(M, n) {
+  let L = M.LADEFLAECHE
+  let y = L.boden + 0.0005
+  if n == 9 { model.add(geom.box(L.halb * 2, L.hoch, L.bis - L.von).move(0, y, (L.von + L.bis) / 2), "eiche", "probe ladeflaeche"); return nil }
+  for k in 0..n {
+    let x = n == 1 ? 0.0 : (k % 2 == 0 ? 0.2765 : -0.2765)
+    let z = L.von + 0.66 + int(k / 2) * 1.32
+    model.add(geom.box(0.55, 0.45, 1.30).move(x, y, z), "eiche", "probe kiste ${k}")
+  }
+}

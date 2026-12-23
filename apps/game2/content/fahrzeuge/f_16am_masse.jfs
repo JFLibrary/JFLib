@@ -1,0 +1,105 @@
+// (Munster) Die Maße des Jagdflugzeugs F-16AM: was FAHRZEUG.md für ein Flugzeug mit festen Flügeln verlangt, dazu ein paar Zahlen nur für das Modell.
+// Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 der Schwerpunkt.
+// Das Vorbild: 15,0 m lang mit dem Staurohr, 9,45 m breit (10,0 m mit den Flugkörpern an den Spitzen), 5,09 m hoch, 27,9 m² Flügel, ein Triebwerk;
+// Radstand und Spur nach Bildern.
+let NAME = "F-16AM"
+let ANTRIEB = "luft"
+let NUMMER = "27"
+
+// ---- was nur ein Flugzeug hat: der Ring der Schubdüse und seine Lamellen, die Spitze des linken Flügels, der Bremsschirm im Wulst unter dem
+// Seitenleitwerk, und was darunter hängt: die Waffe (ihre Nummer in arten.rs: 1 der kurze Lenkflugkörper, 2 der lange, 3 die Lenkbombe), ihre Mitte, ihre
+// Gruppe im Modell; je Waffe in der Reihenfolge, in der sie fällt.  (Der Tank unter dem Bauch gehört zum Rumpf.)
+let JET = {
+  duesen: [[0.0, 2.000, -5.450]], duese_r: 0.550, blaetter: 16,
+  spitze: [4.700, 2.080, -2.650], schirm: [0.0, 2.825, -5.980],
+  lasten: [
+    {waffe: 1, ort: [4.800, 2.080, -1.250], gruppe: "last iris"}, {waffe: 1, ort: [-4.800, 2.080, -1.250], gruppe: "last iris"},
+    {waffe: 2, ort: [3.990, 1.700, -0.900], gruppe: "last meteor"}, {waffe: 2, ort: [-3.990, 1.700, -0.900], gruppe: "last meteor"},
+    {waffe: 3, ort: [3.050, 1.560, -0.600], gruppe: "last bombe"}, {waffe: 3, ort: [-3.050, 1.560, -0.600], gruppe: "last bombe"},
+    {waffe: 3, ort: [1.850, 1.500, -0.250], gruppe: "last bombe"}, {waffe: 3, ort: [-1.850, 1.500, -0.250], gruppe: "last bombe"},
+  ]}
+// (wie lang eine Lamelle ist)
+let LAMELLE = 0.950
+
+// ---- das Fahrwerk: ein Rad hinter dem Einlauf, zwei an den Seiten des Rumpfs; die Räder hängen an ihren Beinen (GELENKE)
+let ACHSEN_Z = [3.300, -0.580]
+let ROLLEN_ART = ["b", "a"]
+let SPUR_JE = [0.0, 1.180]
+let LENKEN = [1.0, 0.0]
+let ANGETRIEBEN = [0, 0]
+let ROLLE_R = 0.340
+let ROLLE_Y = 0.340
+let ROLLE_R_B = 0.229
+let REIFEN = 0.210
+let AUS = 0.14
+let EIN = 0.16
+
+// ---- die Augen: es gibt nur einen Platz; das Wärmebild im Behälter rechts am Einlauf
+let PILOT = [0.0, 2.660, 4.150]
+let SCHUETZE = [0.0, 2.620, 4.150]
+let OPTIK = [-0.820, 1.130, 4.180]
+let INSASSEN = [[0.0, 1.900, 3.860, 0]]
+
+// ---- die Kanone (20 mm) fest in der linken Flügelwurzel neben dem Cockpit
+let TURM_X = 0.605
+let DACH = 2.235
+let TURM_Z = 0.0
+let ZAPFEN = [0.0, 0.0]
+let MUENDUNG = 3.100
+let MUENDUNGEN = [[0.0, 0.0, 3.100]]
+let RUECKLAUF = 0.0
+let TURM_MITTE = [0.0, 0.0, 2.100]
+let TURM_HALB = [0.130, 0.110, 1.100]
+let RAKETEN = []
+let RAKETEN_AN = "rumpf"
+let BEHAELTER = []
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- die Werfer der Täuschkörper unten hinten am Rumpf: x, y, z, Gier und Höhe in Grad
+let NEBEL = [[0.850, 1.940, -3.900, 150, -38], [-0.850, 1.940, -3.900, -150, -38], [0.850, 1.940, -3.900, 172, -62], [-0.850, 1.940, -3.900, -172, -62],
+  [0.850, 1.940, -3.900, 128, -55], [-0.850, 1.940, -3.900, -128, -55]]
+
+let TRIEBWERK = [[0.0, 2.000, -6.350]]
+
+// ---- was sich bewegt.  nutzen "jet": das Spiel stellt es nach dem Flug (Fahrwerk: 0 ausgefahren, bis: eingefahren; Ruder: -1 bis 1 mal bis)
+let GELENKE = [
+  {name: "haube", an: "rumpf", ort: [0.0, 2.880, 3.062], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 32, ruhe: 0, tempo: 10, nutzen: "haube"},
+  // (steht still: er gehört zu den Gelenken, weil er mit dem Piloten geht)
+  {name: "sitz", an: "rumpf", ort: [0.0, 1.900, 3.860], achse: [1, 0, 0], art: "dreh", von: 0, bis: 0, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "vorfluegel links", an: "rumpf", ort: [1.300, 2.080, 1.193], achse: [0.7911, 0.0, -0.6116], art: "dreh", von: 0, bis: 25, ruhe: 0, tempo: 30, nutzen: "jet"},
+  {name: "vorfluegel rechts", an: "rumpf", ort: [-1.300, 2.080, 1.193], achse: [0.7911, 0.0, 0.6116], art: "dreh", von: 0, bis: 25, ruhe: 0, tempo: 30, nutzen: "jet"},
+  {name: "flaperon links", an: "rumpf", ort: [1.200, 2.080, -1.420], achse: [-0.99504, 0.0, 0.0995], art: "dreh", von: -22, bis: 22, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "flaperon rechts", an: "rumpf", ort: [-1.200, 2.080, -1.420], achse: [-0.99504, 0.0, -0.0995], art: "dreh", von: -22, bis: 22, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "hoehenruder links", an: "rumpf", ort: [1.060, 2.060, -5.250], achse: [-1, 0, 0], art: "dreh", von: -22, bis: 22, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "hoehenruder rechts", an: "rumpf", ort: [-1.060, 2.060, -5.250], achse: [-1, 0, 0], art: "dreh", von: -22, bis: 22, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "seitenruder", an: "rumpf", ort: [0.0, 3.060, -4.800], achse: [0, -0.8389, 0.5443], art: "dreh", von: -28, bis: 28, ruhe: 0, tempo: 50, nutzen: "jet"},
+  {name: "luftbremse oben links", an: "rumpf", ort: [0.810, 2.165, -5.060], achse: [1, 0, 0], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "luftbremse oben rechts", an: "rumpf", ort: [-0.810, 2.165, -5.060], achse: [1, 0, 0], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "luftbremse unten links", an: "rumpf", ort: [0.810, 1.985, -5.060], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "luftbremse unten rechts", an: "rumpf", ort: [-0.810, 1.985, -5.060], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 60, nutzen: "jet"},
+  // das Bugbein klappt nach hinten; dabei dreht sich sein unterer Teil, bis das Rad flach unter dem Einlauf liegt
+  {name: "bein bug", an: "rumpf", ort: [0.0, 1.100, 3.350], achse: [1, 0, 0], art: "dreh", von: 0, bis: 87.4, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "beindreh bug", an: "bein bug", ort: [0.0, -0.4495, -0.0258], achse: [0, -0.99836, -0.05731], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "rad bug", an: "beindreh bug", ort: [0.0, -0.4215, -0.0242], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "klappe bug links", an: "rumpf", ort: [0.260, 0.970, 2.840], achse: [0, 0.0250, -0.9997], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe bug rechts", an: "rumpf", ort: [-0.260, 0.970, 2.840], achse: [0, -0.0250, 0.9997], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 60, nutzen: "jet"},
+  // die Hauptbeine schwingen nach vorn und innen, ihr unterer Teil dreht das Rad, bis es schräg im Rumpf liegt
+  {name: "bein links", an: "rumpf", ort: [0.460, 1.300, -0.240], achse: [-0.80163, -0.59774, -0.00983], art: "dreh", von: 0, bis: 109.68, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "bein rechts", an: "rumpf", ort: [-0.460, 1.300, -0.240], achse: [-0.80163, 0.59774, 0.00983], art: "dreh", von: 0, bis: 109.68, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "beindreh links", an: "bein links", ort: [0.3464, -0.4618, -0.1636], achse: [0.57728, -0.7697, -0.2726], art: "dreh", von: 0, bis: 82.33, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "beindreh rechts", an: "bein rechts", ort: [-0.3464, -0.4618, -0.1636], achse: [0.57728, 0.7697, 0.2726], art: "dreh", von: 0, bis: 82.33, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "rad links", an: "beindreh links", ort: [0.3736, -0.4982, -0.1764], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "rad rechts", an: "beindreh rechts", ort: [-0.3736, -0.4982, -0.1764], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "klappe links", an: "rumpf", ort: [0.790, 1.620, 0.430], achse: [0, 0, -1], art: "dreh", von: 0, bis: 110, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe rechts", an: "rumpf", ort: [-0.790, 1.620, 0.430], achse: [0, 0, 1], art: "dreh", von: 0, bis: 110, ruhe: 0, tempo: 60, nutzen: "jet"},
+]
+
+// ---- womit es zusammenstößt: der Rumpf (hinten nicht bis zur Düse: es hebt die Nase), das Leitwerk
+let WANNE_MITTE = [0.0, 1.950, 1.900]
+let WANNE_HALB = [1.000, 0.800, 5.100]
+let HECK_MITTE = [0.0, 3.750, -4.700]
+let HECK_HALB = [0.220, 1.250, 1.500]
+// (das Seitenleitwerk, wie es im ausgebrannten Wrack steht: so groß ist das Stück, das beim Bersten davonfliegt)
+let WRACK_HECK = [[-0.091, 2.664, -4.629], [0.164, 1.107, 1.813]]
