@@ -216,6 +216,8 @@ fn _seiten(add) {
   for i in 0..10 { for j in 0..6 { lo.push(um_x([[0, 0.012], [0.026, 0.012], [0.026, 0.0155], [0, 0.0155]], 6, 30).move(B, 1.420 + 0.075 * j, 0.420 + 0.080 * i)) } }
   add(flanke([runde(0.340, 1.340, 1.220, 1.880, 0.020, 2)], B - 0.002, 0.0145, 0.005).mirror("x"), TARN, "gitterfeld r")
   add(geom.merge(lo).mirror("x"), DUNKEL, "gitter r")
+  // und das Zeichen auf der mittleren Klappe (links trägt es die Tür)
+  for q in S.zeichen_seite(0.200, -1, B2 + 0.0115, 1.620, -1.560) { add(q.m, q.mat, "${q.name} r") }
 }
 
 fn _dach(add) {

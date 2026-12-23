@@ -7,7 +7,7 @@ let _defs = [
   ["sani_hell", {texture: "paint", color: "#d5d8d1", tile: 1.4, wear: 0.10, seed: 300}],                    // Wände, Schränke, Decke im Behandlungsraum
   ["sani_belag", {texture: "rubber", color: "#6f7573", tile: 0.7, wear: 0.35, seed: 301}],                  // sein Boden
   ["sani_grau", {texture: "paint", color: "#8c918f", tile: 0.9, wear: 0.22, seed: 302}],                    // Schienen, Gestelle, Griffleisten
-  ["sani_polster", {texture: "leather", color: "#48564f", tile: 0.6, wear: 0.25, seed: 303}],
+  ["sani_polster", {texture: "leather", color: "#48564f", tile: 0.24, wear: 0.08, seed: 303}],
   ["sani_tuch_grau", {texture: "linen", color: "#85898e", tile: 0.35, wear: 0.30, count: 72, seed: 304}],
   ["sani_tuch_oliv", {texture: "linen", color: "#4b4a31", tile: 0.35, wear: 0.35, count: 72, seed: 305}],
   ["sani_laken", {texture: "linen", color: "#cfd1cb", tile: 0.35, wear: 0.15, count: 72, seed: 306}],
