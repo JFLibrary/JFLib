@@ -1,0 +1,70 @@
+// (Munster) L20 · Die C-130J: der mittlere Transporter mit vier Propellerturbinen.  auf=1 öffnet Rampe, Tor und Türen, fahrwerk=0 zieht die Räder ein,
+// propeller=Grad, klappen=0..1, zustand=beschaedigt|ausgebrannt, gelenk_NAME=Wert wie im Bauplan FAHRZEUG.md.
+//   modeltool c_130j.jfs --cameras --param auf=1
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let pm = import("panzer_material.jfs")
+let cm = import("c_130j_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("c_130j_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ze = import("c_130j_zelle.jfs")
+let co = import("c_130j_cockpit.jfs")
+let fl = import("c_130j_fluegel.jfs")
+let tr = import("c_130j_triebwerk.jfs")
+let fw = import("c_130j_fahrwerk.jfs")
+let la = import("c_130j_laderaum.jfs")
+let wr = import("c_130j_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+cm.all()
+
+fn rumpf() {
+  let t = ze.zellenteile() + co.cockpit() + la.laderaum() + fl.fluegel() + fl.leitwerk() + fw.verkleidung() + fl.tanks()
+  for q in tr.PLAETZE { t += lw.teile(tr.am_platz(q, tr.gondel(q)), "triebwerk ${q[0]}") }
+  return lw.teile(t, "rumpf")
+}
+fn gelenk(name) {
+  if name == "rampe" { return la.rampe() }
+  if name == "hecktor" { return la.tor() }
+  if name.starts_with("tuer ") { return lw.teile(name.ends_with("rechts") ? lw.rechts(ze.tuer()) : ze.tuer(), "gelenk ${name}") }
+  if name.starts_with("propeller ") { return lw.teile(tr.propeller(0, name.ends_with("rechts") ? 41 : 20), "gelenk ${name}") }
+  if name.starts_with("bein ") || name.starts_with("rad ") || name.starts_with("klappe ") { return fw.gelenk(name) }
+  return fl.gelenk(name)
+}
+let f = float(params.get("fahrwerk", 1))
+fn stufe(a, b) { let u = math.clamp((f - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) }
+fn stellung(g) {
+  if g.name.starts_with("bein ") { return g.bis * (1 - stufe(0.28, 1.0)) }
+  if g.name.starts_with("klappe ") { return g.ruhe * stufe(0, 0.30) }
+  if g.name.starts_with("propeller ") { return float(params.get("propeller", 0)) }
+  if g.name.starts_with("landeklappe ") { return g.bis * float(params.get("klappen", 0)) }
+  return g.nutzen == "jet" ? g.ruhe : nil
+}
+bau.bauen(M, {rumpf: rumpf, gelenk: gelenk, wrack: wr.wrack}, "C-130J", {antrieb: "luft", stellung: stellung})
+// Die Kolben der Hauptbeine gleiten in ihren Hülsen; das abgebrochene Leitwerk legt das Spiel für sich.
+model.allow("gelenk bein *", "rumpf federbeinhuelse")
+model.exempt(["wrack turm *"], ["floats"])
+
+let bild = params.get("bild", nil)
+fn kam(n, von, nach, fov, b = 1600, h = 1000) { if bild == nil || bild.split(",").contains(n) { model.camera(n, von, nach, fov, b, h) } }
+kam("ganz", [25, 11, 32], [0, 4.2, -1.0], 34, 1800, 1050)
+kam("seite", [72, 5.5, -1.9], [0, 5.6, -1.9], 24, 1900, 800)
+kam("vorne", [0, 5.0, 56], [0, 5.0, 0], 40, 1900, 700)
+kam("oben", [0.01, 66, -1.9], [0, 0, -1.9], 36, 1500, 1300)
+kam("hinten", [-23, 8, -33], [0, 4.4, -3.0], 38, 1800, 1050)
+kam("bug", [6.8, 3.1, 19.0], [0, 2.8, 9.8], 32)
+kam("auge", [8.5, 1.75, 15.5], [0.5, 3.2, 3.0], 52)
+kam("tuer", [6.4, 1.75, -8.8], [1.2, 2.3, -3.6], 48)
+kam("rampe", [3.1, 1.75, -14.4], [0, 2.1, -5.4], 46)
+kam("laderaum", [0.60, 2.55, -6.3], [-0.05, 2.35, 4], 70)
+kam("laderaum_vorn", [-0.60, 2.55, 6.2], [0.10, 2.25, -8], 70)
+kam("pilot", M.PILOT, [0.55, 3.55, 11.45], 68)
+kam("cockpit", [0.0, 3.95, 7.63], [0, 3.35, 10.25], 78)
+kam("antrieb", [8.6, 3.0, 9.6], [5.4, 4.1, 2.4], 44)
+kam("fahrwerk", [6.4, 1.05, 3.4], [2.3, 0.95, -0.7], 40)
+kam("bugrad", [2.6, 0.75, 11.7], [0, 1.0, 9.1], 40)
+kam("leitwerk", [14, 7.5, -26], [0, 6.6, -13.6], 42)
+model.budget(params.get("zustand", "heil") == "heil" ? 120000 : 170000)

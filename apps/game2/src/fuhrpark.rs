@@ -52,6 +52,7 @@ struct Stoff {
     name: String,
     tint: [f32; 3],
     id: MaterialId,
+    desc: MaterialDesc,
 }
 
 #[derive(Default)]
@@ -374,8 +375,13 @@ impl Vorrat {
         d.double_sided = m.double_sided;
         d.blend = m.alpha_mode == gltf::AlphaMode::Blend;
         let id = r.add_material_desc(&d)?;
-        self.stoffe.push(Stoff { name: m.name.clone(), tint, id });
+        self.stoffe.push(Stoff { name: m.name.clone(), tint, id, desc: d });
         Ok(id)
+    }
+
+    /// a material's name and what it was made of (the thermal picture lights it up and puts it back: bild_panzer.rs)
+    pub fn beschreibung(&self, id: MaterialId) -> Option<(&str, MaterialDesc)> {
+        self.stoffe.iter().find(|s| s.id == id).map(|s| (s.name.as_str(), s.desc))
     }
 
     /// (L1) the streamed entries of a material of the renderer's (empty: none, or not this Vorrat's)

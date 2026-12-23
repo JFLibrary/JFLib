@@ -1,0 +1,46 @@
+// (Munster) Die zerbrochene Spy'Ranger 330, wie sie nach einem Absturz am Boden liegt: beide Außenstücke des Flügels an ihren Nähten abgerissen, das Heckrohr hinter
+// der Kufe gebrochen, ein Blatt des Propellers fehlt, das andere ist verbogen, die Kamera ist schief gedrückt.  Das Katapult daneben ist heil.
+
+let dw = import("luna_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("spy_ranger_330_masse.jfs")
+let T = import("spy_ranger_330_teile.jfs")
+
+let teil = dw.teil
+let bewegt = W.bewegt
+let nur = W.nur
+let ohne = W.ohne
+let auf_boden = W.auf_boden
+
+fn wrack() {
+  let r = ohne(T.rumpf(), ["rumpf fluegel links huelle"])
+  let t = []
+  // ---- die Gondel liegt auf der Kufe und auf dem linken Ende des Mittelstücks
+  let v = nur(r, ["rumpf vorn", "rumpf fluegel mitte"])
+  let p = dw.an(M, "propeller", T.gelenk_kurz(0.60), 71.0)
+  v += [teil(q.m.soft_move([-0.180, 0.147, -0.322], 0.135, [0.016, 0.006, 0.058]).smooth(40), q.mat, q.name) for q in p]
+  let nick = fn(m) { return m.rotate(51.0, vec(1, 0, 0)).move(0, -0.0730, 0) }
+  v += dw.an(M, "kamera schwenk", bewegt(T.gelenk("kamera schwenk") + bewegt(T.gelenk("kamera neigung"), nick), fn(m) { return m.rotate_x(-8).rotate_z(7).move(0, 0.003, 0.002) }), -44.0)
+  let holm = geom.merge(W.walze(0.0080, 0.840, 0.990, 0.1765, 0.034, 10), W.walze(0.0055, 0.840, 0.950, 0.1755, -0.066, 8))
+  let bruch = geom.merge(dw.fasern(T.A, T.NAHT - 0.002, 1.0, 21, 9), holm)
+  v.push(teil(geom.merge(bruch, geom.merge(dw.fasern(T.A, T.NAHT - 0.002, 1.0, 83, 9), W.walze(0.0080, 0.840, 0.935, 0.1765, 0.034, 10)).mirror("x"), dw.fasern_rumpf(T.FB, T.KNICK + 0.0030, -1.0, 5)), T.KOHLE, "rumpf vorn bruch"))
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate_x(1.0).rotate_z(-21.0).rotate_y(9) }))
+  // ---- das Heckrohr mit dem Kreuzleitwerk liegt schräg dahinter: auf dem Bruch, der unteren Spitze der Flosse und einer Hälfte der Höhenflosse
+  let h = nur(r, ["rumpf heck", "rumpf leitwerk"])
+  h += dw.an(M, "hoehenruder", T.gelenk("hoehenruder"), 18.0) + dw.an(M, "seitenruder", T.gelenk("seitenruder"), -20.0)
+  h.push(teil(geom.merge(dw.fasern_rumpf(T.FB, T.KNICK - 0.0040, 1.0, 31), dw.bruchflaeche(T.FB, T.KNICK - 0.0016)), T.KOHLE, "rumpf heck bruch"))
+  t += auf_boden(bewegt(h, fn(m) { return m.move(0, 0.142, 0.720).rotate_z(22.0).rotate_x(3.4).rotate_y(-47).move(0.360, 0, -0.860) }))
+  // ---- die beiden Außenstücke
+  let l = nur(r, ["rumpf fluegel links"]) + dw.an(M, "querruder links", T.gelenk("querruder links"), 21.0)
+  l.push(teil(dw.fasern(T.A, T.NAHT + 0.002, -1.0, 47, 9), T.KOHLE, "rumpf fluegel links bruch"))
+  t += auf_boden(bewegt(l, fn(m) { return m.move(-1.400, 0, 0).rotate_z(-2.6).rotate_x(1.5).rotate_y(-71).move(1.130, 0, 0.560) }))
+  let e = nur(r, ["rumpf fluegel rechts"]) + dw.an(M, "querruder rechts", T.gelenk("querruder rechts"), 16.0)
+  e.push(teil(dw.fasern(T.A, T.NAHT + 0.002, -1.0, 59, 9).mirror("x"), T.KOHLE, "rumpf fluegel rechts bruch"))
+  t += auf_boden(bewegt(e, fn(m) { return m.move(1.400, 0, 0).rotate_z(2.6).rotate_x(-1.0).rotate_y(22).move(-0.500, 0, 0.960) }))
+  // ---- was einzeln liegt: das Blattende, Splitter
+  t += auf_boden([teil(T.blattende().rotate_x(90).rotate_z(7).rotate_y(38).move(-0.420, 0, -0.520), T.KOHLE, "blatt")])
+  let s = dw.splitter(26, 1.15, 0.05, 0.15, 41)
+  t.push(teil(s[0], T.GRAU, "splitter haut"))
+  t.push(teil(s[1], T.KOHLE, "splitter kohle"))
+  return t
+}

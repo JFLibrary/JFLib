@@ -1,0 +1,371 @@
+// (Munster) Die Zelle der Rafale: die Haut des Vorderrumpfs und des Mittelrumpfs als Bleche über ihrer Form, die Fugen darin, die zwei halbrunden Einläufe
+// mit dem Spalt zum Rumpf, die Schächte von Bug- und Hauptfahrwerk, der Rüssel fürs Tanken in der Luft, die zwei Augen vor der Frontscheibe, alles
+// Kleine außen.  Im Bezug des Rumpfs.
+
+let M = import("rafale_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("rafale_form.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let haut = lw.haut
+let rohr_durch = wz.rohr_durch
+let zwei = fo.auf_beiden
+let fest = fo.fest
+let zacke = fo.zacke
+let V = fo.V
+let R = fo.R
+
+let L = "rafale_lack"
+let U = "rafale_unten_lack"
+let RADOM = "rafale_radom"
+let FELD = "rafale_feld"
+let FUGE = "rafale_fuge"
+let WEISS = "rafale_weiss"
+let SCHACHT = "rafale_schacht"
+let KANAL = "rafale_kanal"
+let BLANK = "rafale_blank"
+let STAHL = "rafale_stahl"
+let GUMMI = "rafale_gummi"
+let GLAS = "rafale_scheibe"
+let INNEN = "rafale_innen"
+let TAFEL = "rafale_tafel"
+let DUNKEL = "panzer_dunkel"
+
+/// z zum Abstand s von der Nase
+fn z(s) { return fo.NASE - s }
+/// was ein Gelenk in den Maßen sagt
+/// das t auf der oberen Hälfte, wo die Seite eine Höhe y erreicht
+fn t_hoch(F, zz, y) {
+  for k in 10..20 { let a = lw.punkt(F, zz, k).y; let b = lw.punkt(F, zz, k + 1.0).y; if y <= b || k == 19 { return k + math.clamp((y - a) / math.max(0.0001, b - a), 0, 1) } }
+}
+/// das t auf der unteren Hälfte, wo die Seite eine Höhe y erreicht
+fn t_tief(F, zz, y) {
+  for k in 3..10 { let a = lw.punkt(F, zz, k).y; let b = lw.punkt(F, zz, k + 1.0).y; if y <= b || k == 9 { return k + math.clamp((y - a) / math.max(0.0001, b - a), 0, 1) } }
+}
+fn zahl(name) { for g in M.GELENKE { if g.name == name { return g } }; assert(false, "${name}: kein Gelenk") }
+
+// ---- die Schächte: der des Bugfahrwerks (halbe Breite, von, bis), der des Hauptfahrwerks (innen, außen, vorn, hinten; hinter STUFE nur noch das Bein)
+let BUG_X = 0.270
+let BUG_VORN = 4.380
+let BUG_HINTEN = 2.240
+let RAD_INNEN = 0.100
+let RAD_AUSSEN = 1.240
+let RAD_VORN = 1.240
+let RAD_HINTEN = -0.850
+let STUFE = -0.470
+let BEIN_INNEN = 0.820
+/// die gezackten Enden der großen Klappe (z über x)
+let TOR_VORN = [[0.100, 1.240], [0.420, 1.180], [0.690, 1.240], [0.970, 1.180], [1.240, 1.240]]
+let TOR_HINTEN = [[0.100, -0.470], [0.420, -0.410], [0.690, -0.470], [0.930, -0.418], [1.240, -0.470]]
+
+// ---- die Bleche: jede Funktion gibt eins; so kann ein Wrack einzelne weglassen oder eindrücken
+fn _je(a, b, n) { return [a + (b - a) * 1.0 * k / n for k in 0..n + 1] }
+let LADE_X = [-1.240, -1.100, -0.970, -0.830, -0.690, -0.555, -0.420, -0.270, -0.100]
+let QUER = LADE_X + [0.0] + [-LADE_X[len(LADE_X) - 1 - k] for k in 0..len(LADE_X)]
+fn bleche(ohne = [], sz = 0.42, nur = nil) {
+  let t = []
+  let add = fn(name, mat, f) { if !ohne.contains(name) && (nur == nil || nur.contains(name)) { t.push(teil(f(), mat, name)) } }
+  let q1 = _je(0, 1, 8)
+  let bx = [-BUG_X, -0.135, 0.0, 0.135, BUG_X]
+  let neben = fn(u) { return fo.t_bei(V, u, BUG_X) }
+  // ---- der Vorderrumpf
+  add("radom", RADOM, fn() { return haut(V, z(0.0), z(1.498), -20.0, 20.0, 0.010, 0.0, 0.22, 1.0, 40) })
+  add("bug oben", L, fn() { return haut(V, z(1.502), z(2.720), 10.0, 30.0, 0.010, 0.0, 0.30, 1.0, 40) })
+  add("bug seite", U, fn() { return zwei(fo.blatt(V, fest(z(1.502)), fest(z(2.720)), neben, fest(10.0), q1, 0.010, 0.0, 0.30)) })
+  add("bug unten", U, fn() { return fo.bodenblatt(V, bx, fest(z(1.502)), fest(BUG_VORN + 0.003), 0.010, 0.0, 0.40) })
+  add("cockpit seite", L, fn() { return zwei(fo.blatt(V, fest(z(2.722)), fest(z(5.650)), fest(10.0), fo.kante, q1, 0.010, 0.0, 0.075)) })
+  add("bug seite mitte", U, fn() { return zwei(fo.blatt(V, fest(z(2.722)), fest(BUG_VORN), neben, fest(10.0), q1, 0.010, 0.0, 0.25)) })
+  add("bug seite hinten", U, fn() { return zwei(fo.blatt(V, fest(BUG_VORN - 0.002), fest(z(6.960)), neben, fest(10.0), q1, 0.010, 0.0, 0.25)) })
+  add("bug kiel", U, fn() { return fo.bodenblatt(V, bx, fest(BUG_HINTEN - 0.003), fest(z(6.960)), 0.010, 0.0, sz) })
+  add("ruecken vorn", L, fn() { return haut(V, z(5.652), z(9.300), 10.0, 30.0, 0.010, 0.0, sz, 1.0, 40) })
+  add("ruecken hinten", L, fn() { return haut(V, z(9.302), z(13.960), 10.5, 29.5, 0.010, 0.0, sz, 1.0, 40) })
+  // ---- der Mittelrumpf
+  add("einlauf aussen", U, fn() { return zwei(haut(R, z(5.340), z(7.000), 2.4, 10.0, 0.010, 0.0, 0.3, 0.7, 40)) })
+  add("einlauf oben", L, fn() { return zwei(haut(R, z(5.340), z(7.000), 10.0, 14.5, 0.010, 0.0, 0.3, 0.7, 40)) })
+  // (vor den Schächten; daneben; zwischen ihnen der Kiel; dahinter)
+  let seite = fn(za, zb) { return fo.blatt(R, fest(za), fest(zb), fn(u) { return fo.t_bei(R, u, RAD_AUSSEN) }, fest(10.0), _je(0, 1, 6), 0.010, 0.0, 0.34) }
+  add("bauch vorn", U, fn() { return fo.bodenblatt(R, QUER, fest(z(7.000)), fn(x) { return math.abs(x) < 0.105 ? 1.243 : zacke(TOR_VORN)(math.abs(x)) + 0.003 }, 0.010, 0.0, sz) })
+  add("seite vorn", U, fn() { return zwei(seite(z(7.002), 1.243)) })
+  add("bauch kiel", U, fn() { return fo.bodenblatt(R, [-RAD_INNEN + 0.003, 0.0, RAD_INNEN - 0.003], fest(1.242), fest(RAD_HINTEN - 0.002), 0.010, 0.0, 0.5) })
+  add("bauch neben", U, fn() { return zwei(fo.bodenblatt(R, [RAD_INNEN - 0.003, 0.260, 0.420, 0.555, 0.690, BEIN_INNEN - 0.003], fn(x) { return zacke(TOR_HINTEN)(x) - 0.003 }, fest(RAD_HINTEN - 0.002), 0.010, 0.0, sz)) })
+  add("seite schacht", U, fn() { return zwei(seite(1.241, RAD_HINTEN - 0.002)) })
+  add("seite hinten", U, fn() { return zwei(seite(RAD_HINTEN - 0.003, z(11.300))) })
+  add("bauch hinten", U, fn() { return fo.bodenblatt(R, QUER, fest(RAD_HINTEN - 0.003), fest(z(11.300)), 0.010, 0.0, sz) })
+  add("heck unten", U, fn() { return haut(R, z(11.302), z(14.450), -10, 10, 0.010, 0.0, 0.30, 1.0, 50) })
+  add("schulter", L, fn() { return zwei(haut(R, z(7.002), z(11.300), 10.0, 15.0, 0.010, 0.0, sz, 1.0, 40)) })
+  add("heck oben", L, fn() { return haut(R, z(11.302), z(14.450), 10.0, 30.0, 0.010, 0.0, 0.30, 1.0, 50) })
+  return t
+}
+
+// ---- die Fugen: die Ränder der Bleche, Wartungsklappen, Felder.  frei: ein Kasten [von, bis], in dem keine sind (ein Wrack, dem dort das Blech fehlt)
+fn fugen(frei = nil) {
+  let l = []
+  let W = fo.weg
+  let dazu = fn(m) {
+    if frei != nil { let c = m.bounds().center; if c.x > frei[0][0] && c.x < frei[1][0] && c.y > frei[0][1] && c.y < frei[1][1] && c.z > frei[0][2] && c.z < frei[1][2] { return nil } }
+    l.push(m)
+  }
+  let beid = fn(p, r = 0.0026) { let f = fo.fuge(p, r); dazu(f); dazu(f.mirror("x")) }
+  let eins = fn(p, r = 0.0026) { dazu(fo.fuge(p, r)) }
+  // quer: das Radom, der Bug, die Schultern, der Rücken
+  eins(W(V, [[z(1.50), -20], [z(1.50), 20]], 0.14), 0.0040)
+  beid(W(V, [[z(2.10), 4.4], [z(2.10), 19.9]], 0.16))
+  beid(W(V, [[z(2.72), 4.4], [z(2.72), 13.4]], 0.16))
+  beid(W(V, [[z(4.42), 4.2], [z(4.42), 13.9]], 0.16))
+  eins(W(V, [[z(5.66), 12.0], [z(5.66), 28.0]], 0.16))
+  for s in [6.60, 7.60, 8.60, 9.30, 10.30] { eins(W(V, [[z(s), 12.2], [z(s), 27.8]], 0.16)) }
+  eins(W(V, [[z(11.30), 12.0], [z(11.30), 28.0]], 0.16))
+  // längs: die Kante, unter der die hellere Farbe beginnt
+  beid(W(V, [[z(1.52), 10.0], [z(5.10), 10.0]], 0.28))
+  let feld = fn(F, a, b, ta, tb, e = 0.07) { beid(W(F, [[z(a + e), ta], [z(b - e), ta], [z(b), ta + 0.35], [z(b), tb - 0.35], [z(b - e), tb], [z(a + e), tb], [z(a), tb - 0.35], [z(a), ta + 0.35], [z(a + e), ta]], 0.18), 0.0024) }
+  feld(V, 1.62, 2.02, 11.0, 14.0)
+  feld(V, 1.66, 2.60, 5.0, 7.3)
+  feld(V, 2.86, 3.60, 5.2, 8.2)
+  feld(V, 3.70, 4.34, 5.2, 8.2)
+  feld(V, 3.06, 3.72, 10.8, 13.2)
+  feld(V, 3.84, 4.36, 10.8, 13.2)
+  feld(V, 4.50, 4.86, 10.8, 13.0)
+  feld(V, 6.70, 7.50, 13.4, 16.8)
+  feld(V, 7.70, 8.50, 13.4, 16.8)
+  feld(V, 9.40, 10.20, 13.4, 16.8)
+  // die Einläufe und der Mittelrumpf
+  beid(W(R, [[z(5.90), 2.6], [z(5.90), 13.6]], 0.14))
+  beid(W(R, [[z(7.00), 0.2], [z(7.00), 9.7]], 0.14))
+  feld(R, 6.02, 6.86, 4.4, 7.6)
+  feld(R, 7.08, 7.48, 6.4, 8.6)
+  beid(W(R, [[z(7.90), 10.5], [z(7.90), 14.0]], 0.14))
+  beid(W(R, [[z(9.20), 10.5], [z(9.20), 14.0]], 0.14))
+  beid(W(R, [[z(10.40), 10.5], [z(10.40), 14.0]], 0.14))
+  feld(R, 8.00, 9.10, 11.0, 13.0)
+  feld(R, 9.30, 10.30, 11.0, 13.0)
+  feld(R, 10.50, 11.20, 11.0, 13.0)
+  eins(W(R, [[z(11.30), -9.6], [z(11.30), 9.6]], 0.14))
+  beid(W(R, [[z(11.30), 10.4], [z(11.30), 15.0]], 0.14))
+  eins(W(R, [[z(12.60), -9.4], [z(12.60), 9.4]], 0.14))
+  beid(W(R, [[z(12.60), 10.4], [z(12.60), 17.6]], 0.14))
+  eins(W(R, [[z(13.90), -20], [z(13.90), 20]], 0.14))
+  // unten: die Triebwerksklappen, davor ein paar Felder
+  feld(R, 9.86, 11.10, 0.8, 4.4)
+  feld(R, 11.42, 12.48, 0.8, 4.6)
+  feld(R, 12.72, 13.78, 0.8, 4.6)
+  feld(R, 11.42, 12.48, 5.4, 8.6)
+  beid(fo.weg_unten(R, [[z(7.10), 0.10], [1.30, 0.10]], 0.3))
+  return teil(geom.merge(l), FUGE, "fugen")
+}
+
+// ---- die Einläufe: halbrunde Rohre neben dem Vorderrumpf, dazwischen ein Spalt für die langsame Luft; die Lippe rundum, innen wird es dunkel
+let _TA = [2.4, 3.0, 3.6, 4.2, 4.8, 5.4, 6.0, 6.6, 7.2, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0]
+let _TI = [8.80, 8.00, 7.10, 6.20, 5.30, 4.70]
+let LUFTSPALT = 0.060
+/// der Umriss des Rohrs bei s, tief: so weit nach innen, vor: so weit nach vorn
+fn rohr_ring(s, tief, vor = 0.0) {
+  let l = []
+  for q in _TA { l.push(lw.unter(R, z(s), q, tief) + vec(0, 0, vor)) }
+  for q in _TI {
+    let p = lw.punkt(V, z(s), q)
+    let dz = fo.lippe(s, [p.x, p.y])
+    l.push(lw.unter(V, z(s) + dz, q, -(LUFTSPALT + tief)) + vec(0, 0, vor))
+  }
+  // (die zwei Ecken zum Rumpf hin auch zur Mitte, sonst schauen sie aus der Haut)
+  if tief > 0.005 {
+    let c = (l[0] + l[len(_TA) - 1]) * 0.5 + vec(0.10, 0, 0)
+    for k in [0, len(_TA) - 1, len(_TA), len(l) - 1] { l[k] = l[k] + (vec(c.x, c.y, l[k].z) - l[k]).normalized() * (tief * 0.9) }
+  }
+  return l
+}
+fn _mantel(ringe, d, glatt = 45) { let m = cage.loft(ringe, true).solidify(d).mesh(0); return (m.check().outward ? m : m.flip()).smooth(glatt) }
+fn einlauf() {
+  let t = []
+  let s0 = 5.250
+  // (die Seite zum Rumpf hin: ein eigenes Blech, hinten verschwindet es im Rumpf)
+  let innen = fn(s) { let r = rohr_ring(s, 0.0); return [lw.unter(R, z(s), 13.0, 0.012)] + [r[k] for k in len(_TA)..len(r)] + [lw.unter(R, z(s), 2.4, 0.012)] }
+  let bl = cage.loft([innen(s) for s in [7.000, 6.600, 6.200, 5.800, 5.340]], false).solidify(0.010).mesh(0)
+  t.push(teil(zwei((bl.check().outward ? bl : bl.flip()).smooth(40)), U, "einlauf innen"))
+  t.push(teil(zwei(_mantel([rohr_ring(5.420, -0.0024), rohr_ring(5.340, -0.0024), rohr_ring(s0, -0.0020)], 0.010)), FELD, "einlauf rand"))
+  t.push(teil(zwei(_mantel([rohr_ring(s0 + 0.004, -0.0028), rohr_ring(s0, 0.004, 0.012), rohr_ring(s0, 0.012, 0.016), rohr_ring(s0, 0.022, 0.008), rohr_ring(5.300, 0.030)], 0.004, 60)), FELD, "einlauf lippe"))
+  t.push(teil(zwei(_mantel([rohr_ring(5.296, 0.030), rohr_ring(5.500, 0.036), rohr_ring(5.900, 0.050), rohr_ring(6.350, 0.066), rohr_ring(6.780, 0.082)], 0.010)), KANAL, "einlauf kanal"))
+  let u = [[p.x, p.y] for p in rohr_ring(6.760, 0.076)]
+  t.push(teil(zwei(geom.region([u], 0.014, {}).move(0, 0, z(6.774))), DUNKEL, "einlauf ende"))
+  // der Keil, mit dem der Bauch zwischen den Kanälen in den Mittelrumpf übergeht
+  let xs = [-0.800, -0.690, -0.560, -0.420, -0.270, -0.135, 0.0, 0.135, 0.270, 0.420, 0.560, 0.690, 0.800]
+  let zeile = fn(F, s, hoch) { return [vec(x, lw.punkt(F, z(s), x < 0 ? -fo.t_bei(F, z(s), -x) : fo.t_bei(F, z(s), x)).y + hoch, z(s)) for x in xs] }
+  let ke = cage.loft([zeile(R, 7.010, 0.003), zeile(V, 6.796, 0.004)], false).solidify(0.010).mesh(0)
+  t.push(teil((ke.check().outward ? ke : ke.flip()).smooth(40), U, "einlauf keil"))
+  return t
+}
+
+// ---- die Schächte des Fahrwerks: Wände, Spanten, Leitungen
+/// eine senkrechte Wand längs, unten so tief wie die Haut
+fn _wand(F, x0, x1, z0, z1, oben, hoch = 0.012) {
+  let u = []
+  for k in 0..7 { let zz = z0 + (z1 - z0) * k / 6.0; u.push([zz, lw.punkt(F, zz, fo.t_bei(F, zz, x0)).y + hoch]) }
+  return wz.zy(u + [[z1, oben], [z0, oben]], x0, x1)
+}
+fn bugschacht() {
+  let w = []
+  let x = BUG_X + 0.002
+  let zk = z(5.850)
+  // (vorn unter dem Boden des Cockpits, hinten höher: dort liegen die Räder)
+  let h = [[BUG_HINTEN, zk, 2.235], [zk, BUG_VORN, 2.034]]
+  for q in h { w.push(zwei(_wand(V, x, x + 0.012, q[0] - 0.012, q[1] + 0.012, q[2] + 0.012))); w.push(kiste(-x, q[2], q[0] - 0.012, x, q[2] + 0.012, q[1] + 0.012)) }
+  w.push(kiste(-x, 2.034, zk, x, 2.247, zk + 0.012))
+  // (die Stirnwände folgen unten der Haut)
+  for q in [[BUG_VORN, 2.034], [BUG_HINTEN - 0.012, 2.235]] {
+    let p = []
+    for u in [-x, -0.20, -0.135, -0.07, 0.0, 0.07, 0.135, 0.20, x] { p.push([u, lw.punkt(V, q[0], fo.t_bei(V, q[0], math.abs(u))).y + 0.013]) }
+    w.push(geom.region([p + [[x, q[1]], [-x, q[1]]]], 0.012, {}).move(0, 0, q[0]))
+  }
+  let t = [teil(geom.merge(w), SCHACHT, "bugschacht waende")]
+  let r = []
+  for q in [[2.52, 2.235], [2.80, 2.235], [3.25, 2.034], [3.62, 2.034], [3.98, 2.034]] {
+    r.push(kiste(-x, q[1] - 0.024, q[0] - 0.013, x, q[1] + 0.002, q[0] + 0.013))
+    for s in [1, -1] { r.push(kiste(math.min(s * x, s * (x - 0.018)), 1.720, q[0] - 0.012, math.max(s * x, s * (x - 0.018)), q[1] - 0.02, q[0] + 0.012)) }
+  }
+  t.push(teil(geom.merge(r), SCHACHT, "bugschacht spanten"))
+  let k = []
+  for q in [0.0, 0.022, 0.044] { k.push(rohr_durch(0.0060, [[0.236 - q, 1.80, 4.368], [0.236 - q, 1.985, 4.366], [0.236 - q, 2.003, 4.28], [0.236 - q, 2.003, 2.98]], 6)) }
+  k.push(kiste(-0.273, 1.80, 3.36, -0.222, 1.93, 3.56).bevel(0.008, 1))
+  t.push(teil(geom.merge(k), STAHL, "bugschacht leitungen"))
+  return t
+}
+/// der Schacht des linken Rads (rechts gespiegelt): das Rad liegt flach unter dem Kanal, das Bein darüber
+let RAD_DACH = 2.000
+fn radschacht() {
+  let w = []
+  let z0 = RAD_HINTEN
+  let z1 = RAD_VORN
+  let xi = RAD_INNEN - 0.002
+  let xb = BEIN_INNEN - 0.002
+  w.push(_wand(R, xi - 0.012, xi, STUFE, z1, RAD_DACH))
+  w.push(_wand(R, xb - 0.012, xb, z0, STUFE, RAD_DACH))
+  w.push(_wand(R, RAD_AUSSEN + 0.002, RAD_AUSSEN + 0.014, z0, z1, RAD_DACH, 0.020))
+  w.push(kiste(xi - 0.012, RAD_DACH, STUFE - 0.012, RAD_AUSSEN + 0.014, RAD_DACH + 0.012, z1 + 0.012))
+  w.push(kiste(xb - 0.012, RAD_DACH, z0 - 0.012, RAD_AUSSEN + 0.014, RAD_DACH + 0.012, STUFE))
+  // die Stirnwände, nach dem Umriss der Außenhaut
+  let stirn = fn(zz, xs, dz) {
+    let p = []
+    for x in xs { let q = lw.unter(R, zz, fo.t_bei(R, zz, x), 0.014); p.push([q.x, q.y]) }
+    return geom.region([p + [[xs[len(xs) - 1] + (xs[len(xs) - 1] > 1.2 ? 0.010 : 0.0), RAD_DACH + 0.006], [xs[0], RAD_DACH + 0.006]]], 0.012, {}).move(0, 0, zz + dz)
+  }
+  let aus = [xi, 0.42, 0.70, 0.90, 1.02, 1.12, 1.19, RAD_AUSSEN]
+  w.push(stirn(z1, aus, 0.0))
+  w.push(stirn(z0, [xb, 1.02, 1.12, 1.19, RAD_AUSSEN], -0.012))
+  w.push(stirn(STUFE, [xi, 0.42, 0.70, xb], -0.012))
+  let t = [teil(zwei(geom.merge(w)), SCHACHT, "radschacht waende")]
+  let r = []
+  for zz in [-0.12, 0.24, 0.60, 0.96] {
+    r.push(kiste(xi, 1.40, zz - 0.011, xi + 0.017, RAD_DACH, zz + 0.011))
+    r.push(kiste(RAD_AUSSEN - 0.014, 1.72, zz - 0.011, RAD_AUSSEN + 0.004, RAD_DACH, zz + 0.011))
+    r.push(kiste(xi, RAD_DACH - 0.020, zz - 0.011, RAD_AUSSEN, RAD_DACH + 0.002, zz + 0.011))
+  }
+  r.push(kiste(xi, 1.66, STUFE + 0.01, xi + 0.013, 1.69, z1 - 0.01))
+  // (die zwei Lager des Beins, schräg wie seine Achse)
+  t.push(teil(zwei(geom.merge(r)), SCHACHT, "radschacht spanten"))
+  let k = []
+  for q in [0.0, 0.024] { k.push(rohr_durch(0.0070, [[xi + 0.030 + q, 1.42, STUFE + 0.005], [xi + 0.022 + q, 1.90, STUFE + 0.005], [xi + 0.022 + q, 1.955, STUFE + 0.06], [xi + 0.022 + q, 1.955, 1.22]], 6)) }
+  k.push(kiste(xi - 0.004, 1.44, 0.98, xi + 0.050, 1.62, 1.20).bevel(0.008, 1))
+  t.push(teil(zwei(geom.merge(k)), STAHL, "radschacht leitungen"))
+  return t
+}
+
+// ---- der Rüssel fürs Tanken in der Luft, rechts vor der Frontscheibe
+fn ruessel() {
+  let T = 24.0
+  let fuss = lw.unter(V, z(2.600), T, 0.030)
+  let p = [[fuss.x, fuss.y, fuss.z], [-0.288, 2.925, z(2.460)], [-0.318, 2.985, z(2.280)], [-0.334, 3.030, z(2.040)], [-0.340, 3.050, z(1.780)], [-0.340, 3.056, z(1.300)]]
+  let t = [teil(geom.merge(geom.sweep(profile.circle(0.043, 14), p, false, 60), um_z([[0, z(1.310)], [0.044, z(1.310)], [0.050, z(1.300)], [0.050, z(1.262)], [0.040, z(1.250)], [0, z(1.250)]], 16, 35).move(-0.340, 3.056, 0)), L, "ruessel rohr")]
+  t.push(teil(um_z([[0, z(1.255)], [0.033, z(1.255)], [0.033, z(1.060)], [0.040, z(1.052)], [0.040, z(1.000)], [0.030, z(0.960)], [0.018, z(0.946)], [0, z(0.944)]], 16, 35).move(-0.340, 3.056, 0), STAHL, "ruessel kopf"))
+  // der Fuß: eine Verkleidung auf der Haut
+  let f = []
+  for q in [[2.360, 0.020, 0.010], [2.440, 0.066, 0.050], [2.560, 0.086, 0.074], [2.720, 0.084, 0.066], [2.920, 0.050, 0.026], [3.040, 0.012, 0.004]] {
+    let r = []
+    for k in 0..7 { let a = 180.0 * k / 6; let o = lw.punkt(V, z(q[0]), T - 0.9 * math.cos_deg(a) * q[1] / 0.086); r.push(o + lw.normale(V, z(q[0]), T) * (q[2] * math.sin_deg(a) - (k == 0 || k == 6 ? 0.012 : 0.0))) }
+    r.push(lw.unter(V, z(q[0]), T, 0.014))
+    f.push(r)
+  }
+  t.push(teil(fo.dicht(f, 50), L, "ruessel fuss"))
+  return t
+}
+// ---- die zwei Augen vor der Frontscheibe: links die Kugel des Wärmebilds, rechts das Fenster der Tagkamera
+fn augen() {
+  let t = []
+  let g = []
+  let o = M.OPTIK
+  for q in [[o[0], 0.090, 0.0], [-o[0], 0.074, -0.006]] {
+    let zz = o[2] - 0.110
+    let y = lw.punkt(V, zz, 20.0 + (q[0] > 0 ? -1.6 : 1.6)).y
+    t.push(um_z([[q[1] * 0.80, 0.030], [q[1] * 1.06, 0.024], [q[1] * 1.14, -0.010], [q[1] * 1.04, -0.120], [q[1] * 0.72, -0.260], [q[1] * 0.24, -0.360], [0, -0.370], [0, -0.340]], 20, 45).move(q[0], y + q[1] * 0.42, zz))
+    g.push(geom.sphere(q[1] * 0.86, 20, 12).move(q[0], y + q[1] * 0.42 - q[1] * 0.86, zz + 0.012))
+  }
+  return [teil(geom.merge(t), FELD, "augen huellen"), teil(geom.merge(g), "panzer_optik", "augen kugeln")]
+}
+
+// ---- Kleinteile: Fühler, Antennen, Felder der Störsender, Lichter, Gitter, Zeichen
+fn kleinteile() {
+  let t = []
+  // vier Fühler um den Bug, zwei kleine Fahnen dahinter
+  let f = []
+  for q in [[1.68, 8.7], [1.86, 11.7]] {
+    let zz = z(q[0])
+    f.push(zwei(geom.merge(lw.auflegen(V, zz, q[1], um_z([[0, -0.01], [0.026, -0.01], [0.024, 0.006], [0.012, 0.014], [0, 0.014]], 12, 35)), rohr_durch(0.0075, [lw.unter(V, zz, q[1], 0.0), lw.unter(V, zz + 0.02, q[1], -0.052), lw.unter(V, zz + 0.05, q[1], -0.066)], 8), rohr_durch(0.0065, [lw.unter(V, zz + 0.04, q[1], -0.064), lw.unter(V, zz + 0.150, q[1], -0.070)], 8))))
+  }
+  t.push(teil(geom.merge(f), STAHL, "fuehler"))
+  let blatt = fn(h, l) { return lw.fluegel([[[0, -0.010, l / 2], [0, -0.010, -l / 2], 0.018, [1, 0, 0]], [[0, h, -l * 0.10], [0, h, -l * 0.52], 0.012, [1, 0, 0]]], 5) }
+  t.push(teil(geom.merge(blatt(0.150, 0.24).move(0, lw.punkt(V, z(7.62), 20).y, z(7.62)), blatt(0.100, 0.20).move(0, lw.punkt(V, z(6.20), 20).y, z(6.20)), blatt(0.130, 0.22).rotate_z(180).move(0, lw.punkt(V, z(3.40), 0).y, z(3.40)), blatt(0.100, 0.20).rotate_z(180).move(0, lw.punkt(R, z(11.60), 0).y, z(11.60))), FELD, "antennen"))
+  // die Felder der Störsender: vor der Wurzel des Canards und an der Seite der Einläufe
+  let fe = []
+  fe.push(zwei(haut(V, z(4.92), z(5.30), 10.5, 11.9, 0.004, -0.0034, 0.2)))
+  fe.push(zwei(haut(R, z(5.46), z(5.84), 7.8, 9.4, 0.004, -0.0034, 0.2)))
+  fe.push(zwei(haut(R, z(13.10), z(13.52), 7.6, 9.3, 0.004, -0.0034, 0.2)))
+  t.push(teil(geom.merge(fe), FELD, "antennenfelder"))
+  // Streifen fürs Fliegen im Verband, Lichter
+  let st = []
+  for q in [[V, 2.20, 2.62, 10.6, 10.95], [R, 11.70, 12.20, 10.8, 11.2]] { st.push(zwei(haut(q[0], z(q[1]), z(q[2]), q[3], q[4], 0.003, -0.0028, 0.2))) }
+  t.push(teil(geom.merge(st), "rafale_licht", "lichtstreifen"))
+  let li = lw.auflegen(R, z(5.66), 9.80, geom.region([[[-0.060, -0.018], [0.044, -0.022], [0.060, 0.0], [0.044, 0.022], [-0.060, 0.018]]], 0.014, {bevel: 0.004}), -0.002)
+  t.push(teil(li, "rafale_rot", "licht links"))
+  t.push(teil(li.mirror("x"), "rafale_gruen", "licht rechts"))
+  // Gitter: die Auslässe der Grenzschicht über den Einläufen, die Kühler auf den Schultern
+  let gi = []
+  for i in 0..6 { gi.push(zwei(haut(R, z(7.22 + 0.070 * i), z(7.255 + 0.070 * i), 11.4, 12.6, 0.004, -0.0036, 0.2))) }
+  for i in 0..5 { gi.push(zwei(haut(V, z(8.76 + 0.075 * i), z(8.795 + 0.075 * i), 15.0, 16.4, 0.004, -0.0036, 0.2))) }
+  t.push(teil(geom.merge(gi), FUGE, "gitter"))
+  // die neutrale Nummer am Bug, Hinweise, Warnzeichen
+  let zei = []
+  let schrift = fn(text, h, F, zz, tt) {
+    let g = geom.text(text, "Inter SemiBold", h, 0.003, {tolerance: h / 16})
+    let m = g.m.move(-g.w / 2, -h / 2, 0)
+    zei.push(lw.auflegen(F, zz, tt, m, 0.0004))
+    zei.push(lw.auflegen(F, zz, 40 - tt, m.rotate_z(180), 0.0004))
+  }
+  schrift(M.NUMMER, 0.230, V, z(2.42), 8.75)
+  schrift("DANGER", 0.050, R, z(5.62), 6.6)
+  schrift("NO STEP", 0.040, R, z(6.40), 11.6)
+  t.push(teil(geom.merge(zei), "rafale_zeichen", "zeichen"))
+  let dr = fn(a) { return geom.region([[[-a, -a * 0.6], [a, -a * 0.6], [0, a * 1.13]], [[-a * 0.55, -a * 0.36], [a * 0.55, -a * 0.36], [0, a * 0.60]]], 0.003, {}) }
+  let w = []
+  for q in [[V, 3.92, 12.2, 0.050], [R, 5.62, 5.6, 0.060], [R, 13.30, 11.4, 0.055]] { let m = lw.auflegen(q[0], z(q[1]), q[2], dr(q[3]), 0.0004); w.push(m); w.push(m.mirror("x")) }
+  t.push(teil(geom.merge(w), "rafale_warnung", "warnzeichen"))
+  return t
+}
+
+// ---- die Wurzeln der Canards: ein langer Wulst auf der Schulter, außen flach; darauf sitzen die Wellen
+fn canardwurzel() {
+  let c = zahl("canard links").ort
+  let ringe = []
+  for q in [[5.340, 0.010, 0.02], [5.480, 0.034, 0.36], [5.700, 0.056, 0.80], [5.960, 0.066, 1.00], [6.300, 0.068, 1.00], [6.660, 0.064, 1.00], [7.000, 0.054, 0.84], [7.360, 0.036, 0.44], [7.700, 0.010, 0.04]] {
+    let y = c[1] - 0.004
+    let bx = lw.punkt(V, z(q[0]), t_hoch(V, z(q[0]), y)).x
+    let x = bx + (0.996 - bx) * q[2]
+    let l = []
+    for a in [-90, -66, -36, 0, 36, 66, 90] { l.push([x - 0.026 * (1 - math.cos_deg(a)) * q[2] - (math.abs(a) > 80 ? 0.030 * q[2] : 0.0), y + q[1] * math.sin_deg(a), z(q[0])]) }
+    ringe.push(l + [[bx - 0.080, y + q[1], z(q[0])], [bx - 0.080, y - q[1], z(q[0])]])
+  }
+  return [teil(zwei(fo.dicht(ringe, 50)), L, "canardwurzel")]
+}
+
+/// alles Feste der Zelle
+fn zellenteile() { return bleche() + [fugen()] + einlauf() + bugschacht() + radschacht() + ruessel() + augen() + canardwurzel() + kleinteile() }

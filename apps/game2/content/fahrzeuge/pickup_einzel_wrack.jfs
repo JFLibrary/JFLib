@@ -1,0 +1,26 @@
+// (Munster) Die zwei Wracks des alten Pickups mit Einzelkabine (zivil_wrack.jfs)
+let ZW = import("zivil_wrack.jfs")
+let M = import("pickup_einzel_masse.jfs")
+let F = import("pickup_einzel_form.jfs")
+let ka = import("pickup_einzel_karosse.jfs")
+let inn = import("pickup_einzel_innen.jfs")
+let fw = import("pickup_einzel_fahrwerk.jfs")
+let ge = import("pickup_einzel_gelenke.jfs")
+
+fn _unten() {
+  let t = []
+  let add = fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) }
+  fw.unten(add)
+  inn.motor(add)
+  return t
+}
+fn wrack(zustand) {
+  let H = M.INSASSEN
+  return ZW.wrack(zustand, {M: M, K: F.K, P: F.P, lack: "pickup_einzel", teile: ka.teile, innen: inn.teile, unten: _unten, antenne: ka.antenne, am_wagen: ge.am_wagen, laufrad: fw.laufrad, schwinge: fw.schwinge,
+    tueren: [{name: "tuer l", s: 1, b: 52.0, a: 63.0, glas: "scherben", fenster: F.FENSTER}, {name: "tuer r", s: -1, b: 0.0, a: 31.0, glas: "risse", fenster: F.FENSTER}],
+    andere: [{name: "motorhaube", b: 7.0, a: 27.0, schief: 1.8}, {name: "heckklappe", b: 90.0, a: 58.0}], haube: "motorhaube", felge: 0.202,
+    scheibe: [0.34, 0.55], treffer: [[1, 0.700, -0.420, 0.012], [1, 0.820, -0.980, 0.012], [1, 0.880, -2.200, 0.010], [1, 0.900, 1.120, 0.012], [-1, 0.720, 0.420, 0.012, "tuer r"], [-1, 0.600, 0.080, 0.010, "tuer r"], [-1, 0.930, -1.350, 0.011]],
+    beulen: [[[0.70, 0.70, 2.20], 0.40, [-0.040, 0.010, -0.100]], [[-0.86, 0.78, -2.30], 0.38, [0.060, 0.0, 0.010]]],
+    ohne_b: ["wanne schlepphaken"], ohne_a: ["wanne luftschlitze"], sitze: [[H[0], 0.470], [H[1], 0.470]], boden: F.BODEN,
+    haengt: fn(m) { return m.rotate_x(1.0).rotate_z(-2.2).move(0, -0.030, 0) }, gesackt: fn(m) { return m.rotate_x(0.5).rotate_z(-0.4).move(0, -(M.ROLLE_R - 0.202), 0) }})
+}

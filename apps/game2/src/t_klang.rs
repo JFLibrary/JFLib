@@ -219,8 +219,8 @@ fn quellen(c: &mut Ctx, bank: &Bank) {
         let t0 = plat::time_us();
         let v = quelle(bank, f, 10.0, 100 + i as u64);
         let ns = (plat::time_us() - t0) as f64 * 1000.0 / v.len() as f64;
-        // (the jet's came later: the sum is that of all before it)
-        if name != "dauer_strahl" {
+        // (the jet's and the small drones' came later: the sum is that of all before them)
+        if !matches!(name, "dauer_strahl" | "dauer_drohne") {
             h = fnv(h, &v);
         }
         let (s, p) = (stark(&v), spitze(&v));

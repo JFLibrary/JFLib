@@ -10,12 +10,16 @@
 //                                                              Pose, 0 Befunde (alle 54: tools/soldat_posen.py --pruefen)
 //   modeltool soldat.jfs --param glas=1 --pruefen --bewegung    das Fernglas in seinen Händen, vor der Brust und an den Augen, stehend, kniend
 //                                                              und liegend (glashaltung.jfs), 0 Befunde; --param pose=glas_liegen_augen zeigt eine Pose
+//   modeltool soldat.jfs --param kiste=orlan_10 --pruefen --bewegung    eine Drohnenkiste vor dem Bauch, stehend und kniend (kistenhaltung.jfs), 0
+//                                                              Befunde; --param pose=kiste_orlan_10_hocken zeigt eine Pose
 //   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
 //   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
-//   --param nation=de|ru --param rolle=schuetze|mg|praezision|pionier|sanitaeter|fuehrer|panzer --param gesicht=0..3
+//   --param nation=de|ru|us|ua|gb|fr --param rolle=schuetze|mg|praezision|pionier|sanitaeter|fuehrer|panzer|pilot --param gesicht=0..3
 //                                                              ein Soldat mit Uniform und Ausrüstung (soldat_ausruestung.jfs: ROLLEN), mit
 //                                                              allem darüber zusammen; --param aus=helm,traeger,...: diese Stücke statt derer
 //                                                              der Rolle.  Ohne diese drei der Soldat wie immer, Punkt für Punkt
+//   --param rolle=pilot --param helm=hubschrauber|jet          der Pilot: runder Helm mit Mikrofon (ohne Angabe), oder dunkles Visier und
+//                                                              Sauerstoffmaske; er trägt keine der Waffen (soldat_pilot.jfs)
 let M = import("../leute/mensch.jfs")
 let S = import("soldat_bau.jfs")
 let G = import("../spiel/gang.jfs")
@@ -29,7 +33,7 @@ if NEU {
   let nation = "${params.get("nation", "de")}"
   let rolle = "${params.get("rolle", "schuetze")}"
   model.name("Soldat ${nation}, ${rolle}")
-  g = AR.bauen(nation, rolle, int(params.get("gesicht", 0)), params.has("aus") ? ("${params.get("aus", "")}" == "keine" ? [] : "${params.get("aus", "")}".split(",")) : nil)
+  g = AR.bauen(nation, rolle, int(params.get("gesicht", 0)), params.has("aus") ? ("${params.get("aus", "")}" == "keine" ? [] : "${params.get("aus", "")}".split(",")) : nil, "${params.get("helm", "hubschrauber")}")
   AR.stoffe(g)
   AR.binden(sk, g)
   M.setzen(g)
@@ -112,6 +116,8 @@ if WAFFE != "" {
   model.allow(teile, "s0 haut kopf", 0.005)
   if NEU {
     for w in AR.WEICH { model.allow(teile, w[0], w[1]) }
+    // (mit einem Maschinengewehr liegt der rechte Ärmel über den ersten der kleinen Granaten vor der Brust: von ihnen ist dann nichts zu sehen)
+    model.exempt("aus_granattaschen *", "hidden")
   } else {
     model.allow(teile, ["s0 weste koerper", "s0 weste riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r"], 0.02)
     model.allow(teile, "s0 gurt riemen_r", 0.012)
@@ -161,9 +167,44 @@ if GLAS {
   if !NEU { model.exempt("s0 schnalle fach_zug", "free_end") }
   model.motion_allow("*", "collapse")
 }
+// ---- mit --param kiste=NAME (oder einer Pose kiste_NAME_HALTUNG) die Kiste einer Drohne vor ihm, ebenso
+let KISTE = "${params.get("kiste", "")}"
+if KISTE != "" || POSE.starts_with("kiste_") {
+  let F = import("kistenhaltung.jfs")
+  for k in F.kisten.keys() {
+    if POSE.starts_with("kiste_${k}_") { KISTE = k }
+  }
+  if POSE == "" { POSE = "kiste_${KISTE}_stehen" }
+  for h in ["stehen", "hocken"] {
+    let name = "kiste_${KISTE}_${h}"
+    let pose = grund[h].pose.merge(F.kisten[KISTE][h].pose)
+    model.motion_pose(name, sk, pose, grund[h].wurzel)
+    if name == POSE {
+      model.pose(sk, pose, grund[h].wurzel)
+      gezeigt = true
+    }
+  }
+  namen = ["kiste_*"]
+  let K = import("../geraet/drohnenkiste_bau.jfs")
+  K.materialien()
+  let g = F.kisten[KISTE].griff
+  let h = sk.head("hand_r")
+  let teile = []
+  for t in K.kiste(KISTE, false) {
+    model.add(t.m.rotate_x(g.dreh[0]).rotate_y(g.dreh[1]).rotate_z(g.dreh[2]).move(h.x + g.ort[0], h.y + g.ort[1], h.z + g.ort[2]), t.mat, "hand ${t.name}")
+    teile.push("hand ${t.name}")
+  }
+  model.skin(sk, teile, {bone: "hand_r"})
+  // was sie am Soldaten berühren darf: die Handschuhe, die sie halten
+  model.allow(teile, teile)
+  model.allow(teile, ["s0 handschuh hand_r", "s0 handschuh hand_l"], 0.03)
+  model.exempt(teile, ["free_end", "hidden", "coincident", "open"])
+  if !NEU { model.exempt("s0 schnalle fach_zug", "free_end") }
+  model.motion_allow("*", "collapse")
+}
 assert(POSE == "" || gezeigt, "soldat.jfs: die Pose \"${POSE}\" gibt es nicht")
 if NEU { AR.beweglichkeit(g) } else { S.beweglichkeit() }
-if WAFFEN || GLAS {
+if WAFFEN || GLAS || KISTE != "" {
   // an den Griffen der Panzerfaust 3 und der Stinger ist der rechte Arm so eng gebeugt, wie die Waffe es verlangt (bis 131 Grad: der Griff
   // liegt eine Handbreit vor der Schulter, auf der das Rohr liegt); Linear Blend Skinning hält dort die Hälfte des Querschnitts
   model.motion_allow("forearm_r", "collapse", 0.7)
@@ -172,9 +213,11 @@ if WAFFEN || GLAS {
   // die Faust ist die des Fahrers am Lenkrad (../spiel/fahrer.jfs): die Spitze des kleinen Fingers bleibt dort 1,2 mm neben ihrem Weg
   model.motion_allow("pinky_03_*", "lag", 0.0015)
 }
+// kniend kreuzen sich an einer Kiste die Ärmel innen in der Beuge des Ellbogens bis 98 mm (die Leute: 80), zwischen Arm, Weste und Kiste sieht sie niemand
+if KISTE != "" { model.motion_allow(["upperarm_*", "forearm_*"], "self", 0.1) }
 model.expect_fit()
 // (mit der Waffe in der Hand nur ihre Posen: in den Testposen der Leute schwänge sie durch den Körper)
-model.expect_motion(poses: (WAFFE != "" || GLAS ? ["rest"] : ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"]) + namen)
+model.expect_motion(poses: (WAFFE != "" || GLAS || KISTE != "" ? ["rest"] : ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"]) + namen)
 model.budget(120000)
 // (mit Ausrüstung etwas weiter: das hochgeklappte Nachtsichtgerät)
 let weit = NEU ? 41 : 36

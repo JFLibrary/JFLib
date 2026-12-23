@@ -64,6 +64,7 @@ pub(crate) const PARTS: [&str; DETAIL_STAMPS as usize] = [
     "ao",
     "zusammensetzen_luft",
     "umriss",
+    "wasser",
     "durchsichtig_partikel",
     "rauch",
     "zeitlich",
@@ -71,7 +72,6 @@ pub(crate) const PARTS: [&str; DETAIL_STAMPS as usize] = [
     "belichtung",
     "bloom",
     "letzter_fxaa",
-    "rest",
     "rest",
 ];
 
@@ -96,13 +96,15 @@ pub(crate) const M_PLANTS_DRAW: u32 = 35;
 pub(crate) const M_AO: u32 = 36;
 pub(crate) const M_COMPOSE: u32 = 37;
 pub(crate) const M_OUTLINE: u32 = 38;
-pub(crate) const M_BLEND: u32 = 39;
-pub(crate) const M_SMOKE: u32 = 40;
-pub(crate) const M_TEMPORAL: u32 = 41;
-pub(crate) const M_SPARKS: u32 = 42;
-pub(crate) const M_EXPOSURE: u32 = 43;
-pub(crate) const M_BLOOM: u32 = 44;
-pub(crate) const M_LAST: u32 = 45;
+/// (GAME2, the river)
+pub(crate) const M_WATER: u32 = 39;
+pub(crate) const M_BLEND: u32 = 40;
+pub(crate) const M_SMOKE: u32 = 41;
+pub(crate) const M_TEMPORAL: u32 = 42;
+pub(crate) const M_SPARKS: u32 = 43;
+pub(crate) const M_EXPOSURE: u32 = 44;
+pub(crate) const M_BLOOM: u32 = 45;
+pub(crate) const M_LAST: u32 = 46;
 
 /// (engine performance research L1) a finished frame's passes in finer parts (Scene::set_pass_detail) and what its views drew
 #[derive(Clone, Debug, Default)]

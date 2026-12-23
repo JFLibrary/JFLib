@@ -1,10 +1,11 @@
 // waffenausgabe -- (Munster, the model list) the open shelter at the vehicle park where all that a man carries lies to be looked at: the hand
 // weapons across a table with their muzzles to the wall, the long tubes on the wall, the small gear and the ammunition on the table before it,
-// the bombs on their trestles beside it.  Where each thing lies, nothing else: the shelter's model is content/munster/waffenausgabe.jfs (the
+// the bombs on their trestles beside it; beside that a second shelter with the other hand weapons on two tables (waffenkammer).  Where each thing lies, nothing else: the shelter's model is content/munster/waffenausgabe.jfs (the
 // same measures there), its collision content/munster/masse.jfs.
 //
 //   ORT, GIER   where the shelter stands on the park's north side, open to the yard
-//   waffen      each hand weapon's place in the shelter's frame, for those that are known here
+//   KAMMER      where the second one stands
+//   waffen      each hand weapon's place in the world, for those that are known here
 //   GERAET      the gear: model (munster_NAME), where, turned by
 
 use alloc::vec::Vec;
@@ -15,9 +16,12 @@ use crate::munster::Gelaende;
 
 pub const ORT: [f64; 2] = [-75.0, 708.0];
 pub const GIER: f64 = 0.0;
+pub const KAMMER: [f64; 2] = [-98.0, 708.0];
 
 /// the front table: its top, its middle (z), from where to where (x)
 const TISCH: [f64; 4] = [0.94, 1.20, -5.35, 5.35];
+/// the second shelter's table at its wall
+const TISCH_HINTEN: [f64; 4] = [0.96, -1.65, -5.35, 5.35];
 /// the slots on the wall [x, y]: the arms of their two holders end at this height, 30 cm to both sides
 const WAND: [[f64; 2]; 6] = [[-3.9, 2.0], [0.0, 2.0], [3.9, 2.0], [-3.9, 1.45], [0.0, 1.45], [3.9, 1.45]];
 const WAND_Z: f64 = -2.50;
@@ -40,28 +44,73 @@ const UMRISS: &[(&str, [f64; 6])] = &[
     ("hk69a1", [-0.029, -0.104, -0.239, 0.025, 0.100, 0.431]),
 ];
 
+/// the second shelter's: the rifles in front, the machine guns, the shotgun, the pistols and the grenade launchers at the wall
+const KAMMER_VORN: &[(&str, [f64; 6])] = &[
+    ("hk416_f", [-0.032, -0.200, -0.290, 0.032, 0.136, 0.611]),
+    ("hk416_f_sd", [-0.032, -0.200, -0.290, 0.032, 0.136, 0.760]),
+    ("m4a1_sd", [-0.034, -0.200, -0.287, 0.030, 0.151, 0.712]),
+    ("ak_74m", [-0.043, -0.191, -0.301, 0.028, 0.097, 0.640]),
+    ("ak_12_sd", [-0.043, -0.189, -0.300, 0.025, 0.139, 0.800]),
+    ("l85a3", [-0.033, -0.197, -0.358, 0.030, 0.177, 0.423]),
+    ("l85a3_sd", [-0.033, -0.197, -0.358, 0.030, 0.177, 0.592]),
+    ("maljuk_sd", [-0.026, -0.202, -0.385, 0.041, 0.154, 0.515]),
+    ("mk_18_cqbr", [-0.034, -0.200, -0.235, 0.038, 0.142, 0.446]),
+    ("hk416_f_c", [-0.032, -0.200, -0.280, 0.032, 0.136, 0.471]),
+    ("l22a2", [-0.033, -0.197, -0.358, 0.030, 0.177, 0.233]),
+    ("aks_74u", [-0.043, -0.191, -0.320, 0.028, 0.101, 0.410]),
+    ("pp_2000", [-0.022, -0.164, -0.345, 0.033, 0.116, 0.235]),
+    ("m110a1", [-0.032, -0.175, -0.312, 0.034, 0.193, 0.718]),
+    ("l129a1", [-0.039, -0.175, -0.312, 0.032, 0.198, 0.679]),
+    ("scar_h_pr", [-0.034, -0.175, -0.312, 0.038, 0.187, 0.758]),
+    ("uar_10", [-0.039, -0.175, -0.312, 0.031, 0.182, 0.739]),
+];
+const KAMMER_HINTEN: &[(&str, [f64; 6])] = &[
+    ("m240b", [-0.054, -0.104, -0.370, 0.074, 0.192, 0.891]),
+    ("l7a2_gpmg", [-0.054, -0.104, -0.370, 0.074, 0.130, 0.861]),
+    ("mag_58", [-0.054, -0.104, -0.370, 0.074, 0.130, 0.890]),
+    ("pkm", [-0.064, -0.132, -0.385, 0.055, 0.117, 0.806]),
+    ("swdm", [-0.043, -0.119, -0.310, 0.028, 0.171, 0.830]),
+    ("saiga_12k", [-0.049, -0.186, -0.300, 0.032, 0.112, 0.610]),
+    ("m17", [-0.019, -0.100, -0.061, 0.019, 0.050, 0.141]),
+    ("glock_17_fr", [-0.018, -0.102, -0.065, 0.018, 0.045, 0.138]),
+    ("l131a1", [-0.016, -0.102, -0.065, 0.018, 0.045, 0.138]),
+    ("fort_17", [-0.019, -0.095, -0.055, 0.019, 0.045, 0.125]),
+    ("mp_443_gratsch", [-0.020, -0.099, -0.058, 0.020, 0.046, 0.141]),
+    ("m320_glm", [-0.032, -0.104, -0.313, 0.026, 0.166, 0.358]),
+    ("l123a3", [-0.030, -0.107, -0.323, 0.030, 0.166, 0.348]),
+    ("hk269_f", [-0.028, -0.104, -0.353, 0.028, 0.162, 0.318]),
+    ("gp_34", [-0.043, -0.189, -0.300, 0.045, 0.139, 0.641]),
+    ("gp_25", [-0.043, -0.191, -0.301, 0.045, 0.099, 0.640]),
+];
+
 /// the tubes on the wall: the height of the tube's underside in the weapon's frame
 const ROHRE: &[(&str, f64)] = &[("panzerfaust_3", 0.028), ("rgw_90", 0.022), ("9k338_igla_s", 0.054), ("rpg_29", 0.026), ("fim_92_stinger", 0.053)];
+const ROHRE_KAMMER: &[(&str, f64)] = &[("at4_cs", 0.022), ("fgm_148_javelin", 0.040), ("rpg_7w", 0.026), ("nlaw", 0.030), ("piorun", 0.054), ("starstreak_hvm", 0.054)];
 
 /// the shelter in the world
 pub fn lage(g: &Gelaende) -> Iso {
     Iso::new(g.ort(ORT[0], ORT[1]), Quat::from_axis_angle(Vec3::Y, GIER))
 }
 
-/// where the hand weapons lie, in the shelter's frame (the names of content/waffen)
-pub fn waffen() -> Vec<(&'static str, Iso)> {
+/// where the hand weapons lie in the world (the names of content/waffen)
+pub fn waffen(g: &Gelaende) -> Vec<(&'static str, Iso)> {
     let halb = 0.5 * core::f64::consts::PI;
     // (on its right side, the muzzle to the wall)
     let liegt = Quat::from_axis_angle(Vec3::Y, 2.0 * halb).mul(Quat::from_axis_angle(Vec3::Z, halb));
     let quer = Quat::from_axis_angle(Vec3::Y, -halb);
-    let je = (TISCH[3] - TISCH[2]) / (UMRISS.len() - 1).max(1) as f64;
+    let kammer = Iso::new(g.ort(KAMMER[0], KAMMER[1]), Quat::from_axis_angle(Vec3::Y, GIER));
     let mut out = Vec::new();
-    for (k, &(name, [x0, y0, z0, _, y1, z1])) in UMRISS.iter().enumerate() {
-        let x = TISCH[2] + je * k as f64;
-        out.push((name, Iso::new(Vec3::new(x - 0.5 * (y0 + y1), TISCH[0] - x0 + 0.002, TISCH[1] + 0.5 * (z0 + z1)), liegt)));
+    for (da, tisch, was) in [(lage(g), TISCH, UMRISS), (kammer, TISCH, KAMMER_VORN), (kammer, TISCH_HINTEN, KAMMER_HINTEN)] {
+        let je = (tisch[3] - tisch[2]) / (was.len() - 1).max(1) as f64;
+        for (k, &(name, [x0, y0, z0, _, y1, z1])) in was.iter().enumerate() {
+            let x = tisch[2] + je * k as f64;
+            out.push((name, da.mul(&Iso::new(Vec3::new(x - 0.5 * (y0 + y1), tisch[0] - x0 + 0.002, tisch[1] + 0.5 * (z0 + z1)), liegt))));
+        }
     }
-    for (&(name, unten), [x, y]) in ROHRE.iter().zip(WAND) {
-        out.push((name, Iso::new(Vec3::new(x + 0.10, y - 0.035 - unten, WAND_Z), quer)));
+    for (da, was) in [(lage(g), ROHRE), (kammer, ROHRE_KAMMER)] {
+        for (&(name, unten), [x, y]) in was.iter().zip(WAND) {
+            out.push((name, da.mul(&Iso::new(Vec3::new(x + 0.10, y - 0.035 - unten, WAND_Z), quer))));
+        }
     }
     out
 }

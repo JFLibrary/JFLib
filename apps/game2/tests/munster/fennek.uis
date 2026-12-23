@@ -1,0 +1,217 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) the scout car Fennek, headless: `cmd 34 1` puts it behind a rise with a T-90M beyond it, the player in it.  At the driver's seat; F4 the
+# observer's screen: with the mast in the tank is not seen; B: the mast goes out, six times (the wheel): it is named, on the map, and it is said;
+# N the thermal picture and back; at the wheel the hint that it goes only at a walk; B: in again; the station's screen; on foot beside it (`cmd 34 0`).
+# Pictures build/fennek_*.png (eight shots before each one judged: the anti-aliasing over time)
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+size 1280 720
+wait 100
+cmd 34 1
+wait 600
+key f1
+wait 800
+expect text:"Mast: drin" exists
+expect text:"F1  Fahrer" exists
+shot build/fennek_fahrer.png
+wait 16
+shot build/fennek_fahrer.png
+wait 16
+shot build/fennek_fahrer.png
+wait 16
+shot build/fennek_fahrer.png
+wait 16
+shot build/fennek_fahrer.png
+wait 16
+shot build/fennek_fahrer.png
+wait 16
+shot build/fennek_fahrer.png
+wait 16
+shot build/fennek_fahrer.png
+wait 16
+key f4
+wait 600
+expect text:"F4  Beobachter" exists
+expect text:"Fernglas: weg" exists
+expect text:"Mastkopf: Tagbild" exists
+wheel 640,360 120
+wait 3000
+expect text:"Entdeckt und auf der Karte" missing
+shot build/fennek_mast_drin.png
+wait 16
+shot build/fennek_mast_drin.png
+wait 16
+shot build/fennek_mast_drin.png
+wait 16
+shot build/fennek_mast_drin.png
+wait 16
+shot build/fennek_mast_drin.png
+wait 16
+shot build/fennek_mast_drin.png
+wait 16
+shot build/fennek_mast_drin.png
+wait 16
+shot build/fennek_mast_drin.png
+wait 16
+key b
+wait 700
+expect text:"Mast: unterwegs" exists
+expect text:"Der Mast fährt aus." exists
+wait 6000
+expect text:"Mast: draußen" exists
+expect text:"T-90M" exists
+shot build/fennek_mast_aus.png
+wait 16
+shot build/fennek_mast_aus.png
+wait 16
+shot build/fennek_mast_aus.png
+wait 16
+shot build/fennek_mast_aus.png
+wait 16
+shot build/fennek_mast_aus.png
+wait 16
+shot build/fennek_mast_aus.png
+wait 16
+shot build/fennek_mast_aus.png
+wait 16
+shot build/fennek_mast_aus.png
+wait 16
+key n
+wait 600
+expect text:"Mastkopf: Wärmebild" exists
+expect text:"Fernglas: weg" exists
+shot build/fennek_waerme.png
+wait 16
+shot build/fennek_waerme.png
+wait 16
+shot build/fennek_waerme.png
+wait 16
+shot build/fennek_waerme.png
+wait 16
+shot build/fennek_waerme.png
+wait 16
+shot build/fennek_waerme.png
+wait 16
+shot build/fennek_waerme.png
+wait 16
+shot build/fennek_waerme.png
+wait 16
+wheel 640,360 120
+wait 900
+shot build/fennek_waerme_14.png
+wait 16
+shot build/fennek_waerme_14.png
+wait 16
+shot build/fennek_waerme_14.png
+wait 16
+shot build/fennek_waerme_14.png
+wait 16
+shot build/fennek_waerme_14.png
+wait 16
+shot build/fennek_waerme_14.png
+wait 16
+shot build/fennek_waerme_14.png
+wait 16
+shot build/fennek_waerme_14.png
+wait 16
+key n
+wait 600
+expect text:"Mastkopf: Tagbild" exists
+shot build/fennek_tag_14.png
+wait 16
+shot build/fennek_tag_14.png
+wait 16
+shot build/fennek_tag_14.png
+wait 16
+shot build/fennek_tag_14.png
+wait 16
+shot build/fennek_tag_14.png
+wait 16
+shot build/fennek_tag_14.png
+wait 16
+shot build/fennek_tag_14.png
+wait 16
+shot build/fennek_tag_14.png
+wait 16
+# the map: the tank is a find on it
+key m
+wait 600
+shot build/fennek_karte.png
+wait 16
+key m
+wait 300
+# ---- at the wheel with the mast out: a walk, and why
+key f1
+wait 500
+keydown w
+wait 2500
+expect text:"Mit dem Mast draußen nur im Schritt." exists
+shot build/fennek_schritt.png
+wait 16
+shot build/fennek_schritt.png
+wait 16
+shot build/fennek_schritt.png
+wait 16
+shot build/fennek_schritt.png
+wait 16
+shot build/fennek_schritt.png
+wait 16
+shot build/fennek_schritt.png
+wait 16
+shot build/fennek_schritt.png
+wait 16
+shot build/fennek_schritt.png
+wait 16
+keyup w
+wait 800
+key b
+wait 7500
+expect text:"Mast: drin" exists
+# ---- the station
+key f2
+wait 900
+shot build/fennek_station.png
+wait 16
+shot build/fennek_station.png
+wait 16
+shot build/fennek_station.png
+wait 16
+shot build/fennek_station.png
+wait 16
+shot build/fennek_station.png
+wait 16
+shot build/fennek_station.png
+wait 16
+shot build/fennek_station.png
+wait 16
+shot build/fennek_station.png
+wait 16
+key f3
+wait 600
+shot build/fennek_aussen.png
+wait 16
+shot build/fennek_aussen.png
+wait 16
+shot build/fennek_aussen.png
+wait 16
+shot build/fennek_aussen.png
+wait 16
+shot build/fennek_aussen.png
+wait 16
+shot build/fennek_aussen.png
+wait 16
+shot build/fennek_aussen.png
+wait 16
+shot build/fennek_aussen.png
+wait 16
+# ---- all its keys
+keydown tab
+wait 300
+shot build/fennek_tasten.png
+keyup tab
+wait 200
+key e
+wait 900

@@ -83,6 +83,9 @@ for i in &imported.instances { scene.add(*i)?; }
   samples)`; `Scene::set_far_shadows(Option<&FarShadows>)`, `far_shadows()`, `invalidate_far_shadows(min, max)`, `far_shadow_stats()`,
   `Renderer::set_far_caster(mesh, bool)`, `is_far_caster`, `FarShadows::{new, with_size, with_spacing, for_quality}`; `Quality::plants`, `Quality::far_shadows`;
   `Scene::take_pass_times() -> Vec<PassTimes>` (was Pflanzen und ferne Schatten je Bild auf der GPU brauchen); `PLANTS_WGSL`, `FAR_SHADOW_WGSL` und ihre SPIR-V-Wörter.
+- **(GAME2, der Fluss) Wasser** ([Wasser](#wasser-game2-der-fluss)): `Scene::set_water(Option<&Water>)`, `has_water()`, `set_water_look(&WaterLook)`, `set_ripples(&[Ripple])`, zum Testen
+  `ripple_field()`; `Water { corner, cell, size, cells, look, detail }` (`new`, `middle`, `look_around`), `WaterCell { level, flow, foam, skyline }` (`DRY`, `at`), `WaterLook`, `WaterDetail`
+  (`for_class`), `Ripple` (`new`, `foaming`), `RIPPLES_MAX`; `PlantKind::heights`, `near`; `Effect::{Splash, Churn, Mist}`.
 - **Die Tabelle der Split-Sum-Näherung**: `DFG`, `DFG_N`, `dfg_table()` ([PBR](#pbr-g5c)).
 - **Umgebungslicht** ([Umgebung](#umgebungslicht-g5c)): `Renderer::set_environment(&EnvironmentData::{Sky(Sky), Faces { size, rgba }})`, `Sky { zenith, horizon, ground, sun, glow }` (`Sky::DEFAULT`, `radiance(richtung)`), `Scene::set_environment(Option<f32>)` (Some(k): die Umgebung mal k statt `Sun::ambient`), zum Testen `Renderer::environment() -> Option<&Environment { size, levels, sh }>`, `env_dir`, `env_face`, `to_half`, `from_half`, `SKY_SIZE`.
 - **Punkt- und Spotlichter** ([Lichter](#punkt--und-spotlichter-g5c)): `Scene::set_lights(&[Light])`, `Scene::lights()`, `Light { kind, pos, direction, color, intensity, range }`, `Light::point(pos, color, intensity, range)`, `LightKind::{Point, Spot { inner, outer }}`; aus glTF `Imported::lights` und `Imported::suns`.
@@ -1004,6 +1007,8 @@ scene.update_plant_mask([x, z], [w, h], &neue)?;                     // gegraben
 - **Wind**: Böen ziehen als Rauschen mit dem Wind über das Land; `cs_plants` rechnet die Biegung am Ort für dieses und das letzte Bild, der Vertex-Shader
   biegt (oben mehr als unten, dazu ein Flattern je Halm) und gibt beide Orte weiter: die Bewegung für die [zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5).
   Was sich auf dem Schirm um weniger als 0,12 Pixel bewegt, gilt als still: die Ferne kommt so zur Ruhe wie das Land.
+- **Vor dem Auge**: `near` (m, 0: nie) lässt eine hohe Art dicht vor der Kamera zurückweichen, bei `near` ist sie weg, beim Doppelten ganz da: Schilf ist höher als ein Mensch.
+- **Höhenband**: `heights = [von, bis]` lässt eine Art nur zwischen zwei Höhen der Welt wachsen (Vorgabe: überall), an beiden Enden auf einem Zehntel (höchstens 25 cm) dünner: Schilf im Flachwasser und am nassen Rand. (Mit einem harten Rand kamen und gingen dort Pflanzen: Der Boden unter ihnen rückt mit den Stufen des Geländes um Millimeter.)
 - **Niedergefahren**: Der zweite Wert der Maske legt sie hin. Nah fragt jede Ecke die Maske selbst: eine Spur von einem halben Meter geht durch ein
   Polster von zwei Metern, dunkler und flach.
 - **Licht**: weiche Blätter (Licht kommt auch von hinten durch, `through`), unten dunkler (`foot`), die Normalen zum Boden hin gedreht (`soft`), und mit der
@@ -1109,10 +1114,11 @@ let mut lichter = fx.frame(&mut scene, dt, auge, 8)?;       // was brennt, leuch
 
 ### Fertige Effekte
 
-[`effects.rs`](../lib/render3d/effects.rs): 24 Effekte, jeder aus wenigen Werten (`Dose`: wo, wohin, wie groß, wie stark, wie viel Rauch, welche Farbe, welcher Boden), mit einem Licht, wo es brennt. `Effects::run` lässt eine Quelle (`Source`) weiterlaufen, `once` löst etwas aus, `frame` gibt die Lichter des Bildes, die am Auge am meisten zählen.
+[`effects.rs`](../lib/render3d/effects.rs): 27 Effekte, jeder aus wenigen Werten (`Dose`: wo, wohin, wie groß, wie stark, wie viel Rauch, welche Farbe, welcher Boden), mit einem Licht, wo es brennt. `Effects::run` lässt eine Quelle (`Source`) weiterlaufen, `once` löst etwas aus, `frame` gibt die Lichter des Bildes, die am Auge am meisten zählen.
 
 - **Dauernd**: `Chimney` (dünner Rauch eines Schornsteins), `Fire` (Flammen, Glut, schwarzer Rauch), `Smoke`, `Steam`, `Dust` (hinter Rädern und Ketten), `Exhaust`, `Spray` (Wasser), `Screen` (eine Nebelwolke), `Trail` (die Fahne eines Flugkörpers, entlang seines Wegs), `Jet` (sein Triebwerk), `Wash` (Staub unter einem Rotor), `Flare` (eine Stichflamme), `Pyre` (die dicke schwarze Säule über einem Wrack), `Wake` (die Wolke, die hinter einem Fahrzeug stehen bleibt), `Wall` (die Wolke einer Nebelwand: sie zieht mit und reißt, wenn ihre Quelle nachlässt).
 - **Einmal**: `Explosion` (Blitz, Feuerball, der zu dunklem Rauch abkühlt, Staubring, Stücke mit Rauchfahnen, Licht), `Muzzle` (Mündungsfeuer und Rauch), `Shot` (ein Maschinengewehr), `Earth` (ein Einschlag im Boden), `Steel` (auf Stahl), `Blow` (aufgewirbelter Boden), `Chip` (eine Kugel in Stein oder Erde), `Pall` (was ein Knall zehn Sekunden lang in der Luft stehen lässt), `Fume` (der Rauch, der vor einem Geschütz hängt).
+- **Am Wasser** (GAME2, der Fluss): `Splash` (einmal: Wassersäule und Tropfen, wo etwas einschlägt), `Churn` (dauernd: was Räder, Ketten und Rümpfe aufwerfen), `Mist` (dauernd: der Dunst unter einem Rotor).
 
 ### Böen und was den Rauch rührt
 
@@ -1126,6 +1132,48 @@ Ein gleichmäßiger Wind trägt jede Fahne gerade fort. Zwei Dinge kommen dazu, 
 Kleinere Klassen nehmen weniger, dafür dichtere Teilchen, mindestens eins je Schicht. Ohne `SmokeDetail` werden dieselben Effekte aus Scheiben und Streifen gemacht, die das Licht haben, das die Bälle am Tag hätten. `render3dtest --smoke-shots DIR` zeichnet jeden in zwölf Augenblicken, `--smoke-sheets DIR` die Bilder der Bälle.
 
 **Geprüft**: `render3dtest --test smoke` (Voll und Basis), gegen eigene Referenzen: die Orte der GPU gegen die auf der CPU geschrittene Bewegungsgleichung (Runge und Kutta, 1 ms; 480 Orte mit und ohne Widerstand, mit Wirbel, am Hang: unter 0,01 mm); ein Ball halb in einer Wand, im Licht von Sonne, Umgebung und zwei Lampen, Pixel für Pixel gegen die CPU (Rauch und Feuer, rund 7 000 Pixel, davon 5 000 in der Überblendung an der Fläche: höchstens 1 von 255 daneben); die Reihenfolge; dieselben Aufrufe, dasselbe Bild; was ein Bild Byte für Byte lassen muss; die Grenze gegen das Übermalen; ziehender Rauch mit der zeitlichen Kantenglättung gegen das Mittel aus 16 verschobenen Bildern (1,2 von 255) und was er zurücklässt (höchstens 2); die Bewegung von 24 Bällen vor, um und hinter dem Auge gegen die CPU; alle Effekte. Sieben Fehler, je einer in den Shadern (Wind vertauscht, ein Wirbel, der sich zu schnell dreht, die alte lineare Überblendung, Licht von der falschen Seite, der Schlüssel der Sortierung, die Deckung ohne den Ort, die Bewegung nicht weitergegeben), lassen die Gruppe scheitern. Unter der Validierungsschicht mit Synchronisationsprüfung 0 Meldungen. Im Browser (Chrome 159, WebGPU) die Bilder `smoke` (linear, halbe Auflösung) und `puffs` (direkt ins Ziel, FXAA) der Galerie gegen Vulkan: 1 095 von 57 600 Pixeln um höchstens 2 von 255 anders; 425, davon vier um bis zu 18.
+
+## Wasser (GAME2, der Fluss)
+
+**`Scene::set_water(Option<&Water>)`**: Fluss, Graben oder Teich über dem Land der Szene. Der Grund ist der der Szene (Gelände, Meshes); wie tief er liegt, sagt der Tiefenpuffer. Die Szene
+braucht eine [Luft](#luft-engine-welle-1) (`set_air`).
+
+```rust
+let mut w = render3d::Water::new([x, z], 2.0, [breite, laenge]);        // eine Karte aus Zellen von 2 m
+for i in 0..w.cells.len() {
+    let [x, z] = w.middle(i);
+    if nass(x, z) { w.cells[i] = WaterCell { flow: stroemung(x, z), foam: schaum(x, z), ..WaterCell::at(spiegel) }; }
+}
+w.look_around(&|x, z| wipfel(x, z), 160.0);                             // wie hoch Wald und Ufer ringsum stehen
+w.detail = WaterDetail::for_class(q.class);
+scene.set_water(Some(&w))?;
+scene.set_ripples(&[Ripple::new([x, z], 1.2, 0.8).foaming(1.0)])?;      // je Bild: Rümpfe, Räder, Einschläge, Rotorwind
+```
+
+- **Wo im Bild**: ein eigener Durchgang über das fertige Bild alles Festen, vor Durchsichtigem und Rauch. Er liest eine Kopie des Bildes und den Tiefenpuffer. Ohne Wasser im Blick kostet er
+  nichts, und eine Szene ohne `set_water` zeichnet Byte für Byte wie vorher.
+- **Durchblick**: Das Licht vom Grund nimmt nach Beer mit dem Weg durch das Wasser ab (`WaterLook::absorb`, je Farbe; der Strahl ist gebrochen, das Licht kommt durch 1,15 mal die Tiefe hinunter),
+  dafür kommt die eigene Farbe (`body`). Die Wellen verschieben den Grund, im Flachen weniger. Am letzten Fingerbreit läuft das Wasser über dunklen, nassen Boden aus.
+- **Spiegelung**: nach Fresnel für eine rauhe Fläche. Ein Strahl geht in höchstens 48 wachsenden Schritten durch das Bild (`WaterDetail::steps`); was er nicht findet, kommt aus dem Himmel der Luft
+  samt Wolken, davor die Silhouette aus `look_around` (acht Richtungen je Zelle). Die Sonne glitzert nach der Verteilung der Wellenhänge.
+- **Wellen**: eine Textur aus 64 Wellen, dreimal in verschiedener Größe und Richtung, von der Strömung getragen (zwei Phasen lösen sich ab), dazu die des Windes. Was ferne Texel an Hängen
+  weglassen, wird Rauheit: Die Ferne bleibt ruhig.
+- **Am Ufer ruhiger**: über flachem Grund werden die Wellen kleiner. `WaterCell::deep` sagt, wie tief es dort ist; ohne die Angabe zählt auch ein Schwimmer dicht unter der Fläche als Ufer, und die Wellen über ihm liegen still.
+- **Keine Reihen aus der Luft**: eine Störung, die nie wiederkehrt (`wave_drift`, Zellen von 90 m), verschiebt die Kacheln um bis zu 8 m, dieselbe Kachel liegt größer und gedreht noch einmal darunter, und der Wind greift an manchen Stellen stärker als an anderen.
+- **Ringe**: ein Feld von 512 × 512 Zellen zu 0,2 m geht mit dem Auge mit und rechnet sechzigmal in der Sekunde die Wellengleichung (2,3 m/s, neun Punkte). `Ripple` drückt die Fläche und macht
+  Schaum; höchstens 128 je Bild, die nächsten zählen.
+- **Schaum**: aus der Karte (`WaterCell::foam`), aus den Ringen und am Rand, mit der Strömung. Wenig davon liegt in Fäden um Löcher, viel als Decke mit Löchern; in der Ferne bleibt das Mittel davon.
+- **Unter Wasser**: Liegt das Auge unter dem Spiegel seiner Zelle, kommt der Dunst des Wassers über das Bild, und die Fläche zeigt von unten die Welt darüber.
+- **Bewegung**: Das Wasser schreibt sich mit seiner Strömung in das Bewegungsbild der [zeitlichen Kantenglättung](#zeitliche-kantenglättung-game2-welle-5), wo der Grund nicht mehr durchscheint.
+- **Qualität** (`WaterDetail::for_class`): High 24 Schritte und 512 Zellen, Medium 16 und 512, Low 10 und 256, Software weder Schritte noch Ringe.
+
+Was schwimmt, wie tief etwas eintaucht, wohin es treibt: Das sagt das Spiel, hier wird nur gezeichnet. `ripple_field()` gibt den Tests das Feld.
+
+**Geprüft** (`render3dtest --test water`, auf Voll und Basis): an stillem Wasser mit leuchtenden und dunklen Platten, der Unterschied zweier Bilder gegen das Gesetz auf der CPU. Was der Grund aus
+0,3 bis 6 m Tiefe übrig lässt (unter 3 %); was davor oder heraus steht, Byte für Byte wie ohne Wasser; eine Platte im Spiegel (98 von 100 Pixeln unter 5 % neben Fresnel, daneben nichts von ihr);
+die Ringe nach allen Seiten gleich, 2,3 m/s schnell, nach einer halben Minute weg, am Ort, auch wenn das Auge fährt; der Blick unter Wasser; aus und wieder wie vorher; was verweigert wird.
+
+**Nicht gebaut**: Flächen, die sich heben (Wellen sind nur im Licht), Fälle und Gefälle innerhalb eines Wassers, Schatten auf der Fläche außer denen der Wolken, Kaustik am Grund.
 
 ## Tests
 

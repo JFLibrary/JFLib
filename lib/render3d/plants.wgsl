@@ -30,16 +30,17 @@ struct PlantKind {
     // two colours it varies between; w: how far its tip goes in a wind of 10 m/s (m), w: how much light comes through it
     tint0: vec4f,
     tint1: vec4f,
-    // x: its levels, y: its first list, z: the hash's seed, w: the highest rank
+    // x: its levels, above their 8 bits how near the eye it draws back (cm), y: its first list, z: the hash's seed, w: the highest rank
     info: vec4u,
     // where its levels end (m), w: the share of the ground's colour it has at the reach
     ends: vec4f,
     // x: 1 / the size of its patches (0: none), y: the share of the land they take, z: the radius of a sphere around the model,
     // w: how far its normals point up (0 as they are .. 1 the ground's)
     patches: vec4f,
-    // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1), z: the share of the land's own colour
-    // (the terrain's tint) it takes on
+    // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1), zw: the ground's heights it grows between (relative to the origin)
     foot: vec4f,
+    // x: the share of the land's own colour (the terrain's tint) it takes on
+    land: vec4f,
 }
 
 struct PlantsU {
@@ -365,6 +366,9 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     if !ground.ok {
         return;
     }
+    // (the band of heights it keeps to, thinner towards its edges: the land under it moves by millimetres as the camera comes near)
+    let soft = min(0.1 * (kind.foot.w - kind.foot.z), 0.25);
+    grows *= clamp((ground.h - kind.foot.z) / soft, 0.0, 1.0) * clamp((kind.foot.w - ground.h) / soft, 0.0, 1.0);
     let rise = length(ground.slope);
     grows *= smoothstep(kind.grows.x, kind.grows.y, dot(ground.weights, kind.layers)) * (1.0 - smoothstep(0.75 * kind.grows.z, kind.grows.z, rise));
     if luck >= grows {
@@ -373,6 +377,12 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     let pos = vec3f(xz.x, ground.h, xz.y);
     let d = distance(pos, eye);
     if d >= gone {
+        return;
+    }
+    // (a tall one right before the eye would hide everything: there it draws back)
+    let near = f32(kind.info.x >> 8u) * 0.01;
+    let clear = smoothstep(near, 2.0 * near + 1e-3, distance(xz, eye.xz));
+    if near > 0.0 && clear <= 0.0 {
         return;
     }
     // (a track goes through a cushion: near by each corner of it asks the mask for itself, if there is anything to find)
@@ -389,7 +399,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     // (at the edge of what it likes it stays smaller, down to nothing: the land under it moves a little as the camera comes near)
     let likes = clamp((grows - luck) / max(kind.place.w, 1e-3), 0.0, 1.0);
     let scale = mix(kind.size.x, kind.size.y, plant_low(h2)) * mix(1.0, kind.size.z, out_there) * min(0.55 + 0.9 * likes, 1.0) * min(16.0 * likes, 1.0)
-        * seen * seen * (3.0 - 2.0 * seen);
+        * seen * seen * (3.0 - 2.0 * seen) * select(1.0, clear, near > 0.0);
     let radius = kind.patches.z * scale + 0.5 * kind.tint0.w;
     if !plant_in_view(pos, radius) {
         return;
@@ -417,7 +427,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     var under = plant_ground_color(ground.weights);
     // (a branch: without tints not even the last bit changes)
     if any(ground.tint != vec3f(0.0)) {
-        tint *= 1.0 + kind.foot.z * ground.tint;
+        tint *= 1.0 + kind.land.x * ground.tint;
         under *= 1.0 + ground.tint;
     }
     // (colours above 1 fit too: an eighth of them, their roots in 8 bits)
@@ -429,7 +439,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     var level = 0u;
     var share = 0.0;
     let dl = d * (0.92 + 0.16 * own);
-    let levels = kind.info.x;
+    let levels = kind.info.x & 0xffu;
     while level + 1u < levels {
         let end = kind.ends[level];
         if dl < end {

@@ -1,0 +1,29 @@
+// (Munster) Die Mistral 3 auf ihrer hohen Säule mit drei Beinen und einem kleinen Sitz, daneben ein zweites Rohr in seiner Kiste: PANZER.md,
+// FAHRZEUG.md („Anhänger“) und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_NAME).  Mit
+// gelenk_bein_links=0, gelenk_bein_rechts=0, gelenk_bein_hinten=0 stehen die Füße auf dem Boden.
+let pm = import("panzer_material.jfs")
+let rt = import("rohr_teile.jfs")
+let bm = import("bodenwaffe_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("mistral_3_masse.jfs")
+let te = import("mistral_3_teile.jfs")
+let wr = import("mistral_3_wrack.jfs")
+
+pm.all()
+rt.material()
+bm.all()
+
+let T = {wanne: te.wanne, turm: te.turm, rohr: te.rohr, rakete: te.rakete, gelenk: te.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Mistral 3", {antrieb: "rad"})
+bau.kameras(M, 2.6)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("profil", [7.0, 1.0, 0.0], [0.0, 0.78, 0.0], 20)
+kam("links_hinten", [1.75, 1.75, -2.00], [0.0, 0.95, -0.10], 44)
+kam("rechts_vorn", [-1.70, 1.60, 2.10], [0.0, 0.90, 0.0], 46)
+kam("nah", [1.05, 1.62, 0.75], [0.10, 1.36, -0.10], 42)
+kam("fuss", [1.10, 0.80, 1.20], [0.0, 0.35, 0.0], 44)
+kam("sitz", [0.95, 1.10, -1.15], [0.0, 0.75, -0.30], 40)
+kam("ganz", [2.60, 2.00, 2.60], [-0.25, 0.66, -0.05], 42)
+kam("kiste", [-0.10, 1.35, 1.90], [-1.05, 0.12, 0.05], 42)
+kam("spieler", [2.90, 1.70, 4.10], [-0.15, 0.80, 0.0], 36)
+model.budget(90000)

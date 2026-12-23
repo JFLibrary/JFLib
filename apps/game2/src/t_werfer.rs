@@ -394,7 +394,7 @@ fn nachladen(s: &mut Spiel) -> (Vec<f64>, u32) {
 }
 
 fn laden(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for (datei, teile) in [("hk69a1", &["lauf"][..]), ("panzerfaust_3", &["rohr", "geschoss"][..]), ("fim_92_stinger", &["rohr", "rakete", "batterie"][..]), ("rgw_90", &["rohr", "geschoss"][..]), ("rpg_29", &["rohr", "geschoss"][..]), ("9k338_igla_s", &["rohr", "rakete", "batterie"][..])] {
+    for (datei, teile) in [("hk69a1", &["lauf"][..]), ("panzerfaust_3", &["rohr", "geschoss"][..]), ("fim_92_stinger", &["rohr", "rakete", "batterie"][..]), ("rgw_90", &["rohr", "geschoss"][..]), ("rpg_29", &["rohr", "geschoss"][..]), ("9k338_igla_s", &["rohr", "rakete", "batterie"][..]), ("m320_glm", &["lauf"][..]), ("gp_25", &["geschoss"][..]), ("rpg_7w", &["geschoss"][..]), ("fgm_148_javelin", &["rohr", "rakete", "batterie"][..]), ("nlaw", &["rohr", "geschoss"][..]), ("starstreak_hvm", &["rohr", "rakete", "batterie"][..])] {
         let mut s = spiel(g, datei, "")?;
         in_der_hand(&mut s, 0);
         let w = waffe(&s)?;

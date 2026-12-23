@@ -61,7 +61,8 @@
 //   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
 //                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
 //   game2 --fahrwerk NAME|alle     (military wave 3) how a wheeled vehicle ("jeep") drives, in numbers: bends, slalom, braking, obstacles, slopes,
-//                                  the heath under random keys, as Markdown (src/t_fahrwerk.rs)
+//                                  the heath under random keys, as Markdown (src/t_fahrwerk.rs); --masse FILE: with these data (a
+//                                  NAME_masse.jfs) instead of those built in
 //   game2 --mip-strom              (L1; L2, R2) Munster's vehicle textures only as large as they are seen (fuhrpark.rs MipStrom); off by
 //                                  default (docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher")
 //   game2 --kaskaden-takt A,B,C,D   (L1, a prototype) cascade k drawn every k-th number's frame (render3d's set_cascade_every)
@@ -87,12 +88,15 @@ mod bild_munster;
 mod bild_tal;
 mod bild_krater;
 mod bild_kaserne;
+mod bild_drohnen;
+mod drohnen_hud;
 mod bild_ladung;
 mod bild_raeumen;
 mod bild_flugplatz;
 mod bild_fallschirm;
 mod bild_jet;
 mod bild_weite;
+mod bild_wasser;
 mod jet_hud;
 mod kapitel_bilder;
 mod kapitel_text;
@@ -104,6 +108,7 @@ mod bild_fernglas;
 mod fernglas_hud;
 mod handwaffe_hud;
 mod bild_schiessbahn;
+mod bild_tieflader;
 mod schiessbahn_hud;
 mod bild_rauch;
 mod bild_verkehr;
@@ -124,6 +129,7 @@ mod kraut;
 mod ledger;
 mod leute_bilder;
 mod luft;
+mod mast_hud;
 mod messung;
 mod militaer;
 mod panzer_hud;
@@ -132,6 +138,8 @@ mod ruhe_fenster;
 mod ruhe_maus;
 mod schloss_bilder;
 mod schloss_zeigen;
+mod schwertransport;
+mod slt_hud;
 mod pegasus_hud;
 mod schirme;
 mod spielerkarte;
@@ -142,13 +150,23 @@ mod tasten;
 mod abwurf_hud;
 mod raeum_hud;
 mod raeumplatz;
+mod kran_hud;
+mod kranplatz;
 mod t_raeumen;
 mod t_abwurf;
 mod t_abwurf_bilder;
 mod t_raeumen_bilder;
+mod t_fluss_bilder;
 mod t_anhaenger;
+mod t_tieflader;
+mod t_tieflader_bilder;
+mod t_tieflader_hof;
 mod t_c5;
+mod t_drohnen_bilder;
+mod t_drohnenkisten;
+mod t_drohnenflug;
 mod t_ladung;
+mod t_kran;
 mod t_lasten;
 mod t_versorgung;
 mod takt;
@@ -188,9 +206,12 @@ mod t_kaserne;
 mod t_schiessbahn;
 mod t_schiessbahn_bilder;
 mod t_nebel;
+mod t_fluss;
 mod t_panzer;
 mod t_fahrwerk;
 mod t_fernglas;
+mod t_mast;
+mod t_mast_bilder;
 mod t_passanten;
 mod t_rauch;
 mod t_reparatur;
@@ -226,15 +247,6 @@ pub fn out(s: &str) {
 pub fn arg(name: &str) -> Option<String> {
     let a: Vec<String> = plat::args();
     a.iter().position(|x| x == name).and_then(|i| a.get(i + 1)).cloned()
-}
-
-/// `--teil NAME` beside --test: one part of a group.  Beside --check the word names a part of the whole check (TEILE), and every group in it
-/// runs whole: read as the group's own part it matched none of them, and five groups checked nothing in the suite
-pub fn teil() -> Option<String> {
-    if flag("--check") {
-        return None;
-    }
-    arg("--teil")
 }
 
 pub fn flag(name: &str) -> bool {
@@ -287,7 +299,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "rundgang", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "nebel", "raeumen", "kaserne", "visiere", "hud"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "rundgang", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
@@ -295,10 +307,18 @@ pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("gelaende", include_str!("../tests/check_gelaende.uis"), &["tal", "gelaende", "rundgang"]),
     ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
-    ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud"]),
-    ("luft", include_str!("../tests/check_luft.uis"), &["flug", "jet", "pegasus", "abwurf", "lasten", "c5", "ladung", "versorgung"]),
-    ("radar", include_str!("../tests/check_radar.uis"), &["kabine", "aufklaerung", "awacs", "luftlage"]),
+    ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud", "mast"]),
+    ("luft", include_str!("../tests/check_luft.uis"), &["flug", "pegasus", "c5", "ladung", "versorgung", "kran", "drohnenkisten", "drohnenflug"]),
+    ("jet", include_str!("../tests/check_jet.uis"), &["jet"]),
+    ("abwurf", include_str!("../tests/check_abwurf.uis"), &["abwurf", "lasten"]),
+    ("radar", include_str!("../tests/check_radar.uis"), &["kabine", "aufklaerung", "awacs", "luftlage", "fluss"]),
 ];
+
+/// `--teil NAME` of one group alone: only that one of its pieces.  With --check it names a part of all the groups (TEILE), and every group
+/// in it runs whole: read as the group's own piece it matched none of them, and five groups checked nothing in the suite
+pub fn nur_teil() -> Option<String> {
+    arg("--teil").filter(|_| !flag("--check"))
+}
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -340,6 +360,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "panzer" => t_panzer::run(&mut c),
             "fahrwerk" => t_fahrwerk::run(&mut c),
             "fernglas" => t_fernglas::run(&mut c),
+            "mast" => t_mast::run(&mut c),
             "flug" => t_flug::run(&mut c),
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),
@@ -351,6 +372,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "awacs" => t_awacs::run(&mut c),
             "luftlage" => t_awacs::run_luftlage(&mut c),
             "anhaenger" => t_anhaenger::run(&mut c),
+            "tieflader" => {
+                t_tieflader::run(&mut c);
+                t_tieflader_hof::run(&mut c);
+            }
             // (military wave 1) the home screen's choice, the places, the player's map
             "militaer" => t_militaer::run(&mut c),
             "schiessbahn" => t_schiessbahn::run(&mut c),
@@ -377,6 +402,9 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             // (Munster) the largest transport: rolling, flying, loading
             "c5" => t_c5::run(&mut c),
             "ladung" => t_ladung::run(&mut c),
+            "kran" => t_kran::run(&mut c),
+            "drohnenkisten" => t_drohnenkisten::run(&mut c),
+            "drohnenflug" => t_drohnenflug::run(&mut c),
             "versorgung" => t_versorgung::run(&mut c),
             // (Munster) the display: its measure, its keys, what the corners say
             "hud" => t_hud::run(&mut c),
@@ -384,13 +412,18 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "visiere" => t_visiere::run(&mut c),
             // (2026-12-22) the smoke hides as it looks
             "nebel" => t_nebel::run(&mut c),
+            "fluss" => t_fluss::run(&mut c),
             _ => bilder::test(&mut c),
         }
         // (a group that checks nothing and does not say why is no success)
         if c.checks == 0 && !c.skipped {
-            c.check(false, || format!("die Gruppe hat nichts geprüft{}", teil().map(|n| format!(" (kein Teil {n})")).unwrap_or_default()));
+            c.check(false, || format!("die Gruppe hat nichts geprüft{}", nur_teil().map(|n| format!(" (kein Teil {n})")).unwrap_or_default()));
         }
         let ms = (plat::time_us() - t0) / 1000;
+        // (a group that checked nothing has not passed)
+        if c.checks == 0 && !c.skipped {
+            c.check(false, || String::from("nichts geprüft"));
+        }
         out(&format!("{:<10} {:>8} checks, {} failed{} ({} ms)\n", group, c.checks, c.failed, if c.skipped { ", skipped" } else { "" }, ms));
         checks += c.checks;
         failed += c.failed;

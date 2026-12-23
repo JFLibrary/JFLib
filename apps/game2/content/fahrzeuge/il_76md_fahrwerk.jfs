@@ -1,0 +1,176 @@
+// (Munster) Das Fahrwerk der Il-76MD: vier Räder nebeneinander am Bug, je Seite zwei Beine hintereinander mit vier Rädern auf einer Achse, die runden
+// Verkleidungen am Rumpf, in die sie einfahren.  Die Deckel darunter gleiten nach innen unter den Bauch.  Jede Gruppe im Bezug ihres Gelenks, ausgefahren.
+
+let M = import("il_76md_masse.jfs")
+let F = import("il_76md_form.jfs")
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let teil = l.teil
+let kiste = l.kiste
+let rohr = w.rohr_durch
+let zwei = F.zwei
+let X = 3.24
+let Z0 = 0.95               // der Schacht: vorn, hinten
+let Z1 = -3.35
+
+// ---- die Verkleidung im Schnitt, links, von unten innen außen herum bis oben an den Rumpf
+let _WULST = [[2.10, 1.10], [2.36, 1.075], [4.10, 1.065], [4.34, 1.12], [4.47, 1.28], [4.54, 1.58], [4.55, 1.95], [4.49, 2.32], [4.34, 2.66], [4.10, 2.94], [3.76, 3.16], [3.34, 3.33], [2.88, 3.47], [2.36, 3.62]]
+// ihr Verlauf: [z, wie weit sie heraussteht, um wie viel ihre Mitte höher liegt]
+let _LAUF = [[5.62, -0.02, 0.10], [5.42, 0.09, 0.10], [5.05, 0.22, 0.08], [4.30, 0.48, 0.05], [3.30, 0.76, 0.02], [2.20, 0.94, 0.0], [1.40, 1.0, 0.0], [Z0, 1.0, 0.0], [Z1, 1.0, 0.0], [-4.10, 0.97, 0.02], [-5.00, 0.84, 0.10], [-6.00, 0.60, 0.22], [-7.00, 0.32, 0.34], [-7.80, 0.10, 0.42], [-8.15, -0.02, 0.44]]
+/// der Punkt bei z und k (0..13, unten innen bis oben am Rumpf), um d herausgehoben
+fn _wulst(z, k, d = 0.0) {
+  let i = 0
+  while i < len(_LAUF) - 2 && z < _LAUF[i + 1][0] { i += 1 }
+  let u = math.clamp((_LAUF[i][0] - z) / (_LAUF[i][0] - _LAUF[i + 1][0]), 0, 1)
+  let f = _LAUF[i][1] + (_LAUF[i + 1][1] - _LAUF[i][1]) * u
+  let hoch = _LAUF[i][2] + (_LAUF[i + 1][2] - _LAUF[i][2]) * u
+  let j = math.min(int(k), 12)
+  let v = k - j
+  let p = [_WULST[j][0] + (_WULST[j + 1][0] - _WULST[j][0]) * v, _WULST[j][1] + (_WULST[j + 1][1] - _WULST[j][1]) * v]
+  let y = 2.35 + hoch + (p[1] - 2.35 - hoch) * (0.30 + 0.70 * math.max(f, 0.0))
+  // (so weit steht der Punkt über dem Rumpf; die Enden tauchen darunter)
+  let x0 = F.breit(2.365 - 0.05 * (1.0 - f), y)
+  let n = vec(_WULST[j + 1][1] - _WULST[j][1], _WULST[j][0] - _WULST[j + 1][0], 0).normalized()
+  return vec(x0 + (p[0] - x0) * f, y, z) + n * d
+}
+/// ein Blech der Verkleidung zwischen z0 (vorn) und z1, k0 und k1
+fn _blech(z0, z1, k0, k1, dick, hoch = 0.0) {
+  let zs = [z1] + [_LAUF[len(_LAUF) - 1 - i][0] for i in 0..len(_LAUF) if _LAUF[len(_LAUF) - 1 - i][0] > z1 + 0.01 && _LAUF[len(_LAUF) - 1 - i][0] < z0 - 0.01] + [z0]
+  let ks = [k0] + [1.0 * i for i in 0..14 if i > k0 + 0.01 && i < k1 - 0.01] + [k1]
+  return F.blech([[_wulst(z, k, hoch) for k in ks] for z in zs], dick, 45)
+}
+/// eine Linie auf ihr durch die Punkte [z, k]
+fn _strich(p, r, hoch = 0.0) {
+  // (die Haut knickt an jedem ganzen k und an jedem Ring: dort hat auch die Linie einen Punkt)
+  let q = [_wulst(p[0][0], p[0][1], hoch)]
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let us = [1.0]
+    if math.abs(b[1] - a[1]) > 0.01 { for k in 0..14 { let u = (k - a[1]) / (b[1] - a[1]); if u > 0.03 && u < 0.97 { us.push(u) } } }
+    if math.abs(b[0] - a[0]) > 0.01 { for f in _LAUF { let u = (f[0] - a[0]) / (b[0] - a[0]); if u > 0.03 && u < 0.97 { us.push(u) } } }
+    us.sort()
+    for u in us { q.push(_wulst(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, hoch)) }
+  }
+  return rohr(r, q, 3)
+}
+fn schaechte() {
+  let t = []
+  // vorn und hinten je zwei Schüsse, dazwischen die Seite über dem Schacht in drei Blechen, unten offen
+  let sch = [[5.62, 3.30, 0], [3.294, Z0, 0], [0.944, -0.55, 3], [-0.556, -1.95, 3], [-1.956, Z1 + 0.003, 3], [Z1 - 0.003, -5.00, 0], [-5.006, -8.15, 0]]
+  for i in 0..7 { t.push(teil(_blech(sch[i][0], sch[i][1], float(sch[i][2]), 13.0, 0.03), ["il76_lack3", "il76_lack", "il76_lack2", "il76_lack3", "il76_lack2", "il76_lack", "il76_lack3"][i], "wulst")) }
+  // Stöße, Felder, ihre Schrauben
+  let fu = [_strich([[z, k * 1.0] for k in (z > Z0 - 0.1 || z < Z1 + 0.1 ? 0 : 3)..14], 0.011) for z in [3.30, Z0, -0.55, -1.95, Z1, -5.00]]
+  for k in [6.5] { fu.push(_strich([[z, k] for z in [4.9, 4.3, 3.3, 2.2, 1.4, Z0, Z1, -4.1, -5.0, -6.0, -7.0]], 0.010)) }
+  for q in [[2.25, 1.60, 7.0, 9.8], [2.75, 1.65, 3.6, 6.0], [0.55, -0.25, 4.0, 6.0], [-0.95, -1.65, 4.0, 6.0], [-2.3, -3.0, 4.0, 6.0], [-3.7, -4.6, 3.6, 6.0], [-3.7, -4.6, 7.2, 9.8]] {
+    fu.push(_strich([[q[0], q[2]], [q[1], q[2]], [q[1], (q[2] + q[3]) / 2], [q[1], q[3]], [q[0], q[3]], [q[0], (q[2] + q[3]) / 2], [q[0], q[2]]], 0.010, 0.003))
+  }
+  t.push(teil(geom.merge(fu), "il76_fuge", "wulst fugen"))
+  t.push(teil(geom.merge([_blech(q[0], q[1], q[2], q[3], 0.016, 0.007) for q in [[0.42, -0.12, 4.3, 5.7], [-2.42, -2.88, 4.3, 5.7]]]), "il76_feld", "wulst felder"))
+  // der Rand der Öffnung
+  t.push(teil(geom.merge(kiste(4.375, 1.10, Z1, 4.44, 1.20, Z0), kiste(2.105, 1.085, Z1, 2.145, 1.20, Z0), kiste(2.12, 1.085, Z0 - 0.04, 4.40, 1.22, Z0 + 0.02), kiste(2.12, 1.085, Z1 - 0.02, 4.40, 1.22, Z1 + 0.04)), "il76_feld", "schachtkanten"))
+  // innen: die Stirnwände, die Decke mit Trägern, Leitungen, die Hülsen der Beine
+  let wand = [[2.42, 1.10], [4.30, 1.13], [4.42, 1.30], [4.49, 1.60], [4.50, 1.95], [4.44, 2.30], [4.29, 2.62], [4.05, 2.89], [3.70, 3.11], [3.30, 3.27], [2.86, 3.41], [2.42, 3.50]]
+  let halb = [[math.max(p[0], F.breit(2.415, p[1])), p[1]] for p in wand] + [[F.breit(2.415, y), y] for y in [2.9, 2.4, 1.9, 1.5]]
+  for z in [Z0 - 0.02, Z1 - 0.02] { t.push(teil(geom.extrude(halb, 0.04).move(0, 0, z), "il76_weiss", "schachtwand")) }
+  t.push(teil(F.blech([[[2.44, 3.18, z], [3.24, 3.12, z], [3.80, 2.98, z], [4.16, 2.74, z], [4.36, 2.50, z]] for z in [Z1 + 0.03, Z0 - 0.03]], 0.012), "il76_weiss", "schachtdecke"))
+  t.push(teil(geom.merge([F.balken([2.46, 3.10, z], [3.66, 2.98, z], 0.07, 0.12) for z in [0.72, -0.52, -1.20, -1.88, -3.12]]), "il76_weiss", "schachttraeger"))
+  t.push(teil(geom.merge(rohr(0.026, [[2.47, 2.92, Z0 - 0.03], [2.47, 2.92, Z1 + 0.03]], 7), rohr(0.020, [[2.46, 2.82, Z0 - 0.03], [2.46, 2.82, Z1 + 0.03]], 6)), "il76_stahl", "schachtleitungen"))
+  for z in [0.10, -2.50] {
+    t.push(teil(geom.lathe([[0.118, 1.78], [0.150, 1.78], [0.150, 1.92], [0.138, 1.95], [0.138, 3.16], [0, 3.16], [0, 3.10], [0.118, 3.10]], 14, 35).move(X, 0, z), "il76_weiss", "federbeinhuelse"))
+    // zwei Streben halten die Hülse schräg nach vorn und hinten
+    t.push(teil(geom.merge(rohr(0.042, [[X, 2.10, z + 0.165], [X, 3.02, z + 0.56]], 8), rohr(0.042, [[X, 2.80, z - 0.13], [X, 3.04, z - 0.52]], 8)), "il76_weiss", "streben"))
+  }
+  // unter dem Bauch die flache Wanne, unter die die Deckel gleiten, und ihre Schienen
+  t.push(teil(kiste(0.0, 1.085, Z1 - 0.10, 2.13, 1.11, Z0 + 0.10), "il76_bauch", "bauchwanne"))
+  t.push(teil(F.ringe_zu([[[0.0, 1.085, z], [2.13, 1.085, z], [2.13, 1.30, z], [0.0, 1.30, z]] for z in [Z0 + 0.10]] + [[[0.0, 1.13, Z0 + 1.0], [1.30, 1.28, Z0 + 1.0], [1.30, 1.36, Z0 + 1.0], [0.0, 1.30, Z0 + 1.0]]], 30), "il76_bauch", "bauchwanne vorn"))
+  t.push(teil(F.ringe_zu([[[0.0, 1.085, z], [2.13, 1.085, z], [2.13, 1.30, z], [0.0, 1.30, z]] for z in [Z1 - 0.10]] + [[[0.0, 1.17, Z1 - 1.0], [1.30, 1.32, Z1 - 1.0], [1.30, 1.40, Z1 - 1.0], [0.0, 1.34, Z1 - 1.0]]], 30), "il76_bauch", "bauchwanne hinten"))
+  t.push(teil(geom.merge([kiste(0.86, 0.985, z - 0.03, 4.20, 1.09, z + 0.03) for z in [Z0 + 0.05, Z1 - 0.05]]), "il76_bauch", "deckelschienen"))
+  t = t + l.rechts(t)
+  // die Hilfsturbine in der linken Verkleidung: ihr Einlass mit Rahmen und Lamellen, weiter hinten der Auslass
+  t.push(teil(geom.merge(_blech(3.12, 2.50 - 0.02, 7.3, 9.4, 0.012, 0.004), _blech(-5.55, -5.85, 7.6, 8.9, 0.012, 0.004)), "panzer_dunkel", "hilfsturbine"))
+  let rahmen = fn(z0, z1, k0, k1) { return rohr(0.020, [_wulst(q[0], q[1], 0.010) for q in [[z0, k0], [z1, k0], [z1, (k0 + k1) / 2], [z1, k1], [z0, k1], [z0, (k0 + k1) / 2], [z0, k0]]], 5) }
+  t.push(teil(geom.merge([rahmen(3.12, 2.48, 7.3, 9.4), rahmen(-5.55, -5.85, 7.6, 8.9)] + [_strich([[3.10, k], [2.50, k]], 0.016, 0.010) for k in [7.7, 8.1, 8.5, 8.9]]), "il76_stahl", "hilfsturbine rahmen"))
+  // ---- der Bugschacht: Wände bis unter das Cockpit
+  t.push(teil(zwei(w.zy([[13.62, 1.33], [11.14, 1.33], [11.14, 2.66], [13.62, 2.66]], 0.975, 1.005)), "il76_weiss", "bugschacht seiten"))
+  t.push(teil(geom.merge(kiste(-0.98, 1.36, 13.60, 0.98, 2.66, 13.64), kiste(-0.98, 1.36, 11.155, 0.98, 2.66, 11.185), kiste(-1.0, 2.64, 11.16, 1.0, 2.67, 13.63)), "il76_weiss", "bugschacht waende"))
+  t.push(teil(geom.merge([kiste(-0.96, 2.57, z - 0.035, 0.96, 2.645, z + 0.035) for z in [11.60, 12.60, 13.38]] + [zwei(kiste(0.915, 1.42, z - 0.03, 0.98, 2.60, z + 0.03)) for z in [12.30, 12.75, 13.40]]), "il76_weiss", "bugschacht spanten"))
+  t.push(teil(zwei(geom.merge(kiste(0.13, 1.90, 13.11, 0.21, 2.645, 13.37).bevel(0.012, 1), w.um_x([[0, 0.12], [0.085, 0.12], [0.085, 0.23], [0, 0.23]], 14).move(0, 2.02, 13.24))), "il76_stahl", "buglager"))
+  return t
+}
+
+// ---- die Beine
+fn bein_haupt() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.cylinder(0.117, 1.28, 18), "il76_alu", "kolben")
+  add(geom.lathe([[0, -0.13], [0.105, -0.13], [0.135, -0.07], [0.135, 0.10], [0.125, 0.16], [0, 0.16]], 18, 35), "il76_weiss", "fuss")
+  add(w.um_x([[0, -1.02], [0.070, -1.02], [0.070, -0.16], [0.095, -0.14], [0.095, 0.14], [0.070, 0.16], [0.070, 1.02], [0, 1.02]], 14), "il76_alu", "achse")
+  // die Bremsscheiben neben dem Bein, die Schere hinter dem Kolben, die Leitungen
+  add(geom.merge(rohr(0.028, [[0, 0.08, -0.13], [0, 0.42, -0.34], [0, 0.88, -0.12]], 7), w.um_x([[0, -0.07], [0.040, -0.07], [0.040, 0.07], [0, 0.07]], 10).move(0, 0.42, -0.34)), "il76_stahl", "schere")
+  for s in [1, -1] { add(rohr(0.012, [[s * 0.075, 1.05, 0.105], [s * 0.085, 0.45, 0.17], [s * 0.095, 0.14, 0.14], [s * 0.12, 0.05, 0.09]], 6), "il76_gummi", "leitungen") }
+  return t
+}
+/// das Bugbein, seine Achse oben im Ursprung
+fn bein_bug() {
+  let t = []
+  let u = -1.47
+  t.push(teil(w.um_x([[0, -0.118], [0.090, -0.118], [0.090, 0.118], [0, 0.118]], 14), "il76_stahl", "drehachse"))
+  t.push(teil(geom.lathe([[0, -0.98], [0.108, -0.98], [0.115, -0.94], [0.115, -0.86], [0.095, -0.83], [0.095, -0.05], [0, -0.05]], 18, 35), "il76_weiss", "huelse"))
+  t.push(teil(geom.cylinder(0.070, 0.60, 16).move(0, u + 0.02, 0), "il76_alu", "kolben"))
+  t.push(teil(geom.merge(w.um_x([[0, -0.80], [0.055, -0.80], [0.055, 0.80], [0, 0.80]], 14).move(0, u, 0), geom.lathe([[0, u - 0.09], [0.080, u - 0.09], [0.100, u - 0.04], [0.100, u + 0.07], [0.085, u + 0.11], [0, u + 0.11]], 16, 35)), "il76_weiss", "achse"))
+  // die Schere vorn, das Lenkgetriebe, die Knickstrebe zur Seite des Schachts
+  t.push(teil(geom.merge(rohr(0.022, [[0, -0.92, 0.10], [0, -1.16, 0.27], [0, u + 0.08, 0.08]], 7), w.um_x([[0, -0.055], [0.030, -0.055], [0.030, 0.055], [0, 0.055]], 10).move(0, -1.16, 0.27)), "il76_stahl", "schere"))
+  t.push(teil(zwei(w.um_z([[0, -0.13], [0.042, -0.13], [0.042, 0.13], [0, 0.13]], 12).move(0.132, -0.72, 0)), "il76_stahl", "lenkzylinder"))
+  t.push(teil(geom.merge(w.um_z([[0, 0.09], [0.085, 0.09], [0.095, 0.17], [0.080, 0.17], [0, 0.14]], 14, 40).move(0.0, -0.45, 0.0), kiste(-0.03, -0.49, 0.06, 0.03, -0.41, 0.12)), "il76_stahl", "scheinwerfer"))
+  t.push(teil(w.um_z([[0, 0.145], [0.078, 0.160], [0.078, 0.166], [0, 0.180]], 14, 40).move(0.0, -0.45, 0.0), "il76_licht", "scheinwerfer glas"))
+  return t
+}
+// ---- die Räder: die Achse im Ursprung; ein Satz nebeneinander: außen die ganze Felge, dazwischen eine einfache Scheibe
+fn _satz(xs, r, b, n) {
+  let h = b / 2
+  let rf = r * 0.50
+  let weit = math.max(xs[0], xs[1])
+  let reifen = w.um_x([[rf, -h * 0.78], [rf + (r - rf) * 0.45, -h], [r * 0.945, -h * 0.86], [r * 0.99, -h * 0.60], [r, -h * 0.30], [r * 0.968, -h * 0.25], [r, -h * 0.20], [r, h * 0.20], [r * 0.968, h * 0.25], [r, h * 0.30], [r * 0.99, h * 0.60], [r * 0.945, h * 0.86], [rf + (r - rf) * 0.45, h], [rf, h * 0.78]], n, 40)
+  // (die inneren sieht man nur von schräg unten: ohne Rillen)
+  let schlicht = w.um_x([[rf, -h * 0.78], [rf + (r - rf) * 0.45, -h], [r * 0.945, -h * 0.86], [r, -h * 0.40], [r, h * 0.40], [r * 0.945, h * 0.86], [rf + (r - rf) * 0.45, h], [rf, h * 0.78]], n, 40)
+  let aussen = w.um_x([[0, -h * 0.5], [rf * 0.98, -h * 0.7], [rf * 1.02, h * 0.70], [rf * 1.05, h * 0.84], [rf * 0.92, h * 0.78], [rf * 0.86, h * 0.46], [rf * 0.50, h * 0.36], [rf * 0.42, h * 0.62], [0, h * 0.70]], n - 4, 35)
+  let innen = w.um_x([[0, -h * 0.6], [rf * 1.02, -h * 0.6], [rf * 1.02, h * 0.6], [0, h * 0.6]], n - 6, 35)
+  let re = []
+  let fe = []
+  let sc = []
+  for x in xs {
+    let hin = fn(m) { return (x > 0 ? m : m.mirror("x")).move(x, 0, 0) }
+    let ganz = math.abs(math.abs(x) - weit) < 0.01
+    re.push(hin(ganz ? reifen : schlicht))
+    fe.push(hin(ganz ? aussen : innen))
+    if ganz { sc.push(hin(w.kranz_x(6, rf * 0.68, h * 0.40, 0.015, 0.014))) }
+  }
+  return [teil(geom.merge(re), "il76_gummi", "reifen"), teil(geom.merge(fe), "il76_gruenlack", "felge"), teil(geom.merge(sc), "il76_stahl", "radschrauben")]
+}
+/// ein Deckel des Hauptschachts; der Ursprung an seiner Außenkante, er reicht 1,12 m nach innen
+fn klappe(innen) {
+  let l_ = (Z0 - Z1) / 2 - 0.015
+  let t = [teil(kiste(-1.125, -0.014, -l_, -0.005, 0.010, l_).bevel(0.006, 1), "il76_bauch", "deckel")]
+  t.push(teil(geom.merge([kiste(-1.08, 0.008, -l_ + 0.10 + (2 * l_ - 0.20) * i / 6.0 - 0.025, -0.05, 0.026, -l_ + 0.10 + (2 * l_ - 0.20) * i / 6.0 + 0.025) for i in 0..7]), "il76_weiss", "rippen"))
+  // die Rollen, die in den Schienen laufen
+  t.push(teil(geom.merge([kiste(x - 0.05, -0.010, z - 0.05, x + 0.05, 0.024, z + 0.05) for x in [-1.0, -0.12] for z in [l_ + 0.01, -l_ - 0.01]]), "il76_stahl", "rollen"))
+  return t
+}
+/// ein Deckel des Bugschachts: das Stück der Haut unter ihm, außen angeschlagen
+fn klappe_bug(o) {
+  let t = [teil(l.haut(F.RUMPF, 13.605, 11.155, 0.012, 1.835, 0.022), "il76_bauch", "deckel")]
+  t.push(teil(geom.merge([l.haut(F.RUMPF, z + 0.03, z - 0.03, 0.10, 1.72, 0.035, 0.020) for z in [13.45, 12.90, 12.38, 11.86, 11.31]]), "il76_weiss", "rippen"))
+  t.push(teil(geom.merge([geom.merge(w.um_z([[0, -0.09], [0.020, -0.09], [0.020, 0.09], [0, 0.09]], 8).move(o[0], o[1], z), kiste(o[0] - 0.10, o[1] - 0.030, z - 0.05, o[0], o[1] + 0.008, z + 0.05)) for z in [13.30, 12.38, 11.46]]), "il76_stahl", "scharniere"))
+  return [teil(q.m.move(-o[0], -o[1], -o[2]), q.mat, q.name) for q in t]
+}
+fn gelenk(g) {
+  let n = g.name
+  let links = !n.ends_with("rechts")
+  if n == "bein bug" { return bein_bug() }
+  if n == "rad bug" { return _satz([0.27, 0.66, -0.27, -0.66], M.ROLLE_R_B, 0.32, 22) }
+  if n.starts_with("bein ") { return bein_haupt() }
+  if n.starts_with("rad ") { return _satz([0.380, 0.842, -0.380, -0.842], M.ROLLE_R, M.REIFEN, 22) }
+  let t = n.starts_with("klappe bug") ? klappe_bug([math.abs(g.ort[0]), g.ort[1], g.ort[2]]) : klappe(n.contains(" innen "))
+  return links ? t : l.rechts(t)
+}

@@ -1,0 +1,39 @@
+// (Munster) Die ferngesteuerte Waffenstation des Fennek: dieselbe Wiege mit Waffe, Kasten und Visier wie auf dem GTK Boxer (gtk_boxer_station.jfs),
+// auf einer niedrigeren Gabel ohne Wurfbecher (die sitzen am Heck).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("boxer_fahrmodul.jfs")
+let ST = import("gtk_boxer_station.jfs")
+let M = import("fennek_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let GRUEN = f.GRUEN
+let STAHL = f.STAHL
+let ZY = M.ZAPFEN[0]
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(geom.lathe([[0, -0.004], [0.290, -0.004], [0.290, 0.022], [0.276, 0.031], [0.254, 0.033], [0.246, 0.060], [0.220, 0.069], [0, 0.069]], 44, 32), GRUEN, "kranz")
+  add(wz.kranz_y(16, 0.273, 0.027, 0.009, 0.011), STAHL, "kranz schrauben")
+  add(geom.prism([[-0.190, -0.150], [0.190, -0.150], [0.190, 0.080], [0.118, 0.156], [-0.118, 0.156], [-0.190, 0.080]], 0.046).bevel(0.010, 1).move(0, 0.063, 0), GRUEN, "platte")
+  // zwei Arme, oben die Lager
+  for s in [1, -1] {
+    let n = s > 0 ? "l" : "r"
+    let arm = f.zwischen([[s * 0.128, 0.098, -0.110], [s * 0.168, 0.098, -0.110], [s * 0.168, 0.098, 0.100], [s * 0.128, 0.098, 0.100]], [[s * 0.128, ZY + 0.030, -0.048], [s * 0.168, ZY + 0.030, -0.048], [s * 0.168, ZY + 0.030, 0.048], [s * 0.128, ZY + 0.030, 0.048]])
+    let l = um_x([[0, 0.122], [0.058, 0.122], [0.058, 0.172], [0.046, 0.180], [0, 0.180]], 22, 35).move(0, ZY, 0)
+    add(geom.merge(arm, s > 0 ? l : l.mirror("x")), GRUEN, "arm ${n}")
+    let k = wz.kranz_x(6, 0.036, 0.178, 0.006, 0.007).move(0, ZY, 0)
+    add(s > 0 ? k : k.mirror("x"), STAHL, "arm schrauben ${n}")
+  }
+  // links am Arm der Höhenantrieb, hinten die Kabel in den Kranz
+  add(geom.merge(kiste(0.166, 0.140, -0.075, 0.244, 0.246, 0.056).bevel(0.012, 1), um_x([[0, 0.0], [0.032, 0.0], [0.032, 0.056], [0, 0.056]], 16, 30).move(0.239, 0.192, -0.010)), GRUEN, "antrieb")
+  add(geom.merge([wz.rohr_durch(0.010, [[x, 0.102, -0.120], [x * 1.1, 0.138, -0.185], [x * 1.2, 0.082, -0.225], [x * 1.1, 0.046, -0.205]], 8) for x in [-0.070, -0.030, 0.050]]), "boxer_gummi", "kabel")
+  return t
+}
+
+fn rohr() { return ST.rohr() }
+fn lauf() { return ST.lauf() }

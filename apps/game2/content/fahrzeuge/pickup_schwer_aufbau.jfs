@@ -1,0 +1,119 @@
+// (Munster) Der Werkstattaufbau des schweren Pickups: links und rechts eine Reihe Blechkästen (vor dem Rad, darüber, dahinter) mit Klappen, dazwischen die
+// offene Ladefläche mit Riffelblech und Heckklappe, vorn ein Gitter vor dem Heckfenster, hinten eine Stoßstange zum Aufsteigen.  In den Kästen liegt Werkzeug.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let ZK = import("zivil_kabine.jfs")
+let F = import("pickup_schwer_form.jfs")
+let M = import("pickup_schwer_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let seiten = W.seiten
+let LACK = F.LACK
+let KU = "zivil_kunststoff"
+let RI = "zivil_riffel"
+let XB = F.XB
+let XI = F.XI
+let ZV = F.ZV
+let ZH = F.ZH
+let T0 = F.TEIL[0]
+let T1 = F.TEIL[1]
+let U = F.UNTEN
+let O = F.OBEN
+
+fn _kaesten(add) {
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  // das Blech der Seite mit seinen drei Öffnungen und dem Radausschnitt
+  let weg = F.bogen(0.0, U, 24)
+  let a = [[ZV, U], [ZV, O - 0.004], [ZH, O - 0.004], [ZH, U]] + [weg[len(weg) - 1 - i] for i in 0..len(weg)]
+  let loch = [wz.runde(q[1], q[2], q[0], q[3], 0.016, 3) for q in [F.KASTEN.v, F.KASTEN.m, F.KASTEN.h]]
+  l(W.flanke([a] + loch, XB - 0.012, 0.012, 0.0), LACK, "kasten seite")
+  // die Wände, die Böden, das Dach aus Riffelblech
+  let x1 = XB - 0.010
+  l(geom.merge(kiste(XI, 0.836, ZH + 0.002, XI + 0.012, O - 0.004, ZV - 0.002), kiste(XI, U, ZV - 0.014, x1, O - 0.004, ZV - 0.002), kiste(XI, U, ZH + 0.002, x1, O - 0.004, ZH + 0.014),
+    kiste(XI + 0.004, U, T0 - 0.006, x1, O - 0.006, T0 + 0.006), kiste(XI + 0.004, U, T1 - 0.006, x1, O - 0.006, T1 + 0.006),
+    kiste(XI, U, T0, x1, U + 0.012, ZV - 0.004), kiste(XI, U, ZH + 0.004, x1, U + 0.012, T1), kiste(XI + 0.004, 0.978, T1, x1, 0.990, T0), kiste(XI, 0.600, ZH + 0.004, XI + 0.010, 0.840, ZV - 0.004)), LACK, "kasten waende")
+  l(kiste(XI - 0.006, O - 0.008, ZH - 0.004, XB + 0.004, O + 0.004, ZV + 0.004).bevel(0.003, 1), RI, "kasten dach")
+  l(Z.leiste(F.P.seite, F.bogen(0.006, 0.500, 24), 0.056, 0.012), KU, "radlauf hinten")
+  Z.schmutzfaenger(add, 0.650, 1.180, 0.180, 0.620, T1 + 0.008, "schmutzfaenger hinten")
+  // Fächer, darauf Koffer, Kanister, ein Schlauch, Rohre
+  let f = [kiste(XI + 0.008, y, T0 + 0.004, 1.150, y + 0.010, ZV - 0.010) for y in [0.860, 1.140]] + [kiste(XI + 0.008, 0.980, ZH + 0.010, 1.150, 0.990, T1 - 0.004)]
+  l(geom.merge(f + [kiste(1.140, y, z0, 1.152, y + 0.028, z1) for q in [[0.860, T0 + 0.004, ZV - 0.010], [1.140, T0 + 0.004, ZV - 0.010], [0.980, ZH + 0.010, T1 - 0.004]] for y in [q[0]] for z0 in [q[1]] for z1 in [q[2]]]), "zivil_blank", "faecher")
+  l(geom.merge(Z.klotz(0.300, 0.190, 0.340, 0.940, U + 0.104, -0.940, 0.012), Z.klotz(0.340, 0.130, 0.420, 0.920, 1.2125, -1.250, 0.012), Z.klotz(0.360, 0.150, 0.420, 0.920, 1.0625, -2.940, 0.012)), "zivil_orange", "koffer")
+  l(geom.merge([Z.klotz(0.012, 0.030, 0.110, x, y, z, 0.004) for q in [[1.094, U + 0.150, -0.940], [1.094, 1.235, -1.250], [1.104, 1.090, -2.940]] for x in [q[0]] for y in [q[1]] for z in [q[2]]]), KU, "koffer griffe")
+  l(geom.merge(kiste(0.800, U + 0.008, -1.440, 1.110, U + 0.260, -1.160).bevel(0.020, 1), kiste(0.760, U + 0.008, -2.900, 1.110, U + 0.330, -2.640).bevel(0.020, 1), kiste(0.800, 0.866, -1.000, 1.080, 1.010, -0.760).bevel(0.010, 1)), "panzer_dunkel", "kanister")
+  l(geom.merge([geom.torus(0.120, 0.017, 14, 6).move(0.930, U + 0.010 + 0.028 * k, -3.090) for k in 0..3]), "zivil_gummi", "schlauch")
+  l(geom.merge([geom.cylinder(0.022, 0.820, 10).move(0, -0.410, 0).rotate_x(90).move(x, 1.010, -2.050) for x in [0.760, 0.810, 0.860]] + [Z.klotz(0.200, 0.110, 0.560, 1.020, 1.044, -2.050, 0.012)]), "zivil_blank", "rohre")
+}
+
+fn _mitte(add) {
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  let b = M.LADEFLAECHE.boden
+  add(geom.merge(kiste(-XI - 0.004, b - 0.034, F.TOR + 0.004, XI + 0.004, b - 0.010, ZV - 0.004), kiste(-XI - 0.004, b - 0.034, ZV - 0.016, XI + 0.004, O - 0.004, ZV - 0.004)), LACK, "ladeboden")
+  add(geom.merge([kiste(-XI + 0.002, b - 0.012, F.TOR + 0.006, XI - 0.002, b, ZV - 0.018).bevel(0.002, 1)]), RI, "riffelblech")
+  // unter der Klappe das Heckblech mit seiner Kante, die Lager
+  add(geom.merge(kiste(-XI - 0.006, 0.600, ZH + 0.002, XI + 0.006, 0.822, ZH + 0.014), kiste(-XI - 0.004, 0.812, ZH + 0.020, XI + 0.004, 0.828, F.TOR + 0.010), kiste(-XI, 0.790, ZH + 0.010, XI, 0.812, F.TOR + 0.006)), LACK, "heckblech")
+  l(kiste(0.500, 0.800, -3.312, 0.560, 0.846, -3.276), "panzer_stahl", "klappe lager")
+  // das Gitter vor dem Heckfenster mit zwei Arbeitslampen; seine Füße stehen auf den Kästen
+  let z = ZV - 0.040
+  add(geom.merge([W.rohr(0.024, [[-0.940, O, z], [-0.850, 1.995, z], [0.850, 1.995, z], [0.940, O, z]], 0.09, 10)] + [wz.rohr_durch(0.011, [[x, O - 0.010, z], [x, 1.985, z]], 8) for x in [-0.56, -0.28, 0.0, 0.28, 0.56]] + [wz.rohr_durch(0.013, [[-0.895, 1.730, z], [0.895, 1.730, z]], 8), seiten(kiste(0.885, O + 0.002, z - 0.050, 0.995, O + 0.012, z + 0.036).bevel(0.002, 1))]), "zivil_schwarz_lack", "schutzgitter")
+  for s in [1, -1] { let hin = fn(m) { return m.rotate_y(180).rotate_x(14).move(s * 0.660, 1.915, z - 0.085) }; let n = s > 0 ? "l" : "r"; Z.rundlampe(add, hin, 0.042, "arbeitslampe ${n}", KU); add(geom.merge(hin(wz.um_z([[0, -0.058], [0.030, -0.056], [0.047, -0.024], [0, -0.024]], 18, 35)), kiste(s * 0.660 - 0.011, 1.920, z - 0.050, s * 0.660 + 0.011, 1.990, z + 0.006)), KU, "arbeitslampe ${n} gehaeuse") }
+  // Zurrösen auf den Kästen
+  l(geom.merge([W.rohr(0.007, [[0.660, O - 0.002, q - 0.035], [0.660, O + 0.034, q - 0.035], [0.660, O + 0.034, q + 0.035], [0.660, O - 0.002, q + 0.035]], 0.0, 5) for q in [-1.10, -2.05, -3.00]]), "panzer_stahl", "zurroesen")
+}
+
+fn _heck(add) {
+  let l = fn(m, mat, name) { add(seiten(m), mat, name) }
+  Z.heckleuchte(l, fn(s, y) { return [s, y, ZH] }, 0.860, 1.060, 0.960, 1.340, [["zivil_rot", 0.40], ["zivil_licht", 0.20], ["zivil_orange", 0.40]])
+  l(geom.merge(kiste(XB - 0.004, 1.425, ZH + 0.050, XB + 0.010, 1.452, ZH + 0.110).bevel(0.003, 1), Z.klotz(0.060, 0.030, 0.014, 0.960, 1.410, ZH - 0.004, 0.004)), "zivil_rot", "seitenlampe hinten")
+  l(kiste(XB - 0.004, 1.425, ZV - 0.110, XB + 0.010, 1.452, ZV - 0.050).bevel(0.003, 1), "zivil_orange", "seitenlampe vorn")
+  // die Stoßstange: ein kräftiges Profil, oben Riffelblech, das Kennzeichen, der Haken
+  let S = Z.stange([[0.0, -3.392], [1.040, -3.392], [1.140, -3.372], [1.180, -3.325], [1.186, -3.240]], 0.470, 0.640, 0.004)
+  add(Z.stueck(S.f, -S.l, S.l, 0.470, 0.640, 20, 2, 0.012, {fase: 0.004}), "zivil_schwarz_lack", "stossstange hinten")
+  add(kiste(-1.130, 0.634, -3.384, 1.130, 0.648, ZH + 0.010).bevel(0.003, 1), RI, "trittstufe")
+  l(kiste(0.400, 0.500, -3.386, 0.470, 0.630, -3.180).bevel(0.006, 1), "zivil_schwarz_lack", "stossstange hinten halter")
+  // (das Kennzeichen sitzt neben dem Kugelkopf)
+  Z.schild(add, fn(m) { return Z.auf(S.f, -0.460, 0.560, m, {vor: 0.001}) }, "kennzeichen hinten")
+  add(geom.merge([Z.klotz(0.050, 0.020, 0.026, x, 0.612, -3.404, 0.005) for x in [-0.160, -0.760]]), "zivil_licht", "kennzeichenleuchte")
+  l(Z.leiste(S.f, [[0.860, 0.560], [0.980, 0.560]], 0.045, 0.008), "zivil_rot", "rueckstrahler")
+  add(geom.merge(kiste(-0.050, 0.400, -3.420, 0.050, 0.480, -3.100).bevel(0.006, 1), kiste(-0.40, 0.440, -3.200, 0.40, 0.500, -3.130), seiten(kiste(0.360, 0.440, -3.200, 0.420, 0.720, -3.130)), geom.cylinder(0.016, 0.050, 10).move(0, 0.475, -3.390)), "panzer_stahl", "kupplung")
+  add(geom.sphere(0.027, 16, 12).move(0, 0.545, -3.390), "zivil_blank", "kupplung kugel")
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _kaesten(add)
+  _mitte(add)
+  _heck(add)
+  return t
+}
+
+/// eine linke Klappe in den Maßen des Wagens; k: "v", "m", "h": das äußere Blech mit seiner Prägung, der innere Rahmen, die Achse, der Griff in seiner Mulde
+fn klappe(k) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let q = F.KASTEN[k]
+  let G = fn(z, y) { return [F.XA, y, z] }
+  let r = [[q[1] + 0.005, q[2] + 0.005], [q[0] - 0.005, q[2] + 0.005], [q[0] - 0.005, q[3] - 0.005], [q[1] + 0.005, q[3] - 0.005]]
+  add(geom.merge(Z.flaeche(G, Z.umriss(r, 0.012, 3), 0.40, 2, 0.012, {fase: 0.003}), Z.flaeche(G, Z.umriss(Z.versetzt(r, 0.020), 0.010, 2), 0.40, 2, 0.026, {tief: 0.0115, fase: 0.0})), LACK, "blech")
+  let w = Z.versetzt(r, 0.060)
+  add(Z.rahmen(G, Z.umriss(w, 0.020, 4), Z.umriss(Z.versetzt(w, 0.014), 0.014, 4), 0.006, {tief: -0.003, fase: 0.003}), LACK, "praegung")
+  // das lange Band sitzt genau auf der Achse
+  let g = [p for p in M.GELENKE if p.name == "kasten ${k}l"][0].ort
+  add(k == "m" ? wz.rohr_durch(0.0105, [[g[0], g[1], q[1] + 0.03], [g[0], g[1], q[0] - 0.03]], 8) : wz.rohr_durch(0.0105, [[g[0], q[2] + 0.03, g[2]], [g[0], q[3] - 0.03, g[2]]], 8), "zivil_blank", "band")
+  let h = k == "m" ? [(q[0] + q[1]) / 2, q[2] + 0.075] : [k == "v" ? q[1] + 0.090 : q[0] - 0.090, 1.010]
+  let hin = fn(m) { return Z.auf(G, h[0], h[1], m) }
+  add(hin(Z.tafel(0.120, 0.090, 0.0025, 0.014, 0.0008)), KU, "mulde")
+  add(hin(geom.merge(Z.tafel(0.094, 0.044, 0.007, 0.008, 0.002).move(0, 0.012, 0.0015), Z.knopf(0.008, 0.006, 10).move(0, -0.028, 0.0015))), "zivil_chrom", "griff")
+  return t
+}
+/// die Heckklappe in den Maßen des Wagens
+fn heckklappe() {
+  let t = []
+  ZK.heckklappe(fn(m, mat, name) { t.push(teil(m, mat, name)) }, F.P, {s: 0.596, u: 0.832, o: 1.420, innen: F.TOR, lack: LACK, material: RI, griff: 1.330, griff_farbe: "zivil_chrom"})
+  return t
+}

@@ -55,3 +55,4 @@ let TURM_HALB = [1.000, 0.390, 1.350]
 // greifen außen zwischen die Verbinder der Glieder
 let DOPPEL = 0.140
 let KRANZ = 0.272
+let WASSER = {watet: 1.0}    // so tief (m) durch Wasser, ohne Vorbereitung (öffentliche Angabe)

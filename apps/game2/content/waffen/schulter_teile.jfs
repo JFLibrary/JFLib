@@ -1,0 +1,56 @@
+// (Munster) Was die Rohre auf der Schulter der Modellliste teilen (AT4 CS, Javelin, RPG-7W, NLAW, Starstreak), über ../fahrzeuge/rohr_teile.jfs
+// hinaus: der Griff mit Fuß und Bügel, die gewölbte Schulterstütze, das Polster am Rohr, Okular und Objektiv, der Ring mit Rippen.  Nur das Äußere, wie
+// überall hier; die Namen der Teile gibt, wer sie nimmt.  Der Bezug ist der der Waffe (WAFFE.md), der Ursprung am Abzugsgriff.
+let ww = import("waffe_werkzeug.jfs")
+let rt = import("../fahrzeuge/rohr_teile.jfs")
+
+let teil = ww.teil
+let kiste = ww.kiste
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let KUNST = "waffe_kunststoff"
+let GUMMI = "panzer_gummi"
+let OPTIK = "panzer_optik"
+
+/// der Abzugsgriff mit Fingermulden, seitlichen Rillen und Fuß, der Bügel um den Abzug -> Teile "waffe griff ..."; mat: der Griff, mb: der Bügel
+fn griff(mat = "waffe_griff", mb = SCHWARZ, b = 0.0330) {
+  let rillen = ww.seiten(geom.merge([ww.flanke([[[-0.0270 - 0.0024 * i, -0.0300 - 0.0080 * i], [0.0020 - 0.0026 * i, -0.0300 - 0.0080 * i], [0.0020 - 0.0026 * i, -0.0268 - 0.0080 * i], [-0.0270 - 0.0024 * i, -0.0268 - 0.0080 * i]]], b / 2 - 0.0006, 0.0016, 0.0005) for i in 0..7]))
+  return [teil(ww.griff([[0.0130, 0.0010], [0.0195, -0.0120], [0.0110, -0.0340], [0.0140, -0.0450], [0.0050, -0.0580], [0.0040, -0.0700], [-0.0050, -0.0930], [-0.0110, -0.1050], [-0.0510, -0.1010], [-0.0550, -0.0900], [-0.0410, -0.0420], [-0.0330, -0.0110], [-0.0390, 0.0010]], b, 0.0060), mat, "waffe griff schale"),
+    teil(rillen, KUNST, "waffe griff rillen"),
+    teil(ww.profil([[-0.0060, -0.0980], [-0.0110, -0.1110], [-0.0520, -0.1070], [-0.0540, -0.0950]], b + 0.0016, 0.0022), KUNST, "waffe griff fuss"),
+    teil(ww.buegel([[0.0100, -0.0010], [0.0140, -0.0260], [0.0260, -0.0350], [0.0580, -0.0350], [0.0690, -0.0250], [0.0710, 0.0010]], 0.0135, 0.0048), mb, "waffe griff buegel")]
+}
+
+/// die Schulterstütze unter einem Rohr: das gewölbte Blech b breit und l lang um z, sein tiefster Punkt (die Schulter) auf y; darunter das Polster; der
+/// Steg hinauf bis yo
+fn stuetze(y, z, l, b, yo, mat = SCHWARZ) {
+  let h = l / 2
+  let bogen = [[z - h, y + 0.0210], [z - h * 0.72, y + 0.0110], [z - h * 0.34, y + 0.0060], [z + h * 0.34, y + 0.0060], [z + h * 0.72, y + 0.0110], [z + h, y + 0.0210]]
+  let zurueck = fn(d) { return [[p[0] - (p[0] - z) * 0.03, p[1] + d] for p in [bogen[5 - i] for i in 0..6]] }
+  return [teil(ww.profil(bogen + zurueck(0.0080), b - 0.0060, 0.0014), mat, "waffe stuetze blech"),
+    teil(geom.merge(ww.profil([[p[0], p[1] - 0.0060] for p in bogen] + zurueck(0.0006), b, 0.0018), geom.merge([kiste(-b / 2 + 0.0060, y - 0.0012, z + l * 0.070 * i - 0.0022, b / 2 - 0.0060, y + 0.0030, z + l * 0.070 * i + 0.0022).bevel(0.0008, 1) for i in -2..3])), GUMMI, "waffe stuetze polster"),
+    teil(geom.merge(kiste(-b * 0.28, y + 0.0110, z - h * 0.42, b * 0.28, yo, z - h * 0.22).bevel(0.0020, 1), kiste(-b * 0.28, y + 0.0110, z + h * 0.22, b * 0.28, yo, z + h * 0.42).bevel(0.0020, 1)), mat, "waffe stuetze steg")]
+}
+
+/// ein Okular nach hinten um (x, y): die Gummimuschel mit ihrem Rand bei z, r ihr Halbmesser, l ihre Länge -> [Muschel, Linse]
+fn okular(x, y, z, r, l) {
+  return [ww.dreh([[0, z + 0.0030], [r * 0.66, z + 0.0030], [r * 0.80, z], [r, z + 0.0008], [r * 1.02, z + 0.0040], [r * 0.88, z + l * 0.45], [r * 0.92, z + l * 0.60], [r * 0.86, z + l], [0, z + l]], y, 22, x),
+    ww.dreh([[0, z + 0.0016], [r * 0.62, z + 0.0022], [r * 0.62, z + 0.0040], [0, z + 0.0040]], y, 18, x)]
+}
+
+/// ein Objektiv nach vorn um (x, y): der Tubus von z0 bis z1 mit einem Rand, die Linse etwas darin -> [Tubus, Linse]
+fn objektiv(x, y, z0, z1, r) {
+  return [ww.dreh([[r * 0.80, z0], [r * 0.94, z0], [r * 0.94, z1 - 0.0080], [r, z1 - 0.0060], [r, z1 - 0.0010], [r * 0.95, z1], [r * 0.80, z1], [r * 0.80, z0]], y, 24, x),
+    ww.dreh([[0, z1 - 0.0100], [r * 0.82, z1 - 0.0100], [r * 0.82, z1 - 0.0070], [0, z1 - 0.0045]], y, 22, x)]
+}
+
+/// ein Ring mit Rippen längs um das Rohr r (ein Stoßfänger, ein Griffring): das Band d hoch von z0 bis z1, darauf n Rippen h hoch und w breit
+fn rippenring(r, z0, z1, d, n, h, w) {
+  return geom.merge([rt.band(r, z0, z1, d)] + [kiste(-w / 2, r + d - 0.0010, z0 + 0.0030, w / 2, r + d + h, z1 - 0.0030).bevel(math.min(h * 0.45, w * 0.3), 1).rotate_z(360.0 * i / n) for i in 0..n])
+}
+
+/// das Schulterpolster unter einem Rohr r: eine Schale halb um das Rohr von z0 an, n Felder zu 30 mm mit 4 mm Fuge dazwischen, 13 mm dick
+fn polster(r, z0, n) {
+  let schale = fn(d, a, b) { return geom.extrude([[(r - 0.0010) * math.sin_deg(-62.0 + 12.4 * i), -(r - 0.0010) * math.cos_deg(-62.0 + 12.4 * i)] for i in 0..11] + [[(r + d) * math.sin_deg(62.0 - 12.4 * i), -(r + d) * math.cos_deg(62.0 - 12.4 * i)] for i in 0..11], b - a).move(0, 0, (a + b) / 2) }
+  return geom.merge([schale(0.0130, z0 + 0.0340 * i, z0 + 0.0300 + 0.0340 * i) for i in 0..n] + [schale(0.0090, z0 + 0.0020, z0 + 0.0340 * n - 0.0060)])
+}

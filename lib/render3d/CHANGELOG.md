@@ -36,6 +36,9 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (GAME2, the terrain wave) `Renderer::add_impostor_tinted` (an impostor's colours times its instance's material: one tree in many greens), `ImpostorBake::levels` with `Renderer::add_impostor_levels` (the atlases' mip levels worked out on another thread)
 - (GAME2, the terrain wave) `Scene::set_mask_first(on)`, `mask_first()`: the camera's MASK lists draw their coverage into the depth first and their light once where they are the nearest -- the same picture, in a wood 10.4 instead of 14.5 ms
 - (GAME2, the terrain wave) `Detail::flow`: flowing water, the normal maps go along the material's v with the scene's clock and its waves mirror the sky
+- Water (docs/RENDER3D.md "Wasser"): `Scene::set_water(Option<&Water>)`, `set_water_look`, `set_ripples`, `has_water`, `ripple_field`; `Water`, `WaterCell`, `WaterLook`, `WaterDetail`, `Ripple`: a surface over the finished picture with current, waves, depth by Beer's law, a mirror of the picture and the sky, foam, rings from what stirs it, the eye under water; in the motion image of the temporal anti-aliasing
+- `PlantKind::heights`: a kind of plant that keeps to a band of heights; `near`: a tall one draws back right before the eye
+- `Effect::Splash`, `Churn`, `Mist`: water thrown up by what strikes it, what drives in it, a rotor over it
 
 ### Changed
 

@@ -1,0 +1,6 @@
+// (Munster) Der Anstrich des Geländebusses: Graugrün; das Übrige aus zivil_material.jfs
+let zm = import("zivil_material.jfs")
+fn all() {
+  zm.all()
+  zm.lack("gelaendebus", "#6f7a68", 7, {farbe2: "#616c5c", staub: 0.30})
+}

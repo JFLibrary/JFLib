@@ -1,0 +1,252 @@
+// (Munster) Flügel, Leitwerk und Ruder der Su-35S: der Flügel mit dem Vorflügel an seiner ganzen Nase und einem Flaperon, die Behälter an den Spitzen, die
+// zwei senkrechten Seitenleitwerke mit gerader Kappe, die Höhenleitwerke, die sich als Ganzes drehen.  Fest im Bezug des Rumpfs, was sich bewegt, im
+// Bezug seines Gelenks.
+
+let M = import("su_35s_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let f3 = import("f35_form.jfs")
+let jw = import("su_35s_werkzeug.jfs")
+let fo = import("su_35s_form.jfs")
+let ze = import("su_35s_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let zwei = f3.auf_beiden
+let FL = fo.FL
+let FI = fo.FI
+let HO = fo.HO
+let SPALT = 0.012
+
+/// die Seite einer Fläche in ihrer Farbe: oben dunkel, unten hell; beide Schalen treffen sich in der Mitte
+fn _schalen(F, hs, von, zu, n) {
+  let halb = fn(oben) {
+    let ringe = []
+    for h in hs {
+      let a = von(h)
+      let b = zu(h)
+      let nase = math.abs(a - jw.bei(F, h)[1]) < 0.0005
+      let zs = [a + (b - a) * (nase ? math.pow(1.0 * k / n, 1.6) : 1.0 * k / n) for k in 0..n + 1]
+      let d = [jw.halb(F, h, zz) for zz in zs]
+      ringe.push(oben ? [F.hin(d[n - k], h, zs[n - k]) for k in 0..n + 1] + [F.hin(0.0, h, zs[0]), F.hin(0.0, h, zs[n])] : [F.hin(-d[k], h, zs[k]) for k in 0..n + 1] + [F.hin(0.0, h, zs[n]), F.hin(0.0, h, zs[0])])
+    }
+    return jw.dicht(ringe, 40)
+  }
+  return [halb(true), halb(false)]
+}
+/// der feste Flügel (links): [oben, unten]; bis: weiter außen ist er abgebrochen; schritt: feiner, wo er sich verbiegen soll
+fn fluegel_fest(bis = 7.180, schritt = 0.9) {
+  let nz = fn(x) { return fo.nase_z(x) - SPALT }
+  let kz = fn(x) { return fo.klappe_z(x) + SPALT }
+  let a = fo.NASE_X[0]
+  let b = fo.KLAPPE_X[1]
+  let c = fo.NASE_X[1]
+  let o = []
+  let u = []
+  let dazu = fn(q) { o.push(q[0]); u.push(q[1]) }
+  dazu(_schalen(FL, [2.586, 2.654], fo.fl_vorn, fo.fl_hinten, 14))
+  dazu(_schalen(FL, [2.653, a - 0.006], fo.fl_vorn, kz, 12))
+  dazu(_schalen(FL, jw.stellen(a - 0.007, math.min(bis, b + 0.006), schritt), nz, kz, 8))
+  if bis > b { dazu(_schalen(FL, jw.stellen(b + 0.005, math.min(bis, c + 0.006), schritt), nz, fo.fl_hinten, 9)) }
+  if bis > c { dazu(_schalen(FL, [c + 0.005, fo.ENDE], fo.fl_vorn, fo.fl_hinten, 10)) }
+  return [geom.merge(o), geom.merge(u)]
+}
+/// eine offene Linie nach außen hin, bei bis abgeschnitten (eine geschlossene bleibt)
+fn _kurz(p, bis) {
+  if p[0][0] == p[len(p) - 1][0] || p[len(p) - 1][0] < bis { return p }
+  let l = [p[0]]
+  for i in 1..len(p) {
+    if p[i][0] < bis - 0.02 { l.push(p[i]); continue }
+    let a = p[i - 1]
+    let f = (bis - 0.02 - a[0]) / (p[i][0] - a[0])
+    l.push([bis - 0.02, a[1] + (p[i][1] - a[1]) * f])
+    break
+  }
+  return l
+}
+/// Fugen, Nieten, Klappen auf der Ober- und der Unterseite; bis: was weiter außen liegt, fehlt; beide = false: nur links
+fn linien(bis = 99.0, beide = true) {
+  let zwei = beide ? f3.auf_beiden : fn(m) { return m }
+  let o = []
+  let u = []
+  let n = []
+  let nu = []
+  let dazu = fn(l, m) { if m.bounds().max.x < bis { l.push(m) } }
+  for s in [1, -1] {
+    let l = s > 0 ? o : u
+    let ni = s > 0 ? n : nu
+    let W = fn(pp, r = 0.0028, niet = false) { let p = _kurz(pp, bis); dazu(l, f3.fuge(jw.weg(FL, p, s, 0.6), r)); if niet { dazu(ni, jw.nieten(FL, [[q[0], q[1] - 0.040] for q in p], s, 0.20)) } }
+    let v = fo.fl_vorn
+    let nz = fn(x) { return fo.nase_z(x) - 0.055 }
+    let kz = fn(x) { return fo.klappe_z(x) + 0.055 }
+    W([[2.72, nz(2.72)], [7.06, nz(7.06)]], 0.0026, true)
+    W([[2.68, kz(2.68)], [5.34, kz(5.34)]], 0.0026)
+    W([[2.68, 0.55], [4.20, -0.35], [5.60, -1.32], [7.10, -2.50]], 0.0028, true)
+    W([[2.68, -0.62], [4.20, -1.10], [5.60, -1.95], [7.10, -2.92]], 0.0028, true)
+    W([[3.50, nz(3.50)], [3.50, kz(3.50)]])
+    W([[4.42, nz(4.42)], [4.42, kz(4.42)]])
+    W([[5.42, nz(5.42)], [5.42, fo.fl_hinten(5.42) + 0.02]], 0.0030, false)
+    W([[6.36, nz(6.36)], [6.36, fo.fl_hinten(6.36) + 0.02]])
+    let feld = fn(xa, xb, za, zb, schraeg) { W([[xa, za], [xb, za - schraeg], [xb, zb - schraeg], [xa, zb], [xa, za]], 0.0022) }
+    feld(2.86, 3.32, 0.28, -0.30, 0.18)
+    feld(3.66, 4.24, -0.40, -0.90, 0.24)
+    feld(4.62, 5.18, -1.02, -1.42, 0.30)
+    feld(5.62, 6.14, -2.30, -2.86, 0.14)
+    if s < 0 { feld(2.90, 3.36, -0.96, -1.50, 0.12); feld(6.50, 6.92, -2.62, -2.98, 0.10) }
+  }
+  return [teil(zwei(geom.merge(o)), ze.FUGE, "fluegel fugen oben"), teil(zwei(geom.merge(u)), ze.FUGE_U, "fluegel fugen unten"), teil(zwei(geom.merge(n)), ze.KANTE, "fluegel nieten oben"), teil(zwei(geom.merge(nu)), ze.U, "fluegel nieten unten")]
+}
+/// der Behälter an der Spitze des linken Flügels: ein schlanker Körper mit dunklen Enden, oben und unten flach
+let POD_X = 7.420
+fn _pod(q) { return [[POD_X + p[0] * q[1], fo.fl_mitte(7.18) + p[1] * q[2], q[0]] for p in [[math.cos_deg(22.5 * k + 11.25), math.sin_deg(22.5 * k + 11.25)] for k in 0..16]] }
+fn behaelter(beide = true) {
+  let paar = beide ? f3.auf_beiden : fn(m) { return m }
+  let mitte = jw.dicht([_pod(q) for q in [[-1.560, 0.112, 0.130], [-1.700, 0.126, 0.146], [-2.000, 0.134, 0.154], [-3.400, 0.134, 0.154], [-3.800, 0.128, 0.146]]], 40)
+  let vorn = jw.dicht([_pod(q) for q in [[-0.960, 0.010, 0.012], [-0.990, 0.036, 0.042], [-1.080, 0.066, 0.076], [-1.280, 0.094, 0.110], [-1.558, 0.112, 0.130]]], 50)
+  let hinten = jw.dicht([_pod(q) for q in [[-3.802, 0.128, 0.146], [-4.020, 0.112, 0.128], [-4.180, 0.082, 0.094], [-4.260, 0.040, 0.046], [-4.275, 0.012, 0.014]]], 50)
+  let steg = kiste(7.160, fo.fl_mitte(7.18) - 0.050, -3.560, 7.310, fo.fl_mitte(7.18) + 0.050, -2.000).bevel(0.010, 1)
+  let r = []
+  for zz in [-2.10, -3.40] { r.push(geom.sweep(profile.circle(0.003, 3), [[p[0], p[1], p[2]] for p in _pod([zz, 0.1345, 0.1545])], true, 60)) }
+  // (die Schiene darunter, an der ein Flugkörper hängen könnte, und die Fühler)
+  let a = []
+  for zz in [-1.80, -3.62] { a.push(zwei(kiste(0.095, -0.030, zz - 0.060, 0.145, 0.030, zz + 0.060).bevel(0.008, 1)).move(POD_X, fo.fl_mitte(7.18), 0)) }
+  return [teil(paar(geom.merge(mitte, steg)), ze.U, "spitze behaelter"), teil(paar(geom.merge([vorn, hinten] + a)), ze.RADOM, "spitze kappen"), teil(paar(geom.merge(r)), ze.FUGE_U, "spitze fugen")]
+}
+fn fluegelteile() {
+  let q = fluegel_fest()
+  let t = [teil(zwei(q[0]), ze.L, "fluegel oben"), teil(zwei(q[1]), ze.U, "fluegel unten")]
+  t.push(teil(zwei(geom.merge(jw.leiste(FL, [2.590, 2.692], 0.090), jw.leiste(FL, [7.088, 7.176], 0.080))), ze.KANTE, "fluegel nase"))
+  t += linien()
+  t += behaelter()
+  // die Lichter vorn an den Behältern
+  let li = geom.sphere(0.030, 12, 8).scale(1, 1, 2.0).move(POD_X + 0.115, fo.fl_mitte(7.18) - 0.030, -1.64)
+  t.push(teil(li, "su35_rot", "fluegel licht links"))
+  t.push(teil(li.mirror("x"), "su35_gruen", "fluegel licht rechts"))
+  // was niemand betreten soll
+  let sch = [jw.schrift(FL, "NO STEP", 0.060, q[0], q[1], (q[3] ? 1 : -1) * q[2], q[3]) for q in [[3.10, 1.030, 40, true], [3.10, 1.030, 40, false]]]
+  t.push(teil(geom.merge(sch), "su35_zeichen", "fluegel zeichen"))
+  // kurze Stäbe an den Hinterkanten, die die Ladung der Luft ableiten
+  let st = []
+  for x in [5.62, 6.10, 6.58, 7.02] { st.push(wz.rohr_durch(0.0045, [[x, fo.fl_mitte(x), fo.fl_hinten(x) + 0.02], [x, fo.fl_mitte(x) - 0.004, fo.fl_hinten(x) - 0.130]], 5)) }
+  t.push(teil(zwei(geom.merge(st)), ze.GUMMI, "fluegel ableiter"))
+  return t
+}
+
+fn _im(name, l) { let o = ze.zahl(name).ort; return [teil(q.m.move(-o[0], -o[1], -o[2]), q.mat, q.name) for q in l] }
+/// der Vorflügel (links): dünn, darum in einer Farbe wie die Oberseite, die Schiene an der Nase heller
+fn vorfluegel(schritt = 0.9) {
+  let xs = jw.stellen(fo.NASE_X[0], fo.NASE_X[1] - 0.004, schritt)
+  let t = [teil(jw.vorfluegel(FL, xs, fo.nase_z), ze.L, "blatt")]
+  t.push(teil(jw.leiste(FL, jw.stellen(fo.NASE_X[0] + 0.006, fo.NASE_X[1] - 0.012, schritt * 1.6), 0.090), ze.KANTE, "nase"))
+  let l = []
+  let n = []
+  for s in [1, -1] {
+    for x in [3.50, 4.42, 5.42, 6.36] { l.push(f3.fuge(jw.weg(FL, [[x, fo.fl_vorn(x) - 0.10], [x, fo.nase_z(x) + 0.02]], s, 0.3), 0.0026)) }
+    n.push(jw.nieten(FL, [[2.75, fo.nase_z(2.75) + 0.050], [7.03, fo.nase_z(7.03) + 0.050]], s, 0.19))
+  }
+  t.push(teil(geom.merge(l), ze.FUGE, "fugen"))
+  t.push(teil(geom.merge(n), ze.KANTE, "nieten"))
+  return _im("vorfluegel links", t)
+}
+fn flaperon(schritt = 0.9) {
+  let xs = jw.stellen(fo.KLAPPE_X[0], fo.KLAPPE_X[1] - 0.004, schritt)
+  let t = [teil(jw.ruder(FL, xs, fo.klappe_z), ze.L, "blatt")]
+  let l = []
+  let n = []
+  let h = fo.fl_hinten
+  for s in [1, -1] {
+    l.push(f3.fuge(jw.weg(FL, [[2.68, h(2.68) + 0.10], [5.33, h(5.33) + 0.10]], s, 0.9), 0.0026))
+    for x in [3.50, 4.42] { l.push(f3.fuge(jw.weg(FL, [[x, fo.klappe_z(x) - 0.03], [x, h(x) + 0.10]], s, 0.4), 0.0026)) }
+    n.push(jw.nieten(FL, [[2.70, fo.klappe_z(2.70) - 0.075], [5.31, fo.klappe_z(5.31) - 0.075]], s, 0.19))
+  }
+  t.push(teil(geom.merge(l), ze.FUGE, "fugen"))
+  t.push(teil(geom.merge(n), ze.KANTE, "nieten"))
+  t.push(teil(jw.schrift(FL, "NO STEP", 0.060, 3.80, -2.420, 10), "su35_zeichen", "zeichen"))
+  t.push(teil(geom.merge([um_x([[0, -0.030], [0.013, -0.030], [0.013, 0.030], [0, 0.030]], 8).move(x, fo.fl_mitte(x), fo.klappe_z(x)) for x in [2.95, 4.00, 5.05]]), ze.STAHL, "bolzen"))
+  return _im("flaperon links", t)
+}
+
+// ---- das Seitenleitwerk
+fn finnenteile(beide = true) {
+  let zwei = beide ? f3.auf_beiden : fn(m) { return m }
+  let v = jw.vorn(FI)
+  let e = jw.heck(FI)
+  let a = fo.RUDER_H[0]
+  let b = fo.RUDER_H[1]
+  let t = [teil(zwei(geom.merge(jw.stueck(FI, [-0.020, a - 0.012], v, e, 12), jw.stueck(FI, [a - 0.013, 1.35, 2.25, b + 0.012], v, fn(h) { return fo.ruder_z(h) + SPALT }, 9))), ze.L, "finne")]
+  // die Kappe oben ist aus anderem Stoff: dunkel, gerade abgeschnitten; darin die Antennen
+  t.push(teil(zwei(geom.merge(jw.stueck(FI, [b + 0.011, 3.340, 3.400], v, e, 11), jw.stueck(FI, [2.62, b + 0.012], v, fn(h) { return v(h) - 0.36 }, 6, 0.0016))), ze.RADOM, "finne kappe"))
+  t.push(teil(zwei(jw.leiste(FI, [0.06, 1.5, 2.615], 0.090)), ze.KANTE, "finne nase"))
+  let l = []
+  let n = []
+  for s in [1, -1] {
+    let W = fn(p, niet = false) { l.push(f3.fuge(jw.weg(FI, p, s, 0.6), 0.0026)); if niet { n.push(jw.nieten(FI, [[q[0], q[1] - 0.040] for q in p], s, 0.18)) } }
+    W([[a - 0.05, -2.62], [a - 0.05, -6.05]])
+    W([[0.05, -3.40], [2.60, -5.02]], true)
+    W([[0.44, fo.ruder_z(0.44) + 0.075], [3.10, fo.ruder_z(3.10) + 0.075]], true)
+    W([[1.25, v(1.25) - 0.10], [1.25, fo.ruder_z(1.25) + 0.08]])
+    W([[2.10, v(2.10) - 0.10], [2.10, fo.ruder_z(2.10) + 0.08]])
+    W([[0.60, -4.10], [1.10, -4.36], [1.10, -4.90], [0.60, -4.74], [0.60, -4.10]])
+    W([[1.45, -4.52], [1.95, -4.82], [1.95, -5.16], [1.45, -5.02], [1.45, -4.52]])
+  }
+  t.push(teil(zwei(geom.merge(l)), ze.FUGE, "finne fugen"))
+  t.push(teil(zwei(geom.merge(n)), ze.KANTE, "finne nieten"))
+  // die Hutze am Fuß vorn, ein Licht hinten oben, der Wulst des Rudertriebs
+  let w = jw.dicht([[[fo.FINNE_X + 0.078 + q[1] * math.cos_deg(45.0 * k), fo.FINNE_Y + 1.62 + q[1] * math.sin_deg(45.0 * k), q[0]] for k in 0..8] for q in [[-4.92, 0.010], [-5.04, 0.036], [-5.24, 0.042], [-5.29, 0.034]]], 40)
+  t.push(teil(zwei(w), ze.L, "finne rudertrieb"))
+  t.push(teil(zwei(geom.sphere(0.026, 10, 6).scale(1, 1, 1.8).move(fo.FINNE_X, fo.FINNE_Y + 3.19, e(3.2) - 0.012)), "su35_glas", "finne licht"))
+  return t
+}
+fn seitenruder() {
+  let hs = jw.stellen(fo.RUDER_H[0], fo.RUDER_H[1], 0.9)
+  let e = jw.heck(FI)
+  let t = [teil(jw.ruder(FI, hs, fo.ruder_z, 5, 0.010), ze.L, "blatt")]
+  let l = []
+  let n = []
+  for s in [1, -1] {
+    for h in [1.25, 2.10] { l.push(f3.fuge(jw.weg(FI, [[h, fo.ruder_z(h) - 0.03], [h, e(h) + 0.09]], s, 0.4), 0.0026)) }
+    l.push(f3.fuge(jw.weg(FI, [[0.44, e(0.44) + 0.09], [3.10, e(3.10) + 0.09]], s, 0.9), 0.0026))
+    n.push(jw.nieten(FI, [[0.46, fo.ruder_z(0.46) - 0.070], [3.08, fo.ruder_z(3.08) - 0.070]], s, 0.17))
+  }
+  t.push(teil(geom.merge(l), ze.FUGE, "fugen"))
+  t.push(teil(geom.merge(n), ze.KANTE, "nieten"))
+  t.push(teil(geom.merge([geom.sweep(profile.circle(0.012, 8), [FI.hin(0, h, fo.ruder_z(h)), FI.hin(0, h + 0.09, fo.ruder_z(h + 0.09))], false, 30) for h in [0.60, 1.70, 2.80]]), ze.STAHL, "scharnier"))
+  return _im("seitenruder links", t)
+}
+
+// ---- das Höhenleitwerk: es dreht sich als Ganzes um seine Welle
+fn hoehenruder() {
+  let v = jw.vorn(HO)
+  let e = jw.heck(HO)
+  let q = _schalen(HO, [2.660, 3.40, 4.13, 4.860, 4.940], v, e, 12)
+  let t = [teil(q[0], ze.L, "blatt oben"), teil(q[1], ze.U, "blatt unten")]
+  t.push(teil(jw.leiste(HO, [2.664, 3.7, 4.860, 4.936], 0.090), ze.KANTE, "nase"))
+  let o = []
+  let u = []
+  let n = []
+  let nu = []
+  for s in [1, -1] {
+    let W = fn(p) { (s > 0 ? o : u).push(f3.fuge(jw.weg(HO, p, s, 0.6), 0.0026)) }
+    W([[2.68, -4.72], [4.80, -6.36]])
+    W([[2.68, -6.52], [4.84, -7.30]])
+    W([[3.36, v(3.36) - 0.10], [3.36, e(3.36) + 0.02]])
+    W([[4.12, v(4.12) - 0.10], [4.12, e(4.12) + 0.02]])
+    W([[2.72, -5.10], [3.10, -5.24], [3.10, -5.90], [2.72, -5.90], [2.72, -5.10]])
+    (s > 0 ? n : nu).push(jw.nieten(HO, [[2.70, -4.78], [4.78, -6.40]], s, 0.18))
+    (s > 0 ? n : nu).push(jw.nieten(HO, [[2.70, -6.46], [4.80, -7.23]], s, 0.18))
+  }
+  t.push(teil(geom.merge(o), ze.FUGE, "fugen oben"))
+  t.push(teil(geom.merge(u), ze.FUGE_U, "fugen unten"))
+  t.push(teil(geom.merge(n), ze.KANTE, "nieten oben"))
+  t.push(teil(geom.merge(nu), ze.U, "nieten unten"))
+  t = _im("hoehenruder links", t)
+  t.push(teil(um_x([[0, -0.060], [0.066, -0.060], [0.066, 0.022], [0.080, 0.028], [0.080, 0.042], [0, 0.042]], 18, 35), ze.STAHL, "welle"))
+  return t
+}
+
+/// ein Gelenk dieses Teils; rechts das Spiegelbild
+fn gelenk(name) {
+  let l = name.starts_with("vorfluegel") ? vorfluegel() : name.starts_with("flaperon") ? flaperon() : name.starts_with("seitenruder") ? seitenruder() : hoehenruder()
+  return lw.teile(name.ends_with("links") ? l : lw.rechts(l), "gelenk ${name}")
+}

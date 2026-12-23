@@ -1,0 +1,6 @@
+// (Munster) Der Anstrich des Pickups mit Doppelkabine: oliv; das Übrige aus zivil_material.jfs
+let zm = import("zivil_material.jfs")
+fn all() {
+  zm.all()
+  zm.lack("pickup_doppel", "#4f5637", 1, {farbe2: "#454b31"})
+}

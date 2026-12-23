@@ -1,0 +1,216 @@
+// (Munster) Die Form der Rafale: der Vorderrumpf mit den Schultern über den Einläufen und dem Rücken bis unter das Leitwerk, der Mittelrumpf mit den zwei
+// halbrunden Einläufen, dem runden Bauch und dem Heck bis zu den Düsen, die Haube, der Deltaflügel über seinem Grundriss, die Canards, das Leitwerk.
+// Was darauf liegt, holt sich seine Punkte hier; die Haut selbst: luft_werkzeug.haut oder blatt (f35_form.jfs).
+//
+//   V    der Vorderrumpf, t = 0 unten in der Mitte, 10 die Schulter, 20 oben in der Mitte
+//   R    der Mittelrumpf, ebenso, t = 10 dort, wo der Flügel ansetzt
+//   KZ   die Haube, t = 0 ihre Kante auf dem Vorderrumpf, 8 oben in der Mitte
+// Der Abstand von der Nase steht in den Tabellen als s; z = NASE - s.
+
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let f3 = import("f35_form.jfs")
+let teil = lw.teil
+let werte = f3.werte
+let querschnitt = f3.querschnitt
+let staffel = f3.staffel
+let blatt = f3.blatt
+let bodenblatt = f3.bodenblatt
+let t_bei = f3.t_bei
+let zacke = f3.zacke
+let fest = f3.fest
+let band = f3.band
+let weg = f3.weg
+let weg_unten = f3.weg_unten
+let fuge = f3.fuge
+let auf_beiden = f3.auf_beiden
+let stellen = f3.stellen
+let profil = f3.profil
+
+let NASE = 8.800
+let N = 10
+
+// ---- ein Querschnitt: [s, die Kante x, y; unten y, sein Eckpunkt x, wie eckig; oben y, sein Eckpunkt x, wie eckig]
+let _V = [
+  [0.000, 0.012, 2.240, 2.230, 0.010, 1.00, 2.250, 0.008, 1.00],
+  [0.060, 0.046, 2.243, 2.204, 0.034, 1.00, 2.282, 0.032, 1.00],
+  [0.200, 0.104, 2.250, 2.152, 0.074, 0.95, 2.344, 0.072, 0.95],
+  [0.500, 0.206, 2.268, 2.064, 0.148, 0.92, 2.452, 0.144, 0.92],
+  [1.000, 0.340, 2.300, 1.958, 0.248, 0.92, 2.600, 0.234, 0.92],
+  [1.600, 0.466, 2.340, 1.862, 0.344, 0.93, 2.748, 0.310, 0.92],
+  [2.200, 0.562, 2.384, 1.788, 0.416, 0.95, 2.876, 0.356, 0.92],
+  [2.720, 0.630, 2.424, 1.734, 0.456, 1.00, 2.972, 0.384, 0.92],
+  [3.200, 0.686, 2.462, 1.692, 0.478, 1.00, 3.044, 0.420, 0.95],
+  [3.800, 0.750, 2.508, 1.648, 0.496, 0.95, 3.114, 0.450, 1.00],
+  [4.400, 0.816, 2.550, 1.610, 0.504, 0.90, 3.200, 0.460, 1.00],
+  [5.000, 0.886, 2.585, 1.572, 0.500, 0.85, 3.330, 0.440, 1.00],
+  [5.650, 0.950, 2.610, 1.522, 0.492, 0.85, 3.500, 0.400, 0.95],
+  [6.400, 0.985, 2.610, 1.452, 0.500, 0.90, 3.486, 0.390, 0.92],
+  [7.200, 1.000, 2.590, 1.372, 0.600, 1.00, 3.430, 0.380, 0.92],
+  [8.400, 0.960, 2.560, 1.360, 0.600, 1.00, 3.345, 0.370, 0.92],
+  [9.600, 0.900, 2.550, 1.380, 0.600, 1.00, 3.262, 0.350, 0.92],
+  [11.000, 0.800, 2.550, 1.420, 0.600, 1.00, 3.156, 0.320, 0.92],
+  [12.400, 0.640, 2.550, 1.520, 0.500, 1.00, 3.034, 0.280, 0.92],
+  [13.200, 0.500, 2.500, 1.600, 0.400, 1.00, 2.880, 0.240, 0.95],
+  [14.000, 0.360, 2.440, 1.680, 0.300, 1.00, 2.660, 0.200, 1.00],
+]
+let _R = [
+  [5.250, 1.235, 1.930, 1.420, 1.110, 1.50, 2.440, 1.180, 1.15],
+  [5.700, 1.270, 1.950, 1.398, 1.130, 1.70, 2.510, 1.170, 1.15],
+  [6.300, 1.320, 1.990, 1.372, 1.150, 2.05, 2.620, 1.110, 1.10],
+  [7.000, 1.375, 2.050, 1.345, 1.180, 2.50, 2.740, 1.030, 1.10],
+  [7.800, 1.425, 2.105, 1.325, 1.200, 3.00, 2.830, 1.010, 1.05],
+  [8.600, 1.455, 2.135, 1.312, 1.230, 3.00, 2.880, 1.010, 1.05],
+  [9.600, 1.465, 2.145, 1.308, 1.240, 3.00, 2.900, 1.000, 1.05],
+  [10.600, 1.450, 2.145, 1.318, 1.210, 2.80, 2.900, 0.970, 1.05],
+  [11.600, 1.385, 2.140, 1.372, 1.120, 2.40, 2.880, 0.920, 1.08],
+  [12.600, 1.260, 2.135, 1.460, 1.010, 2.00, 2.830, 0.850, 1.15],
+  [13.500, 1.090, 2.130, 1.575, 0.910, 1.70, 2.750, 0.815, 1.25],
+  [14.200, 0.960, 2.130, 1.662, 0.845, 1.60, 2.655, 0.805, 1.40],
+  [14.450, 0.925, 2.130, 1.688, 0.830, 1.60, 2.614, 0.800, 1.45],
+]
+// die Haube: [s, die Höhe ihres Scheitels, wie rund]
+let _KANZEL = [[2.720, 2.968, 2.00], [2.850, 3.084, 2.00], [3.050, 3.234, 2.00], [3.300, 3.396, 2.05], [3.660, 3.584, 2.10], [4.000, 3.708, 2.15], [4.300, 3.774, 2.20], [4.600, 3.792, 2.20], [4.900, 3.762, 2.15], [5.200, 3.692, 2.10], [5.450, 3.602, 2.00], [5.650, 3.504, 2.00]]
+let HAUBE_VORN = 2.720
+let HAUBE_HINTEN = 5.650
+let BOGEN = 3.690          // hier endet die Frontscheibe, dahinter beginnt die Haube
+
+/// die Unterseite der Kanäle ist rund: innen steigt sie zur Rinne neben dem Vorderrumpf an, hinten läuft das aus
+fn _rinne(s, p) {
+  let k = math.clamp((7.000 - s) / 1.500, 0, 1)
+  let q = math.clamp((0.800 - p[0]) / 0.420, 0, 1)
+  return p[1] < 1.95 ? [p[0], p[1] + 0.130 * k * k * (3 - 2 * k) * q * q] : p
+}
+/// die Lippe des Einlaufs: oben steht sie weiter vorn als unten
+fn lippe(s, p) {
+  let k = math.clamp((6.300 - s) / 1.050, 0, 1)
+  let h = math.clamp((p[1] - 1.420) / 1.000, 0, 1)
+  return k * k * 0.330 * h
+}
+fn _formen() {
+  let ende = _V[len(_V) - 1][0]
+  let V = []
+  for s in staffel(0.0, ende, [0.03, 0.06, 0.12, 0.20, 0.34, 0.50, 1.00, 1.48, 1.52, 2.72, 3.69, 4.38, 5.65, 5.75, 6.58, 7.05], 0.280) { V.push([NASE - s, querschnitt(werte(_V, s))]) }
+  let R = []
+  for s in staffel(5.250, 14.450, [5.34, 5.70, 6.30, 7.00, 7.54, 9.30, 9.67, 11.30, 12.60, 14.35], 0.300) {
+    let q = [_rinne(s, p) for p in querschnitt(werte(_R, s))]
+    R.push([NASE - s, q, [lippe(s, p) for p in q]])
+  }
+  // die Haube auf der Kante; hinten geht sie in den Rücken über
+  let KZ = []
+  for s in staffel(HAUBE_VORN, HAUBE_HINTEN, [2.78, 3.30, 3.66, 3.69, 3.73, 5.53], 0.150) {
+    let z = NASE - s
+    let w = werte(_KANZEL, s)
+    let t0 = kante(z)
+    let e = lw.punkt(V, z, t0)
+    let g = math.clamp((s - 4.950) / 0.700, 0, 1)
+    g = g * g * (3 - 2 * g)
+    let l = []
+    for k in 0..9 {
+      let a = 11.25 * k
+      let x = k == 8 ? 0.0 : e.x * math.pow(math.cos_deg(a), 2.0 / w[2])
+      let y = e.y + math.max(0.004, w[1] - e.y) * (k == 0 ? 0.0 : math.pow(math.sin_deg(a), 2.0 / w[2]))
+      let r = lw.punkt(V, z, t0 + (2 * N - t0) * k / 8.0)
+      l.push([x + (r.x - x) * g, y + (r.y - y) * g])
+    }
+    KZ.push([z, l])
+  }
+  return {V: V, R: R, KZ: KZ}
+}
+/// das t der Haubenkante bei z: vorn läuft sie von der Mitte zur Seite, hinten sinkt sie ein wenig
+fn kante(z) {
+  let s = NASE - z
+  let u = math.clamp((s - HAUBE_VORN) / 0.900, 0, 1)
+  let k = 14.40 - 0.80 * math.clamp((s - 3.600) / 2.050, 0, 1)
+  return 2 * N - (2 * N - k) * math.pow(u, 0.50)
+}
+let _F = _formen()
+let V = _F.V
+let R = _F.R
+let KZ = _F.KZ
+
+// ---- der Flügel: Vorderkante mit der Wurzelspitze davor, Hinterkante, Mitte und Dicke über x
+let FL_INNEN = 1.220
+let FL_AUSSEN = 5.130
+fn vorderkante(x) { return 1.200 - 1.110 * (x - 1.350) + 1.050 * math.pow(math.clamp((2.000 - x) / 0.700, 0, 1.2), 1.6) }
+fn hinterkante(x) { return -4.650 + 0.040 * (x - 1.350) }
+fn mitte(x) { return 2.145 - 0.020 * (x - 1.350) }
+fn dicke(x) { return 0.250 - 0.0420 * (x - 1.350) }
+/// das Scharnier der Vorflügel, das der Flaperons
+fn nase_z(x) { return 1.200 - 1.110 * (x - 1.350) - 0.480 }
+fn klappe_z(x) { return -3.860 - 0.020 * (x - 1.500) }
+let NASEN = [[2.060, 3.540], [3.560, 5.020]]
+let KLAPPEN = [[1.500, 3.200], [3.220, 4.960]]
+fn auf_fluegel(x, z, seite, mehr = 0.0) {
+  let v = vorderkante(x)
+  let c = math.clamp((v - z) / (v - hinterkante(x)), 0, 1)
+  return vec(x, mitte(x) + seite * (math.max(0.006, profil(c) * dicke(x)) + mehr), z)
+}
+/// ein Stück des Flügels zwischen den Linien vorn(x) und hinten(x) über die Stellen xs; art "ganz" oder "oben" (nur die obere Schale)
+fn fluegelstueck(xs, vorn, hinten, art = "ganz", n = 8, glatt = 35, mehr = 0.0) {
+  let ringe = []
+  for x in xs {
+    let a = vorn(x)
+    let b = hinten(x)
+    let nase = math.abs(a - vorderkante(x)) < 0.0005
+    let zs = [a + (b - a) * (nase ? math.pow(1.0 * k / n, 1.5) : 1.0 * k / n) for k in 0..n + 1]
+    let o = [auf_fluegel(x, z, 1, mehr) for z in zs]
+    let u = [auf_fluegel(x, z, -1, mehr) for z in zs]
+    if art == "oben" { u = [vec(p.x, p.y - 0.026, p.z) for p in o] }
+    ringe.push([o[n - k] for k in 0..n + 1] + u)
+  }
+  return dicht(ringe, glatt)
+}
+/// ein geschlossener Körper aus Ringen
+fn dicht(ringe, glatt = 35) { let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0); return (m.check().outward ? m : m.flip()).smooth(glatt) }
+/// die Punkte einer Linie [[x, z], ...] auf dem Flügel mit ihren Normalen
+fn weg_fl(p, seite, schritt = 0.30) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let n = math.max(1, int(math.ceil(math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])) / schritt)))
+    for k in 0..n + (i == len(p) - 2 ? 1 : 0) { l.push([auf_fluegel(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, seite), vec(0, seite, 0)]) }
+  }
+  return l
+}
+
+// ---- eine Fläche aus Schnitten [Abstand h, Nase s, Hinterkante s, Dicke], das Profil wie am Flügel; hin legt (Dicke, h, z) in den Raum
+fn halb(c, d) { return math.max(0.006 + 0.003 * c * (1 - c), profil(c) * d) }
+fn reihe(T, h) {
+  let i = 0
+  while i < len(T) - 2 && h > T[i + 1][0] { i += 1 }
+  let f = (h - T[i][0]) / (T[i + 1][0] - T[i][0])
+  return [T[i][k] + (T[i + 1][k] - T[i][k]) * f for k in 0..4]
+}
+/// ein Stück davon über die Abstände hs, von der Linie von(h) bis zu(h) (beide als s)
+fn flaeche(T, hs, von, zu, hin, n = 9, mehr = 0.0, glatt = 40) {
+  let ringe = []
+  for h in hs {
+    let w = reihe(T, h)
+    let a = von(h)
+    let b = zu(h)
+    let nase = math.abs(a - w[1]) < 0.0005
+    let ss = [a + (b - a) * (nase ? math.pow(1.0 * k / n, 1.5) : 1.0 * k / n) for k in 0..n + 1]
+    let d = [halb((s - w[1]) / (w[2] - w[1]), w[3]) + mehr for s in ss]
+    ringe.push([hin(d[n - k], h, NASE - ss[n - k]) for k in 0..n + 1] + [hin(-d[k], h, NASE - ss[k]) for k in 0..n + 1])
+  }
+  return dicht(ringe, glatt)
+}
+/// die Punkte einer Linie [[h, s], ...] darauf, seite 1 oder -1
+fn weg_auf(T, p, seite, hin, schritt = 0.36) {
+  let l = []
+  let nv = hin(seite, 0, 0) - hin(0, 0, 0)
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let n = math.max(1, int(math.ceil(math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])) / schritt)))
+    for k in 0..n + (i == len(p) - 2 ? 1 : 0) {
+      let h = a[0] + (b[0] - a[0]) * k / n
+      let s = a[1] + (b[1] - a[1]) * k / n
+      let w = reihe(T, h)
+      l.push([hin(seite * halb((s - w[1]) / (w[2] - w[1]), w[3]), h, NASE - s), nv])
+    }
+  }
+  return l
+}

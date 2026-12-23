@@ -1,0 +1,105 @@
+// (Munster) Die vier Triebwerke der Il-76MD: eine lange, schlanke Gondel mit heller Lippe, darin das Rad mit seinen Schaufeln (es dreht sich) hinter der
+// spitzen Nabe, hinten die zwei Schalen der Schubumkehr (sie schwenken hinter die Düse), darin Düse und Kegel, der Pylon zum Flügel.
+// Der Ursprung: die Mitte der Lippe.
+
+let F = import("il_76md_form.jfs")
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let wr = import("luft_wrack.jfs")
+let teil = l.teil
+let kiste = l.kiste
+let rund = w.um_z
+let rohr = w.rohr_durch
+
+let R = 0.86
+/// die Gondel ohne Rad und Schalen; offen: ausgebrannt, nur der Kern
+fn gondel(ort, offen = false) {
+  let t = []
+  if !offen {
+    // außen von der Lippe bis zu den Schalen, innen der Kanal zum Rad
+    t.push(teil(rund([[0.715, -0.18], [0.705, -0.08], [0.722, -0.02], [0.748, 0.0], [0.776, -0.02], [0.802, -0.09], [0.815, -0.18]], 32, 45), "il76_alu", "lippe"))
+    t.push(teil(rund([[0.815, -0.175], [0.838, -0.50], [R, -1.00], [R, -3.10], [0.848, -4.00], [0.812, -4.565], [0.765, -4.565], [0.775, -1.40], [0.745, -1.00], [0.715, -0.175]], 32, 40), "il76_lack", "gondel"))
+    t.push(teil(geom.merge([rund([[R - 0.014, z], [R + 0.004, z - 0.011], [R + 0.004, z + 0.011]], 32) for z in [-1.45, -2.45, -3.08]]), "il76_fuge", "stoesse"))
+    // rot: hier dreht sich innen das Rad
+    t.push(teil(rund([[R - 0.03, -1.10], [R + 0.003, -1.13], [R + 0.003, -1.07]], 32), "il76_rot", "warnring"))
+    // die Leitschaufeln hinter dem Rad
+    let le = [kiste(-0.012, 0.30, -1.42, 0.012, 0.78, -1.14).rotate_z(360.0 * i / 14) for i in 0..14]
+    t.push(teil(geom.merge(le), "il76_stahl", "leitschaufeln"))
+    // Riegel, Klappen, ein Lufteinlass, der Ablauf unten
+    let ri = []
+    for a in [150, 180, 210] { for z in [-1.75, -2.10, -2.75] { ri.push(kiste(-0.040, R - 0.03, z - 0.08, 0.040, R + 0.010, z + 0.08).rotate_z(a)) } }
+    for a in [68, -68] { ri.push(kiste(-0.19, R - 0.060, -2.30, 0.19, R + 0.004, -1.62).bevel(0.015, 1).rotate_z(a)) }
+    t.push(teil(geom.merge(ri), "il76_feld", "riegel"))
+    t.push(teil(geom.merge([F.ringe_zu([[[s * 0.10, R - 0.05, -2.75], [s * 0.10, R + 0.075, -2.75], [-s * 0.10, R + 0.075, -2.75], [-s * 0.10, R - 0.05, -2.75]], [[s * 0.07, R - 0.05, -3.15], [s * 0.07, R + 0.0, -3.15], [-s * 0.07, R + 0.0, -3.15], [-s * 0.07, R - 0.05, -3.15]]], 30).rotate_z(a) for s in [1] for a in [40, -40]] + [rohr(0.022, [[0, -R + 0.03, -2.55], [0, -R - 0.07, -2.60], [0, -R - 0.08, -2.72]], 7)]), "il76_feld", "hutzen"))
+    // hinter den Schalen das Gehäuse der Düse, an den Seiten die Lager der Schalen
+    t.push(teil(rund([[0.772, -4.45], [0.768, -4.59], [0.715, -4.70], [0.560, -5.08], [0.535, -5.08], [0.660, -4.62], [0.700, -4.45]], 24, 45), "il76_heiss", "duese"))
+    for s in [1, -1] {
+      let la = geom.merge(w.um_x([[0, 0.685], [0.040, 0.685], [0.040, 0.790], [0.030, 0.812], [0, 0.812]], 9).move(0, 0, -5.40), kiste(0.735, -0.12, -4.62, 0.785, 0.12, -4.50))
+      t.push(teil(s > 0 ? la : la.mirror("x"), "il76_stahl", "schalenlager"))
+      // zwischen den Schalen die lange Verkleidung ihrer Lager
+      let vk = F.ringe_zu([[[q[1] - 0.030, q[2], q[0]], [q[1], q[2], q[0]], [q[1] + 0.018, q[2] * 0.6, q[0]], [q[1] + 0.022, 0.0, q[0]], [q[1] + 0.018, -q[2] * 0.6, q[0]], [q[1], -q[2], q[0]], [q[1] - 0.030, -q[2], q[0]]] for q in [[-4.57, 0.796, 0.170], [-4.80, 0.790, 0.165], [-5.10, 0.778, 0.150], [-5.42, 0.764, 0.110], [-5.56, 0.756, 0.055]]], 40)
+      t.push(teil(s > 0 ? vk : vk.mirror("x"), "il76_lack2", "schalenverkleidung"))
+    }
+  }
+  // der Kern: Verkleidung, Kegel, dahinter das Dunkel des Abgasrohrs
+  t.push(teil(rund([[0, -1.18], [0.30, -1.18], [0.34, -1.40], [0.42, -2.20], [0.44, -3.20], [0.42, -4.10], [0, -4.10]], 15, 40), offen ? "panzer_stahl_brand" : "il76_lack2", "kern"))
+  t.push(teil(rund([[0, -1.20], [0.14, -1.20], [0.14, -1.00], [0, -1.00]], 12), "il76_stahl", "welle"))
+  if offen {
+    t.push(teil(geom.merge(kiste(-0.05, 0.38, -3.3, 0.05, 0.86, -2.9), kiste(-0.05, 0.38, -2.2, 0.05, 0.86, -1.9)), "panzer_stahl_brand", "aufhaengung"))
+    t = t + l.teile(wr.triebwerkskern(2.6, 0.62, "panzer_brand", "panzer_stahl_brand"), "kern", fn(m) { return m.move(0, 0, -2.6) })
+    t.push(teil(rund([[0.700, -4.10], [0.560, -5.08], [0.535, -5.08], [0.660, -4.10]], 24, 45), "panzer_stahl_brand", "duese"))
+  }
+  t.push(teil(rund([[0, -4.05], [0.36, -4.05], [0.33, -4.45], [0.20, -4.85], [0.07, -5.05], [0, -5.07]], 18, 45), "il76_heiss", "kegel"))
+  t.push(teil(rund([[0.30, -4.30], [0.690, -4.30], [0.690, -4.24], [0.30, -4.24]], 16), "panzer_dunkel", "abgas"))
+  // der Pylon: aus der Gondel schräg nach hinten hinauf unter die Nase des Flügels
+  let s = F.schnitt(ort[0])
+  let yo = s[1] - ort[1]
+  let zn = s[2] - ort[2]
+  let tief = s[2] - s[4]
+  let prof = fn(z0, z1, d, y0, y1) { return [[d * q[1], y0 + (y1 - y0) * q[0], z0 + (z1 - z0) * q[0]] for q in [[0.0, 0.06], [0.04, 0.5], [0.16, 0.95], [0.5, 1.0], [0.82, 0.6], [1.0, 0.08], [1.0, -0.08], [0.82, -0.6], [0.5, -1.0], [0.16, -0.95], [0.04, -0.5], [0.0, -0.06]]] }
+  let u = fn(c) { return -s[5] * l.profildicke(c) }
+  t.push(teil(F.ringe_zu([prof(-1.35, -4.05, 0.13, R - 0.10, 0.70), prof(-1.90, zn - tief * 0.24, 0.13, R + 0.18, R + 0.05), prof(-2.60, zn - tief * 0.34, 0.12, yo + u(0.05) - 0.16, yo + u(0.34) - 0.10), prof(zn + 0.03, zn - tief * 0.42, 0.10, yo + u(0.10) + 0.02, yo + u(0.42) + 0.06)], 40), "il76_lack3", "pylon"))
+  return t
+}
+/// das Rad: der Ursprung in seiner Mitte; kaputt 1: ein paar Schaufeln fehlen, 2: nur die Scheibe
+fn rad(sinn, kaputt = 0) {
+  let t = []
+  t.push(teil(rund([[0, -0.20], [0.23, -0.20], [0.255, -0.06], [0.245, 0.03], [0.17, 0.26], [0.07, 0.42], [0, 0.46]], 16, 50), kaputt == 2 ? "panzer_stahl_brand" : "il76_feld", "nabe"))
+  if kaputt < 2 { t.push(teil(l.richten(kiste(-0.035, 0, -0.010, 0.035, 0.010, 0.010), [0, 0.52, 0.85]).move(0, 0.135, 0.31), "il76_weiss", "strudelmarke")) }
+  let schnitte = []
+  for q in [[0.18, 0.12, 26], [0.42, 0.155, 46], [0.700, 0.17, 62]] {
+    let c = math.cos_deg(q[2])
+    let s = math.sin_deg(q[2])
+    let p = fn(f) { return [sinn * f * q[1] * s, q[0], f * q[1] * c] }
+    schnitte.push([p(0.5), p(-0.5), 0.020 - 0.012 * q[0], [sinn * c, 0, -s]])
+  }
+  let blatt = l.fluegel(schnitte, 3, 50)
+  let bl = []
+  for i in 0..28 { if kaputt == 2 || kaputt == 1 && i % 5 == 1 { continue }; bl.push(blatt.rotate_z(360.0 * i / 28)) }
+  if len(bl) > 0 { t.push(teil(geom.merge(bl), "il76_stahl", "schaufeln")) }
+  return t
+}
+/// eine Schale der Schubumkehr, im Bezug ihrer Achse (5,40 m hinter der Lippe); zu setzt sie die Gondel bis hinter die Düse fort.
+/// Die obere ist vorn geschlitzt: offen steht sie links und rechts des Pylons
+fn schale(oben) {
+  // (z, außen, innen, so weit herum in Grad: hinten schmaler, sonst stießen die zwei offen an den Seiten aneinander)
+  let q = [[0.820, 0.810, 0.777, 76.0], [0.60, 0.795, 0.757, 76.0], [0.27, 0.752, 0.713, 76.0], [0.00, 0.700, 0.665, 73.0], [-0.18, 0.655, 0.632, 52.0]]
+  let stueck = fn(f0, f1, von, n) {
+    let ringe = []
+    let m = 5 - von
+    for i in 0..n + 1 {
+      let f = f0 + (f1 - f0) * i / n
+      let ring = [[q[k][1] * math.sin_deg(f * q[k][3]), q[k][1] * math.cos_deg(f * q[k][3]), q[k][0]] for k in von..5]
+      for k in 0..m { let p = q[4 - k]; ring.push([p[2] * math.sin_deg(f * p[3]), p[2] * math.cos_deg(f * p[3]), p[0] + (k == 0 ? 0.012 : k == m - 1 ? -0.012 : 0.0)]) }
+      ringe.push(ring)
+    }
+    return F.ringe_zu(ringe, 42)
+  }
+  let t = [teil(oben ? geom.merge(stueck(-1.0, -0.165, 0, 5), stueck(-0.165, 0.165, 2, 2), stueck(0.165, 1.0, 0, 5)) : stueck(-1.0, 1.0, 0, 12), "il76_lack3", "schale")]
+  // die Arme zu den Lagern
+  let x = oben ? 0.692 : 0.722
+  let arm = geom.merge(kiste(x, -0.045, -0.040, x + 0.026, 0.225, 0.040), kiste(0.650, 0.165, -0.040, x + 0.020, 0.235, 0.060))
+  t.push(teil(F.zwei(arm), "il76_stahl", "arme"))
+  if !oben { t.push(teil(kiste(-0.16, 0.755, 0.38, 0.16, 0.812, 0.70).bevel(0.012, 1), "il76_feld", "antrieb")) }
+  return oben ? t : [teil(p.m.rotate_z(180), p.mat, p.name) for p in t]
+}

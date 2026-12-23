@@ -1,0 +1,90 @@
+// (Munster) Der Fennek, der leichte Spähwagen der Bundeswehr, mit ferngesteuerter Waffenstation und dem Beobachtungskopf auf seinem Mast: FAHRZEUG.md
+// und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_..., auf, lenkung); dazu mast=0..1: so weit ist der Mast
+// ausgefahren, luke=GRAD: der Deckel offen, besatzung=N: die Figur des Spiels auf Platz N, alle drei nur für die Bilder.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fh = import("kamaz_fahrerhaus.jfs")
+let km = import("kamaz_5350_material.jfs")
+let tm = import("tigr_m_material.jfs")
+let lm = import("leclerc_material.jfs")
+let jm = import("jeep_material.jfs")
+let bm = import("boxer_fahrmodul_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("fennek_masse.jfs")
+let ka = import("fennek_karosse.jfs")
+let inn = import("fennek_innen.jfs")
+let fw = import("fennek_fahrwerk.jfs")
+let ge = import("fennek_gelenke.jfs")
+let wa = import("fennek_waffe.jfs")
+let wr = import("fennek_wrack.jfs")
+
+// (nur, was ein Netz wirklich benutzt, kommt in das Modell; die Farben teilt er mit den Boxern, dem Wolf und den Lkw)
+mat.all()
+pm.all()
+fh.all()
+km.all()
+tm.all()
+lm.all()
+jm.all()
+bm.all()
+
+/// der Deckel, um luke=GRAD geöffnet (nur fürs Ansehen und die Passung; mit teile=1 bleibt er zu, wie das Spiel ihn liest)
+let offen = float(params.get("luke", 0))
+fn luke() { return [{m: t.m.rotate_x(-offen), mat: t.mat, name: t.name} for t in ge.luke()] }
+let T = {wanne: fn() { return ka.teile() + inn.teile() }, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, luke: luke, antenne: ka.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+
+model.allow("luke *", "wanne *", 0.03)
+let mast = float(params.get("mast", 0))
+bau.bauen(M, T, "Fennek", {antrieb: "rad", luke_an: "wanne", stellung: fn(g) { return g.name == "mast unten" || g.name == "mast oben" ? g.bis * mast : nil }})
+bau.kameras(M, 5.6)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [10.2, 1.4, -0.1], [0.0, 1.20, -0.1], 33)
+kam("flanke_r", [-10.2, 1.4, -0.1], [0.0, 1.20, -0.1], 33)
+kam("auge5", [5.0, 2.1, 5.6], [0.05, 1.10, 0.1], 42)
+kam("auge5_r", [-5.0, 2.1, 5.6], [-0.05, 1.10, 0.1], 42)
+kam("innen", [2.7, 1.9, 0.8], [0.0, 1.10, 0.1], 46)
+kam("innen_r", [-2.7, 1.9, 0.8], [0.0, 1.10, 0.1], 46)
+kam("motor", [1.7, 3.0, -3.9], [0.0, 1.15, -1.9], 40)
+kam("heck", [3.0, 2.2, -6.2], [0.0, 1.15, -2.0], 38)
+kam("heck_r", [-3.0, 2.2, -6.2], [0.0, 1.15, -2.0], 38)
+kam("dach", [2.6, 4.6, -3.4], [0.0, 1.8, -0.4], 42)
+kam("oben2", [0.0, 9.0, -0.3], [0.0, 1.0, -0.1], 42)
+kam("waffe", [1.2, 2.9, 1.9], [-0.35, 2.10, -0.3], 38)
+kam("waffe_r", [-2.2, 2.9, -2.0], [-0.35, 2.10, -0.3], 38)
+kam("kopf", [1.9, 2.5 + 1.25 * mast, 1.0], [0.56, 2.05 + 1.25 * mast, -0.74], 36)
+kam("kopf_h", [1.9, 2.6 + 1.25 * mast, -2.4], [0.56, 2.0 + 1.25 * mast, -0.74], 38)
+kam("mast", [6.4, 2.2, 3.4], [0.3, 1.9, -0.5], 44)
+kam("rad", [3.0, 0.9, 3.4], [1.05, 0.62, 1.5], 34)
+kam("bugnah", [1.5, 1.6, 4.9], [0.35, 0.95, 2.4], 40)
+kam("front", [0.0, 1.4, 8.8], [0.0, 1.20, 0.0], 30)
+kam("hinten", [0.0, 1.4, -8.8], [0.0, 1.20, 0.0], 30)
+kam("unten", [3.2, 0.16, 4.2], [0.0, 0.70, 0.4], 46)
+// die Augen des Spiels: der Fahrer hinter seiner Scheibe, der Schütze durch das Visier der Station, der Beobachter durch den Kopf
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let im_turm = fn(q) { return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z] }
+let punkt = fn(p) { return im_turm([p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]) }
+kam("auge_optik", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 50)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.0, M.SEHSCHLITZ[2] + 12.0], 65)
+let ko = M.GELENKE[4].ort
+let auge = [ko[0] + M.MAST_AUGE[0], ko[1] + M.GELENKE[6].ort[1] + M.GELENKE[7].ort[1] + M.MAST_AUGE[1] + 1.25 * mast, ko[2] + M.MAST_AUGE[2]]
+kam("auge_mast", auge, [auge[0], auge[1] - 0.6, auge[2] + 12.0], 50)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1 bis 3), wie das Spiel sie setzt (szene.rs, sitzen): die Hüfte auf INSASSEN, die Pose aus
+// ../spiel/fahrer.jfs.  Nur für die Bilder
+let nr = int(params.get("besatzung", 0))
+if nr > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[nr - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m.rotate_y(p[3]), t.mat, t.name) }
+  let sk = f.skelett.rotate_y(p[3])
+  fig.skin(sk, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr; die Wurzel zählt im Bezug der gedrehten Figur)
+  let si = math.sin_deg(p[3])
+  let co = math.cos_deg(p[3])
+  model.pose(sk, D.sitz.keys[2].pose, [p[0] * co - p[2] * si, p[1] - 0.9195, p[0] * si + p[2] * co + 0.1954])
+  model.camera("platz", [p[0] + (p[0] < 0.0 ? -2.2 : 2.2), p[1] + 0.50, p[2] - 0.30], [p[0], p[1] + 0.12, p[2] + 0.15], 44, 1600, 1000)
+}

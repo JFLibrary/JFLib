@@ -1,0 +1,40 @@
+// (Munster) Die Schulter-Flugabwehr Piorun: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die
+// Datei selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Griffs.  Die Gruppe waffe ist das Griff-
+// stück, das bleibt; das schlanke Startrohr mit dem Flugkörper wird nach dem Schuss abgenommen, die Batterie gewechselt (wie bei der Stinger).
+let NAME = "Piorun"
+let ART = "Schulter-Flugabwehr"
+let KALIBER = "72 mm (Flugkörper)"
+let LAENGE = 1.50
+let MASSE = 16.5                  // kg, bereit zum Schuss
+let MAGAZIN = 1
+let FEUER = ["sicher", "einzel"]
+let KADENZ = 0                    // ein Schuss, dann ein neues Rohr
+let V0 = 660                      // m/s, die Geschwindigkeit des Flugkörpers nach dem Start
+let NACHLADEN = [20.0, 20.0]      // s: Rohr ab, das nächste an, eine frische Batterie
+let VORRAT = 1                    // Startrohre am Mann außer dem in der Waffe
+let STREUUNG = 1.0                // mrad: so weit streut die Waffe selbst, eingespannt
+let REICHWEITE = 6500
+let AUFSCHALTEN = 2.0             // s, bis der Suchkopf ein Ziel hält (der Ton wird hoch)
+let BATTERIE = 30                 // s, so lange kühlt und speist eine Batterie den Suchkopf
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 12
+let HAND_L = [0.0, -0.010, 0.205] // vorn unter dem Griffstück, hinter der Batterie
+let SCHULTER = [0.0, 0.054, -0.300] // das Rohr liegt auf der rechten Schulter
+let MUENDUNG = [0.0, 0.094, 0.720]
+let RUECKSTRAHL = [0.0, 0.094, -0.780]
+let AUSWURF = [0.0, 0.094, -0.050] // das leere Rohr fällt nach dem Abnehmen
+let AUSWURF_RICHTUNG = [0.0, -1.0, 0.0]
+let VISIERE = [{name: "Visier", auge: [0.092, 0.126, -0.150], ziel: [0.092, 0.126, 0.170], vergroesserung: 1.0}]
+let HALTEN = [-0.150, -0.190, 0.260]
+
+// ---- was sich bewegt (WAFFE.md), genau wie bei 9k338_igla_s_masse.jfs (Flugkörper, Visier und Batterie kommen von dort); der
+// Flugkörper steckt im Rohr, die Kappen vorn und hinten nimmt das Spiel beim Start weg
+let GELENKE = [
+  {name: "rohr", an: "waffe", ort: [0.0, 0.094, 0.000], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2},
+  {name: "rakete", an: "rohr", ort: [0.0, 0.0, -0.738], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.003, tempo: 0.5, tief: 0.003},
+  {name: "visier", an: "waffe", ort: [0.032, 0.050, 0.020], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, tempo: 180},
+  {name: "batterie", an: "waffe", ort: [0.0, -0.004, 0.302], achse: [0, -0.6, 0.8], art: "schub", von: 0, bis: 0.030, tempo: 0.2, tief: 0.05},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.036], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+]

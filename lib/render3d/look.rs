@@ -717,6 +717,8 @@ pub(crate) struct RendererLook {
     pub temporal: Option<Box<crate::temporal::Post>>,
     /// (engine wave 1) the passes of the air
     pub air: Option<Box<crate::air::Post>>,
+    /// (GAME2, the river) water.rs
+    pub water: Option<Box<crate::water::Post>>,
     modules: Option<Box<Modules>>,
     /// per depth attachment its images in linear light (hdr.rs)
     pub nodes: core::cell::OnceCell<Box<crate::hdr::Node>>,
@@ -787,7 +789,7 @@ fn modules(dev: &Device) -> Result<Modules> {
 impl RendererLook {
     pub(crate) fn new(dev: &Device) -> Result<RendererLook> {
         Ok(RendererLook { details: 0, rows: Vec::new(), tex: Vec::new(), descs: Vec::new(), buf: details_buffer(dev, 64)?, cap: 64, dirty: None, up: None,
-                          up_done: core::cell::Cell::new(true), plain: None, hdr: None, split: None, post: None, temporal: None, air: None, modules: None, nodes: core::cell::OnceCell::new() })
+                          up_done: core::cell::Cell::new(true), plain: None, hdr: None, split: None, post: None, temporal: None, air: None, water: None, modules: None, nodes: core::cell::OnceCell::new() })
     }
 
     pub(crate) fn pipes(&self, v: Variant) -> Option<&Pipes> {
@@ -914,6 +916,13 @@ impl Renderer {
             let (Some(m), Some(p)) = (self.look.modules.as_deref(), self.look.post.as_deref()) else { return Err(GpuError::Invalid("look: no HDR pipelines")) };
             self.look.air = Some(Box::new(crate::air::Post::new(self, p, &m.hdr[0])?));
         }
+        Ok(())
+    }
+
+    /// (GAME2, the river) the water's passes (the air's are there)
+    pub(crate) fn water_pipelines(&mut self) -> Result<()> {
+        let (Some(a), Some(m)) = (self.look.air.as_deref(), self.look.modules.as_deref()) else { return Err(GpuError::Invalid("Scene::set_water: the scene has no air (Scene::set_air)")) };
+        self.look.water = Some(Box::new(crate::water::Post::new(self, a, &m.hdr[0])?));
         Ok(())
     }
 

@@ -48,7 +48,7 @@ type Teil = (&'static str, fn(&mut Ctx, &Arc<Gelaende>) -> Result<(), String>);
 /// (`--teil NAME`: only that one)
 fn alle(c: &mut Ctx, teile: &[Teil]) {
     let g = crate::app::munster_gelaende();
-    let nur = crate::teil();
+    let nur = crate::nur_teil();
     for (_, f) in teile.iter().filter(|t| nur.as_ref().is_none_or(|n| n == t.0)) {
         if let Err(e) = f(c, &g) {
             c.check(false, || e);
@@ -494,7 +494,7 @@ fn radar(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 /// what it finds on the whole area in four minutes: the same on Windows and Linux.  (A vehicle's radio goes by its number: it changes when app.rs
 /// puts others before it)
-const SUMME: u64 = 0x7F2C_24F5_BEE5_6E9A;
+const SUMME: u64 = 0xB8E3_2D37_F77B_3B29;
 
 fn uebung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = crate::t_munster::spiel(g)?;

@@ -81,3 +81,4 @@ let WANNE_MITTE = [0.0, 1.950, 0.0]
 let WANNE_HALB = [1.345, 1.150, 4.510]
 let TURM_MITTE = [0.0, 0.280, 0.250]
 let TURM_HALB = [0.400, 0.260, 0.680]
+let WASSER = {watet: 1.0}    // so tief (m) durch Wasser, ohne Vorbereitung (öffentliche Angabe)

@@ -1,0 +1,45 @@
+// (Munster) Die zwei Wracks des Kastenwagens (zivil_wrack.jfs).  Beschädigt steht die Schiebetür halb offen, ausgebrannt fast ganz.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let ZW = import("zivil_wrack.jfs")
+let M = import("kastenwagen_masse.jfs")
+let F = import("kastenwagen_form.jfs")
+let ka = import("kastenwagen_karosse.jfs")
+let inn = import("kastenwagen_innen.jfs")
+let fw = import("kastenwagen_fahrwerk.jfs")
+let ge = import("kastenwagen_gelenke.jfs")
+
+/// (die Batterie ist verbrannt)
+fn _unten(brand) {
+  let t = []
+  let add = fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) }
+  fw.unten(add)
+  inn.motor(add)
+  return brand ? W.ohne(t, ["wanne batterie"]) : t
+}
+/// (zivil_wrack dreht nur: die Schiebetür steht schon da, wo sie im Wrack steht)
+fn _am_wagen(brand) {
+  return fn(name) {
+    let t = ge.am_wagen(name)
+    let z = brand ? -1.020 : -0.560
+    if name == "laufwagen" { return W.bewegt(t, fn(m) { return m.move(0, 0, z) }) }
+    if name == "schiebetuer" { return W.bewegt(t, fn(m) { return m.move(-0.085, 0, z) }) }
+    return t
+  }
+}
+fn wrack(zustand) {
+  let H = M.INSASSEN
+  let brand = zustand != "beschaedigt"
+  // (das Holz des Ladebodens ist verbrannt: die Asche liegt auf dem Blech)
+  let L = M.LADEFLAECHE
+  let N = {GELENKE: M.GELENKE, ANTENNEN: M.ANTENNEN, ACHSEN_Z: M.ACHSEN_Z, ROLLEN_ART: M.ROLLEN_ART, ROLLE_R: M.ROLLE_R, ROLLE_Y: M.ROLLE_Y, SPUR_JE: M.SPUR_JE, INSASSEN: H, LADEFLAECHE: {boden: brand ? L.boden - 0.013 : L.boden, von: L.von, bis: L.bis}}
+  return ZW.wrack(zustand, {M: N, K: F.K, lack: "kastenwagen", teile: ka.teile, innen: inn.teile, unten: fn() { return _unten(brand) }, antenne: ka.antenne, am_wagen: _am_wagen(brand), laufrad: fw.laufrad, schwinge: fw.schwinge,
+    tueren: [{name: "tuer l", s: 1, b: 58.0, a: 44.0, glas: "scherben", fenster: F.FENSTER}, {name: "tuer r", s: -1, b: 0.0, a: 0.0, glas: "risse", fenster: F.FENSTER}],
+    andere: [{name: "motorhaube", b: 8.0, a: 30.0, schief: 1.5}, {name: "laufwagen", b: 0.0, a: 0.0}, {name: "schiebetuer", b: 0.0, a: 0.0}, {name: "hecktuer l", b: 0.0, a: 96.0}, {name: "hecktuer r", b: 74.0, a: 18.0}],
+    haube: "motorhaube", felge: 0.208,
+    scheibe: [0.42, 0.50], treffer: [[1, 1.060, -0.500, 0.012], [1, 1.240, -0.180, 0.010], [1, 1.520, -1.120, 0.012], [1, 0.850, 0.120, 0.011], [-1, 0.930, 0.900, 0.012], [-1, 1.560, -1.600, 0.012], [-1, 1.900, -2.350, 0.010]],
+    beulen: [[[0.72, 0.86, 2.55], 0.42, [-0.050, 0.015, -0.110]], [[0.98, 1.65, -2.10], 0.55, [-0.060, 0.0, 0.0]]],
+    ohne_b: ["wanne nebellampe", "wanne scheinwerfer leiste"], ohne_a: ["wanne trennwand scheibe", "wanne innenleuchte glas"], sitze: [[H[0], 0.480], [[-0.335, H[1][1], H[1][2]], 0.880]], boden: F.BODEN,
+    haengt: fn(m) { return m.rotate_x(0.9).rotate_z(-2.2).move(0, -0.032, 0) }, gesackt: fn(m) { return m.rotate_x(-0.3).rotate_z(0.4).move(0, -(M.ROLLE_R - 0.208), 0) }})
+}

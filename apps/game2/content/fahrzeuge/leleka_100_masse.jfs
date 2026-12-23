@@ -1,0 +1,25 @@
+// (Munster) Die Maße der kleinen Aufklärungsdrohne Leleka-100.  Sie wird nur angesehen: darum nur, was sie beschreibt, und ihre Gelenke.  Nur Zahlen, Texte und
+// Listen.  Der Bezug der Drohne (Gruppe rumpf): die Achse des Rumpfs unter dem Flügel, y nach oben, vorn +z, +x links.
+let NAME = "Leleka-100"
+let LAENGE = 1.17
+let SPANNWEITE = 1.98
+// vom Bauch bis zur Spitze der Antenne
+let HOEHE = 0.42
+
+// ---- wo ihr Bezug steht, wenn sie auf ihrer Startschiene liegt (Boden y = 0), wie weit die Schiene nach oben zeigt (Grad).  Schiene und Gerät sind eine eigene
+// Gruppe, start: ohne sie ist die Drohne allein.  WRACK: wo sie zerbrochen daneben liegt (x, z, Grad)
+let START = [0.0, 0.640, 0.0]
+let START_NEIGUNG = 14.0
+let WRACK = [1.42, 0.22, 31.0]
+
+// ---- was sich bewegt: der Propeller drückt ganz hinten; die Kamera: der ganze Bug dreht sich um seine Längsachse (schwenk), in seinem Schlitz neigt sich die
+// Kugel (0 nach vorn, 90 nach unten); die Querruder und die Ruder des V-Leitwerks: über 0 geht die Hinterkante nach unten
+let GELENKE = [
+  {name: "propeller", an: "rumpf", ort: [0.0, 0.016, -0.648], achse: [0, 0, 1], art: "dreh", von: 0, bis: 360, ruhe: 28, tempo: 2400},
+  {name: "kamera schwenk", an: "rumpf", ort: [0.0, 0.0, 0.345], achse: [0, 0, 1], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 60},
+  {name: "kamera neigung", an: "kamera schwenk", ort: [0.0, -0.018, 0.068], achse: [1, 0, 0], art: "dreh", von: -10, bis: 100, ruhe: 22, tempo: 60},
+  {name: "querruder links", an: "rumpf", ort: [0.462, 0.0589, -0.092], achse: [-0.99961, -0.01246, -0.02486], art: "dreh", von: -24, bis: 24, ruhe: 0, tempo: 90},
+  {name: "querruder rechts", an: "rumpf", ort: [-0.462, 0.0589, -0.092], achse: [-0.99961, 0.01246, 0.02486], art: "dreh", von: -24, bis: 24, ruhe: 0, tempo: 90},
+  {name: "ruder links", an: "rumpf", ort: [0.056, 0.0646, -0.5175], achse: [-0.7298, -0.65682, 0.18967], art: "dreh", von: -24, bis: 24, ruhe: 0, tempo: 90},
+  {name: "ruder rechts", an: "rumpf", ort: [-0.056, 0.0646, -0.5175], achse: [-0.7298, 0.65682, -0.18967], art: "dreh", von: -24, bis: 24, ruhe: 0, tempo: 90},
+]

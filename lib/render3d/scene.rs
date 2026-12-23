@@ -574,7 +574,7 @@ pub(crate) struct FrameSlot {
 
 /// instances, camera and sun of one scene of a Renderer
 pub struct Scene {
-    dev: Device,
+    pub(crate) dev: Device,
     pub(crate) counts: Arc<Counts>,
     pub(crate) slots: Vec<Slot>,
     free: Vec<u32>,
@@ -730,6 +730,9 @@ pub struct Scene {
     pub(crate) particles: Option<Particles>,
     /// (engine wave 1) smoke, dust and fire (smoke.rs): the room for it is made with the first emitter of a Puff that emits
     pub(crate) smoke: Option<alloc::boxed::Box<crate::smoke::SceneSmoke>>,
+    /// (GAME2, the river) water.rs
+    pub(crate) water: Option<alloc::boxed::Box<crate::water::SceneWater>>,
+    pub(crate) ripples: Vec<crate::water::Ripple>,
     smoke_set: crate::smoke::Settings,
     /// (GAME2 wave 1c) the terrain around the camera
     pub(crate) terrain: Option<alloc::boxed::Box<Terrain>>,
@@ -1008,6 +1011,8 @@ impl Scene {
             time: 0.0,
             particles: None,
             smoke: None,
+            water: None,
+            ripples: Vec::new(),
             smoke_set: crate::smoke::Settings::new(),
             terrain: None,
             skin: skin::SceneSkin::default(),
@@ -2866,6 +2871,15 @@ impl Scene {
                                          viewmodel: self.viewmodel.is_some(), cascades: &self.cascade_info, map: self.shadows.map_or(1, |s| s.size), stage: &f.stage };
             a.prepare(r, &fr)?;
         }
+        // (GAME2, the river) the water: the air's sky and light are settled
+        if let Some(w) = &mut self.water {
+            r.water_ready()?;
+            let mut block = self.camera.view_block(self.origin, depth);
+            block[51] *= self.lod_bias;
+            let fr = crate::water::Frame { ripples: &self.ripples, camera: &self.camera, origin: self.origin, time: self.time, exposure: self.exposure, sun: (self.sun.color, self.sun.direction), sky: self.look.sky,
+                                           block: &block, shift, before: self.temporal.before_now, size };
+            self.upload.bytes += w.prepare(r, slot, &fr)?;
+        }
         // (G7f) the blended instances' list: a block's vertices, none counted yet; (third review) their blocks' arguments: the
         // dispatch that makes them (0, 1, 1), their draw
         if self.blend_on {
@@ -3057,6 +3071,9 @@ impl Scene {
         }
         if let Some(p) = &mut self.smoke {
             p.submitted();
+        }
+        if let Some(w) = &mut self.water {
+            w.submitted();
         }
     }
 }
