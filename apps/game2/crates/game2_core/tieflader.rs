@@ -1127,6 +1127,8 @@ impl Gefecht {
         let ansage = self.ansage;
         self.anhaengen(sim, i, k);
         self.ansage = ansage;
+        // (they stand so: nobody has to lift anything over first)
+        self.einhaengen(sim, i, k, Vec3::ZERO, 0.0);
         // (its legs are up)
         let p = &mut self.panzer[k];
         for (g, w) in p.bau.gelenke.iter().zip(p.gelenke.iter_mut()).filter(|(g, _)| g.nutzen == crate::bauart::Nutzen::Stuetzrad) {

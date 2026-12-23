@@ -6020,9 +6020,11 @@ Rampen herunter: 6 s. Der Leopard ist nach 9 s oben und fährt dabei bis 15 Grad
 verzurrt gar nicht. Über die Heide (105 s, 14 m Höhenunterschied) neigt sich der Zug höchstens 4,2 Grad gegen den Boden. 68 Arten passen auf das Deck; zu lang sind
 der Brückenleger SPRAT (14,3 m) und der schwere Kranwagen (10,5 m).
 
-**Geprüft**: `tieflader` in 14 Teilen mit 149 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, fünfzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
+**Geprüft**: `tieflader` in 15 Teilen mit 158 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt; auf dem Hof unter allen Fahrzeugen
+ist der Zug vom ersten Takt an und nach dem Aufstellen aufgesattelt, seine Rampen haben Platz, voraus ist frei), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, sechzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
 erlaubt; Ketten, die nicht halten; eine Ladung ohne Gewicht; lose Ladung, die klebt; starre Achsen; ein Zug, den im Stand nichts hält; kein Schritttempo auf den Rampen; zu schwache
-Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
+Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken; ein Zug, der erst
+nach einer Sekunde aufgesattelt ist. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
 in drei Stellungen, Türen offen) und an allen vier Wracks; mit `teile=1` 73 596 Dreiecke die Zugmaschine, 28 220 der Tieflader.
 
 **Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren.

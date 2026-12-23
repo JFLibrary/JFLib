@@ -21,13 +21,13 @@ const DAHIN: [f64; 2] = [-60.0, 130.0];
 
 pub fn bilder(st: &mut Studio, foto: &mut Foto, dir: &str, masz: (u32, u32), m: Tageszeit, will: &dyn Fn(&str) -> bool) -> Result<u32, String> {
     let mut fehler = 0;
-    // ---- on the park, as it stands there from the beginning
+    // ---- on the park, as it stands there from the beginning (`auflieger`: also right after everything was put up again)
     let hof = st.s.gefecht.as_ref().and_then(|g| Some((g.panzer.iter().position(|p| p.bau.art == Art::SltMammut)?, g.panzer.iter().position(|p| p.bau.art == Art::SltTieflader)?)));
     let (zug, tief) = hof.ok_or("der SLT steht nicht auf dem Hof")?;
     let l = st.s.gefecht.as_ref().map(|g| g.panzer[zug].lage(&st.s.sim)).ok_or("gefecht")?;
     let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
-    foto(st, "slt_hof", a(-9.5, 3.4, -13.0), a(0.0, 1.7, 5.0), 55.0)?;
-    foto(st, "slt_hof_heck", a(11.0, 5.0, 31.0), a(0.0, 1.2, 9.0), 55.0)?;
+    foto(st, "slt_hof", a(9.5, 3.4, 13.0), a(0.0, 1.7, -5.0), 55.0)?;
+    foto(st, "slt_hof_heck", a(-11.0, 5.0, -31.0), a(0.0, 1.2, -9.0), 55.0)?;
     foto(st, "slt_hof_oben", a(-34.0, 24.0, 2.0), a(4.0, 0.0, 9.0), 60.0)?;
     if !st.s.gefecht.as_ref().is_some_and(|g| g.auflieger(zug) == Some(tief)) {
         return Err(String::from("der SLT auf dem Hof ist nicht aufgesattelt"));
@@ -44,7 +44,7 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, dir: &str, masz: (u32, u32), m: 
     if ["slt_leer", "slt_rampen", "slt_leuchte"].iter().any(|n| will(n)) {
         neu(st, heide(&gel, HIER, DAHIN, &[])?);
         let s = &st.s;
-        let (v, n) = ([am(s, ZUG, -7.4, 2.3, -10.5), am(s, ZUG, 0.0, 1.7, 1.5)], [am(s, TIEF, 7.0, 3.4, 12.5), am(s, TIEF, 0.0, 1.0, -1.0)]);
+        let (v, n) = ([am(s, ZUG, 7.4, 2.3, 10.5), am(s, ZUG, 0.0, 1.7, -1.5)], [am(s, TIEF, 7.0, 3.4, 12.5), am(s, TIEF, 0.0, 1.0, -1.0)]);
         let (seite, mitte) = (am(s, TIEF, 19.0, 3.0, -3.5), am(s, TIEF, 0.0, 1.6, -3.5));
         let (hals, sattel) = (am(s, TIEF, -5.5, 3.2, -4.8), am(s, TIEF, 0.0, 1.6, -7.5));
         foto(st, "slt_leer", v[0], v[1], 50.0)?;
@@ -54,7 +54,7 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, dir: &str, masz: (u32, u32), m: 
         // (the beacons on; they turn)
         st.s.tick(&Eingabe { nebel: true, ..ruhe() });
         lauf(&mut st.s, 40, &ruhe());
-        let (o, z) = (am(&st.s, ZUG, -2.6, 4.2, -6.6), am(&st.s, ZUG, 0.0, 3.3, -3.6));
+        let (o, z) = (am(&st.s, ZUG, 2.6, 4.2, 7.6), am(&st.s, ZUG, 0.0, 3.3, 3.6));
         foto(st, "slt_leuchte", o, z, 45.0)?;
         klappen(&mut st.s, true);
         lauf(&mut st.s, 60, &ruhe());
@@ -86,7 +86,7 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, dir: &str, masz: (u32, u32), m: 
         klappen(&mut st.s, false);
         lauf(&mut st.s, 60, &ruhe());
         let s = &st.s;
-        let v = [am(s, ZUG, -9.5, 3.0, -9.5), am(s, ZUG, 0.0, 1.9, 5.0), am(s, TIEF, 8.0, 3.4, 13.0), am(s, TIEF, 0.0, 1.8, -1.0), am(s, TIEF, 20.0, 3.4, -3.5), am(s, TIEF, 0.0, 1.9, -3.5)];
+        let v = [am(s, ZUG, 9.5, 3.0, 9.5), am(s, ZUG, 0.0, 1.9, -5.0), am(s, TIEF, 8.0, 3.4, 13.0), am(s, TIEF, 0.0, 1.8, -1.0), am(s, TIEF, 20.0, 3.4, -3.5), am(s, TIEF, 0.0, 1.9, -3.5)];
         let k = [am(s, TIEF, 3.4, 1.9, 5.6), am(s, TIEF, 1.2, 1.35, 3.2), am(s, TIEF, -3.0, 2.4, -6.3), am(s, TIEF, -1.1, 1.4, -4.0)];
         foto(st, "slt_beladen", v[0], v[1], 55.0)?;
         foto(st, "slt_beladen_heck", v[2], v[3], 50.0)?;
@@ -96,9 +96,9 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, dir: &str, masz: (u32, u32), m: 
         // (its seats as the game shows them, first standing, the driver's in the bend too)
         lauf(&mut st.s, 60 * 6, &Eingabe { vor: 1.0, seite: 0.05, ..ruhe() });
         lauf(&mut st.s, 60 * 5, &Eingabe { vor: 0.5, seite: 0.8, ..ruhe() });
-        let (o, z) = (am(&st.s, ZUG, 14.0, 9.0, 1.0), am(&st.s, ZUG, 1.5, 1.2, 6.0));
+        let (o, z) = (am(&st.s, ZUG, -15.0, 8.0, -6.0), am(&st.s, ZUG, 1.0, 1.2, -7.0));
         foto(st, "slt_kurve", o, z, 60.0)?;
-        let o = am(&st.s, ZUG, 6.0, 38.0, 8.0);
+        let o = am(&st.s, ZUG, 0.0, 32.0, -7.0);
         foto(st, "slt_kurve_oben", o + Vec3::new(0.0, 0.0, 6.0), o - Vec3::new(0.0, 38.0, 0.0), 55.0)?;
         for (name, platz) in [("slt_fahrer", 0), ("slt_aussen", 2)] {
             if !will(name) {
@@ -147,7 +147,7 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, dir: &str, masz: (u32, u32), m: 
     }
     // ---- two light ones, one behind the other
     if will("slt_zwei") {
-        let mut s = heide(&gel, HIER, DAHIN, &[(Art::Jeep, 6.0, 0.0), (Art::Hmmwv, 14.0, 0.0)])?;
+        let mut s = heide(&gel, HIER, DAHIN, &[(Art::Jeep, 6.0, 0.0), (Art::Hmmwv, 11.5, 0.0)])?;
         klappen(&mut s, true);
         hinauf(&mut s, LAST)?;
         // (it makes room for the second one)
@@ -171,7 +171,7 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, dir: &str, masz: (u32, u32), m: 
         lauf(&mut s, takte, &ruhe());
         neu(st, s);
         let s = &st.s;
-        let v = [am(s, ZUG, -8.2, 2.8, -10.0), am(s, ZUG, 0.0, 1.5, 2.0), am(s, TIEF, 7.5, 3.6, 12.0), am(s, TIEF, 0.0, 0.8, -1.0)];
+        let v = [am(s, ZUG, 8.2, 2.8, 10.0), am(s, ZUG, 0.0, 1.5, -2.0), am(s, TIEF, 7.5, 3.6, 12.0), am(s, TIEF, 0.0, 0.8, -1.0)];
         foto(st, name, v[0], v[1], 52.0)?;
         foto(st, &format!("{name}_heck"), v[2], v[3], 52.0)?;
     }

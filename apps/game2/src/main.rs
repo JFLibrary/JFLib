@@ -156,6 +156,7 @@ mod t_fluss_bilder;
 mod t_anhaenger;
 mod t_tieflader;
 mod t_tieflader_bilder;
+mod t_tieflader_hof;
 mod t_c5;
 mod t_drohnen_bilder;
 mod t_drohnenkisten;
@@ -349,7 +350,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "awacs" => t_awacs::run(&mut c),
             "luftlage" => t_awacs::run_luftlage(&mut c),
             "anhaenger" => t_anhaenger::run(&mut c),
-            "tieflader" => t_tieflader::run(&mut c),
+            "tieflader" => {
+                t_tieflader::run(&mut c);
+                t_tieflader_hof::run(&mut c);
+            }
             // (military wave 1) the home screen's choice, the places, the player's map
             "militaer" => t_militaer::run(&mut c),
             "schiessbahn" => t_schiessbahn::run(&mut c),
