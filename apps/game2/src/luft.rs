@@ -181,7 +181,13 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
         }
     }
     match wetter {
-        Wetter::Klar => {}
+        Wetter::Klar => {
+            // (the mist throws light into the streets' shade.  Since the river lies 7 m deeper the market has none of it, and the shade the user
+            // accepted was a third darker: the light is worked out for a place 1.5 m over the mist, as before)
+            if let (Ort::Stadt, Some(f)) = (ort, &l.luft.fog) {
+                l.luft.ground = f.base + 1.52;
+            }
+        }
         Wetter::Dunstig => {
             (l.luft.haze, l.luft.haze_height) = (6.5e-4, 500.0);
             (wolken.cover, wolken.shadow, wolken.sharpness) = (0.26, 0.3, 0.35);
