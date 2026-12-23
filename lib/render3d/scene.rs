@@ -39,7 +39,7 @@ use crate::smoke::{Emission, SmokeDetail};
 use crate::post::{Antialias, OUTLINE_BYTES, Outline};
 use crate::shadow::{self, CASCADES_MAX, Cascade, Shadows};
 use crate::store::{Use, give, give_all, take};
-use crate::terrain::{Terrain, TerrainDesc, TerrainInfo, TerrainSource, TerrainUpdate};
+use crate::terrain::{Terrain, TerrainCut, TerrainDesc, TerrainInfo, TerrainSource, TerrainUpdate};
 
 // (GAME2 wave 2a) skinning: a child of scene, it reads the slots
 #[path = "skin.rs"]
@@ -580,6 +580,8 @@ pub struct Scene {
     free: Vec<u32>,
     dirty: Vec<u32>,
     full_dirty: bool,
+    /// (GAME2, the region's woods) all of them only because the origin moved
+    full_moved: bool,
     pub(crate) lists: Vec<List>,
     /// the lists in the order of their draw records, and the runs of those records (Run)
     pub(crate) order: Vec<u32>,
@@ -731,6 +733,9 @@ pub struct Scene {
     /// (GAME2, the river) water.rs
     pub(crate) water: Option<alloc::boxed::Box<crate::water::SceneWater>>,
     pub(crate) ripples: Vec<crate::water::Ripple>,
+    /// (GAME2, the region) the larger sheets round it; those on their way up
+    pub(crate) water_far: Vec<Option<alloc::boxed::Box<crate::water::SceneWater>>>,
+    pub(crate) water_next: Vec<crate::water::Coming>,
     smoke_set: crate::smoke::Settings,
     /// (GAME2 wave 1c) the terrain around the camera
     pub(crate) terrain: Option<alloc::boxed::Box<Terrain>>,
@@ -899,6 +904,7 @@ impl Scene {
             free: Vec::new(),
             dirty: Vec::new(),
             full_dirty: false,
+            full_moved: false,
             lists: Vec::new(),
             order: Vec::new(),
             runs: Vec::new(),
@@ -1009,6 +1015,8 @@ impl Scene {
             particles: None,
             smoke: None,
             water: None,
+            water_far: Vec::new(),
+            water_next: Vec::new(),
             ripples: Vec::new(),
             smoke_set: crate::smoke::Settings::new(),
             terrain: None,
@@ -1177,7 +1185,7 @@ impl Scene {
                 }
             } else {
                 for &m in &r.mesh_log[from..] {
-                    self.mesh_changed(r, m as usize);
+                    self.mesh_changed(r, m as usize & !crate::VIEWS_ONLY);
                 }
             }
             self.seen_log = end;
@@ -1354,13 +1362,19 @@ impl Scene {
     fn mark_levels(&mut self, r: &Renderer) {
         if self.seen_log < r.mesh_log_at {
             self.full_dirty = true;
+            self.full_moved = false;
             return;
         }
         let log = &r.mesh_log[(self.seen_log - r.mesh_log_at) as usize..];
-        let mut meshes: Vec<u32> = log.iter().copied().filter(|&m| self.mesh_use.get(m as usize).is_some_and(|u| u.n > 0)).collect();
+        // (views alone do not change what an instance's record says)
+        let mut meshes: Vec<u32> = log.iter().copied().filter(|&m| m as usize & crate::VIEWS_ONLY == 0).filter(|&m| self.mesh_use.get(m as usize).is_some_and(|u| u.n > 0)).collect();
         meshes.sort_unstable();
         meshes.dedup();
-        if meshes.is_empty() || self.full_dirty {
+        if meshes.is_empty() {
+            return;
+        }
+        if self.full_dirty {
+            self.full_moved = false;
             return;
         }
         let of = |s: &Slot| s.live && meshes.binary_search(&(slot(s.mesh) as u32)).is_ok();
@@ -1508,6 +1522,12 @@ impl Scene {
         Ok(())
     }
 
+    /// every instance there is (without the viewmodel's), in the order of their places: what they are and where; e.g. to put the
+    /// same things somewhere else again
+    pub fn instances(&self) -> impl Iterator<Item = (InstanceId, Instance)> + '_ {
+        self.slots.iter().enumerate().filter(|(_, s)| s.live && !s.vm).map(|(i, s)| (InstanceId { slot: i as u32, era: s.era }, Instance { mesh: MeshId(s.mesh), material: MaterialId(s.material), transform: s.t }))
+    }
+
     /// instances alive
     pub fn len(&self) -> u32 {
         self.live
@@ -1636,6 +1656,8 @@ impl Scene {
     pub fn set_origin(&mut self, origin: [f64; 3]) {
         if origin != self.origin {
             self.origin = origin;
+            // (where things stand in the world is the same: the far shadows' casters are not looked through again)
+            self.full_moved |= !self.full_dirty;
             self.full_dirty = true;
             self.punctual_dirty = true;
             // (G7f) the particles die: their places are relative to it ((engine wave 1) the puffs live on: they keep the old one)
@@ -2524,6 +2546,7 @@ impl Scene {
         }
         self.dirty.clear();
         self.full_dirty = false;
+        self.full_moved = false;
         // (G5d) every slot counts as seen again
         self.reset_hidden = true;
         self.upload.full = true;
@@ -2586,7 +2609,18 @@ impl Scene {
     /// (GAME2 engine wave 1; prepare, before the changed slots go up) the casters that came, went or moved
     pub(crate) fn far_changes(&mut self, r: &Renderer) {
         let Some(mut f) = self.far.take() else { return };
-        let all = self.full_dirty || f.seen_gen != r.far_gen;
+        // (a mesh whose instances are all new is looked at with what is new: going through every instance took 10 ms in a land full of trees)
+        let all = self.full_dirty && !self.full_moved || f.seen_gen != r.far_gen && {
+            let n = r.far_gen.wrapping_sub(f.seen_gen);
+            n > r.far_log.len() as u64 || {
+                let mut meshes: Vec<u32> = r.far_log[r.far_log.len() - n as usize..].to_vec();
+                meshes.sort_unstable();
+                meshes.dedup();
+                let live: u64 = meshes.iter().map(|&m| self.mesh_use.get(m as usize).map_or(0, |u| u.n as u64)).sum();
+                let new = self.dirty.iter().filter(|&&i| { let s = &self.slots[i as usize]; s.live && meshes.binary_search(&(slot(s.mesh) as u32)).is_ok() }).count() as u64;
+                new < live
+            }
+        };
         f.seen_gen = r.far_gen;
         let place = |s: &Scene, i: usize| -> Option<[f32; 4]> {
             let q = &s.slots[i];
@@ -2633,6 +2667,7 @@ impl Scene {
         // the last prepare never reached a submission, or failed half way: what it sent is lost
         if self.sent {
             self.full_dirty = true;
+            self.full_moved = false;
             self.lists_dirty = true;
             self.punctual_dirty = true;
             r.resend_materials();
@@ -2777,7 +2812,7 @@ impl Scene {
             ([d.triplanar, d.normals], core::array::from_fn(|k| d.layers[k].map_or(first, |l| l.scale as f64)))
         });
         // (the look's pipelines its lists draw with: the renderer makes those it lacks)
-        let mut need = crate::look::Need { blend: self.blend_on, terrain: self.terrain.is_some(), ..Default::default() };
+        let mut need = crate::look::Need { blend: self.blend_on, terrain: self.terrain.is_some(), terrain_cut: self.terrain.as_ref().is_some_and(|t| t.cut.is_some()), ..Default::default() };
         for run in &self.runs {
             // (GAME2 wave 4b) impostors: their own pipeline
             if run.imp {
@@ -2816,6 +2851,11 @@ impl Scene {
             }
         }
         self.cpu_lap(&mut lap, "zeit");
+        // (GAME2, the region) sheets of water on their way up
+        if !self.water_next.is_empty() {
+            r.water_ready()?;
+            self.upload.bytes += self.water_coming(r)?;
+        }
         let f = &self.frames[slot];
         // (G5d) the cascades take the camera's detail levels; (G7f) with a viewmodel the world's depth takes 0 ..= 0.5
         let mut view = self.camera.view_block(self.origin, depth);
@@ -2856,13 +2896,17 @@ impl Scene {
             a.prepare(r, &fr)?;
         }
         // (GAME2, the river) the water: the air's sky and light are settled
-        if let Some(w) = &mut self.water {
+        if self.water.is_some() {
             r.water_ready()?;
             let mut block = self.camera.view_block(self.origin, depth);
             block[51] *= self.lod_bias;
             let fr = crate::water::Frame { ripples: &self.ripples, camera: &self.camera, origin: self.origin, time: self.time, exposure: self.exposure, sun: (self.sun.color, self.sun.direction), sky: self.look.sky,
                                            block: &block, shift, before: self.temporal.before_now, size };
-            self.upload.bytes += w.prepare(r, slot, &fr)?;
+            let mut hidden = None;
+            for w in self.water.iter_mut().chain(self.water_far.iter_mut().flatten()) {
+                self.upload.bytes += w.prepare(r, slot, &fr, hidden)?;
+                hidden = Some(w.area());
+            }
         }
         // (G7f) the blended instances' list: a block's vertices, none counted yet; (third review) their blocks' arguments: the
         // dispatch that makes them (0, 1, 1), their draw
@@ -2998,6 +3042,40 @@ impl Scene {
         Ok(())
     }
 
+    /// (GAME2, the region) where the terrain is not drawn from the next frame on (TerrainCut): squares other meshes stand in for (what lies wholly in
+    /// them costs nothing), boxes that are open.  None (at first): all of it is.  Invalid without a terrain and for more than a cut holds
+    pub fn set_terrain_cut(&mut self, cut: Option<&TerrainCut>) -> Result<()> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::set_terrain_cut: no terrain (set_terrain)")) };
+        if let Some(c) = cut {
+            c.check()?;
+        }
+        t.cut = cut.map(|c| alloc::boxed::Box::new(c.clone()));
+        Ok(())
+    }
+
+    /// (GAME2, the region) a paint for the terrain (ground_paint.rs): colours and what grows, for two squares of texels about the eye.  None: the layers
+    /// alone.  Nothing is painted at first (paint_ground, show_ground_paint).  Invalid without a terrain; set_terrain takes it away
+    pub fn set_ground_paint(&mut self, p: Option<&crate::ground_paint::GroundPaint>) -> Result<()> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::set_ground_paint: no terrain (set_terrain)")) };
+        let none = crate::ground_paint::GroundPaint { size: 1, ..crate::ground_paint::GroundPaint::new(64, [1.0; 2]) };
+        t.set_paint(crate::ground_paint::Paint::new(&self.dev, p.unwrap_or(&none))?);
+        self.terrain_gen += 1;
+        Ok(())
+    }
+
+    /// (GAME2, the region) texels of the paint's square `level` from the place `at` (times the square's spacing: world x, z) on, `size` of them, row by
+    /// row; they wrap round the square
+    pub fn paint_ground(&mut self, level: u32, at: [i64; 2], size: [u32; 2], texels: &[crate::ground_paint::GroundTexel]) -> Result<()> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::paint_ground: no terrain (set_terrain)")) };
+        t.paint.write(&self.dev, level, at, size, texels)
+    }
+
+    /// (GAME2, the region) which of a square's texels are whole: x0, z0, x1, z1 (the last two not with it), as paint_ground counts them; None: none
+    pub fn show_ground_paint(&mut self, level: u32, valid: Option<[i64; 4]>) -> Result<()> {
+        let Some(t) = &mut self.terrain else { return Err(GpuError::Invalid("Scene::show_ground_paint: no terrain (set_terrain)")) };
+        t.paint.show(level, valid)
+    }
+
     /// (GAME2 wave 1c) the terrain's description
     pub fn terrain(&self) -> Option<TerrainDesc> {
         self.terrain.as_ref().map(|t| t.desc)
@@ -3056,7 +3134,7 @@ impl Scene {
         if let Some(p) = &mut self.smoke {
             p.submitted();
         }
-        if let Some(w) = &mut self.water {
+        for w in self.water.iter_mut().chain(self.water_far.iter_mut().flatten()) {
             w.submitted();
         }
     }

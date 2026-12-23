@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers) · [water.rs](#render3dwaterrs)
+  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [ground_paint.rs](#render3dground_paintrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers) · [water.rs](#render3dwaterrs)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -23132,12 +23132,16 @@ FS_LOOK_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR
 FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR
 /// (L2) look.wgsl's coverage of the impostors alone (their pass before the lit one)
 FS_LOOK_IMPOSTOR_COVER_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR_COVER
+/// (GAME2, the region's woods) look.wgsl's coverage of MASK cards alone
+FS_LOOK_MASK_COVER_SPV: &[u32] = spv::FS_LOOK_MASK_COVER
 FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK
 FS_LOOK_SPLIT_SPV: &[u32] = spv::FS_LOOK_SPLIT
 FS_LOOK_SPLIT_MASK_SPV: &[u32] = spv::FS_LOOK_SPLIT_MASK
 FS_BLEND_LOOK_SPV: &[u32] = spv::FS_BLEND_LOOK
 FS_TERRAIN_LOOK_SPV: &[u32] = spv::FS_TERRAIN_LOOK
 FS_TERRAIN_LOOK_SPLIT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT
+FS_TERRAIN_LOOK_CUT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_CUT
+FS_TERRAIN_LOOK_SPLIT_CUT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT_CUT
 VS_HDR_SPV: &[u32] = spv::VS_HDR
 FS_AO_SPV: &[u32] = spv::FS_AO
 FS_AO_BLUR_SPV: &[u32] = spv::FS_AO_BLUR
@@ -23295,6 +23299,20 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`const fn new(bands: u32) -> Toon`**
   `bands` levels, hard steps, no rim
 
+- **`struct Leaves`**
+  (GAME2, the region's woods) the look of leaves on cards (MaterialDesc::leaves; scenes with look.wgsl's pipelines, the others draw them as any
+  material): both sides of a face are lit with the normal the mesh gives (a crown's outside, not the card's), the sun behind it shines through,
+  nothing shines.  Whole numbers in u darken: a card whose u runs from k to k + 1 (the texture repeats) has k steps less light, deep in a crown.
+  An impostor drawn with such a material takes its base colour as a tint (tints_impostor; others: none).  Made with `new`, changed field by field (it may
+  grow); the values go to the GPU in steps of 1/255
+  - `through: f32` -- 0 ..= 1: the share of the sun's light that goes through
+  - `step: f32` -- 0 ..= 1: how much darker each whole number in u is
+  - `tints_impostor: bool` -- an impostor its instance has become takes the base colour as a tint (false: its picture has that colour already)
+
+**`impl Leaves`**
+
+- **`const fn new(through: f32, step: f32) -> Leaves`**
+
 - **`struct MeshInfo`**
   where a mesh lies in the pools, and its bounding sphere in its own coordinates
   - `first_index: u32`
@@ -23349,6 +23367,7 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   - `toon: Option<Toon>` -- (G7f) the cartoon look in place of glTF's BRDF (None: PBR)
   - `detail: Option<look::Detail>` -- (GAME2 wave 2b) detail textures at a finer scale, fading with distance (look.rs Detail; drawn by scenes with look.wgsl's
     pipelines, which a renderer with such a material gives every scene)
+  - `leaves: Option<Leaves>` -- (GAME2, the region's woods) leaves on cards (None: a surface like any other).  Not together with `toon` (Invalid)
 
 **`impl MaterialDesc`**
 
@@ -23403,6 +23422,10 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   facing the camera with the pictures of the four directions around the view, lit like a mesh (its instance's material
   gives the lights' response, matte); its lists are MASK lists (the pictures' coverage).  remove_mesh takes the textures
   with it.  Invalid for a bake whose atlases do not hold frames \* size squared texels or whose sphere is not finite
+- **`fn add_impostor_levels(&mut self, b: &impostor::ImpostorBake, broad: f32, albedo: &TextureLevels, normal: &TextureLevels) -> Result<MeshId>`**
+  (GAME2, the region's woods) add_impostor with the levels of both atlases given (b's own texels are not looked at): made elsewhere, with as
+  much of a crown covered in each level as in the first, as blocks; `broad`: ImpostorBake::broad of the bake with its texels.  Both b.frames \* b.size texels a side, a class's size; the albedo sRGB, the
+  normals linear (else Invalid, as for what add_impostor and add_texture_levels do not take)
 - **`fn is_impostor(&self, mesh: MeshId) -> bool`**
   (GAME2 wave 4b) whether a mesh is an impostor (add_impostor)
 - **`fn remove_mesh(&mut self, id: MeshId) -> Result<()>`**
@@ -23425,6 +23448,9 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   elements at least): for a world that puts up all it draws at once and keeps it (game 2's training area), where growing
   by doubling left up to half of each empty.  Each that shrinks is made anew, what it holds copied on the GPU (ids, layers
   and places stay); what comes beyond the room grows it again as before.  -> bytes of GPU memory freed
+- **`fn trim_to(&mut self, vertices: u32, indices16: u32, indices32: u32) -> Result<u64>`**
+  (GAME2, the region) as trim, but the meshes' pools keep room for at least so many more vertices, 16-bit and 32-bit indices:
+  for a world that goes on streaming meshes.  A pool with less room than that stays as it is (reserve_meshes makes it)
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
   (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
@@ -23495,7 +23521,7 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   The first blended or double-sided material makes the pipelines they need
 - **`fn set_material(&mut self, id: MaterialId, m: &Material) -> Result<()>`**
   a row of the table; the next frame shows it.  A new alpha class moves the material's instances to the lists of
-  that class with their scenes' next prepare.  (G7f) The material stays blended, double-sided and cartoon as it was
+  that class with their scenes' next prepare.  (G7f) The material stays blended, double-sided, cartoon and of leaves as it was
   (set_material_desc changes those)
 - **`fn set_material_desc(&mut self, id: MaterialId, d: &MaterialDesc) -> Result<()>`**
   (G7f) a row of the table with glTF's BLEND and doubleSided; the next frame shows it.  A new alpha class or side
@@ -23963,6 +23989,45 @@ SkinnedFigure: from an anim pose).  upload draws such a node as any other, in it
   a primitive has none).  The nodes of `scene` (None: the file's) with a skin come back as figures.  Left out with a note: a
   primitive whose skin has more than SKIN_JOINTS_MAX joints.  Errors as add_skinned_mesh's
 
+### `render3d/ground_paint.rs`
+
+Source: [`lib/render3d/ground_paint.rs`](../../../lib/render3d/ground_paint.rs)
+
+```text
+ground_paint -- (GAME2, the region) what lies on a terrain beyond its four layers: a colour for each place about the eye, and what kind of growth it is
+for the plants (terrain.wgsl ground_at, look_terrain.wgsl, plants.wgsl).  Scene::set_ground_paint
+
+Two squares of texels that follow the eye, a fine and a coarse one (GroundPaint::spacing), each a texture that wraps: the texel of the place
+(i, k) times the spacing lies at (i, k) modulo the side.  The app works out what comes into a square when and where it likes (on other threads,
+a strip at a time), writes it (Scene::paint_ground) and says which rectangle is whole now (Scene::show_ground_paint); at its edge the paint
+fades into the coarser one, beyond that the layers stay as they are.
+
+The colour is what the ground looks like there on the whole: the layers' textures keep their pattern, their mean becomes that colour.
+```
+
+```rust
+/// the squares
+GROUND_LEVELS: usize = 2
+```
+
+- **`struct GroundPaint`**
+  a terrain's paint (Scene::set_ground_paint).  Made with `new`, changed field by field (it may grow)
+  - `size: u32` -- texels a side of each square (a power of two, 64 ..= 4096)
+  - `spacing: [f64; GROUND_LEVELS]` -- metres from texel to texel, the finer square first
+  - `far: [f32; 2]` -- between these distances from the eye (m) a place's `near` goes over into 1
+
+**`impl GroundPaint`**
+
+- **`const fn new(size: u32, spacing: [f64; GROUND_LEVELS]) -> GroundPaint`**
+
+- **`struct GroundTexel`**
+  a place's paint
+  - `color: [u8; 3]` -- the square root of the linear colour, in 255ths
+  - `share: u8` -- how much of it (0: the layers alone)
+  - `kind: u8` -- what grows there: a number below 32 (PlantKind::on), and how much of it (255: all)
+  - `grow: u8`
+  - `near: u8` -- how much of the colour one sees near by (what stands there covers the ground from afar, not from above it)
+
 ### `render3d/impostor.rs`
 
 Source: [`lib/render3d/impostor.rs`](../../../lib/render3d/impostor.rs)
@@ -24014,6 +24079,9 @@ Deterministic: + - * / and square roots in f32 and f64, the same bytes on every 
 
 - **`fn atlas(&self) -> u32`**
   the side of the atlases in texels
+- **`fn broad(&self) -> f32`**
+  (GAME2, the region's woods) how broad what it shows is at most, seen from any side (a share of the radius to each side of the middle, two
+  texels more; 1 for a bake without its texels): a tree is a post, not a ball, and an impostor's quad is no broader than that
 
 ```rust
 /// the most frames a side and texels a frame (an atlas of at most 2048 texels: render3d's largest class)
@@ -24504,6 +24572,8 @@ PLANT_PARTS_MAX: usize = 2
   - `shadow: Option<u32>` -- it casts into the first two cascades of the sun, with this level: with its parts without holes alone when it has such
     (None: no shadow)
   - `seed: u32` -- the hash's own number: another one, other places
+  - `on: u32` -- (GAME2, the region) where a terrain has a paint (Scene::set_ground_paint): a bit for each GroundTexel::kind it grows on (what is not
+    painted counts as kind 0)
 
 **`impl PlantKind`**
 
@@ -24928,6 +24998,9 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   a frame shows the old material: it goes up with prepare too)
 - **`fn set_mesh(&mut self, id: InstanceId, m: MeshId) -> Result<()>`**
   the instance's list of the new mesh, with the next prepare
+- **`fn instances(&self) -> impl Iterator<Item = (InstanceId, Instance)> + '_`**
+  every instance there is (without the viewmodel's), in the order of their places: what they are and where; e.g. to put the
+  same things somewhere else again
 - **`fn len(&self) -> u32`**
   instances alive
 - **`fn is_empty(&self) -> bool`**
@@ -25128,6 +25201,17 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   occlusion test's pyramid) and in the cascades of the sun.  Textures and buffers are made here (on the GPU: two texture
   arrays of texture_size() squared texels per level, 8 bytes each); None: no terrain.  Invalid for a description out of
   range (TerrainDesc's fields)
+- **`fn set_terrain_cut(&mut self, cut: Option<&TerrainCut>) -> Result<()>`**
+  (GAME2, the region) where the terrain is not drawn from the next frame on (TerrainCut): squares other meshes stand in for (what lies wholly in
+  them costs nothing), boxes that are open.  None (at first): all of it is.  Invalid without a terrain and for more than a cut holds
+- **`fn set_ground_paint(&mut self, p: Option<&crate::ground_paint::GroundPaint>) -> Result<()>`**
+  (GAME2, the region) a paint for the terrain (ground_paint.rs): colours and what grows, for two squares of texels about the eye.  None: the layers
+  alone.  Nothing is painted at first (paint_ground, show_ground_paint).  Invalid without a terrain; set_terrain takes it away
+- **`fn paint_ground(&mut self, level: u32, at: [i64; 2], size: [u32; 2], texels: &[crate::ground_paint::GroundTexel]) -> Result<()>`**
+  (GAME2, the region) texels of the paint's square `level` from the place `at` (times the square's spacing: world x, z) on, `size` of them, row by
+  row; they wrap round the square
+- **`fn show_ground_paint(&mut self, level: u32, valid: Option<[i64; 4]>) -> Result<()>`**
+  (GAME2, the region) which of a square's texels are whole: x0, z0, x1, z1 (the last two not with it), as paint_ground counts them; None: none
 - **`fn terrain(&self) -> Option<TerrainDesc>`**
   (GAME2 wave 1c) the terrain's description
 - **`fn update_terrain(&mut self, source: &dyn TerrainSource) -> Result<TerrainUpdate>`**
@@ -25605,6 +25689,23 @@ TERRAIN_BLOCK_MIN: u32 = 4
 
 - **`const fn new(material: MaterialId, scale: f32) -> TerrainLayer`**
 
+- **`struct TerrainCut`**
+  (GAME2, the region) where a terrain is not drawn (Scene::set_terrain_cut): squares of the land other meshes stand in for, and boxes that are
+  open, a tunnel's mouth.  Whatever asks for its heights goes on as before; shadows are still cast by what is open.  Drawn with look.wgsl's
+  pipelines (a scene with the picture of style 1); without one a terrain is drawn as if there were none of this
+  - `corner: [f64; 2]` -- the first square's corner (x, z), a square's edge (m), how many (x, z): at most 4096 of them
+  - `edge: f64`
+  - `size: [u32; 2]`
+  - `hidden: Vec<bool>` -- row by row (x runs first): it is hidden
+  - `keep: Vec<[f64; 4]>` -- at most two rectangles (x0, z0, x1, z1) where it is drawn all the same
+  - `holes: Vec<TerrainHole>` -- at most eight; the ones that count most first
+
+- **`struct TerrainHole`**
+  (GAME2, the region) a box in which a terrain's faces are left out
+  - `middle: [f64; 3]`
+  - `axes: [[f64; 3]; 3]` -- the ways its edges run (units, square to each other), half its lengths along them
+  - `half: [f64; 3]`
+
 - **`struct TerrainDesc`**
   a terrain (Scene::set_terrain).  Made with `new` and changed field by field (it may grow)
   - `origin: [f64; 3]` -- where sample (0, 0) of every level lies; heights add to its y
@@ -25803,6 +25904,12 @@ water -- (GAME2, the river) still and running water of a scene with air (docs/RE
   scene.set_water(Some(&w))?;
   each frame: scene.set_ripples(&[Ripple::new(at, 1.2, 0.8)])?;   what stirs it: hulls, wheels, shells, a rotor's wind
 
+(GAME2, the region) A land with many waters has them as sheets, one within the other: a fine map about the eye (with the ripples), a coarser and a
+larger one round it, and so on.  A sheet is made away from the frame and goes up in pieces:
+
+  let sheet = WaterSheet::new(&w, &kinds, &shares)?;      on any thread: the maps' bytes, the surface's pieces, their corners as high as the water runs
+  scene.set_water_sheet(0, Some(Arc::new(sheet)), false)?;   the old one stays until the new one is up; the ripples go on
+
 The surface is drawn over the finished picture of everything solid, before what is seen through (blended instances, smoke): a pass of its
 own that reads the depth buffer and a copy of the picture.  Only where there is water in the view does it cost anything.  The bed is the
 scene's own ground: how deep it lies the depth buffer says.  Nothing here says where a thing floats: that is the caller's.
@@ -25869,6 +25976,40 @@ The ripples are a field of cells around the eye that goes with it, stepped sixty
 - **`fn look_around(&mut self, height: &dyn Fn(f64, f64) -> f64, reach: f64)`**
   how high what stands around rises, from its height at a place (woods, houses, banks), out to `reach` metres: for every wet cell
 
+- **`struct WaterKind`**
+  (GAME2, the region) a kind of water: up to WATER_KINDS of them lie in one sheet, each cell a mixture
+  - `absorb: [f32; 3]` -- as WaterLook has them
+  - `body: [f32; 3]`
+  - `waves: f32` -- times WaterLook::waves, times WaterLook::wind
+  - `wind: f32`
+  - `swell: f32` -- long waves as well (a sea, a broad lake in the wind): 0 none, 1 a fresh breeze
+
+**`impl WaterKind`**
+
+- **`const fn of(l: &WaterLook) -> WaterKind`**
+  as the look says
+- **`const fn new(absorb: [f32; 3], body: [f32; 3]) -> WaterKind`**
+- **`const fn moving(self, waves: f32, wind: f32, swell: f32) -> WaterKind`**
+  how it moves
+
+```rust
+/// the kinds of water a sheet has, the most sheets a scene has
+WATER_KINDS: usize = 4
+WATER_SHEETS: usize = 4
+```
+
+- **`struct WaterSheet`**
+  (GAME2, the region) a map of water made ready for the GPU away from the frame (new works on any thread, one thing at a time)
+
+**`impl WaterSheet`**
+
+- **`fn new(w: &Water, kinds: &[WaterKind; WATER_KINDS], share: &[[u8; 4]]) -> Result<WaterSheet>`**
+  `share`: per cell how much of each kind it is (all 0: as the look says); empty: everywhere the look.  Invalid as Scene::set_water has it
+- **`fn area(&self) -> [f64; 4]`**
+  x0, z0, x1, z1
+- **`fn pieces(&self) -> usize`**
+  the surface's pieces; 0: it is dry everywhere
+
 - **`struct Ripple`**
   (GAME2, the river) something that stirs the water in this frame
   - `at: [f64; 2]` -- where (x, z)
@@ -25891,6 +26032,13 @@ RIPPLES_MAX: usize = 128
 - **`fn set_water(&mut self, w: Option<&Water>) -> Result<()>`**
   (GAME2, the river) the scene's water (Water), None (at first): none.  Its textures are made anew each time: for a water that stays.  The
   scene must have air when it is prepared (Scene::set_air), its depth attachment is sampled.  Invalid for values out of range
+- **`fn set_water_sheet(&mut self, k: usize, w: Option<Arc<WaterSheet>>, at_once: bool) -> Result<()>`**
+  (GAME2, the region) a map of the scene's waters made ready elsewhere (WaterSheet): number 0 is the finest, about the eye, with the ripples; 1 ..
+  WATER_SHEETS - 1 lie round it, each larger and coarser (what a finer one covers is not drawn twice).  The one that is there stays until the
+  new one is up: some 4 MB of it go with each frame's prepare, all at once with `at_once`.  The ripples go on.  None: it goes at once; without
+  number 0 none is drawn.  The scene must have air (Scene::set_air).  Invalid for a number out of range
+- **`fn water_sheets_coming(&self) -> usize`**
+  (GAME2, the region) sheets that are not up yet
 - **`fn has_water(&self) -> bool`**
 - **`fn set_water_look(&mut self, l: &WaterLook) -> Result<()>`**
   (GAME2, the river) how the water looks from the next frame on (its map stays).  Invalid without water or for values out of range

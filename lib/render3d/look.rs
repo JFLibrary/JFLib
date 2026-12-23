@@ -469,6 +469,8 @@ pub(crate) struct Need {
     /// (engine wave 1) the blended instances seen through the air
     pub blend_air: bool,
     pub terrain: bool,
+    /// (GAME2, the region) a terrain with a TerrainCut
+    pub terrain_cut: bool,
     /// (GAME2 wave 4b) impostors
     pub impostor: bool,
 }
@@ -679,6 +681,8 @@ pub(crate) struct Pipes {
     /// (engine wave 1) seen through the air (fs_blend_look_air)
     pub blend_air: Option<RenderPipeline>,
     pub terrain: Option<RenderPipeline>,
+    /// (GAME2, the region) with a TerrainCut (fs_terrain_look_cut, fs_terrain_look_split_cut)
+    pub terrain_cut: Option<RenderPipeline>,
     /// (GAME2 wave 4b) impostors (fs_look_impostor, fs_look_split_impostor)
     pub impostor: Option<RenderPipeline>,
     /// (L2) the impostors in two passes: their coverage into the depth buffer alone (fs_look_impostor_cover, no colour written), then the
@@ -686,6 +690,9 @@ pub(crate) struct Pipes {
     /// shaded once, not once for every impostor drawn over it, and the picture is the same (hdr.rs, the camera's two phases)
     pub impostor_cover: Option<RenderPipeline>,
     pub impostor_lit: Option<RenderPipeline>,
+    /// (GAME2, the region's woods) the same for MASK lists, [double-sided][mirrored]: their coverage (fs_look_mask_cover), their light where the
+    /// depth is the one written
+    pub mask_cover: [[Option<[RenderPipeline; 2]>; 2]; 2],
 }
 
 /// the renderer's: the detail table (a row per material slot), the pipelines of the variants, the HDR passes'
@@ -726,9 +733,13 @@ pub(crate) struct Modules {
     pub vs_terrain: ShaderModule,
     pub fs_terrain_look: ShaderModule,
     pub fs_terrain_look_split: ShaderModule,
+    /// (GAME2, the region) fs_terrain_look_cut, fs_terrain_look_split_cut
+    pub fs_terrain_cut: [ShaderModule; 2],
     pub hdr: [ShaderModule; 10],
     /// (GAME2 wave 4b) fs_look_impostor, fs_look_split_impostor, (L2) fs_look_impostor_cover
     pub imp: [ShaderModule; 3],
+    /// (GAME2, the region's woods) fs_look_mask_cover
+    pub mask_cover: ShaderModule,
 }
 
 /// hdr.wgsl's entry points in the order of Modules::hdr
@@ -747,9 +758,11 @@ fn modules(dev: &Device) -> Result<Modules> {
         vs_terrain: m(crate::VS_TERRAIN_SPV)?,
         fs_terrain_look: m(crate::FS_TERRAIN_LOOK_SPV)?,
         fs_terrain_look_split: m(crate::FS_TERRAIN_LOOK_SPLIT_SPV)?,
+        fs_terrain_cut: [m(crate::FS_TERRAIN_LOOK_CUT_SPV)?, m(crate::FS_TERRAIN_LOOK_SPLIT_CUT_SPV)?],
         hdr: [m(crate::VS_HDR_SPV)?, m(crate::FS_AO_SPV)?, m(crate::FS_AO_BLUR_SPV)?, m(crate::FS_COMPOSE_SPV)?, m(crate::FS_DOWN0_SPV)?, m(crate::FS_DOWN_SPV)?,
               m(crate::FS_UP_SPV)?, m(crate::FS_FINAL_SPV)?, m(crate::CS_HISTOGRAM_SPV)?, m(crate::CS_EXPOSURE_SPV)?],
         imp: [m(crate::FS_LOOK_IMPOSTOR_SPV)?, m(crate::FS_LOOK_SPLIT_IMPOSTOR_SPV)?, m(crate::FS_LOOK_IMPOSTOR_COVER_SPV)?],
+        mask_cover: m(crate::FS_LOOK_MASK_COVER_SPV)?,
     })
 }
 
@@ -765,10 +778,12 @@ fn modules(dev: &Device) -> Result<Modules> {
         fs_look_split_mask: l.clone(),
         fs_blend_look: l.clone(),
         fs_blend_look_air: l.clone(),
-        imp: [l.clone(), l.clone(), l],
+        imp: [l.clone(), l.clone(), l.clone()],
+        mask_cover: l,
         vs_terrain: t.clone(),
         fs_terrain_look: t.clone(),
-        fs_terrain_look_split: t,
+        fs_terrain_look_split: t.clone(),
+        fs_terrain_cut: [t.clone(), t],
         hdr: [h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h],
     })
 }
@@ -927,12 +942,13 @@ impl Renderer {
             todo.blend = todo.blend && p.blend.is_none();
             todo.blend_air = todo.blend_air && p.blend_air.is_none();
             todo.terrain = todo.terrain && p.terrain.is_none();
+            todo.terrain_cut = todo.terrain_cut && p.terrain_cut.is_none();
             todo.impostor = todo.impostor && p.impostor.is_none();
         }
-        if !todo.blend && !todo.blend_air && !todo.terrain && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
+        if !todo.blend && !todo.blend_air && !todo.terrain && !todo.terrain_cut && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
             return Ok(());
         }
-        if todo.terrain {
+        if todo.terrain || todo.terrain_cut {
             self.terrain_pipelines()?;
         }
         let m = self.look.modules.as_deref().ok_or(GpuError::Invalid("look: no modules"))?;
@@ -972,6 +988,35 @@ impl Renderer {
                 }
             }
         }
+        // (GAME2, the region's woods) MASK lists in two passes
+        let mut mask_cover: [[Option<[RenderPipeline; 2]>; 2]; 2] = Default::default();
+        for (i, slot) in mask_cover.iter_mut().flatten().enumerate() {
+            let (d, k) = (i / 2, i % 2);
+            if !todo.main[d][1][k] {
+                continue;
+            }
+            let made = |fragment: ShaderStage, targets: &[ColorTarget], depth: DepthState| dev.create_render_pipeline(&RenderPipelineDesc {
+                layout: &self.draw_pl,
+                vertex: ShaderStage::new(&self.md.vs, "vs"),
+                fragment: Some(fragment),
+                buffers: &[],
+                topology: Topology::Triangles,
+                cull: if d == 1 { Cull::None } else { Cull::Back },
+                front_cw: k == 1,
+                targets,
+                depth: Some(depth),
+            });
+            let silent: Vec<ColorTarget> = targets.iter().map(|t| ColorTarget { write_mask: 0, ..*t }).collect();
+            let mut constants = Vec::new();
+            if d == 1 {
+                constants.push(Constant { id: 1, value: 1.0 });
+            }
+            if enc {
+                constants.push(Constant { id: 0, value: 1.0 });
+            }
+            *slot = Some([made(ShaderStage::new(&m.mask_cover, "fs_look_mask_cover"), &silent, DepthState { format: Format::Depth32Float, write: true, compare: Compare::Greater })?,
+                          made(ShaderStage { module: fs_mask, entry: entry_mask, constants: &constants }, targets, DepthState { format: Format::Depth32Float, write: false, compare: Compare::Equal })?]);
+        }
         // the blended instances (premultiplied, the depth tested and not written); Split's are never drawn (Hdr's draw them)
         let benc: &[Constant] = if enc { &[Constant { id: 0, value: 1.0 }] } else { &[] };
         let blended = |want: bool, module: &ShaderModule, entry: &'static str| -> Result<Option<RenderPipeline>> {
@@ -992,10 +1037,11 @@ impl Renderer {
         };
         let blend = blended(todo.blend, &m.fs_blend_look, "fs_blend_look")?;
         let blend_air = blended(todo.blend_air, &m.fs_blend_look_air, "fs_blend_look_air")?;
-        let terrain = match (&self.terrain, todo.terrain) {
+        let terrain = |want: bool, cut: bool| -> Result<Option<RenderPipeline>> { Ok(match (&self.terrain, want) {
             (Some(t), true) => {
                 let tl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&t.layout, &self.textures.layout, &self.shadow.layout], push_constants: 4 })?;
                 let (module, entry) = if v == Variant::Split { (&m.fs_terrain_look_split, "fs_terrain_look_split") } else { (&m.fs_terrain_look, "fs_terrain_look") };
+                let (module, entry) = if !cut { (module, entry) } else if v == Variant::Split { (&m.fs_terrain_cut[1], "fs_terrain_look_split_cut") } else { (&m.fs_terrain_cut[0], "fs_terrain_look_cut") };
                 let tenc: &[Constant] = if enc { &[Constant { id: 0, value: 1.0 }] } else { &[] };
                 Some(dev.create_render_pipeline(&RenderPipelineDesc {
                     layout: &tl,
@@ -1010,7 +1056,8 @@ impl Renderer {
                 })?)
             }
             _ => None,
-        };
+        }) };
+        let (terrain, terrain_cut) = (terrain(todo.terrain, false)?, terrain(todo.terrain_cut, true)?);
         // (GAME2 wave 4b) impostors: both faces, look.wgsl's fragment shader of the variant
         let impostor = if !todo.impostor {
             None
@@ -1055,6 +1102,11 @@ impl Renderer {
                 }
             }
         }
+        for (i, made) in mask_cover.into_iter().flatten().enumerate() {
+            if made.is_some() {
+                p.mask_cover[i / 2][i % 2] = made;
+            }
+        }
         if blend.is_some() {
             p.blend = blend;
         }
@@ -1063,6 +1115,9 @@ impl Renderer {
         }
         if terrain.is_some() {
             p.terrain = terrain;
+        }
+        if terrain_cut.is_some() {
+            p.terrain_cut = terrain_cut;
         }
         Ok(())
     }

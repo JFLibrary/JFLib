@@ -39,6 +39,8 @@ struct PlantKind {
     patches: vec4f,
     // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1), zw: the ground's heights it grows between (relative to the origin)
     foot: vec4f,
+    // (GAME2, the region) x: a bit for each kind of the ground's paint it grows on
+    on: vec4u,
 }
 
 struct PlantsU {
@@ -218,6 +220,33 @@ fn plant_ground_color(weights: vec4f) -> vec3f {
     return c / max(w.x + w.y + w.z + w.w, 1e-6);
 }
 
+// (GAME2, the region) the paint at a place (ground_paint.rs): its texel's colour (times its share, the share); what grows there, how much of it
+struct PlantPaint {
+    color: vec4f,
+    kind: u32,
+    grow: f32,
+}
+
+fn plant_paint(p: vec2f) -> PlantPaint {
+    var out: PlantPaint;
+    out.color = vec4f(0.0);
+    out.kind = 0u;
+    out.grow = 1.0;
+    let mask = i32(terrain.paint_more.x) - 1;
+    for (var k = 0u; k < 2u; k++) {
+        let g = ground_at(k, p);
+        if g.z > 0.0 {
+            let t = vec2i(floor(g.xy + 0.5)) & vec2i(mask);
+            out.color = textureLoad(ground_color, t, i32(k), 0);
+            let w = textureLoad(ground_what, t, i32(k), 0);
+            out.kind = u32(w.x * 255.0 + 0.5);
+            out.grow = w.y;
+            break;
+        }
+    }
+    return out;
+}
+
 // ---------------------------------------------------------------- the wind
 
 // where the tip of a plant at p (relative to the origin) goes: along the wind, further in a gust; gusts of some 20 m and swirls of
@@ -338,8 +367,12 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     if distance(xz, eye.xz) >= gone {
         return;
     }
-    // whether it grows: the mask, its patches, the ground's layers and slope
-    var grows = kind.place.w;
+    // whether it grows: the paint, the mask, its patches, the ground's layers and slope
+    let paint = plant_paint(xz);
+    if ((kind.on.x >> min(paint.kind, 31u)) & 1u) == 0u {
+        return;
+    }
+    var grows = kind.place.w * paint.grow;
     var trodden = 0.0;
     if pf.mask.z > 0.0 {
         let uv = (xz - pf.mask.xy) * pf.mask.zw;
@@ -392,7 +425,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     let seen = clamp((gone - d) / (0.25 * gone), 0.0, 1.0);
     let out_there = clamp((d - kind.place.y) / max(kind.place.z - kind.place.y, 1e-3), 0.0, 1.0);
     // (at the edge of what it likes it stays smaller, down to nothing: the land under it moves a little as the camera comes near)
-    let likes = clamp((grows - luck) / max(kind.place.w, 1e-3), 0.0, 1.0);
+    let likes = clamp((grows - luck) / max(kind.place.w * paint.grow, 1e-3), 0.0, 1.0);
     let scale = mix(kind.size.x, kind.size.y, plant_low(h2)) * mix(1.0, kind.size.z, out_there) * min(0.55 + 0.9 * likes, 1.0) * min(16.0 * likes, 1.0)
         * seen * seen * (3.0 - 2.0 * seen) * select(1.0, clear, near > 0.0);
     let radius = kind.patches.z * scale + 0.5 * kind.tint0.w;
@@ -419,8 +452,15 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     let drift = plant_noise(vec2f(at) * (spacing * (1.0 / 11.0)), seed + 10u);
     let h3 = plant_hash(at, seed + 4u);
     let tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0));
+    var soil = plant_ground_color(ground.weights);
+    if paint.color.w > 0.004 {
+        let root = paint.color.xyz / paint.color.w;
+        let weights = ground.weights / max(dot(ground.weights, vec4f(1.0)), 1e-3);
+        let mean = terrain.mean[0].xyz * weights.x + terrain.mean[1].xyz * weights.y + terrain.mean[2].xyz * weights.z + terrain.mean[3].xyz * weights.w;
+        soil = mix(soil, soil * min(root * root / max(mean, vec3f(0.004)), vec3f(12.0)), paint.color.w);
+    }
     // (colours above 1 fit too: an eighth of them, their roots in 8 bits)
-    out.ground = pack4x8unorm(vec4f(sqrt(clamp(plant_ground_color(ground.weights), vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
+    out.ground = pack4x8unorm(vec4f(sqrt(clamp(soil, vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
     // ((far_shadow.rs) how much of the sun the hills and woods beyond the cascades leave it, once for all of it)
     out.state = pack2x16unorm(vec2f(about, 1.0 - clamp(far_dark(pos, normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y))), 0.0, 1.0)));
     out.clear = cloud_shadow(pos);

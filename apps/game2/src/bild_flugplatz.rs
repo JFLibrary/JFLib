@@ -304,8 +304,11 @@ pub fn neu(r: &mut Renderer, s: &mut Scene, beton: MaterialId) -> gpu::Result<Te
 
 impl Teile {
     pub fn setzen(&self, s: &mut Scene, auge: Vec3) -> gpu::Result<()> {
+        // (a region's second airfield: the lamps shine at the one that is near)
+        let ost = Vec3::new(flugplatz::platz(auge.x), 0.0, 0.0);
         for g in &self.gleit {
-            let d = auge - g.ort;
+            let ort = g.ort + ost;
+            let d = auge - ort;
             // (they look to where one comes from, a little to both sides)
             let vorn = d.z * g.von;
             let seen = vorn > 4.0 && d.x.abs() < 0.9 * vorn;
@@ -314,7 +317,7 @@ impl Teile {
             let gross = (1.0 + d.length() / 420.0).min(9.0) as f32;
             for (k, id) in g.paar.iter().enumerate() {
                 let an = seen && (k == 0) == (hoch > g.winkel);
-                s.set_transform(*id, &if an { Transform { pos: [g.ort.x, g.ort.y, g.ort.z], rot: [0.0, 0.0, 0.0, 1.0], scale: [gross; 3] } } else { UNTEN })?;
+                s.set_transform(*id, &if an { Transform { pos: [ort.x, ort.y, ort.z], rot: [0.0, 0.0, 0.0, 1.0], scale: [gross; 3] } } else { UNTEN })?;
             }
         }
         Ok(())

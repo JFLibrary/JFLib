@@ -1,0 +1,67 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (the region) a town's barracks taken: the display, the flag, the corner's map outside the training area, the land's map with who holds what; back
+# on the home screen the round goes on, and one begins at the barracks one took
+click "Militär"
+wait 600
+click "Landstrich"
+wait 100
+size 1600 900
+click "Starten"
+wait 9000
+cmd 110 0
+wait 3000
+shot build/landkaserne_1.png
+cmd 110 1
+wait 500
+shot build/landkaserne_2.png
+cmd 110 2
+wait 2500
+shot build/landkaserne_3.png
+key m
+wait 800
+shot build/landkaserne_karte.png
+key plus
+wait 4000
+shot build/landkaserne_karte_nah.png
+key m
+wait 200
+cmd 110 3
+wait 2500
+shot build/landkaserne_panzer.png
+cmd 110 4
+wait 4000
+shot build/landkaserne_bruecke.png
+key esc
+wait 300
+click "Militär-Menü"
+wait 800
+expect "Neue Runde" exists
+shot build/landkaserne_wahl.png
+size 1280 720
+wait 100
+shot build/landkaserne_wahl_1280.png
+size 1600 900
+wait 100
+# the last row of the list: one's own barracks, and begun there; the land is still there
+expect "Eigene Kaserne" missing
+click 1260,615
+wait 200
+shot build/landkaserne_wahl_dort.png
+click "Starten"
+wait 5000
+shot build/landkaserne_dort.png
+key esc
+wait 300
+click "Militär-Menü"
+wait 800
+click "Neue Runde"
+wait 300
+expect "Neue Runde" missing
+expect "Eigene Kaserne" exists
+expect text:"Das Land ist noch da: Es beginnt sofort." exists
+click "Kaserne Ost"
+wait 100
+click "Starten"
+wait 5000
+shot build/landkaserne_ost.png

@@ -548,8 +548,8 @@ impl Gefecht {
         let von = l.transform_point(r.rel.pos) + vf * r.seit;
         let mit = vf + l.rot.rotate((r.rel.pos - alt.pos) * (1.0 / DT));
         let unter = |x: f64, z: f64| {
-            if self.luftraum.is_some() && flugplatz::draussen(x, z) {
-                return crate::munster::fern(x, z);
+            if let Some(r) = self.luftraum.filter(|_| flugplatz::draussen(x, z)) {
+                return r.land.map_or_else(|| crate::munster::fern(None, x, z), |l| crate::land_boden::fest(l, x, z));
             }
             let filter = Filter::mask(EBENE_WELT);
             sim.world().ray_cast(Vec3::new(x, von.y, z), -Vec3::Y, 9000.0, &filter).map_or(0.0, |(_, h)| h.point.y)
@@ -560,7 +560,7 @@ impl Gefecht {
         let grund = unter(p.x, p.z);
         let (p, tempo) = fallweg(von, mit, v.ladung.masse, grund + hoch);
         let rand = crate::munster::HALB - 30.0;
-        Some(Vorschau { ort: Vec3::new(p.x, grund, p.z), tempo, drin: self.luftraum.is_none() || p.x.abs().max(p.z.abs()) < rand })
+        Some(Vorschau { ort: Vec3::new(p.x, grund, p.z), tempo, drin: self.luftraum.is_none_or(|r| r.land.is_some_and(|_| crate::land_boden::im_land(p.x, p.z, 60.0))) || (p.x - flugplatz::platz(p.x)).abs().max(p.z.abs()) < rand })
     }
 }
 

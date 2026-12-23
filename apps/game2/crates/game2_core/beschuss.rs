@@ -40,6 +40,8 @@ pub struct Ziel {
     pub geparkt: bool,
     /// flares and foil hang behind it: a radar loses it for a moment
     pub stoert: bool,
+    /// (a region) the land they are all in
+    pub land: Option<crate::flugplatz::Land>,
 }
 
 /// the first thing on a ray
@@ -144,6 +146,13 @@ impl Ziel {
 /// the first thing a ray meets within `weit`; `ohne`: a tank it does not see (its own)
 pub fn strahl(sim: &Simulation, ziele: &[Ziel], ohne: Option<usize>, o: Vec3, d: Vec3, weit: f64) -> Option<Treff> {
     let mut best = sim.world().ray_cast(o, d, weit, &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO)).map(|(k, h)| Treff { t: h.t, ort: h.point, normal: h.normal, koerper: Some(k), panzer: None });
+    // (a region: beyond the tiles of solid ground its land and its houses are there by their heights: land_boden.rs)
+    if let Some(l) = ziele.first().and_then(|z| z.land) {
+        let bis = best.map_or(weit, |b| b.t);
+        if let Some((t, n)) = crate::land_boden::strahl(l, o, d, bis).filter(|x| x.0 < 0.97 * bis - 0.6 || best.is_none()) {
+            best = Some(Treff { t, ort: o + d * t, normal: n, koerper: None, panzer: None });
+        }
+    }
     for (i, z) in ziele.iter().enumerate().filter(|(i, _)| Some(*i) != ohne) {
         if let Some((t, n)) = z.strahl(o, d) {
             if t <= weit && best.is_none_or(|b| t < b.t) {

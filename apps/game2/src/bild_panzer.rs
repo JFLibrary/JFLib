@@ -553,7 +553,7 @@ impl Teile {
         }
         let mut mip: Vec<[Vec<usize>; 3]> = (0..Art::ALLE.len()).map(|_| Default::default()).collect();
         // every kind that is there, its two wrecks after it
-        let da: Vec<Art> = Art::ALLE.into_iter().filter(|a| welt.hat_munster(a.datei())).collect();
+        let da: Vec<Art> = Art::ALLE.into_iter().filter(|a| crate::leicht(*a) && welt.hat_munster(a.datei())).collect();
         let mut namen: Vec<(usize, usize, String)> = Vec::new();
         for a in &da {
             for (k, n) in ["", "_wrack1", "_wrack2"].into_iter().enumerate() {

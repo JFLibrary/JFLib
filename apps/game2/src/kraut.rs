@@ -244,7 +244,12 @@ impl Maske {
     }
 
     pub fn anfangs(&self, s: &mut Scene) -> gpu::Result<()> {
-        s.set_plant_mask(Some(&PlantMask::new([-HALB, -HALB], 1.0, self.n as u32, self.n as u32, &self.d)))
+        self.anfangs_bei(s, 0.0)
+    }
+
+    /// (the region) the mask with its middle so far in the east
+    pub fn anfangs_bei(&self, s: &mut Scene, ost: f64) -> gpu::Result<()> {
+        s.set_plant_mask(Some(&PlantMask::new([ost - HALB, -HALB], 1.0, self.n as u32, self.n as u32, &self.d)))
     }
 
     /// what changed since the last time, into the scene

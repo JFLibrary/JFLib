@@ -27,6 +27,7 @@ game.workspace = true
 anim.workspace = true
 # the game's logic without a GPU (tick, story, places, gait, saves)
 game2_core = { path = "crates/game2_core" }
+landstrich = { path = "crates/landstrich" }
 # drawing: render3d in a ui.gpu_view, the cells through game_render3d, the figure, the car and the workshop through gltf
 game_render3d.workspace = true
 render3d.workspace = true

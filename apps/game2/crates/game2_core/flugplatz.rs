@@ -76,18 +76,45 @@ pub fn flaechen() -> [[f64; 4]; 11] {
     ]
 }
 
+/// (the region, landstrich) its second airfield is this one again, so much farther east with everything round it
+pub const OST: f64 = landstrich::OST as f64;
+
+/// how far east the middle of the airfield lies whose map a place belongs to (nothing else ever comes that far)
+pub fn platz(x: f64) -> f64 {
+    if x > 0.5 * OST { OST } else { 0.0 }
+}
+
+/// a region that is flown over: made once, kept as long as the program runs
+#[derive(Clone, Copy)]
+pub struct Land(pub &'static landstrich::Landstrich);
+
+impl PartialEq for Land {
+    fn eq(&self, o: &Land) -> bool {
+        core::ptr::eq(self.0, o.0)
+    }
+}
+
+impl core::fmt::Debug for Land {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "Land({})", self.0.seed)
+    }
+}
+
 pub fn beton(x: f64, z: f64) -> bool {
+    let x = x - platz(x);
     // (far from it first: the whole map asks)
     x < SCHWER[2] && x > WENDEN[0][0] && flaechen().iter().any(|f| x > f[0] && x < f[2] && z > f[1] && z < f[3])
 }
 
 /// inside one of the hangars
 pub fn halle(x: f64, z: f64) -> bool {
+    let x = x - platz(x);
     HANGARS.iter().any(|h| (x - h[0]).abs() < 14.0 && (z - h[1]).abs() < 18.0)
 }
 
 /// how far beyond an end of the runway a place is (m), how far beside its line
 fn achse(x: f64, z: f64) -> (f64, f64) {
+    let x = x - platz(x);
     ((BAHN_Z[0] - z).max(z - BAHN_Z[1]), (x - BAHN_X).abs())
 }
 
@@ -103,6 +130,7 @@ pub fn einflug(x: f64, z: f64, h: f64) -> f64 {
 
 /// no tree stands there: beside the runway, in line with it, round the apron
 pub fn frei(x: f64, z: f64) -> bool {
+    let x = x - platz(x);
     let (vor, quer) = achse(x, z);
     if vor > 0.0 {
         // (where the largest wings turn at the runway's end)
@@ -124,9 +152,35 @@ pub struct Luftraum {
     pub weit: f64,
     pub umkehr: f64,
     pub decke: f64,
+    /// over a region its bounds are the edge, not a circle
+    pub land: Option<Land>,
 }
 
-pub const LUFTRAUM: Luftraum = Luftraum { weit: 13_500.0, umkehr: 10_500.0, decke: 6_500.0 };
+/// so far before a region's edge a jet begins to turn back, so far it may come at most (m inside)
+const LANDRAND: [f64; 2] = [2600.0, 300.0];
+
+impl Luftraum {
+    pub fn ueber(land: Option<Land>) -> Luftraum {
+        Luftraum { land, ..LUFTRAUM }
+    }
+
+    /// how urgently one has to turn back (0: not at all .. 1: at once), and where to (along the ground, not a unit)
+    pub fn rand(&self, p: Vec3) -> (f64, Vec3) {
+        if self.land.is_none() {
+            let d = Vec3::new(p.x, 0.0, p.z);
+            let weit = d.length();
+            return (if weit > self.umkehr { stufe(self.umkehr, self.weit, weit).max(1e-6) } else { 0.0 }, Vec3::new(-d.x, 0.0, -d.z));
+        }
+        let (x0, x1, z0, z1) = (landstrich::X0 as f64, landstrich::X1 as f64, landstrich::Z0 as f64, landstrich::Z1 as f64);
+        let innen = (p.x - x0).min(x1 - p.x).min(p.z - z0).min(z1 - p.z);
+        let k = if innen < LANDRAND[0] { stufe(LANDRAND[0], LANDRAND[1], innen).max(1e-6) } else { 0.0 };
+        // (to the nearest place well inside)
+        let ziel = |v: f64, a: f64, b: f64| v.clamp(a + 9000.0, b - 9000.0) - v;
+        (k, Vec3::new(ziel(p.x, x0, x1), 0.0, ziel(p.z, z0, z1)))
+    }
+}
+
+pub const LUFTRAUM: Luftraum = Luftraum { weit: 13_500.0, umkehr: 10_500.0, decke: 6_500.0, land: None };
 
 // ---- the land beyond the map
 
@@ -291,10 +345,14 @@ pub fn flur(x: f64, z: f64) -> (i64, i64) {
 }
 
 /// beyond the map: the height one would touch something at (the crowns of a wood, the roofs of a village, the ground)
-pub fn hindernis(x: f64, z: f64, boden: f64) -> f64 {
-    let r = x.abs().max(z.abs());
+pub fn hindernis(land: Option<Land>, x: f64, z: f64, boden: f64) -> f64 {
+    let u = x - platz(x);
+    let r = u.abs().max(z.abs());
     if r < FLUR_AB {
         return boden + if frei(x, z) { 0.0 } else { KRONEN };
+    }
+    if let Some(l) = land {
+        return if r < WALDRAND { boden + if crate::fluss::ufer(u, z, 60.0).is_some_and(|q| q.d < crate::fluss::AUE) { 0.0 } else { KRONEN } } else { l.0.hindernis(x as f32, z as f32) as f64 };
     }
     // (over the river's meadow neither crowns nor maize)
     if crate::fluss::draussen(x, z).is_some_and(|u| u.d + 0.5 * u.breite < crate::fluss::AUE) {
@@ -311,7 +369,7 @@ pub fn hindernis(x: f64, z: f64, boden: f64) -> f64 {
 
 /// beyond the map's walls: nothing there is a body one could stand on
 pub fn draussen(x: f64, z: f64) -> bool {
-    x.abs().max(z.abs()) > HALB - 5.0
+    (x - platz(x)).abs().max(z.abs()) > HALB - 5.0
 }
 
 // ---- the way in
@@ -326,8 +384,14 @@ pub struct Anflug {
 
 /// the end of the runway that is nearer to the line he comes in on
 pub fn anflug(ort: Vec3, kurs: Vec3) -> Anflug {
-    let nord = Anflug { schwelle: Vec3::new(BAHN_X, PLATZ_Y, BAHN_Z[1]), hin: Vec3::new(0.0, 0.0, -1.0), nummer: "36" };
-    let sued = Anflug { schwelle: Vec3::new(BAHN_X, PLATZ_Y, BAHN_Z[0]), hin: Vec3::new(0.0, 0.0, 1.0), nummer: "18" };
+    // (over a region the airfield that lies ahead: some 30 km of way make up for looking the other way)
+    let ost = {
+        let nach = |x: f64| { let d = Vec3::new(x - ort.x, 0.0, -ort.z); d.length() - 30_000.0 * d.normalize_or_zero().dot(kurs) };
+        if ort.x > 20_000.0 && ort.x < OST - 20_000.0 { if nach(OST) < nach(0.0) { OST } else { 0.0 } } else { platz(ort.x) }
+    };
+    let bahn = BAHN_X + ost;
+    let nord = Anflug { schwelle: Vec3::new(bahn, PLATZ_Y, BAHN_Z[1]), hin: Vec3::new(0.0, 0.0, -1.0), nummer: "36" };
+    let sued = Anflug { schwelle: Vec3::new(bahn, PLATZ_Y, BAHN_Z[0]), hin: Vec3::new(0.0, 0.0, 1.0), nummer: "18" };
     // (the one he stands before: he is behind its threshold, and looks its way if both are far)
     let wert = |a: &Anflug| (a.schwelle - ort).dot(a.hin) + 1500.0 * kurs.dot(a.hin);
     if wert(&nord) >= wert(&sued) { nord } else { sued }

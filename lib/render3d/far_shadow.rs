@@ -480,8 +480,8 @@ impl Renderer {
         if (self.views[m] & crate::VIEWS_FAR != 0) != on {
             self.views[m] ^= crate::VIEWS_FAR;
             self.views_gen += 1;
-            self.far_gen += 1;
-            self.log_mesh(m);
+            self.log_far(m);
+            self.log_mesh(m | crate::VIEWS_ONLY);
         }
         Ok(())
     }

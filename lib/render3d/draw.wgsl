@@ -113,7 +113,8 @@ struct Material {
     flags: u32,
     // (G7f) the cartoon look: bands, then softness, rim and its width in 1/255 (a byte each)
     toon: u32,
-    reserved2: u32,
+    // (GAME2, the region's woods) leaves (flags 16): the share of the sun that goes through, what a whole number in u takes, a byte each
+    leaves: u32,
 }
 
 // a vertex: 32 bytes in two vec4f, as the GPU likes to fetch them; the uv in their w
@@ -633,6 +634,8 @@ fn pbr_light(c: vec3f, metallic: f32, roughness: f32, n: vec3f, ng: vec3f, v: ve
 
 // (G7f) Material::flags: the cartoon look
 const TOON: u32 = 4u;
+// (GAME2, the region's woods) leaves on cards
+const LEAVES: u32 = 16u;
 
 // (G7f) the cartoon look's step function: levels 0, 1 / (bands - 1), ..., 1; the first step at x = 0 (the terminator),
 // the others at k / (bands - 1); soft: each step a smoothstep that many bands wide (0: hard); bands 1: flat (always 1)
@@ -807,7 +810,7 @@ fn fs_blend(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) vec4f
 //
 // An impostor (Renderer::add_impostor, impostor.rs) is a mesh of one quad whose four vertices carry the impostor instead of
 // a surface: position xyz the centre of its sphere in the mesh's frame, u its radius, normal x the corner (0 ..= 3), normal
-// y the frames a side of its hemi-octahedral atlas, normal z and v the texture words of its albedo (sRGB, alpha the
+// y the frames a side of its hemi-octahedral atlas (and as its fraction half the share of the radius it is broad: a tree is a post, not a ball), normal z and v the texture words of its albedo (sRGB, alpha the
 // coverage) and its normals (in the mesh's frame, 0 ..= 1).  vs_impostor turns the quad toward the eye (the cascades':
 // toward the sun) around the instance's centre, the radius times the instance's scale; the fragment shaders take the four
 // frames of the atlas around the direction from the instance's centre to the eye (in the instance's frame), project the
@@ -878,7 +881,13 @@ fn impostor_vertex(vi: u32, ii: u32, eye_or_sun: bool) -> ImpOut {
     let k = u32(v.normal_v.x);
     let sx = select(-1.0, 1.0, (k & 1u) != 0u);
     let sy = select(-1.0, 1.0, (k & 2u) != 0u);
-    let p = cw + (right * sx + up * sy) * r;
+    // (as broad as what it shows, as high as a post of that breadth is from there)
+    var broad = fract(v.normal_v.y) * 2.0;
+    if broad <= 0.0 {
+        broad = 1.0;
+    }
+    let high = min(sqrt(max(1.0 - d.y * d.y, 0.0)) + abs(d.y) * broad, 1.0);
+    let p = cw + (right * (sx * broad) + up * (sy * high)) * r;
     var out: ImpOut;
     out.position = view.view_proj * vec4f(p, 1.0);
     if eye_or_sun {
@@ -886,7 +895,7 @@ fn impostor_vertex(vi: u32, ii: u32, eye_or_sun: bool) -> ImpOut {
     }
     out.world = p;
     out.centre = cw;
-    out.radius_frames = vec2f(r, v.normal_v.y);
+    out.radius_frames = vec2f(r, floor(v.normal_v.y));
     out.slot = slot;
     out.words = vec2u(bitcast<u32>(v.normal_v.z), bitcast<u32>(v.normal_v.w));
     out.material = inst.material;
@@ -983,6 +992,16 @@ fn impostor_material(mi: u32) -> Material {
     return m;
 }
 
+// (GAME2, the region's woods) a material of leaves tints the impostor its instance has become with its base colour
+fn impostor_tint(mi: u32) -> vec3f {
+    if (materials[mi].flags & LEAVES) != 0u {
+        if (materials[mi].leaves & 65536u) != 0u {
+            return materials[mi].base_color.xyz;
+        }
+    }
+    return vec3f(1.0);
+}
+
 @fragment
 fn fs_impostor(f: ImpOut) -> @location(0) vec4f {
     let q = impostor_q(f);
@@ -995,7 +1014,7 @@ fn fs_impostor(f: ImpOut) -> @location(0) vec4f {
         discard;
     }
     let m = impostor_material(f.material);
-    return shade(m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false);
+    return shade(m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false);
 }
 
 // the cascades: the coverage of the frames around the sun

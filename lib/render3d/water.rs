@@ -6,12 +6,20 @@
 //   scene.set_water(Some(&w))?;
 //   each frame: scene.set_ripples(&[Ripple::new(at, 1.2, 0.8)])?;   what stirs it: hulls, wheels, shells, a rotor's wind
 //
+// (GAME2, the region) A land with many waters has them as sheets, one within the other: a fine map about the eye (with the ripples), a coarser and a
+// larger one round it, and so on.  A sheet is made away from the frame and goes up in pieces:
+//
+//   let sheet = WaterSheet::new(&w, &kinds, &shares)?;      on any thread: the maps' bytes, the surface's pieces, their corners as high as the water runs
+//   scene.set_water_sheet(0, Some(Arc::new(sheet)), false)?;   the old one stays until the new one is up; the ripples go on
+//
 // The surface is drawn over the finished picture of everything solid, before what is seen through (blended instances, smoke): a pass of its
 // own that reads the depth buffer and a copy of the picture.  Only where there is water in the view does it cost anything.  The bed is the
 // scene's own ground: how deep it lies the depth buffer says.  Nothing here says where a thing floats: that is the caller's.
 //
 // The ripples are a field of cells around the eye that goes with it, stepped sixty times a second (four steps a frame at most).
 
+use alloc::boxed::Box;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::cell::OnceCell;
@@ -186,6 +194,223 @@ impl Water {
     }
 }
 
+/// (GAME2, the region) a kind of water: up to WATER_KINDS of them lie in one sheet, each cell a mixture
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct WaterKind {
+    /// as WaterLook has them
+    pub absorb: [f32; 3],
+    pub body: [f32; 3],
+    /// times WaterLook::waves, times WaterLook::wind
+    pub waves: f32,
+    pub wind: f32,
+    /// long waves as well (a sea, a broad lake in the wind): 0 none, 1 a fresh breeze
+    pub swell: f32,
+}
+
+impl WaterKind {
+    /// as the look says
+    pub const fn of(l: &WaterLook) -> WaterKind {
+        WaterKind { absorb: l.absorb, body: l.body, waves: 1.0, wind: 1.0, swell: 0.0 }
+    }
+
+    pub const fn new(absorb: [f32; 3], body: [f32; 3]) -> WaterKind {
+        WaterKind { absorb, body, waves: 1.0, wind: 1.0, swell: 0.0 }
+    }
+
+    /// how it moves
+    pub const fn moving(self, waves: f32, wind: f32, swell: f32) -> WaterKind {
+        WaterKind { waves, wind, swell, ..self }
+    }
+}
+
+/// the kinds of water a sheet has, the most sheets a scene has
+pub const WATER_KINDS: usize = 4;
+pub const WATER_SHEETS: usize = 4;
+
+/// (GAME2, the region) a map of water made ready for the GPU away from the frame (new works on any thread, one thing at a time)
+#[derive(Clone, Debug)]
+pub struct WaterSheet {
+    corner: [f64; 2],
+    cell: f64,
+    size: [u32; 2],
+    look: WaterLook,
+    detail: WaterDetail,
+    kinds: [WaterKind; WATER_KINDS],
+    /// per cell the surface's height (NAN: dry)
+    levels: Vec<f32>,
+    /// the textures: flow_map, skyline_a, skyline_b, kind_map
+    bytes: [Vec<u8>; 4],
+    quads: Vec<Quad>,
+}
+
+/// a piece of a surface: its corner in the map (x, z), its edge; its corners' heights (0 0, 1 0, 0 1, 1 1)
+type Quad = [f32; 8];
+
+fn quad(x: f64, z: f64, e: f64, y: [f32; 4]) -> Quad {
+    [x as f32, z as f32, e as f32, 0.0, y[0], y[1], y[2], y[3]]
+}
+
+/// the largest piece (cells a side)
+const PIECE: usize = 32;
+
+impl WaterSheet {
+    /// `share`: per cell how much of each kind it is (all 0: as the look says); empty: everywhere the look.  Invalid as Scene::set_water has it
+    pub fn new(w: &Water, kinds: &[WaterKind; WATER_KINDS], share: &[[u8; 4]]) -> Result<WaterSheet> {
+        w.check()?;
+        if !(share.is_empty() || share.len() == w.cells.len()) {
+            return Err(GpuError::Invalid("WaterSheet::new: as many shares as cells, or none"));
+        }
+        let fine = |v: &[f32], most: f32| v.iter().all(|x| (0.0..=most).contains(x));
+        if !kinds.iter().all(|k| fine(&k.absorb, 100.0) && fine(&k.body, 1.0) && fine(&[k.waves, k.wind, k.swell], 10.0)) {
+            return Err(GpuError::Invalid("WaterSheet::new: a WaterKind has a value out of range"));
+        }
+        let [n, h] = w.size.map(|v| v as usize);
+        // (a dry cell beside a wet one is as that one: the ground says where the water ends, and its values run on)
+        let of = spread(&w.cells, n, h);
+        let half = |v: f32| crate::to_half(v).to_le_bytes();
+        let cells = of.iter().map(|&k| if k == u32::MAX { WaterCell::DRY } else { w.cells[k as usize] });
+        let mut bytes: [Vec<u8>; 4] = [Vec::with_capacity(8 * n * h), Vec::with_capacity(4 * n * h), Vec::with_capacity(4 * n * h), Vec::with_capacity(4 * n * h)];
+        let mut levels = Vec::with_capacity(n * h);
+        for (c, &k) in cells.zip(&of) {
+            if k == u32::MAX {
+                bytes[0].extend([0u8; 8]);
+                for b in &mut bytes[1..] {
+                    b.extend([0u8; 4]);
+                }
+                levels.push(f32::NAN);
+                continue;
+            }
+            bytes[0].extend([half(c.flow[0]), half(c.flow[1]), half(c.foam), half(1.0 + c.deep.min(3.0))].concat());
+            for (b, from) in [(1, 0), (2, 4)] {
+                bytes[b].extend((0..4).map(|q| (c.skyline[from + q].clamp(0.0, 1.0) * 255.0 + 0.5) as u8));
+            }
+            bytes[3].extend(share.get(k as usize).copied().unwrap_or([0; 4]));
+            levels.push(c.level as f32);
+        }
+        let quads = pieces(&levels, n, h, w.cell);
+        Ok(WaterSheet { corner: w.corner, cell: w.cell, size: w.size, look: w.look, detail: w.detail, kinds: *kinds, levels, bytes, quads })
+    }
+
+    /// x0, z0, x1, z1
+    pub fn area(&self) -> [f64; 4] {
+        [self.corner[0], self.corner[1], self.corner[0] + self.size[0] as f64 * self.cell, self.corner[1] + self.size[1] as f64 * self.cell]
+    }
+
+    /// the surface's pieces; 0: it is dry everywhere
+    pub fn pieces(&self) -> usize {
+        self.quads.len()
+    }
+}
+
+/// for each cell the one whose values it has: itself, for a dry one a wet one beside it (u32::MAX: none)
+fn spread(c: &[WaterCell], w: usize, h: usize) -> Vec<u32> {
+    (0..c.len()).map(|i| {
+        if !c[i].level.is_nan() {
+            return i as u32;
+        }
+        let (x, z) = ((i % w) as i32, (i / w) as i32);
+        for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)] {
+            let (a, b) = (x + dx, z + dz);
+            if a >= 0 && b >= 0 && a < w as i32 && b < h as i32 {
+                let o = (b * w as i32 + a) as usize;
+                if !c[o].level.is_nan() {
+                    return o as u32;
+                }
+            }
+        }
+        u32::MAX
+    }).collect()
+}
+
+/// the surface over a map's cells: as few squares as follow it within a finger's breadth
+fn pieces(level: &[f32], w: usize, h: usize, cell: f64) -> Vec<Quad> {
+    // ---- the corners' heights: the mean of the cells about them that are of one water
+    let (cw, ch) = (w + 1, h + 1);
+    let mut corner = vec![f32::NAN; cw * ch];
+    let mut torn = vec![false; w * h];
+    for z in 0..ch {
+        for x in 0..cw {
+            let (mut sum, mut n, mut lo, mut hi) = (0.0f32, 0.0f32, f32::MAX, f32::MIN);
+            let around = [(x.wrapping_sub(1), z.wrapping_sub(1)), (x, z.wrapping_sub(1)), (x.wrapping_sub(1), z), (x, z)];
+            for (a, b) in around {
+                if a < w && b < h {
+                    let y = level[b * w + a];
+                    if !y.is_nan() {
+                        (sum, n, lo, hi) = (sum + y, n + 1.0, lo.min(y), hi.max(y));
+                    }
+                }
+            }
+            if n > 0.0 {
+                corner[z * cw + x] = sum / n;
+            }
+            // (two waters, one above the other: each its own height up to where they meet)
+            if hi - lo > 1.2 && n > 0.0 {
+                for (a, b) in around {
+                    if a < w && b < h {
+                        torn[b * w + a] = true;
+                    }
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    // (a square of cells: one piece, or its quarters)
+    fn go(level: &[f32], corner: &[f32], torn: &[bool], (w, h): (usize, usize), (x, z, n): (usize, usize, usize), cell: f64, out: &mut Vec<Quad>) {
+        let (x1, z1) = ((x + n).min(w), (z + n).min(h));
+        let (mut lo, mut hi, mut split) = (f32::MAX, f32::MIN, false);
+        for b in z..z1 {
+            for a in x..x1 {
+                let y = level[b * w + a];
+                if !y.is_nan() {
+                    (lo, hi) = (lo.min(y), hi.max(y));
+                    split |= torn[b * w + a];
+                }
+            }
+        }
+        if lo > hi {
+            return;
+        }
+        let e = n as f64 * cell;
+        let at = |a: usize, b: usize| corner[b.min(h) * (w + 1) + a.min(w)];
+        if n == 1 {
+            let own = level[z * w + x];
+            let y = if torn[z * w + x] { [own; 4] } else { [at(x, z), at(x + 1, z), at(x, z + 1), at(x + 1, z + 1)].map(|y| if y.is_nan() { own } else { y }) };
+            out.push(quad(x as f64 * cell, z as f64 * cell, e, y));
+            return;
+        }
+        if !split && hi - lo < 0.012 {
+            out.push(quad(x as f64 * cell, z as f64 * cell, e, [0.5 * (lo + hi); 4]));
+            return;
+        }
+        let q = [at(x, z), at(x + n, z), at(x, z + n), at(x + n, z + n)];
+        if !split && x + n <= w && z + n <= h && q.iter().all(|y| !y.is_nan()) {
+            let even = (z..=z + n).all(|b| (x..=x + n).all(|a| {
+                let y = at(a, b);
+                let (s, t) = ((a - x) as f32 / n as f32, (b - z) as f32 / n as f32);
+                let (u, v) = (q[0] + (q[1] - q[0]) * s, q[2] + (q[3] - q[2]) * s);
+                y.is_nan() || (u + (v - u) * t - y).abs() < 0.012
+            }));
+            if even {
+                out.push(quad(x as f64 * cell, z as f64 * cell, e, q));
+                return;
+            }
+        }
+        let m = n / 2;
+        for (a, b) in [(x, z), (x + m, z), (x, z + m), (x + m, z + m)] {
+            if a < w && b < h {
+                go(level, corner, torn, (w, h), (a, b, m), cell, out);
+            }
+        }
+    }
+    for z in (0..h).step_by(PIECE) {
+        for x in (0..w).step_by(PIECE) {
+            go(level, &corner, &torn, (w, h), (x, z, PIECE), cell, &mut out);
+        }
+    }
+    out
+}
+
 /// (GAME2, the river) something that stirs the water in this frame
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ripple {
@@ -321,7 +546,7 @@ impl Post {
         let b = |binding, kind, stages| Binding { binding, kind, stages };
         let (tx, sm) = (BindingKind::Texture, BindingKind::Sampler);
         let layout = dev.create_bind_group_layout(&[b(0, BindingKind::UniformBuffer, vs | fs), b(1, BindingKind::StorageBufferRead, vs), b(2, BindingKind::StorageBufferRead, vs | fs), b(3, tx, fs),
-                                                    b(4, sm, fs), b(5, tx, fs), b(6, tx, fs), b(7, tx, fs), b(8, sm, fs), b(9, tx, fs)])?;
+                                                    b(4, sm, fs), b(5, tx, fs), b(6, tx, fs), b(7, tx, fs), b(8, sm, fs), b(9, tx, fs), b(10, tx, fs)])?;
         let image_layout = dev.create_bind_group_layout(&[b(0, tx, fs)])?;
         let copy_layout = dev.create_bind_group_layout(&[b(2, tx, fs)])?;
         let pl = |g: &[&BindGroupLayout], push_constants| dev.create_pipeline_layout(&PipelineLayoutDesc { groups: g, push_constants });
@@ -381,9 +606,10 @@ impl Set {
 // ---------------------------------------------------------------- the scene's part
 
 /// words of water.wgsl's Water
-const WORDS: usize = 112;
+const WORDS: usize = 160;
 const BLOCK_BYTES: u64 = 4 * WORDS as u64;
 const PUSH_BYTES: u64 = 32;
+const QUAD_BYTES: u64 = 32;
 /// a cell of the ripples (m), the waves' speed in it (m/s), a step (s), the most of them a frame
 const RIP_CELL: f64 = 0.2;
 const RIP_C: f64 = 2.3;
@@ -412,12 +638,14 @@ struct Ripples {
 /// a scene's water
 pub(crate) struct SceneWater {
     map: Water,
-    /// the surface's tiles: their corner in the map, their level, their edge
-    all: Vec<[f32; 4]>,
+    /// it came as a sheet: its cells' heights, its kinds (nothing else of it is kept)
+    sheet: Option<(Vec<f32>, [WaterKind; WATER_KINDS])>,
+    /// the surface's pieces
+    all: Vec<Quad>,
     ubo: Buffer,
     tiles: Buffer,
     pushes: Buffer,
-    maps: Option<[Texture; 3]>,
+    maps: Option<[Texture; 4]>,
     ripples: Option<Ripples>,
     stage: Vec<Option<Buffer>>,
     /// this frame: how many tiles are in view, how many ripples push
@@ -447,7 +675,26 @@ pub(crate) struct Frame<'a> {
     pub size: (u32, u32),
 }
 
+/// a sheet on its way up
+pub(crate) struct Coming {
+    k: usize,
+    sheet: Arc<WaterSheet>,
+    maps: Option<[Texture; 4]>,
+    /// the first row that is not there yet
+    row: u32,
+    at_once: bool,
+}
+
+fn r_water_ready(r: &Renderer) -> Result<()> {
+    if r.look.water.is_none() { Err(GpuError::Invalid("water: no pipelines")) } else { Ok(()) }
+}
+
 impl SceneWater {
+    pub(crate) fn area(&self) -> [f64; 4] {
+        let m = &self.map;
+        [m.corner[0], m.corner[1], m.corner[0] + m.size[0] as f64 * m.cell, m.corner[1] + m.size[1] as f64 * m.cell]
+    }
+
     fn new(dev: &Device, map: &Water, frames: usize) -> Result<SceneWater> {
         let [w, h] = map.size;
         let mut all = Vec::new();
@@ -465,16 +712,20 @@ impl SceneWater {
                 }
                 if !level.is_nan() {
                     let e = TILE as f64 * map.cell;
-                    all.push([(x as f64 * e) as f32, level as f32, (z as f64 * e) as f32, e as f32]);
+                    all.push(quad(x as f64 * e, z as f64 * e, e, [level as f32; 4]));
                 }
             }
         }
-        let device = |size: u64, usage| dev.create_buffer(&BufferDesc { size, usage, memory: MemoryKind::Device });
-        Ok(SceneWater { ubo: device(BLOCK_BYTES, BufferUsage::UNIFORM)?, tiles: device(16 * all.len().max(1) as u64, BufferUsage::STORAGE)?, pushes: device(PUSH_BYTES * RIPPLES_MAX as u64, BufferUsage::STORAGE)?,
-                        map: map.clone(), all, maps: None, ripples: None, stage: (0..frames).map(|_| None).collect(), seen: 0, pushed: 0, below: false, last: None, now: 0.0, drift: [0.0; 2] })
+        SceneWater::with(dev, map.clone(), all, None, frames)
     }
 
-    fn make_maps(&self, dev: &Device) -> Result<[Texture; 3]> {
+    fn with(dev: &Device, map: Water, all: Vec<Quad>, sheet: Option<(Vec<f32>, [WaterKind; WATER_KINDS])>, frames: usize) -> Result<SceneWater> {
+        let device = |size: u64, usage| dev.create_buffer(&BufferDesc { size, usage, memory: MemoryKind::Device });
+        Ok(SceneWater { ubo: device(BLOCK_BYTES, BufferUsage::UNIFORM)?, tiles: device(QUAD_BYTES * all.len().max(1) as u64, BufferUsage::STORAGE)?, pushes: device(PUSH_BYTES * RIPPLES_MAX as u64, BufferUsage::STORAGE)?,
+                        map, sheet, all, maps: None, ripples: None, stage: (0..frames).map(|_| None).collect(), seen: 0, pushed: 0, below: false, last: None, now: 0.0, drift: [0.0; 2] })
+    }
+
+    fn make_maps(&self, dev: &Device) -> Result<[Texture; 4]> {
         let [w, h] = self.map.size;
         let c = &self.map.cells;
         // (a dry cell beside a wet one counts as wet: the bank's own ground says where the water ends, and its values run on)
@@ -498,10 +749,16 @@ impl SceneWater {
         let half = |v: f32| crate::to_half(v).to_le_bytes();
         let flow: Vec<u8> = all.iter().flat_map(|c| [half(c.flow[0]), half(c.flow[1]), half(c.foam), half(if c.level.is_nan() { 0.0 } else { 1.0 + c.deep.min(3.0) })].concat()).collect();
         let line = |from: usize| -> Vec<u8> { all.iter().flat_map(|c| core::array::from_fn::<u8, 4, _>(|k| (c.skyline[from + k].clamp(0.0, 1.0) * 255.0 + 0.5) as u8)).collect() };
-        Ok([texture(dev, &[flow], w, h, Format::Rgba16Float)?, texture(dev, &[line(0)], w, h, Format::Rgba8Unorm)?, texture(dev, &[line(4)], w, h, Format::Rgba8Unorm)?])
+        Ok([texture(dev, &[flow], w, h, Format::Rgba16Float)?, texture(dev, &[line(0)], w, h, Format::Rgba8Unorm)?, texture(dev, &[line(4)], w, h, Format::Rgba8Unorm)?, texture(dev, &[vec![0; 4]], 1, 1, Format::Rgba8Unorm)?])
     }
 
-    fn make_ripples(&self, dev: &Device, p: &Post, maps: &[Texture; 3]) -> Result<Ripples> {
+    fn groups(&self, dev: &Device, p: &Post, maps: &[Texture; 4], field: &[Texture; 2]) -> Result<[BindGroup; 2]> {
+        let group = |f: &Texture| dev.create_bind_group(&BindGroupDesc { layout: &p.layout, entries: &[buf(0, &self.ubo), buf(1, &self.tiles), buf(2, &self.pushes), tex(3, &p.waves),
+            BindEntry { binding: 4, resource: Resource::Sampler(&p.rep) }, tex(5, &maps[0]), tex(6, &maps[1]), tex(7, &maps[2]), BindEntry { binding: 8, resource: Resource::Sampler(&p.clamp) }, tex(9, f), tex(10, &maps[3])] });
+        Ok([group(&field[0])?, group(&field[1])?])
+    }
+
+    fn make_ripples(&self, dev: &Device, p: &Post, maps: &[Texture; 4]) -> Result<Ripples> {
         // (without them one texel: the group wants a texture)
         let n = self.map.detail.ripples;
         let side = n.max(1);
@@ -510,9 +767,7 @@ impl SceneWater {
         for f in &field {
             dev.queue().write_texture(&TextureRegion::mip(f, 0), &vec![0u8; 8 * (side * side) as usize], DataLayout::default(), Layout::Undefined, Layout::Sampled)?;
         }
-        let group = |f: &Texture| dev.create_bind_group(&BindGroupDesc { layout: &p.layout, entries: &[buf(0, &self.ubo), buf(1, &self.tiles), buf(2, &self.pushes), tex(3, &p.waves),
-            BindEntry { binding: 4, resource: Resource::Sampler(&p.rep) }, tex(5, &maps[0]), tex(6, &maps[1]), tex(7, &maps[2]), BindEntry { binding: 8, resource: Resource::Sampler(&p.clamp) }, tex(9, f)] });
-        let groups = [group(&field[0])?, group(&field[1])?];
+        let groups = self.groups(dev, p, maps, &field)?;
         Ok(Ripples { n, field, groups, at: None, now: [0; 2], steps: 0, rest: 0.0 })
     }
 
@@ -527,7 +782,8 @@ impl SceneWater {
     }
 
     /// (Scene::prepare) the textures of a new water, the block, the tiles in view, what pushes -> bytes that go up
-    pub(crate) fn prepare(&mut self, r: &Renderer, slot: usize, fr: &Frame) -> Result<u64> {
+    /// `hidden`: where a finer sheet lies over this one (x0, z0, x1, z1)
+    pub(crate) fn prepare(&mut self, r: &Renderer, slot: usize, fr: &Frame, hidden: Option<[f64; 4]>) -> Result<u64> {
         let (Some(p), dev) = (r.look.water.as_deref(), &r.dev) else { return Err(GpuError::Invalid("water: no pipelines")) };
         self.now = fr.time;
         if self.maps.is_none() {
@@ -551,10 +807,17 @@ impl SceneWater {
             let n = math::len([q[0], q[1], q[2]]).max(1e-12);
             q.map(|v| v / n)
         }).collect();
-        let half = 0.5 * TILE as f64 * m.cell;
-        let seen: Vec<[f32; 4]> = self.all.iter().copied().filter(|t| {
-            let c = [base[0] + t[0] as f64 + half, base[1] + t[1] as f64, base[2] + t[2] as f64 + half];
-            planes.iter().all(|q| q[0] * c[0] + q[1] * c[1] + q[2] * c[2] + q[3] > -1.4143 * half)
+        let seen: Vec<Quad> = self.all.iter().copied().filter(|t| {
+            let half = 0.5 * t[2] as f64;
+            if let Some(h) = hidden {
+                let (x, z) = (m.corner[0] + t[0] as f64, m.corner[1] + t[1] as f64);
+                if x >= h[0] && z >= h[1] && x + 2.0 * half <= h[2] && z + 2.0 * half <= h[3] {
+                    return false;
+                }
+            }
+            let c = [base[0] + t[0] as f64 + half, base[1] + 0.5 * (t[4] + t[7]) as f64, base[2] + t[1] as f64 + half];
+            let high = 0.5 * (t[4] - t[7]).abs().max((t[5] - t[6]).abs()) as f64;
+            planes.iter().all(|q| q[0] * c[0] + q[1] * c[1] + q[2] * c[2] + q[3] > -1.4143 * half - high)
         }).collect();
         self.seen = seen.len() as u32;
         // ---- the eye's cell: under the surface?
@@ -563,7 +826,14 @@ impl SceneWater {
             let (i, j) = (math::floor((x - m.corner[0]) / m.cell), math::floor((z - m.corner[1]) / m.cell));
             (i >= 0.0 && j >= 0.0 && i < m.size[0] as f64 && j < m.size[1] as f64).then(|| m.cells[j as usize * m.size[0] as usize + i as usize]).filter(|c| !c.level.is_nan())
         };
-        let own = cell_at(eye[0], eye[2]).map(|c| c.level);
+        let own = match &self.sheet {
+            Some(s) => {
+                let (i, j) = (math::floor((eye[0] - m.corner[0]) / m.cell), math::floor((eye[2] - m.corner[1]) / m.cell));
+                let inside = i >= 0.0 && j >= 0.0 && i < m.size[0] as f64 && j < m.size[1] as f64;
+                inside.then(|| s.0[j as usize * m.size[0] as usize + i as usize]).filter(|y| !y.is_nan()).map(|y| y as f64)
+            }
+            None => cell_at(eye[0], eye[2]).map(|c| c.level),
+        };
         self.below = own.is_some_and(|y| eye[1] < y);
         // ---- the ripples: the field in whole cells around the eye (a little ahead of it), its steps
         let rip = self.ripples.as_mut().ok_or(GpuError::Invalid("water: no ripples"))?;
@@ -578,9 +848,8 @@ impl SceneWater {
         if on {
             let c = [rip.now[0] as f64 * RIP_CELL, rip.now[1] as f64 * RIP_CELL];
             // (only where some water lies in it)
-            let e = TILE as f64 * m.cell;
             let wet = self.all.iter().any(|t| {
-                let (x, z) = (m.corner[0] + t[0] as f64, m.corner[1] + t[2] as f64);
+                let (x, z, e) = (m.corner[0] + t[0] as f64, m.corner[1] + t[1] as f64, t[2] as f64);
                 x < c[0] + wide && x + e > c[0] && z < c[1] + wide && z + e > c[1]
             });
             if wet {
@@ -638,10 +907,16 @@ impl SceneWater {
             let w = if i == 2 { at(-self.drift[0], -self.drift[1]) } else { [0.0; 2] };
             o[96 + 4 * i..100 + 4 * i].copy_from_slice(&[c as f32, s as f32, (w[0] - math::floor(w[0])) as f32, (w[1] - math::floor(w[1])) as f32]);
         }
+        for (i, k) in self.sheet.iter().flat_map(|s| s.1.iter().enumerate()) {
+            let at = 112 + 12 * i;
+            o[at..at + 4].copy_from_slice(&v3(k.absorb, k.waves));
+            o[at + 4..at + 8].copy_from_slice(&v3(k.body, k.wind));
+            o[at + 8] = k.swell;
+        }
         let n = self.all.len().max(1) as u64;
         let st = match &self.stage[slot] {
             Some(b) => b,
-            None => self.stage[slot].insert(dev.create_buffer(&BufferDesc { size: BLOCK_BYTES + PUSH_BYTES * RIPPLES_MAX as u64 + 16 * n, usage: BufferUsage::NONE, memory: MemoryKind::Upload })?),
+            None => self.stage[slot].insert(dev.create_buffer(&BufferDesc { size: BLOCK_BYTES + PUSH_BYTES * RIPPLES_MAX as u64 + QUAD_BYTES * n, usage: BufferUsage::NONE, memory: MemoryKind::Upload })?),
         };
         st.write(0, &o)?;
         let pushes: Vec<[f32; 8]> = mine.iter().map(|(_, q)| [(q.at[0] - fr.origin[0]) as f32, (q.at[1] - fr.origin[2]) as f32, q.radius, q.foam, -q.push, 0.0, 0.0, 0.0]).collect();
@@ -651,7 +926,7 @@ impl SceneWater {
         if !seen.is_empty() {
             st.write(BLOCK_BYTES + PUSH_BYTES * RIPPLES_MAX as u64, &seen)?;
         }
-        Ok(BLOCK_BYTES + PUSH_BYTES * pushes.len() as u64 + 16 * seen.len() as u64)
+        Ok(BLOCK_BYTES + PUSH_BYTES * pushes.len() as u64 + QUAD_BYTES * seen.len() as u64)
     }
 }
 
@@ -661,6 +936,8 @@ impl SceneWater {
 #[derive(Clone, Copy)]
 pub(crate) struct Now<'a> {
     s: &'a SceneWater,
+    /// the larger sheets round it, drawn before it
+    far: &'a [Option<Box<SceneWater>>],
     p: &'a Post,
     set: &'a Set,
     depth: &'a BindGroup,
@@ -681,7 +958,8 @@ impl Renderer {
     pub(crate) fn water_now<'a>(&'a self, s: &'a Scene, cell: &'a OnceCell<Set>, comp: &'a Texture, depth: &'a BindGroup, air: &'a BindGroup) -> Result<Option<Now<'a>>> {
         let Some(k) = s.water.as_deref() else { return Ok(None) };
         let (Some(p), Some(r)) = (self.look.water.as_deref(), &k.ripples) else { return Err(GpuError::Invalid("record: Scene::prepare comes first")) };
-        if k.seen == 0 && r.steps == 0 && !k.below {
+        let far = &s.water_far[..];
+        if k.seen == 0 && r.steps == 0 && !k.below && far.iter().flatten().all(|w| w.seen == 0) {
             return Ok(None);
         }
         if cell.get().is_none() {
@@ -689,19 +967,20 @@ impl Renderer {
         }
         let set = cell.get().ok_or(GpuError::Invalid("water: no images"))?;
         let (from, _) = r.at.unwrap_or((0, r.now));
-        Ok(Some(Now { s: k, p, set, depth, air, group: &r.groups[(from + r.steps as usize) % 2] }))
+        Ok(Some(Now { s: k, far, p, set, depth, air, group: &r.groups[(from + r.steps as usize) % 2] }))
     }
 
     /// (record, with the frame's copies)
     pub(crate) fn water_copies<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene) {
-        let Some(k) = s.water.as_deref() else { return };
-        let Some(st) = k.stage.get(s.slot).and_then(|b| b.as_ref()) else { return };
-        e.copy_buffer(st, 0, &k.ubo, 0, BLOCK_BYTES);
-        if k.pushed > 0 {
-            e.copy_buffer(st, BLOCK_BYTES, &k.pushes, 0, PUSH_BYTES * k.pushed as u64);
-        }
-        if k.seen > 0 {
-            e.copy_buffer(st, BLOCK_BYTES + PUSH_BYTES * RIPPLES_MAX as u64, &k.tiles, 0, 16 * k.seen as u64);
+        for k in s.water.iter().map(|w| &**w).chain(s.water_far.iter().flatten().map(|w| &**w)) {
+            let Some(st) = k.stage.get(s.slot).and_then(|b| b.as_ref()) else { continue };
+            e.copy_buffer(st, 0, &k.ubo, 0, BLOCK_BYTES);
+            if k.pushed > 0 {
+                e.copy_buffer(st, BLOCK_BYTES, &k.pushes, 0, PUSH_BYTES * k.pushed as u64);
+            }
+            if k.seen > 0 {
+                e.copy_buffer(st, BLOCK_BYTES + PUSH_BYTES * RIPPLES_MAX as u64, &k.tiles, 0, QUAD_BYTES * k.seen as u64);
+            }
         }
     }
 
@@ -733,7 +1012,8 @@ impl Renderer {
                 from = 1 - from;
             }
         }
-        if k.seen == 0 && !k.below {
+        let far = || n.far.iter().rev().flatten().filter(|w| w.seen > 0).filter_map(|w| Some((w.seen, &w.ripples.as_ref()?.groups[0])));
+        if k.seen == 0 && !k.below && far().next().is_none() {
             return;
         }
         e.texture_barrier(comp, Layout::ColorTarget, Layout::Sampled);
@@ -743,6 +1023,15 @@ impl Renderer {
         e.draw(3, 1, 0, 0);
         e.end_render();
         e.begin_render(&RenderPassDesc { color: &[ColorAttachment { view: comp.view(), load: Load::Keep, clear: [0.0; 4], store: true, before: Layout::Sampled, after: Layout::ColorTarget }], depth: None });
+        // (the largest first: what a finer one has lies over it, each as if the other were not there)
+        for (seen, g) in far() {
+            e.set_render_pipeline(&p.surface);
+            e.set_bind_group(0, n.depth);
+            e.set_bind_group(1, n.air);
+            e.set_bind_group(2, g);
+            e.set_bind_group(3, &n.set.g_under);
+            e.draw(6, seen, 0, 0);
+        }
         if k.seen > 0 {
             e.set_render_pipeline(&p.surface);
             e.set_bind_group(0, n.depth);
@@ -763,6 +1052,14 @@ impl Renderer {
 
     /// (temporal.rs, into its motion image) where the surface was in the last frame
     pub(crate) fn water_moved<'a>(&'a self, e: &mut CommandEncoder<'a>, n: &Now<'a>) {
+        for w in n.far.iter().rev().flatten().filter(|w| w.seen > 0) {
+            let Some(r) = &w.ripples else { continue };
+            e.set_render_pipeline(&n.p.moved);
+            e.set_bind_group(0, n.depth);
+            e.set_bind_group(1, n.air);
+            e.set_bind_group(2, &r.groups[0]);
+            e.draw(6, w.seen, 0, 0);
+        }
         if n.s.seen > 0 {
             e.set_render_pipeline(&n.p.moved);
             e.set_bind_group(0, n.depth);
@@ -787,6 +1084,97 @@ impl Scene {
             None => None,
         };
         Ok(())
+    }
+
+    /// (GAME2, the region) a map of the scene's waters made ready elsewhere (WaterSheet): number 0 is the finest, about the eye, with the ripples; 1 ..
+    /// WATER_SHEETS - 1 lie round it, each larger and coarser (what a finer one covers is not drawn twice).  The one that is there stays until the
+    /// new one is up: some 4 MB of it go with each frame's prepare, all at once with `at_once`.  The ripples go on.  None: it goes at once; without
+    /// number 0 none is drawn.  The scene must have air (Scene::set_air).  Invalid for a number out of range
+    pub fn set_water_sheet(&mut self, k: usize, w: Option<Arc<WaterSheet>>, at_once: bool) -> Result<()> {
+        if k >= WATER_SHEETS {
+            return Err(GpuError::Invalid("Scene::set_water_sheet: a number below WATER_SHEETS"));
+        }
+        self.water_next.retain(|n| n.k != k);
+        match w {
+            Some(sheet) => self.water_next.push(Coming { k, sheet, maps: None, row: 0, at_once }),
+            None if k == 0 => self.water = None,
+            None => if let Some(w) = self.water_far.get_mut(k - 1) { *w = None },
+        }
+        Ok(())
+    }
+
+    /// (GAME2, the region) sheets that are not up yet
+    pub fn water_sheets_coming(&self) -> usize {
+        self.water_next.len()
+    }
+
+    /// (Scene::prepare) the sheets that come: the next rows of the first one, into its place when all of it is up
+    pub(crate) fn water_coming(&mut self, r: &Renderer) -> Result<u64> {
+        const EACH: usize = 4 << 20;
+        let (mut bytes, mut room) = (0u64, EACH);
+        while let Some(c) = self.water_next.first_mut() {
+            if c.at_once {
+                room = usize::MAX;
+            }
+            let dev = &self.dev;
+            let [w, h] = c.sheet.size;
+            let maps = match &c.maps {
+                Some(m) => m,
+                None => {
+                    let t = |f| dev.create_texture(&TextureDesc::d2(w, h, f, TextureUsage::COPY_DST | TextureUsage::SAMPLED));
+                    c.maps.insert([t(Format::Rgba16Float)?, t(Format::Rgba8Unorm)?, t(Format::Rgba8Unorm)?, t(Format::Rgba8Unorm)?])
+                }
+            };
+            let line = 20 * w as usize;
+            let rows = ((room / line).max(8) as u32).min(h - c.row);
+            for (t, b) in maps.iter().zip(&c.sheet.bytes) {
+                let row = b.len() / h as usize;
+                let region = TextureRegion { origin: [0, c.row, 0], size: [w, rows, 1], ..TextureRegion::mip(t, 0) };
+                let before = if c.row == 0 { Layout::Undefined } else { Layout::Sampled };
+                dev.queue().write_texture(&region, &b[c.row as usize * row..(c.row + rows) as usize * row], DataLayout::default(), before, Layout::Sampled)?;
+            }
+            c.row += rows;
+            bytes += (rows as usize * line) as u64;
+            room = room.saturating_sub(rows as usize * line);
+            if c.row < h {
+                break;
+            }
+            // ---- all of it is up
+            r_water_ready(r)?;
+            let Coming { k, sheet, maps: Some(maps), .. } = self.water_next.remove(0) else { return Err(GpuError::Invalid("water: no textures")) };
+            let p = r.look.water.as_deref().ok_or(GpuError::Invalid("water: no pipelines"))?;
+            let WaterSheet { corner, cell, size, look, mut detail, kinds, levels, quads, .. } = Arc::try_unwrap(sheet).unwrap_or_else(|s| (*s).clone());
+            if k > 0 {
+                detail.ripples = 0;
+            }
+            let map = Water { corner, cell, size, cells: Vec::new(), look, detail };
+            let mut new = SceneWater::with(dev, map, quads, Some((levels, kinds)), self.frames.len())?;
+            let old = if k == 0 { self.water.take() } else { self.water_far.get_mut(k - 1).and_then(|w| w.take()) };
+            // (what goes on: the wind's way, and the ripples with their field)
+            if let Some(mut o) = old {
+                (new.last, new.now, new.drift) = (o.last, o.now, o.drift);
+                if let Some(mut q) = o.ripples.take().filter(|q| q.n == detail.ripples) {
+                    q.groups = new.groups(dev, p, &maps, &q.field)?;
+                    new.ripples = Some(q);
+                }
+            }
+            if new.ripples.is_none() {
+                new.ripples = Some(new.make_ripples(dev, p, &maps)?);
+            }
+            new.maps = Some(maps);
+            if k == 0 {
+                self.water = Some(Box::new(new));
+            } else {
+                while self.water_far.len() < k {
+                    self.water_far.push(None);
+                }
+                self.water_far[k - 1] = Some(Box::new(new));
+            }
+            if room == 0 {
+                break;
+            }
+        }
+        Ok(bytes)
     }
 
     pub fn has_water(&self) -> bool {
