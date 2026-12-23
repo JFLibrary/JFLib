@@ -431,8 +431,9 @@ pub struct Panzer {
     pub offen_da: bool,
     /// (drohnenkiste.rs) only its tail gate is open, for what is loaded there on foot
     pub klappe: bool,
-    /// it has broken down where it stands, from the beginning (abschleppen.rs)
-    pub(crate) panne: bool,
+    /// it has broken down for good: only the workshop mends that; it did so where it was put up, and does again after a reset (abschleppen.rs)
+    pub panne: bool,
+    pub(crate) panne_da: bool,
     /// Carrier and pose of this tied-down vehicle's physics body in the hold.
     pub(crate) fracht: Option<(usize, Iso)>,
     pub zuladung: f64,
@@ -611,6 +612,7 @@ impl Panzer {
             offen_da: false,
             klappe: false,
             panne: false,
+            panne_da: false,
             fracht: None,
             zuladung: 0.0,
             beladen: 0.0,

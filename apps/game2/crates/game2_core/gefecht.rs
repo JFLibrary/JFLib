@@ -389,7 +389,7 @@ impl Gefecht {
                 ort.y += 38.0;
             }
             let (seite, bereit) = (self.panzer[i].seite, self.panzer[i].zug.as_ref().is_some_and(|z| z.von_anfang));
-            let (offen, panne) = (self.panzer[i].offen_da, self.panzer[i].panne);
+            let (offen, panne) = (self.panzer[i].offen_da, self.panzer[i].panne_da);
             self.panzer[i] = Panzer::neu(sim, dinge, &self.bau[art.nr()], i, ort, gier);
             self.panzer[i].seite = seite;
             self.panzer[i].hinstellen(bereit);
@@ -726,6 +726,11 @@ impl Gefecht {
                     continue;
                 }
                 let q = &mut self.panzer[k];
+                // (one that has broken down for good is a matter for the workshop: abschleppen.rs)
+                if werkstatt && q.panne {
+                    mein |= u8::from(k == self.mein) << 3;
+                    continue;
+                }
                 let neu = u8::from(munition && q.munition_nehmen()) | u8::from(werkstatt && q.reparieren()) << 1;
                 if k == self.mein {
                     mein |= neu;
@@ -737,13 +742,17 @@ impl Gefecht {
         for (k, q) in self.panzer.iter_mut().enumerate() {
             let hier = q.lage(sim).pos;
             let steht = !q.zerstoert() && q.fahrt.abs() < 0.6 && !q.flug.as_ref().is_some_and(|f| f.luft);
-            if steht && crate::kaserne::werkstatt(hier.x, hier.z).is_some() && q.reparieren() && k == self.mein {
-                mein |= 4;
+            if steht && crate::kaserne::werkstatt(hier.x, hier.z).is_some() {
+                let noch = q.reparieren();
+                q.panne &= noch;
+                mein |= u8::from(noch && k == self.mein) << 2;
             }
         }
         match (self.hilfe, mein) {
             (a, b) if a == b => {}
             (_, b) if b & 4 != 0 => self.ansage = Some("Die Werkstatt repariert …"),
+            (_, b) if b & 8 != 0 => self.ansage = Some("Der Motor ist hin: Das geht nur in der Werkstatt."),
+            (8, 0) => {}
             (_, 0) => self.ansage = Some("Fertig: weiter geht es."),
             (_, 1) => self.ansage = Some("Munition wird aufgefüllt …"),
             _ if bison => self.ansage = Some("Die Besatzung des Bergewagens repariert …"),

@@ -1513,4 +1513,6 @@ pub const FENSTER: &[&str] = &[
     "schleppt: {}",
     // (the recovery lorry Bison, abschleppen.rs, abschlepp_hud.rs)
 
+    // (the recovery lorry Bison, abschleppen.rs, abschlepp_hud.rs)
+    "Der Motor ist hin: Das geht nur in der Werkstatt.",
 ];

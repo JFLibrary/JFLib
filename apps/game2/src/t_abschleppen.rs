@@ -437,8 +437,11 @@ fn werkstatt(c: &mut Ctx) -> Result<(), String> {
     for (art, a) in [(Art::SltMammut, [-20.0, 240.0]), (Art::Jeep, [-30.0, 276.0])] {
         let mut s = heide(&gel, a, HEIM[0], art, [5.0, 0.3, 0.05])?;
         let n = art.name();
-        // (broken down: its motor is dead, two tyres flat)
-        mit(&mut s, |g, _| g.panzer[LAST].schaden.reifen = 0b1000_0001);
+        // (broken down: its motor is dead, two tyres flat; beside the lorry nobody can help it)
+        mit(&mut s, |g, _| {
+            g.panzer[LAST].liegenbleiben();
+            g.panzer[LAST].schaden.reifen = 0b1000_0001;
+        });
         ausklappen(&mut s)?;
         heran(&mut s)?;
         anheben(&mut s)?;
@@ -469,6 +472,7 @@ fn werkstatt(c: &mut Ctx) -> Result<(), String> {
             m += 1;
         }
         let q = lage(&s, LAST).pos;
+        let unterwegs = p(&s, LAST).schaden.reifen == 0b1000_0001 && !p(&s, LAST).faehrt();
         c.note(&format!("{n} zur Werkstatt: {weg:.0} m in {:.0} s, Punkt {k} von {}, dort bei ({:.1}, {:.1}); {f}", (t + m) as f64 * DT, HEIM.len(), q.x, q.z));
         if !c.check(k == HEIM.len() && f.spalt < 0.08 && game2_core::kaserne::werkstatt(q.x, q.z).is_some() && f.neigung.iter().all(|w| *w < 16.0), || format!("{n} zur Werkstatt: Punkt {k}, bei {q:?}; {f}; {}", text(&s))) {
             continue;
@@ -477,8 +481,10 @@ fn werkstatt(c: &mut Ctx) -> Result<(), String> {
         taste_v(&mut s);
         let ab = warten(&mut s, 30.0, &ruhe(), |s| phase(s) == Phase::Aus);
         c.check(ab.is_some() && s.sim.joints().count() == 0, || format!("{n}: in der Werkstatt nicht abgesetzt: {}", text(&s)));
+        let kaputt = |s: &Spiel| p(s, LAST).schaden.reifen != 0 && !p(s, LAST).faehrt();
+        c.check(unterwegs, || format!("{n}: unterwegs repariert"));
         lauf(&mut s, 60 * 90, &bremse());
-        c.check(p(&s, LAST).schaden.reifen == 0, || format!("{n}: die Werkstatt hat ihn nicht repariert"));
+        c.check(!kaputt(&s) && !p(&s, LAST).panne && p(&s, LAST).faehrt(), || format!("{n}: die Werkstatt hat ihn nicht repariert: {:?}", p(&s, LAST).schaden));
     }
     Ok(())
 }

@@ -322,9 +322,9 @@ impl Panzer {
         self.hubarm.as_ref().is_some_and(|h| h.arbeitet())
     }
 
-    /// its motor is dead, a tyre flat: it waits for the recovery lorry, and does again when all are put up anew
+    /// its motor is dead, a tyre flat: it waits for the recovery lorry that takes it to the workshop, and does again when all are put up anew
     pub fn liegenbleiben(&mut self) {
-        self.panne = true;
+        (self.panne, self.panne_da) = (true, true);
         for (m, t) in self.bau.module.iter().zip(self.schaden.teile.iter_mut()) {
             if m.teil == Teil::Motor {
                 *t = 0.0;
