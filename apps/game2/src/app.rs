@@ -2118,11 +2118,12 @@ impl App2 {
                 let (periode, moment) = display();
                 self.uhr.anzeige(periode, moment);
             }
-            for (cpu, gpu) in self.szene.borrow_mut().kosten.drain(..) {
-                self.uhr.gebraucht(cpu, gpu);
+            for k in self.szene.borrow_mut().kosten.drain(..) {
+                self.uhr.gebraucht_mit(k.cpu, k.gpu, k.spiel, k.takte);
             }
             let Some(t) = self.uhr.faellig(now_us) else { return 0.0 };
-            self.szene.borrow_mut().begonnen = plat::time_us();
+            let mut sz = self.szene.borrow_mut();
+            (sz.begonnen, sz.spielzeit) = (plat::time_us(), (0.0, 0));
             t
         };
         let dt = if self.gesehen == 0 { 0.0 } else { (t.saturating_sub(self.gesehen) as f64 * 1e-6).min(0.25) };
@@ -2405,6 +2406,7 @@ impl App for App2 {
             let bereit = self.szene.borrow().bereit();
             if self.zustand == Zustand::Spielen && bereit && !self.zwischen.notizbuch {
                 self.akku += dt;
+                let ab = plat::time_us();
                 let mut n = 0;
                 while self.akku >= DT && n < 8 {
                     let maus = self.blick;
@@ -2430,6 +2432,8 @@ impl App for App2 {
                     self.akku -= DT;
                     n += 1;
                 }
+                // (takt.rs: a picture sooner has fewer of them to play)
+                self.szene.borrow_mut().spielzeit = (plat::time_us().saturating_sub(ab) as f64, n);
                 if n == 8 {
                     self.akku = 0.0;
                 }

@@ -705,7 +705,7 @@ struct Gpu {
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
     /// GPU has none), per place the CPU's time of its picture while its stamps are not read
     uhr: Option<gpu::Timestamps>,
-    laeuft: [Option<f64>; MESSPLAETZE],
+    laeuft: [Option<Bildkosten>; MESSPLAETZE],
     platz: usize,
 }
 
@@ -763,6 +763,15 @@ impl Strom {
 }
 
 /// the scene (see the module header)
+/// what a picture of the window cost (us): the CPU until it was handed over, the GPU, and what of the CPU's the game's ticks took, how many they were
+#[derive(Clone, Copy, Default)]
+pub struct Bildkosten {
+    pub cpu: f64,
+    pub gpu: f64,
+    pub spiel: f64,
+    pub takte: u32,
+}
+
 pub struct Szene {
     /// (2026-12-23) keeps the window's pictures (mitschnitt.rs)
     pub(crate) mitschnitt: Option<crate::mitschnitt::Kamera>,
@@ -815,7 +824,9 @@ pub struct Szene {
     pub begonnen: u64,
     /// (mitschnitt.rs) the picture's clock (us): begun, its drawing begun, prepared, recorded
     stand: [u64; 4],
-    pub kosten: Vec<(f64, f64)>,
+    /// what of this picture's time the game's ticks took (us), how many they were (takt.rs)
+    pub spielzeit: (f64, u32),
+    pub kosten: Vec<Bildkosten>,
     /// (2026-12-16) the last picture's eye and where it looked: a view that jumps starts the anti-aliasing over time anew
     auge: Option<(Vec3, Vec3)>,
     /// (engine wave 1) the scene's clock in the town: the last picture's tick, the seconds since the first
@@ -964,7 +975,7 @@ impl Szene {
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
         let soldat = SoldatDaten::eingebaut()?;
-        Ok(Szene { mitschnitt: crate::mitschnitt::Kamera::neu(), uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, stand: [0; 4], kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
+        Ok(Szene { mitschnitt: crate::mitschnitt::Kamera::neu(), uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, stand: [0; 4], spielzeit: (0.0, 0), kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -2039,7 +2050,7 @@ impl ui::GpuContent for Szene {
             if let Some(ts) = &g.uhr {
                 for k in 0..MESSPLAETZE {
                     if let (Some(cpu), Ok(t)) = (g.laeuft[k], ts.read_ms(2 * k as u32, 2)) {
-                        self.kosten.push((cpu, (t[1] - t[0]).max(0.0) * 1000.0));
+                        self.kosten.push(Bildkosten { gpu: (t[1] - t[0]).max(0.0) * 1000.0, ..cpu });
                         g.laeuft[k] = None;
                     }
                 }
@@ -2053,7 +2064,7 @@ impl ui::GpuContent for Szene {
         let st = self.gpu.as_ref().map(|g| g.s.temporal_stats()).unwrap_or_default();
         if let Some(m) = self.mitschnitt.as_mut() {
             let e = a.eye;
-            behalten = m.nimm((w, h), format!("Takt {t:9.3}  Auge {:9.4} {:8.4} {:9.4}  Blick {:8.5} {:8.5} {:8.5}  CPU {:6.0} GPU {:6.0} us  Anfänge {}  bewegt {}", e.x, e.y, e.z, a.forward.x, a.forward.y, a.forward.z, k.0, k.1, st.starts, st.movers))?;
+            behalten = m.nimm((w, h), format!("Takt {t:9.3}  Auge {:9.4} {:8.4} {:9.4}  Blick {:8.5} {:8.5} {:8.5}  CPU {:6.0} GPU {:6.0} us  Anfänge {}  bewegt {}", e.x, e.y, e.z, a.forward.x, a.forward.y, a.forward.z, k.cpu, k.gpu, st.starts, st.movers))?;
         }
         let me: &'a Self = self;
         let uhr = me.gpu.as_ref().and_then(|g| g.uhr.as_ref().map(|ts| (ts, 2 * g.platz as u32)));
@@ -2081,15 +2092,15 @@ impl ui::GpuContent for Szene {
     fn submitted(&mut self, id: SubmitId) {
         if let Some(m) = self.mitschnitt.as_mut() {
             self.stand[3] = plat::time_us();
-            m.kosten(self.stand, self.kosten.last().map_or(0.0, |k| k.1));
+            m.kosten(self.stand, self.spielzeit, self.kosten.last().map_or(0.0, |k| k.gpu));
         }
         if let Some(g) = &mut self.gpu {
             g.s.submitted(id);
-            let cpu = plat::time_us().saturating_sub(self.begonnen) as f64;
+            let cpu = Bildkosten { cpu: plat::time_us().saturating_sub(self.begonnen) as f64, gpu: 0.0, spiel: self.spielzeit.0, takte: self.spielzeit.1 };
             if g.uhr.is_some() {
                 g.laeuft[g.platz] = Some(cpu);
             } else {
-                self.kosten.push((cpu, 0.0));
+                self.kosten.push(cpu);
             }
         }
     }

@@ -72,12 +72,13 @@ pub(crate) struct Kamera {
     zuletzt: u64,
 }
 
-/// a picture of the window (us): since the one before, the app's part before it is drawn (the ticks, the picture's things), the scene's
+/// a picture of the window (us): since the one before, the game's ticks, the app's part besides before it is drawn, the scene's
 /// preparing, the recording, all of the CPU until it is handed over; the GPU's time of one some pictures before
 #[derive(Clone, Copy, Default)]
 struct Kosten {
     phase: usize,
     seit: f32,
+    spiel: f32,
     app: f32,
     szene: f32,
     zeichnen: f32,
@@ -97,12 +98,12 @@ impl Kamera {
     }
 
     /// (Szene::submitted) a picture is handed over: when it was begun, its drawing, its preparing done, its recording done (us), the GPU's last time
-    pub fn kosten(&mut self, [a, b, c, d]: [u64; 4], gpu: f64) {
+    pub fn kosten(&mut self, [a, b, c, d]: [u64; 4], (spiel, _): (f64, u32), gpu: f64) {
         let (e, us) = (plat::time_us(), |x: u64, y: u64| y.saturating_sub(x) as f32);
         let seit = us(core::mem::replace(&mut self.zuletzt, a), a);
         // (a phase's first picture comes after a pause of its own)
         if let Some(phase) = self.phase.filter(|_| a != 0) {
-            self.kosten.push(Kosten { phase, seit, app: us(a, b), szene: us(b, c), zeichnen: us(c, d), cpu: us(a, e), gpu: gpu as f32 });
+            self.kosten.push(Kosten { phase, seit, spiel: spiel as f32, app: us(a, b) - spiel as f32, szene: us(b, c), zeichnen: us(c, d), cpu: us(a, e), gpu: gpu as f32 });
         }
     }
 
@@ -120,8 +121,8 @@ impl Kamera {
                 format!("{:5.1} /{:5.1}", v[v.len() / 2] * 1e-3, v[(v.len() - 1) * 95 / 100] * 1e-3)
             };
             let ganz: f32 = k.iter().map(|k| k.seit).sum();
-            text.push_str(&format!("{:<11}{:5.1} Bilder/s in {:3}  ms (Median / 95 %): Abstand {}  App {}  Szene {}  Zeichnen {}  CPU {}  GPU {}\n", p.name, k.len() as f32 * 1e6 / ganz.max(1.0), k.len(),
-                                  q(|k| k.seit), q(|k| k.app), q(|k| k.szene), q(|k| k.zeichnen), q(|k| k.cpu), q(|k| k.gpu)));
+            text.push_str(&format!("{:<11}{:5.1} Bilder/s in {:3}  ms (Median / 95 %): Abstand {}  Spiel {}  App {}  Szene {}  Zeichnen {}  CPU {}  GPU {}\n", p.name, k.len() as f32 * 1e6 / ganz.max(1.0), k.len(),
+                                  q(|k| k.seit), q(|k| k.spiel), q(|k| k.app), q(|k| k.szene), q(|k| k.zeichnen), q(|k| k.cpu), q(|k| k.gpu)));
         }
         text
     }

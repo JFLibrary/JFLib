@@ -7,6 +7,7 @@
 //   a walk (1.4 m/s) a millisecond moves the ground three metres ahead of the eye by 0.3 pixels of 1080 lines.
 //   The loop of before wakes at the ticks of Windows' clock (15.6 ms), or, while the mouse moves, at once.
 //
+// (2026-12-23) After slow pictures it is soon as quick as before (erholung).
 // And what Takt promises: never more pictures than refreshes, the step that fits the cost, a missed refresh is not caught up, a clock
 // that jumps and a display that changes.
 
@@ -136,8 +137,92 @@ fn jetzt(k: &Kosten, periode: f64, phase: f64, bekannt: bool, sekunden: f64, z: 
     (b, takt)
 }
 
+/// a game played for a while: what a picture costs besides the game's ticks (us), each tick of the time it moves on by, the GPU; how long it is
+/// slow at first (s) and by how much; slow pictures in a row (their number, how many times as long) every so many seconds
+#[derive(Clone, Copy)]
+struct Verlauf {
+    bild: f64,
+    takt: f64,
+    gpu: f64,
+    /// the GPU takes so many times as long while it has little to do (its clock goes down)
+    faul: f64,
+    anfang: (f64, f64),
+    stocken: (usize, f64),
+    alle: f64,
+}
+
+/// -> pictures a second in each second
+fn spielen(v: &Verlauf, periode: f64, sekunden: usize, z: &mut Zufall) -> Vec<u32> {
+    let mut takt = Takt::default();
+    takt.grenze(crate::takt::GENUG);
+    takt.anzeige(periode, 1_000.0);
+    let mut je = alloc::vec![0u32; sekunden];
+    let (mut t, mut gpu_frei, mut gesehen, mut akku) = (1.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let mut fertig: Vec<f64> = Vec::new();
+    let (mut langsam, mut naechstes) = (0, v.alle);
+    let (mut lief, mut vor) = (0.0f64, 0.0f64);
+    while t < sekunden as f64 * 1e6 {
+        let Some(zeigt) = takt.faellig(t as u64) else {
+            t += takt.warten(t as u64) as f64 * 1_000.0 + 200.0 * z.zahl();
+            continue;
+        };
+        if v.alle > 0.0 && t > naechstes * 1e6 {
+            (langsam, naechstes) = (v.stocken.0, naechstes + v.alle);
+        }
+        // the ticks up to the moment shown, eight at most as in the game
+        akku += (zeigt as f64 - gesehen).min(250_000.0);
+        gesehen = zeigt as f64;
+        let n = ((akku * 60.0 / 1e6) as u32).min(8);
+        akku = if n == 8 { 0.0 } else { akku - n as f64 * 1e6 / 60.0 };
+        let s = (0.9 + 0.2 * z.zahl()) * if t < v.anfang.0 * 1e6 { v.anfang.1 } else if langsam > 0 { v.stocken.1 } else { 1.0 };
+        langsam = langsam.saturating_sub(1);
+        let spiel = n as f64 * v.takt * s;
+        let ab = t + v.bild * s + spiel;
+        // (its clock follows how busy it was with the last picture)
+        let gpu = v.gpu * (0.95 + 0.1 * z.zahl()) * if fertig.len() > 2 && lief / (t - vor).max(1.0) > 0.5 { 1.0 } else { v.faul };
+        (lief, vor) = (gpu, t);
+        let ende = ab.max(gpu_frei) + gpu;
+        let frei = if fertig.len() >= 2 { fertig[fertig.len() - 2] } else { 0.0 };
+        (gpu_frei, je[((t * 1e-6) as usize).min(sekunden - 1)]) = (ende, je[((t * 1e-6) as usize).min(sekunden - 1)] + 1);
+        fertig.push(ende);
+        takt.gebraucht_mit(ab - t, gpu, spiel, n);
+        t = ab.max(frei) + 100.0;
+    }
+    je
+}
+
+/// (2026-12-23, the user: nearly unplayable, everything smeared) the window drew 13 pictures a second on a machine that can draw 55: some slow
+/// pictures (what came in after loading, a build beside the game) sent the step up to its limit, and down it went by one every 90 pictures
+fn erholung(c: &mut Ctx, z: &mut Zufall) {
+    let ruhig = Verlauf { bild: 6_000.0, takt: 1_000.0, gpu: 8_600.0, faul: 1.0, anfang: (0.0, 1.0), stocken: (0, 1.0), alle: 0.0 };
+    for hz in [60.0, 144.0, 165.0] {
+        let soll = *spielen(&ruhig, 1e6 / hz, 8, z).last().unwrap_or(&0) as f64;
+        c.check(soll > 50.0, || format!("{hz} Hz: ein ruhiges Spiel mit {soll} Bildern je Sekunde"));
+        // the first two seconds after loading are slow
+        let je = spielen(&Verlauf { anfang: (2.0, 12.0), ..ruhig }, 1e6 / hz, 12, z);
+        let ab = je.iter().position(|n| *n as f64 >= 0.9 * soll).unwrap_or(99);
+        c.note(&format!("{hz} Hz: zwei langsame Sekunden nach dem Laden, Bilder je Sekunde {je:?} (ruhig {soll})"));
+        c.check(ab <= 4, || format!("{hz} Hz: nach zwei langsamen Sekunden erst in Sekunde {ab} wieder so viele Bilder wie sonst ({soll}): {je:?}"));
+        // six slow ones every three seconds: what is streamed in
+        let je = spielen(&Verlauf { stocken: (6, 5.0), alle: 3.0, ..ruhig }, 1e6 / hz, 16, z);
+        let mittel = je[4..].iter().sum::<u32>() as f64 / (je.len() - 4) as f64;
+        c.note(&format!("{hz} Hz: alle 3 s sechs langsame Bilder: im Mittel {mittel:.1} je Sekunde (ruhig {soll}): {je:?}"));
+        c.check(mittel > 0.68 * soll, || format!("{hz} Hz: alle 3 s sechs langsame Bilder, im Mittel {mittel:.1} je Sekunde statt {soll}: {je:?}"));
+        // the game's ticks cost a lot: fewer pictures make each of them dearer, that is no reason to stay with few
+        let teuer = Verlauf { bild: 9_000.0, takt: 3_500.0, gpu: 9_000.0, anfang: (2.0, 8.0), ..ruhig };
+        let je = spielen(&teuer, 1e6 / hz, 14, z);
+        c.note(&format!("{hz} Hz: teure Schritte des Spiels: {je:?}"));
+        let faul = spielen(&Verlauf { gpu: 9_500.0, faul: 1.6, anfang: (2.0, 12.0), ..ruhig }, 1e6 / hz, 16, z);
+        c.note(&format!("{hz} Hz: eine GPU, die ihren Takt senkt, wenn sie wenig zu tun hat: {faul:?}"));
+        c.check(faul[6..].iter().sum::<u32>() as f64 / (faul.len() - 6) as f64 > 45.0, || format!("{hz} Hz: eine GPU, die ihren Takt senkt: {faul:?}"));
+        let letzte = je[5..].iter().sum::<u32>() as f64 / (je.len() - 5) as f64;
+        c.check(letzte > if hz == 60.0 { 27.0 } else { 45.0 }, || format!("{hz} Hz: teure Schritte des Spiels, es bleibt bei {letzte:.1} Bildern je Sekunde: {je:?}"));
+    }
+}
+
 pub fn run(c: &mut Ctx) {
     let mut z = Zufall(0x2545_F491);
+    erholung(c, &mut z);
     let sekunden = if c.quick { 6.0 } else { 20.0 };
     // the town on the RTX 2070 SUPER, a weaker machine, a light scene, the town while the processor is busy with something else,
     // a GPU that changes its clock
