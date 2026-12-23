@@ -396,7 +396,7 @@ impl Gefecht {
         let mut v: Vec<Ziel> = self.panzer.iter().map(|p| p.als_ziel(sim)).collect();
         // (a container on a lorry has no body a shot would meet)
         for a in &self.aufsaetze.alle {
-            if let crate::container::Halt::Fahrzeug { k } | crate::container::Halt::Haken { k } = a.halt {
+            if let crate::container::Halt::Fahrzeug { k } | crate::container::Halt::Haken { k } | crate::container::Halt::Rahmen { k, .. } = a.halt {
                 v[k].last = Some(a.kasten());
             }
         }
@@ -533,6 +533,7 @@ impl Gefecht {
         self.kuppeln(sim);
         self.laden(sim, spieler.is_some());
         self.haken_tick(sim, spieler);
+        self.heber_tick(sim, spieler);
         self.aufsaetze.tueren_tick(sim, DT);
         self.legen(sim);
         self.schnur_tick(sim, laute);
@@ -564,7 +565,7 @@ impl Gefecht {
     /// the key at a recovery vehicle: the rope to the next one or off again; at a bridge layer: the bridge down or up
     fn kuppeln(&mut self, sim: &mut Simulation) {
         let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert() && p.laderaum().is_none()) else { return };
-        if self.haken_taste(sim, i) {
+        if self.haken_taste(sim, i) || self.heber_taste(sim, i) {
             return;
         }
         if self.panzer[i].bau.haken.is_some() || self.panzer[i].zug.is_some() {
@@ -1265,6 +1266,7 @@ impl Gefecht {
         self.fracht_folgen(sim);
         self.abwurf_folgen(sim);
         self.haken_folgen(sim);
+        self.heber_folgen(sim);
         if self.aufsaetze.unruhig() {
             let wagen: Vec<_> = self.panzer.iter().map(|p| (p.koerper, p.lage(sim))).collect();
             self.aufsaetze.folgen(sim, &wagen);

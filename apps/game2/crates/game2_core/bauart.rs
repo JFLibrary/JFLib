@@ -374,6 +374,8 @@ pub struct Bauart {
     /// where a container's or a rack's underside lies locked on it: how high, its middle's z (container.rs); the arm that brings one there
     pub auflage: Option<[f64; 2]>,
     pub hakenarm: Option<crate::hakenlader::Hakenarm>,
+    /// boom and frame that lift containers (GREIFER: containerheber.rs)
+    pub greifer: Option<crate::containerheber::Greifbau>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -802,6 +804,7 @@ impl Bauart {
         let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
         let auflage = d.get("AUFLAGE").map(|v| v.zahlen::<2>().ok_or("AUFLAGE: [Höhe, z] erwartet")).transpose()?;
         let hakenarm = d.get("HAKENARM").map(|h| crate::hakenlader::Hakenarm::lesen(h, &gelenke, auflage)).transpose()?;
+        let greifer = d.get("GREIFER").map(|h| crate::containerheber::Greifbau::lesen(h, &gelenke)).transpose()?;
         let b = Bauart {
             art,
             w,
@@ -870,6 +873,7 @@ impl Bauart {
             schnur,
             auflage,
             hakenarm,
+            greifer,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {

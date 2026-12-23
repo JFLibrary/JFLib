@@ -183,8 +183,9 @@ pub struct Stand {
 #[derive(Default)]
 pub struct Aufsaetze {
     pub alle: Vec<Aufsatz>,
-    /// what the hook lifts and the frames are doing (hakenlader.rs, containerheber.rs)
+    /// what the hooks and the lifters are doing (hakenlader.rs, containerheber.rs)
     pub haken: Vec<crate::hakenlader::Ablauf>,
+    pub heber: Vec<crate::containerheber::Heber>,
     /// where the player stands while he is on foot: he is no body
     pub figur: Option<Vec3>,
 }
@@ -563,7 +564,7 @@ impl Aufsaetze {
     /// something takes it: from now on that says where it is (`bewegen`)
     pub fn nehmen(&mut self, sim: &mut Simulation, n: usize, halt: Halt) {
         let a = &mut self.alle[n];
-        if a.halt == Halt::Frei {
+        if matches!(a.halt, Halt::Frei | Halt::Rahmen { .. }) {
             a.koerper_weg(sim);
         }
         (a.halt, a.still, a.stuetze) = (halt, 0, None);
@@ -731,6 +732,7 @@ impl Aufsaetze {
         }
         self.alle.clear();
         self.haken.clear();
+        self.heber.clear();
     }
 
     /// one out of a save, as that has it (`halt`: but for what holds it)
@@ -740,7 +742,9 @@ impl Aufsaetze {
         self.alle.push(a);
         match soll {
             Halt::Steht { .. } => self.alle[n].koerper_her(sim, EBENE_WELT),
-            Halt::Haken { .. } | Halt::Rahmen { .. } => self.alle[n].koerper_her(sim, EBENE_DECK),
+            Halt::Haken { .. } => self.alle[n].koerper_her(sim, EBENE_DECK),
+            // (one body, as it falls: the lifter's joint holds it)
+            Halt::Rahmen { .. } => self.fallen(sim, n, Vec3::ZERO, Vec3::ZERO, 0.0),
             Halt::Fahrzeug { .. } | Halt::Flugzeug { .. } => {}
             Halt::Frei => {
                 self.fallen(sim, n, v[0], v[1], 0.0);
@@ -847,6 +851,11 @@ impl Aufsatz {
 
     pub(crate) fn koerper_eins(&self) -> Option<BodyId> {
         self.koerper.first().copied()
+    }
+
+    /// (while it is one body) that one's middle
+    pub(crate) fn koerper_mitte(&self) -> Iso {
+        Iso::at(Vec3::new(0.0, if self.art().tueren { 0.5 * self.art().hoch } else { self.art().boden }, 0.0))
     }
 
     /// the vehicle it came to lie on

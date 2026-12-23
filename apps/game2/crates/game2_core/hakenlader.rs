@@ -114,20 +114,20 @@ fn zug(p: f64) -> f64 {
     if p < A { 0.5 * v * p * p / A } else if p > 1.0 - A { 1.0 - 0.5 * v * (1.0 - p) * (1.0 - p) / A } else { v * (p - 0.5 * A) }
 }
 
-fn sanft(x: f64) -> f64 {
+pub(crate) fn sanft(x: f64) -> f64 {
     let x = clamp(x, 0.0, 1.0);
     x * x * (3.0 - 2.0 * x)
 }
 
 /// a turn of so much of `q`
-fn teil(q: Quat, w: f64) -> Quat {
+pub(crate) fn teil(q: Quat, w: f64) -> Quat {
     let a = q.to_scaled_axis() * w;
     let l = a.length();
     if l < 1e-12 { Quat::IDENTITY } else { Quat::from_axis_angle(a * (1.0 / l), l) }
 }
 
 /// how far the springs give under `m` kg at `z` -> how far its frame's origin goes down, how far its nose goes up (radians)
-fn federn(b: &Bauart, m: f64, z: f64) -> [f64; 2] {
+pub(crate) fn federn(b: &Bauart, m: f64, z: f64) -> [f64; 2] {
     let (mut k0, mut k1, mut k2) = (0.0, 0.0, 0.0);
     for (i, a) in b.achsen.iter().enumerate() {
         let k = 2.0 * b.feder * b.feder_je[i];
@@ -137,7 +137,7 @@ fn federn(b: &Bauart, m: f64, z: f64) -> [f64; 2] {
     [(f * k2 - f * z * k1) / q, -(f * z * k0 - f * k1) / q]
 }
 
-fn gefedert([tief, hoch]: [f64; 2]) -> Iso {
+pub(crate) fn gefedert([tief, hoch]: [f64; 2]) -> Iso {
     Iso::new(Vec3::new(0.0, -tief, 0.0), nase(hoch))
 }
 
@@ -578,6 +578,7 @@ impl Gefecht {
         };
         let v: Vec<bool> = self.aufsaetze.alle.iter().map(|a| dran(a.halt)).collect();
         self.aufsaetze.haken.retain(|a| bleibt[a.k] && v[a.n]);
+        self.aufsaetze.heber_hinstellen(bleibt);
         for i in 0..v.len() {
             if !v[i] {
                 self.ladung.vom_aufsatz(sim, i);
@@ -613,6 +614,22 @@ impl Gefecht {
             sim.set_shape(p.koerper, f);
         }
         p.ruhig = 0;
+    }
+
+    /// one more, locked onto the empty lorry `k` as its hook leaves it (the yard at the start, the tests) -> its number
+    pub fn aufsatz_beladen(&mut self, sim: &mut Simulation, k: usize, sorte: usize, inhalt: usize) -> Option<usize> {
+        let p = self.panzer.get(k)?;
+        let [y, z] = p.bau.auflage?;
+        if self.aufsaetze.auf_fahrzeug(k).is_some() || self.haken_arbeitet(k) {
+            return None;
+        }
+        let sitz = p.lage(sim).mul(&Iso::at(Vec3::new(0.0, y, z)));
+        // (put down well above it, so that it stands on nothing; then locked)
+        let n = self.aufsaetze.dazu(sim, sorte, inhalt, sitz.pos + Vec3::Y * 60.0, crate::container::gier(sitz.rot));
+        self.aufsaetze.alle[n].lage = sitz;
+        self.aufsaetze.verriegeln(sim, n, Halt::Fahrzeug { k });
+        self.last_setzen(sim, k);
+        Some(n)
     }
 
     /// the one behind lorry `k` its hook would take, how far its bar is from the tail

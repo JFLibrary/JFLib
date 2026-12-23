@@ -95,6 +95,7 @@ pub mod fracht;
 pub mod ladung;
 pub(crate) mod aufsatz_speicher;
 pub mod container;
+pub mod containerheber;
 pub mod hakenlader;
 pub mod fallschirm;
 pub mod fernglas;

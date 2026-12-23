@@ -13,6 +13,7 @@ use alloc::vec::Vec;
 use game::save::{Reader, SaveError, Writer};
 use physics::{Iso, Quat, Simulation, Vec3};
 
+use crate::containerheber::Heber;
 use crate::container::{Aufsatz, Halt, INHALTE, SORTEN};
 use crate::gefecht::Gefecht;
 use crate::hakenlader::Ablauf;
@@ -93,6 +94,7 @@ pub(crate) struct Gelesen {
     alle: Vec<(Aufsatz, [Vec3; 2])>,
     wagen: Vec<Wagen>,
     haken: Vec<Ablauf>,
+    heber: Vec<Heber>,
     lasten: Vec<Last>,
 }
 
@@ -110,7 +112,7 @@ pub(crate) fn schreiben(g: &Gefecht, sim: &Simulation, w: &mut Writer) {
     }
     // ---- the vehicles
     let traegt = |k: usize| a.alle.iter().any(|x| matches!(x.halt, Halt::Fahrzeug { k: m } | Halt::Haken { k: m } | Halt::Rahmen { k: m, .. } | Halt::Flugzeug { k: m, .. } if m == k) || x.stuetze().is_some_and(|s| s == k));
-    let dran: Vec<usize> = (0..g.panzer.len()).filter(|&k| g.panzer[k].bau.auflage.is_some() || traegt(k)).filter(|&k| !g.panzer[k].zerstoert()).collect();
+    let dran: Vec<usize> = (0..g.panzer.len()).filter(|&k| g.panzer[k].bau.auflage.is_some() || g.panzer[k].bau.greifer.is_some() || traegt(k)).filter(|&k| !g.panzer[k].zerstoert()).collect();
     w.u32(dran.len() as u32);
     for k in dran {
         let p = &g.panzer[k];
@@ -127,6 +129,10 @@ pub(crate) fn schreiben(g: &Gefecht, sim: &Simulation, w: &mut Writer) {
     }
     w.u32(a.haken.len() as u32);
     for h in &a.haken {
+        h.schreiben(w);
+    }
+    w.u32(a.heber.len() as u32);
+    for h in &a.heber {
         h.schreiben(w);
     }
     // ---- what is on the racks
@@ -174,6 +180,15 @@ impl Gelesen {
             }
             haken.push(h);
         }
+        let mut heber = Vec::new();
+        for _ in 0..r.count(60)? {
+            let h = Heber::lesen(r)?;
+            let (last, _, unter) = h.bezug();
+            if last.is_some_and(|x| x >= n) || unter.is_some_and(|x| x >= n) {
+                return Err(r.malformed("was am Rahmen hängt"));
+            }
+            heber.push(h);
+        }
         let mut lasten = Vec::new();
         for _ in 0..r.count(60)? {
             let (i, sorte, auf, lage) = (r.u32()? as usize, r.string()?, r.u32()?, lies_iso(r)?);
@@ -185,7 +200,7 @@ impl Gelesen {
                 lasten.push(Last { i, sorte, auf, lage });
             }
         }
-        Ok(Gelesen { alle, wagen, haken, lasten })
+        Ok(Gelesen { alle, wagen, haken, heber, lasten })
     }
 
     /// laid over the running game
@@ -215,6 +230,7 @@ impl Gelesen {
         }
         // ---- all of them where they were, then what they stand on, hang on
         let gut: Vec<bool> = self.alle.iter().map(|(a, _)| !matches!(a.halt, Halt::Fahrzeug { k } | Halt::Haken { k } | Halt::Rahmen { k, .. } | Halt::Flugzeug { k, .. } if !da(g, k))).collect();
+        let dabei: Vec<bool> = (0..g.panzer.len()).map(|k| da(g, k)).collect();
         for (i, (a, v)) in self.alle.into_iter().enumerate() {
             g.aufsaetze.wieder_da(sim, a, if gut[i] { None } else { Some(Halt::Frei) }, v);
         }
@@ -222,9 +238,16 @@ impl Gelesen {
             g.last_wieder_da(sim, s.i, s.sorte, s.auf, s.lage);
         }
         g.aufsaetze.haken.extend(self.haken.into_iter().filter(|h| gut[h.n] && g.panzer.get(h.k).is_some_and(|p| p.bau.hakenarm.is_some()) && matches!(g.aufsaetze.alle[h.n].halt, Halt::Steht { .. } | Halt::Haken { .. } | Halt::Fahrzeug { .. })));
+        // (a lifter at work on a lorry that is another one now lets go)
+        for h in self.heber {
+            let gut = g.panzer.get(h.k).is_some_and(|p| p.bau.greifer.is_some()) && dabei[h.k] && h.bezug().1.is_none_or(|w| dabei.get(w) == Some(&true));
+            if gut {
+                g.heber_wieder_da(sim, h);
+            }
+        }
         // (one on a hook that does nothing any more falls)
         for n in 0..g.aufsaetze.alle.len() {
-            if matches!(g.aufsaetze.alle[n].halt, Halt::Haken { .. }) && !g.aufsaetze.haken.iter().any(|h| h.n == n) {
+            if matches!(g.aufsaetze.alle[n].halt, Halt::Haken { .. }) && !g.aufsaetze.haken.iter().any(|h| h.n == n) && !g.aufsaetze.heber.iter().any(|h| h.bezug().0 == Some(n)) {
                 g.lasten_los(sim, n);
                 g.aufsaetze.fallen(sim, n, Vec3::ZERO, Vec3::ZERO, 0.0);
             }

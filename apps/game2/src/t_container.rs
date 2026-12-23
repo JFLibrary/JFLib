@@ -14,6 +14,12 @@
 //   tueren      the doors, somebody in them; its room; what is in it; by hand on foot
 //   speichern   saved and loaded at any time, into this game and into a new one: it goes on to the same end
 //   beschuss    shells and blasts at one that stands, that is carried, that hangs
+//   heber       the lifter: its boom's sums; it takes one up from everywhere within its reach, drives with it, sets it down level
+//   stapeln     one on another and off again, fifty times: to the last bit on it
+//   umladen     from the ground onto the lorry, down with the hook, back; a rack with pallets; the wrong way round
+//   von_hand    the frame by hand: turned, out, up; what is in the way stops it
+//   heber_weg   stopped, turned round, somebody under it, the lifter or the lorry blown up on the way
+//   heber_speichern  saved and loaded at any time
 
 use alloc::format;
 use alloc::string::String;
@@ -21,6 +27,7 @@ use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
 use game2_core::container::{schief as neigung, Halt, BUEGEL_ORT, CONTAINER, FUSS, LADEPRITSCHE, LANG};
+use game2_core::containerheber::{Heberstand, Worauf};
 use game2_core::hakenlader::{Hakenstand, SEITE, WINKEL};
 use game2_core::spiel::{Eingabe, Spiel, DT};
 use physics::{Iso, Quat, RigidBody, Shape, Vec3};
@@ -34,7 +41,24 @@ const V: Eingabe = Eingabe { kuppeln: true, ..NICHTS };
 const B: Eingabe = Eingabe { arbeit: true, ..NICHTS };
 
 /// what the hook lorry says
-const ANSAGEN: [&str; 24] = [
+const ANSAGEN: [&str; 41] = [
+    "Der Rahmen stößt an: erst heben (B).",
+    "So weit reicht der Arm nicht.",
+    "Zu nah am Wagen: erst weiter hinaus.",
+    "Der Heber arbeitet: V hält an, B kehrt um.",
+    "Der Haken des Wagens arbeitet noch.",
+    "Die Ladung ist zu hoch für den Rahmen.",
+    "Vor dem Heber steht nichts, was er greifen kann.",
+    "Der Heber setzt ab …",
+    "Der Heber greift …",
+    "Rahmen von Hand.",
+    "Fahren.",
+    "Absetzen auf den Boden.",
+    "Absetzen auf Wagen oder Stapel.",
+    "Auf dem Wagen verriegelt.",
+    "Gestapelt.",
+    "Aufgenommen.",
+    "Der Wagen fährt noch.",
     "Darauf steht noch einer.",
     "Da ist noch jemand drin.",
     "Zu schwer für diesen Wagen.",
@@ -62,7 +86,7 @@ const ANSAGEN: [&str; 24] = [
 ];
 
 type Gruppe = (&'static str, fn(&mut Ctx) -> Result<(), String>);
-const GRUPPEN: [Gruppe; 13] = [
+const GRUPPEN: [Gruppe; 19] = [
     ("geometrie", geometrie),
     ("hundert", hundert),
     ("fahren", fahren),
@@ -76,6 +100,12 @@ const GRUPPEN: [Gruppe; 13] = [
     ("tueren", tueren),
     ("speichern", speichern),
     ("beschuss", beschuss),
+    ("heber", heber),
+    ("stapeln", stapeln),
+    ("umladen", umladen),
+    ("von_hand", von_hand),
+    ("heber_weg", heber_weg),
+    ("heber_speichern", heber_speichern),
 ];
 
 pub fn run(c: &mut Ctx) {
@@ -790,7 +820,9 @@ fn speichern(c: &mut Ctx) -> Result<(), String> {
                     continue;
                 }
                 let d = bild(x, n);
-                c.check(d == vorher && lasten(x) == last, || format!("{sorte} nach {sekunden} s, {wer} Spiel: geladen {:?} statt {:?}", d, vorher));
+                // (the body turns about the middle of its weight: there and back costs its last bit)
+                let k = d.4.zip(vorher.4).is_some_and(|(a, b)| ab(&a, &b).0 < 1e-10 && ab(&a, &b).1 < 1e-6);
+                c.check(k && (&d.0, &d.1, &d.2, &d.3) == (&vorher.0, &vorher.1, &vorher.2, &vorher.3) && lasten(x) == last, || format!("{sorte} nach {sekunden} s, {wer} Spiel: geladen {:?} statt {:?}, die Paletten {:?} statt {last:?}", (d.0, d.1.pos), (vorher.0, vorher.1.pos), lasten(x)));
                 let g = x.gefecht.as_ref().map(|g| (g.aufsaetze.alle.len(), g.aufsaetze.stand(n + 2).gestapelt));
                 c.check(g == Some((3, true)), || format!("{sorte} nach {sekunden} s, {wer} Spiel: die anderen: {g:?}"));
                 // ---- in again, on: it ends where it would have ended
@@ -863,5 +895,472 @@ fn beschuss(c: &mut Ctx) -> Result<(), String> {
     lauf(&mut s, 60 * 15, &NICHTS);
     c.check(matches!(halt(&s, n), Halt::Haken { .. }) && trifft(&s).is_some_and(|t| t.0 < 39.0), || format!("am Haken: {:?}, {:?}", halt(&s, n), trifft(&s)));
     c.check(fertig(&mut s, 60) && soll(trifft(&s)), || format!("auf dem Wagen: {:?}", trifft(&s)));
+    // ---- on the lifter's frame (across before it: the shot meets its end, not its side)
+    let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+    let n = davor(&mut s, CONTAINER, 0, 5.4, 0.0, 0.0);
+    lauf(&mut s, 30, &NICHTS);
+    c.check(greift(&mut s), || format!("Beschuss: {:?}", hstand(&s)));
+    let m = wo(&s, n).transform_point(Vec3::new(0.0, 1.3, 0.0));
+    let t = s.gefecht.as_ref().and_then(|g| strahl(&s.sim, &g.ziele(&s.sim), None, m + Vec3::new(40.0, 0.0, 0.0), -Vec3::X, 80.0)).map(|t| t.t);
+    c.check(t.is_some_and(|t| (t - 40.0 + LANG).abs() < 0.2), || format!("am Rahmen: {t:?}"));
+    Ok(())
+}
+
+// ---- the lifter
+
+const EINS: Eingabe = Eingabe { waffe: Some(0), ..NICHTS };
+const ZWEI: Eingabe = Eingabe { waffe: Some(1), ..NICHTS };
+
+/// one before a lifter that looks to -z at (X0, z): its middle so far before the vehicle's middle, so far to the side, turned so far from across
+fn davor(s: &mut Spiel, sorte: usize, inhalt: usize, weit: f64, seite: f64, um: f64) -> usize {
+    let l = lage(s);
+    let rot = l.rot.mul(Quat::from_axis_angle(Vec3::Y, um + core::f64::consts::FRAC_PI_2));
+    let ort = l.transform_point(Vec3::new(seite, 0.0, weit));
+    let g = s.gefecht.as_mut().unwrap_or_else(|| unreachable!());
+    g.aufsaetze.dazu(&mut s.sim, sorte, inhalt, Vec3::new(ort.x, 0.0, ort.z), game2_core::container::gier(rot))
+}
+
+fn lauft(s: &Spiel) -> bool {
+    s.gefecht.as_ref().is_some_and(|g| g.heber(g.mein).is_some_and(|h| h.lauf.is_some()))
+}
+
+fn hstand(s: &Spiel) -> Option<Heberstand> {
+    s.gefecht.as_ref().and_then(|g| g.heberstand(&s.sim))
+}
+
+/// the key, then until the lifter has done
+fn greift(s: &mut Spiel) -> bool {
+    s.tick(&V);
+    let an = lauft(s);
+    for _ in 0..90 * 60 {
+        if !lauft(s) {
+            break;
+        }
+        s.tick(&NICHTS);
+    }
+    an && !lauft(s)
+}
+
+/// who sits in it from now on
+fn umsteigen(s: &mut Spiel, k: usize) {
+    if let Some(g) = s.gefecht.as_mut() {
+        g.mein = k;
+    }
+    lauf(s, 30, &NICHTS);
+}
+
+fn getragen(s: &Spiel, n: usize) -> bool {
+    matches!(halt(s, n), Halt::Rahmen { k: 0, .. })
+}
+
+fn heber(c: &mut Ctx) -> Result<(), String> {
+    let b = game2_core::bauart::Bauart::lesen(Art::Containerheber)?;
+    let g = b.greifer.as_ref().ok_or("kein Greifer")?;
+    // ---- the joints' sums against the joints' own chain, as the picture has it
+    let mut weit = 0.0f64;
+    let mut n_geht = 0;
+    for i in 0..400 {
+        let f = |k: u32| ((i as u32).wrapping_mul(2_654_435_761).wrapping_add(k.wrapping_mul(40_503 * 65_537)) >> 12) as f64 / (1u32 << 20) as f64 - 0.5;
+        let d = 1.571 + 3.0 * f(5);
+        let l = Iso::new(Vec3::new(0.6 * f(1), 3.6 + 4.0 * f(2), 6.6 + 3.6 * f(3)), Quat::from_axis_angle(Vec3::X, 0.16 * f(6)).mul(Quat::from_axis_angle(Vec3::Z, 0.16 * f(7))).mul(Quat::from_axis_angle(Vec3::Y, d)));
+        let s = g.stellung(&l, d);
+        if !g.geht(&s) {
+            continue;
+        }
+        n_geht += 1;
+        let mut w: Vec<f64> = b.gelenke.iter().map(|g| g.ruhe).collect();
+        for (k, x) in [g.ausleger, g.teleskop, g.neigung, g.wiege, g.drehen, g.schieben, g.quer].into_iter().zip(s) {
+            w[k] = if k == g.teleskop { 0.5 * x } else { x };
+        }
+        for (k, j) in b.gelenke.iter().enumerate() {
+            if let Some(v) = j.wie {
+                w[k] = w[v];
+            }
+        }
+        let q = game2_core::panzer::gelenk_iso(&b, &Iso::IDENTITY, 0.0, 0.0, &w, g.quer).mul(&Iso::at(Vec3::new(0.0, -1.0, 0.0)));
+        let e = ab(&q, &l);
+        weit = weit.max(e.0).max(e.1);
+    }
+    c.check(weit < 1e-6 && n_geht > 150, || format!("der Arm und seine Gelenke: {weit:e} auseinander, {n_geht} Stellungen"));
+    // ---- from everywhere in its reach
+    for (i, (w, seite, um)) in [(4.9, 0.0, 0.0), (6.5, 0.0, 0.0), (8.3, 0.0, 0.0), (5.6, 0.6, 0.0), (5.6, -0.6, 0.0), (6.0, 0.0, 0.3), (6.0, 0.2, -0.3), (6.4, 0.0, 3.1), (7.2, 0.1, 1.5)].into_iter().enumerate() {
+        let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+        let n = davor(&mut s, i % 2, 0, w, seite, um);
+        lauf(&mut s, 30, &NICHTS);
+        let start = wo(&s, n);
+        let sagt = matches!(hstand(&s), Some(Heberstand::Vor { geht: true, .. }));
+        let auf = greift(&mut s);
+        let q = lage(&s).inv_mul(&wo(&s, n));
+        c.check(sagt && auf && getragen(&s, n) && (q.pos - Vec3::new(0.0, 0.909, 4.9)).length() < 0.03, || format!("heber {w}/{seite}/{um}: {:?} {:?}, getragen bei {:?}", hstand(&s), ansage(&mut s), q.pos));
+        let v0 = lage(&s);
+        lauf(&mut s, 120, &NICHTS);
+        let d = ab(&lage(&s), &v0);
+        c.check(d.0 < 0.03 && d.1 < 0.35, || format!("heber {w}/{seite}/{um}: losgelassen bewegt er sich {:.0} mm, {:.2} Grad", 1000.0 * d.0, d.1));
+        // ---- away with it, round a bend, down
+        weiter(&mut s, 25.0, -3.0, 0.3);
+        weiter(&mut s, 30.0, 4.0, -0.4);
+        let q2 = lage(&s).inv_mul(&wo(&s, n));
+        c.check((q2.pos - q.pos).length() < 0.03 && neigung(wo(&s, n).rot).to_degrees() < 3.0, || format!("heber {w}/{seite}/{um}: unterwegs hängt er {:?}", q2.pos - q.pos));
+        let stelle = match hstand(&s) {
+            Some(Heberstand::Traegt { stelle, worauf: Worauf::Boden, .. }) => stelle,
+            x => return Err(format!("heber {w}: getragen meldet er {x:?}")),
+        };
+        c.check(greift(&mut s) && halt(&s, n) == (Halt::Steht { auf: None }), || format!("heber {w}/{seite}/{um}: er setzt nicht ab: {:?} {}", hstand(&s), ansage(&mut s)));
+        let u = luft(&s, n);
+        c.check(neigung(wo(&s, n).rot) < 1e-9 && u.0.abs() < 1e-3 && u.1.abs() < 1e-3 && (wo(&s, n).pos - stelle.lage.pos).length() < 0.005 && (wo(&s, n).pos - start.pos).length() > 5.0, || format!("heber {w}/{seite}/{um}: er steht {u:?} über dem Boden, {:.3} m neben der Stelle", (wo(&s, n).pos - stelle.lage.pos).length()));
+        weiter(&mut s, 4.0, -2.0, 0.0);
+    }
+    // ---- outside of it says what is missing
+    for (w, seite, um, was) in [(9.8, 0.0, 0.0, 'w'), (4.2, 0.0, 0.0, 'n'), (6.0, 1.1, 0.0, 's')] {
+        let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+        let n = davor(&mut s, CONTAINER, 0, w, seite, um);
+        lauf(&mut s, 30, &NICHTS);
+        let start = wo(&s, n);
+        let f = match hstand(&s) {
+            Some(Heberstand::Vor { geht: false, fehlt, .. }) => fehlt,
+            x => return Err(format!("heber {w}/{seite}: {x:?}")),
+        };
+        c.check(match was { 'w' => f.weit > 0.2, 'n' => f.weit < 0.0 || f.grund.is_some(), _ => f.seite.abs() > 0.9 }, || format!("heber {w}/{seite}/{um}: er sagt {f:?}"));
+        s.tick(&V);
+        lauf(&mut s, 60, &NICHTS);
+        c.check(!lauft(&s) && wo(&s, n) == start, || format!("heber {w}/{seite}/{um}: er fängt trotzdem an"));
+    }
+    Ok(())
+}
+
+fn stapeln(c: &mut Ctx) -> Result<(), String> {
+    let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+    let n = davor(&mut s, CONTAINER, 1, 5.0, 0.05, 0.02);
+    let unten = davor(&mut s, CONTAINER, 0, 7.9, -0.12, -0.03);
+    lauf(&mut s, 30, &NICHTS);
+    let fest = wo(&s, unten);
+    c.check(greift(&mut s) && getragen(&s, n), || format!("stapeln: {:?}", hstand(&s)));
+    let mut oben = None;
+    for i in 0..50 {
+        let w = match hstand(&s) {
+            Some(Heberstand::Traegt { stelle, worauf, .. }) => (worauf, stelle.grund),
+            _ => (Worauf::Boden, Some("?")),
+        };
+        c.check(w == (Worauf::Stapel(unten), None), || format!("stapeln {i}: er will ihn auf {w:?} stellen"));
+        let auf = greift(&mut s);
+        let soll = fest.mul(&Iso::at(Vec3::new(0.0, 2.591, 0.0)));
+        let l = wo(&s, n);
+        c.check(auf && halt(&s, n) == (Halt::Steht { auf: Some(unten) }) && ab(&l, &soll).0 < 1e-9 && oben.is_none_or(|o| o == l), || format!("stapeln {i}: {:?}, {:?} daneben", halt(&s, n), ab(&l, &soll)));
+        oben = Some(l);
+        c.check(wo(&s, unten) == fest, || format!("stapeln {i}: der untere bewegt sich"));
+        lauf(&mut s, 30 + 7 * (i % 5), &NICHTS);
+        c.check(greift(&mut s) && getragen(&s, n), || format!("stapeln {i}: er nimmt ihn nicht herunter: {:?} {}", hstand(&s), ansage(&mut s)));
+        if c.failed > 6 {
+            return Ok(());
+        }
+    }
+    // ---- up to a stack at speed: the frame rises over it on the way, or it stops before it runs in
+    s.tick(&NICHTS);
+    c.check(greift(&mut s) && halt(&s, n) == (Halt::Steht { auf: Some(unten) }), || format!("stapeln: zum Schluss: {:?}", halt(&s, n)));
+    weiter(&mut s, 30.0, -3.0, 0.0);
+    if let Some(h) = s.gefecht.as_mut().and_then(|g| g.aufsaetze.heber.iter_mut().find(|h| h.k == 0)) {
+        h.griff.hoch = 3.5;
+    }
+    let mut nah = f64::INFINITY;
+    for _ in 0..60 * 20 {
+        s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        let g = s.gefecht.as_ref().and_then(|g| g.heber(0)).map_or(0.0, |h| h.griff.hoch);
+        if g < 2.0 * 2.591 {
+            nah = nah.min(lage(&s).inverse_transform_point(wo(&s, n).pos).z - 4.9 - 2.0 * 1.219);
+        }
+    }
+    let stand = (lage(&s).inverse_transform_point(wo(&s, unten).pos).z, wo(&s, n).pos);
+    c.check(nah > 0.0 && ab(&wo(&s, unten), &fest).0 < 1e-9 && halt(&s, n) == (Halt::Steht { auf: Some(unten) }), || format!("stapeln: mit Vollgas heran: der Rahmen war {nah:.2} m davor noch zu tief; {stand:?}"));
+    weiter(&mut s, 3.0, -2.0, 0.0);
+    heran(&mut s, n, 6.4);
+    c.check(greift(&mut s) && getragen(&s, n), || format!("stapeln: nach dem Heranfahren: {:?} {}", hstand(&s), ansage(&mut s)));
+    // ---- told to, onto the ground instead: not where the lower one stands, a little back from it
+    s.tick(&EINS);
+    c.check(matches!(hstand(&s), Some(Heberstand::Traegt { worauf: Worauf::Boden, stelle, .. }) if stelle.grund.is_some()), || format!("auf den Boden, wo einer steht: {:?}", hstand(&s)));
+    weiter(&mut s, 5.0, -1.5, 0.0);
+    let w = matches!(hstand(&s), Some(Heberstand::Traegt { worauf: Worauf::Boden, .. }));
+    c.check(w && greift(&mut s) && halt(&s, n) == (Halt::Steht { auf: None }), || format!("auf den Boden: {w}, {:?} {}", hstand(&s), ansage(&mut s)));
+    Ok(())
+}
+
+/// a lifter at (X0, 0) looking to -z, a hook lorry across before it, both ready
+fn beide(quer: f64) -> Result<Spiel, String> {
+    let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+    // (the lorry's seat is 1.92 m behind its middle: that one before the lifter)
+    let l = lage(&s);
+    let rot = Quat::from_axis_angle(Vec3::Y, quer);
+    let sitz = l.transform_point(Vec3::new(0.0, 0.0, 6.6));
+    let o = sitz - rot.rotate(Vec3::new(0.0, 0.0, -1.92));
+    let g = game2_core::container::gier(rot) - core::f64::consts::PI;
+    s.panzer_dazu(Art::ContainerLkw, (Vec3::new(o.x, 0.0, o.z), g), (Vec3::new(o.x, 0.0, o.z), g));
+    lauf(&mut s, 90, &NICHTS);
+    Ok(s)
+}
+
+/// back a little, then ahead until the frame hangs over what stands there: as its driver comes up to it
+fn heran(s: &mut Spiel, n: usize, weit: f64) {
+    for _ in 0..60 * 25 {
+        let q = lage(s).inverse_transform_point(wo(s, n).pos).z;
+        if q > weit + 6.0 {
+            break;
+        }
+        s.tick(&Eingabe { vor: -0.5, ..NICHTS });
+    }
+    lauf(s, 60, &NICHTS);
+    for _ in 0..60 * 40 {
+        let q = lage(s).inverse_transform_point(wo(s, n).pos).z;
+        if q < weit + 0.9 {
+            break;
+        }
+        s.tick(&Eingabe { vor: if q > weit + 3.0 { 0.35 } else { 0.12 }, ..NICHTS });
+    }
+    lauf(s, 90, &Eingabe { bremse: true, ..NICHTS });
+}
+
+fn umladen(c: &mut Ctx) -> Result<(), String> {
+    use core::f64::consts::FRAC_PI_2;
+    for (sorte, quer) in [(CONTAINER, FRAC_PI_2), (CONTAINER, -FRAC_PI_2 + 0.06), (LADEPRITSCHE, FRAC_PI_2)] {
+        let mut s = beide(quer)?;
+        // ---- it carries one that came from somewhere else
+        let n = {
+            let g = s.gefecht.as_mut().unwrap_or_else(|| unreachable!());
+            g.aufsaetze.dazu(&mut s.sim, sorte, usize::from(sorte == CONTAINER), Vec3::new(X0, 0.0, 4.9 + 25.0), FRAC_PI_2)
+        };
+        let paletten = if sorte == LADEPRITSCHE { [("ladung_luftpalette", 0.0, 1.55), ("ladung_luftpalette_fass", 0.0, -1.25)].map(|(a, x, z)| palette(&mut s, a, n, x, z)).to_vec() } else { Vec::new() };
+        let vor = |s: &Spiel| paletten.iter().map(|k| wo(s, n).inv_mul(&s.gefecht.as_ref().and_then(|g| g.ladung.lagen(&s.sim)[*k]).unwrap_or(Iso::IDENTITY)).pos).collect::<Vec<_>>();
+        lauf(&mut s, 60, &NICHTS);
+        let start = vor(&s);
+        // (turned round to it, taken up, back: the lifter is put there, the test is not one of driving)
+        let platz = s.sim.iso(p(&s).koerper).unwrap_or(Iso::IDENTITY);
+        let hin = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
+        s.sim.set_iso(p(&s).koerper, Iso::new(platz.pos + Vec3::new(0.0, 0.0, 20.0), hin.mul(platz.rot)));
+        lauf(&mut s, 60, &NICHTS);
+        c.check(greift(&mut s) && getragen(&s, n), || format!("umladen {sorte}: aufgenommen: {:?} {}", hstand(&s), ansage(&mut s)));
+        let k = s.gefecht.as_ref().map(|g| g.aufsaetze.koerper(n).to_vec()).unwrap_or_default();
+        let l = s.sim.iso(p(&s).koerper).unwrap_or(Iso::IDENTITY);
+        let rel: Vec<Iso> = k.iter().filter_map(|k| s.sim.iso(*k)).map(|i| l.inv_mul(&i)).collect();
+        s.sim.set_iso(p(&s).koerper, platz);
+        for (k, r) in k.iter().zip(&rel) {
+            s.sim.set_iso(*k, platz.mul(r));
+        }
+        lauf(&mut s, 60, &NICHTS);
+        let w = match hstand(&s) {
+            Some(Heberstand::Traegt { stelle, worauf, .. }) => (worauf, stelle.grund),
+            _ => (Worauf::Boden, Some("?")),
+        };
+        c.check(w == (Worauf::Wagen(1), None), || format!("umladen {sorte}/{quer:.2}: er will ihn auf {w:?} setzen"));
+        // ---- onto the lorry
+        let auf = greift(&mut s);
+        let wagen = |s: &Spiel| s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[1].lage(&s.sim));
+        let sitz = |s: &Spiel| wagen(s).mul(&Iso::at(Vec3::new(0.0, 1.420, -1.920)));
+        c.check(auf && halt(&s, n) == (Halt::Fahrzeug { k: 1 }) && ab(&wo(&s, n), &sitz(&s)).0 < 1e-9, || format!("umladen {sorte}/{quer:.2}: {:?}, {:?} neben dem Rahmen; {}", halt(&s, n), ab(&wo(&s, n), &sitz(&s)), ansage(&mut s)));
+        let m = s.gefecht.as_ref().and_then(|g| s.sim.mass(g.panzer[1].koerper)).map_or(0.0, |m| m.mass);
+        c.check(m > 19_000.0, || format!("umladen: der Wagen wiegt danach {m} kg"));
+        let a = wagen(&s);
+        lauf(&mut s, 120, &NICHTS);
+        let d = ab(&a, &wagen(&s));
+        c.check(d.0 < 0.015 && d.1 < 0.25, || format!("umladen: losgelassen sinkt der Wagen {:.0} mm, {:.2} Grad", 1000.0 * d.0, d.1));
+        c.check(vor(&s).iter().zip(&start).all(|(a, b)| (*a - *b).length() < 0.01), || format!("umladen: die Paletten standen bei {start:?}, jetzt {:?}", vor(&s)));
+        // ---- off again with the lifter, on again
+        c.check(greift(&mut s) && getragen(&s, n), || format!("umladen {sorte}: vom Wagen herunter: {:?} {}", hstand(&s), ansage(&mut s)));
+        let leer = s.gefecht.as_ref().and_then(|g| s.sim.mass(g.panzer[1].koerper)).map_or(0.0, |m| m.mass);
+        c.check((leer - 17_500.0).abs() < 1.0, || format!("umladen: ohne ihn wiegt der Wagen {leer} kg"));
+        c.check(greift(&mut s) && halt(&s, n) == (Halt::Fahrzeug { k: 1 }), || format!("umladen {sorte}: wieder hinauf: {:?}", halt(&s, n)));
+        // ---- the lorry drives away with it and sets it down by itself
+        umsteigen(&mut s, 1);
+        weiter(&mut s, 25.0, 6.0, 0.0);
+        c.check(auf_oder_ab(&mut s) && halt(&s, n) == (Halt::Steht { auf: None }), || format!("umladen {sorte}: der Haken setzt ihn nicht ab: {:?}", stand(&s)));
+        c.check(vor(&s).iter().zip(&start).all(|(a, b)| (*a - *b).length() < 0.01), || format!("umladen: die Paletten standen bei {start:?}, am Ende {:?}", vor(&s)));
+    }
+    // ---- a lorry whose hook is at work: the lifter keeps off it; a lorry it works on does not drive away
+    let mut s = beide(FRAC_PI_2)?;
+    let n = s.gefecht.as_mut().and_then(|g| g.aufsatz_beladen(&mut s.sim, 1, CONTAINER, 1)).ok_or("umladen: nicht beladen")?;
+    lauf(&mut s, 60, &NICHTS);
+    umsteigen(&mut s, 1);
+    s.tick(&V);
+    lauf(&mut s, 60 * 3, &NICHTS);
+    umsteigen(&mut s, 0);
+    let vorher = wo(&s, n);
+    s.tick(&V);
+    lauf(&mut s, 60, &NICHTS);
+    c.check(!lauft(&s) && wo(&s, n) == vorher, || format!("umladen: der Haken arbeitet, der Heber greift trotzdem: {:?}", hstand(&s)));
+    umsteigen(&mut s, 1);
+    s.tick(&B);
+    c.check(fertig(&mut s, 60) && halt(&s, n) == (Halt::Fahrzeug { k: 1 }), || format!("umladen: der Haken kehrt nicht um: {:?}", halt(&s, n)));
+    umsteigen(&mut s, 0);
+    heran(&mut s, n, 6.4);
+    let q = lage(&s).inverse_transform_point(wo(&s, n).pos).z;
+    let g = s.gefecht.as_ref().and_then(|g| g.heber(0)).map_or(0.0, |h| h.griff.hoch);
+    c.check((5.6..8.0).contains(&q) && g > 4.4, || format!("umladen: herangefahren steht er {q:.2} m davor, der Rahmen {g:.2} m hoch: {}", ansage(&mut s)));
+    s.tick(&V);
+    lauf(&mut s, 60 * 9, &NICHTS);
+    let l = s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[1].lage(&s.sim));
+    umsteigen(&mut s, 1);
+    lauf(&mut s, 120, &Eingabe { vor: 1.0, ..NICHTS });
+    let d = ab(&l, &s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[1].lage(&s.sim)));
+    c.check(d.0 < 0.05, || format!("umladen: der Wagen fährt unter dem Rahmen weg: {d:?}"));
+    umsteigen(&mut s, 0);
+    for _ in 0..60 * 60 {
+        s.tick(&NICHTS);
+        if !lauft(&s) {
+            break;
+        }
+    }
+    c.check(getragen(&s, n), || format!("umladen: danach geht es weiter: {:?}", hstand(&s)));
+    Ok(())
+}
+
+fn von_hand(c: &mut Ctx) -> Result<(), String> {
+    let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+    let n = davor(&mut s, CONTAINER, 0, 5.4, 0.0, 0.0);
+    lauf(&mut s, 30, &NICHTS);
+    c.check(greift(&mut s), || format!("von Hand: {:?}", hstand(&s)));
+    let platz = lage(&s);
+    let q = |s: &Spiel| lage(s).inv_mul(&wo(s, n));
+    // ---- up, out, turned a quarter
+    s.tick(&B);
+    lauf(&mut s, 60 * 4, &Eingabe { vor: 1.0, ..NICHTS });
+    let hoch = q(&s).pos.y;
+    s.tick(&ZWEI);
+    lauf(&mut s, 60 * 7, &Eingabe { vor: 1.0, ..NICHTS });
+    let weit = q(&s).pos.z;
+    lauf(&mut s, 60 * 6, &Eingabe { seite: 1.0, ..NICHTS });
+    let um = game2_core::container::gier(q(&s).rot);
+    c.check(hoch > 2.2 && weit > 7.2 && (um - core::f64::consts::FRAC_PI_2).abs() > 1.2, || format!("von Hand: {hoch:.2} m hoch, {weit:.2} m weit, {:.0} Grad", um.to_degrees()));
+    c.check(ab(&lage(&s), &platz).0 < 0.10, || format!("von Hand: der Wagen fährt dabei {:.2} m: {:?}, {:?}", ab(&lage(&s), &platz).0, platz.inv_mul(&lage(&s)).pos, platz.inv_mul(&lage(&s)).rot));
+    // ---- it goes no further than it reaches, no nearer than the wheels
+    lauf(&mut s, 60 * 12, &Eingabe { vor: 1.0, ..NICHTS });
+    let fern = q(&s).pos.z;
+    lauf(&mut s, 60 * 25, &Eingabe { vor: -1.0, ..NICHTS });
+    let nah = q(&s);
+    let ecke = [(-1.0, -1.0), (1.0, -1.0)].map(|(x, z)| nah.transform_point(Vec3::new(1.219 * x, 0.0, LANG * z)).z.min(nah.transform_point(Vec3::new(1.219 * x, 0.0, -LANG * z)).z)).into_iter().fold(f64::INFINITY, f64::min);
+    c.check(fern < 9.6 && ecke > 3.30 && ecke < 3.7, || format!("von Hand: bis {fern:.2} m hinaus, bis {ecke:.2} m heran"));
+    // ---- set down as it hangs there
+    let gier = game2_core::container::gier(wo(&s, n).rot);
+    c.check(greift(&mut s) && halt(&s, n) == (Halt::Steht { auf: None }) && (game2_core::container::gier(wo(&s, n).rot) - gier).abs() < 0.02, || format!("von Hand gedreht abgesetzt: {:?} {}", hstand(&s), ansage(&mut s)));
+    // ---- up again, a wall beside it: the frame does not turn into it
+    c.check(greift(&mut s), || format!("von Hand: wieder auf: {:?} {}", hstand(&s), ansage(&mut s)));
+    let l = lage(&s);
+    let w = l.transform_point(Vec3::new(0.0, 1.5, 9.4));
+    let _ = s.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(3.0, 1.5, 0.2)), Iso::new(w, l.rot)).with_layers(game2_core::welt::EBENE_WELT, u32::MAX));
+    s.tick(&B);
+    s.tick(&ZWEI);
+    lauf(&mut s, 60 * 5, &Eingabe { vor: 1.0, ..NICHTS });
+    let vorher = q(&s);
+    lauf(&mut s, 60 * 6, &Eingabe { seite: 1.0, ..NICHTS });
+    let um = game2_core::container::gier(vorher.rot.conjugate().mul(q(&s).rot)).abs();
+    let a = ansage(&mut s);
+    c.check(um < 0.6 && vorher.pos.z > 6.8 && a == "Da steht etwas im Weg.", || format!("von Hand: er dreht in die Wand, {:.0} Grad, „{a}“, bei {:.2} m", um.to_degrees(), vorher.pos.z));
+    Ok(())
+}
+
+fn heber_weg(c: &mut Ctx) -> Result<(), String> {
+    let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+    let n = davor(&mut s, CONTAINER, 0, 5.8, 0.1, 0.05);
+    lauf(&mut s, 30, &NICHTS);
+    let start = wo(&s, n);
+    let mut w = 777u32;
+    let mut wuerfel = |n: u32| { w = w.wrapping_mul(1_103_515_245).wrapping_add(12_345); (w >> 16) % n };
+    for i in 0..10 {
+        s.tick(&V);
+        lauf(&mut s, 40 + wuerfel(60 * 9), &NICHTS);
+        s.tick(&V);
+        lauf(&mut s, 60, &NICHTS);
+        let (a, l) = (wo(&s, n), lage(&s));
+        lauf(&mut s, 90, &Eingabe { vor: 1.0, seite: -1.0, ..NICHTS });
+        c.check(lauft(&s) && wo(&s, n) == a && lage(&s) == l, || format!("heber_weg {i}: angehalten bewegt er sich {:?}", ab(&wo(&s, n), &a)));
+        s.tick(&B);
+        for _ in 0..60 * 60 {
+            if !lauft(&s) {
+                break;
+            }
+            s.tick(&NICHTS);
+        }
+        c.check(wo(&s, n) == start && halt(&s, n) == (Halt::Steht { auf: None }), || format!("heber_weg {i}: zurück {:?}, {:?} daneben", halt(&s, n), ab(&wo(&s, n), &start)));
+    }
+    // ---- somebody under it as it comes down
+    c.check(greift(&mut s), || "heber_weg: aufgenommen".into());
+    let ziel = match hstand(&s) {
+        Some(Heberstand::Traegt { stelle, .. }) => stelle.lage,
+        _ => start,
+    };
+    s.tick(&V);
+    lauf(&mut s, 30, &NICHTS);
+    let m = s.sim.add(RigidBody::fixed(Shape::capsule(0.2, 0.2), ziel.mul(&Iso::at(Vec3::new(0.4, 0.42, 1.0)))).with_layers(game2_core::welt::EBENE_LEUTE, u32::MAX)).ok();
+    lauf(&mut s, 60 * 12, &NICHTS);
+    let g = hstand(&s);
+    c.check(matches!(g, Some(Heberstand::Geht { grund: Some("Da steht jemand im Weg."), .. })) && wo(&s, n).pos.y > 0.35, || format!("heber_weg: jemand darunter: {g:?}, er hängt in {:.2} m", wo(&s, n).pos.y));
+    if let Some(m) = m {
+        s.sim.remove(m);
+    }
+    lauf(&mut s, 60 * 25, &NICHTS);
+    c.check(halt(&s, n) == (Halt::Steht { auf: None }), || format!("heber_weg: er geht nicht weiter: {:?}", hstand(&s)));
+    // ---- blown up on the way: it falls, it comes to rest
+    let ende = |s: &mut Spiel, k: usize| {
+        if let Some(g) = s.gefecht.as_mut() {
+            g.panzer[k].schaden.ende = Some(game2_core::panzer::Untergang { ende: game2_core::panzer::Ende::Beschaedigt, seit: 0.0, knall: false, wrack: true, turm_ab: None, stuerzt: false });
+        }
+    };
+    s.tick(&V);
+    lauf(&mut s, 60 * 12, &NICHTS);
+    ende(&mut s, 0);
+    lauf(&mut s, 60 * 10, &NICHTS);
+    c.check(matches!(halt(&s, n), Halt::Steht { .. }) && wo(&s, n).pos.y.abs() < 1.2, || format!("heber_weg: zerstört: {:?} bei {:?}", halt(&s, n), wo(&s, n).pos));
+    // ---- carried, then blown up
+    let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+    let n = davor(&mut s, CONTAINER, 1, 5.8, 0.1, 0.05);
+    lauf(&mut s, 30, &NICHTS);
+    c.check(greift(&mut s), || "heber_weg: aufgenommen".into());
+    ende(&mut s, 0);
+    lauf(&mut s, 60 * 10, &NICHTS);
+    c.check(matches!(halt(&s, n), Halt::Steht { .. }) && wo(&s, n).pos.y.abs() < 0.6, || format!("heber_weg: beim Tragen zerstört: {:?} bei {:?}", halt(&s, n), wo(&s, n).pos));
+    Ok(())
+}
+
+fn heber_speichern(c: &mut Ctx) -> Result<(), String> {
+    let neu = |auf_wagen: bool| -> Result<(Spiel, usize), String> {
+        if auf_wagen {
+            let mut s = beide(core::f64::consts::FRAC_PI_2)?;
+            let n = s.gefecht.as_mut().and_then(|g| g.aufsatz_beladen(&mut s.sim, 1, CONTAINER, 0)).ok_or("nicht beladen")?;
+            heran(&mut s, n, 6.4);
+            return Ok((s, n));
+        }
+        let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+        let n = davor(&mut s, CONTAINER, 0, 6.4, 0.1, -0.04);
+        lauf(&mut s, 60, &NICHTS);
+        Ok((s, n))
+    };
+    for (sekunden, auf_wagen) in [(0, false), (2, false), (5, true), (6, false), (7, true), (8, true), (9, false), (12, true), (16, false), (20, true), (40, false), (45, true)] {
+        let (mut s, n) = neu(auf_wagen)?;
+        s.tick(&V);
+        lauf(&mut s, 60 * sekunden, &NICHTS);
+        let b = game2_core::speicher::speichern(&s);
+        let vorher = (halt(&s, n), wo(&s, n), fuesse(&s, n), p(&s).gelenke.clone());
+        let (mut t, _) = neu(auf_wagen)?;
+        t.tick(&V);
+        lauf(&mut t, 500 + 61 * sekunden, &NICHTS);
+        for (wer, x) in [("dasselbe", &mut s), ("ein neues", &mut t)] {
+            if let Err(e) = game2_core::speicher::laden(x, &b) {
+                c.check(false, || format!("heber nach {sekunden} s, {wer} Spiel: {e}"));
+                continue;
+            }
+            let d = (halt(x, n), wo(x, n), fuesse(x, n), p(x).gelenke.clone());
+            c.check(d.0 == vorher.0 && ab(&d.1, &vorher.1).0 < 1e-9 && d.2 == vorher.2 && d.3 == vorher.3, || format!("heber nach {sekunden} s, {wer} Spiel: geladen {:?} statt {:?}", (d.0, d.1.pos), (vorher.0, vorher.1.pos)));
+            if x.modus != game2_core::spiel::Modus::ImPanzer {
+                x.benutzen("panzer:0");
+            }
+            for _ in 0..60 * 60 {
+                x.tick(&NICHTS);
+                if !lauft(x) {
+                    break;
+                }
+            }
+            lauf(x, 60, &NICHTS);
+            let q = lage(x).inv_mul(&wo(x, n));
+            c.check(getragen(x, n) && (q.pos - Vec3::new(0.0, if auf_wagen { 1.853 } else { 0.909 }, 4.9)).length() < 0.03, || format!("heber nach {sekunden} s, {wer} Spiel: es geht nicht zu Ende: {:?}, {:?}", halt(x, n), q.pos));
+            let soll = if auf_wagen { Halt::Fahrzeug { k: 1 } } else { Halt::Steht { auf: None } };
+            c.check(greift(x) && halt(x, n) == soll, || format!("heber nach {sekunden} s, {wer} Spiel: er setzt nicht ab: {:?} {:?} {}", halt(x, n), hstand(x), ansage(x)));
+        }
+    }
     Ok(())
 }

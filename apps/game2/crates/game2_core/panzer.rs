@@ -420,6 +420,8 @@ pub struct Panzer {
     /// its hook or its frame is at work: it is held where it stands (hakenlader.rs, containerheber.rs); its mass with nothing on it
     pub(crate) belegt: bool,
     pub(crate) leer: Option<MassProps>,
+    /// this share of its speed, no more (a container on its frame)
+    pub(crate) grenze: f64,
     /// somebody works with its arm (a crane, a blade, a digger): which of those joints the keys move, how fast the two they move go
     pub arbeitet: bool,
     /// a forklift: what lies on its forks is too heavy, or something is over them (ladung.rs)
@@ -563,6 +565,7 @@ impl Panzer {
             beladen: 0.0,
             deck: Vec::new(),
             belegt: false,
+            grenze: 1.0,
             leer: None,
             arbeitet: false,
             traegt_nicht: false,
@@ -1101,10 +1104,10 @@ impl Panzer {
         let matt = matt / (1.0 + 0.35 * self.schaden.reifen.count_ones() as f64);
         // (what it pulls costs it most of all as it starts)
         let zieht = w.masse / (w.masse + self.last);
-        let (schnell, matt) = (matt * (0.55 + 0.45 * zieht), matt * zieht);
+        let (schnell, matt) = (matt * (0.55 + 0.45 * zieht) * self.grenze, matt * zieht);
         let soll = if b.bremse { 0.0 } else if b.vor > 0.0 { w.vor * schnell * b.vor.min(1.0) } else { w.zurueck * b.vor.max(-1.0) };
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
-        let gegen = soll * self.fahrt < -1e-9 || b.bremse;
+        let gegen = soll * self.fahrt < -1e-9 || b.bremse || self.grenze == 0.0 && self.fahrt > 0.0;
         let rate = if gegen {
             // (a forklift brakes so that a box on another stays there)
             if self.bau.gabel.is_some() { 0.7 * BREMSE } else if self.bau.antrieb == Antrieb::Rad { 1.5 * BREMSE } else { BREMSE }
