@@ -3,4 +3,4 @@
 #!independent
 # game2 --check, the part "luft" (main.rs TEILE), in the console -- the training area in the air: helicopters, jets, transport planes, drops.
 # What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
-# Groups: flug jet pegasus abwurf lasten c5 ladung versorgung kran container drohnenkisten drohnenflug
+# Groups: flug pegasus c5 ladung versorgung kran drohnenkisten drohnenflug

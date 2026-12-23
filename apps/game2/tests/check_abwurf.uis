@@ -1,0 +1,6 @@
+#!args --check --teil abwurf
+#!timeout 900
+#!independent
+# game2 --check, the part "abwurf" (main.rs TEILE), in the console -- loads dropped from the air, containers and what sets them down.
+# What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
+# Groups: abwurf lasten container

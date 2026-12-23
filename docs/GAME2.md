@@ -5961,7 +5961,9 @@ Auf jeder Seite muss gut ein halber Meter aufliegen. Liegt ein Ende nicht auf, f
 des Waldes ringsum) und sagt je Bild, was die Fläche rührt: Rümpfe, Räder, Ketten, Schwimmer, Einschläge, der Wind eines Rotors. Schilf ist eine achte Pflanzenart, die nur in einem Band um den Spiegel wächst.
 Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stadt bekommt nichts davon.
 
-@@KOSTEN@@
+**Was es kostet** (RTX 2070 SUPER, 1080p, GPU, Median von 180 Bildern): das Wasser selbst am Ufer 1,7 ms, am Graben 1,5, im Wald 0,8, aus 30 m Höhe 1,3, aus der Luft 0,6; ein ganzes Bild am Ufer 9,3 ms.
+Abseits des Flusses, abwechselnd mit dem Stand davor gemessen, je zweimal, der bessere Wert: Heide am Boden 8,6 -> 9,2 ms (0,25 davon die Pflanzen), Heide weit 7,3 -> 7,6, Hof 6,3 -> 6,3, Gefecht nach 73 s
+10,9 -> 11,6. Auf der Karte sind es am Hof 53 MB mehr (3.918 -> 3.971), im Gefecht 119. Die Stadt kostet so viel wie vorher (6,1 und 5,8 ms am Markt), ihre Summen sind dieselben.
 
 **Geprüft** in `--test fluss` (14 Teile, je einzeln mit `--teil NAME`, die Brückenleger mit `--art NAME`), im Fensterskript `fluss` und in `render3dtest --test water` und `plants`. Bilder: `--munster-bilder DIR --nur fluss`
 (`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
@@ -6020,9 +6022,11 @@ Rampen herunter: 6 s. Der Leopard ist nach 9 s oben und fährt dabei bis 15 Grad
 verzurrt gar nicht. Über die Heide (105 s, 14 m Höhenunterschied) neigt sich der Zug höchstens 4,2 Grad gegen den Boden. 68 Arten passen auf das Deck; zu lang sind
 der Brückenleger SPRAT (14,3 m) und der schwere Kranwagen (10,5 m).
 
-**Geprüft**: `tieflader` in 14 Teilen mit 149 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, fünfzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
+**Geprüft**: `tieflader` in 15 Teilen mit 158 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt; auf dem Hof unter allen Fahrzeugen
+ist der Zug vom ersten Takt an und nach dem Aufstellen aufgesattelt, seine Rampen haben Platz, voraus ist frei), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, sechzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
 erlaubt; Ketten, die nicht halten; eine Ladung ohne Gewicht; lose Ladung, die klebt; starre Achsen; ein Zug, den im Stand nichts hält; kein Schritttempo auf den Rampen; zu schwache
-Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
+Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken; ein Zug, der erst
+nach einer Sekunde aufgesattelt ist. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
 in drei Stellungen, Türen offen) und an allen vier Wracks; mit `teile=1` 73 596 Dreiecke die Zugmaschine, 28 220 der Tieflader.
 
 **Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren.
@@ -6042,7 +6046,8 @@ sitzen an der Wanne (`NEBEL_AN = "wanne"`): Die Salve dreht sich nicht mit der W
 - **B** fährt ihn aus und ein, an jedem Platz (am Pad das Steuerkreuz zur Seite). Hinaus geht er nur bis Schritt; solange er draußen ist, fährt der Wagen höchstens
   1,4 m/s, was auch das Pedal sagt, und die Anzeige sagt, warum.
 - Das MG kommt an den Rohren nicht vorbei: Steht es darüber, dreht die Station erst zur Seite, danach bleibt sie davor stehen (`Technik::sperrt`, aus Rohrlänge und
-  Ort des Mastes gerechnet).
+  Ort des Mastes gerechnet). Ist der Mast
+  eingefahren, hebt sich das Rohr über dem Kopf, den Luken und den Kästen auf dem Dach (`schussfeld.txt`).
 - **Durch den Kopf** (F4): die Maus dreht ihn ganz herum, um so viel langsamer, wie das Bild näher ist (2-, 6-, 14-fach, Mausrad). Er bleibt auf seiner Richtung und
   waagerecht, während der Wagen unter ihm fährt. Unter dem Kreuz stehen Entfernung, Vergrößerung und Bildart, am Rand die Höhe des Masts.
 - **N** schaltet das Wärmebild ein: Fahrzeuge, Motoren und Einschläge hell, Himmel und Gelände grau (`szene.rs` `waermebild`, `bild_panzer.rs`). Damit wird ein Fahrzeug

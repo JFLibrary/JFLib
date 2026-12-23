@@ -878,7 +878,7 @@ impl Spiel {
         if let Some(k) = rampen {
             g.ansage = g.rampen(&self.sim, k).or(g.ansage.take());
         }
-        if let Some(k) = tief.filter(|&k| e.arbeit && (k == g.mein || g.zurrbar(&self.sim, k))) {
+        if let Some(k) = tief.filter(|&k| e.arbeit && (k == g.mein || g.auflieger(g.mein) == Some(k) || g.zurrbar(&self.sim, k))) {
             g.ansage = g.festzurren(&mut self.sim, k).or(g.ansage.take());
             b.arbeit = false;
         }
