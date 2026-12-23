@@ -6119,3 +6119,9 @@ Höhe und Gewicht passen: mit einem Container (4,0 m hoch) nur in die C-5, mit e
 
 **Speichern**: Der Abschnitt „AUFS“ hält jeden Container fest, dazu die Fahrzeuge, die gerade einen haben, samt der Stellung ihres Arms. Ein Spielstand mitten im Ablauf geht
 genau dort weiter.
+
+**Geprüft** in `--test container` (`t_container.rs`, `t_containerplatz.rs`, `t_container_kran.rs`): hundertmal auf und ab bis auf das letzte Bit gleich, schief herangefahren,
+Hänge bis 5 Grad in alle Richtungen, gefahren, jederzeit angehalten und umgekehrt, etwas oder jemand im Weg, verzurrte und lose Paletten, zerstört in jeder Phase, Türen, Beschuss,
+Spielstände mitten im Ablauf; für den Heber dasselbe, dazu Stapeln, auf den Wagen und herunter, von Hand, Balken und Wände; kein Sprung zwischen zwei Takten; der Platz auf seinem
+echten Boden, Absetzen auf der Heide; Kran, Tieflader, Laderäume. Beide Fahrzeuge stehen in `hud` in jedem Zustand, dazu das Fensterskript `container` und die Bilder
+`--munster-bilder DIR --nur container`. Einundzwanzig absichtliche Fehler in einer Kopie des Kerns, jeder gefunden (fünf davon erst, nachdem die Prüfungen nachgeschärft waren).
