@@ -20,6 +20,7 @@ let REIFEN = 0.440
 let KETTENBREITE = 0.440
 let LENKEN = [1.00, 0.66, -0.45]
 let EINSCHLAG = 34
+let GEGEN_BIS = [12, 24]           // km/h: bis dahin lenkt die Hinterachse gegen, darüber steht sie gerade (sonst wirft sie ihn herum)
 let ANGETRIEBEN = [1, 1, 1]
 let BOLZEN_Y = 0
 let AUF_ROLLE = 0

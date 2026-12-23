@@ -125,6 +125,7 @@ let SPUR_JE = [1.20, 1.20, 1.20, 1.20]        // je Achse
 let REIFEN = 0.36                             // die Breite
 let LENKEN = [1.0, 0.62, 0.0, 0.0]            // je Achse: ihr Anteil am Einschlag (1 ganz, 0 starr, -0.5 gegenläufig)
 let EINSCHLAG = 32                            // ganz, in Grad
+let GEGEN_BIS = [12, 24]                      // freiwillig, km/h: bis zum ersten lenken gegenläufige Achsen mit, ab dem zweiten stehen sie gerade
 let ANGETRIEBEN = [1, 1, 1, 1]
 let KETTENBREITE = 0.36                       // gleich REIFEN (die Panzerung liest es)
 ```

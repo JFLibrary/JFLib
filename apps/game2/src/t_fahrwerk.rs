@@ -11,6 +11,7 @@
 //   hang        across a slope: it neither falls nor slides on a gentle one; on a steep one it may
 //   grund       over a kerb, roots, a ditch, a crater's rim
 //   lenkung     no jerk from one tick to the next
+//   gegenlenken rear wheels steered against the front ones (the smaller cranes) stand straight as soon as it drives faster than a walk
 //   heide       across the training area itself, full throttle and the keys at random as an impatient hand presses them
 //
 // Red where one of them falls over or breaks away on even ground by steering or braking alone.
@@ -111,7 +112,7 @@ impl Wagen {
         let quer = if vor * vor + seit * seit < 4.0 {
             0.0
         } else {
-            let rollt = self.p.lenk * b.lenken[b.n() - 1];
+            let rollt = b.rad_lenkt(b.n() - 1, self.p.lenk, self.p.lenk_gegen);
             let schraeg = atan2(if vor < 0.0 { -seit } else { seit }, vor.abs()) - rollt;
             let v = sqrt(vor * vor + seit * seit);
             if v < SCHRITT && schraeg.abs() < 90.0 * GRAD { atan2(v * sin(schraeg), SCHRITT) / GRAD } else { schraeg / GRAD }
@@ -439,6 +440,19 @@ fn am_hang(b: &Arc<Bauart>, grad: f64) -> Wagen {
 const WANKT: f64 = 5.0;
 const SCHLEUDERT: f64 = 9.0;
 
+/// rear wheels that steer against the front ones only at a walk: there they do, fast they stand straight, and back at a walk they do again
+fn gegenlenken(c: &mut Ctx, b: &Arc<Bauart>) {
+    let mut w = Wagen::eben(b);
+    let hinten = |w: &Wagen| b.rad_lenkt(b.n() - 1, w.p.lenk, w.p.lenk_gegen) / GRAD;
+    let n = b.art.name();
+    for (was, v, gerade) in [("im Schritt", 1.6, false), ("mit 45 km/h", 12.5, true), ("wieder im Schritt", 1.6, false)] {
+        w.fahren(60 * 8, Some(v), &Befehl { vor: 1.0, ..Befehl::default() });
+        w.fahren(60 * 2, Some(v), &Befehl { vor: 1.0, seite: -1.0, ..Befehl::default() });
+        let (vorn, hinten) = (w.p.lenk / GRAD, hinten(&w));
+        c.check(vorn > 1.0 && if gerade { hinten.abs() < 0.01 } else { hinten < -5.0 }, || format!("{n} {was}: vorn {vorn:.1} Grad, hinten {hinten:.1}"));
+    }
+}
+
 /// it neither fell nor lifted a side, nor did its tail come round
 fn ruhig(c: &mut Ctx, was: &dyn Fn() -> String, m: &Mess) {
     c.check(!m.liegt, || format!("{}: kippt um", was()));
@@ -460,6 +474,11 @@ pub fn run(c: &mut Ctx) {
     for b in &alle {
         ebene(c, b);
         grund_und_hang(c, b);
+    }
+    let gegen = alle.iter().filter(|b| b.gegen_bis.is_some());
+    c.check(gegen.clone().count() >= 2, || format!("nur {} mit GEGEN_BIS", gegen.clone().count()));
+    for b in gegen {
+        gegenlenken(c, b);
     }
     let quick = c.quick;
     let mut feld = || -> Result<(), String> {
