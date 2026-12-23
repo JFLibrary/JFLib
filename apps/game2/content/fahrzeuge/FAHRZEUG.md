@@ -107,6 +107,29 @@ let WINDEN = [[0.400, 2.040, -0.640], [-0.400, 2.040, -0.640]]        // an der 
   alle auf Kreisen um denselben Punkt.
 - Rundumleuchten sind Gelenke mit `art: "dauer"` und `nutzen: "leuchte"`; ihr Licht setzt das Spiel an ihren Ort.
 
+### Container: der Platz, der Hakenarm, der Greifrahmen (`AUFLAGE`, `HAKENARM`, `GREIFER`, `ZYLINDER`)
+
+Was ein Container ist, steht in `game2_core/container.rs` und kennt kein Fahrzeug. Ein Fahrzeug nennt in `NAME_masse.jfs`, was es damit kann:
+
+```js
+let AUFLAGE = [1.420, -1.920]    // hier steht ein Container oder eine Ladepritsche verriegelt: Höhe seiner Unterseite, z seiner Mitte (Bügel nach +z)
+let HAKENARM = {dreh: "hakenarm", schub: "hakenschub", riegel: ["riegel l", "riegel r"], walze: [1.290, -4.620, 0.130], traegt: 14500}
+                                 // der Arm dreht um `dreh`, längt sich mit `schub`; die Rollen am Heck: y, z, Halbmesser (Oberkante = AUFLAGE)
+let GREIFER = {ausleger: "ausleger", teleskop: "teleskop", neigung: "neigen", wiege: "wiegen", drehen: "drehen", schieben: "schieben", quer: "quer",
+  riegel: "riegel vl", arm: "greifarm vl", klemme: "klemme l", kopf: [2.650, 4.400], haengt: 1.600, fahrt: [3.500, 4.900], pritsche: 2.950,
+  vorn: 3.340, traegt: 24000, arm_unten: [[5.600, -0.300], [6.500, -0.250], [7.600, -0.200]], arm_breit: 0.340}
+let ZYLINDER = [{dreh: "zylinder", schub: "kolben", an: "hakenarm", auge: [0.0, -0.220, 0.800], lang: 2.6501}]
+```
+
+- `AUFLAGE` allein macht ein Fahrzeug zum Sitz für einen Container: der Containerheber und jeder Kran setzen ihn darauf ab, er verriegelt und zählt zu seinem Gewicht
+  (so der Tieflader). In Ruhe muss der Haken eines `HAKENARM`s genau im Bügel des aufliegenden Containers stehen, das prüft das Spiel beim Lesen.
+- `GREIFER`: die Gelenke des Arms der Reihe nach; `kopf` das Gelenk des Rahmens bei waagerechtem, eingefahrenem Arm (y, z), `haengt` von dort bis zur Unterseite des Rahmens,
+  `fahrt` die Oberkante einer Last beim Fahren (y, z), `arm_unten` je Schuss sein Ende und seine Unterkante im Bezug des Arms: Damit rechnet das Spiel, dass der Arm nie auf
+  dem eigenen Rahmen liegt.
+- `ZYLINDER` gilt für jedes Fahrzeug: ein Hydraulikzylinder, der dem folgt, was er bewegt. `dreh` (das Rohr) und `schub` (die Stange) sind zwei Gelenke mit `nutzen: "haken"`,
+  `auge` der Punkt der Stange am Gelenk `an`, `lang` der Weg vom Bolzen bis dahin, wenn sie eingefahren ist. Ihre `ruhe` muss dazu passen (das Spiel sagt sonst, welche Werte es
+  wären). Für die Bilder in modeltool stellt sie `zylinder.jfs` (`stellung: zyl.stellung(M)` in den Optionen von `bau.bauen`).
+
 ## Räder (`antrieb: "rad"`)
 
 Keine Kette: `treibrad`, `leitrad`, `glied`, `stuetzrolle` und ihre Zahlen entfallen; **`BOLZEN_Y = 0`, `AUF_ROLLE = 0`** stehen trotzdem da. `laufrad a` ist ein ganzes

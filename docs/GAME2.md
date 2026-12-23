@@ -6072,3 +6072,50 @@ Zwanzig absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Sicht durc
 Wagen dreht, ein zu kurzer Mast, falscher Ort und falsche Entfernung, kein Schwenk, ein zerstörter Kopf oder ein leerer Wagen, der weiter sieht, Wenden auf der Stelle.
 
 **Offen**: Im Wald und hinter ihm nützt der Mast nichts, er ist niedriger als die Bäume. Der eingefahrene Kopf steht sichtbar auf dem Dach, nur sein Kasten liegt darin.
+
+## Container, Ladepritschen, der Container-LKW und der Containerheber (Stand 23.12.2026)
+
+Container und flache Pritschen für Paletten, die ein LKW mit einem Hakenarm allein auf seinen Rücken zieht und absetzt, und ein großer Radlader, der sie von oben greift,
+dreht, auf LKW setzt und stapelt. Sie stehen auf dem Ladehof der Kaserne (`src/containerplatz.rs`, x 120 bis 200, z 938 bis 968): ein leerer Container-LKW mit einem Container
+vier Meter hinter sich, ein beladener, der Heber, sechs Container (zwei davon gestapelt), drei Pritschen, zwei davon mit Munition, Kisten und Fässern, eine unverzurrt.
+
+**Was steht** (`game2_core/container.rs`). Container und Pritsche sind dasselbe Ding auf denselben Ecken (20 Fuß: 6,06 m lang, 2,44 m breit), ein „Aufsatz“; die Datei kennt
+kein Fahrzeug. Abgesetzt bewegt ihn die Physik nicht mehr: Seine Wände sind kinematische Körper an einem festen Ort. Er kriecht, sinkt und wackelt deshalb nicht, was auch
+dagegen fährt oder daneben einschlägt, und nach Laden eines Spielstands steht er bis auf das letzte Bit am selben Ort. Er steht waagerecht: die Unterseite auf der Höhe des
+höchsten Punkts unter ihm, vier Füße gehen bis 60 cm hinunter auf den Boden. Reicht das nicht, heißt es „Hier ist es zu steil.“
+
+**Die Schnittstelle für das, was später kommt** (Gefechtsstände, Raketenwerfer, Radar, Munition; noch nichts davon ist gebaut):
+
+- `SORTEN` und `INHALTE`: Eine neue Sorte ist eine Zeile (Modell, Gewicht, Wände, Raum), ein neuer Inhalt auch (Name, Gewicht, Modell, was davon im Weg ist).
+  `Aufsaetze::fuellen(sim, n, "Kisten")` tauscht den Inhalt eines stehenden Containers.
+- `Aufsaetze::stand(n)`: Wo er steht, ob er ruht, wie schief, was darin ist, ob die Türen offen sind, ob einer auf ihm steht. `Aufsaetze::innen(n)`: der freie Raum darin
+  (Bezug und halbe Größe). Ein Gefechtsstand fragt also „ruht er, ist er offen“ und setzt seine Tische in `innen`.
+- `Aufsaetze::stelle(sim, sorte, ort, gier, ohne)`: Kann hier einer stehen, wie, sonst warum nicht. Dieselbe Frage stellt der Umriss am Boden.
+- `Halt` sagt, wer ihn hat: der Boden, ein anderer Container, ein Fahrzeug, ein Haken, ein Rahmen, niemand. Wer einen bewegt, tut es über `nehmen`, `bewegen`, `absetzen`,
+  `verriegeln`, `fallen`.
+- Fahrzeuge melden sich mit Zahlen in ihrer Datei (`AUFLAGE`, `HAKENARM`, `GREIFER`, siehe `FAHRZEUG.md`).
+
+**Der Container-LKW** (`content/fahrzeuge/container_lkw*.jfs`, `hakenlader.rs`): vier Achsen, 17,5 t, die Kabine des Lkw der HX-Reihe, ein Hakenarm, der 14,5 t zieht.
+
+- Rückwärts vor den Bügel fahren. Unten rechts steht von oben gesehen, wie man dazu steht, mit Abstand, Seite (bis 28 cm) und Winkel (bis 10 Grad); passt es, ist alles grün.
+- **V** nimmt auf und setzt ab, jeder Schritt ist zu sehen: Der Arm schwenkt aus, der Haken greift unter den Bügel, der Container kippt bis 39,7 Grad, rollt über die zwei
+  Rollen auf den Rahmen und verriegelt, zusammen 27,8 s. V hält jederzeit an, **B** kehrt um.
+- Hinauf und hinunter sind derselbe Weg, eine reine Funktion der Zeit: Hundertmal nacheinander steht er am selben Ort, ohne Abweichung. Steht er etwas schief davor, zieht der
+  Haken den Container im ersten Drittel gerade.
+- Beladen zeigt der Umriss hinter dem Wagen, wo er stehen wird: grün, oder rot mit dem Grund. Steht jemand oder etwas im Weg, hält der Ablauf an und geht von selbst weiter,
+  sobald es frei ist. Auf dem Rahmen gehört die Last zum Wagen: Gewicht, Schwerpunkt und Umriss zählen mit.
+
+**Die Ladepritsche**: Paletten, Kisten und Fässer stellt der Stapler oder ein Kran darauf. Verzurrt (zu Fuß mit E, am Steuer mit B) sind sie ein Teil der Pritsche und haben Gurte;
+unverzurrt rutschen sie beim Ankippen herunter. Davor warnen die Anzeige und die Meldung beim Start.
+
+**Der Containerheber** (`containerheber*.jfs`, `containerheber.rs`): zwei Achsen, beide gelenkt, Teleskoparm, 24 t. Quer vor den Container fahren, V: Der Rahmen geht darüber,
+verriegelt in den vier Ecken (bei der Pritsche greifen vier Arme unter ihren Rand), hebt, dreht und holt ihn heran. V setzt ihn ab: auf den Boden, auf einen LKW oder obenauf,
+je nachdem, was davor steht; 1 heißt immer auf den Boden. B gibt den Rahmen von Hand: W, S heben und senken (1) oder aus- und einfahren (2), A, D drehen. Er prüft vorher den
+ganzen Weg: Reichweite, Abstand zu den eigenen Rädern und dass der Arm nicht auf den eigenen Rahmen kommt.
+
+**Wer sie sonst nimmt** (`aufsatz_kran.rs`): Die drei Kranwagen schlagen sie an wie jede Last. Über einem Sitz, also Container-LKW, Tieflader oder einem anderen Container, führen
+ihn die Halteseile an seinen Platz; beim Lösen verriegelt er dort. Auf dem Boden steht er danach waagerecht auf seinen Füßen. In die Laderäume fährt der Container-LKW, soweit
+Höhe und Gewicht passen: mit einem Container (4,0 m hoch) nur in die C-5, mit einer Pritsche auch in A400M und Il-76MD.
+
+**Speichern**: Der Abschnitt „AUFS“ hält jeden Container fest, dazu die Fahrzeuge, die gerade einen haben, samt der Stellung ihres Arms. Ein Spielstand mitten im Ablauf geht
+genau dort weiter.
