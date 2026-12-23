@@ -5,7 +5,7 @@
 //               longer than a moment, the body leans at most 8 degrees; it really turns, and with the throttle on it keeps at
 //               least 60 % of its speed
 //   schlenker   left and right by turns every 0.7 s at speed: on its wheels
-//   bordstein   over a kerb of 15 cm at an angle, both ways: on its wheels
+//   bordstein   against a kerb of 15 cm at seven angles and four speeds, of boxes and of triangles: on its wheels, over it from 45 degrees on
 //   wenden      from a standstill full lock: the turning circle of a car of 1912, 9 to 14 m across
 
 use alloc::format;
@@ -26,6 +26,19 @@ fn ebene(bord: bool) -> Result<Spiel, String> {
     if bord {
         welt::kiste(&mut s.sim, Vec3::new(X + 12.0, 0.0, -900.0), Vec3::new(X + 60.0, 0.15, 900.0));
     }
+    s.modus = Modus::ImAuto;
+    s.wagen.gang = 1;
+    Ok(s)
+}
+
+/// the same plain and kerb as one mesh
+fn bordstein_netz() -> Result<Spiel, String> {
+    let mut s = crate::t_spiel::nachbau_spiel()?;
+    let (x0, k, x1, z) = ((X - 60.0) as f32, (X + 12.0) as f32, (X + 72.0) as f32, 300.0);
+    let ecken = [[x0, 0.0, z], [k, 0.0, z], [k, 0.0, -z], [x0, 0.0, -z], [k, 0.15, z], [k, 0.15, -z], [x1, 0.15, z], [x1, 0.15, -z]];
+    let netz = physics::TriMesh::new(&ecken, &[0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2, 4, 6, 7, 4, 7, 5]).map_err(|_| String::from("der Bordstein als Netz"))?;
+    let boden = physics::RigidBody::fixed(physics::Shape::mesh(netz), Iso::at(Vec3::ZERO)).with_layers(welt::EBENE_WELT, u32::MAX);
+    s.sim.add(boden).map_err(|_| String::from("der Bordstein als Körper"))?;
     s.modus = Modus::ImAuto;
     s.wagen.gang = 1;
     Ok(s)
@@ -130,12 +143,25 @@ fn auto(c: &mut Ctx) -> Result<(), String> {
     let r = fahren(&mut s, 600, |k| Eingabe { vor: 1.0, seite: if k / 42 % 2 == 0 { 1.0 } else { -1.0 }, ..Eingabe::default() });
     c.note(&format!("Schlenker: {:.1} Grad geneigt, eine Seite {:.2} s in der Luft", r.neigung, r.ab));
     c.check(r.steht && r.ab < 0.25 && r.neigung < 10.0, || format!("Schlenker: {r:?}"));
-    for (grad, v) in [(20.0f64, 8.0), (45.0, 8.0), (70.0, 6.0)] {
-        let mut s = ebene(true)?;
-        setzen(&mut s, -grad * core::f64::consts::PI / 180.0, v);
-        let hin = fahren(&mut s, 420, |_| Eingabe { vor: 0.6, ..Eingabe::default() });
-        c.note(&format!("Bordstein unter {grad:.0} Grad mit {:.0} km/h: {:.1} Grad geneigt, eine Seite {:.2} s in der Luft", v * 3.6, hin.neigung, hin.ab));
-        c.check(hin.steht && s.auto_lage().pos.x > X + 14.0, || format!("Bordstein unter {grad} Grad: {hin:?}, bei {:?}", s.auto_lage().pos));
+    // (a kerb of boxes 1.8 km wide and the same as triangles, as the baked town has it: until 2026-12-23 the wheels' casts missed on
+    // boxes that large, and 11 of these 28 drives ended on the car's side.  Below 45 degrees a car whose wheel nobody turns may go along
+    // the kerb with one side up on it instead of over it)
+    for netz in [false, true] {
+        let (mut neigt, mut drueben) = (0.0f64, 0);
+        for grad in [10.0f64, 15.0, 20.0, 25.0, 30.0, 45.0, 70.0] {
+            for v in [4.0, 6.0, 8.0, 10.0] {
+                let mut s = if netz { bordstein_netz()? } else { ebene(true)? };
+                setzen(&mut s, -grad * core::f64::consts::PI / 180.0, v);
+                let hin = fahren(&mut s, 420, |_| Eingabe { vor: 0.6, ..Eingabe::default() });
+                let weit = s.auto_lage().pos.x - X;
+                let name = format!("Bordstein ({}) unter {grad:.0} Grad mit {:.0} km/h", if netz { "Netz" } else { "Kästen" }, v * 3.6);
+                c.check(hin.steht && hin.neigung < 14.0 && hin.ab < 0.5, || format!("{name}: {hin:?}, bei {:?}", s.auto_lage().pos));
+                c.check(weit > 14.0 || grad < 45.0, || format!("{name}: nicht hinüber, {weit:.1} m weit, {hin:?}"));
+                neigt = neigt.max(hin.neigung);
+                drueben += (weit > 14.0) as i32;
+            }
+        }
+        c.note(&format!("Bordstein ({}): 28 Fahrten, {drueben} hinüber, bis {neigt:.1} Grad geneigt", if netz { "Netz" } else { "Kästen" }));
     }
     // the turning circle: the widest the place swings over two rounds at walking pace
     let mut s = ebene(false)?;

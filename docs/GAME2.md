@@ -5469,7 +5469,7 @@ Die Prüfung erlaubt einem Gelenk 6 cm in dem, woran es hängt. Eine strenge Kop
 
 Die 0,12 m sind die Höhe der Rollen über dem Boden, sonst kommt nichts näher. Ein Stapel aus vier (1 458 kg, 2,72 m hoch) verrutscht in der Luft 1 mm und beim Aufsetzen 11 mm. Acht
 Luftpaletten zu zweit nebeneinander, Taste gehalten: eine je Sekunde, nächster Abstand 1,0 m, die C-5 ruckt mit 0,06 g. Der beladene Anhänger (11,7 t) steht unten heil, seine Ladung
-unverrutscht, und der Lkw zieht ihn weg. Aus 45 m sind alle vier eines Stapels zerdrückt. Zweimal derselbe Abwurf gibt dieselbe Summe, unter Windows und Linux (`b2f6d353713f47e4`).
+unverrutscht, und der Lkw zieht ihn weg. Aus 45 m sind alle vier eines Stapels zerdrückt. Zweimal derselbe Abwurf gibt dieselbe Summe, unter Windows und Linux (`6cecfe959941fa46`; bis zur Physik-Korrektur vom 23.12.2026 `b2f6d353713f47e4`).
 Neunzehn Regeln sind je einmal gebrochen worden, alle hat `lasten` gefunden.
 
 **Geprüft** (die C-5, vor dem Abwurf): `game2 --test` `jet` (9980), `flug` (289), `panzer` (2108), `munster` (1214), `anhaenger` (98), `militaer` (110), `menu` (3315), `daten` (55), `ladung` (108),
@@ -6017,19 +6017,24 @@ Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flug
 - **Leere Gruppen** (gefunden und behoben 23.12., beim Zusammenführen mit dem Gelände): `--teil` hinter `--check` nennt einen Teil der ganzen Prüfung, `kaserne`, `raeumen`, `awacs`, `luftlage` und
   `kapitel` lasen das Wort aber auch selbst, als Teil der Gruppe, und fanden keinen dieses Namens. In der Testsuite prüften `kaserne`, `raeumen` und `awacs` darum nichts, `luftlage` nur sein `radar`,
   `kapitel` in der Stadt nur seine `wege`, und alle meldeten Erfolg. Jetzt laufen sie dort ganz (`main.rs` `nur_teil()`), und eine Gruppe, die nichts prüft und nicht sagt, warum, ist rot. Mit dem Gelände
-  sind es acht Teile (`--teil gelaende`: `tal` und `gelaende`).
+  sind es zehn Teile (`--teil gelaende`: `tal`, `gelaende` und `rundgang`). Die Militär-Runde 4 fand denselben Fehler; geblieben ist eine Lösung für beide.
 
 
 ## Gelände: zusammengeführt (Stand 23.12.2026)
 
-Die drei Teile liegen auf `claude/g2-gelaende` beisammen, dazu die Militär-Runde 3. Gebacken sind 73 Zellen, Schloss und Gut Lindenhof darin, und die 40 Modelle des Tals; `welt.py --stadt`
+Die drei Teile liegen auf `claude/g2-gelaende` beisammen, dazu die Militär-Runden 3 und 4. Gebacken sind 73 Zellen, Schloss und Gut Lindenhof darin, und die 40 Modelle des Tals; `welt.py --stadt`
 aus dem gemeinsamen Stand gibt dieselben Zellen wie die Stadt a4 des Teils „am Hang gebaut“.
 
 - **Fehlen die Modelle `tal_*`** in einer Welt, stehen die Hänge braun und kahl da: Die Welt ist dann älter als das Tal und wird neu gebacken.
 - **Licht am Morgen**: Der Nebel liegt jetzt mit dem Fluss 7 m tiefer als der Markt. Damit fehlte dem Schatten in der Stadt ein Drittel seines Lichts, das der Nebel vorher zurückwarf;
   `luft.rs` gibt es ihm wieder (`l.luft.ground`), der Markt sieht aus, wie er am 22.12. freigegeben wurde.
-- **Alle acht Teile von `--check`** mit der ganzen Stadt und dem Übungsplatz (Release, Windows): ohne Befund. Fensterskripte: die acht im Marktviertel und `stadt/fahrten.uis` ohne Befund.
-- **Gefunden dabei**: Der Beginn einer Schicht blieb bis zu 25 s schwarz ([Die Schicht](#die-schicht)).
+- **Alle zehn Teile von `--check`** mit der ganzen Stadt und dem Übungsplatz (Release, Windows): ohne Befund. Fensterskripte: die acht im Marktviertel und `stadt/fahrten.uis` ohne Befund.
+- **Gefunden dabei**: Der Beginn einer Schicht blieb bis zu 25 s schwarz ([Die Schicht](#die-schicht)). Der Boden drückte rutschende Körper in sich hinein, ein Fehler der
+  Physik-Bibliothek ([Physik-Korrektur](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle)). Ein hochgehaltenes Räumschild grub, wenn der Bug einfederte: Ein Bergepanzer schob so 1,1 m Erde auf und saß darauf fest (`spiel.rs`, `karte_tick`).
+- **Drei Prüfungen bestanden nur durch Glück** und sind neu geschrieben: `auto` fährt jetzt 28-mal gegen einen Bordstein aus Kästen und 28-mal gegen einen aus Dreiecken und bleibt immer auf den Rädern
+  (mit der alten Physik blieb er in mindestens 10 der Fahrten gegen die Kästen nicht auf den Rädern); `fluss` stellt den Leopard vor die Brücke und nicht mehr auf einen Baum im Wald dahinter;
+  `gametest cells` erlaubt zwei gleichen Läufen über Zellen und über ein Netz 1 cm Abstand statt 1 µm, denn von 60 Läufen gehen mit alter wie neuer Physik mehr als die Hälfte um einige Millimeter auseinander.
+- **Unter 45° gegen einen 15 cm hohen Bordstein** fährt der Wagen des Spielers oft mit zwei Rädern oben an ihm entlang statt hinüber, solange niemand lenkt. Das war auf den Netzen der Stadt schon immer so.
 - **Als Nächstes möglich**: die Geschichte im Schloss (fünf Punkte, [oben](#was-das-schloss-für-die-geschichte-braucht)) zusammen mit dem Schützenfest; Gras in den Gärten und auf dem Friedhof;
   die Höhen in GameCAD (GC5).
 
@@ -6204,15 +6209,17 @@ Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Ko
 
 | Prüfsumme (`--sums`) | vorher | jetzt | warum |
 |---|---|---|---|
-| `nachbau` | `f20f4499a36535d3` | `bb192cc4059f8478` | der stehende Wagen wird gehalten |
-| `welt` | `c403816dac1bf0a1` | `9157b4f5d064c9da` | dasselbe, in der ganzen Stadt auf den Hügeln (Stadt a4) |
+| `nachbau` | `f20f4499a36535d3` | `18d4566d887111a5` | der stehende Wagen wird gehalten; Physik (vorher `bb192cc4059f8478`) |
+| `welt` | `c403816dac1bf0a1` | `27d520f332a9f18a` | dasselbe, in der ganzen Stadt auf den Hügeln (Stadt a4); Physik (vorher `9157b4f5d064c9da`) |
 | `leute` | `e09b31bf9af18002` | `6de6a256fe16ff98` | die Höhen, neue Wege und Türschwellen in `wege.bin` (Stadt a2), das Vorbeifahren am geparkten Wagen, die Leute gehen um die Ecke |
-| `fahrten` | `da3ae38519d68e85` | `40875513bc113d81` | die Höhen, die neuen Wege, die Leute (Stadt a4); seit der [Physik-Korrektur](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle) vom 23.12.2026, vorher `aa6ffd2d999ab9e0` |
-| `kapitel` | `28cde248cd63979b` | `80106668e85eb485` | die Höhen, der Zug bis in den Tunnel |
-| Szenen von `klang` | `2ecdf862667366c6` | `77fd14d9d7edfa0d` | die Quellen liegen auf den Hügeln |
-| `werkbank`, `schloss` | | unverändert | `7ebf31e3e8d20e67`, `9fa026d03821427b` |
+| `fahrten` | `da3ae38519d68e85` | `b53cab4633ad7f3a` | die Höhen, die neuen Wege, die Leute (Stadt a4); Physik (vorher `aa6ffd2d999ab9e0`) |
+| `kapitel` | `28cde248cd63979b` | `63ef4afcfd01e52f` | die Höhen, der Zug bis in den Tunnel; Physik (vorher `80106668e85eb485`) |
+| Szenen von `klang` | `2ecdf862667366c6` | `f19377ab7a88408d` | die Quellen liegen auf den Hügeln; Physik (vorher `77fd14d9d7edfa0d`) |
+| `werkbank` | `7ebf31e3e8d20e67` | `7f241023cb15779b` | Physik |
+| `schloss` | `9fa026d03821427b` | unverändert | |
+| `lasten` (Übungsplatz) | `b2f6d353713f47e4` | `6cecfe959941fa46` | Physik |
 
-Windows und Linux (WSL) rechnen dieselben sieben Summen (Stadt a4).
+„Physik“ ist die [Physik-Korrektur](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle) vom 23.12.2026: Mit der alten Physik gibt derselbe Stand bei `werkbank`, `klang` und `lasten` wieder die alten Werte. Windows und Linux (WSL) rechnen alle dieselben Summen (Stadt a4).
 
 **Stand**: auf a4 mit dem Tal sind `gelaende`, `rundgang`, `passanten`, `verkehr`, `leben`, `fahrten`, `schloss` (mit Gut Lindenhof), `boden`, `grenzen`, `tal` und `kapitel --nur-stadt` ohne Befund.
 

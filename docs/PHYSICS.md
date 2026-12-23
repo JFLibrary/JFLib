@@ -1319,6 +1319,11 @@ Boden sie 1,4 cm in sich hinein. Mit einer Zellgrenze hatte das nichts zu tun: A
 | `seams`: Fallen an einer Bretterwand, Halt an einer Kante | 78 von 4000 | 0 |
 | `game2 --test grenzen`: acht Kisten über Zellgrenzen, auch über die Ecke von vier Zellen | bis 1,19 rad/s | bis 0,0012 rad/s |
 
+| `game2 --test auto`: ein Wagen gegen einen Bordstein, der Boden zwei Kästen von 1,8 km Breite | in mindestens 10 von 28 Fahrten nicht mehr auf den Rädern, einmal 1,1 km hoch | 28 von 28 auf den Rädern |
+
+Die letzte Zeile kommt von GJK an großen Formen: Die Casts der Räder verfehlten auf so großen Kästen. Jetzt fährt der Wagen auf Kästen von 60 m, 200 m und 900 m halber Breite und auf einem Netz derselben
+Form fast gleich.
+
 Der Aufwand liegt im Rauschen der Messung (`--bench`, alt und neu dreimal im Wechsel).
 
 Prüfsummen mit beiden Korrekturen, gleich unter Windows und Linux (`gametest --checksum` und `--storysum` sowie `animtest` blieben):

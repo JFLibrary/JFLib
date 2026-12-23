@@ -47,7 +47,7 @@ use crate::Ctx;
 // (Munster: with the tanks' guns, hits and explosions at the end; without them 0x3ca8_3d96_8fbe_6a9b, the others are the same samples)
 const SUMME_TOENE: u64 = 0x9b74_63b2_695c_466d;
 const SUMME_QUELLEN: u64 = 0x5ac3_8cef_7664_e9e5;
-const SUMME_SZENEN: u64 = 0x77fd_14d9_d7ed_fa0d;
+const SUMME_SZENEN: u64 = 0xf193_77ab_7a88_408d;
 
 fn fnv(h: u64, v: &[f32]) -> u64 {
     v.iter().fold(h, |h, x| x.to_bits().to_le_bytes().iter().fold(h, |h, b| (h ^ *b as u64).wrapping_mul(0x0000_0100_0000_01b3)))
