@@ -4362,7 +4362,7 @@ im Kasten), bringt sie, und an beiden Enden steht jemand und sagt zwei oder drei
 - **Über Land** geht es nach Erlenried und zum „Vorwerk des Guts Lindenhof“. Das Gut selbst ist im Plan nur ein Feld: Das Vorwerk ist ein Hof in Erlenried
   gegenüber dem Dorfplatz, bis es das Gut gibt.
 - Zwischen dem Stadtrand und Erlenried hat die gebackene Stadt keine Zelle. Dort lag bis zur Geländewelle ein eigenes Modell (Kiesband, Bankette,
-  Wiesen, Telegrafenstangen, Apfelbäume); seitdem gehört die Straße zum [Tal](#geländewelle-das-tal-um-die-stadt-stand-22122026). Der Verkehr
+  Wiesen, Telegrafenstangen, Apfelbäume); seitdem gehört die Straße zum [Tal](#geländewelle-das-tal-um-die-stadt-stand-23122026). Der Verkehr
   fährt bis zum Dorfplatz und wendet dort.
 - Lohn: 3 bis 5,50 Mark in der Stadt, 9 bis 13,50 über Land. Es gibt keine Uhr, die mitläuft, und keinen Abzug.
 
@@ -4593,7 +4593,7 @@ seines Orts. Ändert sich ein Hügel, bauen nur die Zellen neu, unter denen er l
 **Auf dem Fundament bauten die drei Teile dieser Welle**: Häuser, Höfe, Ufer, Schloss und Gut
 ([die Stadt am Hang gebaut](#gelände-die-stadt-am-hang-gebaut-stand-23122026)); Verkehr, Straßenbahn und Leute
 ([was sich in der Stadt bewegt](#gelände-was-sich-in-der-stadt-bewegt-stand-23122026)); das Tal ringsum mit seinen Wäldern und den Tunneln
-([das Tal um die Stadt](#geländewelle-das-tal-um-die-stadt-stand-22122026)).
+([das Tal um die Stadt](#geländewelle-das-tal-um-die-stadt-stand-23122026)).
 
 **Höhen ändern**: `hoehenpunkte.jfs`, dann `gelaende.py --release`, `welt.py --stadt --release`, `wege.py --release`. In GameCAD lassen sie sich noch nicht
 bearbeiten; das kommt als eigener Schritt (GC5).
@@ -5950,6 +5950,19 @@ Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flug
   `kapitel` in der Stadt nur seine `wege`, und alle meldeten Erfolg. Jetzt laufen sie dort ganz (`main.rs` `teil()`), und eine Gruppe, die nichts prüft und nicht sagt, warum, ist rot. Mit dem Gelände
   sind es acht Teile (`--teil gelaende`: `tal` und `gelaende`).
 
+
+## Gelände: zusammengeführt (Stand 23.12.2026)
+
+Die drei Teile liegen auf `claude/g2-gelaende` beisammen, dazu die Militär-Runde 3. Gebacken sind 73 Zellen, Schloss und Gut Lindenhof darin, und die 40 Modelle des Tals; `welt.py --stadt`
+aus dem gemeinsamen Stand gibt dieselben Zellen wie die Stadt a4 des Teils „am Hang gebaut“.
+
+- **Fehlen die Modelle `tal_*`** in einer Welt, stehen die Hänge braun und kahl da: Die Welt ist dann älter als das Tal und wird neu gebacken.
+- **Licht am Morgen**: Der Nebel liegt jetzt mit dem Fluss 7 m tiefer als der Markt. Damit fehlte dem Schatten in der Stadt ein Drittel seines Lichts, das der Nebel vorher zurückwarf;
+  `luft.rs` gibt es ihm wieder (`l.luft.ground`), der Markt sieht aus, wie er am 22.12. freigegeben wurde.
+- **Alle acht Teile von `--check`** mit der ganzen Stadt und dem Übungsplatz (Release, Windows): ohne Befund. Fensterskripte: die acht im Marktviertel und `stadt/fahrten.uis` ohne Befund.
+- **Gefunden dabei**: Der Beginn einer Schicht blieb bis zu 25 s schwarz ([Die Schicht](#die-schicht)).
+- **Als Nächstes möglich**: die Geschichte im Schloss (fünf Punkte, [oben](#was-das-schloss-für-die-geschichte-braucht)) zusammen mit dem Schützenfest; Gras in den Gärten und auf dem Friedhof;
+  die Höhen in GameCAD (GC5).
 
 ## Gelände: die Stadt am Hang gebaut (Stand 23.12.2026)
 
