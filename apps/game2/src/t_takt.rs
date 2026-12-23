@@ -149,10 +149,16 @@ struct Verlauf {
     anfang: (f64, f64),
     stocken: (usize, f64),
     alle: f64,
+    /// the processor is full of other work: this share of the pictures takes so many times as long, at most
+    last: (f64, f64),
 }
 
-/// -> pictures a second in each second
+/// -> pictures a second in each second; ohne: each begun as soon as there is room for it, as many as the machine can draw
 fn spielen(v: &Verlauf, periode: f64, sekunden: usize, z: &mut Zufall) -> Vec<u32> {
+    spielen_mit(v, periode, sekunden, z, false)
+}
+
+fn spielen_mit(v: &Verlauf, periode: f64, sekunden: usize, z: &mut Zufall, ohne: bool) -> Vec<u32> {
     let mut takt = Takt::default();
     takt.grenze(crate::takt::GENUG);
     takt.anzeige(periode, 1_000.0);
@@ -162,7 +168,7 @@ fn spielen(v: &Verlauf, periode: f64, sekunden: usize, z: &mut Zufall) -> Vec<u3
     let (mut langsam, mut naechstes) = (0, v.alle);
     let (mut lief, mut vor) = (0.0f64, 0.0f64);
     while t < sekunden as f64 * 1e6 {
-        let Some(zeigt) = takt.faellig(t as u64) else {
+        let Some(zeigt) = takt.faellig(t as u64).or(ohne.then_some(t as u64)) else {
             t += takt.warten(t as u64) as f64 * 1_000.0 + 200.0 * z.zahl();
             continue;
         };
@@ -175,6 +181,7 @@ fn spielen(v: &Verlauf, periode: f64, sekunden: usize, z: &mut Zufall) -> Vec<u3
         let n = ((akku * 60.0 / 1e6) as u32).min(8);
         akku = if n == 8 { 0.0 } else { akku - n as f64 * 1e6 / 60.0 };
         let s = (0.9 + 0.2 * z.zahl()) * if t < v.anfang.0 * 1e6 { v.anfang.1 } else if langsam > 0 { v.stocken.1 } else { 1.0 };
+        let s = if z.zahl() < v.last.0 { s * (1.0 + (v.last.1 - 1.0) * z.zahl()) } else { s };
         langsam = langsam.saturating_sub(1);
         let spiel = n as f64 * v.takt * s;
         let ab = t + v.bild * s + spiel;
@@ -194,7 +201,7 @@ fn spielen(v: &Verlauf, periode: f64, sekunden: usize, z: &mut Zufall) -> Vec<u3
 /// (2026-12-23, the user: nearly unplayable, everything smeared) the window drew 13 pictures a second on a machine that can draw 55: some slow
 /// pictures (what came in after loading, a build beside the game) sent the step up to its limit, and down it went by one every 90 pictures
 fn erholung(c: &mut Ctx, z: &mut Zufall) {
-    let ruhig = Verlauf { bild: 6_000.0, takt: 1_000.0, gpu: 8_600.0, faul: 1.0, anfang: (0.0, 1.0), stocken: (0, 1.0), alle: 0.0 };
+    let ruhig = Verlauf { bild: 6_000.0, takt: 1_000.0, gpu: 8_600.0, faul: 1.0, anfang: (0.0, 1.0), stocken: (0, 1.0), alle: 0.0, last: (0.0, 1.0) };
     for hz in [60.0, 144.0, 165.0] {
         let soll = *spielen(&ruhig, 1e6 / hz, 8, z).last().unwrap_or(&0) as f64;
         c.check(soll > 50.0, || format!("{hz} Hz: ein ruhiges Spiel mit {soll} Bildern je Sekunde"));
@@ -212,6 +219,23 @@ fn erholung(c: &mut Ctx, z: &mut Zufall) {
         let teuer = Verlauf { bild: 9_000.0, takt: 3_500.0, gpu: 9_000.0, anfang: (2.0, 8.0), ..ruhig };
         let je = spielen(&teuer, 1e6 / hz, 14, z);
         c.note(&format!("{hz} Hz: teure Schritte des Spiels: {je:?}"));
+        // a machine full of other work (measured in the window on 2026-12-23: the scene 11 ms, a tick 3.5, now and then a picture of 60 to 90 ms)
+        for (anteil, bis) in [(0.12, 5.0), (0.2, 6.0)] {
+            let voll = Verlauf { bild: 11_000.0, takt: 3_500.0, gpu: 10_000.0, anfang: (2.0, 4.0), last: (anteil, bis), ..ruhig };
+            let (mut je, mut kann) = (alloc::vec![0.0f64; 16], 0.0);
+            for _ in 0..12 {
+                for (a, b) in je.iter_mut().zip(spielen(&voll, 1e6 / hz, 16, z)) {
+                    *a += b as f64 / 12.0;
+                }
+                kann += spielen_mit(&voll, 1e6 / hz, 16, z, true)[4..].iter().sum::<u32>() as f64 / (12.0 * 12.0);
+            }
+            let mittel = je[4..].iter().sum::<f64>() / (je.len() - 4) as f64;
+            let zeile = je.iter().map(|x| format!("{x:.0}")).collect::<Vec<_>>().join(" ");
+            c.note(&format!("{hz} Hz: ein Rechner voller Arbeit, {:.0} % der Bilder bis {bis}-mal so lang: {mittel:.1} je Sekunde, ohne Takt {kann:.1}: {zeile}", anteil * 100.0));
+            // (even pictures are fewer than all it can draw: against the display's rate that lies below that)
+            let stufe = (1..20).map(|n| hz / n as f64).find(|r| *r <= kann).unwrap_or(kann);
+            c.check(mittel > 0.62 * stufe, || format!("{hz} Hz: ein Rechner voller Arbeit ({anteil}, {bis}): im Mittel {mittel:.1} Bilder je Sekunde, ohne Takt {kann:.1}: {zeile}"));
+        }
         let faul = spielen(&Verlauf { gpu: 9_500.0, faul: 1.6, anfang: (2.0, 12.0), ..ruhig }, 1e6 / hz, 16, z);
         c.note(&format!("{hz} Hz: eine GPU, die ihren Takt senkt, wenn sie wenig zu tun hat: {faul:?}"));
         c.check(faul[6..].iter().sum::<u32>() as f64 / (faul.len() - 6) as f64 > 45.0, || format!("{hz} Hz: eine GPU, die ihren Takt senkt: {faul:?}"));
@@ -222,7 +246,7 @@ fn erholung(c: &mut Ctx, z: &mut Zufall) {
 
 pub fn run(c: &mut Ctx) {
     let mut z = Zufall(0x2545_F491);
-    erholung(c, &mut z);
+    erholung(c, &mut Zufall(0x1F12_3BB5));
     let sekunden = if c.quick { 6.0 } else { 20.0 };
     // the town on the RTX 2070 SUPER, a weaker machine, a light scene, the town while the processor is busy with something else,
     // a GPU that changes its clock

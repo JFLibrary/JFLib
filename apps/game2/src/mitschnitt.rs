@@ -70,6 +70,8 @@ pub(crate) struct Kamera {
     /// what every picture of a phase cost, kept or not, and where the last one's clock stands
     kosten: Vec<Kosten>,
     zuletzt: u64,
+    /// what the pace knew and did, a line a picture (takt.txt)
+    takte: String,
 }
 
 /// a picture of the window (us): since the one before, the game's ticks, the app's part besides before it is drawn, the scene's
@@ -90,7 +92,7 @@ impl Kamera {
     pub fn neu() -> Option<Kamera> {
         let dir = crate::arg("--mitschnitt")?;
         let je = crate::arg("--bilder-je").and_then(|v| v.parse().ok()).unwrap_or(12);
-        Some(Kamera { dir, je, phase: None, ziele: Vec::new(), bilder: Vec::new(), groesse: (0, 0), dev: None, letzte: 0, kosten: Vec::new(), zuletzt: 0 })
+        Some(Kamera { dir, je, phase: None, ziele: Vec::new(), bilder: Vec::new(), groesse: (0, 0), dev: None, letzte: 0, kosten: Vec::new(), zuletzt: 0, takte: String::new() })
     }
 
     pub fn fertig(&self, phase: usize) -> bool {
@@ -105,6 +107,12 @@ impl Kamera {
         if let Some(phase) = self.phase.filter(|_| a != 0) {
             self.kosten.push(Kosten { phase, seit, spiel: spiel as f32, app: us(a, b) - spiel as f32, szene: us(b, c), zeichnen: us(c, d), cpu: us(a, e), gpu: gpu as f32 });
         }
+    }
+
+    /// (App2::takten) what a picture cost, what the pace makes of it
+    pub fn takt(&mut self, jetzt: u64, k: &crate::szene::Bildkosten, uhr: &crate::takt::Takt) {
+        let name = self.phase.map_or("", |p| PHASEN[p].name);
+        self.takte.push_str(&format!("{:10} {name:10} CPU {:6.0} GPU {:6.0} Spiel {:6.0} in {}  |  {}\n", jetzt / 1000, k.cpu, k.gpu, k.spiel, k.takte, uhr.stand()));
     }
 
     /// the phases' pictures a second and costs, a line each: median and 95th percentile
@@ -181,6 +189,7 @@ impl Kamera {
         }
         let kosten = self.kosten_text();
         crate::out(&kosten);
+        plat::write_file(&format!("{}/takt.txt", self.dir), self.takte.as_bytes());
         plat::write_file(&format!("{}/zeiten.txt", self.dir), format!("{kosten}\n{text}").as_bytes());
         crate::out(&format!("game2: der Mitschnitt liegt in {}\n", self.dir));
     }

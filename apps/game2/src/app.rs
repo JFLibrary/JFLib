@@ -2118,8 +2118,15 @@ impl App2 {
                 let (periode, moment) = display();
                 self.uhr.anzeige(periode, moment);
             }
-            for k in self.szene.borrow_mut().kosten.drain(..) {
-                self.uhr.gebraucht_mit(k.cpu, k.gpu, k.spiel, k.takte);
+            {
+                let mut sz = self.szene.borrow_mut();
+                let kosten = core::mem::take(&mut sz.kosten);
+                for k in &kosten {
+                    self.uhr.gebraucht_mit(k.cpu, k.gpu, k.spiel, k.takte);
+                    if let Some(m) = sz.mitschnitt.as_mut() {
+                        m.takt(now_us, k, &self.uhr);
+                    }
+                }
             }
             let Some(t) = self.uhr.faellig(now_us) else { return 0.0 };
             let mut sz = self.szene.borrow_mut();

@@ -6463,10 +6463,11 @@ Gemessen im Fenster auf dem Übungsplatz: **13 bis 18 Bilder je Sekunde**, bei 2
 ruhiges Spiel mit 82 Bildern durch sechs langsame Bilder alle drei Sekunden dauerhaft auf 22. Bei so wenigen Bildern steht jedes vier- bis zwölfmal so lange, und fast kein Pixel
 hat eine Vergangenheit, die passt: alles Bewegte ist verwischt, treppig und unruhig. Ohne Fenster gibt es keinen Bildtakt; darum sah es keine Prüfung.
 
-Jetzt zählt nur die letzte Sekunde (und nur, was seit der letzten Änderung kam), ein Fünftel der Bilder darf zu spät sein, die Schritte des Spiels zählen für sich
+Jetzt zählt nur die letzte Sekunde (und nur, was seit der letzten Änderung kam), ein Fünftel der Bilder darf zu spät sein, und seltene, viel längere zählen höchstens ein
+Drittel mehr als das mittlere (auf einem Rechner voller anderer Arbeit braucht jedes fünfte drei- bis sechsmal so lang: kein Takt macht die pünktlich). Die Schritte des Spiels zählen für sich
 (`gebraucht_mit`: ein früheres Bild hat weniger davon), und der Takt geht in einem Zug dorthin, wo es passt, nach einer halben Sekunde auch hinunter. Hält ein kürzerer Takt
-nicht, wartet der nächste Versuch länger (bis 6 s). Eine Grafikkarte, die mangels Arbeit ihren Takt senkt, braucht je Bild länger, als sie müsste: Ist nur sie knapp darüber, wird
-es versucht. Dasselbe Spiel der Zahlen: 78 statt 22 Bilder je Sekunde.
+nicht, wartet der nächste Versuch länger (bis 4 s). Eine Grafikkarte, die mangels Arbeit ihren Takt senkt, braucht je Bild länger, als sie müsste: Ist nur sie knapp darüber, wird
+es versucht. Dasselbe Spiel der Zahlen: 78 statt 22 Bilder je Sekunde. `--mitschnitt` schreibt nach `takt.txt`, was der Takt bei jedem Bild wusste und tat.
 
 **Was dazukam.**
 
