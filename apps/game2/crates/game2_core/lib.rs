@@ -157,6 +157,8 @@ pub mod tieflader;
 // (Munster, water) floating bridges: the links, the computer's crews that build them
 pub mod schwimmbruecke;
 pub mod brueckenbau;
+/// (Munster) the ambulances: doors, stretcher, blue lights
+pub mod sanitaet;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

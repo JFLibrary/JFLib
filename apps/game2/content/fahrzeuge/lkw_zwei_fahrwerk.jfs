@@ -1,0 +1,66 @@
+// (Munster) Das Fahrwerk der Lkw mit zwei Achsen: Räder, Achsen, Motor, Tank, Luftflaschen und Heckleuchten vom Lkw der HX-Reihe
+// (lkw_man_hx_fahrwerk.jfs), der kürzere Rahmen mit seinen Wellen, dem Schalldämpfer und den Kotflügeln der Hinterachse eigens.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let H = import("lkw_man_hx_fahrwerk.jfs")
+let M = import("lkw_zwei_masse.jfs")
+let K = import("lkw_zwei_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_z = wz.um_z
+let seiten = W.seiten
+let walze = W.walze
+let laufrad = H.laufrad
+let schwinge = H.schwinge
+let SCHWARZ = K.SCHWARZ
+let STAHL = K.STAHL
+let GUMMI = K.GUMMI
+let GRUEN = K.GRUEN
+
+/// der Leiterrahmen: zwei Längsträger, vorn gesenkt, die Querträger
+fn rahmen() {
+  let r = H.RAHMEN
+  let l = zy([[-3.555, r[2] + 0.050], [-3.150, r[2]], [2.900, r[2]], [3.230, 0.700], [3.380, 0.700], [3.380, 0.960], [3.100, r[3]], [-3.555, r[3]]], r[0], r[1])
+  return geom.merge([seiten(l)] + [kiste(-r[0] - 0.01, r[2] + 0.030, z - 0.050, r[0] + 0.01, r[3] - 0.030, z + 0.050) for z in [1.250, 0.200, -1.250, -2.950, -3.400]] + [kiste(-1.130, 0.700, 3.300, 1.130, 0.960, 3.350)])
+}
+fn _boecke() {
+  let l = []
+  for z in M.ACHSEN_Z { for e in [-0.540, 0.540] { l.push(zy([[z + e - 0.050, 0.840], [z + e + 0.050, 0.840], [z + e + 0.075, 1.080], [z + e - 0.075, 1.080]], 0.440, 0.580).bevel(0.008, 1)) } }
+  return seiten(geom.merge(l))
+}
+fn _welle(a, b) {
+  let d = vec(b) - vec(a)
+  let e = d.normalized()
+  let p = [vec(a), vec(a) + e * 0.07, vec(a) + e * 0.09, vec(b) - e * 0.09, vec(b) - e * 0.07, vec(b)]
+  return geom.merge(wz.rohr_durch(0.058, [p[0], p[1]], 12), wz.rohr_durch(0.037, [p[1] - e * 0.01, p[4] + e * 0.01], 12), wz.rohr_durch(0.058, [p[4], p[5]], 12))
+}
+/// der Kotflügel der Hinterachse [[z, y], ...]
+let KOTFLUEGEL = [[-1.3750, 0.900], [-1.3750, 1.300], [-1.510, 1.4560], [-2.690, 1.4560], [-2.8250, 1.300], [-2.8250, 0.860]]
+
+fn teile() {
+  let h = H.teile()
+  let ab = fn(namen, z) { return W.bewegt(W.nur(h, namen), fn(m) { return m.move(0, 0, z) }) }
+  let t = ab(["wanne motor", "wanne kuehler", "wanne luefter", "wanne getriebe"], -0.700) + ab(["wanne tank", "wanne batteriekasten", "wanne luftflaschen", "wanne seitenschutz"], -0.900)
+  t += ab(["wanne schlusslicht", "wanne hecktraeger", "wanne kupplung hinten", "wanne zugoesen", "wanne steckdosen"], 0.585)
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  add(rahmen(), SCHWARZ, "rahmen")
+  add(_boecke(), SCHWARZ, "federboecke")
+  add(geom.merge(_welle([0, 1.060, 0.790], [0, 1.000, 0.440]), _welle([0.050, 0.800, 0.440], [0, 0.660, 1.940]), _welle([0, 0.830, 0.130], [0, 0.680, -1.920])), STAHL, "wellen")
+  // rechts hinter dem Vorderrad der Schalldämpfer mit Hitzeblech, sein Rohr geht unter der Pritsche zur Seite
+  let r = fn(m) { return m.mirror("x") }
+  add(r(geom.merge(geom.extrude(wz.runde(0.560, 0.640, 1.130, 1.160, 0.110, 4), 0.480).bevel(0.010, 1, "x").move(0, 0, 0.960), W.rohr(0.050, [[0.760, 1.050, 1.260], [0.700, 0.940, 1.330], [0.480, 0.920, 1.330]], 0.06, 12), W.rohr(0.050, [[0.840, 0.700, 0.730], [0.840, 0.600, 0.640], [1.180, 0.560, 0.600]], 0.10, 12))), "lkw_man_hx_auspuff", "auspuff")
+  add(r(geom.merge([W.flanke([wz.runde(0.750, 0.690, 1.170, 1.110, 0.03)], 1.138, 0.008, 0.002)] + [kiste(1.142, 0.745 + 0.080 * k, 0.790, 1.152, 0.775 + 0.080 * k, 1.130).bevel(0.003, 1) for k in 0..4] + [kiste(0.440, 1.040, z - 0.030, 1.148, 1.100, z + 0.030) for z in [0.800, 1.110]])), SCHWARZ, "hitzeblech")
+  // die Kotflügel hinten mit Rand und Haltern, die Lappen
+  add(geom.merge(seiten(wz.blech(KOTFLUEGEL, 0.008, 0.830, 1.212)), seiten(wz.blech(KOTFLUEGEL, 0.026, 1.196, 1.216))), GUMMI, "kotfluegel hinten")
+  add(seiten(geom.merge([kiste(0.440, 1.050, z - 0.020, 0.850, 1.090, z + 0.020) for z in [-1.360, -2.840]] + [kiste(0.820, 1.050, z - 0.020, 0.850, 1.440, z + 0.020) for z in [-1.357, -2.843]])), SCHWARZ, "kotfluegel halter")
+  add(seiten(kiste(0.830, 0.420, -2.838, 1.214, 0.900, -2.826)), GUMMI, "lappen hinten")
+  return t
+}
+fn antenne() {
+  let a = W.antenne(1.45)
+  return [teil(a[0], GUMMI, "antenne fuss"), teil(a[1], STAHL, "antenne stab")]
+}

@@ -1,0 +1,40 @@
+// (Munster) Die zwei Wracks des Sanitätsgeländewagens; das Gemeinsame steht in sani_wrack.jfs.
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let V = import("sani_werkzeug.jfs")
+let X = import("sani_wrack.jfs")
+let M = import("sani_gelaende_masse.jfs")
+let K = import("sani_gelaende_karosse.jfs")
+let I = import("sani_gelaende_innen.jfs")
+let F = import("sani_gelaende_fahrwerk.jfs")
+let G = import("sani_gelaende_gelenke.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+
+fn _tueren_beschaedigt() {
+  let o = O()
+  let loch = fn(y, z) { return X.loecher(o, [[y, z, 1]], []) }
+  let t = X.an(o, "tuer l", 38, [0, 0, -1.5], loch(1.360, 0.640) + loch(0.980, 0.300) + X.fenstersprung(o, K.tuerplan(0).fenster, 0.360, 1.930, 7))
+  t += X.an(o, "tuer hl", 0, [0, 0, 0], loch(1.250, -0.420) + X.fenstersprung(o, K.tuerplan(1).fenster, -0.420, 1.960, 13))
+  t += X.an(o, "tuer r", 0) + X.an(o, "tuer hr", 57) + X.an(o, "hecktuer", 96, [0, 0, 1.0])
+  return t
+}
+fn _tueren_ausgebrannt() { let o = O(); return X.tuer_verbrannt(o, "tuer l", 52, [0, 0, -4.0], X.ROST) + X.tuer_verbrannt(o, "tuer hl", 0, [0, 0, 0], X.VERKOHLT) + X.tuer_verbrannt(o, "tuer hr", 24, [0, 0, 2.0]) + X.tuer_verbrannt(o, "hecktuer", 108, [0, 0, -2.0]) }
+/// der Vorbau: zwei Hälften, vom Grill zwei Stege, der Motorblock dahinter
+fn _brand() {
+  let v = K.vorbau_haut()
+  let t = [teil(geom.difference(v, kiste(-3, -1, -6, 0.0, 4, 6)), X.VERKOHLT, "vorbau l"), teil(geom.difference(v, kiste(0.0, -1, -6, 3, 4, 6)), X.ROST, "vorbau r")]
+  let g = [cage.box(1.300, 0.016, 0.030, 20, 1, 1).mesh(0).move(0, 1.060 + 0.110 * q, K.BUG - 0.030).soft_move([0.30 - 0.5 * q, 1.060 + 0.110 * q, K.BUG], 0.50, [0, -0.045, -0.020]) for q in 0..3]
+  t.push(teil(W.hart(geom.merge(g + [kiste(-0.660, 0.985, K.BUG - 0.050, -0.640, 1.360, K.BUG - 0.010), kiste(0.640, 0.985, K.BUG - 0.050, 0.660, 1.360, K.BUG - 0.010)])), X.STAHLB, "grill"))
+  t.push(teil(geom.merge(kiste(-0.670, 1.000, K.BUG - 0.022, 0.670, 1.370, K.BUG - 0.012), W.seiten(kiste(0.680, 0.950, K.BUG - 0.0225, 1.020, 1.160, K.BUG - 0.0125))), X.RUSS, "bug loch"))
+  return t
+}
+fn O() { return {M: M, K: K, I: I, F: F, G: G, licht: "r", weg: [], weg_brand: ["grill grund", "lampenfeld l", "lampenfeld r"], eigen: {}, spiegel: [K.B, 1.610, 0.965],
+  scheibe: {umriss: K.scheibenumriss(), an: K.an_scheibe, z: -0.004, feld: [-0.800, 0.110, 0.800, 0.760], treffer: [[0.420, 0.480, 0.030], [-0.300, 0.330, 0.024]]},
+  unten: [[1.180, -1.020, 1], [1.460, -0.880, 1], [0.980, 1.000, 1], [1.180, -2.560, -1], [1.420, -0.850, -1]], oben: [[1.900, -0.860, 1], [2.220, -1.660, 1], [1.650, -2.440, 1], [2.050, -1.650, -1]],
+  gang: [-0.180, -1.400], tank: 0.0, bug: 2.600, heck: K.HECK, asche: [[0.300, -1.000], [-0.350, -2.150], [0.250, -2.300]],
+  tueren_beschaedigt: _tueren_beschaedigt, tueren_ausgebrannt: _tueren_ausgebrannt, brand: _brand} }
+fn wrack(zustand) {
+  let t = zustand == "beschaedigt" ? X.beschaedigt(O()) : X.ausgebrannt(O()) + X.tuer_am_boden(O(), "tuer r", -2.150, 1.500, 28)
+  return {wanne: W.umbenannt(t, "wanne"), turm: []}
+}

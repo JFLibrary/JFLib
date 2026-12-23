@@ -1038,6 +1038,12 @@ const BMK_130: Werte = Werte { masse: 3_700.0, vor: 4.6, zurueck: 1.9, anzug: 1.
 const CONTAINER_LKW: Werte = Werte { masse: 17_500.0, vor: 23.6, zurueck: 5.0, anzug: 2.1, kraft: 13.0, drehzahl: [600.0, 2100.0], waffen: &[], gurt: 0, mg_vorrat: 0, ..LKW_HX };
 const CONTAINERHEBER: Werte = Werte { masse: 53_000.0, vor: 9.7, zurueck: 6.5, anzug: 0.9, kraft: 5.0, drehzahl: [700.0, 2200.0], waffen: &[], ..JEEP };
 
+// ---- (military round 3) the two-axle lorry with an open bed, the ambulances: unarmed; the box body and the protected ones stand high, so they start gently
+const LKW_ZWEI: Werte = Werte { masse: 8_900.0, vor: 25.0, zurueck: 6.0, anzug: 2.7, kraft: 18.0, drehzahl: [600.0, 2300.0], zoom: [1.0; 3], zoom_tempo: [1.0; 3], waffen: &[], gurt: 0, mg_vorrat: 0, ..LKW_HX };
+const LKW_SANI: Werte = Werte { masse: 11_000.0, anzug: 2.5, kraft: 15.0, ..LKW_ZWEI };
+const SANI_GELAENDE: Werte = Werte { masse: 9_500.0, vor: 28.0, zurueck: 7.0, anzug: 3.0, kraft: 18.0, drehzahl: [650.0, 2600.0], ..LKW_ZWEI };
+const SANI_DREIACHS: Werte = Werte { masse: 13_000.0, vor: 27.0, zurueck: 7.0, anzug: 2.8, kraft: 16.5, drehzahl: [600.0, 2400.0], ..LKW_ZWEI };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1199,6 +1205,11 @@ arten! {
     ContainerLkw "container_lkw" "Container-LKW" "In den Container-LKW steigen" 0 CONTAINER_LKW;
     Containerheber "containerheber" "Containerheber" "In den Containerheber steigen" 0 CONTAINERHEBER;
     Bison "bison" "Bison" "In den Bison steigen" 0 BISON;
+    // (the two-axle lorry and the ambulances: sanitaet.rs)
+    LkwZwei "lkw_zwei" "LKW, zwei Achsen" "In den LKW steigen" 0 LKW_ZWEI;
+    LkwSani "lkw_sani" "Sanitäts-LKW" "In den Sanitäts-LKW steigen" 0 LKW_SANI;
+    SaniGelaende "sani_gelaende" "Sanitätsgeländewagen" "In den Sanitätsgeländewagen steigen" 0 SANI_GELAENDE;
+    SaniDreiachs "sani_dreiachs" "Sanitätswagen 6x6" "In den Sanitätswagen steigen" 0 SANI_DREIACHS;
 }
 
 impl Art {
@@ -1225,7 +1236,12 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || self.brueckenglied() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus" | "container_lkw" | "containerheber")
+        self.repariert() || self.bringt_munition() || self.brueckenglied() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus" | "container_lkw" | "containerheber" | "lkw_zwei") || self.sanitaet()
+    }
+
+    /// an ambulance: unarmed, no crew aims at it (sanitaet.rs)
+    pub fn sanitaet(self) -> bool {
+        matches!(self, Self::LkwSani | Self::SaniGelaende | Self::SaniDreiachs)
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as

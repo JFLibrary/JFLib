@@ -566,11 +566,11 @@ impl Ki {
         let genau = (if schnell { 1.1 } else { 0.35 } / weit.max(5.0)).max(if schnell { 0.004 } else { 0.0015 });
         let ruhig = if rechner { 12.0 } else { 1.2 };
         if dt < genau && dr < genau && self.gesehen > REAKTION && p.geladen() >= 1.0 && p.granaten() > 0 && p.kanone_ganz() && p.tempo(b.sim).abs() < ruhig {
-            // (nothing of the town and nobody of its own in the way)
+            // (nothing of the town, nobody of its own and no ambulance in the way)
             let (m, r) = p.bohrung(b.sim);
             let frei = match strahl(b.sim, b.ziele, Some(p.nr), m, r, weit + 30.0) {
                 None => true,
-                Some(x) => x.panzer == Some(nr) || x.panzer.is_some_and(|k| b.ziele[k].seite != p.seite) || x.t > weit - 2.5 && x.panzer.is_none(),
+                Some(x) => x.panzer == Some(nr) || x.panzer.is_some_and(|k| b.ziele[k].seite != p.seite && b.ziele[k].bau.sanitaet.is_none()) || x.t > weit - 2.5 && x.panzer.is_none(),
             };
             if frei {
                 // (bursts of a second, a breath between them)

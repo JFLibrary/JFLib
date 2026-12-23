@@ -1735,6 +1735,9 @@ impl Szene {
             // (Munster) the crews one sees sitting
             if !fg.besatzung.is_empty() {
                 let plaetze = g.panzer.as_ref().map_or(Vec::new(), |p| p.sitze(&self.bild.leben.gefecht, self.bild.ansicht.eye));
+                // (on a bed with a load on it only those sit who have room for their legs)
+                let last = &self.bild.leben.munster.ladung;
+                let plaetze: Vec<Iso> = plaetze.into_iter().filter(|i| crate::bild_ladung::beinfreiheit(last, i)).collect();
                 let stehen = g.panzer.as_ref().map_or(Vec::new(), |p| p.mannschaft(&self.bild.leben.gefecht, self.bild.ansicht.eye));
                 let unten = Iso::at(Vec3::new(0.0, -300.0, 0.0));
                 for (k, f) in fg.besatzung.iter_mut().enumerate() {

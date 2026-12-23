@@ -427,6 +427,19 @@ let RAEUMSCHNUR = [
    austritt: [0.590, 2.440, -1.300]},       // wo sie aus dem Kasten kommt, im Bezug der Wanne
 ]
 ```
+Ein Sanitätsfahrzeug (`game2_core/sanitaet.rs`, Vorbild `sani_dreiachs*.jfs`) erkennt das Spiel an `BLAULICHT`; damit zielt auch keine Besatzung mehr darauf:
+
+```js
+let BLAULICHT = [[0.8, 3.05, 2.78]]   // die Mitte jeder blauen Haube; benachbarte blitzen im Wechsel
+let BLAULICHT_BREIT = [0]             // je Haube: 0 rund, sonst die Breite des Balkens entlang x (m)
+let FOLGT = ["auszug"]                // die Trage kommt erst, wenn alle Türen offen sind, und fährt zuerst zurück
+```
+Die Trage sind zwei Gelenke: `auszug` (`art: "schub"`, `nutzen: "auf"`) und darauf `trage` mit `nutzen: "mit"`, `wie: "auszug"` und dem eigenen Schlüssel `ab`: Ist der Auszug so weit
+draußen (m), beginnt sie sich zu neigen, ganz draußen steht sie bei ihrem `bis`. Die Hauben zeichnet das Modell dunkel; ihr Leuchten legt `bild_sanitaet.rs` darüber, passend zu
+`balken` und `rund` in `sani_teile.jfs`.
+
+Ein Lkw mit offener Pritsche hat `LADEFLAECHE`, Gelenke `bordwand l`, `bordwand r` und `heckklappe` und kein Gelenk `plane` (Vorbild `lkw_zwei*.jfs`).
+
 Die Wände eines Anhängers mit `PRITSCHE` sind Gelenke mit `nutzen: "bordwand"`; ein Anhänger ohne Waffe lässt `MARSCH_TURM`, `MARSCH_ROHR` und
 `SCHWENK_ROHR` weg (das Vorbild ist `versorgungsanhaenger*.jfs`).
 

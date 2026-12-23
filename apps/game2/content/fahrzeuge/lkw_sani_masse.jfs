@@ -1,0 +1,73 @@
+// (Munster) Die Maße des Sanitäts-LKW: Fahrgestell und Kabine des Lkw mit zwei Achsen (lkw_zwei_masse.jfs), darauf ein Koffer mit zwei Hecktüren, aus
+// dem die Trage auf Schienen herausfährt.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links,
+// z = 0 die Mitte zwischen den Achsen.  Etwa 7,2 m lang, 2,5 m breit, 3,4 m hoch.
+let NAME = "Sanitäts-LKW"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt
+let ACHSEN_Z = [2.100, -2.100]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.630
+let ROLLE_Y = 0.630
+let AUS = 0.18
+let EIN = 0.16
+let SPUR = 1.035
+let SPUR_JE = [1.035, 1.035]
+let REIFEN = 0.380
+let KETTENBREITE = 0.380
+let LENKEN = [1.0, 0.0]
+let EINSCHLAG = 36
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet
+let DACH = 3.380
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[0.900, 2.972, 1.560]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt: vorn zwei Türen, hinten zwei; sind sie offen, fährt der Schlitten mit der Trage heraus und neigt sie auf dem letzten Stück
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.238, 1.480, 3.170], achse: [0, -1, 0], art: "dreh", von: 0, bis: 66, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.238, 1.480, 3.170], achse: [0, 1, 0], art: "dreh", von: 0, bis: 66, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "hecktuer l", an: "wanne", ort: [0.656, 1.620, -3.690], achse: [0, -1, 0], art: "dreh", von: 0, bis: 166, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "hecktuer r", an: "wanne", ort: [-0.656, 1.620, -3.690], achse: [0, 1, 0], art: "dreh", von: 0, bis: 166, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "auszug", an: "wanne", ort: [0.220, 1.780, -1.560], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.750, ruhe: 0, tempo: 0.75, nutzen: "rampe"},
+  {name: "trage", an: "auszug", ort: [0.0, 0.0, 0.0], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 19, ruhe: 0, tempo: 40, nutzen: "mit", wie: "auszug", ab: 1.350},
+]
+let FOLGT = ["auszug"]
+
+// ---- Sanitätsfahrzeug: die Mitten der Hauben seiner Blaulichter (Taste X schaltet sie), wie breit jeder Balken ist (0: ein rundes); keine
+// Besatzung nimmt es zum Ziel
+let BLAULICHT = [[0.800, 3.050, 2.780], [-0.800, 3.050, 2.780], [-1.020, 3.470, -3.440]]
+let BLAULICHT_BREIT = [0, 0, 0]
+
+// ---- die Hüften: der Fahrer, der Beifahrer, zwei Sanitäter im Koffer rechts, sie sehen zur Trage
+let INSASSEN = [[0.660, 1.888, 2.450, 0], [-0.660, 1.888, 2.450, 0], [-0.720, 2.090, -0.900, 90], [-0.720, 2.090, -1.750, 90]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die Frontscheibe
+let SEHSCHLITZ = [0.660, 2.638, 2.400]
+
+// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
+let HAKEN = [0.0, 0.968, -3.647]
+
+// ---- womit er zusammenstößt
+let WANNE_MITTE = [0.0, 2.110, -0.045]
+let WANNE_HALB = [1.250, 1.270, 3.605]

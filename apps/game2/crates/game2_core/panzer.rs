@@ -416,7 +416,7 @@ pub struct Panzer {
     /// how much the axles steered against the front ones follow it (1 at a walk, 0 fast; Bauart::gegen_bis)
     pub lenk_gegen: f64,
     /// what the ground lets its tyres hold (1: concrete), the player's handbrake with the steering held (0..1; fahrwerk.rs)
-    pub(crate) griff_boden: f64,
+    pub griff_boden: f64,
     pub(crate) handbremse: f64,
     /// (tieflader.rs) no faster than this: on a low-loader's ramps and deck (m/s); so far its wheels go to the left and to the right with one on
     /// the saddle (-1 .. 1)
@@ -438,6 +438,8 @@ pub struct Panzer {
     /// it has broken down for good: only the workshop mends that; it did so where it was put up, and does again after a reset (abschleppen.rs)
     pub panne: bool,
     pub(crate) panne_da: bool,
+    /// (sanitaet.rs) its stretcher stays in: there is no room behind it
+    pub trage_wartet: bool,
     /// Carrier and pose of this tied-down vehicle's physics body in the hold.
     pub(crate) fracht: Option<(usize, Iso)>,
     pub zuladung: f64,
@@ -655,6 +657,7 @@ impl Panzer {
             klappe: false,
             panne: false,
             panne_da: false,
+            trage_wartet: false,
             fracht: None,
             zuladung: 0.0,
             beladen: 0.0,
@@ -751,7 +754,8 @@ impl Panzer {
             turm_da: e.is_none_or(|e| e.turm_ab.is_none()),
             offen: self.ponton.as_ref().is_some_and(|q| q.offen),
             wrack: e.is_some(),
-            geparkt: self.steht_leer() || self.wasser.verloren(),
+            // (nobody aims at an ambulance: sanitaet.rs)
+            geparkt: self.steht_leer() || self.wasser.verloren() || self.bau.sanitaet.is_some(),
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
             last: None,
         }
@@ -1039,9 +1043,11 @@ impl Panzer {
         self.arbeiten(b);
         self.kuppelt = b.is_some_and(|b| b.kuppeln);
         self.raeumt.haelt = b.is_some_and(|b| b.schnur);
+        let trage = self.trage_haelt(b.filter(|_| self.platz != Platz::Richtschuetze));
         // (nobody drives while the player is the gunner: it rolls out)
         let faehrt = match hand {
             Hand::Niemand => None,
+            Hand::Spieler(_) if trage => Some(Befehl { bremse: true, ..Befehl::default() }),
             // (a crane that stands on its pads or has its boom up does not drive, nor one whose driver has climbed into the crane's cab: its brake is on)
             Hand::Spieler(_) if self.kran.is_some() && (self.platz == Platz::Richtschuetze || self.kran_haelt()) => Some(Befehl { bremse: true, ..Befehl::default() }),
             // (abschleppen.rs: who lifts something or pulls with the winch stands on the brake)
@@ -1079,7 +1085,7 @@ impl Panzer {
             (self.nebel, self.nebel_laedt, self.wirft) = (self.nebel - 1, if self.jet().is_some() { crate::jet::FACKEL_PAUSE } else { NEBEL_PAUSE }, true);
             self.laute.push(Laut { art: LautArt::Raketenstart, ort: l.transform_point(Vec3::new(0.0, self.bau.dach, 0.0)) });
         }
-        if nebelt && self.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Leuchte) {
+        if nebelt && (self.bau.sanitaet.is_some() || self.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Leuchte)) {
             self.leuchtet = !self.leuchtet;
         }
         self.luke_tick(b.is_some());
@@ -1925,6 +1931,7 @@ impl Panzer {
                 }
                 (_, Nutzen::Auf) if draussen && (g.name == "fahrerluke" || g.name == "luke fahrer") => g.bis,
                 (_, Nutzen::Auf) if tore.contains(&Some(k)) => g.bis,
+                (_, Nutzen::Auf) if g.folgt && self.trage_wartet && *w == g.ruhe => g.ruhe,
                 (_, Nutzen::Auf) => wohin(g),
                 // (the launcher is up while its missiles are chosen)
                 (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },
@@ -1938,6 +1945,7 @@ impl Panzer {
         }
         self.legen_tick();
         self.schwimmen_tick();
+        self.trage_tick();
         self.schnur_tick();
         self.mast_nach(&l);
         // a torn track falls, a mended one comes up again

@@ -1,0 +1,104 @@
+// (Munster) Die Pritsche des Lkw mit zwei Achsen: offen, ohne Verdeck; der Boden mit Zurrmulden, die Stirnwand mit Gitter, kurze Rungen, je drei
+// Klappbänke, Bordwände und Heckklappe.  Bretter und Bänke wie beim Lkw der HX-Reihe (lkw_man_hx_pritsche.jfs).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let H = import("lkw_man_hx_pritsche.jfs")
+let M = import("lkw_zwei_masse.jfs")
+let K = import("lkw_zwei_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let seiten = W.seiten
+let rohr = W.rohr
+let walze = W.walze
+let walze_z = W.walze_z
+let TARN = K.TARN
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let STAHL = K.STAHL
+let BODEN_M = K.BODEN_M
+let HOLZ = H.HOLZ
+
+let BODEN = M.LADEFLAECHE[0]        // die Oberseite der Pritsche
+let VORN = 1.105                    // die Stirnwand außen
+let HECK = -3.640
+let RAND = 1.205                    // der Randträger außen
+let WAND = H.WAND                   // so hoch sind die Bordwände über ihrem Scharnier
+let STIRN = 2.560                   // so hoch steht die Stirnwand
+let RUNGEN = [1.0625, -1.275, -3.595]
+let SEITE = [[-1.230, 1.017], [-3.550, -1.320]]
+let BAENKE = [[-0.440, 0.960], [-1.980, -0.560], [-3.490, -2.090]]
+
+/// der Hilfsrahmen unter jedem Aufbau: Längsträger und Querträger, zwischen den Rädern bis außen, unter dem Boden bei y = o
+fn hilfsrahmen(o, z0, z1) {
+  let q = [seiten(kiste(0.370, 1.163, z0 + 0.095, 0.455, 1.345, z1 - 0.035))]
+  let n = 8
+  for k in 0..n {
+    let z = z0 + 0.140 + (z1 - z0 - 0.280) * k / (n - 1.0)
+    q.push(kiste(-0.800, 1.345, z - 0.035, 0.800, o, z + 0.035))
+    q.push(kiste(-1.170, 1.466, z - 0.030, 1.170, o, z + 0.030))
+  }
+  return geom.merge(q)
+}
+fn _rumpf(add) {
+  add(hilfsrahmen(BODEN - 0.028, HECK, VORN), SCHWARZ, "pritsche traeger")
+  add(geom.merge([seiten(kiste(1.150, 1.463, HECK + 0.010, RAND, BODEN, VORN - 0.004).bevel(0.005, 1)), kiste(-1.160, 1.463, HECK + 0.008, 1.160, BODEN, HECK + 0.060), kiste(-1.160, 1.463, VORN - 0.050, 1.160, BODEN, VORN - 0.005)]), GRUEN, "pritsche rand")
+  let b = []
+  let l = (VORN - HECK - 0.120) / 4.0
+  for k in 0..4 { let z0 = HECK + 0.057 + l * k; b.push(kiste(-1.152, 1.530, z0 + 0.002, 1.152, BODEN + 0.0015, z0 + l)) }
+  add(geom.merge(b), BODEN_M, "pritsche boden")
+  let o = []
+  for z in [0.700, -0.500, -1.800, -3.150] { for s in [1, -1] { o.push(kiste(s * 0.540 - 0.050, BODEN, z - 0.040, s * 0.540 + 0.050, BODEN + 0.004, z + 0.040)); o.push(wz.rohr_durch(0.007, [[s * 0.540 - 0.026, BODEN + 0.003, z], [s * 0.540 - 0.026, BODEN + 0.011, z + 0.02], [s * 0.540 + 0.026, BODEN + 0.011, z + 0.02], [s * 0.540 + 0.026, BODEN + 0.003, z]], 6)) } }
+  add(geom.merge(o), STAHL, "zurrmulden")
+  // die Stirnwand: unten ein Blech mit Sicken, oben ein Rahmen aus Rohr mit Gitter vor dem Rückfenster
+  let w = [kiste(-1.200, BODEN - 0.004, VORN - 0.030, 1.200, 2.090, VORN - 0.006)]
+  for x in [-1.185, -0.400, 0.400, 1.185] { w.push(kiste(x - 0.022, BODEN - 0.006, VORN - 0.012, x + 0.022, 2.092, VORN + 0.008).bevel(0.004, 1)) }
+  for y in [1.590, 1.750, 1.910, 2.076] { w.push(kiste(-1.200, y - 0.016, VORN - 0.010, 1.200, y + 0.016, VORN + 0.003).bevel(0.004, 1)) }
+  add(geom.merge(w), TARN, "stirnwand")
+  let g = [rohr(0.021, [[-1.180, 2.070, VORN - 0.018], [-1.180, STIRN, VORN - 0.018], [1.180, STIRN, VORN - 0.018], [1.180, 2.070, VORN - 0.018]], 0.12, 10)]
+  for x in [-0.400, 0.400] { g.push(wz.rohr_durch(0.016, [[x, 2.075, VORN - 0.018], [x, STIRN, VORN - 0.018]], 8)) }
+  add(geom.merge(g), GRUEN, "stirnrahmen")
+  add(geom.merge([wz.rohr_durch(0.0045, [[-1.165 + 0.0971 * k, 2.080, VORN - 0.018], [-1.165 + 0.0971 * k, STIRN - (k < 2 || k > 22 ? 0.045 : 0.005), VORN - 0.018]], 5) for k in 1..24] + [wz.rohr_durch(0.0045, [[-1.176, 2.170 + 0.095 * k, VORN - 0.018], [1.176, 2.170 + 0.095 * k, VORN - 0.018]], 5) for k in 0..4]), SCHWARZ, "stirngitter")
+  // die Rungen mit ihren Hauben
+  let r = []
+  for z in RUNGEN { r.push(kiste(1.163, BODEN - 0.060, z - 0.040, 1.218, 1.545 + WAND + 0.010, z + 0.040).bevel(0.006, 1)) }
+  add(seiten(geom.merge(r)), TARN, "rungen")
+  // die festen Augen der Scharniere: an den Seiten, am Heck
+  let a = []
+  let ge = M.GELENKE[3].ort
+  for i in 0..2 { for q in H.scharniere(SEITE[i][0], SEITE[i][1]) { let e = q + 0.0505; a.push(seiten(geom.merge(walze_z(0.0125, e, e + 0.024, ge[0], ge[1], 8), kiste(RAND - 0.006, ge[1] - 0.012, e, ge[0], ge[1] + 0.012, e + 0.024)))) } }
+  let h = M.GELENKE[2].ort
+  for q in H.scharniere(-1.158, 1.158) { for e in [q - 0.0745, q + 0.0505] { a.push(geom.merge(walze(0.0125, e, e + 0.024, h[1], h[2], 8), kiste(e, h[1] - 0.012, h[2], e + 0.024, h[1] + 0.012, h[2] + 0.030))) } }
+  add(geom.merge(a), GRUEN, "scharnieraugen")
+  add(seiten(rohr(0.012, [[1.090, 1.480, HECK + 0.020], [1.090, 1.290, HECK + 0.010], [0.800, 1.290, HECK + 0.010], [0.800, 1.480, HECK + 0.020]], 0.04, 8)), STAHL, "hecktritte")
+}
+fn _baenke(add) {
+  for s in [1, -1] { for i in 0..3 {
+    let b = H.bank(BAENKE[i][0], BAENKE[i][1])
+    let n = "${s > 0 ? "l" : "r"}${i + 1}"
+    add(K.links(b[0], s), GRUEN, "bank ${n} gestell")
+    add(K.links(b[1], s), HOLZ, "bank ${n} latten")
+  } }
+}
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _rumpf(add)
+  _baenke(add)
+  return t
+}
+fn seitenwand(s) {
+  let t = []
+  for i in 0..2 {
+    let b = H.bordwand(SEITE[i][0], SEITE[i][1])
+    t.push(teil(K.links(b[0], s), TARN, "bretter ${i + 1}"))
+    t.push(teil(K.links(b[1], s), STAHL, "beschlag ${i + 1}"))
+  }
+  return t
+}
+fn heckklappe() {
+  let b = H.bordwand(-1.158, 1.158)
+  return [teil(b[0].rotate_y(90), TARN, "bretter"), teil(b[1].rotate_y(90), STAHL, "beschlag")]
+}

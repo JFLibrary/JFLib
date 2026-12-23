@@ -1,0 +1,166 @@
+// (Munster) Die Wracks der zwei geschützten Sanitätsfahrzeuge (sani_gelaende, sani_dreiachs): was beide gleich trifft.  Beschädigt: links ohne Luft,
+// Scheiben gesprungen, Türen offen, die Trage draußen im Gras; ausgebrannt: die rostige Hülle auf ihren Felgen.  Niemand ist mehr darin, die Trage ist
+// leer.  Was nur ein Fahrzeug hat, gibt seine Datei in o mit: {M, K, I, F, G, weg: [...], scheibe: {umriss, an, z, treffer, feld}, unten, oben, ...}.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let S = import("sani_teile.jfs")
+let V = import("sani_werkzeug.jfs")
+let R = import("sani_rad.jfs")
+let HW = import("lkw_man_hx_wrack.jfs")
+let Z = import("lkw_zwei_wrack.jfs")
+let pw = import("panzer_wrack.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let bewegt = W.bewegt
+let auf_boden = W.auf_boden
+let um = W.um
+let zufall = W.zufall
+let SENG = HW.SENG
+let ROST = HW.ROST
+let VERKOHLT = HW.VERKOHLT
+let ASCHE = HW.ASCHE
+let SPRUNG = HW.SPRUNG
+let RUSS = W.RUSS
+let STAHLB = W.STAHLB
+let DUNKEL = V.DUNKEL
+let STAHL = V.STAHL
+
+/// die Teile ohne die genannten (ganze Namen, "wanne " davor steht nicht da) oder nur sie
+fn weg(liste, namen) { return [q for q in liste if !namen.contains(q.name.replace("wanne ", ""))] }
+fn bleibt(liste, namen) { return [q for q in liste if namen.contains(q.name.replace("wanne ", ""))] }
+/// nach dem Brand; was hell war, ist Ruß, was grau war, blanker Stahl
+fn verbrannt(liste, eigen = {}) {
+  let l = []
+  for q in liste {
+    let n = q.name.replace("wanne ", "")
+    let e = eigen.get(n, "-")
+    if e != "-" { if e != "" { l.push(teil(q.m, e, q.name)) }; continue }
+    let m = {sani_hell: RUSS, sani_belag: RUSS, sani_grau: STAHLB}.get(q.mat, "")
+    if m != "" { l.push(teil(q.m, m, q.name)) } else { l += HW.verbrannt([q]) }
+  }
+  return l
+}
+fn _g(o, name) { return [q for q in o.M.GELENKE if q.name == name][0] }
+/// ein Gelenk an seinem Ort, so weit offen; mehr: was im Bezug der Wanne dazukommt
+fn an(o, name, grad, schief = [0, 0, 0], mehr = []) { let g = _g(o, name); return Z.gelenk_an(g, o.G.gelenk(name) + bewegt(mehr, fn(m) { return m.move(-g.ort[0], -g.ort[1], -g.ort[2]) }), grad, schief) }
+fn _rad(o, teile, i, s, w, dreh) { return bewegt(teile, fn(m) { let q = m.rotate_x(dreh); return (s > 0 ? q : q.rotate_y(180)).rotate_y(w).move(s * o.M.SPUR, 0, o.M.ACHSEN_Z[i]) }) }
+fn _achse(o, i, s, y) { return bewegt(o.F.schwinge(), fn(m) { let q = m.move(o.M.SPUR, y, o.M.ACHSEN_Z[i]); return s > 0 ? q : q.mirror("x") }) }
+/// Durchschüsse in den Flanken: unten [[y, z, Seite], ...], oben (in der geneigten) ebenso; hinter o.K.F.bis gilt die Flanke F2
+fn loecher(o, unten, oben, brand = false) {
+  let t = []
+  let flanke = fn(z) { return z < o.K.F.bis ? o.K.F2 : o.K.F }
+  for q in unten { let f = flanke(q[1]); t += W.an_seite(W.durchschuss(0.0155, int(q[0] * 90 + q[1] * 17) + 60, "loch flanke", SENG, brand), q[2], f.b + 0.0006 + f.get("auf", 0.0), q[0], q[1]) }
+  for q in oben { let f = flanke(q[1]); t += bewegt(W.an_seite(W.durchschuss(0.0150, int(q[0] * 70 + q[1] * 23) + 90, "loch flanke oben", SENG, brand), 1, 0.0006 + f.get("auf", 0.0), (q[0] - f.knick) / math.cos_deg(f.kipp), q[1]), fn(m) { let a = V.an_flanke(f, m); return q[2] > 0 ? a : a.mirror("x") }) }
+  return t
+}
+/// Sprünge im Fenster einer linken Tür, im Bezug der Wanne; u: der Umriss des Fensters
+fn fenstersprung(o, u, z, y, saat) {
+  let f = o.K.F
+  let lo = [u[0][0], u[0][1]]
+  let hi = [u[0][0], u[0][1]]
+  for p in u { lo = [math.min(lo[0], p[0]), math.min(lo[1], p[1])]; hi = [math.max(hi[0], p[0]), math.max(hi[1], p[1])] }
+  let h = fn(v) { return (v - f.knick) / math.cos_deg(f.kipp) }
+  return [teil(V.an_flanke(f, W.spruenge(-hi[0] + 0.03, h(lo[1]) + 0.03, -lo[0] - 0.03, h(hi[1]) - 0.03, -z, h(y), saat, 12).rotate_y(90).move(-0.0042, 0, 0)), SPRUNG, "spruenge fenster")]
+}
+
+// ---- beschädigt
+let PLATT = 0.425
+fn haengt(o, m) { let d = R.R - PLATT; return m.rotate_z(-math.atan2(d, 2 * o.M.SPUR) * 180 / math.pi).move(0.020, -d / 2, 0) }
+
+fn beschaedigt(o) {
+  let k = o.K.teile()
+  let blind = ["spiegel glas l", "spiegel glas r", "vorn spiegel glas l", "vorn spiegel glas r"]
+  let ab = ["spiegel kopf l", "spiegel glas l"]
+  let t = weg(k, ["scheibe", "wischer", "lampe glas l", "blinker l", "blaulicht haube ${o.licht}"] + blind + ab + o.weg) + weg(o.I.teile(), ["decke leuchte glas", "monitor bild"]) + o.F.teile()
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  t += W.gefaerbt(bleibt(k, [q for q in blind if q != ab[1]]), DUNKEL)
+  // der linke Spiegel hängt an seinem Rohr
+  t += bewegt(bleibt(k, ["spiegel kopf l"]) + W.gefaerbt(bleibt(k, ["spiegel glas l"]), DUNKEL), fn(m) { return um(m, o.spiegel, 6, -24, -46, [0, -0.010, 0]) })
+  // die Frontscheibe: Treffer mit Sprüngen, die dicke Scheibe hält
+  let s = o.scheibe
+  let rund = fn(x, y, r, saat) { let l = []; for q in 0..11 { let a = q * 32.7; l.push([x + r * zufall(saat + q, 0.6, 1.1) * math.cos_deg(a), y + r * zufall(saat + q, 0.6, 1.1) * math.sin_deg(a)]) }; return l }
+  add(s.an(geom.region([V.kleiner(s.umriss, 0.012)] + [rund(q[0], q[1], q[2], int(q[0] * 50) + 40) for q in s.treffer], 0.046, {}).move(0, 0, s.z - 0.046)), V.GLAS, "scheibe")
+  let f = s.feld
+  add(s.an(geom.merge([W.spruenge(f[0], f[1], f[2], f[3], s.treffer[j][0], s.treffer[j][1], 5 + j * 9, 18 - j * 3).move(0, 0, s.z + 0.0002 + j * 0.0004) for j in 0..len(s.treffer)])), SPRUNG, "spruenge")
+  t += loecher(o, o.unten, o.oben)
+  // die Lampe links und ein Blaulicht zerschlagen
+  let b = o.M.BLAULICHT[o.licht == "l" ? 0 : 1]
+  add(geom.merge(kiste(b[0] - 0.150, b[1] - 0.052, b[2] - 0.060, b[0] - 0.040, b[1] - 0.030, b[2] + 0.060).bevel(0.004, 1), kiste(b[0] + 0.090, b[1] - 0.052, b[2] - 0.062, b[0] + 0.155, b[1] - 0.010, b[2] + 0.050).bevel(0.010, 1)), S.BLAU, "blaulicht rest")
+  // innen: der Schlitten ist leer, eine Tasche liegt am Boden, überall Splitter
+  let a = _g(o, "auszug").ort
+  t += bewegt(S.schlitten(), fn(m) { return m.move(a[0], a[1], a[2]) })
+  add(W.truemmer(24, 0.40, 0.0, 0.0, 17).move(o.gang[0], o.K.BODEN_H + 0.001, o.gang[1]), "sani_hell", "splitter innen")
+  t += bewegt(S.tasche(0.340, 0.260, 0.200), fn(m) { return m.rotate_z(90).rotate_y(35).move(o.gang[0], o.K.BODEN_H + 0.170, o.gang[1] - 0.350) })
+  t += o.tueren_beschaedigt()
+  t = bewegt(t, fn(m) { return haengt(o, m) })
+  // die Räder: links platt, vorn eingeschlagen
+  for i in 0..len(o.M.ACHSEN_Z) { for q in [1, -1] {
+    t += bewegt(_achse(o, i, q, o.M.ROLLE_Y), fn(m) { return haengt(o, m) })
+    t += auf_boden(bewegt(_rad(o, q > 0 ? R.laufrad("a", true, PLATT) : R.laufrad("a"), i, q, i == 0 ? 17.0 : 0.0, q > 0 ? 0.0 : 31.0 + 50 * i), fn(m) { return m.rotate_z(q > 0 ? -1.2 : -2.4) }))
+  } }
+  // am Boden: die Trage hinter dem Wagen, eine Tasche, Lachen, Splitter
+  let h = o.heck
+  t += auf_boden([teil(q.m.rotate_y(22).move(-0.750, 0, h - 1.250), q.mat, q.name) for q in S.trage(false)])
+  t += auf_boden(bewegt(S.tasche(0.420, 0.300, 0.240, "sani_tuch_grau"), fn(m) { return m.rotate_z(84).rotate_y(20).move(0.850, 0, h - 0.950) }))
+  let z = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  z(pw.fleck(0.50, 3, 0.0020).rotate_x(-90).scale(0.85, 1, 1.30).move(0.500, 0.001, o.tank), DUNKEL, "lache tank")
+  z(pw.fleck(0.34, 9, 0.0020).rotate_x(-90).scale(1.0, 1, 1.30).move(0.050, 0.001, o.bug - 0.700), DUNKEL, "lache motor")
+  z(W.truemmer(20, 0.55, 0.40, o.bug + 0.550, 3), SPRUNG, "splitter glas")
+  z(W.truemmer(14, 0.45, 1.550, 0.700, 13), SPRUNG, "splitter glas")
+  z(W.truemmer(18, 0.60, 1.600, -1.200, 5), STAHL, "splitter")
+  return t
+}
+
+// ---- ausgebrannt
+let FELGE = 0.2700
+let TIEF = R.R - FELGE
+fn gesackt(m) { return m.rotate_x(-0.7).rotate_z(1.1).move(0, -TIEF, 0) }
+
+fn ausgebrannt(o) {
+  let k = o.K.teile()
+  let i = o.I.teile()
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // die Hülle: links rostig, rechts steht noch Farbe unter dem Ruß; das Glas, die Dichtungen, die Lampen sind fort
+  for h in o.K.haeute() { add(geom.difference(h, kiste(-3, -1, -6, 0.0, 4, 6)), ROST, "haut l"); add(geom.difference(h, kiste(0.0, -1, -6, 3, 4, 6)), VERKOHLT, "haut r") }
+  t += verbrannt(weg(k, ["haut", "vorbau", "haut hinten", "trog", "innenhaut", "innenhaut mitte", "innenhaut hinten", "wischer", "grill", "grill stege", "ansaugrohr", "steckdosen", "hecktritt", "stossstange einsatz", "gitter"] + [q.name.replace("wanne ", "") for q in k if (q.name.contains("spiegel") || q.name.contains("blaulicht") || q.name.contains("strahler") || q.name.contains("licht") || q.name.contains("griffe") || q.name.contains("radlauf rand") || q.name.contains("lampe ring"))] + o.weg_brand), o.eigen)
+  t += W.gefaerbt([q for q in k if q.name.contains("lampe spiegel") || q.name.contains("gitter ")], RUSS)
+  t += o.brand()
+  // innen: Gestelle und Federn der Sitze, das Lenkrad ohne Kranz, die Schienen, das Gestell einer Trage, Asche
+  t += verbrannt([q for q in i if !(q.name.contains("sitz") || q.name.contains("lenkrad") || q.name.contains("uhr") || q.name.contains("bildschirm") || q.name.contains("funk") || q.name.contains("schalt") || q.name.contains("ablage") || q.name.contains("tasche") || q.name.contains("leuchte") || q.name.contains("monitor") || q.name.contains("gurt") || q.name.contains("haltegriff") || q.name.contains("loescher") || q.name.contains("ventil") || q.name.contains("glas"))])
+  let H = [o.M.INSASSEN[0][0], o.M.INSASSEN[0][1] + 0.315, o.M.INSASSEN[0][2] + 0.400]
+  add(wz.rohr_durch(0.0055, [[0.200 * math.cos_deg(q * 15.0), 0, 0.200 * math.sin_deg(q * 15.0)] for q in 0..22], 6).rotate_x(-55).move(H[0], H[1], H[2]).soft_move([H[0], H[1] - 0.14, H[2] - 0.10], 0.20, [0, -0.02, -0.04]), STAHLB, "lenkrad draht")
+  for j in 0..2 {
+    let p = o.M.INSASSEN[j]
+    let z = fn(m) { return m.soft_move([p[0], p[1] + 0.50, p[2] - 0.28], 0.45, [0.02, -0.020, j * -0.05]).smooth(40) }
+    add(z(W.sitz(p, 0.460, o.K.BODEN_V, 0.54, 12, false)[0]), STAHLB, "sitz ${j} gestell")
+    add(z(W.sitzfedern(p, 0.460, 0.54)), STAHLB, "sitz ${j} federn")
+    t.push(W.asche(0.28, 0.045, 95 + j, p[0], o.K.BODEN_V - 0.004, p[2] + 0.300, ASCHE))
+  }
+  for j in 2..len(o.M.INSASSEN) { let p = o.M.INSASSEN[j]; for q in S.klappsitz([0, p[1], 0], o.K.BODEN_H) { if q.name == "sitz gestell" { add(q.m.rotate_y(p[3] + 9).move(p[0], 0, p[2]), STAHLB, "sitz ${j} gestell") } } }
+  for q in S.trage(false) { if q.name == "trage gestell" { add(q.m.rotate_y(3).move(o.gang[0], o.K.BODEN_H - 0.002, o.gang[1]), STAHLB, "trage gestell") } }
+  for q in o.asche { t.push(W.asche(0.30, 0.050, int(q[1] * 10) + 70, q[0], o.K.BODEN_H - 0.004, q[1], ASCHE)) }
+  t += verbrannt(o.F.teile())
+  t += loecher(o, o.unten.slice(0, 4), o.oben.slice(0, 2), true)
+  t += o.tueren_ausgebrannt()
+  t = bewegt(t, gesackt)
+  // auf den Felgen; von den Reifen Draht und Asche
+  for j in 0..len(o.M.ACHSEN_Z) { for s in [1, -1] {
+    let q = j * 2 + (s > 0 ? 0 : 1)
+    let kipp = [4.0, -5.0, 5.0, -3.0, -4.0, 3.0][q]
+    t += auf_boden(_rad(o, bewegt(HW.verbrannt(R.laufrad("a", false), {"laufrad a felge": STAHLB}), fn(m) { return m.rotate_z(kipp) }), j, s, j == 0 ? -12.0 : 0.0, q * 37.0))
+    t += bewegt(HW.verbrannt(_achse(o, j, s, FELGE + TIEF)), gesackt)
+    for r in W.reifen_verbrannt(o.M.ROLLE_R, [8, 21, 34, 3, 16, 29][q], ASCHE) { t.push(teil(r.m.move(s * (o.M.SPUR + 0.05), r.name == "asche am boden" ? 0.002 : 0.0, o.M.ACHSEN_Z[j]), r.mat, r.name)) }
+  } }
+  let z = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  z(W.truemmer(24, 0.80, -1.60, -0.40, 15), STAHLB, "splitter")
+  z(pw.fleck(0.95, 23, 0.0016).rotate_x(-90).scale(1.2, 1, 1.7).move(0.05, 0.0006, 0.30), SENG, "brandfleck boden")
+  return t
+}
+/// eine Tür liegt auf der Außenseite im Gras: die Teile der Gelenkgruppe, flach bei x, z, um w gedreht
+fn tuer_am_boden(o, name, x, z, w) { return auf_boden(bewegt(verbrannt([q for q in o.G.gelenk(name) if q.name.contains("blatt") || q.name.contains("innen")]), fn(m) { return m.rotate_z(name.ends_with("l") ? -91 : 91).rotate_y(w).move(x, 0, z) })) }
+/// die Türen nach dem Brand: Blatt, Innenblech, Scharnier
+fn tuer_verbrannt(o, name, grad, schief = [0, 0, 0], mat = "") { return Z.gelenk_an(_g(o, name), [teil(q.m, q.name.ends_with("blatt") && mat != "" ? mat : q.mat, q.name) for q in verbrannt([q for q in o.G.gelenk(name) if q.name.ends_with("blatt") || q.name.ends_with("innen") || q.name.ends_with("scharnier") || q.name.ends_with("sicke")])], grad, schief) }

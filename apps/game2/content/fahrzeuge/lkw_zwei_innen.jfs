@@ -1,0 +1,33 @@
+// (Munster) Das Innere der Kabine der Lkw mit zwei Achsen: Brett, Lenkung, Sitze und Staukästen wie im Lkw der HX-Reihe (lkw_man_hx_innen.jfs; dessen
+// Kabine steht 0,70 m weiter vorn), dazwischen statt des Podests für einen Schützen die Konsole mit Funkgerät, Klemmbrett und Ablage.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let H = import("lkw_man_hx_innen.jfs")
+let M = import("lkw_zwei_masse.jfs")
+let K = import("lkw_zwei_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_z = wz.um_z
+let rohr = W.rohr
+let seiten = W.seiten
+let AB = -0.700
+let RAD = [H.RAD[0], H.RAD[1], H.RAD[2] + AB]
+
+fn teile() {
+  let t = W.bewegt(W.ohne(H.teile(), ["wanne podest", "wanne ablage", "wanne funk", "wanne munitionskaesten", "wanne himmel"]), fn(m) { return m.move(0, 0, AB) })
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  let y = H.TUNNEL
+  // die Konsole auf dem Tunnel: vorn das Funkgerät, dahinter Ablage und Becher, die Feststellbremse, der Hörer
+  add(geom.merge(kiste(-0.250, y - 0.004, 1.750, 0.250, y + 0.080, 2.940).bevel(0.014, 1), kiste(-0.215, y + 0.076, 2.640, 0.215, y + 0.100, 2.930).bevel(0.006, 1)), K.INNEN, "konsole")
+  add(kiste(-0.150, y + 0.098, 2.620, 0.150, y + 0.220, 2.920).bevel(0.008, 1), K.GRUEN, "funk")
+  add(geom.merge([um_z([[0, -0.006], [0.015, -0.006], [0.013, 0.016], [0, 0.017]], 12, 40).rotate_y(180).move(-0.110 + 0.055 * k, y + 0.172, 2.620) for k in 0..5] + [kiste(-0.120, y + 0.115, 2.612, 0.040, y + 0.142, 2.624)]), K.GUMMI, "funk knoepfe")
+  add(geom.merge(geom.difference(kiste(-0.180, y + 0.074, 2.080, 0.120, y + 0.110, 2.500).bevel(0.008, 1), kiste(-0.166, y + 0.086, 2.094, 0.106, y + 0.2, 2.486)), geom.difference(geom.cylinder(0.044, 0.040, 16).move(0.180, y + 0.074, 2.200), geom.cylinder(0.037, 0.1, 16).move(0.180, y + 0.082, 2.200)), kiste(0.155, y + 0.074, 2.440, 0.225, y + 0.100, 2.530).bevel(0.006, 1), wz.rohr_durch(0.008, [[0.190, y + 0.090, 2.490], [0.190, y + 0.178, 2.451]], 8), geom.sphere(0.015, 10, 8).move(0.190, y + 0.166, 2.457)), K.SCHWARZ, "ablage")
+  add(geom.merge(kiste(-0.150, y + 0.086, 2.120, 0.070, y + 0.092, 2.420).rotate_y(0)), "sani_laken", "zettel")
+  // die Sonnenblenden, zwei Haltegriffe über den Türen, die Kabinenleuchte
+  add(seiten(geom.merge(kiste(0.160, 0, -0.150, 0.860, 0.014, 0).bevel(0.004, 1).rotate_x(8).move(0, 2.838, 3.070), kiste(0.260, 2.836, 2.980, 0.280, 2.910, 3.000), kiste(0.760, 2.836, 2.980, 0.780, 2.910, 3.000), rohr(0.010, [[1.078, 2.812, 2.300], [0.985, 2.740, 2.300], [0.985, 2.740, 2.560], [1.078, 2.812, 2.560]], 0.03, 8))), K.SCHWARZ, "himmel")
+  add(kiste(-0.080, 2.882, 2.380, 0.080, 2.908, 2.560).bevel(0.006, 1), "sani_leuchte", "kabinenleuchte")
+  return t
+}

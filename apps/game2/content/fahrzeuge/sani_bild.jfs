@@ -1,0 +1,30 @@
+// (Munster) Nur für die Bilder der Lkw mit zwei Achsen und der Sanitätsfahrzeuge: die Figur des Spiels auf Platz N (besatzung=N), wie das Spiel sie
+// setzt (szene.rs, sitzen): die Hüfte auf INSASSEN, die Pose aus ../spiel/fahrer.jfs.
+fn figur(M) {
+  let nr = int(params.get("besatzung", 0))
+  if nr == 0 { return nil }
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[nr - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m.rotate_y(p[3]), t.mat, t.name) }
+  let sk = f.skelett.rotate_y(p[3])
+  fig.skin(sk, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr; die Wurzel zählt im Bezug der gedrehten Figur)
+  let si = math.sin_deg(p[3])
+  let co = math.cos_deg(p[3])
+  model.pose(sk, D.sitz.keys[2].pose, [p[0] * co - p[2] * si, p[1] - 0.9195, p[0] * si + p[2] * co + 0.1954])
+  model.camera("platz_vorn", [p[0] + 1.9 * math.sin_deg(p[3] + 30), p[1] + 0.5, p[2] + 1.9 * math.cos_deg(p[3] + 30)], [p[0], p[1] + 0.1, p[2]], 46, 1600, 1000)
+  model.camera("platz_oben", [p[0] - 0.9, p[1] + 1.6, p[2] - 0.9], [p[0], p[1] + 0.1, p[2] + 0.3], 40, 1600, 1000)
+}
+/// wie die Gelenke bei trage=0..1 stehen: die Hecktüren offen, der Auszug so weit; die Trage neigt sich, sobald er bei ihrem ab ist (im Spiel: sanitaet.rs)
+fn stellung(M) {
+  let t = float(params.get("trage", -1))
+  return fn(g) {
+    if t < 0 { return nil }
+    if g.name.starts_with("heck") { return g.bis }
+    if g.name == "auszug" { return g.bis * t }
+    if g.name == "trage" { let z = [q for q in M.GELENKE if q.name == g.wie][0]; return g.bis * math.clamp((z.bis * t - g.ab) / (z.bis - g.ab), 0, 1) }
+    return nil
+  }
+}

@@ -1,0 +1,71 @@
+// (Munster) Was sich am Lkw mit zwei Achsen an Gelenken bewegt (lkw_zwei_masse.jfs, GELENKE): zwei Türen, Heckklappe, zwei Bordwände.  Jedes im Bezug
+// seines Gelenks, geschlossen.  Die Türen sind auch die des Sanitäts-LKW.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("lkw_zwei_masse.jfs")
+let K = import("lkw_zwei_kabine.jfs")
+let P = import("lkw_zwei_pritsche.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let rohr = W.rohr
+let flanke = W.flanke
+let TARN = K.TARN
+let GRUEN = K.GRUEN
+let SCHWARZ = K.SCHWARZ
+let INNEN = K.INNEN
+let GUMMI = K.GUMMI
+let STAHL = K.STAHL
+
+/// der Umriss des Fensters auf der oberen Flanke: y ab dem Knick, entlang der geneigten Fläche
+fn _oben(u) { return [[p[0], (p[1] - K.KNICK) / math.cos_deg(K.NEIG_SEITE)] for p in u] }
+/// ein Stück der Kabinenhaut in der linken Tür, zwischen den Tiefen a und b, um e kleiner, mit dem Loch des Fensters (um f größer)
+fn _stueck(a, b, e, f) {
+  // (das Fenster hat unten einen Knick: zwei konvexe Stücke)
+  let u = K.fensterumriss(-f)
+  return geom.difference(geom.intersection(geom.difference(K.huelle(a, 1.2), K.huelle(b, 1.0)), zy(K.tuerumriss(e), 0.95, 1.6)), zy([u[0], [u[1][0] + 0.02, u[0][1]], [u[1][0] + 0.02, u[5][1]], u[5]], 0.95, 1.6), zy([u[1], u[2], u[3], u[4], [u[1][0], u[4][1]]], 0.95, 1.6))
+}
+fn blatt() { return _stueck(0.0, 0.030, 0.0045, 0.0) }
+
+/// die linke Tür im Bezug der Wanne; scheibe = false: ohne Glas
+fn tuer(scheibe = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let B = K.B
+  add(blatt(), TARN, "blatt")
+  add(_stueck(0.0295, 0.044, 0.012, 0.004), INNEN, "innen")
+  // die Sicke unter dem Knick, der Rahmen des Fensters mit seinem Steg, die Scheibe
+  add(geom.merge(kiste(B - 0.004, 1.560, 2.160, B + 0.005, 1.585, 3.110).bevel(0.004, 1), wz.naht([[B + 0.001, K.KNICK, 2.128], [B + 0.001, K.KNICK, 3.162]], 0.005)), TARN, "sicken")
+  let fr = fn(a, b, x, d, f) { return K.an_flanke(flanke([_oben(K.fensterumriss(a)), _oben(K.fensterumriss(b))], x, d, f)) }
+  add(geom.merge(fr(-0.018, 0.016, -0.006, 0.013, 0.004), fr(-0.004, 0.014, -0.050, 0.046, 0.0), K.an_flanke(kiste(-0.030, 0.066, 2.665, -0.004, 0.780, 2.681))), GUMMI, "fensterrahmen")
+  if scheibe { add(K.an_flanke(flanke([_oben(K.fensterumriss(0.002))], -0.022, 0.005, 0.0)), K.GLAS, "scheibe") }
+  // innen: Tasche, Armlehne, Fensterkurbel, Haltegriff
+  add(geom.merge(kiste(B - 0.110, 1.540, 2.300, B - 0.042, 1.690, 3.000).bevel(0.012, 1), kiste(B - 0.105, 1.820, 2.230, B - 0.042, 1.862, 2.610).bevel(0.012, 1), um_x([[0, -0.030], [0.018, -0.030], [0.018, 0.004], [0, 0.004]], 12).move(B - 0.044, 1.780, 2.780), kiste(B - 0.080, 1.772, 2.690, B - 0.070, 1.788, 2.785).bevel(0.003, 1), rohr(0.009, [[B - 0.044, 1.740, 2.860], [B - 0.088, 1.740, 2.860], [B - 0.088, 1.900, 2.920], [B - 0.044, 1.900, 2.920]], 0.02, 7)), SCHWARZ, "beschlag innen")
+  // außen: der Griff in seiner Mulde, zwei Scharniere
+  add(geom.merge(flanke([wz.runde(2.160, 1.700, 2.330, 1.800, 0.015)], B - 0.004, 0.009, 0.003), rohr(0.009, [[B + 0.002, 1.755, 2.182], [B + 0.034, 1.755, 2.190], [B + 0.034, 1.755, 2.285], [B + 0.002, 1.755, 2.300]], 0.015, 8), um_x([[0, B], [0.010, B], [0.009, B + 0.010], [0, B + 0.011]], 10, 40).move(0, 1.722, 2.300)), SCHWARZ, "griff")
+  let o = M.GELENKE[0].ort
+  let s = []
+  for y in [1.600, 1.850] { s.push(geom.cylinder(0.0135, 0.090, 12).move(o[0], y - 0.045, o[2])); s.push(kiste(B - 0.004, y - 0.036, o[2] - 0.130, B + 0.012, y + 0.036, o[2] - 0.004).bevel(0.004, 1)); for z in [-0.105, -0.055] { for v in [-0.018, 0.018] { s.push(um_x([[0, B + 0.010], [0.0075, B + 0.010], [0.006, B + 0.017], [0, B + 0.0175]], 6, 40).move(0, y + v, o[2] + z)) } } }
+  add(geom.merge(s), GRUEN, "scharnier")
+  return t
+}
+
+/// die Teile eines Gelenks; nil, wenn es nicht hier steht
+fn kabinentuer(name) {
+  let ab = fn(o, l) { return [teil(p.m.move(-o[0], -o[1], -o[2]), p.mat, p.name) for p in l] }
+  if name == "tuer l" { return ab(M.GELENKE[0].ort, tuer()) }
+  if name == "tuer r" { return ab(M.GELENKE[1].ort, [teil(p.m.mirror("x"), p.mat, p.name) for p in tuer()]) }
+  return nil
+}
+fn gelenk(name) {
+  let t = kabinentuer(name)
+  if name == "heckklappe" { t = P.heckklappe() }
+  if name == "bordwand l" { t = P.seitenwand(1) }
+  if name == "bordwand r" { t = P.seitenwand(-1) }
+  assert(t != nil, "kein Gelenk ${name}")
+  return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
+}

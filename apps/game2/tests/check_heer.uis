@@ -3,4 +3,4 @@
 #!independent
 # game2 --check, the part "heer" (main.rs TEILE), in the console -- the training area on the ground: driving, sights and seats, what each gun hits, hand weapons, the soldier, trailers, the display.
 # What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
-# Groups: panzer fahrwerk fernglas anhaenger tieflader militaer waffen handwaffen soldat werfer visiere hud mast
+# Groups: panzer fahrwerk fernglas anhaenger tieflader militaer waffen handwaffen soldat werfer visiere hud mast sanitaet

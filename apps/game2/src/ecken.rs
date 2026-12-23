@@ -190,8 +190,8 @@ impl Ecken {
             zu_ende(h, p);
             return;
         }
-        let am_tieflader = crate::slt_hud::hinweis(s);
-        // (beside a low-loader or before what its rope is for: their keys, after them who is to be got into)
+        let am_tieflader = crate::slt_hud::hinweis(s).or_else(|| crate::sanitaet_hud::hinweis(s));
+        // (beside a low-loader or before what its rope is for, beside an ambulance: their keys, after them who is to be got into)
         let benutzen = s.hinweis.as_ref().map(|x| {
             let e = Griff::neu("E", "A", &x.text);
             match &am_tieflader {
@@ -746,7 +746,7 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
         zeilen.extend(schaeden);
     }
     zeilen.extend(crate::abschlepp_hud::zeilen(s, p).into_iter().map(|(text, farbe)| Zeile::sagt(text, farbe)));
-    zeilen.extend(crate::slt_hud::zeilen(s, p).into_iter().map(|(text, farbe)| Zeile::sagt(text, farbe)));
+    zeilen.extend(crate::slt_hud::zeilen(s, p).into_iter().chain(crate::sanitaet_hud::zeilen(p)).map(|(text, farbe)| Zeile::sagt(text, farbe)));
     let vorrat = vorrat(p);
     let unten = if vorrat.is_empty() { 10.0 } else { 12.0 + 24.0 * vorrat.len() as f64 };
     // (not into the map's corner)

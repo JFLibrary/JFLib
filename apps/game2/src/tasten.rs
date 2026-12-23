@@ -387,7 +387,12 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if (p.bau.seil.is_some() || p.bau.haken.is_some()) && p.hubarm.is_none() {
             alle.push(Griff::neu("V", if schwimmknopf(s) { "" } else { "Y" }, if p.bau.sattel { "aufsatteln, absatteln" } else { "anhängen, abhängen" }));
         }
-        let tief = crate::slt_hud::tasten(s, p);
+        let mut tief = crate::slt_hud::tasten(s, p);
+        let sani = crate::sanitaet_hud::tasten(s, p);
+        kurz.splice(2..2, sani.iter().cloned());
+        if tief.is_empty() {
+            tief = sani;
+        }
         let rampen = tief.iter().any(|g| g.tasten == "T");
         // (on a low-loader's deck the key is for the chains, whatever it does elsewhere)
         for l in [&mut kurz, &mut alle] {

@@ -1,0 +1,89 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) the ambulances and the two-axle lorry before the medical building, by their keys and hints (`cmd 36 N`: sanplatz.rs, the N-th of them, 10
+# more: at its rear): into the three-axle ambulance, T: the doors, then the stretcher; W while it is out: it goes in first; the blue lights; on foot at the
+# rear of the off-road one: the key, the hint while one stands in the stretcher's way; the lorry: its sides down and up.  Pictures build/sani_*.png
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+size 1280 720
+wait 100
+cmd 36 0
+wait 800
+expect text:"T: Türen und Trage öffnen  ·  E: In den Sanitätswagen steigen" exists
+key e
+wait 1200
+key f1
+wait 800
+expect text:"F1  Fahrer" exists
+shot build/sani_fahrer.png
+key t
+wait 900
+expect text:"Türen offen" exists
+wait 9000
+expect text:"Trage draußen" exists
+expect text:"Türen offen" missing
+key f3
+wait 800
+shot build/sani_offen.png
+# ---- off with it: the stretcher first
+keydown w
+wait 500
+expect text:"Erst fährt die Trage hinein." exists
+expect text:"Die Trage fährt" exists
+wait 9000
+keyup w
+expect text:"Trage draußen" missing
+expect text:"Die Trage fährt" missing
+expect text:"Türen offen" missing
+key t
+wait 200
+expect text:"Die Türen erst im Stand öffnen." exists
+keydown space
+wait 4000
+keyup space
+key x
+wait 400
+expect text:"Blaulicht an" exists
+shot build/sani_blaulicht.png
+key x
+wait 400
+expect text:"Blaulicht an" missing
+keydown tab
+wait 200
+expect text:"T: Türen und Trage" exists
+expect text:"X: Blaulicht" exists
+shot build/sani_tasten.png
+keyup tab
+key e
+wait 1200
+# ---- on foot, in the stretcher's way
+cmd 36 11
+wait 800
+expect text:"T: Türen und Trage öffnen  ·  E: In den Sanitätsgeländewagen steigen" exists
+key t
+wait 6000
+expect text:"T: Türen und Trage schließen  ·  Für die Trage ist hinten kein Platz.  ·  E: In den Sanitätsgeländewagen steigen" exists
+shot build/sani_im_weg.png
+cmd 36 1
+wait 7000
+expect text:"T: Türen und Trage schließen  ·  E: In den Sanitätsgeländewagen steigen" exists
+shot build/sani_gelaende_offen.png
+key t
+wait 8000
+expect text:"T: Türen und Trage öffnen  ·  E: In den Sanitätsgeländewagen steigen" exists
+# ---- the lorry: its sides
+cmd 36 3
+wait 800
+expect text:"[E]  In den LKW steigen" exists
+key e
+wait 1200
+key t
+wait 3500
+key f3
+wait 800
+shot build/sani_lkw_offen.png
+key t
+wait 3500
+expect_nowarn

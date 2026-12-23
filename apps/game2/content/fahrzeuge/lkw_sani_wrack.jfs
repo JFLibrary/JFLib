@@ -1,0 +1,158 @@
+// (Munster) Die zwei Wracks des Sanitäts-LKW: Kabine, Fahrwerk und Räder aus lkw_zwei_wrack.jfs, darauf der getroffene und der ausgebrannte Koffer.
+// Niemand ist mehr darin, die Trage ist leer.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let S = import("sani_teile.jfs")
+let M = import("lkw_sani_masse.jfs")
+let K = import("lkw_zwei_kabine.jfs")
+let C = import("lkw_sani_koffer.jfs")
+let Z = import("lkw_zwei_wrack.jfs")
+let pw = import("panzer_wrack.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let nur = W.nur
+let ohne = W.ohne
+let bewegt = W.bewegt
+let auf_boden = W.auf_boden
+let um = W.um
+let zufall = W.zufall
+let verbrannt = Z.verbrannt
+let SENG = Z.SENG
+let ROST = Z.ROST
+let VERKOHLT = Z.VERKOHLT
+let ASCHE = Z.ASCHE
+let STAHLB = Z.STAHLB
+let RUSS = Z.RUSS
+let HELL = S.HELL
+
+/// ein unregelmäßiges Loch als (konvexer) Umriss [[z, y], ...] um z, y
+fn _riss(z, y, r, saat, n = 13) { return [[z + r * 1.15 * math.cos_deg(360.0 * (k + zufall(saat + k, 0.0, 0.8)) / n), y + r * 0.90 * math.sin_deg(360.0 * (k + zufall(saat + k, 0.0, 0.8)) / n)] for k in 0..n] }
+/// die aufgebogenen Zacken um ein solches Loch, links bei x, nach außen (d > 0) oder innen
+fn _zacken(z, y, r, saat, x, d, n = 13) {
+  let u = _riss(z, y, r, saat, n)
+  let l = []
+  for k in 0..n {
+    if zufall(saat + k * 5) < 0.25 { continue }
+    let a = u[k]
+    let b = u[(k + 1) % n]
+    let t = zufall(saat + k * 7, 0.25, 0.60)
+    let s = [(a[0] + b[0]) / 2 + (z - (a[0] + b[0]) / 2) * t, (a[1] + b[1]) / 2 + (y - (a[1] + b[1]) / 2) * t]
+    let q = 0.0030
+    l.push(W.zwischen([[x, a[1], a[0]], [x, b[1], b[0]], [x + d * t * r * 0.9, s[1], s[0]]], [[x + q, a[1], a[0]], [x + q, b[1], b[0]], [x + q + d * t * r * 0.9, s[1], s[0]]]))
+  }
+  return geom.merge(l)
+}
+
+fn _gelenk(name, teile, grad, schief = [0, 0, 0]) { return Z.gelenk_an([q for q in M.GELENKE if q.name == name][0], teile, grad, schief) }
+
+fn _beschaedigt() {
+  let c = C.teile()
+  let t = Z.vorne_beschaedigt(true) + ohne(c, ["wanne koffer", "wanne innenwand", "wanne blaulicht haube h", "wanne decke leuchte glas", "wanne sani 2", "wanne monitor bild"])
+  // (ohne() nimmt alles, was so anfängt: das Übrige kommt zurück, die Klappen der getroffenen Seite nicht)
+  t += nur(c, ["wanne koffer traeger", "wanne koffer kanten", "wanne koffer lueftung", "wanne koffer griffe", "wanne koffer regenleiste", "wanne koffer tritt", "wanne koffer seitenlichter", "wanne koffer oesen", "wanne koffer klappen", "wanne koffer beschlag"])
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // zwei große Löcher links hinten, eines oben im Dach; ringsum aufgebogenes Blech
+  let l1 = [-2.980, 2.850, 0.230, 5]
+  let l2 = [-1.150, 2.420, 0.170, 31]
+  let schnitt = fn(q, a, b) { return W.flanke([_riss(q[0], q[1], q[2], q[3])], a, b - a, 0.0) }
+  let dach = fn(m) { return geom.difference(m, geom.cylinder(0.190, 0.4, 9).move(0.520, 3.150, -1.250)) }
+  add(dach(geom.difference(C.haut(), schnitt(l1, 1.10, 1.40), schnitt(l2, 1.10, 1.40))), K.TARN, "koffer")
+  add(dach(geom.difference(C.innenhaut(), schnitt([l1[0], l1[1], l1[2] + 0.02, l1[3]], 1.10, 1.40), schnitt([l2[0], l2[1], l2[2] + 0.02, l2[3]], 1.10, 1.40))), HELL, "innenwand")
+  add(geom.merge(_zacken(l1[0], l1[1], l1[2], l1[3], C.B - 0.004, 0.55), _zacken(l2[0], l2[1], l2[2], l2[3], C.B - 0.004, -0.50)), Z.VERKOHLT, "zacken")
+  t += W.an_seite(W.russ(0.300, 7, "russ koffer", SENG, 1.5), 1, C.B + 0.0060, 3.080, -2.980)
+  for q in [[1.850, 0.500, 1], [2.300, -1.900, 1], [2.150, -2.700, 1], [2.700, -0.500, 1], [2.300, -2.000, -1], [1.900, -2.500, -1], [2.900, -2.600, -1]] { t += Z.loch(0.0165, int(q[0] * 40 + q[1] * 13) + 90, q[2], C.B + (q[1] > -0.86 ? 0.0122 : 0.0006), q[0], q[1], "loch koffer") }
+  // hinten: links hängt die Tür am oberen Scharnier, rechts steht sie offen, ihre Scheibe gesprungen
+  let tl = C.gelenk("hecktuer l")
+  let f0 = fn(liste) { return ohne(liste, ["scheibe"]) }
+  t += _gelenk("hecktuer l", bewegt(f0(tl), fn(m) { return um(m, [0, 1.400, 0], 0, 0, -7, [0, 0, 0]) }), 74, [0, 0, 0])
+  t += _gelenk("hecktuer r", C.gelenk("hecktuer r"), 128)
+  // das Blaulicht hinten zerschlagen, eine Leuchte hängt an ihrem Kabel
+  let b = M.BLAULICHT[2]
+  add(geom.merge(geom.lathe([[0.050, 0.030], [0.056, 0.030], [0.056, 0.075], [0.053, 0.060], [0.050, 0.066], [0.050, 0.030]], 18, 40), geom.cylinder(0.012, 0.060, 8).move(0, 0.028, 0)).move(b[0], C.OBEN, b[2]), S.BLAU, "blaulicht rest")
+  // innen: die Trage steht schräg im Gang, der Monitor liegt am Boden, eine Tasche auch
+  t += _gelenk("auszug", S.schlitten(), 0)
+  t += bewegt(S.holme(false, "sani_tuch_grau"), fn(m) { return um(m, [0, 0, 0], -3, 7, 0, [0, 0, 0]).move(M.GELENKE[4].ort[0], M.GELENKE[4].ort[1], M.GELENKE[4].ort[2]) })
+  t += bewegt(S.tasche(0.340, 0.260, 0.220), fn(m) { return m.rotate_z(90).rotate_y(35).move(-0.300, C.BODEN + 0.170, -3.050) })
+  add(W.truemmer(26, 0.45, 0.0, 0.0, 17).move(-0.250, C.BODEN + 0.001, -2.400), "sani_hell", "splitter innen")
+  t = bewegt(t, Z.haengt) + Z.unten_beschaedigt()
+  let am = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  am(W.truemmer(18, 0.60, 1.85, -2.90, 25), "sani_hell", "splitter koffer")
+  t += auf_boden(bewegt(S.tasche(0.420, 0.300, 0.260, "sani_tuch_grau"), fn(m) { return m.rotate_z(84).rotate_y(20).move(0.950, 0, -4.700) }))
+  t += auf_boden([teil(m.m.rotate_y(24).move(-0.700, 0, -4.650), m.mat, m.name) for m in S.trage(false)])
+  return t
+}
+
+/// ein Blech in der xz-Ebene (Oberseite y = 0) von x0 bis x1, z0 bis z1, aus dem Löcher gebrannt sind: [x, z, Halbmesser in x, in z]
+fn blech_verbrannt(x0, x1, z0, z1, loecher, saat, weite = 0.11) {
+  let nx = int((x1 - x0) / weite) + 1
+  let nz = int((z1 - z0) / weite) + 1
+  let reihen = []
+  let weg = []
+  for k in 0..nz + 1 {
+    let r = []
+    for j in 0..nx + 1 {
+      let x = x0 + (x1 - x0) * j / nx
+      let z = z0 + (z1 - z0) * k / nz
+      let drin = false
+      for q in loecher {
+        let a = math.atan2((z - q[1]) / q[3], (x - q[0]) / q[2]) * 180 / math.pi
+        let e = 1.0 + 0.15 * math.sin_deg(a * 3 + saat * 31) + 0.09 * math.sin_deg(a * 7 + saat * 17) + 0.05 * math.sin_deg(a * 13 + saat * 53)
+        let w = math.hypot((x - q[0]) / q[2], (z - q[1]) / q[3]) / e
+        if w < 1.0 { drin = true }
+        // (was nahe am Rand liegt, kommt auf ihn: so wird das Loch rund statt treppig)
+        let nah = 0.62 * weite / math.min(q[2], q[3])
+        if w > 1.0 - nah && w < 1.0 + nah { x = q[0] + (x - q[0]) / w; z = q[1] + (z - q[1]) / w; drin = true }
+      }
+      r.push([math.clamp(x, x0, x1), 0.0, math.clamp(z, z0, z1)])
+      weg.push(drin)
+    }
+    reihen.push(r)
+  }
+  let bleibt = []
+  for k in 0..nz { for j in 0..nx { let a = k * (nx + 1) + j; if !(weg[a] && weg[a + 1] && weg[a + nx + 1] && weg[a + nx + 2]) { bleibt.push(k * nx + j) } } }
+  let m = cage.loft(reihen, false).keep(bleibt).solidify(0.007).mesh(0)
+  return m.check().outward ? m : m.flip()
+}
+/// dasselbe als linke Wand: Löcher [z, y, Halbmesser in z, in y]; die Fläche steht bei x = 0
+fn _wand(z0, z1, y0, y1, loecher, saat) { return blech_verbrannt(y0, y1, z0, z1, [[q[1], q[0], q[3], q[2]] for q in loecher], saat).rotate_z(90).mirror("x") }
+
+fn _ausgebrannt() {
+  let c = C.teile()
+  let t = Z.vorne_ausgebrannt()
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  t += verbrannt(nur(c, ["wanne koffer traeger", "wanne hecktritte", "wanne schwelle", "wanne hecktuer lager"]))
+  // das Gerippe: Pfosten und Holme aus Stahl, darauf, was vom Blech noch steht
+  let g = []
+  for s in [1, -1] { for z in [C.HINTEN + 0.030, -2.450, -1.250, -0.050, C.VORN - 0.030] { g.push(kiste(s * 1.205 - 0.022, C.UNTEN + 0.020, z - 0.022, s * 1.205 + 0.022, 3.290, z + 0.022)) } }
+  for z in [C.HINTEN + 0.030, -2.450, -1.250, -0.050, C.VORN - 0.030] { g.push(cage.box(2.430, 0.044, 0.044, 16, 1, 1).mesh(0).move(0, 3.268, z)) }
+  for s in [1, -1] { g.push(cage.box(0.044, 0.044, C.VORN - C.HINTEN - 0.020, 1, 1, 24).mesh(0).move(s * 1.205, 3.268, (C.VORN + C.HINTEN) / 2)) }
+  g.push(geom.merge([kiste(s * 0.655 - 0.022, C.UNTEN + 0.050, C.HINTEN - 0.004, s * 0.655 + 0.022, 3.290, C.HINTEN + 0.052) for s in [1, -1]]))
+  let sack = fn(m) { return m.soft_move([0.10, 3.30, -1.90], 1.90, [0.0, -0.460, 0.040]).soft_move([1.20, 3.30, -2.60], 1.10, [-0.130, -0.190, 0]).soft_move([-1.20, 3.30, 0.20], 1.00, [0.150, -0.130, -0.050]).soft_move([1.20, 3.30, 0.90], 0.80, [-0.06, -0.080, 0]) }
+  add(sack(geom.merge(g)).smooth(28), STAHLB, "koffer gerippe")
+  add(W.hart(sack(_wand(C.HINTEN, C.VORN, C.UNTEN, 3.290, [[-2.500, 2.900, 0.95, 0.62], [-0.350, 3.050, 0.60, 0.50], [0.700, 2.300, 0.26, 0.36]], 3).move(1.230, 0, 0))), ROST, "koffer wand l")
+  add(W.hart(sack(_wand(C.HINTEN, C.VORN, C.UNTEN, 3.290, [[-1.700, 3.000, 0.85, 0.52], [0.350, 2.950, 0.42, 0.40], [-3.350, 2.300, 0.24, 0.50]], 11).mirror("x").move(-1.230, 0, 0))), VERKOHLT, "koffer wand r")
+  add(W.hart(sack(blech_verbrannt(-1.200, 1.200, C.HINTEN, C.VORN, [[0.200, -1.750, 0.80, 1.15]], 5).move(0, 3.296, 0)).jitter(0.004, 3)), Z.BRAND, "koffer dach")
+  let vw = _wand(-1.200, 1.200, C.UNTEN, 3.280, [[0.300, 3.000, 0.55, 0.40]], 7).rotate_y(-90)
+  add(W.hart(sack(vw.move(0, 0, C.VORN - 0.012))), Z.BRAND, "koffer stirn")
+  // innen: der Boden ist Ruß, die Schienen, der Schlitten und das Gestell der Trage liegen da, die Böcke der Sitze stehen noch
+  add(kiste(-1.180, C.UNTEN - 0.002, C.HINTEN + 0.004, 1.180, C.UNTEN + 0.044, C.VORN - 0.060), RUSS, "koffer boden")
+  let a = M.GELENKE[4].ort
+  let hier = fn(liste, f) { for q in W.gefaerbt(liste, STAHLB) { add(f(q.m), STAHLB, q.name) } }
+  hier(S.schienen(a[2] - M.GELENKE[4].bis - 0.105, a[2] + 0.130, a[1] - 0.060 - C.BODEN), fn(m) { return m.move(a[0], a[1] - 0.060 - 0.0555, 0) })
+  hier(nur(S.trage(false), ["trage gestell"]), fn(m) { return m.rotate_y(4).move(-0.290, C.UNTEN + 0.041, -2.420) })
+  for k in 2..4 { let h = M.INSASSEN[k]; hier(nur(S.klappsitz([0, h[1], 0], C.BODEN), ["sitz gestell"]), fn(m) { return m.rotate_y(h[3] + (k == 2 ? 14 : -21)).move(h[0], -0.0555, h[2]) }) }
+  add(W.hart(cage.box(0.400, 0.420, 2.300, 3, 4, 18).mesh(0).move(0.960, C.UNTEN + 0.040, -1.800).soft_move([0.80, 1.98, -1.20], 0.55, [-0.04, -0.190, 0]).soft_move([0.90, 1.98, -2.60], 0.50, [0.05, -0.120, 0])), STAHLB, "bord rest")
+  for q in [[-0.640, 0.0], [-0.980, 80.0]] { add(geom.lathe([[0, 0], [0.050, 0], [0.055, 0.012], [0.055, 0.300], [0.038, 0.340], [0, 0.352]], 16, 40).rotate_x(q[1]).move(0.330, C.UNTEN + (q[1] > 0 ? 0.098 : 0.040), q[0]), STAHLB, "flasche") }
+  for q in [[0.60, -2.9, 3], [-0.50, -0.4, 9], [-0.70, -2.9, 14]] { t.push(W.asche(0.42, 0.055, q[2] + 50, q[0], C.UNTEN + 0.036, q[1], ASCHE)) }
+  // die linke Hecktür hängt offen, verzogen; die rechte liegt im Gras
+  t += _gelenk("hecktuer l", verbrannt(nur(C.gelenk("hecktuer l"), ["blatt", "scharnier"]), {blatt: ROST, scharnier: STAHLB}), 96, [0, 0, -2.5])
+  for q in [[2.200, -0.900, 1], [1.900, -2.100, 1], [2.100, -2.300, -1]] { t += W.an_seite(W.durchschuss(0.020, int(q[0] * 70), "loch koffer", SENG, true), q[2], 1.2345, q[0], q[1]) }
+  t = bewegt(t, Z.gesackt) + Z.unten_ausgebrannt()
+  t += auf_boden(bewegt(verbrannt(nur(C.gelenk("hecktuer r"), ["blatt"]), {blatt: VERKOHLT}), fn(m) { return m.move(0.32, -0.80, 0).soft_move([0, 0.5, 0], 0.7, [0, 0, 0.08]).smooth(28).rotate_x(-90).rotate_y(24).move(-0.900, 0, -4.750) }))
+  return t
+}
+
+fn wrack(zustand) { return {wanne: W.umbenannt(zustand == "beschaedigt" ? _beschaedigt() : _ausgebrannt(), "wanne"), turm: []} }

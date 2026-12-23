@@ -766,3 +766,17 @@ munster_aufsatz_fuss3 militaer/aufsatz.jfs art=aufsatz_fuss3 tex=256
 bison fahrzeuge/bison.jfs teile=1
 bison_wrack1 fahrzeuge/bison.jfs teile=1 zustand=beschaedigt
 bison_wrack2 fahrzeuge/bison.jfs teile=1 zustand=ausgebrannt
+
+# the two-axle lorry and the ambulances (white cross on green)
+lkw_zwei fahrzeuge/lkw_zwei.jfs teile=1
+lkw_zwei_wrack1 fahrzeuge/lkw_zwei.jfs teile=1 zustand=beschaedigt
+lkw_zwei_wrack2 fahrzeuge/lkw_zwei.jfs teile=1 zustand=ausgebrannt
+lkw_sani fahrzeuge/lkw_sani.jfs teile=1
+lkw_sani_wrack1 fahrzeuge/lkw_sani.jfs teile=1 zustand=beschaedigt
+lkw_sani_wrack2 fahrzeuge/lkw_sani.jfs teile=1 zustand=ausgebrannt
+sani_gelaende fahrzeuge/sani_gelaende.jfs teile=1
+sani_gelaende_wrack1 fahrzeuge/sani_gelaende.jfs teile=1 zustand=beschaedigt
+sani_gelaende_wrack2 fahrzeuge/sani_gelaende.jfs teile=1 zustand=ausgebrannt
+sani_dreiachs fahrzeuge/sani_dreiachs.jfs teile=1
+sani_dreiachs_wrack1 fahrzeuge/sani_dreiachs.jfs teile=1 zustand=beschaedigt
+sani_dreiachs_wrack2 fahrzeuge/sani_dreiachs.jfs teile=1 zustand=ausgebrannt

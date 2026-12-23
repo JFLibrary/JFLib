@@ -1,0 +1,24 @@
+// (Munster) Das Fahrwerk des Sanitätswagens mit drei Achsen: Räder und Lenker aus sani_rad.jfs, der Unterbau wie beim Sanitätsgeländewagen.
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let R = import("sani_rad.jfs")
+let V = import("sani_werkzeug.jfs")
+let U = import("sani_gelaende_fahrwerk.jfs")
+let M = import("sani_dreiachs_masse.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+let laufrad = R.laufrad
+fn schwinge() { return R.schwinge(M.SPUR) }
+fn teile() {
+  let t = U.unterbau(M.ACHSEN_Z, -3.280, 3.000, 0.800, M.SPUR)
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  // die Traversen, auf denen der Boden liegt; der Motor unter der Kabine, der Kühler hinter dem Grill, links der Auspuff vor dem Hinterrad
+  add(geom.merge([kiste(-0.700, 0.780, z - 0.040, 0.700, 0.962, z + 0.040) for z in [-3.000, -1.760, -0.420, 1.200]] + [kiste(-0.440, 0.780, 2.980, 0.440, 0.980, 3.040)]), V.SCHWARZ, "traversen")
+  add(geom.merge(kiste(-0.260, 0.660, 1.780, 0.260, 1.120, 2.860).bevel(0.030, 2), kiste(-0.360, 0.600, 2.100, 0.360, 0.720, 2.200), kiste(-0.300, 0.780, 2.950, 0.300, 0.960, 2.990)), "lkw_man_hx_motor", "motor")
+  add(geom.merge(W.rohr(0.045, [[0.560, 0.700, 0.900], [0.600, 0.700, -0.300], [0.720, 0.760, -0.520], [1.130, 0.760, -0.530]], 0.10, 12), kiste(0.420, 0.660, 0.300, 0.600, 0.740, 0.340)), "lkw_man_hx_auspuff", "auspuff")
+  return t
+}
+fn antenne() {
+  let a = W.antenne(1.60)
+  return [teil(a[0], V.GUMMI, "antenne fuss"), teil(a[1], V.STAHL, "antenne stab")]
+}
