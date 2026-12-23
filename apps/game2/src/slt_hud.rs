@@ -45,9 +45,14 @@ fn zurren(b: &Bereit) -> Option<Griff> {
     b.zurrt.then(|| Griff::neu("B", "", if b.fest < b.drauf { "verzurren" } else { "losmachen" }))
 }
 
+/// the pad's button for T here: none where its stick is for the field glasses
+fn stick(s: &Spiel) -> &'static str {
+    if crate::app::pad_glas(s) { "" } else { "LS_drücken" }
+}
+
 /// (the ramps go up as long as nothing stands on them: the core says why not)
-fn rampen(b: &Bereit, pad: bool) -> Griff {
-    Griff::neu("T", if pad { "LS_drücken" } else { "" }, if b.liegen { "Rampen hoch" } else { "Rampen herunter" })
+fn rampen(s: &Spiel, b: &Bereit) -> Griff {
+    Griff::neu("T", stick(s), if b.liegen { "Rampen hoch" } else { "Rampen herunter" })
 }
 
 /// the key for the hook while the rope hangs on something
@@ -86,10 +91,10 @@ fn im_fahrzeug(s: &Spiel, g: &Gefecht) -> Vec<Griff> {
         let Some(b) = b else { return v };
         if g.winde.is_some_and(|w| w.auf == b.auf) {
             v.extend(seil(s, g, true).filter(|_| p.tief.is_none()));
-            v.push(Griff::neu("T", "LS_drücken", "Seil aushängen"));
+            v.push(Griff::neu("T", stick(s), "Seil aushängen"));
         } else if b.liegen {
             v.extend(zurren(&b));
-            v.push(rampen(&b, true));
+            v.push(rampen(s, &b));
         } else if b.fest < b.drauf {
             v.push(wort("Die Ladung ist nicht verzurrt", &[]));
             v.extend(zurren(&b));
@@ -127,7 +132,7 @@ fn zu_fuss(s: &Spiel, g: &Gefecht) -> Vec<Griff> {
             v.extend(seil(s, g, false));
         }
         if hier.is_some() {
-            v.push(Griff::neu("T", "", "Seil aushängen"));
+            v.push(Griff::neu("T", stick(s), "Seil aushängen"));
         }
         return v;
     }
@@ -139,7 +144,7 @@ fn zu_fuss(s: &Spiel, g: &Gefecht) -> Vec<Griff> {
         _ => {}
     }
     if let Some(b) = hier {
-        v.push(rampen(&b, true));
+        v.push(rampen(s, &b));
         // (with a weapon in hand the key is the weapon's)
         if s.schuetze.as_ref().is_none_or(|x| x.waffe().is_none()) {
             v.extend(zurren(&b));
@@ -179,7 +184,7 @@ pub fn tasten(s: &Spiel, p: &Panzer) -> Vec<Griff> {
     let Some(g) = s.gefecht.as_ref() else { return Vec::new() };
     let mut v = Vec::new();
     if p.tief.is_some() || g.auflieger(p.nr).is_some() {
-        v.push(Griff::neu("T", "LS_drücken", "Rampen"));
+        v.push(Griff::neu("T", stick(s), "Rampen"));
     }
     if g.mein_tieflader(&s.sim).is_some() {
         v.push(Griff::neu("B", "", "verzurren, losmachen"));
@@ -246,7 +251,7 @@ pub fn ecke(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, s: &Spiel, p:
     // ---- the ramps
     let f = Schrift::neu(17.0, if b.liegen || b.bewegt { GELB } else { LEISE }).fett();
     let wo = t(if b.liegen { "unten" } else if b.bewegt { "klappen" } else { "oben" });
-    h.griffe(x + 22.0, unten + 32.0, &[Griff::neu("T", "LS_drücken", "Rampen")], Schrift::neu(17.0, HELL).fett(), None);
+    h.griffe(x + 22.0, unten + 32.0, &[Griff::neu("T", stick(s), "Rampen")], Schrift::neu(17.0, HELL).fett(), None);
     h.text(x + breit - 22.0, unten + 32.0, &wo, f.rechts());
     true
 }
