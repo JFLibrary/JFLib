@@ -502,7 +502,8 @@ fn fallen(c: &mut Ctx, b: &Burg) -> Result<(), String> {
                     if weg.last().is_none_or(|w| (w.y - nach.y).abs() > 0.05) {
                         weg.push(nach);
                     }
-                    if von.y - nach.y > 1.3 && !(treppe(von) && treppe(nach)) {
+                    // (from its lowest steps he may leap past its foot onto the forecourt)
+                    if von.y - nach.y > if treppe(von) { 1.5 } else { 1.3 } && !(treppe(von) && treppe(nach)) {
                         tief.push(format!("{name} Richtung {k}: von ({:.1}, {:.1}, {:.1}) nach ({:.1}, {:.1}, {:.1}), davor {:?}", von.x, von.y, von.z, nach.x, nach.y, nach.z, weg.iter().rev().skip(1).take(5).map(|q| format!("{:.2} {:.2} {:.2}", q.x, q.y, q.z)).collect::<Vec<_>>()));
                         break;
                     }
@@ -546,7 +547,7 @@ fn gut(c: &mut Ctx, b: &Burg) -> Result<(), String> {
     c.note(&format!("Gut Lindenhof: hinein, um die Linde und hinaus: {t:.0} s, höchstens {ab:.1} m neben der Linie"));
     // ---- the figure: to the barn, the stable, the well, the shed, up the steps to the door, through the field gate and round into the garden
     let mut s = b.spiel(Ort { ort: g(24.0, 0.03, 0.0), gier: 0.0 }, Ort { ort: g(58.0, 0.05, 0.0), gier: 0.0 })?;
-    let weg = [(12.0, 0.0, 10.0), (0.0, 0.0, 28.0), (-26.0, 0.0, 2.0), (-20.0, 0.0, -24.0), (-3.0, 0.0, -27.5), (0.0, 0.0, -28.5), (0.0, 0.89, -32.2), (0.0, 0.0, -28.5), (16.0, 0.0, -26.0), (22.5, 0.0, -22.0), (16.0, 0.0, -26.0), (0.0, 0.0, -27.5), (-24.0, 0.0, -27.4), (-34.0, 0.0, -27.4), (-34.0, 0.0, -44.0), (-6.0, 0.0, -56.0), (0.0, 0.0, -51.5), (0.0, 0.89, -47.2)];
+    let weg = [(12.0, 0.0, 10.0), (0.0, 0.0, 28.0), (-26.0, 0.0, 2.0), (-20.0, 0.0, -24.0), (-3.0, 0.0, -27.5), (0.0, 0.0, -28.5), (0.0, 0.89, -32.2), (0.0, 0.0, -28.5), (16.0, 0.0, -26.0), (22.5, 0.0, -22.0), (16.0, 0.0, -26.0), (0.0, 0.0, -27.5), (-24.0, 0.0, -27.4), (-34.0, 0.0, -27.4), (-34.0, 0.0, -44.0), (-24.0, 0.0, -49.0), (-5.0, 0.0, -50.0), (0.0, 0.0, -51.5), (0.0, 0.89, -47.2)];
     let w = weg.iter().map(|q| Schritt::Gehe { ziel: g(q.0, q.1, q.2), laufen: true, nah: 0.5 }).collect();
     let (e, _) = spiele(&mut s, w);
     c.check(e.is_none(), || format!("Gut Lindenhof, zu Fuß: {e:?}"));

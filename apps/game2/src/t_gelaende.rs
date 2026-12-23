@@ -518,10 +518,10 @@ fn leute(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     for (x, z) in [(-560.0, 14.2), (-62.0, -38.0), (150.0, -60.0), (-400.0, -110.0)] {
         s.figur = CharacterState::new(g.welt(Vec3::new(x, 0.02, z)));
         for t in 0..if c.quick { 600 } else { 3600 } {
-            let vor: Vec<Vec3> = s.leben.as_ref().map_or_else(Vec::new, |l| l.passanten.leute.iter().map(|m| m.ort).collect());
+            let vor: Vec<(Vec3, bool)> = s.leben.as_ref().map_or_else(Vec::new, |l| l.passanten.leute.iter().map(|m| (m.ort, m.nah)).collect());
             s.tick(&Eingabe::default());
             let Some(l) = s.leben.as_ref() else { return Err(String::from("kein Leben")) };
-            for (m, v) in l.passanten.leute.iter().zip(&vor) {
+            for (m, (v, nah)) in l.passanten.leute.iter().zip(&vor) {
                 if matches!(m.tun, game2_core::passanten::Tun::Drin { .. }) {
                     continue;
                 }
@@ -535,9 +535,9 @@ fn leute(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 let (dx, dz) = (m.ort.x - v.x, m.ort.z - v.z);
                 let d = sqrt(dx * dx + dz * dz);
                 if t > 2 && d < 0.2 {
-                    // (over a kerb the feet take their time; far away nobody sees them)
+                    // (over a kerb the feet take their time; far away nobody sees them, nor in the tick in which one comes near)
                     let auf = (g.ueber(m.ort) - g.ueber(*v)).abs();
-                    if m.nah && auf > stufe {
+                    if m.nah && *nah && auf > stufe {
                         stufe = auf;
                         wer = format!("{:?} {:?} bei {:?}, vorher {:?}", m.wer.art, m.tun, m.ort, v);
                     }

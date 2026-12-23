@@ -303,7 +303,7 @@ class Laeufe:
                     pass
             self.cv.notify_all()
 
-    def lauf(self, args, rang=0.0, braucht=1 << 30, art=""):
+    def lauf(self, args, rang=0.0, braucht=1 << 30, art="", noch=3):
         args = [str(a) for a in args]
         with self.cv:
             self.n += 1
@@ -354,6 +354,10 @@ class Laeufe:
             halt = self.halt
         if halt is not None:
             raise Abbruch(halt)
+        # (as with umbenennen: what another run wrote a moment ago is open in a virus scanner, and modeltool cannot read it; once more)
+        if p.returncode != 0 and WIN and noch > 0 and " nicht lesen" in out:
+            time.sleep(0.7)
+            return self.lauf(args, rang, braucht, art, noch - 1)
         if p.returncode != 0:
             g = f"fehlgeschlagen ({p.returncode}): {' '.join(args)}\n{out.rstrip()}"
             self.stopp(g)

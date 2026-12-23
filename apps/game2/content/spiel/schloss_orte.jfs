@@ -28,7 +28,7 @@ let orte = {
   // vor dem Bergfried, am Fuß der Treppe, auf dem Vorhof
   turm_tuer: {ort: [-16.3, 0.0, 12.4], blick: [-0.91, 0.42]},
   treppe_unten: {ort: [-39.7, -6.0, 32.9], blick: [1.0, 0.0]},
-  // (auf der Fahrbahn vor der Haltestelle)
+  // auf der Fahrbahn der Kehre, 15 cm unter den Gehwegen
   vorhof: {ort: [-20.0, -6.15, 66.0], blick: [0.2, -0.98]},
   // die Tür des Portals im Renaissanceflügel (sie ist zu)
   portal: {ort: [-5.5, 0.0, -6.0], blick: [0.0, -1.0]},

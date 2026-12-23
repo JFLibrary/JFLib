@@ -37,7 +37,7 @@ pub const MASSE: Masse = Masse { auf: 0.06, kleinst: 0.45, loch: 7.0, schwelle: 
 /// (GAME2, the terrain wave) what is walked and driven on, by its names in the town (content/stadt/boden.jfs, bahn.jfs): it keeps to a centimetre.
 /// On the hills the usual 3 cm drew the bends of a street straight over 40 m, and a foot stood in the paving
 const BODEN: [&str; 14] = ["fahrbahn", "platz", "gehweg", "gasse", "pfad", "hof", "gruen", "land", "gleisbett", "bankett", "bordstein", "schiene", "schloss pflaster", "schloss rasen"];
-const EBEN: Grob = Grob { ab: f32::INFINITY, kleinst: 0.0, auf: 0.0, fehler: 0.005, weit: 0.01, immer: true };
+const EBEN: Grob = Grob { ab: f32::INFINITY, kleinst: 0.0, auf: 0.0, fehler: 0.005, weit: 0.01, immer: true, boden: true };
 /// nobody bumps into what begins higher than this unless it is large (a roof, a wall: the camera and rays still meet them); what
 /// stands out less than 30 cm there (beams, shutters, gutters) is not there
 const HOCH: f32 = 2.3;
@@ -127,7 +127,7 @@ pub fn bauen_auf(geo: &Geo, umgebung: Option<&Geo>, id: CellId, o: &BakeOptions,
         teile.push(Teil {
             p: p.positions.iter().map(lokal).collect(),
             d: p.indices.clone(),
-            grob: if baum { Grob { ab: grund + KRONE, kleinst: f32::INFINITY, auf: 0.0, fehler: 0.06, weit: 0.12, immer: art == "foliage" } } else if BODEN.contains(&p.name.as_str()) { EBEN } else if !boeden.is_empty() { Grob::default() } else { Grob { ab: HOCH, kleinst: 2.0, auf: 0.3, fehler: 0.05, weit: 0.1, immer: false } },
+            grob: if baum { Grob { ab: grund + KRONE, kleinst: f32::INFINITY, auf: 0.0, fehler: 0.06, weit: 0.12, immer: art == "foliage", boden: false } } else if BODEN.contains(&p.name.as_str()) { EBEN } else if !boeden.is_empty() { Grob::default() } else { Grob { ab: HOCH, kleinst: 2.0, auf: 0.3, fehler: 0.05, weit: 0.1, immer: false, boden: false } },
         });
     }
     let h = huelle(&teile, &masse, &gelaende);
