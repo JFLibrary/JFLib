@@ -1,0 +1,21 @@
+// (Munster) Die Pistole Glock 17 FR als Modell: der kastige Schlitten schwarz, vorn und hinten gerieft, das Griffstück in Sand, vorn am Griff glatt, unten
+// mit dem weiteren Rand des Schachts; der Schlittenfang auf beiden Seiten.  Alles Gemeinsame mit der L131A1 steht in glock_teile.jfs.
+// WAFFE.md und waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let gt = import("glock_teile.jfs")
+let M = import("glock_17_fr_masse.jfs")
+
+pm.all()
+wm.all()
+
+let o = {kunst: "waffe_sand_kunststoff", mulden: false, riefen: true, beidseitig: true, trichter: true}
+
+fn waffe() { return gt.waffe(M, o) }
+
+fn gelenk(n) { return gt.gelenk(M, o, n) }
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(8000)

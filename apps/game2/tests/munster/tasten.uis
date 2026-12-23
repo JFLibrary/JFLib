@@ -215,6 +215,52 @@ expect "Weiterspielen" missing
 keyup shift
 wait 900
 expect text:"Soldat: steht" exists
+# ---- the key that says Z on other keyboards: a German one has it at the US layout's Y (usage 28) and the Y at its Z (29), also with Ctrl
+# and Shift held; on a French one it is the key to walk forward (26), which lies down nowhere
+keydown z code 28 char "z"
+keyup z code 28 char "z"
+wait 1600
+expect text:"Soldat: liegt" exists
+keydown y code 29 char "y"
+keyup y code 29 char "y"
+wait 1800
+expect text:"Soldat: liegt" exists
+keydown z code 28 char "z"
+keyup z code 28 char "z"
+wait 1800
+expect text:"Soldat: steht" exists
+keydown y code 29 char "y"
+keyup y code 29 char "y"
+wait 1600
+expect text:"Soldat: steht" exists
+keydown ctrl
+wait 600
+keydown z code 28 char "z"
+keyup z code 28 char "z"
+wait 1600
+expect text:"Soldat: liegt" exists
+keydown z code 28 char "z"
+keyup z code 28 char "z"
+wait 1800
+expect text:"Soldat: kniet" exists
+keyup ctrl
+wait 900
+keydown shift
+keydown z code 28 char "Z"
+keyup z code 28 char "Z"
+wait 1600
+expect text:"Soldat: liegt" exists
+keydown z code 28 char "Z"
+keyup z code 28 char "Z"
+wait 1800
+expect text:"Soldat: steht" exists
+keyup shift
+keydown z code 26 char "z"
+wait 600
+expect text:"Soldat: geht" exists
+keyup z code 26 char "z"
+wait 900
+expect text:"Soldat: steht" exists
 # ---- Ctrl+Q while it plays: nothing, also with the map open and with the focus on one of its buttons (which take none by themselves)
 key ctrl+q
 wait 100

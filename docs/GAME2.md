@@ -4685,6 +4685,9 @@ den Sitzen; die Besatzungen bleiben, wie sie waren.
 - **Strg wird gehalten, nicht umgeschaltet**: eine Hocke ist meist kurz (hinter einer Mauer, unter einem Ast, ein Blick über Deckung). Lässt man unter
   etwas Niedrigem los, bleibt er unten, bis Platz ist, und ein Hinweis sagt es.
   Liegen ist ein Ort, an dem man bleibt: Z schaltet.
+- **Z ist die Taste, auf der Z steht** (`app.rs` `liege_taste`): die Tasten des Spiels gehen nach ihrem Ort, auf einer deutschen Tastatur liegt am Ort des
+  amerikanischen Z aber das Y. Dort tauschen die beiden, Y tut nichts. Jede andere Belegung bleibt beim Ort: auf einer französischen ist Z die Taste zum
+  Vorwärtsgehen, dort legt W hin. Wo das System kein Zeichen nennt (Browser, Android), gilt der Ort.
 - **Hinlegen** dauert 1 s, **Aufstehen** 1,15 s (aus dem Knien 0,75 und 0,8 s, Knien 0,3 s); solange geht er nicht. Springen nur stehend. Aufstehen geht nur, wo
   die Kapsel der Haltung Platz hat (unter 0,9 m bleibt er liegen, unter 1,5 m kniet er, steht aber nicht auf), Hinlegen nur, wo der Leib Platz hat.
 - **Liegen**: ein eigener Controller mit niedriger Kapsel um die Hüfte und **der Leib** (`Spiel::leib`: eine Kapsel von den Stiefeln bis zum Kopf, 1,8 m) gegen
@@ -5024,7 +5027,8 @@ darüber oder unter 14 m schließt sie von selbst. Die **linke Maustaste** (Pad:
 Abstand von einer Sekunde. Bei geschlossener oder halb offener Rampe, zu schnell, in Schräglage über 26 Grad, mit leerem Laderaum oder wenn die Last außerhalb
 des Platzes herunterkäme, löst sich nichts, und es steht da, warum. Ebenso, was das offene Heck streifen würde (`Laderaum::faellt_frei`):
 Der Panzir-S1 (3,83 m) fliegt in der C-5 mit, ist zum Kippen über die Kante aber zu hoch. Der SPRAT (3,49 m) auch: Sein Mast ragt 5 m hinter die
-Mitte, und das Dach des Hecks fällt nach hinten ab. Beide müssen am Boden heraus.
+Mitte, und das Dach des Hecks fällt nach hinten ab. Beide müssen am Boden heraus. Der schwere Pickup (6,4 m lang, 2,4 m breit) fährt in die
+Transall hinein, fällt dort aber nicht: Ihr Heck wird nach hinten schmal (`oeffnung`).
 
 **Der Weg nach unten**: Ein kleiner Schirm zieht die Last über die Rampe, die Bremsen der Rollen halten sie dabei unter 6 m/s; an der Kante kippt sie und ist frei. Schneller
 darf sie nicht sein: Bei 8 m/s streift ein HMMWV den Heckkegel der C-160 (dort am Modell gemessen). Nach 1,2 s öffnen die großen Schirme
@@ -5353,6 +5357,12 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | H145M | `h145m` | leichter Hubschrauber auf Kufen, der Heckrotor in einem Ring: Schiebetüren, Hecktüren, 8 Sitze |
 | UH-60M Black Hawk | `uh_60m_black_hawk` | amerikanischer Transporthubschrauber: zwei Schiebetüren, keine Rampe, 12 Sitze; der Heckrotor liegt 20 Grad schräg (`HECKROTOR_NEIGUNG`) |
 | Mi-8AMTSch, Mi-8 | `mi_8amtsch`, `mi_8` | Transporthubschrauber mit 18 Sitzen: der eine mit Heckrampe und Raketenbehältern zum Ansehen, der andere mit zwei Hecktoren |
+| C-130J | `c_130j` | viermotoriges Transportflugzeug, sechsblättrige Propeller: Laderaum 12,3 m lang, 3,0 m breit, 2,74 m hoch für leichte Fahrzeuge, Abwurf durch das Heck |
+| An-26 | `an_26` | kleines Transportflugzeug mit zwei Propellern: Laderaum zum Hineingehen, mit 1,85 m zu niedrig für jedes Fahrzeug im Spiel; seine Rampe schwenkt nur (beim Vorbild gleitet sie zum Abwerfen auch unter den Rumpf) |
+| Rafale | `rafale` | zwei Triebwerke, Deltaflügel mit Entenflügeln: Kanone, zwei und vier Flugkörper gegen Luftziele, vier Lenkbomben, Bremsschirm |
+| Il-76MD | `il_76md` | vierstrahliges Transportflugzeug: Laderaum 20 m lang, 3,45 m breit, 3,4 m hoch für 47 t, Rampe mit klappbaren Auffahrten, Schubumkehr, Abwurf durch das Heck |
+| Su-35S | `su_35s` | zwei weit auseinander liegende Triebwerke, Doppelleitwerk: Kanone, sechs Flugkörper gegen Luftziele, vier Lenkbomben; bremst mit beiden Seitenrudern |
+| F-16AM | `f_16am` | ein Triebwerk mit Einlauf unter dem Bauch: Kanone, vier Flugkörper gegen Luftziele, vier Lenkbomben, fester Tank unter dem Rumpf |
 | F-35A | `f_35a` | ein Triebwerk, Kanone, zwei Meteor-ähnliche Flugkörper, zwei Lenkbomben hinter Schachttoren |
 | F-35B | `f_35b` | wie die F-35A, ohne Kanone; schwebt (V) auf Hubgebläse und Schwenkdüse |
 | IMR-3 | `imr_3` | Räumpanzer auf der Wanne des T-90: Schild in zwei Flügeln, Teleskoparm auf drehbarer Kabine |
@@ -5383,6 +5393,13 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | KamAZ-5350 | `kamaz_5350` | Lkw mit drei Achsen: Plane, Bordwände, Bänke, PKP über dem Fahrerhaus; bringt Munition und zieht Anhänger |
 | CRARRV | `crarrv` | Bergepanzer auf der Wanne des Challenger: Kran, Schild, Seil; repariert, was neben ihm steht |
 | Spike LR2, Kornet-EM | `spike_lr2`, `kornet_em` | Flugkörper auf dem Dreibein, ein Mann dahinter, dreht ringsum |
+| Stugna-P, Akeron MP, Mistral 3 | `stugna_p`, `akeron_mp`, `mistral_3` | die der Ukraine (der Richtschütze ein paar Schritte daneben am Bildschirm) und Frankreichs; die Mistral 3 auf ihrem Mast gegen das, was fliegt |
+| Pickup, Doppelkabine | `pickup_doppel` | ziviler Pickup, unbewaffnet: vier Türen, Haube und Heckklappe gehen auf, kurze Pritsche, Überrollbügel |
+| Pickup, Einzelkabine | `pickup_einzel` | der alte Pickup: zwei Türen, lange Pritsche, nur die Hinterräder treiben |
+| Schwerer Pickup | `pickup_schwer` | Zwillingsreifen hinten, Werkstattaufbau mit sechs Klappen, offene Mitte mit Heckklappe |
+| Kastenwagen | `kastenwagen` | hohes Dach, drei Sitze, Laderaum mit Schiebetür rechts und zwei Hecktüren |
+| Kleinbus | `kleinbus` | Fenster rundum, neun Sitze, Schiebetür rechts, Laderaum unter der Heckklappe am Dach |
+| Geländebus | `gelaendebus` | kastig, der Fahrer über der Vorderachse, runde Scheinwerfer, Allrad, zwei Seiten- und zwei Hecktüren |
 | Mörser 120 mm | `moerser_120` | auf der Grundplatte, schießt steil (45° bis 80°) über die Feuerleitkarte |
 | 35-mm-Zwillingsflak | `flak_35_gdf` | am Haken eines Lastwagens, zwei Rohre, dreht ringsum, mit Radar wie der Gepard |
 | MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
@@ -5394,6 +5411,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | M88A2 Hercules | `m88a2_hercules` | Bergepanzer: Bockkran, der über den Bug schwenkt, Räumschild, Winde |
 | Leclerc DNG | `leclerc_dng` | Bergepanzer auf der Wanne des Leclerc: Kran, Räumschild, Winde |
 | Orlan-10 | `orlan_10` | kleine Aufklärungsdrohne auf ihrer Startschiene am Rand des Vorfelds; nur zum Ansehen (`munster.rs`, Bau `drohne`) |
+| LUNA, Spy'Ranger 330, Leleka-100, RQ-20 Puma, Desert Hawk III, Bayraktar TB2, Mavic 3, Lancet-3, FPV-Drohne | `luna`, `spy_ranger_330`, `leleka_100`, `rq_20_puma`, `desert_hawk_iii`, `bayraktar_tb2`, `mavic_3`, `lancet_3`, `fpv_drohne` | neun weitere Drohnen auf ihren Gestellen in derselben Reihe; nur zum Ansehen (`munster.rs`, `DROHNEN`) |
 
 Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
 solange der Suchkopf sein Ziel fasst, und schließen anderthalb Sekunden nach dem Abwurf. Die Nase folgt der Kanone beim Zielen jetzt enger.
@@ -5413,8 +5431,12 @@ Patronen und Hülsen, große Hülsen, Geschosse, Ausrüstung), daneben auf Böck
 liegt, steht in der Tabelle `GERAET` (Modell `munster_lag_…`, Ort, Drehung); was nicht gebacken ist, fehlt einfach. Bilder: `--nur ausgabe`.
 
 **Der Soldat** hat eine Rolle, gewählt auf dem Militär-Schirm (`militaer.rs` `ROLLEN`): Schütze, MG- und Panzerabwehrschütze, Präzisionsschütze, Pionier,
-Sanitäter, Führer, Panzerbesatzung. Die Uniform folgt der Seite (blau deutsch, rot russisch); geladen wird `munster_soldat_SEITE_ROLLE`, ungebacken
+Sanitäter, Führer, Panzerbesatzung. Geladen wird `munster_soldat_NATION_ROLLE`, ungebacken
 `munster_soldat`. Die Rolle ändert das Aussehen, nicht die Fähigkeiten.
+
+**Uniformen** (`militaer.rs` `NATIONEN`): Wer Blau spielt, wählt neben „Soldat“ zwischen Deutschland, USA, Großbritannien, Frankreich und Ukraine; Rot trägt immer die russische. Keine Abzeichen, keine Flaggen, nur Muster, Farben und Form von
+Helm und Weste. Dazu zwei weitere Rollen, Hubschrauber- und Jetpilot (`rolle=pilot`, `helm=jet`). Das Modell heißt `munster_soldat_NATION_ROLLE`, geladen wird nur das gewählte. Der Sanitäter hat ein weißes Kreuz auf grünem Feld an
+Tasche und Rucksack. Prüfen: `--test militaer` (zu jeder Wahl gibt es ein Modell), Bilder `--nur soldat_WAFFE --uniform us_mg`.
 
 **Handwaffen** (`handwaffen.rs` `DATEIEN`): AK-12, PKP Petscheneg, P8, M870, M1014, G95SD, MP7SD, RGW 90, RPG-29, Igla-S. Neu dafür in den Dateien: `SCHROT`,
 `SCHROT_STREUUNG` (neun Kugeln um die Mitte der Garbe), `JE_PATRONE` (die Röhre wird Patrone für Patrone gefüllt: nur so lange, wie welche fehlen),
@@ -5429,6 +5451,53 @@ sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zün
 **Der Soldat hält sie.** `tools/soldat_posen.py` sucht für jede Waffe die sechs Haltungen (stehen, hocken, liegen; gehalten und gezielt). Neu ist der
 Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
 unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).
+
+## Munster: Drohnen in Kisten (Stand 22.12.2026)
+Eine Kiste ist eine ganze Drohne mit allem, was dazugehört. Acht Arten: Mavic 3, FPV, Desert Hawk III, Leleka-100, RQ-20 Puma, Lancet-3, Orlan-10, Spy'Ranger 330. LUNA und TB2 bleiben am Flugplatz, sie passen in keine Kiste, die jemand trägt.
+
+| Was | Wo |
+|---|---|
+| Regeln: tragen, abstellen, stapeln, einladen, Umriss, aufstellen, einpacken, das Regal | `game2_core/drohnenkiste.rs` |
+| die Kisten als Lasten (fallen, stapeln, festzurren) | `ladung.rs` SORTEN ab `ERSTE` |
+| Maße, Massen, Griffe, Mulden | `content/geraet/drohnenkiste_masse.jfs`; Regal: `content/munster/kistenregal_masse.jfs` |
+| Modelle | `content/geraet/drohnenkiste.jfs` (`art=NAME offen=0/1`), `content/munster/kistenregal.jfs` |
+| Haltung des Soldaten | `content/militaer/kistenhaltung.jfs`, geschrieben von `tools/kisten_posen.py`, geprüft mit `--pruefen` (0 Befunde) |
+| Bild, Umriss am Boden | `src/bild_drohnen.rs`; Tastenblatt in `tasten.rs` |
+
+- **Tragen.** `E` an der Kiste, beide Hände sind voll: keine Waffe, kein Rennen, kein Springen, kein Hinlegen; knien geht. Die zwei kleinen hängen an ihren Griffen, die langen liegen auf den Handflächen (ihre Griffe sind weiter auseinander, als seine
+  Arme reichen). Wo die Kiste vor ihm ist, steht in der Haltungsdatei; die Arme greifen in jedem Schritt nach ihr (`anim::ik::two_bone`), der Gang bewegt die Schultern, nicht die Kiste. Wer in ein Fahrzeug steigt, stellt sie vorher ab.
+- **Abstellen und stapeln.** `E` stellt sie vor ihn. Auf einer gleichen Kiste rückt sie in deren Mulden. In Wände und Fahrzeuge geht sie nicht.
+- **Einladen.** Hinter einem Fahrzeug mit `LADEFLAECHE` in seinen Daten kommt sie auf den nächsten freien Platz (so weit vorn wie möglich, quer vor längs, erst der Boden, dann darauf) und ist dort fest. `E` am Heck mit leeren Händen nimmt die zuletzt
+  geladene heraus.
+- **Pickups und Vans.** Sie stehen im westlichen Unterstand der Kaserne (`kaserne.rs` `REIHEN[1]`, `Art::zivil`), nicht auf dem Hof. Ihre Heckklappe muss zum Laden offen sein: `E` am Heck öffnet sie, leer schließt `E` sie wieder, beim Losfahren geht
+  sie von selbst zu (`Panzer::klappe`, `Ladeflaeche::tore`; eine Tür „… r“ nimmt ihre linke Hälfte mit).
+- **Aufstellen.** Linke Maustaste zeigt den Umriss vor ihm, das Rad dreht ihn, noch einmal links stellt auf (2,4 s, ein Schritt bricht ab). Rot mit dem Grund, wo es nicht geht: zu steil, Wasser, etwas steht dort. Dann steht der Platz wie am Flugplatz da,
+  fest für alles, was dagegen fährt, die offene Kiste daneben. `E` packt wieder ein.
+- **Das Regal** neben der Waffenausgabe hält je Art eine Kiste und gibt noch drei nach, wenn seine weg ist. `R` stellt alles zurück.
+
+Prüfen: `game2 --test drohnenkisten` (Daten, Laderaum, Regal, Hände in jedem Schritt, tragen, stapeln, laden und 14 s Fahrt in Kurven, aufstellen und einpacken, Hang, zurück), Fensterskript `tests/munster/kisten.uis`, Bilder
+`--munster-bilder DIR --nur kiste` (Regal, jede Kiste in der Hand mit allen drei Blicken, jeder Platz, Stapel, Lkw). Gespeichert wird nichts davon: Der Übungsplatz hat keinen Spielstand.
+
+## Munster: Aufklärungsdrohnen (Stand 22.12.2026)
+Acht Drohnen fliegen und sehen nach: Mavic 3, Desert Hawk III, Leleka-100, RQ-20 Puma, Orlan-10, Spy'Ranger 330, LUNA und TB2. **Die FPV-Drohne und die Lancet fliegen nicht** (Entscheidung vom 22.12.2026): Sie
+lassen sich tragen, einladen und aufstellen, mehr nicht (`Form::Steht`).
+
+| Was | Wo |
+|---|---|
+| Regeln: Start, Flug, Heimweg, Landung, Akku, Funk, Kamera, Absturz | `game2_core/drohnenflug.rs` (`ARTEN`: Tempo, Kreis, Höhe, Akku, Funk, Zoom) |
+| Suchen und Erkennen mit der Kamera | `fernglas.rs` `absuchen`, dieselbe Regel wie beim Fernglas; Funde stehen auf der Karte (`aufklaerung.rs`) |
+| Besatzungen bemerken und beschießen sie | `panzer_ki.rs`, `gefecht.rs` `Luftziel` |
+| Bild, Anzeige, Ton | `src/bild_drohnen.rs`, `src/drohnen_hud.rs`, `src/klang/` (`Art::Drohne`) |
+
+- **Starten.** `E` an der aufgestellten Drohne: Er steht still mit der Fernsteuerung, das Bild kommt aus der Kamera. `E` gibt die Steuerung ab, die Drohne macht allein weiter; `E` am Platz nimmt sie wieder.
+- **Die Mavic schwebt.** `W A S D` fliegt, Leertaste und Umschalt steigen und sinken, ohne Tasten steht sie. Vor einer Wand hält sie an.
+- **Die Flächendrohnen kreisen von selbst.** Links ins Bild geklickt: dort kreisen. `W` und `S` ändern das Tempo, `A` und `D` kurven von Hand. Bei hohem Tempo wird der Kreis so weit, wie die Schräglage es verlangt (`Geraet::radius`).
+- **Start.** Die Mavic hebt ab, die sechs Flächendrohnen gehen mit einem Stoß von 0,4 s in Richtung ihres Gestells los und steigen geradeaus. Die TB2 rollt zur Startbahn, startet dort und landet wieder auf ihr.
+- **Heim.** `R` holt sie zurück. Von selbst kommt sie, wenn der Akku gerade noch reicht oder der Funk abreißt. Die Mavic und die TB2 kommen auf ihren Platz, die anderen Flächendrohnen landen daneben und werden geholt.
+- **Verloren.** Abgeschossen oder abgestürzt bleibt sie liegen. Ihre Kiste ist dann leer und wird am Regal getauscht, am Flugplatz wird eine neue aufgelegt.
+
+Prüfen: `game2 --test drohnenflug` (Daten; je Drohne Start, Kreis bei Reise- und Höchsttempo, Erkennen, Heimweg, Landung; Fernsteuerung, Akku, Funk, Wand, Absturz, Kiste, zweimal gleich), Fensterskript
+`tests/munster/drohnenflug.uis`, Bilder `--munster-bilder DIR --nur drohne` (Stand, in der Luft, Kamerabild).
 
 ## Munster: Fahrwerk der Radfahrzeuge, Beobachter und Fernglas (Stand 22.12.2026)
 
@@ -5789,7 +5858,6 @@ Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flug
   scheitert allein `boden` am Ladebildschirm der ganzen Stadt: der Speicherpuffer, den llvmpipe bindet, ist dafür zu klein (die Grenze aus Welle 5 Teil 1, siehe dort). Ohne die Stadt neben dem
   Programm wird es dort wie bisher übersprungen; alles vom Übungsplatz ist auch unter Linux grün.
 
-
 ## Die drei Kranwagen (Stand 22.12.2026)
 
 Drei geländegängige Autokrane mit Teleskopausleger. Anders als die Kräne der Bergepanzer heben sie wirklich: Paletten, Kisten, Fässer, Fahrzeuge und Wracks. Regeln in
@@ -5845,3 +5913,114 @@ rundum, einpacken, vorwärts vom Hof. `--bruch WAS` macht absichtlich etwas fals
 
 **Grenzen:** Die Besatzungen des Computers benutzen sie nicht. Sie heben keine Hubschrauber und Flugzeuge, nichts, in dem noch jemand sitzt oder das auf der Seite liegt. Ein Fahrzeug, das man
 auf die Ladefläche eines Lkw setzt, steht auf dessen Rumpfkasten; Fahrzeuge gehören auf den Tieflader.
+
+## Munster: der Fluss, der Testgraben und das Wasser (Stand 22.12.2026)
+
+Am Ostrand des Platzes fließt ein Fluss von Norden nach Süden, daneben liegt am Hubschrauberlandeplatz ein Testgraben für die Brückenleger. Das Gefechtsfeld (x -470 bis
+680, z -1060 bis 640) ist geblieben, wie es war. Der Auftrag: breite und schmale Stellen, an denen sich jede Brücke prüfen lässt, dazu Wasser, das sich wie Wasser verhält.
+
+**Wo was liegt** (`game2_core/fluss.rs`, alles aus wenigen Listen; der Spiegel steht überall auf 6,0 m):
+
+- **Der Fluss** (`FLUSS`): 20 bis 33 m breit im Wald, 65 bis 86 m am Uferplatz, 26 bis 36 m im Süden, in der Mitte bis 5,5 m tief (`TIEF`, ein Schild warnt davor). Die Strömung ist im Schmalen
+  schneller. Am Rand Schilf, Sand, Steine; der Wald weicht zurück.
+- **Der Uferplatz** (`PLATZ`): 90 × 230 m Beton, drei Rampen ins Wasser, zwei am anderen Ufer. `uferplatz(k)` gibt die Stellplätze, zwei Reihen zu 16. Im Startbild ist er der neunte Standort.
+- **Der Testgraben** (`UEBERGAENGE`): sechs befestigte Übergänge, 8, 12, 16, 21, 24 und 32 m weit, jeder mit senkrechten Wänden, Vorplatz aus Beton, Schild und Pegel. Über den Damm mit Rohren
+  (`DAMM`) führt die Straße vom Landeplatz.
+- **Die Furt** (`FURT`, 1,0 m tief, mit Pfählen ausgesteckt) und **die feste Brücke** (`BRUECKE`, zwei Pfeilerreihen, trägt alles).
+- **Jenseits des Geländes** fließt er weiter bis in den Dunst (`NORD`, `SUED`, je 15 km; `draussen`, `tal`): `bild_weite.rs` schneidet seine Aue, 72 m breit, aus Wäldern und Feldern, zeichnet Ufer, Wasser und Büsche; die Landstraßen gehen auf Brücken darüber. Man sieht das nur aus der Luft; dort ist es einfaches spiegelndes Wasser, das mit Wellen und Tiefe reicht bis 1.690 m.
+- **Die Karte** zeigt den Fluss, die Weiten der Übergänge und die Tiefen von Furt und tiefer Stelle, wenn man heranholt.
+
+**Welche Brücke wie weit reicht** (geprüft an allen Übergängen, danach fährt jedes Mal ein Leopard 2 hinüber):
+
+| Brückenleger | Länge | 8 | 12 | 16 | 21 | 24 | 32 |
+|---|---|---|---|---|---|---|---|
+| Titan, Leguan, SPRAT | 26,0 m | ja | ja | ja | ja | ja | nein |
+| MTU-90 | 24,0 m | ja | ja | ja | ja | nein | nein |
+| MTU-20 | 20,0 m | ja | ja | ja | nein | nein | nein |
+| M1074 JAB | 19,2 m | ja | ja | ja | nein | nein | nein |
+
+Auf jeder Seite muss gut ein halber Meter aufliegen. Liegt ein Ende nicht auf, fährt die Brücke wieder ein und das Spiel sagt es.
+
+**Was Wasser tut** (`wasser.rs`, `waten.rs`; die Rechnung läuft über `physics::math` und ist überall dieselbe):
+
+- `Gelaende::spiegel(x, z)` (steht dort Wasser, wie hoch), `wasser(x, z)` (wie tief), `stroemung(x, z)`. Den alten Tümpel am Sandweg kennen sie auch.
+- `wasser::Rumpf` sind Kästen, die Wasser verdrängen. `wasser::wirken` teilt sie in Zellen von etwa einem Meter und gibt jeder Auftrieb und Widerstand an ihrem Ort: Ein Rumpf liegt so tief, wie er wiegt, neigt sich
+  unter einseitiger Last, treibt mit der Strömung, dreht sich.
+- **Fahrzeuge** waten so tief, wie ihre `*_masse.jfs` sagt (`WASSER`, siehe `FAHRZEUG.md`; ohne Angabe nach Art und Gewicht). Tiefer läuft Wasser ein, der Motor säuft nach einigen Sekunden ab, es rollt
+  nicht am Grund weiter. Die Besatzung steigt aus, für das Gefecht ist es verloren, aber kein Wrack: Ein Bergepanzer zieht es heraus, dann läuft es leer und fährt wieder. Ein Leopard 2 säuft nach 8 s ab.
+- **Durch die Furt** kommen Kampfpanzer und Radpanzer trocken, ein HMMWV nicht. Der LKW HX watet 1,5 m (Angabe des Herstellers für die Reihe); mit den 0,8 m eines Lastwagens ohne Angabe wäre er im alten
+  Tümpel stehen geblieben.
+- **Der Spieler** geht langsamer, je tiefer er steht, und schwimmt, wo er nicht mehr stehen kann; über den breiten Fluss braucht er gut anderthalb Minuten und treibt 20 m ab.
+- **Geschosse** schlagen an der Oberfläche auf, mit Zünder gehen sie dort los und reißen kein Loch. Nebelhandgranaten verlöschen. Was von der Ladefläche fällt, schwimmt erst und sinkt nach etwa einer Minute, ein dichtes
+  Fass schwimmt weiter. Hubschrauber und Flugzeuge gehen unter, ein Feuer verlischt, sobald ihre Mitte unter Wasser liegt.
+- **Mannschaften des Computers** fahren nicht in Wasser, das ihnen zu tief ist, über Brücken aber schon (`voraus` sieht mit einem Strahl nach, ob etwas trägt). Ihre Wege führen nirgends hindurch.
+
+**Wie es aussieht**: [docs/RENDER3D.md, Wasser](RENDER3D.md#wasser-game2-der-fluss). `bild_wasser.rs` macht aus dem Gelände die Karte des Wassers (Strömung, Schaum an Furt, Pfeilern, Steinen und Rohren, die Höhe
+des Waldes ringsum) und sagt je Bild, was die Fläche rührt: Rümpfe, Räder, Ketten, Schwimmer, Einschläge, der Wind eines Rotors. Schilf ist eine achte Pflanzenart, die nur in einem Band um den Spiegel wächst.
+Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stadt bekommt nichts davon.
+
+@@KOSTEN@@
+
+**Geprüft** in `--test fluss` (14 Teile, je einzeln mit `--teil NAME`, die Brückenleger mit `--art NAME`), im Fensterskript `fluss` und in `render3dtest --test water` und `plants`. Bilder: `--munster-bilder DIR --nur fluss`
+(`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
+schwach, ein vollgelaufener Rumpf trägt, nichts läuft voll, keine Strömung am Schwimmer, Mannschaften sehen das Wasser nicht oder halten die Brücke für Wasser, Geschosse fallen durch, Lasten sinken nie, eine zu kurze
+Brücke liegt, ein Übergang ist zu weit, Wege durchs Wasser, Feuer unter Wasser. Beim letzten fiel ein echter auf: Ein umgekipptes Wrack brannte unter Wasser weiter.
+
+## Der Schwerlasttransporter SLT Mammut (Stand 22.12.2026)
+
+Eine Zugmaschine 8x8 und ein Tieflader mit sieben Achsen, auf dem Panzer wirklich verladen und gefahren werden. Regeln: `game2_core/tieflader.rs`, das Gespann selbst
+rechnet weiter `anhaenger.rs`. Die Modelle `slt_mammut*.jfs` und `slt_tieflader*.jfs` (heil und je zwei Wracks) haben keine Marken, Hoheitszeichen oder
+Kennzeichen; Länge, Breite und Traglast folgen den Angaben der Bundeswehr, alles Übrige ist nach einem Foto geschätzt. Er steht aufgesattelt am Südrand des Hofs
+(`schwertransport.rs`), voraus der Weg hinaus, hinter ihm Platz zum Auffahren.
+
+**Tasten**
+
+| | in der Zugmaschine | zu Fuß am Tieflader | im Fahrzeug darauf |
+|---|---|---|---|
+| V | aufsatteln, absatteln; am Seil: Winden an, halt | an einem Fahrzeug: Seil einhängen; Winden an, halt | |
+| T | Rampen herunter, hoch; Seil aushängen | dasselbe | |
+| B | verzurren, losmachen | dasselbe | dasselbe |
+| X | Rundumleuchten | | |
+
+**Verladen.** Mit eigener Kraft fährt alles hinauf, was passt. Vor den Rampen steht unten, wie weit es noch ist und wie viele Zentimeter zu welcher Seite, oder warum es nicht geht:
+zu schwer, zu breit, zu lang, mit dem, was schon steht, zusammen zu schwer (70 t), jeweils mit beiden Zahlen. Auf den Rampen fährt niemand schneller als Schritt. Mehrere
+kleine Fahrzeuge stehen hintereinander, solange Platz und Gewicht reichen.
+
+**Verzurren** gilt für alles, was still und ganz auf dem Deck steht, gleich wie es dorthin kam. Setzt es ein Kranwagen dort ab, muss erst dessen Haken gelöst sein. Danach ist die Ladung ein Teil des Tiefladers:
+`Simulation::set_mass` gibt ihm Masse, Schwerpunkt und Trägheit beider, und was die Ladung stößt, stößt ihn. Ketten mit Spannern gehen von ihr zu den Ösen im Rand des Decks. Lose
+hält sie nur die Reibung (0,30): In einer Vollbremsung rutscht ein Leopard fast einen Meter, die Anzeige warnt vorher. Wer in dem verladenen Panzer sitzt, bleibt darin.
+
+**Die Winden** ziehen, was nicht fährt, auch ausgebrannte Wracks: zu Fuß an sein Ende treten, V hängt die zwei Seile ein, noch einmal V zieht. Stehen darf es bis 34 m
+hinter dem Deck und nicht zu schräg; sonst steht da, warum nicht.
+
+**Das Gespann** knickt am Sattel, die Achsen des Tiefladers lenken nach dem Knick, sein Hals drückt auf die hinteren Achsen der Zugmaschine. Beladen ist es träge (Zahlen unten).
+Steht es, wird es gehalten, auch am Hang und auch mit offenen Rampen; mit offenen Rampen fährt es nicht los. Allein steht der Tieflader auf seinen Stützen. Wird die Zugmaschine
+zerstört, bleibt die Ladung fest; wird es der Tieflader, steht sie frei darauf. Fremde Besatzungen benutzen ihn nicht, schießen aber darauf.
+
+```sh
+build/win/game2.exe --test tieflader                 # nur die Regeln, ohne gebackene Welt
+build/win/game2.exe --test hud --munster WELT --welt build/game2-stadt
+build/win/game2.exe --munster-bilder DIR --nur slt --munster WELT --welt build/game2-stadt    # auch einzeln: slt_leer, slt_rampen, slt_beladen, slt_winde ...
+python apps/game2/tools/munster.py --skripte slt --aus WELT --spiel build/win/game2.exe
+```
+
+**Was er kann** (`--test tieflader`, mit einem Leopard 2 von 66,5 t auf 28 t Tieflader, gerechnet, nicht vom Vorbild gemessen):
+
+| | leer | beladen |
+|---|---|---|
+| 30 km/h nach | 6 s | 14 s |
+| Bremsweg aus 30 km/h | 7,5 m | 9,9 m |
+| höchstens auf der Ebene | | 58 km/h |
+| 12 % bergauf | | 11 km/h |
+| engster Kreis (Zugmaschine, Tieflader) | | 12,1 m, 10,3 m |
+
+Rampen herunter: 6 s. Der Leopard ist nach 9 s oben und fährt dabei bis 15 Grad steil, mit der Winde dauert es 32 s. In einer Vollbremsung aus 29 km/h rutscht er lose 0,91 m,
+verzurrt gar nicht. Über die Heide (105 s, 14 m Höhenunterschied) neigt sich der Zug höchstens 4,2 Grad gegen den Boden. 68 Arten passen auf das Deck; zu lang sind
+der Brückenleger SPRAT (14,3 m) und der schwere Kranwagen (10,5 m).
+
+**Geprüft**: `tieflader` in 14 Teilen mit 149 Prüfungen (ein Kranwagen setzt einen Wolf auf das Deck, dort wird er verzurrt), physicstest `mass` (1414). Absichtlich gebrochen und gefunden, fünfzehnmal: zu schwer, zu breit, zu lang und zusammen zu schwer
+erlaubt; Ketten, die nicht halten; eine Ladung ohne Gewicht; lose Ladung, die klebt; starre Achsen; ein Zug, den im Stand nichts hält; kein Schritttempo auf den Rampen; zu schwache
+Winden; schräger Zug; Stöße, die verpuffen; Rampen, die durch ein Fahrzeug klappen; Verzurren am Kranhaken. `modeltool --pruefen`: 0 Befunde an beiden Modellen heil (Räder an beiden Anschlägen, Rampen
+in drei Stellungen, Türen offen) und an allen vier Wracks; mit `teile=1` 73 596 Dreiecke die Zugmaschine, 28 220 der Tieflader.
+
+**Offen**: Auf dem Pad liegen nur Rampen und Winden, nicht das Verzurren.

@@ -38,6 +38,9 @@ pub(crate) const EBENE_RUMPF: u32 = 64;
 pub(crate) const EBENE_SPERRE: u32 = 128;
 pub(crate) const EBENE_SPERRE_2: u32 = 256;
 pub(crate) const EBENE_SPERRE_3: u32 = 512;
+pub(crate) const EBENE_SPERRE_4: u32 = 8192;
+pub(crate) const EBENE_SPERRE_5: u32 = 16384;
+pub(crate) const EBENE_SPERRE_6: u32 = 32768;
 /// pallets, boxes, drums (ladung.rs; that has two more layers of its own, 2048 and 4096)
 pub const EBENE_LADUNG: u32 = 1024;
 /// a low-loader's neck, its ramps while they stand up (tieflader.rs): in everybody's way but the tractor's, no wheel rolls there

@@ -133,7 +133,7 @@ fn mit_stapler(z: f64) -> Result<Spiel, String> {
 fn stehen(c: &mut Ctx) -> Result<(), String> {
     let mut s = mit_stapler(100.0)?;
     // ---- each on the ground, one of them on another
-    let mut alle: Vec<(usize, f64)> = SORTEN.iter().enumerate().map(|(k, a)| (dazu(&mut s, a.datei, -30.0 + 5.0 * k as f64, 0.0, 0.0, 0.4 * k as f64), 0.0)).collect();
+    let mut alle: Vec<(usize, f64)> = SORTEN.iter().enumerate().map(|(k, a)| (dazu(&mut s, a.datei, -30.0 - 5.0 * k as f64, 0.0, 0.0, 0.4 * k as f64), 0.0)).collect();
     let h = |n: &str| 2.0 * SORTEN[nr(n)].halb.y;
     let g = h("ladung_kiste_gross");
     alle.push((dazu(&mut s, "ladung_kiste_gross", 20.0, 0.0, 0.0, 0.0), 0.0));
@@ -440,8 +440,8 @@ fn flug(c: &mut Ctx) -> Result<(), String> {
 /// on the training area itself, on its own ground: everything stands still, the plane kneels on its apron
 fn auf_dem_platz(c: &mut Ctx) -> Result<(), String> {
     let mut s = crate::t_munster::spiel(&crate::app::munster_gelaende())?;
-    // (and what the supply trailer brings along)
-    let viele = game2_core::ladung::aufstellung().len() + game2_core::bauart::Bauart::lesen(Art::Versorgungsanhaenger)?.pritsche.map_or(0, |b| game2_core::ladung::auf_pritsche(b).len());
+    // (and what the supply trailer brings along, the drones' boxes on their shelf)
+    let viele = game2_core::drohnenkiste::regalplaetze()?.len() + game2_core::ladung::aufstellung().len() + game2_core::bauart::Bauart::lesen(Art::Versorgungsanhaenger)?.pritsche.map_or(0, |b| game2_core::ladung::auf_pritsche(b).len());
     // (and what lies about the cranes)
     let viele = viele + if s.gefecht.as_ref().is_some_and(|g| g.panzer.iter().any(|p| p.bau.kran.is_some())) { crate::kranplatz::lasten() } else { 0 };
     let wo = |s: &Spiel| s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.lagen(&s.sim));

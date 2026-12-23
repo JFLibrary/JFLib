@@ -170,8 +170,8 @@ fn ring_um(c, u, r, h, dick, n = 12, stufe = 0) {
 }
 
 /// ein Schulterriemen links über der Bluse, `vor` über ihr und dick: aus der Fläche f des Trägers vorn über die Schulter in sie hinten.
-/// {riemen, naht: zwei Nähte auf ihm}
-fn schulterriemen(f, vor, dick) {
+/// {riemen, naht: zwei Nähte auf ihm}.  xs: seine Bahnen von innen nach außen, breiter oder schmaler
+fn schulterriemen(f, vor, dick, xs = [0.075, 0.09, 0.105, 0.12, 0.135]) {
   // (die Schulter der Bluse von der Seite: z, y bei x = 0,105; nach außen fällt sie um 25 Grad)
   let oben = [[0.086, 1.432], [0.07, 1.455], [0.04, 1.4725], [0.005, 1.479], [-0.03, 1.4765], [-0.06, 1.467], [-0.082, 1.449], [-0.097, 1.424]]
   let zeile = fn(k, x) {
@@ -187,9 +187,8 @@ fn schulterriemen(f, vor, dick) {
     let h = math.sqrt(math.max(0.05, 1 - s * s))
     return [x, q[1] - 0.46 * (x - 0.105) + vor * h, q[0] + vor * s]
   }
-  let xs = [0.075, 0.09, 0.105, 0.12, 0.135]
   let k = cage.loft([[zeile(i, x) for x in xs] for i in 0..14], false, "none", "none").solidify(dick, 0.5)
-  let naht = [schnur([zeile(i, x) for i in 2..12], 0.0014, 5) for x in [0.0815, 0.1285]]
+  let naht = [schnur([zeile(i, x) for i in 2..12], 0.0014, 5) for x in [xs[0] + 0.0065, xs[len(xs) - 1] - 0.0065]]
   return {riemen: k.mesh(0), naht: geom.merge(naht)}
 }
 

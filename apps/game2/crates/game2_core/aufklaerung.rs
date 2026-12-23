@@ -145,11 +145,13 @@ pub struct Fund {
     pub falsch: u8,
     /// (the E-3A's radar) it flies: its height, its speed
     pub spur: Option<Spur>,
+    /// a head on a mast has seen it (mast.rs)
+    pub mast: bool,
 }
 
 impl Fund {
     fn neu(nr: u32, panzer: usize, art: Art, band: Band, ort: [f64; 2], streu: [f64; 3]) -> Fund {
-        Fund { nr, panzer, art, ort, streu, wissen: 0.0, benannt: false, band, faehrt: false, alter: 0.0, seit: 0.0, peilungen: 0, gemeldet: false, aufnahme: 0.0, falsch: 0, spur: None }
+        Fund { nr, panzer, art, ort, streu, wissen: 0.0, benannt: false, band, faehrt: false, alter: 0.0, seit: 0.0, peilungen: 0, gemeldet: false, aufnahme: 0.0, falsch: 0, spur: None, mast: false }
     }
 
     /// the beam met it: the echo is worked through like a message
@@ -443,6 +445,15 @@ impl Aufklaerung {
         neu
     }
 
+    /// (mast.rs) the same from a scout car's head on its mast: its crew passes it on, the others of its side know it too (hinweise)
+    pub(crate) fn vom_mast(&mut self, panzer: usize, art: Art, ort: [f64; 2], faehrt: bool) -> bool {
+        let neu = self.gesehen(panzer, art, ort, faehrt);
+        if let Some(f) = self.funde.iter_mut().find(|f| f.panzer == panzer) {
+            f.mast = true;
+        }
+        neu
+    }
+
     /// what the player does at his desk -> what he is told
     fn pult(&mut self, b: &Befehl) -> Option<Wort> {
         // ---- W S the list, A D the quarter, held they go on
@@ -605,10 +616,9 @@ impl Gefecht {
 
     /// what the crews of the player's side have from it
     pub(crate) fn hinweise(&self) -> Hinweise {
-        if !self.aufklaerung.an {
-            return Vec::new();
-        }
-        self.aufklaerung.gemeldet().filter(|f| f.genau() && f.alter < 60.0 && !self.panzer[f.panzer].zerstoert()).map(|f| (f.panzer, Vec3::new(f.ort[0], f.spur.as_ref().map_or(0.0, |s| s.hoehe.max(1.0)), f.ort[1]))).collect()
+        // (without the plane only what a scout car's mast has reported: mast.rs)
+        let an = self.aufklaerung.an;
+        self.aufklaerung.gemeldet().filter(|f| (an || f.mast) && f.genau() && f.alter < 60.0 && !self.panzer[f.panzer].zerstoert()).map(|f| (f.panzer, Vec3::new(f.ort[0], f.spur.as_ref().map_or(0.0, |s| s.hoehe.max(1.0)), f.ort[1]))).collect()
     }
 
     /// a tick of it, after the vehicles' own; `pult`: the player's keys while he sits at a desk

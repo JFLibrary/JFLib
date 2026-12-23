@@ -11,11 +11,11 @@ let RUECKEN = "fest spine_02"
 /// ein Satz, gebaut mit der Rückseite in z = 0 und +z nach außen, an den Rücken: (x, y) in der Welt, z die Fläche dort
 fn _hinten(s, x, y, z = -0.152, ziel = nil, kipp = 0.0) { return T.legen(s, [["rotate_x", kipp], ["rotate_y", 180], ["move", x, y, z]], ziel) }
 
-/// das Zeichen des Sanitäters: ein weißes Feld mit grünem Kreuz, a groß, in der Tiefe z
+/// das Zeichen des Sanitäters: ein grünes Feld mit weißem Kreuz, a groß, in der Tiefe z
 fn zeichen(s, a, z) {
-  T.rein(s, "weiss", T.kl(a, a, 0.004, 0.001).move(0, 0, z + 0.002))
-  T.rein(s, "zeichen", T.kl(a * 0.74, a * 0.25, 0.003, 0).move(0, 0, z + 0.0042))
-  T.rein(s, "zeichen", T.kl(a * 0.25, a * 0.74, 0.003, 0).move(0, 0, z + 0.0042))
+  T.rein(s, "zeichen", T.kl(a, a, 0.004, 0.001).move(0, 0, z + 0.002))
+  T.rein(s, "weiss", T.kl(a * 0.74, a * 0.25, 0.003, 0).move(0, 0, z + 0.0042))
+  T.rein(s, "weiss", T.kl(a * 0.25, a * 0.74, 0.003, 0).move(0, 0, z + 0.0042))
 }
 
 /// der Trinkbeutel: ein flacher Rucksack mit Schlaufen, sein Schlauch über die linke Schulter

@@ -198,6 +198,9 @@ pub enum Nutzen {
     Leuchte,
     /// a low-loader's ramps and their feet (tieflader.rs)
     Auffahrt,
+    /// an observation head's mast, the head on it (mast.rs)
+    Mast,
+    Kopf,
     /// a recovery lorry's lift arm: abschleppen.rs says where it stands
     Hubarm,
 }
@@ -254,7 +257,7 @@ impl Gabel {
 /// a lorry's bed (LADEFLAECHE): how high, from z to z, half its width; its tarpaulin pushed together to the front: where that ends, how high the
 /// rails lie on which it runs
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Ladeflaeche {
+pub struct Lkwbett {
     pub bett: [f64; 4],
     pub frei: f64,
     pub schiene: f64,
@@ -369,9 +372,13 @@ pub struct Bauart {
     pub raketen: Vec<Vec3>,
     pub raketen_an: An,
     pub nebel: Vec<(Vec3, f64, f64)>,
+    /// they sit on the hull and do not turn with the turret (NEBEL_AN: "wanne")
+    pub nebel_fest: bool,
     pub insassen: Vec<(Vec3, f64)>,
     /// the eyes of somebody who stands in it and looks round (BEOBACHTER; panzer.rs: Platz::Beobachter)
     pub beobachter: Option<Vec3>,
+    /// an observation head on a mast (MAST_AUGE: its eye): the observer looks through it (mast.rs)
+    pub mast: Option<crate::mast::Technik>,
     /// where a recovery vehicle's rope comes out
     pub seil: Option<Vec3>,
     /// what moves earth: the joint, the middle of its edge in that joint's frame, how wide it is, a blade (else a bucket)
@@ -392,8 +399,12 @@ pub struct Bauart {
     pub schnur: Vec<crate::raeumschnur::Werfer>,
     pub pritsche: Option<[f64; 4]>,
     /// a lorry's bed, open to a crane while its sides and its tarpaulin are; a crane's own numbers (kran.rs)
-    pub ladeflaeche: Option<Ladeflaeche>,
+    pub lkwbett: Option<Lkwbett>,
     pub kran: Option<crate::kran::Kranbau>,
+    /// where a man puts boxes (LADEFLAECHE: drohnenkiste.rs)
+    pub ladeflaeche: Option<crate::drohnenkiste::Ladeflaeche>,
+    /// (wasser.rs) how deep it wades, what swims of it
+    pub wasser: crate::wasser::Angaben,
     /// a recovery lorry's lift arm (abschleppen.rs)
     pub hubarm: Option<crate::abschleppen::Hubbau>,
     pub luft: Option<Luftteile>,
@@ -482,7 +493,7 @@ impl Bauart {
 
     /// the bed loads are held on: a trailer's, a lorry's
     pub fn bett(&self) -> Option<[f64; 4]> {
-        self.pritsche.or(self.ladeflaeche.map(|l| l.bett))
+        self.pritsche.or(self.lkwbett.map(|l| l.bett))
     }
 
     /// the joints of a bridge in the order they go out (back in the other one): first what puts its pieces together, then what carries
@@ -718,6 +729,8 @@ impl Bauart {
                 "kran" => Nutzen::Kran,
                 "leuchte" => Nutzen::Leuchte,
                 "auffahrt" => Nutzen::Auffahrt,
+                "mast" => Nutzen::Mast,
+                "kopf" => Nutzen::Kopf,
                 "hubarm" => Nutzen::Hubarm,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
@@ -830,16 +843,19 @@ impl Bauart {
         let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let gabel = d.get("GABEL").map(|g| Gabel::lesen(g, &gelenke)).transpose()?;
         let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
+        let wasser = crate::wasser::Angaben::lesen(&d, kette, gezogen.is_none(), w.masse)?;
+        let ladeflaeche = d.get("LADEFLAECHE").map(|w| crate::drohnenkiste::Ladeflaeche::lesen(w, |n| gelenke.iter().position(|g| g.name == n))).transpose()?;
         let kran = crate::kran::Kranbau::lesen(&d, &gelenke)?;
+        // (a lorry's four numbers with a tarpaulin that opens; a pickup's or a van's names are the line above alone)
         let hubarm = crate::abschleppen::Hubbau::lesen(&d, &gelenke)?;
-        let ladeflaeche = d.get("LADEFLAECHE").map(|v| v.zahlen::<4>().ok_or("LADEFLAECHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?.and_then(|bett| {
+        let lkwbett = d.get("LADEFLAECHE").and_then(|v| v.zahlen::<4>()).and_then(|bett| {
             let stueck = |n: &str| gelenke.iter().find(|g| g.name == n).map(|g| g.ort);
             let (vorn, naechstes) = (stueck("plane")?, stueck("plane 2")?);
-            Some(Ladeflaeche { bett, frei: vorn.z + naechstes.z, schiene: vorn.y })
+            Some(Lkwbett { bett, frei: vorn.z + naechstes.z, schiene: vorn.y })
         });
         let winden = reihe("WINDEN", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect();
         let tiefbett = crate::tieflader::Tiefbett::lesen(&d, &gelenke)?;
-        let b = Bauart {
+        let mut b = Bauart {
             art,
             w,
             antrieb,
@@ -898,8 +914,10 @@ impl Bauart {
             raketen,
             raketen_an,
             nebel,
+            nebel_fest: matches!(d.get("NEBEL_AN"), Some(Wert::Text(t)) if t == "wanne"),
             insassen,
             beobachter: d.get("BEOBACHTER").and_then(|v| v.zahlen::<3>()).map(v3),
+            mast: None,
             werkzeuge,
             haken: d.get("HAKEN").and_then(|v| v.zahlen::<3>()).map(v3),
             gezogen,
@@ -908,8 +926,9 @@ impl Bauart {
             tiefbett,
             gabel,
             schnur,
-            ladeflaeche,
+            lkwbett,
             kran,
+            ladeflaeche,
             hubarm,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
@@ -918,6 +937,7 @@ impl Bauart {
                 let breite = b.get("breite").and_then(|v| v.zahl()).ok_or("BRUECKE: breite fehlt")?;
                 if p.len() < 2 || p.windows(2).any(|w| w[1][0] >= w[0][0]) { Err(String::from("BRUECKE: das Profil von vorn nach hinten")) } else { Ok((0.5 * breite, p, bruecke_an?)) }
             }).transpose()?,
+            wasser,
             luft,
             haut: {
                 let mut v: Vec<f64> = koerper.iter().filter(|k| k.gruppe == Gruppe::Wanne).flat_map(|k| k.platten.iter().map(|p| p.1)).collect();
@@ -932,6 +952,9 @@ impl Bauart {
             daempfer,
             ruhe,
         };
+        if let Some(auge) = d.get("MAST_AUGE").and_then(|v| v.zahlen::<3>()).map(v3) {
+            b.mast = Some(crate::mast::Technik::aus(&b, auge)?);
+        }
         if (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
             return Err(format!("ROLLE_Y ist {}, BOLZEN_Y + AUF_ROLLE + ROLLE_R sind {}", b.rolle_y, b.bolzen_y + b.auf_rolle + b.rolle_r));
         }

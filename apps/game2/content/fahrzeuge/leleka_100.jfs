@@ -1,0 +1,20 @@
+// (Munster) Die kleine Aufklärungsdrohne Leleka-100 auf ihrer Startschiene mit Gummiseilen.  Gruppen: rumpf und die Gelenke (Bezug der Drohne), start (Schiene,
+// Fußauslöser, Bodengerät, Bezug des Bodens); die Maße: leleka_100_masse.jfs.  Die Parameter stehen bei bauen in luna_werkzeug.jfs (start=0, teile=1,
+// gelenk_NAME=WERT, zustand=beschaedigt).
+let dw = import("luna_werkzeug.jfs")
+let om = import("leleka_100_material.jfs")
+let M = import("leleka_100_masse.jfs")
+let te = import("leleka_100_teile.jfs")
+let wr = import("leleka_100_wrack.jfs")
+
+om.all()
+dw.bauen(M, te, wr.wrack, "Leleka-100")
+dw.kameras(M, M.SPANNWEITE, [
+  ["bug", [0.48, 0.76, 1.05], [0.0, 0.70, 0.32], 32],
+  ["ruecken", [-0.62, 1.12, 0.62], [0.0, 0.68, 0.0], 36],
+  ["leitwerk", [0.62, 0.92, -1.20], [0.0, 0.60, -0.48], 34],
+  ["ende", [1.42, 0.98, 0.62], [0.78, 0.70, -0.03], 34],
+  ["schlitten", [0.62, 0.42, 0.55], [0.0, 0.50, 0.0], 36],
+  ["schiene", [1.35, 0.95, 2.05], [0.05, 0.42, 0.75], 42],
+  ["ausloeser", [1.05, 0.62, -1.45], [0.10, 0.22, -0.72], 40],
+])

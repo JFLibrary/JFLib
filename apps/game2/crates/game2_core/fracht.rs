@@ -10,7 +10,7 @@ use physics::{Iso, Quat, RigidBody, Shape, Simulation, Vec3};
 use crate::bauart::{Art, Bauart};
 use crate::gefecht::Gefecht;
 use crate::panzer::{Panzer, VORN};
-use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_HALS, EBENE_LADUNG, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_SPERRE_2, EBENE_SPERRE_3, EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_HALS, EBENE_LADUNG, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_SPERRE_2, EBENE_SPERRE_3, EBENE_SPERRE_4, EBENE_SPERRE_5, EBENE_SPERRE_6, EBENE_TUER, EBENE_WELT};
 
 /// a second ramp, at the nose: its joint, its hinge (z), its measures and stops as the tail's
 #[derive(Clone, Debug, PartialEq)]
@@ -40,9 +40,14 @@ pub struct Laderaum {
     /// that much less for every metre its high end sticks out aft of its middle: the tail's roof falls towards the back, and the load tips only
     /// once its middle is over the edge
     pub abfall: f64,
+    /// half the open tail's width where the ramp's edge lies in the air, and how much less it is for every metre a load's aft end sticks out behind its
+    /// middle: a tail that narrows is too tight for what is long and wide (None: it is as wide as the hold)
+    pub oeffnung: Option<[f64; 2]>,
     pub decke: f64,
     /// the ramp: how far it points up when closed, how far it turns down, half its length, half its thickness
     rampe: [f64; 4],
+    /// how much of that length are plates folded in on the ramp in the air: the edge a load leaves over is that much nearer
+    spitze: f64,
     /// what does not move: the floor, the roof, the cockpit's wall, both sides with the gaps of the doors (middle, half size)
     fest: [(Vec3, Vec3); 7],
     /// the tail's underside over and behind the ramp, only for the camera of whoever drives up: it does not go into the tail
@@ -78,8 +83,10 @@ pub const A400M: Laderaum = Laderaum {
     hoch: 3.78,
     hoch_abwurf: 3.78,
     abfall: 0.0,
+    oeffnung: None,
     decke: 5.32,
     rampe: [22.0, 36.0, 3.0, 0.07],
+    spitze: 0.0,
     fest: [
         (Vec3::new(0.0, 1.50 - 0.33, 1.15), Vec3::new(2.62, 0.33, 8.85)),
         (Vec3::new(0.0, 5.85, 1.15), Vec3::new(2.62, 0.49, 8.85)),
@@ -113,8 +120,10 @@ pub const C160: Laderaum = Laderaum {
     hoch: 2.95,
     hoch_abwurf: 2.95,
     abfall: 0.0,
+    oeffnung: Some([1.5956, 0.141]),
     decke: 4.16,
     rampe: [14.0, 29.9, 2.1, 0.06],
+    spitze: 0.0,
     fest: [
         (Vec3::new(0.0, 1.20 - 0.21, 0.91), Vec3::new(2.02, 0.21, 6.81)),
         (Vec3::new(0.0, 4.62, 0.91), Vec3::new(2.02, 0.42, 6.81)),
@@ -138,6 +147,127 @@ pub const C160: Laderaum = Laderaum {
     gespann: false,
 };
 
+/// 12.3 m long, 3.0 m wide, 2.74 m high, 19 t: light vehicles, two behind one another
+pub const C130J: Laderaum = Laderaum {
+    boden: 1.04,
+    heck: -5.05,
+    schott: 7.25,
+    breite: 1.50,
+    nutzlast: 19_000.0,
+    hoch: 2.74,
+    hoch_abwurf: 2.74,
+    abfall: 0.0,
+    oeffnung: None,
+    decke: 3.90,
+    rampe: [15.5, 34.2, 1.55, 0.06],
+    spitze: 0.0,
+    fest: [
+        (Vec3::new(0.0, 1.04 - 0.20, 1.16), Vec3::new(2.02, 0.20, 6.21)),
+        (Vec3::new(0.0, 4.36, 1.16), Vec3::new(2.02, 0.42, 6.21)),
+        (Vec3::new(0.0, 2.90, 7.25 + 2.6), Vec3::new(1.95, 2.10, 2.6)),
+        (Vec3::new(-1.785, 2.50, 1.865), Vec3::new(0.25, 1.50, 5.505)),
+        (Vec3::new(-1.785, 2.50, -4.865), Vec3::new(0.25, 1.50, 0.185)),
+        (Vec3::new(1.785, 2.50, 1.865), Vec3::new(0.25, 1.50, 5.505)),
+        (Vec3::new(1.785, 2.50, -4.865), Vec3::new(0.25, 1.50, 0.185)),
+    ],
+    himmel: &[],
+    stopp: [(Vec3::new(0.0, 2.42, -5.05), Vec3::new(1.50, 1.46, 0.10)), (Vec3::new(0.0, 1.45, -8.07), Vec3::new(1.50, 1.45, 0.12))],
+    fuss: -7.99,
+    am_heck: [-12.8, -2.3],
+    dahinter: -16.8,
+    blick: 2.15,
+    // (a HMMWV with its gun, 2.63 m high, tips sooner this way: 0.17 m under the tail; slower still, and it is safe only from 100 m up)
+    rollt: 4.0,
+    sperre: EBENE_SPERRE_4,
+    gesichert: "Fahrzeug in der C-130J gesichert.",
+    gelenk: "rampe",
+    bug: None,
+    gespann: false,
+};
+
+/// 11.5 m long, 2.4 m wide, 1.85 m high, 5.5 t: every vehicle there is stands taller, one walks in
+pub const AN26: Laderaum = Laderaum {
+    boden: 1.40,
+    heck: -5.90,
+    schott: 5.60,
+    breite: 1.20,
+    nutzlast: 5_500.0,
+    hoch: 1.85,
+    hoch_abwurf: 0.85,
+    abfall: 0.0,
+    oeffnung: None,
+    decke: 3.25,
+    rampe: [16.4, 40.3, 1.665, 0.06],
+    spitze: 0.0,
+    fest: [
+        (Vec3::new(0.0, 1.40 - 0.19, -0.09), Vec3::new(1.46, 0.19, 5.81)),
+        (Vec3::new(0.0, 3.68, -0.09), Vec3::new(1.46, 0.42, 5.81)),
+        (Vec3::new(0.0, 2.38, 5.60 + 1.85), Vec3::new(1.40, 1.36, 1.85)),
+        (Vec3::new(-1.36, 2.22, 0.70), Vec3::new(0.13, 1.18, 5.02)),
+        (Vec3::new(-1.36, 2.22, -5.54), Vec3::new(0.13, 1.18, 0.36)),
+        (Vec3::new(1.36, 2.22, 0.70), Vec3::new(0.13, 1.18, 5.02)),
+        (Vec3::new(1.36, 2.22, -5.54), Vec3::new(0.13, 1.18, 0.36)),
+    ],
+    himmel: &[],
+    stopp: [(Vec3::new(0.0, 2.27, -5.90), Vec3::new(1.20, 1.03, 0.10)), (Vec3::new(0.0, 1.45, -9.02), Vec3::new(1.20, 1.45, 0.12))],
+    fuss: -8.94,
+    am_heck: [-13.0, -3.1],
+    dahinter: -14.25,
+    blick: 1.45,
+    rollt: 5.8,
+    sperre: EBENE_SPERRE_5,
+    gesichert: "Fahrzeug in der An-26 gesichert.",
+    gelenk: "rampe",
+    bug: None,
+    gespann: false,
+};
+
+/// 20 m long, 3.45 m wide, 3.40 m high, 47 t; the ramp of 4 m with plates of 3.4 m.  Its door hangs low over the ramp: what is higher than a Wolf
+/// stays aboard in the air
+pub const IL_76MD: Laderaum = Laderaum {
+    boden: 2.05,
+    heck: -8.90,
+    schott: 11.0,
+    breite: 1.725,
+    nutzlast: 47_000.0,
+    hoch: 3.30,
+    hoch_abwurf: 2.45,
+    abfall: 0.0,
+    oeffnung: None,
+    decke: 5.45,
+    rampe: [14.79, 30.75, 3.7, 0.07],
+    spitze: 3.4,
+    fest: [
+        (Vec3::new(0.0, 2.05 - 0.35, 1.05), Vec3::new(2.35, 0.35, 9.95)),
+        (Vec3::new(0.0, 5.90, 1.05), Vec3::new(2.35, 0.45, 9.95)),
+        (Vec3::new(0.0, 3.45, 11.0 + 3.5), Vec3::new(2.2, 2.35, 3.5)),
+        // (the gaps of the side doors: z 8.65 to 9.65)
+        (Vec3::new(-2.06, 3.75, -0.125), Vec3::new(0.32, 2.05, 8.775)),
+        (Vec3::new(-2.06, 3.75, 10.325), Vec3::new(0.32, 2.05, 0.675)),
+        (Vec3::new(2.06, 3.75, -0.125), Vec3::new(0.32, 2.05, 8.775)),
+        (Vec3::new(2.06, 3.75, 10.325), Vec3::new(0.32, 2.05, 0.675)),
+    ],
+    // (the lower edges with the doors open)
+    himmel: &[
+        (Vec3::new(0.0, 5.65, -10.7), Vec3::new(2.2, 0.40, 1.8)),
+        (Vec3::new(0.0, 5.16, -14.2), Vec3::new(1.7, 0.40, 1.7)),
+        (Vec3::new(0.0, 4.94, -17.6), Vec3::new(1.5, 0.60, 1.7)),
+        (Vec3::new(0.0, 5.02, -20.95), Vec3::new(1.3, 0.80, 1.65)),
+        (Vec3::new(0.0, 4.80, -24.0), Vec3::new(1.1, 0.95, 1.4)),
+    ],
+    stopp: [(Vec3::new(0.0, 3.75, -8.90), Vec3::new(1.725, 1.70, 0.10)), (Vec3::new(0.0, 1.70, -16.05), Vec3::new(1.725, 1.60, 0.12))],
+    fuss: -15.95,
+    am_heck: [-22.0, -8.4],
+    dahinter: -24.0,
+    blick: 2.8,
+    rollt: 5.0,
+    sperre: EBENE_SPERRE_6,
+    gesichert: "Fahrzeug in der Il-76 gesichert.",
+    gelenk: "rampe",
+    bug: None,
+    gespann: false,
+};
+
 /// 37 m long, 5.8 m wide, 4.1 m high, 127 t: two rows of cars, one of tanks; in at the tail, out at the nose.  Everything here is as it lies when
 /// the plane kneels: the ground is at y = 1.15 of its frame.
 pub const C5: Laderaum = Laderaum {
@@ -149,8 +279,10 @@ pub const C5: Laderaum = Laderaum {
     hoch: 4.05,
     hoch_abwurf: 3.60,
     abfall: 0.052,
+    oeffnung: None,
     decke: 6.65,
     rampe: [12.4, 23.9, 3.5, 0.07],
+    spitze: 0.0,
     fest: [
         (Vec3::new(0.0, 2.55 - 0.35, 2.5), Vec3::new(3.2, 0.35, 18.5)),
         (Vec3::new(0.0, 7.10, 2.5), Vec3::new(3.2, 0.45, 18.5)),
@@ -212,11 +344,14 @@ pub fn hoehe(b: &Bauart) -> f64 {
 }
 
 impl Laderaum {
-    /// does it leave in the air without scraping the open tail: its hull and its turret, each as high as it is at its aft end
+    /// does it leave in the air without scraping the open tail: its hull and its turret, each as high as it is at its aft end,
+    /// and as wide as its hull is there
     pub fn faellt_frei(&self, b: &Bauart) -> bool {
         let rumpf = (b.mitte.y + b.halb.y, b.halb.z);
         let turm = (b.dach + b.turm_mitte.y + b.turm_halb.y, b.mitte.z - (b.turm_z + b.turm_mitte.z - b.turm_halb.z));
+        let breit = b.halb.x + LUFT_SEITE + 0.03;
         [rumpf, turm].into_iter().all(|(hoch, hinten)| hoch <= self.hoch_abwurf - self.abfall * hinten.max(0.0))
+            && self.oeffnung.is_none_or(|[weit, enger]| breit <= weit - enger * (b.halb.z - b.mitte.z))
     }
 
     /// what keeps a vehicle out, `drin` kg being in there (None: it goes in)
@@ -241,7 +376,7 @@ impl Laderaum {
     /// in the air: at which share of its way the ramp lies level with the floor, where its edge is then (z)
     pub fn im_flug(&self) -> (f64, f64) {
         let [zu, weg, lang, _] = self.rampe;
-        (zu / weg, self.heck - 2.0 * lang)
+        (zu / weg, self.heck - 2.0 * lang + self.spitze)
     }
 
     pub fn passt(&self, b: &Bauart) -> bool {

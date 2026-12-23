@@ -1,0 +1,37 @@
+// (Munster) Die Pistole Fort-17: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.
+// Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Griffs (in ihm steckt das Magazin).
+let NAME = "Fort-17"
+let ART = "Pistole"
+let KALIBER = "9 × 19 mm"
+let LAENGE = 0.180                // m
+let MASSE = 0.68                  // kg, mit leerem Magazin
+let MAGAZIN = 13
+let FEUER = ["sicher", "einzel"]
+let SICHERUNG = [0, 30]           // der Hebel hinten: oben gesichert, nach unten feuerbereit
+let KADENZ = 300                  // nur Einzelfeuer: so viele Schuss je Minute höchstens
+let V0 = 330
+let NACHLADEN = [1.7, 2.2]
+let VORRAT = 2                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 2.0                // mrad: so weit streut die Waffe selbst, eingespannt
+let OHNE_SCHAFT = true            // sie liegt nicht an der Schulter: beide Hände halten sie mit gestreckten Armen vor dem Auge
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 15
+let HAND_L = [0.026, -0.042, 0.050]  // die linke Hand liegt links vorn um die Finger der rechten, unter dem Abzugsbügel
+let SCHULTER = [0.0, 0.025, -0.0400]  // (keine Schulterstütze: die Rückseite des Schlittens)
+let MUENDUNG = [0.0, 0.025, 0.125]
+let AUSWURF = [-0.0105, 0.0350, 0.043]
+let AUSWURF_RICHTUNG = [-0.70, 0.70, -0.15]
+let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.0445, -0.450], ziel: [0.0, 0.0445, 0.112], vergroesserung: 1.0}]
+let HALTEN = [-0.095, -0.133, 0.400]
+
+// ---- was sich bewegt (WAFFE.md): verschluss ist der Schlitten (mit den Visieren), fang der Schlittenfang links
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.025, 0.0], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.030, tempo: 0.6, tief: 0.20},
+  {name: "fang", an: "waffe", ort: [0.0138, 0.0062, 0.041], achse: [1, 0, 0], art: "dreh", von: 0, bis: 8, tempo: 120, tief: 0.012},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.0030, 0.042], achse: [1, 0, 0], art: "dreh", von: 0, bis: 16, tempo: 200, tief: 0.012},
+  {name: "schlagstueck", an: "waffe", ort: [0.0, 0.0105, -0.033], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 45, tempo: 600, tief: 0.012},
+  {name: "sicherung", an: "waffe", ort: [0.0138, 0.0056, -0.024], achse: [1, 0, 0], art: "dreh", von: 0, bis: 30, tempo: 400, tief: 0.012},
+  {name: "magazin", an: "waffe", ort: [0.0, -0.0800, -0.0290], achse: [0, -0.96593, -0.25882], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.09},
+]

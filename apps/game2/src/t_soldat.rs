@@ -1,7 +1,8 @@
 // t_soldat -- (military wave 2) game2 --test soldat: the soldier on the training area, without a window
 //
-//   tasten      Shift runs in the town and on the training area, Ctrl crouches there and does nothing in the town (app.rs lauf_tasten; the
-//               window's keys with Ctrl and Shift held, and Ctrl+Q: tests/munster/tasten.uis)
+//   tasten      Shift runs in the town and on the training area, Ctrl crouches there and does nothing in the town; the key that says Z lies
+//               down on a German, a US and a French keyboard (app.rs lauf_tasten, liege_taste; the window's keys
+//               with Ctrl and Shift held, and Ctrl+Q: tests/munster/tasten.uis)
 //   stadt       in the town crouching and Z do nothing: the same bits with them as without, standing, the head where it was
 //   hoehen      each stance's collision and head (the camera's pivot): standing, crouched, lying, and back
 //   wechsel     lying down and getting up take their time and nothing walks meanwhile; crouching is held: let go, it stands up
@@ -68,6 +69,23 @@ fn tasten(c: &mut Ctx) {
     ] {
         let ist = crate::app::lauf_tasten(heide, umschalt, strg);
         c.check(ist == soll, || format!("Platz {heide}, Umschalt {umschalt}, Strg {strg}: laufen, ducken {ist:?} statt {soll:?}"));
+    }
+    // (the key's place, its character: with Ctrl held the same, with Shift or Caps Lock the capital)
+    for (was, code, ch, soll) in [
+        ("US Z", plat::KC_Z, 'z', true),
+        ("US Umschalt+Z", plat::KC_Z, 'Z', true),
+        ("US Y", plat::KC_Y, 'y', false),
+        ("deutsch Z", plat::KC_Y, 'z', true),
+        ("deutsch Umschalt+Z", plat::KC_Y, 'Z', true),
+        ("deutsch Y", plat::KC_Z, 'y', false),
+        ("deutsch Umschalt+Y", plat::KC_Z, 'Y', false),
+        ("französisch W", plat::KC_Z, 'w', true),
+        ("französisch Z (vorwärts)", plat::KC_W, 'z', false),
+        ("russisch", plat::KC_Z, 'я', true),
+        ("ohne Zeichen, der Ort Z", plat::KC_Z, '\0', true),
+        ("ohne Zeichen, der Ort Y", plat::KC_Y, '\0', false),
+    ] {
+        c.check(crate::app::liege_taste(code, ch as u32) == soll, || format!("{was}: legt sich hin statt {soll}"));
     }
 }
 
@@ -389,7 +407,7 @@ pub(crate) fn skelett() -> anim::Skeleton {
 }
 
 /// the weapons' scripts, for their shape (in the order of soldat::WAFFEN)
-const GESTALTEN: [&str; 19] = [
+const GESTALTEN: [&str; 58] = [
     include_str!("../content/waffen/g95.jfs"),
     include_str!("../content/waffen/g36.jfs"),
     include_str!("../content/waffen/m4a1.jfs"),
@@ -409,6 +427,45 @@ const GESTALTEN: [&str; 19] = [
     include_str!("../content/waffen/rgw_90.jfs"),
     include_str!("../content/waffen/rpg_29.jfs"),
     include_str!("../content/waffen/9k338_igla_s.jfs"),
+    include_str!("../content/waffen/hk416_f.jfs"),
+    include_str!("../content/waffen/ak_74m.jfs"),
+    include_str!("../content/waffen/l85a3.jfs"),
+    include_str!("../content/waffen/hk416_f_sd.jfs"),
+    include_str!("../content/waffen/m4a1_sd.jfs"),
+    include_str!("../content/waffen/ak_12_sd.jfs"),
+    include_str!("../content/waffen/l85a3_sd.jfs"),
+    include_str!("../content/waffen/maljuk_sd.jfs"),
+    include_str!("../content/waffen/mk_18_cqbr.jfs"),
+    include_str!("../content/waffen/pp_2000.jfs"),
+    include_str!("../content/waffen/aks_74u.jfs"),
+    include_str!("../content/waffen/l22a2.jfs"),
+    include_str!("../content/waffen/hk416_f_c.jfs"),
+    include_str!("../content/waffen/m240b.jfs"),
+    include_str!("../content/waffen/pkm.jfs"),
+    include_str!("../content/waffen/l7a2_gpmg.jfs"),
+    include_str!("../content/waffen/mag_58.jfs"),
+    include_str!("../content/waffen/m110a1.jfs"),
+    include_str!("../content/waffen/swdm.jfs"),
+    include_str!("../content/waffen/uar_10.jfs"),
+    include_str!("../content/waffen/l129a1.jfs"),
+    include_str!("../content/waffen/scar_h_pr.jfs"),
+    include_str!("../content/waffen/saiga_12k.jfs"),
+    include_str!("../content/waffen/m17.jfs"),
+    include_str!("../content/waffen/mp_443_gratsch.jfs"),
+    include_str!("../content/waffen/fort_17.jfs"),
+    include_str!("../content/waffen/l131a1.jfs"),
+    include_str!("../content/waffen/glock_17_fr.jfs"),
+    include_str!("../content/waffen/m320_glm.jfs"),
+    include_str!("../content/waffen/l123a3.jfs"),
+    include_str!("../content/waffen/hk269_f.jfs"),
+    include_str!("../content/waffen/gp_34.jfs"),
+    include_str!("../content/waffen/gp_25.jfs"),
+    include_str!("../content/waffen/at4_cs.jfs"),
+    include_str!("../content/waffen/fgm_148_javelin.jfs"),
+    include_str!("../content/waffen/rpg_7w.jfs"),
+    include_str!("../content/waffen/nlaw.jfs"),
+    include_str!("../content/waffen/piorun.jfs"),
+    include_str!("../content/waffen/starstreak_hvm.jfs"),
 ];
 
 /// a weapon's script as a number: FNV-1a of its lines without comments (tools/soldat_posen.py: gestalt)
@@ -468,7 +525,7 @@ fn posen(c: &mut Ctx) {
             return;
         }
     };
-    c.check(h.clips.len() == 6 && h.posen.len() == WAFFEN.len() + 1 && h.posen.iter().all(|p| p.iter().all(|x| x.len() > 8)), || alloc::format!("{} Clips, {} Waffen", h.clips.len(), h.posen.len()));
+    c.check(h.clips.len() == 6 && h.posen.len() == WAFFEN.len() + 1 + game2_core::drohnenkiste::ARTEN.len() && h.posen.iter().all(|p| p.iter().all(|x| x.len() > 8)), || alloc::format!("{} Clips, {} Waffen", h.clips.len(), h.posen.len()));
     let waffen = match game2_core::handwaffen::Handwaffe::alle() {
         Ok(w) => w,
         Err(e) => {

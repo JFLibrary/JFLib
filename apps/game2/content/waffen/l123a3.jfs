@@ -1,0 +1,80 @@
+// (Munster) Der Granatwerfer L123A3 als Modell, für sich getragen: ein kantiges schwarzes Gehäuse, von dem ein durchbrochener Bügel über den Lauf
+// nach vorn zu dessen Zapfen reicht (der Lauf schwenkt zum Laden zur Seite), Griff, Handschutz und Schaft sandfarben; auf zwei kurzen Schienen
+// Klappvisier und Korn.  WAFFE.md und waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let rt = import("../fahrzeuge/rohr_teile.jfs")
+let gw = import("werfer40_teile.jfs")
+let M = import("l123a3_masse.jfs")
+
+pm.all()
+wm.all()
+rt.material()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let SAND = "waffe_sand_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let STAHL = "waffe_stahl"
+let DUNKEL = "panzer_dunkel"
+let o = {achse: M.MUENDUNG[1], r: 0.0238, z0: 0.0760, z1: M.MUENDUNG[2], breite: 0.0380}
+let G0 = {}
+for g in M.GELENKE { G0[g.name] = g.ort }
+let SCHIENE = 0.1035              // die Oberkante der beiden Schienen
+
+fn waffe() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  // ---- das Gehäuse: hinten schräg, vorn hoch, in einem Stück mit dem Bügel über dem Lauf, der zwischen zwei Fenstern Stege hat
+  add(ww.profil([[-0.0640, 0.0340], [-0.0640, 0.0720], [-0.0420, 0.0900], [0.0640, 0.0900], [0.0640, 0.0220], [0.0560, 0.0100], [0.0420, 0.0020], [-0.0320, 0.0000], [-0.0520, 0.0120]], o.breite, 0.0042), SCHWARZ, "gehaeuse")
+  add(ww.profil([[0.0600, 0.0785], [0.0600, 0.0945], [0.2400, 0.0945], [0.2520, 0.0880], [0.2520, 0.0785]], 0.0250, 0.0014, [], [[[0.0900, 0.0830], [0.1220, 0.0830], [0.1180, 0.0905], [0.0900, 0.0905]], [[0.1330, 0.0830], [0.1690, 0.0830], [0.1690, 0.0905], [0.1290, 0.0905]]]), SCHWARZ, "buegel oben")
+  add(ww.seiten(geom.merge(ww.flanke([[[-0.0520, 0.0400], [0.0140, 0.0400], [0.0240, 0.0480], [0.0240, 0.0760], [-0.0420, 0.0760], [-0.0520, 0.0680]]], 0.0184, 0.0022, 0.0012), ww.flanke([[[0.0360, 0.0280], [0.0590, 0.0280], [0.0590, 0.0820], [0.0360, 0.0820]]], 0.0184, 0.0030, 0.0012))), SCHWARZ, "praegung")
+  add(geom.merge(rt.rippen(0.0204, 1.0, 0.0480, 0.0700, -0.0420, -0.0060, 5), rt.rippen(-0.0204, -1.0, 0.0480, 0.0700, -0.0420, -0.0060, 5)), SCHWARZ, "rippen")
+  add(geom.merge([ww.bolzen(0.0032, 0.0380, p[1], p[0], 0.0014) for p in [[-0.0440, 0.0260], [0.0300, 0.0130], [0.0080, 0.0320], [0.0500, 0.0180]]] + [ww.bolzen(0.0028, 0.0428, p[1], p[0], 0.0012) for p in [[0.0475, 0.0360], [0.0475, 0.0740]]] + [ww.bolzen(0.0030, 0.0250, 0.0865, z, 0.0016) for z in [0.0790, 0.1255, 0.2240]]), STAHL, "bolzen")
+  t += gw.stossboden(o, 0.0560, 0.0738)
+  // der Riegel des Laufs: eine lange Taste links, oben am Gehäuse
+  add(geom.merge(ww.flanke([[[0.0200, 0.0560], [0.0340, 0.0520], [0.0560, 0.0520], [0.0560, 0.0620], [0.0340, 0.0640], [0.0200, 0.0620]]], 0.0208, 0.0034, 0.0012), ww.walze_x(0.0044, 0.0200, 0.0252, 0.0575, 0.0480, 12)), STAHL, "riegel")
+  // ---- zwei kurze Schienen: hinten fürs Klappvisier, vorn fürs Korn
+  add(geom.merge(ww.schiene(0.0060, 0.0900, SCHIENE - 0.0095), kiste(-0.0095, 0.0880, 0.0080, 0.0095, 0.0950, 0.0880), ww.schiene(0.2020, 0.2460, SCHIENE - 0.0095)), SCHWARZ, "schienen")
+  add(ww.seiten(kiste(0.0085, 0.0765, 0.2080, 0.0125, 0.0800, 0.2400).bevel(0.0010, 1)), STAHL, "gabel")
+  // ---- der Griff, sandfarben, mit Fuß; der weite Bügel um den Abzug
+  add(ww.griff([[0.0140, 0.0010], [0.0200, -0.0120], [0.0110, -0.0300], [0.0090, -0.0560], [0.0010, -0.0840], [-0.0060, -0.1010], [-0.0480, -0.0980], [-0.0540, -0.0860], [-0.0430, -0.0480], [-0.0360, -0.0180], [-0.0420, 0.0010]], 0.0320, 0.0060), "waffe_sand_griff", "griff")
+  add(gw.griffrippen(0.0320, -0.0240, -0.0130, -0.0800, -0.0270, 0.0300, 8), SAND, "griff rippen")
+  add(ww.profil([[-0.0020, -0.0960], [-0.0060, -0.1070], [-0.0480, -0.1040], [-0.0510, -0.0920]], 0.0336, 0.0022), SCHWARZ, "griff fuss")
+  add(ww.buegel([[0.0100, 0.0000], [0.0130, -0.0240], [0.0240, -0.0330], [0.0600, -0.0330], [0.0700, -0.0230], [0.0660, 0.0080], [0.0590, 0.0240]], 0.0140, 0.0048), SCHWARZ, "buegel")
+  // ---- hinten das Rohr, auf dem der Schaft läuft: der Kragen, unten die Rasten
+  add(geom.merge(ww.dreh([[0, -0.2600], [0.0105, -0.2600], [0.0120, -0.2585], [0.0120, -0.0760], [0.0165, -0.0720], [0.0165, -0.0600], [0, -0.0600]], G0.schaft[1], 20), kiste(-0.0045, 0.0400, -0.2540, 0.0045, 0.0460, -0.0780).bevel(0.0010, 1)), SCHWARZ, "schaftrohr")
+  add(geom.merge(geom.merge([ww.walze(0.0022, 0.0, 0.0010, 0, 8).rotate_x(90).move(0, 0.0402, -0.1000 - 0.0200 * i) for i in 0..3]), geom.sweep(profile.circle(0.0016, 7), [[0.0140, 0.0480, -0.0610], [0.0225, 0.0480, -0.0680], [0.0225, 0.0280, -0.0680], [0.0140, 0.0280, -0.0580]], false, 40)), STAHL, "oese")
+  return t + gw.visierfuss(SCHIENE, G0.visier[2]) + gw.korn(SCHIENE, M.VISIERE[0].ziel[2], M.VISIERE[0].ziel[1])
+}
+
+/// der Lauf im Bezug seines Zapfens, um ihn der sandfarbene Handschutz: unten kantig und gerippt, oben flach unter dem Bügel
+fn lauf() {
+  let t = gw.lauf(o, G0.lauf[2], 0.0800)
+  let quer = fn(a, z0, z1, fase) { return rt.quer([[0.0130, 0.0246], [-0.0130, 0.0246], [-0.0250 - a, 0.0150], [-0.0278 - a, 0.0000], [-0.0250 - a, -0.0170], [-0.0140, -0.0290 - a], [0.0140, -0.0290 - a], [0.0250 + a, -0.0170], [0.0278 + a, 0.0000], [0.0250 + a, 0.0150]], 0.0212, z0, z1, fase, 28).move(0, o.achse, 0) }
+  t.push(teil(quer(0.0, 0.1060, 0.2960, 0.0014), SAND, "lauf handschutz"))
+  t.push(teil(geom.merge([quer(0.0018, 0.1260 + 0.0250 * i, 0.1410 + 0.0250 * i, 0.0012) for i in 0..6]), SAND, "lauf handschutz rippen"))
+  t.push(teil(geom.merge(rt.band(o.r, 0.0980, 0.1050, 0.0022, 28), rt.band(o.r, 0.2970, 0.3040, 0.0022, 28)).move(0, o.achse, 0), SCHWARZ, "lauf schellen"))
+  return gw.versetzt(t, G0.lauf)
+}
+
+/// der Schaft auf dem Rohr: der Ursprung vorn an ihm auf der Achse des Rohrs; oben die Wange, unten schräg mit einem Durchbruch, hinten das Polster
+fn schaft() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schaft ${name}")) }
+  add(ww.profil([[-0.1600, 0.0380], [-0.1600, 0.0740], [-0.1720, 0.0790], [-0.3100, 0.0810], [-0.3100, -0.0400], [-0.2940, -0.0400], [-0.2260, 0.0280], [-0.1780, 0.0340]], 0.0380, 0.0055, [], [[[-0.2420, 0.0330], [-0.2960, 0.0330], [-0.2960, -0.0180], [-0.2900, -0.0200]]]), SAND, "koerper")
+  add(ww.seiten(ww.flanke([[[-0.1780, 0.0500], [-0.2960, 0.0500], [-0.2960, 0.0660], [-0.1780, 0.0640]]], 0.0182, 0.0022, 0.0010)), SAND, "feld")
+  add(geom.merge(kiste(-0.0080, 0.0290, -0.2000, 0.0080, 0.0370, -0.1700).bevel(0.0018, 1), ww.seiten(ww.walze_x(0.0060, 0.0186, 0.0214, 0.0580, -0.3020, 12))), SCHWARZ, "hebel")
+  add(geom.merge(ww.profil([[-0.3090, 0.0835], [-0.3090, -0.0430], [-0.3170, -0.0440], [-0.3220, 0.0180], [-0.3200, 0.0840]], 0.0410, 0.0030), geom.merge([kiste(-0.0165, -0.0280 + 0.0140 * i, -0.3226, 0.0165, -0.0230 + 0.0140 * i, -0.3170).bevel(0.0008, 1) for i in 0..7])), "panzer_gummi", "polster")
+  return gw.versetzt(t, G0.schaft)
+}
+
+fn gelenk(n) {
+  return n == "lauf" ? lauf() : n == "schaft" ? schaft() : n == "geschoss" ? gw.geschoss() : n == "visier" ? gw.visier(0.0560, 0.0322) : n == "abzug" ? gw.abzug() : gw.sicherung(o)
+}
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+bau.budget(12000)

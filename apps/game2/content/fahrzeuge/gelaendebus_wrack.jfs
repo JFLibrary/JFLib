@@ -1,0 +1,69 @@
+// (Munster) Die zwei Wracks des Geländebusses (zivil_wrack.jfs).  Beschädigt hängt die Fahrertür schief, ein Flügel der Seitentür steht offen und ein
+// Seitenfenster ist zerschossen; ausgebrannt stehen auch die Hecktüren offen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let ZW = import("zivil_wrack.jfs")
+let M = import("gelaendebus_masse.jfs")
+let F = import("gelaendebus_form.jfs")
+let ka = import("gelaendebus_karosse.jfs")
+let inn = import("gelaendebus_innen.jfs")
+let fw = import("gelaendebus_fahrwerk.jfs")
+let ge = import("gelaendebus_gelenke.jfs")
+let teil = ht.teil
+let K = F.K
+let H = M.INSASSEN
+
+fn _unten() {
+  let t = []
+  let add = fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) }
+  fw.unten(add)
+  inn.motor(add)
+  return t
+}
+/// die Karosserie ohne den linken Spiegel (ausgebrannt ohne beide): beschädigt mit einem Loch im hinteren Fenster links, das vordere voller Sprünge
+fn _teile(brand) {
+  let t = W.ohne(ka.teile(), ["wanne spiegel"])
+  if brand { return t }
+  ka.spiegel(fn(m, mat, name) { t.push(teil(m.mirror("x"), mat, "wanne ${name}")) })
+  t = W.ohne(t, ["wanne fenster l hinten scheibe"])
+  let p = fn(z0, z1) { return Z.versetzt([[z1, F.GURT], [z1, K.rinne(z1) + 0.002], [z0, K.rinne(z0) + 0.002], [z0, F.GURT]], [0.060, 0.064, 0.060, 0.048]) }
+  let h = p(F.ECKE_Z, -0.606)
+  let v = p(-0.606, 0.405)
+  t.push(teil(ZW.scheibe_loch(K.flanke, h, [-1.200, 1.640], [1.0, 1.0], 0.08, 0.20, 61, {tief: 0.004}), "zivil_scheibe", "wanne fenster scherben"))
+  t.push(teil(geom.merge(ZW.risse(K.flanke, h, [-1.200, 1.640], [1.0, 1.0], 65, 15, 0.7, 0.0035), ZW.risse(K.flanke, v, [-0.160, 1.600], [1.0, 1.0], 41, 13, 0.5, 0.0035)), "zivil_sprung", "wanne fenster spruenge"))
+  return t
+}
+/// das Innere; nach dem Brand stehen die Gestelle der vorderen Sitze auf den Radkästen
+fn _innen(brand) {
+  if !brand { return inn.teile() }
+  let t = W.ohne(inn.teile(), ["wanne motorhaube polster", "wanne hebel knauf", "wanne pappe", "wanne stirn innen", "wanne radkasten matte", "wanne feuerloescher"])
+  for k in [0, 1] {
+    t.push(teil(W.sitz(H[k], 0.430, inn.YV + 0.003, 0.54, 12, false)[0], W.STAHLB, "wanne gestell"))
+    t.push(teil(W.sitzfedern(H[k], 0.430), W.STAHLB, "wanne gestell federn"))
+  }
+  return t
+}
+/// (der linke Spiegel gehört hier zur Tür: neben ihr liegt er am Boden)
+fn _am_wagen(name) {
+  let t = ge.am_wagen(name)
+  if name == "tuer l" { ka.spiegel(fn(m, mat, n) { t.push(teil(m, mat, n)) }) }
+  return t
+}
+fn wrack(zustand) {
+  let brand = zustand != "beschaedigt"
+  // (die Matte ist verbrannt: Asche und Sitzgestelle stehen auf dem Blech)
+  let L = M.LADEFLAECHE
+  let N = {GELENKE: M.GELENKE, ANTENNEN: M.ANTENNEN, ACHSEN_Z: M.ACHSEN_Z, ROLLEN_ART: M.ROLLEN_ART, ROLLE_R: M.ROLLE_R, ROLLE_Y: M.ROLLE_Y, SPUR_JE: M.SPUR_JE, INSASSEN: H, LADEFLAECHE: {boden: brand ? L.boden - 0.013 : L.boden, von: L.von, bis: L.bis}}
+  // (der Rand der Türscheibe: zivil_wrack rückt ihn um 46 mm ein)
+  let f = Z.versetzt(Z.versetzt(F.FENSTER, F.FENSTER_B), -0.042)
+  return ZW.wrack(zustand, {M: N, K: K, lack: "gelaendebus", teile: fn() { return _teile(brand) }, innen: fn() { return _innen(brand) }, unten: _unten, antenne: ka.antenne, am_wagen: _am_wagen, laufrad: fw.laufrad, schwinge: fw.schwinge,
+    tueren: [{name: "tuer l", s: 1, b: 55.0, a: 38.0, glas: "scherben", fenster: f}, {name: "tuer r", s: -1, b: 0.0, a: 14.0, glas: "risse", fenster: f}],
+    andere: [{name: "seitentuer vorn", b: 48.0, a: 80.0}, {name: "seitentuer hinten", b: 0.0, a: 63.0}, {name: "hecktuer l", b: 0.0, a: 24.0}, {name: "hecktuer r", b: 0.0, a: 92.0}],
+    haube: "", felge: 0.211,
+    scheibe: [0.42, 0.50], treffer: [[1, 0.830, -0.280, 0.012], [1, 0.980, 0.120, 0.010], [1, 1.060, -0.820, 0.012], [-1, 1.060, 1.640, 0.012], [-1, 1.080, -0.900, 0.012]],
+    beulen: [[[0.72, 0.72, 2.08], 0.36, [-0.050, 0.010, -0.090]], [[-0.94, 0.90, -1.68], 0.34, [0.050, 0.0, 0.020]]],
+    ohne_b: [], ohne_a: ["wanne innenleuchte"], sitze: [[[0.350, H[2][1], H[2][2]], 0.900], [[0.0, H[4][1], H[4][2]], 1.240]], boden: brand ? F.BODEN - 0.007 : F.BODEN,
+    haengt: fn(m) { return m.rotate_x(0.9).rotate_z(-2.2).move(0, -0.030, 0) }, gesackt: fn(m) { return m.rotate_x(-0.3).rotate_z(0.4).move(0, -(M.ROLLE_R - 0.211), 0) }})
+}

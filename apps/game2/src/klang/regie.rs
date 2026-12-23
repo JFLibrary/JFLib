@@ -1081,6 +1081,11 @@ impl Regie {
                     }
                 }
                 DauerArt::Rotor { dreht, last, doppelt } => dazu(id, Art::Rotor { schlaege: dreht * if doppelt { 25.0 } else { 18.5 }, last }, ort, (0.34 + 0.26 * last) * dreht, inv(16.0, 1400.0), false, G, OFFEN),
+                // (a small drone: the larger the deeper, and from farther)
+                DauerArt::Drohne { dreht, last, gross } => {
+                    let ton = 620.0 / (1.0 + 2.2 * gross) * (0.55 + 0.45 * last) * dreht;
+                    dazu(id, Art::Drohne { ton, last }, ort, (0.09 + 0.10 * gross.min(1.5)) * dreht, inv(2.5 + 5.0 * gross, 110.0 + 520.0 * gross), false, G, OFFEN)
+                }
                 // (a jet is heard from very far)
                 DauerArt::Strahl { dreht, schub, nb } => dazu(id, Art::Strahl { dreht, schub, nb }, ort, (0.16 + 0.52 * schub + 0.34 * nb) * dreht.max(0.1), inv(26.0, 5200.0), false, G, OFFEN),
                 // (the story) the arrival's train: near enough to hear its steam

@@ -141,7 +141,7 @@ fn text(s: &Spiel) -> String {
     s.meldung.as_ref().map(|m| m.text.clone()).unwrap_or_default()
 }
 
-fn stand(s: &Spiel) -> Kranstand {
+pub(crate) fn stand(s: &Spiel) -> Kranstand {
     s.gefecht.as_ref().and_then(|g| g.kranstand(&s.sim, g.mein)).unwrap_or_else(|| unreachable!())
 }
 
@@ -186,7 +186,7 @@ pub(crate) fn uebungslast(s: &Spiel) -> Option<usize> {
 }
 
 /// the levers until the crane stands so: turned towards a place, at this angle, its hook over the place.  false: it did not get there
-fn hin(s: &mut Spiel, ziel: Vec3, winkel: f64) -> bool {
+pub(crate) fn hin(s: &mut Spiel, ziel: Vec3, winkel: f64) -> bool {
     let mut steht = 0;
     for _ in 0..60 * 150 {
         let l = lage(s);
@@ -260,7 +260,7 @@ pub(crate) fn aufnehmen(s: &mut Spiel, ziel: Vec3, winkel: f64, hoch: f64) -> Re
 }
 
 /// down, until it stands, and off the hook
-fn absetzen(s: &mut Spiel) -> Result<(), String> {
+pub(crate) fn absetzen(s: &mut Spiel) -> Result<(), String> {
     let mut n = 0;
     while stand(s).last.is_some_and(|l| l.1) && n < 60 * 90 {
         s.tick(&Eingabe { sinken: true, ..RUHE });
@@ -713,7 +713,7 @@ fn platz(c: &mut Ctx) -> Result<(), String> {
     s.panzer_aussteigen();
     s.panzer_zuruecksetzen();
     lauf(&mut s, 60, &RUHE);
-    let offen = s.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.offen && p.bau.ladeflaeche.is_some()).count();
+    let offen = s.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.offen && p.bau.lkwbett.is_some()).count();
     let da = s.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.offen_da).count();
     c.check(da > 0 && offen >= da, || format!("nach dem Zurücksetzen sind {offen} von {da} Lkw offen"));
     for u in &UEBUNGEN {
@@ -754,7 +754,7 @@ fn bilder_von(st: &mut crate::bilder::Studio, foto: &mut crate::t_anhaenger::Fot
     // (what stands nearest: the lorry with the open bed, the light car)
     let da = ort(&st.s, kran).pos;
     let naechst = |s: &Spiel, f: &dyn Fn(&Panzer) -> bool| s.gefecht.as_ref().and_then(|g| (0..g.panzer.len()).filter(|&i| i != kran && f(&g.panzer[i])).min_by(|&a, &b| (ort(s, a).pos - da).length().total_cmp(&(ort(s, b).pos - da).length())));
-    let lkw = naechst(&st.s, &|p| p.bau.ladeflaeche.is_some() && p.offen).ok_or("kein offener Lkw")?;
+    let lkw = naechst(&st.s, &|p| p.bau.lkwbett.is_some() && p.offen).ok_or("kein offener Lkw")?;
     let auto = naechst(&st.s, &|p| p.bau.art == Art::Vbl).filter(|&i| (ort(&st.s, i).pos - da).length() < 16.0);
     let mut schlecht = 0;
     let mut sitz = |st: &mut crate::bilder::Studio, k: &str| -> Result<(), String> {

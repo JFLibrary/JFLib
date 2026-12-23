@@ -13,12 +13,12 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::munster::{self, Brand, Brocken, Fall, Gelaende, FURT, HOF, PAD, PADS, PFLANZEN, RASTER, STRASSE_B};
+use game2_core::munster::{self, Brand, Brocken, Fall, Gelaende, HOF, PAD, PADS, PFLANZEN, RASTER, STRASSE_B};
 use game2_core::spiel::{Spiel, DT};
 use physics::math::{clamp, sincos, sqrt};
 use physics::{Iso, Quat, Vec3};
 use render3d::impostor::{bake, ImpostorPart};
-use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, TextureData, Transform};
+use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, TextureData};
 
 use crate::fuhrpark::{transform, Gruppierung, Lader, Modell, Vorrat};
 use crate::kraut::{self, Maske};
@@ -35,18 +35,25 @@ pub struct Stand {
     pub braende: Vec<Brand>,
     /// pallets, boxes, drums (bild_ladung.rs)
     pub ladung: Vec<crate::bild_ladung::Lage>,
+    /// which of them the player has in his hands
+    pub traegt: Option<usize>,
+    /// the small drones that are set up, their open boxes (bild_drohnen.rs)
+    pub drohnen: Vec<crate::bild_ladung::Lage>,
     /// hand grenades on their way (wurf.rs)
     pub wuerfe: Vec<crate::bild_ladung::Lage>,
     /// the infantry's range (bild_schiessbahn.rs)
     pub schiessbahn: crate::bild_schiessbahn::Stand,
     /// the practice mines, the clearing lines (bild_raeumen.rs)
     pub raeumen: crate::bild_raeumen::Stand,
+    /// (water) what stirs it, the tick
+    pub wasser: crate::bild_wasser::Stand,
+    pub takt: u64,
 }
 
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s) }
+        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone(), ladung: crate::bild_ladung::stand(s), traegt: s.drohnen.traegt, drohnen: crate::bild_drohnen::stand(s), wuerfe: crate::bild_ladung::wuerfe(s), schiessbahn: crate::bild_schiessbahn::Stand::von(s), raeumen: crate::bild_raeumen::Stand::von(s), wasser: crate::bild_wasser::Stand::von(s), takt: s.takt }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
@@ -56,6 +63,7 @@ impl Stand {
         }
         crate::bild_ladung::zwischen(&a.ladung, &mut out.ladung, k);
         crate::bild_ladung::zwischen(&a.wuerfe, &mut out.wuerfe, k);
+        crate::bild_ladung::zwischen(&a.drohnen, &mut out.drohnen, k);
         out.schiessbahn = crate::bild_schiessbahn::Stand::zwischen(&a.schiessbahn, &b.schiessbahn, k);
         crate::bild_raeumen::Stand::zwischen(&a.raeumen, &mut out.raeumen, k);
         // (a clod a part of a tick back on its way)
@@ -126,8 +134,12 @@ pub struct Teile {
     krater: crate::bild_krater::Krater,
     ladung: crate::bild_ladung::Teile,
     wuerfe: crate::bild_ladung::Teile,
+    drohnen: crate::bild_ladung::Teile,
     schiessbahn: crate::bild_schiessbahn::Teile,
     raeumen: crate::bild_raeumen::Teile,
+    /// (water) and the tick of the last picture
+    wasser: crate::bild_wasser::Teile,
+    takt: u64,
 }
 
 fn fehler(x: gpu::GpuError) -> String {
@@ -188,6 +200,27 @@ struct Holer<'a> {
 impl Holer<'_> {
     fn gruppen(&mut self, name: &str, gruppen: &'static [&'static str]) -> Result<Option<Vec<Netz>>, String> {
         self.gruppen_getoent(name, gruppen, &|_| [1.0; 3])
+    }
+
+    /// a model cut into `n` pieces: which one a part belongs to is told by its name
+    fn stuecke(&mut self, name: &str, n: usize, wohin: impl Fn(&str) -> usize + Send + Sync + 'static) -> Result<Option<Vec<Netz>>, String> {
+        let voll = format!("munster_{name}");
+        if !self.welt.hat_munster(&voll) {
+            return Ok(None);
+        }
+        let g: Gruppierung = Arc::new(move |t: &str| Some(format!("{}", wohin(t))));
+        let mut l = Lader::neu(vec![(self.welt.munster_ordner(&voll), Some(g))]);
+        let Some(f) = l.naechstes()? else { return Ok(None) };
+        crate::fuhrpark::platz(self.r, 1, 1).map_err(|x| format!("{voll}: {x}"))?;
+        let m = Modell::neu(self.r, &mut self.v, &f)?;
+        let mut out = vec![Netz::new(); n];
+        for x in &m.gruppen {
+            let Some(k) = x.name.parse::<usize>().ok().filter(|k| *k < n) else { continue };
+            for &(mesh, s) in &x.teile {
+                out[k].push((mesh, self.v.stoff(self.r, &f.doc.materials[s], [1.0; 3]).map_err(fehler)?));
+            }
+        }
+        Ok(Some(out))
     }
 
     /// the same with a colour on each material (by its name)
@@ -407,6 +440,11 @@ fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads:
             lege(p, uv, ix, ort)?;
         }
     }
+    // (water: the paved bank, its ramps, the places before the ditch's crossings)
+    for q in game2_core::fluss::platten() {
+        let (p, uv, ix, ort) = crate::bild_wasser::platte(g, q);
+        lege(p, uv, ix, ort)?;
+    }
     let mut platte = |x0: f64, z0: f64, x1: f64, z1: f64| {
         let ort = Vec3::new(0.5 * (x0 + x1), 0.0, 0.5 * (z0 + z1));
         let y = g.hoehe(ort.x, ort.z) as f32;
@@ -503,20 +541,10 @@ impl Teile {
                 stelle(s, &n[0], &Iso::at(g.ort(p[0], p[1]) - Vec3::new(0.0, munster::PLATTE, 0.0)), 1.0)?;
             }
         }
-        // ---- the pool
-        let mut m = Material::color(0.030, 0.034, 0.024);
-        (m.base_color[3], m.roughness, m.metallic) = (0.80, 0.07, 0.0);
-        let mut wd = MaterialDesc::new(m);
-        wd.blend = true;
-        let wasser = h.r.add_material_desc(&wd).map_err(fehler)?;
-        let (mut p, mut ix) = (vec![[0.0f32; 3]], Vec::new());
-        for i in 0..48u32 {
-            let (sn, cs) = sincos(i as f64 * core::f64::consts::TAU / 48.0);
-            p.push([(1.12 * FURT[2] * cs) as f32, 0.0, (1.12 * FURT[3] * sn) as f32]);
-            ix.extend([0, 1 + (i + 1) % 48, 1 + i]);
-        }
-        let mesh = h.r.add_mesh(&MeshData { positions: &p, normals: &vec![[0.0, 1.0, 0.0]; 49], uvs: &vec![[0.0; 2]; 49], indices: &ix }).map_err(fehler)?;
-        s.add(Instance { mesh, material: wasser, transform: Transform::at([FURT[0], munster::wasserspiegel(), FURT[1]]) }).map_err(fehler)?;
+        // ---- (water) the river, the ditch and the pool
+        s.set_water(Some(&crate::bild_wasser::karte(g, q.class))).map_err(fehler)?;
+        zeit("Wasser");
+        // ---- the far shadows
         // (what throws its shadow as far as one sees: the woods, the houses; the ground does by itself.  The land is drawn with fewer
         // points far away, its shadows' maps then say a little less than the ground does: FarShadows::bias)
         let [tief, hoch] = g.tiefste_hoechste();
@@ -549,6 +577,10 @@ impl Teile {
         let mut haeuser: Vec<(String, Netz)> = Vec::new();
         let mut bahn = 0;
         for b in &g.bauten {
+            // (the drones fly: bild_drohnen.rs)
+            if b.art.starts_with("drohne") {
+                continue;
+            }
             let mut name = String::from(b.art);
             if b.art == "bahnschild" {
                 bahn += 1;
@@ -633,6 +665,34 @@ impl Teile {
             });
         }
         let wuerfe = crate::bild_ladung::Teile::neu(arten);
+        let mut arten = Vec::new();
+        let modelle = game2_core::drohnenflug::Modell::alle()?;
+        let mut fliegt = Vec::new();
+        for (a, m) in game2_core::drohnenflug::ARTEN.iter().zip(&modelle) {
+            // (the stand, the drone, each joint that moves)
+            let n = 2 + m.bewegte().count();
+            let mut st = match h.stuecke(a.bau, n, crate::bild_drohnen::wohin(m))? {
+                Some(st) => st,
+                None => {
+                    let mut st = vec![Netz::new(); n];
+                    st[0] = crate::bild_ladung::ersatz(h.r, Vec3::new(0.4, 0.2, 0.3)).map_err(fehler)?;
+                    st
+                }
+            };
+            for &(mesh, _) in st.iter().take(2).flatten() {
+                h.r.set_far_caster(mesh, true).map_err(fehler)?;
+            }
+            fliegt.extend(st.drain(1..));
+            arten.append(&mut st);
+        }
+        for n in crate::bild_drohnen::kisten() {
+            arten.push(match h.gruppen(&n, &[])? {
+                Some(mut g) => g.remove(0),
+                None => crate::bild_ladung::ersatz(h.r, Vec3::new(0.4, 0.2, 0.3)).map_err(fehler)?,
+            });
+        }
+        arten.append(&mut fliegt);
+        let drohnen = crate::bild_ladung::Teile::neu(arten);
         let mine = h.gruppen("raeummine", &[])?.map(|mut g| g.remove(0));
         let raeumen = crate::bild_raeumen::Teile::neu(h.r, mine).map_err(fehler)?;
         let spur = game2_core::bauart::Bauart::alle()?.iter().map(|b| [b.spur, 0.5 * b.breite]).collect();
@@ -645,7 +705,7 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung, wuerfe, schiessbahn, raeumen })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater, ladung, wuerfe, drohnen, schiessbahn, raeumen, wasser: Default::default(), takt: 0 })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -704,8 +764,11 @@ impl Teile {
         self.weite.setzen(s, auge)?;
         self.ladung.setzen(s, &st.ladung)?;
         self.wuerfe.setzen(s, &st.wuerfe)?;
+        self.drohnen.setzen(s, &st.drohnen)?;
         self.schiessbahn.setzen(r, s, &st.schiessbahn)?;
         self.raeumen.setzen(s, &st.raeumen)?;
+        self.wasser.setzen(s, &st.wasser, st.takt, self.takt)?;
+        self.takt = st.takt;
         // ---- the earth that was moved: the ground there anew, nothing grows on it, a black place on it is laid again
         if st.erde.stand != self.quelle.1.stand {
             let alt = if st.erde.stand < self.quelle.1.stand { 0 } else { self.quelle.1.stand };
@@ -836,6 +899,17 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
     (a.layers, a.from, a.to) = ([1.0, 0.0, 0.0, 0.0], 0.10, 0.45);
     (a.size, a.sway, a.foot, a.soft) = ([0.55, 1.1], 0.12, 0.6, 0.5);
     (a.tints, a.through, a.ground, a.seed) = ([[0.36, 0.14, 0.24], [0.52, 0.24, 0.36]], 0.35, 0.9, 61);
+    out.push(a);
+    // ((water) reeds: in stands along the river's edge, a foot deep in it up to a foot above it; not on the walls of a ditch)
+    let (nah, weit) = (kraut::schilf(h.r, 9, 0.30, 2.1, true, 3).map_err(fehler)?, kraut::schilf(h.r, 5, 0.32, 2.1, false, 4).map_err(fehler)?);
+    let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, gruen)], 24.0), PlantLevel::new(&[(weit, gruen)], 0.0)], 2.2);
+    (a.spacing, a.density, a.full, a.reach, a.grow) = (0.42, 0.95, 60.0, 420.0, 2.4);
+    (a.layers, a.from, a.to, a.steepest) = ([1.0; 4], -1.0, 0.0, 0.9);
+    a.near = 1.3;
+    a.heights = [(game2_core::fluss::SPIEGEL - 0.36) as f32, (game2_core::fluss::SPIEGEL + 0.34) as f32];
+    (a.size, a.sway, a.foot, a.soft, a.upright, a.lies) = ([0.62, 1.1], 0.55, 0.55, 0.25, 1.0, 0.9);
+    (a.patch, a.patches, a.through, a.ground, a.shadow, a.seed) = (26.0, 0.62, 0.45, 0.35, Some(1), 71);
+    a.tints = [[0.100, 0.150, 0.045], [0.235, 0.225, 0.095]];
     out.push(a);
     for (k, farbe) in [(0u32, gelb), (1, weiss)] {
         let (kopf, stiel) = kraut::blueten(h.r, 5, 0.14, 0.36, 0.05, 5, 7 + k as u64).map_err(fehler)?;

@@ -1,0 +1,141 @@
+// (Munster) Das Cockpit der An-26: Boden, Verkleidung, die Rückwand mit den Schränken der Funkanlage, das türkise Brett mit seinen vielen Uhren und dem
+// Radar in der Mitte, die Mittelkonsole (darin der Schacht des Bugrads) mit den Hebeln, zwei Steuerhörner, das Feld über den Köpfen, drei Sitze, links
+// unter der gewölbten Scheibe der Tisch des Navigators.  Alles im Bezug des Rumpfs.
+
+let M = import("an_26_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("an_26_form.jfs")
+let ze = import("an_26_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let haut = lw.haut
+let rohr_durch = wz.rohr_durch
+let zwei = fo.zwei
+let R = fo.RUMPF
+let WAND = "an_26_cockpit"
+let BRETT = ze.BRETT
+let TAFEL = ze.TAFEL
+let PULT = ze.PULT
+let STAHL = ze.STAHL
+let GUMMI = ze.GUMMI
+let ROT = ze.ROT
+
+let Y = 1.580                // der Boden
+let HINTEN = 5.700           // die Rückwand
+let XS = 0.540               // die Sitze neben der Mitte
+
+fn cockpit(heil = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "cockpit ${name}")) }
+  // Boden und Verkleidung
+  // (vorn geht der Schacht des Bugrads durch den Boden)
+  let bo = fn(l, von) { return fo.ringe([[[von == nil ? -x : von, Y - 0.024, z], [x, Y - 0.024, z], [x, Y, z], [von == nil ? -x : von, Y, z]] for z in l for x in [lw.unter(R, z, fo.t_bei(z, Y), 0.05).x]], 20) }
+  add(geom.merge(bo([6.960, 6.40, HINTEN - 0.04], nil), zwei(bo([8.60, 8.30, 7.90, 7.40, 6.960], 0.3245))), "an_26_boden", "boden")
+  let ve = [zwei(haut(R, 8.62, HINTEN - 0.02, fo.t_bei(7.2, Y) + 0.02, 7.96, 0.012, 0.045, 99.0, 1.0, 40)), zwei(haut(R, 6.94, HINTEN - 0.02, 13.24, 16.0, 0.012, 0.045)), zwei(haut(R, 5.93, HINTEN - 0.02, 8.04, 13.2, 0.012, 0.045)), haut(R, 6.94, 5.93, 8.04, 10.26, 0.012, 0.045).mirror("x")]
+  // (links bleibt die gewölbte Scheibe frei)
+  let i = ze.blase_loch(0.015)
+  ve.push(lw.rahmen(R, [6.94, 5.93, 8.04, 10.26], i, (i[0] - i[1]) / 2 * 0.99, (i[3] - i[2]) / 2 * 0.99, 0.012, 0.045))
+  add(geom.merge(ve), WAND, "verkleidung")
+  // die Rückwand: seitlich je ein Schrank mit den Geräten, dazwischen der Durchgang
+  let w = [lw.unter(R, HINTEN, 0.5 * k, 0.055) for k in 10..33]
+  let um = [[p.x, p.y] for p in w if p.y > Y]
+  let li = [[p[0], p[1]] for p in um]
+  for k in 1..len(um) { let p = um[len(um) - 1 - k]; li.push([-p[0], p[1]]) }
+  let loch = [[-0.330, Y + 0.03], [0.330, Y + 0.03], [0.330, 3.140], [0.250, 3.240], [-0.250, 3.240], [-0.330, 3.140]]
+  add(geom.region([[[-um[0][0], Y], [um[0][0], Y]] + li, loch], 0.024, {}).move(0, 0, HINTEN - 0.012), WAND, "rueckwand")
+  add(zwei(geom.merge(kiste(0.390, Y, 5.712, 1.120, 3.080, 5.990).bevel(0.012, 1))), PULT, "schrank")
+  let ge = []
+  let kn = []
+  for x in 0..2 { for y in 0..4 {
+    let a = 0.420 + 0.340 * x
+    let b = 1.760 + 0.320 * y
+    ge.push(kiste(a, b, 5.986, a + 0.310, b + 0.280, 6.004))
+    for k in 0..3 { kn.push(kiste(a + 0.044 + 0.090 * k, b + 0.054, 6.003, a + 0.076 + 0.090 * k, b + 0.086, 6.022)) }
+    kn.push(kiste(a + 0.050, b + 0.160, 6.003, a + 0.250, b + 0.230, 6.008))
+  } }
+  add(zwei(geom.merge(ge)), TAFEL, "geraete")
+  add(zwei(geom.merge(kn)), "an_26_hell", "geraete knoepfe")
+  if !heil { return t }
+  // das Brett: links und rechts die gleichen Uhren, in der Mitte die der Triebwerke und das Radar
+  let m = {tafel: BRETT, rahmen: TAFEL, schirm: "an_26_schirm", bild: "an_26_bild"}
+  let platte = [[-0.940, -0.350], [0.940, -0.350], [0.985, -0.050], [0.880, 0.165], [0.560, 0.215], [-0.560, 0.215], [-0.880, 0.165], [-0.985, -0.050]]
+  let uhren = []
+  for s in [1, -1] {
+    for x in [0.390, 0.540, 0.690] { for y in [0.090, -0.070] { uhren.push([s * x, y, 0.064]) } }
+    for y in [0.075, -0.075] { uhren.push([s * 0.840, y, 0.050]) }
+    for x in [0.465, 0.615] { uhren.push([s * x, -0.215, 0.048]) }
+  }
+  for x in [-0.200, -0.067, 0.067, 0.200] { for y in [0.153, 0.055] { uhren.push([x, y, 0.044]) } }
+  for q in lw.instrumente(platte, [[0.0, -0.120, 0.250, 0.230]], uhren, [[-0.90, -0.330, -0.30, -0.275, 9, 1], [0.30, -0.330, 0.90, -0.275, 9, 1]], m) { add(q.m.rotate_x(12).move(0, 2.480, 8.060), q.mat, q.name) }
+  // die Blende darüber, sie folgt der Wand
+  let b = []
+  for k in 0..5 { let z = 7.930 + 0.120 * k; let y = 2.735 - 0.020 * k; let x = math.min(0.960, lw.unter(R, z, fo.t_bei(z, y), 0.075).x); b.push([[x, y - 0.060, z], [x * 0.95, y + 0.004, z], [x * 0.5, y + 0.022, z], [0, y + 0.028, z], [-x * 0.5, y + 0.022, z], [-x * 0.95, y + 0.004, z], [-x, y - 0.060, z], [0, y - 0.030, z]]) }
+  add(fo.ringe(b, 40), GUMMI, "blende")
+  // die Konsole in der Mitte, vorn hoch über dem Schacht des Bugrads, darauf Felder und Hebel
+  add(geom.merge(wz.zy([[6.900, Y], [7.140, Y], [7.140, 2.060], [8.140, 2.060], [8.140, 2.170], [7.480, 2.135], [6.900, 2.080]], -0.340, 0.340), zwei(kiste(0.3245, Y - 0.002, 7.139, 0.340, 2.061, 8.620))), PULT, "konsole")
+  let fe = []
+  kn = []
+  for i in 0..4 { for s in [1, -1] {
+    let z = 7.000 + 0.120 * i
+    let y = 2.090 + 0.0113 * i
+    fe.push(kiste(math.min(s * 0.012, s * 0.300), y - 0.010, z - 0.052, math.max(s * 0.012, s * 0.300), y + 0.012, z + 0.052).bevel(0.003, 1))
+    for a in 0..5 { if (i + a) % 3 != 1 { kn.push(kiste(-0.010, 0, -0.010, 0.010, 0.022, 0.010).move(s * (0.050 + 0.052 * a), y + 0.010, z)) } }
+  } }
+  add(geom.merge(fe), TAFEL, "konsole felder")
+  add(geom.merge(kn), "an_26_weiss", "konsole knoepfe")
+  let he = []
+  let gr = []
+  for q in [[-0.220, 20], [-0.150, 20], [0.150, 20], [0.220, 20], [-0.035, 34], [0.035, 34]] {
+    let lang = q[1] > 30 ? 0.135 : 0.185
+    he.push(rohr_durch(0.009, [[q[0], 2.150, 7.660], [q[0], 2.150 + lang * math.cos_deg(q[1]), 7.660 + lang * math.sin_deg(q[1])]], 6))
+    gr.push(kiste(-0.024, -0.020, -0.026, 0.024, 0.024, 0.026).bevel(0.010, 1).move(q[0], 2.150 + lang * math.cos_deg(q[1]), 7.660 + lang * math.sin_deg(q[1])))
+  }
+  add(geom.merge(he + [kiste(-0.270, 2.130, 7.540, 0.270, 2.180, 7.840).bevel(0.010, 1)]), STAHL, "hebel")
+  add(geom.merge(gr), "an_26_blatt", "hebel griffe")
+  add(kiste(0.255, 2.175, 7.820, 0.295, 2.250, 7.880).bevel(0.008, 1), ROT, "hebel klappen")
+  // zwei Steuersäulen mit Hörnern, Pedale, Sitze auf Schienen
+  for s in [1, -1] {
+    let x = s * XS
+    let c = s > 0 ? "links" : "rechts"
+    add(geom.merge(rohr_durch(0.026, [[x, Y, 7.850], [x, 2.150, 7.775], [x, 2.270, 7.715]], 10), um_z([[0, -0.03], [0.052, -0.03], [0.052, 0.03], [0, 0.03]], 14).rotate_x(10).move(x, 2.275, 7.695)), STAHL, "saeule ${c}")
+    add(rohr_durch(0.014, [[x - 0.165, 2.395, 7.645], [x - 0.172, 2.295, 7.660], [x - 0.115, 2.240, 7.675], [x, 2.275, 7.680], [x + 0.115, 2.240, 7.675], [x + 0.172, 2.295, 7.660], [x + 0.165, 2.395, 7.645]], 8), GUMMI, "horn ${c}")
+    add(geom.merge([geom.merge(kiste(x + q - 0.048, 1.750, 8.060, x + q + 0.048, 1.900, 8.082).bevel(0.005, 1), rohr_durch(0.012, [[x + q, 1.81, 8.08], [x + q, 1.70, 8.20], [x + q, Y - 0.008, 8.24]], 6)) for q in [-0.110, 0.110]]), STAHL, "pedale ${c}")
+    add(geom.merge(kiste(x - 0.180, Y, 6.88, x - 0.145, Y + 0.030, 7.50), kiste(x + 0.145, Y, 6.88, x + 0.180, Y + 0.030, 7.50), kiste(x - 0.190, Y + 0.028, 6.95, x + 0.190, 2.070, 7.35).bevel(0.030, 1)), PULT, "sitz sockel ${c}")
+  }
+  add(geom.merge(kiste(-0.170, Y, 6.12, 0.170, 2.070, 6.48).bevel(0.030, 1)), PULT, "sitz sockel hinten")
+  for k in 0..3 {
+    let q = M.INSASSEN[k]
+    let c = ["links", "rechts", "hinten"][k]
+    for p in lw.panzersitz({panzer: PULT, polster: "an_26_polster", gurt: ze.GURT, stahl: STAHL}) { add(p.m.move(q[0], q[1], q[2]), p.mat, "sitz ${c} ${p.name}") }
+    // (hinten: eine Tasche mit der Karte darin)
+    let hin = fn(m) { return m.rotate_x(-8).move(q[0], q[1], q[2]) }
+    add(hin(kiste(-0.108, 0.060, -0.212, 0.108, 0.290, -0.194)), "an_26_polster", "sitz ${c} tasche")
+    add(hin(kiste(-0.080, 0.230, -0.206, 0.062, 0.350, -0.194)), "an_26_hell", "sitz ${c} karte")
+  }
+  // der Tisch des Navigators unter der gewölbten Scheibe, darauf die Karte, daneben sein Zielgerät
+  add(geom.merge(kiste(0.780, 2.170, 6.170, 1.386, 2.200, 6.740).bevel(0.008, 1), rohr_durch(0.014, [[0.820, 2.175, 6.700], [1.350, 1.840, 6.700]], 6), rohr_durch(0.014, [[0.820, 2.175, 6.210], [1.350, 1.840, 6.210]], 6)), PULT, "tisch")
+  add(kiste(0.830, 2.199, 6.230, 1.230, 2.203, 6.640), "an_26_hell", "tisch karte")
+  add(geom.merge([kiste(0.850 + 0.10 * k, 2.202, 6.250, 0.853 + 0.10 * k, 2.2045, 6.620) for k in 0..4] + [rohr_durch(0.0025, [[0.850, 2.204, 6.290], [0.985, 2.204, 6.440], [1.205, 2.204, 6.590]], 4)]), ze.FUGE, "tisch linien")
+  // das Feld über den Köpfen mit seinen Schaltern, die Seitenpulte
+  let ob = []
+  let ok = []
+  let wi = 21.12                // (der Winkel ihrer Unterseite: 0,17 auf 0,44)
+  for i in 0..5 { for j in 0..3 {
+    // (die Tafel steigt nach hinten)
+    let z = 7.500 - 0.130 * j
+    let an = fn(m) { return m.rotate_x(wi).move(0, 3.262 + (7.580 - z) * 0.170 / 0.440, z) }
+    ob.push(an(kiste(-0.290 + 0.118 * i, -0.012, -0.058, -0.182 + 0.118 * i, 0.003, 0.058)))
+    for a in 0..2 { if (i + j + a) % 4 != 2 { ok.push(an(kiste(-0.268 + 0.118 * i + 0.050 * a, -0.034, -0.011, -0.255 + 0.118 * i + 0.050 * a, -0.010, 0.011))) } }
+  } }
+  add(geom.merge(wz.zy([[7.580, 3.262], [7.140, 3.432], [7.140, 3.480], [7.580, 3.318]], -0.310, 0.310)), PULT, "ueberkopf")
+  add(zwei(rohr_durch(0.012, [[0.270, 3.440, 7.200], lw.unter(R, 7.20, 15.25, 0.020)], 6)), STAHL, "ueberkopf halter")
+  add(geom.merge(ob), TAFEL, "ueberkopf felder")
+  add(geom.merge(ok), "an_26_weiss", "ueberkopf schalter")
+  add(zwei(geom.merge(kiste(0.930, Y, 6.900, 1.190, 2.130, 7.800).bevel(0.016, 1))), PULT, "seitenpult")
+  let sp = []
+  for i in 0..4 { sp.push(kiste(0.960, 2.128, 6.980 + 0.200 * i, 1.160, 2.142, 7.140 + 0.200 * i)); for a in 0..3 { if (i + a) % 3 != 2 { sp.push(kiste(0.985 + 0.063 * a, 2.140, 7.048 + 0.200 * i, 1.009 + 0.063 * a, 2.160, 7.072 + 0.200 * i)) } } }
+  add(zwei(geom.merge(sp)), TAFEL, "seitenpult felder")
+  return t
+}

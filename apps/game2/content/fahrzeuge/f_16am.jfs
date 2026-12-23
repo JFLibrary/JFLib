@@ -1,0 +1,71 @@
+// (Munster) Das Jagdflugzeug F-16AM als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_...); dazu
+//   fahrwerk=0..1   das Fahrwerk mit seinen Klappen (1: ausgefahren); lasten=0: ohne alles darunter; duese=GRAD: die Lamellen nach innen geneigt
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let sm = import("f_16am_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("f_16am_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ze = import("f_16am_zelle.jfs")
+let co = import("f_16am_cockpit.jfs")
+let fl = import("f_16am_fluegel.jfs")
+let fw = import("f_16am_fahrwerk.jfs")
+let wa = import("f_16am_waffen.jfs")
+let wr = import("f_16am_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+sm.all()
+
+fn rumpf() { return lw.teile(ze.zellenteile() + co.cockpitteile() + fl.fluegelteile() + fl.finnenteile() + wa.waffenteile(), "rumpf") }
+fn gelenk(name) {
+  if name == "haube" { return co.haube() }
+  if name == "sitz" { return co.sitz() }
+  return name.starts_with("bein") || name.starts_with("rad") || name.starts_with("klappe") ? fw.gelenk(name) : fl.gelenk(name)
+}
+let EINZELN = int(params.get("teile", 0)) == 1
+let DUESE = float(params.get("duese", 10))
+fn weitere() {
+  let l = int(params.get("lasten", 1)) == 0 ? [] : wa.lasten(EINZELN)
+  return EINZELN ? wa.lamelle() + l : wa.lamellen(DUESE) + l
+}
+let T = {rumpf: rumpf, turm: ze.turm, rohr: ze.rohr, lauf: ze.lauf, gelenk: gelenk, weitere: weitere, wrack: wr.wrack}
+// (das Spiel stellt Beine und Klappen nacheinander: jet.rs)
+let f = float(params.get("fahrwerk", 1))
+let stufe = fn(a, b, x) { let u = math.clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) }
+let stellung = fn(g) { return g.name.starts_with("bein") ? g.bis * (1 - stufe(0.28, 1.0, f)) : g.name.starts_with("klappe") ? g.bis * (1 - stufe(0.0, 0.30, f)) : nil }
+bau.bauen(M, T, "F-16AM", {antrieb: "luft", stellung: stellung})
+for n in ["duesenblatt *", "last *"] { model.allow(n, n); model.allow(n, ["rumpf *", "turm *"], 0.05); model.exempt([n], ["free_end", "hidden", "coincident", "open"]) }
+// (die Räder sitzen auf ihren Achsen; die Hutze der Kanone in der Flügelwurzel)
+model.allow("gelenk rad *", "gelenk beindreh *", 0.12)
+model.allow("turm *", "rumpf *", 0.20)
+// (das Leitwerk eines Wracks legt das Spiel für sich hin)
+model.exempt(["wrack turm *"], ["floats"])
+// (--param bild=a,b: nur diese Kameras)
+let BILD = params.get("bild", nil)
+fn kam(n, von, nach, fov, w = 1600, h = 1000) { if BILD == nil || BILD.split(",").contains(n) { model.camera(n, von, nach, fov, w, h) } }
+if BILD == nil { bau.luft_kameras(M, 15.0) }
+kam("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.0, M.PILOT[2] + 6], 66)
+kam("tafel", [0.0, 2.66, 3.98], [0.0, 2.28, 4.70], 66)
+kam("sitz", [1.6, 3.8, 5.8], [0.0, 2.3, 4.0], 40)
+kam("einlauf", [2.2, 0.9, 7.2], [0.1, 1.4, 3.4], 34)
+kam("fahrwerk", [3.9, 0.7, 2.8], [0.9, 1.0, -0.1], 42)
+kam("bugfahrwerk", [2.0, 0.5, 5.2], [0.0, 0.7, 3.2], 42)
+kam("nase", [3.2, 2.5, 8.0], [0.0, 2.1, 5.2], 44)
+kam("bauch", [2.2, 0.2, 5.0], [0.1, 1.2, 0.2], 62)
+kam("duesen", [2.9, 2.9, -10.4], [0.2, 2.2, -5.2], 40)
+kam("leitwerk", [-4.8, 4.8, -9.8], [0.0, 2.7, -4.4], 44)
+kam("lasten", [6.4, 0.9, 3.2], [2.9, 1.7, -0.8], 42)
+kam("ruecken", [3.6, 5.0, 4.0], [0.0, 2.3, 0.0], 50)
+kam("ganz", [10.6, 4.6, 12.6], [0.0, 1.7, 1.2], 42, 1800, 1000)
+kam("hinten", [-8.2, 4.8, -13.2], [0.0, 1.8, -1.2], 42, 1800, 1000)
+kam("auge", [4.6, 1.75, 8.2], [0.1, 1.8, 3.6], 70, 1800, 1000)
+kam("silhouette", [60.0, 2.6, 0.8], [0.0, 2.6, 0.8], 7.0, 2000, 760)
+kam("drauf", [0.01, 60.0, 0.9], [0.0, 0.0, 0.9], 16, 1300, 1600)
+kam("stirn", [0.0, 2.6, 60.0], [0.0, 2.6, 0.0], 5.2, 1900, 800)
+kam("drunter", [0.4, 0.05, -7.0], [0.0, 1.5, 0.0], 60)
+// (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(420000)

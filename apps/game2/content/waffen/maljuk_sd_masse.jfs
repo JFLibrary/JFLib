@@ -1,0 +1,39 @@
+// (Munster) Das Sturmgewehr Maljuk mit Schalldämpfer, kurz, das Magazin hinter dem Griff: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen,
+// Texte, Listen und Maps: das Spiel liest die Datei selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der
+// Mitte des Pistolengriffs.
+let NAME = "Maljuk SD"
+let ART = "Sturmgewehr"
+let KALIBER = "5,45 × 39 mm"
+let LAENGE = 0.90                 // m, mit Schalldämpfer
+let MASSE = 4.3                   // kg, mit Visier, leerem Magazin und Schalldämpfer
+let MAGAZIN = 30
+let FEUER = ["sicher", "einzel", "dauer"]
+let SICHERUNG = [0, 45, 90]       // der Hebel über dem Griff: vorn gesichert, dann nach oben
+let KADENZ = 660
+let V0 = 890
+let NACHLADEN = [2.8, 3.6]        // s: mit einer Patrone im Lauf, leergeschossen (das Magazin sitzt weit hinten)
+let VORRAT = 6                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 0.50               // mrad: so weit streut die Waffe selbst, eingespannt
+
+let SCHALLDAEMPFER = true         // der Schuss klingt gedämpft, kein Mündungsfeuer
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 20
+let HAND_L = [0.0, 0.015, 0.160]  // unten am Handschutz
+let SCHULTER = [0.0, 0.010, -0.385]
+let MUENDUNG = [0.0, 0.050, 0.515]
+let AUSWURF = [-0.0215, 0.047, -0.116]
+let AUSWURF_RICHTUNG = [-0.85, 0.35, 0.30]
+let VISIERE = [{name: "Rotpunkt", auge: [0.0, 0.1285, -0.195], ziel: [0.0, 0.1285, 0.018], vergroesserung: 1.0}]
+let HALTEN = [-0.105, -0.170, 0.340]
+
+// ---- was sich bewegt (WAFFE.md).  Der Ladehebel sitzt links vorn über dem Bügel, wo ihn die linke Hand erreicht; einen Verschlussfang hat die
+// Waffe nicht
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.047, -0.084], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.064, tempo: 0.6, tief: 0.10},
+  {name: "ladehebel", an: "waffe", ort: [0.0225, 0.0470, 0.0560], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.048, tempo: 0.6, tief: 0.01},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.0130, 0.0380], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.022},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0240, -0.0220], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 400, tief: 0.025},
+  {name: "magazin", an: "waffe", ort: [0.0, -0.0120, -0.1720], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.05},
+]

@@ -98,12 +98,13 @@ fn luft(s: &Spiel, plane: usize) -> f64 {
 }
 
 fn einzeln(c: &mut Ctx) -> Result<(), String> {
-    for art in Art::ALLE.into_iter().filter(|a| a.laderaum().is_some() && a.jet().is_some()) {
+    for art in Art::ALLE.into_iter().filter(|a| a.jet().is_some() && crate::t_abwurf::wirft_ab(*a)) {
         let mut zeile = Vec::new();
         let raum = art.laderaum().ok_or("kein Laderaum")?;
         for (k, so) in SORTEN.iter().enumerate() {
             // (the smallest, the largest, a drum, a pallet beside the middle, in the quick run)
-            if c.quick && ![0, 2, 6, 8].contains(&k) || so.halb.z >= raum.breite {
+            // (nor what is as wide as the hold: the power unit in the C-130J)
+            if c.quick && ![0, 2, 6, 8].contains(&k) || so.halb.z >= raum.breite || so.halb.x > raum.breite - 0.02 {
                 continue;
             }
             let w = format!("{}, {}", art.name(), so.name);

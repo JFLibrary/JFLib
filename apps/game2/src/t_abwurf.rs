@@ -31,7 +31,7 @@ const WEIT: f64 = 12_000.0;
 
 pub fn run(c: &mut Ctx) {
     let mut alle = || -> Result<(), String> {
-        for art in Art::ALLE.into_iter().filter(|a| a.laderaum().is_some() && a.jet().is_some()) {
+        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_some() && wirft_ab(*a) && crate::arg("--art").is_none_or(|n| n == a.datei())) {
             heck(c, art)?;
             einer(c, art)?;
             zu_hoch(c, art)?;
@@ -65,6 +65,11 @@ pub fn ladungen(art: Art) -> Vec<Art> {
     let mut v: Vec<Art> = Art::ALLE.into_iter().filter(|a| game2_core::bauart::Bauart::lesen(*a).is_ok_and(|b| raum.passt(&b) && raum.faellt_frei(&b))).collect();
     v.sort_by(|a, b| a.werte().masse.total_cmp(&b.werte().masse));
     v
+}
+
+/// does anything go into it that could leave again in the air (the An-26's hold is lower than every vehicle there is, the forklift too)
+pub fn wirft_ab(art: Art) -> bool {
+    !ladungen(art).is_empty()
 }
 
 /// so many of them behind one another in its hold: where each stands (z), the first at the bulkhead
@@ -227,7 +232,7 @@ fn lage0(s: &Spiel) -> Iso {
     p(s).lage(&s.sim)
 }
 
-/// what it carries but is too tall to leave in the air stays in there, and one reads why
+/// what it carries but is too tall or too wide to leave in the air stays in there, and one reads why
 fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
     let raum = art.laderaum().ok_or("kein Laderaum")?;
     let mut n = 0;
@@ -240,10 +245,10 @@ fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
         let mut s = ueber(art, &[w], 300.0, reise(art))?;
         c.check(auf(&mut s), || format!("{}: Rampe", art.name()));
         s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
-        c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.is_empty()), || format!("{}: {} fällt, obwohl es zu hoch ist", art.name(), w.name()));
-        c.check(gesagt(&s, "Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen."), || format!("{}, {}: {:?}", art.name(), w.name(), s.meldung));
+        c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.is_empty()), || format!("{}: {} fällt, obwohl es zu groß ist", art.name(), w.name()));
+        c.check(gesagt(&s, "Zu groß zum Abwerfen: Es streift das Heck. Landen und ausladen."), || format!("{}, {}: {:?}", art.name(), w.name(), s.meldung));
     }
-    c.check((n > 0) == (art == Art::C5), || format!("{}: {n} Arten sind zu hoch zum Abwerfen", art.name()));
+    c.check((n > 0) == matches!(art, Art::C5 | Art::Il76 | Art::C160), || format!("{}: {n} Arten sind zu groß zum Abwerfen", art.name()));
     Ok(())
 }
 
@@ -358,6 +363,13 @@ fn oeffnung(plane: &Bauart, raum: &Laderaum) -> (f64, [f64; 3]) {
         // (its door turns on arms about an axis behind the opening and hangs lower the further aft: measured at the model)
         return (-14.40, [-9.88, 4.33, 0.166]);
     }
+    if *raum == fracht::C130J {
+        return (-11.50, [-7.88, 4.30, 0.168]);
+    }
+    if *raum == fracht::IL_76MD {
+        // (its upper door turns up about an axis at the opening's end: its lower edge)
+        return (-19.20, [-8.90, 5.70, 0.137]);
+    }
     if *raum == fracht::C5 {
         // (its two doors hang along the opening's sides and swing up beside it; the roof falls a little to its end: its frames' lower edge,
         // measured at the model.  The lamps, 4 cm lower, are 1.25 m aside: only what has half a metre of air goes under those)
@@ -393,9 +405,9 @@ pub fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3
     weit
 }
 
-/// how many vehicles go into its hold one behind the other: the C-160 takes the two light ones
+/// how many vehicles go into its hold one behind the other: the C-160 and the C-130J take the two light ones
 fn hintereinander(art: Art) -> usize {
-    if art == Art::C160 { 2 } else { 3 }
+    if matches!(art, Art::C160 | Art::C130J) { 2 } else { 3 }
 }
 
 /// the light ones that go in one behind the other
@@ -590,8 +602,8 @@ fn platz(c: &mut Ctx, art: Art) -> Result<(), String> {
     for (i, [x, z]) in [[-300.0, 890.0], [350.0, 690.0], [-700.0, 290.0], [500.0, -10.0], [-150.0, -210.0]].into_iter().enumerate() {
         let mut s = crate::t_munster::spiel(&g)?;
         let boden = g.hoehe(x, z);
-        // (the C-5's tail takes longer, and it is a long way aft through its hold: it begins further south)
-        let vorher = if art == Art::C5 { 1300.0 } else { 0.0 };
+        // (the C-5's and the Il-76's tails take longer, and it is a long way aft through their holds: they begin further south)
+        let vorher = match art { Art::C5 => 1300.0, Art::Il76 => 600.0, _ => 0.0 };
         let (_, wer) = beladen(&mut s, art, &[was[i % was.len()]], Vec3::new(x, boden + 260.0, z + vorher), reise(art))?;
         c.check(auf(&mut s), || format!("{n}: Rampe über dem Übungsplatz: {:?}", s.meldung));
         let v0 = s.gefecht.as_ref().and_then(|g| g.schirme.vorschau).ok_or("keine Vorhersage")?;

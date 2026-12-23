@@ -1,0 +1,8 @@
+// (Munster) Die Farben der Akeron MP außer denen der Gestellwaffen (bodenwaffe_material.jfs): Sand für das Rohr, ein dunkleres Sandgrau für Gestell
+// und Gerät.  Für den Brand müssen sie erst übersetzt werden (akeron_mp_wrack.jfs): B.verbrannt kennt sie nicht.
+let _defs = [
+  ["akeron_sand", {texture: "armor_paint", color: "#a18d66", tile: 1.1, wear: 0.05, seed: 571}],
+  ["akeron_gestell", {texture: "armor_paint", color: "#7b6f54", tile: 1.0, wear: 0.07, seed: 572}],
+  ["akeron_sand_brand", {texture: "burnt", color: "#7d6b4c", color2: "#4a3d2b", tile: 0.9, wear: 0.42, seed: 573}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

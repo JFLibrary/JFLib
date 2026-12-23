@@ -1,0 +1,370 @@
+// (Munster) Werkzeug für Jets mit einem dicken Rumpf, der in den Flügel läuft (Su-35S, F-16AM): Querschnitte aus zwei Bögen mit einer schmalen Kante
+// dazwischen, runde bis kantige Gondeln, und Flächen (Flügel, Leitwerk, Ruder, Vorflügel) über einer Tabelle.  Alles in z, vorn +z.
+//
+// Eine Fläche F ist eine Map {T, hin}: T die Schnitte [h, z der Nase, z der Hinterkante, Dicke], h der Abstand von der Wurzel; hin(d, h, z) legt einen
+// Punkt (d über der Mitte der Dicke) in den Raum.  Seite 1 ist, wohin d wächst, -1 die andere.
+
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("f35_form.jfs")
+let N = 10
+
+// ---- Querschnitte des Rumpfs: 21 Punkte von unten (t = 0) über die Kante (t = 10) nach oben (t = 20)
+fn _kubik(a, b, c, d, u) {
+  let v = 1 - u
+  let p = v * v * v
+  let q = 3 * v * v * u
+  let r = 3 * v * u * u
+  let s = u * u * u
+  return [a[0] * p + b[0] * q + c[0] * r + d[0] * s, a[1] * p + b[1] * q + c[1] * r + d[1] * s]
+}
+/// w: [s, Kante x, y; unten y, Griff x dort, Griff an der Kante x (nach innen), y (nach unten); oben Griff an der Kante x, y (nach oben), Griff x oben, y];
+/// h: die halbe Dicke der Kante
+fn schnitt(w, h) {
+  let l = []
+  let x = w[1]
+  let y = w[2]
+  for i in 0..N { l.push(_kubik([0.0, w[3]], [w[4], w[3]], [x - w[5], y - h - w[6]], [x, y - h], 1.0 * i / (N - 1))) }
+  l.push([x, y])
+  for i in 0..N { l.push(_kubik([x, y + h], [x - w[7], y + h + w[8]], [w[9], w[10]], [0.0, w[10]], 1.0 * i / (N - 1))) }
+  l[0] = [0.0, w[3]]
+  l[2 * N] = [0.0, w[10]]
+  return l
+}
+/// eine Gondel um x = 0: halbe Breite w, von y0 bis y1; n: 2 rund, 8 fast ein Rechteck
+fn oval(w, y0, y1, n) {
+  let l = []
+  let m = (y0 + y1) / 2.0
+  let h = (y1 - y0) / 2.0
+  for k in 0..2 * N + 1 {
+    let a = -90.0 + 90.0 * k / N
+    let c = math.max(0.0, math.cos_deg(a))
+    let s = math.sin_deg(a)
+    let q = math.pow(math.abs(s), 2.0 / n) * (s < 0 ? -1 : 1)
+    l.push([k == 0 || k == 2 * N ? 0.0 : w * math.pow(c, 2.0 / n), m + h * q])
+  }
+  return l
+}
+
+// ---- Flächen
+fn dicht(ringe, glatt = 35) { let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0); return (m.check().outward ? m : m.flip()).smooth(glatt) }
+/// die halbe Dicke über die Tiefe (0 Nase, 1 Hinterkante), die größte 0.5 bei 38 Prozent
+fn profil(c) {
+  let u = math.clamp(c, 0, 1)
+  if u < 0.38 { return 0.5 * math.pow(math.sin_deg(90.0 * math.pow(u / 0.38, 0.80)), 0.70) }
+  return 0.5 * (1 - math.pow((u - 0.38) / 0.62, 1.6))
+}
+/// Nase, Hinterkante, Dicke bei h
+fn bei(F, h) {
+  let T = F.T
+  let i = 0
+  while i < len(T) - 2 && h > T[i + 1][0] { i += 1 }
+  let f = (h - T[i][0]) / (T[i + 1][0] - T[i][0])
+  return [T[i][k] + (T[i + 1][k] - T[i][k]) * f for k in 0..4]
+}
+fn vorn(F) { return fn(h) { return bei(F, h)[1] } }
+fn heck(F) { return fn(h) { return bei(F, h)[2] } }
+fn halb(F, h, z) { let w = bei(F, h); let c = math.clamp((w[1] - z) / (w[1] - w[2]), 0, 1); return math.max(0.005 + 0.004 * c * (1 - c), profil(c) * w[3]) }
+fn stellen(a, b, schritt = 0.60) { let n = math.max(1, int(math.ceil((b - a) / schritt - 0.001))); return [a + (b - a) * 1.0 * k / n for k in 0..n + 1] }
+fn _tiefen(F, h, a, b, n) {
+  let nase = math.abs(a - bei(F, h)[1]) < 0.0005
+  return [a + (b - a) * (nase ? math.pow(1.0 * k / n, 1.6) : 1.0 * k / n) for k in 0..n + 1]
+}
+/// ein Stück über die Abstände hs zwischen den Linien von(h) (vorn) und zu(h) (hinten); art: "ganz", "oben" oder "unten" (nur diese Schale, stark dick)
+fn stueck(F, hs, von, zu, n = 9, mehr = 0.0, glatt = 40, art = "ganz", stark = 0.020) {
+  let ringe = []
+  for h in hs {
+    let zs = _tiefen(F, h, von(h), zu(h), n)
+    let d = [halb(F, h, z) + mehr for z in zs]
+    let o = [F.hin(art == "unten" ? -d[n - k] + stark : d[n - k], h, zs[n - k]) for k in 0..n + 1]
+    ringe.push(o + [F.hin(art == "oben" ? d[k] - stark : -d[k], h, zs[k]) for k in 0..n + 1])
+  }
+  return dicht(ringe, glatt)
+}
+/// die Punkte einer Linie [[h, z], ...] mit ihren Normalen (für fo.band und fo.fuge)
+fn weg(F, p, seite, schritt = 0.40) {
+  let l = []
+  let nv = F.hin(seite, 0, 0) - F.hin(0, 0, 0)
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let n = math.max(1, int(math.ceil(math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])) / schritt)))
+    for k in 0..n + (i == len(p) - 2 ? 1 : 0) {
+      let h = a[0] + (b[0] - a[0]) * k / n
+      let z = a[1] + (b[1] - a[1]) * k / n
+      l.push([F.hin(seite * halb(F, h, z), h, z), nv])
+    }
+  }
+  return l
+}
+/// die Schiene an der Nase, tief weit nach hinten
+fn leiste(F, hs, tief, mehr = 0.0020) { let v = vorn(F); return stueck(F, hs, v, fn(h) { return v(h) - tief }, 5, mehr, 45).move(0, 0, 0.0030) }
+/// ein Ruder hinter der Linie sch(h): vorn rund, hinten bis zur Hinterkante (oder bis(h))
+fn ruder(F, hs, sch, n = 6, spalt = 0.012, bis = nil) {
+  let ringe = []
+  let e = bis == nil ? heck(F) : bis
+  for h in hs {
+    let a = sch(h) - spalt
+    let zs = _tiefen(F, h, a, e(h), n)
+    let d = [halb(F, h, z) for z in zs]
+    let l = [F.hin(d[n - k], h, zs[n - k]) for k in 0..n + 1]
+    for g in [40, 0, -40] { l.push(F.hin(d[0] * 0.96 * math.sin_deg(g), h, a + 0.018 * math.cos_deg(g))) }
+    ringe.push(l + [F.hin(-d[k], h, zs[k]) for k in 0..n + 1])
+  }
+  return dicht(ringe, 40)
+}
+/// ein Vorflügel vor der Linie sch(h): hinten rund
+fn vorfluegel(F, hs, sch, n = 7, spalt = 0.006) {
+  let ringe = []
+  let v = vorn(F)
+  for h in hs {
+    let e = sch(h) + spalt
+    let zs = _tiefen(F, h, v(h), e, n)
+    let d = [halb(F, h, z) for z in zs]
+    let l = []
+    for g in [-40, 0, 40] { l.push(F.hin(d[n] * 0.96 * math.sin_deg(g), h, e - 0.016 * math.cos_deg(g))) }
+    ringe.push(l + [F.hin(d[n - k], h, zs[n - k]) for k in 0..n + 1] + [F.hin(-d[k], h, zs[k]) for k in 0..n + 1])
+  }
+  return dicht(ringe, 40)
+}
+/// die Kappe am Ende bei h, breit weit hinaus
+fn kappe(F, h, breit, n = 9, mehr = 0.0014) {
+  let ringe = []
+  let w = bei(F, h)
+  for q in [[-0.001, 1.0], [0.45, 0.88], [0.82, 0.58], [1.0, 0.22]] {
+    let a = w[1] - 0.030 * math.pow(math.max(0.0, q[0]), 2)
+    let zs = _tiefen(F, h, a, w[2], n)
+    let d = [(halb(F, h, z) + mehr) * q[1] for z in zs]
+    ringe.push([F.hin(d[n - k], h + breit * q[0], zs[n - k]) for k in 0..n + 1] + [F.hin(-d[k], h + breit * q[0], zs[k]) for k in 0..n + 1])
+  }
+  return dicht(ringe, 50)
+}
+/// der Kopf eines Niets: eine flache Pyramide, ihr Fuß steckt in der Haut (es sind viele, darum nur sechs Dreiecke)
+fn _kopf(r, h) { return geom.cone(r * 2.6, h + 0.0030, 4).move(0, -0.0030, 0) }
+/// Köpfe von Nieten entlang [[h, z], ...] auf einer Seite, alle ab Meter
+fn nieten(F, p, seite, ab = 0.10, r = 0.0055, h = 0.0020) {
+  let nv = F.hin(seite, 0, 0) - F.hin(0, 0, 0)
+  let kopf = lw.richten(_kopf(r, h), nv)
+  return geom.merge([kopf.move(q[0]) for q in weg(F, p, seite, ab)])
+}
+/// eine Schrift auf der Oberseite einer waagerechten Fläche: bei [h, z], dreh Grad um die Hochachse (0: von hinten zu lesen)
+fn schrift(F, text, cap, h, z, dreh, links = true) {
+  let a = 180.0 + dreh
+  let q = links ? 1 : -1
+  let l = []
+  for b in _buchstaben(text, cap) {
+    let hh = h + q * b[1] * math.cos_deg(a)
+    let zz = z - b[1] * math.sin_deg(a)
+    let ort = fn(x, y) { return F.hin(halb(F, x, y), x, y) }
+    let n = (ort(hh, zz + 0.01) - ort(hh, zz - 0.01)).cross(ort(hh + 0.01, zz) - ort(hh - 0.01, zz)).normalized()
+    if n.y < 0 { n = n * -1.0 }
+    let p = ort(hh, zz) + n * 0.0002
+    l.push(lw.richten(b[0].rotate_x(-90).rotate_y(a), [q * n.x, n.y, n.z]).move(q * p.x, p.y, p.z))
+  }
+  return geom.merge(l)
+}
+/// die Buchstaben einer Zeile einzeln: [Netz um seine Mitte, Abstand seiner Mitte von der Mitte der Zeile]
+fn _buchstaben(text, cap) {
+  let ganz = geom.text_size(text, "Inter SemiBold", cap).w
+  let l = []
+  for i in 0..len(text) {
+    let c = text.slice(i, i + 1)
+    if c == " " { continue }
+    let g = geom.text(c, "Inter SemiBold", cap, 0.003, {tolerance: cap / 10.1})
+    l.push([g.m.move(-g.w / 2, -cap / 2, 0), geom.text_size(text.slice(0, i + 1), "Inter SemiBold", cap).w - g.w / 2 - ganz / 2])
+  }
+  return l
+}
+/// das t, das von t aus d Meter weiter oben (d < 0: unten) auf der Form liegt
+fn t_hoch(F, z, t, d) {
+  let q = d < 0 ? -0.1 : 0.1
+  let w = 0.0
+  let v = t
+  let p = lw.punkt(F, z, v)
+  while w < math.abs(d) && math.abs(v - t) < 19 { let r = lw.punkt(F, z, v + q); let s = r.distance(p); if w + s > math.abs(d) { return v + q * (math.abs(d) - w) / s }; w += s; v += q; p = r }
+  return v
+}
+/// eine Zeile auf der Seite eines Rumpfs, die Mitte bei z und t; links: sie liest sich zum Heck hin
+fn schrift_seite(F, text, cap, z, t, links = true) {
+  let l = []
+  for b in _buchstaben(text, cap) { l.push(links ? lw.auflegen(F, z - b[1], t, b[0], -0.0008) : lw.auflegen(F, z + b[1], 40 - t, b[0].rotate_z(180), -0.0008)) }
+  return geom.merge(l)
+}
+/// die Striche der großen Ziffern in einem Feld 0.62 breit und 1 hoch: gerade Züge und Bögen [Mitte x, y, Halbmesser x, y, von, bis in Grad]
+fn _striche(c) {
+  let bogen = fn(x, y, rx, ry, a, b) { let n = math.max(2, int(math.ceil(math.abs(b - a) / 24.0))); return [[x + rx * math.cos_deg(a + (b - a) * k / n), y + ry * math.sin_deg(a + (b - a) * k / n)] for k in 0..n + 1] }
+  if c == "0" { return [bogen(0.31, 0.68, 0.24, 0.25, 0, 180) + bogen(0.31, 0.32, 0.24, 0.25, 180, 360) + [[0.55, 0.68]]] }
+  if c == "1" { return [[[0.14, 0.76], [0.36, 0.93], [0.36, 0.0]]] }
+  if c == "2" { return [bogen(0.31, 0.69, 0.23, 0.24, 165, -28) + [[0.08, 0.07], [0.58, 0.07]]] }
+  if c == "3" { return [bogen(0.30, 0.71, 0.21, 0.22, 160, -80) + bogen(0.30, 0.29, 0.24, 0.22, 80, -160)] }
+  if c == "4" { return [[[0.42, 0.0], [0.42, 0.93], [0.06, 0.28], [0.60, 0.28]]] }
+  if c == "5" { return [[[0.54, 0.93], [0.14, 0.93], [0.10, 0.50]] + bogen(0.30, 0.32, 0.24, 0.25, 125, -160)] }
+  if c == "6" { return [[[0.45, 0.93]] + bogen(0.42, 0.34, 0.35, 0.56, 118, 180) + bogen(0.31, 0.31, 0.24, 0.24, 180, 540)] }
+  if c == "7" { return [[[0.06, 0.93], [0.55, 0.93], [0.22, 0.0]]] }
+  if c == "8" { return [bogen(0.31, 0.72, 0.20, 0.21, -90, 270), bogen(0.31, 0.29, 0.24, 0.22, 90, 450)] }
+  return [[[0.17, 0.07]] + bogen(0.20, 0.66, 0.35, 0.56, -62, 0) + bogen(0.31, 0.69, 0.24, 0.24, 0, 360)]
+}
+/// die Nummer auf der Seite eines Rumpfs, h hoch, die Mitte bei z und t: Striche, die der Rundung folgen
+fn ziffern(F, text, h, z, t, links = true) {
+  let q = links ? 1 : -1
+  let n = len(text)
+  let l = []
+  for i in 0..n {
+    for s in _striche(text.slice(i, i + 1)) {
+      let p = []
+      for k in 0..len(s) {
+        let m = k == 0 ? 0 : math.max(1, int(math.ceil(math.abs(s[k][1] - s[k - 1][1]) * h / 0.075)))
+        for e in (k == 0 ? [1] : [j for j in 1..m + 1]) {
+          let a = k == 0 ? s[0] : [s[k - 1][0] + (s[k][0] - s[k - 1][0]) * e / m, s[k - 1][1] + (s[k][1] - s[k - 1][1]) * e / m]
+          let zz = z - q * h * (a[0] - 0.31 + 0.76 * (i - (n - 1) / 2.0))
+          let tt = t_hoch(F, zz, t, h * (a[1] - 0.5))
+          p.push([lw.punkt(F, zz, links ? tt : 40 - tt), lw.normale(F, zz, links ? tt : 40 - tt)])
+        }
+      }
+      l.push(fo.band(p, h * 0.145, 0.0032))
+    }
+  }
+  return geom.merge(l)
+}
+
+// ---- Räder: zwei auf einer Achse
+/// ein Ring aus Blechen um eine Düse: [Halbmesser, z], ... als Drehkörper um z
+fn ring(p, n = 40, glatt = 35) { return wz.um_z(p, n, glatt) }
+
+// ---- was auf der Oberseite eines Rumpfs liegt, über x statt über t
+/// das t auf der oberen Hälfte bei x (dort fällt x von der Kante zur Mitte)
+fn t_oben(F, z, x) {
+  let a = lw.punkt(F, z, N + 1.0).x
+  if x >= a { return N + 1.0 }
+  for k in N + 1..2 * N {
+    let b = lw.punkt(F, z, k + 1.0).x
+    if b <= x { return k + math.clamp((a - x) / math.max(0.0001, a - b), 0, 1) }
+    a = b
+  }
+  return 2.0 * N
+}
+fn _seite(x, t) { return x < 0 ? 4 * N - t : t }
+/// das t oben (oben = true) oder unten bei x, rechts mit negativem x
+fn t_x(F, z, x, oben) { let t = oben ? t_oben(F, z, math.abs(x)) : fo.t_bei(F, z, math.abs(x)); return oben ? _seite(x, t) : x < 0 ? -t : t }
+/// eine Linie [[z, x], ...] oben oder unten auf dem Rumpf, als Punkte mit Normalen
+fn weg_x(F, p, oben, schritt = 0.30) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let n = math.max(1, int(math.ceil(math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])) / schritt)))
+    for k in 0..n + (i == len(p) - 2 ? 1 : 0) {
+      let z = a[0] + (b[0] - a[0]) * k / n
+      let t = t_x(F, z, a[1] + (b[1] - a[1]) * k / n, oben)
+      l.push([lw.punkt(F, z, t), lw.normale(F, z, t)])
+    }
+  }
+  return l
+}
+/// eine Linie quer über eine Form bei z von t = a bis b: sie knickt nur dort, wo die Form es tut
+fn weg_t(F, z, a, b) {
+  let l = [a]
+  for k in int(math.ceil(a + 0.001))..int(math.floor(b - 0.001)) + 1 { l.push(1.0 * k) }
+  l.push(b)
+  return [[lw.punkt(F, z, t), lw.normale(F, z, t)] for t in l]
+}
+/// Nieten auf einer solchen Folge von Punkten mit Normalen
+fn nieten_auf(p, r = 0.0055, h = 0.0020) {
+  let kopf = _kopf(r, h)
+  return geom.merge([lw.richten(kopf, q[1]).move(q[0]) for q in p])
+}
+
+// ---- die Schubdüse; m: {ring, kanal, dunkel, stahl, blatt, innen, streifen} die Materialien.  Das Ende zeigt nach -z, die Mitte des Rings im Ursprung
+fn duesenring(r, lang, m, n = 40) {
+  let um_z = wz.um_z
+  let ring = um_z([[r - 0.030, -0.030], [r + 0.012, -0.036], [r + 0.020, 0.010], [r + 0.020, 0.120], [r - 0.030, 0.120]], n, 35)
+  let kanal = um_z([[r - 0.050, -0.020], [r - 0.034, -0.020], [r - 0.034, lang], [r - 0.050, lang]], n - 4, 35)
+  let grund = um_z([[0, lang - 0.020], [r - 0.040, lang - 0.020], [r - 0.040, lang - 0.004], [0, lang - 0.004]], n - 8)
+  let f = lang * 0.60
+  let halter = geom.merge([um_z([[q - 0.018, f], [q, f - 0.034], [q + 0.018, f], [q, f - 0.014]], q < 0.2 ? 12 : 16, 24) for q in [r * 0.30, r * 0.62]] + [lw.kiste(-0.014, 0.0, f - 0.010, 0.014, r - 0.040, f + 0.008).rotate_z(30.0 * k) for k in 0..12] + [um_z([[0, f - 0.240], [0.040, f - 0.180], [0.090, f - 0.020], [0.110, lang - 0.010], [0, lang - 0.010]], 16, 40)])
+  return [lw.teil(ring, m.ring, "ring"), lw.teil(kanal, m.kanal, "kanal"), lw.teil(grund, m.dunkel, "grund"), lw.teil(halter, m.stahl, "flammhalter"),
+    lw.teil(geom.merge([wz.um_x([[0, 0], [0.009, 0], [0.009, 0.010], [0, 0.010]], 5).rotate_z(90).move(0, r + 0.018, 0.075).rotate_z(360.0 * k / 16) for k in 0..16]), m.stahl, "bolzen")]
+}
+/// eine Lamelle im Bezug ihres Scharniers: zwei Bleche hintereinander, das hintere endet gerade; darunter der Streifen über dem Spalt zur nächsten
+fn lamelle(M, m) {
+  let r = M.JET.duese_r
+  let n = M.JET.blaetter
+  let L = M.LAMELLE
+  let w = 2 * r * math.tan(math.pi / n)
+  let blech = fn(a, b, ba, bb, hoch, d) {
+    let ringe = []
+    for k in 0..4 {
+      let f = k / 3.0
+      let zz = -(a + (b - a) * f) * L
+      let br = w * (ba + (bb - ba) * f) / 2
+      let y = hoch + 0.018 * math.sin_deg(150.0 * (a + (b - a) * f))
+      let l = []
+      for s in [-1.0, -0.5, 0.0, 0.5, 1.0] { l.push([s * br, y - 0.020 * s * s, zz]) }
+      for s in [1.0, 0.0, -1.0] { l.push([s * br, y - 0.020 * s * s - d, zz]) }
+      ringe.push(l)
+    }
+    return dicht(ringe, 35)
+  }
+  return [lw.teil(blech(-0.032, 0.460, 1.02, 0.95, 0.010, 0.012), m.blatt, "duesenblatt vorn"),
+    lw.teil(blech(0.440, 1.000, 0.93, 0.76, -0.001, 0.010), m.innen, "duesenblatt hinten"),
+    lw.teil(blech(0.000, 0.940, 0.42, 0.32, -0.018, 0.008).rotate_z(180.0 / n).move(r * math.sin_deg(180.0 / n), -r * (1 - math.cos_deg(180.0 / n)), 0), m.streifen, "duesenblatt streifen"),
+    lw.teil(lw.kiste(-0.010, 0.014, -0.430 * L, 0.010, 0.032, -0.030).bevel(0.005, 1), m.streifen, "duesenblatt rippe")]
+}
+fn lamellen(M, m, neigung) {
+  let t = []
+  for q in lamelle(M, m) {
+    let a = []
+    for d in M.JET.duesen { for k in 0..M.JET.blaetter { a.push(q.m.rotate_x(-neigung).move(0, M.JET.duese_r, 0).rotate_z(360.0 * k / M.JET.blaetter).move(d[0], d[1], d[2])) } }
+    t.push(lw.teil(geom.merge(a), q.mat, q.name))
+  }
+  return t
+}
+/// was ein Gelenk in den Maßen sagt
+fn zahl(M, name) { for g in M.GELENKE { if g.name == name { return g } }; assert(false, "${name}: kein Gelenk") }
+/// eine senkrechte Wand längs, unten so tief wie die Haut
+fn schachtwand(F, x0, x1, z0, z1, oben, hoch = 0.012) {
+  let u = []
+  for k in 0..7 { let zz = z0 + (z1 - z0) * k / 6.0; u.push([zz, lw.punkt(F, zz, fo.t_bei(F, zz, math.abs(x0))).y + hoch]) }
+  return wz.zy(u + [[z1, oben], [z0, oben]], x0, x1)
+}
+/// eine Klappe aus der Unterseite einer Form über die Stellen xs von za (vorn) bis zb: außen die Haut, innen ihr Rahmen und die Rippen.  Gebaut geschlossen,
+/// im Bezug des Rumpfs; m: {haut, rippen, fuge}
+fn klappe(F, xs, za, zb, rippen, m, luft = 0.004) {
+  let v = za - luft
+  let h = zb + luft
+  let n = len(xs)
+  let a = xs[0] + luft
+  let b = xs[n - 1] - luft
+  let innen = [xs[i] for i in 1..n - 1]
+  let fest = fo.fest
+  let t = [lw.teil(fo.bodenblatt(F, [a] + innen + [b], fest(v), fest(h), 0.012, 0.0, 0.40), m.haut, "haut")]
+  let r = []
+  let schmal = [a + 0.022] + innen + [b - 0.022]
+  for i in 0..rippen { let zz = v - 0.040 + (h - v + 0.080) * i / (rippen - 1.0); r.push(fo.bodenblatt(F, schmal, fest(zz + 0.012), fest(zz - 0.012), 0.022, 0.011, 9.0)) }
+  for x in [a + 0.030, b - 0.030] { r.push(fo.bodenblatt(F, [x - 0.011, x + 0.011], fest(v - 0.030), fest(h + 0.030), 0.022, 0.011, 0.5)) }
+  t.push(lw.teil(geom.merge(r), m.rippen, "rippen"))
+  // außen eine Reihe Nieten rundum
+  let p = weg_x(F, [[v - 0.030, a + 0.030], [h + 0.030, a + 0.030], [h + 0.030, b - 0.030], [v - 0.030, b - 0.030], [v - 0.030, a + 0.030]], false, 0.125)
+  t.push(lw.teil(nieten_auf([[p[i][0] - p[i][1] * 0.0024, p[i][1]] for i in 0..len(p) - 1], 0.0055), m.fuge, "nieten"))
+  return t
+}
+/// die Bolzen des Scharniers im Bezug des Gelenks: an den Stellen d entlang der Achse a
+fn scharniere(a, d, lang, stahl) { return lw.teil(geom.merge([lw.richten(geom.cylinder(0.017, lang, 8).move(0, -lang / 2, 0), a).move(a[0] * q, a[1] * q, a[2] * q) for q in d]), stahl, "scharnier") }
+/// ein Pylon unter einer waagerechten Fläche bei h von vorn bis hinten, unten bei y; d: seine halbe Dicke
+fn pylon(F, h, zv, zh, y, d = 0.050, schraeg = 0.12) {
+  let ringe = []
+  let n = 8
+  for k in 0..3 {
+    let f = k / 2.0
+    let l = []
+    for i in 0..2 * n {
+      let c = 0.5 - 0.5 * math.cos_deg(180.0 * i / n)
+      let zz = zv - f * schraeg + (zh + f * 0.05 - zv + f * schraeg) * c
+      let w = (i < n ? 1 : -1) * math.max(0.004, profil(c) * 2 * d)
+      let oben = F.hin(-halb(F, h + w, zz) + 0.012, h + w, zz).y
+      l.push([h + w, oben + (y - oben) * f, zz])
+    }
+    ringe.push(l)
+  }
+  return dicht(ringe, 40)
+}

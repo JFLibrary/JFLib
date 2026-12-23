@@ -23,7 +23,7 @@ use core::cell::{Cell, OnceCell};
 use gpu::*;
 
 use crate::detail::{M_AO, M_BLEND, M_BLOOM, M_COMPOSE, M_CULL_LATE, M_EXPOSURE, M_LAST, M_OUTLINE, M_P1_IMPOSTORS, M_P1_LISTS, M_P1_REST, M_P1_TERRAIN, M_P2_LISTS, M_P2_REST,
-                    M_PLANTS_DRAW, M_PLANTS_PLACE, M_PYRAMID, M_SKY, M_SMOKE, M_SPARKS, M_TEMPORAL};
+                    M_PLANTS_DRAW, M_PLANTS_PLACE, M_PYRAMID, M_SKY, M_SMOKE, M_SPARKS, M_TEMPORAL, M_WATER};
 use crate::look::{self, EXPO_BYTES, HDR_BYTES, Modules, Variant};
 use crate::scene::{Particles, ViewLists};
 use crate::{BLEND_HEAD, DRAW_BYTES, Renderer, Scene};
@@ -175,6 +175,8 @@ pub(crate) struct Node {
     temporal: OnceCell<crate::temporal::Set>,
     /// (engine wave 1) the depth buffer for the air's passes
     air: OnceCell<BindGroup>,
+    /// (GAME2, the river) the copy of the picture the water reads
+    water: OnceCell<crate::water::Set>,
     used: Cell<u64>,
     next: OnceCell<Box<Node>>,
 }
@@ -313,7 +315,7 @@ pub(crate) fn find<'a>(head: &'a OnceCell<Box<Node>>, depth: &TextureView, now: 
             Some(n) => at = &n.next,
             None => {
                 let _ = at.set(Box::new(Node { depth: depth.clone(), comp: OnceCell::new(), split: OnceCell::new(), ao: Default::default(), bloom: OnceCell::new(),
-                                               g_last: OnceCell::new(), g_cs: OnceCell::new(), temporal: OnceCell::new(), air: OnceCell::new(), used: Cell::new(now), next: OnceCell::new() }));
+                                               g_last: OnceCell::new(), g_cs: OnceCell::new(), temporal: OnceCell::new(), air: OnceCell::new(), water: OnceCell::new(), used: Cell::new(now), next: OnceCell::new() }));
                 if let Some(n) = at.get() {
                     return n;
                 }
@@ -616,6 +618,15 @@ impl Renderer {
             e.end_render();
         }
         mk.at(e, M_OUTLINE);
+        // (GAME2, the river) the water over everything solid, under what one sees through
+        let water = match air {
+            Some((_, d, g)) => self.water_now(s, &node.water, comp, d, g)?,
+            None => None,
+        };
+        if let Some(n) = &water {
+            self.water_passes(e, n, comp);
+        }
+        mk.at(e, M_WATER);
         if split || over || plants {
             let at = ColorAttachment { view: comp.view(), load: Load::Keep, clear: [0.0; 4], store: true, before: Layout::ColorTarget, after: Layout::Sampled };
             e.begin_render(&RenderPassDesc { color: &[at], depth: Some(dat(k_after)) });
@@ -636,7 +647,7 @@ impl Renderer {
         mk.at(e, M_SMOKE);
         // (GAME2 wave 5) the anti-aliasing over time: the scene's image replaced by its mean with the frames before
         if let Some(set) = temporal {
-            self.temporal_passes(e, s, set, comp, fg, c.smoke.as_ref(), plants)?;
+            self.temporal_passes(e, s, set, comp, fg, (c.smoke.as_ref(), water.as_ref()), plants)?;
         }
         mk.at(e, M_TEMPORAL);
         // (engine wave 1) sparks after it: they cross the picture in a few frames, the mean over time would swallow them

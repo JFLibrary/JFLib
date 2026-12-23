@@ -145,12 +145,15 @@ fn boden(c: &mut Ctx, g: &Gelaende, s: &Spiel) -> Result<(), String> {
     let m = 0.5 * (gx0 + gx1);
     let t = g.hoehe(m, gz - 10.0) - g.hoehe(m, gz);
     c.check((t - gt).abs() < 0.2 && g.steil(m, gz - 3.0) > 0.8, || format!("der Graben ist {t:.2} m tief"));
-    let mut falsch = 0;
+    let (mut falsch, mut wo) = (0, None);
     for b in &g.baeume {
         let bahn = (b.ort.x - BAHN_X).abs() < 140.0 && b.ort.z < BAHN_Z + 40.0 && b.ort.z > munster::BAHN_ENDE;
-        falsch += usize::from(g.beton_da(b.ort.x, b.ort.z) || bahn || (b.ort.y - g.hoehe(b.ort.x, b.ort.z)).abs() > 0.01);
+        if g.beton_da(b.ort.x, b.ort.z) || bahn || (b.ort.y - g.hoehe(b.ort.x, b.ort.z)).abs() > 0.01 {
+            falsch += 1;
+            wo = Some(b.ort);
+        }
     }
-    c.check(falsch == 0 && g.baeume.len() > 2000, || format!("{falsch} von {} Bäumen stehen falsch", g.baeume.len()));
+    c.check(falsch == 0 && g.baeume.len() > 2000, || format!("{falsch} von {} Bäumen stehen falsch, zuletzt {wo:?}", g.baeume.len()));
     // (the heather is there, the sand too)
     let mut art = [0usize; 4];
     for i in -60..60 {
@@ -909,7 +912,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 pub fn bilder(dir: &str) -> i32 {
     // (the jet's are in their own file)
-    crate::t_schiessbahn_bilder::bilder(dir).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
+    crate::t_mast_bilder::bilder(dir).or_else(|| crate::t_schiessbahn_bilder::bilder(dir)).or_else(|| crate::t_drohnen_bilder::bilder(dir)).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_fluss_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
 }
 
 pub fn uebrige(dir: &str) -> i32 {
@@ -1026,13 +1029,18 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         }
         st.s.benutzen(&format!("panzer:{nr}"));
         lauf(&mut st.s, 60, &Eingabe::default());
-        if n == "a400m" || n == "c160" {
+        if matches!(n, "a400m" | "c160" | "c_130j" | "an_26" | "il_76md") {
             st.s.tick(&Eingabe { auf: true, ..Eingabe::default() });
             lauf(&mut st.s, 360, &Eingabe::default());
             // (the smaller one from nearer)
-            let [rampe, blick, innen] = if n == "a400m" { [[3.2, 3.1, -21.2], [0.0, 3.0, -9.0], [0.5, 2.8, -9.1]] } else { [[2.9, 2.6, -17.4], [0.0, 2.4, -7.0], [0.4, 2.4, -7.2]] };
+            let [rampe, blick, innen] = match n {
+                "a400m" => [[3.2, 3.1, -21.2], [0.0, 3.0, -9.0], [0.5, 2.8, -9.1]],
+                "il_76md" => [[3.6, 3.2, -24.5], [0.0, 3.6, -11.0], [0.5, 3.6, -9.6]],
+                "an_26" => [[2.6, 1.9, -15.4], [0.0, 2.1, -6.0], [0.3, 2.6, -5.7]],
+                _ => [[2.9, 2.6, -17.4], [0.0, 2.4, -7.0], [0.4, 2.4, -7.2]],
+            };
             foto(&mut st, &format!("{name}_rampe"), a(rampe[0], rampe[1], rampe[2]), a(blick[0], blick[1], blick[2]), 44.0)?;
-            foto(&mut st, &format!("{name}_laderaum"), a(innen[0], innen[1], innen[2]), a(0.0, if n == "a400m" { 3.2 } else { 2.6 }, 3.3), 68.0)?;
+            foto(&mut st, &format!("{name}_laderaum"), a(innen[0], innen[1], innen[2]), a(0.0, match n { "a400m" => 3.2, "il_76md" => 3.5, _ => 2.6 }, 3.3), 68.0)?;
         }
         for platz in 0..3 {
             st.s.tick(&Eingabe { platz: Some(platz), ..Eingabe::default() });
@@ -1052,11 +1060,18 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         for (k, von, nach, fov) in [("", [6.5, 2.0, 9.5], [0.5, 1.2, 0.0], 58.0), ("_tisch", [-3.6, 1.75, 3.1], [-1.2, 0.9, 0.6], 60.0), ("_tisch2", [3.4, 1.75, 3.1], [1.6, 0.9, 0.6], 60.0), ("_wand", [-1.0, 1.7, 0.2], [-1.0, 1.55, -2.6], 78.0), ("_granaten", [-4.0, 1.75, -0.9], [-4.0, 0.95, -2.0], 66.0), ("_geschosse", [0.6, 1.8, -0.5], [0.8, 0.95, -2.0], 70.0), ("_geraet", [3.4, 1.75, -0.8], [3.5, 0.95, -2.0], 62.0), ("_pioniere", [4.7, 1.75, -0.8], [4.9, 0.95, -2.0], 62.0), ("_bomben", [9.9, 2.6, 6.2], [9.9, 0.3, 0.0], 62.0), ("_trage", [7.2, 1.9, 3.9], [6.6, 0.2, 0.3], 56.0)] {
             foto(&mut st, &format!("ausgabe{k}"), a(von[0], von[1], von[2]), a(nach[0], nach[1], nach[2]), fov)?;
         }
+        let o = g.ort(game2_core::waffenausgabe::KAMMER[0], game2_core::waffenausgabe::KAMMER[1]);
+        for (k, von, nach, fov) in [("", [6.5, 2.0, 9.5], [0.5, 1.2, 0.0], 58.0), ("_vorn", [-3.6, 1.75, 3.1], [-1.2, 0.9, 0.6], 60.0), ("_vorn2", [3.4, 1.75, 3.1], [1.6, 0.9, 0.6], 60.0), ("_hinten", [0.0, 1.8, 0.4], [0.0, 0.9, -2.0], 75.0)] {
+            foto(&mut st, &format!("kammer{k}"), o + Vec3::new(von[0], von[1], von[2]), o + Vec3::new(nach[0], nach[1], nach[2]), fov)?;
+        }
     }
-    // ---- the drone on its rail at the apron's edge
+    // ---- the drones on their stands at the apron's edge, each and the row
     if will("drohne") {
+        for b in g.bauten.iter().filter(|b| b.art.starts_with("drohne")) {
+            foto(&mut st, b.art, b.ort + Vec3::new(-3.4, 1.7, 3.6), b.ort + Vec3::new(0.0, 0.6, 0.0), 44.0)?;
+        }
         if let Some(b) = g.bauten.iter().find(|b| b.art == "drohne") {
-            foto(&mut st, "drohne", b.ort + Vec3::new(-3.4, 1.7, 3.6), b.ort + Vec3::new(0.0, 0.6, 0.0), 44.0)?;
+            foto(&mut st, "drohnen_reihe", b.ort + Vec3::new(-11.0, 3.2, -24.0), b.ort + Vec3::new(0.0, 0.3, -6.0), 50.0)?;
         }
     }
     // ---- the F-35B in the air on its fan, its doors open, its nozzle down

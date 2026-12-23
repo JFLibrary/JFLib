@@ -93,9 +93,13 @@ pub mod jet;
 pub mod fracht;
 pub mod ladung;
 pub mod kran;
+pub mod drohnenflug;
+pub mod drohnenkiste;
 pub mod abschleppen;
 pub mod fallschirm;
 pub mod fernglas;
+/// (Munster) a scout car's observation head on its mast
+pub mod mast;
 pub mod fahrwerk;
 /// (Munster) what the Pegasus finds: directions, finds, the desks
 pub mod aufklaerung;
@@ -104,6 +108,11 @@ pub mod pegasus;
 /// (Munster) the flying radar E-3A: its cabin, its ears, its radar
 pub mod awacs;
 pub mod gefecht;
+/// (Munster, water) the river, the test ditch, the paved place on the bank; what water does to a body
+pub mod fluss;
+pub mod wasser;
+/// (Munster, water) vehicles that wade, flood and sink; the player who swims
+pub mod waten;
 /// (Munster) the smoke that hides: the clouds of the smoke grenades, for the crews' eyes and for the picture
 pub mod nebel;
 pub mod handwaffen;

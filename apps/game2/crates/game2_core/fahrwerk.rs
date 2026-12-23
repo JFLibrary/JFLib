@@ -280,7 +280,7 @@ impl Panzer {
                 // (what stops its slide at once is the most: both wheels of an axle push at the same roll)
                 let jq = clamp(-(vq - faellt.dot(q)) * teil * mit * 0.6, -quer, quer);
                 // (a wheel the motor does not turn rolls along; the brake is on all of them)
-                let tempo = if self.geschleppt || !b.getrieben[i] && !bremst {
+                let tempo = if self.geschleppt || !b.getrieben[i] && !bremst && !self.fussbremse {
                     vf
                 } else if bremst {
                     self.ketten[s].tempo

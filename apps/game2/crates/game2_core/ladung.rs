@@ -26,7 +26,7 @@ use alloc::vec::Vec;
 use physics::math::{clamp, sqrt};
 use physics::{BodyId, Filter, Iso, Joint, JointId, JointKind, MassProps, Quat, RigidBody, Shape, Simulation, Vec3};
 
-use crate::bauart::{Bauart, Gabel, Ladeflaeche};
+use crate::bauart::{Bauart, Gabel, Lkwbett};
 use crate::fallschirm::{Ladung as Last, Verzurrt, Wer};
 use crate::gefecht::Gefecht;
 use crate::panzer::{gelenk_iso, Panzer};
@@ -66,8 +66,9 @@ const HOELZER: Option<Tasche> = Some(Tasche { hoch: [0.0, 0.140], breit: [0.050,
 const PALETTE: Option<Tasche> = Some(Tasche { hoch: [0.022, 0.122], breit: [0.073, 0.455] });
 
 /// an aluminium pallet of the air force on three timbers under its net (boxes; drums), a wooden one with boxes, with cans, three sizes of boxes,
-/// a drum, a power unit that is more than the forklift lifts
-pub const SORTEN: [Sorte; 9] = [
+/// a drum, a power unit that is more than the forklift lifts; the boxes of the small drones (drohnenkiste.rs, its `ERSTE` on, in the order of its
+/// `ARTEN`; so high as the next one stands over them: its feet go into the lid's hollows)
+pub const SORTEN: [Sorte; 17] = [
     sorte("ladung_luftpalette", "Luftpalette mit Kisten", 3_400.0, [1.370, 1.033, 1.120], 0.42, HOELZER),
     sorte("ladung_luftpalette_fass", "Luftpalette mit Fässern", 2_650.0, [1.370, 0.553, 1.120], 0.50, HOELZER),
     sorte("ladung_palette", "Palette mit Kisten", 780.0, [0.600, 0.600, 0.500], 0.48, PALETTE),
@@ -77,6 +78,14 @@ pub const SORTEN: [Sorte; 9] = [
     sorte("ladung_kiste_klein", "Kleine Kiste", 38.0, [0.300, 0.170, 0.200], 0.45, None),
     Sorte { datei: "ladung_fass", name: "Fass", masse: 195.0, halb: Vec3::new(0.292, 0.440, 0.292), schwer: 0.48, tasche: None, rund: true },
     sorte("ladung_aggregat", "Stromaggregat", 7_400.0, [1.500, 0.880, 0.850], 0.42, Some(Tasche { hoch: [0.015, 0.160], breit: [0.180, 0.900] })),
+    sorte("drohnenkiste_mavic_3", "Drohnenkiste Mavic 3", 6.0, [0.250, 0.100, 0.180], 0.45, None),
+    sorte("drohnenkiste_fpv_drohne", "Drohnenkiste FPV-Drohne", 8.0, [0.275, 0.130, 0.210], 0.45, None),
+    sorte("drohnenkiste_desert_hawk_iii", "Drohnenkiste Desert Hawk III", 14.0, [0.475, 0.160, 0.225], 0.45, None),
+    sorte("drohnenkiste_leleka_100", "Drohnenkiste Leleka-100", 16.0, [0.550, 0.170, 0.240], 0.45, None),
+    sorte("drohnenkiste_rq_20_puma", "Drohnenkiste RQ-20 Puma", 18.0, [0.600, 0.180, 0.240], 0.45, None),
+    sorte("drohnenkiste_lancet_3", "Drohnenkiste Lancet-3", 22.0, [0.650, 0.190, 0.250], 0.45, None),
+    sorte("drohnenkiste_orlan_10", "Drohnenkiste Orlan-10", 24.0, [0.650, 0.215, 0.275], 0.45, None),
+    sorte("drohnenkiste_spy_ranger_330", "Drohnenkiste Spy'Ranger 330", 22.0, [0.650, 0.200, 0.275], 0.45, None),
 ];
 
 /// a kind by its model's name
@@ -170,6 +179,9 @@ pub enum Halt {
     Auf { n: usize, rel: Iso },
     /// lost with the plane that carried it
     Weg,
+    /// (drohnenkiste.rs) in the soldier's hands; open beside the drone that came out of it (its closed model is not shown)
+    Hand,
+    Aufgebaut,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -185,6 +197,8 @@ pub struct Stueck {
     pub platt: bool,
     /// the body's mask, not to wake it for nothing
     maske: u32,
+    /// (waten.rs) how far it is full of water
+    pub voll: f64,
 }
 
 /// how high a crushed one still is, as a share
@@ -326,7 +340,7 @@ impl Ladung {
     /// another one, at rest: the middle of its bottom, its yaw
     pub fn dazu(&mut self, sim: &mut Simulation, sorte: usize, ort: Vec3, gier: f64) {
         if let Ok(koerper) = sim.add(Ladung::koerper(sorte, ort, gier)) {
-            self.stuecke.push(Stueck { sorte, koerper, start: (ort, gier), halt: Halt::Frei, drin: false, platt: false, maske: FREI | EBENE_ZINKEN });
+            self.stuecke.push(Stueck { sorte, koerper, start: (ort, gier), halt: Halt::Frei, drin: false, platt: false, maske: FREI | EBENE_ZINKEN, voll: 0.0 });
         }
     }
 
@@ -336,7 +350,7 @@ impl Ladung {
         for s in self.stuecke.iter_mut().filter(|s| !bleibt(s)) {
             sim.remove(s.koerper);
             if let Ok(k) = sim.add(Ladung::koerper(s.sorte, s.start.0, s.start.1)) {
-                *s = Stueck { koerper: k, halt: Halt::Frei, drin: false, platt: false, maske: FREI | EBENE_ZINKEN, ..*s };
+                *s = Stueck { koerper: k, halt: Halt::Frei, drin: false, platt: false, maske: FREI | EBENE_ZINKEN, voll: 0.0, ..*s };
             }
         }
     }
@@ -364,7 +378,7 @@ impl Ladung {
 
     /// where they are, for the picture: the middle of the bottom; None: lost
     pub fn lagen(&self, sim: &Simulation) -> Vec<Option<Iso>> {
-        self.stuecke.iter().map(|s| sim.iso(s.koerper).filter(|_| s.halt != Halt::Weg).map(|i| i.mul(&unten(s.halb())))).collect()
+        self.stuecke.iter().map(|s| sim.iso(s.koerper).filter(|_| !matches!(s.halt, Halt::Weg | Halt::Aufgebaut)).map(|i| i.mul(&unten(s.halb())))).collect()
     }
 
     fn maske(&mut self, sim: &mut Simulation, n: usize, maske: u32) {
@@ -382,7 +396,7 @@ impl Ladung {
             Halt::Gabel { gelenk, .. } | Halt::Anhaenger { gelenk: Some(gelenk), .. } => {
                 sim.remove_joint(gelenk);
             }
-            Halt::Flugzeug { .. } | Halt::Anhaenger { .. } => {
+            Halt::Flugzeug { .. } | Halt::Anhaenger { .. } | Halt::Hand | Halt::Aufgebaut => {
                 sim.set_gravity_scale(s.koerper, 1.0);
             }
             _ => {}
@@ -397,7 +411,7 @@ impl Ladung {
     }
 
     /// a part of something else: it follows, nothing pushes it
-    fn mit(&mut self, sim: &mut Simulation, n: usize, halt: Halt) {
+    pub(crate) fn mit(&mut self, sim: &mut Simulation, n: usize, halt: Halt) {
         let k = self.stuecke[n].koerper;
         (self.stuecke[n].halt, self.stuecke[n].drin) = (halt, false);
         sim.set_gravity_scale(k, 0.0);
@@ -631,7 +645,7 @@ impl Panzer {
 }
 
 /// what a load may touch of a lorry whose bed is open (middle, half the size): the floor first
-fn bettteile(b: &Bauart, f: &Ladeflaeche) -> Vec<(Vec3, Vec3)> {
+fn bettteile(b: &Bauart, f: &Lkwbett) -> Vec<(Vec3, Vec3)> {
     let ([boden, von, bis, halb], m, h) = (f.bett, b.mitte, b.halb);
     let kasten = |x: [f64; 2], y: [f64; 2], z: [f64; 2]| (Vec3::new(0.5 * (x[0] + x[1]), 0.5 * (y[0] + y[1]), 0.5 * (z[0] + z[1])), Vec3::new(0.5 * (x[1] - x[0]), 0.5 * (y[1] - y[0]), 0.5 * (z[1] - z[0])));
     let (hinten, vorn, unten, oben) = (m.z - h.z, m.z + h.z, m.y - h.y, m.y + h.y);
@@ -663,6 +677,7 @@ impl Gefecht {
         }
         self.zurren(sim);
         self.pritschen(sim);
+        self.ladeflaechen(sim);
         self.schuerze(sim, drin);
         // (whatever went through the ground after all is back at its place)
         let n = (self.uhr % 256) as usize;
@@ -1003,7 +1018,7 @@ impl Gefecht {
         for n in 0..self.ladung.stuecke.len() {
             let s = &self.ladung.stuecke[n];
             match (s.halt, self.im_laderaum_von(sim, k, n).0) {
-                (Halt::Weg | Halt::Flugzeug { .. } | Halt::Anhaenger { .. } | Halt::Schirm | Halt::Auf { .. }, _) | (_, Ort::Draussen) => {}
+                (Halt::Weg | Halt::Flugzeug { .. } | Halt::Anhaenger { .. } | Halt::Schirm | Halt::Auf { .. } | Halt::Hand | Halt::Aufgebaut, _) | (_, Ort::Draussen) => {}
                 (Halt::Gabel { .. }, _) => return Some("Erst die Last auf der Gabel absetzen."),
                 (Halt::Kran { .. }, _) => return Some("Erst die Last am Kran absetzen."),
                 (Halt::Frei, Ort::Halb) => return Some("Auf der Laderampe steht noch Ladung."),
@@ -1060,7 +1075,7 @@ impl Gefecht {
             let l = self.panzer[k].lage(sim);
             // (carried: in a plane, or out of it under its canopies)
             let fracht = self.panzer[k].fracht.is_some() || self.schirme.haelt(self.panzer[k].koerper);
-            let lkw = self.panzer[k].bau.ladeflaeche;
+            let lkw = self.panzer[k].bau.lkwbett;
             let (offen, aus) = match &lkw {
                 Some(f) => (self.lkw_bett(sim, k, f, fracht), false),
                 None => (self.panzer[k].offen, self.panzer[k].zerstoert()),
@@ -1127,7 +1142,7 @@ impl Gefecht {
     /// a lorry's bed: open to a crane while its sides and its tarpaulin are and it stands (a wreck's always).  Its hull is a box over all of it: then
     /// the loads have bodies of their own there, the floor, what is under it, the cab with the tarpaulin pushed together, the rails, the benches.
     /// As soon as it drives what stands on it is lashed, whatever its sides do
-    fn lkw_bett(&mut self, sim: &mut Simulation, k: usize, f: &Ladeflaeche, fracht: bool) -> bool {
+    fn lkw_bett(&mut self, sim: &mut Simulation, k: usize, f: &Lkwbett, fracht: bool) -> bool {
         let p = &mut self.panzer[k];
         let b = p.bau.clone();
         let faehrt = p.gas > 0.3 && !p.zerstoert() || p.fahrt.abs() > if p.deck.is_empty() { 0.12 } else { 0.30 };
@@ -1188,7 +1203,7 @@ impl Gefecht {
         })
     }
 
-    fn anbinden(&mut self, sim: &mut Simulation, k: usize, n: usize, rel: Iso) {
+    pub(crate) fn anbinden(&mut self, sim: &mut Simulation, k: usize, n: usize, rel: Iso) {
         let id = self.ladung.stuecke[n].koerper;
         if let Some(gelenk) = self.fest(sim, k, id, &rel) {
             self.ladung.stuecke[n].halt = Halt::Anhaenger { k, rel, gelenk: Some(gelenk) };

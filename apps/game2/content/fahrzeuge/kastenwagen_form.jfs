@@ -1,0 +1,62 @@
+// (Munster) Die Form des Kastenwagens: die Tabellen für zivil_kabine.jfs.  Karosserie, Türen, Laderaum und Wracks nehmen dieselben Zahlen.
+
+let ZK = import("zivil_kabine.jfs")
+let B = import("zivil_bus_teile.jfs")
+let M = import("kastenwagen_masse.jfs")
+
+let AV = M.ACHSEN_Z[0]
+let AH = M.ACHSEN_Z[1]
+let LACK = "kastenwagen_lack"
+let KOT_V = 2.590              // so weit nach vorn reicht der Kotflügel
+let UNTEN = 0.360              // die Unterkante der Seitenwände
+let TUER_U = 0.480             // die der Türen
+let TUER_V = [1.375, 0.375]    // die vordere Tür von z bis z
+let TUER_O = 2.046             // ihre Oberkante
+let SCHIEB = [0.299, -0.950]   // die Schiebetür von z bis z, ihre Unter- und Oberkante
+let SCHIEB_U = 0.480
+let SCHIEB_O = 2.150
+let SCHIENE = [1.190, 1.250]   // der Schlitz ihrer mittleren Schiene, bis z
+let SCHIENE_Z = -2.300
+let BODEN = 0.660              // der Boden der Kabine
+let LADEN = M.LADEFLAECHE.boden
+let WAND = 0.318               // die Trennwand
+let HAUBE = [M.GELENKE[4].ort[1], M.GELENKE[4].ort[2]]   // die Achse der Motorhaube: y, z
+
+let K = ZK.form({
+  breite: [[0.30, 0.915], [0.36, 0.940], [0.48, 0.968], [0.62, 0.979], [0.80, 0.985], [1.00, 0.987], [1.20, 0.984], [1.30, 0.977], [1.60, 0.944], [2.00, 0.893], [2.30, 0.849], [2.40, 0.832], [2.56, 0.80]],
+  einzug: [[1.95, 0.0], [2.20, 0.008], [2.35, 0.030], [2.48, 0.070], [2.60, 0.145]],
+  gurt: [[-3.10, 1.300], [1.90, 1.300]],
+  rinne: [[-3.10, 2.345], [-2.60, 2.375], [0.00, 2.375], [0.35, 2.330], [0.75, 2.215], [1.155, 2.055]],
+  bug: [[0.0, 2.812], [0.30, 2.802], [0.55, 2.768], [0.72, 2.706], [0.85, 2.610], [0.925, 2.490], [0.962, 2.370], [0.978, 2.260], [0.983, 2.170], [0.985, 2.080]],
+  bug_breite: 0.985,
+  bug_neig: [[0.28, 0.070], [0.38, 0.020], [0.52, 0.0], [0.70, 0.004], [0.84, 0.030], [0.98, 0.075], [1.09, 0.125], [1.16, 0.180]],
+  rand_y: [[1.30, 1.299], [1.80, 1.299], [1.95, 1.287], [2.10, 1.258], [2.30, 1.205], [2.48, 1.145], [2.61, 1.095]],
+  rand_x: [[1.35, 0.974], [1.80, 0.968], [1.95, 0.900], [2.06, 0.872], [2.25, 0.848], [2.42, 0.795], [2.55, 0.715], [2.61, 0.655]],
+  ruecken: [[0.0, 0.050], [0.40, 0.047], [0.55, 0.043], [0.66, 0.024], [0.85, 0.015], [1.0, 0.0]],
+  haube: [2.130, 1.990, 1.085, 0.030, 1.285],
+  scheibe_u: [0.892, 1.330, 2.070, 0.020, 0.165],
+  scheibe_o: [0.826, 2.100, 1.265, 0.090],
+  scheibe_b: 0.022,
+  saeule: [[1.885, 1.302], [1.155, 2.055]],
+  first: [[-3.10, 2.462], [-2.70, 2.508], [-1.80, 2.536], [-0.60, 2.545], [0.05, 2.532], [0.45, 2.462], [0.80, 2.342], [1.155, 2.168], [1.29, 2.098]],
+  heck: [[0.0, -3.050], [0.50, -3.048], [0.78, -3.040], [0.88, -3.022], [0.945, -2.980], [0.976, -2.920], [0.985, -2.850], [0.986, -2.750]],
+  heck_neig: [[0.40, 0.0], [1.20, 0.0], [2.50, 0.018]],
+  heck_breite: 0.986,
+  heck_ecke: [0.86, 0.16],
+  lauf: [0.420, 0.812, 2.25],
+  lauf_u: 0.350,
+})
+
+/// der Fensterrahmen der Vordertür (fünf Ecken: vorn folgt er der Säule), das Dreieck davor
+let FENSTER = [[1.375, 1.303], [1.375, 1.822], [1.155, TUER_O], [0.375, TUER_O], [0.375, 1.303]]
+let FENSTER_B = [0.040, 0.048, 0.046, 0.056, 0.006]
+let DREIECK = [[1.381, 1.3005], [1.858, 1.3005], [1.381, 1.798]]
+
+// ---- hinten: die Türen von der Mitte bis s, die Schlussleuchte in der Ecke
+let HTUER_U = 0.620
+let HTUER_O = 2.310
+let HTUER_S = B.s_bei(K, 0.806, 1.0)
+let ECKE_Z = -2.850            // ab hier ist die Seite gerade
+let ECKE_S = K.hinten_z(ECKE_Z)
+let LAMPE_H = [B.s_bei(K, 0.838, 1.2), K.hinten_z(-2.905), 0.960, 1.560]
+let TOR = -2.986               // die Innenseite der geschlossenen Hecktüren

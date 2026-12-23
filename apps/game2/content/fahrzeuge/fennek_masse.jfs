@@ -1,0 +1,82 @@
+// (Munster) Die Maße des Spähwagens Fennek (Bundeswehr): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen den Achsen.
+// Wirklich: 5,58 m lang, 2,55 m breit, das Dach 1,79 m hoch, Radstand 3,00 m, 0,40 m Bodenfreiheit, 10,3 t; der Beobachtungskopf reicht mit
+// ausgefahrenem Mast bis 3,30 m über den Boden.
+let NAME = "Fennek"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt; Radstand 3,00 m, große Reifen
+let ACHSEN_Z = [1.500, -1.500]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.500
+let ROLLE_Y = 0.500
+let AUS = 0.16
+let EIN = 0.09
+let SPUR = 1.055
+let SPUR_JE = [1.055, 1.055]
+let REIFEN = 0.320
+let KETTENBREITE = 0.320
+let LENKEN = [1.0, 0]
+let EINSCHLAG = 31
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- die ferngesteuerte Waffenstation rechts auf dem Dach, hinter den Luken: turm der Kranz mit der Gabel, rohr die Wiege mit Waffe, Kasten, Visier
+let DACH = 1.790
+let TURM_X = -0.460
+let TURM_Z = -0.300
+let ZAPFEN = [0.430, 0]
+let MUENDUNG = 1.330
+let MUENDUNGEN = [[0.0, 0.0, 1.330]]
+let RUECKLAUF = 0.025
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.262, 0.030, 0.232]
+// die Nebelwurfbecher sitzen an den hinteren Ecken des Rumpfs, drei je Seite, und drehen sich nicht mit (NEBEL_AN): Ort, Gier, Höhe im Bezug des Rumpfs
+let NEBEL_AN = "wanne"
+let NEBEL = [[0.780, 1.725, -2.600, 18, 45], [0.880, 1.720, -2.580, 42, 45], [0.970, 1.715, -2.530, 66, 45], [-0.780, 1.725, -2.600, -18, 45], [-0.880, 1.720, -2.580, -42, 45], [-0.970, 1.715, -2.530, -66, 45]]
+
+// ---- die linke der zwei runden Luken hinter der Frontscheibe ist die des Kommandanten.  Sie dreht sich nicht mit (LUKE_AN); ihre Zahlen stehen
+// trotzdem im Bezug der Station in Ruhe
+let LUKE_AN = "wanne"
+let KUPPEL = [0.880, 0.680]
+let KUPPEL_Y = 0.040
+let LUKE = [0.880, 0.034, 0.374, 0, 104]
+
+let ANTENNEN = [[0.960, 1.640, -2.290], [-0.960, 1.640, -2.290]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt: zwei Seitentüren (vorn angeschlagen), die Klappe über dem Heckmotor (vorn angeschlagen), die rechte Dachluke; der Mast
+// in zwei Stufen, auf ihm der Kopf: er dreht sich, die Optik nickt (mast.rs)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.252, 0.620, 0.508], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.252, 0.620, 0.508], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "motorklappe", an: "wanne", ort: [0.0, 1.790, -1.185], achse: [1, 0, 0], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 40, nutzen: "haube"},
+  {name: "dachluke r", an: "wanne", ort: [-0.726, 1.824, 0.380], achse: [0, 0, 1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "mast unten", an: "wanne", ort: [0.560, 1.790, -0.740], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.625, ruhe: 0, tempo: 0.21, nutzen: "mast"},
+  {name: "mast oben", an: "mast unten", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.625, ruhe: 0, tempo: 0.21, nutzen: "mit", wie: "mast unten"},
+  {name: "mast kopf", an: "mast oben", ort: [0.0, 0.020, 0.0], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 120, nutzen: "kopf"},
+  {name: "mast blick", an: "mast kopf", ort: [0.0, 0.258, 0.0], achse: [-1, 0, 0], art: "dreh", von: -25, bis: 35, ruhe: 0, tempo: 80, nutzen: "kopf"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: der Fahrer allein vorn in der Mitte, hinter ihm links der Kommandant, rechts der Beobachter an seinem Bildschirm
+let INSASSEN = [[0.0, 0.904, 0.480, 0], [0.490, 0.904, -0.190, 0], [-0.490, 0.904, -0.190, 0]]
+
+// das Auge des Fahrers, eine Handbreit vor dem Kopf
+let SEHSCHLITZ = [0.0, 1.610, 0.620]
+
+// der Platz des Beobachters (F4); er sieht durch den Kopf auf dem Mast: dessen Auge im Bezug von "mast blick" (vor der großen Linse)
+let BEOBACHTER = [0.530, 2.130, -0.525]
+let MAST_AUGE = [-0.030, 0.062, 0.215]
+
+// der Bolzen der Kupplung hinten
+let HAKEN = [0.0, 0.660, -2.930]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.105, -0.090]
+let WANNE_HALB = [1.235, 0.685, 2.790]
+let TURM_MITTE = [-0.030, 0.290, 0]
+let TURM_HALB = [0.380, 0.290, 0.330]

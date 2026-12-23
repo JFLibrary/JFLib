@@ -1,0 +1,77 @@
+// (Munster) Was die Waffen nach dem Muster der AK-74 über ak_teile.jfs hinaus teilen (AK-74M; das glatte Magazin passt auch zur AKS-74U und zum
+// Maljuk): das glatte, gebogene Magazin aus Kunststoff, der Gasblock ohne Korn, der Visierblock mit der schrägen Kimme, das Korn hinter
+// der Mündung, die zweikammerige Mündungsbremse.  Nur das Äußere; die Lage ist die von ak_teile.jfs.
+let ww = import("waffe_werkzeug.jfs")
+let ak = import("ak_teile.jfs")
+
+let teil = ww.teil
+let kiste = ww.kiste
+let profil = ww.profil
+let flanke = ww.flanke
+let dreh = ww.dreh
+let seiten = ww.seiten
+let S = ak.SEELE
+let GAS = ak.GAS
+
+/// ein Punkt der Mittellinie des Magazins: der Weg s vom Schacht nach unten, quer q nach vorn; [z, y] im Bezug des Gelenks magazin
+fn bogen(r, s, q) {
+  let w = s / r * 180 / math.pi
+  return [r - (r - q) * math.cos_deg(w), -(r - q) * math.sin_deg(w)]
+}
+
+/// das glatte Magazin mit 30 Schuss: der Ursprung in der Mitte der Öffnung des Schachts unten; r der Halbmesser seiner Krümmung nach vorn, l
+/// seine Länge unter dem Schacht; vorn und hinten ein schmaler Steg entlang der Krümmung, sonst glatt; die Bodenplatte, die Patrone oben
+fn magazin(mat, r = 0.38, l = 0.176) {
+  let H = 0.0310                  // halb so tief (z), halb so breit
+  let B = 0.0128
+  let n = 8
+  let u = [[-H + 0.002, 0.030], [H - 0.002, 0.030]] + [bogen(r, l * i / n, H) for i in 0..n + 1] + [bogen(r, l * (n - i) / n, -H) for i in 0..n + 1]
+  let t = [teil(profil(u, 2 * B, 0.0036), mat, "magazin koerper")]
+  t.push(teil(profil([bogen(r, l - 0.003, H + 0.0016), bogen(r, l + 0.006, H + 0.0020), bogen(r, l + 0.006, -H - 0.0014), bogen(r, l - 0.003, -H - 0.0014)], 2 * B + 0.0030, 0.0016), mat, "magazin boden"))
+  let steg = fn(q, b) { return geom.sweep(profile.rect(0.0018, b), [[B - 0.0002, bogen(r, 0.012 + (l - 0.020) * i / 7.0, q)[1], bogen(r, 0.012 + (l - 0.020) * i / 7.0, q)[0]] for i in 0..8], false, 40) }
+  t.push(teil(seiten(geom.merge(steg(0.0235, 0.0050), steg(-0.0235, 0.0050))), mat, "magazin stege"))
+  t.push(teil(kiste(-0.0070, 0.010, H - 0.003, 0.0070, 0.016, H + 0.0015).bevel(0.0008, 1), "waffe_stahl", "magazin nase"))
+  t.push(teil(dreh([[0, -0.027], [0.0050, -0.027], [0.0050, 0.006], [0.0030, 0.011], [0, 0.011]], 0.0315, 10, 0.0030), "waffe_messing", "magazin patrone"))
+  t.push(teil(dreh([[0, 0.011], [0.0028, 0.011], [0.0022, 0.018], [0, 0.025]], 0.0315, 10, 0.0030), "waffe_kupfer", "magazin geschoss"))
+  return t
+}
+
+/// der Gasblock ohne Korn von z an: der Ring um den Lauf, die Warze um das Gasrohr, vorn der runde Stopfen, links die Öse für den Riemen
+fn gasblock(z, mat) {
+  let q = [[-0.0122, S - 0.004], [-0.0085, S - 0.0125], [0.0085, S - 0.0125], [0.0122, S - 0.004], [0.0112, GAS + 0.004], [0.0070, GAS + 0.0105], [-0.0070, GAS + 0.0105], [-0.0112, GAS + 0.004]]
+  return [teil(geom.merge(ww.laengs(q, z, z + 0.030, 0.0018), dreh([[0, z - 0.004], [0.0118, z - 0.004], [0.0118, z + 0.040], [0.0104, z + 0.042], [0, z + 0.042]], S, 16)), mat, "waffe gasblock"),
+    teil(geom.merge(dreh([[0, z + 0.029], [0.0074, z + 0.029], [0.0074, z + 0.034], [0.0050, z + 0.036], [0, z + 0.036]], GAS, 12), ww.bolzen(0.0016, 0.0232, GAS - 0.006, z + 0.008, 0.0008), geom.sweep(profile.circle(0.0015, 6), [[0.0110, S + 0.004, z + 0.012], [0.0200, S + 0.002, z + 0.012], [0.0200, S - 0.014, z + 0.012], [0.0070, S - 0.012, z + 0.012]], false, 40)), "waffe_stahl", "waffe gasblock stopfen")]
+}
+
+/// der Visierblock vor dem Deckel: der Sockel um Lauf und Gasrohr, die Wangen, die schräge Kimmenklappe mit dem Schieber; die Schultern
+/// der Kerbe auf y = linie
+fn kimme(z, linie, mat) {
+  let t = [teil(geom.merge(ww.laengs([[-0.0165, 0.012], [0.0165, 0.012], [0.0175, 0.022], [0.0175, 0.058], [0.0120, 0.0680], [-0.0120, 0.0680], [-0.0175, 0.058], [-0.0175, 0.022]], z, z + 0.022, 0.0018), ww.laengs([[-0.0125, 0.040], [0.0125, 0.040], [0.0125, 0.062], [0.0095, 0.0690], [-0.0095, 0.0690], [-0.0125, 0.062]], z + 0.020, z + 0.062, 0.0016),
+    seiten(flanke([[[z + 0.002, 0.0660], [z + 0.060, 0.0660], [z + 0.060, 0.0715], [z + 0.040, 0.0745], [z + 0.022, 0.0815], [z + 0.010, 0.0815], [z + 0.002, 0.0745]]], 0.0078, 0.0024, 0.0007))), mat, "waffe visierblock")]
+  // die Klappe steigt nach hinten; an ihrem Ende die Platte mit der Kerbe
+  let platte = geom.region([[[-0.0085, linie - 0.0115], [0.0085, linie - 0.0115], [0.0085, linie], [0.0022, linie], [0.0014, linie - 0.0042], [-0.0014, linie - 0.0042], [-0.0022, linie], [-0.0085, linie]]], 0.0034, {bevel: 0.0005}).move(0, 0, z + 0.0020)
+  t.push(teil(geom.merge(profil([[z + 0.0030, linie - 0.0110], [z + 0.0560, 0.0705], [z + 0.0560, 0.0735], [z + 0.0030, linie - 0.0070]], 0.0130, 0.0008), platte, ww.walze_x(0.0030, -0.0105, 0.0105, 0.0715, z + 0.0540, 10)), "waffe_stahl", "waffe kimme"))
+  t.push(teil(profil([[z + 0.0240, 0.0770], [z + 0.0360, 0.0745], [z + 0.0360, 0.0810], [z + 0.0240, 0.0850]], 0.0190, 0.0012), mat, "waffe kimme schieber"))
+  return t
+}
+
+/// das Korn auf seinem Block hinter der Mündung (z bis z + 0,032): der Ring um den Lauf, darunter die Warze, der Turm, die zwei runden Backen; die
+/// Spitze auf y = linie
+fn korn(z, linie, mat) {
+  let turm = profil([[z + 0.002, S + 0.0080], [z + 0.030, S + 0.0080], [z + 0.024, linie - 0.0150], [z + 0.008, linie - 0.0150]], 0.0140, 0.0014)
+  let backe = flanke([[[z + 0.0075, linie - 0.0165], [z + 0.0245, linie - 0.0165], [z + 0.0250, linie - 0.0020], [z + 0.0205, linie + 0.0050], [z + 0.0115, linie + 0.0050], [z + 0.0070, linie - 0.0020]]], 0.0056, 0.0024, 0.0007)
+  return [teil(geom.merge(dreh([[0, z], [0.0112, z], [0.0122, z + 0.001], [0.0122, z + 0.031], [0.0112, z + 0.032], [0, z + 0.032]], S, 16), kiste(-0.0055, S - 0.0235, z + 0.004, 0.0055, S - 0.0090, z + 0.028).bevel(0.0014, 1), turm, seiten(backe)), mat, "waffe kornblock"),
+    teil(geom.merge(ww.walze(0.0011, 0.0, 0.0165, 0, 8).rotate_x(-90).move(0, linie - 0.0165, z + 0.0160), ww.walze(0.0030, 0.0, 0.0030, 0, 8).rotate_x(-90).move(0, linie - 0.0155, z + 0.0160)), "waffe_stahl", "waffe korn")]
+}
+
+/// die Mündungsbremse von z0 bis z1: hinten der Kragen, die weite Kammer mit je einem großen Fenster links und rechts, der Hals, vorn die zweite
+/// Kammer mit schmalen Schlitzen
+fn bremse(z0, z1) {
+  let l = z1 - z0
+  let r = 0.0132
+  let f = [flanke([ww.runde(z0 + l * 0.40, S - 0.0068, z0 + l * 0.64, S + 0.0068, 0.0025, 2)], r - 0.0024, 0.0027, 0.0)]
+  f.push(flanke([ww.runde(z0 + l * 0.80, S - 0.0082, z0 + l * 0.86, S + 0.0082, 0.0012, 2)], r - 0.0032, 0.0030, 0.0))
+  let loecher = [ww.walze(0.0016, 0, 0.0012, 0, 8).rotate_x(-90).move(0, r - 0.0008, z0 + l * p[0]).rotate_z(p[1]).move(0, S, 0) for p in [[0.30, -20], [0.30, 28], [0.46, 14]]]
+  return [teil(dreh([[0, z0], [r - 0.0010, z0], [r, z0 + 0.0015], [r, z0 + l * 0.14], [r - 0.0018, z0 + l * 0.17], [r - 0.0018, z0 + l * 0.22], [r, z0 + l * 0.25], [r, z0 + l * 0.68], [r - 0.0016, z0 + l * 0.72], [r - 0.0016, z0 + l * 0.76], [r - 0.0004, z0 + l * 0.78], [r - 0.0004, z1 - 0.0020], [r - 0.0024, z1], [0, z1]], S, 20), "waffe_stahl", "waffe muendungsbremse"),
+    teil(geom.merge(seiten(geom.merge(f)), geom.merge(loecher), dreh([[0, z1 - 0.0004], [0.0052, z1 - 0.0004], [0.0052, z1 + 0.0004], [0, z1 + 0.0004]], S, 12)), "panzer_dunkel", "waffe muendungsbremse fenster")]
+}

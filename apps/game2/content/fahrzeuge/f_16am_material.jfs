@@ -1,0 +1,53 @@
+// (Munster) Die Materialien der F-16AM: zwei matte helle Grau, oben etwas dunkler, die Nase dunkler; der Einlaufkanal, das Fahrwerk und seine Schächte
+// weiß; blankes Blech um das Triebwerk; Scheiben (leicht golden getönt), Cockpit, Düse; und was nach dem Absturz davon bleibt.  Ohne Hoheitszeichen und ohne
+// Schrift.  Was sie trägt, benutzt auch Materialien des Eurofighters, darum sind sie da.
+let em = import("eurofighter_material.jfs")
+let _defs = [
+  ["f16_lack", {texture: "paint", color: "#828b91", tile: 2.8, wear: 0.16, roughness: 0.66, seed: 1651}],
+  ["f16_unten_lack", {texture: "paint", color: "#a4adb2", tile: 2.8, wear: 0.18, roughness: 0.66, seed: 1652}],
+  ["f16_radom", {texture: "paint", color: "#5c646a", tile: 1.6, wear: 0.14, roughness: 0.62, seed: 1653}],
+  ["f16_kante", {texture: "paint", color: "#8f989e", tile: 1.0, wear: 0.18, roughness: 0.66, seed: 1654}],       // Vorderkanten, Ränder der Klappen
+  ["f16_fuge", {color: "#535b61", roughness: 0.8}],
+  ["f16_fuge_unten", {color: "#737c82", roughness: 0.8}],
+  ["f16_zeichen", {texture: "paint", color: "#545c62", tile: 0.8, wear: 0.30, seed: 1655}],                       // eine neutrale Nummer
+  ["f16_warnung", {texture: "paint", color: "#9c5a4e", tile: 0.8, wear: 0.30, seed: 1656}],
+  ["f16_weiss", {texture: "paint", color: "#dfe1dd", tile: 0.7, wear: 0.25, seed: 1657}],                         // das Fahrwerk
+  ["f16_schacht", {texture: "paint", color: "#c9cbbf", tile: 0.8, wear: 0.32, seed: 1658}],
+  ["f16_felge", {texture: "paint", color: "#d6d8d3", tile: 0.6, wear: 0.30, seed: 1659}],                         
+  ["f16_kanal", {texture: "paint", color: "#d3d5cf", tile: 1.0, wear: 0.20, seed: 1660}],                         // der Einlauf innen
+  ["f16_blank", {texture: "zinc", color: "#a7abad", tile: 0.4, wear: 0.3, roughness: 0.30, seed: 1661}],
+  ["f16_titan", {texture: "zinc", color: "#8a8883", tile: 0.7, wear: 0.45, roughness: 0.42, seed: 1662}],         // das blanke Blech um die Triebwerke
+  ["f16_stahl", {texture: "cast_iron", color: "#565a5c", tile: 0.4, wear: 0.35, seed: 1663}],
+  ["f16_duese", {texture: "cast_iron", color: "#5e5852", tile: 0.5, wear: 0.40, seed: 1664}],                     // die Lamellen
+  ["f16_hitze", {texture: "cast_iron", color: "#393633", tile: 0.6, wear: 0.5, seed: 1665}],
+  ["f16_keramik", {texture: "cast_iron", color: "#6d6961", tile: 0.7, wear: 0.35, seed: 1666}],
+  ["f16_gummi", {color: "#1c1c1c", roughness: 0.92}],
+  ["f16_scheibe", {color: "#b3a98c", roughness: 0.04, alpha: 0.14}],
+  ["f16_glas", {color: "#b9d4c2", roughness: 0.04, alpha: 0.05}],                                               // die Scheibe des Blickfelddarstellers
+  ["f16_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["f16_innen", {texture: "paint", color: "#5a6165", tile: 0.7, wear: 0.22, seed: 1667}],
+  ["f16_tafel", {texture: "paint", color: "#212628", tile: 0.6, wear: 0.2, seed: 1668}],
+  ["f16_schirm", {color: "#0c1718", roughness: 0.10}],
+  ["f16_bild", {color: "#7fd6a0", roughness: 0.5}],
+  ["f16_polster", {texture: "linen", color: "#4b4f42", tile: 0.3, wear: 0.4, count: 48, seed: 1669}],
+  ["f16_gurt", {texture: "linen", color: "#86826a", tile: 0.2, wear: 0.3, count: 40, seed: 1670}],
+  ["f16_gelb", {texture: "paint", color: "#c9a23a", tile: 0.6, wear: 0.35, seed: 1671}],
+  ["f16_rot", {color: "#a3241c", roughness: 0.35}],
+  ["f16_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  ["f16_blatt", {texture: "zinc", color: "#7a8183", tile: 0.4, wear: 0.4, roughness: 0.35, seed: 1672}],         // die Schaufeln
+  // ---- was darunter hängt
+  ["f16_flugkoerper", {texture: "paint", color: "#c9cdce", tile: 0.8, wear: 0.22, seed: 1673}],
+  ["f16_bombe", {texture: "paint", color: "#5f6759", tile: 0.8, wear: 0.3, seed: 1674}],
+  ["f16_streifen", {color: "#a9b08f", roughness: 0.6}],                                                           // die Streifen fürs Fliegen im Verband
+  // ---- nach dem Absturz
+  ["f16_blech", {texture: "zinc", color: "#6c6f71", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 1675}],
+  ["f16_grundierung", {texture: "paint", color: "#8f9150", tile: 0.9, wear: 0.4, seed: 1676}],
+  ["f16_angebrannt_lack", {texture: "burnt", color: "#545653", color2: "#4a4640", tile: 2.6, wear: 0.20, seed: 1677}],
+  ["f16_verkohlt_lack", {texture: "burnt", color: "#3b3c3c", color2: "#302d29", tile: 1.9, wear: 0.30, seed: 1678}],
+  ["f16_gerippe_brand", {texture: "burnt", color: "#7c786f", color2: "#69645b", tile: 1.0, wear: 0.06, seed: 1679}],
+  ["f16_alu", {texture: "zinc", color: "#7b7974", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 1680}],
+]
+fn all() {
+  em.all()
+  for d in _defs { model.material(d[0], d[1]) }
+}

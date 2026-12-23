@@ -1,0 +1,17 @@
+// (Munster) Bleche und innere Teile der Akeron MP (PANZER.md), in Millimetern, als einfache Kästen.  Nichts daran hält etwas auf.  Sie hat weder
+// Motor noch Tank; ihr einziger Flugkörper steckt im Rohr und zählt nicht als Munition im Fahrzeug.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.075, bis: 0.075, punkte: [[-0.075, 0.180], [0.075, 0.180], [0.075, 0.295], [-0.075, 0.295]],
+   platten: ["Dreibein", "Dreibein", "Dreibein", "Dreibein"], dicke: [6, 6, 6, 6], seite: 6, seitenname: "Dreibein"},
+  {gruppe: "turm", art: "zy", von: -0.050, bis: 0.050, punkte: [[-0.055, 0.000], [0.055, 0.000], [0.045, 0.145], [-0.045, 0.145]],
+   platten: ["Bock", "Bock", "Bock", "Bock"], dicke: [5, 5, 5, 5], seite: 5, seitenname: "Bock"},
+  {gruppe: "rohr", art: "zy", von: -0.076, bis: 0.076, punkte: [[-0.700, 0.029], [0.700, 0.029], [0.700, 0.181], [-0.700, 0.181]],
+   platten: ["Startrohr", "Startrohr", "Startrohr", "Startrohr"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Startrohr"},
+  {gruppe: "rohr", art: "zy", von: 0.118, bis: 0.254, punkte: [[-0.300, -0.030], [-0.030, -0.030], [-0.030, 0.176], [-0.300, 0.176]],
+   platten: ["Gerät", "Gerät", "Gerät", "Gerät"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Gerät"},
+]
+let MODULE = [
+  {name: "turmkranz", gruppe: "turm", lo: [-0.066, -0.020, -0.066], hi: [0.066, 0.036, 0.066]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.062, 0.043, -0.600], hi: [0.062, 0.167, 0.600]},
+  {name: "optik", gruppe: "rohr", lo: [0.126, -0.020, -0.290], hi: [0.246, 0.166, -0.040]},
+]

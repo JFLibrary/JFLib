@@ -556,6 +556,10 @@ impl Spiel {
 
     /// the camera is the eye: a weapon in the hands, unless the player chose the view over the shoulder (F3) and does not aim
     pub fn ich_sicht(&self) -> bool {
+        // (a drone's camera is before his eyes: he himself is seen from outside)
+        if self.drohnen.steuert.is_some() {
+            return false;
+        }
         // ((military wave 3) the field glasses in his hands, unless he is seen from outside: F3)
         if self.modus == Modus::ZuFuss && self.glas.in_der_hand() {
             return !self.glas.aussen;
