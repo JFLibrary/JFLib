@@ -6132,7 +6132,7 @@ Gliedern sind länger (fünf bis sechs) und haben eigene Uferglieder; hier hat j
 
 **Woher die Maße** kommen, steht oben in jeder `*_masse.jfs`. Es sind Spielmodelle: außen und in der Bewegung nach öffentlichen Bildern und Angaben, innen nichts.
 
-**Kosten** (RTX 2070 SUPER, abwechselnd mit der Welt ohne die neuen Modelle gemessen): 35 Fahrzeuge mehr auf dem Platz. Wo der Uferplatz nicht im Bild ist (Heide, Gefecht, Hof, Schießbahn), sind Dreiecke und
+**Kosten** (RTX 2070 SUPER, abwechselnd mit der Welt ohne die neuen Modelle gemessen): 35 Fahrzeuge mehr auf dem Platz. Wo der Uferplatz nicht im Bild ist (Heide, Gefecht, Schießbahn), sind Dreiecke und
 Zeichenbefehle dieselben. Mit ihm im Bild kommen bis zu 1,3 Millionen Dreiecke und 480 Befehle dazu: am Graben 7,2 -> 8,0 ms, von oben 6,6 -> 8,2, aus der Luft 5,4 -> 7,6, am Ufer 9,1 -> 9,2 (GPU, Median, der beste von drei Läufen). Geladen sind 45 MB Texturen und 1,5 Millionen Dreiecke mehr. Dabei
 fiel auf, dass der Übungsplatz damit auf 8 GB nicht mehr lud, weil `Renderer::trim` beim Aufräumen alles kurz doppelt hielt; jetzt wartet es nach jedem Feld auf die GPU, und die Spitze liegt bei 5,4 GB.
 
