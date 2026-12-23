@@ -551,6 +551,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (training area Munster) A helicopter's pilot (F1) sees the horizon through the windscreen while the nose is down to gather speed: his head bends forward under the edge of the roof (`flug::pilotenauge`), in all six kinds; the gunner's sight and the view from outside are as before. Group flug sends rays through the baked cockpit
 - **Tests:** (game 2) `game2 --check --teil NAME`: the groups kaserne, raeumen, awacs, luftlage and kapitel read the part's name as one of their own parts and checked nothing (or one part) in the suite; they run whole there now, and a group that checks nothing without saying why fails
 - **game2:** (GAME2, the terrain wave) the second of two vehicles no longer follows the first one up to a parked car where it could not swing out any more (it stood as long as the car); people at a square's edge go round the corner of a stall instead of leaning against it
+- **game2:** the shift on the tram began with a black picture of up to 25 seconds when people stood at the stop: whoever waited close to the kerb counted as in the car's way, and the game waited for them in the dark. It now waits in the light, 12 seconds at most, the people clear the rails, a line says what one waits for, and the dark lasts about three seconds at most
 
 ### Security
 

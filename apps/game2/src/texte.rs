@@ -798,6 +798,7 @@ pub const FENSTER: &[&str] = &[
     "An der Haltestelle {} stehen noch Leute.",
     "Hinten hält sich jemand fest. Sachter bremsen.",
     "Der Wagen legt sich in den Bogen. Langsamer.",
+    "Der Wagen kommt, sobald das Gleis frei ist.",
     "Die Leute im Wagen sehen auf ihre Uhren.",
     "Der Wagenführer übernimmt wieder.",
     "Die Gitter öffnen",

@@ -4216,7 +4216,7 @@ Bewiesen: `--ansichten` (Markt, morgens und abends) und `--munster-bilder` (Heid
 ## Welle 5, Teil 2: die Geschichte (Stand 22.12.2026)
 
 Aus dem Umriss (S34) ist ein spielbarer Anfang geworden: ein Rahmen für Kapitel und Zwischensequenzen, die Kapitel 1 bis 3 ganz, Kapitel 4 bis
-vor das Schloss. Das Schloss ist gebaut (Abschnitt „Schloss Hohenkalm“ unten), steht aber bis zur Welle des Geländes in einer eigenen Welt. Die Gespräche, Dinge und
+vor das Schloss. Das Schloss (Abschnitt „Schloss Hohenkalm“ unten) steht seit der Geländewelle in der Stadt, seine fünf Punkte sind in der Geschichte noch nicht gesetzt. Die Gespräche, Dinge und
 Zwischensequenzen der Kapitel 4 bis 6 stehen als Dateien da und laufen im Kern durch; im Fenster beginnen sie, sobald die Orte des Schlosses einen Punkt haben. Die ganze Geschichte zum Lesen schreibt `game2 --kapitel-text DATEI` (rund 7200 Wörter, in der Reihenfolge des Spiels).
 
 ### Was man spielt
@@ -4275,7 +4275,8 @@ build/win/game2.exe --kapitel 4                                              # e
 ### Was das Schloss für die Geschichte braucht
 
 Fünf Punkte in `kapitel_orte.jfs`, je Ort und Blick; mehr Code braucht es nicht, bis auf das Tuch und das Bild der Turmuhr. Gebaut ist alles aus der Tabelle; die
-Punkte liegen in `content/spiel/schloss_orte.jfs` bereit und gelten, sobald das Schloss mit dem Gelände in der Stadt steht.
+Punkte liegen in `content/spiel/schloss_orte.jfs` bereit (im Bezug des Schlosses). Seit der Geländewelle steht das Schloss in der Stadt; gesetzt werden sie mit dem Fest, denn mit
+ihnen laufen auch die Kapitel 5 und 6 an, und deren Bilder fehlen noch.
 
 | Ort | Was dort steht | Was man dort tut |
 | --- | --- | --- |
@@ -4338,7 +4339,7 @@ Der Unterschied liegt unter dem, was die Läufe untereinander streuen.
 
 ### Nicht gebaut
 
-- Das Schloss steht noch nicht in der Stadt: Kapitel 4 endet im Fenster nach der Schicht vor seinem Tor. Die Figurenuhr ist als Modell gebaut, hängt aber noch nicht im
+- Kapitel 4 endet im Fenster nach der Schicht vor dem Tor des Schlosses: Seine fünf Punkte sind noch nicht gesetzt (oben). Die Figurenuhr ist als Modell gebaut, hängt aber noch nicht im
   Rathaus; in der dritten Sequenz fehlen Uhr, Abendlicht, Gelächter und Feuerwerk im Bild und im Ton.
 - Während der Sequenz am Rathaus stehen die Leute, die in ihr vorkommen, nicht zugleich an ihrem Platz, aber Hagedorn und Lindner (Figuren aus Welle 4) stehen weiter vor der Werkstatt und am Brunnen.
 - Die Flügel des Rathausportals sind gebacken und zu: Die Kammer hinter der Nische benutzt man vor ihm. Der Koffer verschwindet, wenn die Werkstatt aufgeschlossen ist.
@@ -4384,7 +4385,8 @@ steigt er aus, zahlt und geht zur Ladentür. Solange die Tür offen ist, hält d
 ### Die Schicht
 
 Am Bahnhof und am Schloß steht der Fahrmeister. Er bietet eine ganze Runde an (2 348 m, 14 Halte, etwa 13½ Minuten) oder den halben Weg. Das Bild wird kurz dunkel, dann
-steht der Spieler auf dem vorderen Perron.
+steht der Spieler auf dem vorderen Perron. Steht noch jemand auf dem Gleis, wartet das Spiel bei hellem Bild, höchstens 12 s, und die Leute gehen herunter (`platz_absicht`); dauert es
+länger als eine Sekunde, sagt eine Zeile, worauf man wartet. (Bis zum 23.12.2026 wartete es im Dunkeln, bis zu 25 s, denn schon wer dicht am Bordstein stand, galt als im Weg.)
 
 | | Tasten | Pad |
 | --- | --- | --- |
