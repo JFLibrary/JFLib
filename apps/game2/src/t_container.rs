@@ -37,8 +37,8 @@ use crate::t_panzer::{lage, lauf, p};
 use crate::Ctx;
 
 pub const X0: f64 = 60_000.0;
-const V: Eingabe = Eingabe { kuppeln: true, ..NICHTS };
-const B: Eingabe = Eingabe { arbeit: true, ..NICHTS };
+pub const V: Eingabe = Eingabe { kuppeln: true, ..NICHTS };
+pub const B: Eingabe = Eingabe { arbeit: true, ..NICHTS };
 
 /// what the hook lorry says
 const ANSAGEN: [&str; 42] = [
@@ -940,7 +940,7 @@ fn hstand(s: &Spiel) -> Option<Heberstand> {
 }
 
 /// the key, then until the lifter has done
-fn greift(s: &mut Spiel) -> bool {
+pub fn greift(s: &mut Spiel) -> bool {
     s.tick(&V);
     let an = lauft(s);
     for _ in 0..90 * 60 {

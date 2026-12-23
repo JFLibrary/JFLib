@@ -151,6 +151,7 @@ mod bild_container;
 mod container_hud;
 mod containerplatz;
 mod t_container;
+mod t_containerplatz;
 mod kranplatz;
 mod t_raeumen;
 mod t_abwurf;
@@ -381,7 +382,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "c5" => t_c5::run(&mut c),
             "ladung" => t_ladung::run(&mut c),
             "kran" => t_kran::run(&mut c),
-            "container" => t_container::run(&mut c),
+            "container" => {
+                t_container::run(&mut c);
+                t_containerplatz::run(&mut c);
+            }
             "drohnenkisten" => t_drohnenkisten::run(&mut c),
             "drohnenflug" => t_drohnenflug::run(&mut c),
             "versorgung" => t_versorgung::run(&mut c),

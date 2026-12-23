@@ -127,6 +127,8 @@ pub const CMD_HECK: u32 = 32;
 pub const CMD_ANZEIGE: u32 = 33;
 /// (Munster) the scout car Fennek and the player, as t_mast_bilder::stellen puts them
 pub const CMD_FENNEK: u32 = 34;
+/// (Munster) the player at the containers' yard, as t_containerplatz::stellen puts him
+pub const CMD_CONTAINER: u32 = 37;
 /// (military round 3) on foot at that lane of the infantry's range (8: the launchers'), looking down it; the eye put on its nearest target up at
 /// that distance (Spiel::ziel_auf); the time of day of that number (Tageszeit::ALLE); the exercise at that lane begun or ended
 pub const CMD_SCHIESSBAHN: u32 = 95;
@@ -2566,6 +2568,22 @@ impl App for App2 {
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;
                 }
+                ui.focus(ID_VIEW);
+            }
+            CMD_CONTAINER if self.scripted => {
+                let wohin = self.spiel.as_mut().map(|s| crate::t_containerplatz::stellen(s, arg as usize));
+                match wohin {
+                    Some(Ok(Some((o, z)))) => self.stelle(o, z),
+                    Some(Ok(None)) => {
+                        if let Some(s) = self.spiel.as_ref() {
+                            self.vorher = Some(Moment::von(s));
+                            self.jetzt = self.vorher.clone();
+                        }
+                    }
+                    Some(Err(e)) => panic!("cmd {id} {arg}: {e}"),
+                    None => {}
+                }
+                self.zustand = Zustand::Spielen;
                 ui.focus(ID_VIEW);
             }
             CMD_KISTE if self.scripted => {

@@ -50,6 +50,7 @@ pub fn run(c: &mut Ctx) {
         ruhe(c, &mut b);
         alle_fenster(c, &mut b, platz);
         kran(c, &mut Buehne::neu(crate::t_munster::spiel(&g)?, &g)?)?;
+        container(c, &mut Buehne::neu(crate::t_munster::spiel(&g)?, &g)?)?;
         tieflader(c, &g)?;
         let mut b = Buehne::neu(crate::t_handwaffen::spiel(&g, "g95", "panzerfaust_3")?, &g)?;
         zu_fuss(c, &mut b, &g)
@@ -471,6 +472,47 @@ fn kran(c: &mut Ctx, b: &mut Buehne) -> Result<(), String> {
     let l = b.bild();
     let fehlt: Vec<&str> = [schwer.as_str(), "Last über Grund", "%", "Ausladung"].into_iter().filter(|w| !sagt(&l, w)).collect();
     c.check(fehlt.is_empty(), || format!("am Kran mit Last fehlt in der Anzeige: {fehlt:?}"));
+    Ok(())
+}
+
+/// (container_hud.rs) the hook lorry and the container lifter in every window: nothing there, one before them, at work, loaded, by hand
+fn container(c: &mut Ctx, b: &mut Buehne) -> Result<(), String> {
+    use crate::t_container::V;
+    let sagt = |l: &[Gemessen], s: &str| l.iter().any(|g| matches!(g, Gemessen::Schrift(_, x) if x.contains(s)));
+    let da = arten(&b.da.borrow().s);
+    let lkw = da.iter().find(|x| x.1 == Art::ContainerLkw).ok_or("kein Container-LKW")?.0;
+    let heber = da.iter().find(|x| x.1 == Art::Containerheber).ok_or("kein Containerheber")?.0;
+    let ruhe = crate::t_jet::NICHTS;
+    let mut sehen = |c: &mut Ctx, was: &str, tun: &mut dyn FnMut(&mut Spiel), muss: &[&str]| {
+        tun(&mut b.da.borrow_mut().s);
+        b.da.borrow_mut().ecken.neues_spiel();
+        let l = b.bild();
+        for m in muss {
+            c.check(sagt(&l, m), || format!("{was}: „{m}“ fehlt: {}", l.iter().filter_map(|g| if let Gemessen::Schrift(_, x) = g { Some(x.as_str()) } else { None }).collect::<Vec<_>>().join(" | ")));
+        }
+        alle_fenster(c, b, |c, b| {
+            ordentlich(c, b, was, 4);
+            b.da.borrow_mut().tab = true;
+            ordentlich(c, b, &format!("{was}, Tasten"), 1);
+            b.da.borrow_mut().tab = false;
+        });
+        b.da.borrow_mut().fenster = FENSTER[1];
+        blatt_pruefen(c, &b.da.borrow().s, was);
+    };
+    let hinein = |s: &mut Spiel, k: usize| {
+        s.panzer_aussteigen();
+        s.benutzen(&format!("panzer:{k}"));
+        lauf(s, 30, &ruhe);
+    };
+    sehen(c, "Container-LKW vor einem Container", &mut |s| hinein(s, lkw), &["Container", "2,4 t", "Abstand", "Seite", "Winkel", "Der Haken passt.", "aufnehmen"]);
+    sehen(c, "Container-LKW nimmt auf", &mut |s| { s.tick(&V); lauf(s, 60 * 5, &ruhe) }, &["Der Haken greift", "anhalten", "wieder absetzen"]);
+    sehen(c, "Container-LKW angehalten", &mut |s| { s.tick(&V); lauf(s, 60, &ruhe) }, &["angehalten", "weiter"]);
+    sehen(c, "Container-LKW beladen", &mut |s| { s.tick(&V); lauf(s, 60 * 40, &ruhe) }, &["Hier kann er stehen.", "absetzen"]);
+    sehen(c, "Containerheber leer", &mut |s| hinein(s, heber), &["Greifrahmen", "leer", "hebt bis 24,0 t"]);
+    sehen(c, "Containerheber vor einem Container", &mut |s| { let _ = crate::t_containerplatz::stellen(s, 4); }, &["Container, Kisten", "7,8 t", "Der Rahmen passt.", "aufnehmen"]);
+    sehen(c, "Containerheber hebt", &mut |s| { s.tick(&V); lauf(s, 60 * 6, &ruhe) }, &["anhalten"]);
+    sehen(c, "Containerheber trägt", &mut |s| lauf(s, 60 * 60, &ruhe), &["Hier kann er stehen.", "absetzen", "von Hand"]);
+    sehen(c, "Containerheber von Hand", &mut |s| { s.tick(&crate::t_container::B); lauf(s, 20, &ruhe) }, &["Hebel", "wieder fahren"]);
     Ok(())
 }
 

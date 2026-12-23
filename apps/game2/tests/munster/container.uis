@@ -1,0 +1,93 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster) the containers' yard by its keys and hints (`cmd 37 N`: t_containerplatz.rs `stellen`): into the empty hook lorry, V: the hook takes the
+# container behind it, stopped on the way and on again, driven off the place with it, set down; on foot the doors of the one that lies across;
+# the lifter takes that one from above, by hand higher and round, and sets it down again
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 37 0
+wait 800
+expect text:"[E]  In den Container-LKW steigen" exists
+key e
+wait 1200
+key f1
+wait 800
+expect text:"F1  Fahrer" exists
+expect text:"Der Haken passt." exists
+expect text:"V: aufnehmen" exists
+shot build/container_vor.png
+key v
+wait 400
+expect text:"Der Haken nimmt auf …" exists
+wait 9000
+shot build/container_haken.png
+key v
+wait 500
+expect text:"angehalten" exists
+expect text:"V: weiter  ·  B: wieder absetzen" exists
+key v
+wait 8000
+shot build/container_kippt.png
+wait 14000
+expect text:"Hier kann er stehen." exists
+expect text:"V: absetzen" exists
+shot build/container_drauf.png
+key tab
+wait 400
+shot build/container_tasten.png
+key tab
+# ---- away with it, stopped, down again
+keydown w
+wait 2200
+keyup w
+keydown space
+wait 1800
+keyup space
+key f3
+wait 600
+shot build/container_faehrt.png
+expect text:"V: absetzen" exists
+key v
+wait 34000
+expect text:"Abgesetzt." exists
+shot build/container_abgesetzt.png
+key e
+wait 800
+# ---- on foot at the one that lies across: its doors
+cmd 37 3
+wait 800
+expect text:"[E]  Türen öffnen" exists
+key e
+wait 4500
+shot build/container_offen.png
+expect text:"[E]  Türen schließen" exists
+key e
+wait 4500
+# ---- the lifter, six metres before it
+cmd 37 4
+wait 800
+expect text:"Der Rahmen passt." exists
+shot build/container_heber_vor.png
+key v
+wait 9000
+shot build/container_heber_greift.png
+wait 30000
+expect text:"von Hand" exists
+shot build/container_heber_traegt.png
+key b
+wait 300
+expect text:"wieder fahren" exists
+keydown w
+wait 2500
+keyup w
+keydown d
+wait 3000
+keyup d
+shot build/container_heber_hand.png
+key v
+wait 30000
+expect text:"Abgesetzt." exists
+shot build/container_heber_ab.png
+expect_nowarn
