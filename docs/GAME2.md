@@ -6081,3 +6081,73 @@ Zwanzig absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Sicht durc
 Wagen dreht, ein zu kurzer Mast, falscher Ort und falsche Entfernung, kein Schwenk, ein zerstörter Kopf oder ein leerer Wagen, der weiter sieht, Wenden auf der Stelle.
 
 **Offen**: Im Wald und hinter ihm nützt der Mast nichts, er ist niedriger als die Bäume. Der eingefahrene Kopf steht sichtbar auf dem Dach, nur sein Kasten liegt darin.
+
+
+## Munster: Fahrzeuge, die schwimmen (Stand 23.12.2026)
+
+Acht Fahrzeuge schwimmen über den Fluss. Fünf sind neu und stehen am Uferplatz mit der Nase zum Wasser (`src/schwimmplatz.rs`); BMP-3, BMP-2 und VBL stehen
+weiter auf dem Kasernenhof und fahren hin. Ob die Ausführung wirklich schwimmt und wie sie aussieht, ist vorher nachgelesen; ersetzt werden musste keines.
+
+| Gerät | Datei | im Wasser |
+|---|---|---|
+| Transportpanzer Fuchs (Deutschland) | `fuchs` | frühe, schwimmfähige Ausführung: zwei Ruderpropeller, Schwallbrett in zwei Teilen, MG3 auf der Luke |
+| ACV-P (USA) | `acv` | acht Räder, zwei Propeller im Heck, Ansaugmast, Schwallbrett auf der Haube, 12,7-mm-Waffenstation |
+| BvS10 Viking (Großbritannien) | `viking`, `viking_hinten` | zwei Wagen mit Lenkgelenk; die Ketten paddeln, kein Propeller |
+| BTR-82A (Russland) | `btr_82a` | ein Wasserstrahl hinter zwei Deckeln, 30-mm-Kanone außen auf dem Turm |
+| BTR-4E (Ukraine) | `btr_4` | zwei Propeller in Düsen, Waffenstation mit 30-mm-Kanone und zwei Flugkörpern |
+| BMP-3 (Russland) | `bmp_3` | zwei Wasserstrahlen, sie lenken mit ihrem Unterschied; Ansaugmast |
+| BMP-2 (Ukraine) | `bmp_2` | die Ketten paddeln |
+| VBL (Frankreich) | `vbl` | eine Schraube, gelenkt mit den Vorderrädern |
+
+**Schwimmbereit machen: Z** (am Gamepad Y). Schwallbrett, Strahldeckel, Lenzrohre und Ansaugmast fahren in einigen Sekunden heraus, die Lenzpumpen laufen. Wem
+das Schwallbrett die Sicht nimmt, dem geht die Luke auf, und er schaut darüber hinweg (`WASSER.auge`). Noch einmal Z: wieder fahrbereit. Die
+Besatzung sagt es an, der Hinweis am Ufer nennt die Taste, die Tastenhilfe hat im Wasser eigene Zeilen. In der Ecke des Fahrzeugs steht, ob es schwimmbereit ist,
+wie viel Prozent Wasser im Rumpf stehen und wie viele Lecks er hat (`src/wasser_hud.rs`).
+
+**Die Regeln** (`game2_core/schwimmen.rs`, auf den Kräften von `wasser.rs`):
+
+- **Antrieb.** Jeder Propeller oder Strahl schiebt an seiner Stelle am Heck (`WASSER.schub`), Ketten am unteren Lauf. Wie stark, folgt aus dem Tempo der Maße: so
+  stark, wie das Wasser den Rumpf bei diesem Tempo bremst. Beim Hineinfahren greift er erst, wenn er im Wasser ist; Räder und Ketten treiben, solange sie Grund
+  haben. Ruder schwenken den Schub, zwei Strahlen und Ketten lenken mit ihrem Unterschied. Die Bremse schiebt gegen die Fahrt.
+- **Dicht oder nicht.** Bereit halten die Pumpen den Rumpf trocken. Ohne Schwallbrett drückt die Bugwelle Wasser hinein, es läuft langsam voll, und ein
+  Propeller, der nicht bereit ist, schiebt kaum. Liegt das Deck unter Wasser, geht es schnell.
+- **Treffer.** Was unter dem Deck durchschlägt, macht ein Loch an dieser Stelle; wie viel hineinläuft, hängt von Kaliber und Tiefe unter dem Spiegel ab. Löcher
+  eines schweren MG schaffen die Pumpen, eine Panzergranate nicht. Der Rumpf sinkt an der Seite tiefer, der Motor geht aus, die Besatzung steigt aus. Ein
+  Bergepanzer schließt die Löcher.
+- **Bewegung.** Der Fluss nimmt es mit, kleine Wellen schaukeln es, das Kielwasser anderer Fahrzeuge auch, ein Schuss zur Seite lässt es schwanken. An der Rampe
+  und an den flachen Ufern des Flusses kommt es hinaus (keines steigt mehr als 22 cm je Meter), an den Betonwänden des Testgrabens nicht.
+- **Schwimmlage.** Das Spiel kennt vom Gewicht nur die Mitte des Kastens. Damit läge der BMP-3 mit der Nase unter Wasser. Ein echtes Fahrzeug ist so beladen, dass es
+  waagerecht schwimmt; `schwimmen::trimm` verschiebt deshalb im Wasser das Gewicht dorthin, wo der Rumpf es trägt. Schief liegt es erst durch Löcher, Wellen und Schub.
+- **Zwei Wagen** (`glied.rs`): Der Viking schwimmt als Gespann, der hintere Wagen paddelt mit. Die Zylinder am Gelenk drücken beide in den Winkel, den der
+  Fahrer lenkt, an Land wie im Wasser; ohne sie blieb rückwärts ein Knick von 32 Grad stehen. Kran und Tieflader nehmen die zwei gekoppelten Wagen nicht.
+
+**Der Computer** (`schwimmen::besatzung`, `netz`): Fahrzeuge, die schwimmen, haben ein eigenes Wegenetz mit den Rampen und Kanten über den Fluss. Am Ufer hält die
+Besatzung, macht schwimmbereit, quert mit vollem Schub, auch wenn drüben ein Ziel auftaucht (sie hält erst, wenn sie drei Sekunden aus dem Wasser ist), und klappt fünf Sekunden nach dem Aussteigen aus dem Wasser alles
+wieder ein. Alle anderen Fahrzeuge meiden tiefes Wasser wie bisher. Im Gefecht mit eigener Besatzung fährt der BMP-3; die anderen sieben warten wie alles aus
+der Modellliste auf ihrem Platz (`Art::wartet`), damit beide Seiten so stark bleiben, wie sie waren.
+
+**Das Bild:** Schraubenwasser am Heck so stark wie der Schub, Strahlen aus den Lenzrohren, solange etwas zu lenzen ist, Schaum und Ringe im Kielwasser
+(`bild_wasser.rs`, `bild_panzer.rs`).
+
+**Gemessen** (`--test schwimmen`; über den Fluss: von der mittleren Rampe zur Rampe gegenüber, 85 m Wasser und die Strömung dazu):
+
+| Fahrzeug | im Wasser | zurück | Deck über Wasser | schwimmbereit nach | hinüber in | ohne Vorbereitung verloren nach |
+|---|---|---|---|---|---|---|
+| Fuchs | 10,0 km/h | 4,0 | 0,45 m | 2,5 s | 52 s | 112 s |
+| ACV-P | 11,0 km/h | 4,5 | 0,25 m | 3,0 s | 46 s | 64 s |
+| BvS10 Viking | 5,0 km/h | 1,9 | 0,85 m | 2,5 s | 83 s | 251 s |
+| BTR-82A | 9,4 km/h | 3,5 | 0,31 m | 3,0 s | 55 s | 87 s |
+| BTR-4E | 10,1 km/h | 3,8 | 0,13 m | 3,4 s | 55 s | 40 s |
+| BMP-3 | 10,1 km/h | 3,4 | 0,19 m | 3,1 s | 58 s | 46 s |
+| BMP-2 | 7,2 km/h | 2,7 | 0,28 m | 2,6 s | 70 s | 93 s |
+| VBL | 5,8 km/h | 2,1 | 0,35 m | 2,1 s | 76 s | 134 s |
+
+Ein Loch von 120 mm unter der Wasserlinie versenkt den Fuchs in 108 s, drei von 12,7 mm halten die Pumpen. Die Besatzung des BMP-3 ist nach 122 s am Ostufer, zurück nach 96 s.
+
+**Geprüft** in `--test schwimmen` (217 Prüfungen in 11 Teilen, einzeln mit `--teil NAME`, die meisten mit `--art DATEI`; läuft in `--check` im Teil `radar`), im Fensterskript `schwimmen`
+und auf Bildern (`--munster-bilder DIR --nur schwimmen`, Kosten `--nur schwimmen_kosten`). Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: das Auge unter dem
+Schwallbrett, der Kopf bleibt drin, zu viel Schub, keine Schwimmlage, ohne Vorbereitung dicht, Löcher ohne Wasser, Schüsse ohne Rückstoß, ein Propeller verkehrt herum, keine Pumpen,
+eine Besatzung, die nie bereit macht, Zylinder, die falsch herum drücken, eine zu niedrige Wand.
+
+**Offen**: Der BTR-4E liegt am tiefsten, bei der Einfahrt ist sein Deck kurz nur 4 cm über dem Wasser. Der vordere Wagen des Viking taucht dort bis 16 Grad ein, solange der hintere
+ihn mit den Ketten schiebt.
