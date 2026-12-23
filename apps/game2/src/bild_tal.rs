@@ -595,7 +595,8 @@ impl Teile {
         gleise(h.r, s, &t.werk, schwelle, schiene).map_err(fehler)?;
         if let Some((doc, g)) = h.modell("portal", &[])? {
             for p in &t.werk.portale {
-                let gier = physics::math::atan2(p.hin * p.schraeg, p.hin);
+                // (square to the ground's grid, not to the line: so the earth meets the wall's face all along)
+                let gier = if p.hin > 0.0 { 0.0 } else { core::f64::consts::PI };
                 for &(mesh, k) in &g[0] {
                     let material = h.stoff(&doc, k, [1.0; 3])?;
                     h.r.set_far_caster(mesh, true).map_err(fehler)?;

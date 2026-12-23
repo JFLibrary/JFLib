@@ -22,7 +22,7 @@ use physics::{Filter, Simulation, Vec3};
 use crate::Ctx;
 
 /// the sum of the valley as it is meant to be (a change of tal.rs, of the heights or of land.bin changes it: look at the pictures, then here)
-const SUMME: u64 = 0x4dbb_9d15_24cf_c77a;
+const SUMME: u64 = 0x5201_545f_d382_1389;
 
 fn in_zelle(x: f64, z: f64, rand: f64) -> bool {
     ZELLEN.iter().any(|k| x > k[0] - rand && z > k[1] - rand && x < k[2] + rand && z < k[3] + rand)

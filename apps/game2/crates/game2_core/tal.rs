@@ -169,8 +169,6 @@ pub struct Portal {
     pub z: f64,
     pub hin: f64,
     pub y: f64,
-    /// the way of the rails out of it (x a metre along z)
-    pub schraeg: f64,
 }
 
 /// the walls of the two mouths, how high the earth lies over the rails behind them, how deep one looks in
@@ -434,7 +432,7 @@ impl Werk {
         let mut w = Werk { land: land_lesen(LAND_BIN), wege, strasse, feldweg, gewanne: Vec::new(), portale: Vec::new(), g };
         w.portale = PORTAL_Z.iter().map(|&(z, hin)| {
             let (x, y) = w.gleis(z);
-            Portal { x: x + GLEISMITTE, z, hin, y: y + SCHIENE, schraeg: (w.gleis(z + 8.0).0 - w.gleis(z - 8.0).0) / 16.0 }
+            Portal { x: x + GLEISMITTE, z, hin, y: y + SCHIENE }
         }).collect();
         w.gewanne = (0..GN * GN).map(|n| w.gewann(n % GN, n / GN)).collect();
         w
@@ -634,7 +632,7 @@ impl Werk {
     fn am_portal(&self, p: &Portal, x: f64, z: f64, roh: f64) -> Option<f64> {
         // (into the hill: more than 0)
         let tief = (p.z - z) * p.hin;
-        let q = (x - (p.x + p.schraeg * (z - p.z))).abs();
+        let q = (x - p.x).abs();
         if tief < 0.0 {
             return None;
         }
