@@ -4607,8 +4607,9 @@ Farbe der Rinde), auf Panzerung ein paar Funken wie bei den Maschinengewehren de
 - **Streuung** (halber Kegel): die der Waffe (`STREUUNG`, 0,15 bis 1 mrad) und die des Schützen: von der Hüfte 22 mrad, durch das Visier 0,8, beim
   Laufen bis 12 mehr, jeder Schuss einer Garbe 1,1 mehr (abklingend, höchstens 8). Die Würfel kommen aus der Nummer des Schusses: dieselben Schüsse auf jedem
   Rechner.
-- **Rückstoß**: 0,006 rad je m/s, mit der die Waffe zurückgeworfen wird (Impuls von Kugel und Gas über die Masse: G95 0,52°, G28 0,59°, MG5 0,39°, MP7A2 0,40°),
-  etwas zur Seite. 28 % davon bleiben im Blick (die Garbe steigt, man zieht nach), der Rest schwingt kritisch gedämpft in einer Viertelsekunde zurück.
+- **Rückstoß**: 0,0034 rad je m/s, mit der die Waffe zurückgeworfen wird (Impuls von Kugel und Gas über die Masse; bis zum 23.12.2026 0,006, das Bild schüttelte
+  sich in der Garbe um 4 Pixel je Bild: [Das Bild in Bewegung](#das-bild-in-bewegung-stand-23122026)), höchstens 15 % davon zur Seite. 28 % davon bleiben im Blick
+  (die Garbe steigt, man zieht nach) und kommen über einige Takte verteilt, der Rest schwingt kritisch gedämpft zurück.
 - **Schwanken**: zwei langsame Wellen und der Atem, 1,1 mrad durch das Visier, von der Hüfte zweieinhalbmal so viel, beim Laufen dreimal, schwere Waffen
   langsamer und etwas weiter. Durch das Visier schwankt der Blick mit, von der Hüfte nur die Waffe.
 - **Leuchtspur**: im Gurt des MG5 jede fünfte, in den Magazinen der Sturmgewehre die letzten drei (`Geschoss::leucht`; die Granaten der Fahrzeuge
@@ -6448,3 +6449,22 @@ Bilder: `--munster-bilder DIR --nur pflanze` (`t_pflanzen_bilder.rs`: jede Bauma
 `modeltool --test kachel` 125 Prüfungen. `game2 --test` waffen, handwaffen, werfer, soldat, militaer, munster ohne Fehler unter Windows und Linux. Die Summen der Stadt sind unverändert.
 
 **Offen.** Waffen sind in J4FFs Ordner keine; unsere bleiben, bis welche kommen. Dann gehören sie in dieselbe Liste, dazu Griffe, Visierlinie, Mündung und bewegliche Teile.
+
+## Das Bild in Bewegung (Stand 23.12.2026)
+
+Der Nutzer am 23.12.2026: „mittlerweile ist es fast unspielbar geworden … furchtbare Bewegungsunschärfe und Flimmern überall. Die Figuren, der Boden, der Himmel,
+der Wald, alles was sich bewegt“, und beim Schießen „wackelt das ganze Bild“. Die Prüfungen bis dahin sahen das stehende oder langsam gehende Bild an, ohne Fenster und
+mit vollen 82 Bildern je Sekunde; dort war fast nichts davon zu sehen.
+
+**Woran es lag.**
+
+| Was man sah | Warum | Jetzt |
+|---|---|---|
+| Treppen an allen Umrissen (Figuren, Bäume, Schatten), sobald sich viel bewegt | Ein Pixel ohne brauchbare Vergangenheit zeigte eine einzige Stelle: ein Bild ohne Kantenglättung. Je weniger Bilder je Sekunde oder je schneller der Blick, desto mehr Pixel | Solche Pixel werden im einen Bild entlang ihrer Kante geglättet (`along_edge`, render3d) |
+| Der Boden flimmert beim Laufen (2,7-mal so stark wie mit FXAA) | Feinere Texturstufen und volle Schärfung auch in Bewegung, acht gemittelte Bilder aus verschiedenen Orten | Vier Bilder in Bewegung, feinere Stufen nur im Stehen, Schärfung erst mit genug Bildern |
+| Die Wolken zerfallen beim Drehen in ein Punktraster | Rauschen je Pixel, das erst über viele Bilder verschwindet | Ohne dieses Rauschen gerechnet; es verdeckte nichts |
+| Ein Schuss schüttelt das ganze Bild | Kamerazittern (Leopard 10 Umkehrungen, 24 Pixel; Puma 19 Umkehrungen) und ein Rückstoß der Handwaffe, der je Takt sprang | Ein einziger Stoß, der ausläuft (`ruck`); Handwaffe 1,0 statt 4,1 Pixel je Bild |
+
+**Prüfungen.** `render3dtest --test temporal` (Teile `swinging`, `clouds`, `thicket`; `--part NAME,..` nur diese) und `game2 --test handwaffen,panzer` fallen mit dem alten
+Stand durch. `game2 --bewegung DIR [--nur schwenk_schnell,..] [--rate 41,82.5]` hält jedes Bild ohne Fenster gegen eine Referenz aus vielen Stellen je Pixel;
+`game2 --mitschnitt DIR --stumm` spielt sich selbst im echten Fenster, behält die Bilder und sagt, wie viele es je Sekunde sind und was sie kosten.
