@@ -54,8 +54,10 @@ let GELENKE = [
 ]
 let FOLGT = ["auszug"]
 
-// ---- Sanitätsfahrzeug: die Mitten der Hauben seiner Blaulichter (Taste X schaltet sie); keine Besatzung nimmt es zum Ziel
+// ---- Sanitätsfahrzeug: die Mitten der Hauben seiner Blaulichter (Taste X schaltet sie), wie breit jeder Balken ist (0: ein rundes); keine
+// Besatzung nimmt es zum Ziel
 let BLAULICHT = [[0.800, 3.050, 2.780], [-0.800, 3.050, 2.780], [-1.020, 3.470, -3.440]]
+let BLAULICHT_BREIT = [0, 0, 0]
 
 // ---- die Hüften: der Fahrer, der Beifahrer, zwei Sanitäter im Koffer rechts, sie sehen zur Trage
 let INSASSEN = [[0.660, 1.888, 2.450, 0], [-0.660, 1.888, 2.450, 0], [-0.720, 2.090, -0.900, 90], [-0.720, 2.090, -1.750, 90]]

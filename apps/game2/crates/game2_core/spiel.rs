@@ -884,7 +884,7 @@ impl Spiel {
         }
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && rampen.is_none() && !belegt && p.am_pult().is_none()) {
             // (a gun on a trailer goes into its place or out of it)
-            g.ansage = if p.bau.lastanhaenger() || p.bau.lkwbett.is_some() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
+            g.ansage = if p.bau.lastanhaenger() || p.bau.lkwbett.is_some() { g.bordwaende(&self.sim, g.mein) } else if p.bau.sanitaet.is_some() { g.sani_tueren(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
         }
         if let Some(k) = g.an_der_tuer(&self.sim, self.figur.position).filter(|_| !drin && e.auf && self.modus == Modus::ZuFuss) {
             g.panzer[k].offen = !g.panzer[k].offen;
@@ -894,6 +894,8 @@ impl Spiel {
                 g.panzer[k].offen = true;
             } else if let Some(k) = g.neben_dem_tieflader(&self.sim, self.figur.position).or_else(|| g.am_anhaenger(&self.sim, self.figur.position)) {
                 g.ansage = g.bordwaende(&self.sim, k).or(g.ansage.take());
+            } else if let Some(k) = g.am_sanitaetswagen(&self.sim, self.figur.position) {
+                g.ansage = g.sani_tueren(&self.sim, k).or(g.ansage.take());
             }
         }
         if !drin && e.kuppeln && self.modus == Modus::ZuFuss && !g.winde_zu_fuss(&self.sim, self.figur.position) {
@@ -922,6 +924,7 @@ impl Spiel {
             }
             crate::waten::lose(&mut g, &mut self.sim, k);
         }
+        g.sanitaet(&self.sim, (!drin && self.modus == Modus::ZuFuss).then_some(self.figur.position));
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
         let am_pult = drin && g.mein().is_some_and(|p| p.am_pult().is_some());
         if let Some(w) = g.aufklaeren(&self.sim, self.karte.as_ref().map(|k| &*k.gelaende), am_pult.then_some(&b)) {

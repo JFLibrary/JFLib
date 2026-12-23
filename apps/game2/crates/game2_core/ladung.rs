@@ -656,7 +656,9 @@ fn bettteile(b: &Bauart, f: &Lkwbett) -> Vec<(Vec3, Vec3)> {
     ];
     for s in [1.0, -1.0] {
         let seite = |a: f64, b: f64| if s > 0.0 { [a, b] } else { [-b, -a] };
-        v.push(kasten(seite(h.x - 0.16, h.x), [f.schiene - 0.03, f.schiene], [hinten, f.frei]));
+        if f.schiene > 0.0 {
+            v.push(kasten(seite(h.x - 0.16, h.x), [f.schiene - 0.03, f.schiene], [hinten, f.frei]));
+        }
         if halb < 1.0 {
             v.push(kasten(seite(halb, h.x - 0.04), [boden, boden + 0.42], [von, f.frei]));
         }

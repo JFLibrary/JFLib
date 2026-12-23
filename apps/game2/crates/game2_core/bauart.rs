@@ -253,7 +253,7 @@ impl Gabel {
 }
 
 /// a lorry's bed (LADEFLAECHE): how high, from z to z, half its width; its tarpaulin pushed together to the front: where that ends, how high the
-/// rails lie on which it runs
+/// rails lie on which it runs (0: it has none, the bed is open)
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lkwbett {
     pub bett: [f64; 4],
@@ -398,6 +398,8 @@ pub struct Bauart {
     pub pritsche: Option<[f64; 4]>,
     /// a lorry's bed, open to a crane while its sides and its tarpaulin are; a crane's own numbers (kran.rs)
     pub lkwbett: Option<Lkwbett>,
+    /// (sanitaet.rs) an ambulance's blue lights, its stretcher
+    pub sanitaet: Option<crate::sanitaet::Ausbau>,
     pub kran: Option<crate::kran::Kranbau>,
     /// where a man puts boxes (LADEFLAECHE: drohnenkiste.rs)
     pub ladeflaeche: Option<crate::drohnenkiste::Ladeflaeche>,
@@ -841,9 +843,14 @@ impl Bauart {
         let wasser = crate::wasser::Angaben::lesen(&d, kette, gezogen.is_none(), w.masse)?;
         let ladeflaeche = d.get("LADEFLAECHE").map(|w| crate::drohnenkiste::Ladeflaeche::lesen(w, |n| gelenke.iter().position(|g| g.name == n))).transpose()?;
         let kran = crate::kran::Kranbau::lesen(&d, &gelenke)?;
+        let sanitaet = crate::sanitaet::Ausbau::lesen(&d, &gelenke)?;
         // (a lorry's four numbers with a tarpaulin that opens; a pickup's or a van's names are the line above alone)
         let lkwbett = d.get("LADEFLAECHE").and_then(|v| v.zahlen::<4>()).and_then(|bett| {
             let stueck = |n: &str| gelenke.iter().find(|g| g.name == n).map(|g| g.ort);
+            // (an open one: its sides alone, no rails)
+            if stueck("plane").is_none() && stueck("bordwand l").is_some() {
+                return Some(Lkwbett { bett, frei: bett[2], schiene: 0.0 });
+            }
             let (vorn, naechstes) = (stueck("plane")?, stueck("plane 2")?);
             Some(Lkwbett { bett, frei: vorn.z + naechstes.z, schiene: vorn.y })
         });
@@ -921,6 +928,7 @@ impl Bauart {
             gabel,
             schnur,
             lkwbett,
+            sanitaet,
             kran,
             ladeflaeche,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,

@@ -445,6 +445,7 @@ pub enum Zeichen {
     Pionier,
     Bergung,
     Versorgung,
+    Sanitaet,
     Hubschrauber,
     Flugzeug,
 }
@@ -461,7 +462,8 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" | "caesar" | "2s22_bohdana" => Zeichen::Artillerie,
         "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" => Zeichen::Pionier,
         "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" | "brem_1" => Zeichen::Bergung,
-        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" | "man_sv" | "kamaz_5350" | "fmtv_m1083" | "gbc_180" | "kraz_6322" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus" => Zeichen::Versorgung,
+        "lkw_man_hx" | "stapler" | "versorgungsanhaenger" | "man_sv" | "kamaz_5350" | "fmtv_m1083" | "gbc_180" | "kraz_6322" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus" | "lkw_zwei" => Zeichen::Versorgung,
+        "lkw_sani" | "sani_gelaende" | "sani_dreiachs" => Zeichen::Sanitaet,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
         _ if a.fliegt() => Zeichen::Hubschrauber,
         _ => return None,
@@ -1335,6 +1337,14 @@ pub(crate) fn zeichen_in(ui: &mut Ui, p: [f64; 2], bw: f64, bh: f64, art: Art, e
             }
         }
         Some(Zeichen::Versorgung) => linie(ui, [x0 + 1.5, y1 - 4.0 * e], [x1 - 1.5, y1 - 4.0 * e], d, dunkel),
+        Some(Zeichen::Sanitaet) => {
+            // (white on green, as on the vehicles: never a red one)
+            let r = 0.5 * bh - 1.2 * e;
+            ui.draw_color(0xFF17_7A3C);
+            ui.draw_rect((p[0] - r) as i32, (p[1] - r) as i32, (2.0 * r) as i32, (2.0 * r) as i32);
+            linie(ui, [p[0] - 0.66 * r, p[1]], [p[0] + 0.66 * r, p[1]], 0.42 * r, 0xFFFF_FFFF);
+            linie(ui, [p[0], p[1] - 0.66 * r], [p[0], p[1] + 0.66 * r], 0.42 * r, 0xFFFF_FFFF);
+        }
         Some(Zeichen::Hubschrauber) => {
             let (a, b) = (7.0 * e, 4.0 * e);
             for k in [-1.0, 1.0] {

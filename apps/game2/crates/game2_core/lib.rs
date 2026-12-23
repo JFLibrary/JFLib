@@ -143,6 +143,8 @@ pub mod raeumbahn;
 pub mod raeumschnur;
 /// (Munster) the low-loader: its deck, its ramps, what is tied down on it, its winches
 pub mod tieflader;
+/// (Munster) the ambulances: doors, stretcher, blue lights
+pub mod sanitaet;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

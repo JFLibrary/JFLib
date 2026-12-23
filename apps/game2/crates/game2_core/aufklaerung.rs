@@ -618,7 +618,7 @@ impl Gefecht {
     pub(crate) fn hinweise(&self) -> Hinweise {
         // (without the plane only what a scout car's mast has reported: mast.rs)
         let an = self.aufklaerung.an;
-        self.aufklaerung.gemeldet().filter(|f| (an || f.mast) && f.genau() && f.alter < 60.0 && !self.panzer[f.panzer].zerstoert()).map(|f| (f.panzer, Vec3::new(f.ort[0], f.spur.as_ref().map_or(0.0, |s| s.hoehe.max(1.0)), f.ort[1]))).collect()
+        self.aufklaerung.gemeldet().filter(|f| (an || f.mast) && f.genau() && f.alter < 60.0 && !self.panzer[f.panzer].zerstoert() && self.panzer[f.panzer].bau.sanitaet.is_none()).map(|f| (f.panzer, Vec3::new(f.ort[0], f.spur.as_ref().map_or(0.0, |s| s.hoehe.max(1.0)), f.ort[1]))).collect()
     }
 
     /// a tick of it, after the vehicles' own; `pult`: the player's keys while he sits at a desk

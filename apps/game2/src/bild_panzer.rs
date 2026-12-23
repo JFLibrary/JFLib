@@ -363,6 +363,8 @@ pub struct Teile {
     seile: Vec<Stueck>,
     /// (the SLT) chains, winch ropes, beacons
     geschirr: crate::bild_tieflader::Geschirr,
+    /// the ambulances' blue lights
+    blau: crate::bild_sanitaet::Blaulichter,
     /// (L1; L2 R2, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two
     /// wrecks
     vorrat: Vorrat,
@@ -640,6 +642,7 @@ impl Teile {
             bruecken: Vec::new(),
             seile: Vec::new(),
             geschirr: crate::bild_tieflader::Geschirr::neu(r).map_err(e)?,
+            blau: crate::bild_sanitaet::Blaulichter::neu(r).map_err(e)?,
             marken: Vec::new(),
             naechste: 0,
             vorrat: v,
@@ -910,8 +913,10 @@ impl Teile {
             }
         }
         self.geschirr.setzen(s, g, &self.bau, auge)?;
+        self.blau.setzen(s, g, &self.bau, takt, auge)?;
         for st in g.panzer.iter().filter(|st| st.leuchtet) {
             self.rauch.eigene.extend(crate::bild_tieflader::lichter(&self.bau[st.art], st, auge));
+            self.rauch.eigene.extend(crate::bild_sanitaet::lichter(&self.bau[st.art], st, takt, auge));
         }
         self.marken_setzen(s, g)?;
         self.wolken_setzen(s, g, takt, innen, auge)

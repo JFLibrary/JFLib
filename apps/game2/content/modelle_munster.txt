@@ -703,3 +703,17 @@ munster_flussrohr munster/fluss.jfs art=rohr tex=512
 munster_flusssteine1 munster/fluss.jfs art=steine variante=1 tex=512
 munster_flusssteine2 munster/fluss.jfs art=steine variante=2 tex=512
 munster_flusssteine3 munster/fluss.jfs art=steine variante=3 tex=512
+
+# the two-axle lorry and the ambulances (white cross on green)
+lkw_zwei fahrzeuge/lkw_zwei.jfs teile=1
+lkw_zwei_wrack1 fahrzeuge/lkw_zwei.jfs teile=1 zustand=beschaedigt
+lkw_zwei_wrack2 fahrzeuge/lkw_zwei.jfs teile=1 zustand=ausgebrannt
+lkw_sani fahrzeuge/lkw_sani.jfs teile=1
+lkw_sani_wrack1 fahrzeuge/lkw_sani.jfs teile=1 zustand=beschaedigt
+lkw_sani_wrack2 fahrzeuge/lkw_sani.jfs teile=1 zustand=ausgebrannt
+sani_gelaende fahrzeuge/sani_gelaende.jfs teile=1
+sani_gelaende_wrack1 fahrzeuge/sani_gelaende.jfs teile=1 zustand=beschaedigt
+sani_gelaende_wrack2 fahrzeuge/sani_gelaende.jfs teile=1 zustand=ausgebrannt
+sani_dreiachs fahrzeuge/sani_dreiachs.jfs teile=1
+sani_dreiachs_wrack1 fahrzeuge/sani_dreiachs.jfs teile=1 zustand=beschaedigt
+sani_dreiachs_wrack2 fahrzeuge/sani_dreiachs.jfs teile=1 zustand=ausgebrannt

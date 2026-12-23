@@ -32,7 +32,7 @@ const WEIT: f64 = 32.0;
 
 /// a mesh put together from rings of points
 #[derive(Default)]
-struct Bau {
+pub(crate) struct Bau {
     p: Vec<[f32; 3]>,
     n: Vec<[f32; 3]>,
     ix: Vec<u32>,
@@ -93,7 +93,18 @@ impl Bau {
         self.schlauch(&weg, 0.5 * dick, 6, true);
     }
 
-    fn kugel(&mut self, r: f64) {
+    /// a flat convex piece, its corners in a row, seen from where `aus` points
+    pub(crate) fn vieleck(&mut self, v: &[Vec3], aus: Vec3) {
+        let m = self.p.len() as u32;
+        self.p.extend(v.iter().map(|p| p.to_array().map(|x| x as f32)));
+        self.n.extend(v.iter().map(|_| aus.to_array().map(|x| x as f32)));
+        let links = (v[1] - v[0]).cross(v[2] - v[0]).dot(aus) > 0.0;
+        for i in 1..v.len() as u32 - 1 {
+            self.ix.extend(if links { [m, m + i, m + i + 1] } else { [m, m + i + 1, m + i] });
+        }
+    }
+
+    pub(crate) fn kugel(&mut self, r: f64) {
         const N: usize = 16;
         let ring = |k: usize| sincos(core::f64::consts::PI * k as f64 / 10.0);
         let erst = self.p.len() as u32;
@@ -115,13 +126,13 @@ impl Bau {
         }
     }
 
-    fn netz(&self, r: &mut Renderer) -> gpu::Result<MeshId> {
+    pub(crate) fn netz(&self, r: &mut Renderer) -> gpu::Result<MeshId> {
         r.add_mesh(&MeshData { positions: &self.p, normals: &self.n, uvs: &alloc::vec![[0.0; 2]; self.p.len()], indices: &self.ix })
     }
 }
 
 /// the same mesh several times, as many as are asked for
-struct Vielfach {
+pub(crate) struct Vielfach {
     netz: Netz,
     da: Vec<InstanceId>,
     /// so many of them are above the ground
@@ -129,11 +140,11 @@ struct Vielfach {
 }
 
 impl Vielfach {
-    fn neu(netz: Netz) -> Vielfach {
+    pub(crate) fn neu(netz: Netz) -> Vielfach {
         Vielfach { netz, da: Vec::new(), an: 0 }
     }
 
-    fn legen(&mut self, s: &mut Scene, wohin: &[Transform]) -> gpu::Result<()> {
+    pub(crate) fn legen(&mut self, s: &mut Scene, wohin: &[Transform]) -> gpu::Result<()> {
         while self.da.len() < wohin.len() {
             self.da.push(s.add(Instance { mesh: self.netz.0, material: self.netz.1, transform: UNTEN })?);
         }
