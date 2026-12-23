@@ -1257,7 +1257,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     }
     // ---- (engine performance research L1) what a frame spends, pass by pass (im_bild.rs): standing places, then a fight with its smoke
     if will("zeichnen") {
-        let orte: [(&str, Vec3, Vec3); 8] = [
+        let orte: [(&str, Vec3, Vec3); 9] = [
             ("Heide am Boden", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)),
             ("Heide weit", auf(hx - 40.0, hz + 90.0, 14.0), auf(hx + 60.0, hz - 120.0, 0.0)),
             ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)),
@@ -1266,6 +1266,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             ("Kaserne, in der Werkstatt", auf(26.5, 916.5, 1.7), auf(2.0, 934.0, 2.2)),
             ("aus der Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0)),
             ("Schießbahn", auf(-316.0, 742.5, 1.7), auf(-316.0, 845.0, 1.0)),
+            ("Kaserne, vor den drei Kränen", auf(-6.0, 938.0, 1.7), auf(-3.0, 958.0, 2.4)),
         ];
         // ((L1 prototype) --bench-kaskaden-wechsel A,B,C,D: the cascades' rhythm against every frame, by turns, walking 1.5 m/s through each place)
         if let Some(t) = crate::arg("--bench-kaskaden-wechsel").map(|_| crate::szene::kaskaden_takt_aus("--bench-kaskaden-wechsel")) {

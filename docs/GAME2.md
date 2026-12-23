@@ -5914,6 +5914,10 @@ rundum, einpacken, die Palette auf den Lkw daneben, vorwärts vom Hof. `--bruch 
 `zugestellt`, `schleift`). Dazu `--test hud` (jeder Platz mit und ohne Last in jedem Fenster), `tests/munster/kran.uis`, Bilder mit `--munster-bilder ORDNER --nur kran` (oder `kran_mittel`,
 `kran_leicht`).
 
+**Kosten im Bild** (RTX 2070 SUPER, 1080p, `--munster-bilder ... --nur zeichnen`, abwechselnd mit und ohne den ganzen Kranplatz, je zwei bis drei Läufe, der bessere Wert): Heide am
+Boden 8,5 -> 8,5 ms, in der Werkstatt 7,2 -> 7,2, vor den drei Kränen 8,0 -> 7,2, vom Tor nach Osten 6,6 -> 8,8. Die Karte war dabei nicht ruhig, die Werte streuen um zwei
+Millisekunden in beide Richtungen; ein Aufpreis der Kräne hebt sich davon nicht ab, ein kleinerer wäre so nicht zu sehen.
+
 **Grenzen:** Die Besatzungen des Computers benutzen sie nicht. Sie heben keine Hubschrauber und Flugzeuge, nichts, in dem noch jemand sitzt oder das auf der Seite liegt. Ein Fahrzeug, das man
 auf die Ladefläche eines Lkw setzt, steht auf dessen Rumpfkasten; Fahrzeuge gehören auf den Tieflader.
 
