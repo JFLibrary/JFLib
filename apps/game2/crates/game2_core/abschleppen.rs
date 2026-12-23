@@ -63,6 +63,13 @@ pub const SEIL_LANG: f64 = 30.0;
 const SEIL_TEMPO: f64 = 0.35;
 pub const SEIL_KRAFT: f64 = 2.4e5;
 const SEIL_NAH: f64 = 3.0;
+/// what the wedges before the wheels hold where the lorry stands (the tyres alone would creep): so much of the weight
+const KEILE: f64 = 0.72;
+/// over a rise and through a dip the arm goes along so that the towed one's wheels stay so high over the ground (m), so fast (m/s)
+const HOEHE: [f64; 2] = [0.14, 0.42];
+const FOLGT: f64 = 1.20;
+/// where the field ends in which the axle may be: who has stopped there may be so far beyond (m)
+const RAND: f64 = 0.04;
 /// what the arm's way and the fork's place feel for, what it lies over
 const FEST: u32 = EBENE_WELT | EBENE_TUER | EBENE_PANZER | EBENE_AUTO | EBENE_DECK | EBENE_LADUNG;
 const BODEN: u32 = EBENE_WELT | EBENE_TUER | EBENE_DECK;
@@ -183,6 +190,8 @@ pub struct Hubarm {
     weit: f64,
     neigt: f64,
     traf: f64,
+    /// how high the wheels were when it was up
+    soll: f64,
     /// how high the towed one's front wheels are over the ground (m), what lies on the fork now (kg), what the whole of it weighs
     pub gehoben: f64,
     pub kg: f64,
@@ -556,7 +565,8 @@ impl Gefecht {
         let [von, bis] = hb.reicht(&p.bau);
         let weit = hb.bolzen.z - a.z;
         // (from too far it is led to a hand's breadth into its reach)
-        let rest = if weit > bis { weit - bis + 0.20 } else if weit < von { weit - von - 0.10 } else { 0.0 };
+        let rand = if p.tempo(sim).abs() < 0.15 { RAND } else { 0.0 };
+        let rest = if weit > bis + rand { weit - bis + 0.20 } else if weit < von - rand { weit - von - 0.10 } else { 0.0 };
         let grund = self.hebt_nicht(sim, i, k, hb).or_else(|| {
             if winkel.abs() > VIERTEL {
                 return Some(Nein::Heck);
@@ -698,7 +708,7 @@ impl Gefecht {
         let a = l.inverse_transform_point(q.lage(sim).transform_point(aufnahme(&q.bau)));
         let weit = hb.bolzen.z - a.z;
         let [von, bis] = hb.reicht(bau);
-        if self.hebt_nicht(sim, i, k, hb).is_some() || q.tempo(sim).abs() > 0.3 || weit < von - 0.05 || weit > bis + 0.03 || a.x.abs() > DANEBEN + 0.05 {
+        if self.hebt_nicht(sim, i, k, hb).is_some() || q.tempo(sim).abs() > 0.3 || weit < von - 2.0 * RAND || weit > bis + 2.0 * RAND || a.x.abs() > DANEBEN + 0.05 {
             (h.phase, h.an, h.liegt) = (Phase::Aus, None, false);
             self.hubarm_sagt(i, "Das Fahrzeug hat sich bewegt: Noch einmal heranfahren.");
             return;
@@ -750,6 +760,14 @@ impl Gefecht {
         h.gehoben = self.panzer[k].vorn_ueber(sim);
         // ---- the slide and the arm
         let mut fest = h.gelenk.is_some() && h.phase == Phase::Traegt;
+        let folgt = if h.phase == Phase::Traegt { h.folgt() } else { 0.0 };
+        if folgt != 0.0 {
+            let grenze = |weg: f64, n: f64| hb.gabel([weg, VIERTEL + n, h.weit - hb.lang]).y;
+            let (tief, hoch) = (grenze(bau.gelenke[hb.schlitten].bis, clamp(h.neigt, 0.0, TIEF)), grenze(bau.gelenke[hb.schlitten].von, -HOCH));
+            h.hoch = clamp(h.hoch + folgt * DT, tief, hoch);
+            stellen(&mut self.panzer[i], hb.stellung(bau, h.hoch, h.weit, h.neigt), 4.0);
+            fest = false;
+        }
         if h.phase != Phase::Traegt {
             let oben = h.traf + HUB;
             let hoechst = hb.gabel([bau.gelenke[hb.schlitten].von, VIERTEL + clamp(h.neigt, 0.0, TIEF), h.weit - hb.lang]).y;
@@ -768,7 +786,7 @@ impl Gefecht {
                 return;
             }
             if h.phase == Phase::Hebt && h.hoch >= ziel - 1e-6 && h.versatz.1 == 0.0 {
-                h.phase = Phase::Traegt;
+                (h.phase, h.soll) = (Phase::Traegt, h.gehoben);
                 let ort = l.transform_point(hb.gabel(self.panzer[i].hubstand(hb)));
                 self.panzer[i].laute.push(Laut { art: LautArt::Gurt, ort });
                 self.hubarm_sagt(i, "Angehoben und gesichert. Langsam anfahren.");
@@ -800,6 +818,9 @@ impl Gefecht {
         q.mitbremse = if q.zerstoert() { 0.0 } else if v.abs() < 0.15 && fahrt == 0.0 { 3.0 } else { clamp((v.abs() - fahrt.abs() - 0.06) * 9.0, 0.0, 6.0) };
         // (parked, with nobody in the lorry, both are held where they stand: panzer.rs)
         (q.geschleppt, q.ruhig) = if leer { (false, 61) } else { (true, 0) };
+        // ---- both stand where they stand, on a slope too
+        self.verkeilt(sim, i, i, Vec3::ZERO);
+        self.verkeilt(sim, i, k, Vec3::ZERO);
         // ---- the fork's bolt rubs: it swings less
         let (ki, kk) = (self.panzer[i].koerper, self.panzer[k].koerper);
         if let (Some(a), Some(b), Some(m)) = (sim.velocity(ki), sim.velocity(kk), sim.mass(kk)) {
@@ -810,6 +831,21 @@ impl Gefecht {
             sim.apply_angular_impulse(kk, j);
             sim.apply_angular_impulse(ki, -j);
         }
+    }
+
+    /// while the lorry `i` stands on its brakes the one of number `k`, itself or what it tows, does not creep down a slope or after a rope that
+    /// pulls at it with `zug` (N)
+    pub(crate) fn verkeilt(&self, sim: &mut Simulation, i: usize, k: usize, zug: Vec3) {
+        let (p, q) = (&self.panzer[i], &self.panzer[k]);
+        if p.fahrt.abs() > 0.05 || p.tempo(sim).abs() > 0.3 || p.ruhig > 60 {
+            return;
+        }
+        let (l, m) = (p.lage(sim), q.gewicht());
+        let up = l.rot.rotate(Vec3::Y);
+        let f = zug - Vec3::Y * (9.81 * m);
+        let f = f - up * f.dot(up);
+        let haelt = (KEILE * m * 9.81 / f.length().max(1.0)).min(1.0);
+        sim.apply_impulse(q.koerper, f * (-haelt * DT), q.lage(sim).pos);
     }
 
     // ---- the winch at the tail
@@ -861,7 +897,7 @@ impl Gefecht {
             h.zieht = false;
             self.hubarm_sagt(i, "Es steht am Heck. T: Seil aushängen.");
         } else if h.zug < 0.95 * SEIL_KRAFT {
-            h.seil = (h.seil - SEIL_TEMPO * DT).max(SEIL_NAH - 0.3);
+            h.seil = (h.seil - SEIL_TEMPO * DT).max(SEIL_NAH - 1.2);
             h.klemmt = 0.0;
         } else {
             h.klemmt += DT;
@@ -874,6 +910,20 @@ impl Gefecht {
 }
 
 impl Hubarm {
+    /// how fast the arm goes up or down while it carries (m/s): fast where the wheels would touch the ground or hang high, slowly back to where they were
+    fn folgt(&self) -> f64 {
+        let (tief, hoch, ab) = (HOEHE[0] - self.gehoben, self.gehoben - HOEHE[1], self.soll - self.gehoben);
+        if tief > 0.0 {
+            (8.0 * tief).min(FOLGT)
+        } else if hoch > 0.0 {
+            -(8.0 * hoch).min(FOLGT)
+        } else if ab.abs() > 0.03 {
+            clamp(ab, -0.06, 0.06)
+        } else {
+            0.0
+        }
+    }
+
     /// how hard the rope pulls that is stretched to this length at this speed
     pub(crate) fn zugkraft(&self, weit: f64, rate: f64, masse: f64) -> f64 {
         if weit <= self.seil { 0.0 } else { {

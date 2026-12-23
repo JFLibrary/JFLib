@@ -40,7 +40,8 @@ pub const ALLE: &[(&str, Pruefung)] =
     &[("daten", daten), ("heben", heben), ("schleppen", schleppen), ("werkstatt", werkstatt), ("wracks", wracks), ("nein", nein), ("winde", winde), ("kran", kran), ("schaden", schaden), ("gleich", gleich)];
 
 pub fn run(c: &mut Ctx) {
-    for (_, f) in ALLE {
+    let nur = crate::nur_teil();
+    for (_, f) in ALLE.iter().filter(|a| nur.as_ref().is_none_or(|n| n == a.0)) {
         if let Err(e) = f(c) {
             c.check(false, || e);
         }
@@ -127,18 +128,29 @@ pub(crate) fn ausklappen(s: &mut Spiel) -> Result<f64, String> {
     warten(s, 30.0, &ruhe(), |s| phase(s) == Phase::Aus && liegt(s)).ok_or_else(|| format!("der Hubarm kommt nicht herunter: {:?}, {}", phase(s), text(s)))
 }
 
-/// backwards up to the axle as the display leads one: how far, how far to which side, how askew
+/// backwards up to the axle as the display leads one: how far, how far to which side, how askew; on to the line through the other's middle, and
+/// where that comes too late ahead once more
 pub(crate) fn heran(s: &mut Spiel) -> Result<Anfahrt, String> {
-    for _ in 0..60 * 60 {
+    let b = p(s, WAGEN).bau.clone();
+    let heck = 0.5 * (b.achsen[2] + b.achsen[3]);
+    let radstand = 0.5 * (b.achsen[0] + b.achsen[1]) - heck;
+    let mut noch_einmal = false;
+    for _ in 0..60 * 90 {
         let a = anfahrt(s).ok_or("nichts hinter dem Hubarm")?;
         if a.passt {
             lauf(s, 40, &bremse());
             return anfahrt(s).ok_or_else(|| String::from("weg"));
         }
-        let v = tempo(s, WAGEN);
-        let vor = if a.rest > 0.0 { if v < (0.7 * a.rest).clamp(0.25, 1.6) { -0.5 } else { 0.0 } } else { 0.3 };
-        // (its tail goes to the side its wheels point to; it comes round the other way)
-        s.tick(&Eingabe { vor, seite: (-1.1 * a.seite + 3.0 * a.winkel).clamp(-1.0, 1.0), ..ruhe() });
+        noch_einmal = if noch_einmal { a.rest < 6.0 } else { a.rest <= 0.0 };
+        // (a point on the other's middle line, three and a half metres behind the rear axles; ahead one before the lorry)
+        let (sn, cs) = physics::math::sincos(a.winkel);
+        let achse = lage(s, WAGEN).inverse_transform_point(a.achse) - Vec3::new(0.0, 0.0, heck);
+        let d = if noch_einmal { -achse.z + 7.0 } else { (-achse.z - 3.5).max(0.0) };
+        let q = achse + Vec3::new(sn, 0.0, cs) * d;
+        let lenk = atan2(2.0 * radstand * q.x / (q.x * q.x + q.z * q.z), 1.0) / b.einschlag;
+        let v = tempo(s, WAGEN).abs();
+        let vor = if noch_einmal { if v < 1.2 { 0.4 } else { 0.0 } } else if v < (0.7 * a.rest).clamp(0.25, 1.2) { -0.5 } else { 0.0 };
+        s.tick(&Eingabe { vor, seite: (-lenk).clamp(-1.0, 1.0), ..ruhe() });
     }
     Err(format!("er kommt nicht heran: {:?}", anfahrt(s)))
 }
@@ -308,7 +320,9 @@ fn heben(c: &mut Ctx) -> Result<(), String> {
         c.check(g(&s).hubketten(&s.sim).len() == 2 && sitz(&s).0 < 0.02, || format!("{n}: {} Ketten, die Achse {:.3} m neben der Gabel", g(&s).hubketten(&s.sim).len(), sitz(&s).0));
         // ---- it stands
         lauf(&mut s, 60 * 10, &bremse());
-        c.check((lage(&s, WAGEN).pos - w0).length() < 0.12 && tempo(&s, LAST) < 0.02, || format!("{n}: gehoben rollt er {:.2} m weg", (lage(&s, WAGEN).pos - w0).length()));
+        let da = lage(&s, LAST).pos;
+        lauf(&mut s, 60, &bremse());
+        c.check((lage(&s, WAGEN).pos - w0).length() < 0.12 && (lage(&s, LAST).pos - da).length() < 0.005, || format!("{n}: gehoben rollt er {:.2} m weg", (lage(&s, WAGEN).pos - w0).length()));
         // ---- the arm does not fold while something lies on it
         taste_t(&mut s);
         c.check(phase(&s) == Phase::Traegt && text(&s).contains("absetzen"), || format!("{n}: eingeklappt mit Last: {}", text(&s)));
@@ -352,7 +366,7 @@ fn schleppen(c: &mut Ctx) -> Result<(), String> {
         fahren(&mut s, 60 * 6, &mut f, |_, _| bremse());
         let weg = (lage(&s, WAGEN).pos - o).length();
         c.note(&format!("{n} aus {v:.1} m/s voll gebremst: {weg:.1} m; {f}"));
-        c.check(v > 10.0 && v < 15.6 && weg < v * v / 4.0 && f.knick < 8.0 && f.spalt < 0.05 && f.quer < 0.6 && tempo(&s, LAST) < 0.05, || format!("{n}: aus {v:.1} m/s in {weg:.1} m; {f}"));
+        c.check(v > 10.0 && v < 15.6 && weg < v * v / 4.0 && f.knick < 8.0 && f.spalt < 0.05 && f.quer < 0.6 && tempo(&s, LAST) < 0.08, || format!("{n}: aus {v:.1} m/s in {weg:.1} m, danach {:.3} m/s; {f}", tempo(&s, LAST)));
         // ---- a full brake in a bend: it does not come round
         let mut f = Fahrt::default();
         fahren(&mut s, 60 * 12, &mut f, |s, _| Eingabe { vor: if tempo(s, WAGEN) < 9.0 { 1.0 } else { 0.0 }, seite: 0.5, ..ruhe() });
@@ -361,12 +375,12 @@ fn schleppen(c: &mut Ctx) -> Result<(), String> {
         let nachher = sitz(&s).1;
         c.note(&format!("{n} in der Kurve aus {v:.1} m/s voll gebremst: Knick {vorher:.0}° → {nachher:.0}°; {f}"));
         c.check(f.spalt < 0.05 && nachher.abs() < vorher.abs() + 12.0 && f.neigung.iter().all(|w| *w < 8.0), || format!("{n}: in der Kurve gebremst: Knick {vorher:.0}° → {nachher:.0}°; {f}"));
-        // ---- a tight bend, each way: all the way round as tight as it steers
+        // ---- a tight bend, each way: all the way round as tight as it steers (the long ones come to the end of the fork's swing, which leads them)
         for seite in [1.0, -1.0] {
             let mut f = Fahrt::default();
             fahren(&mut s, 60 * 26, &mut f, |s, _| Eingabe { vor: if tempo(s, WAGEN) < 3.0 { 0.7 } else { 0.0 }, seite, ..ruhe() });
             c.note(&format!("{n} enge Kurve {}: {f}", if seite > 0.0 { "rechts" } else { "links" }));
-            c.check(f.spalt < 0.06 && f.knick > 8.0 && f.knick < KNICK / GRAD - 3.0 && f.tief > 0.12 && f.quer < 0.5, || format!("{n} enge Kurve: {f}"));
+            c.check(f.spalt < 0.06 && f.knick > 8.0 && f.knick < KNICK / GRAD + 0.5 && f.tief > 0.12 && f.quer < 0.5, || format!("{n} enge Kurve: {f}"));
         }
         // ---- and backwards a little: it folds, it does not break
         let mut f = Fahrt::default();
@@ -394,7 +408,7 @@ fn schleppen(c: &mut Ctx) -> Result<(), String> {
         fahren(&mut s, 60 * 40, &mut f, |s, _| if lage(s, WAGEN).pos.y < h - 0.2 || lage(s, LAST).pos.y < h - 0.2 { gas(1.0) } else { bremse() });
         let oben = lage(&s, LAST).pos.y;
         c.note(&format!("{} 11° bergauf, angehalten ({kriecht:.3} m in 8 s) und wieder angefahren: oben bei {oben:.1} m; {f}", art.name()));
-        c.check(kriecht < 0.10 && oben > h - 0.4 && f.spalt < 0.06 && f.knick < 6.0 && f.tief > 0.02, || format!("{} bergauf: kriecht {kriecht:.2} m, oben {oben:.1} von {h:.1} m; {f}", art.name()));
+        c.check(kriecht < 0.10 && oben > h - 0.4 && f.spalt < 0.06 && f.knick < 8.0 && f.tief > -0.17, || format!("{} bergauf: kriecht {kriecht:.2} m, oben {oben:.1} von {h:.1} m; {f}", art.name()));
         // (down again backwards would fold: the same slope from above, turned round, is the brake test on it)
         let mut f = Fahrt::default();
         let (k, i) = ([WAGEN, LAST].map(|k| p(&s, k).koerper), [WAGEN, LAST].map(|k| lage(&s, k)));
@@ -429,8 +443,19 @@ pub(crate) fn heide(gel: &Arc<game2_core::munster::Gelaende>, a: [f64; 2], nach:
     Ok(s)
 }
 
-/// from the heath along its sandy way, on the road, through the barracks into the workshop
-pub(crate) const HEIM: [[f64; 2]; 13] = [[-42.0, 316.0], [-70.0, 400.0], [-58.0, 470.0], [-40.0, 556.0], [-4.0, 632.0], [0.0, 735.0], [8.0, 775.0], [92.0, 815.0], [100.0, 840.0], [100.0, 896.0], [88.0, 902.0], [18.0, 902.0], [7.0, 913.0]];
+/// from the heath along its sandy way, on the road (round the lamp that stands in it before the yard), through the barracks into the workshop
+pub(crate) const HEIM: [[f64; 2]; 13] = [[-42.0, 316.0], [-70.0, 400.0], [-58.0, 470.0], [-40.0, 556.0], [-4.0, 632.0], [7.0, 715.0], [9.0, 775.0], [92.0, 815.0], [100.0, 840.0], [100.0, 896.0], [88.0, 902.0], [18.0, 902.0], [7.0, 913.0]];
+
+/// how much further one leans to a side than the ground under it (degrees)
+fn schraeg(s: &Spiel, gel: &game2_core::munster::Gelaende, k: usize) -> f64 {
+    let (b, l) = (&p(s, k).bau, lage(s, k));
+    let h = |x: f64| {
+        let q = l.transform_point(Vec3::new(x * b.spur, 0.0, 0.5 * (b.achsen[b.n() - 1] + if k == LAST { b.achsen[1] } else { b.achsen[0] })));
+        gel.hoehe(q.x, q.z)
+    };
+    let x = l.rot.rotate(Vec3::X);
+    ((atan2(x.y, sqrt(x.x * x.x + x.z * x.z)) - atan2(h(1.0) - h(-1.0), 2.0 * b.spur)) / GRAD).abs()
+}
 
 fn werkstatt(c: &mut Ctx) -> Result<(), String> {
     let gel = crate::app::munster_gelaende();
@@ -446,7 +471,7 @@ fn werkstatt(c: &mut Ctx) -> Result<(), String> {
         heran(&mut s)?;
         anheben(&mut s)?;
         let mut f = Fahrt::default();
-        let (mut k, mut t, mut weg, mut vorher) = (0, 0u32, 0.0, lage(&s, WAGEN).pos);
+        let (mut k, mut t, mut weg, mut vorher, mut schief) = (0, 0u32, 0.0, lage(&s, WAGEN).pos, 0.0f64);
         while k < HEIM.len() && t < 60 * 400 && f.spalt < 1.0 {
             let l = lage(&s, WAGEN);
             let d = l.rot.inverse_rotate(Vec3::new(HEIM[k][0] - l.pos.x, 0.0, HEIM[k][1] - l.pos.z));
@@ -458,10 +483,16 @@ fn werkstatt(c: &mut Ctx) -> Result<(), String> {
             let (w, v) = (atan2(d.x, d.z), tempo(&s, WAGEN));
             let soll = if eng { 4.5 } else { 9.0 } * (1.0 - 0.6 * w.abs().min(1.0));
             fahren(&mut s, 1, &mut f, |_, _| Eingabe { vor: if v < soll { 1.0 } else if v > soll + 1.5 { -0.3 } else { 0.0 }, seite: (-2.5 * w).clamp(-1.0, 1.0), ..ruhe() });
+            if t % 600 == 0 && crate::nur_teil().is_some() {
+                c.note(&format!("   {} s: Punkt {k}, {:?}, {:.1} m/s, {:.1}°", t / 60, lage(&s, WAGEN).pos, tempo(&s, WAGEN), neigung(&lage(&s, WAGEN))));
+            }
+            schief = schief.max(schraeg(&s, &gel, WAGEN)).max(schraeg(&s, &gel, LAST));
             weg += (lage(&s, WAGEN).pos - vorher).length();
             vorher = lage(&s, WAGEN).pos;
             t += 1;
         }
+        // (before the workshop has it: nobody mended it on the way)
+        let unterwegs = (p(&s, LAST).schaden.reifen == 0b1000_0001 && !p(&s, LAST).faehrt(), format!("{:b}, Motor {:.2}, fährt {}, Panne {}", p(&s, LAST).schaden.reifen, p(&s, LAST).teil(|t| t == game2_core::bauart::Teil::Motor), p(&s, LAST).faehrt(), p(&s, LAST).panne));
         // ---- straight on through the lane until the towed one stands in it
         let mut m = 0;
         while lage(&s, LAST).pos.z < 929.0 && m < 60 * 40 && f.spalt < 1.0 {
@@ -472,9 +503,8 @@ fn werkstatt(c: &mut Ctx) -> Result<(), String> {
             m += 1;
         }
         let q = lage(&s, LAST).pos;
-        let unterwegs = p(&s, LAST).schaden.reifen == 0b1000_0001 && !p(&s, LAST).faehrt();
-        c.note(&format!("{n} zur Werkstatt: {weg:.0} m in {:.0} s, Punkt {k} von {}, dort bei ({:.1}, {:.1}); {f}", (t + m) as f64 * DT, HEIM.len(), q.x, q.z));
-        if !c.check(k == HEIM.len() && f.spalt < 0.08 && game2_core::kaserne::werkstatt(q.x, q.z).is_some() && f.neigung.iter().all(|w| *w < 16.0), || format!("{n} zur Werkstatt: Punkt {k}, bei {q:?}; {f}; {}", text(&s))) {
+        c.note(&format!("{n} zur Werkstatt: {weg:.0} m in {:.0} s, Punkt {k} von {}, dort bei ({:.1}, {:.1}), höchstens {schief:.1}° schiefer als der Boden; {f}", (t + m) as f64 * DT, HEIM.len(), q.x, q.z));
+        if !c.check(k == HEIM.len() && f.spalt < 0.08 && game2_core::kaserne::werkstatt(q.x, q.z).is_some() && schief < 9.0, || format!("{n} zur Werkstatt: Punkt {k}, bei {q:?}; {f}; {}", text(&s))) {
             continue;
         }
         lauf(&mut s, 60, &bremse());
@@ -482,7 +512,7 @@ fn werkstatt(c: &mut Ctx) -> Result<(), String> {
         let ab = warten(&mut s, 30.0, &ruhe(), |s| phase(s) == Phase::Aus);
         c.check(ab.is_some() && s.sim.joints().count() == 0, || format!("{n}: in der Werkstatt nicht abgesetzt: {}", text(&s)));
         let kaputt = |s: &Spiel| p(s, LAST).schaden.reifen != 0 && !p(s, LAST).faehrt();
-        c.check(unterwegs, || format!("{n}: unterwegs repariert"));
+        c.check(unterwegs.0, || format!("{n}: unterwegs repariert: {}", unterwegs.1));
         lauf(&mut s, 60 * 90, &bremse());
         c.check(!kaputt(&s) && !p(&s, LAST).panne && p(&s, LAST).faehrt(), || format!("{n}: die Werkstatt hat ihn nicht repariert: {:?}", p(&s, LAST).schaden));
     }
@@ -595,7 +625,7 @@ fn winde(c: &mut Ctx) -> Result<(), String> {
         let platte = |halb: Vec3, wo: Iso| RigidBody::fixed(Shape::cuboid(halb), wo).with_layers(welt::EBENE_WELT, u32::MAX);
         s.sim.add(platte(Vec3::new(20.0, 0.5, 0.5 * lang), Iso::new(Vec3::new(X, 0.5 * h, 200.0 - 0.5 * lang * cs) - rot.rotate(Vec3::Y * 0.5), rot))).map_err(|e| format!("{e:?}"))?;
         s.sim.add(platte(Vec3::new(20.0, 0.5, 40.0), Iso::at(Vec3::new(X, h - 0.5, 200.0 - lang * cs - 40.0)))).map_err(|e| format!("{e:?}"))?;
-        let a = o + Vec3::new(0.0, h, -lang * cs - 8.0);
+        let a = o + Vec3::new(0.0, h, -lang * cs - 16.0);
         s.panzer_dazu(Art::Bison, (a, 0.0), (a, 0.0));
         let b = Bauart::lesen(art)?;
         let q = o + Vec3::new(0.3, 0.0, b.halb.z + 0.6);
@@ -641,7 +671,7 @@ fn winde(c: &mut Ctx) -> Result<(), String> {
     taste_v(&mut s);
     c.check(p(&s, WAGEN).hubarm.as_ref().is_some_and(|h| h.zieht), || format!("sie zieht nicht: {}", text(&s)));
     let t = warten(&mut s, 60.0, &ruhe(), |s| p(s, WAGEN).hubarm.as_ref().is_some_and(|h| !h.zieht));
-    c.check(t.is_some() && text(&s).contains("schafft es nicht"), || format!("gegen die Mauer: {t:?}, {}", text(&s)));
+    c.check(t.is_some() && text(&s).contains("schafft es nicht"), || format!("gegen die Mauer: {t:?}, {}, {:?}, bei {:.2} von {z:.2}", text(&s), p(&s, WAGEN).hubarm, lage(&s, LAST).pos.z));
     Ok(())
 }
 

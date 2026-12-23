@@ -864,6 +864,7 @@ impl Gefecht {
                 (self.panzer[k].geschleppt, self.panzer[k].ruhig) = (true, 0);
                 sim.apply_impulse(kk, d * (-f * DT), b);
                 sim.apply_impulse(ki, d * (f * DT), a);
+                self.verkeilt(sim, i, i, d * f);
             }
             return;
         }

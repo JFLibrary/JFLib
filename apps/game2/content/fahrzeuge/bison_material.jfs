@@ -1,10 +1,10 @@
 // (Munster) Die Materialien des Bison: überall derselbe matte Olivlack, etwas grüner als der des Kranwagens, Gummi und Kühler schwarz, die Kolben der
 // Zylinder blank; für die Wracks verkohlt und verrostet.  Das Übrige: panzer_material.jfs.
 let _defs = [
-  ["bison_lack", {texture: "armor_paint", color: "#48543a", tile: 2.4, wear: 0.22, seed: 710}],
-  ["bison_kran_lack", {texture: "armor_paint", color: "#434d38", tile: 1.8, wear: 0.26, seed: 711}],         // Kran, Hubarm, Bergeausleger
-  ["bison_rad_lack", {texture: "armor_paint", color: "#435037", tile: 1.0, wear: 0.40, seed: 712}],          // die Felgen: Lack unter Staub
-  ["bison_deck_lack", {texture: "armor_paint", color: "#454b3b", tile: 1.0, wear: 0.62, seed: 713}],         // Tritte und Deckel, abgetreten
+  ["bison_lack", {texture: "armor_paint", color: "#51574a", tile: 2.4, wear: 0.22, seed: 710}],
+  ["bison_kran_lack", {texture: "armor_paint", color: "#4b5044", tile: 1.8, wear: 0.26, seed: 711}],         // Kran, Hubarm, Bergeausleger
+  ["bison_rad_lack", {texture: "armor_paint", color: "#4a5143", tile: 1.0, wear: 0.40, seed: 712}],          // die Felgen: Lack unter Staub
+  ["bison_deck_lack", {texture: "armor_paint", color: "#4a4d42", tile: 1.0, wear: 0.62, seed: 713}],         // Tritte und Deckel, abgetreten
   ["bison_schwarz_lack", {texture: "armor_paint", color: "#20211f", tile: 1.4, wear: 0.32, seed: 714}],
   ["bison_kunststoff", {texture: "rubber", color: "#232423", tile: 0.6, wear: 0.35, seed: 715}],             // Kühlergrill, Luftfilter, Batteriekasten
   ["bison_innen_lack", {texture: "paint", color: "#7b7e74", tile: 1.2, wear: 0.18, seed: 716}],
