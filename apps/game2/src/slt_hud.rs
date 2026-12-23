@@ -190,7 +190,7 @@ pub fn tasten(s: &Spiel, p: &Panzer) -> Vec<Griff> {
     if g.mein_tieflader(&s.sim).is_some() {
         v.push(Griff::neu("B", "", "verzurren, losmachen"));
     }
-    if p.bau.gelenke.iter().any(|x| x.nutzen == game2_core::bauart::Nutzen::Leuchte) {
+    if p.hubarm.is_none() && p.bau.gelenke.iter().any(|x| x.nutzen == game2_core::bauart::Nutzen::Leuchte) {
         v.push(Griff::neu("X", "RS_drücken", "Rundumleuchten"));
     }
     v

@@ -104,6 +104,7 @@ pub mod container;
 pub mod containerheber;
 pub mod hakenlader;
 pub mod zylinder;
+pub mod abschleppen;
 pub mod fallschirm;
 pub mod fernglas;
 /// (Munster) a scout car's observation head on its mast

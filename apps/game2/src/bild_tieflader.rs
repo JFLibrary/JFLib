@@ -284,7 +284,11 @@ pub fn lichter(b: &Bauart, st: &Stand, auge: Vec3) -> Vec<Light> {
         return Vec::new();
     }
     let k = clamp((160.0 - weit) / 40.0, 0.0, 1.0);
-    spiegel(b, st).into_iter().map(|(o, d)| {
+    let alle = spiegel(b, st);
+    // (more than two share it: the recovery lorry's four stand right before its own cab and body)
+    let teil = (2.0 / alle.len() as f64).min(1.0);
+    let k = k * teil * teil;
+    alle.into_iter().map(|(o, d)| {
         let d = d - Vec3::new(0.0, 0.22, 0.0);
         let d = d * (1.0 / sqrt(d.dot(d)));
         Light { kind: LightKind::Spot { inner: 0.22, outer: 0.62 }, direction: d.to_array(), ..Light::point((o + d * 0.12).to_array(), [1.0, 0.52, 0.10], (240.0 * k) as f32, Some(32.0)) }

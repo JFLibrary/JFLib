@@ -763,3 +763,6 @@ munster_container_kisten militaer/aufsatz.jfs art=container_kisten tex=512
 munster_aufsatz_fuss1 militaer/aufsatz.jfs art=aufsatz_fuss1 tex=256
 munster_aufsatz_fuss2 militaer/aufsatz.jfs art=aufsatz_fuss2 tex=256
 munster_aufsatz_fuss3 militaer/aufsatz.jfs art=aufsatz_fuss3 tex=256
+bison fahrzeuge/bison.jfs teile=1
+bison_wrack1 fahrzeuge/bison.jfs teile=1 zustand=beschaedigt
+bison_wrack2 fahrzeuge/bison.jfs teile=1 zustand=ausgebrannt

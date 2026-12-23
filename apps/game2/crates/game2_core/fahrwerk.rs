@@ -200,7 +200,11 @@ impl Panzer {
         let halb = 0.5 * (b.achsen[0] + b.achsen[n - 1]);
         // (tieflader.rs: what it stands on where that drives itself; what lies on its saddle)
         let unterlage = self.unterlage;
-        let sattel = crate::tieflader::unter_dem_sattel(&b, self.auflast);
+        let mut sattel = crate::tieflader::unter_dem_sattel(&b, self.auflast);
+        // (abschleppen.rs: what lies on its lift arm)
+        for (s, h) in sattel.iter_mut().zip(crate::abschleppen::unter_dem_hubarm(&b, self.hublast)) {
+            *s *= h;
+        }
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
                 let (x, z) = (if s == 0 { b.spur_je[i] } else { -b.spur_je[i] }, b.achsen[i]);
@@ -221,7 +225,9 @@ impl Panzer {
                     }
                 }
                 // (hanging free it drops to its stop)
-                r.hub = hin(r.hub, if hoch > -b.aus { hoch.min(b.ein) } else { -b.aus }, 1.8 * DT);
+                // (... an axle that lies on a fork does not drop)
+                let ab = if self.am_hubarm && i == 0 { 0.0 } else { -b.aus };
+                r.hub = hin(r.hub, if hoch > ab { hoch.min(b.ein) } else { ab }, 1.8 * DT);
                 r.traegt = false;
                 let druck = hoch + b.ruhe;
                 if druck > 0.0 {
@@ -303,7 +309,13 @@ impl Panzer {
                 };
                 // (what it holds across it cannot push; the handbrake does not care)
                 let uebrig = sqrt((1.0 - (jq / haelt) * (jq / haelt)).max(0.12)).max(hinten);
-                let jl = clamp((tempo - vf) * teil * mit * 0.8 * packt, -haelt * uebrig, haelt * uebrig);
+                let jl = if self.am_hubarm {
+                    // (abschleppen.rs: towed on its rear wheels: they roll, brake with the lorry)
+                    let r = crate::abschleppen::rollt_mit(self.schaden.reifen & 1 << (2 * i + s) != 0, grenze, teil, self.mitbremse).min(haelt * uebrig);
+                    clamp(-vf * teil * 0.8, -r, r)
+                } else {
+                    clamp((tempo - vf) * teil * mit * 0.8 * packt, -haelt * uebrig, haelt * uebrig)
+                };
                 // (on level ground the tyre pulls nearer to the weight: an axle's roll centre)
                 let hebel = misch(HEBEL, last) * gewicht * anteil(EBEN[1], EBEN[0], r.normal.y);
                 let traeger = auf.map(|u| u.traeger);

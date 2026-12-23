@@ -6280,3 +6280,67 @@ stapeln) ist unter Windows und Linux gleich.
 **Offen**: Ein beladener Wagen sinkt beim Loslassen knapp 15 mm ein. Wer mit dem Heber eine halbe Minute mit Vollgas gegen einen Balken drückt, schiebt sich langsam darunter
 durch. Mit einer Last am Rahmen ist nur vorwärts langsam, rückwärts nicht. Im Laderaum eines Flugzeugs wird nicht abgesetzt, nur hinein- und hinausgefahren. Auf der Betonstraße 4
 kommt der Container-LKW am Ende die steile Böschung nicht hinauf.
+
+
+## Der Bergewagen Bison (Stand 23.12.2026)
+
+Ein Lastwagen mit vier Achsen, der liegengebliebene Radfahrzeuge vorn anhebt und abschleppt, dazu Kran und Heckwinde. Regeln: `game2_core/abschleppen.rs`; der Kran ist der aus `kran.rs`,
+nur kleiner. Das Modell `bison*.jfs` (heil und zwei Wracks) hat keine Marken, Hoheitszeichen oder Kennzeichen; Länge, Breite, Höhe, Gewicht, Motor und die 7,5 t des Krans folgen den Angaben der
+Bundeswehr, alles Übrige ist nach Fotos geschätzt, auch die 16 t des Hubarms. Er steht am Südostrand des Hofs (`bergeplatz.rs`), gleich hinter ihm ein liegengebliebener Geländewagen, ein
+liegengebliebener LKW mit vier Achsen neben der Straße zum Hof.
+
+**Tasten**
+
+| | der Fahrer | am Kran (F2) |
+|---|---|---|
+| T | Hubarm ausklappen, einklappen; am Seil: Seil aushängen | |
+| V | mit ausgeklapptem Arm: anheben, absetzen; sonst Seil der Winde einhängen, Winde an, halt | anschlagen, lösen |
+| B | Stützen ausfahren | einpacken |
+| X | Rundumleuchten (gehen beim Schleppen von selbst an) | |
+
+**Abschleppen.** Hubarm heraus, rückwärts an die Vorderachse. Unten rechts zeigt eine Skizze von oben, wo die Achse vor der Hubbrille steht, darunter wie weit es noch ist, wie viele Zentimeter
+das Heck nach links oder rechts muss und wie schräg es steht; im Bild liegt die Spur der Brille auf dem Boden. Passt es, fährt die Brille unter die Achse, hebt sie an und Ketten halten sie fest.
+Hinten rollt das Fahrzeug auf seinen Rädern mit; ist es heil genug, bremst es mit. Es darf 58 Grad einschwenken, seine Last liegt auf den hinteren Achsen des Bison. Schneller als
+54 km/h fährt er so nicht. Absetzen geht jederzeit im Stand.
+
+Es geht mit heilen Fahrzeugen, liegengebliebenen und beschädigten Wracks auf Rädern. Sonst steht da, warum nicht: Ketten, ein Luftfahrzeug, ein Anhänger, zu schwer (mit beiden Zahlen),
+ausgebrannt (es steht auf den Felgen), falsch herum, auf der Seite, noch jemand darin, noch an etwas anderem.
+
+**Liegengeblieben** heißt: Der Motor ist hin, ein Reifen platt. Das repariert nur die Werkstatt in der Kaserne; daneben zu halten hilft nicht. Alles andere flickt die Besatzung des Bison vor
+Ort, wie die eines Bergepanzers.
+
+**Winde und Kran.** Die Winde zieht mit 24 t, was bis 30 m hinter dem Heck steckt oder ausgebrannt ist, und gibt nach fünf Sekunden auf, wenn etwas es festhält. Der Kran hebt bis 7,5 t nach den
+Regeln der Kranwagen; er arbeitet nur mit eingeklapptem Hubarm und ohne Seil und legt sich über der eigenen Kabine hinweg zusammen.
+
+```sh
+build/win/game2.exe --test abschleppen               # nur die Regeln, ohne gebackene Welt
+build/win/game2.exe --test hud --munster WELT --welt build/game2-stadt
+build/win/game2.exe --munster-bilder DIR --nur bison --munster WELT --welt build/game2-stadt    # auch einzeln: bison_vorn, bison_arm, bison_lkw, bison_wolf, bison_wrack1 ...
+python apps/game2/tools/munster.py --skripte bison --aus WELT --spiel build/win/game2.exe
+```
+
+**Was er kann** (`--test abschleppen`, gerechnet, nicht vom Vorbild gemessen):
+
+| | LKW mit vier Achsen (SLT Mammut, 28 t) | Wolf (2,4 t) |
+|---|---|---|
+| auf der Hubbrille | 12,2 t | 1,0 t |
+| ausklappen, unterfahren und anheben | 10 s, 10 s | 10 s, 8 s |
+| Vorderräder über dem Boden | 20 cm | 19 cm |
+| Bremsweg aus 54 km/h | 17,2 m | 16,6 m |
+| engster Knick beim Schleppen | 58 Grad (Anschlag) | 41 Grad |
+| an 11 Grad Steigung in 8 s weggerollt | 8 cm | 9 cm |
+| über die Heide und die Straße in die Werkstatt | 822 m in 178 s | 783 m in 171 s |
+
+Beim Bremsen in der Kurve aus 32 km/h wird der Knick kleiner, nicht größer. Auf dem Weg zur Werkstatt neigt sich der Bison am steilsten Hang 21 Grad, der LKW 18, beide höchstens 7 Grad mehr als der Boden.
+Von 107 anderen Arten hebt der Arm 28; zu schwer sind auf Rädern der Kranwagen mit vier Achsen, der Skyranger 35 (16,2 t vorn) und der Brückenleger SPRAT (26,5 t vorn). Die Winde zieht einen
+LKW von 19,5 t mit höchstens 103 kN aus einer Grube mit 26 Grad steilem Rand, den SLT Mammut mit 149 kN.
+
+Der Arm folgt dem Boden: Kommen die Vorderräder an einem Buckel tiefer als 14 cm oder höher als 42 cm, hebt oder senkt er nach und geht danach zurück.
+
+**Geprüft**: `abschleppen` in zehn Teilen mit 577 Prüfungen (`--teil daten,heben,schleppen,werkstatt,nein,wracks,winde,kran,schaden,gleich`), auf dem echten Gelände und auf Rampen, Buckeln und
+Schwellen; zwei Läufe gleichen sich bis aufs Bit. Die Anzeige in `hud`, die Tasten im Fensterskript `bison`. Absichtlich gebrochen und gefunden: Ketten und zu schwere Fahrzeuge erlaubt; nichts, was den Bison an der Winde und am Hang hält; kein Anschlag für den Knick (er kippt dann bergab beim Bremsen um), dazu ein Arm, der dem Boden nicht folgt.
+`modeltool --pruefen`: 0 Befunde am heilen Bison (Räder an beiden Anschlägen, Hubarm, Kran und Stützen in allen Stellungen, Türen offen) und an beiden Wracks; 89 980 Dreiecke.
+
+**Offen**: Wo eine steile Rampe mit einem scharfen Knick beginnt (11 Grad), streifen die angehobenen Räder kurz den Boden, bevor der Arm nachkommt. Die 16 t des Hubarms sind eine Annahme, eine
+öffentliche Angabe dazu fand sich nicht. Die Räder eines Wracks drehen sich beim Schleppen nicht mit, weil jedes Wrack ein starres Modell ist; bei einem liegengebliebenen Fahrzeug drehen sich die
+hinteren, die angehobenen stehen. Am Pad liegen die Stützen des Krans nicht auf einem Knopf. Eine Laterne steht mitten in der Straße zum Hof bei (0, 727), schon länger; wer schleppt, muss um sie herum.

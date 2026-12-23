@@ -344,7 +344,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             alle.push(Griff::neu("B", "", "am Arm arbeiten"));
         }
         if p.bau.kran.is_some() {
-            kurz.insert(2, Griff::neu("B", "RS_drücken", if p.kran_haelt() { "einpacken" } else { "Stützen ausfahren" }));
+            kurz.insert(2, Griff::neu("B", if p.hubarm.is_some() && !p.kran_haelt() { "" } else { "RS_drücken" }, if p.kran_haelt() { "einpacken" } else { "Stützen ausfahren" }));
             alle.push(kurz[2].clone());
         }
         let ponton = p.ponton.as_ref();
@@ -375,10 +375,16 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             }
             alle.extend(v);
         }
+        // (abschlepp_hud.rs) the recovery lorry's lift arm, its winch
+        let bergen = crate::abschlepp_hud::tasten(s);
+        for (k, g) in bergen.iter().take(2).enumerate() {
+            kurz.insert(2 + k, g.clone());
+        }
+        alle.extend(bergen);
         if p.raeumt() {
             alle.push(Griff::neu("V", "Y", "halten: Räumschnur"));
         }
-        if p.bau.seil.is_some() || p.bau.haken.is_some() {
+        if (p.bau.seil.is_some() || p.bau.haken.is_some()) && p.hubarm.is_none() {
             alle.push(Griff::neu("V", if schwimmknopf(s) { "" } else { "Y" }, if p.bau.sattel { "aufsatteln, absatteln" } else { "anhängen, abhängen" }));
         }
         let tief = crate::slt_hud::tasten(s, p);
@@ -394,7 +400,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if p.bau.w.haubitze {
             alle.push(Griff::neu("B", "", "Feuerleitkarte"));
         }
-        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) && !rampen && !ponton.is_some_and(|q| q.schwimmt) {
+        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) && !rampen && !ponton.is_some_and(|q| q.schwimmt) && p.hubarm.is_none() {
             // (the observer's stick is for the field glasses)
             alle.push(Griff::neu("T", if platz == Platz::Beobachter { "" } else { "LS_drücken" }, "Türen und Luken"));
         }

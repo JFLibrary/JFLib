@@ -534,7 +534,7 @@ impl Gefecht {
         let (p, t) = (&self.panzer[i], &self.panzer[k]);
         let b = &p.bau;
         let raum = t.laderaum()?;
-        if !raum.passt(b) || p.zerstoert() || self.seil.is_some_and(|(a, b)| a == i || b == i) { return None; }
+        if !raum.passt(b) || p.zerstoert() || p.am_hubarm || p.hubarm.as_ref().is_some_and(|h| h.phase != crate::abschleppen::Phase::Ein) || self.seil.is_some_and(|(a, b)| a == i || b == i) { return None; }
         let (v, w) = sim.velocity(p.koerper)?;
         if v.length() > 0.65 || w.length() > 0.18 { return None; }
         let l = t.lage(sim);

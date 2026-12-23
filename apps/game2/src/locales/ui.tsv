@@ -2552,3 +2552,89 @@ Quer vor den Container fahren; auf Lkw und Stapel hebt er ebenso.	Drive up side 
 Rückwärts vor den Bügel fahren, bis alles grün ist.	Back up to the bar until everything is green.
 Containerplatz	Container yard
 Container-LKW und Heber, Container und Pritschen	Container lorry and lifter, containers and racks
+Bison	Bison
+In den Bison steigen	Get into the Bison
+Die Besatzung des Bergewagens repariert …	The recovery lorry's crew is repairing …
+Der Hubarm hebt nur Radfahrzeuge: Dieses hat Ketten.	The lift arm only lifts wheeled vehicles: this one has tracks.
+Luftfahrzeuge schleppt der Hubarm nicht.	The lift arm does not tow aircraft.
+Ein Anhänger gehört an einen Haken, nicht auf den Hubarm.	A trailer belongs on a hook, not on the lift arm.
+Vorn sind seine Gabeln im Weg.	Its forks are in the way at the front.
+Zu schwer für den Hubarm.	Too heavy for the lift arm.
+Es ist ausgebrannt: Auf den Felgen rollt es nicht mehr.	It is burnt out: on its rims it no longer rolls.
+Es hängt noch an etwas anderem: Erst dort lösen.	It is still attached to something else: release it there first.
+Erst seinen Anhänger abhängen.	Uncouple its trailer first.
+Es steht noch auf seinen Stützen.	It is still standing on its outriggers.
+Es liegt auf der Seite.	It is lying on its side.
+Der Hubarm greift nur die Vorderachse: Von vorn heranfahren.	The lift arm only takes the front axle: approach it from the front.
+Der Boden ist hier zu uneben: Die Hubbrille kommt nicht an die Achse.	The ground is too uneven here: the fork does not reach the axle.
+Erst den Kran einpacken (B).	Fold up the crane first (B).
+Den Hubarm erst im Stand bewegen.	Stop before moving the lift arm.
+Der Hubarm klappt aus …	The lift arm is folding out …
+Hinter dem Wagen ist kein Platz für den Hubarm.	There is no room for the lift arm behind the lorry.
+Der Hubarm klappt ein …	The lift arm is folding up …
+Erst ein Stück vorfahren: Über der Hubbrille steht noch etwas.	Pull forward a little first: something is still standing over the fork.
+Erst absetzen (V).	Set it down first (V).
+Zum Anheben erst anhalten.	Stop before lifting.
+Hinter dem Hubarm steht nichts: Rückwärts an die Vorderachse heranfahren.	There is nothing behind the lift arm: reverse up to a front axle.
+Die Hubbrille fährt unter die Achse …	The fork is moving under the axle …
+Zu schräg: Gerade von vorn heranfahren.	Too much of an angle: approach straight from the front.
+Noch zu weit weg: Weiter zurück.	Still too far away: reverse further.
+Zu nah: Ein Stück vorfahren.	Too close: pull forward a little.
+Zu weit daneben: Die Hubbrille muss unter die Mitte der Achse.	Too far to the side: the fork has to go under the middle of the axle.
+Er wird wieder abgesetzt …	It is being set down again …
+Zum Absetzen erst anhalten.	Stop before setting it down.
+Er wird abgesetzt …	It is being set down …
+Er wird wieder angehoben …	It is being lifted again …
+Erst das Seil der Winde aushängen (T).	Unhook the winch's rope first (T).
+Erst den Hubarm einklappen (T).	Fold up the lift arm first (T).
+Das Fahrzeug hat sich bewegt: Noch einmal heranfahren.	The vehicle has moved: approach it again.
+Das Fahrzeug ist vom Hubarm gerutscht.	The vehicle has slipped off the lift arm.
+Abgesetzt. Ein Stück vorfahren, dann den Hubarm einklappen (T).	Set down. Pull forward a little, then fold up the lift arm (T).
+Angehoben und gesichert. Langsam anfahren.	Lifted and secured. Pull away slowly.
+Die Winde bedient der Fahrer.	The driver operates the winch.
+Die Winde zieht.	The winch is pulling.
+Die Winde hält.	The winch is holding.
+Hinter dem Wagen ist nichts, woran das Seil der Winde reicht.	There is nothing behind the lorry within reach of the winch's rope.
+Seil eingehängt. V: Die Winde zieht.	Rope hooked on. V: the winch pulls.
+Es steht am Heck. T: Seil aushängen.	It is at the tail. T: unhook the rope.
+Die Winde schafft es nicht: Etwas hält es fest.	The winch cannot do it: something is holding it fast.
+Nicht verzurrt: Der Hubarm ist noch im Einsatz.	Not tied down: the lift arm is still in use.
+Zu schwer für den Hubarm: {} t auf der Vorderachse, höchstens {} t.	Too heavy for the lift arm: {} t on the front axle, {} t at most.
+Hubarm	Lift arm
+eingeklappt	folded up
+klappt ein	folding up
+klappt aus	folding out
+fährt unter die Achse	moving under the axle
+hebt an	lifting
+setzt ab	setting down
+Winde	Winch
+zieht	pulling
+hält	holding
+Seil	Rope
+Räder über dem Boden	Wheels off the ground
+Knick	Angle between them
+hinter dem Hubarm	behind the lift arm
+nichts	nothing
+{} m zurück	{} m back
+{} m vor	{} m ahead
+passt	fits
+Mitte	Middle
+Heck {} cm nach links	tail {} cm to the left
+Heck {} cm nach rechts	tail {} cm to the right
+Winkel	Angle
+Winde anhalten	stop the winch
+Winde an	start the winch
+Winde an, aus	winch on, off
+Hubarm ausklappen	fold out the lift arm
+Hubarm einklappen	fold up the lift arm
+Seil der Winde einhängen	hook on the winch's rope
+Rückwärts an eine Vorderachse heranfahren	Reverse up to a front axle
+anheben, absetzen	lift, set down
+wieder anheben	lift again
+abbrechen	cancel
+Halt, hier passt es.	Stop, it fits here.
+noch {} m zurück	{} m further back
+noch {}° schräg	still {}° askew
+schleppt: {}	towing: {}
+Der Motor ist hin: Das geht nur in der Werkstatt.	The engine is done for: only the workshop can fix that.
+nicht zu heben	cannot be lifted

@@ -810,6 +810,11 @@ fn nein(c: &mut Ctx) -> Result<(), String> {
     lauf(&mut s, 30, &ruhe());
     hinstellen(&mut s, l.transform_point(Vec3::new(2.6, 0.1, 0.5)));
     lauf(&mut s, 10, &ruhe());
+    // (not while it is still on the crane's hook)
+    mit(&mut s, |g, _| g.panzer[LAST].am_haken = true);
+    taste_b(&mut s);
+    c.check(!fest(&s, LAST) && text(&s).contains("am Haken"), || format!("am Haken des Krans verzurrt: {}", text(&s)));
+    mit(&mut s, |g, _| g.panzer[LAST].am_haken = false);
     taste_b(&mut s);
     c.check(fest(&s, LAST), || format!("zu Fuß nicht verzurrt: {} {:?} {:?}", text(&s), s.modus, auf(&s, LAST).pos));
     taste_t(&mut s);

@@ -435,6 +435,9 @@ pub struct Panzer {
     pub offen_da: bool,
     /// (drohnenkiste.rs) only its tail gate is open, for what is loaded there on foot
     pub klappe: bool,
+    /// it has broken down for good: only the workshop mends that; it did so where it was put up, and does again after a reset (abschleppen.rs)
+    pub panne: bool,
+    pub(crate) panne_da: bool,
     /// Carrier and pose of this tied-down vehicle's physics body in the hold.
     pub(crate) fracht: Option<(usize, Iso)>,
     pub zuladung: f64,
@@ -465,7 +468,15 @@ pub struct Panzer {
     pub raeumt: crate::raeumschnur::Geraet,
     /// a crane's outriggers, levers, hook (kran.rs); it hangs on such a hook itself
     pub kran: Option<alloc::boxed::Box<crate::kran::Kran>>,
-    pub(crate) am_haken: bool,
+    pub am_haken: bool,
+    /// a recovery lorry's lift arm (abschleppen.rs); its front lies on such an arm itself: how hard its brakes work with the lorry's (m/s²); what
+    /// lies on this one's arm (N) and where (z)
+    pub hubarm: Option<alloc::boxed::Box<crate::abschleppen::Hubarm>>,
+    pub am_hubarm: bool,
+    pub(crate) mitbremse: f64,
+    /// how far the wheels of its first axle have rolled: as far as the others, but not while they hang on such an arm
+    pub vorn_weg: [f64; 2],
+    pub(crate) hublast: [f64; 2],
     /// where the bucket dug last
     pub grub: Vec3,
     /// a trailer's state (anhaenger.rs); what hangs on its hook (kg)
@@ -642,6 +653,8 @@ impl Panzer {
             offen: false,
             offen_da: false,
             klappe: false,
+            panne: false,
+            panne_da: false,
             fracht: None,
             zuladung: 0.0,
             beladen: 0.0,
@@ -662,10 +675,15 @@ impl Panzer {
             raeumt: Default::default(),
             kran: crate::kran::Kran::neu(bau),
             am_haken: false,
+            hubarm: crate::abschleppen::Hubarm::neu(bau),
+            am_hubarm: false,
+            mitbremse: 0.0,
+            vorn_weg: [0.0; 2],
+            hublast: [0.0; 2],
             grub: Vec3::ZERO,
-            turm: 0.0,
+            turm: bau.kran.as_ref().map_or(0.0, |k| k.ruhe[0]),
             turm_tempo: 0.0,
-            rohr: if bau.kran.is_some() { 0.0 } else { 0.03 },
+            rohr: bau.kran.as_ref().map_or(0.03, |k| k.ruhe[1]),
             rohr_tempo: 0.0,
             seit: 1.0e6,
             schuss: None,
@@ -1026,6 +1044,8 @@ impl Panzer {
             Hand::Niemand => None,
             // (a crane that stands on its pads or has its boom up does not drive, nor one whose driver has climbed into the crane's cab: its brake is on)
             Hand::Spieler(_) if self.kran.is_some() && (self.platz == Platz::Richtschuetze || self.kran_haelt()) => Some(Befehl { bremse: true, ..Befehl::default() }),
+            // (abschleppen.rs: who lifts something or pulls with the winch stands on the brake)
+            Hand::Spieler(_) if self.hubarm_haelt() => Some(crate::abschleppen::gehalten()),
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some() || self.am_pult().is_some() && self.jet().is_some_and(|j| j.boden), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)
@@ -1328,6 +1348,9 @@ impl Panzer {
         for (k, t) in self.ketten.iter_mut().zip(tempo) {
             k.tempo = t;
             k.weg += t * DT;
+        }
+        if !self.am_hubarm {
+            self.vorn_weg = [0, 1].map(|k| self.vorn_weg[k] + tempo[k] * DT);
         }
         // the motor: four gears, idling when nobody asks
         let t = self.ketten[0].tempo.abs().max(self.ketten[1].tempo.abs());
@@ -2051,6 +2074,7 @@ impl Panzer {
             luke: self.luke,
             antenne: self.antenne,
             weg: [self.ketten[0].weg, self.ketten[1].weg],
+            vorn_weg: self.vorn_weg,
             tempo: [self.ketten[0].tempo, self.ketten[1].tempo],
             hub: [self.ketten[0].rollen.map(|r| r.hub), self.ketten[1].rollen.map(|r| r.hub)],
             liegt: self.schaden.liegt,
@@ -2183,6 +2207,7 @@ pub struct Stand {
     pub luke: f64,
     pub antenne: [f64; 2],
     pub weg: [f64; 2],
+    pub vorn_weg: [f64; 2],
     pub tempo: [f64; 2],
     pub hub: [[f64; ACHSEN]; 2],
     /// the tracks: 0 on their wheels .. 1 torn, on the ground
@@ -2253,6 +2278,7 @@ impl Stand {
             luke: m(a.luke, b.luke),
             antenne: m2(a.antenne, b.antenne),
             weg: m2(a.weg, b.weg),
+            vorn_weg: m2(a.vorn_weg, b.vorn_weg),
             tempo: m2(a.tempo, b.tempo),
             zoom: m(a.zoom, b.zoom),
             liegt: m2(a.liegt, b.liegt),

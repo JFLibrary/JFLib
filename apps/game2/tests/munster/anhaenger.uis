@@ -1,7 +1,7 @@
 #!args --welt build/game2-stadt
 #!timeout 600
 # (Munster) the gun behind the lorry (`cmd 16 14`: the lorry's number in arten.rs): the way to the eye is told, back to it, the key hooks it on,
-# off it goes and is let go again; then the other gun, which stands ready in the heath (`cmd 16 125`: 100 more is the last of its kind): its
+# off it goes and is let go again; then the other gun, which stands ready in the heath (`cmd 16 1025`: 1000 more is the last of its kind): its
 # map, a shot, the crew turns it, it is made fit to travel
 click "Militär"
 wait 300
@@ -37,7 +37,7 @@ wait 700
 expect text:"Abgehängt." exists
 key e
 wait 800
-cmd 16 125
+cmd 16 1025
 wait 800
 expect text:"[E]  An die Feldhaubitze treten" exists
 key e

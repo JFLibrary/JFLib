@@ -1,0 +1,102 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster) the recovery lorry Bison on the park's south-eastern edge (`cmd 16 107`: its number in arten.rs), by its keys and hints: at its wheel, the
+# beacons, the lift arm out; backwards up to the one that has broken down behind it, under its axle, up, away with it round a bend, down again, the arm
+# folded up; then its winch's rope
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 107
+wait 800
+expect text:"[E]  In den Bison steigen" exists
+key e
+wait 1200
+expect text:"Bison" exists
+expect text:"Hubarm: eingeklappt" exists
+expect text:"T: Hubarm ausklappen  ·  V: Seil der Winde einhängen" exists
+shot build/bison_aussen.png
+key f1
+wait 800
+expect text:"F1  Fahrer" exists
+shot build/bison_fahrer.png
+key f3
+wait 400
+key x
+wait 700
+expect text:"Rundumleuchten an" exists
+keydown tab
+wait 300
+shot build/bison_tasten.png
+keyup tab
+# ---- the arm out: what the display says of the one behind it
+key t
+wait 2500
+expect text:"klappt aus" exists
+wait 14000
+expect text:"Hubarm: unten" exists
+expect text:"Abstand" exists
+expect text:"Winkel" exists
+expect text:"passt" exists
+shot build/bison_hubarm.png
+key v
+wait 500
+expect text:"Noch zu weit weg: Weiter zurück." exists
+# ---- backwards up to it
+keydown s
+wait 3100
+keyup s
+keydown space
+wait 1200
+keyup space
+shot build/bison_heran.png
+expect text:"V: anheben" exists
+key v
+wait 1500
+expect text:"fährt unter die Achse" exists
+wait 14000
+expect text:"gesichert" exists
+expect text:"Räder über dem Boden" exists
+shot build/bison_traegt.png
+# ---- away with it, round a bend
+keydown w
+wait 4000
+keydown a
+wait 4500
+shot build/bison_kurve.png
+keyup a
+keyup w
+expect text:"gesichert" exists
+keydown space
+wait 3500
+keyup space
+expect text:"V: absetzen" exists
+key v
+wait 9000
+expect text:"gesichert" missing
+expect text:"Hubarm: unten" exists
+# ---- a little ahead, the arm folded up; the winch's rope on it
+keydown w
+wait 1500
+keyup w
+keydown space
+wait 1500
+keyup space
+key t
+wait 16000
+expect text:"Hubarm: eingeklappt" exists
+key v
+wait 700
+expect text:"Winde" exists
+expect text:"V: Winde an  ·  T: Seil aushängen" exists
+key v
+wait 1200
+expect text:"zieht" exists
+shot build/bison_winde.png
+key v
+wait 500
+key t
+wait 500
+expect text:"V: Winde an  ·  T: Seil aushängen" missing
+expect text:"hält" missing
+expect_nowarn

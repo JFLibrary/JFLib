@@ -893,7 +893,15 @@ impl Spiel {
             g.ansage = g.festzurren(&mut self.sim, k).or(g.ansage.take());
             b.arbeit = false;
         }
-        if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && rampen.is_none() && !belegt && p.am_pult().is_none() && !p.ponton.as_ref().is_some_and(|q| q.schwimmt)) {
+        // (abschleppen.rs) a recovery lorry: its lift arm, its beacons; its crane only while the arm is folded up
+        let hubarm = drin && g.mein().is_some_and(|p| p.hubarm.is_some());
+        if hubarm {
+            if e.auf && !belegt {
+                g.ansage = g.hubarm_taste(&self.sim, g.mein).or(g.ansage.take());
+            }
+            g.hubarm_tasten(&mut b);
+        }
+        if let Some(p) = g.panzer.get_mut(g.mein).filter(|p| drin && e.auf && rampen.is_none() && !belegt && !hubarm && p.am_pult().is_none() && !p.ponton.as_ref().is_some_and(|q| q.schwimmt)) {
             // (a gun on a trailer goes into its place or out of it)
             g.ansage = if p.bau.lastanhaenger() || p.bau.lkwbett.is_some() { g.bordwaende(&self.sim, g.mein) } else if p.zug.is_some() { p.stellung_wechseln() } else { p.offen = !p.offen; None }.or(g.ansage.take());
         }

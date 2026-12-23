@@ -52,6 +52,7 @@ pub fn run(c: &mut Ctx) {
         kran(c, &mut Buehne::neu(crate::t_munster::spiel(&g)?, &g)?)?;
         container(c, &mut Buehne::neu(crate::t_munster::spiel(&g)?, &g)?)?;
         tieflader(c, &g)?;
+        abschleppen(c, &g)?;
         let mut b = Buehne::neu(crate::t_handwaffen::spiel(&g, "g95", "panzerfaust_3")?, &g)?;
         zu_fuss(c, &mut b, &g)
     };
@@ -591,6 +592,50 @@ fn tieflader(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
         c.check(sagt == dort && glas != dort, || format!("zu Fuß bei x {x:.1}, z {z:.1} am Tieflader: der Hinweis nennt den Stick {sagt}, der Stick nimmt das Fernglas {glas}"));
     }
     Ok(())
+}
+
+/// the recovery lorry's display (abschlepp_hud.rs): the arm folded up, on its way, the way to the axle, why it does not go, the load, the winch
+fn abschleppen(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
+    use crate::t_abschleppen as berge;
+    use crate::t_tieflader::{bremse, mit, ruhe, taste_t, taste_v};
+    let sagt = |l: &[Gemessen], s: &str| l.iter().any(|g| matches!(g, Gemessen::Schrift(_, x) if x.contains(s)));
+    let neu = |art: Art, wo: [f64; 3]| -> Result<Buehne, String> { Buehne::neu(berge::heide(gel, [-20.0, 240.0], [-60.0, 130.0], art, wo)?, gel) };
+    let sehen = |c: &mut Ctx, b: &mut Buehne, was: &str, tun: &mut dyn FnMut(&mut Spiel) -> Result<(), String>, muss: &[&str], nicht: &[&str]| -> Result<(), String> {
+        tun(&mut b.da.borrow_mut().s)?;
+        b.da.borrow_mut().ecken.neues_spiel();
+        let l = b.bild();
+        let texte = || l.iter().filter_map(|g| if let Gemessen::Schrift(_, x) = g { Some(x.as_str()) } else { None }).collect::<Vec<_>>().join(" | ");
+        for m in muss {
+            c.check(sagt(&l, m), || format!("{was}: „{m}“ fehlt: {}", texte()));
+        }
+        for m in nicht {
+            c.check(!sagt(&l, m), || format!("{was}: „{m}“ steht da: {}", texte()));
+        }
+        alle_fenster(c, b, |c, b| {
+            ordentlich(c, b, was, 4);
+            b.da.borrow_mut().tab = true;
+            ordentlich(c, b, &format!("{was}, Tasten"), 1);
+            b.da.borrow_mut().tab = false;
+        });
+        b.da.borrow_mut().fenster = FENSTER[1];
+        blatt_pruefen(c, &b.da.borrow().s, was);
+        Ok(())
+    };
+    // ---- a lorry of four axles behind it
+    let mut b = neu(Art::SltMammut, [6.0, 0.30, 0.0])?;
+    sehen(c, &mut b, "Bison, dahinter ein LKW", &mut |s| { s.tick(&Eingabe { nebel: true, ..ruhe() }); Ok(()) }, &["eingeklappt", "Hubarm ausklappen", "Rundumleuchten an"], &["Abstand", "von 16 t", "zurück"])?;
+    sehen(c, &mut b, "Hubarm klappt aus", &mut |s| { taste_t(s); lauf(s, 60, &ruhe()); Ok(()) }, &["klappt aus"], &["eingeklappt"])?;
+    sehen(c, &mut b, "Hubarm unten", &mut |s| berge::warten(s, 30.0, &ruhe(), berge::liegt).map(|_| ()).ok_or_else(|| String::from("er liegt nicht")), &["Abstand", "m zurück", "cm nach", "Winkel"], &["anheben", "schräg", "Zu schwer"])?;
+    sehen(c, &mut b, "Hubarm vor der Achse", &mut |s| berge::heran(s).map(|_| ()), &["anheben", "passt"], &["noch ", "schräg"])?;
+    sehen(c, &mut b, "Hubarm trägt", &mut |s| berge::anheben(s).map(|_| ()), &["gesichert", "höchstens 16 t", "SLT Mammut", "Räder über dem Boden", "schleppt: "], &["Abstand", "eingeklappt"])?;
+    sehen(c, &mut b, "Hubarm trägt, im Stand", &mut |s| { lauf(s, 60, &bremse()); Ok(()) }, &["absetzen"], &["anheben"])?;
+    // ---- one on tracks; one that is too heavy: the reason with its figures
+    let mut b = neu(Art::Leopard, [5.0, 0.0, 0.0])?;
+    sehen(c, &mut b, "dahinter ein Leopard", &mut |s| berge::ausklappen(s).map(|_| ()), &["Dieses hat Ketten.", "nicht zu heben"], &["anheben", "zurück", "Abstand"])?;
+    // ---- its winch
+    let mut b = neu(Art::LkwHx, [12.0, 0.4, 0.1])?;
+    sehen(c, &mut b, "Winde eingehängt", &mut |s| { mit(s, |g, sim| g.beenden(sim, berge::LAST, Ende::Ausgebrannt, false)); lauf(s, 60 * 40, &ruhe()); taste_v(s); lauf(s, 10, &ruhe()); Ok(()) }, &["Winde", "hält", "Seil", "höchstens 240 kN", "Seil aushängen"], &["Hubarm ausklappen", "Abstand"])?;
+    sehen(c, &mut b, "Winde zieht", &mut |s| { taste_v(s); lauf(s, 60, &ruhe()); Ok(()) }, &["zieht", "Winde anhalten"], &["hält"])
 }
 
 /// the player's vehicle as the display has to show it (`cmd 33 K` in a script too): 0 whole, 1 some of it hurt, 2 just hit from the right and

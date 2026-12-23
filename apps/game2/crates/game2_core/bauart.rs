@@ -210,6 +210,8 @@ pub enum Nutzen {
     Ruder,
     /// a hook lorry's arm, a container lifter's frame: hakenlader.rs, containerheber.rs say where they stand
     Haken,
+    /// a recovery lorry's lift arm: abschleppen.rs says where it stands
+    Hubarm,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -427,6 +429,8 @@ pub struct Bauart {
     pub greifer: Option<crate::containerheber::Greifbau>,
     /// rams that follow what they push (zylinder.rs)
     pub zylinder: Vec<crate::zylinder::Zylinder>,
+    /// a recovery lorry's lift arm (abschleppen.rs)
+    pub hubarm: Option<crate::abschleppen::Hubbau>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -768,6 +772,7 @@ impl Bauart {
                 "propeller" => Nutzen::Propeller,
                 "ruder" => Nutzen::Ruder,
                 "haken" => Nutzen::Haken,
+                "hubarm" => Nutzen::Hubarm,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -893,6 +898,7 @@ impl Bauart {
         let ladeflaeche = d.get("LADEFLAECHE").map(|w| crate::drohnenkiste::Ladeflaeche::lesen(w, |n| gelenke.iter().position(|g| g.name == n))).transpose()?;
         let kran = crate::kran::Kranbau::lesen(&d, &gelenke)?;
         // (a lorry's four numbers with a tarpaulin that opens; a pickup's or a van's names are the line above alone)
+        let hubarm = crate::abschleppen::Hubbau::lesen(&d, &gelenke)?;
         let lkwbett = d.get("LADEFLAECHE").and_then(|v| v.zahlen::<4>()).and_then(|bett| {
             let stueck = |n: &str| gelenke.iter().find(|g| g.name == n).map(|g| g.ort);
             let (vorn, naechstes) = (stueck("plane")?, stueck("plane 2")?);
@@ -980,6 +986,7 @@ impl Bauart {
             hakenarm,
             zylinder,
             greifer,
+            hubarm,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {
