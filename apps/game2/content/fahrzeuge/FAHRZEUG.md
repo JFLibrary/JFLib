@@ -107,6 +107,25 @@ let WINDEN = [[0.400, 2.040, -0.640], [-0.400, 2.040, -0.640]]        // an der 
   alle auf Kreisen um denselben Punkt.
 - Rundumleuchten sind Gelenke mit `art: "dauer"` und `nutzen: "leuchte"`; ihr Licht setzt das Spiel an ihren Ort.
 
+### Der Bergewagen (`HUBARM`)
+
+Ein Lastwagen, der ein Radfahrzeug vorn anhebt und abschleppt (`game2_core/abschleppen.rs`; das Vorbild ist `bison*.jfs`). Wessen Datei einen `HUBARM` hat, der schleppt; sein
+`SEIL` ist dann das der Heckwinde.
+
+```js
+let HUBARM = {schlitten: "hubschlitten", arm: "hubarm", schuss: "hubschuss", brille: "hubbrille", auflage: 0.120, dick: [0.165, 0.115], heck: -5.150, frei: 0.25,
+              traegt: 16000, ketten: [[0.300, -0.140, 0.060], [-0.300, -0.140, 0.060]]}
+```
+
+- Vier Gelenke mit `nutzen: "hubarm"`, jedes am vorigen: `schlitten` (`schub`, am Hubmast hinunter), `arm` (bei 0 steht er am Heck hoch, bei 90 Grad liegt er waagerecht nach hinten),
+  `schuss` (`schub`, der Arm wird länger) und die `brille` am Ende, die lose mitgeht, wenn das Fahrzeug darauf schwenkt. Ihre Reihenfolge beim Klappen findet das Spiel.
+- `auflage`: so weit über der Mittellinie des Arms liegen die Gabeln an der Achse an. `dick`: die halbe Breite und Höhe des Arms, damit sucht das Spiel Platz für ihn.
+- `heck`: so weit hinter dem Ursprung reicht der Wagen mit ausgeklapptem Arm. `frei`: so weit ist der Schuss mindestens draußen, wenn etwas auf der Brille liegt, damit das Heck in der
+  Kurve frei bleibt.
+- `traegt`: höchstens auf der Brille (kg). `ketten`: die Ösen an der Brille, von denen Ketten um die Achse gehen.
+- Hat er auch einen `KRAN`, nennt `ruhe: [Turm, Rohr]` darin, wie der Ausleger zusammengelegt liegt, und `frei: [[von, bis, Grad], ...]`, über welchen Richtungen er wie hoch sein muss, um
+  nicht durch die eigene Kabine zu gehen.
+
 ## Räder (`antrieb: "rad"`)
 
 Keine Kette: `treibrad`, `leitrad`, `glied`, `stuetzrolle` und ihre Zahlen entfallen; **`BOLZEN_Y = 0`, `AUF_ROLLE = 0`** stehen trotzdem da. `laufrad a` ist ein ganzes
