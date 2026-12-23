@@ -5364,82 +5364,7 @@ unter Linux (WSL) `jet`, `abwurf`, `ladung`, `aufklaerung`, `lasten`, `versorgun
 Der Stapler stapelt nach Augenmaß, eine Marke für die Stelle, an der eine Last stehen wird, gibt es nicht.
 Zerdrückte Lasten sind dasselbe Modell, flacher und schief gezeichnet. Auf dem Pad liegt die Gabel nicht, sie braucht die Tastatur.
 
-## Gelände: was sich in der Stadt bewegt (Stand 22.12.2026)
-
-Straßenbahn, Verkehr, Leute, der Wagen des Spielers, Geschichte, Botengänge, Fahrgäste und Schichten laufen auf dem Gelände. **Eine Höhe kommt immer aus
-`Gelaende` oder aus der gebackenen Kollision.** `Orte` trägt das Gelände (`Orte.gelaende`, einmal gelesen, von allen geteilt).
-
-| Hilfe in `game2_core/gelaende.rs` | |
-|---|---|
-| `welt(p)` | ein Punkt des flachen Plans (y = Höhe über dem Gehweg) in der Welt |
-| `ueber(p)` | wie hoch ein Punkt der Welt über dem flachen Plan liegt: 0 auf jedem Gehweg, −0,15 auf jeder Fahrbahn |
-| `aufgesetzt(ort, gier, räder, flach)` | ein Fahrzeug auf seinen Rädern, längs und quer geneigt |
-| `gleis(z)` | die Strecke der Eisenbahn |
-
-**Die Dateien bleiben flach**: `linie.jfs`, `netz.jfs`, `wege.bin` und `content/spiel/*.jfs` zählen über dem flachen Plan und werden beim Lesen einmal gehoben, die Punkte der
-Zwischensequenzen beim Abspielen. Wer einen Hügel ändert, fasst sie nicht an; nur `wege.py --release` läuft noch einmal (es misst Bordsteine und Türschwellen
-in der gebackenen Kollision).
-
-- **Straßenbahn** (`bahn.rs`): beide Achsen liegen auf den Schienen. Die Steigung zieht mit 9,81 m/s² je Meter und Meter; der Fahrer nimmt bergauf mehr Stufen, hält den Wagen
-  bergab mit der Bremse und bremst früher. Ein stehender Wagen ohne Stufe wird gehalten. Wer in der Schicht selbst fährt, braucht am Schloßberg Stufe 4 statt 1 und darf bergab
-  nicht zu spät bremsen. Die Stange folgt dem Fahrdraht auch im Knick.
-- **Verkehr** (`verkehr.rs`): Wagen, Karren und Pferd liegen je für sich auf der Fahrbahn; bergauf ziehen sie langsamer an, bergab bremsen sie früher.
-- **Leute** (`passanten.rs`, `wege.rs`, `bild_leute.rs`): sie gehen auf dem Boden ihrer Wege, die Füße folgen der Neigung, der Körper bleibt aufrecht (jedes Gelenk rückt um die Höhe
-  des Bodens unter ihm). Dasselbe gilt für die Figur des Spielers. In eine Tür steigen sie Stufe für Stufe bis zur gebackenen Schwelle.
-- **Wagen des Spielers** (`spiel.rs`): die Feder und der Motor waren schon richtig; neu hält der Fuß auf der Bremse den stehenden Wagen, wenn niemand eine Taste drückt.
-- **Spielstände**: Abschnitt `SPIE` Version 3. Ein Stand von früher bekommt die Höhen für Figur, Wagen, Kamera, Verkehr, die Leute der Geschichte, Kunden und Fahrgäste; die
-  übrigen Leute beginnen neu, weil ihre Wege neu gebaut sind.
-- **Zug der Ankunft** (`zug.rs`, `kapitel_orte.jfs`): er fährt nach Süden bis in den Tunnel und ist erst dort fort (z 992, vorher z 470 auf freiem Feld).
-
-### Prüfen und Zahlen
-
-```
-build/win/game2.exe --test gelaende [--teil eben,naehte,strecken,bahn,verkehr,leute,wagen,stand,welt] --welt build/game2-stadt
-build/win/game2.exe --verkehr-bilder DIR --nur hang_ --welt build/game2-stadt       # Fahrzeuge und Straßenbahn am steilsten Stück
-build/win/game2.exe --leute-bilder DIR --nur hang --welt build/game2-stadt          # Leute am Hang und auf den Stufen einer Tür
-build/win/game2.exe --fahrten-bilder DIR --nur film --welt build/game2-stadt        # die Zwischensequenzen, der Zug nach Süden
-python apps/game2/tools/wege.py --release --welt build/game2-stadt                  # nach jedem Backen, das Bordsteine oder Türen ändert
-```
-
-Die Gruppe `gelaende` prüft den Markt (genau 0), die ebenen Flächen, die Ränder der Raster (0,0 mm), die Neigungen, eine Runde der Bahn, zwölf Minuten Verkehr, die Leute an vier
-Orten, den Wagen an drei steilen Stellen in drei Richtungen, einen alten Spielstand und in der gebackenen Stadt Fahrbahnen, Schienen und Gehwege an rund 21 000 Stellen gegen `hoehe`.
-Dreizehn Fehler sind je einmal eingebaut worden (Höhen 2 mm höher, ein Raster verschoben, Höhen mal 1,1, Bahn 3 cm zu hoch, Bahn ungehalten, Rad 6 cm zu hoch, Fahrzeug kriecht im Stand,
-Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Kollision 5 cm höher, Fahrzeug liegt eben auf dem Hang), alle hat die Gruppe gefunden.
-
-| | flache Stadt | Gelände |
-|---|---|---|
-| Straßenbahn, steilstes Stück | | 5,7 % (über 12 m), 5,9 % zwischen den Achsen |
-| Räder neben der Schiene | | höchstens 2 mm |
-| Bahnhof – Schloß mit allen Halten | 387 s | 406 s |
-| Straßenbahn von Hand, alle Stufen, 6 s | | bergauf (5,9 %) 1,5 m/s, bergab 4,8 m/s |
-| Notbremsung aus 6,9 m/s | | 18 m, bergauf und bergab |
-| Verkehr: Räder neben der Fahrbahn | | höchstens 3 mm; Neigung bis 6,5 % längs, 1,0 % quer |
-| Verkehr, 30 Minuten | 107,8 km, 97 % in Fahrt | 106,1 km, 97 % in Fahrt |
-| Leute: Tempo nah, fern | | 0,995 und 1,000 ihres eigenen |
-| Wagen, Vollgas aus dem Stand, 6 s | | bergauf (6,1 %) 6,5 m/s, bergab 10,3 m/s |
-| ein Takt des ganzen Spiels mit 450 Leuten (abwechselnd gemessen, je der kleinste Median) | 0,44 ms | 0,49 ms |
-| Wagen geparkt, mit Handbremse, ohne Taste, je 10 bis 20 s bei 6,1 % | | 0 mm |
-
-| Prüfsumme (`--sums`) | vorher | jetzt | warum |
-|---|---|---|---|
-| `nachbau` | `f20f4499a36535d3` | `bb192cc4059f8478` | der stehende Wagen wird gehalten |
-| `welt` | `c403816dac1bf0a1` | `d0225a81fd1ebdd2` | dasselbe, in der ganzen Stadt auf den Hügeln |
-| `leute` | `e09b31bf9af18002` | `03fb99274517ead9` | die Höhen, neue Türschwellen in `wege.bin` |
-| `fahrten` | `da3ae38519d68e85` | `88a8af5bffad6e4c` | die Höhen |
-| `kapitel` | `28cde248cd63979b` | `80106668e85eb485` | die Höhen, der Zug bis in den Tunnel |
-| Szenen von `klang` | `2ecdf862667366c6` | `77fd14d9d7edfa0d` | die Quellen liegen auf den Hügeln |
-| `werkbank`, `schloss` | | unverändert | `7ebf31e3e8d20e67`, `9fa026d03821427b` |
-
-Windows und Linux (WSL) rechnen dieselben Summen; die Gruppen `gelaende`, `verkehr`, `spiel`, `kamera`, `speichern`, `leben`, `auto` und zwei Teile von `fahrten` liefen auf beiden.
-
-**Offen** (geprüft auf der Stadt a1; Schloss und Gut stehen dort noch nicht):
-- Die gebackene Kollision glättet an manchen Knicken des Geländes, dort liegt sie bis 7 cm neben `hoehe`. Daran scheitern in `gelaende` zwei Prüfungen (37 von 2370 Stellen der Schienen,
-  263 von 10121 der Gehwege), in `passanten` 2103 von 6,17 Millionen (zwei Wege am Schloss) und in `fahrten --nur orte` fünf Halte (3 bis 5 cm). `boden` und `grenzen` finden Lücken an
-  Zellrändern, auch mit dem Programm vor dieser Welle.
-- Steht das Schloss in der Welt: `wege.py --release` noch einmal, dann `gelaende`, `passanten`, `fahrten`, `schloss`, `boden`, `grenzen`, `kapitel` und `--sums`.
-- Der Übungsplatz ist unverändert: 17 seiner 18 Gruppen ohne Befund; in `munster` schlägt `Stadt morgen klar` fehl, auch mit dem Programm vor dieser Welle.
-
- ## Geländewelle: das Tal um die Stadt (Stand 23.12.2026)
+## Geländewelle: das Tal um die Stadt (Stand 23.12.2026)
 
 Rings um die Stadt liegt ein Flusstal: Felder, Wiesen, Obst, Wälder an den Hängen, die Kalme, zwei Landstraßen, die Bahn bis in ihre Tunnel. Man kann
 überall hingehen und hinfahren, bis 1 500 m von der Mitte. Dahinter geht das Land im Bild weiter bis zum Dunst.
@@ -5529,7 +5454,6 @@ Das Tal rechnet beim Laden 3 bis 5 s auf allen Kernen, neben dem Laden der Stadt
 | `render3dtest` (shaders, look, detail, terrain, plants, impostor, lods, celllods), Windows und Linux, dazu WebGPU in Chromium | ohne Fehler |
 | Truppenübungsplatz, 14 Bilder gegen das alte Programm | gleich; `11_dorf` und `02_heide_weit` streuen in fünf Punkten, das alte Programm gegen sich selbst ebenso |
 | alle Modelle des Tals mit `--pruefen` | 0 Befunde |
-
 | `tests/stadt/fahrten.uis` im Fenster, mit der Stadt a4 und dem Tal | bis zum Ende ohne Fehler |
 
 Ruhe des Bildes im Gehen (`--ruhe --ruhe-teil orte`, Helligkeitsstufen von 255 zwischen zwei Bildern, die nicht von der Bewegung kommen):
@@ -5552,3 +5476,80 @@ Ruhe des Bildes im Gehen (`--ruhe --ruhe-teil orte`, Helligkeitsstufen von 255 z
 - Schwächere Karten sind nur als Bild geprüft (`--klasse mittel`, `niedrig`), nicht gemessen; der Wald ist dort der teuerste Ort.
 - `--test boden` läuft unter Linux nur mit einer echten Grafikkarte: Der Software-Treiber hat zu kleine Puffer für die Netze der Stadt, auch ohne Tal.
 - Die Dörfer hinter dem Weltrand sind Umrisse, keine Orte.
+
+## Gelände: was sich in der Stadt bewegt (Stand 22.12.2026)
+
+Straßenbahn, Verkehr, Leute, der Wagen des Spielers, Geschichte, Botengänge, Fahrgäste und Schichten laufen auf dem Gelände. **Eine Höhe kommt immer aus
+`Gelaende` oder aus der gebackenen Kollision.** `Orte` trägt das Gelände (`Orte.gelaende`, einmal gelesen, von allen geteilt).
+
+| Hilfe in `game2_core/gelaende.rs` | |
+|---|---|
+| `welt(p)` | ein Punkt des flachen Plans (y = Höhe über dem Gehweg) in der Welt |
+| `ueber(p)` | wie hoch ein Punkt der Welt über dem flachen Plan liegt: 0 auf jedem Gehweg, −0,15 auf jeder Fahrbahn |
+| `aufgesetzt(ort, gier, räder, flach)` | ein Fahrzeug auf seinen Rädern, längs und quer geneigt |
+| `gleis(z)` | die Strecke der Eisenbahn |
+
+**Die Dateien bleiben flach**: `linie.jfs`, `netz.jfs`, `wege.bin` und `content/spiel/*.jfs` zählen über dem flachen Plan und werden beim Lesen einmal gehoben, die Punkte der
+Zwischensequenzen beim Abspielen. Wer einen Hügel ändert, fasst sie nicht an; nur `wege.py --release` läuft noch einmal (es misst Bordsteine und Türschwellen
+in der gebackenen Kollision).
+
+- **Straßenbahn** (`bahn.rs`): beide Achsen liegen auf den Schienen. Die Steigung zieht mit 9,81 m/s² je Meter und Meter; der Fahrer nimmt bergauf mehr Stufen, hält den Wagen
+  bergab mit der Bremse und bremst früher. Ein stehender Wagen ohne Stufe wird gehalten. Wer in der Schicht selbst fährt, braucht am Schloßberg Stufe 4 statt 1 und darf bergab
+  nicht zu spät bremsen. Die Stange folgt dem Fahrdraht auch im Knick.
+- **Verkehr** (`verkehr.rs`): Wagen, Karren und Pferd liegen je für sich auf der Fahrbahn; bergauf ziehen sie langsamer an, bergab bremsen sie früher.
+- **Leute** (`passanten.rs`, `wege.rs`, `bild_leute.rs`): sie gehen auf dem Boden ihrer Wege, die Füße folgen der Neigung, der Körper bleibt aufrecht (jedes Gelenk rückt um die Höhe
+  des Bodens unter ihm). Dasselbe gilt für die Figur des Spielers. In eine Tür steigen sie Stufe für Stufe bis zur gebackenen Schwelle.
+- **Wagen des Spielers** (`spiel.rs`): die Feder und der Motor waren schon richtig; neu hält der Fuß auf der Bremse den stehenden Wagen, wenn niemand eine Taste drückt.
+- **Spielstände**: Abschnitt `SPIE` Version 3. Ein Stand von früher bekommt die Höhen für Figur, Wagen, Kamera, Verkehr, die Leute der Geschichte, Kunden und Fahrgäste; die
+  übrigen Leute beginnen neu, weil ihre Wege neu gebaut sind.
+- **Zug der Ankunft** (`zug.rs`, `kapitel_orte.jfs`): er fährt nach Süden bis in den Tunnel und ist erst dort fort (z 992, vorher z 470 auf freiem Feld).
+
+### Prüfen und Zahlen
+
+```
+build/win/game2.exe --test gelaende [--teil eben,naehte,strecken,bahn,verkehr,leute,wagen,stand,welt] --welt build/game2-stadt
+build/win/game2.exe --verkehr-bilder DIR --nur hang_ --welt build/game2-stadt       # Fahrzeuge und Straßenbahn am steilsten Stück
+build/win/game2.exe --leute-bilder DIR --nur hang --welt build/game2-stadt          # Leute am Hang und auf den Stufen einer Tür
+build/win/game2.exe --fahrten-bilder DIR --nur film --welt build/game2-stadt        # die Zwischensequenzen, der Zug nach Süden
+python apps/game2/tools/wege.py --release --welt build/game2-stadt                  # nach jedem Backen, das Bordsteine oder Türen ändert
+```
+
+Die Gruppe `gelaende` prüft den Markt (genau 0), die ebenen Flächen, die Ränder der Raster (0,0 mm), die Neigungen, eine Runde der Bahn, zwölf Minuten Verkehr, die Leute an vier
+Orten, den Wagen an drei steilen Stellen in drei Richtungen, einen alten Spielstand und in der gebackenen Stadt Fahrbahnen, Schienen und Gehwege an rund 21 000 Stellen gegen `hoehe`.
+Dreizehn Fehler sind je einmal eingebaut worden (Höhen 2 mm höher, ein Raster verschoben, Höhen mal 1,1, Bahn 3 cm zu hoch, Bahn ungehalten, Rad 6 cm zu hoch, Fahrzeug kriecht im Stand,
+Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Kollision 5 cm höher, Fahrzeug liegt eben auf dem Hang), alle hat die Gruppe gefunden.
+
+| | flache Stadt | Gelände |
+|---|---|---|
+| Straßenbahn, steilstes Stück | | 5,7 % (über 12 m), 5,9 % zwischen den Achsen |
+| Räder neben der Schiene | | höchstens 2 mm |
+| Bahnhof – Schloß mit allen Halten | 387 s | 406 s |
+| Straßenbahn von Hand, alle Stufen, 6 s | | bergauf (5,9 %) 1,5 m/s, bergab 4,8 m/s |
+| Notbremsung aus 6,9 m/s | | 18 m, bergauf und bergab |
+| Verkehr: Räder neben der Fahrbahn | | höchstens 3 mm; Neigung bis 6,5 % längs, 1,0 % quer |
+| Verkehr, 30 Minuten | 107,8 km, 97 % in Fahrt | 106,1 km, 97 % in Fahrt |
+| Leute: Tempo nah, fern | | 0,995 und 1,000 ihres eigenen |
+| Wagen, Vollgas aus dem Stand, 6 s | | bergauf (6,1 %) 6,5 m/s, bergab 10,3 m/s |
+| ein Takt des ganzen Spiels mit 450 Leuten (abwechselnd gemessen, je der kleinste Median) | 0,44 ms | 0,49 ms |
+| Wagen geparkt, mit Handbremse, ohne Taste, je 10 bis 20 s bei 6,1 % | | 0 mm |
+
+| Prüfsumme (`--sums`) | vorher | jetzt | warum |
+|---|---|---|---|
+| `nachbau` | `f20f4499a36535d3` | `bb192cc4059f8478` | der stehende Wagen wird gehalten |
+| `welt` | `c403816dac1bf0a1` | `d0225a81fd1ebdd2` | dasselbe, in der ganzen Stadt auf den Hügeln |
+| `leute` | `e09b31bf9af18002` | `03fb99274517ead9` | die Höhen, neue Türschwellen in `wege.bin` |
+| `fahrten` | `da3ae38519d68e85` | `88a8af5bffad6e4c` | die Höhen |
+| `kapitel` | `28cde248cd63979b` | `80106668e85eb485` | die Höhen, der Zug bis in den Tunnel |
+| Szenen von `klang` | `2ecdf862667366c6` | `77fd14d9d7edfa0d` | die Quellen liegen auf den Hügeln |
+| `werkbank`, `schloss` | | unverändert | `7ebf31e3e8d20e67`, `9fa026d03821427b` |
+
+Windows und Linux (WSL) rechnen dieselben Summen; die Gruppen `gelaende`, `verkehr`, `spiel`, `kamera`, `speichern`, `leben`, `auto` und zwei Teile von `fahrten` liefen auf beiden.
+
+**Offen** (geprüft auf der Stadt a1; Schloss und Gut stehen dort noch nicht):
+- Die gebackene Kollision glättet an manchen Knicken des Geländes, dort liegt sie bis 7 cm neben `hoehe`. Daran scheitern in `gelaende` zwei Prüfungen (37 von 2370 Stellen der Schienen,
+  263 von 10121 der Gehwege), in `passanten` 2103 von 6,17 Millionen (zwei Wege am Schloss) und in `fahrten --nur orte` fünf Halte (3 bis 5 cm). `boden` und `grenzen` finden Lücken an
+  Zellrändern, auch mit dem Programm vor dieser Welle.
+- Steht das Schloss in der Welt: `wege.py --release` noch einmal, dann `gelaende`, `passanten`, `fahrten`, `schloss`, `boden`, `grenzen`, `kapitel` und `--sums`.
+- Der Übungsplatz ist unverändert: 17 seiner 18 Gruppen ohne Befund; in `munster` schlägt `Stadt morgen klar` fehl, auch mit dem Programm vor dieser Welle.
+
+ 
