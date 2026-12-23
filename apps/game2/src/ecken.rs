@@ -156,7 +156,7 @@ impl Ecken {
             zustand(h, bilder, u.welt, p, platz, st, s, u.warten);
             if p.arbeitet {
                 gelenke(h, p);
-            } else if !crate::kran_hud::ecke(h, s) && !crate::abschlepp_hud::ecke(h, s) && !crate::slt_hud::ecke(h, bilder, u.welt, s, p, u.warten) && !laderaum(h, bilder, u.welt, s, p, u.warten) {
+            } else if !crate::abschlepp_hud::ecke(h, s) && !crate::kran_hud::ecke(h, s) && !crate::slt_hud::ecke(h, bilder, u.welt, s, p, u.warten) && !laderaum(h, bilder, u.welt, s, p, u.warten) {
                 waffen(h, p, platz);
             }
         } else if s.drohnen.steuert.is_some() {

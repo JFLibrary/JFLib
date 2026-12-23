@@ -568,8 +568,8 @@ fn abschleppen(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
     sehen(c, &mut b, "Hubarm trägt", &mut |s| berge::anheben(s).map(|_| ()), &["gesichert", "höchstens 16 t", "SLT Mammut", "Räder über dem Boden", "schleppt: "], &["Abstand", "eingeklappt"])?;
     sehen(c, &mut b, "Hubarm trägt, im Stand", &mut |s| { lauf(s, 60, &bremse()); Ok(()) }, &["absetzen"], &["anheben"])?;
     // ---- one on tracks; one that is too heavy: the reason with its figures
-    let mut b = neu(Art::Leopard, [2.6, 0.0, 0.0])?;
-    sehen(c, &mut b, "dahinter ein Leopard", &mut |s| berge::ausklappen(s).map(|_| ()), &["Dieses hat Ketten."], &["anheben", "zurück"])?;
+    let mut b = neu(Art::Leopard, [5.0, 0.0, 0.0])?;
+    sehen(c, &mut b, "dahinter ein Leopard", &mut |s| berge::ausklappen(s).map(|_| ()), &["Dieses hat Ketten.", "nicht zu heben"], &["anheben", "zurück", "Abstand"])?;
     // ---- its winch
     let mut b = neu(Art::LkwHx, [12.0, 0.4, 0.1])?;
     sehen(c, &mut b, "Winde eingehängt", &mut |s| { mit(s, |g, sim| g.beenden(sim, berge::LAST, Ende::Ausgebrannt, false)); lauf(s, 60 * 40, &ruhe()); taste_v(s); lauf(s, 10, &ruhe()); Ok(()) }, &["Winde", "hält", "Seil", "höchstens 240 kN", "Seil aushängen"], &["Hubarm ausklappen", "Abstand"])?;

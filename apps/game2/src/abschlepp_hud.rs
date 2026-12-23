@@ -36,6 +36,11 @@ fn wagen(s: &Spiel) -> Option<(&Gefecht, &Panzer, &Hubarm)> {
     p.hubarm.as_ref().map(|h| (g, p, &**h))
 }
 
+/// the pad's button for T: from the observer's seat it is the glasses'
+fn knopf(s: &Spiel) -> &'static str {
+    if crate::app::pad_glas(s) { "" } else { "LS_drücken" }
+}
+
 /// its winch's rope hangs on something
 fn am_seil(g: &Gefecht) -> Option<usize> {
     g.seil.filter(|x| x.0 == g.mein).map(|x| x.1)
@@ -204,7 +209,12 @@ pub fn ecke(h: &mut Hud, s: &Spiel) -> bool {
         reihen(h, x, y + 204.0, b, &[(t("hinter dem Hubarm"), t("nichts"), LEISE)]);
         return true;
     };
-    let gut = |ja: bool| if a.grund.is_some() { LEISE } else if ja { GRUEN } else { GELB };
+    // (one the arm does not lift: what it is, not the way to it; the hint says why)
+    if a.grund.is_some() {
+        reihen(h, x, y + 204.0, b, &[(t(g.panzer[a.wer].bau.art.name()), t("nicht zu heben"), ROT)]);
+        return true;
+    }
+    let gut = |ja: bool| if ja { GRUEN } else { GELB };
     let cm = (a.seite.abs() * 100.0 + 0.5) as i64;
     let zeilen = [
         (t("Abstand"), if a.rest > 0.0 { fuell(&t("{} m zurück"), &[komma(a.rest, 1)]) } else if a.rest < 0.0 { fuell(&t("{} m vor"), &[komma(-a.rest, 1)]) } else { t("passt") }, gut(a.rest == 0.0)),
@@ -219,7 +229,7 @@ pub fn hinweis(s: &Spiel) -> Option<Vec<Griff>> {
     let (g, p, arm) = wagen(s)?;
     let steht = p.tempo(&s.sim).abs() < 0.3;
     let v = |w: &str| Griff::neu("V", "Y", w);
-    let klappen = |w: &str| Griff::neu("T", "LS_drücken", w);
+    let klappen = |w: &str| Griff::neu("T", knopf(s), w);
     if am_seil(g).is_some() {
         return Some(alloc::vec![v(if arm.zieht { "Winde anhalten" } else { "Winde an" }), klappen("Seil aushängen")]);
     }
@@ -290,7 +300,7 @@ pub fn tasten(s: &Spiel) -> Vec<Griff> {
     let Some((g, _, arm)) = wagen(s) else { return Vec::new() };
     let seil = am_seil(g).is_some();
     let mut v = Vec::new();
-    v.push(Griff::neu("T", "LS_drücken", if seil { "Seil aushängen" } else if arm.phase == Phase::Ein { "Hubarm ausklappen" } else { "Hubarm einklappen" }));
+    v.push(Griff::neu("T", knopf(s), if seil { "Seil aushängen" } else if arm.phase == Phase::Ein { "Hubarm ausklappen" } else { "Hubarm einklappen" }));
     v.push(Griff::neu("V", "Y", if seil { "Winde an, aus" } else if arm.phase == Phase::Ein { "Seil der Winde einhängen" } else { "anheben, absetzen" }));
     v.push(Griff::neu("X", "RS_drücken", "Rundumleuchten"));
     v

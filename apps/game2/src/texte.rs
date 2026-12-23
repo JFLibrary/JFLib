@@ -1515,4 +1515,6 @@ pub const FENSTER: &[&str] = &[
 
     // (the recovery lorry Bison, abschleppen.rs, abschlepp_hud.rs)
     "Der Motor ist hin: Das geht nur in der Werkstatt.",
+    // (the recovery lorry Bison, abschleppen.rs, abschlepp_hud.rs)
+    "nicht zu heben",
 ];
