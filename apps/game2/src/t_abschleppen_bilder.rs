@@ -48,12 +48,12 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, dir: &str, masz: (u32, u32), m: 
     if will("bison_hof") || will("bison_panne") {
         let wo = |a: Art, n: usize| st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().filter(|p| p.bau.art == a).nth(n).map(|p| p.lage(&st.s.sim)));
         let hof = wo(Art::Bison, 0).ok_or("der Bison steht nicht auf dem Hof")?;
-        let [x, z, _] = crate::bergeplatz::PANNEN[0].1;
+        let [x, z, _] = crate::bergeplatz::PANNEN[1].1;
         let a = |x: f64, y: f64, z: f64| hof.transform_point(Vec3::new(x, y, z));
         let strasse = gel.ort(x, z);
         foto(st, "bison_hof", a(-9.0, 3.0, 11.0), a(0.0, 1.7, 0.0), 55.0)?;
-        foto(st, "bison_hof_heck", a(8.0, 3.4, -13.0), a(0.0, 1.6, 0.0), 55.0)?;
-        foto(st, "bison_panne", strasse + Vec3::new(-6.0, 3.2, 17.0), strasse + Vec3::new(-6.0, 1.0, -8.0), 60.0)?;
+        foto(st, "bison_hof_heck", a(10.0, 4.4, -24.0), a(0.0, 1.2, -5.0), 55.0)?;
+        foto(st, "bison_panne", strasse + Vec3::new(-9.0, 3.2, 12.0), strasse + Vec3::new(0.0, 1.4, 0.0), 55.0)?;
     }
     // ---- as on the photos; the arm folded up, out
     if ["bison_vorn", "bison_seite", "bison_heck", "bison_arm", "bison_leuchte", "bison_kran", "bison_fahrer", "bison_kranfuehrer"].iter().any(|n| will(n)) {
