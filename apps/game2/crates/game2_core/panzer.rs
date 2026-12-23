@@ -412,7 +412,7 @@ pub struct Panzer {
     /// wheels: how far the steering is turned (radians, to the left)
     pub lenk: f64,
     /// what the ground lets its tyres hold (1: concrete), the player's handbrake with the steering held (0..1; fahrwerk.rs)
-    pub(crate) griff_boden: f64,
+    pub griff_boden: f64,
     pub(crate) handbremse: f64,
     /// (tieflader.rs) no faster than this: on a low-loader's ramps and deck (m/s); so far its wheels go to the left and to the right with one on
     /// the saddle (-1 .. 1)
