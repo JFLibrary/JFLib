@@ -507,7 +507,7 @@ fn tieflader(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
         s.benutzen(&format!("panzer:{k}"));
         lauf(s, 20, &slt::ruhe());
     };
-    sehen(c, "SLT leer", &mut |s| { s.tick(&Eingabe { nebel: true, ..slt::ruhe() }); Ok(()) }, &["nichts geladen", "0,0 von 70 t", "Rundumleuchten an", "Zug: "], &["verzurrt", "Bordwände"])?;
+    sehen(c, "SLT leer", &mut |s| { s.tick(&Eingabe { nebel: true, ..slt::ruhe() }); Ok(()) }, &["nichts geladen", "0,0 von 70 t", "Rundumleuchten an", "Zug: ", "oben"], &["-0,0", "klappen", "verzurrt", "Bordwände"])?;
     sehen(c, "SLT, Rampen unten", &mut |s| { slt::klappen(s, true); Ok(()) }, &["Rampen hoch", "unten"], &["Rampen herunter"])?;
     // ---- a Leopard before the ramps, on the deck, tied down
     sehen(c, "Leopard vor den Rampen", &mut |s| { hinein(s, slt::LAST); Ok(()) }, &["noch "], &["zu schwer", "verzurren"])?;

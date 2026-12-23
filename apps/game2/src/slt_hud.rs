@@ -21,7 +21,8 @@ use crate::texte::{fuell, t};
 use crate::welt::Welt;
 
 fn tonnen(kg: f64) -> String {
-    komma(kg / 1000.0, 1)
+    // (the sum of nothing is minus nought)
+    komma(kg / 1000.0 + 0.0, 1)
 }
 
 fn wort(s: &str, w: &[String]) -> Griff {

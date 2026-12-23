@@ -1055,7 +1055,7 @@ impl Gefecht {
         let t = p.tief.as_ref()?;
         let drauf = self.auf_deck(sim, k);
         let kg = drauf.iter().map(|x| self.panzer[x.0].gewicht()).sum();
-        Some(Bereit { auf: k, liegen: p.rampen_liegen(), bewegt: t.fest && !p.rampen_liegen(), drauf: drauf.len(), fest: drauf.iter().filter(|x| x.2).count(), kg, zurrt: self.zurrbar(sim, k) })
+        Some(Bereit { auf: k, liegen: p.rampen_liegen(), bewegt: !p.rampen_liegen() && (t.unten || !p.rampen_oben()), drauf: drauf.len(), fest: drauf.iter().filter(|x| x.2).count(), kg, zurrt: self.zurrbar(sim, k) })
     }
 
     /// the player drives towards the ramps, up or along the deck: which low-loader, how far his vehicle's middle is from its best place (m, on
