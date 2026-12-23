@@ -5253,7 +5253,7 @@ Pegasus dort gebraucht wird, müsste sie nur Gesehenes zeigen (nicht geändert).
 erscheinen erst näher heran. Die beiden Bildschirme am Tisch der Leitung sind breiter als ihr Bild. In der Luft kann man in der Kabine nicht umhergehen, nur
 die Plätze wechseln.
 
-## Geländewelle: das Tal um die Stadt (Stand 22.12.2026)
+## Geländewelle: das Tal um die Stadt (Stand 23.12.2026)
 
 (Fertig und geprüft am 23.12.2026.) Rings um die Stadt liegt ein Flusstal: Felder, Wiesen, Obst, Wälder an den Hängen, die Kalme, zwei Landstraßen, die Bahn bis in ihre Tunnel. Man kann
 überall hingehen und hinfahren, bis 1 500 m von der Mitte. Dahinter geht das Land im Bild weiter bis zum Dunst.
