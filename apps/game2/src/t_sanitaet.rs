@@ -365,6 +365,14 @@ fn ladung(c: &mut Ctx, art: Art) -> Result<(), String> {
     lauf(&mut s, 60 * 5, &RUHE);
     let kg: f64 = ["ladung_palette", "ladung_palette_kanister", "ladung_kiste_mittel", "ladung_fass"].iter().map(|n| SORTEN[nr(n)].masse).sum();
     c.check(v.iter().all(|&k| matches!(halt(&s, k), Halt::Anhaenger { k: 0, gelenk: Some(_), .. })), || format!("geschlossen ist nicht verzurrt: {:?}, „{}“", v.map(|k| halt(&s, k)), text(&s)));
+    // (those on the benches whose legs would be in the load are not there; all are once it is gone)
+    let sitzt = |s: &Spiel, l: &[crate::bild_ladung::Lage]| {
+        let b = &der(s, 0).bau;
+        let frei = |hinten: bool| b.insassen.iter().filter(|(o, g)| (o.z < bett[2]) == hinten && crate::bild_ladung::beinfreiheit(l, &ort(s, 0).mul(&Iso::new(*o, physics::Quat::from_axis_angle(Vec3::Y, *g))))).count();
+        (frei(false), frei(true))
+    };
+    let (leer, voll) = (sitzt(&s, &[]), sitzt(&s, &crate::bild_ladung::stand(&s)));
+    c.check(leer == (2, 6) && voll.0 == 2 && (1..5).contains(&voll.1), || format!("auf dem leeren Lkw sitzen {leer:?}, neben der Ladung {voll:?}"));
     let a = v.map(|k| rel(&s, k));
     let mut schraeg = 0.0f64;
     for k in 0..60 * 25 {
@@ -382,7 +390,7 @@ fn ladung(c: &mut Ctx, art: Art) -> Result<(), String> {
     let b = &der(&s, 0).bau;
     let (vorn, hinten): (Vec<_>, Vec<_>) = b.insassen.iter().partition(|(o, _)| o.z > bett[2]);
     c.check(vorn.len() == 2 && hinten.len() == 6 && hinten.iter().all(|(o, g)| o.z > bett[1] && o.y - bett[0] > 0.35 && o.y - bett[0] < 0.65 && o.x.abs() > 0.69 && o.x.abs() < b.halb.x && (g / GRAD).abs() == 90.0 && o.x * g < 0.0), || format!("die Plätze: {:?}", b.insassen));
-    c.note(&format!("{n}: {kg:.0} kg verzurrt, {:.0} mm gerutscht, {schraeg:.1} Grad geneigt, {} Mitfahrer", rutscht * 1000.0, b.insassen.len() - 1));
+    c.note(&format!("{n}: {kg:.0} kg verzurrt, {:.0} mm gerutscht, {schraeg:.1} Grad geneigt, {} Mitfahrer, neben der Ladung {}", rutscht * 1000.0, b.insassen.len() - 1, voll.0 + voll.1 - 1));
     Ok(())
 }
 

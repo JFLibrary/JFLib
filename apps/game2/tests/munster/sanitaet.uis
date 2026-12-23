@@ -11,8 +11,7 @@ size 1280 720
 wait 100
 cmd 36 0
 wait 800
-expect text:"[E]  In den Sanitätswagen steigen" exists
-expect text:"Türen und Trage öffnen" exists
+expect text:"T: Türen und Trage öffnen  ·  E: In den Sanitätswagen steigen" exists
 key e
 wait 1200
 key f1
@@ -53,8 +52,8 @@ wait 400
 expect text:"Blaulicht an" missing
 keydown tab
 wait 200
-expect text:"Türen und Trage" exists
-expect text:"Blaulicht" exists
+expect text:"T: Türen und Trage" exists
+expect text:"X: Blaulicht" exists
 shot build/sani_tasten.png
 keyup tab
 key e
@@ -62,20 +61,18 @@ wait 1200
 # ---- on foot, in the stretcher's way
 cmd 36 11
 wait 800
-expect text:"Türen und Trage öffnen" exists
+expect text:"T: Türen und Trage öffnen  ·  E: In den Sanitätsgeländewagen steigen" exists
 key t
 wait 6000
-expect text:"Türen und Trage schließen" exists
-expect text:"Für die Trage ist hinten kein Platz." exists
+expect text:"T: Türen und Trage schließen  ·  Für die Trage ist hinten kein Platz.  ·  E: In den Sanitätsgeländewagen steigen" exists
 shot build/sani_im_weg.png
 cmd 36 1
 wait 7000
-expect text:"Für die Trage ist hinten kein Platz." missing
-expect text:"Türen und Trage schließen" exists
+expect text:"T: Türen und Trage schließen  ·  E: In den Sanitätsgeländewagen steigen" exists
 shot build/sani_gelaende_offen.png
 key t
 wait 8000
-expect text:"Türen und Trage öffnen" exists
+expect text:"T: Türen und Trage öffnen  ·  E: In den Sanitätsgeländewagen steigen" exists
 # ---- the lorry: its sides
 cmd 36 3
 wait 800

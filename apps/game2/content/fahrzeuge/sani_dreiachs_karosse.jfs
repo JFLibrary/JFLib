@@ -130,8 +130,8 @@ fn _scheibe(add) {
   add(an_scheibe(geom.merge([um_z([[0, 0.0], [0.0085, 0.0], [0.007, 0.014], [0, 0.0145]], 6, 40).move(q[0], q[1], 0) for q in bo])), STAHL, "scheibenbolzen")
   add(v(-0.004, 0.020, -0.070, 0.074, 0.0), GUMMI, "scheibengummi")
   add(an_scheibe(stirn([V.kleiner(scheibenumriss(), 0.012)], -0.050, 0.046, 0.0)), GLAS, "scheibe")
-  // zwei Wischer, unten an der Kante gelagert, sie liegen auf der Scheibe
-  add(an_scheibe(geom.merge([geom.merge(um_z([[0, -0.010], [0.018, -0.010], [0.016, 0.026], [0, 0.028]], 12, 35).move(x, 0.050, 0), wz.rohr_durch(0.0065, [[x, 0.050, 0.022], [x + 0.100, 0.200, 0.026], [x + 0.200, 0.330, 0.018]], 6), kiste(-0.0060, -0.290, -0.0030, 0.0060, 0.290, 0.018).rotate_z(-36).move(x + 0.200, 0.330, 0)) for x in [-0.560, 0.260]])), SCHWARZ, "wischer")
+  // zwei Wischer, unten an der Kante gelagert, sie liegen am Fuß der Scheibe
+  add(an_scheibe(geom.merge([geom.merge(um_z([[0, -0.010], [0.018, -0.010], [0.016, 0.026], [0, 0.028]], 12, 35).move(x, 0.050, 0), wz.rohr_durch(0.0065, [[x, 0.050, 0.022], [x + 0.140, 0.120, 0.026], [x + 0.290, 0.205, 0.018]], 6), kiste(-0.0060, -0.290, -0.0030, 0.0060, 0.290, 0.018).rotate_z(-76).move(x + 0.290, 0.205, 0)) for x in [-0.560, 0.260]])), SCHWARZ, "wischer")
 }
 
 fn _bug(add) {

@@ -4,7 +4,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::ladung::PLATT;
+use game2_core::ladung::{PLATT, SORTEN};
 use game2_core::spiel::Spiel;
 use game2_core::wurf::WUERFE;
 use physics::{Iso, Quat, Vec3};
@@ -17,6 +17,14 @@ pub type Lage = (u8, Option<Iso>, bool);
 
 pub fn stand(s: &Spiel) -> Vec<Lage> {
     s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.stuecke.iter().zip(g.ladung.lagen(&s.sim)).map(|(x, l)| (x.sorte as u8, l, x.platt)).collect())
+}
+
+/// whoever sits there (his hips, he looks along +z) has room for his legs: none of the loads stands in them
+pub fn beinfreiheit(l: &[Lage], platz: &Iso) -> bool {
+    let beine = [(-0.12, 0.05, 0.25), (0.12, 0.05, 0.25), (-0.12, 0.05, 0.48), (0.12, 0.05, 0.48), (-0.12, -0.30, 0.48), (0.12, -0.30, 0.48)].map(|(x, y, z)| platz.transform_point(Vec3::new(x, y, z)));
+    !l.iter().filter_map(|x| Some((SORTEN[x.0 as usize].halb, x.1?))).filter(|(_, i)| (i.pos - platz.pos).length() < 4.0).any(|(h, i)| {
+        beine.iter().map(|b| i.inverse_transform_point(*b)).any(|b| b.x.abs() < h.x + 0.05 && b.z.abs() < h.z + 0.05 && b.y > -0.05 && b.y < 2.0 * h.y + 0.05)
+    })
 }
 
 /// the hand grenades, each in its place (None: nothing is in it); the model stands on its bottom, the grenade is told by its middle

@@ -12,7 +12,7 @@ use game2_core::panzer::Stand;
 use game2_core::sanitaet::blitz;
 use physics::math::{clamp, sqrt};
 use physics::{Iso, Vec3};
-use render3d::{Light, Material, MaterialDesc, MeshId, Renderer, Scene, Transform};
+use render3d::{Light, LightKind, Material, MaterialDesc, MeshId, Renderer, Scene, Transform};
 
 use crate::bild_panzer::Gefechtsbild;
 use crate::bild_tieflader::{Bau, Vielfach};
@@ -25,6 +25,8 @@ const GLUT: [f32; 3] = [16.0, 6.0, 2.0];
 const BLAU: [f32; 3] = [0.035, 0.16, 1.0];
 /// from here on nobody sees what they throw (m)
 const WEIT: f64 = 180.0;
+/// how bright the beam of a flash is at its peak
+const STARK: f64 = 55.0;
 
 /// a bar's cover from the side [z, y] about its middle, a round one's [radius, y]: 4 mm outside the model's (sani_teile.jfs `balken`, `rund`)
 const BALKEN: [[f64; 2]; 6] = [[0.085, -0.042], [0.073, 0.034], [0.054, 0.050], [-0.054, 0.050], [-0.077, 0.034], [-0.082, -0.042]];
@@ -123,6 +125,12 @@ pub fn lichter(b: &Bauart, st: &Stand, takt: f64, auge: Vec3) -> Vec<Light> {
         return Vec::new();
     }
     let nah = clamp((WEIT - weit) / 40.0, 0.0, 1.0);
-    let oben = st.lage.rot.rotate(Vec3::Y);
-    lampen(b, st, takt).filter(|l| l.2 > STUFEN[2]).map(|(o, _, k)| Light::point((o + oben * 0.30).to_array(), [0.05, 0.18, 1.0], (170.0 * k * nah) as f32, Some(26.0))).collect()
+    // (a beam each, away from the vehicle's middle and a little down: a lamp on the roof throws nothing on the ground under it; what it throws is
+    // hardly seen in the sun)
+    lampen(b, st, takt).filter(|l| l.2 > STUFEN[2]).map(|(o, _, k)| {
+        let a = st.lage.inverse_transform_point(o) - b.mitte;
+        let d = st.lage.rot.rotate(Vec3::new(3.0 * a.x, 0.0, a.z).normalize_or_zero() - Vec3::new(0.0, 0.35, 0.0)).normalize_or_zero();
+        let punkt = Light::point((o + d * 0.12).to_array(), [0.05, 0.18, 1.0], (STARK * k * nah) as f32, Some(30.0));
+        Light { kind: LightKind::Spot { inner: 0.45, outer: 1.15 }, direction: d.to_array(), ..punkt }
+    }).collect()
 }

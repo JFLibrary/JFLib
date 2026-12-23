@@ -6110,8 +6110,8 @@ Flaggen übernommen.
 Offen wird nur im Stand. Wer mit der Trage draußen Gas gibt, schließt damit: Die Bremse hält, bis die Trage drin ist. Steht hinten etwas im Weg (Mauer, Fahrzeug, Ladung) oder der Spieler
 selbst, bleibt die Trage drin, bis Platz ist; der Hinweis sagt es. Auf der Trage liegt eine zugedeckte Übungspuppe aus Kunststoff ohne Gesicht oder nichts. Verletzte und Blut gibt es nicht.
 
-**Blaulicht** (`blitz`): je Lampe ein Doppelblitz alle 0,8 s, benachbarte Lampen im Wechsel. Im Bild leuchtet die Haube in drei Stufen, dazu ein Schein und ein schwaches blaues
-Punktlicht auf der Umgebung. Es läuft weiter, wenn der Fahrer aussteigt.
+**Blaulicht** (`blitz`): je Lampe ein Doppelblitz alle 0,8 s, benachbarte Lampen im Wechsel. Im Bild leuchtet die Haube in drei Stufen, dazu ein Schein und je Lampe ein schwacher
+Lichtkegel, der vom Wagen weg zeigt (ein Punktlicht schiene durch das Dach auf den Boden unter dem Wagen). Es läuft weiter, wenn der Fahrer aussteigt.
 
 **Niemand zielt auf sie.** Für die Besatzungen ist ein Sanitätsfahrzeug, was sonst ein leeres Fahrzeug ist (`Ziel::geparkt`): Es wird nie ausgewählt, auch nicht als nächstes Ziel, eine Meldung der
 Aufklärung schickt niemanden hin (`hinweise`), und geschossen wird nicht, solange eines in der Schusslinie steht. Ein verirrter Treffer beschädigt es wie jedes Fahrzeug.
@@ -6130,4 +6130,4 @@ Farbtextur beider Welten wird nach einem roten Kreuz abgesucht, dazu die Farben 
 (`lahm`, `glatt`, `hastig`, `ziel`, `bett`, `heil`, `kreuz`, `zugestellt`, `anders`). Dazu `tests/munster/sanitaet.uis`, Bilder mit `--munster-bilder ORDNER --nur sani` (oder `lkw_zwei`,
 `lkw_sani`; mit `--zeit abend` für das Blaulicht).
 
-**Grenzen:** Die Besatzungen des Computers fahren die Sanitätsfahrzeuge nicht. Auf den Bänken des LKW sitzen Mitfahrer, solange der Motor läuft, wie bei den anderen Lkw; der Spieler selbst fährt vorn mit.
+**Grenzen:** Die Besatzungen des Computers fahren die Sanitätsfahrzeuge nicht. Auf den Bänken des LKW sitzen Mitfahrer, solange der Motor läuft, wie bei den anderen Lkw, und nur, wo vor ihnen keine Ladung steht (`beinfreiheit` in `bild_ladung.rs`, gilt für alle Fahrzeuge); der Spieler selbst fährt vorn mit.
