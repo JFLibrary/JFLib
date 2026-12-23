@@ -23,7 +23,7 @@ use core::f64::consts::TAU;
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
 use crate::daten::{Daten, Wert};
-use crate::{flugplatz, fluss, kaserne, raeumbahn, schiessbahn};
+use crate::{flugplatz, fluss, kaserne, land_boden, raeumbahn, schiessbahn};
 use crate::wasser::Gewaesser;
 use crate::welt::EBENE_WELT;
 
@@ -76,6 +76,11 @@ const BETON: [&[[f64; 2]]; 4] = [
     &[[208.0, 800.0], [300.0, 800.0], [395.0, 770.0]],
     // (to the airfield)
     &[[-800.0, 412.0], [-850.0, 425.0], [-892.0, 452.0], [-946.0, 460.0]],
+];
+/// (a region round the area) the way out into it: from the barracks' western gate along the fence, round its south-western corner, through the
+/// wood to the map's southern edge.  There the region's road goes on: its last point, straight to the south
+pub const AUSFAHRT: [[f64; 2]; 12] = [
+    [-279.4, 903.0], [-278.8, 960.0], [-278.8, 1040.0], [-278.0, 1100.0], [-262.0, 1142.0], [-205.0, 1168.0], [-110.0, 1180.0], [0.0, 1192.0], [74.0, 1208.0], [110.0, 1234.0], [120.0, 1262.0], [120.0, 1280.0],
 ];
 const SANDWEGE: [&[[f64; 2]]; 8] = [
     &[[-40.0, 560.0], [-70.0, 400.0], [-20.0, 240.0], [-90.0, 60.0], [-60.0, -140.0], [-150.0, -330.0], [-80.0, -540.0], [-180.0, -760.0], [-60.0, -960.0], [160.0, -1060.0]],
@@ -283,6 +288,9 @@ pub struct Gelaende {
     pub baeume: Vec<Baum>,
     /// beyond the edge, for the picture alone
     pub ferne: Vec<Baum>,
+    /// the region round it (flugplatz.rs Land), in its east the same ground again; what stands where in it (land_boden.rs; Gelaende::mit_land)
+    pub land: Option<flugplatz::Land>,
+    pub land_korb: Option<Arc<land_boden::Korb>>,
 }
 
 fn stelle(i: usize) -> f64 {
@@ -335,7 +343,15 @@ pub struct Reihe {
 
 impl Vorarbeit {
     pub fn neu() -> Vorarbeit {
-        let beton: Vec<Vec<[f64; 2]>> = BETON.iter().chain(&fluss::STRASSEN).map(|p| runden(p)).collect();
+        Vorarbeit::mit(false)
+    }
+
+    /// `land`: a region lies round it, a road leads out into that
+    pub fn mit(land: bool) -> Vorarbeit {
+        let mut beton: Vec<Vec<[f64; 2]>> = BETON.iter().chain(&fluss::STRASSEN).map(|p| runden(p)).collect();
+        if land {
+            beton.push(runden(&AUSFAHRT));
+        }
         let sand: Vec<Vec<[f64; 2]>> = SANDWEGE.iter().chain(&fluss::WEGE).map(|p| runden(p)).collect();
         // ---- how near each place is to a road (only near them is it looked at)
         let mut strasse = alloc::vec![99.0f32; N * N];
@@ -444,7 +460,7 @@ impl Gelaende {
 
     /// the ground of its N rows, and what stands on it
     pub fn aus(v: Vorarbeit, reihen: Vec<Reihe>) -> Gelaende {
-        let mut m = Gelaende { h: Vec::with_capacity(N * N), g: Vec::with_capacity(N * N), platte: Vec::with_capacity(N * N), beton: v.beton, sand: v.sand, bauten: Vec::new(), baeume: Vec::new(), ferne: Vec::new() };
+        let mut m = Gelaende { h: Vec::with_capacity(N * N), g: Vec::with_capacity(N * N), platte: Vec::with_capacity(N * N), beton: v.beton, sand: v.sand, bauten: Vec::new(), baeume: Vec::new(), ferne: Vec::new(), land: None, land_korb: None };
         for r in reihen {
             m.h.extend(r.h);
             m.g.extend(r.g);
@@ -459,8 +475,14 @@ impl Gelaende {
         m
     }
 
+    /// a region lies round it
+    pub fn mit_land(&mut self, land: Option<flugplatz::Land>) {
+        self.land = land;
+        self.land_korb = land.map(|l| Arc::new(land_boden::Korb::neu(l.0, self)));
+    }
+
     fn index(x: f64, z: f64) -> Option<(usize, usize, f64, f64)> {
-        let (u, v) = ((x + HALB) / RASTER, (z + HALB) / RASTER);
+        let (u, v) = ((x - flugplatz::platz(x) + HALB) / RASTER, (z + HALB) / RASTER);
         let o = (N - 1) as f64;
         if !(u >= 0.0 && v >= 0.0 && u < o && v < o) {
             return None;
@@ -477,9 +499,10 @@ impl Gelaende {
 
     /// the surface vehicles stand on (each cell in two faces along the diagonal from (x, z) to (x + 1, z + 1), as the picture's)
     pub fn hoehe(&self, x: f64, z: f64) -> f64 {
-        let Some((i, k, a, b)) = Self::index(x, z) else { return fern(x, z) };
+        let Some((i, k, a, b)) = Self::index(x, z) else { return self.land.map_or_else(|| fern(None, x, z), |l| land_boden::fest(l, x, z)) };
         // (the river's ditch: on the walls of its crossings)
-        if x > 720.0 && fluss::mauer(x, z) {
+        let u = x - flugplatz::platz(x);
+        if u > 720.0 && fluss::mauer(u, z) {
             return fluss::UFER_Y;
         }
         let q = |i: usize, k: usize| self.h[k * N + i] as f64;
@@ -510,7 +533,7 @@ impl Gelaende {
         let o = N as i64 - 1;
         if a < 0 || b < 0 || a > o || b > o {
             let (x, z) = (i as f64 * RASTER, k as f64 * RASTER);
-            return ((fern(x, z) - flugplatz::versenkt(x, z)) as f32, boden_fern(x, z));
+            return ((fern(self.land, x, z) - flugplatz::versenkt(x, z)) as f32, boden_fern(x, z));
         }
         let n = b as usize * N + a as usize;
         // (the plate's edge: nothing of the ground comes through it)
@@ -554,7 +577,22 @@ impl Gelaende {
 
     /// the water's level where water can stand (the pool, the river, the ditch), None elsewhere; the ground may lie higher there
     pub fn spiegel(&self, x: f64, z: f64) -> Option<f64> {
-        if furt_d(x, z) <= 1.3 { Some(wasserspiegel()) } else { fluss::nass(x, z).then_some(fluss::SPIEGEL) }
+        let u = x - flugplatz::platz(x);
+        if let Some(l) = self.land.filter(|_| u.abs().max(z.abs()) > HALB) {
+            // (between the map's own river and where the region's begins it goes on in its bed)
+            return l.0.wasser.spiegel(x as f32, z as f32).map(|y| y as f64).or_else(|| fluss::zwischen(u, z).then_some(fluss::SPIEGEL));
+        }
+        if furt_d(u, z) <= 1.3 { Some(wasserspiegel()) } else { fluss::nass(u, z).then_some(fluss::SPIEGEL) }
+    }
+
+    /// ... for something at that place: far below the ground, in a tunnel, there is no water
+    pub fn spiegel_an(&self, p: Vec3) -> Option<f64> {
+        self.spiegel(p.x, p.z).filter(|_| !self.unter_tage(p))
+    }
+
+    /// in a tunnel of the region: far below the ground (a river's bed no wheel sinks into so deep)
+    pub fn unter_tage(&self, p: Vec3) -> bool {
+        self.land.is_some_and(|l| !land_boden::auf_karte(p.x, p.z) && p.y < self.hoehe(p.x, p.z) - 4.0 && l.0.im_tunnel(p.x as f32, p.z as f32).is_some())
     }
 
     /// how deep the water stands over a place (0: none; Karte::wasser: with what was dug there)
@@ -564,7 +602,11 @@ impl Gelaende {
 
     /// how fast the water goes there (m/s, x and z)
     pub fn stroemung(&self, x: f64, z: f64) -> [f64; 2] {
-        fluss::stroemung(x, z)
+        let u = x - flugplatz::platz(x);
+        if let Some(l) = self.land.filter(|_| u.abs().max(z.abs()) > HALB) {
+            return l.0.wasser.stroemung(x as f32, z as f32).map(|v| v as f64);
+        }
+        fluss::stroemung(u, z)
     }
 
     // ---- what stands there
@@ -653,6 +695,8 @@ impl Gelaende {
         const JE: f64 = 8.5;
         const WEIT: f64 = 1780.0;
         let mut w = Pcg32::derive(0x6D75_6E73, 1);
+        // (a region's road goes on beyond the edge)
+        let strasse_hinaus = self.beton.len() > BETON.len() + fluss::STRASSEN.len();
         // one place after the other on a grid, each moved about in its square
         let n = (2.0 * WEIT / JE) as i64;
         for k in 0..n {
@@ -661,7 +705,7 @@ impl Gelaende {
                 let (q, a, gr, gier) = (w.f64(), w.f64(), w.f64(), w.f64() * core::f64::consts::TAU);
                 let Some((i, l, _, _)) = Self::index(x, z) else {
                     // (the wood goes on beyond the edge, thinner: one sees only its top)
-                    if q < 0.24 && !flugplatz::frei(x, z) && !fluss::frei(x, z) {
+                    if q < 0.24 && !flugplatz::frei(x, z) && !fluss::frei(x, z) && !(strasse_hinaus && (x - AUSFAHRT[11][0]).abs() < 11.0 && z > 0.0) {
                         self.ferne.push(Baum { art: u8::from(a > 0.82), ort: self.ort(x, z), gier, gross: 0.80 + 0.40 * gr });
                     }
                     continue;
@@ -715,19 +759,32 @@ impl Gelaende {
 
     /// the collision: the ground as one field of heights, the buildings -> the ground
     pub fn koerper(&self, sim: &mut Simulation, masse: &Kollision) -> Option<BodyId> {
-        let boden = TriMesh::from_heights(N, N, RASTER, self.h.clone()).ok().and_then(|m| sim.add(RigidBody::fixed(Shape::mesh(m), Iso::at(Vec3::new(-HALB, 0.0, -HALB))).with_layers(EBENE_WELT, u32::MAX)).ok());
+        let ost = flugplatz::OST;
+        if self.land.is_some() {
+            self.koerper_bei(sim, masse, ost);
+        }
+        self.koerper_bei(sim, masse, 0.0)
+    }
+
+    /// the same, its middle so far in the east
+    fn koerper_bei(&self, sim: &mut Simulation, masse: &Kollision, ost: f64) -> Option<BodyId> {
+        let hin = Vec3::new(ost, 0.0, 0.0);
+        let boden = TriMesh::from_heights(N, N, RASTER, self.h.clone()).ok().and_then(|m| sim.add(RigidBody::fixed(Shape::mesh(m), Iso::at(Vec3::new(ost - HALB, 0.0, -HALB))).with_layers(EBENE_WELT, u32::MAX)).ok());
         for b in &self.bauten {
             let rot = Quat::from_axis_angle(Vec3::Y, b.gier);
             for &[x0, y0, z0, x1, y1, z1] in masse.von(b.art) {
                 let half = Vec3::new(0.5 * (x1 - x0), 0.5 * (y1 - y0), 0.5 * (z1 - z0));
-                let m = b.ort + rot.rotate(Vec3::new(0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)));
+                let m = hin + b.ort + rot.rotate(Vec3::new(0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)));
                 let _ = sim.add(RigidBody::fixed(Shape::cuboid(half), Iso::new(m, rot)).with_layers(EBENE_WELT, u32::MAX));
             }
         }
-        // (nobody falls off the edge)
+        // (nobody falls off the edge; with a region round it the ground goes on: land_boden.rs)
+        if self.land.is_some() {
+            return boden;
+        }
         let (h, d) = (HALB - 4.0, 2.0);
         for (x0, z0, x1, z1) in [(-h - d, -h - d, -h, h + d), (h, -h - d, h + d, h + d), (-h, -h - d, h, -h), (-h, h, h, h + d)] {
-            crate::welt::kiste(sim, Vec3::new(x0, -20.0, z0), Vec3::new(x1, 60.0, z1));
+            crate::welt::kiste(sim, hin + Vec3::new(x0, -20.0, z0), hin + Vec3::new(x1, 60.0, z1));
         }
         boden
     }
@@ -736,6 +793,9 @@ impl Gelaende {
 impl Gewaesser for Gelaende {
     fn spiegel(&self, x: f64, z: f64) -> Option<f64> {
         Gelaende::spiegel(self, x, z)
+    }
+    fn spiegel_an(&self, p: Vec3) -> Option<f64> {
+        Gelaende::spiegel_an(self, p)
     }
     fn stroemung(&self, x: f64, z: f64) -> [f64; 2] {
         Gelaende::stroemung(self, x, z)
@@ -750,6 +810,9 @@ impl Gewaesser for Karte {
     fn spiegel(&self, x: f64, z: f64) -> Option<f64> {
         self.gelaende.spiegel(x, z)
     }
+    fn spiegel_an(&self, p: Vec3) -> Option<f64> {
+        self.gelaende.spiegel_an(p)
+    }
     fn stroemung(&self, x: f64, z: f64) -> [f64; 2] {
         self.gelaende.stroemung(x, z)
     }
@@ -760,12 +823,24 @@ impl Gewaesser for Karte {
 
 /// the ground beyond the map's edge (flugplatz.rs: the land far out)
 pub fn hoehe_fern(x: f64, z: f64) -> f64 {
-    fern(x, z)
+    fern(None, x, z)
 }
 
 /// beyond the edge: the same land without what men did to it
-pub(crate) fn fern(x: f64, z: f64) -> f64 {
-    fluss::tal(x, z, flugplatz::uebergang(x, z, fluss::hoehe(x, z, gross(x, z) + 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5))))
+pub fn fern(land: Option<flugplatz::Land>, x: f64, z: f64) -> f64 {
+    let nah = |x: f64| fluss::hoehe(x, z, gross(x, z) + 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5));
+    let Some(l) = land else { return fluss::tal(x, z, flugplatz::uebergang(x, z, nah(x))) };
+    // (a region: from its own ground to that of the airfield that is near)
+    let u = x - flugplatz::platz(x);
+    let r = u.abs().max(z.abs());
+    let k = stufe(1450.0, 2500.0, r);
+    if k >= 1.0 {
+        return l.0.hoehe(x as f32, z as f32) as f64;
+    }
+    let n = nah(u);
+    let h = if k <= 0.0 { n } else { n + (l.0.roh(x as f32, z as f32) as f64 - n) * k };
+    // (the region's roads have their banks and cuttings here too: the one out of the barracks begins at the map's edge)
+    if r > HALB { l.0.netz.damm(x as f32, z as f32, h as f32) as f64 } else { h }
 }
 
 fn boden_fern(x: f64, z: f64) -> [u8; 4] {
@@ -1057,6 +1132,16 @@ pub struct Karte {
     wolken: Vec<Wolke>,
     pub braende: Vec<Brand>,
     pub verloren: f64,
+    /// (a region) the same trees at its second airfield: their trunks, which of them lie, those that fall (the picture has them standing)
+    stamm_ost: Vec<Option<BodyId>>,
+    liegt_ost: Vec<bool>,
+    pub gefallen_ost: Vec<Fall>,
+    /// (a region) the solid ground outside the maps
+    pub land_boden: Option<land_boden::LandBoden>,
+    /// (a region) its barracks: who holds them (land_kaserne.rs)
+    pub kasernen: Option<crate::land_kaserne::Kasernen>,
+    /// (a region) its railway: the ramps where vehicles come and go (land_bahn.rs)
+    pub bahn: Option<crate::land_bahn::Bahn>,
 }
 
 const FELD: f64 = 16.0;
@@ -1078,15 +1163,45 @@ impl Karte {
             let r = PFLANZEN[b.art as usize].1 * b.gross;
             stamm.push(if r > 0.0 { sim.add(RigidBody::fixed(Shape::capsule(if b.art == ZAUN { 1.0 } else { 1.9 }, r), Iso::at(b.ort + Vec3::new(0.0, if b.art == ZAUN { 1.0 } else { 1.7 }, 0.0))).with_layers(EBENE_WELT, u32::MAX)).ok() } else { None });
         }
+        // (a region's second airfield has the same trees)
+        let mut stamm_ost = Vec::new();
+        if gelaende.land.is_some() {
+            for b in &gelaende.baeume {
+                let r = PFLANZEN[b.art as usize].1 * b.gross;
+                let zaun = b.art == ZAUN;
+                stamm_ost.push(if r > 0.0 { sim.add(RigidBody::fixed(Shape::capsule(if zaun { 1.0 } else { 1.9 }, r), Iso::at(b.ort + Vec3::new(flugplatz::OST, if zaun { 1.0 } else { 1.7 }, 0.0))).with_layers(EBENE_WELT, u32::MAX)).ok() } else { None });
+            }
+        }
+        let liegt_ost = alloc::vec![false; stamm_ost.len()];
+        let land_boden = gelaende.land.zip(gelaende.land_korb.clone()).map(|(l, k)| land_boden::LandBoden::neu(l, k));
+        let kasernen = gelaende.land.map(crate::land_kaserne::Kasernen::neu);
+        let bahn = gelaende.land.zip(kasernen.as_ref()).map(|(l, k)| crate::land_bahn::Bahn::neu(l, k));
         let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
         let liegt = alloc::vec![false; stamm.len()];
         let schiessbahn = schiessbahn::Bahn::neu(&gelaende);
-        Ok(Karte { schiessbahn, gelaende, erde: Arc::default(), boden, masse, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7), brocken: Vec::new(), wolken: Vec::new(), braende: Vec::new(), verloren: 0.0 })
+        Ok(Karte { schiessbahn, gelaende, erde: Arc::default(), boden, masse, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7), brocken: Vec::new(), wolken: Vec::new(), braende: Vec::new(), verloren: 0.0, stamm_ost, liegt_ost, gefallen_ost: Vec::new(), land_boden, kasernen, bahn })
     }
 
     /// the trees for which `f` is true in the squares around a place
     fn finden(&self, x: f64, z: f64, r: f64, f: impl Fn(&Baum) -> bool) -> Vec<usize> {
         let mut out = Vec::new();
+        if self.land_boden.is_some() {
+            // (a region: outside the maps are none of these; those of the second airfield are numbered on after the first one's)
+            let ost = flugplatz::platz(x);
+            if (x - ost).abs().max(z.abs()) > HALB + r {
+                return out;
+            }
+            if ost > 0.0 {
+                let i = |v: f64| (((v + HALB) / FELD).max(0.0) as usize).min(FELDER - 1);
+                let n = self.gelaende.baeume.len();
+                for k in i(z - r)..=i(z + r) {
+                    for j in i(x - ost - r)..=i(x - ost + r) {
+                        out.extend(self.gitter[k * FELDER + j].iter().map(|&b| b as usize).filter(|&b| !self.liegt_ost[b] && f(&self.baum(n + b))).map(|b| n + b));
+                    }
+                }
+                return out;
+            }
+        }
         let i = |v: f64| (((v + HALB) / FELD).max(0.0) as usize).min(FELDER - 1);
         for k in i(z - r)..=i(z + r) {
             for j in i(x - r)..=i(x + r) {
@@ -1096,7 +1211,24 @@ impl Karte {
         out
     }
 
+    /// the tree of a number `finden` gave
+    fn baum(&self, b: usize) -> Baum {
+        let n = self.gelaende.baeume.len();
+        let q = self.gelaende.baeume[b % n];
+        if b < n { q } else { Baum { ort: q.ort + Vec3::new(flugplatz::OST, 0.0, 0.0), ..q } }
+    }
+
     fn faellen(&mut self, sim: &mut Simulation, baum: usize, hin: [f64; 2]) {
+        let n = self.gelaende.baeume.len();
+        if baum >= n {
+            let baum = baum - n;
+            if let Some(k) = self.stamm_ost[baum].take() {
+                sim.remove(k);
+            }
+            self.liegt_ost[baum] = true;
+            self.gefallen_ost.push(Fall { baum, seit: 0.0, hin });
+            return;
+        }
         if let Some(k) = self.stamm[baum].take() {
             sim.remove(k);
         }
@@ -1108,16 +1240,16 @@ impl Karte {
     pub fn umwerfen(&mut self, sim: &mut Simulation, x: f64, z: f64, r: f64) -> u32 {
         let alle = self.finden(x, z, r, |b| (b.ort.x - x) * (b.ort.x - x) + (b.ort.z - z) * (b.ort.z - z) < r * r);
         for &i in &alle {
-            let o = self.gelaende.baeume[i].ort;
+            let o = self.baum(i).ort;
             let (dx, dz) = (o.x - x, o.z - z);
             let l = sqrt(dx * dx + dz * dz).max(1e-6);
             self.faellen(sim, i, [dx / l, dz / l]);
         }
-        alle.len() as u32
+        alle.len() as u32 + self.land_boden.as_mut().map_or(0, |b| b.umwerfen(sim, x, z, r))
     }
 
-    /// what a vehicle pushes down: the trees under a box on the ground: its middle, its way ahead, half its width and length, its speed
-    pub fn unter(&mut self, sim: &mut Simulation, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2]) -> u32 {
+    /// what a vehicle pushes down: the trees under a box on the ground: its middle, its way ahead, half its width and length, its speed, its mass
+    pub fn unter(&mut self, sim: &mut Simulation, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2], masse: f64) -> u32 {
         let r = halb[0].max(halb[1]) + 1.0;
         let alle = self.finden(m.x, m.z, r, |b| {
             let (x, z) = (b.ort.x - m.x, b.ort.z - m.z);
@@ -1128,7 +1260,7 @@ impl Karte {
         for &i in &alle {
             self.faellen(sim, i, [v[0] / l, v[1] / l]);
         }
-        alle.len() as u32
+        alle.len() as u32 + self.land_boden.as_mut().map_or(0, |b| b.unter(sim, m, vorn, halb, v, masse))
     }
 
     /// a jet meets a tree's crown: where, with which wing (0 the left; None: with its middle).  The tree falls
@@ -1136,7 +1268,7 @@ impl Karte {
         let alle = self.finden(l.pos.x, l.pos.z, 11.0, |b| b.art != ZAUN && b.ort.y + 0.94 * PFLANZEN[b.art as usize].2 * b.gross > l.pos.y + 1.6);
         let lang = sqrt(v.x * v.x + v.z * v.z).max(1e-6);
         for i in alle {
-            let o = self.gelaende.baeume[i].ort;
+            let o = self.baum(i).ort;
             let q = l.inverse_transform_point(Vec3::new(o.x, l.pos.y + 2.0, o.z));
             // (within its half of the delta)
             if q.z.abs() < 8.0 && q.x.abs() < 1.6 + 4.4 * clamp((4.0 - q.z) / 6.5, 0.0, 1.0) {
@@ -1144,7 +1276,7 @@ impl Karte {
                 return Some((Vec3::new(o.x, l.pos.y + 2.0, o.z), if q.x.abs() < 1.7 { None } else { Some(usize::from(q.x < 0.0)) }));
             }
         }
-        None
+        self.land_boden.as_mut().and_then(|b| b.krone(sim, l, v))
     }
 
     /// a place in a tree's crown, or in its trunk
@@ -1158,14 +1290,14 @@ impl Karte {
             let r = if !(0.0..1.0).contains(&k) { 0.0 } else if k < ab { stamm } else { (breit * b.gross * (1.0 - k) / (1.0 - ab) * 1.25).min(breit * b.gross) };
             let (x, z) = (p.x - b.ort.x, p.z - b.ort.z);
             x * x + z * z < r * r
-        }).is_empty()
+        }).is_empty() || self.land_boden.as_ref().is_some_and(|b| b.im_baum(p))
     }
 
     /// a tick: what falls falls, the targets go up and down and to and fro
     pub fn tick(&mut self, sim: &mut Simulation, dt: f64) {
         self.fliegen(dt);
         self.boden_neu(sim);
-        for g in self.gefallen.iter_mut() {
+        for g in self.gefallen.iter_mut().chain(&mut self.gefallen_ost) {
             g.seit += dt;
         }
         for s in self.scheiben.iter_mut() {
@@ -1234,7 +1366,8 @@ impl Karte {
     /// the ground as it is now
     pub fn hoehe(&self, x: f64, z: f64) -> f64 {
         let h = self.gelaende.hoehe(x, z);
-        if self.erde.leer() {
+        // (the earth is moved in the west alone)
+        if self.erde.leer() || flugplatz::platz(x) > 0.0 {
             return h;
         }
         let Some((i, k, a, b)) = Gelaende::index(x, z) else { return h };
@@ -1451,13 +1584,14 @@ impl Karte {
     /// the same with its radius and depth (m) and its number of clods given
     fn kraterform(&mut self, ort: Vec3, (r0, t0): (f64, f64), n: usize, hoch: f64, nr: u32) {
         let k = clamp(1.0 - (hoch - 0.3) / r0, 0.0, 1.0);
-        // (beyond the map's edge the land is no grid)
-        if k <= 0.0 || Gelaende::index(ort.x, ort.z).is_none() {
+        // (beyond the map's edge the land is no grid; a region's ground takes no hole yet, it is black there)
+        let draussen = Gelaende::index(ort.x, ort.z).is_none();
+        if k <= 0.0 || draussen && self.land_boden.is_none() {
             return;
         }
         let (r, t) = (r0 * sqrt(k), t0 * k);
         let mitte = Vec3::new(ort.x, self.hoehe(ort.x, ort.z), ort.z);
-        let beton = self.gelaende.beton_da(ort.x, ort.z);
+        let beton = draussen || flugplatz::platz(ort.x) > 0.0 || self.gelaende.beton_da(ort.x, ort.z);
         if self.braende.len() >= BRAENDE {
             self.braende.remove(0);
         }
@@ -1531,7 +1665,7 @@ impl Karte {
             let (dx, dz) = (b.ort.x - ort.x, b.ort.z - ort.z);
             r > 0.0 && dx * dx + dz * dz < (r + 0.15) * (r + 0.15) && ort.y > b.ort.y - 0.3 && ort.y < b.ort.y + 4.0
         });
-        let Some(&i) = alle.first() else { return false };
+        let Some(&i) = alle.first() else { return self.land_boden.as_mut().is_some_and(|b| b.stamm(sim, ort, hin)) };
         let l = sqrt(hin.x * hin.x + hin.z * hin.z).max(1e-6);
         self.faellen(sim, i, [hin.x / l, hin.z / l]);
         true

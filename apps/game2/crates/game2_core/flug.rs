@@ -179,7 +179,9 @@ impl Panzer {
         // ---- what is below
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
         let fuss = l.transform_point(Vec3::new(0.0, 0.6, 0.0));
-        f.ueber = sim.world().ray_cast(fuss, -Vec3::Y, 600.0, &filter).map_or(600.0, |(_, h)| h.t - 0.6);
+        // (a region: high over it there is no body below, only the land's height)
+        let frei = self.unten.map_or(600.0, |h| (fuss.y - 0.6 - h).min(600.0));
+        f.ueber = sim.world().ray_cast(fuss, -Vec3::Y, 600.0, &filter).map_or(frei, |(_, h)| h.t - 0.6);
         f.ueber = wasser.map_or(f.ueber, |s| f.ueber.min(fuss.y - 0.6 - s));
         let hoch = b.map_or(0.0, |b| f64::from(u8::from(b.bremse)) - f64::from(u8::from(b.sinken)));
         if !f.luft {
@@ -237,6 +239,14 @@ impl Panzer {
             if zu > 0.0 {
                 let d = d.normalize_or_zero();
                 a = a - d * (a.dot(d).max(0.0) + (0.4 * zu + 1.2 * v.dot(d).max(0.0)).min(14.0));
+            }
+        }
+        // (and where a region ends)
+        if self.land.is_some() {
+            let zu = crate::land_boden::hinaus(l.pos);
+            if zu != [0.0; 2] {
+                let halten = |a: f64, v: f64, zu: f64| if zu == 0.0 { a } else { let s = zu.signum(); a - s * ((a * s).max(0.0) + (0.4 * zu.abs() + 1.2 * (v * s).max(0.0)).min(14.0)) };
+                (a.x, a.z) = (halten(a.x, v.x, zu[0]), halten(a.z, v.z, zu[1]));
             }
         }
         let al = a.length();

@@ -55,6 +55,26 @@ impl ImpostorBake {
     pub fn atlas(&self) -> u32 {
         self.frames * self.size
     }
+
+    /// (GAME2, the region's woods) how broad what it shows is at most, seen from any side (a share of the radius to each side of the middle, two
+    /// texels more; 1 for a bake without its texels): a tree is a post, not a ball, and an impostor's quad is no broader than that
+    pub fn broad(&self) -> f32 {
+        let (n, s) = (self.atlas() as usize, self.size as usize);
+        if self.albedo.len() < n * n * 4 {
+            return 1.0;
+        }
+        let mut far = 0usize;
+        for y in 0..n {
+            for x in 0..n {
+                if self.albedo[(y * n + x) * 4 + 3] > 0 {
+                    // (texels from the frame's middle column, its far side with it)
+                    let (a, m) = (x % s, s / 2);
+                    far = far.max(if a >= m { a + 1 - m } else { m - a });
+                }
+            }
+        }
+        ((far + 2) as f32 / (0.5 * s as f32)).min(1.0)
+    }
 }
 
 /// the most frames a side and texels a frame (an atlas of at most 2048 texels: render3d's largest class)

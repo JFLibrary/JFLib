@@ -68,7 +68,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--munster-bilder") || crate::flag("--rauch-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--kapitel-bilder") || crate::flag("--schloss-bilder") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--munster-bilder") || crate::flag("--landstrich-bilder") && !crate::flag("--flug") || crate::flag("--rauch-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--kapitel-bilder") || crate::flag("--schloss-bilder") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -979,6 +979,25 @@ impl Szene {
         self.uhr = u;
     }
 
+    /// (the region) squares of it that are still to come
+    pub fn land_hinauf(&self) -> usize {
+        self.gpu.as_ref().and_then(|g| g.munster.as_ref()).map_or(0, |m| m.land_hinauf())
+    }
+
+    pub fn land_wartet(&self) -> usize {
+        self.gpu.as_ref().and_then(|g| g.munster.as_ref()).map_or(0, |m| m.land_wartet())
+    }
+
+    /// (the region; for the measurements) what of it is there
+    pub fn land_stand(&self) -> String {
+        self.gpu.as_ref().and_then(|g| g.munster.as_ref()).and_then(|m| m.land_stand()).unwrap_or_default()
+    }
+
+    /// (for the measurements) what its parts took in the last picture (µs, bild_land/mod.rs)
+    pub fn land_zeiten(&self) -> Option<[u64; 8]> {
+        self.gpu.as_ref()?.munster.as_ref()?.land_zeiten()
+    }
+
     fn sofort(&self) -> bool {
         !matches!(self.laden, Loading::Background)
     }
@@ -1176,6 +1195,9 @@ impl Szene {
         desc.compressed_textures = true;
         let mut r = Renderer::new(dev, &desc).map_err(|x| e("Renderer", x))?;
         let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
+        if self.gelaende.as_ref().is_some_and(|g| g.land.is_some()) {
+            crate::bild_land::platz_vorab(&mut r).map_err(|x| e("Platz", x))?;
+        }
         crate::ledger::posten(&r, "Renderer");
         let q = klasse(dev);
         r.set_anisotropy(anisotropie(Some(&q))).map_err(|x| e("Filterung", x))?;
@@ -1445,7 +1467,8 @@ impl Szene {
                 crate::ledger::posten(&r, "Waffen");
                 // ((L2, R1) all it draws is up now: what growing by doubling left empty in the texture arrays and the meshes' pools goes,
                 // an eighth more stays for what comes in play (craters))
-                let frei = r.trim().map_err(|x| e("Platz", x))?;
+                // (a region comes and goes square by square: its room stays)
+                let frei = if g.land.is_some() { crate::bild_land::platz(&mut r) } else { r.trim() }.map_err(|x| e("Platz", x))?;
                 crate::ledger::posten(&r, &format!("Zuschnitt ({:.0} MB frei)", frei as f64 / 1e6));
                 (Some(panzer), Some(munster), Some(waffen))
             }
@@ -1822,7 +1845,9 @@ impl Szene {
             r.setzen(&mut g.s, leben.takt, self.bild.ansicht.eye, &leben.verkehr.wagen, &self.bild.auto)?;
         }
         if let Some(m) = g.munster.as_mut() {
+            m.sofort = !matches!(self.laden, Loading::Background) && !self.geduldig;
             m.setzen(&mut g.r, &mut g.s, &leben.munster, self.bild.ansicht.eye)?;
+            m.abend(&mut g.r, self.bild.zeit)?;
             m.spuren(&mut g.s, &leben.gefecht)?;
         }
         if let Some(b) = g.bank.as_mut() {

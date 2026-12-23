@@ -687,11 +687,15 @@ pub fn flach(a: Vec3, b: Vec3) -> f64 {
 impl Spiel {
     /// the autopilot of the player's Pegasus flies about this point of the map from now on (its height and its radius stay)
     pub fn bahn_legen(&mut self, mitte: [f64; 2], form: Form) {
-        let h = crate::munster::HALB;
+        // (over a region: anywhere in it)
+        let grenze = match self.karte.as_ref().and_then(|k| k.gelaende.land) {
+            Some(_) => [[landstrich::X0 as f64 + 6000.0, landstrich::X1 as f64 - 6000.0], [landstrich::Z0 as f64 + 6000.0, landstrich::Z1 as f64 - 6000.0]],
+            None => [[-crate::munster::HALB, crate::munster::HALB]; 2],
+        };
         let p = self.gefecht.as_mut().and_then(|g| g.panzer.get_mut(g.mein)).filter(|p| !p.zerstoert());
         let hoch = p.as_ref().is_some_and(|p| p.hoch_genug());
         let Some(k) = p.and_then(|p| p.kabine_mut()).filter(|_| self.modus == Modus::ImPanzer) else { return };
-        (k.bahn.mitte, k.bahn.form) = (mitte.map(|v| clamp(v, -h, h)), form);
+        (k.bahn.mitte, k.bahn.form) = ([clamp(mitte[0], grenze[0][0], grenze[0][1]), clamp(mitte[1], grenze[1][0], grenze[1][1])], form);
         let an = k.bahn.an;
         k.bahn.an = true;
         if let Some(g) = self.gefecht.as_mut() {

@@ -30,6 +30,22 @@ struct TerrainU {
     layers: array<vec4u, 4>,
     // per level: the window's start (cells), then f32 bits of the camera's place in it
     levels: array<vec4i, 16>,
+    // (GAME2, the region) TerrainCut: its corner (x, z relative to the origin), 1 / a square's edge, 1 with one; how many squares (x, z), the
+    // rectangles where all of it is drawn, the boxes that are open
+    cut: vec4f,
+    cut_n: vec4i,
+    keep: array<vec4f, 2>,
+    // a bit a square: hidden
+    bits: array<vec4u, 32>,
+    // three each: the middle and its share along the box's first axis (n.p + d), the same along the second, the third
+    holes: array<vec4f, 24>,
+    // (GAME2, the region) ground_paint.rs, per square: where its first valid texel lies (x, z relative to the origin), 1 / its spacing (0: none);
+    // how far it is valid (texels), where in the texture it begins; x: a texture's side, yz: from here to there `near` goes over into 1
+    paint_at: array<vec4f, 2>,
+    paint_size: array<vec4f, 2>,
+    paint_more: vec4f,
+    // the layers' mean colours
+    mean: array<vec4f, 4>,
 }
 
 @group(0) @binding(11) var terrain_heights: texture_2d_array<f32>;
@@ -37,6 +53,19 @@ struct TerrainU {
 @group(0) @binding(13) var<uniform> terrain: TerrainU;
 // a patch: its first sample (x, z) on its level, the level, the vertices of a row of its mesh
 @group(0) @binding(14) var<storage, read> patches: array<vec4i>;
+
+// (GAME2, the region) the paint: a colour times its share, the share; what grows, how much of it, how much of the colour is seen near by
+@group(0) @binding(24) var ground_color: texture_2d_array<f32>;
+@group(0) @binding(25) var ground_what: texture_2d_array<f32>;
+
+// a place on square k of the paint: its texel (with its fraction; not yet wrapped), how much the square counts there
+fn ground_at(k: u32, p: vec2f) -> vec3f {
+    let a = terrain.paint_at[k];
+    let u = (p - a.xy) * a.z;
+    let s = terrain.paint_size[k];
+    let e = min(min(u.x, u.y), min(s.x - u.x, s.y - u.y));
+    return vec3f(u + s.zw, select(0.0, clamp((e - 1.0) * 0.1, 0.0, 1.0), a.z > 0.0));
+}
 
 struct TerrainOut {
     @builtin(position) position: vec4f,
@@ -130,6 +159,28 @@ fn vs_terrain(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) 
     out.world = t.pos;
     out.weights = t.weights;
     return out;
+}
+
+// (GAME2, the region) is a place (relative to the origin) where the terrain is not drawn?
+fn terrain_cut(p: vec3f) -> bool {
+    for (var k = 0; k < terrain.cut_n.w; k++) {
+        let q = abs(vec3f(dot(terrain.holes[3 * k], vec4f(p, 1.0)), dot(terrain.holes[3 * k + 1], vec4f(p, 1.0)), dot(terrain.holes[3 * k + 2], vec4f(p, 1.0))));
+        if all(q < vec3f(1.0)) {
+            return true;
+        }
+    }
+    let c = vec2i(floor((p.xz - terrain.cut.xy) * terrain.cut.z));
+    if any(c < vec2i(0)) || any(c >= terrain.cut_n.xy) {
+        return false;
+    }
+    for (var k = 0; k < terrain.cut_n.z; k++) {
+        let r = terrain.keep[k];
+        if p.x > r.x && p.z > r.y && p.x < r.z && p.z < r.w {
+            return false;
+        }
+    }
+    let i = u32(c.y * terrain.cut_n.x + c.x);
+    return ((terrain.bits[i >> 7u][(i >> 5u) & 3u] >> (i & 31u)) & 1u) == 1u;
 }
 
 // a cascade's depth pass: the same positions, flattened onto its near plane as vs_depth does

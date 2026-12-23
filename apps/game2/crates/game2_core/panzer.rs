@@ -415,6 +415,11 @@ pub struct Panzer {
     pub lenk_gegen: f64,
     /// what the ground lets its tyres hold (1: concrete), the player's handbrake with the steering held (0..1; fahrwerk.rs)
     pub(crate) griff_boden: f64,
+    /// (a region: land_boden.rs) the land round it; no body is the ground under it now: how high one would touch something there
+    pub land: Option<crate::flugplatz::Land>,
+    pub unten: Option<f64>,
+    /// (a region) it waits at the other airfield: no crew of its own takes it, it counts for no side in a fight
+    pub ruht: bool,
     pub(crate) handbremse: f64,
     /// (tieflader.rs) no faster than this: on a low-loader's ramps and deck (m/s); so far its wheels go to the left and to the right with one on
     /// the saddle (-1 .. 1)
@@ -595,6 +600,9 @@ impl Panzer {
             lenk: 0.0,
             lenk_gegen: 1.0,
             griff_boden: 1.0,
+            land: None,
+            unten: None,
+            ruht: false,
             handbremse: 0.0,
             fussbremse: false,
             schraeg: 0.0,
@@ -686,7 +694,8 @@ impl Panzer {
             tempo: sim.velocity(self.koerper).map_or(Vec3::ZERO, |v| v.0),
             turm_da: e.is_none_or(|e| e.turm_ab.is_none()),
             wrack: e.is_some(),
-            geparkt: self.steht_leer() || self.wasser.verloren(),
+            geparkt: self.steht_leer() || self.wasser.verloren() || self.ruht,
+            land: self.land,
             stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
         }
     }

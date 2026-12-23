@@ -730,7 +730,8 @@ impl Gefecht {
                             let (s, c) = sincos(winkel);
                             let (lang, quer) = (0.42 * l, 1.4 * fehler * l);
                             let (l2, q2) = (lang * lang, quer * quer);
-                            let ort = [clamp(ohr.x + s * l, -HALB, HALB), clamp(ohr.z - c * l, -HALB, HALB)];
+                            // (on the map; with a region round it anywhere)
+                            let ort = if g.is_some_and(|g| g.land.is_some()) { [ohr.x + s * l, ohr.z - c * l] } else { [clamp(ohr.x + s * l, -HALB, HALB), clamp(ohr.z - c * l, -HALB, HALB)] };
                             a.fund_von(i, p.bau.art, band, ort, [l2 * s * s + q2 * c * c, (q2 - l2) * s * c, l2 * c * c + q2 * s * s])
                         }
                     };

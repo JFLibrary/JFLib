@@ -96,7 +96,7 @@ impl Gefecht {
             let vorher = w.ort;
             fliegt(&mut w, a, sim, &ziele);
             // (water: it splashes in, sinks slowly; under it nothing smokes)
-            let spiegel = self.wasser.as_ref().and_then(|g| g.spiegel(w.ort.x, w.ort.z)).filter(|s| *s > w.ort.y);
+            let spiegel = self.wasser.as_ref().and_then(|g| g.spiegel_an(w.ort)).filter(|s| *s > w.ort.y);
             if let Some(s) = spiegel {
                 w.v = w.v * (1.0 - 3.5 * DT);
                 if vorher.y >= s {

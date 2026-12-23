@@ -155,9 +155,47 @@ impl Krater {
     }
 }
 
+/// (a region) the same outside the training area in the west: over the land's own height, a metre from point to point as the terrain there
+fn russ_im_land(r: &mut Renderer, g: &Gelaende, l: game2_core::flugplatz::Land, b: &Brand) -> gpu::Result<Option<(MeshId, [usize; 4])>> {
+    let ost = game2_core::flugplatz::platz(b.ort.x);
+    let auf_karte = (b.ort.x - ost).abs().max(b.ort.z.abs()) < HALB - 8.0;
+    let ganz = |v: f64| physics::math::clamp(v, -2.0e5, 2.0e5) as i64;
+    let (x0, x1, z0, z1) = (ganz(b.ort.x - b.r) - 1, ganz(b.ort.x + b.r) + 1, ganz(b.ort.z - b.r) - 1, ganz(b.ort.z + b.r) + 1);
+    let (sn, cs) = sincos(b.nr as f64 * 2.399_963);
+    let (mut p, mut n, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    // (over a road's surface, which is drawn over its bed)
+    let hoch = |x: f64, z: f64| {
+        if auf_karte {
+            return if g.beton_da(x, z) { g.hoehe(x, z) + UEBER_BETON } else { g.bild((x - ost) as i64, z as i64).0 as f64 + UEBER };
+        }
+        game2_core::land_boden::fest(l, x, z) + UEBER + if l.0.fahrbahn(x as f32, z as f32).is_some() { 0.035 } else { 0.0 }
+    };
+    for k in z0..=z1 {
+        for j in x0..=x1 {
+            let (x, z) = (j as f64, k as f64);
+            let (u, v) = ((x - b.ort.x) / (2.0 * b.r), (z - b.ort.z) / (2.0 * b.r));
+            p.push([(x - b.ort.x) as f32, (hoch(x, z) - b.ort.y) as f32, (z - b.ort.z) as f32]);
+            let d = Vec3::new(hoch(x - 0.5, z) - hoch(x + 0.5, z), 1.0, hoch(x, z - 0.5) - hoch(x, z + 0.5)).normalize_or_zero();
+            n.push(if auf_karte { [0.0, 1.0, 0.0] } else { [d.x as f32, d.y as f32, d.z as f32] });
+            uv.push([(0.5 + u * cs - v * sn) as f32, (0.5 + u * sn + v * cs) as f32]);
+        }
+    }
+    let w = (x1 - x0 + 1) as u32;
+    for k in 0..(z1 - z0) as u32 {
+        for j in 0..(x1 - x0) as u32 {
+            let (a, bb, c, d) = (k * w + j, k * w + j + 1, (k + 1) * w + j, (k + 1) * w + j + 1);
+            ix.extend([a, d, bb, a, c, d]);
+        }
+    }
+    Ok(Some((r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &uv, indices: &ix })?, [usize::MAX, 0, 0, 0])))
+}
+
 /// a black place as a mesh about its middle: the places of the grid under it as they lie now (on concrete over the slab), split as the
 /// terrain splits its cells; the picture of soot turned by the place's number
 fn russ_netz(r: &mut Renderer, g: &Gelaende, erde: &Erde, b: &Brand) -> gpu::Result<Option<(MeshId, [usize; 4])>> {
+    if let Some(l) = g.land.filter(|_| b.ort.x.abs().max(b.ort.z.abs()) > HALB) {
+        return russ_im_land(r, g, l, b);
+    }
     let o = (N - 1) as f64;
     let i = |v: f64| ((v + HALB) / RASTER).clamp(0.0, o) as usize;
     let (x0, x1, z0, z1) = (i(b.ort.x - b.r), (i(b.ort.x + b.r) + 1).min(N - 1), i(b.ort.z - b.r), (i(b.ort.z + b.r) + 1).min(N - 1));

@@ -560,6 +560,7 @@ dependencies = [
  "jflib-style-winui",
  "jflib-text",
  "jflib-ui",
+ "landstrich",
 ]
 
 [[package]]
@@ -571,6 +572,7 @@ dependencies = [
  "jflib-game",
  "jflib-physics",
  "jflib-rt",
+ "landstrich",
 ]
 
 [[package]]
@@ -1641,6 +1643,10 @@ dependencies = [
  "jflib-agent-core",
  "jflib-rt",
 ]
+
+[[package]]
+name = "landstrich"
+version = "0.1.0"
 
 [[package]]
 name = "libm"

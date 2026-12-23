@@ -388,6 +388,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** `PlantKind::heights`: a kind of plant that keeps to a band of heights; `near`: a tall one draws back right before the eye
 - **render3d:** `Effect::Splash`, `Churn`, `Mist`: water thrown up by what strikes it, what drives in it, a rotor over it
 - **game2:** (Munster) a river along the training area's east edge and on to the horizon, a test ditch with six fortified crossings (8 to 32 m) for the bridge layers, a paved bank with ramps, a ford, a bridge; water that carries, floods, drowns motors and takes along what drifts (`game2_core/fluss.rs`, `wasser.rs`, `waten.rs`, `WASSER` in a vehicle's measures); the player wades and swims; the start place "Uferplatz"; test group `fluss`, window script `fluss`; docs/GAME2.md
+- **render3d:** several water sheets about the eye with slopes and kinds of water (`WaterSheet`, `WaterKind`), the ground left out where other meshes lie or a tunnel goes in (`Scene::set_terrain_cut`, `TerrainCut`, `TerrainHole`), ground painted texel by texel (`GroundPaint`, `Scene::set_ground_paint`), light through leaves (`MaterialDesc::leaves`), pictures of a mesh behind its detail levels (`Renderer::add_impostor_levels`), pools cut to size with room kept (`Renderer::trim_to`)
 
 ### Changed
 
@@ -449,6 +450,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (training area Munster) the display on the training area anew, "four corners" (`src/ecken.rs`, `hud.rs`, `hud_mini.rs`, `tasten.rs`): map top left, fight and messages top right, the vehicle from above with its damage and speed bottom left, the weapon bottom right, one hint at the bottom; it grows with the window (4K twice as large as 1080 lines), Tab held shows every key and pad button of the seat, nothing of it stands under the open map or in the pause; a red bow shows from where one was hit (`Treffermeldung::her`); nothing asks for a kind of vehicle; on a pad hitching, weapon and joint, flares, ramp and door, and a helicopter going down have buttons
 - **Tests:** (game2, training area Munster) group `hud`: every vehicle on every seat, whole, hurt, lost, at its arm and in the air, and every hand weapon in six windows, German and English (no plate on another, no text cut or outside its plate); tests/munster/anzeige.uis; `cmd 33 K` puts the vehicle into the state to show
 - **game2:** on the training area Shift runs and Ctrl held kneels (before the other way round; the town, Z, the pad and the aircraft's Shift as before): texts, hints, docs; while it plays Ctrl+Q ends nothing
+- **render3d:** `Renderer::trim` frees each old texture array before it makes the next, the small ones first: less memory at its peak; new views, new far shadow casters and a moved origin no longer walk through every instance
 
 ### Deprecated
 

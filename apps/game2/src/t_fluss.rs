@@ -796,7 +796,7 @@ fn weit(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 let y = munster::hoehe_fern(x, z);
                 flach = flach.min(y);
                 hoch = hoch.max(y - 3.5);
-                fest += u32::from(hindernis(x, z, y) != y);
+                fest += u32::from(hindernis(None, x, z, y) != y);
             }
             for d in SEEN.iter().chain(&DOERFER) {
                 let e = sqrt((d[0] - w[0][0]) * (d[0] - w[0][0]) + (d[1] - w[0][1]) * (d[1] - w[0][1])) - d[2];

@@ -123,19 +123,27 @@ pub enum Standort {
     Raeumbahn,
     /// (water) the paved bank of the river, between the ramps and the test ditch
     Uferplatz,
+    /// (the region) the yard of the barracks at its east end; one of the barracks one's own side holds in this round (Runde)
+    Ost,
+    Kaserne,
 }
 
 impl Standort {
-    pub const ALLE: [Standort; 9] = [Standort::Hof, Standort::Flugplatz, Standort::Heliport, Standort::Schiessbahn, Standort::Waldrand, Standort::Fahrzeug, Standort::Gegenseite, Standort::Raeumbahn, Standort::Uferplatz];
+    pub const ALLE: [Standort; 11] = [Standort::Hof, Standort::Flugplatz, Standort::Heliport, Standort::Schiessbahn, Standort::Waldrand, Standort::Fahrzeug, Standort::Gegenseite, Standort::Raeumbahn, Standort::Uferplatz, Standort::Ost, Standort::Kaserne];
+
+    /// there only with a region round the training area
+    pub fn nur_land(self) -> bool {
+        matches!(self, Standort::Ost | Standort::Kaserne)
+    }
 
     /// its word in the file
     pub fn wort(self) -> &'static str {
-        ["hof", "flugplatz", "heliport", "schiessbahn", "waldrand", "fahrzeug", "gegenseite", "raeumbahn", "uferplatz"][self as usize]
+        ["hof", "flugplatz", "heliport", "schiessbahn", "waldrand", "fahrzeug", "gegenseite", "raeumbahn", "uferplatz", "ost", "kaserne"][self as usize]
     }
 
     /// its name and the line under it (German keys)
     pub fn name(self) -> &'static str {
-        ["Kasernenhof", "Flugplatz", "Hubschrauberlandeplatz", "Schießbahn der Infanterie", "Waldrand", "Im Fahrzeug", "Gegenseite", "Räumbahn", "Uferplatz"][self as usize]
+        ["Kasernenhof", "Flugplatz", "Hubschrauberlandeplatz", "Schießbahn der Infanterie", "Waldrand", "Im Fahrzeug", "Gegenseite", "Räumbahn", "Uferplatz", "Kaserne Ost", "Eigene Kaserne"][self as usize]
     }
 
     pub fn text(self) -> &'static str {
@@ -149,6 +157,8 @@ impl Standort {
             "Bei den roten Fahrzeugen im Norden: Sie spielen Rot",
             "Zwei Felder mit Übungsminen, die Räumpanzer bereit",
             "Am Fluss: Rampen ins Wasser, daneben der Testgraben",
+            "88 km weiter östlich: Sie spielen Rot",
+            "Noch keine: 30 s am Fahnenmast einer Stadtkaserne",
         ][self as usize]
     }
 }
@@ -162,9 +172,48 @@ pub struct Wahl {
     /// (the model list) one of ROLLEN, of NATIONEN
     pub rolle: String,
     pub nation: String,
+    /// "munster", or "landstrich": the region round it
     pub karte: String,
+    /// (the region) its seed
+    pub samen: u64,
     pub standort: Standort,
     pub fahrzeug: String,
+    /// (the region) Standort::Kaserne: which (its number in the round's list), whose side it is on (not in the file: a round ends with the program)
+    pub kaserne: Option<(usize, u8)>,
+}
+
+/// (the region) a round in one land: who holds its barracks now.  It goes on while the program runs, whatever one does in between
+#[derive(Clone, Debug, PartialEq)]
+pub struct Runde {
+    pub samen: u64,
+    /// the side the player played last
+    pub seite: u8,
+    pub kasernen: Vec<Stadtkaserne>,
+}
+
+/// (the region) a barracks as the home screen shows it
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stadtkaserne {
+    pub name: String,
+    pub ort: [f64; 2],
+    pub seite: Option<u8>,
+    /// one of the two at the airfields: whose it was at first (there one begins by the other places of the list)
+    pub haupt: Option<u8>,
+}
+
+impl Runde {
+    /// as a game leaves it
+    pub fn von(s: &Spiel) -> Option<Runde> {
+        let k = s.karte.as_ref()?;
+        let samen = k.gelaende.land?.0.seed;
+        let liste = &k.kasernen.as_ref()?.liste;
+        Some(Runde { samen, seite: s.gefecht.as_ref().map_or(0, |g| g.seite), kasernen: liste.iter().map(|q| Stadtkaserne { name: q.name.clone(), ort: [q.fahne.x, q.fahne.z], seite: q.seite, haupt: q.haupt.then_some(u8::from(q.fahne.x > 0.5 * game2_core::flugplatz::OST)) }).collect() })
+    }
+
+    /// those the player took: their numbers
+    pub fn eigene(&self) -> Vec<usize> {
+        self.kasernen.iter().enumerate().filter(|(_, k)| k.seite == Some(self.seite) && k.haupt != Some(self.seite)).map(|(n, _)| n).collect()
+    }
 }
 
 impl Default for Wahl {
@@ -176,8 +225,10 @@ impl Default for Wahl {
             rolle: String::from(ROLLEN[0].0),
             nation: String::from(NATIONEN[0].0),
             karte: String::from("munster"),
+            samen: crate::app::SAMEN,
             standort: Standort::Hof,
             fahrzeug: String::from("leopard"),
+            kaserne: None,
         }
     }
 }
@@ -197,7 +248,8 @@ impl Wahl {
                 "zweit" if gibt(v) => w.zweit = String::from(v),
                 "rolle" if ROLLEN.iter().any(|r| r.0 == v) => w.rolle = String::from(v),
                 "nation" if NATIONEN.iter().any(|n| n.0 == v) => w.nation = String::from(v),
-                "karte" if v == "munster" => w.karte = String::from(v),
+                "karte" if v == "munster" || v == "landstrich" => w.karte = String::from(v),
+                "samen" => w.samen = v.parse().ok().filter(|s| *s > 0 && *s < 1_000_000).unwrap_or(w.samen),
                 "standort" => w.standort = Standort::ALLE.into_iter().find(|s| s.wort() == v).unwrap_or(w.standort),
                 "fahrzeug" if Art::ALLE.iter().any(|a| a.datei() == v) => w.fahrzeug = String::from(v),
                 _ => {}
@@ -210,7 +262,7 @@ impl Wahl {
     }
 
     pub fn schreiben(&self) -> String {
-        format!("haupt={}\nzweit={}\nrolle={}\nnation={}\nkarte={}\nstandort={}\nfahrzeug={}\n", self.haupt, if self.zweit.is_empty() { "keine" } else { &self.zweit }, self.rolle, self.nation, self.karte, self.standort.wort(), self.fahrzeug)
+        format!("haupt={}\nzweit={}\nrolle={}\nnation={}\nkarte={}\nstandort={}\nfahrzeug={}\nsamen={}\n", self.haupt, if self.zweit.is_empty() { "keine" } else { &self.zweit }, self.rolle, self.nation, self.karte, self.standort.wort(), self.fahrzeug, self.samen)
     }
 
     /// what the file says (none: a new player's)
@@ -221,6 +273,15 @@ impl Wahl {
     /// the soldier's model: his uniform (the red side has one), his outfit (munster_soldat_…)
     pub fn uniform(&self) -> String {
         format!("{}_{}", if wahl_seite(self) == 1 { "ru" } else { &self.nation }, self.rolle)
+    }
+
+    /// the region is chosen
+    pub fn land(&self) -> bool {
+        self.karte == "landstrich"
+    }
+
+    fn samen_weiter(&mut self, um: i32) {
+        self.samen = (self.samen as i64 + i64::from(um)).clamp(1, 999_999) as u64;
     }
 
     /// the vehicle chosen
@@ -241,6 +302,8 @@ pub fn seite(a: Art) -> u8 {
 pub fn wahl_seite(w: &Wahl) -> u8 {
     match w.standort {
         Standort::Gegenseite => 1,
+        Standort::Ost if w.land() => 1,
+        Standort::Kaserne if w.land() => w.kaserne.map_or(0, |k| k.1),
         Standort::Fahrzeug => w.art().map_or(0, seite),
         _ => 0,
     }
@@ -302,6 +365,17 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
     match wahl.standort {
         // (where munster_orte puts him)
         Standort::Hof => {}
+        Standort::Ost => {
+            if g.land.is_some() {
+                let ost = game2_core::flugplatz::OST;
+                hinstellen(s, boden(ost - 8.0, 742.0), auge(boden(ost - 8.0, 800.0)));
+            }
+        }
+        Standort::Kaserne => {
+            if let Some((nr, _)) = wahl.kaserne {
+                s.an_kaserne(nr, wahl.art());
+            }
+        }
         Standort::Flugplatz => {
             let [x, z, _] = game2_core::flugplatz::STAND;
             hinstellen(s, boden(x + 4.0, z + 14.0), auge(boden(x, z)));
@@ -349,7 +423,7 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
 pub fn orte(g: &Gelaende) -> [[f64; 2]; Standort::ALLE.len()] {
     let [x, z, _] = game2_core::flugplatz::STAND;
     let (a, b) = (PADS[1], PADS[7]);
-    [[-8.0, 742.0], [x + 4.0, z + 14.0], [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])], game2_core::schiessbahn::START, waldrand(g).0, [0.5 * (HOF[0] + HOF[2]), 0.5 * (HOF[1] + HOF[3])], [100.0, -936.0], [game2_core::raeumbahn::FUSS[0], game2_core::raeumbahn::FUSS[1]], game2_core::fluss::FUSS]
+    [[-8.0, 742.0], [x + 4.0, z + 14.0], [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])], game2_core::schiessbahn::START, waldrand(g).0, [0.5 * (HOF[0] + HOF[2]), 0.5 * (HOF[1] + HOF[3])], [100.0, -936.0], [game2_core::raeumbahn::FUSS[0], game2_core::raeumbahn::FUSS[1]], game2_core::fluss::FUSS, [0.0; 2], [0.0; 2]]
 }
 
 // ---- the buttons of the military screens
@@ -460,6 +534,10 @@ fn auswahl(ui: &mut Ui, id: u32, r: [i32; 4], name: &str, zeile: &str, an: bool)
         ui.draw_circle((cx * 256.0) as i32, (cy * 256.0) as i32, (3.6 * e * 256.0) as i32, 0);
     }
     let x = r[0] + ui.dp(38);
+    if zeile.is_empty() {
+        schrift(ui, x, r[1] + r[3] / 2 + ui.dp(5), name, ui.dp(15), true, if an { 0xFFFF_FFFF } else { SCHRIFT });
+        return ev;
+    }
     schrift(ui, x, r[1] + r[3] / 2 - ui.dp(3), name, ui.dp(15), true, if an { 0xFFFF_FFFF } else { SCHRIFT });
     schrift(ui, x, r[1] + r[3] / 2 + ui.dp(14), zeile, ui.dp(12), false, SCHRIFT2);
     ev
@@ -515,23 +593,26 @@ const ID_KARTE: u32 = 202;
 const ID_ROLLE: u32 = 203;
 const ID_FACH: u32 = 204;
 const ID_NATION: u32 = 205;
+const ID_LAND: u32 = 206;
+const ID_SAMEN: u32 = 207;
+const ID_RUNDE: u32 = 208;
 pub const ID_ORT: u32 = 210;
-const ID_FAHRZEUG: u32 = 220;
+const ID_FAHRZEUG: u32 = 225;
 pub const ID_STARTEN: u32 = 230;
 const ID_ZURUECK: u32 = 231;
 /// the armoury's weapons, by their number in the list
 const ID_WAFFE: u32 = 400;
 /// the rows in their order for the arrows and the pad's cross
-pub const REIHE: [u32; 8 + Standort::ALLE.len()] = reihe();
+pub const REIHE: [u32; 11 + Standort::ALLE.len()] = reihe();
 
 /// (every place of the list has its row)
-const fn reihe() -> [u32; 8 + Standort::ALLE.len()] {
+const fn reihe() -> [u32; 11 + Standort::ALLE.len()] {
     let n = Standort::ALLE.len();
-    let mut r = [0; 8 + Standort::ALLE.len()];
-    [r[0], r[1], r[2], r[3], r[4], r[5 + n], r[6 + n], r[7 + n]] = [ID_NATION, ID_ROLLE, ID_HAUPT, ID_ZWEIT, ID_KARTE, ID_FAHRZEUG, ID_ZURUECK, ID_STARTEN];
+    let mut r = [0; 11 + Standort::ALLE.len()];
+    [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8 + n], r[9 + n], r[10 + n]] = [ID_NATION, ID_ROLLE, ID_HAUPT, ID_ZWEIT, ID_KARTE, ID_LAND, ID_SAMEN, ID_RUNDE, ID_FAHRZEUG, ID_ZURUECK, ID_STARTEN];
     let mut i = 0;
     while i < n {
-        r[5 + i] = ID_ORT + i as u32;
+        r[8 + i] = ID_ORT + i as u32;
         i += 1;
     }
     r
@@ -570,13 +651,49 @@ pub struct Heim {
     /// the map's picture, its version; where the places are on it
     vorschau: Option<(Rc<Surface>, u32)>,
     orte: Option<[[f64; 2]; Standort::ALLE.len()]>,
+    /// (the region) the round that runs, the land's picture (its seed, the picture, its version)
+    pub runde: Option<Runde>,
+    /// it was ended: the game that is still there says nothing about the next one
+    pub runde_neu: bool,
+    pub landbild: Option<(u64, Rc<Surface>, u32)>,
 }
 
 impl Heim {
     pub fn neu(datei: &'static str) -> Heim {
-        let (wahl, liste) = (Wahl::laden(datei), waffen());
+        let (mut wahl, liste) = (Wahl::laden(datei), waffen());
+        // (a round's barracks are gone with it)
+        if wahl.standort == Standort::Kaserne {
+            wahl.standort = Standort::Hof;
+        }
         let fach = liste.iter().find(|w| w.id == wahl.haupt).map_or(String::new(), |w| w.fach.clone());
-        Heim { wahl, datei, liste, fach, zweit: false, fahrzeuge: Vec::new(), vorschau: None, orte: None }
+        Heim { wahl, datei, liste, fach, zweit: false, fahrzeuge: Vec::new(), vorschau: None, orte: None, runde: None, runde_neu: false, landbild: None }
+    }
+
+    /// (the region) the round in the land that is chosen
+    fn runde_hier(&self) -> Option<&Runde> {
+        self.runde.as_ref().filter(|r| self.wahl.land() && r.samen == self.wahl.samen)
+    }
+
+    /// the next of one's own barracks (`um`: 0 the one chosen, or the first)
+    fn kaserne_weiter(&mut self, um: i32) -> bool {
+        let Some((eigene, seite)) = self.runde_hier().map(|r| (r.eigene(), r.seite)).filter(|e| !e.0.is_empty()) else { return false };
+        let k = self.wahl.kaserne.and_then(|w| eigene.iter().position(|e| *e == w.0));
+        let k = k.map_or(0, |k| (k as i32 + um).rem_euclid(eigene.len() as i32) as usize);
+        self.wahl.kaserne = Some((eigene[k], seite));
+        self.wahl.standort = Standort::Kaserne;
+        true
+    }
+
+    /// what is chosen can be begun: a place there is on this map and in this round
+    fn gilt(&mut self) {
+        let geht = match self.wahl.standort {
+            Standort::Ost => self.wahl.land(),
+            Standort::Kaserne => self.runde_hier().is_some_and(|r| self.wahl.kaserne.is_some_and(|k| r.eigene().contains(&k.0))),
+            _ => true,
+        };
+        if !geht {
+            (self.wahl.standort, self.wahl.kaserne) = (Standort::Hof, None);
+        }
     }
 
     /// the vehicles there are (the baked ones); the one chosen stays if it is among them
@@ -714,6 +831,7 @@ impl Heim {
         let e = ui.dp(100) as f64 / 100.0;
         let mut aktion = Aktion::Nichts;
         let mut geaendert = false;
+        self.gilt();
         hintergrund(ui, w, h);
         let rand = ui.dp(28).min(w / 30).max(ui.dp(10));
         let breit = (w - 2 * rand).min(ui.dp(1360));
@@ -723,7 +841,7 @@ impl Heim {
         let pad_x = ui.dp(16);
         // (the cards as high as the highest content, the map's picture as wide as its card; all of it in the middle of the window's height)
         let (kopf, fuss) = (ui.dp(76), ui.dp(52));
-        let noetig = ui.dp(560).max(ui.dp(148) + kb - 2 * pad_x).max(ui.dp(464));
+        let noetig = ui.dp(if self.wahl.land() { 632 } else { 560 }).max(ui.dp(148) + kb - 2 * pad_x).max(ui.dp(464));
         let kh = noetig.min(h - 2 * rand - kopf - ui.dp(14) - fuss).max(ui.dp(200));
         let anfang = ((h - kopf - kh - ui.dp(14) - fuss) / 2).max(rand);
         // ---- the head
@@ -786,26 +904,60 @@ impl Heim {
         // KARTE
         let kx = x0 + kb + spalt;
         let mut y = karte(ui, [kx, oben, kb, kh], &t("Karte"));
-        if auswahl(ui, ID_KARTE, [kx + pad_x, y, iw, ui.dp(50)], &t("Truppenübungsplatz Munster"), &t("Lüneburger Heide  ·  2,5 × 2,5 km"), true) & EV_ACT != 0 {
+        if auswahl(ui, ID_KARTE, [kx + pad_x, y, iw, ui.dp(50)], &t("Truppenübungsplatz Munster"), &t("Lüneburger Heide  ·  2,5 × 2,5 km"), !self.wahl.land()) & EV_ACT != 0 {
+            geaendert |= self.wahl.land();
+            self.wahl.karte = String::from("munster");
             aktion = Aktion::Klick;
         }
-        y += ui.dp(50) + ui.dp(12);
+        y += ui.dp(50) + ui.dp(6);
+        // ---- the region round it: its seed says which land it is
+        if auswahl(ui, ID_LAND, [kx + pad_x, y, iw, ui.dp(50)], &t("Landstrich"), &t("100 × 60 km  ·  zwei Flugplätze, Städte, Dörfer"), self.wahl.land()) & EV_ACT != 0 {
+            geaendert |= !self.wahl.land();
+            self.wahl.karte = String::from("landstrich");
+            aktion = Aktion::Klick;
+        }
+        y += ui.dp(50) + ui.dp(6);
+        let zahl = format!("{}", self.wahl.samen);
+        let (_, um) = waehler(ui, ID_SAMEN, &format!("{}: {zahl}", t("Startwert")), [kx + pad_x, y, iw, ui.dp(44)], &zahl, &t("Startwert: jeder ist ein anderes Land"), !self.wahl.land());
+        if um != 0 {
+            self.wahl.samen_weiter(um);
+            geaendert = true;
+        }
+        y += ui.dp(44) + ui.dp(10);
         let bild_w = iw.min(oben + kh - y - ui.dp(40)).max(ui.dp(60));
         let bx = kx + (kb - bild_w) / 2;
-        ui.draw_color(0xFF0C_0E0A);
-        ui.draw_rect(bx - 1, y - 1, bild_w + 2, bild_w + 2);
+        if !(self.wahl.land() && self.landbild.as_ref().is_some_and(|l| l.0 == self.wahl.samen)) {
+            ui.draw_color(0xFF0C_0E0A);
+            ui.draw_rect(bx - 1, y - 1, bild_w + 2, bild_w + 2);
+        }
+        // (the land's own picture once it was made: its barracks on it)
+        let land = self.landbild.as_ref().filter(|l| self.wahl.land() && l.0 == self.wahl.samen);
+        let lw = iw.min(bild_w * 5 / 3);
+        let lh = lw * 3 / 5;
         match &self.vorschau {
+            _ if land.is_some() => {
+                let Some((_, b, ver)) = land else { return aktion };
+                let (bx, ly) = (kx + (kb - lw) / 2, y + (bild_w - lh) / 2);
+                ui.draw_color(0xFF0C_0E0A);
+                ui.draw_rect(bx - 1, ly - 1, lw + 2, lh + 2);
+                ui.draw_image(b, *ver, bx, ly, lw, lh);
+                let k = crate::landkarte::GANZ.map(f64::from);
+                for (n, q) in self.runde_hier().iter().flat_map(|r| r.kasernen.iter().enumerate()) {
+                    let p = [bx as f64 + (q.ort[0] - k[0]) / (k[2] - k[0]) * lw as f64, ly as f64 + (q.ort[1] - k[1]) / (k[3] - k[1]) * lh as f64];
+                    crate::landkarte::flagge(ui, p, if self.wahl.standort == Standort::Kaserne && self.wahl.kaserne.is_some_and(|w| w.0 == n) { 1.5 * e } else { 0.8 * e }, q.seite);
+                }
+            }
             Some((b, ver)) => ui.draw_image(b, *ver, bx, y, bild_w, bild_w),
             None => {
                 ui.next_rect_px(bx, y + bild_w / 2 - ui.dp(10), bild_w, ui.dp(20));
                 ui.text(TS_CAPTION | TX_SECONDARY | TX_CENTER, &t("Die Karte wird gezeichnet …"));
             }
         }
-        if let Some(orte) = self.orte {
+        if let Some(orte) = self.orte.filter(|_| land.is_none()) {
             let k = bild_w as f64 / (2.0 * (HALB + 240.0));
             let p = |o: [f64; 2]| [bx as f64 + (o[0] + HALB + 240.0) * k, y as f64 + (o[1] + HALB + 240.0) * k];
             let gewaehlt = self.wahl.standort as usize;
-            for (i, o) in orte.iter().enumerate().filter(|(i, _)| *i != gewaehlt && Standort::ALLE[*i] != Standort::Fahrzeug).chain(core::iter::once((gewaehlt, &orte[gewaehlt]))) {
+            for (i, o) in orte.iter().enumerate().filter(|(i, _)| *i != gewaehlt && Standort::ALLE[*i] != Standort::Fahrzeug).chain(core::iter::once((gewaehlt, &orte[gewaehlt]))).filter(|(i, _)| !Standort::ALLE[*i].nur_land()) {
                 let q = p(*o);
                 let an = i == gewaehlt;
                 let r = if an { 6.5 } else { 4.5 } * e;
@@ -826,13 +978,45 @@ impl Heim {
             }
         }
         ui.next_rect_px(kx + pad_x, y + bild_w + ui.dp(8), iw, ui.dp(18));
-        ui.text(TS_CAPTION | TX_SECONDARY, &t("Weitere Karten folgen."));
+        match self.runde_hier().map(|r| (r.eigene().len(), r.kasernen.len().saturating_sub(2))) {
+            Some((n, alle)) => {
+                // (the round: how it stands, to begin it anew)
+                ui.text(TS_CAPTION | TX_SECONDARY, &fuell(&t("Die Runde läuft: {} von {} Stadtkasernen"), &[format!("{n}"), format!("{alle}")]));
+                let kw = ui.dp(112);
+                if knopf(ui, ID_RUNDE, &t("Neue Runde"), [kx + kb - pad_x - kw, y + bild_w + ui.dp(4), kw, ui.dp(26)], false, None, true) & EV_ACT != 0 {
+                    (self.runde, self.runde_neu) = (None, true);
+                    aktion = Aktion::Klick;
+                }
+            }
+            None => {
+                ui.text(TS_CAPTION | TX_SECONDARY, &t(if land.is_some() { "Das Land ist noch da: Es beginnt sofort." } else if self.wahl.land() { "Das Land entsteht beim Start: etwa eine halbe Minute." } else { "Weitere Karten folgen." }));
+            }
+        }
         // STANDORT
         let sx = kx + kb + spalt;
         let mut y = karte(ui, [sx, oben, kb, kh], &t("Standort"));
-        let zh = ui.dp(48).min((kh - ui.dp(48) - ui.dp(130)) / Standort::ALLE.len() as i32).max(ui.dp(38));
-        for (i, o) in Standort::ALLE.into_iter().enumerate() {
-            if auswahl(ui, ID_ORT + i as u32, [sx + pad_x, y, iw, zh - ui.dp(4)], &t(o.name()), &t(o.text()), self.wahl.standort == o) & EV_ACT != 0 && self.wahl.standort != o {
+        let orte: Vec<(usize, Standort)> = Standort::ALLE.into_iter().enumerate().filter(|(_, o)| self.wahl.land() || !o.nur_land()).collect();
+        // (the region has two more: in a low window without the lines under their names)
+        let zh = ui.dp(48).min((kh - ui.dp(48) - ui.dp(130)) / orte.len() as i32).max(ui.dp(if self.wahl.land() { 24 } else { 38 }));
+        let knapp = zh < ui.dp(38);
+        for (i, o) in orte {
+            // (one's own barracks: a list to go through)
+            if o == Standort::Kaserne && self.runde_hier().is_some_and(|r| !r.eigene().is_empty()) {
+                let an = self.wahl.standort == o;
+                let (name, n, alle) = self.runde_hier().map_or((String::new(), 0, 0), |r| {
+                    let eigene = r.eigene();
+                    let k = self.wahl.kaserne.and_then(|w| eigene.iter().position(|e| *e == w.0)).unwrap_or(0);
+                    (fuell(&t("Kaserne {}"), &[r.kasernen[eigene[k]].name.clone()]), k + 1, eigene.len())
+                });
+                let zeile = fuell(&t("{} von {} eigenen: dort beginnen"), &[format!("{n}"), format!("{alle}")]);
+                let (ev, um) = waehler(ui, ID_ORT + i as u32, &name, [sx + pad_x, y, iw, zh - ui.dp(4)], &name, if knapp { "" } else { &zeile }, !an);
+                if um != 0 || ev & EV_ACT != 0 {
+                    geaendert |= self.kaserne_weiter(if an { um } else { 0 });
+                }
+                y += zh;
+                continue;
+            }
+            if auswahl(ui, ID_ORT + i as u32, [sx + pad_x, y, iw, zh - ui.dp(4)], &t(o.name()), &if knapp { String::new() } else { t(o.text()) }, self.wahl.standort == o) & EV_ACT != 0 && self.wahl.standort != o && o != Standort::Kaserne {
                 self.wahl.standort = o;
                 geaendert = true;
             }
@@ -885,11 +1069,15 @@ impl Heim {
         }
         let haupt = self.waffe(&self.wahl.haupt).map_or(t("keine"), |w| w.name.clone());
         let zweit = self.waffe(&self.wahl.zweit).map_or(t("keine"), |w| w.name.clone());
-        let wo = if im { format!("{} ({})", t(Standort::Fahrzeug.name()), name) } else { t(self.wahl.standort.name()) };
+        let wo = match self.runde_hier().zip(self.wahl.kaserne).filter(|_| self.wahl.standort == Standort::Kaserne) {
+            Some((r, k)) => fuell(&t("Kaserne {}"), &[r.kasernen[k.0].name.clone()]),
+            None if im => format!("{} ({})", t(Standort::Fahrzeug.name()), name),
+            None => t(self.wahl.standort.name()),
+        };
         let mx = x0 + ui.dp(170);
         let mw = breit - ui.dp(170) - sw - ui.dp(20);
         ui.next_rect_px(mx, fy + ui.dp(4), mw, ui.dp(22));
-        ui.text(TS_BODY_STRONG | TX_CENTER, &fuell(&t("{} und {}  ·  Munster  ·  {}"), &[haupt, zweit, wo]));
+        ui.text(TS_BODY_STRONG | TX_CENTER, &fuell(&if self.wahl.land() { t("{} und {}  ·  Munster  ·  {}").replace("Munster", &t("Landstrich")) } else { t("{} und {}  ·  Munster  ·  {}") }, &[haupt, zweit, wo]));
         ui.next_rect_px(mx, fy + ui.dp(28), mw, ui.dp(20));
         ui.text(TS_CAPTION | TX_SECONDARY | TX_CENTER, &t("Tab, Pfeile, Enter  ·  Pad: Kreuz, A, B  ·  Esc: zurück"));
         // ---- the arrows up and down and the pad's cross from row to row; the pad's left and right, A, B, Start
@@ -905,7 +1093,16 @@ impl Heim {
             }
         }
         if schritt != 0 {
-            let k = wo_k.map_or(REIHE.len() - 1, |k| (k as i32 + schritt).rem_euclid(REIHE.len() as i32) as usize);
+            // (past the rows that are not there)
+            let da = |id: u32| match id {
+                ID_RUNDE => self.runde_hier().is_some(),
+                f if (ID_ORT..ID_ORT + Standort::ALLE.len() as u32).contains(&f) => self.wahl.land() || !Standort::ALLE[(f - ID_ORT) as usize].nur_land(),
+                _ => true,
+            };
+            let mut k = wo_k.map_or(REIHE.len() - 1, |k| (k as i32 + schritt).rem_euclid(REIHE.len() as i32) as usize);
+            while !da(REIHE[k]) {
+                k = (k as i32 + schritt.signum()).rem_euclid(REIHE.len() as i32) as usize;
+            }
             ui.focus(REIHE[k]);
         }
         if pad.quer != 0 {
@@ -917,9 +1114,11 @@ impl Heim {
                     self.fahrzeug_weiter(pad.quer as i32);
                     self.wahl.standort = Standort::Fahrzeug;
                 }
+                ID_SAMEN => self.wahl.samen_weiter(pad.quer as i32),
+                f if f == ID_ORT + Standort::Kaserne as u32 => geaendert |= self.kaserne_weiter(pad.quer as i32),
                 _ => {}
             }
-            geaendert |= matches!(fokus, ID_HAUPT | ID_ZWEIT | ID_ROLLE | ID_NATION | ID_FAHRZEUG);
+            geaendert |= matches!(fokus, ID_HAUPT | ID_ZWEIT | ID_ROLLE | ID_NATION | ID_FAHRZEUG | ID_SAMEN);
         }
         if pad.a {
             match fokus {
@@ -940,9 +1139,19 @@ impl Heim {
                     geaendert = true;
                 }
                 f if (ID_ORT..ID_ORT + Standort::ALLE.len() as u32).contains(&f) => {
-                    self.wahl.standort = Standort::ALLE[(f - ID_ORT) as usize];
+                    let o = Standort::ALLE[(f - ID_ORT) as usize];
+                    if o == Standort::Kaserne {
+                        geaendert |= self.kaserne_weiter(0);
+                    } else {
+                        self.wahl.standort = o;
+                        geaendert = true;
+                    }
+                }
+                ID_KARTE | ID_LAND => {
+                    self.wahl.karte = String::from(if fokus == ID_LAND { "landstrich" } else { "munster" });
                     geaendert = true;
                 }
+                ID_RUNDE => (self.runde, self.runde_neu) = (None, true),
                 ID_ZURUECK => aktion = Aktion::Zurueck,
                 ID_STARTEN => aktion = Aktion::Starten,
                 _ => {}

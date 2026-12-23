@@ -49,6 +49,9 @@ struct Water {
     tile: array<vec4f, 4>,
     // how each is turned: cos, sin; z, w: its own way (tiles, for the third)
     turn: array<vec4f, 4>,
+    // (GAME2, the region) four kinds of water, three each: light lost a metre, times the current's waves; its own colour, times the wind's waves;
+    // x: long waves
+    kinds: array<vec4f, 12>,
 }
 
 // a disc that stirs the ripples (water.rs Ripple): the place (x, z relative to the origin), the radius, foam a second; how much it pushes
@@ -58,6 +61,7 @@ struct Push2 {
 }
 
 @group(2) @binding(0) var<uniform> water: Water;
+// a piece of the surface, two each: its corner in the map (x, z), its edge; its corners' heights
 @group(2) @binding(1) var<storage, read> tiles: array<vec4f>;
 @group(2) @binding(2) var<storage, read> pushes: array<Push2>;
 // the waves: their slopes (0.5 is none), the mean of the slopes' squares, the height
@@ -70,6 +74,8 @@ struct Push2 {
 @group(2) @binding(7) var skyline_b: texture_2d<f32>;
 @group(2) @binding(8) var clamp_smp: sampler;
 @group(2) @binding(9) var ripples: texture_2d<f32>;
+// (GAME2, the region) per cell how much of each kind it is; all 0: what the block's own colours say
+@group(2) @binding(10) var kind_map: texture_2d<f32>;
 // fs_ripple_step: the cells the field moved since the last step (x, z)
 var<immediate> moved_by: vec4f;
 // the picture without the water
@@ -148,10 +154,12 @@ struct WaterOut {
 
 @vertex
 fn vs_water(@builtin(vertex_index) vi: u32, @builtin(instance_index) i: u32) -> WaterOut {
-    let t = tiles[i];
-    let c = vec2f(f32((0x26u >> vi) & 1u), f32((0x34u >> vi) & 1u));
+    let t = tiles[2u * i];
+    let y = tiles[2u * i + 1u];
+    let k = vec2u((0x26u >> vi) & 1u, (0x34u >> vi) & 1u);
+    let c = vec2f(k);
     var out: WaterOut;
-    out.p = water.base.xyz + vec3f(t.x + c.x * t.w, t.y, t.z + c.y * t.w);
+    out.p = water.base.xyz + vec3f(t.x + c.x * t.z, y[k.x + 2u * k.y], t.y + c.y * t.z);
     out.position = water.now * vec4f(out.p, 1.0);
     return out;
 }
@@ -201,7 +209,39 @@ fn wave_drift(q: vec2f) -> vec2f {
     return s;
 }
 
-fn waves_at(p: vec2f, flow: vec2f, dx: vec2f, dz: vec2f) -> Waves {
+// what kind of water it is at a place
+struct Kind {
+    absorb: vec3f,
+    body: vec3f,
+    // times the current's waves, times the wind's, long ones
+    motion: vec3f,
+}
+
+fn kind_at(uv: vec2f) -> Kind {
+    var o: Kind;
+    o.absorb = water.absorb.xyz;
+    o.body = water.body.xyz;
+    o.motion = vec3f(1.0, 1.0, 0.0);
+    let w = textureSampleLevel(kind_map, clamp_smp, uv, 0.0);
+    let sum = w.x + w.y + w.z + w.w;
+    if sum < 0.02 {
+        return o;
+    }
+    o.absorb = vec3f(0.0);
+    o.body = vec3f(0.0);
+    o.motion = vec3f(0.0);
+    for (var k = 0u; k < 4u; k++) {
+        let s = w[k] / sum;
+        let a = water.kinds[3u * k];
+        let b = water.kinds[3u * k + 1u];
+        o.absorb += s * a.xyz;
+        o.body += s * b.xyz;
+        o.motion += s * vec3f(a.w, b.w, water.kinds[3u * k + 2u].x);
+    }
+    return o;
+}
+
+fn waves_at(p: vec2f, flow: vec2f, dx: vec2f, dz: vec2f, kind: vec3f) -> Waves {
     // (from above one would see the tiles come back in rows: over some ninety metres each place takes them from a little beside it, and here the
     // wind reaches down, there it does not)
     let m = p - water.map.xy;
@@ -231,10 +271,23 @@ fn waves_at(p: vec2f, flow: vec2f, dx: vec2f, dz: vec2f) -> Waves {
     }
     let w = wave_tap(2u, p + bent.yx, water.turn[2].zw, dx, dz, 1.0) * vec4f(wind, wind, wind * wind, 1.0);
     var o: Waves;
-    o.g = (s.xy * rough * up + big.xy * up) * water.waves.x + w.xy * water.waves.y;
-    o.v = (s.z * rough * rough * up * up + big.z) * water.waves.x * water.waves.x + w.z * water.waves.y * water.waves.y;
-    o.h = (s.w - 1.0) * up;
     o.foam = 0.0;
+    let wx = water.waves.x * kind.x;
+    let wy = water.waves.y * kind.y;
+    o.g = (s.xy * rough * up + big.xy * up) * wx + w.xy * wy;
+    o.v = (s.z * rough * rough * up * up + big.z) * wx * wx + w.z * wy * wy;
+    // long waves: the swirls' tile, five and eleven times as large, turned against each other
+    if kind.z > 0.0 {
+        let l1 = 0.205;
+        let l2 = 0.089;
+        let a1 = wave_tap(3u, qa * l1, jump, dx * l1, dz * l1, ka) + wave_tap(3u, qb * l1, jump.yx, dx * l1, dz * l1, kb);
+        let a2 = wave_tap(3u, qa.yx * l2, vec2f(0.0), dx.yx * l2, dz.yx * l2, ka) + wave_tap(3u, qb.yx * l2, jump, dx.yx * l2, dz.yx * l2, kb);
+        o.g += (1.5 * a1.xy + 1.1 * a2.yx) * up * kind.z;
+        o.v += (2.2 * a1.z + 1.2 * a2.z) * up * up * kind.z * kind.z;
+        // (their crests break where the gusts are)
+        o.foam += 0.9 * kind.z * smoothstep(0.80, 1.02, a1.w * 0.55 + w.w * 0.30 + 0.28 * gust) * (1.0 - smoothstep(2.0, 14.0, max(length(dx), length(dz))));
+    }
+    o.h = (s.w - 1.0) * up;
     if water.rip2.w > 0.0 {
         let uv = (p - water.rip.xy) * water.rip.z;
         let e = min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y));
@@ -251,7 +304,7 @@ fn waves_at(p: vec2f, flow: vec2f, dx: vec2f, dz: vec2f) -> Waves {
             let sharp = 1.0 / (1.0 + 0.25 * wide * wide);
             o.g += g * sharp;
             o.v += dot(g, g) * (1.0 - sharp);
-            o.foam = 0.25 * (r.z + r1.z + r2.z + r3.z) * near;
+            o.foam += 0.25 * (r.z + r1.z + r2.z + r3.z) * near;
         }
     }
     return o;
@@ -412,7 +465,8 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     let len = max(length(v), 1e-3);
     v = v / len;
     let below = v.y > 0.0;
-    let w = waves_at(f.p.xz, cell.xy, dx, dz);
+    let kind = kind_at(uv);
+    let w = waves_at(f.p.xz, cell.xy, dx, dz, kind.motion);
     // (shallow water at the bank lies calmer)
     let still = air_place(f.position.xy, far_of(d0));
     let deep0 = max(f.p.y - still.y, 0.0);
@@ -441,7 +495,7 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     if below {
         // from under the surface: the world above through the waves, the rest is the water's (fs_under)
         let k = 0.02 + 0.98 * pow(1.0 - clamp(1.6 * c, 0.0, 1.0), 4.0);
-        let light = water.body.xyz * (water.sky.xyz + water.sun.xyz * max(air.sun.y, 0.0));
+        let light = kind.body * (water.sky.xyz + water.sun.xyz * max(air.sun.y, 0.0));
         return vec4f(mix(behind, light, k), 1.0);
     }
     var deep = max(f.p.y - bed.y, 0.0);
@@ -450,7 +504,7 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     }
     // (the ray bends down where it goes in: 1.33)
     let way = deep / sqrt(1.0 - (1.0 - c * c) * 0.565);
-    let left = exp(-water.absorb.xyz * (way + 1.15 * deep));
+    let left = exp(-kind.absorb * (way + 1.15 * deep));
     // ---- the air before the surface
     let over = air_pixel(f.position.xy, f.position.z);
     let lit = sun_light(f.p);
@@ -461,7 +515,7 @@ fn fs_water(f: WaterOut) -> @location(0) vec4f {
     let down = water.sky.xyz * 0.9 + lit * (ms * open);
     // (a wave's side towards the sun lets more light in: from above, where little is mirrored, one sees the waves by that)
     let lean = clamp(1.0 + 1.9 * dot(n.xz, air.sun.xz) * open + 0.5 * dot(n.xz, -v.xz), 0.55, 1.7);
-    let body = water.body.xyz * down * lean * (vec3f(1.0) - exp(-water.absorb.xyz * (way + deep)));
+    let body = kind.body * down * lean * (vec3f(1.0) - exp(-kind.absorb * (way + deep)));
     // ---- the mirrored world.  (A rough surface seen flat shows more of what stands higher: the slopes turned away are hidden)
     let s = sqrt(rough);
     let fres = 0.02 + 0.98 * pow(1.0 - c, 5.0 * exp(-2.69 * s)) / (1.0 + 22.7 * s * sqrt(s));

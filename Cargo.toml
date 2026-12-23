@@ -183,6 +183,7 @@ members = [
     "apps/gamecad",
     "apps/game2",
     "apps/game2/crates/game2_core",
+    "apps/game2/crates/landstrich",
     "apps/voicechat",
 ]
 

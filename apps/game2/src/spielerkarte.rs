@@ -607,11 +607,13 @@ pub struct Spielerkarte {
     /// the map's rectangle in the last frame (px), the bar of buttons under it
     pub flaeche: [i32; 4],
     leiste: [i32; 4],
+    /// (the region) the corner's map outside the training area
+    pub landecke: crate::landkarte::Landecke,
 }
 
 impl Default for Spielerkarte {
     fn default() -> Spielerkarte {
-        Spielerkarte { offen: false, mitte: [0.0; 2], stufe: 7, grund: None, kacheln: Vec::new(), grob: None, unterwegs: None, uhr: 0, ver: 0, marken: Vec::new(), art: 0, zug: None, gezeichnet: Vec::new(), funde: Vec::new(), fliegt: false, ganz: false, bahn: None, flaeche: [0; 4], leiste: [0; 4] }
+        Spielerkarte { offen: false, mitte: [0.0; 2], stufe: 7, grund: None, kacheln: Vec::new(), grob: None, unterwegs: None, uhr: 0, ver: 0, marken: Vec::new(), art: 0, zug: None, gezeichnet: Vec::new(), funde: Vec::new(), fliegt: false, ganz: false, bahn: None, flaeche: [0; 4], leiste: [0; 4], landecke: Default::default() }
     }
 }
 

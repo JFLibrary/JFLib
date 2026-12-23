@@ -439,7 +439,18 @@ fn karte_ecke(h: &mut Hud, karte: &mut Spielerkarte, s: &Spiel, sicht: &View, wa
     // (and beyond the area's border so much that its edge stays in sight)
     let weit = crate::spielerkarte::daneben(hier.x, hier.z);
     let soll = [if jet { 8.0 } else { 2.9 }, 8.0, 14.0, 24.0, 40.0].into_iter().find(|v| weit == 0.0 || 0.5 * b * v > weit + 500.0).unwrap_or(60.0);
-    let mpp = karte.ecke(h.ui, f, [hier.x, hier.z], soll / m.s, &k.gelaende, warten);
+    // (a region: outside the maps its own map, on the second airfield the training area's again)
+    let ost = game2_core::flugplatz::platz(hier.x);
+    let land = k.gelaende.land.filter(|_| (hier.x - ost).abs().max(hier.z.abs()) > game2_core::munster::HALB);
+    let mpp = match land {
+        Some(l) => {
+            let hoch = s.modus == Modus::ImPanzer && s.panzer().is_some_and(|p| p.flug.as_ref().is_some_and(|f| f.luft));
+            let mpp = if jet { 16.0 } else if hoch { 9.0 } else if s.modus == Modus::ImPanzer { 5.0 } else { 2.6 } / m.s;
+            karte.landecke.zeichnen(h.ui, f, [hier.x, hier.z], mpp, l, warten);
+            mpp
+        }
+        None => karte.ecke(h.ui, f, [hier.x - ost, hier.z], if ost > 0.0 { if jet { 8.0 } else { 2.9 } } else { soll } / m.s, &k.gelaende, warten),
+    };
     let mitte = [f64::from(f[0]) + 0.5 * f64::from(f[2]), f64::from(f[1]) + 0.5 * f64::from(f[3])];
     let punkt = move |o: [f64; 2]| [mitte[0] + (o[0] - hier.x) / mpp, mitte[1] + (o[1] - hier.z) / mpp];
     let einheit = move |o: [f64; 2]| punkt(o).map(|v| v / m.s);
@@ -460,6 +471,12 @@ fn karte_ecke(h: &mut Hud, karte: &mut Spielerkarte, s: &Spiel, sicht: &View, wa
     for q in crate::pegasus_hud::orte(s).into_iter().map(einheit).filter(|q| drin(q)) {
         h.raute(q, 6.5, ROT);
     }
+    for b in k.kasernen.iter().flat_map(|k| &k.liste) {
+        let q = [b.fahne.x, b.fahne.z];
+        if drin(&einheit(q)) {
+            crate::landkarte::flagge(h.ui, punkt(q), 1.1 * m.s, b.seite);
+        }
+    }
     for x in &karte.marken {
         crate::spielerkarte::marke(h.ui, punkt(x.ort), x.art, 0.8 * m.s);
     }
@@ -473,10 +490,20 @@ fn karte_ecke(h: &mut Hud, karte: &mut Spielerkarte, s: &Spiel, sicht: &View, wa
     let y = r + b + 24.0;
     let zahl = format!("{grad:03}°");
     h.text(r + 14.0, y, &zahl, Schrift::neu(20.0, HELL).fett());
-    let feld = if weit > 0.0 { t("außerhalb") } else { crate::spielerkarte::planquadrat(hier.x, hier.z) };
-    h.text(r + 74.0, y, &feld, Schrift::neu(17.0, LEISE));
+    let feld = match land.and_then(|l| crate::landkarte::ort_bei(l, hier.x, hier.z)) {
+        Some((name, true)) => String::from(name),
+        Some((name, false)) => fuell(&t("bei {}"), &[String::from(name)]),
+        None if ost > 0.0 => crate::spielerkarte::planquadrat(hier.x - ost, hier.z),
+        None if weit > 0.0 => t("außerhalb"),
+        None => crate::spielerkarte::planquadrat(hier.x, hier.z),
+    };
     let g = Griff::neu("M", "Zurück", "Karte");
     let tb = h.tasten_breite(&g, 20.0);
+    if land.is_some() {
+        h.text_in(r + 70.0, y, &feld, b - 70.0 - FASE - 14.0 - tb, Schrift::neu(17.0, LEISE));
+    } else {
+        h.text(r + 74.0, y, &feld, Schrift::neu(17.0, LEISE));
+    }
     h.tasten(r + b - FASE - 6.0 - tb, y - 1.0, &g, 20.0);
 }
 

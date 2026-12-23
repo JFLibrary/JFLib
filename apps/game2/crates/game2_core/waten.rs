@@ -73,7 +73,7 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
     let mitte = bau.mitte.z;
     let ort = |z: f64| l.transform_point(Vec3::new(0.0, 0.0, z));
     let punkte = [ort(mitte), ort(mitte + lang), ort(mitte - lang)];
-    let unter = punkte.map(|q| w.spiegel(q.x, q.z).map(|s| (s, s - q.y)));
+    let unter = punkte.map(|q| w.spiegel_an(q).map(|s| (s, s - q.y)));
     p.wasser.spiegel = unter.iter().flatten().map(|u| u.0).next();
     // (its middle counts, an end that dips in a little less)
     let t = |k: usize| unter[k].map_or(0.0, |u| max(u.1, 0.0));
@@ -115,7 +115,7 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
 pub fn geloescht(w: &dyn Gewaesser, b: &crate::bauart::Bauart, l: &physics::Iso) -> bool {
     let m = l.transform_point(b.mitte);
     let auf = if b.wasser.schwimmt() { 0.8 * b.halb.y } else { 0.0 };
-    w.spiegel(m.x, m.z).is_some_and(|s| s > m.y + auf)
+    w.spiegel_an(m).is_some_and(|s| s > m.y + auf)
 }
 
 /// how fast it can drive in the water it stands in (m/s): up to its hull's middle it pushes a wave before it, deeper it crawls
@@ -159,7 +159,7 @@ pub fn voraus(p: &mut Panzer, sim: &Simulation, w: &dyn Gewaesser) {
             w.tiefe(q.x, q.z) > grenze && {
                 let o = Vec3::new(q.x, l.pos.y + 1.2, q.z);
                 let boden = sim.world().ray_cast(o, -Vec3::Y, 8.0, &Filter::mask(crate::welt::EBENE_WELT)).map_or(f64::MIN, |(_, h)| o.y - h.t);
-                w.spiegel(q.x, q.z).is_some_and(|s| s - boden > grenze)
+                w.spiegel_an(Vec3::new(q.x, l.pos.y, q.z)).is_some_and(|s| s - boden > grenze)
             }
         });
     }
@@ -168,10 +168,10 @@ pub fn voraus(p: &mut Panzer, sim: &Simulation, w: &dyn Gewaesser) {
 /// where a way from `o` along `d`, so long, goes through the surface of water deeper than a hand -> how far on, the place
 pub fn durchs_wasser(w: &crate::munster::Gelaende, o: Vec3, d: Vec3, lang: f64) -> Option<(f64, Vec3)> {
     let e = o + d * lang;
-    if d.y >= 0.0 || e.y > crate::fluss::UFER_Y + 60.0 {
+    if d.y >= 0.0 || w.land.is_none() && e.y > crate::fluss::UFER_Y + 60.0 {
         return None;
     }
-    let s = w.spiegel(e.x, e.z).or_else(|| w.spiegel(o.x, o.z))?;
+    let s = w.spiegel_an(e).or_else(|| w.spiegel_an(o))?;
     if o.y <= s || e.y > s {
         return None;
     }
@@ -182,7 +182,7 @@ pub fn durchs_wasser(w: &crate::munster::Gelaende, o: Vec3, d: Vec3, lang: f64) 
 
 /// the loads, the turrets and tails that were blown off: they fall in, float as long as they are not full, sink
 pub fn lose(g: &mut crate::gefecht::Gefecht, sim: &mut Simulation, w: &dyn Gewaesser) {
-    let nass = |sim: &Simulation, k: BodyId| sim.iso(k).is_some_and(|i| w.spiegel(i.pos.x, i.pos.z).is_some_and(|s| i.pos.y < s + 2.0));
+    let nass = |sim: &Simulation, k: BodyId| sim.iso(k).is_some_and(|i| w.spiegel_an(i.pos).is_some_and(|s| i.pos.y < s + 2.0));
     for s in g.ladung.stuecke.iter_mut().filter(|s| s.halt == crate::ladung::Halt::Frei) {
         if !nass(sim, s.koerper) {
             continue;
@@ -246,7 +246,7 @@ impl Spiel {
     pub(crate) fn waten(&mut self) -> f64 {
         let p = self.figur.position;
         let Some(k) = self.karte.as_ref() else { return 1.0 };
-        let s = k.gelaende.spiegel(p.x, p.z);
+        let s = k.gelaende.spiegel_an(p);
         self.schwimmer.tiefe = s.map_or(0.0, |s| max(s - p.y, 0.0));
         self.schwimmer.spiegel = s.unwrap_or(0.0);
         1.0 - 0.6 * clamp(self.schwimmer.tiefe / 1.2, 0.0, 1.0)
@@ -256,7 +256,7 @@ impl Spiel {
     pub(crate) fn schwimmen(&mut self, e: &Eingabe) -> bool {
         let p = self.figur.position;
         let Some((g, grund)) = self.karte.as_ref().map(|k| (k.gelaende.clone(), k.hoehe(p.x, p.z))) else { return false };
-        let Some(s) = g.spiegel(p.x, p.z) else {
+        let Some(s) = g.spiegel_an(p) else {
             self.schwimmer = Schwimmer::default();
             return false;
         };
