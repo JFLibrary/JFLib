@@ -93,12 +93,13 @@ fn platz(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
     let auf = |s: &Spiel| s.gefecht.as_ref().map_or([0; 2], |g| [g.ladung.stuecke.iter().filter(|x| matches!(x.halt, game2_core::ladung::Halt::Aufsatz { .. })).count(), (0..n + 1).filter(|&i| g.lose(&s.sim, i)).count()]);
     let lose: usize = PLAETZE.iter().filter(|p| p.0 == LADEPRITSCHE && !p.3.is_empty() && !p.4).map(|p| p.3.len()).sum();
     c.check(auf(&s) == [lasten() - lose, 1], || format!("verzurrt sind {:?} (Lasten, lose Pritschen), da sind {} Lasten, {lose} davon lose", auf(&s), lasten()));
-    // ---- still, for a long time
+    // ---- still, for a long time (the one on the lorry: once that has settled on its springs)
+    lauf(&mut s, 60 * 4, &NICHTS);
     let a = alle(&s);
     let last = |s: &Spiel| s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.lagen(&s.sim).into_iter().flatten().collect::<Vec<_>>());
     let l = last(&s);
     lauf(&mut s, 60 * 20, &NICHTS);
-    c.check(weit(&a, &alle(&s)) < 0.004 && weit(&l, &last(&s)) < 0.01, || format!("nach 20 s: {:.4} m, die Lasten {:.4} m", weit(&a, &alle(&s)), weit(&l, &last(&s))));
+    c.check(a[..n] == alle(&s)[..n] && weit(&a, &alle(&s)) < 0.01 && weit(&l, &last(&s)) < 0.01, || format!("nach 20 s: {:.4} m, die Lasten {:.4} m", weit(&a, &alle(&s)), weit(&l, &last(&s))));
     // ---- a fight begins: they stay; all put back: the loaded one is loaded, everything at its place
     einsteigen(&mut s, w[0]);
     c.check(auf_oder_ab(&mut s) && halt(&s, 0) == Halt::Fahrzeug { k: w[0] }, || format!("vom Stellplatz aus: {:?} {:?}", halt(&s, 0), crate::t_container::stand(&s)));
@@ -115,6 +116,9 @@ fn auf(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
     let w = wagen(&s)?;
     einsteigen(&mut s, w[0]);
     c.check(auf_oder_ab(&mut s), || format!("er nimmt den Container hinter sich nicht auf: {:?}", crate::t_container::stand(&s)));
+    if halt(&s, 0) != (Halt::Fahrzeug { k: w[0] }) {
+        return Err(String::from("ohne Container geht es nicht weiter"));
+    }
     // ---- on several places of the heath: over it for a hundred metres, set down, taken up again, driven on
     let mut n_geht = 0;
     let mut warum = Vec::new();
@@ -140,7 +144,10 @@ fn auf(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
         weiter(&mut s, 12.0, 4.0, 0.0);
         lauf(&mut s, 60 * 5, &NICHTS);
         c.check(wo(&s, 0) == l, || format!("auf der Heide bei {x}, {z} wandert er"));
-        weiter(&mut s, 12.0, -1.5, 0.0);
+        // (put before it again, a hand's breadth beside and a little askew)
+        let d = l.rot.rotate(Vec3::Z);
+        let o = l.transform_point(Vec3::new(0.12, 0.0, 3.129 + 1.5 + 4.62));
+        hin(&mut s, w[0], Vec3::new(o.x, gel.hoehe(o.x, o.z) + 0.10, o.z), physics::math::atan2(-d.x, -d.z) + 0.03);
         c.check(auf_oder_ab(&mut s) && halt(&s, 0) == Halt::Fahrzeug { k: w[0] }, || format!("auf der Heide bei {x}, {z}: wieder auf: {:?}", crate::t_container::stand(&s)));
     }
     c.check(n_geht >= 3, || format!("auf der Heide setzt er nur an {n_geht} von 4 Stellen ab: {warum:?}"));
@@ -160,7 +167,7 @@ fn heber(c: &mut Ctx, gel: &Arc<Gelaende>) -> Result<(), String> {
     // ---- the empty lorry comes across before it
     let l = lage(&s);
     let o = l.transform_point(Vec3::new(1.92, 0.0, 7.6));
-    hin(&mut s, w[0], Vec3::new(o.x, gel.hoehe(o.x, o.z) + 0.05, o.z), core::f64::consts::PI);
+    hin(&mut s, w[0], Vec3::new(o.x, gel.hoehe(o.x, o.z) + 0.05, o.z), 0.0);
     c.check(greift(&mut s) && halt(&s, quer) == Halt::Fahrzeug { k: w[0] }, || format!("der Heber setzt ihn nicht auf den Lkw: {:?} {:?}", halt(&s, quer), s.gefecht.as_ref().and_then(|g| g.heberstand(&s.sim))));
     einsteigen(&mut s, w[0]);
     let a = lage(&s).pos;
@@ -297,7 +304,7 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, will: &dyn Fn(&str) -> bool) -> 
             auf_oder_ab(&mut st.s);
             einsteigen(&mut st.s, w[2]);
         }
-        hin(&mut st.s, w[0], Vec3::new(o.x, gel.hoehe(o.x, o.z) + 0.05, o.z), core::f64::consts::PI);
+        hin(&mut st.s, w[0], Vec3::new(o.x, gel.hoehe(o.x, o.z) + 0.05, o.z), 0.0);
         st.s.tick(&V);
         for i in 0..4 {
             lauf(&mut st.s, 60 * 5, &NICHTS);

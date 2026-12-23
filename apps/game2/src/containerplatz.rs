@@ -19,12 +19,12 @@ pub const FUSS: [f64; 4] = [134.0, 950.5, 150.0, 956.0];
 /// the yard's free ground [x0, z0, x1, z1]
 pub const HOF: [f64; 4] = [120.0, 938.0, 200.0, 968.0];
 
-/// (x, z, yaw) the empty lorry looks to the west, a container four metres behind its tail; the loaded one beside the row; the lifter looks to the
-/// east at a container that lies across before it
+/// (x, z, yaw as a vehicle's: 0 looks to the north) the empty lorry looks to the west, a container just behind its tail; the loaded one beside
+/// the row; the lifter looks to the east at a container that lies across before it
 pub const WAGEN: [(Art, [f64; 3]); 3] = [
-    (Art::ContainerLkw, [129.0, 944.5, -FRAC_PI_2]),
-    (Art::ContainerLkw, [170.0, 943.5, -FRAC_PI_2]),
-    (Art::Containerheber, [180.0, 955.0, FRAC_PI_2]),
+    (Art::ContainerLkw, [129.0, 944.5, FRAC_PI_2]),
+    (Art::ContainerLkw, [170.0, 943.5, FRAC_PI_2]),
+    (Art::Containerheber, [180.0, 955.0, -FRAC_PI_2]),
 ];
 
 /// what stands there: its kind, what is in it, its place (x, z, yaw: where its hook bar points), what is on it, tied down or not
@@ -38,7 +38,7 @@ const AUF_DEM_WAGEN: &[Last] = &[("ladung_luftpalette", 0.0, 1.55), ("ladung_luf
 
 pub const PLAETZE: [Platz; 8] = [
     // behind the empty lorry
-    (CONTAINER, "leer", [141.2, 944.5, -FRAC_PI_2], &[], true),
+    (CONTAINER, "leer", [138.3, 944.5, -FRAC_PI_2], &[], true),
     // the row beside street B, the bars to the yard
     (CONTAINER, "Kisten", [142.5, 961.0, PI], &[], true),
     (CONTAINER, "Kisten", [147.5, 961.0, PI], &[], true),
@@ -47,7 +47,7 @@ pub const PLAETZE: [Platz; 8] = [
     (LADEPRITSCHE, "leer", [162.5, 961.0, PI], FAESSER, false),
     (LADEPRITSCHE, "leer", [167.5, 961.0, PI], &[], true),
     // across before the lifter
-    (CONTAINER, "Kisten", [194.0, 955.0, 0.0], &[], true),
+    (CONTAINER, "Kisten", [194.0, 955.0, PI], &[], true),
 ];
 
 /// how many loads that are

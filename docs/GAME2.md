@@ -6077,7 +6077,7 @@ Wagen dreht, ein zu kurzer Mast, falscher Ort und falsche Entfernung, kein Schwe
 
 Container und flache Pritschen für Paletten, die ein LKW mit einem Hakenarm allein auf seinen Rücken zieht und absetzt, und ein großer Radlader, der sie von oben greift,
 dreht, auf LKW setzt und stapelt. Sie stehen auf dem Ladehof der Kaserne (`src/containerplatz.rs`, x 120 bis 200, z 938 bis 968): ein leerer Container-LKW mit einem Container
-vier Meter hinter sich, ein beladener, der Heber, sechs Container (zwei davon gestapelt), drei Pritschen, zwei davon mit Munition, Kisten und Fässern, eine unverzurrt.
+dicht hinter sich, ein beladener, der Heber, sechs Container (zwei davon gestapelt), drei Pritschen, zwei davon mit Munition, Kisten und Fässern, eine unverzurrt.
 
 **Was steht** (`game2_core/container.rs`). Container und Pritsche sind dasselbe Ding auf denselben Ecken (20 Fuß: 6,06 m lang, 2,44 m breit), ein „Aufsatz“; die Datei kennt
 kein Fahrzeug. Abgesetzt bewegt ihn die Physik nicht mehr: Seine Wände sind kinematische Körper an einem festen Ort. Er kriecht, sinkt und wackelt deshalb nicht, was auch
