@@ -5964,3 +5964,47 @@ Den Beton des Uferplatzes, der Rampen und der Vorplätze legt `platte`. Die Stad
 (`fluss_ufer`, `_graben`, `_furt`, `_sinkt`, `_schwimmt`, `_treffer`, `_hubschrauber`, `_leger`, …), Kosten `--nur fluss_kosten`. Zwölf absichtliche Fehler in einer Kopie des Kerns, jeder gefunden: Auftrieb zu
 schwach, ein vollgelaufener Rumpf trägt, nichts läuft voll, keine Strömung am Schwimmer, Mannschaften sehen das Wasser nicht oder halten die Brücke für Wasser, Geschosse fallen durch, Lasten sinken nie, eine zu kurze
 Brücke liegt, ein Übergang ist zu weit, Wege durchs Wasser, Feuer unter Wasser. Beim letzten fiel ein echter auf: Ein umgekipptes Wrack brannte unter Wasser weiter.
+
+## Der Spähwagen Fennek (Stand 23.12.2026)
+
+Ein Radspähwagen, der hinter einer Kuppe steht und nur mit dem Kopf auf seinem Mast darüber schaut. `content/fahrzeuge/fennek*.jfs`, Art `Fennek`, gebaut nach
+`FAHRZEUG.md`; Form und Maße nach öffentlichen Bildern und Angaben (5,58 m lang, 2,55 m breit, Dach 1,79 m, Radstand 3,00 m, 10,3 t, 115 km/h, drei Mann; der
+Kopf bis 3,30 m über dem Boden). Er steht in einer Lücke am Hof bei (-30, 741), Nase nach Norden; der Fahrzeughof ist nicht breiter geworden.
+
+**Die Plätze**: F1 Fahrer hinter der großen Frontscheibe, F2 Waffenstation (12,7 mm, Bildschirm wie die Nachbarn), F3 außen, F4 Beobachter. Die sechs Nebelbecher
+sitzen an der Wanne (`NEBEL_AN = "wanne"`): Die Salve dreht sich nicht mit der Waffenstation.
+
+**Der Mast** (`game2_core/mast.rs`). Das Modell nennt ihn mit seinen Gelenken: `nutzen: "mast"` (das untere Rohr, `schub`; das obere geht mit `"mit"` mit), zweimal
+`nutzen: "kopf"` (drehen, nicken) und `MAST_AUGE`, das Auge im Kopf. Mehr braucht ein anderes Fahrzeug dafür nicht (`bauart.rs`: `Bauart::mast`).
+
+- **B** fährt ihn aus und ein, an jedem Platz (am Pad das Steuerkreuz zur Seite). Hinaus geht er nur bis Schritt; solange er draußen ist, fährt der Wagen höchstens
+  1,4 m/s, was auch das Pedal sagt, und die Anzeige sagt, warum.
+- Das MG kommt an den Rohren nicht vorbei: Steht es darüber, dreht die Station erst zur Seite, danach bleibt sie davor stehen (`Technik::sperrt`, aus Rohrlänge und
+  Ort des Mastes gerechnet).
+- **Durch den Kopf** (F4): die Maus dreht ihn ganz herum, um so viel langsamer, wie das Bild näher ist (2-, 6-, 14-fach, Mausrad). Er bleibt auf seiner Richtung und
+  waagerecht, während der Wagen unter ihm fährt. Unter dem Kreuz stehen Entfernung, Vergrößerung und Bildart, am Rand die Höhe des Masts.
+- **N** schaltet das Wärmebild ein: Fahrzeuge, Motoren und Einschläge hell, Himmel und Gelände grau (`szene.rs` `waermebild`, `bild_panzer.rs`). Damit wird ein Fahrzeug
+  ein Viertel weiter weg erkannt.
+- **Der Fund**: Was der Kopf im Bild hat, wird nach einer halben bis zwei Sekunden mit Namen genannt und steht genau auf der Karte (`aufklaerung.rs` `vom_mast`), wenn
+  kein Hügel, Haus, Wald oder Rauch dazwischen liegt. Die Feuerleitkarte der Haubitzen legt sich darauf, und die eigenen Besatzungen wissen davon (`hinweise`), auch
+  ohne den Pegasus.
+- Sitzt der Spieler am Steuer oder an der Waffe, schwenkt der Beobachter den Kopf selbst über 78 Grad nach jeder Seite und meldet.
+- Der Kopf ist ein eigenes Teil im Schaden (`optik` der Wanne). Ohne ihn bleibt der Schirm dunkel; das MG behält sein Visier.
+
+**Im Gefecht** (`spaeher.rs`): Seine Besatzung nimmt den Weg, auf dem der nächste Gegner zu den eigenen kommt, und sucht in der Nähe einen Ort, von dem der Kopf ein
+Stück dieses Wegs sieht und der Wagen selbst nicht zu sehen ist (kein Wald dazwischen, nicht näher als 370 m daran). Findet sie keinen, sucht sie weiter ringsum. Dort
+fährt sie den Mast aus, schwenkt den Kopf um die Richtung, aus der er kommt, wartet so lange, wie er bis dahin brauchen kann, und meldet. Steht der Wagen selbst in Sicht
+von etwas, das ihm schaden kann, wird er getroffen oder kommt ihm jemand auf 330 m nah: Mast ein, Nebel, weg hinter die nächste Kuppe. Mit dem MG schießt sie nur auf das,
+was es durchschlägt.
+
+Dabei fiel ein älterer Fehler auf: Die Besatzungen aller Radfahrzeuge wollten auf der Stelle drehen wie ein Panzer, wenn ihr Weg hinter ihnen begann, und blieben dann
+stehen (`panzer_ki.rs` `dreht_im_stand`). Jetzt fahren sie im Bogen herum, und wer dabei hängen bleibt, setzt zurück.
+
+**Gemessen**: Das Auge steht mit dem Mast 1,59 m über dem Dach, eingefahren 0,34 m, dazwischen liegen 3,0 s. Mit dem Mast draußen fährt er höchstens 1,5 m/s, sonst
+113 km/h, ohne von selbst zu kippen oder zu schleudern. Hinter einer Kuppe steht ein T-90M in 621 m Entfernung mit ausgefahrenem Mast auf der Karte und sonst nicht. In
+einem Gefecht zwei gegen zwei meldet er von fünf der sechs versuchten Startplätze aus, zuerst nach 52 bis 77 s.
+
+**Geprüft** in `--test mast` (`t_mast.rs`: Gelenke, Fahren und MG am Mast, Blick, Kuppe, was nicht gesehen werden darf, Schwenk der Besatzung, Nebel, Wenden auf Rädern, Gefecht; `--werte`
+schreibt den Lauf des Gefechts mit), dazu das Fensterskript `fennek` und die Bilder `--munster-bilder DIR --nur fennek`.
+
+**Offen**: Im Wald und hinter ihm nützt der Mast nichts, er ist niedriger als die Bäume. Der eingefahrene Kopf steht sichtbar auf dem Dach, nur sein Kasten liegt darin.

@@ -550,6 +550,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** no key stays held when another window gets the keyboard while the map is open, nor after both Shifts; on macOS the wheel changes the weapon with Shift held too (it comes sideways there)
 - **game2:** (training area Munster) A helicopter's pilot (F1) sees the horizon through the windscreen while the nose is down to gather speed: his head bends forward under the edge of the roof (`flug::pilotenauge`), in all six kinds; the gunner's sight and the view from outside are as before. Group flug sends rays through the baked cockpit
 - **game2:** on the training area the key that says Z lies down on a German keyboard too (before the key that says Y, where a US keyboard has its Z); other layouts as before
+- **game2:** (training area Munster) the crews of everything on wheels stood still as long as their way began behind them: they waited to turn on the spot as a tank does; now they drive round to it (test group `mast`, `wende`)
 
 ### Security
 
