@@ -105,7 +105,7 @@ fn boden(c: &mut Ctx) -> Result<(), String> {
         lauf(&mut s, 60 * 3, &NICHTS);
         absetzen(&mut s).map_err(|e| format!("{was}, Stapel: {e}"))?;
         let soll = s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.aufsaetze.obenauf(u, wo(&s, n).rot));
-        c.check(halt(&s, n) == (Halt::Steht { auf: Some(u) }) && ab(&wo(&s, n), &soll).0 < 1e-9, || format!("{was} gestapelt: {:?}, {:?} daneben: „{}“", halt(&s, n), ab(&wo(&s, n), &soll), meldung(&s)));
+        c.check(halt(&s, n) == (Halt::Steht { auf: Some(u) }) && ab(&wo(&s, n), &soll).0 < 1e-9 && (wo(&s, n).pos.y - wo(&s, u).pos.y - 2.591).abs() < 1e-9, || format!("{was} gestapelt: {:?}, {:?} daneben: „{}“", halt(&s, n), ab(&wo(&s, n), &soll), meldung(&s)));
     }
     Ok(())
 }

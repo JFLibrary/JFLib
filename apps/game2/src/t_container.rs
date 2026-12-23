@@ -87,7 +87,7 @@ const ANSAGEN: [&str; 42] = [
 ];
 
 type Gruppe = (&'static str, fn(&mut Ctx) -> Result<(), String>);
-const GRUPPEN: [Gruppe; 19] = [
+const GRUPPEN: [Gruppe; 21] = [
     ("geometrie", geometrie),
     ("hundert", hundert),
     ("fahren", fahren),
@@ -107,6 +107,8 @@ const GRUPPEN: [Gruppe; 19] = [
     ("von_hand", von_hand),
     ("heber_weg", heber_weg),
     ("heber_speichern", heber_speichern),
+    ("ruhig", ruhig),
+    ("summe", summe),
 ];
 
 pub fn run(c: &mut Ctx) {
@@ -971,6 +973,86 @@ pub fn greift(s: &mut Spiel) -> bool {
     an && !lauft(s)
 }
 
+/// until nothing goes on any more: the farthest it goes in one tick (m, degrees), what it was then
+fn schritte(s: &mut Spiel, n: usize, laeuft: fn(&Spiel) -> bool) -> (f64, f64) {
+    let (mut a, mut weit) = (wo(s, n), (0.0f64, 0.0f64));
+    for _ in 0..90 * 60 {
+        let ging = laeuft(s);
+        s.tick(&NICHTS);
+        let b = wo(s, n);
+        let d = ab(&b, &a);
+        weit = (weit.0.max(d.0), weit.1.max(d.1));
+        a = b;
+        if !ging {
+            break;
+        }
+    }
+    weit
+}
+
+/// it is never put somewhere: from the first touch until it is locked, and back, it goes on in small steps
+fn ruhig(c: &mut Ctx) -> Result<(), String> {
+    let gut = |d: (f64, f64)| d.0 < 0.025 && d.1 < 0.8;
+    for sorte in [CONTAINER, LADEPRITSCHE] {
+        let mut s = mit_lkw(Art::ContainerLkw, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+        let n = dahinter(&mut s, sorte, 0, 1.5, 0.2, -0.12);
+        lauf(&mut s, 30, &NICHTS);
+        for was in ["hinauf", "hinunter"] {
+            s.tick(&V);
+            let d = schritte(&mut s, n, geht);
+            c.check(gut(d), || format!("ruhig: der Haken, {sorte} {was}: in einem Takt {:.3} m, {:.2} Grad", d.0, d.1));
+            weiter(&mut s, 6.0, 3.0, 0.4);
+        }
+    }
+    let mut s = beide(core::f64::consts::FRAC_PI_2 - 0.05)?;
+    let n = s.gefecht.as_mut().and_then(|g| g.aufsatz_beladen(&mut s.sim, 1, CONTAINER, 1)).ok_or("nicht beladen")?;
+    lauf(&mut s, 60, &NICHTS);
+    heran(&mut s, n, 6.4);
+    for was in ["vom Wagen", "auf den Wagen", "wieder herunter"] {
+        s.tick(&V);
+        let da = lauft(&s);
+        let d = schritte(&mut s, n, lauft);
+        c.check(da && gut(d), || format!("ruhig: der Heber {was}: er geht {da}, in einem Takt {:.3} m, {:.2} Grad", d.0, d.1));
+    }
+    Ok(())
+}
+
+/// the same to the last bit wherever it runs: hook, lifter, a slope, doors, something that falls (the number is the same on Windows and Linux)
+fn summe(c: &mut Ctx) -> Result<(), String> {
+    let mut zahl = Vec::new();
+    for _ in 0..2 {
+        let mut s = mit_lkw(Art::ContainerLkw, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+        let n = dahinter(&mut s, CONTAINER, 1, 1.5, 0.2, -0.12);
+        s.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(30.0, 1.0, 30.0)), Iso::new(Vec3::new(X0, -0.95, -60.0), Quat::from_axis_angle(Vec3::X, 0.03))).with_layers(game2_core::welt::EBENE_WELT, u32::MAX)).map_err(|_| "Hang")?;
+        auf_oder_ab(&mut s);
+        weiter(&mut s, 60.0, 7.0, 0.2);
+        auf_oder_ab(&mut s);
+        if let Some(g) = s.gefecht.as_mut() {
+            g.aufsaetze.alle[n].offen = true;
+        }
+        lauf(&mut s, 200, &NICHTS);
+        if let Some(g) = s.gefecht.as_mut() {
+            g.aufsaetze.fallen(&mut s.sim, n, Vec3::new(1.0, 4.0, 0.5), Vec3::new(0.3, 0.6, 0.2), 0.0);
+        }
+        lauf(&mut s, 60 * 8, &NICHTS);
+        let a = s.gefecht.as_ref().map_or(0, |g| g.aufsaetze.summe());
+        let mut s = mit_lkw(Art::Containerheber, Vec3::new(X0, 0.0, 0.0), 0.0)?;
+        davor(&mut s, CONTAINER, 1, 6.2, 0.1, 0.05);
+        davor(&mut s, LADEPRITSCHE, 0, 16.2, 0.1, 0.05);
+        lauf(&mut s, 30, &NICHTS);
+        greift(&mut s);
+        weiter(&mut s, 5.0, 2.0, 0.1);
+        greift(&mut s);
+        lauf(&mut s, 300, &NICHTS);
+        let b = s.gefecht.as_ref().map_or(0, |g| g.aufsaetze.summe());
+        let w = lage(&s).pos;
+        zahl.push([a, b, w.x.to_bits() ^ w.y.to_bits().rotate_left(21) ^ w.z.to_bits().rotate_left(42)]);
+    }
+    c.check(zahl[0] == zahl[1], || format!("zweimal dasselbe: {zahl:x?}"));
+    c.note(&format!("Prüfsumme {:016x} {:016x} {:016x}", zahl[0][0], zahl[0][1], zahl[0][2]));
+    Ok(())
+}
+
 /// who sits in it from now on
 fn umsteigen(s: &mut Spiel, k: usize) {
     if let Some(g) = s.gefecht.as_mut() {
@@ -1336,6 +1418,36 @@ fn heber_weg(c: &mut Ctx) -> Result<(), String> {
     }
     lauf(&mut s, 60 * 25, &NICHTS);
     c.check(halt(&s, n) == (Halt::Steht { auf: None }), || format!("heber_weg: er geht nicht weiter: {:?}", hstand(&s)));
+    // ---- something in the way of the bare frame: over the container a beam; it waits there, and goes on without it
+    let q = wo(&s, n).transform_point(Vec3::new(0.0, 3.4, 1.0));
+    let m = s.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(2.0, 0.1, 0.1)), Iso::at(q)).with_layers(game2_core::welt::EBENE_WELT, u32::MAX)).ok();
+    s.tick(&V);
+    lauf(&mut s, 60 * 12, &NICHTS);
+    let g = hstand(&s);
+    c.check(matches!(g, Some(Heberstand::Geht { grund: Some("Da steht etwas im Weg."), .. })) && halt(&s, n) == (Halt::Steht { auf: None }), || format!("heber_weg: ein Balken über dem Container: {g:?}"));
+    if let Some(m) = m {
+        s.sim.remove(m);
+    }
+    for _ in 0..60 * 60 {
+        if !lauft(&s) {
+            break;
+        }
+        s.tick(&NICHTS);
+    }
+    c.check(getragen(&s, n), || format!("heber_weg: ohne den Balken geht er nicht weiter: {:?}", hstand(&s)));
+    c.check(greift(&mut s), || "heber_weg: wieder ab".into());
+    // ---- with the bare frame up, against a wall: he stops before it
+    let l = lage(&s);
+    let q = l.transform_point(Vec3::new(0.0, 4.2, -30.0));
+    let _ = s.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(6.0, 0.6, 0.2)), Iso::new(q, l.rot)).with_layers(game2_core::welt::EBENE_WELT, u32::MAX));
+    let gewendet = l.mul(&Iso::new(Vec3::new(0.0, 0.0, -12.0), Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI)));
+    let mitte = p(&s).bau.mitte;
+    s.sim.set_iso(p(&s).koerper, gewendet.mul(&Iso::at(mitte)));
+    lauf(&mut s, 60 * 12, &Eingabe { vor: 0.6, ..NICHTS });
+    let vorn = l.inverse_transform_point(s.gefecht.as_ref().and_then(|g| g.heber(0)).map_or(Vec3::ZERO, |h| lage(&s).mul(&h.griff.iso()).pos)).z;
+    c.check(vorn - 1.219 > -29.78 && vorn < -24.0 && p(&s).tempo(&s.sim).abs() < 0.05, || format!("heber_weg: mit dem Rahmen vor einer Wand bei -29,8 m steht er bei {vorn:.2} m, {:.2} m/s", p(&s).tempo(&s.sim)));
+    s.sim.set_iso(p(&s).koerper, l.mul(&Iso::at(mitte)));
+    lauf(&mut s, 60, &NICHTS);
     // ---- blown up on the way: it falls, it comes to rest
     let ende = |s: &mut Spiel, k: usize| {
         if let Some(g) = s.gefecht.as_mut() {
