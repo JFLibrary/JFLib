@@ -1,0 +1,94 @@
+// (Munster) Die Fährbrücke PMM-2M: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf); dazu
+//   schwimmt=1                          beide Pontons ausgeklappt, die Rampen in ihren Mulden
+//   rampen=links | rechts | beide       ausgeklappt, die Rampen dort samt Spitze auf das Ufer gelegt; neigung=GRAD (80: sie stehen, wie auf der Fähre)
+//   besatzung=1, 2                      die Figur des Spiels auf dem Platz des Fahrers, des Kommandanten
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let lm = import("lkw_man_hx_material.jfs")
+let am = import("amphibie_m3_material.jfs")
+let tm = import("t_64bv_material.jfs")
+let mm = import("pmm_2m_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("pmm_2m_masse.jfs")
+let ru = import("pmm_2m_rumpf.jfs")
+let ka = import("pmm_2m_kabine.jfs")
+let po = import("pmm_2m_ponton.jfs")
+let fw = import("t_64bv_fahrwerk.jfs")
+
+mat.all()
+pm.all()
+lm.all()
+am.all()
+tm.all()
+mm.all()
+
+let rampen = params.get("rampen", "nein")
+let schwimmt = int(params.get("schwimmt", 0)) == 1 || rampen != "nein"
+
+fn wanne() { return ka.teile() + ru.teile() }
+fn gelenk(n) {
+  if n == "tuer l" { return ka.gelenk(1) }
+  if n == "tuer r" { return ka.gelenk(-1) }
+  return po.gelenk(n)
+}
+fn stellung(g) {
+  if !schwimmt { return nil }
+  if g.name.starts_with("ponton") { return 180.0 }
+  if rampen == "beide" || rampen == "links" && g.name.ends_with(" l") || rampen == "rechts" && g.name.ends_with(" r") {
+    if g.name.starts_with("rampe") { return 180.0 - float(params.get("neigung", 5.0)) * (float(params.get("neigung", 5.0)) > 30.0 ? 1.0 : -1.0) }
+    if g.name.starts_with("spitze") { return 180.0 }
+    if g.name.starts_with("boden") { return g.bis }
+  }
+  return nil
+}
+fn wrack(z) { return import("pmm_2m_wrack.jfs").wrack(z) }
+
+// was mit Absicht ineinander steckt: der Bolzen der Rampen in seinen Böcken
+for s in ["l", "r"] { model.allow("gelenk rampe ${s} achsen", "gelenk ponton ${s} rampenboecke", 0.03) }
+
+let T = {wanne: wanne, antenne: ru.antenne, laufrad: fw.laufrad, treibrad: fw.treibrad, leitrad: fw.leitrad, stuetzrolle: fw.stuetzrolle, glied: fw.glied, schwinge: fw.schwinge, gelenk: gelenk, wrack: wrack}
+bau.bauen(M, T, "PMM-2M", {antrieb: "kette", stellung: stellung})
+// bild=NAME,NAME: nur diese Bilder
+let bild = params.get("bild", "")
+if bild == "" { bau.kameras(M, 12.0) }
+let kam = fn(n, a, z, fov) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("flanke", [28.0, 2.1, 0.2], [0.0, 1.8, 0.2], 27)
+kam("flanke_r", [-28.0, 2.1, 0.2], [0.0, 1.8, 0.2], 27)
+kam("foto", [9.6, 2.2, 12.8], [0.2, 1.7, 0.8], 42)
+kam("schraeg_h", [-8.2, 2.8, -13.4], [0.0, 1.8, -1.4], 44)
+kam("front", [1.6, 1.8, 13.2], [0.0, 1.9, 6.0], 34)
+kam("bug", [3.8, 2.3, 9.8], [0.3, 1.8, 5.4], 46)
+kam("heck", [2.9, 1.6, -10.4], [0.0, 1.5, -5.6], 46)
+kam("schraube", [1.9, 0.7, -7.6], [0.4, 0.9, -5.3], 44)
+kam("flanke_nah", [6.4, 1.8, 2.4], [1.6, 1.4, 0.4], 50)
+kam("kabine", [3.6, 3.2, 7.6], [0.5, 2.3, 5.0], 44)
+kam("innen", [0.02, 2.42, 4.46], [0.42, 1.86, 5.7], 84)
+kam("oben", [7.0, 10.5, 9.0], [0.0, 2.2, 0.0], 50)
+kam("lang", [15.0, 7.5, 13.0], [0.0, 1.6, 0.2], 46)
+kam("lang_h", [-15.0, 6.5, -13.0], [0.0, 1.6, 0.2], 46)
+kam("lang_foto", [13.5, 1.7, 11.5], [2.0, 1.6, 0.5], 48)
+kam("lang_front", [1.5, 2.6, 24.0], [0.0, 1.8, 0.0], 42)
+kam("deck", [6.8, 5.2, 4.8], [1.6, 1.9, -0.4], 50)
+kam("deck_r", [-6.8, 5.2, 4.8], [-1.6, 1.9, -0.4], 50)
+kam("gelenk", [3.8, 3.4, 5.4], [1.4, 1.9, 2.4], 44)
+kam("rampe", [11.5, 3.0, 4.6], [6.0, 1.7, -0.5], 48)
+kam("unten", [5.0, 0.30, 7.0], [0.0, 1.0, 1.0], 50)
+kam("auge5", [5.6, 1.7, 9.0], [0.0, 1.9, 3.4], 62)
+kam("wrack_l", [12.0, 4.6, 8.6], [0.5, 1.5, 0.4], 50)
+kam("wrack_r", [-12.0, 5.2, -9.6], [-0.5, 1.5, -0.6], 50)
+kam("wrack_v", [6.5, 3.4, 12.8], [0.0, 1.7, 3.6], 46)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 65)
+model.budget(900000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1, 2), wie das Spiel sie setzt (szene.rs, sitzen).  Nur für die Bilder
+let platz = int(params.get("besatzung", 0))
+if platz > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let F = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[platz - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  model.pose(f.skelett, F.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz", [p[0] + (p[0] > 0 ? 1.7 : -1.7), p[1] + 0.70, p[2] + 0.55], [p[0], p[1] + 0.25, p[2] + 0.20], 40, 1600, 1000)
+}

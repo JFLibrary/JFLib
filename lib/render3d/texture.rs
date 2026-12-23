@@ -762,6 +762,8 @@ impl Textures {
                 if cap > keep {
                     let size = CLASS_MIN << c;
                     self.remake(dev, s, c, size, c as u32 + 8, keep)?;
+                    // (the old one goes before the next is made: Renderer::trim)
+                    let _ = dev.wait_idle();
                 }
             }
         }

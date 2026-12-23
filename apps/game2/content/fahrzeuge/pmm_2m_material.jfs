@@ -1,0 +1,13 @@
+// (Munster) Die Materialien nur der PMM-2M: der grüne Anstrich, die Decks und die blank gefahrenen Spuren; angebrannt und verkohlt für die Wracks.
+// Kabine innen, Glas, Gummi: lkw_man_hx_material.jfs; Räder und Kette: t_64bv_material.jfs; das Übrige: panzer_material.jfs.
+let _defs = [
+  ["pmm_lack", {texture: "armor_paint", color: "#4d5640", tile: 2.4, wear: 0.46, seed: 541}],
+  ["pmm_dunkel_lack", {texture: "armor_paint", color: "#3f4735", tile: 1.8, wear: 0.42, seed: 542}],       // Rahmen, Rippen, Träger
+  ["pmm_deck", {texture: "armor_paint", color: "#565c47", tile: 1.6, wear: 0.66, seed: 543}],              // die Decks: betreten, stumpf
+  ["pmm_spur", {texture: "armor_paint", color: "#6b6552", tile: 1.3, wear: 0.86, seed: 544}],              // wo die Ketten laufen: erdig, blank
+  ["pmm_boden", {texture: "armor_paint", color: "#3b4233", tile: 1.8, wear: 0.82, seed: 545}],             // die Böden: Algen, Schleifspuren
+  ["pmm_verkohlt", {texture: "burnt", color: "#434a37", color2: "#4a3a2b", tile: 2.6, wear: 0.80, seed: 546}],
+  ["pmm_messing", {texture: "brass", color: "#8d7446", tile: 0.4, wear: 0.6, seed: 547}],                   // die Schrauben
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

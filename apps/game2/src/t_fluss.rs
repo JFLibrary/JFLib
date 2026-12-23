@@ -529,6 +529,10 @@ fn angaben(c: &mut Ctx) -> Result<(), String> {
         let b: Bauart = Bauart::lesen(art)?;
         let r = wasser::rumpf(&b.wasser, b.mitte, b.halb, b.w.masse);
         c.check((0.3..=12.0).contains(&b.wasser.watet), || format!("{}: watet {} m tief", art.datei(), b.wasser.watet));
+        // (a bay of a floating bridge floats on its pontoons: test group schwimmbruecke)
+        if b.antriebslos() {
+            continue;
+        }
         if b.wasser.schwimmt() {
             c.check(r.traegt() > 1.1 * b.w.masse, || format!("{}: der Rumpf trägt {:.0} kg, es wiegt {:.0}", art.datei(), r.traegt(), b.w.masse));
         } else {

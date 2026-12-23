@@ -1,0 +1,199 @@
+// (Munster) Der Aufbau des M1977 CBT: auf dem Rahmen der Hilfsrahmen mit dem Hakenarm und seinen Zylindern, darauf die Palette für einen gefalteten
+// Ponton: zwei Längsträger mit Rollen, vorn der hohe Rahmen, an dem der Haken zieht (mit Puffern und Scheinwerfern), unter dem Bug des Pontons die
+// Seilwinde, seitlich Ausleger mit Auflagen und Laufstegen, hinten die großen Rollen im runden Heck.  Alles im Bezug der Wanne.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("m1977_cbt_masse.jfs")
+let K = import("m1977_cbt_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let seiten = W.seiten
+let rohr = W.rohr
+let walze = W.walze
+let walze_z = W.walze_z
+let TARN = K.TARN
+let SAND = K.SAND
+let SCHWARZ = K.SCHWARZ
+let STAHL = K.STAHL
+let GUMMI = K.GUMMI
+
+let Y = M.LADEGESTELL.unten[1]          // die Unterseite des Pakets
+let HECK = M.LADEGESTELL.heck
+let BAHN = [0.500, 0.620]               // ein Längsträger der Palette, von x bis x
+let OBEN = 1.590                        // seine Oberkante
+let QUER = [0.330, -0.240, -0.900, -1.560, -2.220, -2.935, -3.560, -4.180, -4.660]     // die Querträger
+let AUSLEGER = [0.240, -1.440, -2.935, -4.560]
+let R = 0.0480                          // die kleinen Rollen
+let RH = 0.0940                         // die am Heck
+let ROLLEN = [0.180 - 0.468 * k for k in 0..11]
+// die Achse der großen Rollen: so tief, dass die Unterseite des Pakets sie erst berührt, wenn es kippt (bei 20 Grad um LADEGESTELL.heck gerade eben)
+let HECK_Y = Y - RH / math.cos_deg(20)
+
+// ---- das Paket, nur zum Prüfen und für Bilder (ladung=1): ein Kasten der verabredeten Größe; grad: um die letzte Rolle gekippt, raus: hinausgeschoben
+let PAKET = [3.30, 2.35, 6.95]
+fn paket(grad = 0.0, raus = 0.0) {
+  let u = M.LADEGESTELL.unten
+  return kiste(u[0] - PAKET[0] / 2, 0, u[2] - PAKET[2] / 2 - HECK, u[0] + PAKET[0] / 2, PAKET[1], u[2] + PAKET[2] / 2 - HECK).move(0, 0, -raus).rotate_x(-grad).move(0, Y, HECK)
+}
+
+// ---- der Hilfsrahmen, darin der Hakenarm
+
+fn _hilfsrahmen(add) {
+  let g = [seiten(zy([[-4.800, 1.118], [0.780, 1.118], [0.780, 1.250], [0.730, 1.300], [-4.800, 1.300]], 0.352, 0.438))]
+  for z in [0.700, -1.180, -2.500, -4.060, -4.740] { g.push(kiste(-0.356, 1.150, z - 0.040, 0.356, 1.270, z + 0.040)) }
+  // die Auflager der Palette und die Spannplatten am Rahmen
+  for z in [0.240, -0.900, -2.220, -3.560, -4.660] { g.push(seiten(kiste(0.380, 1.290, z - 0.070, 0.610, 1.402, z + 0.070).bevel(0.006, 1))) }
+  for z in [0.560, -0.500, -2.935, -4.580] { g.push(seiten(kiste(0.424, 0.980, z - 0.060, 0.450, 1.240, z + 0.060).bevel(0.004, 1))) }
+  add(geom.merge(g), SAND, "hilfsrahmen")
+  add(seiten(geom.merge([um_x([[0, 0.448], [0.012, 0.448], [0.010, 0.459], [0, 0.460]], 6, 40).move(0, y, z + d) for z in [0.560, -0.500, -2.935, -4.580] for y in [1.030, 1.200] for d in [-0.034, 0.034]])), STAHL, "hilfsrahmen bolzen")
+}
+fn _hakenarm(add) {
+  // der Arm: liegend zwischen den Trägern, vorn hochgezogen, oben der Haken in der Öse der Palette
+  let a = [[-1.900, 1.140], [0.560, 1.140], [0.760, 1.260], [0.790, 1.420], [0.770, 2.560], [0.740, 2.680], [0.660, 2.740], [0.590, 2.700], [0.630, 2.560], [0.630, 1.460], [0.520, 1.360], [-1.900, 1.340]]
+  let m = geom.region([[[p[0], p[1]] for p in a]], 0.200, {bevel: 0.010}).rotate_y(-90).move(0.100, 0, 0)
+  add(geom.merge(m, seiten(kiste(0.090, 1.440, 0.660, 0.106, 2.500, 0.750).bevel(0.003, 1)), seiten(kiste(0.095, 1.170, -1.980, 0.230, 1.320, -1.820).bevel(0.010, 1))), SAND, "hakenarm")
+  add(geom.merge(zy([[0.640, 2.740], [0.600, 2.780], [0.510, 2.780], [0.448, 2.730], [0.440, 2.660], [0.476, 2.660], [0.486, 2.700], [0.530, 2.722], [0.580, 2.700], [0.620, 2.640]], -0.040, 0.040), walze(0.034, -0.120, 0.120, 1.245, -1.900, 14), walze(0.026, -0.130, 0.130, 2.420, 0.705, 12)), STAHL, "haken")
+  // die zwei Zylinder, ihre Stangen, die Leitungen
+  add(seiten(walze_z(0.062, -3.900, -2.060, 0.200, 1.220, 14).move(0, 0, 0)), SCHWARZ, "zylinder")
+  add(seiten(geom.merge(walze_z(0.034, -2.080, -1.840, 0.200, 1.240, 10), walze(0.030, 0.140, 0.260, 1.220, -3.920, 10), kiste(0.160, 1.150, -4.060, 0.240, 1.260, -3.900).bevel(0.008, 1))), STAHL, "zylinder stangen")
+  add(seiten(rohr(0.0110, [[0.200, 1.280, -2.200], [0.200, 1.310, -2.200], [0.290, 1.310, -2.100], [0.320, 1.300, -1.300], [0.320, 1.300, 0.300], [0.240, 1.220, 0.520]], 0.05, 6)), GUMMI, "zylinder leitungen")
+}
+
+// ---- die Palette
+
+fn _palette(add) {
+  let g = []
+  // zwei Doppel-T-Träger, die Querträger dazwischen
+  let x = BAHN
+  g.push(seiten(geom.merge(kiste(x[0], 1.400, -4.740, x[1], 1.418, 0.500), kiste(x[0], OBEN - 0.018, -4.740, x[1], OBEN, 0.500), kiste(0.552, 1.410, -4.730, 0.568, OBEN - 0.010, 0.490), kiste(x[0], 1.400, 0.486, x[1], OBEN, 0.500))))
+  for z in QUER { g.push(kiste(-0.556, 1.430, z - 0.040, 0.556, 1.545, z + 0.040).bevel(0.004, 1)) }
+  // Rippen am Steg der Träger
+  for z in [0.000, -0.560, -1.130, -1.850, -2.560, -3.260, -3.860, -4.420] { g.push(seiten(kiste(x[0] + 0.004, 1.412, z - 0.006, x[1] - 0.004, OBEN - 0.012, z + 0.006))) }
+  add(geom.merge(g), SAND, "palette")
+  // Riffelblech zwischen den Trägern, darüber läuft das Seil
+  let p = []
+  for q in [[-0.300, -1.520], [-2.260, -3.520], [-3.600, -4.620]] {
+    p.push(kiste(-0.490, 1.540, q[1], 0.490, 1.5500, q[0]))
+    let n = int((q[0] - q[1]) / 0.125)
+    for k in 0..n { for i in 0..5 { p.push(kiste(-0.036, 0, -0.006, 0.036, 0.0045, 0.006).rotate_y((k + i) % 2 == 0 ? 45 : -45).move(-0.380 + 0.190 * i, 1.5495, q[1] + 0.060 + 0.125 * k)) } }
+  }
+  add(geom.merge(p), K.BODEN_M, "palette bleche")
+}
+/// eine kleine Rolle, links, an der Stelle z
+fn rolle(z) { return um_x([[0, 0.500], [0.014, 0.500], [0.014, 0.517], [R - 0.004, 0.517], [R, 0.521], [R, 0.599], [R - 0.004, 0.603], [0.014, 0.603], [0.014, 0.620], [0, 0.620]], 14, 40).move(0, Y - 0.0005 - R, z) }
+/// ihre zwei Lagerböcke
+fn _bock(z) { return geom.merge([geom.extrude([[z - 0.052, OBEN - 0.002], [z + 0.052, OBEN - 0.002], [z + 0.024, 1.632], [z - 0.024, 1.632]], 0.012).rotate_y(-90).move(x, 0, 0) for x in [0.508, 0.612]]) }
+fn _rollen(add) {
+  add(seiten(geom.merge([rolle(z) for z in ROLLEN])), STAHL, "rollen")
+  add(seiten(geom.merge([_bock(z) for z in ROLLEN])), SCHWARZ, "rollenboecke")
+}
+
+// ---- seitlich: Ausleger mit Auflagen, dazwischen Laufstege, außen die umgelegten Führungen
+
+/// ein Kragarm, links, an der Stelle z: nach außen flacher
+fn kragarm(z) { return geom.extrude([[0.566, 1.420], [0.760, 1.460], [1.204, 1.540], [1.204, 1.6020], [0.566, 1.5720]], 0.070).move(0, 0, z) }
+fn auflage(z) { return kiste(0.880, 1.590, z - 0.070, 1.196, 1.6550, z + 0.070).bevel(0.010, 1) }
+/// eine Führung, links: aufgerichtet hielte sie den Ponton in der Mitte, hier hängt sie umgelegt herab
+fn fuehrung(z) { return geom.merge(zy([[z - 0.040, 1.300], [z + 0.040, 1.300], [z + 0.055, 1.360], [z + 0.055, 1.610], [z - 0.055, 1.610], [z - 0.055, 1.360]], 1.2040, 1.2180).bevel(0.004, 1), walze_z(0.013, z - 0.068, z + 0.068, 1.208, 1.600, 8)) }
+let STEGE = [[-1.405, 0.205], [-4.525, -2.970]]
+/// das Winkeleisen außen unter einem Laufsteg, links
+fn saum(s) { return kiste(1.150, 1.512, s[0] - 0.040, 1.190, 1.548, s[1] + 0.040) }
+/// ein Laufsteg, links: ein Gitter aus Längsstäben und Querblechen
+fn laufsteg(s) {
+  let l = [geom.region([[[0.700, s[0]], [1.196, s[0]], [1.196, s[1]], [0.700, s[1]]], [[0.712, s[0] + 0.012], [1.184, s[0] + 0.012], [1.184, s[1] - 0.012], [0.712, s[1] - 0.012]]], 0.030, {}).rotate_x(90).move(0, 1.576, 0)]
+  for k in 1..8 { l.push(kiste(0.700 + 0.062 * k - 0.0025, 1.550, s[0] + 0.004, 0.700 + 0.062 * k + 0.0025, 1.574, s[1] - 0.004)) }
+  let n = int((s[1] - s[0]) / 0.140)
+  for k in 1..n { let z = s[0] + (s[1] - s[0]) * k / n; l.push(kiste(0.704, 1.556, z - 0.004, 1.192, 1.576, z + 0.004)) }
+  return geom.merge(l)
+}
+fn _seiten(add) {
+  add(seiten(geom.merge([kragarm(z) for z in AUSLEGER] + [saum(s) for s in STEGE])), SAND, "ausleger")
+  add(seiten(geom.merge([auflage(z) for z in AUSLEGER])), GUMMI, "auflagen")
+  add(seiten(geom.merge([fuehrung(z) for z in AUSLEGER])), SAND, "fuehrungen")
+  add(seiten(geom.merge([laufsteg(s) for s in STEGE])), K.BODEN_M, "laufstege")
+}
+
+// ---- vorn der hohe Rahmen, die Winde
+
+fn _vorn(add) {
+  let z = 0.460
+  let g = []
+  for s in [1, -1] {
+    g.push(kiste(s * 0.560 - 0.045, 1.560, z - 0.040, s * 0.560 + 0.045, 2.860, z + 0.040).bevel(0.008, 1))
+    // die Streben nach innen zur Öse des Hakens
+    g.push(wz.rohr_durch(0.026, [[s * 0.540, 1.720, z], [s * 0.150, 2.640, z]], 10))
+    g.push(kiste(s * 0.150 - 0.012, 2.590, z - 0.040, s * 0.150 + 0.012, 2.850, z + 0.040))
+  }
+  g.push(kiste(-0.604, 2.800, z - 0.045, 0.604, 2.890, z + 0.045).bevel(0.008, 1))
+  g.push(kiste(-0.560, 1.690, z - 0.030, 0.560, 1.760, z + 0.030).bevel(0.006, 1))
+  add(geom.merge(g), SAND, "vorderrahmen")
+  // (der Bügel, in den der Haken greift)
+  add(walze(0.024, -0.170, 0.170, 2.690, z + 0.030 + 0.030, 12), STAHL, "hakenbuegel")
+  add(geom.merge([kiste(s * 0.560 - 0.080, y - 0.090, 0.3560, s * 0.560 + 0.080, y + 0.090, z - 0.038).bevel(0.010, 1) for s in [1, -1] for y in [1.920, 2.500]]), GUMMI, "puffer")
+  // zwei Arbeitsscheinwerfer nach hinten
+  for s in [1, -1] {
+    let hin = fn(m) { return m.rotate_x(12).rotate_y(180).move(s * 0.430, 2.965, z) }
+    add(hin(geom.merge(um_z([[0, -0.050], [0.050, -0.040], [0.072, 0.010], [0.076, 0.036], [0.066, 0.036], [0.060, 0.012], [0, 0.010]], 16, 30), kiste(-0.010, -0.090, -0.030, 0.010, -0.040, 0.000))), SCHWARZ, "arbeitslicht ${s > 0 ? "l" : "r"}")
+    add(hin(um_z([[0, 0.008], [0.064, 0.008], [0.064, 0.024], [0, 0.028]], 16, 30)), K.LICHT, "arbeitslicht glas ${s > 0 ? "l" : "r"}")
+  }
+  // die Seilwinde: Trommel mit Seil, zwei Lagerböcke auf ihren Trägern, rechts der Ölmotor mit Schläuchen
+  let w = 0.060
+  let y = 1.538
+  add(geom.merge(um_x([[0, -0.290], [0.034, -0.290], [0.034, -0.256], [0.112, -0.256], [0.112, -0.242], [0.062, -0.240], [0.062, 0.240], [0.112, 0.242], [0.112, 0.256], [0.034, 0.256], [0.034, 0.300], [0, 0.300]], 22, 35).move(0, y, w), kiste(0.282, 1.440, w - 0.090, 0.318, 1.620, w + 0.090).bevel(0.008, 1), kiste(-0.400, 1.440, w - 0.105, -0.284, 1.640, w + 0.105).bevel(0.016, 1), seiten(kiste(0.270, 1.380, -0.250, 0.410, 1.446, 0.340).bevel(0.006, 1))), SAND, "winde")
+  let seil = [[0.060, -0.239]]
+  for k in 0..8 { let x = -0.238 + 0.0595 * k; seil += [[0.078, x + 0.004], [0.090, x + 0.030]] }
+  seil += [[0.060, 0.239]]
+  add(um_x(seil + [[0.060, -0.239]], 18, 50).move(0, y, w), STAHL, "winde seil")
+  add(wz.rohr_durch(0.0100, [[0.020, y + 0.084, w - 0.020], [0.0, 1.5700, -0.420], [0.0, 1.5700, -4.640], [0.0, 1.5560, -4.830]], 6), STAHL, "windenseil")
+  add(geom.merge([rohr(0.0110, [[-0.360 + 0.040 * k, 1.630, w + 0.040], [-0.360 + 0.040 * k, 1.646, w + 0.110], [-0.340 + 0.050 * k, 1.600, 0.300], [-0.280 + 0.050 * k, 1.320, 0.560], [-0.260 + 0.050 * k, 1.200, 0.620]], 0.04, 6) for k in 0..2]), GUMMI, "winde schlaeuche")
+}
+
+// ---- hinten: das runde Heck mit seinen Rollen
+
+/// der letzte Querträger mit seinen Anschlüssen an die Längsträger
+fn heckbalken() { return geom.merge(kiste(-0.812, 1.420, -4.790, 0.812, 1.540, -4.720).bevel(0.005, 1), seiten(kiste(0.600, 1.430, -4.740, 0.690, 1.530, -4.600))) }
+/// eine Wange mit rundem Ende, die die großen Rollen hält
+fn wange(x) {
+  let p = [[-4.700, 1.400], [-4.700, 1.590], [-4.780, 1.632]]
+  for k in 0..8 { let w = 90.0 + 180.0 * k / 7.0; p.push([HECK + 0.086 * math.cos_deg(w), HECK_Y + 0.086 * math.sin_deg(w)]) }
+  p.push([-4.840, 1.400])
+  return zy(p.reverse(), x - 0.012, x + 0.012)
+}
+/// eine der zwei großen Rollen, links, die Achse im Ursprung
+fn heckrolle() { return um_x([[0, 0.080], [0.030, 0.080], [0.030, 0.096], [RH - 0.006, 0.096], [RH, 0.104], [RH, 0.774], [RH - 0.006, 0.782], [0.030, 0.782], [0.030, 0.795], [0, 0.795]], 26, 35) }
+/// das Blech um die Rollen herum
+fn heckblech(x0, x1) {
+  let bogen = []
+  for k in 0..9 { let w = 178.0 + 92.0 * k / 8.0; bogen.push([HECK + 0.1060 * math.cos_deg(w), HECK_Y + 0.1060 * math.sin_deg(w)]) }
+  bogen.push([-4.760, 1.424])
+  return wz.blech(bogen, 0.007, x0, x1)
+}
+fn _hinten(add) {
+  let my = HECK_Y
+  add(geom.merge([heckbalken()] + [seiten(wange(x)) for x in [0.078, 0.800]] + [heckblech(-0.800, 0.800)]), SAND, "heckgestell")
+  add(seiten(heckrolle().move(0, my, HECK)), STAHL, "heckrollen")
+  add(seiten(um_x([[0, 0.810], [0.030, 0.810], [0.030, 0.826], [0.018, 0.828], [0.018, 0.842], [0, 0.842]], 8, 40).move(0, my, HECK)), SCHWARZ, "heckrollen achse")
+  // in der Mitte die Umlenkrolle des Seils
+  add(geom.merge(um_x([[0, -0.028], [0.060, -0.028], [0.060, -0.018], [0.046, 0.0], [0.060, 0.018], [0.060, 0.028], [0, 0.028]], 18, 35).move(0, my - 0.014, HECK + 0.070), walze(0.014, -0.082, 0.082, my - 0.014, HECK + 0.070, 8)), STAHL, "umlenkrolle")
+  // außen am Heckbalken je ein Spannschloss, das den Ponton hinten hält
+  add(seiten(geom.merge(kiste(0.812, 1.440, -4.784, 0.860, 1.520, -4.726).bevel(0.006, 1), rohr(0.010, [[0.850, 1.480, -4.780], [0.850, 1.480, -4.830], [0.850, 1.300, -4.830], [0.850, 1.270, -4.800], [0.850, 1.290, -4.770]], 0.02, 7), wz.rohr_durch(0.019, [[0.850, 1.420, -4.830], [0.850, 1.330, -4.830]], 8))), STAHL, "spannschloesser")
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _hilfsrahmen(add)
+  _hakenarm(add)
+  _palette(add)
+  _rollen(add)
+  _seiten(add)
+  _vorn(add)
+  _hinten(add)
+  return t
+}

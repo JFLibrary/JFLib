@@ -396,6 +396,52 @@ Alles ist freiwillig. Ohne `WASSER` watet ein Kampfpanzer (Kette, über 30 t) 1,
 Ohne `rumpf` schwimmt es nicht: Tiefer als `watet` läuft es voll. Mit `rumpf` muss er mehr als das 1,1-fache des Gewichts tragen (Prüfgruppe `fluss`, Teil `angaben`): Raum aller Kästen in m³ mal 1000 kg.
 Wie tief es liegt, folgt daraus: Eintauchtiefe = Gewicht / (1000 kg/m³ × Fläche der Kästen von oben). Liegt der Schwerpunkt der Kästen nicht über dem des Fahrzeugs, schwimmt es vorn oder hinten tiefer.
 
+## Schwimmbrücken (`game2_core/schwimmbruecke.rs`, `brueckenbau.rs`, `faltbruecke.rs`)
+
+Wer `PONTON` nennt, ist ein Glied: Er schwimmt, klappt seine Schwimmkörper aus, koppelt an seinesgleichen und legt Rampen. `WASSER` braucht er auch (der Rumpf allein, eingeklappt).
+Alles steht im Bezug des Fahrzeugs, Kästen sind `[x0, y0, z0, x1, y1, z1]`. **Enden** heißen 0 und 1: bei `quer: 1` ist 0 links (+x) und 1 rechts, bei `quer: 0` ist 0 vorn und 1 hinten.
+
+```js
+let PONTON = {
+  bauart: "m3",                  // nur gleiche Wörter koppeln
+  quer: 1, gleich: 1,            // die Fahrbahn läuft quer über das Fahrzeug (0: längs); gekoppelt zeigen alle in dieselbe Richtung (0: auch andersherum)
+  teilung: 6.57,                 // so weit liegen die Mitten zweier gekoppelter auseinander
+  hoehe: 2.34, mitte: 0.0,       // die Fahrbahn über y = 0; ihre Mitte auf der anderen Achse
+  deck: [[-1.7, 2.04, -4.3, 1.7, 2.34, 4.3]],        // worauf man fährt und geht
+  deck_enden: [[[1.7, 2.04, -4.3, 3.285, 2.34, 4.3]], [[-3.285, 2.04, -4.3, -1.7, 2.34, 4.3]]],   // was davon erst ausgeklappt da ist, je Ende
+  schwimmer: ["schwimmer l", "schwimmer r"],         // die Gelenke, die ausklappen (alle von ruhe nach bis)
+  folge: 1,                      // eines nach dem anderen in dieser Reihenfolge, zurück umgekehrt (ohne: zugleich)
+  auf: [{gelenk: "schwimmer l", kasten: [1.735, 0.78, -5.44, 3.28, 1.74, 5.4, 0.9]}],   // was ausgeklappt zusätzlich trägt (siebte Zahl: wie dicht);
+                                 //   ohne: "rampe v": nur solange dieses andere Gelenk ruht
+  strahlen: ["strahl v"],        // Düsen, die sich beim Fahren mitdrehen
+  riegel: [{gelenk: "riegel", ende: 0}],             // fährt beim Koppeln in den Nachbarn
+  scharnier: 1.713, lang: 8.6, halb: 1.98,           // die Rampen: wie weit von der Mitte sie hängen, wie lang, halb so breit
+  gehoben: 82,                   // so steil stehen sie über dem Wasser (Grad; ohne: flach angehoben)
+  tempo: [2.8, 1.7, 1.5],        // ausgeklappt vor, zurück, quer (m/s)
+  traegt: 55000,                 // was auf einem allein stehen kann (kg, für die Anzeige)
+  ueberspuelt: 0.15,             // so tief darf die Kante unter Wasser, ehe es vollläuft (m; ohne: -0.06, so viel muss herausschauen)
+  umriss: [3.24, 6.35, -0.15],   // ausgeklappt auf dem Wasser: halbe Breite, halbe Länge, Mitte in z
+}
+```
+
+Die Rampen sind entweder Stücke, die ein Kran legt, oder klappen selbst aus:
+
+- `rampen: [{gelenk: "rampe l", ende: 0, dreh: 180}, {gelenk: "rampe m"}]`, höchstens drei: die Gruppen der Stücke, an welches Ende sie gehören (ohne `ende` an jedes), wie sie
+  dafür gedreht werden; `spuren`: wo sie quer liegen. `kran: {gelenke: [drehen, heben, auszug 1, auszug 2, haken], kurz: 4.45}` trägt sie, `kurz` ist seine kleinste Ausladung.
+  `hubboden` füllt den Platz des mittleren Stücks.
+- `klappen: [{ende: 0, gelenk: "rampe v", eben: 180, sinn: -1, …}]`: bei `eben` Grad liegt sie waagerecht, `sinn` sagt, wohin sie sich senkt. `vorher`: Gelenke, die erst gehen;
+  `ab` und `nachher`: ab diesem Winkel gehen die (eine Spitze klappt aus, während die Rampe steht); `mit`: läuft mit (die Rampe der zweiten Spur); `hebt`, `hoch`: dieser Schwimmkörper
+  hebt sich dafür so weit; `raum`, `raum_bei`, `raum_auf`: diese Gelenke schwenken nur, wenn er bei `raum_bei` und die Rampe bei `raum_auf` steht.
+
+**Glieder ohne Motor** (Faltbrücken: `irb`, `pmp`; `ANTRIEB = "gezogen"`, eine Achse nur auf dem Papier): `zu` wie `auf`, aber für das gefaltete Paket; `gefaltet`: so viele Körper der
+Panzerung stehen für das Paket, die übrigen für das ausgeklappte Glied; `mitwasser` (kg): Wasser, das sich mitbewegt, macht es träge, nicht schwer; `stuetzt`: am Ufer stützen die Rampen ihr
+Ende so viel stärker. **Ein Boot** hat `boot: 1`, dieselbe `bauart`, keine Schwimmkörper und keine Rampen: Es fasst mit dem Bug die Seite eines Glieds (die halbe `teilung` ist, wie weit vor seiner Mitte das Glied dann beginnt).
+**Ein Lastwagen** nennt, was er trägt: `let LADEGESTELL = {bauart: "irb", unten: [0.0, 1.66, -3.125], heck: -4.95}`: die Mitte der Unterseite des Pakets und z der letzten Rolle.
+
+Ein neues Glied kommt in `brueckenbau::STEHEN` (die Plätze am Ufer), ein neuer Zug aus Lastwagen, Glied und Boot in `faltbruecke::ZUEGE`. Prüfen: `--test schwimmbruecke --art NAME` (`--teil angaben` zuerst: Tragkraft, Fugen,
+Rampen, Überschneidungen), `modeltool … --pruefen` in jeder Stellung,
+die es im Spiel einnimmt: eingeklappt, ausgeklappt, jede Rampe gelegt (die Parameter stehen oben in jedem Modell, etwa `schwimmt=1`, `rampen=links`).
+
 ## Blick und Zielen (`game2_core/sicht.rs`, `src/visier.rs`)
 
 Was ein Fahrer und ein Richtschütze sehen, leitet das Spiel aus den Maßen ab; beides lässt sich nennen, wenn das nicht passt:

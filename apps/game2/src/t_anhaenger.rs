@@ -170,7 +170,7 @@ fn beobachten(s: &mut Spiel, n: u32, r: &mut Ruhe, mut e: impl FnMut(&Spiel, u32
 // ---- the tests
 
 fn daten(c: &mut Ctx) -> Result<(), String> {
-    for b in Bauart::alle()?.iter().filter(|b| b.gezogen.is_some()) {
+    for b in Bauart::alle()?.iter().filter(|b| b.gezogen.is_some() && !b.antriebslos()) {
         let n = b.art.name();
         let z = b.gezogen.as_ref().ok_or("gezogen")?;
         c.check(z.knick > 30.0 * GRAD && z.knick < 90.0 * GRAD && (z.last > 0.0 || z.tragbar()) && z.last < 0.3, || format!("{n}: Knick {:.0} Grad, Stützlast {:.2}", z.knick / GRAD, z.last));

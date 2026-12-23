@@ -201,6 +201,8 @@ pub enum Nutzen {
     /// an observation head's mast, the head on it (mast.rs)
     Mast,
     Kopf,
+    /// a floating bridge's: floats, ramps, the crane that lays them, bolts, jets (schwimmbruecke.rs)
+    Ponton,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -405,6 +407,10 @@ pub struct Bauart {
     pub ladeflaeche: Option<crate::drohnenkiste::Ladeflaeche>,
     /// (wasser.rs) how deep it wades, what swims of it
     pub wasser: crate::wasser::Angaben,
+    /// (schwimmbruecke.rs) a link of a floating bridge
+    pub ponton: Option<crate::schwimmbruecke::Angaben>,
+    /// it carries a link of a floating bridge (faltbruecke.rs)
+    pub ladegestell: Option<crate::faltbruecke::Ladegestell>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -486,7 +492,12 @@ fn jetteile(j: &Wert) -> Result<crate::jet::Jetteile, String> {
 impl Bauart {
     /// a trailer that carries (a bed with sides that fold down) instead of a gun
     pub fn lastanhaenger(&self) -> bool {
-        self.gezogen.is_some() && self.w.waffen.is_empty()
+        self.gezogen.is_some() && self.w.waffen.is_empty() && self.ponton.is_none()
+    }
+
+    /// a link of a floating bridge without an engine: nobody sits in it, a lorry carries it, a boat pushes it
+    pub fn antriebslos(&self) -> bool {
+        self.gezogen.is_some() && self.ponton.is_some()
     }
 
     /// the bed loads are held on: a trailer's, a lorry's
@@ -729,6 +740,7 @@ impl Bauart {
                 "auffahrt" => Nutzen::Auffahrt,
                 "mast" => Nutzen::Mast,
                 "kopf" => Nutzen::Kopf,
+                "ponton" => Nutzen::Ponton,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -841,6 +853,8 @@ impl Bauart {
         let gabel = d.get("GABEL").map(|g| Gabel::lesen(g, &gelenke)).transpose()?;
         let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
         let wasser = crate::wasser::Angaben::lesen(&d, kette, gezogen.is_none(), w.masse)?;
+        let ponton = crate::schwimmbruecke::Angaben::lesen(&d, &gelenke)?;
+        let ladegestell = crate::faltbruecke::Ladegestell::lesen(&d)?;
         let ladeflaeche = d.get("LADEFLAECHE").map(|w| crate::drohnenkiste::Ladeflaeche::lesen(w, |n| gelenke.iter().position(|g| g.name == n))).transpose()?;
         let kran = crate::kran::Kranbau::lesen(&d, &gelenke)?;
         // (a lorry's four numbers with a tarpaulin that opens; a pickup's or a van's names are the line above alone)
@@ -934,6 +948,8 @@ impl Bauart {
                 if p.len() < 2 || p.windows(2).any(|w| w[1][0] >= w[0][0]) { Err(String::from("BRUECKE: das Profil von vorn nach hinten")) } else { Ok((0.5 * breite, p, bruecke_an?)) }
             }).transpose()?,
             wasser,
+            ponton,
+            ladegestell,
             luft,
             haut: {
                 let mut v: Vec<f64> = koerper.iter().filter(|k| k.gruppe == Gruppe::Wanne).flat_map(|k| k.platten.iter().map(|p| p.1)).collect();
@@ -951,7 +967,9 @@ impl Bauart {
         if let Some(auge) = d.get("MAST_AUGE").and_then(|v| v.zahlen::<3>()).map(v3) {
             b.mast = Some(crate::mast::Technik::aus(&b, auge)?);
         }
-        if (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
+        // (what only floats has its wheels on paper, within its hull)
+        let schwebt = b.antriebslos() || b.ponton.as_ref().is_some_and(|a| a.boot);
+        if !schwebt && (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
             return Err(format!("ROLLE_Y ist {}, BOLZEN_Y + AUF_ROLLE + ROLLE_R sind {}", b.rolle_y, b.bolzen_y + b.auf_rolle + b.rolle_r));
         }
         if kette && (b.glieder < 40 || b.glieder > 200) {

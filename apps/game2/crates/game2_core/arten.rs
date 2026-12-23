@@ -989,6 +989,20 @@ const KLEINBUS: Werte = Werte { masse: 2_000.0, vor: 45.8, zurueck: 9.0, anzug: 
 /// the boxy off-road bus: slow, all four wheels driven
 const GELAENDEBUS: Werte = Werte { masse: 1_900.0, vor: 29.2, zurueck: 7.0, anzug: 3.6, kraft: 28.0, drehzahl: [800.0, 4200.0], waffen: &[], ..JEEP };
 
+/// the amphibious bridging vehicle (schwimmbruecke.rs): four tall wheels, a boat's hull, its floats folded on top; British and German crews
+/// have the same one
+const EFA: Werte = Werte { masse: 43_000.0, vor: 19.4, zurueck: 4.0, anzug: 1.6, kraft: 13.0, drehzahl: [600.0, 2100.0], waffen: &[], ..JEEP };
+const AMPHIBIE_M3: Werte = Werte { masse: 28_000.0, vor: 22.2, zurueck: 4.5, anzug: 1.9, kraft: 11.0, drehzahl: [600.0, 2200.0], waffen: &[], ..JEEP };
+const PMM_2M: Werte = Werte { masse: 36_000.0, vor: 15.3, zurueck: 2.8, anzug: 1.9, kraft: 13.0, wenden: 0.62, waffen: &[], ..DIENST };
+
+/// the ribbon bridges (faltbruecke.rs): the lorries that carry their links, the links (no engine), the boats that push them
+const M1977_CBT: Werte = Werte { masse: 17_600.0, vor: 25.0, zurueck: 5.0, anzug: 2.4, kraft: 14.0, waffen: &[], ..LKW_HX };
+const KRAZ_PMP: Werte = Werte { waffen: &[], ..KRAZ_6322 };
+const IRB: Werte = Werte { masse: 6_350.0, ..VERSORGUNGSANHAENGER };
+const PMP: Werte = Werte { masse: 6_790.0, ..VERSORGUNGSANHAENGER };
+const M30_BEB: Werte = Werte { masse: 6_800.0, vor: 6.5, zurueck: 2.6, anzug: 1.2, kraft: 9.0, drehzahl: [700.0, 2800.0], waffen: &[], ..JEEP };
+const BMK_130: Werte = Werte { masse: 3_700.0, vor: 4.6, zurueck: 1.9, anzug: 1.0, kraft: 9.0, drehzahl: [600.0, 2000.0], waffen: &[], ..JEEP };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1132,6 +1146,15 @@ arten! {
     Kastenwagen "kastenwagen" "Kastenwagen" "In den Kastenwagen steigen" 0 KASTENWAGEN;
     Kleinbus "kleinbus" "Kleinbus" "In den Kleinbus steigen" 0 KLEINBUS;
     Gelaendebus "gelaendebus" "Geländebus" "In den Geländebus steigen" 0 GELAENDEBUS;
+    AmphibieM3 "amphibie_m3" "Amphibie M3" "In die Amphibie M3 steigen" 0 AMPHIBIE_M3;
+    Efa "efa" "EFA" "In den EFA steigen" 0 EFA;
+    Pmm2m "pmm_2m" "PMM-2M" "In den PMM-2M steigen" 1 PMM_2M;
+    M1977Cbt "m1977_cbt" "M1977 CBT" "In den M1977 CBT steigen" 0 M1977_CBT;
+    Irb "irb" "IRB" "An das Brückenglied treten" 0 IRB;
+    M30Beb "m30_beb" "M30 BEB" "In das Schubboot steigen" 0 M30_BEB;
+    KrazPmp "kraz_pmp" "KrAZ-6322 PMP" "In den KrAZ-6322 PMP steigen" 0 KRAZ_PMP;
+    Pmp "pmp" "PMP" "An das Brückenglied treten" 0 PMP;
+    Bmk130 "bmk_130" "BMK-130M" "In das Schubboot steigen" 0 BMK_130;
 }
 
 impl Art {
@@ -1158,13 +1181,23 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus")
+        self.repariert() || self.bringt_munition() || self.brueckenglied() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
     /// even as they were). The player can drive every one of them, also in the fight
     pub fn wartet(self) -> bool {
         self.jet().is_some() || self.aus_der_liste() || self.slt()
+    }
+
+    /// a link of a floating bridge, or what brings or pushes one: it stands on the river's bank, not on the park
+    pub fn brueckenglied(self) -> bool {
+        matches!(self.datei(), "amphibie_m3" | "efa" | "pmm_2m" | "m1977_cbt" | "irb" | "m30_beb" | "kraz_pmp" | "pmp" | "bmk_130")
+    }
+
+    /// a boat that pushes such links: it knows no land
+    pub fn boot(self) -> bool {
+        matches!(self.datei(), "m30_beb" | "bmk_130")
     }
 
     /// the heavy transporter: it has a place of its own (app.rs)
@@ -1190,7 +1223,7 @@ impl Art {
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
     pub fn gezogen(self) -> bool {
-        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120" | "slt_tieflader" | "stugna_p" | "akeron_mp" | "mistral_3")
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120" | "irb" | "pmp" | "slt_tieflader" | "stugna_p" | "akeron_mp" | "mistral_3")
     }
 
     pub fn repariert(self) -> bool {

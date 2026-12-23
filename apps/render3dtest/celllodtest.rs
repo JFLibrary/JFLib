@@ -302,5 +302,15 @@ fn uploads(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
     // the refusal of a size that is no class
     let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "renderer")?;
     t.ok(matches!(r.reserve_textures(100, true, 4), Err(GpuError::Invalid(_))), &format!("{level}: reserve_textures refuses 100 texels"));
+    // Renderer::trim: the room is gone from the device when it returns, not some frames later (the browser cannot wait)
+    if !cfg!(target_arch = "wasm32") {
+        for size in [256, 512] {
+            t.res(r.reserve_textures(size, true, 64), "reserve_textures")?;
+        }
+        let (room, held) = (r.texture_bytes(), dev.memory_reserved());
+        let freed = t.res(r.trim(), "trim")?;
+        let gone = held.saturating_sub(dev.memory_reserved());
+        t.ok(freed > room / 2 && gone > freed / 2, &format!("{level}: trim: {freed} of {room} bytes of arrays freed, the device holds {gone} bytes less at once"));
+    }
     Some(())
 }

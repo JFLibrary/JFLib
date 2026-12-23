@@ -84,10 +84,13 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
     // ---- what runs in, what runs out again
     let zu_tief = p.wasser.tiefe - bau.wasser.watet;
     let voll = p.wasser.rumpf.voll;
-    let je = if tot && p.wasser.tiefe > 0.3 {
+    // (a bay of a bridge and a boat lie flat in the water)
+    let flach = bau.antriebslos() || bau.ponton.as_ref().is_some_and(|a| a.boot);
+    let im_wasser = p.wasser.tiefe > if flach { 0.03 } else { 0.3 };
+    let je = if tot && im_wasser {
         0.2
     } else if schwimmt {
-        if p.wasser.tiefe > 0.3 { p.wasser.leck / max(raum, 1e-6) } else { -0.04 }
+        if im_wasser { p.wasser.leck / max(raum, 1e-6) } else { -0.04 }
     } else if zu_tief > 0.05 {
         clamp(0.05 + 0.12 * zu_tief, 0.05, 0.25)
     } else if zu_tief < -0.2 {
@@ -141,28 +144,38 @@ pub fn meiden(mut a: Auftrag, p: &Panzer) -> Auftrag {
     a
 }
 
+/// what a track or a wheel throws up whose sole is there: None: what lies on dry ground; water when it stands in it (true), nothing
+/// when it goes over the water, on a bridge or a ferry's deck (false)
+pub fn wirbelt(w: &dyn Gewaesser, sohle: Vec3) -> Option<bool> {
+    (w.tiefe(sohle.x, sohle.z) > 0.10).then(|| w.spiegel(sohle.x, sohle.z).is_some_and(|s| sohle.y < s + 0.05))
+}
+
 /// is there water too deep for it ahead or behind, within the way it needs to stop
 pub fn voraus(p: &mut Panzer, sim: &Simulation, w: &dyn Gewaesser) {
-    p.wasser.zu_tief = [false; 2];
+    p.wasser.zu_tief = zu_tief_voraus(p, sim, w);
+}
+
+/// that alone: (ahead, behind)
+pub fn zu_tief_voraus(p: &Panzer, sim: &Simulation, w: &dyn Gewaesser) -> [bool; 2] {
     if p.flug.is_some() || p.bau.wasser.schwimmt() || p.fracht.is_some() {
-        return;
+        return [false; 2];
     }
     let l = p.lage(sim);
     let v = p.tempo(sim);
     let grenze = p.bau.wasser.watet - 0.15;
-    for (k, s) in [1.0, -1.0].into_iter().enumerate() {
+    [1.0, -1.0].map(|s| {
         let nase = p.bau.mitte.z + s * p.bau.halb.z;
         let weit = 3.0 + 1.6 * max(s * v, 0.0);
-        p.wasser.zu_tief[k] = [0.5, 0.5 * weit, weit].iter().any(|d| {
+        [0.5, 0.5 * weit, weit].iter().any(|d| {
             let q = l.transform_point(Vec3::new(0.0, 0.0, nase + s * d));
-            // (over a bridge: it carries)
+            // (over a bridge: it carries, a floating one's plates too)
             w.tiefe(q.x, q.z) > grenze && {
                 let o = Vec3::new(q.x, l.pos.y + 1.2, q.z);
-                let boden = sim.world().ray_cast(o, -Vec3::Y, 8.0, &Filter::mask(crate::welt::EBENE_WELT)).map_or(f64::MIN, |(_, h)| o.y - h.t);
+                let boden = sim.world().ray_cast(o, -Vec3::Y, 8.0, &Filter::mask(crate::welt::EBENE_WELT | crate::welt::EBENE_DECK)).map_or(f64::MIN, |(_, h)| o.y - h.t);
                 w.spiegel(q.x, q.z).is_some_and(|s| s - boden > grenze)
             }
-        });
-    }
+        })
+    })
 }
 
 /// where a way from `o` along `d`, so long, goes through the surface of water deeper than a hand -> how far on, the place

@@ -1,0 +1,36 @@
+// (Munster) Was die Wracks der Schwimmbrücken gemeinsam haben (efa_wrack.jfs, pmm_2m_wrack.jfs, ...): Teile nach Namen aussuchen, Durchschüsse an den
+// Flanken, eckige Durchbrüche, was vom Reifen übrig bleibt, was der Brand aus einem Material macht.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let teil = ht.teil
+let zufall = W.zufall
+let SENG = "lkw_man_hx_angesengt"
+let ASCHE = "lkw_man_hx_asche"
+
+fn ausser(liste, namen) { return [q for q in liste if !namen.contains(q.name)] }
+fn genau(liste, namen) { return [q for q in liste if namen.contains(q.name)] }
+/// ohne die Teile "wanne NAME"
+fn ohne_wanne(liste, weg) { return ausser(liste, ["wanne ${n}" for n in weg]) }
+/// ein Durchschuss ohne den großen Rußrand; an der linken Flanke (s = -1: rechts)
+fn schuss(r, saat, name, brand = false) { return [q for q in W.durchschuss(r, saat, name, SENG, brand) if q.name != "${name} russ rand"] }
+fn loch(r, saat, s, x, y, z, name, brand = false) { return W.an_seite(schuss(r, saat, name, brand), s, x, y, z) }
+/// ein eckiger Umriss auf einer Ellipse (konvex)
+fn zacken(rx, ry, saat, n = 9) {
+  let p = []
+  for i in 0..n { let a = 360.0 * (i + zufall(saat + i, -0.38, 0.38)) / n; p.push([rx * math.cos_deg(a), ry * math.sin_deg(a)]) }
+  return p
+}
+/// Drahtringe und Asche eines verbrannten Reifens, um den Ursprung, am Boden
+fn reifen_verbrannt(r, saat) {
+  let l = []
+  for k in 0..4 { l.push(geom.torus(r * zufall(saat + k, 0.62, 0.93), 0.0055, 22, 4).scale(1, 1, zufall(saat + k + 4, 0.80, 1.0)).rotate_x(zufall(saat + k + 8, -0.05, 0.05)).rotate_z(zufall(saat + k + 31, -0.05, 0.05)).move(zufall(saat + k + 11, -0.05, 0.05), 0.0, 0)) }
+  return W.auf_boden([teil(geom.merge(l), W.STAHLB, "reifendraht")]) + [teil(pw.haufen(r * zufall(saat + 60, 0.70, 0.90), zufall(saat + 70, 0.022, 0.038), saat).move(0, 0.010, 0), ASCHE, "asche am boden")]
+}
+/// die Teile mit dem Material, das der Brand übrig lässt; brand: die Map Material -> Material, was fehlt, ist verbrannt; eigen: nach Namen
+fn verbrannt(liste, brand, eigen = {}) {
+  let l = []
+  for t in liste { let m = eigen.get(t.name, brand.get(t.mat, "")); if m != "" { l.push(teil(t.m, m, t.name)) } }
+  return l
+}

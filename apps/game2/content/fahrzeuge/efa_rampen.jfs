@@ -1,0 +1,150 @@
+// (Munster) Die Rampen des EFA: je Ende eine innere Hälfte (fluegel) mit zwei Klappen, an denen Schläuche hängen, und eine äußere (rampe), dazu das
+// Steuerpult.  Gebaut ist alles vorn und ausgeklappt im Bezug der Wanne; hinten ist es gespiegelt.  zu_...: aus dieser Lage in den Bezug des Gelenks, das
+// zusammengeklappt ruht.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("efa_masse.jfs")
+let R = import("efa_rumpf.jfs")
+let C = import("amphibie_m3_kran.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_z = wz.um_z
+let runde = wz.runde
+let seiten = W.seiten
+let flanke = W.flanke
+let rohr = W.rohr
+let walze = W.walze
+let walze_z = W.walze_z
+let links = R.links
+let TARN = R.TARN
+let GRUEN = R.GRUEN
+let SCHWARZ = R.SCHWARZ
+let STAHL = R.STAHL
+let D = R.D
+let HY = R.HY
+let HZ = R.HZ
+let GELB = "leguan_gelb_lack"
+
+// ---- die Maße: die innere Hälfte bis E, dort (unten) das Scharnier der äußeren, die bis zur Spitze reicht
+let E = M.PONTON.scharnier
+let RY = 2.000
+let SPITZE = E + M.PONTON.lang
+let KASTEN = [0.880, 2.020, 6.760, 11.690]          // der tragende Kasten in der Mitte: halbe Breite, unten, von, bis
+let PX = 2.050                                       // die Achse, um die eine Klappe mit ihrem Schlauch schwenkt
+let PY = 2.600
+let ROHR = [2.590, 1.960, 0.460, 6.860, 11.610]      // der Schlauch ausgeschwenkt: x, y, Halbmesser, von, bis
+
+fn zu_fluegel(m) { return m.move(0, -HY, -HZ).rotate_x(-180) }
+fn zu_schlauch(m) { return m.move(-PX, -PY, -HZ - 0.040).rotate_z(-90).rotate_x(-180) }
+fn zu_rampe(m) { return m.move(0, -RY, -E) }
+
+/// die innere Hälfte
+fn fluegel(fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let k = KASTEN
+  // die Fahrbahn, ihre Kanten, unter ihr flache Querrippen
+  add(kiste(-PX, D - 0.050, 6.352, PX, D - 0.0085, E - 0.026), GRUEN, "platte")
+  add(R.rippen(6.38, E - 0.06, PX - 0.070, D, fein ? 0.186 : 0.372), R.BELAG, "fahrbahn")
+  add(seiten(kiste(PX - 0.050, D - 0.012, 6.36, PX + 0.002, D + 0.002, E - 0.03).bevel(0.003, 1, "z")), STAHL, "kante")
+  let q = []
+  for i in 0..9 { let z = 6.95 + 0.585 * i; q.push(kiste(k[0] - 0.01, D - 0.112, z - 0.024, PX - 0.02, D - 0.046, z + 0.024)) }
+  q.push(kiste(PX - 0.036, D - 0.120, 6.76, PX - 0.002, D - 0.046, E - 0.03))
+  add(seiten(geom.merge(q)), GRUEN, "querrippen")
+  // der Kasten, auf seinem Boden (zusammengeklappt oben) Sicken
+  let ka = [kiste(-k[0], k[1], k[2], k[0], D - 0.046, k[3]).bevel(0.012, 1)]
+  for i in 0..5 { ka.push(kiste(-k[0] + 0.10, k[1] - 0.010, 7.35 + 0.93 * i, k[0] - 0.10, k[1] + 0.01, 7.43 + 0.93 * i)) }
+  add(geom.merge(ka), TARN, "kasten")
+  // am Ende der Wanne schräge Schilde mit Rippen (auf der Straße stehen sie vorn über der Kabine), dazwischen die Hebel
+  let s = [zy([[6.345, 2.604], [6.395, 2.604], [6.745, 1.735], [6.728, 1.700], [6.700, 1.728]], 0.500, 2.030)]
+  for i in 0..9 { let x = 0.560 + 0.178 * i; s.push(zy([[6.350, 2.604], [6.342, 2.560], [6.470, 2.250], [6.490, 2.255], [6.400, 2.604]], x - 0.028, x + 0.028)) }
+  s.push(zy([[6.390, 2.600], [6.735, 1.745], [6.90, 2.02], [6.90, 2.600]], 0.496, 0.520))
+  s.push(zy([[6.390, 2.600], [6.735, 1.745], [6.90, 2.02], [6.90, 2.600]], 0.860, 0.885))
+  add(seiten(geom.merge(s)), TARN, "schild")
+  let h = []
+  for x in [0.330, 0.095] { h.push(zy([[6.262, 2.710], [6.350, 2.710], [6.640, 2.080], [6.600, 1.950], [6.480, 1.915], [6.390, 1.980]], x - 0.026, x + 0.026)) }
+  add(seiten(geom.merge(h + [kiste(0.070, 2.10, 6.56, 0.520, 2.200, 6.78)])), GRUEN, "hebel")
+  add(seiten(geom.merge(walze(0.118, 0.128, 0.298, 2.035, 6.500, 22), walze(0.050, 0.020, 0.400, 2.035, 6.500, 14))), R.GRUEN, "hebelrollen")
+  add(R.augen(HY, HZ, [6.360, D - 0.032], 1, 1.980, 0.40), STAHL, "augen")
+  // am anderen Ende die Schwenkantriebe der äußeren Hälfte auf ihrer Achse, die Klauen für den Nachbarn
+  add(geom.merge([walze(0.092, x - 0.180, x + 0.180, RY, E, 16) for x in [-1.560, -0.600, 0.600, 1.560]] + [walze(0.104, x + d, x + d + 0.040, RY, E, 16) for x in [-1.560, -0.600, 0.600, 1.560] for d in [-0.120, 0.080]]), SCHWARZ, "schwenkantriebe")
+  add(geom.merge([zy([[E, RY - 0.100], [E - 0.080, RY - 0.110], [k[3] - 0.10, D - 0.10], [k[3] - 0.10, D - 0.046], [E - 0.030, D - 0.046], [E + 0.060, RY + 0.040]], x - 0.030, x + 0.030) for x in [-1.760, -1.360, -0.800, -0.400, 0.400, 0.800, 1.360, 1.760]]), GRUEN, "endrippen")
+  add(geom.merge([kiste(x - 0.090, D - 0.300, E - 0.062, x + 0.090, D - 0.046, E - 0.006).bevel(0.008, 1) for x in [-1.180, 1.180]]), GELB, "klauen")
+  let hy = []
+  for x in [-1.10, 1.10] { for i in 0..3 { hy.push(rohr(0.016, [[x + 0.05 * i, RY + 0.060, E - 0.020], [x + 0.05 * i, RY + 0.180, E - 0.060], [x + 0.05 * i + (x > 0 ? -0.16 : 0.16), RY + 0.22, E - 0.09], [x + 0.05 * i + (x > 0 ? -0.24 : 0.24), RY + 0.20, k[3] - 0.03]], 0.05, 6)) } }
+  add(geom.merge(hy), R.HYDRAULIK, "schlaeuche")
+  return t
+}
+
+/// eine Klappe mit ihrem Schlauch, links, ausgeschwenkt: auf der Straße ist sie die Seitenwand des Pakets
+fn schlauch(fein = true) {
+  let q = ROHR
+  let n = fein ? 32 : 18
+  let kl = [kiste(PX + 0.001, PY + 0.002, q[3] + 0.04, 2.940, D - 0.010, q[4] - 0.04).bevel(0.006, 1)]
+  let v = []
+  // Sicken, zwei Fugen, die Griffe
+  for i in 0..4 { let z = q[3] + 0.10 + 1.150 * i; kl.push(kiste(PX + 0.060, D - 0.016, z, 2.900, D - 0.004, z + 1.060).bevel(0.005, 1)) }
+  for i in 0..8 { let z = q[3] + 0.36 + 0.575 * i; v.push(wz.griff(0.110, 0.034, 0.007).rotate_y(90).move(2.360, D - 0.006, z)) }
+  for z in [q[3] + 0.60, q[3] + 1.75, q[3] + 2.90, q[4] - 0.75] { v.push(kiste(2.840, D - 0.008, z - 0.035, 2.930, D + 0.008, z + 0.035).bevel(0.004, 1)) }
+  for i in 0..6 { v.push(walze_z(0.015, q[3] + 0.20 + 0.84 * i, q[3] + 0.42 + 0.84 * i, PX + 0.004, PY + 0.010, 8)) }
+  let bz = [q[3] + 0.42, q[3] + 1.70, q[4] - 1.76, q[4] - 0.48]
+  return [teil(R.schlauch(q[2], q[3], q[4], q[0], q[1], n), R.SCHLAUCH, "schlauch"),
+    teil(geom.merge([R.band(q[2], z, q[0], q[1], 0.056, 0.007, n) for z in bz]), R.NAHT, "naht"),
+    teil(geom.merge(kl), TARN, "klappe"),
+    teil(geom.merge(v), STAHL, "beschlag"),
+    teil(geom.merge(kiste(q[0] - 0.200, 2.360, q[3] + 0.42, q[0] + 0.200, PY + 0.004, q[4] - 0.42).bevel(0.008, 1, "z"), geom.merge([geom.extrude([[2.100, 2.580], [2.100, PY + 0.004], [2.900, PY + 0.004], [2.900, 2.560], [2.780, 2.450], [2.400, 2.450]], 0.020).move(0, 0, q[3] + 0.60 + 0.90 * i) for i in 0..5])), GRUEN, "steg")]
+}
+
+/// die äußere Hälfte: ein Keil, an der Spitze ein Blech, das sich auf das Ufer legt
+fn rampe(fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let a = E + 0.034
+  let b = R.BAHN - 0.050
+  add(geom.merge(kiste(-b, D - 0.050, a, b, D - 0.0085, SPITZE - 0.200), zy([[SPITZE - 0.210, D - 0.0085], [SPITZE - 0.210, D - 0.110], [SPITZE - 0.010, D - 0.090], [SPITZE, D - 0.070], [SPITZE - 0.010, D - 0.055]], -b, b)), GRUEN, "platte")
+  add(R.rippen(a + 0.02, SPITZE - 0.215, b - 0.070, D, fein ? 0.186 : 0.372), R.BELAG, "fahrbahn")
+  add(seiten(kiste(b - 0.062, D - 0.012, a + 0.01, b - 0.022, D + 0.0015, SPITZE - 0.23)), GELB, "striche")
+  // der Kasten in der Mitte läuft zur Spitze aus; außen niedrige Wangen, dazwischen Rippen
+  add(zy([[E + 0.105, D - 0.046], [E + 0.105, RY + 0.045], [15.500, 2.300], [SPITZE - 0.240, D - 0.120], [SPITZE - 0.240, D - 0.046]], -0.870, 0.870).bevel(0.010, 1), TARN, "kasten")
+  let w = [zy([[a + 0.01, D - 0.046], [a + 0.01, D - 0.270], [15.300, D - 0.270], [SPITZE - 0.220, D - 0.110], [SPITZE - 0.220, D - 0.046]], b - 0.060, b)]
+  for i in 0..9 { let z = a + 0.24 + 0.560 * i; w.push(kiste(0.860, D - 0.110, z - 0.022, b - 0.05, D - 0.046, z + 0.022)) }
+  add(seiten(geom.merge(w)), TARN, "wangen")
+  // die Laschen auf der Achse
+  add(geom.merge([zy([[E - 0.060, RY - 0.070], [E + 0.070, RY - 0.075], [E + 0.150, RY + 0.10], [E + 0.150, D - 0.046], [E + 0.060, D - 0.046], [E - 0.070, RY + 0.060]], x - 0.028, x + 0.028) for x in [-1.690, -1.430, -0.735, -0.465, 0.465, 0.735, 1.430, 1.690]]), GRUEN, "laschen")
+  let h = []
+  for z in [13.10, 15.90] { for x in [-0.560, 0.560] { h.push(geom.lathe([[0.034, -0.012], [0.056, -0.012], [0.056, 0.0010], [0.034, 0.0010], [0.034, -0.012]], fein ? 14 : 8, 30).move(x, D, z)) } }
+  add(geom.merge(h), STAHL, "oesen")
+  return t
+}
+
+/// das Steuerpult, aufgerichtet, sein Fuß im Ursprung: zwei Beine, der Kasten mit Rad und Hebeln, das Geländer davor
+fn stand() {
+  let g = []
+  for x in [-0.230, 0.230] { g.push(wz.rohr_durch(0.020, [[x, 0.0, 0.0], [x, 1.060, 0.0]], 10)); g.push(kiste(x - 0.045, -0.030, -0.045, x + 0.045, 0.030, 0.045).bevel(0.008, 1)) }
+  g.push(rohr(0.018, [[-0.230, 0.420, 0.0], [-0.230, 0.420, -0.010], [0.230, 0.420, -0.010], [0.230, 0.420, 0.0]], 0.01, 8))
+  let schraeg = fn(m) { return m.rotate_x(-28).move(0, 0.940, -0.120) }
+  let u = []
+  let z = []
+  for x in [-0.190, 0.190] { u.push(schraeg(geom.lathe([[0, 0.0], [0.034, 0.0], [0.034, 0.012], [0.028, 0.014], [0, 0.010]], 14, 30).move(x, 0.036, -0.070))); z.push(schraeg(kiste(x - 0.002, 0.047, -0.070, x + 0.002, 0.050, -0.046))) }
+  let l = []
+  for x in [-0.215, -0.165, 0.165, 0.215] { l.push(schraeg(geom.merge(geom.cylinder(0.006, 0.085, 6).move(x, 0.030, 0.050), geom.sphere(0.015, 10, 6).move(x, 0.114, 0.050)))) }
+  l.push(schraeg(geom.merge(geom.torus(0.085, 0.009, 20, 7).move(0, 0.080, 0), geom.cylinder(0.014, 0.060, 10).move(0, 0.030, 0), geom.box(0.160, 0.007, 0.015).move(0, 0.082, 0), geom.box(0.015, 0.007, 0.160).move(0, 0.082, 0))))
+  return [teil(geom.merge(g), GRUEN, "beine"), teil(schraeg(kiste(-0.260, -0.060, -0.140, 0.260, 0.034, 0.140).bevel(0.012, 1)), GRUEN, "pult"),
+    teil(geom.merge(u + l), SCHWARZ, "uhren"), teil(geom.merge(z), R.WEISS, "zeiger"),
+    teil(rohr(0.014, [[0.0, 0.900, -0.10], [0.0, 0.600, -0.06], [0.05, 0.200, 0.02], [0.10, 0.020, 0.03]], 0.08, 7), R.HYDRAULIK, "leitung")]
+}
+
+fn gelenk(name) {
+  let als = fn(liste, f) { return [teil(f(p.m), p.mat, "gelenk ${name} ${p.name}") for p in liste] }
+  let hinten = name.ends_with(" h") || name.starts_with("schlauch h")
+  let z = fn(m) { return hinten ? m.mirror("z") : m }
+  if name.starts_with("fluegel") { return als(fluegel(), fn(m) { return z(zu_fluegel(m)) }) }
+  if name.starts_with("schlauch") { return als(schlauch(), fn(m) { return links(z(zu_schlauch(m)), name.ends_with("l") ? 1 : -1) }) }
+  if name.starts_with("rampe") { return als(rampe(), fn(m) { return z(zu_rampe(m)) }) }
+  if name == "stand" { return als(stand(), fn(m) { return m.rotate_x(90) }) }
+  return als(C.strahl(), fn(m) { return m })
+}

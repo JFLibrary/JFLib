@@ -35,6 +35,8 @@ pub struct Ziel {
     pub tempo: Vec3,
     /// its turret still sits on it
     pub turm_da: bool,
+    /// its floats are out (schwimmbruecke.rs: other bodies stand for it than folded)
+    pub offen: bool,
     pub wrack: bool,
     /// it stands about with nobody in it, no crew goes for it (the E-3A on its place)
     pub geparkt: bool,
@@ -92,13 +94,14 @@ impl Ziel {
 
     fn durchgaenge(&self, o: Vec3, d: Vec3) -> Vec<Eintritt> {
         let mut v = Vec::new();
+        let gefaltet = self.bau.ponton.as_ref().map_or(0, |a| a.gefaltet);
         for g in [Gruppe::Wanne, Gruppe::Turm, Gruppe::Rohr] {
             if g != Gruppe::Wanne && !self.turm_da {
                 continue;
             }
             let i = self.iso(g);
             let (lo, ld) = (i.inverse_transform_point(o), i.rot.inverse_rotate(d));
-            for (k, b) in self.bau.koerper.iter().enumerate().filter(|(_, b)| b.gruppe == g) {
+            for (k, b) in self.bau.koerper.iter().enumerate().filter(|(k, b)| b.gruppe == g && (gefaltet == 0 || (*k < gefaltet) != self.offen)) {
                 if let Some(x) = b.strahl(lo, ld) {
                     v.push(Eintritt { koerper: k, gruppe: g, d: x });
                 }

@@ -187,6 +187,8 @@ pub struct Gefecht {
     /// (tieflader.rs) the rope of a tractor's winches; the trains that stand coupled from the beginning: tractor, low-loader
     pub winde: Option<crate::tieflader::Winde>,
     pub paare: Vec<(usize, usize)>,
+    /// floating bridges: who hangs on whom, what the computer's crews build (schwimmbruecke.rs)
+    pub schwimm: crate::schwimmbruecke::Verband,
     /// pallets, boxes, drums (ladung.rs)
     pub ladung: crate::ladung::Ladung,
     /// clearing lines on their way, the practice mines (raeumschnur.rs, minen.rs)
@@ -295,6 +297,7 @@ impl Gefecht {
             bruecken: Vec::new(),
             winde: None,
             paare: Vec::new(),
+            schwimm: Default::default(),
             ladung: crate::ladung::Ladung::default(),
             raeumen: Default::default(),
             ansage: None,
@@ -334,6 +337,7 @@ impl Gefecht {
         self.panzer.push(Panzer::neu(sim, dinge, &self.bau[art.nr()], nr, steht.0, steht.1));
         self.ki.push(Ki::neu(nr));
         self.faellt.push(0.0);
+        self.aufladen(sim);
     }
 
     /// the last one put up fights for this side
@@ -376,7 +380,9 @@ impl Gefecht {
             let (art, a, b) = self.aufstellung[i];
             let (mut ort, gier) = if kampf { b } else { a };
             // (onto the street, wherever its height is)
-            if let Some((_, h)) = sim.world().ray_cast(ort + Vec3::new(0.0, 14.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 40.0, &Filter::mask(EBENE_WELT)) {
+            // (a boat lies on the water)
+            let boot = self.bau[art.nr()].ponton.as_ref().is_some_and(|a| a.boot);
+            if let Some((_, h)) = sim.world().ray_cast(ort + Vec3::new(0.0, 14.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 40.0, &Filter::mask(EBENE_WELT)).filter(|_| !boot) {
                 ort.y = h.point.y + 0.02;
             }
             // (a helicopter begins the fight in the air: on the ground it would be a target)
@@ -420,6 +426,7 @@ impl Gefecht {
                 *w = g.ruhe;
             }
         }
+        self.schwimm_neu(sim);
         self.meldung = None;
         self.sieger = None;
     }
@@ -500,6 +507,7 @@ impl Gefecht {
         self.abwerfen(sim, spieler, laute);
         if let Some(b) = spieler {
             self.noch_nicht(b);
+            self.schwimm_tasten(sim, b);
         }
         let ziele = self.ziele(sim);
         self.nebeln(sim, &ziele);
@@ -519,8 +527,15 @@ impl Gefecht {
                 continue;
             }
             if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
+            // (brueckenbau.rs) a bridge vehicle's crew on its way; the player in it watches
+            let bau = self.falt_auftrag(sim, i).or_else(|| self.bau_auftrag(sim, i));
+            let gefahren = ich.zip(bau).map(|(b, a)| Befehl { vor: a.vor, seite: a.seite, bremse: a.bremse, ..*b });
+            let ich = gefahren.as_ref().or(ich);
+            let will = ich.map(|b| (b.vor, b.seite, b.quer)).or(bau.map(|a| (a.vor, a.seite, false))).unwrap_or_default();
+            self.schwimm_will(i, will.0, will.1, will.2);
             let auftrag = match ich {
                 Some(_) => None,
+                None if bau.is_some() => bau,
                 // ((military wave 2) the target that flies over the range, whether the crews are awake or not)
                 None if self.zielflug.as_ref().is_some_and(|z| z.panzer == i) && !self.panzer[i].zerstoert() => {
                     let geschosse = &self.geschosse;
@@ -535,7 +550,8 @@ impl Gefecht {
                 None => None,
             };
             // (waten.rs) no crew drives into water too deep for it
-            let auftrag = auftrag.map(|a| crate::waten::meiden(a, &self.panzer[i]));
+            // (those that build a bridge know how far in they may go)
+            let auftrag = if bau.is_some() { auftrag } else { auftrag.map(|a| crate::waten::meiden(a, &self.panzer[i])) };
             let hand = match (ich, &auftrag) {
                 (Some(b), _) => Hand::Spieler(b),
                 (None, Some(a)) => Hand::Besatzung(a),
@@ -610,6 +626,7 @@ impl Gefecht {
         self.kuppeln(sim);
         self.laden(sim, spieler.is_some());
         self.legen(sim);
+        self.schwimmen(sim, laute);
         self.schnur_tick(sim, laute);
         self.minen_tick(sim, laute);
         if self.uhr.is_multiple_of(60) {
@@ -653,6 +670,10 @@ impl Gefecht {
             return;
         }
         let p = &self.panzer[i];
+        if p.ponton.is_some() {
+            // (its own keys: schwimmbruecke.rs)
+            return;
+        }
         let l = p.lage(sim);
         if let Some(o) = p.bau.seil {
             if self.seil.take().is_some() {
@@ -1378,6 +1399,7 @@ impl Gefecht {
             let ich = drin && i == self.mein;
             p.nach_schritt(sim, dinge, ich, ich || self.an);
         }
+        self.glied_zeigt_laster(dinge);
         self.mannschaften(sim);
         for p in &mut self.panzer {
             p.frachtboden(sim);

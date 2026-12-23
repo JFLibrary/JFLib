@@ -171,14 +171,16 @@ fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     lauf(s, 90, &Eingabe::default());
     let g = s.gefecht.as_ref().ok_or("aufstellung")?;
     c.check(g.panzer.len() >= Art::ALLE.len(), || format!("es stehen {} von {} da", g.panzer.len(), Art::ALLE.len()));
-    for (i, p) in g.panzer.iter().enumerate() {
+    // (a bay of a ribbon bridge lies on its lorry: t_faltbruecke.rs)
+    let steht = |p: &game2_core::panzer::Panzer| !p.bau.antriebslos();
+    for (i, p) in g.panzer.iter().enumerate().filter(|x| steht(x.1)) {
         let l = p.lage(&s.sim);
         let n = p.bau.art.name();
         let soll = g.aufstellung[i].1 .0;
         let hof = soll.x >= HOF[0] && soll.z >= HOF[1];
         let ab = (l.pos - Vec3::new(soll.x, if hof { LAGER_Y } else { l.pos.y }, soll.z)).length();
         c.check(ab < 0.25, || format!("{n} steht {ab:.2} m neben seinem Platz"));
-        for q in &g.panzer[..i] {
+        for q in g.panzer[..i].iter().filter(|q| steht(q)) {
             let d = (q.lage(&s.sim).pos - l.pos).length();
             c.check(d > 6.0, || format!("{n} und {} stehen {d:.1} m auseinander", q.bau.art.name()));
         }
@@ -453,7 +455,8 @@ fn versorgen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 fn wechseln(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = spiel(g)?;
     lauf(&mut s, 60, &Eingabe::default());
-    let n = s.gefecht.as_ref().map_or(0, |g| g.panzer.len());
+    // (nobody sits in a bay of a ribbon bridge)
+    let n = s.gefecht.as_ref().map_or(0, |g| g.panzer.iter().filter(|p| !p.bau.antriebslos()).count());
     let mein = |s: &Spiel| s.gefecht.as_ref().map_or(0, |g| g.mein);
     let mut da = Vec::new();
     for _ in 0..n {
@@ -517,7 +520,7 @@ fn fahrt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         }
         out(&format!("  fahrt: {} Hänge\n", strecken.len()));
     }
-    let arten: Vec<Art> = Art::ALLE.into_iter().filter(|a| !a.fliegt() && a.jet().is_none() && !a.gezogen()).filter(|a| nur.as_deref().is_none_or(|n| n.split(',').any(|n| n == a.datei()))).collect();
+    let arten: Vec<Art> = Art::ALLE.into_iter().filter(|a| !a.fliegt() && a.jet().is_none() && !a.gezogen() && !a.boot()).filter(|a| nur.as_deref().is_none_or(|n| n.split(',').any(|n| n == a.datei()))).collect();
     // (in the suite every vehicle on a sandy way and across the land, and the Boxer with its four front tyres flat, its hull low,
     // on every way: there it stopped before the internal edges went (physics' manifold.rs); `--fahrt NAME,..` drives those on all)
     let mut laeufe: Vec<(Art, usize, u16)> = Vec::new();
@@ -912,7 +915,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 pub fn bilder(dir: &str) -> i32 {
     // (the jet's are in their own file)
-    crate::t_mast_bilder::bilder(dir).or_else(|| crate::t_schiessbahn_bilder::bilder(dir)).or_else(|| crate::t_drohnen_bilder::bilder(dir)).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_fluss_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
+    crate::t_mast_bilder::bilder(dir).or_else(|| crate::t_schiessbahn_bilder::bilder(dir)).or_else(|| crate::t_drohnen_bilder::bilder(dir)).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_schwimmbruecke_bilder::bilder(dir)).or_else(|| crate::t_faltbruecke_bilder::bilder(dir)).or_else(|| crate::t_fluss_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
 }
 
 pub fn uebrige(dir: &str) -> i32 {

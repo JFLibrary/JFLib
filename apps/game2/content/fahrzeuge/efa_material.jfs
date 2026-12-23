@@ -1,0 +1,13 @@
+// (Munster) Die Materialien nur des EFA: der französische Dreifarbtarn (wie am VBCI, für seine großen Flächen gröber), das Gummi der Schläuche, der
+// Belag der Rampen; angebrannt und verkohlt für die Wracks.  Lack, Glas, Sitze und Reifen: lkw_man_hx_material.jfs, das Übrige: panzer_material.jfs.
+let _defs = [
+  ["efa_tarn", {texture: "camo_nato", color: "#565e3e", color2: "#66513a", tile: 3.4, wear: 0.42, seed: 521}],
+  ["efa_gruen_lack", {texture: "armor_paint", color: "#565e3e", tile: 2.0, wear: 0.34, seed: 522}],
+  ["efa_schlauch", {texture: "plaster", color: "#303031", tile: 1.5, wear: 0.22, seed: 523}],          // die Schläuche, prall
+  ["efa_naht", {color: "#232322", roughness: 0.85}],                                                       // ihre Nähte und Gurte
+  ["efa_belag", {texture: "armor_paint", color: "#6a6a4c", tile: 1.4, wear: 0.74, seed: 524}],           // die Fahrbahn: grün, von Ketten blank
+  ["efa_verkohlt_tarn", {texture: "burnt", color: "#464a33", color2: "#54412e", tile: 2.8, wear: 0.78, seed: 525}],
+  ["efa_schlauch_verbrannt", {texture: "burnt", color: "#2a2724", color2: "#4b4036", tile: 0.8, wear: 0.60, seed: 526}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

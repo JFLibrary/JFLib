@@ -459,7 +459,7 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" | "stormer_hvm" | "m_shorad" | "serval_mistral" | "mistral_3" => Zeichen::Flugabwehr,
         "spike_lr2" | "kornet_em" | "stugna_p" | "akeron_mp" => Zeichen::Panzerabwehr,
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" | "caesar" | "2s22_bohdana" => Zeichen::Artillerie,
-        "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" => Zeichen::Pionier,
+        "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20" | "keiler" | "amphibie_m3" | "efa" | "pmm_2m" | "m1977_cbt" | "irb" | "m30_beb" | "kraz_pmp" | "pmp" | "bmk_130" => Zeichen::Pionier,
         "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" | "brem_1" => Zeichen::Bergung,
         "lkw_man_hx" | "stapler" | "versorgungsanhaenger" | "man_sv" | "kamaz_5350" | "fmtv_m1083" | "gbc_180" | "kraz_6322" | "kranwagen" | "kran_mittel" | "kran_leicht" | "slt_mammut" | "slt_tieflader" | "pickup_doppel" | "pickup_einzel" | "pickup_schwer" | "kastenwagen" | "kleinbus" | "gelaendebus" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,

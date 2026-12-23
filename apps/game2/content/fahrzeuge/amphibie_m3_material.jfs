@@ -1,0 +1,15 @@
+// (Munster) Die Materialien nur der Amphibie M3; ihr Anstrich ist der des Lkw der HX-Reihe (lkw_man_hx_material.jfs), Aluminium und Hydraulik die des
+// Leguan (brueckenleger_leguan_material.jfs), das Übrige: panzer_material.jfs.
+let _defs = [
+  ["m3_fahrbahn", {texture: "armor_paint", color: "#535a45", tile: 1.3, wear: 0.78, seed: 501}],          // Fahrbahn und Rampen: grün, von Ketten blank
+  ["m3_deck", {texture: "armor_paint", color: "#474f3a", tile: 1.8, wear: 0.62, seed: 502}],              // die Decks: betreten, stumpf
+  ["m3_boden_nass", {texture: "armor_paint", color: "#3c4234", tile: 1.8, wear: 0.80, seed: 503}],        // die Böden unter Wasser: Algen, Schleifspuren
+  ["m3_weiss", {texture: "paint", color: "#d6d5cb", tile: 0.5, wear: 0.35, seed: 504}],                   // Warntafeln, Tiefgangsmarken
+  ["m3_rot", {texture: "paint", color: "#a4261d", tile: 0.5, wear: 0.35, seed: 505}],
+  ["m3_plane", {texture: "linen", color: "#5f5d45", tile: 0.4, wear: 0.45, count: 80, seed: 506}],        // die Bezüge über Kran und Steuerstand
+  ["m3_seil", {texture: "linen", color: "#8d8468", tile: 0.12, wear: 0.4, count: 40, seed: 507}],         // Tauwerk
+  ["m3_gruenes_licht", {color: "#2f8f4e", roughness: 0.25}],
+  ["m3_rotes_licht", {color: "#b3221c", roughness: 0.25}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

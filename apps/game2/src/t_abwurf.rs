@@ -248,7 +248,7 @@ fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.is_empty()), || format!("{}: {} fällt, obwohl es zu groß ist", art.name(), w.name()));
         c.check(gesagt(&s, "Zu groß zum Abwerfen: Es streift das Heck. Landen und ausladen."), || format!("{}, {}: {:?}", art.name(), w.name(), s.meldung));
     }
-    c.check((n > 0) == matches!(art, Art::C5 | Art::Il76 | Art::C160 | Art::C130J), || format!("{}: {n} Arten sind zu groß zum Abwerfen", art.name()));
+    c.check((n > 0) == matches!(art, Art::A400M | Art::C5 | Art::Il76 | Art::C160 | Art::C130J), || format!("{}: {n} Arten sind zu groß zum Abwerfen", art.name()));
     Ok(())
 }
 

@@ -1,0 +1,25 @@
+// (Munster) Bleche und innere Teile des EFA (PANZER.md), in Millimetern.  Der Rumpf ist ein geschweißtes Boot, ungepanzert; die Schläuche sind Gummi, die
+// Pakete auf dem Rücken dünnes Blech.  Die Körper beschreiben ihn zusammengeklappt; ausgeklappt deckt der Rumpf allein.
+let KOERPER = [
+  // ---- der Rumpf: das Boot bis zum Deck, vorn unter der Kabine
+  {gruppe: "wanne", art: "zy", von: -1.300, bis: 1.300, punkte: [[-6.140, 1.150], [-5.350, 0.760], [4.440, 0.760], [4.440, 2.640], [-6.140, 2.640]],
+   platten: ["Heckboden", "Unterseite", "Kabine", "Deck", "Heck"], dicke: [8, 8, 4, 8, 8], seite: 8, seitenname: "Bordwand"},
+  // ---- die Kabine
+  {gruppe: "wanne", art: "zy", von: -1.800, bis: 1.800, punkte: [[4.440, 0.860], [5.550, 0.860], [6.260, 1.500], [6.220, 2.640], [4.440, 2.640]],
+   platten: ["Kabinenboden", "Bugschild", "Frontscheibe", "Kabinendach", "Kabine"], dicke: [6, 8, 12, 8, 4], seite: 6, seitenname: "Kabine"},
+  // ---- die Schläuche
+  {gruppe: "wanne", art: "zy", von: 1.360, bis: 2.760, punkte: [[-6.050, 1.300], [-5.700, 1.000], [4.000, 1.000], [4.350, 1.300], [4.350, 2.100], [4.000, 2.400], [-5.700, 2.400], [-6.050, 2.100]],
+   platten: ["Schlauch", "Schlauch", "Schlauch", "Schlauch", "Schlauch", "Schlauch", "Schlauch", "Schlauch"], dicke: [2, 2, 2, 2, 2, 2, 2, 2], seite: 2, seitenname: "Schlauch"},
+  {gruppe: "wanne", art: "zy", von: -2.760, bis: -1.360, punkte: [[-6.050, 1.300], [-5.700, 1.000], [4.000, 1.000], [4.350, 1.300], [4.350, 2.100], [4.000, 2.400], [-5.700, 2.400], [-6.050, 2.100]],
+   platten: ["Schlauch", "Schlauch", "Schlauch", "Schlauch", "Schlauch", "Schlauch", "Schlauch", "Schlauch"], dicke: [2, 2, 2, 2, 2, 2, 2, 2], seite: 2, seitenname: "Schlauch"},
+  // ---- die gefalteten Rampen, vorn und hinten
+  {gruppe: "wanne", art: "zy", von: -2.050, bis: 2.050, punkte: [[0.780, 2.680], [6.280, 2.680], [5.950, 3.600], [5.600, 3.980], [0.780, 3.980]],
+   platten: ["Rampe", "Rampe", "Rampe", "Rampe", "Rampe"], dicke: [6, 6, 6, 6, 6], seite: 5, seitenname: "Rampe"},
+  {gruppe: "wanne", art: "zy", von: -2.050, bis: 2.050, punkte: [[-6.280, 2.680], [-0.780, 2.680], [-0.780, 3.980], [-5.600, 3.980], [-5.950, 3.600]],
+   platten: ["Rampe", "Rampe", "Rampe", "Rampe", "Rampe"], dicke: [6, 6, 6, 6, 6], seite: 5, seitenname: "Rampe"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.600, 1.050, 2.600], hi: [0.600, 2.100, 4.200]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.400, 0.900, -0.500], hi: [0.400, 1.500, 0.700]},
+  {name: "tank", gruppe: "wanne", lo: [-1.200, 1.100, -5.300], hi: [1.200, 1.900, -4.400]},
+]

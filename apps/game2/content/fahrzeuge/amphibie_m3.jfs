@@ -1,0 +1,112 @@
+// (Munster) Die Schwimmschnellbrücke Amphibie M3: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf,
+// lenkung); dazu
+//   schwimmt=1                 beide Schwimmkörper ausgeklappt (gelenk_schwimmer_l, _r gehen vor)
+//   rampen=links | rechts      ausgeklappt, die Rampe dieser Seite und die mittlere auf das Ufer gelegt, der Hubboden an ihrer Stelle; neigung=GRAD
+//   besatzung=1, 2             die Figur des Spiels auf dem Platz des Fahrers, des Kommandanten
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let lm = import("lkw_man_hx_material.jfs")
+let bm = import("brueckenleger_leguan_material.jfs")
+let em = import("amphibie_m3_material.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("amphibie_m3_masse.jfs")
+let ru = import("amphibie_m3_rumpf.jfs")
+let ka = import("amphibie_m3_kabine.jfs")
+let sw = import("amphibie_m3_schwimmer.jfs")
+let kr = import("amphibie_m3_kran.jfs")
+let fw = import("amphibie_m3_fahrwerk.jfs")
+let wr = import("amphibie_m3_wrack.jfs")
+
+mat.all()
+pm.all()
+lm.all()
+bm.all()
+em.all()
+
+let rampen = params.get("rampen", "nein")
+let schwimmt = int(params.get("schwimmt", 0)) == 1 || rampen != "nein"
+
+fn wanne() { return ka.teile() + ru.teile() }
+fn gelenk(n) {
+  if n == "tuer l" { return ka.gelenk(1) }
+  if n == "tuer r" { return ka.gelenk(-1) }
+  if n == "pultdeckel" { return ru.pultdeckel() }
+  if ["kran", "ausleger", "auszug 1", "auszug 2", "haken", "strahl v", "strahl h"].contains(n) { return kr.gelenk(n) }
+  if n == "rampe m" && rampen != "nein" || n == "rampe l" && rampen == "links" || n == "rampe r" && rampen == "rechts" { return [] }
+  return sw.gelenk(n)
+}
+fn stellung(g) {
+  if schwimmt && g.name.starts_with("schwimmer") { return 180.0 }
+  if rampen != "nein" && g.name == "hubboden" { return g.bis }
+  return nil
+}
+
+// was mit Absicht ineinander steckt oder sich berührt: die Auszüge auf ihren Gleitstücken, das Gehänge am Bolzen, der verladene Ausleger zwischen den
+// Schwimmkörpern, der Riegel in seiner Tasche
+model.allow("gelenk ausleger *", "gelenk auszug 2 *", 0.004)
+model.allow("gelenk auszug 1 *", "gelenk haken *", 0.004)
+
+let T = {wanne: wanne, antenne: fw.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Amphibie M3", {antrieb: "rad", stellung: stellung})
+if rampen != "nein" {
+  let w = float(params.get("neigung", 6.0))
+  let i = 0
+  for z in [1.190, -1.190] {
+    for p in sw.rampe() { let m = sw.ausgelegt(p.m, z, w); model.add(rampen == "links" ? m : m.mirror("x"), p.mat, "ausgelegte rampe ${i} ${p.name}") }
+    model.allow("ausgelegte rampe ${i} *", "ausgelegte rampe ${i} *")
+    i += 1
+  }
+  // (ihre Haken greifen in die Kante der Wanne)
+  model.allow("ausgelegte rampe * beschlag", "wanne *", 0.03)
+  model.exempt("ausgelegte rampe *", ["free_end", "hidden", "coincident", "open"])
+}
+// bild=NAME,NAME: nur diese Bilder
+let bild = params.get("bild", "")
+if bild == "" { bau.kameras(M, 13.0) }
+let kam = fn(n, a, z, fov) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("flanke", [28.0, 2.1, -0.2], [0.0, 1.9, -0.2], 27)
+kam("flanke_r", [-28.0, 2.1, -0.2], [0.0, 1.9, -0.2], 27)
+kam("schraeg_v", [7.6, 2.4, 14.2], [0.0, 1.8, 1.2], 42)
+kam("schraeg_h", [-7.2, 2.6, -14.4], [0.0, 1.8, -1.4], 42)
+kam("front", [1.6, 1.8, 13.2], [0.0, 1.9, 6.0], 34)
+kam("bug", [3.6, 1.9, 10.2], [0.3, 1.8, 5.6], 42)
+kam("heck", [2.9, 2.6, -11.2], [0.0, 2.1, -6.6], 42)
+kam("heck_nah", [-2.6, 2.9, -9.2], [-0.3, 2.0, -6.4], 42)
+kam("stand", [1.5, 4.2, -8.4], [0.0, 2.0, -5.9], 42)
+kam("flanke_nah", [5.6, 1.9, 2.4], [1.2, 1.9, 0.4], 46)
+kam("flanke_vorn", [5.2, 2.1, 6.6], [1.2, 1.9, 4.4], 46)
+kam("flanke_hinten", [5.2, 2.1, -2.6], [1.2, 1.9, -5.0], 46)
+kam("tuer", [4.4, 2.3, 6.4], [1.2, 2.1, 5.2], 42)
+kam("innen", [0.10, 2.52, 4.95], [0.60, 2.02, 6.0], 84)
+kam("innen_h", [0.0, 2.60, 5.95], [0.2, 2.0, 4.9], 84)
+kam("oben", [6.0, 9.5, 8.0], [0.0, 2.2, 0.0], 46)
+kam("oben_h", [-6.5, 7.5, -9.0], [0.0, 2.2, -0.5], 46)
+kam("deck", [3.6, 5.6, 5.4], [0.2, 2.2, 1.2], 50)
+kam("kran", [3.2, 4.4, 7.4], [0.0, 3.0, 4.2], 44)
+kam("arm", [3.9, 3.1, 5.9], [1.9, 2.0, 4.4], 40)
+kam("arm_h", [4.2, 3.4, -6.6], [1.8, 2.0, -4.9], 42)
+kam("rampe", [12.0, 2.2, 7.0], [5.0, 1.5, 0.0], 44)
+kam("rampe_oben", [9.0, 8.0, 9.0], [3.5, 1.5, 0.0], 48)
+kam("unten", [5.0, 0.30, 8.0], [0.0, 1.0, 2.0], 50)
+kam("unten_h", [4.6, 0.25, -9.0], [0.0, 1.0, -3.5], 50)
+kam("rad", [4.0, 0.9, 5.4], [1.2, 0.75, 3.5], 42)
+kam("auge5", [5.6, 1.7, 9.2], [0.0, 1.9, 3.6], 62)
+kam("wrack_l", [12.5, 4.6, 8.0], [0.5, 1.6, 0.6], 50)
+kam("wrack_r", [-11.5, 5.2, -9.0], [-0.5, 1.6, -0.6], 50)
+kam("wrack_v", [6.5, 3.4, 13.0], [0.0, 1.8, 4.0], 46)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 65)
+model.budget(900000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1, 2), wie das Spiel sie setzt (szene.rs, sitzen).  Nur für die Bilder
+let platz = int(params.get("besatzung", 0))
+if platz > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[platz - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz", [p[0] + (p[0] > 0 ? 2.0 : -2.0), p[1] + 0.60, p[2] + 0.55], [p[0], p[1] + 0.15, p[2] + 0.25], 40, 1600, 1000)
+}

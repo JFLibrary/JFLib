@@ -90,6 +90,7 @@ pub mod beschuss;
 pub mod flug;
 pub mod flugplatz;
 pub mod jet;
+pub mod faltbruecke;
 pub mod fracht;
 pub mod ladung;
 pub mod kran;
@@ -143,6 +144,9 @@ pub mod raeumbahn;
 pub mod raeumschnur;
 /// (Munster) the low-loader: its deck, its ramps, what is tied down on it, its winches
 pub mod tieflader;
+// (Munster, water) floating bridges: the links, the computer's crews that build them
+pub mod schwimmbruecke;
+pub mod brueckenbau;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

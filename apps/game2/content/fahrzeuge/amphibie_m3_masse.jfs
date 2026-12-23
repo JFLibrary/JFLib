@@ -1,0 +1,121 @@
+// (Munster) Die Maße der Schwimmschnellbrücke Amphibie M3 (Deutschland und Großbritannien; 4x4, zwei Achsen, beide gelenkt; auf dem Rücken zwei
+// Schwimmkörper, die um die Oberkanten der Wanne zur Seite klappen, drei Rampen und ein Kran, der sie legt): was PANZER.md und FAHRZEUG.md verlangen,
+// dazu PONTON (FAHRZEUG.md) und ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug:
+// Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen den Achsen (13,0 m lang, 3,35 m breit, 3,94 m hoch; ausgeklappt 6,56 m breit).
+let NAME = "Amphibie M3"
+let ANTRIEB = "rad"
+
+// ---- zwei Achsen, beide angetrieben und gelenkt: der Drehpunkt liegt in der Mitte
+let ACHSEN_Z = [3.420, -3.420]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.750
+let ROLLE_Y = 0.750
+let AUS = 0.14
+let EIN = 0.13
+let SPUR = 1.380
+let SPUR_JE = [1.380, 1.380]
+let REIFEN = 0.500
+let KETTENBREITE = 0.500
+let LENKEN = [1.0, -1.0]
+let EINSCHLAG = 20
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet
+let DACH = 2.850
+let TURM_X = 0
+let TURM_Z = 5.300
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[1.500, 2.330, -6.600]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt.  schwimmer: um die Oberkante der Wanne nach außen; rampe l, r liegen auf ihnen (zusammengeklappt auf dem Kopf), rampe m in der
+// Wanne auf dem hubboden, der an ihre Stelle steigt, wenn der Kran sie geholt hat.  Der Kran: drehen, heben, zweimal ausziehen, das Gehänge am
+// Kopf (in Ruhe in der Linie des Auslegers).  strahl: die zwei Wasserstrahlantriebe unter dem Boden.  riegel: links außen, er greift in den Nachbarn
+let GELENKE = [
+  {name: "schwimmer l", an: "wanne", ort: [1.675, 2.360, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 14, nutzen: "ponton"},
+  {name: "schwimmer r", an: "wanne", ort: [-1.675, 2.360, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 14, nutzen: "ponton"},
+  {name: "rampe l", an: "schwimmer l", ort: [-0.810, 0.020, 0.0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.300, ruhe: 0, tempo: 0.4, nutzen: "ponton"},
+  {name: "rampe r", an: "schwimmer r", ort: [0.810, 0.020, 0.0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.300, ruhe: 0, tempo: 0.4, nutzen: "ponton"},
+  {name: "hubboden", an: "wanne", ort: [0.0, 1.990, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.350, ruhe: 0, tempo: 0.20, nutzen: "ponton"},
+  {name: "rampe m", an: "hubboden", ort: [0.0, 0.350, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.300, ruhe: 0, tempo: 0.4, nutzen: "ponton"},
+  {name: "kran", an: "wanne", ort: [0.0, 2.330, 4.500], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 40, nutzen: "ponton"},
+  {name: "ausleger", an: "kran", ort: [0.0, 1.440, 0.0], achse: [1, 0, 0], art: "dreh", von: -20, bis: 70, ruhe: 0, tempo: 18, nutzen: "ponton"},
+  {name: "auszug 1", an: "ausleger", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.900, ruhe: 0, tempo: 1.2, nutzen: "ponton"},
+  {name: "auszug 2", an: "auszug 1", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.900, ruhe: 0, tempo: 1.2, nutzen: "ponton"},
+  {name: "haken", an: "auszug 2", ort: [0.0, 0.0, -4.450], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 160, ruhe: 0, tempo: 90, nutzen: "ponton"},
+  {name: "strahl v", an: "wanne", ort: [0.0, 0.900, 1.600], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 90, nutzen: "ponton"},
+  {name: "strahl h", an: "wanne", ort: [0.0, 0.900, -1.900], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 90, nutzen: "ponton"},
+  {name: "riegel", an: "schwimmer l", ort: [-1.605, 0.850, 0.0], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.150, ruhe: 0, tempo: 0.15, nutzen: "ponton"},
+  {name: "pultdeckel", an: "wanne", ort: [0.0, 2.320, -5.590], achse: [1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 70, nutzen: "ponton"},
+  {name: "tuer l", an: "wanne", ort: [1.668, 1.800, 5.650], achse: [0, -1, 0], art: "dreh", von: 0, bis: 75, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.668, 1.800, 5.650], achse: [0, 1, 0], art: "dreh", von: 0, bis: 75, ruhe: 0, tempo: 90, nutzen: "tuer"},
+]
+
+// ---- die Hüfte des Fahrers (links) und des Kommandanten (rechts); der Boden 0,44 m darunter; das Auge des Fahrers durch seine Frontscheibe
+let INSASSEN = [[1.000, 1.800, 5.080, 0], [-1.000, 1.800, 5.080, 0]]
+let SEHSCHLITZ = [1.000, 2.580, 5.240]
+
+// ---- womit sie zusammenstößt: die Wanne mit allem, was zusammengeklappt auf ihr liegt
+let WANNE_MITTE = [0.0, 2.420, -0.200]
+let WANNE_HALB = [1.660, 1.500, 6.480]
+
+// ---- das Wasser: die Wanne trägt sie schon eingeklappt; zwei Wasserstrahlantriebe
+let WASSER = {
+  watet: 1.300,
+  rumpf: [[-1.675, 0.900, -5.000, 1.675, 2.330, 5.500, 0.94], [-1.675, 1.500, -6.700, 1.675, 2.330, -5.000, 0.90], [-1.600, 1.500, 5.500, 1.600, 2.330, 6.250, 0.70]],
+  antrieb: "strahl",
+  tempo: [3.900, 1.700],
+}
+
+// ---- ein Glied einer schwimmenden Brücke (FAHRZEUG.md, "Schwimmbrücken"): die Fahrbahn läuft quer über das Fahrzeug, gekoppelt liegt es Seite an Seite
+let PONTON = {
+  bauart: "m3",
+  quer: 1,
+  gleich: 1,
+  teilung: 6.570,
+  hoehe: 2.340,
+  mitte: 0.0,
+  // worauf man fährt und geht: die Wanne, die Kabine mit dem Kran davor, das Heck, vorn und hinten das tiefere Deck der Schwimmkörper
+  deck: [
+    [-1.700, 2.040, -4.300, 1.700, 2.340, 4.300],
+    [-1.660, 1.900, 4.300, 1.660, 3.950, 6.300],
+    [-1.660, 1.900, -6.650, 1.660, 2.330, -4.300],
+    [1.660, 1.440, 4.300, 3.280, 1.740, 5.900], [-3.280, 1.440, 4.300, -1.660, 1.740, 5.900],
+    [1.660, 1.440, -6.350, 3.280, 1.740, -4.300], [-3.280, 1.440, -6.350, -1.660, 1.740, -4.300],
+  ],
+  deck_enden: [[[1.700, 2.040, -4.300, 3.285, 2.340, 4.300]], [[-3.285, 2.040, -4.300, -1.700, 2.340, 4.300]]],
+  schwimmer: ["schwimmer l", "schwimmer r"],
+  auf: [
+    {gelenk: "schwimmer l", kasten: [1.735, 0.780, -5.440, 3.280, 1.740, 5.400, 0.90]},
+    {gelenk: "schwimmer r", kasten: [-3.280, 0.780, -5.440, -1.735, 1.740, 5.400, 0.90]},
+  ],
+  strahlen: ["strahl v", "strahl h"],
+  riegel: [{gelenk: "riegel", ende: 0}],
+  // die Rampen: 8,6 m lang, eingehängt an der Kante der Wanne, zwei nebeneinander; die vom Schwimmkörper dieser Seite und die mittlere
+  scharnier: 1.713,
+  lang: 8.600,
+  halb: 1.980,
+  spuren: [1.190, -1.190],
+  rampen: [{gelenk: "rampe l", ende: 0, dreh: 180}, {gelenk: "rampe r", ende: 1, dreh: 180}, {gelenk: "rampe m", dreh: 0}],
+  hubboden: "hubboden",
+  kran: {gelenke: ["kran", "ausleger", "auszug 1", "auszug 2", "haken"], kurz: 4.450},
+  tempo: [2.800, 1.700, 1.500],
+  traegt: 55000,
+  umriss: [3.240, 6.350, -0.150],
+}

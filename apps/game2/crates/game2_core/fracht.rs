@@ -349,17 +349,20 @@ const LUFT_SEITE: f64 = 0.10;
 
 /// a vehicle's height, its turret included
 pub fn hoehe(b: &Bauart) -> f64 {
-    (b.mitte.y + b.halb.y).max(b.dach + b.turm_mitte.y + b.turm_halb.y)
+    // (a floating bridge's link has its folded floats on top of its hull)
+    let oben = b.koerper.iter().filter(|_| b.ponton.is_some()).map(|k| k.hi.y).fold(b.mitte.y + b.halb.y, f64::max);
+    oben.max(b.dach + b.turm_mitte.y + b.turm_halb.y)
 }
 
 impl Laderaum {
     /// does it leave in the air without scraping the open tail: its hull and its turret, each as high as it is at its aft end,
-    /// and as wide as its hull is there
+    /// and as wide as its hull is there; a floating bridge's link, long and high to its very end with its floats, never does
     pub fn faellt_frei(&self, b: &Bauart) -> bool {
         let rumpf = (b.mitte.y + b.halb.y, b.halb.z);
         let turm = (b.dach + b.turm_mitte.y + b.turm_halb.y, b.mitte.z - (b.turm_z + b.turm_mitte.z - b.turm_halb.z));
         let breit = b.halb.x + LUFT_SEITE + 0.03;
-        [rumpf, turm].into_iter().all(|(hoch, hinten)| hoch <= self.hoch_abwurf - self.abfall * hinten.max(0.0))
+        b.ponton.is_none()
+            && [rumpf, turm].into_iter().all(|(hoch, hinten)| hoch <= self.hoch_abwurf - self.abfall * hinten.max(0.0))
             && self.rumpf_abwurf.is_none_or(|[hoch, je]| rumpf.0 <= hoch - je * rumpf.1)
             && self.oeffnung.is_none_or(|[weit, enger]| breit <= weit - enger * (b.halb.z - b.mitte.z))
     }
@@ -390,7 +393,8 @@ impl Laderaum {
     }
 
     pub fn passt(&self, b: &Bauart) -> bool {
-        b.luft.is_none() && !b.sattel && (self.gespann || b.gezogen.is_none()) && self.grund(b, 0.0).is_none()
+        // (what cannot drive in by itself: a bay of a floating bridge, a boat)
+        b.luft.is_none() && !b.antriebslos() && !b.art.boot() && !b.sattel && (self.gespann || b.gezogen.is_none()) && self.grund(b, 0.0).is_none()
     }
 
     /// where on its axis one is inside or on a ramp; where the camera stays low
@@ -498,7 +502,8 @@ impl Panzer {
 
 impl Gefecht {
     pub(crate) fn zugang(&self, sim: &Simulation, i: usize) -> bool {
-        self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].tief.is_some() || self.panzer[k].ladebereit(sim)) && !self.schirme.haelt(self.panzer[i].koerper)
+        // (nobody sits in a bay of a floating bridge)
+        !self.panzer[i].bau.antriebslos() && self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].tief.is_some() || self.panzer[k].ladebereit(sim)) && !self.schirme.haelt(self.panzer[i].koerper)
     }
 
     /// Whether a vehicle can be tied down where it is: a lorry and what it pulls only together, a forklift without anything on its forks.
@@ -560,6 +565,10 @@ impl Gefecht {
         let anderer = self.gespann(self.mein);
         for i in 0..self.panzer.len() {
             let Some((k, _)) = self.panzer[i].fracht.filter(|f| self.panzer[f.0].tief.is_none()) else { continue };
+            if self.panzer[k].bau.ladegestell.is_some() {
+                // (faltbruecke.rs: it stays on its lorry, whatever becomes of that)
+                continue;
+            }
             if self.panzer[k].zerstoert() || (drin && (self.mein == i || anderer == Some(i)) && self.zugang(sim, i)) {
                 self.panzer[k].zuladung -= self.panzer[i].gewicht();
                 let p = &mut self.panzer[i];

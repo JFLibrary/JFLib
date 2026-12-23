@@ -202,6 +202,12 @@ mod t_schiessbahn;
 mod t_schiessbahn_bilder;
 mod t_nebel;
 mod t_fluss;
+mod t_faltbruecke;
+mod t_schwimmbruecke;
+mod t_faltbruecke_bilder;
+mod t_schwimmbruecke_bilder;
+mod ponton_hud;
+mod ponton_spuren;
 mod t_panzer;
 mod t_fahrwerk;
 mod t_fernglas;
@@ -292,7 +298,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
@@ -304,6 +310,7 @@ pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("jet", include_str!("../tests/check_jet.uis"), &["jet"]),
     ("abwurf", include_str!("../tests/check_abwurf.uis"), &["abwurf", "lasten"]),
     ("radar", include_str!("../tests/check_radar.uis"), &["kabine", "aufklaerung", "awacs", "luftlage", "fluss"]),
+    ("bruecken", include_str!("../tests/check_bruecken.uis"), &["schwimmbruecke"]),
 ];
 
 /// `--teil NAME` of one group alone: only that one of its pieces (with --check it names a part of all the groups, TEILE)
@@ -399,6 +406,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             // (2026-12-22) the smoke hides as it looks
             "nebel" => t_nebel::run(&mut c),
             "fluss" => t_fluss::run(&mut c),
+            "schwimmbruecke" => t_schwimmbruecke::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

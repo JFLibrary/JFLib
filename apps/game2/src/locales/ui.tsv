@@ -2274,6 +2274,12 @@ Die Drohne ist noch in der Luft.	The drone is still in the air.
 Die Kiste ist leer. Im Regal tauschen Sie sie gegen eine volle.	The box is empty. Change it for a full one at the shelf.
 Getauscht: In der Kiste liegt wieder eine Drohne.	Changed: there is a drone in the box again.
 Leere Kiste gegen eine volle tauschen	Change the empty box for a full one
+Amphibie M3	M3 amphibious rig
+In die Amphibie M3 steigen	Get into the M3 rig
+EFA	EFA
+In den EFA steigen	Get into the EFA
+PMM-2M	PMM-2M
+In den PMM-2M steigen	Get into the PMM-2M
 Der Motor ist abgesoffen.	The engine is drowned.
 Wasser dringt ein: zurück ans Ufer!	Water is coming in: back to the bank!
 Das Fahrzeug sinkt: Du bist ausgestiegen.	The vehicle is sinking: you got out.
@@ -2282,3 +2288,120 @@ Am Fluss: Rampen ins Wasser, daneben der Testgraben	At the river: ramps into the
 Testgraben	Test ditch
 Furt {} m	Ford {} m
 tief: {} m	deep: {} m
+Brücke bauen lassen	have the bridge built
+Brücke abbauen lassen	have the bridge taken down
+selbst: über die Rampe ins Wasser	yourself: down the ramp into the water
+selbst fahren	drive yourself
+fahren, drehen	drive, turn
+Schwimmkörper	floats
+Schwimmkörper ausklappen	fold the floats out
+koppeln	couple
+koppeln, lösen	couple, let go
+Rampen heben	raise the ramps
+Rampen ans Ufer legen	lay the ramps on the bank
+Zum Koppeln noch {} m heran	To couple: {} m closer
+Zum Koppeln gerade legen: {} Grad schief	To couple lie straight: {} degrees askew
+Ein Glied	One link
+Glied {} von {}	Link {} of {}
+Fahrbahn {} m über dem Wasser	Roadway {} m above the water
+Wasser läuft über das Deck!	Water runs over the deck!
+Die Besatzung fährt zur Rampe	The crew drives to the ramp
+Die Besatzung fährt ins Wasser	The crew drives into the water
+Die Besatzung wartet auf das Glied davor	The crew waits for the link before it
+Die Besatzung legt das Glied an	The crew brings the link alongside
+Die Besatzung fährt zurück zur Rampe	The crew goes back to the ramp
+Die Besatzung fährt zum Abstellplatz	The crew drives to its parking place
+Die Besatzung macht weiter.	The crew carries on.
+Du steuerst selbst. 1: Die Besatzung macht weiter.	You are steering. 1: the crew carries on.
+Dafür stehen zu wenige Brückenfahrzeuge am Ufer.	There are too few bridging vehicles on the bank for that.
+Der Bug muss in dieselbe Richtung zeigen.	The bow has to point the same way.
+Die Brücke ist abgebaut.	The bridge is taken down.
+Die Brücke liegt schon.	The bridge is in place already.
+Die Brücke wird abgebaut.	The bridge is being taken down.
+Die Brücke wird schon abgebaut.	The bridge is being taken down already.
+Die Brücke wird schon gebaut.	The bridge is being built already.
+Die Brückenfahrzeuge fahren los.	The bridging vehicles set off.
+Die Glieder finden nicht zueinander: neu ansetzen.	The links do not meet: try again.
+Die Glieder ziehen sich heran …	The links draw together …
+Die Rampen heben sich …	The ramps rise …
+Die Rampen werden eingeholt …	The ramps are being taken in …
+Die Rampen werden gelegt …	The ramps are being laid …
+Die Schwimmkörper klappen aus …	The floats fold out …
+Die Schwimmkörper klappen ein …	The floats fold in …
+Die Schwimmkörper klappen erst im Wasser aus.	The floats only fold out in the water.
+Ein Glied ist verloren: Die Besatzungen brechen ab.	A link is lost: the crews break off.
+Ein Glied sinkt: Die Brücke hat eine Lücke.	A link is sinking: the bridge has a gap.
+Erst das Deck räumen.	Clear the deck first.
+Erst die Fahrbahn räumen.	Clear the roadway first.
+Erst die Rampen einholen (T).	Take in the ramps first (T).
+Erst die Rampen einholen und das Deck räumen.	Take in the ramps and clear the deck first.
+Erst die Rampen räumen.	Clear the ramps first.
+Erst die Schwimmkörper ausklappen.	Fold the floats out first.
+Erst ins Wasser fahren und die Schwimmkörper ausklappen.	Drive into the water and fold the floats out first.
+Erst lösen, dann einklappen.	Let go first, then fold in.
+Erst wird die alte Brücke abgebaut.	The old bridge is taken down first.
+Gekoppelt.	Coupled.
+Gerade daneben legen, dann V.	Lie straight beside it, then V.
+Hier fließt kein Fluss.	There is no river here.
+Hier ist nichts zum Koppeln.	There is nothing to couple here.
+Hier liegt keine Brücke der Pioniere.	The engineers have no bridge here.
+Näher ans Ufer: die Rampen finden keinen festen Boden.	Closer to the bank: the ramps find no firm ground.
+Näher heran, dann V.	Closer, then V.
+Fähre bauen lassen	have a ferry built
+Fähre abbauen lassen	have the ferry taken apart
+Die Besatzung baut die Fähre	The crew is building the ferry
+Die Besatzung baut die Fähre ab	The crew is taking the ferry apart
+Glied abladen	launch the link
+Glied aufladen	load the link
+Glied ab- und aufladen	launch and load the link
+Glied fassen	take hold of the link
+Glied fassen, lösen	take hold of a link, let go
+Rückwärts weiter ins Wasser	Further back into the water
+selbst: rückwärts die Rampe hinunter	yourself: backwards down the ramp
+Mit dem Heck noch {} m heran	Bring the tail {} m closer
+Die Winde zieht das Glied herauf …	The winch pulls the link up …
+In den M1977 CBT steigen	Get into the M1977 CBT
+In den KrAZ-6322 PMP steigen	Get into the KrAZ-6322 PMP
+In das Schubboot steigen	Get into the push boat
+An das Brückenglied treten	Step up to the bridge link
+An der Rampe arbeitet schon eine andere Besatzung.	Another crew is already working at the ramp.
+Dafür fehlen beladene Lastwagen in ihrer Reihe oder das Boot.	That takes loaded lorries in their row and the boat.
+Das Boot hat das Glied.	The boat has the link.
+Das Boot ist los.	The boat is free.
+Das Boot legt sich an …	The boat comes alongside …
+Das Glied faltet sich, dann zieht die Winde es herauf …	The link folds, then the winch pulls it up …
+Das Glied gleitet ins Wasser …	The link slides into the water …
+Das Glied liegt fest auf dem Lastwagen.	The link is secured on the lorry.
+Das Glied schwimmt und klappt auf.	The link floats and unfolds.
+Die Fähre ist abgebaut.	The ferry has been taken apart.
+Die Fähre liegt an der Rampe bereit.	The ferry lies ready at the ramp.
+Die Fähre liegt schon bereit.	The ferry already lies ready.
+Die Fähre wird abgebaut.	The ferry is being taken apart.
+Die Fähre wird schon abgebaut.	The ferry is already being taken apart.
+Die Fähre wird schon gebaut.	The ferry is already being built.
+Die Glieder klappen von selbst auf; ein Lastwagen nimmt sie wieder auf (B).	The links unfold by themselves; a lorry takes them up again (B).
+Die Lastwagen fahren los, das Boot macht mit.	The lorries set off, the boat joins in.
+Dieses Glied schwimmt nicht mehr.	This link will not float any more.
+Ein Fahrzeug steht den Brückenlastwagen im Weg.	A vehicle is in the bridge lorries' way.
+Ein Teil der Fähre ist verloren: Die Besatzungen brechen ab.	Part of the ferry is lost: the crews give up.
+Erst das Deck der Fähre räumen.	Clear the ferry's deck first.
+Erst das Glied lösen.	Uncouple the link first.
+Erst ein Glied fassen (V).	Take hold of a link first (V).
+Erst wird die Fähre abgebaut.	First the ferry is taken apart.
+Erst wird die Fähre fertig gebaut.	First the ferry is finished.
+Gerade mit dem Heck davor stellen.	Line the tail up straight with it.
+Hier ist kein Glied zum Aufladen: mit dem Heck davor fahren.	No link to load here: bring the tail up to one.
+Hier ist kein Glied: mit dem Bug an die Seite eines Glieds fahren.	No link here: bring the bow up to the side of one.
+Hier liegt keine Fähre der Pioniere.	The engineers have no ferry here.
+Mit dem Bug gerade auf die Seite des Glieds, dann V.	Bow straight onto the side of the link, then V.
+Näher mit dem Heck heran.	Bring the tail closer.
+Rückwärts weiter ins Wasser: hinter dem Heck ist es noch zu flach.	Further back into the water: it is still too shallow behind the tail.
+Vor der Rampe liegt noch etwas: erst das Wasser dort frei machen.	Something lies before the ramp: clear the water there first.
+Zu weit weg: neu ansetzen.	Too far off: line up again.
+Zum Abladen erst anhalten.	Stop first to launch it.
+M1977 CBT	M1977 CBT
+IRB	IRB
+M30 BEB	M30 BEB
+KrAZ-6322 PMP	KrAZ-6322 PMP
+PMP	PMP
+BMK-130M	BMK-130M

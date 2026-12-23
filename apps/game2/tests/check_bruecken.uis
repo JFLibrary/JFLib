@@ -1,0 +1,7 @@
+#!args --check --teil bruecken
+#!timeout 900
+#!independent
+# game2 --check, the part "bruecken" (main.rs TEILE), in the console -- the training area's floating bridges: the links' data, into the water and
+# out, coupling, the ferries, whole bridges built and taken down by the computer's crews, a battle tank over them, hits, the ribbon bridges'
+# lorries and boats.  Without the baked training area too: it is arithmetic alone.
+# Groups: schwimmbruecke

@@ -1,0 +1,211 @@
+// (Munster) Die zwei Pontons der PMM-2M, die Rampen an ihrer Außenkante mit den Spitzen, die Bleche, die sich in die leeren Mulden heben.  Gebaut ist
+// alles ausgeklappt und links im Bezug der Wanne; rechts ist es gespiegelt.  zu_...: aus dieser Lage in den Bezug des Gelenks, das zusammengeklappt ruht
+// (der Ponton liegt dann auf dem Kopf, die Rampe in ihrer Mulde, die Spitze darauf gefaltet).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("pmm_2m_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let runde = wz.runde
+let rohr = W.rohr
+let walze_z = W.walze_z
+
+let LACK = "pmm_lack"
+let RAHMEN = "pmm_dunkel_lack"
+let DECK = "pmm_deck"
+let SPUR = "pmm_spur"
+let BODEN = "pmm_boden"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let SCHWARZ = "lkw_man_hx_schwarz_lack"
+let WEISS = "m3_weiss"
+let ROT = "m3_rot"
+
+// ---- die Maße, ausgeklappt links
+let D = M.PONTON.hoehe
+let XI = 1.690                 // die Innenwand, die Außenwand
+let XA = 4.945
+let UNTEN = 1.120
+let LANG = {l: [-5.840, 4.040], r: [-4.190, 5.690]}          // die beiden sind gleich, aber versetzt
+let MITTE = M.PONTON.mitte
+let BAHN = [MITTE - 2.060, MITTE + 2.060]
+let SPUREN = [MITTE + 1.250, MITTE - 1.250]                   // die Mitte jeder Spur (z); ihre halbe Breite
+let SB = 0.810
+let MULDE = [1.900, 1.610, 0.825]                             // die Mulde einer Spur: innen, Boden, halbe Breite
+let RX = M.PONTON.scharnier - 0.005                           // die Achse der Rampe; die ihrer Spitze
+let RY = 1.7875
+let SX = RX + 2.965
+let SY = 1.785
+let ENDE = M.PONTON.scharnier + M.PONTON.lang
+let ORT_L = M.GELENKE[1].ort
+let ORT_R = M.GELENKE[0].ort
+let BOECKE = {l: [-5.100, -3.300, 2.200, 3.500], r: [-3.500, 2.300, 4.700]}          // wo die Scharniere sitzen: z
+
+fn an_seite(m, s) { return s == "l" ? m : m.mirror("x") }
+fn zu_ponton(m, s) { return s == "l" ? m.move(-ORT_L[0], -ORT_L[1], 0).rotate_z(180) : m.mirror("x").move(-ORT_R[0], -ORT_R[1], 0).rotate_z(180) }
+fn zu_rampe(m, s) { return an_seite(m.move(-RX, -RY, 0), s) }
+fn zu_spitze(m, s) { return an_seite(m.move(-SX, -SY, 0).rotate_z(180), s) }
+
+/// Stäbe entlang z, quer zur Fahrt über die Brücke: von x0 bis x1 im Schritt, oben auf y
+fn staebe(x0, x1, z0, z1, y, schritt = 0.170, h = 0.012, b = 0.034) {
+  let l = []
+  let n = int((x1 - x0 - b) / schritt)
+  let a = (x1 - x0 - b - n * schritt) / 2
+  for i in 0..n + 1 { l.push(kiste(x0 + a + schritt * i, y - h, z0, x0 + a + schritt * i + b, y, z1)) }
+  return geom.merge(l)
+}
+/// ein runder Deckel auf einem Deck (y), flach
+fn deckel(r, x, y, z, n = 26) { return geom.lathe([[0, -0.004], [r, -0.004], [r, 0.005], [r - 0.012, 0.009], [r - 0.050, 0.009], [r - 0.060, 0.004], [0, 0.004]], n, 30).move(x, y, z) }
+
+/// der Körper: die Enden unten schräg, außen unten eine Kante; oben die zwei Mulden der Rampen, innen Kerben für die Scharniere
+fn koerper(s, weg = []) {
+  let q = LANG[s]
+  let k = zy([[q[0], D - 0.012], [q[0], 1.620], [q[0] + 0.750, UNTEN], [q[1] - 0.750, UNTEN], [q[1], 1.620], [q[1], D - 0.012]], XI, XA)
+  let l = []
+  for z in SPUREN { l.push(kiste(MULDE[0], MULDE[1], z - MULDE[2], 5.2, 2.2, z + MULDE[2])) }
+  if s == "l" { for z in BOECKE.l { l.push(kiste(1.5, 1.865, z - 0.190, 1.745, 2.0, z + 0.190)) } }
+  return geom.difference([geom.intersection(k, geom.extrude([[1.0, 1.0], [XA - 0.140, 1.0], [XA, 1.260], [XA, 2.2], [1.0, 2.2]], 14.0))] + l + weg)
+}
+
+fn ponton(s, weg = [], fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let q = LANG[s]
+  add(koerper(s, weg), LACK, "koerper")
+  // ---- das Deck: zwischen und neben den Mulden die Spur, vorn und hinten Riffelblech in Feldern, runde Deckel
+  let sp = [staebe(XI + 0.010, MULDE[0] - 0.006, BAHN[0], BAHN[1], D, 0.090), staebe(MULDE[0] + 0.02, XA - 0.02, SPUREN[1] + MULDE[2] + 0.015, SPUREN[0] - MULDE[2] - 0.015, D)]
+  add(geom.merge(sp), SPUR, "fahrbahn")
+  let f = []
+  for g in [[q[0] + 0.050, BAHN[0] - 0.060], [BAHN[1] + 0.060, q[1] - 0.050]] {
+    let n = math.max(int((g[1] - g[0]) / 1.2 + 0.5), 1)
+    for i in 0..n { let a = g[0] + (g[1] - g[0]) * i / n; f.push(staebe(XI + 0.110, XA - 0.070, a + 0.02, g[0] + (g[1] - g[0]) * (i + 1) / n - 0.02, D - 0.004, fein ? 0.150 : 0.300, 0.009, 0.022)) }
+  }
+  add(geom.merge(f), DECK, "riffel")
+  let de = []
+  for z in [q[0] + 0.620, q[1] - 0.620] { for x in [2.450, 4.150] { de.push(deckel(0.235, x, D - 0.002, z, fein ? 26 : 14)) } }
+  add(geom.merge(de), RAHMEN, "deckel")
+  // ---- der Boden (auf der Straße liegt er oben): Kufen, Sicken, zwei Deckel, die Ablassschrauben
+  let hoch = s == "r" ? 0.045 : 0.012
+  let k = []
+  for x in [XI + 0.260, (XI + XA) / 2, XA - 0.400] { k.push(kiste(x - 0.045, UNTEN - hoch, q[0] + 0.900, x + 0.045, UNTEN + 0.004, q[1] - 0.900).bevel(math.min(0.010, hoch * 0.4), 1)) }
+  add(geom.merge(k), BODEN, "kufen")
+  let si = []
+  let n = 8
+  for i in 0..n { let z = q[0] + 1.150 + (q[1] - q[0] - 2.300) * i / (n - 1); for x in [[XI + 0.330, (XI + XA) / 2 - 0.080], [(XI + XA) / 2 + 0.080, XA - 0.470]] { si.push(kiste(x[0], UNTEN - 0.010, z - 0.040, x[1], UNTEN + 0.004, z + 0.040).bevel(0.004, 1)) } }
+  add(geom.merge(si), LACK, "bodensicken")
+  let bd = []
+  for z in [q[0] + 1.700, q[1] - 1.700] { bd.push(deckel(0.200, 2.520, 0, z, fein ? 24 : 12).mirror("y").move(0, UNTEN, 0)) }
+  add(geom.merge(bd), RAHMEN, "bodendeckel")
+  // ---- die Wände: Sicken an der Außenwand, Leisten, die Klauen, mit denen sich zwei Fahrzeuge fassen
+  let w = [kiste(XA - 0.004, D - 0.062, q[0] + 0.03, XA + 0.012, D - 0.016, SPUREN[1] - MULDE[2] - 0.050), kiste(XA - 0.004, D - 0.062, SPUREN[0] + MULDE[2] + 0.050, XA + 0.012, D - 0.016, q[1] - 0.03)]
+  for i in 0..int((q[1] - q[0] - 1.7) / 0.760) + 1 { let z = q[0] + 0.900 + 0.760 * i; w.push(kiste(XA - 0.004, 1.290, z - 0.035, XA + 0.010, 1.590, z + 0.035).bevel(0.004, 1)) }
+  for e in [0, 1] {
+    let z = q[e]
+    let r = e == 0 ? -1.0 : 1.0
+    for x in [XI + 0.50, (XI + XA) / 2, XA - 0.50] { w.push(kiste(x - 0.030, 1.640, math.min(z, z + 0.014 * r) - 0.002, x + 0.030, D - 0.070, math.max(z, z + 0.014 * r) + 0.002)) }
+  }
+  add(geom.merge(w), RAHMEN, "wandsicken")
+  let kl = []
+  for z in [-3.050, 1.900, -0.550] { kl.push(kiste(XA - 0.010, 1.360, z - 0.090, XA + 0.040, 1.560, z + 0.090).bevel(0.010, 1)) }
+  add(geom.merge(kl), STAHL, "klauen")
+  // Poller, Ösen und Griffe an den schrägen Enden; Tiefgangsmarken
+  let p = []
+  let ma = []
+  for e in [0, 1] {
+    let r = e == 0 ? 1.0 : -1.0
+    for x in [XI + 0.300, XA - 0.300] { p.push(geom.merge(geom.torus(0.055, 0.014, fein ? 16 : 10, 6).rotate_x(90).move(x, 1.735, q[e] - 0.016 * r), kiste(x - 0.050, 1.765, q[e] - 0.026, x + 0.050, 1.825, q[e] + 0.026))) }
+    for i in 0..3 { p.push(rohr(0.012, [[XA - 0.700, 1.560 - 0.140 * i, q[e] + (0.090 + 0.210 * i) * r + 0.02 * r], [XA - 0.700, 1.530 - 0.140 * i, q[e] + (0.090 + 0.210 * i) * r - 0.050 * r], [XA - 0.360, 1.530 - 0.140 * i, q[e] + (0.090 + 0.210 * i) * r - 0.050 * r], [XA - 0.360, 1.560 - 0.140 * i, q[e] + (0.090 + 0.210 * i) * r + 0.02 * r]], 0.03, fein ? 7 : 5)) }
+  }
+  for i in 0..5 { ma.push(kiste(XA - 0.002, 1.300 + 0.070 * i, q[1] - 0.560, XA + 0.0022, 1.325 + 0.070 * i, q[1] - (i % 2 == 0 ? 0.440 : 0.490))) }
+  add(geom.merge(p), STAHL, "beschlag")
+  add(geom.merge(ma), WEISS, "marken")
+  // ---- die Scharniere: links Augen in der Kante, rechts Laschen, die auf dem Deck stehen
+  let h = []
+  if s == "l" {
+    for z in BOECKE.l { h.push(geom.merge(walze_z(0.044, z - 0.105, z + 0.105, ORT_L[0], ORT_L[1], 14), kiste(ORT_L[0] + 0.005, 1.892, z - 0.105, 1.800, 1.916, z + 0.105))) }
+  } else {
+    let x = -ORT_R[0]
+    for z in BOECKE.r { h.push(geom.merge(walze_z(0.046, z - 0.105, z + 0.105, x, ORT_R[1], 14), kiste(x + 0.022, D - 0.014, z - 0.105, x + 0.058, ORT_R[1], z + 0.105), kiste(x + 0.022, D - 0.014, z - 0.135, x + 0.330, D + 0.012, z + 0.135))) }
+  }
+  add(geom.merge(h), STAHL, "scharniere")
+  // die Böcke der Rampen: Backen neben jeder Mulde
+  let b = []
+  for z in SPUREN { for r in [1, -1] { let c = z + r * (MULDE[2] + 0.028); b.push(geom.merge(walze_z(0.041, c - 0.024, c + 0.024, RX, RY, 14), kiste(XA - 0.060, RY - 0.041, c - 0.024, RX, RY + 0.041, c + 0.024))) } }
+  add(geom.merge(b), RAHMEN, "rampenboecke")
+  return t
+}
+
+/// die Rampe, ausgelegt nach links: je Spur eine Platte auf Querträgern zwischen zwei hohen Wangen, an beiden Enden Augen
+fn rampe(fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let pl = []
+  let st = []
+  let wa = []
+  let au = []
+  let w = [[RX + 0.006, RY - 0.036], [RX + 0.060, 1.672], [RX + 0.300, 1.657], [SX - 0.700, 1.657], [SX - 0.080, 1.708], [SX + 0.012, SY - 0.040], [SX + 0.038, SY - 0.010], [SX + 0.030, SY + 0.030], [SX - 0.020, 1.850], [SX - 0.034, D - 0.002], [RX + 0.050, D - 0.002], [RX + 0.012, RY + 0.060]]
+  for c in SPUREN {
+    pl.push(kiste(RX + 0.050, D - 0.034, c - SB + 0.050, SX - 0.036, D - 0.0095, c + SB - 0.050))
+    for i in 0..9 { let x = RX + 0.180 + 0.330 * i; pl.push(kiste(x - 0.022, 1.7945, c - SB + 0.050, x + 0.022, D - 0.032, c + SB - 0.050)) }
+    st.push(staebe(RX + 0.060, SX - 0.045, c - SB + 0.075, c + SB - 0.075, D, fein ? 0.160 : 0.320))
+    for r in [1, -1] {
+      wa.push(geom.extrude(w, 0.050).move(0, 0, c + r * (SB - 0.026)))
+      // Taschen außen, damit die Wangen nicht glatt sind
+      if fein { for i in 0..5 { wa.push(geom.extrude(runde(RX + 0.300 + 0.500 * i, 1.700, RX + 0.700 + 0.500 * i, 1.870, 0.03, 2), 0.006).move(0, 0, c + r * (SB + 0.0015))) } }
+    }
+    au.push(walze_z(0.030, c - SB + 0.045, c + SB - 0.045, RX, RY, 14))
+    au.push(walze_z(0.020, c - SB - 0.026, c + SB + 0.026, RX, RY, 12))
+    au.push(walze_z(0.022, c - SB - 0.004, c + SB + 0.004, SX, SY, 12))
+    for x in [-0.420, 0.420] { au.push(geom.merge(walze_z(0.044, c + x - 0.040, c + x + 0.040, RX, RY, 14), kiste(RX, 1.800, c + x - 0.040, RX + 0.070, 1.850, c + x + 0.040))) }
+  }
+  add(geom.merge(pl), RAHMEN, "platte")
+  add(geom.merge(st), SPUR, "fahrbahn")
+  add(geom.merge(wa), LACK, "wangen")
+  add(geom.merge(au), STAHL, "achsen")
+  return t
+}
+
+/// die Spitze: eine schlanke Platte, die zum Ufer hin ausläuft
+fn spitze(fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let k = []
+  let st = []
+  let au = []
+  for c in SPUREN {
+    k.push(geom.extrude([[SX + 0.050, 1.797], [SX + 0.050, D - 0.012], [ENDE - 0.130, D - 0.012], [ENDE - 0.010, D - 0.030], [ENDE, D - 0.044], [ENDE - 0.020, D - 0.056], [ENDE - 0.420, 1.845], [SX + 0.500, 1.797]], 1.470).move(0, 0, c))
+    st.push(staebe(SX + 0.060, ENDE - 0.150, c - 0.700, c + 0.700, D, fein ? 0.160 : 0.320))
+    for x in [-0.560, 0.0, 0.560] { au.push(geom.merge(walze_z(0.038, c + x - 0.050, c + x + 0.050, SX, SY, 12), geom.extrude([[SX, SY - 0.010], [SX + 0.070, 1.797], [SX + 0.070, 1.860], [SX, SY + 0.036]], 0.100).move(0, 0, c + x))) }
+    // unten flache Rippen
+    for i in 0..2 { au.push(kiste(SX + 0.560 + 0.560 * i, 1.791, c - 0.690, SX + 0.600 + 0.560 * i, 1.830, c + 0.690)) }
+  }
+  add(geom.merge(k), LACK, "platte")
+  add(geom.merge(st), SPUR, "fahrbahn")
+  add(geom.merge(au), STAHL, "augen")
+  return t
+}
+
+/// die Bleche in den Mulden, unten liegend: ist die Rampe draußen, heben sie sich bündig mit dem Deck
+fn boden(fein = true) {
+  let k = []
+  let st = []
+  for c in SPUREN {
+    k.push(kiste(MULDE[0] + 0.0015, 1.6103, c - SB + 0.006, 4.838, 1.630, c + SB - 0.006))
+    st.push(staebe(MULDE[0] + 0.030, 4.830, c - SB + 0.040, c + SB - 0.040, 1.640, fein ? 0.170 : 0.340))
+  }
+  return [teil(geom.merge(k), RAHMEN, "blech"), teil(geom.merge(st), SPUR, "fahrbahn")]
+}
+
+/// ein Gelenk in seinem Bezug
+fn gelenk(name) {
+  let s = name.ends_with(" l") ? "l" : "r"
+  let als = fn(liste, zu) { return [teil(zu(p.m), p.mat, "gelenk ${name} ${p.name}") for p in liste] }
+  if name.starts_with("ponton") { return als(ponton(s), fn(m) { return zu_ponton(m, s) }) }
+  if name.starts_with("rampe") { return als(rampe(), fn(m) { return zu_rampe(m, s) }) }
+  if name.starts_with("spitze") { return als(spitze(), fn(m) { return zu_spitze(m, s) }) }
+  return als(boden(), fn(m) { return zu_ponton(m, s) })
+}

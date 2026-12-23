@@ -1,0 +1,234 @@
+// (Munster) Die Wanne des EFA: das Boot zwischen den Schläuchen mit seinen Radhäusern, die Schläuche an ihren Klappen, die Fahrbahn auf dem Rücken, vorn
+// und hinten die Reihe der Augen, an denen die Rampen hängen, die Nischen ihrer Zylinder, das Heck.  Die Kabine: efa_kabine.jfs; die Rampen mit ihren
+// Schläuchen: efa_rampen.jfs.  Räder und Achsen sind die der Amphibie M3 (amphibie_m3_fahrwerk.jfs).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("efa_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let runde = wz.runde
+let seiten = W.seiten
+let flanke = W.flanke
+let stirn = W.stirn
+let rohr = W.rohr
+let walze = W.walze
+let walze_z = W.walze_z
+
+let TARN = "efa_tarn"
+let GRUEN = "efa_gruen_lack"
+let GUMMI = "lkw_man_hx_gummi"
+let SCHWARZ = "lkw_man_hx_schwarz_lack"
+let ORANGE = "lkw_man_hx_orange"
+let LICHT = "lkw_man_hx_licht"
+let ROTLICHT = "m3_rotes_licht"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let SCHLAUCH = "efa_schlauch"
+let NAHT = "efa_naht"
+let BELAG = "efa_belag"
+let DECK = "m3_deck"
+let HYDRAULIK = "leguan_schlauch"
+let KOLBEN = "leguan_kolben"
+let WEISS = "m3_weiss"
+let ROT = "m3_rot"
+
+fn links(m, s) { return s > 0 ? m : m.mirror("x") }
+/// vorn und hinten gleich
+fn beide_z(m) { return geom.merge(m, m.mirror("z")) }
+
+// ---- die Maße, an denen alles hängt
+let B = 1.300                  // das Boot zwischen den Schläuchen: halbe Breite
+let KB = 1.800                 // die Kabine und das Heckschott
+let D = M.PONTON.hoehe         // die Fahrbahn
+let HAUT = 2.500               // bis hier reicht der Rumpf, darauf liegt die Fahrbahn
+let BAHN = 2.050               // ihre halbe Breite
+let UNTEN = 0.760
+let KAB = 4.440                // hier beginnt die Kabine
+let HECK = -6.260
+let HY = M.GELENKE[0].ort[1]
+let HZ = M.GELENKE[0].ort[2]
+let HAUS = [0.810, 0.915, 0.560]       // das Radhaus: die Mitte über der Achse, der Halbmesser, die Innenwand
+let NISCHE = [0.400, 1.080, 5.660]     // die Nische der Zylinder vorn: halbe Breite, unten, hinten; hinten im Heckschott dieselbe, flacher
+let ROHR = [2.060, 1.700, 0.700, -6.060, 4.380]        // der Schlauch an der Wanne: x, y, Halbmesser, von, bis
+let KABINE = [[KAB, 0.860], [5.550, 0.860], [6.225, 1.420], [6.260, 1.500], [6.2187, HAUT], [KAB, HAUT]]
+
+fn _haus(z) { return um_x([[0, HAUS[2]], [HAUS[1], HAUS[2]], [HAUS[1], 1.9], [0, 1.9]], 36, 20).move(0, HAUS[0], z) }
+/// der Rumpf ohne die Ausschnitte und die weiteren
+fn haut(weg = []) {
+  let boot = zy([[KAB + 0.02, UNTEN], [-5.350, UNTEN], [-6.080, 1.150], [-6.080, HAUT], [KAB + 0.02, HAUT]], -B, B)
+  let schott = zy([[-6.060, 1.080], [HECK + 0.030, 1.080], [HECK, 1.110], [HECK, HAUT], [-6.060, HAUT]], -KB, KB)
+  let k = zy(KABINE, -KB, KB)
+  let l = [kiste(-NISCHE[0], NISCHE[1], NISCHE[2], NISCHE[0], 3.0, 7.0), kiste(-NISCHE[0], NISCHE[1], -7.0, NISCHE[0], 3.0, -5.760)]
+  for s in [1, -1] {
+    for z in M.ACHSEN_Z { l.push(links(_haus(z), s)); l.push(links(kiste(HAUS[2], 0.3, z - HAUS[1], 1.9, HAUS[0], z + HAUS[1]), s)) }
+    // unten ist die Kabine an den Seiten schräg
+    l.push(links(geom.extrude([[1.480, 0.70], [2.20, 0.70], [2.20, 1.260], [1.801, 1.260]], 3.0).move(0, 0, 5.930), s))
+    // die Tritte unter der Tür
+    for y in [0.960, 1.140] { l.push(links(kiste(1.640, y, 4.780, 2.2, y + 0.110, 5.080), s)) }
+  }
+  return geom.difference([geom.union([boot, schott, k])] + l + weg)
+}
+
+/// ein praller Schlauch entlang z, die Enden rund
+fn schlauch(r, z0, z1, x, y, n = 36) {
+  let p = []
+  let k = 0.72 * r
+  for i in 0..8 { let a = 90.0 * i / 7; p.push([r * math.sin_deg(a), z0 + k * (1.0 - math.cos_deg(a))]) }
+  for i in 0..8 { let a = 90.0 - 90.0 * i / 7; p.push([r * math.sin_deg(a), z1 - k * (1.0 - math.cos_deg(a))]) }
+  p[0][0] = 0
+  p[15][0] = 0
+  return um_z(p, n, 40).move(x, y, 0)
+}
+/// ein Band um ihn
+fn band(r, z, x, y, b = 0.060, d = 0.008, n = 36) { return um_z([[r - 0.004, z], [r + d, z + 0.006], [r + d, z + b - 0.006], [r - 0.004, z + b], [r - 0.004, z]], n, 40).move(x, y, 0) }
+
+/// die Rippen einer Fahrbahn von z0 bis z1, |x| bis b, oben auf y
+fn rippen(z0, z1, b, y, schritt = 0.186) {
+  let l = []
+  let n = int((z1 - z0 - 0.034) / schritt)
+  for i in 0..n + 1 { let z = z0 + (z1 - z0 - 0.034 - n * schritt) / 2 + schritt * i; l.push(kiste(-b, y - 0.012, z, b, y, z + 0.034)) }
+  return geom.merge(l)
+}
+
+/// eine Reihe Augen auf der Achse (y, z), entlang x: jede zweite Lücke gehört dem anderen Teil (versatz 0 oder 1); fuss: wohin sie reichen
+fn augen(y, z, fuss, versatz, b = 1.980, frei = 0.0, r = 0.050) {
+  let l = []
+  let n = 24
+  let w = 2.0 * b / n
+  for i in 0..n {
+    if i % 2 != versatz { continue }
+    let x0 = -b + w * i + 0.006
+    let x1 = x0 + w - 0.012
+    if math.abs((x0 + x1) / 2) < frei { continue }
+    l.push(geom.merge(walze(r, x0, x1, y, z, 12), zy([[z, y - r], [z, y + r * 0.96], [fuss[0], fuss[1] + 0.045], [fuss[0], fuss[1] - 0.045]], x0, x1)))
+  }
+  return geom.merge(l)
+}
+
+// ---- der Rücken
+
+fn _deck(add) {
+  add(geom.merge(kiste(-BAHN, HAUT - 0.004, HECK + 0.010, BAHN, D - 0.0085, 6.215), kiste(-BAHN, D - 0.060, HECK - 0.002, BAHN, D - 0.004, HECK + 0.020), kiste(-BAHN, D - 0.060, 6.208, BAHN, D - 0.004, 6.224)), GRUEN, "deck")
+  add(rippen(HECK + 0.03, 6.19, BAHN - 0.070, D), BELAG, "fahrbahn")
+  let k = []
+  for s in [1, -1] { k.push(links(kiste(BAHN - 0.050, D - 0.012, HECK + 0.02, BAHN + 0.004, D + 0.002, 6.20).bevel(0.003, 1, "z"), s)) }
+  add(geom.merge(k), STAHL, "kante")
+  add(geom.merge(augen(HY, HZ, [6.215, HAUT + 0.090], 0), augen(HY, -HZ, [HECK + 0.006, HAUT + 0.090], 0)), STAHL, "augen")
+}
+
+// ---- die Schläuche an der Wanne: ihre Klappe, der Steg, an dem sie hängen, die Gurte
+
+fn schlaeuche(fein = true) {
+  let q = ROHR
+  let n = fein ? 40 : 20
+  let kl = [kiste(BAHN + 0.006, D - 0.110, q[3] + 0.04, 2.740, D - 0.050, q[4] - 0.02).bevel(0.008, 1), kiste(1.300, HAUT - 0.050, q[3] + 0.04, BAHN + 0.02, HAUT + 0.02, q[4] - 0.06)]
+  let l = []
+  for i in 0..9 { let z = q[3] + 0.42 + 1.17 * i; kl.push(geom.extrude([[1.302, 2.120], [1.302, HAUT], [2.700, HAUT + 0.045], [2.700, HAUT - 0.010], [1.460, HAUT - 0.070]], 0.020).move(0, 0, z)); l.push(kiste(2.690, D - 0.098, z - 0.10, 2.752, D - 0.062, z + 0.10).bevel(0.004, 1)) }
+  // auf ihr läuft man: ein rauer Belag
+  let b = []
+  for i in 0..int((q[4] - q[3] - 0.3) / 0.230) { b.push(kiste(BAHN + 0.050, D - 0.052, q[3] + 0.16 + 0.230 * i, 2.690, D - 0.046, q[3] + 0.27 + 0.230 * i)) }
+  let bz = [q[3] + 0.560, -2.900, 0.0, 2.300, q[4] - 0.620]
+  return [teil(schlauch(q[2], q[3], q[4], q[0], q[1], n), SCHLAUCH, "schlauch"),
+    teil(geom.merge([band(q[2], z, q[0], q[1], 0.060, 0.008, n) for z in bz] + [walze_z(0.050, q[4] - 0.012, q[4] + 0.004, q[0], q[1], 12)]), NAHT, "schlauchnaht"),
+    teil(geom.merge(kl), TARN, "klappe"), teil(geom.merge(b), DECK, "klappenbelag"),
+    teil(geom.merge(l), STAHL, "klappenbeschlag"),
+    teil(geom.merge(walze_z(0.017, q[4] - 0.006, q[4] + 0.040, q[0], q[1], 8), kiste(q[0] - 0.030, q[1] - 0.008, q[4] + 0.030, q[0] + 0.030, q[1] + 0.008, q[4] + 0.046)), STAHL, "schlauchventil"),
+    teil(kiste(q[0] - 0.300, HAUT - 0.108, q[3] + 0.55, q[0] + 0.300, HAUT + 0.034, q[4] - 0.55).bevel(0.010, 1, "z"), GRUEN, "steg")]
+}
+
+// ---- vorn und hinten in der Nische: der Zylinder, der die Rampe hebt, seine Schläuche
+
+fn _zylinder(add) {
+  let z = [6.060, -6.080]
+  let ro = []
+  let ko = []
+  let hy = []
+  let bo = []
+  for i in 0..2 {
+    let s = i == 0 ? 1 : -1
+    ro.push(geom.merge(geom.lathe([[0, 1.230], [0.070, 1.230], [0.078, 1.245], [0.078, 2.080], [0.088, 2.090], [0.088, 2.150], [0.060, 2.165], [0, 2.165]], 18, 30).move(0, 0, z[i]), walze(0.055, -0.160, 0.160, 1.200, z[i], 14), kiste(-0.220, 1.074, z[i] - 0.060, -0.120, 1.260, z[i] + 0.060).bevel(0.008, 1), kiste(0.120, 1.074, z[i] - 0.060, 0.220, 1.260, z[i] + 0.060).bevel(0.008, 1)))
+    ko.push(geom.cylinder(0.045, 0.300, 14).move(0, 2.150, z[i]))
+    bo.push(walze(0.060, -0.100, 0.100, 2.480, z[i], 14))
+    // die Schläuche hängen in weiten Bögen
+    for x in [-0.300, 0.300] { hy.push(rohr(0.022, [[x * 0.22, 1.420, z[i] - 0.02 * s], [x * 0.80, 1.420, z[i] + 0.02 * s], [x, 1.600, z[i] + 0.09 * s], [x * 1.05, 2.200, z[i] + 0.09 * s], [x * 0.90, 2.440, z[i] - 0.10 * s]], 0.10, 7)) }
+  }
+  add(geom.merge(ro), SCHWARZ, "rampenzylinder")
+  add(geom.merge(ko), KOLBEN, "rampenkolben")
+  add(geom.merge(bo), GRUEN, "rampenauge")
+  add(geom.merge(hy), HYDRAULIK, "hydraulik")
+}
+
+// ---- der Boden: Kufen, die Ringe der Wasserstrahlantriebe
+
+fn _boden(add) {
+  let k = []
+  for x in [-0.480, 0.480] { k.push(zy([[-2.350, UNTEN + 0.005], [-2.250, UNTEN - 0.030], [2.250, UNTEN - 0.030], [2.350, UNTEN + 0.005]], x - 0.045, x + 0.045)) }
+  add(geom.merge(k), "m3_boden_nass", "kufen")
+  let r = []
+  for g in [9, 10] { r.push(geom.lathe([[0.330, -0.030], [0.392, -0.030], [0.400, -0.004], [0.400, 0.010], [0.330, 0.010], [0.330, -0.030]], 26, 30).move(0, UNTEN, M.GELENKE[g].ort[2])) }
+  add(geom.merge(r), STAHL, "strahlring")
+}
+
+// ---- das Heck
+
+fn _heck(add) {
+  let hin = fn(m) { return m.rotate_y(180).move(0, 0, HECK) }
+  // Lampen in ihren Kästen, Rückstrahler, die Tafeln mit schrägen Streifen
+  add(geom.merge([hin(kiste(s * 1.480 - 0.200, 1.560, -0.004, s * 1.480 + 0.200, 1.680, 0.040).bevel(0.012, 1)) for s in [1, -1]]), SCHWARZ, "heckleuchten kasten")
+  add(geom.merge([hin(kiste(s * 1.480 - 0.050, 1.580, 0.036, s * 1.480 + 0.050, 1.660, 0.052).bevel(0.006, 1)) for s in [1, -1]]), ROTLICHT, "rueckleuchten")
+  add(geom.merge([hin(kiste(s * 1.605 - 0.050, 1.580, 0.036, s * 1.605 + 0.050, 1.660, 0.052).bevel(0.006, 1)) for s in [1, -1]]), ORANGE, "blinker hinten")
+  add(geom.merge([hin(kiste(s * 1.355 - 0.050, 1.580, 0.036, s * 1.355 + 0.050, 1.660, 0.052).bevel(0.006, 1)) for s in [1, -1]]), LICHT, "rueckfahrleuchten")
+  // zwei Sicken, die Leiter rechts, Augen zum Schleppen
+  let k = []
+  for x in [0.560, 1.120, 1.720] { k.push(hin(kiste(x - 0.030, 1.720, -0.004, x + 0.030, HAUT - 0.06, 0.018).bevel(0.005, 1))) }
+  add(seiten(geom.merge(k + [hin(kiste(0.440, 1.700, -0.004, 1.780, 1.735, 0.018).bevel(0.005, 1))])), TARN, "hecksicken")
+  let l = []
+  for y in [1.250, 1.850, 2.200] { l.push(hin(rohr(0.014, [[-1.100, y, -0.01], [-1.100, y, 0.090], [-0.720, y, 0.090], [-0.720, y, -0.01]], 0.03, 8))) }
+  add(geom.merge(l), SCHWARZ, "leiter")
+  let o = []
+  for x in [-1.000, 1.000] { o.push(hin(geom.merge(kiste(x - 0.080, 1.140, -0.004, x + 0.080, 1.300, 0.022).bevel(0.006, 1), geom.torus(0.056, 0.015, 18, 7).rotate_x(90).move(x, 1.215, 0.020)))) }
+  add(geom.merge(o), STAHL, "heckoesen")
+  add(geom.merge([hin(geom.merge(kiste(-0.560, 1.020, -0.120, 0.560, 1.095, 0.030).bevel(0.008, 1), kiste(-0.110, 1.030, 0.02, 0.110, 1.060, 0.160).bevel(0.008, 1), geom.cylinder(0.022, 0.120, 12).move(0, 0.985, 0.110)))]), STAHL, "kupplung")
+  // das Endrohr, links unten
+  add(geom.difference(walze_z(0.070, HECK - 0.090, -6.05, 0.620, 1.330, 16), walze_z(0.056, HECK - 0.200, HECK + 0.03, 0.620, 1.330, 14)), "panzer_auspuff", "endrohr")
+  add(walze_z(0.055, HECK + 0.026, HECK + 0.032, 0.620, 1.330, 12), DUNKEL, "endrohr innen")
+}
+
+// ---- was man von den Flanken unter den Schläuchen sieht
+
+fn _flanken(add) {
+  let l = []
+  for z in M.ACHSEN_Z {
+    let p = []
+    for i in 0..19 { let a = 3.0 + 174.0 * i / 18.0; p.push([z + (HAUS[1] + 0.040) * math.cos_deg(a), HAUS[0] + (HAUS[1] + 0.040) * math.sin_deg(a)]) }
+    for i in 0..19 { let a = 177.0 - 174.0 * i / 18.0; p.push([z + HAUS[1] * math.cos_deg(a), HAUS[0] + HAUS[1] * math.sin_deg(a)]) }
+    l.push(flanke([p], B - 0.030, 0.042, 0.006))
+  }
+  add(seiten(geom.merge(l)), SCHWARZ, "radlauf")
+  let k = []
+  for z in [[-2.150, -0.800], [-0.650, 0.650], [0.800, 2.150], [-5.300, -4.400]] { k.push(flanke([runde(z[0], 0.880, z[1], 1.560, 0.04, 3)], B - 0.004, 0.014, 0.005)) }
+  add(seiten(geom.merge(k)), TARN, "klappen unten")
+  let v = []
+  for z in [-1.900, -1.050, -0.400, 0.400, 1.050, 1.900, -5.100, -4.600] { v.push(kiste(B + 0.006, 0.900, z - 0.022, B + 0.024, 0.960, z + 0.022).bevel(0.004, 1)) }
+  add(seiten(geom.merge(v)), STAHL, "verschluesse")
+}
+
+/// die Teile der Wanne ohne die Kabine
+fn teile(mit_schlauch = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _deck(add)
+  if mit_schlauch { for p in schlaeuche() { add(seiten(p.m), p.mat, p.name) } }
+  _zylinder(add)
+  _boden(add)
+  _heck(add)
+  _flanken(add)
+  return t
+}

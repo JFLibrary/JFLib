@@ -1,0 +1,77 @@
+// (Munster) Der Kran der Amphibie M3 hinter der Kabine: die Säule, der Ausleger mit zwei Auszügen, der verladen in der Rinne zwischen den Schwimmkörpern
+// liegt, das Gehänge für die Rampen; dazu die zwei Wasserstrahlantriebe unter dem Boden.  Jedes Gelenk in seinem Bezug (amphibie_m3_masse.jfs).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("amphibie_m3_masse.jfs")
+let R = import("amphibie_m3_rumpf.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let runde = wz.runde
+let seiten = W.seiten
+let rohr = W.rohr
+let walze = W.walze
+let GRUEN = R.GRUEN
+let SCHWARZ = R.SCHWARZ
+let STAHL = R.STAHL
+let DUNKEL = R.DUNKEL
+let GELB = "leguan_gelb_lack"
+
+/// ein Rohr aus vier Wänden, außen ± b, ± h, die Wand d, von z0 bis z1
+fn kasten(b, h, d, z0, z1) { return geom.region([[[-b, -h], [b, -h], [b, h], [-b, h]], [[-b + d, -h + d], [b - d, -h + d], [b - d, h - d], [-b + d, h - d]]], z1 - z0, {}).move(0, 0, z0) }
+
+fn saeule() {
+  return [teil(geom.merge(geom.lathe([[0, 0.000], [0.190, 0.000], [0.190, 0.050], [0.160, 0.066], [0.150, 0.090], [0.142, 0.700], [0.150, 0.940], [0.150, 1.010], [0, 1.010]], 24, 35), seiten(kiste(0.136, 0.930, -0.110, 0.166, 1.560, 0.110).bevel(0.010, 1)), kiste(-0.150, 0.930, -0.105, 0.150, 1.000, 0.105)), GRUEN, "saeule"),
+    teil(geom.merge(wz.kranz_y(14, 0.174, 0.049, 0.010, 0.010), seiten(walze(0.052, 0.160, 0.182, 1.440, 0.0, 16)), geom.torus(0.151, 0.010, 24, 6).move(0, 0.420, 0)), STAHL, "saeule bolzen"),
+    teil(geom.merge([rohr(0.013, [[0.090 + 0.030 * i, 0.055, -0.150 + 0.018 * i], [0.075 + 0.028 * i, 0.500, -0.150 + 0.016 * i], [0.080 + 0.018 * i, 1.000, -0.128], [0.090 + 0.016 * i, 1.180, -0.118]], 0.05, 6) for i in 0..3]), "leguan_schlauch", "saeule schlaeuche"),
+    teil(geom.merge(kiste(-0.090, 0.360, 0.120, 0.090, 0.640, 0.200).bevel(0.010, 1), kiste(-0.070, 0.560, 0.196, 0.070, 0.600, 0.208)), SCHWARZ, "steuerblock")]
+}
+fn ausleger() {
+  let g = [kasten(0.130, 0.150, 0.016, -4.200, 0.200), walze(0.044, -0.150, 0.150, 0.0, 0.0, 16)]
+  // außen die Verstärkungen am Lager und an der Mündung, innen die Gleitstücke
+  for z in [[-0.300, 0.170], [-4.200, -4.080], [-2.300, -2.220]] { g.push(geom.region([[[-0.1335, -0.158], [0.1335, -0.158], [0.1335, 0.158], [-0.1335, 0.158]], [[-0.129, -0.149], [0.129, -0.149], [0.129, 0.149], [-0.129, 0.149]]], z[1] - z[0], {}).move(0, 0, z[0])) }
+  g.push(geom.region([[[-0.120, -0.140], [0.120, -0.140], [0.120, 0.140], [-0.120, 0.140]], [[-0.1005, -0.1185], [0.1005, -0.1185], [0.1005, 0.1185], [-0.1005, 0.1185]]], 0.090, {}).move(0, 0, -4.195))
+  // unten der Hubzylinder, längs am Ausleger
+  let k = geom.merge(um_z([[0, -1.700], [0.046, -1.700], [0.052, -1.680], [0.052, -0.560], [0.040, -0.545], [0, -0.545]], 16, 35).move(0, -0.205, 0), kiste(-0.040, -0.215, -1.760, 0.040, -0.148, -1.660).bevel(0.006, 1), kiste(-0.040, -0.215, -0.360, 0.040, -0.148, -0.290).bevel(0.006, 1))
+  return [teil(geom.merge(g), GRUEN, "ausleger"), teil(k, SCHWARZ, "ausleger hubzylinder"), teil(um_z([[0, -0.560], [0.024, -0.560], [0.024, -0.330], [0, -0.330]], 12, 35).move(0, -0.205, 0), "leguan_kolben", "ausleger kolben"),
+    // das hintere Ende steckt mit der Winde unter seinem Bezug
+    teil(geom.merge(zy([[0.170, -0.130], [0.330, -0.110], [0.370, 0.020], [0.350, 0.170], [0.270, 0.205], [0.170, 0.205]], -0.158, 0.158).bevel(0.030, 2, "x"), kiste(-0.166, 0.020, 0.170, 0.166, 0.040, 0.372).bevel(0.008, 1)), R.PLANE, "ausleger bezug"),
+    teil(seiten(geom.merge([kiste(0.128, -0.050, -0.700 - 0.420 * i, 0.1325, 0.050, -0.640 - 0.420 * i) for i in 0..8] + [kiste(0.128, 0.128, -4.060, 0.1335, 0.146, -0.340)])), GELB, "ausleger marken"),
+    teil(seiten(geom.merge([rohr(0.010, [[0.060 + 0.022 * i, 0.156, 0.060], [0.060 + 0.022 * i, 0.166, -0.400], [0.060 + 0.022 * i, 0.166, -2.200], [0.060 + 0.022 * i, 0.158, -2.260]], 0.03, 5) for i in 0..2])), "leguan_schlauch", "ausleger leitungen")]
+}
+fn auszug_1() {
+  return [teil(geom.merge(kasten(0.100, 0.118, 0.014, -4.240, -0.400), geom.region([[[-0.128, -0.146], [0.128, -0.146], [0.128, 0.146], [-0.128, 0.146]], [[-0.0705, -0.0865], [0.0705, -0.0865], [0.0705, 0.0865], [-0.0705, 0.0865]]], 0.050, {bevel: 0.0}).move(0, 0, -4.251)), GRUEN, "auszug 1"),
+    teil(geom.region([[[-0.1135, -0.1335], [0.1135, -0.1335], [0.1135, 0.1335], [-0.1135, 0.1335]], [[-0.099, -0.117], [0.099, -0.117], [0.099, 0.117], [-0.099, 0.117]]], 0.100, {}).move(0, 0, -0.520), STAHL, "auszug 1 gleitstuecke")]
+}
+fn auszug_2() {
+  let kopf = seiten(zy([[-4.300, -0.080], [-4.430, -0.065], [-4.505, -0.030], [-4.505, 0.030], [-4.430, 0.070], [-4.300, 0.090]], 0.056, 0.074))
+  return [teil(geom.merge(kasten(0.070, 0.086, 0.012, -4.310, -0.700), kiste(-0.078, -0.094, -4.322, 0.078, 0.094, -4.300).bevel(0.004, 1), kopf), GRUEN, "auszug 2"),
+    teil(geom.merge(geom.region([[[-0.0865, -0.1045], [0.0865, -0.1045], [0.0865, 0.1045], [-0.0865, 0.1045]], [[-0.069, -0.085], [0.069, -0.085], [0.069, 0.085], [-0.069, 0.085]]], 0.100, {}).move(0, 0, -0.820), walze(0.020, -0.086, 0.086, 0.0, -4.450, 12), seiten(walze(0.032, 0.073, 0.082, 0.0, -4.450, 12))), STAHL, "auszug 2 bolzen")]
+}
+/// das Gehänge, in Ruhe in der Linie des Auslegers: Auge, Drehwirbel, Traverse, zwei Klauen
+fn haken() {
+  return [teil(geom.merge(walze(0.046, -0.052, 0.052, 0.0, 0.0, 14), kiste(-0.036, -0.030, -0.150, 0.036, 0.030, -0.020).bevel(0.006, 1), um_z([[0, -0.230], [0.050, -0.230], [0.050, -0.170], [0.038, -0.150], [0, -0.150]], 14, 35)), SCHWARZ, "auge"),
+    teil(geom.merge(kiste(-0.310, -0.034, -0.300, 0.310, 0.034, -0.226).bevel(0.008, 1), kiste(-0.034, -0.250, -0.300, 0.034, 0.250, -0.240).bevel(0.008, 1)), GELB, "traverse"),
+    teil(seiten(geom.merge(kiste(0.264, -0.028, -0.450, 0.300, 0.028, -0.290).bevel(0.005, 1), kiste(0.236, -0.026, -0.450, 0.280, 0.026, -0.420).bevel(0.005, 1))), STAHL, "klauen")]
+}
+/// ein Wasserstrahlantrieb: der Drehteller im Boden mit seiner Düse; er strahlt nach -z, also schiebt er nach vorn
+fn strahl() {
+  let g = [kiste(-0.250, -0.034, -0.215 + 0.062 * i, 0.250, -0.022, -0.200 + 0.062 * i) for i in 0..7]
+  return [teil(geom.merge(geom.lathe([[0, -0.024], [0.326, -0.024], [0.329, -0.018], [0.329, 0.004], [0, 0.004]], 26, 30), geom.difference(zy([[-0.100, -0.010], [-0.300, -0.050], [-0.300, -0.190], [-0.200, -0.190], [0.180, -0.020]], -0.150, 0.150), kiste(-0.128, -0.176, -0.40, 0.128, -0.060, -0.160))), SCHWARZ, "teller"),
+    teil(geom.merge(g + [kiste(-0.129, -0.177, -0.166, 0.129, -0.059, -0.160)]), DUNKEL, "rost")]
+}
+
+fn gelenk(name) {
+  let als = fn(liste) { return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in liste] }
+  if name == "kran" { return als(saeule()) }
+  if name == "ausleger" { return als(ausleger()) }
+  if name == "auszug 1" { return als(auszug_1()) }
+  if name == "auszug 2" { return als(auszug_2()) }
+  if name == "haken" { return als(haken()) }
+  return als(strahl())
+}
