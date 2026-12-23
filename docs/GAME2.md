@@ -6127,17 +6127,17 @@ wieder ein. Alle anderen Fahrzeuge meiden tiefes Wasser wie bisher. Im Gefecht m
 der Modellliste auf ihrem Platz (`Art::wartet`), damit beide Seiten so stark bleiben, wie sie waren.
 
 **Das Bild:** Schraubenwasser am Heck so stark wie der Schub, Strahlen aus den Lenzrohren, solange etwas zu lenzen ist, Schaum und Ringe im Kielwasser
-(`bild_wasser.rs`, `bild_panzer.rs`).
+(`bild_wasser.rs`, `bild_panzer.rs`). Eine Scheibe, deren Mitte unter Wasser ist, wird nicht gezeichnet (`Eins::glas`).
 
 **Gemessen** (`--test schwimmen`; über den Fluss: von der mittleren Rampe zur Rampe gegenüber, 85 m Wasser und die Strömung dazu):
 
 | Fahrzeug | im Wasser | zurück | Deck über Wasser | schwimmbereit nach | hinüber in | ohne Vorbereitung verloren nach |
 |---|---|---|---|---|---|---|
 | Fuchs | 10,0 km/h | 4,0 | 0,45 m | 2,5 s | 52 s | 112 s |
-| ACV-P | 11,0 km/h | 4,5 | 0,25 m | 3,0 s | 46 s | 64 s |
+| ACV-P | 11,1 km/h | 4,6 | 0,41 m | 3,0 s | 48 s | 96 s |
 | BvS10 Viking | 5,0 km/h | 1,9 | 0,85 m | 2,5 s | 83 s | 251 s |
 | BTR-82A | 9,4 km/h | 3,5 | 0,31 m | 3,0 s | 55 s | 87 s |
-| BTR-4E | 10,1 km/h | 3,8 | 0,13 m | 3,4 s | 55 s | 40 s |
+| BTR-4E | 10,1 km/h | 3,9 | 0,34 m | 3,4 s | 55 s | 85 s |
 | BMP-3 | 10,1 km/h | 3,4 | 0,19 m | 3,1 s | 58 s | 46 s |
 | BMP-2 | 7,2 km/h | 2,7 | 0,28 m | 2,6 s | 70 s | 93 s |
 | VBL | 5,8 km/h | 2,1 | 0,35 m | 2,1 s | 76 s | 134 s |
@@ -6149,5 +6149,5 @@ und auf Bildern (`--munster-bilder DIR --nur schwimmen`, Kosten `--nur schwimmen
 Schwallbrett, der Kopf bleibt drin, zu viel Schub, keine Schwimmlage, ohne Vorbereitung dicht, Löcher ohne Wasser, Schüsse ohne Rückstoß, ein Propeller verkehrt herum, keine Pumpen,
 eine Besatzung, die nie bereit macht, Zylinder, die falsch herum drücken, eine zu niedrige Wand.
 
-**Offen**: Der BTR-4E liegt am tiefsten, bei der Einfahrt ist sein Deck kurz nur 4 cm über dem Wasser. Der vordere Wagen des Viking taucht dort bis 16 Grad ein, solange der hintere
-ihn mit den Ketten schiebt.
+**Offen**: Der BMP-3 liegt am tiefsten, bei der Einfahrt ist sein Deck kurz nur 12 cm über dem Wasser. Der vordere Wagen des Viking taucht dort bis 16 Grad ein, solange der hintere
+ihn mit den Ketten schiebt. Eine Scheibe, die nur halb im Wasser steht, liegt im Bild mit ihrer unteren Hälfte über der Oberfläche: Glas wird nach dem Wasser gezeichnet.

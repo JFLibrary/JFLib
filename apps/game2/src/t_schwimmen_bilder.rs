@@ -172,14 +172,14 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
         f.sitz(&mut st, &name("5_fahrer"), 0)?;
         bis(&mut st, vor_der_rampe, 99.0, |l| l.pos.x > vor_der_rampe[0] - 4.0)?;
         bis(&mut st, [drueben[0] + 14.0, drueben[1]], 99.0, |l| l.pos.x > drueben[0] - 8.0)?;
-        let (a, b) = (von(&st.s, -8.0, 2.2, 11.0), von(&st.s, 0.0, 1.0, 0.0));
+        let (a, b) = (von(&st.s, -4.2, 2.3, 9.6), von(&st.s, 0.0, 1.0, 0.0));
         f.von(&mut st, &name("6_ausfahrt"), a, b, 54.0)?;
         hin(&mut st.s, wer, daheim, OST);
     }
     if f.will("schwimmen_sinkt") {
         stellen(&mut st.s, 33)?;
         let mut n = 0;
-        while st.s.panzer().is_some_and(|p| p.wasser.rumpf.voll < 0.45) && n < 60 * 240 {
+        while st.s.panzer().is_some_and(|p| p.wasser.rumpf.voll < 0.24) && n < 60 * 240 {
             st.s.tick(&RUHE);
             n += 1;
         }
@@ -187,7 +187,7 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
             st.tick(&RUHE, zeit())?;
         }
         let l = lage(&st.s);
-        f.von(&mut st, "schwimmen_sinkt", l.transform_point(Vec3::new(8.0, 4.0, 8.0)), l.pos, 56.0)?;
+        f.von(&mut st, "schwimmen_sinkt", l.transform_point(Vec3::new(-8.0, 4.0, 8.0)), l.pos, 56.0)?;
     }
     Ok(f.fehler)
 }
