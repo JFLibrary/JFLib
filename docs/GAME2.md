@@ -5947,6 +5947,8 @@ in der gebackenen Kollision).
   Um einen geparkten Wagen fahren sie am Hang wie auf der Ebene (siehe unten).
 - **Leute** (`passanten.rs`, `wege.rs`, `bild_leute.rs`): sie gehen auf dem Boden ihrer Wege, die Füße folgen der Neigung, der Körper bleibt aufrecht (jedes Gelenk rückt um die Höhe
   des Bodens unter ihm). Dasselbe gilt für die Figur des Spielers. In eine Tür steigen sie Stufe für Stufe bis zur gebackenen Schwelle.
+  Wer am Rand eines Platzes nicht weiterkommt, weil ein Durchgang zwischen zwei Ständen erst um die Ecke beginnt, geht jetzt um die Ecke (`um_die_ecke`); vorher zielte er 4,5 m
+  voraus und lehnte am Stand, am Markt einmal 52 s.
 - **Wagen des Spielers** (`spiel.rs`): die Feder und der Motor waren schon richtig; neu hält der Fuß auf der Bremse den stehenden Wagen, wenn niemand eine Taste drückt.
 - **Spielstände**: Abschnitt `SPIE` Version 3. Ein Stand von früher bekommt die Höhen für Figur, Wagen, Kamera, Verkehr, die Leute der Geschichte, Kunden und Fahrgäste; die
   übrigen Leute beginnen neu, weil ihre Wege neu gebaut sind.
@@ -5974,6 +5976,7 @@ Die 122 bis 199 s mitten in der Spur sind Warten auf Gegenverkehr und Straßenba
 
 ```
 build/win/game2.exe --test gelaende [--teil eben,naehte,strecken,bahn,verkehr,parken,leute,wagen,stand,welt] --welt build/game2-stadt
+build/win/game2.exe --test rundgang --welt build/game2-stadt                       # die Figur läuft die 86 Wege des Plans ab (tests/rundgang.txt), 9 s
 build/win/game2.exe --verkehr-bilder DIR --nur hang_ --welt build/game2-stadt       # Fahrzeuge und Straßenbahn am steilsten Stück
 build/win/game2.exe --leute-bilder DIR --nur hang --welt build/game2-stadt          # Leute am Hang und auf den Stufen einer Tür
 build/win/game2.exe --fahrten-bilder DIR --nur film --welt build/game2-stadt        # die Zwischensequenzen, der Zug nach Süden
@@ -6003,18 +6006,16 @@ Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Ko
 | Prüfsumme (`--sums`) | vorher | jetzt | warum |
 |---|---|---|---|
 | `nachbau` | `f20f4499a36535d3` | `bb192cc4059f8478` | der stehende Wagen wird gehalten |
-| `welt` | `c403816dac1bf0a1` | `9157b4f5d064c9da` | dasselbe, in der ganzen Stadt auf den Hügeln (Stadt a3) |
-| `leute` | `e09b31bf9af18002` | `a76dbd3180d64f6d` | die Höhen, neue Wege und Türschwellen in `wege.bin` (Stadt a2), das Vorbeifahren am geparkten Wagen |
-| `fahrten` | `da3ae38519d68e85` | `05bb6d46b052789c` | die Höhen, die neuen Wege (Stadt a3) |
+| `welt` | `c403816dac1bf0a1` | `9157b4f5d064c9da` | dasselbe, in der ganzen Stadt auf den Hügeln (Stadt a4) |
+| `leute` | `e09b31bf9af18002` | `6de6a256fe16ff98` | die Höhen, neue Wege und Türschwellen in `wege.bin` (Stadt a2), das Vorbeifahren am geparkten Wagen, die Leute gehen um die Ecke |
+| `fahrten` | `da3ae38519d68e85` | `aa6ffd2d999ab9e0` | die Höhen, die neuen Wege, die Leute (Stadt a4) |
 | `kapitel` | `28cde248cd63979b` | `80106668e85eb485` | die Höhen, der Zug bis in den Tunnel |
 | Szenen von `klang` | `2ecdf862667366c6` | `77fd14d9d7edfa0d` | die Quellen liegen auf den Hügeln |
 | `werkbank`, `schloss` | | unverändert | `7ebf31e3e8d20e67`, `9fa026d03821427b` |
 
-Auf der Stadt a1 rechneten Windows und Linux (WSL) dieselben Summen; `welt`, `leute` und `fahrten` in der Tabelle sind auf a2 und a3 bisher nur unter Windows gerechnet.
+Windows und Linux (WSL) rechnen dieselben sieben Summen (Stadt a4).
 
-**Offen** (geprüft auf den Städten a2 und a3, mit Schloss und Gut in der Welt):
-- **Vorplatz des Schlosses**: der Boden des Tals liegt dort 1 bis 2 m über dem Pflaster und deckt Treppenfuß und Rampe zu; `schloss` ist darum rot (der Wagen kommt nicht auf die Rampe).
-- `passanten`: am Markt kommen die Leute im Umkreis von 30 m mit 94 statt 98 % ihres Tempos voran (seit den neuen Wegen aus a2, die Ursache ist noch nicht gefunden); eine Lücke
-  im Stoß am Holzsteg über den Mühlgraben (6,7; 26,6).
-- `boden`: 1094 Stellen ohne Boden am Nordtunnel (über ihm trägt künftig das Tal).
-- Der Übungsplatz ist unverändert: 17 seiner 18 Gruppen ohne Befund; in `munster` schlägt `Stadt morgen klar` fehl, auch mit dem Programm vor dieser Welle.
+**Stand**: auf a4 mit dem Tal sind `gelaende`, `rundgang`, `passanten`, `verkehr`, `leben`, `fahrten`, `schloss` (mit Gut Lindenhof), `boden`, `grenzen`, `tal` und `kapitel --nur-stadt` ohne Befund.
+
+**Offen**:
+- Ob ein Fahrzeug hinter einem Wagen, der am Ende der Spur steht, enger vorbei, zurück oder über den Gehweg darf (oben).
