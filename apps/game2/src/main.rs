@@ -48,6 +48,10 @@
 //   game2 --bench --bench-teil stadt  (before wave 5) walking, driving and flying along the tram line through the town
 //   game2 --ruhe DIR [--ruhe-teil orte,ursachen,streifen,bewegt,zeit]   (2026-12-15) how calm the picture is while one walks,
 //                                  against a reference of many samples a pixel (src/ruhe.rs)
+//   game2 --bewegung DIR [--nur NAME,..] [--rate 55,82.5]   (2026-12-23) the picture while the view turns, while one walks, drives and
+//                                  fires on the training area: how sharp and how calm, against a reference (src/bewegung.rs)
+//   game2 --mitschnitt DIR --stumm [--bilder-je N]   (2026-12-23) the game in its real window, played by itself on the training area: the
+//                                  pictures as the window gets them, how many a second, what they cost (src/mitschnitt.rs)
 //   game2 --takt-fenster [FILE]     (2026-12-16) the pacing of the pictures measured in a real window of its own, no game (the
 //                                  suite's, tests/takt.uis: src/taktfenster.rs)
 //   game2 --kanten zeitlich|fxaa|aus, --anisotropie N   (2026-12-16) the anti-aliasing and the textures' filter in place of the GPU's own
@@ -79,6 +83,8 @@ extern crate alloc;
 mod ansichten;
 mod app;
 mod belichtung;
+mod bewegung;
+mod mitschnitt;
 mod bild_bank;
 mod bild_fahrten;
 mod bild_leute;
@@ -313,7 +319,7 @@ impl Ctx {
 }
 
 /// the options of a run with the window (the others are handled before it)
-const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--kapitel", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--klasse", "--rate", "--zeiten", "--kanten", "--anisotropie", "--leute", "--autos",
+const FENSTER: &[&str] = &["--mitschnitt", "--bilder-je", "--welt", "--abend", "--beobachten", "--ohne-leben", "--kapitel", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--klasse", "--rate", "--zeiten", "--kanten", "--anisotropie", "--leute", "--autos",
     // the UI library's own (lib/ui)
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
@@ -514,6 +520,9 @@ fn run() -> i32 {
         return t_tausch::bilder(&dir);
     }
     // ((2026-12-15) how calm the picture is while one walks)
+    if let Some(dir) = arg("--bewegung") {
+        return bewegung::run(&dir);
+    }
     if let Some(dir) = arg("--ruhe") {
         return ruhe::run(&dir);
     }

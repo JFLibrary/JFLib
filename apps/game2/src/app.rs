@@ -662,6 +662,8 @@ pub struct App2 {
     /// speed in percent and where it is kept
     gefangen: bool,
     ohne_fang: bool,
+    /// (2026-12-23, mitschnitt.rs) the game plays by itself and its pictures are kept
+    regie: Option<crate::mitschnitt::Regie>,
     /// what else turned the view in the last tick (yaw, pitch)
     kam_rest: [f64; 2],
     maus_tempo: i32,
@@ -795,6 +797,7 @@ impl App2 {
             maus: None,
             gefangen: false,
             ohne_fang: false,
+            regie: crate::mitschnitt::Regie::neu(),
             kam_rest: [0.0; 2],
             maus_tempo: 100,
             mausdatei: if scripted { "mem://game2/maus.ini" } else { "config://maus_tiger.ini" },
@@ -2051,6 +2054,57 @@ pub(crate) fn ruck(t: f64) -> f64 {
 }
 
 impl App2 {
+    /// (2026-12-23, mitschnitt.rs) game2 --mitschnitt: the game begun and played by itself
+    fn mitschneiden(&mut self, ui: &mut Ui, dt: f64) {
+        let Some(r) = self.regie.as_mut() else { return };
+        self.ohne_fang = true;
+        if !r.begonnen {
+            if self.zustand == Zustand::Start {
+                r.begonnen = true;
+                self.lade(if crate::flag("--stadt") { Beginn::Neu } else { Beginn::Munster });
+            }
+            return;
+        }
+        if self.zustand != Zustand::Spielen || !self.szene.borrow().bereit() {
+            return;
+        }
+        let vorher = r.uhr;
+        r.uhr += dt;
+        let neu = vorher < 0.0 && r.uhr >= 0.0;
+        if vorher <= -4.0 {
+            if let Some(s) = self.spiel.as_mut() {
+                crate::mitschnitt::hinstellen(s);
+                (self.vorher, self.jetzt) = (Some(Moment::von(s)), Some(Moment::von(s)));
+            }
+        }
+        let Some(p) = r.jetzt() else { return };
+        let mut sz = self.szene.borrow_mut();
+        let Some(m) = sz.mitschnitt.as_mut() else { return };
+        m.phase = (r.uhr >= p.ab).then_some(r.phase);
+        if neu {
+            self.waffe = Some(if p.waffe { 0 } else { 2 });
+        }
+        if r.uhr >= p.dauer && m.fertig(r.phase) {
+            (r.phase, r.uhr, m.phase) = (r.phase + 1, 0.0, None);
+            match r.jetzt() {
+                Some(p) => self.waffe = Some(if p.waffe { 0 } else { 2 }),
+                None => {
+                    m.schreiben();
+                    ui.quit();
+                }
+            }
+            return;
+        }
+        drop(sz);
+        self.tasten.clear();
+        for (an, k) in [(p.vor > 0.0, plat::KC_W), (p.seite > 0.0, plat::KC_D), (p.laufen, plat::KC_SHIFT_LEFT)] {
+            if an {
+                self.tasten.push(k);
+            }
+        }
+        self.blick.0 += p.grad.to_radians() * dt;
+    }
+
     /// (2026-12-16) the seconds from the last picture to this one (0: no picture is due now, or another pass of the same frame): a
     /// picture shows the moment its refresh of the display is seen at, and the game goes from one such moment to the next
     /// (takt.rs).  A script's run has no display: its own clock, a picture a frame, as ever
@@ -2118,6 +2172,7 @@ impl App for App2 {
             ui.cursor_next(CUR_NONE);
         }
         // ((2026-12-15) the start menu shows no town: nothing of it is loaded before a game begins)
+        self.mitschneiden(ui, if faellig { dt } else { 0.0 });
         let menue = matches!(self.zustand, Zustand::Start | Zustand::Militaer);
         let inp = if menue { UiInput::default() } else { ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone() };
         if self.zustand == Zustand::Start {
@@ -2219,7 +2274,7 @@ impl App for App2 {
                     self.tasten.retain(|c| *c != code && !(shift.contains(&code) && shift.contains(c)));
                 }
             }
-        } else {
+        } else if self.regie.is_none() {
             self.tasten.clear();
         }
         // the mouse: caught, it turns the view (S36); where the platform cannot catch it and at the bench the right button held
@@ -2316,6 +2371,7 @@ impl App for App2 {
         self.feuer |= self.zustand == Zustand::Spielen && (self.pad.feuer || gedrueckt && !self.abzug);
         // ((military wave 2) held only while it was pressed over the game, not the press that closed a menu)
         self.gedrueckt = gedrueckt && (self.gedrueckt || !self.abzug);
+        self.gedrueckt |= self.zustand == Zustand::Spielen && self.regie.as_ref().and_then(|r| r.jetzt()).is_some_and(|p| p.feuer);
         self.abzug = gedrueckt || self.zustand != Zustand::Spielen || karte_offen;
         if self.zustand == Zustand::Spielen && !karte_offen && self.pad.schublade && self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ZuFuss) {
             self.nachladen = true;
