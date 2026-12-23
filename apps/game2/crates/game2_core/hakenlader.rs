@@ -806,8 +806,14 @@ impl Gefecht {
             } else if !a.haelt && bemannt {
                 a.grund = self.haken_frei(sim, &a, clamp(a.t + 0.10 * a.auf, 0.0, ende));
             }
-            // ---- from the ground, back onto it
+            // (one hears it work; steel on steel as the hook takes the bar, as it comes down, as it locks)
+            self.pumpt(k, tempo != 0.0);
             let hebt = a.weg.zeit[2];
+            let schlaegt = |x: f64| (a.t - x) * (t - x) < 0.0;
+            if [a.weg.zeit[1], hebt, a.weg.zeit[3]].into_iter().any(schlaegt) || t != a.t && (t >= ende || t <= 0.0) {
+                self.klackt(k, self.aufsaetze.alle[n].buegel());
+            }
+            // ---- from the ground, back onto it
             if a.t <= hebt && t > hebt {
                 self.aufsaetze.nehmen(sim, n, Halt::Haken { k });
                 if self.aufsaetze.alle[n].verzurrt {
@@ -918,6 +924,20 @@ impl Gefecht {
             return None;
         }
         Some((text, ort))
+    }
+
+    /// the motor drives the pumps while something moves
+    pub(crate) fn pumpt(&mut self, k: usize, tut: bool) {
+        if tut {
+            let p = &mut self.panzer[k];
+            let w = p.bau.w.drehzahl;
+            p.drehzahl = crate::panzer::hin(p.drehzahl, w[0] + 0.45 * (w[1] - w[0]), 5200.0 * DT);
+            p.gas = crate::panzer::hin(p.gas, 0.5, 6.0 * DT);
+        }
+    }
+
+    pub(crate) fn klackt(&mut self, k: usize, ort: Vec3) {
+        self.panzer[k].laute.push(crate::umfeld::Laut { art: crate::umfeld::LautArt::Gurt, ort });
     }
 
     /// what the player's lorry has to say

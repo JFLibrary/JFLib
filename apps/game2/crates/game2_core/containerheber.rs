@@ -970,6 +970,11 @@ impl Gefecht {
         } else if !a.haelt && bemannt {
             a.grund = self.heber_frei(sim, k, &a, clamp(a.t + 0.12 * a.auf, 0.0, ende));
         }
+        self.pumpt(k, tempo != 0.0);
+        let schlaegt = |x: f64| (a.t - x) * (t - x) < 0.0;
+        if [a.strecke.zeit[1], a.strecke.zeit[2], hebt].into_iter().any(schlaegt) {
+            self.klackt(k, self.aufsaetze.alle[n].lage.pos + Vec3::Y * 1.5);
+        }
         // ---- off what it stands on, onto it
         if a.t <= hebt && t > hebt {
             let (l, s) = (self.aufsaetze.alle[n].lage, self.aufsaetze.alle[n].art());
@@ -1079,6 +1084,7 @@ impl Gefecht {
         // (the turn has its own run-up in the third)
         let um = will[2] * HAND[1] * DT;
         self.aufsaetze.heber[i].tempo = s;
+        self.pumpt(k, s != [0.0; 2] || um != 0.0);
         if s == [0.0; 2] && um == 0.0 {
             return;
         }
