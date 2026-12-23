@@ -1649,7 +1649,10 @@ impl Eins {
                 let (ton, viel) = boden_staub(gel, o.x, o.z);
                 let schnell = clamp((v - 0.6) / 8.0, 0.0, 1.0);
                 // (water) out of it they throw water: the more the faster, less of it once they are deep under
-                if let Some(y) = gel.spiegel(o.x, o.z).filter(|y| y - gel.hoehe(o.x, o.z) > 0.10) {
+                if let (Some(im), Some(y)) = (game2_core::waten::wirbelt(gel, o - Vec3::new(0.0, 0.34, 0.0)), gel.spiegel(o.x, o.z)) {
+                    if !im {
+                        continue;
+                    }
                     let tief = clamp((y - gel.hoehe(o.x, o.z) - 0.9) / 0.8, 0.0, 1.0);
                     let dose = Dose::towards([o.x, y + 0.05, o.z], d.to_array()).over_ground(y).sized(0.8 + 0.9 * schnell);
                     fx.run(s, &mut q.gischt[k], &dose.strong((0.4 + 1.7 * schnell) * (1.0 - 0.75 * tief)), dt)?;

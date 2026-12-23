@@ -144,6 +144,12 @@ pub fn meiden(mut a: Auftrag, p: &Panzer) -> Auftrag {
     a
 }
 
+/// what a track or a wheel throws up whose sole is there: None: what lies on dry ground; water when it stands in it (true), nothing
+/// when it goes over the water, on a bridge or a ferry's deck (false)
+pub fn wirbelt(w: &dyn Gewaesser, sohle: Vec3) -> Option<bool> {
+    (w.tiefe(sohle.x, sohle.z) > 0.10).then(|| w.spiegel(sohle.x, sohle.z).is_some_and(|s| sohle.y < s + 0.05))
+}
+
 /// is there water too deep for it ahead or behind, within the way it needs to stop
 pub fn voraus(p: &mut Panzer, sim: &Simulation, w: &dyn Gewaesser) {
     p.wasser.zu_tief = zu_tief_voraus(p, sim, w);

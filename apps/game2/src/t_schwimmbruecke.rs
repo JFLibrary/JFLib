@@ -619,6 +619,8 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let mut haelt = 0u32;
         // (how far beside the row's line it goes, and how far both tracks may: the road's edge)
         let mut neben = 0.0f64;
+        // (its tracks throw up water on the bridge)
+        let mut gischt = 0u32;
         let strasse = panzer(&s, p.wer[0]).bau.ponton.as_ref().map_or(0.0, |a| a.strasse());
         let spur = panzer(&s, 0).bau.halb.x;
         let drueben = fahren(&mut s, 0, &weg, 3.4, 120.0, |s| {
@@ -626,6 +628,8 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             for (t, &k) in tief.iter_mut().zip(&p.wer) {
                 *t = t.min(glied(s, k).frei);
             }
+            let l = panzer(s, 0).lage(&s.sim);
+            gischt += [-1.4, 1.4].iter().filter(|x| game2_core::waten::wirbelt(&**g, l.transform_point(Vec3::new(**x, 0.0, -3.0))) == Some(true)).count() as u32;
             for q in p.wer.iter().map(|&k| panzer(s, k)) {
                 let (o, Some(a)) = (q.lage(&s.sim).inverse_transform_point(wo(s, 0)), q.bau.ponton.as_ref()) else { continue };
                 let (laengs, quer) = if a.quer { (o.x, o.z - a.mitte) } else { (o.z, o.x) };
@@ -636,6 +640,7 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         });
         c.note(&format!("{}: er fährt höchstens {neben:.2} m neben der Mitte; die Fahrbahn ist {:.2} m breit, er {:.2} m", art.name(), 2.0 * strasse, 2.0 * spur));
         c.check(spur + neben < strasse + 0.1, || format!("{}: seine Kette steht {:.2} m über den Rand der Fahrbahn", art.name(), spur + neben - strasse));
+        c.check(gischt == 0, || format!("{}: seine Ketten werfen auf der Brücke Wasser auf ({gischt})", art.name()));
         c.check(haelt == 0, || format!("{}: eine Besatzung hielte auf der Brücke an ({haelt} Takte)", art.name()));
         c.note(&format!("{}: der Leopard 2 ist in {:.0} s drüben; die Fahrbahn liegt leer {:.2} m über dem Wasser, unter ihm {:.2} bis {:.2} m", art.name(), (s.takt - t0) as f64 * DT, leer[1], tief.iter().copied().fold(f64::INFINITY, f64::min), tief.iter().copied().fold(0.0, f64::max)));
         c.check(drueben, || format!("{}: der Leopard 2 kommt nicht hinüber (x = {:.1}, z = {:.1}, Brücke bis {:.1})", art.name(), wo(&s, 0).x, wo(&s, 0).z, b.x));
