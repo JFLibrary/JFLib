@@ -6632,6 +6632,9 @@ Dagegen hilft kein Takt und keine Glättung. Welche der beiden Ursachen der Nutz
 Die Nachbilder gehen also um ein Drittel bis die Hälfte zurück und liegen jetzt unter denen von FXAA; vorher lagen sie meist darüber. Das **Flimmern** im Spiel hat die neue Glättung kaum
 geändert (bei 82 Bildern eine Spur mehr, bei 20 eine Spur weniger). Die feinen Einzelheiten in Bewegung liegen bei 84 bis 94 % der Referenz, vorher bei 99 bis 122 %: mehr als da war, durch Schärfung und
 doppelte Kanten. Im Landstrich (Samen 1912; Dorf, Feld, Strom, Straße; `--landstrich 1912 --ort dorf`) dasselbe Bild. Wer vergleicht: gleiche `--proben` für beide, sonst flimmert die Referenz selbst verschieden stark.
+Die Grafikkarte braucht dafür 0,03 bis 0,09 ms mehr je Bild (1 bis 2 %; Schlosstor 3,47 → 3,52 ms, Park 4,39 → 4,46 ms, 1080p, je drei Läufe im Wechsel).
+In den ersten Bildern nach einem Schuss (41 Bilder je Sekunde) bewegt sich der Blick je Bild um 0,03 statt 0,25 Grad (Kanone des Leopard) und 0,01 statt 0,06 Grad (G36 durch das Visier). An Umrissen
+bleiben dabei für ein, zwei Bilder kleine Reste stehen.
 
 **Prüfungen.** `render3dtest --test temporal` (Teile `swinging`, `clouds`, `thicket`; `--part NAME,..` nur diese) und `game2 --test handwaffen,panzer` fallen mit dem alten
 Stand durch, `game2 --test takt` mit neun Prüfungen. `game2 --bewegung DIR [--nur schwenk_schnell,..] [--rate 41,82.5]` hält jedes Bild ohne Fenster gegen eine Referenz aus vielen Stellen je Pixel;
