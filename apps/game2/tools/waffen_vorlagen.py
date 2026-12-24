@@ -11,7 +11,7 @@ A line of vorlagen_waffen.txt: NAME KEY=VALUE ..
     dreiecke=N       no more triangles than that, the surface off by the same everywhere
     n=TEXEL          its pictures' edge (1024; colour and normals, the surface's values half of it)
     putzen:BILD=X,Y,B,H;..    squares of a picture (its texels from the top left, BILD: a or b) that lose what is on them: names of makers, marks of
-                     an army.  Colour, normals and surface alike
+                     an army, a ladder sight's distances (the game's own are others).  Colour, normals and surface alike
 
 Prints each file's size and the checksum a script names (VORLAGE.summe in content/waffen/NAME_masse.jfs) and puts it there.  Nothing of the folder is run,
 its files are never written to.

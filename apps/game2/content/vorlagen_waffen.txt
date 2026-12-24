@@ -18,11 +18,11 @@ g36 ohne=patrone,kimme putzen:a=1163,313,24,18
 glock_17_fr ohne=patrone
 gp_25
 gp_34
-hk269_f ohne=zusammengelegt_schaft
+hk269_f ohne=zusammengelegt_schaft putzen:b=303,785,33,35;212,707,33,36;148,655,35,35;113,611,19,27;738,474,24,20;734,411,38,21;740,362,32,20;744,315,24,20
 hk416_f_c ohne=patrone putzen:a=265,868,42,32;1115,460,30,21
 hk416_f ohne=patrone putzen:a=388,984,39,28;1448,391,30,21
 hk416_f_sd ohne=patrone putzen:a=1565,65,40,32;1369,944,28,19
-hk69a1 ohne=patrone,zusammengelegt_schaft putzen:a=458,1076,44,28
+hk69a1 ohne=patrone,zusammengelegt_schaft putzen:a=458,1076,44,28 putzen:b=53,1602,38,25;582,32,35,17;1641,663,37,22;1642,473,36,20;1264,1878,36,20;1644,165,33,20;1671,305,9,20;1753,1376,31,38;749,1646,29,49
 l123a3 ohne=zusammengelegt_schaft
 l129a1 ohne=patrone,kimme,bein_links_offen,bein_rechts_offen
 l131a1 ohne=patrone
@@ -34,7 +34,7 @@ m1014 ohne=patrone,zusammengelegt_schaft
 m110a1 ohne=patrone,kimme,bein_links_offen,bein_rechts_offen putzen:a=1517,269,29,23;1247,762,26,19;547,1763,27,18;540,1739,28,18;565,1739,28,18;590,1739,29,18;616,1739,28,18
 m17 ohne=patrone
 m240b ohne=patrone,bein_links_offen,bein_rechts_offen
-m320_glm ohne=zusammengelegt_schaft
+m320_glm ohne=zusammengelegt_schaft putzen:b=294,762,33,34;205,686,33,35;144,635,34,34;110,593,18,26;716,460,24,20;713,398,36,21;718,352,31,19;722,306,24,19
 m4a1 ohne=patrone putzen:a=277,902,24,22;294,905,23,22;311,908,23,23;328,912,23,22;345,915,23,23;361,918,23,23;378,922,23,22;395,925,23,23
 m4a1_sd ohne=patrone putzen:a=1191,1241,19,17;1205,1244,19,17;1219,1247,19,17;1232,1249,20,18;1246,1252,19,17;1260,1255,19,17;1274,1258,19,17;1287,1261,19,17
 m870 ohne=patrone
