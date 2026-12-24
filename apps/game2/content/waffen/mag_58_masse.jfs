@@ -3,7 +3,7 @@
 let NAME = "MAG 58"
 let ART = "Maschinengewehr"
 let KALIBER = "7,62 × 51 mm"
-let LAENGE = 1.26
+let LAENGE = 1.274
 let MASSE = 11.8                  // kg, mit Zweibein, ohne Gurt
 let MAGAZIN = 100                 // Schuss im Gurt
 let GURT = true                   // gegurtet: der Gurt läuft links hinein, Hülsen fallen unten, Glieder rechts heraus
@@ -19,23 +19,29 @@ let LAUFWECHSEL = 6.0             // s, ein heißer Lauf gegen den zweiten
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 18
-let HAND_L = [0.0, 0.004, 0.275]  // unter dem Gasrohr, gleich vor dem Gehäuse: weiter vorn reicht der Arm nicht
-let SCHULTER = [0.0, 0.000, -0.370]
-let MUENDUNG = [0.0, 0.052, 0.890]
-let AUSWURF = [0.0, -0.004, 0.138]
+let HAND_L = [0.0, 0.0327, 0.275]  // unter dem Gasrohr, gleich vor dem Gehäuse: weiter vorn reicht der Arm nicht
+let SCHULTER = [0.0, 0.085, -0.3555]
+let MUENDUNG = [0.0, 0.076, 0.919]
+let AUSWURF = [0.0, 0.02, 0.138]
 let AUSWURF_RICHTUNG = [0.0, -1.0, 0.10]
 // die aufgestellte Kimme hinter dem Deckel, das hohe Korn vorn auf dem Lauf
-let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.1235, -0.150], ziel: [0.0, 0.1235, 0.805], vergroesserung: 1.0}]
+let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.133, -0.150], ziel: [0.0, 0.133, 0.81], vergroesserung: 1.0}]
 let HALTEN = [-0.120, -0.200, 0.320]
+
+let VORLAGE = {datei: "mag_58", summe: "fa1080c19cc03a81", ort: [0.0, 0.076, 0.042],
+  // (der Gurt liegt auf dem Verschluss, der Deckel drückt ihn herunter)
+  erlaubt: [["gurt *", "verschluss *", 0.008], ["gurt *", "deckel *", 0.008], ["gurt *", "lauf *", 0.008]],
+  // (Tragegriff, Deckel und Gurt sind aus Stücken mit etwas Luft)
+  schwebt: ["lauf tragegriff *", "deckel *", "gurt *"]}
 
 // ---- was sich bewegt (WAFFE.md); der Gurt rückt je Schuss um bis vor, dann setzt ihn das Spiel zurück
 let GELENKE = [
-  {name: "verschluss", an: "waffe", ort: [0.0, 0.052, 0.150], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.066, tempo: 0.5, tief: 0.04},
-  {name: "ladehebel", an: "waffe", ort: [-0.0265, 0.043, 0.166], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.110, tempo: 0.5, tief: 0.012},
-  {name: "deckel", an: "waffe", ort: [0.0, 0.078, 0.205], achse: [1, 0, 0], art: "dreh", von: 0, bis: 75, tempo: 150},
-  {name: "gurt", an: "waffe", ort: [0.012, 0.0690, 0.109], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.0126, tempo: 0.2, tief: 0.03},
-  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.038], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.014},
-  {name: "sicherung", an: "waffe", ort: [0.0, 0.0120, -0.0120], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.005, tempo: 0.05, tief: 0.03},
-  {name: "lauf", an: "waffe", ort: [0.0, 0.052, 0.245], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, tempo: 0.3, tief: 0.045},
-  {name: "zweibein", an: "waffe", ort: [0.0, 0.0, 0.600], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 180, tief: 0.012},
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.076, 0.232], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.066, tempo: 0.5, tief: 0.12},
+  {name: "ladehebel", an: "waffe", ort: [-0.025, 0.048, 0.155], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.110, tempo: 0.5, tief: 0.12},
+  {name: "deckel", an: "waffe", ort: [0.0, 0.115, 0.3], achse: [1, 0, 0], art: "dreh", von: 0, bis: 75, tempo: 150, tief: 0.03},
+  {name: "gurt", an: "waffe", ort: [0.0, 0.097, 0.2318], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.0147, tempo: 0.2, tief: 0.05, teile: ["gurt_1", "gurt_2", "gurt_3", "gurt_4", "gurt_5", "gurt_6", "gurt_7", "gurt_8"]},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.01, 0.038], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.022},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0155, 0.039], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.005, tempo: 0.05, tief: 0.035},
+  {name: "lauf", an: "waffe", ort: [0.0, 0.076, 0.32], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, tempo: 0.3, tief: 0.05, teile: ["lauf", "tragegriff", "korn", "wechsellauf"]},
+  {name: "zweibein", an: "waffe", ort: [0.0, 0.002, 0.651], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 180, tief: 0.02, teile: ["zweibein", "bein_links_zu", "bein_rechts_zu"]},
 ]
