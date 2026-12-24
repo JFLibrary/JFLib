@@ -1,0 +1,165 @@
+// Was auf den Feldern und an den Wegen des Tals steht (Geländewelle; content/modelle.txt: tal_heu, tal_garben, tal_mast, tal_schranke, tal_haus*,
+// tal_kirche; src/bild_tal.rs stellt es auf).
+//
+//   was=heu       ein Heuhaufen auf der gemähten Wiese, 1,7 m hoch
+//   was=garben    eine Puppe: zehn Garben Roggen gegeneinandergestellt, eine als Hut darüber
+//   was=mast      ein Telegrafenmast der Bahn, 7,2 m über der Erde, zwei Querträger mit je vier Glocken
+//   was=schranke  ein geschlossener Schlagbaum quer über eine Landstraße: dort endet die Welt
+//   was=haus nr=1..4, was=kirche   die Dörfer jenseits der Weltgrenze, aus mindestens einem halben Kilometer zu sehen: nur Form und Farbe
+//   modeltool kleines.jfs --param was=heu --out DIR --cameras --pruefen
+let mat = import("material.jfs")
+let was = params.get("was", "heu")
+let nr = int(params.get("nr", 1))
+model.name("Tal: ${was} ${nr}")
+
+/// eine feste Zufallszahl 0 .. 1 aus einer Nummer
+fn los(k) {
+  let v = math.sin(k * 12.9898 + 4.1414) * 43758.5453
+  return v - math.floor(v)
+}
+
+if was == "heu" {
+  mat.nimm(["heu"])
+  // eine Kuppel mit einem Kragen am Boden, etwas schief und eingesunken
+  let ringe = []
+  for p in [[1.34, -0.25], [1.40, 0.10], [1.30, 0.55], [1.06, 1.02], [0.70, 1.42], [0.34, 1.66]] {
+    let ring = []
+    for k in 0..14 {
+      let w = 360.0 * k / 14
+      let r = p[0] * (1.0 + 0.07 * math.sin_deg(3 * w + 57) + 0.045 * math.sin_deg(5 * w + 230 * p[1]))
+      ring.push([r * math.cos_deg(w) + 0.05 * p[1], p[1] * (1.0 + 0.03 * math.sin_deg(2 * w)), -r * math.sin_deg(w)])
+    }
+    ringe.push(ring)
+  }
+  let m = cage.loft(ringe, true, "ngon", {point: [0.06, 1.75, 0]}).mesh(0)
+  model.add(m.uv(1.4), "heu", "heu")
+}
+
+if was == "garben" {
+  mat.nimm(["garbe", "garbe_band"])
+  let halme = []
+  let baender = []
+  // eine Garbe: unten gespreizt, am Band schmal, oben die Ähren
+  let eine = geom.lathe([[0, 0], [0.19, 0], [0.135, 0.42], [0.105, 0.68], [0.16, 0.98], [0.21, 1.22], [0.12, 1.36], [0, 1.38]], 8, 50)
+  let band = geom.lathe([[0.107, 0.63], [0.126, 0.64], [0.126, 0.71], [0.107, 0.72]], 8, 50)
+  for k in 0..10 {
+    // zwei Reihen zu fünf, oben aneinandergelehnt
+    let s = k % 2 == 0 ? -1.0 : 1.0
+    let z = (int(k / 2) - 2.0) * 0.36 + 0.05 * (los(k) - 0.5)
+    for m in [[eine, halme], [band, baender]] {
+      m[1].push(m[0].rotate_y(40 * k).rotate_z(s * (17 + 5 * los(k + 20))).move(s * 0.44, -0.06, z))
+    }
+  }
+  // der Hut
+  halme.push(geom.lathe([[0, -0.10], [0.62, -0.46], [0.66, -0.40], [0.36, 0.02], [0.13, 0.30], [0.17, 0.52], [0, 0.54]], 10, 60).scale(0.82, 1.0, 1.25).rotate_x(5).move(0, 1.42, 0.03))
+  model.add(geom.merge(halme).uv(1.0), "garbe", "garben")
+  model.add(geom.merge(baender).uv(1.0), "garbe_band", "garben band")
+}
+
+if was == "mast" {
+  mat.nimm(["mastholz", "schiene", "porzellan"])
+  model.add(geom.lathe([[0, -0.9], [0.135, -0.9], [0.125, 0.4], [0.085, 7.1], [0, 7.2]], 8, 40).uv(1.0), "mastholz", "mast")
+  let glocken = []
+  let eisen = []
+  let arme = []
+  for a in 0..2 {
+    let y = 6.72 - 0.55 * a
+    arme.push(geom.box(1.72, 0.10, 0.085).bevel(0.012).move(0, y, 0.10).uv(1.0))
+    for x in [-0.76, -0.40, 0.40, 0.76] {
+      eisen.push(geom.cylinder(0.011, 0.16, 6).move(x, y + 0.10, 0.10))
+      glocken.push(geom.lathe([[0, 0.05], [0.050, 0.05], [0.046, 0.12], [0.030, 0.135], [0.036, 0.16], [0.024, 0.19], [0, 0.195]], 8, 40).move(x, y + 0.14, 0.10))
+    }
+  }
+  model.add(geom.merge(arme), "mastholz", "mast traeger")
+  model.add(geom.merge(eisen), "schiene", "mast eisen")
+  model.add(geom.merge(glocken), "porzellan", "mast glocken")
+}
+
+if was == "schranke" {
+  // quer über die Straße (x), 7,8 m weit; das kurze Ende links trägt den Stein, der ihn hebt
+  mat.nimm(["eiche", "stein_weiss", "lack_rot", "schiene", "portal_quader"])
+  let holz = []
+  for s in [-1.0, 1.0] {
+    holz.push(geom.box(0.22, 2.15, 0.22).bevel(0.03).move(s * 3.75, -0.90, -0.20).uv(1.0))
+    holz.push(geom.box(0.30, 0.07, 0.30).bevel(0.02).move(s * 3.75, 1.25, -0.20).uv(1.0))
+  }
+  model.add(geom.merge(holz), "eiche", "schranke pfosten")
+  model.add(geom.cylinder(0.060, 8.9, 10).rotate_z(90).move(3.95, 1.02, 0).uv(1.0), "stein_weiss", "schranke baum")
+  let rot = []
+  for k in 0..6 { rot.push(geom.lathe([[0.056, 0], [0.066, 0.004], [0.066, 0.596], [0.056, 0.6]], 10, 30).rotate_z(90).move(3.45 - 1.2 * k, 1.02, 0)) }
+  model.add(geom.merge(rot).uv(1.0), "lack_rot", "schranke streifen")
+  model.add(geom.merge([geom.cylinder(0.022, 0.42, 8).rotate_x(90).move(-3.75, 1.02, -0.32), geom.box(0.05, 0.05, 0.36).move(3.62, 0.90, -0.02), geom.box(0.05, 0.22, 0.03).move(3.62, 0.92, 0.11)]).uv(1.0), "schiene", "schranke eisen")
+  model.add(geom.box(0.42, 0.44, 0.34).bevel(0.04).move(-4.72, 0.80, 0).uv(1.0), "portal_quader", "schranke stein")
+  // Prellsteine an den Enden
+  let steine = []
+  for s in [-1.0, 1.0] { steine.push(geom.lathe([[0, -0.5], [0.19, -0.5], [0.17, 0.30], [0.12, 0.44], [0, 0.48]], 9, 40).rotate_y(20 * s).move(s * 4.45 + 0.1, 0, 0.55)) }
+  model.add(geom.merge(steine).uv(1.0), "stein_weiss", "schranke prellstein")
+}
+
+/// ein Haus mit Satteldach: b breit (x), l lang (z), h bis zur Traufe, d das Dach darüber; Fenster als dunkle Tafeln
+fn hof(x, z, w, b, l, h, d, wand, dach, fenster) {
+  let hin = fn(m) { return m.rotate_y(w).move(x, 0, z) }
+  model.add(hin(geom.box(b, h + 1.6, l).move(0, -1.6, 0).uv(1.0)), wand, "haus wand")
+  let giebel = geom.prism([[-b / 2, 0], [b / 2, 0], [0, -d]], l)
+  if !giebel.check().outward { giebel = geom.prism([[-b / 2, 0], [0, -d], [b / 2, 0]], l) }
+  model.add(hin(giebel.rotate_x(90).move(0, h, -l / 2).uv(1.0)), wand, "haus giebel")
+  // die Dachflächen: zwei Platten, die überstehen
+  let schraeg = math.sqrt(b * b / 4 + d * d) + 0.5
+  let g = math.atan2(d, b / 2) * 180 / math.pi
+  for s in [-1.0, 1.0] {
+    let p = geom.box(schraeg, 0.22, l + 0.9).move(schraeg / 2, 0, 0).rotate_z(-g).move(0, h + d + 0.12, 0)
+    if s < 0 { p = p.rotate_y(180) }
+    model.add(hin(p.uv(1.0)), dach, "haus dach")
+  }
+  if fenster > 0 {
+    let t = []
+    for s in [-1.0, 1.0] {
+      for k in 0..fenster {
+        for e in 0..int(math.max(1, math.floor(h / 2.7))) {
+          t.push(geom.box(0.06, 1.25, 0.95).move(s * (b / 2 + 0.01), 0.95 + 2.7 * e, (k + 0.5) * l / fenster - l / 2))
+        }
+      }
+    }
+    model.add(hin(geom.merge(t)), "fern_dunkel", "haus fenster")
+  }
+}
+
+if was == "haus" {
+  mat.nimm(["fern_putz", "fern_fachwerk", "fern_ziegel", "fern_brett", "fern_dunkel"])
+  if nr == 1 {
+    hof(0, 0, 0, 8.6, 14.5, 5.4, 5.6, "fern_putz", "fern_ziegel", 4)
+    hof(13.5, -4.0, 90, 9.4, 17.0, 4.4, 6.0, "fern_brett", "fern_ziegel", 0)
+  } else if nr == 2 {
+    hof(0, 0, 90, 8.2, 12.5, 5.2, 5.2, "fern_fachwerk", "fern_ziegel", 4)
+    hof(-3.0, -13.0, 0, 8.0, 11.0, 3.8, 5.0, "fern_brett", "fern_ziegel", 0)
+  } else if nr == 3 {
+    hof(0, 0, 20, 7.4, 10.0, 2.9, 5.0, "fern_putz", "fern_ziegel", 3)
+  } else {
+    hof(0, 0, 0, 9.0, 13.0, 5.6, 5.8, "fern_fachwerk", "fern_ziegel", 4)
+    hof(-12.0, 3.0, 90, 7.0, 9.0, 3.2, 4.2, "fern_putz", "fern_ziegel", 0)
+  }
+}
+
+if was == "kirche" {
+  mat.nimm(["fern_putz", "fern_ziegel", "fern_schiefer", "fern_dunkel"])
+  hof(0, 0, 0, 9.5, 19.0, 7.6, 7.2, "fern_putz", "fern_ziegel", 0)
+  model.add(geom.box(5.6, 20.6, 5.6).move(0, -1.6, 11.6).uv(1.0), "fern_putz", "haus wand")
+  // der Helm: vier Seiten, dann acht, spitz
+  model.add(geom.lathe([[0, 0], [4.25, 0], [3.0, 2.2], [2.1, 4.6], [0.10, 17.5], [0, 17.6]], 8, 20).rotate_y(22.5).move(0, 19.0, 11.6).uv(1.0), "fern_schiefer", "haus helm")
+  let t = []
+  for s in [-1.0, 1.0] {
+    for k in 0..4 { t.push(geom.box(0.08, 3.6, 1.1).move(s * 4.76, 2.6, (k + 0.5) * 4.3 - 8.6)) }
+    t.push(geom.box(0.08, 2.4, 1.3).move(s * 2.81, 14.6, 11.6))
+    t.push(geom.box(1.3, 2.4, 0.08).move(0, 14.6, 11.6 + s * 2.81))
+  }
+  model.add(geom.merge(t), "fern_dunkel", "haus fenster")
+}
+
+if was == "haus" || was == "kirche" { model.exempt("haus *", ["penetrates", "coincident", "hidden", "floats"]) }
+if was == "garben" { model.exempt("garben*", ["penetrates", "coincident", "hidden", "floats", "free_end"]) }
+if was == "mast" { model.exempt("mast*", ["penetrates", "coincident", "hidden", "floats", "free_end"]) }
+if was == "schranke" { model.exempt("schranke*", ["penetrates", "coincident", "hidden", "floats", "free_end"]) }
+model.expect_fit()
+let g = was == "heu" || was == "garben" ? 2.0 : (was == "mast" || was == "schranke" ? 6.5 : 26.0)
+model.camera("ganz", [g * 1.0, g * 0.75, g * 1.35], [0, g * 0.32, 0], 50, 1000, 800)
+model.camera("vorn", [0.2 * g, 1.7, g * 1.9], [0, g * 0.4, 0], 50, 1000, 800)

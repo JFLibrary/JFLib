@@ -204,7 +204,7 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
         let (cell, lods) = (Arc::new(cell), Arc::new(lods));
         let names: Vec<String> = pack.materials.iter().map(|m| m.name.clone()).collect();
         let (ort, material) = (ort.clone(), material.map(String::from));
-        let per = crate::umgebung::auf_allen_kernen(lods.meshes.len(), move |i| {
+        let per = crate::kerne::auf_allen_kernen(lods.meshes.len(), move |i| {
             let (mi, levels) = &lods.meshes[i];
             let mut rows: Vec<Zeile> = Vec::new();
             let inst = cell.instances.iter().find(|i| i.mesh == *mi)?;

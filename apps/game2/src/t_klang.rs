@@ -49,7 +49,7 @@ const SUMME_TOENE: u64 = 0xd302_2767_3434_9f2f;
 /// ... those before the region's cars (Ton::Blech, Ton::Glas): the town's and the training area's sound as ever
 const SUMME_VORHER: u64 = 0x9b74_63b2_695c_466d;
 const SUMME_QUELLEN: u64 = 0x5ac3_8cef_7664_e9e5;
-const SUMME_SZENEN: u64 = 0x2ecd_f862_6673_66c6;
+const SUMME_SZENEN: u64 = 0xf193_77ab_7a88_408d;
 
 fn fnv(h: u64, v: &[f32]) -> u64 {
     v.iter().fold(h, |h, x| x.to_bits().to_le_bytes().iter().fold(h, |h, b| (h ^ *b as u64).wrapping_mul(0x0000_0100_0000_01b3)))
@@ -419,7 +419,7 @@ fn orte(c: &mut Ctx, bank: &Arc<Bank>) {
         c.check(k.grund(x, z) == g, || format!("{was} ({x}, {z}): {:?}, nicht {g:?}", k.grund(x, z)));
     }
     c.check(k.wasser(32.0, -80.0) && !k.wasser(-254.0, -20.0), || String::from("der Fluss liegt nicht, wo er liegt"));
-    let (q, d) = k.fluss_bei(Vec3::new(4.25, 0.0, -118.75));
+    let (q, d) = k.fluss_bei(o.gelaende.welt(Vec3::new(4.25, 0.0, -118.75)));
     c.check(d > 3.0 && d < 20.0 && q.x > 8.0, || format!("vom Uferweg zum Fluss {d:.1} m, bei {q:?}"));
     c.check(k.baeume.len() > 300 && k.brunnen.len() == 2 && k.gasthaus.len() == 3, || format!("{} Bäume, {} Brunnen, {} Gasthäuser", k.baeume.len(), k.brunnen.len(), k.gasthaus.len()));
 }

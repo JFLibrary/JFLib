@@ -230,12 +230,16 @@ fn gpu_zuordnen(sz: &mut Szene, bilder: &mut [Bild]) {
 
 /// (ledger.rs) the passes of the last frames, from the scene's stats
 pub fn ein_bild(sz: &mut Szene) {
+    ein_bild_von(sz, "ein Bild am Markt");
+}
+
+pub fn ein_bild_von(sz: &mut Szene, was: &str) {
     let Some(sc) = sz.scene_mut() else { return };
     sc.collect_stats();
     let g: Vec<Gpu> = sc.take_stats().iter().filter_map(Gpu::von).collect();
     sc.set_stats(false);
     let m = |f: &dyn Fn(&Gpu) -> f64| anteil(&g.iter().map(f).collect::<Vec<f64>>(), 0.5);
-    out(&format!("  ein Bild am Markt (GPU, Median von {}): {:.2} ms: hochladen {:.2}, Sicht {:.2}, Schatten {:.2}, Hauptdurchgang {:.2}, Verdeckung {:.2}, danach {:.2}; {:.0} Instanzen sichtbar\n", g.len(), m(&|x| x.gesamt), m(&|x| x.hoch), m(&|x| x.sicht), m(&|x| x.schatten), m(&|x| x.haupt), m(&|x| x.verdeckung), m(&|x| x.nach), m(&|x| x.sichtbar as f64)));
+    out(&format!("  {was} (GPU, Median von {}): {:.2} ms: hochladen {:.2}, Sicht {:.2}, Schatten {:.2}, Hauptdurchgang {:.2}, Verdeckung {:.2}, danach {:.2}; {:.0} Instanzen sichtbar\n", g.len(), m(&|x| x.gesamt), m(&|x| x.hoch), m(&|x| x.sicht), m(&|x| x.schatten), m(&|x| x.haupt), m(&|x| x.verdeckung), m(&|x| x.nach), m(&|x| x.sichtbar as f64)));
 }
 
 /// the quarter streamed in as in the window, from nothing (see the module header)
@@ -427,12 +431,13 @@ fn strecke() -> Result<(Vec<[f64; 2]>, Vec<Teil>), String> {
 }
 
 /// where the camera is after t seconds of a part, and the ground below it
-fn blick(weg: &[[f64; 2]], teil: &Teil, t: f64) -> (Vec3, game::camera::View) {
+fn blick(g: &game2_core::gelaende::Gelaende, weg: &[[f64; 2]], teil: &Teil, t: f64) -> (Vec3, game::camera::View) {
     let (_, v, hoch, s0, s1) = *teil;
     let (p, d) = auf_weg(weg, if v > 0.0 { s0 + v * t } else { s0 });
+    let p = g.welt(p);
     let eye = p + Vec3::new(0.0, hoch, 0.0);
     let ziel = if v > 0.0 {
-        let (q, _) = auf_weg(weg, s0 + v * t + 30.0);
+        let q = g.welt(auf_weg(weg, s0 + v * t + 30.0).0);
         (if (q - p).length() > 1.0 { q } else { p + d * 30.0 }) + Vec3::new(0.0, hoch * 0.8, 0.0)
     } else {
         let (s, c) = physics::math::sincos(t / s1 * core::f64::consts::TAU);
@@ -469,7 +474,7 @@ fn laden_um(sz: &mut Szene, dev: &gpu::Device, off: &mut Off, p: Vec3) -> Result
 
 /// a tick of the town's life around the eye: the figure stands under it, beside the route
 fn lebt(s: &mut game2_core::spiel::Spiel, p: Vec3) {
-    s.figur = physics::CharacterState::new(Vec3::new(p.x, 0.0, p.z + 5.0));
+    s.figur = physics::CharacterState::new(s.orte.gelaende.welt(Vec3::new(p.x, 0.0, p.z + 5.0)));
     s.tick(&game2_core::spiel::Eingabe::default());
 }
 
@@ -491,7 +496,7 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
         let mut off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
         sz.bild.figur = None;
         sz.bild.zeit = Tageszeit::Morgen;
-        let (p0, v0) = blick(&weg, &teil, 0.0);
+        let (p0, v0) = blick(&orte.gelaende, &weg, &teil, 0.0);
         sz.bild.ansicht = v0;
         let (cpu0, _, _) = plat::win_test_usage();
         let dauer = laden_um(&mut sz, &dev, &mut off, p0)?;
@@ -502,11 +507,11 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             s.beleben_mit(crate::bild_leute::zahlen());
             // (part 2) the errands as in the window; --ohne-fahrten: without them, for the comparison
             if let (Some(n), false) = (s.leben.as_ref().map(|l| l.verkehr.netz.clone()), crate::flag("--ohne-fahrten")) {
-                s.fahrten_an(Arc::new(game2_core::fahrten::Daten::eingebaut()?), n);
+                s.fahrten_an(Arc::new(game2_core::fahrten::Daten::eingebaut(&orte.gelaende)?), n);
             }
             // (wave 5, the story) with its people, as in the window (--ohne-geschichte: without, what they cost)
             if !crate::flag("--ohne-geschichte") {
-                s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut()?));
+                s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut(&orte.gelaende)?));
                 s.am_markt();
             }
             for _ in 0..1800 {
@@ -543,7 +548,7 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
                     sc.set_cascade_every(if (k / 30) % 2 == 1 { *t } else { [1; 4] });
                 }
             }
-            let (p, v) = blick(&weg, &teil, k as f64 / 60.0);
+            let (p, v) = blick(&orte.gelaende, &weg, &teil, k as f64 / 60.0);
             sz.bild.ansicht = v;
             let t0 = plat::time_us();
             if let Some(s) = &mut leben {
@@ -668,7 +673,7 @@ fn horizont(w: u32, h: u32) -> Result<(), String> {
         let mut off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
         sz.bild.figur = None;
         sz.bild.zeit = Tageszeit::Morgen;
-        let (p0, v0) = blick(&weg, teil, 0.0);
+        let (p0, v0) = blick(&orte.gelaende, &weg, teil, 0.0);
         sz.bild.ansicht = v0;
         laden_um(&mut sz, &dev, &mut off, p0)?;
         for _ in 0..30 {
@@ -684,7 +689,7 @@ fn horizont(w: u32, h: u32) -> Result<(), String> {
         let (mut tausche, mut mal, mut d8, mut d24, mut flecken) = (0u32, 0u32, Vec::new(), Vec::new(), 0u32);
         for k in (0..bilder_von(teil)).step_by(schritt) {
             let t = k as f64 / 60.0;
-            let (p, v) = blick(&weg, teil, t);
+            let (p, v) = blick(&orte.gelaende, &weg, teil, t);
             sz.bild.ansicht = v;
             for _ in 0..schritt {
                 sz.streamen(p);

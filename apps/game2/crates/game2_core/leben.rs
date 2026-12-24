@@ -98,7 +98,7 @@ impl Leben {
 
     /// (g2fix) with so many people and vehicles
     pub fn mit(orte: &Orte, h: &mut Hand<'_>, z: Zahlen) -> Leben {
-        let verkehr = Verkehr::mit_zahl(z.morgens, z.abends);
+        let verkehr = Verkehr::mit_zahl(orte, z.morgens, z.abends);
         let bahn = Bahn::neu(orte, h);
         let mut l = Leben { verkehr, bahn, passanten: Passanten::mit_zahl(orte, z.leute), sammlung: Sammlung::default() };
         // (what one part must know of another's ground once and for all: where the people cross the lanes, where the lanes lie)

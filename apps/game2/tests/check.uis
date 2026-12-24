@@ -1,7 +1,7 @@
 #!args --check --teil stadt
 #!timeout 900
 #!independent
-# (since 2026-12-22 one part of seven: the groups of the whole --check took longer than 15 minutes one after the other; main.rs TEILE)
+# (since 2026-12-22 one part of eight: the groups of the whole --check took longer than 15 minutes one after the other; main.rs TEILE)
 # game2 --check runs in the console: every test group of game 2, wave 4a (docs/GAME2.md "Welle 4a"): daten (the data files
 # orte.jfs and gang.jfs, the story's content without findings, the places where they must be), gang (the clips of standing,
 # walking and running on the figure's legs and, with the baked world, on its 56 bones: the loop closes, the lower foot on the

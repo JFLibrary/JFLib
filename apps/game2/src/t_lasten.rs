@@ -481,4 +481,4 @@ fn gleich(c: &mut Ctx) -> Result<(), String> {
 }
 
 /// the way of all of them, tick by tick: the same on Windows and Linux
-const SUMME: u64 = 0xB2F6_D353_713F_47E4;
+const SUMME: u64 = 0x6CEC_FE95_9941_FA46;

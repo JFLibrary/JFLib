@@ -103,7 +103,7 @@ fn terrain_face(f: TerrainOut, px: vec3f, py: vec3f) -> TerrainFace {
     m.textures = vec4u(NO_TEXTURE);
     m.emissive_texture = NO_TEXTURE;
     m.flags = m.flags & ~DETAIL;
-    return TerrainFace(m, c, n);
+    return TerrainFace(m, c * (1.0 + f.tint), n);
 }
 
 fn terrain_look(f: TerrainOut, px: vec3f, py: vec3f) -> LookLight {

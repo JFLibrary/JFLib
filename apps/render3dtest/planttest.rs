@@ -21,7 +21,7 @@ use render3d::{Antialias, Camera, GroundTracks, Instance, Material, MaterialDesc
 
 use crate::common::*;
 use crate::cpu::{self, dot, exp2, floor, sqrt};
-use crate::terraintest::{Fed, RefClip, Rough, Samples};
+use crate::terraintest::{Fed, RefClip, Rough, Samples, Tinted};
 use crate::tests::{T, on_levels, ref_camera, shot_clear, sun_of};
 
 type V = [f64; 3];
@@ -371,6 +371,7 @@ pub fn plants(t: &mut T) {
         let _ = calm(t, dev, level);
         let _ = beds(t, dev, level);
         let _ = pictures(t, dev, level);
+        let _ = coloured(t, dev, level);
     });
     both(t);
 }
@@ -766,6 +767,42 @@ fn pictures(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     t.ok(g.r.remove_mesh(g.st.blades).is_err(), &format!("{level}: a mesh that plants use is not removed"));
     t.res(g.s.set_plants(&[]), "no plants")?;
     t.ok(g.r.remove_mesh(g.st.blades).is_ok(), &format!("{level}: ... and goes when they do not any more"));
+    Some(())
+}
+
+/// (the terrain wave) a land with colours of its own: a plant takes its share of them, its foot all of the ground's.  Against the same
+/// plants in that colour on a ground of that colour, without any land's colours
+fn coloured(t: &mut T, dev: &Device, level: &str) -> Option<()> {
+    let rough = Rough { seed: 5, amp: 4.0 };
+    let tint = [96u8, 160, 64];
+    let of = |share: f32| tint.map(|c| 1.0 + share * (c as f32 / 128.0 - 1.0));
+    let shot = |t: &mut T, tints: bool, land: f32, own: [f32; 3], ground: [f32; 3]| -> Option<Vec<u8>> {
+        let mut g = ready(t, dev)?;
+        let mut kind = kinds(&g.st).remove(0);
+        (kind.land, kind.foot, kind.ground, kind.tints) = (land, 0.0, 0.5, [own; 2]);
+        if !tints {
+            for (l, c) in g.st.layers.iter_mut().zip([[0.30f32, 0.35, 0.15], [0.40, 0.33, 0.20], [0.22, 0.17, 0.12], [0.45, 0.44, 0.40]]) {
+                *l = t.res(g.r.add_material(&Material { roughness: 0.95, ..Material::color(c[0] * ground[0], c[1] * ground[1], c[2] * ground[2]) }), "material")?;
+            }
+            for k in 0..4 {
+                g.desc.layers[k] = Some(TerrainLayer::new(g.st.layers[k], 4.0));
+            }
+        }
+        g.desc.tints = tints;
+        t.res(g.s.set_terrain(Some(&g.desc)), "set_terrain")?;
+        t.res(g.s.set_plants(&[kind]), "set_plants")?;
+        g.look(t, &Tinted(&rough, Some(tint)), &camera([2.0, 7.0, 0.0], 1.0, 0.25))?;
+        g.shot(t, dev, "plants")
+    };
+    let worst = |a: &[u8], b: &[u8]| a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
+    let plain = shot(t, false, 0.0, [1.0; 3], [1.0; 3])?;
+    for share in [0.0f32, 0.6, 1.0] {
+        let a = shot(t, true, share, [1.0; 3], [1.0; 3])?;
+        let b = shot(t, false, 0.0, of(share), of(1.0))?;
+        t.ok(worst(&a, &b) <= 1 && differ(&a, &plain) > 10_000, &format!("{level}: plants that take {share} of the land's colour: within {} of 255 of plants of that colour on a ground of that colour; {} pixels of the land without colours differ", worst(&a, &b), differ(&a, &plain)));
+    }
+    let (a, b) = (shot(t, true, 0.0, [1.0; 3], [1.0; 3])?, shot(t, true, 1.0, [1.0; 3], [1.0; 3])?);
+    t.ok(differ(&a, &b) > 2000, &format!("{level}: the test can tell: a share of 0 and of 1 differ in {} pixels", differ(&a, &b)));
     Some(())
 }
 

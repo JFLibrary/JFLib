@@ -44,7 +44,7 @@ impl Studio {
 
     /// the figure out of the pictures, the focus (and with it the cells) at a place
     fn fokus(&mut self, p: Vec3) {
-        self.s.figur = physics::CharacterState::new(Vec3::new(p.x, -0.15, p.z));
+        self.s.figur = physics::CharacterState::new(self.s.orte.gelaende.welt(Vec3::new(p.x, -0.15, p.z)));
     }
 
     /// ticks until something holds
@@ -132,7 +132,9 @@ pub fn messen() -> Result<(), String> {
         ("Bahnhofstraße", Vec3::new(-556.0, 2.0, 14.2), Vec3::new(-620.0, 1.0, 6.0)),
         ("Hohe Straße", Vec3::new(-330.0, 2.1, -15.2), Vec3::new(-390.0, 0.9, -2.6)),
     ] {
-        st.fokus(Vec3::new(eye.x, 0.0, eye.z));
+        // (the places count over the flat plan)
+        let (eye, ziel) = (st.s.orte.gelaende.welt(eye), st.s.orte.gelaende.welt(ziel));
+        st.fokus(eye);
         ohne.figur = st.s.figur.clone();
         st.laden(eye)?;
         // (a minute for the traffic to spread, the tram on its way past)
@@ -206,6 +208,7 @@ pub fn run(dir: &str) -> i32 {
             bahn(&mut st);
             wagen(&mut st);
             strassen(&mut st);
+            am_hang(&mut st);
             out(&format!("game2 --verkehr-bilder: {} Fehler\n", st.fehler));
             i32::from(st.fehler > 0)
         }
@@ -378,6 +381,67 @@ fn wagen(st: &mut Studio) {
     }
 }
 
+/// (terrain wave) the town's steepest street: each kind of vehicle uphill and downhill, the tram on its steepest piece, from the side and
+/// from the pavement
+fn am_hang(st: &mut Studio) {
+    let netz = st.verkehr().netz.clone();
+    let g = netz.gelaende.clone();
+    let steil = crate::t_gelaende::steile(&netz, 6);
+    for (name, sorte) in [("hang_tourer", Sorte::Tourer), ("hang_lieferwagen", Sorte::Lieferwagen), ("hang_droschke", Sorte::Droschke), ("hang_karren", Sorte::Karren)] {
+        if !st.will(name) {
+            continue;
+        }
+        for (was, auf) in [("auf", true), ("ab", false)] {
+            let Some(x) = steil.iter().find(|x| x.auf == auf && x.s > 34.0) else { continue };
+            st.verkehr().nur_einer(sorte, x.spur as u16, x.s - 20.0);
+            st.fokus(Vec3::new(x.ort[0], 0.0, x.ort[1]));
+            let b = st.bahn();
+            (b.s, b.s_vor, b.v, b.ziel, b.phase) = (100.0, 100.0, 0.0, 1, Phase::Fahrt);
+            let spur = x.spur as u16;
+            let da = st.bis(60 * 60, &|s| s.leben.as_ref().is_some_and(|l| l.verkehr.wagen.first().is_none_or(|w| w.route.get(w.i) != Some(&game2_core::netz::Stueck::Spur(spur)) || w.s >= x.s)));
+            let Some(w) = st.verkehr().wagen.first().filter(|_| da) else { continue };
+            let l = w.lage_vor().wagen;
+            let von = |p: [f64; 3]| {
+                let q = l.transform_point(Vec3::new(p[0], 0.0, p[2]));
+                Vec3::new(q.x, g.hoehe(q.x, q.z) + p[1], q.z)
+            };
+            out(&format!("  {name}_{was}: ({:.0}, {:.0}), {:.1} %, {:.1} m/s\n", x.ort[0], x.ort[1], x.hang * 100.0, w.v));
+            st.schuss(&format!("{name}_{was}"), von([-5.5, 1.5, 0.8]), von([0.0, 0.9, 0.8]), 56.0);
+        }
+    }
+    if st.will("hang_bahn") {
+        let l = st.bahn().linie.clone();
+        let mut s = 20.0;
+        let mut am = (0.0, 0.0);
+        while s < l.weg.laenge() - 20.0 {
+            let k = l.steigung(s, 8.0).abs();
+            if k > am.0 {
+                am = (k, s);
+            }
+            s += 1.0;
+        }
+        let ende = l.halte.len() - 1;
+        let b = st.bahn();
+        let von = am.1 - 40.0;
+        (b.s, b.s_vor, b.v, b.phase, b.richtung, b.platz, b.stange, b.gitter) = (von, von, 0.0, Phase::Fahrt, 1, 1.0, 0.0, [0.0; 2]);
+        b.ziel = l.halte.iter().position(|h| h.s > am.1).unwrap_or(ende);
+        let p = l.weg.bei(am.1).0;
+        // (not on the rails: he would stand before it)
+        st.fokus(Vec3::new(p[0], 0.0, p[1] + 12.0));
+        st.bis(3600, &|s| s.leben.as_ref().is_some_and(|b| b.bahn.s >= am.1));
+        let lage = st.bahn().lage(am.1);
+        let ab = |p: [f64; 3]| {
+            let q = lage.transform_point(Vec3::new(p[0], 0.0, p[2]));
+            Vec3::new(q.x, g.hoehe(q.x, q.z) + p[1], q.z)
+        };
+        out(&format!("  hang_bahn: bei {:.0} m ({:.0}, {:.0}), {:.1} %\n", am.1, p[0], p[1], am.0 * 100.0));
+        st.schuss("hang_bahn_seite", ab([-7.5, 1.6, 1.0]), ab([0.0, 1.9, 0.5]), 66.0);
+        st.schuss("hang_bahn_raeder", ab([-3.6, 0.7, 0.0]), ab([0.0, 0.4, 0.0]), 70.0);
+        st.schuss("hang_bahn_vorn", ab([-4.5, 1.7, 15.0]), ab([0.0, 2.4, 0.0]), 50.0);
+        st.schuss("hang_bahn_dach", ab([-7.0, 6.5, -10.0]), ab([0.0, 4.2, -1.0]), 50.0);
+    }
+}
+
 /// the streets with their traffic: the market, the Bahnhofstraße, the Hohe Straße
 fn strassen(st: &mut Studio) {
     // [name, eye, target, field of view]
@@ -396,7 +460,8 @@ fn strassen(st: &mut Studio) {
             Ok(s) => st.s = s,
             Err(_) => continue,
         }
-        st.fokus(Vec3::new(eye.x, 0.0, eye.z));
+        let (eye, ziel) = (st.s.orte.gelaende.welt(eye), st.s.orte.gelaende.welt(ziel));
+        st.fokus(eye);
         let vorn = (ziel - eye).normalize_or_zero();
         let im_bild = move |p: Vec3| {
             let d = p + Vec3::new(0.0, 1.0, 0.0) - eye;

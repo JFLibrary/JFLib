@@ -15,22 +15,22 @@
 let sp = import("../stadt/stadtplan.jfs")
 let st = import("../stadt/stadt_planen.jfs")
 let gleise = import("gleise.jfs")
+let gel = import("../stadt/gelaende.jfs")
 
 let NUR_BODEN = {boden: true, boden_rand: 0.0, belag: false, bruecken: true, bahn: true, haeuser: false, stilprobe: false, moebel: false, baeume: false,
-                 sonderbauten: false, weiler: false, hoefe: false}
+                 sonderbauten: false, weiler: false, hoefe: false, gelaende: true}
 
-// die Zellen der Stadt und der Weiler (citymap.jfs: town.cells, town.hamlets), wie stadt_zellen.py sie aufzählt
-let bloecke = [sp.plan.town.cells]
-for h in sp.plan.town.hamlets { bloecke.push(h) }
+// die Zellen der Stadt, der Weiler und des Guts (stadtplan.jfs: bloecke), wie stadt_zellen.py sie aufzählt
+let bloecke = sp.bloecke()
 let n = 0
 for q in bloecke {
   for k in q.k0..(q.k1 + 1) {
     for i in q.i0..(q.i1 + 1) {
       let eigen = sp.zellen_bereich(i, k, i, k)
-      let a = st.auftrag(eigen, {boden_rand: 0.0})
+      let a = st.auftrag(eigen, {boden_rand: 0.0, gelaende: true, tal: true, backen: true})
       // (Welle 5, Geschichte) die Bahnlinie legt jede Zelle selbst, nicht der Bahnhof
       for s in a.sonderbauten { if s.bau != nil && s.bau.bahnen != nil { s.bau.bahnen = [] } }
-      let g = gleise.auftrag(sp.plan.railways, eigen)
+      let g = gleise.auftrag(sp.plan.railways, eigen, gel.bahnhoehen(eigen.z0, eigen.z1))
       if len(g) > 0 { a.gleise = g }
       model.write_data("zelle_${i}_${k}", a)
       // die Reihe darüber, links, rechts, die Reihe darunter

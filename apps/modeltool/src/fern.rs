@@ -3,13 +3,14 @@
 // block.
 //
 //   modeltool --fernteil ORDNER --geo DATEI --texturliste DATEI --eine-zelle X,Z [--zelle 128] [--stueck 32] [--bc7 normal]
-//             [--fern-texel WAND,DACH,BODEN] [--fern-bild DATEI] [--ausschnitt]
+//             [--fern-texel WAND,DACH,BODEN] [--fern-bild DATEI] [--ausschnitt] [--grund DATEI]
 //        what zellstufe.rs bakes near, far: the shell of the block (huelle.rs: the bodies that make its shape, their openings
 //        closed, nothing nobody sees, simplified to a few centimetres), and a texture with what lies on it: every flat part of the
 //        shell is a chart of it, and each of its texels is looked up by rays from 46 cm before the shell inwards, so windows, beams,
 //        shutters, signs and kerbs are where they were, in the colour they had (the materials' albedo, no light: the game lights
 //        both the same).  Trees keep their own materials at 128 texels: their wood and the hull of their crowns simplified, of the
-//        leaves every eighth, larger.  ORDNER gets teil.pack, texturen.txt, tex/, cells/X_Z.cell (no collision), bericht.txt.
+//        leaves every eighth, larger.  A plate nobody sees (nur_stoss) is there only when a paving lies on it ("belag NAME" for the plate
+//        NAME).  --grund: the heights of the ground (grund.rs), what is ground counts from them.  ORDNER gets teil.pack, texturen.txt, tex/, cells/X_Z.cell (no collision), bericht.txt.
 //
 // A block's stand-in is in pieces as its near cells are (--stueck): each piece of either holds the same parts (zellkern::
 // stueck_von), one instance of the cell per piece and material at the piece's corner, so the game takes a piece's stand-in away
@@ -28,16 +29,17 @@ use render3d::ktx2::Ktx2;
 use render3d::{TexelFormat, TextureData};
 
 use crate::geodatei::{Geo, arg, hex, write_whole};
+use crate::grund::Grund;
 use crate::huelle::{Grob, Koerper, Masse, Teil, huelle};
 use crate::out;
 use crate::strahl::{Baum, P, add, eins, kreuz, laenge, mal, punkt, sub, wurzel};
 use crate::texquelle::{fnv, source_key};
-use crate::umgebung::auf_allen_kernen;
+use crate::kerne::auf_allen_kernen;
 use crate::zellkern::{ONLY_COLLISION, ausschnitt, only_picture, stueck_von};
 use crate::zellstufe::texturliste;
 
 /// the shell of the far stand-in
-pub const MASSE: Masse = Masse { auf: 0.20, kleinst: 0.50, loch: 14.0, schwelle: -1.0, boeden: [f32::INFINITY; 4], frei: 14.0, fehler: 0.03, weit: 0.08 };
+pub const MASSE: Masse = Masse { auf: 0.20, kleinst: 0.50, loch: 14.0, schwelle: -1.0, boeden: [f32::INFINITY; 4], frei: 14.0, fehler: 0.03, weit: 0.08, seite: 0.0, fuge: f64::INFINITY };
 /// how far before the shell a ray begins (as far as a thin thing may lie before it and not be a body of its own, huelle::liegt_auf: the
 /// boards of a gate in its archway), and how deep behind it it still finds something (a room behind a closed opening)
 const DAVOR: f32 = 2.2 * MASSE.auf + 0.02;
@@ -245,7 +247,7 @@ fn packen(rechtecke: &[(usize, usize)], ord: &[usize], s: usize) -> Vec<Option<(
 }
 
 /// the charts of a body of the shell
-fn karten(nr: u32, stueck: u8, k: &Koerper, t: &Texel, material: u32) -> Vec<Karte> {
+fn karten(nr: u32, stueck: u8, k: &Koerper, t: &Texel, material: u32, grund: &Grund) -> Vec<Karte> {
     let n: Vec<P> = (0..k.d.len()).map(|i| { let [a, b, c] = k.dreieck(i); eins(kreuz(sub(b, a), sub(c, a))) }).collect();
     let leer = Karte { koerper: nr, stueck, d: Vec::new(), ecken: Vec::new(), normalen: Vec::new(), n: [0.0, 1.0, 0.0], u: [1.0, 0.0, 0.0], v: [0.0, 0.0, 1.0], von: [0.0; 2], texel: 1.0, b: 0, h: 0, seite: 0, x: 0, y: 0, fleck: None, boden: false };
     // a small or thin thing has one colour: its triangles share a few texels
@@ -301,7 +303,7 @@ fn karten(nr: u32, stueck: u8, k: &Koerper, t: &Texel, material: u32) -> Vec<Kar
                 hi[a] = hi[a].max(q[a]);
             }
         }
-        if m[1] > 0.98 && d.iter().flatten().all(|q| q[1] < 0.6) && (hi[0] - lo[0]).max(hi[1] - lo[1]) > 2.5 {
+        if m[1] > 0.98 && d.iter().flatten().all(|q| q[1] - grund.hoehe(q[0], q[2]) < 0.6) && (hi[0] - lo[0]).max(hi[1] - lo[1]) > 2.5 {
             // (the frame of all of them: bodenkarte)
             out.push(Karte { normalen: vec![[m; 3]; d.len()], d, boden: true, ..leer.clone() });
             continue;
@@ -685,16 +687,24 @@ pub struct Ort {
     pub stueck: f64,
 }
 
-/// the stand-in of what a script built (`texturen`: zellstufe's list)
-pub fn bauen(mut geo: Geo, texturen: &[(String, crate::geodatei::TexDatei)], ort: Ort, t: &Texel, bc7: u32, mit_bild: bool) -> Result<Ferne, String> {
+/// the stand-in of what a script built (`texturen`: zellstufe's list; `grund`: the ground under it)
+pub fn bauen(mut geo: Geo, texturen: &[(String, crate::geodatei::TexDatei)], ort: Ort, t: &Texel, bc7: u32, mit_bild: bool, grund: &Grund) -> Result<Ferne, String> {
     let t0 = plat::time_us();
     let Ort { cell, id, stueck } = ort;
     let grid = Grid::new(cell).ok_or("die Größe der Zellen")?;
     let o = grid.origin(id).to_array();
+    let grund = grund.bei(o);
     let je = (cell / stueck) as usize;
     if !(1..=15).contains(&je) || je as f64 * stueck != cell {
         return Err(String::from("--stueck teilt die Zelle nicht"));
     }
+    // (the terrain wave) a plate that nobody sees and no paving covers is no part of the picture: the land that the game draws itself,
+    // the walls that only stop a body
+    let platten: Vec<bool> = geo.parts.iter().map(|p| {
+        geo.materials[p.material as usize].name == ONLY_COLLISION && !geo.parts.iter().any(|b| b.name.strip_prefix("belag ").is_some_and(|n| n == p.name))
+    }).collect();
+    let mut weg = platten.iter();
+    geo.parts.retain(|_| !*weg.next().unwrap_or(&false));
     let tabelle = aus_srgb();
     // ---- the materials as rays find them
     let mut farben = Vec::with_capacity(geo.materials.len());
@@ -742,7 +752,7 @@ pub fn bauen(mut geo: Geo, texturen: &[(String, crate::geodatei::TexDatei)], ort
         }
     }
     let ganz = geo.triangles();
-    let h = huelle(&teile, &MASSE);
+    let h = huelle(&teile, &MASSE, &grund);
     drop(teile);
     let t1 = plat::time_us();
     // ---- the charts
@@ -753,7 +763,7 @@ pub fn bauen(mut geo: Geo, texturen: &[(String, crate::geodatei::TexDatei)], ort
         steht[*i as usize] = true;
         dreiecke += k.d.len();
         let teil = nummer[h.alle[*i as usize].teil as usize];
-        alle.extend(karten(*i, stuecke[teil as usize], k, t, geo.parts[teil as usize].material));
+        alle.extend(karten(*i, stuecke[teil as usize], k, t, geo.parts[teil as usize].material, &grund));
     }
     let mut am_boden = vec![false; h.alle.len()];
     for k in alle.iter().filter(|k| k.boden) {
@@ -1043,7 +1053,7 @@ fn bake(dir: &str, args: &[String]) -> Result<(), String> {
     }
     let bc7 = crate::texkern::bc7_level(arg(args, "--bc7").unwrap_or("normal")).flatten().ok_or("--bc7 schnell, normal oder gruendlich")?;
     let bild = arg(args, "--fern-bild");
-    let fe = bauen(g, &texturen, Ort { cell: opt.cell, id, stueck: opt.piece.unwrap_or(opt.cell) }, &t, bc7, bild.is_some())?;
+    let fe = bauen(g, &texturen, Ort { cell: opt.cell, id, stueck: opt.piece.unwrap_or(opt.cell) }, &t, bc7, bild.is_some(), &Grund::aus(args)?)?;
     let dir = dir.trim_end_matches(['/', '\\']);
     for sub in ["", "/cells", "/tex"] {
         if !plat::mkdir(&format!("{dir}{sub}")) {

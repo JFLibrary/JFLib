@@ -10,6 +10,7 @@
 //                                     ones (bilinear filtering at an edge fetches no black)
 //   bake_fine(&parts, frames, size, samples)   (the region's trees) the same with finer samples and depths everywhere, for
 //                                     Renderer::add_impostor_deep
+//   ImpostorBake::levels(compressed)  its atlases' mip levels, encoded: the slow part of add_impostor, on any thread
 //   Renderer::add_impostor(&bake)     both atlases as textures, a quad of four vertices carrying the impostor (lib.rs): a mesh
 //                                     like any other for instances and detail levels (the last level of a tree), its lists
 //                                     drawn by the impostor pipelines
@@ -24,7 +25,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::math;
-use crate::texture::{Srgb, TextureData};
+use crate::texture::{Srgb, TexelFormat, TextureData, TextureLevels, mip_chain, rgba_to_bc7};
 
 /// a part of what an impostor shows: triangles with normals and uv in the parts' common frame, its colour (linear RGBA) times
 /// an optional texture (RGBA, sRGB colour, repeating, sampled nearest), below `alpha_cutoff` a hole (MASK)
@@ -76,6 +77,49 @@ impl ImpostorBake {
             }
         }
         ((far + 2) as f32 / (0.5 * s as f32)).min(1.0)
+    }
+
+    /// (GAME2, the terrain wave) the atlases with their mip levels as add_impostor uploads them, `compressed` for a renderer whose texture
+    /// arrays are BC7 (Renderer::compressed_textures): the slow part of adding an impostor, without a renderer, so on any thread
+    /// (Renderer::add_impostor_ready takes them).  None when the atlases are too short
+    pub fn levels(&self, compressed: bool) -> Option<ImpostorLevels> {
+        let n = self.atlas();
+        let of = |rgba: &[u8], srgb: bool| -> Option<Vec<Vec<u8>>> {
+            let mut l = mip_chain(&TextureData { width: n, height: n, rgba, srgb, nearest: false });
+            if l.is_empty() {
+                return None;
+            }
+            let size = 1u32 << (l.len() - 1);
+            if compressed {
+                for (k, x) in l.iter_mut().enumerate() {
+                    *x = rgba_to_bc7(x, (size >> k).max(1), img_dds::BCQ_FAST)?;
+                }
+            }
+            Some(l)
+        };
+        let (albedo, normal) = (of(&self.albedo, true)?, of(&self.normal, false)?);
+        let format = if compressed { TexelFormat::Bc7 } else { TexelFormat::Rgba8 };
+        Some(ImpostorLevels { size: 1 << (albedo.len() - 1), broad: self.broad(), format, albedo, normal })
+    }
+}
+
+/// (GAME2, the terrain wave) an impostor's two atlases with every mip level (ImpostorBake::levels)
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImpostorLevels {
+    /// the side of level 0 in texels: a texture class's size
+    pub size: u32,
+    /// how broad what it shows is (ImpostorBake::broad)
+    pub broad: f32,
+    pub format: TexelFormat,
+    pub albedo: Vec<Vec<u8>>,
+    pub normal: Vec<Vec<u8>>,
+}
+
+impl ImpostorLevels {
+    /// one atlas as Renderer::add_texture_levels takes it
+    pub(crate) fn with<R>(&self, srgb: bool, f: impl FnOnce(&TextureLevels) -> R) -> R {
+        let l: Vec<&[u8]> = if srgb { &self.albedo } else { &self.normal }.iter().map(|x| &x[..]).collect();
+        f(&TextureLevels { size: self.size, format: self.format, srgb, levels: &l })
     }
 }
 

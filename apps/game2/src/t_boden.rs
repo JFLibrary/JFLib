@@ -7,7 +7,7 @@
 //   ladeschirm  the loading screen's way with a GPU offscreen: from nothing until Szene::geladen says the game may begin; its bar
 //               never goes back, and it ends by itself
 //   ueberall    (foundation round, S35) the whole world, wherever there is a block of it: a ray down every two metres and right
-//               beside the blocks' borders
+//               beside the blocks' borders; where the land in the blocks is the valley's (tal.rs), the valley carries
 //   fenster     the same world as the window loads it (on threads): begun while nothing is in yet, while some blocks are, when all
 //               are: once the game may tick, every block of the town has its collision, and it keeps it wherever one goes
 
@@ -20,6 +20,7 @@ use game::cells::CellId;
 use game2_core::inhalt::Inhalt;
 use game2_core::orte::Orte;
 use game2_core::spiel::Spiel;
+use game2_core::tal;
 use game2_core::welt::{Zellkoerper, EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
 use physics::{CharacterInput, CharacterState, Filter, Vec3};
 
@@ -68,7 +69,7 @@ fn eine(c: &mut Ctx, welt: Arc<crate::welt::Welt>) {
             n += 1;
             match boden(x, z) {
                 None => ohne.push((x, z)),
-                Some(y) if y < -0.35 => tief.push((x, z, y)),
+                Some(y) if y - s.orte.gelaende.hoehe(x, z) < -0.35 => tief.push((x, z, y)),
                 _ => {}
             }
             x += 0.5;
@@ -87,7 +88,7 @@ fn eine(c: &mut Ctx, welt: Arc<crate::welt::Welt>) {
         let mut x = x0 + 1.0;
         while x < x1 {
             // (from 2 m over the pavement: streets and squares, not the roofs)
-            let von = Vec3::new(x, 2.0, z);
+            let von = s.orte.gelaende.welt(Vec3::new(x, 2.0, z));
             if let Some((_, h)) = s.sim.world().ray_cast(von, Vec3::new(0.0, -1.0, 0.0), 6.0, &f) {
                 let fuss = h.point + Vec3::new(0.0, 0.02, 0.0);
                 let mut st = CharacterState::new(fuss);
@@ -169,6 +170,20 @@ fn fenster(c: &mut Ctx, welt: &Arc<crate::welt::Welt>) -> Result<(), String> {
 /// (foundation round, S35) the whole town, not only the quarter: a ray down every two metres over every block finds ground no deeper
 /// than the river's bed, and nothing is missing between two blocks
 fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
+    let orte = Orte::eingebaut()?;
+    let gelaende = &orte.gelaende;
+    // (the terrain wave: a meadow or a field in a block of the whole town is the valley's; --test tal looks at the ground there)
+    let tal = if welt.ganze_stadt(&orte) { crate::bild_tal::das_tal() } else { None };
+    let traegt = |x: f64, z: f64| {
+        tal.as_ref().is_some_and(|t| {
+            [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)].iter().any(|d| matches!(t.werk.stadt(x + d.0, z + d.1), None | Some(tal::LAND | tal::FELD | tal::FLUSS)))
+        })
+    };
+    // (the river's bed between its quay walls: up to 5 m under the town)
+    let am_wasser = |x: f64, z: f64| tal.as_ref().is_some_and(|t| [(0.0, 0.0), (1.5, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.0, -1.5)].iter().any(|d| t.werk.stadt(x + d.0, z + d.1) == Some(tal::FLUSS)));
+    let mut vom_tal = 0u32;
+    // (what the plan has where there is none: [built, land, roadway, river, field, railway], places)
+    let mut wo = [0u32; 6];
     let mut sim = physics::Simulation::new();
     let mut zk = Zellkoerper::neu();
     let (mut bytes, mut dreiecke) = (0usize, 0u64);
@@ -182,7 +197,7 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
     }
     let s = welt.koll.cell_size;
     let f = Filter::mask(EBENE_WELT);
-    let (mut n, mut fehlt) = (0u32, Vec::new());
+    let (mut n, mut fehlt, mut zugedeckt) = (0u32, Vec::new(), Vec::new());
     for pc in &welt.koll.cells {
         let (ox, oz) = (pc.id.x as f64 * s, pc.id.z as f64 * s);
         for k in 0..64 {
@@ -192,14 +207,28 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
                 let (x, z) = (ox + bei(i), oz + bei(k));
                 n += 1;
                 let y = sim.world().ray_cast(Vec3::new(x, 60.0, z), Vec3::new(0.0, -1.0, 0.0), 200.0, &f).map(|(_, h)| h.point.y);
-                if y.is_none_or(|y| y < -4.0) {
+                // (what the town has built lies on the valley's ground, nowhere under it)
+                if let (Some(t), Some(y)) = (&tal, y) {
+                    let (i, k) = ((x + 4096.0) as i64 - 4096, (z + 4096.0) as i64 - 4096);
+                    if matches!(t.werk.stadt(x, z), Some(tal::GEBAUT | tal::FAHRBAHN | tal::BAHN)) && [(0, 0), (1, 0), (0, 1), (1, 1)].iter().all(|d| t.bild(0, i + d.0, k + d.1).h as f64 > y + 0.05) {
+                        zugedeckt.push((x, z, y));
+                    }
+                }
+                // (over the tunnel the ballast lies deep below the ground)
+                if y.is_none() && traegt(x, z) || tal.as_ref().is_some_and(|t| z < tal::PORTAL_Z[0].0 && (x - t.werk.gleis(z).0).abs() < 8.0) {
+                    vom_tal += 1;
+                } else if y.is_none_or(|y| y - gelaende.hoehe(x, z) < if am_wasser(x, z) { -6.0 } else { -4.0 }) {
                     fehlt.push((x, z, y));
+                    if let Some(a) = tal.as_ref().and_then(|t| t.werk.stadt(x, z)) {
+                        wo[a as usize] += 1;
+                    }
                 }
             }
         }
     }
-    c.note(&format!("die ganze Welt: {} Blöcke, {dreiecke} Dreiecke, {:.0} MB Kollision; {n} Strahlen, {} ohne Boden", welt.koll.cells.len(), bytes as f64 / 1e6, fehlt.len()));
-    c.check(fehlt.is_empty(), || format!("kein Boden an {} Stellen, zuerst {:?}", fehlt.len(), &fehlt[..fehlt.len().min(8)]));
+    c.note(&format!("die ganze Welt: {} Blöcke, {dreiecke} Dreiecke, {:.0} MB Kollision; {n} Strahlen, {vom_tal} mal trägt das Tal, {} ohne Boden", welt.koll.cells.len(), bytes as f64 / 1e6, fehlt.len()));
+    c.check(zugedeckt.is_empty(), || format!("das Tal liegt an {} Stellen über dem, was die Stadt gebaut hat, zuerst {:?}", zugedeckt.len(), &zugedeckt[..zugedeckt.len().min(8)]));
+    c.check(fehlt.is_empty(), || format!("kein Boden an {} Stellen (gebaut, Land, Fahrbahn, Fluss, Feld, Bahn: {wo:?}), zuerst {:?}", fehlt.len(), &fehlt[..fehlt.len().min(8)]));
     Ok(())
 }
 

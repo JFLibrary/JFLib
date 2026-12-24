@@ -306,7 +306,8 @@ modeltool startet dafür außerhalb des Browsers über `ui::main!` (ui und der S
 - **Höhenfelder** (`geom::height`, GAME2 Welle 1c, [Höhenfelder](#höhenfelder-game2-welle-1c)): `Heightfield` (`new(nx, nz,
   abstand, ursprung, schichten)`, `nx`, `nz`, `spacing`, `origin`, `layers`, `heights`, `weights`, `at`, `weight_at`, `set`,
   `set_weights`, `height(x, z)`, `normal(x, z)`, `surface(x, z)`, `layer_weights(x, z)`, `mesh(i0, j0, i1, j1)`,
-  `vertex_normal`, `downsampled`, `checksum`), `MAX_LAYERS` (8), `MAX_SAMPLES` (2²⁸); `Landscape` (`new(seed)`, Felder
+  `vertex_normal`, `downsampled`, `checksum`; (Welle „Gelände") `drape(&mesh)`, `raise(&mesh)`, `slope(x, z)`, `range`, `level`,
+  `to_steps`, `set_steps`, `cut`), `MAX_LAYERS` (8), `MAX_SAMPLES` (2²⁸); `Landscape` (`new(seed)`, Felder
   `seed`, `size`, `spacing`, `origin`; `generate`, `height_at`, `weights_at`, `river_x`, `hill`, `town`, `roads`) mit den
   Schichten `MEADOW`, `PATH`, `FIELD`, `ROCK`; `hash`, `noise2`.
 - **Fehler**: `Error::{Param, Profile, Path, TooBig, Invalid}` mit deutschem Text (`message()`, `Display`).
@@ -640,6 +641,21 @@ CPU-Teil des Geländes von Spiel 2 ([GAME2.md](GAME2.md), Welle 1c); gezeichnet 
   ebenso: die gröberen Stufen einer Clipmap, gefiltert statt nur jede zweite Abtastung (ein Flussbett, schmaler als die
   Zellen einer fernen Stufe, verschwindet dann nicht in Löchern, es wird flacher).
 - **`checksum`**: FNV-1a über Größe, Abstand, Ursprung, die Bits jeder Höhe und jedes Gewicht.
+
+- (Welle „Gelände") **Ein Modell auf das Gelände legen** ([`drape.rs`](../lib/geom/src/drape.rs)). Was auf y = 0 gebaut ist (die
+  Platten einer Straße, ein Bordstein, Schienen), legt `drape(&mesh)` auf die Fläche der Dreiecke: Das Netz wird an den Linien des
+  Gitters und den Diagonalen seiner Zellen geschnitten, dann steigt jeder Punkt um den Boden unter ihm. Danach liegt jedes Stück in
+  einem Dreieck des Gitters, also in einer Ebene: Ein flaches Stück bleibt flach, eine senkrechte Fläche senkrecht, das Volumen
+  gleich, und die Oberfläche trifft `surface` genau. Die Schnitte halten die Topologie (ein geschlossenes Netz bleibt
+  geschlossen), und zwei Netze mit einer gemeinsamen Kante bekommen dort dieselben Punkte: Ein Schnitt rechnet sich aus den Enden
+  der Kante in fester Reihenfolge. Wo der Boden unter dem ganzen Netz gleich hoch ist, wird nichts geschnitten. Die Normalen
+  neigen sich mit `slope`, der Steigung aus zentralen Differenzen, zwischen den Punkten bilinear: ohne Stufen von Dreieck zu
+  Dreieck. `raise(&mesh)` hebt nur die Punkte (Kurzes, ein Draht zwischen seinen Masten); `range(b)` gibt den tiefsten und den höchsten
+  Boden eines Rechtecks, `level(b)` seine Höhe, wo sie überall dieselbe ist.
+- **Als Datei**: `to_steps(einheit)` gibt die Höhen als ganze Stufen, jede als Unterschied zu dem, was der linke, der obere und der schräge
+  Nachbar sagen (auf glattem Boden kleine Zahlen), `set_steps` liest sie; `cut(i0, j0, i1, j1)` ist ein Ausschnitt an seinem Ort.
+- **Geprüft** (`cargo test -p jflib-geom drape`): eine Platte über viele Zellen bleibt geschlossen, liegt auf 10⁻⁹ m auf der Fläche und behält ihr
+  Volumen; flacher Boden ändert kein Bit; zwei Nachbarn treffen sich Bit für Bit; die Normalen folgen der Steigung; Stufen und Ausschnitt.
 
 **Die Testlandschaft** (`Landscape`, Vorgabe 3072 m in 1 m, ein Samen): ein Flusstal von Nord nach Süd (der Fluss
 schlängelt sich nach Rauschen, sein Bett 3 m tief und 14 m breit, der Talboden fällt nach Süden um 4 m je km), die

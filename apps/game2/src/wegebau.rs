@@ -14,6 +14,9 @@
 //   6. the places to go to: the doors and shop windows (content/leute/tueren.jfs), the plan's stops, benches, wells, special
 //      buildings, free spots on the squares: each at the nearest way it reaches in a straight free line
 //
+// The file counts heights over the flat plan (gelaende.rs: `ueber`): every triangle of the baked town is laid back onto it by the ground's
+// height under its corners.  The town's ground is cut along the same grid, so it comes out flat there, kerbs and all.
+//
 // Everything in fixed orders, ties to the smaller number: the same file from the same input.
 
 use alloc::collections::BTreeMap;
@@ -24,6 +27,7 @@ use alloc::vec::Vec;
 
 use game::cellfile::{cell_path, CellData, ColliderShape, Pack};
 use game2_core::daten::{Daten, Wert};
+use game2_core::gelaende::Gelaende;
 use game2_core::wege::{self, Netz, Punkt, Wegart, Ziel, Zielart, AUF_FAHRBAHN, AUF_FAHRWEG, LEIB, STUFE};
 use physics::math::{sincos, sqrt};
 use physics::{Iso, Quat, Vec3};
@@ -254,6 +258,13 @@ fn hoehe_auf(t: &[[f64; 3]; 3], x: f64, z: f64) -> Option<f64> {
     ((e0 >= -1e-9 && e1 >= -1e-9 && e2 >= -1e-9) || (e0 <= 1e-9 && e1 <= 1e-9 && e2 <= 1e-9)).then(|| t[0][1] - (n[0] * (x - t[0][0]) + n[2] * (z - t[0][2])) / n[1])
 }
 
+/// a face that one can stand on (it lies flatter than 45 degrees)
+fn oben(t: &[[f64; 3]; 3]) -> bool {
+    let (u, v) = ([t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]]);
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    n[1] * n[1] >= 0.5 * (n[0] * n[0] + n[2] * n[2] + n[1] * n[1])
+}
+
 /// a triangle cut to the square [x0, x0 + M] x [z0, z0 + M] -> its lowest and highest point there
 fn schnitt(t: &[[f64; 3]; 3], x0: f64, z0: f64) -> Option<(f64, f64)> {
     let mut a: [[f64; 3]; 8] = [[0.0; 3]; 8];
@@ -285,19 +296,20 @@ fn schnitt(t: &[[f64; 3]; 3], x0: f64, z0: f64) -> Option<(f64, f64)> {
     Some((y.clone().fold(f64::INFINITY, f64::min), y.fold(f64::NEG_INFINITY, f64::max)))
 }
 
-/// every triangle of a cell's collision in the town's frame
-fn dreiecke(d: &CellData, mut f: impl FnMut(&[[f64; 3]; 3])) {
+/// every triangle of a cell's collision in the town's frame, its heights over the flat plan
+fn dreiecke(d: &CellData, g: &Gelaende, mut f: impl FnMut(&[[f64; 3]; 3])) {
     let o = Vec3::from(d.origin());
+    let flach = |p: Vec3| [p.x, g.ueber(p), p.z];
     for c in &d.colliders {
         let iso = Iso::new(o + Vec3::from(c.pos), Quat::new(c.rot[0], c.rot[1], c.rot[2], c.rot[3]));
         match &c.shape {
             ColliderShape::Mesh { positions, indices, .. } => {
                 for t in indices.chunks_exact(3) {
-                    f(&[0, 1, 2].map(|k| iso.transform_point(Vec3::from(positions[t[k] as usize])).to_array()));
+                    f(&[0, 1, 2].map(|k| flach(iso.transform_point(Vec3::from(positions[t[k] as usize])))));
                 }
             }
             ColliderShape::Box { half } => {
-                let p = |i: usize| iso.transform_point(Vec3::new(if i & 1 == 0 { -half[0] } else { half[0] }, if i & 2 == 0 { -half[1] } else { half[1] }, if i & 4 == 0 { -half[2] } else { half[2] })).to_array();
+                let p = |i: usize| flach(iso.transform_point(Vec3::new(if i & 1 == 0 { -half[0] } else { half[0] }, if i & 2 == 0 { -half[1] } else { half[1] }, if i & 4 == 0 { -half[2] } else { half[2] })));
                 for q in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]] {
                     f(&[p(q[0]), p(q[1]), p(q[2])]);
                     f(&[p(q[0]), p(q[2]), p(q[3])]);
@@ -350,6 +362,7 @@ fn bauen(ziel: &str) -> Result<(), String> {
     let welt = crate::welt::ordner().ok_or("keine gebackene Welt (--welt)")?;
     let b = plat::read_file(&format!("{welt}/welt/koll/world.pack")).ok_or("welt/koll/world.pack fehlt")?;
     let pack = Pack::decode(&b).map_err(|e| format!("{e:?}"))?;
+    let gelaende = Gelaende::eingebaut()?;
     let mut bau = Bau { knoten: Vec::new(), kanten: Vec::new(), ziele: Vec::new(), namen: vec![String::new()] };
     let town = plan.get("town").ok_or("der Plan: town fehlt")?;
     let mut bloecke = vec![town.get("cells").ok_or("town.cells fehlt")?.clone()];
@@ -357,9 +370,9 @@ fn bauen(ziel: &str) -> Result<(), String> {
     for q in &bloecke {
         let c = 128.0;
         let feld = Feld::neu(zahl(q, "i0") * c, zahl(q, "k0") * c, (zahl(q, "i1") + 1.0) * c, (zahl(q, "k1") + 1.0) * c);
-        block(&mut bau, feld, &plan, &zeilen, &pack, &format!("{welt}/welt/koll"))?;
+        block(&mut bau, feld, &gelaende, &plan, &zeilen, &pack, &format!("{welt}/welt/koll"))?;
     }
-    let ziele: Vec<Ziel> = bau.ziele.iter().map(|&(art, ort, tuer, frei, name, kante, s)| Ziel { art, kante, s, ort, gier: 0.0, frei, tuer, name }).collect();
+    let ziele: Vec<Ziel> = bau.ziele.iter().map(|&(art, ort, tuer, frei, name, kante, s)| Ziel { art, kante, s, ort, hoch: ort.y, gier: 0.0, frei, tuer, name }).collect();
     let bytes = wege::schreiben(&bau.knoten, &bau.kanten, &ziele, &bau.namen);
     let n = Netz::lesen(&bytes)?;
     out(&format!("{} Knoten, {} Wege ({} Punkte, {:.1} km), {} Ziele, {} Bytes\n", n.knoten.len(), n.kanten.len(), n.punkte.len(), n.kanten.iter().map(|k| k.laenge).sum::<f64>() / 1000.0, n.ziele.len(), bytes.len()));
@@ -369,8 +382,40 @@ fn bauen(ziel: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// the sills of the doors: what one can stand on in the opening of the front, as it is baked (a house stands level on its slope,
+/// so its sill lies higher or lower over the pavement than its plinth is high)
+/// -> x, z, how high over the flat plan (negative infinity: nothing there), the plinth's height; by x
+fn schwellen(f: &Feld, g: &Gelaende, zeilen: &str, daten: &[CellData]) -> Vec<(f64, f64, f64, f64)> {
+    let mut schwellen: Vec<(f64, f64, f64, f64)> = Vec::new();
+    for z in zeilen.lines() {
+        let t: Vec<f64> = z.split_whitespace().map(|v| v.parse::<f64>().unwrap_or(0.0)).collect();
+        if z.starts_with("tuer") && t.len() >= 10 && f.bei(t[2], t[3]).is_some() {
+            schwellen.push((t[2] + t[4] * 0.05, t[3] + t[5] * 0.05, f64::NEG_INFINITY, t[7]));
+        }
+    }
+    schwellen.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for d in daten {
+        dreiecke(d, g, |t| {
+            if !oben(t) {
+                return;
+            }
+            let (lo, hi) = (t.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min), t.iter().map(|p| p[0]).fold(f64::NEG_INFINITY, f64::max));
+            let ab = schwellen.partition_point(|s| s.0 < lo);
+            for s in schwellen[ab..].iter_mut().take_while(|s| s.0 <= hi) {
+                if let Some(y) = hoehe_auf(t, s.0, s.1).filter(|y| y.is_finite() && *y > -0.75 && *y < 1.35) {
+                    s.2 = s.2.max(y);
+                }
+            }
+        });
+    }
+    let gemessen = schwellen.iter().filter(|s| s.2.is_finite()).count();
+    let ab = schwellen.iter().filter(|s| s.2.is_finite()).map(|s| (s.2 - s.3).abs());
+    out(&format!("  Schwellen: {gemessen} von {} gemessen, größter Unterschied zum Sockel {:.2} m\n", schwellen.len(), ab.fold(0.0, f64::max)));
+    schwellen
+}
+
 #[allow(clippy::too_many_lines)]
-fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, zellen: &str) -> Result<(), String> {
+fn block(bau: &mut Bau, mut f: Feld, g: &Gelaende, plan: &Daten, zeilen: &str, pack: &Pack, zellen: &str) -> Result<(), String> {
     let liste = |n: &str| plan.get(n).and_then(|w| w.liste()).unwrap_or(&[]);
     let t0 = plat::time_us();
     // ---- 1. the ground of the plan
@@ -416,7 +461,7 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
     }
     for phase in 0..2 {
         for d in &daten {
-            dreiecke(d, |t| {
+            dreiecke(d, g, |t| {
                 let (mut lo, mut hi) = (t[0], t[0]);
                 for p in &t[1..] {
                     for a in 0..3 {
@@ -437,9 +482,7 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
                 let (c0, c1, r0, r1) = (c(lo[0], f.x0, f.w), c(hi[0], f.x0, f.w), c(lo[2], f.z0, f.h), c(hi[2], f.z0, f.h));
                 if phase == 0 {
                     // the ground: a face that looks up, its height at the square's middle
-                    let (u, v) = ([t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]]);
-                    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-                    if n[1] * n[1] < 0.5 * (n[0] * n[0] + n[2] * n[2] + n[1] * n[1]) || lo[1] > 0.65 {
+                    if !oben(t) || lo[1] > 0.65 {
                         return;
                     }
                     let nr = f.flaechen.len() as u32;
@@ -491,6 +534,7 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
             });
         }
     }
+    let schwellen = schwellen(&f, g, zeilen, &daten);
     drop(daten);
     out(&format!("  Raster {} x {}, {} Dreiecke bis 2,6 m, {} ms\n", f.w, f.h, summe, (plat::time_us() - t0) / 1000));
     // ---- 2. the crossings
@@ -836,7 +880,7 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
     let eng = bau.kanten[kanten0..].iter().filter(|k| k.3.iter().any(|p| p.frei < 0.25)).count();
     out(&format!("  {eng} Wege mit einer Stelle unter 1 m Breite\n"));
     // ---- 6. the places
-    ziele(bau, &f, plan, zeilen, kanten0, &schiene)?;
+    ziele(bau, &f, plan, zeilen, &schwellen, kanten0, &schiene)?;
     if let Some(d) = arg("--raster") {
         let name = format!("{d}/raster_{}.png", basis);
         let mut img = Vec::with_capacity(f.w * f.h * 4);
@@ -1119,7 +1163,7 @@ fn kante(f: &Feld, pfad: &[usize], tief: &[[[f64; 2]; 2]], marken: &dyn Fn(&Feld
 }
 
 /// the places to go to
-fn ziele(bau: &mut Bau, f: &Feld, plan: &Daten, zeilen: &str, kanten0: usize, schiene: &dyn Fn(f64, f64) -> f64) -> Result<(), String> {
+fn ziele(bau: &mut Bau, f: &Feld, plan: &Daten, zeilen: &str, schwellen: &[(f64, f64, f64, f64)], kanten0: usize, schiene: &dyn Fn(f64, f64) -> f64) -> Result<(), String> {
     // the ways' pieces: (way, how far along, a, b)
     let mut stuecke: Vec<(u16, f64, Vec3, Vec3)> = Vec::new();
     for (n, (a, b, _, pts)) in bau.kanten.iter().enumerate().skip(kanten0) {
@@ -1165,6 +1209,7 @@ fn ziele(bau: &mut Bau, f: &Feld, plan: &Daten, zeilen: &str, kanten0: usize, sc
         }
         best.map(|b| (b.1, b.2))
     };
+    let schwelle = |x: f64, z: f64| schwellen[schwellen.partition_point(|s| s.0 < x - 1e-9)..].iter().take_while(|s| s.0 <= x + 1e-9).find(|s| (s.1 - z).abs() < 1e-9).map(|s| s.2).filter(|y| y.is_finite());
     let mut namen: BTreeMap<String, u16> = BTreeMap::new();
     let mut ohne = 0usize;
     let mut zahl_art: BTreeMap<u8, usize> = BTreeMap::new();
@@ -1220,7 +1265,7 @@ fn ziele(bau: &mut Bau, f: &Feld, plan: &Daten, zeilen: &str, kanten0: usize, sc
             let ab = if art == Zielart::Schaufenster { 0.75 } else { 0.35 };
             match hinaus(x, zz, nx, nz, ab, 3.2) {
                 Some((px, pz)) => {
-                    let blatt = if art == Zielart::Schaufenster { Vec3::new(x, 1.2, zz) } else { Vec3::new(x + nx * 0.05, sockel, zz + nz * 0.05) };
+                    let blatt = if art == Zielart::Schaufenster { Vec3::new(x, 1.2, zz) } else { Vec3::new(x + nx * 0.05, schwelle(x + nx * 0.05, zz + nz * 0.05).unwrap_or(sockel), zz + nz * 0.05) };
                     if !dazu(bau, art, px, pz, blatt, &name) {
                         ohne += 1;
                     }

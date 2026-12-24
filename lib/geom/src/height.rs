@@ -273,6 +273,57 @@ impl Heightfield {
         Some(out)
     }
 
+    /// the heights as whole steps of `unit` metres, row by row, each as the difference to what the three samples before it say
+    /// (left + above - above left; outside the grid 0): small numbers on a smooth ground, for a file
+    pub fn to_steps(&self, unit: f64) -> Vec<i64> {
+        let step = |i: usize, j: usize| floor(self.heights[j * self.nx + i] as f64 / unit + 0.5) as i64;
+        let mut out = Vec::with_capacity(self.nx * self.nz);
+        for j in 0..self.nz {
+            for i in 0..self.nx {
+                let at = |a: usize, b: usize| if i < a || j < b { 0 } else { step(i - a, j - b) };
+                out.push(at(0, 0) - at(1, 0) - at(0, 1) + at(1, 1));
+            }
+        }
+        out
+    }
+
+    /// the heights from what `to_steps` gave: exactly nx * nz numbers
+    pub fn set_steps(&mut self, unit: f64, steps: &[i64]) -> Result<(), Error> {
+        if steps.len() != self.nx * self.nz {
+            return Err(Error::Param(alloc::format!("{} Stufen für {} x {} Punkte", steps.len(), self.nx, self.nz)));
+        }
+        if !(unit.is_finite() && unit > 0.0) {
+            return Err(Error::Param("eine Stufe ist höher als 0".into()));
+        }
+        let mut row = vec![0i64; self.nx];
+        for (to, from) in self.heights.chunks_mut(self.nx).zip(steps.chunks(self.nx)) {
+            let (mut left, mut corner) = (0i64, 0i64);
+            for ((h, d), above) in to.iter_mut().zip(from).zip(&mut row) {
+                let v = d.wrapping_add(left).wrapping_add(*above).wrapping_sub(corner);
+                (corner, left, *above) = (*above, v, v);
+                *h = (v as f64 * unit) as f32;
+            }
+        }
+        Ok(())
+    }
+
+    /// the samples (i0, j0) ..= (i1, j1) alone (clamped to the grid), each at its place
+    pub fn cut(&self, i0: usize, j0: usize, i1: usize, j1: usize) -> Result<Heightfield, Error> {
+        let (i1, j1) = (i1.min(self.nx - 1), j1.min(self.nz - 1));
+        if i0 >= i1 || j0 >= j1 {
+            return Err(Error::Param("ein Ausschnitt braucht mindestens 2 x 2 Punkte".into()));
+        }
+        let origin = [self.origin[0] + i0 as f64 * self.spacing, self.origin[1] + j0 as f64 * self.spacing];
+        let mut f = Heightfield::new(i1 - i0 + 1, j1 - j0 + 1, self.spacing, origin, self.layers)?;
+        for j in j0..=j1 {
+            let (a, b) = (j * self.nx + i0, (j - j0) * f.nx);
+            f.heights[b..b + f.nx].copy_from_slice(&self.heights[a..a + f.nx]);
+            let l = self.layers;
+            f.weights[b * l..(b + f.nx) * l].copy_from_slice(&self.weights[a * l..(a + f.nx) * l]);
+        }
+        Ok(f)
+    }
+
     /// FNV-1a over the sizes, the spacing and origin's bits, every height's f32 bits and every weight (the same on
     /// every target for the same calls)
     pub fn checksum(&self) -> u64 {

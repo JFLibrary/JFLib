@@ -210,11 +210,12 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
             // (hardly a breath between the houses, up there the clouds go on)
             l.wind = [0.75, 0.35];
             (wolken.size, wolken.shadow, wolken.drift) = (620.0, 0.35, 8.0);
-            // mist over the river, which lies two metres under the town
+            // mist over the river, which lies nine metres under the market (game2_core::gelaende, `wasser`)
             if zeit == Tageszeit::Morgen {
-                let mut f = Fog::new(38.0, -2.0, 1.3);
+                let mut f = Fog::new(55.0, -9.4, 1.3);
                 (f.banks, f.size, f.light) = (0.9, 26.0, 1.0 / HELL);
-                f.along = Some(FogBand { a: [60.0, -480.0], b: [58.0, 270.0], width: 85.0 });
+                // (all along the valley: how high the ground lies decides where it is, it fills the river's meadows and thins out up the slopes)
+                f.along = Some(FogBand { a: [95.0, -2600.0], b: [165.0, 2600.0], width: 420.0 });
                 l.luft.fog = Some(f);
             }
         }
@@ -226,7 +227,14 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
         Ort::Land => return land(l, zeit, wetter),
     }
     match wetter {
-        Wetter::Klar | Wetter::Quellwolken | Wetter::Bedeckt | Wetter::Gewitter => {}
+        Wetter::Klar => {
+            // (the mist throws light into the streets' shade.  Since the river lies 7 m deeper the market has none of it, and the shade the user
+            // accepted was a third darker: the light is worked out for a place 1.5 m over the mist, as before)
+            if let (Ort::Stadt, Some(f)) = (ort, &l.luft.fog) {
+                l.luft.ground = f.base + 1.52;
+            }
+        }
+        Wetter::Quellwolken | Wetter::Bedeckt | Wetter::Gewitter => {}
         Wetter::Dunstig => {
             (l.luft.haze, l.luft.haze_height) = (6.5e-4, 500.0);
             (wolken.cover, wolken.shadow, wolken.sharpness) = (0.26, 0.3, 0.35);

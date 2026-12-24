@@ -13,8 +13,14 @@
 // Bauplatzes), nichts auf einem Baum des Plans, kein Ding auf einem anderen.  Die Passung prüft modeltool.
 //
 //   let hof = import("hof.jfs")
-//   hof.bauen({W, D, tiefe, samen, nutzung, tuer: {x0, x1}, rechts: bool, rechts_tief, hinten: bool, baeume: [[x, z]]})
-//     -> {teile, baeume: [{x, z, art, s}], frei: [[x0, z0, x1, z1], ..]}
+//   hof.bauen({W, D, tiefe, samen, nutzung, tuer: {x0, x1}, rechts: bool, rechts_tief, hinten: bool, baeume: [[x, z]], boden})
+//     -> {teile, liegt, baeume: [{x, z, art, s}], frei: [[x0, z0, x1, z1], ..]}
+//
+// (die Welle „Gelände", S38) boden: fn(x, z), der Boden der Stadt in diesem Bezug.  Am Hang steht jedes Ding aufrecht auf seinem Boden: ein
+// Schuppen auf einem Sockel, der die Höhe ausgleicht, eine Leine waagrecht zwischen verschieden langen Pfosten, Wagen und Stapel mit
+// dem Hang geneigt; ein Zaun folgt ihm von Pfosten zu Pfosten, eine Mauer steigt in Stufen.  Fällt der Hof mehr als TERRASSE, teilt
+// ihn eine Trockenmauer mit drei Stufen im Weg in zwei Gärten.  Was als Belag auf dem Boden liegt (Weg, Erde, Rasen, Beete), steht in
+// liegt: es wird auf das Gelände gelegt.
 
 let ht = import("../stilprobe/haus_teile.jfs")
 let zf = import("zufall.jfs")
@@ -44,13 +50,54 @@ model.allow(["hof zaun*", "hofmauer", "mauerkrone"], ["sockel", "erdgeschoss", "
 // eine Pumpe, ein Fass, ein Stapel steht auf dem Pflaster oder der Erde
 model.allow(["pumpe *"], _BODEN, 0.045)
 // die Latten eines Zauns enden frei oben (sie sind keine Stäbe, die etwas tragen)
-model.exempt(["hof zaun latten", "hof zaun pfosten", "hof leine pfosten", "hof wagen deichsel", "hof tor pfosten"], "free_end")
+// (die Abdeckung einer Trockenmauer endet am Weg, der in Stufen durch sie führt)
+model.exempt(["hof terrasse", "hof zaun latten", "hof zaun pfosten", "hof leine pfosten", "hof wagen deichsel", "hof tor pfosten"], "free_end")
 // die Reifen der Fässer sind Ringe: ihre Öffnung ist das Fass
 model.exempt(["hof fass reif", "hof tonne reif"], "open")
+
+/// (die Welle „Gelände") der Boden auf(x, z) unter einem Rechteck: {tief, hoch, mitte, sx, sz (seine Steigung entlang x und z), eben (die Mitte seiner Ecken)}
+fn boden_unter(auf, rr) {
+  let e = [auf(rr[0], rr[1]), auf(rr[2], rr[1]), auf(rr[2], rr[3]), auf(rr[0], rr[3])]
+  let lo = math.min(math.min(e[0], e[1]), math.min(e[2], e[3]))
+  let hi = math.max(math.max(e[0], e[1]), math.max(e[2], e[3]))
+  return {tief: lo, hoch: hi, mitte: auf((rr[0] + rr[2]) / 2, (rr[1] + rr[3]) / 2), sx: (e[1] + e[2] - e[0] - e[3]) / 2 / (rr[2] - rr[0]), sz: (e[2] + e[3] - e[0] - e[1]) / 2 / (rr[3] - rr[1]), eben: (e[0] + e[1] + e[2] + e[3]) / 4}
+}
+
+/// ein Ding (Teile auf y = 0) bei (x, z) auf dem Boden auf(x, z) unter seinem Rechteck rr: wie "steht" (aufrecht auf dem Boden unter seiner
+/// Mitte), "hoch" (auf seinem höchsten Boden: sein Sockel gleicht aus), "neigt" (mit dem Hang geneigt)
+fn gestellt(teile, x, z, rr, wie, auf) {
+  let u = boden_unter(auf, rr)
+  if wie == "neigt" && u.hoch - u.tief > 0.02 {
+    let mx = (rr[0] + rr[2]) / 2
+    let mz = (rr[1] + rr[3]) / 2
+    let gx = math.atan(u.sx) * 180 / math.pi
+    let gz = math.atan(u.sz) * 180 / math.pi
+    // (wo der Boden unter ihm bricht, auf der tieferen Höhe: es schwebt an keiner Seite)
+    return [ht.teil(p.m.move(x - mx, 0, z - mz).rotate_z(gx).rotate_x(-gz).move(mx, math.min(u.mitte, u.eben), mz), p.mat, p.name) for p in teile]
+  }
+  let y = wie == "hoch" ? u.hoch : u.mitte
+  return [ht.teil(p.m.move(x, y, z), p.mat, p.name) for p in teile]
+}
+
+/// (die Welle „Gelände") die Regeln für Höfe am Hang, erst wenn einer gebaut wird: Mauern, Sockel und Pfosten stehen tiefer im Boden
+let _regeln = {da: false}
+fn hangregeln() {
+  if _regeln.da { return nil }
+  _regeln.da = true
+  let boden = ["hof", "gruen", "land", "gehweg", "gasse", "pfad", "platz", "hof belag", "hof erde", "hof beet", "hof weg", "hof wiese"]
+  model.allow(["hofmauer", "hof schuppen sockel", "hof leine pfosten", "hof zaun pfosten", "hof tor pfosten", "hof terrasse", "hof terrasse stufe"], boden, 1.6)
+  model.allow(["hof terrasse", "hof terrasse stufe"], ["hof *", "hofmauer", "mauerkrone", "* stamm", "sockel", "erdgeschoss", "pumpe *"])
+  model.allow(["hof *", "pumpe *", "* stamm"], boden, 0.07)
+  // (an einer Biegung der Straße lehnt ein Holzstapel an der Mauer des Nachbarn: das Ende seines Bretts 3 cm in ihr)
+  model.allow("hof stapel", "hofmauer", 0.035)
+  return nil
+}
 
 let RAND = 0.08            // so weit bleibt jedes Ding von der Grenze des Bauplatzes
 let TUER_FREI = 2.0        // vor der Hintertür bleibt so viel frei
 let WEG = 1.2              // der Weg von der Tür nach hinten
+let TERRASSE = 0.8         // (die Welle „Gelände") fällt ein Hof mehr, steht eine Trockenmauer quer in ihm
+let MAUERHOCH = 0.55       // so hoch ist sie
 
 /// ein Rechteck [x0, z0, x1, z1] (x0 < x1, z0 < z1)
 fn _r(x0, z0, x1, z1) { return [math.min(x0, x1), math.min(z0, z1), math.max(x0, x1), math.max(z0, z1)] }
@@ -89,13 +136,13 @@ fn flaeche(w, l, mat, name) {
 
 /// ein Schuppen w x d (entlang x, z), vorn (+z) 2,3 m hoch, hinten 1,9 m: Wände aus Brettern auf einem Sockel, ein Pultdach
 /// aus Pappe, das 15 cm übersteht, vorn eine Brettertür; groß: ein Tor statt der Tür (ein Anbau einer Werkstatt)
-fn schuppen(w, d, samen, gross = false) {
+fn schuppen(w, d, samen, gross = false, tief = 0.0) {
   let r = zf.neu(samen)
   let t = []
   let hv = gross ? 2.8 : 2.3
   let hh = gross ? 2.3 : 1.9
   let holz = zf.wahl(r, ["schuppen_holz", "schuppen_grau", "laden_braun"])
-  t.push(ht.teil(ht.kiste(0, -0.02, 0, w, 0.15, d).uv(1), "sandstein", "hof schuppen sockel"))
+  t.push(ht.teil(ht.kiste(0, -0.02 - tief, 0, w, 0.15, d).uv(1), "sandstein", "hof schuppen sockel"))
   // die Wände: ein Körper unter der Schräge (vorn hv, hinten hh)
   let wand = geom.extrude([[0, 0.15], [d, 0.15], [d, hv], [0, hh]], w).rotate_y(90).move(w / 2, 0, 0)
   // (die Schräge um z: x des Profils läuft nach -z nach der Drehung; gespiegelt zurück)
@@ -131,23 +178,24 @@ fn stapel(l, samen) {
     let m = k % 2 == 0 ? n : n - 1
     for q in 0..m {
       let x = off + d / 2 + q * sp
-      scheite.push(geom.cylinder(rs, 0.5, 6).rotate_x(90).move(x, 0.08 + rs * 0.97 + k * d * 0.75, 0.0))
+      scheite.push(geom.cylinder(rs, 0.5, 6).rotate_x(90).move(x, 0.08 + rs * 0.86 + k * d * 0.75, 0.0))
     }
   }
-  // (hinten ein Brett an der Wand, an das die Scheite stoßen: so hält der Stapel zusammen)
-  scheite.push(ht.kiste(-0.02, 0.0, 0.495, l + 0.02, 0.08 + reihen * d * 0.75 + d * 0.3, 0.52))
+  // (hinten ein Brett an der Wand, an das die Scheite stoßen: so hält der Stapel zusammen; es steckt in der Erde)
+  scheite.push(ht.kiste(-0.02, -0.03, 0.495, l + 0.02, 0.08 + reihen * d * 0.75 + d * 0.3, 0.52))
   t.push(ht.teil(geom.merge(scheite).uv(0.5), "brennholz", "hof stapel"))
   let oben = 0.08 + rs * 0.97 + (reihen - 1) * d * 0.75 + rs - 0.01
   t.push(ht.teil(ht.kiste(-0.05, oben, -0.03, l + 0.05, oben + 0.03, 0.56).uv(1), "schuppen_grau", "hof stapel"))
   return t
 }
 
-/// eine Wäscheleine l lang entlang z: zwei Pfosten mit Querholz, zwei Leinen in 2,0 m, Wäsche daran (Laken, Hemden)
-fn leine(l, samen) {
+/// eine Wäscheleine l lang entlang z: zwei Pfosten mit Querholz, zwei Leinen in 2,0 m, Wäsche daran (Laken, Hemden); unten:
+/// so viel höher (niedriger: < 0) liegt der Boden an ihren zwei Pfosten
+fn leine(l, samen, unten = [0.0, 0.0]) {
   let r = zf.neu(samen)
   let t = []
   for z in [0.0, l] {
-    t.push(ht.teil(ht.kiste(-0.04, -0.02, z - 0.04, 0.04, 2.2, z + 0.04).uv(1), "schuppen_grau", "hof leine pfosten"))
+    t.push(ht.teil(ht.kiste(-0.04, -0.02 + (z == 0.0 ? unten[0] : unten[1]), z - 0.04, 0.04, 2.2, z + 0.04).uv(1), "schuppen_grau", "hof leine pfosten"))
     t.push(ht.teil(ht.kiste(-0.3, 2.06, z - 0.03, 0.3, 2.12, z + 0.03).uv(1), "schuppen_grau", "hof leine pfosten"))
   }
   let leinen = []
@@ -206,14 +254,32 @@ fn wagen(samen) {
   return t
 }
 
-/// ein Bretterzaun von (x0, z0) nach (x1, z1) entlang x oder z, h hoch: Pfosten alle 2 m, zwei Riegel, Bretter dicht
-fn zaun(x0, z0, x1, z1, h = 1.6) {
+/// ein Bretterzaun von (x0, z0) nach (x1, z1) entlang x oder z, h hoch: Pfosten alle 2 m, zwei Riegel, Bretter dicht.  g: der
+/// Boden (fn(x, z)); am Hang steht jeder Pfosten senkrecht auf seinem, die Bretter dazwischen folgen ihm
+fn zaun(x0, z0, x1, z1, h = 1.6, g = nil) {
   let t = []
   let entlang_x = math.abs(z1 - z0) < 1e-9
   let L = entlang_x ? math.abs(x1 - x0) : math.abs(z1 - z0)
   let a = entlang_x ? math.min(x0, x1) : math.min(z0, z1)
   let n = int(math.max(1, math.ceil(L / 2.0)))
   let pfosten = []
+  if g != nil {
+    let bretter = []
+    for q in 0..(n + 1) {
+      let s = a + L * q / n
+      let y = entlang_x ? g(s, z0) : g(x0, s)
+      pfosten.push(entlang_x ? ht.kiste(s - 0.05, y - 0.15, z0 - 0.05, s + 0.05, y + h + 0.05, z0 + 0.05) : ht.kiste(x0 - 0.05, y - 0.15, s - 0.05, x0 + 0.05, y + h + 0.05, s + 0.05))
+      if q == n { continue }
+      let e = a + L * (q + 1) / n
+      let ye = entlang_x ? g(e, z0) : g(x0, e)
+      // (ein Feld: ein Parallelogramm; entlang z läuft das Profil nach +z, wenn es um -90 Grad gedreht ist)
+      let f = geom.extrude([[s, y + 0.05], [e, ye + 0.05], [e, ye + h], [s, y + h]], 0.025)
+      bretter.push(entlang_x ? f.move(0, 0, z0 + 0.0625) : f.rotate_y(-90).move(x0 + 0.0625, 0, 0))
+    }
+    t.push(ht.teil(geom.merge(pfosten).uv(1), "schuppen_grau", "hof zaun pfosten"))
+    t.push(ht.teil(geom.merge(bretter).uv(1), "zaun_holz", "hof zaun latten"))
+    return t
+  }
   for q in 0..(n + 1) {
     let s = a + L * q / n
     let p = entlang_x ? ht.kiste(s - 0.05, -0.02, z0 - 0.05, s + 0.05, h + 0.05, z0 + 0.05) : ht.kiste(x0 - 0.05, -0.02, s - 0.05, x0 + 0.05, h + 0.05, s + 0.05)
@@ -228,9 +294,9 @@ fn zaun(x0, z0, x1, z1, h = 1.6) {
 
 /// ein Hoftor b breit entlang x in einer Mauer oder einem Zaun (bei z = 0): zwei Pfosten aus Sandstein, zwei Flügel aus
 /// Brettern, geschlossen
-fn tor(b, h = 2.0) {
+fn tor(b, h = 2.0, tief = 0.0) {
   let t = []
-  t.push(ht.teil(geom.merge([ht.kiste(-0.3, -0.02, -0.15, 0.0, h + 0.2, 0.15).bevel(0.01, 1), ht.kiste(b, -0.02, -0.15, b + 0.3, h + 0.2, 0.15).bevel(0.01, 1)]).uv(1), "sandstein", "hof tor pfosten"))
+  t.push(ht.teil(geom.merge([ht.kiste(-0.3, -0.02 - tief, -0.15, 0.0, h + 0.2, 0.15).bevel(0.01, 1), ht.kiste(b, -0.02 - tief, -0.15, b + 0.3, h + 0.2, 0.15).bevel(0.01, 1)]).uv(1), "sandstein", "hof tor pfosten"))
   // (die Flügel hängen an den Pfosten: sie berühren sie, 5 cm über dem Boden, 1 cm Fuge in der Mitte)
   t.push(ht.teil(geom.merge([ht.kiste(0.0, 0.05, -0.04, b / 2 - 0.005, h, 0.04), ht.kiste(b / 2 + 0.005, 0.05, -0.04, b, h, 0.04)]).uv(1), "tor", "hof tor"))
   return t
@@ -241,7 +307,8 @@ fn tor(b, h = 2.0) {
 /// Den Hof hinter einem Haus füllen (Bezug des Hauses, siehe oben).  h: {W, D, tiefe, samen, nutzung ("residential", "shop",
 /// "workshop", "inn"), tuer: {x0, x1} (die Hintertür, x im Bezug des Hauses), rechts (ein Nachbar rechts: ein Zaun oder eine
 /// Mauer auf der Grenze), rechts_tief (so tief reicht sein Haus), hinten (eine Grenze hinten: Zaun oder Mauer), baeume:
-/// [[x, z], ..] (Bäume des Plans im Hof: frei lassen)}.  Gibt {teile, baeume: [{x, z, art, s}], frei, dinge}
+/// [[x, z], ..] (Bäume des Plans im Hof: frei lassen), boden (fn(x, z), in der Welt; nil: eben auf 0)}.  Gibt {teile (in ihrer Höhe),
+/// liegt (auf 0: aufs Gelände zu legen), baeume: [{x, z, art, s}], frei, dinge}
 fn bauen(h) {
   let r = zf.neu(h.samen * 37 + 11)
   let t = []
@@ -254,7 +321,8 @@ fn bauen(h) {
   let z_ende = z_grenze + 0.15
   let x_max = W - 0.4
   let tief = z_haus - z_ende
-  let out = {teile: t, baeume: [], frei: [], dinge: []}
+  let liegt = []
+  let out = {teile: t, liegt: liegt, baeume: [], frei: [], dinge: []}
   if tief < 2.6 || W < 3.0 { return out }
   // die freien Plätze: vor der Hintertür, der Weg nach hinten
   let tu = h.tuer
@@ -265,13 +333,67 @@ fn bauen(h) {
   let belegt = [vor_tuer, weg]
   // die Bäume des Plans: 1,2 m um den Stamm
   for b in h.baeume ?? [] { belegt.push(_r(b[0] - 1.2, b[1] - 1.2, b[0] + 1.2, b[1] + 1.2)) }
-  let dazu = fn(teile, x, z, rr, name) {
+  // der Boden: am Hang (mehr als 2 cm über den Hof) g, sonst nil und die Höhe des ganzen Hofs in y_eben
+  let eben = h.boden == nil
+  let y_eben = 0.0
+  if h.boden != nil {
+    let lo = 1e9
+    let hi = -1e9
+    for x in [0.0, W / 2, W] {
+      for z in [z_haus, z_haus - tief / 2, z_ende] {
+        lo = math.min(lo, h.boden(x, z))
+        hi = math.max(hi, h.boden(x, z))
+      }
+    }
+    if hi - lo < 0.02 {
+      eben = true
+      y_eben = (lo + hi) / 2
+    }
+  }
+  let g = eben ? nil : h.boden
+  if g != nil { hangregeln() }
+  // die Terrasse: {z0, z1 (über diesen Streifen reicht sie), zm (die Trockenmauer), y (ihre Höhe), hinab (ob es hinter ihr hinabgeht)}
+  let ter = nil
+  if g != nil && tief >= 9.0 && W >= 4.0 {
+    let gz = fn(z) { return (g(0.3, z) + g(W - 0.3, z)) / 2 }
+    let fall = gz(z_haus - TUER_FREI) - gz(z_ende)
+    if math.abs(fall) >= TERRASSE {
+      let zm = z_haus - TUER_FREI - (tief - TUER_FREI) * (fall > 0 ? 0.62 : 0.3)
+      let y = zf.raster(math.min(gz(zm) + MAUERHOCH, math.max(gz(z_haus - TUER_FREI - 0.3), gz(z_ende)) - 0.02), 0.01)
+      // (sie reicht bergauf, bis der Boden sie erreicht hat, 40 cm in ihn)
+      let z = zm
+      let schritt = fall > 0 ? 0.2 : -0.2
+      while (fall > 0 ? z < z_haus - TUER_FREI - 0.4 : z > z_ende + 0.2) && math.min(g(0.3, z), g(W - 0.3, z)) < y + 0.02 { z += schritt }
+      ter = {zm: zm, z0: math.min(zm, z), z1: math.max(zm, z), y: y, hinab: fall > 0}
+      belegt.push(_r(RAND, zm - (fall > 0 ? 0.55 : 0.4), wm - WEG / 2, zm + (fall > 0 ? 0.4 : 0.55)))
+      belegt.push(_r(wm + WEG / 2, zm - (fall > 0 ? 0.55 : 0.4), W, zm + (fall > 0 ? 0.4 : 0.55)))
+    }
+  }
+  /// der Boden, auf dem ein Ding bei (x, z) steht
+  let auf = fn(x, z) {
+    if g == nil { return y_eben }
+    let y = g(x, z)
+    return ter != nil && z > ter.z0 && z < ter.z1 ? math.max(y, ter.y) : y
+  }
+  let unter = fn(rr) { return boden_unter(auf, rr) }
+  // (wie ein Ding am Hang steht: gestellt; "liegt": als Belag auf ihm)
+  let dazu = fn(teile, x, z, rr, name, wie = "steht") {
     // ein Ding an seinen Platz (x, z: seine Ecke links vorn im Bezug des Hauses), rr sein Rechteck
     assert(rr[0] >= RAND - 1e-6 && rr[2] <= x_max + 1e-6 && rr[1] >= z_ende - 1e-6 && rr[3] <= z_haus + 1e-6, "Hof: ${name} steht außerhalb des Hofs (${rr})")
     for b in belegt { assert(!_schneiden(rr, b), "Hof: ${name} steht auf einem anderen Ding oder vor der Tür (${rr} und ${b})") }
     belegt.push(rr)
     out.dinge.push({name: name, r: rr})
-    for p in teile { t.push(ht.teil(p.m.move(x, 0, z), p.mat, p.name)) }
+    if g == nil {
+      for p in teile { t.push(ht.teil(p.m.move(x, y_eben, z), p.mat, p.name)) }
+      return nil
+    }
+    let mz = (rr[1] + rr[3]) / 2
+    if wie == "liegt" && (ter == nil || mz < ter.z0 || mz > ter.z1) {
+      for p in teile { liegt.push(ht.teil(p.m.move(x, 0, z), p.mat, p.name)) }
+    } else {
+      for p in gestellt(teile, x, z, rr, wie, auf) { t.push(p) }
+    }
+    return nil
   }
   // (unter der Krone eines Obstbaums steht nur, was niedrig ist: ein Beet)
   let kronen = []
@@ -285,14 +407,42 @@ fn bauen(h) {
   }
   // der Boden: ein Streifen Pflaster am Haus (er ist schon da: der Hof), der Weg aus Kies, dahinter Erde oder Rasen
   let z_mitte = z_haus - TUER_FREI
-  for p in flaeche(WEG, z_mitte - z_ende, "kies", "hof weg") { t.push(ht.teil(p.m.move(wm - WEG / 2, 0, z_ende), p.mat, p.name)) }
+  // (am Hang aufs Gelände gelegt, auf einer Terrasse auf sie)
+  let belag = fn(x, w, za, zb, mat, name) {
+    if zb - za < 0.05 { return nil }
+    for p in flaeche(w, zb - za, mat, name) { (g != nil ? liegt : t).push(ht.teil(p.m.move(x, g != nil ? 0.0 : y_eben, za), p.mat, p.name)) }
+    return nil
+  }
+  belag(wm - WEG / 2, WEG, z_ende, z_mitte, "kies", "hof weg")
   // (das Tor des Gasthauses hinten: der Weg führt zu ihm, frei bis an den Zaun)
   let hinten_mat = zf.ja(r, 0.6) ? "erde" : "rasen"
   for seite in [[RAND, wm - WEG / 2], [wm + WEG / 2, W - RAND]] {
     if seite[1] - seite[0] > 0.3 && z_mitte - z_ende > 0.5 {
-      for p in flaeche(seite[1] - seite[0], z_mitte - 0.3 - z_ende, hinten_mat, hinten_mat == "erde" ? "hof erde" : "hof wiese") {
-        t.push(ht.teil(p.m.move(seite[0], 0, z_ende), p.mat, p.name))
-      }
+      belag(seite[0], seite[1] - seite[0], z_ende, z_mitte - 0.3, hinten_mat, hinten_mat == "erde" ? "hof erde" : "hof wiese")
+    }
+  }
+  if ter != nil {
+    // die Trockenmauer mit der Terrasse dahinter: ein Körper aus Bruchstein bis unter den Boden, oben ihr Belag, im Weg drei Stufen
+    let lo = 1e9
+    for x in [0.0, W] { for z in [ter.z0, ter.z1] { lo = math.min(lo, g(x, z)) } }
+    let xe = W - 0.3
+    t.push(ht.teil(ht.kiste(0.02, lo - 0.3, ter.z0, xe, ter.y - 0.02, ter.z1).uv(1), "quader", "hof terrasse"))
+    let zk = ter.hinab ? [ter.z0 - 0.05, ter.z0 + 0.3] : [ter.z1 - 0.3, ter.z1 + 0.05]
+    for q in [[0.0, wm - WEG / 2], [wm + WEG / 2, xe + 0.02]] {
+      if q[1] - q[0] > 0.1 { t.push(ht.teil(ht.kiste(q[0], ter.y - 0.03, zk[0], q[1], ter.y + 0.05, zk[1]).bevel(0.01, 1).uv(1), "sandstein", "hof terrasse")) }
+    }
+    let zi = ter.hinab ? [ter.z0 + 0.3, ter.z1 - 0.02] : [ter.z0 + 0.02, ter.z1 - 0.3]
+    let hm = hinten_mat == "erde" ? "hof erde" : "hof wiese"
+    for q in [[RAND, wm - WEG / 2, hinten_mat, hm], [wm + WEG / 2, xe - 0.02, hinten_mat, hm]] {
+      if q[1] - q[0] > 0.1 { t.push(ht.teil(ht.kiste(q[0], ter.y - 0.03, zi[0], q[1], ter.y + 0.02, zi[1]).uv(1), q[2], q[3])) }
+    }
+    t.push(ht.teil(ht.kiste(wm - WEG / 2, ter.y - 0.03, ter.z0 + 0.01, wm + WEG / 2, ter.y + 0.02, ter.z1 - 0.01).uv(1), "kies", "hof weg"))
+    let unten = g(wm, ter.zm)
+    let n = int(math.max(1, math.ceil((ter.y - unten) / 0.19)))
+    for k in 1..n {
+      let y = ter.y - (ter.y - unten) * k / n
+      let za = ter.hinab ? ter.z0 - 0.3 * k : ter.z1 + 0.3 * (k - 1)
+      t.push(ht.teil(ht.kiste(wm - WEG / 2 + 0.03, lo - 0.3, za, wm + WEG / 2 - 0.03, y, za + 0.3).uv(1), "sandstein", "hof terrasse stufe"))
     }
   }
   // die zwei Felder links und rechts des Wegs
@@ -333,7 +483,8 @@ fn bauen(h) {
           // (das Dach steht 15 cm über: der Körper 15 cm innen im Rechteck, 20 cm vor dem Zaun hinten)
           let rr = _r(f.x0, z_ende, f.x0 + w, z_ende + d + 0.55)
           if passt(rr) {
-            dazu(schuppen(w - 0.3, d, h.samen * 7 + len(out.dinge), was == "anbau"), f.x0 + 0.15, z_ende + 0.2, rr, was)
+            let us = unter(rr)
+            dazu(schuppen(w - 0.3, d, h.samen * 7 + len(out.dinge), was == "anbau", us.hoch - us.tief + (us.hoch > us.tief ? 0.1 : 0.0)), f.x0 + 0.15, z_ende + 0.2, rr, was, "hoch")
             ok = true
           }
         }
@@ -351,7 +502,7 @@ fn bauen(h) {
             for q in 0..n {
               for p in beet(bw, l, h.samen * 13 + q) { bt.push(ht.teil(p.m.move(q * (bw + 0.3), 0, 0), p.mat, p.name)) }
             }
-            dazu(bt, f.x0, z, rr, "beet")
+            dazu(bt, f.x0, z, rr, "beet", "liegt")
             ok = true
           }
           z += 0.5
@@ -362,7 +513,7 @@ fn bauen(h) {
         let z = z_haus - TUER_FREI - 0.65
         let rr = _r(f.x0, z, f.x0 + l, z + 0.6)
         if l >= 1.0 && passt(rr) {
-          dazu(stapel(l, h.samen * 5 + 1), f.x0, z, rr, "stapel")
+          dazu(stapel(l, h.samen * 5 + 1), f.x0, z, rr, "stapel", "neigt")
           ok = true
         }
       } else if was == "leine" {
@@ -370,7 +521,8 @@ fn bauen(h) {
         let x = (f.x0 + f.x1) / 2
         let rr = _r(x - 0.35, z_haus - TUER_FREI - l - 0.1, x + 0.35, z_haus - TUER_FREI - 0.05)
         if l >= 2.5 && fw >= 0.9 && passt(rr) {
-          dazu(leine(l, h.samen * 3 + 2), x, rr[1] + 0.05, rr, "leine")
+          let ym = unter(rr).mitte
+          dazu(leine(l, h.samen * 3 + 2, [auf(x, rr[1] + 0.05) - ym, auf(x, rr[1] + 0.05 + l) - ym]), x, rr[1] + 0.05, rr, "leine")
           ok = true
         }
       } else if was == "pumpe" {
@@ -399,7 +551,8 @@ fn bauen(h) {
           for q in 0..n {
             let x = 0.34 + (q % pro) * 0.68
             let z = 0.34 + int(q / pro) * 0.68
-            for p in fass(h.samen * 17 + q) { ft.push(ht.teil(p.m.move(x, 0, z), p.mat, p.name)) }
+            let yf = g != nil ? auf(rr[0] + x, rr[1] + z) - unter(rr).mitte : 0.0
+            for p in fass(h.samen * 17 + q) { ft.push(ht.teil(p.m.move(x, yf, z), p.mat, p.name)) }
           }
           dazu(ft, rr[0], rr[1], rr, was)
           ok = true
@@ -408,7 +561,7 @@ fn bauen(h) {
         // längs z, die Deichsel nach vorn zum Haus
         let rr = _r(f.x0, z_ende + 0.2, f.x0 + 1.15, z_ende + 0.2 + 3.05)
         if fw >= 1.2 && passt(rr) {
-          dazu([ht.teil(p.m.rotate_y(-90), p.mat, p.name) for p in wagen(h.samen * 19)], f.x0 + 0.575, z_ende + 0.2, rr, "wagen")
+          dazu([ht.teil(p.m.rotate_y(-90), p.mat, p.name) for p in wagen(h.samen * 19)], f.x0 + 0.575, z_ende + 0.2, rr, "wagen", "neigt")
           ok = true
         }
       }
@@ -420,18 +573,19 @@ fn bauen(h) {
   let z_von = math.min(z_haus - 0.4, -(h.rechts_tief ?? 0.0) - 0.02)
   let mauer = zf.ja(r, 0.35)
   if (h.rechts ?? false) && z_von - z_grenze > 0.6 {
-    let teile = mauer ? st.hofmauer(W - 0.22, z_grenze, W - 0.22, z_von, true) : zaun(W - 0.2, z_grenze, W - 0.2, z_von)
-    for p in teile { t.push(p) }
+    let teile = mauer ? st.hofmauer(W - 0.22, z_grenze, W - 0.22, z_von, true, g) : zaun(W - 0.2, z_grenze, W - 0.2, z_von, 1.6, g)
+    for p in teile { t.push(ht.teil(g == nil ? p.m.move(0, y_eben, 0) : p.m, p.mat, p.name)) }
   }
   if h.hinten ?? true {
     if nutz == "inn" && W >= 4.2 {
       let tb = 2.8
       let tx = (W - tb) / 2
-      for p in zaun(RAND, z_grenze, tx - 0.32, z_grenze) { t.push(p) }
-      for p in zaun(tx + tb + 0.32, z_grenze, W - 0.26, z_grenze) { t.push(p) }
-      for p in tor(tb) { t.push(ht.teil(p.m.move(tx, 0, z_grenze + 0.02), p.mat, p.name)) }
+      let yt = [auf(tx - 0.2, z_grenze), auf(tx + tb + 0.2, z_grenze)]
+      let zt = zaun(RAND, z_grenze, tx - 0.32, z_grenze, 1.6, g) + zaun(tx + tb + 0.32, z_grenze, W - 0.26, z_grenze, 1.6, g)
+      for p in zt { t.push(ht.teil(g == nil ? p.m.move(0, y_eben, 0) : p.m, p.mat, p.name)) }
+      for p in tor(tb, 2.0, math.abs(yt[0] - yt[1])) { t.push(ht.teil(p.m.move(tx, math.max(yt[0], yt[1]), z_grenze + 0.02), p.mat, p.name)) }
     } else {
-      for p in zaun(RAND, z_grenze, W - 0.26, z_grenze) { t.push(p) }
+      for p in zaun(RAND, z_grenze, W - 0.26, z_grenze, 1.6, g) { t.push(ht.teil(g == nil ? p.m.move(0, y_eben, 0) : p.m, p.mat, p.name)) }
     }
   }
   return out

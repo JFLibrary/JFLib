@@ -86,7 +86,8 @@ fn spiel(w: &Welt) -> Result<Spiel, String> {
     game2_core::welt::statisch(&mut s.sim, &innen.pos, &innen.idx).ok_or("die Möbel der Werkstatt: kein gültiges Netz")?;
     s.einrichten(Arc::new(game2_core::geraete::Daten::eingebaut()?));
     s.beleben_mit(crate::bild_leute::zahlen());
-    s.erzaehlen(Arc::new(Erzaehlung::eingebaut()?));
+    let e = Erzaehlung::eingebaut(&s.orte.gelaende)?;
+    s.erzaehlen(Arc::new(e));
     Ok(s)
 }
 
@@ -116,7 +117,7 @@ fn am_weg(n: &Netz, p: Vec3) -> (u16, f64, f64) {
 
 fn orte(c: &mut Ctx, w: &Welt, s: &mut Spiel) {
     let mut grund = Boden::neu(w);
-    let d = s.kapitel.as_ref().map(|k| k.daten.clone()).unwrap_or_else(|| Arc::new(Erzaehlung::eingebaut().unwrap_or_else(|e| panic!("{e}"))));
+    let d = s.kapitel.as_ref().map(|k| k.daten.clone()).unwrap_or_else(|| Arc::new(Erzaehlung::eingebaut(&s.orte.gelaende).unwrap_or_else(|e| panic!("{e}"))));
     let Some(l) = s.leben.as_ref() else { return };
     let netz = l.passanten.netz.clone();
     let strassen = l.verkehr.netz.clone();
@@ -217,7 +218,7 @@ fn film(c: &mut Ctx, w: &Welt) {
                 c.check(im.is_empty(), || format!("Takt {}: die Kamera steckt bei ({:.2}, {:.2}, {:.2}) in etwas", f.takt, v.eye.x, v.eye.y, v.eye.z));
                 let nah = s.sim.world().ray_cast(v.eye, v.forward, 1.2, &Filter::mask(EBENE_WELT)).is_some();
                 c.check(!nah, || format!("Takt {}: die Kamera sieht gegen eine Wand", f.takt));
-                let d = leute.iter().filter(|_| v.eye.y < 2.2).map(|p| weit(*p, v.eye)).fold(f64::INFINITY, f64::min);
+                let d = leute.iter().filter(|_| s.orte.gelaende.ueber(v.eye) < 2.2).map(|p| weit(*p, v.eye)).fold(f64::INFINITY, f64::min);
                 kamera_nah = kamera_nah.min(d);
             }
             let takt = f.takt;
@@ -228,7 +229,7 @@ fn film(c: &mut Ctx, w: &Welt) {
                     continue;
                 }
                 // (in the carriage and on its steps the ground is the train's)
-                if ort.y > 0.36 || (nm == "held" && ort.x < -789.9) {
+                if s.orte.gelaende.ueber(ort) > 0.36 || (nm == "held" && ort.x < -789.9) {
                     continue;
                 }
                 let b = boden(&s, ort);
@@ -334,10 +335,10 @@ fn punkte(c: &mut Ctx, w: &Welt, s: &mut Spiel, liste: &str) {
     for q in liste.split(';') {
         let z: Vec<f64> = q.split(',').filter_map(|v| v.trim().parse().ok()).collect();
         let [x, z] = z[..] else { continue };
-        let p = Vec3::new(x, 0.6, z);
+        let p = s.orte.gelaende.welt(Vec3::new(x, 0.6, z));
         grund.um(s, p);
         let b = boden(s, p);
-        let p = Vec3::new(x, b.unwrap_or(0.0), z);
+        let p = Vec3::new(x, b.unwrap_or(p.y - 0.6), z);
         let ab = netz.as_ref().map_or(0.0, |n| am_weg(n, p).2);
         c.note(&format!("({x}, {z}): Boden {b:?}, frei {} / 0,6 m {}, Weg {ab:.2} m", frei(s, p, 0.3, EBENE_WELT | EBENE_TUER), frei(s, p, 0.6, EBENE_WELT | EBENE_TUER)));
     }
@@ -399,7 +400,7 @@ fn kapitel1(c: &mut Ctx, w: &Welt) -> Option<Spiel> {
     let mut tief = 0u32;
     let mut dabei = |s: &Spiel| {
         let Some(k) = s.kapitel.as_ref() else { return };
-        tief += u32::from(s.ort().y < -0.6);
+        tief += u32::from(s.orte.gelaende.ueber(s.ort()) < -0.6);
         let Some(l) = s.leben.as_ref().filter(|_| s.takt % 10 == 0) else { return };
         for m in k.leute.iter().filter(|m| m.stelle.is_some()) {
             for p in l.passanten.leute.iter().filter(|p| p.nah && !matches!(p.tun, game2_core::passanten::Tun::Drin { .. })) {
@@ -414,7 +415,8 @@ fn kapitel1(c: &mut Ctx, w: &Welt) -> Option<Spiel> {
     h.film(true);
     let mut zeit: Vec<(&str, u64)> = alloc::vec![("Film übersprungen", h.s.takt)];
     h.reden("brandes", &[]);
-    h.hin(Vec3::new(-707.5, 0.0, 4.6));
+    let bahnsteig = h.s.orte.gelaende.welt(Vec3::new(-707.5, 0.0, 4.6));
+    h.hin(bahnsteig);
     zeit.push(("zu Brandes und zurück", h.s.takt));
     mit_der_bahn(&mut h, "Markt");
     zeit.push(("mit der Bahn zum Markt", h.s.takt));

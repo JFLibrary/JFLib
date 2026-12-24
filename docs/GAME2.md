@@ -48,7 +48,7 @@ Vom Nutzer am 05.12.2026:
 | S35 | (15.12.2026, nach dem ersten Spielen der ganzen Stadt) Die Stadt wird **erst beim Start eines Spiels geladen**, hinter einem Ladebildschirm; die Figur **springt**. Speicher und GPU-Last sind für dieses Bild viel zu hoch: **Das Laden und Zeichnen der Welt wird grundlegend neu gebaut**, nicht nachgebessert, zusammen mit einem ruhigen Bild (kein Flimmern) und Straßen, deren Pflaster der Richtung der Straße folgt. Diese Grundlagenrunde kommt vor Teil 2 von Welle 5. |
 | S36 | (15.12.2026, ändert S20) **Die Sicht folgt der Maus.** Das Spiel fängt den Zeiger, solange gespielt wird; in jedem Menü, im Gespräch und an der Werkbank ist er frei. Esc und ein Wechsel des Fensters geben ihn sofort frei, das Spiel macht dann Pause. Wie schnell die Sicht folgt, steht im Pausenmenü. Läufe der Tests fangen nie den echten Zeiger. |
 | S37 | (18.12.2026, nach dem zweiten Spielen) **450 Leute** statt 900 und **30 Fahrzeuge am Tag, 14 am Abend** statt 18 und 8 bleiben der Standard; die Mischung der Fahrzeuge bleibt (von zehn zwei Tourenwagen, ein Lieferwagen, drei Droschken, vier Karren). Zum Ausprobieren `--leute N`, `--autos N[,M]`. Vor jedem neuen Inhalt kommen erst die Fehler und dann die Leistung der Engine (Forschungswelle L1). |
-| S38 | (21.12.2026) **Die ganze Stadt bekommt ein Gelände**, nicht nur einen Hügel unter dem Schloss. Gerbersheim liegt in einem Flusstal: der Markt bleibt auf 0 m, der Bahnhof +7, die Alte Brücke −5, der Vorhof des Schlosses +14, das Schloss +20 bis +22, Gut Lindenhof +23, Erlenried +4; die Straßenbahn steigt höchstens 5,8 %. Der Höhenplan ist freigegeben. Gebaut wird es als eigene Welle (GC5) nach dem Leben und der Geschichte; das Schloss entsteht vorher für sich. |
+| S38 | (21.12.2026) **Die ganze Stadt bekommt ein Gelände**, nicht nur einen Hügel unter dem Schloss. Gerbersheim liegt in einem Flusstal: der Markt bleibt auf 0 m, der Bahnhof +7, die Alte Brücke −5, der Vorhof des Schlosses +14, das Schloss +20 bis +22, Gut Lindenhof +23, Erlenried +4; die Straßenbahn steigt höchstens 5,8 %. Der Höhenplan ist freigegeben. Gebaut als eigene Welle nach dem Leben und der Geschichte (23.12.2026), das Schloss vorher für sich; die Höhen in GameCAD zu bearbeiten (GC5) kommt später. |
 | S39 | (22.12.2026, nach der Flimmer-Runde) Bei 165 Hz zeichnet das Fenster **82,5 Bilder je Sekunde** statt 55; die Grenze von 80 (S35) gibt dafür um 3,5 % nach. Die Grafikkarte (RTX 2070 SUPER) ist damit zu etwa 58 % statt 39 % ausgelastet; `--rate 60` gibt wieder 55. |
 
 ## Inhalt
@@ -184,7 +184,7 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
 | 3 Welt | **gebaut** (08.12.2026): Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | **gebaut**: Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | **gebaut**: Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
 | 4 Spielbar | **gebaut** (09.12.2026, mit der Runde danach): `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren; danach die Kamera über der Schulter, Haberland, die Zeit jedes Bildes (der Fahrer am Steuer offen: der Platz im Wagen ist zu eng) | **gebaut**: Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten; danach Kronen in Stil 1, Büsche bis zum Boden, kompakte Zellen (Version 2), eine Welt aus mehreren Läufen | **gebaut**: Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft; danach jede sichtbare Seite ausgearbeitet, Höfe, der Weiler Erlenried, die Markierung `auto_onkel` |
-| 5 Leben (läuft seit dem 15.12.2026 in zwei Teilen, [Zuschnitt](#welle-5-leben-der-zuschnitt-stand-15122026)) | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen; **zweite Vorrunde gebaut** (11.12.2026, S28, S31): die Kamera von `markt_rathaus` und der Daumen am Kranz, die ganze Stadt als Welt des Spiels (Teile je Material zusammengefasst, Detailstufen, die CPU-Kopien freigegeben, offene Zellgrenzen); die Detailstufen nachgebessert (13.12.2026, S32: keine Fläche verschwindet, das Überblenden billig); das Backen (15.12.2026, S33: die Stadt in 10 bis 17 statt 87 Minuten, ein geändertes Haus in unter einer Minute, das laufende Spiel tauscht die Zelle aus). **Teil 1 gebaut** (15. und 16.12.2026): die Straßenbahn mit Haltestellen und der Verkehr; Maussicht, Springen, Ladebildschirm. **Grundlagenrunde gebaut** (16.12.2026, S35): die Stadt nah und fern, das ruhige Bild, Bilder im Takt der Anzeige, Pflaster entlang der Straßen. **Teil 2 gebaut** (22.12.2026): Botengänge, Fahrgäste, Fuhren über Land nach Erlenried, die Schicht auf der Straßenbahn, der Stadtplan | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. **Teil 1 gebaut**: 900 Leute mit Wegen, Tagesablauf und Ausweichen. **Teil 2, das Schloss gebaut** (22.12.2026): Schloss Hohenkalm, Gut Lindenhof und die Figurenuhr als eigene Welten, bis die Stadt ihr Gelände hat. Offen: das Schützenfest mit der Schießbude, der Umlauf der Figurenuhr | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast; zweite Vorrunde (S29, S30): Maueranker gemischt je Haus, „Gerbersheim“ am Bahnhof. **Teil 1 gebaut**: der Klang der Stadt, die Werkbank mit den Reparaturen. **Teil 2 gebaut** (22.12.2026): die Geschichte in Kapiteln (1 bis 3 ganz, 4 bis 6 bis an das Schloss), die Ankunft mit dem Zug, zwei weitere Zwischensequenzen im Kern. Offen: das Fest im Bild |
+| 5 Leben (läuft seit dem 15.12.2026 in zwei Teilen, [Zuschnitt](#welle-5-leben-der-zuschnitt-stand-15122026)) | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen; **zweite Vorrunde gebaut** (11.12.2026, S28, S31): die Kamera von `markt_rathaus` und der Daumen am Kranz, die ganze Stadt als Welt des Spiels (Teile je Material zusammengefasst, Detailstufen, die CPU-Kopien freigegeben, offene Zellgrenzen); die Detailstufen nachgebessert (13.12.2026, S32: keine Fläche verschwindet, das Überblenden billig); das Backen (15.12.2026, S33: die Stadt in 10 bis 17 statt 87 Minuten, ein geändertes Haus in unter einer Minute, das laufende Spiel tauscht die Zelle aus). **Teil 1 gebaut** (15. und 16.12.2026): die Straßenbahn mit Haltestellen und der Verkehr; Maussicht, Springen, Ladebildschirm. **Grundlagenrunde gebaut** (16.12.2026, S35): die Stadt nah und fern, das ruhige Bild, Bilder im Takt der Anzeige, Pflaster entlang der Straßen. **Teil 2 gebaut** (22.12.2026): Botengänge, Fahrgäste, Fuhren über Land nach Erlenried, die Schicht auf der Straßenbahn, der Stadtplan | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. **Teil 1 gebaut**: 900 Leute mit Wegen, Tagesablauf und Ausweichen. **Teil 2, das Schloss gebaut** (22.12.2026): Schloss Hohenkalm, Gut Lindenhof und die Figurenuhr als eigene Welten; **mit der Geländewelle** (23.12.2026, S38) stehen Schloss und Gut in der Stadt, die in ihrem Tal liegt. Offen: das Schützenfest mit der Schießbude, der Umlauf der Figurenuhr | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast; zweite Vorrunde (S29, S30): Maueranker gemischt je Haus, „Gerbersheim“ am Bahnhof. **Teil 1 gebaut**: der Klang der Stadt, die Werkbank mit den Reparaturen. **Teil 2 gebaut** (22.12.2026): die Geschichte in Kapiteln (1 bis 3 ganz, 4 bis 6 bis an das Schloss), die Ankunft mit dem Zug, zwei weitere Zwischensequenzen im Kern. Offen: das Fest im Bild |
 | 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
 
 Danach, je mit einem eigenen Ja: der Browser (S7), Mehrspieler (S5; dafür braucht `game::net` je
@@ -2365,7 +2365,7 @@ Orte, an denen die Stufen beim Gehen am meisten ändern: `stufen_K_mit`, `_ohne`
 anderen Maschinen in dieser Runde). (2) Wenn die Stufen bleiben: der Fehler zweiseitig messen (der Sockel), und das Überblenden
 in render3d billiger machen (1,4 ms je Bild, die Spitzen von 34 bis 38 ms). (3) Die Bretter in der Webergasse (die Häuser).
 (4) Was im Speicher bleibt, ist die Kollision; nur die nahen Zellen bräuchten sie. (5) Die Ecke von vier Zellen für eine rutschende
-Kiste.
+Kiste (seit dem 23.12.2026 behoben, ein Fehler der Physik).
 
 ## Vor Welle 5: zweite Vorrunde zusammengeführt (Stand 11.12.2026)
 
@@ -4216,7 +4216,7 @@ Bewiesen: `--ansichten` (Markt, morgens und abends) und `--munster-bilder` (Heid
 ## Welle 5, Teil 2: die Geschichte (Stand 22.12.2026)
 
 Aus dem Umriss (S34) ist ein spielbarer Anfang geworden: ein Rahmen für Kapitel und Zwischensequenzen, die Kapitel 1 bis 3 ganz, Kapitel 4 bis
-vor das Schloss. Das Schloss ist gebaut (Abschnitt „Schloss Hohenkalm“ unten), steht aber bis zur Welle des Geländes in einer eigenen Welt. Die Gespräche, Dinge und
+vor das Schloss. Das Schloss (Abschnitt „Schloss Hohenkalm“ unten) steht seit der Geländewelle in der Stadt, seine fünf Punkte sind in der Geschichte noch nicht gesetzt. Die Gespräche, Dinge und
 Zwischensequenzen der Kapitel 4 bis 6 stehen als Dateien da und laufen im Kern durch; im Fenster beginnen sie, sobald die Orte des Schlosses einen Punkt haben. Die ganze Geschichte zum Lesen schreibt `game2 --kapitel-text DATEI` (rund 7200 Wörter, in der Reihenfolge des Spiels).
 
 ### Was man spielt
@@ -4275,7 +4275,8 @@ build/win/game2.exe --kapitel 4                                              # e
 ### Was das Schloss für die Geschichte braucht
 
 Fünf Punkte in `kapitel_orte.jfs`, je Ort und Blick; mehr Code braucht es nicht, bis auf das Tuch und das Bild der Turmuhr. Gebaut ist alles aus der Tabelle; die
-Punkte liegen in `content/spiel/schloss_orte.jfs` bereit und gelten, sobald das Schloss mit dem Gelände in der Stadt steht.
+Punkte liegen in `content/spiel/schloss_orte.jfs` bereit (im Bezug des Schlosses). Seit der Geländewelle steht das Schloss in der Stadt; gesetzt werden sie mit dem Fest, denn mit
+ihnen laufen auch die Kapitel 5 und 6 an, und deren Bilder fehlen noch.
 
 | Ort | Was dort steht | Was man dort tut |
 | --- | --- | --- |
@@ -4338,7 +4339,7 @@ Der Unterschied liegt unter dem, was die Läufe untereinander streuen.
 
 ### Nicht gebaut
 
-- Das Schloss steht noch nicht in der Stadt: Kapitel 4 endet im Fenster nach der Schicht vor seinem Tor. Die Figurenuhr ist als Modell gebaut, hängt aber noch nicht im
+- Kapitel 4 endet im Fenster nach der Schicht vor dem Tor des Schlosses: Seine fünf Punkte sind noch nicht gesetzt (oben). Die Figurenuhr ist als Modell gebaut, hängt aber noch nicht im
   Rathaus; in der dritten Sequenz fehlen Uhr, Abendlicht, Gelächter und Feuerwerk im Bild und im Ton.
 - Während der Sequenz am Rathaus stehen die Leute, die in ihr vorkommen, nicht zugleich an ihrem Platz, aber Hagedorn und Lindner (Figuren aus Welle 4) stehen weiter vor der Werkstatt und am Brunnen.
 - Die Flügel des Rathausportals sind gebacken und zu: Die Kammer hinter der Nische benutzt man vor ihm. Der Koffer verschwindet, wenn die Werkstatt aufgeschlossen ist.
@@ -4360,8 +4361,8 @@ im Kasten), bringt sie, und an beiden Enden steht jemand und sagt zwei oder drei
   Rückbank; man stellt sie von der Seite hinein und nimmt sie dort wieder heraus.
 - **Über Land** geht es nach Erlenried und zum „Vorwerk des Guts Lindenhof“. Das Gut selbst ist im Plan nur ein Feld: Das Vorwerk ist ein Hof in Erlenried
   gegenüber dem Dorfplatz, bis es das Gut gibt.
-- Zwischen dem Stadtrand und Erlenried hat die gebackene Stadt keine Zelle. Dort liegt jetzt ein eigenes Modell (`content/spiel/landstrasse.jfs`: Kiesband, Bankette,
-  Wiesen, Telegrafenstangen, Kilometersteine, Apfelbäume); das Spiel nimmt für den Boden denselben Querschnitt (`game2_core/landstrasse.rs`). Der Verkehr
+- Zwischen dem Stadtrand und Erlenried hat die gebackene Stadt keine Zelle. Dort lag bis zur Geländewelle ein eigenes Modell (Kiesband, Bankette,
+  Wiesen, Telegrafenstangen, Apfelbäume); seitdem gehört die Straße zum [Tal](#geländewelle-das-tal-um-die-stadt-stand-23122026). Der Verkehr
   fährt bis zum Dorfplatz und wendet dort.
 - Lohn: 3 bis 5,50 Mark in der Stadt, 9 bis 13,50 über Land. Es gibt keine Uhr, die mitläuft, und keinen Abzug.
 
@@ -4384,7 +4385,8 @@ steigt er aus, zahlt und geht zur Ladentür. Solange die Tür offen ist, hält d
 ### Die Schicht
 
 Am Bahnhof und am Schloß steht der Fahrmeister. Er bietet eine ganze Runde an (2 348 m, 14 Halte, etwa 13½ Minuten) oder den halben Weg. Das Bild wird kurz dunkel, dann
-steht der Spieler auf dem vorderen Perron.
+steht der Spieler auf dem vorderen Perron. Steht noch jemand auf dem Gleis, wartet das Spiel bei hellem Bild, höchstens 12 s, und die Leute gehen herunter (`platz_absicht`); dauert es
+länger als eine Sekunde, sagt eine Zeile, worauf man wartet. (Bis zum 23.12.2026 wartete es im Dunkeln, bis zu 25 s, denn schon wer dicht am Bordstein stand, galt als im Weg.)
 
 | | Tasten | Pad |
 | --- | --- | --- |
@@ -4422,7 +4424,7 @@ Für die Geschichte: die Zähler `fahrten.zahl`, `taxi.zahl`, `schicht.zahl` und
 in einem eigenen Abschnitt (`FAHR`) und zählt erst in der Prüfsumme, wenn der erste Zettel genommen, der erste Gast gefahren oder die erste Schicht begonnen ist.
 
 ```sh
-python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,landstrasse,bahn   # nur diese Modelle in die gebackene Stadt
+python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,bahn   # nur diese Modelle in die gebackene Stadt
 build/win/game2.exe --test fahrten --welt build/game2-stadt [--nur orte,fuss,wagen,land,taxi,schicht,tag]
 build/win/game2.exe --fahrten-bilder DIR --welt build/game2-stadt [--nur land,tafel,sack,korb,kiste,uhr,wagen,taxi,plan,schicht]
 build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt        # ein Botengang und der Anfang einer Schicht im Fenster (ohne sichtbares Fenster)
@@ -4452,17 +4454,16 @@ los; die Haltestangen im Wagen drehten sich mit der Stange auf dem Dach (schon v
 ## Welle 5 Teil 2: Schloss Hohenkalm, Gut Lindenhof, die Figurenuhr (Stand 22.12.2026)
 
 Das Schloss, sein Turm mit der geheimen Werkstatt und das Gut stehen als Modelle fertig und begehbar da, dazu die große Figurenuhr des
-Rathauses mit beweglichen Teilen. **Noch nicht in der Stadt**: Schloss und Gut liegen dort auf Höhen (+20 und +23 m), die erst das Gelände
-bringt. Bis dahin backt ein eigenes Werkzeug beide als kleine Welten, jede auf einem Ersatzhügel, an ihrem Platz im Bezug der Stadt. An der
-Stadt selbst ändert sich keine Zelle.
+Rathauses mit beweglichen Teilen. Schloss und Gut liegen auf Höhen (+20 und +23 m), die erst das Gelände brachte. Sie standen darum zuerst als
+kleine Welten je auf einem Ersatzhügel; seit der Welle „Gelände" stehen sie in den Zellen der Stadt, und `welt.py --stadt` backt sie mit.
 
 ```sh
 python build_rs.py app modeltool --target win --release
-python apps/game2/tools/schloss_welt.py --release              # das Schloss nach build/game2-schloss (15 bis 45 s)
-python apps/game2/tools/schloss_welt.py --release --ort gut    # das Gut nach build/game2-gut
-build/win/game2.exe --test schloss --schloss build/game2-schloss --gut build/game2-gut
-build/win/game2.exe --schloss-bilder DIR --welt build/game2-schloss [--nur innenhof,werkstatt] [--zeiten morgen,abend] [--stand auf|zu|fest]
-build/win/game2.exe --schloss-bilder DIR --welt build/game2-gut --gut       # DIR muss es schon geben
+python apps/game2/tools/welt.py --stadt --release                                  # die ganze Stadt mit beiden
+python apps/game2/tools/welt.py --stadt --release --nur "2,-4;3,-4;2,-3;3,-3"      # nur das Schloss, nach build/game2-auswahl (das Gut: "-7,-6")
+build/win/game2.exe --test schloss --welt build/game2-stadt
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-stadt [--nur innenhof,werkstatt] [--zeiten morgen,abend] [--stand auf|zu|fest]
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-stadt --gut     # DIR muss es schon geben
 build/win/game2.exe --schloss-bilder DIR --welt … --eye X,Y,Z --ziel X,Y,Z  # ein eigener Blick im Bezug des Schlosses
 ```
 
@@ -4547,12 +4548,55 @@ Liesel als Letzte kommt und als Erste geht, kann er nicht.
 
 ### Offen
 
-- Das Gelände, danach beide Orte in die Zellen der Stadt (`content/modelle.txt` braucht dann `schloss_teile stadt/schloss_teile.jfs`).
 - `kapitel_orte.jfs` auf die Orte aus `schloss_orte.jfs` zeigen lassen; der Film muss `tuch.ab` setzen.
 - Der Ablauf der Figurenuhr und ihr Einbau ins Rathaus; die Halle des Renaissanceflügels.
 - Kies und Rasen der Stadt wiederholen sich auf großen Flächen sichtbar (Vorhof, Hof des Guts). Das sind die Texturen der Stadt, hier nicht geändert.
 - Eine Figur, die in der Luft gegen eine geneigte überhängende Kante gedrückt wird, gleitet an ihr entlang, statt zu fallen (`lib/physics`). Die glatten Wände der Brüstungen
   umgehen das; der Fehler selbst ist nicht behoben.
+
+## Gelände für die ganze Stadt: das Fundament (Stand 22.12.2026)
+
+Die Stadt ist auf dem flachen Plan entworfen: y = 0 ist der Gehweg, die Fahrbahn liegt 15 cm tiefer. Das bleibt so. **Höhe in der Welt = Höhe
+über dem flachen Plan + `hoehe(x, z)`.** Beim Bauen kommt das Gelände an einer einzigen Stelle dazu, beim Spielen aus derselben Zahlenreihe.
+
+| Datei | Inhalt |
+|---|---|
+| `content/stadt/hoehenpunkte.jfs` | die freigegebenen Höhen (S38), von Hand: 89 Punkte, der ebene Markt, der Fluss, Straßen mit gegebener Höhe (`steigungen`), die Bahnlinie, ebene Flächen (`eben`), die vier Raster |
+| `tools/gelaende.py`, `src/hoehenbau.rs` | rechnen daraus und aus dem Plan die Raster, in 4 Sekunden, auf jedem System dieselbe Datei; `--pruefen`, `--bild ORDNER` (Karten mit Höhenlinien) |
+| `content/stadt/gelaende_daten.jfs` | das Ergebnis: Tal alle 8 m in cm, Stadt, Erlenried und Gut Lindenhof alle 4 m in mm; Spiegel des Flusses, Höhe der Bahnlinie, ihre Tunnel |
+| `content/stadt/gelaende.jfs` | die Höhen für die Skripte: `hoehe`, `ausschnitt`, `bahnhoehen`, `spiegel` |
+| `game2_core/gelaende.rs` | die Höhen für das Spiel: `Gelaende::eingebaut()`, `hoehe`, `neigung`, `wasser`, `bahn`, `tunnel` |
+
+**So entsteht das Raster.** Durch die Punkte läuft eine glatte Fläche (Thin-Plate-Spline). In sie sind das Flussbett außerhalb der Stadt und die
+Einschnitte und Dämme der Bahn geschnitten; wo der Boden mehr als 4,5 m über den Gleisen liegt, bleibt er stehen, dort ist ein Tunnel.
+Dann gibt der Boden so wenig wie möglich nach, bis jede Straße quer waagrecht liegt (beide Gehwege gleich hoch) und längs keine Buckel hat
+(ausgerundet auf 60 m). In den ebenen Flächen stimmt die Höhe genau, an ihren Rändern treffen sich die Raster.
+
+| gemessen | |
+|---|---|
+| Markt, Bahnhof, Schloss, Vorhof, Gut, Dorfplatz | genau auf ihrer Höhe |
+| Straßenbahn, steilste 12 m | 5,7 % (freigegeben 5,8 %) |
+| Straßen | Schloßstraße 5,7 %, alle anderen unter 4,6 %; quer höchstens 4 cm auf 11 m |
+| 919 Häuser, Gefälle entlang der Front | im Median 7 cm, 95 % unter 33 cm, höchstens 57 cm |
+| 890 Parzellen, Gefälle über die ganze | im Median 38 cm, 95 % unter 1,2 m, höchstens 3,1 m |
+| Fluss | Spiegel −9,4 m an der Alten Brücke, 3,6 m unter dem Ufer |
+| Bahn | Tunnel nördlich von z −412 und südlich von z 984 |
+
+**Der Boden ist die Fläche der Dreiecke des Rasters.** `modeltool` schneidet, was sich anlegt, an genau diesen Dreiecken (`geom.terrain`, `t.drape`,
+[GEOM.md](GEOM.md#höhenfelder-game2-welle-1c)). Darum stimmen Bild, Kollision und `hoehe()` überein, ohne Spalt und ohne Schweben.
+
+**Beim Bauen** bekommt jede Zelle mit ihrem Auftrag ihren Ausschnitt des Rasters (`planen.jfs`, `a.hoehen`). `stadt_auftrag.setze()` legt damit Boden,
+Kanten und Schienen an (`GELEGT`), lässt Fahrdraht und Höfe Punkt für Punkt folgen (`GEFOLGT`) und hebt alles andere als Ganzes auf die Höhe
+seines Orts. Ändert sich ein Hügel, bauen nur die Zellen neu, unter denen er liegt. `modeltool stadt.jfs` baut auf dem Gelände,
+`--param gelaende=0` flach zum Vergleich.
+
+**Auf dem Fundament bauten die drei Teile dieser Welle**: Häuser, Höfe, Ufer, Schloss und Gut
+([die Stadt am Hang gebaut](#gelände-die-stadt-am-hang-gebaut-stand-23122026)); Verkehr, Straßenbahn und Leute
+([was sich in der Stadt bewegt](#gelände-was-sich-in-der-stadt-bewegt-stand-23122026)); das Tal ringsum mit seinen Wäldern und den Tunneln
+([das Tal um die Stadt](#geländewelle-das-tal-um-die-stadt-stand-23122026)).
+
+**Höhen ändern**: `hoehenpunkte.jfs`, dann `gelaende.py --release`, `welt.py --stadt --release`, `wege.py --release`. In GameCAD lassen sie sich noch nicht
+bearbeiten; das kommt als eigener Schritt (GC5).
 
 ## Militär-Welle 2: die Waffen des Spielers (Stand 21.12.2026)
 
@@ -5214,6 +5258,119 @@ Pegasus dort gebraucht wird, müsste sie nur Gesehenes zeigen (nicht geändert).
 erscheinen erst näher heran. Die beiden Bildschirme am Tisch der Leitung sind breiter als ihr Bild. In der Luft kann man in der Kabine nicht umhergehen, nur
 die Plätze wechseln.
 
+## Geländewelle: das Tal um die Stadt (Stand 23.12.2026)
+
+(Fertig und geprüft am 23.12.2026.) Rings um die Stadt liegt ein Flusstal: Felder, Wiesen, Obst, Wälder an den Hängen, die Kalme, zwei Landstraßen, die Bahn bis in ihre Tunnel. Man kann
+überall hingehen und hinfahren, bis 1 500 m von der Mitte. Dahinter geht das Land im Bild weiter bis zum Dunst.
+
+| Datei | Inhalt |
+|---|---|
+| `game2_core/tal.rs` | das Tal in Zahlen, ohne Bild: `Werk` (was wo liegt), `Tal` (Höhen und Farben alle 2 m, alles was wächst, Bänder, Kollision) |
+| `src/bild_tal.rs` | zeichnet es: Gelände, Bänder, Schwellen und Schienen, Bäume, der Wald dahinter, was die Augen im Wald sehen |
+| `src/bild_belag.rs` | rechnet drei Texturen beim Laden: Landstraße mit Fahrspuren, Schotter, Wellen |
+| `content/landschaft/*.jfs` | die Modelle (`tal_*` in `modelle.txt`): Bäume, Sträucher, Tunnel, Heuhaufen, Garben, Masten, Schlagbaum, die fernen Dörfer |
+| `content/landschaft/land.bin`, `tools/landschaft.py` | je Meter der Stadtzellen, was dort liegt (gebaut, Land, Feld, Fahrbahn und ihr Rand, Bahn, Fluss und die Punkte gleich hinter seiner Mauer, Rasen des Parks, Schloss), aus dem Plan |
+| `game2_core/landstrasse.rs` | nur noch der Verlauf der Straße nach Erlenried und die Kollision des Tals (`boden`) |
+
+**Der Boden.** Ein Raster von 2 m über ±1 536 m. In den Zellen der Stadt und unter den Straßen ist es `hoehe` auf das letzte Bit, draußen kommen
+Ackerraine, Mulden und Gräben dazu (im Mittel 17 cm, höchstens 0,9 m neben den freigegebenen Höhen). Die Kollision sind dieselben Dreiecke, die das
+Bild nah zeigt. Unter dem, was die Stadt gebaut hat, geht das gezeichnete Gelände wenige Zentimeter bis 120 m tiefer, je nachdem, was darüber liegt:
+So stößt es überall dicht an und schaut nirgends heraus, auch nicht vor den Ufermauern: Deren Stirn steht nur 5 cm vor der Linie des Plans, und so nah
+dahinter kann ein Punkt der Wiese liegen; das Gelände fällt dort 120 m auf einen Meter, sonst stand es als grünes Dreieck vor der Mauer. Die Wiesen
+reichen bis an Bordstein und Bankett auf `hoehe`, unter dem Schotter der Stadt folgt es dem Gleis (vor dem Nordtunnel liegt das einen Meter tiefer als
+der Boden daneben), im Teich des Schlossparks geht es unter dessen Grund, unter dem Schloss und seinem in den Hang geschnittenen Vorplatz 9 m tief. In
+der Kollision trägt in den Zellen der Boden der Stadt, nur über dem Tunnel, wo sie nichts hat, der des Tals. Hinter ±1 536 m rechnet `fern` die Hänge
+weiter (Raster 16 und 64 m), bis 18 km.
+
+**Was darauf liegt.** Gewanne von etwa 215 m mit gemeinsamer Pflugrichtung, darin Streifen: Roggen, Stoppeln mit Garben, Acker, Klee, Wiesen mit
+Heuhaufen in Schwaden; Obst und Gärten am Stadtrand nach dem Plan. Die Farben der Felder sind Farben des Geländes (`TerrainSource::tints`), auch das
+Gras darauf nimmt sie an. Wo es wächst, sagt eine Maske auf den Meter genau (`Tal::maske`); im Schlosspark liegt eine Wiese über dem Rasen der Stadt,
+an den Wegen gemäht. Die Bäume stehen nach einem festen Würfel je Rasterzelle, unter Windows und Linux gleich.
+
+| | |
+|---|---|
+| Gewächse im Tal | 89 400, davon 50 100 hohe Bäume im Bestand |
+| dahinter | 81 100 Waldstücke, nur ferne Bilder |
+| Baumarten | Buche, Eiche, Fichte (je am Rand und im Bestand mit hoher Krone), Birke, Linde, Apfel, Birne, Weide, Pappel, Sträucher |
+| Stufen eines Baums | nah bis etwa 56 m, zwei gröbere bis etwa 140 m, dann ein Bild aus 8 × 8 Richtungen der oberen Halbkugel |
+| Texturen | 46 MB auf der Grafikkarte |
+
+**Im Bestand** sind die Stämme hoch und kahl. Dort ist es dunkel wie unter Bäumen; die Belichtung steigt mit der Tiefe im Wald bis auf das 2,7-fache
+(`Tal::waldtiefe`), allein nach dem Ort, also in jedem Bild gleich.
+
+**Der Fluss** ist eine Fläche von Rand zu Rand der Welt auf `Gelaende::wasser(z)`, auch durch die Stadt. Seine Wellen treiben mit 0,5 m/s flussab
+(`Detail::flow` in render3d). Draußen stehen Schilf, Weiden und Pappeln am Ufer; hinein kommt man nicht, die Kollision endet am Wasser.
+
+**Die Bahn** liegt außerhalb der Stadtzellen auf einem Planum mit Gräben, darauf Schotter, Schwellen, Schienen und alle 48 m ein Telegrafenmast. Bei z
+−408 und z 980 gehen beide Gleise in Tunnel: Portale aus Bruchstein mit Flügelmauern, dahinter 7 m Gewölbe, dann Schwarz. Die Straße nach Lindenhof
+führt über den nördlichen.
+
+**Der Rand der Welt** ist ein Dickicht aus Sträuchern, zwei tief. Wo eine Landstraße hinausführt, steht ein geschlossener Schlagbaum.
+
+**Wetter.** Der Nebel am Morgen liegt im ganzen Tal auf den Uferwiesen statt nur an der Stadt (`luft.rs`), der Dunst und das Wetter Nebel füllen das
+Tal; die Hänge stehen darüber. Im Wald ist die Belichtung bei Nebel kleiner (1,7-fach), denn sein Licht kommt von allen Seiten.
+
+### Was render3d dafür kann
+
+[RENDER3D.md](RENDER3D.md): Farben des Landes (`TerrainDesc::tints`), Pflanzen, die sie annehmen (`PlantKind::land`), fließendes Wasser
+(`Detail::flow`), getönte Impostoren (`add_impostor_tinted`) und ihre vorgerechneten Stufen (`ImpostorBake::levels`), ausgeschnittene Blätter in zwei
+Schritten (`Scene::set_mask_first`: erst was sie bedecken, dann einmal das Licht). Ohne diese Schalter ist jedes Bild Byte für Byte das alte.
+
+### Kosten
+
+Zeit der Grafikkarte je Bild, 1920 × 1080, RTX 2070 SUPER, Release, Welt a4, klarer Morgen; abwechselnd ohne und mit Tal (`--ohne-tal`), je drei Läufe
+bei sonst ruhender Karte, der kleinste Median aus zwölf Bildern. Ziel (S39): 12,1 ms.
+
+| Blick | ohne Tal | mit Tal | davon Schatten |
+|---|---|---|---|
+| Markt | 5,1 ms | 4,9 ms | 1,1 ms |
+| Terrasse des Schlosses über Stadt und Tal | 4,7 ms | 4,9 ms | 0,9 ms |
+| 16 m über dem Schlosspark | 5,3 ms | 5,5 ms | 0,8 ms |
+| Bahnsteig nach Süden | 3,7 ms | 4,6 ms | 0,7 ms |
+| Alte Brücke flussauf | 4,1 ms | 4,8 ms | 0,5 ms |
+| Uferwiese im hohen Gras | 3,0 ms | 5,1 ms | 0,4 ms |
+| Waldrand, die Stadt dahinter | 3,4 ms | 6,7 ms | 1,9 ms |
+| mitten im Wald | 2,0 ms | 10,7 ms | 5,4 ms |
+
+Ohne das Tal ist draußen leeres Land. Im Wald kostet der Schatten der Kronen die Hälfte; die zwei Schritte der ausgeschnittenen Blätter
+(`set_mask_first`) sparen dort 4 ms (14,5 auf 10,4). Speicher am Markt (`--speicher`): Grafikkarte 2 107 auf 2 428 MB, Arbeitsspeicher 530 auf 673 MB.
+Das Tal rechnet beim Laden 3 bis 5 s auf allen Kernen, neben dem Laden der Stadt her.
+
+### Geprüft
+
+| Prüfung | Ergebnis |
+|---|---|
+| `--test tal`, Windows und Linux | 32 von 32, Summe des Tals auf beiden `5201545fd3821389` |
+| 27 absichtliche Fehler (Boden 2 cm zu hoch, Ufermauer fehlt, Baum auf der Straße, Gras im Tunnel, ein Keil Wiese vor der Ufermauer, Tal über dem Vorplatz, ein Bit anders ...) | jeder fällt auf |
+| `--test boden` auf der Stadt a4 | 13 von 13; neu: meldet jede Stelle, an der das Tal über dem liegt, was die Stadt gebaut hat |
+| `grenzen`, `gelaende`, `fahrten --nur land` | 98, 9 401, 252 ohne Fehler; die beiden letzten auch unter Linux |
+| `daten`, `welt`, `spiel`, `bild`, `auto`, `takt` | ohne Fehler |
+| `render3dtest` (shaders, look, detail, terrain, plants, impostor, lods, celllods), Windows und Linux, dazu WebGPU in Chromium | ohne Fehler |
+| Truppenübungsplatz, 14 Bilder gegen das alte Programm | gleich; `11_dorf` und `02_heide_weit` streuen in fünf Punkten, das alte Programm gegen sich selbst ebenso |
+| alle 40 Modelle des Tals mit `--pruefen` (`tests/landschaft_passung.uis` im modeltool, `--modelle modelle.txt --nur tal_`) | 0 Befunde |
+| `tests/stadt/fahrten.uis` im Fenster, mit der Stadt a4 und dem Tal | bis zum Ende ohne Fehler |
+
+Ruhe des Bildes im Gehen (`--ruhe --ruhe-teil orte`, Helligkeitsstufen von 255 zwischen zwei Bildern, die nicht von der Bewegung kommen):
+
+| Ort | Flimmern | Pixel über 4 Stufen |
+|---|---|---|
+| über dem Schlosspark, die Stadt im Tal | 0,10 | 0,00 % |
+| Schloss von der Straße | 0,18 | 0,04 % |
+| Nordtunnel | 0,25 | 0,05 % |
+| Schlossstraße über die Stadt | 0,28 | 0,08 % |
+| Dorfrand von Erlenried | 0,29 | 0,18 % |
+
+### Offen
+
+- Neben einer Fahrbahn ohne Gehweg liegt die Wiese bis zu 12 cm unter dem Bordstein: Das Gelände hat einen Punkt je Meter.
+- Gleich hinter der Ufermauer ist der Boden unter dem Gras dunkel, und ab 120 m Entfernung liegt dort ein schmaler dunkler Saum: So steil fällt das
+  Gelände hinter ihr ab.
+- Die Gärten und der Friedhof der Stadt haben noch ihren glatten, hellen Rasen ohne Gras; der Schotter im Bahnhof ist glatter als der draußen.
+- Unmittelbar vor dem Auge flimmert Laub im Gehen noch sichtbar (Allee: 1,8 % der Pixel über vier Stufen).
+- Schwächere Karten sind nur als Bild geprüft (`--klasse mittel`, `niedrig`), nicht gemessen; der Wald ist dort der teuerste Ort.
+- `--test boden` läuft unter Linux nur mit einer echten Grafikkarte: Der Software-Treiber hat zu kleine Puffer für die Netze der Stadt, auch ohne Tal.
+- Die Dörfer hinter dem Weltrand sind Umrisse, keine Orte.
+
 ## Munster: C-5 Super Galaxy, Geländestapler, Paletten und Versorgungsanhänger (Stand 22.12.2026)
 
 Der Wunsch des Nutzers: „US Air Force C5 Super Galaxy Frachtflugzeug. Nicht verkleinert, Originalmaße. Dass man wirklich mit mehreren Fahrzeugen
@@ -5313,7 +5470,7 @@ Die Prüfung erlaubt einem Gelenk 6 cm in dem, woran es hängt. Eine strenge Kop
 
 Die 0,12 m sind die Höhe der Rollen über dem Boden, sonst kommt nichts näher. Ein Stapel aus vier (1 458 kg, 2,72 m hoch) verrutscht in der Luft 1 mm und beim Aufsetzen 11 mm. Acht
 Luftpaletten zu zweit nebeneinander, Taste gehalten: eine je Sekunde, nächster Abstand 1,0 m, die C-5 ruckt mit 0,06 g. Der beladene Anhänger (11,7 t) steht unten heil, seine Ladung
-unverrutscht, und der Lkw zieht ihn weg. Aus 45 m sind alle vier eines Stapels zerdrückt. Zweimal derselbe Abwurf gibt dieselbe Summe, unter Windows und Linux (`b2f6d353713f47e4`).
+unverrutscht, und der Lkw zieht ihn weg. Aus 45 m sind alle vier eines Stapels zerdrückt. Zweimal derselbe Abwurf gibt dieselbe Summe, unter Windows und Linux (`6cecfe959941fa46`; bis zur Physik-Korrektur vom 23.12.2026 `b2f6d353713f47e4`).
 Neunzehn Regeln sind je einmal gebrochen worden, alle hat `lasten` gefunden.
 
 **Geprüft** (die C-5, vor dem Abwurf): `game2 --test` `jet` (9980), `flug` (289), `panzer` (2108), `munster` (1214), `anhaenger` (98), `militaer` (110), `menu` (3315), `daten` (55), `ladung` (108),
@@ -5858,6 +6015,217 @@ Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flug
   Teile, die nebeneinander laufen (`--check --teil NAME`, `main.rs` `TEILE`; der längste 11 Minuten auf einem vollen Rechner). Der Nachlauf mit beiden gebackenen Welten: 31 von 32. Unter Linux
   scheitert allein `boden` am Ladebildschirm der ganzen Stadt: der Speicherpuffer, den llvmpipe bindet, ist dafür zu klein (die Grenze aus Welle 5 Teil 1, siehe dort). Ohne die Stadt neben dem
   Programm wird es dort wie bisher übersprungen; alles vom Übungsplatz ist auch unter Linux grün.
+- **Leere Gruppen** (gefunden und behoben 23.12., beim Zusammenführen mit dem Gelände): `--teil` hinter `--check` nennt einen Teil der ganzen Prüfung, `kaserne`, `raeumen`, `awacs`, `luftlage` und
+  `kapitel` lasen das Wort aber auch selbst, als Teil der Gruppe, und fanden keinen dieses Namens. In der Testsuite prüften `kaserne`, `raeumen` und `awacs` darum nichts, `luftlage` nur sein `radar`,
+  `kapitel` in der Stadt nur seine `wege`, und alle meldeten Erfolg. Jetzt laufen sie dort ganz (`main.rs` `nur_teil()`), und eine Gruppe, die nichts prüft und nicht sagt, warum, ist rot. Mit dem Gelände
+  sind es zehn Teile (`--teil gelaende`: `tal`, `gelaende` und `rundgang`). Die Militär-Runde 4 fand denselben Fehler; geblieben ist eine Lösung für beide.
+
+
+## Gelände: zusammengeführt (Stand 23.12.2026)
+
+Die drei Teile liegen auf `claude/g2-gelaende` beisammen, dazu die Militär-Runden 3 und 4. Gebacken sind 73 Zellen, Schloss und Gut Lindenhof darin, und die 40 Modelle des Tals; `welt.py --stadt`
+aus dem gemeinsamen Stand gibt dieselben Zellen wie die Stadt a4 des Teils „am Hang gebaut“.
+
+- **Fehlen die Modelle `tal_*`** in einer Welt, stehen die Hänge braun und kahl da: Die Welt ist dann älter als das Tal und wird neu gebacken.
+- **Licht am Morgen**: Der Nebel liegt jetzt mit dem Fluss 7 m tiefer als der Markt. Damit fehlte dem Schatten in der Stadt ein Drittel seines Lichts, das der Nebel vorher zurückwarf;
+  `luft.rs` gibt es ihm wieder (`l.luft.ground`), der Markt sieht aus, wie er am 22.12. freigegeben wurde.
+- **Alle zehn Teile von `--check`** mit der ganzen Stadt und dem Übungsplatz (Release, Windows): ohne Befund. Fensterskripte: die acht im Marktviertel und `stadt/fahrten.uis` ohne Befund.
+- **Gefunden dabei**: Der Beginn einer Schicht blieb bis zu 25 s schwarz ([Die Schicht](#die-schicht)). Der Boden drückte rutschende Körper in sich hinein, ein Fehler der
+  Physik-Bibliothek ([Physik-Korrektur](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle)). Ein hochgehaltenes Räumschild grub, wenn der Bug einfederte: Ein Bergepanzer schob so 1,1 m Erde auf und saß darauf fest (`spiel.rs`, `karte_tick`).
+- **Drei Prüfungen bestanden nur durch Glück** und sind neu geschrieben: `auto` fährt jetzt 28-mal gegen einen Bordstein aus Kästen und 28-mal gegen einen aus Dreiecken und bleibt immer auf den Rädern
+  (mit der alten Physik blieb er in mindestens 10 der Fahrten gegen die Kästen nicht auf den Rädern); `fluss` stellt den Leopard vor die Brücke und nicht mehr auf einen Baum im Wald dahinter;
+  `gametest cells` erlaubt zwei gleichen Läufen über Zellen und über ein Netz 1 cm Abstand statt 1 µm, denn von 60 Läufen gehen mit alter wie neuer Physik mehr als die Hälfte um einige Millimeter auseinander.
+- **Unter 45° gegen einen 15 cm hohen Bordstein** fährt der Wagen des Spielers oft mit zwei Rädern oben an ihm entlang statt hinüber, solange niemand lenkt. Das war auf den Netzen der Stadt schon immer so.
+- **Als Nächstes möglich**: die Geschichte im Schloss (fünf Punkte, [oben](#was-das-schloss-für-die-geschichte-braucht)) zusammen mit dem Schützenfest; Gras in den Gärten und auf dem Friedhof;
+  die Höhen in GameCAD (GC5).
+
+## Gelände: die Stadt am Hang gebaut (Stand 23.12.2026)
+
+Das [Fundament](#gelände-für-die-ganze-stadt-das-fundament-stand-22122026) legte die Stadt grob auf ihre Hügel. Jetzt ist jedes Haus, jeder Hof und jedes Ufer für seinen Boden
+gebaut. Der Plan bleibt flach, die Höhen kommen beim Bauen dazu. Der Markt liegt weiter auf 0.
+
+| Was | Wie es am Hang gebaut ist | Datei |
+|---|---|---|
+| Haus | Die Geschosse sind waagrecht. Das Erdgeschoss liegt auf dem höchsten Gehweg vor der Front, bis 20 cm tiefer, wenn die Haustür sonst mehr als zwei Stufen bräuchte. Der Sockel reicht unter den tiefsten Boden; jede Tür hat ihre eigenen Stufen, jedes Tor und jeder Laden seine eigene Schwelle. Steht der Sockel hoch heraus, hat er Kellerfenster; steigt der Boden über ihn, steigt er in Stufen mit. | `hang.jfs`, `haus.jfs` |
+| Hof | Alles steht aufrecht. Schuppen haben einen Sockel, der ausgleicht, ein Zaun geht von Pfosten zu Pfosten mit, eine Mauer in Stufen von 2,6 m. Fällt ein Hof mehr als 80 cm, teilt ihn eine Trockenmauer mit Stufen im Weg. | `hof.jfs`, `strassen.jfs` |
+| Fluss und Mühlgraben | Ufermauern aus Quadern, 3 bis 4 m hoch, mit Fuß und Geländer; vier Treppen zum Wasser, zwei Stege mit Kahn. Die Pfeiler der Alten Brücke, die Joche der Stege und das Mühlrad reichen bis hinunter. | `ufer.jfs`, `bruecke.jfs`, `muehle.jfs` |
+| Kirche, Bahnhof, Rathaus | auf der Höhe vor ihrem Eingang; Sockel und Strebepfeiler reichen bis in den Boden | `einzel.jfs`, `kirche.jfs` |
+| Erlenried | Wohnhaus wie in der Stadt, Stall und Scheune eben auf einem Sockel | `weiler.jfs` |
+| Schloss Hohenkalm | in vier Zellen der Stadt (2,−4 bis 3,−3), Vorhof auf 14 m, Innenhof auf 20 m. Wo Vorplatz und Rampe in den Hang schneiden, halten ihn Stützmauern. Durch den Park führt eine Schneise (7 Bäume des Plans weniger): von der Terrasse vor dem Tor sieht man über die Stadt. Seine Orte (`schloss_orte.jfs`) sind Anker der Stadt. | `schloss_hof.jfs`, `einzel_plan.jfs`, `stadt_planen.jfs` (`SCHNEISE`) |
+| Bahn | Das Schotterbett liegt überall auf der Höhe der Bahnlinie, nicht auf dem Boden daneben: der liegt am Bahnhof bis 24 cm tiefer und vor dem Nordtunnel bis 80 cm höher. | `gelaende.jfs` (`bahn`), `boden.jfs` (`bettung`) |
+| Straßenmöbel | Masten und Säulen stehen auf dem tiefsten Boden um ihren Fuß; die Stufe eines Brunnens gleicht die Schräge des Platzes aus. | `stadt_auftrag.jfs`, `moebel.jfs` |
+| Gut Lindenhof | in einer eigenen Zelle (−7,−6) auf 23 m, nur der Hof mit seinen Bauten | `gut.jfs`, `stadtplan.jfs` (`GUT`) |
+
+Gemessen um 901 Häuser: 835 stehen auf schrägem Boden, im Median fällt er um 20 cm, bei 95 % unter 52 cm, höchstens 71 cm. Die steilste Gasse ist die Kirchhofgasse mit
+5,9 %. Treppen in Gassen braucht die Stadt darum keine.
+
+**Wer zeichnet was.** Wiese, Feld, Obstwiese und das Wasser von Fluss und Mühlgraben sind in den Zellen nur Kollision (`nur_stoss`, Auftrag `tal: true`). Ihr Bild kommt vom Tal
+des Spiels. Bett, Ufer, Wege, Höfe und der Rasen in der Stadt bleiben in den Zellen.
+
+**Ohne Gelände** baut `--param gelaende=0` (`stadt.jfs`) die flache Stadt zum Vergleich; sonst liegt alles auf seinen Hügeln, auch das Marktviertel (`markt.jfs`).
+
+### Das Backen kennt den Boden (`modeltool --grund`)
+
+Kollision und ferne Stadt maßen ihre Höhen von y = 0. In der Unterstadt und auf dem Schloßberg galt deshalb vieles als „hoch oben“: Poller, Bänke und Stufen fehlten in der Kollision, und
+an Zellgrenzen klafften beim Vereinfachen Spalten. `welt.py` schreibt jetzt zu jeder Zelle ihren Boden als Textdatei (`grund_von`), `modeltool` misst von ihm:
+
+- Was man betritt oder befährt, behält in der Kollision seine Höhe auf 1 cm (bis dahin 3 cm).
+- Punkte auf der Grenze einer Zelle bleiben, wo sie sind; T-Stöße einer schrägen Grenze sind glatt.
+- Eine Platte nur für die Füße kommt nicht ins ferne Bild.
+- Viele Stücke eines Teils werden nur dann eine Platte, wenn sie auch eben liegen: die Schienen einer Straße durch eine Senke waren ein gerades Brett, 4 cm über der Fahrbahn.
+- Was betreten wird, bleibt auch dort, wo etwas darauf liegt: kleine Stücke eines Hofs unter zwei Beeten galten als verdeckt, und der Streifen zwischen den Beeten war ein Loch.
+- Laub, das höher als 90 cm über dem Boden beginnt, hält niemanden auf; Stämme, Äste, Büsche und Hecken schon.
+
+### Zahlen und Prüfung
+
+| | flach (vor der Welle) | am Hang |
+|---|---|---|
+| Zellen | 72 | 73 (mit dem Gut) |
+| Dreiecke aller Zellen (voller Stand) | 43,3 Millionen | 49,2 Millionen (mit Schloss und Gut) |
+| dichteste Zelle | | −2,0 mit 2,95 Millionen |
+| Befunde der Passung | 0 | 0 |
+| kahle Wände | 0 | 0 |
+
+Gebacken (`welt.py --stadt --release`, 73 Zellen):
+
+| | flach | am Hang |
+|---|---|---|
+| nah | 424 MB | 462 MB |
+| fern | 133 MB | 147 MB |
+| Kollision | 9,9 MB, 1,14 Millionen Dreiecke | 12,1 MB, 1,36 Millionen Dreiecke |
+| Dauer, alles neu | | 13,5 min |
+
+Ein Bild kostet so viel wie in der grob aufgelegten Stadt des Fundaments (`--bench-teil stadt --nur fahren`, 1920 × 1080, RTX 2070 SUPER, Median der GPU): 5,7 ms gegen 5,6 ms.
+
+In der gebackenen Welt geprüft:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Fahrbahnen (`--test gelaende --teil welt`) | 9273 Stellen, im Mittel 0,4 mm neben dem Gelände, 3 weiter als 2 cm |
+| Schienen | 2370 Stellen, keine weiter als 2 cm |
+| Gehwege | 10121 Stellen, keine weiter als 3 cm |
+| Marktviertel (`--test boden`) | 81184 Strahlen, kein Loch, nichts zu tief |
+| Kanten der Zellen (`--test grenzen`) | 98 von 98 |
+| Wege zu Fuß (eine eigene Prüfung, `rundgang`, noch nicht im Repo: eine Figur läuft 86 Wege des Plans ab, dazu Bahnhof, Markt, Alte Brücke, Schloss am Stück) | 82 ohne Befund, kein Fall. Zwei Gehwege beginnen vor einem Mast (−176, −20) und vor dem Wagen des Onkels (−302, 13); Uferweg und Festplatzweg gehen hinter z 270 im Tal weiter, das diese Prüfung nicht lädt. |
+
+In `modeltool --test ferne` stehen die neuen Prüfungen: ein Haus 20 m hoch am Hang gibt dieselbe Kollision wie unten, Gehwege an einem Buckel bleiben auf 1 cm, die Grenze zweier Zellen passt Punkt auf
+Punkt, Schienen folgen einer Senke, zwischen zwei Beeten bleibt der Hof, das Laub eines Baums ist keine Wand, eine Hecke schon. Die dritte Zeile von `modeltool --checksum` heißt jetzt `stadt checksum=f5b4dee819289d33 results=25703614`.
+
+**Eine Kiste schaukelte** im Marktviertel an der Zellgrenze (−256, −70) mit 1,19 rad/s, auf ebenem Boden mit glatten Kanten. Es war ein Fehler der Physik-Bibliothek, der jede Kiste auf jedem ebenen Netz traf
+([PHYSICS.md](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle)). Jetzt rutschen alle acht Kisten mit höchstens 0,0012 rad/s, auch über die Ecke von vier Zellen, die `--test grenzen` bis
+dahin ausließ.
+
+### Was das Raster der Höhen nicht hat
+
+Die freigegebenen Höhen blieben, wie sie sind. An vier Stellen fehlt ihnen etwas; dort hilft der Bau:
+
+- der Fuß der Freitreppe, der Streifen z 39,5 bis 42 des Vorhofs und die Kehre der Rampe: mit Mauern gelöst;
+- die Bahnlinie: `hoehe` liegt neben ihr nicht auf ihrer Höhe (z −412 bis −330 und um z −86 und 94): mit dem eigenen Schotterbett gelöst.
+
+### Der Plan aller Zellen in einem Lauf
+
+`content/welt/planen.jfs` schreibt die Aufträge aller 73 Zellen in einem Lauf. Mit dem Gelände brauchte er mehr als die erlaubten 200 Millionen Schritte und brach ab. Ein Baum misst jetzt nur noch, was
+in seiner Nähe steht (Netz über die Bauplätze, Umrisse der Sonderbauten und der Linien des Bodens), und die Platten einer Zelle, die ihre acht Nachbarn brauchen, werden einmal gerechnet. Die Aufträge sind
+Byte für Byte dieselben, etwa 30 % der Schritte bleiben frei. Vor einem langen Backen zeigt `modeltool apps/game2/content/welt/planen.jfs --lauf` in 5 s, ob der Plan durchläuft.
+
+
+## Gelände: was sich in der Stadt bewegt (Stand 23.12.2026)
+
+Straßenbahn, Verkehr, Leute, der Wagen des Spielers, Geschichte, Botengänge, Fahrgäste und Schichten laufen auf dem Gelände. **Eine Höhe kommt immer aus
+`Gelaende` oder aus der gebackenen Kollision.** `Orte` trägt das Gelände (`Orte.gelaende`, einmal gelesen, von allen geteilt).
+
+| Hilfe in `game2_core/gelaende.rs` | |
+|---|---|
+| `welt(p)` | ein Punkt des flachen Plans (y = Höhe über dem Gehweg) in der Welt |
+| `ueber(p)` | wie hoch ein Punkt der Welt über dem flachen Plan liegt: 0 auf jedem Gehweg, −0,15 auf jeder Fahrbahn |
+| `aufgesetzt(ort, gier, räder, flach)` | ein Fahrzeug auf seinen Rädern, längs und quer geneigt |
+| `gleis(z)` | die Strecke der Eisenbahn |
+
+**Die Dateien bleiben flach**: `linie.jfs`, `netz.jfs`, `wege.bin` und `content/spiel/*.jfs` zählen über dem flachen Plan und werden beim Lesen einmal gehoben, die Punkte der
+Zwischensequenzen beim Abspielen. Wer einen Hügel ändert, fasst sie nicht an; nur `wege.py --release` läuft noch einmal (es misst Bordsteine und Türschwellen
+in der gebackenen Kollision).
+
+- **Straßenbahn** (`bahn.rs`): beide Achsen liegen auf den Schienen. Die Steigung zieht mit 9,81 m/s² je Meter und Meter; der Fahrer nimmt bergauf mehr Stufen, hält den Wagen
+  bergab mit der Bremse und bremst früher. Ein stehender Wagen ohne Stufe wird gehalten. Wer in der Schicht selbst fährt, braucht am Schloßberg Stufe 4 statt 1 und darf bergab
+  nicht zu spät bremsen. Die Stange folgt dem Fahrdraht auch im Knick.
+- **Verkehr** (`verkehr.rs`): Wagen, Karren und Pferd liegen je für sich auf der Fahrbahn; bergauf ziehen sie langsamer an, bergab bremsen sie früher.
+  Um einen geparkten Wagen fahren sie am Hang wie auf der Ebene (siehe unten).
+- **Leute** (`passanten.rs`, `wege.rs`, `bild_leute.rs`): sie gehen auf dem Boden ihrer Wege, die Füße folgen der Neigung, der Körper bleibt aufrecht (jedes Gelenk rückt um die Höhe
+  des Bodens unter ihm). Dasselbe gilt für die Figur des Spielers. In eine Tür steigen sie Stufe für Stufe bis zur gebackenen Schwelle.
+  Wer am Rand eines Platzes nicht weiterkommt, weil ein Durchgang zwischen zwei Ständen erst um die Ecke beginnt, geht jetzt um die Ecke (`um_die_ecke`); vorher zielte er 4,5 m
+  voraus und lehnte am Stand, am Markt einmal 52 s.
+- **Wagen des Spielers** (`spiel.rs`): die Feder und der Motor waren schon richtig; neu hält der Fuß auf der Bremse den stehenden Wagen, wenn niemand eine Taste drückt.
+- **Spielstände**: Abschnitt `SPIE` Version 3. Ein Stand von früher bekommt die Höhen für Figur, Wagen, Kamera, Verkehr, die Leute der Geschichte, Kunden und Fahrgäste; die
+  übrigen Leute beginnen neu, weil ihre Wege neu gebaut sind.
+- **Zug der Ankunft** (`zug.rs`, `kapitel_orte.jfs`): er fährt nach Süden bis in den Tunnel und ist erst dort fort (z 992, vorher z 470 auf freiem Feld).
+
+### Hinter einem geparkten Wagen
+
+Wer an einem Wagen vorbei will, der in der Spur steht, hält rund 11 m davor, wartet den Gegenverkehr ab und schert links aus. Zwei Fälle, in denen ein Fahrzeug
+trotzdem sehr lange stand, mit den Hügeln und ohne sie; die Steigung ändert den Abstand um höchstens 1 cm:
+
+- **Zwei hintereinander** (behoben): das zweite sah nur das Nächste vor sich, also das erste, folgte ihm bis dicht an den Wagen und hatte keinen Platz mehr zum Ausscheren. Der
+  Wagen des Spielers zählt jetzt für sich, auch wenn ein anderes Fahrzeug davor ist.
+- **Am Ende der Spur** (so geblieben): hinter dem Wagen muss das Fahrzeug vor der Kreuzung wieder in seiner Spur sein. In der Bahnhofstraße (10 m breit, Spur 63 m lang) geht das,
+  solange die Mitte des Wagens mindestens 18 m vor dem Ende der Spur steht; näher an der Kreuzung steht die Spur, bis der Spieler wegfährt. Dasselbe gilt für ein Fahrzeug,
+  das schon näher als 10 m dahinter ist, wenn der Spieler abstellt. Ob es dort enger vorbei, zurück oder über den Gehweg darf, ist noch zu entscheiden.
+
+Die 122 bis 199 s mitten in der Spur sind Warten auf Gegenverkehr und Straßenbahn: solange der Bahnwagen näher als rund 140 m ist, auch wenn er am Bahnhof steht, schert niemand aus.
+
+| Ein Wagen steht 30 Minuten in der Bahnhofstraße, der ganze Verkehr: das längste Stehen | vorher | jetzt |
+|---|---|---|
+| mitten in der Spur (23 von 63 m), Hügel und flach | 1375 s, 958 s | 199 s, 122 s |
+| am Ende der Spur (62 von 63 m), Hügel und flach | 1722 s, 1670 s | unverändert |
+
+### Prüfen und Zahlen
+
+```
+build/win/game2.exe --test gelaende [--teil eben,naehte,strecken,bahn,verkehr,parken,leute,wagen,stand,welt] --welt build/game2-stadt
+build/win/game2.exe --test rundgang --welt build/game2-stadt                       # die Figur läuft die 86 Wege des Plans ab (tests/rundgang.txt), 9 s
+build/win/game2.exe --verkehr-bilder DIR --nur hang_ --welt build/game2-stadt       # Fahrzeuge und Straßenbahn am steilsten Stück
+build/win/game2.exe --leute-bilder DIR --nur hang --welt build/game2-stadt          # Leute am Hang und auf den Stufen einer Tür
+build/win/game2.exe --fahrten-bilder DIR --nur film --welt build/game2-stadt        # die Zwischensequenzen, der Zug nach Süden
+python apps/game2/tools/wege.py --release --welt build/game2-stadt                  # nach jedem Backen, das Bordsteine oder Türen ändert
+```
+
+Die Gruppe `gelaende` prüft den Markt (genau 0), die ebenen Flächen, die Ränder der Raster (0,0 mm), die Neigungen, eine Runde der Bahn, zwölf Minuten Verkehr, das Vorbeifahren an
+einem geparkten Wagen in zwölf Spuren (`--minuten 30`: die Tabelle oben), die Leute an vier Orten, den Wagen an drei steilen Stellen in drei Richtungen, einen alten Spielstand und in der gebackenen Stadt Fahrbahnen, Schienen und Gehwege an rund 21 000 Stellen gegen `hoehe`.
+Dreizehn Fehler sind je einmal eingebaut worden (Höhen 2 mm höher, ein Raster verschoben, Höhen mal 1,1, Bahn 3 cm zu hoch, Bahn ungehalten, Rad 6 cm zu hoch, Fahrzeug kriecht im Stand,
+Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Kollision 5 cm höher, Fahrzeug liegt eben auf dem Hang), alle hat die Gruppe gefunden; dazu zwei für den geparkten Wagen
+(das Fahrzeug hält am Hang zu nah davor, das zweite sieht nur das erste).
+
+| | flache Stadt | Gelände |
+|---|---|---|
+| Straßenbahn, steilstes Stück | | 5,7 % (über 12 m), 5,9 % zwischen den Achsen |
+| Räder neben der Schiene | | höchstens 2 mm |
+| Bahnhof – Schloß mit allen Halten | 387 s | 406 s |
+| Straßenbahn von Hand, alle Stufen, 6 s | | bergauf (5,9 %) 1,5 m/s, bergab 4,8 m/s |
+| Notbremsung aus 6,9 m/s | | 18 m, bergauf und bergab |
+| Verkehr: Räder neben der Fahrbahn | | höchstens 3 mm; Neigung bis 6,5 % längs, 1,0 % quer |
+| Verkehr, 30 Minuten | 107,8 km, 97 % in Fahrt | 106,1 km, 97 % in Fahrt |
+| Leute: Tempo nah, fern | | 0,995 und 1,000 ihres eigenen |
+| Wagen, Vollgas aus dem Stand, 6 s | | bergauf (6,1 %) 6,5 m/s, bergab 10,3 m/s |
+| ein Takt des ganzen Spiels mit 450 Leuten (abwechselnd gemessen, je der kleinste Median) | 0,44 ms | 0,49 ms |
+| Wagen geparkt, mit Handbremse, ohne Taste, je 10 bis 20 s bei 6,1 % | | 0 mm |
+
+| Prüfsumme (`--sums`) | vorher | jetzt | warum |
+|---|---|---|---|
+| `nachbau` | `f20f4499a36535d3` | `18d4566d887111a5` | der stehende Wagen wird gehalten; Physik (vorher `bb192cc4059f8478`) |
+| `welt` | `c403816dac1bf0a1` | `27d520f332a9f18a` | dasselbe, in der ganzen Stadt auf den Hügeln (Stadt a4); Physik (vorher `9157b4f5d064c9da`) |
+| `leute` | `e09b31bf9af18002` | `6de6a256fe16ff98` | die Höhen, neue Wege und Türschwellen in `wege.bin` (Stadt a2), das Vorbeifahren am geparkten Wagen, die Leute gehen um die Ecke |
+| `fahrten` | `da3ae38519d68e85` | `b53cab4633ad7f3a` | die Höhen, die neuen Wege, die Leute (Stadt a4); Physik (vorher `aa6ffd2d999ab9e0`) |
+| `kapitel` | `28cde248cd63979b` | `63ef4afcfd01e52f` | die Höhen, der Zug bis in den Tunnel; Physik (vorher `80106668e85eb485`) |
+| Szenen von `klang` | `2ecdf862667366c6` | `f19377ab7a88408d` | die Quellen liegen auf den Hügeln; Physik (vorher `77fd14d9d7edfa0d`) |
+| `werkbank` | `7ebf31e3e8d20e67` | `7f241023cb15779b` | Physik |
+| `schloss` | `9fa026d03821427b` | unverändert | |
+| `lasten` (Übungsplatz) | `b2f6d353713f47e4` | `6cecfe959941fa46` | Physik |
+
+„Physik“ ist die [Physik-Korrektur](PHYSICS.md#die-seite-an-einer-flachen-kante-spiel-2-geländewelle) vom 23.12.2026: Mit der alten Physik gibt derselbe Stand bei `werkbank`, `klang` und `lasten` wieder die alten Werte. Windows und Linux (WSL) rechnen alle dieselben Summen (Stadt a4).
+
+**Stand**: auf a4 mit dem Tal sind `gelaende`, `rundgang`, `passanten`, `verkehr`, `leben`, `fahrten`, `schloss` (mit Gut Lindenhof), `boden`, `grenzen`, `tal` und `kapitel --nur-stadt` ohne Befund.
+
+**Offen**:
+- Ob ein Fahrzeug hinter einem Wagen, der am Ende der Spur steht, enger vorbei, zurück oder über den Gehweg darf (oben).
 
 ## Die drei Kranwagen (Stand 22.12.2026)
 

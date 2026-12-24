@@ -32,17 +32,28 @@ const ROOTS: [(&str, &[&str]); 7] = [
 
 /// (stage, crate, files): a crate of which a stage uses a few files only, and these name nothing else of their crate that computes
 /// (looked at by hand: no other file of the crate adds to their types)
-const PARTS: [(&str, &str, &[&str]); 10] = [
+const CELLS: &[&str] = &["src/cellfile.rs", "src/cellfile/compact.rs", "src/cellfile/levels.rs", "src/cellgrid.rs"];
+const PARTS: [(&str, &str, &[&str]); 18] = [
     // the cells' files and their numbers; the rest of lib/game is the running game
-    ("ZELLE", "game", &["src/cellfile.rs", "src/cellfile/compact.rs", "src/cellgrid.rs"]),
+    ("ZELLE", "game", CELLS),
     // a document's types and its instances; nothing is read or written
     ("ZELLE", "gltf", &["lib.rs", "rig.rs"]),
     // the levels of a texture, its file; the rest of render3d draws
     ("ZELLE", "render3d", &["texture.rs", "ktx2.rs", "math.rs"]),
-    ("FERN", "game", &["src/cellfile.rs", "src/cellfile/compact.rs", "src/cellgrid.rs"]),
+    ("FERN", "game", CELLS),
     ("FERN", "gltf", &["lib.rs", "rig.rs"]),
     ("FERN", "render3d", &["texture.rs", "ktx2.rs", "math.rs"]),
-    ("KOLL", "game", &["src/cellfile.rs", "src/cellfile/compact.rs", "src/cellgrid.rs"]),
+    ("KOLL", "game", CELLS),
+    // the parts of a model made elsewhere, in the same files (vorlage.rs: geom.parts and the pictures beside them)
+    ("SKRIPT", "game", CELLS),
+    ("TEXTUR", "game", CELLS),
+    ("BILDER", "game", CELLS),
+    ("GLB", "game", CELLS),
+    // (the bodies of a cell's collision are left out there; the root of a colour's mean is math.rs)
+    ("SKRIPT", "physics", &["src/math.rs"]),
+    ("TEXTUR", "physics", &["src/math.rs"]),
+    ("BILDER", "physics", &["src/math.rs"]),
+    ("GLB", "physics", &["src/math.rs"]),
     ("KOLL", "gltf", &["lib.rs", "rig.rs"]),
     ("TEXTUR", "render3d", &["texture.rs", "ktx2.rs", "math.rs"]),
     ("BILDER", "render3d", &["texture.rs", "ktx2.rs", "math.rs"]),
@@ -277,7 +288,9 @@ fn main() {
         }
         println!("cargo::rustc-env=MODELTOOL_STUFE_{stage}={:016x}{:016x}", h.0, h.1);
         println!("cargo::rustc-env=MODELTOOL_MODULE_{stage}={}", modules_used.join(" "));
-        println!("cargo::rustc-env=MODELTOOL_CRATES_{stage}={}", seen.iter().cloned().collect::<Vec<_>>().join(" "));
+        // (a crate of which only some files count: NAME:teil)
+        let named = |c: &String| if PARTS.iter().any(|p| p.0 == stage && p.1 == c) { format!("{c}:teil") } else { c.clone() };
+        println!("cargo::rustc-env=MODELTOOL_CRATES_{stage}={}", seen.iter().map(named).collect::<Vec<_>>().join(" "));
         watch.extend(files);
     }
     for f in watch {

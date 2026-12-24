@@ -28,13 +28,16 @@ use crate::fahrten::{wuerfel, Gestalt, Tut, NUMMER};
 use crate::passanten::fahrgaeste::{Tore, VOR_DEM_TOR};
 use crate::passanten::{Art, Passanten};
 use crate::spiel::{Eingabe, Ereignis, Hinweis, Spiel, DT, TAKTE};
-use crate::umfeld::{Art as Hinderart, Hindernis};
+use crate::umfeld::{Absicht, Art as Hinderart, Hindernis};
 
 /// a car that stands so near a stop's place stands at the stop (m)
 pub const HALT_NAH: f64 = 4.0;
 /// the picture is dark after so many ticks, and stays so for so many
 const DUNKEL: u32 = 34;
 const BLEIBT: u32 = 14;
+/// people have to get off the rails before the car stands there: waited for so long before the picture goes dark, and once more in the dark
+const RAEUMEN: u32 = 12 * TAKTE;
+const RAEUMEN_DUNKEL: u32 = 2 * TAKTE;
 /// the man at the line's end stands there while the player is within this distance of him (m)
 pub const AUFSICHT_WEIT: f64 = 95.0;
 /// a turn of the controller's crank a notch (degrees), of the brake's from loose to fast (hebel.jfs)
@@ -412,13 +415,28 @@ impl Spiel {
     pub(crate) fn schicht_tick(&mut self) {
         let Some(mut f) = self.fahrten.take() else { return };
         let s = &mut f.schicht;
+        let mut sagen = None;
+        // (until the car stands there the people see where it will: they leave the rails and do not step onto them)
+        if let (Stand::Beginnt(..=DUNKEL), Some(l)) = (s.stand, self.leben.as_mut()) {
+            let a = l.bahn.platz_absicht(if s.oben { l.bahn.linie.halte.len() - 1 } else { 0 });
+            l.sammlung.absichten.push(a);
+        }
         match s.stand {
+            // (the picture stays as it is as long as somebody is in the way: nobody looks into the dark and wonders)
+            Stand::Beginnt(0) => {
+                let frei = self.leben.as_ref().is_none_or(|l| l.bahn.platz_frei(if s.oben { l.bahn.linie.halte.len() - 1 } else { 0 }, &l.sammlung.hindernisse));
+                s.steht += 1;
+                if frei || s.steht > RAEUMEN {
+                    (s.stand, s.steht) = (Stand::Beginnt(1), 0);
+                } else if s.steht == TAKTE {
+                    sagen = Some("Der Wagen kommt, sobald das Gleis frei ist.");
+                }
+            }
             Stand::Beginnt(t) if t == DUNKEL => {
                 if let Some(mut l) = self.leben.take() {
                     let k = if s.oben { l.bahn.linie.halte.len() - 1 } else { 0 };
-                    // (nobody stands where the car comes; it waits for them in the dark, not for ever)
                     s.steht += 1;
-                    if s.steht > 25 * TAKTE || l.bahn.platz_frei(k, &l.sammlung.hindernisse) {
+                    if s.steht > RAEUMEN_DUNKEL || l.bahn.platz_frei(k, &l.sammlung.hindernisse) {
                         l.bahn.bereitstellen(k, &mut self.sim);
                         s.halt = k as u32;
                         s.richtung = l.bahn.richtung;
@@ -503,6 +521,9 @@ impl Spiel {
             }
         }
         self.fahrten = Some(f);
+        if let Some(t) = sagen {
+            self.melde(t, Vec::new());
+        }
     }
 
     /// the controls in the player's hands (instead of walking)
@@ -768,7 +789,17 @@ impl Bahn {
         hs.iter().filter(|h| h.art != Hinderart::Bahn).all(|h| {
             let q = l.inverse_transform_point(h.ort);
             let r = h.halb[0].max(h.halb[1]);
-            q.x.abs() > self.masse.halb + 0.35 + r || q.z.abs() > self.masse.puffer + 0.5 + r
+            // (who waits for it at the kerb stands as near as it passes him by)
+            let luft = if h.art == Hinderart::Passant { 0.05 } else { 0.35 };
+            q.x.abs() > self.masse.halb + luft + r || q.z.abs() > self.masse.puffer + luft + 0.15 + r
         })
+    }
+
+    /// the ground of a stop shown to the people as where a car is about to be, from a little behind its rear to a little before its front
+    pub fn platz_absicht(&self, k: usize) -> Absicht {
+        let r = if k == 0 { 1.0 } else { -1.0 };
+        let von = self.linie.halte[k].s + r * self.masse.puffer;
+        let weg = &self.linie.weg;
+        Absicht::neu(Hinderart::Bahn, u32::MAX, self.masse.halb, 2.0 * self.masse.puffer + 1.0, 0.0, 0.8, 3.0, 0.3, 0.0, |d| weg.bei((von + r * d).clamp(0.0, weg.laenge())).0)
     }
 }

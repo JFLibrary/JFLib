@@ -179,7 +179,7 @@ fn build(dir: &str, args: &[String]) -> Result<(), String> {
         packed == zstd && b.len() as u64 == t.len && fnv(&b) == t.fnv && crate::geodatei::hex(&crypto::sha2::sha256(&b)) == t.sha
     }
     let (alle, wo) = (alloc::sync::Arc::new(files.clone()), alloc::sync::Arc::new(String::from(dir)));
-    let neu = crate::umgebung::auf_allen_kernen(files.len(), move |k| -> Result<Option<Vec<u8>>, String> {
+    let neu = crate::kerne::auf_allen_kernen(files.len(), move |k| -> Result<Option<Vec<u8>>, String> {
         let t = &alle[k];
         let p = format!("{wo}/{}", texture_path(&t.name));
         // (its hash as quellen.txt beside the world says it is compared with the file, not believed)

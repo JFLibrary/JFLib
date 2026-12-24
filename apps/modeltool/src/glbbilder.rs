@@ -18,7 +18,7 @@ use crate::geodatei::{arg, write_whole};
 use crate::out;
 use crate::texkern::{DocTextures, bc7_level};
 use crate::texquelle::TexSource;
-use crate::umgebung::auf_allen_kernen;
+use crate::kerne::auf_allen_kernen;
 
 /// the pictures a document's materials use: (picture, as a colour)
 fn benutzt(doc: &gltf::Document) -> Vec<(usize, bool)> {

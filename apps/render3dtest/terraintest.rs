@@ -60,6 +60,10 @@ pub trait Samples {
     fn sample(&self, k: u32, x: i64, z: i64) -> (f32, [u8; 4]);
     /// above every sample (rays going up beyond it meet nothing)
     fn top(&self) -> f64;
+    /// (the terrain wave) the land's own colour there, 128: none
+    fn tint(&self, _k: u32, _x: i64, _z: i64) -> [u8; 4] {
+        [128; 4]
+    }
 }
 
 /// a Samples as render3d's TerrainSource
@@ -74,6 +78,36 @@ impl TerrainSource for Fed<'_> {
                 weights[j * w as usize + i] = ww;
             }
         }
+    }
+    fn tints(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, tints: &mut [[u8; 4]]) {
+        for j in 0..h as usize {
+            for i in 0..w as usize {
+                tints[j * w as usize + i] = self.0.tint(level, x0 + i as i64, z0 + j as i64);
+            }
+        }
+    }
+}
+
+/// a land with colours of its own: fields of 13 m, each a tint by its place, over another source
+pub struct Tinted<'a>(pub &'a dyn Samples, pub Option<[u8; 3]>);
+
+impl Samples for Tinted<'_> {
+    fn sample(&self, k: u32, x: i64, z: i64) -> (f32, [u8; 4]) {
+        self.0.sample(k, x, z)
+    }
+    fn top(&self) -> f64 {
+        self.0.top()
+    }
+    fn tint(&self, k: u32, x: i64, z: i64) -> [u8; 4] {
+        if let Some([r, g, b]) = self.1 {
+            return [r, g, b, 128];
+        }
+        let (a, b) = (div_floor(x << k, 13), div_floor(z << k, 13));
+        let h = (a as u32).wrapping_mul(0x9e37_79b1) ^ (b as u32).wrapping_mul(0x85eb_ca77);
+        let h = (h ^ (h >> 15)).wrapping_mul(0x2c1b_3c6d);
+        // (30 ..= 157: no channel of PRIMARY goes over 1)
+        let c = |s: u32| 30 + (h >> s & 127) as u8;
+        [c(3), c(11), c(19), 7]
     }
 }
 
@@ -156,6 +190,7 @@ struct RefVertex {
     p: V,
     g: [f64; 2],
     w: [f64; 4],
+    c: V,
 }
 
 /// where a ray meets the reference: its parameter, place, level, slopes and weights there
@@ -166,6 +201,8 @@ pub struct RefHit {
     pub level: usize,
     pub g: [f64; 2],
     pub w: [f64; 4],
+    /// the land's own colour, 1: none
+    pub c: V,
 }
 
 fn div_floor(a: i64, b: i64) -> i64 {
@@ -248,12 +285,13 @@ impl<'a> RefClip<'a> {
         ((d - self.start) / self.width).clamp(0.0, 1.0)
     }
 
-    fn raw(&self, k: usize, x: i64, z: i64) -> (f64, [f64; 2], [f64; 4]) {
+    fn raw(&self, k: usize, x: i64, z: i64) -> (f64, [f64; 2], [f64; 4], V) {
         let h = |a: i64, b: i64| self.src.sample(k as u32, a, b).0 as f64;
         let (hh, w) = self.src.sample(k as u32, x, z);
         let sk = self.sk(k);
         let g = [(h(x + 1, z) - h(x - 1, z)) / (2.0 * sk), (h(x, z + 1) - h(x, z - 1)) / (2.0 * sk)];
-        (hh as f64, g, w.map(|v| v as f64 / 255.0))
+        let c = self.src.tint(k as u32, x, z);
+        (hh as f64, g, w.map(|v| v as f64 / 255.0), [c[0], c[1], c[2]].map(|v| v as f64 / 128.0))
     }
 
     /// a vertex of level k's window (made by fill)
@@ -264,13 +302,16 @@ impl<'a> RefClip<'a> {
     }
 
     fn compute(&self, k: usize, x: i64, z: i64) -> RefVertex {
-        let (mut h, mut g, mut w) = self.raw(k, x, z);
+        let (mut h, mut g, mut w, mut c) = self.raw(k, x, z);
         let a = self.alpha(k, x, z);
         if a > 0.0 {
             let (cx, cz) = (div_floor(x, 2), div_floor(z, 2));
             let (ex, ez) = (cx + (x - 2 * cx), cz + (z - 2 * cz));
-            let (h1, g1, w1) = self.raw(k + 1, cx, cz);
-            let (h2, g2, w2) = self.raw(k + 1, ex, ez);
+            let (h1, g1, w1, c1) = self.raw(k + 1, cx, cz);
+            let (h2, g2, w2, c2) = self.raw(k + 1, ex, ez);
+            for i in 0..3 {
+                c[i] = c[i] * (1.0 - a) + 0.5 * (c1[i] + c2[i]) * a;
+            }
             h = h * (1.0 - a) + 0.5 * (h1 + h2) * a;
             for i in 0..2 {
                 g[i] = g[i] * (1.0 - a) + 0.5 * (g1[i] + g2[i]) * a;
@@ -280,7 +321,7 @@ impl<'a> RefClip<'a> {
             }
         }
         let sk = self.sk(k);
-        RefVertex { p: [self.o[0] + x as f64 * sk, self.o[1] + h, self.o[2] + z as f64 * sk], g, w }
+        RefVertex { p: [self.o[0] + x as f64 * sk, self.o[1] + h, self.o[2] + z as f64 * sk], g, w, c }
     }
 
     /// the finest level whose window holds (x, z) (world), None beyond the last
@@ -368,7 +409,8 @@ impl<'a> RefClip<'a> {
                     for (i, wi) in w.iter_mut().enumerate() {
                         *wi = b0 * tri[0].w[i] + b1 * tri[1].w[i] + b2 * tri[2].w[i];
                     }
-                    best = Some(RefHit { t, p: add(eye, mul(d, t)), level: k, g, w });
+                    let c = add(add(mul(tri[0].c, b0), mul(tri[1].c, b1)), mul(tri[2].c, b2));
+                    best = Some(RefHit { t, p: add(eye, mul(d, t)), level: k, g, w, c });
                 }
             }
         }
@@ -486,7 +528,7 @@ fn expected_flat(h: &RefHit, colors: &[[f32; 3]; 4], sharp: f64) -> [u8; 3] {
     let mut c = [0.0; 3];
     for (k, wk) in w.iter().enumerate() {
         for i in 0..3 {
-            c[i] += wk * colors[k][i] as f64;
+            c[i] += wk * colors[k][i] as f64 * h.c[i];
         }
     }
     c.map(|v| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8)
@@ -842,6 +884,27 @@ fn images(t: &mut T, dev: &Device, level: &str, land: &Pyramid, rough: &Rough) -
         let nm = RefClip::new(&b.s.terrain()?, cam.eye, rough).without_morph();
         let g = compare_flat(&nm, &ref_cam(&cam), w, h, &img, Some(&depth), &PRIMARY, 2);
         t.ok(g.wrong > 500, &format!("{level}, {name}: the test can tell: against the reference without the morph {} pixels wrong", g.wrong));
+        // (the terrain wave) the same land with colours of its own; asked for by its description alone; the camera then goes on: the strips
+        // that come in bring theirs
+        let bunt = Tinted(rough, None);
+        for (how, tints) in [("colours of its own", true), ("colours of its own that nobody asked for", false)] {
+            let mut b = build(t, dev, |m| { let mut d = desc_of(8, 5, m, [0.0; 3]); d.tints = tints; d }, &cam, &bunt, 1)?;
+            for (where_, step) in [("", 0.0), (", the camera 37 m on", 37.0)] {
+                let mut cam = cam;
+                cam.eye[0] += step;
+                cam.eye[2] -= step;
+                b.s.set_camera(&cam);
+                t.res(b.s.update_terrain(&Fed(&bunt)), "update_terrain")?;
+                let img = shot_clear(t, dev, &mut off, &mut b.r, &mut b.s, name, magenta)?;
+                let src: &dyn Samples = if tints { &bunt } else { rough };
+                let f = compare_flat(&RefClip::new(&b.s.terrain()?, cam.eye, src), &ref_cam(&cam), w, h, &img, None, &PRIMARY, 2);
+                t.ok(f.wrong == 0 && f.holes == 0 && f.terrain > 20_000 && f.slivers * 5000 <= f.terrain, &format!("{level}, {name}, {how}{where_}: {}", f.text()));
+                if tints {
+                    let g = compare_flat(&RefClip::new(&b.s.terrain()?, cam.eye, rough), &ref_cam(&cam), w, h, &img, None, &PRIMARY, 2);
+                    t.ok(g.wrong > 5000, &format!("{level}, {name}, {how}{where_}: the test can tell: against a land without them {} pixels wrong", g.wrong));
+                }
+            }
+        }
     }
     Some(())
 }

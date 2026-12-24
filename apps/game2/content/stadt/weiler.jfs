@@ -10,6 +10,11 @@
 // Bezug einer Parzelle: x entlang ihrer Front (von a nach b, von der Straße gesehen links nach rechts), vorn z = 0 (+z zur
 // Straße), die Parzelle reicht bis z = -T.  hof_bauen(p, vergeben) baut einen Hof, wiese_bauen(p) eine Wiese oder einen
 // Garten; beide geben {teile (im Bezug), bauten [{teile, name, mitte}], baeume [{x, z, r, art}], r (der Bezug)}.
+//
+// (die Welle „Gelände", S38) boden(x, z): der Boden der Welt im Bezug der Parzelle.  Damit steht alles auf seiner Höhe in der Welt: das
+// Wohnhaus wie ein Haus der Stadt am Hang (hang.jfs), Stall und Scheune waagrecht auf einem Sockel, der den Hang ausgleicht (vor
+// einer Stalltür, die über dem Boden liegt, Stufen; die Scheune auf der Höhe des Bodens vor ihrem Tor), Zäune von Pfosten zu Pfosten;
+// liegt: was als Belag auf dem Boden liegt (Wiese, Beete), auf 0, aufs Gelände zu legen.
 
 let ht = import("../stilprobe/haus_teile.jfs")
 let zf = import("zufall.jfs")
@@ -18,6 +23,7 @@ let dach = import("dach.jfs")
 let haus = import("haus.jfs")
 let hof = import("hof.jfs")
 let bz = import("bezug.jfs")
+let hang = import("hang.jfs")
 
 // ---- die Regeln der Passung: Tore, Türen und Fenster in ihren Öffnungen, der Sturz vor der Wand, das Dach und die Giebel
 // auf der Krone der Mauern; der Misthaufen in seiner Einfassung, der Brunnen auf seinem Kranz
@@ -28,6 +34,21 @@ model.allow("weiler misteinfassung", "weiler misteinfassung")
 model.allow(["weiler brunnen*"], ["weiler brunnen*"])
 model.allow(["fensterbank", "gewaende", "raum", "zarge", "tuerblatt", "fensterrahmen"], "weiler wand")
 model.allow(["dachseite", "first", "ortgang", "rinne", "grat"], "weiler wand")
+
+/// (die Welle „Gelände") die Regeln für Bauten am Hang, erst wenn einer gebaut wird
+let _regeln = {da: false}
+fn _hangregeln() {
+  if _regeln.da { return nil }
+  _regeln.da = true
+  hof.hangregeln()
+  hang.regeln()
+  model.allow(["weiler wand", "weiler stufe"], hang.BODEN)
+  model.allow("weiler wand", ["hof wiese", "hof erde", "hof beet"])
+  model.allow(["weiler tor", "weiler misteinfassung", "weiler mist", "weiler brunnen*"], hang.BODEN, 0.5)
+  model.allow("weiler stufe", ["weiler wand", "weiler stufe", "tuerblatt", "gewaende", "zarge", "raum"])
+  model.allow(["gewaende", "zarge", "tuerblatt", "raum"], hang.BODEN, 0.3)
+  return nil
+}
 
 /// der Bezug einer Parzelle: {a, l (bezug.lage der Front), W (die Front), T (die Tiefe), welt (mesh -> Stadt)}
 fn rahmen(p) {
@@ -59,14 +80,15 @@ fn _waende(L, D) {
 /// hinten -D, der Boden y = 0).  stall: Mauern aus Quadern, 3,1 m hoch, vorn Stalltüren und kleine Fenster im Wechsel,
 /// hinten und an den Seiten Fenster alle 2,4 m; sonst die Scheune: verputzter Bruchstein, 4,2 bis 4,8 m hoch, vorn das Tor
 /// (3,6 x 3,6 m, zwei Flügel, ein Sturz aus Eiche), ringsum Lüftungsschlitze in zwei Reihen.  Satteldach aus
-/// Biberschwänzen, die Giebel an den Enden aus Fachwerk.
-fn wirtschaftsbau(L, D, stall, samen) {
+/// Biberschwänzen, die Giebel an den Enden aus Fachwerk.  tief (die Welle „Gelände"): so tief reichen die Mauern unter den Fußboden; vor(x0,
+/// x1): der Boden vor einem Stück der Front über ihm ({tief, mitte, hoch})
+fn wirtschaftsbau(L, D, stall, samen, tief = 0.0, vor = nil) {
   let r = zf.neu(samen)
   let t = []
   let H = stall ? 3.1 : zf.raster(zf.zw(r, 4.2, 4.8))
   let balken = zf.wahl(r, ["eiche", "eiche_rot", "eiche_dunkel"])
   let putz = zf.wahl(r, ["putz_weiss", "putz_creme", "putz_hell"])
-  let schnitt = [ht.kiste(0.0, 0.0, -D, L, H, 0.0)]
+  let schnitt = [ht.kiste(0.0, -tief, -D, L, H, 0.0)]
   let waende = _waende(L, D)
   if stall {
     // vorn: Stalltüren und kleine Fenster im Wechsel, Gewände aus Sandstein
@@ -78,6 +100,15 @@ fn wirtschaftsbau(L, D, stall, samen) {
         if p.name != "gardine" { t.push(p) }
       }
       for c in b.schnitt { schnitt.push(c) }
+      // (am Hang: Stufen zu einer Stalltür, die über dem Boden liegt)
+      if vor != nil && k % 2 == 0 {
+        let u = vor(x - 0.65, x + 0.65)
+        // (n Stufen, die Schwelle selbst die oberste: jede höchstens 19 cm)
+        let n = int(math.ceil(-u.mitte / 0.19)) - 1
+        for q in 1..(n + 1) {
+          t.push(ht.teil(ht.kiste(x - 0.65, u.tief - 0.25, 0.3 * (q - 1), x + 0.65, u.mitte * q / (n + 1), 0.3 * q).uv(1), "sandstein", "weiler stufe"))
+        }
+      }
     }
     // hinten und an den Seiten kleine Fenster alle 2,4 m
     for w in [waende[1], waende[2], waende[3]] {
@@ -136,21 +167,22 @@ fn wirtschaftsbau(L, D, stall, samen) {
 // ---------------------------------------------------------------- im Hof
 
 /// der Misthaufen: eine Einfassung aus Quadern (40 cm hoch) um w x l, darin der Mist bis 75 cm hoch, gewölbt
-fn misthaufen(w, l) {
+fn misthaufen(w, l, tief = 0.0) {
   let t = []
   let s = 0.3
-  let ringe = [ht.kiste(0, -0.02, 0, w, 0.4, s), ht.kiste(0, -0.02, l - s, w, 0.4, l), ht.kiste(0, -0.02, s, s, 0.4, l - s), ht.kiste(w - s, -0.02, s, w, 0.4, l - s)]
+  let u = -0.02 - tief
+  let ringe = [ht.kiste(0, u, 0, w, 0.4, s), ht.kiste(0, u, l - s, w, 0.4, l), ht.kiste(0, u, s, s, 0.4, l - s), ht.kiste(w - s, u, s, w, 0.4, l - s)]
   t.push(ht.teil(geom.merge(ringe).uv(1), "quader", "weiler misteinfassung"))
-  let haufen = geom.extrude([[s - 0.02, 0.0], [w - s + 0.02, 0.0], [w - s - 0.4, 0.75], [s + 0.4, 0.75]], l - 2 * s + 0.04).move(0, 0, l / 2)
+  let haufen = geom.extrude([[s - 0.02, -tief], [w - s + 0.02, -tief], [w - s - 0.4, 0.75], [s + 0.4, 0.75]], l - 2 * s + 0.04).move(0, 0, l / 2)
   t.push(ht.teil(haufen.uv(1), "mist", "weiler mist"))
   return t
 }
 
 /// ein Ziehbrunnen: ein runder Kranz aus Sandstein (Durchmesser 1,6 m, 80 cm hoch), zwei Pfosten mit einem Dach und einer
 /// Welle, an ihr der Eimer über dem Wasser; die Mitte im Ursprung
-fn brunnen() {
+fn brunnen(tief = 0.0) {
   let t = []
-  t.push(ht.teil(geom.lathe([[0.62, 0], [0.8, 0], [0.8, 0.8], [0.62, 0.8]], 24, 0).move(0, -0.02, 0).uv(1), "sandstein", "weiler brunnen kranz"))
+  t.push(ht.teil(geom.lathe([[0.62, -tief], [0.8, -tief], [0.8, 0.8], [0.62, 0.8]], 24, 0).move(0, -0.02, 0).uv(1), "sandstein", "weiler brunnen kranz"))
   t.push(ht.teil(geom.cylinder(0.62, 0.05, 24).move(0, 0.45, 0), "wasser", "weiler brunnen wasser"))
   t.push(ht.teil(geom.merge([ht.kiste(-0.78, 0.0, -0.06, -0.66, 2.3, 0.06), ht.kiste(0.66, 0.0, -0.06, 0.78, 2.3, 0.06)]).uv(1), "eiche", "weiler brunnen pfosten"))
   t.push(ht.teil(geom.cylinder(0.07, 1.32, 10).rotate_z(90).move(0.66, 1.6, 0), "eiche", "weiler brunnen welle"))
@@ -215,7 +247,7 @@ let ZAUN_FREI = 1.0
 
 /// ein Zaun entlang x bei z von x0 bis x1 (hof.zaun), mit einer Lücke um jeden Baum baeume ([[x, z], ..] im Bezug), der ihm
 /// näher als ZAUN_FREI käme; Stücke unter 0,3 m fallen weg
-fn _zaun_frei(x0, z, x1, h, baeume) {
+fn _zaun_frei(x0, z, x1, h, baeume, g = nil) {
   let stuecke = [[x0, x1]]
   for q in baeume {
     let dz = math.abs(q[1] - z)
@@ -232,7 +264,7 @@ fn _zaun_frei(x0, z, x1, h, baeume) {
   }
   let t = []
   for s in stuecke {
-    for q in hof.zaun(s[0], z, s[1], z, h) { t.push(q) }
+    for q in hof.zaun(s[0], z, s[1], z, h, g) { t.push(q) }
   }
   return t
 }
@@ -243,7 +275,10 @@ fn _zaun_frei(x0, z, x1, h, baeume) {
 /// um die Bäume des Plans auf der Parzelle (baeume: [[x, z], ..] in der Stadt) bleibt 1,2 m frei; die Zäune vorn lassen
 /// um die Bäume des Plans an der Parzelle (zaun_baeume, in der Stadt, auch die davor) eine Lücke.
 /// {teile, bauten [{teile, name, mitte}], baeume, r}
-fn hof_bauen(p, vergeben, plan_baeume = [], zaun_baeume = []) {
+fn hof_bauen(p, vergeben, plan_baeume = [], zaun_baeume = [], boden = nil) {
+  if boden != nil { _hangregeln() }
+  // (die Teile t in ihrer Höhe; ohne Gelände alles auf 0)
+  let auf = boden ?? fn(x, z) { return 0.0 }
   let an = anlage(p)
   let rr = an.rr
   let W = rr.W
@@ -261,18 +296,34 @@ fn hof_bauen(p, vergeben, plan_baeume = [], zaun_baeume = []) {
   let nummer = len(p.lots) > 0 ? p.lots[0].number : nil
   let hp = {breite: hw, tiefe: hd, samen: p.id * 16 + 1, links: false, rechts: false, ecke: nil, nummer: nummer, vergeben: vergeben,
             vorgaben: {art: "fachwerk", og: 1, dach: zf.ja(r, 0.5) ? "kruppel" : "giebel", eg: "wohnen", auskragung: false, walm: false}}
-  let h = haus.bauen(haus.plan(hp))
   let hx = an.hx
   let hz = an.hz
-  bauten.push({teile: [ht.teil(q.m.move(hx, 0, hz), q.mat, q.name) for q in h.teile], name: "haus", mitte: [hx + hw / 2, hz - hd / 2]})
+  if boden != nil {
+    let p0 = haus.plan(hp)
+    let prof = hang.profil(p0, haus.elemente(p0), fn(x, z) { return boden(hx + x, hz + z) })
+    if prof.vorn != nil || prof.y0 != 0.0 { hp.hang = prof }
+  }
+  let hpl = haus.plan(hp)
+  let h = haus.bauen(hpl)
+  let hy = hang.fuss(hpl)
+  bauten.push({teile: [ht.teil(q.m.move(hx, hy, hz), q.mat, q.name) for q in h.teile], name: "haus", mitte: [hx + hw / 2, hz - hd / 2]})
   belegt.push([hx - 0.8, hz - hd - 1.0, hx + hw + 0.6, 0.0])
   // der Stall vorn rechts, längs der Grenze (sein Bezug: x entlang z der Parzelle, seine Front zum Hof, -x)
   let sw = an.sw
   let sx = an.sx
   let sd = an.sd
   if sd > 0 {
-    let st = wirtschaftsbau(sd, sw, true, p.id * 7 + 1)
-    bauten.push({teile: [ht.teil(q.m.rotate_y(-90).move(sx, 0, hz - sd), q.mat, q.name) for q in st], name: "stall", mitte: [sx + sw / 2, hz - sd / 2]})
+    // (am Hang liegt sein Fußboden auf dem höchsten Boden vor seinen Türen)
+    let sy = 0.0
+    let tief = 0.0
+    if boden != nil {
+      sy = -1e9
+      for k in 0..13 { sy = math.max(sy, boden(sx - 0.3, hz - sd * k / 12)) }
+      tief = 0.15 - hang.um(fn(x, z) { return boden(sx + x, hz + z) }, sw, sd, sy).tief
+    }
+    let vor = boden == nil ? nil : fn(x0, x1) { return hang.vor_tuer(fn(x, z) { return boden(sx - z, hz - sd + x) }, [x0, 0.3], [x1, 0.3], sy) }
+    let st = wirtschaftsbau(sd, sw, true, p.id * 7 + 1, math.max(0.0, tief), vor)
+    bauten.push({teile: [ht.teil(q.m.rotate_y(-90).move(sx, sy, hz - sd), q.mat, q.name) for q in st], name: "stall", mitte: [sx + sw / 2, hz - sd / 2]})
     belegt.push([sx - 1.0, hz - sd - 0.5, W, 0.0])
   }
   // die Scheune quer hinten, das Tor zum Hof
@@ -281,8 +332,16 @@ fn hof_bauen(p, vergeben, plan_baeume = [], zaun_baeume = []) {
     let bl = W - 2.0
     let bd = an.bd
     let bz = an.bz
-    let sch = wirtschaftsbau(bl, bd, false, p.id * 7 + 2)
-    bauten.push({teile: [ht.teil(q.m.move(1.0, 0, bz), q.mat, q.name) for q in sch], name: "scheune", mitte: [W / 2, bz - bd / 2]})
+    // (am Hang liegt sie auf dem Boden vor ihrem Tor, bergauf steht ihre Mauer in ihm)
+    let yb = 0.0
+    let tief = 0.0
+    if boden != nil {
+      let mt = 1.0 + bl / 2
+      yb = hang.vor_tuer(boden, [mt - 1.8, bz + 0.2], [mt + 1.8, bz + 0.2], 0.0).hoch
+      tief = 0.15 - hang.um(fn(x, z) { return boden(1.0 + x, bz + z) }, bl, bd, yb).tief
+    }
+    let sch = wirtschaftsbau(bl, bd, false, p.id * 7 + 2, math.max(0.0, tief))
+    bauten.push({teile: [ht.teil(q.m.move(1.0, yb, bz), q.mat, q.name) for q in sch], name: "scheune", mitte: [W / 2, bz - bd / 2]})
     belegt.push([0.0, -T, W, bz + 0.6])
     y0 = bz + 1.2
   }
@@ -304,22 +363,24 @@ fn hof_bauen(p, vergeben, plan_baeume = [], zaun_baeume = []) {
   }
   let m = platz(4.4, 3.4, "hinten")
   if m != nil {
-    for q in misthaufen(4.0, 3.0) { t.push(ht.teil(q.m.move(m[0] + 0.2, 0, m[1] + 0.2), q.mat, q.name)) }
+    let u = hof.boden_unter(auf, m)
+    for q in hof.gestellt(misthaufen(4.0, 3.0, u.mitte - u.tief), m[0] + 0.2, m[1] + 0.2, m, "steht", auf) { t.push(q) }
     belegt.push(m)
   }
   let b = platz(2.4, 2.4, "vorn")
   if b != nil {
-    for q in brunnen() { t.push(ht.teil(q.m.move(b[0] + 1.2, 0, b[1] + 1.2), q.mat, q.name)) }
+    let u = hof.boden_unter(auf, b)
+    for q in hof.gestellt(brunnen(u.mitte - u.tief), b[0] + 1.2, b[1] + 1.2, b, "steht", auf) { t.push(q) }
     belegt.push(b)
   }
   let wg = platz(3.2, 1.3, "hinten")
   if wg != nil {
-    for q in hof.wagen(p.id * 3 + 5) { t.push(ht.teil(q.m.move(wg[0] + 0.1, 0, wg[1] + 0.65), q.mat, q.name)) }
+    for q in hof.gestellt(hof.wagen(p.id * 3 + 5), wg[0] + 0.1, wg[1] + 0.65, wg, "neigt", auf) { t.push(q) }
     belegt.push(wg)
   }
   let hs = platz(2.6, 0.8, "hinten")
   if hs != nil {
-    for q in hof.stapel(2.4, p.id * 5 + 3) { t.push(ht.teil(q.m.move(hs[0] + 0.1, 0, hs[1] + 0.1), q.mat, q.name)) }
+    for q in hof.gestellt(hof.stapel(2.4, p.id * 5 + 3), hs[0] + 0.1, hs[1] + 0.1, hs, "neigt", auf) { t.push(q) }
     belegt.push(hs)
   }
   // vorn: ein Hoftor zwischen Haus und Stall, Zäune bis an die Bauten
@@ -329,23 +390,28 @@ fn hof_bauen(p, vergeben, plan_baeume = [], zaun_baeume = []) {
     let tb = 3.4
     let tx = (tl + tr) / 2 - tb / 2
     let zb = [_lokal(rr, q) for q in zaun_baeume]
-    for q in hof.tor(tb, 1.8) { t.push(ht.teil(q.m.move(tx, 0, -0.6), q.mat, q.name)) }
-    for q in _zaun_frei(tl, -0.6, tx - 0.32, 1.3, zb) { t.push(q) }
-    for q in _zaun_frei(tx + tb + 0.32, -0.6, tr, 1.3, zb) { t.push(q) }
+    let yt = [auf(tx - 0.2, -0.6), auf(tx + tb + 0.2, -0.6)]
+    for q in hof.tor(tb, 1.8, math.abs(yt[0] - yt[1])) { t.push(ht.teil(q.m.move(tx, math.max(yt[0], yt[1]), -0.6), q.mat, q.name)) }
+    for q in _zaun_frei(tl, -0.6, tx - 0.32, 1.3, zb, boden) { t.push(q) }
+    for q in _zaun_frei(tx + tb + 0.32, -0.6, tr, 1.3, zb, boden) { t.push(q) }
   }
-  return {teile: t, bauten: bauten, baeume: [], r: rr}
+  return {teile: t, liegt: [], bauten: bauten, baeume: [], r: rr}
 }
 
 /// Eine Wiese oder ein Garten auf einer Parzelle ohne Bauplätze im Weiler: Obstbäume auf der Wiese (die Krone ganz auf der
 /// Parzelle, keiner näher als 6 m an einem Baum des Plans: plan_baeume [[x, z], ..] in der Stadt) oder Beete (nicht unter
 /// ihnen), vorn ein Zaun mit einer Pforte (mit einer Lücke um die Bäume des Plans an der Parzelle: zaun_baeume, in der
 /// Stadt).  {teile, bauten, baeume, r}
-fn wiese_bauen(p, plan_baeume = [], zaun_baeume = []) {
+fn wiese_bauen(p, plan_baeume = [], zaun_baeume = [], boden = nil) {
+  if boden != nil { _hangregeln() }
   let rr = rahmen(p)
   let W = rr.W
   let T = rr.T
   let r = zf.neu(p.id * 41 + 3)
   let t = []
+  // (die Wiese und die Beete: mit Gelände auf es gelegt)
+  let liegt = []
+  let lt = boden != nil ? liegt : t
   let baeume = []
   let pb = [_lokal(rr, q) for q in plan_baeume]
   let fern = fn(x, z, d) {
@@ -354,7 +420,7 @@ fn wiese_bauen(p, plan_baeume = [], zaun_baeume = []) {
     }
     return true
   }
-  t.push(ht.teil(ht.kiste(0.1, -0.01, -T + 0.1, W - 0.1, 0.02, -0.1).uv(1), "wiese", "hof wiese"))
+  lt.push(ht.teil(ht.kiste(0.1, -0.01, -T + 0.1, W - 0.1, 0.02, -0.1).uv(1), "wiese", "hof wiese"))
   if zf.ja(r, 0.65) {
     // die Obstwiese: Reihen 8,5 m auseinander, in einer Reihe so viele Bäume, wie mit 8 m Abstand und 3,6 m zum Rand passen
     let kr = math.min(3.6, W / 2 - 0.3)
@@ -375,7 +441,7 @@ fn wiese_bauen(p, plan_baeume = [], zaun_baeume = []) {
       for x in [1.0, W / 2 + 0.6] {
         let bw = math.min(3.0, W / 2 - 1.6)
         if !fern(x + bw / 2, z - 1.5, 3.5) { continue }
-        for q in hof.beet(math.min(3.0, W / 2 - 1.6), 3.0, p.id * 13 + int(-z)) { t.push(ht.teil(q.m.move(x, 0, z - 3.0), q.mat, q.name)) }
+        for q in hof.beet(math.min(3.0, W / 2 - 1.6), 3.0, p.id * 13 + int(-z)) { lt.push(ht.teil(q.m.move(x, 0, z - 3.0), q.mat, q.name)) }
       }
       z -= 3.8
     }
@@ -383,7 +449,7 @@ fn wiese_bauen(p, plan_baeume = [], zaun_baeume = []) {
   // vorn ein Lattenzaun mit einer Pforte in der Mitte
   let pf = W / 2 - 0.5
   let zb = [_lokal(rr, q) for q in zaun_baeume]
-  for q in _zaun_frei(0.3, -0.6, pf, 1.1, zb) { t.push(q) }
-  for q in _zaun_frei(pf + 1.0, -0.6, W - 0.3, 1.1, zb) { t.push(q) }
-  return {teile: t, bauten: [], baeume: baeume, r: rr}
+  for q in _zaun_frei(0.3, -0.6, pf, 1.1, zb, boden) { t.push(q) }
+  for q in _zaun_frei(pf + 1.0, -0.6, W - 0.3, 1.1, zb, boden) { t.push(q) }
+  return {teile: t, liegt: liegt, bauten: [], baeume: baeume, r: rr}
 }

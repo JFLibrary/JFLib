@@ -59,8 +59,10 @@ pub(crate) struct Wache {
 impl Wache {
     pub(crate) fn sehen(&mut self, s: &Spiel) {
         self.takte += 1;
-        self.tiefster = self.tiefster.min(s.ort().y);
-        if s.ort().y < -1.5 && self.falsch.len() < 3 {
+        // (over the flat plan: the town has hills)
+        let tief = s.orte.gelaende.ueber(s.ort());
+        self.tiefster = self.tiefster.min(tief);
+        if tief < -1.5 && self.falsch.len() < 3 {
             self.falsch.push(format!("Takt {}: die Figur bei {:?}", self.takte, s.ort()));
         }
         let hoch = s.auto_lage().transform_vector(Vec3::Y).y;
@@ -86,7 +88,7 @@ impl Wache {
         for (k, w) in l.verkehr.wagen.iter().enumerate().filter(|(_, w)| w.gewartet == STEHT) {
             let warum = l.verkehr.steht_weil(k, &alles(s));
             // (the tram at its stop, the player's car before it, or it waits behind one that waits: that one is looked at itself)
-            if warum.contains(" Bahn ") || warum.contains("die Bahn kommt") || warum.contains(" Wagen ") || warum.contains(", 0.0)), Übergang") || warum.contains("Gleis Some(0.0") || warum.contains("vergeben an [\"") {
+            if warum.contains(" Bahn ") || warum.contains("die Bahn kommt") || warum.contains(" Wagen ") || warum.contains(", 0.0)), Übergang") || warum.contains("Gleis Some(0.0") || warum.contains("vergeben an [\"") || warum.contains("m bis zu einem mit") {
                 self.mit += 1;
                 self.grund.push(format!("Takt {}: {:?} {} bei ({:.1}, {:.1}): {warum}", self.takte, w.sorte, w.nr, w.ort().x, w.ort().z));
             } else if self.ohne.len() < 6 {
@@ -122,7 +124,24 @@ pub(crate) fn tag(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
     fertig(&b, "Gast");
     // (at the kerb in the Bahnhofstraße, where it is in nobody's way)
     let ort = b.fahrten()?.daten.halte[2].ort;
-    b.fahre(ort, 0.0)?;
+    // (somebody who waved on the way gets in where the car stops: first to where they want to go, the man at the tram gives nobody a shift
+    // whose guest sits in the car)
+    let mut mehr = 0;
+    loop {
+        b.fahre(ort, 0.0)?;
+        for _ in 0..5 * 60 {
+            b.tick(&game2_core::spiel::Eingabe { bremse: true, ..Default::default() });
+        }
+        if !b.fahrten()?.taxi.besetzt() {
+            break;
+        }
+        fahrgaeste(&mut b, 1)?;
+        mehr += 1;
+        fertig(&b, "noch ein Gast");
+        if mehr > 3 {
+            return Err(String::from("vor der Schicht steigt immer noch jemand ein"));
+        }
+    }
     b.aussteigen()?;
     let auto = b.s.auto_lage().pos;
     b.schicht_nehmen(0, "Eine ganze Runde")?;
@@ -143,7 +162,7 @@ pub(crate) fn tag(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
     let g = b.s.geld();
     b.c.check(g == anfang + summe && buch.iter().all(|x| x.1 > 0), || format!("{g} statt {} Pfennig: {buch:?}", anfang + summe));
     let z = ["fahrten.zahl", "taxi.zahl", "schicht.zahl"].map(|n| zaehler(&b.s, n));
-    b.c.check(z == [2, 2, 1], || format!("gezählt {z:?} statt 2 Botengänge, 2 Gäste, 1 Schicht"));
+    b.c.check(z == [2, 2 + mehr, 1], || format!("gezählt {z:?} statt 2 Botengänge, {} Gäste, 1 Schicht", 2 + mehr));
     let f = b.fahrten()?;
     let (lauf, gast, laeuft) = (f.lauf, f.taxi.fahrt.is_some_and(|x| x.phase == game2_core::taxi::Phase::Sitzt), f.schicht.laeuft());
     b.c.check(lauf.is_none() && !gast && !laeuft, || format!("am Abend noch offen: {lauf:?}, Gast {gast}, Schicht {laeuft}"));

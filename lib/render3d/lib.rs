@@ -318,8 +318,8 @@ pub const FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR;
 /// (L2) look.wgsl's coverage of the impostors alone (their pass before the lit one)
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_IMPOSTOR_COVER_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR_COVER;
-#[cfg(not(target_arch = "wasm32"))]
 /// (GAME2, the region's woods) look.wgsl's coverage of MASK cards alone
+#[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_MASK_COVER_SPV: &[u32] = spv::FS_LOOK_MASK_COVER;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK;
@@ -1671,22 +1671,48 @@ impl Renderer {
     /// gives the lights' response, matte); its lists are MASK lists (the pictures' coverage).  remove_mesh takes the textures
     /// with it.  Invalid for a bake whose atlases do not hold frames * size squared texels or whose sphere is not finite
     pub fn add_impostor(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId> {
+        self.impostor(b, None, false)
+    }
+
+    /// (GAME2, the terrain wave) the same, its colours multiplied by the base colour of its instance's material (add_impostor's are as
+    /// they were baked, whatever the material): one tree in many greens, near by and far away alike
+    pub fn add_impostor_tinted(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId> {
+        self.impostor(b, None, true)
+    }
+
+    /// (GAME2, the terrain wave) add_impostor, `tinted` add_impostor_tinted, with the atlases' levels worked out before
+    /// (ImpostorBake::levels, on another thread): the same impostor, without the time that takes.  Of `b` the sphere and the frames
+    /// count, its own atlases may be empty
+    pub fn add_impostor_ready(&mut self, b: &impostor::ImpostorBake, l: &impostor::ImpostorLevels, tinted: bool) -> Result<MeshId> {
+        self.impostor(b, Some(l), tinted)
+    }
+
+    fn impostor(&mut self, b: &impostor::ImpostorBake, l: Option<&impostor::ImpostorLevels>, tinted: bool) -> Result<MeshId> {
         let n = b.atlas();
         let bytes = (n as usize) * (n as usize) * 4;
-        if !(2..=32).contains(&b.frames) || b.size < 8 || n > impostor::IMPOSTOR_ATLAS_MAX || b.albedo.len() != bytes || b.normal.len() != bytes {
+        if !(2..=32).contains(&b.frames) || b.size < 8 || n > impostor::IMPOSTOR_ATLAS_MAX || l.is_none() && (b.albedo.len() != bytes || b.normal.len() != bytes) {
             return Err(GpuError::Invalid("add_impostor: frames 2 ..= 32, size >= 8, frames * size <= 2048, atlases of that many texels"));
         }
         self.check_impostor(b)?;
-        let broad = b.broad();
-        let ta = self.add_texture(&TextureData { width: n, height: n, rgba: &b.albedo, srgb: true, nearest: false })?;
-        let tn = match self.add_texture(&TextureData { width: n, height: n, rgba: &b.normal, srgb: false, nearest: false }) {
-            Ok(t) => t,
+        let (ta, tn) = self.atlases(b, l)?;
+        self.impostor_of(b, ta, tn, l.map_or_else(|| b.broad(), |l| l.broad), false, tinted)
+    }
+
+    /// both atlases of an impostor as textures, their levels worked out before (l) or here
+    fn atlases(&mut self, b: &impostor::ImpostorBake, l: Option<&impostor::ImpostorLevels>) -> Result<(TextureId, TextureId)> {
+        let n = b.atlas();
+        let mut atlas = |rgba: &[u8], srgb: bool| match l {
+            Some(l) => l.with(srgb, |d| self.add_texture_levels(d)),
+            None => self.add_texture(&TextureData { width: n, height: n, rgba, srgb, nearest: false }),
+        };
+        let ta = atlas(&b.albedo, true)?;
+        match atlas(&b.normal, false) {
+            Ok(tn) => Ok((ta, tn)),
             Err(e) => {
                 let _ = self.remove_texture(ta);
-                return Err(e);
+                Err(e)
             }
-        };
-        self.impostor_of(b, ta, tn, broad, false)
+        }
     }
 
     /// (GAME2, the region's woods) add_impostor with the levels of both atlases given (b's own texels are not looked at): made elsewhere, with as
@@ -1706,7 +1732,7 @@ impl Renderer {
                 return Err(e);
             }
         };
-        self.impostor_of(b, ta, tn, broad, false)
+        self.impostor_of(b, ta, tn, broad, false, false)
     }
 
     /// (GAME2, the region's trees) add_impostor_levels for a deep impostor: its pictures' depths (the normals' alpha; impostor::bake_fine fills them in
@@ -1726,7 +1752,7 @@ impl Renderer {
                 return Err(e);
             }
         };
-        self.impostor_of(b, ta, tn, broad, true)
+        self.impostor_of(b, ta, tn, broad, true, false)
     }
 
     fn check_impostor(&self, b: &impostor::ImpostorBake) -> Result<()> {
@@ -1737,11 +1763,12 @@ impl Renderer {
     }
 
     /// the quad over two atlases that are there
-    fn impostor_of(&mut self, b: &impostor::ImpostorBake, ta: TextureId, tn: TextureId, broad: f32, deep: bool) -> Result<MeshId> {
+    fn impostor_of(&mut self, b: &impostor::ImpostorBake, ta: TextureId, tn: TextureId, broad: f32, deep: bool, tinted: bool) -> Result<MeshId> {
         let wa = self.textures.word(&Some(TextureRef { texture: ta, sampling: Sampling::LINEAR }))?;
         let wn = self.textures.word(&Some(TextureRef { texture: tn, sampling: Sampling::LINEAR }))?;
         let positions = [b.center; 4];
-        let normals: [[f32; 3]; 4] = core::array::from_fn(|k| [k as f32, b.frames as f32 + if deep { 64.0 } else { 0.0 } + if broad < 0.98 { 0.5 * broad.max(0.02) } else { 0.0 }, f32::from_bits(wa)]);
+        let frames = b.frames as f32 + if deep { 64.0 } else { 0.0 } + if broad < 0.98 { 0.5 * broad.max(0.02) } else { 0.0 };
+        let normals: [[f32; 3]; 4] = core::array::from_fn(|k| [k as f32, if tinted { -frames } else { frames }, f32::from_bits(wa)]);
         let uvs = [[b.radius, f32::from_bits(wn)]; 4];
         let mesh = match self.add_mesh(&MeshData { positions: &positions, normals: &normals, uvs: &uvs, indices: &[0, 1, 3, 0, 3, 2] }) {
             Ok(m) => m,
@@ -2134,7 +2161,7 @@ impl Renderer {
     /// (GAME2 wave 4b) room for `layers` textures of `size` texels (128 ..= 2048, a power of two) in one colour space, made
     /// now: an array grows by copying every layer it holds, so a stream of textures that grows it several times stalls a
     /// frame each time (a world's textures can be reserved before they stream in).  Invalid for another size; nothing when
-    /// there is room; at most the device's array layers
+    /// there is room; at most the device's array layers; exactly so many, where a growing array doubles
     pub fn reserve_textures(&mut self, size: u32, srgb: bool, layers: u32) -> Result<()> {
         self.textures.reserve(&self.dev, size, srgb, layers)
     }
@@ -3013,7 +3040,7 @@ impl Renderer {
                     // (GAME2, the region's woods) cards full of leaves lie over each other many times: first what they cover, then the light of
                     // the nearest (look.rs Pipes::mask_cover)
                     let mut passes = [Some(pipe), None];
-                    if class == AlphaClass::Mask {
+                    if class == AlphaClass::Mask && s.mask_first {
                         if let Some([cover, lit]) = s.look.variant.and_then(|v| self.look.pipes(v)).and_then(|p| p.mask_cover[double as usize][mirrored as usize].as_ref()) {
                             passes = [Some(cover), Some(lit)];
                         }

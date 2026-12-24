@@ -3,7 +3,7 @@
 // ein zweites für den Feldweg.  Die Wirtschaftsbauten sind die von Erlenried (weiler.jfs), Fenster, Dächer und Mauern die der Stadt.
 //
 // Bezug: die Mitte des Hofs, x nach Osten, z nach Süden, y = 0 der Hof.  In der Stadt liegt sie bei ORT (Platz 66 des Plans, um ihn die
-// Grundstücke 101, 102 und 103), HOEHE über dem Markt, sobald es das Gelände gibt.
+// Grundstücke 101, 102 und 103), HOEHE über dem Markt.  Das Land ringsum, die Landstraße und den Feldweg zeichnet das Spiel mit dem Tal.
 //
 //   bauen()  -> {teile}      baeume()  -> Teile (die Materialien der Pflanzen: pflanzen.materialien())
 //   TOR, LINDE, RUND: das Tor im Osten, die Linde, der Halbmesser der Runde um sie
@@ -23,6 +23,7 @@ let ORT = [-870.0, -670.0]
 let HOEHE = 23.0
 let HALB = 30.0                       // der Hof: so weit nach jeder Seite
 let TIEF = -1.2                       // so tief stehen die Mauern im Boden
+let PLATTE = [-30.4, -36.7, 30.4, 31.6]   // der Boden des Hofs [x0, z0, x1, z1]: das Land um das Gut lässt ihn frei
 let TOR = {x: 30.4, w: 5.2}           // das Tor im Osten, seine Mitte bei z = 0
 let FELDTOR = {x: -30.4, z: -27.4, w: 4.2}
 let LINDE = [0.0, 0.0]
@@ -178,10 +179,17 @@ fn _haus(t) {
 
 // ---------------------------------------------------------------- Scheune, Stall, Mauern, Tore
 
-fn _bauten(t) {
+fn _bauten(t, boden) {
+  // (am Hang: der Sockel bis unter den tiefsten Boden um den Bau)
+  let tief = fn(x0, z0, x1, z1) {
+    if boden == nil { return 0.0 }
+    let y = 0.0
+    for i in 0..5 { for k in 0..5 { y = math.min(y, boden(x0 + (x1 - x0) * i / 4.0, z0 + (z1 - z0) * k / 4.0)) } }
+    return 0.3 - y
+  }
   // die Scheune im Westen, ihr Tor zum Hof; der Stall im Süden
-  for q in weiler.wirtschaftsbau(SCHEUNE.L, SCHEUNE.D, false, SCHEUNE.samen) { t.push(_t(q.m.rotate_y(90).move(SCHEUNE.x, 0, SCHEUNE.L / 2), q.mat, q.name)) }
-  for q in weiler.wirtschaftsbau(STALL.L, STALL.D, true, STALL.samen) { t.push(_t(q.m.rotate_y(180).move(STALL.L / 2, 0, STALL.z), q.mat, q.name)) }
+  for q in weiler.wirtschaftsbau(SCHEUNE.L, SCHEUNE.D, false, SCHEUNE.samen, tief(SCHEUNE.x - SCHEUNE.D, -SCHEUNE.L / 2, SCHEUNE.x, SCHEUNE.L / 2)) { t.push(_t(q.m.rotate_y(90).move(SCHEUNE.x, 0, SCHEUNE.L / 2), q.mat, q.name)) }
+  for q in weiler.wirtschaftsbau(STALL.L, STALL.D, true, STALL.samen, tief(-STALL.L / 2, STALL.z, STALL.L / 2, STALL.z + STALL.D)) { t.push(_t(q.m.rotate_y(180).move(STALL.L / 2, 0, STALL.z), q.mat, q.name)) }
   // die Rampe vor dem Scheunentor: eine flache Schwelle aus Granit
   t.push(_t(ht.kiste(SCHEUNE.x - 0.1, -0.2, -1.95, SCHEUNE.x + 0.5, 0.05, 1.95).bevel(0.02, 1).uv(1), "granit", "gut stufe"))
 }
@@ -371,10 +379,11 @@ fn _taubenhaus(t, x, z) {
   t.push(_t(geom.merge([geom.sphere(0.07, 12).move(x, y + 2.66, z), geom.cylinder(0.02, 0.35, 8).move(x, y + 2.6, z)]), "messing", "gut taubenhaus"))
 }
 
-fn bauen() {
+/// boden: fn(x, z), der Boden um das Gut in seinem Bezug (nil: eben)
+fn bauen(boden = nil) {
   let t = []
   _haus(t)
-  _bauten(t)
+  _bauten(t, boden)
   _mauern(t)
   _tor(t)
   _hof(t)
@@ -384,19 +393,10 @@ fn bauen() {
 /// die Bäume [x, z, art, samen, groesse]: die Linde des Hofs, zwei am Tor, im Garten hinter dem Haus Obst
 let BAEUME = [[0.0, 0.0, "linde", 4, 1.0], [35.6, -7.6, "linde", 11, 0.8], [35.6, 7.6, "linde", 15, 0.8], [-16.0, -52.0, "apfel", 3, 1.0], [-9.0, -54.5, "birne", 6, 1.0], [-1.0, -53.0, "apfel", 8, 1.0], [8.0, -55.0, "apfel", 13, 1.0],
   [16.0, -52.5, "birne", 17, 1.0], [-37.0, 27.0, "kastanie", 21, 0.8], [27.0, 40.0, "linde", 25, 0.85]]
-fn baeume() {
+fn baeume(boden = nil) {
   let t = []
   for b in BAEUME {
-    for q in pf.baum(b[2], b[3], b[4]) { t.push(_t(q.m.rotate_y(31.0 * b[3]).move(b[0], -0.03, b[1]), q.mat, q.name)) }
+    for q in pf.baum(b[2], b[3], b[4]) { t.push(_t(q.m.rotate_y(31.0 * b[3]).move(b[0], (boden != nil ? boden(b[0], b[1]) : 0.0) - 0.03, b[1]), q.mat, q.name)) }
   }
-  return t
-}
-
-/// das Land ringsum, solange es das Gelände nicht gibt: eben; die Landstraße von Südosten, der Feldweg nach Westen
-fn land(weit = 130.0) {
-  let t = []
-  t.push(_t(ht.kiste(-weit, -1.5, -weit, weit, -0.05, weit).uv(1), "wiese", "land"))
-  t.push(_t(geom.box(weit - HALB, 0.4, 6.0).move((weit + HALB) / 2, -0.42, 0).uv(1), "kies", "fahrbahn"))
-  t.push(_t(geom.box(100, 0.4, 3.0).move(-50, -0.42, 0).rotate_y(-31).move(-HALB, 0, -28.0).uv(1), "erde", "weg"))
   return t
 }

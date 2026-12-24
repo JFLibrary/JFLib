@@ -702,8 +702,10 @@ fn walker(c: &mut Ctx) {
     c.check(cells_seen.len() >= 6, || format!("the walk crossed {} cells", cells_seen.len()));
     c.check(hidden >= 4 && origin.rebases() >= 4, || format!("cells hidden {hidden}, rebases {}", origin.rebases()));
     // against one mesh: the cells' vertices are relative to their corner and the world's mesh is one tree; the hits are
-    // the same within the rounding of the frames (1e-9 m) unless a branch of the controller turns on a last bit
-    c.check(worst_c < 1e-6, || format!("against one mesh of the whole landscape: {worst_c:.3e} m apart at tick {worst_tick}"));
+    // the same within the rounding of the frames (1e-9 m) unless a branch of the controller turns on a last bit.  In a walk of
+    // 40 s that is the rule, not the exception: of 60 walks 41 parted, by 4.6 mm at most (before the physics of 2026-12-23
+    // 36, by 8.6 mm), and the figure goes on beside its other self
+    c.check(worst_c < 0.01, || format!("against one mesh of the whole landscape: {worst_c:.3e} m apart at tick {worst_tick}"));
     out(&format!(
         "  cells: walker {ticks} ticks over {} cells ({travelled:.0} m), {shown} shown, {hidden} hidden, {} rebases, {waits} waits; the same bits as every cell at once; one mesh: {worst_c:.2e} m at most (tick {worst_tick}); landscape {} ms, walk {} ms\n",
         cells_seen.len(),

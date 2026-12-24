@@ -561,7 +561,11 @@ fn snap_tests(c: &mut Ctx) {
         aabox(&mut m, [x0 + len, 0.0, 2.0], [x0 + len + 5.0, rise, 10.0]);
         let w = world_of(&m);
         for (amount, run) in [(1.0, true), (1.0, false), (0.3, false)] {
-            let mut st = settle(&ctrl, &w, Vec3::new((x0 + len) as f64 + 3.0, rise as f64 + 0.1, 6.0));
+            // dropped from 0.11 m to land within a tick at the skin: after n ticks a figure has fallen n^2 / 360 m
+            // (gravity 20 m/s², 60 Hz), so from 0.1 m it reached the top exactly at the end of a tick, where a
+            // cast that touches at its end and one that just misses are both right, and the rounding decided
+            // whether it stood at the skin or at 0 (from 0 it walks 5 mm down the edge before it needs a snap)
+            let mut st = settle(&ctrl, &w, Vec3::new((x0 + len) as f64 + 3.0, rise as f64 + 0.11, 6.0));
             let (mut air, mut loose, mut snaps) = (0usize, 0usize, 0usize);
             for _ in 0..900 {
                 let (s, ev) = ctrl.step(&st, &w, &ALL, &input(Vec3::new(-amount, 0.0, 0.0), run), DT);

@@ -6,9 +6,10 @@
 // do not intersect, the minimum over every feature pair (vertex-triangle, edge-edge, vertex-edge,
 // vertex-vertex), exact for separated convex polytopes; when they intersect (an edge crosses a triangle,
 // a vertex lies inside, or features touch), the penetration from the separating axes (face normals of
-// both, cross products of their edges), exact for convex polytopes.  The gap along a straight motion is a
-// convex function of time, so its minimum comes from a ternary search and the first contact from
-// bisection before it.
+// both, cross products of their edges), exact for convex polytopes.  Two boxes on their own (`box_box`, for
+// boxes of kilometres): the 15 separating axes worked out in the frame of one, then corners against the
+// other box and edge pairs.  The gap along a straight motion is a convex function of time, so its minimum
+// comes from a ternary search and the first contact from bisection before it.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -357,6 +358,91 @@ pub fn core_dist(a: &Poly, b: &Poly) -> f64 {
 /// the signed distance with the radii: the gap, or minus the penetration depth
 pub fn signed_dist(a: &Poly, b: &Poly) -> f64 {
     core_dist(a, b) - a.radius - b.radius
+}
+
+/// Two boxes (half sizes ha, hb placed by ia, ib): the signed distance, worked out in A's frame (A axis
+/// aligned at the origin, so the large numbers of a large or far box cancel once).  The separating axis
+/// test over the 15 axes (the face normals of both, the cross products of their edges) decides exactly
+/// whether they overlap, and then the smallest overlap over these axes is the penetration depth (exact for
+/// boxes: the faces of their Minkowski difference are normal to these axes).  Apart, the distance is the
+/// minimum over every corner against the other box (clamping into it: corner-face, corner-edge,
+/// corner-corner) and every edge pair (Ericson's segments): exact for separated boxes.
+pub fn box_box(ha: Vec3, ia: &Iso, hb: Vec3, ib: &Iso) -> f64 {
+    // B in A's frame: its centre and its axes
+    let t = ia.inverse_transform_point(ib.pos);
+    let bx = [
+        ia.inverse_transform_vector(ib.transform_vector(Vec3::X)),
+        ia.inverse_transform_vector(ib.transform_vector(Vec3::Y)),
+        ia.inverse_transform_vector(ib.transform_vector(Vec3::Z)),
+    ];
+    let ax = [Vec3::X, Vec3::Y, Vec3::Z];
+    let (ha3, hb3) = ([ha.x, ha.y, ha.z], [hb.x, hb.y, hb.z]);
+    let mut axes: Vec<Vec3> = Vec::with_capacity(15);
+    axes.extend(ax);
+    axes.extend(bx);
+    for a in ax {
+        for b in bx {
+            let n = a.cross(b);
+            // parallel edges give no axis of their own (a face normal covers them)
+            if n.length_sq() > 1e-24 {
+                axes.push(n / physics::math::sqrt(n.length_sq()));
+            }
+        }
+    }
+    let mut gap = f64::NEG_INFINITY;
+    for l in &axes {
+        let ra: f64 = (0..3).map(|i| ha3[i] * l.dot(ax[i]).abs()).sum();
+        let rb: f64 = (0..3).map(|i| hb3[i] * l.dot(bx[i]).abs()).sum();
+        let g = l.dot(t).abs() - (ra + rb);
+        if g > gap {
+            gap = g;
+        }
+    }
+    if gap <= 0.0 {
+        return gap;
+    }
+    // apart: corners against the other box, edges against edges (both in A's frame)
+    let corners = |h: [f64; 3], c: Vec3, e: [Vec3; 3]| -> Vec<Vec3> {
+        (0..8)
+            .map(|k| {
+                let s = |bit: usize, i: usize| if k & bit != 0 { h[i] } else { -h[i] };
+                c + e[0] * s(1, 0) + e[1] * s(2, 1) + e[2] * s(4, 2)
+            })
+            .collect()
+    };
+    let ca = corners(ha3, Vec3::ZERO, ax);
+    let cb = corners(hb3, t, bx);
+    let in_box = |p: Vec3, h: [f64; 3]| -> f64 {
+        let q = Vec3::new(p.x.clamp(-h[0], h[0]), p.y.clamp(-h[1], h[1]), p.z.clamp(-h[2], h[2]));
+        (p - q).length_sq()
+    };
+    let mut best = f64::INFINITY;
+    for p in &cb {
+        best = best.min(in_box(*p, ha3));
+    }
+    for p in &ca {
+        // A's corner in B's frame
+        let d = *p - t;
+        best = best.min(in_box(Vec3::new(d.dot(bx[0]), d.dot(bx[1]), d.dot(bx[2])), hb3));
+    }
+    let edges = |c: &[Vec3]| -> Vec<(Vec3, Vec3)> {
+        let mut out = Vec::with_capacity(12);
+        for i in 0..8usize {
+            for bit in [1usize, 2, 4] {
+                if i & bit == 0 {
+                    out.push((c[i], c[i | bit]));
+                }
+            }
+        }
+        out
+    };
+    for e in edges(&ca) {
+        for f in edges(&cb) {
+            let (x, y) = seg_seg(e.0, e.1, f.0, f.1);
+            best = best.min((x - y).length_sq());
+        }
+    }
+    physics::math::sqrt(best)
 }
 
 /// the signed distance from a point to a Poly (the closest point outside, minus the depth inside a solid)

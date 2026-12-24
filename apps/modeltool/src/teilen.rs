@@ -25,7 +25,7 @@ use render3d::ktx2::Ktx2;
 
 use crate::geodatei::{arg, write_whole};
 use crate::out;
-use crate::umgebung::auf_allen_kernen;
+use crate::kerne::auf_allen_kernen;
 
 /// the shared folder in a world
 pub const ORDNER: &str = "texturen";

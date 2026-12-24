@@ -7,6 +7,7 @@
 //   fahrer     the figure at the wheel (S18): the seated poses of fahrer.jfs per turn of the steering wheel as a clip
 //   orte       the places in the market quarter: start, the workshop's frame, room, corridor and door, the car's place,
 //              the people, the bounds
+//   gelaende   (the terrain wave) how high the ground lies at (x, z): the grids of gelaende_daten.jfs, the river's surface, the railway's line
 //   gang       standing, walking and running as lib/anim clips from gang.jfs, blended by speed, the feet on the ground
 //   inhalt     items, quests, dialogs and the use rules of the workshop from their text files (lib/game's story)
 //   kamera     the camera over the shoulder (S14): the pivot right of the head, free look, the spring arm against
@@ -49,10 +50,13 @@ pub mod fahrten;
 pub mod griffe;
 pub mod landstrasse;
 pub mod schicht;
+/// (the terrain wave) the valley round the town
+pub mod tal;
 pub mod taxi;
 pub mod wegweiser;
 /// the figure's gait
 pub mod gang;
+pub mod gelaende;
 /// the devices on the bench, the customers
 pub mod geraete;
 /// the story's content

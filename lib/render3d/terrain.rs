@@ -136,12 +136,15 @@ pub struct TerrainDesc {
     pub triplanar: bool,
     /// (GAME2 wave 2b) the layers' materials' normal maps (on each projection)
     pub normals: bool,
+    /// (GAME2, the terrain wave) the land has colours of its own: TerrainSource::tints is asked for them, and each layer's colour is
+    /// multiplied by what it gives (fields of one texture in many colours, damp and dry places, the shade under a wood)
+    pub tints: bool,
 }
 
 impl TerrainDesc {
     /// one layer, the finest level 1 m, 6 levels of block 62 (windows of 250 m to 8 km), the morph over 31 cells
     pub const fn new(layer: TerrainLayer) -> TerrainDesc {
-        TerrainDesc { origin: [0.0; 3], spacing: 1.0, levels: 6, block: 62, morph: 0, sharpness: 0.0, layers: [Some(layer), None, None, None], triplanar: false, normals: false }
+        TerrainDesc { origin: [0.0; 3], spacing: 1.0, levels: 6, block: 62, morph: 0, sharpness: 0.0, layers: [Some(layer), None, None, None], triplanar: false, normals: false, tints: false }
     }
 
     /// (G7h) the block for a GPU's class, with as many levels as reach as far as before (see docs/RENDER3D.md "Gelände"):
@@ -212,6 +215,14 @@ pub trait TerrainSource {
     /// plus (x, z) spacing 2^k.  `heights` and `weights` hold w h entries.  Coarser levels may be point samples of the
     /// finest or filtered (the morph takes the coarser level's own samples)
     fn samples(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, heights: &mut [f32], weights: &mut [[u8; 4]]);
+
+    /// (GAME2, the terrain wave; TerrainDesc::tints) The land's own colour of the same samples, asked right after `samples`: what the
+    /// layers' colours are multiplied by, per channel in 128ths (128: as they are, 0: black, 255: nearly twice as light; linear light);
+    /// the fourth byte is kept for later.  Without it every sample has 128
+    fn tints(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, tints: &mut [[u8; 4]]) {
+        let _ = (level, x0, z0, w, h);
+        tints.fill([128; 4]);
+    }
 }
 
 /// what an update pulled and wrote
@@ -263,6 +274,9 @@ struct Gpu {
     weights: Texture,
     heights_view: TextureView,
     weights_view: TextureView,
+    /// (one texel of 128 a level without TerrainDesc::tints)
+    tints: Texture,
+    tints_view: TextureView,
     indices: Buffer,
     ubo: Buffer,
     patches: Buffer,
@@ -438,8 +452,11 @@ impl Terrain {
         for tx in [&heights, &weights] {
             dev.queue().write_texture(&TextureRegion::mip(tx, 0), &zeros, DataLayout::default(), Layout::Undefined, Layout::Sampled)?;
         }
+        let ts = if desc.tints { t } else { 1 };
+        let tints = dev.create_texture(&TextureDesc { width: ts, height: ts, depth: 1, layers: n as u32, mips: 1, format: Format::Rgba8Unorm, usage: TextureUsage::SAMPLED | TextureUsage::COPY_DST | TextureUsage::COPY_SRC, cube: false })?;
+        dev.queue().write_texture(&TextureRegion::mip(&tints, 0), &vec![128u8; (ts * ts) as usize * 4 * n], DataLayout::default(), Layout::Undefined, Layout::Sampled)?;
         let view = |tx: &Texture| tx.create_view(&ViewDesc { dim: ViewDim::D2Array, base_mip: 0, mips: 1, base_layer: 0, layers: 0 });
-        let (heights_view, weights_view) = (view(&heights)?, view(&weights)?);
+        let (heights_view, weights_view, tints_view) = (view(&heights)?, view(&weights)?, view(&tints)?);
         let (mut idx, meshes) = meshes(desc.block as i64);
         if idx.len() % 2 == 1 {
             idx.push(0);
@@ -456,7 +473,7 @@ impl Terrain {
         Ok(Terrain {
             desc: *desc,
             levels,
-            gpu: Gpu { heights, weights, heights_view, weights_view, indices, ubo, patches, stage, groups: Vec::new(), far: None, seen: None },
+            gpu: Gpu { heights, weights, heights_view, weights_view, tints, tints_view, indices, ubo, patches, stage, groups: Vec::new(), far: None, seen: None },
             meshes,
             draws: [[(0, 0); KINDS]; VIEWS_ALL],
             drawn: false,
@@ -492,7 +509,7 @@ impl Terrain {
             starts: self.levels.iter().filter_map(|l| l.start).collect(),
             patches: self.patches_info,
             triangles: self.triangles,
-            gpu_bytes: t * t * 8 * d.levels as u64 + idx.len() as u64 * 2 + UBO_BYTES + Terrain::patch_cap(d) * PATCH_BYTES,
+            gpu_bytes: t * t * if d.tints { 12 } else { 8 } * d.levels as u64 + idx.len() as u64 * 2 + UBO_BYTES + Terrain::patch_cap(d) * PATCH_BYTES,
         }
     }
 
@@ -548,6 +565,10 @@ impl Terrain {
         let mut hs = vec![0f32; w * h];
         let mut ws = vec![[0u8; 4]; w * h];
         src.samples(k as u32, r[0], r[1], w as u32, h as u32, &mut hs, &mut ws);
+        let mut cs = if self.desc.tints { vec![[128u8; 4]; w * h] } else { Vec::new() };
+        if self.desc.tints {
+            src.tints(k as u32, r[0], r[1], w as u32, h as u32, &mut cs);
+        }
         up.rects += 1;
         up.samples += (w * h) as u64;
         let t = self.desc.texture_size() as i64;
@@ -590,6 +611,18 @@ impl Terrain {
                 dev.queue().write_texture(&region(&self.gpu.heights), bytes_of(&hb), DataLayout::default(), Layout::Sampled, Layout::Sampled)?;
                 dev.queue().write_texture(&region(&self.gpu.weights), &wb, DataLayout::default(), Layout::Sampled, Layout::Sampled)?;
                 up.bytes += (rw * rh * 8) as u64;
+                // (no copy on the CPU: nothing asks for them again)
+                if self.desc.tints {
+                    let mut cb: Vec<u8> = Vec::with_capacity(rw * rh * 4);
+                    for j in 0..rh as i64 {
+                        let at = ((z + j - r[1]) * w as i64 + (x - r[0])) as usize;
+                        for v in &cs[at..at + rw] {
+                            cb.extend_from_slice(v);
+                        }
+                    }
+                    dev.queue().write_texture(&region(&self.gpu.tints), &cb, DataLayout::default(), Layout::Sampled, Layout::Sampled)?;
+                    up.bytes += (rw * rh * 4) as u64;
+                }
                 z = ze;
             }
             x = xe;
@@ -639,8 +672,8 @@ impl Terrain {
     }
 
     /// (GAME2 engine wave 1) the textures' views and the uniform block, for the plants
-    pub(crate) fn parts(&self) -> (&TextureView, &TextureView, &Buffer) {
-        (&self.gpu.heights_view, &self.gpu.weights_view, &self.gpu.ubo)
+    pub(crate) fn parts(&self) -> (&TextureView, &TextureView, &TextureView, &Buffer) {
+        (&self.gpu.heights_view, &self.gpu.weights_view, &self.gpu.tints_view, &self.gpu.ubo)
     }
 
     /// (GAME2, the region) another map: the groups name its textures
@@ -704,7 +737,7 @@ impl Terrain {
                 layout: &p.layout,
                 entries: &[e(0, u), e(2, lights), e(3, &r.material_buf), e(6, punctual), BindEntry { binding: 11, resource: Resource::Texture(&self.gpu.heights_view) },
                            BindEntry { binding: 12, resource: Resource::Texture(&self.gpu.weights_view) }, e(13, &self.gpu.ubo), e(14, &self.gpu.patches),
-                           crate::scene::look_entry(lights), BindEntry { binding: 24, resource: Resource::Texture(&self.map.color_view) },
+                           BindEntry { binding: 15, resource: Resource::Texture(&self.gpu.tints_view) }, crate::scene::look_entry(lights), BindEntry { binding: 24, resource: Resource::Texture(&self.map.color_view) },
                            BindEntry { binding: 25, resource: Resource::Texture(&self.map.shape_view) }, e(26, self.map.what()),
                            BindEntry { binding: 27, resource: Resource::Texture(&self.tracks.view) }, BindEntry { binding: 28, resource: Resource::Sampler(&self.tracks.smp) }],
             })
@@ -927,6 +960,7 @@ impl Pipelines {
             b(12, BindingKind::Texture, v),
             b(13, BindingKind::UniformBuffer, v | f),
             b(14, BindingKind::StorageBufferRead, v),
+            b(15, BindingKind::Texture, v),
             // (GAME2 wave 2b) look.wgsl's Look
             b(8, BindingKind::UniformBuffer, f),
             // (GAME2, the region) the map

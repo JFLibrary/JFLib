@@ -1,0 +1,67 @@
+// Das Tal um die Stadt (Geländewelle): die Materialien seines Bodens und seiner Bäume, aus den erzeugten Texturen von modeltool
+// (texgen.rs, texgen_pflanzen.rs, texgen_munster.rs: dieselben Arten von Textur, eigene Farben).
+//
+//   nimm(["wald_buche"])      diese Materialien festlegen (ein Modell nennt nur, was es braucht)
+//
+// Der Boden: je 2 m im Modell, im Spiel auf 5 bis 8 m gelegt.  Seine Farben sind mittlere: das Land hat seine eigenen (tal.rs:
+// der Ton jeder Stelle), Roggen und Hafer sind dieselbe Textur.
+
+let _DEFS = {
+  boden_wiese: {texture: "drygrass", color: "#8d9c55", color2: "#5f7a38", tile: 2.0, wear: 0.15, relief: 0.6, seed: 5},
+  boden_korn: {texture: "drygrass", color: "#dcc58a", color2: "#b3944f", tile: 2.0, wear: 0.1, relief: 0.7, seed: 9},
+  boden_acker: {texture: "heathsand", color: "#8a7359", tile: 2.0, wear: 0.7, relief: 0.8, seed: 7},
+  boden_wald: {texture: "forestfloor", color: "#3b3022", color2: "#6f5230", tile: 2.0, wear: 0.5, relief: 0.6, seed: 4},
+  // ---- Rinden
+  rinde_buche: {texture: "bark", color: "#85827a", color2: "#4d4b46", tile: 1.6, wear: 0.15, count: 5, seed: 21},
+  rinde_eiche: {texture: "bark", color: "#5f5548", color2: "#28221c", tile: 1.0, wear: 0.5, count: 9, seed: 22},
+  rinde_fichte: {texture: "bark", color: "#6b5447", color2: "#33261f", tile: 0.8, wear: 0.5, count: 12, seed: 23},
+  rinde_weide: {texture: "bark", color: "#6e6656", color2: "#2f2a22", tile: 0.9, wear: 0.5, count: 7, seed: 24},
+  rinde_pappel: {texture: "bark", color: "#7a7567", color2: "#37332b", tile: 1.0, wear: 0.4, count: 8, seed: 25},
+  rinde_birke: {texture: "birchbark", color: "#e0dcd0", tile: [0.75, 14.0], seed: 1},
+  // ---- Laub: als Masse und als Karten
+  laub_buche: {texture: "foliage", color: "#5d7f35", color2: "#1c2d12", tile: 1.2, count: 112, seed: 21},
+  blatt_buche: {texture: "leaves", color: "#587a33", tile: 1.1, count: 111, seed: 21},
+  laub_eiche: {texture: "foliage", color: "#56722f", color2: "#1c2811", tile: 1.3, count: 307, seed: 22},
+  blatt_eiche: {texture: "leaves", color: "#526c2e", tile: 1.2, count: 305, seed: 22},
+  laub_weide: {texture: "foliage", color: "#83985f", color2: "#33422a", tile: 1.0, count: 410, seed: 24},
+  blatt_weide: {texture: "leaves", color: "#83985f", tile: 1.0, count: 409, seed: 24},
+  laub_pappel: {texture: "foliage", color: "#62803a", color2: "#1f2f15", tile: 1.0, count: 112, seed: 25},
+  blatt_pappel: {texture: "leaves", color: "#5f7c39", tile: 0.9, count: 111, seed: 25},
+  laub_birke: {texture: "foliage", color: "#7b9548", color2: "#2c3d1c", tile: 0.9, count: 112, seed: 26},
+  blatt_birke: {texture: "leaves", color: "#7a9447", tile: 0.8, count: 111, seed: 26},
+  nadel_fichte: {texture: "pineneedles", color: "#445c33", color2: "#151f12", tile: 1.1, count: 8, seed: 23},
+  zweig_fichte: {texture: "pinespray", color: "#4b6438", tile: 1.0, count: 12, seed: 23},
+  // ---- Stein und Kies
+  portal_quader: {texture: "rubble", color: "#9a8468", tile: 1.6, wear: 0.5, seed: 31},
+  portal_glatt: {texture: "sandstone", color: "#ab9474", tile: 2.2, wear: 0.4, seed: 32},
+  portal_ziegel: {texture: "brick", color: "#4b2c22", color2: "#5a5248", tile: 1.0, wear: 0.7, seed: 33},
+  portal_dunkel: {color: "#050505", roughness: 1.0},
+  portal_wiese: {texture: "drygrass", color: "#7d9050", color2: "#5f7a38", tile: 2.0, wear: 0.15, relief: 0.6, seed: 5},
+  // (dieselben wie in der Stadt: farben.jfs; hier abgeschrieben, damit nicht jede Änderung dort das Tal neu backt)
+  schwelle: {texture: "oak", color: "#3a281b", tile: 1.0, wear: 0.45, seed: 5},
+  schiene: {texture: "zinc", color: "#76726c", tile: 1.0, wear: 0.6, seed: 2},
+  stein_weiss: {texture: "paint", color: "#dcd8cc", tile: 1.0, wear: 0.7, seed: 34},
+  eiche: {texture: "oak", color: "#6a5238", tile: 1.0, wear: 0.6, seed: 35},
+  lack_rot: {texture: "paint", color: "#9c3426", tile: 1.0, wear: 0.6, seed: 36},
+  // ---- was auf den Feldern steht (kleines.jfs)
+  heu: {texture: "hair", color: "#c2b27c", tile: 0.8, wear: 0.5, seed: 41},
+  garbe: {texture: "hair", color: "#e0c27c", tile: 0.5, wear: 0.4, seed: 42},
+  garbe_band: {texture: "hair", color: "#a88746", tile: 0.4, wear: 0.4, seed: 43},
+  mastholz: {texture: "oak", color: "#4a3b2d", tile: 1.0, wear: 0.7, seed: 44},
+  porzellan: {color: "#f1eee6", roughness: 0.2},
+  // ---- die Dörfer in der Ferne
+  fern_putz: {texture: "plaster", color: "#e2d9c4", tile: 2.0, wear: 0.4, seed: 51},
+  fern_fachwerk: {texture: "plaster", color: "#c9bda4", tile: 2.0, wear: 0.6, seed: 52},
+  fern_brett: {texture: "boards", color: "#6f5a42", color2: "#574532", tile: 1.5, wear: 0.6, count: 8, seed: 53},
+  fern_ziegel: {color: "#8f4530", roughness: 0.9},
+  fern_schiefer: {color: "#3d434b", roughness: 0.6},
+  fern_dunkel: {color: "#1d2226", roughness: 0.4},
+}
+
+/// diese Materialien festlegen
+fn nimm(namen) {
+  for n in namen {
+    assert(_DEFS[n] != nil, "material.nimm: kein Material \"${n}\"")
+    model.material(n, _DEFS[n])
+  }
+}

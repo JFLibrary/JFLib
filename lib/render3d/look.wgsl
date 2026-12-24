@@ -22,7 +22,8 @@ struct Look {
     // x: soft shadows on, y: tan of the sun disc's angular radius, z: the widest filter radius (texels), w: the band of the
     // cascades' blend (share of a map's usable half width)
     soft: vec4f,
-    // x: filter taps, y: blocker search taps, z: 1 linear light times the exposure (HDR), w: detail textures on
+    // x: filter taps, y: blocker search taps, z: 1 linear light times the exposure (HDR), w: the scene's clock within the hour
+    // (seconds: Detail.flow)
     taps: vec4f,
     // the sky light (sky.w: on): the sky's and the ground's radiance, the glow's; the sun's horizontal direction.  (GAME2 wave 5)
     // ground.w: the bits the cross-fade's pattern is turned by in this frame (0 without the anti-aliasing over time), glow.w 1:
@@ -57,6 +58,12 @@ struct Detail {
     fade1: f32,
     // (GAME2, the region's houses) what the years leave (look.rs Weather): its texture's word, its strength in sevenths in the three highest bits
     weather: u32,
+    // (GAME2, the terrain wave) how far the normal maps go along v in a second (water): the detail's by this much of the material's uv, its own at
+    // 0.6 of it
+    flow: f32,
+    spare0: f32,
+    spare1: f32,
+    spare2: f32,
 }
 
 @group(0) @binding(8) var<uniform> look: Look;
@@ -402,7 +409,7 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     // the detail textures' weight, fading between fade0 and fade1 from the eye
     var d: Detail;
     var dw = 0.0;
-    if (m.flags & DETAIL) != 0u && look.taps.w != 0.0 {
+    if (m.flags & DETAIL) != 0u {
         d = details[mi];
         dw = 1.0 - smoothstep(d.fade0, d.fade1, length(view.eye.xyz - world));
     }
@@ -486,6 +493,10 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
             gx = wx;
             gy = wy;
             k = 0.0390625;
+        }
+        // (flowing water; a branch, so that without a flow not even the last bit is another)
+        if d.flow != 0.0 {
+            u.y = u.y - d.flow * look.taps.w * select(select(0.0, 0.6, q == 1u), 1.0, q == 3u);
         }
         let r = sample_texture(t, u * k, gx * k * lev, gy * k * lev);
         switch q {
@@ -605,7 +616,13 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     var specular = lights.ambient.xyz;
     if look.sky.w != 0.0 {
         diffuse = sky_irradiance(n);
-        specular = sky_radiance(reflect(-v, n), roughness);
+        if d.flow != 0.0 {
+            // (a wave seen flat throws the glance into the water beside it, which throws it up again: the sky, not the ground)
+            let r = reflect(-v, n);
+            specular = sky_radiance(r - ng * (2.0 * min(dot(r, ng), 0.0)), roughness);
+        } else {
+            specular = sky_radiance(reflect(-v, n), roughness);
+        }
         specular = specular * (1.0 - pane);
     } else if lights.env.x > 0.0 {
         diffuse = sh_irradiance(n) * lights.env.x;
@@ -1218,7 +1235,7 @@ fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
     } else {
         far_out = lights.sun_dir.xyz * f.radius_frames.x;
     }
-    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), i.at, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f), 1.0), i.normal, vec2f(0.0), i.at, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }
 
 // (L2) an impostor's coverage alone, as fs_look_impostor and fs_look_split_impostor decide it (the frames' albedo, its alpha, the
@@ -1252,5 +1269,5 @@ fn fs_look_split_impostor(f: ImpOut) -> LookSplit {
     } else {
         far_out = lights.sun_dir.xyz * f.radius_frames.x;
     }
-    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), i.at, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f), 1.0), i.normal, vec2f(0.0), i.at, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }

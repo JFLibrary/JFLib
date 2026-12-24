@@ -1,0 +1,12 @@
+// Die Stoffe der Schwellen und Schienen, die das Spiel selbst auf den Schotter der Bahn legt (Geländewelle, src/bild_tal.rs, gleise).  Je eine
+// Platte, das Spiel nimmt nur ihr Material.  Kies, Schotter und Wasser rechnet das Spiel beim Laden (src/bild_belag.rs).
+let mat = import("material.jfs")
+model.name("Stoffe des Tals")
+let ARTEN = ["schwelle", "schiene"]
+for k in 0..len(ARTEN) {
+  mat.nimm([ARTEN[k]])
+  model.add(geom.box(2.0, 0.05, 2.0).move(1.0, -0.05, -1.0).uv(1.0).move(2.2 * (k - 0.5) - 1.0, 0, 1.0), ARTEN[k], "stoff ${ARTEN[k]}")
+}
+model.exempt("stoff *", ["floats"])
+model.expect_fit()
+model.camera("oben", [0, 11.5, 0.01], [0, 0, 0], 45, 2000, 440)

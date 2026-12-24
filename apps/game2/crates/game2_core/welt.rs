@@ -20,6 +20,7 @@ use alloc::vec::Vec;
 use game::cells::{CellBody, CellId};
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
+use crate::gelaende::Gelaende;
 use crate::orte::{Kasten, Orte};
 
 /// the static world: cells, furniture, bounds
@@ -143,7 +144,27 @@ pub fn kiste(sim: &mut Simulation, lo: Vec3, hi: Vec3) -> Option<BodyId> {
     sim.add(RigidBody::fixed(Shape::cuboid(half), Iso::at((lo + hi) * 0.5)).with_layers(EBENE_WELT, u32::MAX)).ok()
 }
 
-/// walls at the quarter's bounds, 4 m high from 2 m under the pavement
+/// the bare ground of the whole country as a body, `flach` over the flat plan (-0.15: a roadway everywhere): what a game without baked
+/// cells stands on.  Each grid as it is; a coarser one dives under the finer ones that lie in it
+pub fn gelaende_boden(sim: &mut Simulation, g: &Gelaende, flach: f64) {
+    for (k, r) in g.raster.iter().enumerate() {
+        let (nx, nz, s) = (r.feld.nx(), r.feld.nz(), r.feld.spacing());
+        let [x0, z0, ..] = r.bereich;
+        let mut h = Vec::with_capacity(nx * nz);
+        for j in 0..nz {
+            for i in 0..nx {
+                let (x, z) = (x0 + i as f64 * s, z0 + j as f64 * s);
+                let unter = g.raster[..k].iter().any(|f| x > f.bereich[0] && z > f.bereich[1] && x < f.bereich[2] && z < f.bereich[3]);
+                h.push((g.hoehe(x, z) + flach - if unter { 5.0 } else { 0.0 }) as f32);
+            }
+        }
+        if let Ok(m) = TriMesh::from_heights(nx, nz, s, h) {
+            let _ = sim.add(RigidBody::fixed(Shape::mesh(m), Iso::at(Vec3::new(x0, 0.0, z0))).with_layers(EBENE_WELT, u32::MAX));
+        }
+    }
+}
+
+/// walls at the quarter's bounds, higher than every hill of the town
 pub fn grenzen(sim: &mut Simulation, o: &Orte) {
     grenzen_bei(sim, o.grenze);
 }
@@ -153,7 +174,7 @@ pub fn grenzen(sim: &mut Simulation, o: &Orte) {
 pub fn grenzen_bei(sim: &mut Simulation, grenze: [f64; 4]) {
     let [x0, z0, x1, z1] = grenze;
     let d = 1.0;
-    let (y0, y1) = (-2.0, 4.0);
+    let (y0, y1) = (-40.0, 60.0);
     kiste(sim, Vec3::new(x0 - d, y0, z0 - d), Vec3::new(x0, y1, z1 + d));
     kiste(sim, Vec3::new(x1, y0, z0 - d), Vec3::new(x1 + d, y1, z1 + d));
     kiste(sim, Vec3::new(x0, y0, z0 - d), Vec3::new(x1, y1, z0));

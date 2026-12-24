@@ -21,3 +21,4 @@ physics.workspace = true
 game.workspace = true
 anim.workspace = true
 landstrich = { path = "../landstrich" }
+geom.workspace = true

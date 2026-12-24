@@ -1,0 +1,189 @@
+// Die Ufer in der Stadt (Spiel 2, die Welle „Gelände", S38): der Fluss liegt 3 bis 4 m unter den Straßen zwischen Ufermauern, der
+// Mühlgraben ebenso.  Die Mauern selbst und ihre Kante kommen aus boden.jfs (kanten: bank); hier steht, was zu ihnen gehört: der
+// Mauerfuß aus Granit am Wasser, das Geländer auf der Kante, wo Wege am Ufer liegen, Pfeiler, wo die Mauern enden, Treppen hinunter
+// zum Wasser mit einem Absatz, Stege mit einem Kahn.  Alles in der Welt (die Höhen schon eingerechnet), die Lage plant
+// stadt_planen.jfs (ufer_plan).
+//
+//   bauen(u, hoch, spiegel) -> Teile     u: {fuss, gelaender, pfeiler, treppen}, hoch(x, z) der Boden, spiegel(z) das Wasser
+
+let ht = import("../stilprobe/haus_teile.jfs")
+
+model.allow(["ufer *"], ["ufer *"])
+model.allow(["ufer *", "ufermauer fuss"], ["ufermauer", "ufermauer fuss", "uferkante", "wasser fluss", "flussbett", "land", "gruen", "pfad", "gasse", "gehweg", "hof", "fahrbahn",
+                                          "bordstein", "bruecke *", "muehle *", "sockel", "erdgeschoss", "hof *", "hofmauer"])
+// (ein Geländer endet frei an einer Treppe, einer Brücke, einem Haus; die Riemen liegen im Kahn, ein Tau hängt)
+model.exempt(["ufer gelaender", "ufer steg", "ufer kahn", "ufer riemen"], "free_end")
+
+let TIEFE = 1.4            // so tief ist der Fluss
+let STUFE = 0.175          // eine Stufe der Treppen hinunter, höchstens
+let AUFTRITT = 0.29
+let ABSATZ = 0.32          // der Absatz am Wasser liegt so hoch über ihm
+let BREIT = 1.5            // die Treppe vor der Mauer
+let EINGANG = 0.7          // halbe Breite des Zugangs oben (die Kante und das Geländer lassen ihn frei)
+
+fn _dicht(p, abstand) {
+  let out = [p[0]]
+  for i in 0..(len(p) - 1) {
+    let a = p[i]
+    let b = p[i + 1]
+    let L = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let n = int(math.max(1, math.ceil(L / abstand - 1e-6)))
+    for k in 1..(n + 1) { out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]) }
+  }
+  return out
+}
+
+/// der Zug umgekehrt als Pfad auf der Höhe y(x, z) (wie boden._pfad: das Wasser liegt dann bei +x des Profils)
+fn _pfad(p, y) {
+  let q = [[a[0], y(a[0], a[1]), a[1]] for a in p]
+  q.reverse()
+  return q
+}
+
+/// der Zug um r nach rechts (vom Wasser weg) versetzt, an den Ecken auf der Winkelhalbierenden
+fn _versetzt(p, r) {
+  let out = []
+  let n = len(p)
+  for i in 0..n {
+    let a = p[int(math.max(0, i - 1))]
+    let b = p[int(math.min(n - 1, i + 1))]
+    let dx = b[0] - a[0]
+    let dz = b[1] - a[1]
+    let L = math.max(1e-9, math.sqrt(dx * dx + dz * dz))
+    out.push([p[i][0] - dz / L * r, p[i][1] + dx / L * r])
+  }
+  return out
+}
+
+/// das Geländer auf der Kante: Pfosten aus Gusseisen alle 2,4 m, zwei Stangen; p die Kante des Ufers
+fn _gelaender(p, hoch) {
+  let q = _versetzt(_dicht(p, 2.4), 0.2)
+  let y = fn(x, z) { return hoch(x, z) + 0.12 }
+  let t = []
+  let pf = []
+  for a in q {
+    let y0 = y(a[0], a[1])
+    pf.push(geom.cylinder(0.035, 1.02, 6).move(a[0], y0 - 0.04, a[1]))
+    pf.push(geom.sphere(0.055, 6).move(a[0], y0 + 0.95, a[1]))
+    pf.push(geom.cylinder(0.07, 0.07, 6).move(a[0], y0 - 0.02, a[1]))
+  }
+  t.push(ht.teil(geom.merge(pf).uv(0.5), "gusseisen", "ufer gelaender"))
+  let st = []
+  for h in [0.48, 0.88] { st.push(geom.sweep(profile.circle(0.022, 6), [[a[0], y(a[0], a[1]) + h, a[1]] for a in q], false, 30)) }
+  t.push(ht.teil(geom.merge(st).uv(0.5), "gusseisen", "ufer gelaender"))
+  return t
+}
+
+/// ein Pfeiler, an dem eine Ufermauer endet: von der Sohle bis 1,1 m über den Boden, oben eine Platte
+fn _pfeiler(q, hoch, spiegel) {
+  let y0 = spiegel(q[1]) - TIEFE - 0.3
+  let y1 = hoch(q[0], q[1])
+  let m = [ht.kiste(-0.55, y0, -0.55, 0.55, y1 + 0.95, 0.55).bevel(0.03, 1), ht.kiste(-0.62, y1 + 0.95, -0.62, 0.62, y1 + 1.1, 0.62).bevel(0.03, 1)]
+  let hin = fn(k) { return k.rotate_y(q[2]).move(q[0], 0, q[1]) }
+  return [ht.teil(hin(m[0]).uv(1), "quader", "ufer pfeiler"), ht.teil(hin(m[1]).uv(1), "sandstein", "ufer pfeiler")]
+}
+
+/// Ein Kahn, 4,2 m lang, entlang x, der Wasserspiegel auf y = 0: ein geklinkerter Rumpf aus drei Gängen, drei Bänke, zwei Riemen
+fn kahn() {
+  let umriss = fn(l, b) {
+    let r = []
+    let n = 8
+    for k in 0..(n + 1) {
+      let u = 1.0 * k / n
+      r.push([-l / 2 + l * u, b / 2 * math.pow(math.sin_deg(20 + 140 * u), 0.8)])
+    }
+    let o = [q for q in r]
+    for k in 0..(n + 1) { o.push([r[n - k][0], -r[n - k][1]]) }
+    o.reverse()
+    return o
+  }
+  let t = []
+  for g in [[-0.16, 3.7, 1.0], [-0.02, 4.0, 1.2], [0.13, 4.2, 1.34]] {
+    let aussen = geom.prism(umriss(g[1], g[2]), 0.17).move(0, g[0], 0)
+    let innen = geom.prism(umriss(g[1] - 0.12, g[2] - 0.08), 0.3).move(0, g[0] < -0.1 ? g[0] + 0.05 : g[0] - 0.06, 0)
+    t.push(ht.teil(geom.difference(aussen, innen).uv(1), g[0] > 0.1 ? "laden_gruen" : "eiche_dunkel", "ufer kahn"))
+  }
+  let b = []
+  for x in [[-1.25, 0.5], [0.0, 0.64], [1.25, 0.5]] { b.push(ht.kiste(x[0] - 0.13, 0.12, -x[1], x[0] + 0.13, 0.16, x[1])) }
+  t.push(ht.teil(geom.merge(b).uv(1), "eiche", "ufer kahn"))
+  let r = []
+  for z in [-0.2, 0.22] { r.push(geom.merge([ht.kiste(-1.1, 0.16, z - 0.02, 1.0, 0.2, z + 0.02), ht.kiste(1.0, 0.165, z - 0.07, 1.5, 0.195, z + 0.07)])) }
+  t.push(ht.teil(geom.merge(r).uv(1), "eiche", "ufer riemen"))
+  return t
+}
+
+/// eine Treppe vor der Mauer hinunter zum Wasser, massiv, 1,5 m breit, unten ein Absatz; s: {at [x, z] (die Mitte des Zugangs auf der
+/// Uferkante), dx, dz (dorthin führt sie hinunter), nx, nz (zum Wasser), steg: ein Holzsteg vom Absatz hinaus mit einem Kahn}
+fn _treppe(s, hoch, spiegel) {
+  let yw = spiegel(s.at[1])
+  let oben = hoch(s.at[0], s.at[1])
+  let unten = yw + ABSATZ
+  let n = int(math.ceil((oben - unten) / STUFE))
+  let h = (oben - unten) / n
+  let lang = EINGANG + n * AUFTRITT          // vom Zugang bis zum Absatz
+  let ende = lang + 2.8
+  let sohle = yw - TIEFE - 0.3
+  // der Querschnitt in der Ebene (s, y), gegen den Uhrzeigersinn: unten von links nach rechts, dann die Stufen hinauf
+  let p = [[-EINGANG - 0.5, sohle], [ende, sohle], [ende, unten]]
+  for k in 0..n {
+    p.push([lang - k * AUFTRITT, unten + k * h])
+    p.push([lang - k * AUFTRITT, unten + (k + 1) * h])
+  }
+  p.push([-EINGANG - 0.5, oben])
+  // (im Bezug der Treppe: x hinunter, z zum Wasser; dort liegt x links von z oder rechts: gespiegelt wird dann)
+  let links = s.dx * s.nz - s.dz * s.nx < 0
+  let grad = math.atan2(-s.dz, s.dx) * 180 / math.pi
+  let hin = fn(m) { return (links ? m.mirror("z") : m).rotate_y(grad).move(s.at[0], 0, s.at[1]) }
+  let t = []
+  t.push(ht.teil(hin(geom.extrude(p, BREIT + 0.1).move(0, 0, BREIT / 2 - 0.05).uv(1)), "granit", "ufer treppe"))
+  // der Handlauf außen: Pfosten alle vier Stufen, zwei Stangen
+  let q = [[-EINGANG - 0.4, oben], [EINGANG, oben]]
+  let k = 4
+  while k < n - 1 {
+    q.push([EINGANG + k * AUFTRITT, oben - k * h])
+    k += 4
+  }
+  q.push([lang, unten])
+  let zg = BREIT - 0.1
+  let g = []
+  for a in q {
+    g.push(geom.cylinder(0.03, 0.98, 6).move(a[0], a[1] - 0.03, zg))
+    g.push(geom.sphere(0.045, 6).move(a[0], a[1] + 0.9, zg))
+  }
+  for y in [0.48, 0.92] { g.push(geom.sweep(profile.circle(0.02, 6), [[a[0], a[1] + y, zg] for a in q], false, 30)) }
+  // (am Kopf des Zugangs auch quer zur Mauer)
+  for y in [0.48, 0.92] { g.push(geom.sweep(profile.circle(0.02, 6), [[q[0][0], oben + y, zg], [q[0][0], oben + y, 0.0]], false, 30)) }
+  t.push(ht.teil(hin(geom.merge(g).uv(0.5)), "gusseisen", "ufer gelaender"))
+  if s.steg ?? false {
+    let x0 = lang + 0.9
+    let x1 = x0 + 1.5
+    let zl = BREIT + 4.2
+    let b = []
+    let nb = int(zl / 0.28)
+    for i in 0..nb {
+      let z = BREIT - 0.25 + (zl - BREIT + 0.25) * i / nb
+      b.push(ht.kiste(x0, unten, z + 0.01, x1, unten + 0.05, z + (zl - BREIT + 0.25) / nb - 0.01))
+    }
+    t.push(ht.teil(hin(geom.merge(b).uv(1)), "eiche", "ufer steg"))
+    let r = [ht.kiste(x + 0.0, unten - 0.16, BREIT - 0.05, x + 0.14, unten + 0.005, zl - 0.02) for x in [x0 + 0.12, x1 - 0.26]]
+    for z in [BREIT + 1.6, zl - 0.2] { for x in [x0 + 0.02, x1 - 0.02] { r.push(geom.cylinder(0.09, yw + 1.0 - sohle, 8).move(x, sohle, z)) } }
+    t.push(ht.teil(hin(geom.merge(r).uv(1)), "eiche_dunkel", "ufer steg"))
+    let hin2 = fn(m) { return hin(m.rotate_y(84).move(x1 + 0.95, yw, BREIT + 2.4)) }
+    for c in kahn() { t.push(ht.teil(hin2(c.m), c.mat, c.name)) }
+  }
+  return t
+}
+
+/// alles, was zu den Ufern einer Zelle gehört
+fn bauen(u, hoch, spiegel) {
+  let t = []
+  let fuss = []
+  for p in u.fuss ?? [] {
+    fuss.push(geom.sweep([[-0.1, -TIEFE - 0.26], [0.36, -TIEFE - 0.26], [0.36, 0.22], [0.28, 0.3], [-0.1, 0.3]], _pfad(p, fn(x, z) { return spiegel(z) }), false, 25))
+  }
+  if len(fuss) > 0 { t.push(ht.teil(geom.merge(fuss).uv(1), "granit", "ufermauer fuss")) }
+  for p in u.gelaender ?? [] { for q in _gelaender(p, hoch) { t.push(q) } }
+  for p in u.pfeiler ?? [] { for q in _pfeiler(p, hoch, spiegel) { t.push(q) } }
+  for s in u.treppen ?? [] { for q in _treppe(s, hoch, spiegel) { t.push(q) } }
+  return t
+}

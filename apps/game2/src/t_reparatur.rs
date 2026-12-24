@@ -33,7 +33,7 @@ use game::story::{Effects, QuestState};
 use crate::Ctx;
 
 /// the play of the bench in the replica: the same on every target
-const SUMME_ABLAUF: u64 = 0x7ebf_31e3_e8d2_0e67;
+const SUMME_ABLAUF: u64 = 0x7f24_1023_cb15_779b;
 
 /// the longest play (ticks)
 const MAX_TAKTE: u64 = 12 * 60 * 60;

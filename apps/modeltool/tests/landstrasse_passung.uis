@@ -1,6 +1,0 @@
-#!args apps/game2/content/spiel/landstrasse.jfs --out build/modeltool-landstrasse --pruefen --no-images --force
-#!timeout 900
-# (GAME2 wave 5, part 2) the country road from the town's edge to Erlenried (apps/game2/content/spiel/landstrasse.jfs: the
-# gravel, the verges, the meadows, the telegraph poles with their wires, the milestones, the apple trees), built from its file and
-# fit-checked with the inspection sheet (--pruefen): exit 3 on a finding, the sheet then in
-# build/modeltool-landstrasse/pruefbogen_N.png.

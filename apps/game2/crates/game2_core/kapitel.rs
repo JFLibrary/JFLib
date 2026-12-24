@@ -356,6 +356,16 @@ impl Kapitel {
         w.u8(self.redet.unwrap_or(254));
     }
 
+    /// (a save from before the hills) the figures of a cutscene and a customer from the flat plan onto the ground
+    pub fn heben(&mut self, gelaende: &crate::gelaende::Gelaende) {
+        for f in self.film.iter_mut().flat_map(|f| f.figuren.iter_mut()) {
+            f.ort = gelaende.welt(f.ort);
+        }
+        if let Some(g) = self.gast.as_mut() {
+            g.ort = gelaende.welt(g.ort);
+        }
+    }
+
     pub fn lesen(r: &mut Reader<'_>, daten: &Arc<Erzaehlung>, version: u16) -> Result<Kapitel, SaveError> {
         let _ = version;
         let mut k = Kapitel::neu(daten.clone());
@@ -520,7 +530,8 @@ impl Spiel {
                 // (the world loads around the figure: it is where the cutscene begins from the first tick on)
                 if let Some(x) = f.tl.sample(0).figures.iter().find(|x| x.figure == "held") {
                     let b = f.bezug.as_ref().and_then(|b| d.ort(b)).unwrap_or(Ort { ort: Vec3::ZERO, gier: 0.0 });
-                    self.figur = CharacterState::new(b.ort + Quat::from_axis_angle(Vec3::Y, b.gier).rotate(x.pos));
+                    let p = b.ort + Quat::from_axis_angle(Vec3::Y, b.gier).rotate(x.pos);
+                    self.figur = CharacterState::new(if f.bezug.is_none() { self.orte.gelaende.welt(p) } else { p });
                 }
             }
         }
@@ -590,10 +601,13 @@ impl Spiel {
         };
         let bezug = film.bezug.as_ref().and_then(|b| d.ort(b)).unwrap_or(Ort { ort: Vec3::ZERO, gier: 0.0 });
         let dreh = Iso::new(bezug.ort, Quat::from_axis_angle(Vec3::Y, bezug.gier));
+        // (one in the town's own coordinates counts its heights over the flat plan)
+        let gelaende = film.bezug.is_none().then(|| self.orte.gelaende.clone());
+        let welt = |p: Vec3| gelaende.as_ref().map_or_else(|| dreh.transform_point(p), |g| g.welt(p));
         let bild = film.tl.sample(takt);
         // ---- the figures, their feet on what is under them
         for x in &bild.figures {
-            let soll = dreh.transform_point(x.pos);
+            let soll = welt(x.pos);
             let gier = wrap_angle(x.heading + bezug.gier);
             let held = x.figure == "held";
             let erster = !f.begonnen || ueber;
@@ -622,8 +636,8 @@ impl Spiel {
         // ---- the camera
         let alt = f.kamera;
         if let Some(c) = bild.camera {
-            let e = dreh.transform_point(c.eye);
-            let z = dreh.transform_point(c.target);
+            let e = welt(c.eye);
+            let z = welt(c.target);
             let v = z - e;
             let l = v.length();
             if l > 1e-6 {

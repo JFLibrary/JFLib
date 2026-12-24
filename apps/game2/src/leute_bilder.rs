@@ -79,6 +79,61 @@ fn leben(st: &mut Studio, p: Vec3, takte: u32, abend: bool) {
     st.s.figur = CharacterState::new(p);
 }
 
+/// (terrain wave) people on the hills from close by: the ones who walk on the steepest pavement near three places, on the steps of a door
+fn am_hang(st: &mut Studio, dir: &str) -> Result<(), String> {
+    let g = st.s.orte.gelaende.clone();
+    for (nr, x, z) in [(1, -97.0, -46.0), (2, 214.0, -138.0), (3, -500.0, 13.0)] {
+        let p = g.welt(Vec3::new(x, 0.0, z));
+        hin(st, p)?;
+        leben(st, p, 2400, false);
+        let steil = |m: &game2_core::passanten::Passant| {
+            let (s, c) = physics::math::sincos(m.gier);
+            let n = g.neigung(m.ort.x, m.ort.z);
+            (n[0] * s + n[1] * c).abs()
+        };
+        let mut wer = None;
+        for _ in 0..1800 {
+            let Some(l) = st.s.leben.as_ref() else { break };
+            wer = l.passanten.leute.iter().filter(|m| m.nah && matches!(m.tun, Tun::Geht) && (m.ort - p).length() > 3.0 && (m.ort - p).length() < 28.0).max_by(|a, b| steil(a).total_cmp(&steil(b))).map(|m| (m.ort, m.gier, steil(m)));
+            if wer.is_some_and(|w| w.2 > 0.035) {
+                break;
+            }
+            leben(st, p, 1, false);
+        }
+        let Some((ort, gier, k)) = wer else { continue };
+        let (s, c) = physics::math::sincos(gier);
+        // (from the side of the roadway or the other: where nothing is between)
+        let seite = [1.0, -1.0].into_iter().find(|r| {
+            let eye = ort + Vec3::new(c, 0.0, -s) * (2.3 * r) + Vec3::new(0.0, 0.9, 0.0);
+            game2_core::netz::Netz::eingebaut(&g).is_ok_and(|n| n.spuren.iter().any(|x| x.weg.naechster([eye.x, eye.z]).abstand < 3.4))
+        }).unwrap_or(1.0);
+        out(&format!("  hang_{nr}: bei ({:.0}, {:.0}), {:.1} %\n", ort.x, ort.z, k * 100.0));
+        let eye = ort + Vec3::new(c, 0.0, -s) * (2.3 * seite);
+        schuss(st, dir, &format!("hang_{nr}_seite"), g.welt(Vec3::new(eye.x, 0.7, eye.z)), ort + Vec3::new(0.0, 0.75, 0.0), 48.0, Tageszeit::Morgen, None)?;
+        // up the steps of a door that has some
+        let mut tuer = None;
+        for _ in 0..7200 {
+            let Some(l) = st.s.leben.as_ref() else { break };
+            tuer = l.passanten.leute.iter().find(|m| {
+                let z = &l.passanten.netz.ziele[m.ziel as usize];
+                let (Tun::Hinein { seit } | Tun::Heraus { seit }) = m.tun else { return false };
+                z.art.tuer() && g.ueber(z.tuer) > 0.24 && (z.ort - p).length() < 60.0 && (24..40).contains(&(st.s.takt.saturating_sub(seit)))
+            }).map(|m| l.passanten.netz.ziele[m.ziel as usize].clone());
+            if tuer.is_some() {
+                break;
+            }
+            leben(st, p, 1, false);
+        }
+        if let Some(z) = tuer {
+            let d = (z.ort - z.tuer).normalize_or_zero();
+            let eye = z.tuer + Vec3::new(d.x, 0.0, d.z) * 1.9 + Vec3::new(-d.z, 0.0, d.x) * 2.0;
+            out(&format!("  hang_{nr}_tuer: bei ({:.0}, {:.0}), die Schwelle {:.2} m hoch\n", z.tuer.x, z.tuer.z, g.ueber(z.tuer)));
+            schuss(st, dir, &format!("hang_{nr}_tuer"), Vec3::new(eye.x, g.hoehe(eye.x, eye.z) + 1.1, eye.z), z.tuer + Vec3::new(d.x * 0.5, 0.6, d.z * 0.5), 55.0, Tageszeit::Morgen, None)?;
+        }
+    }
+    Ok(())
+}
+
 fn schuss(st: &mut Studio, dir: &str, name: &str, eye: Vec3, ziel: Vec3, fov: f64, zeit: Tageszeit, leute: Option<Vec<Eins>>) -> Result<(), String> {
     st.bild(zeit);
     st.sz.bild.figur = None;
@@ -174,6 +229,9 @@ fn bilder(dir: &str) -> Result<(), String> {
             schuss(&mut st, dir, "gesten_bank_vorn", o + Vec3::new(0.6, 1.3, -3.2), o + Vec3::new(0.0, 0.65, 0.0), 34.0, Tageszeit::Morgen, Some(l))?;
         }
     }
+    if will("hang") {
+        am_hang(&mut st, dir)?;
+    }
     for (name, eye, ziel, fov, abend) in ORTE {
         if !will(name) {
             continue;
@@ -182,6 +240,9 @@ fn bilder(dir: &str) -> Result<(), String> {
         // (the player stands where the camera is: people make room for it)
         let p = Vec3::new(eye.x, if name.contains("oben") { 0.0 } else { -0.15 }, eye.z);
         let p = if name.contains("oben") { Vec3::new(ziel.x, -0.15, ziel.z + 22.0) } else { p };
+        // (the places count over the flat plan)
+        let g = st.s.orte.gelaende.clone();
+        let (eye, ziel, p) = (g.welt(eye), g.welt(ziel), g.welt(p));
         hin(&mut st, p)?;
         leben(&mut st, p, 3000, abend);
         let nah = st.s.leben.as_ref().map_or(0, |l| l.passanten.leute.iter().filter(|m| m.nah && !matches!(m.tun, Tun::Drin { .. })).count());

@@ -70,6 +70,7 @@ modeltool's README, "Der Vorrat"); so only what can have changed is made again:
 The bake is deterministic (modeltool runs JFScript with software floats; the cells' bytes are the same on every run and system:
 "zellen checksum=" in welt.txt, for the town BLAKE2b (64 bits) over every file of welt/, paths sorted)."""
 import hashlib
+import json
 import math
 import os
 import random
@@ -292,14 +293,15 @@ class Backen:
             f[0].set()
         return f[1]
 
-    def teil(self, welt, name, geo, umgebung, opt, rang=None):
-        """what a script built as a piece of one of the worlds (WELTEN) -> its folder, and its textures (paths without an ending)"""
+    def teil(self, welt, name, geo, umgebung, opt, rang=None, grund=None):
+        """what a script built as a piece of one of the worlds (WELTEN) -> its folder, and its textures (paths without an ending).  grund:
+        the text of modeltool's --grund (grund_von), the heights of the ground under it"""
         stufe, befehl, maps = {"nah": ("zelle", "--zellteil", ("ausschnitt", "farbe", "normale", "orm")), "fern": ("fern", "--fernteil", ("ausschnitt", "farbe")), "koll": ("koll", "--kollteil", ())}[welt]
         z, ort = geo
         texturen = [(s, self.textur(s)) for s in z.get("textur", [])] if maps else []
         # (a texture counts by its texels and its files, not by how it was made)
         karten = [l for _, (_, t) in texturen for k in maps for l in t[k]]
-        lauf = kurz(stufe, self.kennung[stufe], z["geo"][0], umgebung[0]["geo"][0] if umgebung else "-", *opt, *[s for s, _ in texturen], *karten)
+        lauf = kurz(stufe, self.kennung[stufe], z["geo"][0], umgebung[0]["geo"][0] if umgebung else "-", *opt, *([hashlib.sha256(grund.encode()).hexdigest()] if grund else []), *[s for s, _ in texturen], *karten)
 
         def machen(d):
             a = [befehl, d / "teil", "--geo", f"{ort}.geo"] + opt
@@ -308,6 +310,9 @@ class Backen:
                 a += ["--texturliste", d / "texturen"]
             if umgebung:
                 a += ["--geo-umgebung", f"{umgebung[1]}.geo"]
+            if grund:
+                (d / "grund").write_text(grund, encoding="utf-8", newline="\n")
+                a += ["--grund", d / "grund"]
             return a, lambda out: ("teil 1\n", {".teil": d / "teil"})
         _, teil = self.stufe(stufe, lauf, name, machen, rang)
         return Path(f"{teil}.teil"), [t for _, t in texturen]
@@ -348,6 +353,21 @@ def optionen(zusammen, texel=None):
             "koll": ["--grenzen-offen", "--zusammen", "16"] + tuer}
 
 
+def grund_von(auftrag):
+    """the ground of a cell's order (stadt_planen.jfs: hoehen, and of its special buildings boeden and fein) as modeltool's --grund wants
+    it (apps/modeltool/src/grund.rs); None: the order lies on the flat town"""
+    a = json.loads(Path(auftrag).read_text(encoding="utf-8"))
+    h = a.get("hoehen")
+    if not h:
+        return None
+    z = ["grund 1", "feld " + " ".join(str(h[k]) for k in ("x0", "z0", "step", "nx", "nz", "unit"))]
+    z += ["h " + " ".join(map(str, r)) for r in h["rows"]]
+    for s in a.get("sonderbauten") or []:
+        z += [f"boden {y}" for y in s.get("boeden") or []]
+        z += ["fein " + " ".join(map(str, q)) for q in s.get("fein") or []]
+    return "\n".join(z) + "\n"
+
+
 def zelle_backen(b, auftraege, i, k, opt, melden=None):
     """one block of the town through its stages -> {world: (its piece, its textures)}"""
     n, ort = f"{i}_{k}", f"{i},{k}"
@@ -361,8 +381,9 @@ def zelle_backen(b, auftraege, i, k, opt, melden=None):
         # (what makes a cell's key whole: the plan is read by planen.jfs alone)
         if m.rsplit(" ", 1)[0].endswith(("/citymap.jfs", "/stadtplan.jfs", "/stadt_planen.jfs")):
             raise Abbruch(f"{m}: eine Zelle liest den Plan selbst; was sie braucht, gehört in ihren Auftrag (content/stadt/stadt_planen.jfs)")
+    grund = grund_von(auftraege[f"zelle_{n}"][0])
     # (the far stand-in first: it takes longest)
-    teile = {w: b.teil(w, f"{w} {ort}", geo, um if w == "koll" else None, ["--eine-zelle", ort] + opt[w], rang) for w in ("fern", "koll", "nah")}
+    teile = {w: b.teil(w, f"{w} {ort}", geo, um if w == "koll" else None, ["--eine-zelle", ort] + opt[w], rang, None if w == "nah" else grund) for w in ("fern", "koll", "nah")}
     if melden:
         melden(teile)
     return teile

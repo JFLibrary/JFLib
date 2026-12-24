@@ -66,6 +66,13 @@ pub const MODULES: &[(&str, &str)] = &[
     st!("hof.jfs"),
     st!("weiler.jfs"),
     st!("waende.txt"),
+    // (the terrain wave) the ground under the town: its heights, a house on a slope, the river's banks; the castle's places
+    st!("gelaende.jfs"),
+    st!("gelaende_daten.jfs"),
+    st!("hang.jfs"),
+    st!("ufer.jfs"),
+    st!("schloss_masse.jfs"),
+    ("apps/game2/content/spiel/schloss_orte.jfs", include_str!("../../game2/content/spiel/schloss_orte.jfs")),
     sp!("material.jfs"),
     sp!("haus_teile.jfs"),
     sp!("eckhaus_bau.jfs"),

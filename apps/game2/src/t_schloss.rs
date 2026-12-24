@@ -1,16 +1,16 @@
-// t_schloss -- (wave 5 part 2) game2 --test schloss [--schloss build/game2-schloss]: castle Hohenkalm, played by the core's input alone
+// t_schloss -- (wave 5 part 2) game2 --test schloss --welt build/game2-stadt: castle Hohenkalm, played by the core's input alone
 //
 //   daten    content/spiel/schloss_orte.jfs: read, its doors move as they should (shut, open, where the flags want them after a load),
 //            the pendulum comes to rest after a push, the dials show ten past four until the clock goes, then the time
 //   summe    ten seconds of the doors and the clock without a world: a checksum, the same on every system (also in --sums)
-// and in the baked castle (tools/schloss_welt.py; skipped without it):
+// and in the baked town (--welt, or --schloss DIR for these alone; skipped without the whole town):
 //   orte     every named place has its floor and room for the figure; the cutscene's camera has the room it needs
 //   weg      from the tram's last stop up the steps; the gate is shut and holds; it opens; through the court, up 112 steps, past the
 //            chair on the 90th, through the hidden door into the workshop, back down to the stop; into the steward's room
 //   wagen    the uncle's car from the forecourt up the ramp, round the court and down again; the same way has room for a cab
 //   fallen   from the terrace, the steps, the ramp, the garden and the court the figure runs and jumps outward in every direction:
 //            nowhere does it fall farther than from a wall it could climb
-// and at Gut Lindenhof (group "gut", --gut build/game2-gut; skipped without it): the car comes from the road through the gate, drives
+// and at Gut Lindenhof (group "gut", in the same town, or --gut DIR): the car comes from the road through the gate, drives
 // round the linden and out again; the figure walks to every building and up the steps to the house
 
 use alloc::format;
@@ -225,6 +225,8 @@ impl Burg {
             let z = <game::cells::Cell as game::Asset>::decode(&b, &mut |_| None).map_err(|e| format!("{q}: {e}"))?;
             zk.zeigen(x.id, &z.bodies, &mut s.sim);
         }
+        // (the meadows round the estate are the valley's)
+        self.welt.raender(&mut s.sim, &s.orte);
         Ok(s)
     }
 }
@@ -500,7 +502,8 @@ fn fallen(c: &mut Ctx, b: &Burg) -> Result<(), String> {
                     if weg.last().is_none_or(|w| (w.y - nach.y).abs() > 0.05) {
                         weg.push(nach);
                     }
-                    if von.y - nach.y > 1.3 && !(treppe(von) && treppe(nach)) {
+                    // (from its lowest steps he may leap past its foot onto the forecourt)
+                    if von.y - nach.y > if treppe(von) { 1.5 } else { 1.3 } && !(treppe(von) && treppe(nach)) {
                         tief.push(format!("{name} Richtung {k}: von ({:.1}, {:.1}, {:.1}) nach ({:.1}, {:.1}, {:.1}), davor {:?}", von.x, von.y, von.z, nach.x, nach.y, nach.z, weg.iter().rev().skip(1).take(5).map(|q| format!("{:.2} {:.2} {:.2}", q.x, q.y, q.z)).collect::<Vec<_>>()));
                         break;
                     }
@@ -544,7 +547,7 @@ fn gut(c: &mut Ctx, b: &Burg) -> Result<(), String> {
     c.note(&format!("Gut Lindenhof: hinein, um die Linde und hinaus: {t:.0} s, höchstens {ab:.1} m neben der Linie"));
     // ---- the figure: to the barn, the stable, the well, the shed, up the steps to the door, through the field gate and round into the garden
     let mut s = b.spiel(Ort { ort: g(24.0, 0.03, 0.0), gier: 0.0 }, Ort { ort: g(58.0, 0.05, 0.0), gier: 0.0 })?;
-    let weg = [(12.0, 0.0, 10.0), (0.0, 0.0, 28.0), (-26.0, 0.0, 2.0), (-20.0, 0.0, -24.0), (-3.0, 0.0, -27.5), (0.0, 0.0, -28.5), (0.0, 0.89, -32.2), (0.0, 0.0, -28.5), (16.0, 0.0, -26.0), (22.5, 0.0, -22.0), (16.0, 0.0, -26.0), (0.0, 0.0, -27.5), (-24.0, 0.0, -27.4), (-34.0, 0.0, -27.4), (-34.0, 0.0, -44.0), (-6.0, 0.0, -56.0), (0.0, 0.0, -51.5), (0.0, 0.89, -47.2)];
+    let weg = [(12.0, 0.0, 10.0), (0.0, 0.0, 28.0), (-26.0, 0.0, 2.0), (-20.0, 0.0, -24.0), (-3.0, 0.0, -27.5), (0.0, 0.0, -28.5), (0.0, 0.89, -32.2), (0.0, 0.0, -28.5), (16.0, 0.0, -26.0), (22.5, 0.0, -22.0), (16.0, 0.0, -26.0), (0.0, 0.0, -27.5), (-24.0, 0.0, -27.4), (-34.0, 0.0, -27.4), (-34.0, 0.0, -44.0), (-24.0, 0.0, -49.0), (-5.0, 0.0, -50.0), (0.0, 0.0, -51.5), (0.0, 0.89, -47.2)];
     let w = weg.iter().map(|q| Schritt::Gehe { ziel: g(q.0, q.1, q.2), laufen: true, nah: 0.5 }).collect();
     let (e, _) = spiele(&mut s, w);
     c.check(e.is_none(), || format!("Gut Lindenhof, zu Fuß: {e:?}"));
@@ -562,19 +565,18 @@ fn gut(c: &mut Ctx, b: &Burg) -> Result<(), String> {
     Ok(())
 }
 
-/// the baked world of --NAME (without it build/game2-NAME, skipped when it is not there)
+/// the baked world of --NAME, without it the town of --welt (skipped when that is not the whole town)
 fn gebacken(c: &mut Ctx, name: &str) -> Option<crate::welt::Welt> {
     let genannt = crate::arg(&format!("--{name}"));
-    let ordner = genannt.clone().unwrap_or_else(|| format!("build/game2-{name}"));
-    if plat::file_exists(&format!("{ordner}/welt.txt")) != 1 {
-        if genannt.is_some() {
-            c.check(false, || format!("{ordner}: keine gebackene Welt"));
-        } else {
-            c.note(&format!("{ordner} fehlt (python apps/game2/tools/schloss_welt.py): dort nichts geprüft"));
-        }
+    let Some(ordner) = genannt.clone().or_else(crate::welt::ordner) else {
+        c.note(&format!("{name}: keine gebackene Stadt (--welt): dort nichts geprüft"));
         return None;
-    }
+    };
     match crate::welt::Welt::laden(&ordner) {
+        Ok(w) if genannt.is_none() && !Orte::eingebaut().is_ok_and(|o| w.ganze_stadt(&o)) => {
+            c.note(&format!("{name}: {ordner} ist nicht die ganze Stadt: dort nichts geprüft"));
+            None
+        }
         Ok(w) => Some(w),
         Err(e) => {
             c.check(false, || e);

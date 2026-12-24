@@ -131,7 +131,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/horizon.rs](#game_render3dsrchorizonrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/bvh.rs](#geomsrcbvhrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs) · [src/simplify.rs](#geomsrcsimplifyrs)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/drape.rs](#geomsrcdrapers) · [src/bvh.rs](#geomsrcbvhrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs) · [src/simplify.rs](#geomsrcsimplifyrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
   <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/rendezvous.rs](#netchansrcrendezvousrs) · [src/seal.rs](#netchansrcsealrs) · [src/host.rs](#netchansrchostrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
@@ -23479,6 +23479,13 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   facing the camera with the pictures of the four directions around the view, lit like a mesh (its instance's material
   gives the lights' response, matte); its lists are MASK lists (the pictures' coverage).  remove_mesh takes the textures
   with it.  Invalid for a bake whose atlases do not hold frames \* size squared texels or whose sphere is not finite
+- **`fn add_impostor_tinted(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId>`**
+  (GAME2, the terrain wave) the same, its colours multiplied by the base colour of its instance's material (add_impostor's are as
+  they were baked, whatever the material): one tree in many greens, near by and far away alike
+- **`fn add_impostor_ready(&mut self, b: &impostor::ImpostorBake, l: &impostor::ImpostorLevels, tinted: bool) -> Result<MeshId>`**
+  (GAME2, the terrain wave) add_impostor, `tinted` add_impostor_tinted, with the atlases' levels worked out before
+  (ImpostorBake::levels, on another thread): the same impostor, without the time that takes.  Of `b` the sphere and the frames
+  count, its own atlases may be empty
 - **`fn add_impostor_levels(&mut self, b: &impostor::ImpostorBake, broad: f32, albedo: &TextureLevels, normal: &TextureLevels) -> Result<MeshId>`**
   (GAME2, the region's woods) add_impostor with the levels of both atlases given (b's own texels are not looked at): made elsewhere, with as
   much of a crown covered in each level as in the first, as blocks; `broad`: ImpostorBake::broad of the bake with its texels.  Both b.frames \* b.size texels a side, a class's size; the albedo sRGB, the
@@ -23563,7 +23570,7 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   (GAME2 wave 4b) room for `layers` textures of `size` texels (128 ..= 2048, a power of two) in one colour space, made
   now: an array grows by copying every layer it holds, so a stream of textures that grows it several times stalls a
   frame each time (a world's textures can be reserved before they stream in).  Invalid for another size; nothing when
-  there is room; at most the device's array layers
+  there is room; at most the device's array layers; exactly so many, where a growing array doubles
 - **`fn compressed_textures(&self) -> bool`**
 - **`fn remove_texture(&mut self, id: TextureId) -> Result<()>`**
   (G7f) a texture goes: its id is invalid from now on, its layer is used again by the next texture of its class and
@@ -24313,6 +24320,7 @@ drawn far away as one quad facing the camera (draw.wgsl vs_impostor, the fragmen
                                     ones (bilinear filtering at an edge fetches no black)
   bake_fine(&parts, frames, size, samples)   (the region's trees) the same with finer samples and depths everywhere, for
                                     Renderer::add_impostor_deep
+  ImpostorBake::levels(compressed)  its atlases' mip levels, encoded: the slow part of add_impostor, on any thread
   Renderer::add_impostor(&bake)     both atlases as textures, a quad of four vertices carrying the impostor (lib.rs): a mesh
                                     like any other for instances and detail levels (the last level of a tree), its lists
                                     drawn by the impostor pipelines
@@ -24352,6 +24360,18 @@ Deterministic: + - * / and square roots in f32 and f64, the same bytes on every 
 - **`fn broad(&self) -> f32`**
   (GAME2, the region's woods) how broad what it shows is at most, seen from any side (a share of the radius to each side of the middle, two
   texels more; 1 for a bake without its texels): a tree is a post, not a ball, and an impostor's quad is no broader than that
+- **`fn levels(&self, compressed: bool) -> Option<ImpostorLevels>`**
+  (GAME2, the terrain wave) the atlases with their mip levels as add_impostor uploads them, `compressed` for a renderer whose texture
+  arrays are BC7 (Renderer::compressed_textures): the slow part of adding an impostor, without a renderer, so on any thread
+  (Renderer::add_impostor_ready takes them).  None when the atlases are too short
+
+- **`struct ImpostorLevels`**
+  (GAME2, the terrain wave) an impostor's two atlases with every mip level (ImpostorBake::levels)
+  - `size: u32` -- the side of level 0 in texels: a texture class's size
+  - `broad: f32` -- how broad what it shows is (ImpostorBake::broad)
+  - `format: TexelFormat`
+  - `albedo: Vec<Vec<u8>>`
+  - `normal: Vec<Vec<u8>>`
 
 ```rust
 /// the most frames a side and texels a frame (an atlas of at most 2048 texels: render3d's largest class)
@@ -24609,6 +24629,9 @@ Split).  hdr.rs records those passes.
   - `normal_scale: f32`
   - `fade: [f32; 2]` -- where it begins to fade and where it is gone (0 &lt;= fade[0] &lt; fade[1])
   - `weather: Option<Weather>` -- (GAME2, the region's houses) what years leave on it (None: nothing)
+  - `flow: f32` -- flowing water: so much of the material's uv the detail's normal map goes along v in a second of the scene's clock (Scene::set_time),
+    the material's own normal map at 0.6 of it; the albedos stay; what its waves would mirror of the ground below the horizon they mirror
+    of the sky light (0: nothing moves)
 
 - **`struct Weather`**
   (GAME2, the region's houses) what weather and years leave on a surface, laid over the world rather than over its uv, so that it goes on from one wall
@@ -24865,6 +24888,8 @@ PLANT_BED_CORNERS_MAX: usize = 16
   - `patch: f32` -- patches: their size (m; 0: everywhere) and the share of the land they take
   - `patches: f32`
   - `ground: f32` -- the share of the ground's colour and light it has at its reach (0 ..= 1): a field without an end one can see
+  - `land: f32` -- (the terrain wave) the share of the land's own colour (TerrainSource::tints) its leaves take on (0 ..= 1): a field of green oats
+    beside one of ripe rye, both of the same straws
   - `lies: f32` -- how far it lies down where the mask's second channel says so (0 ..= 1)
   - `heights: [f32; 2]` -- the least and the greatest height of the ground (world y, m) they grow at (-inf and inf: any), thinner in a tenth of the band at
     both ends (at most 25 cm): reeds in shallow water
@@ -24943,6 +24968,12 @@ PLANT_BED_CORNERS_MAX: usize = 16
   - `room: u32` -- plants there is room for
   - `draws: u32` -- indirect draws: the camera's, the shadows' (in each cascade)
   - `shadow_draws: u32`
+
+**`impl Renderer`**
+
+- **`fn mean_color(&self, id: MaterialId) -> [f32; 3]`**
+  (GAME2 engine wave 1) a material's mean colour: its base colour times its texture's last level (linear light); an unknown
+  material: a middle grey
 
 **`impl Scene`**
 
@@ -25416,6 +25447,13 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   the camera's levels as before, the cross-fade its band of the biased size.  1 (the default): every picture as before
 - **`fn lod_bias(&self) -> f32`**
   (S31) the detail levels' bias (1: none)
+- **`fn set_mask_first(&mut self, on: bool)`**
+  (GAME2, the terrain wave) the picture of style 1 draws the camera's MASK lists twice: first what they cover into the depth buffer
+  alone, then their light where they are the nearest.  The picture is the same; in a wood, where a dozen leaves lie behind
+  every pixel, each is lit once instead of a dozen times, elsewhere it costs the vertices twice.  May change with every frame.
+  true (the default); false: in one go
+- **`fn mask_first(&self) -> bool`**
+  whether the MASK lists' coverage comes first
 - **`fn set_shadow_casters(&mut self, on: bool)`**
   (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see
   (docs/RENDER3D.md "Werfer der Schatten"): the camera's view swept toward the sun as up to 12 planes, each caster's
@@ -26093,6 +26131,8 @@ TERRAIN_HOLES_MAX: usize = 8
   - `triplanar: bool` -- (GAME2 wave 2b) on steep slopes the layers' textures are projected from the sides too (along x and z), blended by the
     normal (triplanar): rock faces without stretched texels.  Drawn with look.wgsl (look_terrain.wgsl)
   - `normals: bool` -- (GAME2 wave 2b) the layers' materials' normal maps (on each projection)
+  - `tints: bool` -- (GAME2, the terrain wave) the land has colours of its own: TerrainSource::tints is asked for them, and each layer's colour is
+    multiplied by what it gives (fields of one texture in many colours, damp and dry places, the shade under a wood)
 
 **`impl TerrainDesc`**
 
@@ -26117,6 +26157,10 @@ TERRAIN_HOLES_MAX: usize = 8
     (x0 + i, z0 + j) of `level`, i &lt; w, j &lt; h, row by row (j outer): sample (x, z) of level k lies at the terrain's origin
     plus (x, z) spacing 2^k.  `heights` and `weights` hold w h entries.  Coarser levels may be point samples of the
     finest or filtered (the morph takes the coarser level's own samples)
+  - `fn tints(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, tints: &mut [[u8; 4]])`
+    (GAME2, the terrain wave; TerrainDesc::tints) The land's own colour of the same samples, asked right after `samples`: what the
+    layers' colours are multiplied by, per channel in 128ths (128: as they are, 0: black, 255: nearly twice as light; linear light);
+    the fourth byte is kept for later.  Without it every sample has 128
 
 - **`struct TerrainUpdate`**
   what an update pulled and wrote
@@ -92113,7 +92157,9 @@ built from primitives, profiles and operations, checked, the same bits on every 
                  characteristic, components; json()
   height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
                  normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
-                 tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
+                 tent filter, checksum; (the terrain wave) its heights as whole steps for a file, a part of it; a model
+                 built on flat ground laid on it (drape: cut along the grid's triangles, raise: without cuts), its slope
+                 without steps, the range and the one height of a box; Landscape: game 2's deterministic test landscape (a river valley, a hill,
                  fields, roads) from an integer hash
   subdiv         (GAME2 wave 2c) Cage: polygons with a UV per corner, a tag per face and creases; Catmull-Clark
                  with sharp and semi-sharp creases and boundaries, limit positions, triangle meshes per tag;
@@ -93570,6 +93616,13 @@ MAX_SAMPLES: usize = 1 << 28
   Half the resolution: (nx - 1) / 2 + 1 by (nz - 1) / 2 + 1 samples (rounded up), twice the spacing, the same
   origin; sample (i, j) is the tent filter [1 2 1] / 4 in both directions around sample (2i, 2j) (clamped at the
   border), the weights too.  The coarser levels of a clipmap; None when it is 2 samples wide or deep already
+- **`fn to_steps(&self, unit: f64) -> Vec<i64>`**
+  the heights as whole steps of `unit` metres, row by row, each as the difference to what the three samples before it say
+  (left + above - above left; outside the grid 0): small numbers on a smooth ground, for a file
+- **`fn set_steps(&mut self, unit: f64, steps: &[i64]) -> Result<(), Error>`**
+  the heights from what `to_steps` gave: exactly nx \* nz numbers
+- **`fn cut(&self, i0: usize, j0: usize, i1: usize, j1: usize) -> Result<Heightfield, Error>`**
+  the samples (i0, j0) ..= (i1, j1) alone (clamped to the grid), each at its place
 - **`fn checksum(&self) -> u64`**
   FNV-1a over the sizes, the spacing and origin's bits, every height's f32 bits and every weight (the same on
   every target for the same calls)
@@ -93620,6 +93673,47 @@ ROCK: usize = 3
 
 - **`fn noise2(x: f64, z: f64, seed: u32) -> f64`**
   value noise on the integer lattice, -1 .. 1, faded between the four corners
+
+### `geom/src/drape.rs`
+
+Source: [`lib/geom/src/drape.rs`](../lib/geom/src/drape.rs)
+
+```text
+drape -- (GAME2, the terrain wave) a flat model laid on a heightfield: ground plates, kerbs, rails, wires that were built
+on y = 0 follow the ground's surface (docs/GEOM.md "Höhenfelder").
+
+  Heightfield::drape     cut along the grid (its lines and its cells' diagonals), then every vertex raised by the ground's
+                         height at its place: a plate on y = 0 lies exactly on the surface Heightfield::surface gives
+  Heightfield::raise     the same without the cuts: for what is short against a cell of the grid, or hangs
+  Heightfield::slope     the ground's slope at a point, without a step from cell to cell (what shades the ground)
+  Heightfield::level     the one height of a box where the ground is flat
+  Heightfield::range     the lowest and the highest ground of a box
+
+The cuts keep the topology: the two triangles at an edge get the same new points on it, so a closed plate stays closed.  Two
+meshes that share an edge (a street's plate beside the next cell's) get the same points there too: a cut is computed from the
+edge's ends in one order, wherever the edge runs.  Every polygon lies in one triangle of the grid at the end, where the ground is a
+plane, so what was plane stays plane, and vertical faces stay vertical.
+
+Deterministic as the rest of the crate: + - * / and square roots.
+```
+
+**`impl Heightfield`**
+
+- **`fn range(&self, b: [f64; 4]) -> [f64; 2]`**
+  the lowest and the highest sample of the cells a box [x0, z0, x1, z1] touches
+- **`fn level(&self, b: [f64; 4]) -> Option<f64>`**
+  the height of the ground in a box [x0, z0, x1, z1] where it is the same everywhere (None: it is not)
+- **`fn slope(&self, x: f64, z: f64) -> [f64; 2]`**
+  the ground's slope at (x, z), (along x, along z), metres a metre: the samples' central differences, bilinear between them, so
+  it has no step where two triangles meet (what a smooth ground is shaded by; Heightfield::surface has the triangle's own)
+- **`fn drape(&self, m: &Mesh) -> Result<Mesh, Error>`**
+  A mesh built over flat ground (y = 0) laid on this ground: cut along the grid's lines and diagonals, every vertex raised by the
+  height below it (Heightfield::surface), the normals tilted with the ground's slope (Heightfield::slope); UV and which vertices share a
+  point stay.  Where the ground under the whole mesh is flat nothing is cut (at height 0 the same mesh comes back).  Outside the grid
+  the border's height counts, as in Heightfield::height.  Err for a mesh that is not valid or too many triangles
+- **`fn raise(&self, m: &Mesh) -> Mesh`**
+  Heightfield::drape without the cuts: every vertex raised by the height below it.  For what is short against a cell (a stone, a step),
+  and for what hangs between its points (a wire)
 
 ### `geom/src/bvh.rs`
 
@@ -94098,6 +94192,8 @@ distance at which a level may show.
   - `two_sided: bool` -- (Munster) with `max_distance`: no triangle that a collapse moves ends up farther than that from the original's surface
     either (seen at places all over it, at most 12 steps along its longest side), so slots and holes stay open; false (the
     default): only what is lost counts, the same bits as before
+  - `border_distance: f64` -- (GAME2, the terrain wave) the same for the points of a border (an edge of one triangle): two pieces of ground that meet there, each
+    simplified on its own, open no wider than this.  `f64::INFINITY` (the default): max_distance holds for them too
 
 **`impl Options`**
 
@@ -94115,6 +94211,11 @@ distance at which a level may show.
 
 - **`fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error>`**
   `m` with fewer triangles (see the module header).  Err for a mesh whose arrays do not fit together.
+
+- **`fn simplify_fixed(m: &Mesh, o: &Options, fixed: &[bool]) -> Result<Simplified, Error>`**
+  [`simplify`] with points that never move: `fixed` per point of the mesh, one more or less than it has counts as false (a piece of
+  ground cut at the border of its block, whose neighbour is simplified on its own: both keep the points of the cut).  An empty
+  `fixed` gives the same bits as [`simplify`]
 
 - **`struct Picture<'a>`**
   (Munster) the picture on a mesh, for [`simplify_across_seams`]: which places of it look alike

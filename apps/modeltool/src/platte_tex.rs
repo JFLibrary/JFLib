@@ -28,7 +28,7 @@ use crate::geodatei::{arg, write_whole};
 use crate::out;
 use crate::platte::now;
 use crate::platte_codec::{log10, sqrtf};
-use crate::umgebung::auf_allen_kernen;
+use crate::kerne::auf_allen_kernen;
 
 // ---------------------------------------------------------------- helpers
 
