@@ -4,7 +4,7 @@
 let NAME = "HK416 F-C"
 let ART = "Kurzwaffe der Besatzungen"
 let KALIBER = "5,56 × 45 mm"
-let LAENGE = 0.75                 // m, der Stummelschaft ausgezogen (eingeschoben 0,70 m)
+let LAENGE = 0.750                 // m, der Stummelschaft ausgezogen (eingeschoben 0,70 m)
 let MASSE = 3.4                   // kg, mit leerem Magazin
 let MAGAZIN = 30
 let FEUER = ["sicher", "einzel", "dauer"]
@@ -18,22 +18,26 @@ let STREUUNG = 0.55               // mrad: so weit streut die Waffe selbst, eing
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 22
-let HAND_L = [0.0, 0.023, 0.235]  // unten auf der Schale der Schiene
-let SCHULTER = [0.0, 0.026, -0.280]
-let MUENDUNG = [0.0, 0.058, 0.470]
-let AUSWURF = [-0.0125, 0.058, 0.069]
+let HAND_L = [0.0, 0.0443, 0.235]  // unten auf der Schale der Schiene
+let SCHULTER = [0.0, 0.0267, -0.2967]
+let MUENDUNG = [0.0, 0.055, 0.4534]
+let AUSWURF = [-0.018, 0.055, 0.0985]
 let AUSWURF_RICHTUNG = [-0.80, 0.45, -0.20]
 // die Klappvisiere stehen auf: hinten die Lochblende, vorn der Pfosten in seinem Ring
-let VISIERE = [{name: "Klappvisier", auge: [0.0, 0.1250, -0.115], ziel: [0.0, 0.1250, 0.330], vergroesserung: 1.0}]
+let VISIERE = [{name: "Klappvisier", auge: [0.0, 0.122, -0.115], ziel: [0.0, 0.122, 0.371], vergroesserung: 1.0}]
 let HALTEN = [-0.105, -0.165, 0.290]
+
+let VORLAGE = {datei: "hk416_f_c", summe: "86dbeefd74d1ff7e", ort: [0.0, 0.055, 0.0353],
+  // (der Ladehebel gleitet knapp über den Rücken des Schafts)
+  erlaubt: [["ladehebel *", "schaft *", 0.006]]}
 
 // ---- was sich bewegt (WAFFE.md): dieselben Gelenke wie bei der Schwester, der Schaft schiebt sich ein
 let GELENKE = [
-  {name: "verschluss", an: "waffe", ort: [0.0, 0.058, 0.112], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.6, tief: 0.10},
-  {name: "ladehebel", an: "waffe", ort: [0.0, 0.082, -0.056], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.070, tempo: 0.6, tief: 0.02},
-  {name: "fang", an: "waffe", ort: [0.0138, 0.026, 0.082], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120, tief: 0.016},
-  {name: "abzug", an: "waffe", ort: [0.0, 0.016, 0.032], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
-  {name: "sicherung", an: "waffe", ort: [0.0, 0.022, -0.008], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, tempo: 600, tief: 0.012},
-  {name: "magazin", an: "waffe", ort: [0.0, -0.034, 0.131], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.07},
-  {name: "schaft", an: "waffe", ort: [0.0, 0.058, -0.200], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.050, tempo: 0.3, tief: 0.04},
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.055, 0.0973], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.6, tief: 0.12},
+  {name: "ladehebel", an: "waffe", ort: [0.0, 0.0726, -0.0367], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.070, tempo: 0.6, tief: 0.12},
+  {name: "fang", an: "waffe", ort: [0.0, 0.029, 0.0623], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120, tief: 0.03, teile: ["verschlussfang"]},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.016, 0.032], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.022},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0216, 0.0032], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, tempo: 600, tief: 0.035},
+  {name: "magazin", an: "waffe", ort: [0.0, 0.025, 0.1053], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.09, teile: ["magazin", "magazin_patrone_1", "magazin_patrone_2"]},
+  {name: "schaft", an: "waffe", ort: [0.0, 0.012, -0.1879], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.050, tempo: 0.3, tief: 0.05},
 ]
