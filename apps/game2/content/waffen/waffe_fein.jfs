@@ -114,84 +114,14 @@ fn quer(u, x0, x1, f0, f1, stufen = 1) { return koerper(u, x0, x1, f0, f1, stufe
 fn leib(u, b, f, stufen = 1) { return quer(u, -b / 2, b / 2, f, f, stufen) }
 /// ein Querschnitt [[x, y], ...] von z0 bis z1
 fn stab(u, z0, z1, f0, f1, stufen = 1) { return koerper(u, z0, z1, f0, f1, stufen, fn(a, b, t) { return [a, b, t] }) }
-/// ein Grundriss [[x, z], ...] von y0 bis y1
-fn lage(u, y0, y1, f0, f1, stufen = 1) { return koerper(u, y0, y1, f0, f1, stufen, fn(a, b, t) { return [a, t, b] }) }
 
 /// eine Haut auf einer Seite von x bis x + d, mit Vertiefungen (weitere Umrisse), alle Kanten außen gefast
 fn haut(umrisse, x, d, f = 0.0006) { return ww.flanke(umrisse, x, d, f) }
 
 /// ein Rechteck mit runden Ecken, ein Kreis, als Umriss
 fn feld(a0, b0, a1, b1, r, n = 3) { return wz.runde(a0, b0, a1, b1, r, n) }
-fn kreis(a, b, r, n = 20) { return wz.kreis(a, b, r, n) }
 
 // ---- Körper aus Ringen (Griffe): ein Ring ist {v: [z, y] vorn, h: [z, y] hinten, w: halbe Breite}, e macht ihn eckiger (1: Ellipse)
-
-fn _ringpunkt(r, winkel, e, auf = 0.0) {
-  let c = math.cos_deg(winkel)
-  let s = math.sin_deg(winkel)
-  let k = fn(t) { return t == 0 ? 0.0 : (t > 0 ? 1.0 : -1.0) * math.pow(math.abs(t), e) }
-  let m = [(r.v[0] + r.h[0]) / 2, (r.v[1] + r.h[1]) / 2]
-  let d = [(r.v[0] - r.h[0]) / 2, (r.v[1] - r.h[1]) / 2]
-  let l = math.hypot(d[0], d[1])
-  let f = (l + auf) / l * k(c)
-  return [(r.w + auf) * k(s), m[1] + d[1] * f, m[0] + d[0] * f]
-}
-
-fn _zwischen(ringe, s) {
-  let i = math.min(int(s), len(ringe) - 2)
-  let t = s - i
-  let a = ringe[i]
-  let b = ringe[i + 1]
-  let q = fn(x, y) { return x + (y - x) * t }
-  return {v: [q(a.v[0], b.v[0]), q(a.v[1], b.v[1])], h: [q(a.h[0], b.h[0]), q(a.h[1], b.h[1])], w: q(a.w, b.w)}
-}
-
-/// der Griff durch die Ringe (von oben nach unten), n Punkte je Ring
-fn griff(ringe, n = 20, e = 0.62) {
-  let m = cage.loft([[_ringpunkt(r, 360.0 * k / n, e) for k in 0..n] for r in ringe], true, "ngon", "ngon").mesh(0).smooth(42)
-  return m.volume() < 0 ? m.flip().smooth(42) : m
-}
-
-/// eine Rippe auf dem Griff bei s (Ringe und Anteile dazwischen), vom Winkel a bis b (0: vorn, 90: links, 180: hinten), dicke in s, hoch über ihm
-fn rippe(ringe, s, a, b, dicke, hoch, e = 0.62, n = 5) {
-  let r0 = _zwischen(ringe, s - dicke / 2)
-  let r1 = _zwischen(ringe, s - dicke * 0.22)
-  let r2 = _zwischen(ringe, s + dicke * 0.22)
-  let r3 = _zwischen(ringe, s + dicke / 2)
-  let l = []
-  for k in 0..n + 1 {
-    let w = a + (b - a) * k / float(n)
-    let h = k == 0 || k == n ? hoch * 0.15 : hoch
-    l.push([_ringpunkt(r0, w, e, -0.0006), _ringpunkt(r1, w, e, h), _ringpunkt(r2, w, e, h), _ringpunkt(r3, w, e, -0.0006)])
-  }
-  let m = cage.loft(l, true, "ngon", "ngon").mesh(0).smooth(35)
-  return m.volume() < 0 ? m.flip().smooth(35) : m
-}
-
-/// eine griffige Fläche links auf dem Griff: kleine Pyramidenstümpfe in Reihen, ns Reihen zwischen s0 und s1, na zwischen t0 (vorn) und t1 (hinten);
-/// t ist der Ort längs des Griffs von 1 (ganz vorn) bis -1; jede zweite Reihe versetzt
-fn noppen(ringe, s0, s1, ns, t0, t1, na, hoch, e) {
-  let l = []
-  let ds = (s1 - s0) / ns
-  let da = (t1 - t0) / na
-  let w = fn(t) { return math.acos((t < 0 ? -1.0 : 1.0) * math.pow(math.abs(t), 1.0 / e)) * 180.0 / math.pi }
-  for i in 0..ns {
-    for k in 0..na {
-      let s = s0 + ds * (i + 0.5)
-      let a = t0 + da * (k + (i % 2 == 0 ? 0.25 : 0.75))
-      let ring = fn(g, h) { return [_ringpunkt(_zwischen(ringe, s + ds * g * q[0]), w(a + da * g * q[1]), e, h) for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]] }
-      let m = cage.loft([ring(0.42, -0.0004), ring(0.20, hoch)], true, "ngon", "ngon").mesh(0).flat()
-      l.push(m.volume() < 0 ? m.flip().flat() : m)
-    }
-  }
-  return geom.merge(l)
-}
-
-/// ein schmaler erhabener Saum auf dem Griff entlang der Punkte [[s, winkel], ...], geschlossen, b breit (Meter), hoch über ihm
-fn saum(ringe, weg, b, hoch, e) {
-  let p = [_ringpunkt(_zwischen(ringe, q[0]), q[1], e, hoch * 0.35) for q in weg]
-  return geom.sweep(profile.circle(b / 2, 5), p, true, 60)
-}
 
 // ---- Kleinteile
 
@@ -205,62 +135,6 @@ fn kopf(r, h, tief = 0.0, n = 12, innen_r = 0.55) {
 
 /// Köpfe auf beiden Seiten der Breite b bei (y, z): links, wo der Schütze hinsieht, mit der Vertiefung, rechts glatt
 fn koepfe(r, b, y, z, h = 0.0010, tief = 0.0008, n = 10) { return geom.merge(kopf(r, h + 0.0010, tief, n).move(b / 2 - 0.0010, y, z), kopf(r, h + 0.0010, 0.0, n).mirror("x").move(0.0010 - b / 2, y, z)) }
-
-/// eine Buchse (für einen Riemen) nach +x: ein Ring mit dunklem Grund bei x; [Ring, Grund]
-fn buchse(r, h, x, y, z, n = 14) {
-  return [wz.um_x([[r * 0.62, -0.0010], [r, -0.0010], [r, h - 0.0004], [r - 0.0004, h], [r * 0.62, h]] + [[r * 0.62, -0.0010]], n).move(x, y, z), wz.um_x([[0, -0.0008], [r * 0.64, -0.0008], [r * 0.64, 0.0001], [0, 0.0001]], 8).move(x, y, z)]
-}
-
-/// eine Schiene mit dem richtigen Querschnitt von z0 bis z1, die Unterseite auf y: der Schwalbenschwanz, darauf die Rippen in der ganzen Breite,
-/// oben gefast; so hoch, so breit und so geteilt wie ww.schiene.  ohne: Bereiche [z, z], in denen ein Visier die Rippen ganz verdeckt
-fn schiene(z0, z1, y = 0.0, ohne = []) {
-  let fuss = geom.extrude([[-0.0082, 0.0], [0.0082, 0.0], [0.0082, 0.0014], [0.0106, 0.0038], [0.0106, 0.0062], [0.0101, 0.0067], [-0.0101, 0.0067], [-0.0106, 0.0062], [-0.0106, 0.0038], [-0.0082, 0.0014]], z1 - z0).move(0, y, (z0 + z1) / 2)
-  let n = int((z1 - z0 - 0.004) / 0.010)
-  let a = z0 + (z1 - z0 - (n - 1) * 0.010 - 0.0052) / 2
-  let q = [[-0.0102, 0.0064], [0.0102, 0.0064], [0.0078, 0.0095], [-0.0078, 0.0095]]
-  let rippe = geom.extrude(q, 0.0052).bevel(0.00060, 1, "x")
-  let l = [fuss]
-  for k in 0..n {
-    let z = a + k * 0.010
-    let frei = true
-    for o in ohne { frei = frei && !(o[0] <= z && z + 0.0052 <= o[1]) }
-    if frei { l.push(rippe.move(0, y, z + 0.0026)) }
-  }
-  return geom.merge(l)
-}
-
-/// ein Schneider für ein Langloch in einer Fläche mit der Außenseite bei x (nach +x), tief in ihr, oben angesenkt; die Mitte bei (y, z), l lang, h hoch
-fn _loch(x, y, z, l, h, tief, senk) {
-  let u = feld(z - l / 2, y - h / 2, z + l / 2, y + h / 2, h * 0.49, 3)
-  let s = [quer(u, x - tief, x + 0.004, 0, 0)]
-  if senk > 0 {
-    let w = innen(u, -senk)
-    let v = innen(u, senk * 0.1)
-    let m = cage.loft([[[x - senk, p[1], p[0]] for p in v], [[x + 0.0002, p[1], p[0]] for p in w]], true, "ngon", "ngon").mesh(0)
-    s.push(m.volume() < 0 ? m.flip() : m)
-  }
-  return s
-}
-/// Schneider und dunkler Grund eines Langlochs: {schnitt: [mesh, ...], grund: mesh}
-fn langloch(x, y, z, l, h, tief = 0.0030, senk = 0.0) {
-  let g = feld(z - l / 2 - 0.0002, y - h / 2 - 0.0002, z + l / 2 + 0.0002, y + h / 2 + 0.0002, h * 0.49, 2)
-  return {schnitt: _loch(x, y, z, l, h, tief, senk), grund: ww.flanke([g], x - tief - 0.0002, 0.0005, 0.0)}
-}
-
-/// die kurze Wendel einer Feder oder ein Gewinde: Wellen an einem Drehkörper, von z0 bis z1, r außen, t tief, n Wellen: [[r, z], ...]
-fn wellen(r, t, z0, z1, n) {
-  let w = []
-  let d = (z1 - z0) / n
-  for i in 0..n { w.push([r - t, z0 + i * d]); w.push([r, z0 + (i + 0.35) * d]); w.push([r, z0 + (i + 0.65) * d]) }
-  w.push([r - t, z1])
-  return w
-}
-
-/// der Abzugsbügel: ein gefaster Streifen b breit und d dick entlang des Wegs [[z, y], ...]
-fn buegel(weg, b, d, f = 0.0008) {
-  let q = [[-b / 2 + f, -d / 2], [b / 2 - f, -d / 2], [b / 2, -d / 2 + f], [b / 2, d / 2 - f], [b / 2 - f, d / 2], [-b / 2 + f, d / 2], [-b / 2, d / 2 - f], [-b / 2, -d / 2 + f]]
-  return geom.sweep(q, [[0, p[1], p[0]] for p in weg], false, 32)
-}
 
 /// Riefen: n flache Leisten entlang z0..z1 auf einer Fläche bei x (nach +x), y0 bis y1 hoch, jede b breit und h hoch, gefast; neigung in Grad
 fn riefen(x, y0, y1, z0, z1, n, b, h, neigung = 0.0) {
@@ -328,5 +202,3 @@ fn abrieb(u, x, f, p, q, s = 1, breit = 0.72) {
   let r = cage.loft(ringe, true, "ngon", "ngon").mesh(0).smooth(40)
   return r.volume() < 0 ? r.flip().smooth(40) : r
 }
-/// dasselbe auf beiden Seiten eines leib
-fn abrieb_beide(u, b, f, p, q, breit = 0.72) { return seiten(abrieb(u, b / 2, f, p, q, 1, breit)) }

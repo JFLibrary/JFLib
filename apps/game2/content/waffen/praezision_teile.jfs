@@ -1,8 +1,6 @@
-// (Munster) Was die Präzisionsgewehre M110A1, SWDM, UAR-10, L129A1 und SCAR-H PR teilen: das Zielfernrohr auf seiner Montage, das Zweibein mit
-// seiner Klemme, Rohr und Langlöcher eines Handschutzes, die verstellbare Wangenauflage und das Polster eines Schafts, die Mündungsbremse.
+// (Munster) Was die Präzisionsgewehre G28, M110A1, SWDM, UAR-10 und SCAR-H PR teilen: das Zielfernrohr in seinen Ringen auf der Schiene.
 // Nur das Äußere, wie überall hier; der Bezug wie in WAFFE.md.
 let ww = import("waffe_werkzeug.jfs")
-let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
 
 let teil = ww.teil
 let kiste = ww.kiste
@@ -15,63 +13,6 @@ let seiten = ww.seiten
 
 /// ein Achteck als Querschnitt um (0, c): b und h die halbe Breite und Höhe, e die Ecken
 fn achteck(b, h, e, c) { return [[-b, c - h + e], [-b + e, c - h], [b - e, c - h], [b, c - h + e], [b, c + h - e], [b - e, c + h], [-b + e, c + h], [-b, c + h - e]] }
-
-/// ein Vieleck mit n Ecken als Querschnitt um (0, c)
-fn rund(r, c, n = 16) { return [[r * math.cos_deg(360.0 * (i + 0.5) / n), c + r * math.sin_deg(360.0 * (i + 0.5) / n)] for i in 0..n] }
-
-/// der Querschnitt q um (0, c) k-mal so groß
-fn _gross(q, c, k) { return [[p[0] * k, c + (p[1] - c) * k] for p in q] }
-
-/// das Rohr eines Handschutzes mit dem Querschnitt q um (0, c) von z0 bis z1: der Körper, vorn die dunkle Öffnung mit ihrem Rand, hinten der Ring
-fn handschutz(q, c, z0, z1, mat, fase = 0.0030) {
-  return [teil(ww.laengs(q, z0, z1, fase), mat, "waffe handschutz rohr"),
-    teil(ww.laengs(_gross(q, c, 0.80), z1 - 0.0010, z1 + 0.0006), "panzer_dunkel", "waffe handschutz innen"),
-    teil(ww.laengs(_gross(q, c, 1.04), z0 - 0.0050, z0 + 0.0060, 0.0015), mat, "waffe handschutz mutter")]
-}
-
-/// n Langlöcher hintereinander ab z, je l lang im Abstand s, h hoch, auf der Fläche im Abstand r von der Achse (0, c), w Grad über der Waagerechten
-/// (links; die andere Seite gespiegelt)
-fn loecher(r, c, w, z, l, s, n, h = 0.0075) {
-  return seiten(geom.merge([ww.langloch(r, 0.0, z + i * s, z + i * s + l, h).rotate_z(w).move(0, c, 0) for i in 0..n]))
-}
-
-/// die Klemme des Zweibeins unter einer Schiene (y ihre Unterkante) um z, die Augen seines Scharniers bei ort
-fn zweibeinklemme(y, z, ort, mat, b = 0.0150) {
-  return [teil(geom.merge(kiste(-b, y - 0.0090, z - 0.022, b, y + 0.0030, z + 0.022).bevel(0.0020, 1), kiste(-b - 0.0050, y - 0.0050, z - 0.010, -b + 0.001, y + 0.0010, z + 0.016).bevel(0.0014, 1), seiten(walze_x(0.0055, 0.0092, 0.0150, ort[1], ort[2], 12)), seiten(kiste(0.0095, ort[1], ort[2] - 0.0050, 0.0148, y - 0.0040, ort[2] + 0.0050))), mat, "waffe zweibeinklemme")]
-}
-
-/// das Zweibein: das Joch am Scharnier im Ursprung, zwei Beine, angelegt nach vorn (vor = 1) oder nach hinten (vor = -1), l lang
-///   o  {l, vor, mat, r (der Halbmesser der Beine), weit (so weit stehen die Füße auseinander, halb), feder (außen je eine Feder)}
-fn zweibein(o) {
-  let l = o.l
-  let v = o.get("vor", 1)
-  let mat = o.mat
-  let r = o.get("r", 0.0062)
-  let weit = o.get("weit", 0.0210)
-  let t = []
-  let add = fn(m, mt, name) { t.push(teil(m, mt, "zweibein ${name}")) }
-  let ks = fn(x0, y0, z0, x1, y1, z1) { return v > 0 ? kiste(x0, y0, z0, x1, y1, z1) : kiste(x0, y0, -z1, x1, y1, -z0) }
-  add(geom.merge(ks(-0.0088, -0.0085, -0.0060, 0.0088, 0.0045, 0.0140).bevel(0.0015, 1), walze_x(0.0030, -0.0108, 0.0108, 0, 0, 8)), mat, "joch")
-  let beine = []
-  let rasten = []
-  let fuesse = []
-  for s in [1, -1] {
-    let a = [s * 0.0062, -0.0045, v * 0.0080]
-    let e = [s * weit, -0.0045, v * l]
-    let bei = fn(k) { return [a[0] + (e[0] - a[0]) * k, a[1], a[2] + (e[2] - a[2]) * k] }
-    beine.push(wz.rohr_durch(r, [a, bei(0.60)], 10))
-    beine.push(wz.rohr_durch(r * 1.22, [bei(0.54), bei(0.64)], 10))
-    beine.push(wz.rohr_durch(r * 0.72, [bei(0.62), bei(0.97)], 10))
-    if o.get("feder", false) { beine.push(wz.rohr_durch(r * 0.40, [[a[0] + s * (r + 0.001), a[1] + 0.001, bei(0.08)[2]], [bei(0.40)[0] + s * (r + 0.001), a[1] + 0.001, bei(0.40)[2]]], 6)) }
-    // die Rasten des Auszugs: Ringe um das dünne Rohr
-    for i in 0..4 { rasten.push(wz.rohr_durch(r * 0.84, [bei(0.69 + i * 0.06), bei(0.69 + i * 0.06 + 0.010)], 10)) }
-    fuesse.push(wz.rohr_durch(r * 1.16, [bei(0.93), e], 10))
-  }
-  add(geom.merge(beine), mat, "beine")
-  add(geom.merge(rasten), "waffe_stahl", "rasten")
-  add(geom.merge(fuesse), "panzer_gummi", "fuesse")
-  return t
-}
 
 /// das Zielfernrohr auf seiner Montage: der Ursprung auf der Schiene (ihre Oberkante), alle z von dort aus
 ///   o  {a (die Achse über der Schiene), z0 (Okular), z1 (Objektiv), rohr, okular, objektiv (Halbmesser), glocke (so lang ist der weite Teil vorn),
@@ -125,29 +66,4 @@ fn zielfernrohr(o) {
     add(geom.merge(dreh([[OB - 0.0004, zz - 0.004], [OB + 0.0016, zz - 0.004], [OB + 0.0016, zz + 0.004], [OB - 0.0004, zz + 0.004]], c, 32), walze(OB * 0.98, 0.0, 0.0024, 0, 20).move(0, OB * 0.98, 0).rotate_x(14).move(0, c + OB + 0.0008, zz + 0.0022), walze_x(0.0022, -0.0050, 0.0050, c + OB + 0.0014, zz + 0.0030, 8)), "panzer_gummi", "deckel")
   }
   return t
-}
-
-/// die Wangenauflage w (Umriss [[z, y], ...]) auf zwei Stangen, die bis y in den Schaft reichen, bei zs; b breit
-fn wange(w, b, y, zs, mat) {
-  let oben = w[0][1]
-  for p in w { oben = math.min(oben, p[1]) }
-  return [teil(profil(w, b, 0.0022), mat, "waffe schaft wange"),
-    teil(geom.merge([walze(0.0036, 0.0, oben + 0.004 - y, 0, 10).rotate_x(-90).move(0, y, z) for z in zs]), "waffe_stahl", "waffe schaft stangen")]
-}
-
-/// das Polster an einem Schaft: bei z nach hinten d dick, von y0 bis y1, b breit, leicht gewölbt, mit Riefen quer
-fn polster(z, d, y0, y1, b) {
-  let h = y1 - y0
-  let n = int(h / 0.0125)
-  return [teil(profil([[z, y0], [z, y1], [z - d * 0.70, y1 + 0.0015], [z - d, y1 - h * 0.12], [z - d * 0.92, y0 + h * 0.55], [z - d, y0 + h * 0.10], [z - d * 0.70, y0 - 0.0015]], b, 0.0025), "panzer_gummi", "waffe schaft polster"),
-    teil(geom.merge([kiste(-b / 2 - 0.0006, y0 + (i + 0.8) * h / (n + 0.6) - 0.0012, z - d * 0.62, b / 2 + 0.0006, y0 + (i + 0.8) * h / (n + 0.6) + 0.0012, z - d * 0.18) for i in 0..n]), "panzer_dunkel", "waffe schaft polster riefen")]
-}
-
-/// eine Mündungsbremse von z0 bis z1 um (0, y): der Kragen, links und rechts n große Fenster, vorn der Rand
-fn bremse(r, z0, z1, y, n = 3) {
-  let l = z1 - z0
-  let s = l * 0.62 / n
-  let f = [flanke([ww.runde(z0 + l * 0.28 + i * s, y - r * 0.55, z0 + l * 0.28 + i * s + s * 0.62, y + r * 0.55, 0.0016, 2)], r - 0.0032, 0.0034, 0.0) for i in 0..n]
-  return [teil(dreh([[0, z0], [r * 0.86, z0], [r * 0.90, z0 + l * 0.05], [r * 0.90, z0 + l * 0.15], [r, z0 + l * 0.20], [r, z1 - 0.0020], [r * 0.88, z1], [0, z1]], y, 18), "waffe_stahl", "waffe muendungsbremse"),
-    teil(geom.merge(seiten(geom.merge(f)), dreh([[0, z1 - 0.0004], [r * 0.42, z1 - 0.0004], [r * 0.42, z1 + 0.0004], [0, z1 + 0.0004]], y, 12)), "panzer_dunkel", "waffe muendungsbremse fenster")]
 }

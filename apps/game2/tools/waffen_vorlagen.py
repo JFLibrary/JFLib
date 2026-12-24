@@ -28,8 +28,8 @@ CONTENT = ROOT / "apps/game2/content"
 LISTE = CONTENT / "vorlagen_waffen.txt"
 HIER = CONTENT / "vorlagen/waffen"
 ARTEN = ("farbe", "normal", "orm")
-# (what a picture may lose: seen beside the original at the distance of the eye, docs/GAME2.md)
-GUETE = {"farbe": 80, "normal": 70, "orm": 70}
+# (what a picture may lose: beside 80, 70, 70 no difference to see, a hand from the eye and three times enlarged, docs/GAME2.md)
+GUETE = {"farbe": 65, "normal": 50, "orm": 50}
 
 
 def zeilen():

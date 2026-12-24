@@ -1,8 +1,0 @@
-// (Munster) Die Hölzer und das Bakelit der Waffen des Spielers, über waffe_material.jfs hinaus: AKS-74U, PKM, MAG 58.
-let _defs = [
-  ["waffe_schichtholz", {texture: "oak", color: "#6e452a", tile: 0.11, wear: 0.10, seed: 541}],          // Schichtholz, rötlich lackiert: AKS-74U, PKM
-  ["waffe_nussbaum", {texture: "oak", color: "#553a26", tile: 0.13, wear: 0.10, seed: 542}],             // Nussbaum, geölt: MAG 58
-  ["waffe_bakelit", {texture: "paint", color: "#522f21", tile: 0.30, wear: 0.05, seed: 543}],            // die rotbraunen Magazine und Griffe
-]
-
-fn all() { for d in _defs { model.material(d[0], d[1]) } }

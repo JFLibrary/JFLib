@@ -95,27 +95,3 @@ fn rotpunkt_rohr(z0, y, a, r, l, gehaeuse, mat_fenster, blank, gruppe = "waffe")
   add(geom.merge(ww.dreh([[0, z0 + 0.0030], [r * 0.90, z0 + 0.0030], [r * 0.90, z0 + 0.0045], [0, z0 + 0.0045]], c, 20), ww.dreh([[0, z0 + l - 0.0045], [r * 0.90, z0 + l - 0.0045], [r * 0.90, z0 + l - 0.0030], [0, z0 + l - 0.0030]], c, 20)), mat_fenster, "fenster")
   return t
 }
-
-/// eine umgelegte Klappkimme (kimme) oder ein Klappkorn auf der Schiene (y ihre Oberkante), von z0 nach vorn l lang: wie ww.klappvisier
-fn klappvisier(z0, l, y, kimme) {
-  let t = []
-  let fuss = wf.rund([[-0.0090, y - 0.0032], [-0.0108, y - 0.0012], [-0.0108, y + 0.0026], [-0.0094, y + 0.0038], [0.0094, y + 0.0038], [0.0108, y + 0.0026], [0.0108, y - 0.0012], [0.0090, y - 0.0032]], 0.0)
-  t.push(wf.stab(fuss, z0, z0 + l, 0.0012, 0.0012, 1))
-  // die Ohren des Gelenks mit ihrer Welle, das umgelegte Blatt
-  let g = z0 + l * 0.16
-  t.push(seiten(wf.quer(wf.rund([[g - 0.0040, y + 0.0030], [g + 0.0044, y + 0.0030], [g + 0.0034, y + 0.0066, 0.0024], [g - 0.0030, y + 0.0066, 0.0024]], 0.0, 2), 0.0066, 0.0094, 0.0, 0.0006)))
-  t.push(ww.walze_x(0.0014, -0.0102, 0.0102, y + 0.0042, g, 8))
-  let blatt = wf.rund([[-0.0060, z0 + l * 0.10], [0.0060, z0 + l * 0.10], [0.0060, z0 + l * 0.62], [0.0044, z0 + l * 0.94], [-0.0044, z0 + l * 0.94], [-0.0060, z0 + l * 0.62]], 0.0014, 2)
-  t.push(wf.lage(blatt, y + 0.0032, y + 0.0062, 0.0, 0.0009, 1))
-  if kimme {
-    // die Lochblende liegt flach auf dem Blatt, rechts die Trommel für die Seite
-    t.push(geom.torus(0.0034, 0.0011, 12, 5).move(0, y + 0.0056, z0 + l * 0.72))
-    t.push(geom.merge([wf.kopf(0.0036, 0.0030, 0.0, 12).mirror("x").move(-0.0094, y + 0.0030, z0 + l * 0.48)] + [kiste(-0.0122, 0.0033, -0.0005, -0.0098, 0.0039, 0.0005).rotate_x(45.0 * i).move(0, y + 0.0030, z0 + l * 0.48) for i in 0..8]))
-  } else {
-    // das Korn liegt zwischen seinen Schutzbacken
-    t.push(seiten(wf.quer(wf.rund([[z0 + l * 0.40, y + 0.0058], [z0 + l * 0.94, y + 0.0058], [z0 + l * 0.90, y + 0.0078], [z0 + l * 0.50, y + 0.0078]], 0.0), 0.0026, 0.0046, 0.0004, 0.0004)))
-    t.push(ww.walze(0.0009, z0 + l * 0.44, z0 + l * 0.90, y + 0.0068, 8))
-  }
-  t.push(wf.kopf(0.0030, 0.0018, kimme ? 0.0010 : 0.0, 10).move(0.0100, y + 0.0004, z0 + l * 0.62))
-  return geom.merge(t)
-}
