@@ -1,100 +1,17 @@
-// (Munster) Die Panzerabwehr RPG-7W als Modell: ein schlankes dunkles Rohr, in der Mitte das Holz um das Rohr mit zwei Schellen, hinten der weitere Teil mit
-// dem Trichter, darunter zwei Griffe, oben Kimme und Korn, links das Zielfernrohr; vorn der dicke grüne Kegel des Geschosses.  WAFFE.md und
-// waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+// (Munster) Die Panzerfaust RPG-7W nach J4FFs Modell (vorlage.jfs, WAFFE.md).
 let pm = import("../fahrzeuge/panzer_material.jfs")
 let wm = import("waffe_material.jfs")
-let holz = import("holz_material.jfs")
 let bau = import("waffe_bau.jfs")
-let ww = import("waffe_werkzeug.jfs")
-let ar = import("ar_teile.jfs")
-let rt = import("../fahrzeuge/rohr_teile.jfs")
-let sch = import("schulter_teile.jfs")
+let vl = import("vorlage.jfs")
 let M = import("rpg_7w_masse.jfs")
 
 pm.all()
 wm.all()
-holz.all()
-rt.material()
 
-let teil = ww.teil
-let kiste = ww.kiste
-let GRUEN = "waffe_gruen"
-let KUNST = "waffe_kunststoff"
-let SCHWARZ = "waffe_schwarz"
-let STAHL = "waffe_stahl"
-let GUMMI = "panzer_gummi"
-let OPTIK = "panzer_optik"
-let DUNKEL = "panzer_dunkel"
-let HOLZ = "waffe_schichtholz"
-let A = M.MUENDUNG[1]             // die Achse des Rohrs
-let R = 0.0240                    // sein Halbmesser außen, innen
-let RI = 0.0205
-let RH = 0.0350                   // der des Holzes
+let T = vl.lade(M)
+let waffe = T.waffe
+let gelenk = T.gelenk
 
-/// das Rohr mit allem, was fest daran sitzt
-fn waffe() {
-  let t = sch.griff("waffe_bakelit", SCHWARZ, 0.0310)
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
-  // ---- das Rohr: vorn der Rand, hinten der weitere Teil und der Trichter
-  add(rt.mantel(R, RI, -0.4400, 0.2990, 28).move(0, A, 0), SCHWARZ, "rohr")
-  add(ww.dreh([[RI + 0.0012, 0.2700], [R + 0.0012, 0.2700], [R + 0.0036, 0.2740], [R + 0.0036, 0.2970], [R + 0.0020, 0.3000], [RI + 0.0012, 0.3000], [RI + 0.0012, 0.2700]], A, 28), SCHWARZ, "rand vorn")
-  add(ww.dreh([[RI, -0.5600], [0.0250, -0.5900], [0.0480, -0.6370], [0.0520, -0.6500], [0.0560, -0.6500], [0.0575, -0.6470], [0.0560, -0.6400], [0.0500, -0.6330], [0.0300, -0.5920], [0.0300, -0.5800], [0.0350, -0.5460], [0.0350, -0.4720], [0.0335, -0.4620], [R + 0.0008, -0.4100], [RI + 0.0010, -0.4100], [RI, -0.5600]], A, 30), SCHWARZ, "trichter")
-  add(geom.merge(rt.band(0.0350, -0.4900, -0.4800, 0.0016, 28), rt.band(0.0350, -0.5400, -0.5300, 0.0016, 28), rt.band(R, 0.2300, 0.2380, 0.0018, 28)).move(0, A, 0), SCHWARZ, "baender")
-  add(ww.dreh([[0, -0.5560], [RI + 0.0008, -0.5560], [RI + 0.0008, -0.5480], [0, -0.5480]], A, 20), DUNKEL, "hinten")
-  // ---- das Holz: zwei Schalen mit einer Fuge an jeder Seite, zwei Schellen, die Kanten rund
-  add(ww.dreh([[R - 0.0010, -0.3800], [0.0310, -0.3800], [0.0340, -0.3760], [RH, -0.3660], [RH + 0.0008, -0.2500], [RH, -0.1320], [0.0340, -0.1220], [0.0310, -0.1180], [R - 0.0010, -0.1180], [R - 0.0010, -0.3800]], A, 30), HOLZ, "holz")
-  add(ww.seiten(kiste(RH - 0.0010, A - 0.0009, -0.3560, RH + 0.0012, A + 0.0009, -0.1420)), DUNKEL, "holz fuge")
-  add(geom.merge(rt.schelle(RH, -0.1400, -0.1280, 0.0030, 90.0), rt.schelle(RH, -0.3700, -0.3580, 0.0030, 90.0)).move(0, A, 0), STAHL, "holz schellen")
-  // ---- der Kasten des Abzugs, der hintere Griff
-  add(ww.profil([[-0.0560, 0.0240], [-0.0560, 0.0420], [0.0900, 0.0420], [0.0900, 0.0200], [0.0800, 0.0030], [0.0720, 0.0000], [-0.0420, 0.0000], [-0.0500, 0.0060]], 0.0340, 0.0034), SCHWARZ, "kasten")
-  add(geom.merge(rt.schelle(R, -0.0520, -0.0400, 0.0032, 0.0), rt.schelle(R, 0.0740, 0.0860, 0.0032, 0.0)).move(0, A, 0), SCHWARZ, "schellen")
-  add(geom.merge([ww.bolzen(0.0034, 0.0340, p[1], p[0], 0.0012) for p in [[-0.0400, 0.0160], [0.0060, 0.0280], [0.0660, 0.0140], [0.0760, 0.0320]]]), STAHL, "bolzen")
-  add(geom.merge(ww.flanke([[[-0.0520, 0.0200], [-0.0520, 0.0340], [-0.0640, 0.0400], [-0.0700, 0.0370], [-0.0640, 0.0260]]], -0.0045, 0.0090, 0.0014), ww.walze_x(0.0050, -0.0195, 0.0195, 0.0130, -0.0200, 12)), STAHL, "spannhebel")
-  add(ww.griff([[-0.1500, 0.0320], [-0.1470, 0.0080], [-0.1540, -0.0060], [-0.1530, -0.0220], [-0.1600, -0.0600], [-0.1650, -0.0660], [-0.1910, -0.0640], [-0.1950, -0.0560], [-0.1860, -0.0140], [-0.1850, 0.0100], [-0.1920, 0.0320]], 0.0300, 0.0060), "waffe_bakelit", "griff hinten")
-  add(geom.merge(ww.profil([[-0.1420, 0.0260], [-0.1420, 0.0350], [-0.2000, 0.0350], [-0.2000, 0.0260], [-0.1940, 0.0220], [-0.1480, 0.0220]], 0.0330, 0.0022), ww.profil([[-0.1590, -0.0600], [-0.1630, -0.0700], [-0.1930, -0.0680], [-0.1960, -0.0580]], 0.0314, 0.0020)), SCHWARZ, "griff hinten fuss")
-  // ---- Kimme und Korn auf dem Rohr, die Schiene des Zielfernrohrs links
-  let o = A + R
-  add(geom.merge(kiste(-0.0110, o - 0.0040, 0.0100, 0.0110, o + 0.0070, 0.0480).bevel(0.0020, 1), ww.walze_x(0.0040, -0.0130, 0.0130, o + 0.0060, 0.0180, 12), geom.region([[[-0.0095, 0.0], [0.0095, 0.0], [0.0095, 0.0360], [0.0030, 0.0360], [0.0018, 0.0320], [-0.0018, 0.0320], [-0.0030, 0.0360], [-0.0095, 0.0360]]], 0.0030, {bevel: 0.0006}).move(0, o + 0.0050, 0.0165)), STAHL, "kimme")
-  add(geom.merge(kiste(-0.0090, o - 0.0040, 0.1900, 0.0090, o + 0.0070, 0.2160).bevel(0.0020, 1), ww.walze_x(0.0036, -0.0110, 0.0110, o + 0.0060, 0.2030, 12), kiste(-0.0045, o + 0.0050, 0.2000, 0.0045, o + 0.0220, 0.2060).bevel(0.0010, 1), ww.walze(0.0013, 0.0, 0.0200, 0.0, 8).rotate_x(-90).move(0, o + 0.0210, 0.2030)), STAHL, "korn")
-  add(geom.merge(kiste(0.0200, A - 0.0140, -0.0340, 0.0300, A + 0.0140, 0.0560).bevel(0.0020, 1), kiste(0.0200, A - 0.0080, -0.0300, 0.0330, A + 0.0080, 0.0520).bevel(0.0014, 1)), SCHWARZ, "schiene")
-  // ---- rechts die Ösen und der Riemen
-  add(geom.merge(rt.oese(R, 0.2340, -90.0), rt.oese(R + 0.0010, -0.4000, -90.0)).move(0, A, 0), STAHL, "oesen")
-  add(rt.riemen(R, 0.2340, -0.4000, -90.0, 0.0360, 0.022, 16).move(0, A, 0), "waffe_band", "riemen")
-  return t
-}
-
-/// das Geschoss: der Ursprung vorn am Rohr auf der Achse; davor der dicke Kegel mit der Spitze, dahinter der schlanke Teil im Rohr mit angelegten Flügeln
-fn geschoss() {
-  let f = [kiste(-0.0010, 0.0070, -0.3700, 0.0010, 0.0170, -0.2600).bevel(0.0004, 1).rotate_z(45.0 + 90.0 * i) for i in 0..4]
-  return [teil(ww.dreh([[0, 0.0560], [0.0190, 0.0560], [0.0205, 0.0620], [0.0410, 0.1320], [0.0425, 0.1420], [0.0425, 0.1560], [0.0410, 0.1640], [0.0290, 0.2400], [0.0170, 0.3120], [0.0130, 0.3240], [0, 0.3240]], 0.0, 30), GRUEN, "geschoss kopf"),
-    teil(geom.merge(rt.band(0.0425, 0.1450, 0.1530, 0.0010, 30), rt.band(0.0190, 0.0360, 0.0480, 0.0014, 22), rt.band(0.0190, -0.0300, -0.0200, 0.0010, 22), rt.band(0.0190, -0.2300, -0.2200, 0.0010, 22)), SCHWARZ, "geschoss ringe"),
-    teil(ww.dreh([[0, 0.3200], [0.0118, 0.3200], [0.0118, 0.3380], [0.0084, 0.3500], [0.0070, 0.3590], [0, 0.3600]], 0.0, 18), "waffe_messing", "geschoss spitze"),
-    teil(ww.dreh([[0, -0.2600], [0.0150, -0.2600], [0.0190, -0.2520], [0.0190, 0.0600], [0, 0.0600]], 0.0, 22), GRUEN, "geschoss rumpf"),
-    teil(geom.merge([ww.dreh([[0, -0.3900], [0.0110, -0.3900], [0.0130, -0.3860], [0.0130, -0.3720], [0.0075, -0.3680], [0.0075, -0.2560], [0, -0.2560]], 0.0, 14)] + f), STAHL, "geschoss schaft")]
-}
-
-/// das Zielfernrohr: der Ursprung an der Schiene; der Fuß mit dem Klemmhebel, der Arm, das kantige Gehäuse, hinten das Okular, vorn das Objektiv
-fn visier() {
-  let g = M.GELENKE[1].ort
-  let c = [M.VISIERE[0].auge[0] - g[0], M.VISIERE[0].auge[1] - g[1]]
-  let z = fn(w) { return w - g[2] }
-  let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "visier ${name}")) }
-  add(geom.merge(kiste(-0.0014, -0.0180, z(-0.0240), 0.0090, 0.0200, z(0.0460)).bevel(0.0020, 1), geom.region([[[0.0040, 0.0040], [0.0080, 0.0020], [c[0] + 0.0060, c[1] - 0.0200], [c[0] + 0.0060, c[1] - 0.0120], [c[0] - 0.0140, c[1] - 0.0120], [0.0040, 0.0180]]], 0.0440, {bevel: 0.0020}).move(0, 0, z(-0.0120))), SCHWARZ, "arm")
-  add(geom.merge(ww.walze_x(0.0060, 0.0080, 0.0130, -0.0080, z(0.0110), 14), ww.flanke([[[z(0.0080), -0.0120], [z(0.0080), -0.0040], [z(-0.0160), -0.0050], [z(-0.0200), -0.0080], [z(-0.0160), -0.0110]]], 0.0120, 0.0036, 0.0010)), STAHL, "klemmhebel")
-  add(ww.laengs([[c[0] + p[0], c[1] - 0.0020 + p[1]] for p in rt.achteck(0.0190, 0.0100)], z(-0.0420), z(0.0420), 0.0030), SCHWARZ, "gehaeuse")
-  add(geom.merge(ww.dreh([[0, z(-0.0760)], [0.0140, z(-0.0760)], [0.0150, z(-0.0740)], [0.0160, z(-0.0400)], [0, z(-0.0400)]], c[1], 20, c[0]), ww.walze(0.0090, 0.0, 0.0120, 0.0, 14).rotate_x(-90).move(c[0], c[1] + 0.0160, z(0.0080)), ww.walze_x(0.0090, c[0] + 0.0180, c[0] + 0.0290, c[1] - 0.0020, z(0.0080), 14)), SCHWARZ, "tuerme")
-  let ob = sch.objektiv(c[0], c[1], z(0.0380), z(0.0800), 0.0165)
-  let ok = sch.okular(c[0], c[1], z(-0.1080), 0.0200, 0.0360)
-  add(ob[0], SCHWARZ, "objektiv")
-  add(ok[0], GUMMI, "muschel")
-  add(geom.merge(ob[1], ok[1]), OPTIK, "linsen")
-  return t
-}
-
-let G = {geschoss: geschoss, visier: visier}
-fn gelenk(n) { return n == "abzug" ? ar.abzug({k: 1.0}) : G[n]() }
-
-bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.bauen(M, T)
 bau.kameras(M)
-bau.budget(14000)
+bau.budget(60000)

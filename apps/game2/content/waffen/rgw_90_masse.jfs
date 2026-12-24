@@ -4,7 +4,7 @@
 let NAME = "RGW 90"
 let ART = "Panzerabwehr"
 let KALIBER = "90 mm (Gefechtskopf)"
-let LAENGE = 0.90
+let LAENGE = 0.903
 let MASSE = 8.9                   // kg, mit Geschoss
 let MAGAZIN = 1
 let FEUER = ["sicher", "einzel"]
@@ -18,21 +18,25 @@ let REICHWEITE = 500
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 14
-let HAND_L = [0.0, -0.060, 0.160] // am Vordergriff, ausgeklappt
-let SCHULTER = [0.0, 0.022, -0.225] // die Schulterstütze unter dem Rohr
-let MUENDUNG = [0.0, 0.102, 0.390]  // vorn am Rohr auf seiner Achse
-let RUECKSTRAHL = [0.0, 0.102, -0.510] // hinten am Rohr: dort tritt die Gegenmasse aus
-let AUSWURF = [0.0, 0.102, -0.060]  // das leere Rohr fällt nach dem Abnehmen
+let HAND_L = [0.0, -0.045, 0.15] // am Vordergriff, ausgeklappt
+let SCHULTER = [0.0, 0.043, -0.3] // die Schulterstütze unter dem Rohr
+let MUENDUNG = [0.0, 0.096, 0.276]  // vorn am Rohr auf seiner Achse
+let RUECKSTRAHL = [0.0, 0.096, -0.627] // hinten am Rohr: dort tritt die Gegenmasse aus
+let AUSWURF = [0.0, 0.096, -0.06]  // das leere Rohr fällt nach dem Abnehmen
 let AUSWURF_RICHTUNG = [0.0, -1.0, 0.0]
 // (11 cm neben der Achse: der Helm des Schützen geht am Rohr vorbei; marken: die Entfernungsstriche im Absehen)
-let VISIERE = [{name: "Visier", auge: [0.110, 0.126, -0.130], ziel: [0.110, 0.126, 0.080], vergroesserung: 2.5, marken: [100, 200, 300, 400, 500]}]
-let HALTEN = [-0.150, -0.190, 0.250]
+let VISIERE = [{name: "Visier", auge: [0.0460, 0.2080, -0.195], ziel: [0.0460, 0.2080, 0.110], vergroesserung: 2.5, marken: [100, 200, 300, 400, 500]}]
+let HALTEN = [-0.150, -0.190, 0.360]
+
+let VORLAGE = {datei: "rgw_90", summe: "f07b2742159b54f2", ort: [0.0, 0.096, 0.03],
+  // (Visier und Batterie sind aus Stücken mit etwas Luft)
+  schwebt: ["visier *", "batterie *"]}
 
 // ---- was sich bewegt (WAFFE.md); das Geschoss hängt am Rohr
 let GELENKE = [
-  {name: "rohr", an: "waffe", ort: [0.0, 0.102, 0.000], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2},
-  {name: "geschoss", an: "rohr", ort: [0.0, 0.0, 0.330], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.040, tempo: 0.2, tief: 0.003},
-  {name: "visier", an: "waffe", ort: [0.030, 0.050, 0.010], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, tempo: 180},
-  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.030], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
-  {name: "vordergriff", an: "waffe", ort: [0.0, -0.006, 0.160], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 180},
+  {name: "rohr", an: "waffe", ort: [0.0, 0.096, 0.03], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2, tief: 0.05, teile: ["rohr", "lauf", "aufgeklappt_klappe_vorn"]},
+  {name: "geschoss", an: "rohr", ort: [0.0, 0.0, 0.196], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.040, tempo: 0.2, tief: 0.06},
+  {name: "visier", an: "waffe", ort: [0.046, 0.162, 0.03], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.050, tempo: 180, tief: 0.03},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.01, 0.03], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.022},
+  {name: "vordergriff", an: "waffe", ort: [0.0, 0.028, 0.142], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 180, tief: 0.03},
 ]
