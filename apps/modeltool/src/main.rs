@@ -6,7 +6,9 @@
 //        iso.png and DIR/sheet.png (the four in one); DIR defaults to FILE without .jfs plus ".out".  An unchanged
 //        script with the same parameters and modules is not built again (the report's key; --force builds anyway).
 //        Exit code 0: built and every check passed; 1: the script failed; 3: built, but a check failed; 2: usage.
+//        --gemeinsam: the glTF's materials take their normals and their roughness from a few pictures all models share (gemeinsam.rs)
 //   modeltool --report FILE.jfs [--param ...]    only the report, to stdout (no files, no pictures)
+//   modeltool FILE.jfs --werkstoffe [--gemeinsam]   the materials with the generator's keys of their textures, to stdout
 //   modeltool --api                              the script's functions with their parameters
 //   modeltool --check [--quick] | --test NAME    lib/geom against independent references, the examples' reports
 //                                                (tests/*.uis); groups: prims ops normals checks poly gltf script examples
@@ -162,6 +164,8 @@ mod selftest_pflaster;
 mod selftest_ferne;
 #[cfg(not(target_arch = "wasm32"))]
 mod selftest_vorrat;
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_gemeinsam;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;
@@ -174,6 +178,9 @@ mod stufenmass;
 // (GAME2 before wave 5, S32) what stands around a mesh of a cell: surfaces in one plane, levels that change who is in front
 #[cfg(not(target_arch = "wasm32"))]
 mod umgebung;
+// (L3, B1) vehicles share the relief and the roughness of their surfaces (--gemeinsam)
+#[cfg(not(target_arch = "wasm32"))]
+mod gemeinsam;
 mod texgen;
 // (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
 mod texgen_pflanzen;
@@ -233,6 +240,8 @@ pub struct Options {
     pub motion: bool,
     pub motion_rules: motion::Rules,
     pub poses: Vec<String>,
+    /// (L3, B1) --gemeinsam: the glTF's materials share their relief and their roughness (gemeinsam.rs)
+    pub gemeinsam: bool,
 }
 
 fn usage() -> i32 {
@@ -338,6 +347,9 @@ fn cached(dir: &str, src: &str, params: &[(String, String)], o: &Options) -> Opt
     let limits = agent_core::json::Limits { bytes: big, depth: 32, values: big, string_bytes: big, members: big };
     let v = agent_core::json::parse_with_limits(&text, limits).ok()?;
     let key = v.get("key")?.as_str()?;
+    if v.get("gemeinsam").is_some() != o.gemeinsam {
+        return None;
+    }
     // the modules as they are now
     let mut imports = Vec::new();
     for i in v.get("imports")?.as_array()? {
@@ -406,7 +418,7 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
     let motion = (o.motion || r.model.motion.expect.is_some()).then(|| motionrun::check(&r.model, &o.rules, &o.motion_rules, &o.poses));
     let te = plat::time_us();
     let mut cache = texgen::TexCache::new();
-    let glb = glb_of(&r.model, &mut cache, o.tex);
+    let glb = glb_of(&r.model, &mut cache, o.tex, o.gemeinsam);
     let export_us = plat::time_us().saturating_sub(te);
     match &glb {
         Ok(b) => {
@@ -456,6 +468,9 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
     }
     if let Some(m) = &motion {
         rep = motionrun::into_report(rep, &r.model, m);
+    }
+    if let (true, J::Obj(f)) = (o.gemeinsam, &mut rep) {
+        f.push((String::from("gemeinsam"), J::Bool(true)));
     }
     if !plat::write_file(&format!("{dir}report.json"), json::write(&rep).as_bytes()) {
         err(&format!("modeltool: kann {}report.json nicht schreiben\n", dir));
@@ -522,12 +537,12 @@ fn extras(_: &host::Model, _: &str, _: &Options, _: &mut texgen::TexCache) {}
 
 /// the model's glTF: with textures, skins and the pose (export_rich.rs) when it has any, else lib/gltf's writer
 #[cfg(not(target_arch = "wasm32"))]
-fn glb_of(model: &host::Model, cache: &mut texgen::TexCache, tex: usize) -> Result<Vec<u8>, String> {
-    if export_rich::needed(model) { export_rich::glb(model, cache, tex) } else { export::glb(model) }
+fn glb_of(model: &host::Model, cache: &mut texgen::TexCache, tex: usize, gemeinsam: bool) -> Result<Vec<u8>, String> {
+    if export_rich::needed(model) { export_rich::glb_mit(model, cache, tex, gemeinsam) } else { export::glb(model) }
 }
 
 #[cfg(target_arch = "wasm32")]
-fn glb_of(model: &host::Model, _: &mut texgen::TexCache, _: usize) -> Result<Vec<u8>, String> {
+fn glb_of(model: &host::Model, _: &mut texgen::TexCache, _: usize, _: bool) -> Result<Vec<u8>, String> {
     export::glb(model)
 }
 
@@ -689,7 +704,7 @@ fn run_main() -> i32 {
             return 2;
         }
     };
-    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") || beauty || fit_on || motion_on, beauty, cameras_only: has("--cameras"), tex, fit: fit_on, rules, motion: motion_on, motion_rules, poses: motionrun::filter(&args) };
+    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") || beauty || fit_on || motion_on, gemeinsam: has("--gemeinsam"), beauty, cameras_only: has("--cameras"), tex, fit: fit_on, rules, motion: motion_on, motion_rules, poses: motionrun::filter(&args) };
     if let Some(dir) = value("--examples") {
         let dir = format!("{}/", dir.trim_end_matches(['/', '\\']));
         let mut worst = 0;
@@ -740,7 +755,7 @@ fn run_main() -> i32 {
             continue;
         }
         if a.starts_with("--") {
-            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty" | "--beauty" | "--cameras" | "--pruefen" | "--bewegung") {
+            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty" | "--beauty" | "--cameras" | "--pruefen" | "--bewegung" | "--werkstoffe" | "--gemeinsam") {
                 err(&format!("modeltool: unbekannte Option {}\n", a));
                 return 2;
             }
@@ -787,6 +802,20 @@ fn run_main() -> i32 {
     if has("--bench") {
         let runs = value("--runs").and_then(|v| v.parse::<usize>().ok()).unwrap_or(5).clamp(1, 1000);
         return bench::run(&file, &src, &params, runs, &mut loader);
+    }
+    // (L3, B1) the materials with the generator's keys of their textures (gemeinsam.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--werkstoffe") {
+        let r = run::run_script(&file, &src, &params, &mut loader);
+        if !r.ok() {
+            let sources = sources_of(&r, &src);
+            for p in &r.problems {
+                err(&run::format_problem(p, &sources));
+            }
+            return 1;
+        }
+        out(&gemeinsam::liste(&r.model, o.gemeinsam));
+        return 0;
     }
     if has("--report") {
         let r = run::run_script(&file, &src, &params, &mut loader);

@@ -65,11 +65,19 @@ pub struct TexSpec {
     pub roughness: Option<f64>,
     /// elements per tile where the kind counts them (bricks per row, rows, boards, tiles); 0: the kind's own
     pub count: u32,
+    /// (L3, B1) the seed of what the relief and the roughness show, where many materials share those (gemeinsam.rs); the rest of the
+    /// colour (a camouflage's patches, dirt on cloth, soot) keeps `seed`.  None: one seed for all of it
+    pub korn: Option<u64>,
 }
 
 impl TexSpec {
     pub fn new(kind: &str) -> TexSpec {
-        TexSpec { kind: String::from(kind), color: None, color2: None, seed: 1, wear: 0.4, tile: [default_tile(kind); 2], relief: 1.0, roughness: None, count: 0 }
+        TexSpec { kind: String::from(kind), color: None, color2: None, seed: 1, wear: 0.4, tile: [default_tile(kind); 2], relief: 1.0, roughness: None, count: 0, korn: None }
+    }
+
+    /// (L3, B1) the seed of what the relief and the roughness show
+    pub(crate) fn korn(&self) -> u64 {
+        self.korn.unwrap_or(self.seed)
     }
 
     /// a key for caches and file names: every field (the browser's build writes no maps)
@@ -77,7 +85,7 @@ impl TexSpec {
     pub fn key(&self) -> String {
         let c = |o: Option<[f64; 3]>| o.map_or(String::from("-"), |c| alloc::format!("{:016x}{:016x}{:016x}", c[0].to_bits(), c[1].to_bits(), c[2].to_bits()));
         alloc::format!(
-            "tex1 {} {} {} {} {:016x} {:016x}{:016x} {:016x} {} {}",
+            "tex1 {} {} {} {} {:016x} {:016x}{:016x} {:016x} {} {}{}",
             self.kind,
             c(self.color),
             c(self.color2),
@@ -87,7 +95,8 @@ impl TexSpec {
             self.tile[1].to_bits(),
             self.relief.to_bits(),
             self.roughness.map_or(String::from("-"), |r| alloc::format!("{:016x}", r.to_bits())),
-            self.count
+            self.count,
+            self.korn.map_or(String::new(), |s| alloc::format!(" {s}"))
         )
     }
 
@@ -95,7 +104,7 @@ impl TexSpec {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn parse(key: &str) -> Option<TexSpec> {
         let w: Vec<&str> = key.split(' ').collect();
-        if w.len() != 10 || w[0] != "tex1" {
+        if !(10..=11).contains(&w.len()) || w[0] != "tex1" {
             return None;
         }
         let f = |s: &str| u64::from_str_radix(s, 16).ok().map(f64::from_bits);
@@ -119,6 +128,10 @@ impl TexSpec {
             relief: f(w[7])?,
             roughness: if w[8] == "-" { None } else { Some(f(w[8])?) },
             count: w[9].parse().ok()?,
+            korn: match w.get(10) {
+                Some(k) => Some(k.parse().ok()?),
+                None => None,
+            },
         };
         (spec.key() == key).then_some(spec)
     }
@@ -348,12 +361,13 @@ fn brick(s: &TexSpec, u: f64, v: f64) -> Px {
 
 fn plaster(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
+    let korn = s.korn();
     let paint = s.color.unwrap_or([0.91, 0.86, 0.74]);
     let lime = s.color2.unwrap_or(tint(paint, 1.06, 0.45, 0.0));
     // the paint: broad soft clouds of value and warmth, brush strokes along u, very little fine grain
-    let big = fbm(u, v, 2, 2, 3, seed);
+    let big = fbm(u, v, 2, 2, 3, korn);
     let mid = fbm(u, v, 5, 5, 2, seed ^ 41);
-    let strokes = fbm(u, v, 3, 14, 3, seed ^ 3);
+    let strokes = fbm(u, v, 3, 14, 3, korn ^ 3);
     let mut c = scale(paint, 0.94 + 0.09 * (big - 0.5) * 2.0 * 0.5 + 0.04 * (mid - 0.5) + 0.035 * (strokes - 0.5));
     c = tint(c, 1.0, 1.0 + 0.2 * (big - 0.5), 0.012 * (mid - 0.5));
     // weathering: soft grey-brown rain streaks (noise stretched along v), stronger where `wear`
@@ -361,31 +375,32 @@ fn plaster(s: &TexSpec, u: f64, v: f64) -> Px {
     let grime = smoothstep(0.55, 0.9, streak) * s.wear * smoothstep(0.35, 0.7, big);
     c = mix(c, tint(paint, 0.78, 0.55, 0.01), grime * 0.35);
     // a few places where the paint has flaked off: the lime beneath, lighter and rougher, a soft darker rim
-    let chipn = fbm(u, v, 6, 6, 3, seed ^ 29);
+    let chipn = fbm(u, v, 6, 6, 3, korn ^ 29);
     let edge = 0.86 - 0.05 * s.wear;
     let chip = smoothstep(edge, edge + 0.02, chipn);
     let rim = smoothstep(edge - 0.03, edge, chipn) * (1.0 - chip);
     c = mix(c, scale(c, 0.93), rim * 0.4);
     let under = mix(tint(paint, 1.06, 0.55, 0.0), lime, 0.5);
     c = mix(c, under, chip * 0.85);
-    let fine = fbm(u, v, 48, 48, 2, seed ^ 31);
+    let fine = fbm(u, v, 48, 48, 2, korn ^ 31);
     let h = 0.5 + 0.18 * (big - 0.5) + 0.12 * (fine - 0.5) + 0.12 * (strokes - 0.5) - 0.1 * chip;
     Px { c, h, r: 0.9 + 0.05 * chip, m: 0.0, a: 1.0 }
 }
 
 fn oak(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
+    let korn = s.korn();
     let base = s.color.unwrap_or([0.36, 0.25, 0.16]);
     // growth rings as long streaks along u: many across the width, gently wavering, each its own shade
-    let warp = fbm(u, v, 2, 3, 3, seed) - 0.5;
+    let warp = fbm(u, v, 2, 3, 3, korn) - 0.5;
     let rings = 26.0;
-    let t = v * rings + 1.6 * warp + 0.35 * (fbm(u, v, 6, 3, 2, seed ^ 3) - 0.5);
+    let t = v * rings + 1.6 * warp + 0.35 * (fbm(u, v, 6, 3, 2, korn ^ 3) - 0.5);
     let ri = floor(t);
     let ring = t - ri;
     let late = smoothstep(0.6, 0.9, ring) * (1.0 - smoothstep(0.9, 1.0, ring));
     let shade = rnd(wrap(ri as i64, 26), 0, seed ^ 8);
     // fibres: fine noise stretched along u
-    let fib = vnoise(u * 6.0, v * 320.0, 6, 320, seed ^ 5);
+    let fib = vnoise(u * 6.0, v * 320.0, 6, 320, korn ^ 5);
     let fib2 = vnoise(u * 12.0, v * 640.0, 12, 640, seed ^ 6);
     let mut c = scale(base, 1.04 + 0.1 * (shade - 0.5) - 0.18 * late + 0.08 * (fib - 0.5) + 0.05 * (fib2 - 0.5));
     // large soft patches: a painted beam is never one value
@@ -394,8 +409,8 @@ fn oak(s: &TexSpec, u: f64, v: f64) -> Px {
     // age: silvery grey where weathered, dark checks (cracks) along the grain
     let grey = smoothstep(0.55, 0.85, fbm(u, v, 3, 3, 3, seed ^ 9)) * s.wear;
     c = mix(c, tint(base, 1.25, 0.25, 0.0), grey * 0.3);
-    let crack_line = vnoise(u * 3.0, v * 36.0, 3, 36, seed ^ 13);
-    let crack = smoothstep(0.93, 0.975, crack_line) * smoothstep(0.35, 0.65, vnoise(u * 5.0, v * 5.0, 5, 5, seed ^ 15)) * (0.4 + s.wear);
+    let crack_line = vnoise(u * 3.0, v * 36.0, 3, 36, korn ^ 13);
+    let crack = smoothstep(0.93, 0.975, crack_line) * smoothstep(0.35, 0.65, vnoise(u * 5.0, v * 5.0, 5, 5, korn ^ 15)) * (0.4 + s.wear);
     c = mix(c, scale(base, 0.22), clamp01(crack));
     let h = 0.55 - 0.12 * late + 0.08 * (fib - 0.5) - 0.7 * clamp01(crack);
     Px { c, h, r: 0.8 + 0.06 * late, m: 0.0, a: 1.0 }
@@ -666,7 +681,7 @@ fn slate(s: &TexSpec, u: f64, v: f64) -> Px {
 }
 
 fn cast_iron(s: &TexSpec, u: f64, v: f64) -> Px {
-    let seed = s.seed;
+    let seed = s.korn();
     let base = s.color.unwrap_or([0.12, 0.13, 0.13]);
     let blot = fbm(u, v, 4, 4, 3, seed);
     let pit = vnoise(u * 128.0, v * 128.0, 128, 128, seed ^ 1);
@@ -678,7 +693,7 @@ fn cast_iron(s: &TexSpec, u: f64, v: f64) -> Px {
 }
 
 fn brass(s: &TexSpec, u: f64, v: f64) -> Px {
-    let seed = s.seed;
+    let seed = s.korn();
     let base = s.color.unwrap_or([0.86, 0.66, 0.3]);
     let polish = fbm(u, v, 3, 3, 3, seed);
     let tarn = smoothstep(0.55, 0.8, fbm(u, v, 6, 6, 3, seed ^ 1)) * s.wear;
@@ -688,7 +703,7 @@ fn brass(s: &TexSpec, u: f64, v: f64) -> Px {
 }
 
 fn zinc(s: &TexSpec, u: f64, v: f64) -> Px {
-    let seed = s.seed;
+    let seed = s.korn();
     let base = s.color.unwrap_or([0.55, 0.57, 0.58]);
     let pat = fbm(u, v, 4, 4, 4, seed);
     let white = smoothstep(0.55, 0.8, fbm(u, v, 8, 3, 3, seed ^ 1)) * s.wear;
@@ -720,7 +735,7 @@ fn rubber(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let base = s.color.unwrap_or([0.11, 0.11, 0.1]);
     // a tread of ribs across u (the tyre's run)
-    let rib = vnoise(u * 40.0, v * 2.0, 40, 2, seed);
+    let rib = vnoise(u * 40.0, v * 2.0, 40, 2, s.korn());
     let t = u * 40.0 - floor(u * 40.0);
     let groove = smoothstep(0.0, 0.15, t.min(1.0 - t) * 2.0);
     let dust = fbm(u, v, 4, 4, 3, seed ^ 1);
@@ -767,8 +782,9 @@ fn linen(s: &TexSpec, u: f64, v: f64) -> Px {
     let threads = if s.count > 0 { s.count as i64 } else { 128 };
     let (wh, _) = weave(u, v, threads, false);
     // slubs: thicker spans of a thread
-    let slub_w = vnoise(u * threads as f64, v * 6.0, threads, 6, seed);
-    let slub_f = vnoise(u * 6.0, v * threads as f64, 6, threads, seed ^ 1);
+    let korn = s.korn();
+    let slub_w = vnoise(u * threads as f64, v * 6.0, threads, 6, korn);
+    let slub_f = vnoise(u * 6.0, v * threads as f64, 6, threads, korn ^ 1);
     let slub = smoothstep(0.8, 0.95, slub_w.max(slub_f));
     let blot = fbm(u, v, 3, 3, 3, seed ^ 2);
     let mut c = scale(base, 0.9 + 0.12 * wh - 0.06 * slub + 0.06 * (blot - 0.5));
@@ -778,7 +794,7 @@ fn linen(s: &TexSpec, u: f64, v: f64) -> Px {
 }
 
 fn leather(s: &TexSpec, u: f64, v: f64) -> Px {
-    let seed = s.seed;
+    let seed = s.korn();
     let base = s.color.unwrap_or([0.2, 0.12, 0.07]);
     let (f1, f2, _, _) = worley(u, v, 64, 0.9, seed);
     let grain = smoothstep(0.0, 0.25, f2 - f1);
@@ -813,7 +829,7 @@ fn hair(s: &TexSpec, u: f64, v: f64) -> Px {
 }
 
 fn paint(s: &TexSpec, u: f64, v: f64) -> Px {
-    let seed = s.seed;
+    let seed = s.korn();
     let base = s.color.unwrap_or([0.9, 0.9, 0.86]);
     let blot = fbm(u, v, 3, 3, 3, seed);
     let strokes = fbm(u, v, 4, 32, 3, seed ^ 1);

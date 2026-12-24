@@ -1,0 +1,4 @@
+#!args --test gemeinsam
+# (L3, B1) Materials that share their relief and their roughness (src/gemeinsam.rs, --gemeinsam): the shared pictures say what the
+# material's own would (slopes, roughness, occlusion), another colour asks for the same ones, a camouflage's patches stay where they were,
+# plants and masonry keep their own, and without the switch the glTF is the same bytes.
