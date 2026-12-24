@@ -857,34 +857,44 @@ LIEGT_W = _liegt_drehsinn()
 #   links   the left hand turned about the handguard (degrees)
 #   senken, seitlich, tief, vorn   holding: the muzzle down and to the left (degrees), the pad below the pocket and before it (m: the
 #           stock's toe comes back as the muzzle goes down)
+#   seit, hoch   holding a tube: its support beside its place on the shoulder (to the left) and above it (m)
 def parameter(name, haltung, zielt, zahm=0):
     rohr = name in ROHRE
     m = masse(name)
     # (the MG5's sight sits 30 cm before its pad: aiming, the body bends further over it, lying it turns further; its head and
     # the G28's turn further to the stock)
-    weit_vorn = name in ("mg5", "rpg_29", "m240b") and zielt
+    weit_vorn = name in ("mg5", "rpg_29", "m240b", "l7a2_gpmg") and zielt
     # (tubes with their sight far out beside them, or close to the helmet: lying, the head leans away from it, the body turns further)
+    # (the L7A2's butt plate stands above its line of sight: the eye closer to the sight, so that the ear is before the plate)
+    dicht = (-0.05, -0.09, -0.03, 0.0) if name == "l7a2_gpmg" else (0.05, 0.0, 0.14, 0.0)
     seitlich = name in ("panzerfaust_3", "rgw_90", "rpg_29", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm") and haltung == "liegen"
+    # (the Javelin's sight stands beside its tube, not above it: the head leans away from the tube standing too)
+    seitlich = seitlich or name == "fgm_148_javelin" and zielt
     p = [("dreh", 15.0, 0.0, 45.0, 0.003), ("links", 0.0, -45.0, 45.0, 0.0005)]
     p += [("ellbogen_r", 0.0, -60.0, 60.0, 0.0004), ("ellbogen_l", 0.0, -60.0, 60.0, 0.0004)]
+    # (a tube beside the head, lying: the body turned far to the side, so that its end passes the shoulder; the head drawn back and turned to the sight.
+    # The chest stays low: raised, the collar and the belly fold more than the motion check allows)
+    rohr_liegt = rohr and haltung == "liegen" and zielt
     if haltung == "liegen":
         # (lying, the chest does not turn about the vertical: the vest's cross-section between the spine's bones collapses (Linear Blend
         # Skinning, modeltool's motion check); the body turns as a whole instead)
         p[0] = ("dreh", 0.0, 0.0, 0.0, 0.0)
-        p += [("becken", 15.0, 0.0, 50.0 if weit_vorn else 40.0, 0.003), ("beugen", 9.0, 0.0, 18.0, 0.004)]
+        p += [("becken", 15.0, 0.0, 65.0 if rohr else 50.0 if weit_vorn else 40.0, 0.003), ("beugen", 3.0, 0.0, 5.5, 0.004) if rohr_liegt else ("beugen", 9.0, 0.0, 18.0, 0.004)]
         nick0 = 22.0
     else:
         # (standing the pelvis turns too when the spine's 45 degrees do not let the left hand reach: the legs go along)
         p += [("beugen", 4.0, 0.0, 22.0 if weit_vorn else 15.0, 0.006), ("becken", 0.0, 0.0, 15.0, 0.004 if haltung == "hocken" else 0.012)]
         nick0 = 0.0
     if zielt:
-        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -30.0 if seitlich else -20.0, 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 20.0 if name in ("mg5", "g28", "m240b", "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr") else 12.0, 0.01), ("vor", 10.0, 0.0, 20.0, 0.003),
-              ("hinten", -0.07, -0.22 if haltung == "liegen" else -0.085, -0.06, 0.0) if name in PISTOLEN else ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", 0.05, 0.0, 0.14, 0.0)]
+        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -30.0 if seitlich else -20.0, 20.0 if rohr_liegt else 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 28.0 if rohr_liegt else 25.0 if name == "fgm_148_javelin" else 20.0 if name in ("mg5", "g28", "m240b", "l7a2_gpmg", "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr") else 12.0, 0.01), ("vor", *((0.0, -35.0 if name == "rpg_29" else -20.0) if rohr_liegt else (10.0, 0.0)), 20.0, 0.003),
+              ("hinten", -0.07, -0.22 if haltung == "liegen" else -0.085, -0.06, 0.0) if name in PISTOLEN else ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", *dicht)]
     else:
         p += [("nick", nick0 + 4.0, nick0 - 5.0, nick0 + 12.0, 0.01), ("roll", -8.0, -25.0, 0.0, 0.004) if seitlich else ("roll", 0.0, 0.0, 0.0, 0.0)]
         if seitlich:
             p += [("gier", 6.0, 0.0, 25.0, 0.003)]
         if rohr:
+            # (beside its place on the shoulder and a little above it: a sling, a sight close to the tube beside the head)
+            p += [("seit", 0.0, -0.05, 0.03, 2000.0), ("hoch", 0.0, -0.005, 0.05, 1500.0)]
             # (the longest tube lying: its end behind stays off the back only if the muzzle may come down)
             p += [("senken", -10.0, -16.0, 5.0 if seitlich else -4.0, 0.0)]
         elif name in PISTOLEN:
@@ -936,7 +946,7 @@ def versuch(name, haltung, zielt, x, mehr=False, eng=0):
         o = auge - r_w @ m["auge"] + r_w @ np.array([0.0, 0.0, x["hinten"]])
     elif rohr:
         r_w = rot([1, 0, 0], x["senken"])
-        o = k["spine_03"] + w["spine_03"] @ (SCHULTER_OBEN - KOPF["spine_03"]) - r_w @ m["schulter"]
+        o = k["spine_03"] + w["spine_03"] @ (SCHULTER_OBEN + np.array([x["seit"], x["hoch"], 0.0]) - KOPF["spine_03"]) - r_w @ m["schulter"]
     elif name in PISTOLEN:
         r_w = rot([0, 1, 0], x["seitlich"]) @ rot([1, 0, 0], x["senken"])
         o = k["spine_03"] + w["spine_03"] @ (VORM_BAUCH + np.array([0.0, -x["tief"], x["vorn"]]) - KOPF["spine_03"])
@@ -1035,12 +1045,17 @@ def suchen(name, haltung, zielt, zahm=0, eng=0, anfang=None):
     # the eye near the sight or well behind it: the MG5's sits 30 cm before its pad)
     if haltung == "liegen":
         starts = [{"becken": 15.0, "beugen": 9.0, "hinten": 0.04}, {"becken": 30.0, "beugen": 15.0, "hinten": 0.13}]
+        if zielt and name in ROHRE:
+            starts = [{"becken": 48.0, "beugen": 4.0, "nick": 14.0, "vor": -15.0, "gier": 22.0, "roll": 5.0, "hinten": 0.01}, starts[0]]
     elif zielt:
         starts = [{"dreh": 20.0, "beugen": 8.0, "nick": 12.0, "hinten": 0.04}, {"dreh": 40.0, "beugen": 10.0, "nick": 10.0, "hinten": 0.13},
                   {"dreh": 35.0, "beugen": 12.0, "becken": 10.0, "nick": 17.0, "roll": 24.0, "gier": 10.0, "vor": 17.0, "hinten": 0.13},
                   {"dreh": 41.0, "beugen": 22.0, "becken": 6.0, "nick": 6.0, "roll": 25.0, "gier": 11.0, "vor": 18.0, "hinten": 0.13}]
     else:
         starts = [{"dreh": 10.0}, {"dreh": 35.0}]
+    if name == "fgm_148_javelin" and zielt and haltung != "liegen":
+        # (bowed and pushed forward over it: from the others it does not find there)
+        starts.append({"dreh": 3.0, "links": 20.0, "beugen": 10.0, "nick": 20.0, "roll": -20.0, "gier": 12.0, "vor": 18.0, "hinten": 0.05})
     if anfang:
         starts = [anfang]
     los = [p for p in ps if p[3] > p[2]]

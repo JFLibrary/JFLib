@@ -19,24 +19,25 @@ let REICHWEITE = 2500
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 14
 let HAND_L = [0.308, -0.045, 0.036] // am linken Griff unter dem Zielgerät
-let SCHULTER = [0.046, 0.101, -0.22] // das Polster unter dem Rohr liegt auf der rechten Schulter
-let MUENDUNG = [0.046, 0.202, 0.344]
-let RUECKSTRAHL = [0.046, 0.202, -0.789]
-let AUSWURF = [0.046, 0.202, -0.06] // das leere Rohr fällt nach dem Abnehmen
+let SCHULTER = [0.011, 0.081, -0.22] // das Polster unter dem Rohr liegt auf der rechten Schulter
+let MUENDUNG = [0.011, 0.182, 0.344]
+let RUECKSTRAHL = [0.011, 0.182, -0.789]
+let AUSWURF = [0.011, 0.182, -0.06] // das leere Rohr fällt nach dem Abnehmen
 let AUSWURF_RICHTUNG = [0.0, -1.0, 0.0]
 // durch das Okular des Zielgeräts (hoch über der Achse: der Helm geht über dem Rohr vorbei)
 let VISIERE = [{name: "Zielgerät", auge: [0.1640, 0.1500, -0.090], ziel: [0.1640, 0.1500, 0.250], vergroesserung: 4.0}]
 let HALTEN = [-0.300, -0.340, 0.300]
 
-let VORLAGE = {datei: "fgm_148_javelin", summe: "aed15f2f4c28ca70", ort: [0.046, 0.202, 0.036],
+let VORLAGE = {datei: "fgm_148_javelin", summe: "aed15f2f4c28ca70", ort: [0.046, 0.202, 0.036], gedreht: [{teil: "rohr", um: [0, 0, 0], achse: [0, 0, 1], grad: 0, weg: [-0.035, -0.02, 0]}, {teil: "lauf", um: [0, 0, 0], achse: [0, 0, 1], grad: 0, weg: [-0.035, -0.02, 0]}, {teil: "aufgeklappt_klappe_vorn", um: [0, 0, 0], achse: [0, 0, 1], grad: 0, weg: [-0.035, -0.02, 0]}, {teil: "rakete", um: [0, 0, 0], achse: [0, 0, 1], grad: 0, weg: [-0.035, -0.02, 0]}],
+  // (gedreht: das Rohr liegt 3,5 cm weiter rechts und 2 cm tiefer als dort, sonst steckt der Helm des Schützen darin oder es schwebt über der Schulter)
   // (das Zielgerät umgreift den rechten Griff und liegt am Rohr an)
-  erlaubt: [["waffe *", "visier *", 0.036], ["rohr *", "visier *", 0.008], ["abzug *", "visier *", 0.006]],
+  erlaubt: [["waffe *", "visier *", 0.036], ["rohr *", "visier *", 0.014], ["abzug *", "visier *", 0.006]],
   // (Visier und Batterie sind aus Stücken mit etwas Luft)
   schwebt: ["visier *", "batterie *"]}
 
 // ---- was sich bewegt (WAFFE.md); Flugkörper und Batterie hängen am Rohr; das Okular (visier) klappt nach unten an das Zielgerät
 let GELENKE = [
-  {name: "rohr", an: "waffe", ort: [0.046, 0.202, 0.004], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2, tief: 0.05, teile: ["rohr", "lauf", "aufgeklappt_klappe_vorn"]},
+  {name: "rohr", an: "waffe", ort: [0.011, 0.182, 0.004], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2, tief: 0.05, teile: ["rohr", "lauf", "aufgeklappt_klappe_vorn"]},
   {name: "rakete", an: "rohr", ort: [0.0, 0.0, -0.793], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.040, tempo: 0.5, tief: 0.06},
   {name: "batterie", an: "rohr", ort: [0.0, -0.0985, 0.266], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, tempo: 0.2, tief: 0.03, teile: []},
   {name: "visier", an: "waffe", ort: [0.134, 0.08, 0.064], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.050, tempo: 180, tief: 0.03, teile: ["visier", "visier_deckel"]},

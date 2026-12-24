@@ -18,7 +18,7 @@ let STREUUNG = 0.9                // mrad: so weit streut die Waffe selbst, eing
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 20
-let HAND_L = [0.0, 0.012, 0.3] // unter der Schale am Gasrohr, ein Stück vor dem Kasten: so geht der Unterarm an ihm vorbei
+let HAND_L = [0.0, -0.179, 0.186] // unter dem Gurtkasten: vor ihm käme der Unterarm dem Kasten in den Weg
 let SCHULTER = [0.0, 0.045, -0.3374]
 let MUENDUNG = [0.0, 0.059, 0.815]
 let AUSWURF = [0.018, 0.059, 0.13]

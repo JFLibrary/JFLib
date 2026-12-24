@@ -18,7 +18,7 @@ let REICHWEITE = 800
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 14
-let HAND_L = [0.0, 0.012, 0.2]  // vorn unter dem Griffstück
+let HAND_L = [0.0, -0.002, 0.2]  // vorn unter dem Griffstück
 let SCHULTER = [0.0, 0.008, -0.185] // die Schulterstütze unter dem Rohr
 let MUENDUNG = [0.0, 0.098, 0.423]  // vorn am Rohr auf seiner Achse
 let RUECKSTRAHL = [0.0, 0.098, -0.593] // hinten am Rohr
