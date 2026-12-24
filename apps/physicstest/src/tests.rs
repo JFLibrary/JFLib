@@ -1055,23 +1055,44 @@ fn world_tests(c: &mut Ctx) {
         // some rays round a place, its bodies looked up once: as many walks through the trees
         for (k, (near, at)) in places.iter_mut().enumerate() {
             let filter = if k % 2 == 0 { Filter::ALL } else { Filter::mask(0b11).excluding(ground) };
-            for step in 0..4 {
-                // (what stands still beside it changes its layer or its shape, another one is added)
-                let still: Vec<BodyId> = w.bodies().filter(|(_, b)| !b.is_moving() && b.shape.is_convex() && (b.iso.pos - *at).length() < 6.0).map(|(id, _)| id).collect();
-                if let Some(&id) = still.get(rng.below(still.len().max(1))) {
-                    if step == 1 {
-                        w.set_layers(id, 1 << rng.below(3));
-                    } else if step == 2 {
+            for step in 0..6 {
+                // (one thing happens beside it, and nothing else does: another body, a layer, a shape, a first move, one less)
+                let still: Vec<BodyId> = w.bodies().filter(|(_, b)| !b.is_moving() && b.shape.is_convex() && b.layers & filter.mask != 0 && (b.iso.pos - *at).length() < 1.8).map(|(id, _)| id).collect();
+                let one = still.get(rng.below(still.len().max(1))).copied();
+                let mut there = one.and_then(|id| w.body(id)).map(|b| b.iso.pos);
+                match (step, one) {
+                    (1, _) => {
+                        let iso = Iso::new(*at + rng.vec(-1.0, 1.0), rng.quat());
+                        let kind = rng.below(4);
+                        ids.push(w.add_with_layers(random_convex(&mut rng, kind, 0.8), iso, 1));
+                        there = Some(iso.pos);
+                    }
+                    (2, Some(id)) => {
+                        w.set_layers(id, if w.body(id).is_some_and(|b| b.layers == 4) { 1 } else { 4 });
+                    }
+                    (3, Some(id)) => {
                         let kind = rng.below(4);
                         w.set_shape(id, random_convex(&mut rng, kind, 1.5));
                     }
+                    (4, Some(id)) => {
+                        let iso = Iso::new(*at + rng.vec(-1.5, 1.5), rng.quat());
+                        w.set_iso(id, iso);
+                    }
+                    (5, Some(id)) => {
+                        w.remove(id);
+                        ids.retain(|x| *x != id);
+                    }
+                    _ => {}
                 }
                 let (looks, stamp) = (near.looks(), w.still_stamp());
                 near.look(&w, &Aabb::from_center(*at, Vec3::splat(2.0)), 1.0, &filter);
                 kept += u32::from(near.looks() == looks);
-                for _ in 0..12 {
+                for ray in 0..12 {
                     let o = *at + Vec3::new(rng.range(-2.0, 2.0), rng.range(-2.0, 2.0), rng.range(-2.0, 2.0));
-                    let d = Vec3::new(rng.range(-1.0, 1.0), rng.range(-1.0, 0.3), rng.range(-1.0, 1.0)) * rng.range(0.5, 3.0);
+                    let d = match there {
+                        Some(p) if ray < 6 => p - o,
+                        _ => Vec3::new(rng.range(-1.0, 1.0), rng.range(-1.0, 0.3), rng.range(-1.0, 1.0)) * rng.range(0.5, 3.0),
+                    };
                     let (a, b) = (near.ray_cast(&w, o, d, 1.0), w.ray_cast(o, d, 1.0, &filter));
                     c.check(a.map(|x| x.0) == b.map(|x| x.0) && same_ray(&a.map(|x| x.1), &b.map(|x| x.1)), || format!("round {} place {} step {}: near {:?}, through the trees {:?}", round, k, step, a, b));
                 }
