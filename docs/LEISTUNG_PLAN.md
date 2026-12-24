@@ -40,9 +40,11 @@ RTX 2070 SUPER (8 GB), Ryzen 9 5900X (12 Kerne), Bildschirm mit 165 Hz. Fast all
 
 | | gemessen |
 | --- | --- |
-| Grafikspeicher des Militärspiels mit Landstrich | 5,4 GB geladen, 6,1 GB beim Laden (zweite Landstrich-Runde); erste Fassung 5,8 und 7,6 GB |
-| … davon Texturen der Fahrzeuge und Dinge | 5 204 Dateien, 2,1 GB (Welt r5); in der letzten Messung 1,8 GB zugleich geladen |
-| … davon Netze | gemessen am 24.12. (J1), ohne Landstrich: 2,05 GB, davon **1,35 GB Wracks**, 0,54 GB heile Fahrzeuge, 0,26 GB leerer Platz; Dinge, Figuren, Boden zusammen 0,16 GB |
+| Grafikspeicher des Militärspiels mit Landstrich, geladen | **4,79 GB** (24.12. abends, mit B1 und B8), davor 6,65 GB (derselbe Stand ohne beide) |
+| … ohne Landstrich | **3,46 GB**, davor 5,30 GB; im Gefecht 3,56 statt 5,40 GB |
+| … privater Speicher des Prozesses mit Landstrich | 8,0 GB, davor 9,8 GB |
+| … davon Texturen | 1,75 GB mit Landstrich (heile Fahrzeuge 0,67, Wracks 0,28, Pflanzen 0,23, Bauten 0,18, leerer Platz 0,23); davor 2,72 GB |
+| … davon Netze | 1,39 GB in 1,77 GB Platz (Wracks 0,83, heile Fahrzeuge 0,33, Waffen und Figuren 0,14); davor 2,24 in 2,67 GB |
 | … Boden des ganzen Landes, 100 × 60 km | rund 0,13 GB, gleich wie groß das Land ist |
 | Gerbersheim auf der Grafikkarte | rund 2,0 GB: 0,97 Texturen, 0,45 bis 0,57 Netze, 0,45 Ziele und Schatten |
 | Ein Spielschritt (60 je Sekunde, also höchstens 16,7 ms), Übungsplatz, 129 Fahrzeuge | in Ruhe 1,8 ms, im Leopard 2,0, **im Gefecht 15,9** (bei voller Last des Rechners 2,5 / 4,0 / 19,5) |
@@ -251,3 +253,6 @@ Kanten und Schattierung um einzelne Stufen anders), **B1** ja (alle Fahrzeuge mi
   sieht. Nachgerechnet über alle Wracks mit einem zweiten Programm: sichtbare Kanten 1 691 → 634 m, kein Wrack schlechter als vorher. B14 fertig, B12 untersucht.
 - **24.12.2026** B8 fertig (Zweig `claude/l3-ecken`) und übernommen: Karte 5 314 → 4 447 MB in der Welt r5. Geprüft auf der RTX (Voll und Basis), im Browser, auf dem M2 und mit lavapipe. Neu gefunden:
   B15, F6. Nicht geprüft: ein echtes Fenster, fahrende Fahrzeuge, Intel und AMD.
+- **24.12.2026** Mit `claude/mil3` 230d60eb2 (fertiger Landstrich, Waffen) zusammengeführt. Neue Welt `build/game2-munster-gem3`: `ls3` mit den Fahrzeugen aus `gem1`, die 18 Autos des Landstrichs mit
+  `--gemeinsam` gebacken. Geprüft: `daten`, `heer`, `land`, `platz`, render3dtest `--test all`; neun Bilder vom Landstrich gegen das Programm davor, acht Byte für Byte gleich, im neunten einzelne
+  Punkte um höchstens 3 Stufen. Zum Ausprobieren in `build/spielen-leistung`.
