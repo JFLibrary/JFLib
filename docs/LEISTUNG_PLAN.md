@@ -65,7 +65,7 @@ abhängen. Die Skripte, aus denen alles entsteht, sind zusammen 18 MB.
 | --- | --- | --- |
 | Texturen der Fahrzeuge und Dinge | 1,8 bis 2,1 GB | höchstens 0,5 GB |
 | Militärspiel mit Landstrich auf der Grafikkarte | 5,4 GB, Spitze 6,1 | höchstens 3,5 GB, Spitze 4,5 |
-| ein Spielschritt im Gefecht | 15,9 ms (unter Last) | höchstens 5 ms, 99 % unter 8 ms |
+| ein Spielschritt im Gefecht | 15,9 ms (unter Last), seit C2 und C3 **3,5 ms, 99 % unter 4,5** | höchstens 5 ms, 99 % unter 8 ms: **erreicht** |
 | Übungsplatz und Dorf im Fenster, 165 Hz | 55 bis 67 / 33 bis 41 | 82 Bilder/s |
 | Tiefflug | 99 % unter 24 bis 40 ms, Hänger bis 155 | 99 % unter 16 ms, keiner über 33 |
 | Gerbersheim mit vierfachem Detail | 2,0 GB mit einfachem; wüchsen Texturen und Netze mit, wären es über 6 GB | höchstens 4 GB, 60 Bilder/s |
@@ -105,13 +105,16 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
-| C1 | **Finden, was an kämpfenden Fahrzeugen so teuer ist.** `Panzer::vor_schritt` 9,8 der 15,9 ms, das Denken der Besatzungen rund 3; in Ruhe zusammen 0,8 bis 1,0. Zeit nach Teilen (Zielen, Strahlen, Federn, Maschinengewehre, Suchen) | Grundlage | läuft |
-| C2 | Den teuren Teil beheben: nichts doppelt rechnen, billige Fragen vor teuren, Strahlen gegen weniger Dinge | der größte Teil des Ziels | wartet auf C1 |
-| C3 | **Geparkte Fahrzeuge ruhen**: ohne Besatzung, ohne Bewegung, ohne Treffer kein Schritt. Heute kosten sie in Ruhe die Hälfte des Schritts | 0,5 bis 0,9 ms je Schritt, immer | wartet auf C1 |
-| C4 | **Auf mehrere Kerne** (`plat::pool::parallel_for`): lesen (Strahlen, Sicht) nebeneinander, schreiben danach der Reihe nach; dieselben Summen mit 1, 2 und 12 Fäden, im Browser auch ohne | im Gefecht das Drei- bis Fünffache des Rests | wartet auf C2 |
-| C5 | Die Physik: 0,7 ms in Ruhe bei 142 wachen Körpern, 2,2 im Gefecht. Warum sind so viele wach, wenn alles steht? | 0,3 bis 1 ms | offen |
-| C6 | Das Denken der Besatzungen verteilen: nicht alle im selben Schritt; nur, wenn sich ihr Verhalten nicht ändert | gleichmäßiger | wartet auf C2 |
-| C7 | Dasselbe Maß in Gerbersheim (450 Leute, 30 Fahrzeuge) und im Landstrich (in der Stadt 2,9 bis 3,5 ms je Schritt) | Grundlage | offen |
+| C1 | Finden, was an kämpfenden Fahrzeugen so teuer ist: die Strahlen der Räder (2 612 je Schritt, jeder ging durch die 21 420 Baumstämme der Welt: 12,5 ms), die Wegsuche der Besatzungen (40 ms je Weg, die Ruckler von 40 bis 60 ms), die Physik (3,1 ms). Zielen und Schießen sind billig | Grundlage | **fertig** |
+| C2 | Behoben, Schritt für Schritt mit demselben Verlauf: Ein Fahrzeug sieht einmal nach, was um es steht (`physics::Nearby`), seine Strahlen fragen nur das; Wege mit einem Haufen; die Physik geht nur die beweglichen Körper durch; die Bäume des Landes nach dem Laden einmal ordentlich gebaut (`settle`); ob ein Rohr schießen darf, wird beim Abdrücken gefragt | Gefecht im Median 14,1 → 3,5 ms, 99 % 53 → 4,5 | **fertig** |
+| C3 | Geparkte Fahrzeuge schlafen in der Physik (`Simulation::hold`): 193 wache Körper in Ruhe → 54 | zu Fuß 2,1 bis 4,3 → 1,2 bis 1,7 ms | **fertig** |
+| C4 | Auf mehrere Kerne: Entwurf in JFLib-wip-archiv/l3/gefecht/bericht.md (Strahlen vorab auf Fäden, die Schleife bleibt der Reihe nach) | nach C2 höchstens noch 0,8 ms | zurückgestellt, bis ein schwacher Rechner es braucht |
+| C5 | Warum Körper wach sind, wenn alles steht: Das Halten weckte sie jeden Schritt | in C3 enthalten | **fertig** |
+| C6 | Das Denken der Besatzungen verteilen | seit C2 0,03 statt 3,9 ms, lohnt nicht mehr | erledigt |
+| C7 | Dasselbe Maß in Gerbersheim (450 Leute, 30 Fahrzeuge); im Landstrich gemessen: Gefecht 13,9 → 3,7 ms | Grundlage | offen für Gerbersheim |
+| C8 | **Leere Fahrzeuge ruhen auch im Gefecht.** Sobald gekämpft wird, gelten heute alle 127 leeren als besetzt und federn weiter. Sie stünden danach um höchstens einige Millimeter anders: neue Summen, zu sehen ist es nicht | 1 bis 1,5 ms im Gefecht | offen |
+| C9 | **26 abgestellte Luftfahrzeuge zittern** dauernd um 0,5 bis 2,7 mm auf ihren Federn und kommen nie zur Ruhe: ein Fehler, vermutlich eine zu harte oder zu wenig gedämpfte Feder. Neue Summen, zusammen mit C8 | wenig Zeit, aber ein ruhiger Platz | offen |
+| C10 | Boote am Fluss fragen das Wasser Stück für Stück ab (Boden und Wasser zusammen 0,3 ms) | 0,2 ms | offen, ohne Eile |
 
 ### D. Ein Bild vorbereiten (CPU)
 
@@ -175,7 +178,7 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 | | Was | Stand |
 | --- | --- | --- |
 | J1 | **Eine Bestandsliste der Grafikkarte**: je Art (Texturen, Netze, Wracks, Landstrich, Ziele, Pflanzen) die MB, in `game2 --speicher`, auch mit `--landstrich` | läuft (mit B1) |
-| J2 | **Zeit des Spielschritts nach Teilen** auf Dauer im Programm, aus, solange niemand misst | läuft (mit C1) |
+| J2 | **Zeit des Spielschritts nach Teilen**: `game2 --schritt [--nur fuss,leopard,gefecht] [--landstrich]`; `--summe` (eine Summe je Sekunde Gefecht, zum Vergleich zweier Programme), `--rast` (was nicht zur Ruhe kommt) | **fertig** |
 | J3 | Dieselben fünf Orte für jede Messung: Hof, Heide, Gefecht nach 40 s, Dorf im Landstrich, Tiefflug; dazu der Markt von Gerbersheim | offen |
 | J4 | Grenzen in der Testreihe: Speicher je Welt und Spielschritt im Gefecht dürfen nicht unbemerkt wachsen | wartet auf J1, J2 |
 | J5 | Einmal auf ruhigem Rechner messen (nichts anderes läuft) | wartet auf eine ruhige Stunde |
@@ -225,10 +228,12 @@ Damit nichts untergeht: jedes Stück der alten Listen und wo es jetzt steht.
 - Speicher: `game2 --speicher --uebungsplatz` (mit `--landstrich SAMEN`), die Zeile nach dem Laden und nach jedem Ort.
 - Zeichnen: `game2 --munster-bilder DIR --nur zeichnen`; die Stadt: `game2 --bench --bench-teil stadt --bench-detail`.
 - Bilder alt gegen neu: `game2 --munster-bilder DIR` (alle), `--ansichten` für die Stadt.
-- Spielschritt: das Maß aus J2; Rechner und Auslastung dazuschreiben.
+- Spielschritt: `game2 --schritt`, alt und neu abwechselnd; Rechner und Auslastung dazuschreiben. Dasselbe Spiel: `game2 --schritt --summe`, Zeile für Zeile gleich.
 - Eine Sache zurzeit auf der Grafikkarte: Zwei Spiele zugleich passen nicht in 8 GB. Vorher nachsehen, ob jemand spielt oder zeichnet.
 
 ## Verlauf
 
 - **24.12.2026** Plan geschrieben. Gemessen: der Spielschritt nach Teilen (Übungsplatz r4, Release, unter Last), die Texturen der Welt r5 nach Muster und Farbe. Die Uhren
   dafür waren ein Versuch und sind nicht im Programm (J2 macht sie richtig).
+- **24.12.2026** C1, C2, C3, C5 und J2 fertig (Zweig `claude/l3-gefecht`). Dieselben Summen wie vorher: Gefecht 90 s, Zuschauer 60 s, der ganze Platz 325 s, Windows und Linux;
+  die Summen der Stadt und der Physik unverändert. Neu gefunden: C8, C9, C10. C4 und C6 lohnen danach kaum noch.
