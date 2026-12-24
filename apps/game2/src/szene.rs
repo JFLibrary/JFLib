@@ -1584,6 +1584,7 @@ impl Szene {
             }
             (self.stats.textures_up, self.stats.cells_up, self.stats.triangles_up) = summe;
         }
+        crate::stoppuhr::runde("s.stadt");
         // the light of the time of day and the weather
         if g.zeit != Some((self.bild.zeit, self.bild.wetter)) {
             let mut l = licht(ort, self.bild.zeit, self.bild.wetter);
@@ -1622,6 +1623,7 @@ impl Szene {
             self.uhr.0 = jetzt;
             g.s.set_time(self.uhr.1);
         }
+        crate::stoppuhr::runde("s.licht");
         // the door's leaves: found once their piece is in the scene (it goes when the figure is far away, and its instances with it: then
         // they are found again when it comes back; far away the stand-in has a shut door)
         if let (Some(c), Some(st)) = (g.stadt.as_ref(), self.strom.as_ref()) {
@@ -1686,6 +1688,7 @@ impl Szene {
             let r0 = Quat::new(t0.rot[0] as f64, t0.rot[1] as f64, t0.rot[2] as f64, t0.rot[3] as f64);
             g.s.set_transform(*id, &transform(&Iso::new(pos, q.mul(r0)), t0.scale))?;
         }
+        crate::stoppuhr::runde("s.tueren");
         // the figures ((wave 5, the story) where the suitcase hangs; (military wave 2) where the player's right hand is: a weapon over the
         // shoulder is put there)
         let mut griff: Option<Iso> = None;
@@ -1822,6 +1825,7 @@ impl Szene {
                 setze(f, fb, &mut g.s, &fg.gang)?;
             }
         }
+        crate::stoppuhr::runde("s.figuren");
         let munster = &mut self.bild.leben.munster;
         if let (Some(i), Some(l)) = (kiste, munster.traegt.and_then(|n| munster.ladung.get_mut(n))) {
             l.1 = Some(i);
@@ -1852,6 +1856,7 @@ impl Szene {
             };
             g.s.set_transform(t.inst, &transform(&welt, t.skala))?;
         }
+        crate::stoppuhr::runde("s.auto");
         // (wave 5) the town's life
         let leben = &self.bild.leben;
         if let Some(h) = g.schloss.as_mut() {
@@ -1866,6 +1871,7 @@ impl Szene {
         if let Some(f) = g.fahrten.as_mut() {
             f.setzen(&mut g.s, &leben.fahrten, &self.orte)?;
         }
+        crate::stoppuhr::runde("s.stadtleben");
         if let Some(hw) = g.handwaffen.as_mut() {
             let fx = g.panzer.as_mut().map(|p| &mut p.rauch().fx);
             let gel = self.gelaende.clone();
@@ -1876,6 +1882,7 @@ impl Szene {
                 hw.strom(&mut g.r, &leben.waffe, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6), sofort)?;
             }
         }
+        crate::stoppuhr::runde("s.handwaffen");
         if let Some(p) = g.panzer.as_mut() {
             if let Some(st) = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr)) {
                 p.rauch().eigene.extend(crate::schirme::licht(game2_core::bauart::Art::ALLE[st.art], &st.lage, self.bild.ansicht.eye));
@@ -1884,12 +1891,15 @@ impl Szene {
                 p.rauch().eigene.extend(crate::bild_kaserne::lichter(gel, self.bild.ansicht.eye, matches!(self.bild.zeit, Tageszeit::Daemmerung | Tageszeit::Nacht)));
             }
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
+            crate::stoppuhr::runde("s.fahrzeuge");
             // ((L1, L2 R2: --mip-strom) the vehicles' textures as large as they are seen)
             let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
             p.mip_strom(&mut g.r, &leben.gefecht, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6))?;
+            crate::stoppuhr::runde("s.mips");
             let kabine = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr).and_then(|st| Some((&st.lage, p.zentrale(st.art)?, l))));
             crate::schirme::Teile::setzen(&mut g.schirme, &mut g.r, &mut g.s, kabine, self.gelaende.as_ref(), self.bild.ansicht.eye, !matches!(self.laden, Loading::Background))?;
         }
+        crate::stoppuhr::runde("s.schirme");
         if let Some(z) = g.zug.as_mut() {
             z.setzen(&mut g.r, &mut g.s, &leben.zug, griff)?;
         }
@@ -1901,8 +1911,10 @@ impl Szene {
             m.sofort = !matches!(self.laden, Loading::Background) && !self.geduldig;
             let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
             m.setzen(&mut g.r, &mut g.s, &leben.munster, self.bild.ansicht.eye, self.bild.ansicht.forward, 2.0 * sn / cs / h.max(1) as f64)?;
+            crate::stoppuhr::runde("s.munster");
             m.abend(&mut g.r, self.bild.zeit)?;
             m.spuren(&mut g.s, &leben.gefecht, &leben.munster)?;
+            crate::stoppuhr::runde("s.spuren");
             // (the region) what the cars give off that are driven over
             if let (Some(p), Some(gel), false) = (g.panzer.as_mut(), self.gelaende.as_deref(), leben.munster.autos.is_empty()) {
                 if g.autowolken.is_none() {
@@ -1916,6 +1928,7 @@ impl Szene {
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;
         }
+        crate::stoppuhr::runde("s.wolken_bank");
         // the camera and the origin of the picture ((2026-12-16) a view 2 m or 50 degrees from the last picture's is another place:
         // nothing of the old one is blended in)
         let v = &self.bild.ansicht;
@@ -1933,10 +1946,21 @@ impl Szene {
             m.boden(&mut g.s)?;
         }
         // ((L2) the wait for the GPU apart: prepare's own work is what the CPU spends)
+        crate::stoppuhr::runde("s.kamera");
         let t = plat::time_us();
         g.s.wait_slot()?;
         let t1 = plat::time_us();
+        crate::stoppuhr::runde("WARTEN Karte");
+        if crate::stoppuhr::an() {
+            g.s.set_cpu_clock(Some(plat::time_us as fn() -> u64));
+        }
         g.s.prepare(&mut g.r)?;
+        crate::stoppuhr::runde("s.render3d");
+        if crate::stoppuhr::an() {
+            for (name, us) in g.s.cpu_parts() {
+                crate::stoppuhr::dazu(name, *us as u32);
+            }
+        }
         self.stats.r3d_warten_us = t1 - t;
         self.stats.r3d_us = plat::time_us() - t1;
         let teile = g.s.cpu_parts();
@@ -2138,6 +2162,7 @@ impl ui::GpuContent for Szene {
 
     fn draw<'a>(&'a mut self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, (w, h): (u32, u32)) -> gpu::Result<()> {
         let t0 = plat::time_us();
+        crate::stoppuhr::runde("a.oberflaeche");
         let r = self.prepare(w, h);
         self.platz_melden(r.as_ref().err());
         if let Err(x) = r {
@@ -2186,12 +2211,14 @@ impl ui::GpuContent for Szene {
         if let Some((ts, k)) = uhr {
             e.timestamp(ts, k + 1);
         }
+        crate::stoppuhr::runde("aufzeichnen");
         r
     }
 
     fn submitted(&mut self, id: SubmitId) {
         if let Some(m) = self.mitschnitt.as_mut() {
             self.stand[3] = plat::time_us();
+            crate::stoppuhr::runde("abgeben");
             m.kosten(self.stand, self.spielzeit, self.kosten.last().map_or(0.0, |k| k.gpu));
         }
         if let Some(g) = &mut self.gpu {

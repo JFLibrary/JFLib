@@ -12,6 +12,7 @@
 //
 //   jfgui_TEST_MONITOR=3 jfgui_TEST_NOACTIVATE=1 game2 --mitschnitt DIR --stumm [--size 1280x720] [--bilder-je 12]
 //   --landstrich [SEED] --ort feld|dorf|strasse|strom   out there in the region (bewegung.rs, ort)
+//   and with it what the CPU's part of a picture is made of (stoppuhr.rs): DIR/teile.txt
 //   (from a folder with game2-munster and game2-stadt beside the program, as the player's)
 
 use alloc::format;
@@ -73,6 +74,8 @@ pub(crate) struct Kamera {
     zuletzt: u64,
     /// what the pace knew and did, a line a picture (takt.txt)
     takte: String,
+    /// (stoppuhr.rs) the parts of every picture of a phase
+    teile: Vec<(usize, Vec<(&'static str, u32)>)>,
 }
 
 /// a picture of the window (us): since the one before, the game's ticks, the app's part besides before it is drawn, the scene's
@@ -92,8 +95,9 @@ struct Kosten {
 impl Kamera {
     pub fn neu() -> Option<Kamera> {
         let dir = crate::arg("--mitschnitt")?;
+        crate::stoppuhr::anstellen();
         let je = crate::arg("--bilder-je").and_then(|v| v.parse().ok()).unwrap_or(12);
-        Some(Kamera { dir, je, phase: None, ziele: Vec::new(), bilder: Vec::new(), groesse: (0, 0), dev: None, letzte: 0, kosten: Vec::new(), zuletzt: 0, takte: String::new() })
+        Some(Kamera { dir, je, phase: None, ziele: Vec::new(), bilder: Vec::new(), groesse: (0, 0), dev: None, letzte: 0, kosten: Vec::new(), zuletzt: 0, takte: String::new(), teile: Vec::new() })
     }
 
     pub fn fertig(&self, phase: usize) -> bool {
@@ -106,6 +110,7 @@ impl Kamera {
         let seit = us(core::mem::replace(&mut self.zuletzt, a), a);
         // (a phase's first picture comes after a pause of its own)
         if let Some(phase) = self.phase.filter(|_| a != 0) {
+            self.teile.push((phase, crate::stoppuhr::nimm()));
             self.kosten.push(Kosten { phase, seit, spiel: spiel as f32, app: us(a, b) - spiel as f32, szene: us(b, c), zeichnen: us(c, d), cpu: us(a, e), gpu: gpu as f32 });
         }
     }
@@ -132,6 +137,36 @@ impl Kamera {
             let ganz: f32 = k.iter().map(|k| k.seit).sum();
             text.push_str(&format!("{:<11}{:5.1} Bilder/s in {:3}  ms (Median / 95 %): Abstand {}  Spiel {}  App {}  Szene {}  Zeichnen {}  CPU {}  GPU {}\n", p.name, k.len() as f32 * 1e6 / ganz.max(1.0), k.len(),
                                   q(|k| k.seit), q(|k| k.spiel), q(|k| k.app), q(|k| k.szene), q(|k| k.zeichnen), q(|k| k.cpu), q(|k| k.gpu)));
+        }
+        text
+    }
+
+    /// the CPU's parts of the phases' pictures (ms): the mean, the median, the 95th percentile; the largest first
+    fn teile_text(&self) -> String {
+        let mut text = String::new();
+        for (n, p) in PHASEN.iter().enumerate() {
+            let b: Vec<&Vec<(&'static str, u32)>> = self.teile.iter().filter(|t| t.0 == n).skip(1).map(|t| &t.1).collect();
+            if b.is_empty() {
+                continue;
+            }
+            let mut namen: Vec<&'static str> = Vec::new();
+            for t in b.iter().flat_map(|t| t.iter()) {
+                if !namen.contains(&t.0) {
+                    namen.push(t.0);
+                }
+            }
+            let mut zeilen: Vec<(f32, String)> = Vec::new();
+            for name in namen {
+                let mut v: Vec<u32> = b.iter().map(|t| t.iter().find(|x| x.0 == name).map_or(0, |x| x.1)).collect();
+                v.sort_unstable();
+                let mittel = v.iter().map(|x| *x as f32).sum::<f32>() / v.len() as f32 * 1e-3;
+                zeilen.push((mittel, format!("  {name:<20}{mittel:7.2} {:7.2} {:7.2}\n", v[v.len() / 2] as f32 * 1e-3, v[(v.len() - 1) * 95 / 100] as f32 * 1e-3)));
+            }
+            zeilen.sort_by(|a, b| b.0.total_cmp(&a.0));
+            text.push_str(&format!("{} ({} Bilder): Mittel, Median, 95 % in ms\n", p.name, b.len()));
+            for z in zeilen.iter().filter(|z| z.0 >= 0.01) {
+                text.push_str(&z.1);
+            }
         }
         text
     }
@@ -191,6 +226,7 @@ impl Kamera {
         let kosten = self.kosten_text();
         crate::out(&kosten);
         plat::write_file(&format!("{}/takt.txt", self.dir), self.takte.as_bytes());
+        plat::write_file(&format!("{}/teile.txt", self.dir), self.teile_text().as_bytes());
         plat::write_file(&format!("{}/zeiten.txt", self.dir), format!("{kosten}\n{text}").as_bytes());
         crate::out(&format!("game2: der Mitschnitt liegt in {}\n", self.dir));
     }

@@ -158,6 +158,7 @@ mod ruhe_fenster;
 mod ruhe_maus;
 mod schloss_bilder;
 mod schritt;
+mod stoppuhr;
 mod schloss_zeigen;
 mod schwertransport;
 mod slt_hud;

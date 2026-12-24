@@ -2389,6 +2389,8 @@ impl App2 {
             let Some(t) = self.uhr.faellig(now_us) else { return 0.0 };
             let mut sz = self.szene.borrow_mut();
             (sz.begonnen, sz.spielzeit) = (plat::time_us(), (0.0, 0));
+            crate::stoppuhr::beginn();
+            crate::stoppuhr::probe();
             t
         };
         let dt = if self.gesehen == 0 { 0.0 } else { (t.saturating_sub(self.gesehen) as f64 * 1e-6).min(0.25) };
@@ -2705,7 +2707,9 @@ impl App for App2 {
         if self.zustand == Zustand::Laden {
             self.bild(0.0);
         } else if self.spiel.is_some() && self.zustand != Zustand::Start && faellig {
+            crate::stoppuhr::runde("a.eingang");
             self.streamen();
+            crate::stoppuhr::runde("a.streamen");
             let bereit = self.szene.borrow().bereit();
             if self.zustand == Zustand::Spielen && bereit && !self.zwischen.notizbuch {
                 self.akku += dt;
@@ -2718,7 +2722,9 @@ impl App for App2 {
                         // ((S36) what turns the view besides the mouse (the keys, the pad, the swing back behind the car, the tram in
                         // a curve) comes with the tick: the picture takes it between two ticks like every movement)
                         let mut soll = s.kamera;
+                        crate::stoppuhr::weiter();
                         s.tick(&e);
+                        crate::stoppuhr::runde("SPIELSCHRITT");
                         soll.look(maus.0, maus.1);
                         self.kam_rest = [game::camera::wrap_angle(s.kamera.yaw - soll.yaw), s.kamera.pitch - soll.pitch];
                         self.vorher = self.jetzt;
@@ -2730,6 +2736,7 @@ impl App for App2 {
                             self.vorher = self.jetzt;
                             self.leben[0] = self.leben[1].clone();
                         }
+                        crate::stoppuhr::runde("a.leben_von");
                         self.gehoert.nimm(s);
                     }
                     self.akku -= DT;
@@ -2751,13 +2758,16 @@ impl App for App2 {
                 self.bild(0.0);
                 self.zuschau_bild(dt);
             } else {
+                crate::stoppuhr::runde("a.gehoert");
                 self.bild(dt);
             }
+            crate::stoppuhr::runde("a.zwischenbild");
         }
         // (wave 5) what there is to hear, from where the picture is seen
         let ohr = self.szene.borrow().bild.ansicht;
         let r = Rahmen { laeuft: self.zustand == Zustand::Spielen && aktiv, abend: self.himmel().0.abends(), ohr, gang: (self.gang.phase, self.gang.tempo) };
         self.klang.bild(self.spiel.as_ref(), &r, dt, &mut self.gehoert);
+        crate::stoppuhr::runde("a.klang");
         ui.timer(TIMER_FRAME, if ui.headless() { 1 } else { self.uhr.warten(now_us) });
         // ((S33) what --beobachten says; not a text of the game, not translated)
         if !self.zeile.0.is_empty() && now_us < self.zeile.1 {
@@ -2797,6 +2807,7 @@ impl App for App2 {
             }
             Zustand::Zuschauen => self.zuschau_hud(ui, w, h),
         }
+        crate::stoppuhr::runde("a.hud");
         if self.scripted {
             if let Some(s) = &self.spiel {
                 for z in spectator::lage(s, self.zuschauer.as_ref()) {
