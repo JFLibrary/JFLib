@@ -1279,10 +1279,12 @@ fn camo(s: &TexSpec, u: f64, v: f64) -> Px {
 /// what lies on every paint of a tank: a little unevenness of the steel, dust, a few soft darker places
 fn stahlanstrich(s: &TexSpec, u: f64, v: f64, c: [f64; 3]) -> Px {
     let seed = s.seed;
-    let blot = fbm(u, v, 6, 6, 3, seed);
-    let walz = vnoise(u * 96.0, v * 96.0, 96, 96, seed ^ 1);
+    // ((L3, B1) what the relief and the roughness show has a seed of its own where vehicles share those)
+    let korn = s.korn();
+    let blot = fbm(u, v, 6, 6, 3, korn);
+    let walz = vnoise(u * 96.0, v * 96.0, 96, 96, korn ^ 1);
     let mut c = scale(c, 0.90 + 0.18 * blot);
-    let staub = smoothstep(0.55, 0.85, fbm(u, v, 9, 9, 3, seed ^ 2)) * s.wear;
+    let staub = smoothstep(0.55, 0.85, fbm(u, v, 9, 9, 3, korn ^ 2)) * s.wear;
     c = mix(c, [0.62, 0.55, 0.42], staub * 0.30);
     let ab = smoothstep(0.66, 0.84, fbm(u + 0.02 * (walz - 0.5), v + 0.02 * (blot - 0.5), 22, 22, 3, seed ^ 3)) * s.wear;
     c = mix(c, scale(c, 0.70), ab * 0.5);
@@ -1311,9 +1313,11 @@ fn burnt(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let farbe = s.color.unwrap_or([0.45, 0.38, 0.25]);
     let zwei = s.color2.unwrap_or(farbe);
+    // ((L3, B1) what the relief shows has a seed of its own where wrecks share it: the grain, where the old paint is left)
+    let k = s.korn();
     let gross = fbm(u, v, 3, 3, 3, seed);
-    let fein = fbm(u, v, 14, 14, 3, seed ^ 1);
-    let korn = fbm(u, v, 90, 90, 2, seed ^ 2);
+    let fein = fbm(u, v, 14, 14, 3, k ^ 1);
+    let korn = fbm(u, v, 90, 90, 2, k ^ 2);
     // rust: from a dark brown to orange
     let rost = mix([0.165, 0.108, 0.085], [0.335, 0.215, 0.148], smoothstep(0.34, 0.80, 0.55 * fein + 0.45 * gross));
     let mut c = scale(rost, 0.92 + 0.16 * korn);
@@ -1321,7 +1325,7 @@ fn burnt(s: &TexSpec, u: f64, v: f64) -> Px {
     let asche = smoothstep(0.60, 0.78, fbm(u, v, 5, 5, 3, seed ^ 3)) * s.wear;
     c = mix(c, [0.40, 0.37, 0.335], asche * 0.62);
     // the old paint where the fire did not reach
-    let alt = smoothstep(s.wear - 0.16, s.wear + 0.10, 1.0 - fbm(u, v, 4, 4, 3, seed ^ 4) * 0.9) * (1.0 - smoothstep(0.85, 1.0, s.wear));
+    let alt = smoothstep(s.wear - 0.16, s.wear + 0.10, 1.0 - fbm(u, v, 4, 4, 3, k ^ 4) * 0.9) * (1.0 - smoothstep(0.85, 1.0, s.wear));
     let farben = mix(farbe, zwei, smoothstep(0.50, 0.54, fbm(u, v, 3, 3, 2, seed ^ 5)));
     c = mix(c, scale(farben, 0.62 + 0.3 * fein), alt);
     // soot: clouds, and streaks along v
