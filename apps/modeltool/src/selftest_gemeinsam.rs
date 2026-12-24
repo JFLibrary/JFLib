@@ -60,7 +60,9 @@ fn naht(c: &mut Ctx) {
         return;
     }
     let v = crate::naht::verschieben(&r.model);
-    c.check(v.lang > 7.9 && v.vorher > 1.0 && v.nachher < 0.75 * v.vorher, || format!("Naht {:.2} m, zu sehen {:.2}, danach {:.2}", v.lang, v.vorher, v.nachher));
+    let summe = |v: &crate::naht::Verschoben| [0, 1].map(|k| v.fremde[k] + v.unter_sich[k]);
+    let [vor, nach] = summe(&v);
+    c.check(v.lang > 7.9 && vor > 1.0 && nach < 0.75 * vor && v.unter_sich == [0.0; 2], || format!("Naht {:.2} m, zu sehen {:.2}, danach {:.2}, unter sich {:?}", v.lang, vor, nach, v.unter_sich));
     for (p, uv) in r.model.parts.iter().zip(&v.uvs) {
         c.check(uv.is_some() == (p.name == "an"), || format!("{}: verschoben {}", p.name, uv.is_some()));
         for (a, b) in uv.iter().flatten().zip(&p.mesh.uvs) {
@@ -75,8 +77,18 @@ fn naht(c: &mut Ctx) {
     for (p, uv) in m.parts.iter_mut().zip(v.uvs) {
         p.mesh.uvs = uv.unwrap_or(core::mem::take(&mut p.mesh.uvs));
     }
-    let w = crate::naht::verschieben(&m);
-    c.check(geom::math::abs(w.vorher - v.nachher) < 1e-6 && geom::math::abs(w.nachher - v.nachher) < 1e-6, || format!("noch einmal: {:.4} und {:.4} statt {:.4}", w.vorher, w.nachher, v.nachher));
+    let [w_vor, w_nach] = summe(&crate::naht::verschieben(&m));
+    c.check(geom::math::abs(w_vor - nach) < 1e-6 && geom::math::abs(w_nach - nach) < 1e-6, || format!("noch einmal: {w_vor:.4} und {w_nach:.4} statt {nach:.4}"));
+    // two scorched plates beside each other, one of them at a burnt-out one: their pattern does not come apart for the sake of the other border
+    let src = "model.material(\"an\", {color: \"#b9a27c\", texture: \"burnt\", seed: 72, wear: 0.54, tile: 3.2})\nmodel.material(\"aus\", {color: \"#806040\", texture: \"burnt\", seed: 61, wear: 1, tile: 2.4})\n\
+        model.add(geom.box(3, 0.1, 2), \"an\", \"an\")\nmodel.add(geom.box(3, 0.1, 2).move(-3, 0, 0), \"an\", \"daneben\")\nmodel.add(geom.box(3, 0.1, 2).move(3, 0, 0), \"aus\", \"aus\")\n";
+    let r = crate::run::run_script("naht2.jfs", src, &[], &mut |p| Err(String::from(p)));
+    if !c.check(r.ok(), || format!("naht2.jfs: {}", r.problems.first().map(|p| p.message.clone()).unwrap_or_default())) {
+        return;
+    }
+    let v = crate::naht::verschieben(&r.model);
+    let [vor, nach] = summe(&v);
+    c.check(nach < vor && v.unter_sich[1] < 0.6, || format!("zwei Platten: fremde {:?}, unter sich {:?}", v.fremde, v.unter_sich));
 }
 
 pub fn gemeinsam(c: &mut Ctx) {

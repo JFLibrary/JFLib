@@ -42,7 +42,7 @@ RTX 2070 SUPER (8 GB), Ryzen 9 5900X (12 Kerne), Bildschirm mit 165 Hz. Fast all
 | --- | --- |
 | Grafikspeicher des Militärspiels mit Landstrich | 5,4 GB geladen, 6,1 GB beim Laden (zweite Landstrich-Runde); erste Fassung 5,8 und 7,6 GB |
 | … davon Texturen der Fahrzeuge und Dinge | 5 204 Dateien, 2,1 GB (Welt r5); in der letzten Messung 1,8 GB zugleich geladen |
-| … davon Netze | 1,15 GB bei 195 Modellen (22.12.), davon 0,79 GB Wracks; heute sind es mehr Modelle, neu zu messen (J1) |
+| … davon Netze | gemessen am 24.12. (J1), ohne Landstrich: 2,05 GB, davon **1,35 GB Wracks**, 0,54 GB heile Fahrzeuge, 0,26 GB leerer Platz; Dinge, Figuren, Boden zusammen 0,16 GB |
 | … Boden des ganzen Landes, 100 × 60 km | rund 0,13 GB, gleich wie groß das Land ist |
 | Gerbersheim auf der Grafikkarte | rund 2,0 GB: 0,97 Texturen, 0,45 bis 0,57 Netze, 0,45 Ziele und Schatten |
 | Ein Spielschritt (60 je Sekunde, also höchstens 16,7 ms), Übungsplatz, 129 Fahrzeuge | in Ruhe 1,8 ms, im Leopard 2,0, **im Gefecht 15,9** (bei voller Last des Rechners 2,5 / 4,0 / 19,5) |
@@ -89,7 +89,7 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
-| B1 | **Relief und Rauheit teilen.** `modeltool` rechnet sie aus Muster, wenigen Stufen der Abnutzung und wenigen Zufallszahlen; das Maß der Kachel kommt über die Stärke der Normalen. Gleicher Inhalt ist dann eine Datei, das Spiel lädt sie einmal (das kann es schon). Aus rund 1 800 Festlegungen würden 200 bis 400. Gebaut als Schalter (`modeltool --gemeinsam`, `munster.py --gemeinsam`), ohne ihn bleibt jedes Byte; vier Fahrzeuge mit Wracks gebacken: 110,9 → 86,4 MB | gerechnet 1 806 → 968 MB | gebaut; alle Fahrzeuge: der Nutzer hat am 24.12.2026 zugestimmt, das Backen läuft |
+| B1 | **Relief und Rauheit teilen.** `modeltool` rechnet sie aus Muster, wenigen Stufen der Abnutzung und wenigen Zufallszahlen; das Maß der Kachel kommt über die Stärke der Normalen. Gleicher Inhalt ist dann eine Datei, das Spiel lädt sie einmal (das kann es schon). Aus rund 1 800 Festlegungen würden 200 bis 400. Gebaut als Schalter (`modeltool --gemeinsam`, `munster.py --gemeinsam`), ohne ihn bleibt jedes Byte; vier Fahrzeuge mit Wracks gebacken: 110,9 → 86,4 MB | **gemessen: Texturen der Fahrzeuge und Wracks 1 806 → 946 MB, die ganze Karte 5 300 → 4 329 MB** | gebacken nach `build/game2-munster-gem1` (alle 387 Fahrzeugmodelle); kommt mit der nächsten Welt ins Spiel |
 | B2 | **Farbe erst beim Zeichnen.** Die Farbtextur wird ein Muster ohne Farbe; Grundfarbe, zweite Farbe (Rost, Staub, blanke Stelle) und Anteil stehen im Werkstoff, der Shader mischt. Ein Zusatz in `render3d`, auf allen Wegen (Vulkan, Metal, WebGPU, Basis). Untersucht: Alle zwölf geteilten Muster lassen sich so nachbilden, meist auf 1 bis 2 von 255 genau; `plaster`, `oak`, `leather` brauchen ein Glied für das Grau. Auch die Abnutzung passt in den Werkstoff, außer bei `burnt`, `plaster`, `oak` | gerechnet 968 → 405 MB, mit der Abnutzung weiter im Bild 547 | wartet auf B1 |
 | B3 | **Tarnmuster als Masken**: die Form der Flecken einmal, die drei bis vier Farben im Werkstoff | klein, aber jede neue Tarnung kostet dann nichts | wartet auf B2 |
 | B4 | **Dasselbe für die Stadt**: die nahen Texturen und die Dinge von Gerbersheim (868 Dateien, 1,28 GB) | nicht untersucht | wartet auf B2 |
@@ -100,9 +100,9 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 | B9 | **Ein Ladesystem mit Budget** (R5, R4): eine Liste nach Wichtigkeit für Zellen, Modelle, Texturen und Netze; feste Plätze; bei Knappheit eine Stufe gröber statt Ruckeln. Liest das Budget der Karte (R3, gibt es) und macht Platz, wenn ein anderes Programm zeichnet | kein Einbruch mehr auf 6 bis 11 Bilder/s, schwache Karten | wartet auf B1, B6 |
 | B10 | Texturen der Stadt nach Entfernung (R6) | 0,3 bis 0,5 GB in Gerbersheim | wartet auf B4 |
 | B11 | Fahrzeuge, die eine Welt gar nicht aufstellt, nicht laden; erst wenn sie jemand ruft | hängt von der Welt ab, erst zählen | offen |
-| B12 | **Die Netze der Wracks** sind der größte einzelne Posten auf der Karte: 1 354 MB, mehr als alle heilen Fahrzeuge (536 MB). Nachsehen, woran es liegt (vermutlich ein ganzes zweites und drittes Netz je Fahrzeug statt nur der Teile, die anders sind), und was B6, B7 und B8 davon schon holen | nicht untersucht | offen, **lohnt nach B1 am meisten** |
-| B13 | Leerer Platz in Texturfeldern und Netzbecken: 263 und 256 MB | bis 0,4 GB | offen |
-| B14 | Zwischenspeicher für geteilte Bilder beim Backen: Teilen backt sonst etwa doppelt so lang | nur Zeit beim Backen | vor dem Backen aller Fahrzeuge |
+| B12 | **Wracks erst laden, wenn ein Fahrzeug zerstört wird.** Die 258 Wracks sind der größte einzelne Posten auf der Karte: 1 354 MB Netze und 278 MB Texturen, dreimal so viel wie alle heilen Fahrzeuge (536 MB Netze). Untersucht am 24.12.: `bild_panzer.rs` lädt beim Start für jede Art beide Wracks ganz, dazu ihre Plätze für jedes Fahrzeug der Szene; ein Wrack ist ein eigenes volles Netz, durch das Zerschneiden feiner als das heile Fahrzeug (Kampfpanzer auf der Platte 2,6 gegen 1,0 MB). Zu sehen ist davon nur, was gerade zerstört ist. Es bleibt Zeit: Das ausgebrannte erscheint frühestens 0,6 s nach dem Treffer (`STICHFLAMME`), beim beschädigten bleibt das heile Modell die paar Bilder stehen, bis das andere da ist. Ohne Wracks starten kann das Spiel schon (`--schlank`), es fehlt das Nachladen im Hintergrund und das Freigeben | rund **1,6 GB**, dazu kürzeres Laden | offen, **das nächste Stück nach B8** (dieselbe Datei) |
+| B13 | Leerer Platz in Texturfeldern und Netzbecken: 263 und 256 MB, nach B1 noch 157 und 256 | bis 0,3 GB | offen |
+| B14 | Backen mit geteilten Mustern so schnell wie ohne: die Bilder eines Modells rechnen nebeneinander, `munster.py --jobs N` backt mehrere Modelle zugleich | ein Panzer 80 → 20 s, alle 387 Modelle rund 80 min bei vollem Rechner | **fertig** |
 
 ### C. Der Spielschritt, vor allem das Gefecht
 
