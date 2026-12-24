@@ -24,7 +24,7 @@ use crate::query;
 use crate::shape::{Shape, placed_box};
 use crate::solver::{self, CPoint, Constraint, NONE, SBody, Soft};
 use crate::vehicle::{VSlot, Vehicle, VehicleError, VehicleId, VehicleInput, VehicleParams, VehicleRt};
-use crate::world::{Body, BodyId, World};
+use crate::world::{Around, Body, BodyId, World};
 use alloc::collections::BTreeSet;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -486,6 +486,8 @@ pub struct Simulation {
     /// the slots of the bodies that are not static, ascending: a step looks through these for the awake ones, not through
     /// the tens of thousands of a landscape
     movers: Vec<u32>,
+    /// beside each of them what stands still around it, known from step to step (a store: it changes no result)
+    around: Vec<Around>,
     joints: Vec<JSlot>,
     free_joints: Vec<u32>,
     /// the slot pairs (lower first) a joint keeps from colliding
@@ -524,6 +526,9 @@ impl Default for Simulation {
         Simulation::new()
     }
 }
+
+/// a body looks up what stands still for so much more on every side (m): one that moves on does not look in every step
+const AROUND: f64 = 0.5;
 
 /// the largest distance from `c` to a point of the shape and the smallest from it to the surface
 fn extents(shape: &Shape, c: Vec3) -> (f64, f64) {
@@ -586,6 +591,7 @@ impl Simulation {
             world: World::new(),
             rbs: Vec::new(),
             movers: Vec::new(),
+            around: Vec::new(),
             joints: Vec::new(),
             free_joints: Vec::new(),
             no_collide: Vec::new(),
@@ -723,6 +729,7 @@ impl Simulation {
         if moves {
             if let Err(at) = self.movers.binary_search(&id.index()) {
                 self.movers.insert(at, id.index());
+                self.around.insert(at, Around::new());
             }
         }
         if dynamic && !b.awake {
@@ -785,6 +792,7 @@ impl Simulation {
         self.rbs[slot as usize] = None;
         if let Ok(at) = self.movers.binary_search(&slot) {
             self.movers.remove(at);
+            self.around.remove(at);
         }
         self.world.remove(id);
         true
@@ -1679,11 +1687,15 @@ impl Simulation {
                 };
                 let reach = min(r.reach(dt), max(r.extent_max, spec0));
                 let bx = body.shape.aabb(&body.iso).expanded(spec0 + reach);
-                self.world.query_box(&bx, |j| {
+                let mut other = |j: u32| {
                     if j != i {
                         cand.push((min_u(i, j), max_u(i, j)));
                     }
-                });
+                };
+                match self.movers.binary_search(&i) {
+                    Ok(k) => self.world.query_around(&mut self.around[k], &bx, AROUND, other),
+                    Err(_) => self.world.query_box(&bx, &mut other),
+                }
             }
             start = seekers.len();
             cand.sort_unstable();
@@ -2089,7 +2101,11 @@ impl Simulation {
                         let way = to - from;
                         let wl = way.length();
                         if wl > 0.0 {
-                            if let Some((_, h)) = self.world.ray_cast_where(from, way, 1.0, still) {
+                            let hit = match self.movers.binary_search(&i) {
+                                Ok(k) => self.world.ray_cast_around(&self.around[k], from, way, 1.0, still),
+                                Err(_) => self.world.ray_cast_where(from, way, 1.0, still),
+                            };
+                            if let Some((_, h)) = hit {
                                 if h.t > 0.0 && h.t < 1.0 {
                                     r.center = from + way * max(h.t - slop / wl, 0.0);
                                     swept += 1;
