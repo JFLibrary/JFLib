@@ -89,14 +89,14 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
-| B1 | **Relief und Rauheit teilen.** `modeltool` rechnet sie aus Muster, wenigen Stufen der Abnutzung und wenigen Zufallszahlen; das Maß der Kachel kommt über die Stärke der Normalen. Gleicher Inhalt ist dann eine Datei, das Spiel lädt sie einmal (das kann es schon). Aus rund 1 800 Festlegungen würden 200 bis 400. Gebaut als Schalter (`modeltool --gemeinsam`, `munster.py --gemeinsam`), ohne ihn bleibt jedes Byte; vier Fahrzeuge mit Wracks gebacken: 110,9 → 86,4 MB | gerechnet 1 806 → 968 MB | gebaut; **alle Fahrzeuge erst nach dem Ja des Nutzers zu den Bildern** (Frage 3) |
+| B1 | **Relief und Rauheit teilen.** `modeltool` rechnet sie aus Muster, wenigen Stufen der Abnutzung und wenigen Zufallszahlen; das Maß der Kachel kommt über die Stärke der Normalen. Gleicher Inhalt ist dann eine Datei, das Spiel lädt sie einmal (das kann es schon). Aus rund 1 800 Festlegungen würden 200 bis 400. Gebaut als Schalter (`modeltool --gemeinsam`, `munster.py --gemeinsam`), ohne ihn bleibt jedes Byte; vier Fahrzeuge mit Wracks gebacken: 110,9 → 86,4 MB | gerechnet 1 806 → 968 MB | gebaut; alle Fahrzeuge: der Nutzer hat am 24.12.2026 zugestimmt, das Backen läuft |
 | B2 | **Farbe erst beim Zeichnen.** Die Farbtextur wird ein Muster ohne Farbe; Grundfarbe, zweite Farbe (Rost, Staub, blanke Stelle) und Anteil stehen im Werkstoff, der Shader mischt. Ein Zusatz in `render3d`, auf allen Wegen (Vulkan, Metal, WebGPU, Basis). Untersucht: Alle zwölf geteilten Muster lassen sich so nachbilden, meist auf 1 bis 2 von 255 genau; `plaster`, `oak`, `leather` brauchen ein Glied für das Grau. Auch die Abnutzung passt in den Werkstoff, außer bei `burnt`, `plaster`, `oak` | gerechnet 968 → 405 MB, mit der Abnutzung weiter im Bild 547 | wartet auf B1 |
 | B3 | **Tarnmuster als Masken**: die Form der Flecken einmal, die drei bis vier Farben im Werkstoff | klein, aber jede neue Tarnung kostet dann nichts | wartet auf B2 |
 | B4 | **Dasselbe für die Stadt**: die nahen Texturen und die Dinge von Gerbersheim (868 Dateien, 1,28 GB) | nicht untersucht | wartet auf B2 |
 | B5 | **Texturen in der Größe, die man sieht** (R2, gebaut, aus: `--mip-strom`). 143 von 270 Standbildern wichen um 1 bis 8 Stufen ab; vermutlich Dinge, die nicht an ihrem Fahrzeug hängen, oder Flächen mit sehr dichten UV. Ursache finden, dann einschalten. Nach B1 und B2 ist zu prüfen, ob es noch lohnt | vor B1: 1,0 bis 1,4 GB | offen |
 | B6 | **Feinste Modellstufe nur in der Nähe** (R7): Die groben Stufen aller Fahrzeuge und Wracks bleiben immer da, die feinste kommt, ehe man sie sehen kann. Ein Wrack erscheint wie heute sofort | 0,4 bis 0,6 GB | offen |
 | B7 | Gleiche Netze nur einmal (Laufrollen, Türme zweier Modelle) | 0,05 GB | offen |
-| B8 | Ecken in 16 statt 32 Byte | 0,4 GB und mehr; ändert Kanten und Schattierung um einzelne Stufen | wartet (Frage 2) |
+| B8 | Ecken in 16 statt 32 Byte | 0,4 GB und mehr; ändert Kanten und Schattierung um einzelne Stufen. Der Nutzer hat am 24.12.2026 zugestimmt | läuft |
 | B9 | **Ein Ladesystem mit Budget** (R5, R4): eine Liste nach Wichtigkeit für Zellen, Modelle, Texturen und Netze; feste Plätze; bei Knappheit eine Stufe gröber statt Ruckeln. Liest das Budget der Karte (R3, gibt es) und macht Platz, wenn ein anderes Programm zeichnet | kein Einbruch mehr auf 6 bis 11 Bilder/s, schwache Karten | wartet auf B1, B6 |
 | B10 | Texturen der Stadt nach Entfernung (R6) | 0,3 bis 0,5 GB in Gerbersheim | wartet auf B4 |
 | B11 | Fahrzeuge, die eine Welt gar nicht aufstellt, nicht laden; erst wenn sie jemand ruft | hängt von der Welt ab, erst zählen | offen |
@@ -143,7 +143,7 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
-| F1 | **Schatten mit Gedächtnis** (Z5): Was steht, wird in der Schattenkarte einmal gezeichnet, was sich bewegt, jedes Bild. Nicht bitgenau: Ränder um 1 bis 2 von 255 anders | 0,5 bis 0,8 ms in der Stadt | wartet (Frage 1) |
+| F1 | **Schatten mit Gedächtnis** (Z5): Was steht, wird in der Schattenkarte einmal gezeichnet, was sich bewegt, jedes Bild. Nicht bitgenau: Ränder um 1 bis 2 von 255 anders. Der Nutzer hat am 24.12.2026 zugestimmt; in Bewegung prüfen, flimmert etwas, kommt es nicht hinein | 0,5 bis 0,8 ms in der Stadt | wartet auf B8 (dieselben Shader) |
 | F2 | **Kleine Stücke, die die Grafikkarte selbst aussortiert** (Z6, Cluster): Backen in `modeltool`, Aussortieren in `render3d`, alle Wege. Voraussetzung für viel dichtere Modelle: Die Kosten folgen dem Bild | heute wenig, für H entscheidend | offen, eigene Welle |
 | F3 | Die ferne Schattenstufe zeichnet 1,25 bis 1,7 Millionen Dreiecke: gröbere Netze, wo man es nicht sehen kann | messen | offen |
 | F4 | Belichtung, Bloom und letzten Durchgang zusammenlegen (Rest von Z7) | 0,1 bis 0,2 ms | offen |
@@ -222,9 +222,8 @@ Damit nichts untergeht: jedes Stück der alten Listen und wo es jetzt steht.
 
 ## Offene Fragen an den Nutzer
 
-1. **F1**: Darf der Schatten dessen, was steht, aus einem gespeicherten Bild kommen, wenn Ränder um 1 bis 2 von 255 Stufen anders sind?
-2. **B8**: Dürfen Kanten und Schattierung der Modelle um einzelne Stufen anders sein, für rund 0,4 GB weniger?
-3. **B1**: Flecken und Staub säßen auf manchen Fahrzeugen an anderen Stellen als heute. Dazu kommen die Vergleichsbilder.
+Keine offen. Am 24.12.2026 beantwortet: **F1** ja (Schatten des Stehenden aus einem gespeicherten Bild, Ränder um 1 bis 2 von 255 anders), **B8** ja (Ecken in 16 Byte,
+Kanten und Schattierung um einzelne Stufen anders), **B1** ja (alle Fahrzeuge mit geteilten Mustern backen).
 
 ## Wie gemessen wird
 
