@@ -318,6 +318,7 @@ fn uploads(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
             let mut e = t.res(dev.encoder(), "encoder")?;
             for _ in 0..300 {
                 e.copy_buffer(&a, 0, &b, 0, 64 << 20);
+                e.barrier(Access::COPY_WRITE, Access::COPY_WRITE);
             }
             let c = t.res(e.finish(), "finish")?;
             t.res(dev.queue().submit([c]), "submit").map(|_| ())

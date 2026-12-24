@@ -115,8 +115,9 @@ pub fn shot(t: &mut T, dev: &Device, off: &mut Off, r: &mut Renderer, s: &mut Sc
 /// shot with another clear colour
 pub fn shot_clear(t: &mut T, dev: &Device, off: &mut Off, r: &mut Renderer, s: &mut Scene, what: &str, clear: [f32; 4]) -> Option<Vec<u8>> {
     let id = t.res(off.submit_clear(r, s, clear), what)?;
-    if !t.res(dev.wait(id, 10_000_000_000), what)? {
-        t.ok(false, &format!("{what}: the GPU did not finish within 10 s"));
+    // (a minute: a graphics card in software beside seven other tests took more than ten seconds)
+    if !t.res(dev.wait(id, 60_000_000_000), what)? {
+        t.ok(false, &format!("{what}: the GPU did not finish within 60 s"));
         return None;
     }
     t.res(off.read(), what)

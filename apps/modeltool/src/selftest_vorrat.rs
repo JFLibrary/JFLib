@@ -88,11 +88,12 @@ fn kennung(c: &mut Ctx) {
     };
     for (s, list, names) in [
         ("skript", 0usize, &["geo.rs", "host.rs", "host/lettering.rs", "host/cage.rs", "run.rs", "skinning.rs"][..]),
-        ("skript", 1, &["geom", "script", "text", "text_shape", "rt"][..]),
+        // (game:teil: the files of a cell alone, geom.parts reads a model's parts from one)
+        ("skript", 1, &["geom", "script", "text", "text_shape", "rt", "game:teil"][..]),
         ("textur", 0, &["geotex.rs", "texgen.rs", "texgen_pflanzen.rs", "texkern.rs", "export_rich.rs", "bild.rs"][..]),
-        ("textur", 1, &["img_dds", "render3d", "gltf", "img_png"][..]),
+        ("textur", 1, &["img_dds", "render3d:teil", "gltf", "img_png"][..]),
         ("zelle", 0, &["zellstufe.rs", "zellkern.rs", "stufenkern.rs", "umgebung.rs", "fitgeom.rs", "geodatei.rs"][..]),
-        ("zelle", 1, &["geom", "game", "physics", "compress", "gltf"][..]),
+        ("zelle", 1, &["geom", "game:teil", "physics", "compress", "gltf:teil"][..]),
         ("glb", 0, &["host.rs", "run.rs", "export_rich.rs", "texgen.rs"][..]),
     ] {
         let missing = has(s, list, names);
