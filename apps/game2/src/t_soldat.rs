@@ -586,7 +586,9 @@ fn posen(c: &mut Ctx) {
                     // (named exception, 2026-12-24: the L7A2's butt plate stands above its line of sight, the head only finds room before it: the eye up to 87 mm
                     // before the eye point, still 2 cm and more behind the rear sight, which stands 11 cm before that point)
                     let nah = if w.ohne_schaft { 0.24 } else if *name == "l7a2_gpmg" { 0.09 } else { 0.01 };
-                    if quer > 0.015 || vor > nah || vor < -0.15 {
+                    // (named exception, 2026-12-24: the HK69A1's ladder sight stands high above its short stock: the eye 17 mm beside the line at most)
+                    let weg = if *name == "hk69a1" { 0.018 } else { 0.015 };
+                    if quer > weg || vor > nah || vor < -0.15 {
                         if !blind.is_empty() {
                             blind.push_str("; ");
                         }

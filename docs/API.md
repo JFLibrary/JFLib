@@ -23392,6 +23392,35 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   - `detail: Option<look::Detail>` -- (GAME2 wave 2b) detail textures at a finer scale, fading with distance (look.rs Detail; drawn by scenes with look.wgsl's
     pipelines, which a renderer with such a material gives every scene)
   - `leaves: Option<Leaves>` -- (GAME2, the region's woods) leaves on cards (None: a surface like any other).  Not together with `toon` (Invalid)
+  - `rooms: Option<Rooms>` -- (GAME2, the region's houses) windows with rooms behind their panes (None: a surface like any other).  Opaque alone, not together with `toon`,
+    `leaves` or `detail` (Invalid)
+
+- **`struct Rooms`**
+  (GAME2, the region's houses) windows on upright faces, and the rooms one sees through them without a triangle of theirs (docs/RENDER3D.md "Fenster mit
+  Räumen"; look.wgsl `room_seen`, drawn by scenes with a sky light).  The material's base texture is a sheet of `cells` windows, each a cell: the frame
+  with its bars, premultiplied by its alpha, which says how solid it is (0: a pane); its normal map gives the frame its edges.  `inside` is a sheet of
+  8 x 8 tiles, premultiplied: what hangs behind a pane (row 0), walls of dwellings (1) and of other rooms (2), what stands in dwellings (3) and in others
+  (6), walls of shops (4) and their windows' goods (5).
+
+  What a window is, its corners say: the whole parts of their uv plus 1 its breadth and height in sixteenths of a metre, the length of their normals less 1
+  its number (`Rooms::code`).  The emission is what a lamp in a room gives
+  - `inside: TextureRef`
+  - `cells: [u32; 2]` -- 1 ..= 64 cells across and down
+  - `storeys: bool` -- no single windows but a picture of whole storeys for the distance: opaque, its panes (alpha 0) dark and with the sky in them, no rooms; its normals
+    and uv say nothing.  Else the material is of the MASK class (nothing of it is dropped: its lists are apart from the walls', whose shader stays small)
+  - `weather: Option<Weather>` -- what the years leave on the walls of a storey's picture (as Detail::weather)
+
+**`impl Rooms`**
+
+- **`fn code(seed: u8, kind: u8, lamp: bool, cloth: Option<u8>) -> f32`**
+  the length of the normals of a window: its seed (what hangs and stands there, how large the room is), the kind of room (0 a dwelling; 1 ..= 5 others,
+  their tiles are column `kind` of rows 2 and 6: a kitchen, stairs, an office, a classroom, 5 a large hall; 6 ..= 11 shops, columns 0 ..= 5 of rows 4 and
+  5; 14 a church, 15 an empty room: columns 6 and 7 of rows 2 and 6), whether a lamp is on, which tile of row 0 hangs behind the pane
+- **`fn metres(m: f32) -> f32`**
+  the whole part of uv for a length in metres (up to 4)
+
+- **`fn family_normal(k: u32) -> f32`**
+  (GAME2, the region's houses) how long the normals of a mesh are for the k-th material of a family (Renderer::add_material_family; k up to 30)
 
 **`impl MaterialDesc`**
 
@@ -23485,6 +23514,9 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`fn set_patience(&mut self, p: Patience)`**
   (GAME2, the region) how long it waits for the GPU when it has to: before it hands out again what the GPU may still read (add_mesh, add_mesh_level), while
   it trims.  A scene waits for its frames' slots as its renderer did when the scene was made
+- **`fn meshes_fit(&self, vertices: u32, indices16: u32, indices32: u32) -> bool`**
+  a mesh of so many vertices and 16-bit or 32-bit indices finds room as the pools are now: add_mesh grows none of them (a pool
+  that grows needs its new self beside the old one, more than a full card may have: a streamed world asks first and waits)
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
   (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
@@ -23559,6 +23591,11 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`fn add_material_desc(&mut self, d: &MaterialDesc) -> Result<MaterialId>`**
   (G7f) a row of the table with glTF's BLEND and doubleSided (MaterialDesc); its textures must be this renderer's.
   The first blended or double-sided material makes the pipelines they need
+- **`fn add_material_family(&mut self, all: &[MaterialDesc]) -> Result<Vec<MaterialId>>`**
+  (GAME2, the region's houses) materials that one mesh may mix, so that a whole block of a town is one draw instead of one for plaster, one for bricks,
+  one for tiles: rows of the table one after the other, their ids.  An instance takes the first; which of them a triangle is of, the length of
+  its corners' normals says (`family_normal(k)` for the k-th; a smooth surface's may shorten between its corners to a third).  2 ..= 31 opaque,
+  single-sided materials without the cartoon look (Invalid otherwise); only scenes with look.wgsl's pipelines tell them apart
 - **`fn set_material(&mut self, id: MaterialId, m: &Material) -> Result<()>`**
   a row of the table; the next frame shows it.  A new alpha class moves the material's instances to the lists of
   that class with their scenes' next prepare.  (G7f) The material stays blended, double-sided, cartoon and of leaves as it was
@@ -24486,6 +24523,15 @@ Split).  hdr.rs records those passes.
   - `strength: f32` -- 0 ..= 1: the albedo's strength
   - `normal_scale: f32`
   - `fade: [f32; 2]` -- where it begins to fade and where it is gone (0 &lt;= fade[0] &lt; fade[1])
+  - `weather: Option<Weather>` -- (GAME2, the region's houses) what years leave on it (None: nothing)
+
+- **`struct Weather`**
+  (GAME2, the region's houses) what weather and years leave on a surface, laid over the world rather than over its uv, so that it goes on from one wall
+  piece, one roof, one house to the next and is the same whatever the mesh is (docs/RENDER3D.md "Alterung"; look.wgsl): a linear texture, 25.6 m a
+  repeat.  r: patches lighter and darker, g: streaks that run down, b: where moss grows (on what looks up, more to the north, -z), a: lichens.
+  0.5 in r and g changes nothing.  It does not fade with the distance: from afar its mips are its mean
+  - `texture: TextureRef`
+  - `strength: f32` -- 0 ..= 1, kept in steps of a seventh
 
 **`impl Detail`**
 
@@ -93937,6 +93983,15 @@ neighbour, so positions, normals and UV of what stays are the original's (no new
                    too).  With max_distance every point a collapse took is kept on the triangle nearest to
                    it and followed through every later collapse: one that would leave a point farther than that from the
                    triangles that take its place is not made, the next best neighbour is tried instead.
+                   (Munster) That is one way only: a triangle drawn across a slot loses no point of the surface and still
+                   covers what was open.  With two_sided the triangles a collapse moves are looked at too: places all
+                   over them, no farther than max_distance from the original's surface.
+
+  Across seams     (Munster) simplify_across_seams: a model painted on an atlas of hundreds of small charts has a seam at every
+                   hard edge and a corner of seams at every corner: nothing of it may move.  There the shape alone is
+                   simplified, and every triangle that stays takes the chart it lies on, each corner the UV and the normal
+                   of that chart's nearest place: the picture stays where it was to about the distance the surface moved.
+                   Bodies that touch along an edge (four triangles there) are cut apart first: each keeps its own surface.
 
 Deterministic: + - * / and the correctly rounded square root in f64, every sort with a unique key, no hashing; the
 same mesh and options give the same bits on every target.  deviation() measures what a simplification changed
@@ -93955,6 +94010,9 @@ distance at which a level may show.
     the surface that stays: what the level may lose, where max_error is only a mean over the triangles around a point.
     `f64::INFINITY` (the default): not looked at, the same bits as before.  (Pieces dropped whole are not counted: pieces()
     tells them)
+  - `two_sided: bool` -- (Munster) with `max_distance`: no triangle that a collapse moves ends up farther than that from the original's surface
+    either (seen at places all over it, at most 12 steps along its longest side), so slots and holes stay open; false (the
+    default): only what is lost counts, the same bits as before
 
 **`impl Options`**
 
@@ -93972,6 +94030,24 @@ distance at which a level may show.
 
 - **`fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error>`**
   `m` with fewer triangles (see the module header).  Err for a mesh whose arrays do not fit together.
+
+- **`struct Picture<'a>`**
+  (Munster) the picture on a mesh, for [`simplify_across_seams`]: which places of it look alike
+  - `n: usize` -- texels a side
+  - `rgba: &'a [u8]` -- 4 bytes a texel, the first three its colour, rows from v = 0
+  - `alike: f64` -- two places look alike whose mean colours (3 x 3 texels) differ by at most this in every channel (0 ..= 255)
+
+- **`fn simplify_across_seams(m: &Mesh, o: &Options, shift: f64, picture: Option<&Picture>) -> Result<Simplified, Error>`**
+  (Munster) [`simplify`] for a mesh whose UV falls into many small charts (a baked atlas: vertices joined by triangles are one chart).  Seams and
+  hard edges hold nothing at first, the shape alone decides which points go; then every triangle takes the chart of the original's surface it lies
+  on, and its corners that chart's UV and normal nearest to them.  Where that would put a chart's edge more than `shift` from its place (a triangle
+  over several charts shows one of them, drawn out), the seams under it are kept and slide along themselves, and the shape is simplified again.
+  So neither the surface nor the picture on it moves farther than asked ([`Options::max_distance`], `shift`): for levels seen from where that is
+  less than a pixel.  A chart smaller than twice `shift` may go.  With the `picture` only seams between places that do not look alike count: two
+  charts of the same black metal are one, and a triangle that would still show something else than what lies under it shows one place of the
+  right colour instead (its three corners at the same UV).  The light too: where a corner's normal belongs to a bevel or a groove that is gone,
+  the triangle takes the normals of what is left of the original under it.  A corner on a vertex of its chart is that vertex, with the original's position,
+  normal and UV; others are new.
 
 - **`struct Piece`**
   (GAME2 before wave 5, S32) a connected piece of a mesh: [`pieces`]
