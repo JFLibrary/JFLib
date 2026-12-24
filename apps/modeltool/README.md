@@ -357,6 +357,7 @@ builds by hand, Ctrl+Q ends.
 | `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`) |
 | `src/kachel.rs`, `tests/kachel.uis` | (Munster) a seamless tile of cloth out of a picture painted for one garment (`--kachel`), its tests (group `kachel`) |
 | `src/teilen.rs` | (L2) a world's textures once by their content, cut and packed (`--bilder-teilen`) |
+| `src/gemeinsam.rs`, `src/selftest_gemeinsam.rs`, `tests/gemeinsam.uis` | (L3, B1) materials that share their relief and their roughness (`--gemeinsam`, `--werkstoffe`), their tests (group `gemeinsam`) |
 | `tests/ferne.uis`, `src/selftest_ferne.rs` | (game 2, foundation round) their tests (group `ferne`) |
 | `src/kennung.rs`, `build.rs` | (game 2 before wave 5) the marks of the stages (`--stufen-kennung`): a hash over every source a stage's code can reach |
 | `tests/vorrat.uis`, `src/selftest_vorrat.rs` | (game 2 before wave 5) the stages' tests (group `vorrat`) |
@@ -677,6 +678,11 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
   the same places (`--normal` and `--orm` may be left out). `--kachel ZIEL --farbe A --ausschnitt X,Y,N,N [--kopf]` takes a square of a
   picture as it is instead, with its holes (`--kopf`: upside down): a twig for the cards of a tree. `apps/game2/tools/vorlagen.py` makes the
   soldiers' cloth and the leaves of the trees so.
+- **Shared relief** (`SCRIPT.jfs --out DIR --gemeinsam`, `src/gemeinsam.rs`; L3, docs/LEISTUNG_PLAN.md B1): the materials whose texture kind
+  is a vehicle's surface (paint, steel, rubber, canvas, ...) take their normals and their roughness from a few pictures all models share;
+  what the script's metres, `relief` and `roughness` make of them stands in the glTF (`normalTexture.scale`, `roughnessFactor`). The colour
+  stays the material's own, a camouflage's patches where they were; only the grain, dust and scratches lie elsewhere. Without the switch every
+  byte is as before. `SCRIPT.jfs --werkstoffe [--gemeinsam]` prints the materials with the generator's keys of their textures.
 - **A world's textures once** (`--bilder-teilen WELT [--kappen DATEI] [--zstd N]`, `src/teilen.rs`; L2, docs/ENGINE_LEISTUNG.md
   "Umsetzung L2: Platte, Teil 1"): every texture the models' `bilder/liste.txt` name goes once by its content into `WELT/texturen/HASH.ktx2`,
   the lists name it there; `--kappen` cuts the levels the game does not take, `--zstd` packs the levels with Zstandard (KTX2 scheme 2).

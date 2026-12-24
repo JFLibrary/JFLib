@@ -7,6 +7,8 @@
 //                                           meshes after each part (posten: lines with '#'), then on the heath, at the yard, in the air and
 //                                           in a fight, what the process and the GPU hold there.  tools/proc_memory.py beside it splits the
 //                                           process's memory by kind (docs/ENGINE_LEISTUNG.md, "Im Speicher")
+//                                           (L3, J1) and by kind: the vehicles, their wrecks, the map's things, its plants, the ground, the
+//                                           region (--landstrich [SEED] with it), what is neither texture nor mesh
 //   game2 --speicher --uebungsplatz --fahrt DIR [--mip-strom]   (L1; L2: a fourth strip, flying) towards the vehicles on foot, by car,
 //                                           in a jump and flying, every few frames into DIR (apps/game2/tools/mipvergleich.py compares two)
 
@@ -58,9 +60,57 @@ pub fn netze(r: &render3d::Renderer) -> u64 {
     p[0].0 as u64 * 32 + p[1].0 as u64 * 2 + p[2].0 as u64 * 4
 }
 
+/// (L3, J1) what lies on the GPU by its kind: per kind the bytes of its textures and of its meshes, in the order they came; what was
+/// there at the last call
+#[derive(Default)]
+struct Bestand {
+    vorher: [u64; 2],
+    arten: Vec<(&'static str, [u64; 2])>,
+}
+
+static BESTAND: rt::sync::SpinLock<Bestand> = rt::sync::SpinLock::new(Bestand { vorher: [0; 2], arten: Vec::new() });
+
+/// bytes in use on the GPU: the textures' layers, the meshes (what growing left empty in the arrays and pools is not in it)
+fn belegt(r: &render3d::Renderer) -> [u64; 2] {
+    [r.texture_classes().iter().map(|&(_, _, zahl, platz, b)| b / platz.max(1) as u64 * zahl as u64).sum(), netze(r)]
+}
+
+/// (L3, J1; only game2 --speicher) what has come onto the GPU since the last call is of this kind
+pub fn art(r: &render3d::Renderer, art: &'static str) {
+    if !crate::flag("--speicher") {
+        return;
+    }
+    let jetzt = belegt(r);
+    BESTAND.lock().dazu(art, jetzt);
+}
+
+impl Bestand {
+    fn dazu(&mut self, art: &'static str, jetzt: [u64; 2]) {
+        let neu = [0, 1].map(|k| jetzt[k].saturating_sub(self.vorher[k]));
+        self.vorher = jetzt;
+        match self.arten.iter_mut().find(|a| a.0 == art) {
+            Some(a) => a.1 = [a.1[0] + neu[0], a.1[1] + neu[1]],
+            None => self.arten.push((art, neu)),
+        }
+    }
+
+    /// the list's lines: each kind, what has come since loading, what is empty, what is neither texture nor mesh (`geraet`: the
+    /// device's blocks and the part of them the CPU sees; `platz`: the arrays and the pools with their room)
+    fn zeilen(&self, jetzt: [u64; 2], platz: [u64; 2], geraet: [u64; 2]) -> Vec<String> {
+        let mut v: Vec<String> = self.arten.iter().filter(|a| a.1 != [0; 2]).map(|(n, b)| format!("{n:<34} {:>7.1} MB Texturen {:>7.1} MB Netze", mb(b[0]), mb(b[1]))).collect();
+        let summe = [0, 1].map(|k| self.arten.iter().map(|a| a.1[k]).sum::<u64>());
+        let seit = [0, 1].map(|k| (jetzt[k] as f64 - summe[k] as f64) / 1e6);
+        v.push(format!("{:<34} {:>7.1} MB Texturen {:>7.1} MB Netze", "seit dem Laden dazu", seit[0], seit[1]));
+        v.push(format!("{:<34} {:>7.1} MB Texturen {:>7.1} MB Netze", "leerer Platz in Feldern und Becken", mb(platz[0].saturating_sub(jetzt[0])), mb(platz[1].saturating_sub(jetzt[1]))));
+        v.push(format!("{:<34} {:>7.1} MB, dazu {:.1} MB, die die CPU sieht", "Ziele, Schatten, Felder, Listen", mb(geraet[0].saturating_sub(geraet[1] + platz[0] + platz[1])), mb(geraet[1])));
+        v
+    }
+}
+
 /// (L1) what the renderer holds after a part of loading, and the process
 pub fn posten(r: &render3d::Renderer, was: &str) {
     if crate::flag("--speicher") {
+        art(r, "Figuren, Waffen und der Rest");
         let (ws, pr) = prozess();
         let p = r.pool_use();
         let platz = p[0].1 as u64 * 32 + p[1].1 as u64 * 2 + p[2].1 as u64 * 4;
@@ -168,6 +218,12 @@ pub fn stand(was: &str, sz: &Szene, dev: &gpu::Device) {
     let h = rt::heap::stats();
     let b = dev.memory_budget().map_or(String::from("unbekannt"), |b| format!("{:.0} MB, davon belegt {:.0} MB", mb(b.budget), mb(b.usage)));
     out(&format!("    Budget der Grafikkarte: {b}; der Heap {:.0} MB vom System (kleine Blöcke {:.0} MB in Gebrauch in {:.0} MB Stücken, Seiten {:.0} MB, vorgehalten {:.0} MB)\n", mb(h.from_system()), mb(h.small_in_use()), mb(h.small_chunks), mb(h.runs), mb(h.runs_cached)));
+    // ((L3, J1) the same by kind)
+    if let Some(jetzt) = sz.renderer().map(belegt) {
+        for z in BESTAND.lock().zeilen(jetzt, [t, platz], [dev.memory_reserved(), dev.memory_reserved_host()]) {
+            out(&format!("    {z}\n"));
+        }
+    }
     if let Some(m) = sz.mip_stand() {
         out(&format!("    Mip-Strom: {} Texturen der Fahrzeuge, {} kleiner als voll, {:.0} MB statt {:.0} MB; {} größer, {} kleiner gemacht, {:.0} MB hochgeladen, {} Bilder vertagt\n", m[2], m[3], mb(m[0]), mb(m[1]), m[4], m[5], mb(m[6]), m[7]));
     }
@@ -318,4 +374,21 @@ pub fn run() -> i32 {
             1
         }
     }
+}
+
+/// (group daten) the list by kind: what comes between two calls is the kind's, a kind named twice has one line, and the lines add up to what the
+/// device has reserved
+pub fn pruefen(c: &mut crate::Ctx) {
+    const M: u64 = 1_000_000;
+    let mut b = Bestand::default();
+    for (art, jetzt) in [("Boden", [10 * M, 2 * M]), ("Dinge", [30 * M, 5 * M]), ("Boden", [31 * M, 5 * M]), ("Wracks", [31 * M, 9 * M]), ("nichts", [31 * M, 9 * M])] {
+        b.dazu(art, jetzt);
+    }
+    let da = [("Boden", [11 * M, 2 * M]), ("Dinge", [20 * M, 3 * M]), ("Wracks", [0, 4 * M]), ("nichts", [0, 0])];
+    c.check(b.arten == da, || format!("ledger: {:?}", b.arten));
+    // (one MB of textures more since, arrays of 40 and pools of 12, a device with 100, of which the CPU sees 8)
+    let z = b.zeilen([32 * M, 9 * M], [40 * M, 12 * M], [100 * M, 8 * M]);
+    let zahl = |s: &str| s.split_whitespace().filter_map(|w| w.trim_end_matches(',').parse::<f64>().ok()).sum::<f64>();
+    let summe: f64 = z.iter().map(|z| zahl(z)).sum();
+    c.check(z.len() == 6 && (summe - 100.0).abs() < 0.05, || format!("ledger: die Zeilen ergeben {summe:.1} statt 100 MB: {z:?}"));
 }

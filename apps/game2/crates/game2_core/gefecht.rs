@@ -32,6 +32,7 @@ use crate::nebel::{Nebelbild, Nebelwolke, Ruehrt, Saeule, Wirbelfeld};
 use crate::panzer::{gelenk_iso, turm_iso, Befehl, Ende, Flick, Hand, Legen, Panzer, Untergang, WEIT};
 use crate::panzer_ki::{Ki, Lagebild, Strassen};
 use crate::spiel::DT;
+use crate::uhren::{messe, Uhr};
 use crate::umfeld::{Hindernis, Laut, LautArt};
 use crate::waffen::{Flug, Waffe};
 use crate::welt::{EBENE_AUTO, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
@@ -537,6 +538,8 @@ impl Gefecht {
 
     /// before the physics' step.  `spieler`: his hands, where he sits in a tank
     pub fn vor_schritt(&mut self, sim: &mut Simulation, spieler: Option<&Befehl>, hindernisse: &[Hindernis], laute: &mut Vec<Laut>) {
+        let _ganz = messe(Uhr::Vorher);
+        let zeit = messe(Uhr::Geraete);
         self.uhr += 1;
         self.gespanne(sim);
         self.tieflader_vor(sim, spieler);
@@ -547,8 +550,11 @@ impl Gefecht {
             self.noch_nicht(b);
             self.schwimm_tasten(sim, b);
         }
+        drop(zeit);
+        let zeit = messe(Uhr::Ziele);
         let ziele = self.ziele(sim);
         self.nebeln(sim, &ziele);
+        drop(zeit);
         let wolken = self.nebelbild.clone();
         let hinweise = self.hinweise();
         if !self.drohnen.is_empty() {
@@ -565,6 +571,7 @@ impl Gefecht {
                 continue;
             }
             if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
+            let zeit = messe(Uhr::Besatzung);
             // (brueckenbau.rs) a bridge vehicle's crew on its way; the player in it watches
             let bau = self.falt_auftrag(sim, i).or_else(|| self.bau_auftrag(sim, i));
             let gefahren = ich.zip(bau).map(|(b, a)| Befehl { vor: a.vor, seite: a.seite, bremse: a.bremse, ..*b });
@@ -595,6 +602,7 @@ impl Gefecht {
                 (None, Some(a)) => Hand::Besatzung(a),
                 _ => Hand::Niemand,
             };
+            drop(zeit);
             let luftraum = self.luftraum;
             let p = &mut self.panzer[i];
             if let Some(j) = p.flug.as_mut().and_then(|f| f.jet.as_mut()) {
@@ -656,6 +664,7 @@ impl Gefecht {
             let bemannt = ich.is_some() || auftrag.is_some() || self.panzer[i].kreist();
             self.zustand(sim, i, bemannt, laute);
         }
+        let zeit = messe(Uhr::Geraete);
         self.kraene(sim, spieler);
         for q in ins_wasser {
             self.melden(Was::Wasser, q, Vec3::Y, -Vec3::Y, None);
@@ -682,8 +691,11 @@ impl Gefecht {
             f.seit += DT;
         }
         self.fackeln.retain(|f| f.seit < FACKEL_DAUER);
+        drop(zeit);
+        let zeit = messe(Uhr::Geschosse);
         self.fliegen(sim, laute);
         self.wuerfe_tick(sim, laute);
+        drop(zeit);
         self.tieflader_lasten(sim);
         // ---- who is left
         if self.an && self.sieger.is_none() {
@@ -1371,6 +1383,7 @@ impl Gefecht {
 
     /// what goes on in a tank: the fire, the mending, the end
     fn zustand(&mut self, sim: &mut Simulation, i: usize, bemannt: bool, laute: &mut Vec<Laut>) {
+        let _zeit = messe(Uhr::Zustand);
         let (uhr, luftraum) = (self.uhr, self.luftraum);
         let p = &mut self.panzer[i];
         let l = p.lage(sim);

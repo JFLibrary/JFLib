@@ -3,7 +3,8 @@ build/game2-munster and links that beside the program (build/win/game2-munster),
 it the start menu has no training area.  The town's world (tools/welt.py) knows nothing of it.
 
     python apps/game2/tools/munster.py [NAME ..] [--aus build/game2-munster] [--tex 1024] [--modeltool build/release/win/modeltool.exe]
-    [--spiel build/release/win/game2.exe] [--vorlagen DIR] [--neu] [--nur-kleiner] [--netze] [--link] [--skripte [NAME ..] [--welt build/game2-stadt]]
+    [--spiel build/release/win/game2.exe] [--vorlagen DIR] [--gemeinsam] [--neu] [--nur-kleiner] [--netze] [--link]
+    [--skripte [NAME ..] [--welt build/game2-stadt]]
 
 Each model: its glTF (modeltool) and its pictures as textures that go onto the GPU as they are, in AUS/NAME (tex=N on a model's line: its own size).  NAME: the beginning of the
 names in modelle_munster.txt (none: all of them; --neu: those that are not baked yet).  Some are made from files of somebody else's instead of
@@ -13,7 +14,8 @@ fertig.bin of bakes before), of the glTF only the materials stay, and the textur
 lose the sizes the game does not take (--nur-kleiner: only this, for models that are there).  A tree of the heath gets its far pictures worked
 out (fern.bin).  (L2) Last, every texture goes once by its content into AUS/texturen, cut to the size the game takes and packed with
 Zstandard, the glTF files lose the pictures they carried besides (tools/teilen.py, modeltool --bilder-teilen).  All of it takes about an
-hour; --link: only the link.  (L2) --netze: only the vehicles' fertig.bin of a bake from before made into fertig.cell (a minute).
+hour; --link: only the link.  (L3, B1) --gemeinsam: the models take their normals and their roughness from a few pictures all of them share
+(modeltool --gemeinsam); a world can hold both kinds.  (L2) --netze: only the vehicles' fertig.bin of a bake from before made into fertig.cell (a minute).
 
 --skripte: the window scripts of tests/munster against what is baked (they need it and a baked town or quarter, so the suite does not run them).
 """
@@ -116,7 +118,7 @@ def main():
     tex = arg("--tex", "1024")
     exe = ROOT / arg("--modeltool", "build/release/win/modeltool.exe")
     spiel = ROOT / arg("--spiel", "build/release/win/game2.exe")
-    schalter = ("--neu", "--nur-kleiner", "--netze", "--link", "--skripte")
+    schalter = ("--gemeinsam", "--neu", "--nur-kleiner", "--netze", "--link", "--skripte")
     # (a switch it does not know, --help too, bakes nothing)
     fremd = [a for a in sys.argv[1:] if a.startswith("--") and a not in (*schalter, "--aus", "--tex", "--modeltool", "--spiel", "--welt", "--vorlagen")]
     if fremd:
@@ -152,7 +154,7 @@ def main():
                     if w[1] == "-":
                         print(f"{name}: ausgelassen (seine Vorlage fehlt)", flush=True)
                         continue
-                    subprocess.run([exe, script, "--out", d, "--no-images", "--force", "--tex", eigen[0] if eigen else tex, *parameter], check=True, stdout=subprocess.DEVNULL)
+                    subprocess.run([exe, script, "--out", d, "--no-images", "--force", "--tex", eigen[0] if eigen else tex, *(["--gemeinsam"] if "--gemeinsam" in sys.argv else []), *parameter], check=True, stdout=subprocess.DEVNULL)
                     vorlagen.einkleiden(name, d / "model.glb", exe)
                 subprocess.run([exe, "--glb-bilder", d / "bilder", "--glb", d / "model.glb", "--bc7", "normal"], check=True, stdout=subprocess.DEVNULL)
                 if ziel.exists():

@@ -2,7 +2,11 @@
 // growth of the surface is smallest, kept balanced by rotations on the way up (the scheme of Box2D's
 // b2DynamicTree, written anew).  A moving body keeps its leaf while its box stays inside the fattened
 // one.  Deterministic: the same sequence of inserts, moves and removes gives the same tree.
+//
+// A tree that grew leaf by leaf has its nodes all over the memory, and tens of thousands of trunks do not lie well in it
+// either.  `rebuild` makes it anew at once, as a mesh's (bvh.rs); it goes on from there with inserts and removes.
 
+use crate::bvh;
 use crate::math::{Aabb, Vec3, inverse_dir, ray_box};
 use alloc::vec::Vec;
 
@@ -118,6 +122,45 @@ impl DynamicTree {
         self.remove_leaf(leaf);
         self.nodes[leaf as usize].aabb = aabb;
         self.insert_leaf(leaf);
+    }
+
+    /// make the tree anew over its leaves, split where the surface area heuristic is cheapest, both children of a node side
+    /// by side -> its items and the leaf each has now
+    pub(crate) fn rebuild(&mut self) -> Vec<(u32, u32)> {
+        let mut leaves: Vec<(u32, Aabb)> = Vec::with_capacity(self.leaves as usize);
+        let mut stack: Vec<u32> = if self.root == NULL { Vec::new() } else { alloc::vec![self.root] };
+        while let Some(i) = stack.pop() {
+            let n = &self.nodes[i as usize];
+            if n.child[0] == NULL {
+                leaves.push((n.item, n.aabb));
+            } else {
+                stack.extend(n.child);
+            }
+        }
+        // (whatever way the tree came to be, the same leaves give the same one)
+        leaves.sort_unstable_by_key(|l| l.0);
+        let f = |v: Vec3| [v.x as f32, v.y as f32, v.z as f32];
+        let boxes: Vec<([f32; 3], [f32; 3])> = leaves.iter().map(|(_, b)| (f(b.min), f(b.max))).collect();
+        let (built, order) = bvh::build(&boxes, 1);
+        self.nodes = built
+            .iter()
+            .map(|n| {
+                let (item, aabb) = if n.is_leaf() { leaves[order[n.first as usize] as usize] } else { (NULL, Aabb::EMPTY) };
+                Node { aabb, parent: NULL, child: if n.is_leaf() { [NULL; 2] } else { [n.first, n.first + 1] }, height: 0, item }
+            })
+            .collect();
+        (self.root, self.free) = (if self.nodes.is_empty() { NULL } else { 0 }, NULL);
+        // (children come after their parent)
+        for i in (0..self.nodes.len()).rev() {
+            let [l, r] = self.nodes[i].child;
+            if l != NULL {
+                (self.nodes[l as usize].parent, self.nodes[r as usize].parent) = (i as u32, i as u32);
+                let (a, b) = (self.nodes[l as usize], self.nodes[r as usize]);
+                let n = &mut self.nodes[i];
+                (n.aabb, n.height) = (a.aabb.union(&b.aabb), 1 + a.height.max(b.height));
+            }
+        }
+        self.nodes.iter().enumerate().filter(|(_, n)| n.child[0] == NULL).map(|(i, n)| (n.item, i as u32)).collect()
     }
 
     /// the box of a leaf

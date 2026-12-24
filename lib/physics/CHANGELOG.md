@@ -20,10 +20,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 engine wave 1) `TriMesh::from_heights(nx, nz, spacing, heights)` and `from_heights_with`: a ground as a grid of heights, a second inner form of the mesh without a tree or stored triangles (`HeightGrid`, `TriMesh::heights`, `MAX_GRID`) that answers every query bit for bit as the equal mesh does; `World::set_heights` and `Simulation::set_heights` change a rectangle of it while the simulation runs. A 2.5 km land of 2 m is ready in 2.5 ms and 6.6 MB (as meshes 4 s and 182 MB)
 - (game 2, the heavy transporter) `Simulation::set_mass(id, MassProps)`: a dynamic body's mass, centre of mass and inertia changed while the simulation runs; every point of the body keeps its velocity
 - (game 2, containers) `Simulation::set_shape(id, Shape)`: a body's shape changed while the simulation runs; its place, velocity and mass stay, the contacts of the old shape are forgotten
+- (L3) `Nearby`: the bodies around a place, looked up once for many short rays there, with what `World::ray_cast` gives, bit for bit; `World::still_stamp`; `World::settle` and `Simulation::settle` build the trees of a large landscape anew at once; `Simulation::hold` keeps a dynamic body where it is and leaves it asleep
 
 ### Changed
 
 - A ray that meets two triangles of a `TriMesh` at the very same distance reports the one with the lower index, whatever the order of the tree
+- (L3) A step keeps what stands still around each moving body instead of walking the trees of the whole world, and goes through the bodies that can move only: the same results, several times faster in a world of tens of thousands of still bodies
 
 ## [0.2.2] - 2026-12-02
 

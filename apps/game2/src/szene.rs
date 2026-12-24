@@ -2024,6 +2024,11 @@ impl Szene {
         self.gpu.as_ref().map_or_else(Vec::new, |g| g.r.texture_classes())
     }
 
+    /// (the measurement) the renderer, once there is one
+    pub fn renderer(&self) -> Option<&Renderer> {
+        self.gpu.as_ref().map(|g| &g.r)
+    }
+
     /// (S31, the measurement) bytes on the GPU: the textures' arrays, the meshes' pools in use (vertices 32 bytes, indices 2 or
     /// 4) and their room
     pub fn gpu_speicher(&self) -> (u64, u64, u64) {

@@ -77,7 +77,9 @@ welt.set_iso(figur, Iso::at(Vec3::new(0.1, 0.95, 0.0)));
   `ray_cast_all(.., &mut Vec<(BodyId, RayHit)>)`, `cast(&shape, &iso, motion, &Filter) -> Option<(BodyId, CastHit)>`,
   `overlap(&shape, &iso, &Filter, &mut Vec<BodyId>)`, `contacts(&shape, &iso, margin, &Filter, &mut Vec<(BodyId, Contact)>)`,
   `closest_point(point, max_dist, &Filter) -> Option<(BodyId, PointHit)>`. `Filter { mask, exclude }` (`Filter::ALL`,
-  `Filter::mask(m)`, `.excluding(id)`), `BodyId` (Index und Generation, geordnet).
+  `Filter::mask(m)`, `.excluding(id)`), `BodyId` (Index und Generation, geordnet). Für Landschaften aus Zehntausenden Körpern
+  `settle()`, für viele kurze Strahlen an einer Stelle `Nearby` (`look`, `ray_cast`), `still_stamp()`
+  ([Viele stille Körper](#viele-stille-körper)).
 - **Eine Form gegen eine** (`physics::query`): `ray`, `ray_all`, `cast`, `separation` (Abstand oder Eindringtiefe, beide
   Punkte, Normale), `intersects`, `contacts`, `closest_point`; `query::brute::*` dasselbe ohne den Baum eines Netzes.
   Ergebnisse: `RayHit { t, point, normal, triangle }`, `CastHit { fraction, point, normal, triangle, depth }`, `Contact {
@@ -220,6 +222,23 @@ Gleitbewegungen einer 0,1 bis 10 µm eingesunkenen Kugel über ein flaches Gitte
   354 000 je Sekunde, in den drei Bäumen 714 000 (Ryzen 5 3600; auf dem M2 444 000 gegen 947 000). Strahlen und
   Casts fragen die Bäume in dieser Reihenfolge; der Treffer auf der Karte kürzt die anderen.
 
+### Viele stille Körper
+
+Ein Übungsplatz mit 21 420 Baumstämmen als einzelnen Körpern und 174 Fahrzeugen: Ein Strahl eines Rads (1,3 m nach unten) brauchte durch die
+Bäume rund 3 µs, und in einem Gefecht waren es 2600 je Schritt. Vier Dinge machen das billig, keines ändert ein Ergebnis (dieselben Tests
+auf denselben Formen, der erste Treffer bleibt das kleinste (t, Körper, Dreieck)):
+
+- **`Nearby`**: Wer viele kurze Strahlen an einer Stelle braucht, sieht einmal nach, was dort ist (`look(&welt, &box, raum, &filter)`), und
+  fragt dann nur diese Körper (`ray_cast`). Was still steht, bleibt von einem `look` zum nächsten stehen, solange die Stelle im `raum`
+  darum bleibt und sich kein stiller Körper geändert hat; bewegte sucht jedes `look` neu. Ein Strahl, der die Box verlässt, geht durch die Bäume.
+- **`still_stamp()`**: eine Zahl, die sich mit jeder Änderung der stillen Körper ändert (einer kommt, geht, bewegt sich zum ersten Mal, bekommt
+  eine andere Box oder andere Ebenen). Sie wird aus den Änderungen gemischt, nicht gezählt: Zwei Kopien einer Welt, die verschiedene
+  Wege gehen, haben verschiedene.
+- **`settle()`** (Welt und `Simulation`): baut die Bäume der stillen Körper auf einmal neu, mit der SAH eines Netzes und den Kindern
+  eines Knotens nebeneinander. Einmal nach dem Laden einer Landschaft; danach kommen und gehen Körper wie zuvor.
+- **Ein Schritt der `Simulation`** geht nur noch die Körper durch, die sich bewegen können, und merkt sich je Körper, was still um ihn steht:
+  für die Suche nach Paaren und für den Strahl, der den Schwerpunkt nicht durch eine Wand lässt.
+
 ## Tests
 
 `python build_rs.py test physicstest` führt `apps/physicstest/tests/check.uis` aus (`--check`, Windows und Linux, 10 bis 15 s im
@@ -240,7 +259,7 @@ Kontakt einer Bewegung kommt aus einer Dreiteilungssuche nach dem Minimum der ko
 | `tunnel` | 20 000 kleine Kugeln (1 bis 50 mm) mit bis zu 10 km je Schritt durch Dreiecke, 10 000 Kapseln und Quader durch eine 1 mm dünne Wand, 5000 Fälle aus 25 m bis 10 km Höhe auf die Karte | 0 durchgetunnelt (bis 9991 m je Schritt) |
 | `seams` | 6000 Gleitbewegungen von Kugel, Kapsel und gedrehtem Quader über ein flaches Gitter, 1 mm darüber bis 10 µm darin; dasselbe ohne aktive Kanten als Gegenprobe; Fallen auf jede Ecke und Kante des Gitters (Normale genau nach oben); 3000 Kugeln auf Hügel fallen lassen (Kontakte in Ruhe zeigen nach oben, ≤ 10⁻⁸ m tief); 40 Läufer mit Kollidieren und Gleiten über die Karte, je bis 1500 Schritte | 0 blockiert, 0 eingesunken |
 | `bvh` | der Baum einer Karte aus 3050 Dreiecken (jedes in einem Blatt, Boxen halten alles); 8000 Strahlen, 1000 `ray_all`, 1000 Casts, Kontakte, `intersects`, `separation`, nächste Punkte gegen `query::brute`, Bit für Bit | 0 anders |
-| `world` | Karte und 400 Körper in zufälligen Ebenen; 60 Runden mit Verschieben, Entfernen, Hinzufügen und `validate` der Bäume; je 40 Abfragen aller Arten mit vier Filtern gegen Schleifen über alle Körper, Bit für Bit; Generationen | 0 anders |
+| `world` | Karte und 400 Körper in zufälligen Ebenen; 60 Runden mit Verschieben, Entfernen, Hinzufügen und `validate` der Bäume; je 40 Abfragen aller Arten mit vier Filtern gegen Schleifen über alle Körper, Bit für Bit (in jeder dritten nach `settle`); sechs Stellen mit `Nearby` über alle Runden, neben denen Körper kommen, gehen, Form und Ebene wechseln, gegen `ray_cast`; Generationen | 0 anders |
 | `fuzz` | 40 000 zufällige Paare mit Größen von 3 mm bis 300 m, ein Fünftel bei bis zu 10⁵ m: keine Panik, nichts nicht Endliches, Normalen der Länge 1, Brüche in [0, 1], `intersects` passt zum Abstand, Abstand symmetrisch | größte Asymmetrie 5 · 10⁻¹⁵ der Größe |
 | `character` | der Controller in Szenen mit genauen Erwartungen ([Tests des Controllers](#tests-des-controllers)) | 447 Prüfungen, 0 falsch |
 | `charfuzz` | 86 400 Schritte zufälliger Figuren auf 24 zufälligen, dichten Karten, Würfe bis 1000 m/s ([Tests des Controllers](#tests-des-controllers)) | 0 in etwas, 0 durch eine Wand |
@@ -674,7 +693,9 @@ for e in welt.events() {
   `world`, `state(id) -> BodyState { kind, iso, center, linear_velocity, angular_velocity, mass, awake }`, `iso`, `velocity`,
   `velocity_at`, `mass`, `is_awake`, `set_iso`, `set_velocity`, `apply_impulse`, `apply_angular_impulse`, `apply_force`,
   `apply_torque` (für den nächsten Schritt), `move_kinematic(id, ziel, dt)` (setzt die Geschwindigkeiten so, dass er nach
-  einem Schritt dort ist, und endet genau dort), `wake`, `set_material`, `set_layers`, `set_gravity_scale`, `step(dt)`,
+  einem Schritt dort ist, und endet genau dort), `wake`, `set_material`, `set_layers`, `set_gravity_scale`, `hold(id)` (vor jedem
+  Schritt: ohne Gewicht und Geschwindigkeit gehalten, bitgleich mit `set_gravity_scale(id, 0)` und `set_velocity(id, 0, 0)`, die ihn
+  jedes Mal wecken; liegt er allein, schläft er dabei weiter und kostet nichts), `step(dt)`,
   `events()`, `manifolds()`, `stats()`. `Simulation` ist `Clone`: eine Kopie ist ein Schnappschuss, der zu denselben Bits
   weiterrechnet (die Impulse für den nächsten Schritt und die schlafenden Inseln eingeschlossen) – für einen Client, der
   zurückspult und neu vorhersagt (G7e).
@@ -803,7 +824,7 @@ Tests `stack`: eine Kapsel von 2,6 cm Radius fiel durch das Netz).
 | `mass` | Kugel und Quader gegen die geschlossene Form (10⁻¹⁴), Kapseln gegen Scheiben mit Simpson (400 000 Scheiben, 10⁻⁶), 200 Hüllen aus den Ecken gedrehter und verschobener Quader gegen den Quader (10⁻⁹), 500 Tetraeder gegen die Formeln von Tonon (2004, 10⁻⁸), ein Polyeder aus 3200 Punkten gegen die Kugel (1 %), Steiner; was verweigert wird: negative Größen und ein Tensor, dessen Diagonale gut aussieht, der aber ein negatives Hauptmoment hat (auch von `Simulation::add`), während ein gedrehter Quader gültig bleibt; Tensoren jeder Größe (ein gültiger von 2⁶⁰⁰, der ungültige bei 2⁻⁶⁰⁰), einer 10⁻⁵ neben der Dreiecksungleichung (verweigert), die Grenze von 10⁻⁹ der Summe (2⁻²⁷ darüber verweigert, 2⁻²⁹ nicht), Stab, Platte und die Grenze in 100 Drehungen (gültig, eine Platte 10⁻⁷ darüber nicht); die Inverse einer Diagonale aus 10⁻¹⁰⁵ (10⁻¹²), von diag(2⁻³⁰⁰, 2⁻³⁰⁰, 2³⁰⁰) (genau) und einer Matrix, deren Zeilen 2⁶⁰⁰ auseinander liegen (10⁻¹²) | 1409 Prüfungen, 0 falsch |
 | `motion` | freier Fall und Wurf gegen die genaue Summe des Integrators (y = y₀ + v₀ h k + g h² k (k+1)/2 nach k Teilschritten; 10⁻⁹), eine feste Drehung genau, Dämpfung genau, Kräfte, Impulse, ein kinematischer Körper genau auf seinem Ziel, Schwerkraftfaktor 0, Kreiselkräfte (Drehimpuls auf 2 %, die Kiste schlägt um; ohne sie bleibt ω), ein kinematischer Körper mit fester Drehung bleibt ungedreht, eine Bewegung über unendliche Zeit wird verweigert | 26, 0 falsch |
 | `contact` | Kugel, Quader, Kapsel kommen auf dem Boden zur Ruhe (höchstens 6 mm darin) und schlafen ein; Restitution 0,5, 0,8, 1 (Steighöhe e² h auf 4–5 %); Reibung auf 20°: 0,6 hält (unter 5 mm in 1,5 s), 0,2 und 0 gleiten mit g (sin − μ cos) (3 %); eine Kugel rollt mit 5/7 g sin (2 %); Rollwiderstand bremst mit 5/7 c g, ohne ihn rollt sie weiter; Kugeln stoßen frontal (Impuls auf 10⁻⁹, elastisch tauschen sie, plastisch gemeinsam); ein Quader auf einem Netz: ein Manifold mit vier Punkten über die Nähte; eine Kugel in einem Tal aus zwei Flächen 2° auseinander: ein Manifold, jeder Punkt auf der Linie durch ihren Mittelpunkt (10⁻⁹ m; ohne das Umrechnen auf die Normale der Gruppe 3,5 cm daneben); eine kinematische Plattform trägt und hebt eine Kiste; Massen 1:10 (mm) und 1:100 (bleibt oben) | 27, 0 falsch |
-| `stack` | Türme aus 5 und 12 Kisten stehen (Spitze 0,1 und 5,6 mm zur Seite) und schlafen ein, eine Pyramide aus 12 Reihen (78 Kisten), ein Haufen aus 120 Formen aller Arten mit Rollwiderstand in einer Grube auf einem Netz: nichts verlässt sie oder steckt im Boden, alles schläft ein (nach 367 Schritten) | 127, 0 falsch |
+| `stack` | Türme aus 5 und 12 Kisten stehen (Spitze 0,1 und 5,6 mm zur Seite) und schlafen ein, eine Pyramide aus 12 Reihen (78 Kisten), ein Haufen aus 120 Formen aller Arten mit Rollwiderstand in einer Grube auf einem Netz: nichts verlässt sie oder steckt im Boden, alles schläft ein (nach 367 Schritten); `hold` gegen die beiden Aufrufe, für die es steht: 24 Szenen zu 500 Schritten, in denen auf zehn gehaltene Quader etwas fällt, sie gestoßen, losgelassen, versetzt und verbunden werden, jeder Körper und jedes Ereignis nach jedem Schritt Bit für Bit | 0 falsch |
 | `joint` | Pendel (Periode gegen 2π √(I/(m g L)) mit der Reihe in der Amplitude, 5° und 60°, 0,5 %), die Kraft des Gelenks (m g auf 1 %), eine Kette aus 20 Gliedern (im Schwung 1,7 cm, in Ruhe 4,9 mm), eine Tür in ihren Grenzen (2°), Motoren (Drehzahl auf 1 %, ein schwacher auf sein Moment), Federn an Scharnier, Schieber und Abstand (Periode 3 %), Schweißen im Sturz (1 cm, 1,5°), ein Kragbalken, ein Schieber an seiner Grenze und mit Motor, Seil und Stange, Kugelgelenk mit Kegel und Verdrehung (3°), acht Ragdolls auf einem Boden mit Kisten (im Aufprall 3,5 cm und 10,9°, in Ruhe 0,9 mm und 0,9°), Gelenke außerhalb ihrer Grenzen angelegt, eine Stange aus einem Punkt (kommt auf ihre Länge), ein Seil, das eine Last hielt und dessen Anker dann zusammengelegt werden (zieht nichts: freier Fall auf 10⁻⁹), ein Schieber, dem der Motor genommen wird, während er noch beschleunigt (gleitet weiter, statt vom alten Impuls getrieben zu werden), eine Last an einem kinematischen Träger mit 0,01 m/s (bleibt wach und fährt mit), Achsen gegeneinander (der Kegel holt sie zurück); was verweigert wird, auch Grenzen, die keine Lage erfüllt, und ein Rahmen, der nicht endlich ist (eine Feder von 10²⁰⁰ Hz nicht) | 43, 0 falsch |
 | `ccd` | ein Kügelchen von 1 cm mit 500 m/s gegen eine 1 mm dünne Wand und gegen ein Netz (ohne Sweep geht es durch, die Gegenprobe), ein `bullet` gegen eine leichte Kiste (sie bewegt sich; ohne `bullet` geht es durch), 200 Formen aus bis zu 20 m mit 50 bis 150 m/s und 30 rad/s auf den Boden geworfen: kein Schwerpunkt im Boden, nach 4 s keiner mehr als 2 cm darin; zwei Kugeln 1,5 m auseinander, die je 1 m im Schritt aufeinander zufliegen (sie finden einander), ein `bullet` quer über die Bahn eines bewegten Körpers (es hält, wo sie sich treffen), ein `bullet` gegen eine schlafende Kiste außer Reichweite seiner Kontakte (es hält an ihr, sie wacht auf und bewegt sich), ein `bullet` und eine kinematische Kiste, die aufeinander zufliegen (sie trägt es weiter, die beiden passieren einander nicht), eine schnelle Kiste, die eine kinematische quer mitnimmt, nicht durch einen kleinen statischen Block auf diesem Weg (ohne ihn ganz mit) | 13, 0 falsch |
 | `events` | ein `Begin` beim Aufprall mit der Geschwindigkeit √(2 g h) (5 %), keines in Ruhe, `End` beim Abheben und beim Entfernen; ein Sensor meldet Eintritt und Austritt und bremst nicht (die Fallgeschwindigkeit bitgenau), auch für einen kinematischen Körper (in dieser Reihenfolge); eine Kiste in einem Sensor schläft ein; ein Sensor, der von einer schlafenden Kiste weg und auf sie zurück versetzt wird, meldet Austritt und Eintritt; ein Boden mit neuen Ebenen beendet den Kontakt einer schlafenden Kiste | 11, 0 falsch |

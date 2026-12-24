@@ -46,6 +46,8 @@ pub fn run(c: &mut Ctx) {
         c.note(&format!("das Gelände in {:.2} s, das Spiel darin in {:.2} s; {} Bäume, {} dahinter, {} Bauten", (t1 - t0) as f64 / 1e6, (t2 - t1) as f64 / 1e6, g.baeume.len(), g.ferne.len(), g.bauten.len()));
         boden(c, &g, &s)?;
         aufstellung(c, &mut s)?;
+        crate::schritt::pruefen(c, &g)?;
+        crate::schritt::wege_pruefen(c, &g)?;
         wieder_da(c, &g)?;
         antreten(c, &g)?;
         wege(c, &g)?;
@@ -952,7 +954,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 pub fn bilder(dir: &str) -> i32 {
     // (the jet's are in their own file)
-    crate::t_mast_bilder::bilder(dir).or_else(|| crate::t_schiessbahn_bilder::bilder(dir)).or_else(|| crate::t_drohnen_bilder::bilder(dir)).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_schwimmen_bilder::bilder(dir)).or_else(|| crate::t_schwimmbruecke_bilder::bilder(dir)).or_else(|| crate::t_faltbruecke_bilder::bilder(dir)).or_else(|| crate::t_fluss_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
+    crate::t_mast_bilder::bilder(dir).or_else(|| crate::t_schiessbahn_bilder::bilder(dir)).or_else(|| crate::t_drohnen_bilder::bilder(dir)).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_schwimmen_bilder::bilder(dir)).or_else(|| crate::t_schwimmbruecke_bilder::bilder(dir)).or_else(|| crate::t_faltbruecke_bilder::bilder(dir)).or_else(|| crate::t_fluss_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).or_else(|| crate::t_muster_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
 }
 
 pub fn uebrige(dir: &str) -> i32 {

@@ -10,6 +10,8 @@ forscht nur: Sie misst, probiert Entwürfe als Prototypen aus und schlägt die U
 | [Im Speicher](#im-speicher) | was wann im Speicher und auf der Grafikkarte ist: Nachladen, Budgets |
 | [Im Bild](#im-bild) | was GPU und CPU je Bild ausgeben: Verdecken, Zeichnen von der GPU aus, Durchgänge |
 
+**Was davon noch offen ist und in welcher Reihenfolge es kommt, steht im [Leistungsplan](LEISTUNG_PLAN.md) (Runde L3, 24.12.2026).**
+
 ## Zusammenfassung und Vorschlag für die Umsetzung
 
 **Was die drei gefunden haben.**

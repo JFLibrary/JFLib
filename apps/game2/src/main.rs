@@ -64,6 +64,8 @@
 //   game2 --behalten               (S31) the CPU's copies of the cells' meshes and textures stay (as until S31)
 //   game2 --nah R                  (S35) full detail up to R metres instead of 80
 //   game2 --rate N                 (S35) N pictures a second in the window at most instead of 80 (takt.rs; 0: as many as the display shows)
+//   game2 --schritt [--nur fuss,leopard,gefecht], --schritt --summe [--nur gefecht,zuschauer,platz]   what a tick of the training area costs, part by part; a
+//                                  fight's checksum second by second (src/schritt.rs)
 //   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
 //   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
 //                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
@@ -148,6 +150,7 @@ mod ruhe;
 mod ruhe_fenster;
 mod ruhe_maus;
 mod schloss_bilder;
+mod schritt;
 mod schloss_zeigen;
 mod schwertransport;
 mod slt_hud;
@@ -217,6 +220,8 @@ mod t_militaer;
 mod t_flug;
 mod t_jet;
 mod t_jet_bilder;
+/// (L3, B1) a vehicle's surfaces, to compare two bakes
+mod t_muster_bilder;
 /// (Munster) the reconnaissance plane: its flight, its cabin, its desks
 mod t_aufklaerung;
 mod t_awacs;
@@ -372,7 +377,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
         let mut c = Ctx::new(group, quick);
         let t0 = plat::time_us();
         match group {
-            "daten" => t_daten::run(&mut c),
+            "daten" => {
+                t_daten::run(&mut c);
+                ledger::pruefen(&mut c);
+            }
             "gang" => t_daten::gang(&mut c),
             "spiel" => t_spiel::spiel(&mut c),
             "kamera" => t_kamera::run(&mut c),
@@ -520,6 +528,9 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--rauch-bilder") {
         return t_rauch::run(&dir);
+    }
+    if flag("--schritt") {
+        return schritt::run();
     }
     if flag("--munster-schlacht") {
         return t_munster::schlacht();

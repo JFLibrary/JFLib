@@ -164,6 +164,8 @@ pub mod schwimmbruecke;
 pub mod brueckenbau;
 /// (Munster) the ambulances: doors, stretcher, blue lights
 pub mod sanitaet;
+/// where a tick's time goes, for who measures it (docs/LEISTUNG_PLAN.md)
+pub mod uhren;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

@@ -7,6 +7,7 @@
 // the nodes' rotations, and a skin with the inverse bind matrices (the inverse of the placement times the head).
 // A viewer that skins (render3d after game 2's wave 2a) shows the posed figure; the vertices are the bind pose.
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec;
@@ -126,13 +127,41 @@ pub fn needed(model: &Model) -> bool {
 
 /// the model as a .glb with its textures at `tex` texels, its skins and its pose
 pub fn glb(model: &Model, cache: &mut TexCache, tex: usize) -> Result<Vec<u8>, String> {
+    glb_mit(model, cache, tex, false)
+}
+
+/// (L3, B1) `gemeinsam`: the materials that can take their normals and their roughness from the shared pictures (gemeinsam.rs); two
+/// materials with the same picture name one image
+pub fn glb_mit(model: &Model, cache: &mut TexCache, tex: usize, gemeinsam: bool) -> Result<Vec<u8>, String> {
     let mut bin = Bin { data: Vec::new(), views: Vec::new(), accessors: Vec::new() };
     let (mut images, mut textures, mut materials) = (Vec::new(), Vec::new(), Vec::new());
+    let mut schon: BTreeMap<(String, usize), i64> = BTreeMap::new();
     for m in &model.materials {
         let c = m.color.map(crate::export::srgb_to_linear);
         let mut pbr = vec![("baseColorFactor", J::nums(&[c[0], c[1], c[2], m.alpha])), ("metallicFactor", J::Num(m.metallic)), ("roughnessFactor", J::Num(m.roughness))];
         let mut f: Vec<(&str, J)> = vec![("name", J::str(&m.name))];
-        if let Some(t) = &m.texture {
+        if let Some(g) = m.texture.as_ref().and_then(crate::gemeinsam::teilen).filter(|_| gemeinsam) {
+            let mut bild = |t: &texgen::TexSpec, k: usize| -> i64 {
+                *schon.entry((t.key(), k)).or_insert_with(|| {
+                    let maps = texgen::maps(cache, t, tex);
+                    let n = maps.size as u32;
+                    let view = bin.view(&crate::bild::png([&maps.albedo, &maps.normal, &maps.orm][k], n, n), None);
+                    images.push(J::obj(vec![("bufferView", J::Int(view as i64)), ("mimeType", J::str("image/png"))]));
+                    textures.push(J::obj(vec![("sampler", J::Int(0)), ("source", J::Int(images.len() as i64 - 1))]));
+                    textures.len() as i64 - 1
+                })
+            };
+            let (a, nrm, orm) = (bild(&g.farbe, 0), bild(&g.relief, 1), bild(&g.rau, 2));
+            pbr = vec![
+                ("baseColorFactor", J::nums(&[1.0, 1.0, 1.0, m.alpha])),
+                ("baseColorTexture", J::obj(vec![("index", J::Int(a))])),
+                ("metallicFactor", J::Num(1.0)),
+                ("roughnessFactor", J::Num(g.roughness)),
+                ("metallicRoughnessTexture", J::obj(vec![("index", J::Int(orm))])),
+            ];
+            f.push(("normalTexture", J::obj(vec![("index", J::Int(nrm)), ("scale", J::Num(g.normal_scale))])));
+            f.push(("occlusionTexture", J::obj(vec![("index", J::Int(orm))])));
+        } else if let Some(t) = &m.texture {
             let maps = texgen::maps(cache, t, tex).clone();
             let n = maps.size as u32;
             let cut = maps.cutout;

@@ -19,13 +19,12 @@
 use crate::joint::{Joint, JointError, JointId, JointKind, JointRt};
 use crate::manifold::{self, Geom, MAX_POINTS};
 use crate::mass::MassProps;
-use crate::math::{Iso, Mat3, Quat, Vec3, max, min, sqrt};
+use crate::math::{Aabb, Iso, Mat3, Quat, Vec3, max, min, sqrt};
 use crate::query;
 use crate::shape::{Shape, placed_box};
 use crate::solver::{self, CPoint, Constraint, NONE, SBody, Soft};
 use crate::vehicle::{VSlot, Vehicle, VehicleError, VehicleId, VehicleInput, VehicleParams, VehicleRt};
-use crate::world::{Body, BodyId, World};
-use alloc::collections::BTreeSet;
+use crate::world::{Around, Body, BodyId, World};
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -427,6 +426,8 @@ struct Rb {
     fixed_rotation: bool,
     awake: bool,
     sleep_time: f64,
+    /// asleep only because [`Simulation::hold`] leaves it so: how long it would have rested by now (`sleep_time`) had it been woken
+    held: Option<f64>,
     group: u32,
     extent_min: f64,
     extent_max: f64,
@@ -483,6 +484,11 @@ enum PairKind {
 pub struct Simulation {
     world: World,
     rbs: Vec<Option<Rb>>,
+    /// the slots of the bodies that are not static, ascending: a step looks through these for the awake ones, not through
+    /// the tens of thousands of a landscape
+    movers: Vec<u32>,
+    /// beside each of them what stands still around it, known from step to step (a store: it changes no result)
+    around: Vec<Around>,
     joints: Vec<JSlot>,
     free_joints: Vec<u32>,
     /// the slot pairs (lower first) a joint keeps from colliding
@@ -497,6 +503,8 @@ pub struct Simulation {
     /// slots teleported or given other layers since the last step: their pairs are looked at again even when
     /// nothing of them is awake (a static sensor moved off a sleeping body, a floor a body no longer meets)
     dirty: Vec<u32>,
+    /// something that does not look for others itself was put into the world since the last step: the held bodies look
+    placed: bool,
     /// overlapping (sensor, other) slots, sorted
     sensors: Vec<(u32, u32)>,
     /// touching pairs (as oriented in the constraints), sorted
@@ -521,6 +529,9 @@ impl Default for Simulation {
         Simulation::new()
     }
 }
+
+/// a body looks up what stands still for so much more on every side (m): one that moves on does not look in every step
+const AROUND: f64 = 0.5;
 
 /// the largest distance from `c` to a point of the shape and the smallest from it to the surface
 fn extents(shape: &Shape, c: Vec3) -> (f64, f64) {
@@ -582,6 +593,8 @@ impl Simulation {
         Simulation {
             world: World::new(),
             rbs: Vec::new(),
+            movers: Vec::new(),
+            around: Vec::new(),
             joints: Vec::new(),
             free_joints: Vec::new(),
             no_collide: Vec::new(),
@@ -590,6 +603,7 @@ impl Simulation {
             constraints: Vec::new(),
             order: Vec::new(),
             dirty: Vec::new(),
+            placed: false,
             sensors: Vec::new(),
             touching: Vec::new(),
             events: Vec::new(),
@@ -617,6 +631,11 @@ impl Simulation {
     /// the collision world of the bodies: rays, casts, overlaps and the character controller run on it
     pub fn world(&self) -> &World {
         &self.world
+    }
+
+    /// [`World::settle`] for its world: once, when a large landscape is in it
+    pub fn settle(&mut self) {
+        self.world.settle();
     }
 
     /// the number of bodies
@@ -706,6 +725,7 @@ impl Simulation {
             fixed_rotation: b.fixed_rotation,
             awake: moves && (b.awake || b.kind == BodyKind::Kinematic),
             sleep_time: 0.0,
+            held: None,
             group: NONE,
             extent_min,
             extent_max,
@@ -716,10 +736,17 @@ impl Simulation {
             self.rbs.resize(i + 1, None);
         }
         self.rbs[i] = Some(rb);
+        if moves {
+            if let Err(at) = self.movers.binary_search(&id.index()) {
+                self.movers.insert(at, id.index());
+                self.around.insert(at, Around::new());
+            }
+        }
         if dynamic && !b.awake {
             // asleep from the start: an island of its own
             self.put_to_sleep(&[id.index()]);
         }
+        self.placed |= !self.rbs[i].is_some_and(|r| r.awake);
         Ok(id)
     }
 
@@ -774,6 +801,10 @@ impl Simulation {
             self.wake_slot(o);
         }
         self.rbs[slot as usize] = None;
+        if let Ok(at) = self.movers.binary_search(&slot) {
+            self.movers.remove(at);
+            self.around.remove(at);
+        }
         self.world.remove(id);
         true
     }
@@ -925,6 +956,33 @@ impl Simulation {
         r.w = if r.fixed_rotation || (r.inv_inertia == Mat3::ZERO && r.dynamic()) { Vec3::ZERO } else { angular };
         self.wake_slot(id.index());
         true
+    }
+
+    /// Hold a dynamic body where it is for the next step: no weight, no speed, as `set_gravity_scale(id, 0.0)` and
+    /// `set_velocity(id, Vec3::ZERO, Vec3::ZERO)` before every step do, and with the same results to the bit.  Those two wake
+    /// it each time; this leaves it asleep once it is, where nothing touches it and no joint holds it and a step would
+    /// change nothing about it.  -> false when the id is dead
+    pub fn hold(&mut self, id: BodyId) -> bool {
+        let Some(r) = self.rb(id) else {
+            return false;
+        };
+        if r.held.is_some() {
+            return true;
+        }
+        let i = id.index();
+        let still = !r.awake && r.dynamic() && r.gravity_scale == 0.0 && r.v == Vec3::ZERO && r.w == Vec3::ZERO && Quat::IDENTITY.mul(r.rot).normalize() == r.rot;
+        let alone = still
+            && self.groups.get(r.group as usize).is_some_and(|g| g.len() == 1)
+            && !self.constraints.iter().any(|c| c.a == i || c.b == i)
+            && !self.joints.iter().any(|s| s.rt.as_ref().is_some_and(|t| t.ia == i || t.ib == i))
+            && !self.vehicles.iter().any(|s| s.v.as_ref().is_some_and(|v| v.chassis() == id));
+        if alone {
+            if let Some(r) = self.rb_mut(id) {
+                r.held = Some(0.0);
+            }
+            return true;
+        }
+        self.set_gravity_scale(id, 0.0) && self.set_velocity(id, Vec3::ZERO, Vec3::ZERO)
     }
 
     /// an impulse (N s) at a point (world) of a dynamic body -> false when the id is dead
@@ -1467,7 +1525,7 @@ impl Simulation {
         for &m in &members {
             if let Some(Some(r)) = self.rbs.get_mut(m as usize) {
                 r.awake = true;
-                r.sleep_time = 0.0;
+                r.sleep_time = r.held.take().unwrap_or(0.0);
                 r.group = NONE;
             }
         }
@@ -1622,6 +1680,15 @@ impl Simulation {
         }
     }
 
+    /// the box in which a body looks for others: where it can get in the step, with the room of the speculative contacts
+    fn search_box(&self, i: u32, dt: f64, spec0: f64) -> Option<Aabb> {
+        let ((_, body), Some(r)) = (self.world.at(i)?, self.rbs.get(i as usize)?) else {
+            return None;
+        };
+        let reach = min(r.reach(dt), max(r.extent_max, spec0));
+        Some(body.shape.aabb(&body.iso).expanded(spec0 + reach))
+    }
+
     /// find the pairs of the awake bodies and their manifolds; wakes the islands they touch (`active` grows
     /// by them) -> the new constraints, sensor overlaps
     fn collide(&mut self, dt: f64, active: &mut Vec<u32>) -> (Vec<Constraint>, Vec<u32>, Vec<(u32, u32)>) {
@@ -1630,22 +1697,21 @@ impl Simulation {
         let prev_order = core::mem::take(&mut self.order);
         let mut out: Vec<Constraint> = Vec::with_capacity(prev.len() + 64);
         let mut sensors: Vec<(u32, u32)> = Vec::new();
-        let mut done: BTreeSet<(u32, u32)> = BTreeSet::new();
+        // the pairs of the rounds before, sorted
+        let mut done: Vec<(u32, u32)> = Vec::new();
         let mut geoms: Vec<Geom> = Vec::new();
         let mut scratch = manifold::Scratch::new();
         let mut pairs = 0usize;
         // the boxes of the moving bodies in the trees hold where they can get in the step: a body's search with
         // its own reach then finds another that comes towards it with its reach
+        // (they are the first to look for pairs, with the same boxes)
+        let mut boxes: Vec<Option<Aabb>> = Vec::with_capacity(active.len());
         for &i in active.iter() {
-            let Some((id, body)) = self.world.at(i) else {
-                continue;
-            };
-            let Some(Some(r)) = self.rbs.get(i as usize) else {
-                continue;
-            };
-            let reach = min(r.reach(dt), max(r.extent_max, spec0));
-            let bx = body.shape.aabb(&body.iso).expanded(spec0 + reach);
-            self.world.cover(id, &bx);
+            let bx = self.search_box(i, dt, spec0);
+            if let (Some(bx), Some((id, _))) = (&bx, self.world.at(i)) {
+                self.world.cover(id, bx);
+            }
+            boxes.push(bx);
         }
         // who looks for pairs: the awake bodies, the slots moved or relayered since the last step, the islands
         // that wake on the way
@@ -1658,28 +1724,25 @@ impl Simulation {
         let mut start = 0usize;
         loop {
             let mut cand: Vec<(u32, u32)> = Vec::new();
-            for &i in &seekers[start..] {
-                let Some((_, body)) = self.world.at(i) else {
+            for (k, &i) in seekers.iter().enumerate().skip(start) {
+                let Some(bx) = boxes.get(k).copied().unwrap_or_else(|| self.search_box(i, dt, spec0)) else {
                     continue;
                 };
-                let Some(Some(r)) = self.rbs.get(i as usize) else {
-                    continue;
-                };
-                let reach = min(r.reach(dt), max(r.extent_max, spec0));
-                let bx = body.shape.aabb(&body.iso).expanded(spec0 + reach);
-                self.world.query_box(&bx, |j| {
+                let mut other = |j: u32| {
                     if j != i {
                         cand.push((min_u(i, j), max_u(i, j)));
                     }
-                });
+                };
+                match self.movers.binary_search(&i) {
+                    Ok(k) => self.world.query_around(&mut self.around[k], &bx, AROUND, other),
+                    Err(_) => self.world.query_box(&bx, &mut other),
+                }
             }
             start = seekers.len();
             cand.sort_unstable();
             cand.dedup();
-            for (x, y) in cand {
-                if !done.insert((x, y)) {
-                    continue;
-                }
+            cand.retain(|c| done.binary_search(c).is_err());
+            for &(x, y) in &cand {
                 let kind = self.pair_kind(x, y);
                 if kind == PairKind::Nothing {
                     continue;
@@ -1730,6 +1793,8 @@ impl Simulation {
             if seekers.len() == start {
                 break;
             }
+            done.append(&mut cand);
+            done.sort_unstable();
         }
         active.sort_unstable();
         active.dedup();
@@ -1769,12 +1834,21 @@ impl Simulation {
 
         // the bodies that move in this step
         let mut active: Vec<u32> = Vec::new();
-        for (i, r) in self.rbs.iter().enumerate() {
-            if let Some(r) = r {
+        let mut held: Vec<u32> = Vec::new();
+        for &i in &self.movers {
+            if let Some(r) = self.rbs[i as usize].as_ref() {
                 if r.awake && r.moves() {
-                    active.push(i as u32);
+                    active.push(i);
+                } else if r.held.is_some() {
+                    held.push(i);
                 }
             }
+        }
+        if core::mem::take(&mut self.placed) && !held.is_empty() {
+            for i in core::mem::take(&mut held) {
+                active.append(&mut self.wake_slot(i));
+            }
+            active.sort_unstable();
         }
         let (mut cons, order, sensors) = self.collide(dt, &mut active);
 
@@ -1981,15 +2055,19 @@ impl Simulation {
         let mut swept = 0usize;
         // the bodies that are not bullets first, then the bullets: a bullet is swept against the dynamic bodies
         // with the motion they end with (their own sweep done), whatever the order of the slots
+        // (what a centre may not pass that is not a bullet's: of the bodies that ever moved only the few that are no dynamic ones)
+        let quiet = self.world.once_moved(|j, _| sidx[j as usize] == NONE && self.rbs[j as usize].is_some_and(|r| !r.dynamic()));
         for bullets in [false, true] {
             for k in 0..active.len() {
                 let i = active[k];
-                let Some((c0, mut r)) = ends[k] else {
+                // (only its centre may change here, and a body is half a kilobyte: it is not copied)
+                let Some((c0, r)) = &ends[k] else {
                     continue;
                 };
                 if r.bullet != bullets {
                     continue;
                 }
+                let (c0, mut center) = (*c0, r.center);
                 let Some((_, body)) = self.world.at(i) else {
                     continue;
                 };
@@ -2053,7 +2131,7 @@ impl Simulation {
                                 // rest of the step (so the two do not pass each other: the body stays where the hit
                                 // left it relative to the other), but only as far as what does not move lets it
                                 // (a cast of that way; stopped by a wall, it keeps a slop from the wall instead)
-                                r.center = if dj == Vec3::ZERO {
+                                center = if dj == Vec3::ZERO {
                                     c0 + motion * f + n * slop
                                 } else {
                                     let hit = c0 + motion * f;
@@ -2075,13 +2153,17 @@ impl Simulation {
                     // the way it went: straight, or to where it met a moving body and on with it.
                     let mut from = c0;
                     for leg in 0..2 {
-                        let to = if leg == 0 { via.unwrap_or(r.center) } else { r.center };
+                        let to = if leg == 0 { via.unwrap_or(center) } else { center };
                         let way = to - from;
                         let wl = way.length();
                         if wl > 0.0 {
-                            if let Some((_, h)) = self.world.ray_cast_where(from, way, 1.0, still) {
+                            let hit = match self.movers.binary_search(&i) {
+                                Ok(k) => self.world.ray_cast_around(&self.around[k], (!bullet).then_some(&quiet[..]), from, way, 1.0, still),
+                                Err(_) => self.world.ray_cast_where(from, way, 1.0, still),
+                            };
+                            if let Some((_, h)) = hit {
                                 if h.t > 0.0 && h.t < 1.0 {
-                                    r.center = from + way * max(h.t - slop / wl, 0.0);
+                                    center = from + way * max(h.t - slop / wl, 0.0);
                                     swept += 1;
                                     break;
                                 }
@@ -2093,7 +2175,9 @@ impl Simulation {
                         from = to;
                     }
                 }
-                ends[k] = Some((c0, r));
+                if let Some((_, r)) = &mut ends[k] {
+                    r.center = center;
+                }
             }
         }
         // now into the World; with set_world_motion as the motion of this step (from where the body began it), and the
@@ -2134,6 +2218,12 @@ impl Simulation {
 
         // sleep
         self.sleep(dt, &active, &cons, &sidx);
+        // (the held ones that nothing woke: awake they would rest a step longer, and be asleep once it is long enough)
+        for i in held {
+            if let Some(r) = self.rbs[i as usize].as_mut() {
+                r.held = r.held.map(|t| t + dt).filter(|t| *t < p.time_to_sleep);
+            }
+        }
 
         // events
         self.contact_events(&cons, &order, &sensors);
