@@ -84863,6 +84863,8 @@ target as the queries (checked by physicstest's checksums).
   change the parameters (they apply from the next step)
 - **`fn world(&self) -> &World`**
   the collision world of the bodies: rays, casts, overlaps and the character controller run on it
+- **`fn settle(&mut self)`**
+  [`World::settle`] for its world: once, when a large landscape is in it
 - **`fn len(&self) -> usize`**
   the number of bodies
 - **`fn is_empty(&self) -> bool`**
@@ -84906,6 +84908,11 @@ target as the queries (checked by physicstest's checksums).
   the id is dead
 - **`fn set_velocity(&mut self, id: BodyId, linear: Vec3, angular: Vec3) -> bool`**
   set the velocities (m/s, rad/s) -> false when the id is dead; a static body has none
+- **`fn hold(&mut self, id: BodyId) -> bool`**
+  Hold a dynamic body where it is for the next step: no weight, no speed, as `set_gravity_scale(id, 0.0)` and
+  `set_velocity(id, Vec3::ZERO, Vec3::ZERO)` before every step do, and with the same results to the bit.  Those two wake
+  it each time; this leaves it asleep once it is, where nothing touches it and no joint holds it and a step would
+  change nothing about it.  -> false when the id is dead
 - **`fn apply_impulse(&mut self, id: BodyId, impulse: Vec3, point: Vec3) -> bool`**
   an impulse (N s) at a point (world) of a dynamic body -> false when the id is dead
 - **`fn apply_angular_impulse(&mut self, id: BodyId, impulse: Vec3) -> bool`**
@@ -85000,6 +85007,9 @@ tree -- the dynamic AABB tree of a world's bodies: leaves with (fattened) boxes,
 growth of the surface is smallest, kept balanced by rotations on the way up (the scheme of Box2D's
 b2DynamicTree, written anew).  A moving body keeps its leaf while its box stays inside the fattened
 one.  Deterministic: the same sequence of inserts, moves and removes gives the same tree.
+
+A tree that grew leaf by leaf has its nodes all over the memory, and tens of thousands of trunks do not lie well in it
+either.  `rebuild` makes it anew at once, as a mesh's (bvh.rs); it goes on from there with inserts and removes.
 ```
 
 - **`struct DynamicTree`**
@@ -85245,6 +85255,10 @@ A body the game moves tick by tick (a platform, a lift; set_moving) also knows w
 began: the character controller carries a figure that stood on it and pushes one it meets (character.rs).
 Queries see every body where it is now.  set_shape changes a body's shape in place; the world refuses no
 shape and no place, so a shape that grows into another body overlaps it (docs/PHYSICS.md).
+
+Many short rays close together (the wheels of a vehicle, every tick) ask one Nearby for the bodies around
+them instead of walking the trees each: the same answers, and what stands still is looked up again only when
+something of it has changed (World::still_stamp) or the place has moved on.
 ```
 
 - **`struct BodyId`**
@@ -85343,6 +85357,15 @@ shape and no place, so a shape that grows into another body overlaps it (docs/PH
 - **`fn trees(&self) -> [&DynamicTree; 3]`**
   the broad phase (for tests and statistics): the trees of the meshes and of the other bodies that
   never moved, and the one of the moving bodies
+- **`fn settle(&mut self)`**
+  Make the trees of the bodies that stand still anew, all at once: worth it when a landscape of thousands of them has
+  been added one by one and stays.  Every query gives what it gave, it only gets there sooner; bodies may come and go
+  afterwards as before.
+- **`fn still_stamp(&self) -> u64`**
+  A number that is another one after every change of the bodies that never moved: one that comes, goes, begins to
+  move, gets another box or other layers.  (New heights that leave a field's box as it is and a new `user` do not
+  change it.)  It is mixed from what happened, so two worlds that went different ways have different ones: what was
+  looked up under the same number still holds.
 - **`fn ray_cast(&self, origin: Vec3, dir: Vec3, max_t: f64, filter: &Filter) -> Option<(BodyId, RayHit)>`**
   the first hit of the ray origin + dir \* t, 0 &lt;= t &lt;= max_t
 - **`fn ray_cast_all(&self, origin: Vec3, dir: Vec3, max_t: f64, filter: &Filter, out: &mut Vec<(BodyId, RayHit)>)`**
@@ -85357,6 +85380,32 @@ shape and no place, so a shape that grows into another body overlaps it (docs/PH
   to `out` by body and triangle: what pushes a figure out of the level
 - **`fn closest_point(&self, point: Vec3, max_dist: f64, filter: &Filter) -> Option<(BodyId, PointHit)>`**
   the nearest point of any body to `point` within `max_dist` (equal distance: the lower body, triangle)
+
+- **`struct Nearby`**
+  The bodies around a place, looked up once for many short rays there: the wheels of a vehicle feel for the ground with
+  dozens of rays in every tick, all within a few metres, and each of them would walk the trees of the whole world.
+
+  [`Nearby::look`] before the rays, again whenever a body has moved; then [`Nearby::ray_cast`] gives what
+  [`World::ray_cast`] gives, bit for bit.  The bodies that stand still are kept from one look to the next as long as none
+  of them changed ([`World::still_stamp`]) and the place stays within the room asked for; those that move are looked up
+  every time.  It holds nothing but what it can look up again: a new one gives the same answers.
+
+**`impl Nearby`**
+
+- **`const fn new() -> Nearby`**
+  nothing looked up yet: its rays walk the trees
+- **`fn look(&mut self, world: &World, here: &Aabb, room: f64, filter: &Filter)`**
+  the bodies `filter` sees that touch `here`; what stands still is looked up for `room` metres more on every side, so
+  that a place that moves on does not have to look every time
+- **`fn ray_cast(&self, world: &World, origin: Vec3, dir: Vec3, max_t: f64) -> Option<(BodyId, RayHit)>`**
+  The first hit of the ray origin + dir \* t, 0 &lt;= t &lt;= max_t, on a body the filter of [`Nearby::look`] sees: what
+  [`World::ray_cast`] gives.  A ray that leaves the box it looked at walks the trees.
+- **`fn len(&self) -> usize`**
+  how many bodies the rays look at
+- **`fn is_empty(&self) -> bool`**
+  no body is near
+- **`fn looks(&self) -> u32`**
+  how often it had to look up what stands still (for measurements)
 
 ## anim
 

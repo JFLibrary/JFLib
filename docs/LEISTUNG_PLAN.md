@@ -89,8 +89,8 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
-| B1 | **Relief und Rauheit teilen.** `modeltool` rechnet sie aus Muster, wenigen Stufen der Abnutzung und wenigen Zufallszahlen; das Maß der Kachel kommt über die Stärke der Normalen. Gleicher Inhalt ist dann eine Datei, das Spiel lädt sie einmal (das kann es schon). Aus rund 1 800 Festlegungen würden 200 bis 400 | 0,8 bis 1,0 GB | läuft |
-| B2 | **Farbe erst beim Zeichnen.** Die Farbtextur wird ein Muster ohne Farbe; Grundfarbe, zweite Farbe (Rost, Staub, blanke Stelle) und Anteil stehen im Werkstoff, der Shader mischt. Ein Zusatz in `render3d`, auf allen Wegen (Vulkan, Metal, WebGPU, Basis) | weitere 0,6 bis 0,8 GB | wartet auf B1 |
+| B1 | **Relief und Rauheit teilen.** `modeltool` rechnet sie aus Muster, wenigen Stufen der Abnutzung und wenigen Zufallszahlen; das Maß der Kachel kommt über die Stärke der Normalen. Gleicher Inhalt ist dann eine Datei, das Spiel lädt sie einmal (das kann es schon). Aus rund 1 800 Festlegungen würden 200 bis 400. Gebaut als Schalter (`modeltool --gemeinsam`, `munster.py --gemeinsam`), ohne ihn bleibt jedes Byte; vier Fahrzeuge mit Wracks gebacken: 110,9 → 86,4 MB | gerechnet 1 806 → 968 MB | gebaut; **alle Fahrzeuge erst nach dem Ja des Nutzers zu den Bildern** (Frage 3) |
+| B2 | **Farbe erst beim Zeichnen.** Die Farbtextur wird ein Muster ohne Farbe; Grundfarbe, zweite Farbe (Rost, Staub, blanke Stelle) und Anteil stehen im Werkstoff, der Shader mischt. Ein Zusatz in `render3d`, auf allen Wegen (Vulkan, Metal, WebGPU, Basis). Untersucht: Alle zwölf geteilten Muster lassen sich so nachbilden, meist auf 1 bis 2 von 255 genau; `plaster`, `oak`, `leather` brauchen ein Glied für das Grau. Auch die Abnutzung passt in den Werkstoff, außer bei `burnt`, `plaster`, `oak` | gerechnet 968 → 405 MB, mit der Abnutzung weiter im Bild 547 | wartet auf B1 |
 | B3 | **Tarnmuster als Masken**: die Form der Flecken einmal, die drei bis vier Farben im Werkstoff | klein, aber jede neue Tarnung kostet dann nichts | wartet auf B2 |
 | B4 | **Dasselbe für die Stadt**: die nahen Texturen und die Dinge von Gerbersheim (868 Dateien, 1,28 GB) | nicht untersucht | wartet auf B2 |
 | B5 | **Texturen in der Größe, die man sieht** (R2, gebaut, aus: `--mip-strom`). 143 von 270 Standbildern wichen um 1 bis 8 Stufen ab; vermutlich Dinge, die nicht an ihrem Fahrzeug hängen, oder Flächen mit sehr dichten UV. Ursache finden, dann einschalten. Nach B1 und B2 ist zu prüfen, ob es noch lohnt | vor B1: 1,0 bis 1,4 GB | offen |
@@ -100,6 +100,9 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 | B9 | **Ein Ladesystem mit Budget** (R5, R4): eine Liste nach Wichtigkeit für Zellen, Modelle, Texturen und Netze; feste Plätze; bei Knappheit eine Stufe gröber statt Ruckeln. Liest das Budget der Karte (R3, gibt es) und macht Platz, wenn ein anderes Programm zeichnet | kein Einbruch mehr auf 6 bis 11 Bilder/s, schwache Karten | wartet auf B1, B6 |
 | B10 | Texturen der Stadt nach Entfernung (R6) | 0,3 bis 0,5 GB in Gerbersheim | wartet auf B4 |
 | B11 | Fahrzeuge, die eine Welt gar nicht aufstellt, nicht laden; erst wenn sie jemand ruft | hängt von der Welt ab, erst zählen | offen |
+| B12 | **Die Netze der Wracks** sind der größte einzelne Posten auf der Karte: 1 354 MB, mehr als alle heilen Fahrzeuge (536 MB). Nachsehen, woran es liegt (vermutlich ein ganzes zweites und drittes Netz je Fahrzeug statt nur der Teile, die anders sind), und was B6, B7 und B8 davon schon holen | nicht untersucht | offen, **lohnt nach B1 am meisten** |
+| B13 | Leerer Platz in Texturfeldern und Netzbecken: 263 und 256 MB | bis 0,4 GB | offen |
+| B14 | Zwischenspeicher für geteilte Bilder beim Backen: Teilen backt sonst etwa doppelt so lang | nur Zeit beim Backen | vor dem Backen aller Fahrzeuge |
 
 ### C. Der Spielschritt, vor allem das Gefecht
 
@@ -177,7 +180,7 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 
 | | Was | Stand |
 | --- | --- | --- |
-| J1 | **Eine Bestandsliste der Grafikkarte**: je Art (Texturen, Netze, Wracks, Landstrich, Ziele, Pflanzen) die MB, in `game2 --speicher`, auch mit `--landstrich` | läuft (mit B1) |
+| J1 | **Eine Bestandsliste der Grafikkarte**: je Art (Texturen, Netze, Wracks, Landstrich, Ziele, Pflanzen) die MB, in `game2 --speicher`, auch mit `--landstrich` | **fertig** |
 | J2 | **Zeit des Spielschritts nach Teilen**: `game2 --schritt [--nur fuss,leopard,gefecht] [--landstrich]`; `--summe` (eine Summe je Sekunde Gefecht, zum Vergleich zweier Programme), `--rast` (was nicht zur Ruhe kommt) | **fertig** |
 | J3 | Dieselben fünf Orte für jede Messung: Hof, Heide, Gefecht nach 40 s, Dorf im Landstrich, Tiefflug; dazu der Markt von Gerbersheim | offen |
 | J4 | Grenzen in der Testreihe: Speicher je Welt und Spielschritt im Gefecht dürfen nicht unbemerkt wachsen | wartet auf J1, J2 |
@@ -237,3 +240,6 @@ Damit nichts untergeht: jedes Stück der alten Listen und wo es jetzt steht.
   dafür waren ein Versuch und sind nicht im Programm (J2 macht sie richtig).
 - **24.12.2026** C1, C2, C3, C5 und J2 fertig (Zweig `claude/l3-gefecht`). Dieselben Summen wie vorher: Gefecht 90 s, Zuschauer 60 s, der ganze Platz 325 s, Windows und Linux;
   die Summen der Stadt und der Physik unverändert. Neu gefunden: C8, C9, C10. C4 und C6 lohnen danach kaum noch.
+- **24.12.2026** B1 als Schalter und J1 fertig (Zweig `claude/l3-muster`). Die Welt r5 ist unverändert, solange niemand mit `--gemeinsam` backt. Bilder alt gegen neu: heile Fahrzeuge gleich bis auf
+  die Lage feiner Staubflecken; ausgebrannte tragen Lackreste an anderen Stellen, am Kampfpanzer etwas mehr, und an einer Stelle des Turms stößt dadurch heller Lack hart auf Rost (die Naht zweier
+  Teile gibt es heute auch, dort liegt auf beiden Seiten Rost). Neu gefunden: B12, B13, B14.
