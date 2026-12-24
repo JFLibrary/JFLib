@@ -26,7 +26,7 @@ let AUSWURF = [0.046, 0.202, -0.06] // das leere Rohr fällt nach dem Abnehmen
 let AUSWURF_RICHTUNG = [0.0, -1.0, 0.0]
 // durch das Okular des Zielgeräts (hoch über der Achse: der Helm geht über dem Rohr vorbei)
 let VISIERE = [{name: "Zielgerät", auge: [0.1640, 0.1500, -0.090], ziel: [0.1640, 0.1500, 0.250], vergroesserung: 4.0}]
-let HALTEN = [-0.206, -0.290, 0.270]
+let HALTEN = [-0.300, -0.340, 0.300]
 
 let VORLAGE = {datei: "fgm_148_javelin", summe: "aed15f2f4c28ca70", ort: [0.046, 0.202, 0.036],
   // (das Zielgerät umgreift den rechten Griff und liegt am Rohr an)
