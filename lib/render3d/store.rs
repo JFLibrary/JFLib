@@ -323,7 +323,8 @@ impl Pool {
     /// buffer, what is there copied across (Renderer::trim) -> bytes freed (0: it stayed)
     pub(crate) fn trim(&mut self, dev: &Device, least: u32) -> Result<u64> {
         let keep = self.used.saturating_add((self.used / 8).max(least)).min(self.max);
-        if self.cap <= keep {
+        // (the smaller one lies beside it for a moment: not for a sixteenth of it)
+        if self.cap - self.cap / 16 <= keep {
             return Ok(0);
         }
         let cap = self.cap;

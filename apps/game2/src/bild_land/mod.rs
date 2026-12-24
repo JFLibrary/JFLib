@@ -338,7 +338,9 @@ const PLATZ: [u32; 3] = [9_000_000, 26_000_000, 5_000_000];
 const STUECK: [u32; 3] = [300_000, 900_000, 900_000];
 
 /// what the vehicles, the area and the weapons take of the pools before the region comes (measured: game2 --speicher, "im Netzbecken")
-const VORHER: [u32; 3] = [46_000_000, 178_000_000, 7_000_000];
+/// Too little and a pool doubles while it loads: 2 GB beside 4 (2026-12-24: 55.8, 208.0 and 7.8 million with J4FF's weapons and the cars; `--speicher`
+/// and every start print them, "Netzbecken vor dem Spiel")
+const VORHER: [u32; 3] = [57_000_000, 212_000_000, 8_200_000];
 
 /// before anything is loaded: the pools at once as large as they will be.  Growing by doubling needs the old buffer beside the new one: with the
 /// region that no longer went into a card of 8 GB
