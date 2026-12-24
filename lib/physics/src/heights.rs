@@ -43,6 +43,9 @@ pub struct HeightGrid {
     pad: f64,
 }
 
+/// a ray over fewer cells than this along x and along z does not walk: it asks all of them
+const SHORT: i64 = 3;
+
 /// cells along one axis: [first, last], none when the first is the larger
 type Span = (i64, i64);
 
@@ -395,6 +398,24 @@ impl Surface for HeightGrid {
         }
         let pad = self.pad + 1e-12 * o.abs().max_elem();
         let ext = ext + Vec3::splat(pad);
+        // a short one (a wheel, a foot): the few cells under all of it, without the walk
+        let end = o + d * tmax;
+        if end.is_finite() {
+            let (lo, hi) = (o.min(end) - ext, o.max(end) + ext);
+            let s = self.spacing;
+            let (cx, cz) = (Self::span(lo.x, hi.x, s, (0, self.nx as i64 - 2)), Self::span(lo.z, hi.z, s, (0, self.nz as i64 - 2)));
+            if cx.1 - cx.0 < SHORT && cz.1 - cz.0 < SHORT {
+                for j in cz.0..=cz.1 {
+                    for i in cx.0..=cx.1 {
+                        let (l, h) = self.cell_range(i as usize, j as usize);
+                        if l <= hi.y && h >= lo.y {
+                            tmax = leaf(Self::leaf_of(i, j), 2, tmax);
+                        }
+                    }
+                }
+                return;
+            }
+        }
         // x as the main axis, or z
         let along_x = abs(d.x) >= abs(d.z);
         let (n_a, n_c, sw) = if along_x {

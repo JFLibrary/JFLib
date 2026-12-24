@@ -435,6 +435,19 @@ impl World {
         [&self.trees[0], &self.trees[1], &self.trees[2]]
     }
 
+    /// Make the trees of the bodies that stand still anew, all at once: worth it when a landscape of thousands of them has
+    /// been added one by one and stays.  Every query gives what it gave, it only gets there sooner; bodies may come and go
+    /// afterwards as before.
+    pub fn settle(&mut self) {
+        for tree in [STILL_MESHES, STILL] {
+            for (item, leaf) in self.trees[tree as usize].rebuild() {
+                if let Some(b) = self.slots[item as usize].body.as_mut() {
+                    b.leaf = leaf;
+                }
+            }
+        }
+    }
+
     /// A number that is another one after every change of the bodies that never moved: one that comes, goes, begins to
     /// move, gets another box or other layers.  (New heights that leave a field's box as it is and a new `user` do not
     /// change it.)  It is mixed from what happened, so two worlds that went different ways have different ones: what was
@@ -520,15 +533,25 @@ impl World {
         tmax
     }
 
-    /// [`World::ray_cast_where`] for a short ray inside a box whose still bodies are known: only the tree of the moving
-    /// ones is walked
-    pub(crate) fn ray_cast_around(&self, around: &Around, origin: Vec3, dir: Vec3, max_t: f64, pred: impl Fn(u32, &Body) -> bool) -> Option<(BodyId, RayHit)> {
+    /// the bodies `pred` accepts among those that move or ever did, with their boxes
+    pub(crate) fn once_moved(&self, pred: impl Fn(u32, &Body) -> bool) -> Vec<(Aabb, u32)> {
+        let mut out = Vec::new();
+        self.gather(&self.trees[MOVING as usize], &Aabb::new(Vec3::splat(f64::NEG_INFINITY), Vec3::splat(f64::INFINITY)), pred, &mut out);
+        out
+    }
+
+    /// [`World::ray_cast_where`] for a short ray inside a box whose still bodies are known.  `moved`: those of
+    /// [`World::once_moved`] that `pred` can accept at all; none: their tree is walked
+    pub(crate) fn ray_cast_around(&self, around: &Around, moved: Option<&[(Aabb, u32)]>, origin: Vec3, dir: Vec3, max_t: f64, pred: impl Fn(u32, &Body) -> bool) -> Option<(BodyId, RayHit)> {
         // (a hair of room: a box the ray only just touches is entered too)
         if !around.holds(self, &Aabb::EMPTY.add_point(origin).add_point(origin + dir * max_t).expanded(1e-3)) {
             return self.ray_cast_where(origin, dir, max_t, pred);
         }
         let mut best: Option<(BodyId, RayHit)> = None;
-        let tmax = self.ray_items(around.items.iter(), origin, dir, max_t, &pred, &mut best);
+        let tmax = self.ray_items(around.items.iter().chain(moved.unwrap_or(&[])), origin, dir, max_t, &pred, &mut best);
+        if moved.is_some() {
+            return best;
+        }
         self.trees[MOVING as usize].ray(origin, dir, Vec3::ZERO, tmax, |item, tmax| self.ray_leaf(item, origin, dir, tmax, &pred, &mut best));
         best
     }

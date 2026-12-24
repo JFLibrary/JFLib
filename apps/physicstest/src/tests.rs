@@ -1045,6 +1045,13 @@ fn world_tests(c: &mut Ctx) {
         let ts = w.trees();
         let v = ts[0].validate().and(ts[1].validate()).and(ts[2].validate());
         c.check(v.is_ok() && w.len() == ids.len() + 1 && ts[0].len() + ts[1].len() + ts[2].len() == w.len(), || format!("round {}: trees {:?}, {} bodies", round, v, w.len()));
+        // (the trees made anew: the queries below do not know)
+        if round % 3 == 1 {
+            let stamp = w.still_stamp();
+            w.settle();
+            let ts = w.trees();
+            c.check(ts[0].validate().is_ok() && ts[1].validate().is_ok() && ts[0].len() + ts[1].len() + ts[2].len() == w.len() && w.still_stamp() == stamp, || format!("round {}: the trees after settle", round));
+        }
         // some rays round a place, its bodies looked up once: as many walks through the trees
         for (k, (near, at)) in places.iter_mut().enumerate() {
             let filter = if k % 2 == 0 { Filter::ALL } else { Filter::mask(0b11).excluding(ground) };

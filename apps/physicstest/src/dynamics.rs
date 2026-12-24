@@ -624,6 +624,7 @@ pub fn contact_tests(c: &mut Ctx) {
 // ---------------------------------------------------------------- stack
 
 pub fn stack_tests(c: &mut Ctx) {
+    hold(c);
     // a tower of boxes stands and falls asleep
     for &n in &[5usize, 12] {
         let mut sim = Simulation::new();
@@ -693,6 +694,109 @@ pub fn stack_tests(c: &mut Ctx) {
         crate::out(&format!("  stack: a heap of {} bodies on a mesh asleep after {} steps\n", ids.len(), steps));
         c.check(steps < 3600, || format!("heap not asleep after {} steps ({} awake)", steps, ids.iter().filter(|(b, _)| sim.is_awake(*b)).count()));
     }
+}
+
+/// bodies held where they are (Simulation::hold) against the same scene held by the two calls it stands for, step by step: while
+/// boxes and balls fall on them and beside them, they are pushed, let go, held again, jointed, given a ground and robbed of it
+fn hold(c: &mut Ctx) {
+    let (mut asleep, mut steps, mut touched) = (0usize, 0usize, 0usize);
+    let mut rng = Rng::new(0x4a11_0d5e);
+    for round in 0..c.n(24) {
+        let mut a = Simulation::new();
+        a.set_world_motion(round % 2 == 1);
+        floor(&mut a, 40.0);
+        // (some with their undersides in the floor or just over it, some in the air)
+        let held: Vec<BodyId> = (0..10)
+            .map(|k| {
+                let half = Vec3::new(rng.range(0.4, 1.5), rng.range(0.2, 0.6), rng.range(0.4, 1.5));
+                let y = half.y + [0.0, 0.004, 0.03, 0.3, 1.0][k % 5];
+                let q = if k % 3 == 0 { Quat::IDENTITY } else { Quat::from_axis_angle(Vec3::Y, rng.range(-3.0, 3.0)) };
+                a.add(RigidBody::dynamic(Shape::cuboid(half), Iso::new(Vec3::new(4.0 * (k % 4) as f64 - 6.0, y, 4.0 * (k / 4) as f64 - 4.0), q))).expect("held")
+            })
+            .collect();
+        let mut b = a.clone();
+        let mut frei = [0u32; 10];
+        let mut things: Vec<BodyId> = Vec::new();
+        let mut joint: Option<JointId> = None;
+        for step in 0..500 {
+            // what the game does: `a` as it always did, `b` with hold
+            for (k, &id) in held.iter().enumerate() {
+                if frei[k] > 0 {
+                    frei[k] -= 1;
+                    a.set_gravity_scale(id, 1.0);
+                    b.set_gravity_scale(id, 1.0);
+                } else {
+                    a.set_gravity_scale(id, 0.0);
+                    a.set_velocity(id, Vec3::ZERO, Vec3::ZERO);
+                    b.hold(id);
+                }
+            }
+            // what happens to them, now and then
+            let id = held[rng.below(10)];
+            match if step < 60 { 99 } else { rng.below(60) } {
+                0 | 1 => {
+                    let at = a.iso(id).expect("iso").pos + Vec3::new(rng.range(-2.0, 2.0), rng.range(0.8, 3.0), rng.range(-2.0, 2.0));
+                    let shape = if rng.below(2) == 0 { Shape::sphere(rng.range(0.1, 0.3)) } else { Shape::cuboid(Vec3::splat(rng.range(0.1, 0.3))) };
+                    let mut body = RigidBody::dynamic(shape, Iso::new(at, rng.quat()));
+                    body.linear_velocity = rng.vec(-2.0, 2.0);
+                    let (x, y) = (a.add(body.clone()), b.add(body));
+                    c.check(x.is_ok() && x.as_ref().ok() == y.as_ref().ok(), || "hold: another id".into());
+                    things.extend(x.ok());
+                }
+                2 => {
+                    let (j, p) = (rng.vec(-400.0, 400.0), a.iso(id).expect("iso").pos);
+                    a.apply_impulse(id, j, p);
+                    b.apply_impulse(id, j, p);
+                }
+                3 => frei[rng.below(10)] = 1 + rng.below(50) as u32,
+                4 => {
+                    let other = held[rng.below(10)];
+                    if let Some(j) = joint.take() {
+                        a.remove_joint(j);
+                        b.remove_joint(j);
+                    } else if other != id {
+                        let frame = a.iso(id).expect("iso");
+                        joint = a.add_joint(id, other, frame, JointKind::BALL).ok();
+                        c.check(joint == b.add_joint(id, other, frame, JointKind::BALL).ok(), || "hold: another joint".into());
+                    }
+                }
+                5 if !things.is_empty() => {
+                    let t = things.swap_remove(rng.below(things.len()));
+                    a.remove(t);
+                    b.remove(t);
+                }
+                6 => {
+                    let i = a.iso(id).expect("iso");
+                    let i = Iso::new(i.pos + Vec3::new(0.0, rng.range(0.0, 0.2), 0.0), i.rot);
+                    a.set_iso(id, i);
+                    b.set_iso(id, i);
+                }
+                // (something is put there that does not move or sleeps: it does not look for them, they have to notice it)
+                7 | 8 => {
+                    let at = a.iso(id).expect("iso").pos + Vec3::new(rng.range(-1.0, 1.0), rng.range(-0.3, 0.6), rng.range(-1.0, 1.0));
+                    let (shape, at) = (Shape::cuboid(Vec3::splat(rng.range(0.1, 0.3))), Iso::new(at, rng.quat()));
+                    let body = if rng.below(2) == 0 { RigidBody::fixed(shape, at) } else { RigidBody::dynamic(shape, at).asleep() };
+                    let (x, y) = (a.add(body.clone()), b.add(body));
+                    c.check(x.is_ok() && x.as_ref().ok() == y.as_ref().ok(), || "hold: another id".into());
+                    things.extend(x.ok());
+                }
+                _ => {}
+            }
+            a.step(DT);
+            b.step(DT);
+            // (asleep is what only the held ones of `b` may be more often)
+            let wie = |sim: &Simulation, id: BodyId| sim.state(id).map(|s| physics::BodyState { awake: false, ..s });
+            let same = held.iter().chain(&things).all(|&i| wie(&a, i) == wie(&b, i)) && things.iter().all(|&i| a.is_awake(i) == b.is_awake(i)) && a.events() == b.events();
+            steps += held.len();
+            asleep += held.iter().filter(|&&i| !b.is_awake(i)).count();
+            touched += b.stats().manifolds;
+            if !c.check(same, || format!("hold: round {round}, step {step}: not as with the two calls")) {
+                return;
+            }
+        }
+    }
+    crate::out(&format!("  hold: of {steps} held bodies' steps {asleep} asleep, {touched} manifolds\n"));
+    c.check(6 * asleep > steps && asleep < steps, || format!("hold: {asleep} of {steps} asleep"));
 }
 
 // ---------------------------------------------------------------- joint
