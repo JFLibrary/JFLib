@@ -99,6 +99,7 @@ pub mod land_boden;
 /// (the region) the cars that were left behind: pushed, driven over
 pub mod autos;
 pub mod land_spiel;
+pub mod lichtung;
 pub mod land_kaserne;
 pub mod land_bahn;
 pub mod fracht;

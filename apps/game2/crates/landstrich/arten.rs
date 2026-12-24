@@ -131,7 +131,7 @@ fn eignung(t: T, l: &Lage) -> f32 {
         T::Garnisonsstadt => 0.6,
         T::Bischofsstadt => 0.7,
         T::Doerferstadt => 0.6,
-        T::Gartenstadt => 0.5 + 0.3 * flach,
+        T::Gartenstadt => 0.15 + 0.25 * flach,
         _ => -9.0,
     }
 }
@@ -152,7 +152,9 @@ fn wert(v: &[Lage], t: &[T], mitte: usize) -> f32 {
             }
             // (the same kind twice: far apart if at all, better one on either side; never two cities)
             let d = crate::math::sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
-            w -= if a.gross && b.gross { 12.0 } else { 0.75 + 3.0 * (1.0 - smooth(12_000.0, 34_000.0, d)) + if seite(a) == seite(b) { 0.5 } else { 0.0 } };
+            // (some one knows again at once from the air: circles, a grid, a star)
+            let auffaellig = !a.gross && !b.gross && matches!(t[i], T::Gartenstadt | T::Planstadt | T::Festungsstadt | T::Wiederaufbau | T::Doppelstadt);
+            w -= if auffaellig { 2.5 } else { 0.0 } + if a.gross && b.gross { 12.0 } else { 0.75 + 3.0 * (1.0 - smooth(12_000.0, 34_000.0, d)) + if seite(a) == seite(b) { 0.5 } else { 0.0 } };
         }
     }
     // (three of a kind are too many)

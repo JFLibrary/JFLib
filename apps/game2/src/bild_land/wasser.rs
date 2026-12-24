@@ -62,8 +62,13 @@ fn arten() -> [WaterKind; 4] {
 }
 
 /// what a lake is: shares of the four kinds
-fn see_art(a: Seeart) -> [u8; 4] {
-    match a {
+fn see_art(s: &landstrich::seen::See) -> [u8; 4] {
+    match s.art {
+        // (a large one is a lake like others, a little darker)
+        Seeart::Moorsee if s.braun() < 0.99 => {
+            let (t, a, b) = (s.braun(), [40.0f32, 0.0, 215.0, 0.0], [130.0f32, 50.0, 0.0, 75.0]);
+            core::array::from_fn(|k| (b[k] + (a[k] - b[k]) * t) as u8)
+        }
         Seeart::Meer => [0, 0, 0, 255],
         Seeart::See => [120, 50, 0, 85],
         Seeart::Maar | Seeart::Bergsee => [0, 235, 0, 20],
@@ -154,7 +159,7 @@ fn zellen(w: &Welt, munster: &Water, a: &Auftrag, t: usize) -> Streifen {
                 let braun = 125.0 * stufe(3600.0, 1700.0, u.abs().max(zz.abs()));
                 (q[0], q[2]) = (q[0] - braun.min(q[0]), q[2] + braun);
                 if let Some((_, nr)) = see {
-                    let m = see_art(l.wasser.seen[nr as usize].art);
+                    let m = see_art(&l.wasser.seen[nr as usize]);
                     let t = (tief_in / 260.0).min(1.0);
                     for (a, b) in q.iter_mut().zip(m) {
                         *a += (b as f64 - *a) * t;
@@ -170,7 +175,7 @@ fn zellen(w: &Welt, munster: &Water, a: &Auftrag, t: usize) -> Streifen {
                 let wind = if meer { 0.55 } else { 0.10 };
                 let brandung = if meer && a.nr == 0 { 0.55 * stufe(-16.0, -1.0, d as f64) } else { 0.0 };
                 c[k] = WaterCell { flow: [0.8 * wind, 0.35 * wind], foam: brandung as f32, deep: saum(d, z.map_or(0.1, |z| z.tief), je), ..WaterCell::at(se.y as f64) };
-                art[k] = see_art(se.art);
+                art[k] = see_art(se);
                 nass = true;
             }
         }

@@ -7,8 +7,10 @@ use landstrich::typen::{merkmal, Dachform, Hausart, Trakt};
 
 use super::farben::{self, Fach};
 use super::fenster::{self, Art};
+use super::{raeume, rahmen};
 use super::form::{einheit, kreuz, minus, punkt, wuerfel, wurzel, Bauplatz, Muster, Rahmen, V};
-use super::stoffe::{self, DACHZIEGEL, FALZ, FENSTER, GLATT, KIESDACH, SCHIEFER, TAFEL};
+use super::stoffe::{self, BIBER, DACHZIEGEL, FALZ, GLATT, KIESDACH, SCHIEFER, TAFEL};
+use super::wand::Bild;
 use super::Stufe;
 use crate::bild_land::Stoff;
 
@@ -29,8 +31,11 @@ pub struct Dach<'a> {
     pub wand: (Stoff, Muster),
     /// how the wing's windows look (its dormers')
     pub fenster: Art,
+    pub farbe: u8,
     /// which of its four sides (Rahmen::seite) stands free
     pub frei: [bool; 4],
+    /// on which of them one sees its gable: a neighbour may stand there and be lower, or its roof run another way
+    pub giebel: [bool; 4],
 }
 
 /// where a gable's edge runs over one of the four sides: (share of its half breadth, height over the eaves), from its end to its middle
@@ -68,8 +73,20 @@ impl Dach<'_> {
         farben::dach(self.t.dachfarbe, self.wurf >> 5)
     }
 
+    /// what it is laid with: old towns have plain tiles as often as pantiles.  (The middle distance has the same: they fade where it does)
     fn muster(&self) -> (Stoff, Muster) {
-        if self.stufe == Stufe::Nah { (dachstoff(self.t), Muster::Meter(self.fach())) } else { (GLATT, Muster::Farbe(self.fach())) }
+        let s = match dachstoff(self.t) {
+            DACHZIEGEL if matches!(self.fenster, Art::Klein | Art::Hoch | Art::Kirche | Art::Turm) && self.wurf >> 21 & 1 == 0 => BIBER,
+            s => s,
+        };
+        if self.stufe == Stufe::Nah || self.stufe == Stufe::Mittel && !self.knapp { (s, Muster::Meter(self.fach())) } else { (GLATT, Muster::Farbe(self.fach())) }
+    }
+
+    /// the tiles along a hip, from its foot to the ridge: in the frame k (a, height, b)
+    fn grat(&self, bp: &mut Bauplatz, k: &Rahmen, a: V, e: V) {
+        if self.stufe == Stufe::Nah {
+            bp.rohr(GLATT, farben::dach(self.t.dachfarbe, (self.wurf >> 5) + 1), k.p(a[0], a[1] + 0.02, a[2]), k.p(e[0], e[1] + 0.02, e[2]), [0.10, 0.10], 5);
+        }
     }
 
     /// a slope: its corners in the frame k (a, height, b)
@@ -126,6 +143,9 @@ impl Dach<'_> {
                     self.schraege(bp, &k, &[[-la - og[0], y - ue * steigt, s * (lb + ue)], [la + og[1], y - ue * steigt, s * (lb + ue)], [la + og[1], y + hk, s * bk], [la - ein, y + h, 0.0], [-la + ein, y + h, 0.0], [-la - og[0], y + hk, s * bk]]);
                     let e = if s > 0.0 { la + og[1] } else { -la - og[0] };
                     self.schraege(bp, &k, &[[e, y + hk, -bk], [e, y + hk, bk], [s * (la - ein), y + h, 0.0]]);
+                    for q in [1.0f32, -1.0] {
+                        self.grat(bp, &k, [e, y + hk, q * bk], [s * (la - ein), y + h, 0.0]);
+                    }
                 }
                 if nah {
                     self.raender(bp, &k, og, ue, steigt, y, y + hk, lb);
@@ -140,6 +160,9 @@ impl Dach<'_> {
                 for s in [1.0f32, -1.0] {
                     self.schraege(bp, &k, &[[-la - ua, y - e, s * (lb + ue)], [la + ua, y - e, s * (lb + ue)], [la - ein, y + h, 0.0], [-la + ein, y + h, 0.0]]);
                     self.schraege(bp, &k, &[[s * (la + ua), y - e, -lb - ue], [s * (la + ua), y - e, lb + ue], [s * (la - ein), y + h, 0.0]]);
+                    for q in [1.0f32, -1.0] {
+                        self.grat(bp, &k, [s * (la + ua), y - e, q * (lb + ue)], [s * (la - ein), y + h, 0.0]);
+                    }
                 }
                 if nah {
                     self.traufen(bp, &k, [la + ua, lb + ue], [la, lb], y - e);
@@ -164,12 +187,24 @@ impl Dach<'_> {
                         self.schraege(bp, &k, &[[s * (la + f), y - 0.1, -lb - f], [s * (la + f), y - 0.1, lb + f], [s * (la - ea), y + hk, bk], [s * (la - ea), y + hk, -bk]]);
                         self.schraege(bp, &k, &[[-la + ea, y + hk, s * bk], [la - ea, y + hk, s * bk], [la - ea - ein, y + h, 0.0], [-la + ea + ein, y + h, 0.0]]);
                         self.schraege(bp, &k, &[[s * (la - ea), y + hk, -bk], [s * (la - ea), y + hk, bk], [s * (la - ea - ein), y + h, 0.0]]);
+                        for q in [1.0f32, -1.0] {
+                            self.grat(bp, &k, [s * (la + f), y - 0.1, q * (lb + f)], [s * (la - ea), y + hk, q * bk]);
+                            self.grat(bp, &k, [s * (la - ea), y + hk, q * bk], [s * (la - ea - ein), y + h, 0.0]);
+                        }
                     } else {
                         self.schraege(bp, &k, &[[-la - og[0], y + hk, s * bk], [la + og[1], y + hk, s * bk], [la + og[1], y + h, 0.0], [-la - og[0], y + h, 0.0]]);
                     }
                 }
                 if nah {
                     self.traufen(bp, &k, [la + if rund { f } else { og[1] }, lb + f], [la, lb], y - 0.1);
+                    // (sheet over the break)
+                    let a = la - ea;
+                    for s in [1.0f32, -1.0] {
+                        bp.rohr(GLATT, farben::ZINK, k.p(-a - if rund { 0.0 } else { og[0] }, y + hk, s * bk), k.p(a + if rund { 0.0 } else { og[1] }, y + hk, s * bk), [0.07, 0.07], 5);
+                        if rund {
+                            bp.rohr(GLATT, farben::ZINK, k.p(s * a, y + hk, -bk), k.p(s * a, y + hk, bk), [0.07, 0.07], 5);
+                        }
+                    }
                 }
             }
             Dachform::Pult => {
@@ -235,9 +270,9 @@ impl Dach<'_> {
             }
         }
         // ---- the gables
-        for (n, frei) in self.frei.into_iter().enumerate() {
+        for (n, da) in self.giebel.into_iter().enumerate() {
             let g = giebel(t.dach);
-            if g.is_empty() || !hat_giebel(t, n) || !frei || rundum(t, &self.r, self.frei) {
+            if g.is_empty() || !hat_giebel(t, n) || !da || rundum(t, &self.r, self.frei) {
                 continue;
             }
             let w = self.r.seite(n);
@@ -266,8 +301,11 @@ impl Dach<'_> {
     fn first(&self, bp: &mut Bauplatz, k: &Rahmen, a0: f32, a1: f32, y: f32) {
         if self.stufe == Stufe::Nah && a1 - a0 > 1.0 {
             let f = farben::dach(self.t.dachfarbe, (self.wurf >> 5) + 1);
-            for s in [1.0f32, -1.0] {
-                bp.wand(GLATT, Muster::Farbe(f), &[k.p(a0, y - 0.05, 0.16 * s), k.p(a1, y - 0.05, 0.16 * s), k.p(a1, y + 0.06, 0.0), k.p(a0, y + 0.06, 0.0)], k.d(0.0, 0.8, 0.6 * s), &[[0.0, 0.0], [a1 - a0, 0.0], [a1 - a0, 0.0], [0.0, 0.0]]);
+            // (half round, its ends closed)
+            bp.rohr(GLATT, f, k.p(a0, y - 0.02, 0.0), k.p(a1, y - 0.02, 0.0), [0.125, 0.125], 6);
+            for (a, d) in [(a0, -1.0f32), (a1, 1.0)] {
+                let e: [V; 5] = core::array::from_fn(|i| { let w = i as f32 * core::f32::consts::FRAC_PI_4; k.p(a, y - 0.02 + 0.125 * landstrich::math::sin(w), 0.125 * landstrich::math::cos(w)) });
+                bp.wand(GLATT, Muster::Farbe(f), &e, k.d(d, 0.0, 0.0), &[[0.0; 2]; 5]);
             }
         }
     }
@@ -365,8 +403,9 @@ impl Dach<'_> {
         let nah = self.stufe == Stufe::Nah;
         let blech = matches!(self.art, Hausart::Halle | Hausart::Lager | Hausart::Fabrik | Hausart::Supermarkt | Hausart::Fahrzeughalle);
         let belag = if blech { farben::dach(12 + (self.wurf >> 9 & 1) as u8, self.wurf >> 5) } else if self.wurf & 0x300 == 0 { farben::BITUMEN } else { farben::KIES };
-        let stoff = if nah { KIESDACH } else { GLATT };
-        let muster = |f| if nah { Muster::Meter(f) } else { Muster::Farbe(f) };
+        let fein = nah || self.stufe == Stufe::Mittel && !self.knapp && gross >= 60.0;
+        let stoff = if fein { KIESDACH } else { GLATT };
+        let muster = |f| if fein { Muster::Meter(f) } else { Muster::Farbe(f) };
         let platte = |bp: &mut Bauplatz, a: f32, b: f32, y: f32| {
             // (in strips: a colour's field is 4.5 m wide)
             bp.wand(stoff, muster(belag), &[r.p(-a, y, -b), r.p(a, y, -b), r.p(a, y, b), r.p(-a, y, b)], [0.0, 1.0, 0.0], &[[0.0, 0.0], [2.0 * a, 0.0], [2.0 * a, 2.0 * b], [0.0, 2.0 * b]]);
@@ -430,7 +469,9 @@ impl Dach<'_> {
         let zahl = ((gross / 240.0) as u32).clamp(1, 9);
         for i in 0..zahl {
             let w = |k: u32| wuerfel(self.wurf, 40 + 7 * i + k);
-            let o = r.p((w(0) - 0.5) * 2.0 * a, y, (w(1) - 0.5) * 2.0 * b);
+            // (beside the panels, where there are some)
+            let quer = if !blech && self.sonnenfeld(a, b) { if w(0) < 0.5 { -0.90 } else { 0.90 } } else { 2.0 * w(0) - 1.0 };
+            let o = r.p(quer * a, y, (w(1) - 0.5) * 2.0 * b);
             let (g, h) = ([0.4 + 1.1 * w(2), 0.4 + 0.8 * w(3)], 0.5 + 1.1 * w(4));
             if w(5) < 0.30 {
                 bp.dreh(GLATT, farben::STAHL_HELL, o, &[[0.28, 0.0], [0.28, 0.75], [0.42, 0.80], [0.0, 1.0]], if nah { 10 } else { 5 });
@@ -535,8 +576,25 @@ impl Dach<'_> {
                 let (g, oben) = ([0.38 + 0.25 * w(12), 0.28], y + h + 0.55 + 0.5 * w(13));
                 bp.kasten(if nah { stoffe::ZIEGEL } else { GLATT }, if nah { Muster::Meter(f) } else { Muster::Farbe(f) }, o, k.u, k.v, g, [fuss, oben], false);
                 if nah {
-                    bp.kasten(GLATT, Muster::Farbe(farben::BETON), o, k.u, k.v, [g[0] + 0.07, g[1] + 0.07], [oben - 0.02, oben + 0.08], true);
-                    bp.dreh(GLATT, farben::ORANGE, [o[0], oben + 0.06, o[2]], &[[0.11, 0.0], [0.13, 0.32], [0.09, 0.32]], 8);
+                    // (two courses that stand out under its slab, sheet where it comes through the tiles, a pot for each flue)
+                    bp.kasten(stoffe::ZIEGEL, Muster::Meter(f), o, k.u, k.v, [g[0] + 0.04, g[1] + 0.04], [oben - 0.22, oben - 0.07], true);
+                    bp.kasten(GLATT, Muster::Farbe(farben::BETON), o, k.u, k.v, [g[0] + 0.07, g[1] + 0.07], [oben - 0.07, oben + 0.02], true);
+                    let dachhoehe = |b: f32| y + if t.dach == Dachform::Mansarde { h } else { h * (1.0 - b.abs() / k.b) };
+                    if t.dach != Dachform::Mansarde {
+                        bp.kasten(GLATT, Muster::Farbe(farben::ZINK), o, k.u, k.v, [g[0] + 0.03, g[1] + 0.03], [dachhoehe(b.abs() + g[1]) - 0.1, dachhoehe((b.abs() - g[1]).max(0.0)) + 0.16], false);
+                    }
+                    let rohre = if g[0] > 0.48 { 2 } else { 1 };
+                    for j in 0..rohre {
+                        let q = k.p(a + (j as f32 - 0.5 * (rohre - 1) as f32) * 0.55 * g[0] * 2.0 * 0.8, 0.0, b);
+                        match (w(14) * 3.0) as u32 {
+                            // (a steel pipe with its hat)
+                            0 => {
+                                bp.rohr(GLATT, farben::STAHL_HELL, [q[0], oben, q[2]], [q[0], oben + 0.55, q[2]], [0.08, 0.08], 6);
+                                bp.dreh(GLATT, farben::STAHL_HELL, [q[0], oben + 0.62, q[2]], &[[0.17, 0.0], [0.0, 0.10]], 6);
+                            }
+                            _ => bp.dreh(GLATT, farben::ORANGE, [q[0], oben + 0.01, q[2]], &[[0.11, 0.0], [0.13, 0.30], [0.09, 0.30]], 7),
+                        }
+                    }
                 }
             }
         }
@@ -579,9 +637,11 @@ impl Dach<'_> {
         // (where its roof meets the slope)
         let bh = (bv - hv / steigt).max(k.b - quer);
         let (st, m) = if nah { (GLATT, Muster::Farbe(if self.fenster == Art::Hoch { farben::STEIN_HELL } else { farben::HOLZ_GRAU })) } else { (GLATT, Muster::Farbe(farben::STEIN_HELL)) };
+        // (its cheeks: slates, sheet, boards)
+        let (ws, wm) = if nah { match self.wurf >> 23 & 3 { 0 => (SCHIEFER, Muster::Meter(farben::dach(9, 0))), 1 => (FALZ, Muster::Meter(farben::ZINK)), 2 => (stoffe::BRETT, Muster::Meter(farben::HOLZ_DUNKEL)), _ => (GLATT, Muster::Farbe(farben::ZINK)) } } else { (st, m) };
         let p = |x: f32, y: f32, b: f32| k.p(a + x, y, s * b);
         for q in [-1.0f32, 1.0] {
-            bp.wand(st, m, &[p(q * halb, yv, bv), p(q * halb, yo, bv), p(q * halb, yo.min(hoch(bh)), bh)], k.d(q, 0.0, 0.0), &[[0.0; 2]; 3]);
+            bp.wand(ws, wm, &[p(q * halb, yv, bv), p(q * halb, yo, bv), p(q * halb, yo.min(hoch(bh)), bh)], k.d(q, 0.0, 0.0), &[[0.0, 0.0], [0.0, hv], [bv - bh, hv]]);
         }
         let vorn = k.d(0.0, 0.0, s);
         bp.wand(st, m, &[p(-halb, yv, bv), p(halb, yv, bv), p(halb, yo, bv), p(-halb, yo, bv)], vorn, &[[0.0; 2]; 4]);
@@ -591,13 +651,23 @@ impl Dach<'_> {
             let m = -halb + (i as f32 + 0.5) * je;
             let hw = (0.5 * je - 0.16).min(0.62);
             let e = [p(m - hw, yv + 0.16, bv + 0.02), p(m + hw, yv + 0.16, bv + 0.02), p(m + hw, yo - 0.10, bv + 0.02), p(m - hw, yo - 0.10, bv + 0.02)];
-            if nah {
-                let v = (wuerfel(self.wurf, 60 + i as u32 + (a * 10.0) as i32 as u32) * 4.0) as usize & 3;
-                let z = |x: f32, y: f32| [(v as f32 + 0.01 + 0.98 * x) / 4.0, (3.0 - y * 0.98 - 0.01) / 4.0];
-                bp.flaeche(FENSTER, &e, vorn, &[z(0.0, 0.0), z(1.0, 0.0), z(1.0, 1.0), z(0.0, 1.0)]);
+            if nah || !self.knapp {
+                let w = |k: u32| wuerfel(self.wurf, 60 + k + i as u32 + (a * 10.0) as i32 as u32);
+                let u = stoffe::Bucht { tuch: Some((w(0) * 11.0) as u8).filter(|t| *t < 8), an: w(200) < 0.34, samen: (w(400) * 256.0) as u8 };
+                let art = if self.fenster == Art::Hoch { Art::Zwei } else { self.fenster };
+                let z = Bild::raum(rahmen::fenster(match art { Art::Klein | Art::Zwei | Art::Modern => art, _ => Art::Zwei }, self.farbe, false), [2.0 * hw, yo - yv - 0.26], raeume::WOHNEN, u);
+                // (seen from before it: its left is where the way along the ridge comes from on that side)
+                let (l, r) = if k.d(1.0, 0.0, 0.0)[0] * s * k.d(0.0, 0.0, 1.0)[2] - k.d(1.0, 0.0, 0.0)[2] * s * k.d(0.0, 0.0, 1.0)[0] > 0.0 { (0.0, 1.0) } else { (1.0, 0.0) };
+                bp.flaeche(z.stoff(), &e, z.normale(vorn), &[z.an(l, 0.0), z.an(r, 0.0), z.an(r, 1.0), z.an(l, 1.0)]);
             } else {
                 bp.wand(GLATT, Muster::Farbe(farben::GLAS), &e, vorn, &[[0.0; 2]; 4]);
             }
+        }
+        if nah {
+            // (a sill before its windows, a board at each corner)
+            let q = [[0.0f32; 2]; 4];
+            bp.wand(GLATT, Muster::Farbe(farben::ZINK), &[p(-halb - 0.05, yv + 0.13, bv + 0.10), p(halb + 0.05, yv + 0.13, bv + 0.10), p(halb + 0.05, yv + 0.16, bv), p(-halb - 0.05, yv + 0.16, bv)], [0.0, 0.95, 0.3], &q);
+            bp.wand(GLATT, Muster::Farbe(farben::ZINK), &[p(-halb - 0.05, yv + 0.07, bv + 0.10), p(halb + 0.05, yv + 0.07, bv + 0.10), p(halb + 0.05, yv + 0.13, bv + 0.10), p(-halb - 0.05, yv + 0.13, bv + 0.10)], vorn, &q);
         }
         // ---- its roof
         let (o, v) = (halb + 0.12, bv + 0.16);

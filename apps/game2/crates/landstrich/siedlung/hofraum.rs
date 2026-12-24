@@ -717,7 +717,9 @@ pub fn hofgarten(bau: &mut Bau, p: &Parzelle, ab: f32, zaun: Zaunart, pflaster: 
     let g = if bau.ja(0.8) { Grund::Rasen } else { Grund::Garten };
     bau.grund(Bau::stueck_von(p, ab, p.tief, 0.0), g);
     let t = (0.3 * tief).clamp(1.5, 3.4);
-    bau.grund(Bau::stueck_von(p, ab, ab + t, 0.6), if pflaster { Grund::Pflaster } else { Grund::Kies });
+    // (behind the house, no broader than one: over a broad plot it was a road from nowhere to nowhere)
+    let terrasse = if p.breit_in(ab).min(p.breit_in(ab + t)) > 13.0 { super::hof::flecken(p, -4.8, 4.8, ab, ab + t) } else { Bau::stueck_von(p, ab, ab + t, 0.6) };
+    bau.grund(terrasse, if pflaster { Grund::Pflaster } else { Grund::Kies });
     let hoch = if zaun == Zaunart::Hecke { 1.5 } else { 1.15 };
     let auf = |d: f32, rechts: bool| { let s = (d / p.tief.max(1.0)).clamp(0.0, 1.0); if rechts { mi(p.e[1], p.e[2], s) } else { mi(p.e[0], p.e[3], s) } };
     bau.zaun(vec![auf(ab + 0.4, true), p.e[2]], zaun, hoch);

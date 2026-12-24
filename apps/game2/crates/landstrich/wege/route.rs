@@ -18,7 +18,8 @@ impl Kante {
         if p.mitte > 0.05 {
             0.5 * (p.mitte + frei)
         } else if frei - mitte > 2.6 {
-            0.5 * (mitte + frei)
+            // (as broad as what drives here is, he keeps off the kerb rather than to his half)
+            (0.5 * (mitte + frei)).min((frei - super::huelle::HALB[0] - 0.12).max(mitte))
         } else {
             mitte
         }
@@ -98,6 +99,32 @@ impl Wegenetz {
                 let p = plus(k.um, k.ort(s, if vor { ab } else { -ab }));
                 if out.last().is_none_or(|l| abstand(*l, p) > 0.4 * je) {
                     out.push(p);
+                }
+            }
+            // ---- round a corner: from the one lane into the other in a bow that bends where the two would meet (straight across, he cut the corner over the grass)
+            if let Some(&(e2, vor2)) = route.get(i + 1) && self.knoten[k.knoten[usize::from(vor)] as usize].insel <= 0.0 {
+                let k2 = &self.kanten[e2 as usize];
+                let lang2 = k2.lang();
+                let ab2 = (k2.ab[usize::from(!vor2)] * 0.9).min(0.45 * lang2);
+                let (sa, sb) = (if vor { b } else { lang - b }, if vor2 { ab2 } else { lang2 - ab2 });
+                let von = plus(k.um, k.ort(sa, if vor { k.spur(sa, vor) } else { -k.spur(sa, vor) }));
+                let bis = plus(k2.um, k2.ort(sb, if vor2 { k2.spur(sb, vor2) } else { -k2.spur(sb, vor2) }));
+                let dreh = |d: P, vor: bool| if vor { d } else { (-d.0, -d.1) };
+                let (r, q) = (dreh(k.richtung(sa), vor), dreh(k2.richtung(sb), vor2));
+                let kreuz = r.0 * q.1 - r.1 * q.0;
+                let (dx, dz) = (bis.0 - von.0, bis.1 - von.1);
+                if kreuz.abs() > 0.2 {
+                    // (so far ahead of the one, so far behind the other)
+                    let (s, t) = ((dx * q.1 - dz * q.0) / kreuz, (dx * r.1 - dz * r.0) / kreuz);
+                    if s > 0.5 && t < -0.5 && s < 45.0 && t > -45.0 {
+                        let m = (von.0 + r.0 * s, von.1 + r.1 * s);
+                        let n = ((s - t) / je) as usize + 2;
+                        for q in 1..n {
+                            let t = q as f32 / n as f32;
+                            let (a, b, c) = ((1.0 - t) * (1.0 - t), 2.0 * t * (1.0 - t), t * t);
+                            out.push((von.0 * a + m.0 * b + bis.0 * c, von.1 * a + m.1 * b + bis.1 * c));
+                        }
+                    }
                 }
             }
             // ---- round an island: to the right of it, as far as the next arm

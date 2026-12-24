@@ -711,6 +711,7 @@ pub struct Scene {
     /// instances came or changed their mesh since prepare
     pub(crate) stale: bool,
     waited: bool,
+    patience: crate::Patience,
     pub(crate) changed: u32,
     pub(crate) full_up: Option<Buffer>,
     pub(crate) lists_up: Option<Buffer>,
@@ -1011,6 +1012,7 @@ impl Scene {
             sent: false,
             stale: false,
             waited: false,
+            patience: r.patience,
             changed: 0,
             full_up: None,
             lists_up: None,
@@ -2172,7 +2174,7 @@ impl Scene {
         }
         let slot = (self.frame % self.frames.len() as u64) as usize;
         if let Some((id, f)) = self.frames[slot].last {
-            let done = self.dev.wait(id, 10_000_000_000)?;
+            let done = self.patience.wait(&self.dev, id)?;
             if !done && !cfg!(target_arch = "wasm32") {
                 // not marked as waited: the next call waits again (it went on writing into the
                 // slot the GPU still used)

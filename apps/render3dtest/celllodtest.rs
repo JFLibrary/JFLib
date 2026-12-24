@@ -20,7 +20,7 @@ use game::cells::{CellId, StreamParams, Streamer};
 use game_render3d::cells::{CellLods, CellScene};
 use gpu::*;
 use render3d::ktx2::Ktx2;
-use render3d::{Camera, Instance, Lod, MaterialDesc, MeshData, Renderer, Scene, Sun, TexelFormat, TextureData, Transform};
+use render3d::{Camera, Instance, Lod, MaterialDesc, MeshData, Patience, Renderer, Scene, Sun, TexelFormat, TextureData, Transform};
 
 use crate::common::{Off, diff, linear_desc};
 use crate::tests::{T, on_levels, shot};
@@ -311,6 +311,26 @@ fn uploads(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
         let freed = t.res(r.trim(), "trim")?;
         let gone = held.saturating_sub(dev.memory_reserved());
         t.ok(freed > room / 2 && gone > freed / 2, &format!("{level}: trim: {freed} of {room} bytes of arrays freed, the device holds {gone} bytes less at once"));
+        // (the graphics card busy with something else for longer than a turn of its patience: one turn is too short and an error, many wait until it is done)
+        let viel = |t: &mut T| -> Option<()> {
+            let d = BufferDesc { size: 64 << 20, usage: BufferUsage::NONE, memory: MemoryKind::Device };
+            let (a, b) = (t.res(dev.create_buffer(&d), "a buffer")?, t.res(dev.create_buffer(&d), "a buffer")?);
+            let mut e = t.res(dev.encoder(), "encoder")?;
+            for _ in 0..300 {
+                e.copy_buffer(&a, 0, &b, 0, 64 << 20);
+            }
+            let c = t.res(e.finish(), "finish")?;
+            t.res(dev.queue().submit([c]), "submit").map(|_| ())
+        };
+        t.ok(Patience::default().turns as u64 * Patience::default().turn_ns >= 120_000_000_000, &format!("{level}: a renderer waits two minutes and more for a busy graphics card"));
+        for (turns, geht) in [(1, false), (100_000, true)] {
+            t.res(r.reserve_textures(512, true, 64), "reserve_textures")?;
+            r.set_patience(Patience { turn_ns: 100_000, turns });
+            viel(t)?;
+            let aus = r.trim();
+            t.ok(if geht { aus.is_ok() } else { matches!(aus, Err(GpuError::Timeout)) }, &format!("{level}: trim beside other work, {turns} turns of a tenth of a millisecond: {aus:?}"));
+            t.res(dev.wait_idle(), "wait_idle")?;
+        }
     }
     Some(())
 }

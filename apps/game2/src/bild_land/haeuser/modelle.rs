@@ -212,7 +212,7 @@ fn auto(st: &Stelle) -> Option<usize> {
     (AUTO..100).contains(&st.was.0).then(|| (st.was.0 - AUTO) as usize)
 }
 
-fn lage(um: [f64; 2], st: &Stelle, z: Zustand) -> Transform {
+pub fn lage(um: [f64; 2], st: &Stelle, z: Zustand) -> Transform {
     let ort = Vec3::new(um[0] + st.ort[0] as f64, st.ort[1] as f64, um[1] + st.ort[2] as f64);
     if let Some(q) = st.dreh {
         // (one that was touched is no longer here: ../autos has it)

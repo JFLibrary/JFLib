@@ -194,22 +194,20 @@ impl Tafel {
     }
 }
 
-pub const T_KIRCHE: Tafel = Tafel(0, 0, 1);
-pub const T_WERK: Tafel = Tafel(1, 0, 1);
-pub const T_BAND: Tafel = Tafel(2, 0, 1);
-pub const T_STALL: Tafel = Tafel(3, 0, 1);
-pub const T_GLAS: [Tafel; 2] = [Tafel(4, 0, 1), Tafel(5, 0, 1)];
-pub const T_BLECH: Tafel = Tafel(6, 0, 1);
-pub const T_BANDHELL: Tafel = Tafel(7, 0, 1);
-pub const T_TUER: [Tafel; 6] = [Tafel(0, 1, 1), Tafel(1, 1, 1), Tafel(2, 1, 1), Tafel(3, 1, 1), Tafel(4, 1, 1), Tafel(5, 1, 1)];
+pub const T_BRIEFKASTEN: Tafel = Tafel(0, 0, 1);
+pub const T_KABEL: Tafel = Tafel(1, 0, 1);
+pub const T_KLINGEL: Tafel = Tafel(2, 0, 1);
+pub const T_GITTER: Tafel = Tafel(3, 0, 1);
+pub const T_AUSHANG: Tafel = Tafel(4, 0, 1);
+pub const T_LUFT: Tafel = Tafel(5, 0, 1);
+pub const T_ZAEHLER: Tafel = Tafel(6, 0, 1);
+pub const T_NUMMER: Tafel = Tafel(7, 0, 1);
 pub const T_KIRCHTUER: Tafel = Tafel(6, 1, 1);
-pub const T_LADENTUER: Tafel = Tafel(7, 1, 1);
-pub const T_LADEN: [Tafel; 6] = [Tafel(0, 2, 2), Tafel(2, 2, 2), Tafel(4, 2, 2), Tafel(6, 2, 2), Tafel(0, 3, 2), Tafel(2, 3, 2)];
 pub const T_SCHEUNE: [Tafel; 4] = [Tafel(4, 3, 1), Tafel(5, 3, 1), Tafel(6, 3, 1), Tafel(7, 3, 1)];
 pub const T_GARAGE: [Tafel; 4] = [Tafel(0, 4, 1), Tafel(1, 4, 1), Tafel(2, 4, 1), Tafel(3, 4, 1)];
 pub const T_ROLLTOR: [Tafel; 4] = [Tafel(4, 4, 1), Tafel(5, 4, 1), Tafel(6, 4, 1), Tafel(7, 4, 1)];
-pub const T_LADEN_ZU: [Tafel; 4] = [Tafel(0, 5, 1), Tafel(1, 5, 1), Tafel(2, 5, 1), Tafel(3, 5, 1)];
 pub const T_MARKISE: [Tafel; 3] = [Tafel(4, 5, 1), Tafel(5, 5, 1), Tafel(6, 5, 1)];
+pub const T_ROLLO: [Tafel; 4] = [Tafel(0, 5, 1), Tafel(1, 5, 1), Tafel(2, 5, 1), Tafel(3, 5, 1)];
 pub const T_UHR: Tafel = Tafel(7, 5, 1);
 pub const T_SOLAR: Tafel = Tafel(0, 6, 1);
 pub const T_LUEFTER: Tafel = Tafel(2, 6, 1);
@@ -227,14 +225,53 @@ pub fn tafel(s: usize, r: usize, x: f64, y: f64) -> Texel {
     let w = |a: f64, b: f64, k: u64| wurf((x * a) as i64, (y * b) as i64, k);
     let matt = |c: [f64; 3], q: f64| (c.map(|v| v * q), 0.75, 0.0);
     match (r, s) {
-        (0, 0) => malen(Art::Kirche, 0, x, y),
-        (0, 1) => malen(Art::Werk, 0, x, y),
-        (0, 2) => malen(Art::Band, 0, x, y),
-        (0, 3) => malen(Art::Stall, 0, x, y),
-        (0, 4) => malen(Art::Glas, 0, x, y),
-        (0, 5) => malen(Art::Glas, 2, x, y),
-        (0, 6) => malen(Art::Blech, 0, x, y),
-        (0, _) => malen(Art::Band, 3, x, y),
+        // ---- small things on walls: letter boxes, a cable's cabinet, bells, a cellar's grille, a case with notices, a vent, a meter's door, a plate
+        (0, 0) => {
+            let (p, q) = ((x * 3.0).br(), (y * 2.0).br());
+            if rand(0.02, 0.03) { return ([0.42, 0.44, 0.46], 0.4, 0.0); }
+            if !(0.04..=0.96).contains(&p) || !(0.04..=0.96).contains(&q) { return matt([0.30, 0.31, 0.32], 1.0); }
+            if (0.70..0.82).contains(&q) && (0.12..0.88).contains(&p) { return ([0.30, 0.32, 0.33], 0.4, 0.0); }
+            if (0.66..0.70).contains(&q) && (0.12..0.88).contains(&p) { return ([0.12, 0.12, 0.13], 0.6, 0.0); }
+            if (0.30..0.44).contains(&q) && (0.25..0.70).contains(&p) { return matt([0.86, 0.85, 0.80], 1.0); }
+            ([0.64, 0.66, 0.68], 0.35, 0.0)
+        }
+        (0, 1) => {
+            // (its door, slots at its top and its foot, a lock)
+            if rand(0.03, 0.02) || (x - 0.5).abs() < 0.006 { return matt([0.40, 0.42, 0.42], 0.8); }
+            if ((0.05..0.15).contains(&y) || (0.85..0.94).contains(&y)) && (0.12..0.88).contains(&x) && ((y * 50.0).br()) < 0.45 { return matt([0.16, 0.17, 0.17], 1.0); }
+            if (x - 0.56).abs() < 0.025 && (y - 0.5).abs() < 0.05 { return ([0.20, 0.21, 0.22], 0.4, 0.0); }
+            matt([0.60, 0.62, 0.61], 0.94 + 0.10 * w(3.0, 5.0, 60) - 0.20 * (0.25 - y).max(0.0))
+        }
+        (0, 2) => {
+            let (p, q) = ((x * 2.0).br(), (y * 6.0).br());
+            if rand(0.05, 0.03) { return ([0.62, 0.55, 0.36], 0.35, 0.0); }
+            if y > 0.80 { return if (y * 34.0).br() < 0.4 { ([0.20, 0.18, 0.13], 0.5, 0.0) } else { ([0.66, 0.58, 0.38], 0.35, 0.0) }; }
+            if (0.12..0.66).contains(&p) && (0.25..0.75).contains(&q) { return matt([0.88, 0.86, 0.78], 1.0); }
+            if (p - 0.82) * (p - 0.82) + (q - 0.5) * (q - 0.5) * 0.12 < 0.006 { return ([0.90, 0.88, 0.80], 0.3, 0.0); }
+            ([0.70, 0.62, 0.42], 0.35, 0.0)
+        }
+        (0, 3) => {
+            if rand(0.05, 0.10) { return matt([0.44, 0.43, 0.40], 1.0); }
+            if (x * 9.0).br() < 0.22 || (y - 0.5).abs() < 0.05 { return ([0.17, 0.17, 0.17], 0.5, 0.0); }
+            ([0.045, 0.05, 0.055], 0.35, 0.0)
+        }
+        (0, 4) => {
+            // (sheets pinned behind glass, lines nobody can read)
+            if rand(0.05, 0.05) { return matt([0.33, 0.22, 0.14], 1.0); }
+            for (n, k) in [[0.10f64, 0.50, 0.42, 0.92], [0.52, 0.56, 0.90, 0.90], [0.14, 0.10, 0.50, 0.42], [0.58, 0.12, 0.88, 0.48]].into_iter().enumerate() {
+                if x > k[0] && x < k[2] && y > k[1] && y < k[3] {
+                    let z = ((y - k[1]) * 26.0).br() > 0.55 && x > k[0] + 0.04 && x < k[2] - 0.04 - 0.10 * wurf((y * 26.0) as i64, n as i64, 61);
+                    return ([[0.86, 0.85, 0.80], [0.82, 0.76, 0.52], [0.80, 0.84, 0.86], [0.86, 0.85, 0.80]][n].map(|v: f64| if z { 0.55 * v } else { v }), 0.3, 0.0);
+                }
+            }
+            ([0.32, 0.38, 0.32], 0.3, 0.0)
+        }
+        (0, 5) => if rand(0.08, 0.08) { matt([0.62, 0.62, 0.60], 1.0) } else { matt([0.56, 0.56, 0.54], if (y * 9.0).br() < 0.40 { 0.30 } else { 1.05 - 0.35 * (y * 9.0).br() }) },
+        (0, 6) => if rand(0.04, 0.04) { matt([0.50, 0.50, 0.47], 0.8) } else if (x - 0.86).abs() < 0.03 && (y - 0.5).abs() < 0.06 { matt([0.18, 0.18, 0.18], 1.0) } else { matt([0.72, 0.71, 0.66], 0.96 + 0.06 * w(4.0, 6.0, 62)) },
+        (0, _) => {
+            // (a plate of enamel, a frame)
+            if rand(0.06, 0.08) { ([0.86, 0.86, 0.82], 0.25, 0.0) } else { ([0.12, 0.20, 0.38], 0.2, 0.0) }
+        }
         // ---- doors
         (1, 0..=5) => {
             let holz = [[0.36, 0.23, 0.15], [0.20, 0.30, 0.24], [0.45, 0.31, 0.19], [0.22, 0.29, 0.38], [0.40, 0.42, 0.44], [0.80, 0.80, 0.77]][s];
@@ -320,10 +357,11 @@ pub fn tafel(s: usize, r: usize, x: f64, y: f64) -> Texel {
             if (0.40..0.50).contains(&y) && ((x * 5.0).br() - 0.5).abs() < 0.34 { return ([0.24, 0.28, 0.30], 0.2, 0.0); }
             matt(c, if (y * 5.0).br() < 0.05 { 0.62 } else { 0.96 + 0.05 * physics::math::sin(y * 180.0) })
         }
-        // ---- shutters: slats in a frame
+        // ---- roller shutters: slats that hang in each other, a rail at their foot
         (5, 0..=3) => {
-            let c = [[0.22, 0.36, 0.26], [0.38, 0.25, 0.16], [0.27, 0.36, 0.46], [0.76, 0.76, 0.72]][s];
-            if rand(0.11, 0.05) || (y - 0.5).abs() < 0.035 { matt(c, 1.06) } else { matt(c, 0.60 + 0.5 * ((y * 26.0).br())) }
+            let c = [[0.80, 0.79, 0.75], [0.70, 0.66, 0.57], [0.60, 0.61, 0.61], [0.42, 0.34, 0.27]][s];
+            let q = (y * 26.0).br();
+            if y < 0.035 { matt(c, 0.80) } else if q < 0.16 { matt(c, 0.50) } else { matt(c, 0.86 + 0.20 * q + 0.03 * w(1.0, 26.0, 88)) }
         }
         (5, 4..=6) => {
             let c = [[0.68, 0.18, 0.15], [0.20, 0.42, 0.30], [0.24, 0.34, 0.52]][s - 4];

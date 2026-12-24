@@ -71,6 +71,7 @@ pub mod stroeme;
 pub mod trassen;
 pub mod typen;
 pub mod umriss;
+mod viadukte;
 pub mod wasser;
 pub mod wege;
 pub mod wildnis;
@@ -435,6 +436,7 @@ impl Landstrich {
         l.netz.pfeiler_frei(&|p, y| wege.an(p.0, p.1).is_some_and(|s| if s.y.is_nan() { boden(p) } else { s.y } < y - 2.5));
         l.wege = wege;
         wege::raeumen::raeumen(&mut l, werk);
+        wege::huelle::freimachen(&mut l, werk);
         // (the boards at a place's ends have its name on them: wege::schilder)
         for o in &mut l.orte {
             o.bestand.dinge.retain(|d| d.art != typen::Dingart::Ortsschild);
@@ -467,7 +469,7 @@ impl Landstrich {
     fn mit_strassen(&self, x: f32, z: f32) -> f32 {
         let h = self.wasser.bett(x, z, form::genau(&self.feld, x, z, self.salz));
         let h = self.kais.hoehe(x, z, h);
-        let h = self.netz.damm(x, z, h);
+        let h = self.netz.damm(x, z, h, &|| self.wasser.fluss(x, z).filter(|f| f[2] < 6.0).map_or(f32::MAX, |f| f[0]));
         let s = self.wege.sohle(x, z, h);
         if h >= s {
             return s;

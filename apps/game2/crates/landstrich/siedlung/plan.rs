@@ -57,6 +57,8 @@ pub struct Plan<'a> {
     pub fest: Vec<usize>,
     pub suche: Suche,
     pub umriss: Vec<P>,
+    /// (a garden city) its first avenue, how many it has, after which of them the country reaches in
+    offen: Option<(P, usize, usize)>,
     /// the old centres' edges, and the outer edges of the green round them
     pub kerne: Vec<Vec<P>>,
     pub waelle: Vec<Vec<P>>,
@@ -69,6 +71,12 @@ pub struct Plan<'a> {
     pub ufer: Vec<Vec<P>>,
     /// the direction laid out streets keep to round the centre
     pub raster: Option<P>,
+}
+
+/// between which of n ways that leave the middle a place lies, the first of them along v
+fn sektor(v: P, e: P, n: usize) -> usize {
+    let w = crate::math::atan2(kreuz(v, e), skalar(v, e)) / TAU;
+    crate::noise::floor_i(if w < 0.0 { w + 1.0 } else { w } * n as f32) as usize % n
 }
 
 /// a ring of points: closed again
@@ -156,7 +164,7 @@ impl<'a> Plan<'a> {
         // (a brook has its green strip close by, a river its quay)
         let breit = am_wasser(b, r).map_or(0.0, |w| w.1);
         let ufer_ab = if breit > 26.0 { if c.typ == Ortstyp::Hafenstadt { 31.0 } else { 18.0 } } else { (1.05 * b.je).max(11.0) };
-        let mut p = Plan { a, b, c, rng, r, wege: Vec::new(), fest: Vec::new(), suche, umriss: Vec::new(), kerne: Vec::new(), waelle: Vec::new(), marken: Vec::new(), schienen, halt: None, achse: achse.1, ufer_ab, ufer: Vec::new(), raster: None };
+        let mut p = Plan { a, b, c, rng, r, wege: Vec::new(), fest: Vec::new(), suche, umriss: Vec::new(), offen: None, kerne: Vec::new(), waelle: Vec::new(), marken: Vec::new(), schienen, halt: None, achse: achse.1, ufer_ab, ufer: Vec::new(), raster: None };
         p.ufer = p.ufer_linien();
         p
     }
@@ -403,10 +411,13 @@ impl<'a> Plan<'a> {
     fn kern(&mut self, m: P, rk: f32, streckung: f32, gruen: f32, mauer: bool) {
         let salz = self.c.salz ^ 0x71 ^ (self.kerne.len() as u32) << 4;
         let u = self.achse;
+        // (a small town's is seldom round: longer along its road, one side flat, one drawn out to a gate)
+        let klein = !self.c.gross;
         let form = |w: f32| {
             let d = richtung(w);
             let (a, b) = (skalar(d, u) / streckung, kreuz(d, u) * streckung);
-            rk / laenge((a, b)) * (1.0 + 0.17 * grad(1.3 * d.0 + 3.0, 1.3 * d.1 + 7.0, salz))
+            let beule = if klein { 0.30 * grad(0.9 * d.0 + 3.0, 0.9 * d.1 + 7.0, salz) + 0.14 * grad(2.1 * d.0 + 9.0, 2.1 * d.1 + 1.0, salz ^ 2) } else { 0.17 * grad(1.3 * d.0 + 3.0, 1.3 * d.1 + 7.0, salz) };
+            rk / laenge((a, b)) * (1.0 + beule)
         };
         let (innen_p, teile) = self.ring(m, &form, 40, 2);
         for t in teile {
@@ -641,7 +652,8 @@ impl<'a> Plan<'a> {
                 self.kern(markt, rk, if gross { 1.42 } else { 1.75 }, 0.0, mauer);
             }
             Planstadt => {
-                let form = self.rng.chance(0.4);
+                // (a round one is a rarity: the second of its kind in a land never is)
+                let form = self.rng.chance(0.4) && self.a.nte == 0 && self.c.salz % 3 == 0;
                 let v = schief(&mut self.rng, u, 0.1);
                 self.raster = Some(v);
                 let l = self.rng.range_f32(70.0, 130.0) * if form { 1.0 } else { g };
@@ -676,7 +688,7 @@ impl<'a> Plan<'a> {
                 // (this one on the bank too, not a mile from it)
                 let m = match am_wasser(self.b, 700.0) { Some((ab, _, q)) => self.landen(hin((0.0, 0.0), einheit(q), (ab - self.ufer_ab - 0.8 * rk).max(-0.3 * rk)), self.ufer_ab + 45.0), None => mitte };
                 markt = self.markt(m, u, 78.0 * g, 48.0 * g, form);
-                self.kern(markt, rk, 1.05, 0.0, false);
+                self.kern(markt, rk, if gross { 1.05 } else { 1.18 }, 0.0, false);
                 if let Some((_, breit, q)) = am_wasser(self.b, 700.0) && breit > 8.0 {
                     // (the other town: as far behind the water as this one)
                     let nach = einheit(minus(q, markt));
@@ -730,7 +742,7 @@ impl<'a> Plan<'a> {
                     self.marke(p, Marke::Dom, ost, MARKT);
                 }
                 let mauer = self.rng_ja(0.5);
-                self.kern(markt, rk, 1.05, if gross { wall } else { 0.0 }, mauer);
+                self.kern(markt, rk, if gross { 1.05 } else { 1.22 }, if gross { wall } else { 0.0 }, mauer);
             }
             Kurort => {
                 markt = self.markt(mitte, u, 62.0, 36.0, 4);
@@ -824,12 +836,26 @@ impl<'a> Plan<'a> {
                 let n = 5 + (self.rng.next_u64() >> 40) as usize % 2;
                 let arme: Vec<f32> = (0..n).map(|i| i as f32 / n as f32).collect();
                 self.kreuz(markt, v, &arme, 0.84 * self.r, ALLEE);
+                // (never all round: the country reaches in between two avenues, the outer streets are arcs, each a little out of true)
+                let weg = (self.rng.next_u64() >> 40) as usize % n;
+                let salz = self.c.salz ^ 0x6A;
                 for (k, q) in [0.31f32, 0.50, 0.69].into_iter().enumerate() {
-                    let (_, teile) = self.ring(markt, &|_| q * self.r, 40, 1);
+                    let (_, teile) = self.ring(markt, &|w| { let d = richtung(w); q * self.r * (1.0 + 0.16 * grad(1.1 * d.0 + 2.0, 1.1 * d.1 + 5.0, salz)) }, 40, 1);
                     for t in teile {
-                        self.lege(&duenn(&t, 0.8), if k == 1 { ALLEE } else { WOHN });
+                        // (from which avenue on, how many of the fields between them it leaves open)
+                        let offen = if k == 0 { 0 } else { k };
+                        let gut = |p: P| {
+                            let s = sektor(v, minus(p, markt), n);
+                            (0..offen).all(|i| s != (weg + i) % n)
+                        };
+                        for t in teile_wo(&t, 6.0, &gut) {
+                            if bogenmass(&t) > 60.0 {
+                                self.lege(&duenn(&t, 0.8), if k == 1 { ALLEE } else { WOHN });
+                            }
+                        }
                     }
                 }
+                self.offen = Some((v, n, weg));
             }
             // ---- villages round about, each about its own green; the largest has become the middle
             Doerferstadt => {
@@ -848,7 +874,7 @@ impl<'a> Plan<'a> {
                 // (a wall that stands, or in a city the green that has taken its place)
                 let w = if alt && gross { wall } else { 0.0 };
                 let mauer = alt && (!gross || self.rng_ja(0.35));
-                let k = self.rng_zw(1.0, 1.25);
+                let k = if gross { self.rng_zw(1.0, 1.25) } else { self.rng_zw(1.14, 1.48) };
                 self.kern(markt, rk, k, w, mauer);
             }
         }
@@ -1245,6 +1271,13 @@ impl<'a> Plan<'a> {
             let rau = 0.07 * grad(2.6 * d.0 + 2.0, 2.6 * d.1 + 8.0, salz) + 0.05 * grad(6.0 * d.0, 6.0 * d.1, salz ^ 1);
             let v = match form {
                 Umriss::Frei => (weit * frei).clamp(0.46, 0.97),
+                // (a small one: short along its fields, out along its roads)
+                Umriss::Dicht if !gross => {
+                    let lappen = 0.17 * grad(1.7 * d.0 + 4.0, 1.7 * d.1 + 2.0, salz ^ 3) + 0.09 * grad(4.1 * d.0, 4.1 * d.1, salz ^ 1);
+                    // (a garden city's open side)
+                    let zu = self.offen.map_or(1.0, |(v, n, weg)| { let s = sektor(v, d, n); if s == weg { 0.62 } else if s == (weg + 1) % n { 0.80 } else { 1.0 } });
+                    (weit * zu * (0.84 + lappen + 0.24 * smooth(0.95, 0.997, nah))).max(1.06 * self.c.kern / self.r * zu).clamp(0.4, 0.97)
+                }
                 Umriss::Dicht => (weit * (0.9 + rau + 0.10 * smooth(0.97, 0.998, nah))).clamp(0.4, 0.97),
                 Umriss::Band(s) => { let (a, b) = (skalar(d, band), kreuz(d, band) * s); (weit * (0.97 + rau) / laenge((a, b))).clamp(0.30, 0.97) }
                 Umriss::Eckig => { let (a, b) = (skalar(d, band).abs(), kreuz(d, band).abs()); { let halb = if self.c.typ == Ortstyp::Planstadt { (weit * 0.80).max(1.16 * self.c.kern / self.r) } else { weit * 0.80 }; (halb / a.max(b)).clamp(0.4, 0.97) } }

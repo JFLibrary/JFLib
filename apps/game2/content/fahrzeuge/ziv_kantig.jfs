@@ -1,0 +1,21 @@
+// (Landstrich) Das Gesicht der älteren, kantigen Wagen (Limousine, Kombi): zwei eckige Lampen nebeneinander, ein schwarzer Grill über die ganze Breite dazwischen,
+// Blinker um die Ecke, Stoßstangen aus schwarzem Kunststoff.  Erfunden, nach keinem Vorbild.
+let VORN = [
+  {s: [0.0, 0.435], u: [0.622, 0.622], o: [0.776, 0.776], mat: "ziv_schwarz", vor: 0.004, ns: 4, ny: 1, ab: 1},
+  {s: [0.0, 0.435], u: [0.662, 0.662], o: [0.670, 0.670], mat: "ziv_stahl", vor: 0.012, ns: 4, ny: 1},
+  {s: [0.0, 0.435], u: [0.696, 0.696], o: [0.704, 0.704], mat: "ziv_stahl", vor: 0.012, ns: 4, ny: 1},
+  {s: [0.0, 0.435], u: [0.730, 0.730], o: [0.738, 0.738], mat: "ziv_stahl", vor: 0.012, ns: 4, ny: 1},
+  {s: [0.0, 0.890], u: [0.774, 0.774], o: [0.790, 0.790], mat: "ziv_chrom", vor: 0.012, ns: 9, ny: 1, ab: 1},
+  {s: [0.440, 0.890], u: [0.622, 0.622], o: [0.774, 0.774], mat: "ziv_lampe", vor: 0.004, ns: 6, ny: 1, ab: 2},
+  {s: [0.460, 0.655], u: [0.638, 0.638], o: [0.760, 0.760], mat: "ziv_licht", vor: 0.012, ns: 3, ny: 1, ab: 1},
+  {s: [0.680, 0.870], u: [0.638, 0.638], o: [0.760, 0.760], mat: "ziv_licht", vor: 0.012, ns: 3, ny: 1, ab: 1},
+  {s: [0.905, 1.130], u: [0.640, 0.640], o: [0.762, 0.762], mat: "ziv_orange", vor: 0.006, ns: 5, ny: 1, ab: 2},
+  {s: [0.0, 1.420], u: [0.385, 0.385], o: [0.545, 0.545], mat: "ziv_schwarz", vor: 0.035, ns: 12, ny: 1, ab: 2},
+  {s: [0.0, 1.400], u: [0.470, 0.470], o: [0.484, 0.484], mat: "ziv_chrom", vor: 0.041, ns: 12, ny: 1},
+  {s: [0.0, 0.26], u: [0.392, 0.392], o: [0.500, 0.500], mat: "ziv_schild", vor: 0.046, ns: 2, ny: 1, ab: 1},
+  {s: [0.0, 0.60], u: [0.235, 0.245], o: [0.330, 0.330], mat: "ziv_schwarz", vor: 0.004, ns: 4, ny: 1, ab: 1},
+]
+let STOSS_HINTEN = [
+  {vonhinten: true, s: [0.0, 1.420], u: [0.385, 0.385], o: [0.545, 0.545], mat: "ziv_schwarz", vor: 0.035, ns: 12, ny: 1, ab: 2},
+  {vonhinten: true, s: [0.0, 1.400], u: [0.470, 0.470], o: [0.484, 0.484], mat: "ziv_chrom", vor: 0.041, ns: 12, ny: 1},
+]

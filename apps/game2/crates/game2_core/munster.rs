@@ -478,6 +478,9 @@ impl Gelaende {
     /// a region lies round it
     pub fn mit_land(&mut self, land: Option<flugplatz::Land>) {
         self.land = land;
+        if land.is_some() {
+            crate::lichtung::pflanzen(self);
+        }
         self.land_korb = land.map(|l| Arc::new(land_boden::Korb::neu(l.0, self)));
     }
 
@@ -840,7 +843,7 @@ pub fn fern(land: Option<flugplatz::Land>, x: f64, z: f64) -> f64 {
     let n = nah(u);
     let h = if k <= 0.0 { n } else { n + (l.0.roh(x as f32, z as f32) as f64 - n) * k };
     // (the region's roads have their banks and cuttings here too: the one out of the barracks begins at the map's edge)
-    if r > HALB { l.0.netz.damm(x as f32, z as f32, h as f32) as f64 } else { h }
+    if r > HALB { l.0.netz.damm(x as f32, z as f32, h as f32, &|| f32::MAX) as f64 } else { h }
 }
 
 fn boden_fern(x: f64, z: f64) -> [u8; 4] {

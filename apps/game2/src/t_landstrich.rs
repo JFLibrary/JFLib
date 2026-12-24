@@ -520,7 +520,7 @@ pub fn run(c: &mut crate::Ctx) {
 }
 
 /// what the region of app.rs SAMEN adds up to
-const SUMME: u64 = 0xddef_82ec_14ec_96fb;
+const SUMME: u64 = 0x7c9e_547c_879f_7a2c;
 
 /// the region as a map, without the game: the whole of it, or a piece (`--ort` its middle and width in m)
 pub fn karte(dir: &str) -> i32 {

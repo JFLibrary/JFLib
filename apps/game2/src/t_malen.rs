@@ -14,7 +14,7 @@ use alloc::vec::Vec;
 use physics::Vec3;
 use rt::sync::SpinLock;
 
-use crate::bild_land::haeuser::{baeume, dinge, modelle, zellen};
+use crate::bild_land::haeuser::{baeume, dinge, modelle, stoffe, zellen};
 use crate::bild_land::karte::{farben::Toene, malen as karte, probe};
 use crate::bild_land::{Stoffbild, Welt, STOFFE};
 use crate::out;
@@ -88,6 +88,8 @@ struct Stoff {
     farbe: F3,
     maske: bool,
     misch: bool,
+    /// a window or a picture of storeys: glass where it is open (dark, no room)
+    glas: bool,
     /// colour, normals, how often, how strong, where it fades
     fein: Option<(Bild, Bild, f32, f32, [f32; 2])>,
 }
@@ -114,8 +116,8 @@ struct Dreieck {
 
 fn laden(l: &'static landstrich::Landstrich) -> Alles {
     let v = SpinLock::new(Vec::new());
-    let _ = plat::parallel_for(3, &|n, _| {
-        let m = [0usize, 5, 6][n];
+    let _ = plat::parallel_for(4, &|n, _| {
+        let m = [0usize, 3, 5, 6][n];
         let t = STOFFE[m]();
         v.lock().push((m as u8, t));
     });
@@ -136,7 +138,7 @@ fn laden(l: &'static landstrich::Landstrich) -> Alles {
             };
             da.push(b);
             let fein = t.fein.map(|f| (Bild::neu(f.n, &f.farbe, false), Bild::neu(f.n, &f.normal, false), f.mal, f.stark, f.bis));
-            stoffe.insert((m, i as u8), Stoff { bild: b, farbe: t.farbe, maske: t.maske, misch: t.misch, fein });
+            stoffe.insert((m, i as u8), Stoff { bild: b, farbe: t.farbe, maske: t.maske, misch: t.misch, glas: t.raeume.is_some(), fein });
         }
     }
     Alles { w: Welt::neu(l), toene: probe::toene(), bilder, stoffe, kacheln: SpinLock::new(BTreeMap::new()) }
@@ -436,8 +438,15 @@ fn bild(a: &Alles, von: Vec3, nach: Vec3, fov: f64, b: usize, h: usize) -> Vec<u
     for (um, teile, stellen) in &*zz.lock() {
         let d = [(um[0] - o[0]) as f32, -o[1] as f32, (um[1] - o[2]) as f32];
         for (s, m) in teile {
-            let Some(&stoff) = nr.get(&(s.0, s.1)) else { continue };
-            v.extend(m.3.chunks_exact(3).map(|t| { let i = [t[0] as usize, t[1] as usize, t[2] as usize]; Dreieck { p: i.map(|i| core::array::from_fn(|k| m.0[i][k] + d[k])), n: i.map(|i| m.1[i]), uv: i.map(|i| m.2[i]), stoff } }));
+            let Some(&eins) = nr.get(&(s.0, s.1)) else { continue };
+            // (in a bundle of materials a normal's length says which one: stoffe::buendeln)
+            let teil = |n: F3| if *s != stoffe::BAU { eins } else {
+                let (mut l, mut k) = (dot(n, n), 0usize);
+                while l > 4.0 && k + 1 < stoffe::FAMILIE.len() { l /= 16.0; k += 1; }
+                let f = stoffe::FAMILIE[k];
+                nr.get(&(f.0, f.1)).copied().unwrap_or(eins)
+            };
+            v.extend(m.3.chunks_exact(3).map(|t| { let i = [t[0] as usize, t[1] as usize, t[2] as usize]; let stoff = teil(m.1[i[0]]); Dreieck { p: i.map(|i| core::array::from_fn(|k| m.0[i][k] + d[k])), n: i.map(|i| einheit(m.1[i])), uv: i.map(|i| m.2[i]), stoff } }));
         }
         for s in stellen {
             let p: F3 = core::array::from_fn(|k| s.ort[k] + d[k]);
@@ -532,6 +541,12 @@ fn bild(a: &Alles, von: Vec3, nach: Vec3, fov: f64, b: usize, h: usize) -> Vec<u
         let mut c = s.bild.map_or([1.0; 4], |t| a.bilder[t].an(uv, stufe(a.bilder[t].stufen[0].0, 1.0)));
         for k in 0..3 {
             c[k] *= s.farbe[k];
+        }
+        if s.glas {
+            for k in 0..3 {
+                c[k] += (1.0 - c[3]).max(0.0) * [0.035f32, 0.045, 0.06][k];
+            }
+            c[3] = 1.0;
         }
         let mut nn = n;
         if let Some((farbe, normal, mal, stark, bis)) = &s.fein {

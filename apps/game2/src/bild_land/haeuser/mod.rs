@@ -1,15 +1,16 @@
 // bild_land/haeuser -- what stands in a place and the ground between it: towns, villages, single farms, works, barracks
 //
-//   farben, stoffe, fenster   the colours, the materials, the pictures of storeys, windows, doors (all painted here)
+//   farben, stoffe, fenster   the colours, the materials, the pictures of storeys, gates, small boxes (all painted here)
+//   rahmen, raeume, pinsel    the joiner's sheet (windows, doors, shutters, shop fronts), what is seen behind the panes; the brush for both
 //   form                      faces into meshes; a wing's frame
 //   wand, dach, sonder        a wing's walls, its roof; buildings that are no box
 //   tiefe                     what gives a front its depth: reveals, cornices, joints, balconies, a roof's edge
 //   zierde                    what the years left on walls, small things on fronts and roofs
 //   flaechen                  polygons: what lies where in a place
-//   zellen                    the nearer town: squares of 200 m that come and go with the eye
+//   zellen                    the nearer town: squares of 100 m that come and go with the eye
 //
 // Three stages.  Far (to 9.5 km): a kilometre's buildings are one mesh of coloured bodies with their roofs (`bauen`, shown as long as the nearer
-// one is not there).  Middle (to about 2 km): storeys as pictures, dormers, chimneys, parapets, balconies.  Near (300 m): holes with windows in
+// one is not there).  Middle (to about 2 km): storeys as pictures, dormers, chimneys, parapets, balconies.  Near (to 155 m): holes with windows in
 // them, cornices, beams, tiles.  All three take their measures and colours from the same tables, so nothing jumps where they meet.
 
 pub mod baeume;
@@ -21,7 +22,10 @@ pub mod flaechen;
 pub mod form;
 pub mod hofdinge;
 pub mod modelle;
+pub mod pinsel;
 pub mod plaetze;
+pub mod raeume;
+pub mod rahmen;
 pub mod sonder;
 pub mod stoffe;
 pub mod tiefe;
@@ -39,7 +43,7 @@ use landstrich::Landstrich;
 use super::{boden, Bau, Wann, Welt};
 use form::{Bauplatz, Rahmen};
 
-pub use stoffe::{fassaden_a, fassaden_b, gruende, stoffe};
+pub use stoffe::{fassaden_a, fassaden_b, fensterstoffe, gruende, stoffe};
 
 /// (for the measurements) the longest a square's far picture and grounds took (µs), the most points of one
 pub static FERNZEIT: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
@@ -262,6 +266,29 @@ fn davor(w: &Welt, o: usize, haus: usize, trakt: usize, x: f32, z: f32) -> f32 {
     hoch
 }
 
+/// does the roof of a neighbour go on where a wing's gable n ends (its ridge as high, in one line with it): then nobody sees the gable
+fn dach_weiter(w: &Welt, o: usize, haus: usize, trakt: usize, n: usize) -> bool {
+    let ort = &w.l.orte[o];
+    let teile = |h: usize| ort.bestand.teile(&ort.bestand.haeuser[h]);
+    let t = &teile(haus)[trakt];
+    let first = |h: usize, t: &Trakt| w.ortsbild[o].null[h][0] + t.ab + t.geschosse as f32 * hoehe(t) + t.dachhoch;
+    let s = Rahmen { o: [t.x, 0.0, t.z], ..Rahmen::von(t, (0.0, 0.0)) }.seite(n);
+    let p = s.p(0.0, 0.0, 0.30);
+    ort.haeuser_bei(ort.x + p[0], ort.z + p[2]).iter().any(|&h| {
+        let h = h as usize;
+        teile(h).iter().enumerate().any(|(i, q)| {
+            if h == haus && i == trakt || q.dach != t.dach {
+                return false;
+            }
+            let (u, v) = q.innen(p[0], p[2]);
+            // (across its ridge: how far beside it ours runs; along it: does it reach here; do both run the same way)
+            let (quer, laengs, tief) = if q.laengs { (v, u, q.breit) } else { (u, v, q.tief) };
+            let gleich = (q.hin.0 * t.hin.0 + q.hin.1 * t.hin.1).abs();
+            quer.abs() < 0.35 && laengs.abs() < 0.5 * tief + 0.1 && (if q.laengs == t.laengs { gleich > 0.99 } else { gleich < 0.1 }) && (first(h, q) - first(haus, t)).abs() < 0.30 && ((if q.laengs { q.tief } else { q.breit }) - if t.laengs { t.tief } else { t.breit }).abs() < 0.6
+        })
+    })
+}
+
 /// a storey's height as it is built
 fn hoehe(t: &Trakt) -> f32 {
     t.hoch.max(if t.ab > 0.05 { 0.1 } else { 1.8 })
@@ -286,7 +313,9 @@ pub fn haus(w: &Welt, bp: &mut Bauplatz, o: usize, nr: usize, stufe: Stufe) {
         }
         let r = Rahmen::von(t, mitte);
         let wurf = h.wurf ^ (i as u32).wrapping_mul(0x9E37_79B9);
-        let f = wand::Fluegel { t, haus: h, r, null, tief, stufe, knapp, wurf, stil: wand::stil(h.art, &if t.ab > 2.0 && i > 0 && h.art != landstrich::typen::Hausart::Kran { Trakt { hoch: ort.bestand.teile(h)[0].hoch, ..*t } } else { *t }, h.wurf), hoch: hoehe(t) };
+        // (which of its walls show themselves: the front, and a side that a street runs along)
+        let schau: [bool; 4] = core::array::from_fn(|n| n == 0 || stufe != Stufe::Fern && t.hoch > 3.15 && { let s = Rahmen { o: [t.x, 0.0, t.z], u: r.u, v: r.v, a: r.a, b: r.b }.seite(n); let p = s.p(0.0, 0.0, 4.0); w.l.wege.nah(ort.x + p[0], ort.z + p[2]) < 7.0 });
+        let f = wand::Fluegel { t, haus: h, r, null, tief, stufe, knapp, wurf, schau, stil: wand::stil(h.art, &if t.ab > 2.0 && i > 0 && h.art != landstrich::typen::Hausart::Kran { Trakt { hoch: ort.bestand.teile(h)[0].hoch, ..*t } } else { *t }, h.wurf), hoch: hoehe(t) };
         if sonder::sonder(&f, bp, i) {
             continue;
         }
@@ -311,7 +340,7 @@ pub fn haus(w: &Welt, bp: &mut Bauplatz, o: usize, nr: usize, stufe: Stufe) {
             let p = s.p(0.0, 0.0, 0.3);
             *f &= !ort.bestand.teile(h).iter().enumerate().any(|(k, q)| k != i && (q.ab > 2.0) != (t.ab > 2.0) && (q.traufe() - t.traufe()).abs() < 0.3 && { let (u, v) = q.innen(p[0], p[2]); u.abs() < 0.5 * q.breit && v.abs() < 0.5 * q.tief });
         }
-        dach::Dach { t, art: h.art, r, traufe: null + t.ab + t.geschosse as f32 * hoehe(t), hoch: t.dachhoch, stufe, knapp, wurf, wand: f.stoff(), fenster: f.stil.art, frei }.bauen(bp);
+        dach::Dach { t, art: h.art, r, traufe: null + t.ab + t.geschosse as f32 * hoehe(t), hoch: t.dachhoch, stufe, knapp, wurf, wand: f.stoff(), fenster: f.stil.art, farbe: f.stil.farbe, frei, giebel: core::array::from_fn(|n| frei[n] || dach::hat_giebel(t, n) && !dach_weiter(w, o, nr, i, n)) }.bauen(bp);
     }
     bp.klein = klein;
 }

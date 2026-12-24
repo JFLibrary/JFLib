@@ -696,6 +696,12 @@ impl Spiel {
                 }
                 continue;
             }
+            // (the region) nose on the one bank of a brook, tail on the other, a tank lay there for good.  In truth its tracks run round nose and tail and draw it up: as long
+            // as it hardly moves its hull does not rub
+            if k.land_boden.is_some() && p.bau.antrieb == crate::bauart::Antrieb::Kette && tempo < 1.6 && (l.pos.x - crate::flugplatz::platz(l.pos.x)).abs().max(l.pos.z.abs()) > crate::munster::HALB {
+                let liegt = tempo < 1.0 && l.rot.rotate(Vec3::Y).y > 0.75;
+                self.sim.set_material(p.koerper, if liegt { 0.02 } else { panzer::WANNE_REIBT }, 0.0, 0.0);
+            }
             if tempo < 0.8 {
                 continue;
             }

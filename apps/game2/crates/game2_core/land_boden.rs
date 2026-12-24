@@ -31,7 +31,7 @@ use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 use crate::autos::{self, Wagenart};
 use crate::flugplatz::{self, Land};
 use crate::munster::{fern, Gelaende, HALB, PFLANZEN};
-use crate::welt::EBENE_WELT;
+use crate::welt::{EBENE_BRUEST, EBENE_WELT};
 
 /// a tile's side (m), its heights a side.  (The airfields' maps end on a tile's edge, both of them)
 pub const SEITE: f64 = 64.0;
@@ -187,10 +187,10 @@ pub fn ding_halb(a: Dingart, wurf: u16) -> Option<[f64; 3]> {
         Dingart::Prellbock => [1.2, 0.62, 0.8],
         Dingart::Kiosk => [1.3, 1.25, 1.0],
         Dingart::Schuttmulde => [0.9, 0.68, 1.6],
-        // (a crane's mast; of a heap what lies well inside of it)
+        // (a crane's mast; heaps: formen makes them round)
         Dingart::Baukran => [0.7, 16.0, 0.7],
-        Dingart::Schuettgut => [2.4, 0.62, 2.1],
-        Dingart::Misthaufen => [1.3, 0.28, 1.1],
+        Dingart::Schuettgut => [3.9, 0.85, 3.35],
+        Dingart::Misthaufen => [1.9, 0.42, 1.6],
         Dingart::Zapfsaeule => [0.5, 1.0, 0.28],
         Dingart::Tischtennis => [0.76, 0.38, 1.37],
         // (its boards: koerper lays them over the water)
@@ -264,6 +264,19 @@ fn ding_haelt(a: Dingart) -> Option<(bool, f64)> {
         D::Bank | D::Fahrraeder | D::Gartenmoebel | D::Trampolin | D::Kompost | D::Hochbeet | D::Einkaufswagen | D::Zelt | D::Futterkrippe | D::Picknicktisch | D::Schranke | D::Baustoffe => (false, 4_000.0),
         _ => return None,
     })
+}
+
+/// how long a thing lies that falls over (m; as the picture draws them)
+fn masthoehe(a: Dingart) -> f64 {
+    match a {
+        Dingart::Laterne => 7.6,
+        Dingart::Fahnenmast => 9.0,
+        Dingart::Signal => 6.0,
+        Dingart::Litfasssaeule => 3.2,
+        Dingart::Hochsitz => 4.5,
+        Dingart::Haltestelle | Dingart::Wegkreuz => 2.8,
+        _ => 1.5,
+    }
 }
 
 /// what a vehicle ran over just now: how many trees, how many other things, what these cost it (J)
@@ -576,23 +589,36 @@ fn deck(a: [Vec3; 2], b: [Vec3; 2], dick: f64, v: &mut Vec<(Shape, Iso)>) {
 pub const DECK: f64 = landstrich::bruecken::DECK as f64;
 pub const BRUESTUNG: [f64; 2] = [landstrich::bruecken::BRUESTUNG[0] as f64, landstrich::bruecken::BRUESTUNG[1] as f64];
 
-/// a piece of a bridge between two of its cross sections: the deck, along both its sides the walls
-/// (`waende`: how high they are at both sections, a share of their height)
-/// `waende`: how high its left and its right parapet are at both its ends (shares; none lower than a hand)
-fn bruecke_stueck(a: [Vec3; 2], b: [Vec3; 2], waende: Option<[[f64; 2]; 2]>, v: &mut Vec<(Shape, Iso)>) {
+/// a parapet's body is so high over the way (m): a hand more than one sees of it, or the hull of a lorry on its springs passes over it and only its wheels meet it
+const BRUST_FEST: f64 = 1.15;
+/// so far from a bridge's end it has its full thickness (m)
+const BRUST_KEIL: f64 = 1.8;
+
+/// a piece of a bridge between two of its cross sections: the deck, along both its sides the parapets
+/// (`waende`: how thick its left and its right one is at both its ends, a share; below 0: there is none).  Where one begins, at a bridge's end, beside a gap, its body
+/// is as high as further on, but thin, its inner face slanting outwards, to a hand and a half beside the way: a hull that comes to it is led in.  (With a low end it
+/// climbed as on a ramp and hung there)
+fn bruecke_stueck(a: [Vec3; 2], b: [Vec3; 2], waende: Option<[[f64; 2]; 2]>, v: &mut Vec<(Shape, Iso)>, bruest: &mut Vec<usize>) {
     deck(a, b, DECK, v);
     let Some(h) = waende else { return };
     for s in 0..2 {
-        if h[s][0].max(h[s][1]) < 0.1 {
+        if h[s][0].max(h[s][1]) < 0.0 {
             continue;
         }
-        let [ha, hb] = h[s].map(|h| Vec3::new(0.0, h * BRUESTUNG[1], 0.0));
-        let innen = |q: [Vec3; 2]| { let d = q[1 - s] - q[s]; q[s] + d * (BRUESTUNG[0] / d.length().max(1.0)) };
-        deck([a[s] + ha, innen(a) + ha], [b[s] + hb, innen(b) + hb], BRUESTUNG[1] + 0.3, v);
+        let an = |q: [Vec3; 2], k: f64| {
+            let d = q[1 - s] - q[s];
+            let o = Vec3::new(0.0, BRUST_FEST, 0.0);
+            let (k, d) = (clamp(k, 0.0, 1.0), d * (1.0 / d.length().max(1.0)));
+            let a = q[s] + o - d * (0.32 * (1.0 - k));
+            [a, a + d * (BRUESTUNG[0] * (0.10 + 0.90 * k))]
+        };
+        bruest.push(v.len());
+        deck(an(a, h[s][0]), an(b, h[s][1]), BRUST_FEST + 0.3, v);
     }
 }
 
-fn bruecke(land: Land, b: &Bruecke, luecke: Option<[f32; 2]>, v: &mut Vec<(Shape, Iso)>) {
+/// (`bruest`: which of them are its parapets)
+fn bruecke(land: Land, b: &Bruecke, luecke: Option<[f32; 2]>, v: &mut Vec<(Shape, Iso)>, bruest: &mut Vec<usize>) {
     let n = b.linie.len();
     let p = |i: usize| Vec3::new(b.linie[i].0 .0 as f64, b.linie[i].1 as f64, b.linie[i].0 .1 as f64);
     // ---- the cross section at each point, so that the pieces meet
@@ -617,6 +643,9 @@ fn bruecke(land: Land, b: &Bruecke, luecke: Option<[f32; 2]>, v: &mut Vec<(Shape
     let waende = b.klasse.strasse();
     let br = b;
     let mut knicke: Vec<f64> = if waende { b.brustknicke(weit as f32).into_iter().map(|s| s as f64).collect() } else { Vec::new() };
+    if waende && weit > 2.5 * BRUST_KEIL {
+        knicke.extend([BRUST_KEIL, weit - BRUST_KEIL]);
+    }
     knicke.sort_unstable_by(f64::total_cmp);
     for i in 0..n.saturating_sub(1) {
         let (a, b, wa, wb) = (schnitt(i), schnitt(i + 1), orte[i], orte[i + 1]);
@@ -625,15 +654,19 @@ fn bruecke(land: Land, b: &Bruecke, luecke: Option<[f32; 2]>, v: &mut Vec<(Shape
             continue;
         }
         // (its walls come up behind its ends: a section where they are up)
-        let teile = |v: &mut Vec<(Shape, Iso)>, von: f64, bis: f64| {
+        let mut teile = |v: &mut Vec<(Shape, Iso)>, von: f64, bis: f64| {
             let mut s = alloc::vec![von];
             s.extend(knicke.iter().copied().filter(|s| *s > von + 0.1 && *s < bis - 0.1));
             s.push(bis);
             for t in s.windows(2) {
                 let q = |s: f64| zwischen(a, b, ((s - wa) / l).clamp(0.0, 1.0));
                 // (its left side first: schnitt)
-                let h = |seite: usize| [t[0], t[1]].map(|s| br.brust(s as f32, weit as f32, seite) as f64);
-                bruecke_stueck(q(t[0]), q(t[1]), waende.then(|| [h(1), h(0)]), v);
+                let h = |seite: usize| [t[0], t[1]].map(|s| {
+                    let hoch = br.brust(s as f32, weit as f32, seite) as f64;
+                    // (none of it where another way joins; it comes up again beside that)
+                    if hoch < 0.02 { -1.0 } else { (s.min(weit - s) / BRUST_KEIL).min(if hoch < 0.2 { hoch } else { 1.0 }) }
+                });
+                bruecke_stueck(q(t[0]), q(t[1]), waende.then(|| [h(1), h(0)]), v, bruest);
             }
         };
         let Some([g0, g1]) = luecke else {
@@ -743,7 +776,7 @@ pub fn loch(t: &Tunnel, q: usize, x: f64, z: f64, tief: f64, hoch: f64) -> bool 
 }
 
 /// what a thing is made of, as solid shapes (`gesprengt`: a bridge blown up in this game: where its deck is gone)
-fn formen(land: Land, korb: &Korb, s: Schluessel, gesprengt: Option<[f32; 2]>) -> Vec<(Shape, Iso)> {
+fn formen(land: Land, korb: &Korb, s: Schluessel, gesprengt: Option<[f32; 2]>, bruest: &mut Vec<usize>) -> Vec<(Shape, Iso)> {
     let mut v = Vec::new();
     let l = land.0;
     let boden = |x: f32, z: f32| fern(Some(land), x as f64, z as f64);
@@ -817,6 +850,14 @@ fn formen(land: Land, korb: &Korb, s: Schluessel, gesprengt: Option<[f32; 2]>) -
             let d = &o.bestand.dinge[n as usize];
             if let Some((a, _, lage)) = wagen(land, o, d) {
                 v.extend(autos::kasten(a).map(|f| (f, lage)));
+            } else if let (Dingart::Schuettgut | Dingart::Misthaufen, Some([x, y, z])) = (d.art, ding_halb(d.art, d.wurf)) {
+                // (a heap one drives over: it gives way under what is heavy, so its body is a little lower than what one sees)
+                let m = Vec3::new((o.x + d.x) as f64, fest(land, (o.x + d.x) as f64, (o.z + d.z) as f64), (o.z + d.z) as f64);
+                let ring = |r: f64, h: f64| (0..10).map(move |i| { let (s, c) = sincos(i as f64 * core::f64::consts::TAU / 10.0); Vec3::new(x * r * c, h, z * r * s) });
+                let p: Vec<Vec3> = ring(1.0, -0.3).chain(ring(1.0, 0.04 * y)).chain(ring(0.55, y)).chain(ring(0.2, 2.0 * y)).collect();
+                if let Ok(s) = Shape::hull_from_points(&p) {
+                    v.push((s, Iso::new(m, Quat::from_axis_angle(Vec3::Y, physics::math::atan2(d.hin.0 as f64, d.hin.1 as f64)))));
+                }
             } else if let Some([x, y, z]) = ding_halb(d.art, d.wurf) {
                 let m = Vec3::new((o.x + d.x) as f64, fest(land, (o.x + d.x) as f64, (o.z + d.z) as f64) + y, (o.z + d.z) as f64);
                 let m = if d.art == Dingart::Steg { let h = l.wasser.spiegel(o.x + d.x + 4.0 * d.hin.0, o.z + d.z + 4.0 * d.hin.1).map_or(m.y - y, |s| s as f64); Vec3::new(m.x + 3.8 * d.hin.0 as f64, h + 0.36, m.z + 3.8 * d.hin.1 as f64) } else { m };
@@ -825,7 +866,7 @@ fn formen(land: Land, korb: &Korb, s: Schluessel, gesprengt: Option<[f32; 2]>) -
         }
         Sorte::Bruecke => {
             let b = &korb.bruecken[n as usize];
-            bruecke(land, b, gesprengt.or(b.luecke), &mut v);
+            bruecke(land, b, gesprengt.or(b.luecke), &mut v, bruest);
         }
         Sorte::Tunnel => tunnel(&land.0.netz, n as usize, q as usize, &mut v),
         Sorte::Rampe => {
@@ -849,7 +890,7 @@ pub fn alle_formen(land: Land, korb: &Korb, i: i32, k: i32) -> Vec<(String, Vec<
             (Sorte::Bruecke, _) => format!("Brücke {:?} {:?}", korb.bruecken[s.2 as usize].klasse, korb.bruecken[s.2 as usize].art),
             _ => format!("{:?}", s.0),
         };
-        (was, formen(land, korb, s, None))
+        (was, formen(land, korb, s, None, &mut Vec::new()))
     }).collect()
 }
 
@@ -1229,7 +1270,12 @@ impl LandBoden {
         if self.platt.contains(&s) {
             return Vec::new();
         }
-        formen(self.land, &self.korb, s, self.gesprengt.get(&s.2).copied()).into_iter().filter_map(|(s, iso)| sim.add(RigidBody::fixed(s, iso).with_layers(EBENE_WELT, u32::MAX)).ok()).collect()
+        let mut bruest = Vec::new();
+        // (a parapet's stone is worn smooth: whoever scrapes along it goes on, he does not stick to it)
+        formen(self.land, &self.korb, s, self.gesprengt.get(&s.2).copied(), &mut bruest).into_iter().enumerate().filter_map(|(i, (s, iso))| {
+            let k = RigidBody::fixed(s, iso);
+            sim.add(if bruest.contains(&i) { k.with_friction(0.02).with_layers(EBENE_WELT | EBENE_BRUEST, u32::MAX) } else { k.with_layers(EBENE_WELT, u32::MAX) }).ok()
+        }).collect()
     }
 
     // ---- what happens to it
@@ -1352,7 +1398,8 @@ impl LandBoden {
             }
             self.platt.insert(s);
             if kippt {
-                self.gekippt.insert(s, ([v[0] / l, v[1] / l], 0.0));
+                let hin = self.fallrichtung(s.1, s.2, [v[0] / l, v[1] / l]);
+                self.gekippt.insert(s, (hin, 0.0));
             }
             n.dinge += 1;
             n.energie += e;
@@ -1362,6 +1409,60 @@ impl LandBoden {
             self.in_der_flur(m, halb, &im_weg, &mut n);
         }
         n
+    }
+
+    /// which way a mast of a place falls that was pushed along `hin`: no parked car, no house lies there, or as little of them as can be; it gives way to them as
+    /// little as it must.  (What lies has no body, so it would go right through them.)
+    pub fn fallrichtung(&self, ort: u16, nr: u32, hin: [f64; 2]) -> [f64; 2] {
+        let o = &self.land.0.orte[ort as usize];
+        let d = &o.bestand.dinge[nr as usize];
+        let lang = masthoehe(d.art);
+        if lang < 2.4 {
+            return hin;
+        }
+        let fuss = Vec3::new((o.x + d.x) as f64, 0.0, (o.z + d.z) as f64);
+        let mut wagen: Vec<([f64; 3], Iso)> = Vec::new();
+        let weit = lang + 6.0;
+        for k in kachel(fuss.z - weit)..=kachel(fuss.z + weit) {
+            for i in kachel(fuss.x - weit)..=kachel(fuss.x + weit) {
+                for s in self.korb.auf(i, k).filter(|s| s.0 == Sorte::Ding) {
+                    let o = &self.land.0.orte[s.1 as usize];
+                    let d = &o.bestand.dinge[s.2 as usize];
+                    if ((o.x + d.x) as f64 - fuss.x).abs() < weit && ((o.z + d.z) as f64 - fuss.z).abs() < weit {
+                        wagen.extend(self::wagen(self.land, o, d).map(|(a, _, l)| (a.mass().halb, l)));
+                    }
+                }
+            }
+        }
+        let auf = |r: [f64; 2]| -> i32 {
+            let mut n = 0;
+            let mut t = 0.8;
+            while t < lang {
+                let p = fuss + Vec3::new(r[0], 0.0, r[1]) * t;
+                if wagen.iter().any(|(h, l)| { let q = l.inverse_transform_point(Vec3::new(p.x, l.pos.y, p.z)); q.x.abs() < h[0] + 0.15 && q.z.abs() < h[2] + 0.15 }) {
+                    n += 2;
+                } else if self.land.0.dach(p.x as f32, p.z as f32) > 0.0 {
+                    n += 1;
+                }
+                t += 0.4;
+            }
+            n
+        };
+        let mut best = (auf(hin), hin);
+        for k in 1..=12 {
+            if best.0 == 0 {
+                break;
+            }
+            for s in [1.0, -1.0] {
+                let (sn, cs) = sincos(s * k as f64 * 0.17);
+                let r = [hin[0] * cs - hin[1] * sn, hin[0] * sn + hin[1] * cs];
+                let n = auf(r);
+                if n < best.0 {
+                    best = (n, r);
+                }
+            }
+        }
+        best.1
     }
 
     /// ... and in the fields: a pasture's fence and its gate, racks, troughs, high seats, bales

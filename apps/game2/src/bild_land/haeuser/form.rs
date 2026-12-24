@@ -88,8 +88,10 @@ fn takt(s: Stoff) -> f32 {
     match s {
         m::ZIEGEL => 1.0,
         m::QUADER => 1.2,
+        m::BOSSE => 0.4,
         m::SCHINDEL => 1.0 / 3.0,
         m::DACHZIEGEL => 0.3,
+        m::BIBER => 0.3,
         m::SCHIEFER => 2.4 / 7.0,
         m::BRUCH | m::BETON => 1.0,
         _ => 0.25,

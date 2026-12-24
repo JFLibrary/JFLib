@@ -9,11 +9,11 @@ use landstrich::typen::{merkmal, Fassade, Hausart};
 use physics::math::{clamp, sincos, sqrt};
 
 use super::farben::{self, Fach};
-use super::fenster::Art;
+use super::fenster::{self, Art, Tafel};
 use super::form::{wuerfel, Bauplatz, Muster, Rahmen};
 use super::dach::Dach;
 use super::stoffe::{GLATT, LAUBWERK, SPUREN};
-use super::wand::Fluegel;
+use super::wand::{Bild, Fluegel};
 use super::Stufe;
 use crate::bild_land::Stoffbild;
 
@@ -192,6 +192,20 @@ pub fn spur(bp: &mut Bauplatz, s: &Rahmen, t: Spur, [x0, x1]: [f32; 2], [y0, y1]
     bp.flaeche(SPUREN, &[s.p(x0, y0, vor), s.p(x1, y0, vor), s.p(x1, y1, vor), s.p(x0, y1, vor)], s.d(0.0, 0.0, 1.0), &[z(0.0, 0.0), z(1.0, 0.0), z(1.0, 1.0), z(0.0, 1.0)]);
 }
 
+/// what a fire left over a window: soot that runs out upwards (near by a trace, from afar a dark patch)
+pub fn russ(bp: &mut Bauplatz, s: &Rahmen, k: [f32; 2], y: [f32; 2], nah: bool) {
+    if nah {
+        // (rain's streaks turned over, twice)
+        for (vor, d) in [(0.014f32, 0.0f32), (0.017, 0.12)] {
+            let z = |x: f32, y: f32| [(0.01 + 0.98 * x) / 4.0, (0.01 + 0.98 * y) / 4.0];
+            bp.flaeche(SPUREN, &[s.p(k[0] + d, y[0], vor), s.p(k[1] - d, y[0], vor), s.p(k[1] - d, y[1], vor), s.p(k[0] + d, y[1], vor)], s.d(0.0, 0.0, 1.0), &[z(0.0, 0.0), z(1.0, 0.0), z(1.0, 1.0), z(0.0, 1.0)]);
+        }
+    }
+    let m = Muster::Farbe(farben::RUSS);
+    let o = y[0] + 0.45 * (y[1] - y[0]);
+    bp.wand(GLATT, m, &[s.p(k[0] + 0.25, y[0] + 0.15, 0.011), s.p(k[1] - 0.25, y[0] + 0.15, 0.011), s.p(k[1] - 0.42, o, 0.011), s.p(k[0] + 0.36, o, 0.011)], s.d(0.0, 0.0, 1.0), &[[0.0; 2]; 4]);
+}
+
 /// a small box of leaves with some flowers on it, before a wall
 fn blumen(bp: &mut Bauplatz, s: &Rahmen, [x0, x1]: [f32; 2], y: f32, [b0, b1]: [f32; 2], salz: u32) {
     let k = Muster::Farbe(farben::KAMIN);
@@ -228,6 +242,17 @@ impl Fluegel<'_> {
         bp.wand(GLATT, Muster::Farbe(f), &[s.p(x0, y0, b), s.p(x1, y0, b), s.p(x1, y1, b), s.p(x0, y1, b)], s.d(0.0, 0.0, 1.0), &[[0.0, 0.0], [x1 - x0, 0.0], [x1 - x0, 0.0], [0.0, 0.0]]);
     }
 
+    /// a box on the wall with a picture on its face: from x0 to x1, y0 to y1, `vor` deep
+    #[allow(clippy::too_many_arguments)]
+    fn kiste(&self, bp: &mut Bauplatz, s: &Rahmen, [x0, x1]: [f32; 2], [y0, y1]: [f32; 2], vor: f32, was: Tafel, f: Fach) {
+        self.bild(bp, s, [x0, x1], [y0, y1], vor, Bild::Tafel(was));
+        let q = [[0.0f32; 2]; 4];
+        for (x, d) in [(x0, -1.0f32), (x1, 1.0)] {
+            bp.wand(GLATT, Muster::Farbe(f), &[s.p(x, y0, 0.0), s.p(x, y0, vor), s.p(x, y1, vor), s.p(x, y1, 0.0)], s.d(d, 0.0, 0.0), &q);
+        }
+        bp.wand(GLATT, Muster::Farbe(f), &[s.p(x0, y1, vor), s.p(x1, y1, vor), s.p(x1, y1, 0.0), s.p(x0, y1, 0.0)], [0.0, 1.0, 0.0], &q);
+    }
+
     /// at a window: k from .. to, its sill and lintel, how deep it lies; `g` its storey, `nr` which one of the house's
     #[allow(clippy::too_many_arguments)]
     pub fn am_fenster(&self, bp: &mut Bauplatz, s: &Rahmen, k: [f32; 2], [fu, fo]: [f32; 2], tiefe: f32, g: u32, nr: u32) {
@@ -245,14 +270,12 @@ impl Fluegel<'_> {
         // ---- a roller shutter, all or half of the way down
         if wohnt && matches!(art, Art::Zwei | Art::Modern | Art::Platte | Art::Band) && w(4) < 0.24 {
             let bis = if w(5) < 0.35 { 1.0 } else { 0.25 + 0.55 * w(5) };
-            let f = [farben::STOFF_HELL, farben::GRAU, farben::WEISS, farben::STAHL][(self.haus.wurf >> 21) as usize & 3];
             let u = fo - (fo - fu) * bis;
-            // (its slats)
-            let n = (((fo - u) / 0.22) as u32).clamp(1, 8);
-            for i in 0..n {
-                let (a, e) = (u + (fo - u) * i as f32 / n as f32, u + (fo - u) * (i + 1) as f32 / n as f32);
-                bp.wand(GLATT, Muster::Farbe(f), &[s.p(k[0], a, 0.028 - tiefe), s.p(k[1], a, 0.028 - tiefe), s.p(k[1], e, 0.012 - tiefe), s.p(k[0], e, 0.012 - tiefe)], s.d(0.0, 0.25, 0.97), &[[0.0; 2]; 4]);
-            }
+            // (as much of it as is down; its box over it)
+            let was = fenster::T_ROLLO[(self.haus.wurf >> 21) as usize & 3];
+            let z = |x: f32, y: f32| was.an(x, y);
+            let h = (bis * (fo - fu) / 1.35).min(1.0);
+            bp.flaeche(Bild::Tafel(was).stoff(), &[s.p(k[0], u, 0.03 - tiefe), s.p(k[1], u, 0.03 - tiefe), s.p(k[1], fo, 0.03 - tiefe), s.p(k[0], fo, 0.03 - tiefe)], s.d(0.0, 0.0, 1.0), &[z(0.0, 0.0), z(1.0, 0.0), z(1.0, h), z(0.0, h)]);
         } else if wohnt && g > 0 && matches!(art, Art::Klein | Art::Hoch | Art::Zwei) && w(6) < 0.13 {
             blumen(bp, s, [k[0] + 0.04, k[1] - 0.04], fu, [0.02, 0.22], self.wurf ^ nr);
         }
@@ -347,31 +370,36 @@ impl Fluegel<'_> {
         if frei > y0 + 0.5 {
             return;
         }
-        // ---- quoins at the corners of plastered houses of 1890
-        if self.stil.art == Art::Hoch && t.fassade == Fassade::Putz && self.haus.wurf & 0x60_0000 == 0 && n & 1 == 0 && h > 5.0 {
-            let mut y = y0 + if laden { self.hoch } else { 0.45 };
-            let mut i = 0;
-            while y + 0.36 < y1 - 0.45 {
-                let b = if i & 1 == 0 { 0.52 } else { 0.32 };
-                for q in [-1.0f32, 1.0] {
-                    let (a, e) = (q * s.a, q * (s.a - b));
-                    self.feld(bp, s, [a.min(e), a.max(e)], [y + 0.02, y + 0.36], 0.022, farben::STEIN_HELL);
-                }
-                y += 0.38;
-                i += 1;
-            }
-        }
         // ---- boxes and pipes at the foot
         if w(10) < 0.4 && !laden && !matches!(self.haus.art, Hausart::Schuppen | Hausart::Garage) {
-            let x = (w(11) - 0.5) * (l - 1.4);
-            let f = [farben::GRAU, farben::STEIN_HELL, farben::STAHL][(w(12) * 3.0) as usize % 3];
-            bp.kasten(GLATT, Muster::Farbe(f), s.p(x, y0, 0.11), s.u, s.v, [0.26, 0.10], [0.5, 1.25], false);
-            bp.stab(GLATT, f, s.p(x, y0 - 0.1, 0.09), s.p(x, y0 + 0.5, 0.09), 0.06);
+            // (on a pier between two windows, not where the door is and what hangs beside it)
+            let (_, zahl) = self.felder(s, n, 0);
+            let feld = l / zahl.max(1) as f32;
+            let (x, pfeiler) = if fenster && zahl > 1 {
+                (-s.a + feld * (1 + (w(11) * (zahl - 1) as f32) as u32).min(zahl - 1) as f32, 0.5 * feld - self.achse(s, n, 0).1)
+            } else if fenster {
+                (0.0, 0.0)
+            } else {
+                ((w(11) - 0.5) * (l - 1.4), 1.0)
+            };
+            let tuer = -s.a + ((zahl / 2) as f32 + 0.5) * feld;
+            let platz = pfeiler > 0.40 && !(n == 0 && t.hat(merkmal::TUER) && (x - tuer).abs() < self.tuermass(self.hoch).0 + 1.6);
+            // (a cable's cabinet on its foot in the ground, or a meter's door in the wall)
+            if !platz {
+            } else if w(12) < 0.55 {
+                self.kiste(bp, s, [x - 0.30, x + 0.30], [y0 - 0.35, y0 + 0.62], 0.24, fenster::T_KABEL, farben::GRAU);
+                if self.tief < y0 - 0.35 {
+                    bp.kasten(GLATT, Muster::Farbe(farben::BETON), s.p(x, 0.0, 0.11), s.u, s.v, [0.32, 0.15], [self.tief, y0 - 0.35], true);
+                }
+            } else {
+                self.bild(bp, s, [x - 0.28, x + 0.28], [y0 + 0.55, y0 + 1.05], 0.012, Bild::Tafel(fenster::T_ZAEHLER));
+            }
         }
         if n == 2 && w(13) < 0.35 && t.geschosse > 1 {
             // (a vent up the back)
             let x = (w(14) - 0.5) * (l - 1.0);
             bp.rohr(GLATT, farben::STAHL_HELL, s.p(x, y0 + 2.3, 0.14), s.p(x, y1 + 0.9, 0.14), [0.09, 0.09], 6);
+            self.kiste(bp, s, [x - 0.17, x + 0.17], [y0 + 2.0, y0 + 2.34], 0.20, fenster::T_LUFT, farben::STAHL);
         }
         // ---- the cellar's windows
         if fenster && !laden && t.geschosse > 1 && matches!(self.stil.art, Art::Klein | Art::Hoch | Art::Zwei) && self.null - self.tief > 0.8 {
@@ -379,7 +407,12 @@ impl Fluegel<'_> {
             for i in 0..zahl {
                 if w(40 + i as u32) < 0.8 {
                     let x = -s.a + (i as f32 + 0.5) * l / zahl as f32 + 0.35;
-                    self.feld(bp, s, [x - 0.36, x + 0.36], [y0 + 0.06, y0 + 0.34], super::tiefe::SOCKEL_VOR + 0.007, farben::GLAS);
+                    // (none where the steps are)
+                    let tuer = -s.a + ((self.felder(s, n, 0).1 / 2) as f32 + 0.5) * l / self.felder(s, n, 0).1 as f32;
+                    if n == 0 && t.hat(merkmal::TUER) && (x - tuer).abs() < self.tuermass(self.hoch).0 + 0.75 {
+                        continue;
+                    }
+                    self.bild(bp, s, [x - 0.36, x + 0.36], [y0 + 0.05, y0 + 0.36], super::tiefe::SOCKEL_VOR + 0.007, Bild::Tafel(fenster::T_GITTER));
                 }
             }
         }
@@ -397,14 +430,30 @@ impl Fluegel<'_> {
             let x = -s.a + ((zahl / 2) as f32 + 0.5) * 2.0 * s.a / zahl as f32;
             let q = if self.z(1) < 0.5 { 1.0f32 } else { -1.0 };
             if x.abs() + halb + 0.6 < s.a {
+                // (beside a portal's pillars)
+                let halb = halb + if self.reich(0) { 0.16 } else { 0.0 };
                 let m = x + q * (halb + 0.38);
                 bp.kasten(GLATT, Muster::Farbe(farben::STAHL_DUNKEL), s.p(m, y0, 0.09), s.u, s.v, [0.07, 0.09], [hoch - 0.35, hoch - 0.05], true);
                 self.feld(bp, s, [m - 0.05, m + 0.05], [y0 + hoch - 0.31, y0 + hoch - 0.12], 0.19, farben::LICHT);
-                self.feld(bp, s, [m - 0.10, m + 0.10], [y0 + 1.62, y0 + 1.80], 0.03, [farben::WEISS, farben::BLAU, farben::STAHL_HELL][(self.z(2) * 3.0) as usize % 3]);
+                self.bild(bp, s, [m - 0.10, m + 0.10], [y0 + 1.62, y0 + 1.78], 0.02, Bild::Tafel(fenster::T_NUMMER));
+                self.bild(bp, s, [m - 0.07, m + 0.07], [y0 + 1.24, y0 + 1.24 + if t.geschosse > 2 { 0.30 } else { 0.14 }], 0.02, Bild::Tafel(fenster::T_KLINGEL));
                 if t.geschosse > 1 {
-                    let m = x - q * (halb + 0.42);
-                    bp.kasten(GLATT, Muster::Farbe(farben::STAHL_HELL), s.p(m, y0, 0.09), s.u, s.v, [0.24, 0.08], [1.05, 1.5], true);
+                    let m = x - q * (halb + 0.46);
+                    let (b, h) = if t.geschosse > 2 { (0.34, 0.46) } else { (0.19, 0.30) };
+                    if x.abs() + halb + 0.5 + 2.0 * b < s.a {
+                        self.kiste(bp, s, [m - b, m + b], [y0 + 1.06, y0 + 1.06 + h], 0.12, fenster::T_BRIEFKASTEN, farben::STAHL);
+                    }
                 }
+            }
+        }
+        // ---- a case with notices beside a public building's door
+        if matches!(self.haus.art, Hausart::Rathaus | Hausart::Schule | Hausart::Post | Hausart::Polizei | Hausart::Bahnhof | Hausart::Theater | Hausart::Museum | Hausart::Universitaet | Hausart::Krankenhaus) && t.hat(merkmal::TUER) && !laden {
+            // (on the pier between two windows, two bays from the door)
+            let (zahl, feld) = { let z = self.felder(s, 0, 0).1; (z, 2.0 * s.a / z as f32) };
+            let x = -s.a + (zahl / 2 + 2).min(zahl) as f32 * feld;
+            let b = (0.5 * feld - self.achse(s, 0, 0).1 - 0.20).min(0.42);
+            if b > 0.22 && zahl / 2 + 2 < zahl {
+                self.kiste(bp, s, [x - b, x + b], [y0 + 1.12, y0 + 1.12 + 1.5 * b], 0.09, fenster::T_AUSHANG, farben::HOLZ_DUNKEL);
             }
         }
         if (laden && self.z(3) < 0.55 || self.haus.art == Hausart::Gasthof) && t.geschosse > 1 && s.a > 2.2 {
@@ -505,9 +554,20 @@ impl Dach<'_> {
                     let a = (j as f32 + 0.5 - 0.5 * zahl as f32) * 2.0 * (k.a - 1.0) / zahl as f32;
                     let e = |x: f32, h: f32| [p(a - hb - x, q0 - x / l, h), p(a + hb + x, q0 - x / l, h), p(a + hb + x, q1 + x / l, h), p(a - hb - x, q1 + x / l, h)];
                     if nah {
-                        bp.wand(GLATT, Muster::Farbe(farben::ZINK), &e(0.09, 0.05), n, &[[0.0; 2]; 4]);
+                        // (a frame of sheet that stands out of the tiles)
+                        bp.wand(GLATT, Muster::Farbe(farben::STAHL_DUNKEL), &e(0.07, 0.09), n, &[[0.0; 2]; 4]);
+                        let (u, o) = (e(0.07, 0.0), e(0.07, 0.09));
+                        for i in 0..4 {
+                            let j = (i + 1) % 4;
+                            let nn = [k.d(0.0, -auf / l, s * quer / l), k.d(1.0, 0.0, 0.0), k.d(0.0, auf / l, -s * quer / l), k.d(-1.0, 0.0, 0.0)][i];
+                            bp.wand(GLATT, Muster::Farbe(farben::STAHL_DUNKEL), &[u[i], u[j], o[j], o[i]], nn, &[[0.0; 2]; 4]);
+                        }
+                        let b = Bild::raum(super::rahmen::Zelle(2, 3), [2.0 * hb, 1.15], super::raeume::LEER, super::stoffe::Bucht { tuch: None, an: false, samen: j as u8 });
+                        let (li, re) = if s * k.d(0.0, 0.0, 1.0)[2] * k.d(1.0, 0.0, 0.0)[0] - s * k.d(0.0, 0.0, 1.0)[0] * k.d(1.0, 0.0, 0.0)[2] > 0.0 { (0.0, 1.0) } else { (1.0, 0.0) };
+                        bp.flaeche(b.stoff(), &e(0.0, 0.10), b.normale(n), &[b.an(li, 0.0), b.an(re, 0.0), b.an(re, 1.0), b.an(li, 1.0)]);
+                    } else {
+                        bp.wand(GLATT, Muster::Farbe(farben::GLAS), &e(0.0, 0.08), n, &[[0.0; 2]; 4]);
                     }
-                    bp.wand(GLATT, Muster::Farbe(farben::GLAS), &e(0.0, 0.08), n, &[[0.0; 2]; 4]);
                 }
             }
             if nah && k.a > 3.0 && self.z(6) < 0.5 {
@@ -546,10 +606,15 @@ impl Dach<'_> {
         }
     }
 
+    /// do panels for the sun stand in rows on this flat roof
+    pub fn sonnenfeld(&self, a: f32, b: f32) -> bool {
+        self.z(20) < 0.30 && a > 3.0 && b > 3.0
+    }
+
     /// round a large flat roof a rail, a hatch, a ladder's hoop, beds of green or panels for the sun
     pub fn flachdach(&self, bp: &mut Bauplatz, y: f32, [a, b]: [f32; 2]) {
         let r = &self.r;
-        if self.z(20) < 0.30 && a > 3.0 && b > 3.0 {
+        if self.sonnenfeld(a, b) {
             // (panels in rows, tilted to the south)
             let u = [1.0f32, 0.0, 0.0];
             let (nx, nz) = (((1.4 * a) / 1.8) as i32, ((1.3 * b) / 2.2) as i32);
@@ -574,7 +639,7 @@ impl Dach<'_> {
                 super::zaun::blatt(bp, &[w.p(-w.a + 0.3, y, -0.35), w.p(w.a - 0.3, y, -0.35)], 3, 2.4, 0.42, 1.35);
             }
         }
-        let o = r.p(0.6 * a * (self.z(22) - 0.5), y, 0.6 * b * (self.z(23) - 0.5));
+        let o = r.p(if self.sonnenfeld(a, b) { 0.86 * a } else { 0.6 * a * (self.z(22) - 0.5) }, y, 0.6 * b * (self.z(23) - 0.5));
         bp.kasten(GLATT, Muster::Farbe(farben::ZINK), o, r.u, r.v, [0.6, 0.6], [0.0, 0.55], false);
         for i in 0..3 {
             let o = r.p(1.7 * a * (self.z(24 + i) - 0.5), y, 1.7 * b * (self.z(28 + i) - 0.5));

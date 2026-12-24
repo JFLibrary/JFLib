@@ -6693,24 +6693,35 @@ Beim Ausrollen fehlen hin und wieder bis zu zehn von 2 816 Kacheln der Karte fü
 ### Das Bild der Städte und Dörfer (23.12.2026)
 
 `apps/game2/src/bild_land/haeuser/`: alles, was `typen.rs` an Häusern, Flächen, Zäunen, Dingen und Bäumen kennt, im Stil des Spiels. Farben kommen aus einer
-Tafel (`farben.rs`), feinere Muster aus Feintexturen (`stoffe.rs`), Fenster und Türen aus einem Atlas (`fenster.rs`).
+Tafel (`farben.rs`), feinere Muster aus Feintexturen (`stoffe.rs`), Fenster, Türen und Läden aus der Tafel des Tischlers (`rahmen.rs`), Tore und kleine Kästen aus einem Atlas (`fenster.rs`).
 
 - **Vier Stufen**, dahinter die Karte: *fern* je km² ein Netz mit Baukörper und Dach; *weit* ab 720/980 m bis 1 900 m, mager (Sockel im Geschossbild, Giebel und Attika nur als
-  Umriss, keine Gauben von hinten, nur Hecken und große Mauern); *mittel* davor, die Geschosse als Bild; beide in Zellen von 200 m; *nah* bis 155 m mit eingesetzten Fenstern,
-  Gewänden, Läden, Balken, Gauben. Kleine Flächen teilen sich in den mittleren Stufen ihre Ecken (`Bauplatz::sparsam`). Andere Weiten zum Vergleichen: `--haus-stufen NAH,MITTEL`. Eine Stufe geht erst, wenn die nächste da
+  Umriss, keine Gauben von hinten, nur Hecken und große Mauern); *mittel* davor, die Geschosse als Bild; *nah* bis 155 m mit eingesetzten Fenstern,
+  Gewänden, Läden, Balken, Gauben. Alle in Zellen von 100 m, jede eine Zeichnung für Wände und Dächer (`stoffe::FAMILIE`, `buendeln`; [RENDER3D.md](RENDER3D.md) „Fenster mit Räumen“, Familien) und eine für die Fenster. Kleine Flächen teilen sich in den mittleren Stufen ihre Ecken (`Bauplatz::sparsam`). Andere Weiten zum Vergleichen: `--haus-stufen NAH,MITTEL`. Eine Stufe geht erst, wenn die nächste da
   ist (`zellen.rs`).
 - **Flächen** (`flaechen.rs`): beliebige Vielecke; die Bodenkarte malt sie. Was keine Fläche deckt (neben den Straßen), ist kurzer Rasen, zwischen Gepflastertem
   Pflaster.
 - **Bild und Körper**: gleiche Fußbodenhöhe, gleiche Dinge. `--test landstrich --teil deckung` (`t_land_haus.rs`) vergleicht für jede Hausart Dach und
   Körper von oben und jedes feste Ding mit seinem Modell; dazu sagt es, was die dichtesten Quadrate an Zeit und Speicher kosten.
-- **Tiefe der Fassaden** (`tiefe.rs`): wie weit ein Fenster in der Wand liegt (`rueckt`, 13 bis 32 cm), Traufgesims auf Konsolen, Quaderfugen im Erdgeschoss, Balkone aus Stein und
-  Eisen zur Straße, vorstehender Sockel (`SOCKEL_VOR`), Sparrenköpfe und runde Rinnen. In der mittleren Stufe steht der Schatten von Sturz, Laibung und Fensterbank im Geschossbild
-  (`stoffe.rs::rahmen`), damit die Wand beim Wechsel der Stufe nicht flach wird.
+- **Tiefe der Fassaden** (`tiefe.rs`): wie weit ein Fenster in der Wand liegt (`rueckt`, 6 bis 32 cm), Sohlbänke, Gurte und Traufgesimse als gezogene Profile (`profil`: ein Umriss aus Punkten, halb so teuer
+  wie ein Kasten), Balkone aus Stein und Eisen zur Straße mit Türen dahinter, vorstehender Sockel (`SOCKEL_VOR`), Sparrenköpfe und runde Rinnen. Ein Haus der Gründerzeit hat **eine** Art, sich zu zeigen (`zier`): Giebel und Bögen im
+  Wechsel über den Fenstern des ersten Stocks, Gesimse auf einem Fries oder Schlusssteine, dazu Bossen im Erdgeschoss (`stoffe::BOSSE`), Eckquader, ein oder zwei Gurte, ein Portal. So ist es nur an der Straße
+  (`Fluegel::schau`: die Front und jede Seite, an der eine Straße liegt), zum Hof ist es schlicht. In der mittleren Stufe steht der Schatten von Sturz, Laibung und Fensterbank im Geschossbild (`stoffe.rs::umrahmt`), was
+  darüber hinaus vorsteht, sind einzelne Flächen (`zier_fern`), damit die Wand beim Wechsel der Stufe nicht flach wird.
+- **Fenster mit Räumen** (`rahmen.rs`, `raeume.rs`; wie es geht: [RENDER3D.md](RENDER3D.md) „Fenster mit Räumen“): `rahmen.rs` ist der Tischler: 64 Fenster, Türen, Schaufenster und Läden auf einer Tafel, mit Relief, in Metern beschrieben
+  (Zarge, Flügel, Sprossen, Füllungen). Welches Fenster ein Haus hat, folgt aus Art und Farbe; die Geschossbilder der mittleren Stufe sind aus denselben Zellen gemalt. `raeume.rs` malt, was dahinter ist: Vorhänge, Möbel, Wände, sechs
+  Arten Läden mit Auslage. `raeume::raum` sagt, welcher Raum in welchem Haus liegt; `stoffe::bucht` sagt je Fenster, was darin hängt und ob abends Licht brennt, für nah und mittel dasselbe. Wie hell die Lampen zu welcher
+  Tageszeit sind: `bild_munster::fensterlicht`. Gemalt wird mit `pinsel.rs`. Ansehen: `game2 --hausbild ORDNER --tafeln`.
+- **Alterung**: Über allen Wänden und Dächern liegt eine Textur in Weltkoordinaten (`stoffe::jahre`, render3ds `Weather`): Flecken, Bahnen, Moos auf Nordseiten, Flechten. Wie sehr ein Stoff es zeigt: `stoffe::verwittert`.
 - **Wo man Häuser weiter ausbaut**: Jeder Teil einer Fassade ist eine Funktion an `Fluegel` (Wand) oder `Dach` und bekommt nur den Rahmen der Wand (`Rahmen`: entlang, hoch, davor).
   Ein neuer Teil ist eine Funktion in `tiefe.rs` (steht vor oder zurück) oder `zierde.rs` (liegt flach auf, kleine Dinge) und eine Zeile in `wand.rs::geschoss` (je Fenster: `am_fenster`),
   `gesimse` (je Wand nah), `vorbauten` (nah und mittel) oder `dach.rs`. `achse` und `felder` sagen, wo Fenster sitzen. Was das Haus trägt, sagen `Trakt::merkmale`, Fassade, Farbe und
-  `Haus::wurf`; `wuerfel(wurf, nr)` würfelt je Haus immer gleich (Nummern: `zierde` 500 bis 599, `tiefe` ab 610). Was es an Punkten kostet, sagt
+  `Haus::wurf`; `wuerfel(wurf, nr)` würfelt je Haus immer gleich (Nummern: `zierde` 500 bis 599, `tiefe` 610 bis 649). Ein neues Fenster ist eine Zelle in `rahmen.rs`, eine neue Einrichtung eine Kachel in `raeume.rs`, ein neuer Stoff für
+  Wand oder Dach eine Zeile in `stoffe()` und in `FAMILIE` (höchstens 31). Flächen, die schmaler sind als `zellen::KLEIN`, teilen sich ihre Ecken und sehen gerundet aus. Was es an Punkten kostet, sagt
   `--test landstrich --teil deckung --teile` je Hausart und für ein Stadthaus nach Stoff und Größe.
+- **Hausschau** (`t_hausbild.rs`): `game2 --hausbild ORDNER --landstrich SAMEN [--rundgang .. | --blicke .. | --vor villa,plattenbau,.. [--weit 14] [--je N]] [--zeit abend,nacht] [--bogen 3] [--messen [teile]] [--fahrt M] [--munster WELT]`
+  zeichnet nur Häuser, Straßen und gemalten Boden mit dem Licht des Spiels: ein halbes Gigabyte Grafikspeicher statt fünf, zwei Sekunden je Bild. `--vor` stellt sich vor Häuser einer Art, `--bogen` legt alles auf ein Blatt,
+  `--fahrt` fährt darauf zu, `--haus-stufen NAH,MITTEL` verschiebt die Stufen zum Vergleichen.
 - **Was die Jahre hinterlassen** (`zierde.rs`): ein durchscheinender Stoff (`SPUREN`, `Stoffbild::misch`) liegt auf Wand und Dach: Regenfahnen unter Fenstern, dunkler Fuß, Risse,
   abgeplatzter Putz, Flicken, Efeu, gemalte Brandwände ohne Schrift und Marken. Dazu Läden, Blumenkästen, Schüsseln, Antennen, Dachfenster, Sonnenfelder, Lampen, Kellerfenster.
 - **Durchfahrten** (`haus.rs::torhaus`, 5,4 m breit, 4,3 m hoch): ein Panzer passt durch in den Hof; Dach und Wand gehen darüber weiter.
@@ -6764,8 +6775,10 @@ Das Bild (`apps/game2/src/bild_land/`):
   Fahrzeug überfährt, fällt in Fahrtrichtung um oder wird platt und bleibt so bis zum neuen Spiel; eine Vogelscheuche steht danach nur schief.
 - **Drähte** (Weidezäune in `wald/kleines.rs`, Oberleitung in `feines.rs`): Sie sind nach wenigen Schritten dünner als ein Pixel und wären in der Ferne Reihen kurzer dunkler Striche. Darum werden sie
   zuerst etwas dicker und verschwinden dann, am Zaun ab 40 m, über den Gleisen ab 60 m; durch ein Fernglas entsprechend später.
-- **Um die Lichtungen der Plätze** (`vorwald.rs`): Der Übungsplatz lässt seine Bäume entlang eines Quadrats beginnen. Mit einem Landstrich malt die Karte den Waldrand mit Buchten und Zungen, davor stehen junge
-  Birken, Kiefern und Wacholder. Auch sie sind nur Bild; Bäume mit Stamm stehen, wo der Übungsplatz sie hat.
+- **Fels und Matten** (`karte/malen.rs`, `grund`): Welcher Stein, wie steil, wie hoch es ist, steht an 9 × 9 Stellen einer Kachel und geht dazwischen ineinander über; Gras wächst in Senken und auf Flachem und läuft in die Steine aus.
+  Ein Stein je Kachel, wie vorher, machte aus Hochflächen ein Schachbrett. Moore haben Tümpel nur, wo es am nassesten ist, und werden zum Feld hin Wiese.
+- **Um die Lichtungen der Plätze** (`game2_core/lichtung.rs`, `vorwald.rs`): Der Übungsplatz lässt seine Bäume entlang eines Quadrats beginnen, hinter der Startbahn liegt ein Rechteck. Mit einem Landstrich hat der Waldrand Buchten
+  und Zungen: Die Karte malt danach, und die Bäume mit Stamm stehen danach (`Gelaende::mit_land` versetzt sie). Davor junge Birken, Kiefern und Wacholder, nur im Bild.
 - **Bilder davon**: `--landstrich-bilder ORDNER --landstrich SAMEN --felder zufall,kante,spur,dinge,farben [--art weizen,heide,..] [--je N] [--wurf W] [--hoch 2.8,30,..] [--messen]`: zufällige Felder aus mehreren Höhen, ihre
   Kanten, eine Fahrt (geradeaus, Kurve, Drehen auf der Stelle) als Filmstreifen und dieselbe Stelle aus der Luft; `dinge` zeigt je eines der Dinge aus der Flur, auch nachdem ein Panzer darüber fuhr.
   In Zahlen: `--test spuren`. Bewegung: `--bewegung ORDNER --landstrich --ort feld` und `--ort heide`.
@@ -6784,6 +6797,10 @@ Das Bild (`apps/game2/src/bild_land/`):
 - **Flugzeuge** brauchen Boden erst unter 70 m und unter 135 m/s (`Panzer::unten` ist gesetzt, solange keiner da ist: die Höhe von Kronen, Dächern, Wasser).
   Sie landen und starten, wo es eben genug ist. Fallschirmlasten, Schleudersitz, Schwimmen, Waten, Brückenleger gehen überall; Geschosse und Blicke treffen
   auch ohne Kachel das Land und seine Häuser (`land_boden::strahl`). Krater gibt es außerhalb des westlichen Platzes nur als schwarze Stellen.
+- **Brüstungen** der Brücken (`EBENE_BRUEST`): fest wie jede Mauer und so glatt, dass man an ihnen entlangschrammt; kein Rad, keine Laufrolle steht auf ihnen (`welt::unter_dem_rad`), außer der Rumpf liegt höher als sie.
+  An ihren Enden sind sie dünn und führen nach innen: Vorher fuhr man die niedrigen Enden wie eine Rampe hinauf und blieb oben hängen.
+- **Quer im Bach**: Ein Kettenfahrzeug, das mit Bug und Heck auf beiden Ufern liegt, blieb dort für immer. Im Land reibt seine Wanne nicht, solange es fast steht (`spiel.rs`); auf den Plätzen selbst ist alles wie zuvor.
+- **Wracks** bleiben Körper, auch wenn sie an einer Hauswand lehnen und ihr Nullpunkt unter dem Boden liegt (`jet.rs`); vorher fiel jedes achte zwischen Häusern für immer durch das Land.
 - **Tunnel**: Sohle, Wände, Decke als Körper, an jedem Mund ein Loch in der Kachel (`land_boden::loch`, `TUNNELHOCH`); unter Tage zählt kein Wasser, das darüber
   steht (`Gelaende::unter_tage`, `Gewaesser::spiegel_an`). Um einen Brückenleger liegt der Boden so weit, wie seine Brücke reicht.
 - **Fragen an die Kiste** (`landstrich/abfragen.rs`): `staemme(kasten)`, `gleisbetten`, `fahrbahn`, `wege` (das Wegenetz, siehe unten), `bruecken`, `ortsbruecken` (die der Ortsstraßen, mit Höhen), `kronen`. Für das Bild: `LandBoden::gefallen`,
@@ -6797,7 +6814,7 @@ Das Bild (`apps/game2/src/bild_land/`):
   selbst ist nicht zu sehen. Prüfen: `--teil bahn`, im Fenster `tests/munster/landbahn.uis`.
 - **Ausfahrt**: Mit einem Landstrich führt eine Betonstraße vom Westtor der Kaserne zum Südrand der Karte (120, 1280), Höhe 12,70 m (`munster::AUSFAHRT`);
   dort beginnt die Hauptstraße der Kaserne (`netz::AUSFAHRT`).
-- **Prüfen**: `--test landstrich`, einzelne Teile mit `--teil kachel|quer|strasse|landen|abwurf|schlag|wald|fuss|tunnel|bruecke|kaserne|rand|kosten|gleich|autos|land|regeln|waende|deckung`,
+- **Prüfen**: `--test landstrich`, einzelne Teile mit `--teil kachel|quer|strasse|landen|abwurf|schlag|wald|fuss|tunnel|bruecke|kaserne|rand|kosten|gleich|autos|auffahrt|haufen|masten|wracks|land|regeln|waende|deckung`,
   in einem anderen Land mit `--boden-samen N`;
   das Fenster dazu: `tests/munster/landkaserne.uis`.
 
@@ -6807,7 +6824,8 @@ Das Land ist geräumt; in keinem Auto sitzt jemand. `game2_core/autos.rs` (Spiel
 
 - **18 Arten** (`Wagenart`): Kleinwagen, Kompakter, Limousine, Kombi, Geländewagen, Van, Pickup, Lieferwagen, Kastenwagen, Koffer-Lastwagen, Pritsche, Stadtbus, Reisebus, Schlepper, Bagger, Motorrad,
   Wohnwagen, Ackerwagen; erfunden, ohne Marken, die Schilder leer. `ziv_bau.jfs` baut einen Wagen aus einer Tabelle (Umriss, Seitenlinie, Säulen, Lampen) in drei Stufen; was keine Autoform hat, sagt es
-  mit `eigen` selbst. Vierzehn Lacke, die Hälfte grau, schwarz, weiß; Schmutz steigt von unten auf. Gebacken wird mit der Munster-Welt (`modelle_munster.txt`, Namen `zivil_*`); fehlen sie dort, stehen die
+  mit `eigen` selbst. Drei Familien, damit eine Straße nicht aus einem Auto besteht: rund mit runden Augen (Kleinwagen), alt und kantig mit eckigen Doppellampen (Limousine und Kombi, `ziv_kantig.jfs`),
+  neu und geschliffen (Kompakter, Geländewagen, Van). Vierzehn Lacke, die Hälfte grau, schwarz, weiß; Schmutz steigt von unten auf. Gebacken wird mit der Munster-Welt (`modelle_munster.txt`, Namen `zivil_*`); fehlen sie dort, stehen die
   alten einfachen Modelle da. `--zivil ORDNER`: Modelle von woanders.
 - **Wo welche stehen**: `autos::von_ding` macht aus `Ding` Art und Farbe (in Städten andere als in Dörfern), gleich für Körper und Bild. Große Fahrzeuge stellt `landstrich/abgestellt.rs` als letzten Schritt
   dazu, mit eigenem Würfel, ohne an den Orten etwas zu ändern: Lastwagen mit dem Heck an Hallen und Lagern, Reisebusse vor Bahnhof, Hotel, Stadion, Stadtbusse an Haltestellen breiter Straßen, Anhänger hinter
@@ -6822,7 +6840,8 @@ Das Land ist geräumt; in keinem Auto sitzt jemand. `game2_core/autos.rs` (Spiel
   und Züge in Gerbersheim halten sie auf wie zuvor.
 - **Beschuss**: Kugeln nehmen Scheiben, eine Sprengung reicht nach ihrer Ladung, ein Treffer zündet an; nach einer Viertelminute ist der Wagen schwarz (`Autos::beschuss`, `kugel`).
 - **Zäune, Mauern, Laternen, Schilder** geben in Stücken von etwa 4 m nach (`land_boden::stuecke`), nach Energie: v' = √(v² − 2E/m), die Werte stehen in `zaun_haelt` und `ding_haelt`. Gartenmauern hält nur auf,
-  was unter 20 t wiegt. Laternen und Schilder kippen in Fahrtrichtung.
+  was unter 20 t wiegt. Laternen und Schilder kippen in Fahrtrichtung, an parkenden Autos und Häusern vorbei, so wenig zur Seite wie nötig (`LandBoden::fallrichtung`). Über Haufen aus Sand und Mist fährt man
+  hinweg: Ihr Körper ist rund und ein wenig flacher als das Bild.
 - **Leitplanken** (`landstrich/wege/geraet.rs`, eine Antwort für Bild und Spiel): Sie halten Leichtes (330 kJ quer dazu) und geben Schwerem in Stücken von 4 m nach. Was sonst an Landstraßen steht (Pfosten,
   Zeichen, Tafeln, Ampeln), liegt, wo jemand neben der Fahrbahn fuhr (`land_boden::Rand`: gefahrene Meter); es kostet keine Fahrt. Die Zelle von `feines.rs` wird dann neu gebaut.
 - **Dinge der Flur** (`landstrich/flurdinge.rs`, wieder eine Antwort für Bild und Spiel): Weidezaun 2,5 kJ je Stück, Tor 9, Hochsitz 16, Ballen 22 (`flur_haelt`). Umgelegt oder platt zeichnet sie

@@ -56,6 +56,11 @@ pub struct See {
 }
 
 impl See {
+    /// how brown its water is (0 .. 1): a pool in a bog as tea, a great lake that has a bog on its shore hardly
+    pub fn braun(&self) -> f32 {
+        if self.art == Seeart::Moorsee { 1.0 - 0.80 * crate::noise::smooth(20_000.0, 160_000.0, self.flaeche) } else { 0.0 }
+    }
+
     /// the shore from the middle in the direction (c, s): where it is first met
     pub fn ufer(&self, c: f32, s: f32) -> f32 {
         let mut best = f32::MAX;

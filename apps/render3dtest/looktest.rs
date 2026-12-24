@@ -246,7 +246,7 @@ pub fn png(rgba: &[u8], w: u32, h: u32) -> Vec<u8> {
 }
 
 /// the floats of a read-back Rgba32Float image
-fn floats(px: &[u8]) -> Vec<f32> {
+pub(crate) fn floats(px: &[u8]) -> Vec<f32> {
     px.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
 }
 

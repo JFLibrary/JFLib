@@ -92,6 +92,10 @@ pub struct Stoffbild {
     pub licht: Option<(usize, Vec<u8>)>,
     /// it shines at any time (linear, before the exposure)
     pub leuchtet: [f32; 3],
+    /// its normals (a side, its texels, linear)
+    pub relief: Option<(usize, Vec<u8>)>,
+    /// windows with rooms behind them: how many cells across and down (render3d's Rooms; the rooms' sheet: haeuser/raeume.rs)
+    pub raeume: Option<[u32; 2]>,
 }
 
 /// a finer pattern over a texture (render3d's Detail): n x n texels of colour (linear, a half changes nothing) and of normals
@@ -112,7 +116,7 @@ impl Stoffbild {
     }
 
     pub fn farbe(farbe: [f32; 3], rau: f32) -> Stoffbild {
-        Stoffbild { n: 0, rgba: Vec::new(), farbe, rau, beidseitig: false, maske: false, misch: false, metall: 0.0, gleich: None, fein: None, glanz: None, licht: None, leuchtet: [0.0; 3] }
+        Stoffbild { n: 0, rgba: Vec::new(), farbe, rau, beidseitig: false, maske: false, misch: false, metall: 0.0, gleich: None, fein: None, glanz: None, licht: None, leuchtet: [0.0; 3], relief: None, raeume: None }
     }
 
     /// with the texture of number `nr` of its list
@@ -136,7 +140,7 @@ impl Stoffbild {
 }
 
 /// the modules' materials, in the order of their numbers
-pub(crate) const STOFFE: [fn() -> Vec<Stoffbild>; 8] = [haeuser::stoffe, wege::stoffe, autos::stoffe::stoffe, Vec::new, wasser::stoffe, haeuser::fassaden_a, haeuser::fassaden_b, haeuser::gruende];
+pub(crate) const STOFFE: [fn() -> Vec<Stoffbild>; 8] = [haeuser::stoffe, wege::stoffe, autos::stoffe::stoffe, haeuser::fensterstoffe, wasser::stoffe, haeuser::fassaden_a, haeuser::fassaden_b, haeuser::gruende];
 
 /// when a mesh of a square is shown
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -331,8 +335,8 @@ impl TerrainSource for Quelle {
 // ---- meshes
 
 /// room in the meshes' pools for what comes and goes while one plays (vertices, 16-bit, 32-bit indices: what the largest town of the region with the
-/// land round it took, 6.7 million vertices, and a third more: game2 --messen laden, the pools' most).  A full pool doubles: twice as much memory as it needs, and copying it holds a picture up
-const PLATZ: [u32; 3] = [9_000_000, 26_000_000, 5_000_000];
+/// land round it took, 6.7 million vertices, and a third more: game2 --messen laden, the pools' most; a jump from one great city to another holds both for a moment: 6.4 million 32-bit indices).  A full pool doubles: twice as much memory as it needs, and copying it holds a picture up
+const PLATZ: [u32; 3] = [9_500_000, 26_000_000, 7_000_000];
 
 /// the largest pieces of the land are about so large (vertices, 16-bit, 32-bit indices): while the pools have no room for one, nothing new goes up
 const STUECK: [u32; 3] = [300_000, 900_000, 900_000];
@@ -631,7 +635,7 @@ impl Welt {
     }
 
     /// the meshes of a square: what stands out from the land, or (`nah`) the ways as they lie on it
-    fn bauen(&self, i: i32, k: i32, nah: bool) -> ([f64; 2], Vec<Teil>) {
+    pub(crate) fn bauen(&self, i: i32, k: i32, nah: bool) -> ([f64; 2], Vec<Teil>) {
         let e = self.ecke(i, k);
         let mut b = Bau { um: [e[0] + 0.5 * KACHEL, e[1] + 0.5 * KACHEL], teile: Vec::new() };
         if !nah {
@@ -704,7 +708,7 @@ pub struct Teile {
     /// the light's own exposure, what it is under trees (their product as it was set last)
     belichtung: [f32; 3],
     /// the materials with windows that shine in the evening, how much they do
-    leuchten: Vec<(MaterialId, MaterialDesc)>,
+    leuchten: Leuchten,
     /// (for the measurements) the longest a square's meshes took to be put up (µs)
     haelt: u64,
     /// the meshes' pools: elements, room (vertices, short and long indices)
@@ -832,15 +836,25 @@ impl Kacheln {
     }
 }
 
+/// the materials with windows that shine in the evening, as they are made
+type Leuchten = Vec<(MaterialId, MaterialDesc)>;
+
 /// a module's materials onto the card; those that shine in the evening into `leuchten`
-pub(crate) fn stoffe_hin(r: &mut Renderer, liste: &[Stoffbild], leuchten: &mut Vec<(MaterialId, MaterialDesc)>) -> gpu::Result<Vec<MaterialId>> {
+pub(crate) fn stoffe_hin(r: &mut Renderer, liste: &[Stoffbild], leuchten: &mut Leuchten) -> gpu::Result<Vec<MaterialId>> {
+    Ok(stoffe_mit(r, liste, None, leuchten)?.0)
+}
+
+/// the same with the sheet of the rooms behind windows, and what each was made of
+fn stoffe_mit(r: &mut Renderer, liste: &[Stoffbild], innen: Option<TextureRef>, leuchten: &mut Leuchten) -> gpu::Result<(Vec<MaterialId>, Vec<MaterialDesc>)> {
     let mut v: Vec<MaterialId> = Vec::new();
+    let mut wie: Vec<MaterialDesc> = Vec::new();
     let mut da: Vec<Option<TextureRef>> = Vec::new();
     for t in liste {
         let mut bild = |n: usize, rgba: &[u8], srgb: bool| -> gpu::Result<TextureRef> { Ok(TextureRef { texture: r.add_texture(&TextureData { width: n as u32, height: n as u32, rgba, srgb, nearest: false })?, sampling: Sampling::LINEAR }) };
         let textur = match t.gleich {
             Some(k) => da[k],
-            None if t.n > 0 => Some(bild(t.n, &t.rgba, true)?),
+            // (the rooms' sheet is there already)
+            None if t.n > 0 && t.raeume != Some([0; 2]) => Some(bild(t.n, &t.rgba, true)?),
             None => None,
         };
         da.push(textur);
@@ -858,20 +872,64 @@ pub(crate) fn stoffe_hin(r: &mut Renderer, liste: &[Stoffbild], leuchten: &mut V
         if t.maske {
             m.alpha_cutoff = Some(0.5);
         }
+        if let Some((n, g)) = &t.relief {
+            m.normal_texture = Some(bild(*n, g, false)?);
+        }
         let mut d = MaterialDesc::new(m);
         (d.double_sided, d.blend) = (t.beidseitig, t.misch);
+        d.rooms = innen.zip(t.raeume.filter(|c| c[0] > 0)).map(|(inside, cells)| render3d::Rooms { inside, cells, storeys: cells[0] as usize == haeuser::stoffe::FELDER, weather: None });
         if let Some(f) = &t.fein {
             let mut q = Detail::new(f.mal);
             (q.albedo, q.normal, q.strength, q.fade) = (Some(bild(f.n, &f.farbe, false)?), Some(bild(f.n, &f.normal, false)?), f.stark, f.bis);
             d.detail = Some(q);
         }
         let id = r.add_material_desc(&d)?;
-        if t.licht.is_some() {
+        if t.licht.is_some() || d.rooms.is_some() {
             leuchten.push((id, d));
         }
         v.push(id);
+        wie.push(d);
     }
-    Ok(v)
+    Ok((v, wie))
+}
+
+/// the modules' materials on the card
+pub(crate) fn werkstoffe(r: &mut Renderer, texturen: &[Vec<Stoffbild>]) -> gpu::Result<(Vec<Vec<MaterialId>>, Leuchten)> {
+    let mut leuchten = Vec::new();
+    // (the sheet of the rooms behind all windows)
+    let innen = &texturen[haeuser::stoffe::INNEN.0 as usize][haeuser::stoffe::INNEN.1 as usize];
+    let innen = TextureRef { texture: r.add_texture(&TextureData { width: innen.n as u32, height: innen.n as u32, rgba: &innen.rgba, srgb: true, nearest: false })?, sampling: Sampling::LINEAR };
+    let (mut stoffe, mut wie) = (Vec::new(), Vec::new());
+    for liste in texturen {
+        let (v, w) = stoffe_mit(r, liste, Some(innen), &mut leuchten)?;
+        stoffe.push(v);
+        wie.push(w);
+    }
+    // ---- those that walls and roofs are made of once more in a row: one mesh may be of all of them (haeuser/stoffe.rs FAMILIE)
+    let (n, jahre) = haeuser::stoffe::jahre();
+    let jahre = TextureRef { texture: r.add_texture(&TextureData { width: n as u32, height: n as u32, rgba: &jahre, srgb: false, nearest: false })?, sampling: Sampling::LINEAR };
+    let familie: Vec<MaterialDesc> = haeuser::stoffe::FAMILIE.iter().map(|s| {
+        let mut d = wie[s.0 as usize][s.1 as usize];
+        // (what the weather does to them)
+        let weather = Some(render3d::Weather { texture: jahre, strength: haeuser::stoffe::verwittert(*s) });
+        if let Some(k) = &mut d.rooms {
+            k.weather = weather;
+        } else {
+            let mut q = d.detail.unwrap_or(Detail::new(1.0));
+            q.weather = weather;
+            d.detail = Some(q);
+        }
+        d
+    }).collect();
+    let ids = r.add_material_family(&familie)?;
+    let bau = haeuser::stoffe::BAU;
+    stoffe[bau.0 as usize][bau.1 as usize] = ids[0];
+    for (s, (id, d)) in haeuser::stoffe::FAMILIE.iter().zip(ids.iter().zip(&familie)) {
+        if texturen[s.0 as usize][s.1 as usize].licht.is_some() {
+            leuchten.push((*id, *d));
+        }
+    }
+    Ok((stoffe, leuchten))
 }
 
 impl Teile {
@@ -893,11 +951,7 @@ impl Teile {
         crate::out(&format!("  der Landstrich im Bild: {:.1} s, was wo liegt und woraus\n", (plat::time_us() - t0) as f64 / 1e6));
         let vorher = r.texture_bytes();
         let karte = karte::Bodenkarte::neu(r, s, &welt, karte::farben::Toene::neu(&texturen))?;
-        let mut stoffe = Vec::new();
-        let mut leuchten = Vec::new();
-        for liste in &texturen {
-            stoffe.push(stoffe_hin(r, liste, &mut leuchten)?);
-        }
+        let (stoffe, leuchten) = werkstoffe(r, &texturen)?;
         // (the most there were, in a pine wood: 1.2 million)
         s.reserve_instances(INSTANZEN);
         s.set_hands(Some(&haende));

@@ -8,6 +8,7 @@
 //   tunnel_..     a mouth, inside
 //   wasser_..     a brook, a great river against the sun, a lake, the sea
 //   --messen      the GPU's time of each picture, what a square costs to build
+//   --messen teile   besides what the parts of a frame cost, on the GPU and on the CPU
 
 use alloc::format;
 use alloc::string::String;
@@ -392,6 +393,11 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
             }
             v.sort_by(f64::total_cmp);
             dazu = format!(", GPU {:.2} ms", v[v.len() / 2]);
+        }
+        // (--messen teile: what the parts of the frame cost, the CPU's too)
+        if crate::arg("--messen").as_deref() == Some("teile") {
+            let (a, b) = crate::im_bild::messen(&mut st, 6, 24, 0, &mut |_, _| {})?;
+            crate::im_bild::bericht(&crate::im_bild::titel(n, &st.sz), &a, &b);
         }
         out(&format!("       {n}: {:.1} s{dazu}; {}\n", (plat::time_us() - t) as f64 / 1e6, st.sz.land_stand()));
     }

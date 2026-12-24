@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [air_body.rs](#render3dair_bodyrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [ground_map.rs](#render3dground_maprs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers) · [tracks.rs](#render3dtracksrs) · [water.rs](#render3dwaterrs)
+  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [air_body.rs](#render3dair_bodyrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [ground_map.rs](#render3dground_maprs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [patience.rs](#render3dpatiencers) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers) · [tracks.rs](#render3dtracksrs) · [water.rs](#render3dwaterrs)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -23482,6 +23482,9 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`fn trim_to(&mut self, vertices: u32, indices16: u32, indices32: u32) -> Result<u64>`**
   (GAME2, the region) as trim, but the meshes' pools keep room for at least so many more vertices, 16-bit and 32-bit indices:
   for a world that goes on streaming meshes.  A pool with less room than that stays as it is (reserve_meshes makes it)
+- **`fn set_patience(&mut self, p: Patience)`**
+  (GAME2, the region) how long it waits for the GPU when it has to: before it hands out again what the GPU may still read (add_mesh, add_mesh_level), while
+  it trims.  A scene waits for its frames' slots as its renderer did when the scene was made
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
   (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
@@ -24577,6 +24580,21 @@ math -- what the scene computes on the CPU, in f64 (no libm in no_std; the matri
 
 - **`fn pow(x: f64, y: f64) -> f64`**
   x^y for x > 0 (else 0)
+
+### `render3d/patience.rs`
+
+Source: [`lib/render3d/patience.rs`](../../../lib/render3d/patience.rs)
+
+```text
+(GAME2, the region) how long the renderer waits for the GPU.  Other programs may keep the graphics card busy for longer than any wait of ours takes on
+an idle one: a game that loads beside another one waited its ten seconds, gave up and began all over.  A wait goes in turns: after each one the device is asked
+whether it still lives (a lost one ends the wait at once), and when all turns are over it is an error as before.
+```
+
+- **`struct Patience`**
+  a wait for the GPU: so long a turn, so many of them ([`crate::Renderer::set_patience`])
+  - `turn_ns: u64`
+  - `turns: u32`
 
 ### `render3d/particles.rs`
 

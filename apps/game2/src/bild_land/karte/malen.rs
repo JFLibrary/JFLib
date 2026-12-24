@@ -175,11 +175,34 @@ impl<'a> Maler<'a> {
     fn grund(&mut self) {
         let l = self.w.l;
         let gras = [lin([0.415, 0.490, 0.270]), lin([0.485, 0.520, 0.305]), lin([0.370, 0.450, 0.230])];
-        // (a tile's soil, once)
-        let m = self.b.ort(N * N / 2 + N / 2);
-        let g = l.landschaft.boden(m.0, m.1).gestein;
-        let fels = lin(match g { Gestein::Kalk => [0.60, 0.59, 0.55], Gestein::Sandstein => [0.56, 0.43, 0.34], Gestein::Schiefer => [0.38, 0.39, 0.40], Gestein::Basalt => [0.32, 0.31, 0.30], _ => [0.50, 0.49, 0.46] });
-        let alm = l.feld.spline(m.0, m.1) > 1150.0;
+        let matte = [lin([0.445, 0.460, 0.290]), lin([0.385, 0.435, 0.235])];
+        // (what the rock is, how steep it is, how high it lies: at some points of the tile, between them it runs from one to the other; its neighbour has the same at
+        // the edge between them.  One stone a tile, and the mountains were a chequerboard)
+        const G: usize = 8;
+        let mut stein: Vec<(Farbe, f32, f32)> = Vec::new();
+        for k in 0..=G {
+            for j in 0..=G {
+                let m = self.b.ort((RAND + k * (N - 2 * RAND) / G) * N + RAND + j * (N - 2 * RAND) / G);
+                let hoch = l.feld.spline(m.0, m.1);
+                // (only where there is rock at all: a soil takes its time)
+                let c = if hoch > 700.0 || l.fluren.decke(m.0, m.1) == Decke::Fels {
+                    match l.landschaft.boden(m.0, m.1).gestein { Gestein::Kalk => [0.60, 0.59, 0.55], Gestein::Sandstein => [0.56, 0.43, 0.34], Gestein::Schiefer => [0.38, 0.39, 0.40], Gestein::Basalt => [0.32, 0.31, 0.30], _ => [0.50, 0.49, 0.46] }
+                } else {
+                    [0.50, 0.49, 0.46]
+                };
+                stein.push((lin(c), l.feld.neigung(m.0, m.1, 15.0), hoch));
+            }
+        }
+        let zwischen = |i: usize| -> (Farbe, f32, f32) {
+            let q = |n: usize| (n as f32 - RAND as f32).max(0.0) * G as f32 / (N - 2 * RAND) as f32;
+            let (u, v) = (q(i % N), q(i / N));
+            let (j, k) = ((u as usize).min(G - 1), (v as usize).min(G - 1));
+            let (s, t) = (u - j as f32, v - k as f32);
+            let e = |a: usize, b: usize| &stein[b * (G + 1) + a];
+            let (p, q) = ((e(j, k), e(j + 1, k)), (e(j, k + 1), e(j + 1, k + 1)));
+            let m = |a: f32, b: f32, t: f32| a + (b - a) * t;
+            (misch(misch(p.0 .0, p.1 .0, s), misch(q.0 .0, q.1 .0, s), t), m(m(p.0 .1, p.1 .1, s), m(q.0 .1, q.1 .1, s), t), m(m(p.0 .2, p.1 .2, s), m(q.0 .2, q.1 .2, s), t))
+        };
         let heide = Heide::neu(l.salz, self.b.je);
         let mut v = Vec::with_capacity(N * N);
         for i in 0..N * N {
@@ -190,7 +213,7 @@ impl<'a> Maler<'a> {
             v.push(d);
             let korn = self.b.korn(i, 0x6A6) - 0.5;
             // ---- heath and bog: they run out into the grass about them, tuft by tuft
-            let wild = if matches!(d, Decke::Heide | Decke::Moor | Decke::Wiese | Decke::Feld) { l.fluren.decke(x + 11.0 * b + 5.0 * a + 2.5 * e + 3.0 * korn, z - 11.0 * b + 5.0 * a - 2.5 * e + 3.0 * (self.b.korn(i, 0x6A7) - 0.5)) } else { d };
+            let wild = if matches!(d, Decke::Heide | Decke::Moor | Decke::Wiese | Decke::Feld | Decke::Fels) { l.fluren.decke(x + 11.0 * b + 5.0 * a + 2.5 * e + 3.0 * korn, z - 11.0 * b + 5.0 * a - 2.5 * e + 3.0 * (self.b.korn(i, 0x6A7) - 0.5)) } else { d };
             if wild == Decke::Heide || d == Decke::Heide && wild.wald() {
                 let (c, w) = heide.an(x, z, e, a, korn);
                 self.b.farbe[i] = c;
@@ -205,14 +228,26 @@ impl<'a> Maler<'a> {
                 self.b.nass[i] = nass;
                 continue;
             }
+            // (so does the turf of the heights into the stones)
+            let d = if matches!(d, Decke::Wiese | Decke::Fels) && matches!(wild, Decke::Wiese | Decke::Fels) { wild } else { d };
             let hell = 1.0 + 0.10 * a + 0.10 * b + 0.06 * c + 0.07 * e + 0.05 * korn;
             // (between dry and lush: broad swathes first, or the whole country has the same spots)
             let t = 0.95 * self.r700[i] + 0.40 * c + 0.40 * b;
             let f = misch(gras[0], if t > 0.0 { gras[1] } else { gras[2] }, t.abs().min(1.0));
+            // (up there it is short and tawny)
+            let (stein_da, steil, hoch) = if matches!(d, Decke::Fels | Decke::Wiese) { zwischen(i) } else { ([0.0; 3], 0.0, 0.0) };
+            let turf = misch(matte[0], matte[1], smooth(-0.5, 0.5, b + 0.5 * c));
+            let f = misch(f, turf, 0.85 * smooth(950.0, 1400.0, hoch));
             let (c, w) = match d {
-                Decke::Fels => if a + 0.5 * b > 0.35 { (mal(gras[2], hell), Was { stoff: S_WIESE, kraut: W_ALM, dicht: 200, reihe: 0 }) } else { (mal(fels, 1.0 + 0.24 * a + 0.2 * e + 0.12 * b), Was { stoff: S_FELS, kraut: W_FELS, dicht: 120, reihe: 0 }) },
+                Decke::Fels => {
+                    // (turf in every hollow that holds some earth, the more the flatter it is; it thins out into the stones)
+                    let gruen = smooth(-0.10, 0.85, 0.42 * c + 0.40 * b + 0.30 * a + 0.16 * e + 0.55 * (1.0 - smooth(0.12, 0.50, steil)));
+                    let stein = mal(stein_da, 1.0 + 0.10 * a + 0.12 * e + 0.10 * b + 0.10 * c + 0.05 * korn);
+                    let c = misch(stein, mal(turf, hell), 0.92 * gruen);
+                    (c, if gruen > 0.5 { Was { stoff: S_WIESE, kraut: W_ALM, dicht: (90.0 + 140.0 * gruen) as u8, reihe: 0 } } else { Was { stoff: S_FELS, kraut: W_FELS, dicht: 120, reihe: 0 } })
+                }
                 Decke::Kahlschlag => if e + a > 0.25 { (mal(lin([0.42, 0.355, 0.245]), hell), Was { stoff: S_ERDE, kraut: W_BRACHE, dicht: 200, reihe: 0 }) } else { (mal(lin([0.39, 0.42, 0.22]), hell), Was { stoff: S_WIESE, kraut: W_BRACHE, dicht: 210, reihe: 0 }) },
-                _ => (mal(f, hell), Was { stoff: S_WIESE, kraut: if alm { W_ALM } else { W_RAIN }, dicht: 255, reihe: 0 }),
+                _ => (mal(f, hell), Was { stoff: S_WIESE, kraut: if hoch > 1150.0 + 40.0 * b { W_ALM } else { W_RAIN }, dicht: 255, reihe: 0 }),
             };
             self.b.farbe[i] = c;
             self.b.was[i] = w;
@@ -220,23 +255,34 @@ impl<'a> Maler<'a> {
         self.decke = v;
     }
 
-    /// a bog: cushions of heather and sedge, moss, between them dark pools
+    /// a bog: cushions of heather and sedge, moss, between them dark pools.  The pools lie together where it is wettest; dry heather, pale grass and green
+    /// moss take turns in broad swathes, and towards the fields it is a wet meadow: no cloth with a cut edge, seen from the air
     fn moor(&self, i: usize, korn: f32) -> (Farbe, Was, f32) {
         let (r3, r8, r31, r130) = (self.r3[i], self.r8[i], self.r31[i], self.r130[i]);
         let q = self.b.ort(i);
-        let hell = 1.0 + 0.40 * (0.8 * r31 + 0.6 * r130 + 0.45 * r8 + 0.3 * r3) + 0.05 * korn;
-        let k = 0.5 + 0.7 * grad(q.0 / 17.0, q.1 / 17.0, self.w.l.salz ^ 0x6B6) + 0.10 * r3;
+        let hell = 1.0 + 0.10 * r31 + 0.13 * r130 + 0.09 * r8 + 0.07 * r3 + 0.05 * korn;
+        let salz = self.w.l.salz;
+        let naesse = smooth(-0.15, 0.55, 0.9 * r130 + 0.6 * self.r700[i] + 0.25 * r31);
+        let k = 0.5 + 0.7 * grad(q.0 / 17.0, q.1 / 17.0, salz ^ 0x6B6) + 0.10 * r3;
+        // (how much of it is another kind of ground 32 m from here)
+        let rand = [(32.0f32, 0.0f32), (-32.0, 0.0), (0.0, 32.0), (0.0, -32.0)].iter().filter(|d| matches!(self.w.l.fluren.decke(q.0 + d.0 + 9.0 * r31, q.1 + d.1 + 9.0 * r8), Decke::Feld | Decke::Wiese)).count() as f32 / 4.0;
         let gras = Was { stoff: S_MOOR, kraut: W_WOLLGRAS, dicht: 255, reihe: 0 };
-        let (c, w, nass) = if self.b.je > 8.0 {
-            (mal(lin(felder::mittel(Frucht::Moor as usize)), 0.80), gras, 0.0)
-        } else if k < 0.20 {
-            (lin([0.075, 0.075, 0.070]), Was { stoff: S_MOOR, kraut: W_ACKER, dicht: 0, reihe: 0 }, 1.0)
-        } else if k < 0.27 {
-            (lin([0.36, 0.40, 0.16]), gras, 0.5)
-        } else if k < 0.66 {
-            (lin([0.42, 0.40, 0.24]), gras, 0.0)
+        let (trocken, blass, moos) = (lin([0.425, 0.372, 0.265]), lin([0.525, 0.495, 0.325]), lin([0.400, 0.462, 0.235]));
+        let grund = misch(misch(blass, trocken, smooth(0.05, 0.55, -r130 + 0.5 * r31)), moos, 0.75 * smooth(0.0, 0.8, r31 + 0.8 * r130));
+        let grund = misch(grund, lin([0.41, 0.49, 0.265]), 0.85 * smooth(0.10, 0.75, rand));
+        // (from 0.04 to 0.24 of it is pools; a coarse texel has their share)
+        let teich = 0.10 + 0.13 * naesse - 0.10 * rand;
+        let schwarz = lin([0.105, 0.110, 0.095]);
+        let (c, w, nass) = if self.b.je > 6.0 {
+            (misch(grund, schwarz, 0.05 + 0.13 * naesse * (1.0 - rand)), gras, 0.10 * naesse)
+        } else if k < teich {
+            (schwarz, Was { stoff: S_MOOR, kraut: W_ACKER, dicht: 0, reihe: 0 }, 1.0)
+        } else if k < teich + 0.07 {
+            (misch(grund, moos, 0.8), gras, 0.5)
+        } else if k < 0.66 || rand > 0.4 {
+            (grund, gras, 0.0)
         } else {
-            (lin([0.33, 0.29, 0.20]), Was { stoff: S_MOOR, kraut: W_MOOR, dicht: 255, reihe: 0 }, 0.0)
+            (misch(grund, trocken, 0.7), Was { stoff: S_MOOR, kraut: W_MOOR, dicht: 255, reihe: 0 }, 0.0)
         };
         (mal(c, if nass > 0.9 { 1.0 } else { hell }), w, nass)
     }
@@ -531,10 +577,12 @@ impl<'a> Maler<'a> {
             let tief = l.wasser.zelle(x, z).map_or(0.3, |z| z.tief).max(0.05);
             if von_oben {
                 // ---- from the air: the bottom shows where it is shallow, below that the water's own colour
-                let (klar, eigen) = match s.filter(|s| s.0 < df).map(|s| l.wasser.seen[s.1 as usize].art) {
+                let see = s.filter(|s| s.0 < df).map(|s| &l.wasser.seen[s.1 as usize]);
+                let braun = see.map_or(0.0, |s| s.braun());
+                let (klar, eigen) = match see.map(|s| s.art) {
                     Some(Seeart::Meer) => (3.2, lin([0.115, 0.235, 0.275])),
                     Some(Seeart::Bergsee | Seeart::Maar) => (4.5, lin([0.100, 0.235, 0.255])),
-                    Some(Seeart::Moorsee) => (0.7, lin([0.125, 0.105, 0.075])),
+                    Some(Seeart::Moorsee) => (1.8 - 1.1 * braun, misch(lin([0.125, 0.205, 0.205]), lin([0.125, 0.105, 0.075]), braun)),
                     Some(Seeart::Stausee) => (2.4, lin([0.125, 0.225, 0.220])),
                     Some(Seeart::Teich | Seeart::Altarm) => (0.9, lin([0.165, 0.205, 0.125])),
                     Some(Seeart::See) => (1.8, lin([0.125, 0.205, 0.205])),

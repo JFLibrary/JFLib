@@ -427,6 +427,18 @@ fn auf_band(F, s0, s1, lo, hi, ns, ny, vor) {
   return m.closest([[p.x, p.y, p.z]])[0].normal.dot(n) < 0 ? m.flip() : m
 }
 
+/// eine runde Scheibe auf dem Band um (s, y), Halbmesser r, `vor` davor, in der Mitte um `w` gewölbt: ein rundes Auge
+fn auf_band_rund(F, s, y, r, ecken, vor, w) {
+  let P = []
+  for i in 0..ecken + 1 {
+    let a = 360.0 * i / ecken
+    P.push([vec(F.band(s + r * k * math.cos_deg(a), y + r * k * math.sin_deg(a))) + F.normale(s, y) * (vor + w * (1.0 - k * k)) for k in [0.03, 0.55, 1.0]])
+  }
+  let m = cage.loft(P, false).mesh(0)
+  let p = P[0][1]
+  return m.closest([[p.x, p.y, p.z]])[0].normal.dot(F.normale(s, y)) < 0 ? m.flip() : m
+}
+
 /// eine dünne Linie auf einer Fläche: f(t) die Punkte, n(t) nach außen, b breit
 fn linie(f, nach, n, b, vor = 0.0016) {
   let A = []
@@ -444,10 +456,18 @@ fn linie(f, nach, n, b, vor = 0.0016) {
 }
 
 /// Lampen, Grill, Kennzeichen: Felder auf dem Band.  W.front, W.hinten: Listen {s: [s0, s1], u: [y bei s0, y bei s1], o: [..], mat, vor, ab: bis zu welcher Stufe, ns, ny}
+/// oder {rund: [s, y, Halbmesser], w: Wölbung, mat, vor, ab}
 fn lampen(add, W, E) {
   let F = E.F
   for q in W.front + W.hinten {
     if E.nr > q.get("ab", 0) { continue }
+    // (rund: [s, y, r] statt eines Felds; gewölbt)
+    if q.get("rund", nil) != nil {
+      let hinten = q.get("vonhinten", false)
+      let k = q.rund
+      add(spiegeln(auf_band_rund(F, hinten ? F.l - k[0] : k[0], k[1], k[2], [14, 8, 5][E.nr], q.get("vor", 0.004) + 0.014 * E.nr, q.get("w", 0.0))), q.mat, hinten ? "karosse licht h" : "karosse licht v")
+      continue
+    }
     let s = q.get("vonhinten", false) ? [F.l - q.s[1], F.l - q.s[0]] : q.s
     let w = q.get("vonhinten", false) ? [1, 0] : [0, 1]
     let g = fn(l) { let a = l[w[0]]; let b = l[w[1]]; let bg = q.get("bogen", 0.0); return fn(x) { let t = (x - s[0]) / (s[1] - s[0]); return a + (b - a) * t + bg * 4 * t * (1 - t) } }

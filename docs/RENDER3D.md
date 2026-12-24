@@ -98,6 +98,9 @@ for i in &imported.instances { scene.add(*i)?; }
   beiden Seiten die Normale ihrer Krone, lassen Licht durch (`through`), werden je ganzer Zahl in u dunkler (`step`), und ein Impostor nimmt ihre Grundfarbe als Ton. Welche Pflanzenarten auf einer
   Bodenkarte wachsen, sagt `PlantKind::on` (ein Bit je Art der Karte).
   `Renderer::add_impostor_levels(&bake, breite, &farbe, &normalen)` nimmt fertige Stufen, `ImpostorBake::broad()` sagt, wie schmal das Viereck sein darf.
+- **(GAME2, die Häuser des Landstrichs) Fenster mit Räumen, Familien, Alterung** ([Fenster](#fenster-mit-räumen-game2-die-häuser-des-landstrichs)): `MaterialDesc::rooms: Option<Rooms>`,
+  `Rooms { inside, cells, storeys, weather }`, `Rooms::code(seed, art, lampe, tuch)`, `Rooms::metres(m)`; `Renderer::add_material_family(&[MaterialDesc]) -> Vec<MaterialId>`, `family_normal(k)`; `Detail::weather: Option<Weather>`,
+  `Weather { texture, strength }`.
 - **(GAME2, die Bäume des Landstrichs) Bäume ohne Stufen** ([Bäume](#bäume-ohne-sichtbare-stufen-game2-der-landstrich)): `Leaves::cards` mit `CARD_FULL`, `CARD_LEAST`, `CARD_GROW`, `card_share(größe)`,
   `card_size(reihe, anteil)`; `Renderer::set_lod_band(mesh, band)`, `lod_band(mesh)`; `impostor::bake_fine(&teile, frames, size, samples)`, `Renderer::add_impostor_deep(&bake, breite, &farbe, &normalen)`; `Scene::reserve_instances(n)` (Platz für so viele Instanzen auf einmal: sonst verdoppelt er sich, und das Bild stockt); `Scene::set_hands(Option<Hands>)` (die Threads der App teilen sich die Arbeit, wenn eine Szene alle Instanzen neu schickt, etwa nach `set_origin`).
 - **Die Tabelle der Split-Sum-Näherung**: `DFG`, `DFG_N`, `dfg_table()` ([PBR](#pbr-g5c)).
@@ -894,6 +897,34 @@ Drei Dinge, die zusammen dafür sorgen, dass an einem Baum nichts springt, währ
   einmal heller. Für die fernen Schatten werden Blätter 9 m weiter zur Sonne nachgesehen (`CROWN_OUT`): Ein Baum, der einen fernen Schatten wirft, steht nicht in seinem eigenen.
 - **Geprüft**: `game2 --test baeume`: was die Karten sagen, wie voll eine Krone mit weniger Karten ist, Modell gegen Bild an neun Bäumen aus je drei Richtungen (Helligkeit, Farbe, Deckung), Waldstücke gegen ihre Bäume;
   `game2 --landstrich-bilder … --baumfilm` verfolgt einzelne Bäume Bild für Bild.
+
+## Fenster mit Räumen (GAME2, die Häuser des Landstrichs)
+
+Ein Fenster ist ein Viereck in der Wand. Was dahinter zu sehen ist, rechnet der Fragment-Shader (`look.wgsl`, `room_seen`): Der Blick geht durch die Scheibe in einen Kasten aus Wänden, Boden und
+Decke und trifft dort auf Bilder. Kein Dreieck, kein Schatten, kein Speicher je Raum, und jeder Raum ist anders.
+
+- **Die Tafel** (`MaterialDesc::material.base_color_texture`): `cells` Fenster, jedes eine Zelle: Rahmen und Sprossen, mit ihrem Alpha multipliziert; Alpha 0 ist Glas. Die Normalentextur gibt dem Rahmen
+  seine Kanten. Das Glas liegt 5 cm hinter der Vorderseite des Rahmens: Schräg gesehen zeigt eine Sprosse ihre Seite.
+- **Die Räume** (`Rooms::inside`): 8 × 8 Kacheln, mit Alpha multipliziert. Zeile 0: was hinter der Scheibe hängt; 1 und 2: Wände von Wohnungen und anderen Räumen; 3 und 6: was in ihnen steht; 4 und 5: Wände und
+  Auslagen von sechs Arten Läden.
+- **Was ein Fenster ist, sagen seine Ecken**: die ganzen Zahlen in uv plus 1 seine Breite und Höhe in Sechzehnteln eines Meters (`Rooms::metres`), die Länge der Normalen seine Nummer (`Rooms::code`: ein Samen, die Art des
+  Raums, ob eine Lampe brennt, welches Tuch hängt). Beides ist an allen Ecken gleich und kommt darum unverändert im Fragment an.
+- **Licht**: Der Tag fällt durch das Fenster, je tiefer im Raum, desto weniger; scheint die Sonne auf die Wand, liegt ihr Fleck auf Boden oder Wand dahinter, mit dem Schatten der mittleren Sprosse. Tuch hinter der Scheibe
+  wird von außen beschienen. Läden haben auch am Tag Licht. `Material::emissive` ist, was eine Lampe abends gibt: eine Kugel unter der Decke, warm, in jedem Raum etwas anders hell.
+- **Spiegelung** (`pane_mirror`): Häuser gegenüber als Zeile von Giebeln um den Horizont, darüber Himmel und die Wolken aus deren Karte. Jeder Flügel hängt ein wenig schief und zeigt ein anderes Stück davon.
+- **Die Listen**: Fenster sind von der Alpha-Klasse MASK (es fällt nichts weg). So stehen sie in eigenen Listen mit eigener Pipeline (`WINDOWS`), und weder Wände noch Laub zahlen für einen Shader, der einen ganzen
+  Raum enthält. Gemessen: Dieselben Fenster im Shader aller undurchsichtigen Dinge kosteten jeden Bildpunkt der Wände und Straßen mit.
+- **`Rooms::storeys`**: dasselbe Fenster in einem Bild ganzer Geschosse für die Ferne: undurchsichtig, die Scheiben dunkel mit dem Himmel darin, kein Raum. Was in `emissive_texture` steht, leuchtet abends.
+- Nur in Szenen mit Himmelslicht (`set_sky_light`); auf dem alten Weg (`draw.wgsl`) ist das Glas schwarz.
+- Geprüft von `render3dtest --test rooms` (`roomtest.rs`): Familie gegen einzelne Netze, Rahmen, Raum mit und ohne Lampe, Alterung, Ablehnungen.
+
+**Familien** (`Renderer::add_material_family`): Eine Stadt besteht aus zwei Dutzend Werkstoffen, und jedes Stück von ihr war ein Netz je Werkstoff. Eine Familie sind bis zu 31 undurchsichtige Werkstoffe hintereinander in der
+Tabelle; ein Netz darf aus allen sein. Zu welchem ein Dreieck gehört, sagt die Länge seiner Normalen, 4 hoch k (`family_normal(k)`); auf gerundeten Flächen darf sie zwischen den Ecken auf ein Drittel schrumpfen. Die Instanz
+bekommt die erste Nummer. Ein Quadrat der Stadt ist damit eine Zeichnung statt fünfzehn und darf viermal kleiner sein, was Kamera und Schattenkaskaden mehr aussortieren lässt.
+
+**Alterung** (`Detail::weather`): was Jahre hinterlassen, über die Welt gelegt statt über uv: Es läuft von Wand zu Wand und Dach zu Dach weiter, ist in jeder Stufe eines Netzes gleich
+(eine Textur, 25,6 m je Kachel). Rot: hellere und dunklere Flecken; Grün: Bahnen, die herunterlaufen; Blau: wo Moos wächst (auf allem, was nach oben sieht, nach Norden, −z, mehr); Alpha: Flechten. `strength` in Siebteln. Es
+blendet nicht mit der Entfernung aus: Von weitem bleibt das Mittel seiner Mips. `Look::place` ist der Ursprung der Szene modulo 1024 m, damit nichts springt, wenn der Ursprung wandert.
 
 ## Impostoren (GAME2 Welle 4b)
 

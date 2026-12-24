@@ -363,7 +363,47 @@ impl Netz {
             }
         }
         self.verzeichnen();
+        if self.muender_frei() {
+            self.verzeichnen();
+        }
         self.pfeiler_frei(&|_, _| false);
+    }
+
+    /// No hill stands over a tunnel where a road lies right beside it in a cutting as deep as it is itself (a place's way out that crosses the rails before its
+    /// mouth): it begins farther in, or is none -> has one changed
+    fn muender_frei(&mut self) -> bool {
+        let mut kuerzer: Vec<(usize, usize, usize)> = Vec::new();
+        for (n, t) in self.tunnel.iter().enumerate() {
+            let neben = |&(p, y): &(P, f32)| self.korb.an(p.0, p.1).iter().map(|&i| &self.stuecke[i as usize]).any(|s| {
+                let q = lot(p.0, p.1, s.a.0, s.a.1, s.b.0, s.b.1);
+                let r = t.halb + s.halb + 6.0;
+                s.strasse != t.strasse && !s.tunnel && !s.bruecke && q[0] < r * r && (s.y[0] + (s.y[1] - s.y[0]) * q[1] - y).abs() < 6.0
+            });
+            let z = t.linie.len();
+            let (mut a, mut b) = (0, z);
+            if t.anfang {
+                a = (0..z.min(16)).rev().find(|&i| neben(&t.linie[i])).map_or(0, |i| i + 1);
+            }
+            if t.ende {
+                b = (z.saturating_sub(16)..z).find(|&i| neben(&t.linie[i])).unwrap_or(z);
+            }
+            if a > 0 || b < z {
+                kuerzer.push((n, a, b));
+            }
+        }
+        for &(n, a, b) in kuerzer.iter().rev() {
+            let (von, z) = (self.tunnel[n].linie[0].0, self.tunnel[n].linie.len());
+            let s = &mut self.strassen[self.tunnel[n].strasse as usize];
+            let Some(ab) = s.punkte.iter().position(|p| *p == von) else { continue };
+            let weg = b < a + 5;
+            for i in (0..z).filter(|&i| weg || i < a || i >= b) {
+                if let Some(u) = s.tunnel.get_mut(ab + i) {
+                    *u = false;
+                }
+            }
+            if weg { self.tunnel.remove(n); } else { self.tunnel[n].linie = self.tunnel[n].linie[a..b].to_vec(); }
+        }
+        !kuerzer.is_empty()
     }
 
     /// the pieces of all ways in turn (a slip road's junction may have made two of one), and where they lie
@@ -1185,12 +1225,12 @@ impl Netz {
         best
     }
 
-    /// the ground with the ways' banks and cuttings
-    pub fn damm(&self, x: f32, z: f32, h: f32) -> f32 {
+    /// the ground with the ways' banks and cuttings (`bach`: how far a brook's edge is there, f32::MAX: far)
+    pub fn damm(&self, x: f32, z: f32, h: f32, bach: &dyn Fn() -> f32) -> f32 {
         // (the better way rules where two lie: a lane on its bridge leaves the motorway's ground alone)
         let mut best: Option<(Klasse, f32, f32, u32)> = None;
         // (the nearest of another road: between two that meet the corner is even too, as round as wheels ask for)
-        let mut zweite: Option<(f32, f32, u32)> = None;
+        let mut zweite: Option<(f32, f32, u32, Klasse)> = None;
         // (under a bridge's deck the ground stays below it: a slope at its end does not come up through it)
         let mut unter = f32::MAX;
         let hier = self.korb.an(x, z);
@@ -1235,41 +1275,60 @@ impl Netz {
                 let da = |b: (Klasse, f32, f32, u32)| if (d <= -0.8) != (b.1 <= -0.8) { d <= -0.8 } else if d <= 0.0 && b.1 <= 0.0 { t.klasse < b.0 || (t.klasse == b.0 && d < b.1) } else { d < b.1 };
                 if best.is_none_or(da) {
                     if let Some(b) = best && b.3 != t.strasse && zweite.is_none_or(|z| b.1 < z.0 || z.2 == t.strasse) {
-                        zweite = Some((b.1, b.2, b.3));
+                        zweite = Some((b.1, b.2, b.3, b.0));
                     }
                     best = Some((t.klasse, d, y, t.strasse));
                 } else if best.is_some_and(|b| b.3 != t.strasse) && zweite.is_none_or(|z| d < z.0) {
-                    zweite = Some((d, y, t.strasse));
+                    zweite = Some((d, y, t.strasse, t.klasse));
                 }
             }
         }
         let Some((klasse, d, y, wer)) = best else { return h.min(unter) };
         let (mut d, mut y) = (d, y - BETT);
-        if let Some((e, v, _)) = zweite.filter(|z| z.2 != wer && d > 0.0 && (z.1 - BETT - y).abs() < 1.2) {
+        if let Some((e, v, _, andere)) = zweite.filter(|z| z.2 != wer && d > 0.0 && (z.1 - BETT - y).abs() < 1.2) {
             let rund = if klasse <= Klasse::Neben { 26.0 } else { 12.0 };
-            let k = (rund - (e - d)).max(0.0) / rund;
+            // (it ends where the other one's reach does, not at a step there)
+            let k = (rund - (e - d)).max(0.0) / rund * smooth(damm_weit(andere), damm_weit(andere) - 7.0, e);
             y += (v - BETT - y) * 0.5 * k;
             d -= 0.25 * rund * k * k;
         }
         if d <= 0.0 {
             return y.min(unter);
         }
-        let frei = BOESCHUNG * d;
         let reicht = damm_weit(klasse);
         let g = smooth(0.66 * reicht, reicht, d);
-        // (a great road's bank: its edge is round, so that nothing long sits down on it; at its foot a trough for the water)
-        let (rund, mulde) = match klasse { Klasse::Autobahn => (5.6, 0.36), Klasse::Haupt => (2.6, 0.0), _ => (0.0, 0.0) };
-        let hinab = if d < rund { 0.5 * BOESCHUNG * d * d / rund } else { frei - 0.5 * BOESCHUNG * rund };
-        let mut a = h.clamp(y - hinab, y + frei);
-        if mulde > 0.0 && h < y + 0.2 {
-            let t = (hinab - (y - h)) / BOESCHUNG + 0.2;
-            if t > 0.0 && t < MULDE_BREIT {
-                let s = 4.0 * t * (MULDE_BREIT - t) / (MULDE_BREIT * MULDE_BREIT);
-                a -= mulde * s * s * smooth(0.2, 0.9, y - h);
+        let mut a = boeschung(klasse, d, y, h, bach);
+        // (a slip road beside its motorway: two banks in one, the higher one is what one sees.  Else the ground jumped where the one's round edge met the other's
+        // straight one)
+        if let Some((e, v, _, andere)) = zweite.filter(|z| z.2 != wer && z.0 > 0.0 && (z.3 == Klasse::Autobahn) != (klasse == Klasse::Autobahn) && (z.1 - BETT - y).abs() < 1.2) {
+            let b = boeschung(andere, e, v - BETT, h, bach);
+            if b > a {
+                a += (b - a) * smooth(0.0, 0.6, b - h);
             }
         }
         (a + (h - a) * g).max(dach.min(h)).min(unter)
     }
+}
+
+/// what a way's bank or cutting makes of the ground h, d m beside its edge, which lies at y
+fn boeschung(klasse: Klasse, d: f32, y: f32, h: f32, bach: &dyn Fn() -> f32) -> f32 {
+    let frei = BOESCHUNG * d;
+    // (a great road's bank: its edge is round, so that nothing long sits down on it; at its foot a trough for the water)
+    let (rund, mulde) = match klasse { Klasse::Autobahn => (5.6, 0.36), Klasse::Haupt => (2.6, 0.0), _ => (0.0, 0.0) };
+    let hinab = if d < rund { 0.5 * BOESCHUNG * d * d / rund } else { frei - 0.5 * BOESCHUNG * rund };
+    let mut a = h.clamp(y - hinab, y + frei);
+    if mulde > 0.0 && h < y + 0.2 {
+        let t = (hinab - (y - h)) / BOESCHUNG + 0.2;
+        let mut s = if t > 0.0 && t < MULDE_BREIT { 4.0 * t * (MULDE_BREIT - t) / (MULDE_BREIT * MULDE_BREIT) } else { 0.0 };
+        s *= s;
+        // (a brook close behind it: the trough runs into it, no ridge stands between the two)
+        if t > 0.5 * MULDE_BREIT && d < 26.0 {
+            let k = smooth(9.0, 5.5, bach()) * smooth(26.0, 20.0, d);
+            s = s.max(k * (1.0 + 0.09 * (t - 0.5 * MULDE_BREIT)));
+        }
+        a -= mulde * s * smooth(0.2, 0.9, y - h);
+    }
+    a
 }
 
 /// a line's points, no farther than 10 m from each other; which of them each of its own became; the ground at each

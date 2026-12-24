@@ -614,7 +614,7 @@ impl Kleinkram {
         let moos = malen(r, &|u, v| { let k = 0.8 + 0.35 * koern(u, v, 64.0, 1); if koern(u, v, 9.0, 2) > 0.36 { [0.30 * k, 0.38 * k, 0.16 * k] } else { [0.36 * k, 0.30 * k, 0.22 * k] } })?;
         let schnitt = malen(r, &|u, v| { let (x, y) = (u - 0.5, v - 0.5); let d = landstrich::math::sqrt(x * x + y * y); let k = 0.90 + 0.10 * sin(d * 150.0) + 0.06 * koern(u, v, 64.0, 3); if d > 0.45 { [0.34, 0.26, 0.18] } else { [0.72 * k, 0.58 * k, 0.40 * k] } })?;
         let erde = malen(r, &|u, v| { let k = 0.74 + 0.40 * koern(u, v, 64.0, 4) + 0.12 * koern(u, v, 13.0, 5); [0.36 * k, 0.27 * k, 0.19 * k] })?;
-        let fels = malen(r, &|u, v| { let k = 0.80 + 0.22 * koern(u, v, 64.0, 6) + 0.16 * koern(u, v, 7.0, 7); if koern(u, v, 11.0, 8) > 0.80 { [0.34 * k, 0.37 * k, 0.24 * k] } else { [0.44 * k, 0.42 * k, 0.385 * k] } })?;
+        let fels = malen(r, &|u, v| { let k = 0.80 + 0.22 * koern(u, v, 64.0, 6) + 0.16 * koern(u, v, 7.0, 7); if koern(u, v, 11.0, 8) > 0.80 { [0.42 * k, 0.45 * k, 0.31 * k] } else { [0.58 * k, 0.565 * k, 0.53 * k] } })?;
         let stroh = malen(r, &|u, v| { let k = 0.72 + 0.34 * wuerfel(floor_i(v * 128.0) as u32 * 31 + floor_i(u * 14.0) as u32, 9) + 0.10 * koern(u, v, 64.0, 10); [0.74 * k, 0.62 * k, 0.36 * k] })?;
         let tuch = malen(r, &|u, v| { let k = 0.8 + 0.2 * koern(u, v, 64.0, 11); if koern(u, v, 4.0, 12) > 0.8 { [0.42 * k, 0.30 * k, 0.20 * k] } else { [0.25 * k, 0.27 * k, 0.32 * k] } })?;
         let brett = malen(r, &|u, v| {

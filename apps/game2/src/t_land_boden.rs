@@ -75,6 +75,10 @@ pub fn run(c: &mut Ctx, g: &Arc<Gelaende>, teil: Option<&str>) {
     lauf("kosten", &mut |c| kosten(c, g, land));
     lauf("gleich", &mut |c| gleich(c, g, land));
     lauf("autos", &mut |c| crate::t_land_autos::run(c, g, land));
+    lauf("auffahrt", &mut |c| crate::t_land_schliff::auffahrt(c, g, land));
+    lauf("haufen", &mut |c| crate::t_land_schliff::haufen(c, g, land));
+    lauf("masten", &mut |c| crate::t_land_schliff::masten(c, g, land));
+    lauf("wracks", &mut |c| crate::t_land_schliff::wracks(c, g, land));
 }
 
 
@@ -342,8 +346,9 @@ pub struct Fahrt {
     pub schlimmster: u64,
     /// all but one of a thousand are shorter (µs)
     pub tausend: u32,
-    /// its last place
+    /// its last place; where it stood for a second the first time
     pub ende: [f64; 2],
+    pub fest_bei: [f64; 2],
 }
 
 /// (--spur) the cars about a place
@@ -354,7 +359,7 @@ fn autos_bei(s: &Spiel, o: Vec3) {
 }
 
 /// the player's vehicle to a place, no faster than `tempo`; `folgen`: along these points, else as the land lets it
-fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, ziel: [f64; 2], tempo: f64) -> Fahrt {
+pub fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, ziel: [f64; 2], tempo: f64) -> Fahrt {
     let mut f = Fahrt::default();
     let mut kurs = panzer(s, 0).richtung(&s.sim);
     let mut n = 0usize;
@@ -362,12 +367,16 @@ fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, 
     let mut zurueck = 0u32;
     let mut fest = 0u32;
     let mut merkt = 0.0f64;
+    let mut eng = false;
+    // (how often he was stuck about the same place)
+    let mut wieder = (0u32, Vec3::ZERO);
     let filter = Filter::mask(game2_core::welt::EBENE_WELT);
     let (mut takte, mut summe) = (0u32, 0u64);
     let mut alle: Vec<u32> = Vec::new();
     boden(s).messen = Some(|| plat::time_us() as u64);
     // (an hour; for a long way so much longer)
-    let hoechstens = folgen.map_or(3600.0, |p| (p.len() as f64 * 6.0 / 6.5).max(3600.0)) as u32 * 60;
+    // (a few steps: a minute and what they take)
+    let hoechstens = folgen.map_or(3600.0, |p| if p.len() < 120 { 60.0 + 3.0 * p.len() as f64 } else { (p.len() as f64 * 6.0 / 6.5).max(3600.0) }) as u32 * 60;
     // (over a bridge he goes slowly: its walls are near)
     let auf_bruecke: Vec<bool> = folgen.map_or(Vec::new(), |p| {
         let enden: Vec<[f64; 2]> = land.0.bruecken().iter().flat_map(|b| b.linie.iter().map(|q| [q.0 .0 as f64, q.0 .1 as f64])).collect();
@@ -379,8 +388,9 @@ fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, 
         let mut bis = tempo;
         let hin = match folgen {
             Some(p) => {
-                // (the point that lies a little ahead of him)
-                let vor = 9.0 + 0.55 * v.abs();
+                // (the point that lies a little ahead of him; near a bridge not so far, or he cuts the corner before its parapet)
+                eng = auf_bruecke[n.saturating_sub(3)..(n + 5).min(p.len())].iter().any(|b| *b);
+                let vor = if eng { 6.0 + 0.40 * v.abs() } else { 9.0 + 0.55 * v.abs() };
                 while n + 1 < p.len() && { let d = [p[n][0] - l.pos.x, p[n][1] - l.pos.z]; d[0] * d[0] + d[1] * d[1] < vor * vor } {
                     n += 1;
                 }
@@ -439,7 +449,8 @@ fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, 
         // (stuck: back a little and another way)
         let e = if zurueck > 0 {
             zurueck -= 1;
-            Eingabe { vor: -1.0, seite: if (takte / 400) % 2 == 0 { 0.7 } else { -0.7 }, ..NICHTS }
+            // (from a bridge's end straight back: beside it the bank falls away; if that does not help, aside)
+            Eingabe { vor: -1.0, seite: if eng && wieder.0 < 2 { 0.0 } else if (takte / 400) % 2 == 0 { 0.7 } else { -0.7 }, ..NICHTS }
         } else {
             Eingabe { vor: if v < bis { 1.0 } else if v > bis + 2.0 { -0.6 } else { 0.0 }, seite: (-2.6 * ab).clamp(-1.0, 1.0), ..NICHTS }
         };
@@ -455,11 +466,23 @@ fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, 
         }
         takte += 1;
         let o = wo(s, 0);
+        // (--um X,Z: how he drives near a place, twice a second)
+        if takte.is_multiple_of(30) && crate::arg("--um").is_some_and(|u| { let v: Vec<f64> = u.split(',').filter_map(|v| v.parse().ok()).collect(); v.len() == 2 && (o.x - v[0]).abs() < 70.0 && (o.z - v[1]).abs() < 70.0 }) {
+            let r = panzer(s, 0).richtung(&s.sim);
+            let (sn, cs) = sincos(r);
+            crate::out(&format!("  {:.1} s: {:.1} {:.1}, schaut {:.2} {:.2}, {v:.1} m/s (soll {bis:.1}), Punkt {n} bei {:.1} {:.1}, zurück {zurueck}\n", takte as f64 * DT, o.x, o.z, -sn, -cs, hin[0], hin[1]));
+        }
         f.weg += sqrt((o.x - alt.x) * (o.x - alt.x) + (o.z - alt.z) * (o.z - alt.z));
         alt = o;
         if panzer(s, 0).tempo(&s.sim).abs() < 0.3 && zurueck == 0 {
             f.steht += DT;
             fest += 1;
+            if crate::flag("--spur") && (f.steht / 10.0) as u32 != ((f.steht - DT) / 10.0) as u32 {
+                crate::out(&format!("  schon {:.0} s gestanden, bei {:.1} {:.1} nach {:.1} km, fest {fest}\n", f.steht, o.x, o.z, f.weg / 1000.0));
+            }
+            if fest == 60 && f.fest_bei == [0.0; 2] {
+                f.fest_bei = [o.x, o.z];
+            }
             // (--spur: what holds him there)
             if fest == 170 && crate::flag("--spur") {
                 let p = panzer(s, 0).lage(&s.sim);
@@ -469,10 +492,17 @@ fn fahren(s: &mut Spiel, g: &Gelaende, land: Land, folgen: Option<&[[f64; 2]]>, 
                 let von = |hoch: f64, quer: f64| p.pos + Vec3::Y * hoch + q * quer;
                 let vorn: Vec<String> = [0.3, 0.8, 1.4].iter().map(|h| format!("{:.1} {:.1} {:.1}", strahl(von(*h, -1.4), v), strahl(von(*h, 0.0), v), strahl(von(*h, 1.4), v))).collect();
                 autos_bei(s, wo(s, 0));
+                if let Some(korb) = &g.land_korb {
+                    let w = |o: Vec3, r: Vec3| crate::t_land_waende::wer(land, korb, o, r, 8.0);
+                    let zeile: Vec<String> = (-5..=5).map(|a| (-5..=5).map(|b| { let q = p.pos + v * a as f64 + von(0.0, b as f64) - p.pos; let t = s.sim.world().ray_cast(Vec3::new(q.x, p.pos.y + 6.0, q.z), -Vec3::Y, 30.0, &filter); format!("{:.1}{}", p.pos.y + 6.0 - t.map_or(99.0, |t| t.1.t) - g.hoehe(q.x, q.z), t.and_then(|t| s.sim.world().body(t.0)).map_or(' ', |b| match &b.shape { physics::Shape::Mesh(_) => '_', physics::Shape::Hull(_) => 'h', physics::Shape::Capsule { .. } => 'c', physics::Shape::Box { .. } => 'b', physics::Shape::Sphere { .. } => 's' })) }).collect::<Vec<_>>().join(" ")).collect();
+                    crate::out(&format!("  über dem Boden, jeder Meter, die Zeilen nach vorn:\n    {}\n", zeile.join("\n    ")));
+                    crate::out(&format!("  vor ihm {}, {}, {}, unter ihm {}, {}\n", w(von(0.3, -1.4), v), w(von(0.3, 0.0), v), w(von(0.3, 1.4), v), w(von(1.0, 0.0), Vec3::Y * -1.0), w(von(1.0, 0.0) + v * 2.5, Vec3::Y * -1.0)));
+                }
                 crate::out(&format!("  steht nach {:.1} km bei {:.1} {:.1} auf {:.2} (Boden {:.2}, Straße {:?}), schaut {:.2} {:.2} {:.2}, will nach {:.1} {:.1} (Punkt {n}); vorn frei {vorn:?}, seitlich {:.1} {:.1}\n", f.weg / 1000.0, p.pos.x, p.pos.z, p.pos.y, g.hoehe(p.pos.x, p.pos.z), land.0.fahrbahn(p.pos.x as f32, p.pos.z as f32), v.x, v.y, v.z, ziel[0], ziel[1], strahl(von(0.6, 0.0), q), strahl(von(0.6, 0.0), q * -1.0)));
             }
             if fest > 180 {
                 (zurueck, fest) = (150, 0);
+                wieder = (if (o - wieder.1).length() < 15.0 { wieder.0 + 1 } else { 0 }, o);
             }
         } else {
             fest = 0;
@@ -540,7 +570,7 @@ fn erzaehlen(c: &mut Ctx, wer: &str, f: &Fahrt, s: &mut Spiel) {
     let b = boden(s);
     let z = b.zahlen();
     let (gemacht, sofort) = (b.gemacht, b.sofort);
-    c.note(&format!("{wer}: {:.1} km in {:.0} s ({:.0} km/h), {:.0} s gestanden, höchstens {:.0} Grad schief (bei {:.0?}); Takt {:.0} µs im Mittel, {:.1} ms der längste von tausend, {:.1} ms der längste; {gemacht} Kacheln ({sofort} sofort), am Ende {z:?}", f.weg / 1000.0, f.zeit, 3.6 * f.weg / f.zeit.max(1.0), f.steht, f.kippt, f.kippt_bei, f.takt, f.tausend as f64 / 1e3, f.schlimmster as f64 / 1e3));
+    c.note(&format!("{wer}: {:.1} km in {:.0} s ({:.0} km/h), {:.0} s gestanden (zuerst bei {:.0?}), höchstens {:.0} Grad schief (bei {:.0?}); Takt {:.0} µs im Mittel, {:.1} ms der längste von tausend, {:.1} ms der längste; {gemacht} Kacheln ({sofort} sofort), am Ende {z:?}", f.weg / 1000.0, f.zeit, 3.6 * f.weg / f.zeit.max(1.0), f.steht, f.fest_bei, f.kippt, f.kippt_bei, f.takt, f.tausend as f64 / 1e3, f.schlimmster as f64 / 1e3));
     c.check(f.da, || format!("{wer} kommt nicht an: nach {:.1} km bei {:.0}, {:.0}", f.weg / 1000.0, f.ende[0], f.ende[1]));
     c.check(f.unter < 1.2, || format!("{wer} ist {:.1} m neben dem Boden", f.unter));
     c.check(f.steht < 0.03 * f.zeit + 20.0, || format!("{wer} steht {:.0} s fest", f.steht));
@@ -705,16 +735,21 @@ pub fn route(land: Land, orte: &[[f64; 2]]) -> Vec<[f64; 2]> {
     use landstrich::wege::Art as A;
     let w = &land.0.wege;
     let frei = |k: &landstrich::wege::Kante| k.strasse() && !matches!(k.art, A::Autobahn | A::Rampe | A::Feldweg | A::Waldweg);
-    let mut alle = Vec::new();
+    let mut alle: Vec<(u32, bool)> = Vec::new();
     for t in orte.windows(2) {
         let p = |q: [f64; 2]| (q[0] as f32, q[1] as f32);
-        let v = w.route(p(t[0]), p(t[1]), &frei);
+        let mut v = w.route(p(t[0]), p(t[1]), &frei);
         if v.is_empty() {
             return Vec::new();
         }
-        // (no turning round on the spot in the town between two legs)
-        while alle.last().is_some_and(|a: &(u32, bool)| v.first().is_some_and(|b| b.0 == a.0)) {
+        // (no turning round on the spot in the town between two legs: a street that one came and the next would go back is not driven at all.  Left in one of them
+        // the line jumped from one of its ends to the other, straight through the houses)
+        while let (Some(&a), Some(&b)) = (alle.last(), v.first()) && a.0 == b.0 {
             alle.pop();
+            if a.1 == b.1 {
+                break;
+            }
+            v.remove(0);
         }
         alle.extend(v);
     }
@@ -745,10 +780,22 @@ fn strasse(c: &mut Ctx, g: &Arc<Gelaende>, land: Land) -> Result<(), String> {
     let lang = laenge(&weg);
     c.note(&format!("{lang:.0} m Straße von {:.0?} nach {:.0?}", weg.first(), weg.last()));
     c.check(lang > 36_000.0, || format!("die Straßen führen nur {lang:.0} m weit"));
-    let (Some(a), Some(b), Some(&z)) = (weg.first(), weg.get(2), weg.last()) else { return Err(String::from("kein Weg")) };
+    // (all of the line lies on the streets: it jumps nowhere through a block)
+    let daneben = weg.windows(2).flat_map(|w| { let n = (laenge(w) / 2.0) as i32 + 1; (0..n).map(move |i| { let t = i as f64 / n as f64; [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t] }) }).map(|p| (land.0.wege.nah(p[0] as f32, p[1] as f32), p)).fold((0.0f32, [0.0; 2]), |a, b| if b.0 > a.0 { b } else { a });
+    c.check(daneben.0 < 3.0, || format!("die Linie der Fahrt verlässt die Straße um {:.0} m bei {:.0?}", daneben.0, daneben.1));
+    if weg.len() < 3 {
+        return Err(String::from("kein Weg"));
+    }
     // (--wer NAME: only that one)
     for (art, tempo) in [(Art::Leopard, 17.0), (Art::Boxer, 22.0)].into_iter().filter(|a| crate::arg("--wer").is_none_or(|w| a.0.datei() == w)) {
-        let mut s = spiel(g, &[(art, a[0], a[1], gier(Vec3::new(a[0], 0.0, a[1]), *b))])?;
+        // (--punkte A,B: only that part of the way)
+        let teil = crate::arg("--punkte").map(|p| p.split(',').filter_map(|v| v.parse::<usize>().ok()).collect::<Vec<_>>()).filter(|p| p.len() == 2 && p[0] + 2 < p[1] && p[1] < weg.len());
+        let weg = teil.map_or(weg.clone(), |p| weg[p[0]..=p[1]].to_vec());
+        if let Some(v) = crate::arg("--um").map(|u| u.split(',').filter_map(|v| v.parse::<f64>().ok()).collect::<Vec<_>>()).filter(|v| v.len() == 2) {
+            crate::out(&format!("  Punkte dort: {}\n", weg.iter().enumerate().filter(|p| (p.1[0] - v[0]).abs() < 70.0 && (p.1[1] - v[1]).abs() < 70.0).map(|p| format!("{}:{:.0},{:.0}", p.0, p.1[0], p.1[1])).collect::<Vec<_>>().join(" ")));
+        }
+        let (a, b, z) = (weg[0], weg[2], weg[weg.len() - 1]);
+        let mut s = spiel(g, &[(art, a[0], a[1], gier(Vec3::new(a[0], 0.0, a[1]), b))])?;
         let f = fahren(&mut s, g, land, Some(&weg), z, tempo);
         erzaehlen(c, &format!("{} auf der Straße", art.name()), &f, &mut s);
     }

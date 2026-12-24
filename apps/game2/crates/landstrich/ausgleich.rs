@@ -278,24 +278,27 @@ impl Planer<'_> {
         zahl
     }
 
-    /// the whole net at last (Planer::fertig), with about as many bridges over rivers on both sides: tried, counted, the side with fewer gets more
+    /// the whole net at last (Planer::fertig), with about as many bridges over rivers on both sides: tried, counted, the side with fewer gets more; then without
+    /// viaducts where no valley is (viadukte.rs)
     pub fn fertig_ausgeglichen(mut self, orte: &mut Vec<Ort>, werk: &Werk) -> Netz {
-        for _ in 0..3 {
+        let mut versuche = 0;
+        let probe = loop {
             let mut probe = orte.clone();
             let netz = self.clone().fertig(&mut probe, werk);
             let da = self.gebaute(&netz);
-            if ab(da.map(|z| z as f32)) < 0.11 {
-                *orte = probe;
-                return netz;
+            versuche += 1;
+            if versuche > 3 || ab(da.map(|z| z as f32)) < 0.11 {
+                break (netz, probe);
             }
             // (what became of those on the grid: some fell away with the ways they were for)
             let hier = self.flussbruecken();
             if !self.bruecken_ausgleichen(orte, [da[0] - hier[0], da[1] - hier[1]], werk) {
-                *orte = probe;
-                return netz;
+                break (netz, probe);
             }
-        }
-        self.fertig(orte, werk)
+        };
+        let (netz, probe) = self.ohne_viadukte(orte, probe, werk);
+        *orte = probe;
+        netz
     }
 
     /// the bridges of the roads over rivers that count, on each side (as pruefen::spiel does it)

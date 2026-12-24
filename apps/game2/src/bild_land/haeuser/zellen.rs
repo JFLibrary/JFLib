@@ -1,6 +1,6 @@
-// bild_land/haeuser/zellen -- the nearer town: squares of 200 m (25 to a kilometre), made on the queue's threads (../schlange.rs), put up mesh by mesh
+// bild_land/haeuser/zellen -- the nearer town: squares of 100 m (100 to a kilometre), made on the queue's threads (../schlange.rs), put up mesh by mesh
 //
-//   middle    all 25 of a kilometre at once, when the eye comes within MITTE of it; the kilometre's far mesh goes when they are there
+//   middle    all of a kilometre at once, when the eye comes within MITTE of it; the kilometre's far mesh goes when they are there
 //   near      a square by itself within NAH; its middle one goes meanwhile
 
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -20,7 +20,7 @@ use crate::bild_weite::{self as weite, Netz};
 use game2_core::land_boden::Landfall;
 
 /// squares a side of a kilometre
-pub const TEILE: i32 = 5;
+pub const TEILE: i32 = 10;
 const SEITE: f64 = KACHEL / TEILE as f64;
 /// from here on nearer: (there, gone again)
 const MITTE: [f64; 2] = [1900.0, 2400.0];
@@ -38,7 +38,7 @@ fn weiten() -> [[f64; 2]; 2] {
     }
 }
 /// faces narrower than this share their corners (form.rs `kleine`): near by, in the middle distance (m)
-pub const KLEIN: [f32; 2] = [0.36, 1.45];
+pub const KLEIN: [f32; 2] = [0.08, 1.45];
 /// things and trees put in or taken out in a picture
 const DINGE_JE_BILD: usize = 500;
 
@@ -180,6 +180,17 @@ pub fn mitte_malen(w: &Welt, i: i32, k: i32) -> Vec<((i32, i32), [f64; 2], Vec<T
     mitte_bauen(w, i, k, true)
 }
 
+/// (without the game: t_hausbild.rs) the squares near by that reach within `r` of a place, how far the near stage reaches
+pub fn nah_um(w: &Welt, o: Vec3, r: f64) -> Vec<(i32, i32)> {
+    let e = w.ecke(0, 0);
+    let weg = |z: (i32, i32)| { let d = |p: f64, q: f64| (q - p).max(p - q - SEITE).max(0.0); let (x, y) = (d(o.x, e[0] + z.0 as f64 * SEITE), d(o.z, e[1] + z.1 as f64 * SEITE)); physics::math::sqrt(x * x + y * y) };
+    if r <= 0.0 { Vec::new() } else { ringe(o, r + 10.0, SEITE).filter(|z| weg(*z) < r && !w.an(z.0 / TEILE, z.1 / TEILE).leer()).collect() }
+}
+
+pub fn nah_weit() -> f64 {
+    weiten()[0][0]
+}
+
 /// (for tests) its fences and walls alone: one belongs to the square its first point lies in and may reach far into the next
 pub fn zaeune_proben(w: &Welt, i: i32, k: i32) -> ([f64; 2], Vec<Teil>) {
     let e = w.ecke(i, k);
@@ -241,6 +252,14 @@ fn fertig(p: Bauplatz) -> Vec<Teil> {
         weite::richten(&mut t.1);
     }
     t
+}
+
+/// (as they go to the card: walls and roofs of a square in one)
+fn gebuendelt(mut v: Vec<Fertig>) -> Vec<Fertig> {
+    for f in &mut v {
+        f.2 = stoffe::buendeln(core::mem::take(&mut f.2));
+    }
+    v
 }
 
 impl Zellen {
@@ -450,14 +469,15 @@ impl Zellen {
             let (w1, l1, w2, l2) = (w.clone(), self.laengste.clone(), w.clone(), self.laengste.clone());
             self.strom_mitte.weiter(sch, soll_mitte, sofort, move |z| {
                 let t = plat::time_us();
-                let b = mitte_bauen(&w1, z.0, z.1.div_euclid(2), z.1.rem_euclid(2) == 1);
+                let b = gebuendelt(mitte_bauen(&w1, z.0, z.1.div_euclid(2), z.1.rem_euclid(2) == 1));
                 let mut l = l1.lock();
                 l[0] = l[0].max(plat::time_us() - t);
                 (t, b)
             });
             self.strom_nah.weiter(sch, soll_nah, sofort, move |z| {
                 let t = plat::time_us();
-                let b = nah_bauen(&w2, z);
+                let mut b = nah_bauen(&w2, z);
+                b.2 = stoffe::buendeln(b.2);
                 let mut l = l2.lock();
                 l[1] = l[1].max(plat::time_us() - t);
                 (t, b)

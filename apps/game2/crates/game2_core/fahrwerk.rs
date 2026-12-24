@@ -240,7 +240,7 @@ impl Panzer {
                 let (mut hoch, mut normal, mut wer) = (f64::NEG_INFINITY, up, self.koerper);
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
-                    if let Some((id, h)) = self.nahe.ray_cast(sim.world(), von, -up, lang) {
+                    if let Some((id, h)) = crate::welt::nah_unter_dem_rad(&self.nahe, sim.world(), von, -up, lang, &filter, b.ueber_bruestung()) {
                         let y = 0.45 - h.t + sqrt(rr * rr - dz * dz) - platt;
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal, wer) = (y, h.normal, id);

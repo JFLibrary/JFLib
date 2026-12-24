@@ -2,7 +2,8 @@
 //
 //   M 0        what is a colour of farben.rs, with a finer pattern on it: plaster, bricks, ashlar, boards, sheet, tiles, slate ...; the two atlases
 //              of single windows and of doors, gates, shop fronts (near by)
-//   M 5, 6     storeys as pictures (the middle distance): 6 atlases of 32 storeys, 32 bays each
+//   M 3        windows, doors, shutters near by (rahmen.rs), the rooms behind them (raeume.rs)
+//   M 5, 6     storeys as pictures (the middle distance): 6 atlases of 32 storeys, 32 bays each, of the same windows
 //   M 7        grounds: lawn, garden, paving, asphalt, gravel ...
 //
 // A module's pictures are painted on a thread of its own while the land comes in.
@@ -17,7 +18,10 @@ use physics::math::{clamp, sincos, sqrt};
 use super::farben;
 use super::fenster::{self, Art, Texel};
 use super::form::Bruch;
+use super::pinsel;
+use super::{raeume, rahmen};
 use crate::bild_land::{Fein, Stoff, Stoffbild};
+use crate::bild_weite::Netz;
 
 const M: u8 = 0;
 pub const GLATT: Stoff = Stoff(M, 0);
@@ -33,13 +37,97 @@ pub const DACHZIEGEL: Stoff = Stoff(M, 9);
 pub const SCHIEFER: Stoff = Stoff(M, 10);
 pub const FALZ: Stoff = Stoff(M, 11);
 pub const KIESDACH: Stoff = Stoff(M, 12);
-pub const FENSTER: Stoff = Stoff(M, 13);
 pub const TAFEL: Stoff = Stoff(M, 14);
 pub const LACK: Stoff = Stoff(M, 15);
 pub const LAUBWERK: Stoff = Stoff(M, 16);
 pub const ZAUNBILD: Stoff = Stoff(M, 17);
 /// what years leave on a wall (zierde.rs)
 pub const SPUREN: Stoff = Stoff(M, 18);
+/// all of FAMILIE in one mesh (`buendeln`)
+pub const BAU: Stoff = Stoff(M, 19);
+
+/// timber along its grain, large blocks of stone or plaster made to look like them
+pub const BALKEN: Stoff = Stoff(M, 20);
+pub const BOSSE: Stoff = Stoff(M, 21);
+
+/// plain tiles with round ends: old towns
+pub const BIBER: Stoff = Stoff(M, 22);
+
+/// windows with rooms behind them, doors, shutters (rahmen.rs); the sheet of the rooms (raeume.rs)
+pub const FENSTER: Stoff = Stoff(3, 0);
+pub const INNEN: Stoff = Stoff(3, 1);
+
+/// the materials that a town's walls and roofs are made of, near and in the middle distance: a square has them in one mesh (render3d's
+/// Renderer::add_material_family), so that a square is one draw and may be small
+pub const FAMILIE: [Stoff; 22] = [GLATT, PUTZ, ZIEGEL, QUADER, BRUCH, BRETT, SCHINDEL, WELLE, BETON, DACHZIEGEL, SCHIEFER, FALZ, KIESDACH, Stoff(5, 0), Stoff(5, 1), Stoff(5, 2), Stoff(6, 0), Stoff(6, 1), Stoff(6, 2), BALKEN, BOSSE, BIBER];
+
+/// how much a material shows its years: sheet and glass hardly
+pub fn verwittert(s: Stoff) -> f32 {
+    match s {
+        WELLE | FALZ | KIESDACH => 0.43,
+        GLATT => 0.58,
+        DACHZIEGEL | BIBER | SCHIEFER | BRUCH => 1.0,
+        _ => 0.72,
+    }
+}
+
+/// what the years leave (render3d's Weather): r patches, g streaks that run down, b where moss grows, a lichens; 25.6 m a repeat, u along a wall, v down it
+pub fn jahre() -> (usize, Vec<u8>) {
+    const N: usize = 1024;
+    let zeilen = rt::sync::SpinLock::new(Vec::new());
+    let _ = plat::parallel_for(N, &|y, _| {
+        let mut r = vec![0u8; N * 4];
+        for x in 0..N {
+            let (u, v) = ((x as f64 + 0.5) / N as f64, (y as f64 + 0.5) / N as f64);
+            let flecken = 0.55 * kachel(u, v, 4, 600) + 0.55 * kachel(u, v, 11, 601) + 0.40 * kachel(u, v, 27, 602) + 0.28 * kachel(u, v, 71, 603) + 0.15 * kachel(u, v, 200, 615);
+            // (a streak begins somewhere and ends somewhere lower; its way wavers a little)
+            let lang = clamp(0.5 + 1.6 * kachel(u, v, 13, 604) + 0.5 * kachel(u, 0.0, 117, 605), 0.0, 1.0);
+            let s = (u + 0.0014 * kachel(u, v, 29, 614) + 1.0).br();
+            let bahn = 0.45 * kachel(s, 0.0, 150, 606) + 0.45 * kachel(s, 0.0, 410, 607) + 0.45 * kachel(u, v, 71, 608);
+            let moos = 0.5 + 0.30 * kachel(u, v, 5, 609) + 0.35 * kachel(u, v, 16, 610) + 0.36 * kachel(u, v, 61, 611) + 0.30 * kachel(u, v, 230, 612);
+            // (lichens: small rounds, some of them)
+            let (d, w) = steine(u, v, 146, 613);
+            let flechte = if w > 0.72 { clamp((d - 0.42) * 6.0, 0.0, 1.0) } else { 0.0 };
+            for (k, q) in [0.5 + flecken, 0.5 + bahn * lang * 1.2, moos, flechte].into_iter().enumerate() {
+                r[x * 4 + k] = (clamp(q, 0.0, 1.0) * 255.0 + 0.5) as u8;
+            }
+        }
+        zeilen.lock().push((y, r));
+    });
+    let mut zeilen = core::mem::take(&mut *zeilen.lock());
+    zeilen.sort_unstable_by_key(|z| z.0);
+    let mut p: Vec<u8> = zeilen.into_iter().flat_map(|z| z.1).collect();
+    p.resize(N * N * 4, 127);
+    // (as a whole it changes nothing)
+    for k in 0..2 {
+        let m = (0..N * N).map(|i| p[i * 4 + k] as f64).sum::<f64>() / (N * N) as f64;
+        for i in 0..N * N {
+            p[i * 4 + k] = clamp(p[i * 4 + k] as f64 + 127.5 - m, 0.0, 255.0) as u8;
+        }
+    }
+    (N, p)
+}
+
+/// the meshes of a square with all of FAMILIE put into one
+pub fn buendeln(teile: Vec<(Stoff, Netz)>) -> Vec<(Stoff, Netz)> {
+    let mut aus: Vec<(Stoff, Netz)> = Vec::new();
+    let mut bau = Netz::default();
+    for (s, m) in teile {
+        let Some(k) = FAMILIE.iter().position(|f| *f == s) else {
+            aus.push((s, m));
+            continue;
+        };
+        let (o, lang) = (bau.0.len() as u32, render3d::family_normal(k as u32));
+        bau.0.extend(m.0);
+        bau.1.extend(m.1.into_iter().map(|n| n.map(|v| v * lang)));
+        bau.2.extend(m.2);
+        bau.3.extend(m.3.into_iter().map(|i| i + o));
+    }
+    if !bau.3.is_empty() {
+        aus.push((BAU, bau));
+    }
+    aus
+}
 
 pub const G: u8 = 7;
 pub const RASEN: Stoff = Stoff(G, 0);
@@ -62,7 +150,7 @@ pub const BECKEN: Stoff = Stoff(G, 16);
 
 /// are roofs made of it
 pub fn dach(s: Stoff) -> bool {
-    matches!(s, GLATT | DACHZIEGEL | SCHIEFER | FALZ | KIESDACH)
+    matches!(s, GLATT | DACHZIEGEL | BIBER | SCHIEFER | FALZ | KIESDACH | BAU)
 }
 
 /// what a wall is made of, near by
@@ -249,13 +337,66 @@ pub fn stoffe() -> Vec<Stoffbild> {
         let k = korn(u, v, 310);
         (grau(0.5 + 0.8 * k + if kachel(u, v, 128, 313) > 0.3 { 0.12 } else { 0.0 }), 0.5 + kachel(u, v, 128, 314))
     })), 0.97, 0.0));
-    v.push(fensterbild());
+    // (13: its number stays)
+    v.push(mit(None, 0.9, 0.0));
     v.push(tafelbild());
     v.push(mit(None, 0.32, 0.0));
     v.push(laubwerk());
     v.push(zaunbild());
     v.push(super::zierde::spurenbild());
+    // (BAU: bild_land/mod.rs puts the family there)
+    v.push(mit(None, 0.85, 0.0));
+    // ---- timber: grain along it, cracks, here and there a peg
+    v.push(mit(Some(fein(1.5, 0.80, 2.2, NAH, |u, v| {
+        let mas = 0.5 * kachel((u * 1.0).br(), v, 64, 320) + 0.35 * kachel(u, (v * 2.0).br(), 128, 321) + 0.4 * kachel(u, v, 9, 322);
+        let mas = mas + 0.5 * kachel((u * 0.125).br(), v, 128, 323);
+        let riss = kachel((u * 0.25).br(), v, 40, 324) > 0.36;
+        (grau(0.50 + 0.55 * mas - if riss { 0.28 } else { 0.0 }), if riss { 0.0 } else { 0.8 + 0.5 * mas })
+    })), 0.85, 0.0));
+    // ---- blocks: courses of 0.4 m, 0.8 m long, broad joints with sloping edges
+    v.push(mit(Some(fein(1.6, 0.55, 5.0, [60.0, 210.0], |u, v| {
+        let y = v * 4.0;
+        let r = y as i64;
+        let x = u * 2.0 + 0.5 * (r & 1) as f64;
+        let (p, q) = (x.br(), y.br());
+        let t = wurf(x as i64 % 2, r, 330);
+        // (m from the joint)
+        let d = (p.min(1.0 - p) * 0.8).min(q.min(1.0 - q) * 0.4);
+        let h = clamp((d - 0.006) / 0.026, 0.0, 1.0);
+        let k = korn(u, v, 331);
+        (grau(0.50 + 0.10 * t + 0.30 * k - 0.24 * (1.0 - h)), 1.6 * h + 0.25 * k)
+    })), 0.92, 0.0));
+    // ---- plain tiles, 0.18 m broad, a course every 0.15 m, each with a round end that lies over the joint of the two below
+    v.push(mit(Some(fein(1.2, 0.85, 3.0, [70.0, 300.0], |u, v| {
+        // (v runs down the picture: down the roof; a tile's end is its lower edge)
+        const Q: f64 = 8.0;
+        let ziegel = |r: i64| -> (f64, f64, f64) {
+            let x = u * 7.0 + 0.5 * (r & 1) as f64;
+            let q = v * Q - r as f64;
+            let p = 2.0 * (x.br() - 0.5);
+            // (how far its round end reaches here)
+            (q, 1.0 + 0.42 * sqrt((1.0 - p * p).max(0.0)), wurf(x as i64 % 7, r.rem_euclid(Q as i64), 340))
+        };
+        let r = (v * Q) as i64;
+        // (the course above lies on this one as far down as its ends reach)
+        let (oq, ob, ot) = ziegel(r - 1);
+        let (q, t, tief) = if oq < ob { (oq, ot, ob - oq) } else { let (q, b, t) = ziegel(r); (q, t, b - q) };
+        let fuge = ((u * 7.0 + 0.5 * (if oq < ob { r - 1 } else { r } & 1) as f64).br() - 0.5).abs() > 0.475;
+        let schatten = if oq >= ob && oq - ob < 0.16 { 0.30 } else { 0.0 };
+        (grau(0.42 + 0.22 * t + 0.05 * q + 0.10 * korn(u, v, 341) - schatten - if fuge { 0.16 } else { 0.0 } - if tief < 0.07 { 0.10 } else { 0.0 }), if fuge { 0.1 } else { 0.25 + 0.5 * q })
+    })), 0.85, 0.0));
     v
+}
+
+/// M 3
+pub fn fensterstoffe() -> Vec<Stoffbild> {
+    let b = rahmen::blatt(2048);
+    let mut f = Stoffbild::bild(b.n, b.rgba());
+    (f.relief, f.raeume, f.rau) = (Some((b.n, b.normalen(rahmen::TEILE, &rahmen::meter))), Some([rahmen::TEILE as u32; 2]), 0.6);
+    let b = raeume::blatt(2048);
+    let mut i = Stoffbild::bild(b.n, b.rgba());
+    i.raeume = Some([0; 2]);
+    vec![f, i]
 }
 
 /// what of a fence is a sheet with holes: pales, wire, barbed wire, iron bars, one row over the other (each 128 texels high)
@@ -371,24 +512,6 @@ impl Atlas {
         s.licht = Some((h, l));
         s
     }
-}
-
-/// the four kinds of common windows, four of each (how the curtains hang), 256 texels
-pub const FENSTERARTEN: [Art; 4] = [Art::Klein, Art::Hoch, Art::Zwei, Art::Modern];
-
-fn fensterbild() -> Stoffbild {
-    let mut a = Atlas::neu(1024);
-    for (r, art) in FENSTERARTEN.into_iter().enumerate() {
-        for v in 0..4usize {
-            for y in 0..256 {
-                for x in 0..256 {
-                    let t = mittel(2, |p, q| fenster::malen(art, v as u8, (x as f64 + p) / 256.0, 1.0 - (y as f64 + q) / 256.0));
-                    a.setzen(v * 256 + x, r * 256 + y, t, 1.0);
-                }
-            }
-        }
-    }
-    a.fertig()
 }
 
 fn tafelbild() -> Stoffbild {
@@ -549,27 +672,106 @@ pub fn laeden(a: Art, f: Fassade, farbe: u8) -> Option<u8> {
     (a == Art::Klein && matches!(f, Fassade::Putz | Fassade::Bruchstein) && farbe % 3 != 1).then_some([0, 1, 2, 3, 0, 1][farbe as usize % 6])
 }
 
+/// what hangs in a bay's window, whether its lamp is on in the evening, its number: the pictures of storeys and the windows near by ask the same
+#[derive(Clone, Copy, Debug)]
+pub struct Bucht {
+    /// raeume.rs, row 0
+    pub tuch: Option<u8>,
+    pub an: bool,
+    pub samen: u8,
+}
+
+pub fn bucht(r: Reihe, feld: u32) -> Bucht {
+    let feld = (feld % FELDER as u32) as i64;
+    let w = |k: u64| wurf(feld, r.1 as i64, k + r.0 as u64);
+    let samen = (w(350) * 256.0) as u8;
+    let tuch = match inhalt(r.0, r.1).map(|i| i.0) {
+        // (blinds here and there: from the air a tower of glass with many of them is a chequerboard)
+        Some(Art::Band) => (samen & 7 == 0).then_some(6),
+        Some(Art::Glas) => (samen & 15 == 0).then_some(6),
+        Some(Art::Werk | Art::Blech | Art::Kirche | Art::Stall) => None,
+        // (one dwelling in five has nothing in it)
+        _ => [Some(1u8), Some(4), None, Some(3), Some(2), Some(0), None, Some(5), Some(7), Some(4)][(w(330) * 10.0) as usize % 10],
+    };
+    Bucht { tuch, an: w(340) < 0.42, samen }
+}
+
+/// a picture whose panes are open (alpha 0), its colours in the light's numbers and premultiplied, with the light of its lamps
+struct Offen {
+    n: usize,
+    px: Vec<[f32; 4]>,
+    licht: Vec<u8>,
+}
+
+impl Offen {
+    fn setzen(&mut self, x: usize, y: usize, c: [f32; 4], licht: [f32; 3]) {
+        self.px[y * self.n + x] = c;
+        for (k, l) in licht.into_iter().enumerate() {
+            self.licht[(y * self.n + x) * 4 + k] = (l.clamp(0.0, 1.0) * 255.0) as u8;
+        }
+    }
+
+    fn fertig(self) -> Stoffbild {
+        let tafel: Vec<u8> = (0..=4095).map(|i| { let v = i as f32 / 4095.0; let e = if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * landstrich::math::powf(v, 1.0 / 2.4) - 0.055 }; (e * 255.0 + 0.5) as u8 }).collect();
+        let rgba: Vec<u8> = self.px.iter().flat_map(|p| { let e = |v: f32| tafel[(v.clamp(0.0, 1.0) * 4095.0 + 0.5) as usize]; [e(p[0]), e(p[1]), e(p[2]), (p[3].clamp(0.0, 1.0) * 255.0 + 0.5) as u8] }).collect();
+        let h = self.n / 2;
+        let mut l = vec![255u8; h * h * 4];
+        for y in 0..h {
+            for x in 0..h {
+                for k in 0..3 {
+                    l[(y * h + x) * 4 + k] = ([(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|(a, b)| self.licht[((2 * y + b) * self.n + 2 * x + a) * 4 + k] as u32).sum::<u32>() / 4) as u8;
+                }
+            }
+        }
+        let mut s = Stoffbild::bild(self.n, rgba);
+        (s.rau, s.licht, s.raeume) = (0.9, Some((h, l)), Some([FELDER as u32; 2]));
+        s
+    }
+}
+
 /// an atlas of storeys
 fn geschosse(atlas: u8) -> Stoffbild {
     const N: usize = 1024;
-    let mut a = Atlas::neu(N);
+    let mut a = Offen { n: N, px: vec![[0.0; 4]; N * N], licht: vec![0; N * N * 4] };
+    // (the windows as near by, at half the size; what hangs in them)
+    let (fenster_, tuch) = (rahmen::blatt(1024), raeume::vorhaenge(512));
+    let auf = |c: [f64; 3]| -> [f32; 4] { let c = c.map(|v| pinsel::lin(v as f32)); [c[0], c[1], c[2], 1.0] };
+    // (a lamp's light through a pane, through cloth)
+    const LAMPE: [f32; 3] = [0.62, 0.36, 0.15];
     for r in 0..32u8 {
         let Some((art, f, farbe)) = inhalt(atlas, r) else {
             // ---- a shop front: posts, panes, the board over them
             let k = r as usize;
+            let zelle = rahmen::SCHAUFENSTER[k % 4];
             for y in 0..HOCH {
                 for x in 0..N {
-                    let t = mittel(3, |p, q| {
-                        let (u, v) = ((x as f64 + p) / 32.0, 1.0 - (y as f64 + q) / HOCH as f64);
+                    let mut s = [0.0f32; 4];
+                    let mut hell = 0.0;
+                    for q in 0..9 {
+                        let (u, v) = ((x as f32 + (q % 3) as f32 / 3.0 + 0.17) / 32.0, 1.0 - (y as f32 + (q / 3) as f32 / 3.0 + 0.17) / HOCH as f32);
                         // (a front is 4 m wide, a stone post between two)
                         let u = (u * 0.72).br();
                         let schild = [[0.24, 0.30, 0.26], [0.46, 0.20, 0.15], [0.22, 0.26, 0.34], [0.74, 0.72, 0.66], [0.52, 0.42, 0.26], [0.34, 0.35, 0.36]][(k + (x as f64 / 32.0 * 0.72) as usize * 5) % 6];
-                        if v > 0.93 { ([0.66, 0.64, 0.58], 0.8, 0.0) }
-                        else if v > 0.77 { (if (0.12..0.88).contains(&u) { schild } else { [0.62, 0.60, 0.55] }, 0.7, 0.0) }
-                        else if !(0.05..=0.95).contains(&u) { ([0.60, 0.58, 0.53], 0.8, 0.0) }
-                        else { let q = (u - 0.05) / 0.90; let t = fenster::tafel(if q < 0.5 { 2 * (k % 4) } else { 2 * (k % 4) + 1 }, 2, (q * 2.0).br(), v / 0.77); (t.0, t.1, t.2) }
-                    });
-                    a.setzen(x, r as usize * HOCH + y, t, 1.0);
+                        let c = if v > 0.93 { auf([0.66, 0.64, 0.58]) }
+                        else if v > 0.77 { auf(if (0.12..0.88).contains(&u) { schild } else { [0.62, 0.60, 0.55] }) }
+                        else if !(0.05..=0.95).contains(&u) { auf([0.60, 0.58, 0.53]) }
+                        else {
+                            // (two panes to a front, goods behind them: a third of what is seen)
+                            let q = ((u - 0.05) / 0.90 * 2.0).br();
+                            let mut p = fenster_.an([zelle.0 as usize, zelle.1 as usize, rahmen::TEILE], q, v / 0.77, [0.02, 0.02]);
+                            let ware = pinsel::mal([0.30, 0.22, 0.13], 0.35 * (1.0 - p[3]) * if v < 0.42 { 1.0 } else { 0.5 });
+                            hell += 1.0 - p[3];
+                            for k in 0..3 {
+                                p[k] += ware[k] * 0.35;
+                            }
+                            p[3] += 0.35 * (1.0 - p[3]);
+                            p
+                        };
+                        for i in 0..4 {
+                            s[i] += c[i] / 9.0;
+                        }
+                    }
+                    a.setzen(x, r as usize * HOCH + y, s, [0.85, 0.70, 0.46].map(|v| v * hell / 9.0));
                 }
             }
             continue;
@@ -577,29 +779,51 @@ fn geschosse(atlas: u8) -> Stoffbild {
         let wand = farben::wandfarbe(f, farbe);
         let m = fenster::masse(art);
         let hoehe = match art { Art::Klein | Art::Stall => 2.85, Art::Hoch => 3.5, Art::Werk => 6.5, Art::Blech => 7.0, Art::Kirche => 9.0, Art::Glas | Art::Band => 3.3, _ => 2.8 };
-        // ---- the window with what frames it, once for each kind of curtain: (light, roughness, what can be lit, how much of the texel it covers)
-        let bild: Vec<(Texel, f64)> = (0..4 * 32 * HOCH).map(|n| {
+        let zelle = rahmen::fenster(art, farbe, f == Fassade::Fachwerk);
+        let zelle = [zelle.0 as usize, zelle.1 as usize, rahmen::TEILE];
+        let halb = [0.5 / 32.0 / 4.0 / (2.0 * m.halb).max(0.05), 0.5 / HOCH as f32 / 4.0 / (m.oben - m.unten).max(0.05)];
+        // ---- the window with what frames it, once for each kind of cloth: what of it is solid, what the lamp lights, how much of the texel it covers
+        let bild: Vec<([f32; 4], f32, f32)> = (0..9 * 32 * HOCH).map(|n| {
             let (v, y, x) = (n / (32 * HOCH), n % (32 * HOCH) / 32, n % 32);
-            let mut s = [0.0; 6];
+            let (mut s, mut hell, mut deckt) = ([0.0f32; 4], 0.0, 0.0);
             const Q: usize = 4;
             for p in 0..Q * Q {
                 let u = (x as f64 + ((p % Q) as f64 + 0.5) / Q as f64) / 32.0;
                 let h = 1.0 - (y as f64 + ((p / Q) as f64 + 0.5) / Q as f64) / HOCH as f64;
-                let Some(t) = rahmen(art, f, farbe, m, hoehe, v as u8, u, h) else { continue };
-                for k in 0..3 {
-                    s[k] += lin(t.0[k]);
+                let Some(t) = umrahmt(art, f, farbe, m, hoehe, u, h) else { continue };
+                deckt += 1.0;
+                match t {
+                    Teil::Stein(c) => { let c = auf(c); for i in 0..4 { s[i] += c[i]; } }
+                    Teil::Laden(l, x, y) => { let c = fenster_.an([l.0 as usize, l.1 as usize, rahmen::TEILE], x, y, [0.03, 0.02]); for i in 0..4 { s[i] += c[i]; } }
+                    // (it lies back in the wall: its lintel throws a shade on it, its sides a lesser one)
+                    Teil::Scheibe(x, y, schatten) => {
+                        let mut c = fenster_.an(zelle, x, y, halb);
+                        let offen = 1.0 - c[3];
+                        if v < 8 {
+                            let t = tuch.an([v, 0, 8], x, y, [halb[0] * 0.5, halb[1] * 0.5]);
+                            for i in 0..4 {
+                                c[i] += 0.84 * t[i] * offen;
+                            }
+                            hell += offen * (1.0 - 0.6 * t[3]);
+                        } else {
+                            hell += offen;
+                        }
+                        for i in 0..3 {
+                            s[i] += c[i] * schatten;
+                        }
+                        s[3] += c[3];
+                    }
                 }
-                (s[3], s[4], s[5]) = (s[3] + t.1, s[4] + t.2, s[5] + 1.0);
             }
-            let z = 1.0 / (Q * Q) as f64;
-            (([s[0] * z, s[1] * z, s[2] * z], s[3] * z, s[4] * z), s[5] * z)
+            let z = 1.0 / (Q * Q) as f32;
+            (s.map(|v| v * z), hell * z, deckt * z)
         }).collect();
         let (holz, breit) = (balkenfarbe(farbe), m.feld as f64);
         for y in 0..HOCH {
             for x in 0..N {
                 let feld = (x / 32) as u32;
-                let v = (wurf(feld as i64, r as i64, 330 + atlas as u64) * 5.3) as usize;
-                let (t, deckt) = bild[(if v > 3 { 0 } else { v }) * 32 * HOCH + y * 32 + x % 32];
+                let b = bucht(Reihe(atlas, r), feld);
+                let (t, hell, deckt) = bild[b.tuch.unwrap_or(8) as usize * 32 * HOCH + y * 32 + x % 32];
                 let mut w = wand.map(|c| c * (1.0 + 0.05 * (wurf((x / 5) as i64, (y / 6) as i64, 331 + r as u64) - 0.5)));
                 let h = 1.0 - (y as f64 + 0.5) / HOCH as f64;
                 match f {
@@ -629,14 +853,6 @@ fn geschosse(atlas: u8) -> Stoffbild {
                         }
                     }
                     Fassade::Beton | Fassade::Glas if y == HOCH - 1 => w = w.map(|c| c * 0.88),
-                    // (a cornice between two storeys)
-                    Fassade::Putz | Fassade::Sandstein | Fassade::Backstein | Fassade::Klinker if art == Art::Hoch => {
-                        if y == 0 {
-                            w = core::array::from_fn(|k| 0.55 * w[k] + 0.45 * [0.80, 0.77, 0.70][k]);
-                        } else if y == 1 {
-                            w = w.map(|c| c * 0.86);
-                        }
-                    }
                     _ => {}
                 }
                 // (the shade under a sill that stands out, and beside what stands out at an old window)
@@ -646,19 +862,26 @@ fn geschosse(atlas: u8) -> Stoffbild {
                         w = w.map(|c| c * 0.84);
                     }
                 }
-                let c = core::array::from_fn(|k| sqrt(lin(w[k]) * (1.0 - deckt) + t.0[k]));
-                // (a third of the flats have their light on)
-                let an = if wurf(feld as i64, r as i64, 340 + atlas as u64) < 0.42 { 1.0 } else { 0.0 };
-                a.setzen(x, r as usize * HOCH + y, (c, 0.9 * (1.0 - deckt) + t.1, t.2.max(if deckt > 0.8 { 0.7 * (1.0 - t.1) } else { 0.0 })), an);
+                let w = auf(w);
+                a.setzen(x, r as usize * HOCH + y, core::array::from_fn(|k| w[k] * (1.0 - deckt) + t[k]), if b.an { LAMPE.map(|v| v * hell) } else { [0.0; 3] });
             }
         }
     }
     a.fertig()
 }
 
+/// what a place of a bay's picture is, where it is not the wall
+enum Teil {
+    /// a surround, a sill: its colour (sRGB)
+    Stein([f64; 3]),
+    /// a shutter, where in it
+    Laden(rahmen::Zelle, f32, f32),
+    /// the window itself: where in it, how much of the light its reveal leaves it
+    Scheibe(f32, f32, f32),
+}
+
 /// a place of a bay's picture: the window, its frame of stone, its sill, its shutters (None: the wall)
-#[allow(clippy::too_many_arguments)]
-fn rahmen(art: Art, f: Fassade, farbe: u8, m: fenster::Masse, hoehe: f64, v: u8, u: f64, h: f64) -> Option<Texel> {
+fn umrahmt(art: Art, f: Fassade, farbe: u8, m: fenster::Masse, hoehe: f64, u: f64, h: f64) -> Option<Teil> {
     let (halb, unten, oben, breit) = (m.halb as f64, m.unten as f64, m.oben as f64, m.feld as f64);
     let d = (u - 0.5).abs();
     if halb <= 0.0 {
@@ -675,27 +898,25 @@ fn rahmen(art: Art, f: Fassade, farbe: u8, m: fenster::Masse, hoehe: f64, v: u8,
         _ => d < halb && h < oben,
     };
     if drin && h > unten {
-        // (it lies back in the wall: its lintel throws a shade on it, its sides a lesser one)
-        let t = fenster::malen(art, v, (u - 0.5) / (2.0 * halb) + 0.5, (h - unten) / (oben - unten));
         let tief = match art { Art::Hoch | Art::Loggia => 0.52, Art::Klein | Art::Stall => 0.45, Art::Blech | Art::Glas => 0.0, _ => 0.34 };
         let ab = |m: f64, weit: f64| clamp(1.0 - m / weit, 0.0, 1.0);
         let s = (1.0 - tief * ab((oben - h) * hoehe, 0.42)) * (1.0 - 0.5 * tief * ab((halb - d) * breit, 0.16));
-        return Some((t.0.map(|c| c * s), t.1, t.2));
+        return Some(Teil::Scheibe(((u - 0.5) / (2.0 * halb) + 0.5) as f32, ((h - unten) / (oben - unten)) as f32, (s * s) as f32));
     }
     let (rx, ry) = ((d - halb) * breit, if h > oben { (h - oben) * hoehe } else { (unten - h) * hoehe });
-    let hell: Texel = ([0.80, 0.78, 0.71], 0.85, 0.0);
+    let hell = Teil::Stein([0.80, 0.78, 0.71]);
     match (art, f) {
         (Art::Hoch, Fassade::Putz | Fassade::Backstein | Fassade::Klinker | Fassade::Sandstein) => {
             // (a surround, a small cornice on top)
             if h > unten - 0.03 && rx < 0.13 && ry < if h > oben { 0.24 } else { 0.10 } || (h > oben && ry > 0.14 && ry < 0.27 && rx < 0.24) { Some(hell) } else { None }
         }
-        (Art::Kirche, _) => if h > unten - 0.02 && rx < 0.22 && h < oben + 0.02 && bogen_aussen(d, h, halb + 0.22 / breit, oben + 0.22 / hoehe, (halb * breit + 0.22) / hoehe) { Some(([0.66, 0.62, 0.54], 0.85, 0.0)) } else { None },
-        (Art::Zwei | Art::Modern, _) => if h < unten && ry < 0.09 && rx < 0.06 { Some(([0.62, 0.61, 0.57], 0.8, 0.0)) } else { None },
+        (Art::Kirche, _) => if h > unten - 0.02 && rx < 0.22 && h < oben + 0.02 && bogen_aussen(d, h, halb + 0.22 / breit, oben + 0.22 / hoehe, (halb * breit + 0.22) / hoehe) { Some(Teil::Stein([0.66, 0.62, 0.54])) } else { None },
+        (Art::Zwei | Art::Modern, _) => if h < unten && ry < 0.09 && rx < 0.06 { Some(Teil::Stein([0.62, 0.61, 0.57])) } else { None },
         (Art::Klein, _) => {
             if let Some(l) = laeden(art, f, farbe) && rx > 0.03 && rx < 0.50 && h > unten && h < oben {
-                return Some(fenster::tafel(l as usize, 5, (rx - 0.03) / 0.47, (h - unten) / (oben - unten)));
+                return Some(Teil::Laden(rahmen::laden(l, farbe & 4 == 0), ((rx - 0.03) / 0.47) as f32, ((h - unten) / (oben - unten)) as f32));
             }
-            if f != Fassade::Fachwerk && h < unten && ry < 0.08 && rx < 0.06 { Some(([0.62, 0.60, 0.55], 0.8, 0.0)) } else { None }
+            if f != Fassade::Fachwerk && h < unten && ry < 0.08 && rx < 0.06 { Some(Teil::Stein([0.62, 0.60, 0.55])) } else { None }
         }
         _ => None,
     }

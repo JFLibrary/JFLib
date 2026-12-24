@@ -239,9 +239,9 @@ fn bewuchs(g: &Grund, w: &Wasser, lager: &[&Ort], salz: u32, x: f32, z: f32, sch
     let klein = grad(x / 74.0, z / 74.0, salz ^ 0x398);
     let welle = 0.19 * gross + 0.11 * mittel + 0.055 * klein;
     // ---- they leave the villages room, more of it where it is hard to clear, no more on one side than they needed: no clearing is a circle
+    let nah = s.nah + 330.0 * grad(x / 700.0, z / 700.0, salz ^ 0x3A4) + 150.0 * mittel + 40.0 * klein;
     if s.nah < 899.0 {
         let platz = 430.0 + 1.3 * (s.h - 90.0).clamp(0.0, 300.0);
-        let nah = s.nah + 330.0 * grad(x / 700.0, z / 700.0, salz ^ 0x3A4) + 150.0 * mittel + 40.0 * klein;
         s.wald -= 0.95 * (1.0 - smooth(60.0, platz, nah)) * (1.0 - smooth(0.24, 0.42, s.steil));
     }
     // (towards the edge of men's land more grass, more wood)
@@ -250,7 +250,9 @@ fn bewuchs(g: &Grund, w: &Wasser, lager: &[&Ort], salz: u32, x: f32, z: f32, sch
     s.nass += 0.22 * rand;
     // ---- where nothing grows: walls, the heights above the trees
     let stufe = Hoehenstufe::von(s.h + 70.0 * gross);
-    if s.steil > 0.95 || stufe == Hoehenstufe::Fels && (s.steil > 0.38 || s.h > 1620.0 + 120.0 * grad(x / 1100.0, z / 1100.0, salz ^ 0x385)) {
+    // (on level ground turf goes higher up: a plateau is no plain of stone, scree lies in tongues on it)
+    let kahl = 1620.0 + 120.0 * grad(x / 1100.0, z / 1100.0, salz ^ 0x385) + 1500.0 * (0.26 - s.steil).max(0.0) + 220.0 * mittel + 90.0 * klein;
+    if s.steil > 0.95 || stufe == Hoehenstufe::Fels && (s.steil > 0.38 + 0.10 * mittel || s.h > kahl) {
         return Decke::Fels as u8;
     }
     let baum = |mehr: f32| {
@@ -261,7 +263,8 @@ fn bewuchs(g: &Grund, w: &Wasser, lager: &[&Ort], salz: u32, x: f32, z: f32, sch
         return if s.wald + 2.2 * welle > 0.50 { baum(0.2) as u8 } else if s.steil > 0.62 + 0.2 * klein { Decke::Fels as u8 } else { Decke::Wiese as u8 | NATUR };
     }
     // ---- the bogs: birches and pines on what is drier, meadows round them
-    let moor = s.moor + 0.5 * welle;
+    // (round a place they are drained, farther out here than there: a town in a bog had an oval of grass about it as if cut out with a knife)
+    let moor = s.moor + 0.5 * welle - if s.nah < 899.0 { 1.5 * (1.0 - smooth(60.0, 720.0, nah)) } else { 0.0 };
     if moor > 0.40 && s.nah > 50.0 {
         let trocken = 0.55 * grad(x / 330.0, z / 330.0, salz ^ 0x39A) + 0.35 * klein;
         return if moor < 0.50 { Decke::Wiese as u8 | NATUR } else if trocken > 0.30 { if mittel > 0.0 { Decke::Laubwald as u8 } else { Decke::Nadelwald as u8 } } else { Decke::Moor as u8 | NATUR };
@@ -306,7 +309,7 @@ fn bewuchs(g: &Grund, w: &Wasser, lager: &[&Ort], salz: u32, x: f32, z: f32, sch
             return if grad(x / 260.0, z / 260.0, salz ^ 0x3A1) + 0.3 * klein > 0.16 { Decke::Laubwald as u8 } else { Decke::Wiese as u8 | NATUR };
         }
     }
-    if s.heide > 0.42 && s.nah > 240.0 && grad(x / 3300.0, z / 3300.0, salz ^ 0x38A) + 0.5 * welle > 0.22 {
+    if s.heide > 0.42 && s.nah > 90.0 && nah > 260.0 && grad(x / 3300.0, z / 3300.0, salz ^ 0x38A) + 0.5 * welle > 0.22 {
         return Decke::Heide as u8 | NATUR;
     }
     if wein {
@@ -759,6 +762,10 @@ impl Fluren {
         }
         let boden = l.boden(m.0, m.1);
         let h = f.spline(m.0, m.1);
+        // (above the last farms the cattle go where they like: some fenced alps, above those open turf without a field's edge)
+        if h > 1300.0 || h > 1050.0 && r.chance(0.45) {
+            return out;
+        }
         let gut = boden.guete;
         let quer = (-lang.1, lang.0);
         let eins = if da[2] > 0.5 * alle {
@@ -774,7 +781,7 @@ impl Fluren {
             } else if da[1] > da[0] || r.next_f32() < 0.09 + 0.0011 * (h - 130.0).clamp(0.0, 640.0) + 0.16 * (0.5 - gut).max(0.0) + 0.8 * (boden.naesse - 0.45).max(0.0) {
                 // (orchards by the villages)
                 let dorf = weit(m, g.mitte) < 620.0;
-                Some((match r.next_f32() { v if v < 0.40 => Frucht::Wiese, v if v < 0.72 => Frucht::Weide, v if v < if dorf { 0.80 } else { 0.95 } => Frucht::Heu, _ => Frucht::Obstwiese }, lang))
+                Some((if h > 1050.0 { Frucht::Weide } else { match r.next_f32() { v if v < 0.40 => Frucht::Wiese, v if v < 0.72 => Frucht::Weide, v if v < if dorf { 0.80 } else { 0.95 } || h > 640.0 => Frucht::Heu, _ => Frucht::Obstwiese } }, lang))
             } else {
                 None
             }
@@ -837,7 +844,7 @@ impl Fluren {
                     Decke::Wasser | Decke::Moor | Decke::Ort | Decke::Fels => false,
                     _ if wald => schneise && f.neigung(p.0, p.1, 25.0) < 0.13,
                     _ => f.neigung(p.0, p.1, 25.0) < 0.2,
-                } && !ringe.drin(p) && !w.fluss(p.0, p.1).is_some_and(|q| q[0] < 2.0 && q[2] > 1.2);
+                } && f.spline(p.0, p.1) < 1300.0 && !ringe.drin(p) && !w.fluss(p.0, p.1).is_some_and(|q| q[0] < 2.0 && q[2] > 1.2);
                 if !da || wald != im_wald {
                     if da && !teil.is_empty() {
                         teil.push(p);

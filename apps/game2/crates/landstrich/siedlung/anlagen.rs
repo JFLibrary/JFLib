@@ -1391,6 +1391,8 @@ fn platz_ausstatten(bau: &mut Bau, p: &[P], k: &Kasten, haupt: bool, rathaus: bo
             if becken.iter().all(|q| gut(bau, *q, 5.0)) {
                 // (a sheet of dark water, no pool)
                 bau.grund(richtig(becken.to_vec()), Grund::Teich);
+                // (a kerb of stone round it, low enough to sit on)
+                bau.zaun(super::plan::zu(&richtig(becken.to_vec())), Zaunart::Mauer, 0.45);
                 bau.belegen(super::bau::Kiste { m: ort(-0.31, 0.0), u: k.u, a: 0.21 * hl, b: 0.16 * hb, reihe: 0 });
                 for s in [-1.0f32, 1.0] {
                     for i in 0..3 {
@@ -1455,18 +1457,45 @@ fn platz_ausstatten(bau: &mut Bau, p: &[P], k: &Kasten, haupt: bool, rathaus: bo
             if e.iter().all(|q| gut(bau, *q, 3.0)) && !bau.im_haus(ort(-0.4, 0.0), 6.0) {
                 parkplatz(bau, richtig(e.to_vec()), 0.55);
             }
-            if gut(bau, ort(0.42, 0.0), 4.0) {
-                bau.ding(ort(0.42, 0.0), k.u, Dingart::Denkmal);
+            // (the other: a lawn with a monument and benches round it, or on market days a few stalls and tables before the kiosk)
+            let markt = bau.zelle_ja(27, 0.55);
+            if markt {
+                feld(bau, [0.06, 0.80], [-0.52, 0.52], Grund::Platten);
+                let n = ((0.62 * hl / 3.6) as i32).clamp(2, 9);
+                for i in 0..n {
+                    for (y, s) in [(-0.30f32, -1.0f32), (-0.02, 1.0)] {
+                        let q = ort(0.12 + 0.62 * (i as f32 + 0.5) / n as f32, y);
+                        if gut(bau, q, 5.0) && bau.ja(0.72) {
+                            bau.ding(q, mal(v, s), Dingart::Marktstand);
+                        }
+                    }
+                }
+                for i in 0..4 {
+                    let q = ort(0.30 + 0.13 * i as f32, 0.40);
+                    if gut(bau, q, 3.0) {
+                        bau.ding(q, k.u, if i % 2 == 0 { Dingart::Picknicktisch } else { Dingart::Sonnenschirm });
+                    }
+                }
+            } else {
+                feld(bau, [0.10, 0.76], [-0.50, 0.50], Grund::Rasen);
+                feld(bau, [0.42 - 5.0 / hl, 0.42 + 5.0 / hl], [-5.0 / hb, 5.0 / hb], Grund::Platten);
+                if gut(bau, ort(0.42, 0.0), 4.0) {
+                    let m = ort(0.42, 0.0);
+                    bau.ding(m, k.u, if bau.zelle_ja(28, 0.7) { Dingart::Denkmal } else { Dingart::Brunnen });
+                    for d in [k.u, mal(k.u, -1.0), v, mal(v, -1.0)] {
+                        bau.ding(hin(m, d, 4.2), mal(d, -1.0), Dingart::Bank);
+                    }
+                }
             }
-            for (x, y, a) in [(0.8f32, -0.7f32, Dingart::Haltestelle), (0.8, 0.7, Dingart::Kiosk), (0.2, 0.72, Dingart::Litfasssaeule), (0.25, -0.75, Dingart::Fahrraeder)] {
+            for (x, y, a) in [(0.8f32, -0.7f32, Dingart::Haltestelle), (0.8, 0.7, Dingart::Kiosk), (0.2, 0.72, Dingart::Litfasssaeule), (0.25, -0.75, Dingart::Fahrraeder), (0.62, 0.74, Dingart::Fahrraeder), (0.70, 0.62, Dingart::Muelleimer), (0.12, -0.66, Dingart::Telefonzelle)] {
                 if gut(bau, ort(x, y), 2.5) {
                     bau.ding(ort(x, y), mal(v, if y > 0.0 { -1.0 } else { 1.0 }), a);
                 }
             }
             for i in -2i32..=2 {
-                for s in [-0.55f32, 0.55] {
+                for s in [-0.60f32, 0.60] {
                     let q = ort(0.42 + 0.16 * i as f32, s);
-                    if gut(bau, q, 3.0) && i != 0 {
+                    if gut(bau, q, 3.0) {
                         let z = bau.z(7.0, 11.0);
                         bau.baum(q, z, Baumart::Ahorn);
                     }

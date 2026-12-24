@@ -293,34 +293,44 @@ pub fn bauwerke(l: &Landstrich) -> Befund {
     b.km = lang / 1000.0;
     b.kanten = zu_steil as u32;
     b.dazu("Bahn steiler als 3 %", 0, steil);
-    // ---- viaducts: over valleys, from slope to slope.  A way that runs high over the land for longer than a valley is broad is none
-    let (mut bahn, mut strasse) = (Vec::new(), Vec::new());
-    for s in l.netz.strassen.iter().filter(|s| !s.rampe) {
-        let (mut lauf, mut hoch) = (0.0f32, 0.0f32);
-        for i in 0..s.punkte.len() {
-            let p = s.punkte[i];
-            let d = s.y[i] - l.offen(p.0, p.1);
-            // (beyond the region's edge they go straight on, whatever lies there)
-            if d > 5.0 && i + 1 < s.punkte.len() && p.1.abs() < crate::Z1 {
-                (lauf, hoch) = (lauf + weit(p, s.punkte[i + 1]), hoch.max(d));
-                continue;
-            }
-            if lauf > if s.klasse == Klasse::Bahn { 1500.0 } else { 1000.0 } && hoch > 9.0 {
-                if s.klasse == Klasse::Bahn { bahn.push((p, lauf)) } else { strasse.push((p, lauf)) }
-            }
-            (lauf, hoch) = (0.0, 0.0);
-        }
-    }
-    for br in l.netz.bruecken.iter().filter(|b| b.lang() > 1000.0) {
-        let (p, y) = br.linie[br.linie.len() / 2];
-        // (over a lake, a great river they are as long as it is broad)
-        if y - l.offen(p.0, p.1) > 9.0 && !l.wasser.nass(p.0, p.1, 0.0) && p.1.abs() < crate::Z1 {
-            if br.klasse == Klasse::Bahn { bahn.push((p, br.lang())) } else { strasse.push((p, br.lang())) }
-        }
-    }
+    // ---- viaducts: over valleys, from slope to slope
+    let (bahn, strasse): (Vec<Fund>, Vec<Fund>) = viadukte(&l.netz, &|p| l.offen(p.0, p.1), &l.wasser).into_iter().partition(|f| f.0 == Klasse::Bahn);
+    let [bahn, strasse] = [bahn, strasse].map(|v| v.into_iter().map(|f| (f.1, f.2)).collect());
     b.dazu("Bahnviadukte ohne Tal", 0, bahn);
     b.dazu("Straßenviadukte ohne Tal", 0, strasse);
     b
+}
+
+/// what a way is, where on it something was found, how long that is (m)
+pub(crate) type Fund = (Klasse, P, f32);
+
+/// viaducts that go over no valley: a way that runs high over the land for longer than a valley is broad (`offen`: the ground without men's works)
+pub(crate) fn viadukte(netz: &crate::netz::Netz, offen: &dyn Fn(P) -> f32, wasser: &crate::wasser::Wasser) -> Vec<Fund> {
+    let mut v = Vec::new();
+    for s in netz.strassen.iter().filter(|s| !s.rampe) {
+        let (mut lauf, mut hoch, mut ab) = (0.0f32, 0.0f32, 0);
+        for i in 0..s.punkte.len() {
+            let p = s.punkte[i];
+            let d = s.y[i] - offen(p);
+            // (beyond the region's edge they go straight on, whatever lies there)
+            if d > 5.0 && i + 1 < s.punkte.len() && p.1.abs() < crate::Z1 {
+                (lauf, hoch) = (lauf + abstand(p, s.punkte[i + 1]), hoch.max(d));
+                continue;
+            }
+            if lauf > if s.klasse == Klasse::Bahn { 1500.0 } else { 1000.0 } && hoch > 9.0 {
+                v.push((s.klasse, s.punkte[(ab + i) / 2], lauf));
+            }
+            (lauf, hoch, ab) = (0.0, 0.0, i + 1);
+        }
+    }
+    for br in netz.bruecken.iter().filter(|b| b.lang() > 1000.0) {
+        let (p, y) = br.linie[br.linie.len() / 2];
+        // (over a lake, a great river they are as long as it is broad)
+        if y - offen(p) > 9.0 && !wasser.nass(p.0, p.1, 0.0) && p.1.abs() < crate::Z1 {
+            v.push((br.klasse, p, br.lang()));
+        }
+    }
+    v
 }
 
 /// does the ground come up through a road?  As it is drawn and driven on: triangles between its heights at every metre.  Each `je` m along every road, seven
@@ -383,7 +393,14 @@ pub fn im_weg(l: &Landstrich, werk: &Werk) -> Befund {
     let teile: Vec<Funde> = werk.alle(l.orte.len(), &|n| {
         let o = &l.orte[n];
         let mut f: Funde = Default::default();
-        // ---- houses
+        // ---- houses (and a platform's roof over a street)
+        for h in o.bestand.haeuser.iter().filter(|h| h.art == Hausart::Bahnsteigdach) {
+            for t in o.bestand.teile(h) {
+                if let Some(p) = (-20..=20).map(|i| plus((o.x, o.z), t.ecke(i as f32 / 20.0, 0.0))).find(|p| w.an(p.0, p.1).is_some_and(|s| s.was == Streifen::Fahrbahn)) {
+                    f[0].push((p, t.ab));
+                }
+            }
+        }
         for t in o.bestand.haeuser.iter().flat_map(|h| o.bestand.teile(h)).filter(|t| t.ab < 0.1) {
             if let Some((wo, tief, fahrbahn)) = super::raeumen::im_weg(w, (o.x, o.z), t) {
                 f[if fahrbahn { 0 } else { 1 }].push((wo, tief));
@@ -434,6 +451,8 @@ pub fn im_weg(l: &Landstrich, werk: &Werk) -> Befund {
     b.dazu("Bäume der Orte im Weg", 0, baum);
     b.dazu("Mauern und Zäune im Weg", 0, zaun);
     b.dazu("Dinge auf der Fahrbahn", 0, ding);
+    let kl = super::huelle::Kloetze::neu(l);
+    b.dazu("Ecken, um die kein großes Fahrzeug kommt", 0, super::huelle::engen(l, &kl, werk).into_iter().map(|e| (e.p, e.was.len() as f32)).collect());
     // ---- the woods' and the rows' trees: squares of 100 m round every junction and along the roads
     let nahe: Vec<Vec<(P, f32)>> = werk.alle(w.kanten.len().div_ceil(64), &|t| {
         let mut v = Vec::new();

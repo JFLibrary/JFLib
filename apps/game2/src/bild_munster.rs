@@ -512,6 +512,11 @@ fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads:
     Ok(())
 }
 
+/// (the region) how much the windows of its places shine at a time of day
+pub fn fensterlicht(zeit: crate::luft::Tageszeit) -> f32 {
+    match zeit { crate::luft::Tageszeit::Daemmerung => 0.055, crate::luft::Tageszeit::Nacht => 0.085, crate::luft::Tageszeit::Abend => 0.10, _ => 0.0 }
+}
+
 impl Teile {
     pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt, g: &Arc<Gelaende>, q: &Quality) -> Result<Teile, String> {
         let t0 = plat::time_us();
@@ -783,7 +788,7 @@ impl Teile {
     /// (the region) the windows of its places by the time of day
     pub fn abend(&mut self, r: &mut Renderer, zeit: crate::luft::Tageszeit) -> gpu::Result<()> {
         match &mut self.land {
-            Some((t, _)) => t.abend(r, match zeit { crate::luft::Tageszeit::Daemmerung => 0.34, crate::luft::Tageszeit::Nacht => 0.10, crate::luft::Tageszeit::Abend => 0.10, _ => 0.0 }),
+            Some((t, _)) => t.abend(r, fensterlicht(zeit)),
             None => Ok(()),
         }
     }

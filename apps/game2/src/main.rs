@@ -251,6 +251,7 @@ mod t_baeume;
 mod t_baumfilm;
 mod t_laden;
 mod t_landstrich;
+mod t_hausbild;
 mod t_malen;
 mod t_rundgang;
 mod t_spectator;
@@ -258,6 +259,7 @@ mod t_strassen;
 mod t_wege_bilder;
 mod t_land_boden;
 mod t_land_haus;
+mod t_land_schliff;
 mod t_land_waende;
 mod t_munster;
 mod t_kaserne;
@@ -541,6 +543,9 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--malen") {
         return t_malen::lauf(&dir);
+    }
+    if let Some(dir) = arg("--hausbild") {
+        return t_hausbild::lauf(&dir);
     }
     if let Some(dir) = arg("--bodenkarte") {
         return bild_land::karte::probe::lauf(&dir);

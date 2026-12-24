@@ -89,6 +89,7 @@ pub mod impostor;
 pub mod ktx2;
 mod look;
 pub mod math;
+mod patience;
 pub mod particles;
 mod plants;
 mod far_shadow;
@@ -117,8 +118,9 @@ pub use shadow::{CASCADES_MAX, Cascade, Shadows};
 pub use far_shadow::{FarShadowStats, FarShadows};
 pub use plants::{PLANT_KINDS_MAX, PLANT_LEVELS_MAX, PLANT_PARTS_MAX, PlantBed, PlantKind, PlantLanes, PlantLevel, PlantMask, PlantRows, PlantStats, PLANT_BED_CORNERS_MAX};
 pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
-pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
+pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows, Weather};
 pub use post::{Antialias, Outline};
+pub use patience::Patience;
 pub use quality::{GpuClass, Quality};
 pub use ground_map::{GROUND_HIGH, GROUND_KINDS, GROUND_LEVELS_MAX, GROUND_MATERIALS, GROUND_TILE, GROUND_TILES_A_FRAME, GROUND_TILES_MAX, GroundCrowns, GroundMap, GroundMaterial, GroundTexels, GroundTile, ground_blocks};
 pub use smoke::{Emission, Gusts, Puff, SmokeDetail, Stir};
@@ -611,6 +613,10 @@ const FLAG_DOUBLE: u32 = 2;
 const FLAG_TOON: u32 = 4;
 /// (GAME2, the region's woods) MaterialDesc::leaves (look.wgsl LEAVES), its values' word
 const FLAG_LEAVES: u32 = 16;
+/// (GAME2, the region's houses) MaterialDesc::rooms (look.wgsl ROOMS); the first row of a family (Renderer::add_material_family, look.wgsl FAMILY)
+const FLAG_ROOMS: u32 = 32;
+const FLAG_FAMILY: u32 = 64;
+const FLAG_STOREYS: u32 = 128;
 const LEAVES_WORD: usize = 19;
 const TOON_WORD: usize = 18;
 
@@ -820,16 +826,64 @@ pub struct MaterialDesc {
     pub detail: Option<look::Detail>,
     /// (GAME2, the region's woods) leaves on cards (None: a surface like any other).  Not together with `toon` (Invalid)
     pub leaves: Option<Leaves>,
+    /// (GAME2, the region's houses) windows with rooms behind their panes (None: a surface like any other).  Opaque alone, not together with `toon`,
+    /// `leaves` or `detail` (Invalid)
+    pub rooms: Option<Rooms>,
+}
+
+/// (GAME2, the region's houses) windows on upright faces, and the rooms one sees through them without a triangle of theirs (docs/RENDER3D.md "Fenster mit
+/// Räumen"; look.wgsl `room_seen`, drawn by scenes with a sky light).  The material's base texture is a sheet of `cells` windows, each a cell: the frame
+/// with its bars, premultiplied by its alpha, which says how solid it is (0: a pane); its normal map gives the frame its edges.  `inside` is a sheet of
+/// 8 x 8 tiles, premultiplied: what hangs behind a pane (row 0), walls of dwellings (1) and of other rooms (2), what stands in dwellings (3) and in others
+/// (6), walls of shops (4) and their windows' goods (5).
+///
+/// What a window is, its corners say: the whole parts of their uv plus 1 its breadth and height in sixteenths of a metre, the length of their normals less 1
+/// its number (`Rooms::code`).  The emission is what a lamp in a room gives
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rooms {
+    pub inside: TextureRef,
+    /// 1 ..= 64 cells across and down
+    pub cells: [u32; 2],
+    /// no single windows but a picture of whole storeys for the distance: opaque, its panes (alpha 0) dark and with the sky in them, no rooms; its normals
+    /// and uv say nothing.  Else the material is of the MASK class (nothing of it is dropped: its lists are apart from the walls', whose shader stays small)
+    pub storeys: bool,
+    /// what the years leave on the walls of a storey's picture (as Detail::weather)
+    pub weather: Option<Weather>,
+}
+
+impl Rooms {
+    /// the length of the normals of a window: its seed (what hangs and stands there, how large the room is), the kind of room (0 a dwelling; 1 ..= 5 others,
+    /// their tiles are column `kind` of rows 2 and 6: a kitchen, stairs, an office, a classroom, 5 a large hall; 6 ..= 11 shops, columns 0 ..= 5 of rows 4 and
+    /// 5; 14 a church, 15 an empty room: columns 6 and 7 of rows 2 and 6), whether a lamp is on, which tile of row 0 hangs behind the pane
+    pub fn code(seed: u8, kind: u8, lamp: bool, cloth: Option<u8>) -> f32 {
+        (seed as u32 | (kind as u32 & 15) << 8 | (lamp as u32) << 12 | 1 << 13 | cloth.map_or(1 << 17, |c| (c as u32 & 7) << 14)) as f32 + 1.0
+    }
+
+    /// the whole part of uv for a length in metres (up to 4)
+    pub fn metres(m: f32) -> f32 {
+        ((m * 16.0 + 0.5) as i32 - 1).clamp(0, 63) as f32
+    }
+}
+
+/// (GAME2, the region's houses) how long the normals of a mesh are for the k-th material of a family (Renderer::add_material_family; k up to 30)
+pub fn family_normal(k: u32) -> f32 {
+    f32::from_bits((127 + 2 * k.min(30)) << 23)
 }
 
 impl MaterialDesc {
     pub const fn new(material: Material) -> MaterialDesc {
-        MaterialDesc { material, blend: false, double_sided: false, toon: None, detail: None, leaves: None }
+        MaterialDesc { material, blend: false, double_sided: false, toon: None, detail: None, leaves: None, rooms: None }
     }
 
     /// the lists and pipelines its instances take: Blend when blended, else the Material's
     pub const fn alpha_class(&self) -> AlphaClass {
-        if self.blend { AlphaClass::Blend } else { self.material.alpha_class() }
+        if self.blend {
+            AlphaClass::Blend
+        } else if matches!(self.rooms, Some(Rooms { storeys: false, .. })) {
+            AlphaClass::Mask
+        } else {
+            self.material.alpha_class()
+        }
     }
 
     /// the 80 bytes of draw.wgsl's Material
@@ -841,6 +895,7 @@ impl MaterialDesc {
             Some(_) if self.blend => return Err(GpuError::Invalid("MaterialDesc: a blended material has no alpha_cutoff (glTF: alphaCutoff is MASK's)")),
             Some(v) if v.is_finite() && v >= 0.0 => v,
             Some(_) => return Err(GpuError::Invalid("Material: alpha_cutoff must be finite and not negative")),
+            None if matches!(self.rooms, Some(Rooms { storeys: false, .. })) => 0.0,
             None => -1.0,
         };
         let toon = match &self.toon {
@@ -852,8 +907,16 @@ impl MaterialDesc {
             Some(l) => l.word()?,
             None => 0,
         };
+        if let Some(k) = &self.rooms {
+            if self.toon.is_some() || self.leaves.is_some() || self.detail.is_some() || self.blend || m.alpha_cutoff.is_some() || self.double_sided {
+                return Err(GpuError::Invalid("MaterialDesc: rooms are opaque, single-sided and without another look or detail textures"));
+            }
+            if k.cells.iter().any(|c| !(1..=64).contains(c)) {
+                return Err(GpuError::Invalid("Rooms: 1 ..= 64 cells across and down"));
+            }
+        }
         let flags = if self.blend { FLAG_BLEND } else { 0 } | if self.double_sided { FLAG_DOUBLE } else { 0 } | if self.toon.is_some() { FLAG_TOON } else { 0 }
-            | if self.detail.is_some() { look::FLAG_DETAIL } else { 0 } | if self.leaves.is_some() { FLAG_LEAVES } else { 0 };
+            | if self.detail.is_some() { look::FLAG_DETAIL } else { 0 } | if self.leaves.is_some() { FLAG_LEAVES } else { 0 } | match &self.rooms { Some(k) => if k.storeys { FLAG_STOREYS } else { FLAG_ROOMS }, None => 0 };
         // (GAME2 wave 2b) the detail's values and textures (look.rs keeps its row)
         if let Some(d) = &self.detail {
             d.words(t)?;
@@ -861,6 +924,11 @@ impl MaterialDesc {
         Ok([b(c[0]), b(c[1]), b(c[2]), b(c[3]), b(e[0]), b(e[1]), b(e[2]), b(m.metallic), b(m.roughness), b(m.normal_scale),
             b(m.occlusion_strength), b(cutoff), t.word(&m.base_color_texture)?, t.word(&m.metallic_roughness_texture)?,
             t.word(&m.normal_texture)?, t.word(&m.occlusion_texture)?, t.word(&m.emissive_texture)?, flags, toon, leaves])
+    }
+
+    /// its row in the detail table (look.rs): of a material with rooms their sheet and its cells
+    fn second_row(&self) -> Option<look::Detail> {
+        self.rooms.map(|k| look::Detail { albedo: Some(k.inside), strength: k.cells[1] as f32 / 64.0, fade: [0.0, 0.001], weather: k.weather, ..look::Detail::new(k.cells[0] as f32) }).or(self.detail)
     }
 
     /// the textures it names (u32::MAX: none), for their counts of users
@@ -901,6 +969,8 @@ enum PoolOf {
 /// the pipelines of one colour format, the mesh pools and the material table of one device
 pub struct Renderer {
     pub(crate) dev: Device,
+    /// how long it waits for the GPU where it has to
+    pub(crate) patience: Patience,
     pub(crate) desc: RendererDesc,
     /// level Voll: one multi-draw for all lists; else one indirect draw per list
     pub(crate) multi: bool,
@@ -1268,6 +1338,7 @@ impl Renderer {
             plants: None,
             fenced: Vec::new(),
             stamp: None,
+            patience: Patience::default(),
             records: Cell::new(0),
             uploads: 0,
             removals: 0,
@@ -1737,7 +1808,7 @@ impl Renderer {
     fn reclaim(&mut self, wait: bool) -> Result<()> {
         if wait {
             if let Some(&(id, _)) = self.fenced.last() {
-                if !self.dev.wait(id, 10_000_000_000)? {
+                if !self.patience.wait(&self.dev, id)? {
                     return Err(GpuError::Timeout);
                 }
             }
@@ -1875,18 +1946,24 @@ impl Renderer {
     pub fn trim_to(&mut self, vertices: u32, indices16: u32, indices32: u32) -> Result<u64> {
         let dev = self.dev.clone();
         // (what loading left behind first)
-        let _ = dev.wait_idle();
-        let mut freed = self.textures.trim(&dev)?;
+        self.patience.settle(&dev)?;
+        let mut freed = self.textures.trim(&dev, self.patience)?;
         for (p, least) in [(&mut self.vertices, vertices), (&mut self.indices16, indices16), (&mut self.indices32, indices32)] {
             let b = p.trim(&dev, least)?;
             if b > 0 {
                 freed += b;
                 // (the pools are bound: scenes make their groups again)
                 self.bindings_gen += 1;
-                texture::Textures::settle(&dev)?;
+                self.patience.settle(&dev)?;
             }
         }
         Ok(freed)
+    }
+
+    /// (GAME2, the region) how long it waits for the GPU when it has to: before it hands out again what the GPU may still read (add_mesh, add_mesh_level), while
+    /// it trims.  A scene waits for its frames' slots as its renderer did when the scene was made
+    pub fn set_patience(&mut self, p: Patience) {
+        self.patience = p;
     }
 
     /// a mesh of so many vertices and 16-bit or 32-bit indices finds room as the pools are now: add_mesh grows none of them (a pool
@@ -2134,9 +2211,39 @@ impl Renderer {
             self.material_tex[i] = tex;
         }
         self.mark_material(i as u32);
-        look::set_detail(self, i, d.detail.as_ref())?;
+        look::set_detail(self, i, d.second_row().as_ref())?;
         self.counts.reg.lock().set(Kind::Material, i, id);
         Ok(MaterialId(id))
+    }
+
+    /// (GAME2, the region's houses) materials that one mesh may mix, so that a whole block of a town is one draw instead of one for plaster, one for bricks,
+    /// one for tiles: rows of the table one after the other, their ids.  An instance takes the first; which of them a triangle is of, the length of
+    /// its corners' normals says (`family_normal(k)` for the k-th; a smooth surface's may shorten between its corners to a third).  2 ..= 31 opaque,
+    /// single-sided materials without the cartoon look (Invalid otherwise); only scenes with look.wgsl's pipelines tell them apart
+    pub fn add_material_family(&mut self, all: &[MaterialDesc]) -> Result<Vec<MaterialId>> {
+        if !(2..=31).contains(&all.len()) || all.iter().any(|d| d.alpha_class() != AlphaClass::Opaque || d.double_sided || d.toon.is_some()) {
+            return Err(GpuError::Invalid("add_material_family: 2 ..= 31 opaque, single-sided materials without the cartoon look"));
+        }
+        // (places in a row: those that removed materials left between others are given back)
+        let mut ids: Vec<MaterialId> = Vec::new();
+        let mut spare = Vec::new();
+        while ids.len() < all.len() {
+            let id = self.add_material_desc(&all[ids.len()])?;
+            if let (Some(l), Some(i)) = (ids.last().and_then(|l| self.material_ids.get(l.0)), self.material_ids.get(id.0)) && i != l + 1 {
+                spare.append(&mut ids);
+                spare.push(id);
+                continue;
+            }
+            ids.push(id);
+        }
+        for id in spare {
+            self.remove_material(id)?;
+        }
+        if let Some(i) = self.material_ids.get(ids[0].0) {
+            self.materials[i][FLAGS_WORD] |= FLAG_FAMILY;
+            self.mark_material(i as u32);
+        }
+        Ok(ids)
     }
 
     /// a row of the table; the next frame shows it.  A new alpha class moves the material's instances to the lists of
@@ -2149,16 +2256,21 @@ impl Renderer {
         let unit = |k: u32| ((w >> k) & 255) as f32 / 255.0;
         let toon = (flags & FLAG_TOON != 0).then(|| Toon { bands: w & 255, softness: unit(8), rim: unit(16), rim_width: unit(24) });
         let detail = look::detail_of(self, i);
-        self.set_material_desc(id, &MaterialDesc { material: *m, blend: flags & FLAG_BLEND != 0, double_sided: flags & FLAG_DOUBLE != 0, toon, detail, leaves: (flags & FLAG_LEAVES != 0).then(|| Leaves::of_word(self.materials[i][LEAVES_WORD])) })
+        // (rooms keep theirs in the same place)
+        let rooms = detail.filter(|_| flags & (FLAG_ROOMS | FLAG_STOREYS) != 0).and_then(|d| Some(Rooms { inside: d.albedo?, cells: [d.scale as u32, (d.strength * 64.0) as u32], storeys: flags & FLAG_STOREYS != 0, weather: d.weather }));
+        let detail = detail.filter(|_| rooms.is_none());
+        self.set_material_desc(id, &MaterialDesc { material: *m, blend: flags & FLAG_BLEND != 0, double_sided: flags & FLAG_DOUBLE != 0, toon, detail, leaves: (flags & FLAG_LEAVES != 0).then(|| Leaves::of_word(self.materials[i][LEAVES_WORD])), rooms })
     }
 
     /// (G7f) a row of the table with glTF's BLEND and doubleSided; the next frame shows it.  A new alpha class or side
     /// moves the material's instances to their new lists with their scenes' next prepare
     pub fn set_material_desc(&mut self, id: MaterialId, d: &MaterialDesc) -> Result<()> {
         let Some(i) = self.material_ids.get(id.0) else { return Err(GpuError::Invalid("set_material: no such material")) };
-        let words = d.words(&self.textures)?;
+        let mut words = d.words(&self.textures)?;
         self.pipelines_for(d)?;
         let row = &mut self.materials[i];
+        // (the first of a family stays that)
+        words[FLAGS_WORD] |= row[FLAGS_WORD] & FLAG_FAMILY;
         if Kindof::of_words(row) != Kindof::of_words(&words) {
             self.class_gen = self.class_gen.wrapping_add(1);
         }
@@ -2168,7 +2280,7 @@ impl Renderer {
         self.textures.use_all(&tex, true);
         self.material_tex[i] = tex;
         self.mark_material(i as u32);
-        look::set_detail(self, i, d.detail.as_ref())
+        look::set_detail(self, i, d.second_row().as_ref())
     }
 
     /// (G7f) a material goes: its id is invalid from now on, its textures lose a user, its place gets the next material

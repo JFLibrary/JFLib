@@ -1,5 +1,5 @@
 // bild_land/vorwald -- the edge of the woods about an airfield's clearing.  The training area's own map lets its trees begin along a square; from the air
-// that is a clearing punched out of the wood.  Here the edge gets bays and tongues (`versatz`, which the land's map asks too: karte/malen.rs), and before
+// that is a clearing punched out of the wood.  In a region the edge has bays and tongues (game2_core lichtung.rs: the trees and the land's map), and before
 // the tall trees stand young birches, pines and junipers (the picture alone: they have no body, what a vehicle runs over lies down)
 
 use alloc::collections::BTreeMap;
@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use game2_core::flugplatz;
 use game2_core::munster::{self, Gelaende, PFLANZEN};
-use landstrich::noise::{grad, hash2, smooth, unit};
+use landstrich::noise::{hash2, smooth, unit};
 use physics::{Quat, Vec3};
 use render3d::{Instance, InstanceId, MaterialId, MeshId, Scene, Transform};
 
@@ -16,23 +16,7 @@ const JE: f32 = 6.0;
 /// the squares they are looked for in (m)
 const FELD: f64 = 20.0;
 
-/// where the woods' edge at a place really is: so far aside one has to ask (u, z from the airfield's middle)
-pub fn versatz(u: f32, z: f32) -> (f32, f32) {
-    let n = |s: u32| 62.0 * grad(u / 150.0, z / 150.0, 0x7E1 + s) + 24.0 * grad(u / 47.0, z / 47.0, 0x7E3 + s);
-    (n(0), n(1))
-}
-
-/// how much wood there is, its edge with bays (0 .. 1)
-pub fn wald(u: f64, z: f64) -> f64 {
-    let (a, b) = versatz(u as f32, z as f32);
-    // (beside the runway none; into the lane before it bushes reach a little way)
-    let k = match flugplatz::frei(u, z) {
-        true if u.abs().max(z.abs()) < munster::HALB => return 0.0,
-        true => 0.4,
-        false => 1.0,
-    };
-    munster::wald(u + k * a as f64, z + k * b as f64)
-}
+pub use game2_core::lichtung::wald;
 
 struct Jung {
     ids: Vec<InstanceId>,

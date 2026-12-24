@@ -106,6 +106,8 @@ pub struct Gitter {
     pub(crate) lager: Vec<bool>,
     /// there is no other way: tunnels as long as the mountain is broad
     pub(crate) zur_not: bool,
+    /// nowhere steeper than its class climbs, rather longer or through the mountain (viadukte.rs)
+    pub(crate) sanfter: bool,
 }
 
 /// which of them share junctions: roads, motorways, railways
@@ -197,7 +199,7 @@ impl Gitter {
     }
 
     /// two tracks lie there
-    fn zweigleisig(&mut self, weg: &[usize]) {
+    pub(crate) fn zweigleisig(&mut self, weg: &[usize]) {
         for p in weg.windows(2) {
             let (dx, dz) = ((p[1] as i32 % self.nx) - (p[0] as i32 % self.nx), (p[1] as i32 / self.nx) - (p[0] as i32 / self.nx));
             if let Some(r) = RICHTUNG.iter().position(|&q| q == (dx, dz)) {
@@ -266,7 +268,7 @@ impl Gitter {
     }
 
     /// marks what hangs together with a node along the railway (haupt)
-    fn hauptnetz(&mut self, von: usize) {
+    pub(crate) fn hauptnetz(&mut self, von: usize) {
         self.haupt.clear();
         self.haupt.resize(self.h.len(), false);
         let mut offen = vec![von];
@@ -339,11 +341,12 @@ impl Gitter {
             ar.lang[a] = 0.0;
         }
         // (a line that shall make the way shorter goes through a mountain rather than round it)
-        let bau = kunstbau(klasse).map(|b| if self.zur_not { Kunstbau { lang: [170, 30], tief: 90.0, ..b } } else if self.eigen { Kunstbau { tunnel: 0.6 * b.tunnel, enden: 0.6 * b.enden, ..b } } else { b });
+        let bau = kunstbau(klasse).map(|b| if self.zur_not { Kunstbau { lang: [170, 30], tief: 90.0, ..b } } else if self.eigen { Kunstbau { tunnel: 0.6 * b.tunnel, enden: 0.6 * b.enden, ..b } } else if self.sanfter { Kunstbau { tunnel: 0.5 * b.tunnel, enden: 0.5 * b.enden, lang: [b.lang[0], b.lang[1] - 2], ..b } } else { b });
         haufen.push(Reverse((rest(a).to_bits(), a as u32)));
         let steil = klasse.steil();
         // (steeper than so many times what the class likes it goes nowhere: round it, through it, over it, or not at all)
         let nie = match klasse { Klasse::Bahn => 1.6, Klasse::Autobahn => 1.45, Klasse::Haupt => 1.9, Klasse::Neben => 1.8, Klasse::Waldweg => 1.7, _ => 1.7 };
+        let (nie, ab_hier) = if self.sanfter { (1.02, 0.92) } else { (nie, 1.1) };
         // (what a turn of 45 and of 90 degrees costs)
         let kurve = match klasse { Klasse::Autobahn => [60.0, 1500.0], Klasse::Bahn => [110.0, 4000.0], Klasse::Haupt => [22.0, 260.0], Klasse::Neben => [12.0, 110.0], Klasse::Waldweg => [3.0, 26.0], _ => [8.0, 60.0] };
         let laune = match klasse { Klasse::Autobahn | Klasse::Bahn => 0.0, _ if self.eigen => 0.1, Klasse::Haupt => 0.55, Klasse::Waldweg => 1.3, _ => 1.0 };
@@ -382,7 +385,7 @@ impl Gitter {
                 let t = auf / steil;
                 // (what is built already has no slope any more)
                 let da = self.kanten[klasse as usize][k] >> r & 1 == 1;
-                let hang = if da { 0.6 * t.min(1.0) } else if schwer { 0.3 * t + 0.8 * t * t + 40.0 * (t - 1.1).max(0.0) * (t - 1.1).max(0.0) } else { 0.6 * t + 1.5 * t * t * t.min(4.0) + 14.0 * (t - 1.2).max(0.0) * (t - 1.2).max(0.0) };
+                let hang = if da { 0.6 * t.min(1.0) } else if schwer { 0.3 * t + 0.8 * t * t + 40.0 * (t - 1.1).max(0.0) * (t - 1.1).max(0.0) + if self.sanfter { 60.0 * (t - 0.8).max(0.0) * (t - 0.8).max(0.0) } else { 0.0 } } else { 0.6 * t + 1.5 * t * t * t.min(4.0) + 14.0 * (t - 1.2).max(0.0) * (t - 1.2).max(0.0) };
                 let mut c = l * (1.0 + hang + laune * self.laune[n].max(0.0)) + self.quer[n];
                 let mut knick = 0.0;
                 if her < 8 {
@@ -391,7 +394,7 @@ impl Gitter {
                     c += knick;
                 }
                 // ---- too steep: straight through the mountain or over the valley, to the first place where it can go on
-                if let (Some(b), true) = (bau, t > 1.1 && !da && knick <= kurve[0]) {
+                if let (Some(b), true) = (bau, t > ab_hier && !da && knick <= kurve[0]) {
                     let hinauf = self.h[n] > self.h[k];
                     let (mut lo, mut hi, mut grund) = (f32::MIN, f32::MAX, self.h[n]);
                     for m in 2..=b.lang[usize::from(!hinauf)] {
@@ -698,6 +701,7 @@ impl<'a> Planer<'a> {
             hang: Vec::new(),
             lager: vec![false; n],
             zur_not: false,
+            sanfter: false,
         };
         const JE: usize = 4096;
         let stellen = &g.stellen;

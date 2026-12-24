@@ -193,7 +193,11 @@ zwischen Orten an beiden Ufern dazu (`fertig_ausgeglichen`, höchstens dreimal).
 dem Quadrat ihrer Tiefe und Höhe, ab einigen Metern ist ein Tunnel oder eine Talbrücke billiger. Eine Bahn steigt höchstens 3 von 100 (`BAHN_STEIL`). `gern` sagt, wie hoch ein Weg über ebenem Land am liebsten liegt:
 Autobahn 2,3 m, Hauptstraße 0,55 m. Tunnel gibt es nur unter mindestens 7,5 m Berg über die ganze Breite, nie an Wegen, Wald- und Feldwegen, nie jenseits des Randes, nie an einem Knoten.
 
-**Autobahndamm** (`Netz::damm`): Böschung 29 Grad (`BOESCHUNG`), oben über 5,6 m gerundet, am Fuß eine flache Mulde; bis dahinter wächst Gras (`Fluren::rain`), erst dort beginnen die Felder. `pruefen::boeschungen` misst alle
+**Kein Viadukt ohne Tal** (`viadukte.rs`): Das Gitter kennt nur die Steigung von Schritt zu Schritt. Eine Linie, die an einem Hang entlang lange so steil steigt, wie sie darf, steht am Ende kilometerweit auf Pfeilern; das zeigt
+sich erst, wenn sie Höhen hat (`pruefen::viadukte`). Dann wird das Stück zwischen zwei Knoten noch einmal gesucht, nirgends steiler, als ein Zug klettert (`Gitter::sanfter`), nicht von einem Knoten aus, der selbst auf einer Brücke
+liegt: von Ende zu Ende oder an eine andere Stelle des Netzes; es bleibt, was am besten ist. Betrifft rund jedes vierte Land, dort sind die Linien danach 1 bis 4 km länger.
+
+**Autobahndamm** (`Netz::damm`): Böschung 29 Grad (`BOESCHUNG`), oben über 5,6 m gerundet, am Fuß eine flache Mulde; bis dahinter wächst Gras (`Fluren::rain`), erst dort beginnen die Felder. Neben einer Rampe sind beide Böschungen eine (die höhere gilt), läuft ein Bach dicht hinter der Mulde, mündet sie in ihn. `pruefen::boeschungen` misst alle
 200 m quer dazu, ob Ketten und Räder hinaufkommen. Knoten dicht neben einer Autobahn liegen so hoch, dass die Straße von dort hinüberkommt (`hoch_genug`). Eine Autobahn beginnt und endet am Rand oder an einer anderen.
 
 **Jede Straße führt wohin** (`wege/anbindung.rs`): `ergaenzen` legt das Stück zwischen Region und nächster Ortsstraße, wo eines fehlt, und nimmt doppelte Ausfahrten weg; `durchfahrten` merkt sich in `Kante::durch`, welche
@@ -201,6 +205,10 @@ Ortsstraße eine Straße der Region durch den Ort trägt (die Karte malt sie so,
 **Am Nord- und Südrand** laufen Wege geradeaus weiter; 1 000 bis 1 500 m davor ist jede Straße sichtbar gesperrt (`sperren.rs`, Orte namens „Baustelle"). **Zu jedem Stützpunkt** führt genau eine Straße, von vorn.
 
 **Schilder** (`wege/schilder.rs`): `tafeln(land, werk)` gibt Ortstafeln, Wegweiser, Vorwegweiser und die blauen Tafeln der Autobahn mit den Namen des Landes und Entfernungen über das Netz.
+
+**Jede Ecke hat Platz** (`wege/huelle.rs`): Ein Kasten von 3,8 × 10 m fährt jede Straße ab der Gasse entlang und um jeden Knoten von jedem Arm zu jedem anderen, auf dem weitesten Bogen, der frei ist (15 bis 6,5 m); in Kehren unter rund
+65 Grad dreht er auf der Stelle. Was ihm keinen Platz lässt (`engen`), weicht in `freimachen`: Ein Haus wird an der Ecke schmaler, eine Mauer öffnet sich, ein Ding fällt weg. Bahnsteigdächer enden an einer Straße, die die Gleise quert.
+`im_weg` prüft beides mit Grenze 0.
 
 **Ein Land als Datei** (`ablage.rs`): `Landstrich::ablegen(kennung, werk)` und `holen`. Jede Struktur mit eigenen Feldern nennt sie in `ablegbar!(..)`; wer ein Feld hinzufügt, muss es dort nennen, sonst baut es nicht.
 
@@ -217,7 +225,7 @@ der Mitte), Ring 16,4, Hauptstraße 10,4, Allee 10,8 mit Parkstreifen und Baumst
 ## Flur: was das Land bedeckt (`flur.rs`, Runde 2)
 
 - **Was von selbst wächst**, sagt ein Raster von 12,5 m (`bewuchs`): Wald nach Hang, Boden, Höhe, Nässe und Nähe der Häuser, mit Wellen aller Größen darauf, also mit Buchten und Zungen; Auwald und Wiesenband an Bächen,
-  Feldgehölze, Lichtungen, Kahlschläge, Heide, Moor, Almen, Fels, Wiese um Seen. Der Waldanteil wird auf 22,5 bis 40 % gestellt. Das Bit `NATUR` heißt: Hier gilt das, nicht das Feld, das auf dem Papier dort liegt;
+  Feldgehölze, Lichtungen, Kahlschläge, Heide, Moor, Almen, Fels, Wiese um Seen. Um Orte sind Wald, Heide und Moor zurückgedrängt, hier weiter, dort weniger; auf ebenem Land wächst Gras bis rund 1900 m, Fels liegt auf Hängen und Gipfeln; über 1050 m gibt es nur noch eingezäunte Weiden, über 1300 m keine Felder und Feldwege mehr. Der Waldanteil wird auf 22,5 bis 40 % gestellt. Das Bit `NATUR` heißt: Hier gilt das, nicht das Feld, das auf dem Papier dort liegt;
   `feld(x, z)` gibt dann ein Stück ohne Ecken (Wiese, Heide, Moor, Brache). Wer Felder zeichnet, fragt erst `decke`, dann `feld`.
 - **Gemarkungen** (`Gemarkung`, `Flurart`): Gewanne, Streifen, Blöcke, große Schläge, Hufen, je nach Landschaft und Gegend. Zerlegt wird zuerst entlang der Straßen, Bahnen und Bäche (`Kanten`), dann quer zur längsten Seite
   (`zerlegen`); die großen Schnitte sind die Feldwege. `hecken` sagt, wie viele Raine Hecken sind (`baeume.rs`; `Fluren::gemarkung(x, z)` findet die Gemarkung eines Orts). Wein steht an Südhängen, Obst bei den Dörfern.

@@ -27,7 +27,7 @@ pub(crate) fn raeumen(l: &mut Landstrich, werk: &Werk) -> Geraeumt {
         if b.zaeune.is_empty() && b.baeume.is_empty() && b.dinge.is_empty() && b.haeuser.is_empty() {
             return None;
         }
-        let trakte: Vec<(u32, Trakt)> = b.haeuser.iter().filter(|h| schlicht(h.art)).flat_map(|h| h.erster..h.erster + h.zahl as u32).filter_map(|i| { let mut t = b.trakte[i as usize]; haus_zurueck(&ich.wege, (o.x, o.z), &mut t).then_some((i, t)) }).collect();
+        let trakte: Vec<(u32, Trakt)> = b.haeuser.iter().flat_map(|h| (h.erster..h.erster + h.zahl as u32).filter(|i| schlicht(h.art) || h.art == Hausart::Kirche && *i > h.erster && anbau(&b.trakte[*i as usize]))).filter_map(|i| { let mut t = b.trakte[i as usize]; haus_zurueck(&ich.wege, (o.x, o.z), &mut t).then_some((i, t)) }).collect();
         // (a house that still stands in a way after all steps back is not built)
         let fort: Vec<bool> = b.haeuser.iter().map(|h| schlicht(h.art) && (h.erster..h.erster + h.zahl as u32).any(|i| { let t = trakte.iter().find(|t| t.0 == i).map_or(&b.trakte[i as usize], |t| &t.1); t.ab < 0.1 && im_weg(&ich.wege, (o.x, o.z), t).is_some() })).collect();
         let baeume: Vec<Baum> = b.baeume.iter().copied().filter(|t| baum_steht(&ich.wege, o.x + t.x, o.z + t.z)).collect();
@@ -126,6 +126,11 @@ fn schlicht(a: Hausart) -> bool {
         | H::Hafenspeicher | H::Hochhaus | H::Gewaechshaus | H::Parkhaus | H::Markthalle | H::Museum | H::Theater | H::Schwimmbad | H::Forsthaus | H::Saegewerk)
 }
 
+/// a church's low hall or vestry beside its nave: that may become shorter as any house
+fn anbau(t: &Trakt) -> bool {
+    t.traufe() < 7.5 && t.breit.max(t.tief) > 6.0 && !t.hat(merkmal::RUND)
+}
+
 /// a wing that reaches into a pavement becomes narrower by that, a narrow one steps back; at a round corner, between two streets that meet at a sharp
 /// angle it takes more than one go
 fn haus_zurueck(w: &Wegenetz, o: P, t: &mut Trakt) -> bool {
@@ -143,7 +148,8 @@ fn einmal_zurueck(w: &Wegenetz, o: P, t: &mut Trakt) -> bool {
     let mut enger = false;
     // (a round tower keeps its form: it steps back)
     let rund = t.hat(merkmal::RUND);
-    if t.ab > 0.1 || w.nah(o.0 + t.x, o.1 + t.z) > 0.5 * (t.breit + t.tief) {
+    // (some metres more: at a junction nah is rough)
+    if t.ab > 0.1 || w.nah(o.0 + t.x, o.1 + t.z) > 0.5 * (t.breit + t.tief) + 6.0 {
         return false;
     }
     for seite in 0..4 {
@@ -202,7 +208,7 @@ pub fn baum_steht(w: &Wegenetz, x: f32, z: f32) -> bool {
 
 /// half a thing's ground: across, along the way it looks
 /// (as game2_core ding_halb has them)
-fn halb(a: Dingart) -> (f32, f32) {
+pub(super) fn halb(a: Dingart) -> (f32, f32) {
     match a {
         Dingart::Auto => (0.88, 2.15),
         Dingart::Lieferwagen => (1.0, 2.55),

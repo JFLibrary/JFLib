@@ -569,6 +569,9 @@ pub(crate) fn traegheit_wanne(b: &Bauart) -> Mat3 {
 /// how high the weight of what folds out its floats lies over the ground line (folded)
 pub(crate) const SCHWERPUNKT: f64 = 1.25;
 
+/// how a hull rubs on the ground
+pub(crate) const WANNE_REIBT: f64 = 0.35;
+
 fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     let mut o = *iso;
     o.pos = iso.transform_point(b.mitte);
@@ -595,7 +598,7 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     }
     RigidBody::dynamic(form, o)
         .with_mass(MassProps::new(b.w.masse, schwer, traegheit_wanne(b)))
-        .with_friction(0.35)
+        .with_friction(WANNE_REIBT)
         .with_layers(EBENE_PANZER, crate::fracht::maske(b))
 }
 
@@ -1241,7 +1244,7 @@ impl Panzer {
                 let mut auto = None;
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
-                    if let Some((id, h)) = self.nahe.ray_cast(sim.world(), von, -up, lang) {
+                    if let Some((id, h)) = crate::welt::nah_unter_dem_rad(&self.nahe, sim.world(), von, -up, lang, &filter, bau.ueber_bruestung()) {
                         let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz);
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal, wer) = (y, h.normal, id);

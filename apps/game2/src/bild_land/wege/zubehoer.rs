@@ -248,7 +248,8 @@ fn umgebogen(b: &mut Bau, v: &[Station], ab: f64, zu: f64, hin: [f64; 2]) {
 fn decke(w: &Welt, b: &mut Bau, l: &Kante, li: u32, q: usize) {
     // (at the near view's heights; always there, for all of this is only near by)
     let g = Leger { w };
-    let platte = |b: &mut Bau, stoff: Stoff, s: f32, ab: f64, lang: f64, breit: f64, hub: f64, dreh: bool| {
+    // (`bild`: which part of the picture: from where to where across, along)
+    let stueck = |b: &mut Bau, stoff: Stoff, s: f32, ab: f64, lang: f64, breit: f64, hub: f64, dreh: bool, bild: [f64; 4]| {
         if (s as f64 - 0.5 * lang) < l.ab[0] as f64 + 0.5 || s as f64 + 0.5 * lang > (l.lang() - l.ab[1]) as f64 - 0.5 || l.oben(s) || l.zebra.iter().any(|z| s as f64 + 0.5 * lang > z[0] as f64 && (s as f64 - 0.5 * lang) < z[1] as f64) {
             return;
         }
@@ -256,10 +257,11 @@ fn decke(w: &Welt, b: &mut Bau, l: &Kante, li: u32, q: usize) {
         let n = if lang > 6.0 { 3 } else { 1 };
         let r: Vec<super::belag::Reihe> = (0..=n).map(|i| {
             let t = -0.5 + i as f64 / n as f64;
-            [-0.5, 0.5].map(|a| { let p = p(t, a); let (u, v) = (a + 0.5, t + 0.5); (p.p, g.hoehe(p.p, p.y, hub), if dreh { [v, u] } else { [u, v] }) }).to_vec()
+            [-0.5, 0.5].map(|a| { let p = p(t, a); let (u, v) = (bild[0] + (bild[1] - bild[0]) * (a + 0.5), bild[2] + (bild[3] - bild[2]) * (t + 0.5)); (p.p, g.hoehe(p.p, p.y, hub), if dreh { [v, u] } else { [u, v] }) }).to_vec()
         }).collect();
         g.gitter(b, stoff, &r);
     };
+    let platte = |b: &mut Bau, stoff: Stoff, s: f32, ab: f64, lang: f64, breit: f64, hub: f64, dreh: bool| stueck(b, stoff, s, ab, lang, breit, hub, dreh, [0.0, 1.0, 0.0, 1.0]);
     // (from the green in the middle to the parked cars)
     let (innen, aussen) = (l.profil.mitte as f64, (l.profil.halb - l.profil.parken[0].max(l.profil.parken[1])) as f64);
     let quer = |w: f64, breit: f64| { let z = if w < 0.5 { -1.0 } else { 1.0 }; let t = (w * 2.0) - super::floor(w * 2.0); if innen < 0.05 { (w - 0.5) * 2.0 * (aussen - 0.5 * breit - 0.35).max(0.0) } else { z * (innen + 0.5 * breit + 0.3 + t * (aussen - innen - breit - 0.65).max(0.0)) } };
@@ -271,8 +273,14 @@ fn decke(w: &Welt, b: &mut Bau, l: &Kante, li: u32, q: usize) {
                 if w(0) < alt {
                     let (lang, breit) = (1.2 + 3.5 * w(1) * w(1), (0.9 + 1.4 * w(2)).min((aussen - innen) * 0.7));
                     platte(b, st::FLICKEN, s, quer(w(3), breit), lang, breit, 0.012, w(4) < 0.5);
-                } else if w(0) < 2.2 * alt {
-                    platte(b, st::RISSE, s, quer(w(3), 1.6), 6.0 + 9.0 * w(1), 1.6, 0.013, false);
+                } else if w(0) < 1.7 * alt {
+                    // (one picture of two sealed cracks: mostly one of them alone, a part of it, the other way round, drawn out: no two look the same)
+                    let teil = [[0.0, 0.5], [0.5, 1.0], [0.0, 1.0]][(w(5) * 2.4) as usize];
+                    let (u, von, lang) = (if w(6) < 0.5 { teil } else { [teil[1], teil[0]] }, 0.55 * w(7), 0.35 + 0.65 * w(8));
+                    let v = [von, (von + lang).min(1.0)];
+                    let v = if w(9) < 0.5 { v } else { [v[1], v[0]] };
+                    let breit = (teil[1] - teil[0]) * (1.1 + 1.0 * w(2));
+                    stueck(b, st::RISSE, s, quer(w(3), breit), (v[1] - v[0]).abs() * (9.0 + 9.0 * w(1)), breit, 0.013, false, [u[0], u[1], v[0], v[1]]);
                 }
             });
         }

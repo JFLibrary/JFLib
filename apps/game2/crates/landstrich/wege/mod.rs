@@ -7,6 +7,7 @@
 //!   bauen    how the net is put together from both
 //!   sohle    the streets' heights; the ground that fits them
 //!   route    the way from one place to another, the line one drives
+//!   huelle   does the largest vehicle get along every street and round every junction
 //!   raeumen  what would stand in a way is taken out of it: walls and fences, trees, things; the tracks between the fields end at roads
 //!   pruefen  what must hold
 //!
@@ -18,6 +19,7 @@ pub mod bauen;
 pub mod form;
 pub mod pruefen;
 pub mod geraet;
+pub mod huelle;
 pub mod raeumen;
 pub mod schilder;
 mod route;
