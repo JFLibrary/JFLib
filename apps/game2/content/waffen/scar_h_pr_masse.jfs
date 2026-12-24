@@ -3,7 +3,7 @@
 let NAME = "SCAR-H PR"
 let ART = "Präzisionsgewehr"
 let KALIBER = "7,62 × 51 mm"
-let LAENGE = 1.07
+let LAENGE = 1.072
 let MASSE = 6.2                   // kg, mit Zielfernrohr, Zweibein und leerem Magazin
 let MAGAZIN = 20
 let FEUER = ["sicher", "einzel"]
@@ -17,21 +17,25 @@ let STREUUNG = 0.20               // mrad: so weit streut die Waffe selbst, eing
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 25
-let HAND_L = [0.0, 0.030, 0.245]  // unten am langen Gehäuse, vor dem Magazin
-let SCHULTER = [0.0, 0.024, -0.312]
-let MUENDUNG = [0.0, 0.0620, 0.758]
-let AUSWURF = [-0.0170, 0.0640, 0.080]
+let HAND_L = [0.0, 0.0395, 0.245]  // unten am langen Gehäuse, vor dem Magazin
+let SCHULTER = [0.0, 0.0253, -0.3321]
+let MUENDUNG = [0.0, 0.0643, 0.7394]
+let AUSWURF = [-0.017, 0.0663, 0.08]
 let AUSWURF_RICHTUNG = [-0.80, 0.45, -0.20]
-let VISIERE = [{name: "Zielfernrohr", auge: [0.0, 0.1500, -0.138], ziel: [0.0, 0.1500, 0.250], vergroesserung: 8.0}]
+let VISIERE = [{name: "Zielfernrohr", auge: [0.0, 0.155, -0.138], ziel: [0.0, 0.155, 0.250], vergroesserung: 8.0}]
 let HALTEN = [-0.110, -0.190, 0.300]
+
+let VORLAGE = {datei: "scar_h_pr", summe: "763e52ae088624cd", ort: [0.0, 0.0643, 0.0354], gedreht: [{teil: "korn", um: [0.0, 0.12, 0.4926], achse: [1, 0, 0], grad: -90}],
+  // (das Zweibein ist aus Stücken mit etwas Luft)
+  schwebt: ["zweibein *"]}
 
 // ---- was sich bewegt (WAFFE.md): der Ladehebel sitzt links vorn im Schlitz des Gehäuses und bleibt beim Schuss stehen
 let GELENKE = [
-  {name: "verschluss", an: "waffe", ort: [0.0, 0.0640, 0.1160], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.082, tempo: 0.6, tief: 0.12},
-  {name: "ladehebel", an: "waffe", ort: [0.0170, 0.0740, 0.2100], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.085, tempo: 0.6, tief: 0.012},
-  {name: "abzug", an: "waffe", ort: [0.0, 0.0184, 0.0368], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.014},
-  {name: "sicherung", an: "waffe", ort: [0.0, 0.0240, -0.0092], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 600, tief: 0.014},
-  {name: "magazin", an: "waffe", ort: [0.0, -0.0391, 0.1507], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.035, tempo: 0.4, tief: 0.08},
-  {name: "zweibein", an: "waffe", ort: [0.0, 0.0090, 0.408], achse: [1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 180, tief: 0.012},
-  {name: "zielfernrohr", an: "waffe", ort: [0.0, 0.1080, 0.060], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.002, tempo: 0.05, tief: 0.012},
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.0643, 0.1204], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.082, tempo: 0.6, tief: 0.12},
+  {name: "ladehebel", an: "waffe", ort: [0.0, 0.0932, 0.2184], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.085, tempo: 0.6, tief: 0.12},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.0184, 0.0368], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.022},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.033, 0.0158], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 600, tief: 0.035},
+  {name: "magazin", an: "waffe", ort: [0.0, 0.0343, 0.1224], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.035, tempo: 0.4, tief: 0.09, teile: ["magazin", "magazin_patrone_1", "magazin_patrone_2"]},
+  {name: "zweibein", an: "waffe", ort: [0.0, 0.0125, 0.4494], achse: [1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 180, tief: 0.02, teile: ["zweibein", "bein_links_zu", "bein_rechts_zu"]},
+  {name: "zielfernrohr", an: "waffe", ort: [0.0, 0.113, 0.06], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.002, tempo: 0.05, tief: 0.012, teile: []},
 ]

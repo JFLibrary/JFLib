@@ -3,7 +3,7 @@
 let NAME = "M17"
 let ART = "Pistole"
 let KALIBER = "9 × 19 mm"
-let LAENGE = 0.203                // m
+let LAENGE = 0.204                // m
 let MASSE = 0.83                  // kg, mit leerem Magazin
 let MAGAZIN = 17
 let FEUER = ["sicher", "einzel"]
@@ -19,19 +19,21 @@ let OHNE_SCHAFT = true            // sie liegt nicht an der Schulter: beide Hän
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 17
 let HAND_L = [0.026, -0.042, 0.052]  // die linke Hand liegt links vorn um die Finger der rechten, unter dem Abzugsbügel
-let SCHULTER = [0.0, 0.028, -0.0430]  // (keine Schulterstütze: die Rückseite des Schlittens)
-let MUENDUNG = [0.0, 0.028, 0.141]
-let AUSWURF = [-0.0110, 0.0390, 0.048]
+let SCHULTER = [0.0, 0.03, -0.0259]  // (keine Schulterstütze: die Rückseite des Schlittens)
+let MUENDUNG = [0.0, 0.03, 0.1598]
+let AUSWURF = [-0.011, 0.041, 0.048]
 let AUSWURF_RICHTUNG = [-0.70, 0.70, -0.15]
-let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.0500, -0.450], ziel: [0.0, 0.0500, 0.128], vergroesserung: 1.0}]
+let VISIERE = [{name: "Kimme und Korn", auge: [0.0, 0.0449, -0.450], ziel: [0.0, 0.0449, 0.15], vergroesserung: 1.0}]
 let HALTEN = [-0.095, -0.137, 0.400]
+
+let VORLAGE = {datei: "m17", summe: "1d2afc7b475c4e3d", ort: [0.0, 0.03, 0.042]}
 
 // ---- was sich bewegt (WAFFE.md): verschluss ist der Schlitten (mit den Visieren), fang der Schlittenfang auf beiden Seiten; ein Schlagstück sieht
 // man an ihr nicht
 let GELENKE = [
-  {name: "verschluss", an: "waffe", ort: [0.0, 0.028, 0.0], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.032, tempo: 0.6, tief: 0.20},
-  {name: "fang", an: "waffe", ort: [0.0140, 0.0068, 0.038], achse: [1, 0, 0], art: "dreh", von: 0, bis: 8, tempo: 120, tief: 0.012},
-  {name: "abzug", an: "waffe", ort: [0.0, 0.0030, 0.044], achse: [1, 0, 0], art: "dreh", von: 0, bis: 14, tempo: 200, tief: 0.012},
-  {name: "sicherung", an: "waffe", ort: [0.0140, 0.0066, -0.026], achse: [1, 0, 0], art: "dreh", von: 0, bis: 25, tempo: 400, tief: 0.012},
-  {name: "magazin", an: "waffe", ort: [0.0, -0.0840, -0.0330], achse: [0, -0.95630, -0.29237], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.09},
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.03, -0.018], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.032, tempo: 0.6, tief: 0.12, teile: ["schlitten", "kimme", "korn"]},
+  {name: "fang", an: "waffe", ort: [0.0108, 0.0186, 0.047], achse: [1, 0, 0], art: "dreh", von: 0, bis: 8, tempo: 120, tief: 0.03, teile: ["schlittenfang"]},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.003, 0.044], achse: [1, 0, 0], art: "dreh", von: 0, bis: 14, tempo: 200, tief: 0.022},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0152, -0.0128], achse: [1, 0, 0], art: "dreh", von: 0, bis: 25, tempo: 400, tief: 0.035},
+  {name: "magazin", an: "waffe", ort: [0.0, 0.0, 0.018], achse: [0, -0.9563, -0.29237], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.09, teile: ["magazin", "magazin_patrone_1", "magazin_patrone_2"]},
 ]
