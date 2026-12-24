@@ -14,7 +14,7 @@
 // materials take them in turn; the cube's faces get uv 0 ..= 1.  --mask P: P of every 100 materials are MASK
 // (cutoff 0.5) with a texture of square holes (a quarter of its area, trilinear: far away the holes close).  (G7f) --blend
 // P: P of every 100 materials are blended (glTF BLEND, alpha 0.5), after the MASK ones; --double P: P of every 100
-// double-sided.
+// double-sided.  (GAME2 L3) --compact: the cubes' vertices in 16 bytes instead of 32.
 //
 //   render3dtest --bench-upload              per class: the CPU's mip levels (render3d::mip_chain), add_texture
 //                                            and the GPU's copies until done, for exact and resampled sizes
@@ -165,7 +165,12 @@ fn run(t: &mut T, dev: &Device, n: u32, w: u32, h: u32, frames: usize, warmup: u
     let (pos, nrm, uv, idx) = if ball_n > 0 { geo(&crate::common::ball(ball_n, 2 * ball_n)) } else { (pos, nrm, uv, idx) };
     let mut bases = Vec::new();
     for _ in 0..meshes {
-        bases.push(t.res(r.add_mesh(&MeshData { positions: &pos, normals: &nrm, uvs: &uv, indices: &idx }), "add_mesh")?);
+        // ((GAME2 L3) --compact: the same cubes with their vertices in 16 bytes)
+        let compact = if plat::args().iter().any(|a| a == "--compact") { render3d::CompactGrid::of(&pos).and_then(|g| render3d::CompactVertices::new(&pos, &nrm, &uv, g)) } else { None };
+        bases.push(t.res(match &compact {
+            Some(v) => r.add_compact_mesh(v, &idx),
+            None => r.add_mesh(&MeshData { positions: &pos, normals: &nrm, uvs: &uv, indices: &idx }),
+        }, "add_mesh")?);
     }
     let mut levels = Vec::new();
     if lods && ball_n > 0 {
