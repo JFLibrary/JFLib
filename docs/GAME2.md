@@ -6511,7 +6511,10 @@ der Bilder liegt. Das MG5 trägt 20 000 mit kleinen Fehlern an Deckel und Griff,
 aber ohne ihre Zahlen (`putzen` in `content/vorlagen_waffen.txt`): Man schaut im Spiel für eine Entfernung durch eine andere Kerbe, als dort stand; es gilt, was die Anzeige sagt.
 
 **Haltungen.** Alle 58 × 6 Haltungen der Soldaten sind neu gesucht (`tools/soldat_posen.py`). Zwei Dinge machten Mühe: J4FFs Gurtkästen sind groß, und der linke Unterarm kam ihnen in den Weg; die Hand
-liegt nun beim M240B, L7A2 und MAG 58 unter dem Kasten wie beim MG5, bei PKM und PKP 6 cm vor ihm. Und die Rohre haben ihr Visier dicht über oder neben dem Rohr.
+liegt nun beim M240B, L7A2, MAG 58, PKM und PKP unter dem Kasten wie beim MG5. Und die Rohre haben ihr Visier dicht über oder neben dem Rohr: im Liegen dreht sich der Körper weit zur
+Seite, damit das Rohrende an der Schulter vorbeigeht. Das Rohr der Javelin sitzt 3,5 cm weiter rechts und 2 cm tiefer als in J4FFs Modell, sonst steckte der Helm darin; zielend liegt es
+trotzdem noch rund 10 cm über der Schulter. Drei benannte Ausnahmen mit Maß und Grund stehen in `militaer/soldat.jfs`: die Bluse unter dem Griffstück der Stinger (stehend zielend 25 statt
+20 mm), der linke Ärmel an der Javelin (43 bis 45 % seines Querschnitts) und eine Schnalle, die kniend mit NLAW und Starstreak 2 bis 3 mm absteht.
 
 **Waffenausgabe.** Jedes Rohr liegt auf seinen zwei Wandhaltern mit seiner eigenen Unterseite auf (`waffenausgabe.rs`, `ROHRE`): J4FFs Rohre haben Griffstücke, Kappen und Riemen, die sonst darin steckten.
 
