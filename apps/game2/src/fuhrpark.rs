@@ -8,7 +8,9 @@
 //              pixels.  A skinned figure is bent into its file's pose on the CPU once (a driver: he sits as he sits)
 //   Lader      reads the models' files beside each other on threads, no more than a few at once.  ((foundation round) their textures lie
 //              beside them ready for the GPU, welt::bild_in: of a texture of 1024 texels only the levels up go that a vehicle needs.  A
-//              world baked without them has them as PNGs in the file, a figure's a good hundred MB once they are decoded)
+//              world baked without them has them as PNGs in the file, a figure's a good hundred MB once they are decoded).  ((L3, B8) and it
+//              makes the vertices the graphics card gets there: 16 bytes each where a mesh allows it, else 32 as before; what hits a
+//              vehicle, its files and the physics keep the exact ones.  game2 --ecken32: all in 32 bytes, to compare)
 //   Haut       a skinned document that moves (the horse): its parts merged by material, its skeleton; tier() makes one of it
 //   Gefaehrt   a model's instances in the scene; setzen puts each group where it is, weg() takes them out of sight
 //   MipStrom   (L1, docs/ENGINE_LEISTUNG.md "Im Speicher"; (L2, R2) game2 --mip-strom, off by default: 143 of Munster's 270 still
@@ -30,7 +32,10 @@ use alloc::vec::Vec;
 use game_render3d::{skin_bones, SkinnedFigure, SkinnedPart};
 use physics::{Iso, Quat, Vec3};
 use rt::sync::SpinLock;
-use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Scene, SkinData, TextureData, TextureId, TextureRef, Transform};
+use render3d::{CompactGrid, CompactVertices, Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Scene, SkinData, TextureData, TextureId, TextureRef, Transform};
+
+/// (L3, B8) what 16 bytes a vertex do to the models (game2 --ecken)
+pub mod ecken;
 
 /// the textures' edge: materials that cover much of a vehicle, and the rest
 const TEXEL: u32 = 512;
@@ -87,6 +92,8 @@ pub struct Vorrat {
     dateien: Vec<(String, u32, bool, TextureRef, u64)>,
     /// (the measurement) pictures that found their texture up already, their bytes
     pub geteilt: (u32, u64),
+    /// (the measurement; L3, B8) the vertices that went up in 16 and in 32 bytes, the meshes of the latter
+    pub ecken: [u64; 3],
 }
 
 /// (L1) the smallest size a streamed texture has on the GPU (render3d's smallest class)
@@ -549,6 +556,11 @@ struct FertigTeil {
     stufen: Vec<(Vec<u32>, f32)>,
     /// how many vertices of the levels the full one did not have (added to it; none so far)
     fremd: usize,
+    /// (L3, B8) the vertices as the graphics card gets them, in 16 bytes each (None: in 32, `voll`'s own)
+    klein: Option<CompactVertices>,
+    /// ((L3, B8) of a mesh that stays at 32 bytes beside others of 16) its places on their grid, as the graphics card gets them: its edges
+    /// meet theirs as before.  Empty: `voll`'s own.  `voll` keeps the exact ones (Fertig::dreiecke and the like)
+    rund: Vec<[f32; 3]>,
 }
 
 impl FertigTeil {
@@ -579,7 +591,7 @@ impl FertigTeil {
             });
             neu.push((ix.collect(), *unter));
         }
-        FertigTeil { voll, stufen: neu, fremd }
+        FertigTeil { voll, stufen: neu, fremd, klein: None, rund: Vec::new() }
     }
 
     /// the vertices in the order in which the levels need them, the coarsest first: a level's lie together, and a level
@@ -612,6 +624,26 @@ impl FertigTeil {
         v.uv = von.iter().map(|&i| v.uv[i]).collect();
         for i in v.ix.iter_mut().chain(self.stufen.iter_mut().flat_map(|s| &mut s.0)) {
             *i = nach[*i as usize];
+        }
+    }
+}
+
+/// (L3, B8) a model's vertices in 16 bytes each, where a mesh's values allow it (render3d's compact.rs: a place off by 4 to 31 micrometres an
+/// axis at most, the finer the smaller the model).  One grid for the whole model: places that are the same in two of its meshes stay the same,
+/// no seam opens.  The uv of a part count its metres from the model's middle and more: each connected part goes to the texture's first repeat,
+/// which changes nothing in the picture (these textures all repeat) and leaves finer steps.  Plants stay as they are: their leaves have their
+/// shade in u's whole numbers (render3d's Leaves), and they are few
+fn verkleinern(gruppen: &mut [(String, Vec<FertigTeil>)], doc: &gltf::Document) {
+    if gruppen.iter().flat_map(|g| &g.1).any(|t| doc.materials.get(t.voll.stoff).is_some_and(|m| pflanze(&m.name))) {
+        return;
+    }
+    let Some(raster) = CompactGrid::of(gruppen.iter().flat_map(|g| &g.1).flat_map(|t| &t.voll.p)) else { return };
+    for t in gruppen.iter_mut().flat_map(|g| &mut g.1) {
+        let listen: Vec<&[u32]> = core::iter::once(&t.voll.ix[..]).chain(t.stufen.iter().map(|s| &s.0[..])).collect();
+        render3d::center_uvs(&mut t.voll.uv, &listen);
+        t.klein = CompactVertices::new(&t.voll.p, &t.voll.n, &t.voll.uv, raster);
+        if t.klein.is_none() {
+            t.rund = t.voll.p.iter().map(|p| raster.nearest(*p)).collect();
         }
     }
 }
@@ -664,7 +696,11 @@ impl Fertig {
             uv: r.uv.clone(),
             ix: dreh(&r.ix),
         };
-        let teile = g.1.iter().map(|t| FertigTeil { voll: um(&t.voll), stufen: t.stufen.iter().map(|(r, u)| (dreh(r), *u)).collect(), fremd: 0 }).collect();
+        let teile = g.1.iter().map(|t| {
+            let voll = um(&t.voll);
+            let klein = t.klein.as_ref().and_then(|k| CompactVertices::new(&voll.p, &voll.n, &voll.uv, k.grid()));
+            FertigTeil { voll, stufen: t.stufen.iter().map(|(r, u)| (dreh(r), *u)).collect(), fremd: 0, klein, rund: t.rund.iter().map(|p| [p[0], p[1], -p[2]]).collect() }
+        }).collect();
         self.gruppen.push((String::from(name), teile));
     }
 }
@@ -742,7 +778,7 @@ fn fertig3_lesen(b: &[u8]) -> Option<Vec<(String, Vec<FertigTeil>)>> {
             if m.indices.iter().chain(stufen.iter().flat_map(|s| &s.0)).any(|&i| i as usize >= n) {
                 return None;
             }
-            teile.push(FertigTeil { voll: Roh { stoff: p.material as usize, p: m.positions, n: m.normals, uv: m.uvs, ix: m.indices }, stufen, fremd: 0 });
+            teile.push(FertigTeil { voll: Roh { stoff: p.material as usize, p: m.positions, n: m.normals, uv: m.uvs, ix: m.indices }, stufen, fremd: 0, klein: None, rund: Vec::new() });
         }
         gruppen.push((g.name, teile));
     }
@@ -901,6 +937,9 @@ impl Lader {
                         let bilder = SpinLock::new(welche.into_iter().zip(gelesen).collect());
                         let mut gruppen = gruppe.as_ref().map_or(Vec::new(), |g| fertig_lesen(&pfad).unwrap_or_else(|| Modell::rechnen(&doc, g)));
                         gruppen.iter_mut().flat_map(|g| &mut g.1).for_each(FertigTeil::ordnen);
+                        if !crate::flag("--ecken32") {
+                            verkleinern(&mut gruppen, &doc);
+                        }
                         Fertig { gruppen, doc, ordner: pfad.clone(), bilder }
                     })
                 });
@@ -1068,8 +1107,14 @@ impl Modell {
                 v.dreiecke += t.voll.ix.len() as u64 / 3;
                 // (the levels take the full one's vertices: half of what the vehicles' meshes took were copies of them)
                 let z = &t.voll;
-                let netz = |ix| MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: ix };
-                let voll = r.add_mesh(&netz(&z.ix)).map_err(e)?;
+                let orte = if t.rund.is_empty() { &z.p } else { &t.rund };
+                let netz = |ix| MeshData { positions: orte, normals: &z.n, uvs: &z.uv, indices: ix };
+                let voll = match &t.klein {
+                    Some(k) => r.add_compact_mesh(k, &z.ix),
+                    None => r.add_mesh(&netz(&z.ix)),
+                }.map_err(e)?;
+                v.ecken[usize::from(t.klein.is_none())] += z.p.len() as u64;
+                v.ecken[2] += u64::from(t.klein.is_none());
                 let mut lods: Vec<Lod> = Vec::new();
                 for (ix, unter) in &t.stufen {
                     lods.push(Lod { mesh: Some(r.add_mesh_level(voll, &netz(ix)).map_err(e)?), below: *unter * massstab });

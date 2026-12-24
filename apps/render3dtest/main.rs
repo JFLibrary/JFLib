@@ -133,13 +133,15 @@
 //                    under water, off again = the old picture (watertest.rs)
 //        region      (GAME2, the region) waters in sheets one within the other, a terrain left out where other meshes stand in for it
 //                    (landtest.rs)
+//        compact     (GAME2 L3) vertices in 16 bytes: their errors, a scene of every kind of list against 32 bytes with the same values,
+//                    no holes at seams between meshes, thin stickers over a wall, the pools (compacttest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
 //   render3dtest --test A,B,... [--except C,D,...] [--validate]   several tests in the list's order, `all` without some
 //                    (tests/validate*.uis: the validation in four parts that the suite runs side by side)
 //   render3dtest --bench N [--res 1080p|4k|WxH] [--frames F] [--warmup W] [--inflight K] [--basis]
-//                [--moved K] [--meshes M] [--textures T [--tex-size S]] [--mask P] [--verify]    the scene of gputest
+//                [--moved K] [--meshes M] [--textures T [--tex-size S]] [--mask P] [--compact] [--verify]    the scene of gputest
 //                --bench over the engine (bench.rs); T textures of S texels on the cubes' materials, P % of them MASK
 //   render3dtest --bench-upload              texture upload and mip levels per size class (bench.rs)
 //   render3dtest --bench-blend               the blended draw with and without one large blended mesh (bench.rs)
@@ -243,6 +245,7 @@ mod looktest;
 mod planttest;
 #[cfg(not(target_arch = "wasm32"))]
 mod farshadowtest;
+#[cfg(not(target_arch = "wasm32"))]
 mod temporaltest;
 #[cfg(not(target_arch = "wasm32"))]
 mod landtest;
@@ -273,6 +276,11 @@ mod skinlimb;
 mod skintest;
 #[cfg(not(target_arch = "wasm32"))]
 mod skingltf;
+// (GAME2 L3) vertices in 16 bytes: the gallery's image (also in the browser), the tests
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+mod compactscene;
+#[cfg(not(target_arch = "wasm32"))]
+mod compacttest;
 #[cfg(target_arch = "wasm32")]
 mod web;
 

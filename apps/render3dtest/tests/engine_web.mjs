@@ -30,7 +30,9 @@ const WIDTH=320, HEIGHT=180, NAMES=['mix','changed','far','tex','gltf','pbr','sh
   // (engine wave 1) smoke, dust and fire: before the tone mapper at half the size, and straight into the target before FXAA
   'smoke','puffs',
   // (engine wave 1) sky, clouds, fog, a pane seen through it
-  'air'];
+  'air',
+  // (GAME2 L3) meshes of 16 and of 32 bytes a vertex beside each other
+  'compact'];
 // the images the browser draws into other targets: [its name, the gallery's image, the extension of the native dump]; (G7f) the
 // galleries of G7f only in an sRGB target (the program compares the shader's sRGB with float images: blending happens in the
 // target's codes, so a blended image does not match its float image)

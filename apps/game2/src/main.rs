@@ -67,6 +67,8 @@
 //   game2 --schritt [--nur fuss,leopard,gefecht], --schritt --summe [--nur gefecht,zuschauer,platz]   what a tick of the training area costs, part by part; a
 //                                  fight's checksum second by second (src/schritt.rs)
 //   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
+//   game2 --ecken [--munster WORLD] [--nur NAME,..]   (L3, B8) what 16 bytes a vertex do to the vehicles' models: errors, seams, gaps, bytes
+//                                  (src/fuhrpark/ecken.rs); --ecken32 in any run: their vertices in 32 bytes as before, to compare
 //   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
 //                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
 //   game2 --fahrwerk NAME|alle     (military wave 3) how a wheeled vehicle ("jeep") drives, in numbers: bends, slalom, braking, obstacles, slopes,
@@ -222,6 +224,8 @@ mod t_jet;
 mod t_jet_bilder;
 /// (L3, B1) a vehicle's surfaces, to compare two bakes
 mod t_muster_bilder;
+// ((L3, B8) the same vehicles from very near and in slow drives: their vertices in 16 bytes against 32)
+mod t_ecken_bilder;
 /// (Munster) the reconnaissance plane: its flight, its cabin, its desks
 mod t_aufklaerung;
 mod t_awacs;
@@ -380,6 +384,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "daten" => {
                 t_daten::run(&mut c);
                 ledger::pruefen(&mut c);
+                fuhrpark::ecken::pruefen(&mut c);
             }
             "gang" => t_daten::gang(&mut c),
             "spiel" => t_spiel::spiel(&mut c),
@@ -577,6 +582,10 @@ fn run() -> i32 {
     }
     if flag("--speicher") {
         return ledger::run();
+    }
+    // ((L3, B8) the vertices in 16 bytes, without the graphics card)
+    if flag("--ecken") {
+        return fuhrpark::ecken::run();
     }
     // ((2026-12-16) the pacing of the pictures in a real window of its own: tests/takt.uis)
     if flag("--takt-fenster") {
