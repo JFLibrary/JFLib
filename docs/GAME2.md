@@ -6486,11 +6486,11 @@ macht dasselbe schon beim Packen.
 
 | | unsere alten | J4FF, 50 000 | 20 000 | 10 000 |
 |---|---|---|---|---|
-| Grafikspeicher auf der Heide (`--speicher`) | 5 315 MB | 5 330 MB | 5 321 MB | 5 317 MB |
-| davon Netze | 2 051 MB | 2 065 MB | 2 057 MB | 2 054 MB |
+| Grafikspeicher auf der Heide (`--speicher`) | 5 315 MB | 5 335 MB | 5 325 MB | 5 319 MB |
+| davon Netze | 2 051 MB | 2 070 MB | 2 060 MB | 2 056 MB |
 | J4FFs Dateien im Repo | – | 8,8 MB | 7,4 MB | 6,5 MB |
 
-Der Speicher ist vor den beiden Berichtigungen an den Stufen gemessen. Für alle 58 Waffen wären es nach dieser Rechnung rund 160 MB Netze mit 50 000 Dreiecken, 60 MB mit 20 000 und 30 MB mit 10 000.
+Für alle 58 Waffen wären es nach dieser Rechnung rund 210 MB Netze mehr mit 50 000 Dreiecken, 100 MB mit 20 000 und 50 MB mit 10 000, im Repo 100, 85 und 75 MB.
 
 Die Ansichten von `--nur zeichnen` zeigen keine dieser Waffen und sagen deshalb nichts über sie. Gemessen ist neben einem Soldaten und an seinem Auge (`--munster-bilder ORDNER --nur
 soldat_g95,soldat_mg5 --bench-detail`): Das Bild hat 1 bis 3 % mehr Dreiecke als mit den alten Waffen, die Waffe in der Hand kostet beim G95 0,13 bis 0,15 ms statt 0,16 ms, beim MG5 0,20 ms statt
