@@ -65,7 +65,7 @@ abhängen. Die Skripte, aus denen alles entsteht, sind zusammen 18 MB.
 | --- | --- | --- |
 | Texturen der Fahrzeuge und Dinge | 1,8 bis 2,1 GB | höchstens 0,5 GB |
 | Militärspiel mit Landstrich auf der Grafikkarte | 5,4 GB, Spitze 6,1 | höchstens 3,5 GB, Spitze 4,5 |
-| ein Spielschritt im Gefecht | 15,9 ms (unter Last), seit C2 und C3 **3,5 ms, 99 % unter 4,5** | höchstens 5 ms, 99 % unter 8 ms: **erreicht** |
+| ein Spielschritt im Gefecht | 15,9 ms (unter Last), seit C2 und C3 **3,5 ms**, 99 % unter 4,5 bis 28 je nach Last des Rechners | höchstens 5 ms: **erreicht**; 99 % unter 8 ms: auf ruhigem Rechner nachmessen (J5) |
 | Übungsplatz und Dorf im Fenster, 165 Hz | 55 bis 67 / 33 bis 41 | 82 Bilder/s |
 | Tiefflug | 99 % unter 24 bis 40 ms, Hänger bis 155 | 99 % unter 16 ms, keiner über 33 |
 | Gerbersheim mit vierfachem Detail | 2,0 GB mit einfachem; wüchsen Texturen und Netze mit, wären es über 6 GB | höchstens 4 GB, 60 Bilder/s |
@@ -106,7 +106,7 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
 | C1 | Finden, was an kämpfenden Fahrzeugen so teuer ist: die Strahlen der Räder (2 612 je Schritt, jeder ging durch die 21 420 Baumstämme der Welt: 12,5 ms), die Wegsuche der Besatzungen (40 ms je Weg, die Ruckler von 40 bis 60 ms), die Physik (3,1 ms). Zielen und Schießen sind billig | Grundlage | **fertig** |
-| C2 | Behoben, Schritt für Schritt mit demselben Verlauf: Ein Fahrzeug sieht einmal nach, was um es steht (`physics::Nearby`), seine Strahlen fragen nur das; Wege mit einem Haufen; die Physik geht nur die beweglichen Körper durch; die Bäume des Landes nach dem Laden einmal ordentlich gebaut (`settle`); ob ein Rohr schießen darf, wird beim Abdrücken gefragt | Gefecht im Median 14,1 → 3,5 ms, 99 % 53 → 4,5 | **fertig** |
+| C2 | Behoben, Schritt für Schritt mit demselben Verlauf: Ein Fahrzeug sieht einmal nach, was um es steht (`physics::Nearby`), seine Strahlen fragen nur das; Wege mit einem Haufen; die Physik geht nur die beweglichen Körper durch; die Bäume des Landes nach dem Laden einmal ordentlich gebaut (`settle`); ob ein Rohr schießen darf, wird beim Abdrücken gefragt | Gefecht im Median 14,1 und 10,7 → 3,5 und 3,4 ms, 99 % 53 und 51 → 4,5 und 28 (zwei Paare, Rechner voll belegt) | **fertig** |
 | C3 | Geparkte Fahrzeuge schlafen in der Physik (`Simulation::hold`): 193 wache Körper in Ruhe → 54 | zu Fuß 2,1 bis 4,3 → 1,2 bis 1,7 ms | **fertig** |
 | C4 | Auf mehrere Kerne: Entwurf in JFLib-wip-archiv/l3/gefecht/bericht.md (Strahlen vorab auf Fäden, die Schleife bleibt der Reihe nach) | nach C2 höchstens noch 0,8 ms | zurückgestellt, bis ein schwacher Rechner es braucht |
 | C5 | Warum Körper wach sind, wenn alles steht: Das Halten weckte sie jeden Schritt | in C3 enthalten | **fertig** |
