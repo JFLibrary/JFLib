@@ -36,12 +36,12 @@ use physics::{CharacterState, Filter, Simulation, Vec3};
 
 use crate::{out, Ctx};
 
-/// a game with the town's life on a bare plate at the road's height under the whole town
+/// a game with the town's life on the bare ground at the road's height under the whole town
 pub fn platte() -> Result<Spiel, String> {
     let orte = alloc::sync::Arc::new(game2_core::orte::Orte::eingebaut()?);
     let inhalt = alloc::sync::Arc::new(game2_core::inhalt::Inhalt::eingebaut()?);
     let mut s = Spiel::neu(orte, inhalt, &[]);
-    welt::kiste(&mut s.sim, Vec3::new(-1200.0, -1.15, -800.0), Vec3::new(800.0, -0.15, 1100.0));
+    welt::gelaende_boden(&mut s.sim, &s.orte.gelaende.clone(), -0.15);
     s.beleben();
     Ok(s)
 }
@@ -80,23 +80,23 @@ fn im_wagen(s: &Spiel) -> Vec3 {
 }
 
 /// the tram alone in an empty Simulation, with obstacles of the test's
-struct Allein {
-    b: Bahn,
-    sim: Simulation,
+pub(crate) struct Allein {
+    pub(crate) b: Bahn,
+    pub(crate) sim: Simulation,
     dinge: ::game::World,
     laute: Vec<game2_core::umfeld::Laut>,
-    takt: u64,
+    pub(crate) takt: u64,
 }
 
 impl Allein {
-    fn neu() -> Result<Allein, String> {
+    pub(crate) fn neu() -> Result<Allein, String> {
         let orte = game2_core::orte::Orte::eingebaut()?;
         let (mut sim, mut dinge, mut laute) = (Simulation::new(), ::game::World::new(), Vec::new());
         let b = <Bahn as game2_core::leben::Teil>::neu(&orte, &mut game2_core::leben::Hand { sim: &mut sim, dinge: &mut dinge, laute: &mut laute });
         Ok(Allein { b, sim, dinge, laute, takt: 0 })
     }
 
-    fn tick(&mut self, hs: &[Hindernis]) {
+    pub(crate) fn tick(&mut self, hs: &[Hindernis]) {
         self.laute.clear();
         let fokus = self.b.lage(self.b.s).pos;
         let u = Umfeld { takt: self.takt, fokus, figur: None, hindernisse: hs, absichten: &[] };
@@ -112,7 +112,7 @@ fn gleis(c: &mut Ctx) {
         c.note("gleis: ohne gebackene Welt ausgelassen");
         return;
     };
-    let (w, linie) = match (crate::welt::Welt::laden(&dir), game2_core::bahn::Linie::eingebaut()) {
+    let (w, linie) = match (crate::welt::Welt::laden(&dir), game2_core::gelaende::Gelaende::eingebaut().and_then(|g| game2_core::bahn::Linie::eingebaut(&alloc::sync::Arc::new(g)))) {
         (Ok(w), Ok(l)) => (w, l),
         (w, l) => {
             c.check(false, || format!("gleis: {:?} {:?}", w.err(), l.err()));
@@ -180,18 +180,21 @@ fn gleis(c: &mut Ctx) {
     {
         for s in stellen {
             let (p, d) = linie.weg.bei(s);
-            let y = linie.hoch(s);
+            // (the heads lie along the ground's own slope, the one a little higher than the other)
+            let hoch = |x: f64, z: f64| linie.gelaende.hoehe(x, z) + linie.flach(s);
             // the heads: 6 cm wide, 3 mm over the pavement and 2 mm over the guard inside them; the middle of what lies at the line's
             // height (1 mm) on each side.  A ray every 4 mm
             let kopf = |seite: f64| -> Option<(f64, f64)> {
                 let (mut a, mut b, mut h) = (f64::INFINITY, f64::NEG_INFINITY, 0.0);
                 for k in 0..60 {
                     let q = seite * (0.41 + 0.004 * k as f64);
-                    let von = Vec3::new(p[0] - d[1] * q, y + 1.0, p[1] + d[0] * q);
+                    let (x, z) = (p[0] - d[1] * q, p[1] + d[0] * q);
+                    let y = hoch(x, z);
+                    let von = Vec3::new(x, y + 1.0, z);
                     if let Some((_, t)) = sim.world().ray_cast(von, Vec3::new(0.0, -1.0, 0.0), 2.0, &Filter::ALL) {
                         if (t.point.y - y).abs() < 0.001 {
                             (a, b) = (a.min(q), b.max(q));
-                            h = t.point.y;
+                            h = t.point.y - y;
                         }
                     }
                 }
@@ -205,7 +208,7 @@ fn gleis(c: &mut Ctx) {
                     weit = (0.5 * (r + l)).abs();
                     schlimm = s;
                 }
-                tief = tief.max((h - y).abs());
+                tief = tief.max(h.abs());
                 c.check((0.5 * (r + l)).abs() < 0.02 && ((r - l) - 1.06).abs() < 0.03, || format!("gleis: bei {s:.1} m liegen die Schienen bei {l:.3} und {r:.3} m neben der Linie"));
             } else {
                 c.check(false, || format!("gleis: bei {s:.1} m ({:.1}, {:.1}) keine zwei Schienen", p[0], p[1]));
@@ -302,10 +305,17 @@ fn bremsen(c: &mut Ctx) {
         }
         let v = a.b.v;
         let (p, d) = a.b.linie.weg.bei(a.b.s + a.b.masse.puffer + luecke + 0.28);
-        let h = Hindernis { art: Art::Passant, nr: 1, ort: Vec3::new(p[0] + 0.3 * d[1], -0.15, p[1]), gier: 0.4, halb: [0.28, 0.28], tempo: Vec3::ZERO };
+        let mut h = Hindernis { art: Art::Passant, nr: 1, ort: a.b.linie.gelaende.welt(Vec3::new(p[0] + 0.3 * d[1], -0.15, p[1])), gier: 0.4, halb: [0.28, 0.28], tempo: Vec3::ZERO };
+        // (the street falls or rises there: the slope helps the brake or it does not)
+        let hang = (0..8).map(|k| 9.81 * a.b.linie.steigung(a.b.s + 2.0 * k as f64, 2.2)).fold(0.0, f64::min);
         let (mut haerteste, mut geklingelt) = (0.0f64, 0);
         let s0 = a.b.s;
         for _ in 0..1200 {
+            // (what the car reaches it pushes ahead of it)
+            if a.b.s + a.b.masse.puffer > a.b.linie.weg.naechster([h.ort.x, h.ort.z]).s {
+                let (p, d) = a.b.linie.weg.bei(a.b.s + a.b.masse.puffer);
+                h.ort = a.b.linie.gelaende.welt(Vec3::new(p[0] + 0.3 * d[1], -0.15, p[1]));
+            }
             a.tick(&[h]);
             haerteste = haerteste.min(a.b.a);
             geklingelt += a.laute.iter().filter(|l| l.art == LautArt::Bahnklingel).count();
@@ -314,7 +324,7 @@ fn bremsen(c: &mut Ctx) {
             }
         }
         let weg = a.b.s - s0;
-        let kann = v * v / (2.0 * BREMSE_MAX) + 0.25 * v;
+        let kann = v * v / (2.0 * (BREMSE_MAX + hang)) + 0.25 * v;
         c.check(a.b.v == 0.0 && geklingelt > 0, || format!("bremsen: {luecke} m: steht nicht ({:.2} m/s) oder klingelt nicht ({geklingelt})", a.b.v));
         c.check(weg < luecke - 0.5 || luecke < kann + 1.2, || format!("bremsen: bei {luecke} m Platz fuhr der Wagen {weg:.2} m"));
         c.check(weg < kann + 0.6 || weg < luecke - 0.5, || format!("bremsen: bei {luecke} m Platz brauchte er {weg:.2} m, er könnte {kann:.2}"));
@@ -449,7 +459,7 @@ fn mitfahren(c: &mut Ctx) -> Summe {
     c.check(bis_halt(&mut s, &name, 60 * 120), || format!("mitfahren: {name} nicht erreicht"));
     let seite = if bahn(&s).gitter[1] > 0.0 { -1.0 } else { 1.0 };
     let ab = im_wagen_gehen(&mut s, &[[0.0, -1.6], [0.0, e + 0.1], [seite * 1.9, e]]);
-    c.check(ab && !bahn(&s).an_bord(s.ort()) && (s.ort().y + 0.15).abs() < 0.02, || format!("mitfahren: ausgestiegen {ab}, die Füße bei {:.3}", s.ort().y));
+    c.check(ab && !bahn(&s).an_bord(s.ort()) && (s.orte.gelaende.ueber(s.ort()) + 0.15).abs() < 0.02, || format!("mitfahren: ausgestiegen {ab}, die Füße bei {:.3}", s.orte.gelaende.ueber(s.ort())));
     // and it goes without the figure
     for _ in 0..60 * 40 {
         s.tick(&Eingabe::default());
@@ -488,7 +498,8 @@ fn schienen(c: &mut Ctx) {
     let halt = bahn(&s).linie.halte[3].s;
     // between the car and the stop, in the middle of the track
     let (p, _) = bahn(&s).linie.weg.bei(halt - 60.0);
-    stelle(&mut s, Vec3::new(p[0], -0.15, p[1]));
+    let am = s.orte.gelaende.welt(Vec3::new(p[0], -0.15, p[1]));
+    stelle(&mut s, am);
     let (mut klingel, mut naechst) = (0, f64::INFINITY);
     for _ in 0..60 * 60 {
         s.tick(&Eingabe::default());
@@ -514,13 +525,13 @@ fn schienen(c: &mut Ctx) {
     for vorher in [34.0, 12.0] {
     let Ok(mut s) = nur_bahn() else { return };
     let (p, d) = bahn(&s).linie.weg.bei(halt - 100.0);
-    let neben = Vec3::new(p[0] - d[1] * 4.0, -0.15, p[1] + d[0] * 4.0);
+    let neben = s.orte.gelaende.welt(Vec3::new(p[0] - d[1] * 4.0, -0.15, p[1] + d[0] * 4.0));
     stelle(&mut s, neben);
     let mut im = 0u32;
     while bahn(&s).s < halt - 100.0 - vorher && s.takt < 60 * 60 {
         s.tick(&Eingabe::default());
     }
-    let mitte = Vec3::new(p[0], -0.15, p[1]);
+    let mitte = s.orte.gelaende.welt(Vec3::new(p[0], -0.15, p[1]));
     let mut laeuft = true;
     for _ in 0..60 * 8 {
         let d = mitte - s.ort();
@@ -665,37 +676,51 @@ fn luecke(a: &Hindernis, b: &Hindernis) -> f64 {
 }
 
 /// the tram and the traffic in an empty Simulation
-struct Strasse {
-    bahn: Bahn,
-    v: Verkehr,
+pub(crate) struct Strasse {
+    pub(crate) bahn: Bahn,
+    pub(crate) v: Verkehr,
     sim: Simulation,
     dinge: ::game::World,
     laute: Vec<game2_core::umfeld::Laut>,
     hs: Vec<Hindernis>,
     takt: u64,
-    fokus: Vec3,
+    pub(crate) fokus: Vec3,
+    /// the tram runs (else its rails are empty)
+    pub(crate) bahn_da: bool,
 }
 
 impl Strasse {
-    fn neu() -> Result<Strasse, String> {
-        let orte = game2_core::orte::Orte::eingebaut()?;
+    pub(crate) fn neu() -> Result<Strasse, String> {
+        Strasse::auf(None)
+    }
+
+    /// ... on another ground than the town's
+    pub(crate) fn auf(boden: Option<&alloc::sync::Arc<game2_core::gelaende::Gelaende>>) -> Result<Strasse, String> {
+        let mut orte = game2_core::orte::Orte::eingebaut()?;
+        if let Some(g) = boden {
+            orte.gelaende = g.clone();
+        }
         let (mut sim, mut dinge, mut laute) = (Simulation::new(), ::game::World::new(), Vec::new());
         let mut h = Hand { sim: &mut sim, dinge: &mut dinge, laute: &mut laute };
         let bahn = <Bahn as Teil>::neu(&orte, &mut h);
         let v = <Verkehr as Teil>::neu(&orte, &mut h);
-        Ok(Strasse { bahn, v, sim, dinge, laute, hs: Vec::new(), takt: 0, fokus: orte.start.ort })
+        Ok(Strasse { bahn, v, sim, dinge, laute, hs: Vec::new(), takt: 0, fokus: orte.start.ort, bahn_da: true })
     }
 
-    fn tick(&mut self, dazu: &[Hindernis]) {
+    pub(crate) fn tick(&mut self, dazu: &[Hindernis]) {
         self.hs.clear();
         self.hs.extend_from_slice(dazu);
         self.v.hindernisse(&mut self.hs);
-        self.bahn.hindernisse(&mut self.hs);
+        if self.bahn_da {
+            self.bahn.hindernisse(&mut self.hs);
+        }
         self.laute.clear();
         let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: None, hindernisse: &self.hs, absichten: &[] };
         let mut h = Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute };
         self.v.tick(&u, &mut h);
-        self.bahn.tick(&u, &mut h);
+        if self.bahn_da {
+            self.bahn.tick(&u, &mut h);
+        }
         self.sim.step(DT);
         self.takt += 1;
     }
@@ -720,7 +745,7 @@ impl Strasse {
 }
 
 fn netz(c: &mut Ctx) {
-    let n = match Netz::eingebaut() {
+    let n = match game2_core::gelaende::Gelaende::eingebaut().and_then(|g| Netz::eingebaut(&alloc::sync::Arc::new(g))) {
         Ok(n) => n,
         Err(e) => {
             c.check(false, || e);
@@ -880,7 +905,7 @@ fn halten(c: &mut Ctx) {
         let sp = &n.spuren[spur];
         let (p, d) = sp.weg.bei(62.0);
         // a person stands in the lane 28 m ahead of it
-        let steht = Hindernis { art: Art::Passant, nr: 9, ort: Vec3::new(p[0], -0.15, p[1]), gier: 0.0, halb: [0.28, 0.28], tempo: Vec3::ZERO };
+        let steht = Hindernis { art: Art::Passant, nr: 9, ort: n.gelaende.welt(Vec3::new(p[0], -0.15, p[1])), gier: 0.0, halb: [0.28, 0.28], tempo: Vec3::ZERO };
         let w = sorte.werte();
         let (mut nah, mut laute) = (f64::INFINITY, 0);
         for _ in 0..60 * 70 {
@@ -907,7 +932,7 @@ fn halten(c: &mut Ctx) {
         let Ok(mut t) = Strasse::neu() else { return };
         t.v.nur_einer(sorte, spur as u16, 12.0);
         let q = [p[0] - d[1] * 0.9, p[1] + d[0] * 0.9];
-        let auto = Hindernis { art: Art::Wagen, nr: 0, ort: Vec3::new(q[0], -0.15, q[1]), gier: physics::math::atan2(-d[0], -d[1]), halb: [0.8, 2.1], tempo: Vec3::ZERO };
+        let auto = Hindernis { art: Art::Wagen, nr: 0, ort: n.gelaende.welt(Vec3::new(q[0], -0.15, q[1])), gier: physics::math::atan2(-d[0], -d[1]), halb: [0.8, 2.1], tempo: Vec3::ZERO };
         let mut nah2 = f64::INFINITY;
         for _ in 0..60 * 80 {
             t.tick(core::slice::from_ref(&auto));

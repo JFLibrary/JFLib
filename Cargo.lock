@@ -571,6 +571,7 @@ dependencies = [
  "jflib-anim",
  "jflib-base",
  "jflib-game",
+ "jflib-geom",
  "jflib-physics",
  "jflib-rt",
  "landstrich",

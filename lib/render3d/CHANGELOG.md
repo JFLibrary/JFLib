@@ -39,6 +39,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (engine wave L2) `Ktx2::write_zstd(level)`; `Ktx2::read` reads KTX2 files packed with Zstandard (supercompression scheme 2), files without as before. render3d depends on compress
 - (engine wave L2) `Renderer::trim()` (texture arrays and mesh pools cut to what they hold and an eighth more, for a world that puts all it draws up at once) and `Renderer::replace_texture_levels(id, levels)` (a texture's levels changed in place, its id and the materials that name it stay); `Scene::set_cpu_clock`, `Scene::cpu_parts` (prepare's CPU time by part)
 - (game 2's model list) `Renderer::add_mesh_level(of, &MeshData)`: a detail level over the vertices of the mesh it stands for -- only its indices take room in the pools (16 bits wide when the highest is below 65536), it draws the same pixels as a level with vertices of its own, and the vertices come free with the last mesh that uses them, in whatever order they are removed
+- (GAME2, the terrain wave) `TerrainDesc::tints` with `TerrainSource::tints` (the land's own colour per sample, multiplied onto its layers: fields of one texture in many colours) and `PlantKind::land` (how much of it the plants take on); `Renderer::mean_color` is public
+- (GAME2, the terrain wave) `Renderer::add_impostor_tinted` (an impostor's colours times its instance's material: one tree in many greens), `ImpostorBake::levels` with `Renderer::add_impostor_ready` (the atlases' mip levels worked out on another thread)
+- (GAME2, the terrain wave) `Scene::set_mask_first(on)`, `mask_first()` (on by default): the camera's MASK lists draw their coverage into the depth first and their light once where they are the nearest -- the same picture, in a wood 10.4 instead of 14.5 ms
+- (GAME2, the terrain wave) `Detail::flow`: flowing water, the normal maps go along the material's v with the scene's clock and its waves mirror the sky
 - Water (docs/RENDER3D.md "Wasser"): `Scene::set_water(Option<&Water>)`, `set_water_look`, `set_ripples`, `set_water_dry` (`DryBox`: no surface inside a hull that floats), `has_water`, `ripple_field`; `Water`, `WaterCell`, `WaterLook`, `WaterDetail`, `Ripple`: a surface over the finished picture with current, waves, depth by Beer's law, a mirror of the picture and the sky, foam, rings from what stirs it, the eye under water; in the motion image of the temporal anti-aliasing
 - `PlantKind::heights`: a kind of plant that keeps to a band of heights; `near`: a tall one draws back right before the eye
 - `Effect::Splash`, `Churn`, `Mist`: water thrown up by what strikes it, what drives in it, a rotor over it
@@ -60,6 +64,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - A pixel that has seen one or two frames is smoothed along its edges within the one frame, as FXAA does: with few frames a second, or a quick turn, every outline was a stair
 - The clouds have no noise of each pixel's own any more: while the view turned, their edges fell into a pattern of dots
 - The meshes' pools and the texture arrays grow by less where the device refuses twice the room: the new one lies beside the old one while it grows, and on a nearly full card the doubling failed the picture although a little more would have done
+- (GAME2, the terrain wave) `Renderer::reserve_textures` makes exactly the room asked for (an array of 330 layers asked for 360 had 660)
 
 ### Fixed
 

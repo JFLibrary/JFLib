@@ -211,6 +211,9 @@ build/win/modeltool.exe haus.jfs --pruefen                    # the check in the
 build/win/modeltool.exe --report haus.jfs --pruefen            # the JSON alone
 build/win/modeltool.exe --stilprobe DIR --pruefen --regeln apps/modeltool/tests/stilprobe_regeln.jfs [--no-images]
                                                                # the built-in style sample of game 2, posed as its pictures
+build/win/modeltool.exe --modelle apps/game2/content/modelle.txt --nur tal_ --pruefen --no-images
+                                                               # every model of a list (NAME SCRIPT [PARAM=VALUE ...]), here the
+                                                               # valley's; reports and sheets in build/modelle/NAME, or --out DIR
 ```
 
 The findings come grouped: the same kind between parts of the same two names is one construction's defect repeated
@@ -354,7 +357,7 @@ builds by hand, Ctrl+Q ends.
 | `src/geo.rs`, `src/geotex.rs`, `src/zellstufe.rs`, `src/weltbau.rs` | (game 2 before wave 5) the stages of a bake, each a command of its own: `--lauf`, `--texturen`, `--zellteil`, `--fuegen` |
 | `src/geodatei.rs`, `src/texkern.rs`, `src/texquelle.rs`, `src/farbe.rs`, `src/bild.rs` | (game 2 before wave 5) the files between the stages (a run's geometry `.geo`, a texture's levels), where a bake's textures come from, colours and PNGs without a renderer |
 | `src/zellkern.rs`, `src/stufenkern.rs` | (game 2 before wave 5) the bake of a scene into cells and the levels of one mesh, without scripts, renderer and encoder (until then in cellbake.rs and gruppen.rs) |
-| `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`) |
+| `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs`, `src/grund.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`); (terrain wave) the ground the block stands on (`--grund`) |
 | `src/kachel.rs`, `tests/kachel.uis` | (Munster) a seamless tile of cloth out of a picture painted for one garment (`--kachel`), its tests (group `kachel`) |
 | `src/vorlage.rs`, `src/host/parts.rs` | (Munster) models made elsewhere as parts a script builds with: packing (`--vorlage`, `--vorlage-bild`), `geom.parts`, a material with pictures |
 | `src/teilen.rs` | (L2) a world's textures once by their content, cut and packed (`--bilder-teilen`) |
@@ -373,6 +376,7 @@ builds by hand, Ctrl+Q ends.
 | `src/motionreport.rs`, `src/motionrun.rs`, `src/motionsheet.rs`, `src/host/motion_api.rs` | (game 2) its report, `--bewegung`, the inspection sheet, the script's `model.expect_motion`, `motion_pose`, `joint_range`, `motion_allow` |
 | `tests/motion.uis`, `src/selftest_motion.rs` | (game 2) the motion check's tests (group `motion`) |
 | `src/host/paving.rs`, `src/pflaster.rs`, `src/texgen_pflaster.rs`, `src/selftest_pflaster.rs`, `tests/pflaster.uis` | (game 2, wave 5) `geom.paving`, `m.uv_path`: ground paved along its ways, and the texture kinds for it; their checks (group `pflaster`) |
+| `src/host/terrain.rs` | (game 2, the terrain wave) `geom.terrain` and what is laid on it; checked in group `script` |
 | `src/host/lettering.rs`, `src/selftest_schrift.rs`, `tests/schrift.uis` | (game 2) `geom.text`, `geom.text_size`, `geom.region`: text from font outlines and regions with holes as solids; their checks (group `schrift`) |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |
@@ -460,6 +464,22 @@ boxes along strokes:
   kerning and tracking; the sample of every kind (`schilder.jfs`) fits with strict tolerances (0.5 mm), its broken
   variant (`--param fehler=1`) is found at every kind, a text that does not fit stops the build with a message.
 
+
+## Models laid on a terrain (game 2, the terrain wave)
+
+- **`geom.terrain(data)`** (`src/host/terrain.rs`): a ground of heights on a grid, lib/geom's `Heightfield`. `data` is `{x0, z0, step, nx, nz,
+  unit, rows}`: `nz` rows (from north to south) of `nx` whole numbers (from west to east), each by how many steps of `unit` metres the
+  point lies higher than its predecessors say (left + above - above left; 0 outside the grid). Its surface is that of the grid's
+  triangles, every cell cut from (i, j) to (i + 1, j + 1).
+- `t.height(x, z)`, `t.slope(x, z)` (metres a metre along x and z, without steps between the triangles), `t.range(points)` (`[lowest, highest]`),
+  `t.x0`, `t.z0`, `t.x1`, `t.z1` (its area).
+- **`t.drape(m)`** lays a model built on y = 0 on it: cut along the grid's triangles, every point raised by the ground below it (streets,
+  kerbs, rails). Vertical faces stay vertical, a closed model stays closed, neighbours with a common edge still share it.
+  **`t.raise(m)`** raises the points without cutting: for short things and for wires between their masts. What stands as a whole
+  (a house, a lamp) is moved by `t.height` at its place instead.
+- `t.cut(x0, z0, x1, z1)`: the part under a box as data again, so a run that reads the whole ground hands each other run its own piece
+  (`model.write_data`; game 2's `content/welt/planen.jfs`).
+- What lies outside the grid stops the script with both areas in the message: the border's height would be a silent mistake.
 
 ## Ground paved along its ways (game 2, wave 5)
 
@@ -642,8 +662,8 @@ coordinates in pairs of f64 where that decides the last bit, faces that are not 
 
 ```sh
 modeltool --zellteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 --ohne-kollision --zusammen 16   # near: a block in pieces of 32 m
-modeltool --fernteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 [--fern-texel WALL,ROOF,GROUND] [--fern-bild FILE.png]
-modeltool --kollteil PIECE --geo F.geo [--geo-umgebung U.geo] --eine-zelle X,Z --grenzen-offen [--einzeln BOX ...] [--boden Y[,Y ..]]
+modeltool --fernteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 [--fern-texel WALL,ROOF,GROUND] [--fern-bild FILE.png] [--grund FILE]
+modeltool --kollteil PIECE --geo F.geo [--geo-umgebung U.geo] --eine-zelle X,Z --grenzen-offen [--einzeln BOX ...] [--boden Y[,Y ..]] [--grund FILE]
 ```
 
 A streamed world whose full detail is only near the player needs two more things of every block: what it looks like from afar, and
@@ -671,6 +691,14 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
   wholly in a box of `--einzeln` are not in it (game 2's shop door: the game turns its leaves itself). `--boden Y[,Y ..]` (game 2,
   wave 5 part 2): one walks not at 0 but on these heights, the ground outside first (a castle on its hill, a chamber up in its
   tower, foundations far below the doors): openings that begin there stay open, nothing is made coarser for lying high.
+- **The ground under a block** (`--grund FILE`, `src/grund.rs`; game 2, terrain wave): until then every height of the two bakes counted
+  from y = 0. The text file (`tools/welt.py` writes it from the cell's order) has the heights as a grid (`feld`, `h`), further floors
+  (`boden Y`: a chamber in a tower) and boxes where nothing is made coarser for lying high (`fein`: a tower one climbs). "Above 2.3 m", "a
+  door begins at the ground", "this plate is the ground" are then asked at the place itself. What is walked and driven on (by its names in
+  the town: `gehweg`, `fahrbahn`, `bordstein`, `schiene` ...) keeps to 1 cm instead of 3; with `--grenzen-offen` the points on a block's
+  border stay where they are and an open edge moves by no more than 4 mm, so two blocks' ground meets without a gap on a slope too; the
+  T-junctions of a sloped border are made flat like those of a level one. A plate only for the feet (`nur_stoss`) without a paving over it
+  is not in the stand-in.
 - **A model's textures** (`--glb-bilder DIR --glb FILE.glb`, `src/glbbilder.rs`): the pictures of a .glb as KTX2 files in BC7 with their
   levels, for a game that puts them on the GPU as they are (`gltf::load_without_images`, `render3d::gltf::upload_with`).
 - **A tile of cloth** (`--kachel ZIEL --farbe A --normal B --orm C --felder X,Y,W,H;.. [--n 1024] [--teile 8] [--ueber 64] [--drehen]

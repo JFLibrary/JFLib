@@ -53,6 +53,10 @@ use crate::welt::EBENE_AUTO;
 
 /// the road's height
 pub const FAHRBAHN: f64 = -0.15;
+/// what a slope pulls with (m/s2 for a metre a metre)
+const G: f64 = 9.81;
+/// half the distance between a vehicle's wheels on one axle
+const SPUR: f64 = 0.7;
 
 /// where the straight line from p to q meets the one from a to b: how far along the first (0 .. 1)
 fn schnitt(p: [f64; 2], q: [f64; 2], a: [f64; 2], b: [f64; 2]) -> Option<f64> {
@@ -215,8 +219,10 @@ pub struct Lage {
     pub pferd: Iso,
 }
 
-fn gier_iso(p: [f64; 2], gier: f64) -> Iso {
-    Iso::new(Vec3::new(p[0], FAHRBAHN, p[1]), Quat::from_axis_angle(Vec3::Y, gier + core::f64::consts::PI))
+/// a part on the roadway: `stand` its wheels ahead of the place, behind it, to both sides (Gelaende::aufgesetzt)
+fn auf_strasse(n: &Netz, p: [f64; 2], gier: f64, stand: [f64; 3]) -> Iso {
+    let l = n.gelaende.aufgesetzt(p, gier, stand, FAHRBAHN);
+    Iso::new(l.pos, l.rot.mul(Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI)))
 }
 
 /// how soon a tram at v can have gone so far: it pulls up to its highest speed (and stops nowhere)
@@ -288,22 +294,39 @@ impl Fahrzeug {
             let (v, h) = (self.punkt(n, w.achse), self.punkt(n, -w.achse));
             let gier = gier_von(h, v);
             let lenk = game::camera::wrap_angle(gier_von(v, self.punkt(n, w.achse + 0.8)) - gier);
-            let wagen = gier_iso([0.5 * (v[0] + h[0]), 0.5 * (v[1] + h[1])], gier);
+            let wagen = auf_strasse(n, [0.5 * (v[0] + h[0]), 0.5 * (v[1] + h[1])], gier, [w.achse, w.achse, SPUR]);
             return Lage { wagen, lenkung: lenk, pferd: wagen };
         }
         // the horse goes ahead, its body along the way under it; the shafts run from it to the front axle (a cart's only one)
         let (pv, ph) = (self.punkt(n, w.pferd + 0.65), self.punkt(n, w.pferd - 0.65));
         let mitte = [0.5 * (pv[0] + ph[0]), 0.5 * (pv[1] + ph[1])];
-        let pferd = gier_iso(mitte, gier_von(ph, pv));
+        let pferd = auf_strasse(n, mitte, gier_von(ph, pv), [0.65, 0.65, 0.25]);
         if w.achse > 0.0 {
             let (v, h) = (self.punkt(n, w.achse), self.punkt(n, -w.achse));
             let gier = gier_von(h, v);
             let lenk = game::camera::wrap_angle(gier_von(v, ph) - gier);
-            Lage { wagen: gier_iso([0.5 * (v[0] + h[0]), 0.5 * (v[1] + h[1])], gier), lenkung: lenk, pferd }
+            Lage { wagen: auf_strasse(n, [0.5 * (v[0] + h[0]), 0.5 * (v[1] + h[1])], gier, [w.achse, w.achse, SPUR]), lenkung: lenk, pferd }
         } else {
             let a = self.punkt(n, 0.0);
-            Lage { wagen: gier_iso(a, gier_von(a, ph)), lenkung: 0.0, pferd }
+            // (a cart on one axle: the horse holds its shafts)
+            Lage { wagen: auf_strasse(n, a, gier_von(a, ph), [w.pferd, 0.0, SPUR]), lenkung: 0.0, pferd }
         }
+    }
+
+    /// what it can on the slope ahead of it: uphill it pulls away more slowly, downhill the brake does less (so it brakes earlier)
+    fn am_hang(&self, n: &Netz) -> Werte {
+        const VORAUS: f64 = 12.0;
+        let mut w = self.sorte.werte();
+        let h = |ds: f64| {
+            let p = self.punkt(n, ds);
+            n.gelaende.hoehe(p[0], p[1])
+        };
+        let auf = (h(w.vorn + VORAUS) - h(w.vorn)) / VORAUS;
+        let (ab, auf) = (G * (-auf).max(0.0), G * auf.max(0.0));
+        w.anzug = (w.anzug - 0.5 * auf).max(0.4 * w.anzug);
+        w.bremse = (w.bremse - 0.5 * ab).max(0.5 * w.bremse);
+        w.not -= ab;
+        w
     }
 
     /// as the last tick found it (what is shown and carries: see the tram)
@@ -731,7 +754,7 @@ impl Verkehr {
         if let Some((l, v)) = self.vordermann(k).filter(|x| x.0 < 4.0) {
             out.push(alloc::format!("{l:.1} m hinter einem mit {v:.1} m/s"));
         }
-        for (l, i) in [false, true].iter().filter_map(|&p| self.im_weg(k, &u, 15.0, p)) {
+        for (l, i) in [false, true].iter().flat_map(|&p| self.im_weg(k, &u, 15.0, p)).flatten() {
             let h = &hindernisse[i];
             out.push(alloc::format!("{l:.1} m vor {:?} {} bei ({:.1}, {:.1}) mit {:.1} m/s", h.art, h.nr, h.ort.x, h.ort.z, h.tempo.length()));
         }
@@ -745,7 +768,10 @@ impl Verkehr {
                 out.push(alloc::format!("{weit:.1} m vor Weg {wi}: darf {darf}, bereit {bereit}, ohne die Bahn {ohne_bahn}, vergeben an {vergeben:?}"));
             }
         }
-        // (no room behind the people's crossing ahead: it stays before it)
+        // (no room behind the people's crossing ahead: it stays before it; first the room up to the vehicle ahead, then up to the rails)
+        if let Some((l, v)) = self.vordermann(k).filter(|x| x.0 >= 4.0 && self.vor_uebergang(k, x.0 - LUECKE) < 0.5) {
+            out.push(alloc::format!("lässt einen Übergang frei, dahinter {l:.1} m bis zu einem mit {v:.1} m/s"));
+        }
         if let Some(g) = bahn.and_then(|b| self.vor_gleis(k, b)).filter(|g| self.vor_uebergang(k, *g) < 0.5 && *g > 0.5) {
             out.push(alloc::format!("lässt einen Übergang frei, dahinter {g:.1} m bis zum Gleis, die Bahn kommt"));
         }
@@ -994,18 +1020,21 @@ impl Verkehr {
     }
 
     /// what stands or walks in its corridor: the gap before it, what it is
-    /// (`leute`: the town's people, else everything but them)
-    fn im_weg(&self, k: usize, u: &Umfeld<'_>, weit: f64, leute: bool) -> Option<(f64, usize)> {
+    /// (`leute`: the town's people, else everything but them: the player's car by itself, then the nearest of the rest.  Another vehicle
+    /// that swings out round the car stands before it: did only the nearest count, the next one would follow that one up to the car,
+    /// too near to swing out itself, and stand there as long as the car does)
+    fn im_weg(&self, k: usize, u: &Umfeld<'_>, weit: f64, leute: bool) -> [Option<(f64, usize)>; 2] {
         let n = &*self.netz;
         let f = &self.wagen[k];
         let w = f.sorte.werte();
         let mitte = f.vor.wagen.pos;
-        let mut best: Option<(f64, usize)> = None;
+        let mut beide = [None; 2];
         let reich = w.vorn + weit + 3.0;
         for (i, h) in u.hindernisse.iter().enumerate() {
             if (h.art == Art::Passant) != leute {
                 continue;
             }
+            let best: &mut Option<(f64, usize)> = &mut beide[usize::from(h.art != Art::Wagen)];
             let verkehr = h.art == Art::Verkehr;
             // (the other vehicles: the one ahead and the junctions do it; only one that has swung out into this lane counts here)
             if verkehr && (h.nr == f.nr || !self.wagen.iter().any(|g| g.nr == h.nr && g.aus())) {
@@ -1013,14 +1042,19 @@ impl Verkehr {
             }
             let d = h.ort - mitte;
             let r = reich + h.halb[1];
-            if d.x * d.x + d.z * d.z > r * r || d.y > 2.0 {
+            if d.x * d.x + d.z * d.z > r * r {
+                continue;
+            }
+            // (the ground only under those that are near: there are five hundred of them for every vehicle)
+            let ueber = n.gelaende.ueber(h.ort);
+            if ueber > 2.0 + FAHRBAHN {
                 continue;
             }
             // (the player goes where he likes; the town's people see where this one goes and stay out of it)
             let person = h.art == Art::Figur;
             // (a tram that stands close at its side while it is on the junction: it has the permission, and after a while it goes on
             // past it with less air; where there is none at all it goes back, kann_zurueck)
-            let breit = if h.art == Art::Bahn && f.gewartet > 6 * TAKTE && matches!(f.route[f.i], Stueck::Weg(_)) { w.halb + 0.04 } else if leute { w.halb + if h.ort.y > AUF_DEM_GEHWEG { 0.04 } else { NEBEN_LEUTEN } } else { w.halb + SEITLICH };
+            let breit = if h.art == Art::Bahn && f.gewartet > 6 * TAKTE && matches!(f.route[f.i], Stueck::Weg(_)) { w.halb + 0.04 } else if leute { w.halb + if ueber > AUF_DEM_GEHWEG { 0.04 } else { NEBEN_LEUTEN } } else { w.halb + SEITLICH };
             // along its way ahead, from its nose on; a person also where it will be in a moment
             // (not the tram: who has the permission over the rails goes on over them)
             for t in if person { &[0.0, 0.7, 1.4][..] } else if leute || h.art == Art::Bahn { &[0.0][..] } else { &[0.0, 0.8][..] } {
@@ -1048,7 +1082,7 @@ impl Verkehr {
                         // (what will be there in a moment: it need not stand before it already, only go slowly)
                         let luecke = if *t > 0.0 { luecke.max(1.2) } else { luecke };
                         if best.is_none_or(|b| luecke < b.0) {
-                            best = Some((luecke, i));
+                            *best = Some((luecke, i));
                         }
                         break;
                     }
@@ -1063,7 +1097,7 @@ impl Verkehr {
                     if (Vec3::new(p[0], h.ort.y, p[1]) - h.ort).length() < w.halb + LEIB + 0.04 {
                         let luecke = s - vorn + 0.6;
                         if best.is_none_or(|b| luecke < b.0) {
-                            best = Some((luecke, i));
+                            *best = Some((luecke, i));
                         }
                         break;
                     }
@@ -1080,12 +1114,12 @@ impl Verkehr {
                 if gleich > 0.8 && q[0] > 0.0 && q[0] < 5.0 && q[1] < -h.halb[1] + 0.3 {
                     let luecke = -h.halb[1] - q[1];
                     if luecke < weit && best.is_none_or(|b| luecke < b.0) {
-                        best = Some((luecke.max(0.0), i));
+                        *best = Some((luecke.max(0.0), i));
                     }
                 }
             }
         }
-        best
+        beide
     }
 
     /// round something that stands, on the left: how far aside and how long the swing is, if the road has the room (else it cannot be
@@ -1143,7 +1177,7 @@ impl Verkehr {
     fn fahren(&mut self, k: usize, u: &Umfeld<'_>, bahn: Option<BahnOrt>, laute: &mut Vec<Laut>) {
         self.route_weiter(k);
         let n = self.netz.clone();
-        let w = self.wagen[k].sorte.werte();
+        let w = self.wagen[k].am_hang(&n);
         let (v, s, i) = (self.wagen[k].v, self.wagen[k].s, self.wagen[k].i);
         // how far it must see: to brake gently, and a little
         let weit = v * v / (2.0 * w.bremse) + 1.5 * v + 7.0;
@@ -1226,33 +1260,37 @@ impl Verkehr {
         let mut steht_vor = None;
         // (standing too it sees as far as the longest swing begins before something)
         for leute in [false, true] {
-            let Some((luecke, i)) = self.im_weg(k, u, weit.max(15.0), leute) else { continue };
-            let h = u.hindernisse[i];
-            let mut platz = 1.0;
-            if h.tempo.length() < 0.1 && steht_vor.is_none_or(|s: (Hindernis, f64)| luecke < s.1) {
-                steht_vor = Some((h, luecke));
-                // round something that stands there: from where the swing has its length up to it
-                let f = &self.wagen[k];
-                if f.quer_ziel == 0.0 && f.quer_bei(-w.hinten) == 0.0 && matches!(h.art, Art::Wagen | Art::Figur | Art::Passant) {
-                    if let Some((quer, lang, frei)) = self.vorbei(k, &h, bahn) {
-                        let braucht = lang - 0.9;
-                        if luecke > braucht {
-                            platz = braucht + 1.2;
-                            if frei && luecke < braucht + 4.0 && (h.art == Art::Wagen || f.gewartet > 3 * TAKTE) {
-                                self.wagen[k].schwenken(quer);
+            let da = self.im_weg(k, u, weit.max(15.0), leute);
+            for (luecke, i) in da.into_iter().flatten() {
+                let h = u.hindernisse[i];
+                let mut platz = 1.0;
+                if h.tempo.length() < 0.1 && steht_vor.is_none_or(|s: (Hindernis, f64)| luecke < s.1) {
+                    steht_vor = Some((h, luecke));
+                    // round something that stands there: from where the swing has its length up to it
+                    let f = &self.wagen[k];
+                    if f.quer_ziel == 0.0 && f.quer_bei(-w.hinten) == 0.0 && matches!(h.art, Art::Wagen | Art::Figur | Art::Passant) {
+                        if let Some((quer, lang, frei)) = self.vorbei(k, &h, bahn) {
+                            let braucht = lang - 0.9;
+                            if luecke > braucht {
+                                platz = braucht + 1.2;
+                                // (not while something else stands or drives before the car)
+                                let naeher = da.iter().flatten().any(|x| x.0 < luecke);
+                                if frei && !naeher && luecke < braucht + 4.0 && (h.art == Art::Wagen || f.gewartet > 3 * TAKTE) {
+                                    self.wagen[k].schwenken(quer);
+                                }
                             }
                         }
                     }
                 }
-            }
-            halten(luecke - platz, 0.0, &mut soll);
-            if luecke < platz + 0.1 {
-                soll = 0.0;
-            }
-            if !leute {
-                will = will.min(luecke - platz);
-            } else if luecke < 2.5 && winkt(self.wagen[k].gewartet) {
-                will = 0.0;
+                halten(luecke - platz, 0.0, &mut soll);
+                if luecke < platz + 0.1 {
+                    soll = 0.0;
+                }
+                if !leute {
+                    will = will.min(luecke - platz);
+                } else if luecke < 2.5 && winkt(self.wagen[k].gewartet) {
+                    will = 0.0;
+                }
             }
         }
         // over a square behind another one
@@ -1424,6 +1462,8 @@ pub struct Stand {
     darf_nr: u32,
     kommt: u32,
     abend: bool,
+    /// from before the terrain: the places lie on the flat town
+    flach: bool,
 }
 
 fn schreib_stueck(w: &mut Writer, s: Stueck) {
@@ -1454,9 +1494,9 @@ fn lies_iso(r: &mut Reader<'_>) -> Result<Iso, SaveError> {
 
 impl Verkehr {
     /// (g2fix) the traffic with so many vehicles at once by day and in the evening (Teil::neu: MORGENS, ABENDS)
-    pub fn mit_zahl(morgens: usize, abends: usize) -> Verkehr {
-        let netz = Arc::new(Netz::eingebaut().unwrap_or_else(|e| panic!("{e}")));
-        let linie = Arc::new(Linie::eingebaut().unwrap_or_else(|e| panic!("{e}")));
+    pub fn mit_zahl(orte: &Orte, morgens: usize, abends: usize) -> Verkehr {
+        let netz = Arc::new(Netz::eingebaut(&orte.gelaende).unwrap_or_else(|e| panic!("{e}")));
+        let linie = Arc::new(Linie::eingebaut(&orte.gelaende).unwrap_or_else(|e| panic!("{e}")));
         let mut v = Verkehr {
             netz,
             linie,
@@ -1482,11 +1522,12 @@ impl Verkehr {
 impl Teil for Verkehr {
     const PREFIX: &'static str = "verkehr:";
     const TAG: [u8; 4] = *b"VERK";
-    const VERSION: u16 = 2;
+    /// (3: the terrain wave: the places have their height)
+    const VERSION: u16 = 3;
     type Stand = Option<Stand>;
 
-    fn neu(_orte: &Orte, _h: &mut Hand<'_>) -> Verkehr {
-        Verkehr::mit_zahl(MORGENS, ABENDS)
+    fn neu(orte: &Orte, _h: &mut Hand<'_>) -> Verkehr {
+        Verkehr::mit_zahl(orte, MORGENS, ABENDS)
     }
 
     fn tick(&mut self, u: &Umfeld<'_>, h: &mut Hand<'_>) {
@@ -1509,7 +1550,7 @@ impl Teil for Verkehr {
             let l = f.lage(&self.netz);
             for (i, halb) in f.kisten(&l).into_iter().flatten() {
                 let vorn = i.rot.rotate(Vec3::Z);
-                out.push(Hindernis { art: Art::Verkehr, nr: f.nr, ort: Vec3::new(i.pos.x, FAHRBAHN, i.pos.z), gier: atan2(-vorn.x, -vorn.z), halb: [halb.x, halb.z], tempo: vorn * f.v });
+                out.push(Hindernis { art: Art::Verkehr, nr: f.nr, ort: self.netz.gelaende.welt(Vec3::new(i.pos.x, FAHRBAHN, i.pos.z)), gier: atan2(-vorn.x, -vorn.z), halb: [halb.x, halb.z], tempo: vorn * f.v });
             }
         }
     }
@@ -1645,7 +1686,7 @@ impl Teil for Verkehr {
                 [0.0; 2],
             ));
         }
-        Ok(Some(Stand { wagen, zufall, naechste_nr, darf_nr, kommt, abend }))
+        Ok(Some(Stand { wagen, zufall, naechste_nr, darf_nr, kommt, abend, flach: version < 3 }))
     }
 
     fn uebernehmen(&mut self, st: Option<Stand>, h: &mut Hand<'_>) {
@@ -1665,6 +1706,9 @@ impl Teil for Verkehr {
         self.abend = st.abend;
         // their bodies where the save left them, with the motion of its last tick
         for f in &mut self.wagen {
+            if st.flach {
+                f.vor = f.lage(&n);
+            }
             let (von, nach) = (f.kisten(&f.vor), f.kisten(&f.lage(&n)));
             for k in 0..2 {
                 let Some(((i0, halb), (i1, _))) = von[k].zip(nach[k]) else { continue };

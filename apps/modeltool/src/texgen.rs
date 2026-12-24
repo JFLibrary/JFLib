@@ -177,7 +177,7 @@ pub fn vorab(cache: &mut TexCache, specs: Vec<TexSpec>, size: usize) {
     for von in (0..fehlt.len()).step_by(8) {
         let n = (fehlt.len() - von).min(8);
         let f = fehlt.clone();
-        let fertig = crate::umgebung::auf_allen_kernen(n, move |k| generate(&f[von + k].1, size));
+        let fertig = crate::kerne::auf_allen_kernen(n, move |k| generate(&f[von + k].1, size));
         cache.extend(fehlt[von..von + n].iter().map(|x| x.0.clone()).zip(fertig));
     }
 }

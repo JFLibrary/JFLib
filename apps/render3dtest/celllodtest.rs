@@ -302,6 +302,14 @@ fn uploads(t: &mut T, dev: &Device, level: &str, pack: &Pack) -> Option<()> {
     // the refusal of a size that is no class
     let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "renderer")?;
     t.ok(matches!(r.reserve_textures(100, true, 4), Err(GpuError::Invalid(_))), &format!("{level}: reserve_textures refuses 100 texels"));
+    // (the terrain wave) exactly the room that was asked for, also where there is an array already
+    let platz = |r: &Renderer| r.texture_classes().iter().find(|c| (c.0, c.1) == (256, true)).map_or(0, |c| c.3);
+    let mut da = Vec::new();
+    for n in [10, 13, 5] {
+        t.res(r.reserve_textures(256, true, n), "reserve_textures")?;
+        da.push(platz(&r));
+    }
+    t.ok(da == [10, 13, 13], &format!("{level}: room for 10, 13 and 5 textures asked for: {da:?} layers"));
     // Renderer::trim: the room is gone from the device when it returns, not some frames later (the browser cannot wait)
     if !cfg!(target_arch = "wasm32") {
         for size in [256, 512] {

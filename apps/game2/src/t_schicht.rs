@@ -114,6 +114,8 @@ impl Bot<'_> {
         } else if b.v > soll + 0.15 {
             // (as much brake as takes it down in a second or two)
             let muss = ((b.v - soll) * 0.5 + if halt < 6.0 && b.v > 0.6 * halt { 0.32 } else { 0.0 }).min(0.52);
+            // (downhill the brake holds the car, too; uphill the slope helps)
+            let muss = (muss - b.hang() / game2_core::bahn::BREMSE_MAX).clamp(0.0, 1.0);
             if g.stufe > 0 || g.bremse < muss {
                 e.vor = -1.0;
             } else if g.bremse > muss + 0.05 {
@@ -121,7 +123,7 @@ impl Bot<'_> {
             }
         } else if b.v < soll - 0.5 && (g.bremse > 0.0 || g.stufe < 6) || b.v < 0.3 && g.bremse > 0.0 {
             // (one notch after the other)
-            if g.bremse > 0.0 || h.pause == 0 && (g.stufe as f64) < 2.0 + b.v * 1.4 {
+            if g.bremse > 0.0 || h.pause == 0 && (g.stufe as f64) < 2.0 + b.v * 1.4 + (b.hang() / game2_core::bahn::zug(1, 0.0)).max(0.0) {
                 e.vor = 1.0;
                 h.pause = 20;
             }
@@ -158,22 +160,26 @@ impl Bot<'_> {
         Ok(())
     }
 
-    /// to the man at an end of the line (0 the station, 1 the castle) and a shift taken
-    pub(crate) fn schicht_nehmen(&mut self, ende: usize, antwort: &str) -> Result<(), String> {
+    /// to the man at an end of the line (0 the station, 1 the castle) and a shift taken -> how many ticks the rails were cleared in the
+    /// light, how many it was dark
+    pub(crate) fn schicht_nehmen(&mut self, ende: usize, antwort: &str) -> Result<[u32; 2], String> {
         let st = self.fahrten()?.daten.aufsicht[ende];
         let (p, kopf) = self.vor(st, 1.3)?;
         self.gehe_weit(p, 0.35)?;
         self.benutze(kopf, "Ansprechen")?;
         self.rede(antwort)?;
-        let mut t = 0;
+        let (mut t, mut zeit) = (0, [0; 2]);
         while !self.s.am_fahrschalter() || self.fahrten()?.schicht.stand != Stand::Faehrt {
             self.warte(1);
             t += 1;
+            if matches!(self.fahrten()?.schicht.stand, Stand::Beginnt(_)) {
+                zeit[usize::from(self.fahrten()?.schicht.dunkel() > 0.0)] += 1;
+            }
             if t > 40 * 60 {
                 return Err(format!("die Schicht beginnt nicht: {:?}", self.fahrten()?.schicht.stand));
             }
         }
-        Ok(())
+        Ok(zeit)
     }
 
     /// the shift from its first stop to the money; `mitte`: after so many ticks a save is laid over itself
@@ -293,5 +299,19 @@ pub(crate) fn schicht(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> 
     }
     let q = b.s.ort();
     b.c.check(weit(p, q) > 0.6, || format!("neben dem Gleis geht es nicht weiter: {p:?} -> {q:?}"));
+    // ---- however many people stand about at the stop: the picture is dark for a moment only, they clear the rails before it
+    let mut zeiten = Vec::new();
+    for ende in [0, 1, 0, 1, 0, 1] {
+        let ort = b.fahrten()?.daten.stellen[b.fahrten()?.daten.aufsicht[ende]].ort;
+        b.stelle(ort + if ende == 0 { Vec3::new(9.0, 0.0, -3.0) } else { Vec3::new(6.0, 0.0, 6.0) });
+        b.warte(35 * 60);
+        zeiten.push(b.schicht_nehmen(ende, "Nur bis ans andere Ende")?);
+        b.warte(30);
+        b.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
+        b.warte(150);
+        b.c.check(b.fahrten()?.schicht.stand == Stand::Keine, || String::from("die Schicht lässt sich nicht gleich wieder abgeben"));
+    }
+    b.c.note(&format!("Beginn einer Schicht, Takte [hell gewartet, dunkel]: {zeiten:?}"));
+    b.c.check(zeiten.iter().all(|z| z[1] < 120 && z[0] < 6 * 60), || format!("eine Schicht beginnt zu langsam: {zeiten:?}"));
     Ok(())
 }

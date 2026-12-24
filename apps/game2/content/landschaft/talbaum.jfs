@@ -1,0 +1,39 @@
+// Ein Baum des Tals nach Art und Samen (Geländewelle; content/modelle.txt: tal_*).
+//   modeltool talbaum.jfs --param art=buche --param samen=2 --out DIR --cameras      Arten: baeume.jfs, dazu busch und waldstueck
+let b = import("baeume.jfs")
+let art = params.get("art", "buche")
+let samen = params.get("samen", 1)
+model.name("Tal: ${art} ${samen}")
+let teile = []
+if art == "waldstueck" {
+  for a in ["buche", "eiche", "fichte"] { b.materialien(a) }
+  teile = b.waldstueck(samen)
+} else if art == "busch" {
+  b.materialien(b.BUSCH_LAUB[(samen - 1) % 3])
+  teile = b.busch(samen)
+} else {
+  b.materialien(art)
+  teile = b.bauen(art, samen, false, true)
+}
+let h = 0.0
+// (zum Ansehen einer Stufe allein: --param stufe=nah, m1 oder m2; m1 behält Stamm und Äste)
+let stufe = params.get("stufe", "")
+fn dabei(name) {
+  let m1 = name.starts_with("m1 ")
+  let m2 = name.starts_with("m2 ")
+  if stufe == "nah" { return !m1 && !m2 }
+  if stufe == "m1" { return m1 || name.ends_with("stamm") && !m2 || name.ends_with("aeste") }
+  if stufe == "m2" { return m2 }
+  return true
+}
+for t in teile {
+  if !dabei(t.name) { continue }
+  model.add(t.m, t.mat, t.name)
+  h = math.max(h, t.m.bounds().max.y)
+}
+if art == "waldstueck" { model.exempt("*", ["penetrates", "coincident", "hidden", "free_end", "floats"]) }
+model.expect_fit()
+model.camera("ganz", [0.0, 1.7, h * 1.25], [0, h * 0.5, 0], 50, 900, 1200)
+model.camera("krone", [h * 0.35, h * 0.85, h * 0.45], [0, h * 0.72, 0], 55, 1200, 1000)
+model.camera("auf", [1.8, 1.6, 2.6], [0, h * 0.8, 0], 70, 1000, 1200)
+model.camera("weit", [0, 1.7, 90], [0, h * 0.5, 0], 22, 1000, 1000)

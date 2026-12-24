@@ -24,8 +24,10 @@ use crate::Ctx;
 /// where the figure stands: name, place (a pavement, the square)
 const ORTE: [(&str, [f64; 3]); 4] = [("Markt", [-252.0, -0.15, -21.0]), ("Bahnhofstraße", [-560.0, 0.0, 14.2]), ("Hohe Straße", [-415.0, 0.0, 8.0]), ("Brückenstraße am Tor", [-62.0, 0.0, -38.0])];
 
+/// `ort` over the flat plan
 fn neu(ort: Vec3, abend: bool) -> Result<Spiel, String> {
     let mut s = crate::t_spiel::nachbau_spiel()?;
+    let ort = s.orte.gelaende.welt(ort);
     // (a ground of its own where the replica of the market has none)
     game2_core::welt::kiste(&mut s.sim, ort + Vec3::new(-3.0, -1.0, -3.0), ort + Vec3::new(3.0, 0.0, 3.0));
     s.figur = CharacterState::new(ort + Vec3::new(0.0, 0.02, 0.0));

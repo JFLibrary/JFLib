@@ -42,8 +42,7 @@ const NAH_JE: f64 = 0.012;
 const NAH_HOECHST: f64 = 18.0;
 /// its body in the town (m)
 const LEIB: f64 = 0.2;
-/// the town's river (content/stadt/boden.jfs), and what is ground there where nothing says otherwise
-const FLUSS: f64 = -2.0;
+/// what is ground in the town where nothing says otherwise: so much over the land's height (gelaende.rs)
 const PFLASTER: f64 = 0.1;
 
 /// where it flies
@@ -194,10 +193,12 @@ impl Kamera {
 
     /// town: the lowest it may be there (the pavement; over the river its water)
     fn pflaster(&self, s: &Spiel, p: Vec3) -> f64 {
-        let von = Vec3::new(p.x, p.y.max(0.5), p.z);
-        match s.sim.world().ray_cast(von, -Vec3::Y, von.y + 8.0, &Filter::mask(EBENE_WELT)) {
-            Some((_, h)) if h.point.y < -0.5 => h.point.y.max(FLUSS),
-            _ => PFLASTER - NAH,
+        let g = &s.orte.gelaende;
+        let land = g.hoehe(p.x, p.z);
+        let von = Vec3::new(p.x, p.y.max(land + 0.5), p.z);
+        match s.sim.world().ray_cast(von, -Vec3::Y, von.y - land + 8.0, &Filter::mask(EBENE_WELT)) {
+            Some((_, h)) if h.point.y < land - 0.5 => h.point.y.max(g.wasser(p.z)),
+            _ => land + PFLASTER - NAH,
         }
     }
 
@@ -205,7 +206,10 @@ impl Kamera {
     pub fn hoehe(&self, s: &Spiel) -> f64 {
         let p = self.ort;
         let unten = match self.raum {
-            Raum::Stadt(_) => s.sim.world().ray_cast(p, -Vec3::Y, 500.0, &Filter::mask(EBENE_WELT)).map_or(0.0, |(_, h)| h.point.y.max(FLUSS)),
+            Raum::Stadt(_) => {
+                let g = &s.orte.gelaende;
+                s.sim.world().ray_cast(p, -Vec3::Y, 600.0, &Filter::mask(EBENE_WELT)).map_or_else(|| g.hoehe(p.x, p.z), |(_, h)| h.point.y).max(g.wasser(p.z))
+            }
             _ => self.raum.roehre(p.x, p.z).filter(|_| self.drin).map_or_else(|| self.grund(s, p.x, p.z), |r| r.0),
         };
         (p.y - unten).max(0.0)
@@ -375,7 +379,7 @@ const HINAUF: f64 = 0.7;
 const HINAB: f64 = 0.9;
 const FORT: f64 = 40.0;
 const SCHRITTE: usize = 3000;
-/// the town lies level: ground no higher than this (m); what is higher is a roof or the castle's hill
+/// town: ground no higher than this over the land (m); what is higher is a roof or a wall
 const EBENERDIG: f64 = 0.6;
 
 /// town: the places the people walk; where one has looked already and found no way out (a metre's squares, their height)
@@ -454,9 +458,9 @@ impl Spiel {
         if let Raum::Stadt(_) = k.raum {
             let netz = match self.leben.as_ref().map(|l| l.passanten.netz.clone()) {
                 Some(n) => n,
-                None => alloc::sync::Arc::new(crate::wege::Netz::eingebaut().ok()?),
+                None => alloc::sync::Arc::new(crate::wege::Netz::eingebaut(&self.orte.gelaende).ok()?),
             };
-            wege.punkte.extend(netz.punkte.iter().map(|p| p.ort));
+            wege.punkte.extend(netz.punkte.iter().map(|p| self.orte.gelaende.welt(p.ort)));
             // (and up at the castle, before its gate: whether one gets into its yard its doors say)
             wege.punkte.extend(self.schloss.iter().flat_map(|s| ["schloss_tor", "treppe_unten", "vorhof"].into_iter().filter_map(|n| Some(s.daten.bezug.transform_point(s.daten.ort(n)?.ort)))));
         }
@@ -596,16 +600,18 @@ impl Spiel {
         }
         let (welt, filter) = (self.sim.world(), Filter::mask(EBENE_WELT));
         let w = &self.orte.werkstatt;
-        let oben = k.ort.y + 0.3;
+        // (as high over the land there as the camera is over its own, where the land rises)
+        let land = self.orte.gelaende.hoehe(x, z);
+        let oben = k.ort.y + 0.3 + (land - self.orte.gelaende.hoehe(k.ort.x, k.ort.z)).max(0.0);
         let mut alle = Vec::new();
-        welt.ray_cast_all(Vec3::new(x, oben, z), -Vec3::Y, oben + 5.0, &filter, &mut alle);
+        welt.ray_cast_all(Vec3::new(x, oben, z), -Vec3::Y, (oben - land).max(0.0) + 5.0, &filter, &mut alle);
         alle.iter().find_map(|(_, t)| {
             let fuss = self.steht(t.point, t.normal)?;
             if w.im_raum(k.ort) {
                 return w.im_raum(fuss + Vec3::Y * 0.5).then_some(fuss);
             }
             let auge = fuss + Vec3::Y * 1.2;
-            if fuss.y < FLUSS + 0.1 || welt.ray_cast(auge, Vec3::Y, HIMMEL, &filter).is_some() {
+            if fuss.y < self.orte.gelaende.wasser(z) + 0.1 || welt.ray_cast(auge, Vec3::Y, HIMMEL, &filter).is_some() {
                 return None;
             }
             // (he sees one of the people's ways before him)
@@ -642,7 +648,7 @@ impl Spiel {
             if wege.zu.contains(&feld(p)) {
                 break;
             }
-            if von.y < EBENERDIG && flach(p, von) > FORT || nah.iter().any(|q| flach(*q, p) < 1.5 && (q.y - p.y).abs() < WEG_HOCH) {
+            if self.orte.gelaende.ueber(von) < EBENERDIG && flach(p, von) > FORT || nah.iter().any(|q| flach(*q, p) < 1.5 && (q.y - p.y).abs() < WEG_HOCH) {
                 weg = true;
                 break;
             }

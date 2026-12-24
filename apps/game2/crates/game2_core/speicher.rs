@@ -23,15 +23,17 @@ use game::story::{DialogRunner, DialogStep, STATE_TAG, STATE_VERSION};
 use physics::{CharacterState, Iso, Quat, Vec3, VehicleInput};
 
 use crate::leben::Leben;
-use crate::spiel::{fluegel_iso, Anzeige, Gespraech, Meldung, Modus, Spiel};
+use crate::fahrten::Fahrten;
+use crate::spiel::{auto_auf, fluegel_iso, gier_von_iso, Anzeige, Gespraech, Meldung, Modus, Spiel, AUTO_HOCH};
 
 /// the app's tag in its saves and the version of its data
 pub const APP: [u8; 4] = *b"SPL2";
 pub const VERSION: u32 = 1;
 const TAG: [u8; 4] = *b"SPIE";
 /// (2: after wave 4, the camera over the shoulder: its shoulder, the feet's height it follows, the spring arm's ticks; a
-/// save of version 1 starts them from the figure)
-const TAG_VERSION: u16 = 2;
+/// save of version 1 starts them from the figure; 3: the town has hills (gelaende.rs): the places of an older save count over the flat
+/// plan and are lifted onto the ground, here and in the sections of the chapters and the errands)
+const TAG_VERSION: u16 = 3;
 /// (wave 5) the workshop's bench (reparatur.rs), when the game has it; a save without it starts the bench anew
 const BANK_TAG: [u8; 4] = *b"BANK";
 const BANK_VERSION: u16 = 1;
@@ -244,7 +246,7 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     if eigen.version > TAG_VERSION {
         return Err(format!("ein Spielstand einer neueren Version (Abschnitt {})", eigen.version));
     }
-    let g = lesen(&mut eigen.reader(), eigen.version, s.inhalt.dialoge.len()).map_err(|e| format!("{e}"))?;
+    let mut g = lesen(&mut eigen.reader(), eigen.version, s.inhalt.dialoge.len()).map_err(|e| format!("{e}"))?;
     let leben = if s.leben.is_some() { Some(Leben::lesen(&f)?) } else { None };
     let bank = match (&s.werkbank, f.section(BANK_TAG)) {
         (Some(w), Some(sec)) => {
@@ -258,7 +260,7 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
         }
         _ => None,
     };
-    let kapitel = match (&s.kapitel, f.section(KAPITEL_TAG)) {
+    let mut kapitel = match (&s.kapitel, f.section(KAPITEL_TAG)) {
         (Some(k), Some(sec)) => {
             if sec.version > KAPITEL_VERSION {
                 return Err(format!("ein Spielstand einer neueren Version (Abschnitt {})", sec.version));
@@ -270,7 +272,7 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
         }
         _ => None,
     };
-    let fahrten = match (&s.fahrten, f.section(FAHR_TAG)) {
+    let mut fahrten = match (&s.fahrten, f.section(FAHR_TAG)) {
         (Some(fa), Some(sec)) => {
             if sec.version > FAHR_VERSION {
                 return Err(format!("ein Spielstand einer neueren Version (Abschnitt {})", sec.version));
@@ -294,6 +296,21 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
         }
         _ => None,
     };
+    if eigen.version < 3 && s.gefecht.is_none() {
+        let gel = &s.orte.gelaende;
+        g.figur.position = gel.welt(g.figur.position);
+        if let Some(q) = g.schulter.as_mut() {
+            q.1 += gel.hoehe(g.figur.position.x, g.figur.position.z);
+        }
+        let a = g.auto.0;
+        g.auto.0 = auto_auf(gel, a.pos.x, a.pos.z, gier_von_iso(&a), a.pos.y - AUTO_HOCH);
+        if let Some(k) = kapitel.as_mut() {
+            k.heben(gel);
+        }
+        if let Some(f) = fahrten.as_mut() {
+            Fahrten::heben(f, gel);
+        }
+    }
     // the story first: a refused read leaves it as it was
     let st = f.need(STATE_TAG).map_err(|e| format!("{e}"))?;
     let mut story = s.story.clone();

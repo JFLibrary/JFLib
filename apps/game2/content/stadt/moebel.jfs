@@ -59,12 +59,13 @@ fn bogenlampe() {
 }
 
 /// Der Brunnen des Markts: ein achteckiges Becken aus Sandstein auf einer Stufe, darin Wasser; in der Mitte eine Säule
-/// mit einer Schale und einem Knauf, vier Rohre aus Messing, aus denen Wasser in das Becken fällt.  Teile
-fn brunnen() {
+/// mit einer Schale und einem Knauf, vier Rohre aus Messing, aus denen Wasser in das Becken fällt.  tief: so weit reicht seine Stufe
+/// unter y = 0 (auf einem schrägen Platz bis unter den tiefsten Boden an ihr).  Teile
+fn brunnen(tief = 0.02) {
   let t = []
   let R = 2.6
   // die Stufe und das Becken (ein Drehkörper mit acht Seiten: Boden, Wand, ein profilierter Rand)
-  t.push(ht.teil(geom.cylinder(R + 0.45, 0.17, 8).rotate_y(22.5).move(0, -0.02, 0).bevel(0.03, 1).uv(1), "brunnenstein", "brunnen stufe"))
+  t.push(ht.teil(geom.cylinder(R + 0.45, 0.15 + tief, 8).rotate_y(22.5).move(0, -tief, 0).bevel(0.03, 1).uv(1), "brunnenstein", "brunnen stufe"))
   t.push(ht.teil(geom.lathe([[0, 0.15], [R + 0.06, 0.15], [R + 0.06, 0.21], [R, 0.27], [R, 0.7], [R + 0.04, 0.74], [R + 0.04, 0.8], [R - 0.36, 0.8], [R - 0.3, 0.72], [R - 0.3, 0.3], [0, 0.3]], 8, 0).rotate_y(22.5).uv(1), "brunnenstein", "brunnen becken"))
   // das Wasser: 10 cm unter dem Rand
   t.push(ht.teil(geom.cylinder((R - 0.3) / math.cos_deg(22.5), 0.02, 8).rotate_y(22.5).move(0, 0.6, 0), "wasser", "brunnen wasser"))

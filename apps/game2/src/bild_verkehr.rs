@@ -77,15 +77,18 @@ fn bahn_bild(b: &Bahn, hebel: Option<[f64; 2]>) -> BahnBild {
     let pi = core::f64::consts::PI;
     let reich = physics::math::sqrt((m.stange[1] * m.stange[1] - (m.draht - m.stange[0]) * (m.draht - m.stange[0])).max(1.0));
     let am_draht = |zum_schloss: bool| {
-        let (p, _) = b.linie.weg.bei(if zum_schloss { b.s_vor + reich } else { b.s_vor - reich });
-        let q = lage.inverse_transform_point(Vec3::new(p[0], lage.pos.y, p[1]));
+        let s = if zum_schloss { b.s_vor + reich } else { b.s_vor - reich };
+        let (p, _) = b.linie.weg.bei(s);
+        // (the wire rises and falls with the rails: where the slope changes the car stands otherwise under it than on the flat)
+        let q = lage.inverse_transform_point(Vec3::new(p[0], b.linie.hoch(s) + m.draht, p[1]));
+        let hoch = atan2(q.y - m.stange[0], physics::math::sqrt(q.x * q.x + q.z * q.z));
         // (the model's pole trails to -z: turned by g it points to (-sin g, -cos g))
-        atan2(-q.x, -q.z)
+        (atan2(-q.x, -q.z), atan2(m.draht - m.stange[0], reich) - hoch)
     };
     let (stange, gesenkt) = if b.stange <= 0.0 {
-        (am_draht(false), 0.0)
+        am_draht(false)
     } else if b.stange >= 1.0 {
-        (am_draht(true), 0.0)
+        am_draht(true)
     } else {
         // (down in the first and up in the last tenth of the swing)
         let k = b.stange;

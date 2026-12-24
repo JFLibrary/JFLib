@@ -271,7 +271,7 @@ fn spaziergang(b: &mut Buehne, o: &Orte, weg: &Weg, abend: bool, sekunden: f64, 
 fn fluss(bank: &Arc<Bank>) -> Szene {
     let (Ok(o), Some(mut b)) = (Orte::eingebaut(), Buehne::neu(bank, 14)) else { return (Vec::new(), Some(String::from("keine Orte"))) };
     b.regie.vorziehen(None, None);
-    let weg = Weg { punkte: vec![Vec3::new(8.75, 0.0, -159.0), Vec3::new(4.25, 0.0, -118.75), Vec3::new(1.1, 0.0, -76.0)], tempo: 1.45, strecke: 1.45 };
+    let weg = Weg { punkte: [Vec3::new(8.75, 0.0, -159.0), Vec3::new(4.25, 0.0, -118.75), Vec3::new(1.1, 0.0, -76.0)].map(|p| o.gelaende.welt(p)).to_vec(), tempo: 1.45, strecke: 1.45 };
     b.regie.abendlaeuten(9.0);
     (spaziergang(&mut b, &o, &weg, true, 30.0, |_, _, _, _, _| {}), None)
 }
@@ -329,7 +329,7 @@ fn bahn(bank: &Arc<Bank>) -> Szene {
 fn berg(bank: &Arc<Bank>) -> Szene {
     let (Ok(o), Some(mut b)) = (Orte::eingebaut(), Buehne::neu(bank, 16)) else { return (Vec::new(), Some(String::from("keine Orte"))) };
     b.regie.vorziehen(None, Some(0.5));
-    let weg = Weg { punkte: vec![Vec3::new(400.0, 8.0, -268.0), Vec3::new(364.0, 8.0, -262.0)], tempo: 1.45, strecke: 1.45 };
+    let weg = Weg { punkte: [Vec3::new(400.0, 0.0, -268.0), Vec3::new(364.0, 0.0, -262.0)].map(|p| o.gelaende.welt(p)).to_vec(), tempo: 1.45, strecke: 1.45 };
     (spaziergang(&mut b, &o, &weg, false, 25.0, |_, _, _, _, _| {}), None)
 }
 

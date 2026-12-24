@@ -370,27 +370,14 @@ impl Welt {
         if self.ganze_stadt(o) { self.ausdehnung() } else { o.grenze }
     }
 
-    /// (S22) the squares inside the world's extent that have no cell (between the town and its hamlet, around its edge):
-    /// [x0, z0, x1, z1] each.  The window puts a floor under them at the height of the ground plate (szene.rs: 30 cm under
-    /// the pavement), so a figure that walks off the town stands on what it sees there
-    pub fn luecken(&self) -> Vec<[f64; 4]> {
-        let s = self.koll.cell_size;
-        let a = self.ausdehnung();
-        // (the cells that touch the extent: floor of its lower ends, ceiling of its upper ones)
-        let unten = |x: f64| {
-            let q = (x / s) as i64;
-            if (q as f64) * s > x { q - 1 } else { q }
-        };
-        let (i0, k0, i1, k1) = (unten(a[0]), unten(a[1]), -unten(-a[2]), -unten(-a[3]));
-        let mut v = Vec::new();
-        for k in k0..k1 {
-            for i in i0..i1 {
-                if self.koll.cell(game::cells::CellId::new(i as i32, k as i32)).is_none() {
-                    v.push([i as f64 * s, k as f64 * s, (i + 1) as f64 * s, (k + 1) as f64 * s]);
-                }
-            }
+    /// (the terrain wave) what the world is beyond its cells: round the whole town its valley (its ground, trees, the river's edge, and the
+    /// thicket far out where one gets no farther), round the quarter's world walls at its bounds
+    pub fn raender(&self, sim: &mut physics::Simulation, o: &Orte) {
+        if !self.ganze_stadt(o) {
+            game2_core::welt::grenzen_bei(sim, self.grenze(o));
+        } else if crate::bild_tal::das_tal().is_some() {
+            let _ = game2_core::landstrasse::boden(sim);
         }
-        v
     }
 
     /// (S22) the blocks whose collision a game without streaming takes at once (the tests' play, the pictures, the measurement: szene.rs

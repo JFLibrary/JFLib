@@ -47,7 +47,7 @@ let stellen = [
   {name: "mohr", schild: "Schmiede Mohr am Westwall", ort: [-446.75, 0.0, -79.03], blick: [0.883, 0.470], wer: "arbeiter", aussehen: 44, land: false},
   {name: "jaeger", schild: "Tuchhandlung Jäger, Brückenstraße", ort: [-108.49, 0.0, -34.26], blick: [-0.158, -0.988], wer: "buerger", aussehen: 38, land: false},
   {name: "schuster", schild: "Weißwaren Schuster, Schmiedgasse", ort: [-131.24, 0.0, -88.74], blick: [-0.200, -0.980], wer: "dame", aussehen: 12, land: false},
-  {name: "kuehn", schild: "Haushaltwaren Kühn, Bahnhofstraße", ort: [-480.31, 0.0, -1.65], blick: [-0.278, 0.960], wer: "buerger", aussehen: 7, land: false},
+  {name: "kuehn", schild: "Haushaltwaren Kühn, Bahnhofstraße", ort: [-480.31, 0.0, -1.45], blick: [-0.278, 0.960], wer: "buerger", aussehen: 7, land: false},
   {name: "erlenried", schild: "Hof Brandl, Erlenried", ort: [503.0, 0.0, 796.55], blick: [0.0, 1.0], wer: "magd", aussehen: 31, land: true},
   {name: "lindenhof", schild: "Vorwerk des Guts Lindenhof, Erlenried", ort: [586.0, 0.0, 804.3], blick: [0.0, -1.0], wer: "arbeiter", aussehen: 50, land: true},
   // der Fahrmeister der Straßenbahn an den beiden Enden der Linie 1 (schicht.rs)

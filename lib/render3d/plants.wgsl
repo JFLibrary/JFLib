@@ -52,7 +52,7 @@ struct PlantKind {
     // x: metres between two rows, yz: how far it stands off its place along and across (0 .. 1 of the spacing), w: only so near a bed's edge (m; 0: everywhere)
     row: vec4f,
     // x: how much of its colour the ground's map gives, y: how far it falls over when it is rolled over (0: it is pressed down where it stands), z: half its
-    // model's breadth, when it grows broader where it thins out (0: it does not)
+    // model's breadth, when it grows broader where it thins out (0: it does not), w: the share of the land's own colour (the terrain's tint) it takes on
     more: vec4f,
 }
 
@@ -191,6 +191,8 @@ struct PlantGround {
     h: f32,
     slope: vec2f,
     weights: vec4f,
+    // the land's own colour there less 1
+    tint: vec3f,
     ok: bool,
 }
 
@@ -228,6 +230,7 @@ fn plant_ground(p: vec2f) -> PlantGround {
         out.h = a.y + (out.slope.x * t.x + out.slope.y * t.y) * s;
         let far = min(t.x, t.y);
         let near = max(t.x, t.y);
+        out.tint = pa.tint * (1.0 - near) + pb.tint * (near - far) + pd.tint * far;
         out.weights = pa.weights * (1.0 - near) + pb.weights * (near - far) + pd.weights * far;
         out.ok = true;
         return out;
@@ -638,6 +641,11 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     let h3 = plant_hash(at, seed + 4u);
     var tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0));
     var soil = plant_ground_color(ground.weights);
+    // (a branch: without tints not even the last bit changes)
+    if any(ground.tint != vec3f(0.0)) {
+        tint *= 1.0 + kind.more.w * ground.tint;
+        soil *= 1.0 + ground.tint;
+    }
     if kind.more.x > 0.0 {
         let tone = plant_tone(xz);
         tint *= mix(vec3f(1.0), mix(soil, tone.xyz, tone.w), kind.more.x);

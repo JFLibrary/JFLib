@@ -12,13 +12,15 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 
 use game::save::{Reader, SaveError, Writer};
-use physics::math::sqrt;
+use physics::math::{atan2, sincos, sqrt};
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, Vec3};
 
 use crate::ablauf::Summe;
 use crate::daten::Daten;
+use crate::gelaende::Gelaende;
 use crate::spiel::DT;
 use crate::umfeld::{Art, Hindernis};
 use crate::weg::Weg;
@@ -47,8 +49,9 @@ const ABSTAND: f64 = 5.0;
 #[derive(Clone, Debug)]
 pub struct Gleis {
     pub weg: Weg,
-    /// the top of the rail
+    /// the top of the rail over the line's ground (Gelaende::gleis)
     pub schiene: f64,
+    pub gelaende: Arc<Gelaende>,
     /// where the engine's front buffers stand at the platform, along the track
     pub marke: f64,
     /// where it comes from and where it is gone (the front, along the track)
@@ -65,7 +68,7 @@ pub struct Gleis {
 
 impl Gleis {
     /// from the story's places (`gleis`) and the train's measures
-    pub fn lesen(orte: &Daten) -> Result<Gleis, String> {
+    pub fn lesen(orte: &Daten, gelaende: &Arc<Gelaende>) -> Result<Gleis, String> {
         let g = orte.get("gleis").ok_or("gleis fehlt")?;
         let weg = g.get("weg").and_then(Weg::aus).ok_or("gleis.weg fehlt")?;
         let zahl = |n: &str| g.get(n).and_then(|v| v.zahl()).ok_or_else(|| format!("gleis.{n} fehlt"));
@@ -94,6 +97,7 @@ impl Gleis {
             wagen_rad: mz("wagen", "rad")?,
             halb: [mz("lok", "halb")?, mz("wagen", "halb")?],
             weg,
+            gelaende: gelaende.clone(),
         })
     }
 
@@ -111,7 +115,12 @@ impl Gleis {
     pub fn lage(&self, s: f64, k: usize) -> Iso {
         let achsen = if k == 0 { self.lok[2] } else { self.wagen_achsen };
         let (p, gier) = self.weg.achsen(s - self.mitte(k), achsen);
-        Iso::new(Vec3::new(p[0], self.schiene, p[1]), Quat::from_axis_angle(Vec3::Y, gier + core::f64::consts::PI))
+        // (both axles on the rails: +z ahead goes down where the line does)
+        let halb = 0.5 * achsen;
+        let (_, c) = sincos(gier);
+        let (v, h) = (self.gelaende.gleis(p[1] - c * halb), self.gelaende.gleis(p[1] + c * halb));
+        let rot = Quat::from_axis_angle(Vec3::Y, gier + core::f64::consts::PI).mul(Quat::from_axis_angle(Vec3::X, -atan2(v - h, achsen)));
+        Iso::new(Vec3::new(p[0], 0.5 * (v + h) + self.schiene, p[1]), rot)
     }
 }
 
@@ -166,7 +175,7 @@ impl Zug {
             }
             let n = g.weg.naechster_in([h.ort.x, h.ort.z], (self.s - 1.0).max(0.0), (self.s + 160.0).min(g.weg.laenge()));
             let r = h.halb[0].max(h.halb[1]);
-            if n.abstand < g.halb[0] + 0.25 + r && h.ort.y < g.schiene + 1.0 && n.s > self.s {
+            if n.abstand < g.halb[0] + 0.25 + r && h.ort.y < g.gelaende.gleis(h.ort.z) + g.schiene + 1.0 && n.s > self.s {
                 frei = frei.min(n.s - r - self.s);
             }
         }

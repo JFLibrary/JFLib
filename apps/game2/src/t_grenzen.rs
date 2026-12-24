@@ -4,8 +4,7 @@
 // baker marked them so (physics::active_edge_flags over both sides).  Until S31 the town's ground was plates whose side faces
 // met at the borders: about 80 % of the edges there were active.
 //
-// The crossings are found, not listed (none within a metre of a corner of four cells: a crate sliding along a border line
-// over such a corner jumps, 1.3 m/s up, an open point of S31): along every border line of the cells around the quarter (in a world of the whole town
+// The crossings are found, not listed: along every border line of the cells around the quarter (in a world of the whole town
 // those szene::zellen_laden takes, the same play's world), straight stretches across it where the ground is flat (rays down
 // every 20 cm on the line and beside it give one height, its normal up) and nothing stands in the way (rays along it at knee,
 // hip and head height, and beside it, and a box over the whole corridor from 3 cm above the floor that touches nothing, the
@@ -19,8 +18,9 @@
 //   the car      no tick slower than the one before (full throttle), the chassis' height and pitch as on the stretch before
 //                the border (within 3 mm and 0.2 degrees)
 //   a crate      (a dynamic box of 60 x 30 x 60 cm without friction, sliding at 3 m/s on each of the figure's stretches) within
-//                1 m of the border no vertical speed above 10 cm/s, no turn above 1 rad/s, no loss of speed above 1 % (where
-//                two cells' bodies meet it hops by up to 5 cm/s and 0.5 rad/s, without losing speed).  The
+//                1 m of the border no vertical speed above 1 cm/s, no turn above 0.05 rad/s, no loss of speed above 1 %
+//                (until the terrain wave it hopped by up to 5 cm/s and 1.2 rad/s: the physics pushed it into the ground at the
+//                edge of the next triangle, docs/PHYSICS.md "Die Seite an einer flachen Kante").  The
 //                figure (a character controller) and the car (wheels as rays) do not touch the edges themselves; a body
 //                sliding on the floor does: in the world before S31 the active edges on the borders (80 % of them) caught
 //                it (the numbers in docs/GAME2.md "Vor Welle 5: die ganze Stadt")
@@ -124,12 +124,6 @@ fn strecken(s: &Spiel, bereich: [f64; 4], zelle: f64, laenge: f64, halb: f64, ho
         let (lo, hi) = if senkrecht { (z0, z1) } else { (x0, x1) };
         let mut t = lo + 2.0;
         while t < hi - 2.0 && v.len() < n {
-            // (not along another border line: within a metre of one the stretch runs over a corner of four cells)
-            let k = anim::floor(t / zelle + 0.5);
-            if (t - k * zelle).abs() < 1.0 {
-                t += 1.5;
-                continue;
-            }
             let (a, d) = if senkrecht { (Vec3::new(w - laenge / 2.0, 0.0, t), Vec3::new(1.0, 0.0, 0.0)) } else { (Vec3::new(t, 0.0, w - laenge / 2.0), Vec3::new(0.0, 0.0, 1.0)) };
             if let Some(h) = frei(s, a, d, laenge, halb, hoehen) {
                 v.push(Strecke { a: Vec3::new(a.x, h, a.z), d, laenge, hoehe: h, grenze: laenge / 2.0 });
@@ -339,7 +333,7 @@ pub fn run(c: &mut Ctx) {
         let (vy, w, tempo, n) = rutschen(&mut s, st);
         let wo = format!("rutschen bei {:.1}, {:.1} nach {:.0}, {:.0}", st.a.x + st.d.x * st.grenze, st.a.z + st.d.z * st.grenze, st.d.x, st.d.z);
         c.note(&format!("{wo}: {n} Takte an der Grenze, senkrecht bis {vy:.4} m/s, Drehung bis {w:.4} rad/s, Tempo mindestens {tempo:.4} des Anfangs"));
-        c.check(n > 0 && vy <= 0.1 && w <= 1.0 && tempo >= 0.99, || format!("{wo}: die Kiste stieß an der Grenze an ({vy:.3} m/s senkrecht, {w:.3} rad/s, {:.1} % ihres Tempos)", tempo * 100.0));
+        c.check(n > 0 && vy <= 0.01 && w <= 0.05 && tempo >= 0.99, || format!("{wo}: die Kiste stieß an der Grenze an ({vy:.3} m/s senkrecht, {w:.3} rad/s, {:.1} % ihres Tempos)", tempo * 100.0));
     }
     // the car: 60 m, 1.3 m either side free up to 2.2 m
     let gefahren = strecken(&s, bereich, zelle, 60.0, 1.3, &[0.15, 0.8, 1.6, 2.2], 3);

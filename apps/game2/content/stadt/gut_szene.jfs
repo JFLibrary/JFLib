@@ -1,22 +1,32 @@
-// Gut Lindenhof auf ebenem Land (Spiel 2, Welle 5 Teil 2): die Szene für Bilder, Prüfungen und das Backen neben der Stadt.
+// Gut Lindenhof auf seinem Gelände (Spiel 2, Welle 5 Teil 2; die Welle „Gelände"): die Szene für Bilder und Prüfungen, im Bezug der Stadt
+// (der Hof 23 m über dem Markt).  Das Land um das Gut zeichnet das Spiel mit dem Tal; hier liegt an seiner Stelle eine Wiese.
 //   modeltool --szene gut_szene.jfs --out DIR [--views einfahrt,hof] [--light morgen,abend]
-//   --param ort=stadt    an seinem Platz in der Stadt (23 m über dem Markt) statt im eigenen Bezug
 //   --param land=0, --param baeume=0   ohne das Land, ohne die Bäume
 let F = import("schloss_farben.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
 let gut = import("gut.jfs")
+let gel = import("gelaende.jfs")
+let boden = import("boden.jfs")
 let pf = import("../pflanzen/pflanzen.jfs")
 
 model.name("Gut Lindenhof")
 F.all()
 pf.materialien()
-let o = str(params.get("ort", "gut")) == "stadt" ? [gut.ORT[0], gut.HOEHE, gut.ORT[1]] : [0, 0, 0]
+let o = [gut.ORT[0], gut.HOEHE, gut.ORT[1]]
+let um = fn(x, z) { return gel.hoehe(o[0] + x, o[2] + z) - gut.HOEHE }
 let hin = fn(m) { return m.move(o[0], o[1], o[2]) }
-ht.add(gut.bauen().teile, hin)
+ht.add(gut.bauen(um).teile, hin)
 if int(params.get("baeume", 1)) != 0 {
-  ht.add(gut.baeume(), hin)
+  ht.add(gut.baeume(um), hin)
 }
-if int(params.get("land", 1)) != 0 { ht.add(gut.land(), hin) }
+if int(params.get("land", 1)) != 0 {
+  let weit = 84.0
+  let kasten = fn(r) { return [[o[0] - r, o[2] - r], [o[0] - r, o[2] + r], [o[0] + r, o[2] + r], [o[0] + r, o[2] - r]] }
+  let hof = gut.PLATTE
+  let loch = [[o[0] + hof[0], o[2] + hof[1]], [o[0] + hof[2], o[2] + hof[1]], [o[0] + hof[2], o[2] + hof[3]], [o[0] + hof[0], o[2] + hof[3]]]
+  let g = geom.terrain(gel.ausschnitt({x0: o[0] - weit, z0: o[2] - weit, x1: o[0] + weit, z1: o[2] + weit}, 8.0))
+  model.add(g.drape(boden.platte([kasten(weit), loch], 0.0, 0.4).uv(1)), "wiese", "land")
+}
 model.budget(4000000)
 let kam = fn(name, a, b, fov) { model.camera(name, [a[0] + o[0], a[1] + o[1], a[2] + o[2]], [b[0] + o[0], b[1] + o[1], b[2] + o[2]], fov, 1920, 1080) }
 kam("einfahrt", [52, 1.7, 2.5], [0, 3.5, -6], 60)

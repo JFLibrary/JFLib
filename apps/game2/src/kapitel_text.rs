@@ -41,7 +41,7 @@ fn schreiben() -> Result<String, String> {
     let b = h.buch.take().unwrap_or_default();
     let mut t = String::from("# Die Geschichte von Gerbersheim\n\nSo, wie man sie spielt, wenn man alles fragt, was sich fragen lässt (game2 --kapitel-text). Schräg nach dem Strich: was der Spieler sagt.\n");
     t.push_str(&b.text);
-    let e = Erzaehlung::eingebaut()?;
+    let e = Erzaehlung::eingebaut(&alloc::sync::Arc::new(game2_core::gelaende::Gelaende::eingebaut()?))?;
     t.push_str("\n## Das Notizbuch\n");
     let mut gruppe = "";
     for n in &e.notizen {

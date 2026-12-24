@@ -93,10 +93,11 @@ let besuch = {
 }
 
 // Das Gleis der Ankunft: die Mitte des östlichen Gleises (../../welt/gleise.jfs: 3,3 m links der Linie des Plans), von Norden nach
-// Süden; marke: das z, an dem die vorderen Puffer am Bahnsteig stehen, von: wo der Zug erscheint, bis: wo er fort ist
+// Süden; marke: das z, an dem die vorderen Puffer am Bahnsteig stehen, von: wo der Zug erscheint (das Bild ist noch
+// schwarz), bis: wo sein Ende fort ist (im Südtunnel, dessen Portal bei z 980 steht)
 let gleis = {
-  weg: [[-896.715, -1536.312], [-826.71, -800.259], [-801.703, -400.144], [-791.699, 0.014], [-801.705, 300.203], [-846.713, 800.296]],
-  marke: 13.3, von: -136.0, bis: 470.0,
+  weg: [[-896.715, -1536.312], [-826.71, -800.259], [-801.703, -400.144], [-791.699, 0.014], [-801.705, 300.203], [-846.713, 800.296], [-946.73, 1536.44]],
+  marke: 13.3, von: -136.0, bis: 992.0,
 }
 
 // Das Notizbuch: was der Spieler erfahren hat, je Zeile in ihrer Gruppe (die Zeichen selbst stehen in zeichen.jfs)

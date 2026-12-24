@@ -19,10 +19,13 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use physics::math::{atan2, sqrt};
 use physics::Vec3;
+
+use crate::gelaende::Gelaende;
 
 /// the data file as built in
 pub const WEGE_BIN: &[u8] = include_bytes!("../../content/leute/wege.bin");
@@ -153,6 +156,8 @@ pub struct Ziel {
     pub s: f64,
     /// where one stands (the ground's height with it) and the yaw one looks there (a door: into it)
     pub ort: Vec3,
+    /// ort's height over the flat plan (0: a pavement, -0.15: a roadway)
+    pub hoch: f64,
     pub gier: f64,
     /// how far a person's middle may be from `ort`
     pub frei: f64,
@@ -173,6 +178,8 @@ pub struct Schritt {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lage {
     pub ort: Vec3,
+    /// ort's height over the flat plan
+    pub hoch: f64,
     /// its direction (unit, from a to b)
     pub dx: f64,
     pub dz: f64,
@@ -184,6 +191,9 @@ pub struct Lage {
 /// the people's ways
 #[derive(Clone, Debug, Default)]
 pub struct Netz {
+    /// the ground under the ways (None: as the file has them, on the flat plan).  The points and nodes keep their height over the flat
+    /// plan; what the functions here give, and the places (`ziele`), lies in the world
+    pub gelaende: Option<Arc<Gelaende>>,
     /// every way's points one after the other
     pub punkte: Vec<Punkt>,
     /// per point how far along its way it is
@@ -310,8 +320,23 @@ pub fn schreiben(knoten: &[Punkt], kanten: &[KanteRoh], ziele: &[Ziel], namen: &
 
 impl Netz {
     /// the built-in file
-    pub fn eingebaut() -> Result<Netz, String> {
-        Netz::lesen(WEGE_BIN)
+    pub fn eingebaut(gelaende: &Arc<Gelaende>) -> Result<Netz, String> {
+        let mut n = Netz::lesen(WEGE_BIN)?;
+        for z in &mut n.ziele {
+            (z.ort, z.tuer) = (gelaende.welt(z.ort), gelaende.welt(z.tuer));
+        }
+        n.gelaende = Some(gelaende.clone());
+        Ok(n)
+    }
+
+    /// the ground at (x, z)
+    pub fn boden(&self, x: f64, z: f64) -> f64 {
+        self.gelaende.as_ref().map_or(0.0, |g| g.hoehe(x, z))
+    }
+
+    /// the point at (x, z) so high over the flat plan
+    pub fn auf(&self, x: f64, z: f64, hoch: f64) -> Vec3 {
+        Vec3::new(x, self.boden(x, z) + hoch, z)
     }
 
     /// a file's bytes -> the ways, every number checked
@@ -386,7 +411,7 @@ impl Netz {
             let (ort, tuer) = (Vec3::new(x, y, z), Vec3::new(tx, ty, tz));
             let d = tuer - ort;
             let gier = if d.x == 0.0 && d.z == 0.0 { 0.0 } else { atan2(-d.x, -d.z) };
-            n.ziele.push(Ziel { art, kante, s: s.min(k.laenge), ort, gier, frei, tuer, name });
+            n.ziele.push(Ziel { art, kante, s: s.min(k.laenge), ort, hoch: ort.y, gier, frei, tuer, name });
         }
         let text = core::str::from_utf8(l.n(nt)?).map_err(|_| String::from("wege.bin: die Namen sind kein UTF-8"))?;
         n.namen = text.lines().map(String::from).collect();
@@ -427,6 +452,12 @@ impl Netz {
 
     /// the place s metres along a way (its middle line), from the segment `punkt` on if it is known
     pub fn lage(&self, kante: u16, s: f64) -> Lage {
+        let l = self.lage_flach(kante, s);
+        Lage { ort: self.auf(l.ort.x, l.ort.z, l.hoch), ..l }
+    }
+
+    /// the same on the flat plan (its height the one over it): for whoever asks for the way and not for the ground
+    pub fn lage_flach(&self, kante: u16, s: f64) -> Lage {
         let k = &self.kanten[kante as usize];
         let (von, bis) = (k.von as usize, k.bis as usize);
         // (the last point whose place is not beyond s: halving)
@@ -452,16 +483,22 @@ impl Netz {
         let t = if l > 0.0 { ((s - self.strecke[i]) / l).clamp(0.0, 1.0) } else { 0.0 };
         let d = q.ort - p.ort;
         let inv = if l > 0.0 { 1.0 / l } else { 0.0 };
-        Lage { ort: p.ort + d * t, dx: d.x * inv, dz: d.z * inv, frei: p.frei + (q.frei - p.frei) * t, punkt: i as u32 }
+        let o = p.ort + d * t;
+        Lage { ort: o, hoch: o.y, dx: d.x * inv, dz: d.z * inv, frei: p.frei + (q.frei - p.frei) * t, punkt: i as u32 }
     }
 
-    /// the ground's height at a point beside the middle line: `s` along the way, `rechts` metres to the right of it (seen from
-    /// a to b); a kerb lies at its own slant
+    /// the ground's height at a point beside the middle line: `s` along the way, `rechts` metres to the right of it (seen from a to b)
     pub fn hoehe(&self, kante: u16, s: f64, rechts: f64) -> f64 {
-        let l = self.lage(kante, s);
+        let l = self.lage_flach(kante, s);
+        self.boden(l.ort.x - l.dz * rechts, l.ort.z + l.dx * rechts) + self.flach(kante, s, rechts)
+    }
+
+    /// ... over the flat plan: a kerb lies at its own slant
+    pub fn flach(&self, kante: u16, s: f64, rechts: f64) -> f64 {
+        let l = self.lage_flach(kante, s);
         let k = &self.kanten[kante as usize];
         let (von, bis) = (k.von as usize, k.bis as usize);
-        let mut y = l.ort.y;
+        let mut y = l.hoch;
         // (the kerbs within reach: one whose line at this side lies on the other side of s)
         let i = l.punkt as usize;
         for j in i.saturating_sub(4).max(von)..(i + 5).min(bis - 1) {

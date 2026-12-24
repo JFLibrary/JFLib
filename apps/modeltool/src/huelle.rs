@@ -23,8 +23,9 @@ use alloc::vec::Vec;
 
 use geom::Vec3;
 
+use crate::grund::Grund;
 use crate::strahl::{Baum, Dreieck, P, add, eins, kreuz, laenge, mal, punkt, richtungen, sub};
-use crate::umgebung::auf_allen_kernen;
+use crate::kerne::auf_allen_kernen;
 
 /// a part: its triangles in the block's frame
 #[derive(Clone, Debug, Default)]
@@ -37,7 +38,7 @@ pub struct Teil {
 /// where a part is made coarser than the rest
 #[derive(Clone, Copy, Debug)]
 pub struct Grob {
-    /// a body that begins higher than this ...
+    /// a body that begins higher than this above the ground (grund.rs) ...
     pub ab: f32,
     /// ... is not kept when its box has a smaller diagonal or lies within `auf` of larger ones, and is simplified with these
     pub kleinst: f32,
@@ -46,11 +47,14 @@ pub struct Grob {
     pub weit: f64,
     /// with these at any height
     pub immer: bool,
+    /// one walks on it: what of it looks up stays, whatever lies on it (the rays of a small piece may all begin under two beds, and the
+    /// strip between them would be a hole)
+    pub boden: bool,
 }
 
 impl Default for Grob {
     fn default() -> Grob {
-        Grob { ab: f32::INFINITY, kleinst: 0.0, auf: 0.0, fehler: 0.0, weit: 0.0, immer: false }
+        Grob { ab: f32::INFINITY, kleinst: 0.0, auf: 0.0, fehler: 0.0, weit: 0.0, immer: false, boden: false }
     }
 }
 
@@ -121,6 +125,12 @@ pub struct Masse {
     /// simplify's mean error and the farthest a point may go
     pub fehler: f64,
     pub weit: f64,
+    /// (GAME2, the terrain wave) points on the planes x, z = 0 and this stay where they are (the block's side; 0: none): the ground of two
+    /// blocks meets there point for point
+    pub seite: f32,
+    /// the open edges of a body (what nobody sees of it is gone) end up no farther than this from where they were: two pieces of ground
+    /// beside each other open no wider
+    pub fuge: f64,
 }
 
 /// the shell, and what became of each body
@@ -314,6 +324,18 @@ fn ersatz(teil: u32, ks: &[Koerper]) -> Option<Koerper> {
         if n[1] > 0.9 && ks.iter().any(|k| k.p.iter().map(|&q| punkt(q, n)).fold(f32::NEG_INFINITY, f32::max) < hoch - 0.03) {
             return None;
         }
+        // (nor one over a hollow: the rails of a street that goes down and up again, one chord from end to end 4 cm over the roadway)
+        let (mut oben, mut darunter) = (0.0f32, 0.0f32);
+        for t in ks.iter().filter(|_| n[1] > 0.9).flat_map(|k| (0..k.d.len()).map(|t| k.dreieck(t))) {
+            let f = kreuz(sub(t[1], t[0]), sub(t[2], t[0]));
+            if punkt(eins(f), n) > 0.9 {
+                oben += laenge(f);
+                darunter += if t.iter().any(|&q| punkt(q, n) < hoch - 0.012) { laenge(f) } else { 0.0 };
+            }
+        }
+        if darunter > 0.03 * oben {
+            return None;
+        }
         // a plate: the outlines of all of them together
         let ringe: Vec<Vec<[f64; 2]>> = ks.iter().map(|k| umriss(k.p.iter().map(|&q| [punkt(q, u) as f64, punkt(q, v) as f64]).collect())).filter(|r| r.len() >= 3).collect();
         let f = geom::Fill::new(&ringe, geom::region::FillRule::NonZero).ok()?;
@@ -413,7 +435,7 @@ fn ebenen(k: &Koerper) -> (Vec<u32>, Vec<P>, BTreeMap<(u32, u32), [u32; 2]>) {
 }
 
 /// the openings of a body's flat faces closed -> how many
-fn fuellen(k: &mut Koerper, m: &Masse) -> usize {
+fn fuellen(k: &mut Koerper, m: &Masse, grund: &Grund) -> usize {
     if !(m.loch > 0.0) || k.d.len() < 8 {
         return 0;
     }
@@ -481,7 +503,7 @@ fn fuellen(k: &mut Koerper, m: &Masse) -> usize {
                 continue;
             }
             let am_boden = |y: f32| y < k.lo[1] + m.schwelle || m.boeden.iter().any(|b| y > b - 0.3 && y < b + m.schwelle);
-            if ring.iter().any(|&i| am_boden(k.p[i as usize][1])) {
+            if ring.iter().any(|&i| am_boden(k.p[i as usize][1]) || grund.am_boden(k.p[i as usize], m.schwelle)) {
                 continue;
             }
             pts.reverse();
@@ -563,7 +585,7 @@ fn liegt_auf_runde(k: &Koerper, da: &[(u32, Arc<Koerper>)], erst: usize, auf: f3
 }
 
 /// whether someone sees a triangle: a ray from one of its points, before its face, goes `frei` metres
-pub fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], frei: f32) -> bool {
+fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], frei: f32, grund: &Grund) -> bool {
     let n = eins(kreuz(sub(t[1], t[0]), sub(t[2], t[0])));
     if n == [0.0; 3] {
         return false;
@@ -571,15 +593,16 @@ pub fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], frei: f32) -> bool {
     let (a, b, c) = (t[0], sub(t[1], t[0]), sub(t[2], t[0]));
     let l = laenge(b).max(laenge(c)).max(laenge(sub(t[2], t[1])));
     // (the ground is always there, also where a house stands on most of it)
-    if n[1] > 0.7 && t.iter().all(|q| q[1] < 1.0) && 0.5 * laenge(kreuz(b, c)) > 2.0 {
+    if n[1] > 0.7 && t.iter().all(|q| q[1] < 1.0 + grund.hoehe(q[0], q[2])) && 0.5 * laenge(kreuz(b, c)) > 2.0 {
         return true;
     }
     let k = ((l / 0.9) as usize + 1).min(14);
     let probe = |u: f32, v: f32| -> bool {
         let o = add(add(a, add(mal(b, u), mal(c, v))), mal(n, 0.003));
+        let frei_unten = o[1] > 0.3 + grund.hoehe(o[0], o[2]);
         richt.iter().any(|&r| {
             // (out into the open: not down through the ground, where nothing is any more)
-            punkt(r, n) > 0.06 && (r[1] >= 0.0 || o[1] > 0.3) && !baum.verdeckt(o, r, frei)
+            punkt(r, n) > 0.06 && (r[1] >= 0.0 || frei_unten) && !baum.verdeckt(o, r, frei)
         }) && {
             // (inside a body: the reveal of a closed window, the floor between two storeys, a chimney under the roof; most of three
             // rays, none along an axis)
@@ -602,10 +625,10 @@ pub fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], frei: f32) -> bool {
 /// (Options::max_distance), not the other way round: at an inward bend of its edge an open piece of ground grew over the water beside
 /// it, by 60 cm along a bank.  So what is new is held against the old too: grown farther than twice `weit`, it is done again with its
 /// edges where they are, and left as it was if that does not help
-pub fn vereinfachen(k: &Koerper, fehler: f64, weit: f64) -> Koerper {
+pub fn vereinfachen(k: &Koerper, fehler: f64, weit: f64, seite: f32, fuge: f64) -> Koerper {
     let alt = Baum::neu(&(0..k.d.len()).map(|t| k.dreieck(t)).collect::<Vec<_>>());
     for fest in [false, true] {
-        let neu = einfacher(k, fehler, weit, fest);
+        let neu = einfacher(k, fehler, weit, fest, seite, fuge);
         if neu.d.len() == k.d.len() || (0..neu.d.len()).all(|t| proben(&neu.dreieck(t), 0.4, &mut |q| alt.abstand(q, 2.0 * weit as f32 + 0.005).is_some())) {
             return neu;
         }
@@ -613,7 +636,7 @@ pub fn vereinfachen(k: &Koerper, fehler: f64, weit: f64) -> Koerper {
     k.clone()
 }
 
-fn einfacher(k: &Koerper, fehler: f64, weit: f64, fest: bool) -> Koerper {
+fn einfacher(k: &Koerper, fehler: f64, weit: f64, fest: bool, seite: f32, fuge: f64) -> Koerper {
     let mesh = geom::Mesh {
         positions: k.p.iter().map(|p| Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
         normals: vec![Vec3::Y; k.p.len()],
@@ -625,7 +648,9 @@ fn einfacher(k: &Koerper, fehler: f64, weit: f64, fest: bool) -> Koerper {
     o.max_error = fehler;
     o.max_distance = weit;
     o.lock_border = fest;
-    let Ok(s) = geom::simplify::simplify(&mesh, &o) else { return k.clone() };
+    o.border_distance = fuge;
+    let am_rand: Vec<bool> = if seite > 0.0 { k.p.iter().map(|p| [p[0], p[2]].iter().any(|v| *v == 0.0 || *v == seite)).collect() } else { Vec::new() };
+    let Ok(s) = geom::simplify::simplify_fixed(&mesh, &o, &am_rand) else { return k.clone() };
     let mut out = Koerper { teil: k.teil, p: s.mesh.positions.iter().map(|p| [p.x as f32, p.y as f32, p.z as f32]).collect(), d: s.mesh.indices.chunks_exact(3).map(|t| [t[0], t[1], t[2]]).collect(), ..Koerper::default() };
     out.messen();
     out
@@ -657,12 +682,13 @@ fn baum_aus(ks: &[(u32, Arc<Koerper>)]) -> Baum {
 }
 
 /// how near to larger ones a body lies on them
-fn wie_weit(k: &Koerper, g: &Grob, m: &Masse) -> f32 {
-    if k.lo[1] > g.ab { g.auf.max(m.auf) } else { m.auf }
+fn wie_weit(k: &Koerper, g: &Grob, m: &Masse, grund: &Grund) -> f32 {
+    if grund.ueber(k.lo, k.hi) > g.ab { g.auf.max(m.auf) } else { m.auf }
 }
 
-/// the shell of the parts (see the module header).  `immer`: a body that is kept whatever lies beside it
-pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
+/// the shell of the parts on their ground (see the module header; Grund::default(): at 0)
+pub fn huelle(teile: &[Teil], m: &Masse, grund: &Grund) -> Huelle {
+    let grund = Arc::new(grund.clone());
     let t0 = plat::time_us();
     let mut alle = zerlegen(teile);
     let masse = *m;
@@ -698,7 +724,7 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
         grenze *= 0.5;
         let bleibt = |i: u32| {
             let (k, g) = (&alle[i as usize], &teile[alle[i as usize].teil as usize].grob);
-            k.groesse() >= if k.lo[1] > g.ab { g.kleinst.max(m.kleinst) } else { m.kleinst }
+            k.groesse() >= if grund.ueber(k.lo, k.hi) > g.ab { g.kleinst.max(m.kleinst) } else { m.kleinst }
         };
         let runde: Vec<u32> = ord[von..bis].iter().copied().filter(|&i| bleibt(i)).collect();
         klein += bis - von - runde.len();
@@ -709,15 +735,15 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
         let baum = baum_aus(&da);
         let (a, r) = (alle.clone(), Arc::new(runde));
         let (r2, n) = (r.clone(), r.len());
-        let g2 = grob.clone();
+        let (g2, gr) = (grob.clone(), grund.clone());
         let gemacht = auf_allen_kernen(n, move |x| {
             let k = &a[r2[x] as usize];
             let g = &g2[k.teil as usize];
-            if liegt_auf(k, &baum, wie_weit(k, g, &masse)) {
+            if liegt_auf(k, &baum, wie_weit(k, g, &masse, &gr)) {
                 return None;
             }
             let mut k = k.clone();
-            fuellen(&mut k, &masse);
+            fuellen(&mut k, &masse, &gr);
             Some(Arc::new(k))
         });
         let erst = da.len();
@@ -725,7 +751,7 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
             let k = &alle[r[x] as usize];
             match g {
                 // (the larger ones of this round come first)
-                Some(g) if !liegt_auf_runde(k, &da, erst, wie_weit(k, &grob[k.teil as usize], &masse)) => da.push((r[x], g)),
+                Some(g) if !liegt_auf_runde(k, &da, erst, wie_weit(k, &grob[k.teil as usize], &masse, &grund)) => da.push((r[x], g)),
                 _ => auf += 1,
             }
         }
@@ -739,7 +765,9 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
         let (i, k) = &da[x];
         let vor = k.d.len();
         let mut k = (**k).clone();
-        let g: Vec<bool> = (0..k.d.len()).map(|t| gesehen(&k.dreieck(t), &baum, &richt, masse.frei)).collect();
+        let boden = grob[k.teil as usize].boden;
+        let auf = |t: &Dreieck| eins(kreuz(sub(t[1], t[0]), sub(t[2], t[0])))[1] > 0.7;
+        let g: Vec<bool> = (0..k.d.len()).map(|t| k.dreieck(t)).map(|t| boden && auf(&t) || gesehen(&t, &baum, &richt, masse.frei, &grund)).collect();
         let mut s = g.iter();
         k.d.retain(|_| *s.next().unwrap_or(&true));
         let weg = vor - k.d.len();
@@ -749,9 +777,9 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
         aufraeumen(&mut k);
         // (a thin body keeps its thickness: a lamp post does not become a blade)
         let g = &grob[k.teil as usize];
-        let (fehler, weit) = if g.immer || k.lo[1] > g.ab { (g.fehler, g.weit) } else { (masse.fehler, masse.weit) };
+        let (fehler, weit) = if g.immer || grund.ueber(k.lo, k.hi) > g.ab { (g.fehler, g.weit) } else { (masse.fehler, masse.weit) };
         let d = weit.min((k.dick as f64 / 4.0).max(0.004));
-        let mut k = vereinfachen(&k, fehler.min(d), d);
+        let mut k = vereinfachen(&k, fehler.min(d), d, masse.seite, masse.fuge);
         aufraeumen(&mut k);
         (*i, (!k.d.is_empty()).then_some(k), weg)
     });

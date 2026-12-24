@@ -879,63 +879,76 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
 /// (GAME2 before wave 5, S31) a triangle lies wholly in a vertical plane of the grid of cells of `cell` metres: its three corners
 /// have the same x (or the same z), a whole multiple of the side (BakeOptions::open_borders)
 /// (GAME2 before wave 5, S31) the T-junctions of the floor on the cells' borders made flat: an active edge of a triangle facing
-/// up (its normal's y at least 0.99999 of its length: within a quarter of a degree) whose ends lie on one border line (x or z a multiple of
-/// `cell`) at one height is flat when the triangles facing up on the other side of the line, at the same height, cover it with
-/// their edges on the line (each the length of the line they hold, joined).  Two cells' floors whose corners on the border
+/// up (a floor: its normal within 45 degrees) whose ends lie on one border line (x or z a multiple of `cell`) is flat when the triangles
+/// facing up on the other side of the line, at the same heights along it (the terrain wave: the ground slopes; until then at one height)
+/// and turned against it by no more than the angle of a flat edge, cover it with their edges on the line (each the length of the line
+/// they hold, joined).  Two cells' floors whose corners on the border
 /// differ (an area that ends at the border on one side only, a point one side has and the other not) leave such edges with one
 /// triangle each, so physics::active_edge_flags calls them active; a body sliding over the border caught on them.  A real step
 /// (another height, a kerb) or a gap is not covered and stays active -> the edges made flat
 pub fn flatten_t_junctions(pos: &[[f32; 3]], idx: &[u32], flags: &mut [u8], cell: f64) -> u64 {
-    // (the line (axis, its coordinate's bits), the height's bits) -> per side the edges on it: (from, to, triangle, edge)
+    // (the line: axis, its coordinate's bits) -> per side the edges on it
+    struct Kante {
+        lo: f32,
+        hi: f32,
+        /// the heights there
+        y: [f32; 2],
+        n: [f64; 3],
+        t: usize,
+        e: usize,
+    }
     let on_line = |v: f32| v.is_finite() && geom::math::floor(v as f64 / cell) * cell == v as f64;
-    let mut lines: BTreeMap<(u8, u32, u32), [Vec<(f32, f32, usize, usize)>; 2]> = BTreeMap::new();
+    let mut lines: BTreeMap<(u8, u32), [Vec<Kante>; 2]> = BTreeMap::new();
     for (t, tri) in idx.chunks_exact(3).enumerate() {
         let (a, b, c) = (pos[tri[0] as usize], pos[tri[1] as usize], pos[tri[2] as usize]);
+        if !(on_line(a[0]) || on_line(b[0]) || on_line(c[0]) || on_line(a[2]) || on_line(b[2]) || on_line(c[2])) {
+            continue;
+        }
         let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
-        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        let l = geom::math::sqrt((n[0] as f64) * (n[0] as f64) + (n[1] as f64) * (n[1] as f64) + (n[2] as f64) * (n[2] as f64));
-        if !(l > 0.0) || (n[1] as f64) / l < 0.99999 {
+        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]].map(|x| x as f64);
+        let l = geom::math::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        if !(l > 0.0) || n[1] / l < FLOOR {
             continue;
         }
         let p = [a, b, c];
         for e in 0..3 {
             let (q, r, w) = (p[e], p[(e + 1) % 3], p[(e + 2) % 3]);
-            if q[1] != r[1] {
-                continue;
-            }
             for axis in [0usize, 2] {
                 if q[axis] == r[axis] && on_line(q[axis]) && w[axis] != q[axis] {
                     let along = 2 - axis;
-                    let (lo, hi) = if q[along] < r[along] { (q[along], r[along]) } else { (r[along], q[along]) };
+                    let (q, r) = if q[along] < r[along] { (q, r) } else { (r, q) };
                     let side = (w[axis] > q[axis]) as usize;
-                    lines.entry((axis as u8, (q[axis] + 0.0).to_bits(), (q[1] + 0.0).to_bits())).or_insert_with(|| [Vec::new(), Vec::new()])[side].push((lo, hi, t, e));
+                    lines.entry((axis as u8, (q[axis] + 0.0).to_bits())).or_default()[side].push(Kante { lo: q[along], hi: r[along], y: [q[1], r[1]], n: n.map(|x| x / l), t, e });
                 }
             }
         }
     }
+    let bei = |k: &Kante, v: f32| if k.hi > k.lo { k.y[0] + (k.y[1] - k.y[0]) * ((v - k.lo) / (k.hi - k.lo)) } else { k.y[0] };
     let mut n = 0u64;
-    for sides in lines.values() {
+    for sides in lines.values_mut() {
+        for s in sides.iter_mut() {
+            s.sort_by(|a, b| a.lo.total_cmp(&b.lo).then(a.hi.total_cmp(&b.hi)));
+        }
         for s in 0..2 {
-            // the other side's intervals joined
-            let mut other: Vec<(f32, f32)> = sides[1 - s].iter().map(|x| (x.0, x.1)).collect();
-            if other.is_empty() {
-                continue;
-            }
-            other.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
-            let mut joined: Vec<(f32, f32)> = Vec::new();
-            for (lo, hi) in other {
-                match joined.last_mut() {
-                    Some(j) if lo <= j.1 => j.1 = j.1.max(hi),
-                    _ => joined.push((lo, hi)),
-                }
-            }
-            for &(lo, hi, t, e) in &sides[s] {
-                let bits = (1u8 << e) | (8u8 << e);
-                if flags[t] & bits == 0 {
+            for k in &sides[s] {
+                let bits = (1u8 << k.e) | (8u8 << k.e);
+                if flags[k.t] & bits == 0 {
                     continue;
                 }
-                if joined.iter().any(|j| j.0 <= lo && hi <= j.1) {
-                    flags[t] &= !bits;
+                // the other side's floors along it, as far as they reach in one
+                let mut bis = k.lo;
+                for o in &sides[1 - s] {
+                    if o.lo > bis + JOINED || bis >= k.hi {
+                        break;
+                    }
+                    let (a, b) = (o.lo.max(k.lo), o.hi.min(k.hi));
+                    let flach = k.n[0] * o.n[0] + k.n[1] * o.n[1] + k.n[2] * o.n[2] >= physics::ACTIVE_EDGE_COS;
+                    if b > a && flach && (bei(k, a) - bei(o, a)).abs() <= LEVEL && (bei(k, b) - bei(o, b)).abs() <= LEVEL {
+                        bis = bis.max(b);
+                    }
+                }
+                if bis >= k.hi - JOINED {
+                    flags[k.t] &= !bits;
                     n += 1;
                 }
             }
@@ -943,6 +956,12 @@ pub fn flatten_t_junctions(pos: &[[f32; 3]], idx: &[u32], flags: &mut [u8], cell
     }
     n
 }
+
+/// flatten_t_junctions: a floor's normal is at least this far up; two floors meet when their heights on the line are this near; pieces of
+/// the line this near are one (metres)
+const FLOOR: f64 = 0.7;
+const LEVEL: f32 = 0.002;
+const JOINED: f32 = 0.0001;
 
 pub fn in_grid_plane(t: [[f64; 3]; 3], cell: f64) -> bool {
     [0usize, 2].iter().any(|&a| {
@@ -1079,7 +1098,7 @@ pub fn cell_lods(data: &mut CellData) -> (Vec<u8>, Vec<u64>, crate::umgebung::Ge
     order.sort_by_key(|&k| (core::cmp::Reverse(meshes[k as usize].indices.len()), k));
     let mut made: BTreeMap<u32, Gemacht> = {
         let (meshes, instances) = (meshes.clone(), data.instances.clone());
-        crate::umgebung::auf_allen_kernen(n, move |i| mesh_lods(&meshes[order[i] as usize], order[i], &instances, &umgebung).map(|g| (order[i], g))).into_iter().flatten().collect()
+        crate::kerne::auf_allen_kernen(n, move |i| mesh_lods(&meshes[order[i] as usize], order[i], &instances, &umgebung).map(|g| (order[i], g))).into_iter().flatten().collect()
     };
     data.meshes = Arc::try_unwrap(meshes).unwrap_or_else(|m| m.to_vec());
     for (k, chain) in chains.iter_mut().enumerate() {

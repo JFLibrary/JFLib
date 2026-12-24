@@ -1124,11 +1124,11 @@ impl Regie {
             }
         }
         for (i, q) in me.karte.gasthaus.iter().enumerate() {
-            dazu(AB + 16 + i as u64, Art::Gemurmel { leute: 8 }, Vec3::new(q.x, 1.8, q.z), if h.abend { 0.3 } else { 0.09 }, inv(8.0, 70.0), false, U, 1000.0);
+            dazu(AB + 16 + i as u64, Art::Gemurmel { leute: 8 }, *q + Vec3::new(0.0, 1.8, 0.0), if h.abend { 0.3 } else { 0.09 }, inv(8.0, 70.0), false, U, 1000.0);
         }
         // water
         let (p, _) = me.karte.fluss_bei(ohr);
-        dazu(AB + 30, Art::Wasser(Wasser::Fluss), p + Vec3::new(0.0, -3.0, 0.0), 0.5, Attenuation::linear(10.0, 130.0), false, U, OFFEN);
+        dazu(AB + 30, Art::Wasser(Wasser::Fluss), p, 0.5, Attenuation::linear(10.0, 130.0), false, U, OFFEN);
         dazu(AB + 31, Art::Wasser(Wasser::Wehr), me.karte.wehr, 0.42, inv(9.0, 160.0), false, U, OFFEN);
         dazu(AB + 32, Art::Wasser(Wasser::Wehr), me.karte.bruecke + Vec3::new(0.0, -3.5, 0.0), 0.16, inv(10.0, 110.0), false, U, OFFEN);
         dazu(AB + 33, Art::Muehlrad, me.karte.muehle, 0.6, inv(8.0, 150.0), false, U, OFFEN);

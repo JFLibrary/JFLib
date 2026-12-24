@@ -17,6 +17,8 @@ let gieb = import("../stilprobe/giebelhaus_bau.jfs")
 let laden = import("../stilprobe/ladenhaus_bau.jfs")
 let bz = import("bezug.jfs")
 let haus = import("haus.jfs")
+let hang = import("hang.jfs")
+let ufer = import("ufer.jfs")
 let boden = import("boden.jfs")
 let moebel = import("moebel.jfs")
 let bahn = import("bahn.jfs")
@@ -52,10 +54,41 @@ fn _eintrag(x, z) {
   return e
 }
 
-/// Teile an ihren Platz ins Modell, als eine Instanz einer Art bei (x, z); die Dreiecke in die Zelle ihrer Mitte
+// ---- (die Welle „Gelände", S38) die Stadt ist auf y = 0 entworfen; hier kommt sie auf ihren Boden.  Ein Auftrag mit hoehen
+// (gelaende.ausschnitt) legt den Ausschnitt unter allem, was er baut; ohne ist der Boden flach
+let _gel = {da: nil, wasser: nil, bett: nil}
+/// was sich dem Boden anlegt, an seinem Raster geschnitten: die Platten, die Bordsteine und Rinnen, die Schienen im Pflaster
+let GELEGT = {boden: true, kanten: true, schienen: true}
+/// was ihm Punkt für Punkt folgt: der Fahrdraht zwischen seinen Masten, die Zäune, Mauern und Dinge eines Hofs
+let GEFOLGT = {fahrdraht: true, hof: true}
+/// was auf dem Spiegel des Flusses liegt statt auf dem Boden (boden.jfs: 2 m unter dem Gehweg des flachen Plans)
+let WASSER = {"wasser fluss": true, flussbett: true}
+
+/// der Boden bei (x, z) über dem Pflaster des Marktplatzes (ohne Gelände 0)
+fn hoch(x, z) { return _gel.da == nil ? 0.0 : _gel.da.height(x, z) }
+
+/// der Spiegel des Flusses bei z
+fn spiegel(z) { return _gel.wasser.height(0.0, z) + boden.WASSER }
+
+/// Teile an ihren Platz ins Modell, als eine Instanz einer Art bei (x, z); die Dreiecke in die Zelle ihrer Mitte.  Auf dem Gelände: den
+/// Boden gelegt, alles andere als Ganzes auf die Höhe bei (x, z) gehoben, auf fuss, wenn es seine eigene hat (ein Haus am Hang)
 let _teile = 0
-fn setze(teile, f, x, z, art) {
+fn setze(teile, f, x, z, art, fuss = nil) {
   let pl = ht.platz(teile, f)
+  if _gel.da != nil && art != "gleise" {
+    if fuss != nil {
+      if fuss != 0.0 { for p in pl { p.m = p.m.move(0.0, fuss, 0.0) } }
+    } else if GELEGT[art] ?? false {
+      for p in pl {
+        p.m = (WASSER[p.name] ?? false) ? _gel.wasser.raise(p.m) : (p.name == "gleisbett" && _gel.bett != nil ? _gel.bett : _gel.da).drape(p.m)
+      }
+    } else if GEFOLGT[art] ?? false {
+      for p in pl { p.m = _gel.da.raise(p.m) }
+    } else {
+      let y = hoch(x, z)
+      if y != 0.0 { for p in pl { p.m = p.m.move(0.0, y, 0.0) } }
+    }
+  }
   ht.add(pl, fn(m) { return m })
   if params.get("teile", 0) == 1 { print("Teile ${_teile} bis ${_teile + len(pl) - 1}: ${art} bei ${math.round(x * 10) / 10}, ${math.round(z * 10) / 10}") }
   _teile += len(pl)
@@ -133,7 +166,8 @@ fn stilprobe(s) {
 
 /// der Zwickel zwischen zwei Häusern, deren Bauplätze einander an der Seite gegenüberliegen (r: das rechte Ende des
 /// einen, l: das linke des anderen; je {ecke [x, z], innen [nx, nz] (die Richtung der Seite nach hinten), tiefe, hoehe}):
-/// ein Körper vom Gehweg bis unter die niedrigere Traufe, so tief wie das flachere Haus.  Teile (oder [])
+/// ein Körper vom Gehweg bis unter die niedrigere Traufe, so tief wie das flachere Haus.  (Am Hang: hoehe in der Welt, der Körper
+/// von unter dem Boden an, sein Tor auf dem höchsten Boden der Front.)  Teile (oder [])
 fn zwickel(r, l) {
   let dx = l.ecke[0] - r.ecke[0]
   let dz = l.ecke[1] - r.ecke[1]
@@ -150,10 +184,16 @@ fn zwickel(r, l) {
   if spalt < 0.03 { ring = [r.ecke, a2, a1] }
   if hinten < 0.03 { ring = [r.ecke, l.ecke, a1] }
   let h = math.min(r.hoehe, l.hoehe) - 0.35
-  if h < 2.5 { return [] }
+  let boeden = [hoch(p[0], p[1]) for p in ring]
+  let y0 = math.max(hoch(r.ecke[0], r.ecke[1]), hoch(l.ecke[0], l.ecke[1]))
+  let unten = _gel.da == nil ? 0.0 : boeden[0]
+  for q in boeden { unten = math.min(unten, q) }
+  // (auf ebenem Boden steht er auf ihm)
+  if unten < y0 - 0.002 { unten -= 0.3 }
+  if h - y0 < 2.5 { return [] }
   let fl = [[p[0], p[1]] for p in ring]
   // (für die Fenster und das Tor ein Körper, den Boolesche Operationen nehmen: ein Viereck als zwei Dreiecke vereint)
-  let koerper = len(fl) == 4 ? geom.union([platte_hoch([fl[0], fl[1], fl[2]], 0.0, h), platte_hoch([fl[0], fl[2], fl[3]], 0.0, h)]) : platte_hoch(fl, 0.0, h)
+  let koerper = len(fl) == 4 ? geom.union([platte_hoch([fl[0], fl[1], fl[2]], unten, h - unten), platte_hoch([fl[0], fl[2], fl[3]], unten, h - unten)]) : platte_hoch(fl, unten, h - unten)
   let t = []
   // (nach Welle 4, S16) ein Zwickel, den man von der Straße sieht und der mindestens 1,8 m breit ist, ist eine schmale
   // Fassade: unten ein Hoftor, darüber je Geschoss ein Fenster in der Mitte
@@ -176,9 +216,9 @@ fn zwickel(r, l) {
     let schnitt = [koerper]
     let tb = math.min(1.3, spalt - 0.5)
     let tx = (spalt - tb) / 2
-    t.push(ht.teil(an(ht.kiste(tx, 0.0, -0.08, tx + tb, 2.2, -0.04)).uv(1), "tor", "zwickel tor"))
-    schnitt.push(an(ht.kiste(tx, 0.0, -0.5, tx + tb, 2.2, 0.3)))
-    let y = 3.1
+    t.push(ht.teil(an(ht.kiste(tx, y0, -0.08, tx + tb, y0 + 2.2, -0.04)).uv(1), "tor", "zwickel tor"))
+    schnitt.push(an(ht.kiste(tx, y0, -0.5, tx + tb, y0 + 2.2, 0.3)))
+    let y = y0 + 3.1
     while y + 1.0 <= h - 0.45 {
       // (eine flache Nische, 12 cm: der Zwickel ist ein Keil, dahinter liegen die Häuser; das Dunkel des Raums darin; vor
       // Welle 5, S23: man sieht ihn von der Straße, das Fenster der Stilprobe ohne Läden)
@@ -221,17 +261,29 @@ fn weiler_bauen(liste) {
     let p = a.p
     let mx = (p.front.a[0] + p.front.b[0]) / 2
     let mz = (p.front.a[1] + p.front.b[1]) / 2
-    let w = a.hof ? weiler.hof_bauen(p, {}, a.baeume, a.zaun) : weiler.wiese_bauen(p, a.baeume, a.zaun)
+    let bo = nil
+    if _gel.da != nil {
+      let rr = weiler.rahmen(p)
+      bo = fn(x, z) { return hoch(rr.a[0] + rr.l.dx * x + rr.l.nx * z, rr.a[1] + rr.l.dz * x + rr.l.nz * z) }
+    }
+    let w = a.hof ? weiler.hof_bauen(p, {}, a.baeume, a.zaun, bo) : weiler.wiese_bauen(p, a.baeume, a.zaun, bo)
     let welt = w.r.welt
     let l = w.r.l
     let ort = fn(x, z) { return [w.r.a[0] + l.dx * x + l.nx * z, w.r.a[1] + l.dz * x + l.nz * z] }
     // (die Instanzen eines Hofs gehören wie ein Haus der Stadt zu der Zelle, in der die Mitte der Front liegt: zu dem Lauf,
     // der ihn baut)
     for bt in w.bauten {
-      setze(bt.teile, welt, mx, mz, bt.name)
+      setze(bt.teile, welt, mx, mz, bt.name, 0.0)
       weiler_stat.bauten += 1
     }
-    if len(w.teile) > 0 { setze(w.teile, welt, mx, mz, "hof") }
+    if len(w.teile) + len(w.liegt) > 0 {
+      let teile = ht.platz(w.teile, welt)
+      for q in ht.platz(w.liegt, welt) {
+        q.m = _gel.da.drape(q.m)
+        teile.push(q)
+      }
+      setze(teile, fn(m) { return m }, mx, mz, "hof", 0.0)
+    }
     for bm in w.baeume {
       let ma = pf.masse(bm.art)
       let s = math.min(1.0, bm.r / (1.08 * ma.krone_r))
@@ -257,10 +309,16 @@ fn _hof(a, lot, l, pl, h, x0, w0) {
   // (die Hintertür im Bezug der Rückseite: x von rechts nach links; im Bezug des Hauses W - x)
   let tuer = {x0: pl.W - d.x - d.w, x1: pl.W - d.x}
   let o = a.hof
-  let hb = hof_m.bauen({W: pl.W, D: pl.D, tiefe: o.tiefe, samen: a.id * 16 + a.i + 1, nutzung: o.nutzung, tuer: tuer, rechts: o.rechts, rechts_tief: o.rechts_tief, hinten: true, baeume: o.baeume})
-  let welt = w0
+  let hb = hof_m.bauen({W: pl.W, D: pl.D, tiefe: o.tiefe, samen: a.id * 16 + a.i + 1, nutzung: o.nutzung, tuer: tuer, rechts: o.rechts, rechts_tief: o.rechts_tief, hinten: true, baeume: o.baeume,
+                         boden: _gel.da == nil ? nil : fn(x, z) { return hoch(lot.a[0] + l.dx * (x0 + x) + l.nx * z, lot.a[1] + l.dz * (x0 + x) + l.nz * z) }})
   if len(hb.teile) > 0 {
-    setze(hb.teile, welt, l.mx - l.nx * (pl.D + 3), l.mz - l.nz * (pl.D + 3), "hof")
+    // (die Welle „Gelände") hof.jfs stellt alles auf seine Höhe; was auf dem Boden liegt, wird aufs Gelände gelegt
+    let teile = ht.platz(hb.teile, w0)
+    for p in ht.platz(hb.liegt, w0) {
+      p.m = _gel.da.drape(p.m)
+      teile.push(p)
+    }
+    setze(teile, fn(m) { return m }, l.mx - l.nx * (pl.D + 3), l.mz - l.nz * (pl.D + 3), "hof", 0.0)
     hof_stat.hoefe += 1
     for dg in hb.dinge { hof_stat.dinge[dg.name] = (hof_stat.dinge[dg.name] ?? 0) + 1 }
   }
@@ -292,6 +350,8 @@ fn haeuser(liste) {
     // (nach Welle 4, S16) was seine Seiten deckt: die Nachbarn, Häuser dicht vor ihnen, Sonderbauten
     pl.deckung = a.deckung
     let l = bz.lage(lot)
+    // (die Welle „Gelände") der Fuß des Erdgeschosses in der Welt (hang.jfs)
+    let fuss = hang.fuss(pl)
     let x0 = hp.x0
     // am Rand (nur die Umgebung der Prüfung der Wände): die Hülle des Hauses statt des Hauses
     let am_rand = a.rand
@@ -303,7 +363,7 @@ fn haeuser(liste) {
     if raumart != nil && pl.D >= 5.5 {
       teile = innen.raum_haus(teile, pl, raumart)
       let r = innen.raum_von(pl)
-      let ort = fn(x, y, z) { return [lot.a[0] + l.dx * (x0 + x) + l.nx * z, y, lot.a[1] + l.dz * (x0 + x) + l.nz * z] }
+      let ort = fn(x, y, z) { return [lot.a[0] + l.dx * (x0 + x) + l.nx * z, y + fuss, lot.a[1] + l.dz * (x0 + x) + l.nz * z] }
       let tu = len(h.info.tueren) > 0 ? h.info.tueren[0] : {x: pl.W / 2, w: 0}
       innen_anker.push({name: "${raumart}_tuer", text: a.raum.text, at: ort(tu.x + tu.w / 2, pl.s, 0.0), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
       innen_anker.push({name: "${raumart}_raum", text: a.raum.text, at: ort((r.x0 + r.x1) / 2, r.y0 + 0.03, (r.z0 + r.z1) / 2), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
@@ -312,7 +372,9 @@ fn haeuser(liste) {
     // Kopie je Teil statt zweier, die Punkte wie mit rotate_y(..).move(..))
     let whs = [["rotate_y", l.grad], ["move", lot.a[0] + l.dx * x0, 0, lot.a[1] + l.dz * x0]]
     let wh = fn(m) { return m.transform(whs) }
-    setze(teile, wh, l.mx, l.mz, am_rand ? "huelle" : "haus")
+    // (die Höhe gleich in der Verschiebung: eine Kopie je Teil, nicht zwei)
+    let whf = [["rotate_y", l.grad], ["move", lot.a[0] + l.dx * x0, _gel.da != nil ? fuss : 0, lot.a[1] + l.dz * x0]]
+    setze(teile, fn(m) { return m.transform(whf) }, l.mx, l.mz, am_rand ? "huelle" : "haus", 0.0)
     if !am_rand { n += 1 }
     // (nach Welle 4, S16) der Hof dahinter, nach der Nutzung der Parzelle (der erste Bauplatz trägt sie), mit seinen
     // Obstbäumen
@@ -320,14 +382,15 @@ fn haeuser(liste) {
     // die Ecken für die Zwickel: die Ecken des Hauses an der Front, die Seiten nach hinten (-n)
     let ea = [lot.a[0] + l.dx * x0, lot.a[1] + l.dz * x0]
     let eb = [lot.a[0] + l.dx * (x0 + pl.W), lot.a[1] + l.dz * (x0 + pl.W)]
-    ecken.push({lot: lot, l: l, D: pl.D, traufe: h.info.traufe, a: ea, b: eb, rand: am_rand})
+    ecken.push({lot: lot, l: l, D: pl.D, traufe: fuss + h.info.traufe, a: ea, b: eb, rand: am_rand})
     info.push({id: a.id, nummer: pl.nummer, art: pl.art, dach: pl.dach, eg: pl.eg, W: pl.W, D: pl.D, hoehe: h.info.hoehe, name: pl.name, weg: a.weg, rand: am_rand})
     if len(kameras) < 400 && !am_rand {
       let tx = len(h.info.tueren) > 0 && h.info.tueren[0].seite == "vorn" ? h.info.tueren[0].x + h.info.tueren[0].w / 2 : pl.W / 2
       let ox = lot.a[0] + l.dx * tx
       let oz = lot.a[1] + l.dz * tx
-      kameras.push({name: "haus_${a.id}_${a.i}", eye: [l.mx + l.nx * 9.0 + l.dx * 1.5, 1.7, l.mz + l.nz * 9.0 + l.dz * 1.5], target: [l.mx, h.info.traufe * 0.55, l.mz], fov: 62})
-      kameras.push({name: "nah_${a.id}_${a.i}", eye: [ox + l.nx * 4.5 + l.dx * 1.2, 1.7, oz + l.nz * 4.5 + l.dz * 1.2], target: [ox, 1.9, oz], fov: 24})
+      let y = hoch(l.mx + l.nx * 9.0, l.mz + l.nz * 9.0)
+      kameras.push({name: "haus_${a.id}_${a.i}", eye: [l.mx + l.nx * 9.0 + l.dx * 1.5, y + 1.7, l.mz + l.nz * 9.0 + l.dz * 1.5], target: [l.mx, fuss + h.info.traufe * 0.55, l.mz], fov: 62})
+      kameras.push({name: "nah_${a.id}_${a.i}", eye: [ox + l.nx * 4.5 + l.dx * 1.2, y + 1.7, oz + l.nz * 4.5 + l.dz * 1.2], target: [ox, y + 1.9, oz], fov: 24})
     }
   }
   // die Zwickel: zu jedem rechten Ende das linke Ende eines anderen Hauses höchstens 2,5 m daneben
@@ -343,7 +406,7 @@ fn haeuser(liste) {
           let li = {ecke: o.a, innen: [-o.l.nx, -o.l.nz], tiefe: o.D, hoehe: o.traufe}
           let t = zwickel(r, li)
           if len(t) > 0 {
-            setze(t, fn(m) { return m }, (e.lot.b[0] + o.lot.a[0]) / 2, (e.lot.b[1] + o.lot.a[1]) / 2, "zwickel")
+            setze(t, fn(m) { return m }, (e.lot.b[0] + o.lot.a[0]) / 2, (e.lot.b[1] + o.lot.a[1]) / 2, "zwickel", 0.0)
             zw += 1
           }
         }
@@ -389,19 +452,39 @@ fn baum(t, art, s) {
   return ht.platz(pf.baum(art, t.seed, s), fn(m) { return m.rotate_y(dreh) })
 }
 
+/// der Boden rund um (x, z) im Abstand r: {tief, hoch}
+fn _rundum(x, z, r) {
+  let lo = hoch(x, z)
+  let hi = lo
+  for k in 0..8 {
+    let y = hoch(x + r * math.cos_deg(k * 45), z + r * math.sin_deg(k * 45))
+    lo = math.min(lo, y)
+    hi = math.max(hi, y)
+  }
+  return {tief: lo, hoch: hi}
+}
+
 /// die Straßenmöbel eines Auftrags: Brunnen, Denkmäler, Laternen, Bänke, Litfaßsäulen (die Haltestellen baut bahn_bauen, die
 /// Bäume ausfuehren); grad: die Drehung aus der Richtung des Punkts im Plan (das Möbel blickt mit +z dorthin)
 fn moebel_bauen(liste) {
   let n = 0
   for q in liste {
     let teile = nil
-    if q.art == "fountain" { teile = moebel.brunnen() }
+    // (die Welle „Gelände") auf schrägem Boden steht ein Mast oder eine Säule auf dem tiefsten Boden um ihren Fuß; der Brunnen auf dem
+    // höchsten, dort schaut seine Stufe noch 9 cm heraus, auf der anderen Seite steht sie höher
+    let u = _rundum(q.at[0], q.at[1], q.art == "fountain" ? 3.05 : (q.art == "column" ? 0.6 : 0.2))
+    let y = u.tief
+    let schraeg = u.hoch - u.tief > 0.004
+    if q.art == "fountain" {
+      teile = moebel.brunnen(schraeg ? u.hoch - u.tief + 0.02 : 0.02)
+      y = schraeg ? u.hoch - 0.06 : u.tief
+    }
     if q.art == "bench" { teile = moebel.bank() }
     if q.art == "lamp" { teile = moebel.gaslaterne() }
     if q.art == "lamp_electric" { teile = moebel.bogenlampe() }
     if q.art == "column" { teile = moebel.litfass() }
     if q.art == "monument" { teile = einzel.denkmal(q.name) }
-    setze(teile, fn(m) { return m.rotate_y(q.grad).move(q.at[0], q.y, q.at[1]) }, q.at[0], q.at[1], q.art)
+    setze(teile, fn(m) { return m.rotate_y(q.grad).move(q.at[0], q.y, q.at[1]) }, q.at[0], q.at[1], q.art, y)
     n += 1
   }
   return n
@@ -411,21 +494,61 @@ let _pflanzen_farben = {da: false}
 
 // ---------------------------------------------------------------- der Auftrag
 
+/// ein Anker auf der Höhe dessen, wozu er gehört (es steht bei x, z)
+fn _gehoben(q, x, z) {
+  q.at = [q.at[0], q.at[1] + hoch(x, z), q.at[2]]
+  return q
+}
+
+/// Die Regeln der Passung für das, was am Hang als Ganzes gehoben wird: ein Fuß steht auf der Seite des Bergs ein paar Zentimeter tiefer
+/// im Boden als auf ebenem Pflaster (boden.jfs: 2 cm)
+let _regeln = {da: false}
+fn _hangregeln() {
+  if _regeln.da { return nil }
+  _regeln.da = true
+  model.allow(["mast fuss", "fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen *", "litfass fuss", "pumpe sockel", "bank gestell", "denkmal *", "laterne *",
+               "zwickel tor", "grenzstein"], hang.BODEN, 0.07)
+  model.allow("brunnen stufe", hang.BODEN, 0.4)
+  return nil
+}
+
 /// Baut einen Auftrag (stadt_planen.auftrag).  Gibt {haeuser, zwickel, moebel, baeume, anker, info, kameras, stilprobe}
 fn ausfuehren(a) {
+  _gel.da = a.hoehen != nil ? geom.terrain(a.hoehen) : nil
+  if _gel.da != nil { _hangregeln() }
+  if a.spiegel != nil {
+    // (der Spiegel als eine Ebene über ±1000 m, 2 m über sich selbst: boden.jfs legt das Wasser auf -2)
+    let s = a.spiegel
+    let v = [int(math.round((q[1] - boden.WASSER) * 1000)) for q in s]
+    _gel.wasser = geom.terrain({x0: s[0][0], z0: s[0][0], step: s[1][0] - s[0][0], nx: 2, nz: 2, unit: 0.001, rows: [[v[0], 0], [v[1] - v[0], 0]]})
+  }
   let ergebnis = {haeuser: 0, zwickel: 0, moebel: 0, baeume: 0, anker: [], info: [], kameras: []}
   // die Materialien der Pflanzen (die Bäume der Höfe kommen mit den Häusern, vor den Bäumen des Plans)
-  if a.pflanzen && !_pflanzen_farben.da {
+  let gross = len([s for s in a.sonderbauten ?? [] if s.bau != nil && (s.bau.kind == "castle" || s.bau.kind == "estate")]) > 0 && _gel.da != nil
+  if (a.pflanzen || gross) && !_pflanzen_farben.da {
     pf.materialien()
     _pflanzen_farben.da = true
   }
+  if gross { import("schloss_farben.jfs").eigene() }
   for c in a.boden ?? [] {
     let cx = (c.zelle[0] + 0.5) * bz.ZELLE
     let cz = (c.zelle[1] + 0.5) * bz.ZELLE
     let fl = boden.flaechen(c, c.weiler)
+    _gel.bett = c.bett != nil ? geom.terrain(c.bett.boden) : nil
     if len(fl) > 0 { setze(fl, fn(m) { return m }, cx, cz, "boden") }
+    if c.bett != nil { setze([boden.bettung(c.bett.linie)], fn(m) { return m }, cx, cz, "boden", 0.0) }
     let ka = boden.kanten(c, [], c.weiler)
     if len(ka) > 0 { setze(ka, fn(m) { return m }, cx, cz, "kanten") }
+  }
+  // (die Welle „Gelände") Boden, der nicht dem Gelände folgt, sondern eben auf seiner Höhe y liegt: der Gehweg vor dem Aufgang des Schlosses
+  for c in a.eben ?? [] {
+    let fl = boden.flaechen(c)
+    for q in fl { q.m = q.m.move(0.0, c.y, 0.0) }
+    setze(fl, fn(m) { return m }, c.flaechen[0].rings[0][0][0], c.flaechen[0].rings[0][0][1], "boden", 0.0)
+  }
+  // (die Welle „Gelände") Mauerfuß, Geländer, Treppen und Stege an den Ufern
+  if a.ufer != nil {
+    setze(ufer.bauen(a.ufer, hoch, spiegel), fn(m) { return m }, a.ufer.mitte[0], a.ufer.mitte[1], "ufer", 0.0)
   }
   if a.stilprobe != nil {
     if a.stilprobe.huelle != nil {
@@ -433,7 +556,7 @@ fn ausfuehren(a) {
     } else {
       let st = stilprobe(a.stilprobe)
       setze(st.teile, st.welt, st.mitte[0], st.mitte[2], "stilprobe")
-      for q in st.anker { ergebnis.anker.push(q) }
+      for q in st.anker { ergebnis.anker.push(_gehoben(q, st.mitte[0], st.mitte[2])) }
       ergebnis.stilprobe = st
       ergebnis.haeuser += 4
     }
@@ -451,16 +574,19 @@ fn ausfuehren(a) {
     if s.huelle != nil {
       _huelle_sonderbau(s, s.huelle)
     } else {
-      let r = einzel.bauen(s.bau)
+      let r = _gel.da != nil ? einzel.bauen(s.bau, hoch, spiegel) : einzel.bauen(s.bau)
       if r != nil {
-        setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], s.bau.kind)
-        for q in r.anker { ergebnis.anker.push(q) }
+        setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], s.bau.kind, r.fuss)
+        for q in r.anker {
+          q.at = [q.at[0], q.at[1] + r.fuss, q.at[2]]
+          ergebnis.anker.push(q)
+        }
       }
     }
   }
   for b in a.bruecken ?? [] {
-    let r = einzel.bruecke_bauen(b)
-    if r != nil { setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], "bruecke") }
+    let r = _gel.da != nil ? einzel.bruecke_bauen(b, hoch, spiegel) : einzel.bruecke_bauen(b)
+    if r != nil { setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], "bruecke", r.fuss) }
   }
   if a.bahn != nil { bahn_bauen(a.bahn) }
   if a.moebel != nil { ergebnis.moebel = moebel_bauen(a.moebel) }
@@ -468,7 +594,7 @@ fn ausfuehren(a) {
     setze(baum(b.t, b.art, b.s), fn(m) { return m.move(b.t.at[0], b.y, b.t.at[1]) }, b.t.at[0], b.t.at[1], "baum")
     ergebnis.baeume += 1
   }
-  for q in a.anker { ergebnis.anker.push(q) }
+  for q in a.anker { ergebnis.anker.push(_gehoben(q, q.at[0], q.at[2])) }
   return ergebnis
 }
 

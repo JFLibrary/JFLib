@@ -70,7 +70,7 @@ const STREIFEN: f64 = 0.4;
 const VORSPRUNG: f64 = 1.0;
 /// who is on a strip minds what is there within so many seconds
 const BALD: f64 = 5.5;
-/// a pavement is higher than this, a roadway and the squares lower
+/// (over the flat plan: Gelaende::ueber) a pavement is higher than this, a roadway and the squares lower
 pub const AUF_DEM_GEHWEG: f64 = -0.08;
 /// someone this near can be spoken to
 const ANSPRECHBAR: f64 = 5.0;
@@ -186,6 +186,8 @@ pub struct Passant {
     pub wer: Wer,
     pub tun: Tun,
     pub ort: Vec3,
+    /// how high it stands over the flat plan (a pavement 0, a roadway -0.15; eased over a kerb)
+    pub hoch: f64,
     pub gier: f64,
     /// on the ground (x, z)
     pub v: [f64; 2],
@@ -494,6 +496,7 @@ impl Passanten {
                 wer,
                 tun: Tun::Drin { bis: 0 },
                 ort: heim.ort,
+                hoch: heim.hoch,
                 gier: heim.gier,
                 v: [0.0; 2],
                 weg: 0.0,
@@ -525,7 +528,7 @@ impl Passanten {
                 z = m.zufall;
                 let q = p.netz.ziele[m.ziel as usize];
                 let (ort, gier) = p.am_platz(&m);
-                (m.ort, m.gier, m.s) = (ort, gier, q.s);
+                (m.ort, m.hoch, m.gier, m.s) = (ort, q.hoch, gier, q.s);
                 if los < 0.55 && !q.art.tuer() {
                     m.tun = p.verweilen(&mut m, 0);
                     z = m.zufall;
@@ -554,7 +557,7 @@ impl Passanten {
     /// (g2fix) so many people of the town over its ways, beginning around the start (Teil::neu: ZAHL)
     pub fn mit_zahl(orte: &Orte, zahl: usize) -> Passanten {
         // (the file is built in and checked by the group passanten: ways that could not be read would be a town without people)
-        let netz = Netz::eingebaut().unwrap_or_default();
+        let netz = Netz::eingebaut(&orte.gelaende).unwrap_or_default();
         Passanten::mit_netz(Arc::new(netz), zahl, orte.start.ort, Phase::Morgen)
     }
 
@@ -579,7 +582,7 @@ impl Passanten {
         let z = &self.netz.ziele[m.ziel as usize];
         if z.art == Zielart::Treff {
             let (s, c) = sincos(core::f64::consts::TAU * (m.platz as f64 / GRUPPE as f64 + m.ziel as f64 * 0.137));
-            return (z.ort + Vec3::new(s * GRUPPE_R, 0.0, c * GRUPPE_R), atan2(s, c));
+            return (self.netz.auf(z.ort.x + s * GRUPPE_R, z.ort.z + c * GRUPPE_R, z.hoch), atan2(s, c));
         }
         // (on a bench one looks away from it, sweeping along the street)
         let dreh = if z.art == Zielart::Bank { core::f64::consts::PI } else if matches!(m.tun, Tun::Steht { haltung: Haltung::Fegt, .. }) { if m.wer.seite < 0.5 { 2.0 } else { -2.0 } } else { 0.0 };
@@ -689,7 +692,7 @@ impl Passanten {
                 m.route = r;
                 m.k = 0;
                 m.s = von.1;
-                m.punkt = self.netz.lage(von.0, von.1).punkt;
+                m.punkt = self.netz.lage_flach(von.0, von.1).punkt;
                 true
             }
             _ => false,
@@ -716,7 +719,7 @@ impl Passanten {
         let platz = |nimm: &mut dyn FnMut(Vec3, f64), ziel: u16| {
             let z = &self.netz.ziele[ziel as usize];
             nimm(z.ort, z.frei);
-            let l = self.netz.lage(z.kante, z.s);
+            let l = self.netz.lage_flach(z.kante, z.s);
             let (c, r) = weg(z.kante, l.punkt, 2);
             nimm(c, r);
             // the straight line between the two
@@ -789,7 +792,7 @@ impl Passanten {
             }
         } else {
             let z = &n.ziele[m.ziel as usize];
-            weg(z.kante, n.lage(z.kante, z.s).punkt);
+            weg(z.kante, n.lage_flach(z.kante, z.s).punkt);
         }
         best
     }
@@ -807,7 +810,7 @@ impl Passanten {
 
     /// m waits on a pavement, and p is down on the roadway
     fn vom_gehweg(&self, m: &Passant, p: Vec3) -> bool {
-        if m.wartet == 0 || m.ort.y < AUF_DEM_GEHWEG {
+        if m.wartet == 0 || m.hoch < AUF_DEM_GEHWEG {
             return false;
         }
         let Some(st) = m.route.get(m.k as usize) else { return false };
@@ -832,10 +835,15 @@ impl Passanten {
 
     /// ... and which of m's ways it lies on
     fn voraus_auf(&self, m: &Passant) -> (Vec3, usize) {
+        self.voraus_bis(m, 4.5, false)
+    }
+
+    /// ... over a square at most `weit` ahead; `mitte`: there and on every other way so far, on the way's middle
+    fn voraus_bis(&self, m: &Passant, weit: f64, mitte: bool) -> (Vec3, usize) {
         let Some(st) = m.route.get(m.k as usize) else { return (m.ort, 0) };
         let n = &self.netz;
         let platz = n.kanten[st.kante as usize].art == crate::wege::Wegart::Platz;
-        let mut rest = if platz { 4.5 } else { 1.2 + 0.9 * m.wer.tempo };
+        let mut rest = if platz || mitte { weit } else { 1.2 + 0.9 * m.wer.tempo };
         let (mut k, mut s, mut st) = (m.k as usize, m.s, *st);
         let mut am_ende = false;
         loop {
@@ -856,11 +864,11 @@ impl Passanten {
             st = m.route[k];
             s = if st.vor { 0.0 } else { n.kanten[st.kante as usize].laenge };
         }
-        let l = n.lage(st.kante, s);
+        let l = n.lage_flach(st.kante, s);
         // to the right of where it goes (z grows to the south: right of (dx, dz) is (-dz, dx))
         let vz = if st.vor { 1.0 } else { -1.0 };
         let (rx, rz) = (-l.dz * vz, l.dx * vz);
-        let quer = if am_ende {
+        let quer = if am_ende || mitte {
             0.0
         } else if platz {
             (m.wer.seite * 2.0 - 1.0) * (l.frei * 0.8).min(3.0)
@@ -870,6 +878,27 @@ impl Passanten {
         (l.ort + Vec3::new(rx * quer, 0.0, rz * quer), k)
     }
 
+    /// where one goes who does not get on: a corner of the free ground may lie between it and the point far ahead (a passage between
+    /// two stalls that begins beside a square: one stands at the square's edge and leans against the stall).  Then a nearer point it
+    /// can go to straight; after half a second at that edge along the way's middle, until it gets on again
+    fn um_die_ecke(&self, m: &Passant) -> Vec3 {
+        let weit = self.voraus(m);
+        let Some(st) = m.route.get(m.k as usize).filter(|_| m.fest > 0) else { return weit };
+        let frei = |z: &Vec3| {
+            let (dx, dz) = (z.x - m.ort.x, z.z - m.ort.z);
+            let d = sqrt(dx * dx + dz * dz);
+            // (one it stands at already leads nowhere)
+            let l = d.max(0.5);
+            d > 0.2 && [0.15, 0.3, 0.5].iter().all(|d| self.raum(m, Vec3::new(m.ort.x + dx * d / l, m.ort.y, m.ort.z + dz * d / l)).luft > -0.02)
+        };
+        let am_rand = m.fest > 30 && self.raum(m, m.ort).luft < 0.3;
+        if !am_rand && frei(&weit) {
+            return weit;
+        }
+        let naeher = [(1.6, false), (0.7, false), (0.7, true), (0.3, true)];
+        naeher[if am_rand { 2 } else { 0 }..].iter().map(|w| self.voraus_bis(m, w.0, w.1).0).find(frei).unwrap_or_else(|| self.netz.lage_flach(st.kante, m.s).ort)
+    }
+
     /// does a narrow piece of pavement begin just ahead with somebody in it who comes toward m (or about to enter it from the
     /// other end before m)
     fn engstelle(&self, m: &Passant, i: u32, leute: &[Passant]) -> bool {
@@ -877,7 +906,7 @@ impl Passanten {
         let n = &self.netz;
         let l = n.kanten[st.kante as usize].laenge;
         let vz = if st.vor { 1.0 } else { -1.0 };
-        let frei = |s: f64| n.lage(st.kante, s).frei;
+        let frei = |s: f64| n.lage_flach(st.kante, s).frei;
         let mut a = m.s + vz * 1.3;
         if a <= 0.0 || a >= l || frei(m.s) < ENG {
             return false;
@@ -953,7 +982,7 @@ impl Passanten {
 
     /// is m on a crossing
     fn auf_der_strasse(&self, m: &Passant) -> bool {
-        m.route.get(m.k as usize).is_some_and(|st| self.netz.punkte[self.netz.lage(st.kante, m.s).punkt as usize].marken & AUF_FAHRBAHN != 0)
+        m.route.get(m.k as usize).is_some_and(|st| self.netz.punkte[self.netz.lage_flach(st.kante, m.s).punkt as usize].marken & AUF_FAHRBAHN != 0)
     }
 
     /// m stands at a kerb, and over there they stand so close that it would have to wait on the roadway
@@ -961,7 +990,7 @@ impl Passanten {
         let n = &self.netz;
         let Some(st) = m.route.get(m.k as usize) else { return false };
         // (a crossing just ahead on this way or at the beginning of the next)
-        let vorn = |s: f64| if s < 0.0 || s > n.kanten[st.kante as usize].laenge { None } else { Some(n.punkte[n.lage(st.kante, s).punkt as usize].marken & AUF_FAHRBAHN != 0) };
+        let vorn = |s: f64| if s < 0.0 || s > n.kanten[st.kante as usize].laenge { None } else { Some(n.punkte[n.lage_flach(st.kante, s).punkt as usize].marken & AUF_FAHRBAHN != 0) };
         let vz = if st.vor { 1.0 } else { -1.0 };
         if vorn(m.s) == Some(true) || vorn(m.s + vz * 0.9) == Some(false) {
             return false;
@@ -1005,7 +1034,7 @@ impl Passanten {
                 let Some(st) = m.route.get(m.k as usize).copied() else { return (aus, 1, 0) };
                 let (mut k, mut st, mut s) = (m.k as usize, st, m.s);
                 // (beside the middle where it is now)
-                let l = n.lage(st.kante, s);
+                let l = n.lage_flach(st.kante, s);
                 strasse |= (n.punkte[l.punkt as usize].marken & AUF_FAHRBAHN != 0) as u32;
                 let rechts = (m.ort.x - l.ort.x) * -l.dz + (m.ort.z - l.ort.z) * l.dx;
                 let rechts = if st.vor { rechts } else { -rechts };
@@ -1020,7 +1049,7 @@ impl Passanten {
                         st = *x;
                         s = if st.vor != zurueck { rest } else { n.kanten[st.kante as usize].laenge - rest };
                     }
-                    let l = n.lage(st.kante, s);
+                    let l = n.lage_flach(st.kante, s);
                     let q = if st.vor { rechts } else { -rechts }.clamp(-l.frei, l.frei);
                     aus[zahl] = Vec3::new(l.ort.x - l.dz * q, m.ort.y, l.ort.z + l.dx * q);
                     strasse |= ((n.punkte[l.punkt as usize].marken & AUF_FAHRBAHN != 0) as u32) << zahl;
@@ -1047,7 +1076,7 @@ impl Passanten {
         let mut zahl = 0;
         for a in ab {
             // (who is up on a pavement is safe behind its kerb: there only what the vehicle's side would touch is the strip)
-            let breit = a.halb + LEIB + if m.ort.y > AUF_DEM_GEHWEG { 0.1 } else { STREIFEN };
+            let breit = a.halb + LEIB + if m.hoch > AUF_DEM_GEHWEG { 0.1 } else { STREIFEN };
             if zahl < nah.len() && a.nahe(m.ort, breit + SCHRITT * VORAUS_N as f64) {
                 if let Some(q) = a.naechste(m.ort) {
                     nah[zahl] = Some((a, breit, q));
@@ -1212,7 +1241,7 @@ impl Passanten {
         let mut stellen: [(Vec3, f64); 16] = [(Vec3::ZERO, 0.0); 16];
         let mut zahl = 0;
         while gegangen < 14.0 && zahl < 16 {
-            let l = n.lage(st.kante, s);
+            let l = n.lage_flach(st.kante, s);
             let marke = n.punkte[l.punkt as usize].marken & (AUF_FAHRBAHN | AUF_FAHRWEG) != 0;
             if marke {
                 if !drauf && gegangen < 0.35 {
@@ -1500,22 +1529,22 @@ impl Passanten {
         false
     }
 
-    /// the height under m, eased over a kerb
+    /// the height under m over the flat plan
     fn hoehe(&self, m: &Passant) -> f64 {
         match m.tun {
             Tun::Geht | Tun::Ab => {
-                let Some(st) = m.route.get(m.k as usize) else { return m.ort.y };
-                let l = self.netz.lage(st.kante, m.s);
+                let Some(st) = m.route.get(m.k as usize) else { return m.hoch };
+                let l = self.netz.lage_flach(st.kante, m.s);
                 let (dx, dz) = (m.ort.x - l.ort.x, m.ort.z - l.ort.z);
-                self.netz.hoehe(st.kante, m.s, -dx * l.dz + dz * l.dx)
+                self.netz.flach(st.kante, m.s, -dx * l.dz + dz * l.dx)
             }
             // (between a stop on the pavement and the rails: the kerb about a person's width before its place)
             Tun::Ein | Tun::Aus => {
                 let z = &self.netz.ziele[m.ziel as usize];
                 let (dx, dz) = (m.ort.x - z.ort.x, m.ort.z - z.ort.z);
-                if z.ort.y > -0.1 && dx * dx + dz * dz > (z.frei + 0.5) * (z.frei + 0.5) { z.ort.y - 0.15 } else { z.ort.y }
+                if z.hoch > -0.1 && dx * dx + dz * dz > (z.frei + 0.5) * (z.frei + 0.5) { z.hoch - 0.15 } else { z.hoch }
             }
-            _ => self.netz.ziele[m.ziel as usize].ort.y,
+            _ => self.netz.ziele[m.ziel as usize].hoch,
         }
     }
 
@@ -1578,11 +1607,11 @@ impl Passanten {
     /// where m walks at m.s on its way (seite_fern), the way's direction there
     fn am_weg(&self, m: &mut Passant) -> (Vec3, f64, f64) {
         let Some(st) = m.route.get(m.k as usize).copied() else { return (m.ort, 0.0, 0.0) };
-        let l = self.netz.lage(st.kante, m.s);
+        let l = self.netz.lage_flach(st.kante, m.s);
         m.punkt = l.punkt;
         let vz = if st.vor { 1.0 } else { -1.0 };
         let quer = self.seite_fern(m, st.kante);
-        (l.ort + Vec3::new(-l.dz * vz * quer, 0.0, l.dx * vz * quer), l.dx * vz, l.dz * vz)
+        (self.netz.auf(l.ort.x - l.dz * vz * quer, l.ort.z + l.dx * vz * quer, l.hoch), l.dx * vz, l.dz * vz)
     }
 
     /// the point `weit` metres ahead of m.s on its ways where a far one walks (at the end of the last: the place's own spot of the
@@ -1599,10 +1628,10 @@ impl Passanten {
             if rest < bis || letzter {
                 let am_ende = rest >= bis;
                 s = if am_ende { ende } else if st.vor { s + rest } else { s - rest };
-                let p = n.lage(st.kante, s);
+                let p = n.lage_flach(st.kante, s);
                 let vz = if st.vor { 1.0 } else { -1.0 };
                 let quer = if am_ende { 0.0 } else { self.seite_fern(m, st.kante) };
-                return (p.ort + Vec3::new(-p.dz * vz * quer, 0.0, p.dx * vz * quer), am_ende);
+                return (self.netz.auf(p.ort.x - p.dz * vz * quer, p.ort.z + p.dx * vz * quer, p.hoch), am_ende);
             }
             rest -= bis.max(0.0);
             k += 1;
@@ -1612,7 +1641,7 @@ impl Passanten {
 
     /// a far one goes a step toward a point, at most `max` metres; its velocity, its way gone (the window's gait) and where it
     /// looks follow from the step -> how far it still is from the point
-    fn schritt_zu(m: &mut Passant, ziel: Vec3, max: f64) -> f64 {
+    fn schritt_zu(&self, m: &mut Passant, ziel: Vec3, max: f64) -> f64 {
         let (dx, dz) = (ziel.x - m.ort.x, ziel.z - m.ort.z);
         let d = sqrt(dx * dx + dz * dz);
         let w = d.min(max);
@@ -1620,7 +1649,8 @@ impl Passanten {
         let (sx, sz) = (dx * f, dz * f);
         m.ort.x += sx;
         m.ort.z += sz;
-        m.ort.y += (ziel.y - m.ort.y).clamp(-1.5 * DT, 1.5 * DT);
+        m.hoch += (ziel.y - self.netz.boden(ziel.x, ziel.z) - m.hoch).clamp(-1.5 * DT, 1.5 * DT);
+        m.ort.y = self.netz.boden(m.ort.x, m.ort.z) + m.hoch;
         m.v = [sx / DT, sz / DT];
         m.weg += w;
         if w > 0.2 * DT {
@@ -1641,7 +1671,7 @@ impl Passanten {
                 let mut an = self.entlang(m, tempo * DT);
                 let (ziel, ende) = self.voraus_fern(m, 1.2 + 0.9 * tempo);
                 // (at the end of its way before m.s is: on to its place at once)
-                an |= Passanten::schritt_zu(m, ziel, tempo * DT) < tempo * DT && ende;
+                an |= self.schritt_zu(m, ziel, tempo * DT) < tempo * DT && ende;
                 if an {
                     m.tun = Tun::An;
                 }
@@ -1650,7 +1680,7 @@ impl Passanten {
             Tun::Ab => {
                 let z = &self.netz.ziele[m.her as usize];
                 let p = self.netz.lage(z.kante, z.s).ort;
-                if Passanten::schritt_zu(m, p, tempo * DT) < 0.05 {
+                if self.schritt_zu(m, p, tempo * DT) < 0.05 {
                     m.tun = Tun::Geht;
                 }
             }
@@ -1658,7 +1688,7 @@ impl Passanten {
                 let (p, _) = self.am_platz(m);
                 let (dx, dz) = (p.x - m.ort.x, p.z - m.ort.z);
                 let d = sqrt(dx * dx + dz * dz);
-                if Passanten::schritt_zu(m, p, tempo.min(0.35 + 1.6 * d) * DT) < 0.02 {
+                if self.schritt_zu(m, p, tempo.min(0.35 + 1.6 * d) * DT) < 0.02 {
                     if m.tun == Tun::Aus {
                         m.tun = Tun::Los;
                     } else {
@@ -1671,7 +1701,7 @@ impl Passanten {
             Tun::Steht { .. } => {
                 // (at its place, turned as it stands there: a near one pushed aside when it went far comes back at a walk)
                 let (p, g) = self.am_platz(m);
-                Passanten::schritt_zu(m, p, 0.6 * DT);
+                self.schritt_zu(m, p, 0.6 * DT);
                 let q = wickeln(g - m.gier);
                 m.gier = wickeln(m.gier + q.clamp(-3.0 * DT, 3.0 * DT));
             }
@@ -1705,7 +1735,7 @@ impl Passanten {
         let z = &self.netz.ziele[ziel as usize];
         let d = z.tuer - z.ort;
         let l = sqrt(d.x * d.x + d.z * d.z).max(1e-6);
-        Vec3::new(z.ort.x + d.x / l * weit, z.ort.y, z.ort.z + d.z / l * weit)
+        self.netz.auf(z.ort.x + d.x / l * weit, z.ort.z + d.z / l * weit, z.hoch)
     }
 
     /// somebody who rides gets out where a tram stands, at another stop than the one near it; false: none does now
@@ -1725,7 +1755,7 @@ impl Passanten {
             }
             (m.ziel, m.platz, m.faehrt, m.fest) = (z, platz, false, 0);
             self.belegt[z as usize] |= 1 << platz;
-            m.ort = self.am_gleis(z, weit);
+            (m.ort, m.hoch) = (self.am_gleis(z, weit), self.netz.ziele[z as usize].hoch);
             m.gier = wickeln(self.netz.ziele[z as usize].gier + core::f64::consts::PI);
             m.s = self.netz.ziele[z as usize].s;
             m.tun = Tun::Heraus { seit: takt };
@@ -2000,7 +2030,8 @@ const MARKT_WEIT: f64 = 85.0;
 impl Teil for Passanten {
     const PREFIX: &'static str = "passant:";
     const TAG: [u8; 4] = *b"PASS";
-    const VERSION: u16 = 1;
+    /// (2: the terrain wave: the places have their height, and how high over the plan one stands)
+    const VERSION: u16 = 2;
     type Stand = Stand;
 
     fn neu(orte: &Orte, _h: &mut Hand<'_>) -> Passanten {
@@ -2050,7 +2081,7 @@ impl Teil for Passanten {
                 // is searched from where it is along it)
                 (m.nah, m.soll, m.durch, m.bedraengt, m.wartet) = (nah, m.v, false, 0, 0);
                 if let Some(st) = m.route.get(m.k as usize).filter(|_| nah) {
-                    m.punkt = self.netz.lage(st.kante, m.s).punkt;
+                    m.punkt = self.netz.lage_flach(st.kante, m.s).punkt;
                 }
             }
             match m.tun {
@@ -2061,7 +2092,7 @@ impl Teil for Passanten {
                         // (no tram for three minutes: it got home some other way)
                         if m.fest > 360 {
                             (m.faehrt, m.fest) = (false, 0);
-                            m.ort = self.netz.ziele[m.ziel as usize].ort;
+                            (m.ort, m.hoch) = (self.netz.ziele[m.ziel as usize].ort, self.netz.ziele[m.ziel as usize].hoch);
                         }
                     }
                 }
@@ -2135,7 +2166,7 @@ impl Teil for Passanten {
                 [0.0; 2]
             } else {
                 let ziel = match m.tun {
-                    Tun::Geht => self.umweg(m, self.voraus(m), &g),
+                    Tun::Geht => self.umweg(m, self.um_die_ecke(m), &g),
                     Tun::Ab => {
                         // (round what stands in the way there: the player's car at the kerb)
                         let z = &self.netz.ziele[m.her as usize];
@@ -2269,7 +2300,8 @@ impl Teil for Passanten {
             }
             let y = self.hoehe(m);
             let max = 1.5 * DT;
-            m.ort.y += (y - m.ort.y).clamp(-max, max);
+            m.hoch += (y - m.hoch).clamp(-max, max);
+            m.ort.y = self.netz.boden(m.ort.x, m.ort.z) + m.hoch;
         }
         self.leute = leute;
         self.koerper_setzen(u, h);
@@ -2342,7 +2374,7 @@ impl Teil for Passanten {
             w.u64(a);
             w.u8(b);
             w.vec3(m.ort);
-            for v in [m.gier, m.v[0], m.v[1], m.weg, m.s, m.soll[0], m.soll[1]] {
+            for v in [m.gier, m.v[0], m.v[1], m.weg, m.s, m.soll[0], m.soll[1], m.hoch] {
                 w.f64(v);
             }
             w.u16(m.ziel);
@@ -2374,7 +2406,7 @@ impl Teil for Passanten {
         }
     }
 
-    fn lesen(r: &mut Reader<'_>, _version: u16) -> Result<Stand, SaveError> {
+    fn lesen(r: &mut Reader<'_>, version: u16) -> Result<Stand, SaveError> {
         let phase = *PHASEN.get(r.u8()? as usize).ok_or_else(|| r.malformed("die Phase des Tages"))?;
         let (kanten, ziele) = (r.u32()?, r.u32()?);
         let n = r.count(60)?;
@@ -2399,6 +2431,8 @@ impl Teil for Passanten {
             for v in f.iter_mut() {
                 *v = r.finite()?;
             }
+            // (before the terrain everybody stood on the flat plan: uebernehmen lifts them)
+            let hoch = if version < 2 { None } else { Some(r.finite()?) };
             let (ziel, her, platz, k, punkt) = (r.u16()?, r.u16()?, r.u8()?, r.u16()?, r.u32()?);
             let (gruss, seit, zufall) = (r.u64()?, r.u64()?, r.u64()?);
             let (fest, wartet) = (r.u16()?, r.u16()?);
@@ -2415,7 +2449,7 @@ impl Teil for Passanten {
             if ziel as u32 >= ziele || her as u32 >= ziele || platz >= GRUPPE || bits > 7 || zufall == 0 || (matches!(tun, Tun::Geht | Tun::Ab) && k as usize >= l) {
                 return Err(r.malformed("ein Mensch der Stadt"));
             }
-            leute.push(Gelesen { tun, ort, f, ziel, her, platz, k, punkt, gruss, seit, zufall, fest, wartet, bits, bedraengt, route });
+            leute.push(Gelesen { tun, ort, hoch, f, ziel, her, platz, k, punkt, gruss, seit, zufall, fest, wartet, bits, bedraengt, route });
         }
         let mut listen = [Vec::new(), Vec::new()];
         for l in listen.iter_mut() {
@@ -2451,7 +2485,8 @@ impl Teil for Passanten {
             let mut m = Passant {
                 wer: self.wer(nr),
                 tun: g.tun,
-                ort: g.ort,
+                ort: if g.hoch.is_some() { g.ort } else { self.netz.auf(g.ort.x, g.ort.z, g.ort.y) },
+                hoch: g.hoch.unwrap_or(g.ort.y),
                 gier,
                 v: [vx, vz],
                 weg,
@@ -2478,7 +2513,7 @@ impl Teil for Passanten {
                 m.s = m.s.clamp(0.0, e.laenge);
                 // (kept as it was: where a way bends it may be the piece before or after)
                 if m.punkt < e.von || m.punkt >= e.bis - 1 {
-                    m.punkt = self.netz.lage(st.kante, m.s).punkt;
+                    m.punkt = self.netz.lage_flach(st.kante, m.s).punkt;
                 }
             } else {
                 m.punkt = 0;
@@ -2568,7 +2603,7 @@ impl Passanten {
         if !self.weg_suchen(m, von) {
             // (it stays where it is and tries again)
             m.route = alloc::vec![Schritt { kante: von.0, vor: true }];
-            (m.k, m.s, m.punkt) = (0, von.1, self.netz.lage(von.0, von.1).punkt);
+            (m.k, m.s, m.punkt) = (0, von.1, self.netz.lage_flach(von.0, von.1).punkt);
         }
         m.fest = 0;
     }
@@ -2579,6 +2614,7 @@ impl Passanten {
 pub struct Gelesen {
     tun: Tun,
     ort: Vec3,
+    hoch: Option<f64>,
     f: [f64; 7],
     ziel: u16,
     her: u16,

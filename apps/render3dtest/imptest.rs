@@ -74,6 +74,11 @@ fn holes() -> Vec<u8> {
 }
 
 fn baked() -> Option<ImpostorBake> {
+    baked_as([1.0; 3])
+}
+
+/// the object with its colours times `tint`
+fn baked_as(tint: [f32; 3]) -> Option<ImpostorBake> {
     let obj = object();
     let px = holes();
     let parts: Vec<ImpostorPart> = obj.iter().map(|(g, c, tex)| ImpostorPart {
@@ -81,7 +86,7 @@ fn baked() -> Option<ImpostorBake> {
         normals: &g.nrm,
         uvs: &g.uv,
         indices: &g.idx,
-        base_color: *c,
+        base_color: [c[0] * tint[0], c[1] * tint[1], c[2] * tint[2], c[3]],
         texture: tex.then(|| TextureData { width: 32, height: 32, rgba: &px, srgb: true, nearest: true }),
         alpha_cutoff: tex.then_some(0.5),
     }).collect();
@@ -303,5 +308,51 @@ fn impostor_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let img = shot(t, dev, &mut off, &mut r, &mut card, "look")?;
     let lit = img.chunks_exact(4).filter(|p| p[0] > p[1] + 20 && p[0] > p[2] + 20).count();
     t.ok(lit > 500 && card.look_path() >= 2, &format!("{level}: in the picture of style 1 (path {}): {lit} red pixels of the ball", card.look_path()));
+    // (GAME2, the terrain wave) add_impostor_tinted: its material's colour on it = the object baked in that colour; add_impostor's has none
+    let tint = [0.35f32, 0.9, 0.55];
+    let coloured = t.res(r.add_material(&Material { roughness: 0.85, ..Material::color(tint[0], tint[1], tint[2]) }), "add_material")?;
+    let bt = baked_as(tint)?;
+    let (ti, bi) = (t.res(r.add_impostor_tinted(&b), "add_impostor_tinted")?, t.res(r.add_impostor(&bt), "add_impostor")?);
+    for look in [false, true] {
+        let mut shots = Vec::new();
+        for (mesh, material) in [(ti, coloured), (bi, white), (imp, coloured), (imp, white)] {
+            let mut s = t.res(Scene::new(&r), "Scene::new")?;
+            s.set_sun(&sun);
+            if look {
+                t.res(s.set_sky_light(Some(&render3d::SkyLight::new([0.55, 0.7, 0.95], [0.35, 0.33, 0.3]))), "sky")?;
+            }
+            t.res(s.add(Instance { mesh, material, transform: Transform::at([0.0; 3]) }), "add")?;
+            s.set_camera(&cam);
+            shots.push(shot(t, dev, &mut off, &mut r, &mut s, "tint")?);
+        }
+        let worst = |a: &[u8], b: &[u8]| a.iter().zip(b).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(255);
+        let (same, untouched, tells) = (worst(&shots[0], &shots[1]), worst(&shots[2], &shots[3]), worst(&shots[0], &shots[3]));
+        t.ok(same <= 3 && untouched == 0 && tells > 40, &format!("{level}: a tinted impostor{}: {same} of 255 from one baked in that colour, an untinted one the same whatever its material ({untouched}); the test can tell ({tells})", if look { " in the picture of style 1" } else { "" }));
+    }
+    // (GAME2, the terrain wave) the levels worked out before: the same impostor
+    let leer = render3d::impostor::ImpostorBake { albedo: Vec::new(), normal: Vec::new(), ..b.clone() };
+    let mut shots = Vec::new();
+    let levels = |c: bool| b.levels(c);
+    let (Some(own), Some(other)) = (levels(r.compressed_textures()), levels(!r.compressed_textures())) else {
+        t.ok(false, &format!("{level}: ImpostorBake::levels gives none"));
+        return None;
+    };
+    let mut meshes = vec![ti];
+    for l in [&own, &other] {
+        meshes.push(t.res(r.add_impostor_ready(&leer, l, true), "add_impostor_ready")?);
+    }
+    for mesh in meshes {
+        let mut s = t.res(Scene::new(&r), "Scene::new")?;
+        s.set_sun(&sun);
+        t.res(s.add(Instance { mesh, material: coloured, transform: Transform::at([0.0; 3]) }), "add")?;
+        s.set_camera(&cam);
+        shots.push(shot(t, dev, &mut off, &mut r, &mut s, "levels")?);
+    }
+    let worst = |a: &[u8], b: &[u8]| a.iter().zip(b).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(255);
+    // (BC7 moves the coverage a little: a few pixels of the outline come or go)
+    let far = shots[0].chunks_exact(4).zip(shots[2].chunks_exact(4)).filter(|(x, y)| worst(x, y) > 24).count();
+    let (same, all) = (worst(&shots[0], &shots[1]), shots[0].len() / 4);
+    let inv = matches!(r.add_impostor(&leer), Err(gpu::GpuError::Invalid(_)));
+    t.ok(same == 0 && far * 200 < all && inv && levels(true) != levels(false), &format!("{level}: with its levels worked out before the same impostor ({same}), with the other format's {far} of {all} pixels another; without levels an empty bake is refused"));
     Some(())
 }

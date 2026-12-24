@@ -1,0 +1,7 @@
+#!args --modelle apps/game2/content/modelle.txt --nur tal_ --out build/modeltool-landschaft --pruefen --no-images --force
+#!timeout 900
+# (GAME2 terrain wave) the models of the valley round the town (apps/game2/content/landschaft: the ground's clutter, the tunnels'
+# portals, the trees and bushes of the woods, hay, sheaves, telegraph poles, the barrier where the road leaves the world, the
+# villages beyond), each as the game's list builds it (the lines tal_* of modelle.txt), built and fit-checked with the inspection
+# sheet: exit 3 on a finding in any, its sheet then in build/modeltool-landschaft/NAME/pruefbogen_N.png.  They took the place of
+# the country road's strip (landstrasse.jfs, wave 5 part 2).

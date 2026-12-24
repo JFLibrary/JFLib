@@ -11,8 +11,8 @@ let bh = import("../stadt/bahnhof.jfs")
 let MITTEN = [3.3, -1.2]
 
 /// der Auftrag der Zelle im Bereich b: die Stücke der Linien des Plans (railways), die sie quert (wo ihre Mitte in z liegt, muss die
-/// Linie in x in ihr liegen)
-fn auftrag(railways, b) {
+/// Linie in x in ihr liegen).  hoehen: die Höhe ihres Bodens [[z, y], ...] (gelaende.bahnhoehen; nil: y = 0)
+fn auftrag(railways, b, hoehen = nil) {
   let out = []
   let zm = (b.z0 + b.z1) / 2
   for l in railways {
@@ -20,19 +20,29 @@ fn auftrag(railways, b) {
     for i in 0..(len(p) - 1) {
       if zm < p[i][1] || zm >= p[i + 1][1] { continue }
       let x = p[i][0] + (p[i + 1][0] - p[i][0]) * (zm - p[i][1]) / (p[i + 1][1] - p[i][1])
-      if x >= b.x0 && x < b.x1 { out.push({linie: p, z0: b.z0, z1: b.z1, mitte: [x, zm]}) }
+      if x >= b.x0 && x < b.x1 { out.push({linie: p, z0: b.z0, z1: b.z1, mitte: [x, zm], hoehen: hoehen}) }
     }
   }
   return out
 }
 
 /// die Teile eines Stücks
-fn bauen(q) { return _teile(q.linie, MITTEN, q.z0, q.z1) }
+fn bauen(q) { return _teile(q.linie, MITTEN, q.z0, q.z1, q.hoehen ?? [[q.z0, 0.0], [q.z1, 0.0]]) }
+
+/// die Höhe des Bodens der Linie bei z
+fn _boden(hoehen, z) {
+  for k in 1..len(hoehen) {
+    let a = hoehen[k - 1]
+    let b = hoehen[k]
+    if z <= b[0] || k == len(hoehen) - 1 { return a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0]) }
+  }
+  return 0.0
+}
 
 /// die Gleise der Bahnlinie zwischen z0 und z1 (eine Zelle der Stadt): je Gleis die Schienen, an den Grenzen
 /// glatt geschnitten, und die Schwellen, deren Mitte dazwischen liegt (alle 65 cm vom Anfang jedes Stücks der Linie an: die Zellen
-/// passen aneinander).  linie: die ganze Linie des Plans, in z fortschreitend; offs: die Mitten der Gleise links von ihr.  Teile
-fn _teile(linie, offs, z0, z1) {
+/// passen aneinander), alles auf der Höhe seines Bodens (hoehen).  linie: die ganze Linie des Plans, in z fortschreitend; offs: die Mitten der Gleise links von ihr.  Teile
+fn _teile(linie, offs, z0, z1, hoehen) {
   let schw = []
   let sch = []
   for off in offs {
@@ -51,7 +61,10 @@ fn _teile(linie, offs, z0, z1) {
       let s = []
       for q in q0..q1 {
         let z = a[1] + dz * (q * 0.65 + 0.23) / L
-        if z >= z0 && z < z1 { s.push(ht.kiste(q * 0.65 + 0.1, 0.0, -1.3, q * 0.65 + 0.36, 0.16, 1.3)) }
+        if z >= z0 && z < z1 {
+          let y = _boden(hoehen, z)
+          s.push(ht.kiste(q * 0.65 + 0.1, y, -1.3, q * 0.65 + 0.36, y + 0.16, 1.3))
+        }
       }
       if len(s) > 0 { schw.push(geom.merge(s).rotate_y(g).move(a[0], 0, a[1])) }
     }
@@ -64,8 +77,18 @@ fn _teile(linie, offs, z0, z1) {
         if b[1] <= z0 || a[1] >= z1 { continue }
         let t0 = math.max(0.0, (z0 - a[1]) / (b[1] - a[1]))
         let t1 = math.min(1.0, (z1 - a[1]) / (b[1] - a[1]))
-        if len(pfad) == 0 { pfad.push([a[0] + (b[0] - a[0]) * t0, 0.0, a[1] + (b[1] - a[1]) * t0]) }
-        pfad.push([a[0] + (b[0] - a[0]) * t1, 0.0, a[1] + (b[1] - a[1]) * t1])
+        // (die Orte, an denen der Boden seine Steigung ändert, dazwischen)
+        let ts = [t0]
+        for h in hoehen {
+          let t = (h[0] - a[1]) / (b[1] - a[1])
+          if t > t0 + 0.001 && t < t1 - 0.001 { ts.push(t) }
+        }
+        ts.push(t1)
+        for i in 0..len(ts) {
+          if i == 0 && len(pfad) > 0 { continue }
+          let z = a[1] + (b[1] - a[1]) * ts[i]
+          pfad.push([a[0] + (b[0] - a[0]) * ts[i], _boden(hoehen, z), z])
+        }
       }
       let prof = [[-0.035, 0.16], [0.035, 0.16], [0.035, 0.18], [0.01, 0.18], [0.01, 0.3], [0.032, 0.3], [0.032, 0.33], [-0.032, 0.33],
                   [-0.032, 0.3], [-0.01, 0.3], [-0.01, 0.18], [-0.035, 0.18]]

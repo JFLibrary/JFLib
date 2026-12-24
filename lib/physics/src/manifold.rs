@@ -21,13 +21,20 @@
 // threshold almost everywhere.  So: the contacts with the triangle's own normal first, their three corners
 // "voided"; then the others, deepest first: one whose edge or corner has only voided corners is dropped (a
 // face around it holds the shape already), the others stay and void the corners of their feature.
+// Before all that come the triangles the body meets from beside, at a flat edge: GJK's normal runs along the triangle, and
+// mesh.rs gave the contact the triangle's own because the ground goes on there.  Which side of the triangle the body is on
+// says its centre: a crate resting a hair in the ground was pushed down through it by the next triangle every other time.
+// But the middle of a long hull can be below the plane of a slope its bow is on; so the part of the body right over the
+// triangle is measured from both sides, and through it with all its thickness it is on the other side.  No part of it over the triangle: no contact.  Its one point carried the gap to the side as the gap over the
+// ground, right at a corner of the crate, and took the place of that corner's own among the four, so the crate tipped into
+// the ground.  The triangles it is over hold it.
 // Everything runs in the frame of the second body, by triangle index and in a fixed order: the same
 // points on every target.
 
 use crate::convex::{Core, Placed};
 use crate::gjk::{self, Sep};
 use crate::math::{Iso, Vec3, abs};
-use crate::mesh::TriMesh;
+use crate::mesh::{SIDE_SIN, TriMesh};
 use crate::query::NO_TRIANGLE;
 use crate::shape::Shape;
 use alloc::boxed::Box;
@@ -52,6 +59,16 @@ const SEGMENT_PARALLEL: f64 = 0.998;
 
 /// the manifolds of two triangles are one when their normals are within this cosine (2.6 degrees)
 const MERGE_COS: f64 = 0.999;
+
+/// a triangle's own normal in place of GJK's is on the right side for sure when the cosine between them is at least this
+const SIDE_CLEAR: f64 = 0.7;
+
+/// a box or hull deeper than this in a triangle is looked at from both sides: EPA now and then finds the way out through the
+/// body's far side (37 cm up through its lid) with a way of 4 mm at hand
+const DEEP: f64 = 0.005;
+
+/// a body this far through a triangle, of its thickness there, is on the other side of it
+const THROUGH: f64 = 0.8;
 
 /// a contact point: where (world, midway between the two surfaces) and the gap along the normal
 /// (negative: penetration)
@@ -538,18 +555,19 @@ pub(crate) fn convex_pair(sa: &Shape, ia: &Iso, sb: &Shape, ib: &Iso, spec: f64,
 /// a barycentric weight up to this counts as 0: the point is on the edge or corner (as mesh.rs)
 const BARY_EPS: f64 = 1e-9;
 
+/// is `n` the normal of the triangle itself, on either side (mesh.rs's fix_normal gives it on a face and on an inactive edge)
+fn own_normal(tri: &[Vec3; 3], n: Vec3) -> bool {
+    (tri[1] - tri[0]).cross(tri[2] - tri[0]).try_normalize().is_none_or(|f| abs(f.dot(n)) >= 1.0 - 1e-9)
+}
+
 /// which contacts of `near` (sorted by triangle) are not on an internal edge or corner (see the head of the file)
 fn internal_edges(near: &[(u32, [Vec3; 3], Vec3, Sep)], keep: &mut Vec<bool>, voided: &mut Vec<Vec3>, order: &mut Vec<usize>) {
     keep.clear();
     keep.resize(near.len(), true);
     voided.clear();
     order.clear();
-    // the triangle's own normal (mesh.rs's fix_normal gives it on a face and on an inactive edge)
-    let own = |tri: &[Vec3; 3], n: Vec3| {
-        (tri[1] - tri[0]).cross(tri[2] - tri[0]).try_normalize().is_none_or(|f| abs(f.dot(n)) >= 1.0 - 1e-9)
-    };
     for (k, (_, tri, n, _)) in near.iter().enumerate() {
-        if own(tri, *n) {
+        if own_normal(tri, *n) {
             for c in tri {
                 if !voided.contains(c) {
                     voided.push(*c);
@@ -590,11 +608,40 @@ pub(crate) fn mesh_pair(sa: &Shape, ia: &Iso, mesh: &TriMesh, ib: &Iso, spec: f6
     near.clear();
     mesh.near_triangles(&a, spec, |id, tri, n, s| near.push((id, tri, n, s)));
     near.sort_unstable_by_key(|t| t.0);
+    let mut raw = core::mem::take(&mut sc.raw);
+    let flat = matches!(a.core, Core::Box(_) | Core::Hull(_));
+    near.retain_mut(|(_, tri, n, s)| {
+        let own_way = n.dot(s.normal);
+        let clear = if flat { SIDE_CLEAR } else { SIDE_SIN };
+        if (own_way >= clear && (s.dist > -DEEP || !flat)) || !own_normal(tri, *n) {
+            return true;
+        }
+        // the side the centre is on, unless the body then were through the triangle with all its thickness there
+        if n.dot(a.center() - tri[0]) < 0.0 {
+            *n = -*n;
+        }
+        let b = Placed::new(Core::Triangle(*tri), 0.0, None, Vec3::ZERO);
+        let mut deepest = |n_ab: Vec3| {
+            raw.clear();
+            if faces(&a, &b, n_ab, f64::INFINITY, sc, &mut raw) { raw.iter().map(|r| r.s).fold(f64::INFINITY, f64::min) } else { f64::NEG_INFINITY }
+        };
+        let (other, gap) = (deepest(*n), deepest(-*n));
+        // (one side alone is a sliver on the triangle's rim that the clipping sees only from there)
+        if !gap.min(other).is_finite() {
+            return own_way >= clear;
+        }
+        let m = if sc.fa.normal == Vec3::ZERO { *n } else { sc.fa.normal };
+        let thick = (a.support(m) - a.support(-m)).dot(m) + 2.0 * a.margin;
+        if other > gap && gap <= -THROUGH * thick {
+            *n = -*n;
+            return other <= spec;
+        }
+        gap <= spec
+    });
     let mut keep = core::mem::take(&mut sc.keep);
     internal_edges(&near, &mut keep, &mut sc.voided, &mut sc.order);
     let mut groups = core::mem::take(&mut sc.groups);
     let mut used = 0usize;
-    let mut raw = core::mem::take(&mut sc.raw);
     for (k, (id, tri, n_tri, sep)) in near.iter().enumerate() {
         if !keep[k] {
             continue;

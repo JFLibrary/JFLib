@@ -327,6 +327,10 @@ pub struct Detail {
     pub fade: [f32; 2],
     /// (GAME2, the region's houses) what years leave on it (None: nothing)
     pub weather: Option<Weather>,
+    /// flowing water: so much of the material's uv the detail's normal map goes along v in a second of the scene's clock (Scene::set_time),
+    /// the material's own normal map at 0.6 of it; the albedos stay; what its waves would mirror of the ground below the horizon they mirror
+    /// of the sky light (0: nothing moves)
+    pub flow: f32,
 }
 
 /// (GAME2, the region's houses) what weather and years leave on a surface, laid over the world rather than over its uv, so that it goes on from one wall
@@ -343,15 +347,15 @@ pub struct Weather {
 impl Detail {
     /// at `scale` times the uv, full strength, fading out from 4 to 16 world units
     pub const fn new(scale: f32) -> Detail {
-        Detail { albedo: None, normal: None, scale, strength: 1.0, normal_scale: 1.0, fade: [4.0, 16.0], weather: None }
+        Detail { albedo: None, normal: None, scale, strength: 1.0, normal_scale: 1.0, fade: [4.0, 16.0], weather: None, flow: 0.0 }
     }
 
-    /// the 8 words of look.wgsl's Detail
-    pub(crate) fn words(&self, t: &Textures) -> Result<[u32; 8]> {
+    /// the words of look.wgsl's Detail
+    pub(crate) fn words(&self, t: &Textures) -> Result<[u32; DETAIL_WORDS]> {
         let fine = self.scale.is_finite() && self.scale > 0.0 && (0.0..=1.0).contains(&self.strength) && self.normal_scale.is_finite() && self.fade[0].is_finite()
-            && self.fade[1].is_finite() && self.fade[0] >= 0.0 && self.fade[1] > self.fade[0];
+            && self.fade[1].is_finite() && self.fade[0] >= 0.0 && self.fade[1] > self.fade[0] && self.flow.is_finite();
         if !fine {
-            return Err(GpuError::Invalid("Detail: scale above 0, strength 0 ..= 1, finite normal_scale, 0 <= fade[0] < fade[1]"));
+            return Err(GpuError::Invalid("Detail: scale above 0, strength 0 ..= 1, finite normal_scale, 0 <= fade[0] < fade[1], finite flow"));
         }
         let weather = match &self.weather {
             Some(w) if !(0.0..=1.0).contains(&w.strength) => return Err(GpuError::Invalid("Weather: strength 0 ..= 1")),
@@ -360,7 +364,7 @@ impl Detail {
             None => u32::MAX,
         };
         Ok([t.word(&self.albedo)?, t.word(&self.normal)?, self.scale.to_bits(), self.strength.to_bits(), self.normal_scale.to_bits(), self.fade[0].to_bits(),
-            self.fade[1].to_bits(), weather])
+            self.fade[1].to_bits(), weather, self.flow.to_bits(), 0, 0, 0])
     }
 
     /// its textures (u32::MAX: none), for their counts of users
@@ -392,7 +396,8 @@ pub(crate) const EXPO_BYTES: u64 = 16 + 128 * 4;
 /// Material::flags (draw.wgsl's word 17): detail textures (look.wgsl DETAIL)
 pub(crate) const FLAG_DETAIL: u32 = 8;
 /// a row of the detail table (look.wgsl Detail)
-pub(crate) const DETAIL_BYTES: u64 = 32;
+pub(crate) const DETAIL_BYTES: u64 = 4 * DETAIL_WORDS as u64;
+const DETAIL_WORDS: usize = 12;
 
 /// how a scene is drawn this frame (prepare settles it)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -543,7 +548,8 @@ pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &
         w[5] = 12.0;
     }
     w[6] = if variant == Variant::Plain { 0.0 } else { 1.0 };
-    w[7] = 1.0;
+    // (within the hour: 32 bits keep a flow's place)
+    w[7] = (fr.time - 3600.0 * math::floor(fr.time / 3600.0)) as f32;
     if let Some(s) = &l.sky {
         w[8..12].copy_from_slice(&[s.sky[0], s.sky[1], s.sky[2], 1.0]);
         w[12..15].copy_from_slice(&s.ground);
@@ -722,7 +728,7 @@ pub(crate) struct Pipes {
 /// the renderer's: the detail table (a row per material slot), the pipelines of the variants, the HDR passes'
 pub(crate) struct RendererLook {
     pub details: u32,
-    rows: Vec<[u32; 8]>,
+    rows: Vec<[u32; DETAIL_WORDS]>,
     tex: Vec<[u32; 5]>,
     descs: Vec<Option<Detail>>,
     pub buf: Buffer,
@@ -846,11 +852,11 @@ fn details_buffer(dev: &Device, cap: u32) -> Result<Buffer> {
 pub(crate) fn set_detail(r: &mut Renderer, slot: usize, d: Option<&Detail>) -> Result<()> {
     let row = match d {
         Some(d) => d.words(&r.textures)?,
-        None => [0; 8],
+        None => [0; DETAIL_WORDS],
     };
     let tex = d.map_or([u32::MAX; 5], |d| d.textures());
     while r.look.rows.len() <= slot {
-        r.look.rows.push([0; 8]);
+        r.look.rows.push([0; DETAIL_WORDS]);
         r.look.tex.push([u32::MAX; 5]);
         r.look.descs.push(None);
     }

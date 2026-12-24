@@ -668,7 +668,9 @@ fn ueber(g: &Arc<Gelaende>, art: Art, u: &Uebergang, hier: f64) -> Result<(bool,
     use game2_core::panzer::Legen;
     // (forwards is along +x or +z)
     let gier = if u.quer { OST } else { core::f64::consts::PI };
-    let ([x, z], [lx, lz]) = (u.ort(hier, 0.0), u.ort(hier - 24.0, 0.0));
+    // (the tank waits on the level place beyond the ditch: 24 m behind the layer it stood in the wood, came to rest on top of a tree and
+    // fell off it on its tracks or on its roof)
+    let ([x, z], [lx, lz]) = (u.ort(hier, 0.0), u.ort(0.5 * u.weite + 16.0, 0.0));
     let mut s = spiel(g, &[(art, x, z, gier), (Art::Leopard, lx, lz, gier)])?;
     s.benutzen("panzer:0");
     lauf(&mut s, 20, &NICHTS);
@@ -686,8 +688,15 @@ fn ueber(g: &Arc<Gelaende>, art: Art, u: &Uebergang, hier: f64) -> Result<(bool,
     let k = panzer(&s, 0).koerper;
     let l = s.sim.iso(k).ok_or("Körper")?;
     s.sim.set_iso(k, Iso::new(l.pos + Vec3::new(0.0, 0.0, 40.0) * if u.quer { 1.0 } else { 0.0 } + Vec3::new(40.0, 0.0, 0.0) * if u.quer { 0.0 } else { 1.0 }, l.rot));
+    let k = panzer(&s, 1).koerper;
+    let l = s.sim.iso(k).ok_or("Körper")?;
+    s.sim.set_iso(k, Iso::new(Vec3::new(x, l.pos.y - g.hoehe(lx, lz) + g.hoehe(x, z) + 0.05, z), l.rot));
     s.aussteigen();
-    lauf(&mut s, 5, &NICHTS);
+    lauf(&mut s, 60, &NICHTS);
+    let steht = panzer(&s, 1).lage(&s.sim);
+    if steht.rot.rotate(Vec3::Y).y < 0.98 {
+        return Err(format!("der Leopard steht vor der Brücke nicht auf seinen Ketten: {steht:?}"));
+    }
     s.benutzen("panzer:1");
     let mut tief = 0.0f64;
     let laengs = |o: Vec3| if u.quer { (o.x - u.x, o.z - u.z) } else { (o.z - u.z, u.x - o.x) };

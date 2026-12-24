@@ -111,6 +111,9 @@ pub struct PlantKind {
     pub patches: f32,
     /// the share of the ground's colour and light it has at its reach (0 ..= 1): a field without an end one can see
     pub ground: f32,
+    /// (the terrain wave) the share of the land's own colour (TerrainSource::tints) its leaves take on (0 ..= 1): a field of green oats
+    /// beside one of ripe rye, both of the same straws
+    pub land: f32,
     /// how far it lies down where the mask's second channel says so (0 ..= 1)
     pub lies: f32,
     /// the least and the greatest height of the ground (world y, m) they grow at (-inf and inf: any), thinner in a tenth of the band at
@@ -230,7 +233,7 @@ impl PlantKind {
     /// 25 m, none beyond 120 m
     pub fn new(levels: Vec<PlantLevel>, height: f32) -> PlantKind {
         PlantKind { levels, height, spacing: 0.5, density: 1.0, full: 25.0, reach: 120.0, grow: 1.5, layers: [1.0; 4], from: 0.0, to: 0.2, steepest: 1.0, upright: 0.5, size: [0.8, 1.2],
-                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, lies: 0.8, heights: [f32::NEG_INFINITY, f32::INFINITY], near: 0.0, shadow: None, seed: 1, on: u32::MAX, toned: 0.0, broad: 0.0, falls: 0.0, rows: None }
+                    tints: [[1.0; 3]; 2], sway: 0.15, through: 0.4, foot: 0.5, soft: 0.4, patch: 0.0, patches: 0.5, ground: 0.8, land: 0.0, lies: 0.8, heights: [f32::NEG_INFINITY, f32::INFINITY], near: 0.0, shadow: None, seed: 1, on: u32::MAX, toned: 0.0, broad: 0.0, falls: 0.0, rows: None }
     }
 
     fn check(&self) -> Result<()> {
@@ -246,7 +249,7 @@ impl PlantKind {
             && (0.0..=10.0).contains(&self.sway) && part(self.through) && part(self.foot) && part(self.soft) && self.patch.is_finite() && self.patch >= 0.0 && part(self.patches)
             && part(self.toned) && part(self.falls) && (0.0..=20.0).contains(&self.broad)
             && self.rows.is_none_or(|r| (0.05..=100.0).contains(&r.across) && r.loose.iter().all(|v| part(*v)) && r.edge.is_finite() && r.edge >= 0.0)
-            && part(self.ground) && (0.0..=0.98).contains(&self.lies) && self.heights[0] < self.heights[1] && (0.0..=10.0).contains(&self.near) && self.shadow.is_none_or(|l| (l as usize) < self.levels.len());
+            && part(self.ground) && part(self.land) && (0.0..=0.98).contains(&self.lies) && self.heights[0] < self.heights[1] && (0.0..=10.0).contains(&self.near) && self.shadow.is_none_or(|l| (l as usize) < self.levels.len());
         if fine { Ok(()) } else { Err(GpuError::Invalid("PlantKind: a field out of its range")) }
     }
 }
@@ -704,7 +707,7 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
             [b(d.foot), b(d.lies), b((d.heights[0] as f64 - f.origin[1]).clamp(-1e9, 1e9) as f32), b((d.heights[1] as f64 - f.origin[1]).clamp(-1e9, 1e9) as f32)],
             [d.on, d.rows.is_some() as u32, d.rows.is_some_and(|r| r.along) as u32, 0],
             d.rows.map_or([0; 4], |r| [b(r.across), b(r.loose[0]), b(r.loose[1]), b(r.edge)]),
-            [b(d.toned), b(d.falls), b(d.broad), 0],
+            [b(d.toned), b(d.falls), b(d.broad), b(d.land)],
         ];
         for (i, row) in rows.iter().enumerate() {
             let at = HEAD_WORDS + k * KIND_WORDS + 4 * i;
@@ -946,14 +949,14 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
     let dev = &r.dev;
     let g = &mut p.gpu;
     let tex = |binding, view| BindEntry { binding, resource: Resource::Texture(view) };
-    let (heights, weights, ground) = terrain.parts();
+    let (heights, weights, tints, ground) = terrain.parts();
     let mask = p.mask.as_ref().map_or(&g.none, |m| &m.tex);
     let shadows = f.cascade_ubos.len().min(CASCADES);
     let mut place = Vec::new();
     for view in core::iter::once(f.view).chain(f.cascade_ubos.get(shadows.wrapping_sub(1)).copied()) {
         place.push(dev.create_bind_group(&BindGroupDesc {
             layout: &pl.place_layout,
-            entries: &[whole(0, view), tex(11, heights), tex(12, weights), whole(13, ground), whole(16, &g.ubo), whole(17, &g.cells), whole(18, &g.plants), whole(19, &g.counts), whole(20, &g.draws),
+            entries: &[whole(0, view), tex(11, heights), tex(12, weights), whole(13, ground), tex(15, tints), whole(16, &g.ubo), whole(17, &g.cells), whole(18, &g.plants), whole(19, &g.counts), whole(20, &g.draws),
                        tex(21, mask.view()), BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }, tex(24, &terrain.map.color_view), whole(26, terrain.map.what()),
                        tex(27, &terrain.tracks.view), BindEntry { binding: 28, resource: Resource::Sampler(&terrain.tracks.smp) }, whole(29, &g.beds)],
         })?);
@@ -1036,6 +1039,7 @@ impl Pipelines {
             b(11, BindingKind::Texture, cs),
             b(12, BindingKind::Texture, cs),
             b(13, BindingKind::UniformBuffer, cs),
+            b(15, BindingKind::Texture, cs),
             b(16, BindingKind::UniformBuffer, cs),
             b(17, BindingKind::StorageBufferRead, cs),
             b(18, BindingKind::StorageBuffer, cs),
@@ -1208,8 +1212,9 @@ impl Renderer {
         &self.hiz_maker.read
     }
 
-    /// (GAME2 engine wave 1) a material's mean colour: its base colour times its texture's last level (linear light)
-    pub(crate) fn mean_color(&self, id: MaterialId) -> [f32; 3] {
+    /// (GAME2 engine wave 1) a material's mean colour: its base colour times its texture's last level (linear light); an unknown
+    /// material: a middle grey
+    pub fn mean_color(&self, id: MaterialId) -> [f32; 3] {
         let Some(c) = self.material_ids.get(id.0).map(|i| self.materials[i]) else { return [0.5; 3] };
         let t = self.material_ids.get(id.0).and_then(|i| self.textures.mean_of(crate::TextureId(self.material_tex[i][0]))).unwrap_or([1.0; 4]);
         [0, 1, 2].map(|k| f32::from_bits(c[k]) * t[k])

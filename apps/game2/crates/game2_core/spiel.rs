@@ -395,6 +395,12 @@ pub fn auto_iso(ort: Vec3, gier: f64) -> Iso {
     Iso::new(ort + Vec3::new(0.0, AUTO_HOCH, 0.0), Quat::from_axis_angle(Vec3::Y, gier))
 }
 
+/// ... for the car on the town's ground, which rises and falls: all four wheels on it; `flach` over the flat plan (-0.15 on a roadway)
+pub fn auto_auf(g: &crate::gelaende::Gelaende, x: f64, z: f64, gier: f64, flach: f64) -> Iso {
+    let i = g.aufgesetzt([x, z], gier, [RAD_ACHSE, RAD_ACHSE, RAD_SPUR], flach);
+    Iso::new(i.transform_point(Vec3::new(0.0, AUTO_HOCH, 0.0)), i.rot)
+}
+
 /// the car's vehicle: the library's test car (engine, gears) with the model's wheels
 pub fn auto_params() -> VehicleParams {
     let mut wheels = Vec::new();
@@ -619,8 +625,11 @@ impl Spiel {
                     }
                 }
                 if schild {
-                    // (it works while the vehicle pushes it forwards)
-                    if e.y < boden + 0.05 && v.dot(hin) > 0.15 {
+                    // (it works while the vehicle pushes it forwards; held up as for driving it digs nothing when the bow dips: a recovery tank
+                    // at full speed heaped up 1.1 m of earth before itself and sat on it)
+                    let j = &p.bau.gelenke[gelenk];
+                    let oben = p.gelenke.get(gelenk).is_some_and(|w| (w - j.ruhe).abs() < 0.03 * (j.bis - j.von).abs());
+                    if !oben && e.y < boden + 0.05 && v.dot(hin) > 0.15 {
                         // (the mines before it go to the side; a mine plough leaves a furrow with a bank on both sides)
                         g.raeumen.schieben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], v.dot(hin));
                         let m = if p.raeumt() { k.pfluegen(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z]) } else { k.graben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], None) };
@@ -1656,6 +1665,9 @@ impl Spiel {
                 self.wagen.gang = -1;
                 ein.throttle = (-e.vor).min(1.0);
             }
+        } else if speed.abs() < 0.3 {
+            // ((terrain wave) his foot is on the brake: a car that stands on a slope does not roll off by itself)
+            ein.brake = 1.0;
         }
         // the automatic gearbox: up above 1700 rpm, down below 800
         if self.wagen.gang >= 1 {

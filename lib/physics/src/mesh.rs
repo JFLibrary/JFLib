@@ -25,6 +25,10 @@ pub const MAX_TRIANGLES: usize = 1 << 28;
 /// cos 5 degrees: two triangles whose normals differ by less than this meet at a flat edge
 pub const ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5;
 
+/// sin 5 degrees: a contact normal that leans less than this out of the triangle's plane does not say on which side of it the
+/// shape is (a flat edge itself bends by up to 5 degrees, [`ACTIVE_EDGE_COS`])
+pub(crate) const SIDE_SIN: f64 = 0.087_155_742_747_658_2;
+
 /// a barycentric weight up to this counts as 0: the point is on the edge or vertex
 const BARY_EPS: f64 = 1e-9;
 
@@ -642,27 +646,37 @@ pub(crate) trait Surface {
     /// visit the triangles nearer than `best` to `bx` (box distance); `leaf` returns the new best distance
     fn walk_near(&self, brute: bool, bx: &Aabb, best: f64, leaf: impl FnMut(usize, usize, f64) -> f64);
 
-    /// the normal of a contact at `p` on triangle t, `n` from the triangle towards the shape: the
-    /// triangle's own normal unless the contact is on an active edge or vertex
-    fn fix_normal(&self, t: usize, tri: &[Vec3; 3], p: Vec3, n: Vec3) -> Vec3 {
+    /// the normal of a contact at `p` on triangle t, `n` from the triangle towards the shape, whose centre is at `center`: the
+    /// triangle's own normal unless the contact is on an active edge or vertex.  The own normal looks to the side of the
+    /// triangle the shape is on: `n` says which, unless it runs along the triangle.  So it does at the edge of the next
+    /// triangle of a flat ground, where a box resting a hair deep in the ground arrives with its front: there the sign of
+    /// `n` is noise, and the triangle pushed the box down through the ground every other time.  Then the centre says it;
+    /// at a corner of the surface (active from the other side) a shape beside the triangle keeps `n`: the lower edge of a
+    /// box in a wall is no ledge for what falls along the wall
+    fn fix_normal(&self, t: usize, tri: &[Vec3; 3], p: Vec3, n: Vec3, center: Vec3) -> Vec3 {
         let Some(face) = (tri[1] - tri[0]).cross(tri[2] - tri[0]).try_normalize() else {
             return n;
         };
-        let front = face.dot(n) >= 0.0;
-        let fnorm = if front { face } else { -face };
+        let lean = face.dot(n);
+        let along = lean.abs() < SIDE_SIN;
+        let front = if along { face.dot(center - tri[0]) >= 0.0 } else { lean >= 0.0 };
         let bc = gjk::tri_bary(tri[0], tri[1], tri[2], p);
         let zero = [bc[0] <= BARY_EPS, bc[1] <= BARY_EPS, bc[2] <= BARY_EPS];
-        match zero.iter().filter(|z| **z).count() {
-            0 => fnorm,
-            1 => {
-                let i = zero.iter().position(|z| *z).unwrap_or(0);
-                if self.active(t, (i + 1) % 3, front) { n } else { fnorm }
-            }
+        let active = |front: bool| match zero.iter().filter(|z| **z).count() {
+            0 => false,
+            1 => self.active(t, (zero.iter().position(|z| *z).unwrap_or(0) + 1) % 3, front),
             2 => {
                 let j = zero.iter().position(|z| !*z).unwrap_or(0);
-                if self.active(t, j, front) || self.active(t, (j + 2) % 3, front) { n } else { fnorm }
+                self.active(t, j, front) || self.active(t, (j + 2) % 3, front)
             }
-            _ => n,
+            _ => true,
+        };
+        if active(front) || (along && (center - p).dot(n) > 0.0 && active(!front)) {
+            n
+        } else if front {
+            face
+        } else {
+            -face
         }
     }
 
@@ -711,11 +725,11 @@ pub(crate) trait Surface {
             Cast::Miss => None,
             Cast::Start => {
                 let s = gjk::separation(a, &b, a.center() - b.center());
-                let n = self.fix_normal(t, &tri, s.pb, s.normal);
+                let n = self.fix_normal(t, &tri, s.pb, s.normal, a.center());
                 if n.dot(r) < -APPROACH * rl { Some((0.0, n, s.pb, max(0.0, -s.dist))) } else { None }
             }
             Cast::Hit { lambda, normal, pb } => {
-                let n = self.fix_normal(t, &tri, pb, normal);
+                let n = self.fix_normal(t, &tri, pb, normal, a.center() + r * lambda);
                 if n.dot(r) < -APPROACH * rl { Some((lambda, n, pb, 0.0)) } else { None }
             }
         }
@@ -755,7 +769,7 @@ pub(crate) trait Surface {
         }
         // on an inactive edge the triangle's normal, with the true distance (the depth over the plane would
         // count the bend of a slightly convex flat edge as penetration)
-        let n = self.fix_normal(t, &tri, s.pb, s.normal);
+        let n = self.fix_normal(t, &tri, s.pb, s.normal, a.center());
         Some((n, s.dist, s.pb))
     }
 
@@ -782,7 +796,7 @@ pub(crate) trait Surface {
                 let b = Placed::new(Core::Triangle(tri), 0.0, None, Vec3::ZERO);
                 let s = gjk::separation(a, &b, a.center() - b.center());
                 if s.dist <= margin {
-                    let n = self.fix_normal(t, &tri, s.pb, s.normal);
+                    let n = self.fix_normal(t, &tri, s.pb, s.normal, a.center());
                     f(self.id(t), tri, n, s);
                 }
             }
@@ -812,6 +826,9 @@ pub(crate) trait Surface {
     /// the triangle nearest to convex `a` within `max_dist` (equal distance: the lower caller's index)
     fn separation(&self, brute: bool, a: &Placed, max_dist: f64) -> Option<(Sep, u32)> {
         let bx = a.aabb();
+        // (GJK's distance and the boxes' round differently: without a hair of slack a triangle just as near was left out, and
+        // of two equally near ones the tree and a field of heights named different ones)
+        let hair = 1e-12 * max(1.0, max(bx.min.abs().max_elem(), bx.max.abs().max_elem()));
         let mut best: Option<(Sep, u32)> = None;
         self.walk_near(brute, &bx, max_dist, |first, count, best_d| {
             let mut bd = best_d;
@@ -822,7 +839,7 @@ pub(crate) trait Surface {
                 let id = self.id(t);
                 if s.dist <= bd && best.as_ref().is_none_or(|(o, oi)| s.dist < o.dist || (s.dist == o.dist && id < *oi)) {
                     best = Some((s, id));
-                    bd = max(s.dist, 0.0);
+                    bd = max(s.dist, 0.0) + hair;
                 }
             }
             bd

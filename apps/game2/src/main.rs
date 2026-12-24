@@ -15,6 +15,7 @@
 //                                  nothing is played (src/klang/dateien.rs)
 //   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
 //                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
+//   game2 --hoehenbau OUT ..       (the terrain wave) the ground's grids from the approved points and the plan (tools/gelaende.py calls it)
 //   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
 //   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py; (L2) fertig.cell,
 //                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
@@ -98,9 +99,11 @@ mod belichtung;
 mod bewegung;
 mod mitschnitt;
 mod bild_bank;
+mod bild_belag;
 mod bild_fahrten;
 mod bild_leute;
 mod bild_munster;
+mod bild_tal;
 mod bild_krater;
 mod bild_kaserne;
 mod bild_drohnen;
@@ -220,6 +223,8 @@ mod t_daten;
 mod t_fahrten;
 mod t_schicht;
 mod t_tag;
+mod t_gelaende;
+mod t_rundgang;
 mod t_grenzen;
 mod t_hud;
 mod t_kamera;
@@ -257,7 +262,7 @@ mod t_laden;
 mod t_landstrich;
 mod t_hausbild;
 mod t_malen;
-mod t_rundgang;
+mod t_stadtrundgang;
 mod t_spectator;
 mod t_strassen;
 mod t_wege_bilder;
@@ -288,6 +293,7 @@ mod t_reparatur;
 mod t_spiel;
 mod t_spuren;
 mod t_takt;
+mod t_tal;
 mod t_tausch;
 mod t_verkehr;
 mod t_visiere;
@@ -300,6 +306,7 @@ mod t_himmel_bilder;
 mod t_werfer;
 mod texte;
 mod tiefe;
+mod hoehenbau;
 mod wegebau;
 mod welt;
 
@@ -375,11 +382,12 @@ const FENSTER: &[&str] = &["--mitschnitt", "--bilder-je", "--ort", "--landstrich
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "baeume", "spuren", "landstrich", "autos", "spectator"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "tal", "auto", "takt", "leben", "gelaende", "rundgang", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "baeume", "spuren", "landstrich", "autos", "spectator"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
     ("wege", include_str!("../tests/check_wege.uis"), &["kapitel", "fahrten"]),
+    ("gelaende", include_str!("../tests/check_gelaende.uis"), &["tal", "gelaende", "rundgang"]),
     ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
     ("land", include_str!("../tests/check_land.uis"), &["landstrich", "autos"]),
     ("landflug", include_str!("../tests/check_landflug.uis"), &["baeume", "spuren", "spectator"]),
@@ -392,7 +400,8 @@ pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("bruecken", include_str!("../tests/check_bruecken.uis"), &["schwimmbruecke"]),
 ];
 
-/// `--teil NAME` of one group alone: only that one of its pieces (with --check it names a part of all the groups, TEILE)
+/// `--teil NAME` of one group alone: only that one of its pieces.  With --check it names a part of all the groups (TEILE), and every group
+/// in it runs whole: read as the group's own piece it matched none of them, and five groups checked nothing in the suite
 pub fn nur_teil() -> Option<String> {
     arg("--teil").filter(|_| !flag("--check"))
 }
@@ -420,6 +429,9 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "menu" => t_menu::run(&mut c),
             // ((before wave 5, S31) the figure and the car across the cells' borders)
             "grenzen" => t_grenzen::run(&mut c),
+            // (terrain wave) the town's hills and what moves on them
+            "gelaende" => t_gelaende::run(&mut c),
+            "rundgang" => t_stadtrundgang::run(&mut c),
             // ((before wave 5, S33) a freshly baked cell in the running game)
             "tausch" => t_tausch::run(&mut c),
             // (wave 5)
@@ -428,6 +440,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "reparatur" => t_reparatur::run(&mut c),
             "klang" => t_klang::run(&mut c),
             "boden" => t_boden::run(&mut c),
+            // (the terrain wave) the valley round the town
+            "tal" => t_tal::run(&mut c),
             "auto" => t_auto::run(&mut c),
             // (2026-12-16) even motion on displays of 60 to 165 Hz
             "takt" => t_takt::run(&mut c),
@@ -507,6 +521,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "fluss" => t_fluss::run(&mut c),
             "schwimmbruecke" => t_schwimmbruecke::run(&mut c),
             _ => bilder::test(&mut c),
+        }
+        // (a group that checks nothing and does not say why is no success)
+        if c.checks == 0 && !c.skipped {
+            c.check(false, || format!("die Gruppe hat nichts geprüft{}", nur_teil().map(|n| format!(" (kein Teil {n})")).unwrap_or_default()));
         }
         let ms = (plat::time_us() - t0) / 1000;
         // (a group that checked nothing has not passed)
@@ -596,6 +614,10 @@ fn run() -> i32 {
     // (wave 5) pictures of the town's people, their measurement
     if let Some(dir) = arg("--leute-bilder") {
         return leute_bilder::run(&dir);
+    }
+    // (the terrain wave) the ground's grids from the points and the plan (tools/gelaende.py)
+    if let Some(datei) = arg("--hoehenbau") {
+        return hoehenbau::run(&datei);
     }
     // (wave 5) the people's ways from the plan and the baked town (tools/wege.py)
     if let Some(datei) = arg("--wegebau") {

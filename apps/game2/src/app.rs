@@ -1188,17 +1188,9 @@ impl App2 {
             if let Some((p, i)) = &self.innen {
                 welt::statisch(&mut s.sim, p, i);
             }
-            // ((before wave 5, S22) in a world of the whole town its edge, else the quarter's bounds)
+            // (the whole town's valley as far as one can go, else the quarter's bounds)
             match &self.welt {
-                Some(w) => {
-                    welt::grenzen_bei(&mut s.sim, w.grenze(&self.orte));
-                    // (and a floor where the extent has no cell, at the ground plate's height: szene.rs)
-                    if w.ganze_stadt(&self.orte) {
-                        for [x0, z0, x1, z1] in w.luecken() {
-                            welt::kiste(&mut s.sim, Vec3::new(x0, -1.3, z0), Vec3::new(x1, -0.3, z1));
-                        }
-                    }
-                }
+                Some(w) => w.raender(&mut s.sim, &self.orte),
                 None => welt::grenzen(&mut s.sim, &self.orte),
             }
         } else {
@@ -1225,13 +1217,13 @@ impl App2 {
             }
             // (part 2) the errands, the taxi rides
             if let Some(n) = s.leben.as_ref().map(|l| l.verkehr.netz.clone()) {
-                match game2_core::fahrten::Daten::eingebaut() {
+                match game2_core::fahrten::Daten::eingebaut(&self.orte.gelaende) {
                     Ok(d) => s.fahrten_an(Arc::new(d), n),
                     Err(e) => panic!("{e}"),
                 }
             }
             // (wave 5, the story) its chapters, in the town that has all its places
-            s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut().unwrap_or_else(|e| panic!("{e}"))));
+            s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut(&self.orte.gelaende).unwrap_or_else(|e| panic!("{e}"))));
         }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();

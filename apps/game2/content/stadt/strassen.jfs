@@ -25,7 +25,8 @@ model.allow(["hofmauer", "mauerkrone"], ["hofmauer", "mauerkrone"])
 model.allow("hofmauer", "sockel", 0.041)
 model.allow("hofmauer", "bauplatz *", 0.011)
 // die Krone endet bündig mit ihrer Mauer (an einer Straße, einem Durchgang): ein Ende auf der Mauer, kein Stab vor etwas
-model.exempt("mauerkrone", "free_end")
+// (und am Hang ein Stück der Mauer selbst an seiner Stufe)
+model.exempt(["hofmauer", "mauerkrone"], "free_end")
 
 /// ein Gully: ein Gitter aus Gusseisen auf der Rinne, längs der Rinne (Richtung grad in der Ebene x-z), die Mitte (x, z)
 fn gully(x, z, grad) {
@@ -40,11 +41,41 @@ fn gully(x, z, grad) {
 /// Eine Hofmauer von (x0, z0) bis (x1, z1) entlang x oder z (Bezug der Zeile, die Szene setzt sie): 24 cm stark, 2 m hoch,
 /// verputzt, oben eine Krone aus Sandstein, 2 cm breiter (die Fallrohre hinten an den Häusern laufen 22 cm neben der
 /// Grenze, ihre Schellen 15 cm); mitte: die Mauer liegt mittig auf der Linie, sonst ganz auf ihrer +z-Seite (entlang x)
-/// bzw. +x-Seite (entlang z).  Teile
-fn hofmauer(x0, z0, x1, z1, mitte = true) {
+/// bzw. +x-Seite (entlang z).  g (die Welle „Gelände"): fn(x, z), der Boden in diesem Bezug; am Hang steigt sie in Stufen, jedes Stück
+/// waagrecht, und steht 25 cm im Boden.  Teile
+fn hofmauer(x0, z0, x1, z1, mitte = true, g = nil) {
   let d = 0.12
   let a = mitte ? -d : 0.0
   let b = mitte ? d : 2 * d
+  if g != nil {
+    let quer = math.abs(z1 - z0) < 1e-9
+    let von = quer ? math.min(x0, x1) : math.min(z0, z1)
+    let bis = quer ? math.max(x0, x1) : math.max(z0, z1)
+    let bei = fn(s) { return quer ? g(s, z0) : g(x0, s) }
+    let n = int(math.max(1, math.round((bis - von) / 2.6)))
+    // je Stück: von, bis, unten, oben (die Oberkante auf 5 cm)
+    let st = []
+    for k in 0..n {
+      let p = von + (bis - von) * k / n
+      let q = von + (bis - von) * (k + 1) / n
+      let h = [bei(p), bei((p + q) / 2), bei(q)]
+      let hoch = math.max(h[0], math.max(h[1], h[2]))
+      let oben = math.ceil((hoch + 1.9) * 20 - 1e-6) / 20
+      let unten = math.min(h[0], math.min(h[1], h[2])) - 0.25
+      if len(st) > 0 && math.abs(st[len(st) - 1].oben - oben) < 0.001 {
+        st[len(st) - 1].q = q
+        st[len(st) - 1].unten = math.min(st[len(st) - 1].unten, unten)
+      } else { st.push({p: p, q: q, unten: unten, oben: oben}) }
+    }
+    let t = []
+    for s in st {
+      let mm = quer ? ht.kiste(s.p, s.unten, z0 + a, s.q, s.oben, z0 + b) : ht.kiste(x0 + a, s.unten, s.p, x0 + b, s.oben, s.q)
+      let kk = quer ? ht.kiste(s.p, s.oben, z0 + a - 0.02, s.q, s.oben + 0.08, z0 + b + 0.02) : ht.kiste(x0 + a - 0.02, s.oben, s.p, x0 + b + 0.02, s.oben + 0.08, s.q)
+      t.push(ht.teil(mm.uv(1), "putz_grau", "hofmauer"))
+      t.push(ht.teil(kk.bevel(0.01, 1).uv(1), "sandstein", "mauerkrone"))
+    }
+    return t
+  }
   let m = nil
   let k = nil
   if math.abs(z1 - z0) < 1e-9 {

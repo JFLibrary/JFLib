@@ -206,6 +206,7 @@ const DECKEL_DIAG: [f64; 2] = [0.8853, 0.9621];
 /// the tops of the chimneys in the baked near cells: every separate piece of a mesh that is as large as a chimney's cap and lies above the
 /// ground floor
 fn finden(w: &Welt) -> Result<Vec<Vec3>, String> {
+    let g = game2_core::gelaende::Gelaende::eingebaut()?;
     let mut v: Vec<Vec3> = Vec::new();
     for c in &w.nah.cells {
         let p = format!("{}/{}", w.ordner("nah"), cell_path(c.id));
@@ -221,7 +222,7 @@ fn finden(w: &Welt) -> Result<Vec<Vec3>, String> {
                 }
                 let mitte = Vec3::new(0.5 * (lo[0] + hi[0]) * i.scale[0] as f64, hi[1] * i.scale[1] as f64, 0.5 * (lo[2] + hi[2]) * i.scale[2] as f64);
                 let q = o + Vec3::from(i.pos) + rot.rotate(mitte);
-                if q.y > 4.0 && !v.iter().any(|a| (*a - q).length() < 0.3) {
+                if g.ueber(q) > 4.0 && !v.iter().any(|a| (*a - q).length() < 0.3) {
                     v.push(q);
                 }
             }

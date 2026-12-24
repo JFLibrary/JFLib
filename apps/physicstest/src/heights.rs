@@ -142,6 +142,7 @@ pub fn tests(c: &mut Ctx) {
     changed(c);
     moving(c);
     dragged(c);
+    sledges(c);
     live(c);
     border(c);
     weight(c);
@@ -427,6 +428,46 @@ fn dragged(c: &mut Ctx) {
     let mittel = wege.iter().sum::<f64>() / wege.len().max(1) as f64;
     out(&format!("  heights: a hull dragged over humps: {mittel:.1} m in 6 s in the mean of {} runs\n", wege.len()));
     c.check(mittel > 18.0, || format!("the hull dragged over humps got {mittel:.1} m in 6 s in the mean"));
+}
+
+/// (GAME2 terrain wave) no ground pushes down what lies on it: sledges from 0.6 to 7 m long slide without friction over gently
+/// rolling land (every edge flat, the bends under 5 degrees) and over humps that bend more, the field and the mesh; a contact
+/// whose normal points into the ground pushes the sledge through it
+fn sledges(c: &mut Ctx) {
+    let mut rng = Rng::new(77);
+    let (mut down, mut steps, mut worst) = (0usize, 0usize, 0.0f64);
+    let mut first = None;
+    for round in 0..c.n(60).max(6) {
+        let n = 64;
+        let (a, k) = if round % 2 == 0 { (rng.range(0.1, 0.35), rng.range(0.2, 0.45)) } else { (rng.range(0.04, 0.12), rng.range(0.9, 1.6)) };
+        let (p, q) = (rng.range(0.0, 6.0), rng.range(0.0, 6.0));
+        let h: Vec<f32> = (0..n * n).map(|i| (a * (physics::math::sincos((i % n) as f64 * k + p).0 + physics::math::sincos((i / n) as f64 * k * 0.8 + q).0)) as f32).collect();
+        let land = Land { nx: n, nz: n, s: 1.0, h };
+        let half = Vec3::new(rng.range(0.3, 0.9), rng.range(0.1, 0.3), rng.range(0.3, 3.5));
+        let gier = rng.range(0.0, 6.28);
+        for (form, ground) in [("field", land.field()), ("mesh", land.mesh())] {
+            let mut sim = Simulation::new();
+            let Ok(_) = sim.add(RigidBody::fixed(Shape::mesh(ground), Iso::IDENTITY).with_friction(0.0)) else { continue };
+            let rot = Quat::from_axis_angle(Vec3::Y, gier);
+            let (sn, cs) = physics::math::sincos(rng.range(0.0, 6.28));
+            let start = Vec3::new(32.0 - 12.0 * cs, 2.0 * a + half.y + 0.1, 32.0 - 12.0 * sn);
+            let Ok(id) = sim.add(RigidBody::dynamic(Shape::cuboid(half), Iso::new(start, rot)).with_friction(0.0).with_velocity(Vec3::new(cs, 0.0, sn) * 5.0)) else { continue };
+            for t in 0..240 {
+                sim.step(DT);
+                steps += 1;
+                for m in sim.manifolds().filter(|m| m.a == id) {
+                    let push = m.points[..m.count].iter().map(|p| p.normal_impulse).fold(0.0, f64::max);
+                    if m.normal.y > 0.1 && push > 0.0 {
+                        down += 1;
+                        worst = worst.max(push);
+                        first.get_or_insert((round, form, t, half, m.normal));
+                    }
+                }
+            }
+        }
+    }
+    out(&format!("  heights: sledges over rolling land: the ground pushed down in {down} of {steps} steps\n"));
+    c.check(down == 0, || format!("the ground pushed sledges down in {down} of {steps} steps, with up to {worst:.1} N s, the first: {first:?}"));
 }
 
 fn moving(c: &mut Ctx) {

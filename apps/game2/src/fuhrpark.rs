@@ -1003,6 +1003,11 @@ impl Lader {
     }
 }
 
+/// (the terrain wave) a model read with no coarser levels worked out: it brings its own, or a far picture takes over early
+pub fn roh_lesen(ordner: &str, gruppe: &Gruppierung) -> Result<Option<Fertig>, String> {
+    Ok(crate::welt::glb_wenn_da(ordner)?.map(|doc| Fertig { gruppen: Modell::rechnen_mit(&doc, gruppe, ordner, false), doc, ordner: String::from(ordner), bilder: SpinLock::new(Vec::new()) }))
+}
+
 /// (military round 3) room for the next models before they need it, `da` of `von` of them being up: what grows by itself doubles and holds the
 /// old and the new for a moment -- with 258 vehicles on the training area that were 6.1 GB on the card while it loaded, 3.9 GB afterwards.
 /// From a quarter on what is up says how much it will be (an eighth more stays for the ground and for play: Renderer::trim leaves that much),
@@ -1030,6 +1035,10 @@ pub fn platz(r: &mut Renderer, da: usize, von: usize) -> gpu::Result<()> {
 impl Modell {
     /// a document's parts grouped by `gruppe`, with their levels of detail
     fn rechnen(doc: &gltf::Document, gruppe: &Gruppierung, ordner: &str) -> Vec<(String, Vec<FertigTeil>)> {
+        Modell::rechnen_mit(doc, gruppe, ordner, true)
+    }
+
+    fn rechnen_mit(doc: &gltf::Document, gruppe: &Gruppierung, ordner: &str, groeber: bool) -> Vec<(String, Vec<FertigTeil>)> {
         // (the colours of the materials whose levels ask for them: a side's texels and the picture)
         let mut farben: Vec<Option<Option<(usize, Vec<u8>)>>> = vec![None; doc.materials.len()];
         let mut roh: Vec<(String, Vec<Roh>)> = Vec::new();
@@ -1128,7 +1137,7 @@ impl Modell {
                     }
                 }
                 for (anteil, fehler, unter) in STUFEN {
-                    if dreiecke < 150 || karten || fein {
+                    if dreiecke < 150 || karten || fein || !groeber {
                         break;
                     }
                     let mut o = geom::simplify::Options::new((dreiecke as f64 * anteil) as usize);

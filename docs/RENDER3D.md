@@ -68,6 +68,11 @@ for i in &imported.instances { scene.add(*i)?; }
   Array wächst durch Kopieren aller Ebenen), `Renderer::trim()` (Arrays und Pools so klein wie ihr Inhalt; wartet nach jedem auf die
   GPU, damit nie alle zugleich doppelt daliegen: der Übungsplatz von `game2` lud sonst auf 8 GB nicht mehr); `VS_IMPOSTOR_SPV`, `FS_IMPOSTOR_SPV`, `VS_IMPOSTOR_SHADOW_SPV`, `FS_IMPOSTOR_SHADOW_SPV`,
   `FS_LOOK_IMPOSTOR_SPV`, `FS_LOOK_SPLIT_IMPOSTOR_SPV`.
+- **(GAME2 Geländewelle) Farben des Landes, Wasser, Wälder**: `TerrainDesc::tints` mit `TerrainSource::tints(…)`, `PlantKind::land`,
+  `Detail::flow` ([Eigene Farben des Landes, Fließendes Wasser](#gelände-g7j)); `Renderer::add_impostor_tinted(&ImpostorBake)`,
+  `add_impostor_ready(&bake, &stufen, getönt)`, `ImpostorBake::levels(bc7) -> Option<ImpostorLevels { size, format, albedo, normal }>`
+  ([Impostoren](#impostoren-game2-welle-4b)); `Scene::set_mask_first(bool)`, `mask_first()`;
+  `Renderer::mean_color(material)` (die mittlere Farbe eines Materials in linearem Licht).
 - **(GAME2 Welle 5) Das ruhige Bild** ([Zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5),
   [Texturen unter flachem Winkel](#texturen-unter-flachem-winkel-glanz-in-der-ferne-game2-welle-5)): `Antialias::Temporal`,
   `Scene::set_temporal(&Temporal)`, `temporal()`, `set_temporal_cut()`, `temporal_stats() -> TemporalStats`, `set_subpixel`,
@@ -224,6 +229,10 @@ Eine Transformation mit negativer Determinante (eine ungerade Zahl negativer Ska
 
 - **`prepare` legt die Liste fest.** Das Material und damit die Klasse hält der Renderer, die Listen hält die Szene, und `Scene::add`, `set_material` und die anderen haben keinen Renderer in der Hand. Deshalb markieren `add`, `remove`, `set_mesh`, `set_transform` und `set_material` nur den Platz, und `prepare` vergleicht (Mesh, Seite, Klasse des Materials) mit der Liste, in der der Platz steht; wechselt etwas, kommt er in die andere Liste, und `list_of` geht über den vorhandenen Weg (`scatter` oder alles) hoch. Ändert `Renderer::set_material` die Klasse eines Materials, zählt der Renderer das mit; jede Szene sieht dann beim nächsten `prepare` alle Plätze an (selten, linear in den Plätzen) und schickt die verschobenen. `Scene::lists()` zeigt seitdem, was das letzte `prepare` festlegte (vorher galt eine neue Instanz sofort). Eine Klasse, die nach `prepare` wechselt, sperrt `record` nicht: Das Bild zeigt den Stand von `prepare`, auch das Material selbst geht erst mit dem nächsten hoch (der Test prüft beides). Verworfen: eine Tabelle der Klassen, die Szene und Renderer teilen; ohne `std` und ohne `unsafe` gibt es dafür keinen wachsenden, geteilten Speicher, und eine Instanz vorläufig in die deckende Liste zu stecken, ließe für jedes Mesh mit nur MASK-Instanzen eine leere Liste zurück.
 - **Die Zeichenbefehle liegen nach Indexbreite, Klasse und Seite.** Listen entstehen in der Reihenfolge, in der Instanzen sie brauchen; eine deckende Liste nach einer MASK-Liste zerrisse die Läufe des Multi-Draws. Deshalb liegt der Zeichenbefehl einer Liste nicht mehr an ihrem Index, sondern an `ListInfo::record`: Ändert sich der Aufbau der Listen (eine neue Liste, mehr Platz), ordnet `prepare` die Befehle und schreibt den Platz in das vierte, bisher leere Wort ihres Eintrags in `list_first`, das `cull.wgsl` ohnehin liest (kein Zugriff mehr). Die Kennung einer Liste, der Wert in `list_of`, bleibt; eine neue Liste schickt also keine Instanz neu. Voll zeichnet so je Seite, Klasse und Durchgang einen Multi-Draw (je Indexbreite einer, wie bisher), und nur Kombinationen, deren Listen Platz haben (`room`, je `prepare` neu bestimmt). Die Tiefen-Durchgänge der Schatten fassen benachbarte Läufe mit derselben Pipeline und Indexbreite zusammen; ohne Rückseiten-Culling sind beide Seiten dort gleich, meist ist es also ein Multi-Draw je Klasse, ohne `set_shadow_mask` einer für alles. Basis: weiter ein Befehl je Liste mit Platz, in der Reihenfolge der Befehle.
+- **Ausgeschnittenes in zwei Schritten** (GAME2, Geländewelle): `Scene::set_mask_first(true)` zeichnet die Listen der Klasse MASK zweimal: erst nur, was
+  sie bedecken, in den Tiefenpuffer, dann ihr Licht dort, wo sie das Nächste sind (Tiefe gleich, nicht geschrieben). Das Bild ist Bit für Bit das
+  alte. Im Wald liegt ein Dutzend Blätter hinter jedem Pixel, und jedes wurde beleuchtet; anderswo kostet es die Ecken doppelt. Nur mit
+  `look.wgsl` (Stil 1), nicht für Ansichtsmodelle (`viewmodel`). `render3dtest --test look` prüft es auf allen drei Wegen.
 - **Detailstufen**: Die Liste einer Stufe hat dieselbe Seite und Klasse wie die Ausgangsliste, denn das Material bleibt das der Instanz; `fit_lists` legt sie an und rechnet ihren Platz.
 - **Verdeckung**: Beide Phasen zeichnen beide Klassen. MASK schreibt in Phase 1 Tiefe nur, wo es nicht verwirft (ein verworfenes Fragment schreibt keine Tiefe), die Pyramide sieht also durch die Löcher: konservativ. Geprüft im Test `alpha` mit einer Wand mit Fenstern vor 1500 kleinen Würfeln (ein Drittel MASK, ein Drittel gespiegelt) über sechs Bilder einer Fahrt: mit und ohne Verdeckung 0 Pixel anders, gegen den Strahlenwerfer 0 falsch, die Wand verdeckt (1259 von 1524 im Kegel gezeichnet), Phase 2 zeichnet beide Klassen (238 deckende, 113 MASK). **Mutation**: MASK-Listen in Phase 1 mit der deckenden Pipeline (Tiefe auch in den Löchern) lässt 12 Prüfungen je Stufe fehlschlagen, darunter jeden Vergleich mit dem Strahlenwerfer, der eine MASK-Instanz sieht, und die Fahrt (0 von 6 Bildern gleich).
 - **Barrieren: keine geändert, keine neu.** Gelesen gegen die Zugriffe: `list_first` schreibt weiter nur die Kopie am Anfang des Bildes (vor der Barriere nach den Kopien), `cull` liest sein viertes Wort wie die anderen drei; die Zeichenbefehle schreibt weiter nur `cull` (jetzt an `record` statt am Index, derselbe Puffer, dieselbe Barriere davor); die neuen Pipelines lesen dieselben Bindungen wie die alten, ein Wechsel der Pipeline in einem Durchgang braucht keine Barriere. Die Validierung (mit der Heuristik für Shader-Zugriffe) zeigt 0 Fehler.
@@ -587,7 +596,22 @@ putz.detail = Some(detail);                                 // render3d::Detail:
 
 `MaterialDesc::detail: Option<Detail>`: eine zweite Albedo (linear, 0,5 ändert nichts: Grundfarbe mal 1 + `strength` (2 a − 1)) und Normale (im Tangentenraum zur Normalenkarte des Materials addiert) bei `scale` mal den UV des Materials, ausgeblendet zwischen `fade[0]` und `fade[1]` Abstand vom Auge (`smoothstep`). Ein Bit im Wort `flags` der Materialzeile (8) und eine Zeile von 32 Byte je Platz des Materials in einer eigenen Tabelle (Gruppe 2, Bindung 4: die alten Pipelines lesen sie nicht, die Zeile des Materials bleibt 80 Byte). `set_material` behält das Detail wie den Cartoon-Look.
 
+**Fließendes Wasser** (GAME2, Geländewelle): `Detail::flow` lässt die Normalenkarten entlang v wandern, die des Details um so viele UV-Einheiten
+des Materials je Sekunde der Szenenuhr (`Scene::set_time`), die eigene des Materials mit dem 0,6-fachen; die Farben bleiben stehen (0: nichts
+bewegt sich, das Bild ist das alte). Wellen, die vom Auge weg geneigt sind, spiegeln bei fließendem Wasser den Himmel statt des Bodens unter dem
+Horizont: Neben Wasser liegt Wasser. Die Uhr läuft innerhalb einer Stunde (32 Bit). Auf Stufe Basis ohne `look.wgsl` steht das Wasser.
+`render3dtest --test detail` prüft: nach der Zeit einer ganzen Kachel dasselbe Bild, nach einer halben ein anderes.
+
 **Gelände**: `TerrainDesc::triplanar` legt die Texturen der Schichten an steilen Hängen auch von der Seite auf (entlang x und z, die drei Projektionen nach der vierten Potenz der Normale gemischt, kleine Anteile weggelassen); `TerrainDesc::normals` nimmt die Normalenkarten der Schichten auf jeder Projektion (der Rahmen aus Ableitungen wie bei Meshes). Beides nur mit `look_terrain.wgsl`.
+
+**Eigene Farben des Landes** (GAME2, Geländewelle): Mit `TerrainDesc::tints` fragt `update_terrain` nach den Höhen und Gewichten auch
+`TerrainSource::tints(stufe, x0, z0, w, h, &mut [[u8; 4]])`: je Probe, womit die Farben der Schichten malgenommen werden, je Kanal in 128steln
+(128: wie sie sind, 0: schwarz, 255: fast doppelt so hell; lineares Licht; das vierte Byte ist frei). So sind Felder aus einer Textur in vielen
+Farben möglich, feuchte und trockene Stellen, der Schatten unter einem Wald. Die Farbe geht wie die Gewichte durch den Morph (Vertex-Shader,
+Bindung 15), auf allen drei Wegen; `PlantKind::land` (0 bis 1) gibt sie den Pflanzen weiter, die darauf wachsen. Speicher: 4 Byte je Probe und Stufe
+(262 KB je Stufe mit Block 62). Ohne `tints` ist die Textur ein Texel je Stufe, und das Bild ist Byte für Byte das alte.
+`render3dtest --test terrain` prüft sie gegen den Strahlenverfolger (auch nach einer Fahrt), `--test plants` Pflanzen mit 0, 0,6 und 1 gegen
+dieselben Farben ohne `tints`.
 
 ### HDR, Belichtung, Bloom, Farbkorrektur
 
@@ -982,6 +1006,10 @@ eigenen Läufen (`ListInfo`, `Run::imp`), gezeichnet mit eigenen Pipelines ohne 
   bis 92 % gemeinsame Deckung und Licht und Schatten auf derselben Seite; der Schatten auf dem Boden 97 % der Fläche des
   Objekts; das Überblenden vom Objekt in sein Impostor; der Weg mit Himmelslicht, weichen Schatten, HDR und Verdeckung; zweimal
   gebacken dieselben Bytes; die Konventionen gegen Formeln des Tests; was `add_impostor` verweigert.
+- **Getönt** (GAME2, Geländewelle): `add_impostor_tinted` nimmt die Farben der Bilder mit der Grundfarbe des Materials der Instanz mal
+  (`add_impostor` lässt sie, wie sie gebacken sind). So hat eine Krone nah und fern dieselben Grüntöne, mit einem Paar Atlanten für alle.
+- **Vorgerechnet** (GAME2, Geländewelle): Das Teure an `add_impostor` ist das Verpacken der Atlanten in BC7. `ImpostorBake::levels(bc7)`
+  rechnet die Stufen ohne Renderer, also auf jedem Thread, `add_impostor_ready` lädt sie nur noch hoch. Das Bild ist dasselbe (geprüft).
 - **Ein Objekt aus Teilen** (ein Baum: Stamm, Äste, Laub, Blätter je ein Mesh): Das Impostor ist die letzte Stufe eines
   Teils (der Krone), die anderen Teile enden dort in keiner Stufe. Die Größe, nach der render3d eine Stufe wählt, ist die der
   Kugel, die alle Stufen eines Meshes umfasst (`Renderer::cull_sphere`); die Kugel der Krone umfasst ihr Impostor und ist
@@ -1153,7 +1181,7 @@ scene.update_plant_mask([x, z], [w, h], &neue)?;                     // gegraben
 - **Niedergefahren**: Der zweite Wert der Maske legt sie hin. Nah fragt jede Ecke die Maske selbst: eine Spur von einem halben Meter geht durch ein
   Polster von zwei Metern, dunkler und flach.
 - **Licht**: weiche Blätter (Licht kommt auch von hinten durch, `through`), unten dunkler (`foot`), die Normalen zum Boden hin gedreht (`soft`), und mit der
-  Entfernung immer mehr die mittlere Farbe des Bodens unter ihnen (`ground`; die Mittel kommen aus der letzten Stufe der Texturen, dunkler um das, was die Normalenkarte des Bodens nimmt: ihr Mittel ist kürzer als 1, weil seine Flächen vom Licht weg kippen; ohne das standen die letzten Polster als helle Striche auf dem Boden). Die Sonne kommt aus
+  Entfernung immer mehr die mittlere Farbe des Bodens unter ihnen, mit der eigenen Farbe des Landes dort (`ground`; die Mittel kommen aus der letzten Stufe der Texturen, dunkler um das, was die Normalenkarte des Bodens nimmt: ihr Mittel ist kürzer als 1, weil seine Flächen vom Licht weg kippen; ohne das standen die letzten Polster als helle Striche auf dem Boden). Die Sonne kommt aus
   einer Abfrage der Kaskade je Ecke, jenseits davon aus den [fernen Schatten](#ferne-schatten-game2-engine-welle-1) (einmal je Pflanze), ebenso der Schatten der Wolken.
 - **Ihre Schatten** fallen nur in die ersten zwei Kaskaden und nur von Teilen ohne Löcher (`shadow`: welche Stufe wirft): auf der Heide 1,4 ms mit allen,
   0,25 ms so.

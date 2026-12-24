@@ -19,16 +19,19 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
 use anim::{Pose, Rig, Transform as Lage};
+use game2_core::gelaende::Gelaende;
 use game2_core::gesten::{Geste, Gesten};
 use game2_core::passanten::{Art, Haltung, Passant, Tun, ARTEN, TUER_TAKTE};
 use game2_core::spiel::Spiel;
 use game2_core::wege::Zielart;
 use game_render3d::{joint_palette, skin_bones};
 use gpu::GpuError;
+use physics::math::sincos;
 use physics::{Quat, Vec3};
 use render3d::{Instance, InstanceId, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Sampling, Scene, SkinData, TextureData, TextureRef, Transform};
 
@@ -147,6 +150,8 @@ pub struct Stand {
     pub leute: Vec<Eins>,
     auge: Vec3,
     blick: Vec3,
+    /// the ground their feet follow (None: a level floor)
+    pub gelaende: Option<Arc<Gelaende>>,
 }
 
 fn glatt(x: f64) -> f64 {
@@ -165,7 +170,7 @@ fn wahl(aussehen: u32, wofuer: u32) -> u32 {
 impl Stand {
     /// these people (pictures), seen from `auge` along `blick`
     pub fn neu(leute: Vec<Eins>, auge: Vec3, blick: Vec3) -> Stand {
-        Stand { leute, auge, blick }
+        Stand { leute, auge, blick, gelaende: None }
     }
 
     /// seen from somewhere else than the game's camera
@@ -179,7 +184,7 @@ impl Stand {
 
     /// ... seen from there, those round that place (spectator.rs: the pause menu's camera is not where the player is)
     pub fn um(s: &Spiel, v: &game::View, fokus: Vec3) -> Stand {
-        let mut st = Stand { leute: Vec::new(), auge: v.eye, blick: v.forward };
+        let mut st = Stand { leute: Vec::new(), auge: v.eye, blick: v.forward, gelaende: s.karte.is_none().then(|| s.orte.gelaende.clone()) };
         let Some(l) = &s.leben else { return st };
         let p = &l.passanten;
         let takt = s.takt as f64;
@@ -240,6 +245,26 @@ impl Stand {
     }
 }
 
+/// how the ground under somebody's feet rises (metres a metre along x, along z), half a step before and behind, a foot to both sides
+pub(crate) fn neigung(g: &Gelaende, o: Vec3, gier: f64) -> Vec3 {
+    let (s, c) = sincos(gier);
+    let h = |v: f64, r: f64| g.hoehe(o.x - s * v + c * r, o.z - c * v - s * r);
+    let (v, r) = ((h(0.35, 0.0) - h(-0.35, 0.0)) / 0.7, (h(0.0, 0.15) - h(0.0, -0.15)) / 0.3);
+    Vec3::new(c * r - s * v, 0.0, -s * r - c * v)
+}
+
+/// the posed joints with every point as much higher as the ground is under it: the feet stand on a slope, the body stays upright.
+/// `u`, `n`: up and the ground's rise in the model's frame
+fn an_den_hang(p: &mut [[f32; 12]], u: Vec3, n: Vec3) {
+    let (u, n) = (u.to_array().map(|v| v as f32), n.to_array().map(|v| v as f32));
+    for m in p {
+        let h: [f32; 4] = core::array::from_fn(|k| n[0] * m[k] + n[1] * m[4 + k] + n[2] * m[8 + k]);
+        for (i, v) in m.iter_mut().enumerate() {
+            *v += u[i / 4] * h[i % 4];
+        }
+    }
+}
+
 /// what a person shows at a tick
 fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64, figur: Option<Vec3>) -> Eins {
     let z = &p.netz.ziele[m.ziel as usize];
@@ -276,10 +301,20 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
             // up the steps into the door, or out of it
             let k = 1.0 - sicht;
             ort = z.ort.lerp(z.tuer, k);
-            // (the steps begin half a metre before the door)
+            // (along the ground, then step by step up to the sill as it is baked: the last one begins 0.6 m before the door, a house on
+            // a slope has more of them, STUFE high at most and AUFTRITT deep, content/stilprobe/haus_teile.jfs)
+            const STUFE: f64 = 0.18;
+            const AUFTRITT: f64 = 0.30;
             let d = z.ort - z.tuer;
             let weit = physics::math::sqrt(d.x * d.x + d.z * d.z).max(0.01);
-            ort.y = z.ort.y + (z.tuer.y - z.ort.y) * glatt((weit * k - (weit - 0.6)) / 0.35);
+            let hinauf = z.tuer.y - p.netz.auf(z.tuer.x, z.tuer.z, z.hoch).y;
+            let stufen = (-anim::floor(1e-6 - hinauf / STUFE)).clamp(1.0, 6.0);
+            // (they fit in between the place and the door)
+            let auftritt = AUFTRITT.min((weit - 0.6).max(0.0) / (stufen - 1.0).max(1.0));
+            ort = p.netz.auf(ort.x, ort.z, z.hoch);
+            for i in 0..stufen as u32 {
+                ort.y += hinauf / stufen * glatt((0.6 + auftritt * i as f64 - weit * (1.0 - k)) / 0.28);
+            }
             gier = if matches!(m.tun, Tun::Hinein { .. }) { z.gier } else { game::camera::wrap_angle(z.gier + core::f64::consts::PI) };
             tempo = weit / (TUER_TAKTE as f64 / 60.0);
             weg += weit * if matches!(m.tun, Tun::Hinein { .. }) { k } else { sicht };
@@ -287,7 +322,8 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
         Tun::Steht { haltung: Haltung::Sitzt, bis } => {
             // down onto the bench within a second, up again at the end
             sitzt = glatt(((takt - m.seit as f64) / 60.0).min((bis as f64 - takt) / 50.0));
-            let sitz = Vec3::new(z.tuer.x, z.ort.y, z.tuer.z);
+            // (the bench stands level on its own place)
+            let sitz = p.netz.auf(z.tuer.x, z.tuer.z, z.hoch);
             ort = m.ort.lerp(sitz, sitzt);
         }
         Tun::Steht { haltung: Haltung::Redet, .. } => {
@@ -629,6 +665,7 @@ impl Teile {
             let q = Quat::from_axis_angle(Vec3::Y, e.gier + core::f64::consts::PI).mul(m.rig.base.rot);
             let o = e.ort + Vec3::new(0.0, p.hoch * gross as f64, 0.0);
             let lage = Transform { pos: o.to_array(), rot: [q.x as f32, q.y as f32, q.z as f32, q.w as f32], scale: [gross; 3] };
+            let hang = st.gelaende.as_ref().filter(|_| neu).map(|g| neigung(g, e.ort, e.gier) * (1.0 - e.geste.sitzt)).filter(|n| n.length_sq() > 1e-6);
             for ((t, id), an) in m.stufen[stufe].iter().zip(&p.inst).zip(&p.an) {
                 if !an {
                     continue;
@@ -637,6 +674,9 @@ impl Teile {
                 if neu {
                     self.palette.resize(t.bones.len(), [0.0; 12]);
                     joint_palette(&self.modell, &t.bones, &t.inverse, &mut self.palette);
+                    if let Some(n) = hang {
+                        an_den_hang(&mut self.palette, q.conjugate().rotate(Vec3::Y), q.conjugate().rotate(n));
+                    }
                     s.set_joints(*id, &self.palette)?;
                 }
             }

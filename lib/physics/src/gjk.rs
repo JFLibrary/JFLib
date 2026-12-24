@@ -113,7 +113,15 @@ impl Simplex {
         if d3 >= 0.0 && d4 <= d3 {
             return self.keep1(1);
         }
-        let vc = d1 * d4 - d3 * d2;
+        // The triple products va = n . (b x c), vb = n . (c x a), vc = n . (a x b) with n = ab x ac, from the
+        // cross products.  Ericson gets them from the dot products above by Lagrange's identity (vc = d1 d4 -
+        // d3 d2), which cancels products of the size |ab| |ac| |a|^2: the weights then err by about
+        // eps |a|^2 |ab| |ac| / |n|^2, the cross products by eps |a|^2 / |n|, smaller by the sine of the
+        // triangle's angle.  A long thin triangle far from the origin is what GJK meets on a face of a large
+        // shape (a box of a few hundred metres and the width of a small one): there the identity erred by
+        // centimetres and GJK stopped beside the closest point, or found an overlap that was none.
+        let n = ab.cross(ac);
+        let vc = n.dot(a.cross(b));
         if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
             let den = d1 - d3;
             return self.keep2(0, 1, if den > 0.0 { d1 / den } else { 0.0 });
@@ -123,25 +131,28 @@ impl Simplex {
         if d6 >= 0.0 && d5 <= d6 {
             return self.keep1(2);
         }
-        let vb = d5 * d2 - d1 * d6;
+        let vb = n.dot(c.cross(a));
         if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
             let den = d2 - d6;
             return self.keep2(0, 2, if den > 0.0 { d2 / den } else { 0.0 });
         }
-        let va = d3 * d6 - d5 * d4;
+        let va = n.dot(b.cross(c));
         if va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0 {
             let den = (d4 - d3) + (d5 - d6);
             return self.keep2(1, 2, if den > 0.0 { (d4 - d3) / den } else { 0.0 });
         }
-        let sum = va + vb + vc;
-        if !(sum > 0.0) || !sum.is_finite() {
+        // va + vb + vc = n . n
+        let nn = n.dot(n);
+        if !(nn > 0.0) || !nn.is_finite() {
             // a degenerate triangle: the best of its edges
             return self.best_edge();
         }
-        let v = vb / sum;
-        let w = vc / sum;
+        let v = vb / nn;
+        let w = vc / nn;
         self.bary = [1.0 - v - w, v, w, 0.0];
-        a + ab * v + ac * w
+        // the origin projected onto the plane, off by about eps |a|; the corners summed with the weights
+        // would add the error of the weights times the length of the triangle
+        n * (n.dot(a) / nn)
     }
 
     fn best_edge(&mut self) -> Vec3 {
@@ -235,23 +246,44 @@ pub(crate) fn distance(a: &Placed, b: &Placed) -> Gjk {
     let mut v = s.closest();
     let mut vv = v.dot(v);
     let mut overlap = vv <= TOUCH * TOUCH;
+    // a support point showed a plane between the origin and D, more than TOUCH from the origin
+    let mut apart = false;
     let mut iter = 0;
     while !overlap && iter < MAX_ITERS {
         iter += 1;
         let w = support(a, b, -v);
-        if vv - v.dot(w.w) <= REL * vv || s.contains(w.w) {
+        let vw = v.dot(w.w);
+        if vv - vw <= REL * vv || s.contains(w.w) {
             break;
+        }
+        // w is the point of D least far along v, so all of D lies at least vw / |v| beyond the origin: the
+        // cores do not overlap.  The test above wants vv - vw within 1e-12 of vv, but v is off by rounding
+        // of the size of D's points (eps |w|), so vw carries about eps |w|^2: below a gap of about
+        // |w| sqrt(eps / 1e-12) (1.5 cm between shapes of a metre, metres between boxes of a few hundred) it
+        // cannot pass, GJK goes on adding points of the face it is on, and a fourth point in that face's
+        // plane makes a flat tetrahedron that may hold the origin by rounding alone.  After such a plane
+        // that, or a v next to zero, is no overlap: the previous simplex is as close as it gets.
+        if vw > 0.0 && vw * vw > TOUCH * TOUCH * vv {
+            apart = true;
         }
         let prev = (s, v, vv);
         s.push(w);
         let nv = s.closest();
         if s.n == 4 {
+            if apart {
+                (s, v, vv) = prev;
+                break;
+            }
             overlap = true;
             v = Vec3::ZERO;
             break;
         }
         let nvv = nv.dot(nv);
         if nvv <= TOUCH * TOUCH {
+            if apart {
+                (s, v, vv) = prev;
+                break;
+            }
             overlap = true;
             v = nv;
             break;

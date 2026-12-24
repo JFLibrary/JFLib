@@ -1,6 +1,7 @@
 # Die ganze Welt (Spiel 2, vor Welle 5, S22) backt die Stadt Zelle für Zelle mit ihren Modulen: zelle.jfs und umgebung.jfs
 # rufen ../stadt/stadt_bau.jfs auf wie stadt.jfs; die Stadt baut auf den Bauteilen der Stilprobe und ihre Bäume aus den
-# Pflanzen.
+# Pflanzen, die Orte im Schloss aus ../spiel (schloss_orte.jfs).
 ../stadt
 ../stilprobe
 ../pflanzen
+../spiel

@@ -16,6 +16,8 @@ mod plan;
 mod plan_pictures;
 // (GAME2 wave 4b) simplify: levels of detail
 mod simplify;
+// (GAME2, the terrain wave) drape: flat models laid on a heightfield
+mod drape;
 
 type Pt = [f64; 2];
 

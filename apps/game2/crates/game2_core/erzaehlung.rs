@@ -14,6 +14,7 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game::cutscene::Timeline;
@@ -21,6 +22,7 @@ use game::story::{Cond, Effects, Known, Problem, Refs, Story};
 use physics::Vec3;
 
 use crate::daten::{Daten, Wert};
+use crate::gelaende::Gelaende;
 use crate::orte::{gier_von, Ort};
 use crate::passanten::{Art, Haltung};
 use crate::zug::Gleis;
@@ -202,8 +204,8 @@ fn liste<'a>(d: &'a Daten, n: &str) -> Result<&'a [Wert], String> {
 
 impl Erzaehlung {
     /// the built-in files
-    pub fn eingebaut() -> Result<Erzaehlung, String> {
-        let mut e = Erzaehlung::lesen(ORTE_JFS).map_err(|e| format!("kapitel_orte.jfs: {e}"))?;
+    pub fn eingebaut(gelaende: &Arc<Gelaende>) -> Result<Erzaehlung, String> {
+        let mut e = Erzaehlung::lesen(ORTE_JFS, gelaende).map_err(|e| format!("kapitel_orte.jfs: {e}"))?;
         let z = Daten::lesen(ZEICHEN_JFS).map_err(|e| format!("zeichen.jfs: {e}"))?;
         for w in liste(&z, "zeichen")? {
             e.zeichen.push(Zeichen { kunde: text(w, "kunde", "zeichen")?, teil: text(w, "teil", "zeichen")?, tag: text(w, "tag", "zeichen")?, notiz: text(w, "notiz", "zeichen")? });
@@ -220,9 +222,11 @@ impl Erzaehlung {
         Ok(e)
     }
 
-    /// kapitel_orte.jfs and the timelines it names
-    pub fn lesen(src: &str) -> Result<Erzaehlung, String> {
+    /// kapitel_orte.jfs and the timelines it names (the file gives heights over the flat plan, here every place lies on the ground;
+    /// a timeline of the town's own coordinates stays as it is: kapitel.rs lifts its points as it shows them)
+    pub fn lesen(src: &str, gelaende: &Arc<Gelaende>) -> Result<Erzaehlung, String> {
         let d = Daten::lesen(src)?;
+        let ort = |w: &Wert, wo: &str| ort(w, wo).map(|o| Ort { ort: gelaende.welt(o.ort), ..o });
         let mut orte = Vec::new();
         for (n, w) in d.get("orte").and_then(|v| v.felder()).ok_or("orte fehlt")? {
             orte.push((n.clone(), if *w == Wert::Nil { None } else { Some(ort(w, n)?) }));
@@ -288,7 +292,7 @@ impl Erzaehlung {
             let (a, n) = art(q, "besuch")?;
             gaeste.push((text(q, "kunde", "besuch")?, a, n));
         }
-        let gleis = Gleis::lesen(&d)?;
+        let gleis = Gleis::lesen(&d, gelaende)?;
         Ok(Erzaehlung { orte, leute, dinge, ausloeser, filme, zeichen: Vec::new(), seiten: Vec::new(), notizen, besuch: Besuch { wege, leute: gaeste }, gleis })
     }
 

@@ -17,7 +17,7 @@ use alloc::vec::Vec;
 
 use crate::geodatei::Geo;
 use crate::strahl::{Baum, Dreieck, P, add, eins, kreuz, laenge, mal, punkt, richtungen, sub};
-use crate::umgebung::auf_allen_kernen;
+use crate::kerne::auf_allen_kernen;
 
 /// a face is seen when a ray from it comes this far (metres)
 const WEIT: f32 = 1.2;

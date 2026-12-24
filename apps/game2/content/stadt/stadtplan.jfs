@@ -24,6 +24,17 @@ let lage = bz.lage
 let welt = bz.welt
 let versetzt = bz.versetzt
 
+/// die Zelle von Gut Lindenhof (die Welle „Gelände"): außerhalb der Stadt, ohne Boden im Plan; den Boden um das Gut zeichnet das Spiel mit
+/// dem Tal
+let GUT = {i0: -7, k0: -6, i1: -7, k1: -6}
+/// alle Blöcke, die gebaut und gebacken werden: die Stadt (citymap.jfs: town.cells), ihre Weiler (town.hamlets), das Gut
+fn bloecke() {
+  let out = [plan.town.cells]
+  for h in plan.town.hamlets { out.push(h) }
+  out.push(GUT)
+  return out
+}
+
 // die Wege und Plätze nach ihrer Nummer
 let _wege = {}
 for w in plan.streets { _wege["${w.id}"] = w }

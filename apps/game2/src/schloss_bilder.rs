@@ -1,9 +1,9 @@
-// schloss_bilder -- (wave 5 part 2) game2 --schloss-bilder DIR --welt build/game2-schloss: castle Hohenkalm from fixed places as the game
+// schloss_bilder -- (wave 5 part 2) game2 --schloss-bilder DIR --welt build/game2-stadt: castle Hohenkalm from fixed places as the game
 // draws it, morning and evening, offscreen, 1920 x 1080 (--res WxH); --nur NAME[,NAME] only some, --zeiten morgen|mittag|abend one of
 // them.  --eye X,Y,Z --ziel X,Y,Z [--name NAME]: one place of one's own, in the castle's frame (y = 0 the inner court).  The world
-// is the castle's own (tools/schloss_welt.py) or one with the town around it ("markt" and "bruecke" are only worth a look in that).
+// is the whole town, the castle and the estate stand in its cells.
 // --stand auf (as it is after the uncle was found: the gate and the hidden door open, the clock stands, the cloth lies), zu (all is
-// shut), fest (the clock goes, the cloth is off).  --messen: what the GPU needs at each place (the median of 240 frames).  --gut: Gut Lindenhof instead (--welt build/game2-gut), in its frame.
+// shut), fest (the clock goes, the cloth is off).  --messen: what the GPU needs at each place (the median of 240 frames).  --gut: Gut Lindenhof instead, in its frame.
 
 use alloc::format;
 use alloc::string::String;
@@ -70,7 +70,7 @@ fn punkt(name: &str) -> Option<[f64; 3]> {
 
 fn laufen(dir: &str) -> Result<(), String> {
     let (w, h) = aufloesung();
-    let d = crate::welt::ordner().ok_or("keine gebackene Welt (--welt build/game2-schloss: tools/schloss_welt.py)")?;
+    let d = crate::welt::ordner().ok_or("keine gebackene Welt (--welt build/game2-stadt)")?;
     let welt = Arc::new(Welt::laden(&d)?);
     let orte = Arc::new(game2_core::orte::Orte::eingebaut()?);
     let mut sz = Szene::neu(Some(welt), orte, None)?;

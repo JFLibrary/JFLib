@@ -81,8 +81,12 @@ fn draussen(m: &game2_core::passanten::Passant) -> bool {
 /// the market's middle (beside the fountain)
 pub const MARKT: Vec3 = Vec3::new(-252.0, 0.0, -16.0);
 
+fn netz_eingebaut() -> Result<Netz, String> {
+    Netz::eingebaut(&Arc::new(game2_core::gelaende::Gelaende::eingebaut()?))
+}
+
 pub fn run(c: &mut Ctx) {
-    let netz = match Netz::eingebaut() {
+    let netz = match netz_eingebaut() {
         Ok(n) => Arc::new(n),
         Err(e) => {
             c.check(false, || e);
@@ -102,7 +106,7 @@ pub fn run(c: &mut Ctx) {
 
 /// --sums: a minute of the market in the morning and in the evening with its people, two cars through it
 pub fn sums() -> Result<(u64, u64), String> {
-    let netz = Arc::new(Netz::eingebaut()?);
+    let netz = Arc::new(netz_eingebaut()?);
     let mut s = Summe::default();
     for phase in [Phase::Morgen, Phase::Abend] {
         let mut b = Bude::neu(&netz, ZAHL, MARKT, phase);
@@ -145,7 +149,9 @@ fn wege(c: &mut Ctx, n: &Netz) {
         c.check(p.ort == n.knoten[k.a as usize].ort && q.ort == n.knoten[k.b as usize].ort, || format!("Weg {i} beginnt oder endet nicht an seinen Knoten"));
         for w in k.von as usize..k.bis as usize - 1 {
             let (a, b) = (&n.punkte[w], &n.punkte[w + 1]);
-            let eben = (a.ort.y - b.ort.y).abs() < 0.035 || k.art == Wegart::Bruecke;
+            // (or slants down over a step's length: the verge of the country road)
+            let d = b.ort - a.ort;
+            let eben = d.y.abs() < (0.2 * sqrt(d.x * d.x + d.z * d.z)).max(0.035) || k.art == Wegart::Bruecke;
             c.check(eben || a.marken & STUFE != 0, || format!("Weg {i}, Punkt {w}: {:.2} auf {:.2} ohne Bordstein bei {:.1} {:.1}", a.ort.y, b.ort.y, a.ort.x, a.ort.z));
             if a.marken & AUF_FAHRBAHN != 0 {
                 c.check(k.art == Wegart::Uebergang || n.strecke[w + 1] - n.strecke[w] < 1.5, || format!("Weg {i} ({:?}) auf der Fahrbahn bei {:.1} {:.1}", k.art, a.ort.x, a.ort.z));
@@ -321,7 +327,8 @@ fn kollision(c: &mut Ctx, n: &Netz) {
                     if l.frei > 0.05 {
                         for r in 0..8 {
                             let (a, b) = sincos(core::f64::consts::FRAC_PI_4 * r as f64);
-                            frei(c, l.ort + Vec3::new(a * l.frei, 0.0, b * l.frei), &|| format!("Weg {i}, {q:.1} m, {:.2} m daneben", l.frei));
+                            // (beside the way the ground may rise with the hill)
+                            frei(c, n.auf(l.ort.x + a * l.frei, l.ort.z + b * l.frei, l.hoch), &|| format!("Weg {i}, {q:.1} m, {:.2} m daneben", l.frei));
                         }
                     }
                 }
@@ -381,7 +388,8 @@ fn pruefen(c: &mut Ctx, b: &Bude, wann: &str) -> f64 {
         c.check(b.p.luft(m) > -0.12, || format!("{wann}: {i} ist {:.2} m neben seinem Weg, bei {:.1} {:.1} ({:?})", -b.p.luft(m), p.x, p.z, m.tun));
     }
     for (i, m) in b.p.leute.iter().enumerate() {
-        c.check(m.ort.is_finite() && m.ort.y > -0.2 && m.ort.y < 0.7, || format!("{wann}: {i} bei {:?}", m.ort));
+        let y = b.p.netz.gelaende.as_ref().map_or(m.ort.y, |g| g.ueber(m.ort));
+        c.check(m.ort.is_finite() && y > -0.2 && y < 0.7, || format!("{wann}: {i} bei {:?}", m.ort));
     }
     eng
 }
@@ -550,6 +558,8 @@ fn tempo(c: &mut Ctx, netz: &Arc<Netz>) {
         r
     };
     let mut vorher: Vec<Option<(f64, Vec3, u16, usize)>> = vec![None; b.p.leute.len()];
+    // (near the focus: how long each has not got on in all, where and why the last time)
+    let mut fest: Vec<(u32, String)> = vec![(0, String::new()); b.p.leute.len()];
     for t in 0..takte {
         b.tick(&[]);
         for (i, m) in b.p.leute.iter().enumerate() {
@@ -566,6 +576,12 @@ fn tempo(c: &mut Ctx, netz: &Arc<Netz>) {
                         *s += v;
                     }
                     still[k] += (grund < 0.25 * schritt) as u64;
+                    if k == 0 && grund < 0.25 * schritt {
+                        fest[i].0 += 1;
+                        if fest[i].0 % 120 == 60 {
+                            fest[i].1 = format!("{i} bei ({:.1}, {:.1}): {}", m.ort.x, m.ort.z, b.p.steht_weil(i, &[]));
+                        }
+                    }
                     sprung[k] = sprung[k].max(grund / schritt);
                 }
             }
@@ -580,6 +596,10 @@ fn tempo(c: &mut Ctx, netz: &Arc<Netz>) {
         })
         .collect();
     c.note(&format!("Tempo der Gehenden gegen ihr eigenes, {} s am Markt: {}", takte / 60, zeilen.join("; ")));
+    fest.sort_by_key(|f| core::cmp::Reverse(f.0));
+    // (between the stalls they squeeze past each other or turn back after some seconds; nobody leans against a stall for a minute)
+    c.check(fest[0].0 < 30 * 60, || format!("jemand kommt am Markt {:.0} s nicht weiter: {}", fest[0].0 as f64 * DT, fest[0].1));
+    c.note(&format!("am Markt kommen am längsten nicht weiter: {}", fest.iter().take(4).map(|f| format!("{:.0} s {}", f.0 as f64 * DT, f.1)).collect::<Vec<_>>().join("; ")));
     // (as fast over the ground at every distance as near the focus; far away nobody stands still between its steps, nobody leaps)
     let grund = |k: usize| summe[k][1] / summe[k][2].max(1e-9);
     for k in 1..4 {
@@ -609,9 +629,11 @@ impl Laeufer {
     }
 }
 
-/// a flat floor at a height
-fn boden(b: &mut Bude, y: f64) {
-    let _ = b.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(600.0, 0.5, 600.0)), Iso::at(Vec3::new(MARKT.x, y - 0.5, MARKT.z))).with_layers(EBENE_WELT, u32::MAX));
+/// the ground everywhere, `flach` over the flat plan
+fn boden(b: &mut Bude, flach: f64) {
+    if let Some(g) = b.p.netz.gelaende.clone() {
+        game2_core::welt::gelaende_boden(&mut b.sim, &g, flach);
+    }
 }
 
 fn spieler(c: &mut Ctx, netz: &Arc<Netz>) {
@@ -669,7 +691,7 @@ fn spieler(c: &mut Ctx, netz: &Arc<Netz>) {
     for art in ["Platz", "Gehweg", "Tür"] {
         let mitte = match art {
             "Platz" => Some(Vec3::new(MARKT.x, -0.15, MARKT.z)),
-            "Gehweg" => netz.kanten.iter().find(|k| k.art == Wegart::Gehweg && k.laenge > 5.0 && netz.punkte[k.von as usize].frei > 0.2 && netz.punkte[k.von as usize].frei < 0.6).map(|k| netz.punkte[k.von as usize].ort),
+            "Gehweg" => netz.kanten.iter().find(|k| k.art == Wegart::Gehweg && k.laenge > 5.0 && netz.punkte[k.von as usize].frei > 0.2 && netz.punkte[k.von as usize].frei < 0.6).map(|k| netz.punkte[k.von as usize].ort).map(|p| netz.auf(p.x, p.z, p.y)),
             _ => netz.ziele.iter().find(|z| z.art == Zielart::Ladentuer && (z.ort - MARKT).length() < 80.0).map(|z| z.ort),
         };
         let Some(mitte) = mitte else {
@@ -678,7 +700,7 @@ fn spieler(c: &mut Ctx, netz: &Arc<Netz>) {
         };
         for r in 0..8 {
             let mut b = Bude::neu(netz, 8, mitte, Phase::Morgen);
-            boden(&mut b, mitte.y);
+            boden(&mut b, netz.gelaende.as_ref().map_or(0.0, |g| g.ueber(mitte)));
             let (k, s) = naechster_weg(netz, mitte);
             for (i, m) in b.p.leute.iter_mut().enumerate() {
                 let (a, q) = sincos(core::f64::consts::FRAC_PI_4 * (i as f64 + 0.5));
@@ -792,7 +814,7 @@ fn wagen(c: &mut Ctx, netz: &Arc<Netz>) {
             let mut s = -12.0;
             while s < l {
                 s += tempo * DT;
-                let h = Hindernis { art: if halb[1] > 3.0 { Art::Bahn } else { Art::Verkehr }, nr: 0, ort: von + e * s, gier, halb, tempo: e * tempo };
+                let h = Hindernis { art: if halb[1] > 3.0 { Art::Bahn } else { Art::Verkehr }, nr: 0, ort: b.p.netz.gelaende.as_ref().map_or(von + e * s, |g| g.welt(von + e * s)), gier, halb, tempo: e * tempo };
                 b.tick(&[h]);
                 // (it appears out of nothing: who stood there has a moment)
                 if s < -6.0 {

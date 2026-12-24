@@ -872,7 +872,7 @@ struct ImpOut {
     // the quad's point and the impostor's centre, relative to the origin
     @location(0) world: vec3f,
     @location(1) @interpolate(flat) centre: vec3f,
-    // its radius in the world, the frames a side
+    // its radius in the world, the frames a side (less than 0: its colours times its material's, Renderer::add_impostor_tinted)
     @location(2) @interpolate(flat) radius_frames: vec2f,
     @location(3) @interpolate(flat) slot: u32,
     @location(4) @interpolate(flat) words: vec2u,
@@ -931,7 +931,8 @@ fn impostor_vertex(vi: u32, ii: u32, eye_or_sun: bool) -> ImpOut {
     let sx = select(-1.0, 1.0, (k & 1u) != 0u);
     let sy = select(-1.0, 1.0, (k & 2u) != 0u);
     // (as broad as what it shows, as high as a post of that breadth is from there)
-    var broad = fract(v.normal_v.y) * 2.0;
+    let frames = abs(v.normal_v.y);
+    var broad = fract(frames) * 2.0;
     if broad <= 0.0 {
         broad = 1.0;
     }
@@ -954,7 +955,7 @@ fn impostor_vertex(vi: u32, ii: u32, eye_or_sun: bool) -> ImpOut {
     }
     out.world = p;
     out.centre = cw;
-    out.radius_frames = vec2f(r, floor(v.normal_v.y));
+    out.radius_frames = vec2f(r, select(floor(frames), -floor(frames), v.normal_v.y < 0.0));
     out.slot = slot;
     out.words = vec2u(bitcast<u32>(v.normal_v.z), bitcast<u32>(v.normal_v.w));
     out.material = inst.material;
@@ -1009,7 +1010,7 @@ fn impostor_sample(f: ImpOut, q: vec3f, dqx: vec3f, dqy: vec3f, sun: bool, norma
     if f.radius_frames.y >= DEEP {
         return impostor_deep(f, q, dqx, dqy, dobj, dw, sun, normals);
     }
-    let n = max(f.radius_frames.y, 2.0);
+    let n = max(abs(f.radius_frames.y), 2.0);
     let g = (hemi_oct(dobj) * 0.5 + 0.5) * (n - 1.0);
     let g0 = clamp(floor(g), vec2f(0.0), vec2f(n - 2.0));
     let w = clamp(g - g0, vec2f(0.0), vec2f(1.0));
@@ -1110,11 +1111,15 @@ fn impostor_material(mi: u32) -> Material {
     return m;
 }
 
-// (GAME2, the region's woods) a material of leaves tints the impostor its instance has become with its base colour
-fn impostor_tint(mi: u32) -> vec3f {
-    if (materials[mi].flags & LEAVES) != 0u {
-        if (materials[mi].leaves & 65536u) != 0u {
-            return materials[mi].base_color.xyz;
+// what an impostor's colours are multiplied by: 1, or its instance's material's base colour, where the impostor is a tinted one (GAME2, the terrain
+// wave: Renderer::add_impostor_tinted, its frames less than 0) or the material one of leaves that says so (GAME2, the region's woods)
+fn impostor_tint(f: ImpOut) -> vec3f {
+    if f.radius_frames.y < 0.0 {
+        return materials[f.material].base_color.xyz;
+    }
+    if (materials[f.material].flags & LEAVES) != 0u {
+        if (materials[f.material].leaves & 65536u) != 0u {
+            return materials[f.material].base_color.xyz;
         }
     }
     return vec3f(1.0);
@@ -1132,7 +1137,7 @@ fn fs_impostor(f: ImpOut) -> @location(0) vec4f {
         discard;
     }
     let m = impostor_material(f.material);
-    return shade(m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false);
+    return shade(m, vec4f(i.albedo.xyz * impostor_tint(f), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false);
 }
 
 // the cascades: the coverage of the frames around the sun

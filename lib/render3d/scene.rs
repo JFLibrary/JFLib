@@ -696,6 +696,8 @@ pub struct Scene {
     lod_fade: f32,
     /// (GAME2 before wave 5, S31) the detail levels see every instance this much its size (set_lod_bias; 1: as it is)
     lod_bias: f32,
+    /// (GAME2, the terrain wave) the MASK lists' coverage before their light (set_mask_first)
+    pub(crate) mask_first: bool,
     /// (GAME2 wave 4b) the cascades leave out casters whose shadow cannot fall into the camera's view (set_shadow_casters)
     casters: bool,
     /// (G5c) one per cascade of the sun, made when shadows want them
@@ -994,6 +996,7 @@ impl Scene {
             occlusion: true,
             lod_fade: 0.0,
             lod_bias: 1.0,
+            mask_first: true,
             casters: false,
             cascades: Vec::new(),
             frames,
@@ -1745,6 +1748,19 @@ impl Scene {
     /// (S31) the detail levels' bias (1: none)
     pub fn lod_bias(&self) -> f32 {
         self.lod_bias
+    }
+
+    /// (GAME2, the terrain wave) the picture of style 1 draws the camera's MASK lists twice: first what they cover into the depth buffer
+    /// alone, then their light where they are the nearest.  The picture is the same; in a wood, where a dozen leaves lie behind
+    /// every pixel, each is lit once instead of a dozen times, elsewhere it costs the vertices twice.  May change with every frame.
+    /// true (the default); false: in one go
+    pub fn set_mask_first(&mut self, on: bool) {
+        self.mask_first = on;
+    }
+
+    /// whether the MASK lists' coverage comes first
+    pub fn mask_first(&self) -> bool {
+        self.mask_first
     }
 
     /// (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see

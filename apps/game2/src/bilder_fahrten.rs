@@ -1,7 +1,8 @@
 // bilder_fahrten -- (wave 5, part 2) game2 --fahrten-bilder DIR [--nur NAME,..] [--res WxH]: pictures of the errands, the taxi and the
 // tram shift offscreen, the whole town with its people and traffic around them (--welt build/game2-stadt): the board at the
 // workshop, the goods beside their owner, in the player's hands standing and walking, on the back seat; somebody at the kerb with
-// the arm up, getting in, sitting, getting out; the country road; the town's plan as a picture
+// the arm up, getting in, sitting, getting out; the country road; the town's plan as a picture; (terrain wave) the cutscenes at a few
+// ticks as the player sees them, the train of the arrival on its way south
 
 use alloc::format;
 use alloc::string::String;
@@ -11,7 +12,7 @@ use game2_core::fahrten::{Lauf, Wo};
 use game2_core::spiel::{Eingabe, Modus, Spiel, AUTO_HOCH};
 use game2_core::taxi;
 use physics::math::sincos;
-use physics::{Iso, Quat, Vec3};
+use physics::{Iso, Vec3};
 
 use crate::bilder::{ansicht, aufloesung, speichern, Studio};
 use crate::out;
@@ -21,10 +22,10 @@ fn gewaehlt(name: &str) -> bool {
     crate::arg("--nur").is_none_or(|n| n.split(',').any(|x| name.starts_with(x)))
 }
 
-/// the car somewhere, at rest
+/// the car somewhere, at rest (`ort` over the flat plan)
 pub fn wagen_hin(s: &mut Spiel, ort: Vec3, gier: f64) {
     let k = s.wagen.koerper;
-    s.sim.set_iso(k, Iso::new(ort + Vec3::new(0.0, AUTO_HOCH, 0.0), Quat::from_axis_angle(Vec3::Y, gier)));
+    s.sim.set_iso(k, game2_core::spiel::auto_auf(&s.orte.gelaende, ort.x, ort.z, gier, ort.y));
     s.sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
 }
 
@@ -74,6 +75,67 @@ impl Atelier {
         if speichern(&self.dir, name, &img, w, h) { Ok(()) } else { Err(format!("{name} lässt sich nicht schreiben")) }
     }
 
+    /// the cutscenes of the town: `film_NAME_TICK`; then the train of the arrival before the southern tunnel
+    fn filme(&mut self) -> Result<(), String> {
+        let e = game2_core::erzaehlung::Erzaehlung::eingebaut(&self.st.s.orte.gelaende)?;
+        self.st.s.erzaehlen(alloc::sync::Arc::new(e));
+        let plan: [(&str, &[u32]); 3] = [("ankunft", &[200, 520, 1000, 1700, 2300, 2690, 3100, 3410]), ("nachtfuhre", &[1210]), ("stadtfest", &[100, 900, 1800, 2600, 3300, 4300])];
+        for (name, takte) in plan {
+            if !gewaehlt(&format!("film_{name}")) && crate::arg("--nur").is_some_and(|n| n.contains("film_")) {
+                continue;
+            }
+            if name == "ankunft" {
+                self.st.s.ankommen();
+            } else {
+                self.st.s.film_beginnen(name);
+            }
+            let p = self.st.s.ort();
+            for _ in 0..4000 {
+                self.st.sz.streamen(p);
+                self.st.zeichnen()?;
+                if self.st.sz.alles_da(p) {
+                    break;
+                }
+            }
+            let mut t = 0;
+            for &bis in takte {
+                while t < bis && self.st.s.im_film() {
+                    self.ticken(1, &Eingabe::default());
+                    let hier = self.st.s.ort();
+                    self.st.sz.streamen(hier);
+                    t += 1;
+                }
+                if self.st.s.im_film() {
+                    self.schuss(&format!("film_{name}_{bis:04}"), None)?;
+                }
+            }
+            for _ in 0..9000 {
+                if !self.st.s.im_film() {
+                    break;
+                }
+                self.ticken(1, &Eingabe::default());
+            }
+            // the train on its way out: from the embankment, and before the tunnel
+            if name == "ankunft" {
+                for (bis, x, z) in [(560.0, -812.0, 610.0), (930.0, -846.0, 925.0)] {
+                    for _ in 0..12000 {
+                        let da = self.st.s.kapitel.as_ref().and_then(|k| k.zug.as_ref().map(|z| k.daten.gleis.lage(z.s, 0).pos.z));
+                        if da.is_none_or(|d| d > bis) {
+                            break;
+                        }
+                        self.ticken(1, &Eingabe::default());
+                    }
+                    let Some(l) = self.st.s.kapitel.as_ref().and_then(|k| k.zug.as_ref().map(|z| k.daten.gleis.lage(z.s, 1))) else { continue };
+                    let g = self.st.s.orte.gelaende.clone();
+                    let eye = Vec3::new(x, g.hoehe(x, z).max(l.pos.y) + 3.0, z);
+                    self.st.s.figur = CharacterState::new(g.welt(Vec3::new(x + 6.0, 0.0, z)));
+                    self.schuss(&format!("film_zug_{bis:.0}"), Some((eye, l.pos + Vec3::new(0.0, 1.5, 0.0), 45.0)))?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn lauf(&mut self, name: &str, wo: Wo) -> Result<usize, String> {
         let f = self.st.s.fahrten.as_mut().ok_or("keine Fahrten")?;
         let b = f.daten.boten.iter().position(|b| b.name == name).ok_or("den Botengang gibt es nicht")?;
@@ -115,6 +177,11 @@ fn bilder(dir: &str) -> Result<(), String> {
             a.hin(e + (e - z).normalize_or_zero() * 6.0)?;
             a.schuss(name, Some((e, z, 55.0)))?;
         }
+    }
+    // ---- the cutscenes (only when asked for: the town is another afterwards)
+    if crate::arg("--nur").is_some_and(|n| n.starts_with("film")) {
+        a.filme()?;
+        return Ok(());
     }
     // ---- the board
     if gewaehlt("tafel") {

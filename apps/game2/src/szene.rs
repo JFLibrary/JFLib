@@ -668,6 +668,8 @@ impl Soldatfigur {
 struct Gpu {
     /// (Munster) the training area
     munster: Option<crate::bild_munster::Teile>,
+    /// (the terrain wave) the valley round the whole town
+    tal: Option<crate::bild_tal::Teile>,
     /// (Munster) the living screens of the Pegasus (made when somebody comes near)
     schirme: Vec<crate::schirme::Teile>,
     r: Renderer,
@@ -1249,7 +1251,7 @@ impl Szene {
             }
             None => (self.orte.grenze, 600.0f32, 600.0f32),
         };
-        let boden = [[-hx, -0.3, -hz], [hx, -0.3, -hz], [hx, -0.3, hz], [-hx, -0.3, hz]];
+        let boden = [[-hx, -12.0, -hz], [hx, -12.0, -hz], [hx, -12.0, hz], [-hx, -12.0, hz]];
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
         let heide = self.gelaende.is_some();
@@ -1257,7 +1259,9 @@ impl Szene {
         // ground (Spiel::munster_orte), and the room of the town's meshes is not reserved.  (L1's prototype --schlank also left the
         // wrecks out: bild_panzer)
         let schlank = heide;
-        if !heide {
+        // (the terrain wave) the whole town lies in its valley: no plate
+        let tal = self.welt.as_ref().filter(|w| !heide && w.ganze_stadt(&self.orte)).and_then(|_| if crate::flag("--ohne-tal") { None } else { crate::bild_tal::das_tal() });
+        if !heide && tal.is_none() {
             s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
         }
         let Some(welt) = self.welt.clone() else {
@@ -1278,7 +1282,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, tuer: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, waerme: false, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, autowolken: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
+            return Ok(Gpu { munster: None, tal: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, waerme: false, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, autowolken: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1297,7 +1301,7 @@ impl Szene {
         nah.set_hold(true);
         // ((engine wave 1) the stand-ins throw the far shadows, whoever stands in their place near by)
         if !heide {
-            let hoehen = welt.fern.cells.iter().fold([f64::MAX, f64::MIN], |h, c| [h[0].min(c.bounds.0[1] as f64), h[1].max(c.bounds.1[1] as f64)]);
+            let hoehen = welt.fern.cells.iter().fold(tal.as_ref().map_or([f64::MAX, f64::MIN], |t| crate::bild_tal::hoehen(t)), |h, c| [h[0].min(c.bounds.0[1] as f64), h[1].max(c.bounds.1[1] as f64)]);
             if hoehen[0] < hoehen[1] {
                 let d = ferne_schatten(hoehen[0] - 1.0, hoehen[1] + 1.0, &q);
                 s.set_far_shadows(d.as_ref()).map_err(|x| format!("{x}"))?;
@@ -1512,12 +1516,29 @@ impl Szene {
             }
             None => (None, None, None),
         };
+        // (the terrain wave) the valley: its ground, woods, fields, ways, the river outside the town
+        let tal = match &tal {
+            Some(t) => {
+                let vorher = r.texture_classes();
+                let t = crate::bild_tal::Teile::neu(&mut r, &mut s, &welt, t, &q)?;
+                // (its textures came before most of the town's: room for theirs beside them, or the arrays would double)
+                for (groesse, farbe, zahl) in welt.texturen() {
+                    let da = |l: &[(u32, bool, u32, u32, u64)]| l.iter().find(|c| (c.0, c.1) == (groesse, farbe)).map_or(0, |c| c.2);
+                    let dazu = da(&r.texture_classes()).saturating_sub(da(&vorher));
+                    let _ = r.reserve_textures(groesse, farbe, zahl + dazu + if groesse == 1024 { 6 } else { 0 });
+                }
+                crate::ledger::posten(&r, "Tal");
+                Some(t)
+            }
+            None => None,
+        };
         // (engine wave 1) smoke and dust where the town's life is
         let stadtrauch = if !heide && verkehr.is_some() && !self.fuhrpark { Some(crate::stadtrauch::Stadtrauch::neu(&mut s, q.smoke.as_ref()).map_err(|x| e("Rauch", x))?) } else { None };
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
-        let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, waerme: false, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, autowolken: None, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
+        // (the terrain wave: the valley's woods are as many)
+        let origin = if heide || tal.is_some() { Origin::new(2048.0) } else { Origin::default() };
+        let mut g = Gpu { munster, tal, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, waerme: false, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, autowolken: None, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1694,10 +1715,26 @@ impl Szene {
         if let Some(fg) = g.figuren.as_mut() {
             let sk = &fg.rig.skeleton;
             let base = fg.rig.base;
+            // ((terrain wave) in the town the feet stand on the slope, the body stays upright: every joint as much higher as the ground is
+            // under it (bild_leute.rs does the same for the people); not in the air and not on an upper floor)
+            let (gelaende, stadt) = (&self.orte.gelaende, g.panzer.is_none());
+            let am_hang = |m: &mut [anim::Transform], fb: &Figurbild| {
+                let hoch = gelaende.ueber(fb.ort);
+                let anteil = if stadt && hoch > -1.0 { 1.0 - physics::math::clamp((hoch - 0.4) / 0.4, 0.0, 1.0) } else { 0.0 };
+                if anteil == 0.0 {
+                    return;
+                }
+                let zurueck = Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot).conjugate();
+                let (auf, n) = (zurueck.rotate(Vec3::Y), zurueck.rotate(crate::bild_leute::neigung(gelaende, fb.ort, fb.gier) * anteil));
+                for t in m {
+                    t.pos += auf * n.dot(t.pos);
+                }
+            };
             // (-> how high its pose lifts it)
             let setze = |f: &mut Figur3, fb: &Figurbild, s: &mut Scene, gang: &Gang| -> gpu::Result<f64> {
                 let hoch = fb.gang.pose(gang, sk, &mut f.pose, &mut f.tmp);
                 sk.model(&f.pose, &mut f.model);
+                am_hang(&mut f.model, fb);
                 let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI));
                 let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
                 f.fig.update(s, &place, &f.model)?;
@@ -1747,6 +1784,7 @@ impl Szene {
                     let hoch = fb.gang.pose(&fg.gang, sk, &mut f.pose, &mut f.tmp);
                     crate::bild_zug::tragen(sk, &fg.gang, &fg.fahrer, &mut f.pose, &mut f.tmp[0]);
                     sk.model(&f.pose, &mut f.model);
+                    am_hang(&mut f.model, fb);
                     let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot));
                     griff = crate::bild_zug::griff(sk, &f.model, &Iso::new(place.pos, place.rot), fb.gier);
                     f.fig.update(&mut g.s, &place, &f.model)?;
@@ -1758,6 +1796,7 @@ impl Szene {
                     if let Some(t) = &mut g.fahrten {
                         t.halten(st, sk, &mut f.pose);
                         sk.model(&f.pose, &mut f.model);
+                        am_hang(&mut f.model, fb);
                         let rot = Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot);
                         let place = game::Transform::new(fb.ort + Vec3::new(0.0, hoch, 0.0), rot);
                         t.gehalten(st, &Iso::new(place.pos, rot), &f.model);
@@ -1929,6 +1968,9 @@ impl Szene {
         game_render3d::cells::follow(&g.origin, &mut g.s);
         g.r.set_size(w, h)?;
         g.s.set_camera(&cam);
+        if let Some(t) = g.tal.as_mut() {
+            t.boden(&mut g.s, self.bild.ansicht.eye, self.bild.wetter)?;
+        }
         if let Some(m) = g.munster.as_mut() {
             m.boden(&mut g.s)?;
         }

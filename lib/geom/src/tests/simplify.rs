@@ -468,3 +468,33 @@ fn bodies_that_touch_are_cut_apart() {
     assert!(deviation(&two, &b.mesh) <= 0.03 && deviation(&b.mesh, &two) <= 0.03);
     assert!((b.mesh.volume() - 2.0 * a.mesh.volume()).abs() < 0.03 * a.mesh.volume(), "{} {}", a.mesh.volume(), b.mesh.volume());
 }
+
+/// (GAME2, the terrain wave) a round plate of ground, its rim a border: with border_distance no point of the rim ends up farther than
+/// that from what stays, without it some do; and points called fixed stay, the others go
+#[test]
+fn borders_open_no_wider_and_fixed_points_stay() {
+    let n = 96u32;
+    let mut p = vec![Vec3::ZERO];
+    let mut ix = Vec::new();
+    for k in 0..n {
+        let a = core::f64::consts::TAU * k as f64 / n as f64;
+        p.push(Vec3::new(5.0 * crate::math::cos(a), 0.0, 5.0 * crate::math::sin(a)));
+        ix.extend([0, 1 + (k + 1) % n, 1 + k]);
+    }
+    let m = Mesh::from_triangles(p, ix).unwrap();
+    let loss = |s: &Mesh| (0..m.vertex_count()).map(|v| brute(s, m.positions[v])).fold(0.0, f64::max);
+    let o = Options { max_error: 0.05, max_distance: 0.05, ..Options::new(0) };
+    let wide = simplify(&m, &o).unwrap();
+    let near = simplify(&m, &Options { border_distance: 0.012, ..o }).unwrap();
+    assert!(loss(&wide.mesh) > 0.02, "without a limit the rim moves: {}", loss(&wide.mesh));
+    assert!(loss(&near.mesh) <= 0.012 + 1e-12, "{}", loss(&near.mesh));
+    assert!(near.mesh.triangle_count() < m.triangle_count(), "{} triangles", near.mesh.triangle_count());
+    let mut fixed = vec![false; m.point_count()];
+    for (v, q) in m.positions.iter().enumerate() {
+        fixed[m.points[v] as usize] |= q.x > 4.0;
+    }
+    let s = simplify_fixed(&m, &o, &fixed).unwrap();
+    assert!(m.positions.iter().filter(|q| q.x > 4.0).all(|q| s.mesh.positions.contains(q)));
+    assert!(s.mesh.triangle_count() < m.triangle_count());
+    assert_eq!(simplify_fixed(&m, &o, &[]).unwrap(), wide);
+}

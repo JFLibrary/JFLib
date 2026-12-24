@@ -27,7 +27,7 @@ build/win/game2.exe --check                      # every test group without a wi
 build/win/game2.exe --sums                       # the checksums of the scripted play
 build/win/game2.exe --bilder DIR [--res WxH]     # pictures of the scripted play offscreen, morning and evening
 build/win/game2.exe --bankbilder DIR [--nur taschenuhr,laden]   # (wave 5) the bench offscreen: every device closed, opened, running
-build/win/game2.exe --schloss-bilder DIR --welt build/game2-schloss [--nur innenhof]   # (wave 5 part 2) the castle (or, with --gut, the estate) from fixed places
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-stadt [--nur innenhof]   # (wave 5 part 2) the castle (or, with --gut, the estate) from fixed places
 build/win/game2.exe --klang DIR                  # (wave 5) every sound and scenes of the town as WAV files, with a list (liste.txt)
 build/win/game2.exe --stumm                      # the window without sound
 build/win/game2.exe --kapitel-text FILE          # (wave 5) the story to read: every text in the order of play
@@ -145,8 +145,11 @@ model comes from its own script as before, and the wood has no ferns.
 The errands, the taxi and the tram shift (wave 5, part 2) need the whole town (`welt.py --stadt`):
 
 ```sh
-python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,landstrasse,bahn   # only these models into the baked town (a minute)
+python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,tal_schranke,bahn   # only these models into the baked town (a minute)
+build/win/game2.exe --test tal                                             # (the terrain wave) the valley round the town in numbers, its collision, its sum
+build/win/game2.exe --kapitel-bilder DIR --blicke 'NAME:ex,ey,ez,zx,zy,zz[,fov];..' --welt build/game2-stadt [--zeit T] [--wetter W] [--messen N [--teile]]   # any view, what it costs
 build/win/game2.exe --test fahrten --welt build/game2-stadt                # all of it played by the core's input (six minutes; --nur schicht: one part)
+build/win/game2.exe --test gelaende --welt build/game2-stadt               # (the terrain wave) the hills: heights, slopes, tram, traffic, people, car and an old save on them; the baked ground
 build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt   # an errand in the window, without showing one (the suite leaves it out)
 build/win/game2.exe --fahrten-bilder DIR --welt build/game2-stadt          # its pictures
 ```
@@ -223,6 +226,8 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/szene.rs` | render3d in a ui.gpu_view or offscreen: the cells (lib/game's Streamer, game_render3d's CellScene), the door's leaves found among the cell's instances and turned about their hinges, the workshop's furniture and lamps, the figure and the people skinned on the GPU (their vests in their own colours), the car (body and wheels from the vehicle, the steering wheel turned), the figure seated at the wheel while driving, the light of the style sample at the GPU's Quality, morning or evening; the replica's boxes |
 | `src/frisch.rs` | (before wave 5, S33) `--beobachten`: looks at the world's state (`stand.txt`) twice a second and hands a new bake to the scene |
 | `src/bild_leute.rs` | (wave 5) the town's people in the scene: everybody within 130 m of the focus on a fixed set of posed figures (seven models in three levels of detail, cloths tinted per person, what only some wear), their poses made anew less often far away, a fade in doors |
+| `game2_core`: `tal.rs`; `src/bild_tal.rs`, `src/bild_belag.rs`, `src/t_tal.rs`, `tools/landschaft.py` | (the terrain wave) the valley round the town: its heights and colours every 2 m, woods, fields, river, roads, railway, collision; how it is drawn (render3d's terrain, bands, trees with their levels and far pictures); its models `content/landschaft`, baked as `tal_*`; `landschaft.py` reads from the plan what lies at each metre of the town's cells (`land.bin`, after the plan changed) |
+| `src/hoehenbau.rs`, `tools/gelaende.py` | (the terrain wave) a tool: the ground's grids from the approved heights and the plan (`game2 --hoehenbau`; `python apps/game2/tools/gelaende.py --release [--pruefen] [--bild DIR]` after `content/stadt/hoehenpunkte.jfs`, a street, the river or the railway changed; then bake the town and lay the ways again) |
 | `src/wegebau.rs`, `tools/wege.py` | (wave 5) a tool: the ways from the plan and the baked town (`game2 --wegebau`; `python apps/game2/tools/wege.py --release [--raster DIR]` after the plan or the houses changed) |
 | `src/leute_bilder.rs` | (wave 5) `--leute-bilder DIR --welt build/game2-stadt [--nur NAME]`: every kind of person, their walks and gestures, the market, a street, a lane with their people; `--messen`: what they cost |
 | `src/app.rs` | the window: start menu, ticks from the clock (none until the cells around the focus are in), the HUD (text widgets on dark plates), the dialog box, the pause menu with save and load, scripted commands for the tests |
@@ -230,6 +235,8 @@ the pause, without the window's focus, in every script and test, and where there
 | `game2_core`: `kapitel.rs`, `erzaehlung.rs`, `zug.rs` | (wave 5, the story) the chapters: what starts them, the people of the story and where they stand, customers who come into the shop, the notebook, the cash book, the cutscenes tick by tick, their share of the save and the checksum; the reader of their data; the arrival's train on its track |
 | `src/zwischen.rs`, `src/bild_zug.rs` | (wave 5, the story) the cutscenes' bars, subtitles and titles, the notebook, the cash book's pages, the loupe; the train, the suitcase, smoke and steam |
 | `src/t_kapitel.rs`, `t_kapitel_stadt.rs`, `kapitel_text.rs`, `kapitel_bilder.rs` | (wave 5, the story) its tests in the replica and in the whole town, `--kapitel-text FILE` (every text in the order of play), `--kapitel-bilder DIR --blicke "NAME:ex,ey,ez,zx,zy,zz;.."` (the town from free places) |
+| `src/t_rundgang.rs` | (the terrain wave) the group `rundgang`: the figure runs along the 86 ways of the plan (`tests/rundgang.txt`, or `--wege FILE`) through the baked town with its valley: it arrives, its feet stay on the ground (`--test rundgang --welt build/game2-stadt`; skipped without the whole town) |
+| `src/t_gelaende.rs` | (the terrain wave) the group `gelaende`: the built-in heights, the tram, the traffic, the people and the car on the slopes, the baked town's collision against `Gelaende::hoehe` |
 | `src/klang.rs`, `src/klang/` | (wave 5) the sound: `synth.rs` (the bank of computed sounds), `quellen.rs` (what sounds on: motors, wheels, wind, water, clocks, birds, murmur), `misch.rs` (the desk: voices by importance, the room, the ceiling), `karte.rs` (what is under the foot, from `content/klang/boden.karte`; the town's places from `orte.txt`), `regie.rs` (what is to be heard now), `dateien.rs` (`--klang`) |
 | `src/bild_bank.rs` | (wave 5) the bench in the scene: the devices' parts from one baked model (`modelle/geraete`), tools, spare parts, the counter and the shelf |
 | `game2_core`: `munster.rs`, `arten.rs`, `bauart.rs`, `panzer.rs`, `anhaenger.rs`, `flug.rs`, `waffen.rs`, `beschuss.rs`, `gefecht.rs`, `panzer_ki.rs` | the training area: its ground and ranges; the kinds of vehicles with their numbers, what their model's data files say, one of them driving (tracks, wheels, joints) and flying, what a lorry pulls (the hook, the gun, its crew), weapons, what a shell does to armour, the fight, the crews |
@@ -243,7 +250,7 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/bilder.rs` | `--bilder`, `--bankbilder`, the group `bild` |
 | `crates/game2_core/weg.rs`, `netz.rs`, `bahn.rs`, `verkehr.rs` | (wave 5) lines by their length; the lanes and the ways over the junctions (`content/fahrzeuge/netz.jfs`); the tram on line 1 with a driver's interface and the timetable's driver who uses it; the traffic: vehicles on their routes that keep their distance, give way at the junctions, brake for people and go round what is parked. Each shows where it is about to go (`umfeld.rs`, `Absicht`): the people leave that strip of ground or wait beside it (`passanten.rs`, `vor_der_fahrt`) |
 | `src/fuhrpark.rs`, `src/bild_verkehr.rs`, `src/bilder_verkehr.rs` | (wave 5) the vehicles' models merged by what moves, materials shared by name, levels of detail; the tram, the traffic, the horses (skinned, their steps by the way they go) and the reins in the scene; `--verkehr-bilder` and `--bench-teil verkehr` |
-| `game2_core`: `schloss.rs`; `src/schloss_zeigen.rs`, `schloss_bilder.rs`, `t_schloss.rs`, `tools/schloss_welt.py` | (wave 5 part 2) castle Hohenkalm and Gut Lindenhof: the gate, the hidden door, the tower's clock and the cloth by the story's flags (`content/spiel/schloss_orte.jfs`), their pieces on the GPU, the pictures, the tests, the bake of both beside the town until it has its terrain |
+| `game2_core`: `schloss.rs`; `src/schloss_zeigen.rs`, `schloss_bilder.rs`, `t_schloss.rs` | (wave 5 part 2) castle Hohenkalm and Gut Lindenhof: the gate, the hidden door, the tower's clock and the cloth by the story's flags (`content/spiel/schloss_orte.jfs`), their pieces on the GPU, the pictures, the tests; both stand in the town's cells since the terrain wave |
 | `src/messung.rs` | `--bench`: per frame the CPU's parts (tick, streamer, the scene's prepare, the wait) and the GPU's passes (render3d's timestamps), the textures and cells put up; the quarter streamed in as in the window (with and without the textures' budget), three views, the scripted play; the slowest frames; `--bench-teil vergleich`: variants of the picture's settings taking turns over the play's pictures |
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
 | `src/locales/ui.tsv` | the texts in German and English (the window's and the story's) |
@@ -310,11 +317,11 @@ and runs through them and is ringed in, on a square, a pavement, before a door, 
 middle plays on the same; with `--welt build/game2-stadt` every half metre of the ways against the town's baked collision),
 `leben` (wave 5: the traffic, the tram and the people together as in the window, a figure at four places in the morning and the
 evening, five minutes each, `--quick`: one, `--ganz`: twenty: nobody in a vehicle, no vehicle, nobody on foot and no tram waits for minutes; a
-tram left standing before a cart that crosses the rails), `kapitel` (wave 5, the story: the content without findings; the story
+tram left standing before a cart that crosses the rails), `gelaende` (the terrain wave: every kind of its checks broken once), `kapitel` (wave 5, the story: the content without findings; the story
 played from the arrival to its end by a scripted player and by players who take its free parts in random order, a save in
 every chapter, saves from before; with `--welt build/game2-stadt` every person and place against the baked town, every tick of the
 first cutscene, the ways on foot between the people, chapter 1 by inputs alone, customers who walk in, also round a player who
-stands in the way; six random players, `--quick`: two, `--ganz`: 24; `--nur-stadt`, `--teil orte|film|wege|kapitel1|besuch`), `schloss` (wave 5 part 2, with `--schloss build/game2-schloss --gut build/game2-gut`: the
+stands in the way; six random players, `--quick`: two, `--ganz`: 24; `--nur-stadt`, `--teil orte|film|wege|kapitel1|besuch`), `schloss` (wave 5 part 2, in the town of `--welt`, or of `--schloss DIR --gut DIR`: the
 castle's places, the figure from the tram stop to the workshop and back, the car up the ramp and round the court, no deep fall from any edge; the car and the
 figure at the estate). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
