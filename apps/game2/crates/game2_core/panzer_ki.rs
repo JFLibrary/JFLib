@@ -25,6 +25,7 @@ use crate::beschuss::{beschuss, strahl, Anflug, Ausgang, Ziel};
 use crate::gefecht::weite;
 use crate::panzer::{im_rumpf, turm_iso, Auftrag, Panzer, FANG};
 use crate::spiel::{gier_von_iso, DT};
+use crate::uhren::{messe, zaehle, Uhr};
 use crate::umfeld::{Art as Hinderart, Hindernis};
 use crate::waffen::{Flug, Munition};
 use crate::welt::{EBENE_TUER, EBENE_WELT};
@@ -83,6 +84,7 @@ impl Strassen {
 
     /// the way along the streets from one place to another; `meiden`: streets it would rather not take
     pub fn weg(&self, von: [f64; 2], nach: [f64; 2], meiden: &[usize]) -> Vec<[f64; 2]> {
+        let _zeit = messe(Uhr::Weg);
         let (Some((ka, ja, _)), Some((kb, jb, _))) = (self.naechste(von), self.naechste(nach)) else { return alloc::vec![nach] };
         let mut aus: Vec<[f64; 2]> = Vec::new();
         let (a, b) = (&self.kanten[ka], &self.kanten[kb]);
@@ -340,6 +342,7 @@ impl Ki {
         if l < luft + 0.5 {
             return true;
         }
+        zaehle(Uhr::StrahlSicht, 1);
         sim.world().ray_cast(a, w * (1.0 / l), l - luft, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none()
     }
 
@@ -351,6 +354,7 @@ impl Ki {
 
     /// whom it sees best: the one it already fights, else the nearest
     fn suchen(&self, b: &Lagebild, auge: Vec3, seite: u8) -> Option<usize> {
+        let _zeit = messe(Uhr::Suchen);
         let mut best: Option<(f64, usize)> = None;
         for (i, z) in b.ziele.iter().enumerate() {
             if z.wrack || z.geparkt || z.seite == seite {
@@ -382,6 +386,7 @@ impl Ki {
 
     /// the place to aim at: one the shell goes through and the town leaves free, the more it breaks there the better
     fn zielpunkt(&mut self, b: &Lagebild, p: &Panzer, z: &Ziel, m: Vec3) {
+        let _zeit = messe(Uhr::Zielpunkt);
         let w = p.waffe();
         let (wm, wh, tm, th) = (z.bau.mitte, z.bau.halb, z.bau.turm_mitte, z.bau.turm_halb);
         let punkte = [
@@ -533,6 +538,7 @@ impl Ki {
 
     /// the gun on the target: ahead of where it is, above it for the drop; the shot when it rests there
     fn schiessen(&mut self, b: &Lagebild, p: &Panzer, z: &Ziel, l: &physics::Iso, nr: usize) -> Auftrag {
+        let _zeit = messe(Uhr::Richten);
         let (w, rechner) = (p.waffe(), p.bau.w.rechner);
         let zapfen = turm_iso(&p.bau, l, p.turm).transform_point(Vec3::new(0.0, p.bau.zapfen[0], p.bau.zapfen[1]));
         let punkt = z.iso(self.punkt.0).transform_point(self.punkt.1);
@@ -690,6 +696,7 @@ impl Ki {
 
     /// where it goes, how it steers there
     fn fahren(&mut self, b: &Lagebild, p: &Panzer, l: &physics::Iso, a: &mut Auftrag) {
+        let _zeit = messe(Uhr::Fahren);
         let hier = [l.pos.x, l.pos.z];
         let v = p.tempo(b.sim);
         let seite = p.seite;

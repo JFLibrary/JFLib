@@ -171,6 +171,7 @@ fn kasten_strahl(l: &Iso, h: Vec3, o: Vec3, d: Vec3) -> Option<(f64, Vec3)> {
 
 /// the first thing a ray meets within `weit`; `ohne`: a tank it does not see (its own)
 pub fn strahl(sim: &Simulation, ziele: &[Ziel], ohne: Option<usize>, o: Vec3, d: Vec3, weit: f64) -> Option<Treff> {
+    crate::uhren::zaehle(crate::uhren::Uhr::StrahlSchuss, 1);
     let mut best = sim.world().ray_cast(o, d, weit, &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO)).map(|(k, h)| Treff { t: h.t, ort: h.point, normal: h.normal, koerper: Some(k), panzer: None });
     // (a region: beyond the tiles of solid ground its land and its houses are there by their heights: land_boden.rs)
     if let Some(l) = ziele.first().and_then(|z| z.land) {

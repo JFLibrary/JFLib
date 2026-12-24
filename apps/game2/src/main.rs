@@ -64,6 +64,8 @@
 //   game2 --behalten               (S31) the CPU's copies of the cells' meshes and textures stay (as until S31)
 //   game2 --nah R                  (S35) full detail up to R metres instead of 80
 //   game2 --rate N                 (S35) N pictures a second in the window at most instead of 80 (takt.rs; 0: as many as the display shows)
+//   game2 --schritt [--nur fuss,leopard,gefecht], --schritt --summe [--nur gefecht,zuschauer,platz]   what a tick of the training area costs, part by part; a
+//                                  fight's checksum second by second (src/schritt.rs)
 //   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
 //   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
 //                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
@@ -148,6 +150,7 @@ mod ruhe;
 mod ruhe_fenster;
 mod ruhe_maus;
 mod schloss_bilder;
+mod schritt;
 mod schloss_zeigen;
 mod schwertransport;
 mod slt_hud;
@@ -520,6 +523,9 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--rauch-bilder") {
         return t_rauch::run(&dir);
+    }
+    if flag("--schritt") {
+        return schritt::run();
     }
     if flag("--munster-schlacht") {
         return t_munster::schlacht();

@@ -42,9 +42,14 @@ use crate::bauart::{An, Antrieb, Bauart, Bewegung, Gelenk, Nutzen, Stabil, Teil}
 use crate::beschuss::{strahl, Treff, Ziel};
 use crate::flug::Flug;
 use crate::spiel::{DT, REICHWEITE};
+use crate::uhren::{messe, zaehle, Uhr};
 use crate::umfeld::{Laut, LautArt};
 use crate::waffen::{Flug as Flugart, Sucht, Waffe, WaffenStand};
 use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
+
+/// a checksum over it
+#[path = "panzer_summe.rs"]
+mod summe;
 
 pub const GRAD: f64 = core::f64::consts::PI / 180.0;
 
@@ -1029,6 +1034,8 @@ impl Panzer {
         let bau = self.bau.clone();
         // (nobody is in a wreck)
         let hand = if self.zerstoert() { Hand::Niemand } else { hand };
+        let _ganz = messe(if matches!(hand, Hand::Niemand) { Uhr::Leer } else { Uhr::Bemannt });
+        let zeit = messe(Uhr::Sitze);
         let b = if let Hand::Spieler(b) = hand { Some(b) } else { None };
         let bemannt = !matches!(hand, Hand::Niemand);
         let Some(iso) = sim.iso(self.koerper) else { return };
@@ -1082,6 +1089,8 @@ impl Panzer {
             let a = Auftrag { richten: von_selbst, ..Auftrag::default() };
             self.zielen(&if von_selbst.is_some() { Hand::Besatzung(&a) } else { hand }, &l);
         }
+        drop(zeit);
+        let zeit = messe(Uhr::Schiessen);
         self.seit += DT;
         (self.abschuss, self.abschuss_v, self.wirft) = (None, 0.0, false);
         self.nebel_laedt = (self.nebel_laedt - DT).max(0.0);
@@ -1117,7 +1126,9 @@ impl Panzer {
         for (s, w) in self.waffen.iter_mut().zip(self.bau.w.waffen) {
             s.tick(w, DT, mal);
         }
+        drop(zeit);
         self.fangen(sim, ziele, hand);
+        let zeit = messe(Uhr::Schiessen);
         self.leitpunkt = self.zielblick(sim).filter(|_| b.is_some() && self.waffe().flug == Flugart::Lenk && self.jet().is_none()).map(|v| self.blickpunkt(sim, ziele, &v, WEIT));
         let w = self.waffe();
         // (a howitzer fires at its place only once it is laid)
@@ -1130,6 +1141,7 @@ impl Panzer {
         if gerichtet && frei && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
             self.feuern(sim, ziele, b.is_some());
         }
+        drop(zeit);
         self.maschinengewehre(sim, ziele, &l, &hand);
         if self.bau.antriebslos() {
             // (it floats, or lies on its lorry: no wheels, no legs)
@@ -1160,6 +1172,7 @@ impl Panzer {
         }
         sim.set_gravity_scale(self.koerper, 1.0);
         if self.flug.is_some() {
+            let _zeit = messe(Uhr::Rotor);
             self.jet_zielt(sim, ziele, druck || halten);
             self.fliegen(sim, faehrt.as_ref(), &l);
         }
@@ -1193,11 +1206,13 @@ impl Panzer {
             self.raeder(sim, &l, fein, bremst);
             return;
         }
+        let _zeit = messe(Uhr::Ketten);
         let rad = bau.antrieb == Antrieb::Luft;
         // (the six places under a wheel: along its rim, on two lines across the track)
         let (dz, dx) = (0.675 * rr, 0.234 * bau.breite);
         let stellen = [(0.0, dx), (0.0, -dx), (-dz, dx), (dz, dx), (-dz, -dx), (dz, -dx)];
         let stellen = &stellen[..if fein { 6 } else { 2 }];
+        zaehle(Uhr::StrahlFeder, 2 * n * stellen.len());
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
                 let x = if s == 0 { bau.spur_je[i] } else { -bau.spur_je[i] };
@@ -1548,6 +1563,7 @@ impl Panzer {
             self.fang = None;
             return;
         }
+        let _zeit = messe(Uhr::Fangen);
         // (the long looks over the land: every fifth tick, each at its own)
         const JEDEN: u64 = 5;
         self.fang_uhr += 1;
@@ -1579,7 +1595,7 @@ impl Panzer {
                 continue;
             }
             // (the radar looks wider)
-            if weit < reicht && c > kegel && best.is_none_or(|b| rang > b.0) && sim.world().ray_cast(o, w * (1.0 / weit), weit - 2.5, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none() {
+            if weit < reicht && c > kegel && best.is_none_or(|b| rang > b.0) && { zaehle(Uhr::StrahlFang, 1); true } && sim.world().ray_cast(o, w * (1.0 / weit), weit - 2.5, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none() {
                 best = Some((rang, i));
             }
         }
@@ -1806,6 +1822,7 @@ impl Panzer {
 
     /// the two machine guns: beside the gun the gunner's, in the bow the driver's
     fn maschinengewehre(&mut self, sim: &mut Simulation, ziele: &[Ziel], l: &Iso, hand: &Hand) {
+        let _zeit = messe(Uhr::Mgs);
         let (abzug, ki) = match hand {
             Hand::Niemand => (false, false),
             Hand::Spieler(b) => (b.mg, false),

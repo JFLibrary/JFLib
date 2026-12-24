@@ -27,6 +27,7 @@ use crate::bauart::{Bauart, ACHSEN};
 use crate::munster::Gelaende;
 use crate::panzer::{dreh, hin, Panzer, VORN};
 use crate::spiel::DT;
+use crate::uhren::{messe, zaehle, Uhr};
 use crate::welt::{EBENE_DECK, EBENE_TUER, EBENE_WELT};
 
 /// what a tyre holds on concrete (its share of the weight on it), the front ones' and the rear ones' part of that
@@ -182,6 +183,7 @@ impl Panzer {
     /// the springs and the tyres of what drives on wheels.  `fein`: every wheel feels its way with six rays; `bremst`: all wheels are held at the
     /// speed the driver wants
     pub(crate) fn raeder(&mut self, sim: &mut Simulation, l: &Iso, fein: bool, bremst: bool) {
+        let _zeit = messe(Uhr::Raeder);
         let b = self.bau.clone();
         let n = b.n();
         let (up, ahead) = (l.rot.rotate(Vec3::Y), l.rot.rotate(VORN));
@@ -192,6 +194,7 @@ impl Panzer {
         let (dz, dx) = (0.675 * rr, 0.234 * b.breite);
         let stellen = [(0.0, dx), (0.0, -dx), (-dz, dx), (dz, dx), (-dz, -dx), (dz, -dx)];
         let stellen = &stellen[..if fein { 6 } else { 2 }];
+        zaehle(Uhr::StrahlFeder, 2 * n * stellen.len());
         // (schwimmbruecke.rs) its floats out, a floating bridge's link has drawn its wheels up: they do not stand on the bank
         let oben = self.ponton.as_ref().is_some_and(|q| q.schwimmt && q.aus);
         // ---- where the ground is under each

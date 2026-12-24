@@ -39,6 +39,7 @@ use crate::gefecht::{Gefecht, Standplatz};
 use crate::panzer::{self, Befehl, Panzer, Platz};
 use crate::panzer_ki::Strassen;
 use crate::reparatur::{Laden, Werkbank};
+use crate::uhren::{messe, Uhr};
 use crate::umfeld::{Art as Hinderart, Dauerlaut, Hindernis, Laut, LautArt, Umfeld};
 use crate::welt::{Nutzding, EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
@@ -823,6 +824,7 @@ impl Spiel {
         }
         let auge = (self.modus == Modus::ImPanzer).then(|| self.ansicht_raum());
         if let Some(k) = self.karte.as_mut() {
+            let _zeit = messe(Uhr::Karte);
             k.tick(&mut self.sim, DT);
         }
         let Some(mut g) = self.gefecht.take() else { return };
@@ -934,6 +936,7 @@ impl Spiel {
         if drin && b.waffe.is_some_and(|n| g.auf_fund_richten(n, self.karte.as_ref().map(|k| &*k.gelaende))) {
             b.waffe = None;
         }
+        let zeit = messe(Uhr::Boden);
         if let Some(k) = &self.karte {
             g.panzer.iter_mut().filter(|p| p.bau.antrieb == crate::bauart::Antrieb::Rad).for_each(|p| crate::fahrwerk::am_boden(p, &k.gelaende, p.lage(&self.sim).pos));
         }
@@ -949,14 +952,19 @@ impl Spiel {
             crate::schwimmen::wellengang(&mut g);
             crate::waten::lose(&mut g, &mut self.sim, k);
         }
+        drop(zeit);
         g.aufsaetze.figur = (self.modus == Modus::ZuFuss).then_some(self.figur.position);
         g.sanitaet(&self.sim, (!drin && self.modus == Modus::ZuFuss).then_some(self.figur.position));
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
         let am_pult = drin && g.mein().is_some_and(|p| p.am_pult().is_some());
+        let zeit = messe(Uhr::Aufklaerung);
         if let Some(w) = g.aufklaeren(&self.sim, self.karte.as_ref().map(|k| &*k.gelaende), am_pult.then_some(&b)) {
             g.ansage = Some(w.text());
         }
+        drop(zeit);
+        let zeit = messe(Uhr::Treffer);
         self.karte_tick(&mut g, vorfall);
+        drop(zeit);
         // (the camera behind a helicopter turns with it)
         if let (Some(a), Some(p)) = (kurs, g.mein().filter(|p| p.flug.is_some())) {
             let dreht = self.sim.velocity(p.koerper).map_or(0.0, |v| v.1.y) * DT;
@@ -1362,6 +1370,8 @@ impl Spiel {
 
     /// one tick
     pub fn tick(&mut self, e: &Eingabe) {
+        let _ganz = messe(Uhr::Schritt);
+        let zeit = messe(Uhr::Davor);
         self.ereignisse.clear();
         self.laute.clear();
         if self.meldung.as_ref().is_some_and(|m| m.bis <= self.takt) {
@@ -1427,14 +1437,20 @@ impl Spiel {
         self.leben_tick();
         self.schicht_folgen();
         // (4c)
+        drop(zeit);
         self.panzer_tick(e);
+        let zeit = messe(Uhr::Danach);
         self.fernglas_schauen();
         self.mast_schauen();
         self.drohnen_danach();
         self.kiste_zeigen();
         self.schiessbahn_tick();
         // (5) the physics; the steering wheel follows the vehicle's steering
+        drop(zeit);
+        let zeit = messe(Uhr::Physik);
         self.sim.step(DT);
+        drop(zeit);
+        let zeit = messe(Uhr::Nachher);
         let lenkung = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
         let dreh = LENKRAD_TEMPO * DT;
         self.wagen.lenkrad += clamp(lenkung - self.wagen.lenkrad, -dreh, dreh);
@@ -1449,6 +1465,8 @@ impl Spiel {
                 self.gier = p.richtung(&self.sim);
             }
         }
+        drop(zeit);
+        let _zeit = messe(Uhr::Danach);
         self.kisten_folgen();
         // the car's usable follows it
         let lage = self.auto_lage();

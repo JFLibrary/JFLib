@@ -46,6 +46,7 @@ pub fn run(c: &mut Ctx) {
         c.note(&format!("das Gelände in {:.2} s, das Spiel darin in {:.2} s; {} Bäume, {} dahinter, {} Bauten", (t1 - t0) as f64 / 1e6, (t2 - t1) as f64 / 1e6, g.baeume.len(), g.ferne.len(), g.bauten.len()));
         boden(c, &g, &s)?;
         aufstellung(c, &mut s)?;
+        crate::schritt::pruefen(c, &g)?;
         wieder_da(c, &g)?;
         antreten(c, &g)?;
         wege(c, &g)?;

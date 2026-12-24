@@ -334,6 +334,7 @@ impl Panzer {
 
     /// its wheels on the ground, its legs where they stand, the crew's hands on it
     pub(crate) fn rollen(&mut self, sim: &mut Simulation, l: &Iso) {
+        let _zeit = crate::uhren::messe(crate::uhren::Uhr::Anhaenger);
         let b = self.bau.clone();
         let (Some(g), Some(z)) = (&b.gezogen, self.zug.as_mut()) else { return };
         // (on a recovery vehicle's rope it rolls too, unless its legs are down)
@@ -396,6 +397,7 @@ impl Panzer {
         let (rr, ry) = (b.rolle_r, b.rolle_y);
         let (dz, dx) = (0.675 * rr, 0.234 * b.breite);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * n + g.stuetzen.len());
+        crate::uhren::zaehle(crate::uhren::Uhr::StrahlFeder, if g.tragbar() { 0 } else { 12 * n });
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             let mut rollt = None;
             // (what men carry has none: its file's are only a form)
