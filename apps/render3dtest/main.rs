@@ -141,7 +141,7 @@
 //   render3dtest --test A,B,... [--except C,D,...] [--validate]   several tests in the list's order, `all` without some
 //                    (tests/validate*.uis: the validation in four parts that the suite runs side by side)
 //   render3dtest --bench N [--res 1080p|4k|WxH] [--frames F] [--warmup W] [--inflight K] [--basis]
-//                [--moved K] [--meshes M] [--textures T [--tex-size S]] [--mask P] [--verify]    the scene of gputest
+//                [--moved K] [--meshes M] [--textures T [--tex-size S]] [--mask P] [--compact] [--verify]    the scene of gputest
 //                --bench over the engine (bench.rs); T textures of S texels on the cubes' materials, P % of them MASK
 //   render3dtest --bench-upload              texture upload and mip levels per size class (bench.rs)
 //   render3dtest --bench-blend               the blended draw with and without one large blended mesh (bench.rs)
