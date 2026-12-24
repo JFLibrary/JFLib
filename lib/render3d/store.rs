@@ -298,7 +298,15 @@ impl Pool {
         if need > self.max {
             return Err(GpuError::Invalid("the mesh pool is full (the device binds no larger storage buffer)"));
         }
-        self.grow_to(dev, need.max(self.cap.saturating_mul(2)).min(self.max))
+        // (the old one is still there beside the new one: where twice the room is refused, a little more than what is needed may do)
+        let mut cap = need.max(self.cap.saturating_mul(2)).min(self.max);
+        for less in [need.saturating_add(need / 8).min(self.max), need] {
+            match self.grow_to(dev, cap) {
+                Err(GpuError::OutOfMemory) if less < cap => cap = less,
+                r => return r,
+            }
+        }
+        self.grow_to(dev, cap)
     }
 
     /// (GAME2 before wave 5) room for n elements in all: the pool grows once, to n (at most to what the device binds), when it

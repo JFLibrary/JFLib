@@ -15,6 +15,9 @@ mod imp {
         fn VirtualAlloc(addr: usize, size: usize, typ: u32, prot: u32) -> *mut u8;
         fn VirtualFree(addr: *mut u8, size: usize, typ: u32) -> i32;
         fn SwitchToThread() -> i32;
+        fn GetLastError() -> u32;
+        fn GetTickCount64() -> u64;
+        fn Sleep(ms: u32);
     }
 
     /// give the rest of the time slice to another ready thread
@@ -62,7 +65,40 @@ mod imp {
     /// Free them with pages_free.
     pub unsafe fn pages_alloc(n: usize) -> *mut u8 {
         // MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE
-        unsafe { VirtualAlloc(0, n, 0x3000, 4) }
+        let p = unsafe { VirtualAlloc(0, n, 0x3000, 4) };
+        if p.is_null() { pages_alloc_again(n) } else { p }
+    }
+
+    /// Refused: Windows gives out memory up to a limit (the memory and the page file) and raises it by growing the page
+    /// file, which takes a moment in which every request fails.  Asked again for up to a second there usually is room.
+    /// Not for what no growing helps, and not for five seconds after waiting was in vain.
+    #[cold]
+    #[inline(never)]
+    fn pages_alloc_again(n: usize) -> *mut u8 {
+        use core::sync::atomic::{AtomicU64, Ordering::Relaxed};
+        const ERROR_COMMITMENT_LIMIT: u32 = 1455;
+        const TRIES: u32 = 20;
+        const PAUSE_MS: u32 = 50;
+        static IN_VAIN: AtomicU64 = AtomicU64::new(0);
+        // SAFETY: the last error and the clock of this thread, no arguments.
+        let (error, now) = unsafe { (GetLastError(), GetTickCount64()) };
+        let before = IN_VAIN.load(Relaxed);
+        if error != ERROR_COMMITMENT_LIMIT || n > 1 << 30 || (before != 0 && now < before + 5000) {
+            return core::ptr::null_mut();
+        }
+        for _ in 0..TRIES {
+            // SAFETY: fresh pages (MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE), nothing is there yet.
+            let p = unsafe {
+                Sleep(PAUSE_MS);
+                VirtualAlloc(0, n, 0x3000, 4)
+            };
+            if !p.is_null() {
+                return p;
+            }
+        }
+        // SAFETY: as above.
+        IN_VAIN.store(unsafe { GetTickCount64() }, Relaxed);
+        core::ptr::null_mut()
     }
 
     /// # Safety

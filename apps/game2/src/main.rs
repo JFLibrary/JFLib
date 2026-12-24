@@ -648,6 +648,10 @@ fn run() -> i32 {
         out(&format!("game2: unknown option {x}\n"));
         return 2;
     }
+    // (what the memory did, and why a picture failed: szene.rs platz_melden; %LOCALAPPDATA%\game2\Logs\game2.log)
+    if !flag("--script") {
+        plat::log_file(Some("logs://game2.log"), 1 << 20, 2);
+    }
     app::launch()
 }
 

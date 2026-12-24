@@ -785,7 +785,15 @@ impl Textures {
     /// (GAME2 wave 4b) grow: twice the layers or `want`, whichever is more
     fn grow_to(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32, want: u32) -> Result<()> {
         let old_cap = self.arrays[s][c].cap;
-        let cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.max(want).min(self.max_layers);
+        let mut cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.max(want).min(self.max_layers);
+        // (the old one is still there beside the new one: where twice the layers are refused, a few more than there are may do)
+        let need = old_cap.saturating_add(1).max(want).min(self.max_layers);
+        for less in [need.saturating_add(need / 8).min(self.max_layers), need] {
+            match self.remake(dev, s, c, size, mips, cap) {
+                Err(GpuError::OutOfMemory) if less < cap => cap = less,
+                r => return r,
+            }
+        }
         self.remake(dev, s, c, size, mips, cap)
     }
 

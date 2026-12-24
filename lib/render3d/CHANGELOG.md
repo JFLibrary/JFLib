@@ -39,6 +39,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `PlantKind::heights`: a kind of plant that keeps to a band of heights; `near`: a tall one draws back right before the eye
 - `Effect::Splash`, `Churn`, `Mist`: water thrown up by what strikes it, what drives in it, a rotor over it
 - (game 2, the region's trees) `Leaves::cards` (`CARD_FULL`, `CARD_LEAST`, `CARD_GROW`, `card_share`, `card_size`): a crown's cards thin out one by one with the distance while the others grow, no step to be seen; `Renderer::set_lod_band(mesh, band)`, `lod_band`: a mesh's own band of the levels' cross-fade; `impostor::bake_fine`, `Renderer::add_impostor_deep`: impostors that look at their pictures' depths, seen from the eye's true distance and lit where the leaves are; `Scene::reserve_instances(n)`: room for that many instances made at once instead of by doubling; `Scene::set_hands(Some(f))`, `Hands`: the app's threads share the work where a scene sends all of its instances anew (a new origin)
+- `Renderer::meshes_fit(vertices, indices16, indices32)`: a mesh of that size finds room without a pool growing (a streamed world asks first and waits instead)
+
 ### Changed
 
 - `Scene::set_transform` with the transform an instance has already sends nothing to the GPU (a game that sets what stands still with what moves: the training area's upload per frame from 1.0 to 0.2 ms on the CPU)
@@ -52,6 +54,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Anti-aliasing over time while things move: a pixel that moves keeps 4 frames instead of 8 (`Temporal::moving`), what lies outside the colours around it for three frames in a row is gone (`row_moving`, new, with `row_still`), a pixel beside something nearer that goes another way over the picture keeps two, the sharpening comes with the number of frames, and the textures' finer mip levels (`mip_bias`) are for a camera that stands (`mip_moving`, new: 0 while it moves). In the test scene (`render3dtest --test temporal`, open ground passed at a run) the ground flickered 2.7 times as much as with FXAA; now as little.  In a game's scenes what stays behind of other frames went down by a third to a half, the flicker stayed as it was, and moving detail is a little softer (about nine tenths of a supersampled picture's)
 - A pixel that has seen one or two frames is smoothed along its edges within the one frame, as FXAA does: with few frames a second, or a quick turn, every outline was a stair
 - The clouds have no noise of each pixel's own any more: while the view turned, their edges fell into a pattern of dots
+- The meshes' pools and the texture arrays grow by less where the device refuses twice the room: the new one lies beside the old one while it grows, and on a nearly full card the doubling failed the picture although a little more would have done
 
 ### Fixed
 

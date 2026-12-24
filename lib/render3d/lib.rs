@@ -1889,6 +1889,12 @@ impl Renderer {
         Ok(freed)
     }
 
+    /// a mesh of so many vertices and 16-bit or 32-bit indices finds room as the pools are now: add_mesh grows none of them (a pool
+    /// that grows needs its new self beside the old one, more than a full card may have: a streamed world asks first and waits)
+    pub fn meshes_fit(&self, vertices: u32, indices16: u32, indices32: u32) -> bool {
+        self.vertices.fits(vertices) && self.indices16.fits(indices16) && self.indices32.fits(indices32)
+    }
+
     /// (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
     /// elements below the end that removals left (ranges, handed out again before the end grows)
     pub fn pool_use(&self) -> [(u32, u32, u32); 3] {

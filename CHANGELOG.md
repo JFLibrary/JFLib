@@ -408,6 +408,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **modeltool:** (training area Munster) `--kachel`: a seamless tile quilted out of the clean fields of a picture painted for one garment (colour, normals and roughness cut at the same places), or with `--ausschnitt` a square of a picture with its holes, for the cards of a tree; `--test kachel`
 - **physics:** (L3) `Nearby`: the bodies around a place, looked up once for many short rays there, with what `World::ray_cast` gives, bit for bit; `World::still_stamp`; `World::settle` and `Simulation::settle` build the trees of a large landscape anew at once; `Simulation::hold` keeps a dynamic body where it is and leaves it asleep
 - **modeltool:** (L3) `--gemeinsam`: the materials of a model take their normals and their roughness from a few pictures all models share (off by default: the same bytes as before); `--werkstoffe` lists the materials with their textures' keys
+- **render3d:** `Renderer::meshes_fit(vertices, indices16, indices32)`: a mesh of that size finds room without a pool growing (a streamed world asks first and waits instead)
 
 ### Changed
 
@@ -474,6 +475,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** `Renderer::trim` frees each old texture array before it makes the next, the small ones first: less memory at its peak; new views, new far shadow casters and a moved origin no longer walk through every instance
 - **physics:** (L3) A step keeps what stands still around each moving body instead of walking the trees of the whole world, and goes through the bodies that can move only: the same results, several times faster in a world of tens of thousands of still bodies
 - **game2:** (L3) A step of a battle on the training area takes about a quarter of the time (14.1 to 3.5 ms) with the same course: the wheels ask what stands around their vehicle, ways along the streets come from a heap, parked vehicles sleep in the physics; `--schritt [--summe | --rast]` measures it; `--speicher` lists the graphics memory by kind; a picture many models share is read once
+- **render3d:** The meshes' pools and the texture arrays grow by less where the device refuses twice the room: the new one lies beside the old one while it grows, and on a nearly full card the doubling failed the picture although a little more would have done
 
 ### Deprecated
 
@@ -589,6 +591,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (training area Munster) A helicopter's pilot (F1) sees the horizon through the windscreen while the nose is down to gather speed: his head bends forward under the edge of the roof (`flug::pilotenauge`), in all six kinds; the gunner's sight and the view from outside are as before. Group flug sends rays through the baked cockpit
 - **game2:** on the training area the key that says Z lies down on a German keyboard too (before the key that says Y, where a US keyboard has its Z); other layouts as before
 - **game2:** (training area Munster) the crews of everything on wheels stood still as long as their way began behind them: they waited to turn on the spot as a tank does; now they drive round to it (test group `mast`, `wende`)
+- **gpu:** Windows, Vulkan: a request for GPU memory the driver refuses is made again for up to a second. While Windows grows its page file every request fails, however empty the graphics card is, and one refused block cost a window's 3D view its device (the picture stopped with "out of GPU or host memory")
+- **rt:** Windows: the allocator asks for pages again for up to a second when the system is at its commit limit (ERROR_COMMITMENT_LIMIT) and grows the page file; the program ended before
 
 ### Security
 

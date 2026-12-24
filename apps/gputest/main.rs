@@ -456,6 +456,30 @@ fn errors(t: &mut T) {
             }
         }
     }
+    // a refused request: Windows grows its page file meanwhile, so it is made again for up to a second there (vk_mem.rs)
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        let big = || dev.create_buffer(&BufferDesc { size: 24 << 20, usage: BufferUsage::STORAGE, memory: MemoryKind::Device }).map(|_| ());
+        let timed = |n: u32| {
+            dev.test_refuse_memory(n);
+            let t0 = plat::time_us();
+            let r = big();
+            dev.test_refuse_memory(0);
+            (r, (plat::time_us() - t0) / 1000)
+        };
+        let (r, ms) = timed(3);
+        if cfg!(windows) {
+            t.ok(r.is_ok() && ms >= 100, &format!("memory refused three times, then given: {:?} after {ms} ms", r.err()));
+            let (r, ms) = timed(u32::MAX);
+            t.ok(matches!(r, Err(GpuError::OutOfMemory)) && (900..10_000).contains(&ms), &format!("memory refused for good: {:?} after {ms} ms", r.err()));
+            let (r, ms) = timed(u32::MAX);
+            t.ok(matches!(r, Err(GpuError::OutOfMemory)) && ms < 500, &format!("refused again right after: {:?} at once ({ms} ms)", r.err()));
+        } else {
+            t.ok(matches!(r, Err(GpuError::OutOfMemory)), &format!("memory refused: {:?}", r.err()));
+        }
+        let r = big();
+        t.ok(r.is_ok(), &format!("and the device goes on: {:?}", r.err()));
+    }
     t.ok(matches!(ShaderModule::from_spirv(dev, &[1, 2, 3]), Err(GpuError::Invalid(_))), "not SPIR-V: Invalid");
     t.ok(matches!(ShaderModule::from_spirv(dev, &[0x0723_0203, 0x0001_0700, 0, 1, 0]), Err(GpuError::Unsupported(_))),
          "SPIR-V 1.7: Unsupported");

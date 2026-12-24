@@ -301,6 +301,11 @@ impl Zeitmass {
         Zeitmass { bis: if sofort { u64::MAX } else { plat::time_us() + us } }
     }
 
+    /// nothing goes up in this picture
+    pub fn halt() -> Zeitmass {
+        Zeitmass { bis: 0 }
+    }
+
     pub fn frei(&self) -> bool {
         self.bis == u64::MAX || plat::time_us() < self.bis
     }

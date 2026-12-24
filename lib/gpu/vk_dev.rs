@@ -1475,6 +1475,11 @@ impl Device {
     pub fn memory_reserved_host(&self) -> u64 {
         self.sh.st.lock().mem.reserved_host()
     }
+    /// (the tests) the next n requests for a block of memory count as refused by the driver
+    #[doc(hidden)]
+    pub fn test_refuse_memory(&self, n: u32) {
+        self.sh.st.lock().mem.refuse = n;
+    }
 
     /// (GAME2 L2) what the system lets the device use of its own memory now and what the process uses of it (VK_EXT_memory_budget,
     /// summed over the device-local heaps; on Windows the same numbers as DXGI's QueryVideoMemoryInfo).  The budget changes

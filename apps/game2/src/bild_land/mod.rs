@@ -334,6 +334,9 @@ impl TerrainSource for Quelle {
 /// land round it took, 6.7 million vertices, and a third more: game2 --messen laden, the pools' most).  A full pool doubles: twice as much memory as it needs, and copying it holds a picture up
 const PLATZ: [u32; 3] = [9_000_000, 26_000_000, 5_000_000];
 
+/// the largest pieces of the land are about so large (vertices, 16-bit, 32-bit indices): while the pools have no room for one, nothing new goes up
+const STUECK: [u32; 3] = [300_000, 900_000, 900_000];
+
 /// what the vehicles, the area and the weapons take of the pools before the region comes (measured: game2 --speicher, "im Netzbecken")
 const VORHER: [u32; 3] = [46_000_000, 178_000_000, 7_000_000];
 
@@ -706,6 +709,8 @@ pub struct Teile {
     becken: [(u32, u32, u32); 3],
     /// the most of each pool there was in use
     becken_hoch: [u32; 3],
+    /// (2026-12-24) the pools are full and could not grow: when that is tried again (µs), since when it is so (0: they have room)
+    voll: [u64; 2],
     abend: f32,
     wasser: wasser::Karten,
     feines: feines::Feines,
@@ -899,7 +904,7 @@ impl Teile {
         haeuser.laden(r, waldung.baeume.clone())?;
         let kleinkram = wald::kleines::Kleinkram::neu(r, waldung.baeume.blaetter, wald::kleines::RINDEN.map(|n| waldung.baeume.rinden[n as usize]))?;
         crate::out(&format!("  Texturen des Landstrichs: {:.0} MB auf der Karte\n", (r.texture_bytes() - vorher) as f64 / 1e6));
-        Ok(Teile { autos: autos::Autos::default(), welt, stoffe, schlange: Schlange::neu(), karte, kacheln: [Kacheln::neu(false), Kacheln::neu(true)], haeuser, waldung, kraut: Vec::new(), beete: Default::default(), kleinkram, vorwald: None, zeiten: [0; 10], belichtung: [0.0, 1.0, 0.0], leuchten, haelt: 0, becken: Default::default(), becken_hoch: [0; 3], abend: 0.0, wasser: wasser::Karten::neu(g, klasse, wege::im_strom(l)), feines: feines::Feines::default(), loecher: Vec::new(), dreiecke: 0, blick: None, sprung: 0 })
+        Ok(Teile { autos: autos::Autos::default(), welt, stoffe, schlange: Schlange::neu(), karte, kacheln: [Kacheln::neu(false), Kacheln::neu(true)], haeuser, waldung, kraut: Vec::new(), beete: Default::default(), kleinkram, vorwald: None, zeiten: [0; 10], belichtung: [0.0, 1.0, 0.0], leuchten, haelt: 0, becken: Default::default(), becken_hoch: [0; 3], voll: [0; 2], abend: 0.0, wasser: wasser::Karten::neu(g, klasse, wege::im_strom(l)), feines: feines::Feines::default(), loecher: Vec::new(), dreiecke: 0, blick: None, sprung: 0 })
     }
 
     /// (for the measurements)
@@ -963,7 +968,7 @@ impl Teile {
         let mut lap = |n: usize| { let j = plat::time_us(); zeiten[n] = j - t; t = j; };
         let b = self.sehen(auge, hin, pixel);
         let hoch = b.hoch;
-        let zeit = Zeitmass::neu(MASS[usize::from(self.sprung > 0)], sofort);
+        let zeit = if sofort || self.platz_da(r)? { Zeitmass::neu(MASS[usize::from(self.sprung > 0)], sofort) } else { Zeitmass::halt() };
         // ---- the ground's map
         self.karte.setzen(s, &self.welt, &self.schlange, &b, sofort, &zeit)?;
         lap(0);
@@ -1093,6 +1098,35 @@ impl Teile {
         v.push(("Kleines im Wald", self.kleinkram.fehlt(auge, hoch)));
         v.push(("Wasserblätter", [self.wasser.fehlt(auge, hoch); 3]));
         v
+    }
+
+    /// (2026-12-24) the meshes' pools have room for what comes next.  A full one gets an eighth more where the card has room for the new one
+    /// beside the old one.  Else nothing new goes up until something far away has gone: add_mesh would double the pool, which a full card
+    /// refuses, and with that picture the window loses its device and everything on it
+    fn platz_da(&mut self, r: &mut Renderer) -> gpu::Result<bool> {
+        if r.meshes_fit(STUECK[0], STUECK[1], STUECK[2]) || crate::flag("--ohne-vorrat") {
+            self.voll = [0; 2];
+            return Ok(true);
+        }
+        let jetzt = plat::time_us();
+        if self.voll[1] == 0 {
+            self.voll[1] = jetzt;
+        }
+        if jetzt < self.voll[0] {
+            return Ok(false);
+        }
+        let p = r.pool_use();
+        let soll: [u32; 3] = core::array::from_fn(|k| if p[k].1 - p[k].0 < STUECK[k] { p[k].1 + (p[k].1 / 8).max(2 * STUECK[k]) } else { p[k].1 });
+        let neu = (0..3).filter(|&k| soll[k] > p[k].1).map(|k| soll[k] as u64 * [32, 2, 4][k]).sum::<u64>();
+        let frei = r.device().memory_budget().is_none_or(|b| b.budget.saturating_sub(b.usage) > neu + (256 << 20));
+        let gut = frei && match r.reserve_meshes(soll[0], soll[1], soll[2]) {
+            Ok(()) => r.meshes_fit(STUECK[0], STUECK[1], STUECK[2]),
+            Err(gpu::GpuError::OutOfMemory) => false,
+            Err(e) => return Err(e),
+        };
+        plat::log_info("speicher", &format!("die Netzbecken sind voll ({p:?}): {}", if gut { "sie wachsen" } else { "kein Platz auf der Karte, neues Land wartet" }));
+        self.voll = if gut { [0; 2] } else { [jetzt + 3_000_000, self.voll[1]] };
+        Ok(gut)
     }
 
     /// things that are not there yet

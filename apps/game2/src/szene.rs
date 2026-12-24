@@ -814,6 +814,8 @@ pub struct Szene {
     /// renderer's arrays are reserved for all of them first
     /// (false: as in wave 4a, every texture that is ready at once, the arrays growing as they come; game2 --bench compares)
     pub budget: bool,
+    /// (2026-12-24) the rooms of the renderer's growing stores in the last picture: the log says when one of them grew
+    platz_bisher: Vec<u32>,
     /// (wave 5) the tram and the vehicles loaded in any baked world, not only where the town's life is (their pictures and their test)
     pub fuhrpark: bool,
     /// (Munster) the training area's ground instead of the town
@@ -977,7 +979,7 @@ impl Szene {
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
         let soldat = SoldatDaten::eingebaut()?;
-        Ok(Szene { mitschnitt: crate::mitschnitt::Kamera::neu(), uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, stand: [0; 4], spielzeit: (0.0, 0), kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
+        Ok(Szene { platz_bisher: Vec::new(), mitschnitt: crate::mitschnitt::Kamera::neu(), uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, stand: [0; 4], spielzeit: (0.0, 0), kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -2069,6 +2071,27 @@ impl Szene {
         self.gpu.as_ref().map_or_else(Vec::new, |g| g.r.texture_classes())
     }
 
+    /// (2026-12-24) the log: which of the renderer's stores grew with this picture, or what they hold when it failed.  A store that grows needs
+    /// its new self beside the old one: on a nearly full card that is what fails ("out of GPU or host memory")
+    fn platz_melden(&mut self, fehler: Option<&GpuError>) {
+        let Some(g) = &self.gpu else { return };
+        let (becken, felder) = (g.r.pool_use(), g.r.texture_classes());
+        let jetzt: Vec<u32> = becken.iter().map(|b| b.1).chain(felder.iter().map(|f| f.3)).collect();
+        if fehler.is_none() && jetzt == self.platz_bisher {
+            return;
+        }
+        let dev = g.r.device();
+        let mb = |b: u64| b / 1_000_000;
+        let karte = dev.memory_budget().map_or(String::from("?"), |b| format!("{} von {} MB", mb(b.usage), mb(b.budget)));
+        let text = format!("Netzbecken (belegt, Platz, Lücken) {becken:?}; Texturfelder (Kante, Lagen, Platz, MB) {:?}; Texturen {} MB; das Gerät {} MB, davon {} für die CPU; die Karte {karte}",
+            felder.iter().map(|f| (f.0, f.2, f.3, mb(f.4))).collect::<Vec<_>>(), mb(g.r.texture_bytes()), mb(dev.memory_reserved()), mb(dev.memory_reserved_host()));
+        match fehler {
+            Some(x) => plat::log_error("speicher", &format!("das Bild ging nicht: {x}. {text}")),
+            None => plat::log_info("speicher", &format!("{}: {text}", if self.platz_bisher.is_empty() { "am Anfang" } else { "gewachsen" })),
+        }
+        self.platz_bisher = jetzt;
+    }
+
     /// (the measurement) the renderer, once there is one
     pub fn renderer(&self) -> Option<&Renderer> {
         self.gpu.as_ref().map(|g| &g.r)
@@ -2115,7 +2138,9 @@ impl ui::GpuContent for Szene {
 
     fn draw<'a>(&'a mut self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, (w, h): (u32, u32)) -> gpu::Result<()> {
         let t0 = plat::time_us();
-        if let Err(x) = self.prepare(w, h) {
+        let r = self.prepare(w, h);
+        self.platz_melden(r.as_ref().err());
+        if let Err(x) = r {
             self.fehler = Some(format!("{x}"));
             return Err(x);
         }

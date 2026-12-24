@@ -12,6 +12,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - (engine wave L2) `heap::stats()`, `HeapStats`, `RUN_SIZES`, `Alloc::stats()`: what the allocator holds by kind and size (small blocks per class, chunks, page runs in use and cached)
 
+### Fixed
+
+- Windows: the allocator asks for pages again for up to a second when the system is at its commit limit (ERROR_COMMITMENT_LIMIT) and grows the page file; the program ended before
+
 ## [0.2.2] - 2026-12-02
 
 ### Added
