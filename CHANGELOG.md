@@ -405,7 +405,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **modeltool:** (training area Munster) `--kachel`: a seamless tile quilted out of the clean fields of a picture painted for one garment (colour, normals and roughness cut at the same places), or with `--ausschnitt` a square of a picture with its holes, for the cards of a tree; `--test kachel`
 - **render3d:** several water sheets about the eye with slopes and kinds of water (`WaterSheet`, `WaterKind`), the ground left out where other meshes lie or a tunnel goes in (`Scene::set_terrain_cut`, `TerrainCut`, `TerrainHole`), ground painted texel by texel (`GroundPaint`, `Scene::set_ground_paint`), light through leaves (`MaterialDesc::leaves`), pictures of a mesh behind its detail levels (`Renderer::add_impostor_levels`), pools cut to size with room kept (`Renderer::trim_to`)
 - **physics:** (L3) `Nearby`: the bodies around a place, looked up once for many short rays there, with what `World::ray_cast` gives, bit for bit; `World::still_stamp`; `World::settle` and `Simulation::settle` build the trees of a large landscape anew at once; `Simulation::hold` keeps a dynamic body where it is and leaves it asleep
-- **modeltool:** (L3) `--gemeinsam`: the materials of a model take their normals and their roughness from a few pictures all models share (off by default: the same bytes as before); `--werkstoffe` lists the materials with their textures' keys
+- **modeltool:** (L3) `--gemeinsam`: the materials of a model take their normals and their roughness from a few pictures all models share (off by default: the same bytes as before), and the pattern of scorched parts lies where their borders show least; `--werkstoffe` lists the materials with their textures' keys
 
 ### Changed
 
