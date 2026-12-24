@@ -355,7 +355,6 @@ impl Panzer {
             t.lose
         });
         if haelt {
-            sim.set_gravity_scale(self.koerper, 0.0);
             if offen {
                 // (on a hook the pin pushes at it in every step: back to where it was)
                 let s = *z.steht.get_or_insert(*l);
@@ -363,7 +362,7 @@ impl Panzer {
                     sim.set_iso(self.koerper, Iso::new(s.transform_point(b.mitte), s.rot));
                 }
             }
-            sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
+            sim.hold(self.koerper);
             for k in self.ketten.iter_mut() {
                 k.tempo = 0.0;
             }

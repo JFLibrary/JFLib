@@ -64,7 +64,7 @@ impl Panzer {
         let _ = write!(w, "{:?}", (self.wirft, &self.laute, self.sagt, &self.mast, &self.flug, self.auge, &self.ketten, self.lenk_gegen, self.griff_boden, self.unten, self.ruht, self.handbremse));
         let _ = write!(w, "{:?}", (self.schritt, self.lenkt_bis, self.steigt, self.fussbremse, self.schraeg, &self.gelenke, self.offen, self.offen_da, self.klappe, self.panne, self.panne_da, self.trage_wartet));
         let _ = write!(w, "{:?}", (self.fracht, self.zuladung, self.beladen, self.hoch_beladen, &self.deck, self.belegt, self.leer, self.grenze, self.arbeitet, self.traegt_nicht, self.gehoben, self.griff));
-        let _ = write!(w, "{:?}", (self.geschleppt, self.kuppelt, self.bruecke_weg, self.legen, self.erde, &self.raeumt, &self.kran, self.am_haken, &self.hubarm, self.am_hubarm, self.mitbremse, self.vorn_weg));
+        let _ = write!(w, "{:?}", (self.geschleppt, self.kuppelt, self.bruecke_weg, self.legen, self.erde, &self.raeumt, self.kran.as_ref().map(|k| k.ohne_adresse()), self.am_haken, &self.hubarm, self.am_hubarm, self.mitbremse, self.vorn_weg));
         let _ = write!(w, "{:?}", (self.hublast, self.grub, &self.zug, self.last, &self.tief, self.unterlage, self.steht_an, self.auflast, self.gleitet, self.leuchtet, self.turm_tempo, self.rohr_tempo));
         let _ = write!(w, "{:?}", (self.schuss, self.antenne, self.antenne_tempo, self.fuss, self.drehzahl, self.gas, self.ruhig, self.ort, &self.wasser, &self.ponton, self.unter, &self.schwimmen));
         let _ = write!(w, "{:?}", &self.drueckt);

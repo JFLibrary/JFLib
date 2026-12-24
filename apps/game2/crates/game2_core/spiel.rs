@@ -585,6 +585,8 @@ impl Spiel {
         crate::welt::kiste(&mut s.sim, a - Vec3::new(8.0, 1.0, 8.0), a + Vec3::new(8.0, 0.0, 8.0));
         s.karte = Some(crate::munster::Karte::neu(&mut s.sim, gelaende)?);
         s.schiessbahn_einrichten();
+        // (twenty thousand trunks, put there one by one)
+        s.sim.settle();
         Ok(s)
     }
 

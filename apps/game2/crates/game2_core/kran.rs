@@ -248,6 +248,11 @@ pub struct Kran {
 }
 
 impl Kran {
+    /// for the checksums: without the address of what was said last, which is another one in every program
+    pub(crate) fn ohne_adresse(&self) -> Kran {
+        Kran { gesagt: (self.gesagt.0, usize::from(self.gesagt.1 != 0)), ..self.clone() }
+    }
+
     pub(crate) fn neu(b: &Bauart) -> Option<Box<Kran>> {
         b.kran.as_ref().map(|_| Box::new(Kran {
             stuetzt: false,

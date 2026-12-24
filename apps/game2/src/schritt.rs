@@ -89,6 +89,10 @@ fn zeiten(g: &Arc<Gelaende>) -> Result<(), String> {
                 rechner.push(vergleich());
             }
         }
+        // (those that took longest, by their number: the same ones in every run are the game's, others the computer's)
+        let mut lange: Vec<(f64, usize)> = ohne.iter().copied().zip((0..TAKTE).filter(|k| (k / WECHSEL) % 2 == 0)).collect();
+        lange.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
+        let lange: Vec<String> = lange.iter().take(6).map(|(t, k)| format!("{k}: {t:.1}")).collect();
         ohne.sort_unstable_by(f64::total_cmp);
         rechner.sort_unstable_by(f64::total_cmp);
         let mut summe = Summe::default();
@@ -99,6 +103,7 @@ fn zeiten(g: &Arc<Gelaende>) -> Result<(), String> {
         let (ganz, takte) = uhren::lesen(Uhr::Schritt);
         out(&format!("\n{was}: {:.2} ms je Schritt (Median), 95 % unter {:.2}, 99 % unter {:.2}, höchstens {:.2}\n", rang(&ohne, 0.5), rang(&ohne, 0.95), rang(&ohne, 0.99), rang(&ohne, 1.0)));
         out(&format!("  {} Fahrzeuge, {} Körper, davon {} wach, {} Berührungen; Vergleichsarbeit {:.0} us (schnellste {:.0}); Stand {:016x}\n", s.gefecht.as_ref().map_or(0, |g| g.panzer.len()), st.bodies, st.awake, st.manifolds, rang(&rechner, 0.5), rang(&rechner, 0.0), summe.h));
+        out(&format!("  die längsten Schritte (welcher: ms): {}\n", lange.join(", ")));
         let n = takte.max(1) as f64;
         out(&format!("  {:>8} {:>6} {:>9}\n", "ms", "%", "Aufrufe"));
         for &u in Uhr::ALLE {

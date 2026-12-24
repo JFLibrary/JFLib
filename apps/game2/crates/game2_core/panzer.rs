@@ -1133,16 +1133,19 @@ impl Panzer {
         self.fangen(sim, ziele, hand);
         let zeit = messe(Uhr::Schiessen);
         self.leitpunkt = self.zielblick(sim).filter(|_| b.is_some() && self.waffe().flug == Flugart::Lenk && self.jet().is_none()).map(|v| self.blickpunkt(sim, ziele, &v, WEIT));
-        let w = self.waffe();
-        // (a howitzer fires at its place only once it is laid)
-        let gerichtet = self.feuerleit.is_none_or(|p| { let (q, _, _) = self.bogen(&l, p); game::camera::wrap_angle(q[0] - self.turm).abs() < 0.006 && (q[1] - self.rohr).abs() < 0.006 });
-        let (zu, reicht) = (self.versperrt(), b.is_none() || self.reicht(sim));
-        let frei = !zu && reicht;
-        if druck && b.is_some() && !frei {
-            self.sagt = Some(if zu { "Das eigene Fahrzeug steht vor dem Rohr" } else { "Dorthin reicht die Waffe nicht" });
-        }
-        if gerichtet && frei && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
-            self.feuern(sim, ziele, b.is_some());
+        // (whether it may fire is asked when somebody pulls the trigger, not by hundreds of vehicles in every tick)
+        if druck || halten {
+            let w = self.waffe();
+            // (a howitzer fires at its place only once it is laid)
+            let gerichtet = self.feuerleit.is_none_or(|p| { let (q, _, _) = self.bogen(&l, p); game::camera::wrap_angle(q[0] - self.turm).abs() < 0.006 && (q[1] - self.rohr).abs() < 0.006 });
+            let (zu, reicht) = (self.versperrt(), b.is_none() || self.reicht(sim));
+            let frei = !zu && reicht;
+            if druck && b.is_some() && !frei {
+                self.sagt = Some(if zu { "Das eigene Fahrzeug steht vor dem Rohr" } else { "Dorthin reicht die Waffe nicht" });
+            }
+            if gerichtet && frei && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
+                self.feuern(sim, ziele, b.is_some());
+            }
         }
         drop(zeit);
         self.maschinengewehre(sim, ziele, &l, &hand);
@@ -1156,8 +1159,7 @@ impl Panzer {
         }
         // (tieflader.rs) while the ramps are down the tractor stands with its trailer
         if self.steht_an {
-            sim.set_gravity_scale(self.koerper, 0.0);
-            sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
+            sim.hold(self.koerper);
             self.fahrt = 0.0;
             for k in self.ketten.iter_mut() {
                 k.tempo = 0.0;
@@ -1167,8 +1169,7 @@ impl Panzer {
         // (a parked tank that has come to rest is held there: its springs and tracks would creep on a slope)
         if self.steht_gehalten() && !self.am_haken {
             if !bemannt {
-                sim.set_gravity_scale(self.koerper, 0.0);
-                sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
+                sim.hold(self.koerper);
                 return;
             }
             self.ruhig = 0;
