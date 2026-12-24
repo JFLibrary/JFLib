@@ -469,13 +469,16 @@ impl Renderer {
         // with smoke too; after the instances' passes one for the plants)
         let plants = s.plants_on();
         let after = temporal.is_some() || c.smoke.is_some();
-        let n_depth = 1 + pyramid.is_some() as usize + plants as usize + (over || split || plants) as usize + after as usize;
+        // (the region) where plants close over the ground (fields, heath) they are drawn before its light: phase 1 gets the terrain's depth alone, a hair
+        // farther off than it is (for the pyramid and what stands behind a hill), its light comes in a pass after the plants, only where one sees it
+        let late = plants && s.plants_close() && s.terrain.as_ref().is_some_and(|t| t.grounded() && t.holes.is_empty());
+        let n_depth = 1 + pyramid.is_some() as usize + plants as usize + 2 * late as usize + (over || split || plants) as usize + after as usize;
         let dat = |k: usize| {
             let (first, last) = (k == 0, k + 1 == n_depth);
             DepthAttachment { load: if first { depth.load } else { Load::Keep }, before: if first { depth.before } else { Layout::Sampled },
                               store: if last { depth.store } else { true }, after: if last { depth.after } else { Layout::Sampled }, ..depth }
         };
-        let n_ops = 1 + pyramid.is_some() as usize + plants as usize;
+        let n_ops = 1 + pyramid.is_some() as usize + plants as usize + late as usize;
         // the scene's colour passes: split: the two images in phase 1 and 2; else the scene's image in phase 1, 2, the air, the
         // outline and the blended instances' pass after them
         let n_comp = if split { 0 } else { n_ops + air.is_some() as usize + outline as usize + (over || plants) as usize };
@@ -498,7 +501,7 @@ impl Renderer {
         // (GAME2 wave 4b) impostors with look.wgsl's pipeline of this variant; (L2) their coverage first, then their light
         self.look_impostors(e, s, v, &s.view);
         mk.at(e, M_P1_IMPOSTORS);
-        if let Some(t) = &s.terrain {
+        if let Some(t) = s.terrain.as_ref().filter(|_| !late) {
             t.draw(e, self, 0, false);
         }
         mk.at(e, M_P1_TERRAIN);
@@ -510,6 +513,12 @@ impl Renderer {
             self.draw_particles(e, s, c.parts);
         }
         e.end_render();
+        if let Some(t) = s.terrain.as_ref().filter(|_| late) {
+            e.begin_render(&RenderPassDesc { color: &[], depth: Some(dat(1)) });
+            e.set_viewport(0.0, 0.0, comp.width() as f32, comp.height() as f32, 0.0, 1.0 - 1e-5);
+            t.draw_first(e, self);
+            e.end_render();
+        }
         if let Some(ts) = ts {
             e.timestamp(ts, base + 11);
         }
@@ -540,7 +549,7 @@ impl Renderer {
                 }
             }
             let (att, n) = ops(1);
-            e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(1)) });
+            e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(1 + late as usize)) });
             self.draw_lists(e, s, &s.late, false);
             mk.at(e, M_P2_LISTS);
             self.look_impostors(e, s, v, &s.late);
@@ -561,18 +570,29 @@ impl Renderer {
             self.plant_place_now(e, s, pyramid);
             self.plant_stamp(e, ts, base, 1);
             mk.at(e, M_PLANTS_PLACE);
-            let (att, n) = ops(n_ops - 1);
+            let k = 1 + pyramid.is_some() as usize;
+            let (att, n) = ops(k);
             let moved = temporal.map(|t| t.motion_target());
             let m = moved.unwrap_or(att[0]);
             let all = if n == 2 { [att[0], att[1], m] } else { [att[0], m, m] };
-            e.begin_render(&RenderPassDesc { color: &all[..n + moved.is_some() as usize], depth: Some(dat(n_ops - 1)) });
+            e.begin_render(&RenderPassDesc { color: &all[..n + moved.is_some() as usize], depth: Some(dat(k + late as usize)) });
             self.draw_plants(e, s, v, moved.is_some());
             e.end_render();
+            if let Some(t) = s.terrain.as_ref().filter(|_| late) {
+                let (att, n) = ops(k + 1);
+                e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(k + 2)) });
+                t.draw(e, self, 0, false);
+                e.end_render();
+            }
         } else {
             self.plant_stamp(e, ts, base, 1);
         }
         self.plant_stamp(e, ts, base, 2);
         mk.at(e, M_PLANTS_DRAW);
+        // (GAME2, the region) the image of clouds with a body, for the composition
+        if let (Some((ap, d, _)), Some(a)) = (air, s.look.air.as_deref()) {
+            a.body_record(self, e, ap, d);
+        }
         // (Split) the occlusion, its blur, the composition into the scene's image
         if let Some(a) = ao {
             let pass = |e: &mut CommandEncoder<'a>, t: &'a Texture, pipe: &'a RenderPipeline, g: &'a BindGroup, more: Option<&'a BindGroup>, after: Layout| {
@@ -606,7 +626,7 @@ impl Renderer {
         }
         mk.at(e, M_COMPOSE);
         // the outline over the opaque image, then the blended instances and the particles (the depth buffer back for their test)
-        let k_after = n_ops;
+        let k_after = n_ops + late as usize;
         if let Some(g) = c.outline {
             let k = n_ops + (air.is_some() && !split) as usize;
             let at = if split { ColorAttachment { view: comp.view(), load: Load::Keep, clear: [0.0; 4], store: true, before: Layout::ColorTarget, after: Layout::ColorTarget } }
@@ -647,7 +667,11 @@ impl Renderer {
         mk.at(e, M_SMOKE);
         // (GAME2 wave 5) the anti-aliasing over time: the scene's image replaced by its mean with the frames before
         if let Some(set) = temporal {
-            self.temporal_passes(e, s, set, comp, fg, (c.smoke.as_ref(), water.as_ref()), plants)?;
+            let clouds = match (air, s.look.air.as_deref()) {
+                (Some((ap, d, _)), Some(a)) => Some((a, ap, d)),
+                _ => None,
+            };
+            self.temporal_passes(e, s, set, comp, fg, (c.smoke.as_ref(), water.as_ref(), clouds), plants)?;
         }
         mk.at(e, M_TEMPORAL);
         // (engine wave 1) sparks after it: they cross the picture in a few frames, the mean over time would swallow them

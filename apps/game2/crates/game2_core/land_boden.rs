@@ -16,16 +16,19 @@
 // Without a region none of this exists.
 
 use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::format;
+use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use landstrich::abfragen::{Fahrbahn, GASSENHUB};
+use landstrich::flurdinge::{self, Flurart, Flurding};
 use landstrich::bruecken::{Kasten, Teil};
 use landstrich::typen::{merkmal, Baumart, Bruecke, Dachform, Dingart, Hausart, Stamm, Trakt, Tunnel, Zaunart, P};
 use landstrich::Landstrich;
 use physics::math::{clamp, sincos, sqrt};
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
+use crate::autos::{self, Wagenart};
 use crate::flugplatz::{self, Land};
 use crate::munster::{fern, Gelaende, HALB, PFLANZEN};
 use crate::welt::EBENE_WELT;
@@ -58,10 +61,10 @@ pub fn auf_karte(x: f64, z: f64) -> bool {
     (x - flugplatz::platz(x)).abs() <= HALB && z.abs() <= HALB
 }
 
-/// the ground wheels roll on: the land, a road's surface over its bed
+/// the ground wheels roll on: the land, a road's or a street's surface over its bed, a pavement
 pub fn fest(land: Land, x: f64, z: f64) -> f64 {
     let h = fern(Some(land), x, z);
-    land.0.fahrbahn(x as f32, z as f32).map_or(h, |y| h.max(y as f64))
+    land.0.wege.an(x as f32, z as f32).map_or(h, |s| h.max(if s.y.is_nan() { h + landstrich::wege::HUB as f64 } else { s.y as f64 } + s.hoch as f64))
 }
 
 /// how high one would touch something: crowns, roofs, the water, the ground.  The same everywhere outside the maps, whether bodies are there or not
@@ -135,8 +138,7 @@ enum Sorte {
     Ding,
     Bruecke,
     Tunnel,
-    // (these two are the tile's own)
-    Gasse,
+    // (these are the tile's own)
     Baum,
     Rampe,
 }
@@ -161,6 +163,12 @@ fn nummer(i: i32, k: i32) -> u32 {
     ((k + 0x4000) as u32) << 16 | (i + 0x4000) as u32 & 0xFFFF
 }
 
+/// a car of a place (autos.rs): its kind, its colour, where it stands
+pub fn wagen(land: Land, o: &landstrich::orte::Ort, d: &landstrich::typen::Ding) -> Option<(Wagenart, u8, Iso)> {
+    let (a, farbe) = autos::von_ding(o, d)?;
+    Some((a, farbe, autos::lage(a, (o.x + d.x) as f64, (o.z + d.z) as f64, [d.hin.0 as f64, d.hin.1 as f64], &|x, z| fest(land, x, z))))
+}
+
 /// large things are solid: half their sizes (across, up, along the way they face: a car's length is the last), as the picture has them
 /// (game2 t_land_haus.rs compares them); `wurf`: a rock's size
 pub fn ding_halb(a: Dingart, wurf: u16) -> Option<[f64; 3]> {
@@ -177,10 +185,16 @@ pub fn ding_halb(a: Dingart, wurf: u16) -> Option<[f64; 3]> {
         Dingart::Felsblock => { let g = felsgroesse(wurf) as f64; [1.15 * g, 0.50 * g, 1.0 * g] }
         Dingart::Panzersperre => [0.7, 0.6, 0.7],
         Dingart::Prellbock => [1.2, 0.62, 0.8],
-        Dingart::Lieferwagen => [1.0, 1.15, 2.55],
-        Dingart::Auto => [0.88, 0.70, 2.15],
-        Dingart::Traktor => [1.0, 1.2, 1.65],
-        Dingart::Bagger => [1.25, 1.4, 2.0],
+        Dingart::Kiosk => [1.3, 1.25, 1.0],
+        Dingart::Schuttmulde => [0.9, 0.68, 1.6],
+        // (a crane's mast; of a heap what lies well inside of it)
+        Dingart::Baukran => [0.7, 16.0, 0.7],
+        Dingart::Schuettgut => [2.4, 0.62, 2.1],
+        Dingart::Misthaufen => [1.3, 0.28, 1.1],
+        Dingart::Zapfsaeule => [0.5, 1.0, 0.28],
+        Dingart::Tischtennis => [0.76, 0.38, 1.37],
+        // (its boards: koerper lays them over the water)
+        Dingart::Steg => [0.9, 0.12, 4.8],
         _ => return None,
     })
 }
@@ -194,7 +208,7 @@ pub fn felsgroesse(wurf: u16) -> f32 {
 fn mauer_halb(a: Zaunart, hoch: f32) -> Option<f64> {
     match a {
         Zaunart::Stadtmauer => Some(0.7),
-        Zaunart::Kaimauer => Some(0.4),
+        Zaunart::Kaimauer => Some(0.5 * (landstrich::kai::BLOCK[0] + landstrich::kai::BLOCK[1]) as f64),
         Zaunart::Mauer | Zaunart::Bruchsteinmauer if hoch > 0.5 => Some(0.15),
         _ => None,
     }
@@ -206,6 +220,105 @@ pub fn baeume_im_weg(b: &landstrich::typen::Bestand) -> Vec<u32> {
     use landstrich::typen::Grund;
     let plaetze: Vec<_> = b.flaechen.iter().filter(|f| matches!(f.art, Grund::Sportplatz | Grund::Tennisplatz | Grund::Becken)).map(|f| (landstrich::geo::kasten(&f.ecken), &f.ecken)).collect();
     b.baeume.iter().enumerate().filter(|(_, t)| plaetze.iter().any(|(k, e)| t.x > k[0] && t.x < k[2] && t.z > k[1] && t.z < k[3] && landstrich::siedlung::geo::drin(e, (t.x, t.z)))).map(|(n, _)| n as u32).collect()
+}
+
+/// a fence, a hedge or a garden wall gives way in pieces of about this length (m)
+const BRUCH: f32 = 4.0;
+
+/// what it costs to go through a fence or a wall (J for each metre of its height); None: nobody drives through it
+fn zaun_haelt(z: &landstrich::typen::Zaun) -> Option<f64> {
+    Some(match z.art {
+        Zaunart::Mauer | Zaunart::Bruchsteinmauer if z.hoch < 2.6 => 260_000.0,
+        Zaunart::Latten => 9_000.0,
+        Zaunart::Maschen => 14_000.0,
+        Zaunart::Stacheldraht | Zaunart::Weidezaun => 4_000.0,
+        Zaunart::Gelaender => 38_000.0,
+        Zaunart::Hecke => 22_000.0,
+        _ => return None,
+    })
+}
+
+/// in how many pieces the stretch q of a fence gives way
+pub fn stuecke(z: &landstrich::typen::Zaun, q: usize) -> u32 {
+    let (a, b) = (z.punkte[q], z.punkte[q + 1]);
+    let lang = sqrt(((a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1)) as f64) as f32;
+    if zaun_haelt(z).is_none() { 1 } else { ((lang / BRUCH) as u32 + 1).min(255) }
+}
+
+/// a piece's number: the stretch, which of its pieces
+pub fn stueck(q: usize, i: u32) -> u32 {
+    (q as u32) << 8 | i
+}
+
+/// what stands about without a body gives way: does it fall over (else it is flat), what that costs (J)
+fn ding_haelt(a: Dingart) -> Option<(bool, f64)> {
+    use Dingart as D;
+    Some(match a {
+        D::Laterne => (true, 42_000.0),
+        D::Fahnenmast | D::Signal => (true, 26_000.0),
+        D::Litfasssaeule => (true, 70_000.0),
+        D::Haltestelle | D::Hochsitz | D::Bildstock | D::Telefonzelle | D::Stromkasten => (true, 14_000.0),
+        D::Schild | D::Ortsschild | D::Wegweiser | D::Wegkreuz | D::Briefkasten | D::Hydrant | D::Poller | D::Grabstein => (true, 6_000.0),
+        D::Muelleimer | D::Muelltonnen | D::Sonnenschirm | D::Waescheleine | D::Waeschespinne | D::Teppichstange | D::Schaukel | D::Rutsche | D::Zielscheibe | D::Blumenkuebel | D::Fass => (true, 3_000.0),
+        D::Marktstand | D::Gewaechshaus | D::Holzstapel | D::Palettenstapel | D::Klettergeruest => (false, 12_000.0),
+        D::Bank | D::Fahrraeder | D::Gartenmoebel | D::Trampolin | D::Kompost | D::Hochbeet | D::Einkaufswagen | D::Zelt | D::Futterkrippe | D::Picknicktisch | D::Schranke | D::Baustoffe => (false, 4_000.0),
+        _ => return None,
+    })
+}
+
+/// what a vehicle ran over just now: how many trees, how many other things, what these cost it (J)
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Umgefahren {
+    pub baeume: u32,
+    pub dinge: u32,
+    pub energie: f64,
+}
+
+/// the squares in which one looks for what stands in the fields (m: those of the picture's high seats)
+const FLUR: f64 = 200.0;
+const NULL: (f32, f32) = (landstrich::X0 - landstrich::RAND, landstrich::Z0 - landstrich::RAND);
+
+/// what a thing of the fields costs who runs it over (J; 0: it lies there, one goes over it)
+fn flur_haelt(a: Flurart) -> f64 {
+    match a {
+        // (posts and wire; tubes on two posts; half a ton of water in a tub; three hundredweight of straw)
+        Flurart::Zaun => 2_500.0,
+        Flurart::Tor => 9_000.0,
+        Flurart::Raufe => 12_000.0,
+        Flurart::Traenke => 18_000.0,
+        Flurart::Hochsitz => 16_000.0,
+        Flurart::Rundballen => 22_000.0,
+        Flurart::Bienen => 3_000.0,
+        Flurart::Scheuche => 300.0,
+        Flurart::Lesehaufen => 0.0,
+    }
+}
+
+/// what a section of a guard rail costs who breaks it (J): a car, a lorry at an angle does not have as much
+const PLANKE: f64 = 330_000.0;
+/// ... a heavy vehicle: it goes over it, the posts bend
+const PLANKE_SCHWER: f64 = 90_000.0;
+
+/// what was run over beside the region's roads (for the picture): sections of guard rails (edge, landstrich::wege::geraet::nummer) with the way they were
+/// pushed; the metres beside carriageways somebody drove over (what stands on one lies there), with his way
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Rand {
+    pub planken: BTreeMap<(u32, u32), [i8; 2]>,
+    pub meter: BTreeMap<(i32, i32), [i8; 2]>,
+}
+
+/// the metre a place lies in (Rand::meter)
+pub fn meter(x: f32, z: f32) -> (i32, i32) {
+    (landstrich::noise::floor_i(x), landstrich::noise::floor_i(z))
+}
+
+/// no more metres than this are kept
+const METER: usize = 60_000;
+
+impl Umgefahren {
+    pub fn zahl(&self) -> u32 {
+        self.baeume + self.dinge
+    }
 }
 
 impl Korb {
@@ -224,21 +337,19 @@ impl Korb {
             for (q, h) in o.bestand.haeuser.iter().enumerate() {
                 hin(m.0 + h.x - h.r, m.1 + h.z - h.r, m.0 + h.x + h.r, m.1 + h.z + h.r, (Sorte::Haus, n, q as u32, 0));
             }
-            for (q, g) in o.bestand.gassen.iter().enumerate() {
-                for (p, w) in g.punkte.windows(2).enumerate() {
-                    let (a, b, c, d) = strecke(m, w[0], w[1], g.halb + g.gehweg);
-                    hin(a, b, c, d, (Sorte::Gasse, n, q as u32, p as u32));
-                }
-            }
-            for (q, z) in o.bestand.zaeune.iter().enumerate().filter(|z| mauer_halb(z.1.art, z.1.hoch).is_some()) {
+            for (q, z) in o.bestand.zaeune.iter().enumerate().filter(|z| mauer_halb(z.1.art, z.1.hoch).is_some() || zaun_haelt(z.1).is_some()) {
                 for (p, w) in z.punkte.windows(2).enumerate() {
-                    let (a, b, c, d) = strecke(m, w[0], w[1], 0.8);
-                    hin(a, b, c, d, (Sorte::Zaun, n, q as u32, p as u32));
+                    let zahl = stuecke(z, p);
+                    let an = |i: u32| { let t = i as f32 / zahl as f32; (w[0].0 + (w[1].0 - w[0].0) * t, w[0].1 + (w[1].1 - w[0].1) * t) };
+                    for i in 0..zahl {
+                        let (a, b, c, d) = strecke(m, an(i), an(i + 1), if z.art == Zaunart::Kaimauer { 2.6 } else { 0.8 });
+                        hin(a, b, c, d, (Sorte::Zaun, n, q as u32, stueck(p, i)));
+                    }
                 }
             }
             for (q, d) in o.bestand.dinge.iter().enumerate() {
-                if let Some(h) = ding_halb(d.art, d.wurf) {
-                    let r = h[0].max(h[2]) as f32;
+                if let Some(r) = ding_halb(d.art, d.wurf).map(|h| h[0].max(h[2])).or_else(|| autos::von_ding(o, d).map(|a| a.0.mass().halb[2])).or_else(|| ding_haelt(d.art).map(|_| 0.6)) {
+                    let r = r as f32;
                     hin(m.0 + d.x - r, m.1 + d.z - r, m.0 + d.x + r, m.1 + d.z + r, (Sorte::Ding, n, q as u32, 0));
                 }
             }
@@ -319,6 +430,36 @@ fn muehle(o: P, t: &Trakt, tiefst: f64, null: f64, v: &mut Vec<(Shape, Iso)>) {
     trakt_schlank(o, t, tiefst, null, if t.hat(merkmal::RUND) { 0.68 } else { 1.0 }, v);
 }
 
+/// a car park: below its first deck it stands back 1.2 m behind its columns, the decks reach out over that (as the picture has it: sonder.rs)
+fn parkhaus(o: P, t: &Trakt, tiefst: f64, null: f64, v: &mut Vec<(Shape, Iso)>) {
+    if t.hat(merkmal::RUND) || t.geschosse < 2 || t.ab > 0.0 || t.breit < 8.0 || t.tief < 8.0 {
+        return trakt(o, t, tiefst, null, v);
+    }
+    let unten = t.hoch - 0.4;
+    trakt(o, &Trakt { breit: t.breit - 2.4, tief: t.tief - 2.4, geschosse: 1, hoch: unten, dach: Dachform::Flach, ..*t }, tiefst, null, v);
+    trakt(o, &Trakt { ab: unten, hoch: (t.traufe() - unten) / t.geschosse as f32, ..*t }, tiefst, null, v);
+}
+
+/// a crane at a quay as its picture has it (game2 haeuser/sonder.rs): four legs that lean, the portal on them, the cabin; one drives through under it.
+/// Its jib hangs higher than anything drives
+fn kran(o: P, t: &Trakt, tiefst: f64, null: f64, v: &mut Vec<(Shape, Iso)>) {
+    let (hx, hz) = (t.hin.0 as f64, t.hin.1 as f64);
+    let rot = Quat::from_axis_angle(Vec3::Y, physics::math::atan2(hx, hz));
+    let m = Vec3::new((o.0 + t.x) as f64, 0.0, (o.1 + t.z) as f64);
+    const HOCH: f64 = 9.0;
+    for (x, z) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+        let (u, k) = (Vec3::new(3.2 * x, tiefst, 3.2 * z), Vec3::new(1.9 * x, null + HOCH, 1.9 * z));
+        let mitte = (u + k) * 0.5;
+        let p: Vec<Vec3> = [u, k].into_iter().flat_map(|q| [(-0.3, -0.3), (0.3, -0.3), (0.3, 0.3), (-0.3, 0.3)].map(|e| q + Vec3::new(e.0, 0.0, e.1) - mitte)).collect();
+        if let Ok(s) = Shape::hull_from_points(&p) {
+            v.push((s, Iso::new(m + rot.rotate(mitte), rot)));
+        }
+    }
+    for (b, u, h) in [(2.4, 0.0, 0.9), (2.0, 0.9, 3.2)] {
+        v.push((Shape::cuboid(Vec3::new(b, 0.5 * h, b)), Iso::new(m + Vec3::new(0.0, null + HOCH + u + 0.5 * h, 0.0), rot)));
+    }
+}
+
 /// `oben`: how broad it is at its eaves (times its foot)
 fn trakt_schlank(o: P, t: &Trakt, tiefst: f64, null: f64, oben: f64, v: &mut Vec<(Shape, Iso)>) {
     let (hx, hz) = (t.hin.0 as f64, t.hin.1 as f64);
@@ -383,8 +524,11 @@ fn trakt_schlank(o: P, t: &Trakt, tiefst: f64, null: f64, oben: f64, v: &mut Vec
                 [-1.0, 1.0].into_iter().for_each(|s| hin(s * la, 0.0, first));
             }
             Dachform::Tonne => {
-                for (s, c) in [(-1.0, -0.6), (1.0, -0.6), (1.0, 0.6), (-1.0, 0.6)] {
-                    hin(s * la, c * lc, traufe + 0.8 * dach);
+                // (the corners of the picture's arch: game2 bild_land/haeuser/dach.rs giebel)
+                for (c, h) in [(0.94, 0.34), (0.77, 0.64), (0.50, 0.866)] {
+                    for (s, q) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+                        hin(s * la, q * c * lc, traufe + h * dach);
+                    }
                 }
                 [-1.0, 1.0].into_iter().for_each(|s| hin(s * la, 0.0, first));
             }
@@ -433,15 +577,18 @@ pub const DECK: f64 = landstrich::bruecken::DECK as f64;
 pub const BRUESTUNG: [f64; 2] = [landstrich::bruecken::BRUESTUNG[0] as f64, landstrich::bruecken::BRUESTUNG[1] as f64];
 
 /// a piece of a bridge between two of its cross sections: the deck, along both its sides the walls
-fn bruecke_stueck(a: [Vec3; 2], b: [Vec3; 2], waende: bool, v: &mut Vec<(Shape, Iso)>) {
+/// (`waende`: how high they are at both sections, a share of their height)
+/// `waende`: how high its left and its right parapet are at both its ends (shares; none lower than a hand)
+fn bruecke_stueck(a: [Vec3; 2], b: [Vec3; 2], waende: Option<[[f64; 2]; 2]>, v: &mut Vec<(Shape, Iso)>) {
     deck(a, b, DECK, v);
-    if !waende {
-        return;
-    }
-    let hoch = Vec3::new(0.0, BRUESTUNG[1], 0.0);
+    let Some(h) = waende else { return };
     for s in 0..2 {
+        if h[s][0].max(h[s][1]) < 0.1 {
+            continue;
+        }
+        let [ha, hb] = h[s].map(|h| Vec3::new(0.0, h * BRUESTUNG[1], 0.0));
         let innen = |q: [Vec3; 2]| { let d = q[1 - s] - q[s]; q[s] + d * (BRUESTUNG[0] / d.length().max(1.0)) };
-        deck([a[s] + hoch, innen(a) + hoch], [b[s] + hoch, innen(b) + hoch], BRUESTUNG[1] + 0.3, v);
+        deck([a[s] + ha, innen(a) + ha], [b[s] + hb, innen(b) + hb], BRUESTUNG[1] + 0.3, v);
     }
 }
 
@@ -468,22 +615,37 @@ fn bruecke(land: Land, b: &Bruecke, luecke: Option<[f32; 2]>, v: &mut Vec<(Shape
     }
     let luecke = luecke.map(|l| [l[0] as f64, l[1] as f64]);
     let waende = b.klasse.strasse();
+    let br = b;
+    let mut knicke: Vec<f64> = if waende { b.brustknicke(weit as f32).into_iter().map(|s| s as f64).collect() } else { Vec::new() };
+    knicke.sort_unstable_by(f64::total_cmp);
     for i in 0..n.saturating_sub(1) {
         let (a, b, wa, wb) = (schnitt(i), schnitt(i + 1), orte[i], orte[i + 1]);
         let l = wb - wa;
         if l < 0.02 {
             continue;
         }
+        // (its walls come up behind its ends: a section where they are up)
+        let teile = |v: &mut Vec<(Shape, Iso)>, von: f64, bis: f64| {
+            let mut s = alloc::vec![von];
+            s.extend(knicke.iter().copied().filter(|s| *s > von + 0.1 && *s < bis - 0.1));
+            s.push(bis);
+            for t in s.windows(2) {
+                let q = |s: f64| zwischen(a, b, ((s - wa) / l).clamp(0.0, 1.0));
+                // (its left side first: schnitt)
+                let h = |seite: usize| [t[0], t[1]].map(|s| br.brust(s as f32, weit as f32, seite) as f64);
+                bruecke_stueck(q(t[0]), q(t[1]), waende.then(|| [h(1), h(0)]), v);
+            }
+        };
         let Some([g0, g1]) = luecke else {
-            bruecke_stueck(a, b, waende, v);
+            teile(v, wa, wb);
             continue;
         };
         // (what is left of this piece before the gap and behind it)
         if g0 > wa + 0.1 {
-            bruecke_stueck(a, zwischen(a, b, ((g0 - wa) / l).min(1.0)), waende, v);
+            teile(v, wa, g0.min(wb));
         }
         if g1 < wb - 0.1 {
-            bruecke_stueck(zwischen(a, b, ((g1 - wa) / l).max(0.0)), b, waende, v);
+            teile(v, g1.max(wa), wb);
         }
     }
     // ---- all else that is solid of it: piers, bearings, trusses, pylons, what fell into the river (as the picture draws them: landstrich::bruecken)
@@ -522,7 +684,8 @@ pub const TUNNELHOCH: [f64; 2] = [landstrich::bruecken::TUNNELHOCH[0] as f64, la
 const TUNNELWAND: f64 = landstrich::bruecken::TUNNELWAND as f64;
 
 /// a tunnel's piece q as bodies: its floor, its ceiling, the walls beside it
-fn tunnel(t: &Tunnel, q: usize, v: &mut Vec<(Shape, Iso)>) {
+fn tunnel(netz: &landstrich::netz::Netz, nr: usize, q: usize, v: &mut Vec<(Shape, Iso)>) {
+    let t = &netz.tunnel[nr];
     let n = t.linie.len();
     let p = |i: usize| Vec3::new(t.linie[i].0 .0 as f64, t.linie[i].1 as f64, t.linie[i].0 .1 as f64);
     let schnitt = |i: usize, a: f64, b: f64, h: f64| {
@@ -533,20 +696,161 @@ fn tunnel(t: &Tunnel, q: usize, v: &mut Vec<(Shape, Iso)>) {
     };
     let halb = t.halb as f64;
     let hoch = TUNNELHOCH[usize::from(!t.klasse.strasse())];
+    // (its floor reaches a little out of its mouths: the ground's cells there are cut out whole)
+    let vor = |i: usize, j: usize, mund: bool| { let d = p(i) - p(j); schnitt(i, -halb - TUNNELWAND, halb + TUNNELWAND, 0.0).map(|q| if mund { q + d * (1.5 / d.length().max(1e-6)) } else { q }) };
+    deck(vor(q, q + 1, q == 0 && t.anfang), vor(q + 1, q, q + 2 == n && t.ende), DECK, v);
     let mut teil = |a: f64, b: f64, h: f64, dick: f64| deck(schnitt(q, a, b, h), schnitt(q + 1, a, b, h), dick, v);
-    teil(-halb - TUNNELWAND, halb + TUNNELWAND, 0.0, DECK);
     teil(-halb - TUNNELWAND, halb + TUNNELWAND, hoch + TUNNELWAND, TUNNELWAND);
-    teil(-halb - TUNNELWAND, -halb, hoch, hoch);
-    teil(halb, halb + TUNNELWAND, hoch, hoch);
+    if !t.offen {
+        teil(-halb - TUNNELWAND, -halb, hoch, hoch);
+        teil(halb, halb + TUNNELWAND, hoch, hoch);
+        return;
+    }
+    // (in short pieces, none where another tunnel's hollow is, or another way)
+    for (a, b) in [(-halb - TUNNELWAND, -halb), (halb, halb + TUNNELWAND)] {
+        let (von, bis) = (schnitt(q, a, b, hoch), schnitt(q + 1, a, b, hoch));
+        let n = ((bis[0] - von[0]).length() / 2.0) as usize + 1;
+        for i in 0..n {
+            let an = |f: f64| [0, 1].map(|k| von[k] + (bis[k] - von[k]) * f);
+            let (u, o) = (an(i as f64 / n as f64), an((i + 1) as f64 / n as f64));
+            let m = (u[0] + u[1] + o[0] + o[1]) * 0.25;
+            if !netz.ohne_wand(nr, (m.x as f32, m.z as f32), (m.y - hoch + 1.0) as f32) {
+                deck(u, o, hoch, v);
+            }
+        }
+    }
 }
 
 /// the land's surface goes through a tunnel there (at its mouths: between its floor and the top of its ceiling): no ground in that place
 pub fn loch(t: &Tunnel, q: usize, x: f64, z: f64, tief: f64, hoch: f64) -> bool {
     let (a, b) = (t.linie[q], t.linie[q + 1]);
     let l = landstrich::lot(x as f32, z as f32, a.0 .0, a.0 .1, b.0 .0, b.0 .1);
-    let y = (a.1 + (b.1 - a.1) * l[1]) as f64;
+    // (out of its mouth its floor goes on as it leans: the road there does)
+    let (ex, ez) = ((b.0 .0 - a.0 .0) as f64, (b.0 .1 - a.0 .1) as f64);
+    let s = ((x - a.0 .0 as f64) * ex + (z - a.0 .1 as f64) * ez) / (ex * ex + ez * ez).max(1e-6);
+    let y = a.1 as f64 + (b.1 - a.1) as f64 * s;
+    // (a piece further in does not reach out of the mouth, however broad the tunnel is)
+    let lang = sqrt(ex * ex + ez * ez);
+    if s * lang < -1.5 && !(q == 0 && t.anfang) || (s - 1.0) * lang > 1.5 && !(q + 2 == t.linie.len() && t.ende) {
+        return false;
+    }
+    // (before its mouth lies the road; what stands up there is the hill, cut open for it)
+    if hoch < y + 0.8 && (q == 0 && t.anfang && l[1] <= 0.0 || q + 2 == t.linie.len() && t.ende && l[1] >= 1.0) {
+        return false;
+    }
     let r = t.halb + 0.45;
     l[0] < r * r && hoch > y + 0.03 && tief < y + TUNNELHOCH[usize::from(!t.klasse.strasse())] + TUNNELWAND - 0.1
+}
+
+/// what a thing is made of, as solid shapes (`gesprengt`: a bridge blown up in this game: where its deck is gone)
+fn formen(land: Land, korb: &Korb, s: Schluessel, gesprengt: Option<[f32; 2]>) -> Vec<(Shape, Iso)> {
+    let mut v = Vec::new();
+    let l = land.0;
+    let boden = |x: f32, z: f32| fern(Some(land), x as f64, z as f64);
+    let (_, a, n, q) = s;
+    match s.0 {
+        Sorte::Haus => {
+            let o = &l.orte[a as usize];
+            let teile = o.bestand.teile(&o.bestand.haeuser[n as usize]);
+            // (one ground for all its wings, as the picture has it)
+            let (mut lo, mut hi) = (f64::MAX, f64::MIN);
+            for t in teile {
+                for (p, q) in [(0.0, 0.0), (1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+                    let e = t.ecke(p, q);
+                    let y = boden(o.x + e.0, o.z + e.1);
+                    (lo, hi) = (lo.min(y), hi.max(y));
+                }
+            }
+            let form: fn(P, &Trakt, f64, f64, &mut Vec<(Shape, Iso)>) = match o.bestand.haeuser[n as usize].art {
+                Hausart::Stadion => tribuene,
+                Hausart::Windmuehle => muehle,
+                Hausart::Kran => kran,
+                Hausart::Parkhaus => parkhaus,
+                _ => trakt,
+            };
+            // (a crane's second wing is its jib, high over all)
+            let zahl = if o.bestand.haeuser[n as usize].art == Hausart::Kran { 1 } else { usize::MAX };
+            for t in teile.iter().take(zahl) {
+                form((o.x, o.z), t, lo - 0.6, hi + 0.15, &mut v);
+            }
+        }
+        Sorte::Zaun => {
+            let o = &l.orte[a as usize];
+            let z = &o.bestand.zaeune[n as usize];
+            // (the piece of its stretch)
+            let (p, e) = {
+                let (p, i) = ((q >> 8) as usize, q & 255);
+                let (a, b, zahl) = (z.punkte[p], z.punkte[p + 1], stuecke(z, p));
+                let an = |i: u32| { let t = i as f32 / zahl as f32; (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t) };
+                (an(i), an(i + 1))
+            };
+            let (dx, dz) = ((e.0 - p.0) as f64, (e.1 - p.1) as f64);
+            let lang = sqrt(dx * dx + dz * dz);
+            if let Some(halb) = mauer_halb(z.art, z.hoch).filter(|_| lang > 0.05) {
+                // (it follows the ground, a point every 6 m as in the picture: game2 bild_land/haeuser)
+                let zahl = (lang / 6.0) as i32 + 1;
+                let quer = Vec3::new(-dz / lang, 0.0, dx / lang) * halb;
+                // (a quay's block stands out over the water: landstrich::kai)
+                let [land, see] = landstrich::kai::BLOCK.map(|v| v as f64);
+                let hinaus = if z.art == Zaunart::Kaimauer { Vec3::new(dz / lang, 0.0, -dx / lang) * (0.5 * (see - land)) } else { Vec3::ZERO };
+                let ort = |i: i32| { let t = i as f32 / zahl as f32; let (x, y) = (o.x + p.0 + (e.0 - p.0) * t, o.z + p.1 + (e.1 - p.1) * t); Vec3::new(x as f64, boden(x, y) + z.hoch as f64, y as f64) };
+                for i in 0..zahl {
+                    let (a, b) = (ort(i), ort(i + 1));
+                    if z.art != Zaunart::Kaimauer {
+                        deck([a - quer, a + quer], [b - quer, b + quer], z.hoch as f64 + 0.4, &mut v);
+                        continue;
+                    }
+                    // (the stone one walks on, the railing at its edge)
+                    let auf = Vec3::new(0.0, 0.19 - z.hoch as f64, 0.0);
+                    let (c, d) = (a + hinaus + auf, b + hinaus + auf);
+                    deck([c - quer, c + quer], [d - quer, d + quer], 4.2, &mut v);
+                    if z.hoch > 1.0 {
+                        let (rand, dick) = (quer * ((0.25 - 0.5 * (land + see)) / halb), quer * (0.09 / halb));
+                        let (c, d) = (c + rand + Vec3::new(0.0, 1.0, 0.0), d + rand + Vec3::new(0.0, 1.0, 0.0));
+                        deck([c - dick, c + dick], [d - dick, d + dick], 1.0, &mut v);
+                    }
+                }
+            }
+        }
+        Sorte::Ding => {
+            let o = &l.orte[a as usize];
+            let d = &o.bestand.dinge[n as usize];
+            if let Some((a, _, lage)) = wagen(land, o, d) {
+                v.extend(autos::kasten(a).map(|f| (f, lage)));
+            } else if let Some([x, y, z]) = ding_halb(d.art, d.wurf) {
+                let m = Vec3::new((o.x + d.x) as f64, fest(land, (o.x + d.x) as f64, (o.z + d.z) as f64) + y, (o.z + d.z) as f64);
+                let m = if d.art == Dingart::Steg { let h = l.wasser.spiegel(o.x + d.x + 4.0 * d.hin.0, o.z + d.z + 4.0 * d.hin.1).map_or(m.y - y, |s| s as f64); Vec3::new(m.x + 3.8 * d.hin.0 as f64, h + 0.36, m.z + 3.8 * d.hin.1 as f64) } else { m };
+                v.push((Shape::cuboid(Vec3::new(x, y, z)), Iso::new(m, Quat::from_axis_angle(Vec3::Y, physics::math::atan2(d.hin.0 as f64, d.hin.1 as f64)))));
+            }
+        }
+        Sorte::Bruecke => {
+            let b = &korb.bruecken[n as usize];
+            bruecke(land, b, gesprengt.or(b.luecke), &mut v);
+        }
+        Sorte::Tunnel => tunnel(&land.0.netz, n as usize, q as usize, &mut v),
+        Sorte::Rampe => {
+            let o = &l.orte[a as usize];
+            let r = &o.bestand.rampen[n as usize];
+            bloecke(&r.koerper((o.x, o.z), boden(o.x + r.x, o.z + r.z) as f32), &mut v);
+        }
+        Sorte::Baum => {}
+    }
+    v
+}
+
+/// (for tests) every solid thing that touches a tile, but the ground and the trunks: what it is, its shapes
+pub fn alle_formen(land: Land, korb: &Korb, i: i32, k: i32) -> Vec<(String, Vec<(Shape, Iso)>)> {
+    korb.auf(i, k).filter(|s| s.0 != Sorte::Baum).map(|s| {
+        let o = land.0.orte.get(s.1 as usize);
+        let was = match (s.0, o) {
+            (Sorte::Haus, Some(o)) => format!("{:?}", o.bestand.haeuser[s.2 as usize].art),
+            (Sorte::Zaun, Some(o)) => format!("{:?}", o.bestand.zaeune[s.2 as usize].art),
+            (Sorte::Ding, Some(o)) => format!("{:?}", o.bestand.dinge[s.2 as usize].art),
+            (Sorte::Bruecke, _) => format!("Brücke {:?} {:?}", korb.bruecken[s.2 as usize].klasse, korb.bruecken[s.2 as usize].art),
+            _ => format!("{:?}", s.0),
+        };
+        (was, formen(land, korb, s, None))
+    }).collect()
 }
 
 // ---- the tiles
@@ -579,16 +883,19 @@ struct Kachel {
     staemme: Vec<(Stamm, f32, Option<BodyId>)>,
     /// what stands on it and on others too
     was: Vec<Schluessel>,
+    /// what stands there without a body and gives way: fences, lamps, signs
+    lose: Vec<Schluessel>,
     bis: u64,
 }
 
 /// one that is being made: its rows so far, then what stands on it
 struct Bau {
     h: Vec<f32>,
-    bahnen: Vec<Fahrbahn>,
-    /// streets: a, b, half their width with the pavements
-    gassen: Vec<(P, P, f32)>,
+    /// the roads' surfaces at the same points (landstrich::wege: what the picture draws): how high (NAN: on the ground), so much over that (NAN: none)
+    strassen: Vec<(f32, f32)>,
+    bahnen: Vec<landstrich::abfragen::Gleisbett>,
     was: Vec<Schluessel>,
+    lose: Vec<Schluessel>,
     staemme: Vec<Stamm>,
     /// the first of `was`, of `staemme` that has no body yet
     da: usize,
@@ -610,6 +917,12 @@ pub struct LandBoden {
     pub gefallen: Vec<Landfall>,
     liegt: BTreeSet<(i32, i32)>,
     platt: BTreeSet<Schluessel>,
+    /// those of them that fell over: which way, how long ago (s)
+    gekippt: BTreeMap<Schluessel, ([f64; 2], f64)>,
+    pub rand: Arc<Rand>,
+    /// what stands in the fields about the vehicles, by squares of FLUR m; what of it was run over (its place in decimetres)
+    flur: BTreeMap<(i32, i32), Vec<Flurding>>,
+    pub flur_um: BTreeSet<(i32, i32)>,
     /// bridges blown up in this game: which of Korb::bruecken, from where to where their decks are gone (m along them)
     pub gesprengt: BTreeMap<u32, [f32; 2]>,
     /// trunks beside those the region has (a test's)
@@ -649,6 +962,10 @@ impl LandBoden {
             gefallen: Vec::new(),
             liegt: BTreeSet::new(),
             platt: BTreeSet::new(),
+            gekippt: BTreeMap::new(),
+            rand: Arc::default(),
+            flur: BTreeMap::new(),
+            flur_um: BTreeSet::new(),
             gesprengt: BTreeMap::new(),
             gepflanzt: Vec::new(),
             gemacht: 0,
@@ -779,6 +1096,9 @@ impl LandBoden {
         for f in &mut self.gefallen {
             f.seit += crate::spiel::DT;
         }
+        for k in self.gekippt.values_mut() {
+            k.1 = (k.1 + crate::spiel::DT).min(9.0);
+        }
         self.zeiten[3] = self.messen.map_or(0, |f| f()) - t2;
     }
 
@@ -796,7 +1116,7 @@ impl LandBoden {
     fn beginnen(&self, (i, k): (i32, i32)) -> Bau {
         let l = self.land.0;
         let kasten = [i as f32 * SEITE as f32, k as f32 * SEITE as f32, (i + 1) as f32 * SEITE as f32, (k + 1) as f32 * SEITE as f32];
-        let mut b = Bau { h: Vec::with_capacity(N * N), bahnen: l.fahrbahnen(kasten), gassen: Vec::new(), was: Vec::new(), staemme: l.staemme(kasten), da: 0, fertig: Vec::new(), bis: 0 };
+        let mut b = Bau { h: Vec::with_capacity(N * N), strassen: l.wege.feld(kasten[0], kasten[1], 1.0, N), bahnen: l.gleisbetten(kasten), was: Vec::new(), lose: Vec::new(), staemme: l.staemme(kasten), da: 0, fertig: Vec::new(), bis: 0 };
         let drin = |x: f32, z: f32| x >= kasten[0] && x < kasten[2] && z >= kasten[1] && z < kasten[3];
         b.staemme.extend(self.gepflanzt.iter().filter(|s| drin(s.x, s.z)));
         for s in self.korb.auf(i, k) {
@@ -806,15 +1126,12 @@ impl LandBoden {
             }
             let o = &l.orte[s.1 as usize];
             match s.0 {
-                Sorte::Gasse => {
-                    let g = &o.bestand.gassen[s.2 as usize];
-                    let p = |n: usize| (g.punkte[n].0 + o.x, g.punkte[n].1 + o.z);
-                    b.gassen.push((p(s.3 as usize), p(s.3 as usize + 1), g.halb + g.gehweg));
-                }
                 Sorte::Baum => {
                     let t = &o.bestand.baeume[s.2 as usize];
                     b.staemme.push(Stamm { x: o.x + t.x, z: o.z + t.z, r: dick(t.hoch), hoch: t.hoch, art: t.art });
                 }
+                Sorte::Zaun if { let z = &o.bestand.zaeune[s.2 as usize]; mauer_halb(z.art, z.hoch).is_none() } => b.lose.push(s),
+                Sorte::Ding if { let d = &o.bestand.dinge[s.2 as usize]; ding_halb(d.art, d.wurf).is_none() && ding_haelt(d.art).is_some() } => b.lose.push(s),
                 _ => b.was.push(s),
             }
         }
@@ -830,14 +1147,14 @@ impl LandBoden {
             for j in 0..N {
                 let x = x0 + j as f64;
                 let mut h = fern(Some(self.land), x, z) as f32;
-                let (fx, fz) = (x as f32, z as f32);
                 for f in &b.bahnen {
-                    if let Some(y) = f.hoehe(fx, fz) {
+                    if let Some(y) = f.hoehe(x as f32, z as f32) {
                         h = h.max(y);
                     }
                 }
-                if b.gassen.iter().any(|g| landstrich::point_segment_dist_sq(fx, fz, g.0 .0, g.0 .1, g.1 .0, g.1 .1) <= g.2 * g.2) {
-                    h += GASSENHUB;
+                let (y, hoch) = b.strassen[b.h.len()];
+                if !hoch.is_nan() {
+                    h = h.max(if y.is_nan() { h + landstrich::wege::HUB } else { y } + hoch);
                 }
                 b.h.push(h);
             }
@@ -878,7 +1195,7 @@ impl LandBoden {
         self.zeiten[2] = self.messen.map_or(0, |f| f()) - t0;
         // (a height that is none: the land has no such places)
         let Some(boden) = boden else { return };
-        self.kacheln.insert((i, k), Kachel { boden, rand, staemme: b.fertig, was: b.was, bis: b.bis });
+        self.kacheln.insert((i, k), Kachel { boden, rand, staemme: b.fertig, was: b.was, lose: b.lose, bis: b.bis });
     }
 
     /// the ground of a tile a tunnel's mouth lies in: triangles, none where the way goes in (None: no mouth there)
@@ -909,69 +1226,10 @@ impl LandBoden {
 
     /// the bodies of a thing
     fn koerper(&self, sim: &mut Simulation, s: Schluessel) -> Vec<BodyId> {
-        let mut v = Vec::new();
         if self.platt.contains(&s) {
             return Vec::new();
         }
-        let l = self.land.0;
-        let boden = |x: f32, z: f32| fern(Some(self.land), x as f64, z as f64);
-        let (_, a, n, q) = s;
-        match s.0 {
-            Sorte::Haus => {
-                let o = &l.orte[a as usize];
-                let teile = o.bestand.teile(&o.bestand.haeuser[n as usize]);
-                // (one ground for all its wings, as the picture has it)
-                let (mut lo, mut hi) = (f64::MAX, f64::MIN);
-                for t in teile {
-                    for (p, q) in [(0.0, 0.0), (1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
-                        let e = t.ecke(p, q);
-                        let y = boden(o.x + e.0, o.z + e.1);
-                        (lo, hi) = (lo.min(y), hi.max(y));
-                    }
-                }
-                let form: fn(P, &Trakt, f64, f64, &mut Vec<(Shape, Iso)>) = match o.bestand.haeuser[n as usize].art {
-                    Hausart::Stadion => tribuene,
-                    Hausart::Windmuehle => muehle,
-                    _ => trakt,
-                };
-                for t in teile {
-                    form((o.x, o.z), t, lo - 0.6, hi + 0.15, &mut v);
-                }
-            }
-            Sorte::Zaun => {
-                let o = &l.orte[a as usize];
-                let z = &o.bestand.zaeune[n as usize];
-                let (p, e) = (z.punkte[q as usize], z.punkte[q as usize + 1]);
-                let (ya, ye) = (boden(o.x + p.0, o.z + p.1), boden(o.x + e.0, o.z + e.1));
-                let (dx, dz) = ((e.0 - p.0) as f64, (e.1 - p.1) as f64);
-                let lang = sqrt(dx * dx + dz * dz);
-                if let Some(halb) = mauer_halb(z.art, z.hoch).filter(|_| lang > 0.05) {
-                    let (u, h) = (ya.min(ye) - 0.4, ya.max(ye) + z.hoch as f64);
-                    let m = Vec3::new((o.x + 0.5 * (p.0 + e.0)) as f64, 0.5 * (u + h), (o.z + 0.5 * (p.1 + e.1)) as f64);
-                    v.push((Shape::cuboid(Vec3::new(0.5 * lang, 0.5 * (h - u), halb)), Iso::new(m, Quat::from_axis_angle(Vec3::Y, physics::math::atan2(-dz, dx)))));
-                }
-            }
-            Sorte::Ding => {
-                let o = &l.orte[a as usize];
-                let d = &o.bestand.dinge[n as usize];
-                if let Some([x, y, z]) = ding_halb(d.art, d.wurf) {
-                    let m = Vec3::new((o.x + d.x) as f64, boden(o.x + d.x, o.z + d.z) + y, (o.z + d.z) as f64);
-                    v.push((Shape::cuboid(Vec3::new(x, y, z)), Iso::new(m, Quat::from_axis_angle(Vec3::Y, physics::math::atan2(d.hin.0 as f64, d.hin.1 as f64)))));
-                }
-            }
-            Sorte::Bruecke => {
-                let b = &self.korb.bruecken[n as usize];
-                bruecke(self.land, b, self.gesprengt.get(&n).copied().or(b.luecke), &mut v);
-            }
-            Sorte::Tunnel => tunnel(&self.korb.tunnel[n as usize], q as usize, &mut v),
-            Sorte::Rampe => {
-                let o = &l.orte[a as usize];
-                let r = &o.bestand.rampen[n as usize];
-                bloecke(&r.koerper((o.x, o.z), boden(o.x + r.x, o.z + r.z) as f32), &mut v);
-            }
-            Sorte::Gasse | Sorte::Baum => {}
-        }
-        v.into_iter().filter_map(|(s, iso)| sim.add(RigidBody::fixed(s, iso).with_layers(EBENE_WELT, u32::MAX)).ok()).collect()
+        formen(self.land, &self.korb, s, self.gesprengt.get(&s.2).copied()).into_iter().filter_map(|(s, iso)| sim.add(RigidBody::fixed(s, iso).with_layers(EBENE_WELT, u32::MAX)).ok()).collect()
     }
 
     // ---- what happens to it
@@ -1027,9 +1285,9 @@ impl LandBoden {
         alle.len() as u32
     }
 
-    /// (Karte::unter) what a vehicle pushes down: the trees under a box on the ground; one as heavy as a tank garden walls, cars and lesser things
-    /// too -> how many
-    pub fn unter(&mut self, sim: &mut Simulation, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2], masse: f64) -> u32 {
+    /// (Karte::unter) what a vehicle pushes down: the trees under a box on the ground, fences, lamps, signs; one as heavy as a tank garden walls
+    /// and what is solid of the lesser things too -> how much of it, what that costs
+    pub fn unter(&mut self, sim: &mut Simulation, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2], masse: f64) -> Umgefahren {
         let r = halb[0].max(halb[1]) + 1.0;
         // (a tree as thick as a man no car pushes over)
         let dick = if masse > 20_000.0 { 0.45 } else { 0.10 + 0.012 * masse / 1000.0 };
@@ -1043,46 +1301,191 @@ impl LandBoden {
         for &q in &alle {
             self.faellen(sim, q, [v[0] / l, v[1] / l]);
         }
-        let mut n = alle.len() as u32;
-        if masse > 20_000.0 {
-            let l = self.land.0;
-            let mut platt: Vec<Schluessel> = Vec::new();
-            for k in kachel(m.z - r)..=kachel(m.z + r) {
-                for i in kachel(m.x - r)..=kachel(m.x + r) {
-                    let Some(q) = self.kacheln.get(&(i, k)) else { continue };
-                    for s in q.was.iter().filter(|s| matches!(s.0, Sorte::Zaun | Sorte::Ding) && !self.platt.contains(s)) {
-                        let o = &l.orte[s.1 as usize];
-                        let trifft = if s.0 == Sorte::Zaun {
-                            let z = &o.bestand.zaeune[s.2 as usize];
-                            let (a, b) = (z.punkte[s.3 as usize], z.punkte[s.3 as usize + 1]);
-                            let lang = sqrt(((a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1)) as f64);
-                            let n = (lang / 0.7) as usize + 1;
-                            matches!(z.art, Zaunart::Mauer | Zaunart::Bruchsteinmauer) && z.hoch < 2.6 && (0..=n).any(|j| { let t = j as f32 / n as f32; im_weg((o.x + a.0 + (b.0 - a.0) * t) as f64, (o.z + a.1 + (b.1 - a.1) * t) as f64, 0.25) })
-                        } else {
-                            let d = &o.bestand.dinge[s.2 as usize];
-                            matches!(d.art, Dingart::Auto | Dingart::Lieferwagen | Dingart::Wachhaus | Dingart::Prellbock | Dingart::Traktor) && ding_halb(d.art, d.wurf).is_some_and(|h| {
-                                // (all along it: a parked car is met at its nose, not at its middle)
-                                let (x, z, lang) = ((o.x + d.x) as f64, (o.z + d.z) as f64, (h[2] - h[0]).max(0.0));
-                                (-2..=2).any(|k| { let t = 0.5 * k as f64 * lang; im_weg(x + d.hin.0 as f64 * t, z + d.hin.1 as f64 * t, 0.8 * h[0].min(h[2])) })
-                            })
-                        };
-                        if trifft && !platt.contains(s) {
-                            platt.push(*s);
+        let mut n = Umgefahren { baeume: alle.len() as u32, ..Umgefahren::default() };
+        let schwer = masse > 20_000.0;
+        let land = self.land.0;
+        let mut platt: Vec<(Schluessel, bool, f64)> = Vec::new();
+        for k in kachel(m.z - r)..=kachel(m.z + r) {
+            for i in kachel(m.x - r)..=kachel(m.x + r) {
+                let Some(q) = self.kacheln.get(&(i, k)) else { continue };
+                for s in q.lose.iter().chain(q.was.iter().filter(|_| schwer)).filter(|s| matches!(s.0, Sorte::Zaun | Sorte::Ding) && !self.platt.contains(s)) {
+                    let o = &land.orte[s.1 as usize];
+                    let trifft = if s.0 == Sorte::Zaun {
+                        let z = &o.bestand.zaeune[s.2 as usize];
+                        let Some(e) = zaun_haelt(z) else { continue };
+                        let (p, i, zahl) = ((s.3 >> 8) as usize, s.3 & 255, stuecke(z, (s.3 >> 8) as usize));
+                        let (a, b) = (z.punkte[p], z.punkte[p + 1]);
+                        let an = |t: f32| ((o.x + a.0 + (b.0 - a.0) * t) as f64, (o.z + a.1 + (b.1 - a.1) * t) as f64);
+                        let (u, e2) = (an(i as f32 / zahl as f32), an((i + 1) as f32 / zahl as f32));
+                        // (near enough at all)
+                        if (0.5 * (u.0 + e2.0) - m.x).abs() > r + 3.0 || (0.5 * (u.1 + e2.1) - m.z).abs() > r + 3.0 {
+                            continue;
+                        }
+                        let n = ((sqrt((u.0 - e2.0) * (u.0 - e2.0) + (u.1 - e2.1) * (u.1 - e2.1)) / 0.7) as usize + 1).min(24);
+                        (0..=n).any(|j| { let t = j as f64 / n as f64; im_weg(u.0 + (e2.0 - u.0) * t, u.1 + (e2.1 - u.1) * t, 0.25) }).then_some((false, e * z.hoch as f64))
+                    } else {
+                        let d = &o.bestand.dinge[s.2 as usize];
+                        let (x, z) = ((o.x + d.x) as f64, (o.z + d.z) as f64);
+                        match ding_halb(d.art, d.wurf) {
+                            Some(h) => {
+                                let gibt = matches!(d.art, Dingart::Wachhaus | Dingart::Prellbock | Dingart::Kiosk | Dingart::Zapfsaeule | Dingart::Tischtennis);
+                                // (all along it: it is met at its end, not at its middle)
+                                let lang = (h[2] - h[0]).max(0.0);
+                                (gibt && (-2..=2).any(|k| { let t = 0.5 * k as f64 * lang; im_weg(x + d.hin.0 as f64 * t, z + d.hin.1 as f64 * t, 0.8 * h[0].min(h[2])) })).then_some((false, 90_000.0))
+                            }
+                            None => ding_haelt(d.art).filter(|_| im_weg(x, z, 0.12)),
+                        }
+                    };
+                    if let Some((kippt, e)) = trifft {
+                        if !platt.iter().any(|p| p.0 == *s) {
+                            platt.push((*s, kippt, e));
                         }
                     }
                 }
             }
-            for s in platt {
-                if let Some(g) = self.gemeinsam.get_mut(&s) {
-                    for k in g.0.drain(..) {
-                        sim.remove(k);
-                    }
+        }
+        for (s, kippt, e) in platt {
+            if let Some(g) = self.gemeinsam.get_mut(&s) {
+                for k in g.0.drain(..) {
+                    sim.remove(k);
                 }
-                self.platt.insert(s);
-                n += 1;
             }
+            self.platt.insert(s);
+            if kippt {
+                self.gekippt.insert(s, ([v[0] / l, v[1] / l], 0.0));
+            }
+            n.dinge += 1;
+            n.energie += e;
+        }
+        if masse > 700.0 {
+            self.am_rand(m, vorn, halb, v, masse, &mut n);
+            self.in_der_flur(m, halb, &im_weg, &mut n);
         }
         n
+    }
+
+    /// ... and in the fields: a pasture's fence and its gate, racks, troughs, high seats, bales
+    fn in_der_flur(&mut self, m: Vec3, halb: [f64; 2], im_weg: &dyn Fn(f64, f64, f64) -> bool, n: &mut Umgefahren) {
+        let land = self.land.0;
+        if matches!(land.fluren.decke(m.x as f32, m.z as f32), landstrich::typen::Decke::Ort) {
+            return;
+        }
+        // (what the vehicles have left is forgotten all at once: it is made anew where one comes)
+        if self.flur.len() > 300 {
+            self.flur.clear();
+        }
+        let r = halb[0].max(halb[1]) + 5.0;
+        let nr = |v: f64, o: f64| landstrich::noise::floor_i(((v - o) / FLUR) as f32);
+        for k in nr(m.z - r, NULL.1 as f64)..=nr(m.z + r, NULL.1 as f64) {
+            for i in nr(m.x - r, NULL.0 as f64)..=nr(m.x + r, NULL.0 as f64) {
+                let da = self.flur.entry((i, k)).or_insert_with(|| {
+                    let ecke = ((NULL.0 as f64 + i as f64 * FLUR) as f32, (NULL.1 as f64 + k as f64 * FLUR) as f32);
+                    let mut v = Vec::new();
+                    let mut hin = |d: Flurding| if flur_haelt(d.art) > 0.0 { v.push(d) };
+                    flurdinge::hohe(land, ecke, FLUR as f32, (i, k), &mut hin);
+                    // (squares of the picture's own: a fence's piece lies in one of them)
+                    for q in 0..16 {
+                        flurdinge::niedrige(land, (ecke.0 + 50.0 * (q % 4) as f32, ecke.1 + 50.0 * (q / 4) as f32), 50.0, &mut hin);
+                    }
+                    v
+                });
+                for d in da.iter() {
+                    let o = (landstrich::noise::floor_i(d.x * 10.0), landstrich::noise::floor_i(d.z * 10.0));
+                    let (lang, breit) = d.halb();
+                    if (d.x as f64 - m.x).abs() > r + 2.0 || (d.z as f64 - m.z).abs() > r + 2.0 || self.flur_um.contains(&o) {
+                        continue;
+                    }
+                    let zahl = (lang / 0.6) as i32 + 1;
+                    if (-zahl..=zahl).any(|q| { let t = lang * q as f32 / zahl as f32; im_weg((d.x + d.hin.0 * t) as f64, (d.z + d.hin.1 * t) as f64, breit as f64) }) {
+                        self.flur_um.insert(o);
+                        n.dinge += 1;
+                        n.energie += flur_haelt(d.art);
+                    }
+                }
+            }
+        }
+    }
+
+    /// a guard rail that holds this vehicle: the way back from it (whoever is fast enough across it breaks it: am_rand)
+    pub fn planke_haelt(&self, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2], masse: f64) -> Option<[f64; 2]> {
+        if masse > 12_000.0 {
+            return None;
+        }
+        let mut out = None;
+        self.land.0.planken_unter((m.x as f32, m.z as f32), m.y as f32, (vorn[0] as f32, vorn[1] as f32), (halb[0] as f32, halb[1] as f32), &mut |k, nr, r| {
+            let quer = [r.1 as f64, -r.0 as f64];
+            let tempo = v[0] * quer[0] + v[1] * quer[1];
+            if out.is_none() && 0.5 * masse * tempo * tempo < PLANKE && !self.rand.planken.contains_key(&(k, nr)) {
+                let s = if tempo > 0.0 { -1.0 } else { 1.0 };
+                out = Some([quer[0] * s, quer[1] * s]);
+            }
+        });
+        out
+    }
+
+    /// ... and beside the region's roads: guard rails, posts, signs
+    fn am_rand(&mut self, m: Vec3, vorn: [f64; 2], halb: [f64; 2], v: [f64; 2], masse: f64, n: &mut Umgefahren) {
+        let land = self.land.0;
+        let l = sqrt(v[0] * v[0] + v[1] * v[1]).max(1e-6);
+        let hin = [(120.0 * v[0] / l) as i8, (120.0 * v[1] / l) as i8];
+        // ---- the metres under its front (behind, if it backs)
+        let s = if v[0] * vorn[0] + v[1] * vorn[1] < 0.0 { -1.0 } else { 1.0 };
+        let zahl = (2.0 * halb[0] / 0.7) as i32 + 1;
+        let mitte = (m.x + vorn[0] * s * halb[1], m.z + vorn[1] * s * halb[1]);
+        let nah = land.nah_am_rand(mitte.0 as f32, mitte.1 as f32, halb[0] as f32 + 0.3);
+        for i in (0..=zahl).filter(|_| nah) {
+            let q = halb[0] * (2.0 * i as f64 / zahl as f64 - 1.0);
+            let (x, z) = (m.x + vorn[0] * s * halb[1] - vorn[1] * q, m.z + vorn[1] * s * halb[1] + vorn[0] * q);
+            let k = meter(x as f32, z as f32);
+            if self.rand.meter.len() < METER && !self.rand.meter.contains_key(&k) && land.am_rand(x as f32, z as f32) {
+                Arc::make_mut(&mut self.rand).meter.insert(k, hin);
+            }
+        }
+        // ---- the rails
+        let mut neu: Vec<((u32, u32), landstrich::typen::P)> = Vec::new();
+        land.planken_unter((m.x as f32, m.z as f32), m.y as f32, (vorn[0] as f32, vorn[1] as f32), (halb[0] as f32, halb[1] as f32), &mut |k, nr, r| neu.push(((k, nr), r)));
+        neu.retain(|p| !self.rand.planken.contains_key(&p.0));
+        for (p, r) in neu {
+            // (how fast it is across it)
+            let quer = [r.1 as f64, -r.0 as f64];
+            let tempo = v[0] * quer[0] + v[1] * quer[1];
+            let kostet = if masse > 12_000.0 { PLANKE_SCHWER } else { PLANKE };
+            if 0.5 * masse * tempo * tempo < kostet && masse <= 12_000.0 {
+                continue;
+            }
+            Arc::make_mut(&mut self.rand).planken.insert(p, hin);
+            n.dinge += 1;
+            n.energie += kostet;
+        }
+    }
+
+    /// (autos.rs) the cars near a place nobody touched yet: which, its kind, its colour, where it stands
+    pub fn wagen_nahe(&self, m: Vec3, weit: f64) -> Vec<(autos::Nr, Wagenart, u8, Iso)> {
+        let mut out: Vec<(autos::Nr, Wagenart, u8, Iso)> = Vec::new();
+        for k in kachel(m.z - weit)..=kachel(m.z + weit) {
+            for i in kachel(m.x - weit)..=kachel(m.x + weit) {
+                let Some(q) = self.kacheln.get(&(i, k)) else { continue };
+                for s in q.was.iter().filter(|s| s.0 == Sorte::Ding && !self.platt.contains(s)) {
+                    let o = &self.land.0.orte[s.1 as usize];
+                    let d = &o.bestand.dinge[s.2 as usize];
+                    if ((o.x + d.x) as f64 - m.x).abs() < weit && ((o.z + d.z) as f64 - m.z).abs() < weit && !out.iter().any(|w| w.0 == (s.1, s.2)) {
+                        out.extend(wagen(self.land, o, d).map(|(a, f, l)| ((s.1, s.2), a, f, l)));
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// ... one of them is a body of its own from now on: the land has none in its place any more
+    pub fn wagen_nehmen(&mut self, sim: &mut Simulation, nr: autos::Nr) {
+        let s = (Sorte::Ding, nr.0, nr.1, 0);
+        if let Some(g) = self.gemeinsam.get_mut(&s) {
+            for k in g.0.drain(..) {
+                sim.remove(k);
+            }
+        }
+        self.platt.insert(s);
     }
 
     /// (Karte::krone) an aircraft meets a tree's crown: where, with which wing (0 the left; None: with its middle).  The tree falls
@@ -1125,7 +1528,12 @@ impl LandBoden {
         true
     }
 
-    /// is this wall or thing of a place run over: the picture's question (`zaun`: a piece of a wall, its number and the piece's; else a thing's)
+    /// the lamps, signs .. that fell over: place, number, which way, how long ago (s; for the picture)
+    pub fn alle_gekippt(&self) -> Vec<(u16, u32, [f64; 2], f64)> {
+        self.gekippt.iter().map(|(s, k)| (s.1, s.2, k.0, k.1)).collect()
+    }
+
+    /// is this wall or thing of a place run over: the picture's question (`zaun`: a piece of a wall, its number and the piece's: `stueck`; else a thing's)
     pub fn ist_platt(&self, ort: usize, zaun: bool, nr: usize, stueck: usize) -> bool {
         self.platt.contains(&(if zaun { Sorte::Zaun } else { Sorte::Ding }, ort as u16, nr as u32, stueck as u32))
     }

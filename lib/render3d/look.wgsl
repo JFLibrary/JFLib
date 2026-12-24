@@ -60,7 +60,7 @@ struct Detail {
 @group(2) @binding(4) var<storage, read> details: array<Detail>;
 // (engine wave 1) the air (air_over.wgsl's block, zeros without it), the noise of its clouds (air_cloud.wgsl)
 @group(2) @binding(5) var<uniform> air: AirBlock;
-@group(2) @binding(6) var air_noise: texture_2d<f32>;
+@group(2) @binding(6) var air_noise: texture_2d_array<f32>;
 @group(2) @binding(7) var air_rep: sampler;
 
 // Material::flags: detail textures
@@ -216,10 +216,16 @@ fn look_shadow(p: vec3f, ng: vec3f, px: vec3f, py: vec3f, pix: vec2f) -> f32 {
     return sun_shadow(p, ng);
 }
 
+const CROWN_LIT: f32 = 0.55;
+const CROWN_OUT: f32 = 9.0;
+
 // (GAME2, the region's woods) the same for leaves: the cascade that holds the point, one tap a little beside it, elsewhere in each frame (the
 // leaves are finer than a penumbra; over time the taps settle)
-fn leaf_shadow(p: vec3f, pix: vec2f) -> f32 {
+// `beyond`: what is left of the sun where no cascade reaches: a crown of cards (Leaves::cards) shades itself; it goes over to the mean of
+// that from the middle of the last cascade on, not at its edge, where one would see a tree grow light
+fn leaf_shadow(p: vec3f, pix: vec2f, beyond: f32) -> f32 {
     let n = u32(lights.shadow.x);
+    let band = select(max(look.soft.w, 0.05), 0.5, beyond < 1.0);
     let lo = 3.0 / lights.shadow.y;
     let turn = fract(52.9829189 * fract(dot(pix + 5.588238 * f32(look.ground.w), vec2f(0.06711056, 0.00583715)))) * 6.2831853;
     let beside = vec2f(cos(turn), sin(turn)) * (1.3 / lights.shadow.y);
@@ -230,10 +236,10 @@ fn leaf_shadow(p: vec3f, pix: vec2f) -> f32 {
         if look_inside(s, lo) {
             let e = max(abs(s.x - 0.5), abs(s.y - 0.5)) / (0.5 - lo);
             let v = textureSampleCompareLevel(shadow_map, shadow_cmp, s.xy + beside, k, s.z + c.info.x * c.info.y * 2.0);
-            return select(v, mix(v, 1.0, smoothstep(1.0 - max(look.soft.w, 0.05), 1.0, e)), k + 1u == n);
+            return select(v, mix(v, beyond, smoothstep(1.0 - band, 1.0, e)), k + 1u == n);
         }
     }
-    return 1.0;
+    return beyond;
 }
 
 // ---------------------------------------------------------------- the sun's shadows beyond the cascades (GAME2 engine wave 1; far_shadow.rs)
@@ -250,6 +256,9 @@ struct FarMap {
 // a texel: up to which height over the floor the shadow stands there, how far away what throws it stands (far_shadow.wgsl)
 @group(2) @binding(8) var far_map: texture_2d_array<f32>;
 @group(2) @binding(10) var<uniform> far: FarMap;
+
+// (GAME2, the region) how much of the sun what stands on a terrain's map leaves a point of it (look_ground.wgsl)
+var<private> sun_left: f32 = 1.0;
 
 // (an impostor is seen at its middle, the light falls on its outside: its points are looked up this much farther out)
 var<private> far_out: vec3f = vec3f(0.0);
@@ -453,12 +462,18 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     if leaf != 0u {
         // (what one leaf lets through the next one still has: never quite dark in there)
         let some = 0.35 * f32(m.leaves & 255u) * (1.0 / 255.0);
-        sun = some + (1.0 - some) * leaf_shadow(world, pix);
+        // (seen from the sun a crown is light, from the side it is half in its own shade)
+        let own = select(1.0, clamp(CROWN_LIT + 0.22 * nl, 0.35, 1.0), (m.leaves & CARDS) != 0u);
+        if (m.leaves & CARDS) != 0u {
+            // (a crown throws a far shadow itself: its leaves are looked up as far out of it as it is large)
+            far_out = lights.sun_dir.xyz * CROWN_OUT;
+        }
+        sun = some + (1.0 - some) * leaf_shadow(world, pix, own);
     } else if lights.shadow.x > 0.0 && nl > 0.0 {
         sun = look_shadow(world, ng, px, py, pix);
     }
     // (engine wave 1) what stands farther away in the sun's way than the cascades reach: hills, woods, houses; the clouds
-    sun = far_shadow(world, ng, sun) * cloud_shadow(world);
+    sun = far_shadow(world, ng, sun) * cloud_shadow(world) * sun_left;
     var out: LookLight;
     out.normal = ng;
     if (m.flags & TOON) != 0u {
@@ -700,6 +715,12 @@ fn fs_blend_look_air(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location
     return air_over(vec4f(s.xyz * a, a), f.world);
 }
 
+// (GAME2, the region's trees) a deep impostor shows wood among its leaves: what is not greener than it is red lets no light through
+fn impostor_leaves(w: u32, c: vec3f) -> u32 {
+    let leaf = clamp((c.y - c.x) / max(c.y, 1e-4) * 6.0 + 0.4, 0.0, 1.0);
+    return (w & ~255u) | u32(f32(w & 255u) * leaf + 0.5);
+}
+
 // (GAME2 wave 4b) impostors in the picture of style 1 (draw.wgsl's impostor_sample)
 @fragment
 fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
@@ -712,9 +733,13 @@ fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
     if i.albedo.w < 0.5 || look_faded(f.fade, f.position.xy) {
         discard;
     }
-    let m = impostor_material(f.material);
-    far_out = lights.sun_dir.xyz * f.radius_frames.x;
-    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    var m = impostor_material(f.material);
+    if f.radius_frames.y >= DEEP {
+        m.leaves = impostor_leaves(m.leaves, i.albedo.xyz);
+    } else {
+        far_out = lights.sun_dir.xyz * f.radius_frames.x;
+    }
+    return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), i.at, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }
 
 // (L2) an impostor's coverage alone, as fs_look_impostor and fs_look_split_impostor decide it (the frames' albedo, its alpha, the
@@ -742,7 +767,11 @@ fn fs_look_split_impostor(f: ImpOut) -> LookSplit {
     if i.albedo.w < 0.5 || look_faded(f.fade, f.position.xy) {
         discard;
     }
-    let m = impostor_material(f.material);
-    far_out = lights.sun_dir.xyz * f.radius_frames.x;
-    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
+    var m = impostor_material(f.material);
+    if f.radius_frames.y >= DEEP {
+        m.leaves = impostor_leaves(m.leaves, i.albedo.xyz);
+    } else {
+        far_out = lights.sun_dir.xyz * f.radius_frames.x;
+    }
+    return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz * impostor_tint(f.material), 1.0), i.normal, vec2f(0.0), i.at, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }

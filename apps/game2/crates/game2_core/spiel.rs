@@ -345,6 +345,8 @@ pub struct Spiel {
     zieht: bool,
     /// (Munster) the training area instead of the town
     pub karte: Option<crate::munster::Karte>,
+    /// (the region) the cars that were left behind and touched since
+    pub autos: crate::autos::Autos,
     /// (Munster) the pilot on his way down under his parachute; the tick the key for the seat was pressed first
     pub schirm: Option<crate::schleudersitz::Schirm>,
     pub(crate) notaus: u64,
@@ -528,6 +530,7 @@ impl Spiel {
             zieht: false,
             sieg_gemeldet: false,
             karte: None,
+            autos: Default::default(),
             schirm: None,
             notaus: 0,
             drohnen: crate::drohnenkiste::Drohnen::default(),
@@ -654,7 +657,8 @@ impl Spiel {
                 }
             }
         }
-        for p in &g.panzer {
+        for i in 0..g.panzer.len() {
+            let p = &g.panzer[i];
             let l = p.lage(&self.sim);
             let Some((v, w)) = self.sim.velocity(p.koerper) else { continue };
             let fliegt = p.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 3.0);
@@ -663,25 +667,64 @@ impl Spiel {
             let hoch = l.pos.y - k.hoehe(l.pos.x, l.pos.z) > 3.0;
             // (what a lifter carries before itself reaches a tree before its hull does)
             if let Some((m, r, halb)) = g.rahmen_umriss(&self.sim, p.nr).filter(|_| tempo > 0.05) {
-                if k.unter(&mut self.sim, m, r, halb, [v.x, v.z], p.bau.w.masse) > 0 {
+                if k.unter(&mut self.sim, m, r, halb, [v.x, v.z], p.bau.w.masse).zahl() > 0 {
                     self.laute.push(Laut { art: LautArt::Aufschlag, ort: m });
                 }
             }
-            if fliegt || hoch || tempo < 0.8 {
+            if fliegt || hoch {
                 continue;
             }
             let vorn = l.rot.rotate(panzer::VORN);
             let m = l.transform_point(Vec3::new(0.0, 0.0, p.bau.mitte.z));
+            // (the region) a guard rail holds what is light, or throws it back
+            if let Some(zu) = k.land_boden.as_ref().filter(|_| tempo > 0.02).and_then(|b| b.planke_haelt(m, [vorn.x, vorn.z], [p.bau.halb.x, p.bau.halb.z], [v.x, v.z], p.bau.w.masse)) {
+                let hinein = -(v.x * zu[0] + v.z * zu[1]);
+                if hinein > 0.0 {
+                    // (what scrapes along it loses a little too)
+                    let ab = 1.25 * hinein;
+                    let reibt = 1.0 - (0.25 * hinein / tempo).min(0.25);
+                    self.sim.set_velocity(p.koerper, Vec3::new((v.x + zu[0] * ab) * reibt, v.y, (v.z + zu[1] * ab) * reibt), w);
+                    if hinein > 1.5 {
+                        self.laute.push(Laut { art: LautArt::Blech, ort: m });
+                        let p = &mut g.panzer[i];
+                        p.fahrt *= 0.4;
+                        crate::autos::anstossen(p, clamp(hinein / 6.0, 0.15, 1.0));
+                    }
+                }
+                continue;
+            }
+            if tempo < 0.8 {
+                continue;
+            }
             let n = k.unter(&mut self.sim, m, [vorn.x, vorn.z], [p.bau.halb.x + 0.15, p.bau.halb.z + 0.25], [v.x, v.z], p.bau.w.masse);
-            if n > 0 {
-                let b = (1.0 - 1400.0 * n as f64 / p.bau.w.masse).max(0.7);
+            if n.zahl() > 0 {
+                // (a wall, a fence, a lamp takes its share of the motion)
+                let rest = sqrt((1.0 - 2.0 * n.energie / (p.bau.w.masse * tempo * tempo)).max(0.10));
+                let b = (1.0 - 1400.0 * n.baeume as f64 / p.bau.w.masse).max(0.7) * rest;
                 self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
                 self.laute.push(Laut { art: LautArt::Aufschlag, ort: m });
+                if n.energie > 0.0 {
+                    // (nor does the motor make up for it at once)
+                    let p = &mut g.panzer[i];
+                    p.fahrt *= rest;
+                    crate::autos::anstossen(p, clamp(tempo * (1.0 - rest) / 2.5, 0.1, 1.0));
+                }
             }
         }
         for v in g.vorfaelle.iter().filter(|v| v.nr > vorher) {
             // (water over the ground takes a blast: no crater)
             let trocken = v.panzer.is_none() && k.wasser(v.ort.x, v.ort.z) < 0.4;
+            // (the region) the cars: a blast by its charge, a shell or a tank that goes up
+            let auto = match v.was {
+                crate::gefecht::Was::Sprengung => Some((clamp(5.5 * crate::autos::dritte_wurzel(v.ladung.max(0.05)), 2.0, 45.0).min(v.mass.max(2.0)), clamp(crate::autos::dritte_wurzel(v.ladung.max(0.05)), 0.3, 1.5))),
+                crate::gefecht::Was::Raeumung => Some((9.0, 1.0)),
+                crate::gefecht::Was::Explosion => Some((9.0, 1.2)),
+                crate::gefecht::Was::Einschlag => Some((0.0, v.mass)),
+                _ => None,
+            };
+            if let Some((r, mass)) = auto {
+                self.autos.beschuss(&mut self.sim, k.land_boden.as_mut(), v.ort, v.richtung, r, mass, &mut self.laute);
+            }
             match v.was {
                 // (a blast fells the trees round it by its charge and digs a crater where it meets the ground; (military wave 2) the player's
                 // grenade only its small one)
@@ -728,6 +771,9 @@ impl Spiel {
         for (i, p) in g.panzer.iter().enumerate() {
             for b in p.kugeln.iter().flatten().filter(|_| !p.kugeln.is_empty()) {
                 if b.nr > p.gesehen {
+                    if let Some((ort, _)) = b.treffer.filter(|_| !b.stahl) {
+                        self.autos.kugel(&mut self.sim, k.land_boden.as_mut(), ort, b.richtung, &mut self.laute);
+                    }
                     k.treffen(b.von, b.von + b.richtung * b.weit.min(420.0), 0.0, b.von, i == mein, self.takt);
                 }
             }
@@ -951,7 +997,9 @@ impl Spiel {
         }
         g.aufsaetze.figur = (self.modus == Modus::ZuFuss).then_some(self.figur.position);
         g.sanitaet(&self.sim, (!drin && self.modus == Modus::ZuFuss).then_some(self.figur.position));
+        self.autos.vorher(&mut self.sim, &mut g.panzer, self.karte.as_mut().and_then(|k| k.land_boden.as_mut()));
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
+        self.autos.druecken(&mut self.sim, &mut g.panzer, &mut self.laute);
         let am_pult = drin && g.mein().is_some_and(|p| p.am_pult().is_some());
         if let Some(w) = g.aufklaeren(&self.sim, self.karte.as_ref().map(|k| &*k.gelaende), am_pult.then_some(&b)) {
             g.ansage = Some(w.text());
@@ -1368,6 +1416,7 @@ impl Spiel {
             self.meldung = None;
         }
         // (0, the region) the ground under all that moves
+        self.umkehren();
         self.land_tick();
         // (1) a dialog
         if self.gespraech.is_some() {
@@ -1435,6 +1484,7 @@ impl Spiel {
         self.schiessbahn_tick();
         // (5) the physics; the steering wheel follows the vehicle's steering
         self.sim.step(DT);
+        self.autos.nachher(&mut self.sim, self.gefecht.as_mut().map_or(&mut [], |g| &mut g.panzer[..]), &mut self.laute);
         let lenkung = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
         let dreh = LENKRAD_TEMPO * DT;
         self.wagen.lenkrad += clamp(lenkung - self.wagen.lenkrad, -dreh, dreh);

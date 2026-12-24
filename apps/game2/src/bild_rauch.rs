@@ -27,6 +27,8 @@ pub struct Rauch {
     /// the scene's clock and the game's tick it last saw
     pub uhr: f64,
     takt: f64,
+    /// for how much time this frame makes smoke (s)
+    pub dt: f64,
     /// the scene's own lights (lamps): those of the fires join them
     lampen: Vec<Light>,
     leuchtet: bool,
@@ -41,7 +43,7 @@ impl Rauch {
         s.set_particles(teilchen)?;
         // ((2026-12-22) the wind comes in gusts and blows more strongly higher up)
         s.set_gusts(Some(&Gusts::new()))?;
-        Ok(Rauch { fx: Effects::new(s, fein, effekte)?, uhr: 0.0, takt: f64::NAN, lampen: s.lights().to_vec(), leuchtet: false, eigene: Vec::new(), stufe: 1.0 })
+        Ok(Rauch { fx: Effects::new(s, fein, effekte)?, uhr: 0.0, takt: f64::NAN, dt: 0.0, lampen: s.lights().to_vec(), leuchtet: false, eigene: Vec::new(), stufe: 1.0 })
     }
 
     /// the first picture of it is still to come
@@ -56,7 +58,8 @@ impl Rauch {
         self.takt = takt;
         self.uhr += lang;
         s.set_time(self.uhr);
-        (lang, lang.min(0.25))
+        self.dt = lang.min(0.25);
+        (lang, self.dt)
     }
 
     /// (Munster) the gusts and what stirs the smoke as the game has them (nebel.rs): what the picture shows hides from the crews too
@@ -86,10 +89,40 @@ impl Rauch {
     }
 }
 
+/// (the region) is a place paved: a road's or a street's surface, a yard's.  Asked often for the same places: the last ones are kept
+fn befestigt(l: &'static landstrich::Landstrich, x: f64, z: f64) -> bool {
+    use landstrich::typen::Grund;
+    use landstrich::wege::{Art, Streifen};
+    static ZULETZT: rt::sync::SpinLock<alloc::collections::BTreeMap<(i32, i32), bool>> = rt::sync::SpinLock::new(alloc::collections::BTreeMap::new());
+    let k = ((x * 0.5) as i32, (z * 0.5) as i32);
+    if let Some(b) = ZULETZT.lock().get(&k) {
+        return *b;
+    }
+    let (px, pz) = (x as f32, z as f32);
+    let ist = match l.wege.an(px, pz) {
+        Some(s) => s.was != Streifen::Gruen && s.was != Streifen::Mittelgruen && s.was != Streifen::Bankett && !matches!(s.art, Art::Feldweg | Art::Waldweg),
+        None => l.ortskorb.an(px, pz).iter().filter_map(|&n| {
+            let o = &l.orte[n as usize];
+            let q = (px - o.x, pz - o.z);
+            // (later ones lie over earlier ones)
+            o.bestand.flaechen.iter().rev().find(|f| landstrich::siedlung::geo::drin(&f.ecken, q)).map(|f| matches!(f.art, Grund::Pflaster | Grund::Asphalt | Grund::Parkplatz | Grund::Beton | Grund::Landeplatz | Grund::Startbahn))
+        }).any(|b| b),
+    };
+    let mut v = ZULETZT.lock();
+    if v.len() > 4000 {
+        v.clear();
+    }
+    v.insert(k, ist);
+    ist
+}
+
 /// (Munster) the dust of the ground at a place: its colour against the effects' own (dry sand), how much of it there is (0 .. 1)
 pub fn boden_staub(g: &Gelaende, x: f64, z: f64) -> ([f32; 3], f64) {
     if g.beton_da(x, z) {
         return ([0.95, 1.0, 1.15], 0.12);
+    }
+    if g.land.is_some_and(|l| befestigt(l.0, x, z)) {
+        return ([0.86, 0.94, 1.12], 0.10);
     }
     let [heide, gras, sand, erde] = g.boden(x, z).map(|v| v as f64 / 255.0);
     let wie_viel = 0.42 * heide + 0.48 * gras + 1.0 * sand + 0.80 * erde;

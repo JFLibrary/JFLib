@@ -84,6 +84,25 @@ struct AirBlock {
     sky_haze: vec4f,
     sky_ozone: vec4f,
     sky_land: vec4f,
+    // (GAME2, the region) clouds with a body (air_body.wgsl; all in metres): 1 / their map's tile, its offsets; w 1: there are some
+    body: vec4f,
+    // how much they have grown, 1 / the tile of their shadows' ragged edge, how large the heaps on them are (1), how soft their edge is
+    body_m: vec4f,
+    // 1 / a tile of their shape, its offsets
+    body_n: vec4f,
+    // their extinction, the steps along a ray and towards the sun, how far they are seen
+    body_l: vec4f,
+    // the veil high above them: how much of it, its height over their base; w: the rain's extinction
+    body_v: vec4f,
+    // their image's size, 1 / it
+    body_s: vec4f,
+    // this frame's shift of its rays (its pixels); w: how many frames its mean holds (0: this is the first)
+    body_j: vec4f,
+    // the last frame's view_proj relative to this frame's origin; how far the wind has carried them since
+    body_b: mat4x4f,
+    body_d: vec4f,
+    // the stars' brightness, how much of a moon the sun is (its face), how light a night's clouds are
+    night: vec4f,
 }
 
 // what a way through the air adds (s) and what it leaves of the light behind it (t)

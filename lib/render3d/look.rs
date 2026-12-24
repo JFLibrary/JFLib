@@ -469,8 +469,8 @@ pub(crate) struct Need {
     /// (engine wave 1) the blended instances seen through the air
     pub blend_air: bool,
     pub terrain: bool,
-    /// (GAME2, the region) a terrain with a TerrainCut
-    pub terrain_cut: bool,
+    /// (GAME2, the region) a terrain with a map on it or holes in it
+    pub terrain_ground: bool,
     /// (GAME2 wave 4b) impostors
     pub impostor: bool,
 }
@@ -681,8 +681,8 @@ pub(crate) struct Pipes {
     /// (engine wave 1) seen through the air (fs_blend_look_air)
     pub blend_air: Option<RenderPipeline>,
     pub terrain: Option<RenderPipeline>,
-    /// (GAME2, the region) with a TerrainCut (fs_terrain_look_cut, fs_terrain_look_split_cut)
-    pub terrain_cut: Option<RenderPipeline>,
+    /// (GAME2, the region) with a map on it or holes in it (fs_terrain_ground, fs_terrain_ground_split)
+    pub terrain_ground: Option<RenderPipeline>,
     /// (GAME2 wave 4b) impostors (fs_look_impostor, fs_look_split_impostor)
     pub impostor: Option<RenderPipeline>,
     /// (L2) the impostors in two passes: their coverage into the depth buffer alone (fs_look_impostor_cover, no colour written), then the
@@ -733,8 +733,8 @@ pub(crate) struct Modules {
     pub vs_terrain: ShaderModule,
     pub fs_terrain_look: ShaderModule,
     pub fs_terrain_look_split: ShaderModule,
-    /// (GAME2, the region) fs_terrain_look_cut, fs_terrain_look_split_cut
-    pub fs_terrain_cut: [ShaderModule; 2],
+    /// (GAME2, the region) fs_terrain_ground, fs_terrain_ground_split
+    pub fs_terrain_ground: [ShaderModule; 2],
     pub hdr: [ShaderModule; 10],
     /// (GAME2 wave 4b) fs_look_impostor, fs_look_split_impostor, (L2) fs_look_impostor_cover
     pub imp: [ShaderModule; 3],
@@ -758,7 +758,7 @@ fn modules(dev: &Device) -> Result<Modules> {
         vs_terrain: m(crate::VS_TERRAIN_SPV)?,
         fs_terrain_look: m(crate::FS_TERRAIN_LOOK_SPV)?,
         fs_terrain_look_split: m(crate::FS_TERRAIN_LOOK_SPLIT_SPV)?,
-        fs_terrain_cut: [m(crate::FS_TERRAIN_LOOK_CUT_SPV)?, m(crate::FS_TERRAIN_LOOK_SPLIT_CUT_SPV)?],
+        fs_terrain_ground: [m(crate::FS_TERRAIN_GROUND_SPV)?, m(crate::FS_TERRAIN_GROUND_SPLIT_SPV)?],
         hdr: [m(crate::VS_HDR_SPV)?, m(crate::FS_AO_SPV)?, m(crate::FS_AO_BLUR_SPV)?, m(crate::FS_COMPOSE_SPV)?, m(crate::FS_DOWN0_SPV)?, m(crate::FS_DOWN_SPV)?,
               m(crate::FS_UP_SPV)?, m(crate::FS_FINAL_SPV)?, m(crate::CS_HISTOGRAM_SPV)?, m(crate::CS_EXPOSURE_SPV)?],
         imp: [m(crate::FS_LOOK_IMPOSTOR_SPV)?, m(crate::FS_LOOK_SPLIT_IMPOSTOR_SPV)?, m(crate::FS_LOOK_IMPOSTOR_COVER_SPV)?],
@@ -770,6 +770,7 @@ fn modules(dev: &Device) -> Result<Modules> {
 fn modules(dev: &Device) -> Result<Modules> {
     let l = ShaderModule::from_wgsl(dev, crate::LOOK_WGSL)?;
     let t = ShaderModule::from_wgsl(dev, crate::TERRAIN_LOOK_WGSL)?;
+    let g = ShaderModule::from_wgsl(dev, crate::GROUND_WGSL)?;
     let h = ShaderModule::from_wgsl(dev, crate::HDR_WGSL)?;
     Ok(Modules {
         fs_look: l.clone(),
@@ -782,8 +783,8 @@ fn modules(dev: &Device) -> Result<Modules> {
         mask_cover: l,
         vs_terrain: t.clone(),
         fs_terrain_look: t.clone(),
-        fs_terrain_look_split: t.clone(),
-        fs_terrain_cut: [t.clone(), t],
+        fs_terrain_look_split: t,
+        fs_terrain_ground: [g.clone(), g],
         hdr: [h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h.clone(), h],
     })
 }
@@ -942,13 +943,13 @@ impl Renderer {
             todo.blend = todo.blend && p.blend.is_none();
             todo.blend_air = todo.blend_air && p.blend_air.is_none();
             todo.terrain = todo.terrain && p.terrain.is_none();
-            todo.terrain_cut = todo.terrain_cut && p.terrain_cut.is_none();
+            todo.terrain_ground = todo.terrain_ground && p.terrain_ground.is_none();
             todo.impostor = todo.impostor && p.impostor.is_none();
         }
-        if !todo.blend && !todo.blend_air && !todo.terrain && !todo.terrain_cut && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
+        if !todo.blend && !todo.blend_air && !todo.terrain && !todo.terrain_ground && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
             return Ok(());
         }
-        if todo.terrain || todo.terrain_cut {
+        if todo.terrain || todo.terrain_ground {
             self.terrain_pipelines()?;
         }
         let m = self.look.modules.as_deref().ok_or(GpuError::Invalid("look: no modules"))?;
@@ -975,7 +976,9 @@ impl Renderer {
                 AlphaClass::Mask => ShaderStage { module: fs_mask, entry: entry_mask, constants: &constants },
                 _ => ShaderStage { module: fs, entry, constants: &constants },
             };
-            look_pipeline(dev, &self.draw_pl, ShaderStage::new(&self.md.vs, "vs"), fragment, targets, double, front_cw)
+            // ((GAME2, the region's trees) MASK, double-sided: leaves' cards)
+            let cards: &[Constant] = if double && class == AlphaClass::Mask { &[Constant { id: 9, value: 1.0 }] } else { &[] };
+            look_pipeline(dev, &self.draw_pl, ShaderStage { module: &self.md.vs, entry: "vs", constants: cards }, fragment, targets, double, front_cw)
         };
         let mut main: [[[Option<RenderPipeline>; 2]; 2]; 2] = Default::default();
         for (d, row) in main.iter_mut().enumerate() {
@@ -997,7 +1000,7 @@ impl Renderer {
             }
             let made = |fragment: ShaderStage, targets: &[ColorTarget], depth: DepthState| dev.create_render_pipeline(&RenderPipelineDesc {
                 layout: &self.draw_pl,
-                vertex: ShaderStage::new(&self.md.vs, "vs"),
+                vertex: ShaderStage { module: &self.md.vs, entry: "vs", constants: if d == 1 { &[Constant { id: 9, value: 1.0 }] } else { &[] } },
                 fragment: Some(fragment),
                 buffers: &[],
                 topology: Topology::Triangles,
@@ -1037,11 +1040,11 @@ impl Renderer {
         };
         let blend = blended(todo.blend, &m.fs_blend_look, "fs_blend_look")?;
         let blend_air = blended(todo.blend_air, &m.fs_blend_look_air, "fs_blend_look_air")?;
-        let terrain = |want: bool, cut: bool| -> Result<Option<RenderPipeline>> { Ok(match (&self.terrain, want) {
+        let terrain = |want: bool, ground: bool| -> Result<Option<RenderPipeline>> { Ok(match (&self.terrain, want) {
             (Some(t), true) => {
                 let tl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&t.layout, &self.textures.layout, &self.shadow.layout], push_constants: 4 })?;
                 let (module, entry) = if v == Variant::Split { (&m.fs_terrain_look_split, "fs_terrain_look_split") } else { (&m.fs_terrain_look, "fs_terrain_look") };
-                let (module, entry) = if !cut { (module, entry) } else if v == Variant::Split { (&m.fs_terrain_cut[1], "fs_terrain_look_split_cut") } else { (&m.fs_terrain_cut[0], "fs_terrain_look_cut") };
+                let (module, entry) = if !ground { (module, entry) } else if v == Variant::Split { (&m.fs_terrain_ground[1], "fs_terrain_ground_split") } else { (&m.fs_terrain_ground[0], "fs_terrain_ground") };
                 let tenc: &[Constant] = if enc { &[Constant { id: 0, value: 1.0 }] } else { &[] };
                 Some(dev.create_render_pipeline(&RenderPipelineDesc {
                     layout: &tl,
@@ -1057,7 +1060,7 @@ impl Renderer {
             }
             _ => None,
         }) };
-        let (terrain, terrain_cut) = (terrain(todo.terrain, false)?, terrain(todo.terrain_cut, true)?);
+        let (terrain, terrain_ground) = (terrain(todo.terrain, false)?, terrain(todo.terrain_ground, true)?);
         // (GAME2 wave 4b) impostors: both faces, look.wgsl's fragment shader of the variant
         let impostor = if !todo.impostor {
             None
@@ -1116,8 +1119,8 @@ impl Renderer {
         if terrain.is_some() {
             p.terrain = terrain;
         }
-        if terrain_cut.is_some() {
-            p.terrain_cut = terrain_cut;
+        if terrain_ground.is_some() {
+            p.terrain_ground = terrain_ground;
         }
         Ok(())
     }

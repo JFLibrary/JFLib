@@ -50,6 +50,8 @@
 @id(0) override ENCODE_SRGB: bool = false;
 // (G7f) the pipeline draws double-sided materials: back faces are lit from their side
 @id(1) override DOUBLE_SIDED: bool = false;
+// (GAME2, the region's trees) the pipeline's lists may hold cards of leaves that thin out with the distance (Leaves::cards): MASK, double-sided
+@id(9) override LEAF_CARDS: bool = false;
 
 struct View {
     view_proj: mat4x4f,
@@ -182,20 +184,65 @@ const TRILINEAR_REPEAT: u32 = 128u;
 
 // (GAME2 wave 4b) an entry of a visible list: the slot in its low 24 bits (the high 8: the cross-fade, cull.wgsl)
 const SLOT_BITS: u32 = 0xffffffu;
+// (GAME2, the region's trees) Material::leaves: its cards thin out with the distance
+const CARDS: u32 = 131072u;
+
+// (GAME2, the region's trees) a card of leaves (Leaves::cards; lib.rs says how its corners carry its turn): the farther away, the fewer
+// of them, each a little larger, so that as much of the crown stays covered.  Every card grows and shrinks about its own middle, by its
+// own size on the screen: a crown changes with the distance as smoothly as the distance does, and nothing ever steps
+const CARD_BAND: f32 = 0.12;
+
+struct Card {
+    position: vec3f,
+    uv: vec2f,
+}
+
+fn leaf_card(vi: u32, p: vec3f, uv: vec2f, inst: Instance) -> Card {
+    let corner = u32(floor(uv.x * 0.125));
+    let turn = floor(uv.y);
+    // (its corners lie one after the other: the one across)
+    let o = vertices[vi - corner + ((corner + 2u) & 3u)].position_u.xyz;
+    let m = 0.5 * (p + o);
+    let c = vec4f(m, 1.0);
+    let cw = vec3f(dot(inst.m0, c), dot(inst.m1, c), dot(inst.m2, c));
+    let s = length(vec3f(inst.m0.x, inst.m1.x, inst.m2.x));
+    let away = select(max(distance(cw, view.lod.xyz), 0.01), 1.0, view.dir.w != 0.0);
+    let size = distance(p, o) * s * view.lod.w / away;
+    let share = clamp(size * CARD_FULL, CARD_LEAST, 1.0);
+    let part = share * (1.0 + CARD_BAND);
+    let there = clamp((part - (turn + 0.5) * (1.0 / 64.0)) * (1.0 / CARD_BAND), 0.0, 1.0);
+    // (what all of them cover together, those that are just going included)
+    let young = clamp((part - 1.0) * (1.0 / CARD_BAND), 0.0, 1.0);
+    let all_of = part - CARD_BAND + CARD_BAND / 3.0 * (1.0 - young * young * young);
+    var out: Card;
+    out.position = m + (p - m) * (there * pow(all_of, -CARD_GROW));
+    out.uv = uv - vec2f(8.0 * f32(corner), turn);
+    return out;
+}
+// (Leaves::CARD_..: one over the size at which all are there, the least share of them, how much the others grow for those that are gone)
+const CARD_FULL: f32 = 16.0;
+const CARD_LEAST: f32 = 0.45;
+const CARD_GROW: f32 = 0.50;
 
 @vertex
 fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VsOut {
     let entry = visible[pc.first + ii];
     let inst = instances[entry & SLOT_BITS];
     let v = vertices[vi];
-    let p = vec4f(v.position_u.xyz, 1.0);
+    var card = Card(v.position_u.xyz, vec2f(v.position_u.w, v.normal_v.w));
+    if LEAF_CARDS {
+        if (materials[inst.material].leaves & CARDS) != 0u {
+            card = leaf_card(vi, card.position, card.uv, inst);
+        }
+    }
+    let p = vec4f(card.position, 1.0);
     let world = vec4f(dot(inst.m0, p), dot(inst.m1, p), dot(inst.m2, p), 1.0);
     let n = v.normal_v.xyz * inst.normal_scale;
     var out: VsOut;
     out.position = view.view_proj * world;
     out.normal = vec3f(dot(inst.m0.xyz, n), dot(inst.m1.xyz, n), dot(inst.m2.xyz, n));
     out.material = inst.material;
-    out.uv = vec2f(v.position_u.w, v.normal_v.w);
+    out.uv = card.uv;
     out.world = world.xyz;
     out.fade = entry >> 24u;
     return out;
@@ -817,6 +864,14 @@ fn fs_blend(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) vec4f
 // pixel's point of the quad into each, blend them bilinearly, drop what their coverage leaves out (and, in a cross-fade,
 // the other level's pixels) and light the albedo with the atlas's normal turned into the world, through the same shading
 // as every mesh.  Lists of impostors are MASK lists drawn by these pipelines without culling (impostor runs: lib.rs).
+//
+// (GAME2, the region's trees) A deep one (add_impostor_deep; 64 more in the frames) takes the depths of its pictures (the normals' alpha) as well:
+// the pixel's ray goes on to where it meets what each picture shows, so that the four of them show the same leaf in the same place, seen from
+// where the eye is and not from very far, and what is lit is where the leaf is, not the quad's plane through the tree's middle.
+const DEEP: f32 = 64.0;
+// Far away it lies in the depths as far before its middle as it is large, not where it is: there a ground that is as high as the crowns on it
+// (a terrain's coarse levels) would cut its lower half off, seen from the air, for the quad leans back.  From here to there (m)
+const DEEP_BEFORE: vec2f = vec2f(550.0, 850.0);
 
 struct ImpOut {
     @builtin(position) position: vec4f,
@@ -887,9 +942,19 @@ fn impostor_vertex(vi: u32, ii: u32, eye_or_sun: bool) -> ImpOut {
         broad = 1.0;
     }
     let high = min(sqrt(max(1.0 - d.y * d.y, 0.0)) + abs(d.y) * broad, 1.0);
-    let p = cw + (right * (sx * broad) + up * (sy * high)) * r;
+    // (a deep one: its nearer half is seen larger than its middle)
+    var room = 1.0;
+    if v.normal_v.y >= DEEP {
+        room = 1.0 + 0.6 * r / max(dl, 2.0 * r);
+    }
+    let p = cw + (right * (sx * broad) + up * (sy * high)) * (r * room);
     var out: ImpOut;
     out.position = view.view_proj * vec4f(p, 1.0);
+    if v.normal_v.y >= DEEP && !eye_or_sun && view.dir.w == 0.0 {
+        let before = smoothstep(DEEP_BEFORE.x, DEEP_BEFORE.y, dl) * r;
+        let q = view.view_proj * vec4f(p + d * before, 1.0);
+        out.position.z = q.z / q.w * out.position.w;
+    }
     if eye_or_sun {
         out.position.z = min(out.position.z, out.position.w);
     }
@@ -930,6 +995,8 @@ fn vs_impostor_far(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: 
 struct ImpSample {
     albedo: vec4f,
     normal: vec3f,
+    // where what it shows is, relative to the origin
+    at: vec3f,
 }
 
 // the four frames around the view (from the instance's centre toward the eye, or the sun: `sun`), blended; dq: the
@@ -945,6 +1012,9 @@ fn impostor_sample(f: ImpOut, q: vec3f, dqx: vec3f, dqy: vec3f, sun: bool, norma
         dw = -view.dir.xyz;
     }
     let dobj = normalize(vec3f(dot(dw, rx), dot(dw, ry), dot(dw, rz)) + vec3f(0.0, 1e-20, 0.0));
+    if f.radius_frames.y >= DEEP {
+        return impostor_deep(f, q, dqx, dqy, dobj, dw, sun, normals);
+    }
     let n = max(f.radius_frames.y, 2.0);
     let g = (hemi_oct(dobj) * 0.5 + 0.5) * (n - 1.0);
     let g0 = clamp(floor(g), vec2f(0.0), vec2f(n - 2.0));
@@ -971,6 +1041,60 @@ fn impostor_sample(f: ImpOut, q: vec3f, dqx: vec3f, dqy: vec3f, sun: bool, norma
     }
     let no = normalize(nsum + vec3f(0.0, 1e-6, 0.0));
     out.normal = rx * no.x + ry * no.y + rz * no.z;
+    out.at = f.world;
+    return out;
+}
+
+// (GAME2, the region's trees) the same with the pictures' depths: dobj towards the eye in its frame, dw from its middle to the eye
+fn impostor_deep(f: ImpOut, q: vec3f, dqx: vec3f, dqy: vec3f, dobj: vec3f, dw: vec3f, sun: bool, normals: bool) -> ImpSample {
+    // the ray that meets the quad at q, away from the eye
+    var ray = -dobj;
+    if !sun && view.dir.w == 0.0 {
+        let e = vec3f(dot(dw, f.rx), dot(dw, f.ry), dot(dw, f.rz)) / max(f.radius_frames.x, 1e-20);
+        ray = normalize(q - e);
+    }
+    let n = max(f.radius_frames.y - DEEP, 2.0);
+    let g = (hemi_oct(dobj) * 0.5 + 0.5) * (n - 1.0);
+    let g0 = clamp(floor(g), vec2f(0.0), vec2f(n - 2.0));
+    let w = clamp(g - g0, vec2f(0.0), vec2f(1.0));
+    var out: ImpSample;
+    out.albedo = vec4f(0.0);
+    var nsum = vec3f(0.0);
+    var at = vec3f(0.0);
+    var weights = 0.0;
+    for (var k = 0u; k < 4u; k++) {
+        let o = vec2f(f32(k & 1u), f32(k >> 1u));
+        // (one that hardly counts is not looked at)
+        let wk = select(1.0 - w.x, w.x, o.x > 0.5) * select(1.0 - w.y, w.y, o.y > 0.5) - 0.06;
+        if wk <= 0.0 {
+            continue;
+        }
+        let fi = g0 + o;
+        let df = hemi_oct_dir(fi / (n - 1.0) * 2.0 - 1.0);
+        let right = imp_right(df);
+        let up = cross(df, right);
+        let ddx = vec2f(dot(dqx, right), -dot(dqx, up)) * 0.5 / n;
+        let ddy = vec2f(dot(dqy, right), -dot(dqy, up)) * 0.5 / n;
+        // how deep the picture is where the ray meets the quad, then where it meets that depth
+        let first = clamp(vec2f(dot(q, right), -dot(q, up)) * 0.5 + 0.5, vec2f(0.002), vec2f(0.998));
+        let z = sample_texture(f.words.y, (fi + first) / n, ddx, ddy).w * 2.0 - 1.0;
+        let p = q + ray * ((z - dot(q, df)) / min(dot(ray, df), -0.2));
+        let inner = clamp(vec2f(dot(p, right), -dot(p, up)) * 0.5 + 0.5, vec2f(0.002), vec2f(0.998));
+        let uv = (fi + inner) / n;
+        let c = sample_texture(f.words.x, uv, ddx, ddy);
+        out.albedo += vec4f(c.xyz * c.w, c.w) * wk;
+        weights += wk;
+        if normals {
+            nsum += (wk * c.w) * (sample_texture(f.words.y, uv, ddx, ddy).xyz * 2.0 - 1.0);
+            at += (wk * c.w) * p;
+        }
+    }
+    let covered = max(out.albedo.w, 1e-5);
+    out.albedo = vec4f(out.albedo.xyz / covered, out.albedo.w / max(weights, 1e-5));
+    let no = normalize(nsum + vec3f(0.0, 1e-6, 0.0));
+    out.normal = f.rx * no.x + f.ry * no.y + f.rz * no.z;
+    let a = at / covered * f.radius_frames.x;
+    out.at = f.centre + f.rx * a.x + f.ry * a.y + f.rz * a.z;
     return out;
 }
 
@@ -1024,7 +1148,13 @@ fn fs_impostor_shadow(f: ImpOut) {
     let dqx = dpdxFine(q);
     let dqy = dpdyFine(q);
     let i = impostor_sample(f, q, dqx, dqy, true, false);
-    if i.albedo.w < 0.5 {
+    // ((GAME2, the region's trees) a map whose texels are nearly as large as a crown sees its leaves and the sky between them as one: a loose
+    // crown covers less than half of such a texel everywhere and would throw no shadow at all)
+    var least = 0.5;
+    if f.radius_frames.y >= DEEP {
+        least = mix(0.5, 0.2, smoothstep(0.06, 0.3, max(length(dqx), length(dqy))));
+    }
+    if i.albedo.w < least {
         discard;
     }
 }

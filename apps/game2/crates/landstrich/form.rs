@@ -3,7 +3,7 @@
 //! ice, wind, volcanoes, limestone and the great rivers did to it comes on top.
 
 use crate::flusslauf::{misch, weit, P};
-use crate::landschaft::{Plan, Stelle};
+use crate::landschaft::{Plan, Stelle, STUETZE};
 use crate::math::{exp, sqrt};
 use crate::noise::{fbm, floor_i, grad, rand01, smooth, sqrt_fast};
 use crate::seen::Seeart;
@@ -75,6 +75,32 @@ impl Feld {
         sum
     }
 
+    /// the same height and how it climbs there (along x, along z)
+    pub fn hang(&self, x: f32, z: f32) -> [f32; 3] {
+        let gx = ((x - X0 + RAND) / self.schritt).clamp(0.0, (self.nx - 1) as f32);
+        let gz = ((z - Z0 + RAND) / self.schritt).clamp(0.0, (self.nz - 1) as f32);
+        let (i, j) = ((gx as usize).min(self.nx - 2), (gz as usize).min(self.nz - 2));
+        let (tx, tz) = (gx - i as f32, gz - j as f32);
+        let (wx, wz) = (kubisch(tx), kubisch(tz));
+        // (the weights' own slopes)
+        let steigt = |t: f32| { let s = 1.0 - t; [-0.5 * s * s, 1.5 * t * t - 2.0 * t, 2.0 * s - 1.5 * s * s, 0.5 * t * t] };
+        let (sx, sz) = (steigt(tx), steigt(tz));
+        let mut o = [0.0f32; 3];
+        for b in 0..4 {
+            let row = (j + b).saturating_sub(1).min(self.nz - 1) * self.nx;
+            let (mut h, mut d) = (0.0, 0.0);
+            for a in 0..4 {
+                let v = self.v[row + (i + a).saturating_sub(1).min(self.nx - 1)];
+                h += wx[a] * v;
+                d += sx[a] * v;
+            }
+            o[0] += wz[b] * h;
+            o[1] += wz[b] * d;
+            o[2] += sz[b] * h;
+        }
+        [o[0], o[1] / self.schritt, o[2] / self.schritt]
+    }
+
     /// how steep it is there (over 2 `weit` m)
     pub fn neigung(&self, x: f32, z: f32, weit: f32) -> f32 {
         let a = self.spline(x + weit, z) - self.spline(x - weit, z);
@@ -90,6 +116,51 @@ pub fn fein(x: f32, z: f32, h: f32, salz: u32) -> f32 {
         return 0.0;
     }
     stark * (0.75 * grad(x / 61.0, z / 61.0, salz ^ 0x51) + 0.25 * grad(x / 23.0, z / 23.0, salz ^ 0x52))
+}
+
+/// the ground as one walks on it, before beds and banks: the field with what is too fine for it.  On steep slopes gullies run down side by side, in some
+/// parts of the country the slopes men till are cut into terraces, small waves lie everywhere
+pub fn genau(f: &Feld, x: f32, z: f32, salz: u32) -> f32 {
+    let [g, gx, gz] = f.hang(x, z);
+    let mut h = g + fein(x, z, g, salz);
+    let steil = sqrt_fast(gx * gx + gz * gz);
+    if steil < 0.05 {
+        return h;
+    }
+    // ---- terraces: steps along the contours, a rise of some metres between them
+    let stufen = smooth(0.055, 0.085, steil) * (1.0 - smooth(0.17, 0.22, steil));
+    if stufen > 0.0 {
+        let w = stufen * smooth(0.46, 0.60, grad(x / 2300.0, z / 2300.0, salz ^ 0x53)) * (1.0 - smooth(330.0, 480.0, g));
+        if w > 0.0 {
+            let hoch = 2.0 + 1.2 * rand01(floor_i(x / 4600.0), floor_i(z / 4600.0), salz ^ 0x54);
+            let t = g / hoch;
+            let n = floor_i(t);
+            h += 0.85 * w * (hoch * (n as f32 + smooth(0.62, 0.98, t - n as f32)) - g);
+        }
+    }
+    // ---- gullies: their way is down the slope.  Two of eight fixed ways are nearest to it, each has its own set of furrows, and one fades into the other
+    let tief = smooth(0.15, 0.36, steil);
+    if tief > 0.0 {
+        let w = crate::math::atan2(gz, gx) * (4.0 / core::f32::consts::PI) + 8.0;
+        let k = floor_i(w);
+        let t = smooth(0.2, 0.8, w - k as f32);
+        let mut rinne = 0.0;
+        for (q, anteil) in [(k, 1.0 - t), (k + 1, t)] {
+            if anteil > 0.0 {
+                let (s, c) = crate::noise::sin_cos((q & 7) as f32 * core::f32::consts::FRAC_PI_4);
+                // (u: down, v: across; the way up and the way down have the same furrows)
+                let (u, v) = (x * c + z * s, z * c - x * s);
+                let salz = salz ^ 0x55 ^ ((q & 3) as u32) << 4;
+                let gross = 1.0 - 2.1 * grad(u / 230.0, v / 46.0, salz).abs();
+                let klein = 1.0 - 2.1 * grad(u / 90.0, v / 19.0, salz ^ 0x100).abs();
+                rinne += anteil * (gross.max(0.0) * gross.max(0.0) + 0.30 * klein.max(0.0));
+            }
+        }
+        // (deep on this slope, hardly to be seen on that)
+        let stark = 0.30 + 0.95 * smooth(-0.35, 0.45, grad(x / 610.0, z / 610.0, salz ^ 0x57));
+        h -= stark * tief * (0.35 + 2.3 * tief) * (rinne - 0.38);
+    }
+    h
 }
 
 /// a great river, downstream (what older parts ask for: baender has all of it)
@@ -138,7 +209,7 @@ impl Raster {
         let m = |f: fn(&Stelle) -> f32| e.iter().zip(g).map(|(s, g)| f(s) * g).sum::<f32>();
         Stelle {
             h: m(|s| s.h), hebt: m(|s| s.hebt), weich: m(|s| s.weich), steil: m(|s| s.steil), kuppig: m(|s| s.kuppig), duene: m(|s| s.duene), eis: m(|s| s.eis), karst: m(|s| s.karst), sand: m(|s| s.sand),
-            loess: m(|s| s.loess), moor: m(|s| s.moor), berg: m(|s| s.berg), gestein: e[usize::from(u > 0.5) + 2 * usize::from(v > 0.5)].gestein,
+            loess: m(|s| s.loess), moor: m(|s| s.moor), berg: m(|s| s.berg), nieder: m(|s| s.nieder), gestein: e[usize::from(u > 0.5) + 2 * usize::from(v > 0.5)].gestein,
         }
     }
 }
@@ -173,6 +244,8 @@ pub struct Roh {
     pub see_an: Vec<u16>,
     /// every 100 m (as in `raster`): how much a place belongs to a great river's flood plain (0 .. 1)
     pub aue: Vec<f32>,
+    /// the lesser bases: their middles, the height of their ground
+    pub stuetzen: Vec<(P, f32)>,
     /// how long its parts took
     pub zeiten: Vec<(&'static str, u64)>,
 }
@@ -635,7 +708,7 @@ pub fn formen(plan: &Plan, fluesse: Vec<Fluss>, werk: &Werk, melde: &dyn Fn(f32)
     }
     let gegeben = Fest { fluesse: &fluesse, muender, meer: plan.meer.map(|m| (m.y, &raster)) };
     // ---- the grids: large valleys before small ones: (step, passes, time per pass, roughness before the passes, creep per pass m2)
-    let stufen: [(f32, u32, f32, f32, f32); 4] = [(200.0, 46, 0.0170, 0.0, 700.0), (100.0, 12, 0.0125, 6.0, 230.0), (50.0, 4, 0.0085, 3.0, 70.0), (FEIN_M, 2, 0.0060, 1.2, 16.0)];
+    let stufen: [(f32, u32, f32, f32, f32); 4] = [(200.0, 46, 0.0170, 0.0, 700.0), (100.0, 17, 0.0115, 6.0, 210.0), (50.0, 8, 0.0070, 3.0, 55.0), (FEIN_M, 4, 0.0045, 1.2, 11.0)];
     const KRAFT: f32 = 4.4;
     let ganz: f32 = stufen.iter().map(|s| s.1 as f32 / (s.0 * s.0)).sum();
     let mut getan = 0.0;
@@ -751,6 +824,53 @@ pub fn formen(plan: &Plan, fluesse: Vec<Fluss>, werk: &Werk, melde: &dyn Fn(f32)
     fertig("Nähe");
     let nx = f.nx;
     let g = &f;
+    // (a base lies as high as its land does in the mean, never in a flood plain)
+    let stuetzen: Vec<(P, f32)> = plan.stuetzen.iter().map(|&p| {
+        let mut v: Vec<f32> = Vec::new();
+        for b in -6..=6 {
+            for a in -6..=6 {
+                v.push(g.spline(p.0 + 140.0 * a as f32, p.1 + 140.0 * b as f32));
+            }
+        }
+        v.sort_unstable_by(f32::total_cmp);
+        let k = nah[g.knoten(p.0, p.1)];
+        let fluss = if k == u32::MAX { f32::MIN } else { let (n, i) = deren[k as usize]; if weit(stellen[k as usize], p) < 3500.0 { fluesse[n as usize].spiegel[i as usize] + 3.0 } else { f32::MIN } };
+        (p, (0.5 * v[v.len() * 6 / 10] + 0.5 * v[v.len() / 2]).max(fluss).max(plan.meer.map_or(f32::MIN, |m| m.y + 3.5)))
+    }).collect();
+    // (how each river bends, at every point: -1 .. 1, > 0 to the right)
+    let boegen: Vec<Vec<f32>> = fluesse.iter().map(|s| {
+        let n = s.punkte.len();
+        (0..n).map(|i| {
+            let ds = weit(s.punkte[i], s.punkte[(i + 1).min(n - 1)]).max(4.0);
+            let m = ((5.0 * s.halb[i] + 40.0) / ds) as usize + 1;
+            let (a, b, c) = (s.punkte[i.saturating_sub(m)], s.punkte[i], s.punkte[(i + m).min(n - 1)]);
+            let (u, v) = ((b.0 - a.0, b.1 - a.1), (c.0 - b.0, c.1 - b.1));
+            let l = sqrt_fast((u.0 * u.0 + u.1 * u.1) * (v.0 * v.0 + v.1 * v.1)).max(1.0);
+            (1.5 * (u.0 * v.1 - u.1 * v.0) / l).clamp(-1.0, 1.0)
+        }).collect()
+    }).collect();
+    // (each lake's level: that of the lower half of its shore)
+    let mut seeorte: Vec<(core::ops::Range<usize>, f32)> = Vec::new();
+    let mut i = 0;
+    while i < plan.mulden.len() {
+        let bis = (i..plan.mulden.len()).find(|&k| plan.mulden[k].gruppe != plan.mulden[i].gruppe).unwrap_or(plan.mulden.len());
+        let mut v: Vec<f32> = Vec::new();
+        for m in plan.mulden[i..bis].iter().filter(|m| m.tief > 0.0) {
+            for q in 0..24 {
+                let (s, c) = crate::noise::sin_cos(q as f32 * core::f32::consts::TAU / 24.0);
+                let (u, w) = (1.12 * m.l * c, 1.12 * m.b * s);
+                let p = (m.x + m.hin.0 * u - m.hin.1 * w, m.z + m.hin.1 * u + m.hin.0 * w);
+                if plan.mulden[i..bis].iter().all(|n| n.tief < 0.0 || n.q(p.0, p.1) > 1.0) {
+                    v.push(g.spline(p.0, p.1));
+                }
+            }
+        }
+        v.sort_unstable_by(f32::total_cmp);
+        if !v.is_empty() {
+            seeorte.push((i..bis, v[v.len() * 3 / 10]));
+        }
+        i = bis;
+    }
     f.v = werk.alle(f.nz, &|j| {
         let z = g.z(j);
         (0..nx).map(|i| {
@@ -776,19 +896,25 @@ pub fn formen(plan: &Plan, fluesse: Vec<Fluss>, werk: &Werk, melde: &dyn Fn(f32)
             if s.karst > 0.3 {
                 h -= dolinen(x, z, salz) * smooth(0.3, 0.7, s.karst);
             }
-            for m in &plan.mulden {
-                let (dx, dz) = (x - m.x, z - m.z);
-                if dx.abs() > 1.6 * m.l || dz.abs() > 1.6 * m.l {
-                    continue;
+            // (a lake lies in its land: up to its shore the ground takes to one level, a bar of till where it would run out)
+            for (gruppe, y) in &seeorte {
+                let mut am = f32::MAX;
+                let mut tief = 0.0;
+                for m in &plan.mulden[gruppe.clone()] {
+                    let r = 1.6 * m.l + 900.0;
+                    if (x - m.x).abs() > r || (z - m.z).abs() > r {
+                        continue;
+                    }
+                    let q = m.q(x, z);
+                    tief += 1.2 * m.tief * (1.0 - smooth(0.25, 1.05, q));
+                    if m.tief > 0.0 {
+                        am = am.min((q - 1.0) * m.b);
+                    }
                 }
-                let b = m.b;
-                let (wx, wz) = (0.55 * b * grad(x / (1.5 * b), z / (1.5 * b), m.salz) + 0.22 * b * grad(x / (0.5 * b), z / (0.5 * b), m.salz ^ 1), 0.55 * b * grad(x / (1.5 * b), z / (1.5 * b), m.salz ^ 2) + 0.22 * b * grad(x / (0.5 * b), z / (0.5 * b), m.salz ^ 3));
-                let (dx, dz) = (dx + wx, dz + wz);
-                // (a long one winds a little)
-                let u = dx * m.hin.0 + dz * m.hin.1;
-                let v = dz * m.hin.0 - dx * m.hin.1 + 0.12 * m.l * grad(u / (0.8 * m.l), 0.5, m.salz ^ 4) * (1.0 - b / m.l);
-                let q = sqrt_fast(u * u / (m.l * m.l) + v * v / (b * b));
-                h -= 1.2 * m.tief * (1.0 - smooth(0.25, 1.05, q));
+                if am < 800.0 {
+                    let w = 1.0 - smooth(60.0, 800.0, am);
+                    h = misch(h, y + 1.0 + 0.5 * grad(x / 260.0, z / 260.0, salz ^ 0x4F) + 0.004 * am.max(0.0), w) - tief;
+                }
             }
             for m in &plan.maare {
                 let (dx, dz) = (x - m[0], z - m[1]);
@@ -813,6 +939,7 @@ pub fn formen(plan: &Plan, fluesse: Vec<Fluss>, werk: &Werk, melde: &dyn Fn(f32)
                 let aue = { let q = (u as usize).min(s2.leit_aue.len() - 1); misch(s2.leit_aue[q], s2.leit_aue[(q + 1).min(s2.leit_aue.len() - 1)], u - q as f32) };
                 let rand = (aue * (1.0 + 0.35 * grad(x / 1700.0, z / 1700.0, salz ^ 0x45) + 0.12 * grad(x / 500.0, z / 500.0, salz ^ 0x46))).max(1.6 * s2.halb[i] + 14.0);
                 if d < 4.2 * rand {
+                    let vorher = h;
                     let halb = s2.halb[i];
                     let y = s2.spiegel[i];
                     // (a little higher away from the river: what runs into the plain finds to it)
@@ -825,10 +952,23 @@ pub fn formen(plan: &Plan, fluesse: Vec<Fluss>, werk: &Werk, melde: &dyn Fn(f32)
                             h = misch(h, boden + stufe, w);
                         }
                     }
-                    let g = smooth(0.86 * rand, 1.55 * rand, d);
+                    // (outside a bend the river has cut into its valley's side, that stands steep over it; inside a long gentle slope)
+                    let (a, b) = (s2.punkte[i.saturating_sub(1)], s2.punkte[(i + 1).min(s2.punkte.len() - 1)]);
+                    let rechts = (b.0 - a.0) * (z - s2.punkte[i].1) - (b.1 - a.1) * (x - s2.punkte[i].0) > 0.0;
+                    let aussen = boegen[n as usize][i] * if rechts { -1.0 } else { 1.0 } * smooth(halb, halb + 60.0, d);
+                    let nah = rand * misch(0.86, if aussen > 0.0 { 0.50 } else { 0.95 }, aussen.abs());
+                    let g = smooth(nah.max(halb + 12.0), nah.max(halb + 12.0) + rand * misch(0.69, if aussen > 0.0 { 0.26 } else { 1.5 }, aussen.abs()) + 18.0, d);
                     // (never lower than its water beside the river)
                     let tief = misch(boden, h.min(boden), smooth(1.2 * rand, 3.0 * rand, d));
                     h = tief + (h.max(tief) - tief) * g;
+                    // (out at sea its plain ends: what it brought makes the shore bulge there, no more)
+                    if plan.meer.is_some() {
+                        let k = plan.kueste(x, z);
+                        if k < 0.0 {
+                            let weit = (0.45 * rand).clamp(250.0, 1300.0) * (1.0 + 0.7 * grad(x / 900.0, z / 900.0, salz ^ 0x5F)) * (1.0 - smooth(0.2 * rand, 1.3 * rand, d));
+                            h = misch(vorher, h, smooth(-weit - 200.0, -weit, k));
+                        }
+                    }
                 }
             }
             // ---- the airfields' ground
@@ -836,6 +976,15 @@ pub fn formen(plan: &Plan, fluesse: Vec<Fluss>, werk: &Werk, melde: &dyn Fn(f32)
             if d < 6600.0 {
                 let w = 1.0 - smooth(3500.0, 4900.0 + 900.0 * grad(x / 1500.0, z / 1500.0, salz ^ 0x4C), d);
                 h += (EBEN_Y - h) * w;
+            }
+            for (p, y) in &stuetzen {
+                let d = weit(*p, (x, z));
+                if d < 6200.0 {
+                    // (higher land comes down to it over some kilometres, here a slope, there a valley: it lies in no pit)
+                    let hoch = (24.0 * (h - *y).max(0.0)).min(2700.0) * (1.0 + 0.55 * grad(x / 2300.0, z / 2300.0, salz ^ 0x5D) + 0.25 * grad(x / 800.0, z / 800.0, salz ^ 0x5E));
+                    let w = 1.0 - smooth(STUETZE[0] + 40.0, STUETZE[1] + 750.0 + 650.0 * (0.5 + grad(x / 900.0, z / 900.0, salz ^ 0x4D)) + hoch, d);
+                    h += (*y - h) * w;
+                }
             }
             h
         }).collect::<Vec<f32>>()
@@ -853,6 +1002,11 @@ pub fn formen(plan: &Plan, fluesse: Vec<Fluss>, werk: &Werk, melde: &dyn Fn(f32)
         if !fest[k] && (x.abs() < 4000.0 || x > 84_000.0) && z.abs() < 4000.0 {
             *v += 20.0 * (1.0 - smooth(2300.0, 3300.0, vom_platz(x, z)));
         }
+        if !fest[k] && (x.abs() < 5000.0 || x > 83_000.0) {
+            for (p, _) in &stuetzen {
+                *v += 9.0 * (1.0 - smooth(STUETZE[0] - 60.0, STUETZE[1], weit(*p, (x, z))));
+            }
+        }
     }
     let d = abfluss(&mut g, &fest, None, 0.000004, salz, werk);
     let (seen, see_an) = hohl(&mut f, &g, &fest, &raster, plan);
@@ -862,7 +1016,7 @@ pub fn formen(plan: &Plan, fluesse: Vec<Fluss>, werk: &Werk, melde: &dyn Fn(f32)
     fertig("Seen");
     melde(1.0);
     let aue = auen(&raster, &fluesse);
-    Roh { zeiten, aue, feld: f, fluesse, hinab: d.hinab, flaeche: d.flaeche, folge: d.folge, fest, raster, seen, see_an }
+    Roh { stuetzen, zeiten, aue, feld: f, fluesse, hinab: d.hinab, flaeche: d.flaeche, folge: d.folge, fest, raster, seen, see_an }
 }
 
 /// where the land of one river borders on that of another their plains do not fit: a strip there is made smooth
@@ -996,7 +1150,7 @@ fn hohl(f: &mut Feld, g: &Feld, fest: &[bool], raster: &Raster, plan: &Plan) -> 
         }
     }
     // (the airfields were lifted for the water's ways only)
-    let mut gesehen: Vec<bool> = (0..n).map(|k| { let (x, z) = f.ort(k); z.abs() < 3500.0 && vom_platz(x, z) < 3500.0 }).collect();
+    let mut gesehen: Vec<bool> = (0..n).map(|k| { let (x, z) = f.ort(k); z.abs() < 3500.0 && vom_platz(x, z) < 3500.0 || plan.stuetzen.iter().any(|&p| (x - p.0).abs() < 1600.0 && weit(p, (x, z)) < 1600.0) }).collect();
     let mut teil: Vec<u32> = Vec::new();
     for k0 in 0..n {
         if gesehen[k0] || fest[k0] || an[k0] != 0 || g.v[k0] - f.v[k0] < 0.3 {
@@ -1031,18 +1185,19 @@ fn hohl(f: &mut Feld, g: &Feld, fest: &[bool], raster: &Raster, plan: &Plan) -> 
         let tief = rand - tiefst.0;
         let m2 = teil.len() as f32 * je;
         let s = raster.v[raster.nr(x, z)];
-        let los = rand01(k0 as i32, 77, plan.salz);
         // (limestone: it seeps away)
         if s.karst > 0.35 && m2 < 1.5e6 {
             continue;
         }
         let maar = plan.maare.iter().any(|m| weit((m[0], m[1]), (x, z)) < m[2]);
-        let geplant = maar || plan.mulden.iter().any(|m| weit((m.x, m.z), (x, z)) < 0.7 * m.l);
+        // (a lake is where the plan dug for one: every hollow full of water would make a land of puddles; the others are wet meadows)
+        let geplant = maar || plan.mulden.iter().any(|m| m.tief > 0.0 && weit((m.x, m.z), (x, z)) < 0.8 * m.l);
+        let kar = s.eis > 0.4 && tief > 6.0 && m2 > 24_000.0;
         let am_rand = teil.iter().any(|&k| { let (a, b) = (k as i32 % nx, k as i32 / nx); a < 2 || b < 2 || a > nx - 3 || b > nz - 3 });
-        let gut = m2 > 11_000.0 && tief > 0.9 && (geplant || s.kuppig > 2.0 && los < 0.05 + 0.75 * smooth(2.0e4, 5.0e5, m2) || s.moor > 0.4 && los < 0.35 || s.eis > 0.4 && tief > 2.5) && !am_rand && vom_platz(x, z) > 5200.0 && seen.len() < 60_000 && m2 < 1.6e8;
+        let gut = m2 > 20_000.0 && tief > 1.2 && (geplant || kar) && !am_rand && vom_platz(x, z) > 5200.0 && !crate::jenseits(x) && seen.len() < 60_000 && m2 < 1.2e8;
         // (an outlet has cut itself in)
         let y = rand - (0.22 * tief).min(2.2) * rand01(k0 as i32, 78, plan.salz) - 0.05;
-if !gut {
+        if !gut {
             for &k in &teil {
                 f.v[k as usize] = g.v[k as usize];
             }

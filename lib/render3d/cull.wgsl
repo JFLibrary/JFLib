@@ -104,7 +104,7 @@ struct BlendList {
 var<immediate> pc: Push;
 
 // (G7f) lists[l].z: the number of detail levels in the low 16 bits; (S35) bits 16 to 19: not in that cascade, 20: not in the
-// camera's views; bit 27 the viewmodel's, 28 32-bit indices, 29
+// camera's views; 21 far_shadow.rs's, 22 to 26 the mesh's own band of the cross-fade; bit 27 the viewmodel's, 28 32-bit indices, 29
 // double-sided, 30 mirrored, 31 blended
 const LEVELS: u32 = 0xffffu;
 const BLENDED: u32 = 0x80000000u;
@@ -189,18 +189,20 @@ fn fading(i: u32, s: vec4f) -> Fade {
     if levels == 0u {
         return out;
     }
+    // ((GAME2, the region's trees) the mesh's own band, in sixteenths: Renderer::set_lod_band)
+    let wide = max(band, f32((info.z >> 22u) & 31u) * 0.0625);
     let d = select(max(distance(s.xyz, view.lod.xyz), 1e-30), 1.0, view.lodx.x != 0.0);
     let size = s.w * view.lod.w / d;
     for (var k = 0u; k < levels; k++) {
         let e = lists[info.y + k];
         let t = bitcast<f32>(e.x);
         if size >= t {
-            let top = t * (1.0 + band);
+            let top = t * (1.0 + wide);
             // (e.w: the finer level's MASK list; none for blended lists and the viewmodel's)
             if size < top && e.w != NONE {
                 out.l1 = e.w;
                 out.l2 = e.z;
-                out.q = clamp(u32((top - size) / (t * band) * 128.0), 1u, 127u);
+                out.q = clamp(u32((top - size) / (t * wide) * 128.0), 1u, 127u);
             }
             return out;
         }

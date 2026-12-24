@@ -158,6 +158,8 @@ pub struct Seekarte {
     korb: Korb,
 }
 
+crate::ablage::ablegbar!(Seekarte { nx, nz, d, wer, kanten, korb });
+
 impl Seekarte {
     pub fn neu(seen: &[See], werk: &Werk) -> Seekarte {
         if seen.is_empty() {

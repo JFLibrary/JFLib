@@ -21,7 +21,7 @@ pub fn stand(s: &Spiel) -> Option<(String, String, f64, u8)> {
     if q.seite == Some(mein) {
         return None;
     }
-    let titel = fuell(&t("Kaserne {}"), &[q.name.clone()]);
+    let titel = crate::landkarte::kasernenname(&q.name);
     let zeile = if streitig { t("Gegner in der Nähe: erst müssen sie weg.") } else { fuell(&t("wird eingenommen: noch {} s"), &[format!("{}", (EINNEHMEN - q.uhr) as i64 + 1)]) };
     Some((titel, zeile, (q.uhr / EINNEHMEN).clamp(0.0, 1.0), mein))
 }

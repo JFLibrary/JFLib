@@ -35,6 +35,8 @@ gpu.workspace = true
 gltf.workspace = true
 # the states of the three worlds (src/frisch.rs)
 crypto.workspace = true
+# regions kept on the disk (src/land_lager.rs)
+compress.workspace = true
 # the vehicles' levels of detail (wave 5, src/fuhrpark.rs)
 geom.workspace = true
 # (Munster) the frames of the Tiger's sight and visor (src/panzer_hud.rs)

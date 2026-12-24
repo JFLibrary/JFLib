@@ -4,12 +4,12 @@ use crate::siedlung::{self, Auftrag};
 use crate::typen::*;
 use crate::form::Feld;
 use crate::gelaende::{Hoehenstufe, Landschaft};
-use crate::netz::Netz;
+use crate::netz::{Netz, Planer};
 use crate::math::sqrt;
 use crate::noise::{grad, smooth};
 use crate::rng::Rng;
 use crate::wasser::{uneben, Wasser};
-use crate::{OST, X0, X1, Z0, Z1, vom_platz, Werk, Zone};
+use crate::{OST, Z0, Z1, vom_platz, Werk, Zone};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -17,6 +17,8 @@ use alloc::vec::Vec;
 pub enum OrtArt {
     /// the barracks with their airfield (the game has its own map of them)
     Platz,
+    /// a side's lesser base, north or south of its main barracks: halls, quarters, a short runway, places for helicopters, a loading ramp
+    Stuetzpunkt,
     Grossstadt,
     Stadt,
     Dorf,
@@ -64,7 +66,56 @@ pub struct Ort {
 
 const HAUSKORB: f32 = 50.0;
 
+/// a base's ground in its own frame (Ort::lager_ort: u towards the front, n beside it): its fence [u0, n0, u1, n1]
+pub const LAGER: [f32; 4] = [-425.0, -625.0, 345.0, 625.0];
+/// its gate (u, n); the railway comes in from the front and ends before the fence: from there to there
+pub const LAGER_TOR: P = (345.0, 170.0);
+pub const LAGER_BAHN: [P; 2] = [(745.0, -345.0), (415.0, -305.0)];
+const LAGER_R: f32 = 860.0;
+
 impl Ort {
+    /// (a base) the way its u runs: towards the front, turned a little, no two alike; its n: north or south
+    pub fn lager_hin(&self) -> (P, P) {
+        let h = crate::noise::hash2(self.x as i32, self.z as i32, 0x57A);
+        let w = 0.5 * (crate::noise::unit(h, 1) - 0.5);
+        let (s, c) = crate::noise::sin_cos(w);
+        let innen = if self.x < crate::MITTE { 1.0 } else { -1.0 };
+        let u = (c * innen, s * innen);
+        let v = if h & 1 == 0 { 1.0 } else { -1.0 };
+        (u, (-u.1 * v, u.0 * v))
+    }
+
+    /// (a base) a place of its own frame on the region's ground
+    pub fn lager_ort(&self, p: P) -> P {
+        let (u, n) = self.lager_hin();
+        (self.x + u.0 * p.0 + n.0 * p.1, self.z + u.1 * p.0 + n.1 * p.1)
+    }
+
+    /// (a base) a place of the region in its own frame
+    pub fn lager_innen(&self, x: f32, z: f32) -> P {
+        let (u, n) = self.lager_hin();
+        let (dx, dz) = (x - self.x, z - self.z);
+        (dx * u.0 + dz * u.1, dx * n.0 + dz * n.1)
+    }
+
+    /// (a base) does a place of the region lie inside its fence, or nearer to it than `rand`
+    pub fn im_lager(&self, x: f32, z: f32, rand: f32) -> bool {
+        self.art == OrtArt::Stuetzpunkt && {
+            let (u, n) = self.lager_innen(x, z);
+            u > LAGER[0] - rand && u < LAGER[2] + rand && n > LAGER[1] - rand && n < LAGER[3] + rand
+        }
+    }
+
+    /// where a road to it leads: to a base's gate, else to its middle
+    pub fn ziel(&self) -> P {
+        if self.art == OrtArt::Stuetzpunkt { self.lager_ort((LAGER_TOR.0 + 230.0, LAGER_TOR.1 + 20.0)) } else { (self.x, self.z) }
+    }
+
+    /// (a base) the two ends of the stretch of railway beside it
+    pub fn lager_bahn(&self) -> [P; 2] {
+        LAGER_BAHN.map(|p| self.lager_ort(p))
+    }
+
     fn korb_n(&self) -> i32 {
         (2.4 * self.radius / HAUSKORB) as i32 + 1
     }
@@ -105,6 +156,11 @@ impl Ort {
             ab[i] += ab[i - 1];
         }
         (ab, v.into_iter().map(|e| e.1).collect())
+    }
+
+    /// some of its houses are gone: the index anew
+    pub(crate) fn neu_verzeichnen(&mut self) {
+        self.korb = self.korb_von(&self.bestand);
     }
 
     /// with its houses' index made from what stands in it
@@ -149,6 +205,12 @@ impl Ort {
     }
 }
 
+/// the great city on the line between the two sides (its number): nobody's at the beginning
+pub fn mitte(orte: &[Ort]) -> Option<usize> {
+    let da = |o: &Ort| o.art == OrtArt::Grossstadt && (o.x - crate::MITTE).abs() < 5000.0 && o.z.abs() < 6500.0;
+    orte.iter().enumerate().filter(|(_, o)| da(o)).max_by(|a, b| a.1.radius.total_cmp(&b.1.radius)).map(|o| o.0)
+}
+
 const VORN: [&str; 60] = [
     "Alt", "Neu", "Ober", "Nieder", "Groß", "Klein", "Hohen", "Langen", "Stein", "Eichen", "Buchen", "Birken", "Erlen", "Wolfs", "Hirsch", "Reh", "Mühl", "Kirch", "Herren", "Garl",
     "Bischofs", "Winter", "Sommer", "Rauten", "Schwarzen", "Weißen", "Roten", "Grünen", "Linden", "Ahls", "Barn", "Dorn", "Elms", "Fahlen", "Garten", "Harmen", "Isern", "Jessen", "Ketten", "Lauen",
@@ -177,26 +239,175 @@ fn name(rng: &mut Rng, art: OrtArt, da: &mut Vec<String>) -> String {
     String::from("Neudorf")
 }
 
-pub fn waehlen(f: &Feld, w: &Wasser, l: &Landschaft, rng: &mut Rng, salz: u32) -> Vec<Ort> {
+/// how far it is from each main barracks (m): along the cheapest road, the cheapest railway one could build over the bare land.  What is built in the end runs
+/// from place to place and is a little longer, on both sides
+struct Wegweite<'a> {
+    p: &'a Planer<'a>,
+    v: [Vec<f32>; 2],
+}
+
+impl<'a> Wegweite<'a> {
+    /// from a side's main barracks (0 west, 1 east) to a place (400 km: no way there)
+    fn von(&self, seite: usize, p: P) -> f32 {
+        // (a node in a lake, on a steep slope: one of those round it)
+        [(0.0, 0.0), (240.0, 0.0), (-240.0, 0.0), (0.0, 240.0), (0.0, -240.0)].iter().map(|d| self.v[seite][self.p.g.i((p.0 + d.0, p.1 + d.1))]).fold(400_000.0, f32::min)
+    }
+
+    /// can a place be reached without going three times round the mountains
+    fn gut(&self, p: P) -> bool {
+        let seite = usize::from(p.0 > crate::MITTE);
+        self.von(seite, p) < 1.55 * abstand((seite as f32 * OST, 0.0), p) + 9000.0
+    }
+}
+
+/// a place where a city or a town could lie: how good it is, where
+type Kandidat = (f32, P);
+
+/// a choice of cities and towns: what it is worth, each one's kind, place, radius
+struct Wahl {
+    wert: f32,
+    orte: Vec<(OrtArt, P, f32)>,
+}
+
+fn abstand(a: P, b: P) -> f32 {
+    sqrt((a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1))
+}
+
+/// how deep in a side's land its towns lie (km): as many of them in each of these on both sides
+const TIEFEN: [[f32; 2]; 5] = [[7.0, 14.5], [13.5, 21.5], [20.5, 28.5], [27.5, 35.5], [33.5, 40.5]];
+
+/// one way to place them.  `g`, `s`: how many cities, towns each side has; `mitte`, `gross`, `klein`: where they could lie (gross, klein: west, east)
+#[allow(clippy::too_many_arguments)]
+fn versuch(rng: &mut Rng, g: usize, je: &[usize; 5], mitte: &[Kandidat], gross: &[Vec<Kandidat>; 2], klein: &[Vec<Kandidat>; 2], lager: &[P], weite: &Wegweite, schiene: &Wegweite) -> Wahl {
+    let mut orte: Vec<(OrtArt, P, f32)> = Vec::new();
+    let mut wert = 0.0f32;
+    let r0 = rng.range_f32(2750.0, 3250.0);
+    let m = mitte[(rng.next_u64() % mitte.len().min(14) as u64) as usize];
+    orte.push((OrtArt::Grossstadt, m.1, r0));
+    wert += 1.2 * m.0;
+    // ---- as much city on both sides, not the same cities
+    let mut radien: [Vec<f32>; 2] = Default::default();
+    for v in &mut radien {
+        *v = (0..g).map(|i| match i { 0 => rng.range_f32(2050.0, 2650.0), 1 => rng.range_f32(1700.0, 2300.0), _ => rng.range_f32(1450.0, 1850.0) }).collect();
+    }
+    let summe = |v: &[f32]| v.iter().map(|r| r * r).sum::<f32>();
+    let k = sqrt(summe(&radien[0]) / summe(&radien[1]).max(1.0));
+    for r in &mut radien[1] {
+        *r = (*r * k).clamp(1400.0, 2700.0);
+    }
+    wert -= 25.0 * (summe(&radien[0]) / summe(&radien[1]).max(1.0) - 1.0).abs();
+    // (how deep each of them lies: as on the other side, some kilometres more or less)
+    let tiefen: Vec<f32> = match g { 2 => alloc::vec![rng.range_f32(14_000.0, 21_000.0), rng.range_f32(25_000.0, 32_000.0)], _ => alloc::vec![rng.range_f32(13_500.0, 18_000.0), rng.range_f32(20_000.0, 26_000.0), rng.range_f32(27_000.0, 33_000.0)] };
+    let mut weiten: [Vec<f32>; 2] = Default::default();
+    let mut gleise: [Vec<f32>; 2] = Default::default();
+    for (seite, kand) in gross.iter().enumerate() {
+        // (the largest is not always the nearest)
+        let ab = (rng.next_u64() % g as u64) as usize;
+        for i in 0..g {
+            let (r, t) = (radien[seite][(i + ab) % g], tiefen[i]);
+            let mut best: Option<(f32, Kandidat)> = None;
+            for _ in 0..90 {
+                let k = kand[(rng.next_u64() % kand.len() as u64) as usize];
+                if crate::tiefe(k.1.0) < crate::ROT[0] + r + 600.0 || k.1.1.abs() + r > 26_800.0 || orte.iter().any(|o| abstand(o.1, k.1) < o.2 + r + if o.0 == OrtArt::Grossstadt { 8200.0 } else { 0.0 }) || lager.iter().any(|&l| abstand(l, k.1) < r + 3200.0) {
+                    continue;
+                }
+                // (one of them in the north, the next in the south)
+                let hoehe = orte.iter().skip(1).filter(|o| (o.1.0 < crate::MITTE) == (k.1.0 < crate::MITTE)).map(|o| (12_000.0 - (o.1.1 - k.1.1).abs()).max(0.0) / 12_000.0).sum::<f32>();
+                let v = k.0 - (crate::tiefe(k.1.0) - t).abs() / 3500.0 - 1.1 * hoehe + 0.7 * rng.next_f32();
+                if best.is_none_or(|b| v > b.0) {
+                    best = Some((v, k));
+                }
+            }
+            let Some((v, k)) = best else { wert -= 40.0; continue };
+            wert += v;
+            weiten[seite].push(weite.von(seite, k.1));
+            gleise[seite].push(schiene.von(seite, k.1));
+            orte.push((OrtArt::Grossstadt, k.1, r));
+        }
+    }
+    // ---- the towns, so many in each strip
+    let mut kleine: [Vec<f32>; 2] = Default::default();
+    let zahl: usize = je.iter().sum();
+    let mut maasse: Vec<f32> = (0..zahl).map(|i| 480.0 + 400.0 * (i as f32 + rng.next_f32()) / zahl as f32).collect();
+    for (seite, kand) in klein.iter().enumerate() {
+        for i in (1..zahl).rev() {
+            maasse.swap(i, (rng.next_u64() % (i as u64 + 1)) as usize);
+        }
+        let mut nr = 0;
+        for (t, &n) in TIEFEN.iter().zip(je) {
+            for _ in 0..n {
+                let r = maasse[nr];
+                nr += 1;
+                let mut best: Option<(f32, Kandidat)> = None;
+                for v in 0..150 {
+                    let k = kand[(rng.next_u64() % kand.len() as u64) as usize];
+                    let d = 0.001 * crate::tiefe(k.1.0);
+                    // (at last anywhere in its land)
+                    let mehr = if v < 110 { 0.0 } else { 4.0 };
+                    if d < (t[0] - mehr).max(6.6) || d > t[1] + mehr || lager.iter().any(|&l| abstand(l, k.1) < r + 2600.0) {
+                        continue;
+                    }
+                    let nah = orte.iter().map(|o| abstand(o.1, k.1) - o.2 - r - if o.0 == OrtArt::Grossstadt { 2900.0 } else { 4700.0 }).fold(f32::MAX, f32::min);
+                    if nah < 0.0 {
+                        continue;
+                    }
+                    // (spread over the land)
+                    let v = k.0 + 0.9 * (nah / 5000.0).min(1.0) + 0.5 * rng.next_f32();
+                    if best.is_none_or(|b| v > b.0) {
+                        best = Some((v, k));
+                    }
+                }
+                let Some((v, k)) = best else { wert -= 15.0; continue };
+                wert += 0.35 * v;
+                kleine[seite].push(weite.von(seite, k.1));
+                gleise[seite].push(schiene.von(seite, k.1));
+                orte.push((OrtArt::Stadt, k.1, r));
+            }
+        }
+    }
+    // ---- as far to the first towns, to the cities, on the one side as on the other
+    for v in kleine.iter_mut().chain(&mut weiten).chain(&mut gleise) {
+        v.sort_unstable_by(f32::total_cmp);
+    }
+    let ungleich = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| 2.0 * (a - b).abs() / (a + b).max(1.0)).sum::<f32>();
+    let ganz = |v: &[f32], n: usize| v.iter().take(n).sum::<f32>();
+    let mittel = |a: f32, b: f32| 2.0 * (a - b).abs() / (a + b).max(1.0);
+    // (the first three of them, cities or towns: what a side takes first)
+    let mut erste: [Vec<f32>; 2] = core::array::from_fn(|s| kleine[s].iter().chain(&weiten[s]).copied().collect());
+    erste.iter_mut().for_each(|v| v.sort_unstable_by(f32::total_cmp));
+    let ab = |a: f32, b: f32, frei: f32| (mittel(a, b) - frei).max(0.0);
+    let drei = |s: usize| &erste[s][..erste[s].len().min(3)];
+    wert -= 6.0 * ungleich(drei(0), drei(1)) + 60.0 * ab(ganz(&erste[0], 3), ganz(&erste[1], 3), 0.01) + 12.0 * mittel(ganz(&kleine[0], 99), ganz(&kleine[1], 99));
+    wert -= 70.0 * ab(weite.von(0, m.1), weite.von(1, m.1), 0.01) + 60.0 * ab(schiene.von(0, m.1), schiene.von(1, m.1), 0.01);
+    wert -= 50.0 * ab(ganz(&gleise[0], 3), ganz(&gleise[1], 3), 0.01);
+    wert -= 5.0 * ungleich(&weiten[0], &weiten[1]) + 12.0 * mittel(ganz(&weiten[0], 9), ganz(&weiten[1], 9));
+    // ---- no mirror: a place whose counterpart lies where a mirror would show it
+    let spiegel = orte.iter().filter(|o| o.1.0 < crate::MITTE).map(|a| orte.iter().filter(|b| b.1.0 > crate::MITTE).map(|b| abstand((OST - b.1.0, b.1.1), a.1)).fold(f32::MAX, f32::min)).filter(|d| *d < 2600.0).count();
+    wert -= 0.8 * (spiegel as f32 - 2.0).max(0.0);
+    Wahl { wert, orte }
+}
+
+pub fn waehlen<'a>(f: &'a Feld, w: &'a Wasser, l: &Landschaft, rng: &mut Rng, salz: u32, werk: &Werk) -> (Vec<Ort>, Planer<'a>) {
     let mut orte: Vec<Ort> = Vec::new();
     let mut namen = Vec::new();
     let mut hin = |orte: &mut Vec<Ort>, art, x: f32, z: f32, radius, rng: &mut Rng| {
-        let name = match art { OrtArt::Platz if x < 1.0 => String::from("Munster West"), OrtArt::Platz => String::from("Munster Ost"), _ => name(rng, art, &mut namen) };
+        let name = match art {
+            OrtArt::Platz if x < 1.0 => String::from("Munster West"),
+            OrtArt::Platz => String::from("Munster Ost"),
+            OrtArt::Stuetzpunkt => { let mut s = String::from("Lager "); s.push_str(&name(rng, OrtArt::Dorf, &mut namen)); s }
+            _ => name(rng, art, &mut namen),
+        };
         orte.push(Ort { art, x, z, radius, name, einfahrten: Vec::new(), zufahrten: Vec::new(), gleise: Vec::new(), bestand: Bestand::default(), einzel: None, typ: None, korb: Default::default() });
     };
     hin(&mut orte, OrtArt::Platz, 0.0, 0.0, 2200.0, rng);
     hin(&mut orte, OrtArt::Platz, OST, 0.0, 2200.0, rng);
-    let weg = |orte: &[Ort], x: f32, z: f32| orte.iter().map(|o| (sqrt((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z)), o.radius, o.art)).fold((f32::MAX, 0.0, OrtArt::Weiler), |a, b| if b.0 - b.1 < a.0 - a.1 { b } else { a });
-    // ---- the cities: where it is even, on a river, best where two meet; how many and how large, the seed says
-    let zahl = 3 + (rng.next_u64() % 5) as usize;
-    let gross = rng.range_f32(0.85, 1.2);
-    let mut kandidaten: Vec<(f32, f32, f32)> = Vec::new();
-    for _ in 0..2600 {
-        let (x, z) = (rng.range_f32(X0 + 4000.0, X1 - 4000.0), rng.range_f32(Z0 + 4000.0, Z1 - 4000.0));
-        if vom_platz(x, z) < 12_500.0 || l.insel(x, z) || l.boden(x, z).stufe >= Hoehenstufe::Bergland || w.nass(x, z, 60.0) || w.see(x, z).is_some_and(|s| s.0 < 900.0) {
-            continue;
-        }
-        let u = uneben(f, x, z, 1900.0);
+    for p in l.plan.stuetzen {
+        hin(&mut orte, OrtArt::Stuetzpunkt, p.0, p.1, LAGER_R, rng);
+    }
+    let lager = l.plan.stuetzen;
+    // ---- where a city could lie: where it is even, on a river, best where two meet.  The great one on the line between the two sides has its basin
+    let wurf = rng.next_u64();
+    let fluss = |x: f32, z: f32| {
         // (the river goes through it, its old centre stands on one bank; a second water near by)
         let (mut breit, mut nah) = (0.0f32, f32::MAX);
         let mut weitere = 0.0f32;
@@ -214,74 +425,129 @@ pub fn waehlen(f: &Feld, w: &Wasser, l: &Landschaft, rng: &mut Rng, salz: u32) -
             }
         }
         let am = (0.9 + 0.028 * breit.min(70.0)) * if breit > 3.0 { 1.0 - smooth(900.0, 2200.0, nah) } else { 0.0 };
-        let wert = 2.1 * am + weitere.min(0.8) - 24.0 * u[0] - 2.2 * u[1] + 0.9 * rng.next_f32();
-        kandidaten.push((wert, x, z));
-    }
-    kandidaten.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let mut stand = 0;
-    while stand < zahl && !kandidaten.is_empty() {
-        // (they spread over the land: not all of them on the one great river)
-        let staedte: Vec<P> = orte.iter().filter(|o| o.art == OrtArt::Grossstadt).map(|o| (o.x, o.z)).collect();
-        let wert = |k: &(f32, f32, f32)| k.0 - staedte.iter().map(|s| 1.5 * (1.0 - smooth(4000.0, 21_000.0, (s.0 - k.1).abs())) + 0.5 * (1.0 - smooth(5000.0, 20_000.0, (s.1 - k.2).abs()))).sum::<f32>();
-        let best = (0..kandidaten.len()).max_by(|&a, &b| wert(&kandidaten[a]).total_cmp(&wert(&kandidaten[b]))).unwrap_or(0);
-        let (_, x, z) = kandidaten.swap_remove(best);
-        let r = gross * match stand { 0 => rng.range_f32(2500.0, 3100.0), 1 | 2 => rng.range_f32(1900.0, 2500.0), _ => rng.range_f32(1450.0, 1950.0) };
-        if x - r < X0 + 700.0 || x + r > X1 - 700.0 || z - r < Z0 + 700.0 || z + r > Z1 - 700.0 {
-            continue;
+        (2.1 * am + weitere.min(0.8), breit)
+    };
+    let stadtgrund = |x: f32, z: f32, eng: bool| !(l.insel(x, z) || eng && l.boden(x, z).stufe >= Hoehenstufe::Bergland || w.nass(x, z, 60.0) || w.see(x, z).is_some_and(|s| s.0 < 900.0));
+    let mut mitte: Vec<Kandidat> = Vec::new();
+    for eng in [true, false] {
+        if mitte.is_empty() {
+            mitte = werk.alle(700, &|n| {
+                let mut r = Rng::new(wurf ^ (n as u64 + 1).wrapping_mul(0x2545_F491_4F6C_DD1D));
+                let (x, z) = (crate::MITTE + r.range_f32(-4400.0, 4400.0), r.range_f32(-5900.0, 5900.0));
+                if !stadtgrund(x, z, eng) {
+                    return None;
+                }
+                let u = uneben(f, x, z, 2300.0);
+                let (am, breit) = fluss(x, z);
+                (!eng || breit > 9.0 && u[0] < 0.07).then_some((am - 24.0 * u[0] - 2.2 * u[1] + 0.5 * r.next_f32(), (x, z)))
+            }).into_iter().flatten().collect();
         }
-        let (d, rad, _) = weg(&orte, x, z);
-        if d < rad + r + if stand < 3 { 11_000.0 } else { 7_500.0 } {
-            continue;
-        }
-        hin(&mut orte, OrtArt::Grossstadt, x, z, r, rng);
-        stand += 1;
     }
+    if mitte.is_empty() {
+        mitte.push((0.0, l.plan.mitte));
+    }
+    mitte.sort_by(|a, b| b.0.total_cmp(&a.0));
+    // (the cities of a side keep some kilometres off the middle: that is the great one's)
+    const GROSS: u64 = 0x9E37_79B9_7F4A_7C15;
+    let beste = |zahl: usize, seite: usize, hoechstens: usize, salz: u64, eins: &(dyn Fn(P, &mut Rng) -> Option<f32> + Sync)| -> Vec<Kandidat> {
+        let mut v: Vec<Kandidat> = werk.alle(zahl, &|n| {
+            let mut r = Rng::new(wurf ^ (n as u64 * 2 + seite as u64 + 1).wrapping_mul(salz));
+            let t = r.range_f32(crate::ROT[0] + 900.0, crate::MITTE - if salz == GROSS { 7000.0 } else { 3000.0 });
+            let p = (if seite == 0 { t } else { OST - t }, r.range_f32(-26_000.0, 26_000.0));
+            eins(p, &mut r).map(|v| (v, p))
+        }).into_iter().flatten().collect();
+        v.sort_by(|a, b| b.0.total_cmp(&a.0));
+        // (in every strip of the land some, or all of them crowd where it is best)
+        let mut je = [0usize; 24];
+        v.retain(|k| { let n = &mut je[((crate::tiefe(k.1.0) / 7500.0) as usize).min(5) * 4 + ((k.1.1 + 26_000.0) / 13_001.0) as usize]; *n += 1; *n <= hoechstens });
+        v
+    };
+    let gross: [Vec<Kandidat>; 2] = core::array::from_fn(|s| beste(3600, s, 34, GROSS, &|(x, z), r| {
+        if !stadtgrund(x, z, true) {
+            return None;
+        }
+        let u = uneben(f, x, z, 1900.0);
+        Some(fluss(x, z).0 - 24.0 * u[0] - 2.2 * u[1] + 0.9 * r.next_f32())
+    }));
     // ---- the towns: at a river, where a valley opens, else where it is even
-    let soll = 16 + (rng.next_u64() % 22) as usize;
-    let mut kandidaten: Vec<(f32, f32, f32)> = Vec::new();
-    for _ in 0..3600 {
-        let (x, z) = (rng.range_f32(X0 + 2500.0, X1 - 2500.0), rng.range_f32(Z0 + 2500.0, Z1 - 2500.0));
+    let klein: [Vec<Kandidat>; 2] = core::array::from_fn(|s| beste(4200, s, 40, 0xD6E8_FEB8_6659_FD93, &|(x, z), r| {
         let u = uneben(f, x, z, 420.0);
-        if w.nass(x, z, 90.0) || u[0] > 0.06 || vom_platz(x, z) < 5200.0 || l.insel(x, z) || l.boden(x, z).stufe >= Hoehenstufe::Gebirge {
-            continue;
+        if w.nass(x, z, 90.0) || u[0] > 0.06 || vom_platz(x, z) < 6000.0 || l.insel(x, z) || l.boden(x, z).stufe >= Hoehenstufe::Gebirge {
+            return None;
         }
-        let fluss = w.fluss(x, z).map_or(0.0, |q| if q[0] < 420.0 { 0.35 + 0.03 * q[2].min(20.0) } else { 0.0 });
-        let tal = f.neigung(x, z, 1500.0);
-        kandidaten.push((fluss - 9.0 * u[0] + 3.0 * tal.min(0.1) + 0.8 * rng.next_f32(), x, z));
+        let am = w.fluss(x, z).map_or(0.0, |q| if q[0] < 420.0 { 0.35 + 0.03 * q[2].min(20.0) } else { 0.0 });
+        Some(am - 9.0 * u[0] + 3.0 * f.neigung(x, z, 1500.0).min(0.1) + 0.8 * r.next_f32())
+    }));
+    // ---- how far each place is from both barracks, by road and by rail; whom no train reaches but through a long tunnel is no town
+    let planer = Planer::neu(f, w, &orte, salz, werk);
+    let start = |k: usize| if k < 2 { crate::netz::tor(&orte[k]) } else { crate::netz::ladehof(&orte[k - 2]) };
+    let mut fluten = werk.alle(4, &|k| planer.g.fluten(planer.g.i(start(k)), if k < 2 { Klasse::Haupt } else { Klasse::Bahn })).into_iter();
+    let mut paar = || Wegweite { p: &planer, v: [fluten.next().unwrap_or_default(), fluten.next().unwrap_or_default()] };
+    let (weite, schiene) = (paar(), paar());
+    let (mut gross, mut klein) = (gross, klein);
+    let zu = |v: &mut Vec<Kandidat>, mindestens: usize| {
+        let da: Vec<Kandidat> = v.iter().copied().filter(|k| weite.gut(k.1) && schiene.gut(k.1)).collect();
+        if da.len() >= mindestens {
+            *v = da;
+        }
+    };
+    zu(&mut mitte, 6);
+    let beide: Vec<Kandidat> = mitte.iter().copied().filter(|k| [0, 1].iter().all(|&s| weite.von(s, k.1).max(schiene.von(s, k.1)) < 300_000.0)).collect();
+    if !beide.is_empty() {
+        mitte = beide;
     }
-    kandidaten.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let mut stand = 0;
-    for &(_, x, z) in &kandidaten {
-        if stand >= soll {
-            break;
+    // (the great city as far from the one barracks as from the other, by road and by rail)
+    let ungleich = |w: &Wegweite, p: P| { let (a, b) = (w.von(0, p), w.von(1, p)); 2.0 * (a - b).abs() / (a + b).max(1.0) };
+    for k in &mut mitte {
+        k.0 -= 26.0 * (ungleich(&weite, k.1) - 0.02).max(0.0) + 26.0 * (ungleich(&schiene, k.1) - 0.02).max(0.0);
+    }
+    mitte.sort_by(|a, b| b.0.total_cmp(&a.0));
+    gross.iter_mut().for_each(|v| zu(v, 60));
+    klein.iter_mut().for_each(|v| zu(v, 120));
+    // ---- how many: the same on both sides, in the same depth of their land; many ways to place them, the fairest is taken
+    let g = 2 + usize::from(rng.next_f32() < 0.5);
+    let zahl = 9 + (rng.next_u64() % 4) as usize;
+    let mut je = [2usize, 2, 2, 2, 1];
+    for _ in 9..zahl {
+        je[(rng.next_u64() % 5) as usize] += 1;
+    }
+    let zuege = werk.alle(2400, &|n| versuch(&mut Rng::new(wurf ^ (n as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407)), g, &je, &mitte, &gross, &klein, &lager, &weite, &schiene));
+    let mut best: Option<Wahl> = None;
+    for z in zuege {
+        if best.as_ref().is_none_or(|b| z.wert > b.wert) {
+            best = Some(z);
         }
-        let (d, rad, a) = weg(&orte, x, z);
-        let platz = if a == OrtArt::Grossstadt { rad + 3400.0 } else if a == OrtArt::Platz { 5200.0 } else { 7600.0 };
-        if d < platz {
-            continue;
+    }
+    if let Some(b) = best {
+        let mut v = b.orte;
+        v.sort_by_key(|o| o.0);
+        for (art, p, r) in v {
+            hin(&mut orte, art, p.0, p.1, r, rng);
         }
-        hin(&mut orte, OrtArt::Stadt, x, z, rng.range_f32(480.0, 860.0), rng);
-        stand += 1;
     }
     // ---- the villages: near together round the cities and on rich soil, thin on sand and in the mountains, there in the valleys; the
-    // hamlets between them
+    // hamlets between them.  Behind the red lines only small ones; behind the barracks none
     let dicht = rng.range_f32(0.82, 1.3);
-    for (art, versuche, hoechstens) in [(OrtArt::Dorf, 26_000, 720), (OrtArt::Weiler, 16_000, 460)] {
-        let mut zahl = 0;
+    for (art, versuche, hoechstens) in [(OrtArt::Dorf, 26_000, 640), (OrtArt::Weiler, 16_000, 420)] {
+        // (as many on both sides at most)
+        let mut je_seite = [0; 2];
         for _ in 0..versuche {
-            if zahl >= hoechstens {
-                break;
+            let (x, z) = (rng.range_f32(crate::WELT[0] + 700.0, crate::WELT[1] - 700.0), rng.range_f32(Z0 + 900.0, Z1 - 900.0));
+            let seite = usize::from(x > crate::MITTE);
+            if je_seite[seite] >= hoechstens / 2 {
+                continue;
             }
-            let (x, z) = (rng.range_f32(X0 + 900.0, X1 - 900.0), rng.range_f32(Z0 + 900.0, Z1 - 900.0));
+            let hinten = crate::tiefe(x) < crate::ROT[0];
             let stadt = orte.iter().filter(|o| o.art == OrtArt::Grossstadt).map(|o| sqrt((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z)) - o.radius).fold(f32::MAX, f32::min);
             let boden = l.boden(x, z);
             let gut = boden.guete;
-            let eng = dicht * (1650.0 + 600.0 * smooth(3000.0, 14_000.0, stadt) + 1100.0 * (0.62 - gut).max(0.0) - 300.0 * (gut - 0.62).max(0.0) + 420.0 * grad(x / 9000.0, z / 9000.0, salz ^ 0x91));
+            let eng = dicht * (1650.0 + 600.0 * smooth(3000.0, 14_000.0, stadt) + 1100.0 * (0.62 - gut).max(0.0) - 300.0 * (gut - 0.62).max(0.0) + 420.0 * grad(x / 9000.0, z / 9000.0, salz ^ 0x91)) * if hinten { 1.25 } else { 1.0 };
             let dorf = art == OrtArt::Dorf;
             let nah = |o: &Ort| {
                 let d = sqrt((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z));
                 d < match (o.art, dorf) {
                     (OrtArt::Platz, _) => 3900.0,
+                    (OrtArt::Stuetzpunkt, _) => o.radius + 900.0,
                     (OrtArt::Grossstadt, true) => o.radius + 900.0,
                     (OrtArt::Grossstadt, false) => o.radius + 700.0,
                     (OrtArt::Stadt, true) => o.radius + 0.72 * eng,
@@ -313,12 +579,12 @@ pub fn waehlen(f: &Feld, w: &Wasser, l: &Landschaft, rng: &mut Rng, salz: u32) -
                     continue;
                 }
             }
-            hin(&mut orte, art, x, z, if dorf { rng.range_f32(230.0, 380.0) } else { rng.range_f32(120.0, 165.0) }, rng);
-            zahl += 1;
+            hin(&mut orte, art, x, z, if !dorf { rng.range_f32(120.0, 165.0) } else if hinten { rng.range_f32(220.0, 275.0) } else { rng.range_f32(230.0, 380.0) }, rng);
+            je_seite[seite] += 1;
         }
     }
     debug_assert!(orte.iter().all(|o| o.art == OrtArt::Platz || vom_platz(o.x, o.z) > 3000.0));
-    orte
+    (orte, planer)
 }
 
 impl Einzelart {
@@ -351,10 +617,14 @@ fn gegend(x: f32, z: f32, salz: u32) -> u32 {
 }
 
 /// what stands in every place: each is planned by itself, on as many hands as there are
-pub fn planen(orte: &mut [Ort], f: &Feld, w: &Wasser, netz: &Netz, seed: u64, zone: Zone, werk: &Werk) {
+#[allow(clippy::too_many_arguments)]
+pub fn planen(orte: &mut [Ort], halden: &[Vec<crate::halden::Halde>], f: &Feld, w: &Wasser, netz: &Netz, seed: u64, zone: Zone, werk: &Werk) {
     let salz = crate::noise::hash2(seed as i32, (seed >> 32) as i32, 0x0127);
     let alle: &[Ort] = orte;
-    let fertig = werk.alle(alle.len(), &|nr| {
+    // (which of its kind each town is: the second is not dressed as the first)
+    let nte: Vec<u8> = alle.iter().enumerate().map(|(i, o)| alle[..i].iter().filter(|q| o.typ.is_some() && q.typ == o.typ && q.einzel.is_none()).count() as u8).collect();
+    // (`weite`: the same town, built so much farther out)
+    let einer = |nr: usize, weite: f32| {
         let o = &alle[nr];
         if o.art == OrtArt::Platz {
             return (Bestand::default(), (Vec::new(), Vec::new()));
@@ -366,12 +636,14 @@ pub fn planen(orte: &mut [Ort], f: &Feld, w: &Wasser, netz: &Netz, seed: u64, zo
         let wasser = |x: f32, z: f32| w.fluss(ox + x, oz + z).map_or(60.0, |q| q[0]).min(w.see(ox + x, oz + z).map_or(60.0, |q| q.0)).min(60.0);
         let wege = |x: f32, z: f32| netz.nah(ox + x, oz + z, 0.0);
         let ein: Vec<(P, Klasse)> = o.einfahrten.iter().enumerate().map(|(i, p)| (*p, o.zufahrten.get(i).copied().unwrap_or(if i < 2 { Klasse::Haupt } else { Klasse::Neben }))).collect();
+        let einwaerts: Vec<P> = netz.ein.get(nr).map_or(Vec::new(), |v| v.iter().map(|e| e.0).collect());
         let a = Auftrag {
-            seed: seed ^ (nr as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15),
+            seed: seed ^ (nr as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15) ,
             art: o.art,
             typ: o.einzel.map(|e| e.typ()).or(o.typ),
             radius: o.radius,
             einfahrten: &ein,
+            einwaerts: &einwaerts,
             bahn: &o.gleise,
             hoehe: &hoehe,
             frei: &frei,
@@ -380,11 +652,44 @@ pub fn planen(orte: &mut [Ort], f: &Feld, w: &Wasser, netz: &Netz, seed: u64, zo
             zone,
             einwohner: 0,
             gegend: gegend(ox, oz, salz),
+            lager: (o.art == OrtArt::Stuetzpunkt).then(|| o.lager_hin()),
+            weite,
+            nte: nte[nr],
+            halden: &halden[nr],
         };
         let b = siedlung::planen(&a);
         let korb = o.korb_von(&b);
         (b, korb)
-    });
+    };
+    let mut fertig = werk.alle(alle.len(), &|nr| einer(nr, 1.0));
+    // ---- as many houses in the cities and towns of the one side as in those of the other: the largest of the one are built a little farther out, of the other
+    // a little less far, until it comes out even
+    let mitte = mitte(alle);
+    let mut staedte: Vec<usize> = (0..alle.len()).filter(|&n| Some(n) != mitte && matches!(alle[n].art, OrtArt::Grossstadt | OrtArt::Stadt)).collect();
+    let mut weite = alloc::vec![1.0f32; alle.len()];
+    for runde in 0..6 {
+        // (> 0: more in the east)
+        let vz = |n: usize| if alle[n].x > crate::MITTE { 1i64 } else { -1 };
+        let zahl = |n: usize| fertig[n].0.haeuser.len() as i64;
+        let (mehr, summe) = staedte.iter().fold((0i64, 0i64), |s, &n| (s.0 + vz(n) * zahl(n), s.1 + zahl(n)));
+        if mehr.abs() * 50 < summe {
+            break;
+        }
+        // (whose houses count most, on both sides)
+        staedte.sort_by_key(|&n| (core::cmp::Reverse(zahl(n)), n));
+        let wahl: Vec<usize> = staedte.iter().copied().take(if runde == 0 { 10 } else { 6 }).collect();
+        let da: i64 = wahl.iter().map(|&n| zahl(n)).sum();
+        let teil = (mehr as f32 / da.max(1) as f32).clamp(-0.3, 0.3);
+        let neu: Vec<(usize, f32)> = wahl.iter().map(|&n| (n, (weite[n] * sqrt(1.0 - 1.15 * teil * vz(n) as f32)).clamp(0.78, 1.18))).filter(|q| (q.1 - weite[q.0]).abs() > 0.004).collect();
+        let v = werk.alle(neu.len(), &|k| einer(neu[k].0, neu[k].1));
+        for ((n, w), b) in neu.into_iter().zip(v) {
+            // (what the town needs for the game it must have)
+            if b.0.kaserne.as_ref().is_some_and(|q| q.rampe.is_some() || fertig[n].0.kaserne.as_ref().is_none_or(|q| q.rampe.is_none())) {
+                weite[n] = w;
+                fertig[n] = b;
+            }
+        }
+    }
     for (o, (b, korb)) in orte.iter_mut().zip(fertig) {
         o.bestand = b;
         o.korb = korb;

@@ -524,6 +524,13 @@ pub struct Panzer {
     pub ponton: Option<alloc::boxed::Box<crate::schwimmbruecke::Ponton>>,
     pub(crate) drueckt: Vec<(physics::BodyId, Vec3, Vec3)>,
     pub(crate) unter: Vec3,
+    /// (autos.rs) the cars a heavy vehicle on tracks has under it or before it in this tick; what its road wheels weigh on them (whose, where, N)
+    pub autos: Vec<crate::autos::Unterlage>,
+    pub(crate) tritte: Vec<(crate::autos::Nr, Vec3, f64)>,
+    /// ... as long as there are any it does not meet their boxes
+    pub(crate) ueber_autos: bool,
+    /// it ran against something that gives way, a car, a wall, a lamp: how long ago (s), how hard (1: a wall at speed); the view nods once
+    pub anstoss: Option<(f64, f64)>,
     pub schwimmen: crate::schwimmen::Schwimmwerk,
 }
 
@@ -709,6 +716,10 @@ impl Panzer {
             wasser: crate::waten::ImWasser::neu(bau),
             ponton: bau.ponton.as_ref().map(|_| alloc::boxed::Box::new(crate::schwimmbruecke::Ponton::neu())),
             drueckt: Vec::new(),
+            autos: Vec::new(),
+            tritte: Vec::new(),
+            ueber_autos: false,
+            anstoss: None,
             unter: Vec3::ZERO,
             schwimmen: crate::schwimmen::Schwimmwerk::neu(bau),
             flug: bau.luft.as_ref().map(|f| {
@@ -1037,6 +1048,7 @@ impl Panzer {
         let v = v - self.unter;
         self.unter = Vec3::ZERO;
         self.drueckt.clear();
+        self.tritte.clear();
         let l = Iso::new(iso.transform_point(-bau.mitte), iso.rot);
         let ahead = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
         let up = l.rot.rotate(Vec3::Y);
@@ -1186,6 +1198,8 @@ impl Panzer {
         let mut kraefte: Vec<(Vec3, Vec3, Option<BodyId>)> = Vec::with_capacity(2 * ACHSEN);
         let unterlage = self.unterlage;
         let (mut drueckt, mut schwankt) = (Vec::new(), Vec3::ZERO);
+        let autos = core::mem::take(&mut self.autos);
+        let mut tritte = Vec::new();
         let bremst = (faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft) && !self.geschleppt && !rollt_frei;
         // (among many only the player's own feels its way so finely)
         let fein = matches!(hand, Hand::Spieler(_)) || ziele.len() <= 6;
@@ -1203,12 +1217,22 @@ impl Panzer {
                 let x = if s == 0 { bau.spur_je[i] } else { -bau.spur_je[i] };
                 let z = bau.achsen[i];
                 let (mut hoch, mut normal, mut wer) = (f64::NEG_INFINITY, up, self.koerper);
+                let mut auto = None;
                 for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
                     if let Some((id, h)) = sim.world().ray_cast(von, -up, 0.45 + bau.rolle_y + bau.aus + 0.02, &filter) {
                         let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz);
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal, wer) = (y, h.normal, id);
+                        }
+                    }
+                    // (autos.rs) a car under it, no higher than the track before the wheel left it
+                    for a in &autos {
+                        if let Some((t, n)) = a.strahl(von, -up, 0.45 + bau.rolle_y + bau.aus + 0.02) {
+                            let y = 0.45 - t + auf + sqrt(rr * rr - dz * dz);
+                            if y > hoch && y < 0.5 * rr + bau.ein {
+                                (hoch, normal, auto) = (y, n, Some(a.nr));
+                            }
                         }
                     }
                 }
@@ -1235,15 +1259,19 @@ impl Panzer {
                 if kraft <= 0.0 {
                     continue;
                 }
-                let kraft = kraft.min(12.0 * teil * 9.81);
+                // (autos.rs: metal gives way before it throws it up)
+                let kraft = kraft.min(if auto.is_some() { 3.2 } else { 12.0 } * teil * 9.81);
                 r.traegt = true;
+                if let Some(a) = auto {
+                    tritte.push((a, p, kraft));
+                }
                 // the track's grip
                 // (a wheel that is steered rolls its own way)
                 let hin = if rad { l.rot.rotate(dreh([bau.rad_lenkt(i, self.lenk, self.lenk_gegen), 0.0]).rotate(VORN)) } else { ahead };
                 let f = (hin - normal * hin.dot(normal)).normalize_or_zero();
                 let q = normal.cross(f);
                 let grenze = kraft * DT;
-                let (griff, quer) = if unter.is_some() { (crate::tieflader::LOSE_HAELT, crate::tieflader::LOSE_HAELT) } else if rad { (0.85, RAD_QUER) } else { (GRIFF, GRIFF_QUER * self.gleitet) };
+                let (griff, quer) = if unter.is_some() { (crate::tieflader::LOSE_HAELT, crate::tieflader::LOSE_HAELT) } else if rad { (0.85, RAD_QUER) } else if auto.is_some() { (crate::autos::GRIFF, 0.7 * crate::autos::GRIFF) } else { (GRIFF, GRIFF_QUER * self.gleitet) };
                 let teil = teil * unter.map_or(1.0, |u| u.mit);
                 // (a wheel the motor does not turn rolls along; the brake is on all of them)
                 let tempo = if rad && (!bau.getrieben[i] || rollt_frei) && !bremst || self.geschleppt {
@@ -1271,6 +1299,7 @@ impl Panzer {
             }
         }
         (self.drueckt, self.unter) = (drueckt, schwankt);
+        (self.autos, self.tritte) = (autos, tritte);
     }
 
     /// the hatch is open while the commander stands in it, or who aims over an open machine gun's sights

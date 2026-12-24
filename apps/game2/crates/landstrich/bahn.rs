@@ -30,8 +30,13 @@ impl Landstrich {
         let mut p: Vec<P> = Vec::new();
         let mut zug: Vec<u32> = Vec::new();
         let mut enden: Vec<usize> = Vec::new();
+        // (and where two go through one junction: there are switches)
+        let mut knoten: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
         for (n, s) in self.netz.strassen.iter().enumerate().filter(|s| s.1.klasse == Klasse::Bahn) {
             enden.push(p.len());
+            for k in &s.knoten {
+                knoten.entry(k.1).or_default().push(p.len() + k.0 as usize);
+            }
             p.extend(&s.punkte);
             zug.resize(p.len(), n as u32);
             enden.push(p.len() - 1);
@@ -61,6 +66,12 @@ impl Landstrich {
             if let Some(j) = nah(p[e], WEICHE, zug[e]) {
                 quer.entry(e).or_default().push(j);
                 quer.entry(j).or_default().push(e);
+            }
+        }
+        for v in knoten.values() {
+            for w in v.windows(2) {
+                quer.entry(w[0]).or_default().push(w[1]);
+                quer.entry(w[1]).or_default().push(w[0]);
             }
         }
         // ---- the nearest first

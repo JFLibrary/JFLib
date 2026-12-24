@@ -73,9 +73,11 @@ pub fn run(c: &mut Ctx) {
 fn licht(c: &mut Ctx) {
     use crate::szene::{licht, Ort, Tageszeit, Wetter};
     let mut modell: Option<render3d::AirModel> = None;
-    for ort in [Ort::Stadt, Ort::Heide] {
-        for zeit in Tageszeit::ALLE {
-            for wetter in Wetter::ALLE {
+    // ((the region) with its own times and weathers)
+    for ort in [Ort::Stadt, Ort::Heide, Ort::Land] {
+        let (zeiten, wetter) = if ort == Ort::Land { (&Tageszeit::LAND[..], &Wetter::LAND[..]) } else { (&Tageszeit::ALLE[..], &Wetter::ALLE[..]) };
+        for &zeit in zeiten {
+            for &wetter in wetter {
                 let l = licht(ort, zeit, wetter);
                 let m = match &modell {
                     Some(m) => m.with(&l.luft),
@@ -90,7 +92,7 @@ fn licht(c: &mut Ctx) {
                 modell = Some(m);
                 let mal = |a: [f32; 3], b: [f32; 3]| [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
                 let (sonne, himmel) = (mal(f.sun, l.kraft), mal(f.sky.sky, l.himmel));
-                let gut = sonne.iter().chain(&himmel).all(|v| v.is_finite() && *v >= 0.0) && himmel[2] > 0.0 && f.exposure > 0.0 && (sonne[0] > 0.5 || l.sonne[1] < 0.0 || wetter == Wetter::Nebel);
+                let gut = sonne.iter().chain(&himmel).all(|v| v.is_finite() && *v >= 0.0) && himmel[2] > 0.0 && f.exposure > 0.0 && (sonne[0] > if zeit == Tageszeit::Nacht { 0.03 } else { 0.5 } || l.sonne[1] < 0.0 || wetter == Wetter::Nebel);
                 c.check(gut, || format!("{name}: Sonne {sonne:?}, Himmel {himmel:?}, Belichtung {}", f.exposure));
                 let vorher = match (ort, zeit, wetter) {
                     (Ort::Stadt, Tageszeit::Morgen, Wetter::Klar) => ([3.3, 3.1, 2.8], [0.22, 0.27, 0.37]),

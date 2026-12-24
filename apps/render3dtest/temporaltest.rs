@@ -23,7 +23,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use gpu::*;
-use render3d::{Air, Antialias, Camera, Clouds, Instance, InstanceId, Material, Renderer, Sampling, Scene, SkyLight, Sun, Temporal, TextureData, TextureRef, Tonemap, Transform, Viewmodel};
+use render3d::{Air, Antialias, Camera, CloudBody, Clouds, Instance, InstanceId, Material, Renderer, Sampling, Scene, SkyLight, Sun, Temporal, TextureData, TextureRef, Tonemap, Transform, Viewmodel};
 
 use crate::common::*;
 use crate::cpu;
@@ -323,9 +323,65 @@ fn swinging(t: &mut T, dev: &Device, level: &str) {
 const DOTS: f64 = 1.0;
 
 fn clouds_turn(t: &mut T, dev: &Device, level: &str) {
+    // (and those with a body, which have a mean over time of their own: air_body.rs)
+    for (name, body) in [("the clouds", None), ("clouds with a body", Some(CloudBody::new()))] {
+        clouds_turned(t, dev, level, name, body);
+    }
+    clouds_flown(t, dev, level);
+}
+
+/// one flies past clouds with a body, 5 m a picture (as a jet does) and 20 m (the free camera): they lie where they lie for who stands there.
+/// Their mean over time once went by the light within them instead of by their skin: they came a picture late
+const FLOWN: f64 = 3.2;
+
+fn clouds_flown(t: &mut T, dev: &Device, level: &str) {
+    for speed in [5.0, 20.0] {
+        let Some(mut w) = world(t, dev) else { return };
+        let mut a = Air::new([3.0, 2.9, 2.7]);
+        let mut c = Clouds::new(0.6);
+        (c.height, c.thickness, c.body) = (1300.0, 1400.0, Some(CloudBody::new()));
+        a.clouds = Some(c);
+        if t.res(w.s.set_air(Some(&a)), "set_air").is_none() {
+            return;
+        }
+        w.s.set_antialias(Antialias::Temporal);
+        let look = |k: f64| Camera::look_at([0.0, 2100.0, -k * speed], [0.0, 2080.0, -k * speed - 100.0], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY);
+        let mut got = Vec::new();
+        // (standing there; standing where one was a picture before; flying)
+        for (n, flies) in [(0.0, 0.0), (-1.0, 0.0), (0.0, 1.0)] {
+            w.s.set_temporal_cut();
+            let mut img = Vec::new();
+            for k in -24..=0 {
+                w.s.set_camera(&look(n + flies * k as f64));
+                let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "clouds flown past") else { return };
+                img = i;
+            }
+            if let Some(d) = plat::arg_value("--thicket-shots").filter(|_| level == "Voll") {
+                t.ok(plat::write_file(&format!("{d}/flown_{speed}_{}.png", got.len()), &crate::looktest::png(&img, W, H)), "write");
+            }
+            got.push(greys(&img));
+        }
+        // (below the horizon's crowd of tiny ones; what a blur of one pixel leaves of the difference)
+        let from = W as usize * (H as usize * 11 / 20);
+        let apart = |a: &[f64], b: &[f64]| { let d = soft(&a.iter().zip(b).map(|(a, b)| a - b).collect::<Vec<f64>>()); d[from..].iter().map(|v| v.abs()).sum::<f64>() / (d.len() - from) as f64 };
+        let (off, late) = (apart(&got[2], &got[0]), apart(&got[1], &got[0]));
+        // single bright pixels: what a cloud leaves behind where it stood
+        let w = W as usize;
+        let dots = (from / w + 1..H as usize - 1).flat_map(|y| (1..w - 1).map(move |x| (x, y)))
+            .filter(|&(x, y)| { let g = &got[2]; let v = g[y * w + x]; (0..9).filter(|k| *k != 4).all(|k| v > 25.0 + g[(y + k / 3 - 1) * w + x + k % 3 - 1]) }).count();
+        t.ok(late > 0.3 && off < FLOWN && dots == 0, &format!("{level}: flying past clouds with a body, {speed} m a picture: {off:.2} steps from what one sees standing there (at most {FLOWN}; a picture late: {late:.2}), {dots} single bright pixels"));
+    }
+}
+
+fn clouds_turned(t: &mut T, dev: &Device, level: &str, name: &str, body: Option<CloudBody>) {
     let Some(mut w) = world(t, dev) else { return };
     let mut a = Air::new([3.0, 2.9, 2.7]);
-    a.clouds = Some(Clouds::new(0.4));
+    let mut c = Clouds::new(0.4);
+    if body.is_some() {
+        (c.height, c.thickness) = (1300.0, 1400.0);
+    }
+    c.body = body;
+    a.clouds = Some(c);
     if t.res(w.s.set_air(Some(&a)), "set_air").is_none() {
         return;
     }
@@ -348,7 +404,7 @@ fn clouds_turn(t: &mut T, dev: &Device, level: &str) {
             img = i;
         }
         if let Some(d) = &shots {
-            t.ok(plat::write_file(&format!("{d}/clouds_{n}.png"), &crate::looktest::png(&img, W, H)), "write");
+            t.ok(plat::write_file(&format!("{d}/clouds_{}{n}.png", if body.is_some() { "body_" } else { "" }), &crate::looktest::png(&img, W, H)), "write");
         }
         got.push(greys(&img));
     }
@@ -363,7 +419,11 @@ fn clouds_turn(t: &mut T, dev: &Device, level: &str) {
             n += 1.0;
         }
     }
-    t.ok(sum / n < DOTS, &format!("{level}: the clouds while the view turns: a pattern of dots of {:.3} steps beside who looks at them for a while (at most {DOTS})", sum / n));
+    // how much of their fine detail is left in the half of the picture that has seen the clouds for longest
+    let fine = |g: &[f64]| (1..H as usize / 2).flat_map(|y| (1..w / 2).map(move |x| (x, y))).map(|(x, y)| (g[y * w + x] - 0.25 * (g[y * w + x - 1] + g[y * w + x + 1] + g[(y - 1) * w + x] + g[(y + 1) * w + x])).abs()).sum::<f64>();
+    let left = fine(&got[1]) / fine(&got[0]).max(1e-9);
+    t.ok(left > 0.6, &format!("{level}: {name} while the view turns keep {:.0} % of their fine detail (at least 60)", 100.0 * left));
+    t.ok(sum / n < DOTS, &format!("{level}: {name} while the view turns: a pattern of dots of {:.3} steps beside who looks at them for a while (at most {DOTS})", sum / n));
 }
 
 /// a after b

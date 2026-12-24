@@ -6,6 +6,8 @@
 //             against the reference's, the mask (also a changed rectangle), the ground's layers, the steepness, the edge of the land
 //   calm      the same plants after the camera went away and came back, bit for bit; in a flight nothing appears or goes at
 //             once; the wind's bend of the last frame is the one the frame before had, and nothing moves at a stopped clock
+//   beds      (the region's fields) what is sown stands in its rows, up to the outline and no farther, not in the lanes; broader where it thins out;
+//             what was rolled over lies the way it went, where it is worn down nothing is left
 //   pictures  with and without the occlusion test the same picture (and fewer plants behind a hill); Voll and Basis; without
 //             plants as before byte for byte; shadows; the parts of a kind; what is refused
 
@@ -15,7 +17,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use gpu::*;
-use render3d::{Antialias, Camera, Instance, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, PlantMask, Renderer, Scene, Shadows, SkyLight, TerrainDesc, TerrainLayer, Tonemap, Transform};
+use render3d::{Antialias, Camera, GroundTracks, Instance, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantBed, PlantKind, PlantLanes, PlantLevel, PlantMask, PlantRows, Renderer, Scene, Shadows, SkyLight, TerrainDesc, TerrainLayer, Tonemap, Transform};
 
 use crate::common::*;
 use crate::cpu::{self, dot, exp2, floor, sqrt};
@@ -184,7 +186,7 @@ fn reference(w: &World, clip: &RefClip, k: usize, cam: &Camera) -> BTreeMap<(i64
 /// a plant as the GPU has it
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Got {
-    words: [u32; 12],
+    words: [u32; 16],
     kind: u32,
     /// 2 x level, plus 1 in a fading pair; the last: the shadows'
     list: u32,
@@ -230,9 +232,9 @@ fn placed(t: &mut T, dev: &Device, off: &mut Off, r: &mut Renderer, s: &mut Scen
         }
         seen.push((kind, list));
         for k in 0..d[5 * i + 1] {
-            let at = 12 * (first + k) as usize;
-            let mut words = [0u32; 12];
-            words.copy_from_slice(&p[at..at + 12]);
+            let at = 16 * (first + k) as usize;
+            let mut words = [0u32; 16];
+            words.copy_from_slice(&p[at..at + 16]);
             got.push(Got { words, kind, list });
         }
     }
@@ -367,6 +369,7 @@ pub fn plants(t: &mut T) {
     on_levels(t, &mut |t, dev, level| {
         let _ = places(t, dev, level);
         let _ = calm(t, dev, level);
+        let _ = beds(t, dev, level);
         let _ = pictures(t, dev, level);
     });
     both(t);
@@ -562,6 +565,138 @@ fn calm(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     g.placed(t, dev)?;
     let got = g.placed(t, dev)?;
     t.ok(got.iter().all(|p| p.words[6] & 0x7fff_7fff == 0), &format!("{level}: without a wind they stand straight"));
+    Some(())
+}
+
+/// a signed 16-bit fraction
+fn snorm(v: u32) -> f64 {
+    ((v & 0xffff) as u16 as i16 as f64 / 32767.0).max(-1.0)
+}
+
+/// fields: two beds side by side, one of them turned, with a tractor's lanes; a track through the first
+fn beds(t: &mut T, dev: &Device, level: &str) -> Option<()> {
+    let mut g = ready(t, dev)?;
+    let land = Rough { seed: 5, amp: 2.0 };
+    let mut a = PlantKind::new(vec![PlantLevel::new(&[(g.st.blades, g.st.plain)], 0.0)], 0.5);
+    (a.spacing, a.density, a.full, a.reach, a.grow, a.seed, a.falls, a.broad, a.size) = (0.4, 1.0, 20.0, 300.0, 1.0, 5, 1.0, 0.12, [1.0, 1.0]);
+    (a.from, a.to, a.steepest) = (-1.0, 0.0, 4.0);
+    let mut rows = PlantRows::new(1 << 3, 0.8);
+    rows.loose = [0.5, 0.1];
+    a.rows = Some(rows);
+    t.res(g.s.set_plants(&[a.clone()]), "set_plants")?;
+    g.s.set_occlusion(false);
+    // the first straight, corners the other way round; the second turned by 30 degrees; a third of another crop
+    let (sn, cs) = cpu::sincos(0.5236);
+    let mut one = PlantBed::new(3, [-20.0, -8.0], vec![[-14.0, -9.0], [-14.0, 9.0], [15.0, 11.0], [15.0, -9.0]], [1.0, 0.0]);
+    (one.margin, one.seed) = (0.3, 7);
+    one.lanes = Some(PlantLanes { every: 9.0, first: -1.5, gauge: 1.0, wheel: 0.25 });
+    let two = PlantBed::new(3, [16.0, 6.0], vec![[-8.0, -10.0], [9.0, -7.0], [12.0, 6.0], [0.0, 12.0]], [cs as f32, sn as f32]);
+    let three = PlantBed::new(4, [0.0, 40.0], vec![[-8.0, -8.0], [8.0, -8.0], [0.0, 8.0]], [1.0, 0.0]);
+    let all = [one.clone(), two.clone(), three];
+    t.res(g.s.set_plant_beds(&all), "set_plant_beds")?;
+    // how far a place lies within a bed (its margin off), where it lies along and across its rows
+    let within = |b: &PlantBed, x: f64, z: f64| -> f64 {
+        let p = [x - b.at[0], z - b.at[1]];
+        let n = b.corners.len();
+        let turn: f64 = (0..n).map(|i| { let (a, c) = (b.corners[i], b.corners[(i + 1) % n]); (a[0] * c[1] - c[0] * a[1]) as f64 }).sum();
+        (0..n).map(|i| {
+            let (a, c) = (b.corners[i].map(f64::from), b.corners[(i + 1) % n].map(f64::from));
+            let (dx, dz) = (c[0] - a[0], c[1] - a[1]);
+            (dx * (p[1] - a[1]) - dz * (p[0] - a[0])) / sqrt(dx * dx + dz * dz) * if turn < 0.0 { -1.0 } else { 1.0 }
+        }).fold(f64::INFINITY, f64::min) - b.margin as f64
+    };
+    let frame = |b: &PlantBed, x: f64, z: f64| { let (p, q) = (x - b.at[0], z - b.at[1]); let (c, s) = (b.along[0] as f64, b.along[1] as f64); [p * c + q * s, q * c - p * s] };
+    let cam = camera([-4.0, 30.0, 0.0], 0.0, 1.5607);
+    g.look(t, &land, &cam)?;
+    let got = g.placed(t, dev)?;
+    let origin = g.s.origin();
+    let (mut n, mut aus, mut neben, mut gasse) = ([0usize; 2], 0, 0.0f64, 0);
+    for p in &got {
+        let (x, z) = (p.f(0) + origin[0], p.f(2) + origin[2]);
+        let k = usize::from(within(&two, x, z) > within(&one, x, z));
+        let b = [&one, &two][k];
+        aus += usize::from(within(b, x, z) < -1e-3);
+        n[k] += 1;
+        let q = frame(b, x, z);
+        // (a row's middle lies half a row's breadth from the bed's `at`)
+        let r = q[1] / 0.8 - floor(q[1] / 0.8) - 0.5;
+        neben = neben.max((r * 0.8).abs());
+        if k == 0 {
+            let v = (q[1] + 1.5) / 9.0;
+            let v = (v - floor(v + 0.5)).abs() * 9.0;
+            gasse += usize::from((v - 1.0).abs() < 0.249);
+        }
+    }
+    // (from 30 m up all of them are thinned the same way: by their distance; only that there are many counts here)
+    t.ok(n[0] > 200 && n[1] > 200 && aus == 0 && neben < 0.0405 && gasse == 0, &format!("{level}: {n:?} plants in two beds, {aus} beyond an outline, at most {neben:.3} m beside their row, {gasse} in a lane"));
+    // ---- near by all of them, one for each place
+    let cam = camera([-22.0, 4.0, -8.0], 0.0, 1.5607);
+    g.look(t, &land, &cam)?;
+    let there = |got: &[Got], o: V| -> usize { got.iter().filter(|p| { let (x, z) = (p.f(0) + o[0] + 22.0, p.f(2) + o[2] + 8.0); x.abs() < 1.6 && z.abs() < 0.9 }).count() };
+    let got = g.placed(t, dev)?;
+    let o = g.s.origin();
+    let dicht = there(&got, o);
+    t.ok((8..=20).contains(&dicht), &format!("{level}: {dicht} plants on 3.2 x 1.8 m, one on 0.4 x 0.8 m (but for a lane)"));
+    // ---- the same bed later, among others: the same plants
+    let first = sorted(got);
+    t.res(g.s.set_plant_beds(&[two.clone(), one.clone()]), "set_plant_beds")?;
+    let again = sorted(g.placed(t, dev)?);
+    t.ok(first == again && !first.is_empty(), &format!("{level}: the beds in another order: the same {} plants, bit for bit ({})", first.len(), again.len()));
+    // ---- a track along x through the first bed, two metres broad, worn down in its middle; a tile of 16 m a side
+    let mut tr = GroundTracks::new(0.125, 2);
+    tr.relief = 0.0;
+    t.res(g.s.set_ground_tracks(Some(&tr)), "set_ground_tracks")?;
+    for k in 0..2u32 {
+        let je = 0.125 * (1u32 << k) as f64;
+        let tile = tr.tile(k);
+        let start = [-22.0f64, -8.0].map(|v| floor(v / tile + 0.5) as i64 - render3d::TRACK_TILES as i64 / 2);
+        t.res(g.s.move_tracks(k, start), "move_tracks")?;
+        for i in 0..render3d::TRACK_TILES as i64 {
+            let at = [start[0] + i, floor(-8.5 / tile) as i64];
+            let texels: Vec<[u8; 4]> = (0..128 * 128).map(|q| {
+                let z = (at[1] as f64 + ((q / 128) as f64 + 0.5) / 128.0) * tile;
+                let d = (z + 8.5).abs();
+                let c = ((1.0 - d) / je + 0.5).clamp(0.0, 1.0);
+                let flat = if d < 0.3 { 1.0 } else { 0.62 };
+                [(128.0 + 127.0 * c * flat) as u8, 128, (255.0 * c * flat) as u8, 0]
+            }).collect();
+            t.res(g.s.put_tracks(k, at, [0, 0], [128, 128], &texels), "put_tracks")?;
+        }
+    }
+    let got = g.placed(t, dev)?;
+    let (mut liegt, mut falsch, mut steht, mut mitte) = (0, 0, 0, 0);
+    for p in &got {
+        let (x, z) = (p.f(0) + o[0], p.f(2) + o[2]);
+        if (x + 22.0).abs() > 3.0 || (z + 8.0).abs() > 3.0 {
+            continue;
+        }
+        let d = (z + 8.5).abs();
+        let lean = [snorm(p.words[13]), snorm(p.words[13] >> 16)];
+        let l = sqrt(lean[0] * lean[0] + lean[1] * lean[1]);
+        if d < 0.15 {
+            mitte += 1;
+        } else if d > 0.45 && d < 0.85 {
+            // (it lies the way it went, give or take what a stalk does)
+            if l > 0.8 && lean[0] > 0.85 * l { liegt += 1 } else { falsch += 1 }
+        } else if d > 1.2 && within(&one, x, z) > 0.6 {
+            // (at a lane's edge some lean out)
+            if l < 0.36 { steht += 1 } else { falsch += 1 }
+        }
+    }
+    t.ok(liegt >= 3 && steht >= 8 && falsch == 0 && mitte == 0, &format!("{level}: a track: {liegt} plants lie the way it went, {steht} beside it stand, {falsch} do neither, {mitte} are left where it is worn"));
+    g.s.clear_tracks();
+    let again = sorted(g.placed(t, dev)?);
+    t.ok(first == again, &format!("{level}: without the track they stand as before"));
+    // ---- refused
+    let mut n = 0;
+    for f in [&|b: &mut PlantBed| b.crop = 40, &|b: &mut PlantBed| b.corners.truncate(2), &|b: &mut PlantBed| b.along = [1.0, 1.0], &|b: &mut PlantBed| b.margin = -1.0] as [&dyn Fn(&mut PlantBed); 4] {
+        let mut b = one.clone();
+        f(&mut b);
+        n += u32::from(g.s.set_plant_beds(&[b]).is_err());
+    }
+    n += u32::from(g.s.put_tracks(0, [900, 900], [3, 0], [2, 2], &[[0; 4]; 4]).is_err()) + u32::from(g.s.put_tracks(4, [0, 0], [0, 0], [128, 128], &vec![[0; 4]; 128 * 128]).is_err());
+    n += u32::from(g.s.set_ground_tracks(Some(&GroundTracks::new(0.0, 3))).is_err());
+    t.ok(n == 7, &format!("{level}: beds and tracks out of range are refused: {n} of 7"));
     Some(())
 }
 

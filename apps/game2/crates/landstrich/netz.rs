@@ -1,28 +1,66 @@
-//! The ways of the region: railways, motorways, main roads, side roads, lanes, forest roads.  Each is routed over the relief on a net of
-//! 60 m that lies bent (A*), later ones use what is there.  The net's edges become chains that run through their junctions, the chains are
-//! made smooth, cut at the places' edges, and get heights of their own with banks, cuttings, bridges, level crossings.
+//! The ways of the region as they lie: lines with heights of their own, banks, cuttings, bridges, tunnels, level crossings.
 //!
-//! Who is joined with whom: a railway net over the cities and the towns that have a station, with both main barracks' loading yards; a
-//! motorway along the land and one or two across it, past the cities; main roads between neighbours among cities, towns and what lies
-//! outside; side roads so that no village is more than some 1.9 times as far by road from its neighbour as it is in a straight line.
+//!   gitter     who is joined with whom, by which way over the relief
+//!   trassen    that as lines: junctions, long bends, where they come into the places
+//!   netz       their heights, what they cross; what the ground is beside them (damm)
+//!   anschluss  the motorways' slip roads and crossings
+//!
+//! `wege` puts them together with the places' streets: whoever draws a road or drives on it asks there.
 
 use crate::form::Feld;
 use crate::math::{ceil, sqrt};
-use crate::noise::{floor_i, grad, rand01, smooth, sqrt_fast};
-use crate::orte::{Ort, OrtArt};
+use crate::noise::{floor_i, rand01, smooth, sqrt_fast};
+use crate::orte::Ort;
 use crate::typen::{Bruecke, Brueckenart, Tunnel, P};
 use crate::wasser::Wasser;
-use crate::{lot, vom_platz, Verzeichnis, OST, RAND, X0, X1, Z0, Z1};
-use alloc::collections::BinaryHeap;
+use crate::{lot, Verzeichnis, OST, RAND, X0, X1, Z0, Z1};
 use alloc::vec;
+use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
-use core::cmp::Reverse;
 
+pub use crate::gitter::Planer;
 pub use crate::typen::Klasse;
+
+/// a way before it has its heights
+#[derive(Clone, Debug, Default)]
+pub struct Linie {
+    pub klasse: Klasse,
+    pub p: Vec<P>,
+    /// the junctions on it: which point, which junction (their numbers go over all ways of the region: Netz::knoten)
+    pub knoten: Vec<(u32, u32)>,
+    /// a railway's tracks: 1 or 2
+    pub gleise: u8,
+    /// a slip road
+    pub rampe: bool,
+    /// it begins, it ends as a wedge so long: beside a motorway, whose edge its own lies on
+    pub keil: [f32; 2],
+    /// so high it lies at some of its points, whatever the ground does
+    pub fest: Vec<(u32, f32)>,
+}
+
+impl Linie {
+    /// half as wide as its surface is
+    pub fn halb(&self) -> f32 {
+        halb(self.klasse, self.gleise, self.rampe)
+    }
+}
+
+/// half a slip road: one lane with its hard strips; half the ballast of two tracks
+pub const RAMPE_HALB: f32 = 3.0;
+pub const ZWEIGLEISIG_HALB: f32 = 4.9;
+
+fn halb(k: Klasse, gleise: u8, rampe: bool) -> f32 {
+    if rampe { RAMPE_HALB } else if k == Klasse::Bahn && gleise > 1 { ZWEIGLEISIG_HALB } else { k.halb() }
+}
 
 #[derive(Clone, Debug)]
 pub struct Strasse {
     pub klasse: Klasse,
+    /// half as wide as its surface is
+    pub halb: f32,
+    pub gleise: u8,
+    /// the junctions on it: which point, which junction
+    pub knoten: Vec<(u32, u32)>,
     pub punkte: Vec<P>,
     /// its surface
     pub y: Vec<f32>,
@@ -32,6 +70,25 @@ pub struct Strasse {
     pub tunnel: Vec<bool>,
     /// a slip road of a motorway (one lane)
     pub rampe: bool,
+    /// it begins, it ends as a wedge so long, edge to edge with the motorway
+    pub keil: [f32; 2],
+}
+
+/// a tunnel's mouth: where, which way into the mountain, half the tunnel, whose
+pub(crate) struct Mund {
+    pub ort: P,
+    pub rein: P,
+    pub halb: f32,
+    pub strasse: u32,
+}
+
+impl Mund {
+    /// would something so wide to each side lie in the cutting before it, or on its portal
+    pub fn davor(&self, p: P, halb: f32) -> bool {
+        let (u, d) = (self.rein, (p.0 - self.ort.0, p.1 - self.ort.1));
+        let (rein, quer) = (d.0 * u.0 + d.1 * u.1, (d.0 * u.1 - d.1 * u.0).abs());
+        rein > -14.0 - halb && rein < 5.0 + halb && quer < self.halb + 3.4 + halb
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -40,6 +97,8 @@ pub struct Stueck {
     pub b: P,
     pub y: [f32; 2],
     pub klasse: Klasse,
+    /// half as wide as its surface is there
+    pub halb: f32,
     pub bruecke: bool,
     pub tunnel: bool,
     /// of Netz::strassen
@@ -65,388 +124,19 @@ pub struct Netz {
     pub bruecken: Vec<Bruecke>,
     pub tunnel: Vec<Tunnel>,
     pub uebergaenge: Vec<Uebergang>,
+    /// how many junctions the ways have (Strasse::knoten); for each place its ways in (as Ort::einfahrten): which way inwards, which junction
+    pub knoten: u32,
+    pub ein: Vec<Vec<(P, u32)>>,
 }
 
-/// the net's step
-const M: f32 = 60.0;
-const RICHTUNG: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
 const KLASSEN: [Klasse; 7] = [Klasse::Autobahn, Klasse::Haupt, Klasse::Neben, Klasse::Weg, Klasse::Feldweg, Klasse::Waldweg, Klasse::Bahn];
-/// those that meet each other in junctions
-const STRASSEN: [Klasse; 4] = [Klasse::Haupt, Klasse::Neben, Klasse::Weg, Klasse::Waldweg];
 
-/// the net lies on a bent sheet, or its eight directions show in every road
-fn biegen(x: f32, z: f32, salz: u32) -> P {
-    let w = |q: u32| 330.0 * grad(x / 3600.0, z / 3600.0, salz ^ q) + 80.0 * grad(x / 1050.0, z / 1050.0, salz ^ q ^ 0x900);
-    (x + w(0x2A1), z + w(0x2A2))
-}
-
-fn weit(a: P, b: P) -> f32 {
+pub(crate) fn weit(a: P, b: P) -> f32 {
     sqrt((a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1))
 }
 
-struct Gitter {
-    salz: u32,
-    /// where the nodes are
-    stellen: Vec<P>,
-    /// how a metre there costs: ways wind a little even over level ground
-    laune: Vec<f32>,
-    nx: i32,
-    nz: i32,
-    h: Vec<f32>,
-    /// the heights as a railway or a motorway feels them: the mean of some 300 m; the others: of some 120 m
-    sanft: [Vec<f32>; 2],
-    /// extra metres of entering a node: water, wet ground; < 0: never
-    quer: Vec<f32>,
-    /// near a place (for motorways and railways)
-    ort: Vec<f32>,
-    /// the edges that carry a way: per class a bit for each direction
-    kanten: [Vec<u8>; 7],
-    marke: Vec<u32>,
-    wert: Vec<f32>,
-    von: Vec<u8>,
-    /// how many steps the way to a node took at once (a tunnel, a viaduct), else 1
-    sprung: Vec<u8>,
-    lauf: u32,
-    /// what can reach each other at all: the mainland, each island
-    teil: Vec<u16>,
-    /// the nodes of the railway one gets to from the west loading yard (empty until it is asked for)
-    haupt: Vec<bool>,
-    /// the nodes within three steps of a motorway, of the railway (empty until they are there)
-    auto: Vec<bool>,
-    schiene: Vec<bool>,
-}
-
-/// what a metre of tunnel, of viaduct costs, both ends of it, how many steps it may be long, how deep the valley
-fn kunstbau(k: Klasse) -> Option<(f32, f32, f32, i32, f32)> {
-    match k {
-        Klasse::Bahn => Some((7.0, 3.6, 700.0, 170, 110.0)),
-        Klasse::Autobahn => Some((7.0, 3.4, 700.0, 100, 120.0)),
-        Klasse::Haupt => Some((9.0, 4.6, 600.0, 40, 60.0)),
-        _ => None,
-    }
-}
-
-impl Gitter {
-    fn i(&self, p: P) -> usize {
-        // (back through the bend)
-        let (x, z) = p;
-        let (mut u, mut v) = (x, z);
-        for _ in 0..4 {
-            let b = biegen(u, v, self.salz);
-            (u, v) = (u + x - b.0, v + z - b.1);
-        }
-        let a = floor_i((u - X0 + RAND) / M + 0.5).clamp(1, self.nx - 2);
-        let b = floor_i((v - Z0 + RAND) / M + 0.5).clamp(1, self.nz - 2);
-        (b * self.nx + a) as usize
-    }
-
-    fn strasse_da(&self, k: usize) -> bool {
-        STRASSEN.iter().any(|&c| self.kanten[c as usize][k] != 0)
-    }
-
-    fn merken(&mut self, weg: &[usize], klasse: Klasse) {
-        for p in weg.windows(2) {
-            let (dx, dz) = ((p[1] as i32 % self.nx) - (p[0] as i32 % self.nx), (p[1] as i32 / self.nx) - (p[0] as i32 / self.nx));
-            if let Some(r) = RICHTUNG.iter().position(|&q| q == (dx, dz)) {
-                self.kanten[klasse as usize][p[0]] |= 1 << r;
-                self.kanten[klasse as usize][p[1]] |= 1 << ((r + 4) & 7);
-            }
-        }
-    }
-
-    /// the nodes within so many steps of a class's lines
-    fn neben(&self, klasse: Klasse, weit: i32) -> Vec<bool> {
-        let mut v = vec![false; self.h.len()];
-        for k in 0..self.h.len() {
-            if self.kanten[klasse as usize][k] != 0 {
-                let (i, j) = (k as i32 % self.nx, k as i32 / self.nx);
-                for (p, q) in (-weit..=weit).flat_map(|a| (-weit..=weit).map(move |b| (i + a, j + b))) {
-                    if p >= 0 && q >= 0 && p < self.nx && q < self.nz {
-                        v[(q * self.nx + p) as usize] = true;
-                    }
-                }
-            }
-        }
-        v
-    }
-
-    /// marks what hangs together with a node along the railway (haupt)
-    fn hauptnetz(&mut self, von: usize) {
-        self.haupt.clear();
-        self.haupt.resize(self.h.len(), false);
-        let mut offen = vec![von];
-        self.haupt[von] = true;
-        while let Some(k) = offen.pop() {
-            for (r, (dx, dz)) in RICHTUNG.into_iter().enumerate() {
-                if self.kanten[Klasse::Bahn as usize][k] >> r & 1 == 1 {
-                    let n = (k as i32 + dz * self.nx + dx) as usize;
-                    if !self.haupt[n] {
-                        self.haupt[n] = true;
-                        offen.push(n);
-                    }
-                }
-            }
-        }
-    }
-
-    /// the cheapest way from a to b (None: to the nearest road; for a railway to what is marked in haupt)
-    fn suche(&mut self, a: usize, b: Option<usize>, klasse: Klasse, hoechstens: f32) -> Vec<usize> {
-        if b.is_some_and(|b| self.teil[a] != self.teil[b]) {
-            return Vec::new();
-        }
-        self.lauf += 1;
-        let ziel = b.map(|b| self.stellen[b]);
-        let (auto, bahn) = (klasse == Klasse::Autobahn, klasse == Klasse::Bahn);
-        let schwer = auto || bahn;
-        // (what a metre costs at least, nearly: a little more than what is there already does, for a tenth of the time)
-        let billig = if auto { 0.8 } else if bahn { 0.85 } else { 0.72 };
-        let rest = |g: &Gitter, k: usize| ziel.map_or(0.0, |z| { let p = g.stellen[k]; billig * sqrt_fast((p.0 - z.0) * (p.0 - z.0) + (p.1 - z.1) * (p.1 - z.1)) });
-        let mut haufen: BinaryHeap<Reverse<(u32, u32)>> = BinaryHeap::new();
-        self.marke[a] = self.lauf;
-        self.wert[a] = 0.0;
-        self.von[a] = 8;
-        self.sprung[a] = 1;
-        let bau = kunstbau(klasse);
-        haufen.push(Reverse((rest(self, a).to_bits(), a as u32)));
-        let steil = klasse.steil();
-        // (steeper than so many times what the class likes it goes nowhere: round it, through it, over it, or not at all)
-        let nie = match klasse { Klasse::Bahn => 1.4, Klasse::Autobahn => 1.45, Klasse::Haupt => 1.9, Klasse::Neben => 1.8, Klasse::Waldweg => 2.0, _ => 1.7 };
-        // (what a turn of 45 and of 90 degrees costs)
-        let kurve = match klasse { Klasse::Autobahn => [60.0, 1500.0], Klasse::Bahn => [110.0, 4000.0], Klasse::Haupt => [22.0, 260.0], Klasse::Neben => [12.0, 110.0], Klasse::Waldweg => [3.0, 26.0], _ => [8.0, 60.0] };
-        let laune = match klasse { Klasse::Autobahn | Klasse::Bahn => 0.0, Klasse::Haupt => 0.55, Klasse::Waldweg => 1.3, _ => 1.0 };
-        let mut ende = None;
-        while let Some(Reverse((f, k))) = haufen.pop() {
-            let k = k as usize;
-            let g = self.wert[k];
-            if f32::from_bits(f) > g + rest(self, k) + 0.01 {
-                continue;
-            }
-            let fertig = match b {
-                Some(b) => k == b,
-                None if bahn => self.haupt[k],
-                None => k != a && self.strasse_da(k),
-            };
-            if fertig {
-                ende = Some(k);
-                break;
-            }
-            if g > hoechstens {
-                break;
-            }
-            let (i, j) = (k as i32 % self.nx, k as i32 / self.nx);
-            let her = self.von[k];
-            for (r, (dx, dz)) in RICHTUNG.into_iter().enumerate() {
-                let (p, q) = (i + dx, j + dz);
-                if p < 1 || q < 1 || p >= self.nx - 1 || q >= self.nz - 1 {
-                    continue;
-                }
-                let n = (q * self.nx + p) as usize;
-                if self.quer[n] < 0.0 && Some(n) != b {
-                    continue;
-                }
-                let l = { let (a, b) = (self.stellen[k], self.stellen[n]); sqrt_fast((a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1)) };
-                let h = &self.sanft[usize::from(!schwer)];
-                let auf = (h[n] - h[k]).abs() / l;
-                let t = auf / steil;
-                // (what is built already has no slope any more)
-                let da = self.kanten[klasse as usize][k] >> r & 1 == 1;
-                let hang = if da { 0.6 * t.min(1.0) } else if schwer { 0.4 * t + 1.6 * t * t + 60.0 * (t - 0.8).max(0.0) * (t - 0.8).max(0.0) } else { 0.8 * t + 2.2 * t * t * t.min(4.0) + 14.0 * (t - 1.2).max(0.0) * (t - 1.2).max(0.0) };
-                let mut c = l * (1.0 + hang + laune * self.laune[n].max(0.0)) + self.quer[n];
-                let mut knick = 0.0;
-                if her < 8 {
-                    let w = (r as i32 - her as i32).rem_euclid(8).min((her as i32 - r as i32).rem_euclid(8));
-                    knick = match w { 0 => 0.0, 1 => kurve[0], 2 => kurve[1], _ => 9000.0 };
-                    c += knick;
-                }
-                // ---- too steep: straight through the mountain or over the valley, to the first place where it can go on
-                if let (Some((tunnel, viadukt, enden, hoechst, tief)), true) = (bau, t > 1.1 && !da && knick < 5000.0) {
-                    let hinauf = self.h[n] > self.h[k];
-                    let (mut lo, mut hi, mut grund) = (f32::MIN, f32::MAX, self.h[n]);
-                    for m in 2..=hoechst {
-                        let v = self.h[(k as i32 + (m - 1) * (dz * self.nx + dx)) as usize] - self.h[k];
-                        // (the line stays under the mountain, over the valley)
-                        if hinauf { hi = hi.min((v + 2.0) / (m - 1) as f32) } else { lo = lo.max((v - 2.0) / (m - 1) as f32) }
-                        let (p, q) = (i + m * dx, j + m * dz);
-                        if p < 1 || q < 1 || p >= self.nx - 1 || q >= self.nz - 1 {
-                            break;
-                        }
-                        let z = (q * self.nx + p) as usize;
-                        if self.quer[z] < 0.0 || hinauf && self.quer[z] > 90.0 {
-                            break;
-                        }
-                        grund = grund.min(self.h[z]);
-                        let je = (self.h[z] - self.h[k]) / m as f32;
-                        let l = { let (a, b) = (self.stellen[k], self.stellen[z]); sqrt_fast((a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1)) };
-                        if je < lo || je > hi || (self.h[z] - self.h[k]).abs() > 0.95 * steil * l || m < 3 {
-                            continue;
-                        }
-                        if !hinauf && self.h[k].min(self.h[z]) - grund > tief {
-                            break;
-                        }
-                        let w = g + knick + enden + l * if hinauf { tunnel } else { viadukt };
-                        if self.marke[z] != self.lauf || w < self.wert[z] - 0.01 {
-                            self.marke[z] = self.lauf;
-                            self.wert[z] = w;
-                            self.von[z] = r as u8;
-                            self.sprung[z] = m as u8;
-                            haufen.push(Reverse(((w + rest(self, z)).to_bits(), z as u32)));
-                        }
-                        break;
-                    }
-                }
-                if schwer {
-                    // (a railway goes through a town rather than round it)
-                    c += self.ort[n] * if bahn { 0.22 } else { 1.0 };
-                    if self.kanten[klasse as usize][k] >> r & 1 == 1 {
-                        c *= if bahn { 0.7 } else { 0.62 };
-                    } else if self.kanten[if auto { Klasse::Bahn } else { Klasse::Autobahn } as usize][n] != 0 {
-                        c += 300.0;
-                    }
-                } else {
-                    let schon = STRASSEN.iter().any(|&q| q <= klasse && self.kanten[q as usize][k] >> r & 1 == 1);
-                    let anders = !schon && STRASSEN.iter().any(|&q| self.kanten[q as usize][k] >> r & 1 == 1);
-                    if schon {
-                        c *= 0.42;
-                    } else if anders {
-                        c *= 0.55;
-                    } else {
-                        // (no way joins or leaves another right beside a motorway, nor a main road beside the railway: there that one is on its
-                        // way up to a bridge)
-                        let hoch = |k: usize| self.auto[k] && self.strasse_da(k) || self.schiene[k] && self.kanten[Klasse::Haupt as usize][k] != 0;
-                        if !self.auto.is_empty() && (hoch(k) || hoch(n)) {
-                            c += 1400.0;
-                        }
-                        // (over a motorway: a bridge; over the railway: a crossing.  Not along them)
-                        if self.kanten[Klasse::Autobahn as usize][n] != 0 {
-                            c += 260.0;
-                        }
-                        if self.kanten[Klasse::Bahn as usize][n] != 0 {
-                            c += 130.0;
-                        }
-                    }
-                }
-                if t > nie && !da && !STRASSEN.iter().any(|&q| !schwer && self.kanten[q as usize][k] >> r & 1 == 1) {
-                    continue;
-                }
-                let w = g + c;
-                if self.marke[n] != self.lauf || w < self.wert[n] - 0.01 {
-                    self.marke[n] = self.lauf;
-                    self.wert[n] = w;
-                    self.von[n] = r as u8;
-                    self.sprung[n] = 1;
-                    haufen.push(Reverse(((w + rest(self, n)).to_bits(), n as u32)));
-                }
-            }
-        }
-        let Some(mut k) = ende else { return Vec::new() };
-        let mut weg = vec![k];
-        while self.von[k] < 8 {
-            let (dx, dz) = RICHTUNG[self.von[k] as usize];
-            for _ in 0..self.sprung[k] {
-                k = (k as i32 - dz * self.nx - dx) as usize;
-                weg.push(k);
-            }
-        }
-        weg.reverse();
-        weg
-    }
-
-    /// through several places one after the other without touching those between: led past them
-    fn vorbei(&mut self, punkte: &[P], klasse: Klasse) {
-        let mut weg: Vec<usize> = Vec::new();
-        let mut knicke = Vec::new();
-        for p in punkte.windows(2) {
-            let (a, e) = (self.i(p[0]), self.i(p[1]));
-            let w = self.suche(a, Some(e), klasse, 14.0 * weit(p[0], p[1]) + 20_000.0);
-            if w.is_empty() {
-                // (it ends here: what is done stays)
-                break;
-            }
-            knicke.push(weg.len());
-            weg.extend(w.into_iter().skip(usize::from(!weg.is_empty())));
-        }
-        for &m in knicke.iter().skip(1).rev() {
-            let (a, e) = (m.saturating_sub(50), (m + 50).min(weg.len().saturating_sub(1)));
-            if a >= e {
-                continue;
-            }
-            let w = self.suche(weg[a], Some(weg[e]), klasse, f32::MAX);
-            if !w.is_empty() {
-                weg.splice(a..=e, w);
-            }
-        }
-        self.merken(&weg, klasse);
-    }
-}
-
-/// pairs with nobody between them: `kreis`: nobody in the circle over them (Gabriel), else nobody nearer to both (fewer)
-fn nachbarn(p: &[P], kreis: bool, hoechstens: f32) -> Vec<(usize, usize, f32)> {
-    let mut out = Vec::new();
-    for a in 0..p.len() {
-        for b in a + 1..p.len() {
-            let d2 = (p[a].0 - p[b].0) * (p[a].0 - p[b].0) + (p[a].1 - p[b].1) * (p[a].1 - p[b].1);
-            if d2 > hoechstens * hoechstens {
-                continue;
-            }
-            let frei = p.iter().enumerate().all(|(c, o)| {
-                c == a || c == b || {
-                    let q = |i: usize| (p[i].0 - o.0) * (p[i].0 - o.0) + (p[i].1 - o.1) * (p[i].1 - o.1);
-                    if kreis { q(a) + q(b) > d2 } else { q(a).max(q(b)) > d2 }
-                }
-            });
-            if frei {
-                out.push((a, b, sqrt(d2)));
-            }
-        }
-    }
-    out.sort_by(|a, b| a.2.total_cmp(&b.2));
-    out
-}
-
-/// joined places and how far it is between them along what is joined
-struct Bund {
-    an: Vec<Vec<(usize, f32)>>,
-}
-
-impl Bund {
-    fn dazu(&mut self, a: usize, b: usize, d: f32) {
-        self.an[a].push((b, d));
-        self.an[b].push((a, d));
-    }
-
-    /// from a to b, no farther than `hoechstens`
-    fn weit(&self, a: usize, b: usize, hoechstens: f32) -> bool {
-        let mut best: Vec<(usize, f32)> = vec![(a, 0.0)];
-        let mut fertig: Vec<usize> = Vec::new();
-        while let Some(i) = (0..best.len()).min_by(|&i, &j| best[i].1.total_cmp(&best[j].1)) {
-            let (k, d) = best.swap_remove(i);
-            if k == b {
-                return true;
-            }
-            if fertig.contains(&k) {
-                continue;
-            }
-            fertig.push(k);
-            for &(n, l) in &self.an[k] {
-                if d + l <= hoechstens && !fertig.contains(&n) {
-                    best.push((n, d + l));
-                }
-            }
-        }
-        false
-    }
-}
-
-/// the net while it is being made (lib.rs calls its steps in turn)
-pub struct Planer<'a> {
-    g: Gitter,
-    f: &'a Feld,
-    w: &'a Wasser,
-    salz: u32,
-}
-
-/// how far a way's bed lies under its surface
-const BETT: f32 = 0.12;
+/// how far a way's bed lies under its surface (as far as a street lies over its ground: one goes on in the other)
+const BETT: f32 = crate::bruecken::GASSENHUB;
 
 /// where a barracks' road leaves the wood round its map, where its loading yard lies
 pub fn tor(o: &Ort) -> P {
@@ -461,665 +151,17 @@ pub fn ladehof(o: &Ort) -> P {
     (o.x - 900.0, o.z + 2750.0)
 }
 
-impl<'a> Planer<'a> {
-    pub fn neu(f: &'a Feld, w: &'a Wasser, orte: &[Ort], salz: u32) -> Planer<'a> {
-        let (nx, nz) = (((X1 - X0 + 2.0 * RAND) / M) as i32 + 1, ((Z1 - Z0 + 2.0 * RAND) / M) as i32 + 1);
-        let n = (nx * nz) as usize;
-        let mut g = Gitter {
-            salz,
-            stellen: (0..n).map(|k| biegen((k as i32 % nx) as f32 * M + X0 - RAND, (k as i32 / nx) as f32 * M + Z0 - RAND, salz)).collect(),
-            laune: vec![0.0; n],
-            nx,
-            nz,
-            h: vec![0.0; n],
-            sanft: Default::default(),
-            quer: vec![0.0; n],
-            ort: vec![0.0; n],
-            kanten: core::array::from_fn(|_| vec![0; n]),
-            marke: vec![0; n],
-            wert: vec![0.0; n],
-            von: vec![8; n],
-            sprung: vec![1; n],
-            lauf: 0,
-            teil: vec![0; n],
-            haupt: Vec::new(),
-            auto: Vec::new(),
-            schiene: Vec::new(),
-        };
-        for k in 0..n {
-            let (x, z) = g.stellen[k];
-            g.h[k] = f.spline(x, z);
-            g.laune[k] = 0.20 + 0.36 * grad(x / 640.0, z / 640.0, salz ^ 0x2A3);
-            g.quer[k] = if vom_platz(x, z) < 1950.0 { -1.0 } else { 0.0 };
-            if w.see(x, z).is_some_and(|s| s.0 < 40.0) {
-                g.quer[k] = -1.0;
-            }
-            if g.quer[k] >= 0.0 {
-                if let Some([d, _, halb]) = w.fluss(x, z) {
-                    if d < 32.0 {
-                        g.quer[k] = if halb > 12.0 { if d < 0.0 { 900.0 } else { 160.0 } } else if halb > 3.0 { 110.0 } else { 30.0 };
-                    }
-                }
-            }
-        }
-        g.sanft = [mittel(&g.h, nx as usize, nz as usize, 2), mittel(&g.h, nx as usize, nz as usize, 1)];
-        // ---- the pieces of land that no water parts
-        let mut nr = 0u16;
-        let mut stapel: Vec<u32> = Vec::new();
-        for k in 0..n {
-            if g.quer[k] < 0.0 || g.teil[k] != 0 {
-                continue;
-            }
-            nr = nr.saturating_add(1);
-            g.teil[k] = nr;
-            stapel.push(k as u32);
-            while let Some(q) = stapel.pop() {
-                let (i, j) = (q as i32 % nx, q as i32 / nx);
-                for (dx, dz) in RICHTUNG {
-                    let (a, b) = (i + dx, j + dz);
-                    if a >= 1 && b >= 1 && a < nx - 1 && b < nz - 1 {
-                        let m = (b * nx + a) as usize;
-                        if g.quer[m] >= 0.0 && g.teil[m] == 0 {
-                            g.teil[m] = nr;
-                            stapel.push(m as u32);
-                        }
-                    }
-                }
-            }
-        }
-        for o in orte.iter() {
-            let r = o.radius + match o.art { OrtArt::Grossstadt => 500.0, OrtArt::Weiler => 120.0, _ => 300.0 };
-            let q = (r / M) as i32 + 1;
-            let k0 = g.i((o.x, o.z)) as i32;
-            for b in -q..=q {
-                for a in -q..=q {
-                    let (i, j) = (k0 % nx + a, k0 / nx + b);
-                    if i >= 0 && j >= 0 && i < nx && j < nz && ((a * a + b * b) as f32) * M * M < r * r {
-                        let c = &mut g.ort[(j * nx + i) as usize];
-                        *c = c.max(match o.art { OrtArt::Grossstadt => 900.0, OrtArt::Weiler => 250.0, _ => 480.0 });
-                    }
-                }
-            }
-        }
-        Planer { g, f, w, salz }
-    }
-
-    /// what lies beyond the region: places on its rim that roads lead to
-    /// (each where the rim is lowest near by: a valley leads out, not a peak)
-    fn aussen(&self, je: f32, nr: i32) -> Vec<P> {
-        let mut v = Vec::new();
-        let w = |i: i32, q: i32| rand01(i, q + 10 * nr, self.salz ^ 0x2B1) - 0.5;
-        let (n, m) = (((X1 - X0) / je) as i32, ((Z1 - Z0) / je) as i32);
-        for i in 0..n {
-            for (q, z) in [(0, Z0 - RAND + 150.0), (1, Z1 + RAND - 150.0)] {
-                v.push(self.tief((X0 + (i as f32 + 0.5 + 0.6 * w(i, q)) * je, z), 0.4 * je));
-            }
-        }
-        for i in 0..m {
-            for (q, x) in [(2, X0 - RAND + 150.0), (3, X1 + RAND - 150.0)] {
-                v.push(self.tief((x, Z0 + (i as f32 + 0.5 + 0.6 * w(i, q)) * je), 0.4 * je));
-            }
-        }
-        // (nobody leaves over a wall or by boat)
-        v.retain(|p| self.f.spline(p.0, p.1) < 640.0 && self.g.quer[self.g.i(*p)] >= 0.0);
-        v
-    }
-
-    /// the lowest place on the rim within `r` of one on it (as low as near: 30 m for a kilometre)
-    fn tief(&self, p: P, r: f32) -> P {
-        let laengs = if p.1 < Z0 || p.1 > Z1 { (1.0, 0.0) } else { (0.0, 1.0) };
-        let mut best = (f32::MAX, p);
-        for i in -12..=12 {
-            let d = i as f32 / 12.0 * r;
-            let q = (p.0 + laengs.0 * d, p.1 + laengs.1 * d);
-            let w = self.f.spline(q.0, q.1) + 0.03 * d.abs() + if self.g.quer[self.g.i(q)] < 0.0 { 2000.0 } else { 0.0 };
-            if w < best.0 {
-                best = (w, q);
-            }
-        }
-        best.1
-    }
-
-    /// where a city's or a town's station lies: beside its middle, on the side the line comes by
-    fn bahnhof(&self, o: &Ort, von: P, nach: P) -> P {
-        let q = lot(o.x, o.z, von.0, von.1, nach.0, nach.1);
-        let m = (von.0 + (nach.0 - von.0) * q[1] - o.x, von.1 + (nach.1 - von.1) * q[1] - o.z);
-        let l = sqrt(m.0 * m.0 + m.1 * m.1).max(1.0);
-        let r = match o.art { OrtArt::Grossstadt => 0.42 * o.radius, _ => 0.62 * o.radius };
-        let mut best = (f32::MAX, (o.x, o.z));
-        for i in 0..16 {
-            let (s, c) = crate::noise::sin_cos(i as f32 * core::f32::consts::TAU / 16.0);
-            let p = (o.x + c * r, o.z + s * r);
-            let nass = if self.w.nass(p.0, p.1, 60.0) { 3.0 } else { 0.0 };
-            let wert = nass - (c * m.0 + s * m.1) / l + 14.0 * self.f.neigung(p.0, p.1, 120.0);
-            if wert < best.0 {
-                best = (wert, p);
-            }
-        }
-        best.1
-    }
-
-    /// the railway: between the loading yards, the cities, the towns (each has a barracks tanks come to by train), out over the rim
-    pub fn bahn(&mut self, orte: &[Ort]) {
-        let mut p: Vec<P> = orte.iter().filter(|o| o.art == OrtArt::Platz).map(ladehof).collect();
-        let hoefe = p.len();
-        let staedte: Vec<&Ort> = orte.iter().filter(|o| matches!(o.art, OrtArt::Grossstadt | OrtArt::Stadt)).collect();
-        p.extend(staedte.iter().map(|o| (o.x, o.z)));
-        let innen = p.len();
-        p.extend(self.aussen(24_000.0, 3));
-        // ---- the least net that joins them all, then what would be a long way round between cities
-        let kanten = nachbarn(&p, true, 48_000.0);
-        let mut gruppe: Vec<usize> = (0..p.len()).collect();
-        let mut bund = Bund { an: vec![Vec::new(); p.len()] };
-        let mut nimm: Vec<(usize, usize)> = Vec::new();
-        for &(a, b, d) in &kanten {
-            let (ga, gb) = (gruppe[a], gruppe[b]);
-            if a >= innen && b >= innen {
-                continue;
-            }
-            if ga != gb {
-                for g in gruppe.iter_mut().filter(|g| **g == gb) {
-                    *g = ga;
-                }
-            } else {
-                let gross = |i: usize| i < hoefe || i < innen && staedte[i - hoefe].art == OrtArt::Grossstadt;
-                if !(gross(a) && gross(b)) || bund.weit(a, b, 1.7 * d) {
-                    continue;
-                }
-            }
-            bund.dazu(a, b, d);
-            nimm.push((a, b));
-        }
-        // (the station's side: where the longest of its lines goes by)
-        let mut halte = p.clone();
-        for i in hoefe..innen {
-            let mut an: Vec<P> = nimm.iter().filter_map(|&(a, b)| if a == i { Some(p[b]) } else if b == i { Some(p[a]) } else { None }).collect();
-            an.sort_by(|a, b| weit(*b, p[i]).total_cmp(&weit(*a, p[i])));
-            let o = staedte[i - hoefe];
-            if let Some(&v) = an.first() {
-                halte[i] = self.bahnhof(o, v, *an.get(1).unwrap_or(&v));
-            }
-        }
-        // (a town's station wants a stretch of track along its edge, not the bend where two lines meet: they come to its two ends)
-        let mut enden: Vec<[P; 2]> = halte.iter().map(|&h| [h, h]).collect();
-        for (k, o) in staedte.iter().enumerate().filter(|(_, o)| o.art == OrtArt::Stadt) {
-            let q = halte[hoefe + k];
-            let l = weit(q, (o.x, o.z)).max(1.0);
-            let (tx, tz) = (-(q.1 - o.z) / l, (q.0 - o.x) / l);
-            let mut best = f32::MAX;
-            for w in [0.0f32, 0.35, -0.35, 0.7, -0.7] {
-                let (s, c) = crate::noise::sin_cos(w);
-                let t = (tx * c - tz * s, tx * s + tz * c);
-                let e = [-1.0f32, -0.5, 0.5, 1.0].map(|v| (q.0 + v * 290.0 * t.0, q.1 + v * 290.0 * t.1));
-                let wert = 0.4 * w.abs() + e.iter().map(|p| if self.w.nass(p.0, p.1, 30.0) { 1.0 } else { 0.0 } + 9.0 * self.f.neigung(p.0, p.1, 120.0)).sum::<f32>();
-                if wert < best {
-                    best = wert;
-                    enden[hoefe + k] = [e[0], e[3]];
-                }
-            }
-        }
-        for (a, b) in nimm {
-            let an = |i: usize, nach: P| if weit(enden[i][0], nach) <= weit(enden[i][1], nach) { enden[i][0] } else { enden[i][1] };
-            let (ha, hb) = (an(a, p[b]), an(b, p[a]));
-            let (ka, kb) = (self.g.i(ha), self.g.i(hb));
-            // (what would cost far too much is not built: a town in the mountains has no station then)
-            let w = self.g.suche(ka, Some(kb), Klasse::Bahn, 4.5 * weit(ha, hb) + 9_000.0);
-            self.g.merken(&w, Klasse::Bahn);
-            for i in [a, b] {
-                if !w.is_empty() && enden[i][0] != enden[i][1] {
-                    let w = self.g.suche(self.g.i(enden[i][0]), Some(self.g.i(enden[i][1])), Klasse::Bahn, 5000.0);
-                    self.g.merken(&w, Klasse::Bahn);
-                }
-            }
-        }
-        // (one can go by train from the one main barracks to the other, whatever it costs)
-        if hoefe == 2 {
-            let (ka, kb) = (self.g.i(halte[0]), self.g.i(halte[1]));
-            let w = self.g.suche(ka, Some(kb), Klasse::Bahn, f32::MAX);
-            self.g.merken(&w, Klasse::Bahn);
-        }
-        // (and to every town: where the shortest line was too dear, or hangs on nothing, one to wherever the net is nearest)
-        self.g.hauptnetz(self.g.i(halte[0]));
-        for i in hoefe..innen {
-            let k = self.g.i(enden[i][0]);
-            if self.g.haupt[k] {
-                continue;
-            }
-            let w = self.g.suche(k, None, Klasse::Bahn, 400_000.0);
-            if w.is_empty() {
-                continue;
-            }
-            self.g.merken(&w, Klasse::Bahn);
-            if enden[i][0] != enden[i][1] {
-                let w = self.g.suche(k, Some(self.g.i(enden[i][1])), Klasse::Bahn, 5000.0);
-                self.g.merken(&w, Klasse::Bahn);
-            }
-            self.g.hauptnetz(self.g.i(halte[0]));
-        }
-    }
-
-    /// the motorways, past the cities
-    pub fn autobahn(&mut self, orte: &[Ort]) {
-        let salz = self.salz;
-        let mut stadt: Vec<(f32, f32, f32)> = orte.iter().filter(|o| o.art == OrtArt::Grossstadt).map(|o| (o.x, o.z, o.radius)).collect();
-        stadt.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let rand = |i: i32| rand01(i, 5, salz ^ 0x2D1);
-        // (along the land: past every city that lies near its way, on the side nearer to it)
-        let (zw, zo) = (Z0 + 9000.0 + rand(1) * (Z1 - Z0 - 18_000.0), Z0 + 9000.0 + rand(2) * (Z1 - Z0 - 18_000.0));
-        let fern = |z: f32| if z.abs() < 6500.0 { if z < 0.0 { -6500.0 } else { 6500.0 } } else { z };
-        let ende = self.tief((X1 + RAND - 200.0, fern(zo)), 9000.0);
-        let anfang = self.tief((X0 - RAND + 200.0, fern(zw)), 9000.0);
-        // (from end to end; one city after the other comes in, the one that costs the shortest way round first, none for more than 9 km)
-        let mut zug: Vec<(P, f32)> = vec![(anfang, 0.0), (ende, 0.0)];
-        let mut offen: Vec<usize> = (0..stadt.len()).collect();
-        loop {
-            let mut best = (9000.0f32, 0, 0);
-            for (o, &i) in offen.iter().enumerate() {
-                let s = (stadt[i].0, stadt[i].1);
-                for k in 1..zug.len() {
-                    let mehr = weit(zug[k - 1].0, s) + weit(s, zug[k].0) - weit(zug[k - 1].0, zug[k].0);
-                    if mehr < best.0 {
-                        best = (mehr, o, k);
-                    }
-                }
-            }
-            if best.2 == 0 {
-                break;
-            }
-            let s = stadt[offen.remove(best.1)];
-            zug.insert(best.2, ((s.0, s.1), s.2 + 900.0));
-        }
-        let mut l: Vec<P> = vec![anfang];
-        for k in 1..zug.len() - 1 {
-            let (s, r) = zug[k];
-            let (v, n) = (l[l.len() - 1], zug[k + 1].0);
-            let q = lot(s.0, s.1, v.0, v.1, n.0, n.1);
-            let m = (v.0 + (n.0 - v.0) * q[1] - s.0, v.1 + (n.1 - v.1) * q[1] - s.1);
-            let d = sqrt(m.0 * m.0 + m.1 * m.1).max(1.0);
-            l.push((s.0 + m.0 / d * r, (s.1 + m.1 / d * r).clamp(Z0 + 800.0, Z1 - 800.0)));
-        }
-        l.push(ende);
-        self.g.vorbei(&l, Klasse::Autobahn);
-        // (across it: past one city in the west, past one in the east, or only one of them)
-        let quer = if rand(3) < 0.25 { 1 } else { 2 };
-        let mut genommen: Vec<f32> = Vec::new();
-        for k in 0..stadt.len() {
-            let i = (k * 2 + (rand(4) * stadt.len() as f32) as usize) % stadt.len();
-            let s = stadt[i];
-            if genommen.len() >= quer || genommen.iter().any(|x| (x - s.0).abs() < 24_000.0) || s.0 < 12_000.0 || s.0 > OST - 12_000.0 {
-                continue;
-            }
-            genommen.push(s.0);
-            let x = s.0 + if rand(10 + i as i32) < 0.5 { 1.0 } else { -1.0 } * (s.2 + 900.0);
-            let (a, b) = (rand(20 + i as i32) - 0.5, rand(30 + i as i32) - 0.5);
-            // (into the high mountains, out to sea it does not go: only the half that can)
-            let (n, u) = (self.tief((x + 9000.0 * a, Z0 - RAND + 200.0), 14_000.0), self.tief((x + 9000.0 * b, Z1 + RAND - 200.0), 14_000.0));
-            let geht = |p: P| self.f.spline(p.0, p.1) < 520.0 && self.g.quer[self.g.i(p)] >= 0.0;
-            let l: Vec<P> = [Some(n).filter(|p| geht(*p)), Some((x, s.1)), Some(u).filter(|p| geht(*p))].into_iter().flatten().collect();
-            if l.len() > 1 {
-                self.g.vorbei(&l, Klasse::Autobahn);
-            }
-        }
-    }
-
-    /// main roads, side roads, lanes
-    pub fn landstrassen(&mut self, orte: &[Ort]) {
-        (self.g.auto, self.g.schiene) = (self.g.neben(Klasse::Autobahn, 3), self.g.neben(Klasse::Bahn, 3));
-        let mitte = |o: &Ort| if o.art == OrtArt::Platz { tor(o) } else { (o.x, o.z) };
-        let mut p: Vec<P> = orte.iter().filter(|o| o.art <= OrtArt::Stadt).map(mitte).collect();
-        let innen = p.len();
-        p.extend(self.aussen(15_000.0, 1));
-        let mut haupt = Vec::new();
-        for (a, b, d) in nachbarn(&p, true, 34_000.0) {
-            // (over the rim leads one road, not every one that could)
-            if a >= innen || b >= innen && d > 22_000.0 {
-                continue;
-            }
-            let (ka, kb) = (self.g.i(p[a]), self.g.i(p[b]));
-            let w = self.g.suche(ka, Some(kb), Klasse::Haupt, if b >= innen { 8.0 * d + 10_000.0 } else { f32::MAX });
-            self.g.merken(&w, Klasse::Haupt);
-            haupt.push((p[a], p[b], d));
-        }
-        // ---- the villages: a net that nowhere makes long detours (a greedy spanner over the neighbours)
-        let mut p: Vec<P> = orte.iter().filter(|o| o.art <= OrtArt::Dorf).map(mitte).collect();
-        let innen = p.len();
-        p.extend(self.aussen(8_500.0, 2));
-        let mut bund = Bund { an: vec![Vec::new(); p.len()] };
-        let nr = |q: P| p.iter().position(|o| *o == q);
-        for (a, b, d) in haupt {
-            if let (Some(a), Some(b)) = (nr(a), nr(b)) {
-                bund.dazu(a, b, d);
-            }
-        }
-        for (a, b, d) in nachbarn(&p, true, 13_000.0) {
-            if a >= innen || bund.weit(a, b, 1.9 * d) {
-                continue;
-            }
-            let (ka, kb) = (self.g.i(p[a]), self.g.i(p[b]));
-            let w = self.g.suche(ka, Some(kb), Klasse::Neben, 12.0 * d + 12_000.0);
-            if w.is_empty() {
-                continue;
-            }
-            self.g.merken(&w, Klasse::Neben);
-            bund.dazu(a, b, d);
-        }
-        // (whom none of them reached: by the shortest way there is)
-        for o in orte.iter().filter(|o| o.art <= OrtArt::Dorf && o.art != OrtArt::Platz) {
-            self.zum_netz((o.x, o.z), Klasse::Neben, f32::MAX);
-        }
-        for o in orte.iter().filter(|o| o.art == OrtArt::Weiler) {
-            self.zum_netz((o.x, o.z), Klasse::Weg, 60_000.0);
-        }
-    }
-
-    /// the way the nearest road runs, if one is within `r`
-    pub fn richtung(&self, p: P, r: f32) -> Option<P> {
-        let g = &self.g;
-        let k0 = g.i(p) as i32;
-        let (a, b) = (k0 % g.nx, k0 / g.nx);
-        let n = (r / M) as i32;
-        let mut best: Option<(i32, usize, usize)> = None;
-        for j in (b - n).max(1)..=(b + n).min(g.nz - 2) {
-            for i in (a - n).max(1)..=(a + n).min(g.nx - 2) {
-                let k = (j * g.nx + i) as usize;
-                let d = (i - a) * (i - a) + (j - b) * (j - b);
-                if d > n * n || best.is_some_and(|q| q.0 <= d) {
-                    continue;
-                }
-                for klasse in [Klasse::Haupt, Klasse::Neben, Klasse::Bahn] {
-                    let m = g.kanten[klasse as usize][k];
-                    if m != 0 {
-                        best = Some((d, k, m.trailing_zeros() as usize));
-                        break;
-                    }
-                }
-            }
-        }
-        // (a few steps along it: the net's own eight ways are too coarse)
-        let (_, k, r) = best?;
-        let (dx, dz) = RICHTUNG[r];
-        let q = (k as i32 + dz * g.nx + dx) as usize;
-        let l = weit(g.stellen[k], g.stellen[q]).max(1.0);
-        Some(((g.stellen[q].0 - g.stellen[k].0) / l, (g.stellen[q].1 - g.stellen[k].1) / l))
-    }
-
-    /// the net's node next to a place: what stands there has the road at its door
-    pub fn rasten(&self, p: P) -> P {
-        self.g.stellen[self.g.i(p)]
-    }
-
-    /// from a place to the nearest road; false: there is no way
-    pub fn zum_netz(&mut self, p: P, klasse: Klasse, hoechstens: f32) -> bool {
-        let k = self.g.i(p);
-        if self.g.strasse_da(k) {
-            return true;
-        }
-        let w = self.g.suche(k, None, klasse, hoechstens);
-        self.g.merken(&w, klasse);
-        !w.is_empty()
-    }
-
-    pub fn verbinden(&mut self, a: P, b: P, klasse: Klasse, hoechstens: f32) -> bool {
-        let (ka, kb) = (self.g.i(a), self.g.i(b));
-        let w = self.g.suche(ka, Some(kb), klasse, hoechstens);
-        self.g.merken(&w, klasse);
-        !w.is_empty()
-    }
-
-    /// the chains, smooth, cut at the places, with their heights and bridges; every place learns where its ways come in
-    pub fn fertig(self, orte: &mut [Ort]) -> Netz {
-        let mut ketten = Vec::new();
-        ketten.extend(self.ketten(&[Klasse::Bahn]));
-        ketten.extend(self.ketten(&[Klasse::Autobahn]));
-        ketten.extend(self.ketten(&STRASSEN));
-        let mut roh = self.glaetten(ketten);
-        // ---- cut where the places begin
-        let mut out: Vec<(Klasse, Vec<P>, bool)> = Vec::new();
-        let ringe = Verzeichnis::neu(&orte.iter().map(|o| { let r = o.rand(); [o.x - r, o.z - r, o.x + r, o.z + r] }).collect::<Vec<_>>());
-        for o in orte.iter_mut() {
-            o.einfahrten.clear();
-            o.zufahrten.clear();
-            o.gleise.clear();
-        }
-        for (klasse, p) in roh.drain(..) {
-            match klasse {
-                Klasse::Autobahn => out.push((klasse, p, false)),
-                Klasse::Bahn => {
-                    // (it goes on through a town, which hears where)
-                    for o in orte.iter_mut().filter(|o| o.art != OrtArt::Platz) {
-                        let r = o.rand();
-                        let mut teil: Vec<P> = Vec::new();
-                        for q in &p {
-                            let (dx, dz) = (q.0 - o.x, q.1 - o.z);
-                            if dx * dx + dz * dz < r * r {
-                                teil.push((dx, dz));
-                            } else if teil.len() > 2 {
-                                o.gleise.push(core::mem::take(&mut teil));
-                            } else {
-                                teil.clear();
-                            }
-                        }
-                        if teil.len() > 2 {
-                            o.gleise.push(teil);
-                        }
-                    }
-                    out.push((klasse, p, false));
-                }
-                _ => schneiden(klasse, &p, orte, &ringe, &mut out),
-            }
-        }
-        // ---- each barracks' own road: from its gate to the way that goes by
-        for o in orte.iter_mut().filter(|o| o.art == OrtArt::Platz) {
-            let t = tor(o);
-            let mut best = (f32::MAX, t);
-            for (_, p, _) in out.iter().filter(|x| STRASSEN.contains(&x.0) && x.0 != Klasse::Waldweg) {
-                for q in p {
-                    let d = weit(*q, t) + if q.1 < t.1 { 400.0 } else { 0.0 };
-                    if d < best.0 {
-                        best = (d, *q);
-                    }
-                }
-            }
-            // (and through the wood in to where the area's own road ends)
-            let aus = (o.x + AUSFAHRT.0, o.z + AUSFAHRT.1);
-            let mut p = Vec::new();
-            if best.0 < 4000.0 && best.0 > 1.0 {
-                // (round the corner at the gate)
-                let d = weit(best.1, t);
-                let r = d.min(160.0);
-                let (a, b) = ((t.0 + (best.1.0 - t.0) * r / d, t.1 + (best.1.1 - t.1) * r / d), (t.0, t.1 - 160.0));
-                p.push(best.1);
-                p.extend((0..=12).map(|i| {
-                    let s = i as f32 / 12.0;
-                    let (u, v, w) = ((1.0 - s) * (1.0 - s), 2.0 * s * (1.0 - s), s * s);
-                    (u * a.0 + v * t.0 + w * b.0, u * a.1 + v * t.1 + w * b.1)
-                }));
-            } else {
-                p.push(t);
-            }
-            p.push(aus);
-            out.push((Klasse::Haupt, p, false));
-            o.einfahrten = vec![(t.0 - o.x, t.1 - 160.0 - o.z)];
-            o.zufahrten = vec![Klasse::Haupt];
-        }
-        let mut netz = Netz::default();
-        netz.hoehen(self.f, self.w, self.salz, out);
-        netz
-    }
-
-    /// the net's edges of these classes as chains: through a junction goes on what is of one class and nearly straight
-    fn ketten(&self, klassen: &[Klasse]) -> Vec<(Klasse, Vec<usize>)> {
-        let g = &self.g;
-        let n = g.h.len();
-        let kl = |k: usize, r: usize| klassen.iter().copied().find(|&c| g.kanten[c as usize][k] >> r & 1 == 1);
-        // (for each edge of a node the edge it goes on in: 8 none)
-        let mut paar = vec![[8u8; 8]; 0];
-        let mut nummer = vec![u32::MAX; n];
-        let mut knoten = Vec::new();
-        for k in 0..n {
-            let kanten: Vec<(usize, Klasse)> = (0..8).filter_map(|r| kl(k, r).map(|c| (r, c))).collect();
-            if kanten.is_empty() {
-                continue;
-            }
-            nummer[k] = paar.len() as u32;
-            knoten.push(k);
-            let mut m = [8u8; 8];
-            let mut wahl: Vec<(i32, usize, usize)> = Vec::new();
-            for (i, a) in kanten.iter().enumerate() {
-                for b in &kanten[i + 1..] {
-                    let w = (a.0 as i32 - b.0 as i32).rem_euclid(8);
-                    let w = w.min(8 - w);
-                    // (two alone go on however they turn; a railway only where a train can)
-                    if a.1 == b.1 && (w >= 3 || kanten.len() == 2) {
-                        wahl.push((8 * a.1 as i32 - w, a.0, b.0));
-                    }
-                }
-            }
-            wahl.sort_unstable();
-            for (_, a, b) in wahl {
-                if m[a] == 8 && m[b] == 8 {
-                    (m[a], m[b]) = (b as u8, a as u8);
-                }
-            }
-            paar.push(m);
-        }
-        let mut getan = vec![0u8; paar.len()];
-        let mut out = Vec::new();
-        for runde in 0..2 {
-            for (nr, &k) in knoten.iter().enumerate() {
-                for r in 0..8 {
-                    let Some(klasse) = kl(k, r) else { continue };
-                    // (first from the ends, then the rings nobody began)
-                    if getan[nr] >> r & 1 == 1 || runde == 0 && paar[nr][r] < 8 {
-                        continue;
-                    }
-                    let mut kette = vec![k];
-                    let (mut q, mut hin) = (k, r);
-                    loop {
-                        let (dx, dz) = RICHTUNG[hin];
-                        let v = (q as i32 + dz * g.nx + dx) as usize;
-                        let zurueck = (hin + 4) & 7;
-                        getan[nummer[q] as usize] |= 1 << hin;
-                        let nv = nummer[v] as usize;
-                        getan[nv] |= 1 << zurueck;
-                        kette.push(v);
-                        let weiter = paar[nv][zurueck] as usize;
-                        if weiter >= 8 || getan[nv] >> weiter & 1 == 1 {
-                            break;
-                        }
-                        (q, hin) = (v, weiter);
-                    }
-                    out.push((klasse, kette));
-                }
-            }
-        }
-        out
-    }
-
-    /// their points, smooth; what ends on another way ends on it still
-    fn glaetten(&self, ketten: Vec<(Klasse, Vec<usize>)>) -> Vec<(Klasse, Vec<P>)> {
-        let g = &self.g;
-        // (one table for railway, motorway and roads would mix their crossings: only roads end on roads, tracks on tracks)
-        let mut orte: Vec<alloc::collections::BTreeMap<usize, P>> = vec![Default::default(), Default::default(), Default::default()];
-        let lage = |k: Klasse| match k { Klasse::Bahn => 0, Klasse::Autobahn => 1, _ => 2 };
-        let mut v: Vec<(Klasse, Vec<usize>, Vec<P>)> = Vec::with_capacity(ketten.len());
-        for (klasse, kette) in ketten {
-            let mut p: Vec<P> = kette.iter().map(|&k| g.stellen[k]).collect();
-            let runden = match klasse { Klasse::Autobahn => 34, Klasse::Bahn => 46, Klasse::Haupt => 11, Klasse::Neben => 6, Klasse::Waldweg => 2, _ => 4 };
-            for _ in 0..runden {
-                let alt = p.clone();
-                for i in 1..p.len().saturating_sub(1) {
-                    p[i] = (0.5 * alt[i].0 + 0.25 * (alt[i - 1].0 + alt[i + 1].0), 0.5 * alt[i].1 + 0.25 * (alt[i - 1].1 + alt[i + 1].1));
-                }
-            }
-            for i in 1..p.len().saturating_sub(1) {
-                orte[lage(klasse)].entry(kette[i]).or_insert(p[i]);
-            }
-            v.push((klasse, kette, p));
-        }
-        v.into_iter().map(|(klasse, kette, mut p)| {
-            let n = p.len();
-            for hinten in [false, true] {
-                let k = if hinten { n - 1 } else { 0 };
-                if let Some(&q) = orte[lage(klasse)].get(&kette[k]) {
-                    let d = (q.0 - p[k].0, q.1 - p[k].1);
-                    let reicht = (n - 1).clamp(1, 6);
-                    for i in 0..reicht {
-                        let j = if hinten { n - 1 - i } else { i };
-                        let w = 1.0 - i as f32 / reicht as f32;
-                        p[j] = (p[j].0 + d.0 * w, p[j].1 + d.1 * w);
-                    }
-                }
-            }
-            for _ in 0..2 {
-                let mut q = Vec::with_capacity(2 * p.len());
-                q.push(p[0]);
-                for t in p.windows(2) {
-                    q.push((0.75 * t[0].0 + 0.25 * t[1].0, 0.75 * t[0].1 + 0.25 * t[1].1));
-                    q.push((0.25 * t[0].0 + 0.75 * t[1].0, 0.25 * t[0].1 + 0.75 * t[1].1));
-                }
-                q.push(p[p.len() - 1]);
-                p = q;
-            }
-            (klasse, p)
-        }).collect()
-    }
-}
-
-/// a road's pieces outside the places; where it meets one is an entry of it
-fn schneiden(klasse: Klasse, p: &[P], orte: &mut [Ort], ringe: &Verzeichnis, out: &mut Vec<(Klasse, Vec<P>, bool)>) {
-    let in_ort = |orte: &[Ort], p: P| ringe.an(p.0, p.1).iter().copied().find(|&n| { let o = &orte[n as usize]; let r = o.rand(); (o.x - p.0) * (o.x - p.0) + (o.z - p.1) * (o.z - p.1) < r * r });
-    let mut teil: Vec<P> = Vec::new();
-    for i in 0..p.len() {
-        let hier = in_ort(orte, p[i]);
-        if i > 0 {
-            let vor = in_ort(orte, p[i - 1]);
-            if hier != vor {
-                // (where the circle's edge is, by halving)
-                for (o, von, nach) in [(vor, p[i], p[i - 1]), (hier, p[i - 1], p[i])] {
-                    let Some(o) = o else { continue };
-                    let (mut a, mut b) = (von, nach);
-                    for _ in 0..12 {
-                        let m = ((a.0 + b.0) * 0.5, (a.1 + b.1) * 0.5);
-                        if in_ort(orte, m) == Some(o) { b = m } else { a = m }
-                    }
-                    let ort = &mut orte[o as usize];
-                    let e = (a.0 - ort.x, a.1 - ort.z);
-                    // (two that come in side by side are one)
-                    let eng = if ort.art == OrtArt::Grossstadt { 130.0 } else { 70.0 };
-                    let e = match ort.einfahrten.iter().position(|q| weit(*q, e) < eng) {
-                        Some(k) => {
-                            ort.zufahrten[k] = ort.zufahrten[k].min(klasse);
-                            ort.einfahrten[k]
-                        }
-                        None => {
-                            ort.einfahrten.push(e);
-                            ort.zufahrten.push(klasse);
-                            e
-                        }
-                    };
-                    teil.push((e.0 + ort.x, e.1 + ort.z));
-                    if Some(o) == hier {
-                        if teil.len() > 1 {
-                            out.push((klasse, core::mem::take(&mut teil), false));
-                        }
-                        teil.clear();
-                    }
-                }
-            }
-        }
-        if hier.is_none() {
-            teil.push(p[i]);
-        }
-    }
-    if teil.len() > 1 {
-        out.push((klasse, teil, false));
-    }
+/// while the ways get their heights: where which piece lies, how high each junction
+struct Lage {
+    raster: Raster,
+    y: Vec<f32>,
+    /// so high each junction lies at least (Netz::hoch_genug)
+    hoch: Vec<f32>,
 }
 
 /// what is there already, by squares
-struct Raster {
-    v: Vec<Vec<u32>>,
+pub(crate) struct Raster {
+    pub(crate) v: Vec<Vec<u32>>,
     nx: i32,
     nz: i32,
 }
@@ -1132,7 +174,7 @@ impl Raster {
         Raster { v: vec![Vec::new(); (nx * nz) as usize], nx, nz }
     }
 
-    fn zellen(&self, k: [f32; 4]) -> impl Iterator<Item = usize> + use<> {
+    pub(crate) fn zellen(&self, k: [f32; 4]) -> impl Iterator<Item = usize> + use<> {
         let i = |v: f32, o: f32, n: i32| floor_i((v - o + RAND) / RASTER).clamp(0, n - 1);
         let (a, b, c, d, nx) = (i(k[0], X0, self.nx), i(k[1], Z0, self.nz), i(k[2], X0, self.nx), i(k[3], Z0, self.nz), self.nx);
         (b..=d).flat_map(move |z| (a..=c).map(move |x| (z * nx + x) as usize))
@@ -1140,7 +182,7 @@ impl Raster {
 }
 
 /// where two lines cross: the shares of both ways
-fn kreuzt(a: P, b: P, c: P, d: P) -> Option<(f32, f32)> {
+pub(crate) fn kreuzt(a: P, b: P, c: P, d: P) -> Option<(f32, f32)> {
     let (r, s) = ((b.0 - a.0, b.1 - a.1), (d.0 - c.0, d.1 - c.1));
     let k = r.0 * s.1 - r.1 * s.0;
     if k.abs() < 1e-6 {
@@ -1153,31 +195,505 @@ fn kreuzt(a: P, b: P, c: P, d: P) -> Option<(f32, f32)> {
 
 impl Netz {
     /// the heights: along the ground, not steeper than the class allows, over water, over what is better, level with what they meet
-    fn hoehen(&mut self, f: &Feld, w: &Wasser, salz: u32, mut linien: Vec<(Klasse, Vec<P>, bool)>) {
+    pub(crate) fn hoehen(&mut self, f: &Feld, w: &Wasser, salz: u32, mut linien: Vec<Linie>, werk: &crate::Werk) {
         // (the railway first, it cannot give way; then the better before the lesser, the longer before the shorter)
         let rang = |k: Klasse| if k == Klasse::Bahn { 0 } else { 1 + k as u8 };
-        linien.sort_by(|a, b| rang(a.0).cmp(&rang(b.0)).then(b.1.len().cmp(&a.1.len())));
+        linien.sort_by(|a, b| rang(a.klasse).cmp(&rang(b.klasse)).then(b.p.len().cmp(&a.p.len())));
         // (one that ends on another of its kind comes after that one: the one that goes through has the height, the other comes up or down to it)
+        let mut i = 0;
+        while i < linien.len() {
+            ohne_schleifen(&mut linien[i]);
+            if let Some(l) = teilen(&mut linien[i], &mut self.knoten) {
+                linien.insert(i + 1, l);
+            }
+            i += 1;
+        }
         let linien = ordnen(linien);
-        let mut raster = Raster::neu();
+        // (the ground under all of them: the slow part, on many hands)
+        let mut punkte: Vec<Option<Dicht>> = werk.alle(linien.len(), &|i| Some(dicht(f, salz, &linien[i])));
+        let mut lage = Lage { raster: Raster::neu(), y: vec![f32::NAN; self.knoten as usize], hoch: Vec::new() };
         let mut rampen_da = false;
+        let mut gefordert = false;
         let mut i = 0;
         while i < linien.len() || !rampen_da {
             // (when the main roads lie, the motorways' slip roads)
-            if !rampen_da && (i >= linien.len() || rang(linien[i].0) > rang(Klasse::Haupt)) {
+            if !rampen_da && (i >= linien.len() || rang(linien[i].klasse) > rang(Klasse::Haupt)) {
                 rampen_da = true;
-                let neu = self.anschluesse(&raster);
-                for (p, y0, y1) in neu {
-                    self.legen(f, w, salz, &mut raster, Klasse::Neben, &p, Some((y0, y1)));
+                let (neu, hoehen) = self.anschluesse(w, &lage.raster);
+                lage.y.resize(self.knoten as usize, f32::NAN);
+                for (k, y) in hoehen {
+                    lage.y[k as usize] = y;
+                }
+                for l in &neu {
+                    self.legen(f, w, salz, &mut lage, l);
                 }
                 continue;
             }
-            let (klasse, p, _) = &linien[i];
-            self.legen(f, w, salz, &mut raster, *klasse, p, None);
+            // (when the motorways lie: how high the junctions right beside them have to be, so that the roads get over from there)
+            if !gefordert && rang(linien[i].klasse) > rang(Klasse::Autobahn) {
+                gefordert = true;
+                lage.hoch = self.hoch_genug(&linien[i..], &lage.raster);
+            }
+            if let Some(d) = punkte[i].take().filter(|_| !zu_steile_schiene(&linien, i, &lage.y)) {
+                self.legen_auf(f, w, salz, &mut lage, &linien[i], d, true);
+            }
             i += 1;
         }
-        self.korb = Verzeichnis::mit(100.0, &self.stuecke.iter().map(|t| kasten(t, 24.0)).collect::<Vec<_>>());
+        self.verzeichnen();
+        self.wo_platz_ist();
+        self.verzeichnen();
+        self.kreuzungen_ergaenzen();
+        self.sackgassen();
+        self.verzeichnen();
         self.luecken();
+        self.pfeiler_frei(&|_, _| false);
+    }
+
+    /// for each junction so near to where one of these roads crosses a motorway that it could not climb over it from the ground: how high it lies at least
+    fn hoch_genug(&self, linien: &[Linie], raster: &Raster) -> Vec<f32> {
+        let mut hoch = vec![f32::MIN; self.knoten as usize];
+        for l in linien.iter().filter(|l| l.klasse.strasse() && !l.rampe) {
+            let mut weg = 0.0f32;
+            let mut ueber: Vec<(f32, f32)> = Vec::new();
+            let mut s = vec![0.0f32];
+            for w in l.p.windows(2) {
+                let (a, b) = (w[0], w[1]);
+                let je = weit(a, b);
+                for z in raster.zellen([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]) {
+                    for &t in &raster.v[z] {
+                        let t = &self.stuecke[t as usize];
+                        if t.klasse == Klasse::Autobahn && !t.tunnel && !t.bruecke && let Some((q, u)) = kreuzt(a, b, t.a, t.b) {
+                            ueber.push((weg + q * je, t.y[0] + (t.y[1] - t.y[0]) * u + 6.4));
+                        }
+                    }
+                }
+                weg += je;
+                s.push(weg);
+            }
+            for &(i, k) in &l.knoten {
+                for &(q, y) in &ueber {
+                    let d = (s[i as usize] - q).abs();
+                    // (right at a road's end there is no bridge: legen)
+                    if d < 150.0 && d > 14.0 && q > 26.0 && weg - q > 26.0 {
+                        let h = &mut hoch[k as usize];
+                        *h = h.max(y - 0.8 * l.klasse.steil() * (d - 14.0));
+                    }
+                }
+            }
+        }
+        hoch
+    }
+
+    /// a side road that leads nowhere is a forest road: nobody builds more to a place where nothing is
+    fn sackgassen(&mut self) {
+        let mut arme: BTreeMap<u32, u32> = BTreeMap::new();
+        for s in &self.strassen {
+            for k in &s.knoten {
+                *arme.entry(k.1).or_default() += 1;
+            }
+        }
+        let orte: alloc::collections::BTreeSet<u32> = self.ein.iter().flatten().map(|e| e.1).collect();
+        let mut neu: Vec<Strasse> = Vec::new();
+        let mut fort: Vec<P> = Vec::new();
+        for s in self.strassen.iter_mut().filter(|s| matches!(s.klasse, Klasse::Neben | Klasse::Weg) && !s.rampe) {
+            for hinten in [false, true] {
+                let n = s.punkte.len();
+                let e = if hinten { n - 1 } else { 0 };
+                let lose = s.punkte[e].1.abs() < Z1 && s.knoten.iter().find(|k| k.0 as usize == e).is_none_or(|k| arme[&k.1] < 2 && !orte.contains(&k.1));
+                if !lose {
+                    continue;
+                }
+                // (back to where another road leaves it, or all of it)
+                let da = s.knoten.iter().filter(|k| k.0 as usize != e && (arme[&k.1] > 1 || orte.contains(&k.1))).map(|k| k.0 as usize);
+                let bis = if hinten { da.max() } else { da.min() };
+                let bis = bis.unwrap_or(if hinten { 0 } else { n - 1 });
+                let (a, b) = (e.min(bis), e.max(bis));
+                if b - a < 2 {
+                    continue;
+                }
+                let teil = |s: &Strasse, a: usize, b: usize| Strasse {
+                    punkte: s.punkte[a..=b].to_vec(),
+                    y: s.y[a..=b].to_vec(),
+                    bruecke: s.bruecke[a..=b].to_vec(),
+                    tunnel: s.tunnel[a..=b].to_vec(),
+                    knoten: s.knoten.iter().filter(|k| (a..=b).contains(&(k.0 as usize))).map(|k| (k.0 - a as u32, k.1)).collect(),
+                    ..s.clone()
+                };
+                // (with a bridge or a tunnel on it: nobody builds that to nowhere, it is not there at all)
+                let mit_bruecke = s.bruecke[a..=b].contains(&true) || s.tunnel[a..=b].contains(&true);
+                if mit_bruecke && b - a < n - 1 {
+                    fort.extend(&s.punkte[a..=b]);
+                }
+                let wald = Strasse { klasse: Klasse::Waldweg, halb: halb(Klasse::Waldweg, 1, false), ..teil(s, a, b) };
+                if a == 0 && b == n - 1 {
+                    if !mit_bruecke {
+                        *s = wald;
+                    }
+                    break;
+                }
+                if !mit_bruecke {
+                    neu.push(wald);
+                }
+                *s = if hinten { teil(s, 0, a) } else { teil(s, b, n - 1) };
+            }
+        }
+        self.strassen.extend(neu);
+        self.bruecken.retain(|b| !matches!(b.klasse, Klasse::Neben | Klasse::Weg) || !fort.contains(&b.linie[b.linie.len() / 2].0));
+        self.tunnel.retain(|t| !matches!(t.klasse, Klasse::Neben | Klasse::Weg) || !fort.contains(&t.linie[t.linie.len() / 2].0));
+    }
+
+    /// more ways: the roads out of the places between their last houses and the region's (Bestand::landwege)
+    pub(crate) fn anhaengen(&mut self, f: &Feld, w: &Wasser, salz: u32, linien: Vec<Linie>) {
+        let mut lage = Lage { raster: Raster::neu(), y: vec![f32::NAN; self.knoten as usize], hoch: Vec::new() };
+        for (nr, t) in self.stuecke.iter().enumerate() {
+            for z in lage.raster.zellen([t.a.0.min(t.b.0), t.a.1.min(t.b.1), t.a.0.max(t.b.0), t.a.1.max(t.b.1)]) {
+                lage.raster.v[z].push(nr as u32);
+            }
+        }
+        for s in &self.strassen {
+            for &(p, k) in &s.knoten {
+                lage.y[k as usize] = s.y[p as usize];
+            }
+        }
+        for l in &ordnen(linien) {
+            self.legen(f, w, salz, &mut lage, l);
+            // (a place's own lane: a deep cutting at the worst)
+            if let Some(s) = self.strassen.last_mut().filter(|s| matches!(s.klasse, Klasse::Weg | Klasse::Waldweg | Klasse::Feldweg)) {
+                s.tunnel.fill(false);
+            }
+        }
+        self.verzeichnen();
+        self.pfeiler_frei(&|_, _| false);
+    }
+
+    /// the pieces of all ways in turn (a slip road's junction may have made two of one), and where they lie
+    pub(crate) fn verzeichnen(&mut self) {
+        self.stuecke.clear();
+        for (nr, s) in self.strassen.iter().enumerate() {
+            let n = s.punkte.len();
+            for i in 1..n {
+                let u = |k: usize| k < n && s.tunnel[k];
+                self.stuecke.push(Stueck { a: s.punkte[i - 1], b: s.punkte[i], y: [s.y[i - 1], s.y[i]], klasse: s.klasse, halb: s.halb, bruecke: s.bruecke[i] && s.bruecke[i - 1], tunnel: u(i) && u(i - 1), strasse: nr as u32, mund: [i > 1 && u(i - 1) && u(i - 2), u(i) && u(i + 1)] });
+            }
+        }
+        self.korb = Verzeichnis::mit(100.0, &self.stuecke.iter().map(|t| kasten(t, damm_weit(t.klasse) + 2.0)).collect::<Vec<_>>());
+        // ---- where ways join on a bridge
+        for nr in 0..self.bruecken.len() {
+            let offen = self.offen(&self.bruecken[nr]);
+            if offen.iter().any(|o| !o.is_empty()) && matches!(self.bruecken[nr].art, Brueckenart::Fachwerk | Brueckenart::Stahlbogen) {
+                self.bruecken[nr].art = Brueckenart::Balken;
+            }
+            self.bruecken[nr].offen = offen;
+        }
+        // ---- which tunnels meet
+        let kaesten: Vec<[f32; 4]> = self.tunnel.iter().map(|t| { let k = crate::geo::kasten(&t.linie.iter().map(|p| p.0).collect::<Vec<_>>()); [k[0] - t.halb, k[1] - t.halb, k[2] + t.halb, k[3] + t.halb] }).collect();
+        for i in 0..self.tunnel.len() {
+            let t = &self.tunnel[i];
+            let v = (0..self.tunnel.len() as u32).filter(|&j| {
+                let (a, b, u) = (kaesten[i], kaesten[j as usize], &self.tunnel[j as usize]);
+                j as usize != i && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3] && t.linie.windows(2).any(|w| (0..4).any(|k| { let f = k as f32 / 4.0; u.drin((w[0].0 .0 + (w[1].0 .0 - w[0].0 .0) * f, w[0].0 .1 + (w[1].0 .1 - w[0].0 .1) * f), w[0].1 + (w[1].1 - w[0].1) * f + 1.0, -t.halb - 0.5) }))
+            }).collect();
+            self.tunnel[i].trifft = v;
+        }
+        for i in 0..self.tunnel.len() {
+            let t = &self.tunnel[i];
+            let offen = !t.trifft.is_empty() || t.linie.windows(2).any(|w| {
+                let l = weit(w[0].0, w[1].0).max(0.01);
+                let u = ((w[1].0 .0 - w[0].0 .0) / l, (w[1].0 .1 - w[0].0 .1) / l);
+                (0..4).any(|k| [-1.0f32, 1.0].iter().any(|z| {
+                    let (f, q) = (k as f32 / 4.0 * l, z * (t.halb + 0.6));
+                    self.ohne_wand(i, (w[0].0 .0 + u.0 * f - u.1 * q, w[0].0 .1 + u.1 * f + u.0 * q), w[0].1 + (w[1].1 - w[0].1) * f / l + 1.0)
+                }))
+            });
+            self.tunnel[i].offen = offen;
+        }
+    }
+
+    /// a place of a tunnel's wall (its number) at a height: does another one's hollow lie there, or another way?  Then the wall is not there
+    pub fn ohne_wand(&self, nr: usize, p: P, y: f32) -> bool {
+        let t = &self.tunnel[nr];
+        t.trifft.iter().any(|&k| self.tunnel[k as usize].drin(p, y, 0.0)) || self.korb.an(p.0, p.1).iter().any(|&n| {
+            let s = &self.stuecke[n as usize];
+            let l = lot(p.0, p.1, s.a.0, s.a.1, s.b.0, s.b.1);
+            let r = s.halb + 1.0;
+            let h = y - (s.y[0] + (s.y[1] - s.y[0]) * l[1]);
+            s.strasse != t.strasse && l[0] < r * r && h > -2.0 && h < 5.6
+        })
+    }
+
+    /// how far beside the bed of the nearest railway on the ground a place is (m; f32::MAX: none near)
+    pub(crate) fn neben_gleis(&self, x: f32, z: f32) -> f32 {
+        self.korb.an(x, z).iter().map(|&t| &self.stuecke[t as usize]).filter(|t| t.klasse == Klasse::Bahn && !t.bruecke && !t.tunnel).map(|t| sqrt_fast(lot(x, z, t.a.0, t.a.1, t.b.0, t.b.1)[0]) - t.halb).fold(f32::MAX, f32::min)
+    }
+
+    /// the tunnels' mouths
+    pub(crate) fn muender(&self) -> Vec<Mund> {
+        self.tunnel.iter().flat_map(|t| {
+            let n = t.linie.len();
+            [(t.anfang, t.linie[0].0, t.linie[1].0), (t.ende, t.linie[n - 1].0, t.linie[n - 2].0)].into_iter().filter(|m| m.0).map(|(_, m, drin)| {
+                let l = weit(m, drin).max(0.01);
+                Mund { ort: m, rein: ((drin.0 - m.0) / l, (drin.1 - m.1) / l), halb: t.halb, strasse: t.strasse }
+            })
+        }).collect()
+    }
+
+    /// where a road goes over another as high as that one is (between two points of the grid) both get a junction
+    fn kreuzungen_ergaenzen(&mut self) {
+        let mut neu: Vec<(usize, usize, P)> = Vec::new();
+        let gut = |s: &Strasse| s.klasse.strasse() && s.klasse != Klasse::Autobahn && !s.rampe;
+        for (nr, s) in self.strassen.iter().enumerate().filter(|s| gut(s.1)) {
+            for i in 1..s.punkte.len() {
+                let (a, b) = (s.punkte[i - 1], s.punkte[i]);
+                for t in self.korb.kasten([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]) {
+                    let t = &self.stuecke[t as usize];
+                    let o = &self.strassen[t.strasse as usize];
+                    if t.strasse as usize <= nr || t.tunnel || s.tunnel[i] || !gut(o) {
+                        continue;
+                    }
+                    let Some((q, u)) = kreuzt(a, b, t.a, t.b) else { continue };
+                    let p = (a.0 + (b.0 - a.0) * q, a.1 + (b.1 - a.1) * q);
+                    let (ya, yb) = (s.y[i - 1] + (s.y[i] - s.y[i - 1]) * q, t.y[0] + (t.y[1] - t.y[0]) * u);
+                    // (they meet there already: at a junction of both)
+                    let schon = s.knoten.iter().any(|k| weit(s.punkte[k.0 as usize], p) < 40.0 && o.knoten.iter().any(|x| x.1 == k.1));
+                    if (ya - yb).abs() < 1.2 && !schon {
+                        neu.push((nr, t.strasse as usize, p));
+                    }
+                }
+            }
+        }
+        for (a, b, p) in neu {
+            let vor = self.knoten;
+            let (ka, q, y) = self.knoten_auf(a, p);
+            let mitte = self.knoten;
+            let (kb, _, _) = self.knoten_auf(b, q);
+            // (one number for both: a new one gives way)
+            let (wo, alt, zu) = if kb >= mitte { (b, kb, ka) } else if ka >= vor { (a, ka, kb) } else { continue };
+            for k in self.strassen[wo].knoten.iter_mut().filter(|k| k.1 == alt) {
+                k.1 = zu;
+            }
+            // (at one height)
+            let s = &mut self.strassen[wo];
+            if let Some(k) = s.knoten.iter().find(|k| k.1 == zu).map(|k| k.0 as usize).filter(|_| wo == b) {
+                s.y[k] = y;
+            }
+        }
+    }
+
+    /// lanes, forest roads and tracks end where there is no room for them: before the cutting at a tunnel's mouth, where another way goes over them or under
+    /// them too low
+    pub(crate) fn wo_platz_ist(&mut self) {
+        let mut neu: Vec<Strasse> = Vec::new();
+        let mut fort: Vec<P> = Vec::new();
+        let muender = self.muender();
+        for nr in 0..self.strassen.len() {
+            let s = &self.strassen[nr];
+            if !matches!(s.klasse, Klasse::Waldweg | Klasse::Feldweg | Klasse::Weg) || muender.iter().any(|m| m.strasse as usize == nr) {
+                continue;
+            }
+            let zu: Vec<bool> = s.punkte.iter().zip(&s.y).enumerate().map(|(i, (p, y))| {
+                s.tunnel[i] || i > 0 && s.tunnel[i - 1] || i + 1 < s.punkte.len() && s.tunnel[i + 1] || muender.iter().any(|m| m.davor(*p, s.halb)) || self.korb.an(p.0, p.1).iter().any(|&t| {
+                    let t = &self.stuecke[t as usize];
+                    let l = lot(p.0, p.1, t.a.0, t.a.1, t.b.0, t.b.1);
+                    let r = t.halb + s.halb + 1.0;
+                    let h = (t.y[0] + (t.y[1] - t.y[0]) * l[1] - y).abs();
+                    // (nor does one leave another inside a mountain)
+                    t.strasse as usize != nr && l[0] < r * r && if t.tunnel { h < 8.4 } else { h > 1.2 && h < 4.2 }
+                })
+            }).collect();
+            if !zu.contains(&true) {
+                continue;
+            }
+            // (a bridge goes as a whole)
+            let mut zu = zu;
+            let n = zu.len();
+            for i in (1..n).chain((0..n - 1).rev()) {
+                let vor = if s.bruecke[i] { [i.wrapping_sub(1), i + 1] } else { continue };
+                zu[i] |= vor.iter().any(|&k| k < n && s.bruecke[k] && zu[k]);
+            }
+            // (nor does it cross a railway only to end right behind it: then it ends before)
+            let gleis: Vec<bool> = s.punkte.iter().map(|p| self.korb.an(p.0, p.1).iter().any(|&t| {
+                let t = &self.stuecke[t as usize];
+                let r = t.halb + s.halb + 9.0;
+                t.klasse == Klasse::Bahn && lot(p.0, p.1, t.a.0, t.a.1, t.b.0, t.b.1)[0] < r * r
+            })).collect();
+            let enden: Vec<(usize, bool)> = (1..n).filter(|&i| zu[i] != zu[i - 1]).map(|i| if zu[i] { (i - 1, false) } else { (i, true) }).collect();
+            for (ende, vor) in enden {
+                let (mut i, mut lang, mut bis) = (ende, 0.0, None);
+                while lang < 70.0 && !zu[i] {
+                    if gleis[i] {
+                        bis = Some(i);
+                    }
+                    let k = if vor { i + 1 } else { i.wrapping_sub(1) };
+                    if k >= n {
+                        break;
+                    }
+                    lang += weit(s.punkte[i], s.punkte[k]);
+                    i = k;
+                }
+                if let Some(b) = bis {
+                    for k in b.min(ende)..=b.max(ende) {
+                        zu[k] = true;
+                    }
+                }
+            }
+            // (its parts between: the first keeps the number)
+            let mut teile: Vec<Strasse> = Vec::new();
+            let mut a = 0;
+            while a < zu.len() {
+                let e = (a..zu.len()).find(|&i| zu[i]).unwrap_or(zu.len());
+                if e > a + 4 {
+                    teile.push(Strasse {
+                        punkte: s.punkte[a..e].to_vec(),
+                        y: s.y[a..e].to_vec(),
+                        bruecke: s.bruecke[a..e].to_vec(),
+                        tunnel: s.tunnel[a..e].to_vec(),
+                        knoten: s.knoten.iter().filter(|k| (a..e).contains(&(k.0 as usize))).map(|k| (k.0 - a as u32, k.1)).collect(),
+                        ..s.clone()
+                    });
+                } else {
+                    fort.extend(&s.punkte[a..e]);
+                }
+                a = (e..zu.len()).find(|&i| !zu[i]).unwrap_or(zu.len());
+            }
+            fort.extend((0..n).filter(|&i| zu[i]).map(|i| s.punkte[i]));
+            if teile.is_empty() {
+                self.strassen[nr].punkte.clear();
+                continue;
+            }
+            self.strassen[nr] = teile.remove(0);
+            neu.append(&mut teile);
+        }
+        self.strassen.append(&mut neu);
+        // (those of which nothing is left go; a tunnel says which road it is of)
+        let mut wohin = Vec::with_capacity(self.strassen.len());
+        let mut n = 0u32;
+        for s in &self.strassen {
+            wohin.push(n);
+            n += u32::from(!s.punkte.is_empty());
+        }
+        self.strassen.retain(|s| !s.punkte.is_empty());
+        for t in &mut self.tunnel {
+            t.strasse = wohin[t.strasse as usize];
+        }
+        self.bruecken.retain(|b| !matches!(b.klasse, Klasse::Waldweg | Klasse::Feldweg | Klasse::Weg) || !fort.contains(&b.linie[b.linie.len() / 2].0));
+    }
+
+    /// where another road lies beside a road's bridge as high as its deck (on its right, on its left)
+    fn offen(&self, b: &Bruecke) -> [Vec<[f32; 2]>; 2] {
+        let mut v: [Vec<[f32; 2]>; 2] = Default::default();
+        let m = b.linie[b.linie.len() / 2].0;
+        let eigen = self.korb.an(m.0, m.1).iter().map(|&t| &self.stuecke[t as usize]).find(|t| t.klasse == b.klasse && (t.a == m || t.b == m)).map(|t| t.strasse);
+        if !b.klasse.strasse() || eigen.is_none() {
+            return v;
+        }
+        let lang = b.lang();
+        let n = (lang / 0.5) as usize + 1;
+        for i in 0..=n {
+            let s = lang * i as f32 / n as f32;
+            let (p, y, hin) = b.an(s);
+            for (seite, z) in [(0, 1.0f32), (1, -1.0)] {
+                let q = z * (b.halb - 0.2);
+                let p = (p.0 - hin.1 * q, p.1 + hin.0 * q);
+                let da = self.korb.an(p.0, p.1).iter().any(|&t| {
+                    let t = &self.stuecke[t as usize];
+                    let l = lot(p.0, p.1, t.a.0, t.a.1, t.b.0, t.b.1);
+                    Some(t.strasse) != eigen && !t.tunnel && t.klasse.strasse() && l[0] < (t.halb + 0.3) * (t.halb + 0.3) && (t.y[0] + (t.y[1] - t.y[0]) * l[1] - y).abs() < 1.5
+                });
+                if da {
+                    match v[seite].last_mut() {
+                        Some(o) if s - o[1] < 2.0 => o[1] = s,
+                        _ => v[seite].push([s, s]),
+                    }
+                }
+            }
+        }
+        v
+    }
+
+    /// a deck whose last point lies on another road ends at that one's edge
+    fn ab_rand(&self, raster: &Raster, deck: &mut Vec<(P, f32)>) {
+        let Some(&(q, y)) = deck.last() else { return };
+        let auf = raster.zellen([q.0, q.1, q.0, q.1]).flat_map(|z| &raster.v[z]).map(|&t| &self.stuecke[t as usize]).find(|t| {
+            let l = lot(q.0, q.1, t.a.0, t.a.1, t.b.0, t.b.1);
+            t.klasse.strasse() && !t.tunnel && l[0] < 1.0 && (t.y[0] + (t.y[1] - t.y[0]) * l[1] - y).abs() < 0.6
+        });
+        let Some(t) = auf else { return };
+        let l = weit(t.a, t.b).max(0.01);
+        let u = ((t.b.0 - t.a.0) / l, (t.b.1 - t.a.1) / l);
+        let quer = |p: P| ((p.0 - t.a.0) * u.1 - (p.1 - t.a.1) * u.0).abs();
+        let r = t.halb + 0.6;
+        // (never more than a few of its points: beside the other for longer it stays as it is)
+        let Some(i) = (1..deck.len().min(4)).find(|i| quer(deck[deck.len() - 1 - i].0) > r) else { return };
+        let (innen, aussen) = (deck[deck.len() - i], deck[deck.len() - 1 - i]);
+        let (a, b) = (quer(innen.0), quer(aussen.0));
+        let k = ((r - a) / (b - a).max(0.01)).clamp(0.0, 1.0);
+        deck.truncate(deck.len() - i);
+        deck.push(((innen.0 .0 + (aussen.0 .0 - innen.0 .0) * k, innen.0 .1 + (aussen.0 .1 - innen.0 .1) * k), innen.1 + (aussen.1 - innen.1) * k));
+    }
+
+    /// a junction on a way that lies already: its number, where, how high
+    pub(crate) fn knoten_auf(&mut self, strasse: usize, p: P) -> (u32, P, f32) {
+        let nr = self.knoten;
+        let s = &mut self.strassen[strasse];
+        let mut l = Linie { p: core::mem::take(&mut s.punkte), knoten: core::mem::take(&mut s.knoten), ..Linie::default() };
+        let (alt, mut zahl) = (l.p.len(), nr);
+        let (k, q) = crate::trassen::knoten_auf(&mut l, p, &mut zahl);
+        self.knoten = zahl;
+        s.punkte = l.p;
+        s.knoten = l.knoten;
+        let i = s.punkte.iter().position(|x| *x == q).unwrap_or(0);
+        if s.punkte.len() > alt {
+            // (its height, what it is there: between its neighbours)
+            let t = weit(s.punkte[i - 1], q) / weit(s.punkte[i - 1], s.punkte[i + 1]).max(0.01);
+            let y = s.y[i - 1] + (s.y[i] - s.y[i - 1]) * t;
+            s.y.insert(i, y);
+            let (b, u) = (s.bruecke[i - 1] && s.bruecke[i], s.tunnel[i - 1] && s.tunnel[i]);
+            s.bruecke.insert(i, b);
+            s.tunnel.insert(i, u);
+        }
+        (k, q, s.y[i])
+    }
+
+    /// no pier stands on a way below its bridge: beside it, or between a motorway's two halves (`auch`: what else is in the way of one at a place under
+    /// a deck so high)
+    pub(crate) fn pfeiler_frei(&mut self, auch: &dyn Fn(P, f32) -> bool) {
+        let mut neu: Vec<(usize, Vec<f32>)> = Vec::new();
+        for (nr, b) in self.bruecken.iter().enumerate().filter(|b| b.1.luecke.is_none() && !b.1.pfeiler.is_empty()) {
+            let frei = |s: f32| {
+                let (p, y, hin) = b.an(s);
+                [-1.0f32, -0.5, 0.0, 0.5, 1.0].iter().all(|q| {
+                    let q = q * (0.72 * b.halb + 0.3);
+                    let p = (p.0 - hin.1 * q, p.1 + hin.0 * q);
+                    !auch(p, y) && self.korb.an(p.0, p.1).iter().all(|&t| {
+                        let t = &self.stuecke[t as usize];
+                        let l = lot(p.0, p.1, t.a.0, t.a.1, t.b.0, t.b.1);
+                        let d = sqrt_fast(l[0]);
+                        let h = y - (t.y[0] + (t.y[1] - t.y[0]) * l[1]);
+                        t.tunnel || h < 2.5 || d > t.halb + 0.5 + b.fuss(h) || t.klasse == Klasse::Autobahn && d < 0.7
+                    })
+                })
+            };
+            if b.pfeiler.iter().all(|&s| frei(s)) {
+                continue;
+            }
+            let lang = b.lang();
+            let feld = lang / (b.pfeiler.len() + 1) as f32;
+            let mut v: Vec<f32> = b.pfeiler.iter().copied().filter(|&s| frei(s)).collect();
+            // (new ones where a span has become too long, near its middle)
+            for _ in 0..24 {
+                let mut x = vec![0.0];
+                x.extend(&v);
+                x.push(lang);
+                let platz = |w: &[f32]| { let (a, b) = (w[0], w[1]); let m = 0.5 * (a + b); (0..(0.5 * (b - a) - 5.0).max(0.0) as i32).flat_map(|d| [m + d as f32, m - d as f32]).find(|&s| frei(s)) };
+                let Some(s) = x.windows(2).filter(|w| w[1] - w[0] > 1.45 * feld).find_map(platz) else { break };
+                v.push(s);
+                v.sort_unstable_by(f32::total_cmp);
+            }
+            neu.push((nr, v));
+        }
+        for (nr, v) in neu {
+            self.bruecken[nr].pfeiler = v;
+        }
     }
 
     /// no bridge is blown up where another way lies on it (two that meet on it, or right before it): that one would still carry over the gap
@@ -1195,7 +711,7 @@ impl Netz {
                 if weg + l > von && weg < bis && self.korb.an(m.0, m.1).iter().any(|&t| {
                     let t = &self.stuecke[t as usize];
                     let q = lot(m.0, m.1, t.a.0, t.a.1, t.b.0, t.b.1);
-                    let r = t.klasse.halb() + b.halb;
+                    let r = t.halb + b.halb;
                     t.strasse != eigen && !t.tunnel && q[0] < r * r && (t.y[0] + (t.y[1] - t.y[0]) * q[1] - y).abs() < 3.0
                 }) {
                     heil.push(nr);
@@ -1209,20 +725,16 @@ impl Netz {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn legen(&mut self, f: &Feld, w: &Wasser, salz: u32, raster: &mut Raster, klasse: Klasse, roh: &[P], rampe: Option<(f32, f32)>) {
-        // ---- points no farther than 10 m from each other
-        let mut p: Vec<P> = vec![roh[0]];
-        for t in roh.windows(2) {
-            let l = weit(t[0], t[1]);
-            let n = (l / 10.0) as usize + 1;
-            if l > 0.05 {
-                for i in 1..=n {
-                    let s = i as f32 / n as f32;
-                    p.push((t[0].0 + (t[1].0 - t[0].0) * s, t[0].1 + (t[1].1 - t[0].1) * s));
-                }
-            }
-        }
+    /// (a place's own road out: it never goes through a tunnel)
+    fn legen(&mut self, f: &Feld, w: &Wasser, salz: u32, lage: &mut Lage, linie: &Linie) {
+        self.legen_auf(f, w, salz, lage, linie, dicht(f, salz, linie), false);
+    }
+
+    fn legen_auf(&mut self, f: &Feld, w: &Wasser, salz: u32, lage: &mut Lage, linie: &Linie, (p, wurde, grund): Dicht, bohren: bool) {
+        let (klasse, rampe) = (linie.klasse, linie.rampe);
+        let halb_eigen = linie.halb();
+        let knoten: Vec<(u32, u32)> = linie.knoten.iter().map(|k| (wurde[k.0 as usize], k.1)).collect();
+        let raster = &mut lage.raster;
         let n = p.len();
         if n < 2 {
             return;
@@ -1232,7 +744,6 @@ impl Netz {
             weg[i] = weg[i - 1] + weit(p[i], p[i - 1]);
         }
         let steil = klasse.steil();
-        let grund: Vec<f32> = p.iter().map(|&q| { let g = f.spline(q.0, q.1); g + crate::form::fein(q.0, q.1, g, salz) }).collect();
         let mut y: Vec<f32> = grund.iter().map(|g| g + if klasse == Klasse::Waldweg { 0.08 } else { 0.25 }).collect();
         // ---- even: the mean over a stretch that is long where the class is
         let lang = match klasse { Klasse::Bahn => 26, Klasse::Autobahn => 20, Klasse::Haupt => 7, Klasse::Neben => 4, _ => 2 };
@@ -1249,19 +760,43 @@ impl Netz {
         // ---- not too steep: half way between the lowest line over all of it and the highest one under it (as much is cut as is filled;
         // where it stays far below the ground a tunnel comes of it, far above it a viaduct)
         // (a forest road on stilts is nonsense: rather steeper then)
-        let (mut s, hoechstens) = match klasse { Klasse::Bahn => (1.15, 100.0), Klasse::Autobahn => (1.15, 110.0), Klasse::Haupt => (1.3, 45.0), Klasse::Neben => (1.4, 14.0), Klasse::Waldweg => (1.9, 4.0), _ => (1.5, 6.0) };
+        let (mut s, hoechstens) = match klasse { Klasse::Bahn => (1.15f32, 100.0f32), Klasse::Autobahn => (1.15, 30.0), Klasse::Haupt => (1.3, 18.0), Klasse::Neben => (1.4, 7.0), Klasse::Waldweg => (1.9, 4.0), _ => (1.5, 6.0) };
         // (a railway rather cuts than stands on pillars)
-        let hebung = if klasse == Klasse::Bahn { 0.38 } else { 0.5 };
+        let hebung = match klasse { Klasse::Bahn => 0.38, Klasse::Waldweg => 0.36, _ => 0.5 };
+        // (three in a hundred and no more for a train)
+        // (a forest road where the mountain is too steep for it: rather a cutting than steeper than a lorry climbs)
+        let am_steilsten = if klasse == Klasse::Bahn { BAHN_STEIL / steil } else if klasse >= Klasse::Weg { 0.235 / steil } else { f32::MAX };
+        s = s.min(am_steilsten);
         let roh = y.clone();
         for _ in 0..6 {
             let (oben, unten) = (kegel(&roh, &weg, s * steil, true), kegel(&roh, &weg, s * steil, false));
             for i in 0..n {
                 y[i] = unten[i] + hebung * (oben[i] - unten[i]);
             }
-            if (0..n).all(|i| y[i] - grund[i] < hoechstens) {
+            // (steeper still where a forest road would else stand on a viaduct)
+            let hoch = (0..n).map(|i| y[i] - grund[i]).fold(0.0f32, f32::max);
+            let doch = klasse == Klasse::Waldweg && hoch > 9.0;
+            if s >= am_steilsten && !doch || hoch < hoechstens {
                 break;
             }
-            s *= 1.3;
+            s = if doch { 1.3 * s } else { (1.3 * s).min(am_steilsten) };
+        }
+        // (the great ones: the line that costs least to build, all of it in view.  What it must keep to it hears in a second go)
+        // (beyond the region's edge nobody bores one)
+        let mut drinnen: Vec<bool> = p.iter().map(|p| bohren && p.1.abs() < Z1 - 60.0).collect();
+        // (nor do roads meet inside a mountain)
+        if klasse.strasse() && klasse != Klasse::Autobahn {
+            for &(i, _) in &knoten {
+                for j in (0..n).filter(|&j| (weg[j] - weg[i as usize]).abs() < 42.0) {
+                    drinnen[j] = false;
+                }
+            }
+        }
+        let gross = matches!(klasse, Klasse::Bahn | Klasse::Autobahn | Klasse::Haupt | Klasse::Neben) && !rampe && n > 24;
+        let schon: Vec<(usize, f32)> = knoten.iter().filter(|k| !lage.y[k.1 as usize].is_nan()).map(|k| (k.0 as usize, lage.y[k.1 as usize])).collect();
+        if gross {
+            s = match klasse { Klasse::Bahn => am_steilsten, Klasse::Autobahn => 1.3, Klasse::Haupt => 1.8, _ => 1.85 };
+            y = crate::gradiente::gradiente(&weg, &grund, s * steil, crate::gradiente::kosten(klasse), &schon, &[], &drinnen);
         }
         let s = s;
         // ---- what it crosses: water, better ways
@@ -1270,9 +805,8 @@ impl Netz {
         let mut fest: Vec<(usize, f32)> = Vec::new();
         let mut schranken: Vec<(usize, Uebergang)> = Vec::new();
         let mut hoch_ueber: Vec<usize> = Vec::new();
-        if let Some((a, b)) = rampe {
-            fest.extend([(0, a), (n - 1, b)]);
-        }
+        // (where it goes under a viaduct: which point, how high that one is, how far to both sides)
+        let mut unter: Vec<(usize, f32, f32)> = Vec::new();
         for i in 0..n {
             if let Some([d, ys, halb]) = w.fluss(p[i].0, p[i].1) {
                 // (deep under a stream is a tunnel)
@@ -1301,26 +835,30 @@ impl Netz {
                     let ys = s.y[0] + (s.y[1] - s.y[0]) * u;
                     // (over a tunnel lies the mountain; and it goes through one itself, far below)
                     let k = if q < 0.5 { i - 1 } else { i };
-                    if s.tunnel && grund[k] > ys + 7.5 && y[k] > ys + 7.5 || y[k] < ys - 9.0 && grund[k] > y[k] + 9.0 {
+                    if s.tunnel && grund[k] > ys + 7.5 && y[k] > ys + UEBER_TUNNEL || y[k] < ys - 9.0 && grund[k] > y[k] + 9.0 {
                         continue;
                     }
                     // (under a viaduct)
                     if s.bruecke && y[k] < ys - 6.0 && grund[k] < ys - 6.0 {
+                        unter.push((k, ys, s.halb + 9.0));
                         continue;
                     }
-                    let ende = rampe.is_some() || weg[i] < 26.0 || weg[n - 1] - weg[i] < 26.0;
+                    let ende = rampe || weg[i] < 26.0 || weg[n - 1] - weg[i] < 26.0;
                     let hoch = match s.klasse {
                         Klasse::Autobahn if !ende => Some(6.4),
                         // (right before a town there is no room for ramps: a level crossing)
+                        // (a slip road: it runs beside a motorway the way goes over anyhow)
+                        _ if s.klasse != Klasse::Bahn && !ende && klasse != Klasse::Bahn && self.strassen[s.strasse as usize].rampe => Some(6.0),
                         Klasse::Bahn if klasse <= Klasse::Haupt && !ende && (klasse == Klasse::Bahn || weg[i].min(weg[n - 1] - weg[i]) > 190.0) => Some(7.2),
                         _ => None,
                     };
-                    if let Some(h) = hoch {
+                    // (through the mountain itself: over the other's roof)
+                    if let Some(h) = hoch.map(|h: f32| if s.tunnel { h.max(UEBER_TUNNEL) } else { h }) {
                         hoch_ueber.push(k);
                         // (how far the deck goes: the other's width, more where they cross at a sharp angle)
                         let (r, v) = ((b.0 - a.0, b.1 - a.1), (s.b.0 - s.a.0, s.b.1 - s.a.1));
                         let sinus = ((r.0 * v.1 - r.1 * v.0).abs() / (weit(a, b) * weit(s.a, s.b)).max(0.01)).max(0.3);
-                        let halb = (s.klasse.halb() + 5.0) / sinus;
+                        let halb = (s.halb + 5.0) / sinus;
                         for j in 0..n {
                             if (weg[j] - weg[k]).abs() < halb {
                                 ueber[j] |= 2;
@@ -1330,7 +868,7 @@ impl Netz {
                     } else {
                         if s.klasse == Klasse::Bahn && klasse != Klasse::Bahn {
                             let l = weit(a, b).max(0.01);
-                            schranken.push((k, Uebergang { ort: (a.0 + (b.0 - a.0) * q, a.1 + (b.1 - a.1) * q), hin: ((b.0 - a.0) / l, (b.1 - a.1) / l), y: ys, halb: klasse.halb() }));
+                            schranken.push((k, Uebergang { ort: (a.0 + (b.0 - a.0) * q, a.1 + (b.1 - a.1) * q), hin: ((b.0 - a.0) / l, (b.1 - a.1) / l), y: ys, halb: halb_eigen }));
                         } else {
                             fest.push((k, ys));
                         }
@@ -1341,7 +879,9 @@ impl Netz {
         // (a crossing just before a motorway's bridge: the road is up already, it goes over the railway too)
         let mut eben: Vec<(usize, Uebergang)> = Vec::new();
         for (k, u) in schranken {
-            if hoch_ueber.iter().any(|&h| (weg[h] - weg[k]).abs() < 230.0) {
+            // (not where it must be down at a junction right behind the rails: up there it could not come)
+            let unten = knoten.iter().any(|q| !lage.y[q.1 as usize].is_nan() && lage.y[q.1 as usize] < u.y + 4.0 && (weg[q.0 as usize] - weg[k]).abs() < 7.6 / (1.3 * s * steil));
+            if !unten && hoch_ueber.iter().any(|&h| (weg[h] - weg[k]).abs() < 230.0) {
                 for j in 0..n {
                     if (weg[j] - weg[k]).abs() < 9.0 {
                         ueber[j] |= 2;
@@ -1355,7 +895,7 @@ impl Netz {
             }
         }
         // (its ends on another way lie at that one's height)
-        if rampe.is_none() {
+        if !rampe {
             for k in [0, n - 1] {
                 let q = p[k];
                 if [0.0, OST].iter().any(|ox| weit(q, (ox + AUSFAHRT.0, AUSFAHRT.1)) < 0.5) {
@@ -1376,22 +916,85 @@ impl Netz {
                     fest.push((k, best.1));
                 } else if klasse != Klasse::Bahn && klasse != Klasse::Autobahn {
                     // (where a place's street takes over, on the ground; first in the list: what it crosses matters more)
-                    fest.insert(0, (k, y[k].clamp(grund[k] - 0.4, grund[k] + 0.6)));
+                    let mut h = y[k].clamp(grund[k] - 0.4, grund[k] + 0.6);
+                    // (right beside a railway on its bank: so high that the street, which goes on over the rails there, can climb to them)
+                    let gleis = raster.zellen([q.0 - 45.0, q.1 - 45.0, q.0 + 45.0, q.1 + 45.0]).flat_map(|z| &raster.v[z]).map(|&t| &self.stuecke[t as usize]).filter(|t| t.klasse == Klasse::Bahn && !t.tunnel && !t.bruecke).map(|t| {
+                        let l = lot(q.0, q.1, t.a.0, t.a.1, t.b.0, t.b.1);
+                        (sqrt_fast(l[0]), t.y[0] + (t.y[1] - t.y[0]) * l[1])
+                    }).min_by(|a, b| a.0.total_cmp(&b.0));
+                    if let Some((d, g)) = gleis.filter(|g| g.0 < 45.0 && (g.1 - h).abs() < 7.0) {
+                        h = h.clamp(g - 0.08 * (d - 4.0).max(0.0), g + 0.08 * (d - 4.0).max(0.0));
+                    }
+                    fest.insert(0, (k, h));
                 }
             }
         }
-        // (up to where it must be at least, and down again on both sides)
-        let mut m = vec![f32::MIN; n];
-        for &(i, h) in &mindest {
-            m[i] = m[i].max(h);
+        // (at a junction exactly as high as what lies there already)
+        for &(i, k) in &knoten {
+            let y = lage.y[k as usize];
+            if !y.is_nan() {
+                fest.push((i as usize, y));
+            }
         }
-        for (v, h) in y.iter_mut().zip(kegel(&m, &weg, 0.75 * s * steil, true)) {
-            *v = v.max(h);
+        fest.extend(linie.fest.iter().map(|x| (wurde[x.0 as usize] as usize, x.1)));
+        for &(i, k) in &knoten {
+            if let Some(&h) = lage.hoch.get(k as usize).filter(|h| **h > f32::MIN && lage.y[k as usize].is_nan()) {
+                mindest.push((i as usize, h));
+            }
+        }
+        // (up to where it must be at least, and down again on both sides; if that lifts it into a viaduct it was to pass under, over that one too)
+        loop {
+            if gross {
+                y = crate::gradiente::gradiente(&weg, &grund, s * steil, crate::gradiente::kosten(klasse), &fest, &mindest, &drinnen);
+            }
+            let mut m = vec![f32::MIN; n];
+            for &(i, h) in &mindest {
+                m[i] = m[i].max(h);
+            }
+            let auf = kegel(&m, &weg, if gross { s } else { 0.75 * s } * steil, true);
+            let Some(q) = unter.iter().position(|&(k, ys, _)| y[k].max(auf[k]) > ys - 5.4) else {
+                for (v, h) in y.iter_mut().zip(auf) {
+                    *v = v.max(h);
+                }
+                break;
+            };
+            let (k, ys, halb) = unter.swap_remove(q);
+            hoch_ueber.push(k);
+            for j in 0..n {
+                if (weg[j] - weg[k]).abs() < halb {
+                    ueber[j] |= 2;
+                    mindest.push((j, ys + 6.4));
+                }
+            }
+        }
+        // (a line leaves another at a narrow angle: as long as it lies beside it, it lies as high)
+        if klasse == Klasse::Bahn {
+            let mut neben: Vec<(usize, f32)> = Vec::new();
+            for &(i, k) in knoten.iter().filter(|k| !lage.y[k.1 as usize].is_nan()) {
+                for j in (0..n).filter(|&j| j != i as usize && (weg[j] - weg[i as usize]).abs() < 320.0 && !mindest.iter().any(|m| m.0 == j)) {
+                    let q = p[j];
+                    let da = raster.zellen([q.0 - 14.0, q.1 - 14.0, q.0 + 14.0, q.1 + 14.0]).flat_map(|z| &raster.v[z]).map(|&t| &self.stuecke[t as usize]).filter(|t| t.klasse == Klasse::Bahn).map(|t| {
+                        let l = lot(q.0, q.1, t.a.0, t.a.1, t.b.0, t.b.1);
+                        (l[0], t.y[0] + (t.y[1] - t.y[0]) * l[1])
+                    }).min_by(|a, b| a.0.total_cmp(&b.0));
+                    if let Some((_, h)) = da.filter(|d| d.0 < 14.0 * 14.0 && (d.1 - lage.y[k as usize]).abs() < 14.0) {
+                        neben.push((j, h));
+                    }
+                }
+            }
+            let wo = fest.len() - knoten.iter().filter(|k| !lage.y[k.1 as usize].is_nan()).count().min(fest.len());
+            fest.splice(wo..wo, neben);
+        }
+        // (level over the rails before all else: they cannot give way)
+        if klasse != Klasse::Bahn {
+            fest.extend(eben.iter().map(|e| (e.0, e.1.y)));
         }
         // (two that no road can both reach: the later one gives way)
         let mut gilt: Vec<(usize, f32)> = Vec::new();
         for &(i, m) in fest.iter().rev() {
-            if gilt.iter().all(|&(k, h)| (h - m).abs() < 0.05 + 1.35 * s * steil * (weg[k] - weg[i]).abs()) {
+            // (a train climbs three in a hundred and not a bit more)
+            let (luft, mal) = if klasse == Klasse::Bahn { (0.002, 0.97 * s) } else { (0.05, if gross { s } else { 1.35 * s }) };
+            if gilt.iter().all(|&(k, h)| (h - m).abs() < luft + mal * steil * (weg[k] - weg[i]).abs()) {
                 gilt.push((i, m));
             }
         }
@@ -1401,7 +1004,7 @@ impl Netz {
             for &(i, m) in &gilt {
                 (u[i], o[i]) = (m, m);
             }
-            for (k, neigung) in [0.9 * s, 1.1 * s, 1.4 * s].into_iter().enumerate() {
+            for (k, neigung) in if gross { [s; 3] } else { [0.9 * s, 1.1 * s, 1.4 * s] }.into_iter().enumerate() {
                 let (u, o) = (kegel(&u, &weg, neigung * steil, true), kegel(&o, &weg, neigung * steil, false));
                 for i in 0..n {
                     y[i] = y[i].min(o[i]).max(u[i]);
@@ -1411,6 +1014,38 @@ impl Netz {
                     for i in 1..n - 1 {
                         y[i] = 0.5 * alt[i] + 0.25 * (alt[i - 1] + alt[i + 1]);
                     }
+                }
+                if gross && k < 2 {
+                    let (o, u) = (kegel(&y, &weg, s * steil, true), kegel(&y, &weg, s * steil, false));
+                    y = o.iter().zip(u).map(|(a, b)| 0.5 * (a + b)).collect();
+                }
+            }
+        }
+        // (at a junction exactly as high, whatever its own ground says)
+        for &(i, k) in &knoten {
+            let d = lage.y[k as usize] - y[i as usize];
+            if !d.is_nan() && d.abs() > 0.02 && klasse != Klasse::Bahn {
+                // (as far as to the rails it crosses, no farther)
+                let gleis = eben.iter().map(|e| (weg[e.0] - weg[i as usize]).abs()).fold(f32::MAX, f32::min);
+                let weit = (d.abs() / 0.09).max(30.0).min((gleis - 13.0).max(7.0));
+                for j in 0..n {
+                    let q = (weg[j] - weg[i as usize]).abs();
+                    if q < weit {
+                        y[j] += d * (1.0 - smooth(0.0, weit, q));
+                    }
+                }
+            }
+        }
+        // (whoever comes to a road that is there already comes to it level: a junction has no sill)
+        for &(i, k) in &knoten {
+            let (i, h) = (i as usize, lage.y[k as usize]);
+            if h.is_nan() || (y[i] - h).abs() > 0.02 {
+                continue;
+            }
+            for j in 0..n {
+                let d = (weg[j] - weg[i]).abs();
+                if klasse != Klasse::Bahn && d < 38.0 && (d < 1.0 || !fest.iter().any(|f| f.0 == j)) {
+                    y[j] = h + (y[j] - h) * smooth(12.5, 38.0, d);
                 }
             }
         }
@@ -1426,34 +1061,56 @@ impl Netz {
                 self.uebergaenge.push(u);
             }
         }
-        // ---- the tunnels: where a cutting would be too deep
-        let deckung = match klasse { Klasse::Autobahn => 9.5, Klasse::Bahn => 8.5, _ => 8.0 };
+        // ---- the tunnels: where a cutting would be too deep, and only as long as there is a mountain over all of its width.  A lane, a forest road never has one:
+        // it ends before (wo_platz_ist)
+        let deckung = match klasse { Klasse::Autobahn => 9.5, Klasse::Bahn => 9.0, _ => 8.4 };
+        let klein = matches!(klasse, Klasse::Weg | Klasse::Waldweg | Klasse::Feldweg);
         let mut unter = vec![false; n];
+        let berg: Vec<f32> = (0..n).map(|i| {
+            if !drinnen[i] {
+                return f32::MIN;
+            }
+            if grund[i] - y[i] < 0.8 * deckung {
+                return grund[i] - y[i];
+            }
+            let (a, b) = (p[i.saturating_sub(1)], p[(i + 1).min(n - 1)]);
+            let l = weit(a, b).max(0.01);
+            [0.0f32, 1.0, -1.0].iter().map(|q| {
+                let q = q * (halb_eigen + 1.5) / l;
+                let (x, z) = (p[i].0 - (b.1 - a.1) * q, p[i].1 + (b.0 - a.0) * q);
+                w.bett(x, z, crate::form::genau(f, x, z, salz))
+            }).fold(f32::MAX, f32::min) - y[i]
+        }).collect();
         let mut i = 0;
         while i < n {
-            if grund[i] - y[i] < deckung {
+            if berg[i] < deckung {
                 i += 1;
                 continue;
             }
             let a = i;
             let mut b = i;
-            while b + 1 < n && (b + 1..(b + 4).min(n)).any(|k| grund[k] - y[k] > deckung) {
+            while b + 1 < n && (b + 1..(b + 4).min(n)).any(|k| berg[k] > deckung) && berg[b + 1] > crate::wege::pruefen::DECKUNG + 0.3 {
                 b += 1;
             }
             i = b + 1;
-            if weg[b] - weg[a] < 34.0 || rampe.is_some() {
+            // (a lane that people live at does not end there: an open cutting, however deep)
+            if weg[b] - weg[a] < if klein { 0.0 } else { 58.0 } || rampe || klasse == Klasse::Weg {
                 continue;
             }
             for k in a..=b {
                 unter[k] = true;
                 ueber[k] = 0;
             }
-            self.tunnel.push(Tunnel { klasse, linie: (a..=b).map(|k| (p[k], y[k])).collect(), halb: klasse.halb() + 0.9, strasse: self.strassen.len() as u32, anfang: a > 0, ende: b + 1 < n });
+            if !klein {
+                self.tunnel.push(Tunnel { klasse, linie: (a..=b).map(|k| (p[k], y[k])).collect(), halb: halb_eigen + 0.9, strasse: self.strassen.len() as u32, anfang: a > 0, ende: b + 1 < n, trifft: Vec::new(), offen: false });
+            }
         }
         // ---- the bridges: over what lies below, on to where the ground comes up to them; over a deep valley too
         let taeler = matches!(klasse, Klasse::Autobahn | Klasse::Haupt | Klasse::Bahn);
+        // (so high a bank is; what is higher stands on piers.  Its reach: damm)
+        let bank = damm_hoch(klasse);
         for i in 0..n {
-            if y[i] - grund[i] > 9.0 {
+            if y[i] - grund[i] > bank {
                 ueber[i] |= 4;
             }
         }
@@ -1470,9 +1127,11 @@ impl Netz {
             }
             i = b + 1;
             let weiter = if taeler { 6 } else { 2 };
+            // (over a valley alone from bank to bank)
+            let bis = if ueber[a..=b].iter().all(|u| u & 3 == 0) { 0.45 * bank } else { 1.6 };
             for _ in 0..weiter {
-                if a > 0 && y[a - 1] - grund[a - 1] > 1.6 { a -= 1; }
-                if b + 1 < n && y[b + 1] - grund[b + 1] > 1.6 { b += 1; }
+                if a > 0 && y[a - 1] - grund[a - 1] > bis { a -= 1; }
+                if b + 1 < n && y[b + 1] - grund[b + 1] > bis { b += 1; }
             }
             (a, b) = (a.saturating_sub(1), (b + 1).min(n - 1));
             let alles = ueber[a..=b].iter().fold(0, |s, u| s | u);
@@ -1482,102 +1141,37 @@ impl Netz {
             for v in &mut auf[a..=b] {
                 *v = true;
             }
-            self.bruecken.push(bruecke(klasse, (a..=b).map(|k| (p[k], y[k])).collect(), alles, (a..=b).map(|k| y[k] - grund[k]).fold(0.0, f32::max), rampe.is_some(), salz));
+            // (where it leaves another road its deck begins at that one's edge)
+            let mut deck: Vec<(P, f32)> = (a..=b).map(|k| (p[k], y[k])).collect();
+            for ende in [a == 0, b == n - 1] {
+                deck.reverse();
+                if ende && klasse.strasse() && !rampe {
+                    self.ab_rand(raster, &mut deck);
+                }
+            }
+            if deck.len() < 2 {
+                continue;
+            }
+            self.bruecken.push(bruecke(klasse, deck, alles, (a..=b).map(|k| y[k] - grund[k]).fold(0.0, f32::max), rampe, halb_eigen, salz));
         }
         // ---- into the net
         for i in 1..n {
             let nr = self.stuecke.len() as u32;
             let (a, b) = (p[i - 1], p[i]);
-            self.stuecke.push(Stueck { a, b, y: [y[i - 1], y[i]], klasse, bruecke: auf[i] && auf[i - 1], tunnel: unter[i] && unter[i - 1], strasse: self.strassen.len() as u32, mund: [i > 1 && unter[i - 1] && unter[i - 2], i + 1 < n && unter[i] && unter[i + 1]] });
+            self.stuecke.push(Stueck { a, b, y: [y[i - 1], y[i]], klasse, halb: halb_eigen, bruecke: auf[i] && auf[i - 1], tunnel: unter[i] && unter[i - 1], strasse: self.strassen.len() as u32, mund: [i > 1 && unter[i - 1] && unter[i - 2], i + 1 < n && unter[i] && unter[i + 1]] });
             for z in raster.zellen([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]) {
                 raster.v[z].push(nr);
             }
         }
-        self.strassen.push(Strasse { klasse, punkte: p, y, bruecke: auf, tunnel: unter, rampe: rampe.is_some() });
+        for &(i, k) in &knoten {
+            if lage.y[k as usize].is_nan() {
+                lage.y[k as usize] = y[i as usize];
+            }
+        }
+        self.strassen.push(Strasse { klasse, halb: halb_eigen, gleise: linie.gleise.max(1), knoten, punkte: p, y, bruecke: auf, tunnel: unter, rampe, keil: linie.keil });
     }
 
     /// where main roads cross a motorway: slip roads; where two motorways cross: a clover leaf -> line, its heights at both ends
-    fn anschluesse(&self, raster: &Raster) -> Vec<(Vec<P>, f32, f32)> {
-        let mut out = Vec::new();
-        let mut da: Vec<P> = Vec::new();
-        for (nr, s) in self.strassen.iter().enumerate().filter(|(_, s)| matches!(s.klasse, Klasse::Autobahn | Klasse::Haupt)) {
-            for i in 1..s.punkte.len() {
-                let (a, b) = (s.punkte[i - 1], s.punkte[i]);
-                for z in raster.zellen([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]) {
-                    for &t in &raster.v[z] {
-                        let u = self.stuecke[t as usize];
-                        if u.klasse != Klasse::Autobahn {
-                            continue;
-                        }
-                        let Some((q, v)) = kreuzt(a, b, u.a, u.b) else { continue };
-                        let c = (a.0 + (b.0 - a.0) * q, a.1 + (b.1 - a.1) * q);
-                        // (its own neighbour piece is no crossing; not two exits within 3 km)
-                        let l = |p: P, q: P| { let d = weit(p, q).max(0.01); ((q.0 - p.0) / d, (q.1 - p.1) / d) };
-                        let (r, m) = (l(a, b), l(u.a, u.b));
-                        let sinus = r.0 * m.1 - r.1 * m.0;
-                        if sinus.abs() < 0.45 || da.iter().any(|d| weit(*d, c) < 3000.0) {
-                            continue;
-                        }
-                        let kreuz = s.klasse == Klasse::Autobahn;
-                        let (yo, yu) = (s.y[i - 1] + (s.y[i] - s.y[i - 1]) * q, u.y[0] + (u.y[1] - u.y[0]) * v);
-                        if yo < yu + 3.0 {
-                            continue;
-                        }
-                        da.push(c);
-                        // (the motorway's course and height some way before and behind)
-                        let Some((mn, mi)) = self.strassen.iter().enumerate().filter(|(k, x)| x.klasse == Klasse::Autobahn && *k != nr).filter_map(|(k, x)| x.punkte.iter().position(|p| weit(*p, u.a) < 0.5).map(|i| (k, i))).next() else { continue };
-                        let bahn = &self.strassen[mn];
-                        let auf = |st: &Strasse, i: usize, d: f32| -> (P, f32, P) {
-                            // (a place d metres on from point i, its height, the way there)
-                            let mut k = i as i32;
-                            let mut w = d.abs();
-                            let um = if d < 0.0 { -1 } else { 1 };
-                            while w > 0.0 && k + um >= 0 && ((k + um) as usize) < st.punkte.len() {
-                                w -= weit(st.punkte[k as usize], st.punkte[(k + um) as usize]);
-                                k += um;
-                            }
-                            let k = k as usize;
-                            let (a, b) = (st.punkte[k.saturating_sub(1)], st.punkte[(k + 1).min(st.punkte.len() - 1)]);
-                            (st.punkte[k], st.y[k], l(a, b))
-                        };
-                        for vor in [-1.0f32, 1.0] {
-                            for seite in [-1.0f32, 1.0] {
-                                // (from the motorway's right or left edge to the crossing road on that side)
-                                let (p0, y0, h0) = auf(bahn, mi, vor * if kreuz { 420.0 } else { 270.0 });
-                                let n0 = (-h0.1 * seite, h0.0 * seite);
-                                let nach = if n0.0 * r.0 + n0.1 * r.1 > 0.0 { 1.0 } else { -1.0 };
-                                let (p1, y1, h1) = auf(s, i, nach * if kreuz { 420.0 } else { 125.0 });
-                                let n1 = { let k = (-h1.1, h1.0); let f = if (p0.0 - p1.0) * k.0 + (p0.1 - p1.1) * k.1 > 0.0 { 1.0 } else { -1.0 }; (k.0 * f, k.1 * f) };
-                                let (e0, e1) = (bahn.klasse.halb() - 1.5, if kreuz { bahn.klasse.halb() - 1.5 } else { 2.0 });
-                                let a = (p0.0 + n0.0 * e0, p0.1 + n0.1 * e0);
-                                let b = (p1.0 + n1.0 * e1, p1.1 + n1.1 * e1);
-                                let zug = 0.5 * weit(a, b);
-                                let (ka, kb) = ((a.0 - h0.0 * vor * zug, a.1 - h0.1 * vor * zug), (b.0 - h1.0 * nach * zug * if kreuz { 1.0 } else { 0.15 } + n1.0 * if kreuz { 0.0 } else { 0.5 * zug }, b.1 - h1.1 * nach * zug * if kreuz { 1.0 } else { 0.15 } + n1.1 * if kreuz { 0.0 } else { 0.5 * zug }));
-                                out.push((bogen(a, ka, kb, b, 24), y0, y1));
-                                if kreuz {
-                                    // (the leaf between them: round by three quarters)
-                                    let r0 = 62.0f32;
-                                    let mitte = (c.0 + (n0.0 + h0.0 * vor) * (r0 + 15.0), c.1 + (n0.1 + h0.1 * vor) * (r0 + 15.0));
-                                    let start = (-n0.0, -n0.1);
-                                    let ziel = (-h0.0 * vor, -h0.1 * vor);
-                                    // (from the point nearest to the motorway away from the crossing, round to the one nearest to the other)
-                                    let mut z = Vec::new();
-                                    for i in 0..=26 {
-                                        let (sn, cs) = crate::noise::sin_cos(i as f32 / 26.0 * 1.5 * core::f32::consts::PI);
-                                        let q = (start.0 * cs - ziel.0 * sn, start.1 * cs - ziel.1 * sn);
-                                        z.push((mitte.0 + q.0 * r0, mitte.1 + q.1 * r0));
-                                    }
-                                    out.push((z, yu, yo));
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        out
-    }
-
     /// how far the edge of the nearest way is (f32::MAX: none within some 20 m)
     pub fn nah(&self, x: f32, z: f32, _weit: f32) -> f32 {
         let mut best = f32::MAX;
@@ -1586,7 +1180,7 @@ impl Netz {
             if t.tunnel {
                 continue;
             }
-            best = best.min(sqrt_fast(lot(x, z, t.a.0, t.a.1, t.b.0, t.b.1)[0]) - t.klasse.halb());
+            best = best.min(sqrt_fast(lot(x, z, t.a.0, t.a.1, t.b.0, t.b.1)[0]) - t.halb);
         }
         best
     }
@@ -1599,14 +1193,32 @@ impl Netz {
         let mut zweite: Option<(f32, f32, u32)> = None;
         // (under a bridge's deck the ground stays below it: a slope at its end does not come up through it)
         let mut unter = f32::MAX;
-        for &n in self.korb.an(x, z) {
+        let hier = self.korb.an(x, z);
+        // (over a tunnel no cutting beside it takes the hill away: so high it stays)
+        let mut dach = f32::MIN;
+        // (whose tunnel's mouth it lies behind: that road's cutting ends there, behind it stands the hill)
+        let hinter = hier.iter().map(|&n| &self.stuecke[n as usize]).find(|t| !t.tunnel && (t.mund[0] || t.mund[1]) && {
+            let (m, von) = if t.mund[1] { (t.b, t.a) } else { (t.a, t.b) };
+            let l = weit(m, von).max(0.01);
+            let u = ((m.0 - von.0) / l, (m.1 - von.1) / l);
+            let (rein, quer) = ((x - m.0) * u.0 + (z - m.1) * u.1, (x - m.0) * u.1 - (z - m.1) * u.0);
+            rein > 0.0 && rein < 46.0 && quer.abs() < 40.0
+        }).map(|t| t.strasse);
+        for &n in hier {
             let t = &self.stuecke[n as usize];
             if t.tunnel {
+                let q = lot(x, z, t.a.0, t.a.1, t.b.0, t.b.1);
+                if q[0] < (t.halb + 3.0) * (t.halb + 3.0) {
+                    dach = dach.max(t.y[0] + (t.y[1] - t.y[0]) * q[1] + 7.9);
+                }
+                continue;
+            }
+            if Some(t.strasse) == hinter {
                 continue;
             }
             let q = lot(x, z, t.a.0, t.a.1, t.b.0, t.b.1);
             if t.bruecke {
-                let d = sqrt_fast(q[0]) - t.klasse.halb();
+                let d = sqrt_fast(q[0]) - t.halb;
                 if d < 2.0 && q[1] > 0.0 && q[1] < 1.0 {
                     unter = unter.min(t.y[0] + (t.y[1] - t.y[0]) * q[1] - 0.30 + 0.4 * d.max(0.0));
                 }
@@ -1616,10 +1228,11 @@ impl Netz {
             if t.mund[0] && q[1] <= 0.0 || t.mund[1] && q[1] >= 1.0 {
                 continue;
             }
-            let d = sqrt_fast(q[0]) - t.klasse.halb() - if t.klasse == Klasse::Waldweg { 0.4 } else { 0.8 };
-            if d < 22.0 {
+            let d = sqrt_fast(q[0]) - t.halb - if t.klasse == Klasse::Waldweg { 0.4 } else { 0.8 };
+            if d < damm_weit(t.klasse) {
                 let y = t.y[0] + (t.y[1] - t.y[0]) * q[1];
-                let da = |b: (Klasse, f32, f32, u32)| if d <= 0.0 && b.1 <= 0.0 { t.klasse < b.0 || (t.klasse == b.0 && d < b.1) } else { d < b.1 };
+                // (on whose own surface it lies; then the better)
+                let da = |b: (Klasse, f32, f32, u32)| if (d <= -0.8) != (b.1 <= -0.8) { d <= -0.8 } else if d <= 0.0 && b.1 <= 0.0 { t.klasse < b.0 || (t.klasse == b.0 && d < b.1) } else { d < b.1 };
                 if best.is_none_or(da) {
                     if let Some(b) = best && b.3 != t.strasse && zweite.is_none_or(|z| b.1 < z.0 || z.2 == t.strasse) {
                         zweite = Some((b.1, b.2, b.3));
@@ -1641,20 +1254,154 @@ impl Netz {
         if d <= 0.0 {
             return y.min(unter);
         }
-        let frei = 0.55 * d;
-        let g = smooth(14.0, 22.0, d);
-        let a = h.clamp(y - frei, y + frei);
-        (a + (h - a) * g).min(unter)
+        let frei = BOESCHUNG * d;
+        let reicht = damm_weit(klasse);
+        let g = smooth(0.66 * reicht, reicht, d);
+        // (a great road's bank: its edge is round, so that nothing long sits down on it; at its foot a trough for the water)
+        let (rund, mulde) = match klasse { Klasse::Autobahn => (5.6, 0.36), Klasse::Haupt => (2.6, 0.0), _ => (0.0, 0.0) };
+        let hinab = if d < rund { 0.5 * BOESCHUNG * d * d / rund } else { frei - 0.5 * BOESCHUNG * rund };
+        let mut a = h.clamp(y - hinab, y + frei);
+        if mulde > 0.0 && h < y + 0.2 {
+            let t = (hinab - (y - h)) / BOESCHUNG + 0.2;
+            if t > 0.0 && t < MULDE_BREIT {
+                let s = 4.0 * t * (MULDE_BREIT - t) / (MULDE_BREIT * MULDE_BREIT);
+                a -= mulde * s * s * smooth(0.2, 0.9, y - h);
+            }
+        }
+        (a + (h - a) * g).max(dach.min(h)).min(unter)
     }
 }
 
+/// a line's points, no farther than 10 m from each other; which of them each of its own became; the ground at each
+type Dicht = (Vec<P>, Vec<u32>, Vec<f32>);
+
+fn dicht(f: &Feld, salz: u32, linie: &Linie) -> Dicht {
+    let roh = &linie.p;
+    let mut p: Vec<P> = vec![roh[0]];
+    let mut wurde: Vec<u32> = vec![0];
+    for t in roh.windows(2) {
+        let l = weit(t[0], t[1]);
+        let n = (l / 10.0) as usize + 1;
+        if l > 0.05 {
+            for i in 1..n {
+                let s = i as f32 / n as f32;
+                p.push((t[0].0 + (t[1].0 - t[0].0) * s, t[0].1 + (t[1].1 - t[0].1) * s));
+            }
+            p.push(t[1]);
+        }
+        wurde.push(p.len() as u32 - 1);
+    }
+    let grund = p.iter().map(|&q| crate::form::genau(f, q.0, q.1, salz)).collect();
+    (p, wurde, grund)
+}
+
+/// A piece of railway between two others that lie already, one so much higher than the other that no train climbs from here to there: the third side of a
+/// triangle.  Where both hang together by another way too it is not built
+fn zu_steile_schiene(linien: &[Linie], i: usize, y: &[f32]) -> bool {
+    let l = &linien[i];
+    let n = l.p.len() as u32 - 1;
+    let ende = |p: u32| l.knoten.iter().find(|k| k.0 == p).map(|k| k.1);
+    let (Some(a), Some(b)) = (ende(0), ende(n)) else { return false };
+    let lang: f32 = l.p.windows(2).map(|w| weit(w[0], w[1])).sum();
+    if l.klasse != Klasse::Bahn || a == b || !((y[a as usize] - y[b as usize]).abs() > 0.80 * BAHN_STEIL * lang) {
+        return false;
+    }
+    // ---- from the one junction to the other over the rest of the railway
+    let (mut da, mut stapel) = (alloc::collections::BTreeSet::from([a]), vec![a]);
+    while let Some(k) = stapel.pop() {
+        for (_, o) in linien.iter().enumerate().filter(|o| o.0 != i && o.1.klasse == Klasse::Bahn && o.1.knoten.iter().any(|x| x.1 == k)) {
+            stapel.extend(o.knoten.iter().map(|x| x.1).filter(|x| da.insert(*x)));
+        }
+    }
+    da.contains(&b)
+}
+
+/// a train climbs so much at most
+pub const BAHN_STEIL: f32 = 0.030;
+
+/// how steep banks and cuttings are (29 degrees: grass holds, all that has tracks or six wheels climbs it)
+pub const BOESCHUNG: f32 = 0.55;
+/// so broad the trough at a motorway's foot is (m)
+const MULDE_BREIT: f32 = 5.0;
+
+/// so high a way's bank is at most (m): over a deeper hollow it stands on piers
+fn damm_hoch(k: Klasse) -> f32 {
+    match k { Klasse::Bahn => 13.0, Klasse::Autobahn => 11.0, _ => 9.0 }
+}
+
+/// so far beside a way (m) its banks and cuttings reach
+fn damm_weit(k: Klasse) -> f32 {
+    match k { Klasse::Bahn | Klasse::Autobahn => 34.0, Klasse::Haupt => 26.0, _ => 22.0 }
+}
+
+/// so far over a tunnel's floor another way passes: its hollow, its roof, the other's floor
+const UEBER_TUNNEL: f32 = 9.6;
+
+/// a line that crosses itself within some kilometres goes straight on there, if no other way meets it on the loop
+fn ohne_schleifen(l: &mut Linie) {
+    // ---- twice through the same junction
+    l.knoten.sort_unstable();
+    let mut n = 0;
+    while n + 1 < l.knoten.len() {
+        let (a, b) = (l.knoten[n], l.knoten[n + 1]);
+        if a.1 == b.1 && b.0 > a.0 && b.0 - a.0 < 400 && l.fest.is_empty() {
+            l.p.drain(a.0 as usize + 1..=b.0 as usize);
+            l.knoten.remove(n + 1);
+            for k in &mut l.knoten[n + 1..] {
+                k.0 -= b.0 - a.0;
+            }
+        } else {
+            n += 1;
+        }
+    }
+    let mut i = 1;
+    while i < l.p.len() {
+        let (a, b) = (l.p[i - 1], l.p[i]);
+        let k = [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)];
+        let treffer = (i + 2..l.p.len().min(i + 400)).rev().find_map(|j| {
+            let (c, d) = (l.p[j - 1], l.p[j]);
+            if c.0.max(d.0) < k[0] || c.0.min(d.0) > k[2] || c.1.max(d.1) < k[1] || c.1.min(d.1) > k[3] {
+                return None;
+            }
+            kreuzt(a, b, c, d).map(|(t, _)| (j, (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)))
+        });
+        if let Some((j, q)) = treffer && l.fest.is_empty() && !l.knoten.iter().any(|k| (i..j).contains(&(k.0 as usize))) {
+            // (points i .. j - 1 are the loop: the crossing takes their place)
+            l.p.splice(i..j, [q]);
+            for k in l.knoten.iter_mut().filter(|k| k.0 as usize >= j) {
+                k.0 -= (j - i) as u32 - 1;
+            }
+        }
+        i += 1;
+    }
+}
+
+/// a line that comes through one junction twice is two, parted on the way round: who comes to a junction finds its height there -> the second one
+fn teilen(l: &mut Linie, nummern: &mut u32) -> Option<Linie> {
+    let (a, b) = l.knoten.iter().enumerate().find_map(|(n, x)| l.knoten[..n].iter().find(|y| y.1 == x.1 && x.0 > y.0 + 1).map(|y| (y.0, x.0)))?;
+    let mitte = (a + b) / 2;
+    let (m, nr) = l.knoten.iter().copied().filter(|k| k.0 > a && k.0 < b).min_by_key(|k| k.0.abs_diff(mitte)).unwrap_or_else(|| {
+        *nummern += 1;
+        l.knoten.push((mitte, *nummern - 1));
+        (mitte, *nummern - 1)
+    });
+    let mut z = Linie { klasse: l.klasse, p: l.p[m as usize..].to_vec(), knoten: vec![(0, nr)], gleise: l.gleise, rampe: l.rampe, keil: [0.0, l.keil[1]], fest: Vec::new() };
+    z.knoten.extend(l.knoten.iter().filter(|k| k.0 > m).map(|k| (k.0 - m, k.1)));
+    z.fest.extend(l.fest.iter().filter(|k| k.0 >= m).map(|k| (k.0 - m, k.1)));
+    l.p.truncate(m as usize + 1);
+    l.knoten.retain(|k| k.0 <= m);
+    l.fest.retain(|k| k.0 <= m);
+    l.keil[1] = 0.0;
+    Some(z)
+}
+
 /// sorted lines (the better class first): within a class a line that ends on another one after it, else as they were
-fn ordnen(linien: Vec<(Klasse, Vec<P>, bool)>) -> Vec<(Klasse, Vec<P>, bool)> {
+fn ordnen(linien: Vec<Linie>) -> Vec<Linie> {
     // (whose pieces lie where)
     let mut wo: Vec<(u32, u32)> = Vec::new();
     let mut stuecke: Vec<[f32; 4]> = Vec::new();
     for (n, l) in linien.iter().enumerate() {
-        for (i, w) in l.1.windows(2).enumerate() {
+        for (i, w) in l.p.windows(2).enumerate() {
             wo.push((n as u32, i as u32));
             stuecke.push([w[0].0.min(w[1].0) - 4.0, w[0].1.min(w[1].1) - 4.0, w[0].0.max(w[1].0) + 4.0, w[0].1.max(w[1].1) + 4.0]);
         }
@@ -1662,12 +1409,12 @@ fn ordnen(linien: Vec<(Klasse, Vec<P>, bool)>) -> Vec<(Klasse, Vec<P>, bool)> {
     let korb = Verzeichnis::mit(200.0, &stuecke);
     // ---- on which other line of its class does each end
     let auf: Vec<[Option<u32>; 2]> = linien.iter().enumerate().map(|(n, l)| {
-        [l.1[0], l.1[l.1.len() - 1]].map(|e| {
+        [l.p[0], l.p[l.p.len() - 1]].map(|e| {
             korb.an(e.0, e.1).iter().map(|&t| wo[t as usize]).filter(|&(m, i)| {
                 let o = &linien[m as usize];
-                let (a, b) = (o.1[i as usize], o.1[i as usize + 1]);
+                let (a, b) = (o.p[i as usize], o.p[i as usize + 1]);
                 // (inside of it: where two ends meet neither is the other's)
-                m as usize != n && o.0 == l.0 && lot(e.0, e.1, a.0, a.1, b.0, b.1)[0] < 9.0 && weit(e, o.1[0]) > 12.0 && weit(e, o.1[o.1.len() - 1]) > 12.0
+                m as usize != n && o.klasse == l.klasse && lot(e.0, e.1, a.0, a.1, b.0, b.1)[0] < 9.0 && weit(e, o.p[0]) > 12.0 && weit(e, o.p[o.p.len() - 1]) > 12.0
             }).map(|q| q.0).next()
         })
     }).collect();
@@ -1694,32 +1441,12 @@ fn ordnen(linien: Vec<(Klasse, Vec<P>, bool)>) -> Vec<(Klasse, Vec<P>, bool)> {
             }
         }
     }
-    let mut linien: Vec<Option<(Klasse, Vec<P>, bool)>> = linien.into_iter().map(Some).collect();
+    let mut linien: Vec<Option<Linie>> = linien.into_iter().map(Some).collect();
     folge.into_iter().filter_map(|k| linien[k].take()).collect()
 }
 
-/// each node's mean over the square of 2 r + 1 nodes round it
-fn mittel(h: &[f32], nx: usize, nz: usize, r: usize) -> Vec<f32> {
-    let mut quer = vec![0.0f32; h.len()];
-    let mut out = vec![0.0f32; h.len()];
-    for z in 0..nz {
-        let zeile = &h[z * nx..(z + 1) * nx];
-        for x in 0..nx {
-            let (a, b) = (x.saturating_sub(r), (x + r).min(nx - 1));
-            quer[z * nx + x] = zeile[a..=b].iter().sum::<f32>() / (b - a + 1) as f32;
-        }
-    }
-    for z in 0..nz {
-        let (a, b) = (z.saturating_sub(r), (z + r).min(nz - 1));
-        for x in 0..nx {
-            out[z * nx + x] = (a..=b).map(|j| quer[j * nx + x]).sum::<f32>() / (b - a + 1) as f32;
-        }
-    }
-    out
-}
-
 /// `oben`: the lowest line over all the heights that is nowhere steeper than s; else the highest one under them
-fn kegel(y: &[f32], weg: &[f32], s: f32, oben: bool) -> Vec<f32> {
+pub(crate) fn kegel(y: &[f32], weg: &[f32], s: f32, oben: bool) -> Vec<f32> {
     let v = if oben { 1.0 } else { -1.0 };
     let mut o: Vec<f32> = y.iter().map(|h| v * h).collect();
     for i in 1..o.len() {
@@ -1734,18 +1461,8 @@ fn kegel(y: &[f32], weg: &[f32], s: f32, oben: bool) -> Vec<f32> {
     o
 }
 
-/// a curve from a to d that begins towards b and comes in from c
-fn bogen(a: P, b: P, c: P, d: P, n: usize) -> Vec<P> {
-    (0..=n).map(|i| {
-        let t = i as f32 / n as f32;
-        let u = 1.0 - t;
-        let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
-        (w[0] * a.0 + w[1] * b.0 + w[2] * c.0 + w[3] * d.0, w[0] * a.1 + w[1] * b.1 + w[2] * c.1 + w[3] * d.1)
-    }).collect()
-}
-
 /// what stands there: by what it carries, how long it is, what lies below (bits: 1 water, 2 a way, 4 a valley), how high it is; some are blown up
-fn bruecke(klasse: Klasse, linie: Vec<(P, f32)>, unten: u8, hoch: f32, rampe: bool, salz: u32) -> Bruecke {
+fn bruecke(klasse: Klasse, linie: Vec<(P, f32)>, unten: u8, hoch: f32, rampe: bool, halb: f32, salz: u32) -> Bruecke {
     let l: f32 = linie.windows(2).map(|w| weit(w[0].0, w[1].0)).sum();
     let m = linie[linie.len() / 2].0;
     let wurf = |n: u32| rand01(m.0 as i32, m.1 as i32, salz ^ 0x2E0 ^ n);
@@ -1762,6 +1479,12 @@ fn bruecke(klasse: Klasse, linie: Vec<(P, f32)>, unten: u8, hoch: f32, rampe: bo
         _ => if w < 0.5 { Brueckenart::Steinbogen } else { Brueckenart::Balken },
     };
     // (no span longer than a bridge layer's bridge reaches, but where cables or an arch carry it)
+    // (a truss, an arch stands straight beside each span: in a bend it would cut through the way)
+    let gerade = (1..linie.len().saturating_sub(1)).all(|i| {
+        let (a, b) = (linie[i.saturating_sub(3)].0, linie[(i + 3).min(linie.len() - 1)].0);
+        lot(linie[i].0 .0, linie[i].0 .1, a.0, a.1, b.0, b.1)[0] < 0.12 * 0.12
+    });
+    let art = if !gerade && matches!(art, Brueckenart::Fachwerk | Brueckenart::Stahlbogen) { Brueckenart::Balken } else { art };
     let feld = match art { Brueckenart::Platte | Brueckenart::Holz => 24.0, Brueckenart::Steinbogen => if hoch > 34.0 { (0.44 * hoch).min(30.0) } else { 15.0 }, Brueckenart::Balken => 21.0, Brueckenart::Fachwerk => 42.0, Brueckenart::Stahlbogen => 90.0, Brueckenart::Schraegseil => 110.0, Brueckenart::Durchlass => 9.0 };
     let n = (ceil(l / feld) as usize).max(1);
     let je = l / n as f32;
@@ -1784,11 +1507,11 @@ fn bruecke(klasse: Klasse, linie: Vec<(P, f32)>, unten: u8, hoch: f32, rampe: bo
         }
     });
     let traegt = match klasse { Klasse::Autobahn | Klasse::Haupt | Klasse::Bahn => 100.0, Klasse::Neben => if wurf(3) < 0.25 { 30.0 } else { 80.0 }, _ => if wurf(3) < 0.5 { 24.0 } else { 60.0 } };
-    Bruecke { klasse, art, linie, halb: if rampe { 3.4 } else { klasse.halb() + if klasse == Klasse::Bahn { 0.4 } else { 0.9 } }, pfeiler, luecke, traegt }
+    Bruecke { klasse, art, linie, halb: halb + if klasse == Klasse::Bahn { 0.4 } else { 0.9 }, pfeiler, luecke, traegt, offen: Default::default() }
 }
 
 fn kasten(t: &Stueck, rand: f32) -> [f32; 4] {
-    let r = t.klasse.halb() + rand;
+    let r = t.halb + rand;
     [t.a.0.min(t.b.0) - r, t.a.1.min(t.b.1) - r, t.a.0.max(t.b.0) + r, t.a.1.max(t.b.1) + r]
 }
 

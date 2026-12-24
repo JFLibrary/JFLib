@@ -513,9 +513,14 @@ pub enum Rinde {
     Esche,
     /// weathered wood without its bark
     Tot,
+    /// plates of orange and grey
+    Kiefer,
+    /// white, black cracks across it
+    Birke,
 }
 
-pub const RINDEN: usize = 5;
+pub const ALLE_RINDEN: [Rinde; 7] = [Rinde::Buche, Rinde::Eiche, Rinde::Fichte, Rinde::Esche, Rinde::Tot, Rinde::Kiefer, Rinde::Birke];
+pub const RINDEN: usize = ALLE_RINDEN.len();
 pub const RINDE_N: usize = 256;
 
 /// smooth noise that comes back after `p` squares (u, v 0 .. 1)
@@ -527,6 +532,29 @@ fn rausch(u: f32, v: f32, px: i32, py: i32, s: u32) -> f32 {
     let g = |di: i32, dk: i32| wuerfel((((i + di) % px) * 131 + ((k + dk) % py) * 7919) as u32, s);
     let (o, e) = (g(0, 0) + (g(1, 0) - g(0, 0)) * a, g(0, 1) + (g(1, 1) - g(0, 1)) * a);
     o + (e - o) * b
+}
+
+/// plates that come back after px across and py up: how far a place is from the crack between its plate and the next one (squares), its plate's number
+fn platten(u: f32, v: f32, px: i32, py: i32, s: u32) -> (f32, u32) {
+    let (x, y) = (u * px as f32, v * py as f32);
+    let (i, k) = (x as i32, y as i32);
+    let mut a = (f32::MAX, 0u32);
+    let mut b = f32::MAX;
+    for dk in -1..=1 {
+        for di in -1..=1 {
+            let nr = ((i + di).rem_euclid(px) * 131 + (k + dk).rem_euclid(py) * 7919) as u32;
+            let (p, q) = ((i + di) as f32 + 0.15 + 0.7 * wuerfel(nr, s) - x, (k + dk) as f32 + 0.15 + 0.7 * wuerfel(nr, s + 1) - y);
+            // (square rather than round)
+            let d = p.abs().max(q.abs()) + 0.35 * p.abs().min(q.abs());
+            if d < a.0 {
+                b = a.0;
+                a = (d, nr);
+            } else if d < b {
+                b = d;
+            }
+        }
+    }
+    (b - a.0, a.1)
 }
 
 /// a bark that repeats round and up: its colour (sRGB), its normals (y up in the picture)
@@ -581,6 +609,30 @@ pub fn rinde(r: Rinde) -> (Vec<u8>, Vec<u8>) {
                     let rot = 0.55 + 0.45 * grob;
                     (h, [g * (1.10 + 0.10 * rot), g * (0.98 - 0.06 * rot), g * (0.86 - 0.12 * rot)])
                 }
+                Rinde::Kiefer => {
+                    // (long plates, dark furrows between them, flakes of orange on them)
+                    let zu = |w: f32| w - w as i32 as f32 + if w < 0.0 { 1.0 } else { 0.0 };
+                    let (u1, v1) = (zu(u + 0.05 * (rausch(u, v, 9, 7, 21) - 0.5) + 0.016 * (fein - 0.5)), zu(v + 0.07 * (rausch(u, v, 8, 9, 27) - 0.5) + 0.016 * (rausch(u, v, 50, 50, 28) - 0.5)));
+                    let (rand, nr) = platten(u1, v1, 8, 5, 22);
+                    let (rand2, nr2) = platten(u1, v1, 17, 14, 29);
+                    let k = (1.0 - rand * 4.5).clamp(0.0, 1.0);
+                    let k2 = (1.0 - rand2 * 5.0).clamp(0.0, 1.0);
+                    // (each plate is made of scales, one higher than the other)
+                    let blatt = wuerfel(nr2, 30);
+                    let h = 1.0 - 0.95 * k * k - 0.16 * k2 * k2 + 0.20 * blatt + 0.10 * fein;
+                    let g = (0.27 + 0.20 * h) * (0.86 + 0.18 * wuerfel(nr, 31) + 0.12 * blatt);
+                    let rot = (0.15 + 0.9 * (grob - 0.3) + 0.5 * (blatt - 0.5)).clamp(0.0, 1.0);
+                    (h, [g * (1.06 + 0.24 * rot), g * (0.94 - 0.06 * rot), g * (0.82 - 0.20 * rot)])
+                }
+                Rinde::Birke => {
+                    // (black diamonds low down and cracks across, grey bands)
+                    let quer = ((rausch(u, v, 7, 38, 24) - 0.70) * 7.0).clamp(0.0, 1.0);
+                    let raute = ((rausch(u, v, 6, 6, 25) - 0.70) * 8.0).clamp(0.0, 1.0);
+                    let s = quer.max(raute);
+                    let h = 0.7 + 0.08 * fein - 0.35 * s;
+                    let g = 0.80 + 0.07 * (grob - 0.5) + 0.05 * (fein - 0.5) - 0.62 * s;
+                    (h, [g, g * 0.985, g * 0.94])
+                }
                 Rinde::Tot => {
                     let a = rausch(u, v, 30, 3, 14);
                     let riss = if rausch(u, v, 17, 2, 15) > 0.80 { 0.5 } else { 0.0 };
@@ -595,7 +647,7 @@ pub fn rinde(r: Rinde) -> (Vec<u8>, Vec<u8>) {
             }
         }
     }
-    let stark = match r { Rinde::Buche => 1.2, Rinde::Eiche => 3.6, Rinde::Fichte => 1.5, Rinde::Esche => 2.6, Rinde::Tot => 2.0 };
+    let stark = match r { Rinde::Buche => 1.2, Rinde::Eiche => 3.6, Rinde::Fichte => 1.5, Rinde::Esche => 2.6, Rinde::Tot => 2.0, Rinde::Kiefer => 3.0, Rinde::Birke => 1.4 };
     let mut normal = vec![255u8; M * M * 4];
     for y in 0..M {
         for x in 0..M {

@@ -1,0 +1,61 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# the pause menu's Spectator Cam over the whole town: up over the roofs, across them at the highest speed the town has, low into a street, the figure there; from there
+# once more far away and back: a dark sheet until the start is loaded, then it is whole
+click "Neues Spiel ohne die Ankunft"
+wait 6000
+shot build/spectator_stadt_vorher.png
+key esc
+wait 200
+click "Spectator Cam"
+wait 200
+wheel 640,360 360
+keydown space
+wait 1700
+keyup space
+motion 500 110
+wait 2500
+shot build/spectator_stadt_dach.png
+motion 0 -110
+wheel 640,360 960
+keydown w
+wait 2000
+keyup w
+wait 4000
+shot build/spectator_stadt_weit.png
+wheel 640,360 -960
+wheel 640,360 240
+keydown c
+wait 6000
+keyup c
+wait 2500
+shot build/spectator_stadt_tief.png
+key t
+wait 1500
+expect text:"Spectator Cam" missing
+shot build/spectator_stadt_teleport.png
+keydown w
+wait 1500
+keyup w
+key esc
+wait 200
+click "Spectator Cam"
+wait 100
+shot build/spectator_stadt_start.png
+wheel 640,360 1200
+motion 900 0
+keydown space
+keydown w
+wait 4000
+keyup w
+keyup space
+wait 1500
+shot build/spectator_stadt_hoch.png
+key esc
+wait 30
+expect text:"Zurück zum Startpunkt …" exists
+wait 9000
+expect text:"Zurück zum Startpunkt …" missing
+expect text:"Spectator Cam" missing
+shot build/spectator_stadt_nachher.png
+expect_nowarn

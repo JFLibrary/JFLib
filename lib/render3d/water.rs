@@ -42,7 +42,9 @@ pub struct WaterCell {
     pub flow: [f32; 2],
     /// how much it foams by itself: 0 not, 0.3 in flecks, 1 white
     pub foam: f32,
-    /// how deep it is over the ground (m; 0: not said).  Waves lie calmer where it is shallow; with this a body just under the surface is no bank
+    /// how deep it is over the ground (m; 0: not said).  Waves lie calmer where it is shallow; with this a body just under the surface is no bank.
+    /// ((GAME2, the region) less than 0: a cell at the shore.  Between the cells' middles 1 + deep goes straight over, and where it is less than a
+    /// quarter there is no water: so a coarse sheet's shore runs where it should, not along its cells)
     pub deep: f32,
     /// the sine of how high what stands around rises over the surface, for eight directions from +x towards +z (Water::look_around)
     pub skyline: [f32; 8],
@@ -219,7 +221,7 @@ impl Water {
         if d.steps > 48 || !(d.ripples == 0 || d.ripples.is_power_of_two() && (64..=1024).contains(&d.ripples)) {
             return bad("Scene::set_water: WaterDetail: at most 48 steps, 0 or 64 ..= 1024 cells (a power of two)");
         }
-        if self.cells.iter().any(|c| c.level.is_infinite() || !fine(&[c.foam], 10.0) || !fine(&[c.deep], 20_000.0) || !c.flow.iter().all(|x| x.abs() <= 20.0)) {
+        if self.cells.iter().any(|c| c.level.is_infinite() || !fine(&[c.foam], 10.0) || !(-4.0..=20_000.0).contains(&c.deep) || !c.flow.iter().all(|x| x.abs() <= 20.0)) {
             return bad("Scene::set_water: a WaterCell has a value out of range");
         }
         Ok(())
@@ -238,21 +240,29 @@ pub struct WaterKind {
     pub wind: f32,
     /// long waves as well (a sea, a broad lake in the wind): 0 none, 1 a fresh breeze
     pub swell: f32,
+    /// how much of the sun its waves throw into the eye: 1 as much as there is (several times as bright as snow: from high up a whole lake is white),
+    /// less for a picture that shall not be blinded
+    pub glitter: f32,
 }
 
 impl WaterKind {
     /// as the look says
     pub const fn of(l: &WaterLook) -> WaterKind {
-        WaterKind { absorb: l.absorb, body: l.body, waves: 1.0, wind: 1.0, swell: 0.0 }
+        WaterKind { absorb: l.absorb, body: l.body, waves: 1.0, wind: 1.0, swell: 0.0, glitter: 1.0 }
     }
 
     pub const fn new(absorb: [f32; 3], body: [f32; 3]) -> WaterKind {
-        WaterKind { absorb, body, waves: 1.0, wind: 1.0, swell: 0.0 }
+        WaterKind { absorb, body, waves: 1.0, wind: 1.0, swell: 0.0, glitter: 1.0 }
     }
 
     /// how it moves
     pub const fn moving(self, waves: f32, wind: f32, swell: f32) -> WaterKind {
         WaterKind { waves, wind, swell, ..self }
+    }
+
+    /// how much it glitters
+    pub const fn glittering(self, glitter: f32) -> WaterKind {
+        WaterKind { glitter, ..self }
     }
 }
 
@@ -274,6 +284,8 @@ pub struct WaterSheet {
     /// the textures: flow_map, skyline_a, skyline_b, kind_map
     bytes: [Vec<u8>; 4],
     quads: Vec<Quad>,
+    /// (fading, m)
+    fade: f64,
 }
 
 /// a piece of a surface: its corner in the map (x, z), its edge; its corners' heights (0 0, 1 0, 0 1, 1 1)
@@ -294,7 +306,7 @@ impl WaterSheet {
             return Err(GpuError::Invalid("WaterSheet::new: as many shares as cells, or none"));
         }
         let fine = |v: &[f32], most: f32| v.iter().all(|x| (0.0..=most).contains(x));
-        if !kinds.iter().all(|k| fine(&k.absorb, 100.0) && fine(&k.body, 1.0) && fine(&[k.waves, k.wind, k.swell], 10.0)) {
+        if !kinds.iter().all(|k| fine(&k.absorb, 100.0) && fine(&k.body, 1.0) && fine(&[k.waves, k.wind, k.swell], 10.0) && fine(&[k.glitter], 1.0)) {
             return Err(GpuError::Invalid("WaterSheet::new: a WaterKind has a value out of range"));
         }
         let [n, h] = w.size.map(|v| v as usize);
@@ -321,7 +333,13 @@ impl WaterSheet {
             levels.push(c.level as f32);
         }
         let quads = pieces(&levels, n, h, w.cell);
-        Ok(WaterSheet { corner: w.corner, cell: w.cell, size: w.size, look: w.look, detail: w.detail, kinds: *kinds, levels, bytes, quads })
+        Ok(WaterSheet { corner: w.corner, cell: w.cell, size: w.size, look: w.look, detail: w.detail, kinds: *kinds, levels, bytes, quads, fade: 0.0 })
+    }
+
+    /// over its outermost metres it goes over into what is drawn under it: the largest sheet's, where the ground has the water's colour itself from there on
+    pub fn fading(mut self, metres: f64) -> WaterSheet {
+        self.fade = metres.max(0.0);
+        self
     }
 
     /// x0, z0, x1, z1
@@ -671,7 +689,7 @@ struct Ripples {
 pub(crate) struct SceneWater {
     map: Water,
     /// it came as a sheet: its cells' heights, its kinds (nothing else of it is kept)
-    sheet: Option<(Vec<f32>, [WaterKind; WATER_KINDS])>,
+    sheet: Option<(Vec<f32>, [WaterKind; WATER_KINDS], f64)>,
     /// the surface's pieces
     all: Vec<Quad>,
     ubo: Buffer,
@@ -752,7 +770,7 @@ impl SceneWater {
         SceneWater::with(dev, map.clone(), all, None, frames)
     }
 
-    fn with(dev: &Device, map: Water, all: Vec<Quad>, sheet: Option<(Vec<f32>, [WaterKind; WATER_KINDS])>, frames: usize) -> Result<SceneWater> {
+    fn with(dev: &Device, map: Water, all: Vec<Quad>, sheet: Option<(Vec<f32>, [WaterKind; WATER_KINDS], f64)>, frames: usize) -> Result<SceneWater> {
         let device = |size: u64, usage| dev.create_buffer(&BufferDesc { size, usage, memory: MemoryKind::Device });
         Ok(SceneWater { ubo: device(BLOCK_BYTES, BufferUsage::UNIFORM)?, tiles: device(QUAD_BYTES * all.len().max(1) as u64, BufferUsage::STORAGE)?, pushes: device(PUSH_BYTES * RIPPLES_MAX as u64, BufferUsage::STORAGE)?,
                         map, sheet, all, maps: None, ripples: None, stage: (0..frames).map(|_| None).collect(), seen: 0, pushed: 0, below: false, dry: None, last: None, now: 0.0, drift: [0.0; 2] })
@@ -925,7 +943,9 @@ impl SceneWater {
         let v3 = |v: [f32; 3], w: f32| [v[0], v[1], v[2], w];
         o[56..60].copy_from_slice(&v3(l.absorb, (phase - math::floor(phase)) as f32));
         o[60..64].copy_from_slice(&v3(l.body, PHASE as f32));
-        o[64..68].copy_from_slice(&v3(l.around, 0.0));
+        // (w: the part of the sheet over which it goes over into the ground)
+        let fade = self.sheet.as_ref().map_or(0.0, |s| s.2 / (m.size[0].max(1) as f64 * m.cell));
+        o[64..68].copy_from_slice(&v3(l.around, fade as f32));
         let ex = fr.exposure;
         o[68..72].copy_from_slice(&v3(fr.sun.0.map(|v| v * ex), 0.0009));
         let sky = fr.sky.map_or([0.0; 3], |s| core::array::from_fn(|k| (s.sky[k] + 0.5 * s.glow[k]) * ex));
@@ -945,6 +965,7 @@ impl SceneWater {
             o[at..at + 4].copy_from_slice(&v3(k.absorb, k.waves));
             o[at + 4..at + 8].copy_from_slice(&v3(k.body, k.wind));
             o[at + 8] = k.swell;
+            o[at + 9] = k.glitter;
         }
         // (none: nothing is within 1 of 2)
         let dry = self.dry.map_or([[0.0, 0.0, 0.0, 2.0]; 3], |d| d.rows(fr.origin));
@@ -1181,12 +1202,12 @@ impl Scene {
             r_water_ready(r)?;
             let Coming { k, sheet, maps: Some(maps), .. } = self.water_next.remove(0) else { return Err(GpuError::Invalid("water: no textures")) };
             let p = r.look.water.as_deref().ok_or(GpuError::Invalid("water: no pipelines"))?;
-            let WaterSheet { corner, cell, size, look, mut detail, kinds, levels, quads, .. } = Arc::try_unwrap(sheet).unwrap_or_else(|s| (*s).clone());
+            let WaterSheet { corner, cell, size, look, mut detail, kinds, levels, quads, fade, .. } = Arc::try_unwrap(sheet).unwrap_or_else(|s| (*s).clone());
             if k > 0 {
                 detail.ripples = 0;
             }
             let map = Water { corner, cell, size, cells: Vec::new(), look, detail };
-            let mut new = SceneWater::with(dev, map, quads, Some((levels, kinds)), self.frames.len())?;
+            let mut new = SceneWater::with(dev, map, quads, Some((levels, kinds, fade)), self.frames.len())?;
             let old = if k == 0 { self.water.take() } else { self.water_far.get_mut(k - 1).and_then(|w| w.take()) };
             // (no water in a hull that floats, whichever sheet it lies in)
             new.dry = self.water.as_ref().and_then(|w| w.dry);

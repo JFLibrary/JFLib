@@ -1,0 +1,61 @@
+// (Landstrich) Ein Wohnwagen: ein leichter Kasten mit runden Kanten, Fenstern, Tür und Deichsel.
+let mat = import("ziv_material.jfs")
+let bau = import("ziv_bau.jfs")
+mat.all()
+
+let W = {L: 2.60, B: 1.12, hoch: 2.58}
+W["eigen"] = fn(add, nr) {
+  let sp = bau.spiegeln
+  let n = [22, 12, 8][nr]
+  // der Umriss von der Seite: [z, y]; vorn schräg, die Ecken rund
+  let u = [[-2.52, 0.42], [-2.56, 0.90], [-2.50, 2.20], [-2.38, 2.46], [-2.15, 2.56], [1.30, 2.56], [1.60, 2.48], [1.80, 2.26], [1.98, 1.50], [2.02, 0.90], [1.94, 0.42]]
+  if nr == 2 { u = [u[0], u[2], u[4], u[5], u[7], u[10]] }
+  let B = 1.12
+  let k = 0.05
+  let P = [[vec(-B, q[1], q[0]) for q in u], [vec(B, q[1], q[0]) for q in u]]
+  if nr == 0 {
+    // (die Längskanten gefast)
+    let innen = [[q[0] * 0.988, q[1] < 0.5 ? q[1] : 1.5 + (q[1] - 1.5) * 0.97] for q in u]
+    P = [[vec(-B, q[1], q[0]) for q in innen], [vec(-B + k, q[1], q[0]) for q in u], [vec(B - k, q[1], q[0]) for q in u], [vec(B, q[1], q[0]) for q in innen]]
+  }
+  add(bau.blatt(P, [0, 1.4, 0]), "ziv_weiss", "karosse huelle")
+  let rand = P[0]
+  for s in [1, -1] {
+    let seite = geom.region([[[p.z, p.y] for p in rand]], 0.004).rotate_y(-90)
+    add(s > 0 ? seite.mirror("x").move(B, 0, 0) : seite.move(-B, 0, 0), "ziv_weiss", "karosse seite")
+  }
+  // ein Streifen, Fenster, die Tür rechts
+  add(sp(geom.box(0.012, 0.16, 3.90).move(B, 1.02, -0.30)), "ziv_lack", "karosse streifen")
+  let glas = "ziv_scheibe"
+  let fe = fn(h, l, z, y) { return nr == 0 ? geom.box(0.024, h, l).bevel(0.010, 1).move(B + 0.004, y, z) : geom.box(0.024, h, l).move(B + 0.004, y, z) }
+  add(geom.merge(fe(0.62, 1.10, 0.75, 1.34), fe(0.62, 0.86, -1.35, 1.34)), glas, "scheibe l")
+  add(geom.merge(fe(0.62, 0.90, -1.45, 1.34), fe(0.44, 0.34, 0.62, 1.60)).mirror("x"), glas, "scheibe r")
+  add(geom.box(1.60, 0.62, 0.024).rotate_x(-12.5).move(0, 1.42, 2.000), glas, "scheibe v")
+  add(geom.box(1.50, 0.56, 0.024).rotate_x(2.6).move(0, 1.46, -2.545), glas, "scheibe h")
+  // der Boden, das Fahrgestell, die Deichsel mit dem Kasten, das Stützrad
+  add(geom.merge(geom.box(2.10, 0.06, 4.40).move(0, 0.39, -0.30), sp(geom.sweep([[-0.03, -0.05], [0.03, -0.05], [0.03, 0.05], [-0.03, 0.05]], [[0.62, 0.38, 1.70], [0.05, 0.42, 2.52]])), geom.box(0.10, 0.10, 0.16).move(0, 0.40, 2.52)), "ziv_dunkel", "karosse rahmen")
+  add(nr == 0 ? geom.box(1.10, 0.40, 0.44).bevel(0.05, 2).move(0, 0.48, 2.18) : geom.box(1.10, 0.40, 0.44).move(0, 0.48, 2.18), "ziv_blech", "karosse kasten")
+  for s in [["l", 1], ["r", -1]] {
+    let g = bau.um_x([[0.0, -0.09], [0.22, -0.09], [0.29, -0.095], [0.33, -0.06], [0.33, 0.06], [0.29, 0.095], [0.22, 0.08]], n, 40)
+    let f = bau.um_x([[0.0, 0.05], [0.06, 0.05], [0.10, 0.02], [0.19, 0.03], [0.22, 0.085]], n, 40)
+    let hin = fn(m) { return (s[1] > 0 ? m : m.mirror("x")).move(s[1] * 0.99, 0.33, -0.20) }
+    add(hin(g), "ziv_gummi", "rad h${s[0]}")
+    add(hin(f), "ziv_felge", "rad h${s[0]}")
+  }
+  let m = nr == 0 ? 8 : 4
+  add(sp(bau.blatt([[vec(1.00, 0.36 + 0.40 * math.sin_deg(180.0 * i / m), -0.20 + 0.42 * math.cos_deg(180.0 * i / m)), vec(1.135, 0.36 + 0.40 * math.sin_deg(180.0 * i / m), -0.20 + 0.42 * math.cos_deg(180.0 * i / m)), vec(1.135, 0.40 + 0.46 * math.sin_deg(180.0 * i / m), -0.20 + 0.48 * math.cos_deg(180.0 * i / m))] for i in 0..m + 1], [1.0, 0.36, -0.20])), "ziv_schwarz", "karosse radlauf")
+  add(sp(geom.box(0.14, 0.34, 0.03).move(0.96, 0.72, -2.565)), "ziv_rot", "karosse licht h")
+  if nr > 0 { return nil }
+  let l = [geom.box(0.012, 1.86, 0.010).move(-B - 0.002, 0.46, z) for z in [0.28, 0.96]] + [geom.box(0.012, 0.010, 0.68).move(-B - 0.002, y, 0.62) for y in [0.46, 2.32]]
+  add(geom.merge(l), "ziv_fuge", "karosse tuer")
+  add(geom.box(0.03, 0.04, 0.12).move(-B - 0.015, 1.28, 0.86), "ziv_schwarz", "karosse griff")
+  add(geom.box(0.30, 0.04, 0.44).move(-B - 0.10, 0.26, 0.62), "ziv_schwarz", "karosse stufe")
+  add(sp(geom.merge([geom.box(0.010, 0.010, 4.30).move(B + 0.001, y, -0.28) for y in [0.66, 0.80, 1.26, 2.12]])), "ziv_blech", "karosse sicken")
+  add(geom.merge(geom.cylinder(0.022, 0.50, 8).move(0.16, 0.14, 2.42), bau.um_x([[0.0, -0.03], [0.09, -0.03], [0.09, 0.03], [0.0, 0.03]], 12, 30).move(0.16, 0.09, 2.42)), "ziv_stahl", "karosse stuetzrad")
+  add(geom.merge(geom.box(0.44, 0.10, 0.44).bevel(0.03, 1).move(0, 2.55, -0.60), geom.box(0.36, 0.08, 0.36).bevel(0.02, 1).move(0.30, 2.55, 0.80)), "ziv_himmel", "karosse dachluken")
+  add(geom.box(0.52, 0.11, 0.012).move(0, 0.56, -2.555), "ziv_schild", "karosse schild")
+  add(sp(geom.box(0.10, 0.07, 0.034).move(0.96, 0.84, -2.567)), "ziv_orange", "karosse licht h")
+  add(geom.merge([geom.box(0.05, 0.36, 0.05).move(x, 0.04, z) for x in [-0.92, 0.92] for z in [-2.35, 1.55]]), "ziv_stahl", "karosse stuetzen")
+  return nil
+}
+bau.bauen(W, "Wohnwagen")

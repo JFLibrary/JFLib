@@ -156,7 +156,8 @@ pub struct Luftraum {
     pub land: Option<Land>,
 }
 
-/// so far before a region's edge a jet begins to turn back, so far it may come at most (m inside)
+/// so far before a region's edge a jet begins to turn back, so far it may come at most (m inside).  In the west and the east that is 4 km behind the
+/// barracks' fence: green land with nothing in it, room to turn
 const LANDRAND: [f64; 2] = [2600.0, 300.0];
 
 impl Luftraum {
@@ -380,6 +381,40 @@ pub struct Anflug {
     pub schwelle: Vec3,
     pub hin: Vec3,
     pub nummer: &'static str,
+    /// how long the runway is, half its width; so far behind its threshold wheels should touch
+    pub lang: f64,
+    pub halb: f64,
+    pub auf: f64,
+}
+
+/// a runway's number: the way one looks along it, in tens of degrees from north round by the east
+fn nummer(hin: Vec3) -> &'static str {
+    const N: [&str; 36] = [
+        "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36",
+    ];
+    let grad = physics::math::atan2(hin.x, -hin.z) * 180.0 / core::f64::consts::PI;
+    N[(((grad + 360.0) / 10.0 + 0.5) as usize + 35) % 36]
+}
+
+/// over a region: the runway that lies ahead, of one of the two airfields or of a lesser base
+pub fn anflug_im(land: Option<Land>, ort: Vec3, kurs: Vec3) -> Anflug {
+    let gross = anflug(ort, kurs);
+    let Some(l) = land else { return gross };
+    // (near and ahead: what lies behind is as if it were more than twice as far)
+    let wert = |m: Vec3| { let d = Vec3::new(m.x - ort.x, 0.0, m.z - ort.z); d.length() * (1.0 - 0.45 * d.normalize_or_zero().dot(kurs)) };
+    let mut best = (wert(gross.schwelle + gross.hin * (0.5 * gross.lang)), gross);
+    for b in l.0.landebahnen() {
+        let e = b.enden.map(|q| Vec3::new(q.0 as f64, b.y as f64, q.1 as f64));
+        let w = wert((e[0] + e[1]) * 0.5);
+        if w >= best.0 {
+            continue;
+        }
+        let von = |a: Vec3, z: Vec3| { let d = z - a; let lang = d.length(); let hin = d.normalize_or_zero(); Anflug { schwelle: a, hin, nummer: nummer(hin), lang, halb: b.halb as f64, auf: 130.0 } };
+        let (a, z) = (von(e[0], e[1]), von(e[1], e[0]));
+        let steht = |a: &Anflug| (a.schwelle - ort).dot(a.hin) + 1500.0 * kurs.dot(a.hin);
+        best = (w, if steht(&a) >= steht(&z) { a } else { z });
+    }
+    best.1
 }
 
 /// the end of the runway that is nearer to the line he comes in on
@@ -390,8 +425,8 @@ pub fn anflug(ort: Vec3, kurs: Vec3) -> Anflug {
         if ort.x > 20_000.0 && ort.x < OST - 20_000.0 { if nach(OST) < nach(0.0) { OST } else { 0.0 } } else { platz(ort.x) }
     };
     let bahn = BAHN_X + ost;
-    let nord = Anflug { schwelle: Vec3::new(bahn, PLATZ_Y, BAHN_Z[1]), hin: Vec3::new(0.0, 0.0, -1.0), nummer: "36" };
-    let sued = Anflug { schwelle: Vec3::new(bahn, PLATZ_Y, BAHN_Z[0]), hin: Vec3::new(0.0, 0.0, 1.0), nummer: "18" };
+    let nord = Anflug { schwelle: Vec3::new(bahn, PLATZ_Y, BAHN_Z[1]), hin: Vec3::new(0.0, 0.0, -1.0), nummer: "36", lang: BAHN_Z[1] - BAHN_Z[0], halb: BAHN_B, auf: AUFSETZEN };
+    let sued = Anflug { schwelle: Vec3::new(bahn, PLATZ_Y, BAHN_Z[0]), hin: Vec3::new(0.0, 0.0, 1.0), nummer: "18", ..nord };
     // (the one he stands before: he is behind its threshold, and looks its way if both are far)
     let wert = |a: &Anflug| (a.schwelle - ort).dot(a.hin) + 1500.0 * kurs.dot(a.hin);
     if wert(&nord) >= wert(&sued) { nord } else { sued }
@@ -401,13 +436,13 @@ impl Anflug {
     /// where the glide path is `weit` metres before the place to touch down
     pub fn gleitweg(&self, weit: f64) -> Vec3 {
         let (s, c) = physics::math::sincos(GLEITWEG);
-        self.schwelle + self.hin * (AUFSETZEN - weit) + Vec3::new(0.0, weit.max(0.0) * s / c, 0.0)
+        self.schwelle + self.hin * (self.auf - weit) + Vec3::new(0.0, weit.max(0.0) * s / c, 0.0)
     }
 
     /// a place's way to the touch down point along the ground, how far to the right of the line it is, how far over the glide path
     pub fn ablage(&self, ort: Vec3) -> [f64; 3] {
         let d = ort - self.schwelle;
-        let weit = AUFSETZEN - d.dot(self.hin);
+        let weit = self.auf - d.dot(self.hin);
         let rechts = self.hin.cross(Vec3::Y);
         [weit, d.dot(rechts), ort.y - self.gleitweg(weit).y]
     }

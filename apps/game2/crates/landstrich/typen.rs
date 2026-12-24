@@ -176,10 +176,23 @@ pub struct Gasse {
     pub halb: f32,
     /// a pavement on each side so wide (0: none)
     pub gehweg: f32,
+    /// so much of the pavement is a strip of green along the kerb, where its trees stand (0: they stand in the pavement)
+    pub gruen: f32,
+    /// half a strip of green along its middle (0: none)
+    pub mitte: f32,
+    /// a strip for parked cars inside of the carriageway, so wide: on its right, on its left as its points run (right: siedlung::geo::innen)
+    pub parken: [f32; 2],
     pub belag: Belag,
     pub art: Gassenart,
     /// lines are painted on it
     pub markiert: bool,
+}
+
+impl Gasse {
+    /// a way without a pavement: a drive, a path
+    pub fn weg(punkte: Vec<P>, halb: f32, belag: Belag, art: Gassenart) -> Gasse {
+        Gasse { punkte, halb, gehweg: 0.0, gruen: 0.0, mitte: 0.0, parken: [0.0; 2], belag, art, markiert: false }
+    }
 }
 
 /// what the ground is between the houses
@@ -188,6 +201,10 @@ pub struct Gasse {
 pub enum Grund {
     Garten, Nutzgarten, Rasen, Wiese, Park, Obst, Sportplatz, Tennisplatz, Friedhof, Spielplatz,
     Pflaster, Asphalt, Parkplatz, Hof, Kies, Beton, Gleisschotter, Brache, Lagerplatz, Teich, Becken, Acker, Exerzierplatz,
+    /// a paved runway with its markings, a concrete place with the helicopters' sign
+    Startbahn, Landeplatz,
+    /// slabs of light stone on a square; what a mine has heaped up
+    Platten, Abraum,
 }
 
 /// a simple polygon (no holes, any turn), not overlapping its neighbours where it can be helped; later ones lie over earlier ones
@@ -201,6 +218,8 @@ pub struct Flaeche {
 #[repr(u8)]
 pub enum Zaunart {
     Latten, Maschen, Mauer, Bruchsteinmauer, Hecke, Stadtmauer, Stacheldraht, Gelaender, Weidezaun, Kaimauer,
+    /// wires on wooden poles, one every so many metres: nobody drives against them
+    Freileitung,
 }
 
 #[derive(Clone, Debug)]
@@ -219,6 +238,24 @@ pub enum Dingart {
     Strommast, Leitungsmast, Oberleitungsmast, Signal, Prellbock, Schranke, Gueterwagen, Kesselwagen, Flachwagen, Lokomotive,
     Marktstand, Sonnenschirm, Grabstein, Wegkreuz, Bildstock, Hochsitz, Futterkrippe, Picknicktisch, Wegweiser, Felsblock,
     Panzersperre, Sandsaecke, Wachhaus, Zielscheibe,
+    // ---- yards and gardens
+    /// a few bins side by side; a line with washing between two posts (along its front's side); one that turns
+    Muelltonnen, Waescheleine, Waeschespinne,
+    /// a table with its chairs; a frame with swings, a slide, a sandpit, bars to climb on, a trampoline, a stone table for table tennis
+    Gartenmoebel, Schaukel, Rutsche, Sandkasten, Klettergeruest, Trampolin, Tischtennis,
+    /// a box of boards for compost with a barrel for rain; a small glasshouse; a bed with a border; a bar to beat carpets on
+    Kompost, Gewaechshaus, Hochbeet, Teppichstange,
+    /// a heap of dung with straw; a heap of sand, gravel or coal (9 m across)
+    Misthaufen, Schuettgut,
+    // ---- streets and squares
+    Fahrraeder, Stromkasten, Briefkasten, Hydrant, Poller, Kiosk, Blumenkuebel, Zapfsaeule, Einkaufswagen,
+    // ---- where something is built, where one camps, at the water
+    Schuttmulde, Baukran, Baustoffe, Wohnwagen, Zelt,
+    /// a jetty of boards: from its foot on the bank 9 m out over the water, the way it looks
+    Steg,
+    // ---- what was left behind and needs more room than a car (abgestellt.rs)
+    /// a lorry with its box; a bus (Ding::wurf odd: a town's, even: a coach)
+    Lastwagen, Bus,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -295,6 +332,8 @@ pub struct Bestand {
     pub gleise: Vec<Vec<P>>,
     /// where streets cross water
     pub bruecken: Vec<Ortsbruecke>,
+    /// its roads out between its last houses and where the region's own begin (Ort::einfahrten): they become roads of the region (Netz::anhaengen)
+    pub landwege: Vec<(Vec<P>, Klasse)>,
     /// platforms and ramps where vehicles drive onto wagons (bodies: bruecken::Rampe::koerper)
     pub rampen: Vec<Rampe>,
     /// what kind of place it became
@@ -404,12 +443,19 @@ pub enum Ortstyp {
     Sendemast,
     Alm,
     Biwakplatz,
+    // ---- (more towns)
+    /// towers of glass over broad streets
+    Metropole,
+    /// one great grid of equal closed blocks, avenues across it
+    Blockstadt,
+    /// circles of small houses round a green
+    Gartenstadt,
 }
 
 impl Ortstyp {
-    pub const STAEDTE: [Ortstyp; 18] = {
+    pub const STAEDTE: [Ortstyp; 21] = {
         use Ortstyp::*;
-        [Mauerstadt, Marktstrasse, Doppelstadt, Burgstadt, Residenz, Planstadt, Hafenstadt, Zechenstadt, Werkstadt, Eisenbahnstadt, Kurort, Universitaetsstadt, Bergstadt, Wiederaufbau, Garnisonsstadt, Bischofsstadt, Festungsstadt, Doerferstadt]
+        [Mauerstadt, Marktstrasse, Doppelstadt, Burgstadt, Residenz, Planstadt, Hafenstadt, Zechenstadt, Werkstadt, Eisenbahnstadt, Kurort, Universitaetsstadt, Bergstadt, Wiederaufbau, Garnisonsstadt, Bischofsstadt, Festungsstadt, Doerferstadt, Metropole, Blockstadt, Gartenstadt]
     };
     pub const DOERFER: [Ortstyp; 14] = {
         use Ortstyp::*;
@@ -446,15 +492,16 @@ impl Bestand {
 // ---- the ways of the region
 
 /// what a road, a track or a railway is (the better first)
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
 pub enum Klasse {
     Autobahn,
     /// a federal road: it joins cities and towns
     Haupt,
     /// a country road from village to village
+    #[default]
     Neben,
-    /// a paved lane, one vehicle wide
+    /// a paved lane between hamlets: two vehicles pass each other slowly
     Weg,
     /// a farm track between the fields: gravel or two ruts
     Feldweg,
@@ -467,12 +514,12 @@ impl Klasse {
     /// half as wide as its surface is (m; the railway: its ballast of one track)
     pub fn halb(self) -> f32 {
         match self {
-            Klasse::Autobahn => 14.0,
-            Klasse::Haupt => 4.6,
-            Klasse::Neben => 3.3,
-            Klasse::Weg => 2.0,
-            Klasse::Feldweg => 1.7,
-            Klasse::Waldweg => 1.9,
+            Klasse::Autobahn => 14.5,
+            Klasse::Haupt => 5.0,
+            Klasse::Neben => 4.1,
+            Klasse::Weg => 3.0,
+            Klasse::Feldweg => 1.8,
+            Klasse::Waldweg => 2.25,
             Klasse::Bahn => 2.6,
         }
     }
@@ -529,6 +576,10 @@ pub struct Tunnel {
     /// it has a mouth at its first, its last point (else the region ends there)
     pub anfang: bool,
     pub ende: bool,
+    /// the others (of Netz::tunnel) that run into it in the mountain; whether they or another way outside come so near that some of its walls are not
+    /// there (Netz::ohne_wand)
+    pub trifft: Vec<u32>,
+    pub offen: bool,
 }
 
 /// a bridge of a road or railway
@@ -546,6 +597,8 @@ pub struct Bruecke {
     pub luecke: Option<[f32; 2]>,
     /// what it bears (t)
     pub traegt: f32,
+    /// where another way joins or leaves on it there is no parapet: from here to there (m along it), on its right, on its left
+    pub offen: [Vec<[f32; 2]>; 2],
 }
 
 impl Bruecke {

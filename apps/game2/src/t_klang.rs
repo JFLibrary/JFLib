@@ -45,7 +45,9 @@ use crate::Ctx;
 
 /// the samples of every sound, of the lasting sources, of the scenes, as bits: the same on every target
 // (Munster: with the tanks' guns, hits and explosions at the end; without them 0x3ca8_3d96_8fbe_6a9b, the others are the same samples)
-const SUMME_TOENE: u64 = 0x9b74_63b2_695c_466d;
+const SUMME_TOENE: u64 = 0xd302_2767_3434_9f2f;
+/// ... those before the region's cars (Ton::Blech, Ton::Glas): the town's and the training area's sound as ever
+const SUMME_VORHER: u64 = 0x9b74_63b2_695c_466d;
 const SUMME_QUELLEN: u64 = 0x5ac3_8cef_7664_e9e5;
 const SUMME_SZENEN: u64 = 0x2ecd_f862_6673_66c6;
 
@@ -111,6 +113,9 @@ fn toene(c: &mut Ctx, bank: &Bank) {
     let mut h = FNV0;
     for t in Ton::ALLE {
         let (name, _, ms, n) = t.angaben();
+        if t == Ton::Blech {
+            c.check(h == SUMME_VORHER, || format!("die Prüfsumme der Klänge von Stadt und Platz ist {h:016x}, nicht {SUMME_VORHER:016x}"));
+        }
         let mut eine: Option<Vec<f32>> = None;
         for k in 0..n {
             let v = bank.klang(t, k);

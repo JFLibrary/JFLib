@@ -11,6 +11,8 @@
 //              ground and down from 1200 m; the same plate blended (air_over) and opaque; a particle
 //   fog        a fog of a known density at each height against exp(-depth); in steps and in one
 //   clouds     the share of the sky they cover, their shadows on the land, the wind
+//   bodies     (GAME2, the region) clouds with a body: the share of the sky, their shadows against the clouds themselves seen from the sun, what stands
+//              before and behind them, the eye going through one, calm pictures, another origin, all heights of sun and eye
 //   whole      no picture with a value that is not a number, for any height of sun and eye; another origin, the same picture; switched off
 //              again, the picture from before byte for byte; Voll = Basis; what the API refuses
 // Bounds and the numbers they held are in docs/RENDER3D.md.
@@ -20,7 +22,7 @@ use alloc::vec::Vec;
 use core::f64::consts::PI;
 
 use gpu::*;
-use render3d::{Air, AirModel, Ao, Camera, Clouds, Emitter, Fog, FogBand, Instance, Material, MaterialDesc, ParticleBlend, Renderer, Scene, Sun, Tonemap, Transform};
+use render3d::{Air, AirModel, Ao, Camera, CloudBody, Clouds, Emitter, Fog, FogBand, Instance, Material, MaterialDesc, ParticleBlend, Renderer, Scene, Sun, Tonemap, Transform};
 
 use crate::common::*;
 use crate::cpu;
@@ -388,16 +390,24 @@ pub fn air(t: &mut T) {
     light(t);
     let paths = cases();
     let mut pics: Vec<Vec<f32>> = Vec::new();
+    let mut bodies_of: Vec<Vec<f32>> = Vec::new();
     on_levels(t, &mut |t, dev, level| {
         out(&format!(" {level}"));
         sky(t, dev, &paths);
         way(t, dev);
         fog(t, dev);
         clouds(t, dev);
+        if let Some(p) = bodies(t, dev) {
+            bodies_of.push(p);
+        }
         if let Some(p) = whole(t, dev) {
             pics.push(p);
         }
     });
+    if let [a, b] = &bodies_of[..] {
+        let most = a.iter().zip(b).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+        t.ok(most <= 1.0 / 255.0, &format!("clouds with a body: Voll and Basis draw the same picture: the largest difference {most:.6}"));
+    }
     if let [a, b] = &pics[..] {
         let most = a.iter().zip(b).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
         t.ok(most <= 1.0 / 255.0, &format!("Voll and Basis draw the same picture: the largest difference {most:.6}"));
@@ -785,6 +795,192 @@ fn clouds(t: &mut T, dev: &Device) -> Option<()> {
     Some(())
 }
 
+/// clouds with a body in an air, changed by f
+fn body(a: &mut Air, f: &dyn Fn(&mut CloudBody)) {
+    let mut c = a.clouds.unwrap_or(Clouds::new(0.3));
+    let mut b = CloudBody::new();
+    f(&mut b);
+    c.body = Some(b);
+    a.clouds = Some(c);
+}
+
+/// (GAME2, the region) clouds with a body -> a picture of them (for the other level)
+fn bodies(t: &mut T, dev: &Device) -> Option<Vec<f32>> {
+    const N: u32 = 128;
+    let many = |l: &mut Lab, t: &mut T, n: u32, what: &str| -> Option<Pic> {
+        let mut p = None;
+        for _ in 0..n {
+            p = l.pic(t, what);
+        }
+        p
+    };
+    let heap = |cover: f32| {
+        let mut c = Clouds::new(cover);
+        (c.height, c.thickness, c.size) = (1300.0, 1200.0, 2200.0);
+        c.body = Some(CloudBody::new());
+        c
+    };
+    let mut l = Lab::new(t, dev, N, N)?;
+    let mut a = bare(2.0e-5);
+    l.sun(dir(60.0, 20.0));
+    // ---- the share of the sky: straight up from many places (narrow views: at a slant one sees the clouds' sides too)
+    let (mut lines, mut worst) = (Vec::new(), 0.0f64);
+    for cover in [0.15f32, 0.35, 0.6, 0.95] {
+        let mut share = 0.0;
+        a.clouds = None;
+        l.air(t, &a)?;
+        l.s.set_camera(&look([0.0, 2.0, 0.0], [0.0, 1.0, 0.0], 50.0, 1.0));
+        let clear = l.pic(t, "a clear sky")?;
+        a.clouds = Some(heap(cover));
+        l.air(t, &a)?;
+        for k in 0..36 {
+            let at = [(k % 6) as f64 * 8000.0, 0.0, (k / 6) as f64 * 8000.0];
+            l.s.set_camera(&look(add(at, [0.0, 2.0, 0.0]), [0.0, 1.0, 0.0], 50.0, 1.0));
+            l.s.set_origin(at);
+            let p = many(&mut l, t, 2, "clouds with a body")?;
+            let n = p.px.chunks_exact(4).zip(clear.px.chunks_exact(4)).filter(|(a, b)| (a[0] - b[0]).abs() > 0.015).count();
+            share += n as f64 / (N * N) as f64 / 36.0;
+        }
+        lines.push(format!("{cover}: {share:.3}"));
+        worst = worst.max((share - cover as f64).abs());
+    }
+    l.s.set_origin([0.0; 3]);
+    t.ok(worst < 0.14, &format!("clouds with a body: the share of the sky against Clouds::cover: {}", lines.join(", ")));
+    // ---- the shadows are the clouds': from far away towards the sun every shadow hides behind its cloud
+    let mesh = t.res(l.r.add_mesh(&plate().data()), "mesh")?;
+    let pale = t.res(l.r.add_material(&Material { roughness: 1.0, ..Material::color(0.8, 0.8, 0.8) }), "material")?;
+    t.res(l.s.add(Instance { mesh, material: pale, transform: Transform { pos: [0.0; 3], rot: quat([1.0, 0.0, 0.0], -PI * 0.5), scale: [60000.0, 60000.0, 1.0] } }), "add")?;
+    let sun = dir(50.0, 20.0);
+    l.s.set_sun(&Sun { direction: sun, color: [3.0; 3], ambient: [0.0; 3] });
+    let mut a = bare(0.0);
+    a.rayleigh = 0.0;
+    let mut c = heap(0.35);
+    c.shadow = 1.0;
+    // (black clouds before a shining land: what is dark is a cloud or a shadow)
+    c.light = 0.0;
+    // (seen from 60 km off)
+    if let Some(b) = &mut c.body {
+        b.far = 200_000.0;
+    }
+    a.clouds = Some(c);
+    l.air(t, &a)?;
+    let mut only = c;
+    only.shadow = 0.0;
+    let (mut lit, mut seen, mut under, mut least) = (0, 0, 0, f32::INFINITY);
+    for k in 0..9 {
+        // (some five kilometres across from each place, as fine as the clouds' edges)
+        let at = [(k % 3) as f64 * 15_000.0 - 15_000.0, 0.0, (k / 3) as f64 * 15_000.0 - 15_000.0];
+        l.s.set_camera(&look(add(at, mul(sun, 60_000.0)), mul(sun, -1.0), 5.0, 1.0));
+        a.clouds = Some(c);
+        l.air(t, &a)?;
+        let covered = many(&mut l, t, 12, "the clouds from the sun")?;
+        a.clouds = Some(only);
+        l.air(t, &a)?;
+        let clouds = many(&mut l, t, 12, "the clouds without their shadows")?;
+        let bright = clouds.px.chunks_exact(4).map(|p| p[1]).fold(0.0f32, f32::max);
+        least = least.min(bright);
+        for (a, b) in clouds.px.chunks_exact(4).zip(covered.px.chunks_exact(4)) {
+            seen += (b[1] < 0.6 * bright && a[1] > 0.9 * bright) as u32;
+            lit += (a[1] > 0.9 * bright) as u32;
+            under += (a[1] < 0.5 * bright) as u32;
+        }
+    }
+    t.ok(least > 0.1 && lit > 20_000 && under > 20_000 && (seen as f64) < 0.10 * lit as f64, &format!("seen from the sun the clouds hide their own shadows: {under} pixels under clouds, of {lit} of open land {seen} lie in a shadow no cloud covers"));
+    // ---- a plate before the clouds is as without them, one behind them is covered; through a cloud all is white, then clear again
+    a.clouds = Some(heap(1.0));
+    let day = bare(0.0).clouds;
+    l.s.set_camera(&look([0.0, 100.0, 0.0], [0.0, 1.0, 0.0], 40.0, 1.0));
+    let black = t.res(l.r.add_material(&matte(0.0)), "material")?;
+    let shine = t.res(l.r.add_material(&matte(0.5)), "material")?;
+    let facing = |y: f64, half: f32| Transform { pos: [0.0, y, 0.0], rot: quat([1.0, 0.0, 0.0], PI * 0.5), scale: [half, half, 1.0] };
+    let near = t.res(l.s.add(Instance { mesh, material: shine, transform: facing(600.0, 60.0) }), "add")?;
+    let _far = t.res(l.s.add(Instance { mesh, material: black, transform: facing(9000.0, 9000.0) }), "add")?;
+    l.air(t, &a)?;
+    let with = many(&mut l, t, 6, "a plate before clouds")?.at(N / 2, N / 2);
+    a.clouds = day;
+    l.air(t, &a)?;
+    let without = l.pic(t, "a plate without clouds")?;
+    let (own, black_there) = (without.at(N / 2, N / 2), without.at(4, 4));
+    a.clouds = Some(heap(1.0));
+    l.air(t, &a)?;
+    let there = many(&mut l, t, 6, "a plate behind clouds")?.at(4, 4);
+    t.ok((with[1] - own[1]).abs() < 1e-3 && black_there[1] < 1e-3 && there[1] > 0.015, &format!("a plate before the clouds is as it is without them ({:.4}, {:.4}), a black one behind them is not black any more ({:.4}, {:.4})", with[1], own[1], black_there[1], there[1]));
+    t.res(l.s.remove(near), "remove")?;
+    // ---- a flight straight up through a closed sheet: below dull, inside even, above blue: no value that is no light
+    let mut l = Lab::new(t, dev, N, N)?;
+    let mut a = bare(2.0e-5);
+    a.clouds = Some(heap(1.0));
+    l.sun(dir(45.0, 20.0));
+    l.air(t, &a)?;
+    let (mut bad, mut even, mut clear) = (0, 1.0f64, 1.0f64);
+    for k in 0..60 {
+        let y = 900.0 + 45.0 * k as f64;
+        l.s.set_camera(&look([0.0, y, 0.0], norm([1.0, 0.35, 0.2]), 60.0, 1.0));
+        let p = l.pic(t, "through a cloud")?;
+        bad += p.bad();
+        let v: Vec<f64> = p.px.chunks_exact(4).map(|c| c[1] as f64).collect();
+        let mean = v.iter().sum::<f64>() / v.len() as f64;
+        let dev = cpu::sqrt(v.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / v.len() as f64) / mean;
+        if (1350.0..1700.0).contains(&y) {
+            even = even.min(dev);
+        }
+        if y > 3400.0 {
+            // (blue: much less red than blue; the upper half of the picture, below it the sheet reaches to the horizon)
+            let up = &p.px[..p.px.len() / 2];
+            let (r, b) = (up.chunks_exact(4).map(|c| c[0] as f64).sum::<f64>(), up.chunks_exact(4).map(|c| c[2] as f64).sum::<f64>());
+            clear = clear.min(r / b);
+        }
+    }
+    t.ok(bad == 0 && even < 0.08 && clear < 0.8, &format!("up through a sheet of clouds: {bad} values that are no light, within it as even as {:.1} %, above it the sky is blue (red {clear:.2} of the blue)", 100.0 * even));
+    // ---- calm: the mean over time stands still, and no single frame is far from it
+    a.clouds = Some(heap(0.35));
+    l.air(t, &a)?;
+    l.s.set_camera(&look([0.0, 3000.0, 0.0], norm([1.0, -0.15, 0.3]), 60.0, 1.0));
+    let first = l.pic(t, "the first frame")?;
+    let one = many(&mut l, t, 40, "calm clouds")?;
+    let next = l.pic(t, "the frame after")?;
+    let apart = |a: &Pic, b: &Pic| {
+        let mut d: Vec<f32> = a.px.iter().zip(&b.px).map(|(x, y)| (x - y).abs() / (0.05 + x.abs())).collect();
+        d.sort_unstable_by(f32::total_cmp);
+        // (all but one value in five hundred)
+        (d[d.len() - 1 - d.len() / 500], d.iter().map(|v| *v as f64).sum::<f64>() / d.len() as f64)
+    };
+    let (m, n) = (apart(&one, &next), apart(&one, &first));
+    t.ok(m.0 < 0.08 && m.1 < 0.005 && n.1 < 0.05, &format!("from frame to frame all but one in five hundred of the clouds' pixels change by at most {:.1} %, in the mean {:.2} %; the very first frame lies {:.1} % from the mean over time", 100.0 * m.0, 100.0 * m.1, 100.0 * n.1));
+    // ---- another origin, the same clouds; every height of sun and eye
+    let far = [40_000.0, 0.0, -70_000.0];
+    if let Some(b) = a.clouds.as_mut().and_then(|c| c.body.as_mut()) {
+        (b.veil, b.rain) = (0.6, 1.0);
+    }
+    let mut shots = Vec::new();
+    for o in [far, add(far, [512.0, 0.0, -1024.0])] {
+        l.s.set_origin(o);
+        t.res(l.s.set_air(None), "set_air")?;
+        l.air(t, &a)?;
+        l.s.set_camera(&look(add(far, [0.0, 800.0, 0.0]), norm([1.0, 0.1, 0.3]), 60.0, 1.0));
+        shots.push(many(&mut l, t, 8, "far out")?);
+    }
+    let d = apart(&shots[0], &shots[1]);
+    t.ok(d.1 < 0.004, &format!("80 km out the same clouds from two origins: {:.2} % apart in the mean, all but one in five hundred at most {:.1} %", 100.0 * d.1, 100.0 * d.0));
+    l.s.set_origin([0.0; 3]);
+    let (mut bad, mut n) = (0, 0);
+    for e in -6..=9 {
+        l.sun(dir(10.0 * e as f64, 30.0));
+        body(&mut a, &|b| (b.veil, b.rain) = (0.5, 1.0));
+        (a.stars, a.moon) = (0.05, 1.0);
+        l.air(t, &a)?;
+        for (k, h) in [0.0, 2.0, 1300.0, 1900.0, 2600.0, 5000.0, 9000.0, 90_000.0].into_iter().enumerate() {
+            l.s.set_camera(&look([0.0, h, 8.0], norm([0.3, [0.2, -0.3, 0.0, 1.0][k % 4], -1.0]), 70.0, 1.0));
+            bad += l.pic(t, "any sun, any height")?.bad();
+            n += 1;
+        }
+    }
+    t.ok(bad == 0, &format!("{n} pictures of clouds with a body from 0 to 90 km up under suns from -60 to 90 degrees: {bad} values that are no light"));
+    l.sun(dir(35.0, 30.0));
+    l.s.set_camera(&look([0.0, 900.0, 0.0], norm([1.0, 0.12, 0.3]), 60.0, 1.0));
+    Some(many(&mut l, t, 8, "for the other level")?.px)
+}
+
 /// the small scene of `whole`: land, houses into the distance, a pane
 fn street(t: &mut T, l: &mut Lab, at: V) -> Option<()> {
     let cube = t.res(l.r.add_mesh(&cube().data()), "mesh")?;
@@ -896,6 +1092,7 @@ fn refused(t: &mut T) {
     };
     let all = [bad(&|a| a.haze = f32::NAN), bad(&|a| a.haze = 1.0), bad(&|a| a.haze_height = 0.0), bad(&|a| a.haze_forward = 1.0), bad(&|a| a.sun[1] = -1.0), bad(&|a| a.disc = 1.0),
                bad(&|a| a.fog_steps = 1000), bad(&|a| if let Some(f) = &mut a.fog { f.height = 0.0 }), bad(&|a| if let Some(f) = &mut a.fog { f.banks = 2.0 }),
-               bad(&|a| if let Some(c) = &mut a.clouds { c.cover = 1.5 }), bad(&|a| if let Some(c) = &mut a.clouds { c.size = f32::INFINITY })];
+               bad(&|a| if let Some(c) = &mut a.clouds { c.cover = 1.5 }), bad(&|a| if let Some(c) = &mut a.clouds { c.size = f32::INFINITY }),
+               bad(&|a| body(a, &|b| b.veil = 1.5)), bad(&|a| body(a, &|b| b.dense = f32::NAN)), bad(&|a| body(a, &|b| b.tile = 0.0)), bad(&|a| a.moon = 2.0), bad(&|a| a.stars = -1.0)];
     t.ok(all.iter().all(|v| *v), &format!("values out of range are refused: {} of {}", all.iter().filter(|v| **v).count(), all.len()));
 }

@@ -1,0 +1,85 @@
+// (Landstrich) Ein Ackerschlepper mit Kabine: große Räder hinten, die Haube vorn, der Auspuff an der A-Säule.
+let mat = import("ziv_material.jfs")
+let bau = import("ziv_bau.jfs")
+mat.all()
+
+let W = {L: 2.12, B: 1.12, hoch: 2.72}
+
+/// ein Rad mit schrägen Stollen
+fn stollenrad(r, b, f, n, stollen) {
+  let q = bau.um_x([[f, -b * 0.88], [0.72 * r, -b], [0.92 * r, -b * 0.94], [0.965 * r, -b * 0.75], [0.965 * r, b * 0.75], [0.92 * r, b * 0.94], [0.72 * r, b], [f, b * 0.88]], n, 40)
+  let t = [q]
+  for k in 0..stollen {
+    let s = geom.box(b * 0.98, 0.075 * r, 0.055 * r)
+    t.push(s.rotate_y(24).move(b * 0.47, 0.935 * r, 0).rotate_x(360.0 * k / stollen))
+    t.push(s.rotate_y(-24).move(-b * 0.47, 0.935 * r, 0).rotate_x(360.0 * (k + 0.5) / stollen))
+  }
+  return geom.merge(t)
+}
+
+W["eigen"] = fn(add, nr) {
+  let n = [26, 14, 9][nr]
+  let K = fn(b, h, d, f) { return nr == 0 ? geom.box(b, h, d).bevel(f, 2) : geom.box(b, h, d) }
+  let sp = bau.spiegeln
+  // ---- Räder: hinten 0,80, vorn 0,52
+  for q in [["h", 0.80, 0.235, 0.86, -1.05, 18], ["v", 0.52, 0.175, 0.80, 1.42, 14]] {
+    let r = q[1]
+    let b = q[2]
+    let g = nr == 0 ? stollenrad(r, b, 0.56 * r, n, q[5]) : bau.um_x([[0.0, -b], [0.95 * r, -b], [0.98 * r, 0.0], [0.95 * r, b], [0.56 * r, b * 0.9], [0.0, b * 0.9]], n, 30)
+    let f = bau.um_x([[0.0, b * 0.20], [0.20 * r, b * 0.22], [0.24 * r, b * 0.05], [0.46 * r, b * 0.10], [0.50 * r, b * 0.70], [0.575 * r, b * 0.90]], n, 30)
+    for s in [["l", 1], ["r", -1]] {
+      let hin = fn(m) { return (s[1] > 0 ? m : m.mirror("x")).move(s[1] * q[3], r, q[4]) }
+      add(hin(g), "ziv_gummi", "rad ${q[0]}${s[0]}")
+      add(hin(f), "ziv_gelb", "rad ${q[0]}${s[0]}")
+    }
+  }
+  // ---- Rumpf: Getriebe, Achsen, Haube
+  add(geom.merge(K(0.46, 0.46, 2.30, 0.05).move(0, 0.56, -0.10), sp(K(0.50, 0.20, 0.20, 0.03).move(0.40, 0.70, -1.05)), K(1.34, 0.14, 0.20, 0.02).move(0, 0.46, 1.42)), "ziv_dunkel", "karosse rumpf")
+  let hb = fn(z, b, y0, y1, r) { let l = []; let m = nr == 0 ? 5 : (nr == 1 ? 2 : 1); l.push([-b, y0]); for k in 0..m + 1 { let w = 180.0 - 90.0 * k / m; l.push([-b + r + r * math.cos_deg(w), y1 - r + r * math.sin_deg(w)]) }; for k in 0..m + 1 { let w = 90.0 - 90.0 * k / m; l.push([b - r + r * math.cos_deg(w), y1 - r + r * math.sin_deg(w)]) }; l.push([b, y0]); return [vec(p[0], p[1], z) for p in l] }
+  let P = [hb(-0.05, 0.36, 0.86, 1.62, 0.12), hb(0.60, 0.34, 0.84, 1.55, 0.12), hb(1.30, 0.31, 0.82, 1.42, 0.11), hb(1.78, 0.28, 0.82, 1.28, 0.10), hb(1.92, 0.24, 0.86, 1.18, 0.08)]
+  add(bau.blatt(P, [0, 1.0, 0.6]), "ziv_lack", "haube blech")
+  add(K(0.50, 0.34, 0.05, 0.02).move(0, 0.84, 1.905), "ziv_schwarz", "haube grill")
+  add(sp(K(0.13, 0.075, 0.03, 0.01).move(0.14, 1.06, 1.925)), "ziv_licht", "karosse licht v")
+  add(K(0.52, 0.34, 0.26, 0.04).move(0, 0.48, 1.98), "ziv_dunkel", "karosse ballast")
+  // ---- Kabine: der Rahmen, die Scheiben, das Dach
+  let e = [[0.62, 0.02], [0.66, -1.42]]
+  let glas = nr == 0 ? "ziv_glas" : "ziv_scheibe"
+  let pf = fn(x0, y0, z0, x1, y1, z1, d) { return geom.sweep([[-d, -d], [d, -d], [d, d], [-d, d]], [[x0, y0, z0], [x1, y1, z1]]) }
+  add(sp(geom.merge([pf(0.44, 1.14, 0.06, 0.60, 2.52, -0.12, 0.028), pf(0.74, 1.14, -0.72, 0.66, 2.52, -0.72, 0.028), pf(0.72, 1.50, -1.42, 0.62, 2.52, -1.34, 0.030)])), "ziv_schwarz", "karosse saeulen")
+  let sb = fn(a, b, c, d, i) { return bau.blatt([[vec(a), vec(b)], [vec(d), vec(c)]], i) }
+  let innen = [0, 1.8, -0.7]
+  add(sb([-0.44, 1.60, 0.055], [0.44, 1.60, 0.055], [0.59, 2.50, -0.11], [-0.59, 2.50, -0.11], innen), glas, "scheibe v")
+  add(sb([-0.72, 1.56, -1.42], [0.72, 1.56, -1.42], [0.61, 2.50, -1.345], [-0.61, 2.50, -1.345], innen), glas, "scheibe h")
+  for s in [["l", 1], ["r", -1]] {
+    add(geom.merge(sb([s[1] * 0.46, 1.18, 0.04], [s[1] * 0.75, 1.18, -0.70], [s[1] * 0.665, 2.50, -0.70], [s[1] * 0.61, 2.50, -0.13], innen), sb([s[1] * 0.755, 1.62, -0.74], [s[1] * 0.73, 1.62, -1.40], [s[1] * 0.63, 2.50, -1.33], [s[1] * 0.667, 2.50, -0.74], innen)), glas, "scheibe ${s[0]}")
+  }
+  add(K(1.48, 0.17, 1.62, 0.06).move(0, 2.53, -0.72), "ziv_lack", "karosse dach")
+  add(K(1.40, 0.05, 1.50, 0.01).move(0, 2.485, -0.72), "ziv_schwarz", "karosse dachrand")
+  add(K(1.10, 0.36, 1.40, 0.04).move(0, 0.92, -0.72), "ziv_schwarz", "karosse kabinenboden")
+  // ---- die Kotflügel über den großen Rädern: gebogene Bleche
+  let kf = []
+  let m = nr == 0 ? 9 : (nr == 1 ? 5 : 3)
+  for k in 0..m + 1 { let w = 168.0 - 138.0 * k / m; let z = -1.05 + 0.90 * math.cos_deg(w); let y = 0.80 + 0.88 * math.sin_deg(w); kf.push([vec(0.56, y, z), vec(1.09, y, z), vec(1.10, y - 0.05, z)]) }
+  add(sp(bau.blatt(kf, [0.8, 0.80, -1.05])), "ziv_lack", "karosse kotfluegel")
+  add(sp(geom.box(0.02, 0.62, 1.20).move(0.57, 1.02, -1.02)), "ziv_lack", "karosse seitenblech")
+  add(sp(K(0.05, 0.16, 0.10, 0.01).move(1.04, 1.28, -1.86)), "ziv_rot", "karosse licht h")
+  // (hinten: Kraftheber, Zugmaul; der Auspuff; Stufen)
+  add(geom.merge(sp(geom.box(0.05, 0.07, 0.72).rotate_x(12).move(0.36, 0.44, -1.66)), geom.box(0.80, 0.05, 0.05).move(0, 0.42, -1.98), K(0.20, 0.18, 0.22, 0.02).move(0, 0.52, -1.52)), "ziv_dunkel", "karosse heber")
+  add(geom.lathe([[0.0, 0.0], [0.055, 0.0], [0.055, 0.70], [0.035, 0.74], [0.035, 1.12], [0.0, 1.12]], [12, 7, 5][nr], 30).move(-0.50, 1.55, 0.18), "ziv_schwarz", "karosse auspuff")
+  add(K(0.56, 0.36, 0.52, 0.03).move(0.0, 0.42, 0.34).scale(1.0, 1.0, 1.0), "ziv_dunkel", "karosse motor")
+  add(sp(geom.merge([geom.box(0.24, 0.025, 0.24).move(0.62, 0.48 + 0.24 * k, 0.02) for k in 0..3])), "ziv_schwarz", "karosse stufen")
+  if nr > 0 { return nil }
+  // ---- innen und Kleines
+  add(geom.merge(cage.box(0.50, 0.16, 0.48, 2, 1, 2).mesh(1).move(0, 1.42, -0.82), cage.box(0.48, 0.52, 0.13, 2, 1, 2).mesh(1).rotate_x(-10).move(0, 1.54, -1.08)), "ziv_sitz", "innen sitz")
+  add(geom.torus(0.19, 0.016, 20, 6).rotate_x(-58).move(0, 1.66, -0.36), "ziv_schwarz", "innen lenkrad")
+  add(K(0.50, 0.34, 0.20, 0.04).move(0, 1.26, -0.10), "ziv_innen", "innen brett")
+  add(geom.merge([geom.box(0.40, 0.012, 0.03).move(0, 0.90 + 0.05 * k, 1.935) for k in 0..6]), "ziv_schwarzglanz", "haube lamellen")
+  add(sp(geom.merge([geom.box(0.012, 0.035, 0.30).move(0.318 - 0.012 * k, 1.05 + 0.07 * k, 0.98) for k in 0..3])), "ziv_schwarz", "haube schlitze")
+  add(sp(geom.merge(geom.box(0.20, 0.09, 0.07).bevel(0.012, 1).move(0.55, 2.56, 0.10), geom.box(0.20, 0.09, 0.07).bevel(0.012, 1).move(0.55, 2.56, -1.54))), "ziv_schwarz", "karosse arbeitslicht")
+  add(sp(geom.box(0.16, 0.06, 0.012).move(0.55, 2.575, 0.138)), "ziv_licht", "karosse arbeitslicht")
+  add(sp(geom.merge(geom.box(0.30, 0.02, 0.02).move(0.78, 2.20, 0.02), K(0.15, 0.24, 0.05, 0.015).move(0.95, 2.06, 0.02))), "ziv_schwarz", "karosse spiegel")
+  add(geom.box(0.34, 0.11, 0.012).move(0.30, 1.10, -1.43), "ziv_schild", "karosse schild")
+  add(geom.cylinder(0.05, 0.10, 12).move(0.62, 2.70, -1.30), "ziv_orange", "karosse rundumlicht")
+  return nil
+}
+bau.bauen(W, "Ackerschlepper")

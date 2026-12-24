@@ -1,8 +1,7 @@
 // bild_land/wege/tunnel -- ways through mountains: the portals, the tubes with their lamps, pavements, tracks
 //
 // The hollow is as the crate says (landstrich::bruecken TUNNELHOCH, Tunnel::halb).  The ground is left out where it would stand before a mouth:
-// `loecher` says where (render3d's TerrainCut), untergrund.rs does the same with the far view's sheets.  What light there is inside is painted: no
-// sky shines into it.
+// `loecher` says where (render3d's TerrainHole).  What light there is inside is painted: no sky shines into it.
 
 use alloc::vec::Vec;
 
@@ -52,9 +51,9 @@ fn stationen(t: &Tunnel) -> Vec<Station> {
 /// the hollow's outline from its right foot over the top to its left one (to the left, up)
 fn umriss(t: &Tunnel) -> Vec<(f64, f64)> {
     let (h, b) = (t.hoch() as f64, t.halb as f64);
-    if gewoelbt(t) {
+    if t.gewoelbt() {
         // (walls, then a vault up to the full height)
-        let k = h - min(0.62 * b, 2.4);
+        let k = t.kaempfer() as f64;
         let mut v = alloc::vec![(-b, 0.0), (-b, k)];
         const N: usize = 9;
         for i in 1..N {
@@ -68,46 +67,79 @@ fn umriss(t: &Tunnel) -> Vec<(f64, f64)> {
     }
 }
 
-/// vaulted: a railway's, a mountain road's; a motorway's and the newer main roads' are square
-fn gewoelbt(t: &Tunnel) -> bool {
-    match t.klasse {
-        Klasse::Autobahn => false,
-        Klasse::Haupt => (t.linie[0].0 .0 as i64) % 3 != 0,
-        _ => true,
-    }
-}
-
 fn schienen(t: &Tunnel) -> bool {
     t.klasse == Klasse::Bahn
 }
 
-pub fn bauen(w: &Welt, b: &mut Bau, t: &Tunnel) {
-    let v = stationen(t);
+/// `nr`: of Netz::tunnel
+pub fn bauen(w: &Welt, b: &mut Bau, nr: usize) {
+    let netz = &w.l.netz;
+    let t = &netz.tunnel[nr];
+    let mut v = stationen(t);
+    // (where another one runs into it in the mountain neither has a wall in the other's hollow: short pieces there)
+    let offen = |p: Vec3| t.offen && netz.ohne_wand(nr, (p.x as f32, p.z as f32), p.y as f32);
+    if t.offen {
+        let grob = core::mem::take(&mut v);
+        for p in grob.windows(2) {
+            let (a, c) = (p[0], p[1]);
+            let m = (a.p + c.p) * 0.5 + Vec3::new(0.0, 1.0, 0.0);
+            let r = t.halb as f64;
+            let nah = [-r, 0.0, r].iter().any(|z| [a.p + Vec3::Y, m, c.p + Vec3::Y].iter().any(|q| offen(*q + a.links * *z)));
+            let n = if nah { ((c.s - a.s) / 1.5) as usize + 1 } else { 1 };
+            for i in 0..n {
+                let f = i as f64 / n as f64;
+                v.push(Station { p: a.p + (c.p - a.p) * f, links: (a.links + (c.links - a.links) * f).normalize_or_zero(), s: a.s + (c.s - a.s) * f });
+            }
+        }
+        v.extend(grob.last().copied());
+    }
     let halb = t.halb as f64;
-    let fahr = t.klasse.halb() as f64;
+    let fahr = halb - 0.9;
     let auto = t.klasse == Klasse::Autobahn;
     // ---- the way
     let strasse = match t.klasse { Klasse::Autobahn => st::TUNNEL_AUTOBAHN, Klasse::Haupt => st::TUNNEL_HAUPT, Klasse::Bahn => st::TUNNEL_GLEIS, _ => st::TUNNEL_NEBEN };
     let je = lang(strasse);
     for p in v.windows(2) {
-        let e = [p[0].an(-fahr, 0.012), p[0].an(fahr, 0.012), p[1].an(fahr, 0.012), p[1].an(-fahr, 0.012)];
-        b.viereck(strasse, I, e, Vec3::Y, [[0.0, p[0].s / je], [1.0, p[0].s / je], [1.0, p[1].s / je], [0.0, p[1].s / je]]);
+        let mut strich = |x: [f64; 2], u: [f64; 2]| {
+            let e = [p[0].an(x[0], 0.012), p[0].an(x[1], 0.012), p[1].an(x[1], 0.012), p[1].an(x[0], 0.012)];
+            b.viereck(strasse, I, e, Vec3::Y, [[u[0], p[0].s / je], [u[1], p[0].s / je], [u[1], p[1].s / je], [u[0], p[1].s / je]]);
+        };
+        if schienen(t) && fahr > 4.0 {
+            // (two tracks: each its half)
+            let c = super::schienen::ZWEI;
+            strich([-fahr, 0.0], [0.5 - (fahr - c) / 5.2, 0.5 + c / 5.2]);
+            strich([0.0, fahr], [0.5 - c / 5.2, 0.5 + (fahr - c) / 5.2]);
+        } else {
+            strich([-fahr, fahr], [0.0, 1.0]);
+        }
     }
     // ---- a pavement on each side; along it a pale kerb
     let k = 0.16;
-    zug(b, st::TUNNELBETON, I, &v, &[(-halb, k), (-fahr, k), (-fahr, 0.0)], LAMPE);
-    zug(b, st::TUNNELBETON, I, &v, &[(fahr, 0.0), (fahr, k), (halb, k)], LAMPE);
+    for (ab, schnitt) in [(-0.5 * (halb + fahr), [(-halb, k), (-fahr, k), (-fahr, 0.0)]), (0.5 * (halb + fahr), [(fahr, 0.0), (fahr, k), (halb, k)])] {
+        let mut da: Vec<Station> = Vec::new();
+        for p in v.windows(2) {
+            if offen((p[0].an(ab, 0.4) + p[1].an(ab, 0.4)) * 0.5) {
+                zug(b, st::TUNNELBETON, I, &core::mem::take(&mut da), &schnitt, LAMPE);
+                continue;
+            }
+            if da.is_empty() {
+                da.push(p[0]);
+            }
+            da.push(p[1]);
+        }
+        zug(b, st::TUNNELBETON, I, &da, &schnitt, LAMPE);
+    }
     // ---- the hollow, seen from inside; its picture: once round the section, along it a lamp's repeat
     let u = umriss(t);
-    let stoff = if gewoelbt(t) { st::TUNNELSTEIN } else { st::TUNNELWAND };
-    innen(b, stoff, &v, &u, [0.0, 1.0]);
+    let stoff = if t.gewoelbt() { st::TUNNELSTEIN } else { st::TUNNELWAND };
+    innen(b, stoff, &v, &u, [0.0, 1.0], &offen);
     if auto {
         // (a wall between its two ways)
         let h = t.hoch() as f64;
         // (as high in the picture as the tube's own walls)
         let k = h / u.windows(2).map(|w| { let (x, y) = (w[1].0 - w[0].0, w[1].1 - w[0].1); sqrt(x * x + y * y) }).sum::<f64>();
         for z in [-1.0, 1.0] {
-            innen(b, st::TUNNELWAND, &v, &if z > 0.0 { [(0.35, 0.0), (0.35, h)] } else { [(-0.35, h), (-0.35, 0.0)] }, if z > 0.0 { [0.0, k] } else { [1.0 - k, 1.0] });
+            innen(b, st::TUNNELWAND, &v, &if z > 0.0 { [(0.35, 0.0), (0.35, h)] } else { [(-0.35, h), (-0.35, 0.0)] }, if z > 0.0 { [0.0, k] } else { [1.0 - k, 1.0] }, &|_| false);
         }
         for (i, z) in [(0, -1.0), (v.len() - 1, 1.0)] {
             if if i == 0 { t.anfang } else { t.ende } {
@@ -132,6 +164,9 @@ pub fn bauen(w: &Welt, b: &mut Bau, t: &Tunnel) {
         for ab in reihen {
             // (a railway's lamps hang at one wall)
             let m = if schienen(t) { q.an(halb - 0.12, 3.0) } else { q.an(*ab, h - 0.22) };
+            if offen(m) {
+                continue;
+            }
             let (l, br) = if schienen(t) { (0.22, 0.05) } else { (0.75, 0.16) };
             super::bau::quader(b, st::LICHT, I, m, [r, Vec3::Y, q.links], [l, if schienen(t) { 0.12 } else { 0.05 }, br], 1.0);
         }
@@ -150,8 +185,8 @@ fn vor(v: &[Station], i: usize) -> Vec3 {
     Vec3::new(-l.z, 0.0, l.x)
 }
 
-/// the inside of an outline along the stations; `bild`: which part of the section's picture it has
-fn innen(b: &mut Bau, stoff: Stoff, v: &[Station], u: &[(f64, f64)], bild: [f64; 2]) {
+/// the inside of an outline along the stations; `bild`: which part of the section's picture it has; `weg`: nothing is there
+fn innen(b: &mut Bau, stoff: Stoff, v: &[Station], u: &[(f64, f64)], bild: [f64; 2], weg: &dyn Fn(Vec3) -> bool) {
     let umfang: f64 = u.windows(2).map(|w| { let (x, y) = (w[1].0 - w[0].0, w[1].1 - w[0].1); sqrt(x * x + y * y) }).sum();
     let mut l = 0.0;
     for w in u.windows(2) {
@@ -159,6 +194,9 @@ fn innen(b: &mut Bau, stoff: Stoff, v: &[Station], u: &[(f64, f64)], bild: [f64;
         let d = sqrt(x * x + y * y);
         for p in v.windows(2) {
             let e = [p[0].an(w[0].0, w[0].1), p[1].an(w[0].0, w[0].1), p[1].an(w[1].0, w[1].1), p[0].an(w[1].0, w[1].1)];
+            if weg((e[0] + e[1] + e[2] + e[3]) * 0.25) {
+                continue;
+            }
             // (towards the middle: to the right of the outline's way as it goes from the right foot over the top)
             let n = (p[0].links * y + Vec3::new(0.0, -x, 0.0)).normalize_or_zero();
             let (a, c) = (bild[0] + (bild[1] - bild[0]) * l / umfang, bild[0] + (bild[1] - bild[0]) * (l + d) / umfang);
@@ -171,7 +209,7 @@ fn innen(b: &mut Bau, stoff: Stoff, v: &[Station], u: &[(f64, f64)], bild: [f64;
 /// a mouth: a wall across the cutting with the hollow in it, a coping, wings along the cutting's sides
 fn portal(w: &Welt, b: &mut Bau, t: &Tunnel, q: &Station, aus: Vec3, u: &[(f64, f64)]) {
     let (h, halb) = (t.hoch() as f64, t.halb as f64);
-    let stein = gewoelbt(t);
+    let stein = t.gewoelbt();
     let stoff = if stein { st::STEIN } else { st::BETON };
     let je = if stein { 4.0 } else { 6.0 };
     // (as broad as the cutting is open there, as high as the hill stands over it)

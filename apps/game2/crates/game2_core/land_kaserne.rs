@@ -1,14 +1,16 @@
 // land_kaserne -- (the region) the barracks: one at each airfield, a small one in every city and town; who holds them, how one takes one
 //
 //   Kaserne      where its flag stands, its places for vehicles, whose it is, who takes it just now
-//   Kasernen     all of them (Karte::kasernen); `besitz` and `setzen`: what a round keeps when the player goes back to the home screen
+//   Kasernen     all of them (Karte::kasernen); `besitz` and `setzen`: what a round keeps when the player goes back to the home screen; `zahl`: how many
+//                each side holds, `front`: the line between the two sides, `sieger`: who holds everything the other had
 //   tick         whoever is at the mast for EINNEHMEN seconds, on foot or in a vehicle, with no opponent near, takes it: the old flag comes down, his
 //                goes up; when he leaves it goes back
 //   an_kaserne   a game begins at one: the player at its flag, his vehicle and a car on its places
 //
 // Where a town's barracks are says the region (landstrich::typen::Kaserne, Bestand::kaserne).  A town that has none yet gets a stand-in: a level dry
-// place at its edge, near a road into it.  The west airfield's barracks are blue's at the beginning, the east one's red's, the others
-// nobody's.  The flags are plain blue, red and white: no country's.
+// place at its edge, near a road into it.  At the beginning the front runs down the middle of the region: all barracks west of it are blue's, all
+// east of it red's; those of the great city on it are nobody's.  Each side has one main barracks (with the airfield), two lesser bases north and south of
+// it, a barracks in each of its towns.  The flags are plain blue, red and white: no country's.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -40,6 +42,8 @@ pub struct Kaserne {
     pub ort: usize,
     /// one of the two large ones
     pub haupt: bool,
+    /// one of the four lesser bases
+    pub lager: bool,
     /// it stands there only until the region has a real one
     pub attrappe: bool,
     /// the mast's foot
@@ -70,6 +74,8 @@ impl Kaserne {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Kasernen {
     pub liste: Vec<Kaserne>,
+    /// who has won the round already (said once)
+    gesagt: Option<u8>,
     /// the one the player is at, whether an opponent near by keeps him from taking it (the display's)
     pub hier: Option<(usize, bool)>,
 }
@@ -81,7 +87,7 @@ impl Kasernen {
         for (n, o) in l.orte.iter().enumerate() {
             let k = match o.art {
                 OrtArt::Platz => haupt(land, n, o),
-                OrtArt::Grossstadt | OrtArt::Stadt => match &o.bestand.kaserne {
+                OrtArt::Stuetzpunkt | OrtArt::Grossstadt | OrtArt::Stadt => match &o.bestand.kaserne {
                     Some(k) => echt(land, n, o, k),
                     None => match attrappe(land, n, o) {
                         Some(k) => k,
@@ -92,7 +98,33 @@ impl Kasernen {
             };
             liste.push(k);
         }
-        Kasernen { liste, hier: None }
+        // ---- the front at the beginning: the middle of the region; the city on it is nobody's
+        let mitte = landstrich::MITTE as f64;
+        let frei = landstrich::orte::mitte(&l.orte);
+        for k in liste.iter_mut().filter(|k| !k.haupt) {
+            k.seite = if Some(k.ort) == frei { None } else { Some(u8::from(k.fahne.x > mitte)) };
+        }
+        Kasernen { liste, gesagt: None, hier: None }
+    }
+
+    /// how many blue holds, how many red, how many nobody
+    pub fn zahl(&self) -> [usize; 3] {
+        let n = |s: Option<u8>| self.liste.iter().filter(|k| k.seite == s).count();
+        [n(Some(0)), n(Some(1)), n(None)]
+    }
+
+    /// a side that holds all the other one had: no barracks, no base is the other's any more
+    pub fn sieger(&self) -> Option<u8> {
+        match self.zahl() {
+            [a, 0, _] if a > 0 => Some(0),
+            [0, b, _] if b > 0 => Some(1),
+            _ => None,
+        }
+    }
+
+    /// the line between the two sides: lines and rings, blue on their left (looking along them); smooth, half way between what the one holds and what the other
+    pub fn front(&self) -> Vec<Vec<[f64; 2]>> {
+        front(&self.liste.iter().filter_map(|k| k.seite.map(|s| ([k.fahne.x, k.fahne.z], s))).collect::<Vec<_>>())
     }
 
     /// who holds what, by their order
@@ -104,7 +136,78 @@ impl Kasernen {
         for (k, b) in self.liste.iter_mut().zip(besitz) {
             (k.seite, k.nimmt, k.uhr) = (*b, None, 0.0);
         }
+        self.gesagt = self.sieger();
     }
+}
+
+/// the line on which a place is as near to what blue holds as to what red holds.  Near and far run into each other over some km: no corners
+pub fn front(halten: &[([f64; 2], u8)]) -> Vec<Vec<[f64; 2]>> {
+    const JE: f64 = 1000.0;
+    // (the nearest counts most, the next ones a little: the fourth powers' mean)
+    const WEICH: f64 = 1.0e8;
+    let (x0, z0) = (landstrich::WELT[0] as f64, landstrich::Z0 as f64);
+    let (nx, nz) = (((landstrich::WELT[1] - landstrich::WELT[0]) as f64 / JE + 1.5) as usize, ((landstrich::Z1 - landstrich::Z0) as f64 / JE + 1.5) as usize);
+    if !halten.iter().any(|h| h.1 == 0) || !halten.iter().any(|h| h.1 != 0) {
+        return Vec::new();
+    }
+    // (over 0: blue's)
+    let feld: Vec<f64> = (0..nx * nz)
+        .map(|k| {
+            let (x, z) = (x0 + (k % nx) as f64 * JE, z0 + (k / nx) as f64 * JE);
+            let weit = |seite: u8| {
+                let d = halten.iter().filter(|h| (h.1 == 0) == (seite == 0)).map(|h| sqrt((h.0[0] - x) * (h.0[0] - x) + (h.0[1] - z) * (h.0[1] - z)));
+                1.0 / sqrt(sqrt(d.map(|d| 1.0 / (d * d * d * d + WEICH)).sum::<f64>()))
+            };
+            weit(1) - weit(0)
+        })
+        .collect();
+    // ---- where it crosses nought: from edge to edge of the squares, each step with blue on the left
+    let an = |i: usize, k: usize| feld[k * nx + i];
+    let punkt = |a: (usize, usize), b: (usize, usize)| {
+        let (u, v) = (an(a.0, a.1), an(b.0, b.1));
+        let t = (u / (u - v)).clamp(0.0, 1.0);
+        [x0 + JE * (a.0 as f64 + (b.0 as f64 - a.0 as f64) * t), z0 + JE * (a.1 as f64 + (b.1 as f64 - a.1 as f64) * t)]
+    };
+    // (an edge's number: 2 k along x, 2 k + 1 along z)
+    let mut weiter: alloc::collections::BTreeMap<usize, (usize, [f64; 2])> = Default::default();
+    let mut orte: alloc::collections::BTreeMap<usize, [f64; 2]> = Default::default();
+    for k in 0..nz - 1 {
+        for i in 0..nx - 1 {
+            let e = [(i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)];
+            let nr = [2 * (k * nx + i), 2 * (k * nx + i + 1) + 1, 2 * ((k + 1) * nx + i), 2 * (k * nx + i) + 1];
+            let blau = e.map(|q| an(q.0, q.1) > 0.0);
+            for q in 0..4 {
+                // (round the square: out of blue's ground here, back into it at the next such edge)
+                if blau[q] && !blau[(q + 1) & 3] {
+                    if let Some(r) = (1..4).map(|w| (q + w) & 3).find(|&r| !blau[r] && blau[(r + 1) & 3]) {
+                        orte.insert(nr[r], punkt(e[r], e[(r + 1) & 3]));
+                        weiter.insert(nr[r], (nr[q], punkt(e[q], e[(q + 1) & 3])));
+                    }
+                }
+            }
+        }
+    }
+    let ziele: alloc::collections::BTreeSet<usize> = weiter.values().map(|w| w.0).collect();
+    let mut out = Vec::new();
+    // (first the lines that begin at the region's edge, then the rings)
+    for ring in [false, true] {
+        while let Some(&a) = weiter.keys().find(|k| ring || !ziele.contains(k)) {
+            let mut linie = alloc::vec![orte[&a]];
+            let mut k = a;
+            while let Some((n, p)) = weiter.remove(&k) {
+                linie.push(p);
+                k = n;
+            }
+            for _ in 0..4 {
+                let alt = linie.clone();
+                for i in 1..linie.len().saturating_sub(1) {
+                    linie[i] = [0.5 * alt[i][0] + 0.25 * (alt[i - 1][0] + alt[i + 1][0]), 0.5 * alt[i][1] + 0.25 * (alt[i - 1][1] + alt[i + 1][1])];
+                }
+            }
+            out.push(linie);
+        }
+    }
+    out
 }
 
 fn haupt(land: Land, n: usize, o: &Ort) -> Kaserne {
@@ -115,6 +218,7 @@ fn haupt(land: Land, n: usize, o: &Ort) -> Kaserne {
         name: o.name.clone(),
         ort: n,
         haupt: true,
+        lager: false,
         attrappe: false,
         fahne: p(HAUPTMAST[0], HAUPTMAST[1]),
         plaetze: (0..6).map(|k| (p(-60.0 + 24.0 * k as f64, 848.0), 0.0)).collect(),
@@ -141,7 +245,7 @@ fn echt(land: Land, n: usize, o: &Ort, k: &landstrich::typen::Kaserne) -> Kasern
     let weit = |o: Vec3| (o.x - fahne.x) * (o.x - fahne.x) + (o.z - fahne.z) * (o.z - fahne.z);
     plaetze.sort_by(|a, b| weit(a.0).total_cmp(&weit(b.0)));
     let landeplatz = if k.landeplatz.1 > 4.0 { p(k.landeplatz.0) } else { p((k.fahne.0 + 30.0, k.fahne.1)) };
-    Kaserne { name: o.name.clone(), ort: n, haupt: false, attrappe: false, fahne, plaetze, landeplatz, seite: None, nimmt: None, uhr: 0.0 }
+    Kaserne { name: o.name.clone(), ort: n, haupt: false, lager: o.art == OrtArt::Stuetzpunkt, attrappe: false, fahne, plaetze, landeplatz, seite: None, nimmt: None, uhr: 0.0 }
 }
 
 /// six places in two rows beside a mast
@@ -197,7 +301,7 @@ fn attrappe(land: Land, n: usize, o: &Ort) -> Option<Kaserne> {
     let gier = atan2(-(o.x as f64 - x), -(o.z as f64 - z));
     let (s, c) = sincos(gier);
     let (lx, lz) = (x + 30.0 * c, z - 30.0 * s);
-    Some(Kaserne { name: o.name.clone(), ort: n, haupt: false, attrappe: true, fahne, plaetze: im_hof(land, fahne, gier), landeplatz: Vec3::new(lx, fest(land, lx, lz), lz), seite: None, nimmt: None, uhr: 0.0 })
+    Some(Kaserne { name: o.name.clone(), ort: n, haupt: false, lager: false, attrappe: true, fahne, plaetze: im_hof(land, fahne, gier), landeplatz: Vec3::new(lx, fest(land, lx, lz), lz), seite: None, nimmt: None, uhr: 0.0 })
 }
 
 impl Spiel {
@@ -236,11 +340,17 @@ impl Spiel {
             }
         }
         k.hier = hier.map(|n| (n, streitig));
+        // ---- all that was the other side's is this one's: it is said once
+        let sieg = k.sieger().filter(|s| k.gesagt != Some(*s));
+        k.gesagt = k.sieger();
         if let Some(q) = self.karte.as_mut() {
             q.kasernen = Some(k);
         }
         if let Some(name) = genommen {
             self.melde("Kaserne {} eingenommen: Ab jetzt können Sie hier beginnen.", alloc::vec![name]);
+        }
+        if let Some(s) = sieg {
+            self.melde(if s == 0 { "Alle Kasernen von Rot sind eingenommen, auch das Hauptquartier: Blau hat den Landstrich." } else { "Alle Kasernen von Blau sind eingenommen, auch das Hauptquartier: Rot hat den Landstrich." }, Vec::new());
         }
     }
 

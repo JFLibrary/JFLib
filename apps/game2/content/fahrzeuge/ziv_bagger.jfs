@@ -1,0 +1,75 @@
+// (Landstrich) Ein Kettenbagger, wie er auf einer Baustelle stehen blieb: der Ausleger nach vorn, der Löffel am Boden.
+let mat = import("ziv_material.jfs")
+let bau = import("ziv_bau.jfs")
+mat.all()
+
+let W = {L: 2.90, B: 1.22, hoch: 2.90}
+W["eigen"] = fn(add, nr) {
+  let sp = bau.spiegeln
+  let K = fn(b, h, d, f) { return nr == 0 ? geom.box(b, h, d).bevel(f, 1) : geom.box(b, h, d) }
+  let n = [14, 8, 6][nr]
+  // ---- die Laufwerke: ein Band um zwei Räder, Platten darauf
+  let zm = -0.65
+  let l = 1.18
+  let r = 0.34
+  let um = []
+  let m = nr == 0 ? 7 : (nr == 1 ? 4 : 2)
+  for k in 0..m + 1 { let w = -90.0 + 180.0 * k / m; um.push([zm + l + r * math.cos_deg(w), r + r * math.sin_deg(w)]) }
+  for k in 0..m + 1 { let w = 90.0 + 180.0 * k / m; um.push([zm - l + r * math.cos_deg(w), r + r * math.sin_deg(w)]) }
+  add(sp(geom.region([[[p[0], p[1]] for p in um]], 0.42).rotate_y(-90).move(1.21, 0, 0)), "ziv_gummi", "karosse kette")
+  add(sp(geom.merge(K(0.26, 0.20, 2.20, 0.03).move(0.98, 0.24, zm), geom.box(0.50, 0.24, 0.90).move(0.62, 0.40, zm))), "ziv_dunkel", "karosse laufwerk")
+  if nr == 0 {
+    let pl = []
+    let lang = 2.0 * 2.0 * l + 2.0 * math.pi * r
+    let zahl = 46
+    for k in 0..zahl {
+      let s = lang * k / zahl
+      let p = [0.0, 0.0, 0.0]
+      if s < 2 * l { p = [zm - l + s, 0.0, 180.0] } else if s < 2 * l + math.pi * r { let w = (s - 2 * l) / r; p = [zm + l + r * math.sin(w), r - r * math.cos(w), 180.0 - 57.29578 * w] } else if s < 4 * l + math.pi * r { p = [zm + l - (s - 2 * l - math.pi * r), 2 * r, 0.0] } else { let w = (s - 4 * l - math.pi * r) / r; p = [zm - l - r * math.sin(w), r + r * math.cos(w), -57.29578 * w] }
+      pl.push(geom.box(0.44, 0.030, 0.085).rotate_x(p[2]).move(1.00, p[1], p[0]))
+    }
+    add(sp(geom.merge(pl)), "ziv_dunkel", "karosse platten")
+    add(sp(geom.merge([bau.um_x([[0.0, 0.0], [0.12, 0.0], [0.12, 0.05], [0.0, 0.05]], 12, 30).move(1.205, 0.17, zm - 0.80 + 0.40 * k) for k in 0..5] + [bau.um_x([[0.0, 0.0], [0.25, 0.0], [0.25, 0.05], [0.10, 0.08], [0.0, 0.08]], 16, 30).move(1.205, r, zm + s * l) for s in [-1, 1]])), "ziv_stahl", "karosse rollen")
+  }
+  // ---- der Oberwagen: Drehkranz, Rahmen, Motorhaube, Gegengewicht, Kabine links
+  add(geom.lathe([[0.0, 0.0], [0.46, 0.0], [0.46, 0.14], [0.0, 0.14]], n + 6, 30).move(0, 0.66, zm), "ziv_dunkel", "karosse drehkranz")
+  add(K(2.10, 0.16, 2.70, 0.03).move(0, 0.80, zm - 0.18), "ziv_gelb", "karosse plattform")
+  add(K(2.06, 0.80, 0.95, 0.09).move(0, 0.96, zm - 1.10), "ziv_gelb", "karosse haube")
+  add(K(2.12, 0.62, 0.36, 0.10).move(0, 0.84, zm - 1.62), "ziv_schwarz", "karosse gegengewicht")
+  add(K(0.74, 0.62, 1.30, 0.04).move(-0.66, 0.96, zm + 0.36), "ziv_gelb", "karosse tank")
+  let x0 = 0.24
+  let x1 = 1.03
+  let zv = zm + 1.10
+  let zh = zm - 0.38
+  let glas = nr == 0 ? "ziv_glas" : "ziv_scheibe"
+  let s4 = fn(a, b, c, d) { return bau.blatt([[vec(a), vec(b)], [vec(d), vec(c)]], [0.63, 1.8, zm + 0.36]) }
+  add(s4([x0, 1.30, zv], [x1, 1.30, zv], [x1, 2.58, zv - 0.16], [x0, 2.58, zv - 0.16]), glas, "scheibe v")
+  add(s4([x1, 1.52, zv - 0.03], [x1, 1.52, zh], [x1, 2.58, zh], [x1, 2.58, zv - 0.16]), glas, "scheibe l")
+  add(s4([x0, 1.72, zv - 0.05], [x0, 1.72, zh], [x0, 2.58, zh], [x0, 2.58, zv - 0.16]), glas, "scheibe r")
+  add(s4([x0, 1.80, zh], [x1, 1.80, zh], [x1, 2.58, zh], [x0, 2.58, zh]), glas, "scheibe h")
+  let pf = fn(a, b, d) { return geom.sweep([[-d, -d], [d, -d], [d, d], [-d, d]], [a, b]) }
+  let rahmen = [K(x1 - x0 + 0.08, 0.10, zv - zh - 0.08, 0.03).move((x0 + x1) / 2, 2.58, (zv + zh) / 2 - 0.08)]
+  for x in [x0, x1] { rahmen.push(pf([x, 0.94, zv], [x, 1.32, zv], 0.035)); rahmen.push(pf([x, 1.30, zv], [x, 2.60, zv - 0.16], 0.030)); rahmen.push(pf([x, 0.94, zh], [x, 2.60, zh], 0.035)); if nr < 2 { rahmen.push(pf([x, 1.50, zm + 0.30], [x, 2.60, zm + 0.30], 0.026)) } }
+  add(geom.merge(rahmen), "ziv_schwarz", "karosse kabine")
+  add(geom.merge(geom.box(0.03, 0.56, zv - zh).move(x1, 0.96, (zv + zh) / 2), geom.box(0.03, 0.76, zv - zh).move(x0, 0.96, (zv + zh) / 2), geom.box(x1 - x0, 0.84, 0.03).move((x0 + x1) / 2, 0.96, zh), geom.box(x1 - x0, 0.36, 0.03).move((x0 + x1) / 2, 0.94, zv)), "ziv_gelb", "karosse kabine unten")
+  // ---- Ausleger, Stiel, Löffel: Kästen zwischen den Gelenken [z, y]
+  let balken = fn(p, b) { return geom.merge([geom.region([[[q[0], q[1]] for q in p]], b).rotate_y(-90).move(b / 2 - 0.12, 0, 0)]) }
+  add(balken([[zm + 0.95, 0.96], [zm + 1.22, 0.94], [zm + 1.72, 2.08], [zm + 2.46, 2.36], [zm + 2.50, 2.52], [zm + 1.56, 2.50], [zm + 1.30, 2.20]], 0.26), "ziv_gelb", "karosse ausleger")
+  add(balken([[zm + 2.24, 2.62], [zm + 2.42, 2.28], [zm + 3.10, 0.98], [zm + 3.24, 1.02], [zm + 2.66, 2.62], [zm + 2.40, 2.84]], 0.22), "ziv_gelb", "karosse stiel")
+  let lo = [[zm + 3.06, 1.04], [zm + 3.30, 0.92], [zm + 3.34, 0.52], [zm + 3.16, 0.12], [zm + 2.80, 0.02], [zm + 2.58, 0.16], [zm + 2.62, 0.22], [zm + 2.84, 0.10], [zm + 3.10, 0.20], [zm + 3.24, 0.54], [zm + 3.20, 0.84]]
+  add(geom.region([[[q[0], q[1]] for q in lo]], 0.78).rotate_y(-90).move(0.27, 0, 0), "ziv_stahl", "karosse loeffel")
+  let cyl = fn(a, b, r1, r2, t) { let p = vec(a[0], a[1], a[2]); let q = vec(b[0], b[1], b[2]); let c = p + (q - p) * t; return [geom.sweep(profile.circle(r1, n), [p, c]), geom.sweep(profile.circle(r2, n), [c - (q - p) * 0.02, q])] }
+  let z1 = [cyl([0.20, 1.00, zm + 1.36], [0.20, 2.00, zm + 1.66], 0.055, 0.032, 0.62), cyl([-0.20, 1.00, zm + 1.36], [-0.20, 2.00, zm + 1.66], 0.055, 0.032, 0.62), cyl([0.0, 2.58, zm + 1.60], [0.0, 2.78, zm + 2.36], 0.055, 0.032, 0.60), cyl([0.0, 2.60, zm + 2.72], [0.0, 1.30, zm + 3.22], 0.050, 0.028, 0.60)]
+  add(geom.merge([q[0] for q in z1]), "ziv_schwarz", "karosse zylinder")
+  add(geom.merge([q[1] for q in z1]), "ziv_chrom", "karosse kolben")
+  if nr > 0 { return nil }
+  add(geom.merge([geom.box(0.07, 0.14, 0.05).move(-0.27 + 0.135 * k, 0.06, zm + 2.555) for k in 0..5]), "ziv_stahl", "karosse zaehne")
+  add(geom.merge([geom.box(0.80, 0.02, 0.012).move(-0.45, 1.10 + 0.08 * k, zm - 0.618) for k in 0..5] + [geom.box(0.012, 0.03, 0.60).move(-1.034, 1.20 + 0.10 * k, zm - 1.10) for k in 0..4]), "ziv_schwarz", "karosse gitter")
+  add(geom.merge(cage.box(0.48, 0.16, 0.46, 2, 1, 2).mesh(1).move(0.62, 1.28, zm + 0.10), cage.box(0.46, 0.60, 0.13, 2, 1, 2).mesh(1).rotate_x(-8).move(0.62, 1.40, zm - 0.14)), "ziv_sitz", "innen sitz")
+  add(geom.lathe([[0.0, 0.0], [0.05, 0.0], [0.05, 0.30], [0.0, 0.30]], 12, 30).move(-0.60, 1.74, zm - 1.05), "ziv_schwarz", "karosse auspuff")
+  add(geom.merge(geom.sweep(profile.circle(0.018, 6), [[-1.0, 0.98, zm + 0.98], [-1.0, 1.98, zm + 0.98], [-1.0, 1.98, zm + 0.10], [-1.0, 1.58, zm + 0.10]])), "ziv_schwarz", "karosse gelaender")
+  add(geom.merge(geom.box(0.14, 0.09, 0.06).move(0.40, 2.70, zv - 0.16), geom.box(0.14, 0.09, 0.06).move(0.88, 2.70, zv - 0.16)), "ziv_licht", "karosse arbeitslicht")
+  add(geom.box(1.80, 0.14, 0.012).move(0, 1.10, zm - 1.808), "ziv_warn", "karosse warnstreifen")
+  return nil
+}
+bau.bauen(W, "Kettenbagger")

@@ -18,7 +18,7 @@
 //   pictures one after the other, three times as large: the game's, the references.
 //
 //   --ort NAME | X,Z,X,Z   somewhere else than on the heath: where one stands, what one looks at.  With --landstrich [SEED] by name: feld (a field
-//                          before a wood), dorf (a village's street), strasse (a main road), strom (the great river's bank)
+//                          before a wood), heide (in the middle of one), dorf (a village's street), strasse (a main road), strom (the great river's bank)
 //   --versuch "N:kanten=aus;N2:still=8,moving=4"   the same states drawn once more with other settings (kanten=aus|fxaa|zeitlich, or
 //                          the names of --zeitlich), each measured like the game's
 
@@ -100,10 +100,14 @@ pub(crate) fn ort(gel: &game2_core::munster::Gelaende) -> Result<Option<([f64; 2
             // (not on the training area itself)
             (x.abs() > 6000.0 || z.abs() > 6000.0) && matches!(d(0.0, 0.0), Decke::Feld | Decke::Wiese) && d(30.0, 0.0) == d(0.0, 0.0) && d(80.0, 0.0).wald() && d(120.0, 30.0).wald() && d(120.0, -30.0).wald()
         }).map(|(x, z)| ([x, z], auf(x + 80.0, z, 5.0))),
+        // (in the middle of a heath)
+        "heide" => (0..400_000i64).map(|n| (-4000.0 + 96_000.0 * game2_core::munster::wurf(n, 42, 4711), -28_000.0 + 56_000.0 * game2_core::munster::wurf(n, 43, 4711))).find(|&(x, z)| {
+            (x.abs() > 6000.0 || z.abs() > 6000.0) && [(0.0, 0.0), (60.0, 0.0), (-60.0, 0.0), (0.0, 60.0), (0.0, -60.0), (150.0, 0.0)].iter().all(|q| l.fluren.decke((x + q.0) as f32, (z + q.1) as f32) == Decke::Heide)
+        }).map(|(x, z)| ([x, z], auf(x + 80.0, z, 1.0))),
         "dorf" => l.orte.iter().filter(|o| o.art == OrtArt::Dorf).nth(40).map(|o| ([o.x as f64 - 190.0, o.z as f64 + 10.0], auf(o.x as f64, o.z as f64, 4.0))),
         "strasse" => l.netz.strassen.iter().filter(|s| s.klasse == Klasse::Haupt && s.punkte.len() > 60).nth(4).map(|s| ([s.punkte[30].0 as f64, s.punkte[30].1 as f64], auf(s.punkte[34].0 as f64, s.punkte[34].1 as f64, 1.0))),
         "strom" => l.wasser.stroeme.first().map(|s| s.punkte[s.punkte.len() / 2]).map(|p| ([p.0 as f64 - 110.0, p.1 as f64], auf(p.0 as f64 + 60.0, p.1 as f64 - 200.0, 0.0))),
-        _ => return Err(format!("--ort {a}: feld, dorf, strasse, strom oder vier Zahlen")),
+        _ => return Err(format!("--ort {a}: feld, heide, dorf, strasse, strom oder vier Zahlen")),
     };
     let (o, z) = da.ok_or_else(|| format!("--ort {a}: das gibt es in diesem Land nicht"))?;
     out(&format!("  Ort {a}: {:.0}, {:.0}\n", o[0], o[1]));

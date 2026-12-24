@@ -23,6 +23,7 @@ use core::f64::consts::PI;
 
 use gpu::*;
 
+use crate::air_body::{self, CloudBody, MapKey};
 use crate::env::to_half;
 use crate::look::SkyLight;
 use crate::math::{self, V3};
@@ -69,13 +70,16 @@ pub struct Air {
     pub cloud_steps: u32,
     pub fog_steps: u32,
     pub shafts: bool,
+    /// (GAME2, the region) a night: how bright its stars are (0: none), and 0 ..= 1 how much the sun is a moon (its disc's face)
+    pub stars: f32,
+    pub moon: f32,
 }
 
 impl Air {
     /// a summer's day's air under a sun of this illuminance above the atmosphere: no fog, no clouds, the costs of GpuClass::High
     pub const fn new(sun: [f32; 3]) -> Air {
         Air { sun, disc: 0.0093, disc_light: 120.0, ground: 0.0, land: [0.10, 0.12, 0.06], rayleigh: 1.0, haze: 4.0e-5, haze_height: 1200.0, haze_tint: [0.8, 1.0, 1.25], haze_albedo: 0.92,
-              haze_forward: 0.76, ozone: 1.0, multiple: 1.0, fog: None, clouds: None, cloud_steps: 8, fog_steps: 6, shafts: true }
+              haze_forward: 0.76, ozone: 1.0, multiple: 1.0, fog: None, clouds: None, cloud_steps: 8, fog_steps: 6, shafts: true, stars: 0.0, moon: 0.0 }
     }
 
     /// what a GPU of this class affords: High the clouds in 8 steps, the fog in 6 with the sun's shafts; Medium 6 and 4 without
@@ -95,7 +99,8 @@ impl Air {
         let colours = self.sun.iter().chain(self.land.iter()).chain(self.haze_tint.iter()).all(|v| pos(*v) && *v < 1.0e6) && self.haze_tint.iter().all(|v| *v <= 4.0);
         let fine = colours && pos(self.disc) && self.disc < 0.5 && pos(self.disc_light) && self.ground.is_finite() && pos(self.rayleigh) && self.rayleigh <= 100.0 && pos(self.haze)
             && self.haze <= 0.05 && self.haze_height.is_finite() && self.haze_height >= 10.0 && self.haze_height <= 20_000.0 && (0.0..=1.0).contains(&self.haze_albedo)
-            && (0.0..=0.95).contains(&self.haze_forward) && pos(self.ozone) && self.ozone <= 100.0 && (0.0..=1.0).contains(&self.multiple) && self.cloud_steps <= 64 && self.fog_steps <= 64;
+            && (0.0..=0.95).contains(&self.haze_forward) && pos(self.ozone) && self.ozone <= 100.0 && (0.0..=1.0).contains(&self.multiple) && self.cloud_steps <= 64 && self.fog_steps <= 64
+            && pos(self.stars) && self.stars <= 1.0e6 && (0.0..=1.0).contains(&self.moon);
         if !fine {
             return Err(GpuError::Invalid("Air: finite values, not negative; disc below 0.5, haze at most 0.05, haze_height 10 ..= 20000, haze_forward 0 ..= 0.95, haze_tint at most 4, at most 64 steps"));
         }
@@ -172,18 +177,21 @@ pub struct Clouds {
     pub light: f32,
     /// how much faster than the wind at the ground they drift
     pub drift: f32,
+    /// (GAME2, the region) clouds with a body, seen from all sides and flown through; None: a plain layer that stays above the eye
+    pub body: Option<CloudBody>,
 }
 
 impl Clouds {
     /// this share of the sky covered by clouds 700 m wide, 1100 m up
     pub const fn new(cover: f32) -> Clouds {
-        Clouds { cover, height: 1100.0, thickness: 420.0, size: 700.0, sharpness: 0.6, shadow: 0.6, light: 1.0, drift: 2.0 }
+        Clouds { cover, height: 1100.0, thickness: 420.0, size: 700.0, sharpness: 0.6, shadow: 0.6, light: 1.0, drift: 2.0, body: None }
     }
 
     fn check(&self) -> Result<()> {
         let fine = (0.0..=1.0).contains(&self.cover) && self.height.is_finite() && (50.0..=20_000.0).contains(&self.height) && self.thickness.is_finite()
             && (1.0..=10_000.0).contains(&self.thickness) && self.size.is_finite() && (10.0..=100_000.0).contains(&self.size) && (0.0..=1.0).contains(&self.sharpness)
-            && (0.0..=1.0).contains(&self.shadow) && self.light.is_finite() && (0.0..=100.0).contains(&self.light) && self.drift.is_finite() && self.drift.abs() <= 100.0;
+            && (0.0..=1.0).contains(&self.shadow) && self.light.is_finite() && (0.0..=100.0).contains(&self.light) && self.drift.is_finite() && self.drift.abs() <= 100.0
+            && self.body.is_none_or(|b| b.fine());
         if fine { Ok(()) } else { Err(GpuError::Invalid("Clouds: cover, sharpness, shadow 0 ..= 1, height 50 ..= 20000, thickness 1 ..= 10000, size 10 ..= 100000")) }
     }
 }
@@ -722,7 +730,7 @@ fn sphere() -> Vec<(V3, f64)> {
 // ---------------------------------------------------------------- the renderer's part
 
 /// bytes of air_over.wgsl's AirBlock, and where it lies in a frame's stage (behind hdr.wgsl's block)
-pub(crate) const AIR_BYTES: u64 = 49 * 16;
+pub(crate) const AIR_BYTES: u64 = 62 * 16;
 pub(crate) const AIR_WORDS: usize = AIR_BYTES as usize / 4;
 /// the places of its members, vec4f each (four cascades of four)
 const ON: usize = 0;
@@ -759,6 +767,19 @@ const SKY_RAY: usize = 45;
 const SKY_HAZE: usize = 46;
 const SKY_OZONE: usize = 47;
 const SKY_LAND: usize = 48;
+const BODY: usize = 49;
+const BODY_M: usize = 50;
+const BODY_N: usize = 51;
+const BODY_L: usize = 52;
+const BODY_V: usize = 53;
+const BODY_S: usize = 54;
+const BODY_J: usize = 55;
+const BODY_B: usize = 56;
+const BODY_D: usize = 60;
+const NIGHT: usize = 61;
+/// a side of the clouds' shape (m), how often the ragged edge of their shadows comes again in their map
+const SHAPE_TILE: f64 = 2300.0;
+const RAGGED: f64 = 25.0;
 /// the sky's two images: azimuths and heights (an even number: half of them under the horizon)
 const SKY_W: u32 = 192;
 const SKY_H: u32 = 108;
@@ -835,8 +856,13 @@ fn noise_levels() -> Vec<Vec<u8>> {
             p[k] = ((lo + (hi - lo) * (x - b as f32).clamp(0.0, 1.0)) * (255.0 / (NOISE * NOISE) as f32) + 0.5) as u8;
         }
     }
+    mips(px, NOISE)
+}
+
+/// a square of n x n texels of four bytes with its smaller levels, each texel the mean of four
+fn mips(px: Vec<u8>, side: usize) -> Vec<Vec<u8>> {
     let mut out = vec![px];
-    let mut n = NOISE;
+    let mut n = side;
     while n > 1 {
         let Some(fine) = out.last() else { break };
         let h = n / 2;
@@ -855,6 +881,20 @@ fn noise_levels() -> Vec<Vec<u8>> {
     out
 }
 
+/// the noise and, in its second layer, the map of clouds with a body (none: empty)
+fn noise_texture(dev: &Device, map: Option<&MapKey>) -> Result<Texture> {
+    let mut levels = noise_levels();
+    let map = map.map_or_else(|| vec![vec![0; 4 * NOISE * NOISE]; 1], |k| mips(air_body::map_level(k), air_body::MAP));
+    for (k, l) in levels.iter_mut().enumerate() {
+        let n = l.len();
+        match map.get(k) {
+            Some(m) => l.extend_from_slice(&m[..n]),
+            None => l.resize(2 * n, 0),
+        }
+    }
+    layers(dev, &levels, NOISE as u32, 2)
+}
+
 /// what group 2 of the look's pipelines holds of the air (shadow.rs): the block every frame copies its scene's into, the noise (one
 /// texel until a scene has air), its sampler
 pub(crate) struct Shared {
@@ -863,21 +903,32 @@ pub(crate) struct Shared {
     pub rep: Sampler,
     /// the noise is the real one
     pub made: bool,
+    /// (GAME2, the region) what clouds with a body need; their map is the noise's second layer
+    pub body: air_body::Shared,
 }
 
 impl Shared {
     pub(crate) fn new(dev: &Device) -> Result<Shared> {
         let ubo = dev.create_buffer(&BufferDesc { size: AIR_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?;
-        let noise = texture(dev, &[vec![0; 4]], 1, 1, Format::Rgba8Unorm)?;
+        let noise = layers(dev, &[vec![0; 8]], 1, 2)?;
         // (clouds low over the horizon: air.wgsl cloud_heap)
         let anisotropy = if dev.features().anisotropy { (dev.limits().max_anisotropy as u16).clamp(1, 4) } else { 1 };
         let rep = dev.create_sampler(&SamplerDesc { address: [AddressMode::Repeat; 3], anisotropy, ..SamplerDesc::LINEAR })?;
-        Ok(Shared { ubo, noise, rep, made: false })
+        Ok(Shared { ubo, noise, rep, made: false, body: air_body::Shared::new(dev)? })
     }
 }
 
+/// an array of these levels (each: its layers one after the other), in Layout::Sampled
+fn layers(dev: &Device, levels: &[Vec<u8>], n: u32, count: u32) -> Result<Texture> {
+    let t = dev.create_texture(&TextureDesc { layers: count, mips: levels.len() as u32, ..TextureDesc::d2(n, n, Format::Rgba8Unorm, TextureUsage::COPY_DST | TextureUsage::SAMPLED) })?;
+    for (k, l) in levels.iter().enumerate() {
+        dev.queue().write_texture(&TextureRegion::mip(&t, k as u32), l, DataLayout::default(), Layout::Undefined, Layout::Sampled)?;
+    }
+    Ok(t)
+}
+
 /// a texture of these levels, in Layout::Sampled
-fn texture(dev: &Device, levels: &[Vec<u8>], w: u32, h: u32, format: Format) -> Result<Texture> {
+pub(crate) fn texture(dev: &Device, levels: &[Vec<u8>], w: u32, h: u32, format: Format) -> Result<Texture> {
     let t = dev.create_texture(&TextureDesc { mips: levels.len() as u32, ..TextureDesc::d2(w, h, format, TextureUsage::COPY_DST | TextureUsage::SAMPLED) })?;
     for (k, l) in levels.iter().enumerate() {
         dev.queue().write_texture(&TextureRegion::mip(&t, k as u32), l, DataLayout::default(), Layout::Undefined, Layout::Sampled)?;
@@ -897,6 +948,8 @@ pub(crate) struct Post {
     pub last: RenderPipeline,
     /// the particles into the scene's image, seen through the air
     pub particles: RenderPipeline,
+    /// (GAME2, the region) the image of clouds with a body
+    pub body: air_body::Post,
     smp: Sampler,
     cmp: Sampler,
 }
@@ -921,7 +974,8 @@ impl Post {
         let b = |binding, kind| Binding { binding, kind, stages: fs };
         let depth_layout = dev.create_bind_group_layout(&[b(1, BindingKind::Texture)])?;
         let layout = dev.create_bind_group_layout(&[b(3, BindingKind::UniformBuffer), b(4, BindingKind::Texture), b(5, BindingKind::Sampler), b(6, BindingKind::Sampler),
-                                                    b(7, BindingKind::Texture), b(8, BindingKind::Texture), b(9, BindingKind::Texture), b(10, BindingKind::Sampler)])?;
+                                                    b(7, BindingKind::Texture), b(8, BindingKind::Texture), b(9, BindingKind::Texture), b(10, BindingKind::Sampler),
+                                                    b(11, BindingKind::Texture), b(12, BindingKind::Texture), b(13, BindingKind::Texture)])?;
         let over_layout = dev.create_bind_group_layout(&[b(0, BindingKind::UniformBuffer)])?;
         let pl = |g: &[&BindGroupLayout]| dev.create_pipeline_layout(&PipelineLayoutDesc { groups: g, push_constants: 0 });
         let f16 = Format::Rgba16Float;
@@ -958,7 +1012,8 @@ impl Post {
         let over = dev.create_bind_group(&BindGroupDesc { layout: &over_layout, entries: &[BindEntry { binding: 0, resource: Resource::Buffer { buffer: &r.shadow.air.ubo, offset: 0, size: 0 } }] })?;
         let smp = dev.create_sampler(&SamplerDesc { mip: Filter::Nearest, ..SamplerDesc::LINEAR })?;
         let cmp = dev.create_sampler(&SamplerDesc { compare: Some(Compare::GreaterEqual), mip: Filter::Nearest, ..SamplerDesc::LINEAR })?;
-        Ok(Post { depth_layout, layout, over, sky, air, compose, last, particles, smp, cmp })
+        let body = air_body::Post::new(dev, vs_full, &depth_layout, &layout)?;
+        Ok(Post { depth_layout, layout, over, sky, air, compose, last, particles, body, smp, cmp })
     }
 }
 
@@ -982,6 +1037,15 @@ struct Tables {
     g_sky: BindGroup,
     g_pass: BindGroup,
     shadow: u32,
+    /// (GAME2, the region) the clouds' image, the passes' groups with either of its means
+    body: Option<(air_body::Images, [BindGroup; 2])>,
+}
+
+/// (GAME2, the region) a frame's clouds with a body: its camera, how far the wind had carried them
+#[derive(Clone, Copy)]
+struct BodyFrame {
+    camera: crate::Camera,
+    drift: [f64; 2],
 }
 
 /// a scene's air
@@ -998,6 +1062,13 @@ pub(crate) struct SceneAir {
     /// how far the wind has carried the clouds and the fog (m), the time of the last frame
     drift: [f64; 2],
     last: Option<f64>,
+    /// (GAME2, the region) the clouds with a body: this frame draws them, the last one that went out, which mean it wrote, frames since the last cut, how
+    /// far their heaps have risen (m)
+    body_now: Option<BodyFrame>,
+    body_last: Option<BodyFrame>,
+    body_to: usize,
+    body_n: u32,
+    rise: f64,
 }
 
 /// what Scene::prepare hands over
@@ -1012,6 +1083,8 @@ pub(crate) struct Frame<'a> {
     /// the frame's shift in NDC, its number for the noise
     pub shift: [f64; 2],
     pub turn: Option<u32>,
+    /// this frame has nothing to do with the last one
+    pub cut: bool,
     pub viewmodel: bool,
     pub cascades: &'a [crate::Cascade],
     pub map: u32,
@@ -1023,7 +1096,7 @@ const MOVED: f64 = 2.0e-4;
 
 impl SceneAir {
     fn new(air: &Air) -> Result<SceneAir> {
-        Ok(SceneAir { model: AirModel::new(air)?, version: 1, up: 0, light: None, tables: None, key: None, draw: None, drift: [0.0; 2], last: None })
+        Ok(SceneAir { model: AirModel::new(air)?, version: 1, up: 0, light: None, tables: None, key: None, draw: None, drift: [0.0; 2], last: None, body_now: None, body_last: None, body_to: 0, body_n: 0, rise: 0.0 })
     }
 
     fn set(&mut self, air: &Air) -> Result<()> {
@@ -1057,14 +1130,47 @@ impl SceneAir {
         if let Some(k) = self.draw.take() {
             self.key = Some(k);
         }
+        self.body_last = self.body_now.take();
+        self.body_n = if self.body_last.is_some() { self.body_n.wrapping_add(1) } else { 0 };
+    }
+
+    /// the clouds with a body, where they are drawn (not in an orthographic view)
+    fn body(&self, f: &Frame) -> Option<(Clouds, CloudBody)> {
+        let a = &self.model.air;
+        let c = a.clouds.filter(|c| a.cloud_steps > 0 && c.cover > 0.0)?;
+        Some((c, c.body.filter(|_| f.camera.ortho.is_none())?))
+    }
+
+    /// (GAME2, the region) the image of the clouds of this frame (record_hdr, before the composition)
+    pub(crate) fn body_record<'a>(&'a self, r: &'a Renderer, e: &mut CommandEncoder<'a>, p: &'a Post, depth: &'a BindGroup) {
+        let (Some(_), Some(t)) = (&self.body_now, &self.tables) else { return };
+        let Some((i, g)) = &t.body else { return };
+        let before = if self.body_last.is_some() { &g[1 - self.body_to] } else { &t.g_pass };
+        r.body_passes(e, &p.body, i, self.body_to, depth, &t.g_pass, before);
+    }
+
+    /// (temporal.rs) their motion, when there is a frame before
+    pub(crate) fn body_motion<'a>(&'a self, r: &'a Renderer, e: &mut CommandEncoder<'a>, p: &'a Post, depth: &'a BindGroup) {
+        let images = self.tables.as_ref().and_then(|t| t.body.as_ref());
+        if let (Some(_), Some(_), Some(g), Some((i, _))) = (&self.body_now, &self.body_last, self.pass(), images) {
+            r.body_moved(e, &p.body, i, 1 - self.body_to, depth, g);
+        }
     }
 
     /// (Scene::prepare) the textures, their groups, whether the sky's images are drawn anew, the block into the stage
     pub(crate) fn prepare(&mut self, r: &mut Renderer, f: &Frame) -> Result<()> {
-        if !r.shadow.air.made {
-            let noise = texture(&r.dev, &noise_levels(), NOISE as u32, NOISE as u32, Format::Rgba8Unorm)?;
+        // ((GAME2, the region) the noise's second layer is the map of the clouds: made anew with other clouds)
+        let body = self.body(f);
+        let map = body.map(|(c, b)| MapKey::of(&c, &b));
+        if !r.shadow.air.made || (map.is_some() && map != r.shadow.air.body.map) {
             let dev = r.dev.clone();
+            let noise = noise_texture(&dev, map.as_ref())?;
+            r.shadow.air.body.map = map;
+            if map.is_some() {
+                r.shadow.air.body.make(&dev)?;
+            }
             r.shadow.set_noise(&dev, noise)?;
+            self.body_last = None;
         }
         let p = r.look.air.as_deref().ok_or(GpuError::Invalid("air: no pipelines"))?;
         let dev = &r.dev;
@@ -1077,19 +1183,43 @@ impl SceneAir {
                 Some(t) => t.sky,
                 None => [image()?, image()?],
             };
-            let (g_sky, g_pass) = (group(r, p, &trans, &multi)?, group(r, p, &sky[0], &sky[1])?);
-            self.tables = Some(Tables { trans, multi, sky, g_sky, g_pass, shadow: r.shadow.version });
+            let (g_sky, g_pass) = (group(r, p, &trans, &multi, None)?, group(r, p, &sky[0], &sky[1], None)?);
+            self.tables = Some(Tables { trans, multi, sky, g_sky, g_pass, shadow: r.shadow.version, body: None });
+            self.body_last = None;
             self.up = self.version;
             self.key = None;
         }
         if let Some(t) = self.tables.as_mut().filter(|t| t.shadow != r.shadow.version) {
-            (t.g_sky, t.g_pass, t.shadow) = (group(r, p, &t.trans, &t.multi)?, group(r, p, &t.sky[0], &t.sky[1])?, r.shadow.version);
+            (t.g_sky, t.g_pass, t.shadow) = (group(r, p, &t.trans, &t.multi, None)?, group(r, p, &t.sky[0], &t.sky[1], None)?, r.shadow.version);
+            if let Some((i, g)) = &mut t.body {
+                *g = [group(r, p, &t.sky[0], &t.sky[1], Some(&i.mean[0]))?, group(r, p, &t.sky[0], &t.sky[1], Some(&i.mean[1]))?];
+            }
+        }
+        // (GAME2, the region) the clouds' image: half the picture's size, a third on the weakest
+        self.body_now = None;
+        if f.cut {
+            (self.body_last, self.body_n) = (None, 0);
+        }
+        if body.is_some() && f.size.0 > 0 && f.size.1 > 0 {
+            let by = if self.model.air.cloud_steps >= 6 { 2 } else { 3 };
+            let size = (f.size.0.div_ceil(by), f.size.1.div_ceil(by));
+            if let Some(t) = self.tables.as_mut().filter(|t| t.body.as_ref().is_none_or(|(i, _)| i.size != size)) {
+                let i = air_body::Images::new(dev, &p.body, size)?;
+                let g = [group(r, p, &t.sky[0], &t.sky[1], Some(&i.mean[0]))?, group(r, p, &t.sky[0], &t.sky[1], Some(&i.mean[1]))?];
+                t.body = Some((i, g));
+                self.body_last = None;
+            }
+            self.body_to = 1 - self.body_to;
+        } else {
+            self.body_last = None;
         }
         // the wind since the last frame (a clock that goes back or stands still carries nothing)
         if let Some(dt) = self.last.map(|l| f.time - l).filter(|dt| *dt > 0.0 && *dt < 10.0) {
             for (d, w) in self.drift.iter_mut().zip(f.wind) {
                 *d += dt * w as f64;
             }
+            // (the heaps of a cloud rise slowly through it)
+            self.rise += 0.55 * dt;
         }
         self.last = Some(f.time);
         let words = self.block(f);
@@ -1154,6 +1284,7 @@ impl SceneAir {
         let off = |x: f64, z: f64| [x - math::floor(x), z - math::floor(z)];
         let flat = math::norm([s[0], 0.0, s[2]]);
         let mut steps = 0.0;
+        let mut clouds = None;
         let mut over = 1000.0;
         let sl = light.sky;
         let sky: V3 = core::array::from_fn(|k| ((sl.sky[k] + 0.5 * sl.glow[k]) * ex) as f64);
@@ -1183,6 +1314,11 @@ impl SceneAir {
             put(&mut w, CLOUD_SKY, math::mul(sky, 1.1 * k), 5.0);
             put(&mut w, CLOUD_LAND, math::mul(math::add(math::mul(sky, 0.45), land), k), 0.0);
         }
+        if let Some((cl, b)) = self.body(f) {
+            steps = 0.0;
+            clouds = self.body_block(&mut w, f, &cl, &b);
+        }
+        put(&mut w, NIGHT, [(a.stars * ex) as f64, a.moon as f64, 0.0], 0.0);
         put(&mut w, SUN_H, [flat[0], flat[2], over], steps);
         if let Some(g) = a.fog.filter(|g| g.density > 0.0) {
             put(&mut w, FOG, [g.density as f64, g.base - f.origin[1], 1.0 / g.height as f64], a.fog_steps as f64);
@@ -1204,7 +1340,43 @@ impl SceneAir {
         for (k, c) in f.cascades.iter().enumerate().filter(|_| shafts) {
             w[4 * CASCADES + 16 * k..4 * CASCADES + 16 * (k + 1)].copy_from_slice(&c.receiver(f.origin));
         }
+        self.body_now = clouds;
         w
+    }
+
+    /// (GAME2, the region) the block's part of clouds with a body
+    fn body_block(&self, w: &mut [f32; AIR_WORDS], f: &Frame, cl: &Clouds, b: &CloudBody) -> Option<BodyFrame> {
+        let (i, _) = self.tables.as_ref()?.body.as_ref()?;
+        let off = |x: f64| x - math::floor(x);
+        let drift = self.drift.map(|d| d * cl.drift as f64);
+        let at = [f.origin[0] - drift[0], f.origin[2] - drift[1]];
+        let k = 1.0 / b.tile as f64;
+        put(w, BODY, [k, off(at[0] * k), off(at[1] * k)], 1.0);
+        // (two slow waves that do not come together again for hours)
+        let swell = 0.6 * math::sincos(f.time * (2.0 * PI / 830.0)).0 + 0.4 * math::sincos(f.time * (2.0 * PI / 347.0) + 1.0).0;
+        put(w, BODY_M, [b.grown as f64 + b.breath as f64 * swell, RAGGED, b.heaps as f64], b.soft as f64);
+        let k = 1.0 / SHAPE_TILE;
+        put(w, BODY_N, [k, off(at[0] * k), off(-self.rise * k)], off(at[1] * k));
+        let steps = self.model.air.cloud_steps;
+        put(w, BODY_L, [b.dense as f64, (8 * steps).clamp(32, 120) as f64, if steps >= 8 { 4.0 } else { 3.0 }], b.far as f64);
+        put(w, BODY_V, [b.veil as f64, (b.veil_height - cl.height) as f64, 0.0], b.rain as f64 * 5.5e-4);
+        let (pw, ph) = (i.size.0 as f64, i.size.1 as f64);
+        put(w, BODY_S, [pw, ph, 1.0 / pw], 1.0 / ph);
+        let now = BodyFrame { camera: *f.camera, drift };
+        let n = self.body_n;
+        // (while the view turns or flies the mean over time holds one frame: that one lies where it belongs)
+        let calm = self.body_last.as_ref().map_or(1.0, |l| {
+            let turned = math::len(math::sub(f.camera.forward, l.camera.forward)).max(math::len(math::sub(f.camera.up, l.camera.up)));
+            let gone = math::len(math::sub(f.camera.eye, l.camera.eye)) / 500.0;
+            1.0 - (3.0 * (turned + gone) * 0.5 * ph / math::tan(0.5 * f.camera.fov_y.clamp(0.01, 3.0))).min(1.0)
+        });
+        let shift = [2, 3].map(|b| (crate::temporal::halton(n % 8 + 1, b) - 0.5) * calm);
+        put(w, BODY_J, [shift[0], shift[1], 0.0], if self.body_last.is_some() { air_body::FRAMES } else { 0.0 });
+        let last = self.body_last.unwrap_or(now);
+        let rows = crate::temporal::clip_rows(&last.camera, f.origin, &last.camera.view_block(f.origin, (1.0, 0.0)));
+        w[4 * BODY_B..4 * BODY_B + 16].copy_from_slice(&crate::temporal::columns(&rows));
+        put(w, BODY_D, [drift[0] - last.drift[0], 0.0, drift[1] - last.drift[1]], 0.0);
+        Some(now)
     }
 }
 
@@ -1241,13 +1413,16 @@ fn tex(binding: u32, t: &Texture) -> BindEntry<'_> {
     BindEntry { binding, resource: Resource::Texture(t.view()) }
 }
 
-/// the passes' group 1: the sky's two images, or (fs_sky) the two tables
-fn group(r: &Renderer, p: &Post, a: &Texture, b: &Texture) -> Result<BindGroup> {
+/// the passes' group 1: the sky's two images, or (fs_sky) the two tables; (GAME2, the region) the clouds' image
+fn group(r: &Renderer, p: &Post, a: &Texture, b: &Texture, body: Option<&[Texture; 2]>) -> Result<BindGroup> {
+    let s = &r.shadow.air.body;
+    let (c, w) = body.map_or((&s.none, &s.none), |b| (&b[0], &b[1]));
     r.dev.create_bind_group(&BindGroupDesc {
         layout: &p.layout,
         entries: &[BindEntry { binding: 3, resource: Resource::Buffer { buffer: &r.shadow.air.ubo, offset: 0, size: 0 } }, tex(4, &r.shadow.air.noise),
                    BindEntry { binding: 5, resource: Resource::Sampler(&r.shadow.air.rep) }, BindEntry { binding: 6, resource: Resource::Sampler(&p.smp) }, tex(7, a), tex(8, b),
-                   BindEntry { binding: 9, resource: Resource::Texture(r.shadow.map()) }, BindEntry { binding: 10, resource: Resource::Sampler(&p.cmp) }],
+                   BindEntry { binding: 9, resource: Resource::Texture(r.shadow.map()) }, BindEntry { binding: 10, resource: Resource::Sampler(&p.cmp) },
+                   tex(11, &s.shape), tex(12, c), tex(13, w)],
     })
 }
 
@@ -1276,7 +1451,8 @@ impl Renderer {
 impl SceneAir {
     /// group 1 of fs_air and fs_compose_air
     pub(crate) fn pass(&self) -> Option<&BindGroup> {
-        self.tables.as_ref().map(|t| &t.g_pass)
+        // ((GAME2, the region) with this frame's clouds)
+        self.tables.as_ref().map(|t| t.body.as_ref().filter(|_| self.body_now.is_some()).map_or(&t.g_pass, |(_, g)| &g[self.body_to]))
     }
 }
 

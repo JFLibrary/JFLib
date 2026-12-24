@@ -68,6 +68,10 @@ use crate::takt::Takt;
 use crate::texte::{geld, meldung, t};
 use crate::welt::Welt;
 
+/// the pause menu's free camera (a module of this one: it works with the window's state)
+#[path = "spectator.rs"]
+pub(crate) mod spectator;
+
 const ID_VIEW: u32 = 100;
 const ID_NEU: u32 = 110;
 const ID_LADEN: u32 = 111;
@@ -295,6 +299,8 @@ enum Zustand {
     Laden,
     Spielen,
     Pause,
+    /// the free camera (spectator.rs): the game stands
+    Zuschauen,
 }
 
 /// what the loading screen begins once it is on the screen
@@ -330,12 +336,22 @@ fn landstrich_da(seed: u64) -> Option<game2_core::flugplatz::Land> {
     (*LAND.lock()).filter(|l| l.0 == seed).map(|l| l.1)
 }
 
+/// all cores for work on the region
+pub fn mit_werk<R>(melde: &dyn Fn(f32, &str), f: impl FnOnce(&landstrich::Werk) -> R) -> R {
+    f(&landstrich::Werk { uhr: &|| plat::time_us() as u64, melde, viele: &|n, f| { let _ = plat::parallel_for(n, &|i, _| f(i)); }, kisten: &|k| { let k: Vec<rt::sync::SpinLock<Option<Box<dyn FnOnce() + Send + '_>>>> = k.into_iter().map(|f| rt::sync::SpinLock::new(Some(f))).collect(); let _ = plat::parallel_for(k.len(), &|i, _| { let f = k[i].lock().take(); if let Some(f) = f { f() } }); } })
+}
+
 /// `melde`: how far it is (0 .. 1), what it does
 fn landstrich_mit(seed: u64, melde: &dyn Fn(f32, &str)) -> game2_core::flugplatz::Land {
     if let Some(l) = landstrich_da(seed) {
         return l;
     }
-    let l = landstrich::Landstrich::neu(seed, landstrich::Zone::Mitteleuropa, &landstrich::Werk { uhr: &|| plat::time_us() as u64, melde, viele: &|n, f| { let _ = plat::parallel_for(n, &|i, _| f(i)); }, kisten: &|k| { let k: Vec<rt::sync::SpinLock<Option<Box<dyn FnOnce() + Send + '_>>>> = k.into_iter().map(|f| rt::sync::SpinLock::new(Some(f))).collect(); let _ = plat::parallel_for(k.len(), &|i, _| { let f = k[i].lock().take(); if let Some(f) = f { f() } }); } });
+    // (made before: from the disk.  Only what a player loads is kept there, no test's)
+    let lager = LANDLAGER.load(core::sync::atomic::Ordering::Relaxed);
+    let zone = landstrich::Zone::Mitteleuropa;
+    let da = if lager { mit_werk(melde, |werk| crate::land_lager::holen(seed, zone, werk)) } else { None };
+    let neu = da.is_none();
+    let l = da.unwrap_or_else(|| mit_werk(melde, |werk| landstrich::Landstrich::neu(seed, zone, werk)));
     let mut t = String::from("  Landstrich: ");
     for (was, us) in &l.zeiten {
         t.push_str(&format!("{was} {:.1} s, ", *us as f64 / 1e6));
@@ -343,8 +359,15 @@ fn landstrich_mit(seed: u64, melde: &dyn Fn(f32, &str)) -> game2_core::flugplatz
     crate::out(&format!("{t}Samen {seed}\n"));
     let l = game2_core::flugplatz::Land(Box::leak(Box::new(l)));
     *LAND.lock() = Some((seed, l));
+    if lager && neu {
+        // (while the game goes on)
+        let _ = plat::thread_spawn(2 << 20, Box::new(move || mit_werk(&|_, _| {}, |werk| crate::land_lager::ablegen(l.0, werk))));
+    }
     l
 }
+
+/// are regions kept on the disk (land_lager.rs): in a game somebody plays, not in a script's, a test's
+static LANDLAGER: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
 
 /// (the region) M shows the land instead of the training area: where the player is outside its square or flies high
 fn landkarte_soll(s: &Spiel) -> bool {
@@ -705,6 +728,9 @@ pub struct App2 {
     innen: Option<(Vec<[f32; 3]>, Vec<u32>)>,
     innen_nutz: Vec<game2_core::welt::Nutzding>,
     zustand: Zustand,
+    /// (spectator.rs) the free camera while it flies; when it ended (us)
+    zuschauer: Option<spectator::Zuschauer>,
+    zuschau_aus: u64,
     /// keys held (plat's codes)
     tasten: Vec<u32>,
     /// presses since the last tick ((military wave 2) hinlegen: Z on the training area)
@@ -792,6 +818,8 @@ pub struct App2 {
     zeit: Tageszeit,
     /// (engine wave 1) the training area's own time of day and weather, chosen in its pause menu (`--zeit`, `--wetter`)
     heide_zeit: (Tageszeit, Wetter),
+    /// (the region) its own, as the home screen says where one begins; then the pause menu's
+    land_zeit: (Tageszeit, Wetter),
     scripted: bool,
     /// (scripts) Ctrl+Q ended the game (a script goes on after ui.quit)
     beendet: bool,
@@ -831,6 +859,7 @@ const ZEILE_US: u64 = 10_000_000;
 impl App2 {
     pub fn new() -> App2 {
         let scripted = plat::args().iter().any(|a| a == "--script");
+        LANDLAGER.store(!scripted || crate::flag("--landlager"), core::sync::atomic::Ordering::Relaxed);
         let orte = Arc::new(Orte::eingebaut().unwrap_or_else(|e| panic!("orte.jfs: {e}")));
         let inhalt = Arc::new(Inhalt::eingebaut().unwrap_or_else(|e| panic!("{e}")));
         let welt = crate::welt::ordner().and_then(|d| Welt::laden(&d).ok()).map(Arc::new);
@@ -863,6 +892,8 @@ impl App2 {
             innen: None,
             innen_nutz: Vec::new(),
             zustand: Zustand::Start,
+            zuschauer: None,
+            zuschau_aus: 0,
             tasten: Vec::new(),
             benutzen: false,
             hinlegen: false,
@@ -926,6 +957,7 @@ impl App2 {
             soldat: game2_core::soldat::Soldatwerk::default(),
             zeit,
             heide_zeit: (zeit_arg, wetter_arg),
+            land_zeit: (zeit_arg, crate::luft::wetter_arg()),
             scripted,
             beendet: false,
             datei: if scripted { "mem://game2/spielstand.sav" } else { "data://spielstand_tiger.sav" },
@@ -987,7 +1019,21 @@ impl App2 {
 
     /// (engine wave 1) the time of day and the weather of the map one is on
     fn himmel(&self) -> (Tageszeit, Wetter) {
-        if self.heide { self.heide_zeit } else { (self.zeit, Wetter::Klar) }
+        if self.heide && self.szene_land.is_some() {
+            self.land_zeit
+        } else if self.heide {
+            self.heide_zeit
+        } else {
+            (self.zeit, Wetter::Klar)
+        }
+    }
+
+    /// (the region) the sky the home screen says (`--zeit` and `--wetter` say more than it)
+    fn himmel_beginnen(&mut self) {
+        if !crate::flag("--zeit") && !crate::flag("--wetter") {
+            let h = self.heim.wahl.himmel();
+            self.land_zeit = (h.2, h.3);
+        }
     }
 
     /// (military wave 1) the military home screen: the vehicles there are for its choice
@@ -1090,6 +1136,7 @@ impl App2 {
             self.gelaende = None;
         }
         self.landkarte.offen = false;
+        self.himmel_beginnen();
         let g = self.gelaende.get_or_insert_with(|| munster_gelaende_in(land)).clone();
         self.karte(Some(g.clone()));
         let mut s = Spiel::munster(&self.orte, self.inhalt.clone(), g).unwrap_or_else(|e| panic!("{e}"));
@@ -1544,7 +1591,7 @@ impl App2 {
     /// the cells' events into the game's collision
     fn streamen(&mut self) {
         let Some(s) = self.spiel.as_mut() else { return };
-        let fokus = s.fernblick();
+        let fokus = self.zuschauer.as_ref().and_then(|z| z.fokus()).unwrap_or_else(|| s.fernblick());
         let ev = self.szene.borrow_mut().streamen(fokus);
         if ev.is_empty() {
             return;
@@ -1585,9 +1632,11 @@ impl App2 {
     /// change of the lock lays the window out again); the mouse's way is taken in every pass, it is given once
     fn fangen(&mut self, ui: &mut Ui, aktiv: bool, neu: bool) {
         let frei = self.ohne_fang || self.scripted && !ui.headless();
-        let will = !frei && aktiv && self.zustand == Zustand::Spielen && !self.spielerkarte.offen && !self.zwischen.notizbuch && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
+        let spielt = self.zustand == Zustand::Spielen && !self.spielerkarte.offen && !self.zwischen.notizbuch && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
+        let will = !frei && aktiv && (spielt || self.zustand == Zustand::Zuschauen);
         if !will {
-            if self.gefangen {
+            // (a window that goes away from the front may lose the lock first, and the free camera ends with it as with Esc: the game waits then too)
+            if self.gefangen || !frei && self.last_us < self.zuschau_aus + 400_000 {
                 self.gefangen = false;
                 ui.pointer_lock(false);
                 // (the window is no longer in front: the game waits)
@@ -1619,6 +1668,10 @@ impl App2 {
             _ => {
                 self.gefangen = false;
                 self.esc = self.ver;
+                if self.zustand == Zustand::Zuschauen {
+                    self.zuschau_ende();
+                    return;
+                }
                 self.zustand = Zustand::Pause;
                 self.hinweis_menu.clear();
             }
@@ -1742,12 +1795,15 @@ impl App2 {
     }
 
     fn menu_pause(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        App2::panel(ui, w, h, 360, if self.heide { 660 } else { 580 });
+        App2::panel(ui, w, h, 360, if self.heide { 704 } else { 624 });
         ui.heading(1, TS_TITLE, &t("Pause"));
         ui.spacer(6);
         if self.menueknopf(ui, ID_WEITER, &t("Weiterspielen")) {
             self.zustand = Zustand::Spielen;
             ui.focus(ID_VIEW);
+        }
+        if self.menueknopf(ui, spectator::ID_KNOPF, &t("Spectator Cam")) {
+            self.zuschauen(ui);
         }
         if !self.heide && self.menueknopf(ui, ID_SPEICHERN, &t("Speichern")) {
             self.speichern();
@@ -1757,12 +1813,23 @@ impl App2 {
         }
         // (engine wave 1) the training area's time of day and weather: each press the next one, seen at once behind the menu
         if self.heide {
-            let (z, w) = self.heide_zeit;
+            // ((the region) with a night, heaped clouds, a grey sky and storms)
+            let land = self.szene_land.is_some();
+            let (z, w) = self.himmel();
+            let nach = |ist: usize, n: usize| (ist + 1) % n;
             if self.menueknopf(ui, ID_TAGESZEIT, &format!("{}: {}", t("Tageszeit"), t(z.name()))) {
-                self.heide_zeit.0 = Tageszeit::ALLE[(z as usize + 1) % Tageszeit::ALLE.len()];
+                if land {
+                    self.land_zeit.0 = Tageszeit::LAND[nach(z as usize, Tageszeit::LAND.len())];
+                } else {
+                    self.heide_zeit.0 = Tageszeit::ALLE[nach(z as usize, Tageszeit::ALLE.len())];
+                }
             }
             if self.menueknopf(ui, ID_WETTER, &format!("{}: {}", t("Wetter"), t(w.name()))) {
-                self.heide_zeit.1 = Wetter::ALLE[(w as usize + 1) % Wetter::ALLE.len()];
+                if land {
+                    self.land_zeit.1 = Wetter::LAND[nach(Wetter::LAND.iter().position(|x| *x == w).unwrap_or(0), Wetter::LAND.len())];
+                } else {
+                    self.heide_zeit.1 = Wetter::ALLE[nach(w as usize, Wetter::ALLE.len())];
+                }
             }
         }
         ui.spacer(4);
@@ -2220,6 +2287,13 @@ pub(crate) fn zwischenbild(bild: &mut Bild, s: &Spiel, (a, b, k): (&Moment, &Mom
         let k = 0.006 * stoss / if innen { 2.0 } else { 1.0 };
         bild.ansicht.forward = (v.forward + v.up * k).normalize_or_zero();
     }
+    // (the region) it runs against a car, a wall, a fence: the view nods once
+    if let Some((seit, stark)) = s.panzer().filter(|_| s.modus == Modus::ImPanzer).and_then(|p| p.anstoss) {
+        let v = bild.ansicht;
+        let a = stark * ruck((seit - vor) * 0.75);
+        bild.ansicht.forward = (v.forward - v.up * (0.011 * a / if innen { 2.0 } else { 1.0 })).normalize_or_zero();
+        bild.ansicht.eye = v.eye + v.forward * (0.05 * a);
+    }
     // (an automatic cannon's shots follow each other faster than a push dies away: the picture stands still, the barrel shows them)
     let schwer = |p: &game2_core::panzer::Stand| p.schuss.is_some_and(|x| x.kaliber >= 60.0 && x.flug == game2_core::waffen::Flug::Geschoss);
     if let Some(p) = bild.leben.gefecht.meiner().copied().filter(|p| s.modus == Modus::ImPanzer && schwer(p)) {
@@ -2360,7 +2434,7 @@ impl App for App2 {
         // while the game plays and the window is the active one; on release (and when the window loses the focus, which
         // releases the buttons) it shows again.  Never captured, clipped or locked
         let aktiv = ui.headless() || plat::window_state() & plat::WST_ACTIVE != 0;
-        if (self.maus.is_some() || self.gefangen) && aktiv && self.zustand == Zustand::Spielen {
+        if (self.maus.is_some() || self.gefangen) && aktiv && matches!(self.zustand, Zustand::Spielen | Zustand::Zuschauen) {
             ui.cursor_next(CUR_NONE);
         }
         // ((2026-12-15) the start menu shows no town: nothing of it is loaded before a game begins)
@@ -2381,6 +2455,12 @@ impl App for App2 {
                     self.pad_zuletzt = false;
                     if !self.tasten.contains(&code) {
                         self.tasten.push(code);
+                    }
+                    if self.zustand == Zustand::Zuschauen {
+                        if !k.repeat {
+                            self.zuschau_taste(code);
+                        }
+                        continue;
                     }
                     // (wave 5) at the bench: its keys, Esc gets up
                     if self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
@@ -2502,7 +2582,7 @@ impl App for App2 {
         // turns it; the wheel zooms
         self.fangen(ui, aktiv, neu);
         // (Munster: in the Tiger the right button is the machine gun)
-        let im_panzer = self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ImPanzer);
+        let im_panzer = self.zustand != Zustand::Zuschauen && self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ImPanzer);
         if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen && !im_panzer && !karte_offen {
             if let Some((x0, y0)) = self.maus {
                 self.blick.0 += (inp.x - x0) as f64 * DREH_MAUS;
@@ -2522,6 +2602,9 @@ impl App for App2 {
         self.pad = pad_lesen(ui.gamepads());
         self.pad_zuletzt = (self.pad_zuletzt || self.pad.beruehrt()) && inp.btn == 0 && self.blick == (0.0, 0.0);
         self.pad_da = ui.gamepads().iter().any(|p| p.connected && p.mapped);
+        if self.zustand == Zustand::Zuschauen {
+            self.zuschau_pad();
+        }
         // ((military wave 1) Back opens and closes the map; while it is open the pad moves it, B closes it, A sets a marker, X the next kind)
         if self.heide && self.zustand == Zustand::Spielen && (self.pad.zurueck || karte_offen && self.pad.auf) {
             if self.spielerkarte.offen {
@@ -2664,7 +2747,12 @@ impl App for App2 {
                     plat::write_file(datei, crate::schiessbahn_hud::schreiben(b).as_bytes());
                 }
             }
-            self.bild(dt);
+            if self.zustand == Zustand::Zuschauen {
+                self.bild(0.0);
+                self.zuschau_bild(dt);
+            } else {
+                self.bild(dt);
+            }
         }
         // (wave 5) what there is to hear, from where the picture is seen
         let ohr = self.szene.borrow().bild.ansicht;
@@ -2707,6 +2795,14 @@ impl App for App2 {
                 self.hud(ui, w, h);
                 self.menu_pause(ui, w, h);
             }
+            Zustand::Zuschauen => self.zuschau_hud(ui, w, h),
+        }
+        if self.scripted {
+            if let Some(s) = &self.spiel {
+                for z in spectator::lage(s, self.zuschauer.as_ref()) {
+                    ui.sem_rect(K_TEXT, 0, [0, 0, w, h], Some(&z), 0);
+                }
+            }
         }
         // (a script's run only, tests/munster/tasten.uis: the soldier's stance and pace, the weapon in his hand, whether Ctrl+Q ended the
         // game; told without a word in the picture)
@@ -2732,7 +2828,7 @@ impl App for App2 {
                 Zustand::Militaer => ui.focus_quiet(crate::militaer::ID_STARTEN),
                 Zustand::Laden => {}
                 Zustand::Pause => ui.focus_quiet(ID_WEITER),
-                Zustand::Spielen => ui.focus_quiet(ID_VIEW),
+                Zustand::Spielen | Zustand::Zuschauen => ui.focus_quiet(ID_VIEW),
             }
         }
         if let Some(f) = self.szene.borrow().fehler.clone() {
@@ -2743,7 +2839,7 @@ impl App for App2 {
     fn command(&mut self, ui: &mut Ui, id: u32, arg: u32) -> bool {
         match id {
             // (Ctrl crouches, and Q is beside W: while it plays Ctrl+Q ends nothing, wherever the focus is; in the menus it does)
-            CMD_QUIT if self.zustand == Zustand::Spielen => {}
+            CMD_QUIT if matches!(self.zustand, Zustand::Spielen | Zustand::Zuschauen) => {}
             CMD_QUIT => {
                 self.beendet = true;
                 ui.quit();
@@ -3016,6 +3112,7 @@ impl App for App2 {
             }
             CMD_TAGESZEIT if self.scripted => {
                 self.heide_zeit.0 = Tageszeit::ALLE.get(arg as usize).copied().unwrap_or(self.heide_zeit.0);
+                self.land_zeit.0 = Tageszeit::LAND.get(arg as usize).copied().unwrap_or(self.land_zeit.0);
             }
             CMD_ZEIT if self.scripted => {
                 self.zeit = if self.zeit == Tageszeit::Morgen { Tageszeit::Abend } else { Tageszeit::Morgen };
@@ -3027,6 +3124,8 @@ impl App for App2 {
                         self.zustand = Zustand::Start;
                     } else if self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
                         self.bank.verlassen = true;
+                    } else if self.zustand == Zustand::Zuschauen {
+                        self.zuschau_ende();
                     } else {
                         self.pause_umschalten();
                     }

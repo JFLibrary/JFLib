@@ -1,5 +1,5 @@
 // bild_land/haeuser/plaetze -- what is painted or laid on a ground: the lines of a pitch and of tennis courts, the bays of a car park, the rim of
-// a pool, the landing place of the barracks.  Each is a narrow ground of its own over the other (flaechen::legen)
+// a pool, the landing place of the barracks: as lines (the land's map paints them: ../karte)
 
 use alloc::vec::Vec;
 
@@ -7,77 +7,48 @@ use landstrich::math::{cos, sin};
 use landstrich::siedlung::geo::{drin, kasten};
 use landstrich::typen::{Grund, P};
 
-use super::farben::{self, Fach};
-use super::flaechen::{legen, Lage, Netzboden};
 use super::form::wurzel;
-use crate::bild_weite::Netz;
 
-/// strips of one colour on the grid
-pub struct Strich<'a, 'b> {
-    pub m: &'a mut Netz,
-    pub b: &'a mut Netzboden<'b>,
-    pub hub: f32,
-    pub seite: f32,
-    pub um: f32,
-    pub farbe: Fach,
-}
+/// where a line goes: from, to, how broad, its colour (sRGB)
+pub type Hin<'a> = dyn FnMut(P, P, f32, [f64; 3]) + 'a;
+const LINIE: [f64; 3] = [0.86, 0.86, 0.84];
 
-impl Strich<'_, '_> {
-    pub fn flaeche(&mut self, p: &[P]) {
-        legen(self.m, self.b, p, self.hub, Lage { o: (0.0, 0.0), u: (1.0, 0.0), mal: 0.0, fest: Some(self.farbe.mitte(3.0)) }, self.seite, self.um);
-    }
-
-    pub fn linie(&mut self, a: P, b: P, breit: f32) {
-        let (dx, dz) = (b.0 - a.0, b.1 - a.1);
-        let l = wurzel(dx * dx + dz * dz);
-        if l < 0.01 {
-            return;
-        }
-        let (nx, nz) = (-dz / l * 0.5 * breit, dx / l * 0.5 * breit);
-        self.flaeche(&[(a.0 + nx, a.1 + nz), (b.0 + nx, b.1 + nz), (b.0 - nx, b.1 - nz), (a.0 - nx, a.1 - nz)]);
-    }
-
-    fn ring(&mut self, m: P, r: f32, breit: f32, n: usize) {
-        let e = |i: usize, r: f32| { let w = i as f32 * core::f32::consts::TAU / n as f32; (m.0 + r * cos(w), m.1 + r * sin(w)) };
-        for i in 0..n {
-            self.flaeche(&[e(i, r - 0.5 * breit), e(i + 1, r - 0.5 * breit), e(i + 1, r + 0.5 * breit), e(i, r + 0.5 * breit)]);
-        }
+fn ring(m: P, r: f32, breit: f32, n: usize, hin: &mut Hin) {
+    let e = |i: usize| { let w = i as f32 * core::f32::consts::TAU / n as f32; (m.0 + r * cos(w), m.1 + r * sin(w)) };
+    for i in 0..n {
+        hin(e(i), e(i + 1), breit, LINIE);
     }
 }
 
-/// is there something to draw on it
-pub fn hat(g: Grund) -> bool {
-    matches!(g, Grund::Sportplatz | Grund::Tennisplatz | Grund::Parkplatz | Grund::Becken)
-}
-
-/// what belongs on a ground `p` of this kind; `breit`: how broad a line is
-pub fn zeichnen(s: &mut Strich, art: Grund, p: &[P], breit: f32) {
+/// what belongs on a ground `p` of this kind
+pub fn striche(art: Grund, p: &[P], hin: &mut Hin) {
+    let breit = 0.12;
     if p.len() < 3 {
         return;
     }
     let k = kasten(p);
     let v = (-k.u.1, k.u.0);
     let o = |a: f32, b: f32| (k.m.0 + k.u.0 * a + v.0 * b, k.m.1 + k.u.1 * a + v.1 * b);
-    let rechteck = |s: &mut Strich, a0: f32, a1: f32, b0: f32, b1: f32| {
+    let rechteck = |s: &mut Hin, a0: f32, a1: f32, b0: f32, b1: f32| {
         for (x, y) in [((a0, b0), (a1, b0)), ((a1, b0), (a1, b1)), ((a1, b1), (a0, b1)), ((a0, b1), (a0, b0))] {
-            s.linie(o(x.0, x.1), o(y.0, y.1), breit);
+            s(o(x.0, x.1), o(y.0, y.1), breit, LINIE);
         }
     };
     match art {
         Grund::Sportplatz if p.len() == 4 => {
             let (a, b) = (0.5 * k.lang - 0.03 * k.lang, 0.5 * k.kurz - 0.04 * k.kurz);
-            rechteck(s, -a, a, -b, b);
-            s.linie(o(0.0, -b), o(0.0, b), breit);
+            rechteck(hin, -a, a, -b, b);
+            hin(o(0.0, -b), o(0.0, b), breit, LINIE);
             // (as large as the pitch allows)
             let g = (k.lang / 105.0).min(k.kurz / 68.0);
-            s.ring(o(0.0, 0.0), 9.15 * g, breit, 24);
+            ring(o(0.0, 0.0), 9.15 * g, breit, 24, hin);
             if k.lang > 50.0 {
                 for q in [-1.0f32, 1.0] {
                     for (tief, halb) in [(16.5 * g, 20.15 * g), (5.5 * g, 9.16 * g)] {
                         let (x0, x1) = (q * a, q * (a - tief));
-                        s.linie(o(x0, -halb), o(x1, -halb), breit);
-                        s.linie(o(x1, -halb), o(x1, halb), breit);
-                        s.linie(o(x1, halb), o(x0, halb), breit);
+                        hin(o(x0, -halb), o(x1, -halb), breit, LINIE);
+                        hin(o(x1, -halb), o(x1, halb), breit, LINIE);
+                        hin(o(x1, halb), o(x0, halb), breit, LINIE);
                     }
                 }
             }
@@ -96,7 +67,7 @@ pub fn zeichnen(s: &mut Strich, art: Grund, p: &[P], breit: f32) {
                 let q = |a: f32, b: f32| if quer { o(x + a, b) } else { o(b, x + a) };
                 let (w, h) = (5.485, 11.885);
                 for (a, b) in [((-w, -h), (w, -h)), ((w, -h), (w, h)), ((w, h), (-w, h)), ((-w, h), (-w, -h)), ((-4.115, -h), (-4.115, h)), ((4.115, -h), (4.115, h)), ((-4.115, -6.4), (4.115, -6.4)), ((-4.115, 6.4), (4.115, 6.4)), ((0.0, -6.4), (0.0, 6.4)), ((-w - 0.9, 0.0), (w + 0.9, 0.0))] {
-                    s.linie(q(a.0, a.1), q(b.0, b.1), breit * 0.7);
+                    hin(q(a.0, a.1), q(b.0, b.1), breit * 0.7, LINIE);
                 }
             }
         }
@@ -110,7 +81,7 @@ pub fn zeichnen(s: &mut Strich, art: Grund, p: &[P], breit: f32) {
                     let x = i as f32 * 2.7 - 0.5 * k.lang;
                     let (a, b) = (o(x, y - 2.5), o(x, y + 2.5));
                     if drin(p, a) && drin(p, b) {
-                        s.linie(a, b, breit);
+                        hin(a, b, breit, LINIE);
                     }
                 }
             }
@@ -119,34 +90,73 @@ pub fn zeichnen(s: &mut Strich, art: Grund, p: &[P], breit: f32) {
             // ---- its rim; lanes where one swims
             if p.len() == 4 && k.lang > 20.0 && k.kurz > 10.0 {
                 let bahnen = (k.kurz / 2.5) as i32;
-                let f = core::mem::replace(&mut s.farbe, farben::BLAU);
                 for i in 1..bahnen {
                     let y = (i as f32 / bahnen as f32 - 0.5) * k.kurz;
-                    s.linie(o(-0.5 * k.lang + 1.0, y), o(0.5 * k.lang - 1.0, y), breit);
+                    hin(o(-0.5 * k.lang + 1.0, y), o(0.5 * k.lang - 1.0, y), 0.3, [0.17, 0.28, 0.46]);
                 }
-                s.farbe = f;
             }
-            let f = core::mem::replace(&mut s.farbe, farben::STEIN_HELL);
             for i in 0..p.len() {
                 let (a, b) = (p[i], p[(i + 1) % p.len()]);
                 // (each a little longer: they meet at the corners)
                 let (dx, dz) = (b.0 - a.0, b.1 - a.1);
                 let k = 0.38 / wurzel(dx * dx + dz * dz).max(0.1);
-                s.linie((a.0 - dx * k, a.1 - dz * k), (b.0 + dx * k, b.1 + dz * k), 0.8);
+                hin((a.0 - dx * k, a.1 - dz * k), (b.0 + dx * k, b.1 + dz * k), 0.8, [0.76, 0.73, 0.66]);
             }
-            s.farbe = f;
+        }
+        Grund::Landeplatz => landeplatz(k.m, 0.5 * k.lang, hin),
+        Grund::Startbahn => {
+            // ---- its edges, the middle line; at both its ends the bars, the number, the marks one aims at
+            let (h, b) = (0.5 * k.lang, 0.5 * k.kurz);
+            for q in [-1.0f32, 1.0] {
+                hin(o(-h + 1.0, q * (b - 1.2)), o(h - 1.0, q * (b - 1.2)), 0.9, LINIE);
+            }
+            let zahl = ((k.lang - 170.0) / 50.0) as i32;
+            for i in 0..zahl {
+                let m = (i as f32 - 0.5 * (zahl - 1) as f32) * 50.0;
+                hin(o(m - 15.0, 0.0), o(m + 15.0, 0.0), 0.7, LINIE);
+            }
+            for q in [-1.0f32, 1.0] {
+                // (so far from this end, so far to the right as one lands there)
+                let e = |weit: f32, rechts: f32| o(q * (h - weit), -q * rechts);
+                for i in 0..4 {
+                    for r in [-1.0f32, 1.0] {
+                        let x = r * (2.2 + 3.1 * i as f32);
+                        hin(e(6.0, x), e(36.0, x), 1.7, LINIE);
+                    }
+                }
+                for r in [-1.0f32, 1.0] {
+                    hin(e(205.0, r * 8.0), e(240.0, r * 8.0), 4.5, LINIE);
+                    for i in 0..2 {
+                        hin(e(130.0, r * (6.4 + 2.6 * i as f32)), e(150.0, r * (6.4 + 2.6 * i as f32)), 1.5, LINIE);
+                    }
+                }
+                let hinein = (-q * k.u.0, -q * k.u.1);
+                let kurs = landstrich::math::atan2(hinein.0, -hinein.1) * 18.0 / core::f32::consts::PI;
+                let nr = (kurs + 36.5) as i32 % 36;
+                let nr = if nr == 0 { 36 } else { nr };
+                for (z, x) in [(nr / 10, -3.6f32), (nr % 10, 3.6)] {
+                    // the seven strokes a figure can have: its foot, right and left below, its waist, right and left above, its top
+                    let an = [0x77u8, 0x12, 0x5D, 0x5B, 0x3A, 0x6B, 0x6F, 0x52, 0x7F, 0x7B][z as usize];
+                    let (l, r, u, w, t) = (x - 1.7, x + 1.7, 46.0f32, 50.5f32, 55.0f32);
+                    for (bit, a, c) in [(6u8, (t, l), (t, r)), (5, (w, l), (t, l)), (4, (w, r), (t, r)), (3, (w, l), (w, r)), (2, (u, l), (w, l)), (1, (u, r), (w, r)), (0, (u, l), (u, r))] {
+                        if an >> bit & 1 == 1 {
+                            hin(e(a.0, a.1), e(c.0, c.1), 0.9, LINIE);
+                        }
+                    }
+                }
+            }
         }
         _ => {}
     }
 }
 
 /// where a helicopter comes down: a ring, an H
-pub fn landeplatz(s: &mut Strich, m: P, r: f32) {
-    s.ring(m, 0.50 * r, 0.45, 28);
+pub fn landeplatz(m: P, r: f32, hin: &mut Hin) {
+    ring(m, 0.50 * r, 0.45, 28, hin);
     for x in [-1.0f32, 1.0] {
-        s.linie((m.0 + x * 0.13 * r, m.1 - 0.2 * r), (m.0 + x * 0.13 * r, m.1 + 0.2 * r), 0.8);
+        hin((m.0 + x * 0.13 * r, m.1 - 0.2 * r), (m.0 + x * 0.13 * r, m.1 + 0.2 * r), 0.8, LINIE);
     }
-    s.linie((m.0 - 0.13 * r, m.1), (m.0 + 0.13 * r, m.1), 0.8);
+    hin((m.0 - 0.13 * r, m.1), (m.0 + 0.13 * r, m.1), 0.8, LINIE);
 }
 
 /// a pitch's nets, a court's: upright sheets (from, to), how high

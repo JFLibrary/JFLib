@@ -63,13 +63,18 @@ pub fn grad(x: f32, z: f32, salz: u32) -> f32 {
     1.5 * ((1.0 - q) * oben + q * unten)
 }
 
+/// how each layer's grid is turned (cos, sin): none lies as the axes do, no two alike, or their lines show as straight edges running north and east
+const DREHEN: [P; 6] = [(0.891_006_5, 0.453_990_5), (0.544_639_05, -0.838_670_6), (0.970_295_7, -0.241_921_9), (0.309_017, 0.951_056_5), (0.777_146, 0.629_320_4), (0.669_130_6, -0.743_144_8)];
+type P = (f32, f32);
+
 /// one over the other, each half as long and half as high; what `form` makes of each -> their mean
 #[inline]
 fn schichten(x: f32, z: f32, salz: u32, zahl: u32, form: impl Fn(f32) -> f32) -> f32 {
     let (mut summe, mut alles) = (0.0f32, 0.0f32);
     for n in 0..zahl {
         let mal = (1u32 << n) as f32;
-        summe += form(grad(mal * x, mal * z, salz ^ n.wrapping_mul(0x51ED_270B))) / mal;
+        let (c, s) = DREHEN[(n % 6) as usize];
+        summe += form(grad(mal * (c * x - s * z), mal * (s * x + c * z), salz ^ n.wrapping_mul(0x51ED_270B))) / mal;
         alles += 1.0 / mal;
     }
     summe / alles.max(1.0)

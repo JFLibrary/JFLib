@@ -1,7 +1,7 @@
 //! The streams: traced from where the water gathers, steep and narrow in the mountains, winding in the plains; dams across valleys and what they hold
 //! back.  In limestone they vanish and come up again where it ends.
 
-use crate::flusslauf::{misch, richtung, runden, wandern, weit, P};
+use crate::flusslauf::{misch, richtung, runden, schlingen, wandern, weit, P};
 use crate::form::{Feld, Roh, Rohsee};
 use crate::landschaft::Plan;
 use crate::math::powf;
@@ -59,7 +59,7 @@ fn sichtbar(roh: &Roh, k: usize) -> bool {
     let (x, z) = roh.feld.ort(k);
     let r = roh.raster.nr(x, z);
     let s = &roh.raster.v[r];
-    roh.flaeche[k] > AB_M2 * (1.0 + 2.2 * s.sand + 3.0 * roh.aue[r]) && s.karst < 0.4 && vom_platz(x, z) > 2500.0
+    roh.flaeche[k] > AB_M2 * (1.0 + 2.2 * s.sand + 3.0 * roh.aue[r]) && s.karst < 0.4 && vom_platz(x, z) > 2500.0 && roh.stuetzen.iter().all(|q| (q.0.0 - x).abs() > 1000.0 || weit(q.0, (x, z)) > 1000.0)
 }
 
 /// walls across valleys: lakes in the mountains, chains of ponds in the hills
@@ -78,7 +78,7 @@ pub fn stauen(roh: &mut Roh, plan: &Plan, salz: u32) {
             continue;
         }
         let (x, z) = roh.feld.ort(k);
-        if x.min(crate::X1 - x) < crate::X0 + 1500.0 || z.abs() > crate::Z1 - 1500.0 || vom_platz(x, z) < 7000.0 {
+        if crate::tiefe(x) < 3000.0 || z.abs() > crate::Z1 - 1500.0 || vom_platz(x, z) < 7000.0 {
             continue;
         }
         let s = &roh.raster.v[roh.raster.nr(x, z)];
@@ -325,9 +325,15 @@ fn formen(f: &Feld, roh: &Roh, w: &Weg, salz: u32) -> Form {
         let flach = 1.0 - smooth(0.004, 0.05, faellt[i]);
         let (x, z) = p[i];
         let hart = roh.raster.v[roh.raster.nr(x, z)].berg;
-        (spiel[i] * 1.15 + 1.5 * breit[i] + flach * (16.0 + 13.0 * sqrt_fast(m2[i] * 1.0e-6)) * (1.0 - 0.45 * hart)).min(420.0)
+        (spiel[i].min(4.5 * breit[i]) * 1.15 + 1.5 * breit[i] + flach * (16.0 + 13.0 * sqrt_fast(m2[i] * 1.0e-6)) * (1.0 - 0.45 * hart)).min(420.0)
     }).collect();
-    let l = wandern(&p, &spiel, &breit, 0.55 + 0.75 * rand01(w.knoten[0] as i32, 9, salz), salz ^ w.knoten[0]);
+    // (a stream too runs calmly down its valley; loops here and there in a level meadow)
+    let raum: Vec<f32> = (0..n).map(|i| breit[i] * misch(0.8, 7.5, 1.0 - smooth(0.003, 0.03, faellt[i])) * (i.min(n - 1 - i) as f32 / 5.0).min(1.0)).collect();
+    let lang: Vec<f32> = p.iter().enumerate().scan(0.0f32, |s, (i, q)| { if i > 0 { *s += weit(p[i - 1], *q); } Some(*s) }).collect();
+    let eigen = salz ^ w.knoten[0];
+    let schlinge = if n > 12 { schlingen(&lang, &breit, 0.17, &|i| faellt[i] < 0.007, eigen) } else { vec![0.0; n] };
+    let spiel: Vec<f32> = spiel.iter().zip(&schlinge).map(|(a, b)| a * b).collect();
+    let l = wandern(&p, &raum, &spiel, &breit, 0.75 + 0.55 * rand01(w.knoten[0] as i32, 9, salz), eigen);
     let auf = |v: &[f32], u: f32| { let i = (u.max(0.0) as usize).min(n - 1); misch(v[i], v[(i + 1).min(n - 1)], (u - i as f32).clamp(0.0, 1.0)) };
     let mut ys: Vec<f32> = l.an.iter().zip(&l.punkte).map(|(&u, q)| { let g = auf(&y, u); if auf(&faellt, u) > 0.02 { g.min(f.spline(q.0, q.1) - 0.35) } else { g } }).collect();
     for i in 1..ys.len() {

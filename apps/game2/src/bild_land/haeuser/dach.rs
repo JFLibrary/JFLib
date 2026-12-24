@@ -22,6 +22,8 @@ pub struct Dach<'a> {
     pub traufe: f32,
     pub hoch: f32,
     pub stufe: Stufe,
+    /// (of the middle one) without what is small (Stufe::Weit)
+    pub knapp: bool,
     pub wurf: u32,
     /// the walls: their material, their colour
     pub wand: (Stoff, Muster),
@@ -48,6 +50,12 @@ pub fn giebel(d: Dachform) -> Giebel {
 /// does the roof end in a gable on that side
 pub fn hat_giebel(t: &Trakt, seite: usize) -> bool {
     !giebel(t.dach).is_empty() && (seite & 1 == 1) == t.laengs
+}
+
+/// a mansard that runs all round: both its ends stand free, it is long enough; then it has no gables
+pub fn rundum(t: &Trakt, r: &Rahmen, frei: [bool; 4]) -> bool {
+    let k = r.laengs(t.laengs);
+    t.dach == Dachform::Mansarde && k.a > 0.8 * k.b && if t.laengs { frei[1] && frei[3] } else { frei[0] && frei[2] }
 }
 
 pub fn dachstoff(t: &Trakt) -> Stoff {
@@ -146,7 +154,7 @@ impl Dach<'_> {
             Dachform::Mansarde => {
                 let (bk, hk) = (0.70 * lb, 0.68 * h);
                 // (all round where both its ends stand free, else with gables)
-                let rund = ende[0] && ende[1] && la > 0.8 * lb;
+                let rund = rundum(t, &self.r, self.frei);
                 let ea = if rund { 0.30 * lb } else { 0.0 };
                 let f = ue * 0.5;
                 for s in [1.0f32, -1.0] {
@@ -229,7 +237,7 @@ impl Dach<'_> {
         // ---- the gables
         for (n, frei) in self.frei.into_iter().enumerate() {
             let g = giebel(t.dach);
-            if g.is_empty() || !hat_giebel(t, n) || !frei || (t.dach == Dachform::Mansarde && ende[0] && ende[1] && la > 0.8 * lb) {
+            if g.is_empty() || !hat_giebel(t, n) || !frei || rundum(t, &self.r, self.frei) {
                 continue;
             }
             let w = self.r.seite(n);
@@ -237,7 +245,8 @@ impl Dach<'_> {
             let mut q = [[0.0f32; 2]; 12];
             let mut z = 0;
             for (a, hh) in g.iter().map(|x| (-x.0, x.1)).chain(g.iter().rev().filter(|x| x.0 > 0.0).map(|x| (x.0, x.1))) {
-                p[z] = w.p(a * w.a, y + hh * h, 0.0);
+                // (a finger into the wall below: no light between them)
+                p[z] = w.p(a * w.a, if hh == 0.0 { y - 0.012 } else { y + hh * h }, 0.0);
                 q[z] = [(a + 1.0) * w.a, hh * h];
                 z += 1;
             }
@@ -270,11 +279,11 @@ impl Dach<'_> {
         let brett = Muster::Farbe(if matches!(self.fenster, Art::Modern | Art::Zwei) { farben::WEISS } else { farben::HOLZ_DUNKEL });
         let (yu, bo) = (y - ue * steigt, lb - (oben - y) / steigt);
         const D: f32 = 0.20;
+        self.sparren(bp, k, ue, steigt, y, lb);
         for s in [1.0f32, -1.0] {
             // (the gutter, the board behind it, the underside)
-            let m = Muster::Farbe(farben::ZINK);
             let (a0, a1) = (-la - og[0], la + og[1]);
-            bp.wand(GLATT, m, &[k.p(a0, yu - 0.13, s * (lb + ue + 0.05)), k.p(a1, yu - 0.13, s * (lb + ue + 0.05)), k.p(a1, yu + 0.01, s * (lb + ue + 0.05)), k.p(a0, yu + 0.01, s * (lb + ue + 0.05))], k.d(0.0, 0.0, s), &[[0.0, 0.0], [a1 - a0, 0.0], [a1 - a0, 0.0], [0.0, 0.0]]);
+            self.rinne(bp, k, [a0, a1], s * (lb + ue + 0.07), yu - 0.05);
             bp.wand(GLATT, brett, &[k.p(a0, yu - 0.13, s * (lb + ue + 0.05)), k.p(a1, yu - 0.13, s * (lb + ue + 0.05)), k.p(a1, y - 0.10, s * (lb - 0.05)), k.p(a0, y - 0.10, s * (lb - 0.05))], [0.0, -1.0, 0.0], &[[0.0, 0.0], [a1 - a0, 0.0], [a1 - a0, 0.0], [0.0, 0.0]]);
             for (e, o) in [(-1.0f32, og[0]), (1.0, og[1])] {
                 if o <= 0.0 {
@@ -282,7 +291,15 @@ impl Dach<'_> {
                 }
                 let a = e * (la + o);
                 bp.wand(GLATT, brett, &[k.p(a, yu - D, s * (lb + ue)), k.p(a, yu + 0.02, s * (lb + ue)), k.p(a, oben + 0.02, s * bo), k.p(a, oben - D, s * bo)], k.d(e, 0.0, 0.0), &[[0.0; 2]; 4]);
-                bp.wand(GLATT, brett, &[k.p(a, yu - D + 0.05, s * (lb + ue)), k.p(e * la, yu - D + 0.05, s * (lb + ue)), k.p(e * la, oben - D + 0.05, s * bo), k.p(a, oben - D + 0.05, s * bo)], k.d(0.0, -0.7, 0.7 * s), &[[0.0; 2]; 4]);
+                bp.wand(GLATT, brett, &[k.p(a, yu - D + 0.05, s * (lb + ue)), k.p(e * la, yu - D + 0.05, s * (lb + ue)), k.p(e * la, oben - D + 0.05, s * bo), k.p(a, oben - D + 0.05, s * bo)], [0.0, -1.0, 0.0], &[[0.0; 2]; 4]);
+            }
+        }
+        // (where the gable is cut off: the board and the underside of the small slope)
+        for (e, o) in [(-1.0f32, og[0]), (1.0, og[1])] {
+            if o > 0.0 && bo > 0.05 {
+                let a = e * (la + o);
+                bp.wand(GLATT, brett, &[k.p(a, oben - D, -bo), k.p(a, oben - D, bo), k.p(a, oben + 0.02, bo), k.p(a, oben + 0.02, -bo)], k.d(e, 0.0, 0.0), &[[0.0; 2]; 4]);
+                bp.wand(GLATT, brett, &[k.p(a, oben - D + 0.05, -bo), k.p(a, oben - D + 0.05, bo), k.p(e * la, oben - D + 0.05, bo), k.p(e * la, oben - D + 0.05, -bo)], [0.0, -1.0, 0.0], &[[0.0; 2]; 4]);
             }
         }
     }
@@ -292,7 +309,7 @@ impl Dach<'_> {
         for n in 0..4 {
             let w = Rahmen { a: aussen[0], b: aussen[1], ..*k }.seite(n);
             let ein = if n & 1 == 1 { aussen[0] - innen[0] } else { aussen[1] - innen[1] } + 0.05;
-            bp.wand(GLATT, Muster::Farbe(farben::ZINK), &[w.p(-w.a, y - 0.13, 0.03), w.p(w.a, y - 0.13, 0.03), w.p(w.a, y + 0.02, 0.03), w.p(-w.a, y + 0.02, 0.03)], w.d(0.0, 0.0, 1.0), &[[0.0, 0.0], [2.0 * w.a, 0.0], [2.0 * w.a, 0.0], [0.0, 0.0]]);
+            bp.rohr(GLATT, farben::ZINK, w.p(-w.a, y - 0.05, 0.05), w.p(w.a, y - 0.05, 0.05), [0.075, 0.075], 6);
             bp.wand(GLATT, Muster::Farbe(farben::STEIN_HELL), &[w.p(-w.a, y - 0.12, 0.03), w.p(w.a, y - 0.12, 0.03), w.p(w.a - ein, y - 0.12, -ein), w.p(-w.a + ein, y - 0.12, -ein)], [0.0, -1.0, 0.0], &[[0.0, 0.0], [2.0 * w.a, 0.0], [2.0 * w.a, 0.0], [0.0, 0.0]]);
         }
     }
@@ -364,6 +381,14 @@ impl Dach<'_> {
         }
         let (hoch, dick) = (if gross > 900.0 { 0.65 } else { 0.50 }, 0.28);
         let (st, m) = self.wand;
+        if self.knapp {
+            // (far off: the wall goes on to the parapet's top, the roof lies there)
+            for n in 0..4 {
+                let w = r.seite(n);
+                bp.wand(st, m, &[w.p(-w.a, y, 0.0), w.p(w.a, y, 0.0), w.p(w.a, y + hoch, 0.0), w.p(-w.a, y + hoch, 0.0)], w.d(0.0, 0.0, 1.0), &[[0.0, 0.0], [2.0 * w.a, 0.0], [2.0 * w.a, hoch], [0.0, hoch]]);
+            }
+            return platte(bp, r.a, r.b, y + hoch);
+        }
         for n in 0..4 {
             let w = r.seite(n);
             let o = |a: f32, h: f32, b: f32| w.p(a, y + h, b);
@@ -399,6 +424,9 @@ impl Dach<'_> {
                 }
             }
         }
+        if !blech {
+            self.flachdach(bp, y, [a, b]);
+        }
         let zahl = ((gross / 240.0) as u32).clamp(1, 9);
         for i in 0..zahl {
             let w = |k: u32| wuerfel(self.wurf, 40 + 7 * i + k);
@@ -419,17 +447,20 @@ impl Dach<'_> {
         let n = w.d(0.0, 0.0, 1.0);
         let kante = Muster::Farbe(farben::STEIN_HELL);
         let hoch = h * 1.10 + 0.5;
+        // (farther out only the outline: its faces, from the front alone where it is far)
+        let nah = self.stufe == Stufe::Nah;
+        let seiten: &[(f32, V)] = &[(0.02f32, n), (-0.35, [-n[0], 0.0, -n[2]])][..if self.knapp { 1 } else { 2 }];
         if self.wurf >> 13 & 1 == 0 {
             // ---- steps
-            let stufen = ((w.a / 0.75) as usize).clamp(3, 8);
+            let stufen = ((w.a / if self.knapp { 1.5 } else { 0.75 }) as usize).clamp(3, 8);
             for s in 0..stufen {
                 let (a, e) = (w.a * (1.0 - s as f32 / stufen as f32), y + hoch * (s + 1) as f32 / stufen as f32);
                 let u = y + hoch * s as f32 / stufen as f32;
-                for (d, nn) in [(0.02f32, n), (-0.35, [-n[0], 0.0, -n[2]])] {
+                for &(d, nn) in seiten {
                     bp.wand(st, m, &[w.p(-a, u, d), w.p(a, u, d), w.p(a, e, d), w.p(-a, e, d)], nn, &[[w.a - a, u - y], [w.a + a, u - y], [w.a + a, e - y], [w.a - a, e - y]]);
                 }
                 let innen = a - w.a / stufen as f32;
-                for q in [-1.0f32, 1.0] {
+                for q in [-1.0f32, 1.0].into_iter().filter(|_| nah) {
                     bp.kasten(GLATT, kante, w.p(q * 0.5 * (a + innen.max(0.0)), e, -0.165), w.u, w.v, [0.5 * (a - innen.max(0.0)) + 0.05, 0.25], [-0.02, 0.10], false);
                     bp.wand(st, m, &[w.p(q * a, u, 0.02), w.p(q * a, u, -0.35), w.p(q * a, e, -0.35), w.p(q * a, e, 0.02)], w.d(q, 0.0, 0.0), &[[0.0, 0.0], [0.37, 0.0], [0.37, e - u], [0.0, e - u]]);
                 }
@@ -439,10 +470,10 @@ impl Dach<'_> {
             const Z: [(f32, f32); 9] = [(1.0, 0.0), (0.97, 0.16), (0.78, 0.27), (0.66, 0.40), (0.62, 0.55), (0.46, 0.63), (0.34, 0.76), (0.22, 0.92), (0.0, 1.0)];
             for p in Z.windows(2) {
                 let (a, e, u, o) = (p[0].0 * w.a, p[1].0 * w.a, y + p[0].1 * hoch, y + p[1].1 * hoch);
-                for (d, nn) in [(0.02f32, n), (-0.35, [-n[0], 0.0, -n[2]])] {
+                for &(d, nn) in seiten {
                     bp.wand(st, m, &[w.p(-a, u, d), w.p(a, u, d), w.p(e, o, d), w.p(-e, o, d)], nn, &[[w.a - a, u - y], [w.a + a, u - y], [w.a + e, o - y], [w.a - e, o - y]]);
                 }
-                for q in [-1.0f32, 1.0] {
+                for q in [-1.0f32, 1.0].into_iter().filter(|_| nah) {
                     let (g0, g1) = (w.p(q * a, u, 0.08), w.p(q * e, o, 0.08));
                     let (h0, h1) = (w.p(q * a, u, -0.40), w.p(q * e, o, -0.40));
                     let nn = einheit(kreuz(minus(g1, g0), minus(h0, g0)));
@@ -453,6 +484,9 @@ impl Dach<'_> {
                 }
             }
             let o = w.p(0.0, y + hoch - 0.05, -0.16);
+            if !nah {
+                return;
+            }
             bp.dreh(GLATT, farben::STEIN_HELL, o, &[[0.12, 0.0], [0.12, 0.25], [0.24, 0.45], [0.16, 0.68], [0.0, 0.78]], 8);
         }
     }
@@ -466,6 +500,9 @@ impl Dach<'_> {
         // (the slope as (across from the eaves, up) of its lower part)
         let (quer, auf) = if t.dach == Dachform::Mansarde { (0.30 * k.b, 0.68 * h) } else { (k.b, h) };
         let w = |n: u32| wuerfel(self.wurf, 20 + n);
+        if schraeg {
+            self.dachfenster(bp, k, quer, auf);
+        }
         if t.hat(merkmal::GAUBEN) && schraeg && auf > 2.2 {
             let ende = if matches!(t.dach, Dachform::Walm) { (0.92 * k.b).min(k.a) * 0.55 } else { 1.2 };
             let lang = 2.0 * (k.a - ende);
@@ -475,7 +512,10 @@ impl Dach<'_> {
             for s in [1.0f32, -1.0] {
                 if breit == 1 && zahl > 2 {
                     // (one long shed dormer)
-                    self.gaube(bp, k, 0.0, s, 0.30 * lang, quer, auf, true, ((0.60 * lang / 1.7) as usize).max(2));
+                    self.gaube(bp, k, 0.0, s, 0.30 * lang, quer, auf, true, if self.knapp { 1 } else { ((0.60 * lang / 1.7) as usize).max(2) });
+                    continue;
+                }
+                if self.knapp {
                     continue;
                 }
                 for i in 0..zahl {
@@ -484,7 +524,7 @@ impl Dach<'_> {
                 }
             }
         }
-        if t.hat(merkmal::SCHORNSTEIN) && schraeg && k.a > 2.5 {
+        if t.hat(merkmal::SCHORNSTEIN) && schraeg && k.a > 2.5 && !self.knapp {
             let zahl = if k.a > 9.0 { 2 + (w(3) * 2.0) as u32 } else { 1 + (w(3) * 1.4) as u32 };
             for i in 0..zahl {
                 let a = ((i as f32 + 0.25 + 0.5 * w(4 + i)) / zahl as f32 - 0.5) * 1.7 * (k.a - 0.6);

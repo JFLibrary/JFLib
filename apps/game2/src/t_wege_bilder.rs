@@ -152,7 +152,7 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
         let Some(o) = l.orte.iter().filter(|o| o.art == art).nth(nr) else { continue };
         let b = &o.bestand;
         let mut best = (f64::MAX, (0.0, 0.0), (1.0, 0.0));
-        for (i, g) in b.gassen.iter().enumerate().filter(|g| g.1.halb > 2.6) {
+        for (i, g) in b.gassen.iter().enumerate().filter(|g| g.1.halb > 2.6 && g.1.punkte.len() > 1) {
             for e in [0, g.punkte.len() - 1] {
                 let p = g.punkte[e];
                 let trifft = b.gassen.iter().enumerate().any(|(j, h)| j != i && h.halb > 2.6 && h.punkte.windows(2).any(|t| landstrich::lot(p.0, p.1, t[0].0, t[0].1, t[1].0, t[1].1)[0] < 1.0));
@@ -360,7 +360,7 @@ pub fn lauf(dir: &str) -> Result<u32, String> {
         dazu("wasser_schleuse_nah", m + h * 60.0 + s * 9.5 + Vec3::new(0.0, 2.6, 0.0), m + h * 10.0, 62.0);
     }
     if f.will("wasser_steg") || f.will("wasser_rohr") {
-        let u = crate::bild_land::ufer::Uferplan::neu(l, &Default::default());
+        let u = crate::bild_land::ufer::Uferplan::neu(l, &crate::bild_land::wege::linien::Netzplan::neu(l));
         if let Some(s) = u.stege.iter().find(|s| frei((s.0[0] as f32, s.0[1] as f32))) {
             let (o, h) = (Vec3::new(s.0[0], s.3 as f64, s.0[1]), Vec3::new(s.1[0], 0.0, s.1[1]));
             dazu("wasser_steg", { let p = o - h * 5.0 + Vec3::new(-h.z, 0.0, h.x) * 7.0; hoch(p.x, p.z, 2.3) }, o + h * 9.0, 62.0);

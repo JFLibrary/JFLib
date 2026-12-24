@@ -28,6 +28,9 @@ pub struct Modell {
 
 /// how many variants a kind has
 pub fn zahl(a: Dingart) -> usize {
+    if let Some(n) = super::hofdinge::zahl(a) {
+        return n;
+    }
     match a {
         Dingart::Auto => 3 * LACKE.len(),
         Dingart::Lieferwagen | Dingart::Container => 6,
@@ -51,26 +54,26 @@ pub fn wahl(a: Dingart, wurf: u16) -> usize {
 /// is it large enough to be seen from the air (it comes with the town's middle stage)
 pub fn gross(a: Dingart) -> bool {
     use Dingart as D;
-    matches!(a, D::Auto | D::Lieferwagen | D::Container | D::Laterne | D::Denkmal | D::Brunnen | D::Fahnenmast | D::Traktor | D::Anhaenger | D::Bagger | D::Boot | D::Strohballen | D::Holzstapel | D::Rohre | D::Strommast | D::Leitungsmast | D::Oberleitungsmast
+    super::hofdinge::gross(a) || matches!(a, D::Auto | D::Lieferwagen | D::Container | D::Laterne | D::Denkmal | D::Brunnen | D::Fahnenmast | D::Traktor | D::Anhaenger | D::Bagger | D::Boot | D::Strohballen | D::Holzstapel | D::Rohre | D::Strommast | D::Leitungsmast | D::Oberleitungsmast
         | D::Gueterwagen | D::Kesselwagen | D::Flachwagen | D::Lokomotive | D::Marktstand | D::Sonnenschirm | D::Haltestelle | D::Hochsitz | D::Felsblock | D::Wachhaus | D::Muellcontainer | D::Schranke | D::Palettenstapel | D::Litfasssaeule | D::Gabelstapler)
 }
 
 const LACKE: [Fach; 9] = [farben::SILBER, farben::WEISS, farben::SCHWARZ, farben::STAHL, farben::BLAU, farben::ROT, farben::TUER_GRUEN, farben::BEIGE, farben::WEINROT];
 
 /// a small builder about the origin
-struct W {
-    b: Bauplatz,
+pub(super) struct W {
+    pub(super) b: Bauplatz,
 }
 
-const U: (f32, f32) = (1.0, 0.0);
-const Z: (f32, f32) = (0.0, 1.0);
+pub(super) const U: (f32, f32) = (1.0, 0.0);
+pub(super) const Z: (f32, f32) = (0.0, 1.0);
 
 impl W {
-    fn neu() -> W {
+    pub(super) fn neu() -> W {
         W { b: Bauplatz::neu([0.0; 2]) }
     }
 
-    fn fertig(self) -> Vec<(Stoff, Netz)> {
+    pub(super) fn fertig(self) -> Vec<(Stoff, Netz)> {
         let mut t = self.b.teile;
         t.retain(|t| !t.1.3.is_empty());
         for t in &mut t {
@@ -80,43 +83,43 @@ impl W {
     }
 
     /// a box: its middle (x, z), its size, from y0 to y1
-    fn kiste(&mut self, f: Fach, [x, z]: [f32; 2], [b, l]: [f32; 2], y: [f32; 2]) {
+    pub(super) fn kiste(&mut self, f: Fach, [x, z]: [f32; 2], [b, l]: [f32; 2], y: [f32; 2]) {
         self.b.kasten(GLATT, Muster::Farbe(f), [x, 0.0, z], U, Z, [0.5 * b, 0.5 * l], y, true);
     }
 
-    fn kiste_aus(&mut self, s: Stoff, f: Fach, [x, z]: [f32; 2], [b, l]: [f32; 2], y: [f32; 2]) {
+    pub(super) fn kiste_aus(&mut self, s: Stoff, f: Fach, [x, z]: [f32; 2], [b, l]: [f32; 2], y: [f32; 2]) {
         self.b.kasten(s, Muster::Farbe(f), [x, 0.0, z], U, Z, [0.5 * b, 0.5 * l], y, true);
     }
 
-    fn stab(&mut self, f: Fach, a: V, b: V, d: f32) {
+    pub(super) fn stab(&mut self, f: Fach, a: V, b: V, d: f32) {
         self.b.stab(GLATT, f, a, b, d);
     }
 
-    fn rohr(&mut self, f: Fach, a: V, b: V, r: f32, n: usize) {
+    pub(super) fn rohr(&mut self, f: Fach, a: V, b: V, r: f32, n: usize) {
         self.b.rohr(GLATT, f, a, b, [r, r], n);
     }
 
-    fn dreh(&mut self, f: Fach, o: V, p: &[[f32; 2]], n: usize) {
+    pub(super) fn dreh(&mut self, f: Fach, o: V, p: &[[f32; 2]], n: usize) {
         self.b.dreh(GLATT, f, o, p, n);
     }
 
     /// a face in one colour, seen from n
-    fn flaeche(&mut self, s: Stoff, f: Fach, p: &[V], n: V) {
+    pub(super) fn flaeche(&mut self, s: Stoff, f: Fach, p: &[V], n: V) {
         self.b.wand(s, Muster::Farbe(f), p, einheit(n), &[[0.0; 2]; 8][..p.len()]);
     }
 
     /// both sides
-    fn blatt(&mut self, f: Fach, p: &[V], n: V) {
+    pub(super) fn blatt(&mut self, f: Fach, p: &[V], n: V) {
         self.flaeche(GLATT, f, p, n);
         self.flaeche(GLATT, f, p, [-n[0], -n[1], -n[2]]);
     }
 
-    fn bild(&mut self, t: Tafel, p: [V; 4], n: V) {
+    pub(super) fn bild(&mut self, t: Tafel, p: [V; 4], n: V) {
         self.b.flaeche(TAFEL, &p, einheit(n), &[t.an(0.0, 0.0), t.an(1.0, 0.0), t.an(1.0, 1.0), t.an(0.0, 1.0)]);
     }
 
     /// a wheel: its axle along x
-    fn rad(&mut self, x: f32, y: f32, z: f32, r: f32, b: f32, n: usize) {
+    pub(super) fn rad(&mut self, x: f32, y: f32, z: f32, r: f32, b: f32, n: usize) {
         self.rohr(farben::REIFEN, [x - 0.5 * b, y, z], [x + 0.5 * b, y, z], r, n);
         for s in [-1.0f32, 1.0] {
             let p: Vec<V> = (0..n).map(|i| { let w = i as f32 * core::f32::consts::TAU / n as f32; [x + s * 0.5 * b, y + r * sin(w), z + r * cos(w)] }).collect();
@@ -273,6 +276,9 @@ fn untergestell(w: &mut W, l: f32, f: Fach, fern: bool) {
 }
 
 pub fn modell(a: Dingart, v: usize) -> Modell {
+    if let Some(m) = super::hofdinge::modell(a, v) {
+        return m;
+    }
     use Dingart as D;
     let mut w = W::neu();
     let mut fern = Vec::new();
@@ -877,6 +883,8 @@ pub fn modell(a: Dingart, v: usize) -> Modell {
             w.stab(holz, [0.4, 0.0, 0.0], [0.4, 1.7, 0.0], 0.06);
             w.kiste(farben::STOFF_HELL, [0.0, 0.0], [1.0, 0.04], [0.7, 1.7]);
         }
+        // (the rest: hofdinge.rs)
+        _ => {}
     }
 
     Modell { nah: w.fertig(), fern, weg, wechsel }

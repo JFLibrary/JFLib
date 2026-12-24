@@ -5,6 +5,7 @@ use super::boden::Boden;
 use super::charakter::Charakter;
 use super::geo::*;
 use super::linien::Block;
+use super::ordnen::{kappen, landwege, stichwege};
 use super::plan::{Marke, Plan};
 use super::strassen::*;
 use super::teilen::{Enden, Muster, Teiler};
@@ -83,7 +84,8 @@ struct Zelle {
 
 /// what a face of the main lines is; None: a quarter
 fn vorgabe(plan: &Plan, boden: &Boden, f: &Block, m: P) -> Option<(Viertel, Option<(Marke, P)>)> {
-    if let Some(k) = plan.marken.iter().find(|k| drin(&k.0, m)) {
+    // (a face as large as the site itself: not one that lies round it)
+    if let Some(k) = plan.marken.iter().find(|k| drin(&k.0, m) && (matches!(k.1, Marke::Wallgruen | Marke::Gleis) || inhalt(&f.p) < 1.3 * inhalt(&k.0).abs() + 60.0)) {
         return Some((Viertel::Fest, Some((k.1, k.2))));
     }
     for s in &plan.schienen {
@@ -130,27 +132,9 @@ fn viertel_waehlen(z: &mut [Zelle], plan: &Plan, c: &Charakter, rng: &mut Rng) {
     let mut da: Vec<(Viertel, P)> = Vec::new();
     let ha: f32 = z.iter().map(|q| q.ha).sum();
     // ---- what there is only so much of: the best places for each, the greedier first
-    let g = if c.gross { 1.0 } else { 0.0 };
-    let quote = |v: Viertel| -> f32 {
-        // (share of the town's ground)
-        match v {
-            Industrie => 0.05 + 0.11 * c.werke,
-            Hafen => 0.10 * c.hafen,
-            Gewerbe => 0.04 + 0.06 * c.handel,
-            Platten => 0.12 * c.platte * (0.4 + 0.6 * g),
-            Hochhaus => 0.045 * c.platte * g,
-            Campus => 0.07 * c.lehre * (0.5 + 0.5 * g),
-            Klinik => 0.016 + 0.02 * g * c.lehre,
-            Villen => 0.05 + 0.13 * c.kur + 0.03 * (1.0 - c.werke),
-            Stadtpark => 0.02 + 0.03 * c.gruen,
-            Gruen => 0.05 + 0.03 * c.gruen,
-            Kolonie => 0.10 * smooth(0.5, 1.0, c.werke),
-            Kasernen => 0.12 * smooth(0.6, 1.0, c.heer),
-            Einkauf => 0.012 + 0.012 * c.handel,
-            _ => 0.0,
-        }
-    };
-    for v in [Hafen, Industrie, Kolonie, Kasernen, Gewerbe, Villen, Stadtpark, Platten, Hochhaus, Campus, Klinik, Einkauf, Gruen] {
+    // (share of the town's ground)
+    let quote = |v: Viertel| c.g.map_or(0.0, |g| g.quoten.iter().filter(|q| q.0 == v).map(|q| q.1).sum::<f32>());
+    for v in [Speicher, Hafen, Industrie, Hotels, Hoefe, City, Kolonie, Kasernen, Gewerbe, Villen, Stadtpark, Platten, Hochhaus, Zeilen, Campus, Klinik, Einkauf, Gruen] {
         let mut rest = quote(v) * ha;
         if rest < 0.8 {
             continue;
@@ -174,7 +158,13 @@ fn viertel_waehlen(z: &mut [Zelle], plan: &Plan, c: &Charakter, rng: &mut Rng) {
                 let aussen = smooth(0.45, 0.7, q.d);
                 let flach = 1.0 - smooth(0.03, 0.09, q.steil);
                 let w = match v {
+                    // (warehouses by the water next to the centre, the port behind them)
+                    Speicher => (1.8 * ufer + 0.4 * nah) * flach * (1.0 - smooth(0.45, 0.75, q.d)),
                     Hafen => 1.5 * ufer * flach + 0.5 * nah + 0.3 * smooth(0.1, 0.4, q.d),
+                    Hotels => (0.8 + 0.7 * ufer + 0.4 * nah) * (1.0 - smooth(0.3, 0.6, q.d)),
+                    Hoefe => (1.0 + 0.4 * nah) * flach * (1.0 - smooth(0.4, 0.75, q.d)),
+                    City => (1.0 + 0.5 * nah + 0.3 * bahn) * (1.0 - smooth(0.2, 0.45, q.d)),
+                    Zeilen => (0.7 + 0.4 * nah) * smooth(0.3, 0.5, q.d) * flach,
                     Industrie => (0.9 * bahn + 0.4 * ufer + 0.5 * wind + 0.6 * nah) * smooth(c.gruender * 0.7, c.gruender, q.d) * flach,
                     Gewerbe => (0.5 * bahn + 0.5 * am_werk + 0.35 * nah + 0.3 * wind + 0.3) * aussen * flach,
                     Kolonie => (1.3 * am_werk + 0.4 * nah) * smooth(c.gruender * 0.6, c.gruender, q.d),
@@ -182,7 +172,7 @@ fn viertel_waehlen(z: &mut [Zelle], plan: &Plan, c: &Charakter, rng: &mut Rng) {
                     Villen => (0.8 * smooth(0.02, 0.07, q.steil) + 0.6 * ufer - 0.6 * wind + 0.35 * nah + 0.4) * (1.0 - am_werk) * (1.0 - 0.8 * bahn) * smooth(0.6 * c.gruender, c.gruender, q.d),
                     Stadtpark => (0.4 + 0.7 * ufer + 0.5 * smooth(0.04, 0.1, q.steil) + 0.4 * (1.0 - q.frei)) * fern * smooth(0.18, 0.35, q.d) * (1.0 - smooth(0.7, 0.9, q.d)),
                     Platten => (0.7 + 0.8 * nah - 0.2 * bahn) * smooth(c.zwischen, c.zwischen + 0.12, q.d) * flach,
-                    Hochhaus => (0.6 + 0.5 * nah) * smooth(0.45, 0.6, q.d) * flach,
+                    Hochhaus => (0.6 + 0.35 * nah + 0.3 * fern) * smooth(0.22, 0.5, q.d) * flach,
                     Campus => (0.6 + 0.9 * nah) * smooth(0.12, 0.3, q.d) * flach,
                     Klinik => 0.7 * fern * smooth(0.3, 0.5, q.d) * (1.0 - am_werk),
                     Einkauf => (0.6 + 0.2 * f32::from(u8::from(q.rand))) * fern * smooth(0.6, 0.8, q.d) * flach,
@@ -206,21 +196,27 @@ fn viertel_waehlen(z: &mut [Zelle], plan: &Plan, c: &Charakter, rng: &mut Rng) {
             }
         }
     }
-    // ---- the rest is where people live: as old as it is far from the middle
+    // ---- the rest is where people live: ring by ring as the town's kind has them; neighbours are alike
+    let Some(g) = c.g else { return };
     for q in z.iter_mut().filter(|q| q.v == Offen) {
-        let d = q.d + 0.10 * grad(q.m.0 / 520.0, q.m.1 / 520.0, salz);
-        let los = rng.next_f32();
-        q.v = if q.frei < 0.45 {
-            Wald
-        } else if d < c.gruender * 0.45 && !c.gross {
-            if los < 0.6 { Vorstadt } else { Gruenderzeit }
-        } else if d < c.gruender {
-            if los < if c.gross { 0.88 } else { 0.55 } { Gruenderzeit } else if los < 0.94 { Vorstadt } else { Zeilen }
-        } else if d < c.zwischen {
-            match () { _ if los < 0.26 + 0.2 * c.platte => Zeilen, _ if los < 0.52 => Gartenstadt, _ if los < 0.66 => Reihen, _ if los < 0.9 => Eigen20, _ => Gruenderzeit }
-        } else {
-            match () { _ if los < 0.16 * (0.4 + c.platte) => Zeilen, _ if los < 0.30 => Reihen, _ if los < 0.50 => Eigen50, _ if los < 0.76 => Eigen70, _ => Eigen90 }
-        };
+        let d = q.d + 0.07 * grad(q.m.0 / 520.0, q.m.1 / 520.0, salz);
+        let ring = g.ringe.iter().find(|x| d < x.0).unwrap_or(&g.ringe[g.ringe.len() - 1]).1;
+        // (even shares out of a noise some 500 m across, a little chance on it)
+        let los = 0.5 + 0.75 * grad(q.m.0 / 480.0 + 9.0, q.m.1 / 480.0, salz ^ 0x51) + 0.5 * (rng.next_f32() - 0.5);
+        let mut r = (los - crate::noise::floor_i(los) as f32) * ring.iter().map(|x| x.1).sum::<f32>();
+        let mut v = ring[0].0;
+        for x in ring {
+            v = x.0;
+            r -= x.1;
+            if r <= 0.0 {
+                break;
+            }
+        }
+        // (the estates of the last decades at its edge, on one side more than on the other)
+        if g.neu && d > 0.62 * g.weit && !matches!(v, Gruen | Wald) && grad(q.m.0 / 700.0, q.m.1 / 700.0, salz ^ 0x33) > -0.08 {
+            v = if rng.chance(0.5) { Eigen70 } else { Eigen90 };
+        }
+        q.v = if q.frei < 0.45 { Wald } else { v };
     }
 }
 
@@ -236,32 +232,10 @@ pub fn planen_mit(a: &Auftrag, zeigen: &mut dyn FnMut(&Baublock)) -> Bestand {
     let mut plan = Plan::neu(a, &boden, Rng::new(rng.next_u64()));
     plan.anlage();
     let c = plan.c;
-    let mut netz = plan.graph();
-    // (a loose end stays if a road of the region comes in there, or if it lies in the town)
-    {
-        let innen_u = gleich_einruecken(&plan.umriss, 14.0).unwrap_or_default();
-        let ein = |p: P| a.einfahrten.iter().any(|e| abstand(e.0, p) < 1.5);
-        netz.stutzen(&|p| ein(p) || (drin(&innen_u, p) && boden.frei(p)));
-        netz.stummel(if gross { 150.0 } else { 90.0 }, &ein);
-    }
-    let (faces, lose) = netz.flaechen(false);
+    let netz = plan.graph();
+    let (faces, _) = netz.flaechen(true);
     let mut teiler = Teiler { boden: &boden, enden: Enden::neu(1.05 * a.radius), zuege: Vec::new(), salz: c.salz ^ 0x5EED };
-    // (every junction of the main lines: streets may go on from it, none begins right beside it)
-    {
-        let mut grad_v = alloc::vec![0u8; netz.p.len()];
-        for k in netz.k.iter().filter(|k| k.typ < KEIN_WEG) {
-            grad_v[k.a as usize] = grad_v[k.a as usize].saturating_add(1);
-            grad_v[k.b as usize] = grad_v[k.b as usize].saturating_add(1);
-        }
-        for k in netz.k.iter().filter(|k| k.typ < KEINE) {
-            for (x, y) in [(k.a, k.b), (k.b, k.a)] {
-                if grad_v[x as usize] >= 3 {
-                    let (p, q) = (netz.p[x as usize], netz.p[y as usize]);
-                    teiler.enden.ein(p, einheit(minus(p, q)));
-                }
-            }
-        }
-    }
+    teiler.enden.vom_netz(&netz);
     // ---- faces: fixed ones, the old centre, quarters
     let mut bloecke: Vec<Baublock> = Vec::new();
     let mut zellen: Vec<Zelle> = Vec::new();
@@ -277,32 +251,48 @@ pub fn planen_mit(a: &Auftrag, zeigen: &mut dyn FnMut(&Baublock)) -> Bestand {
             nr += 1;
             continue;
         }
-        let alt = plan.kerne.iter().any(|k| drin(k, m));
+        let alt = plan.kerne.iter().any(|k| drin(k, m) && inhalt(&f.p) < 1.3 * inhalt(k).abs());
         let ha = inhalt(&f.p) / 10_000.0;
         let mut teile = Vec::new();
         if alt {
             teile.push(f);
         } else {
             // ---- large faces into quarters: streets that gather the others
-            let (l, k) = if gross { (560.0, 390.0) } else { (330.0, 225.0) };
+            let raster = matches!(c.typ, Ortstyp::Blockstadt | Ortstyp::Planstadt | Ortstyp::Werkstadt | Ortstyp::Wiederaufbau);
+            let (l, k) = if c.typ == Ortstyp::Blockstadt { (532.0, 399.0) } else if gross { (560.0, 390.0) } else { (330.0, 225.0) };
             let d = laenge(m) / plan.r;
-            let s = if d < 0.45 { 0.72 } else { 1.0 };
-            let fest = plan.raster.map(|u| (u, 1.6 * (1.0 - smooth(0.25, 0.85, d)))).or(None);
+            let s = if d < 0.45 && c.typ != Ortstyp::Blockstadt { 0.72 } else { 1.0 };
+            let fest = plan.raster.map(|u| (u, if raster { 6.0 } else { 1.6 * (1.0 - smooth(0.25, 0.85, d)) }));
             let muster = Muster { lang: l * s, kurz: k * s, streu: 0.75 * (1.0 - 0.5 * c.plan), bogen: 0.30 * (1.0 - 0.8 * c.plan), skala: 0.45 * plan.r, flucht: 0.55, fest, hang: 0.9, mindest: if gross { 68.0 } else { 44.0 }, typ: [SAMMEL, SAMMEL] };
             if ha > 2.4 * l * k * s * s / 10_000.0 * 0.7 { teiler.teilen(f, &muster, &gewicht, &mut rng, &mut teile) } else { teile.push(f) }
         }
         for t in teile {
             let m = innenpunkt(&t.p);
+            // (where the ring round an old centre has not closed its houses stand there all the same)
+            let alt = alt || plan.kerne.iter().any(|k| drin(k, m) && rand_abstand(k, m) > 25.0);
             let zu_linie = |l: &[P]| an_linie(l, m).0;
+            let (mut strasse, mut umfang) = (0.0, 0.0);
+            for (i, k) in t.k.iter().enumerate() {
+                let l = abstand(t.p[i], t.p[(i + 1) % t.p.len()]);
+                umfang += l;
+                strasse += if *k < KEINE { l } else { 0.0 };
+            }
             zellen.push(Zelle {
                 ha: inhalt(&t.p) / 10_000.0,
-                d: laenge(m) / plan.r,
+                d: plan.aussen(m),
                 bahn: plan.schienen.iter().map(|s| zu_linie(&s.l)).fold(f32::MAX, f32::min),
                 ufer: plan.ufer.iter().map(|l| zu_linie(l)).fold(f32::MAX, f32::min),
                 steil: laenge(boden.gefaelle(m)),
                 frei: boden.anteil(&t.p, 22.0),
                 rand: t.k.contains(&RAND),
-                v: if alt { Viertel::Altstadt } else { Viertel::Offen },
+                // (where no street leads, or one passes by at one corner, nobody lives)
+                v: if strasse < 0.18 * umfang && (strasse < 20.0 || inhalt(&t.p) > 3.0e4) { Viertel::Gruen } else if !alt { Viertel::Offen } else { match c.typ {
+                    Ortstyp::Doerferstadt => Viertel::Dorfkern,
+                    // (a village the city has swallowed)
+                    t if gross && t != Ortstyp::Doppelstadt && plan.kerne.iter().skip(1).any(|k| drin(k, m)) => Viertel::Dorfkern,
+                    Ortstyp::Metropole => Viertel::City,
+                    _ => Viertel::Altstadt,
+                } },
                 m,
                 b: t,
             });
@@ -317,42 +307,32 @@ pub fn planen_mit(a: &Auftrag, zeigen: &mut dyn FnMut(&Baublock)) -> Bestand {
             if b.p.len() < 3 || inhalt(&b.p) < 90.0 {
                 continue;
             }
-            bloecke.push(Baublock { b, v: z.v, zelle: nr, marke: None, anlage: None });
+            // (what could not be cut is a green the houses look onto)
+            let v = if inhalt(&b.p) > 5.5e4 && super::viertel::wohnt(z.v) { Viertel::Gruen } else { z.v };
+            bloecke.push(Baublock { b, v, zelle: nr, marke: None, anlage: None });
         }
         nr += 1;
     }
     for b in &bloecke {
         zeigen(b);
     }
-    // ---- the streets, all in one graph again: what crosses has a corner there
+    // ---- the streets, all in one graph again: what crosses has a corner there; what ends before a wall, the tracks or the open land has room to turn
     let mut alle = netz;
     for (l, t) in &teiler.zuege {
         alle.legen(l, *t);
     }
-    let _ = lose;
-    // (what a wall, the railway or the river still parts is tied together: a gate, a crossing, a bridge)
-    alle.zusammenfuehren(KEINE, SAMMEL, 420.0, &|p, q| {
-        let l = abstand(p, q);
-        let n = (l / 9.0) as i32 + 1;
-        let mut k = l;
-        for i in 1..n {
-            let x = mi(p, q, i as f32 / n as f32);
-            if boden.wasser(x) < 3.0 {
-                k += 9.0;
-            }
-            if plan.marken.iter().any(|m| !matches!(m.1, Marke::Wallgruen | Marke::Gleis) && drin(&m.0, x)) {
-                return f32::MAX;
-            }
-        }
-        k
-    });
+    let ein = |p: P| a.einfahrten.iter().any(|e| abstand(e.0, p) < 1.5);
+    stichwege(&mut alle, 48.0);
+    kappen(&mut alle, &ein, 44.0, 12.0);
+    let land = landwege(&mut alle, &plan.umriss, a.einfahrten, a.einwaerts);
     let mut bau = Bau::neu(a, &boden, c, Rng::new(rng.next_u64()));
     bau.strassen_ein(&alle);
+    bau.landwege_ein(land);
     bau.b.umriss = plan.umriss.clone();
     viertel::bebauen(&mut bau, &plan, &mut bloecke);
     super::strassenbild::mauern(&mut bau, &plan);
     super::strassenbild::ausstatten(&mut bau);
-    super::strassenbild::ufer(&mut bau, &plan);
+    super::uferzone::gestalten(&mut bau, &plan);
     super::strassenbild::kreuzungen(&mut bau, &plan);
     bau.b.typ = Some(c.typ);
     bau.fertig()

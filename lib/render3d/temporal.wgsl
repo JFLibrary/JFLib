@@ -306,7 +306,12 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     // how far away it was in the last frame (what moves by itself: as far as now)
     var stand = distance;
     // smoke: where the camera alone would have what stands behind it
-    let veil = moves && own.z > 0.5;
+    let veil = moves && own.z > 0.5 && own.z < 1.5;
+    // ((GAME2, the region) the clouds stand in no depth buffer, air_trace.wgsl fs_body_moved says of them: 2 they have just uncovered this, 3 one is here:
+    // no thin thing whose history is waited for)
+    let own_mark = textureLoad(motion, p, 0).z;
+    let freed = abs(own.z - 2.0) < 0.5 || abs(own_mark - 2.0) < 0.5;
+    let cloud = own.z > 2.5 || own_mark > 2.5;
     // where the camera alone would have it
     var behind = vec2f(0.0);
     var before = distance;
@@ -380,13 +385,16 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
         // (the history goes with the smoke, what shows through it does not)
         bare = max(bare, clamp(4.0 * length((behind - move_by) * t.size.xy) - 1.0, 0.0, 1.0));
     }
+    if freed {
+        bare = 1.0;
+    }
     var outside = 0.0;
     var drawn = 0.0;
     if far > 1.0 {
         outside = min(select(kept, kept - 8.0, kept >= 8.0) + 1.0, 7.0);
         let row = mix(t.lens.z, t.lens.w, clamp(pixels, 0.0, 1.0));
         // (a viewmodel that moves is no wire: at once)
-        drawn = select(mix(min(outside * outside / (row * row), 1.0), 1.0, max(bare, select(0.0, clamp(pixels, 0.0, 1.0), arms))), 1.0, kept >= 8.0);
+        drawn = select(mix(min(outside * outside / (row * row), 1.0), 1.0, max(bare, select(0.0, clamp(pixels, 0.0, 1.0), arms))), 1.0, kept >= 8.0 || cloud);
         was = mix(was, mid + off / far, drawn);
     }
     // how many frames the mean holds: fewer while the pixel moves (each resampling softens it), fewer when the history lay

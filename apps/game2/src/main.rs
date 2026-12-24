@@ -20,12 +20,14 @@
 //                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
 //   game2 --landstrich [SEED]      the training area with the region of 100 x 60 km round it and its second airfield (crate landstrich)
+//   game2 --bodenkarte DIR --landstrich [SEED] --ort NAME:X,Z --je METRES[,..]   pieces of the region's ground from above, without a GPU (bild_land/karte)
 //   game2 --landkarte DIR --landstrich [SEED] [--ort X,Z,WIDTH] [--breite PIXELS]   the region (or a piece of it) as a map, what is in it in numbers
 //   game2 --landstrich-bilder DIR --landstrich [SEED] [--nur NAME,..]   that region in pictures (src/t_landstrich.rs)
 //   game2 --landstrich-bilder DIR --landstrich [SEED] --flug [ART]   from one airfield to the other, what a frame costs on the way
 //   game2 --munster-bilder DIR --nur soldat[_WAFFE] [--uniform ru_mg]   (military wave 2) the soldier with each weapon (src/t_soldat_bilder.rs)
 //   game2 --visiere FILE [--nur NAME,..]   (military round 3) every seat's view and every weapon against its sight as a table (src/t_visiere.rs)
 //   game2 --munster-bilder DIR --nur schiessbahn[_NN_NAME] [--zeit daemmerung]   (military round 3) the infantry's range (src/t_schiessbahn_bilder.rs)
+//   game2 --autos-bilder DIR [--zivil DIR] [--nur bogen,film,wracks,stufen] [--art NAME,..]   (the region) the cars that were left behind (src/t_autobilder.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
 //   game2 --abend                  the evening light instead of the morning's
@@ -38,7 +40,7 @@
 //                                  (TEILE; tests/check.uis, check_*.uis: the suite runs them side by side)
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
-//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer, (military round 3) schiessbahn, (wave 5, part 2) fahrten
+//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer, (military round 3) schiessbahn, (wave 5, part 2) fahrten, spectator
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
@@ -121,6 +123,7 @@ mod bild_sanitaet;
 mod sanitaet_hud;
 mod sanplatz;
 mod schiessbahn_hud;
+mod bild_autowolken;
 mod bild_rauch;
 mod bild_verkehr;
 mod bilder;
@@ -154,6 +157,7 @@ mod slt_hud;
 mod pegasus_hud;
 mod schirme;
 mod spielerkarte;
+mod spuren;
 mod stadtrauch;
 mod stadtplan;
 mod szene;
@@ -198,6 +202,10 @@ mod t_lasten;
 mod t_versorgung;
 mod takt;
 mod taktfenster;
+mod t_autobilder;
+mod t_autoland;
+mod t_land_autos;
+mod t_autos;
 mod t_auto;
 mod t_boden;
 mod t_schloss;
@@ -214,6 +222,7 @@ mod t_klang;
 mod t_leben;
 mod t_menu;
 mod t_militaer;
+mod t_feld_bilder;
 mod t_flug;
 mod t_jet;
 mod t_jet_bilder;
@@ -229,11 +238,20 @@ mod t_gefecht;
 mod t_handwaffen;
 mod landkarte;
 mod land_hud;
+mod land_lager;
 mod bild_fahnen;
+mod t_baeume;
+mod t_baumfilm;
+mod t_laden;
 mod t_landstrich;
+mod t_malen;
+mod t_rundgang;
+mod t_spectator;
+mod t_strassen;
 mod t_wege_bilder;
 mod t_land_boden;
 mod t_land_haus;
+mod t_land_waende;
 mod t_munster;
 mod t_kaserne;
 mod t_schiessbahn;
@@ -255,6 +273,7 @@ mod t_passanten;
 mod t_rauch;
 mod t_reparatur;
 mod t_spiel;
+mod t_spuren;
 mod t_takt;
 mod t_tausch;
 mod t_verkehr;
@@ -264,6 +283,7 @@ mod t_soldat;
 mod t_soldat_bilder;
 mod t_waffen;
 mod t_wald_bilder;
+mod t_himmel_bilder;
 mod t_werfer;
 mod texte;
 mod tiefe;
@@ -342,12 +362,14 @@ const FENSTER: &[&str] = &["--mitschnitt", "--bilder-je", "--ort", "--landstrich
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "landstrich"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "tieflader", "schwimmen", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "drohnenkisten", "drohnenflug", "versorgung", "kran", "container", "abschleppen", "nebel", "raeumen", "kaserne", "visiere", "hud", "mast", "fluss", "schwimmbruecke", "sanitaet", "baeume", "spuren", "landstrich", "autos", "spectator"];
 /// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
 pub const TEILE: &[(&str, &str, &[&str])] = &[
     ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
     ("wege", include_str!("../tests/check_wege.uis"), &["kapitel", "fahrten"]),
-    ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne", "landstrich"]),
+    ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
+    ("land", include_str!("../tests/check_land.uis"), &["landstrich", "autos"]),
+    ("landflug", include_str!("../tests/check_landflug.uis"), &["baeume", "spuren", "spectator"]),
     ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
     ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "tieflader", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud", "mast", "sanitaet"]),
     ("luft", include_str!("../tests/check_luft.uis"), &["flug", "pegasus", "c5", "ladung", "versorgung", "kran", "abschleppen", "drohnenkisten", "drohnenflug"]),
@@ -402,6 +424,13 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),
             "landstrich" => t_landstrich::run(&mut c),
+            // (the region) the cars that were left behind
+            "autos" => t_autos::run(&mut c),
+            // the pause menu's free camera, the player fetched to it
+            "spectator" => t_spectator::run(&mut c),
+            // (the region's trees by themselves)
+            "baeume" => t_baeume::run(&mut c),
+            "spuren" => t_spuren::run(&mut c),
             // (military round 3) the back of the barracks
             "kaserne" => t_kaserne::run(&mut c),
             "pegasus" => t_pegasus::run(&mut c),
@@ -500,6 +529,12 @@ fn run() -> i32 {
             }
         };
     }
+    if let Some(dir) = arg("--malen") {
+        return t_malen::lauf(&dir);
+    }
+    if let Some(dir) = arg("--bodenkarte") {
+        return bild_land::karte::probe::lauf(&dir);
+    }
     if let Some(dir) = arg("--landkarte") {
         return t_landstrich::karte(&dir);
     }
@@ -517,6 +552,9 @@ fn run() -> i32 {
     }
     if let Some(datei) = arg("--schornsteine") {
         return stadtrauch::suchen(&datei);
+    }
+    if let Some(dir) = arg("--autos-bilder") {
+        return t_autobilder::run(&dir);
     }
     if let Some(dir) = arg("--rauch-bilder") {
         return t_rauch::run(&dir);

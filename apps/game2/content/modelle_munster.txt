@@ -783,3 +783,22 @@ sani_gelaende_wrack2 fahrzeuge/sani_gelaende.jfs teile=1 zustand=ausgebrannt
 sani_dreiachs fahrzeuge/sani_dreiachs.jfs teile=1
 sani_dreiachs_wrack1 fahrzeuge/sani_dreiachs.jfs teile=1 zustand=beschaedigt
 sani_dreiachs_wrack2 fahrzeuge/sani_dreiachs.jfs teile=1 zustand=ausgebrannt
+# (the region) the cars that were left behind: three stages in one file each, bent while one plays (src/bild_land/autos); without them plain ones stand there
+zivil_kleinwagen fahrzeuge/ziv_kleinwagen.jfs teile=1 tex=64
+zivil_kompakt fahrzeuge/ziv_kompakt.jfs teile=1 tex=64
+zivil_limousine fahrzeuge/ziv_limousine.jfs teile=1 tex=64
+zivil_kombi fahrzeuge/ziv_kombi.jfs teile=1 tex=64
+zivil_gelaende fahrzeuge/ziv_gelaende.jfs teile=1 tex=64
+zivil_van fahrzeuge/ziv_van.jfs teile=1 tex=64
+zivil_pickup fahrzeuge/ziv_pickup.jfs teile=1 tex=64
+zivil_lieferwagen fahrzeuge/ziv_lieferwagen.jfs teile=1 tex=64
+zivil_kastenwagen fahrzeuge/ziv_kastenwagen.jfs teile=1 tex=64
+zivil_koffer fahrzeuge/ziv_koffer.jfs teile=1 tex=64
+zivil_pritsche fahrzeuge/ziv_pritsche.jfs teile=1 tex=64
+zivil_stadtbus fahrzeuge/ziv_stadtbus.jfs teile=1 tex=64
+zivil_reisebus fahrzeuge/ziv_reisebus.jfs teile=1 tex=64
+zivil_traktor fahrzeuge/ziv_traktor.jfs teile=1 tex=64
+zivil_bagger fahrzeuge/ziv_bagger.jfs teile=1 tex=64
+zivil_motorrad fahrzeuge/ziv_motorrad.jfs teile=1 tex=64
+zivil_wohnwagen fahrzeuge/ziv_wohnwagen.jfs teile=1 tex=64
+zivil_anhaenger fahrzeuge/ziv_anhaenger.jfs teile=1 tex=64
