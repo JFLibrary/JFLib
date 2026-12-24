@@ -778,7 +778,7 @@ Pegel am eigenen Ohr, einer an einem Ort der Welt, die Reichweite.
 - **Browser**: Vor der ersten Geste gibt es keinen Ton-Kontext; `web/audio.js` legt ihn beim ersten Klang an und weckt ihn bei
   jeder Geste. Geprüft: `tests/sound_web.mjs`.
 - **macOS** (seit Welle 4): `plat::audio` spielt dort über Core Audios Ausgabe-Einheit (AUHAL auf dem Standardgerät,
-  [GUIDE.md, Abschnitt 33](GUIDE.md#33-sound-streams-short-sounds-the-systems-sounds)), Spiel 1 klingt auf dem Mac wie
+  [GUIDE.md, Abschnitt 33](GUIDE.md#33-sound-streams-short-sounds-the-systems-sounds-the-microphone)), Spiel 1 klingt auf dem Mac wie
   anderswo. Geprüft ohne einen hörbaren Ton: `audiotest --test silent` (nur Nullen, jede Lautstärke 0) auf dem Mac mini gegen
   seinen eingebauten Lautsprecher (24 von 24: das Gerät holt 47 045 Bilder/s bei 48 kHz in Puffern von 1920, 43 ms Latenz, das
   Ende, Pause, Stopp, ein Gerätewechsel, der Mischer schließt nach 2 s Stille und öffnet wieder) und im iOS-Simulator (23 von 23,

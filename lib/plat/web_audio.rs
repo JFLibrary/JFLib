@@ -15,6 +15,7 @@
 //                             suspended (no user gesture yet: State::Blocked), 2 all sent frames
 //                             were played after the end
 //   kick / close              PLAY / PAUSE / FLUSH / CLOSE notices for the worklet
+//   input                     the microphone (web_capture.rs)
 //
 // The fill callback runs in the pump, on the worker's thread; the browser follows its default
 // output device itself (device() stays "").
@@ -25,6 +26,9 @@ use core::sync::atomic::{AtomicU32, AtomicU8, Ordering};
 use rt::sync::SpinLock;
 
 use super::{AudioError, D_BLOCKED, D_LOST, D_RUNNING, Feed, W_PLAY};
+
+#[path = "web_capture.rs"]
+pub(crate) mod input;
 
 const OP_OPEN: u32 = 1;
 const OP_CLOSE: u32 = 2;
@@ -48,6 +52,7 @@ struct Slot {
 
 static SLOTS: SpinLock<Vec<Slot>> = SpinLock::new(Vec::new());
 static NEXT_ID: AtomicU32 = AtomicU32::new(1);
+/// what the host copies next, in or out (jfgui_audio_data, web_capture.rs)
 static BUF: SpinLock<Vec<f32>> = SpinLock::new(Vec::new());
 
 /// a stream of the page

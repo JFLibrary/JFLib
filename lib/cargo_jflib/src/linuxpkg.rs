@@ -525,9 +525,9 @@ pub(crate) fn finish_args(perms: Option<&[(String, Vec<String>)]>, extra: Vec<St
             }
             "net.connect" | "net.listen" | "net.mdns" => push(&mut args, "--share=network"),
             "secrets" => push(&mut args, "--talk-name=org.freedesktop.secrets"),
-            "audio.output" => {
+            "audio.output" | "audio.input" => {
                 push(&mut args, "--socket=pulseaudio");
-                notes.push("audio.output: --socket=pulseaudio (the socket also allows recording)".into());
+                notes.push(format!("{key}: --socket=pulseaudio (one socket for playing and recording)"));
             }
             "process" if words.iter().any(|w| !w.starts_with("$EXE")) => {
                 notes.push("process: programs outside the sandbox cannot be reached".into());

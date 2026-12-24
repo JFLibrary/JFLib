@@ -34,6 +34,8 @@ pub(crate) const CMD_ERROR: u32 = 0;
 pub(crate) const CMD_REPLY: u32 = 2;
 pub(crate) const CMD_CREATE_PLAYBACK_STREAM: u32 = 3;
 pub(crate) const CMD_DELETE_PLAYBACK_STREAM: u32 = 4;
+pub(crate) const CMD_CREATE_RECORD_STREAM: u32 = 5;
+pub(crate) const CMD_DELETE_RECORD_STREAM: u32 = 6;
 pub(crate) const CMD_AUTH: u32 = 8;
 pub(crate) const CMD_SET_CLIENT_NAME: u32 = 9;
 pub(crate) const CMD_DRAIN_PLAYBACK_STREAM: u32 = 12;
@@ -42,10 +44,13 @@ pub(crate) const CMD_GET_SERVER_INFO: u32 = 20;
 pub(crate) const CMD_GET_SINK_INPUT_INFO_LIST: u32 = 30;
 pub(crate) const CMD_CORK_PLAYBACK_STREAM: u32 = 41;
 pub(crate) const CMD_FLUSH_PLAYBACK_STREAM: u32 = 42;
+pub(crate) const CMD_CORK_RECORD_STREAM: u32 = 58;
 pub(crate) const CMD_REQUEST: u32 = 61;
 pub(crate) const CMD_UNDERFLOW: u32 = 63;
 pub(crate) const CMD_PLAYBACK_STREAM_KILLED: u32 = 64;
+pub(crate) const CMD_RECORD_STREAM_KILLED: u32 = 65;
 pub(crate) const CMD_PLAYBACK_STREAM_MOVED: u32 = 78;
+pub(crate) const CMD_RECORD_STREAM_MOVED: u32 = 79;
 
 // tag bytes (pulsecore/tagstruct.h)
 const T_STRING: u8 = b't';

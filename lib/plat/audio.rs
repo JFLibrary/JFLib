@@ -1,5 +1,5 @@
 // audio -- sound output: streams the app fills, short sounds from memory or files, the
-// system's own sounds
+// system's own sounds; sound input: what the microphone hears
 //
 //   Stream::open(&Config) -> Result<Stream, AudioError>   the app pushes samples into the
 //                           stream's ring (write / write_i16; never blocks, takes what fits),
@@ -18,6 +18,7 @@
 //   sound(SOUND_*) -> bool  the system's own sound for an event (dialog_sounds(): whether the
 //                           platform plays one when a message dialog opens)
 //   available() -> bool     an output device / sound service exists here
+//   Capture::open(&CaptureConfig)   the microphone, read from a ring as it records (audio_capture.rs)
 //
 // Samples are f32 in -1 ..= 1, interleaved frames (WAVE channel order: 1 mono, 2 left / right,
 // 6 = 5.1); the device side always runs in f32 at the stream's rate (the system converts the
@@ -53,7 +54,7 @@
 // as .oga / .ogg / .wav, the theme of org.gnome.desktop.sound, only while its event-sounds
 // are on), Android the notification sound and ToneGenerator beeps, the browser short generated
 // tones (as Linux without a theme).  jfgui_AUDIO_DRYRUN=1 / set_dry_run: sound() only prints
-// "sound: NAME".
+// "sound: NAME", a Capture opens no microphone.
 //
 // Permissions: an app with a manifest needs `audio.output` (policy.rs, docs/PERMISSIONS.md) for
 // every sound: open / open_fill / play / play_file give AudioError::Denied, sound() false
@@ -73,7 +74,10 @@ mod dsp;
 mod wav;
 #[path = "audio_vorbis.rs"]
 mod vorbis;
+#[path = "audio_capture.rs"]
+mod capture;
 
+pub use capture::{Capture, CaptureConfig, CaptureState, capture_available};
 use dsp::{Resampler, Ring};
 
 /// the default beep (Windows ".Default", freedesktop "bell")
@@ -93,7 +97,7 @@ pub const SOUND_NOTIFY: u32 = 5;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum AudioError {
-    /// no output device or sound service here
+    /// no output device, microphone or sound service here
     Unavailable,
     /// a rate or channel count out of range
     Invalid,
@@ -103,19 +107,20 @@ pub enum AudioError {
     Io,
     /// the system refused (its code: an HRESULT, a PulseAudio error, an AAudio result)
     Failed(i32),
-    /// the app's permissions lack `audio.output`
+    /// the app's permissions lack `audio.output` (a microphone: `audio.input`, or the system's settings
+    /// refuse it)
     Denied,
 }
 
 impl core::fmt::Display for AudioError {
     fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
         match self {
-            AudioError::Unavailable => f.write_str("no audio output here"),
+            AudioError::Unavailable => f.write_str("no sound device here"),
             AudioError::Invalid => f.write_str("audio format out of range"),
             AudioError::Format => f.write_str("not a readable sound file"),
             AudioError::Io => f.write_str("sound file not readable"),
             AudioError::Failed(c) => write!(f, "audio failed ({c:#x})"),
-            AudioError::Denied => f.write_str("sound output not permitted (audio.output)"),
+            AudioError::Denied => f.write_str("sound not permitted (audio.output, audio.input)"),
         }
     }
 }
@@ -931,7 +936,8 @@ pub fn play_file(path: &str) -> Result<Voice, AudioError> {
 
 static DRY: AtomicBool = AtomicBool::new(false);
 
-/// true: sound() only prints "sound: NAME" (headless runs; also jfgui_AUDIO_DRYRUN=1)
+/// true: sound() only prints "sound: NAME" and a Capture hears silence, no microphone is opened
+/// (headless runs; also jfgui_AUDIO_DRYRUN=1)
 pub fn set_dry_run(on: bool) {
     DRY.store(on, Ordering::Relaxed);
 }
@@ -1133,4 +1139,5 @@ mod native {
     pub(crate) fn dialog_sounds() -> bool {
         false
     }
+    pub(crate) use super::capture::none as input;
 }

@@ -1,0 +1,4 @@
+#!args --test room
+# voicechat --test room (src/tests.rs): two people in one room on localhost: they see each other, push to
+# talk, an open microphone, mute, leaving.  The microphone is jfgui_AUDIO_INPUT's (silence), no loudspeaker is
+# opened.
