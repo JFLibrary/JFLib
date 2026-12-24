@@ -243,3 +243,5 @@ Damit nichts untergeht: jedes Stück der alten Listen und wo es jetzt steht.
 - **24.12.2026** B1 als Schalter und J1 fertig (Zweig `claude/l3-muster`). Die Welt r5 ist unverändert, solange niemand mit `--gemeinsam` backt. Bilder alt gegen neu: heile Fahrzeuge gleich bis auf
   die Lage feiner Staubflecken; ausgebrannte tragen Lackreste an anderen Stellen, am Kampfpanzer etwas mehr, und an einer Stelle des Turms stößt dadurch heller Lack hart auf Rost (die Naht zweier
   Teile gibt es heute auch, dort liegt auf beiden Seiten Rost). Neu gefunden: B12, B13, B14.
+- **24.12.2026** Beides zusammen auf `claude/l3-leistung`. Geprüft: Stadt, Wege, Jets, Abwurf, Radar und Brücken grün (Gefechtszweig, Windows), die Summen der Stadt auf Linux und Windows gleich;
+  im gemeinsamen Stand die Muster- und Datenprüfungen grün, das Gefecht 20 s lang gleich. Es fehlen die volle Testreihe, Web, Android und Apple.
