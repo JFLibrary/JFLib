@@ -5,6 +5,9 @@
 //                              1, 2 and 3 m away at its side, its front corner and over its roof
 //   game2 --munster-bilder DIR --nur eckenfahrt_NAME                 BILDER pictures each of two slow drives along it, 1.5 m away (5 mm a
 //                              picture) and 45 m away (4 cm a picture): what trembles or flickers shows from one to the next
+//   game2 --munster-bilder DIR --nur eckenlage_NAME                  NAME from the same side in five places and headings: where two of its
+//                              surfaces lie in one plane, the one that is seen changes with the place, in either form
+//   game2 --munster-bilder DIR --nur eckenalle                       every vehicle where it stands, whole and as its wreck, from five sides
 
 use alloc::format;
 use alloc::string::String;
@@ -23,19 +26,47 @@ use crate::t_panzer::lauf;
 const PLATZ: [f64; 2] = [-20.0, 745.0];
 const BILDER: u32 = 40;
 
-fn stellen(st: &mut Studio, n: usize, x: f64, tot: Option<Ende>) {
-    // (whole while it is put there: a wreck does not move)
-    if let Some(p) = st.s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)) {
-        p.schaden.ende = None;
-    }
-    let o = Vec3::new(x, st.s.karte.as_ref().map_or(0.0, |k| k.hoehe(x, PLATZ[1])) + 0.05, PLATZ[1]);
-    if let Some(g) = st.s.gefecht.as_mut() {
-        g.umsetzen(&mut st.s.sim, n, o, 0.0);
-    }
-    lauf(&mut st.s, 60 * 4, &Eingabe::default());
+fn ende(st: &mut Studio, n: usize, tot: Option<Ende>) {
     if let Some(p) = st.s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)) {
         p.schaden.ende = tot.map(|ende| Untergang { ende, seit: 3600.0, knall: false, wrack: true, turm_ab: None, stuerzt: false });
     }
+}
+
+fn stellen(st: &mut Studio, n: usize, x: f64, richtung: f64, tot: Option<Ende>) {
+    // (whole while it is put there: a wreck does not move)
+    ende(st, n, None);
+    let o = Vec3::new(x, st.s.karte.as_ref().map_or(0.0, |k| k.hoehe(x, PLATZ[1])) + 0.05, PLATZ[1]);
+    if let Some(g) = st.s.gefecht.as_mut() {
+        g.umsetzen(&mut st.s.sim, n, o, richtung);
+    }
+    lauf(&mut st.s, 60 * 4, &Eingabe::default());
+    ende(st, n, tot);
+}
+
+fn lage(st: &Studio, n: usize) -> Result<(Iso, Vec3), String> {
+    st.s.gefecht.as_ref().and_then(|g| g.panzer.get(n).map(|p| (p.lage(&st.s.sim), p.bau.halb))).ok_or_else(|| String::from("kein Fahrzeug"))
+}
+
+/// every vehicle where it stands: from above its front and its back, over its roof, low at its bow and its stern
+fn alle(st: &mut Studio, f: &mut Foto) -> Result<(), String> {
+    let namen: Vec<&str> = st.s.gefecht.as_ref().map(|g| g.panzer.iter().map(|p| p.bau.art.datei()).collect()).unwrap_or_default();
+    for (n, name) in namen.iter().enumerate() {
+        if namen[..n].contains(name) {
+            continue;
+        }
+        for (zustand, tot) in [("heil", None), ("wrack1", Some(Ende::Beschaedigt))] {
+            ende(st, n, tot);
+            let (l, b) = lage(st, n)?;
+            let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
+            let g = b.x.max(b.z).min(12.0);
+            for (seite, auge, ziel) in [("bug", [0.9 * g, 1.1 * g + b.y, 1.5 * g], [0.0, b.y, 0.2 * b.z]), ("heck", [-0.9 * g, 1.1 * g + b.y, -1.5 * g], [0.0, b.y, -0.2 * b.z]), ("dach", [0.05, 2.0 * g + 2.0 * b.y, 0.1], [0.0, b.y, 0.0]),
+                                        ("vorn", [0.35 * g, 1.6, b.z + 0.8 * g], [0.0, 0.8 * b.y, b.z]), ("hinten", [-0.35 * g, 1.6, -b.z - 0.8 * g], [0.0, 0.8 * b.y, -b.z])] {
+                f.von(st, &format!("eckenalle_{name}_{zustand}_{seite}"), a(auge[0], auge[1], auge[2]), a(ziel[0], ziel[1], ziel[2]), 50.0)?;
+            }
+        }
+        ende(st, n, None);
+    }
+    Ok(())
 }
 
 fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
@@ -43,14 +74,25 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
     let mut st = Studio::munster(w, h)?;
     let mut f = Foto { dir, nur: None, w, h, fehler: 0 };
     for eintrag in nur {
-        let (fahrt, name) = match eintrag.strip_prefix("eckenfahrt_") {
-            Some(n) => (true, n),
-            None => (false, eintrag.trim_start_matches("ecken_")),
-        };
+        if eintrag == "eckenalle" {
+            alle(&mut st, &mut f)?;
+            continue;
+        }
+        let (art, name) = eintrag.split_once('_').ok_or("ecken_NAME, eckenfahrt_NAME, eckenlage_NAME oder eckenalle")?;
+        let fahrt = art == "eckenfahrt";
         let n = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art.datei() == name)).ok_or_else(|| format!("{name} steht nicht auf dem Platz"))?;
+        if art == "eckenlage" {
+            for (k, (x, richtung)) in [(0.0, 0.0), (0.0, 0.4), (-7.3, 0.9), (4.7, 2.2), (-3.1, 4.0)].into_iter().enumerate() {
+                stellen(&mut st, n, PLATZ[0] + x, richtung, None);
+                let (l, b) = lage(&st, n)?;
+                f.von(&mut st, &format!("eckenlage_{name}_{k}"), l.transform_point(Vec3::new(1.2, 2.0 * b.y + 1.6, 0.2 * b.z + 0.6)), l.transform_point(Vec3::new(0.0, 2.0 * b.y - 0.2, 0.1 * b.z)), 55.0)?;
+            }
+            stellen(&mut st, n, PLATZ[0] - 120.0, 0.0, None);
+            continue;
+        }
         for (zustand, tot) in [("heil", None), ("wrack1", Some(Ende::Beschaedigt))] {
-            stellen(&mut st, n, PLATZ[0], tot);
-            let (l, b): (Iso, Vec3) = st.s.gefecht.as_ref().map(|g| (g.panzer[n].lage(&st.s.sim), g.panzer[n].bau.halb)).ok_or("kein Fahrzeug")?;
+            stellen(&mut st, n, PLATZ[0], 0.0, tot);
+            let (l, b) = lage(&st, n)?;
             let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
             if !fahrt {
                 for d in [1.0, 2.0, 3.0] {
@@ -77,14 +119,14 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
                 st.sz.bild.fov = alt;
             }
         }
-        stellen(&mut st, n, PLATZ[0] - 120.0, None);
+        stellen(&mut st, n, PLATZ[0] - 120.0, 0.0, None);
     }
     Ok(f.fehler)
 }
 
 pub fn bilder(dir: &str) -> Option<i32> {
     let nur: Vec<String> = crate::arg("--nur")?.split(',').map(String::from).collect();
-    if !nur.iter().all(|n| n.starts_with("ecken_") || n.starts_with("eckenfahrt_")) {
+    if !nur.iter().all(|n| n.starts_with("ecken_") || n.starts_with("eckenfahrt_") || n.starts_with("eckenlage_") || n == "eckenalle") {
         return None;
     }
     Some(match folge(dir.trim_end_matches(['/', '\\']), &nur) {
