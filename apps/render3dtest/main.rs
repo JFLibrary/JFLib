@@ -208,6 +208,7 @@ mod horizontest;
 mod imptest;
 #[cfg(not(target_arch = "wasm32"))]
 mod leaftest;
+#[cfg(not(target_arch = "wasm32"))]
 mod roomtest;
 // (GAME2 wave 4b) a streamed world's levels of detail and texture uploads
 #[cfg(not(target_arch = "wasm32"))]
