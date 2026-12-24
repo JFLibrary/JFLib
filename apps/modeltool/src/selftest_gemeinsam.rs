@@ -4,7 +4,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::gemeinsam::{REGELN, SAMEN, teilen};
+use crate::gemeinsam::{REGELN, teilen};
 use crate::selftest::Ctx;
 use crate::texgen::{TexMaps, TexSpec, generate};
 
@@ -71,13 +71,13 @@ pub fn gemeinsam(c: &mut Ctx) {
             c.check(m < 0.03, || format!("{}: das Metall ist im Mittel um {m:.3} anders", was()));
             let (m, w) = d(0, 1.0);
             c.check(m < 0.03 && w < 0.35, || format!("{}: die Verdeckung ist im Mittel um {m:.3} anders, höchstens {w:.3}", was()));
-            // ---- another colour asks for the same two pictures, another seed for one of SAMEN
+            // ---- another colour asks for the same two pictures, another seed for one of a few
             let o = teilen(&TexSpec { color: Some([0.1, 0.2, 0.7]), color2: None, ..t.clone() });
             c.check(o.is_some_and(|o| o.relief == g.relief && o.rau == g.rau && o.farbe != g.farbe), || format!("{}: eine andere Farbe hat ein anderes Relief", was()));
             let mut keys: Vec<String> = (0..40).filter_map(|s| teilen(&TexSpec { seed: t.seed + s, ..t.clone() })).map(|g| g.relief.key()).collect();
             keys.sort_unstable();
             keys.dedup();
-            c.check(keys.len() == SAMEN as usize, || format!("{}: 40 Zufallszahlen geben {} Reliefs", was(), keys.len()));
+            c.check(keys.len() == r.samen as usize, || format!("{}: 40 Zufallszahlen geben {} Reliefs", was(), keys.len()));
         }
     }
     // ---- the same slopes from further away too: in the third level, made of the unit vectors as the encoder makes it

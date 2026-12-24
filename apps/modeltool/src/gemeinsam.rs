@@ -5,7 +5,7 @@
 // surface, a seed, and from numbers that only stretch them.  With --gemeinsam a material keeps its colour picture for itself and takes
 // the other two from a few that all vehicles share:
 //
-//   normals     per kind and one of SAMEN seeds, all as steep as the flat materials of that kind come (Regel::steil; a steeper one keeps its
+//   normals     per kind and one of a few seeds (Regel::samen), all as steep as the flat materials of that kind come (Regel::steil; a steeper one keeps its
 //               own steepness).  The metres of the tile and the script's `relief` only tilt the slopes: they become the material's normal scale
 //               (glTF: scale), always at most 1, so a flat relief comes from a picture that uses more of its eight bits than its own did.
 //               Three kinds show the wear in the relief too (paint burnt off, plaster flaked off, how deep a crack goes), softly: in quarters
@@ -26,8 +26,10 @@ use alloc::string::String;
 use crate::host::Model;
 use crate::texgen::TexSpec;
 
-/// how many seeds the shared pictures have
-pub const SAMEN: u64 = 4;
+/// how many seeds the shared pictures of a kind have; of burnt steel, whose seed one sees most (where paint is left on it), and whose first
+/// four leave more of it than the wrecks' own seeds do, on average (0.51 against 0.44 of the surface; the first eight 0.44)
+const SAMEN: u64 = 4;
+const SAMEN_BRAND: u64 = 8;
 /// the steps of the tile and of the roughness: each this many times the one below it; of the wear
 const KACHEL: f64 = 2.0;
 const RAUHEIT: f64 = 1.25;
@@ -49,6 +51,7 @@ pub(crate) struct Regel {
     /// the kind whose relief and roughness it has
     wie: &'static str,
     ab: Ab,
+    pub(crate) samen: u64,
     /// the relief over the metres of the tile the shared normals have (a steeper material keeps its own: teilen)
     steil: f64,
     /// the roughness in the middle (texgen: Px::r)
@@ -56,7 +59,7 @@ pub(crate) struct Regel {
 }
 
 const fn regel(kind: &'static str, wie: &'static str, ab: Ab, steil: f64, rau: f64) -> Regel {
-    Regel { kind, wie, ab, steil, rau }
+    Regel { kind, wie, ab, samen: SAMEN, steil, rau }
 }
 
 /// the kinds that share, and what their relief and their roughness hang on (texgen.rs, texgen_munster.rs; the check in
@@ -69,7 +72,7 @@ pub(crate) const REGELN: &[Regel] = &[
     regel("zinc", "zinc", Ab::Rauheit, 16.0, 0.58),
     regel("brass", "brass", Ab::Rauheit, 16.0, 0.32),
     regel("leather", "leather", Ab::Rauheit, 2.0, 0.59),
-    regel("burnt", "burnt", Ab::Relief, 2.0, 0.93),
+    Regel { samen: SAMEN_BRAND, ..regel("burnt", "burnt", Ab::Relief, 2.0, 0.93) },
     regel("plaster", "plaster", Ab::Relief, 4.0, 0.90),
     regel("oak", "oak", Ab::Relief, 2.0, 0.82),
     regel("linen", "linen", Ab::Nichts, 4.0, 0.90),
@@ -106,7 +109,7 @@ pub fn teilen(t: &TexSpec) -> Option<Geteilt> {
         return None;
     }
     // (far enough apart that a noise of one of them is never another noise of the next: the generator tells them apart by the lower bits)
-    let same = 64 * (1 + t.seed % SAMEN);
+    let same = 64 * (1 + t.seed % r.samen);
     let ab = (geom::math::floor(t.wear / AB + 0.5) * AB).clamp(0.0, 1.0);
     let farbe = TexSpec { korn: Some(same), ..t.clone() };
     let leer = TexSpec { seed: same, wear: if r.ab == Ab::Relief { ab } else { 0.0 }, tile: [1.0; 2], count: if r.kind == "linen" { t.count } else { 0 }, ..TexSpec::new(r.wie) };
