@@ -35,6 +35,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Water (docs/RENDER3D.md "Wasser"): `Scene::set_water(Option<&Water>)`, `set_water_look`, `set_ripples`, `set_water_dry` (`DryBox`: no surface inside a hull that floats), `has_water`, `ripple_field`; `Water`, `WaterCell`, `WaterLook`, `WaterDetail`, `Ripple`: a surface over the finished picture with current, waves, depth by Beer's law, a mirror of the picture and the sky, foam, rings from what stirs it, the eye under water; in the motion image of the temporal anti-aliasing
 - `PlantKind::heights`: a kind of plant that keeps to a band of heights; `near`: a tall one draws back right before the eye
 - `Effect::Splash`, `Churn`, `Mist`: water thrown up by what strikes it, what drives in it, a rotor over it
+- (L3) `CompactVertices`, `CompactGrid`, `Renderer::add_compact_mesh`: a mesh's vertices in 16 bytes instead of 32 on the GPU, for the caller who asks; `center_uvs` moves repeating uv near 0 (docs/RENDER3D.md)
 
 ### Changed
 

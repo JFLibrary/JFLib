@@ -96,13 +96,14 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 | B5 | **Texturen in der Größe, die man sieht** (R2, gebaut, aus: `--mip-strom`). 143 von 270 Standbildern wichen um 1 bis 8 Stufen ab; vermutlich Dinge, die nicht an ihrem Fahrzeug hängen, oder Flächen mit sehr dichten UV. Ursache finden, dann einschalten. Nach B1 und B2 ist zu prüfen, ob es noch lohnt | vor B1: 1,0 bis 1,4 GB | offen |
 | B6 | **Feinste Modellstufe nur in der Nähe** (R7): Die groben Stufen aller Fahrzeuge und Wracks bleiben immer da, die feinste kommt, ehe man sie sehen kann. Ein Wrack erscheint wie heute sofort | 0,4 bis 0,6 GB | offen |
 | B7 | Gleiche Netze nur einmal (Laufrollen, Türme zweier Modelle) | 0,05 GB | offen |
-| B8 | Ecken in 16 statt 32 Byte | 0,4 GB und mehr; ändert Kanten und Schattierung um einzelne Stufen. Der Nutzer hat am 24.12.2026 zugestimmt | läuft |
+| B8 | **Ecken in 16 statt 32 Byte** für alle Modelle von `fuhrpark.rs`. Fehler höchstens 31 µm, 0,06 Texel, 0,007°; keine Risse. Im Bild 0,04 % der Punkte um mehr als 2 von 255 anders, dazu Flächen, die schon vorher genau in einer Ebene lagen und streifig waren (F6). `--ecken32` zeichnet wie vorher. Einzelheiten in [RENDER3D.md](RENDER3D.md) und [ENGINE_LEISTUNG.md](ENGINE_LEISTUNG.md) | **gemessen: 867 MB weniger auf der Karte**, 959 MB weniger beim Laden; Zeichnen und Laden nicht messbar anders | **fertig** |
 | B9 | **Ein Ladesystem mit Budget** (R5, R4): eine Liste nach Wichtigkeit für Zellen, Modelle, Texturen und Netze; feste Plätze; bei Knappheit eine Stufe gröber statt Ruckeln. Liest das Budget der Karte (R3, gibt es) und macht Platz, wenn ein anderes Programm zeichnet | kein Einbruch mehr auf 6 bis 11 Bilder/s, schwache Karten | wartet auf B1, B6 |
 | B10 | Texturen der Stadt nach Entfernung (R6) | 0,3 bis 0,5 GB in Gerbersheim | wartet auf B4 |
 | B11 | Fahrzeuge, die eine Welt gar nicht aufstellt, nicht laden; erst wenn sie jemand ruft | hängt von der Welt ab, erst zählen | offen |
-| B12 | **Die Netze der Wracks** sind der größte einzelne Posten auf der Karte: 1 354 MB, zweieinhalbmal so viel wie alle heilen Fahrzeuge (536 MB), dazu 278 MB Texturen. Untersucht am 24.12.: Beim Start kommt für jede Art jedes der beiden Wracks ganz auf die Karte, als eigenes volles Netz, durch das Zerschneiden feiner als das heile Fahrzeug (Kampfpanzer auf der Platte 2,6 gegen 1,0 MB). Erst beim Zerstören laden kommt nicht in Frage (Regel 2). Der Weg: alle Wracks bleiben da und erscheinen sofort, aber in halb so großen Ecken (B8), und die feinste Stufe liegt nur für die oben, die so nah an der Kamera stehen, dass man sie sähe (B6, für Wracks zuerst) | mit B8 rund 0,65 GB; B6 danach neu zu schätzen | B8 läuft, dann B6 mit den Wracks zuerst |
+| B12 | **Die Netze der Wracks** sind der größte einzelne Posten auf der Karte: 1 354 MB, zweieinhalbmal so viel wie alle heilen Fahrzeuge (536 MB), dazu 278 MB Texturen. Untersucht am 24.12.: Beim Start kommt für jede Art jedes der beiden Wracks ganz auf die Karte, als eigenes volles Netz, durch das Zerschneiden feiner als das heile Fahrzeug (Kampfpanzer auf der Platte 2,6 gegen 1,0 MB). Erst beim Zerstören laden kommt nicht in Frage (Regel 2). Der Weg: alle Wracks bleiben da und erscheinen sofort, aber in halb so großen Ecken (B8, fertig: 832 MB), und die feinste Stufe liegt nur für die oben, die so nah an der Kamera stehen, dass man sie sähe (B6, für Wracks zuerst) | mit B8 522 MB geschafft; was B6 bringt, ist neu zu schätzen | offen, **B6 mit den Wracks zuerst** |
 | B13 | Leerer Platz in Texturfeldern und Netzbecken: 263 und 256 MB, nach B1 noch 157 und 256 | bis 0,3 GB | offen |
 | B14 | Backen mit geteilten Mustern so schnell wie ohne: die Bilder eines Modells rechnen nebeneinander, `munster.py --jobs N` backt mehrere Modelle zugleich | ein Panzer 80 → 20 s, alle 387 Modelle rund 80 min bei vollem Rechner | **fertig** |
+| B15 | Zellen der Stadt in Ecken zu 16 Byte: brauchen gröbere Raster (61 bis 122 µm) und dasselbe Raster wie ihre Nachbarn am Rand | rund 0,15 GB in Gerbersheim | offen, mit B4 |
 
 ### C. Der Spielschritt, vor allem das Gefecht
 
@@ -143,11 +144,12 @@ Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutze
 
 | | Was | Bringt (geschätzt) | Stand |
 | --- | --- | --- | --- |
-| F1 | **Schatten mit Gedächtnis** (Z5): Was steht, wird in der Schattenkarte einmal gezeichnet, was sich bewegt, jedes Bild. Nicht bitgenau: Ränder um 1 bis 2 von 255 anders. Der Nutzer hat am 24.12.2026 zugestimmt; in Bewegung prüfen, flimmert etwas, kommt es nicht hinein | 0,5 bis 0,8 ms in der Stadt | wartet auf B8 (dieselben Shader) |
+| F1 | **Schatten mit Gedächtnis** (Z5): Was steht, wird in der Schattenkarte einmal gezeichnet, was sich bewegt, jedes Bild. Nicht bitgenau: Ränder um 1 bis 2 von 255 anders. Der Nutzer hat am 24.12.2026 zugestimmt; in Bewegung prüfen, flimmert etwas, kommt es nicht hinein | 0,5 bis 0,8 ms in der Stadt | **als Nächstes** (B8 ist fertig) |
 | F2 | **Kleine Stücke, die die Grafikkarte selbst aussortiert** (Z6, Cluster): Backen in `modeltool`, Aussortieren in `render3d`, alle Wege. Voraussetzung für viel dichtere Modelle: Die Kosten folgen dem Bild | heute wenig, für H entscheidend | offen, eigene Welle |
 | F3 | Die ferne Schattenstufe zeichnet 1,25 bis 1,7 Millionen Dreiecke: gröbere Netze, wo man es nicht sehen kann | messen | offen |
 | F4 | Belichtung, Bloom und letzten Durchgang zusammenlegen (Rest von Z7) | 0,1 bis 0,2 ms | offen |
 | F5 | Andere Karten messen: UHD 615, Iris Xe, Meteor Lake, M2, Telefone, Browser | Grundlage für die Klassen | offen |
+| F6 | **Flächen, die in einem Modell genau in einer Ebene liegen**, flimmern streifig (Ring auf dem Dach des Boxers, Kistendeckel am m1150_abv und jltv). Ein alter Fehler der Modelle, bei B8 gefunden: 112 von 128 heilen Modellen haben mehr als 50 cm² davon, viele innen und nie zu sehen. Beim Backen erkennen und die kleinere Fläche einen halben Millimeter heben, dann neu backen | schöneres Bild | offen |
 
 ### G. Pflanzen und Weite
 
@@ -247,3 +249,5 @@ Kanten und Schattierung um einzelne Stufen anders), **B1** ja (alle Fahrzeuge mi
 - **24.12.2026** B1 für alle 387 Fahrzeugmodelle gebacken (`build/game2-munster-gem1`) und gemessen: Karte 5 300 → 4 329 MB. Bilder alt gegen neu von allen 129 Fahrzeugen: heil und beschädigt
   gleich, ausgebrannt sitzt der alte Lack an anderen Stellen. Die harte Kante am Turm ist behoben (`modeltool/src/naht.rs`): Das Muster angebrannter Teile liegt dort, wo man seine Ränder am wenigsten
   sieht. Nachgerechnet über alle Wracks mit einem zweiten Programm: sichtbare Kanten 1 691 → 634 m, kein Wrack schlechter als vorher. B14 fertig, B12 untersucht.
+- **24.12.2026** B8 fertig (Zweig `claude/l3-ecken`) und übernommen: Karte 5 314 → 4 447 MB in der Welt r5. Geprüft auf der RTX (Voll und Basis), im Browser, auf dem M2 und mit lavapipe. Neu gefunden:
+  B15, F6. Nicht geprüft: ein echtes Fenster, fahrende Fahrzeuge, Intel und AMD.

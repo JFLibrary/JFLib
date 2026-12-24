@@ -406,6 +406,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** several water sheets about the eye with slopes and kinds of water (`WaterSheet`, `WaterKind`), the ground left out where other meshes lie or a tunnel goes in (`Scene::set_terrain_cut`, `TerrainCut`, `TerrainHole`), ground painted texel by texel (`GroundPaint`, `Scene::set_ground_paint`), light through leaves (`MaterialDesc::leaves`), pictures of a mesh behind its detail levels (`Renderer::add_impostor_levels`), pools cut to size with room kept (`Renderer::trim_to`)
 - **physics:** (L3) `Nearby`: the bodies around a place, looked up once for many short rays there, with what `World::ray_cast` gives, bit for bit; `World::still_stamp`; `World::settle` and `Simulation::settle` build the trees of a large landscape anew at once; `Simulation::hold` keeps a dynamic body where it is and leaves it asleep
 - **modeltool:** (L3) `--gemeinsam`: the materials of a model take their normals and their roughness from a few pictures all models share (off by default: the same bytes as before), and the pattern of scorched parts lies where their borders show least; `--werkstoffe` lists the materials with their textures' keys
+- **render3d:** (L3) `CompactVertices`, `CompactGrid`, `Renderer::add_compact_mesh`: a mesh's vertices in 16 bytes instead of 32 on the GPU, for the caller who asks; `center_uvs` moves repeating uv near 0 (docs/RENDER3D.md)
 
 ### Changed
 
@@ -471,6 +472,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **render3d:** `Renderer::trim` frees each old texture array before it makes the next, the small ones first: less memory at its peak; new views, new far shadow casters and a moved origin no longer walk through every instance
 - **physics:** (L3) A step keeps what stands still around each moving body instead of walking the trees of the whole world, and goes through the bodies that can move only: the same results, several times faster in a world of tens of thousands of still bodies
 - **game2:** (L3) A step of a battle on the training area takes about a quarter of the time (14.1 to 3.5 ms) with the same course: the wheels ask what stands around their vehicle, ways along the streets come from a heap, parked vehicles sleep in the physics; `--schritt [--summe | --rast]` measures it; `--speicher` lists the graphics memory by kind; a picture many models share is read once
+- **game2:** (L3) vehicles, wrecks, weapons and buildings keep their vertices in 16 bytes on the graphics card (off by at most 31 micrometres; `--ecken32`: as before; `--ecken` measures every model)
 
 ### Deprecated
 
