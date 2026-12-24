@@ -6507,8 +6507,8 @@ soldat_g95,soldat_mg5 --bench-detail`): Das Bild hat 1 bis 3 % mehr Dreiecke als
 **Mit weniger Dreiecken** schon beim Packen: Das G95 verliert mit 20 000 fast nichts und ist mit 10 000 noch brauchbar. Die P8 bekommt am Schlitten Schlieren, wo ein Dreieck über mehreren Feldern
 der Bilder liegt. Das MG5 trägt 20 000 mit kleinen Fehlern an Deckel und Griff, mit 10 000 zerfällt es.
 
-**Visiere.** Wo unsere Waffe ein Rotpunktvisier oder ein Zielfernrohr hat, sitzt es auf J4FFs Schiene; die Rohre haben J4FFs Optik. Die Leitern der Granatwerfer (HK69A1, M320, HK269) sind J4FFs: Die
-Anzeige im Spiel und der Einschlag stimmen überein, die Zahl an der Kerbe, durch die man dabei schaut, nicht (100 m sind beim M320 die Kerbe 50, beim HK69A1 die Kerbe 200).
+**Visiere.** Wo unsere Waffe ein Rotpunktvisier oder ein Zielfernrohr hat, sitzt es auf J4FFs Schiene; die Rohre haben J4FFs Optik. Die Leitern der Granatwerfer (HK69A1, M320, HK269) sind J4FFs,
+aber ohne ihre Zahlen (`putzen` in `content/vorlagen_waffen.txt`): Man schaut im Spiel für eine Entfernung durch eine andere Kerbe, als dort stand; es gilt, was die Anzeige sagt.
 
 **Haltungen.** Alle 58 × 6 Haltungen der Soldaten sind neu gesucht (`tools/soldat_posen.py`). Zwei Dinge machten Mühe: J4FFs Gurtkästen sind groß, und der linke Unterarm kam ihnen in den Weg; die Hand
 liegt nun beim M240B, L7A2 und MAG 58 unter dem Kasten wie beim MG5, bei PKM und PKP 6 cm vor ihm. Und die Rohre haben ihr Visier dicht über oder neben dem Rohr.
