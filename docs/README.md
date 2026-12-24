@@ -43,6 +43,7 @@ Every crate under `lib/` has a `README.md` with examples and a `CHANGELOG.md` of
 | [VOICECHAT.md](VOICECHAT.md) | `lib/voice`: voice chat for several people: the codec, the jitter buffer, rooms and channels, the server's relay (German) |
 | [GAME1.md](GAME1.md) | the first game on the engine (German) |
 | [GAME2.md](GAME2.md) | the plan of the second game: a town in 1912, single player, a large world (German) |
+| [LEISTUNG_PLAN.md](LEISTUNG_PLAN.md) | what is left to gain in speed and memory: every piece with its state and its measure (German); the research and measurements behind it: [ENGINE_LEISTUNG.md](ENGINE_LEISTUNG.md) |
 
 ## Platforms
 

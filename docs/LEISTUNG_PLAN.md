@@ -1,0 +1,234 @@
+# Leistungsplan: Runde L3 (Stand 24.12.2026)
+
+Der eine Ort für alles, was an Leistung und Speicher noch zu holen ist. Jedes Stück hat eine Nummer, einen Stand und ein Maß, an dem man sieht, ob es
+fertig ist. Wer etwas erledigt, verwirft oder neu findet, trägt es hier ein ([Verlauf](#verlauf)). Die Messungen und Entwürfe der Runden L1 und L2 stehen in
+[ENGINE_LEISTUNG.md](ENGINE_LEISTUNG.md); hier steht, was daraus noch offen ist.
+
+- [Worum es geht](#worum-es-geht)
+- [Regeln](#regeln)
+- [Wo wir stehen](#wo-wir-stehen)
+- [Ziele](#ziele)
+- [Die Stücke](#die-stücke)
+- [Reihenfolge](#reihenfolge)
+- [Was aus L1 und L2 wurde](#was-aus-l1-und-l2-wurde)
+- [Offene Fragen an den Nutzer](#offene-fragen-an-den-nutzer)
+- [Wie gemessen wird](#wie-gemessen-wird)
+- [Verlauf](#verlauf)
+
+## Worum es geht
+
+Der Nutzer (24.12.2026): Das Militärspiel braucht für seinen eher einfachen Stil zu viel Grafikspeicher (5 bis 6 GB) und läuft je nach Stand sehr
+unterschiedlich flüssig. Ein großes Open-World-Spiel zeigt auf demselben Rechner eine ganze, viel dichter gebaute Stadt mit 80 Bildern in der Sekunde. Wird
+Gerbersheim viermal so detailliert, soll das nicht viermal so viel Speicher kosten.
+
+Die Antwort in einem Satz: Unsere Kosten hängen heute daran, **was es in der Welt gibt**; sie sollen daran hängen, **was man gerade sieht**.
+
+## Regeln
+
+1. **Nichts wird sichtbar schlechter** (Entscheidung vom 18.12.2026, am 24.12.2026 bekräftigt). Was das Bild überhaupt ändert, zeigt der Nutzer erst frei, nach
+   Vergleichsbildern.
+2. Abgelehnt sind und bleiben: Schattenstufen nur im Takt zeichnen (Z2), gröbere Heide aus der Nähe (Z4), Wracks erst bei Bedarf laden, kleiner zeichnen und
+   hochrechnen.
+3. Das Spiel rechnet weiter überall gleich: Prüfsummen auf Windows und Linux gleich, auch wenn mehrere Kerne rechnen. Ändert ein Stück eine Summe, steht hier,
+   warum.
+4. `lib/` nur Zusätze; ein Bruch erst nach Rückfrage.
+5. Jedes Stück wird vorher und nachher gleich gemessen, abwechselnd alt und neu. Ist der Rechner belegt, steht das dabei.
+
+## Wo wir stehen
+
+RTX 2070 SUPER (8 GB), Ryzen 9 5900X (12 Kerne), Bildschirm mit 165 Hz. Fast alle Zahlen sind neben anderer Arbeit auf demselben Rechner gemessen.
+
+| | gemessen |
+| --- | --- |
+| Grafikspeicher des Militärspiels mit Landstrich | 5,4 GB geladen, 6,1 GB beim Laden (zweite Landstrich-Runde); erste Fassung 5,8 und 7,6 GB |
+| … davon Texturen der Fahrzeuge und Dinge | 5 204 Dateien, 2,1 GB (Welt r5); in der letzten Messung 1,8 GB zugleich geladen |
+| … davon Netze | 1,15 GB bei 195 Modellen (22.12.), davon 0,79 GB Wracks; heute sind es mehr Modelle, neu zu messen (J1) |
+| … Boden des ganzen Landes, 100 × 60 km | rund 0,13 GB, gleich wie groß das Land ist |
+| Gerbersheim auf der Grafikkarte | rund 2,0 GB: 0,97 Texturen, 0,45 bis 0,57 Netze, 0,45 Ziele und Schatten |
+| Ein Spielschritt (60 je Sekunde, also höchstens 16,7 ms), Übungsplatz, 129 Fahrzeuge | in Ruhe 1,8 ms, im Leopard 2,0, **im Gefecht 15,9** (bei voller Last des Rechners 2,5 / 4,0 / 19,5) |
+| … Anteil der Fahrzeuge im Gefecht | 82 bis 83 %, nacheinander auf einem Kern |
+| Fenster, Dorf im Landstrich | 33 bis 41 Bilder/s; CPU 17 bis 22 ms je Bild (Spiel 7 bis 9, Szene 10 bis 13), Grafikkarte 8 bis 10,5 ms |
+| Fenster, Übungsplatz | 55 bis 67 Bilder/s; CPU 12 bis 13 ms (Spiel 3,5, Szene 8), Grafikkarte 5 bis 7 ms |
+| Tiefflug über dem Landstrich, 230 m/s | 11,7 bis 16,4 ms im Median, 24 bis 40 ms (99 %), einzelne Bilder 57 bis 155 ms |
+| Grafikkarte voll, weil nebenher etwas anderes zeichnet | 6 bis 11 Bilder/s |
+
+**Warum es am Prozessor hängt.** Der Bildschirm zeigt gleichmäßig nur 82, 55, 41 oder 33 Bilder/s (jede 2., 3., 4., 5. Auffrischung). Für 82 darf ein Bild den
+Prozessor rund 10,7 ms kosten. Am Übungsplatz fehlen dazu rund 2 ms, im Dorf die Hälfte. Die Grafikkarte schafft beides schon.
+
+**Warum die Texturen so groß sind.** Alle Flächen kommen aus 43 gerechneten Mustern (Lack, Panzerstahl, Gummi, Leinen, …). Gebacken wird aber jede Verbindung aus Muster,
+Farbe, Abnutzung und Zufallszahl als eigene Textur: allein „Lack“ in 390 Farben. 1,16 der 2,1 GB sind Relief und Rauheit, die von der Farbe gar nicht
+abhängen. Die Skripte, aus denen alles entsteht, sind zusammen 18 MB.
+
+## Ziele
+
+| | heute | Ziel |
+| --- | --- | --- |
+| Texturen der Fahrzeuge und Dinge | 1,8 bis 2,1 GB | höchstens 0,5 GB |
+| Militärspiel mit Landstrich auf der Grafikkarte | 5,4 GB, Spitze 6,1 | höchstens 3,5 GB, Spitze 4,5 |
+| ein Spielschritt im Gefecht | 15,9 ms (unter Last) | höchstens 5 ms, 99 % unter 8 ms |
+| Übungsplatz und Dorf im Fenster, 165 Hz | 55 bis 67 / 33 bis 41 | 82 Bilder/s |
+| Tiefflug | 99 % unter 24 bis 40 ms, Hänger bis 155 | 99 % unter 16 ms, keiner über 33 |
+| Gerbersheim mit vierfachem Detail | 2,0 GB mit einfachem; wüchsen Texturen und Netze mit, wären es über 6 GB | höchstens 4 GB, 60 Bilder/s |
+
+Die Ziele sind Schätzungen aus den Messungen oben. Zeigt ein Stück, dass eines nicht erreichbar ist, wird es hier geändert, mit dem Grund.
+
+## Die Stücke
+
+Stand: **offen**, **läuft**, **fertig**, **wartet** (auf eine Antwort des Nutzers oder auf ein anderes Stück).
+
+### A. Was es schon gibt, in alle Stände
+
+| | Was | Bringt | Stand |
+| --- | --- | --- | --- |
+| A1 | Die Bildtaktung (`takt.rs`, da5098d4f und a49ad6543): Ein paar langsame Bilder drückten die Bildrate, sie kam kaum zurück. In `claude/mil3`, nicht in main, `claude/ls2`, der Spectator Cam und dem Gelände | im Fenster 30 → 52 Bilder/s im Mittel | läuft |
+| A2 | `Renderer::trim` wartet nach jedem Array (888dc3c96): die Spitze beim Laden | 7,6 → 5,4 GB | läuft |
+| A3 | Schärfe in Bewegung (641ce18d5) | Nachbilder um ein Drittel bis die Hälfte kleiner, 0,03 bis 0,09 ms | läuft |
+| A4 | Das Gelände von Gerbersheim (`claude/g2-gelaende`) mit main zusammenführen, volle Testreihe | nichts für die Leistung, muss aber vor H fertig sein | offen |
+
+### B. Grafikspeicher: teilen statt kopieren
+
+| | Was | Bringt (geschätzt) | Stand |
+| --- | --- | --- | --- |
+| B1 | **Relief und Rauheit teilen.** `modeltool` rechnet sie aus Muster, wenigen Stufen der Abnutzung und wenigen Zufallszahlen; das Maß der Kachel kommt über die Stärke der Normalen. Gleicher Inhalt ist dann eine Datei, das Spiel lädt sie einmal (das kann es schon). Aus rund 1 800 Festlegungen würden 200 bis 400 | 0,8 bis 1,0 GB | läuft |
+| B2 | **Farbe erst beim Zeichnen.** Die Farbtextur wird ein Muster ohne Farbe; Grundfarbe, zweite Farbe (Rost, Staub, blanke Stelle) und Anteil stehen im Werkstoff, der Shader mischt. Ein Zusatz in `render3d`, auf allen Wegen (Vulkan, Metal, WebGPU, Basis) | weitere 0,6 bis 0,8 GB | wartet auf B1 |
+| B3 | **Tarnmuster als Masken**: die Form der Flecken einmal, die drei bis vier Farben im Werkstoff | klein, aber jede neue Tarnung kostet dann nichts | wartet auf B2 |
+| B4 | **Dasselbe für die Stadt**: die nahen Texturen und die Dinge von Gerbersheim (868 Dateien, 1,28 GB) | nicht untersucht | wartet auf B2 |
+| B5 | **Texturen in der Größe, die man sieht** (R2, gebaut, aus: `--mip-strom`). 143 von 270 Standbildern wichen um 1 bis 8 Stufen ab; vermutlich Dinge, die nicht an ihrem Fahrzeug hängen, oder Flächen mit sehr dichten UV. Ursache finden, dann einschalten. Nach B1 und B2 ist zu prüfen, ob es noch lohnt | vor B1: 1,0 bis 1,4 GB | offen |
+| B6 | **Feinste Modellstufe nur in der Nähe** (R7): Die groben Stufen aller Fahrzeuge und Wracks bleiben immer da, die feinste kommt, ehe man sie sehen kann. Ein Wrack erscheint wie heute sofort | 0,4 bis 0,6 GB | offen |
+| B7 | Gleiche Netze nur einmal (Laufrollen, Türme zweier Modelle) | 0,05 GB | offen |
+| B8 | Ecken in 16 statt 32 Byte | 0,4 GB und mehr; ändert Kanten und Schattierung um einzelne Stufen | wartet (Frage 2) |
+| B9 | **Ein Ladesystem mit Budget** (R5, R4): eine Liste nach Wichtigkeit für Zellen, Modelle, Texturen und Netze; feste Plätze; bei Knappheit eine Stufe gröber statt Ruckeln. Liest das Budget der Karte (R3, gibt es) und macht Platz, wenn ein anderes Programm zeichnet | kein Einbruch mehr auf 6 bis 11 Bilder/s, schwache Karten | wartet auf B1, B6 |
+| B10 | Texturen der Stadt nach Entfernung (R6) | 0,3 bis 0,5 GB in Gerbersheim | wartet auf B4 |
+| B11 | Fahrzeuge, die eine Welt gar nicht aufstellt, nicht laden; erst wenn sie jemand ruft | hängt von der Welt ab, erst zählen | offen |
+
+### C. Der Spielschritt, vor allem das Gefecht
+
+| | Was | Bringt (geschätzt) | Stand |
+| --- | --- | --- | --- |
+| C1 | **Finden, was an kämpfenden Fahrzeugen so teuer ist.** `Panzer::vor_schritt` 9,8 der 15,9 ms, das Denken der Besatzungen rund 3; in Ruhe zusammen 0,8 bis 1,0. Zeit nach Teilen (Zielen, Strahlen, Federn, Maschinengewehre, Suchen) | Grundlage | läuft |
+| C2 | Den teuren Teil beheben: nichts doppelt rechnen, billige Fragen vor teuren, Strahlen gegen weniger Dinge | der größte Teil des Ziels | wartet auf C1 |
+| C3 | **Geparkte Fahrzeuge ruhen**: ohne Besatzung, ohne Bewegung, ohne Treffer kein Schritt. Heute kosten sie in Ruhe die Hälfte des Schritts | 0,5 bis 0,9 ms je Schritt, immer | wartet auf C1 |
+| C4 | **Auf mehrere Kerne** (`plat::pool::parallel_for`): lesen (Strahlen, Sicht) nebeneinander, schreiben danach der Reihe nach; dieselben Summen mit 1, 2 und 12 Fäden, im Browser auch ohne | im Gefecht das Drei- bis Fünffache des Rests | wartet auf C2 |
+| C5 | Die Physik: 0,7 ms in Ruhe bei 142 wachen Körpern, 2,2 im Gefecht. Warum sind so viele wach, wenn alles steht? | 0,3 bis 1 ms | offen |
+| C6 | Das Denken der Besatzungen verteilen: nicht alle im selben Schritt; nur, wenn sich ihr Verhalten nicht ändert | gleichmäßiger | wartet auf C2 |
+| C7 | Dasselbe Maß in Gerbersheim (450 Leute, 30 Fahrzeuge) und im Landstrich (in der Stadt 2,9 bis 3,5 ms je Schritt) | Grundlage | offen |
+
+### D. Ein Bild vorbereiten (CPU)
+
+| | Was | Bringt (geschätzt) | Stand |
+| --- | --- | --- | --- |
+| D1 | **Messen, woraus die 8 bis 13 ms im Fenster bestehen.** Ohne Fenster sind es am Übungsplatz 2,7 ms: Was kommt im Fenster dazu (Figuren, Fahrzeuge setzen, Hochladen, Nachladen)? | Grundlage | offen |
+| D2 | Bewegte Teile sammeln und in einem Stück hochladen (im Gefecht 1,3 statt 0,4 ms) | 1 ms im Gefecht | wartet auf D1 |
+| D3 | Zeichenbefehle nur für Netze, von denen etwas zu sehen ist (heute hat jedes Netz seinen Befehl, auch ohne Instanz) | 0,5 ms der Grafikkarte überall | offen |
+| D4 | Spielschritt und Vorbereitung nebeneinander statt nacheinander: das Bild aus dem letzten fertigen Stand, der nächste Schritt läuft schon | bis zur Hälfte der CPU-Zeit je Bild; prüfen, dass die Maus nicht träger wird | wartet auf C2, D1 |
+| D5 | Haut der Figuren in `f32` oder auf Fäden (0,3 bis 0,6 ms) (Rest von Z8) | 0,3 ms | offen |
+
+### E. Laden und Hänger
+
+| | Was | Bringt (geschätzt) | Stand |
+| --- | --- | --- | --- |
+| E1 | **Der eine große Hänger im Flug**: Die ganze Objektliste geht neu hoch (62 bis 148 ms im Teil `hoch`, `Scene::upload_all`). Der Landstrich reserviert seit 1829e82df Platz und lädt mit mehreren Fäden (bdd5e1042); nachmessen, ob es reicht | keiner über 33 ms | offen |
+| E2 | Allgemein in `render3d`: Wächst die Liste, kopiert die Grafikkarte die alte, statt dass alles neu hochgeht; viele Änderungen in Stücken über mehrere Bilder | dieselbe Ursache überall weg | wartet auf E1 |
+| E3 | Kacheln der Bodenkarte (4 bis 12 ms) und Bewuchs (3 bis 7 ms) im Flug: fester Anteil je Bild | 99 % unter 16 ms | offen |
+| E4 | Erstes Bild mit Grundstufen (R8), das Feine danach | Munster in rund 3 statt 5 bis 22 s | wartet auf B6 |
+| E5 | Fester Ring zum Hochladen (Rest von R3), auch für Metal | kleinere Spitze beim Laden | offen |
+
+### F. Die Grafikkarte
+
+| | Was | Bringt (geschätzt) | Stand |
+| --- | --- | --- | --- |
+| F1 | **Schatten mit Gedächtnis** (Z5): Was steht, wird in der Schattenkarte einmal gezeichnet, was sich bewegt, jedes Bild. Nicht bitgenau: Ränder um 1 bis 2 von 255 anders | 0,5 bis 0,8 ms in der Stadt | wartet (Frage 1) |
+| F2 | **Kleine Stücke, die die Grafikkarte selbst aussortiert** (Z6, Cluster): Backen in `modeltool`, Aussortieren in `render3d`, alle Wege. Voraussetzung für viel dichtere Modelle: Die Kosten folgen dem Bild | heute wenig, für H entscheidend | offen, eigene Welle |
+| F3 | Die ferne Schattenstufe zeichnet 1,25 bis 1,7 Millionen Dreiecke: gröbere Netze, wo man es nicht sehen kann | messen | offen |
+| F4 | Belichtung, Bloom und letzten Durchgang zusammenlegen (Rest von Z7) | 0,1 bis 0,2 ms | offen |
+| F5 | Andere Karten messen: UHD 615, Iris Xe, Meteor Lake, M2, Telefone, Browser | Grundlage für die Klassen | offen |
+
+### G. Pflanzen und Weite
+
+| | Was | Bringt (geschätzt) | Stand |
+| --- | --- | --- | --- |
+| G1 | **Der Kreis der echten Pflanzen weiter.** Feldfrüchte stehen bis 135 m, die Heide bis 320 m. Das liegt an der Rechenzeit der Grafikkarte (Heide 2,7 ms und 0,75 Schatten), nicht am Speicher: Pflanzen setzt die Grafikkarte schon selbst nach einer Regel. Dazwischen eine Stufe aus Büscheln als Bilder, die in die Bodenkarte übergeht | ein doppelt so weiter Kreis für rund 0,5 ms | wartet auf die Natur-Runde des Landstrichs |
+| G2 | Pflanzen hinter Hügeln und Häusern früher aussortieren | messen | offen |
+| G3 | Fahrzeuge und Figuren dürfen in der Ferne nicht verschwinden, nur einfacher werden | Bedingung für alles hier | gilt immer |
+
+### H. Gerbersheim mit vierfachem Detail
+
+| | Was | Stand |
+| --- | --- | --- |
+| H1 | **Baukasten statt Einzelstücke**: Fenster, Gauben, Rinnen, Simse, Dachkram und Hinterhöfe aus gemeinsamen Teilen, die sich wiederholen und nur in Farbe, Maß und Abnutzung unterscheiden. Zählen, wie viel der Stadt heute schon so ist | wartet auf B4 |
+| H2 | Ein Straßenzug mit vierfachen Dreiecken als Probe: Speicher, Zeit, Bilder. L1 hat das für die nahen Stücke schon einmal gemessen (ENGINE_LEISTUNG.md, „Stresstest“): zuerst brechen die Schatten ein | wartet auf F2, B6 |
+| H3 | Details aus Relief statt Dreiecken, wo man es nicht unterscheiden kann (Fugen, Ziegel, Putz) | offen |
+| H4 | Entscheiden, ob und wo die Stadt dichter wird | wartet auf H2, dann Nutzer |
+
+### I. Auf der Platte
+
+| | Was | Bringt | Stand |
+| --- | --- | --- | --- |
+| I1 | **Texturen beim ersten Start aus dem Rezept rechnen** statt mitliefern: 18 MB Skripte statt mehrerer hundert MB, einmal rechnen, dann aus dem Zwischenspeicher. Spart Download, keinen Grafikspeicher. Nach B1 und B2 sind es nur noch wenige hundert Bilder | kleiner Download | wartet auf B2 |
+| I2 | Ein Paket je Welt (P6) | schnelleres kaltes Laden, Browser | offen |
+| I3 | ASTC für Telefone und Mac (P7) | dort ein Viertel des Speichers für Texturen | offen |
+| I4 | Texturgröße nach Dichte im Backen (P8) | kleiner | nach B2 prüfen |
+| I5 | glTF-Austausch mit gepackten Netzen (P9) | andere Programme | offen, ohne Eile |
+
+### J. Messen
+
+| | Was | Stand |
+| --- | --- | --- |
+| J1 | **Eine Bestandsliste der Grafikkarte**: je Art (Texturen, Netze, Wracks, Landstrich, Ziele, Pflanzen) die MB, in `game2 --speicher`, auch mit `--landstrich` | läuft (mit B1) |
+| J2 | **Zeit des Spielschritts nach Teilen** auf Dauer im Programm, aus, solange niemand misst | läuft (mit C1) |
+| J3 | Dieselben fünf Orte für jede Messung: Hof, Heide, Gefecht nach 40 s, Dorf im Landstrich, Tiefflug; dazu der Markt von Gerbersheim | offen |
+| J4 | Grenzen in der Testreihe: Speicher je Welt und Spielschritt im Gefecht dürfen nicht unbemerkt wachsen | wartet auf J1, J2 |
+| J5 | Einmal auf ruhigem Rechner messen (nichts anderes läuft) | wartet auf eine ruhige Stunde |
+
+## Reihenfolge
+
+1. **Jetzt**: A1 bis A3 an die anderen Stände geben. Zwei Stücke nebeneinander, die sich keine Datei teilen: **B1** (mit J1) erst an drei Fahrzeugen mit
+   Vergleichsbildern, und **C1** (mit J2).
+2. **Der Nutzer sieht die Bilder von B1.** Passt es: alle Fahrzeuge, dann B2, B3. Daneben C2, C3, dann C4.
+3. D1 und E1 messen, dann D2 bis D4, E2, E3. B6 und E4.
+4. B9 (Ladesystem mit Budget), B4 und B10 für die Stadt.
+5. F2 als eigene Welle, dann H. F1, B8, sobald die Fragen beantwortet sind.
+6. G nach der Natur-Runde des Landstrichs; I, wenn eine Veröffentlichung ansteht.
+
+Grundlage ist `claude/mil3` (der gemeinsame Militärstand mit main), Zweig `claude/l3-leistung`. Der Landstrich und das Gelände bekommen die Stücke, wenn die Stände
+zusammengehen. Gepusht wird nur auf das Ja des Nutzers und nach einem vollen Testlauf.
+
+## Was aus L1 und L2 wurde
+
+Damit nichts untergeht: jedes Stück der alten Listen und wo es jetzt steht.
+
+| Alt | Was | Heute |
+| --- | --- | --- |
+| P1 bis P5 | jedes Bild einmal, Netzformat v3, Lader, Zstandard, schnelleres Entpacken | fertig in L2 (Munster 4,26 → 0,52 GB auf der Platte) |
+| P6, P7, P8, P9 | Paket je Welt, ASTC, Größe nach Dichte, glTF | I2, I3, I4, I5 |
+| R1 | Munster schlank | fertig; Wracks bleiben geladen (Entscheidung) |
+| R2 | Mip-Strom | gebaut, aus: B5 |
+| R3 | Budget der Karte, Ring | Budget fertig, Ring: E5 |
+| R4 | Texturen behalten ihre Nummer, feste Plätze | erster Teil fertig, zweiter: B9 |
+| R5, R6, R7, R8 | Ladesystem, Stadt nach Entfernung, Stufen von fern nach nah, erstes Bild | B9, B10, B6, E4 |
+| R9 | der wachsende Speicher der Stadt | fertig |
+| Z1, Z3 | Messwerkzeug, Baum-Stellvertreter | fertig |
+| Z2, Z4 | Schatten im Takt, gröbere Heide | abgelehnt |
+| Z5, Z6 | Schatten mit Gedächtnis, Cluster | F1, F2 |
+| Z7 | feste Durchgänge | Rauch fertig, Rest F4; kleiner zeichnen abgelehnt |
+| Z8 | Vorbereitung auf der CPU | teils fertig, Rest D2, D5 |
+| nach der Modellliste | Stufen ohne eigene Ecken fertig; Ecken in 16 Byte, gleiche Netze, Befehle ohne Instanz, Hochladen im Gefecht | B8, B7, D3, D2 |
+
+## Offene Fragen an den Nutzer
+
+1. **F1**: Darf der Schatten dessen, was steht, aus einem gespeicherten Bild kommen, wenn Ränder um 1 bis 2 von 255 Stufen anders sind?
+2. **B8**: Dürfen Kanten und Schattierung der Modelle um einzelne Stufen anders sein, für rund 0,4 GB weniger?
+3. **B1**: Flecken und Staub säßen auf manchen Fahrzeugen an anderen Stellen als heute. Dazu kommen die Vergleichsbilder.
+
+## Wie gemessen wird
+
+- Speicher: `game2 --speicher --uebungsplatz` (mit `--landstrich SAMEN`), die Zeile nach dem Laden und nach jedem Ort.
+- Zeichnen: `game2 --munster-bilder DIR --nur zeichnen`; die Stadt: `game2 --bench --bench-teil stadt --bench-detail`.
+- Bilder alt gegen neu: `game2 --munster-bilder DIR` (alle), `--ansichten` für die Stadt.
+- Spielschritt: das Maß aus J2; Rechner und Auslastung dazuschreiben.
+- Eine Sache zurzeit auf der Grafikkarte: Zwei Spiele zugleich passen nicht in 8 GB. Vorher nachsehen, ob jemand spielt oder zeichnet.
+
+## Verlauf
+
+- **24.12.2026** Plan geschrieben. Gemessen: der Spielschritt nach Teilen (Übungsplatz r4, Release, unter Last), die Texturen der Welt r5 nach Muster und Farbe. Die Uhren
+  dafür waren ein Versuch und sind nicht im Programm (J2 macht sie richtig).
