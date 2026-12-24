@@ -68,7 +68,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--munster-bilder") || crate::flag("--landstrich-bilder") && !crate::flag("--flug") || crate::flag("--rauch-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--kapitel-bilder") || crate::flag("--schloss-bilder") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--munster-bilder") || crate::flag("--landstrich-bilder") && !crate::flag("--flug") || crate::flag("--rauch-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--bewegung") || crate::flag("--ansichten") || crate::flag("--kapitel-bilder") || crate::flag("--schloss-bilder") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -186,7 +186,10 @@ pub fn zeitlich_aus(text: &str) -> render3d::Temporal {
                 "clamp" => t.clamp = v,
                 "sharpness" => t.sharpness = v,
                 "mip_bias" => t.mip_bias = v,
+                "mip_moving" => t.mip_moving = v,
                 "filter" => t.filter = v,
+                "row_still" => t.row_still = v as u32,
+                "row_moving" => t.row_moving = v as u32,
                 _ => {}
             }
         }
@@ -702,7 +705,7 @@ struct Gpu {
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
     /// GPU has none), per place the CPU's time of its picture while its stamps are not read
     uhr: Option<gpu::Timestamps>,
-    laeuft: [Option<f64>; MESSPLAETZE],
+    laeuft: [Option<Bildkosten>; MESSPLAETZE],
     platz: usize,
 }
 
@@ -760,7 +763,18 @@ impl Strom {
 }
 
 /// the scene (see the module header)
+/// what a picture of the window cost (us): the CPU until it was handed over, the GPU, and what of the CPU's the game's ticks took, how many they were
+#[derive(Clone, Copy, Default)]
+pub struct Bildkosten {
+    pub cpu: f64,
+    pub gpu: f64,
+    pub spiel: f64,
+    pub takte: u32,
+}
+
 pub struct Szene {
+    /// (2026-12-23) keeps the window's pictures (mitschnitt.rs)
+    pub(crate) mitschnitt: Option<crate::mitschnitt::Kamera>,
     /// the baked world (None: the replica of game2_core's welt.rs, drawn as its boxes)
     pub welt: Option<Arc<Welt>>,
     pub orte: Arc<Orte>,
@@ -808,7 +822,11 @@ pub struct Szene {
     /// (2026-12-16, takt.rs) when the window began the picture that is drawn next (us, plat::time_us), what the pictures since the last
     /// look cost: the CPU's time from there until they went to the GPU, the GPU's (us)
     pub begonnen: u64,
-    pub kosten: Vec<(f64, f64)>,
+    /// (mitschnitt.rs) the picture's clock (us): begun, its drawing begun, prepared, recorded
+    stand: [u64; 4],
+    /// what of this picture's time the game's ticks took (us), how many they were (takt.rs)
+    pub spielzeit: (f64, u32),
+    pub kosten: Vec<Bildkosten>,
     /// (2026-12-16) the last picture's eye and where it looked: a view that jumps starts the anti-aliasing over time anew
     auge: Option<(Vec3, Vec3)>,
     /// (engine wave 1) the scene's clock in the town: the last picture's tick, the seconds since the first
@@ -957,7 +975,7 @@ impl Szene {
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
         let soldat = SoldatDaten::eingebaut()?;
-        Ok(Szene { uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
+        Ok(Szene { mitschnitt: crate::mitschnitt::Kamera::neu(), uniform: String::new(), welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, stand: [0; 4], spielzeit: (0.0, 0), kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0), bremse: (crate::arg("--lade-bremse").and_then(|x| x.parse().ok()).unwrap_or(1).max(1), 0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -2028,6 +2046,9 @@ impl Szene {
 impl ui::GpuContent for Szene {
     fn attach(&mut self, dev: &Device) -> gpu::Result<()> {
         self.gpu = None;
+        if let Some(m) = self.mitschnitt.as_mut() {
+            m.dev = Some(dev.clone());
+        }
         match self.baue(dev) {
             Ok(g) => {
                 self.gpu = Some(g);
@@ -2051,16 +2072,18 @@ impl ui::GpuContent for Szene {
     }
 
     fn draw<'a>(&'a mut self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, (w, h): (u32, u32)) -> gpu::Result<()> {
+        let t0 = plat::time_us();
         if let Err(x) = self.prepare(w, h) {
             self.fehler = Some(format!("{x}"));
             return Err(x);
         }
+        self.stand = [self.begonnen, t0, plat::time_us(), 0];
         // (2026-12-16) the GPU's time of this picture; those before that are done
         if let Some(g) = self.gpu.as_mut() {
             if let Some(ts) = &g.uhr {
                 for k in 0..MESSPLAETZE {
                     if let (Some(cpu), Ok(t)) = (g.laeuft[k], ts.read_ms(2 * k as u32, 2)) {
-                        self.kosten.push((cpu, (t[1] - t[0]).max(0.0) * 1000.0));
+                        self.kosten.push(Bildkosten { gpu: (t[1] - t[0]).max(0.0) * 1000.0, ..cpu });
                         g.laeuft[k] = None;
                     }
                 }
@@ -2068,13 +2091,31 @@ impl ui::GpuContent for Szene {
                 g.laeuft[g.platz] = None;
             }
         }
+        // (2026-12-23, mitschnitt.rs) this picture is kept
+        let mut behalten = None;
+        let (a, t, k) = (self.bild.ansicht, self.bild.leben.takt, self.kosten.last().copied().unwrap_or_default());
+        let st = self.gpu.as_ref().map(|g| g.s.temporal_stats()).unwrap_or_default();
+        if let Some(m) = self.mitschnitt.as_mut() {
+            let e = a.eye;
+            behalten = m.nimm((w, h), format!("Takt {t:9.3}  Auge {:9.4} {:8.4} {:9.4}  Blick {:8.5} {:8.5} {:8.5}  CPU {:6.0} GPU {:6.0} us  Anfänge {}  bewegt {}", e.x, e.y, e.z, a.forward.x, a.forward.y, a.forward.z, k.cpu, k.gpu, st.starts, st.movers))?;
+        }
         let me: &'a Self = self;
         let uhr = me.gpu.as_ref().and_then(|g| g.uhr.as_ref().map(|ts| (ts, 2 * g.platz as u32)));
         if let Some((ts, k)) = uhr {
             e.reset_timestamps(ts, k, 2);
             e.timestamp(ts, k);
         }
-        let r = me.record(e, target);
+        let r = match (behalten, me.mitschnitt.as_ref()) {
+            (Some(n), Some(m)) => {
+                let r = me.record(e, m.ziel(n));
+                m.kopie(e, n);
+                // (the window shows nothing of it)
+                e.begin_render(&gpu::RenderPassDesc { color: &[target], depth: None });
+                e.end_render();
+                r
+            }
+            _ => me.record(e, target),
+        };
         if let Some((ts, k)) = uhr {
             e.timestamp(ts, k + 1);
         }
@@ -2082,13 +2123,17 @@ impl ui::GpuContent for Szene {
     }
 
     fn submitted(&mut self, id: SubmitId) {
+        if let Some(m) = self.mitschnitt.as_mut() {
+            self.stand[3] = plat::time_us();
+            m.kosten(self.stand, self.spielzeit, self.kosten.last().map_or(0.0, |k| k.gpu));
+        }
         if let Some(g) = &mut self.gpu {
             g.s.submitted(id);
-            let cpu = plat::time_us().saturating_sub(self.begonnen) as f64;
+            let cpu = Bildkosten { cpu: plat::time_us().saturating_sub(self.begonnen) as f64, gpu: 0.0, spiel: self.spielzeit.0, takte: self.spielzeit.1 };
             if g.uhr.is_some() {
                 g.laeuft[g.platz] = Some(cpu);
             } else {
-                self.kosten.push((cpu, 0.0));
+                self.kosten.push(cpu);
             }
         }
     }

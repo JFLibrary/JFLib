@@ -11,6 +11,7 @@
 #include <android/bitmap.h>
 #include <android/looper.h>
 #include <android/native_window_jni.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -96,6 +97,24 @@ static JNIEnv *host_env(void) {
     if (!java_vm || !host_class || (*java_vm)->GetEnv(java_vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) return NULL;
     return env;
 }
+/* The same for a thread of the app's own (plat::thread_spawn), which the Java VM does not know: attached here, and
+ * detached when it ends (a thread that ends attached aborts the process). */
+static pthread_key_t attached;
+static pthread_once_t attached_once = PTHREAD_ONCE_INIT;
+static int attached_ok;
+static void detach_thread(void *vm) { (void)vm; (*java_vm)->DetachCurrentThread(java_vm); }
+static void make_attached(void) { attached_ok = pthread_key_create(&attached, detach_thread) == 0; }
+static JNIEnv *host_env_any_thread(void) {
+    JNIEnv *env = host_env();
+    if (env || !java_vm || !host_class) return env;
+    if (pthread_once(&attached_once, make_attached) != 0 || !attached_ok) return NULL;
+    if ((*java_vm)->AttachCurrentThreadAsDaemon(java_vm, &env, NULL) != JNI_OK) return NULL;
+    if (pthread_setspecific(attached, java_vm) != 0) { (*java_vm)->DetachCurrentThread(java_vm); return NULL; }
+    return env;
+}
+/* Questions that any thread may ask: GalleryAudio.CALL_MICROPHONE (an app records on a thread of its own).  The
+ * others belong to the UI thread, which the Java side's classes count on. */
+#define CALL_MICROPHONE 41
 static jbyteArray host_bytes(JNIEnv *env, const uint8_t *bytes, size_t length) {
     if (length > (256u << 20)) return NULL;
     jbyteArray array = (*env)->NewByteArray(env, (jsize)length);
@@ -105,7 +124,7 @@ static jbyteArray host_bytes(JNIEnv *env, const uint8_t *bytes, size_t length) {
 /* One synchronous question to GalleryHost.call -> the answer's length (its bytes in the buffer of
  * jfgui_reply), or -1 (no host, null, an exception). */
 int32_t jfgui_host_call(uint32_t kind, const uint8_t *bytes, size_t length) {
-    JNIEnv *env = host_env();
+    JNIEnv *env = kind == CALL_MICROPHONE ? host_env_any_thread() : host_env();
     if (!env) return -1;
     jbyteArray in = host_bytes(env, bytes, length);
     if (!in) { (*env)->ExceptionClear(env); return -1; }

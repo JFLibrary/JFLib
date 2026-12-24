@@ -199,12 +199,14 @@ pub(crate) struct Fenster {
     /// what the mouse turned and no tick has taken yet
     blick: (f64, f64),
     punkt: Vec3,
+    /// (2026-12-23, bewegung.rs: the training area) the soldier's limbs
+    soldat: game2_core::soldat::Soldatwerk,
 }
 
 impl Fenster {
     pub(crate) fn neu(s: &Spiel) -> Fenster {
         let m = Moment::von(s);
-        Fenster { vorher: m, jetzt: m, leben: [LebenBild::von(s), LebenBild::von(s)], gang: Gangwerk::default(), leute: vec![Gangwerk::default(); s.leute.len()], akku: 0.0, rest: [0.0; 2], blick: (0.0, 0.0), punkt: Vec3::ZERO }
+        Fenster { vorher: m, jetzt: m, leben: [LebenBild::von(s), LebenBild::von(s)], gang: Gangwerk::default(), leute: vec![Gangwerk::default(); s.leute.len()], akku: 0.0, rest: [0.0; 2], blick: (0.0, 0.0), punkt: Vec3::ZERO, soldat: Default::default() }
     }
 
     /// the next picture `dt` seconds after the last one, `maus` turned since it (rad), as App2::frame and App2::bild make it
@@ -236,15 +238,19 @@ impl Fenster {
         for g in self.leute.iter_mut() {
             g.step(&takt, 0.0, dt);
         }
+        if s.karte.is_some() {
+            self.soldat.step(st.sz.soldat_schritt(), &crate::szene::soldatbild(s), dt);
+        }
         let (a, b) = (self.vorher, self.jetzt);
         let bild = &mut st.sz.bild;
         bild.setzen(s, &a, &b, k, self.gang, &self.leute);
-        bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
+        bild.soldat_setzen(s, self.soldat);
+        crate::app::zwischenbild(bild, s, (&a, &b, k), &self.leben, self.rest, self.blick);
         let mut kam = s.kamera;
         kam.yaw -= self.rest[0] * (1.0 - k);
         kam.pitch -= self.rest[1] * (1.0 - k);
         kam.look(self.blick.0, self.blick.1);
-        (bild.ansicht, self.punkt) = Moment::blick(&a, &b, k, kam.yaw, kam.pitch);
+        self.punkt = Moment::blick(&a, &b, k, kam.yaw, kam.pitch).1;
     }
 
     /// the point the last picture's camera turned around
@@ -671,7 +677,7 @@ fn referenz(st: &mut Studio, t: &Tafel, lauf: &Lauf, aus: &Aus, nur_tiefe: bool)
 
 /// a picture's camera on the CPU, as Szene::prepare gives it to render3d (reverse Z: a depth is near / distance along the view)
 #[derive(Clone, Copy)]
-struct Auge {
+pub(crate) struct Auge {
     eye: Vec3,
     r: Vec3,
     up: Vec3,
@@ -682,21 +688,21 @@ struct Auge {
 }
 
 impl Auge {
-    fn von(b: &Bild, w: usize, h: usize) -> Auge {
+    pub(crate) fn von(b: &Bild, w: usize, h: usize) -> Auge {
         let (s, c) = physics::math::sincos(0.5 * b.fov);
         let ty = s / c;
         Auge { eye: b.ansicht.eye, r: b.ansicht.right(), up: b.ansicht.up, f: b.ansicht.forward, tx: ty * w as f64 / h as f64, ty, near: b.ab }
     }
 
     /// the point a pixel shows at its depth (the sky: a point very far along its way)
-    fn punkt(&self, x: usize, y: usize, d: f32, w: usize, h: usize) -> Vec3 {
+    pub(crate) fn punkt(&self, x: usize, y: usize, d: f32, w: usize, h: usize) -> Vec3 {
         let t = if d > 0.0 { self.near / d as f64 } else { 1.0e7 };
         let (nx, ny) = ((x as f64 + 0.5) / w as f64 * 2.0 - 1.0, 1.0 - (y as f64 + 0.5) / h as f64 * 2.0);
         self.eye + self.r * (nx * self.tx * t) + self.up * (ny * self.ty * t) + self.f * t
     }
 
     /// where a point is in the picture (pixels, their middles at whole numbers) and its distance along the view
-    fn bei(&self, p: Vec3, w: usize, h: usize) -> Option<(f32, f32, f64)> {
+    pub(crate) fn bei(&self, p: Vec3, w: usize, h: usize) -> Option<(f32, f32, f64)> {
         let q = p - self.eye;
         let z = q.dot(self.f);
         if z <= self.near {
@@ -718,7 +724,7 @@ struct Wege {
 const FORT: [f32; 2] = [-1.0e9, 0.0];
 
 /// the depth of a picture near (x, y) agrees with a distance along its view
-fn passt(tiefe: &[f32], a: &Auge, x: f32, y: f32, z: f64, w: usize, h: usize, himmel: bool) -> bool {
+pub(crate) fn passt(tiefe: &[f32], a: &Auge, x: f32, y: f32, z: f64, w: usize, h: usize, himmel: bool) -> bool {
     if !(x >= -0.5 && y >= -0.5 && x < w as f32 - 0.5 && y < h as f32 - 0.5) {
         return false;
     }

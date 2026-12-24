@@ -180,6 +180,7 @@ CRATES = [
     ("img_jp2", "JPEG 2000 decoder", "full"),
     ("img_jbig2", "JBIG2 decoder", "full"),
     ("cidmap", "a JFLib library crate", "full"),
+    ("voice", "Voice chat: the speech codec, the jitter buffer, voice activation, a client and a server's relay", "full"),
 ]
 SKIP_FILES = {"rt": {"os.rs", "mem.rs"}}            # rt::os: the OS calls plat is built on
 # codec crates: further items to show, per module ("*" = all public items of the module)

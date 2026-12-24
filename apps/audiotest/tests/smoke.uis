@@ -2,7 +2,7 @@
 # audiotest: the UI headless. Nothing is played here: the system sounds of ui.beep and of the
 # dialog only print "sound: NAME" in a headless run, and `expect sound` checks what was asked
 # for (the script language: docs/GUIDE.md section 12; the sounds: section 33).
-size 720 1000
+size 720 1200
 expect "Abspielen" exists
 expect "Glocke (WAV)" exists
 expect text:"Aus" exists
@@ -31,4 +31,11 @@ click "OK"
 click "Klänge an"
 click "Frage"
 expect sound question
+# the microphone's card: a headless run hears silence, no device is opened
+expect text:"Mikrofon aus" exists
+click "Zuhören"
+wait 100
+expect text:"Hört zu · Mikrofon: silence · Pegel: 0 % · Gerätewechsel: 0" exists
+click "Nicht mehr zuhören"
+expect text:"Mikrofon aus" exists
 shot build/audiotest.png

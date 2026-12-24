@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- PERMISSIONS: `audio.input` is a known key
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

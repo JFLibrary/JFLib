@@ -1,0 +1,5 @@
+#!args --test capture
+#!serial frames are counted against the clock, which fails beside the other scripts
+# audiotest --test capture (src/capture.rs): what a Capture reads from fake inputs (silence, tones at
+# three rates, the chime as a WAV file), pause / start / clear, a full ring, the meter, the states
+# Asking and Denied, no microphone. No device is opened, nothing is played.

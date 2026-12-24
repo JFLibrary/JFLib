@@ -762,6 +762,8 @@ pub struct App2 {
     /// speed in percent and where it is kept
     gefangen: bool,
     ohne_fang: bool,
+    /// (2026-12-23, mitschnitt.rs) the game plays by itself and its pictures are kept
+    regie: Option<crate::mitschnitt::Regie>,
     /// what else turned the view in the last tick (yaw, pitch)
     kam_rest: [f64; 2],
     maus_tempo: i32,
@@ -898,6 +900,7 @@ impl App2 {
             maus: None,
             gefangen: false,
             ohne_fang: false,
+            regie: crate::mitschnitt::Regie::neu(),
             kam_rest: [0.0; 2],
             maus_tempo: 100,
             mausdatei: if scripted { "mem://game2/maus.ini" } else { "config://maus_tiger.ini" },
@@ -1572,54 +1575,7 @@ impl App2 {
         bild.setzen(s, &a, &b, k, self.gang, &self.leute_gang);
         bild.soldat_setzen(s, self.soldat);
         (bild.zeit, bild.wetter) = himmel;
-        bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
-        // (wave 5, the story) a cutscene: who is not in it is not in the picture
-        if s.kapitel.as_ref().is_some_and(|k| !k.held_sichtbar()) {
-            bild.figur = None;
-        }
-        // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
-        // already; not at the bench and on the way there, its camera is its own)
-        let jet = s.modus == Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
-        // (a drone's camera turns with its head, in its own time: drohnenflug.rs)
-        let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant) || jet || s.drohnen.steuert.is_some();
-        if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() && !innen && !s.im_film() {
-            let mut kam = s.kamera;
-            kam.yaw -= self.kam_rest[0] * (1.0 - k);
-            kam.pitch -= self.kam_rest[1] * (1.0 - k);
-            kam.look(self.blick.0, self.blick.1);
-            // ((military wave 2) with the weapon in the hands: its recoil, through the sight its sway)
-            bild.ansicht = Moment::blick(&a, &b, k, kam.yaw, kam.pitch).0;
-        }
-        // (Munster) a shot shakes the picture for a moment, a blow on the armour and an explosion near by too
-        let mut stoss = 0.0f64;
-        if let Some(g) = &s.gefecht {
-            for (p, i) in g.panzer.iter().zip(0..) {
-                if let Some(u) = p.schaden.ende.filter(|u| u.knall && u.seit > 0.6 && u.seit < 1.5) {
-                    let d = (p.lage(&s.sim).pos - bild.ansicht.eye).length();
-                    stoss = stoss.max((1.0 - (u.seit - 0.6) / 0.9) * (14.0 / d.max(6.0)).min(1.6));
-                }
-                if let Some(m) = g.meldung.as_ref().filter(|m| m.auf_mich && i == g.mein && s.modus == Modus::ImPanzer) {
-                    let t = g.uhr.saturating_sub(m.takt) as f64 * DT;
-                    if t < 0.5 {
-                        stoss = stoss.max(1.1 * (1.0 - t / 0.5));
-                    }
-                }
-            }
-        }
-        if stoss > 0.0 {
-            let u = bild.leben.takt * DT;
-            let (a, b) = (physics::math::sin(u * 71.0), physics::math::sin(u * 53.0 + 1.0));
-            let v = bild.ansicht;
-            let k = 0.016 * stoss * stoss / if innen { 2.0 } else { 1.0 };
-            bild.ansicht.forward = (v.forward + v.up * (k * a) + v.right() * (k * b)).normalize_or_zero();
-        }
-        if let Some(p) = bild.leben.gefecht.meiner().copied().filter(|p| s.modus == Modus::ImPanzer && p.schuss.is_some() && p.seit < 0.7) {
-            let (st, _) = physics::math::sincos(p.seit * 55.0);
-            let a = (1.0 - p.seit / 0.7) * (1.0 - p.seit / 0.7) / if innen { p.zoom } else { 1.0 };
-            let v = bild.ansicht;
-            bild.ansicht.forward = (v.forward + v.up * (0.014 * a * st)).normalize_or_zero();
-            bild.ansicht.eye = v.eye - v.forward * (0.22 * a) + v.up * (0.05 * a * st);
-        }
+        zwischenbild(bild, s, (&a, &b, k), &self.leben, self.kam_rest, self.blick);
     }
 
     /// (S36) the pointer is the game's while it plays, so that the view follows the mouse: caught when the game runs in the
@@ -2222,7 +2178,117 @@ pub fn text_w(s: &str, px: i32) -> i32 {
 /// (2026-12-16) how often the display's clock is asked for (us)
 const ANZEIGE_US: u64 = 500_000;
 
+/// the picture between two ticks (a, b, k: 0 the first, 1 the second), after Bild::setzen: the life, the view with what the mouse turned and no
+/// tick has taken yet (`blick`), less what the last tick turned by itself (`rest`), a shot's kick.  (bewegung.rs draws the same offscreen)
+pub(crate) fn zwischenbild(bild: &mut Bild, s: &Spiel, (a, b, k): (&Moment, &Moment, f64), leben: &[LebenBild; 2], rest: [f64; 2], blick: (f64, f64)) {
+    bild.leben = LebenBild::zwischen(&leben[0], &leben[1], k);
+    // (wave 5, the story) a cutscene: who is not in it is not in the picture
+    if s.kapitel.as_ref().is_some_and(|k| !k.held_sichtbar()) {
+        bild.figur = None;
+    }
+    // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
+    // already; not at the bench and on the way there, its camera is its own)
+    let jet = s.modus == Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
+    // (a drone's camera turns with its head, in its own time: drohnenflug.rs)
+    let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant) || jet || s.drohnen.steuert.is_some();
+    if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() && !innen && !s.im_film() {
+        let mut kam = s.kamera;
+        kam.yaw -= rest[0] * (1.0 - k);
+        kam.pitch -= rest[1] * (1.0 - k);
+        kam.look(blick.0, blick.1);
+        // ((military wave 2) with the weapon in the hands: its recoil, through the sight its sway)
+        bild.ansicht = Moment::blick(a, b, k, kam.yaw, kam.pitch).0;
+    }
+    // (Munster) a heavy gun's shot pushes the picture once, a blow on the armour and an explosion near by too.  ((2026-12-23, the user: with
+    // every shot the whole picture wobbles) It swung to and fro for up to a second, at 9 to 11 times a second and by up to forty pixels,
+    // and the eye jumped 22 cm back at once: now one push that rises and dies away, small, the same between two ticks as at them)
+    let vor = DT * (1.0 - k);
+    let mut stoss = 0.0f64;
+    if let Some(g) = &s.gefecht {
+        for (p, i) in g.panzer.iter().zip(0..) {
+            if let Some(u) = p.schaden.ende.filter(|u| u.knall && u.seit > 0.6 && u.seit < 1.5) {
+                let d = (p.lage(&s.sim).pos - bild.ansicht.eye).length();
+                stoss = stoss.max(ruck(u.seit - 0.6 - vor) * (14.0 / d.max(6.0)).min(1.6));
+            }
+            if let Some(m) = g.meldung.as_ref().filter(|m| m.auf_mich && i == g.mein && s.modus == Modus::ImPanzer) {
+                stoss = stoss.max(1.1 * ruck(g.uhr.saturating_sub(m.takt) as f64 * DT - vor));
+            }
+        }
+    }
+    if stoss > 0.0 {
+        let v = bild.ansicht;
+        let k = 0.006 * stoss / if innen { 2.0 } else { 1.0 };
+        bild.ansicht.forward = (v.forward + v.up * k).normalize_or_zero();
+    }
+    // (an automatic cannon's shots follow each other faster than a push dies away: the picture stands still, the barrel shows them)
+    let schwer = |p: &game2_core::panzer::Stand| p.schuss.is_some_and(|x| x.kaliber >= 60.0 && x.flug == game2_core::waffen::Flug::Geschoss);
+    if let Some(p) = bild.leben.gefecht.meiner().copied().filter(|p| s.modus == Modus::ImPanzer && schwer(p)) {
+        let a = ruck(p.seit) / if innen { p.zoom.max(1.0) } else { 1.0 };
+        let v = bild.ansicht;
+        bild.ansicht.forward = (v.forward + v.up * (0.004 * a)).normalize_or_zero();
+        bild.ansicht.eye = v.eye - v.forward * (0.06 * a);
+    }
+}
+
+/// a push `t` seconds after a blow: 0 at the blow, 1 after 0.07 s, a tenth after 0.4 s, never below 0
+pub(crate) fn ruck(t: f64) -> f64 {
+    let x = t.max(0.0) / 0.07;
+    let q = 2.0 * x / (1.0 + x * x);
+    q * q
+}
+
 impl App2 {
+    /// (2026-12-23, mitschnitt.rs) game2 --mitschnitt: the game begun and played by itself
+    fn mitschneiden(&mut self, ui: &mut Ui, dt: f64) {
+        let Some(r) = self.regie.as_mut() else { return };
+        self.ohne_fang = true;
+        if !r.begonnen {
+            if self.zustand == Zustand::Start {
+                r.begonnen = true;
+                self.lade(if crate::flag("--stadt") { Beginn::Neu } else { Beginn::Munster });
+            }
+            return;
+        }
+        if self.zustand != Zustand::Spielen || !self.szene.borrow().bereit() {
+            return;
+        }
+        let vorher = r.uhr;
+        r.uhr += dt;
+        let neu = vorher < 0.0 && r.uhr >= 0.0;
+        if vorher <= -4.0 {
+            if let Some(s) = self.spiel.as_mut() {
+                crate::mitschnitt::hinstellen(s);
+                (self.vorher, self.jetzt) = (Some(Moment::von(s)), Some(Moment::von(s)));
+            }
+        }
+        let Some(p) = r.jetzt() else { return };
+        let mut sz = self.szene.borrow_mut();
+        let Some(m) = sz.mitschnitt.as_mut() else { return };
+        m.phase = (r.uhr >= p.ab).then_some(r.phase);
+        if neu {
+            self.waffe = Some(if p.waffe { 0 } else { 2 });
+        }
+        if r.uhr >= p.dauer && m.fertig(r.phase) {
+            (r.phase, r.uhr, m.phase) = (r.phase + 1, 0.0, None);
+            match r.jetzt() {
+                Some(p) => self.waffe = Some(if p.waffe { 0 } else { 2 }),
+                None => {
+                    m.schreiben();
+                    ui.quit();
+                }
+            }
+            return;
+        }
+        drop(sz);
+        self.tasten.clear();
+        for (an, k) in [(p.vor > 0.0, plat::KC_W), (p.seite > 0.0, plat::KC_D), (p.laufen, plat::KC_SHIFT_LEFT)] {
+            if an {
+                self.tasten.push(k);
+            }
+        }
+        self.blick.0 += p.grad.to_radians() * dt;
+    }
+
     /// (2026-12-16) the seconds from the last picture to this one (0: no picture is due now, or another pass of the same frame): a
     /// picture shows the moment its refresh of the display is seen at, and the game goes from one such moment to the next
     /// (takt.rs).  A script's run has no display: its own clock, a picture a frame, as ever
@@ -2236,11 +2302,19 @@ impl App2 {
                 let (periode, moment) = display();
                 self.uhr.anzeige(periode, moment);
             }
-            for (cpu, gpu) in self.szene.borrow_mut().kosten.drain(..) {
-                self.uhr.gebraucht(cpu, gpu);
+            {
+                let mut sz = self.szene.borrow_mut();
+                let kosten = core::mem::take(&mut sz.kosten);
+                for k in &kosten {
+                    self.uhr.gebraucht_mit(k.cpu, k.gpu, k.spiel, k.takte);
+                    if let Some(m) = sz.mitschnitt.as_mut() {
+                        m.takt(now_us, k, &self.uhr);
+                    }
+                }
             }
             let Some(t) = self.uhr.faellig(now_us) else { return 0.0 };
-            self.szene.borrow_mut().begonnen = plat::time_us();
+            let mut sz = self.szene.borrow_mut();
+            (sz.begonnen, sz.spielzeit) = (plat::time_us(), (0.0, 0));
             t
         };
         let dt = if self.gesehen == 0 { 0.0 } else { (t.saturating_sub(self.gesehen) as f64 * 1e-6).min(0.25) };
@@ -2290,6 +2364,7 @@ impl App for App2 {
             ui.cursor_next(CUR_NONE);
         }
         // ((2026-12-15) the start menu shows no town: nothing of it is loaded before a game begins)
+        self.mitschneiden(ui, if faellig { dt } else { 0.0 });
         let menue = matches!(self.zustand, Zustand::Start | Zustand::Militaer);
         let inp = if menue { UiInput::default() } else { ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone() };
         if self.zustand == Zustand::Start {
@@ -2420,7 +2495,7 @@ impl App for App2 {
                     self.tasten.retain(|c| *c != code && !(shift.contains(&code) && shift.contains(c)));
                 }
             }
-        } else {
+        } else if self.regie.is_none() {
             self.tasten.clear();
         }
         // the mouse: caught, it turns the view (S36); where the platform cannot catch it and at the bench the right button held
@@ -2517,6 +2592,7 @@ impl App for App2 {
         self.feuer |= self.zustand == Zustand::Spielen && (self.pad.feuer || gedrueckt && !self.abzug);
         // ((military wave 2) held only while it was pressed over the game, not the press that closed a menu)
         self.gedrueckt = gedrueckt && (self.gedrueckt || !self.abzug);
+        self.gedrueckt |= self.zustand == Zustand::Spielen && self.regie.as_ref().and_then(|r| r.jetzt()).is_some_and(|p| p.feuer);
         self.abzug = gedrueckt || self.zustand != Zustand::Spielen || karte_offen;
         if self.zustand == Zustand::Spielen && !karte_offen && self.pad.schublade && self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ZuFuss) {
             self.nachladen = true;
@@ -2550,6 +2626,7 @@ impl App for App2 {
             let bereit = self.szene.borrow().bereit();
             if self.zustand == Zustand::Spielen && bereit && !self.zwischen.notizbuch {
                 self.akku += dt;
+                let ab = plat::time_us();
                 let mut n = 0;
                 while self.akku >= DT && n < 8 {
                     let maus = self.blick;
@@ -2575,6 +2652,8 @@ impl App for App2 {
                     self.akku -= DT;
                     n += 1;
                 }
+                // (takt.rs: a picture sooner has fewer of them to play)
+                self.szene.borrow_mut().spielzeit = (plat::time_us().saturating_sub(ab) as f64, n);
                 if n == 8 {
                     self.akku = 0.0;
                 }

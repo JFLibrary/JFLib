@@ -40,6 +40,7 @@ Every crate under `lib/` has a `README.md` with examples and a `CHANGELOG.md` of
 | [GEOM.md](GEOM.md) | `lib/geom` and `apps/modeltool`: models described in JFScript (German) |
 | [TRANSPORT.md](TRANSPORT.md) | `lib/netchan` and WebSocket: message channels for games (German) |
 | [NETCODE.md](NETCODE.md) | `game::net`: server, prediction, snapshots, rooms (German) |
+| [VOICECHAT.md](VOICECHAT.md) | `lib/voice`: voice chat for several people: the codec, the jitter buffer, rooms and channels, the server's relay (German) |
 | [GAME1.md](GAME1.md) | the first game on the engine (German) |
 | [GAME2.md](GAME2.md) | the plan of the second game: a town in 1912, single player, a large world (German) |
 

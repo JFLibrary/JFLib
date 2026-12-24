@@ -1,0 +1,9 @@
+# voicechat: what the program may do (docs/PERMISSIONS.md).  Without this file an app may do
+# everything; with it, everything that is not listed is refused (in the library, plugins,
+# scripts and agent actions too).  The app's own folders (config://, data://, cache://,
+# logs://) and app:// need no line.  The build checks the syntax; the packages follow the file
+# (Flatpak finish-args, MSIX capabilities: docs/PACKAGING.md).
+audio.input                          # the microphone, while somebody talks
+audio.output                         # the others
+net.listen  *:*                      # a room of one's own
+net.connect *:*                      # somebody else's

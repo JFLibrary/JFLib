@@ -791,6 +791,7 @@ fs.user                              # the files the user picks (file dialog, dr
 # secrets                            passwords and tokens in the system's store (plat::secret)
 # autostart                          start at login (plat::autostart_set)
 # audio.output                       play sound (plat::audio, ui.beep; Flatpak: --socket=pulseaudio)
+# audio.input                        listen to the microphone (plat::audio::Capture; Android: RECORD_AUDIO in the manifest)
 # input.global                       global shortcuts: chords pressed in other programs
 # screen.capture                     pictures of the screen (picking one pixel needs nothing)
 # location                           where the device is (plat::sensors; Android: ACCESS_*_LOCATION in the manifest)

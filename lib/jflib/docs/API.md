@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -142,6 +142,8 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
   <br>[lib.rs](#img_jbig2-crate-root)
 - [cidmap](#cidmap) -- a JFLib library crate
   <br>[lib.rs](#cidmap-crate-root)
+- [voice](#voice) -- Voice chat: the speech codec, the jitter buffer, voice activation, a client and a server's relay
+  <br>[lib.rs](#voice-crate-root) · [src/chat.rs](#voicesrcchatrs) · [src/codec.rs](#voicesrccodecrs) · [src/front.rs](#voicesrcfrontrs) · [src/jitter.rs](#voicesrcjitterrs) · [src/mix.rs](#voicesrcmixrs) · [src/relay.rs](#voicesrcrelayrs) · [src/wire.rs](#voicesrcwirers)
 
 ## ui
 
@@ -25605,9 +25607,14 @@ scene and its frame before: another scene, a frame that never went out, another 
   - `clamp: f32` -- how far from the mean of the pixels around it the history may lie, in their standard deviations (0.5 ..= 8): smaller, less
     ghosting and more flicker
   - `sharpness: f32` -- 0 ..= 1: the sharpening after it
-  - `mip_bias: f32` -- the textures' mip levels shifted by this (-3 ..= 0): a pixel sees several places of its square, so finer levels settle
+  - `mip_bias: f32` -- the textures' mip levels shifted by this (-3 ..= 0) while the camera stands: a pixel sees several places of its square, so finer
+    levels settle
+  - `mip_moving: f32` -- (2026-12-23) the same while the camera moves: a pixel's mean holds few frames then (`moving`), finer levels shimmer
   - `filter: f32` -- how fast a sample's weight falls with its distance from the pixel's middle (1 ..= 50: exp(-filter d^2), d in pixels): small,
     a soft picture with the calmest edges; large, each pixel the mean of its own square
+  - `row_still: u32` -- (2026-12-23) after how many frames in a row outside the colours around its pixel the history is drawn in whole, standing still and moving
+    by a pixel a frame and more (1 ..= 7)
+  - `row_moving: u32`
 
 **`impl Temporal`**
 
@@ -25621,6 +25628,8 @@ scene and its frame before: another scene, a frame that never went out, another 
   - `triangles: u64`
   - `vertices: u64`
   - `shift: [f32; 2]` -- this frame's shift in pixels (x right, y down)
+  - `starts: u32` -- (2026-12-23) how many of the scene's pictures so far had no history (the first one, after a cut, after a picture that was drawn elsewhere or
+    never went out): a game that plays on has one
 
 **`impl Scene`**
 
@@ -32658,13 +32667,15 @@ start-up, then checked by the public file, process, shell, plugin and print func
   active() -> bool
   fs_allowed(path, FS_READ | FS_WRITE) / process_allowed(program) / url_allowed(url) /
   plugin_allowed(path) / print_allowed() / secrets_allowed(service) / autostart_allowed() /
-  audio_allowed()                        -> bool
+  audio_allowed() / audio_input_allowed()   -> bool
   input_global_allowed() / screen_capture_allowed() / location_allowed() / sensors_allowed() /
   gamepad_allowed()                      -> bool
                                          a refusal is recorded (denials) and printed once
                                          per target to stderr: "PERMDENY kind target"
   audio_granted() -> bool                sound is allowed now, without asking or recording a
                                          refusal (ui's dialog sounds stay silent without it)
+  audio_input_granted() -> bool          the microphone is allowed now, the same way
+                                         (plat::audio::capture_available)
   gamepad_granted() -> bool              game pads are allowed now, the same way (ui.gamepads
                                          starts watching once an ask line was answered yes)
   net_connect_allowed(addr) / net_listen_allowed(addr) / net_name_allowed(host) -> bool
@@ -32732,6 +32743,8 @@ Manifest: one rule per line, '#' starts a comment, a key may repeat:
   secrets               plat::secret (the system's store for passwords, tokens and keys)
   autostart             plat::autostart_set (start the app at login; reading is free)
   audio.output          plat::audio: streams, play / play_file, the system's sounds (sound)
+  audio.input           plat::audio::Capture (what the microphone hears; the system may ask
+                        the user as well: the browser, Android, macOS, iOS)
   input.global          plat::hotkey_register (global shortcuts: chords pressed while
                         another program has the keyboard)
   screen.capture        plat::screen::capture_start (pictures of the screen; picking one
@@ -32806,11 +32819,11 @@ STORE: &str = "config://permission-decisions.txt"
 - **`struct Denial`**
   one refused access
   - `kind: &'static str` -- "fs.read", "fs.write", "process", "url", "plugins", "print", "secrets", "autostart",
-    "audio.output", "net.connect", "net.listen", "net.mdns", "agent", "input.global",
+    "audio.output", "audio.input", "net.connect", "net.listen", "net.mdns", "agent", "input.global",
     "screen.capture", "location", "sensors" or "gamepad"
   - `target: String` -- the path, program, URL, address, the service of a secret, the agent's action, the
     chord of a shortcut, "query" / "announce" (net.mdns) or "" (print, autostart, audio.output,
-    screen.capture, location, sensors, gamepad)
+    audio.input, screen.capture, location, sensors, gamepad)
   - `plugin: String` -- the plugin the call was made for ("" = the app itself)
 
 - **`enum Answer`**
@@ -32911,6 +32924,12 @@ STORE: &str = "config://permission-decisions.txt"
 - **`fn audio_granted() -> bool`**
   whether sound is allowed now without a question or a recorded refusal: no manifest, a plain
   `audio.output` line or an ask line already answered with yes (ui's dialog sounds)
+
+- **`fn audio_input_allowed() -> bool`**
+  whether plat::audio may listen to a microphone (`audio.input`): Capture::open
+
+- **`fn audio_input_granted() -> bool`**
+  whether the microphone is allowed now, without a question or a recorded refusal (as [`audio_granted`])
 
 - **`fn input_global_allowed() -> bool`**
   whether plat::hotkey_register may register global shortcuts (`input.global`)
@@ -34947,7 +34966,7 @@ Source: [`lib/plat/audio.rs`](../../../lib/plat/audio.rs)
 
 ```text
 audio -- sound output: streams the app fills, short sounds from memory or files, the
-system's own sounds
+system's own sounds; sound input: what the microphone hears
 
   Stream::open(&Config) -> Result<Stream, AudioError>   the app pushes samples into the
                           stream's ring (write / write_i16; never blocks, takes what fits),
@@ -34966,6 +34985,7 @@ system's own sounds
   sound(SOUND_*) -> bool  the system's own sound for an event (dialog_sounds(): whether the
                           platform plays one when a message dialog opens)
   available() -> bool     an output device / sound service exists here
+  Capture::open(&CaptureConfig)   the microphone, read from a ring as it records (audio_capture.rs)
 
 Samples are f32 in -1 ..= 1, interleaved frames (WAVE channel order: 1 mono, 2 left / right,
 6 = 5.1); the device side always runs in f32 at the stream's rate (the system converts the
@@ -35001,7 +35021,7 @@ SystemQuestion, .Default, Notification.Default), Linux the freedesktop sound the
 as .oga / .ogg / .wav, the theme of org.gnome.desktop.sound, only while its event-sounds
 are on), Android the notification sound and ToneGenerator beeps, the browser short generated
 tones (as Linux without a theme).  jfgui_AUDIO_DRYRUN=1 / set_dry_run: sound() only prints
-"sound: NAME".
+"sound: NAME", a Capture opens no microphone.
 
 Permissions: an app with a manifest needs `audio.output` (policy.rs, docs/PERMISSIONS.md) for
 every sound: open / open_fill / play / play_file give AudioError::Denied, sound() false
@@ -35026,12 +35046,13 @@ SOUND_NOTIFY: u32 = 5
 
 - **`enum AudioError`**
   why audio is not possible
-  - `Unavailable` -- no output device or sound service here
+  - `Unavailable` -- no output device, microphone or sound service here
   - `Invalid` -- a rate or channel count out of range
   - `Format` -- not a sound file read here (WAV PCM / float, Ogg Vorbis) or a damaged one
   - `Io` -- the file could not be read
   - `Failed(i32)` -- the system refused (its code: an HRESULT, a PulseAudio error, an AAudio result)
-  - `Denied` -- the app's permissions lack `audio.output`
+  - `Denied` -- the app's permissions lack `audio.output` (a microphone: `audio.input`, or the system's settings
+    refuse it)
 
 - **`enum State`**
   what a stream does
@@ -35156,7 +35177,8 @@ SOUND_NOTIFY: u32 = 5
   play a WAV or Ogg Vorbis file once (see play; without `audio.output` the file is not read)
 
 - **`fn set_dry_run(on: bool)`**
-  true: sound() only prints "sound: NAME" (headless runs; also jfgui_AUDIO_DRYRUN=1)
+  true: sound() only prints "sound: NAME" and a Capture hears silence, no microphone is opened
+  (headless runs; also jfgui_AUDIO_DRYRUN=1)
 
 - **`fn sound_name(kind: u32) -> &'static str`**
   the name of a SOUND_\* kind ("default", "information", "warning", "error", "question",
@@ -35173,6 +35195,119 @@ SOUND_NOTIFY: u32 = 5
 - **`fn available() -> bool`**
   an output device / sound service exists here (a quick probe; false without `audio.output`,
   nothing recorded)
+
+### `plat/audio_capture.rs`
+
+Source: [`lib/plat/audio_capture.rs`](../../../lib/plat/audio_capture.rs)
+
+```text
+audio_capture -- (audio.rs) sound input: a stream the app reads what the microphone hears from
+
+  Capture::open(&CaptureConfig) -> Result<Capture, AudioError>   the system's default microphone,
+                          recording at once (some systems ask the user first: CaptureState::Asking)
+  c.read(&mut [f32]) -> frames     what has been recorded since the last read (never blocks)
+  c.readable(), c.clear() (drops it), c.start() / c.pause() (the device stands still meanwhile)
+  c.state() -> CaptureState, c.level() (a meter), c.latency_ms(), c.captured(), c.overruns(),
+  c.device(), c.device_changes()
+  capture_available() -> bool      a microphone may be here and the app may use it
+
+The model is Stream's with the ends swapped: the platform's audio thread writes into a ring, the
+app reads from it when it likes, interleaved f32 at the rate and the channels it asked for.  The
+ring holds half a second at least; what comes while it is full is lost and counted (overruns), so an app
+that was busy calls clear() rather than hear the past.
+
+The microphone is open only while a Capture records: pause() and drop close or stop the device,
+and the system's own sign for a microphone in use goes out with it.
+
+CaptureConfig::voice asks the system to treat the sound as speech for a call, where it can: it
+takes the echo of the loudspeakers out, quietens noise and evens the level.  What that means is
+the system's affair (see "Platforms"); without it the sound comes as the device gives it.
+
+Platforms: Windows WASAPI shared mode (win_capture.rs), `voice` the communications category and
+the default communications device; Linux a record stream of the PulseAudio server
+(linux_capture.rs), `voice` asks for its echo canceller; the browser getUserMedia
+(web_capture.rs, web/audio.js), `voice` its echo canceller, noise suppression and gain control;
+Android AAudio with the runtime permission RECORD_AUDIO (android_capture.rs), `voice` the preset
+VoiceCommunication; macOS and iOS Core Audio (apple_capture.rs), `voice` Apple's voice-processing
+unit.  No microphone or service: AudioError::Unavailable.
+
+Permissions: an app with a manifest needs `audio.input` (policy.rs, docs/PERMISSIONS.md); open
+gives AudioError::Denied without it ("PERMDENY audio.input").  The system asks the user itself
+where it does that (the browser, Android, macOS, iOS).  Where its no shows:
+  browser       open gives Ok, the no is CaptureState::Denied a moment later, also one remembered from before
+                (and a page without https, which has no microphone)
+  Android       while an activity is there open asks and gives Ok (Asking); the no is CaptureState::Denied, also
+                one Android remembers.  Without an activity (the app is in the background) AudioError::Denied
+  macOS, iOS    not decided yet: Ok (Asking), then CaptureState::Denied; refused before: AudioError::Denied
+  Windows, Linux  AudioError::Denied; Windows, switched off while it records: CaptureState::Denied
+
+Tests never open a microphone: with jfgui_AUDIO_DRYRUN=1 (or set_dry_run) a Capture hears
+silence, and jfgui_AUDIO_INPUT names what it hears instead of the device, dry run or not:
+silence, tone or tone:HZ, a WAV file (a path or app://..., repeated), none (Unavailable), asking,
+denied.
+```
+
+- **`enum CaptureState`**
+  what a capture does
+  - `Starting` -- the device is being opened
+  - `Asking` -- the system asks the user for the microphone; nothing is recorded yet
+  - `Running`
+  - `Paused`
+  - `Denied` -- the user or the system's settings refused the microphone (open a new Capture to try again).  Some systems say
+    so already in open, with AudioError::Denied: an app looks at both (audio_capture.rs, "Permissions")
+  - `Lost` -- no microphone right now (it was unplugged); the capture goes on when one appears
+
+- **`struct CaptureConfig<'a>`**
+  what a capture records
+  - `rate: u32` -- frames per second (8000 ..= 192000); the system or this module converts
+  - `channels: u16` -- interleaved channels (1 ..= 8)
+  - `latency_ms: u32` -- the device's buffer aimed for (10 ..= 200 ms); the app reads that much later at least
+  - `voice: bool` -- speech for a call: the system's echo cancellation and what belongs to it, where it has that
+  - `name: &'a str` -- the stream's name in the system's mixer ("" = the app's name)
+
+**`impl CaptureConfig<'static>`**
+
+- **`const fn new(rate: u32, channels: u16) -> CaptureConfig<'static>`**
+  rate and channels, 20 ms, the sound as the device gives it, the app's name
+
+- **`struct Capture`**
+  a microphone being recorded
+
+**`impl Capture`**
+
+- **`fn open(cfg: &CaptureConfig) -> Result<Capture, AudioError>`**
+  record from the system's default microphone.  Ok does not mean that the user allowed it: where the system asks,
+  the answer comes later, in state() (CaptureState::Asking, Denied)
+- **`fn rate(&self) -> u32`**
+  frames per second
+- **`fn channels(&self) -> u16`**
+- **`fn read(&mut self, out: &mut [f32]) -> usize`**
+  the recorded frames, the oldest first -> whole frames written to out (0: nothing yet)
+- **`fn readable(&self) -> usize`**
+  frames read() has now
+- **`fn clear(&mut self)`**
+  drop what has been recorded and not read
+- **`fn start(&self)`**
+  record again after pause() (from the time of the call on)
+- **`fn pause(&self)`**
+  stop recording: the device stands still; what was recorded can still be read
+- **`fn state(&self) -> CaptureState`**
+- **`fn level(&self) -> f32`**
+  how loud it is: the highest sample of the last moments (0 ..= 1, falling slowly), for a meter
+- **`fn latency_ms(&self) -> f32`**
+  how old the oldest frame read() gives is, about (the ring and the device's own latency; ms)
+- **`fn captured(&self) -> u64`**
+  frames recorded so far
+- **`fn overruns(&self) -> u64`**
+  frames lost because the app did not read for half a second
+- **`fn device(&self) -> String`**
+  the microphone's name ("" not known)
+- **`fn device_changes(&self) -> u32`**
+  how often the capture followed a new default microphone
+
+- **`fn capture_available() -> bool`**
+  a microphone may be here and the app may use it (a quick probe: nothing is opened, the user is not
+  asked, nothing is recorded as refused); false without `audio.input`
 
 ### `plat/screen.rs`
 
@@ -88524,6 +88659,10 @@ link -- the netcode on real sockets: netchan's Server and Client under NetServer
                                 both, flush() sends what the game queued, leave() ends it cleanly (LEAVE,
                                 then netchan's DISCONNECT: the server removes the figure at once)
 
+An app with messages of its own on the same connections (lib/voice's, a lobby's) calls serve_with and pump_with:
+its closure sees netchan's events first and keeps its messages; NetLink::send and send_reliable send them.  Byte 0
+tells them apart: the netcode's are 1 ..= 8 and 0x81 ..= 0x88 (bit 7 is proto::EXT), any other is the app's.
+
 A server's loop: serve(..) then server.wait(ms to the next tick) (never plat::sleep_ms(1) on Windows:
 docs/TRANSPORT.md).  A client's frame: link.pump(map, now), n = link.game.advance(now), n times
 link.game.step(map, input), link.flush().
@@ -88531,6 +88670,11 @@ link.game.step(map, input), link.flush().
 
 - **`fn serve<S: super::server::RoomSim>(server: &mut netchan::Server, game: &mut super::server::NetServer<S>, now_ns: u64) -> u32`**
   one round of a server's loop (see the module header) -> the ticks run
+
+- **`fn serve_with<S: super::server::RoomSim>( server: &mut netchan::Server, game: &mut super::server::NetServer<S>, now_ns: u64, mut own: impl FnMut(&netchan::ServerEvent) -> bool, ) -> u32`**
+  serve for an app that has messages of its own on these connections: `own` sees every event first, and a message
+  (Message, Reliable) it returns true for is the app's, the game does not get it.  The app sends its own with
+  netchan's Server::send and send_reliable
 
 - **`struct NetLink<M: Movement>`**
   a client's channels (see the module header)
@@ -88543,8 +88687,16 @@ link.game.step(map, input), link.flush().
   connect to `ep`; `path` is the server's WebSocket path (for a fetch of a UDP client)
 - **`fn pump(&mut self, map: &physics::World, now_ns: u64)`**
   read the channels, feed the game, open the fetch when asked
+- **`fn pump_with(&mut self, map: &physics::World, now_ns: u64, mut own: impl FnMut(&netchan::ClientEvent) -> bool)`**
+  pump for an app that has messages of its own on the main channel: `own` sees its every event first, and a
+  message (Message, Reliable) it returns true for is the app's, the game does not get it
 - **`fn flush(&mut self)`**
   send what the game queued
+- **`fn send(&mut self, payload: &[u8]) -> Result<u16, netchan::Error>`**
+  send a message of the app's own over the main channel (netchan's Client::send); byte 0 must not be one of the
+  netcode's (see the module header)
+- **`fn send_reliable(&mut self, payload: &[u8]) -> Result<(), netchan::Error>`**
+  the same over the channel's reliable one (netchan's Client::send_reliable), which the netcode does not use
 - **`fn leave(&mut self)`**
   leave the room: LEAVE (the server removes the figure at once), then netchan's DISCONNECT (over UDP three
   times) and the end of a fetch's WebSocket.  Dropping a NetLink only does the last two
@@ -88690,6 +88842,11 @@ rest a bit stream of bits.rs)
 The event part (event.rs): bit 7 of byte 0 (EXT) says that an INPUT or SNAPSHOT carries an acknowledgement of
 the other side's events and / or a run of its own events: after a SNAPSHOT's header (before the entities, so the
 budget counts it), after an INPUT's inputs.  Without events the bytes are those of version 1.
+
+Byte 0 is the netcode's for 1 ..= 8 and, with EXT, 0x81 ..= 0x88; every other value (0, 9 ..= 0x80, 0x89 ..= 0xFF)
+is nobody's here and stays free for what else an app sends over the same connection (link.rs: serve_with,
+pump_with): lib/voice's messages begin with `V`.  An app that claimed 0x84 or 0x85 would take INPUT or SNAPSHOT
+messages with an event part from the netcode.
 
 Every reader returns None for anything malformed or too large (bytes from the network never panic).
 ```
@@ -96203,3 +96360,505 @@ their CID is the two-byte code, with no collection.
 
 - **`fn to_unicode(c: Collection) -> ToUnicode`**
   a collection's CID -> Unicode table (empty if the data is damaged, which the tests rule out)
+
+## voice
+
+*Voice chat: the speech codec, the jitter buffer, voice activation, a client and a server's relay* -- crate root [`lib/voice/src/lib.rs`](../../../lib/voice/src/lib.rs)
+
+```text
+voice -- voice chat for several people (docs/VOICECHAT.md)
+
+  Chat      a client: its microphone's samples in, messages out; messages in, stereo samples out;
+            push to talk, voice activation or an open microphone, channels, mute, volume and place
+            of each speaker, who speaks
+  Relay     the server: takes the clients' messages and passes them on to those who may hear them
+            (the trait Hearing is the app's say), within limits, without decoding or keeping them
+  codec     speech in packets of a constant size: 16 kHz, 20 ms, 8 ..= 32 kbit/s; covers lost ones
+  front     level control and "is somebody speaking?" for a microphone
+  jitter    packets that arrive when they like, played every 20 ms
+  mix       voices into stereo
+
+No I/O and no clock, like lib/netchan's cores and game::net: samples and messages go in and out
+of plain functions, the time comes with them.  The microphone and the loudspeakers are
+plat::audio's (Capture and Stream, both at RATE), the connection any that carries messages;
+netchan's carries them beside the app's own and beside game::net's (game::net::link::serve_with,
+NetLink::pump_with).  apps/voicechat shows all of it together.
+```
+
+### `voice` crate root
+
+```rust
+/// samples a second of everything here: the microphone's (mono) and the loudspeakers' (stereo)
+RATE: u32 = 16_000
+/// samples of a frame: 20 ms
+FRAME: usize = 320
+/// a frame in milliseconds
+FRAME_MS: u32 = 20
+```
+
+- **`struct Message`**
+  a message to send over the app's connection
+  - `conn: u32` -- Relay: the connection it goes to (as given to Relay::join); Chat: 0, the server
+  - `reliable: bool` -- over the reliable channel (netchan's send_reliable), otherwise send: speech that is late is worth nothing
+  - `data: Vec<u8>`
+
+### `voice/src/chat.rs`
+
+Source: [`lib/voice/src/chat.rs`](../../../lib/voice/src/chat.rs)
+
+```text
+chat -- a client's side of the voice chat: from its microphone to messages, from messages to the loudspeakers.
+Without I/O: the app hands in samples and messages and takes both out again
+
+  Chat::new(ChatConfig)
+  connect(encrypted), disconnect()       the connection to the server stands / is gone
+  message(&data, now_ns) -> bool         a message of the server (false: the app's own)
+  take_out() -> Option<Message>          what to send (until None)
+  record(&samples)                       the microphone: 16 kHz mono, any number of samples
+  play(&mut samples)                     the loudspeakers: 16 kHz stereo, any number of frames
+  talk(on), set_mode(Talk), set_channel(u8), mute_self(on), wants_microphone(), talking(), heard()
+  listen(channels)                       the channels heard, a bit each
+  set_volume(peer, v), mute(peer, on), place(peer, left, right), set_filter(peer, f)
+  poll(now_ns) -> Option<Event>          who speaks, how the server sees this client; speakers()
+
+Talk says when the microphone's sound goes out: while a key is held (Push), while somebody speaks (Voice), always
+(Open).  wants_microphone() is false while nothing would: the app closes its capture then, so the microphone is
+open only when it has to be.  What record() gets all the same while nothing may go out (muted, the key up, no room)
+moves the meter (heard) and nothing else: not a sample of it is sent later, not even as the beginning of a word.
+
+place() is the voice's place in stereo: the gains of game::audio::gains for a speaker in the game's world, or any
+other; 1, 1 (everybody in the middle) until the app says more.  set_filter() lets the app change a speaker's sound
+before it is mixed (a wall between, a telephone).
+
+What it holds for others is bounded: 32 voices, 64 packets each, 64 messages to send, 256 events.
+```
+
+- **`enum Talk`**
+  when the microphone's sound goes out
+  - `Push` -- while the app holds talk(true): push to talk
+  - `Voice` -- while somebody speaks (front.rs decides)
+  - `Open` -- always
+
+- **`struct ChatConfig`**
+  the settings of a Chat
+  - `talk: Talk`
+  - `speech_bytes: usize` -- bytes a packet of 20 ms (codec::MIN_BYTES ..= MAX_BYTES; 60 are 24 kbit/s)
+  - `front: FrontConfig` -- the microphone's level and what counts as speech
+  - `min_delay: usize` -- packets a voice waits before it plays, at least and at most: the delay adapts to the network between them
+  - `max_delay: usize`
+  - `allow_plain: bool` -- speak over a connection that is not encrypted (a local network, a test); the server has to allow it too
+
+**`impl ChatConfig`**
+
+- **`const DEFAULT: ChatConfig = ChatConfig { talk: Talk::Push, speech_bytes: 60, front: F ...`**
+  push to talk, 24 kbit/s, 40 to 300 ms, encrypted connections only
+
+- **`enum Event`**
+  what Chat::poll reports
+  - `Speaking { peer: u16, channel: u8, on: bool }` -- somebody begins or ends to speak
+  - `Status(Status)` -- how this client stands with the server's voice chat
+
+- **`struct Speaker`**
+  a voice that was heard lately
+  - `peer: u16`
+  - `channel: u8`
+  - `speaking: bool`
+  - `level: f32` -- the loudest sample of the last moments (0 ..= 1, falling), before any volume
+  - `server_volume: f32` -- how loud the server lets it through (0 ..= 1)
+  - `delay_ms: u32` -- what it waits for the network (ms), and the packets that had to be covered so far
+  - `lost: u64`
+
+- **`type Filter = Box<dyn FnMut(&mut [f32; FRAME], u8) + Send>`**
+  changes a speaker's 20 ms before they are mixed (and the channel they came through)
+
+- **`struct Chat`**
+  a client's voice chat (see the module header)
+
+**`impl Chat`**
+
+- **`fn new(cfg: ChatConfig) -> Chat`**
+- **`fn connect(&mut self, encrypted: bool)`**
+  the app is connected to its server; `encrypted`: the connection is sealed (netchan's UDP is, a WebSocket
+  only as wss://).  Nothing goes out before the server says that it has a voice chat (Event::Status)
+- **`fn disconnect(&mut self)`**
+  the connection is gone: every voice ends, and nothing the microphone heard so far goes over the next one
+- **`fn status(&self) -> Option<Status>`**
+  how the server sees this client (None: it said nothing, it may have no voice chat)
+- **`fn message(&mut self, data: &[u8], now_ns: u64) -> bool`**
+  a message from the server -> false: not one of the voice chat's, the app's own
+- **`fn take_out(&mut self) -> Option<Message>`**
+  the next message to send to the server; until None
+- **`fn talk(&mut self, on: bool)`**
+  push to talk: the key went down or up
+- **`fn set_mode(&mut self, talk: Talk)`**
+- **`fn mode(&self) -> Talk`**
+- **`fn set_channel(&mut self, channel: u8)`**
+  the channel spoken into (0 ..= 63)
+- **`fn mute_self(&mut self, on: bool)`**
+  say nothing, whatever the mode
+- **`fn front(&mut self) -> &mut FrontConfig`**
+  the microphone's level control and what counts as speech (may be changed at any time)
+- **`fn wants_microphone(&self) -> bool`**
+  whether what the microphone hears now may go out (with Talk::Voice: if it is speech): the app opens or starts its
+  capture when this becomes true and pauses or drops it when it becomes false
+- **`fn talking(&self) -> Option<u8>`**
+  the channel this client's speech goes into right now
+- **`fn heard(&self) -> Option<Heard>`**
+  what the last 20 ms of the microphone were like (a meter; None: nothing recorded yet)
+- **`fn record(&mut self, samples: &[f32])`**
+  the microphone's samples, as they come: 16 kHz, mono
+- **`fn listen(&mut self, channels: u64)`**
+  the channels heard: a bit each (u64::MAX, all of them, until the app says otherwise).  What waits of a channel
+  that is no longer heard falls silent with the next 20 ms, as with mute
+- **`fn set_volume(&mut self, peer: u16, volume: f32)`**
+  how loud this user wants the peer (0 ..= 4, 1 is as it came)
+- **`fn volume(&self, peer: u16) -> f32`**
+- **`fn mute(&mut self, peer: u16, on: bool)`**
+  do not hear the peer (the server is told and sends nothing of it; of more than 255 muted peers it is told the
+  first 255, the others it still sends, and they count among the voices it sends at most)
+- **`fn muted(&self, peer: u16) -> bool`**
+- **`fn place(&mut self, peer: u16, left: f32, right: f32)`**
+  the peer's place in stereo: the gains left and right (game::audio::gains; they glide from one to the next)
+- **`fn set_filter(&mut self, peer: u16, filter: Option<Filter>)`**
+  what is done to the peer's sound before it is mixed (None: nothing)
+- **`fn forget(&mut self, peer: u16)`**
+  forget what was said about a peer: it left (a mute too: the server is told, a newcomer with its number is heard)
+- **`fn speakers(&self) -> impl Iterator<Item = Speaker> + '_`**
+  the voices heard lately, in the order they were first heard
+- **`fn poll(&mut self, now_ns: u64) -> Option<Event>`**
+  what happened since the last call; until None
+- **`fn play(&mut self, out: &mut [f32])`**
+  the loudspeakers' next samples: 16 kHz, left and right in turns.  The voices move on by what is taken here, so
+  an app without a loudspeaker calls it too (or hears no more of them than who speaks)
+
+### `voice/src/codec.rs`
+
+Source: [`lib/voice/src/codec.rs`](../../../lib/voice/src/codec.rs)
+
+```text
+codec -- speech at 16 kHz in frames of 20 ms, every packet of the same size: 20 ..= 80 bytes, which is
+8 ..= 32 kbit/s.  The bit stream is documented in docs/VOICECHAT.md; its first bit is its version.
+
+  Codec::new()                  the tables both directions work with (shared: an Arc)
+  codec.encoder(bytes) -> Encoder      encode(&[f32; FRAME]) -> Packet, reset()
+  codec.decoder() -> Decoder           decode(&packet, &mut [f32; FRAME]) -> bool, conceal(&mut ..), end(&mut ..), reset()
+
+How a frame becomes a packet:
+
+  1. the lapped cosine transform (transform.rs): 300 coefficients of 25 Hz count, up to 7.5 kHz
+  2. a prediction along the frequency when the frame holds an onset: the quantiser's noise then follows
+     the loudness within the frame instead of spreading over it
+  3. the level of 22 bands in steps of 3 dB
+  4. step sizes that follow half of these levels (noise hides under the loud bands), and one gain, searched so
+     that the frame fills its packet exactly
+  5. arithmetic coding (entropy.rs) with distributions picked by the band's level and the two coefficients
+     before, so the packet carries no tables
+  6. at the decoder, noise of the missing level where coefficients became zero
+
+A packet stands alone, nothing refers to an earlier one: a lost packet costs its own 20 ms, and a listener who
+joins in the middle of a word hears from the next packet on.  The size is constant on purpose: the sizes of
+sealed packets of a varying rate tell an eavesdropper something about what is said.
+
+A lost packet is covered: the last pitch period goes on, what has no pitch goes on as noise of the same colour,
+and both fade out within 110 ms.  The decoder never trusts a packet: any bytes give 320 finite samples within
+-1.5 ..= 1.5, in bounded time.
+```
+
+```rust
+/// the smallest packet: 8 kbit/s
+MIN_BYTES: usize = 20
+/// the largest packet: 32 kbit/s
+MAX_BYTES: usize = 80
+/// the decoded sound comes this many samples after the one encoded
+DELAY: usize = FRAME
+```
+
+- **`struct Codec(Arc<Tables>)`**
+  the tables of the codec; cloning shares them
+
+**`impl Codec`**
+
+- **`fn new() -> Codec`**
+  compute the tables (once for an app: a fraction of a millisecond)
+- **`fn encoder(&self, bytes: usize) -> Encoder`**
+  an encoder with this many bytes a packet (MIN_BYTES ..= MAX_BYTES; 60 are 24 kbit/s)
+- **`fn decoder(&self) -> Decoder`**
+- **`fn fingerprint(&self) -> u32`**
+  a checksum of the distributions and of the table that picks one: every build has to have the same
+  (docs/VOICECHAT.md names it)
+
+- **`struct Encoder`**
+  frames to packets
+
+**`impl Encoder`**
+
+- **`fn bytes(&self) -> usize`**
+  bytes a packet
+- **`fn reset(&mut self)`**
+  forget the sound so far (somebody begins to speak)
+- **`fn encode(&mut self, pcm: &[f32; FRAME]) -> Vec<u8>`**
+  the next 20 ms (full scale is 1.0) as a packet of bytes() bytes
+
+- **`struct Decoder`**
+  packets to frames
+
+**`impl Decoder`**
+
+- **`fn reset(&mut self)`**
+  forget the sound so far
+- **`fn decode(&mut self, packet: &[u8], out: &mut [f32; FRAME]) -> bool`**
+  20 ms of sound from a packet -> false: no packet of this codec, out holds cover for it instead
+- **`fn conceal(&mut self, out: &mut [f32; FRAME])`**
+  20 ms of sound where a packet is missing
+- **`fn end(&mut self, out: &mut [f32; FRAME])`**
+  the last 20 ms after a speaker stopped: what the last packet left over, fading out; then as after reset()
+
+### `voice/src/front.rs`
+
+Source: [`lib/voice/src/front.rs`](../../../lib/voice/src/front.rs)
+
+```text
+front -- what happens between the microphone and the encoder: rumble out, an even level, is somebody speaking?
+
+  Front::new(FrontConfig)
+  front.run(&mut [f32; FRAME]) -> Heard { speech, input_db, output_db, gain_db }
+
+The background is learnt by itself (the quietest of the last moments), speech is what stands out of it by
+threshold_db and has its energy where speech has it, and stays on for 240 ms after the last sound, so that the
+end of a word is not cut off.  The level control listens to speech only, so it does not pull up the
+background in a pause.  No echo canceller and no noise suppression: the system has those
+(plat::audio::CaptureConfig::voice).
+```
+
+- **`struct FrontConfig`**
+  how the microphone's sound is treated
+  - `gain_db: f32` -- a fixed gain first (dB)
+  - `auto_gain: bool` -- bring speech to target_db by itself
+  - `target_db: f32` -- the level speech is brought to (dB below full scale, rms)
+  - `max_gain_db: f32` -- auto_gain raises and lowers by this much at most (dB)
+  - `threshold_db: f32` -- speech is this much louder than the background (dB)
+
+**`impl FrontConfig`**
+
+- **`const DEFAULT: FrontConfig = FrontConfig { gain_db: 0.0, auto_gain: true, target_db: - ...`**
+
+- **`struct Heard`**
+  what Front::run found in a frame (levels: dB below full scale, rms; -100 is silence)
+  - `speech: bool`
+  - `input_db: f32` -- before the level control
+  - `output_db: f32` -- after it
+  - `gain_db: f32`
+
+- **`struct Front`**
+  the microphone's side of a speaker
+  - `config: FrontConfig` -- may be changed at any time
+
+**`impl Front`**
+
+- **`fn new(config: FrontConfig) -> Front`**
+- **`fn run(&mut self, x: &mut [f32; FRAME]) -> Heard`**
+  treat 20 ms in place
+
+### `voice/src/jitter.rs`
+
+Source: [`lib/voice/src/jitter.rs`](../../../lib/voice/src/jitter.rs)
+
+```text
+jitter -- packets that arrive early, late, twice, out of order or not at all, played one every 20 ms
+
+  Jitter::new(min, max)                 the delay stays within min ..= max packets
+  j.push(Packet { seq, first, last, data }, now_ns)      as they arrive
+  j.pull() -> Slot                      once every 20 ms of played sound: Packet(bytes), Lost (cover it) or Idle
+  j.delay(), j.queued(), j.talking(), j.stats
+
+Speech comes in spurts (first and last mark their ends); seq counts packets, not time, so it does not jump over
+a pause.  A spurt starts to play once as many packets wait as the network needs: the lateness that 95 of the last
+100 packets kept to, plus one.  A spurt that runs dry is covered for up to six packets and then over; a
+packet that comes after its turn is counted and dropped, also when its spurt is over by then.  What waits longer
+than it needs to is cut short again.
+
+Bytes from strangers: seq may jump, first and last may lie.  At most 64 packets wait, nothing else grows.
+```
+
+- **`struct Packet`**
+  a packet of a speaker
+  - `seq: u16` -- the speaker counts his packets (wraps around)
+  - `first: bool` -- he begins to speak
+  - `last: bool` -- he stops
+  - `data: Vec<u8>`
+
+- **`enum Slot`**
+  what to play next
+  - `Packet(Vec<u8>)`
+  - `Lost` -- missing or late: cover it
+  - `Idle` -- nobody speaks (or the spurt still waits for its first packets)
+
+- **`struct JitterStats`**
+  counted since the beginning
+  - `received: u64`
+  - `played: u64`
+  - `lost: u64` -- covered (missing, or not there in time)
+  - `late: u64` -- came after their turn
+  - `duplicates: u64`
+  - `skipped: u64` -- dropped to catch up
+
+- **`struct Jitter`**
+  - `stats: JitterStats`
+
+**`impl Jitter`**
+
+- **`fn new(min: usize, max: usize) -> Jitter`**
+  a delay of min ..= max packets of 20 ms (at least 1)
+- **`fn delay(&self) -> usize`**
+  the packets a spurt waits for before it plays
+- **`fn queued(&self) -> usize`**
+  packets waiting
+- **`fn talking(&self) -> bool`**
+  a spurt is being played
+- **`fn push(&mut self, p: Packet, now_ns: u64)`**
+  a packet arrived at now_ns (any clock that runs on)
+- **`fn pull(&mut self) -> Slot`**
+  20 ms are due
+
+### `voice/src/mix.rs`
+
+Source: [`lib/voice/src/mix.rs`](../../../lib/voice/src/mix.rs)
+
+```text
+mix -- voices summed into stereo: gains that move without a click, peaks bent instead of cut
+```
+
+- **`struct Ramp`**
+  a voice's place in the mix: its gains left and right, moved from the last block's to this one's
+
+**`impl Ramp`**
+
+- **`fn add(&mut self, mono: &[f32], left: f32, right: f32, out: &mut [f32])`**
+  add a mono voice to left / right pairs, as many as both hold (the first block starts with its gains, no ramp)
+
+- **`fn finish(out: &mut [f32])`**
+  the finished sum: -1 ..= 1 whatever was added, untouched up to 0.7
+
+### `voice/src/relay.rs`
+
+Source: [`lib/voice/src/relay.rs`](../../../lib/voice/src/relay.rs)
+
+```text
+relay -- the server's side of the voice chat: who hears whom, and no more.  Without I/O: the app hands in what
+its clients sent and sends what comes out
+
+  Relay::new(RelayConfig)
+  relay.join(conn, peer, room, encrypted)    a client takes part, or changes the room; leave(conn), mute(conn, on)
+  relay.message(conn, &data, now_ns, &mut hearing) -> bool      a client's message (false: not one of the voice chat's)
+  relay.take_out() -> Option<Message>        what to send, after a round of messages: until None
+  relay.speaking(conn, now_ns), relay.stats
+
+  Hearing      who hears whom and how loud: the app's rules.  Everyone is the rule without any
+
+The relay never decodes speech, never stores it and never writes it down: a packet goes out in the round it came
+in.  It trusts no client: who speaks is the connection's peer, not a number in the message; a speaker has an
+allowance (50 packets a second, 15 at once after a stall) and a largest packet; a listener gets the loudest
+`voices` at a time, whatever the others send and in whatever order it arrives: which ones they are is settled when
+the round is over.  All voices for one listener in a round share one message.
+
+Every join has a number, and every message names the one it belongs to (wire.rs): speech said for the room before,
+or still on its way from it, reaches nobody after a move on the same connection.
+```
+
+- **`struct RelayConfig`**
+  the limits of a Relay
+  - `voices: usize` -- voices a listener gets at a time: the loudest, among equals who spoke first
+  - `speech_bytes: usize` -- the largest packet of speech passed on (codec::MIN_BYTES ..= MAX_BYTES; 60 are 24 kbit/s)
+  - `message_bytes: usize` -- the largest message to a client (netchan's payload over UDP is 1200); at least one voice of speech_bytes fits
+    (Relay::new raises a smaller one)
+  - `allow_plain: bool` -- let speech over connections that are not encrypted (a local network, a test): to and from a client that allows
+    it too (ChatConfig::allow_plain)
+
+**`impl RelayConfig`**
+
+- **`const DEFAULT: RelayConfig = RelayConfig { voices: 8, speech_bytes: MAX_BYTES, message ...`**
+  8 voices, any packet, messages of 1100 bytes, encrypted connections only
+
+- **`trait Hearing`**
+  who hears whom: the app's rules.  Asked for every packet; room and peers are the numbers given to Relay::join (a
+  peer's number says who it is only together with its room)
+  - `fn may_speak(&mut self, room: u64, speaker: u16, channel: u8) -> bool`
+    may `speaker` of `room` talk into `channel`?
+  - `fn volume(&mut self, room: u64, speaker: u16, listener: u16, channel: u8) -> f32`
+    how loud `listener` hears `speaker` in `channel`: 0 (not at all, nothing is sent) ..= 1.  Both are in `room`,
+    and the listener wants to hear the channel and the speaker
+
+- **`struct Everyone`**
+  everybody in a room hears everybody
+
+- **`struct RelayStats`**
+  counted since the beginning
+  - `received: u64` -- packets of speech that came in
+  - `refused: u64` -- those dropped: over the allowance, too large, malformed, from somebody who may not speak, said for the room before
+  - `sent: u64` -- packets that went out (one for each listener), and their bytes with what the relay adds
+  - `sent_bytes: u64`
+
+- **`struct Relay`**
+  the voice chat of a server (see the module header): one for as long as the server runs.  A second one would number
+  its joins from 1 again, and a client that knew the first could take its new room for the old one
+  - `stats: RelayStats`
+
+**`impl Relay`**
+
+- **`fn new(mut cfg: RelayConfig) -> Relay`**
+- **`fn join(&mut self, conn: u32, peer: u16, room: u64, encrypted: bool)`**
+  the client of connection `conn` takes part as `peer` in `room`: it hears the others of the room and they hear
+  it.  `peer` is the number the others see (a room has each only once); `encrypted`: the connection is sealed
+  (netchan's UDP is, a WebSocket only as wss://).  Called again: another room or peer, or nothing new
+- **`fn leave(&mut self, conn: u32)`**
+  the client is gone, or takes no part any more: it is told, so that it closes its microphone (a message to a
+  connection that is gone goes nowhere)
+- **`fn mute(&mut self, conn: u32, on: bool)`**
+  nobody hears the client until it is unmuted (it is told)
+- **`fn speaking(&self, conn: u32, now_ns: u64) -> bool`**
+  whether a packet of the client's speech was passed on lately
+- **`fn message(&mut self, conn: u32, data: &[u8], now_ns: u64, hearing: &mut dyn Hearing) -> bool`**
+  a message of a client -> false: not one of the voice chat's, the app's own
+- **`fn take_out(&mut self) -> Option<Message>`**
+  the next message to send.  Call it until None once the messages of a round are in: each listener's voices of
+  the round are one message
+
+### `voice/src/wire.rs`
+
+Source: [`lib/voice/src/wire.rs`](../../../lib/voice/src/wire.rs)
+
+```text
+wire -- the messages between a Chat and a Relay (docs/VOICECHAT.md "Das Format auf der Leitung")
+
+  byte 0  TAG, so that they share a connection with an app's own messages; byte 1  the kind; numbers little-endian
+  byte 2  the membership (2; STATE has it after the status): the relay counts every join, STATE tells the client
+          its number, and every message names the one it belongs to.  What was said, heard or allowed in the room
+          before and arrives after the move is dropped on both sides
+
+  to the server     SAY      a Head without peer and volume (channel 1, seq 2), the codec's packet
+                    HEAR     the channels listened to (8, a bit each), the peers not heard (2 each)
+                    PLAIN    nothing more: speech may go over this connection, which is not encrypted
+                             (ChatConfig::allow_plain; without it the relay sends it no voice)
+  to the client     VOICES   for each voice: the packet's length (1), peer (2), volume (1), channel (1), seq (2),
+                             the codec's packet
+                    STATE    the status (1), the membership (2; another one: another room or peer, the voices so
+                             far are gone).  With Left the membership ends: nothing more is said or heard
+
+The channel's byte holds the channel (bits 0 ..= 5) and where the packet stands in its spurt (bit 6 the first, bit
+7 the last).  Every reader gives None for what is malformed: bytes from the network never panic.
+```
+
+```rust
+/// byte 0 of every voice message: `V`.  game::net's messages begin with 1 ..= 8 (and bit 7)
+TAG: u8 = b'V'
+/// channels of a room: 0 ..= 63
+CHANNELS: u8 = 64
+```
+
+- **`enum Status`**
+  how a client stands with the server's voice chat
+  - `Open` -- speak and hear
+  - `Muted` -- the server muted this client: it hears, its speech is dropped
+  - `Unencrypted` -- the connection is not encrypted: no voice either way, unless both sides allow it (RelayConfig::allow_plain
+    and ChatConfig::allow_plain: the relay sends a client speech over it only after that client said it may)
+  - `Left` -- the server took this client out (Relay::leave): it neither speaks nor hears until it is let in again

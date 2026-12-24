@@ -125,6 +125,14 @@ def local_network(name):
     return (ROOT / "apps" / name).is_dir() if keys is None else "net.mdns" in keys
 
 
+def microphone(name):
+    """the app may record: its PERMISSIONS name `audio.input` (or ask for it), or it has none (then it may do
+    everything, plat::audio::Capture too: without the text the system ends the app when it asks)"""
+    keys = permission_keys(name)
+    return (ROOT / "apps" / name).is_dir() if keys is None else "audio.input" in keys
+
+
+MICROPHONE_TEXT = "Die App hört das Mikrofon, solange in ihr gesprochen oder aufgenommen wird."
 LOCAL_NETWORK_TEXT = "Die App findet Geräte und Dienste im lokalen Netz und bietet ihre eigenen dort an."
 
 
@@ -180,6 +188,8 @@ def bundle(exe, sim=False):
     }
     if ios_location(exe.name):          # without the text iOS never asks (plat::sensors::location_watch)
         plist["NSLocationWhenInUseUsageDescription"] = "Die App zeigt den Standort, solange er in ihr eingeschaltet ist."
+    if microphone(exe.name):            # without the text iOS ends an app that asks (plat::audio::Capture)
+        plist["NSMicrophoneUsageDescription"] = MICROPHONE_TEXT
     if local_network(exe.name):         # the text of iOS's local network question (net.mdns)
         plist["NSLocalNetworkUsageDescription"] = LOCAL_NETWORK_TEXT
     (app / "Info.plist").write_bytes(plistlib.dumps(plist, fmt=plistlib.FMT_XML))
@@ -214,12 +224,16 @@ def mac_icns(app):
 
 def mac_entitlements(perms):
     """the App Sandbox's entitlements of a PERMISSIONS manifest -- only with `sandbox` (the opt-in of
-    the OS sandbox, docs/PERMISSIONS.md); None: no sandbox.  Inside the sandbox the app's own folders
+    the OS sandbox, docs/PERMISSIONS.md); None: no sandbox.  audio.input needs its entitlement under the
+    hardened runtime as well, so also without `sandbox` and without PERMISSIONS (the app may record then; no sandbox).  Inside the sandbox the app's own folders
     ($CONFIG, $APPDATA, $APPCACHE, $TEMP) are its container; other fs rules become the folders macOS
     names (Downloads, Pictures, Music, Movies) or temporary exceptions (home-relative, absolute)"""
-    if perms is None or not any(k == "sandbox" for k, _ in perms):
-        return None
-    e = {"com.apple.security.app-sandbox": True}
+    if perms is None:
+        return {"com.apple.security.device.audio-input": True}
+    mic = {"com.apple.security.device.audio-input": True} if any(k == "audio.input" for k, _ in perms) else {}
+    if not any(k == "sandbox" for k, _ in perms):
+        return mic or None
+    e = {"com.apple.security.app-sandbox": True, **mic}
     folders = {"$DOWNLOADS": "files.downloads", "$PICTURES": "assets.pictures", "$MUSIC": "assets.music",
                "$VIDEOS": "assets.movies"}
     own = ("$CONFIG", "$APPDATA", "$APPCACHE", "$APPLOG", "$TEMP", "$EXE")
@@ -322,6 +336,8 @@ def mac_bundle(exe, app=None, notices=None):
     shutil.copy2(exe, contents / "MacOS" / name)
     (contents / "MacOS" / name).chmod(0o755)    # whatever copy it came from: macOS starts no program without it
     plist = mac_plist(name, app)
+    if microphone(app):                    # the system's question for the microphone (plat::audio::Capture)
+        plist["NSMicrophoneUsageDescription"] = MICROPHONE_TEXT
     if local_network(app):                 # macOS 15's local network question (net.mdns)
         plist["NSLocalNetworkUsageDescription"] = LOCAL_NETWORK_TEXT
     icns = mac_icns(app)

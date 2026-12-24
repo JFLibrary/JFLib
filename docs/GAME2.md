@@ -4607,8 +4607,9 @@ Farbe der Rinde), auf Panzerung ein paar Funken wie bei den Maschinengewehren de
 - **Streuung** (halber Kegel): die der Waffe (`STREUUNG`, 0,15 bis 1 mrad) und die des Schützen: von der Hüfte 22 mrad, durch das Visier 0,8, beim
   Laufen bis 12 mehr, jeder Schuss einer Garbe 1,1 mehr (abklingend, höchstens 8). Die Würfel kommen aus der Nummer des Schusses: dieselben Schüsse auf jedem
   Rechner.
-- **Rückstoß**: 0,006 rad je m/s, mit der die Waffe zurückgeworfen wird (Impuls von Kugel und Gas über die Masse: G95 0,52°, G28 0,59°, MG5 0,39°, MP7A2 0,40°),
-  etwas zur Seite. 28 % davon bleiben im Blick (die Garbe steigt, man zieht nach), der Rest schwingt kritisch gedämpft in einer Viertelsekunde zurück.
+- **Rückstoß**: 0,0034 rad je m/s, mit der die Waffe zurückgeworfen wird (Impuls von Kugel und Gas über die Masse; bis zum 23.12.2026 0,006, das Bild schüttelte
+  sich in der Garbe um 4 Pixel je Bild: [Das Bild in Bewegung](#das-bild-in-bewegung-stand-23122026)), höchstens 15 % davon zur Seite. 28 % davon bleiben im Blick
+  (die Garbe steigt, man zieht nach) und kommen über einige Takte verteilt, der Rest schwingt kritisch gedämpft zurück.
 - **Schwanken**: zwei langsame Wellen und der Atem, 1,1 mrad durch das Visier, von der Hüfte zweieinhalbmal so viel, beim Laufen dreimal, schwere Waffen
   langsamer und etwas weiter. Durch das Visier schwankt der Blick mit, von der Hüfte nur die Waffe.
 - **Leuchtspur**: im Gurt des MG5 jede fünfte, in den Magazinen der Sturmgewehre die letzten drei (`Geschoss::leucht`; die Granaten der Fahrzeuge
@@ -6631,3 +6632,62 @@ Das Bild (`apps/game2/src/bild_land/`):
 
 - Krater und fallende Bäume sieht man nur am westlichen Platz; im Land fallen die Stämme (als Körper), im Bild bisher nur die Bäume der Orte.
 - Im Wald stehen aus der Nähe keine einzelnen Bäume, nur Kronendach und Waldrand.
+
+## Das Bild in Bewegung (Stand 23.12.2026)
+
+Der Nutzer am 23.12.2026: „mittlerweile ist es fast unspielbar geworden … furchtbare Bewegungsunschärfe und Flimmern überall. Die Figuren, der Boden, der Himmel,
+der Wald, alles was sich bewegt“, und beim Schießen „wackelt das ganze Bild“. Die Prüfungen bis dahin sahen das stehende oder langsam gehende Bild an, ohne Fenster und
+mit vollen 82 Bildern je Sekunde; dort war fast nichts davon zu sehen.
+
+**Zu wenige Bilder, erste Ursache: der Bildtakt (`takt.rs`).** Er wählt, bei jedem wievielten Wechsel der Anzeige ein Bild kommt, nach dem, was die Bilder kosten. Fünf langsame
+unter den letzten 48 (Nachladen, ein Build nebenher) schickten ihn alle acht Bilder eine Stufe hinauf, bis an die Grenze von zwölf Wechseln; hinunter ging es eine Stufe
+je 90 Bilder, bei 14 Bildern je Sekunde also alle sechs Sekunden. Und wenige Bilder haben je mehr Schritte des Spiels nachzuholen, waren also teurer: Das hielt ihn oben.
+Gemessen im Fenster auf dem Übungsplatz: **13 bis 18 Bilder je Sekunde**, bei 25 ms Prozessor und 16 ms Grafikkarte je Bild; im Spiel der Zahlen (`--test takt`) fällt ein
+ruhiges Spiel mit 82 Bildern durch sechs langsame Bilder alle drei Sekunden dauerhaft auf 22. Bei so wenigen Bildern steht jedes vier- bis zwölfmal so lange, und fast kein Pixel
+hat eine Vergangenheit, die passt: alles Bewegte ist verwischt, treppig und unruhig. Ohne Fenster gibt es keinen Bildtakt; darum sah es keine Prüfung.
+
+Jetzt zählt nur die letzte Sekunde (und nur, was seit der letzten Änderung kam), ein Fünftel der Bilder darf zu spät sein, und seltene, viel längere zählen höchstens ein
+Drittel mehr als das mittlere (auf einem Rechner voller anderer Arbeit braucht jedes fünfte drei- bis sechsmal so lang: kein Takt macht die pünktlich). Die Schritte des Spiels zählen für sich
+(`gebraucht_mit`: ein früheres Bild hat weniger davon), und der Takt geht in einem Zug dorthin, wo es passt, nach einer halben Sekunde auch hinunter. Hält ein kürzerer Takt
+nicht, wartet der nächste Versuch länger (bis 4 s). Eine Grafikkarte, die mangels Arbeit ihren Takt senkt, braucht je Bild länger, als sie müsste: Ist nur sie knapp darüber, wird
+es versucht. Dasselbe Spiel der Zahlen: 78 statt 22 Bilder je Sekunde. `--mitschnitt` schreibt nach `takt.txt`, was der Takt bei jedem Bild wusste und tat.
+Im Fenster (Übungsplatz ohne Landstrich, 2400 × 1280, Fassung zum Entwickeln, Rechner zu 30 bis 46 % belegt, alt und neu im Wechsel, je zwei Läufe): im Mittel über sieben Lagen alt 30 und 29 Bilder je
+Sekunde, neu 52 und 39. Im Stehen sind es 21 und 21 gegen 55 und 32, im Dauerfeuer 33 und 41 gegen 41 und 33, also kein Unterschied.
+Bei ganz ausgelastetem Rechner gibt es vom fertigen Takt nur zwei gestörte Läufe (eigene Prüfungen liefen auf Prozessor und Karte mit): 23 bis 28 und 4 bis 18 Bilder je Sekunde.
+
+**Zweite Ursache: die Grafikkarte ist voll.** Mit dem Landstrich belegt das Spiel im Fenster knapp 6 GB. Zeichnet nebenher ein anderes Programm (ein Bilderlauf eines anderen Arbeitsbaums hält 1 bis 5 GB),
+passt es nicht mehr auf eine Karte mit 8 GB, und Windows lagert einen Teil des Spiels in den Arbeitsspeicher aus. Gemessen mit dem Release-Build im Dorf (`--landstrich 1912 --ort dorf`, 2400 × 1280):
+
+| | Bilder je Sekunde | Grafikkarte je Bild | ausgelagert |
+|---|---|---|---|
+| zwei andere Programme zeichnen mit | 6 bis 11 | 93 bis 161 ms | 1,6 bis 2,3 GB |
+| die Karte fast für sich | 33 bis 41 | 8 bis 10,5 ms | 0,1 GB |
+
+Dagegen hilft kein Takt und keine Glättung. Welche der beiden Ursachen der Nutzer beim Spielen vor sich hatte, ist nicht gemessen. Wer Bilder rechnen lässt, sieht vorher nach, ob er spielt.
+
+**Was dazukam.**
+
+| Was man sah | Warum | Jetzt |
+|---|---|---|
+| Treppen an allen Umrissen (Figuren, Bäume, Schatten), sobald sich viel bewegt | Ein Pixel ohne brauchbare Vergangenheit zeigte eine einzige Stelle: ein Bild ohne Kantenglättung. Je weniger Bilder je Sekunde oder je schneller der Blick, desto mehr Pixel | Solche Pixel werden im einen Bild entlang ihrer Kante geglättet (`along_edge`, render3d) |
+| Boden, Wald und Figuren ziehen nach, sobald sich etwas bewegt | Feinere Texturstufen und volle Schärfung auch in Bewegung, acht gemittelte Bilder aus verschiedenen Orten | Vier Bilder in Bewegung, feinere Stufen nur im Stehen, Schärfung erst mit genug Bildern |
+| Die Wolken zerfallen beim Drehen in ein Punktraster | Rauschen je Pixel, das erst über viele Bilder verschwindet | Ohne dieses Rauschen gerechnet; es verdeckte nichts |
+| Ein Schuss schüttelt das ganze Bild | Kamerazittern (Leopard 10 Umkehrungen, 24 Pixel; Puma 19 Umkehrungen) und ein Rückstoß der Handwaffe, der je Takt sprang | Ein einziger Stoß, der ausläuft (`ruck`); Handwaffe 1,0 statt 4,1 Pixel je Bild |
+
+**Gemessen** (`--bewegung`, Schwenk, Gehen, Rennen auf der Heide, 16 Proben je Pixel in der Referenz; beide Fassungen aus demselben Code, nur die Glättung verschieden; Stufen von 255):
+
+| | Nachbilder alt | neu | FXAA | Flimmern alt | neu | FXAA |
+|---|---|---|---|---|---|---|
+| 82 Bilder je Sekunde | 2,21 bis 2,83 | 1,10 bis 1,44 | 1,5 bis 2,6 | 0,27 bis 0,49 | 0,28 bis 0,53 | 0,8 bis 1,2 |
+| 20 Bilder je Sekunde | 2,67 bis 2,90 | 1,60 bis 1,87 | 2,2 bis 3,1 | 0,37 bis 0,82 | 0,37 bis 0,74 | 0,8 bis 1,2 |
+
+Die Nachbilder gehen also um ein Drittel bis die Hälfte zurück und liegen jetzt unter denen von FXAA; vorher lagen sie meist darüber. Das **Flimmern** im Spiel hat die neue Glättung kaum
+geändert (bei 82 Bildern eine Spur mehr, bei 20 eine Spur weniger). Die feinen Einzelheiten in Bewegung liegen bei 84 bis 94 % der Referenz, vorher bei 99 bis 122 %: mehr als da war, durch Schärfung und
+doppelte Kanten. Im Landstrich (Samen 1912; Dorf, Feld, Strom, Straße; `--landstrich 1912 --ort dorf`) dasselbe Bild. Wer vergleicht: gleiche `--proben` für beide, sonst flimmert die Referenz selbst verschieden stark.
+Die Grafikkarte braucht dafür 0,03 bis 0,09 ms mehr je Bild (1 bis 2 %; Schlosstor 3,47 → 3,52 ms, Park 4,39 → 4,46 ms, 1080p, je drei Läufe im Wechsel).
+In den ersten Bildern nach einem Schuss (41 Bilder je Sekunde) bewegt sich der Blick je Bild um 0,03 statt 0,25 Grad (Kanone des Leopard) und 0,01 statt 0,06 Grad (G36 durch das Visier). An Umrissen
+bleiben dabei für ein, zwei Bilder kleine Reste stehen.
+
+**Prüfungen.** `render3dtest --test temporal` (Teile `swinging`, `clouds`, `thicket`; `--part NAME,..` nur diese) und `game2 --test handwaffen,panzer` fallen mit dem alten
+Stand durch, `game2 --test takt` mit neun Prüfungen. `game2 --bewegung DIR [--nur schwenk_schnell,..] [--rate 41,82.5]` hält jedes Bild ohne Fenster gegen eine Referenz aus vielen Stellen je Pixel;
+`game2 --mitschnitt DIR --stumm` spielt sich selbst im echten Fenster, behält die Bilder und sagt, wie viele es je Sekunde sind und was sie kosten.

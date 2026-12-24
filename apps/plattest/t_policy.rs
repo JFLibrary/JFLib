@@ -249,6 +249,12 @@ fn installed(t: &mut T) {
         t.check(audio::play(&Sound::tone(440.0, 10)).err() == Some(AudioError::Denied) && audio::play_file("mem://none.wav").err() == Some(AudioError::Denied),
             "policy: play / play_file without audio.output refused");
         t.check(!audio::available() && !policy::audio_allowed() && !policy::audio_granted(), "policy: available() false without audio.output");
+        // the microphone: refused before the dry run's silence is
+        audio::set_dry_run(true);
+        t.check(audio::Capture::open(&audio::CaptureConfig::new(48_000, 1)).err() == Some(AudioError::Denied)
+            && !audio::capture_available() && !policy::audio_input_allowed() && !policy::audio_input_granted(),
+            "policy: Capture::open without audio.input refused");
+        audio::set_dry_run(false);
     }
     let caps = plat::capabilities();
     t.check(caps.supports(plat::CAP_FILE_READ | plat::CAP_FILE_WRITE), "policy: capabilities keep the files");
@@ -310,7 +316,7 @@ fn installed(t: &mut T) {
     let has = |kind: &str, end: &str| d.iter().any(|x| x.kind == kind && x.target.ends_with(end));
     t.check(has("fs.read", "secret.txt") && has("fs.write", "b.txt") && has("process", "plattest-other-program")
         && has("url", "ftp://example.org") && has("plugins", "plugin.dll") && has("print", "") && has("secrets", "plattest-policy") && has("autostart", "")
-        && has("audio.output", "")
+        && has("audio.output", "") && has("audio.input", "")
         && has("net.connect", &format!(":{other}")) && has("net.listen", "0.0.0.0:0") && has("net.connect", "evil.org")
         && (cport == 0 || has("net.connect", &format!(":{cport}"))),
         "policy: denials recorded");
