@@ -1307,6 +1307,11 @@ fn camo_nato(s: &TexSpec, u: f64, v: f64) -> Px {
     stahlanstrich(s, u, v, c)
 }
 
+/// how much of the old paint is left on burnt steel at a place, 0 to 1 (naht.rs asks too)
+pub(crate) fn alter_lack(u: f64, v: f64, korn: u64, wear: f64) -> f64 {
+    smoothstep(wear - 0.16, wear + 0.10, 1.0 - fbm(u, v, 4, 4, 3, korn ^ 4) * 0.9) * (1.0 - smoothstep(0.85, 1.0, wear))
+}
+
 /// steel after a fire: rust in browns, ash where it was hottest, soot in clouds and running down, and, the less `wear`,
 /// the more of the old paint under it
 fn burnt(s: &TexSpec, u: f64, v: f64) -> Px {
@@ -1325,7 +1330,7 @@ fn burnt(s: &TexSpec, u: f64, v: f64) -> Px {
     let asche = smoothstep(0.60, 0.78, fbm(u, v, 5, 5, 3, seed ^ 3)) * s.wear;
     c = mix(c, [0.40, 0.37, 0.335], asche * 0.62);
     // the old paint where the fire did not reach
-    let alt = smoothstep(s.wear - 0.16, s.wear + 0.10, 1.0 - fbm(u, v, 4, 4, 3, k ^ 4) * 0.9) * (1.0 - smoothstep(0.85, 1.0, s.wear));
+    let alt = alter_lack(u, v, k, s.wear);
     let farben = mix(farbe, zwei, smoothstep(0.50, 0.54, fbm(u, v, 3, 3, 2, seed ^ 5)));
     c = mix(c, scale(farben, 0.62 + 0.3 * fein), alt);
     // soot: clouds, and streaks along v

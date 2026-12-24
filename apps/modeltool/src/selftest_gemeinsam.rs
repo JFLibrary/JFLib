@@ -48,8 +48,40 @@ fn nebeneinander(c: &mut Ctx) {
     c.check(a.len() == alle.len() && a == b, || format!("vorab: {} statt {} Texturen, oder andere", b.len(), a.len()));
 }
 
+/// a scorched plate between a burnt-out and a whole one, in one plane: at both cuts less of the line shows than before, nothing but the texture's
+/// place changes, by sixteenths of a tile, and what has no such neighbour stays
+fn naht(c: &mut Ctx) {
+    let src = "model.material(\"an\", {color: \"#b9a27c\", texture: \"burnt\", seed: 72, wear: 0.54, tile: 3.2})\nmodel.material(\"aus\", {color: \"#806040\", texture: \"burnt\", seed: 61, wear: 1, tile: 2.4})\n\
+        model.material(\"heil\", {color: \"#b9a27c\", texture: \"armor_paint\", seed: 71, wear: 0.5, tile: 3.2})\n\
+        model.add(geom.box(3, 0.1, 2), \"an\", \"an\")\nmodel.add(geom.box(3, 0.1, 2).move(3, 0, 0), \"aus\", \"aus\")\n\
+        model.add(geom.box(3, 0.1, 2).move(-3, 0, 0), \"heil\", \"heil\")\nmodel.add(geom.box(3, 0.1, 2).move(0, 5, 0), \"an\", \"allein\")\n";
+    let r = crate::run::run_script("naht.jfs", src, &[], &mut |p| Err(String::from(p)));
+    if !c.check(r.ok(), || format!("naht.jfs: {}", r.problems.first().map(|p| p.message.clone()).unwrap_or_default())) {
+        return;
+    }
+    let v = crate::naht::verschieben(&r.model);
+    c.check(v.lang > 7.9 && v.vorher > 1.0 && v.nachher < 0.75 * v.vorher, || format!("Naht {:.2} m, zu sehen {:.2}, danach {:.2}", v.lang, v.vorher, v.nachher));
+    for (p, uv) in r.model.parts.iter().zip(&v.uvs) {
+        c.check(uv.is_some() == (p.name == "an"), || format!("{}: verschoben {}", p.name, uv.is_some()));
+        for (a, b) in uv.iter().flatten().zip(&p.mesh.uvs) {
+            let d = [0, 1].map(|k| (a[k] - b[k]) * 16.0);
+            if !c.check(d.iter().all(|d| (-1e-9..15.1).contains(d) && geom::math::abs(d - geom::math::floor(d + 0.5)) < 1e-9), || format!("{}: um {d:?} Sechzehntel", p.name)) {
+                break;
+            }
+        }
+    }
+    // (done twice it finds nothing better)
+    let mut m = r.model.clone();
+    for (p, uv) in m.parts.iter_mut().zip(v.uvs) {
+        p.mesh.uvs = uv.unwrap_or(core::mem::take(&mut p.mesh.uvs));
+    }
+    let w = crate::naht::verschieben(&m);
+    c.check(geom::math::abs(w.vorher - v.nachher) < 1e-6 && geom::math::abs(w.nachher - v.nachher) < 1e-6, || format!("noch einmal: {:.4} und {:.4} statt {:.4}", w.vorher, w.nachher, v.nachher));
+}
+
 pub fn gemeinsam(c: &mut Ctx) {
     nebeneinander(c);
+    naht(c);
     for r in REGELN {
         let kind = r.kind;
         // ---- one seed for all of it, said twice: the same bytes as never said

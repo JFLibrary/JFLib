@@ -182,6 +182,9 @@ mod umgebung;
 // (L3, B1) vehicles share the relief and the roughness of their surfaces (--gemeinsam)
 #[cfg(not(target_arch = "wasm32"))]
 mod gemeinsam;
+// (L3, B1) the pattern of scorched parts lies where their borders show least (--gemeinsam)
+#[cfg(not(target_arch = "wasm32"))]
+mod naht;
 mod texgen;
 // (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
 mod texgen_pflanzen;
